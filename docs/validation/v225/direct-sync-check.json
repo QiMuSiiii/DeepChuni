@@ -1,0 +1,48 @@
+{
+  "version": "v225",
+  "date": "2026-12-06",
+  "status": "deployed",
+  "databaseMigration": "none",
+  "rootCause": "v224 fetched CHUNITHM-NET pages with a separate HTTP client after the home page. It accepted any response over 200 bytes, defaulted unknown character levels to 1, used the equipped trophy as an inventory fallback, and reported a partial/empty import as success.",
+  "fix": {
+    "collector": "Inject collector.js into the authenticated WeChat CHUNITHM-NET home page; fetch all difficulty, WE, character, trophy and collection pages same-origin.",
+    "difficultyFlow": "POST /mobile/record/musicGenre/send<Difficulty>, then GET /mobile/record/musicGenre/<difficulty>.",
+    "trophyPage": "GET /mobile/collection/trophy/ (owned list), not collection/trophy/setMain/.",
+    "scoreRendering": "Read .play_musicdata_score_text image digits and text digits; keep 0 as a valid played score instead of classifying it as an error.",
+    "proxy": "MITM only chunithm.wahlap.com, request identity encoding, strip CSP on the injected page, accept _t CSRF cookie.",
+    "server": "Reject automatic syncs with zero scores; report per-page incomplete diagnostics; preserve unknown character ranks instead of defaulting to 1; merge collections; expose syncSummary/incomplete."
+  },
+  "realWechatPageCheck": {
+    "scoresNonZero": 1810,
+    "zeroScorePlayed": 10,
+    "scoresTotalAfterZeroPreservation": 1820,
+    "characters": 688,
+    "characterUnknownRanks": 0,
+    "trophies": 1065,
+    "plates": 79,
+    "icons": 18,
+    "pageErrorsAfterZeroHandling": 0,
+    "note": "check10 measured 1,810 non-zero scores and 10 zero-score rows. The final build preserves zero scores; the 0-score path is covered by tests/v225-direct-collector.mjs. No second real-device run was required for deployment."
+  },
+  "tests": {
+    "tests/v225-direct-collector.mjs": "pass",
+    "tests/v224-direct-sync.mjs": "pass",
+    "validate-artifact": "pass",
+    "dx-doctor": "pass"
+  },
+  "proxyRestored": {
+    "proxyEnable": 1,
+    "proxyServer": "127.0.0.1:7890",
+    "checkProcessesRemaining": 0
+  },
+  "workerVersionId": "0c1d711c-976e-4368-980a-905d7bab195c",
+  "previousWorkerVersionId": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
+  "runtimeSha256": "cdf366096c9dd21dc462613c9f4caea05b87048a1ff7744136bd9375ef221dab",
+  "deployedAt": "2026-12-06",
+  "online": {
+    "build": "v225",
+    "healthz": "ok",
+    "directSyncVerifyWithoutToken": 401,
+    "directSyncPushGet": 404
+  }
+}

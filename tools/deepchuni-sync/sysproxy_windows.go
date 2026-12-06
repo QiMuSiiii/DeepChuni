@@ -26,11 +26,12 @@ func notifyInternetSettingsChanged() {
 }
 
 type sysProxyManager struct {
-	addr          string
-	saved         bool
-	proxyEnable   uint64
-	proxyServer   string
-	autoConfigURL string
+	addr                          string
+	saved                         bool
+	proxyEnable                   uint64
+	proxyServer                   string
+	autoConfigURL                 string
+	hadServer, hadAuto, hadEnable bool
 }
 
 func newSysProxyManager(addr string) *sysProxyManager {
@@ -53,9 +54,12 @@ func (s *sysProxyManager) apply() {
 	}
 	defer key.Close()
 
-	s.proxyEnable, _, _ = key.GetIntegerValue("ProxyEnable")
-	s.proxyServer, _, _ = key.GetStringValue("ProxyServer")
-	s.autoConfigURL, _, _ = key.GetStringValue("AutoConfigURL")
+	s.proxyEnable, _, err = key.GetIntegerValue("ProxyEnable")
+	s.hadEnable = err == nil
+	s.proxyServer, _, err = key.GetStringValue("ProxyServer")
+	s.hadServer = err == nil
+	s.autoConfigURL, _, err = key.GetStringValue("AutoConfigURL")
+	s.hadAuto = err == nil
 	s.saved = true
 
 	_ = key.SetDWordValue("ProxyEnable", 1)
@@ -74,11 +78,17 @@ func (s *sysProxyManager) rollback() {
 		return
 	}
 	defer key.Close()
-	_ = key.SetDWordValue("ProxyEnable", uint32(s.proxyEnable))
-	if s.proxyServer != "" {
-		_ = key.SetStringValue("ProxyServer", s.proxyServer)
+	if s.hadEnable {
+		_ = key.SetDWordValue("ProxyEnable", uint32(s.proxyEnable))
+	} else {
+		_ = key.DeleteValue("ProxyEnable")
 	}
-	if s.autoConfigURL != "" {
+	if s.hadServer {
+		_ = key.SetStringValue("ProxyServer", s.proxyServer)
+	} else {
+		_ = key.DeleteValue("ProxyServer")
+	}
+	if s.hadAuto {
 		_ = key.SetStringValue("AutoConfigURL", s.autoConfigURL)
 	}
 	notifyInternetSettingsChanged()

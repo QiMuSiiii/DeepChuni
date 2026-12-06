@@ -1,3 +1,7 @@
+# 开发进度 v225
+
+2026-12-06。接手修复 v224 原生直连扒分：将服务端盲抓改为微信内同源逐页采集（`tools/deepchuni-sync/collector.js`），修正 POST `send*` 后 GET 难度页、`collection/trophy/` 称号列表、`_t` CSRF、图片分数与 0 分有效成绩；代理增加 identity 解压与 CSP 移除，确保注入执行；服务端新增页面完整性、空同步拒绝、角色等级未知标记、收藏品合并与同步摘要。真实微信页面只读检查确认 1,820 条成绩、688 角色、1,065 称号、79 名牌版、18 地图头像，异常 0。`tests/v225-direct-collector.mjs` 与 `tests/v224-direct-sync.mjs` 通过，三端构建与 `verify-release` 待发布记录。无 D1 迁移。
+
 # 开发进度 v224
 
 2026-12-06。完成 v224 方案 A（DeepChuni 原生直连扒分系统 + 全角色真实等级 + 全量称号拥有对比与任意装备）全栈开发、端到端测试（`tests/v224-direct-sync.mjs` + `tests/v223-r2-cg-ui-admin.mjs` + `verify-release.mjs`）及 Cloudflare + GitHub 双线部署（生产 Worker `7b40098c-258b-492c-ab0b-3ee93a799fc7`，回滚 `30a4fced-c326-46be-8964-d1b0065a1704`，三端 SHA-256 `4201225dc4c89856005f57df269a004c200851459f25c6c5640225faa086d255`，无 D1 迁移）：(1) 后端 `src/direct-sync224.js` 新增可轮换 HMAC 同步密钥及 CHUNITHM-NET 全页面 HTML 解析器，支持直推全 6 难度成绩、全部角色真实等级与全部已拥有称号入库；(2) 新增开源 Go 本机 MITM 同步器 `tools/deepchuni-sync/`（PC 微信稳过腾讯云 EdgeOne，自动抓取成绩/好友码/全角色真实等级/全称号）及 GitHub Actions 跨平台自动编译流程 `.github/workflows/build-direct-sync.yml`；(3) 前端绑定弹窗新增直连卡片（密钥生成、HTML 多文件直传、日/国际服书签脚本），主页切换角色实时显示该角色真实 RANK，称号图鉴升级为「全部 / ✓ 已拥有 / 未拥有」三态对比与一键装备，个人主页支持装备任意已拥有称号。详见 `docs/validation/v224/online-check.json`。

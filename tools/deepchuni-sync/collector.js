@@ -1,0 +1,222 @@
+// Shared by the local sync client, browser shortcut and saved-page import.
+function netReader225() {
+  const kinds = ['basic','advanced','expert','master','ultima','worldsEnd'];
+  const all = (node, selector) => Array.from(node.querySelectorAll(selector));
+  const text = node => node?.textContent?.trim() || '';
+  const images = node => node ? all(node,'img').map(img => img.getAttribute('src') || '') : [];
+  const number = value => /^\d+$/.test(value || '') ? Number(value) : null;
+  const identifier = (node, selector) => number(node.querySelector(selector)?.value);
+  function imageDigits(node) {
+    return images(node).map(src=>{
+      const fname=String(src).split('/').pop().split('?')[0];
+      const digit=(/_(\d|comma|dot|period)\.(?:png|webp)$/i.exec(fname)||[])[1]
+        ||(/^(\d|comma|dot|period)\.(?:png|webp)$/i.exec(fname)||[])[1];
+      return digit == null ? '' : (/\d/.test(digit) ? digit : '.');
+    }).join('');
+  }
+  const numericText = node => imageDigits(node) || text(node).replace(/[^\d.]/g,'');
+  const blocked = node => Boolean(node.closest('.locked,.unowned,.not_owned,.not_get,.not_acquired,[data-owned="false"]'));
+  const empty = () => ({player:{},scores:[],characters:[],trophies:[],collections:{},pages:[]});
+  function trophy(node) {
+    const label = node.querySelector('.player_honor_text_view,.player_honor_text,.honor_text,.honor_get_text,.trophy_text,.trophy_name,.honor_name');
+    const name = text(label) || node.querySelector('img[alt]')?.alt || '';
+    const id = identifier(node.closest('form') || node,'input[name=trophy],input[name=honor],input[name=idx]');
+    const frame = [node.className,...all(node,'[class]').map(n=>n.className),...images(node)].join(' ');
+    const color = /rainbow|虹/.test(frame)?'rainbow':/platina|platinum/.test(frame)?'platina':/gold/.test(frame)?'gold':/silver/.test(frame)?'silver':/ultima/.test(frame)?'ultima':/honor_image/.test(frame)?'image':'normal';
+    return name || id ? {id,name,color} : null;
+  }
+  function player(doc, result) {
+    const p=result.player;
+    const name=text(doc.querySelector('.player_name_in,.player_name'));
+    if(name)p.name=name;
+    const rating=Number(numericText(doc.querySelector('.player_rating_num_block')));
+    if(rating>0 && rating<30)p.rating=rating;
+    for(const [field,cls] of [['level','.player_lv'],['reincarnation','.player_reborn']]){
+      const v=number(numericText(doc.querySelector(cls)));
+      if(v!=null)p[field]=v;
+    }
+    const honor=doc.querySelector('.player_honor_short,.honor_block');
+    if(honor&&trophy(honor))p.trophy=trophy(honor);
+    const fc=doc.querySelector('.user_data_friend_code,.friend_code');
+    const code=text(fc?.querySelector('[style*="none"]'))||text(fc);
+    if(/^\d{5,20}$/.test(code.replace(/\s/g,'')))p.friend_code=code.replace(/\s/g,'');
+    const src=images(doc).join(' ');
+    const base=Number(/classemblem_base_0?([1-6])/i.exec(src)?.[1]||0);
+    const medal=Number(/classemblem_(?:medal|top)_0?([1-6])/i.exec(src)?.[1]||0);
+    if(base||medal)p.class_emblem={base,medal};
+    const board=/(?:possession|player_bg)_(rainbow|platina|platinum|gold|silver)/i.exec(doc.body.innerHTML)?.[1];
+    if(board)p.rating_possession=board==='platinum'?'platina':board;
+  }
+  function scores(doc, result, kind, report) {
+    const fail=(reason,extra)=>{report.errors++;if(report.errorItems)report.errorItems.push({reason,...extra});};
+    const titles=all(doc,'.music_title,.musiclist_worldsend_title');
+    for(const titleEl of titles){
+      if(titleEl.parentElement.closest('.music_title,.musiclist_worldsend_title'))continue;
+      const card=titleEl.closest('form,.musiclist_box') || titleEl.parentElement;
+      const title=text(titleEl);
+      const holder=card.closest('[class*="bg_"]') || card.querySelector('[class*="bg_"]');
+      const diff=/bg_(basic|advanced|expert|master|ultima|worlds?_?end)/i.exec(holder?.className||'')?.[1];
+      const index=diff ? (/world/i.test(diff)?5:kinds.indexOf(diff.toLowerCase())) : kinds.indexOf(kind);
+      report.rows++;
+      if(index<0){fail('difficulty',{title,index});continue;}
+      const area=card.querySelector('.play_musicdata_score_text')||card.querySelector('.play_musicdata_highscore');
+      const candidates=area ? [...all(area,'span,b,strong'),area] : all(card,'.text_b');
+      const scoreText=candidates.map(n=>numericText(n).replace(/[,\s，]/g,'')).find(s=>/^\d{1,7}$/.test(s));
+      if(scoreText==null){
+        if(area && /[1-9]/.test(text(area)))fail('score-text',{title,area:text(area).slice(0,80),html:card.outerHTML.slice(0,1400)});
+        continue;
+      }
+      // A real played record can legitimately be 0. Keep it as a played chart
+      // instead of treating it as a parse failure or silently dropping it.
+      const score=Number(scoreText);
+      if(score>1010000 || !title){fail(score>1010000?'score-range':'title',{title,scoreText,score});continue;}
+      const icons=images(card).join(' ').toLowerCase();
+      const full_combo=score===1010000||/alljusticecritical|icon_ajc/.test(icons)?'alljusticecritical':
+        /alljustice/.test(icons)?'alljustice':/fullcombo/.test(icons)?'fullcombo':null;
+      const full_chain=/fullchain[23]|fullchain_gold/.test(icons)?'fullchain2':/fullchain/.test(icons)?'fullchain':null;
+      const clear=/(catastrophy|absolute|brave|hard|failed|clear)\.png/i.exec(icons)?.[1];
+      result.scores.push({id:identifier(card,'input[name=idx]'),title,score,level_index:index,full_combo,full_chain,clear});
+      report.read++;
+    }
+  }
+  function characters(doc,result,report) {
+    const selector='.character_name_block,.list_chara_name,.character_name,.chara_name,.character_image_box_name,.character_list_name';
+    const names=all(doc,selector);
+    for(const node of names){
+      if(blocked(node)||node.parentElement.closest(selector))continue;
+      const card=node.closest('.box01.w420,.character_box,.list_chara_box,.character_list_box,form')||node.parentElement;
+      const rank=card.querySelector('.character_list_rank_num,.character_lv_box_num,.character_rank_num,.character_rank,.chara_rank,.list_chara_rank,.character_lv');
+      const value=Number(numericText(rank)||/(?:RANK|Lv\.?|等级)\s*[:：]?\s*(\d{1,3})/i.exec(text(card))?.[1]);
+      const level=value>=1&&value<=200 ? value : null;
+      const name=text(node);
+      const id=identifier(card,'input[name=chara],input[name=character],input[name=idx]') || number(card.dataset.charaId);
+      const equipped=node.matches('.character_image_box_name') || /is-equipped|character_current|icon_set_on|装备中|セット中/i.test(card.className+' '+text(card)+' '+images(card).join(' '));
+      const entry={id,name,level,equipped};
+      report.rows++;
+      if(!name&&!id){report.errors++;continue;}
+      if(equipped)result.player.character=entry;
+      result.characters.push(entry);
+      report.read++;
+      if(level==null)report.missingRanks++;
+    }
+  }
+  function read(doc,kind,result) {
+    const report={kind,rows:0,read:0,errors:0,missingRanks:0,errorItems:[]};
+    if(kind==='home'||kind==='player'||kind==='friend'){
+      player(doc,result);
+      report.read=Number(kind==='friend'?!!result.player.friend_code:!!doc.querySelector('.player_name,.player_name_in,.user_data_friend_code'));
+      report.rows=report.read;
+    }else if(kinds.includes(kind)||kind==='music')scores(doc,result,kind,report);
+    else if(kind==='characters'||kind==='equipped')characters(doc,result,report);
+    else if(kind==='trophies'){
+      const selector='.player_honor_short,.honor_block,[class*="honor_get_block"],.trophy_block,.collection_trophy_block,.trophy_list_box,.honor_list_box';
+      for(const node of all(doc,selector)){
+        if(blocked(node)||node.parentElement.closest(selector))continue;
+        report.rows++;
+        const item=trophy(node);
+        if(item){result.trophies.push(item);report.read++;}
+        else report.errors++;
+      }
+    }else{
+      const items=result.collections[kind] ||= [];
+      for(const form of all(doc,'form')){
+        if(blocked(form))continue;
+        const id=identifier(form,'input[name=idx],input[name=plate],input[name=icon],input[name=voice]');
+        const name=text(form.querySelector('[class*="_name"],[class*="_title"]'))||form.querySelector('img[alt]')?.alt||'';
+        if(!id&&!name)continue;
+        items.push({id,name});
+        report.rows++;
+        report.read++;
+      }
+    }
+    return report;
+  }
+  const parse = html => new DOMParser().parseFromString(html,'text/html');
+  // Only list views and the difficulty query forms are read. Equipment changes are never submitted.
+  async function collect(onStage, timeout=35000, diagnostic=false) {
+    const root=location.pathname.match(/^.*?\/mobile\//)?.[0];
+    if(!root)throw Error('请在 CHUNITHM-NET 的我的记录页面使用。');
+    const result=empty();
+    const target=path=>new URL(root+path,location.origin);
+    const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    async function page(kind,url,body){
+      await sleep(250);
+      const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),timeout);
+      try{
+        const res=await fetch(url,{method:body?'POST':'GET',body,credentials:'same-origin',cache:'no-store',headers:{Accept:'text/html, application/x-deepchuni;q=0.1'},signal:abort.signal});
+        if(res.status===401||res.status===403||res.status===429)throw Error(kind+' HTTP '+res.status+'，请检查官方页面访问状态。');
+        if(!res.ok || !res.headers.get('content-type')?.includes('html'))return {status:res.status};
+        const final=new URL(res.url);
+        if(final.origin!==location.origin||/\/(?:login|error|auth|logout)(?:\/|$)/i.test(final.pathname))return {status:res.status};
+        const doc=parse(await res.text());
+        return {doc,status:res.status,url:final};
+      }catch(e){
+        if(e.name==='TypeError'||e.name==='AbortError')return {status:0};
+        throw e;
+      }finally{clearTimeout(timer);}
+    }
+    function reportPage(kind,p){
+      const r=p.doc?read(p.doc,kind,result):{kind,rows:0,read:0,errors:1,missingRanks:0};
+      r.status=p.status;
+      if(diagnostic&&p.doc){
+        const counts={};
+        // Count structural markers only. Never record text, URLs, input values or identifiers.
+        for(const el of all(p.doc,'[class]'))for(const cls of el.classList){
+          if(/^(?:character|chara|honor|trophy|nameplate|mapicon|map_icon|voice|collection|music|play_musicdata|player|user_data|paging|page|list|rank|item|common)_[a-z_]{1,40}$/i.test(cls))counts[cls]=(counts[cls]||0)+1;
+        }
+        r.fields=counts;
+        r.forms=p.doc.forms.length;
+      }
+      result.pages.push(r);
+      return r;
+    }
+    async function list(kind,path,body){
+      onStage(kind);
+      let p=await page(kind,target(path),body);
+      const first=p.doc, visited=new Set();
+      while(true){
+        const r=reportPage(kind,p);
+        if(!p.doc)break;
+        visited.add(p.url.href);
+        const next=all(p.doc,'a[href]').find(a=>a.rel==='next'||/^(?:下一页|下一頁|次へ|次のページ|next|[>›»])$/i.test(text(a)));
+        if(!next)break;
+        const u=new URL(next.getAttribute('href'),p.url);
+        if(u.origin!==location.origin||u.pathname!==p.url.pathname||visited.has(u.href)||visited.size>=100){r.errors++;break;}
+        p=await page(kind,u);
+      }
+      return first;
+    }
+    await list('home','home/');
+    await list('player','home/playerData/');
+    if(!result.player.friend_code)await list('friend','friend/userFriendCode/');
+    const genre=await page('music',target('record/musicGenre/'));
+    let forms=genre.doc;
+    for(const kind of kinds.slice(0,5)){
+      const action='send'+kind[0].toUpperCase()+kind.slice(1);
+      const form=forms?.querySelector('form[action*="'+action+'"]');
+      const cookieToken=(document.cookie.match(/(?:^|;\s*)_t=([^;]+)/)||[])[1]||'';
+      const inputToken=form?.querySelector('input[name=token],input[name=_t],input[name=csrf]')?.value
+        ||forms?.querySelector('input[name=token],input[name=_t],input[name=csrf]')?.value;
+      const token=inputToken||decodeURIComponent(cookieToken);
+      const body=new URLSearchParams({genre:'99'});
+      if(token)body.set('token',token);
+      // CHUNITHM-NET applies the difficulty filter with the send* POST, then
+      // renders the actual score list on the matching GET page.
+      const switched=await page(kind,target('record/musicGenre/'+action),body);
+      if(switched.doc?.querySelector('input[name=token]'))forms=switched.doc;
+      const doc=await list(kind,'record/musicGenre/'+kind);
+      if(doc?.querySelector('input[name=token]'))forms=doc;
+    }
+    await list('worldsEnd','record/worldsEndList/');
+    const collection=await list('equipped','collection/');
+    await list('characters','collection/characterList/');
+    await list('trophies','collection/trophy/');
+    await list('plates','collection/nameplate/');
+    await list('icons','collection/mapIcon/');
+    if(collection&&all(collection,'a[href]').some(a=>/\/collection\/systemVoice\/?$/i.test(a.getAttribute('href')))){
+      await list('voices','collection/systemVoice/');
+    }
+    return result;
+  }
+  return {read,parse,empty,collect,kinds};
+}

@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 type Config struct {
@@ -19,7 +21,8 @@ type Config struct {
 	Addr              string `json:"addr"`
 	NoEditGlobalProxy bool   `json:"no_edit_global_proxy"`
 	TimeoutSec        int    `json:"timeout_sec"`
-	ExportHTML        bool   `json:"export_html"`
+	ExportJSON        bool   `json:"-"`
+	Check             bool   `json:"-"`
 }
 
 func defaultConfig() Config {
@@ -70,7 +73,9 @@ func main() {
 	endpointFlag := flag.String("endpoint", "", "DeepChuni 站点地址（默认 https://deepchuni.xyz）")
 	cfgPath := flag.String("config", filepath.Join(exDir, "deepchuni-sync.json"), "配置文件路径")
 	noProxy := flag.Bool("no-edit-global-proxy", false, "不自动修改系统代理（仅手动配置代理时使用）")
-	exportHTML := flag.Bool("export-html", false, "同时将抓到的原始 HTML 导出到本地目录")
+	check := flag.Bool("check", false, "只统计各页条数，跳过上传、存盘及证书安装，并自动恢复代理")
+	certDir := flag.String("cert-dir", exDir, "本机证书所在目录")
+	exportJSON := flag.Bool("export-json", false, "将本次读取的结构化数据另存为本地 JSON")
 	timeoutFlag := flag.Int("timeout", 0, "单次请求超时秒数（默认 35）")
 	doInstallCert := flag.Bool("install-cert", false, "仅生成并安装本地 CA 根证书到系统信任库")
 	doUninstallCert := flag.Bool("uninstall-cert", false, "从系统信任库卸载本地 CA 根证书")
@@ -78,8 +83,8 @@ func main() {
 	flag.Parse()
 
 	fmt.Println("====================================================")
-	fmt.Println("  DeepChuni 原生直连同步器 (deepchuni-sync v224)")
-	fmt.Println("  免落雪/水鱼 · 全难度成绩 + 全角色真实等级 + 全称号")
+	fmt.Println("  DeepChuni 原生直连同步器 (deepchuni-sync v225)")
+	fmt.Println("  逐页检查六难度成绩、角色等级与收藏品")
 	fmt.Println("====================================================")
 
 	if *doInstallCert || *doUninstallCert {
@@ -101,11 +106,16 @@ func main() {
 		pauseExit(0)
 	}
 
-	cfg, err := loadOrInitConfig(*cfgPath)
-	if err != nil {
-		fmt.Println("[错误] 读取配置失败:", err)
-		pauseExit(1)
+	cfg := defaultConfig()
+	if !*check {
+		var err error
+		cfg, err = loadOrInitConfig(*cfgPath)
+		if err != nil {
+			fmt.Println("[错误] 读取配置失败:", err)
+			pauseExit(1)
+		}
 	}
+	cfg.Check = *check
 	if *addrFlag != "" {
 		cfg.Addr = *addrFlag
 	}
@@ -118,21 +128,28 @@ func main() {
 	if *noProxy {
 		cfg.NoEditGlobalProxy = true
 	}
-	if *exportHTML {
-		cfg.ExportHTML = true
-	}
+	cfg.ExportJSON = *exportJSON && !*check
 	if *timeoutFlag > 0 {
 		cfg.TimeoutSec = *timeoutFlag
 	}
 
 	// 1. Ensure & install per-machine self-signed CA certificate (only MITMs chunithm.wahlap.com:443)
-	certPath, keyPath, err := ensureLocalCA(exDir)
-	if err != nil {
-		fmt.Println("[错误] 生成本地证书失败:", err)
-		pauseExit(1)
+	host, _, addrErr := net.SplitHostPort(cfg.Addr)
+	if addrErr != nil || !net.ParseIP(host).IsLoopback() {
+		fmt.Println("只支持本机回环地址")
+		return
 	}
-	if err := installSystemCert(certPath); err != nil {
-		fmt.Printf("[提示] 自动安装证书未完成（%v），请右键以管理员身份运行或手动安装 %s\n", err, certPath)
+	certPath, keyPath := filepath.Join(*certDir, "deepchuni-local-ca.crt"), filepath.Join(*certDir, "deepchuni-local-ca.key")
+	if !*check {
+		var err error
+		certPath, keyPath, err = ensureLocalCA(*certDir)
+		if err != nil {
+			fmt.Println("[错误] 生成本地证书失败:", err)
+			pauseExit(1)
+		}
+		if err := installSystemCert(certPath); err != nil {
+			fmt.Printf("[提示] 自动安装证书未完成（%v），请右键以管理员身份运行或手动安装 %s\n", err, certPath)
+		}
 	}
 	if err := loadGoproxyCA(certPath, keyPath); err != nil {
 		fmt.Println("[错误] 加载本地 CA 证书失败:", err)
@@ -140,56 +157,58 @@ func main() {
 	}
 
 	// 2. Prompt for DeepChuni sync token if missing, then verify connectivity with DeepChuni
-	if cfg.Token == "" {
+	if !*check && cfg.Token == "" {
 		fmt.Printf("\n请先打开 %s → 绑定数据源 → DeepChuni 原生直连扒分 → 生成密钥\n", cfg.Endpoint)
 		fmt.Print("粘贴你的 DeepChuni 直连同步密钥 (dc_sync_...): ")
 		line, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 		cfg.Token = strings.TrimSpace(line)
 	}
-	if cfg.Token == "" {
+	if !*check && cfg.Token == "" {
 		fmt.Println("[错误] 未填写同步密钥")
 		pauseExit(1)
 	}
 
 	client := newSyncClient(cfg, exDir)
-	userName, err := client.verifyToken()
-	if err != nil {
-		fmt.Println("[错误] 密钥校验失败:", err)
-		fmt.Println("提示：若已在网页刷新密钥，请删除 deepchuni-sync.json 或使用 -token 参数传入新密钥。")
-		pauseExit(1)
-	}
-	saveConfig(*cfgPath, cfg)
-	fmt.Printf("[OK] 已连接到 %s，当前账号：%s\n", cfg.Endpoint, userName)
+	if !*check {
+		userName, err := client.verifyToken()
+		if err != nil {
+			fmt.Println("[错误] 密钥校验失败:", err)
+			fmt.Println("提示：若已在网页刷新密钥，请删除 deepchuni-sync.json 或使用 -token 参数传入新密钥。")
+			pauseExit(1)
+		}
+		saveConfig(*cfgPath, cfg)
+		fmt.Printf("[OK] 已连接到 %s，当前账号：%s\n", cfg.Endpoint, userName)
 
-	// 3. Apply system proxy (with guaranteed rollback on Ctrl+C / exit)
-	var spm *sysProxyManager
+	}
+	proxySrv := buildProxyServer(client, *verbose)
+	listener, err := net.Listen("tcp", cfg.Addr)
+	if err != nil {
+		fmt.Println("[错误] 监听失败:", err)
+		return
+	}
+	defer listener.Close()
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(sigCh)
+	errors := make(chan error, 1)
+	go func() { errors <- http.Serve(listener, proxySrv) }()
 	if !cfg.NoEditGlobalProxy {
-		spm = newSysProxyManager(cfg.Addr)
+		spm := newSysProxyManager(cfg.Addr)
 		spm.apply()
 		defer spm.rollback()
 	}
-
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
-	go func() {
-		<-sigCh
-		fmt.Println("\n[退出] 正在恢复系统代理设置...")
-		if spm != nil {
-			spm.rollback()
-		}
-		os.Exit(0)
-	}()
-
-	proxySrv := buildProxyServer(client, *verbose)
-	fmt.Printf("\n[就绪] 本地代理已启动：%s（仅解密 chunithm.wahlap.com，其余流量全部透传）\n", cfg.Addr)
-	fmt.Println("👉 现在请打开 PC 版微信 → 进入华立「中二节奏」公众号 → 点击任意个人主页链接，程序将自动全量抓取并推送到 DeepChuni！")
-	fmt.Println("👉 同步完成后按 Ctrl+C 即可安全关闭并自动恢复系统代理。")
-
-	if err := http.ListenAndServe(cfg.Addr, proxySrv); err != nil {
-		fmt.Println("[错误] 代理启动失败:", err)
-		if spm != nil {
-			spm.rollback()
-		}
-		pauseExit(1)
+	var deadline <-chan time.Time
+	if *check {
+		deadline = time.After(8 * time.Minute)
+		fmt.Println("[检查] 仅本地统计。完成或超时后自动恢复代理。")
+	}
+	fmt.Println("[就绪] 请在电脑微信打开中二节奏的「我的记录」。按 Ctrl+C 退出并恢复代理。")
+	select {
+	case <-sigCh:
+	case <-client.done:
+	case <-deadline:
+		fmt.Println("[超时] 等待本机检查超时")
+	case err := <-errors:
+		fmt.Println("[错误]", err)
 	}
 }

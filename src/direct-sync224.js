@@ -332,7 +332,10 @@ function parseChunithmCharacterListHtml224(html){
     if(Number.isInteger(n)&&n>=1&&n<=200)level=n;
    }
   }
-  if(level===null)level=1;
+  if(level===null){
+   const digits=[...chunk.matchAll(/num_s_lv_(\d)\.(?:png|webp)/gi)].map(m=>m[1]).join('');
+   if(digits&&Number(digits)>0&&Number(digits)<=200)level=Number(digits);
+  }
   const idxM=chunk.match(/name=["'](?:chara|character|idx)["'][^>]*value=["'](\d+)["']/i)
    ||chunk.match(/value=["'](\d+)["'][^>]*name=["'](?:chara|character|idx)["']/i)
    ||chunk.match(/data-chara-id=["'](\d+)["']/i);
@@ -392,8 +395,8 @@ function resolveDirectCharacters224(rawChars,equippedHint=null){
   if(!item||typeof item!=='object')continue;
   const name=String(item.name||'').replace(/[\p{Cc}]/gu,'').trim().slice(0,100);
   const rawId=Number(item.id??item.characterId??item.character_id);
-  const rawLv=Number(item.level??item.rank??1);
-  const level=Number.isFinite(rawLv)?Math.max(1,Math.min(200,Math.round(rawLv))):1;
+  const rawLv=Number(item.level??item.rank);
+  const level=Number.isInteger(rawLv)&&rawLv>=1&&rawLv<=200?rawLv:null;
   let av=Number.isInteger(rawId)?lookup.byGameId.get(rawId):null;
   if(!av&&name)av=lookup.byExactName.get(normMatchKey224(name))||lookup.byCompactName.get(normCompactKey224(name))||null;
   let cid=av&&Number.isInteger(av.gameId)?av.gameId:(Number.isInteger(rawId)&&rawId>0?rawId:null);
@@ -401,12 +404,13 @@ function resolveDirectCharacters224(rawChars,equippedHint=null){
    if(!name)continue;
    let h=2166136261;
    for(const ch of name)h=Math.imul(h^ch.codePointAt(0),16777619);
-   cid=90000000+(h>>>0)%9000000;
+   cid=1000000+(h>>>0)%9000000;
   }
   const entry={
    id:cid,
    name:av?.name||name||('角色 #'+cid),
    level,
+   ...(level==null?{rankUnknown:true}:{}),
    ...(item.fav?{fav:1}:{})
   };
   const prev=byId.get(cid);
@@ -424,7 +428,7 @@ function resolveDirectCharacters224(rawChars,equippedHint=null){
   }
  }
  const chars=[...byId.values()].sort((a,b)=>b.level-a.level||a.id-b.id);
- if(!equippedChar&&chars.length)equippedChar=chars[0];
+ if(equippedChar)equippedChar=byId.get(equippedChar.id);
  return {characters:chars,equipped:equippedChar};
 }
 
@@ -472,7 +476,8 @@ function normalizeDirectScores224(rawScores){
   const rawId=Number(item.id??item.song_id??item.songId);
   if(Number.isInteger(rawId)&&lookup.byId.has(rawId)){
    const cand=lookup.byId.get(rawId);
-   if(!isWe||(cand.id>=8000||(cand.difficulties||[]).some(d=>Number(d.difficulty)===5)))song=cand;
+   const titleFits=!item.title||normCompactKey224(cand.title)===normCompactKey224(item.title);
+   if(titleFits&&(!isWe||cand.id>=8000||(cand.difficulties||[]).some(d=>Number(d.difficulty)===5)))song=cand;
   }
   const title=String(item.title||'').trim();
   if(!song&&title){
@@ -482,7 +487,7 @@ function normalizeDirectScores224(rawScores){
     :(lookup.byTitleStd.get(k1)||lookup.byCompactStd.get(k2)||null);
   }
   if(!song){
-   if(title&&unmatched.length<30)unmatched.push(title);
+   unmatched.push(title||('ID '+rawId));
    continue;
   }
   const diffMeta=(song.difficulties||[]).find(d=>Number(d.difficulty)===di)||null;
@@ -502,7 +507,7 @@ function normalizeDirectScores224(rawScores){
    rank,
    full_combo:fullCombo,
    full_chain:fullChain,
-   clear:score>=800000?'clear':'failed'
+   clear:['clear','hard','brave','absolute','catastrophy','failed'].includes(item.clear)?item.clear:score>=800000?'clear':'failed'
   };
   if(!prev){
    best.set(k,rec);
@@ -540,7 +545,8 @@ function parseDirectSyncPayload224(input){
  for(const [dk,di] of diffKeys){
   if(htmlObj[dk])scoreHtmlParts.push({html:String(htmlObj[dk]),diff:di});
  }
- for(const hf of htmlFiles.slice(0,24)){
+ if(htmlFiles.length>24)throw new AppError('每次最多上传 24 份，请分批导入',413,'DIRECT_LIMIT');
+ for(const hf of htmlFiles){
   const text=String(typeof hf==='string'?hf:hf?.content||'');
   const fname=String(hf?.name||'').toLowerCase();
   if(!text)continue;
@@ -568,6 +574,7 @@ function parseDirectSyncPayload224(input){
 
  const rawChars=[...(Array.isArray(input.characters)?input.characters:[])];
  for(const ch of charHtmlParts)rawChars.push(...parseChunithmCharacterListHtml224(ch));
+ if(input.player?.character)rawChars.push({...input.player.character,equipped:true});
  const {characters,equipped:equippedChar}=resolveDirectCharacters224(rawChars,parsedHome.equippedCharacterHint);
 
  const rawTrophies=[
@@ -575,6 +582,7 @@ function parseDirectSyncPayload224(input){
   ...(Array.isArray(input.ownedTrophies)?input.ownedTrophies:[])
  ];
  for(const th of trophyHtmlParts)rawTrophies.push(...parseChunithmTrophyListHtml224(th));
+ const inventoryCount=rawTrophies.length;
  if(parsedHome.trophy)rawTrophies.push(parsedHome.trophy);
  if(input.player?.trophy)rawTrophies.push(input.player.trophy);
  const trophies=normalizeOwnedTrophies109(rawTrophies,ownedTrophyCatalog109());
@@ -594,10 +602,49 @@ function parseDirectSyncPayload224(input){
   ...(rawPlayer.rating_possession||parsedHome.rating_possession?{rating_possession:rawPlayer.rating_possession||parsedHome.rating_possession}:{}),
   ...(rawPlayer.class_emblem||parsedHome.class_emblem?{class_emblem:rawPlayer.class_emblem||parsedHome.class_emblem}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
-  ...(equippedChar?{character:{id:equippedChar.id,name:equippedChar.name,level:equippedChar.level}}:(rawPlayer.character?{character:rawPlayer.character}:{}))
+  ...(equippedChar?{character:equippedChar}:{})
  };
 
- return {region,mode,player,scores,characters,trophies,unmatched};
+ if(rawScores.length>25000||rawChars.length>4000||rawTrophies.length>8000)throw new AppError('记录数超过直连导入上限',413,'DIRECT_LIMIT');
+ const collections=mergeDirectCollections225({},input.collections);
+ const pages=Array.isArray(input.pages)?input.pages:[];
+ const required=['basic','advanced','expert','master','ultima','worldsEnd','characters','trophies'];
+ const labels=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA','WE','角色列表','称号'];
+ const requiredRows=new Set(['characters','trophies']);
+ const optional=['plates','icons','voices'];
+ const incomplete=[];
+ for(const [i,key] of required.entries()){
+  const parts=pages.filter(p=>p?.kind===key);
+  if(!parts.length||parts.some(p=>p.status!==200||p.errors||p.missingRanks||(requiredRows.has(key)&&(!p.rows||!p.read))))incomplete.push(labels[i]);
+ }
+ for(const key of optional){
+  const parts=pages.filter(p=>p?.kind===key);
+  if(parts.some(p=>p.status!==200||p.errors))incomplete.push({plates:'名牌版',icons:'地图头像',voices:'系统语音'}[key]);
+ }
+ if(!player.friend_code||!player.rating||(!player.character&&!characters.length))incomplete.push('个人资料');
+ const unknownRanks=characters.filter(c=>c.level==null).length;
+ if(unknownRanks)incomplete.push(unknownRanks+' 个角色等级');
+ if(unmatched.length)incomplete.push(unmatched.length+' 条成绩未匹配曲库');
+ if(scores.length+unmatched.length<rawScores.length)incomplete.push('重复或无效成绩');
+ if(trophies.length<inventoryCount)incomplete.push('称号归并或未匹配');
+ return {region,mode,player,scores,characters,trophies,inventoryCount,collections,incomplete,unmatched};
+}
+
+function mergeDirectCollections225(before,after){
+ const collections={};
+ for(const kind of ['plates','icons','voices']){
+  const entries=new Map();
+  for(const source of [before,after]){
+   if(!Array.isArray(source?.[kind]))continue;
+   for(const row of source[kind]){
+    const id=Number.isSafeInteger(row?.id)&&row.id>=0?row.id:null;
+    const name=typeof row?.name==='string'?row.name.trim().slice(0,160):'';
+    if(id!=null||name)entries.set(id??name,{id,name});
+   }
+  }
+  collections[kind]=[...entries.values()];
+ }
+ return collections;
 }
 
 async function saveDirectSource224(user,parsed,env){
@@ -625,33 +672,51 @@ async function saveDirectSource224(user,parsed,env){
   }
  }
  const finalScores=[...scoreMap.values()];
- const finalCharacters=parsed.characters.length?parsed.characters:(Array.isArray(prevPayload?.characters)?prevPayload.characters:[]);
+ const characterMap=new Map((prevPayload.characters||[]).map(c=>[c.id,c]));
+ for(const c of parsed.characters){
+  const previous=characterMap.get(c.id);
+  if(!previous||c.level>=previous.level)characterMap.set(c.id,c);
+ }
+ const finalCharacters=[...characterMap.values()];
+ const collections=mergeDirectCollections225(prevPayload.collections,parsed.collections);
  const prevPlayer=prevPayload?.player&&typeof prevPayload.player==='object'?prevPayload.player:{};
  const mergedPlayer={
   ...prevPlayer,
   ...parsed.player,
+  rating:parsed.player.rating||prevPlayer.rating||0,
   name:parsed.player.name&&parsed.player.name!=='CHUNITHM 玩家'?parsed.player.name:(prevPlayer.name||parsed.player.name),
   friend_code:parsed.player.friend_code||prevPlayer.friend_code||identity,
   ...(parsed.player.character?{character:parsed.player.character}:(prevPlayer.character?{character:prevPlayer.character}:{})),
   ...(parsed.player.trophy?{trophy:parsed.player.trophy}:(prevPlayer.trophy?{trophy:prevPlayer.trophy}:{}))
  };
 
- if(!finalScores.length&&!finalCharacters.length&&!parsed.trophies.length){
+ if(mergedPlayer.character)mergedPlayer.character=characterMap.get(mergedPlayer.character.id)||mergedPlayer.character;
+ const automatic=['direct-proxy','direct-net225','direct-bookmarklet'].includes(parsed.mode);
+ if(automatic&&!parsed.scores.length){
+  throw new AppError('本次未识别到可入库成绩（未匹配 '+parsed.unmatched.length+' 条）。已停止同步，请检查各难度读取结果。',400,'EMPTY_DIRECT_SYNC');
+ }
+ if(!parsed.scores.length&&!parsed.characters.length&&!(parsed.inventoryCount&&parsed.trophies.length)&&!Object.values(parsed.collections).some(arr=>arr.length)){
   throw new AppError('未能从上传内容中解析出有效成绩、角色或称号，请确认包含 CHUNITHM-NET 网页内容',400,'EMPTY_DIRECT_SYNC');
  }
 
+ const collectionInfo=Object.entries({plates:'名牌版',icons:'地图头像',voices:'系统语音'}).map(([k,n])=>n+' '+parsed.collections[k].length).join(' · ');
+ const syncSummary='本次读取 '+parsed.scores.length+' 条成绩 · '+parsed.characters.length+' 名角色 · '+parsed.trophies.length+' 个称号 · '+collectionInfo+
+  (parsed.incomplete.length?'。待核对 '+parsed.incomplete.join('、'):'。各类页面均已识别。');
  const sourceTag=parsed.region==='cn'?'cn_arcade':'other';
  const payload={
   player:mergedPlayer,
   scores:finalScores,
   characters:finalCharacters,
+  collections,
   meta:{
+   syncSummary,
+   directIncomplete:parsed.incomplete,
    provider:'DeepChuni 直连',
    mode:parsed.mode,
    region:parsed.region,
    readAt:new Date(now).toISOString(),
    charactersStatus:finalCharacters.length>1?'ready':(finalCharacters.length===1?'equipped_only':'empty'),
-   charactersReadAt:new Date(now).toISOString(),
+   charactersReadAt:parsed.characters.length?new Date(now).toISOString():prevPayload?.meta?.charactersReadAt||null,
    ownedCharacterCount:finalCharacters.length,
    ownedTrophyCount:parsed.trophies.length||(Number(prevPayload?.meta?.ownedTrophyCount)||0)
   }
@@ -718,6 +783,8 @@ async function saveDirectSource224(user,parsed,env){
   updated,
   charactersCount:finalCharacters.length,
   trophiesCount:syncedTrophyCount,
+  syncSummary,
+  incomplete:parsed.incomplete,
   unmatchedCount:parsed.unmatched.length,
   unmatchedTitles:parsed.unmatched.slice(0,10),
   completedTodos,
@@ -735,7 +802,7 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
  if(path==='/api/direct-sync/status'&&method==='GET'){
   const user=await session(request,env);
   const meta=await getDirectSyncTokenMeta224(user.id,env);
-  const src=await env.DB.prepare("SELECT id,friend_code,synced_at,summary_meta FROM sources WHERE user_id=? AND provider='direct' ORDER BY synced_at DESC LIMIT 1").bind(user.id).first();
+  const src=await env.DB.prepare("SELECT id,friend_code,synced_at,summary_meta,json_extract(payload,'$.meta.syncSummary') AS direct_summary FROM sources WHERE user_id=? AND provider='direct' ORDER BY synced_at DESC LIMIT 1").bind(user.id).first();
   const sm=(()=>{try{return JSON.parse(src?.summary_meta||'{}');}catch{return {};}})();
   const trophyCntRow=src?await env.DB.prepare('SELECT COUNT(*) AS n FROM source_trophies109 WHERE source_id=?').bind(src.id).first().catch(()=>null):null;
   return directSyncJson224({
@@ -750,6 +817,7 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
     syncedAt:src.synced_at,
     playerName:sm.player?.name||'',
     scoreCount:sm.scoreCount||0,
+    syncSummary:src.direct_summary||'',
     trophyCount:Number(trophyCntRow?.n)||0
    }:null
   },200,request);

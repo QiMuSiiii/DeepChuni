@@ -24,23 +24,46 @@
   <div class="prism"></div>
   <div class="inner">
     <h1>DeepChuni 原生直连同步</h1>
-    <p class="sub">正在拉取全 6 难度成绩 + 全部角色真实等级 + 全部已拥有称号</p>
+    <p class="sub">逐页核对成绩与收藏品</p>
     <div class="bar"><i id="fill"></i></div>
     <div class="stage" id="stage">正在连接...</div>
     <div class="summary" id="summary"></div>
-    <div class="err" id="err"></div>
+    <div class="err" id="err"></div><div id="counts" style="white-space:pre-line;font-size:13px;line-height:1.6"></div>
   </div>
 </div>
 <script>
-(function poll(){
-  fetch('/_deepchuni_sync_progress',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
-    var pct=Math.max(8,Math.min(100,Math.round((d.step||1)/(d.total||10)*100)));
-    document.getElementById('fill').style.width=pct+'%';
-    document.getElementById('stage').textContent=(d.stage||'同步中...')+' ('+(d.step||0)+'/'+(d.total||10)+')';
-    if(d.summary){var s=document.getElementById('summary');s.style.display='block';s.textContent=d.summary;}
-    if(d.error){var e=document.getElementById('err');e.style.display='block';e.textContent='错误：'+d.error;}
-    if(d.status==='running'||d.status==='idle')setTimeout(poll,450);
-  }).catch(function(){setTimeout(poll,800);});
+/*READER*/
+(async function(){
+ const options=/*OPTIONS*/{};
+ const $=id=>document.getElementById(id);
+ const labels={home:'主页',player:'资料',friend:'好友码',equipped:'装备角色',characters:'角色列表',trophies:'称号',plates:'名牌版',icons:'地图头像',voices:'系统语音',worldsEnd:"WORLD'S END"};
+ const label=k=>labels[k]||k.toUpperCase();
+ let step=0;
+ function stage(k){
+   $('stage').textContent=(options.check?'本地检查 · ':'正在读取 · ')+label(k);
+   $('fill').style.width=Math.min(++step*6,94)+'%';
+ }
+ const post=body=>fetch('/_deepchuni_result',{method:'POST',headers:{'X-DeepChuni':options.nonce,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ try{
+   const reader=netReader225();
+   let data;
+   try{data=await reader.collect(stage,options.timeout,options.check);}
+   catch(e){await post({error:e.message});throw e;}
+   $('counts').textContent=data.pages.map(p=>label(p.kind)+' · '+(p.rows?p.read+' / '+p.rows+' 行':'未识别')+
+      (p.missingRanks?' · '+p.missingRanks+' 个等级未知':'')+(p.errors?' · 异常 '+p.errors:'')).join('\n');
+   $('stage').textContent=options.check?'本地核对':'正在上传已识别记录';
+   const res=await post(options.check?{pages:data.pages}:{...data,region:'cn',mode:'direct-net225'});
+   const message=await res.text();
+   if(!res.ok)throw Error(message);
+   $('summary').style.display='block';
+   $('summary').textContent=message;
+   $('stage').textContent=options.check?'本地检查结果':'同步结果';
+   $('fill').style.width='100%';
+ }catch(e){
+   $('stage').textContent='未完成';
+   $('err').style.display='block';
+   $('err').textContent=e.message;
+ }
 })();
 </script>
 </body>

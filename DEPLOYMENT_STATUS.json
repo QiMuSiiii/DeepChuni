@@ -1,13 +1,13 @@
 {
-  "version": "v224",
+  "version": "v225",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
-  "previous_provider_version_id": "30a4fced-c326-46be-8964-d1b0065a1704",
+  "provider_version_id": "0c1d711c-976e-4368-980a-905d7bab195c",
+  "previous_provider_version_id": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
   "featureUpdate224": {
     "nativeDirectSyncPlanA": true,
     "directSyncEndpoints": [
@@ -976,7 +976,7 @@
   },
   "database": "deepchuni-v71",
   "admin_username": "2759983778",
-  "appRevision": "a3ab9e6729c8d48e",
+  "appRevision": "a27052b1f0f9cf72",
   "cssRevision": "dc9ddc9b88446c72",
   "storyRevision": "5a1a3945a93bd16b",
   "sdvxinRevision": "abb9fe4263fdd2a0",
@@ -985,7 +985,7 @@
   "trophyGuideRevision": "fccab992c6959cd7",
   "songIntelRevision": "06fef34972da80fa",
   "interfaceRevision": "87c2a0119d544d96",
-  "runtimeSHA256": "89d64407c0dfdac9b3a4c9e4207f1e196758498ac98d6ace25a1e9ff4c0e78bd",
+  "runtimeSHA256": "cdf366096c9dd21dc462613c9f4caea05b87048a1ff7744136bd9375ef221dab",
   "databaseMigration": "deploy/cloudflare/migrations/0016_qqbot149.sql",
   "existingPasswordsUnchanged": true,
   "browserWidths": [
@@ -1917,5 +1917,34 @@
     "runtimeSha256": "89d64407c0dfdac9b3a4c9e4207f1e196758498ac98d6ace25a1e9ff4c0e78bd",
     "databaseMigration": "none",
     "regression": "tests/v209-qq-fitted-and-drift.mjs + tests/v221-* 2/2"
+  },
+  "featureUpdate225": {
+    "date": "2026-12-06",
+    "workerVersionId": "0c1d711c-976e-4368-980a-905d7bab195c",
+    "rollbackVersionId": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
+    "runtimeSha256": "cdf366096c9dd21dc462613c9f4caea05b87048a1ff7744136bd9375ef221dab",
+    "directSyncFix": true,
+    "collectorPageFlow": "POST send<Difficulty> then GET /mobile/record/musicGenre/<difficulty>",
+    "trophyListUrl": "/mobile/collection/trophy/",
+    "imageScoreDigits": true,
+    "zeroScorePreserved": true,
+    "proxyIdentityEncoding": true,
+    "cspStrippedForInjection": true,
+    "emptyAutomaticSyncRejected": true,
+    "realPageCheck": {
+      "scoresNonZero": 1810,
+      "zeroScorePlayed": 10,
+      "scoresTotal": 1820,
+      "characters": 688,
+      "trophies": 1065,
+      "plates": 79,
+      "icons": 18,
+      "errors": 0
+    },
+    "tests": [
+      "tests/v225-direct-collector.mjs",
+      "tests/v224-direct-sync.mjs"
+    ],
+    "databaseMigration": "none"
   }
 }
