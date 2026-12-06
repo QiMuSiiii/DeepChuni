@@ -7,6 +7,8 @@ on:
     paths:
       - 'tools/deepchuni-sync/**'
       - '.github/workflows/build-direct-sync.yml'
+    tags:
+      - 'sync-v*'
   release:
     types: [published]
 
@@ -39,7 +41,20 @@ jobs:
         with:
           name: deepchuni-sync-binaries
           path: tools/deepchuni-sync/dist/*
-      - name: Upload to GitHub Release (on release event)
+      - name: Publish public GitHub Release on sync-v* tag
+        if: startsWith(github.ref, 'refs/tags/sync-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" tools/deepchuni-sync/dist/* --clobber
+          else
+            gh release create "$TAG" tools/deepchuni-sync/dist/* \
+              --title "DeepChuni 原生直连同步器 (${TAG})" \
+              --notes "免落雪/水鱼，PC 微信直连华立自动过 EdgeOne：一次性同步全 6 难度成绩 + 全部已拥有角色真实等级 + 全部已拥有称号。\n\n### 下载说明\n- Windows 64位：下载 \`deepchuni-sync-windows-amd64.exe\`\n- macOS Apple Silicon (M1/M2/M3/M4)：下载 \`deepchuni-sync-darwin-arm64\`\n- macOS Intel：下载 \`deepchuni-sync-darwin-amd64\`\n\n使用步骤见 [tools/deepchuni-sync/README.md](https://github.com/QiMuSiiii/DeepChuni/blob/main/tools/deepchuni-sync/README.md)。"
+          fi
+      - name: Upload to existing GitHub Release (on release event)
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
