@@ -22,7 +22,9 @@
 -token dc_sync_xxx         直接传入同步密钥
 -endpoint https://deepchuni.xyz  自定义目标站点
 -no-edit-global-proxy      不自动修改系统代理（适合手动配置代理/Clash 分流）
--export-html               同步时顺带将原始 HTML 保存到 export-html/ 目录
+-check                     只统计各页条数，不上传、不写档案，8 分钟后自动恢复代理
+-export-json               将本次结构化结果保存到同目录 JSON
+-cert-dir <dir>            指定 CA 证书目录（-check 时复用已有证书）
 -install-cert              仅安装本地 CA 根证书
 -uninstall-cert            从系统卸载本地 CA 根证书
 ```
