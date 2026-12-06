@@ -1,0 +1,23 @@
+{
+  "version": "v71",
+  "provider": "Cloudflare",
+  "status": "succeeded",
+  "url": "https://deepchuni.xyz",
+  "fallback_url": "https://deepchuni.deepchuni.example.workers.dev",
+  "worker": "deepchuni",
+  "provider_version_id": "d2ec6809-b1d3-4ad6-be54-6a1744219d45",
+  "database": "deepchuni-v71",
+  "database_id": "<D1_DATABASE_ID>",
+  "appRevision": "d52870d16b2603ef",
+  "snapshot": "2026-11-12 16:34 Asia/Shanghai",
+  "users": 66,
+  "sources": 61,
+  "samples": 11,
+  "originalDataRoundTripEqual": true,
+  "productionBackupRestored": true,
+  "httpsVerified": true,
+  "localProxyDNS": "Normal domain connection failed through local virtual DNS; verified HTTPS using authoritative public IP; workers.dev browser verified",
+  "workbuddy": "not modified",
+  "chatgpt_site": "not modified",
+  "updated_at": "2026-11-12T09:15:15Z"
+}

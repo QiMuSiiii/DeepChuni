@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "equivalenceChecks": 16,
+  "checks": [
+    "cached and pure OP/progress/fullGap equivalence in eight scopes",
+    "one representative index and lazy full OP per snapshot",
+    "new snapshot invalidation",
+    "caller-owned mutable arrays remain live",
+    "prepared query identity",
+    "warm pinyin reuse",
+    "non-Han pinyin bypass",
+    "alias/credit replacement invalidation",
+    "difficulty and creator role isolation"
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "baseline": true,
+  "environment": "Desktop Chrome mobile viewport; QQ UA simulation, not a real QQ device",
+  "cases": [
+    {
+      "ua": "chrome",
+      "low": false,
+      "embedded": false,
+      "runningAnimations": 18,
+      "willChange": 79,
+      "headerBlur": "blur(10px) saturate(1.24)",
+      "navBlur": "blur(10px) saturate(1.24)",
+      "toolsBlur": "blur(10px) saturate(1.24)",
+      "cardVisibility": "auto",
+      "bodyOverflow": "hidden",
+      "sceneBefore": "block",
+      "observers": {
+        "observed": 11,
+        "paused": 10,
+        "active": 1
+      },
+      "layers": 0
+    },
+    {
+      "ua": "chrome",
+      "low": true,
+      "embedded": false,
+      "runningAnimations": 0,
+      "willChange": 2,
+      "headerBlur": "blur(10px) saturate(1.24)",
+      "navBlur": "blur(10px) saturate(1.24)",
+      "toolsBlur": "blur(10px) saturate(1.24)",
+      "cardVisibility": "auto",
+      "bodyOverflow": "hidden",
+      "sceneBefore": "block",
+      "observers": {
+        "observed": 11,
+        "paused": 10,
+        "active": 1
+      },
+      "layers": 0
+    },
+    {
+      "ua": "chrome",
+      "low": false,
+      "embedded": false,
+      "runningAnimations": 18,
+      "willChange": 79,
+      "headerBlur": "blur(10px) saturate(1.24)",
+      "navBlur": "blur(10px) saturate(1.24)",
+      "toolsBlur": "blur(10px) saturate(1.24)",
+      "cardVisibility": "auto",
+      "bodyOverflow": "hidden",
+      "sceneBefore": "block",
+      "observers": {
+        "observed": 11,
+        "paused": 10,
+        "active": 1
+      },
+      "layers": 0
+    },
+    {
+      "ua": "qq",
+      "low": false,
+      "embedded": false,
+      "runningAnimations": 18,
+      "willChange": 79,
+      "headerBlur": "blur(10px) saturate(1.24)",
+      "navBlur": "blur(10px) saturate(1.24)",
+      "toolsBlur": "blur(10px) saturate(1.24)",
+      "cardVisibility": "auto",
+      "bodyOverflow": "hidden",
+      "sceneBefore": "block",
+      "observers": {
+        "observed": 11,
+        "paused": 10,
+        "active": 1
+      },
+      "layers": 0
+    },
+    {
+      "ua": "qq",
+      "low": true,
+      "embedded": false,
+      "runningAnimations": 0,
+      "willChange": 2,
+      "headerBlur": "blur(10px) saturate(1.24)",
+      "navBlur": "blur(10px) saturate(1.24)",
+      "toolsBlur": "blur(10px) saturate(1.24)",
+      "cardVisibility": "auto",
+      "bodyOverflow": "hidden",
+      "sceneBefore": "block",
+      "observers": {
+        "observed": 11,
+        "paused": 10,
+        "active": 1
+      },
+      "layers": 0
+    },
+    {
+      "ua": "qq",
+      "low": false,
+      "embedded": false,
+      "runningAnimations": 18,
+      "willChange": 79,
+      "headerBlur": "blur(10px) saturate(1.24)",
+      "navBlur": "blur(10px) saturate(1.24)",
+      "toolsBlur": "blur(10px) saturate(1.24)",
+      "cardVisibility": "auto",
+      "bodyOverflow": "hidden",
+      "sceneBefore": "block",
+      "observers": {
+        "observed": 11,
+        "paused": 10,
+        "active": 1
+      },
+      "layers": 0
+    }
+  ]
+}

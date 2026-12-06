@@ -1,0 +1,57 @@
+{
+  "checkedAt": "2026-12-01T15:09:31.091Z",
+  "version": "v176",
+  "providerVersionId": "901ce3bb-d602-4b41-82f3-42ae2193c960",
+  "runtimeSha256": "b8f0bd190e733f40512bf0c7fa29ed8cab6890811a1db5aa0860ff3266373128",
+  "allOk": true,
+  "results": [
+    {
+      "origin": "https://deepchuni.xyz",
+      "healthStatus": 200,
+      "healthOk": true,
+      "buildStatus": 200,
+      "version": "v176",
+      "build": {
+        "version": "v176",
+        "date": "2026-12-01",
+        "baseline": "v175",
+        "appRevision": "3b6fff4241f72dfc",
+        "cssRevision": "b8270f7ab653ad90",
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "ec3e2448522e48d2",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "b905668c5174c3cc"
+      },
+      "cssStatus": 200,
+      "hasV176TrophyRule": true,
+      "hasV176BoardTokens": true
+    },
+    {
+      "origin": "https://deepchuni.qimusi.workers.dev",
+      "healthStatus": 200,
+      "healthOk": true,
+      "buildStatus": 200,
+      "version": "v176",
+      "build": {
+        "version": "v176",
+        "date": "2026-12-01",
+        "baseline": "v175",
+        "appRevision": "3b6fff4241f72dfc",
+        "cssRevision": "b8270f7ab653ad90",
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "ec3e2448522e48d2",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "b905668c5174c3cc"
+      },
+      "cssStatus": 200,
+      "hasV176TrophyRule": true,
+      "hasV176BoardTokens": true
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "version": "v199",
+  "checkedAt": "2026-12-03T11:05:14.540Z",
+  "workerVersionId": "6f14d229-1162-4ec6-a3f8-a289b0b507c4",
+  "checks": {
+    "https://deepchuni.xyz": {
+      "build": {
+        "status": 200,
+        "version": "v199",
+        "appRevision": "84942c92d9a2e9ac",
+        "cssRevision": "1a1ceda522098134"
+      },
+      "healthz": {
+        "status": 200
+      },
+      "home": {
+        "status": 200,
+        "hasWssCsp": true,
+        "hasEarlyHintsLink": true
+      },
+      "showcaseDefault404": {
+        "status": 404
+      },
+      "authGuards": {
+        "rivals": 401,
+        "showcaseSettings": 401
+      },
+      "multiplayer": {
+        "listStatus": 200,
+        "wsNonUpgradeStatus": 426
+      },
+      "lazyChunks": {
+        "insights198": 200,
+        "mp": 200
+      },
+      "leaderboard": {
+        "status": 200
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "build": {
+        "status": 200,
+        "version": "v199",
+        "appRevision": "84942c92d9a2e9ac",
+        "cssRevision": "1a1ceda522098134"
+      },
+      "healthz": {
+        "status": 200
+      },
+      "home": {
+        "status": 200,
+        "hasWssCsp": true,
+        "hasEarlyHintsLink": true
+      },
+      "showcaseDefault404": {
+        "status": 404
+      },
+      "authGuards": {
+        "rivals": 401,
+        "showcaseSettings": 401
+      },
+      "multiplayer": {
+        "listStatus": 200,
+        "wsNonUpgradeStatus": 426
+      },
+      "lazyChunks": {
+        "insights198": 200,
+        "mp": 200
+      },
+      "leaderboard": {
+        "status": 200
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "chartsInFixture": 1800,
+  "warmRequests": 25,
+  "warmDatabaseQueries": 25,
+  "warmChartScans": 0,
+  "adminRepeatedChartScans": 0,
+  "concurrentCoalesced": 15,
+  "invalidations": [
+    "chart insert",
+    "chart update",
+    "chart delete",
+    "source rating",
+    "sample update",
+    "source cascade"
+  ],
+  "staleInFlightNotStored": true,
+  "cacheRowLimit": 24,
+  "extraWritesFor1000InsertedCharts": 24,
+  "privacyThresholdRetained": true
+}

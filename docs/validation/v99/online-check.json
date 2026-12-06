@@ -1,0 +1,52 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-15T17:03:45.342Z",
+  "noRealUserContentWrites": true,
+  "errors": [],
+  "build": {
+    "version": "v99",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v98_complete.zip",
+    "appRevision": "2767ee4306cf863a",
+    "interfaceRevision": "6e5b559828a32c45"
+  },
+  "browserScriptVerified": true,
+  "community": {
+    "samples": 15,
+    "charts": 2028,
+    "coldWarmEqual": true
+  },
+  "levelPNG": {
+    "complete": true,
+    "width": 1080,
+    "height": 5798
+  },
+  "fullGradeExport": true,
+  "weightedRecommendationUI": true,
+  "overview": {
+    "users": 110,
+    "sources": 109,
+    "samples": 15,
+    "feedbacks": 5,
+    "feedback_comments": 0,
+    "sample_charts": 23283
+  },
+  "adminSampleCounts": true,
+  "syncSort": true,
+  "userTotal": 110,
+  "warmD1Meta": {
+    "rowsRead": 1,
+    "rowsWritten": 0,
+    "durationMs": 14.9628
+  },
+  "invalidationTriggers": 7,
+  "counts": {
+    "users": 110,
+    "sources": 109,
+    "samples": 15,
+    "charts": 23283,
+    "wishes": 5,
+    "comments": 0
+  },
+  "originalCountsUnchanged": true
+}

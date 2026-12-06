@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {previewServer} from './preview-server.mjs';
+
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true});
+const page=await browser.newPage({viewport:{width:390,height:850},isMobile:true,hasTouch:true});
+const {version}=JSON.parse(await readFile(new URL('../VERSION.json',import.meta.url),'utf8'));
+const out='docs/validation/'+version;
+const results=[];
+try{
+ await page.goto(server.url);
+ await page.waitForFunction(()=>!!current&&!queryBusy);
+ const actions=page.locator('.footer-actions');
+ await mkdir(out,{recursive:true});
+ for(const theme of ['xvx','mate','paradiselost']){
+  await page.evaluate(t=>{localStorage.setItem('chuni-art-theme',t);applyVisualTheme();},theme);
+  for(const width of [320,360,390,430]){
+   await page.setViewportSize({width,height:850});
+   await actions.scrollIntoViewIfNeeded();
+   const view=await actions.evaluate(row=>{
+    const box=row.getBoundingClientRect();
+    return {
+     overflow:row.scrollWidth-row.clientWidth,
+     pageOverflow:document.documentElement.scrollWidth-innerWidth,
+     buttons:[...row.children].map(e=>{
+      const r=e.getBoundingClientRect();
+      return {left:r.left-box.left,right:r.right-box.right,top:r.top,height:r.height,label:e.textContent.trim()};
+     })
+    };
+   });
+   assert.equal(view.buttons.length,4);
+   assert.ok(view.buttons[2].label.includes('QQ 机器人绑定'));
+   assert.equal(view.pageOverflow,0,`${theme} at ${width}px`);
+   assert.equal(view.overflow,0,`${theme} at ${width}px: ${JSON.stringify(view)}`);
+   assert.ok(view.buttons.every(x=>Math.abs(x.top-view.buttons[0].top)<1&&x.left>=-1&&x.right<=1&&x.height>=32),
+    `${theme} at ${width}px: ${JSON.stringify(view)}`);
+   results.push({theme,width,allOnOneLine:true});
+   if(width===390&&theme==='xvx')await page.locator('.footer').screenshot({path:out+'/mobile-footer.png'});
+  }
+ }
+ await page.locator('[data-tab=leaderboard]').click();
+ await page.locator('.lb-refresh-tag108').waitFor();
+ assert.match(await page.locator('.lb-refresh-tag108').innerText(),/每小时整点刷新/);
+ await page.getByRole('tab',{name:'单曲排行榜',exact:true}).click();
+ await page.locator('.lb-refresh-tag108').waitFor();
+ assert.match(await page.locator('.lb-refresh-tag108').innerText(),/每日 00:00 刷新/);
+ await writeFile(out+'/footer-browser.json',JSON.stringify({results,leaderboardLabels:['每小时整点刷新','每日 00:00 刷新']},null,2)+'\n');
+ console.log('All four links fit on one row at 320–430px in all three themes.');
+}finally{
+ await browser.close();
+ await server.close();
+}

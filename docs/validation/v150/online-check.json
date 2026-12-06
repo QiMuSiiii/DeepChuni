@@ -1,0 +1,120 @@
+{
+  "checkedAt": "2026-11-26T05:39:54.582Z",
+  "build": {
+    "version": "v150",
+    "date": "2026-11-26",
+    "baseline": "v149",
+    "appRevision": "7c7e9dc64450d263",
+    "cssRevision": "ae9fabf1375effc2",
+    "storyRevision": "5a1a3945a93bd16b",
+    "interfaceRevision": "32f4e379217be065"
+  },
+  "workerVersionId": "870a7a54-bb08-430f-b94b-1c8be3480475",
+  "domains": [
+    {
+      "origin": "https://deepchuni.xyz",
+      "version": "v150",
+      "health": "ok",
+      "genericCommandPanel": true,
+      "renderAssetRevision": "7c7e9dc64450d263"
+    },
+    {
+      "origin": "https://deepchuni.qimusi.workers.dev",
+      "version": "v150",
+      "health": "ok",
+      "genericCommandPanel": true,
+      "renderAssetRevision": "7c7e9dc64450d263"
+    }
+  ],
+  "constants": [
+    {
+      "name": "cn-24500-13p-all.jpg",
+      "charts": 309,
+      "bytes": 3924128,
+      "sha256": "c3a52249a1ac200fdcebb8cf18905b9f3c0e5ac0044089b5362079427b267388"
+    },
+    {
+      "name": "cn-24500-14p-all.jpg",
+      "charts": 195,
+      "bytes": 3581420,
+      "sha256": "146d081e0578a992d5562deb1932699e9ac6b96af52c048756c010d8da3849fe"
+    },
+    {
+      "name": "cn-24500-15-all.jpg",
+      "charts": 136,
+      "bytes": 2448729,
+      "sha256": "14ad1c5ab55a94c85278888776d444633e8fd43f291bfec15d1ee870bf82efda"
+    },
+    {
+      "name": "cn-24500-15p-all.jpg",
+      "charts": 24,
+      "bytes": 618898,
+      "sha256": "2f3ee576b695288de410a001803072064e4ba452e1cba33aba7278fe26d83d56"
+    },
+    {
+      "name": "jp-25000-13p-all.jpg",
+      "charts": 384,
+      "bytes": 4243137,
+      "sha256": "d32ba440aede504c02bd757ca6ee0879185f2a82e97f0035a05bfbf8a1194e82"
+    },
+    {
+      "name": "jp-25000-14p-all.jpg",
+      "charts": 245,
+      "bytes": 4453659,
+      "sha256": "c03cda2fc067829920d357f71913a1b612cb39725a6e4ab2e9180fe4304af7f5"
+    },
+    {
+      "name": "jp-25000-15-all.jpg",
+      "charts": 175,
+      "bytes": 3163501,
+      "sha256": "ea672e08d3bb9ec39f85c17226ffffee7115766b6597af3bab172ee9f664f079"
+    },
+    {
+      "name": "jp-25000-15p-all.jpg",
+      "charts": 36,
+      "bytes": 853859,
+      "sha256": "e8032bcf7cedd1b61ad95258b7993c17ab1e926b2eaf153e1d4eb3e482daf9dd"
+    }
+  ],
+  "onDemand": {
+    "total": 137,
+    "label": "LV 13 · 定数表",
+    "groups": [
+      [
+        "13.6",
+        13
+      ],
+      [
+        "13.5",
+        29
+      ],
+      [
+        "13.4",
+        20
+      ],
+      [
+        "13.3",
+        23
+      ],
+      [
+        "13.2",
+        15
+      ],
+      [
+        "13.1",
+        17
+      ],
+      [
+        "13.0",
+        20
+      ]
+    ],
+    "missingJackets": 0,
+    "width": 1920,
+    "height": 4892,
+    "contentType": "image/jpeg",
+    "bytes": 2696207,
+    "ms": 2078
+  },
+  "qqDelivery": "mocked in local regression"
+}

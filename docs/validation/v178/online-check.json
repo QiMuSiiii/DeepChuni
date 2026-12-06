@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-12-02T04:14:17.331Z",
+  "version": "v178",
+  "workerVersionId": "093c8d0a-8ec4-41f5-8e16-f86c4edadc40",
+  "rollbackWorkerVersionId": "66b37e3a-56e8-468c-8691-d2e8cb4542e8",
+  "sha256": "08b990418200565b06113e6d31c25793de79303c143492c6a7342e39f7e7455a",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "version": "v178",
+      "date": "2026-12-02",
+      "homeStatus": 200
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "version": "v178",
+      "date": "2026-12-02",
+      "homeStatus": 200
+    }
+  }
+}

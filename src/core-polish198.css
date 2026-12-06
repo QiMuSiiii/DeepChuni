@@ -1,0 +1,743 @@
+/* DeepChuni v198: Extracted Global Core Polish (OP Inversion Pill, Section 14/15 Decluttering, Toolbox, Copy Button) */
+
+/* 1. Redesigned Crystal OP Inversion Toggle Button (#quickOpInversionBtn146) */
+.searchrow{
+ display:flex;
+ align-items:center;
+ gap:8px;
+}
+.searchrow #searchInput{
+ flex:1 1 auto;
+ min-width:0;
+}
+#quickOpInversionBtn146.quick-op-inv-btn146{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+ flex:0 0 auto;
+ height:40px;
+ padding:0 13px;
+ border-radius:999px;
+ border:1.5px solid color-mix(in srgb,var(--art-accent,#0ea5e9) 34%,var(--art-line,rgba(99,102,241,.28)));
+ background:linear-gradient(135deg,color-mix(in srgb,var(--art-card,#ffffff) 92%,transparent),color-mix(in srgb,var(--art-accent,#0ea5e9) 10%,var(--art-card,#ffffff)));
+ color:var(--art-ink,#14213d);
+ font-size:13px;
+ font-weight:800;
+ letter-spacing:.01em;
+ white-space:nowrap;
+ box-shadow:0 4px 14px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.72);
+ transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,background .16s ease;
+ cursor:pointer;
+}
+#quickOpInversionBtn146.quick-op-inv-btn146:hover{
+ transform:translateY(-1px);
+ border-color:var(--art-accent,#0ea5e9);
+ box-shadow:0 8px 20px color-mix(in srgb,var(--art-accent,#0ea5e9) 24%,transparent),inset 0 1px 0 rgba(255,255,255,.85);
+}
+#quickOpInversionBtn146 .op-inv-ico151{
+ width:15px;
+ height:15px;
+ flex:0 0 auto;
+ color:var(--art-accent,#0ea5e9);
+}
+#quickOpInversionBtn146 .op-inv-count151{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-width:22px;
+ height:20px;
+ padding:0 6px;
+ border-radius:999px;
+ background:color-mix(in srgb,var(--art-accent,#0ea5e9) 16%,transparent);
+ color:var(--art-accent,#0ea5e9);
+ font-size:11.5px;
+ font-weight:900;
+ font-variant-numeric:tabular-nums;
+}
+#quickOpInversionBtn146.has-hits151 .op-inv-count151{
+ background:linear-gradient(135deg,#f59e0b,#ef4444);
+ color:#ffffff;
+}
+#quickOpInversionBtn146 .op-inv-kbd151{
+ display:inline-flex;
+ align-items:center;
+ padding:1px 6px;
+ border-radius:6px;
+ border:1px solid color-mix(in srgb,var(--art-ink,#14213d) 18%,transparent);
+ background:color-mix(in srgb,var(--art-ink,#14213d) 6%,transparent);
+ font:700 10.5px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;
+ color:var(--art-muted,#52637d);
+}
+#quickOpInversionBtn146.quick-op-inv-btn146.is-active146{
+ background:linear-gradient(135deg,#f59e0b 0%,#ec4899 52%,#6366f1 100%)!important;
+ border-color:rgba(255,255,255,.58)!important;
+ color:#ffffff!important;
+ box-shadow:0 8px 24px rgba(236,72,153,.36),inset 0 1px 0 rgba(255,255,255,.45)!important;
+}
+#quickOpInversionBtn146.is-active146 .op-inv-ico151{color:#fff7d6!important;}
+#quickOpInversionBtn146.is-active146 .op-inv-label151{color:#ffffff!important;}
+#quickOpInversionBtn146.is-active146 .op-inv-count151{
+ background:rgba(255,255,255,.94)!important;
+ color:#be185d!important;
+}
+#quickOpInversionBtn146.is-active146 .op-inv-kbd151{
+ border-color:rgba(255,255,255,.45)!important;
+ background:rgba(255,255,255,.2)!important;
+ color:#ffffff!important;
+}
+body[data-art-theme="paradiselost"] #quickOpInversionBtn146.quick-op-inv-btn146,
+body:is([data-art-theme="star"], [data-art-theme="origin"]) #quickOpInversionBtn146.quick-op-inv-btn146{
+ background:linear-gradient(135deg,rgba(18,26,42,.92),rgba(28,38,62,.92));
+ color:#f1f5f9;
+ border-color:rgba(56,189,248,.38);
+ box-shadow:0 6px 18px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.12);
+}
+body[data-art-theme="paradiselost"] #quickOpInversionBtn146 .op-inv-kbd151,
+body:is([data-art-theme="star"], [data-art-theme="origin"]) #quickOpInversionBtn146 .op-inv-kbd151{
+ color:#cbd5e1;
+ border-color:rgba(255,255,255,.22);
+ background:rgba(255,255,255,.08);
+}
+
+/* 2. Clean Desktop Workspace Header Alignment */
+@media(min-width:901px){
+ .workspace-heading{
+  justify-content:flex-start!important;
+  gap:10px;
+ }
+ .workspace-heading #appearanceBtn{
+  margin-left:auto!important;
+ }
+ .workspace-heading #globalSync{
+  margin-left:0!important;
+ }
+}
+
+@media(max-width:640px){
+ #quickOpInversionBtn146 .op-inv-kbd151{display:none;}
+ #quickOpInversionBtn146.quick-op-inv-btn146{padding:0 10px;height:36px;font-size:12px;gap:5px;}
+}
+
+/* ============================================================================
+   14. Visual Decluttering & Focal Hierarchy Refinement (v151.1)
+   Calms secondary chrome (query bars, orphan scope bar, unselected filter chips,
+   sidebar shadows) while keeping Tier-1 heroes (Passport Card, OP Console,
+   3D Crystal Progress Rails, Cast-Metal Plaques, Score Cards & Primary CTAs)
+   bold, dimensional, and unmistakably prominent!
+   ============================================================================ */
+
+/* 14A. Desktop Secondary Query Chrome: Calm hairline toolbar, eliminate orphan glass slab */
+@media(min-width:761px){
+ body #constantTools{
+  background:color-mix(in srgb,var(--ds-l2-bg,#ffffff) 78%,transparent)!important;
+  border-color:var(--ds-border-2,rgba(96,132,214,.2))!important;
+  box-shadow:0 2px 10px -6px rgba(15,23,42,.08)!important;
+  padding:7px 12px!important;
+  gap:8px 12px!important;
+  margin-bottom:8px!important;
+ }
+ body #constantTools > label,
+ body #constantTools > .art-theme-control{
+  font-size:12px!important;
+  color:var(--ds-ink-2,#334c73)!important;
+  font-weight:700!important;
+ }
+ body #constantTools select{
+  min-height:31px!important;
+  height:31px!important;
+  font-size:12.5px!important;
+  box-shadow:none!important;
+ }
+ body #constantTools .query-scope-note{
+  opacity:.78;
+  font-size:11px!important;
+ }
+ /* Eliminate heavy orphan white glass slab around #v105ScopeBar on desktop */
+ body #v105ScopeBar{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:8px!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  padding:0 2px!important;
+  margin:-2px 0 10px!important;
+ }
+ body #v105ScopeBar .pure-cn-btn105{
+  min-height:30px!important;
+  height:30px!important;
+  padding:0 11px!important;
+  font-size:12px!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+ }
+ body #v105ScopeBar .merge-control105{
+  width:auto!important;
+  flex:0 0 auto!important;
+ }
+ body #v105ScopeBar .merge-control105 select{
+  width:auto!important;
+  min-height:30px!important;
+  height:30px!important;
+  padding:0 26px 0 10px!important;
+  font-size:12px!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+ }
+ body #guestDemoTools{
+  background:color-mix(in srgb,var(--ds-l2-bg,#ffffff) 78%,transparent)!important;
+  border-color:var(--ds-border-2,rgba(96,132,214,.2))!important;
+  box-shadow:0 2px 10px -6px rgba(15,23,42,.08)!important;
+  padding:7px 12px!important;
+ }
+ /* Calm sidebar outer shadow so main Hero Passport / OP Console leads visually */
+ body .sidebar .panel,
+ body .sidebar .mascot-panel{
+  box-shadow:0 4px 16px -10px rgba(15,23,42,.10)!important;
+ }
+}
+
+/* 14B. Calm Home Secondary Containers so the Hero Player Passport Card Dominates */
+body #profilePage .home-quick-bar{
+ box-shadow:0 4px 14px -8px rgba(15,23,42,.09)!important;
+ border-color:var(--ds-border-2,rgba(96,132,214,.22))!important;
+}
+body #profilePage .insight-home{
+ box-shadow:0 6px 20px -12px rgba(15,23,42,.10)!important;
+ border-color:var(--ds-border-2,rgba(96,132,214,.22))!important;
+}
+
+/* 14C. Filter Panel Visual Relief: Calm unselected chips, keep active chips crisp & vivid */
+body #filterPanel.filterpanel{
+ box-shadow:0 6px 20px -12px rgba(15,23,42,.10)!important;
+ border-color:var(--ds-border-2,rgba(96,132,214,.22))!important;
+}
+body #filterPanel .filtergroup{
+ padding:7px 0!important;
+ border-color:color-mix(in srgb,var(--ds-ink,#142038) 8%,transparent)!important;
+}
+body #filterPanel .filterlabel small{
+ font-size:9.5px!important;
+ opacity:.54;
+ letter-spacing:.04em;
+}
+body #filterPanel .chip:not(.active):not(:has(input:checked)),
+body #filterPanel .statechoices label:not(:has(input:checked)){
+ background:color-mix(in srgb,var(--ds-ink,#142038) 4%,transparent)!important;
+ border-color:color-mix(in srgb,var(--ds-ink,#142038) 14%,transparent)!important;
+ color:var(--ds-ink-2,#334c73)!important;
+ box-shadow:none!important;
+ font-weight:650!important;
+}
+body #filterPanel .chip:not(.active):not(:has(input:checked)):hover,
+body #filterPanel .statechoices label:not(:has(input:checked)):hover{
+ background:color-mix(in srgb,var(--ds-accent,#0284c7) 10%,transparent)!important;
+ border-color:color-mix(in srgb,var(--ds-accent,#0284c7) 34%,transparent)!important;
+ color:var(--ds-ink,#0f1d36)!important;
+}
+/* Difficulty chips: calm recessed pill with subtle left difficulty color strip until checked */
+body #filterPanel .chip.diff:not(:has(input:checked)){
+ border-color:color-mix(in srgb,var(--ds-ink,#142038) 15%,transparent)!important;
+ box-shadow:inset 3px 0 0 var(--d,#6366f1)!important;
+ padding-left:11px!important;
+}
+body #filterPanel .chip.diff:has(input:checked){
+ border-color:var(--d,#6366f1)!important;
+ box-shadow:0 3px 10px -3px color-mix(in srgb,var(--d,#6366f1) 42%,transparent)!important;
+ font-weight:800!important;
+}
+body #filterPanel .chip.active,
+body #filterPanel .chip:has(input:checked),
+body #filterPanel .statechoices label:has(input:checked){
+ font-weight:800!important;
+ box-shadow:0 3px 10px -4px rgba(15,23,42,.22)!important;
+}
+/* Dark theme parity (PARADISE LOST & STAR) for calmed secondary chrome & filter chips */
+body[data-art-theme="paradiselost"] #filterPanel .chip:not(.active):not(:has(input:checked)),
+body[data-art-theme="paradiselost"] #filterPanel .statechoices label:not(:has(input:checked)),
+body:is([data-art-theme="star"], [data-art-theme="origin"]) #filterPanel .chip:not(.active):not(:has(input:checked)),
+body:is([data-art-theme="star"], [data-art-theme="origin"]) #filterPanel .statechoices label:not(:has(input:checked)){
+ background:rgba(255,255,255,.05)!important;
+ border-color:rgba(255,255,255,.14)!important;
+ color:var(--ds-ink-2,#b8d4de)!important;
+ box-shadow:none!important;
+}
+body[data-art-theme="paradiselost"] #filterPanel .chip:not(.active):not(:has(input:checked)):hover,
+body:is([data-art-theme="star"], [data-art-theme="origin"]) #filterPanel .chip:not(.active):not(:has(input:checked)):hover{
+ background:rgba(255,255,255,.10)!important;
+ border-color:var(--ds-accent,#2ef2b8)!important;
+ color:#ffffff!important;
+}
+body[data-art-theme="paradiselost"] #constantTools,
+body[data-art-theme="paradiselost"] #guestDemoTools{
+ background:rgba(15,22,35,.82)!important;
+}
+body:is([data-art-theme="star"], [data-art-theme="origin"]) #constantTools,
+body:is([data-art-theme="star"], [data-art-theme="origin"]) #guestDemoTools{
+ background:rgba(22,12,26,.84)!important;
+}
+
+/* 14D. Category OP Toolbar, Single-Row Uniform 3-Button Records Bar & Slim Custom Combo Panel */
+#categoryExplorer .categorytoolbar{
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:8px 10px;
+}
+#categoryExplorer .categorytoolbar .export-cat-op-btn151{
+ flex:0 0 auto;
+ white-space:nowrap;
+ padding:6px 13px!important;
+ min-height:34px!important;
+ font-weight:850!important;
+}
+@media(max-width:640px){
+ #categoryExplorer .categorytoolbar .export-cat-op-btn151{
+  flex:1 1 auto;
+ }
+}
+
+/* Uniform single-row 3-button grid for 分数列表 | 导出定数表 | 导出 OP 图 + symmetrical .record-segments padding */
+@media(min-width:761px){
+ html:root body[data-view="records"] #recordsTools .record-segments{
+  display:inline-flex!important;
+  width:auto!important;
+  flex:0 0 auto!important;
+  gap:4px!important;
+  padding:4px!important;
+ }
+ html:root body[data-view="records"] #recordsTools .record-segments > .btn{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:max-content!important;
+  padding:0 16px!important;
+  white-space:nowrap!important;
+  box-sizing:border-box!important;
+ }
+ body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99{
+  display:inline-grid!important;
+  grid-template-columns:repeat(3,minmax(92px,1fr))!important;
+  gap:6px!important;
+  flex-wrap:nowrap!important;
+ }
+ body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99 > .btn{
+  width:100%!important;
+  min-width:0!important;
+  height:34px!important;
+  min-height:34px!important;
+  padding:0 11px!important;
+  font-size:12.5px!important;
+  font-weight:750!important;
+  white-space:nowrap!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+ }
+}
+@media(max-width:760px){
+ html:root body[data-view="records"] #recordsTools .record-segments > .btn{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0 10px!important;
+  box-sizing:border-box!important;
+ }
+ body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99,
+ body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99:not(.has-filter102){
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:6px!important;
+  width:100%!important;
+ }
+ body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99 > .btn{
+  width:100%!important;
+  min-width:0!important;
+  height:36px!important;
+  min-height:36px!important;
+  padding:0 6px!important;
+  font-size:12px!important;
+  font-weight:750!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+ }
+ body[data-view="records"] #recordsTools .records-actions88.is-selection-mode151{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+ dialog.cmd-guide-dialog151 .arcade-tabs151.cmd-seg-tabs151{
+  margin:8px 12px 2px!important;
+ }
+ dialog.cmd-guide-dialog151 .arcade-tabs151.cmd-seg-tabs151 .arcade-tab151{
+  font-size:12px!important;
+  padding:6px 4px!important;
+ }
+}
+@media(max-width:350px){
+ body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99{
+  gap:4px!important;
+ }
+ body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99 > .btn{
+  font-size:11px!important;
+  padding:0 4px!important;
+ }
+}
+
+/* Slim, compact Custom Combo Panel (#comboQueryPanel107 — eliminates double padding!) */
+body #comboQueryPanel107{
+ margin:6px 0 8px!important;
+ padding:6px 11px!important;
+ border-radius:13px!important;
+ box-shadow:0 3px 12px -6px rgba(15,23,42,.08)!important;
+}
+body #comboQueryPanel107 .combo-head107{
+ padding:0!important;
+ gap:6px 8px!important;
+ min-height:32px!important;
+ flex-wrap:nowrap!important;
+ align-items:center!important;
+}
+body #comboQueryPanel107 .combo-head-left107{
+ gap:6px!important;
+ min-width:0!important;
+ flex:1 1 auto!important;
+ overflow:hidden;
+}
+body #comboQueryPanel107 .combo-title107{
+ font-size:12.5px!important;
+ white-space:nowrap!important;
+}
+body #comboQueryPanel107 .combo-head-actions114{
+ display:inline-flex!important;
+ align-items:center!important;
+ gap:6px!important;
+ flex:0 0 auto!important;
+}
+body #comboQueryPanel107 .combo-head-actions114 > .btn{
+ height:30px!important;
+ min-height:30px!important;
+ padding:0 10px!important;
+ font-size:12px!important;
+ border-radius:9px!important;
+ white-space:nowrap!important;
+ line-height:1!important;
+ margin:0!important;
+}
+body #comboQueryPanel107 .combo-body107{
+ margin-top:8px!important;
+ padding:10px 2px 4px!important;
+}
+@media(max-width:640px){
+ body #comboQueryPanel107{
+  padding:5px 10px!important;
+ }
+ body #comboQueryPanel107 .combo-hint114{
+  display:none!important;
+ }
+ body #comboQueryPanel107 .combo-head-actions114 > .btn{
+  height:29px!important;
+  min-height:29px!important;
+  padding:0 9px!important;
+  font-size:11.5px!important;
+ }
+}
+body[data-art-theme="paradiselost"] dialog.cmd-guide-dialog151 .arcade-tabs151.cmd-seg-tabs151,
+body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog.cmd-guide-dialog151 .arcade-tabs151.cmd-seg-tabs151{
+ background:rgba(255,255,255,.06)!important;
+ border-color:rgba(255,255,255,.14)!important;
+}
+body[data-art-theme="paradiselost"] dialog.cmd-guide-dialog151 .arcade-tabs151.cmd-seg-tabs151 .arcade-tab151,
+body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog.cmd-guide-dialog151 .arcade-tabs151.cmd-seg-tabs151 .arcade-tab151{
+ color:var(--ds-ink-2,#cbd5e1);
+}
+#shareExportDialog .export-controls-grid108.is-op-report151{
+ align-items:end;
+}
+
+/* ============================================================================
+   15. Spacious, Uncluttered 2-Column Toolbox (#toolboxDialog — Desktop & Mobile)
+   Pinned dialog header + smooth inner scroll body, strictly 2 cards per row,
+   generous whitespace, calm hairline cards, crisp 1-line descriptions.
+   ============================================================================ */
+html:root body dialog#toolboxDialog[open]{
+ display:flex!important;
+ flex-direction:column!important;
+ width:min(590px,calc(100vw - 24px))!important;
+ max-width:min(590px,calc(100vw - 24px))!important;
+ max-height:min(82vh,680px)!important;
+ padding:0!important;
+ border-radius:20px!important;
+ overflow:hidden!important;
+ box-sizing:border-box!important;
+}
+html:root body dialog#toolboxDialog > .dialoghead{
+ flex:0 0 auto!important;
+ padding:14px 18px 12px!important;
+ margin:0!important;
+ border-bottom:1px solid var(--ds-border-2)!important;
+}
+html:root body dialog#toolboxDialog > .insight-body{
+ flex:1 1 auto!important;
+ min-height:0!important;
+ overflow-y:auto!important;
+ overflow-x:hidden!important;
+ padding:14px 18px 18px!important;
+ box-sizing:border-box!important;
+}
+html:root body dialog#toolboxDialog .toolbox-subtitle{
+ margin:0 0 13px!important;
+ font-size:12px!important;
+ color:var(--ds-ink-muted)!important;
+}
+html:root body dialog#toolboxDialog .toolbox-grid{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:11px!important;
+ margin-bottom:16px!important;
+}
+html:root body dialog#toolboxDialog .toolbox-item{
+ padding:12px 14px!important;
+ gap:5px!important;
+ border-radius:13px!important;
+ border:1px solid var(--ds-border-2)!important;
+ border-top:1px solid var(--ds-border-2)!important;
+ background:color-mix(in srgb,var(--ds-l2-bg,#ffffff) 92%,transparent)!important;
+ box-shadow:0 2px 8px -4px rgba(15,36,76,.08)!important;
+}
+html:root body dialog#toolboxDialog .toolbox-item:hover{
+ transform:translateY(-1px)!important;
+ border-color:var(--ds-accent-ring)!important;
+ box-shadow:0 6px 16px -8px color-mix(in srgb,var(--ds-accent,#0284c7) 28%,transparent)!important;
+}
+html:root body dialog#toolboxDialog .toolbox-item.pinned{
+ border-color:var(--ds-accent-ring,rgba(2,132,199,.42))!important;
+ border-top:1px solid var(--ds-accent-ring,rgba(2,132,199,.42))!important;
+ background:color-mix(in srgb,var(--ds-accent,#0284c7) 7%,var(--ds-l3-bg,#ffffff))!important;
+ box-shadow:0 3px 10px -5px rgba(2,132,199,.20)!important;
+}
+html:root body dialog#toolboxDialog .toolbox-item.gold{
+ border-color:rgba(217,154,24,.44)!important;
+ border-top:1px solid rgba(217,154,24,.44)!important;
+ background:linear-gradient(150deg,rgba(255,252,240,.96),rgba(255,245,218,.92))!important;
+ box-shadow:0 3px 10px -5px rgba(217,119,6,.18)!important;
+}
+html:root body dialog#toolboxDialog .toolbox-item-head strong{
+ font-size:13.5px!important;
+ font-weight:800!important;
+}
+html:root body dialog#toolboxDialog .toolbox-item-desc{
+ display:block!important;
+ -webkit-line-clamp:unset!important;
+ white-space:nowrap!important;
+ overflow:hidden!important;
+ text-overflow:ellipsis!important;
+ font-size:11.5px!important;
+ line-height:1.35!important;
+ color:var(--ds-ink-muted)!important;
+}
+html:root body dialog#toolboxDialog .toolbox-custom-panel{
+ padding:13px 14px!important;
+ border-radius:14px!important;
+ box-shadow:none!important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item,
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#toolboxDialog .toolbox-item{
+ background:rgba(20,30,48,.90)!important;
+ border-color:rgba(148,184,210,.22)!important;
+ border-top-color:rgba(148,184,210,.22)!important;
+ box-shadow:0 2px 10px -4px rgba(0,0,0,.42)!important;
+}
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#toolboxDialog .toolbox-item{
+ background:rgba(32,18,38,.90)!important;
+ border-color:rgba(251,191,36,.24)!important;
+ border-top-color:rgba(251,191,36,.24)!important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item.pinned,
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#toolboxDialog .toolbox-item.pinned{
+ border-color:var(--ds-accent,#2ef2b8)!important;
+ border-top-color:var(--ds-accent,#2ef2b8)!important;
+ background:color-mix(in srgb,var(--ds-accent,#2ef2b8) 12%,rgba(16,24,40,.94))!important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item.gold,
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#toolboxDialog .toolbox-item.gold{
+ border-color:rgba(250,204,21,.45)!important;
+ border-top-color:rgba(250,204,21,.45)!important;
+ background:rgba(46,38,20,.90)!important;
+}
+@media(max-width:640px){
+ html:root body dialog#toolboxDialog[open]{
+  width:min(480px,calc(100vw - 20px))!important;
+  max-width:min(480px,calc(100vw - 20px))!important;
+  max-height:min(76vh,568px)!important;
+  border-radius:16px!important;
+ }
+ html:root body dialog#toolboxDialog > .dialoghead{
+  padding:12px 14px 10px!important;
+ }
+ html:root body dialog#toolboxDialog > .insight-body{
+  padding:12px 13px 15px!important;
+ }
+ html:root body dialog#toolboxDialog .toolbox-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:9px!important;
+  margin-bottom:13px!important;
+ }
+ html:root body dialog#toolboxDialog .toolbox-item{
+  padding:11px 11px!important;
+  gap:4px!important;
+  border-radius:12px!important;
+ }
+ html:root body dialog#toolboxDialog .toolbox-item-head strong{
+  font-size:13px!important;
+ }
+ html:root body dialog#toolboxDialog .toolbox-item-desc{
+  font-size:11px!important;
+ }
+}
+
+/* ============================================================================
+ * DeepChuni v197: Daily DeepChallenge Strip & Modern Copy Button Status Bubble
+ * ============================================================================ */
+.sr-only197 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.copy-wrap197 {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+
+.copy-btn197 {
+  min-inline-size: 24px;
+  min-block-size: 30px;
+}
+
+.copy-status197 {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #34d399;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  white-space: nowrap;
+}
+
+.copy-status197.is-visible {
+  opacity: 1;
+}
+
+.copy-status197.is-error {
+  color: #991b1b;
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+
+/* --- 7. Toolbox Dialog (#toolboxDialog): Full Tool Names, Zero Ellipsis, Keep Only 【快捷】 Badge --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-cat-tag155 {
+  display: none !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item {
+  align-items: stretch !important;
+  text-align: left !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-inline-size: 0 !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-head strong {
+  flex: 1 1 auto !important;
+  min-inline-size: 0 !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+  font-size: 13.5px !important;
+  font-weight: 750 !important;
+  line-height: 1.28 !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-pin-badge {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+  padding: 1px 6px !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1.35 !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-desc {
+  display: block !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: unset !important;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere !important;
+}
+@media (max-width: 640px) {
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog[open] {
+    max-height: min(84dvh, 660px) !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-grid {
+    gap: 8px !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item {
+    padding: 10px 10px !important;
+    gap: 4px !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-head {
+    gap: 4px !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-head strong {
+    font-size: 12.5px !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-pin-badge {
+    padding: 1px 5px !important;
+    font-size: 9.5px !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-desc {
+    font-size: 10.8px !important;
+    line-height: 1.36 !important;
+  }
+}
+

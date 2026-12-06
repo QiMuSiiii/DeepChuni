@@ -1,0 +1,851 @@
+
+/* ==========================================================
+   CHUNITHM Official NET Diagonal-Cut Animated Boards & Console
+   - 显示区域分割为两个三角（左边暗、右边亮）
+   - 分割亮暗的斜线从左往右平移运动，亮暗关系动态渐变
+   ========================================================== */
+
+/* 1. All prestige boards & achievement consoles */
+:is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) {
+  --board-edge: #bdc7d3;
+  --board-ink: #344051;
+  --board-muted: #4d5c70;
+  --board-accent: #526278;
+  --board-fill: linear-gradient(120deg, #eef2f7, #fafcff);
+  --cut-dark: rgba(125, 144, 166, 0.18);
+  --cut-line: rgba(255, 255, 255, 0.75);
+  --cut-line-core: rgba(255, 255, 255, 0.98);
+  --cut-bright: rgba(255, 255, 255, 0.22);
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  contain: paint !important;
+  border: 1.5px solid var(--board-edge) !important;
+  border-radius: 14px !important;
+  background: var(--board-fill) !important;
+  color: var(--board-ink);
+  box-shadow: inset 0 1px 0 #ffffffb3, 0 8px 24px rgba(49, 66, 94, 0.12) !important;
+  transform: translateZ(0);
+}
+
+/* Ensure contents stay on top of background & diagonal cut */
+:is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > *,
+.achievement-console > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* 2. Core Moving Diagonal Cut: 两个三角（左暗右亮），斜线从左向右平移渐变 */
+:is(.player-home.compact-profile, .board-preview):not(.theoretical-profile)::before,
+.achievement-console::before {
+  content: '' !important;
+  position: absolute !important;
+  top: -30% !important;
+  left: -70% !important;
+  width: 240% !important;
+  height: 160% !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  will-change: transform, opacity !important;
+  transform: translate3d(-34%, 0, 0);
+  /* 
+    116deg 官方斜切倾角:
+    斜线左侧：深邃暗部三角 (var(--cut-dark))
+    斜线边缘：高亮分界光刃 (var(--cut-line) / var(--cut-line-core))
+    斜线右侧：明亮光泽三角 (var(--cut-bright))
+  */
+  background: linear-gradient(
+    116deg,
+    var(--cut-dark) 0%,
+    var(--cut-dark) 48.6%,
+    var(--cut-line) 49.4%,
+    var(--cut-line-core) 50%,
+    var(--cut-line) 50.6%,
+    var(--cut-bright) 51.4%,
+    var(--cut-bright) 100%
+  ) !important;
+  animation: net-diagonal-travel 3.8s cubic-bezier(0.25, 1, 0.35, 1) infinite !important;
+}
+
+@keyframes net-diagonal-travel {
+  0% {
+    /* 斜线位于最左侧，卡面右侧亮区主导 */
+    transform: translate3d(-34%, 0, 0);
+    opacity: 0.88;
+  }
+  55% {
+    /* 斜线从左平移穿过卡面中心向右运动：清晰呈现左暗右亮两三角 */
+    transform: translate3d(22%, 0, 0);
+    opacity: 1;
+  }
+  72% {
+    /* 斜线扫至右侧，暗部与亮部柔和渐变过渡 */
+    transform: translate3d(30%, 0, 0);
+    opacity: 0.45;
+  }
+  85% {
+    /* 暗调渐变消融，整块底板浸润在亮调中 */
+    transform: translate3d(32%, 0, 0);
+    opacity: 0.12;
+  }
+  85.1% {
+    /* 平滑循环回归左边界 */
+    transform: translate3d(-34%, 0, 0);
+    opacity: 0.12;
+  }
+  100% {
+    transform: translate3d(-34%, 0, 0);
+    opacity: 0.88;
+  }
+}
+
+/* 3. 星芒闪烁粒子层 (キラキラ星芒) */
+:is(.player-home.compact-profile, .board-preview):not(.theoretical-profile)::after,
+.achievement-console::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  will-change: transform, opacity !important;
+  background-image:
+    radial-gradient(1.5px 1.5px at 15% 25%, rgba(255, 255, 255, 0.95) 50%, transparent 100%),
+    radial-gradient(2px 2px at 78% 20%, rgba(255, 255, 255, 0.95) 50%, transparent 100%),
+    radial-gradient(1.8px 1.8px at 85% 65%, rgba(255, 255, 255, 0.95) 50%, transparent 100%),
+    radial-gradient(2px 2px at 32% 75%, rgba(255, 255, 255, 0.95) 50%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 58% 38%, rgba(255, 255, 255, 0.95) 50%, transparent 100%) !important;
+  opacity: 0.65;
+  animation: net-sparkle-twinkle 2.4s ease-in-out infinite alternate !important;
+}
+
+@keyframes net-sparkle-twinkle {
+  0% { opacity: 0.35; transform: scale(0.99) translateZ(0); }
+  50% { opacity: 0.95; transform: scale(1.01) translateZ(0); }
+  100% { opacity: 0.45; transform: scale(1) translateZ(0); }
+}
+
+/* Tier: Silver (方案 D · 月光冰露银) */
+:is(.player-home.compact-profile, .board-preview).possession-silver:not(.theoretical-profile) {
+  --board-edge: #6eb9dc;
+  --board-ink: #10354b;
+  --board-muted: #285670;
+  --board-accent: #0284c7;
+  --board-fill: linear-gradient(128deg, #fafdff 0%, #d2effd 28%, #f4fbff 52%, #a2dcf8 80%, #e4f7ff 100%);
+  --cut-dark: rgba(56, 165, 214, 0.08);
+  --cut-line: rgba(186, 230, 253, 0.88);
+  --cut-line-core: #ffffff;
+  --cut-bright: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 #ffffff, 0 12px 28px -6px rgba(56, 165, 214, 0.28), 0 0 20px rgba(186, 230, 253, 0.48) !important;
+  animation: none !important;
+}
+
+/* Tier: Gold (方案 D · 明媚蜂蜜鎏金) */
+:is(.player-home.compact-profile, .board-preview).possession-gold:not(.theoretical-profile) {
+  --board-edge: #e4a914;
+  --board-ink: #4a2d03;
+  --board-muted: #70490c;
+  --board-accent: #b45309;
+  --board-fill: linear-gradient(128deg, #fffee8 0%, #ffe46e 26%, #fff9c8 50%, #ffd038 78%, #fff4ac 100%);
+  --cut-dark: rgba(217, 152, 12, 0.08);
+  --cut-line: rgba(254, 240, 138, 0.88);
+  --cut-line-core: #ffffff;
+  --cut-bright: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 #ffffff, 0 12px 28px -6px rgba(224, 152, 12, 0.30), 0 0 20px rgba(254, 240, 138, 0.50) !important;
+  animation: none !important;
+}
+
+/* Tier: Platina (方案 D · 流光月铂 — 95%+ 珍珠奶白香槟 + 淡月蓝高光，零暗棕泥浊) */
+:is(.player-home.compact-profile, .board-preview).possession-platina:not(.theoretical-profile) {
+  --board-edge: #dfc58a;
+  --board-ink: #382a14;
+  --board-muted: #665132;
+  --board-accent: #9a6d18;
+  --board-fill:
+    radial-gradient(ellipse at 20% 8%, rgba(255, 255, 255, 1), transparent 56%),
+    radial-gradient(ellipse at 86% 18%, rgba(224, 242, 254, 0.54), transparent 50%),
+    linear-gradient(126deg, #ffffff 0%, #fffaf0 22%, #ffefc8 46%, #fffdf7 68%, #f2f8ff 86%, #fff7df 100%);
+  --cut-dark: rgba(206, 176, 108, 0.06);
+  --cut-line: rgba(224, 242, 254, 0.86);
+  --cut-line-core: #ffffff;
+  --cut-bright: rgba(255, 255, 255, 0.46);
+  box-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(206, 172, 98, 0.28), 0 0 24px rgba(255, 248, 224, 0.80) !important;
+  animation: none !important;
+}
+
+/* Tier: Rainbow (方案 D · 星梦珠光极光虹) */
+:is(.player-home.compact-profile, .board-preview).possession-rainbow:not(.theoretical-profile) {
+  --board-edge: #b49ef0;
+  --board-ink: #241942;
+  --board-muted: #4b3d70;
+  --board-accent: #c8337c;
+  --board-fill: linear-gradient(126deg, #ffdef9 0%, #e0d4ff 22%, #c4f0ff 46%, #befce0 70%, #fff7ba 88%, #ffdce9 100%);
+  --cut-dark: rgba(139, 92, 246, 0.07);
+  --cut-line: rgba(233, 213, 255, 0.88);
+  --cut-line-core: #ffffff;
+  --cut-bright: rgba(255, 255, 255, 0.44);
+  box-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(154, 122, 232, 0.30), 0 0 22px rgba(196, 181, 253, 0.48) !important;
+  animation: none !important;
+}
+
+/* Tier: None (方案 A · 晶曜冰瓷白) */
+:is(.player-home.compact-profile, .board-preview).possession-none:not(.theoretical-profile) {
+  --board-edge: #cbd5e1;
+  --board-ink: #1e293b;
+  --board-muted: #52627a;
+  --board-accent: #0284c7;
+  --board-fill:
+    linear-gradient(122deg, rgba(255, 255, 255, 0.85) 0% 34%, transparent 34.5% 68%, rgba(148, 163, 184, 0.08) 68.5% 100%),
+    linear-gradient(135deg, #ffffff 0%, #f5f8fd 55%, #ebf1fa 100%);
+  --cut-dark: rgba(148, 163, 184, 0.07);
+  --cut-line: rgba(186, 230, 253, 0.65);
+  --cut-line-core: rgba(255, 255, 255, 0.96);
+  --cut-bright: rgba(255, 255, 255, 0.30);
+  box-shadow: inset 0 1px 0 #ffffff, 0 10px 26px -6px rgba(30, 41, 59, 0.14) !important;
+}
+
+/* Achievement Console (Overview card on 分类 OP) */
+.achievement-console {
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  contain: paint !important;
+  border-radius: 18px !important;
+  border: 1.5px solid var(--board-edge, #ccd5eb) !important;
+  --cut-dark: rgba(110, 95, 150, 0.20);
+  --cut-line: rgba(255, 255, 255, 0.85);
+  --cut-line-core: rgba(255, 255, 255, 0.98);
+  --cut-bright: rgba(255, 255, 255, 0.25);
+  transform: translateZ(0);
+  box-shadow: 0 12px 34px rgba(135, 115, 180, 0.26), 0 0 18px rgba(175, 185, 255, 0.42) !important;
+  animation: none !important;
+}
+
+/* OVER POWER Main Gauge Bar Dynamic Flow & Sheen */
+.op-main-track .gem-bar {
+  position: relative !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  contain: paint !important;
+  transform: translateZ(0);
+}
+.op-main-track .gem-bar > i {
+  contain: paint !important;
+  transform: translateZ(0);
+  animation: none !important;
+}
+.op-main-track .gem-bar::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.9) 50%, transparent 100%) !important;
+  width: 50% !important;
+  will-change: transform !important;
+  transform: translateX(-100%) !important;
+  animation: net-bar-sheen 2.2s cubic-bezier(0.2, 0.8, 0.3, 1) infinite !important;
+}
+@keyframes net-bar-sheen {
+  0% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(250%); }
+}
+
+/* Gem Bar Hardware Isolation */
+.gem-bar {
+  contain: paint !important;
+  isolation: isolate !important;
+  transform: translateZ(0);
+}
+.gem-bar > i {
+  contain: paint !important;
+  transform: translateZ(0);
+}
+@keyframes net-bar-sheen {
+  0% { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(250%); }
+}
+
+/* Card details styling */
+.player-home.compact-profile:not(.theoretical-profile) .profile-top {
+  color: var(--board-ink) !important;
+  text-shadow: none;
+  font-weight: 800;
+  padding-bottom: 8px;
+  letter-spacing: .6px;
+}
+.player-home.compact-profile:not(.theoretical-profile) .profile-top > span:last-child {
+  background: #ffffff75;
+  color: var(--board-ink);
+  border: 1px solid #ffffffb3;
+  border-radius: 4px;
+  padding: 3px 9px;
+}
+.player-home.compact-profile:not(.theoretical-profile) .top-trophy { margin: 4px auto 10px; width: 100%; display: flex; justify-content: center; }
+.player-home.compact-profile:not(.theoretical-profile) .top-trophy b { color: var(--board-muted); }
+.player-home.compact-profile:not(.theoretical-profile) .compact-player {
+  background: #ffffffb8 !important;
+  border: 1px solid #ffffffce !important;
+  border-radius: 8px;
+  box-shadow: inset 0 1px #ffffffb3 !important;
+  padding: 12px 14px;
+}
+.player-home.compact-profile:not(.theoretical-profile) .compact-name h2 { color: var(--board-ink) !important; text-shadow: none; }
+.player-home.compact-profile:not(.theoretical-profile) :is(.friend-code, .profile-level, .sync-status) { color: var(--board-muted) !important; text-shadow: none; }
+.player-home.compact-profile:not(.theoretical-profile) .avatar-edit { border: 1px solid var(--board-edge); background: #ffffffbd; box-shadow: 0 2px 6px #18344b12; border-radius: 8px; }
+.player-home.compact-profile:not(.theoretical-profile) .avatar-edit img { border-radius: 4px; }
+.player-home.compact-profile:not(.theoretical-profile) .compact-op { border-color: #ffffffab; gap: 12px; }
+.player-home.compact-profile:not(.theoretical-profile) :is(.player-op-value, .compact-op > span) { color: var(--board-ink) !important; text-shadow: none; font-weight: 700; }
+.player-home.compact-profile:not(.theoretical-profile) .compact-op strong { color: var(--board-accent) !important; text-shadow: none; }
+.player-home.compact-profile:not(.theoretical-profile) .profile-actions .btn { background: #ffffffb8; border: 1px solid var(--board-edge); color: var(--board-ink); box-shadow: none; }
+.player-home.compact-profile:not(.theoretical-profile) .profile-actions .btn.gold { background: #ffffffed; }
+.board-preview { padding: 17px 20px !important; min-height: 96px; text-align: left !important; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.board-preview b { font-size: 17px; color: var(--board-ink); }
+.board-preview span { font-size: 12px; color: var(--board-muted); }
+.player-home.theoretical-profile .compact-name h2 { color: #fff6d6 !important; text-shadow: 0 2px 14px #ffcb433b; }
+.player-home.theoretical-profile::before { border: 0 !important; background: linear-gradient(90deg, #111820 15%, #11182099 55%, #11182044), url('/theme/avatar-verse-x-god?v=55') right 40% / auto 180% no-repeat !important; }
+.player-home.theoretical-profile::after { display: none; }
+
+/* In-app Low Motion Switch (Explicit body.lowmotion only) */
+body.lowmotion :is(.player-home.compact-profile, .board-preview, .achievement-console)::after { animation: none !important; display: none; }
+body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-rainbow { animation: none !important; }
+body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-gold { animation: none !important; }
+body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-platina { animation: none !important; }
+body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-silver { animation: none !important; }
+
+/* ==========================================================
+   MOBILE RESPONSIVE & LAYOUT AUDIT (max-width: 760px)
+   ========================================================== */
+@media (max-width: 760px) {
+  .player-home.compact-profile:not(.theoretical-profile) { padding: 13px !important; }
+  .player-home.compact-profile:not(.theoretical-profile) .compact-player { padding: 10px 8px; gap: 8px; }
+  .player-home.compact-profile:not(.theoretical-profile) .compact-name h2 { font-size: 19px; }
+  .player-home.compact-profile:not(.theoretical-profile) .profile-top { padding-bottom: 6px; }
+  .player-home.compact-profile:not(.theoretical-profile) .top-trophy { margin: 4px auto 8px; width: 100%; display: flex; justify-content: center; }
+
+  /* 1. Mobile Avatar Companion Widget (Clean, No Ugly White Box) */
+  .sidebar .mascot-panel {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 6px !important;
+    margin: 2px 0 8px !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+  .sidebar .mascot-panel .partner-stage {
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    flex: 0 0 44px !important;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.85) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.95) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+    padding: 2px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: transform .2s ease !important;
+  }
+  .sidebar .mascot-panel .partner-stage:active {
+    transform: scale(0.92) !important;
+  }
+  .sidebar .mascot-panel .partner-stage img {
+    width: 38px !important;
+    height: 38px !important;
+    object-fit: contain !important;
+  }
+  .sidebar .mascot-panel .partner-bubble {
+    position: relative !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    max-width: calc(100% - 54px) !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.8) !important;
+    border-radius: 14px !important;
+    padding: 7px 12px !important;
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
+    color: #382c44 !important;
+    font-weight: 600 !important;
+    box-shadow: 0 3px 12px rgba(30, 20, 50, 0.07) !important;
+    margin: 0 !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    text-overflow: clip !important;
+    overflow: visible !important;
+    cursor: pointer !important;
+  }
+  .sidebar .mascot-panel .partner-bubble:empty {
+    display: none !important;
+  }
+  .sidebar .mascot-panel .partner-bubble::before,
+  .sidebar .mascot-panel .partner-bubble::after {
+    display: none !important;
+  }
+  .sidebar .mascot-panel #hidePartner,
+  .sidebar .mascot-panel .partner-picker,
+  .sidebar .mascot-panel .partner-actions,
+  .sidebar .mascot-panel .partner-name,
+  .sidebar .mascot-panel .mascot-heading {
+    display: none !important;
+  }
+}
+
+/* 2. Unified Plaque & Achievement Layout (统一排版：全达成鸣牌置于指标右侧，风格统一) */
+.subrail .rail-heading {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+}
+.subrail .rail-legend {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+.subrail .rail-heading :is(.achievement-banner, .award-plaque, .completion-icon) {
+  order: 2 !important;
+  align-self: center !important;
+  margin: 0 0 0 auto !important;
+  flex: 0 0 auto !important;
+  min-width: 104px !important;
+  max-width: 126px !important;
+}
+
+/* Shared small card box style for all achievement indicator items (统一指标小卡片框样式) */
+.subrail .rail-legend > span {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 3.5px 7px !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  border-radius: 6px !important;
+  border: 1px solid rgba(215, 208, 230, 0.75) !important;
+  box-shadow: 0 1px 2px rgba(40, 20, 60, 0.04) !important;
+  min-width: 0 !important;
+}
+.subrail .rail-legend > span b {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: #433555 !important;
+  font-variant-numeric: tabular-nums !important;
+  margin-left: auto !important;
+  padding-left: 3px !important;
+}
+.subrail .rail-legend .rail-empty {
+  grid-column: 1 / -1 !important;
+  font-size: 10px !important;
+  color: #726884 !important;
+  background: rgba(240, 237, 246, 0.6) !important;
+  padding: 3.5px 7px !important;
+  border-radius: 5px !important;
+  border: 1px dashed rgba(205, 198, 222, 0.8) !important;
+  justify-content: space-between !important;
+}
+
+/* Combo Subrail:
+   Row 1: AJC (spans 1 / -1)
+   Row 2: AJ and FC (2 columns)
+   Row 3: 未 FC / 未游玩 (spans 1 / -1)
+*/
+.subrail[data-gauge="combo"] .rail-legend {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px 6px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+.subrail[data-gauge="combo"] .rail-legend > span {
+  padding: 3px 5px !important;
+}
+.subrail[data-gauge="combo"] .rail-legend > span:first-child {
+  grid-column: 1 / -1 !important;
+  padding: 3px 7px !important;
+}
+.subrail[data-gauge="combo"] .rail-legend > span:first-child .markimg {
+  height: 15px !important;
+  width: auto !important;
+  max-width: 48px !important;
+}
+.subrail[data-gauge="combo"] .rail-legend > span .markimg {
+  height: 11.5px !important;
+  width: auto !important;
+  max-width: 35px !important;
+  object-fit: contain !important;
+  flex-shrink: 0 !important;
+}
+.subrail[data-gauge="combo"] .rail-legend > span small {
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  color: #6a5d7c !important;
+  margin-left: 2px !important;
+  margin-right: auto !important;
+  white-space: nowrap !important;
+  letter-spacing: -0.2px !important;
+}
+.subrail[data-gauge="combo"] .rail-legend > span b {
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  color: #433555 !important;
+  font-variant-numeric: tabular-nums !important;
+  margin-left: auto !important;
+  padding-left: 2px !important;
+}
+
+/* Rank Subrail: 2 columns of indicators on the left, plaque on the right */
+.subrail[data-gauge="rank"] .rail-heading {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+.subrail[data-gauge="rank"] .rail-legend {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px 6px !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+.subrail[data-gauge="rank"] .rail-legend > span .rankimg {
+  height: 15px !important;
+  width: auto !important;
+  max-width: 44px !important;
+  object-fit: contain !important;
+  flex-shrink: 0 !important;
+}
+.subrail[data-gauge="rank"] .rail-legend > span b {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: #433555 !important;
+  font-variant-numeric: tabular-nums !important;
+  margin-left: auto !important;
+  padding-left: 3px !important;
+}
+.subrail[data-gauge="rank"] .rail-legend .rail-empty {
+  grid-column: 1 / -1 !important;
+  font-size: 10px !important;
+  color: #726884 !important;
+  background: rgba(240, 237, 246, 0.6) !important;
+  padding: 3px 6px !important;
+  border-radius: 5px !important;
+  border: 1px dashed rgba(205, 198, 222, 0.8) !important;
+  justify-content: space-between !important;
+}
+.subrail[data-gauge="rank"] .rail-heading :is(.achievement-banner, .award-plaque, .completion-icon) {
+  order: 2 !important;
+  align-self: center !important;
+  margin: 0 0 0 auto !important;
+  flex-shrink: 0 !important;
+  min-width: 104px !important;
+  max-width: 126px !important;
+}
+
+@media (min-width: 900px) {
+  .subrail[data-gauge="combo"] .rail-legend {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .subrail[data-gauge="combo"] .rail-legend > span:first-child {
+    grid-column: auto !important;
+  }
+  .subrail[data-gauge="combo"] .rail-legend .rail-empty {
+    grid-column: 1 / -1 !important;
+  }
+  .subrail[data-gauge="rank"] .rail-legend {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  }
+  .subrail[data-gauge="rank"] .rail-legend .rail-empty {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+/* 3. Version Page Trophy & Title Display Fix (版本进度卡片与称号贴图显示修复，杜绝溢出与压扁) */
+.selected-title {
+  display: block !important;
+  overflow: hidden !important;
+  padding: 10px 12px !important;
+  margin-top: 10px !important;
+  border-radius: 9px !important;
+}
+.selected-title-art {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+.selected-title-art h3 {
+  flex: 0 0 auto !important;
+  max-width: 48% !important;
+  margin: 0 !important;
+  font-size: 15px !important;
+  line-height: 1.3 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.selected-title-art .trophy-sticker,
+.selected-title-art .version-title-crop {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  max-width: 52% !important;
+  width: auto !important;
+  height: 32px !important;
+  object-fit: contain !important;
+  object-position: right center !important;
+  filter: none !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+.title-choices .trophy-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  padding: 8px 10px !important;
+  min-width: 0 !important;
+  gap: 4px !important;
+}
+.title-choices .trophy-card .trophy-sticker,
+.title-choices .trophy-card .version-title-crop {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 24px !important;
+  min-height: 20px !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  margin: 2px 0 !important;
+  filter: grayscale(0.4) contrast(1.1) !important;
+  opacity: 0.75 !important;
+}
+.title-choices .trophy-card.title-achieved .trophy-sticker {
+  filter: drop-shadow(0 0 4px rgba(255, 200, 50, 0.6)) !important;
+  opacity: 1 !important;
+}
+.title-choices .trophy-card.selected .trophy-sticker {
+  filter: drop-shadow(0 0 5px rgba(132, 97, 160, 0.5)) !important;
+  opacity: 1 !important;
+}
+
+@media(min-width: 761px) {
+  .selected-title {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 16px !important;
+    padding: 12px 16px !important;
+  }
+  .selected-title-art {
+    gap: 14px !important;
+  }
+  .selected-title-art h3 {
+    max-width: none !important;
+    font-size: 16px !important;
+  }
+  .selected-title-art .trophy-sticker,
+  .selected-title-art .version-title-crop {
+    max-width: 280px !important;
+    height: 38px !important;
+  }
+}
+
+/* =========================================================================
+   3. B50 Partitioned Cohort View (NEW 20 与 OLD 30 彻底分隔不混排展示)
+   ========================================================================= */
+.b50-cohort-container {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 16px !important;
+  align-items: start !important;
+  width: 100% !important;
+}
+
+.b50-cohort-section {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(220, 214, 235, 0.75) !important;
+  border-radius: 14px !important;
+  padding: 12px !important;
+  -webkit-backdrop-filter:blur(8px) !important;backdrop-filter: blur(8px) !important;
+  box-shadow: 0 4px 16px rgba(45, 25, 75, 0.04) !important;
+  min-width: 0 !important;
+}
+
+.b50-cohort-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 4px 4px 8px 4px !important;
+  border-bottom: 1px solid rgba(215, 208, 230, 0.6) !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+
+.b50-cohort-title {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.b50-cohort-title h3 {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #3b2c4f !important;
+}
+
+.new20-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px 7px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #fff !important;
+  background: linear-gradient(135deg, #b646ef, #e24dc5) !important;
+  box-shadow: 0 2px 6px rgba(182, 70, 239, 0.35) !important;
+}
+
+.old30-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2px 7px !important;
+  border-radius: 6px !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #fff !important;
+  background: linear-gradient(135deg, #3d7ee8, #2ac4d2) !important;
+  box-shadow: 0 2px 6px rgba(45, 130, 235, 0.35) !important;
+}
+
+.cohort-count {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #7b6e92 !important;
+  background: rgba(235, 230, 245, 0.7) !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+}
+
+.cohort-avg {
+  font-size: 11.5px !important;
+  color: #635377 !important;
+}
+
+.cohort-avg b {
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  color: #4b3268 !important;
+  margin-left: 4px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.b50-cohort-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+@media(max-width: 760px) {
+  .b50-cohort-container {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+  .b50-cohort-section {
+    padding: 8px 6px !important;
+    gap: 6px !important;
+  }
+  .b50-cohort-title h3 {
+    font-size: 12.5px !important;
+  }
+  .b50-cohort-title {
+    gap: 4px !important;
+  }
+  .new20-pill, .old30-pill {
+    padding: 1px 5px !important;
+    font-size: 9.5px !important;
+  }
+  .cohort-count {
+    font-size: 9.5px !important;
+    padding: 1px 4px !important;
+  }
+  .cohort-avg {
+    font-size: 10px !important;
+  }
+  .cohort-avg b {
+    font-size: 11.5px !important;
+  }
+  .b50-cohort-grid {
+    gap: 6px !important;
+  }
+  .b50-cohort-grid .scorecard {
+    padding: 6px 6px !important;
+    min-height: auto !important;
+  }
+  .b50-cohort-grid .scorecard h4 {
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+  }
+  .b50-cohort-grid .scorecard .record-score {
+    font-size: 11.5px !important;
+  }
+  .b50-cohort-grid .scorecard .record-rating {
+    font-size: 11.5px !important;
+  }
+}
+
+/* ==========================================================================
+   主页玩家称号绝对水平居中（Trophy Absolute Center Alignment）
+   彻底根除因左右写死 margin 或 max-width 导致的居中偏移
+   ========================================================================== */
+.compact-profile .top-trophy,
+.player-home.compact-profile .top-trophy,
+.equipped-trophy.top-trophy {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  margin-top: 4px !important;
+  margin-bottom: 10px !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+  box-sizing: border-box !important;
+}
+
+.compact-profile .top-trophy img,
+.compact-profile .top-trophy .trophy-img,
+.compact-profile .top-trophy .net-title-plate {
+  margin-left: auto !important;
+  margin-right: auto !important;
+  align-self: center !important;
+}
+
+

@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "total": 801,
+  "allOrdinaryDifficulties": true,
+  "unknownConstantsRetained": true,
+  "unplayedRetained": true,
+  "noInputMutation": true,
+  "descendingConstantAndScore": true,
+  "geometry": [
+    {
+      "width": 1440,
+      "height": 24165,
+      "pad": 42,
+      "gap": 13,
+      "columns": 8,
+      "cardWidth": 158.125,
+      "cardHeight": 216,
+      "topPad": 24,
+      "brandH": 84,
+      "headH": 268,
+      "outputWidth": 941,
+      "outputHeight": 15792,
+      "requested": 1920
+    },
+    {
+      "width": 1440,
+      "height": 24165,
+      "pad": 42,
+      "gap": 13,
+      "columns": 8,
+      "cardWidth": 158.125,
+      "cardHeight": 216,
+      "topPad": 24,
+      "brandH": 84,
+      "headH": 268,
+      "outputWidth": 941,
+      "outputHeight": 15792,
+      "requested": 1920
+    }
+  ]
+}

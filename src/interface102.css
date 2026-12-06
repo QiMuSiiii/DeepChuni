@@ -1,0 +1,31 @@
+/* Mobile filtering is a normal toolbar item, with its own opaque surface. */
+@media(max-width:760px){
+ body:is([data-view=records],[data-view=op]) #mobileFilterBtn{position:static!important;inset:auto!important;transform:none!important;float:none!important;display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto!important;min-width:0!important;max-width:100%;min-height:38px!important;box-sizing:border-box;margin:0!important;padding:8px 13px!important;z-index:auto!important;isolation:isolate;opacity:1!important;background:linear-gradient(135deg,#f7fcff,#efe8ff)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid #c7bddb;border-radius:12px!important;box-shadow:inset 0 1px 0 #ffffffd9,0 2px 5px #60577d0e!important;font-size:13px!important;line-height:1.4;white-space:nowrap}
+ body #mobileFilterBtn #filterCount{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;box-sizing:border-box;border-radius:6px;background:#e7dff4;color:#74558a;font-size:11px;line-height:1}
+ body[data-art-theme=mate] #mobileFilterBtn{background:linear-gradient(135deg,#fffdf3,#fff1d8)!important}
+ body[data-view=records] .records-actions88.has-filter102{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;align-items:center;justify-content:stretch;margin:10px 0 0}
+ body[data-view=records] .records-actions88.has-filter102>#mobileFilterBtn,body[data-view=records] .records-actions88.has-filter102>#exportLevelSheet99{width:100%!important;min-width:0!important;min-height:38px!important;box-sizing:border-box;white-space:nowrap;font-size:13px!important;padding:8px 11px!important}
+ .op-filter-toolbar102{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:10px 0 12px}
+ html:has(> body.filter-open){overflow:hidden;overscroll-behavior:none}
+ body.filter-open{overscroll-behavior:none}
+ body.filter-open #mobileFilterBtn{visibility:hidden;pointer-events:none}
+ body.filter-open #filterPanel{background:linear-gradient(145deg,#f9fdff,#f4effc)!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;margin-bottom:0!important;overscroll-behavior:contain}
+}
+
+/* Paint behind the existing theme gradients without replacing them. */
+@layer mobile-filter-underlay{
+ @media(max-width:760px){
+  body.filter-open #filterPanel{background-color:var(--filter-underlay,#eff4ff)!important}
+  body[data-art-theme=mate]{--filter-underlay:#fff8e0}
+  body[data-art-theme=paradiselost]{--filter-underlay:#101724}
+  body[data-art-theme=star]{--filter-underlay:#1d0a0f}
+ }
+}
+.folder-head.has-level-export102{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:9px;align-items:center;min-width:0}
+.folder-head.has-level-export102>h3{margin:0;white-space:nowrap}.folder-head.has-level-export102>.level-score-list102{justify-self:start;margin:0 0 0 4px}
+.folder-head.has-level-export102>.btn{width:auto;min-width:0;max-width:100%;box-sizing:border-box;white-space:nowrap}
+.level-score-list102{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:12px;line-height:1.35;padding:7px 10px;min-height:34px;border-radius:11px}
+.level-score-list102 svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#shareExportDialog select[data-fixed-level102]{opacity:1;color:var(--art-deep,#6c4f84);background:#f4f1fb;cursor:default}
+@media(max-width:600px){body .folder-head.has-level-export102{gap:7px}body .folder-head.has-level-export102>.btn{font-size:12px!important;padding:7px 9px!important;min-height:35px!important}body .folder-head.has-level-export102>h3{font-size:22px!important}}
+@media(max-width:380px){body .folder-head.has-level-export102{grid-template-columns:minmax(0,1fr) max-content;gap:8px}body .folder-head.has-level-export102>h3{grid-column:1;grid-row:1}body .folder-head.has-level-export102>[data-open-group]{grid-column:2;grid-row:1}body .folder-head.has-level-export102>.level-score-list102{grid-column:1/-1;grid-row:2;margin:0;justify-self:start}}

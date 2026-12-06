@@ -1,0 +1,264 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-16T04:53:07.305Z",
+  "noContentWrites": true,
+  "noImageWrites": true,
+  "noNotificationsSent": true,
+  "layouts": [
+    {
+      "width": 320,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "filterBeforeOverview": true,
+      "toolbar": "records-actions88 records-grade-actions99 has-filter102",
+      "headers": []
+    },
+    {
+      "width": 320,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "filterBeforeOverview": true,
+      "toolbar": "op-filter-toolbar102",
+      "headers": [
+        {
+          "level": "15+",
+          "overlap": false
+        },
+        {
+          "level": "15",
+          "overlap": false
+        },
+        {
+          "level": "14+",
+          "overlap": false
+        },
+        {
+          "level": "14",
+          "overlap": false
+        },
+        {
+          "level": "13+",
+          "overlap": false
+        },
+        {
+          "level": "13",
+          "overlap": false
+        },
+        {
+          "level": "12+",
+          "overlap": false
+        },
+        {
+          "level": "12",
+          "overlap": false
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "filterBeforeOverview": true,
+      "toolbar": "records-actions88 records-grade-actions99 has-filter102",
+      "headers": [
+        {
+          "level": "15+",
+          "overlap": false
+        },
+        {
+          "level": "15",
+          "overlap": false
+        },
+        {
+          "level": "14+",
+          "overlap": false
+        },
+        {
+          "level": "14",
+          "overlap": false
+        },
+        {
+          "level": "13+",
+          "overlap": false
+        },
+        {
+          "level": "13",
+          "overlap": false
+        },
+        {
+          "level": "12+",
+          "overlap": false
+        },
+        {
+          "level": "12",
+          "overlap": false
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "filterBeforeOverview": true,
+      "toolbar": "op-filter-toolbar102",
+      "headers": [
+        {
+          "level": "15+",
+          "overlap": false
+        },
+        {
+          "level": "15",
+          "overlap": false
+        },
+        {
+          "level": "14+",
+          "overlap": false
+        },
+        {
+          "level": "14",
+          "overlap": false
+        },
+        {
+          "level": "13+",
+          "overlap": false
+        },
+        {
+          "level": "13",
+          "overlap": false
+        },
+        {
+          "level": "12+",
+          "overlap": false
+        },
+        {
+          "level": "12",
+          "overlap": false
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "filterBeforeOverview": true,
+      "toolbar": "",
+      "headers": [
+        {
+          "level": "15+",
+          "overlap": false
+        },
+        {
+          "level": "15",
+          "overlap": false
+        },
+        {
+          "level": "14+",
+          "overlap": false
+        },
+        {
+          "level": "14",
+          "overlap": false
+        },
+        {
+          "level": "13+",
+          "overlap": false
+        },
+        {
+          "level": "13",
+          "overlap": false
+        },
+        {
+          "level": "12+",
+          "overlap": false
+        },
+        {
+          "level": "12",
+          "overlap": false
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "filterBeforeOverview": true,
+      "toolbar": "",
+      "headers": [
+        {
+          "level": "15+",
+          "overlap": false
+        },
+        {
+          "level": "15",
+          "overlap": false
+        },
+        {
+          "level": "14+",
+          "overlap": false
+        },
+        {
+          "level": "14",
+          "overlap": false
+        },
+        {
+          "level": "13+",
+          "overlap": false
+        },
+        {
+          "level": "13",
+          "overlap": false
+        },
+        {
+          "level": "12+",
+          "overlap": false
+        },
+        {
+          "level": "12",
+          "overlap": false
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "build": {
+    "version": "v102",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v101_complete.zip",
+    "appRevision": "d01ebca0545dd99b",
+    "interfaceRevision": "a91cf4aae1d42004"
+  },
+  "exactScript": true,
+  "filterToolbar": true,
+  "levelHeaders": true,
+  "export": {
+    "grades": [
+      "13+"
+    ],
+    "count": 309,
+    "width": 1080,
+    "height": 5798
+  },
+  "perGradeExport": true,
+  "toolbox": true,
+  "r2Preserved": true,
+  "productionCounts": {
+    "users": 127,
+    "sources": 126,
+    "samples": 17,
+    "feedbacks": 5,
+    "feedback_comments": 2,
+    "sample_charts": 26680
+  }
+}

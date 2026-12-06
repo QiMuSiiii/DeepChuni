@@ -1,0 +1,13 @@
+{
+  "runtime": "Cloudflare workerd",
+  "oldMode": {
+    "transport": "error",
+    "name": "TypeError",
+    "redirectRejected": true
+  },
+  "fixedMode": {
+    "transport": "response",
+    "status": 200,
+    "providerCodePresent": true
+  }
+}

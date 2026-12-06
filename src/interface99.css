@@ -1,0 +1,14 @@
+.records-grade-actions99{justify-content:flex-end}
+#exportLevelSheet99{white-space:nowrap}
+#shareExportDialog .share-export-controls label{min-width:0}
+#shareExportDialog #shareExportLevel{min-width:110px}
+@media(max-width:600px){
+ #shareExportDialog .dialoghead{gap:12px;align-items:center}
+ #shareExportDialog .dialoghead h2{font-size:21px}
+ #shareExportDialog .dialoghead button{flex:0 0 auto;width:auto}
+ #shareExportDialog .share-export-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+ #shareExportDialog .share-export-controls label{display:flex;flex-direction:column;gap:6px}
+ #shareExportDialog .share-export-controls select{width:100%;min-width:0;max-width:100%;font-size:14px}
+ #shareExportDialog .share-export-controls .checkbox-row{grid-column:1/-1;flex-direction:row;align-items:center}
+ #shareExportDialog .share-export-controls>button{width:100%;min-width:0}
+}

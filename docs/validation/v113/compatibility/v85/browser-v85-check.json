@@ -1,0 +1,231 @@
+{
+  "status": "PASS",
+  "opBench": {
+    "paritySamples": [
+      {
+        "sid": 5,
+        "lvl": 2,
+        "inv": "exp_over_mas",
+        "counted": false,
+        "expectedCounted": false
+      },
+      {
+        "sid": 5,
+        "lvl": 3,
+        "inv": "exp_over_mas",
+        "counted": false,
+        "expectedCounted": false
+      },
+      {
+        "sid": 7,
+        "lvl": 2,
+        "inv": "exp_over_mas",
+        "counted": true,
+        "expectedCounted": true
+      },
+      {
+        "sid": 7,
+        "lvl": 3,
+        "inv": "mas_over_ult",
+        "counted": false,
+        "expectedCounted": false
+      },
+      {
+        "sid": 7,
+        "lvl": 4,
+        "inv": "mas_over_ult",
+        "counted": false,
+        "expectedCounted": false
+      },
+      {
+        "sid": 13,
+        "lvl": 4,
+        "inv": null,
+        "counted": false,
+        "expectedCounted": false
+      }
+    ],
+    "cnt": 1000,
+    "invCount": 1465,
+    "elapsedMs": 4,
+    "perf85": "v85"
+  },
+  "dProfile": {
+    "overflowX": 0,
+    "backdropInViewport": 4,
+    "hdrBf": "blur(10px) saturate(1.24)",
+    "qcBf": "blur(10px) saturate(1.24)",
+    "sceneContain": "strict",
+    "perfStats": {
+      "observed": 2,
+      "paused": 0,
+      "active": 2,
+      "suspended": false
+    }
+  },
+  "desktopFooter": {
+    "footerW": 0,
+    "idW": 799,
+    "idDivH": 22,
+    "actsW": 287
+  },
+  "toolboxBench": {
+    "rating": {
+      "syncMs": 10.7,
+      "readyMs": 28.7,
+      "count": 20,
+      "dlgBf": "none"
+    },
+    "op": {
+      "syncMs": 4.6,
+      "readyMs": 14.4,
+      "count": 20,
+      "dlgBf": "none"
+    },
+    "random": {
+      "syncMs": 4.9,
+      "readyMs": 4.9,
+      "count": 3,
+      "dlgBf": "none"
+    }
+  },
+  "dB50": {
+    "overflowX": 0,
+    "backdropInViewport": 4,
+    "hdrBf": "blur(10px) saturate(1.24)",
+    "qcBf": "blur(10px) saturate(1.24)",
+    "sceneContain": "strict",
+    "perfStats": {
+      "observed": 0,
+      "paused": 0,
+      "active": 0,
+      "suspended": false
+    }
+  },
+  "b50Check": {
+    "scoreAnim": "none",
+    "scoreHighlight": "score-phase104",
+    "consoleAnim": "prism-flow68",
+    "btnBf": "none",
+    "scorecardContain": "layout style"
+  },
+  "dOp": {
+    "overflowX": 0,
+    "backdropInViewport": 4,
+    "hdrBf": "blur(10px) saturate(1.24)",
+    "qcBf": "blur(10px) saturate(1.24)",
+    "sceneContain": "strict",
+    "perfStats": {
+      "observed": 54,
+      "paused": 48,
+      "active": 6,
+      "suspended": false
+    }
+  },
+  "opAnim": {
+    "beforeAnim": "prism-wash-gpu85",
+    "plaqueAnim": "award-shine85",
+    "folderBf": "none",
+    "stats": {
+      "observed": 54,
+      "paused": 44,
+      "active": 10,
+      "suspended": false
+    }
+  },
+  "mProfile": {
+    "overflowX": 0,
+    "backdropInViewport": 0,
+    "hdrBf": "none",
+    "qcBf": "none",
+    "sceneContain": "strict",
+    "perfStats": {
+      "observed": 2,
+      "paused": 0,
+      "active": 2,
+      "suspended": false
+    }
+  },
+  "mB50": {
+    "overflowX": 0,
+    "backdropInViewport": 0,
+    "hdrBf": "none",
+    "qcBf": "none",
+    "sceneContain": "strict",
+    "perfStats": {
+      "observed": 0,
+      "paused": 0,
+      "active": 0,
+      "suspended": false
+    }
+  },
+  "diffChips": {
+    "0": {
+      "wasChecked": false,
+      "uncheckedBg": "rgba(246, 250, 255, 0.95)",
+      "checkedBg": "rgb(22, 163, 74)",
+      "checkedColor": "rgb(255, 255, 255)"
+    },
+    "1": {
+      "wasChecked": false,
+      "uncheckedBg": "rgba(246, 250, 255, 0.95)",
+      "checkedBg": "rgb(250, 204, 21)",
+      "checkedColor": "rgb(43, 29, 0)"
+    },
+    "2": {
+      "wasChecked": false,
+      "uncheckedBg": "rgba(246, 250, 255, 0.95)",
+      "checkedBg": "rgb(220, 38, 38)",
+      "checkedColor": "rgb(255, 255, 255)"
+    },
+    "3": {
+      "wasChecked": true,
+      "uncheckedBg": "rgba(246, 250, 255, 0.95)",
+      "checkedBg": "rgb(147, 51, 234)",
+      "checkedColor": "rgb(255, 255, 255)"
+    },
+    "4": {
+      "wasChecked": true,
+      "uncheckedBg": "rgba(246, 250, 255, 0.95)",
+      "checkedBg": "rgb(20, 21, 28)",
+      "checkedColor": "rgb(255, 255, 255)"
+    }
+  },
+  "communitySticky": {
+    "theadPos": "static",
+    "th0Pos": "sticky",
+    "th0Z": 8,
+    "th0Opaque": true,
+    "th1Opaque": true,
+    "td0Pos": "sticky",
+    "td0Z": 4,
+    "td0Opaque": true,
+    "td1Opaque": true
+  },
+  "mOp": {
+    "overflowX": 0,
+    "backdropInViewport": 0,
+    "hdrBf": "none",
+    "qcBf": "none",
+    "sceneContain": "strict",
+    "perfStats": {
+      "observed": 54,
+      "paused": 48,
+      "active": 6,
+      "suspended": false
+    }
+  },
+  "mVersions": {
+    "overflowX": 0,
+    "backdropInViewport": 0,
+    "hdrBf": "none",
+    "qcBf": "none",
+    "sceneContain": "strict",
+    "perfStats": {
+      "observed": 0,
+      "paused": 0,
+      "active": 0,
+      "suspended": false
+    }
+  }
+}

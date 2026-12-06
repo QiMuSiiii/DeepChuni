@@ -1,0 +1,131 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v112",
+    "date": "2026-11-21",
+    "baseline": "v111",
+    "appRevision": "ac0405f0a2b36b4f",
+    "cssRevision": "d22c8eec0f698b7e",
+    "interfaceRevision": "0812a2d5d4dde26b"
+  },
+  "workerVersion": "0b3f334c-3cdf-4c83-bb9a-53f12f5c9fba",
+  "announcementSignal": [
+    {
+      "status": 200,
+      "cacheControl": "no-store, private"
+    },
+    {
+      "status": 200,
+      "cacheControl": "no-store, private"
+    },
+    {
+      "status": 200,
+      "cacheControl": "no-store, private"
+    }
+  ],
+  "communityPreDeploy": [
+    {
+      "totalMs": 1542,
+      "max": 17.7,
+      "min": 16.5,
+      "ttfbMs": 1322,
+      "downloadBytes": 103890
+    },
+    {
+      "totalMs": 769,
+      "max": 17.41,
+      "min": 16.73,
+      "ttfbMs": 719,
+      "downloadBytes": 82287
+    },
+    {
+      "totalMs": 687,
+      "max": 17.7,
+      "min": 16.5,
+      "ttfbMs": 685,
+      "downloadBytes": 103890
+    }
+  ],
+  "firstDeployment": {
+    "announcementSignal": {
+      "cacheControl": "public, max-age=14400",
+      "status": 200
+    },
+    "workerVersion": "b2ab91db-2db3-4009-ac7e-7e164fa1e711",
+    "community": [
+      {
+        "ttfbMs": 2075.0,
+        "max": 17.7,
+        "chartCount": 5568,
+        "min": 16.5,
+        "downloadBytes": 103914,
+        "totalMs": 2379.0,
+        "version": 24000,
+        "models": 301
+      },
+      {
+        "ttfbMs": 1873.0,
+        "max": 17.41,
+        "chartCount": 4272,
+        "min": 16.73,
+        "downloadBytes": 82298,
+        "totalMs": 1909.0,
+        "version": 24000,
+        "models": 222
+      },
+      {
+        "ttfbMs": 342.0,
+        "max": 17.7,
+        "chartCount": 5568,
+        "min": 16.5,
+        "downloadBytes": 103914,
+        "totalMs": 703.0,
+        "version": 24000,
+        "models": 301
+      }
+    ]
+  },
+  "communityPostDeploy": [
+    {
+      "ttfbMs": 1380.0,
+      "chartCount": 5311,
+      "downloadBytes": 98630,
+      "sampleCount": 281,
+      "version": 24000,
+      "min": 16.61,
+      "max": 17.58,
+      "totalMs": 1382.0
+    },
+    {
+      "ttfbMs": 349.0,
+      "chartCount": 5311,
+      "downloadBytes": 98630,
+      "sampleCount": 281,
+      "version": 24000,
+      "min": 16.61,
+      "max": 17.58,
+      "totalMs": 449.0
+    },
+    {
+      "ttfbMs": 431.0,
+      "chartCount": 5568,
+      "downloadBytes": 103914,
+      "sampleCount": 301,
+      "version": 24000,
+      "min": 16.5,
+      "max": 17.7,
+      "totalMs": 532.0
+    },
+    {
+      "ttfbMs": 594.0,
+      "chartCount": 5568,
+      "downloadBytes": 103914,
+      "sampleCount": 301,
+      "version": 24000,
+      "min": 16.5,
+      "max": 17.7,
+      "totalMs": 698.0
+    }
+  ],
+  "checkedAt": "2026-11-21T14:30:10.9868462+08:00"
+}

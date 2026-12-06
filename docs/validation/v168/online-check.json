@@ -1,0 +1,49 @@
+{
+  "version": "v168",
+  "workerVersionId": "deaf5a25-60ec-483d-ae92-35a8257dbbea",
+  "checkedAt": "2026-12-01T09:20:26.862Z",
+  "endpoints": {
+    "https://deepchuni.xyz": {
+      "version": "v168",
+      "appRevision": "5ce1dae6b42cdd06",
+      "cssRevision": "5789dc129dcf2cf3",
+      "healthz": 200
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v168",
+      "appRevision": "5ce1dae6b42cdd06",
+      "cssRevision": "5789dc129dcf2cf3",
+      "healthz": 200
+    }
+  },
+  "liveMobileCheck": {
+    "chartleCheck": {
+      "hintBarSpread": 0,
+      "canvasW": 204,
+      "canvasH": 1061,
+      "ratio2m": 5.2
+    },
+    "chartle4m": {
+      "canvasW": 204,
+      "canvasH": 2132,
+      "ratio4m": 10.45
+    },
+    "hlCheck": {
+      "labels": [
+        "高",
+        "相等",
+        "低"
+      ],
+      "rows": 1
+    },
+    "charaBtns": {
+      "labels": [
+        "选择角色",
+        "升级计算",
+        "角色故事"
+      ],
+      "rows": 1
+    },
+    "pageErrors": []
+  }
+}

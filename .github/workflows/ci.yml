@@ -1,0 +1,81 @@
+name: DeepChuni CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, Hygiene & Unit Tests (Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Repository hygiene & secret guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 1. Forbid committing secrets, local configs, or generated build artifacts
+          forbidden=$(git ls-files \
+            '.env' '.env.*' '.dev.vars' \
+            'deploy/cloudflare/.dev.vars' \
+            'deploy/cloudflare/wrangler.prod.jsonc' \
+            'deploy/cloudflare/wrangler.local.jsonc' \
+            'deploy/cloudflare/app.mjs' \
+            'deploy/standalone/app.mjs' \
+            'deploy/standalone/.env' \
+            'worker/*' 'dist/*' 'opencode.jsonc' '.opencode/*' \
+            | grep -v -E '^\.env\.example$' || true)
+          if [ -n "$forbidden" ]; then
+            echo "::error::Forbidden local/secret/generated files tracked in Git:"
+            echo "$forbidden"
+            exit 1
+          fi
+
+          # 2. Ensure deploy/cloudflare/wrangler.jsonc stays valid Strict JSON without production IDs
+          node -e "
+            const fs = require('node:fs');
+            const cfg = JSON.parse(fs.readFileSync('deploy/cloudflare/wrangler.jsonc', 'utf8'));
+            if (!cfg.durable_objects || !cfg.d1_databases || !cfg.r2_buckets) {
+              throw new Error('wrangler.jsonc template missing required structural bindings');
+            }
+            if (/^[0-9a-f]{32}$/i.test(String(cfg.account_id || ''))) {
+              throw new Error('wrangler.jsonc must use a placeholder account_id, not a live 32-hex Cloudflare Account ID');
+            }
+            for (const db of cfg.d1_databases) {
+              if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(db.database_id || ''))) {
+                throw new Error('wrangler.jsonc must use a placeholder database_id, not a live D1 UUID');
+              }
+            }
+            console.log('wrangler.jsonc template check PASS');
+          "
+
+      - name: Build Worker, Cloudflare Assets & Standalone runtimes
+        run: |
+          npm run build:cloudflare
+          npm run package:selfhost
+
+      - name: Verify 3-runtime SHA-256 parity, LF migrations & env contract
+        run: |
+          node scripts/verify-release.mjs
+          npm run dx:doctor
+
+      - name: Run core pure-Node unit tests
+        run: |
+          node tests/qqbot132.mjs
+          node tests/v220-partner-napcat.mjs
+          node tests/v221-qq-sync.mjs
+          node tests/v221-fitted-refresh.mjs

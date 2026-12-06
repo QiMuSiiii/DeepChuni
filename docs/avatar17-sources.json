@@ -1,0 +1,186 @@
+[
+  {
+    "id": "character-2410",
+    "name": "オメガ・クィントゥス",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/chunithm/illustration/ca4.webp",
+    "file": "characters/character-2410.webp",
+    "bytes": 117772
+  },
+  {
+    "id": "character-7750",
+    "name": "不動 絶音",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/chunithm/illustration/a51.webp",
+    "file": "characters/character-7750.webp",
+    "bytes": 43586
+  },
+  {
+    "id": "character-7751",
+    "name": "不動 絶音／漢の咆哮",
+    "detail": "游戏角色原图",
+    "url": "https://assets2.lxns.net/chunithm/character/7751.png",
+    "file": "characters/character-7751.webp",
+    "bytes": 7180
+  },
+  {
+    "id": "character-11780",
+    "name": "エイハヴ",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/chunithm-new/illustration/n_1a10.webp",
+    "file": "characters/character-11780.webp",
+    "bytes": 42798
+  },
+  {
+    "id": "character-11781",
+    "name": "エイハヴ／命の理を破りし者",
+    "detail": "游戏角色原图",
+    "url": "https://assets2.lxns.net/chunithm/character/11781.png",
+    "file": "characters/character-11781.webp",
+    "bytes": 9184
+  },
+  {
+    "id": "character-11460",
+    "name": "レナ・イシュメイル",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/chunithm/illustration/p40.webp",
+    "file": "characters/character-11460.webp",
+    "bytes": 48474
+  },
+  {
+    "id": "character-11461",
+    "name": "正統なる大地の後継者 レナ",
+    "detail": "游戏角色原图",
+    "url": "https://assets2.lxns.net/chunithm/character/11461.png",
+    "file": "characters/character-11461.webp",
+    "bytes": 7350
+  },
+  {
+    "id": "character-11790",
+    "name": "不来方 とあ",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/chunithm-new/illustration/n_1b10.webp",
+    "file": "characters/character-11790.webp",
+    "bytes": 45800
+  },
+  {
+    "id": "character-14420",
+    "name": "覚醒者バシアン",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/chunithm-new/illustration/n_c_2.webp",
+    "file": "characters/character-14420.webp",
+    "bytes": 40764
+  },
+  {
+    "id": "character-14380",
+    "name": "ロト・トゥエルヴ",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/chunithm-new/illustration/n_6_2.webp",
+    "file": "characters/character-14380.webp",
+    "bytes": 45308
+  },
+  {
+    "id": "character-3280",
+    "name": "スカイフェザー",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/chunithm/illustration/cs11.webp",
+    "file": "characters/character-3280.webp",
+    "bytes": 57588
+  },
+  {
+    "id": "character-480",
+    "name": "明坂 芹菜",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/irodori-midori/illustration/i1.webp",
+    "file": "characters/character-480.webp",
+    "bytes": 66104
+  },
+  {
+    "id": "character-490",
+    "name": "御形 アリシアナ",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/irodori-midori/illustration/i2.webp",
+    "file": "characters/character-490.webp",
+    "bytes": 42498
+  },
+  {
+    "id": "character-500",
+    "name": "天王洲 なずな",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/irodori-midori/illustration/i3.webp",
+    "file": "characters/character-500.webp",
+    "bytes": 38980
+  },
+  {
+    "id": "character-520",
+    "name": "小仏 凪",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/irodori-midori/illustration/i4.webp",
+    "file": "characters/character-520.webp",
+    "bytes": 47368
+  },
+  {
+    "id": "character-510",
+    "name": "箱部 なる",
+    "detail": "SEGA 官方立绘",
+    "url": "https://chunithm.sega.jp/storage/chara/irodori-midori/illustration/i5.webp",
+    "file": "characters/character-510.webp",
+    "bytes": 48766
+  },
+  {
+    "id": "irodori-sd-03",
+    "name": "明坂 芹菜 · Q版",
+    "detail": "彩绿官网 Q版",
+    "url": "https://chunithm.sega.jp/irodorimidori/storage/chara/03-illust_sd.png",
+    "file": "characters/irodori-sd-03.webp",
+    "bytes": 40822
+  },
+  {
+    "id": "irodori-sd-04",
+    "name": "御形 アリシアナ · Q版",
+    "detail": "彩绿官网 Q版",
+    "url": "https://chunithm.sega.jp/irodorimidori/storage/chara/04-illust_sd.png",
+    "file": "characters/irodori-sd-04.webp",
+    "bytes": 44574
+  },
+  {
+    "id": "irodori-sd-05",
+    "name": "天王洲 なずな · Q版",
+    "detail": "彩绿官网 Q版",
+    "url": "https://chunithm.sega.jp/irodorimidori/storage/chara/05-illust_sd.png",
+    "file": "characters/irodori-sd-05.webp",
+    "bytes": 38294
+  },
+  {
+    "id": "irodori-sd-06",
+    "name": "小仏 凪 · Q版",
+    "detail": "彩绿官网 Q版",
+    "url": "https://chunithm.sega.jp/irodorimidori/storage/chara/06-illust_sd.png",
+    "file": "characters/irodori-sd-06.webp",
+    "bytes": 41550
+  },
+  {
+    "id": "irodori-sd-07",
+    "name": "箱部 なる · Q版",
+    "detail": "彩绿官网 Q版",
+    "url": "https://chunithm.sega.jp/irodorimidori/storage/chara/07-illust_sd.png",
+    "file": "characters/irodori-sd-07.webp",
+    "bytes": 34976
+  },
+  {
+    "id": "irodori-sd-08",
+    "name": "月鈴 白奈 · Q版",
+    "detail": "彩绿官网 Q版",
+    "url": "https://chunithm.sega.jp/irodorimidori/storage/chara/08-illust_sd.png",
+    "file": "characters/irodori-sd-08.webp",
+    "bytes": 29316
+  },
+  {
+    "id": "irodori-sd-09",
+    "name": "月鈴 那知 · Q版",
+    "detail": "彩绿官网 Q版",
+    "url": "https://chunithm.sega.jp/irodorimidori/storage/chara/09-illust_sd.png",
+    "file": "characters/irodori-sd-09.webp",
+    "bytes": 30128
+  }
+]

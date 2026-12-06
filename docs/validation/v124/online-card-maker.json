@@ -1,0 +1,33 @@
+{
+  "origin": "production",
+  "themes": [
+    "xvx",
+    "mate",
+    "paradiselost"
+  ],
+  "layouts": [
+    {
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "masks": [],
+  "pageErrors": [],
+  "touchDrag": {
+    "left": "78.8441%",
+    "top": "87.6389%",
+    "transform": "translate(-50%, -50%) rotate(0deg)"
+  },
+  "png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 1448903
+  },
+  "demoNames": [
+    "虹底",
+    "全理论值"
+  ],
+  "exportWidths": [
+    390
+  ]
+}

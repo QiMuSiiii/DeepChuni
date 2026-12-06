@@ -1,0 +1,23 @@
+import {frontendSupport67} from './frontend-support67.mjs';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+const files=await Promise.all(['domain.js','app.js','features.js','refactor-domain.js','refactor.js'].map(f=>readFile('src/'+f,'utf8')));
+const fields={};
+const c=vm.createContext({console,setTimeout,clearTimeout,localStorage:{getItem:()=>null},document:{querySelector:s=>fields[s]||null,querySelectorAll:()=>[],addEventListener:()=>{}}});
+vm.runInContext(frontendSupport67+'\n'+files[0]+'\n'+files[1].slice(0,files[1].indexOf("$('#bindBtn').onclick="))+'\n'+files.slice(2).join('\n').replace('\ninit();',''),c);
+const run=s=>vm.runInContext(s,c);
+c.fixture=[{id:1,level_index:3,op:81.1235,maxOp:85,played:true},{id:1,level_index:4,op:80,maxOp:90,played:true},{id:2,level_index:3,op:73.6782,maxOp:75,played:true},{id:2,level_index:2,op:74,maxOp:74,played:true},{id:3,level_index:3,op:50,maxOp:null,played:true},{id:4,level_index:3,op:0,maxOp:65,played:false}];
+run('rows=fixture;audit=opAuditEntries(rows);stats=calculateOP(rows,true)');
+assert.equal(run('audit.filter(r=>r.selectedOP).length'),3);
+assert.equal(run('audit.filter(r=>r.selectedMax).length'),3);
+assert.equal(run('sumOP(audit.filter(r=>r.selectedOP).map(r=>r.op))'),run('stats.op'));
+assert.equal(run('sumOP(audit.filter(r=>r.selectedMax).map(r=>r.maxOp))'),run('stats.max'));
+assert.equal(run('audit[0].selectedOP'),true);assert.equal(run('audit[0].selectedMax'),false);assert.equal(run('audit[1].selectedMax'),true);
+assert.equal(run('audit[3].selectedOP'),true);assert.equal(run('audit[4].selectedOP'),false);
+assert.equal(run('opFixed(97.8599904670304)'), '97.85');
+assert.equal(run('fixed(16.15999)'), '16.15','Rating display still truncates');
+// An older official B50 response must not replace the canonical all-scores record.
+run('catalog={meta:{version:24000},versions:[{version:24000}]};charts=[{id:10,title:"Fixture",constant:14,maxOp:85,level_index:3,chartVersion:23000}];current={key:"fixture",player:{},scores:[{id:10,level_index:3,score:1009500,full_combo:"alljustice"}],bests:{bests:[{id:10,level_index:3,score:1008500,full_combo:"fullcombo"}],new_bests:[]}};setRows()');
+assert.equal(run('rows[0].score'),1009500);assert.equal(run('rows[0].full_combo'),'alljustice');assert.equal(run('rows[0].op'),84);
+console.log('Passed: exported OP winners reproduce numerator and independent denominator, unknown constants and all-difficulty inclusion, OP percentage truncation, canonical scores protected from older B50.');

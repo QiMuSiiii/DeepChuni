@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-12-02T20:20:03.775Z",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "version": "v189",
+      "appRevision": "3e55970108a41962",
+      "cssRevision": "1017212524dd48c8",
+      "mpRoomsStatus": 404
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "version": "v189",
+      "appRevision": "3e55970108a41962",
+      "cssRevision": "1017212524dd48c8",
+      "mpRoomsStatus": 200
+    }
+  }
+}

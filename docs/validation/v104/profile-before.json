@@ -1,0 +1,883 @@
+{
+  "phase": "before",
+  "fixtureOnly": true,
+  "realDeviceTested": false,
+  "measurements": [
+    {
+      "rate": 1,
+      "view": "records",
+      "samples": [
+        {
+          "ms": 20.299999952316284,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 20.19999998807907,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 16.5,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 16.599999964237213,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 17.5,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 15.800000011920929,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        }
+      ],
+      "median": 17.5
+    },
+    {
+      "rate": 1,
+      "view": "op",
+      "samples": [
+        {
+          "ms": 16.19999998807907,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 12.400000035762787,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 12.199999988079071,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 12.800000011920929,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 13,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 13.300000011920929,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        }
+      ],
+      "median": 13
+    },
+    {
+      "rate": 1,
+      "view": "b50",
+      "samples": [
+        {
+          "ms": 7,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 7.900000035762787,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 6.600000023841858,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 7,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 7.699999988079071,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 6.699999988079071,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        }
+      ],
+      "median": 7
+    },
+    {
+      "rate": 4,
+      "view": "records",
+      "samples": [
+        {
+          "ms": 82.69999998807907,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 96,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 75.69999998807907,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 77.69999998807907,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 72.89999997615814,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 92.80000001192093,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 5762,
+              "full": 1
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 3,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        }
+      ],
+      "median": 82.69999998807907
+    },
+    {
+      "rate": 4,
+      "view": "op",
+      "samples": [
+        {
+          "ms": 66.5,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 69.90000003576279,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 69.69999998807907,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 103.60000002384186,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 107,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 81.60000002384186,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 2,
+              "full": 2
+            },
+            "calculateOP": {
+              "total": 11,
+              "full": 2
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        }
+      ],
+      "median": 81.60000002384186
+    },
+    {
+      "rate": 4,
+      "view": "b50",
+      "samples": [
+        {
+          "ms": 52.10000002384186,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 34.80000001192093,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 46.10000002384186,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 38.59999996423721,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 36.700000047683716,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 32.89999997615814,
+          "counts": {
+            "playerOPProgressRows": {
+              "total": 50,
+              "full": 0
+            },
+            "renderEvolutionCardMetrics": {
+              "total": 2,
+              "full": 0
+            },
+            "renderHomeQuickBar": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        }
+      ],
+      "median": 38.59999996423721
+    }
+  ],
+  "traces": [
+    {
+      "view": "b50",
+      "seconds": 1.8,
+      "layers": null,
+      "layerTreeAvailable": false,
+      "summary": {
+        "UpdateLayoutTree": {
+          "count": 298,
+          "totalMs": 40.99799999999998,
+          "maxMs": 0.428
+        },
+        "Paint": {
+          "count": 894,
+          "totalMs": 84.60300000000008,
+          "maxMs": 0.8
+        }
+      },
+      "effects": {
+        "name": "none",
+        "state": "running",
+        "opacity": "1",
+        "transform": "none"
+      }
+    },
+    {
+      "view": "op",
+      "seconds": 1.8,
+      "layers": null,
+      "layerTreeAvailable": false,
+      "summary": {
+        "UpdateLayoutTree": {
+          "count": 297,
+          "totalMs": 185.37499999999994,
+          "maxMs": 1.399
+        }
+      },
+      "effects": {
+        "name": "prism-wash-gpu85",
+        "state": "running",
+        "opacity": "0.98",
+        "transform": "matrix(1, 0, 0, 1, -145.261, 0)"
+      }
+    }
+  ],
+  "errors": [],
+  "build": {
+    "version": "v103",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v102_complete.zip",
+    "appRevision": "2a079d4ebf38d8c8",
+    "interfaceRevision": "85512d253b3a32cd"
+  },
+  "status": "PASS"
+}

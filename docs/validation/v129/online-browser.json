@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "radarCards": 50,
+  "dimensions": [
+    1440,
+    10750
+  ],
+  "download": "CHUNI_ALL_LEVELS_SCORE_DESC_02-of-15_演示数据 · 虹底_cn_24500_xvx.png",
+  "sortStartsAtFirstPage": true,
+  "origin": "https://deepchuni.xyz",
+  "releaseId": "16af8487-7095-4225-8a4c-03f310510c69",
+  "viewport": [
+    390,
+    844
+  ],
+  "radarSource": "external",
+  "weakThreshold": 975000,
+  "exportOrders": [
+    "desc",
+    "asc"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "/api/admin/stats": {
+    "status": 200,
+    "users": 66,
+    "bound": 60,
+    "feedbacks": 1
+  },
+  "/api/community": {
+    "status": 200,
+    "minimum": 3
+  },
+  "/api/session": {
+    "status": 200,
+    "signedOut": true
+  },
+  "/healthz": {
+    "status": "ok"
+  }
+}

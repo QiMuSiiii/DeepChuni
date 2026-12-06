@@ -1,0 +1,773 @@
+/* ============================================================================
+   DeepChuni v164 · Official CHUNITHM SUN Theme Layer (Visual Redesign)
+   Radiant Midsummer Cobalt-Azure Sky (#0284c7 / #38bdf8) × Blazing Solar Gold
+   (#fbbf24 / #f59e0b) × Sunburst Tangerine (#f97316) × Pure Sunlit Crystal Glass
+   Loaded strictly after src/arcade-hud141.css; zero card backdrop-filter blur,
+   zero animation overrides on prism-wash-gpu85 / award-shine85.
+   ============================================================================ */
+
+/* ============================================================================
+   1. OFFICIAL SUN SCENE LAYERS & GPU-ONLY KEYFRAMES
+   ============================================================================ */
+
+@keyframes art-sun-l1 {
+  0% {
+    transform: translate3d(-16px, 4px, 0);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(18px, -6px, 0);
+    opacity: 0.90;
+  }
+}
+
+@keyframes art-sun-l2 {
+  0% {
+    transform: translate3d(0, 6px, 0);
+    opacity: 0.50;
+  }
+  100% {
+    transform: translate3d(-10px, -8px, 0);
+    opacity: 0.78;
+  }
+}
+
+/* ============================================================================
+   2. AUTHORITATIVE CHUNITHM SUN DESIGN TOKENS & 3D ARCADE HUD ARCHITECTURE
+   ============================================================================ */
+
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) {
+  color-scheme: light;
+  background: #1b6bd8;
+
+  /* Core Ink Hierarchy (Crisp Midsummer Cobalt-Navy — zero muddy brown!) */
+  --ds-ink: #0b2240;
+  --ds-ink-2: #24456b;
+  --ds-ink-muted: #4b6e94;
+
+  /* Official SUN Radiant Azure-Sky × Solar-Gold × Sunburst-Tangerine Accents */
+  --ds-accent: #0284c7;
+  --ds-accent-2: #f59e0b;
+  --ds-accent-3: #f97316;
+  --ds-accent-soft: rgba(14, 165, 233, 0.11);
+  --ds-accent-ring: rgba(245, 158, 11, 0.44);
+  --ds-prism-line: linear-gradient(90deg, #0284c7 0%, #38bdf8 34%, #fde047 68%, #f97316 100%);
+
+  /* High-Key Pure Sunlit Crystal Translucent Surfaces (Zero Dingy Tan / Dusty Purple) */
+  --ds-l1-bg: linear-gradient(152deg, rgba(255, 255, 255, 0.92) 0%, rgba(242, 250, 255, 0.89) 58%, rgba(255, 251, 238, 0.90) 100%);
+  --ds-l2-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(245, 251, 255, 0.94) 100%);
+  --ds-l3-bg: rgba(255, 255, 255, 0.96);
+  --ds-l3-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 250, 255, 0.95) 100%);
+  --ds-l3-hover: linear-gradient(180deg, #ffffff 0%, rgba(235, 248, 255, 0.98) 100%);
+
+  /* Crisp Sky-Crystal Borders & Luminous Daylight Shadows */
+  --ds-border-1: rgba(56, 189, 248, 0.36);
+  --ds-border-2: rgba(14, 165, 233, 0.24);
+  --ds-border-ctrl: rgba(14, 165, 233, 0.38);
+  --ds-shadow-1: 0 12px 30px -12px rgba(7, 46, 108, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --ds-shadow-2: 0 4px 14px -4px rgba(7, 46, 108, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --ds-shadow-hover: 0 10px 24px -8px rgba(2, 132, 199, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.99);
+
+  /* Blazing Solar Gold CTA */
+  --ds-gold-bg: linear-gradient(135deg, #fef08a 0%, #fbbf24 52%, #fb923c 100%);
+  --ds-gold-border: rgba(217, 119, 6, 0.56);
+  --ds-gold-ink: #0b2240;
+  --ds-gold-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.84);
+
+  /* Legacy & Cross-Module Semantic Bridges */
+  --art-accent: #0284c7;
+  --art-deep: #0b2240;
+  --art-soft: #e0f2fe;
+  --art-line: rgba(56, 189, 248, 0.42);
+  --art-label: 'SUN';
+  --ink: #0b2240;
+  --muted: #4b6e94;
+  --line: rgba(56, 189, 248, 0.34);
+  --soft: rgba(14, 165, 233, 0.11);
+  --ui-ink: #0b2240;
+  --ui-muted: #4b6e94;
+  --ui-line: rgba(56, 189, 248, 0.34);
+  --ui-soft: rgba(14, 165, 233, 0.11);
+  --ui-surface: var(--ds-l1-bg);
+  --glass-surface: var(--ds-l1-bg);
+  --glass-surface-strong: linear-gradient(152deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 251, 255, 0.94) 100%);
+  --glass-card: var(--ds-l2-bg);
+  --glass-border: rgba(56, 189, 248, 0.36);
+  --glass-border-accent: rgba(245, 158, 11, 0.42);
+  --glass-shadow: var(--ds-shadow-1);
+  --glass-pill: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(236, 248, 255, 0.92));
+  --glass-pill-active: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%);
+  --glass-gold: var(--ds-gold-bg);
+  --card-line93: rgba(56, 189, 248, 0.28);
+  --card-ink93: #0b2240;
+  --card-muted93: #4b6e94;
+
+  /* Layer 1: Sculpted Sunlit Sky-Crystal Shell */
+  --hud-surface:
+    linear-gradient(90deg, #0284c7 0%, #38bdf8 34%, #fde047 68%, #f97316 100%) top left / 100% 3.5px no-repeat,
+    linear-gradient(150deg, rgba(255, 255, 255, 0.92) 0%, rgba(242, 250, 255, 0.87) 60%, rgba(255, 252, 240, 0.89) 100%);
+  --hud-border: rgba(56, 189, 248, 0.48);
+  --hud-shell-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(224, 242, 254, 0.78),
+    0 18px 38px -14px rgba(7, 46, 108, 0.24),
+    0 4px 16px -4px rgba(245, 158, 11, 0.14);
+  --hud-shadow: var(--hud-shell-shadow);
+
+  /* Layer 2: Inner Sunlit Sky Mist Sub-Bay */
+  --hud-subrail-bg: linear-gradient(160deg, rgba(240, 249, 255, 0.72) 0%, rgba(255, 252, 240, 0.56) 100%);
+  --hud-subrail-border: rgba(56, 189, 248, 0.32);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 2px 10px -4px rgba(7, 46, 108, 0.10);
+
+  /* Layer 3: Sculpted Crystal-White Pedestals & Sunlit Goal Slots */
+  --hud-tile-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 251, 255, 0.86) 100%);
+  --hud-tile-border: rgba(56, 189, 248, 0.34);
+  --hud-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 2px 7px -2px rgba(7, 46, 108, 0.10);
+  --hud-empty-bg: rgba(224, 242, 254, 0.46);
+  --hud-empty-border: rgba(56, 189, 248, 0.40);
+  --hud-recess-bg: linear-gradient(135deg, rgba(244, 251, 255, 0.95) 0%, rgba(255, 251, 236, 0.90) 100%);
+  --hud-recess-border: rgba(245, 158, 11, 0.40);
+  --hud-recess-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 4px 14px -4px rgba(14, 165, 233, 0.16);
+  --hud-accent-bar: linear-gradient(180deg, #38bdf8 0%, #0284c7 45%, #fbbf24 80%, #f97316 100%);
+
+  /* 3D Cylindrical Progress Channel Bezel (Crisp Ice-Sky — zero murky tan!) */
+  --hud-track-outer-bg: linear-gradient(180deg, rgba(206, 228, 248, 0.92) 0%, rgba(244, 251, 255, 0.96) 100%);
+  --hud-track-bg: linear-gradient(180deg, rgba(196, 222, 246, 0.94) 0%, rgba(232, 246, 255, 0.92) 55%, rgba(246, 252, 255, 0.96) 100%);
+  --hud-main-rail-rim: rgba(14, 165, 233, 0.56);
+  --hud-main-track-glow: rgba(56, 189, 248, 0.34);
+  --hud-track-tick: rgba(11, 34, 64, 0.12);
+
+  /* Crisp Cerulean Select Chevron */
+  --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%230284c7' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* Official SUN Desktop Scene + Dual GPU Animated Layers */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene {
+  background-image: url('/theme/art-sun-pc') !important;
+  background-color: #1b6bd8 !important;
+  background-position: center bottom !important;
+  background-size: cover !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::before {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  background: url('/theme/art-sun-layer1') center bottom / cover no-repeat !important;
+  opacity: 0.80;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity !important;
+  animation: art-sun-l1 24s ease-in-out infinite alternate;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: url('/theme/art-sun-layer2') center / cover no-repeat !important;
+  opacity: 0.68;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity !important;
+  animation: art-sun-l2 18s ease-in-out infinite alternate;
+}
+
+html:root body[data-art-theme="sun"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="sun"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::after,
+html:root body[data-art-theme="sun"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="sun"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::after {
+  display: none !important;
+  animation: none !important;
+  will-change: auto !important;
+  background-image: none !important;
+}
+
+/* Official SUN Independent Portrait Mobile Key Art (<= 760px) */
+@media (max-width: 760px) {
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene {
+    background-image: url('/theme/art-sun-mobile') !important;
+    background-size: cover !important;
+    background-position: center bottom !important;
+  }
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* ============================================================================
+   3. HEADER, TOP RIBBON, NAVIGATION TABS & GLOBAL CHROME HARMONY
+   ============================================================================ */
+
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) > header,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___):is(.mobile-render104, .webview-render101, .lowmotion) > header {
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.96) 0%, rgba(236, 248, 255, 0.95) 60%, rgba(255, 250, 232, 0.96) 100%) !important;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.44) !important;
+  box-shadow: 0 6px 22px rgba(7, 46, 108, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) > header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0284c7 0%, #38bdf8 34%, #fde047 68%, #f97316 100%);
+  opacity: 0.96;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .brand > img {
+  mix-blend-mode: normal !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .brand > span small {
+  color: #4b6e94 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn {
+  background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 58%, #fef9c3 100%) !important;
+  border: 1px solid rgba(14, 165, 233, 0.44) !important;
+  color: #0369a1 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 1px 5px rgba(2, 132, 199, 0.16) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #e0f2fe 0%, #fef08a 100%) !important;
+  border-color: #0284c7 !important;
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .workspace-heading h1 {
+  color: #ffffff !important;
+  text-shadow: 0 2px 10px rgba(7, 36, 92, 0.42);
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .workspace-heading h1::after {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 46%, #f59e0b 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 2px 10px rgba(7, 46, 108, 0.30) !important;
+  text-shadow: 0 1px 2px rgba(7, 36, 92, 0.35);
+}
+
+/* Main Nav Tab Bar */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) nav.tabs,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).mobile-render104 nav.tabs {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.90), rgba(236, 248, 255, 0.86), rgba(255, 251, 236, 0.88)) !important;
+  border: 1px solid rgba(56, 189, 248, 0.42) !important;
+  box-shadow: 0 8px 22px -6px rgba(7, 46, 108, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) nav.tabs .tab.active {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(3, 105, 161, 0.88) !important;
+  box-shadow: 0 4px 12px -3px rgba(2, 132, 199, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .tabs-shell[data-overflow="true"]::after {
+    background: linear-gradient(90deg, transparent 0%, rgba(242, 250, 255, 0.96) 58%) !important;
+    color: #0284c7 !important;
+  }
+}
+
+/* Active Segmented Subtabs, Toggles & Primary Pills */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
+  background: rgba(235, 247, 255, 0.78) !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+  box-shadow: inset 0 1px 2px rgba(7, 46, 108, 0.06) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .bill-filter-bar .btn.active,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #avatarLibraryFavorites[aria-pressed="true"],
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-actions100 .btn[aria-pressed="true"]:not(.social-like-btn107),
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #communityPage .community-tabs .btn.gold,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .combo-pill107.is-active,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-diff-btn107.active {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 65%, #38bdf8 100%) !important;
+  border: 1px solid rgba(3, 105, 161, 0.85) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -3px rgba(2, 132, 199, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-diff-btn107.active :is(span, b) {
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #recordsTools .record-segments .btn.gold {
+  background: var(--ds-gold-bg) !important;
+  border: 1px solid var(--ds-gold-border) !important;
+  color: #0b2240 !important;
+  box-shadow: var(--ds-gold-shadow) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #mobileFilterBtn #filterCount {
+  background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%) !important;
+  border-color: rgba(217, 119, 6, 0.72) !important;
+  color: #ffffff !important;
+}
+
+/* ============================================================================
+   4. SIDEBAR, FOOTER, HUD, LEADERBOARD, INSIGHTS, CALCULATOR & FILTER PANEL
+   ============================================================================ */
+
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .side-avatar-clip138 {
+  border: 1.5px solid rgba(56, 189, 248, 0.56) !important;
+  background: rgba(255, 255, 255, 0.96) !important;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.16) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .textbtn {
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner:hover,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .textbtn:hover {
+  color: #ea580c !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .panel,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel {
+  border-color: rgba(56, 189, 248, 0.38) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar :is(.partner-name, .player h2, .playername b) {
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partner-bubble {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+  color: #24456b !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .mascot-heading b {
+  color: #24456b !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
+  border-color: rgba(56, 189, 248, 0.34) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.48), 0 2px 8px rgba(245, 158, 11, 0.24) !important;
+  background: #ffffff !important;
+}
+
+/* Footer */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-identity b,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .record-end b {
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-identity b > span,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-identity p {
+  color: #4b6e94 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-identity .footer-qq96 {
+  color: #0284c7 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(56, 189, 248, 0.42) !important;
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
+  border-color: #f59e0b !important;
+  color: #0284c7 !important;
+}
+
+/* Achievement Console, Category Explorer & Inline OP Target Editor */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #achievementConsole .op-mode {
+  background: rgba(14, 165, 233, 0.12) !important;
+  border-color: rgba(14, 165, 233, 0.38) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+  background-image: linear-gradient(118deg, #0b2240 0%, #24578a 52%, #071932 100%) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .op-scope-comparison #useHomeOPScope {
+  background: linear-gradient(135deg, #f0f9ff 0%, #fef9c3 100%) !important;
+  border-color: rgba(14, 165, 233, 0.44) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::before {
+  background: linear-gradient(128deg, rgba(56, 189, 248, 0.14) 0%, rgba(255, 255, 255, 0.18) 54%, rgba(251, 191, 36, 0.16) 100%) !important;
+  opacity: 0.90 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #achievementConsole .op-main::after,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .op-main::after,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::after,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .composite-folder::after {
+  content: 'SUN' !important;
+  display: block !important;
+  font-family: XVerse, Arial !important;
+  font-weight: 900 !important;
+  font-size: clamp(156px, 20vw, 276px) !important;
+  line-height: 1 !important;
+  letter-spacing: -0.04em !important;
+  right: -0.02em !important;
+  top: 0.02em !important;
+  color: rgba(14, 165, 233, 0.125) !important;
+  text-shadow: none !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  transform: skew(-9deg) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #categoryExplorer .folder-head [data-open-group] {
+  background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%) !important;
+  border-color: rgba(14, 165, 233, 0.42) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .op-target-inline-editor107 {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-color: rgba(14, 165, 233, 0.42) !important;
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .op-target-inline-label107 {
+  color: #0b2240 !important;
+}
+
+/* Leaderboard, Insights, Calculator, Filter Panel & Empty States */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
+  color: #4b6e94 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-refresh-tag108 {
+  background: rgba(14, 165, 233, 0.12) !important;
+  border-color: rgba(14, 165, 233, 0.34) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-rank-chip107 {
+  background: rgba(14, 165, 233, 0.11) !important;
+  border-color: rgba(14, 165, 233, 0.32) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-row107.is-me107 {
+  border-color: rgba(14, 165, 233, 0.56) !important;
+  box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.16), 0 6px 16px -6px rgba(2, 132, 199, 0.22) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-my-banner107 {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(235, 249, 255, 0.94) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.44) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.lb-my-rank-pill107, .lb-my-tag107) {
+  background: rgba(14, 165, 233, 0.13) !important;
+  border-color: rgba(14, 165, 233, 0.36) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-avatar107 {
+  border-color: rgba(56, 189, 248, 0.48) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-rank-box107:not(.rank-1):not(.rank-2):not(.rank-3) {
+  background: rgba(236, 248, 255, 0.92) !important;
+  border-color: rgba(56, 189, 248, 0.36) !important;
+  color: #24456b !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta),
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle) {
+  color: #0b2240 !important;
+}
+
+/* Filter Panel & Toast */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .filterheading {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(236, 248, 255, 0.96) 100%) !important;
+  border-bottom-color: rgba(56, 189, 248, 0.36) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .filterheading b {
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .filterheading span {
+  color: #4b6e94 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .filterheading #closeFilters {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
+  border-color: rgba(3, 105, 161, 0.78) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .filtersummary {
+  background: rgba(240, 249, 255, 0.92) !important;
+  border-top-color: rgba(56, 189, 248, 0.30) !important;
+  color: #24456b !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #toast#toast,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___):is(.mobile-render104, .webview-render101, .lowmotion) #toast#toast {
+  background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%) !important;
+  border: 1px solid rgba(14, 165, 233, 0.48) !important;
+  color: #0b2240 !important;
+  box-shadow: 0 12px 28px -8px rgba(7, 46, 108, 0.24) !important;
+}
+
+/* Combo / Course / Map / Todo / Growth / Random Dialogs */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(
+  #courseModeDialog105,
+  #courseRandomDialog105,
+  #customCourseDialog105,
+  #mapExplorerDialog107,
+  #versionImpactDialog,
+  #randomSetDialog,
+  #growth79Dialog,
+  #snapshot79Dialog,
+  #todoQueueDialog105,
+  #b50SandboxDialog105
+) > .dialoghead {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 255, 0.96) 100%) !important;
+  border-bottom-color: rgba(56, 189, 248, 0.36) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(
+  .combo-summary-bar107,
+  .course-summary-bar107,
+  .todo-summary-head107,
+  .impact-kpi-box107,
+  .rnd-toolbar107
+) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 250, 255, 0.94) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.38) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.map-card107, .course-track105, .todo-card107, .rnd-card107, .growth-chart107) {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.97) 0%, rgba(242, 250, 255, 0.94) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .course-track-idx107 {
+  background: rgba(14, 165, 233, 0.14) !important;
+  color: #0369a1 !important;
+}
+
+/* ============================================================================
+   5. WISH BOX, SOCIAL DETAIL, NOTIFICATIONS, TOOLBOX & STORY ARCHIVE DIALOGS
+   ============================================================================ */
+
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#feedbackDialog, #socialDetailDialog100) {
+  background: linear-gradient(150deg, #ffffff 0%, #f0f9ff 58%, #fffbeb 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.46) !important;
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#feedbackDialog, #socialDetailDialog100) > .dialoghead {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 255, 0.96) 100%) !important;
+  border-bottom-color: rgba(56, 189, 248, 0.36) !important;
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.97) 0%, rgba(235, 249, 255, 0.94) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.40) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(
+  .social-hero-copy107 strong,
+  .social-highlights-head107 strong,
+  .social-post-title107,
+  .social-post-head100 b,
+  .social-form-card107 .fieldtitle,
+  .social-form-setting-block107 b,
+  .social-empty100 b
+) {
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(
+  .social-hero-copy107 span,
+  .social-highlights-head107 span,
+  .social-post-head100 small,
+  .social-form-setting-block107 small,
+  .social-empty100 small,
+  .social-empty-comments101,
+  .social-comment-compose-title101,
+  .social-upload-note100,
+  .social-pagination101 > .social-page-number101,
+  .wish-identity-preview96 small
+) {
+  color: #4b6e94 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-text100 {
+  color: #163252 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-post100,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-post100.is-announcement-post107,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-highlight-chip105,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-form-card107,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-form-settings107 {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.97) 0%, rgba(242, 250, 255, 0.94) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.36) !important;
+  box-shadow: 0 4px 14px -4px rgba(7, 46, 108, 0.10), inset 0 1px 0 #ffffff !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-post100 .wish-thread {
+  background: rgba(244, 251, 255, 0.92) !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-comment100,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-comment-form100 {
+  border-color: rgba(56, 189, 248, 0.26) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-comments-toggle101 > .social-comment-count101 {
+  background: rgba(14, 165, 233, 0.14) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-comments-toggle101[aria-expanded="true"] {
+  background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%) !important;
+  border-color: rgba(14, 165, 233, 0.48) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.social-identity-details100, .wish-avatar-choice96, .social-avatar-grid100 button, .social-empty100) {
+  background: rgba(246, 252, 255, 0.94) !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.social-admin100, .social-kind-badge107) {
+  background: rgba(14, 165, 233, 0.13) !important;
+  border-color: rgba(14, 165, 233, 0.38) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-private100 {
+  background: rgba(251, 191, 36, 0.22) !important;
+  border: 1px solid rgba(217, 119, 6, 0.42) !important;
+  color: #92400e !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .social-like-btn107[aria-pressed="true"] {
+  background: linear-gradient(125deg, #fff1f2 0%, #ffedd5 100%) !important;
+  border-color: rgba(239, 68, 68, 0.52) !important;
+  color: #b91c1c !important;
+}
+
+/* Notification Center (#notificationsDialog100) */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #notificationsDialog100 {
+  --notice-ink: #0b2240;
+  --notice-muted: #4b6e94;
+  --notice-accent: #0284c7;
+  --notice-line: rgba(56, 189, 248, 0.38);
+  --notice-selected: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%);
+  background: linear-gradient(155deg, #ffffff 0%, #f0f9ff 58%, #fffbeb 100%) !important;
+  border-color: rgba(56, 189, 248, 0.46) !important;
+}
+
+/* Toolbox Dialog (dialog#toolboxDialog) */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 250, 255, 0.95) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
+  border-top-color: rgba(14, 165, 233, 0.26) !important;
+  box-shadow: 0 6px 16px -8px rgba(7, 46, 108, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.pinned {
+  background: linear-gradient(148deg, rgba(240, 249, 255, 0.98) 0%, rgba(254, 249, 195, 0.65) 100%) !important;
+  border-color: rgba(14, 165, 233, 0.46) !important;
+  border-top: 2.5px solid #0284c7 !important;
+  box-shadow: 0 8px 20px -10px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item:hover {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(235, 248, 255, 0.98) 100%) !important;
+  border-color: rgba(14, 165, 233, 0.52) !important;
+  border-top-color: #f59e0b !important;
+  box-shadow: 0 12px 24px -10px rgba(2, 132, 199, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.gold {
+  background: linear-gradient(148deg, rgba(254, 249, 195, 0.94) 0%, rgba(254, 240, 138, 0.84) 100%) !important;
+  border-color: rgba(245, 158, 11, 0.50) !important;
+  border-top: 2.5px solid #f59e0b !important;
+  box-shadow: 0 8px 18px -10px rgba(245, 158, 11, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.gold:hover {
+  background: linear-gradient(148deg, #fef9c3 0%, #fde68a 100%) !important;
+  border-color: rgba(217, 119, 6, 0.68) !important;
+  border-top-color: #f97316 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-pin-badge {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(251, 191, 36, 0.24)) !important;
+  border: 1px solid rgba(14, 165, 233, 0.42) !important;
+  color: #0369a1 !important;
+  box-shadow: 0 2px 6px -2px rgba(14, 165, 233, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-custom-panel {
+  background: linear-gradient(160deg, rgba(240, 249, 255, 0.88) 0%, rgba(255, 251, 236, 0.78) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.36) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 4px 12px -8px rgba(7, 46, 108, 0.10) !important;
+}
+
+/* Story Archive Dialog (#storyArchiveDialog139) */
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #storyArchiveDialog139 {
+  background: linear-gradient(155deg, #ffffff 0%, #f0f9ff 58%, #fffbeb 100%) !important;
+  border-color: rgba(56, 189, 248, 0.46) !important;
+  color: #0b2240 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #storyArchiveDialog139 > .dialoghead {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 249, 255, 0.96) 100%) !important;
+  border-bottom-color: rgba(56, 189, 248, 0.36) !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #storyArchiveDialog139 .story-roster-item139.is-active,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #storyArchiveDialog139 .story-ep-pill139.is-active {
+  background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%) !important;
+  border-color: rgba(14, 165, 233, 0.56) !important;
+  color: #0369a1 !important;
+}
+
+/* ============================================================================
+   6. STATIC CRYSTAL CERAMIC PARITY (body.lowmotion & prefers-reduced-motion)
+   ============================================================================ */
+
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion {
+  --ds-static-header: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(238, 249, 255, 0.96) 100%);
+  --ds-static-l1: linear-gradient(154deg, rgba(255, 255, 255, 0.97) 0%, rgba(242, 250, 255, 0.95) 60%, rgba(255, 251, 238, 0.96) 100%);
+  --ds-static-l2: linear-gradient(180deg, #ffffff 0%, #f0f9ff 100%);
+  --ds-static-border: rgba(56, 189, 248, 0.44);
+  --hud-surface:
+    linear-gradient(90deg, #0284c7 0%, #38bdf8 34%, #fde047 68%, #f97316 100%) top left / 100% 3.5px no-repeat,
+    linear-gradient(152deg, rgba(255, 255, 255, 0.97) 0%, rgba(242, 250, 255, 0.95) 60%, rgba(255, 251, 238, 0.96) 100%);
+  --hud-shell-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(224, 242, 254, 0.80),
+    0 14px 32px -14px rgba(7, 46, 108, 0.18),
+    0 4px 12px -4px rgba(245, 158, 11, 0.12);
+  --hud-shadow: var(--hud-shell-shadow);
+  --hud-subrail-bg: linear-gradient(160deg, rgba(242, 250, 255, 0.92) 0%, rgba(255, 251, 238, 0.88) 100%);
+  --hud-subrail-border: rgba(56, 189, 248, 0.38);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 2px 8px -4px rgba(7, 46, 108, 0.08);
+  --hud-tile-bg: linear-gradient(180deg, #ffffff 0%, #f2faff 100%);
+  --hud-tile-border: rgba(56, 189, 248, 0.38);
+  --hud-tile-shadow: inset 0 1px 0 #ffffff, 0 2px 5px -2px rgba(7, 46, 108, 0.09);
+  --hud-empty-bg: rgba(224, 242, 254, 0.72);
+  --hud-empty-border: rgba(56, 189, 248, 0.44);
+  --hud-recess-bg: linear-gradient(135deg, #f5fbff 0%, #fffbeb 100%);
+  --hud-recess-border: rgba(14, 165, 233, 0.42);
+  --hud-recess-shadow: inset 0 1px 0 #ffffff, 0 4px 12px -4px rgba(14, 165, 233, 0.14);
+  --hud-main-track-glow: rgba(56, 189, 248, 0.28);
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion #motionBtn {
+  background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%) !important;
+  border-color: rgba(14, 165, 233, 0.48) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::before,
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::after {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* Mobile Static Ceramic Cards (<= 760px, Zero Blur!) */
+@media (max-width: 760px) {
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___):is(.mobile-render104, .webview-render101, .lowmotion) :is(
+    #recordsOptions88,
+    #profilePage .home-quick-bar,
+    .insight-home,
+    .lb-container107,
+    #versionPage,
+    #communityPage,
+    .scorecard,
+    #calculatorPage .calcpanel,
+    #calculatorPage .calc-search-panel
+  ) {
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.90) 0%, rgba(240, 249, 255, 0.85) 60%, rgba(255, 251, 238, 0.88) 100%) !important;
+    border-color: rgba(56, 189, 248, 0.42) !important;
+    box-shadow: 0 6px 18px rgba(7, 46, 108, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+  }
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .home-quick-bar .btn {
+    border-color: rgba(56, 189, 248, 0.44) !important;
+    background: rgba(255, 255, 255, 0.92) !important;
+  }
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .insight-home {
+    border-top: 3px solid #0284c7 !important;
+  }
+}

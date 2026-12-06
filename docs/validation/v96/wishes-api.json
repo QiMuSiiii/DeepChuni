@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "fullCatalogueRandom": {
+    "total": 1640,
+    "checkedIndexes": [
+      0,
+      820,
+      1639
+    ]
+  },
+  "canonicalIdentityAndPrivacy": true,
+  "legacyAndPrivateOwnerList": true,
+  "anonymousCommentsAndNamedCompatibility": true,
+  "anonymousRouteForcesVirtualIdentity": true,
+  "ownerOnlyDeletionAndCascade": true,
+  "ownerPaginationClamp": true
+}

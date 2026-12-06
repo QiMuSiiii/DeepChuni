@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-24T17:20:22.575+08:00",
+  "workerVersionId": "a2a061e6-67bf-4056-959a-9b7336076436",
+  "previousWorkerVersionId": "e57a7684-615a-46b7-b16d-bf6868d676a3",
+  "runtimeSHA256": "2da045f0460649d8cffc5c6b6f180a62f5098a4f27a007917c51c9d73278aecc",
+  "headshotVsFullBodyBytes": {
+    "char480Headshot": 27253,
+    "char480FullBody": 66104
+  },
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "version": "v138",
+      "date": "2026-11-24",
+      "baseline": "v137",
+      "appRevision": "03aec56a7325b048",
+      "cssRevision": "ab0ce9cde09b8765",
+      "interfaceRevision": "b19f6b9be5f7d18c"
+    },
+    {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 200,
+      "version": "v138",
+      "date": "2026-11-24",
+      "baseline": "v137",
+      "appRevision": "03aec56a7325b048",
+      "cssRevision": "ab0ce9cde09b8765",
+      "interfaceRevision": "b19f6b9be5f7d18c"
+    },
+    {
+      "url": "https://deepchuni.xyz/api/leaderboard?type=character",
+      "status": 200,
+      "totalEligible": 583
+    }
+  ],
+  "browserChecks": [
+    {
+      "viewport": "mobile-390",
+      "overflow": 0,
+      "radarWeakCount": 50,
+      "radarStrongCount": 50,
+      "myCharaObjectFit": "contain",
+      "errors": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "overflow": 0,
+      "radarWeakCount": 50,
+      "radarStrongCount": 50,
+      "myCharaObjectFit": "contain",
+      "errors": 0
+    }
+  ]
+}

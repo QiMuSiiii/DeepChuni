@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "instance": "v130-refresh-20261123",
+  "startedAt": "2026-11-23T09:00:01.81Z",
+  "endedAt": "2026-11-23T09:51:07.263Z",
+  "result": {
+    "retrievedAt": "2026-11-23T09:51:06.727Z",
+    "source": "https://api.chunisupport.net/v1/songs/",
+    "chartCount": 512,
+    "refreshedCount": 512,
+    "retainedCount": 0
+  },
+  "hosts": [
+    {
+      "origin": "https://deepchuni.xyz",
+      "updatedAt": "2026-11-23T09:51:06.727Z",
+      "refreshedCount": 512,
+      "returnedCharts": 512
+    },
+    {
+      "origin": "https://deepchuni.qimusi.workers.dev",
+      "updatedAt": "2026-11-23T09:51:06.727Z",
+      "refreshedCount": 512,
+      "returnedCharts": 512
+    }
+  ]
+}

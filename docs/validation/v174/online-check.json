@@ -1,0 +1,66 @@
+{
+  "version": "v174",
+  "checkedAt": "2026-12-01T14:21:56.843Z",
+  "providerVersionId": "14ed9ebe-f301-4589-9f98-12cdd17310d6",
+  "runtimeSha256": "0578f0925f934b2a4626e2c7c5ed0ec15adeac3e920769d5ecd2a7e264092106",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "build": {
+        "version": "v174",
+        "date": "2026-12-01",
+        "baseline": "v173",
+        "appRevision": "f64218e7d0ba65e2",
+        "cssRevision": "8802450039ae51f6",
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "ec3e2448522e48d2",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "b0d770255712807a"
+      },
+      "healthStatus": 200,
+      "health": {
+        "status": "ok"
+      },
+      "homeStatus": 200,
+      "hasColorSchemeMeta": true,
+      "hasNoInlineScriptTag": true,
+      "appJsStatus": 200,
+      "hasCleanUiModule": true,
+      "appCssStatus": 200,
+      "hasCleanUiCss": true,
+      "qqBotStatus": 200
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "build": {
+        "version": "v174",
+        "date": "2026-12-01",
+        "baseline": "v173",
+        "appRevision": "f64218e7d0ba65e2",
+        "cssRevision": "8802450039ae51f6",
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "ec3e2448522e48d2",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "b0d770255712807a"
+      },
+      "healthStatus": 200,
+      "health": {
+        "status": "ok"
+      },
+      "homeStatus": 200,
+      "hasColorSchemeMeta": true,
+      "hasNoInlineScriptTag": true,
+      "appJsStatus": 200,
+      "hasCleanUiModule": true,
+      "appCssStatus": 200,
+      "hasCleanUiCss": true,
+      "qqBotStatus": 200
+    }
+  }
+}

@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import zlib from 'node:zlib';
+
+const app=fs.readFileSync('src/app.js','utf8'),ctx=vm.createContext({console,localStorage:{getItem:()=>null},document:{querySelector:()=>null,querySelectorAll:()=>[]},setTimeout,clearTimeout});
+vm.runInContext(fs.readFileSync('src/domain.js','utf8')+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+fs.readFileSync('src/refactor-domain.js','utf8')+'\n'+fs.readFileSync('src/insights-domain.js','utf8'),ctx);
+const run=s=>vm.runInContext(s,ctx);
+const cn=JSON.parse(fs.readFileSync('src/catalog-24000.json'));
+const archives=JSON.parse(fs.readFileSync('src/history-snapshots.json'));
+const jp=JSON.parse(zlib.gunzipSync(Buffer.from(archives[25000].gzip,'base64')));
+ctx.cn=cn;ctx.jp=jp;
+run('const cnCharts45=chartsForCatalog(cn),jpCharts45=chartsForCatalog(jp)');
+for(const id of ['perfect','high','entry','platina','gold','silver','regular','beginner']){
+ const demo=run('buildDemo(DEMO_PRESETS.find(p=>p.id==="'+id+'"),cnCharts45,24000)');
+ assert.equal(new Set(demo.scores.map(r=>r.id+':'+r.level_index)).size,demo.scores.length);
+ assert.ok(demo.scores.every(r=>r.score>=0&&r.score<=1010000&&Number.isInteger(r.score)));
+ assert.ok(demo.scores.every(r=>r.full_combo!=='alljustice'||r.score>=1000000));
+ assert.ok(demo.scores.every(r=>(r.score===1010000)===(r.full_combo==='alljusticecritical')));
+ const other=run('buildDemo(DEMO_PRESETS.find(p=>p.id==="'+id+'"),cnCharts45.slice().reverse(),24000)');
+ assert.deepEqual(new Map(demo.scores.map(r=>[r.id+':'+r.level_index,r.score])),new Map(other.scores.map(r=>[r.id+':'+r.level_index,r.score])),'chart scores must not depend on list ordering');
+ const jpDemo=run('buildDemo(DEMO_PRESETS.find(p=>p.id==="'+id+'"),jpCharts45,25000,{region:"jp"})');
+ const cnIds=new Set(cn.songs.map(s=>s.id)),exclusive=jpDemo.scores.filter(r=>!cnIds.has(r.id));
+ assert.ok(exclusive.length>0,'JP-exclusive charts must receive demo scores: '+id);
+ assert.ok(exclusive.every(r=>r.score>0));
+ assert.equal(jpDemo.meta.region,'日服');
+}
+const row=(id,d,c,score,lamp=null,version=23000)=>({id,level_index:d,title:'Song '+id,constant:c,score,full_combo:lamp,played:score!==null,chartVersion:version,version,op:score===null?0:run('power('+c+','+score+','+JSON.stringify(lamp)+')'),maxOp:5*(c+3),rating:score===null?null:run('rating('+c+','+score+')')});
+ctx.opRows=[row(1,2,13,1010000,'alljusticecritical'),row(1,3,14,1000000,'alljustice'),row(2,3,14,1009000,'fullcombo'),{...row(3,3,14,1009000),opLocked:true},{...row(4,3,14,1009000),op:null,score:null,played:true},row(4,4,15,1000000)];
+const suggestions=run('recommendOP(opRows,{limit:100,mode:"nearest"})');
+assert.ok(suggestions.every(r=>r.id!==3&&r.id!==4),'locked or incompletely known songs cannot receive precise gains');
+const master=suggestions.find(r=>r.id===1);
+assert.equal(master.level_index,3);
+assert.equal(master.currentWinnerOP,80);
+assert.equal(master.targetScore,1007500,'skip a threshold that still loses to the EXP winner');
+assert.equal(master.gain,1);
+const aj=suggestions.find(r=>r.id===2);
+assert.equal(aj.targetLamp,'alljustice');
+assert.equal(aj.gain,.5,'existing FC to AJ adds only half an OP');
+assert.ok(suggestions.every(r=>r.targetLamp!=='alljustice'||r.targetScore>=1000000));
+for(const suggestion of suggestions){
+ ctx.modified=ctx.opRows.map(r=>r.id===suggestion.id&&r.level_index===suggestion.level_index?{...r,score:suggestion.targetScore,op:suggestion.targetOP,full_combo:suggestion.targetLamp}:r);
+ assert.ok(Math.abs(run('calculateOP(modified,true).op-calculateOP(opRows,true).op')-suggestion.gain)<1e-9);
+}
+ctx.ratingRows=Array.from({length:70},(_,i)=>row(i+10,3,12+i/100,1000000,null,i<40?23000:i<60?24000:25000));
+const ratingSuggestions=run('recommendRating(ratingRows,{region:"cn",limit:100})');
+assert.ok(ratingSuggestions.length>0);
+for(const suggestion of ratingSuggestions){
+ assert.ok(suggestion.id<70,'MATE-only charts do not enter CN recommendations');
+ ctx.ratingModified=ctx.ratingRows.map(r=>r.id===suggestion.id&&r.level_index===suggestion.level_index?{...r,score:suggestion.targetScore,rating:suggestion.targetRating}:r);
+ assert.ok(Math.abs(run('nationalProfileRating(ratingModified).value-nationalProfileRating(ratingRows).value')-suggestion.gain)<1e-9,'estimated Rating gain must equal a real B30/N20 reselection');
+}
+const tolerance=run('chartTolerance({notes:{total:1000,tap:500,hold:100,slide:100,air:200,flick:100},score:1009000})');
+assert.equal(tolerance.targets[0].maxJustice,250);
+assert.equal(tolerance.targets[1].maxJustice,100);
+assert.equal(tolerance.targets[2].maxJustice,10);
+assert.equal(tolerance.targets[1].maxAttack,1);
+assert.equal(tolerance.targets[1].maxMiss,0);
+assert.equal(tolerance.targets[1].scoreAtJusticeLimit,1009000);
+assert.ok(tolerance.targets[1].scoreAfterOneMoreJustice<1009000);
+assert.equal(tolerance.breakdownComplete,true);
+assert.equal(run('chartTolerance({notes:{total:1000}}).breakdownComplete'),false);
+assert.equal(run('chartTolerance({notes:null}).available'),false);
+for(const n of [1,7,999,1237,3594]){
+ ctx.noteCount=n;
+ for(const t of run('chartTolerance(noteCount).targets')){
+  assert.ok(t.scoreAtJusticeLimit>=t.target);
+  if(t.scoreAfterOneMoreJustice!==null)assert.ok(t.scoreAfterOneMoreJustice<t.target);
+ }
+}
+ctx.stats={meta:{retrievedAt:'2026-10-28'},charts:[{title:'Ｓｏｎｇ 1',difficulty:3,players:100,counts:{sssp:50,aj:20,fc:30}}]};
+assert.equal(run('sampleChartRates(findChunirecChart(buildChunirecIndex(stats),{title:"Song 1",level_index:3})).sssp'),50);
+assert.equal(run('sampleChartRates(findChunirecChart(buildChunirecIndex(stats),{title:"Song 1",level_index:3})).date'),'2026-10-28');
+run('stats.charts.push({...stats.charts[0]})');
+assert.equal(run('findChunirecChart(buildChunirecIndex(stats),{title:"Song 1",level_index:3})'),null,'ambiguous normalized titles must not be guessed');
+const catalog=(version,songs)=>({meta:{version},songs,genres:[],versions:[]});
+const song=(id,constant,d=3,version=23000)=>({id,title:'Song '+id,version,difficulties:[{difficulty:d,version,level:'14',level_value:constant}]});
+ctx.beforeCatalog=catalog(24000,[song(1,13,2),song(2,14),song(3,14)]);
+ctx.beforeCatalog.songs[0].difficulties.push({difficulty:3,version:23000,level:'14',level_value:14});
+ctx.afterCatalog=catalog(25000,[song(1,13,2),song(2,null),song(4,14,3,25000)]);
+ctx.afterCatalog.songs[0].difficulties.push({difficulty:3,version:23000,level:'15',level_value:15});
+ctx.comparisonScores=[{id:1,level_index:2,score:1010000,full_combo:'alljusticecritical'},{id:1,level_index:3,score:1000000,full_combo:'alljustice'}];
+const comparison=run('compareVersionImpact(beforeCatalog,afterCatalog,comparisonScores,{}, {poolVersion:24500,newVersions:[24000,24500]})');
+assert.equal(comparison.pureConstant.charts,2);
+assert.equal(comparison.pureConstant.opDelta,1);
+assert.equal(comparison.pureConstant.maxDelta,5);
+assert.equal(comparison.winnerChanges.find(x=>x.id===1).beforeKey,'1:2');
+assert.equal(comparison.winnerChanges.find(x=>x.id===1).afterKey,'1:3');
+assert.ok(comparison.availability.added.includes('4:3'));
+assert.ok(comparison.availability.removed.includes('3:3'));
+assert.ok(comparison.unknown.excludedKeys.includes('2:3'));
+assert.equal(comparison.changes.find(x=>x.id===2).status,'unknown','missing constants are not removals');
+console.log('Passed: all eight deterministic/legal CN and JP demos; actual same-song OP gains; exact B30/N20 gains; note tolerance integer boundaries; safe chunirec mapping; fixed-pool vs version/availability comparisons.');
+

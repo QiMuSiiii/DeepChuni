@@ -1,0 +1,51 @@
+{
+  "version": "v212",
+  "checkedAt": "2026-12-04T09:58:32.058Z",
+  "providerVersionId": "9ddbc8d7-106c-448c-ad6a-4f53bb64f0af",
+  "rollbackVersionId": "9c55d330-9aa3-4423-a156-458acf595e86",
+  "runtimeSha256": "5737b9bd3d8bec1f0229ebc15406ea871f7875cd5ef138e9f78749e6f86dbb96",
+  "databaseMigration": "none",
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "ms": 1201,
+      "version": "v212",
+      "appRevision": "d3ae39cb01088f05"
+    },
+    {
+      "url": "https://deepchuni.xyz/healthz",
+      "status": 200,
+      "ms": 1166,
+      "version": null,
+      "appRevision": null
+    },
+    {
+      "url": "https://deepchuni.xyz/theme/character-21",
+      "status": 200,
+      "ms": 3156,
+      "contentType": "image/png",
+      "dim": "1080x1080",
+      "bytes": 1199883,
+      "framing": null
+    },
+    {
+      "url": "https://deepchuni.xyz/theme/character-21?v=138&head=1",
+      "status": 200,
+      "ms": 5101,
+      "contentType": "image/png",
+      "dim": "128x128",
+      "bytes": 27106,
+      "framing": "headshot"
+    },
+    {
+      "url": "https://deepchuni.xyz/theme/character-13041",
+      "status": 200,
+      "ms": 2770,
+      "contentType": "image/png",
+      "dim": "1080x1080",
+      "bytes": 681783,
+      "framing": null
+    }
+  ]
+}

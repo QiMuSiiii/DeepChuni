@@ -1,0 +1,60 @@
+{
+  "build": {
+    "version": "v163",
+    "date": "2026-11-28",
+    "baseline": "v162",
+    "appRevision": "82e9002de87f7894",
+    "cssRevision": "dc9ddc9b88446c72",
+    "storyRevision": "5a1a3945a93bd16b",
+    "sdvxinRevision": "abb9fe4263fdd2a0",
+    "chartleRevision": "ec3e2448522e48d2",
+    "chartleCropsRevision": "89ad5b1ec628d9ea",
+    "trophyGuideRevision": "fccab992c6959cd7",
+    "songIntelRevision": "06fef34972da80fa",
+    "interfaceRevision": "87c2a0119d544d96"
+  },
+  "passed": 8,
+  "total": 8,
+  "results": [
+    {
+      "file": "tests/leaderboard108-browser.mjs",
+      "passed": true,
+      "output": "PASS leaderboard: star order, quick level privacy, retained titles, modal widths, anonymization, opt-out, session isolation, and published metrics.\n"
+    },
+    {
+      "file": "tests/audit127.mjs",
+      "passed": true,
+      "output": "PASS audit127: OP AJC/interlock, cross-region boards, CN VERSE N20 + ULTIMA isolation, 1J30 N=5000 & N>=20000, 17.00+ stars, multi-filter, bounded stream 413, PASSWORD_PEPPER upgrade, anti-cheat void scores, song board Trust Tier, 0-write D1 diff, JPEG EXIF strip + R2 CSP sandbox, and PIPL DELETE /api/account.\n"
+    },
+    {
+      "file": "tests/profile-leaderboard130-browser.mjs",
+      "passed": true,
+      "output": "PASS Chrome: lower board, auto emblem, equipped avatar and player nickname, anonymous alias, rank opt-out, and native chart dialog.\n"
+    },
+    {
+      "file": "tests/qqbot132.mjs",
+      "passed": true,
+      "output": "QQ bot callback verified\nQQ bot API retry token connection\nQQ bot image reply sent group help scoped\nQQ bot image reply sent group help scoped\nQQ bot image reply sent group help scoped\nQQ bot API retry reply 503\nQQ bot reply sent direct status scoped\nQQ bot image reply sent direct help scoped\nQQ bot image reply sent group constants scoped\nQQ bot image reply sent direct song scoped\nQQ bot reply sent group sss scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group ajc scoped\nQQ bot reply sent group random scoped\nQQ bot image reply sent group song scoped\nQQ bot image reply sent group song scoped\nQQ bot image reply sent group chart scoped\nQQ bot image reply sent group song scoped\nQQ bot image reply sent group chart scoped\nQQ bot image reply sent group chart scoped\nQQ bot image reply sent group chart scoped\nQQ bot reply sent group chart scoped\nQQ bot reply sent group chart scoped\nQQ bot image reply sent group constants scoped\nQQ bot reply sent group constant scoped\nQQ bot image reply sent group constants scoped\nQQ bot reply sent group sss scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group ajc scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group aj scoped\nQQ bot reply sent group aj scoped\nQQ bot reply sent group fc scoped\nQQ bot reply sent group sss scoped\nQQ bot reply sent group sp scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group sssp scoped\nQQ bot reply sent group aj scoped\nQQ bot reply sent group ajc scoped\nQQ bot image reply sent group song scoped\nQQ bot image reply sent group song scoped\nQQ bot image reply sent group song scoped\nQQ bot image reply sent group song scoped\nQQ bot reply sent group random scoped\nQQ bot image reply sent group help scoped\nQQ bot reply sent group op scoped\nQQ bot reply sent group bind scoped\nQQ bot reply sent group confirm scoped\nQQ bot reply sent group confirm scoped\nQQ bot image reply sent group op scoped\nQQ bot image reply sent group op scoped\nQQ bot image reply sent group category scoped\nQQ bot image reply sent group scores scoped\nQQ bot image reply sent group scores scoped\nQQ bot image reply sent group op scoped\nQQ bot image reply sent group category scoped\nQQ bot image reply sent group scores scoped\nQQ bot reply sent group bind scoped\nQQ bot reply sent group score scoped\nQQ bot reply sent group op scoped\nQQ bot reply sent direct op scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group combo scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group constants scoped\nQQ bot image reply sent group combo scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group combo scoped\nQQ bot image reply sent group const_auto scoped\nQQ bot image reply sent group const_auto scoped\nQQ bot reply sent group const_auto scoped\nQQ bot image reply sent group scores scoped\nQQ bot image reply sent group scores scoped\nQQ bot image reply sent group scores scoped\nQQ bot image reply sent group scores scoped\nQQ bot image reply sent group const_auto scoped\nQQ bot image reply sent group scores scoped\nQQ bot image reply sent group combo scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group combo scoped\nQQ bot reply sent group b50 scoped\nQQ bot reply sent group b50 scoped\nQQ bot reply sent group b50 scoped\nQQ bot reply sent group combo scoped\nQQ bot image reply sent group mixed_b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group b50 scoped\nQQ bot image reply sent group mixed_b50 scoped\nQQ bot image reply sent group mixed_b50 scoped\nQQ bot image reply sent group mixed_b50 scoped\nQQ bot image reply sent group mixed_b50 scoped\nQQ bot reply sent group mixed_b50 scoped\nQQ bot reply sent group source scoped\nQQ bot reply sent group source scoped\nQQ bot reply sent group score scoped\nQQ bot image reply sent group b50 scoped\nQQ bot reply sent group source scoped\nQQ bot reply sent group score scoped\nQQ bot reply sent group source scoped\nQQ bot reply sent group merge_source scoped\nQQ bot reply sent group score scoped\nQQ bot image reply sent group mixed_b50 scoped\nQQ bot reply sent group merge_source scoped\nQQ bot image reply sent group mixed_b50 scoped\nQQ bot reply sent group merge_source scoped\nQQ bot reply sent group score scoped\nQQ bot reply sent group score scoped\nQQ bot reply sent group score scoped\nQQ bot reply sent group source scoped\nQQ bot reply sent group merge_source scoped\nQQ bot reply sent group source scoped\nQQ bot reply sent group source scoped\nQQ bot reply sent group source scoped\nQQ bot image reply sent group op scoped\nQQ bot image reply sent group op scoped\nQQ bot image reply sent group op scoped\nQQ bot image reply sent group category scoped\nQQ bot image reply sent group op scoped\nQQ bot image reply sent group op scoped\nQQ bot reply sent group page scoped\nQQ bot reply sent group link scoped\nQQ bot reply sent group bind union\nQQ bot reply sent group bind union\nQQ bot reply sent group bind union\nQQ bot image reply sent group op union\nQQ bot image reply sent direct op union\nQQ bot reply sent group link union\nQQ bot reply sent group op union\nQQ bot image reply sent group op scoped\nQQ bot reply sent group link union\nQQ bot image reply sent group op union\nQQ bot reply sent group link union\nQQ bot reply sent group link scoped\nQQ bot reply sent group constants scoped\nQQ bot image reply sent group constants scoped\nQQ callback, single image replies, legacy page guidance, replay handling, binding and account isolation passed.\nQQ bot image delivery failed render error 图片渲染暂不可用\n"
+    },
+    {
+      "file": "tests/leaderboard-refresh135.mjs",
+      "passed": true,
+      "output": "Hourly main boards and 00:00 song boards refresh cleanly at midnight without duplicate 04:00 song refreshes.\n"
+    },
+    {
+      "file": "tests/v151-arcade-charts-commands-browser.mjs",
+      "passed": true,
+      "output": "PASS v151-arcade-charts-commands-browser: 2027/2026 constants & JP-style XV/XVX, streamlined commands, redesigned OP inversion pill, EXP-WE chart viewer, 5 arcade studio modules, 6-tier QQ OP posters, and QQ score list playedOnly filter.\n"
+    },
+    {
+      "file": "tests/v153-leaderboard-dedupe.mjs",
+      "passed": true,
+      "output": "PASS v153-leaderboard-dedupe: duplicate player bindings collapse to the most recently synced source across op/rating/character/song/admin boards, Fish casing variants, and community sample auto-reconciliation.\n"
+    },
+    {
+      "file": "tests/v162-mate-charts-browser.mjs",
+      "passed": true,
+      "output": "QQ chart 3078: 5498×2498, 2376695 bytes\nPASS MATE catalogue, WE, Pleiades EXP/MAS viewer, ULT metadata and song intel locally\n"
+    }
+  ]
+}

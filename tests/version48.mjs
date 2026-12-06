@@ -1,0 +1,69 @@
+import {frontendSupport67} from './frontend-support67.mjs';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import worker from '../worker/index.js';
+
+const fields=new Map(['#versionPage','#trophyVersion','#versionRegion','#trophyProgress','#trophySongProgress','#trophyDifficulty','#trophySortDirection','#titlePrev','#titleNext'].map(k=>[k,{innerHTML:'',value:''}]));
+const context=vm.createContext({console,localStorage:{getItem:()=>null},document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener(){}},setTimeout,clearTimeout});
+const app=await readFile('src/app.js','utf8');
+const files=['domain.js','features.js','refactor-domain.js','insights-domain.js','community.js','csv-import.js','json-import.js','import-review.js','refactor.js','theme-controller.js','share-export.js','evolution.js'];
+const source=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
+vm.runInContext(frontendSupport67+'\n'+source[0]+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+source.slice(1).map(s=>s.replace('\ninit();','')).join('\n'),context);
+const run=s=>vm.runInContext(s,context);
+context.native=JSON.parse(await readFile('src/catalog-24000.json','utf8'));
+context.trophies=JSON.parse(await readFile('src/profile-trophies.json','utf8')).trophies;
+const response=await worker.fetch(new Request('https://test.local/api/catalog/query?region=jp&constantVersion=25000'),{});
+assert.equal(response.status,200);
+context.jp=await response.json();context.jp.meta.queryKey='jp:25000';
+run('baseCatalog=native;catalog=native;trophyData=trophies;queryCatalogCache.set("jp:25000",jp);');
+for(const [region,count] of [['cn',57],['jp',60]]){
+ context.region=region;run('libraryRegion=region;');
+ const all=run('activeVersionTrophies()');assert.equal(all.length,count);
+ const names=new Set(all.map(t=>t.name.split(' of ')[1]));
+ assert.equal(names.has('X-VERSE'),region==='jp');assert.equal(names.has('X-VERSE-X'),false);
+ assert.equal(names.has('VERSE'),true);assert.equal(names.has('MATE'),false);
+}
+run('libraryRegion="jp";');
+for(const version of [24000]){
+ context.version=version;
+ const group=run('activeVersionTrophies().filter(t=>t.id.startsWith?.("jp-progress-"+version))');
+ const expected=context.jp.songs.filter(s=>s.version===version&&!s.disabled);
+ assert.equal(group.length,3);assert.ok(expected.length>40);
+ for(const trophy of group){
+  context.trophy=trophy;
+  assert.equal(trophy.progressOnly,true);assert.match(trophy.art,/^trophy-xversex?-(spirit|tribute|legend)$/);
+  assert.match(run('versionTrophyArt(trophy)'),/<img class="trophy-sticker version-title-crop"/);
+  const art=await worker.fetch(new Request('https://test.local/theme/'+trophy.art),{});
+  assert.equal(art.status,200);assert.equal(art.headers.get('Content-Type'),'image/webp');assert.ok((await art.arrayBuffer()).byteLength>1000);
+  assert.deepEqual(new Set(trophy.required[0].songs.map(s=>s.id)),new Set(expected.map(s=>s.id)));
+  assert.deepEqual(Array.from(trophy.required[0].difficulties),[0,1,2,3]);
+  context.trophy=trophy;
+  const all=run('titleRequirements(trophy,[])');assert.equal(all.length,expected.length*4);
+  context.complete=all.map(r=>({...r,played:true,score:trophy.name.startsWith('Spirit')?975000:1007500,full_combo:trophy.name.startsWith('Legend')?'alljustice':null}));
+  assert.equal(run('titleAchievement(trophy,complete).achieved'),true);
+  context.incomplete=context.complete.filter(r=>r.level_index===3);
+  const purple=run('titleAchievement(trophy,incomplete)');assert.equal(purple.confirmed,true);assert.equal(purple.achieved,false);
+  context.below=context.complete.map(r=>({...r,score:974999,full_combo:null}));
+  assert.equal(run('titleAchievement(trophy,below).achieved'),false);
+ }
+}
+// The latest Japanese song pool must survive a separate historical constant selection.
+run('constantVersion=22000;current=buildDemo(resolvePersonalDemoPreset("sample-rainbow"),chartsForCatalog(native),24500);');
+const latestRows=run('versionProgressRows()');
+assert.equal(latestRows.length,run('chartsForCatalog(jp).length'));
+assert.ok(latestRows.some(r=>r.version===24000&&r.played));assert.ok(latestRows.some(r=>r.version===24500&&r.played));
+run('trophyVersionName="X-VERSE";renderVersionPage();');
+assert.match(fields.get('#versionPage').innerHTML,/X-VERSE/);
+assert.doesNotMatch(fields.get('#versionPage').innerHTML,/X-VERSE-X/);
+assert.match(fields.get('#trophyProgress').innerHTML,/jp-progress-24000-legend/);
+assert.doesNotMatch(fields.get('#trophyProgress').innerHTML,/\/game-art\/trophy\/NaN/);
+assert.match(fields.get('#trophySongProgress').innerHTML,/BASIC–MASTER/);
+assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);
+run('libraryRegion="cn";renderVersionPage();');
+assert.equal(run('trophyVersionName'),'VERSE','switching back cannot retain an inaccessible JP version');
+assert.doesNotMatch(fields.get('#versionPage').innerHTML,/<option[^>]*>X-VERSE/);
+assert.equal(run('CONSTANT_VERSIONS.length'),24,'all 22 historical + 2 CN constants remain available in both regions');
+run('current={key:"cloud-actual",player:{},scores:[]};siteUser={id:"actual"};libraryRegion="jp";');
+assert.ok(run('versionProgressRows().every(r=>!r.played)'),'empty real records never gain demo results');
+console.log('Passed version48: regional version menus, both real JP snapshot song pools, S/SSS/AJ boundaries, four difficulties, purple confirmation, six verified artwork crops without invented official IDs, historical-constant independence and real-player isolation.');

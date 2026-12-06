@@ -1,0 +1,495 @@
+{
+  "status": "PASS",
+  "version": "v141",
+  "checkedAt": "2026-11-25T05:39:26.585+08:00",
+  "workerVersionId": "fcf905c9-9867-46a6-9f4c-576568a08a78",
+  "previousWorkerVersionId": "bfbbfaf2-bf59-419c-8e14-64e859e2fd84",
+  "runtimeSHA256": "0e03027db28c9787ee21bbc69cae8b8f2a3d4aab4cad1a71be43c8f7288d556a",
+  "readOnlyVerified": true,
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "cacheControl": "no-store",
+      "version": "v141",
+      "date": "2026-11-25",
+      "baseline": "v140",
+      "appRevision": "d2f21cf803fceac2",
+      "cssRevision": "2375120b758c71ba",
+      "storyRevision": "5a1a3945a93bd16b",
+      "interfaceRevision": "fc0a22e568dde4c6"
+    },
+    {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 200,
+      "cacheControl": "no-store",
+      "version": "v141",
+      "date": "2026-11-25",
+      "baseline": "v140",
+      "appRevision": "d2f21cf803fceac2",
+      "cssRevision": "2375120b758c71ba",
+      "storyRevision": "5a1a3945a93bd16b",
+      "interfaceRevision": "fc0a22e568dde4c6"
+    },
+    {
+      "url": "https://deepchuni.xyz/asset/chunithm-story-index?v=139",
+      "status": 200,
+      "cacheControl": "no-store, no-cache, must-revalidate",
+      "hasNoStore": true,
+      "storiesCount": 404,
+      "siteOriginalsCount": 1
+    },
+    {
+      "url": "https://deepchuni.xyz/asset/chunithm-story-index?v=5a1a3945a93bd16b",
+      "status": 200,
+      "cacheControl": "public, max-age=31536000, immutable",
+      "hasImmutable": true,
+      "worldviews": 11,
+      "characters": 657,
+      "stories": 404,
+      "siteOriginals": 1,
+      "aoiVariantP10": {
+        "key": "chunithm/p10",
+        "nameJp": "七海 あおい／夢の合わさる場所で",
+        "storyId": "relation/nanami_aoi",
+        "epCount": 11
+      }
+    },
+    {
+      "url": "https://deepchuni.xyz/asset/chunithm-stories-deepchuni-original?v=5a1a3945a93bd16b",
+      "status": 200,
+      "cacheControl": "public, max-age=31536000, immutable",
+      "hasImmutable": true,
+      "storyId": "deepchuni/whalpen",
+      "author": "DeepChuni",
+      "episodes": 6
+    },
+    {
+      "url": "https://deepchuni.xyz/asset/chunithm-stories-relation?v=5a1a3945a93bd16b",
+      "status": 200,
+      "cacheControl": "public, max-age=31536000, immutable",
+      "hasImmutable": true,
+      "storyId": "relation/nanami_aoi",
+      "episodes": 11
+    }
+  ],
+  "browserChecks": [
+    {
+      "viewport": "mobile-390",
+      "dimensions": "390x844",
+      "errors": 0,
+      "mutatingRequests": 0,
+      "failedSameOriginResponses": 0,
+      "themes": {
+        "xvx": {
+          "overflow": 0,
+          "achievementConsoleHeight": 446.7,
+          "firstFolderHeight": 333.5,
+          "maxFolderHeight": 348.5,
+          "nextGoalBorderRadiusPx": 8,
+          "nextGoalPaddingLeftPx": 9,
+          "categoryGridCols": 1,
+          "rankLegendCols": 3,
+          "awardPlaquesChecked": 18,
+          "awardPlaqueTruncatedCount": 0,
+          "awardPlaqueAllMaxWidthNone": true,
+          "railEmptiesChecked": 18,
+          "railEmptyIssueCount": 0,
+          "categoryToolbarSingleLine": true,
+          "categoryToolbarLineCount": 1,
+          "categoryToolbarHeight": 18.8,
+          "screenshot": ".work/v141-online-qa/online-op-xvx-390.png"
+        },
+        "mate": {
+          "overflow": 0,
+          "achievementConsoleHeight": 446.7,
+          "firstFolderHeight": 333.5,
+          "maxFolderHeight": 348.5,
+          "nextGoalBorderRadiusPx": 8,
+          "nextGoalPaddingLeftPx": 9,
+          "categoryGridCols": 1,
+          "rankLegendCols": 3,
+          "awardPlaquesChecked": 18,
+          "awardPlaqueTruncatedCount": 0,
+          "awardPlaqueAllMaxWidthNone": true,
+          "railEmptiesChecked": 18,
+          "railEmptyIssueCount": 0,
+          "categoryToolbarSingleLine": true,
+          "categoryToolbarLineCount": 1,
+          "categoryToolbarHeight": 18.8,
+          "screenshot": ".work/v141-online-qa/online-op-mate-390.png"
+        },
+        "paradiselost": {
+          "overflow": 0,
+          "achievementConsoleHeight": 446.7,
+          "firstFolderHeight": 333.5,
+          "maxFolderHeight": 348.5,
+          "nextGoalBorderRadiusPx": 8,
+          "nextGoalPaddingLeftPx": 9,
+          "categoryGridCols": 1,
+          "rankLegendCols": 3,
+          "awardPlaquesChecked": 18,
+          "awardPlaqueTruncatedCount": 0,
+          "awardPlaqueAllMaxWidthNone": true,
+          "railEmptiesChecked": 18,
+          "railEmptyIssueCount": 0,
+          "categoryToolbarSingleLine": true,
+          "categoryToolbarLineCount": 1,
+          "categoryToolbarHeight": 18.8,
+          "plTierNormalPlate": {
+            "plateBackgroundColor": "rgba(14, 21, 33, 0.9)",
+            "luminance": 0.0074,
+            "isDarkNonWhite": true,
+            "nameColor": "rgb(240, 250, 248)"
+          },
+          "screenshot": ".work/v141-online-qa/online-op-pl-390.png"
+        }
+      }
+    },
+    {
+      "viewport": "desktop-1440",
+      "dimensions": "1440x900",
+      "errors": 0,
+      "mutatingRequests": 0,
+      "failedSameOriginResponses": 0,
+      "themes": {
+        "xvx": {
+          "overflow": 0,
+          "achievementConsoleHeight": 438.6,
+          "firstFolderHeight": 352.2,
+          "maxFolderHeight": 352.2,
+          "nextGoalBorderRadiusPx": 8,
+          "nextGoalPaddingLeftPx": 10,
+          "categoryGridCols": 2,
+          "rankLegendCols": 6,
+          "awardPlaquesChecked": 18,
+          "awardPlaqueTruncatedCount": 0,
+          "awardPlaqueAllMaxWidthNone": true,
+          "awardPlaqueSamples": [
+            {
+              "text": "✦ ALL FC FULL COMBO ✦",
+              "maxWidth": "none",
+              "clientWidth": 153,
+              "spanClientWidth": 112,
+              "spanScrollWidth": 112,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL SSS SUPERIOR RANK ✦",
+              "maxWidth": "none",
+              "clientWidth": 177,
+              "spanClientWidth": 137,
+              "spanScrollWidth": 137,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL FC FULL COMBO ✦",
+              "maxWidth": "none",
+              "clientWidth": 153,
+              "spanClientWidth": 112,
+              "spanScrollWidth": 112,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL SSS+ PERFECT RANK ✦",
+              "maxWidth": "none",
+              "clientWidth": 180,
+              "spanClientWidth": 140,
+              "spanScrollWidth": 140,
+              "contentTruncated": false
+            }
+          ],
+          "railEmptySamples": [
+            {
+              "gauge": "combo",
+              "width": 271.8,
+              "legendWidth": 1102,
+              "siblingWidth": 271.8,
+              "marginLeft": "0px",
+              "fillsFullRow": null,
+              "fillsColumn": true,
+              "rightAligned": true
+            },
+            {
+              "gauge": "rank",
+              "width": 1102,
+              "legendWidth": 1102,
+              "siblingWidth": 179.5,
+              "marginLeft": "0px",
+              "fillsFullRow": true,
+              "fillsColumn": null,
+              "rightAligned": true
+            },
+            {
+              "gauge": "combo",
+              "width": 129.8,
+              "legendWidth": 534,
+              "siblingWidth": 129.8,
+              "marginLeft": "0px",
+              "fillsFullRow": null,
+              "fillsColumn": true,
+              "rightAligned": true
+            },
+            {
+              "gauge": "rank",
+              "width": 534,
+              "legendWidth": 534,
+              "siblingWidth": 174.7,
+              "marginLeft": "0px",
+              "fillsFullRow": true,
+              "fillsColumn": null,
+              "rightAligned": true
+            }
+          ],
+          "railEmptiesChecked": 18,
+          "railEmptyIssueCount": 0,
+          "categoryToolbarSingleLine": true,
+          "categoryToolbarLineCount": 1,
+          "categoryToolbarHeight": 28.6,
+          "screenshot": ".work/v141-online-qa/online-op-xvx-1440.png"
+        },
+        "mate": {
+          "overflow": 0,
+          "achievementConsoleHeight": 438.6,
+          "firstFolderHeight": 352.2,
+          "maxFolderHeight": 352.2,
+          "nextGoalBorderRadiusPx": 8,
+          "nextGoalPaddingLeftPx": 10,
+          "categoryGridCols": 2,
+          "rankLegendCols": 6,
+          "awardPlaquesChecked": 18,
+          "awardPlaqueTruncatedCount": 0,
+          "awardPlaqueAllMaxWidthNone": true,
+          "awardPlaqueSamples": [
+            {
+              "text": "✦ ALL FC FULL COMBO ✦",
+              "maxWidth": "none",
+              "clientWidth": 153,
+              "spanClientWidth": 112,
+              "spanScrollWidth": 112,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL SSS SUPERIOR RANK ✦",
+              "maxWidth": "none",
+              "clientWidth": 177,
+              "spanClientWidth": 137,
+              "spanScrollWidth": 137,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL FC FULL COMBO ✦",
+              "maxWidth": "none",
+              "clientWidth": 153,
+              "spanClientWidth": 112,
+              "spanScrollWidth": 112,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL SSS+ PERFECT RANK ✦",
+              "maxWidth": "none",
+              "clientWidth": 180,
+              "spanClientWidth": 140,
+              "spanScrollWidth": 140,
+              "contentTruncated": false
+            }
+          ],
+          "railEmptySamples": [
+            {
+              "gauge": "combo",
+              "width": 271.8,
+              "legendWidth": 1102,
+              "siblingWidth": 271.8,
+              "marginLeft": "0px",
+              "fillsFullRow": null,
+              "fillsColumn": true,
+              "rightAligned": true
+            },
+            {
+              "gauge": "rank",
+              "width": 1102,
+              "legendWidth": 1102,
+              "siblingWidth": 179.5,
+              "marginLeft": "0px",
+              "fillsFullRow": true,
+              "fillsColumn": null,
+              "rightAligned": true
+            },
+            {
+              "gauge": "combo",
+              "width": 129.8,
+              "legendWidth": 534,
+              "siblingWidth": 129.8,
+              "marginLeft": "0px",
+              "fillsFullRow": null,
+              "fillsColumn": true,
+              "rightAligned": true
+            },
+            {
+              "gauge": "rank",
+              "width": 534,
+              "legendWidth": 534,
+              "siblingWidth": 174.7,
+              "marginLeft": "0px",
+              "fillsFullRow": true,
+              "fillsColumn": null,
+              "rightAligned": true
+            }
+          ],
+          "railEmptiesChecked": 18,
+          "railEmptyIssueCount": 0,
+          "categoryToolbarSingleLine": true,
+          "categoryToolbarLineCount": 1,
+          "categoryToolbarHeight": 28.6
+        },
+        "paradiselost": {
+          "overflow": 0,
+          "achievementConsoleHeight": 438.6,
+          "firstFolderHeight": 352.2,
+          "maxFolderHeight": 352.2,
+          "nextGoalBorderRadiusPx": 8,
+          "nextGoalPaddingLeftPx": 10,
+          "categoryGridCols": 2,
+          "rankLegendCols": 6,
+          "awardPlaquesChecked": 18,
+          "awardPlaqueTruncatedCount": 0,
+          "awardPlaqueAllMaxWidthNone": true,
+          "awardPlaqueSamples": [
+            {
+              "text": "✦ ALL FC FULL COMBO ✦",
+              "maxWidth": "none",
+              "clientWidth": 153,
+              "spanClientWidth": 112,
+              "spanScrollWidth": 112,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL SSS SUPERIOR RANK ✦",
+              "maxWidth": "none",
+              "clientWidth": 177,
+              "spanClientWidth": 137,
+              "spanScrollWidth": 137,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL FC FULL COMBO ✦",
+              "maxWidth": "none",
+              "clientWidth": 153,
+              "spanClientWidth": 112,
+              "spanScrollWidth": 112,
+              "contentTruncated": false
+            },
+            {
+              "text": "✦ ALL SSS+ PERFECT RANK ✦",
+              "maxWidth": "none",
+              "clientWidth": 180,
+              "spanClientWidth": 140,
+              "spanScrollWidth": 140,
+              "contentTruncated": false
+            }
+          ],
+          "railEmptySamples": [
+            {
+              "gauge": "combo",
+              "width": 271.8,
+              "legendWidth": 1102,
+              "siblingWidth": 271.8,
+              "marginLeft": "0px",
+              "fillsFullRow": null,
+              "fillsColumn": true,
+              "rightAligned": true
+            },
+            {
+              "gauge": "rank",
+              "width": 1102,
+              "legendWidth": 1102,
+              "siblingWidth": 179.5,
+              "marginLeft": "0px",
+              "fillsFullRow": true,
+              "fillsColumn": null,
+              "rightAligned": true
+            },
+            {
+              "gauge": "combo",
+              "width": 129.8,
+              "legendWidth": 534,
+              "siblingWidth": 129.8,
+              "marginLeft": "0px",
+              "fillsFullRow": null,
+              "fillsColumn": true,
+              "rightAligned": true
+            },
+            {
+              "gauge": "rank",
+              "width": 534,
+              "legendWidth": 534,
+              "siblingWidth": 174.7,
+              "marginLeft": "0px",
+              "fillsFullRow": true,
+              "fillsColumn": null,
+              "rightAligned": true
+            }
+          ],
+          "railEmptiesChecked": 18,
+          "railEmptyIssueCount": 0,
+          "categoryToolbarSingleLine": true,
+          "categoryToolbarLineCount": 1,
+          "categoryToolbarHeight": 28.6,
+          "plTierNormalPlate": {
+            "plateBackgroundColor": "rgba(14, 21, 33, 0.9)",
+            "luminance": 0.0074,
+            "isDarkNonWhite": true,
+            "nameColor": "rgb(240, 250, 248)"
+          }
+        }
+      }
+    }
+  ],
+  "storyVerification": {
+    "errors": 0,
+    "mutatingRequests": 0,
+    "interceptedRequests": [
+      {
+        "url": "https://deepchuni.xyz/asset/chunithm-story-index?v=5a1a3945a93bd16b",
+        "pathname": "/asset/chunithm-story-index",
+        "v": "5a1a3945a93bd16b"
+      },
+      {
+        "url": "https://deepchuni.xyz/asset/chunithm-stories-relation?v=5a1a3945a93bd16b",
+        "pathname": "/asset/chunithm-stories-relation",
+        "v": "5a1a3945a93bd16b"
+      },
+      {
+        "url": "https://deepchuni.xyz/asset/chunithm-stories-deepchuni-original?v=5a1a3945a93bd16b",
+        "pathname": "/asset/chunithm-stories-deepchuni-original",
+        "v": "5a1a3945a93bd16b"
+      }
+    ],
+    "allRequestsMatchStoryRevision": true,
+    "zeroLegacyV139Requests": true,
+    "character11300": {
+      "title": "七海 葵",
+      "jpName": "七海 あおい／夢の合わさる場所で",
+      "episodeCount": 11,
+      "ep1Pager": "上一话\n1 / 11\n下一话",
+      "ep1BodyLength": 413,
+      "ep11Pager": "上一话\n11 / 11\n下一话",
+      "ep11BodyLength": 294
+    },
+    "whalpenOriginal": {
+      "title": "大肥鹅",
+      "chapterCount": 6,
+      "hasAuthorDeepChuni": true,
+      "ch1Pager": "上一章\n1 / 6\n下一章",
+      "ch1BodyLength": 632,
+      "ch6Pager": "上一章\n6 / 6\n下一章",
+      "ch6BodyLength": 624
+    }
+  },
+  "screenshots": [
+    ".work/v141-online-qa/online-op-xvx-390.png",
+    ".work/v141-online-qa/online-op-mate-390.png",
+    ".work/v141-online-qa/online-op-pl-390.png",
+    ".work/v141-online-qa/online-op-xvx-1440.png"
+  ]
+}

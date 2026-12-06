@@ -1,0 +1,21 @@
+# DeepChuni v90 Node 独立部署
+
+使用完整包中的 deploy/standalone。Node >=22.13，使用内置 SQLite。首次启动创建空库并依序执行随包 drizzle 迁移；已有 v89 的服务本轮没有新增迁移，从更早版本升级仍会应用缺失的旧迁移。
+
+## 升级现有服务
+
+先停止旧服务，私有备份 data/chuni.sqlite、配套 data/encryption.key（或原 DATA_KEY）、运行文件及部署环境。更新时保留 data 和原密钥，不用空库覆盖旧库。
+
+除 app.mjs、server.mjs、管理程序和 drizzle 外，保留随包 `jacket-assets90.mjs` 及完整 `public/_jackets/`。本版通过文件绑定读取1,738张轻量曲绘，资源目录相对于server.mjs解析。不能只替换主程序。随包 assets 已准备好，普通运行无需 Python、Pillow 或下载素材。
+
+```powershell
+$env:PORT='3000'
+$env:PUBLIC_ORIGIN='https://你的域名'
+node server.mjs
+```
+
+正式服务应置于受信任的 HTTPS 反向代理后，仅该场景启用 TRUST_PROXY=1。保留 PUBLIC_ORIGIN 和原落雪/水鱼配置，参见 LXNS_v79.md、FISH_v77.md。启动后 /api/build 应为v90；曲绘接口返回 image/webp、X-Jacket-Source: bundled。
+
+后台使用私有 ADMIN_TOKEN；原账号快捷登录需配置实际 ADMIN_USER_ID、ADMIN_USERNAME，不能只凭公开QQ号授权。新站管理员需在自己的空库创建。DATA_KEY 未配置时首次启动生成私有 data/encryption.key，此后需与数据库配套保存。不要公开data、环境文件、密钥。
+
+独立运行冷启动、重启、后台、静态曲绘和路径边界均有回归。同步外部成绩和未收录的新曲绘仍需联网。Docker本轮未另行构建。旧绑定时间没有可靠记录时保留“历史未记录”。

@@ -1,0 +1,8 @@
+{
+  "source": "local",
+  "viewport": 390,
+  "editions": [],
+  "errors": [],
+  "status": "FAIL",
+  "error": "Expected values to be strictly equal:\n\n24000 !== 15500\n"
+}

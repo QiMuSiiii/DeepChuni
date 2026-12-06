@@ -1,0 +1,248 @@
+{
+  "build": {
+    "version": "v163",
+    "date": "2026-11-28",
+    "baseline": "v162",
+    "appRevision": "82e9002de87f7894",
+    "cssRevision": "dc9ddc9b88446c72",
+    "storyRevision": "5a1a3945a93bd16b",
+    "sdvxinRevision": "abb9fe4263fdd2a0",
+    "chartleRevision": "ec3e2448522e48d2",
+    "chartleCropsRevision": "89ad5b1ec628d9ea",
+    "trophyGuideRevision": "fccab992c6959cd7",
+    "songIntelRevision": "06fef34972da80fa",
+    "interfaceRevision": "87c2a0119d544d96"
+  },
+  "providerVersionId": "61791f89-8926-4759-b001-a5b461d666db",
+  "snapshotVersion": "lb:v11",
+  "originsVerified": [
+    "https://deepchuni.xyz",
+    "https://deepchuni.qimusi.workers.dev"
+  ],
+  "mainLeaderboards": {
+    "op": {
+      "totalEligible": 682,
+      "refreshedAt": 1795846961751,
+      "nextRefreshAt": 1795849200000,
+      "refreshCadence": "hourly",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "rating": {
+      "totalEligible": 682,
+      "refreshedAt": 1795846962470,
+      "nextRefreshAt": 1795849200000,
+      "refreshCadence": "hourly",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "character": {
+      "totalEligible": 673,
+      "refreshedAt": 1795846963240,
+      "nextRefreshAt": 1795849200000,
+      "refreshCadence": "hourly",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    }
+  },
+  "songLeaderboards": {
+    "2652:3": {
+      "totalEligible": 478,
+      "refreshedAt": 1795846966056,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "27:4": {
+      "totalEligible": 427,
+      "refreshedAt": 1795846969512,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "47:0": {
+      "totalEligible": 6,
+      "refreshedAt": 1795846968396,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "47:1": {
+      "totalEligible": 19,
+      "refreshedAt": 1795846969220,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "47:3": {
+      "totalEligible": 411,
+      "refreshedAt": 1795846970147,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "180:3": {
+      "totalEligible": 511,
+      "refreshedAt": 1795846971035,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2233:3": {
+      "totalEligible": 503,
+      "refreshedAt": 1795846971329,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2279:3": {
+      "totalEligible": 455,
+      "refreshedAt": 1795846973287,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2288:3": {
+      "totalEligible": 480,
+      "refreshedAt": 1795846973495,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2340:3": {
+      "totalEligible": 537,
+      "refreshedAt": 1795846973072,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2363:3": {
+      "totalEligible": 355,
+      "refreshedAt": 1795846976020,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2647:0": {
+      "totalEligible": 10,
+      "refreshedAt": 1795846975015,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2647:3": {
+      "totalEligible": 519,
+      "refreshedAt": 1795846975848,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2652:0": {
+      "totalEligible": 14,
+      "refreshedAt": 1795846976831,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2652:1": {
+      "totalEligible": 34,
+      "refreshedAt": 1795846977750,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2801:3": {
+      "totalEligible": 423,
+      "refreshedAt": 1795846977754,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2822:3": {
+      "totalEligible": 323,
+      "refreshedAt": 1795846978528,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2822:4": {
+      "totalEligible": 538,
+      "refreshedAt": 1795846979499,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2838:3": {
+      "totalEligible": 501,
+      "refreshedAt": 1795846979500,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "2869:3": {
+      "totalEligible": 16,
+      "refreshedAt": 1795846980465,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "3069:2": {
+      "totalEligible": 2,
+      "refreshedAt": 1795846981303,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "3069:3": {
+      "totalEligible": 9,
+      "refreshedAt": 1795846981275,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "3078:3": {
+      "totalEligible": 0,
+      "refreshedAt": 1795846982166,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    },
+    "3078:4": {
+      "totalEligible": 0,
+      "refreshedAt": 1795846982921,
+      "nextRefreshAt": 1795881600000,
+      "refreshCadence": "daily",
+      "dayKey": "2026-11-28",
+      "cacheHit": "build"
+    }
+  },
+  "existingSongSnapshotsRebuilt": 24,
+  "pleiadesUltima": {
+    "constant": 15.6,
+    "notes": 2500,
+    "sheet": false
+  }
+}

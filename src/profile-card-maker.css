@@ -1,0 +1,952 @@
+/* ==========================================================================
+   DeepChuni v125 — Profile Card Studio (#profileCardMaker)
+   Full 3-Theme (X-VERSE-X / MATE / PARADISE LOST) Studio Workbench
+   ========================================================================== */
+
+html:root body dialog#profileCardMaker,
+html:root body dialog#profileCardMaker.insight-dialog,
+html:root body #profileCardMaker {
+  width: min(1140px, calc(100vw - 28px)) !important;
+  max-width: min(1140px, calc(100vw - 28px)) !important;
+  max-height: 92dvh;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--ds-border-1);
+  border-radius: var(--ds-r-xl);
+  background: var(--ds-l1-bg);
+  color: var(--ds-ink);
+  box-shadow: 0 24px 60px rgba(14, 18, 38, 0.24);
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+#profileCardMaker *,
+#profileCardMaker *::before,
+#profileCardMaker *::after {
+  box-sizing: border-box;
+}
+#profileCardMaker [hidden] {
+  display: none !important;
+}
+#profileCardMaker .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Header */
+#profileCardMaker .dialoghead {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 0 11px;
+  margin: 0 0 12px;
+  border-bottom: 1px solid var(--ds-border-2);
+  background: transparent;
+}
+#profileCardMaker .dialoghead h2 {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: clamp(19px, 2.4vw, 24px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+#profileCardMaker .dialoghead .btn,
+#profileCardMaker .dialoghead button {
+  flex: 0 0 auto;
+  width: auto !important;
+  margin: 0 !important;
+}
+#profileCardMaker .insight-body {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+/* Studio 2-Column Layout */
+.card-maker-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.46fr) minmax(310px, 390px);
+  align-items: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Left Column: Live Canvas Showcase */
+.card-maker-preview {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.card-maker-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+.cm-stage-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--ds-ink);
+}
+.cm-dim-tag {
+  font: 700 10.5px/1.2 var(--number-font, system-ui, sans-serif);
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--ds-ink-2);
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-2);
+}
+.cm-count-pill {
+  font: 800 11.5px/1.2 var(--number-font, system-ui, sans-serif);
+  padding: 3px 9px;
+  color: var(--ds-accent);
+  border-radius: 999px;
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-border-ctrl);
+}
+
+.card-maker-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 14px;
+  outline: 1px solid var(--ds-border-1);
+  background:
+    repeating-conic-gradient(rgba(128, 138, 168, 0.10) 0% 25%, transparent 0% 50%) 50% / 16px 16px,
+    var(--ds-l3-bg);
+  box-shadow: 0 10px 28px rgba(16, 20, 44, 0.14);
+}
+.card-maker-stage canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.card-maker-layers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.card-maker-stage .card-maker-layer {
+  position: absolute;
+  display: block;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.card-maker-stage .card-maker-layer:active {
+  cursor: grabbing;
+}
+.card-maker-stage .card-maker-layer:is(:hover, :focus-visible) {
+  outline: 2px dashed var(--ds-accent);
+  outline-offset: -2px;
+  background: rgba(99, 102, 241, 0.06);
+}
+.card-maker-stage .card-maker-layer.is-selected {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.72);
+}
+
+/* History & Draft Strip below Canvas */
+.card-maker-preview-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+#profileCardMaker .cm-tool-btn {
+  min-width: 0;
+  width: 100% !important;
+  margin: 0 !important;
+  min-height: 32px !important;
+  padding: 5px 6px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border-radius: 9px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-maker-help {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-2);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ds-ink-2);
+}
+.card-maker-help summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ds-ink);
+  user-select: none;
+}
+.card-maker-help p {
+  margin: 5px 0 0;
+}
+
+/* Right Column: Studio Inspector */
+.card-maker-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--ds-border-2);
+  border-radius: 15px;
+  background: var(--ds-l2-bg);
+}
+
+/* 6-Tab Studio Icon Rail */
+.card-maker-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ds-l3-bg);
+  border: 1px solid var(--ds-border-2);
+}
+#profileCardMaker .cm-tab-btn {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 44px !important;
+  padding: 5px 2px !important;
+  margin: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  color: var(--ds-ink-2) !important;
+  white-space: nowrap;
+}
+#profileCardMaker .cm-tab-ico {
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1;
+}
+html:root body #profileCardMaker .card-maker-tabs [aria-pressed="true"] {
+  color: var(--ds-accent) !important;
+  background: var(--ds-l1-bg) !important;
+  border-color: var(--ds-accent) !important;
+  box-shadow: 0 2px 8px rgba(40, 32, 82, 0.10) !important;
+}
+
+.cm-inspector-scroll {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Tool Panels */
+.card-maker-panel,
+.card-maker-selected,
+.card-maker-share {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.card-maker-panel,
+.card-maker-selected {
+  padding: 11px;
+  border: 1px solid var(--ds-border-2);
+  border-radius: 12px;
+  background: var(--ds-l1-bg);
+}
+.card-maker-selected {
+  border-color: var(--ds-accent);
+  box-shadow: inset 0 0 0 1px var(--ds-accent-soft);
+}
+.cm-subblock {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.cm-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ds-ink);
+}
+.cm-inline-select select {
+  width: auto !important;
+  min-width: 96px;
+  max-width: 150px;
+  padding: 4px 8px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--ds-border-ctrl);
+  background: var(--ds-l3-bg);
+  color: var(--ds-ink);
+}
+.cm-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ds-accent);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cm-link-btn:hover {
+  text-decoration: underline;
+}
+
+/* Official Visual Theme Selector Cards */
+.card-maker-themes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.card-maker-themes legend {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ds-ink);
+  margin-bottom: 5px;
+  padding: 0;
+}
+.card-maker-themes > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#profileCardMaker .card-maker-theme {
+  position: relative;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px;
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 7px 4px 6px !important;
+  min-height: 54px !important;
+  border-radius: 10px !important;
+  text-align: center;
+  line-height: 1.15;
+}
+#profileCardMaker .card-maker-theme strong {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profileCardMaker .card-maker-theme small {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ds-ink-2);
+}
+.card-maker-theme::before {
+  content: '';
+  display: block;
+  width: 68%;
+  height: 4px;
+  border-radius: 999px;
+  margin-bottom: 3px;
+  background: var(--card-maker-swatch, var(--ds-accent));
+}
+.card-maker-theme[data-card-theme="xvx"] {
+  --card-maker-swatch: linear-gradient(90deg, #38bdf8, #6366f1);
+}
+.card-maker-theme[data-card-theme="mate"] {
+  --card-maker-swatch: linear-gradient(90deg, #f59e0b, #ea580c);
+}
+.card-maker-theme[data-card-theme="luminous"] {
+  --card-maker-swatch: linear-gradient(90deg, #06b6d4, #ec4899);
+}
+.card-maker-theme[data-card-theme="sun"] {
+  --card-maker-swatch: linear-gradient(90deg, #0284c7, #38bdf8, #fbbf24);
+}
+.card-maker-theme[data-card-theme="new"] {
+  --card-maker-swatch: linear-gradient(90deg, #00b4d8, #84cc16);
+}
+.card-maker-theme[data-card-theme="paradiselost"] {
+  --card-maker-swatch: linear-gradient(90deg, #1e293b, #2dd4bf);
+}
+.card-maker-theme[data-card-theme="crystal"] {
+  --card-maker-swatch: linear-gradient(90deg, #38bdf8, #14b8a6);
+}
+.card-maker-theme[data-card-theme="amazon"] {
+  --card-maker-swatch: linear-gradient(90deg, #10b981, #eab308);
+}
+.card-maker-theme[data-card-theme="star"] {
+  --card-maker-swatch: linear-gradient(90deg, #9f1239, #fbbf24);
+}
+.card-maker-theme[data-card-theme="air"] {
+  --card-maker-swatch: linear-gradient(90deg, #38bdf8, #f472b6, #facc15);
+}
+.card-maker-theme[data-card-theme="origin"] {
+  --card-maker-swatch: linear-gradient(90deg, #facc15, #e11d74, #1a0b17);
+}
+html:root body #profileCardMaker .card-maker-theme[aria-pressed="true"] {
+  border-color: var(--ds-accent) !important;
+  background: var(--ds-accent-soft) !important;
+  box-shadow: inset 0 0 0 1px var(--ds-accent), 0 4px 12px rgba(48, 36, 98, 0.12) !important;
+}
+
+/* Visual Pills & Swatches */
+.cm-pill-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.cm-pill {
+  border: 1px solid var(--ds-border-ctrl);
+  border-radius: 8px;
+  background: var(--ds-l2-bg);
+  color: var(--ds-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 6px 4px;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+}
+.cm-pill[aria-pressed="true"] {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
+}
+.cm-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ds-ink-2);
+  cursor: pointer;
+}
+.cm-color-chip input[type="color"] {
+  width: 26px;
+  height: 24px;
+  padding: 1px;
+  border: 1px solid var(--ds-border-ctrl);
+  border-radius: 6px;
+  background: var(--ds-l3-bg);
+  cursor: pointer;
+}
+.cm-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.cm-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid rgba(140, 148, 178, 0.42);
+  background: var(--sw, var(--ds-l2-bg));
+  cursor: pointer;
+  flex: 0 0 auto;
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.cm-swatch.is-auto {
+  width: auto;
+  padding: 0 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ds-ink);
+  background: var(--ds-l2-bg);
+}
+.cm-swatch.is-active {
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 2px var(--ds-l1-bg), 0 0 0 4px var(--ds-accent);
+  transform: scale(1.08);
+}
+
+/* Checkbox Toggle Card */
+.card-maker-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ds-border-2);
+  background: var(--ds-l2-bg);
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.card-maker-check input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+  accent-color: var(--ds-accent);
+}
+.card-maker-check span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.card-maker-check small {
+  font-size: 11px;
+  color: var(--ds-ink-2);
+  line-height: 1.35;
+}
+
+/* Fields & Inputs */
+.card-maker-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+.card-maker-field {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ds-ink);
+}
+#profileCardMaker .card-maker-field :is(input:not([type="range"]):not([type="color"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--ds-border-ctrl);
+  border-radius: 9px;
+  background: var(--ds-l3-bg);
+  color: var(--ds-ink);
+  font-size: 13px;
+}
+#profileCardMaker .card-maker-field textarea {
+  resize: vertical;
+  min-height: 54px;
+}
+.cm-rating-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.cm-tier-preview {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font: 800 12px/1.2 var(--number-font, system-ui, sans-serif);
+  color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-border-ctrl);
+  white-space: nowrap;
+}
+
+/* Character Crop Cards */
+.cm-crop-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.cm-crop-card {
+  display: grid;
+  gap: 2px;
+  padding: 9px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--ds-border-ctrl);
+  background: var(--ds-l2-bg);
+  color: var(--ds-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.cm-crop-card b {
+  font-size: 12px;
+}
+.cm-crop-card small {
+  font-size: 10.5px;
+  color: var(--ds-ink-2);
+  line-height: 1.3;
+}
+.cm-crop-card[aria-pressed="true"] {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
+}
+
+/* Parts Quick Visual Sticker Grid (Official SEGA Assets) */
+.cm-part-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 158px;
+  overflow-y: auto;
+  padding: 2px 1px;
+}
+.cm-part-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 5px;
+  border: 1px solid var(--ds-border-ctrl);
+  border-radius: 9px;
+  background:
+    repeating-conic-gradient(rgba(116, 126, 158, 0.14) 0% 25%, rgba(116, 126, 158, 0.05) 0% 50%) 50% / 12px 12px,
+    var(--ds-l2-bg);
+  color: var(--ds-ink);
+  cursor: pointer;
+  overflow: hidden;
+}
+.cm-part-thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+}
+.cm-part-img {
+  max-width: 100%;
+  max-height: 40px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+.cm-part-thumb.is-composite .cm-part-img.is-base {
+  width: 100%;
+  max-height: 24px;
+}
+.cm-part-thumb.is-composite .cm-part-img.is-medal {
+  position: absolute;
+  max-height: 36px;
+  max-width: 58%;
+}
+.cm-part-chip[aria-pressed="true"] {
+  border-color: var(--ds-accent);
+  box-shadow: inset 0 0 0 1.5px var(--ds-accent), 0 3px 10px rgba(48, 36, 98, 0.16);
+}
+#profileCardMaker .cm-full-btn {
+  width: 100% !important;
+  margin: 0 !important;
+  justify-content: center;
+}
+
+/* Contextual Selected-Layer Inspector */
+.cm-sel-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  align-items: end;
+}
+.cm-layer-picker > span {
+  font-size: 11.5px;
+  color: var(--ds-ink-2);
+}
+#profileCardMaker .cm-icon-btn {
+  width: auto !important;
+  margin: 0 !important;
+  min-height: 34px !important;
+  padding: 4px 10px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap;
+}
+
+.cm-transform-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+/* Ergonomic 3x3 Cross D-Pad */
+.card-maker-nudge {
+  display: grid;
+  grid-template-columns: repeat(3, 30px);
+  grid-template-rows: repeat(3, 28px);
+  gap: 3px;
+  flex: 0 0 auto;
+}
+#profileCardMaker .card-maker-nudge .btn {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 7px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.cm-nudge-up { grid-column: 2; grid-row: 1; }
+.cm-nudge-left { grid-column: 1; grid-row: 2; }
+.cm-nudge-center { grid-column: 2; grid-row: 2; font-size: 12px !important; }
+.cm-nudge-right { grid-column: 3; grid-row: 2; }
+.cm-nudge-down { grid-column: 2; grid-row: 3; }
+
+.cm-sliders {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.cm-slider-field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px 6px;
+}
+.cm-slider-field input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--ds-accent);
+}
+#profileCardMaker output {
+  font: 800 11px/1.2 var(--number-font, system-ui, sans-serif);
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+}
+
+.cm-layer-ops {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px !important;
+}
+#profileCardMaker .cm-layer-ops > .btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  min-height: 30px !important;
+  padding: 4px 3px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+}
+#profileCardMaker .cm-danger-btn {
+  grid-column: span 2;
+  color: #dc2626 !important;
+  border-color: rgba(220, 38, 38, 0.36) !important;
+}
+
+/* Status & Footer Output Bar */
+.cm-footer-dock {
+  display: grid;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-border-2);
+}
+.card-maker-hint,
+.card-maker-status {
+  margin: 0;
+  color: var(--ds-ink-2);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.card-maker-status:empty {
+  display: none;
+}
+.card-maker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#profileCardMaker .card-maker-actions > .btn {
+  flex: 1 1 auto;
+  width: auto !important;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+.card-maker-output {
+  display: grid !important;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 6px !important;
+}
+#profileCardMaker .card-maker-output > [data-card-retry] {
+  grid-column: 1 / -1;
+}
+#profileCardMaker .card-maker-output > .btn {
+  min-height: 38px !important;
+  padding: 7px 11px !important;
+  border-radius: 10px !important;
+  font-weight: 800 !important;
+}
+#profileCardMaker .cm-save-btn {
+  letter-spacing: 0.03em;
+}
+.card-maker-share {
+  padding: 9px;
+  border-radius: 10px;
+  border: 1px solid var(--ds-border-2);
+  background: var(--ds-l1-bg);
+}
+
+/* PARADISE LOST Smoked Obsidian Dark Theme Support */
+html:root body[data-art-theme="paradiselost"] #profileCardMaker {
+  background: #101724 !important;
+  border-color: rgba(84, 198, 172, 0.34) !important;
+  color: #eef7f6 !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker .dialoghead {
+  border-bottom-color: rgba(84, 198, 172, 0.22);
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker :is(.card-maker-controls, .card-maker-help) {
+  background: rgba(19, 27, 41, 0.94) !important;
+  border-color: rgba(84, 198, 172, 0.24) !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker :is(.card-maker-panel, .card-maker-selected, .card-maker-share) {
+  background: rgba(14, 20, 31, 0.94) !important;
+  border-color: rgba(84, 198, 172, 0.24) !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker .card-maker-selected {
+  border-color: rgba(52, 245, 181, 0.65) !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker .card-maker-tabs {
+  background: rgba(10, 15, 24, 0.90) !important;
+  border-color: rgba(84, 198, 172, 0.22) !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker .card-maker-tabs [aria-pressed="true"] {
+  background: rgba(24, 38, 52, 0.98) !important;
+  color: #34f5b5 !important;
+  border-color: rgba(52, 245, 181, 0.62) !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker :is(.cm-pill, .cm-crop-card, .cm-part-chip, .card-maker-check, .cm-swatch.is-auto) {
+  background: rgba(22, 31, 46, 0.92) !important;
+  border-color: rgba(84, 198, 172, 0.26) !important;
+  color: #e4f3f1 !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker :is(.cm-pill[aria-pressed="true"], .cm-crop-card[aria-pressed="true"], .cm-part-chip[aria-pressed="true"]) {
+  background: rgba(24, 58, 52, 0.92) !important;
+  border-color: #34f5b5 !important;
+  color: #6dfbd0 !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker :is(.cm-stage-title, .cm-subhead, .card-maker-themes legend, .card-maker-field, .card-maker-help summary) {
+  color: #eef7f6 !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker :is(.card-maker-hint, .card-maker-status, .card-maker-check small, .cm-crop-card small, .cm-dim-tag, .card-maker-theme small) {
+  color: #9cb8c4 !important;
+}
+html:root body[data-art-theme="paradiselost"] #profileCardMaker .cm-danger-btn {
+  color: #fb7185 !important;
+  border-color: rgba(251, 113, 133, 0.45) !important;
+}
+
+/* Low-Motion Parity */
+body.lowmotion #profileCardMaker .cm-swatch {
+  transition: none !important;
+  transform: none !important;
+}
+
+/* Mobile Responsive Studio — Pinned Sticky Canvas Preview at Top! */
+@media (max-width: 860px) {
+  html:root body dialog#profileCardMaker,
+  html:root body dialog#profileCardMaker.insight-dialog,
+  html:root body #profileCardMaker {
+    width: calc(100vw - 14px) !important;
+    max-width: calc(100vw - 14px) !important;
+    max-height: 94dvh;
+    padding: 10px 10px 12px;
+    scroll-padding-top: 260px;
+  }
+  #profileCardMaker .dialoghead {
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+  .card-maker-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .card-maker-preview {
+    position: sticky;
+    top: -10px;
+    z-index: 6;
+    gap: 6px;
+    padding: 8px 0 8px;
+    margin: -8px 0 0;
+    background: var(--ds-l1-bg);
+    border-bottom: 1px solid var(--ds-border-2);
+  }
+  html:root body[data-art-theme="paradiselost"] #profileCardMaker .card-maker-preview {
+    background: #101724 !important;
+    border-bottom-color: rgba(84, 198, 172, 0.26);
+  }
+  .card-maker-preview-head {
+    font-size: 12px;
+  }
+  .card-maker-help {
+    display: none;
+  }
+  #profileCardMaker .cm-tool-btn {
+    font-size: 11px !important;
+    min-height: 30px !important;
+    padding: 4px 3px !important;
+  }
+  .card-maker-controls {
+    padding: 9px;
+    gap: 8px;
+  }
+  .card-maker-panel,
+  .card-maker-selected {
+    padding: 9px;
+    gap: 8px;
+  }
+  .card-maker-output {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #profileCardMaker .cm-save-btn {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 420px) {
+  .card-maker-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #profileCardMaker .cm-tab-btn {
+    flex-direction: row !important;
+    min-height: 34px !important;
+    gap: 4px;
+    font-size: 11.5px !important;
+  }
+  .cm-transform-row {
+    grid-template-columns: 1fr;
+  }
+  .card-maker-nudge {
+    justify-self: center;
+  }
+}

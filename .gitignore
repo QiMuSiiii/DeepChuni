@@ -1,0 +1,66 @@
+# Dependencies & runtime caches
+node_modules/
+.wrangler/
+**/__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Local secrets & production deployment overrides (NEVER commit)
+.env
+.env.*
+!.env.example
+.dev.vars
+deploy/cloudflare/.dev.vars
+deploy/cloudflare/wrangler.prod.jsonc
+deploy/cloudflare/wrangler.local.jsonc
+deploy/standalone/.env
+*.key
+*.sqlite
+*.sqlite-*
+
+# Local AI / IDE / personal scratch workspaces
+.work/
+.openai/
+.opencode/
+opencode.jsonc
+
+# Generated build artifacts (rebuilt via npm run build / build:cloudflare / package:selfhost)
+worker/
+dist/
+deploy/cloudflare/app.mjs
+deploy/cloudflare/public/
+deploy/cloudflare/.work/
+deploy/cloudflare/tooling/
+deploy/standalone/app.mjs
+deploy/standalone/public/
+deploy/standalone/data/
+deploy/standalone/UPDATE_LOG_*.md
+deploy/standalone/HANDOVER_*.md
+deploy/standalone/STANDALONE_*.md
+deploy/standalone/CLOUDFLARE_*.md
+deploy/standalone/WORKBUDDY_UPDATE_*.md
+SOURCE_MANIFEST.json
+
+# Local archives, dumps, media caches & review packages
+backups/
+releases/
+outputs/
+exports/
+upload/
+generated_images/
+data/
+avatar-fullbody/
+audit/
+deliverables/
+bot-code-review/
+bot-code-review.rar
+site.tar.gz
+
+# Validation screenshots/media (keep JSON verification reports)
+docs/validation/**/*.png
+docs/validation/**/*.jpg
+docs/validation/**/*.jpeg
+docs/validation/**/*.webp
+docs/validation/**/*.zip
+docs/validation/**/*.mp4

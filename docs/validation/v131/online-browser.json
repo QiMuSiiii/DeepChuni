@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "releaseId": "5f6a239f-550e-47a7-a858-9ae1d5c8c300",
+  "widths": [
+    320,
+    390
+  ],
+  "nickname": true,
+  "equippedPortrait": true,
+  "roleAndLevel": true,
+  "visiblePortraits": {
+    "tested": 8,
+    "decoded": 8
+  }
+}

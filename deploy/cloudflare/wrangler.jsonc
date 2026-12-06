@@ -1,0 +1,78 @@
+{
+  "name": "deepchuni",
+  "r2_buckets": [{"binding":"SOCIAL_IMAGES","bucket_name":"YOUR_R2_BUCKET_NAME"}],
+  "account_id": "YOUR_CLOUDFLARE_ACCOUNT_ID",
+  "main": "workflow-entry.mjs",
+  "triggers": {"crons":["0 * * * *","0 17 * * *","0 20 * * *"]},
+  "workflows": [{
+    "name": "deepchuni-chunisupport-refresh",
+    "binding": "CHUNISUPPORT_REFRESH",
+    "class_name": "ChunisupportRefresh130",
+    "schedules": ["0 16 * * *"]
+  }],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MP_ROOMS_DO",
+        "class_name": "MpRoomDurableObject199"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v199_mp_room_do",
+      "new_sqlite_classes": ["MpRoomDurableObject199"]
+    }
+  ],
+  "compatibility_date": "2026-11-10",
+  "browser": {"binding": "BROWSER"},
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/*",
+      "!/_jackets/*",
+      "!/_bundled/*",
+      "!/favicon.ico"
+    ]
+  },
+  "limits": {
+    "cpu_ms": 10000
+  },
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "chuni.example.com",
+      "custom_domain": true
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "deepchuni-db",
+      "database_id": "YOUR_D1_DATABASE_ID"
+    }
+  ],
+  "vars": {
+    "PUBLIC_ORIGIN": "https://chuni.example.com",
+    "QQ_BOT_APP_ID": "YOUR_QQ_BOT_APP_ID",
+    "ADMIN_USER_ID": "YOUR_ADMIN_USER_ID",
+    "ADMIN_USERNAME": "admin",
+    "FISH_CLIENT_ID": "YOUR_FISH_CLIENT_ID",
+    "LXNS_CLIENT_ID": "YOUR_LXNS_CLIENT_ID"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+      "head_sampling_rate": 0.1
+    },
+    "traces": {
+      "enabled": false
+    }
+  }
+}

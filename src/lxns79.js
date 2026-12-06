@@ -1,0 +1,149 @@
+// Shared account/source controls and own-player growth tools.
+let lookup79Data=null;
+const source79Label=s=>s.provider==='fish'?(s.mode==='fish-oauth'?'水鱼 · 账号授权':'水鱼 · Import-Token'):s.provider==='lxns'?(s.mode==='personal'?'落雪 · 个人密钥':s.mode==='developer'?'落雪 · 简化查询':'落雪 · 账号授权'):s.provider.toUpperCase()+' · 文件导入';
+function oauth79Form(provider,{id='',login=false,label=''}={}){return '<form class="source79-auth" method="post" action="/api/oauth/'+provider+'/start"><input type="hidden" name="intent" value="'+(login?'login':'link')+'"><button class="btn gold"'+(id?' id="'+id+'"':'')+'>'+esc(label||'一键绑定'+(provider==='lxns'?'落雪':'水鱼')+'成绩')+'</button></form>';}
+const renderAccount79Base=renderAccountCenter;
+renderAccountCenter=function(){
+ renderAccount79Base();const root=$('#siteAccountBody');if(!root)return;
+ if(!siteUser){if(oauthReady&&authMode==='login')root.insertAdjacentHTML('afterbegin',oauth79Form('lxns',{id:'lxnsLogin79',login:true,label:'落雪一键登录'}));return;}
+ root.querySelector('#accountFishOAuth')?.closest('form')?.remove();
+ const heading=[...root.querySelectorAll('h3')].find(e=>e.textContent==='我的数据源');if(!heading)return;
+ root.querySelectorAll('.accountitem').forEach(e=>e.remove());let following=heading.nextElementSibling;if(following?.tagName==='P'&&following.textContent==='还没有绑定数据源。')following.remove();
+ heading.insertAdjacentHTML('afterend','<section id="sourceHub79"><div class="source79-actions">'+(oauthReady?oauth79Form('lxns',{id:'accountLXNSOAuth79',label:'一键绑定落雪成绩'}):'')+(fishReady?oauth79Form('fish',{id:'accountFishOAuth',label:'一键绑定水鱼成绩'}):'')+'<button class="btn" type="button" id="accountLookup79">好友快捷查分</button></div><div class="source79-list">'+(cloudSources.length?cloudSources.map(s=>{
+ const status=s.health?.status||'ready',label={ready:'可查看',busy:'正在同步',reauthorize:'需要重新授权',error:'上次同步失败'}[status]||'待同步';
+ const reauth=(s.provider==='lxns'&&oauthReady||s.provider==='fish'&&fishReady)?oauth79Form(s.provider,{label:'重新授权'}):'';
+ return '<article class="source79-card"><div><strong>'+esc(s.player.name)+'</strong><span class="source79-state '+status+'">'+label+'</span>'+(s.quickSyncPriority?'<span class="bound-tag is-priority">快捷同步优先</span>':'')+'</div><small>'+esc(source79Label(s))+' · '+(s.partial?'部分成绩':'完整档案')+(s.characterMatch?' · 自动头像：'+esc(s.characterMatch.name):'')+'</small><small>上次成功同步 '+safeDate(new Date(s.health?.lastSuccess||s.syncedAt).toISOString())+'</small>'+(s.health?.error?'<p class="source79-error">'+esc(s.health.error)+'</p>':'')+'<div class="source79-actions"><button class="btn small" data-cloud-view="'+s.id+'">查看</button>'+(!['csv','json'].includes(s.provider)?'<button class="btn small" data-cloud-sync="'+s.id+'">同步</button>':'')+'<button class="btn small" data-growth79="'+s.id+'">成长记录</button>'+reauth+'<button class="textbtn" data-source-delete="'+s.id+'">解除数据源</button></div></article>';
+ }).join(''):'<p class="note">尚未绑定成绩。可以授权落雪、水鱼，或导入文件。</p>')+'</div><div class="source79-identity"><b>落雪登录关联</b><p>'+ (session79.lxnsLinked?'已关联，可以使用落雪账号登录本站。解除成绩数据源不会自动解除登录身份。':'尚未关联。绑定落雪账号授权后，可用同一个落雪账号登录本站。')+'</p>'+(session79.lxnsLinked?'<button class="btn small" id="unlinkLXNS79">解除登录关联</button>':'')+'</div></section>');
+ if(session79.passwordLoginEnabled===false){
+  root.querySelector('.account-password-card').innerHTML='<h4>设置本站密码</h4><p class="note">设置后，也可以用本站用户名 '+esc(siteUser.username)+' 和密码登录。</p><form id="setPassword79"><label>密码<input id="setPasswordValue79" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label><label>确认密码<input id="setPasswordConfirm79" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label><p id="setPasswordError79" class="err"></p><button class="btn">保存密码</button></form>';
+  $('#setPassword79').onsubmit=async e=>{e.preventDefault();try{await api('/api/account/password/set',{method:'POST',body:JSON.stringify({password:$('#setPasswordValue79').value,confirmPassword:$('#setPasswordConfirm79').value})});await refreshSession();renderAccountCenter();toast('本站密码已设置');}catch(error){$('#setPasswordError79').textContent=error.message;}};
+ }
+ $('#accountLookup79').onclick=()=>openLookup79();$('#unlinkLXNS79')?.addEventListener('click',async()=>{try{await api('/api/account/lxns',{method:'DELETE'});await refreshSession();renderAccountCenter();toast('已解除落雪登录关联，成绩档案仍保留');}catch(error){toast(error.message);}});
+ wireCloudButtons();root.querySelectorAll('[data-growth79]').forEach(b=>b.onclick=()=>openGrowth79(b.dataset.growth79));
+};
+function source79Dialog(title,id='growth79Dialog'){const dialog=insightDialog(id,title);dialog.classList.add('source79-dialog');return {dialog,body:dialog.querySelector('.insight-body')};}
+function source79Own(){return !!siteUser&&!!current?.sourceId&&cloudSources.some(s=>s.id===current.sourceId);}
+async function resumeLXNSRegistration84(){
+ const url=new URL(location.href),fromURL=url.searchParams.get('lxnsRegister');
+ if(fromURL){try{sessionStorage.setItem('chuni-lxns-registration',fromURL);}catch{}url.searchParams.delete('lxnsRegister');history.replaceState(null,'',url.pathname+url.search+url.hash);}
+ let ticket=fromURL;try{ticket ||= sessionStorage.getItem('chuni-lxns-registration');}catch{}
+ if(!ticket)return;
+ const clear=()=>{try{sessionStorage.removeItem('chuni-lxns-registration');}catch{}};
+ if(siteUser){clear();return;}
+ let pending;try{pending=await api('/api/oauth/lxns/register?ticket='+encodeURIComponent(ticket));}catch(error){clear();toast(error.message);return;}
+ const {dialog,body}=source79Dialog('完成注册并绑定落雪','lxnsRegisterDialog');
+ dialog.querySelector('.dialoghead button').textContent='稍后填写';
+ body.innerHTML=accountBrand93('创建账号')+'<p>落雪授权成功。首次使用 DeepChuni，请设置本站账号，注册后自动载入你的成绩。</p><form id="lxnsRegisterForm"><label>用户名<input name="username" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="3–24位字母、数字或下划线"></label><label>密码<input name="password" type="password" required minlength="10" maxlength="128" autocomplete="new-password" placeholder="至少10位"></label><label>显示名<input name="displayName" required maxlength="32" autocomplete="nickname" value="'+esc(pending.displayName)+'"></label><p class="err" id="lxnsRegisterError" role="alert"></p><button class="btn gold" type="submit">注册并绑定成绩</button></form><p class="note">已有本站账号？请先登录，再绑定落雪，以保留原有资料。</p><button class="btn small" id="lxnsRegisterExisting">已有账号，前往登录</button>';
+ const form=body.querySelector('form'),submit=form.querySelector('[type="submit"]');let busy=false;
+ form.onsubmit=async event=>{
+  event.preventDefault();if(busy)return;busy=true;submit.disabled=true;submit.textContent='正在注册…';$('#lxnsRegisterError').textContent='';
+  try{
+   const fields=Object.fromEntries(new FormData(form)),result=await api('/api/oauth/lxns/register',{method:'POST',body:JSON.stringify({...fields,ticket})});
+   await refreshSession();if(!siteUser||siteUser.id!==result.user?.id&&!result.complete)throw Error('请刷新页面核实登录状态，或使用刚设置的用户名密码登录');
+   clear();await selectSessionPlayer('cloud-'+result.sourceId);tab='profile';render();dialog.close();toast('注册成功，落雪成绩已绑定');
+  }catch(error){$('#lxnsRegisterError').textContent=error.message;}finally{busy=false;submit.disabled=false;submit.textContent='注册并绑定成绩';}
+ };
+ $('#lxnsRegisterExisting').onclick=async()=>{try{await api('/api/oauth/lxns/register',{method:'DELETE',body:JSON.stringify({ticket})});clear();dialog.close();authMode='login';renderAccountCenter();show('siteAccountDialog');}catch(error){$('#lxnsRegisterError').textContent=error.message;}};
+}
+const renderHome79Base=renderHome;
+renderHome=function(){renderHome79Base();if(typeof renderHomeQuickBar==='function')renderHomeQuickBar();};
+function source79Line(values,label){
+ const valid=values.filter(r=>Number.isFinite(r.value));if(!valid.length)return '<p class="note">暂无'+esc(label)+'记录。</p>';
+ const lo=Math.min(...valid.map(p=>p.value)),hi=Math.max(...valid.map(p=>p.value)),range=hi-lo||1,points=valid.map((p,i)=>[24+i*552/Math.max(1,valid.length-1),140-(p.value-lo)/range*104]),path=points.map(p=>p.join(',')).join(' ');
+ const areaPath=points.length>1?`M${points[0][0]},144 L${points.map(p=>p.join(',')).join(' L')} L${points.at(-1)[0]},144 Z`:'';
+ const delta=valid.length>1?valid.at(-1).value-valid[0].value:0;
+ const deltaStr=valid.length>1?` (${delta>=0?'+':''}${fixed(delta)})`:'';
+ return '<figure class="source79-chart growth-chart107"><figcaption><span>'+esc(label)+'</span><b>'+fixed(valid.at(-1).value)+'<small class="'+(delta>0?'is-up':delta<0?'is-down':'')+'">'+esc(deltaStr)+'</small></b></figcaption><svg viewBox="0 0 600 170" role="img" aria-label="'+esc(label)+'，'+valid.length+' 个记录，范围 '+fixed(lo)+' 至 '+fixed(hi)+'"><defs><linearGradient id="growth79Line" x1="0" x2="1"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient><linearGradient id="growth79Fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/><stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.02"/></linearGradient></defs><path d="M24 140H576 M24 88H576 M24 36H576" stroke="rgba(148,163,184,0.25)" stroke-dasharray="4 4" fill="none"/>'+(areaPath?'<path d="'+areaPath+'" fill="url(#growth79Fill)"/>':'')+'<polyline points="'+path+'" stroke="url(#growth79Line)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+points.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4.2" fill="#0ea5e9" stroke="#fff" stroke-width="1.5"><title>'+esc(valid[i].date)+' · '+fixed(valid[i].value)+'</title></circle>').join('')+'</svg><div class="growth-chart-axis107"><small>起点：'+esc(valid[0].date)+' ('+fixed(valid[0].value)+')</small><small>最新：'+esc(valid.at(-1).date)+' ('+fixed(valid.at(-1).value)+')</small></div></figure>';
+}
+async function openGrowth79(sourceId){
+ const {dialog,body}=source79Dialog('成长记录');dialog.classList.add('v105-dialog');
+ const source=cloudSources.find(s=>s.id===sourceId)||(cloudSources?.[0]||null);
+ if(!source){
+  const curOp=typeof calculateOP==='function'&&Array.isArray(rows)?calculateOP(rows,true):null;
+  const curScope=typeof ratingScope==='function'?ratingScope(libraryRegion,constantVersion):{version:24500,newVersions:[24000,24500]};
+  const curRt=typeof profileRating==='function'&&Array.isArray(rows)?profileRating(rows,curScope.version,curScope.newVersions):null;
+  body.innerHTML=`<div class="v105-kpis growth-kpis107">
+   <article class="v105-kpi"><small>当前档案</small><b>${esc(profilePlayerName())}</b><span>${isDemo(current)?'演示档案预览':'本地未绑定云端源'}</span></article>
+   <article class="v105-kpi"><small>当前重算 Rating</small><b>${curRt?.value!=null?fixed(curRt.value):'—'}</b><span>B30 ${curRt?.oldCount||0}/30 · N20 ${curRt?.newCount||0}/20</span></article>
+   <article class="v105-kpi"><small>当前玩家 OP</small><b>${curOp?opFixed(curOp.op):'—'}</b><span>完成度 ${curOp?opFixed(curOp.pct)+'%':'—'}</span></article>
+  </div>
+  <div class="source79-empty growth-empty-card107">
+   <b>绑定数据源后自动开启成长轨迹记录</b>
+   <p class="note" style="margin:6px 0 12px">登录账号并绑定落雪、水鱼或导入成绩文件后，每次同步有新成绩变化时都会自动保存成长快照、绘制 Rating 与 OP 曲线，并记录每次推分明细。</p>
+   <button type="button" class="btn gold small" id="growthGoBind107">去登录 / 绑定数据源</button>
+  </div>`;
+  body.querySelector('#growthGoBind107').onclick=()=>{dialog.close();show(siteUser?'bindDialog':'siteAccountDialog');};
+  return;
+ }
+ sourceId=source.id;
+ body.innerHTML='<div class="source79-tabs growth-tabs107"><button type="button" class="btn small gold" data-growth-kind="snapshots">本站同步记录</button><button type="button" class="btn small" data-growth-kind="trend">落雪 Rating 趋势</button><button type="button" class="btn small" data-growth-kind="heatmap">上传热力图</button></div><div id="growth79Result" role="status"></div>';
+ const result=body.querySelector('#growth79Result');let requestVersion=0;
+ async function load(kind='snapshots',cursor=null){
+  const serial=++requestVersion;result.innerHTML='<p class="note">正在读取成长记录…</p>';
+  try{
+   const data=await api('/api/sources/'+sourceId+'/growth?kind='+kind+(cursor?'&before='+cursor:''));if(serial!==requestVersion||!body.isConnected)return;
+   if(kind==='snapshots'){
+    const points=[...data.points].reverse();
+    const latest=points.at(-1),earliest=points[0];
+    const opGain=(latest&&earliest&&!latest.partial&&!earliest.partial&&Number.isFinite(latest.op)&&Number.isFinite(earliest.op))?(latest.op-earliest.op):null;
+    const rtGain=(latest&&earliest&&Number.isFinite(latest.rating)&&Number.isFinite(earliest.rating))?(latest.rating-earliest.rating):null;
+    const kpiHtml=points.length?`<div class="v105-kpis growth-kpis107">
+     <article class="v105-kpi"><small>最新重算 Rating</small><b>${latest?.rating!=null?fixed(latest.rating):'—'}</b><span class="${rtGain>0?'is-up':rtGain<0?'is-down':''}">${rtGain!=null?`累计变化 ${rtGain>=0?'+':''}${fixed(rtGain)}`:'基准快照'}</span></article>
+     <article class="v105-kpi"><small>最新玩家 OP</small><b>${latest?.op!=null?opFixed(latest.op):'—'}</b><span class="${opGain>0?'is-up':opGain<0?'is-down':''}">${opGain!=null?`累计变化 ${opGain>=0?'+':''}${opFixed(opGain)}`:'基准快照'}</span></article>
+     <article class="v105-kpi"><small>已保存成长快照</small><b>${data.points.length} 次</b><span>点击下方任意记录可查看当次推分明细</span></article>
+    </div>`:'';
+    result.innerHTML=`<div class="course-summary-bar107"><span>固定使用国服 X-VERSE-X 定数（NEW 20 为 XV＋XVX），保留最近 60 次不同快照</span></div>`+kpiHtml+(points.length?`<div class="growth-charts-grid107">`+source79Line(points.map(p=>({date:new Date(p.time).toLocaleDateString(),value:p.partial?null:p.op})),'玩家 OP')+source79Line(points.map(p=>({date:new Date(p.time).toLocaleDateString(),value:p.rating})),'本站重算 Rating')+`</div>`:'<div class="source79-empty">下一次成功同步后，开始记录你的成长。旧成绩不会被当作今天的新进步。</div>')+'<div class="source79-history growth-history-list107">'+data.points.map(p=>'<button type="button" class="source79-history-row growth-snap-row107" data-snapshot79="'+p.id+'"><div><b>'+new Date(p.time).toLocaleString('zh-CN')+'</b><small>'+(p.baseline?'<span class="v105-chip">首次基线记录</span>':'<span class="v105-chip ok">'+p.changeCount+' 张谱面更新</span>')+(p.localCorrections?' · 含本站成绩修正':'')+'</small></div><div class="growth-snap-metrics107"><b>'+ (p.partial?'已知 OP ≥ ':'OP ')+opFixed(p.op)+'</b><small>Rating <b>'+fixed(p.rating)+'</b> · 查看明细 ➔</small></div></button>').join('')+'</div>'+(data.nextBefore?'<button type="button" class="btn small" id="olderGrowth79" style="margin-top:8px">加载更早记录</button>':'');result.querySelector('#olderGrowth79')?.addEventListener('click',()=>load('snapshots',data.nextBefore));result.querySelectorAll('[data-snapshot79]').forEach(b=>b.onclick=()=>openSnapshot79(sourceId,b.dataset.snapshot79));
+   }else if(kind==='trend'){
+    const items=Array.isArray(data.data)?data.data:data.data?.trend||data.data?.history||[];result.innerHTML=source79Line(items.map(p=>({date:safeDate(p.date),value:Number.isFinite(p.rating)?p.rating:null})),'落雪 Rating')+'<p class="note">'+esc(data.scope)+' 此处为源站历史口径，与本站所选定数重算结果可能不同。</p>';
+   }else{
+    const entries=Object.entries(data.data||{}).filter(([day,n])=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(n)).sort((a,b)=>a[0].localeCompare(b[0])),max=Math.max(1,...entries.map(e=>e[1]));result.innerHTML='<p class="note">表示上传数量，不代表实际游玩次数。'+esc(data.scope)+'</p>'+(entries.length?'<div class="source79-heatmap">'+entries.map(([day,n])=>'<div tabindex="0" title="'+day+' · '+n+' 条" style="--heat:'+Math.max(.12,n/max)+'"><small>'+day.slice(5)+'</small><b>'+n+'</b></div>').join('')+'</div>':'<p class="empty">落雪暂无上传热力图记录。</p>');
+   }
+  }catch(error){if(serial===requestVersion)result.textContent=error.message;}
+ }
+ body.querySelectorAll('[data-growth-kind]').forEach(b=>b.onclick=()=>{body.querySelectorAll('[data-growth-kind]').forEach(x=>x.classList.toggle('gold',x===b));load(b.dataset.growthKind);});await load();
+}
+function source79ChartName(id){return (queryCatalog?.songs||baseCatalog?.songs||catalog?.songs||[]).find(s=>s.id===Number(id))?.title||'曲目 #'+id;}
+async function openSnapshot79(sourceId,id,page=1){
+ const {dialog,body}=source79Dialog('本次成绩变化明细','snapshot79Dialog');dialog.classList.add('v105-dialog');
+ try{
+  const data=await api('/api/sources/'+sourceId+'/growth?kind=changes&snapshot='+id+'&page='+page);
+  body.innerHTML='<div class="course-summary-bar107"><span>'+new Date(data.time).toLocaleString('zh-CN')+'</span><span>共 <b>'+data.total+'</b> 张谱面变化</span></div><div class="v105-list">'+data.changes.map(r=>{
+   const diffIdx=Number(r.level_index)||3;
+   const delta=(Number.isInteger(r.before)&&Number.isInteger(r.after))?(r.after-r.before):null;
+   const deltaTxt=delta!=null?` (${delta>=0?'+':''}${delta.toLocaleString()})`:'';
+   return '<article class="course-track105"><img class="course-track-jacket107" src="/jacket/'+r.id+'" width="40" height="40" loading="lazy" decoding="async" alt=""><div class="course-track105-title"><b>'+esc(source79ChartName(r.id))+'</b><small><span class="course-diff-pill107 diff-'+diffIdx+'">'+(DIFF[diffIdx]||'MAS')+'</span> '+({added:'新增记录',removed:'移除 / 不可见',changed:'成绩更新'}[r.kind]||r.kind)+' · <b>'+(r.before==null?'—':r.before.toLocaleString())+' ➔ '+(r.after==null?'—':r.after.toLocaleString())+esc(deltaTxt)+'</b></small></div><div class="course-track-actions105"><span class="v105-chip '+(r.afterMark?'ok':'')+'">'+esc(r.beforeMark||'无')+' ➔ '+esc(r.afterMark||'无')+'</span></div></article>';
+  }).join('')+'</div>'+(data.baseline?'<p class="note">这是首次基线记录，不计作新增进步。</p>':'')+'<div class="group-pagination"><button type="button" class="btn small" id="snapshotPrev79" '+(page===1?'disabled':'')+'>← 上一页</button><span>第 '+page+' / '+Math.max(1,Math.ceil(data.total/20))+' 页</span><button type="button" class="btn small" id="snapshotNext79" '+(page*20>=data.total?'disabled':'')+'>下一页 →</button></div>';
+  body.querySelector('#snapshotPrev79').onclick=()=>openSnapshot79(sourceId,id,page-1);
+  body.querySelector('#snapshotNext79').onclick=()=>openSnapshot79(sourceId,id,page+1);
+ }catch(error){body.textContent=error.message;}
+}
+async function openLookup79(){
+ if(!siteUser){show('siteAccountDialog');return;}const {body}=source79Dialog('好友快捷查分','lookup79Dialog');
+ body.innerHTML='<p class="note">按好友码查看玩家开放的资料与成绩，不会绑定到你的账号，也不会加入站内统计。</p><form id="lookup79Form" class="source79-lookup"><label>查询方式<select id="lookup79Type"><option value="friend">好友码</option><option value="qq">已绑定的 QQ</option></select></label><label>号码<input id="lookup79Friend" inputmode="numeric" required pattern="[0-9]{5,20}"></label><button class="btn gold">查分</button></form><div id="lookup79Result" role="status">'+(session79.lxnsLookupReady?'输入好友码开始查询。':'好友查分暂未配置，正在等待站点连接落雪开发者密钥。')+'</div>';
+ $('#lookup79Friend').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\s/g,'');});
+ $('#lookup79Form').onsubmit=async e=>{e.preventDefault();const button=e.submitter,result=$('#lookup79Result');button.disabled=true;result.textContent='正在读取玩家开放的成绩…';try{lookup79Data=await api('/api/lookup/lxns',{method:'POST',body:JSON.stringify({friend:$('#lookup79Friend').value,lookup:$('#lookup79Type').value})});renderLookup79(result);}catch(error){result.textContent=error.message;}finally{button.disabled=false;}};
+}
+function renderLookup79(result,page=1){
+ if(!result?.isConnected||!lookup79Data)return;const data=lookup79Data,records=[...data.scores].sort((a,b)=>(b.rating??-1)-(a.rating??-1)||(b.score??-1)-(a.score??-1)),start=(page-1)*20;
+ result.innerHTML='<article class="source79-lookup-profile"><b>'+esc(data.player.name)+'</b><span>Rating '+(Number.isFinite(data.player.rating)?fixed(data.player.rating):'—')+'</span></article><p class="note">'+data.meta.known+' 条有精确分数，'+data.meta.unknown+' 条仅有评级 / 标记。此查询不提供完整全曲 OP。'+(data.cached?' · 读取于一分钟内的缓存':'')+'</p><div class="source79-history">'+records.slice(start,start+20).map(r=>'<article class="source79-record"><strong>'+esc(r.song_name||source79ChartName(r.id))+'</strong><small>'+(DIFF[r.level_index]||'WE')+'</small><b>'+(Number.isInteger(r.score)?r.score.toLocaleString():'精确分数未开放')+'</b><small>'+esc(r.rank||'')+' · '+esc(r.full_combo||'无标记')+'</small></article>').join('')+'</div><div class="source79-actions"><button class="btn" id="lookup79Prev" '+(page===1?'disabled':'')+'>上一页</button><span>'+page+' / '+Math.max(1,Math.ceil(records.length/20))+'</span><button class="btn" id="lookup79Next" '+(start+20>=records.length?'disabled':'')+'>下一页</button></div>';
+ result.querySelector('#lookup79Prev').onclick=()=>renderLookup79(result,page-1);result.querySelector('#lookup79Next').onclick=()=>renderLookup79(result,page+1);
+}
+const detail79Base=detail;
+detail=function(r){detail79Base(r);if(source79Own()&&cloudSources.find(s=>s.id===current.sourceId)?.provider==='lxns'){$('#detailBody').insertAdjacentHTML('beforeend','<button class="btn" id="chartHistory79">查看落雪历史成绩</button>');$('#chartHistory79').onclick=()=>openChartHistory79(current.sourceId,r);}};
+async function openChartHistory79(sourceId,row){
+ const {body}=source79Dialog(source79ChartName(row.id)+' · 历史成绩','chartHistory79Dialog');body.textContent='正在读取历史…';try{const result=await api('/api/sources/'+sourceId+'/growth?kind=chart&song='+row.id+'&difficulty='+row.level_index),all=Array.isArray(result.data)?result.data:result.data?.scores||[];let page=1;const render=()=>{body.innerHTML='<p class="note">上传时间与实际游玩时间分别显示。只展示落雪已保存的记录。</p>'+all.slice((page-1)*20,page*20).map(r=>'<article class="source79-record"><b>'+(Number.isInteger(r.score)?r.score.toLocaleString():'分数未提供')+'</b><small>'+esc(r.full_combo||'无标记')+'</small><span>上传 '+safeDate(r.upload_time)+'</span><small>游玩 '+safeDate(r.play_time)+'</small></article>').join('')+(!all.length?'<p>暂无这张谱面的历史记录。</p>':'')+'<div class="source79-actions"><button class="btn" id="chartPrevious79" '+(page===1?'disabled':'')+'>上一页</button><span>'+page+' / '+Math.max(1,Math.ceil(all.length/20))+'</span><button class="btn" id="chartNext79" '+(page*20>=all.length?'disabled':'')+'>下一页</button></div>';body.querySelector('#chartPrevious79').onclick=()=>{page--;render();};body.querySelector('#chartNext79').onclick=()=>{page++;render();};};render();}catch(error){body.textContent=error.message;}
+}
+async function openCollections79(sourceId){
+ const {body}=source79Dialog('落雪收藏品进度','collections79Dialog'),source=cloudSources.find(s=>s.id===sourceId);if(source?.provider!=='lxns'||source.mode==='developer'){body.innerHTML='<p>请先绑定本人的落雪完整成绩，再查看收藏品进度。</p>';return;}
+ body.innerHTML='<div class="source79-lookup"><label>类型<select id="collectionType79"><option value="trophy">称号</option><option value="character">角色</option><option value="plate">名牌版</option><option value="icon">地图头像</option></select></label><label>搜索<input id="collectionSearch79" type="search" placeholder="输入名称"></label><button class="btn" id="collectionFind79">搜索</button></div><div id="collectionList79"></div><div id="collectionDetail79" role="status"></div>';
+ let page=1,revision=0;const load=async()=>{const serial=++revision,list=body.querySelector('#collectionList79');list.textContent='正在读取收藏品…';try{const data=await api('/api/collections/lxns?type='+$('#collectionType79').value+'&search='+encodeURIComponent($('#collectionSearch79').value)+'&page='+page);if(serial!==revision||!body.isConnected)return;list.innerHTML='<div class="source79-collection-list">'+data.items.map(c=>'<button class="btn" data-collection79="'+c.id+'">'+esc(c.name)+'</button>').join('')+'</div><div class="source79-actions"><button class="btn" id="collectionPrev79" '+(page===1?'disabled':'')+'>上一页</button><span>'+page+' / '+Math.max(1,Math.ceil(data.total/20))+'</span><button class="btn" id="collectionNext79" '+(page*20>=data.total?'disabled':'')+'>下一页</button></div>';list.querySelector('#collectionPrev79').onclick=()=>{page--;load();};list.querySelector('#collectionNext79').onclick=()=>{page++;load();};list.querySelectorAll('[data-collection79]').forEach(b=>b.onclick=()=>loadCollection(b.dataset.collection79));}catch(error){list.textContent=error.message;}};
+ const loadCollection=async id=>{const detail=body.querySelector('#collectionDetail79');detail.textContent='正在读取本人进度…';try{const result=await api('/api/sources/'+sourceId+'/growth?kind=collection&type='+$('#collectionType79').value+'&id='+id),collection=result.data;detail.innerHTML=collection79Markup(collection);}catch(error){detail.textContent=error.message;}};
+ body.querySelector('#collectionFind79').onclick=()=>{page=1;load();};body.querySelector('#collectionType79').onchange=()=>{page=1;load();};await load();
+}
+function collection79Markup(collection){
+ const rules=Array.isArray(collection?.required)?collection.required:[],rank={sssp:'SSS+',sss:'SSS',ssp:'SS+',ss:'SS',sp:'S+',s:'S'},lamp={alljusticecritical:'AJC',alljustice:'AJ',fullcombo:'FC'},known=rules.length&&rules.every(r=>typeof r.completed==='boolean');
+ return '<article class="source79-collection-detail"><h3>'+esc(collection?.name||'收藏品')+'</h3>'+(collection?.level!=null?'<p>角色等级 '+esc(collection.level)+'</p>':'')+(known?'<b>'+rules.filter(r=>r.completed).length+' / '+rules.length+' 组条件完成'+(rules.every(r=>r.completed)?' · 源站记录已满足条件':'')+'</b>':'<p class="note">完成状态以落雪返回为准；未提供的部分保持未知。</p>')+rules.map((r,i)=>{
+  const requirement=[r.difficulties?.length?r.difficulties.map(d=>DIFF[d]||'WE').join(' / '):'任意难度',rank[r.rank]||r.rank,lamp[r.full_combo]||r.full_combo,r.full_chain].filter(Boolean).join(' · '),songs=Array.isArray(r.songs)?r.songs:[],pending=songs.filter(s=>s.completed!==true);
+  return '<details class="source79-collection-rule" '+(i===0?'open':'')+'><summary>条件 '+(i+1)+' · '+esc(requirement)+' · '+(r.completed===true?'已完成':r.completed===false?'未完成':'状态未知')+'</summary>'+(songs.length?'<p>'+songs.filter(s=>s.completed===true).length+' / '+songs.length+' 首已完成</p>'+pending.map(s=>'<p>'+esc(s.title||source79ChartName(s.id))+' · '+(s.completed===false?'未完成':'状态未提供')+(Array.isArray(s.completed_difficulties)&&s.completed_difficulties.length?' · 已完成 '+s.completed_difficulties.map(d=>DIFF[d]||'WE').join('/'):'')+'</p>').join(''):'<p>源站未列出具体曲目。</p>')+'</details>';
+ }).join('')+'</article>';
+}

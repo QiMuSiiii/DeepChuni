@@ -1,0 +1,45 @@
+{
+  "version": "v210",
+  "checkedAt": "2026-12-04T08:58:30.622Z",
+  "providerVersionId": "e4bdf729-0c7b-474c-b036-e2bf8ab4ebaf",
+  "rollbackVersionId": "302db3e9-a430-4003-bfe7-b94fddbf9330",
+  "runtimeSha256": "0378db98129cdbbdfabc6d94b44b240095f281eaf843e2c8faed60aa1b28bf19",
+  "databaseMigration": "none",
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "ms": 1086,
+      "version": "v210",
+      "avatarTotal": null,
+      "appRevision": "270430a44312c82b",
+      "cssRevision": "261bf897fa682a6e"
+    },
+    {
+      "url": "https://deepchuni.xyz/healthz",
+      "status": 200,
+      "ms": 1053,
+      "version": null,
+      "avatarTotal": null,
+      "appRevision": null,
+      "cssRevision": null
+    },
+    {
+      "url": "https://deepchuni.xyz/api/avatars?v=210",
+      "status": 200,
+      "ms": 1337,
+      "version": null,
+      "avatarTotal": 3377,
+      "appRevision": null,
+      "cssRevision": null
+    },
+    {
+      "url": "https://deepchuni.xyz/theme/character-900?v=138&head=1",
+      "status": 200,
+      "ms": 2800,
+      "contentType": "image/png",
+      "framing": "headshot",
+      "bytes": 30896
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "version": "v221",
+  "feature": "fitted-constants-daily-refresh",
+  "deployedAt": "2026-12-06T01:35:00+08:00",
+  "providerVersionId": "442b9924-03d1-4e38-b1c2-32c978641ebf",
+  "previousVersionId": "570ca659-9f37-4e58-a9ad-5209c3e19d1b",
+  "runtimeSha256": "7aec4bd04868dacd0d7e8443d8e4173df04843a85db7af0f1c4660c889ef7233",
+  "workerGzipBytes": 4829494,
+  "qqFittedConstantPrefix": "qqbot-constants/fitted-v221/",
+  "databaseMigration": "none",
+  "r2ChunirecSnapshot": {
+    "key": "statistics/chunirec/snapshot.json.gz",
+    "rows": 3383,
+    "bytes": 160376,
+    "sha256": "d9523ff294d9bd048430390808738c9a48eaca62b99abb9cab115c4a8ea6029d",
+    "uploaded": true
+  },
+  "fittedApi": {
+    "status": 200,
+    "cacheControl": "public, max-age=600, stale-while-revalidate=3600",
+    "v": "v221",
+    "count": 2651,
+    "srcCount": 2651,
+    "m964": [1410, 1410, 1410],
+    "src964": 4,
+    "m2173": [1278, 1250, 1268],
+    "src2173": 5,
+    "m779": [1245, 1245, 1245],
+    "src779": 2,
+    "bareBu": false,
+    "bareXu": false,
+    "wtEmptyKeys": 0
+  },
+  "smoke": {
+    "home": { "status": 200, "contentType": "text/html; charset=utf-8" },
+    "community": { "status": 200, "contentType": "application/json; charset=utf-8" },
+    "build": { "status": 200, "contentType": "application/json; charset=utf-8" },
+    "qqConnection": { "status": 404, "contentType": "application/json; charset=utf-8", "expected": "admin-only" },
+    "qqRenderDataWithoutAuth": { "status": 400, "contentType": "application/json; charset=utf-8" }
+  },
+  "tests": {
+    "v221FittedRefresh": "8 assertion groups PASS",
+    "targetedSuites": "v221-fitted-refresh / v221-qq-sync / qqbot132 / domain 4/4 PASS"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "genuineReplyVerified": true,
+  "checkedAt": "2026-11-24T00:10:25.5950917+08:00",
+  "deployment": "9e92bc66-6c40-4d4c-ac5e-c67ef28d7aeb",
+  "checks": [
+    {
+      "url": "https://deepchuni.xyz",
+      "version": "v134",
+      "administratorRequired": true,
+      "challengeVerified": true
+    },
+    {
+      "url": "https://deepchuni.qimusi.workers.dev",
+      "version": "v134",
+      "administratorRequired": true,
+      "challengeVerified": true
+    }
+  ],
+  "qqReplies": [
+    {
+      "acceptedByQQ": true,
+      "command": "constants",
+      "loggedAt": "2026-11-24T00:09:33+08:00"
+    },
+    {
+      "acceptedByQQ": true,
+      "command": "sssp",
+      "loggedAt": "2026-11-24T00:10:01+08:00"
+    }
+  ]
+}

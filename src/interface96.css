@@ -1,0 +1,23 @@
+/* Keep the group number next to the footer brand; allow a clean wrap on narrow phones. */
+body .footer-identity>.footer-brand96{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:4px 13px!important}
+body .footer-identity .footer-qq96{font:600 12px/1.6 'Segoe UI',Arial,sans-serif!important;letter-spacing:0!important;color:var(--art-deep,#624e78)!important;white-space:nowrap}
+.feedback-tabs .btn{min-width:0;padding-inline:8px;font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.wish-actions{flex-wrap:wrap;align-items:center}
+#feedbackDialog .wish-delete96{margin-left:auto;color:#91535c;min-width:0;font-size:12px}
+.wish-private96{font-size:12px;color:#8a739a}
+.wish-avatar-choice96{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid #dfd3ec;border-radius:11px;background:linear-gradient(120deg,#ffffffd9,#f0edffb0)}
+.wish-avatar-choice96[hidden]{display:none!important}
+.wish-identity-preview96{display:flex;gap:9px;align-items:center;min-width:0}
+.wish-identity-preview96>div{min-width:0}
+.wish-identity-preview96 b{display:block;font-size:12px;overflow-wrap:anywhere}
+.wish-identity-preview96 small{display:block;font-size:11px;line-height:1.5;color:#887599}
+.wish-random-icon96{display:grid;place-items:center;flex:0 0 38px;height:38px;font-size:24px;border:1px solid #ded0ee;border-radius:10px;background:#fff}
+.wish-avatar-choice96 .wish-avatar{width:38px!important;height:38px!important;border-radius:10px}
+.wish-identity-buttons96{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:150px}
+.wish-identity-buttons96 [hidden]{display:none!important}
+#feedbackDialog .wish-identity-buttons96 .btn{font-size:11px;min-width:0;min-height:34px;padding:6px 9px;white-space:nowrap}
+.wish-comment-identity96{display:grid;gap:8px;margin-top:10px}
+.wish-comment-identity96>label{flex-direction:row;align-items:center;font-size:12px;font-weight:400}
+.wish-comment-identity96 input{width:16px;height:16px}
+.wish-comment-form .wish-identity-preview96{margin-top:0}
+@media(max-width:380px){body .footer-identity .footer-qq96{font-size:11px!important}.wish-avatar-choice96{grid-template-columns:minmax(0,1fr)}.wish-identity-buttons96{justify-content:flex-start;max-width:100%}}

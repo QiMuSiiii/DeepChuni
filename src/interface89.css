@@ -1,0 +1,54 @@
+/* Keep the three library controls together inside the mobile settings drawer. */
+@media(max-width:760px){
+ body[data-view=records] #recordsOptions88 #constantTools{display:grid!important;grid-template-columns:64px minmax(0,1fr) minmax(0,1fr)!important;gap:8px 6px!important;align-items:start}
+ body[data-view=records] #recordsOptions88 #constantTools>label{width:100%!important;min-width:0!important;max-width:100%!important;display:grid!important;gap:4px!important;flex:none!important;font-size:12px!important;white-space:nowrap}
+ body[data-view=records] #recordsOptions88 #constantTools>label select{box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%!important;padding:5px 7px!important;font-size:12px!important;min-height:36px!important}
+ #recordsOptions88 #constantTools>label:nth-of-type(1){grid-column:1;grid-row:1}
+ #recordsOptions88 #constantTools>label:nth-of-type(2){grid-column:2;grid-row:1}
+ #recordsOptions88 #constantTools>.art-theme-control{grid-column:3;grid-row:1}
+ body[data-view=records] #recordsOptions88 #constantTools>.checkbox-row{grid-column:1/-1;grid-row:2;display:flex!important;align-items:center}
+ #recordsOptions88 #queryLoading:not(:empty),#recordsOptions88 #retryQueryCatalog{grid-column:1/-1}
+}
+#queryLoading:empty{display:none}
+
+/* Animate only the small text surfaces observed in the viewport. */
+@keyframes score-platinum89{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes score-rainbow89{from{background-position:0% 50%}to{background-position:100% 50%}}
+body .scorevalue.score-sss{
+ background-image:linear-gradient(110deg,#817858 0%,#d0c299 14%,#fff8de 26%,#96a5bc 40%,#e6e7e6 52%,#b6a275 65%,#fff6df 79%,#8896aa 92%,#817858 100%)!important;
+ background-size:280% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;
+ -webkit-text-stroke:.25px #70664d88;text-shadow:0 1px 2px #514a5d22;
+ animation:score-platinum89 2.4s ease-in-out infinite alternate paused!important;
+}
+body .scorevalue.score-sssp{
+ background-image:linear-gradient(105deg,#d82f88 0%,#d09b22 17%,#1fac89 34%,#1a98ce 50%,#8652ce 68%,#df4899 84%,#d82f88 100%)!important;
+ background-size:280% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;
+ animation:score-rainbow89 1.8s ease-in-out infinite alternate paused!important;
+}
+body .scorevalue.score-flow-active89:is(.score-sss,.score-sssp){animation-play-state:running!important}
+body [hidden] .scorevalue.score-flow-active89:is(.score-sss,.score-sssp),body dialog:not([open]) .scorevalue.score-flow-active89:is(.score-sss,.score-sssp){animation-play-state:paused!important}
+
+/* Faster color travel and a brighter moving reflection, without changing fill widths. */
+@keyframes rail-gloss89{from{translate:-42% 0;opacity:.18}to{translate:0 0;opacity:.58}}
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i{animation:none!important;background-size:100% 100%!important;position:relative;overflow:hidden}
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i::before{
+ content:'';position:absolute;inset:0 auto 0 0!important;width:200%!important;background:inherit;opacity:.98!important;pointer-events:none;
+ animation:prism-wash-gpu85 1.5s ease-in-out infinite alternate!important;
+}
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i:is(.rainbow,.vibrant-rainbow,.champagne,.soft-rainbow,.sssp,.sss,.gold,.silver,.bronze)::after{
+ content:'';position:absolute;inset:0 auto 0 0!important;width:200%!important;pointer-events:none;mix-blend-mode:screen;
+ background:linear-gradient(110deg,transparent 8%,#ffffff16 24%,#fffffff2 43%,#ffffff52 53%,transparent 72%)!important;
+ animation:rail-gloss89 1.15s ease-in-out infinite alternate!important;
+}
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard).offscreen85 .gem-bar>i::before,
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard).offscreen85 .gem-bar>i:is(.rainbow,.vibrant-rainbow,.champagne,.soft-rainbow,.sssp,.sss,.gold,.silver,.bronze)::after{animation-play-state:paused!important}
+
+/* Keep the site's motion switch and system preference authoritative. */
+body.lowmotion .scorevalue:is(.score-sss,.score-sssp),
+body.lowmotion[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i::before,
+body.lowmotion[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i:is(.rainbow,.vibrant-rainbow,.champagne,.soft-rainbow,.sssp,.sss,.gold,.silver,.bronze)::after{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+ body .scorevalue:is(.score-sss,.score-sssp),
+ body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i::before,
+ body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i:is(.rainbow,.vibrant-rainbow,.champagne,.soft-rainbow,.sssp,.sss,.gold,.silver,.bronze)::after{animation:none!important}
+}

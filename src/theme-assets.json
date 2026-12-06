@@ -1,0 +1,1058 @@
+{
+  "mascot-0": {
+    "file": "official-c1.webp",
+    "type": "image/webp"
+  },
+  "mascot-4600": {
+    "file": "official-cso7.webp",
+    "type": "image/webp"
+  },
+  "penguin-regeneration": {
+    "file": "penguin-regeneration.webp",
+    "type": "image/webp"
+  },
+  "mascot-2370": {
+    "file": "official-ca8.webp",
+    "type": "image/webp"
+  },
+  "mascot-4590": {
+    "file": "official-cso8.webp",
+    "type": "image/webp"
+  },
+  "mascot-7760": {
+    "file": "official-a54.webp",
+    "type": "image/webp"
+  },
+  "mascot-10300": {
+    "file": "official-cr54.webp",
+    "type": "image/webp"
+  },
+  "mascot-11660": {
+    "file": "official-p46.webp",
+    "type": "image/webp"
+  },
+  "mascot-11690": {
+    "file": "official-p8.webp",
+    "type": "image/webp"
+  },
+  "mascot-18590": {
+    "file": "mascot-18590.png",
+    "type": "image/png"
+  },
+  "uni-character": {
+    "file": "uni-character.webp",
+    "type": "image/webp"
+  },
+  "navi": {
+    "file": "navi.webp",
+    "type": "image/webp"
+  },
+  "xvx-logo": {
+    "file": "xvx-logo.webp",
+    "type": "image/webp"
+  },
+  "verse-jacket": {
+    "file": "verse-jacket.webp",
+    "type": "image/webp"
+  },
+  "xvx-background": {
+    "file": "xvx-background.webp",
+    "type": "image/webp"
+  },
+  "uni-portrait": {
+    "file": "uni-portrait.webp",
+    "type": "image/webp"
+  },
+  "hind-bold": {
+    "file": "hind-bold-latin.ttf",
+    "type": "font/ttf"
+  },
+  "hind-medium": {
+    "file": "hind-medium-latin.ttf",
+    "type": "font/ttf"
+  },
+  "mascots-bundle": {
+    "file": "mascots.zip",
+    "type": "application/zip"
+  },
+  "profile-frame-0": {
+    "file": "profile-frame-0.png",
+    "type": "image/png"
+  },
+  "profile-frame-1": {
+    "file": "profile-frame-1.png",
+    "type": "image/png"
+  },
+  "profile-frame-2": {
+    "file": "profile-frame-2.png",
+    "type": "image/png"
+  },
+  "profile-frame-3": {
+    "file": "profile-frame-3.png",
+    "type": "image/png"
+  },
+  "profile-frame-4": {
+    "file": "profile-frame-4.png",
+    "type": "image/png"
+  },
+  "avatar-blue-whale-reference": {
+    "file": "avatar-blue-whale-reference.webp",
+    "type": "image/webp"
+  },
+  "trophy-8754": {
+    "file": "trophies/trophy-8754.webp",
+    "type": "image/webp"
+  },
+  "trophy-8755": {
+    "file": "trophies/trophy-8755.webp",
+    "type": "image/webp"
+  },
+  "trophy-8756": {
+    "file": "trophies/trophy-8756.webp",
+    "type": "image/webp"
+  },
+  "trophy-8757": {
+    "file": "trophies/trophy-8757.webp",
+    "type": "image/webp"
+  },
+  "trophy-8758": {
+    "file": "trophies/trophy-8758.webp",
+    "type": "image/webp"
+  },
+  "trophy-8759": {
+    "file": "trophies/trophy-8759.webp",
+    "type": "image/webp"
+  },
+  "trophy-8760": {
+    "file": "trophies/trophy-8760.webp",
+    "type": "image/webp"
+  },
+  "trophy-8761": {
+    "file": "trophies/trophy-8761.webp",
+    "type": "image/webp"
+  },
+  "trophy-8762": {
+    "file": "trophies/trophy-8762.webp",
+    "type": "image/webp"
+  },
+  "trophy-8763": {
+    "file": "trophies/trophy-8763.webp",
+    "type": "image/webp"
+  },
+  "trophy-8764": {
+    "file": "trophies/trophy-8764.webp",
+    "type": "image/webp"
+  },
+  "trophy-8765": {
+    "file": "trophies/trophy-8765.webp",
+    "type": "image/webp"
+  },
+  "trophy-8766": {
+    "file": "trophies/trophy-8766.webp",
+    "type": "image/webp"
+  },
+  "trophy-8767": {
+    "file": "trophies/trophy-8767.webp",
+    "type": "image/webp"
+  },
+  "trophy-8768": {
+    "file": "trophies/trophy-8768.webp",
+    "type": "image/webp"
+  },
+  "trophy-8769": {
+    "file": "trophies/trophy-8769.webp",
+    "type": "image/webp"
+  },
+  "trophy-8770": {
+    "file": "trophies/trophy-8770.webp",
+    "type": "image/webp"
+  },
+  "trophy-8771": {
+    "file": "trophies/trophy-8771.webp",
+    "type": "image/webp"
+  },
+  "trophy-8772": {
+    "file": "trophies/trophy-8772.webp",
+    "type": "image/webp"
+  },
+  "trophy-8773": {
+    "file": "trophies/trophy-8773.webp",
+    "type": "image/webp"
+  },
+  "trophy-8774": {
+    "file": "trophies/trophy-8774.webp",
+    "type": "image/webp"
+  },
+  "trophy-8775": {
+    "file": "trophies/trophy-8775.webp",
+    "type": "image/webp"
+  },
+  "trophy-8776": {
+    "file": "trophies/trophy-8776.webp",
+    "type": "image/webp"
+  },
+  "trophy-8777": {
+    "file": "trophies/trophy-8777.webp",
+    "type": "image/webp"
+  },
+  "trophy-8778": {
+    "file": "trophies/trophy-8778.webp",
+    "type": "image/webp"
+  },
+  "trophy-8779": {
+    "file": "trophies/trophy-8779.webp",
+    "type": "image/webp"
+  },
+  "trophy-8780": {
+    "file": "trophies/trophy-8780.webp",
+    "type": "image/webp"
+  },
+  "trophy-8781": {
+    "file": "trophies/trophy-8781.webp",
+    "type": "image/webp"
+  },
+  "trophy-8782": {
+    "file": "trophies/trophy-8782.webp",
+    "type": "image/webp"
+  },
+  "trophy-8783": {
+    "file": "trophies/trophy-8783.webp",
+    "type": "image/webp"
+  },
+  "trophy-8784": {
+    "file": "trophies/trophy-8784.webp",
+    "type": "image/webp"
+  },
+  "trophy-8785": {
+    "file": "trophies/trophy-8785.webp",
+    "type": "image/webp"
+  },
+  "trophy-8786": {
+    "file": "trophies/trophy-8786.webp",
+    "type": "image/webp"
+  },
+  "trophy-8787": {
+    "file": "trophies/trophy-8787.webp",
+    "type": "image/webp"
+  },
+  "trophy-8788": {
+    "file": "trophies/trophy-8788.webp",
+    "type": "image/webp"
+  },
+  "trophy-8789": {
+    "file": "trophies/trophy-8789.webp",
+    "type": "image/webp"
+  },
+  "trophy-8790": {
+    "file": "trophies/trophy-8790.webp",
+    "type": "image/webp"
+  },
+  "trophy-8791": {
+    "file": "trophies/trophy-8791.webp",
+    "type": "image/webp"
+  },
+  "trophy-8792": {
+    "file": "trophies/trophy-8792.webp",
+    "type": "image/webp"
+  },
+  "trophy-8793": {
+    "file": "trophies/trophy-8793.webp",
+    "type": "image/webp"
+  },
+  "trophy-8794": {
+    "file": "trophies/trophy-8794.webp",
+    "type": "image/webp"
+  },
+  "trophy-8795": {
+    "file": "trophies/trophy-8795.webp",
+    "type": "image/webp"
+  },
+  "trophy-8796": {
+    "file": "trophies/trophy-8796.webp",
+    "type": "image/webp"
+  },
+  "trophy-8797": {
+    "file": "trophies/trophy-8797.webp",
+    "type": "image/webp"
+  },
+  "trophy-8798": {
+    "file": "trophies/trophy-8798.webp",
+    "type": "image/webp"
+  },
+  "trophy-8799": {
+    "file": "trophies/trophy-8799.webp",
+    "type": "image/webp"
+  },
+  "trophy-8800": {
+    "file": "trophies/trophy-8800.webp",
+    "type": "image/webp"
+  },
+  "trophy-8801": {
+    "file": "trophies/trophy-8801.webp",
+    "type": "image/webp"
+  },
+  "trophy-8802": {
+    "file": "trophies/trophy-8802.webp",
+    "type": "image/webp"
+  },
+  "trophy-8803": {
+    "file": "trophies/trophy-8803.webp",
+    "type": "image/webp"
+  },
+  "trophy-8804": {
+    "file": "trophies/trophy-8804.webp",
+    "type": "image/webp"
+  },
+  "trophy-8805": {
+    "file": "trophies/trophy-8805.webp",
+    "type": "image/webp"
+  },
+  "trophy-8806": {
+    "file": "trophies/trophy-8806.webp",
+    "type": "image/webp"
+  },
+  "trophy-8807": {
+    "file": "trophies/trophy-8807.webp",
+    "type": "image/webp"
+  },
+  "trophy-9705": {
+    "file": "trophies/trophy-9705.webp",
+    "type": "image/webp"
+  },
+  "trophy-9706": {
+    "file": "trophies/trophy-9706.webp",
+    "type": "image/webp"
+  },
+  "trophy-9707": {
+    "file": "trophies/trophy-9707.webp",
+    "type": "image/webp"
+  },
+  "character-2410": {
+    "file": "characters/character-2410.webp",
+    "type": "image/webp"
+  },
+  "character-7750": {
+    "file": "characters/character-7750.webp",
+    "type": "image/webp"
+  },
+  "character-7751": {
+    "file": "characters/character-7751.webp",
+    "type": "image/webp"
+  },
+  "character-11780": {
+    "file": "characters/character-11780.webp",
+    "type": "image/webp"
+  },
+  "character-11781": {
+    "file": "characters/character-11781.webp",
+    "type": "image/webp"
+  },
+  "character-11460": {
+    "file": "characters/character-11460.webp",
+    "type": "image/webp"
+  },
+  "character-11461": {
+    "file": "characters/character-11461.webp",
+    "type": "image/webp"
+  },
+  "character-11790": {
+    "file": "characters/character-11790.webp",
+    "type": "image/webp"
+  },
+  "character-14420": {
+    "file": "characters/character-14420.webp",
+    "type": "image/webp"
+  },
+  "character-14380": {
+    "file": "characters/character-14380.webp",
+    "type": "image/webp"
+  },
+  "character-3280": {
+    "file": "characters/character-3280.webp",
+    "type": "image/webp"
+  },
+  "character-480": {
+    "file": "characters/character-480.webp",
+    "type": "image/webp"
+  },
+  "character-490": {
+    "file": "characters/character-490.webp",
+    "type": "image/webp"
+  },
+  "character-500": {
+    "file": "characters/character-500.webp",
+    "type": "image/webp"
+  },
+  "character-520": {
+    "file": "characters/character-520.webp",
+    "type": "image/webp"
+  },
+  "character-510": {
+    "file": "characters/character-510.webp",
+    "type": "image/webp"
+  },
+  "irodori-sd-03": {
+    "file": "characters/irodori-sd-03.webp",
+    "type": "image/webp"
+  },
+  "irodori-sd-04": {
+    "file": "characters/irodori-sd-04.webp",
+    "type": "image/webp"
+  },
+  "irodori-sd-05": {
+    "file": "characters/irodori-sd-05.webp",
+    "type": "image/webp"
+  },
+  "irodori-sd-06": {
+    "file": "characters/irodori-sd-06.webp",
+    "type": "image/webp"
+  },
+  "irodori-sd-07": {
+    "file": "characters/irodori-sd-07.webp",
+    "type": "image/webp"
+  },
+  "irodori-sd-08": {
+    "file": "characters/irodori-sd-08.webp",
+    "type": "image/webp"
+  },
+  "irodori-sd-09": {
+    "file": "characters/irodori-sd-09.webp",
+    "type": "image/webp"
+  },
+  "jacket-placeholder": {
+    "file": "jacket-placeholder.svg",
+    "type": "image/svg+xml"
+  },
+  "art-xvx-globe": {
+    "file": "theme45/art-xvx-globe.webp",
+    "type": "image/webp"
+  },
+  "art-xvx-mobile": {
+    "file": "theme45/art-xvx-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-mate-float": {
+    "file": "theme45/art-mate-float.webp",
+    "type": "image/webp"
+  },
+  "art-xvx-pc": {
+    "file": "theme45/art-xvx-pc.webp",
+    "type": "image/webp"
+  },
+  "art-mate-logo": {
+    "file": "theme45/art-mate-logo.webp",
+    "type": "image/webp"
+  },
+  "art-xvx-logo": {
+    "file": "theme45/art-xvx-logo.webp",
+    "type": "image/webp"
+  },
+  "art-xvx-corner": {
+    "file": "theme45/art-xvx-corner.webp",
+    "type": "image/webp"
+  },
+  "art-xverse-pc": {
+    "file": "theme45/art-xverse-pc.webp",
+    "type": "image/webp"
+  },
+  "art-xverse-mobile": {
+    "file": "theme45/art-xverse-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-xverse-ribbon": {
+    "file": "theme45/art-xverse-ribbon.webp",
+    "type": "image/webp"
+  },
+  "art-xverse-rings": {
+    "file": "theme45/art-xverse-rings.webp",
+    "type": "image/webp"
+  },
+  "art-mate-pc": {
+    "file": "theme45/art-mate-pc.webp",
+    "type": "image/webp"
+  },
+  "art-mate-mobile": {
+    "file": "theme45/art-mate-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-mate-bubbles": {
+    "file": "theme45/art-mate-bubbles.webp",
+    "type": "image/webp"
+  },
+  "art-paradiselost-pc": {
+    "file": "theme45/art-paradiselost-pc.webp",
+    "type": "image/webp"
+  },
+  "art-paradiselost-mobile": {
+    "file": "theme45/art-paradiselost-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-paradiselost-ink": {
+    "file": "theme45/art-paradiselost-ink.webp",
+    "type": "image/webp"
+  },
+  "art-paradiselost-lines": {
+    "file": "theme45/art-paradiselost-lines.webp",
+    "type": "image/webp"
+  },
+  "art-paradiselost-logo": {
+    "file": "theme45/art-paradiselost-logo.webp",
+    "type": "image/webp"
+  },
+  "art-luminous-pc": {
+    "file": "theme45/art-luminous-pc.webp",
+    "type": "image/webp"
+  },
+  "art-luminous-mobile": {
+    "file": "theme45/art-luminous-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-luminous-layer1": {
+    "file": "theme45/art-luminous-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-luminous-layer2": {
+    "file": "theme45/art-luminous-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-luminous-logo": {
+    "file": "theme45/art-luminous-logo.webp",
+    "type": "image/webp"
+  },
+  "art-sun-pc": {
+    "file": "theme45/art-sun-pc.webp",
+    "type": "image/webp"
+  },
+  "art-sun-mobile": {
+    "file": "theme45/art-sun-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-sun-layer1": {
+    "file": "theme45/art-sun-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-sun-layer2": {
+    "file": "theme45/art-sun-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-sun-logo": {
+    "file": "theme45/art-sun-logo.webp",
+    "type": "image/webp"
+  },
+  "art-new-pc": {
+    "file": "theme45/art-new-pc.webp",
+    "type": "image/webp"
+  },
+  "art-new-mobile": {
+    "file": "theme45/art-new-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-new-layer1": {
+    "file": "theme45/art-new-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-new-layer2": {
+    "file": "theme45/art-new-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-new-logo": {
+    "file": "theme45/art-new-logo.webp",
+    "type": "image/webp"
+  },
+  "art-crystal-pc": {
+    "file": "theme45/art-crystal-pc.webp",
+    "type": "image/webp"
+  },
+  "art-crystal-mobile": {
+    "file": "theme45/art-crystal-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-crystal-layer1": {
+    "file": "theme45/art-crystal-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-crystal-layer2": {
+    "file": "theme45/art-crystal-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-crystal-logo": {
+    "file": "theme45/art-crystal-logo.webp",
+    "type": "image/webp"
+  },
+  "art-amazon-pc": {
+    "file": "theme45/art-amazon-pc.webp",
+    "type": "image/webp"
+  },
+  "art-amazon-mobile": {
+    "file": "theme45/art-amazon-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-amazon-layer1": {
+    "file": "theme45/art-amazon-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-amazon-layer2": {
+    "file": "theme45/art-amazon-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-amazon-logo": {
+    "file": "theme45/art-amazon-logo.webp",
+    "type": "image/webp"
+  },
+  "art-star-pc": {
+    "file": "theme45/art-star-pc.webp",
+    "type": "image/webp"
+  },
+  "art-star-mobile": {
+    "file": "theme45/art-star-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-star-layer1": {
+    "file": "theme45/art-star-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-star-layer2": {
+    "file": "theme45/art-star-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-star-logo": {
+    "file": "theme45/art-star-logo.webp",
+    "type": "image/webp"
+  },
+  "art-air-pc": {
+    "file": "theme45/art-air-pc.webp",
+    "type": "image/webp"
+  },
+  "art-air-mobile": {
+    "file": "theme45/art-air-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-air-layer1": {
+    "file": "theme45/art-air-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-air-layer2": {
+    "file": "theme45/art-air-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-air-logo": {
+    "file": "theme45/art-air-logo.webp",
+    "type": "image/webp"
+  },
+  "art-origin-pc": {
+    "file": "theme45/art-origin-pc.webp",
+    "type": "image/webp"
+  },
+  "art-origin-mobile": {
+    "file": "theme45/art-origin-mobile.webp",
+    "type": "image/webp"
+  },
+  "art-origin-layer1": {
+    "file": "theme45/art-origin-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-origin-layer2": {
+    "file": "theme45/art-origin-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-origin-logo": {
+    "file": "theme45/art-origin-logo.webp",
+    "type": "image/webp"
+  },
+  "art-font-jp-400": {
+    "file": "theme45/noto-jp-400.woff",
+    "type": "font/woff"
+  },
+  "art-font-jp-900": {
+    "file": "theme45/noto-jp-900.woff",
+    "type": "font/woff"
+  },
+  "avatar-verse-x-god": {
+    "file": "verse-x-jacket.png",
+    "type": "image/png"
+  },
+  "trophy-xverse-legend": {
+    "file": "trophy-xverse-legend.webp",
+    "type": "image/webp"
+  },
+  "trophy-xverse-spirit": {
+    "file": "trophy-xverse-spirit.webp",
+    "type": "image/webp"
+  },
+  "trophy-xverse-tribute": {
+    "file": "trophy-xverse-tribute.webp",
+    "type": "image/webp"
+  },
+  "trophy-xversex-legend": {
+    "file": "trophy-xversex-legend.webp",
+    "type": "image/webp"
+  },
+  "trophy-xversex-spirit": {
+    "file": "trophy-xversex-spirit.webp",
+    "type": "image/webp"
+  },
+  "trophy-xversex-tribute": {
+    "file": "trophy-xversex-tribute.webp",
+    "type": "image/webp"
+  },
+  "class-emblem-base-1": {
+    "file": "class-emblem/classemblem_base_01.png",
+    "type": "image/png"
+  },
+  "class-emblem-base-2": {
+    "file": "class-emblem/classemblem_base_02.png",
+    "type": "image/png"
+  },
+  "class-emblem-base-3": {
+    "file": "class-emblem/classemblem_base_03.png",
+    "type": "image/png"
+  },
+  "class-emblem-base-4": {
+    "file": "class-emblem/classemblem_base_04.png",
+    "type": "image/png"
+  },
+  "class-emblem-base-5": {
+    "file": "class-emblem/classemblem_base_05.png",
+    "type": "image/png"
+  },
+  "class-emblem-base-6": {
+    "file": "class-emblem/classemblem_base_06.png",
+    "type": "image/png"
+  },
+  "class-emblem-medal-1": {
+    "file": "class-emblem/classemblem_medal_01.png",
+    "type": "image/png"
+  },
+  "class-emblem-medal-2": {
+    "file": "class-emblem/classemblem_medal_02.png",
+    "type": "image/png"
+  },
+  "class-emblem-medal-3": {
+    "file": "class-emblem/classemblem_medal_03.png",
+    "type": "image/png"
+  },
+  "class-emblem-medal-4": {
+    "file": "class-emblem/classemblem_medal_04.png",
+    "type": "image/png"
+  },
+  "class-emblem-medal-5": {
+    "file": "class-emblem/classemblem_medal_05.png",
+    "type": "image/png"
+  },
+  "class-emblem-medal-6": {
+    "file": "class-emblem/classemblem_medal_06.png",
+    "type": "image/png"
+  },
+  "pm-balloon-001-balloon-normal-toleft": {
+    "file": "profile-maker/pm-balloon-001-balloon-normal-toleft.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-002-balloon-normal-toright": {
+    "file": "profile-maker/pm-balloon-002-balloon-normal-toright.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-003-balloon-normal-long-toleft": {
+    "file": "profile-maker/pm-balloon-003-balloon-normal-long-toleft.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-004-balloon-normal-long-toright": {
+    "file": "profile-maker/pm-balloon-004-balloon-normal-long-toright.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-005-balloon-giza": {
+    "file": "profile-maker/pm-balloon-005-balloon-giza.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-006-balloon-giza2-toleft": {
+    "file": "profile-maker/pm-balloon-006-balloon-giza2-toleft.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-007-balloon-giza2-toright": {
+    "file": "profile-maker/pm-balloon-007-balloon-giza2-toright.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-008-balloon-block-toleft": {
+    "file": "profile-maker/pm-balloon-008-balloon-block-toleft.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-009-balloon-block-toright": {
+    "file": "profile-maker/pm-balloon-009-balloon-block-toright.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-009-balloon-cloud-toright": {
+    "file": "profile-maker/pm-balloon-009-balloon-cloud-toright.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-010-balloon-cloud-toleft": {
+    "file": "profile-maker/pm-balloon-010-balloon-cloud-toleft.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-011-balloon01": {
+    "file": "profile-maker/pm-balloon-011-balloon01.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-012-balloon02": {
+    "file": "profile-maker/pm-balloon-012-balloon02.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-013-balloon03": {
+    "file": "profile-maker/pm-balloon-013-balloon03.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-014-message-window": {
+    "file": "profile-maker/pm-balloon-014-message-window.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-015-select-bg": {
+    "file": "profile-maker/pm-balloon-015-select-bg.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-016-white-window": {
+    "file": "profile-maker/pm-balloon-016-white-window.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-017-window-black01": {
+    "file": "profile-maker/pm-balloon-017-window-black01.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-018-window-black02": {
+    "file": "profile-maker/pm-balloon-018-window-black02.webp",
+    "type": "image/webp"
+  },
+  "pm-balloon-019-window-black03": {
+    "file": "profile-maker/pm-balloon-019-window-black03.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-a1": {
+    "file": "profile-maker/pm-battle-a1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-a2": {
+    "file": "profile-maker/pm-battle-a2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-a3": {
+    "file": "profile-maker/pm-battle-a3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-b1": {
+    "file": "profile-maker/pm-battle-b1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-b2": {
+    "file": "profile-maker/pm-battle-b2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-b3": {
+    "file": "profile-maker/pm-battle-b3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-c1": {
+    "file": "profile-maker/pm-battle-c1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-c2": {
+    "file": "profile-maker/pm-battle-c2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-c3": {
+    "file": "profile-maker/pm-battle-c3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-d1": {
+    "file": "profile-maker/pm-battle-d1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-d2": {
+    "file": "profile-maker/pm-battle-d2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-d3": {
+    "file": "profile-maker/pm-battle-d3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-luminous1": {
+    "file": "profile-maker/pm-battle-luminous1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-luminous2": {
+    "file": "profile-maker/pm-battle-luminous2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-luminous3": {
+    "file": "profile-maker/pm-battle-luminous3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-s1": {
+    "file": "profile-maker/pm-battle-s1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-s2": {
+    "file": "profile-maker/pm-battle-s2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-s3": {
+    "file": "profile-maker/pm-battle-s3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-ss1": {
+    "file": "profile-maker/pm-battle-ss1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-ss2": {
+    "file": "profile-maker/pm-battle-ss2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-ss3": {
+    "file": "profile-maker/pm-battle-ss3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-sun1": {
+    "file": "profile-maker/pm-battle-sun1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-sun2": {
+    "file": "profile-maker/pm-battle-sun2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-sun3": {
+    "file": "profile-maker/pm-battle-sun3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-verse1": {
+    "file": "profile-maker/pm-battle-verse1.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-verse2": {
+    "file": "profile-maker/pm-battle-verse2.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-verse3": {
+    "file": "profile-maker/pm-battle-verse3.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-elite_luminous": {
+    "file": "profile-maker/pm-battle-elite_luminous.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-elite_new": {
+    "file": "profile-maker/pm-battle-elite_new.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-elite_sun": {
+    "file": "profile-maker/pm-battle-elite_sun.webp",
+    "type": "image/webp"
+  },
+  "pm-battle-elite_verse": {
+    "file": "profile-maker/pm-battle-elite_verse.webp",
+    "type": "image/webp"
+  },
+  "pm-class-medal-1": {
+    "file": "profile-maker/pm-class-medal-1.webp",
+    "type": "image/webp"
+  },
+  "pm-class-base-1": {
+    "file": "profile-maker/pm-class-base-1.webp",
+    "type": "image/webp"
+  },
+  "pm-class-medal-2": {
+    "file": "profile-maker/pm-class-medal-2.webp",
+    "type": "image/webp"
+  },
+  "pm-class-base-2": {
+    "file": "profile-maker/pm-class-base-2.webp",
+    "type": "image/webp"
+  },
+  "pm-class-medal-3": {
+    "file": "profile-maker/pm-class-medal-3.webp",
+    "type": "image/webp"
+  },
+  "pm-class-base-3": {
+    "file": "profile-maker/pm-class-base-3.webp",
+    "type": "image/webp"
+  },
+  "pm-class-medal-4": {
+    "file": "profile-maker/pm-class-medal-4.webp",
+    "type": "image/webp"
+  },
+  "pm-class-base-4": {
+    "file": "profile-maker/pm-class-base-4.webp",
+    "type": "image/webp"
+  },
+  "pm-class-medal-5": {
+    "file": "profile-maker/pm-class-medal-5.webp",
+    "type": "image/webp"
+  },
+  "pm-class-base-5": {
+    "file": "profile-maker/pm-class-base-5.webp",
+    "type": "image/webp"
+  },
+  "pm-class-medal-6": {
+    "file": "profile-maker/pm-class-medal-6.webp",
+    "type": "image/webp"
+  },
+  "pm-class-base-6": {
+    "file": "profile-maker/pm-class-base-6.webp",
+    "type": "image/webp"
+  },
+  "pm-note-01": {
+    "file": "profile-maker/pm-note-01.webp",
+    "type": "image/webp"
+  },
+  "pm-note-02": {
+    "file": "profile-maker/pm-note-02.webp",
+    "type": "image/webp"
+  },
+  "pm-note-03": {
+    "file": "profile-maker/pm-note-03.webp",
+    "type": "image/webp"
+  },
+  "pm-note-04": {
+    "file": "profile-maker/pm-note-04.webp",
+    "type": "image/webp"
+  },
+  "pm-note-05": {
+    "file": "profile-maker/pm-note-05.webp",
+    "type": "image/webp"
+  },
+  "pm-note-06": {
+    "file": "profile-maker/pm-note-06.webp",
+    "type": "image/webp"
+  },
+  "pm-note-07": {
+    "file": "profile-maker/pm-note-07.webp",
+    "type": "image/webp"
+  },
+  "pm-note-08": {
+    "file": "profile-maker/pm-note-08.webp",
+    "type": "image/webp"
+  },
+  "pm-note-09": {
+    "file": "profile-maker/pm-note-09.webp",
+    "type": "image/webp"
+  },
+  "pm-note-10": {
+    "file": "profile-maker/pm-note-10.webp",
+    "type": "image/webp"
+  },
+  "pm-note-11": {
+    "file": "profile-maker/pm-note-11.webp",
+    "type": "image/webp"
+  },
+  "pm-note-12": {
+    "file": "profile-maker/pm-note-12.webp",
+    "type": "image/webp"
+  },
+  "pm-note-13": {
+    "file": "profile-maker/pm-note-13.webp",
+    "type": "image/webp"
+  },
+  "pm-note-14": {
+    "file": "profile-maker/pm-note-14.webp",
+    "type": "image/webp"
+  },
+  "art-xverse-logo": {
+    "file": "theme45/art-xverse-logo.png",
+    "type": "image/png"
+  }
+}

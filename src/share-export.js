@@ -1,0 +1,2572 @@
+// User-triggered PNG exports (v107.12 Studio Redesign).
+// Strict 5 songs/row layout, bespoke X-VERSE-X & MATE poster themes, official SEGA artwork & badges.
+// All artwork stays same-origin; unavailable images gracefully degrade to clean vector placeholders.
+let shareExportRun=0;
+let shareExportObjectURL=null;
+let shareExportAbort103=null,shareExportManifest103=null;
+
+const SHARE_EXPORT_THEMES108={
+ xvx:{
+  id:'xvx',
+  name:'X-VERSE-X',
+  badge:'X-VERSE-X',
+  bgStops:['#cbf5ff','#dcf0ff','#e7e1ff','#f4dcf6','#d6f3ff'],
+  glowA:'rgba(56, 189, 248, 0.24)',
+  glowB:'rgba(168, 85, 247, 0.20)',
+  glowC:'rgba(45, 212, 191, 0.18)',
+  gridColor:'rgba(255, 255, 255, 0.36)',
+  stripeColor:'rgba(255, 255, 255, 0.40)',
+  accentBar:['#22d3ee','#6366f1','#c084fc','#f472b6','#34d399'],
+  ink:'#231a3a',
+  inkSub:'#584b78',
+  inkMuted:'#7a6b9a',
+  pillBg:'rgba(255, 255, 255, 0.88)',
+  pillBorder:'rgba(148, 128, 206, 0.48)',
+  pillText:'#382863',
+  cardBg:'rgba(255, 255, 255, 0.93)',
+  cardBgTop:'rgba(249, 252, 255, 0.98)',
+  cardBorder:'rgba(162, 144, 214, 0.46)',
+  cardShadow:'rgba(36, 26, 74, 0.12)',
+  cardDivider:'rgba(154, 136, 204, 0.28)',
+  sectionBg:'rgba(255, 255, 255, 0.88)',
+  sectionBorder:'rgba(148, 126, 208, 0.46)',
+  sectionAccent:'#7c3aed',
+  sectionAccentAlt:'#06b6d4',
+  sectionIcon:'✦',
+  rankChipBg:'rgba(30, 22, 54, 0.84)',
+  kpiBg:'rgba(255, 255, 255, 0.86)',
+  kpiBorder:'rgba(152, 132, 210, 0.38)',
+  watermark:'X',
+  scoreNormal:'#2c2147',
+  footerInk:'#554873'
+ },
+ mate:{
+  id:'mate',
+  name:'MATE',
+  badge:'MATE',
+  bgStops:['#fff1a0','#fff9d2','#ffebd2','#fff1aa','#ffe4c2'],
+  glowA:'rgba(255, 198, 36, 0.26)',
+  glowB:'rgba(255, 114, 148, 0.20)',
+  glowC:'rgba(255, 162, 56, 0.18)',
+  gridColor:'rgba(255, 190, 56, 0.20)',
+  stripeColor:'rgba(255, 255, 255, 0.48)',
+  accentBar:['#ff5e7e','#ff8c38','#ffd426','#ff8c38','#ff5e7e'],
+  ink:'#3c2309',
+  inkSub:'#784d1a',
+  inkMuted:'#946326',
+  pillBg:'rgba(255, 253, 240, 0.92)',
+  pillBorder:'rgba(232, 162, 44, 0.54)',
+  pillText:'#683804',
+  cardBg:'rgba(255, 253, 244, 0.94)',
+  cardBgTop:'rgba(255, 255, 248, 0.98)',
+  cardBorder:'rgba(234, 168, 54, 0.50)',
+  cardShadow:'rgba(154, 88, 10, 0.14)',
+  cardDivider:'rgba(224, 162, 54, 0.30)',
+  sectionBg:'rgba(255, 252, 236, 0.92)',
+  sectionBorder:'rgba(236, 158, 42, 0.54)',
+  sectionAccent:'#ea580c',
+  sectionAccentAlt:'#f59e0b',
+  sectionIcon:'✦',
+  rankChipBg:'rgba(76, 40, 6, 0.86)',
+  kpiBg:'rgba(255, 252, 238, 0.90)',
+  kpiBorder:'rgba(232, 164, 48, 0.44)',
+  watermark:'M',
+  scoreNormal:'#4a2a0b',
+  footerInk:'#744914'
+ },
+ luminous:{
+  id:'luminous',
+  name:'LUMINOUS',
+  badge:'LUMINOUS',
+  bgStops:['#d4f4ff','#eef8ff','#fdf2fb','#ffd9ef','#fff3d6'],
+  glowA:'rgba(6, 182, 212, 0.24)',
+  glowB:'rgba(236, 72, 153, 0.22)',
+  glowC:'rgba(245, 158, 11, 0.18)',
+  gridColor:'rgba(255, 255, 255, 0.42)',
+  stripeColor:'rgba(255, 255, 255, 0.50)',
+  accentBar:['#06b6d4','#38bdf8','#ec4899','#f59e0b','#06b6d4'],
+  ink:'#171633',
+  inkSub:'#382f5c',
+  inkMuted:'#5b4e7d',
+  pillBg:'rgba(255, 252, 255, 0.92)',
+  pillBorder:'rgba(236, 72, 153, 0.44)',
+  pillText:'#9d174d',
+  cardBg:'rgba(255, 253, 255, 0.94)',
+  cardBgTop:'rgba(255, 255, 255, 0.98)',
+  cardBorder:'rgba(236, 72, 153, 0.38)',
+  cardShadow:'rgba(23, 22, 51, 0.12)',
+  cardDivider:'rgba(236, 72, 153, 0.24)',
+  sectionBg:'rgba(255, 252, 255, 0.92)',
+  sectionBorder:'rgba(236, 72, 153, 0.42)',
+  sectionAccent:'#db2777',
+  sectionAccentAlt:'#06b6d4',
+  sectionIcon:'✦',
+  rankChipBg:'rgba(23, 22, 51, 0.88)',
+  kpiBg:'rgba(255, 252, 255, 0.90)',
+  kpiBorder:'rgba(6, 182, 212, 0.36)',
+  watermark:'LMN',
+  scoreNormal:'#171633',
+  footerInk:'#46396b',
+  isDark:false
+ },
+ sun:{
+  id:'sun',
+  name:'SUN',
+  badge:'SUN',
+  bgStops:['#1b6bd8','#38bdf8','#bae6fd','#f0f9ff','#fef9c3'],
+  glowA:'rgba(14, 165, 233, 0.28)',
+  glowB:'rgba(251, 191, 36, 0.26)',
+  glowC:'rgba(249, 115, 22, 0.20)',
+  gridColor:'rgba(56, 189, 248, 0.16)',
+  stripeColor:'rgba(255, 255, 255, 0.50)',
+  accentBar:['#0284c7','#38bdf8','#fde047','#f59e0b','#f97316'],
+  ink:'#0b2240',
+  inkSub:'#24456b',
+  inkMuted:'#4b6e94',
+  headerInk:'#ffffff',
+  headerSub:'#e0f2fe',
+  pillBg:'rgba(255, 255, 255, 0.94)',
+  pillBorder:'rgba(56, 189, 248, 0.50)',
+  pillText:'#0369a1',
+  cardBg:'rgba(255, 255, 255, 0.95)',
+  cardBgTop:'rgba(255, 255, 255, 0.99)',
+  cardBorder:'rgba(56, 189, 248, 0.44)',
+  cardShadow:'rgba(7, 46, 108, 0.14)',
+  cardDivider:'rgba(56, 189, 248, 0.26)',
+  sectionBg:'rgba(255, 255, 255, 0.93)',
+  sectionBorder:'rgba(56, 189, 248, 0.48)',
+  sectionAccent:'#0284c7',
+  sectionAccentAlt:'#f59e0b',
+  sectionIcon:'✦',
+  rankChipBg:'rgba(11, 34, 64, 0.88)',
+  kpiBg:'rgba(248, 252, 255, 0.93)',
+  kpiBorder:'rgba(56, 189, 248, 0.40)',
+  watermark:'SUN',
+  scoreNormal:'#0b2240',
+  footerInk:'#24456b',
+  isDark:false
+ },
+ new:{
+  id:'new',
+  name:'NEW',
+  badge:'NEW',
+  bgStops:['#daf7ff','#f1fcff','#fafdff','#f4ffea','#daf6ff'],
+  glowA:'rgba(0, 180, 216, 0.26)',
+  glowB:'rgba(183, 230, 0, 0.24)',
+  glowC:'rgba(250, 204, 21, 0.22)',
+  gridColor:'rgba(0, 168, 212, 0.14)',
+  stripeColor:'rgba(255, 255, 255, 0.54)',
+  accentBar:['#00b4d8','#02d3ff','#b7e600','#facc15','#00b4d8'],
+  ink:'#0c2238',
+  inkSub:'#2b4a66',
+  inkMuted:'#52708a',
+  pillBg:'rgba(250, 254, 255, 0.94)',
+  pillBorder:'rgba(0, 180, 216, 0.48)',
+  pillText:'#0c2238',
+  cardBg:'rgba(252, 255, 255, 0.94)',
+  cardBgTop:'rgba(255, 255, 255, 0.99)',
+  cardBorder:'rgba(0, 174, 212, 0.44)',
+  cardShadow:'rgba(12, 34, 56, 0.12)',
+  cardDivider:'rgba(0, 168, 206, 0.26)',
+  sectionBg:'rgba(248, 254, 255, 0.92)',
+  sectionBorder:'rgba(0, 180, 216, 0.46)',
+  sectionAccent:'#0092b3',
+  sectionAccentAlt:'#92c400',
+  sectionIcon:'✦',
+  rankChipBg:'rgba(12, 34, 56, 0.88)',
+  kpiBg:'rgba(248, 254, 255, 0.92)',
+  kpiBorder:'rgba(0, 174, 212, 0.40)',
+  watermark:'NEW',
+  scoreNormal:'#0c2238',
+  footerInk:'#2b4a66',
+  isDark:false
+ },
+ paradiselost:{
+  id:'paradiselost',
+  name:'PARADISE LOST',
+  badge:'PARADISE LOST',
+  bgStops:['#141923','#1d2330','#181e2a','#221f32','#131822'],
+  glowA:'rgba(52, 245, 181, 0.22)',
+  glowB:'rgba(181, 124, 255, 0.24)',
+  glowC:'rgba(14, 165, 233, 0.18)',
+  gridColor:'rgba(52, 245, 181, 0.14)',
+  stripeColor:'rgba(181, 124, 255, 0.16)',
+  accentBar:['#34f5b5','#0ea5e9','#b57cff','#e6f028','#34f5b5'],
+  ink:'#f1faf9',
+  inkSub:'#b0cbd2',
+  inkMuted:'#86a5b2',
+  headerInk:'#f4fbfa',
+  headerSub:'#6efcd0',
+  pillBg:'rgba(18, 25, 36, 0.92)',
+  pillBorder:'rgba(72, 214, 172, 0.48)',
+  pillText:'#e6f7f4',
+  cardBg:'rgba(17, 23, 34, 0.92)',
+  cardBgTop:'rgba(26, 35, 50, 0.96)',
+  cardBorder:'rgba(72, 214, 172, 0.42)',
+  cardShadow:'rgba(0, 0, 0, 0.48)',
+  cardDivider:'rgba(114, 160, 182, 0.24)',
+  sectionBg:'rgba(18, 25, 37, 0.92)',
+  sectionBorder:'rgba(72, 214, 172, 0.46)',
+  sectionAccent:'#34f5b5',
+  sectionAccentAlt:'#b57cff',
+  sectionIcon:'◆',
+  rankChipBg:'rgba(11, 16, 25, 0.94)',
+  kpiBg:'rgba(18, 25, 37, 0.92)',
+  kpiBorder:'rgba(72, 214, 172, 0.40)',
+  watermark:'PL',
+  scoreNormal:'#eef8f7',
+  footerInk:'#d2ece8',
+  isDark:true
+ },
+ crystal:{
+  id:'crystal',
+  name:'CRYSTAL',
+  badge:'CRYSTAL',
+  bgStops:['#b7e9ff','#d6f4ff','#eef9ff','#e5e4ff','#cef7f3'],
+  glowA:'rgba(56, 189, 248, 0.28)',
+  glowB:'rgba(45, 212, 191, 0.24)',
+  glowC:'rgba(167, 139, 250, 0.20)',
+  gridColor:'rgba(255, 255, 255, 0.44)',
+  stripeColor:'rgba(255, 255, 255, 0.48)',
+  accentBar:['#2dd4bf','#38bdf8','#818cf8','#a78bfa','#2dd4bf'],
+  ink:'#102340',
+  inkSub:'#2a4a73',
+  inkMuted:'#4d6e96',
+  pillBg:'rgba(250, 254, 255, 0.92)',
+  pillBorder:'rgba(56, 189, 248, 0.50)',
+  pillText:'#0b4f78',
+  cardBg:'rgba(252, 254, 255, 0.94)',
+  cardBgTop:'rgba(255, 255, 255, 0.98)',
+  cardBorder:'rgba(56, 189, 248, 0.46)',
+  cardShadow:'rgba(16, 35, 64, 0.12)',
+  cardDivider:'rgba(56, 189, 248, 0.28)',
+  sectionBg:'rgba(248, 253, 255, 0.92)',
+  sectionBorder:'rgba(45, 212, 191, 0.48)',
+  sectionAccent:'#0284c7',
+  sectionAccentAlt:'#14b8a6',
+  sectionIcon:'❖',
+  rankChipBg:'rgba(16, 35, 64, 0.86)',
+  kpiBg:'rgba(248, 253, 255, 0.90)',
+  kpiBorder:'rgba(56, 189, 248, 0.42)',
+  watermark:'CRYS',
+  scoreNormal:'#102340',
+  footerInk:'#2a4a73',
+  isDark:false
+ },
+ amazon:{
+  id:'amazon',
+  name:'AMAZON',
+  badge:'AMAZON',
+  bgStops:['#e6fdf3','#c8f6e2','#a2eccb','#e8fae8','#f6f9d2'],
+  glowA:'rgba(16, 185, 129, 0.24)',
+  glowB:'rgba(250, 204, 21, 0.24)',
+  glowC:'rgba(20, 184, 166, 0.20)',
+  gridColor:'rgba(16, 185, 129, 0.16)',
+  stripeColor:'rgba(255, 255, 255, 0.44)',
+  accentBar:['#10b981','#14b8a6','#84cc16','#facc15','#059669'],
+  ink:'#0e2b20',
+  inkSub:'#2b5443',
+  inkMuted:'#4b7362',
+  headerInk:'#0b241b',
+  headerSub:'#047857',
+  pillBg:'rgba(248, 255, 251, 0.92)',
+  pillBorder:'rgba(16, 185, 129, 0.48)',
+  pillText:'#065f46',
+  cardBg:'rgba(248, 255, 251, 0.94)',
+  cardBgTop:'rgba(255, 255, 253, 0.98)',
+  cardBorder:'rgba(16, 185, 129, 0.44)',
+  cardShadow:'rgba(10, 62, 42, 0.13)',
+  cardDivider:'rgba(16, 185, 129, 0.28)',
+  sectionBg:'rgba(246, 254, 250, 0.92)',
+  sectionBorder:'rgba(16, 185, 129, 0.46)',
+  sectionAccent:'#059669',
+  sectionAccentAlt:'#eab308',
+  sectionIcon:'✦',
+  rankChipBg:'rgba(14, 43, 32, 0.86)',
+  kpiBg:'rgba(246, 254, 250, 0.90)',
+  kpiBorder:'rgba(16, 185, 129, 0.40)',
+  watermark:'AMZ',
+  scoreNormal:'#0e2b20',
+  footerInk:'#2b5443',
+  isDark:false
+ },
+ star:{
+  id:'star',
+  name:'STAR',
+  badge:'STAR',
+  bgStops:['#1c0b14','#140d20','#120f24','#240e1c','#0d0916'],
+  glowA:'rgba(251, 191, 36, 0.24)',
+  glowB:'rgba(225, 29, 72, 0.24)',
+  glowC:'rgba(56, 189, 248, 0.18)',
+  gridColor:'rgba(251, 191, 36, 0.14)',
+  stripeColor:'rgba(244, 63, 94, 0.16)',
+  accentBar:['#e11d48','#fbbf24','#fde047','#38bdf8','#fbbf24'],
+  ink:'#fff8ec',
+  inkSub:'#e6d8c5',
+  inkMuted:'#b8a9be',
+  headerInk:'#fff8ec',
+  headerSub:'#fbbf24',
+  pillBg:'rgba(28, 11, 20, 0.92)',
+  pillBorder:'rgba(251, 191, 36, 0.50)',
+  pillText:'#fef3c7',
+  cardBg:'rgba(22, 13, 28, 0.92)',
+  cardBgTop:'rgba(34, 17, 34, 0.96)',
+  cardBorder:'rgba(251, 191, 36, 0.44)',
+  cardShadow:'rgba(0, 0, 0, 0.54)',
+  cardDivider:'rgba(251, 191, 36, 0.24)',
+  sectionBg:'rgba(26, 12, 24, 0.92)',
+  sectionBorder:'rgba(251, 191, 36, 0.48)',
+  sectionAccent:'#fbbf24',
+  sectionAccentAlt:'#f43f5e',
+  sectionIcon:'★',
+  rankChipBg:'rgba(18, 9, 18, 0.94)',
+  kpiBg:'rgba(26, 14, 28, 0.92)',
+  kpiBorder:'rgba(251, 191, 36, 0.42)',
+  watermark:'STAR',
+  scoreNormal:'#fff8ec',
+  footerInk:'#f3e2c6',
+  isDark:true
+ },
+ air:{
+  id:'air',
+  name:'AIR',
+  badge:'AIR',
+  bgStops:['#d8f3ff','#eefaff','#ffffff','#fdf2f8','#e0f5ff'],
+  glowA:'rgba(56, 189, 248, 0.26)',
+  glowB:'rgba(236, 72, 153, 0.20)',
+  glowC:'rgba(250, 204, 21, 0.20)',
+  gridColor:'rgba(56, 189, 248, 0.16)',
+  stripeColor:'rgba(255, 255, 255, 0.52)',
+  accentBar:['#0ea5e9','#38bdf8','#f472b6','#facc15','#0ea5e9'],
+  ink:'#0d2642',
+  inkSub:'#2b4e73',
+  inkMuted:'#567799',
+  pillBg:'rgba(255, 255, 255, 0.94)',
+  pillBorder:'rgba(56, 189, 248, 0.48)',
+  pillText:'#0369a1',
+  cardBg:'rgba(255, 255, 255, 0.95)',
+  cardBgTop:'rgba(255, 255, 255, 0.99)',
+  cardBorder:'rgba(56, 189, 248, 0.42)',
+  cardShadow:'rgba(13, 38, 66, 0.12)',
+  cardDivider:'rgba(56, 189, 248, 0.24)',
+  sectionBg:'rgba(255, 255, 255, 0.93)',
+  sectionBorder:'rgba(56, 189, 248, 0.46)',
+  sectionAccent:'#0284c7',
+  sectionAccentAlt:'#ec4899',
+  sectionIcon:'✦',
+  rankChipBg:'rgba(13, 38, 66, 0.88)',
+  kpiBg:'rgba(248, 253, 255, 0.93)',
+  kpiBorder:'rgba(56, 189, 248, 0.38)',
+  watermark:'AIR',
+  scoreNormal:'#0d2642',
+  footerInk:'#2b4e73',
+  isDark:false
+ },
+ origin:{
+  id:'origin',
+  name:'ORIGIN',
+  badge:'ORIGIN',
+  bgStops:['#1f1708','#2a0d16','#220a1c','#160a14','#120810'],
+  glowA:'rgba(250, 204, 21, 0.26)',
+  glowB:'rgba(244, 63, 142, 0.24)',
+  glowC:'rgba(225, 29, 116, 0.20)',
+  gridColor:'rgba(250, 204, 21, 0.14)',
+  stripeColor:'rgba(244, 63, 142, 0.16)',
+  accentBar:['#facc15','#fbbf24','#f43f8e','#e11d74','#facc15'],
+  ink:'#fffaf0',
+  inkSub:'#e8d9c8',
+  inkMuted:'#bda9be',
+  headerInk:'#fffaf0',
+  headerSub:'#facc15',
+  pillBg:'rgba(30, 12, 24, 0.92)',
+  pillBorder:'rgba(250, 204, 21, 0.50)',
+  pillText:'#fef9c3',
+  cardBg:'rgba(24, 11, 22, 0.92)',
+  cardBgTop:'rgba(36, 15, 30, 0.96)',
+  cardBorder:'rgba(250, 204, 21, 0.44)',
+  cardShadow:'rgba(0, 0, 0, 0.54)',
+  cardDivider:'rgba(250, 204, 21, 0.24)',
+  sectionBg:'rgba(28, 12, 24, 0.92)',
+  sectionBorder:'rgba(250, 204, 21, 0.48)',
+  sectionAccent:'#facc15',
+  sectionAccentAlt:'#f43f8e',
+  sectionIcon:'♪',
+  rankChipBg:'rgba(20, 9, 18, 0.94)',
+  kpiBg:'rgba(28, 13, 24, 0.92)',
+  kpiBorder:'rgba(250, 204, 21, 0.42)',
+  watermark:'ORI',
+  scoreNormal:'#fffaf0',
+  footerInk:'#f5e4c8',
+  isDark:true
+ }
+};
+const SHARE_EXPORT_THEME_ORDER142=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin'];
+
+function shareExportThemeSpec108(themeId){
+ return SHARE_EXPORT_THEMES108[themeId]||SHARE_EXPORT_THEMES108.xvx;
+}
+// Opaque variant for standalone images (bot replies, print): keeps the palette
+// but removes the translucent "glass" panels so nothing bleeds through.
+function shareExportSolidColor108(value){
+ const match=String(value||'').match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*[\d.]+\s*)?\)$/i);
+ if(!match)return value;
+ return 'rgb('+Math.round(Number(match[1]))+','+Math.round(Number(match[2]))+','+Math.round(Number(match[3]))+')';
+}
+function shareExportSolidTheme108(themeId){
+ const base=shareExportThemeSpec108(themeId),solid={...base};
+ for(const key of ['sectionBg','pillBg'])if(typeof solid[key]==='string')solid[key]=shareExportSolidColor108(solid[key]);
+ return solid;
+}
+function shareExportRegionLabel108(region){
+ return typeof regionDisplayLabel164==='function'?regionDisplayLabel164(region):(region==='cn'?'国服':region==='jp_all'?'日服（含删除曲）':region==='intl'?'国际服':'日服');
+}
+function shareExportNumber(value,digits=2){
+ return Number.isFinite(value)?opFixed(value,digits):'—';
+}
+function shareExportMean108(rows,divisor){
+ if(!rows||!rows.length)return null;
+ const denom=Math.max(1,Number(divisor)||rows.length);
+ const floorU=v=>typeof ratingUnits==='function'?ratingUnits(v):Math.floor(Math.max(0,Number(v)||0)*100+1e-7);
+ const units=rows.reduce((sum,r)=>sum+floorU(r.rating),0);
+ return units/(denom*100);
+}
+function shareExportSafeFilename(value){
+ const cleaned=String(value||'player').normalize('NFKC').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-').trim().slice(0,64);
+ return cleaned||'player';
+}
+function shareExportSelection(all,{active=false,mode='official',activeList=[],selection=null,version=24527,region='jp',customLimit=null}={}){
+ const lookup=new Map(all.filter(r=>!r.unmatched).map(r=>[chartKey(r),r]));
+ const hydrate=items=>[...new Map((items||[]).map(r=>[chartKey(r),lookup.get(chartKey(r))]).filter(([,r])=>r)).values()];
+ const scope=ratingScope(region,version),calculated=selection||bestSelection(all,null,scope.version,scope.newVersions);
+ if(mode==='mixed30'||mode==='mixed50'||(Number.isInteger(customLimit)&&customLimit>=1&&customLimit<=200&&mode!=='old30'&&mode!=='official')){const limit=Number.isInteger(customLimit)&&customLimit>=1&&customLimit<=200?customLimit:(mode==='mixed30'?30:50);const lbl=mode==='mixed30'?'全曲混合 B30':mode==='mixed50'?'全曲混合 B50':'全曲 B'+limit;return {custom:true,targetLimit:limit,label:lbl,groups:[{label:lbl,rows:hydrate(active?activeList:customBest(all,limit,scope.version)).slice(0,limit)}]};}
+ const old=hydrate(calculated.bests).slice(0,30),fresh=Number(version)<23000?[]:hydrate(calculated.new_bests).slice(0,20);
+ const allowed=active?new Set(activeList.map(chartKey)):null;
+ const filter=items=>allowed?items.filter(r=>allowed.has(chartKey(r))):items;
+ const oldOnly=mode==='old30';
+ return {custom:oldOnly&&!active,targetLimit:oldOnly?30:undefined,label:Number(version)<23000?'旧版 B30 参考':oldOnly?'OLD B30':'B30 + N20',
+  groups:[{label:'OLD BEST 30',rows:filter(old)},...((Number(version)<23000||oldOnly)?[]:[{label:'NEW BEST 20',rows:filter(fresh)}])]};
+}
+function shareExportModel(kind,hideCode=true,options={}){
+ const isConstTable=kind==='const-table';
+ if(!isConstTable&&(!current||current.empty))throw Error('请先选择有成绩的玩家档案');
+ const region=options.region||libraryRegion;
+ const version=Number(options.version||constantVersion),source=options.catalog||queryCatalog,mode=options.mode||rankingMode;
+ if(!source||source.meta?.queryKey!==region+':'+version)throw Error('所选定数尚未就绪，请重新生成');
+ const pref={...(typeof preferences==='function'?preferences():{})},merged=current&&!current.empty?effectiveScores():[],all=rowsForCharts(chartsForCatalog(source),merged,pref,version);
+ const active=!options.independent&&typeof bestRecordsView==='function'&&bestRecordsView()&&tab==='records';
+ const fittedMode209=typeof fittedModeNormalize209==='function'?fittedModeNormalize209(options.fittedMode):'';
+ const levelExportOpts143=kind==='level'?{playedOnly:Boolean(options.playedOnly),difficulties:Array.isArray(options.difficulties)?options.difficulties:null,constRange:options.constRange||null,fittedMode:fittedMode209,opContribOnly:Boolean(options.opContribOnly)}:null;
+ const selected=isConstTable?constTableSelection126(all,options.level,{overlayScores:Boolean(options.overlayScores),constRange:options.constRange||null,fittedMode:fittedMode209}):kind==='level'?levelExportSelection99(all,options.level,levelExportOpts143):shareExportSelection(all,{active,mode,activeList:active?list:[],version,region,customLimit:options.customLimit??null,ignoreCombo:!!options.ignoreCombo});
+ const scope=ratingScope(region,version),computed=profileRating(all,scope.version,scope.newVersions),metrics={rating:computed},op=calculateOP(all,true),value=computed.value;
+ const totalSelected=selected.groups.flatMap(g=>g.rows);
+ const meanDenom=selected.custom?(selected.targetLimit||Math.max(1,totalSelected.length)):(version<23000||(active&&mode==='old30')?30:50);
+ const rawMean=shareExportMean108(totalSelected,meanDenom);
+ const actualMean=totalSelected.length?shareExportMean108(totalSelected,totalSelected.length):null;
+ const isCustomB50=kind==='b50'&&Boolean(selected.custom);
+ const displayRating=isCustomB50?rawMean:value;
+ const tier=ratingTier(displayRating,version);
+ const displayRatingLabel=Number.isFinite(displayRating)?ratingLabel(displayRating,version):'未定';
+ const displayProfileRatingLabel=isCustomB50
+  ?(selected.fittedMode?('拟合分表 RATING ('+(typeof fittedModeLabel188==='function'?fittedModeLabel188(selected.fittedMode,true):selected.fittedMode)+')'):selected.combo?'自定义分表 RATING':'混合分表 RATING')
+  :(shareExportRegionLabel108(region)+'主页 RATING');
+ const oldGroup=selected.groups.find(g=>g.label.startsWith('OLD'));
+ const newGroup=selected.groups.find(g=>g.label.startsWith('NEW'));
+ const oldMean=oldGroup&&oldGroup.rows.length?shareExportMean108(oldGroup.rows,oldGroup.rows.length):null;
+ const newMean=newGroup&&newGroup.rows.length?shareExportMean108(newGroup.rows,newGroup.rows.length):null;
+ const hideLevel=leaderboardPreferences(siteUser?.preferences).hideLevel;
+ const level=!hideLevel&&current?.player?.level!=null?Number(current.player.level):NaN;
+ const stars=!hideLevel&&current?.player?.reborn_count!=null?Number(current.player.reborn_count):NaN;
+ const trophy=current&&!current.empty?selectedTrophy109(typeof trophyData!=='undefined'?trophyData:[],pref,current.player):null;
+ const chosenTheme=SHARE_EXPORT_THEME_ORDER142.includes(options.theme)?options.theme:(SHARE_EXPORT_THEME_ORDER142.includes(document.body.dataset.artTheme)?document.body.dataset.artTheme:'xvx');
+ const playedRows=all.filter(r=>r.played&&Number.isInteger(r.score));
+ const achievements={
+  total:all.length,
+  played:playedRows.length,
+  ajc:playedRows.filter(r=>r.score===1010000||r.full_combo==='alljusticecritical').length,
+  aj:playedRows.filter(r=>r.score===1010000||['alljustice','alljusticecritical'].includes(r.full_combo)).length,
+  fc:playedRows.filter(r=>r.score===1010000||['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)).length,
+  sssp:playedRows.filter(r=>r.score>=1009000).length,
+  sss:playedRows.filter(r=>r.score>=1007500).length
+ };
+ return {
+  played:all.filter(r=>r.played).length,
+  kind:isConstTable?'const-table':kind==='profile'?'profile':kind==='level'?'level':'b50',
+  ownerKey:current?.key||'guest',
+  name:current&&!current.empty?profilePlayerName():'DeepChuni',
+  hideCode,
+  friendCode:hideCode||!current?.player?'':String(current.player.friend_code||''),
+  avatar:current&&!current.empty?avatarHeadURL(pref):themeHeadURL('avatar-blue-whale-reference'),
+  board:pref.board||'none',
+  rating:displayRating,
+  profileRating:value,
+  ratingLabel:displayRatingLabel,
+  ratingTier:tier.id,
+  classEmblem:current?.player&&typeof playerClassEmblem120==='function'?playerClassEmblem120(current.player,pref):null,
+  ratingLegacy:!!metrics?.rating?.legacy,
+  selectionLegacy:version<23000,
+  profileRatingLabel:displayProfileRatingLabel,
+  op,
+  achievements,
+  region,
+  version,
+  versionName:versionLabel(CONSTANT_VERSIONS.find(v=>v.version===version)),
+  theme:chosenTheme,
+  demo:typeof isDemo==='function'&&current?isDemo(current):false,
+  rawLevel:Number.isInteger(level)&&level>=0?level:null,
+  rebornCount:Number.isInteger(stars)&&stars>=0?stars:null,
+  totalLevel:Number.isInteger(level)&&level>=0?(Number.isInteger(stars)&&stars>=0?stars*100:0)+level:null,
+  trophyName:trophy?.name||'',
+  trophyColor:typeof trophyColor==='function'?trophyColor(trophy):(trophy?.color||'normal'),
+  trophyArt:trophy?.art?themeURL(trophy.art):trophy?.id&&(trophy.color==='image'||/^(?:Spirit|Tribute|Legend) of /i.test(trophy.name||''))?'/game-art/trophy/'+Number(trophy.id):null,
+  ...selected,
+  oldMean,
+  newMean,
+  selectedMean:rawMean,
+  selectedActualMean:actualMean,
+  selectedCount:totalSelected.length,
+  filtered:!!(active&&b50Filtered),
+  date:new Date().toLocaleDateString('zh-CN')
+ };
+}
+function shareExportAssetURL(input){
+ if(typeof input!=='string'||!input)return null;
+ if(/^data:image\/(?:png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/i.test(input))return input;
+ try{const u=new URL(input,location.href);return u.origin===location.origin&&u.protocol===location.protocol?u.href:null;}catch{return null;}
+}
+async function shareExportImage(input,timeout=8000,signal){
+ const url=shareExportAssetURL(input);if(!url)return null;
+ return new Promise(resolve=>{const image=new Image();let done=false;
+  const abort=()=>finish(null);
+  const finish=value=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);image.onload=null;image.onerror=null;if(!value)image.src='';resolve(value);};
+  const timer=setTimeout(()=>finish(null),Math.max(10,timeout));
+  if(signal?.aborted){finish(null);return;}signal?.addEventListener('abort',abort,{once:true});
+  image.decoding='async';image.onload=()=>{if(!image.naturalWidth||!image.naturalHeight){finish(null);return;}if(typeof image.decode==='function')image.decode().then(()=>finish(image),()=>finish(null));else finish(image);};image.onerror=()=>finish(null);image.src=url;
+ });
+}
+async function shareExportJackets103(){
+ if(typeof fetch!=='function')return {};
+ if(!shareExportManifest103)shareExportManifest103=(async()=>{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
+  try{const response=await fetch('/api/jackets/manifest?v=103',{cache:'force-cache',signal:controller.signal});if(!response.ok)throw Error('manifest unavailable');const data=await response.json();return Object.fromEntries(Object.entries(data.files||{}).filter(([,url])=>/^\/_jackets\/[a-f0-9]{64}\.webp$/.test(url)));}
+  finally{clearTimeout(timer);}
+ })().catch(()=>{shareExportManifest103=null;return {};});
+ return shareExportManifest103;
+}
+async function shareExportLoadAssets(model,onProgress=()=>{},signal){
+ const manifest=model.kind==='b50'||model.kind==='level'||model.kind==='const-table'?await shareExportJackets103():{};
+ const urls=[
+  ['background','/theme/art-'+model.theme+'-pc'],
+  ['logo','/theme/art-'+model.theme+'-logo'],
+  ...(model.kind==='const-table'?[]:[['avatar',model.avatar]])
+ ];
+ if(model.theme==='xvx'){
+  urls.push(['xvxGlobe','/theme/art-xverse-rings']);
+ }else if(model.theme==='paradiselost'){
+  urls.push(['plInk','/theme/art-paradiselost-ink'],['plLines','/theme/art-paradiselost-lines']);
+ }else if(model.theme==='mate'){
+  urls.push(['mateFloat','/theme/art-mate-float'],['mateBubbles','/theme/art-mate-bubbles']);
+ }else{
+  urls.push(['layer1','/theme/art-'+model.theme+'-layer1'],['layer2','/theme/art-'+model.theme+'-layer2']);
+ }
+ if(model.kind!=='const-table'){
+  if(model.trophyArt)urls.push(['trophy',model.trophyArt]);
+  if(model.classEmblem?.base)urls.push(['ceBase','/theme/class-emblem-base-'+model.classEmblem.base]);
+  if(model.classEmblem?.medal)urls.push(['ceMedal','/theme/class-emblem-medal-'+model.classEmblem.medal]);
+ }
+ if(model.kind==='b50'){
+  const allRows=model.groups.flatMap(g=>g.rows);
+  const rankSet=new Set(),lampSet=new Set();
+  for(const r of allRows){
+   const id=r.jacket||r.id,fallback='/jacket/'+id+'?v=103';
+   urls.push(['jacket:'+chartKey(r),manifest[id]||fallback,fallback]);
+   const rk=typeof rankOf==='function'?rankOf(r):'';
+   if(rk)rankSet.add(rk);
+   const fcKey=r.score===1010000?'alljusticecritical':r.full_combo;
+   if(fcKey&&['fullcombo','alljustice','alljusticecritical'].includes(fcKey))lampSet.add(fcKey);
+  }
+  for(const rk of rankSet)urls.push(['rank:'+rk,'/asset/music_rank_'+encodeURIComponent(rk)]);
+  for(const lp of lampSet)urls.push(['lamp:'+lp,'/asset/music_icon_'+encodeURIComponent(lp)]);
+ }else if(model.kind==='level'||model.kind==='const-table'){
+  const rankSet=new Set(),lampSet=new Set();
+  for(const r of model.groups.flatMap(g=>g.rows)){
+   const id=r.jacket||r.id,fallback='/jacket/'+id+'?v=103';
+   urls.push(['jacket:'+chartKey(r),manifest[id]||fallback,fallback]);
+   if(model.kind!=='level'&&!model.overlayScores)continue;
+   if(r.played===false||!Number.isInteger(r.score))continue;
+   const rk=typeof rankOf==='function'?rankOf(r):'';
+   if(rk)rankSet.add(rk);
+   const fcKey=r.score===1010000?'alljusticecritical':r.full_combo;
+   if(fcKey&&['fullcombo','alljustice','alljusticecritical'].includes(fcKey))lampSet.add(fcKey);
+  }
+  for(const rk of rankSet)urls.push(['rank:'+rk,'/asset/music_rank_'+encodeURIComponent(rk)]);
+  for(const lp of lampSet)urls.push(['lamp:'+lp,'/asset/music_icon_'+encodeURIComponent(lp)]);
+ }else if(model.kind==='profile'){
+  urls.push(
+   ['rank:sssp','/asset/music_rank_sssp'],
+   ['lamp:alljusticecritical','/asset/music_icon_alljusticecritical'],
+   ['lamp:alljustice','/asset/music_icon_alljustice'],
+   ['lamp:fullcombo','/asset/music_icon_fullcombo']
+  );
+ }
+ const byURL=new Map();for(const [key,url,fallback]of urls){if(!url)continue;if(!byURL.has(url))byURL.set(url,{keys:[],fallback});byURL.get(url).keys.push(key);}
+ const unique=[...byURL],images=new Map();let cursor=0,completed=0;
+ const deadline=model.qqImage?Date.now()+(unique.length>80?15000:10500):Infinity;
+ const imageFor=(url,timeout)=>{
+  const remaining=deadline-Date.now();
+  return remaining>0?shareExportImage(url,Math.min(timeout,remaining),signal):null;
+ };
+ const check=()=>{if(signal?.aborted)throw new DOMException('已取消图片生成','AbortError');};
+ const worker=async()=>{while(cursor<unique.length){check();const [url,{keys,fallback}]=unique[cursor++];let image=await imageFor(url,model.qqImage?2400:8000);check();
+  if(!image){const retry=fallback&&fallback!==url?fallback:url.startsWith('/')?url+(url.includes('?')?'&':'?')+'exportRetry103=1':url;image=await imageFor(retry,model.qqImage?2000:12000);check();}
+  for(const key of keys)images.set(key,image);onProgress(++completed,unique.length);
+ }};
+ const fonts=document.fonts?.ready;
+ await Promise.all([Promise.all(Array.from({length:Math.min(model.qqImage?18:6,unique.length)},worker)),fonts?Promise.race([fonts,new Promise(resolve=>setTimeout(resolve,2000))]):Promise.resolve()]);check();
+ images.missingJackets103=[...images].filter(([key,value])=>key.startsWith('jacket:')&&!value).map(([key])=>key);
+ return images;
+}
+function shareCanvasRound(ctx,x,y,w,h,r=18){
+ ctx.beginPath();if(typeof ctx.roundRect==='function')ctx.roundRect(x,y,w,h,r);else{const k=Math.min(r,w/2,h/2);ctx.moveTo(x+k,y);ctx.arcTo(x+w,y,x+w,y+h,k);ctx.arcTo(x+w,y+h,x,y+h,k);ctx.arcTo(x,y+h,x,y,k);ctx.arcTo(x,y,x+w,y,k);ctx.closePath();}
+}
+function shareCanvasFont108(size=24,weight=600){
+ return weight+' '+size+'px ChuniJP,Hind,"Noto Sans JP","Noto Sans CJK JP","PingFang SC","Microsoft YaHei",sans-serif';
+}
+function shareCanvasText(ctx,value,x,y,maxWidth,size=24,color='#302b47',weight=600){
+ ctx.font=shareCanvasFont108(size,weight);ctx.fillStyle=color;
+ let s=String(value??'');if(Number.isFinite(maxWidth)&&ctx.measureText(s).width>maxWidth){while(s.length&&ctx.measureText(s+'…').width>maxWidth)s=s.slice(0,-1);s+='…';}
+ ctx.fillText(s,x,y);
+}
+function shareCanvasWrappedText108(ctx,value,x,y,maxWidth,lineHeight,maxLines=2,size=16,color='#231a3a',weight=800){
+ ctx.font=shareCanvasFont108(size,weight);ctx.fillStyle=color;
+ const raw=String(value??'').trim();
+ if(!raw)return 0;
+ const isLatin=ch=>/[A-Za-z0-9''-]/.test(ch);
+ const lines=[];let pos=0;
+ while(pos<raw.length&&lines.length<maxLines){
+  const isLast=lines.length+1>=maxLines;
+  let line='';let end=pos;
+  while(end<raw.length){
+   const test=line+raw[end];
+   if(ctx.measureText(test).width>maxWidth&&line.length){break;}
+   line=test;end++;
+  }
+  if(end<raw.length){
+   if(isLast){
+    while(line.length&&ctx.measureText(line.trimEnd()+'…').width>maxWidth)line=line.slice(0,-1);
+    lines.push(line.trimEnd()+'…');
+    break;
+   }
+   // If splitting inside an English/Latin word, back up to the nearest space or hyphen in the second half of the line
+   if(isLatin(raw[end-1])&&isLatin(raw[end])){
+    const cutIdx=Math.max(line.lastIndexOf(' '),line.lastIndexOf('-'));
+    if(cutIdx>Math.floor(line.length*0.42)){
+     const keepHyphen=line[cutIdx]==='-';
+     const nextEnd=pos+cutIdx+(keepHyphen?1:0);
+     line=line.slice(0,cutIdx+(keepHyphen?1:0)).trimEnd();
+     end=nextEnd;
+    }
+   }
+   lines.push(line.trimEnd());
+   while(end<raw.length&&raw[end]===' ')end++;
+   pos=end;
+  }else{
+   lines.push(line.trimEnd());
+   pos=end;
+  }
+ }
+ lines.forEach((txt,idx)=>ctx.fillText(txt,x,y+idx*lineHeight));
+ return lines.length;
+}
+const SHARE_CANVAS_MAX_PIXELS197=14800000;
+const SHARE_CANVAS_MAX_DIM197=15600;
+function isCopyrightSafe197(){
+ return typeof document!=='undefined'&&document.documentElement?.dataset?.copyrightSafe==='1';
+}
+function releaseCanvasVram197(canvas){
+ if(!canvas)return;
+ try{
+  const w=canvas.width,h=canvas.height;
+  if(w>0&&h>0){const c=canvas.getContext('2d');if(c)c.clearRect(0,0,w,h);}
+  canvas.width=0;canvas.height=0;
+ }catch{}
+}
+function fitCanvasPixels197(logicalW,logicalH,requestedW=logicalW,maxArea=SHARE_CANVAS_MAX_PIXELS197,maxDim=SHARE_CANVAS_MAX_DIM197){
+ const lw=Math.max(1,Number(logicalW)||1),lh=Math.max(1,Number(logicalH)||1);
+ const reqScale=Math.min(1,(Number(requestedW)||lw)/lw);
+ let scale=Math.min(reqScale,maxDim/lw,maxDim/lh,Math.sqrt(maxArea/(lw*lh)));
+ let w=Math.max(1,Math.floor(lw*scale));
+ let h=Math.max(1,Math.floor(lh*scale));
+ while(w*h>15000000&&(w>1||h>1)){
+  scale*=0.985;
+  w=Math.max(1,Math.floor(lw*scale));
+  h=Math.max(1,Math.floor(lh*scale));
+ }
+ return {width:w,height:h,scale:w/lw};
+}
+function canvasToInAppDataUrl197(canvas){
+ try{
+  const jpg=canvas.toDataURL('image/jpeg',0.92);
+  if(jpg&&jpg.startsWith('data:image/jpeg'))return jpg;
+ }catch{}
+ return canvas.toDataURL('image/png');
+}
+function shareCanvasImage(ctx,img,x,y,w,h,cover=true,radius=12){
+ ctx.save();shareCanvasRound(ctx,x,y,w,h,radius);ctx.clip();
+ if(!isCopyrightSafe197()&&img&&img.naturalWidth&&img.naturalHeight){
+  const scale=cover?Math.max(w/img.naturalWidth,h/img.naturalHeight):Math.min(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*scale,ih=img.naturalHeight*scale;
+  ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
+ }else{
+  ctx.fillStyle='#2b2438';ctx.fillRect(x,y,w,h);ctx.fillStyle='#3d344d';ctx.beginPath();ctx.arc(x+w/2,y+h/2,w*0.38,0,Math.PI*2);ctx.fill();ctx.fillStyle='#7e6b99';ctx.beginPath();ctx.arc(x+w/2,y+h/2,w*0.14,0,Math.PI*2);ctx.fill();ctx.fillStyle='#2b2438';ctx.beginPath();ctx.arc(x+w/2,y+h/2,w*0.05,0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
+}
+function shareCanvasImageContain108(ctx,img,x,y,maxW,maxH,alignX=0.5,alignY=0.5){
+ const iw=img?.naturalWidth||img?.width||0,ih=img?.naturalHeight||img?.height||0;
+ if(!img||!iw||!ih)return {w:0,h:0,x,y};
+ const scale=Math.min(maxW/iw,maxH/ih);
+ const dw=iw*scale,dh=ih*scale;
+ const dx=x+(maxW-dw)*alignX,dy=y+(maxH-dh)*alignY;
+ ctx.drawImage(img,dx,dy,dw,dh);
+ return {w:dw,h:dh,x:dx,y:dy};
+}
+function shareCanvasPill108(ctx,text,x,y,opts={}){
+ const size=opts.size||16,weight=opts.weight||800,padX=opts.padX||14,h=opts.height||32,r=opts.radius??(h/2);
+ ctx.save();
+ ctx.font=shareCanvasFont108(size,weight);
+ const tw=Math.min(opts.maxWidth||600,ctx.measureText(String(text)).width);
+ const w=Math.max(opts.minWidth||0,Math.ceil(tw+padX*2));
+ const drawX=opts.align==='right'?x-w:opts.align==='center'?x-w/2:x;
+ if(opts.shadow){ctx.shadowColor=opts.shadow;ctx.shadowBlur=10;ctx.shadowOffsetY=3;}
+ ctx.fillStyle=opts.bg||'rgba(255,255,255,0.88)';
+ shareCanvasRound(ctx,drawX,y,w,h,r);ctx.fill();
+ ctx.shadowColor='transparent';
+ if(opts.border){ctx.strokeStyle=opts.border;ctx.lineWidth=opts.borderWidth||1.5;ctx.stroke();}
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ shareCanvasText(ctx,text,drawX+w/2,y+h/2+1,w-padX*1.4,size,opts.color||'#302b47',weight);
+ ctx.restore();
+ return {x:drawX,y,w,h};
+}
+function shareCanvasRatingColor(ctx,value,x,y,width,dark=false,version=null){
+ const v=Number(value),ver=Number(version);
+ const isPL=Number.isFinite(ver)&&ver>0&&ver<20000;
+ let colors;
+ if(isPL){
+  colors=dark
+   ?(v>=15?['#ff5ca8','#ffe055','#34f5b5','#47d7ff','#c28bff']:v>=14.5?['#ffe89a','#fff7d4','#e5b84b']:v>=14?['#fbbf24','#fef08a','#f59e0b']:v>=13?['#cbd5e1','#f8fafc','#94a3b8']:v>=12?['#fdba74','#fed7aa','#ea580c']:v>=10?['#d8b4fe','#c084fc']:v>=7?['#fca5a5','#f87171']:v>=4?['#fdba74','#fb923c']:['#6ee7b7','#34d399'])
+   :(v>=15?['#d6287d','#d48a0c','#119874','#1880c8','#7a3ec4']:v>=14.5?['#94742a','#d9b65c','#7e6020']:v>=14?['#b88212','#e5b738','#9e6d0a']:v>=13?['#64748b','#94a3b8','#475569']:v>=12?['#b45309','#d97706','#92400e']:v>=10?['#7e22ce','#a855f7']:v>=7?['#dc2626','#ef4444']:v>=4?['#ea580c','#f97316']:['#16a34a','#22c55e']);
+ }else{
+  colors=dark
+   ?(v>=17?['#ff5ca8','#ffe055','#34f5b5','#47d7ff','#c28bff']:v>=16?['#f0a4d8','#ffe082','#7ef2d4','#8fd8ff','#cbb4ff']:v>=15.25?['#ffe082','#fff4ba','#eab308']:v>=14.5?['#fbbf24','#fef08a','#f59e0b']:v>=13.25?['#cbd5e1','#f8fafc','#94a3b8']:v>=12?['#fdba74','#fed7aa','#ea580c']:v>=10?['#d8b4fe','#c084fc']:v>=7?['#fca5a5','#f87171']:v>=4?['#fdba74','#fb923c']:['#6ee7b7','#34d399'])
+   :(v>=17?['#d42e80','#c98810','#129674','#1f82c4','#7a43be']:v>=16?['#ba7ea6','#b89b54','#6aa899','#7b9dc4','#9b84bf']:v>=15.25?['#8c6f28','#d4b45c','#7a6020']:v>=14.5?['#b88212','#e5b738','#9e6d0a']:v>=13.25?['#64748b','#94a3b8','#475569']:v>=12?['#b45309','#d97706','#92400e']:v>=10?['#7e22ce','#a855f7']:v>=7?['#dc2626','#ef4444']:v>=4?['#ea580c','#f97316']:['#16a34a','#22c55e']);
+ }
+ const g=ctx.createLinearGradient(x,y,x+width,y);colors.forEach((c,i)=>g.addColorStop(i/Math.max(1,colors.length-1),c));return g;
+}
+function shareCanvasScoreColor108(ctx,score,x,y,width,theme){
+ if(!Number.isFinite(score))return theme.inkMuted;
+ const dark=!!theme?.isDark;
+ if(score===1010000){
+  const g=ctx.createLinearGradient(x,y,x+width,y);
+  (dark?['#ff5ca8','#ffe45e','#34f5b5','#47d7ff','#c28bff']:['#e11d74','#f59e0b','#10b981','#0284c7','#7c3aed']).forEach((c,i)=>g.addColorStop(i/4,c));
+  return g;
+ }
+ if(score>=1009000){
+  const g=ctx.createLinearGradient(x,y,x+width,y);
+  (dark?['#f472b6','#fde047','#34f5b5','#38bdf8','#c084fc']:['#c026d3','#d97706','#0ea5e9','#7c3aed']).forEach((c,i,a)=>g.addColorStop(i/(a.length-1),c));
+  return g;
+ }
+ if(score>=1007500){
+  const g=ctx.createLinearGradient(x,y,x+width,y);
+  (dark?['#fbbf24','#fff29c','#f59e0b']:['#9a5b08','#d99b18','#a8690c']).forEach((c,i)=>g.addColorStop(i/2,c));
+  return g;
+ }
+ return theme.scoreNormal;
+}
+function shareCanvasThemeBackdrop108(ctx,themeId,images,width,height,opaque=false){
+ const t=shareExportThemeSpec108(themeId);
+ // 1. Rich multi-stop diagonal theme base gradient
+ const bg=ctx.createLinearGradient(0,0,width*0.72,height);
+ t.bgStops.forEach((c,i)=>bg.addColorStop(i/(t.bgStops.length-1),c));
+ ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+
+ // 2. Atmospheric ambient radial glows down the poster body
+ const drawGlow=(cx,cy,rad,color)=>{
+  const rg=ctx.createRadialGradient(cx,cy,10,cx,cy,rad);
+  rg.addColorStop(0,color);rg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=rg;ctx.fillRect(cx-rad,cy-rad,rad*2,rad*2);
+ };
+ drawGlow(width*0.14,height*0.16,width*0.42,t.glowA);
+ drawGlow(width*0.88,height*0.48,width*0.46,t.glowB);
+ drawGlow(width*0.20,height*0.82,width*0.44,t.glowC);
+
+ // 3. Official SEGA theme backdrop at top with silky alpha-masked fade (zero hard seam!)
+ const safeArt197=isCopyrightSafe197();
+ const artwork=safeArt197?null:images.get('background');
+ if(artwork&&artwork.naturalWidth&&artwork.naturalHeight){
+  const topH=Math.min(height,Math.round(width*(artwork.naturalHeight/artwork.naturalWidth)));
+  const alpha=opaque?1:(themeId==='mate'?0.76:0.80);
+  if(height>topH){
+   const tmp=document.createElement('canvas');tmp.width=width;tmp.height=topH;
+   const tctx=tmp.getContext('2d');
+   try{
+    if(tctx){
+     tctx.drawImage(artwork,0,0,width,topH);
+     tctx.globalCompositeOperation='destination-in';
+     const mask=tctx.createLinearGradient(0,0,0,topH);
+     mask.addColorStop(0,'rgba(0,0,0,1)');
+     mask.addColorStop(0.62,'rgba(0,0,0,0.92)');
+     mask.addColorStop(1,'rgba(0,0,0,0)');
+     tctx.fillStyle=mask;tctx.fillRect(0,0,width,topH);
+     ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(tmp,0,0,width,topH);ctx.restore();
+    }else{
+     ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(artwork,0,0,width,topH);ctx.restore();
+    }
+   }finally{releaseCanvasVram197(tmp);}
+  }else{
+   ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(artwork,0,0,width,topH);ctx.restore();
+  }
+ }
+
+ if(themeId==='xvx'){
+  // Crystalline coordinate grid + prismatic diagonal light rays
+  ctx.save();
+  ctx.strokeStyle=t.gridColor;ctx.lineWidth=1;
+  for(let gx=0;gx<=width;gx+=64){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,height);ctx.stroke();}
+  for(let gy=0;gy<=height;gy+=64){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(width,gy);ctx.stroke();}
+  ctx.strokeStyle=t.stripeColor;ctx.lineWidth=2;
+  for(let i=-2;i<12;i++){
+   const sx=i*220-160;
+   ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx+height*0.26,height);ctx.stroke();
+  }
+  ctx.restore();
+
+  // Official X-VERSE-X prismatic corner laser beams (top-right, exact aspect ratio)
+  const corner=images.get('xvxCorner');
+  if(corner&&corner.naturalWidth&&corner.naturalHeight){
+   const cw=Math.min(width*0.64,corner.naturalWidth);
+   const ch=cw*(corner.naturalHeight/corner.naturalWidth);
+   ctx.save();ctx.globalAlpha=0.88;
+   ctx.drawImage(corner,width-cw,0,cw,ch);
+   ctx.restore();
+  }
+
+  // Official X-VERSE-X glowing crystal globe accents (bottom-left & mid-right echo)
+  const globe=images.get('xvxGlobe');
+  if(globe&&globe.naturalWidth&&globe.naturalHeight){
+   ctx.save();ctx.globalAlpha=0.44;
+   const g1=Math.round(width*0.31);
+   ctx.drawImage(globe,-g1*0.24,height-g1*0.76,g1,g1);
+   if(height>1450){
+    ctx.globalAlpha=0.28;
+    const g2=Math.round(width*0.25);
+    ctx.drawImage(globe,width-g2*0.66,Math.round(height*0.44),g2,g2);
+   }
+   ctx.restore();
+  }
+
+  // Top & bottom prismatic hairline trim
+  const drawPrismTrim=(ty,th)=>{
+   const pg=ctx.createLinearGradient(0,ty,width,ty);
+   t.accentBar.forEach((c,i)=>pg.addColorStop(i/(t.accentBar.length-1),c));
+   ctx.fillStyle=pg;ctx.fillRect(0,ty,width,th);
+  };
+  drawPrismTrim(0,7);
+  drawPrismTrim(height-7,7);
+ }else if(themeId==='paradiselost'){
+  // PARADISE LOST Cyber-Glitch Backdrop: extend tiled backdrop vertically + official ink & spray-paint lines
+  if(artwork&&artwork.naturalWidth&&artwork.naturalHeight){
+   const tileH=Math.round(width*(artwork.naturalHeight/artwork.naturalWidth));
+   if(height>tileH){
+    ctx.save();ctx.globalAlpha=0.58;
+    for(let ty=tileH-140;ty<height;ty+=Math.max(400,tileH-180)){
+     ctx.drawImage(artwork,0,ty,width,tileH);
+    }
+    ctx.restore();
+   }
+  }
+  const plInk=images.get('plInk');
+  if(plInk&&plInk.naturalWidth&&plInk.naturalHeight){
+   const ih=Math.round(width*(plInk.naturalHeight/plInk.naturalWidth));
+   ctx.save();ctx.globalAlpha=0.72;
+   ctx.drawImage(plInk,0,0,width,ih);
+   if(height>1450){
+    ctx.globalAlpha=0.52;
+    ctx.drawImage(plInk,0,Math.max(ih*0.55,height-ih),width,ih);
+   }
+   ctx.restore();
+  }
+  const plLines=images.get('plLines');
+  if(plLines&&plLines.naturalWidth&&plLines.naturalHeight){
+   const lh=Math.round(width*(plLines.naturalHeight/plLines.naturalWidth));
+   ctx.save();ctx.globalAlpha=0.76;
+   ctx.drawImage(plLines,0,24,width,lh);
+   if(height>1450){
+    ctx.globalAlpha=0.55;
+    ctx.drawImage(plLines,0,Math.max(lh*0.65,height-lh-32),width,lh);
+   }
+   ctx.restore();
+  }
+  // Top & bottom PARADISE LOST neon trim
+  const drawPlTrim=(ty,th)=>{
+   const pg=ctx.createLinearGradient(0,ty,width,ty);
+   t.accentBar.forEach((c,i)=>pg.addColorStop(i/(t.accentBar.length-1),c));
+   ctx.fillStyle=pg;ctx.fillRect(0,ty,width,th);
+  };
+  drawPlTrim(0,8);
+  drawPlTrim(height-8,8);
+ }else if(themeId==='mate'){
+  // MATE Pop-Art ambient diagonal sunlit bands + subtle halftone pop texture
+  ctx.save();
+  ctx.strokeStyle='rgba(255, 198, 60, 0.16)';ctx.lineWidth=26;
+  for(let i=-4;i<22;i++){
+   const sx=i*180;
+   ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx-height*0.28,height);ctx.stroke();
+  }
+  ctx.restore();
+
+  // Official MATE floating neon ribbons & pop clouds — top crop + bottom hazard stripe crop (natural aspect!)
+  const floatImg=images.get('mateFloat');
+  if(floatImg&&floatImg.naturalWidth&&floatImg.naturalHeight){
+   const nw=floatImg.naturalWidth,nh=floatImg.naturalHeight;
+   const scale=width/nw;
+   // Top ribbon crop (top 38% of art-mate-float, tucked sleekly along top edge so MATE logo pops crisply!)
+   const topSrcH=Math.round(nh*0.38);
+   const topDstH=Math.round(topSrcH*scale);
+   ctx.save();ctx.globalAlpha=0.88;
+   ctx.drawImage(floatImg,0,0,nw,topSrcH,0,-Math.round(62*scale),width,topDstH);
+   ctx.restore();
+   // Bottom hazard stripe & clouds crop (bottom 34% anchored flush to bottom)
+   const botSrcY=Math.round(nh*0.66);
+   const botSrcH=nh-botSrcY;
+   const botDstH=Math.round(botSrcH*scale);
+   ctx.save();ctx.globalAlpha=0.92;
+   ctx.drawImage(floatImg,0,botSrcY,nw,botSrcH,0,height-botDstH,width,botDstH);
+   ctx.restore();
+  }
+
+  // Official MATE 3D lightning bolts, stars & pop bubbles along outer margins
+  const bubbles=images.get('mateBubbles');
+  if(bubbles&&bubbles.naturalWidth&&bubbles.naturalHeight){
+   const bh=Math.round(width*(bubbles.naturalHeight/bubbles.naturalWidth));
+   ctx.save();ctx.globalAlpha=0.76;
+   ctx.drawImage(bubbles,0,36,width,bh);
+   if(height>1450){
+    ctx.globalAlpha=0.58;
+    ctx.drawImage(bubbles,0,Math.max(bh*0.65,height-bh-50),width,bh);
+   }
+   ctx.restore();
+  }
+ }else{
+  // Official legacy / new theme backdrop: luminous fine grid + diagonal shimmer + dual official art layers
+  if(t.isDark&&artwork&&artwork.naturalWidth&&artwork.naturalHeight){
+   const tileH=Math.round(width*(artwork.naturalHeight/artwork.naturalWidth));
+   if(height>tileH){
+    ctx.save();ctx.globalAlpha=0.46;
+    for(let ty=tileH-140;ty<height;ty+=Math.max(400,tileH-180)){
+     ctx.drawImage(artwork,0,ty,width,tileH);
+    }
+    ctx.restore();
+   }
+  }
+  ctx.save();
+  ctx.strokeStyle=t.gridColor;ctx.lineWidth=1;
+  for(let gx=0;gx<=width;gx+=72){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,height);ctx.stroke();}
+  for(let gy=0;gy<=height;gy+=72){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(width,gy);ctx.stroke();}
+  ctx.strokeStyle=t.stripeColor;ctx.lineWidth=1.8;
+  for(let i=-2;i<12;i++){
+   const sx=i*230-140;
+   ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx+height*0.24,height);ctx.stroke();
+  }
+  ctx.restore();
+
+  const l1=images.get('layer1');
+  if(l1&&l1.naturalWidth&&l1.naturalHeight){
+   const l1h=Math.round(width*(l1.naturalHeight/l1.naturalWidth));
+   ctx.save();ctx.globalAlpha=t.isDark?0.58:0.42;
+   ctx.drawImage(l1,0,0,width,l1h);
+   if(height>1450){
+    ctx.globalAlpha=t.isDark?0.42:0.30;
+    ctx.drawImage(l1,0,Math.max(l1h*0.55,height-l1h),width,l1h);
+   }
+   ctx.restore();
+  }
+  const l2=images.get('layer2');
+  if(l2&&l2.naturalWidth&&l2.naturalHeight){
+   const l2h=Math.round(width*(l2.naturalHeight/l2.naturalWidth));
+   ctx.save();ctx.globalAlpha=t.isDark?0.64:0.48;
+   ctx.drawImage(l2,0,18,width,l2h);
+   if(height>1450){
+    ctx.globalAlpha=t.isDark?0.46:0.34;
+    ctx.drawImage(l2,0,Math.max(l2h*0.62,height-l2h-24),width,l2h);
+   }
+   ctx.restore();
+  }
+
+  const drawAccentTrim=(ty,th)=>{
+   const pg=ctx.createLinearGradient(0,ty,width,ty);
+   t.accentBar.forEach((c,i)=>pg.addColorStop(i/(t.accentBar.length-1),c));
+   ctx.fillStyle=pg;ctx.fillRect(0,ty,width,th);
+  };
+  drawAccentTrim(0,7);
+  drawAccentTrim(height-7,7);
+ }
+}
+const SHARE_BOARD_STYLES108={
+ none:{
+  id:'none',label:'无底板',badge:'无底板',en:'STANDARD',
+  stops:['#ffffff','#f5f8fd','#ebf1fa'],
+  border:'#cbd5e1',ink:'#1e293b',muted:'#52627a',accent:'#0284c7',
+  cutDark:'rgba(148, 163, 184, 0.06)',cutBright:'rgba(255, 255, 255, 0.52)',
+  frostBg:'rgba(255, 255, 255, 0.62)',kpiBg:'rgba(255, 255, 255, 0.86)',
+  shadow:'rgba(30, 41, 59, 0.14)',pillBg:'rgba(255, 255, 255, 0.92)'
+ },
+ silver:{
+  id:'silver',label:'银底',badge:'银底',en:'SILVER',
+  stops:['#fafdff','#d2effd','#f4fbff','#a2dcf8','#e4f7ff'],
+  border:'#6eb9dc',ink:'#10354b',muted:'#285670',accent:'#0284c7',
+  cutDark:'rgba(56, 165, 214, 0.08)',cutBright:'rgba(255, 255, 255, 0.58)',
+  frostBg:'rgba(248, 253, 255, 0.42)',kpiBg:'rgba(255, 255, 255, 0.78)',
+  shadow:'rgba(56, 165, 214, 0.28)',pillBg:'rgba(248, 253, 255, 0.92)'
+ },
+ gold:{
+  id:'gold',label:'金底',badge:'金底',en:'GOLD',
+  stops:['#fffee8','#ffe46e','#fff9c8','#ffd038','#fff4ac'],
+  border:'#e4a914',ink:'#4a2d03',muted:'#70490c',accent:'#b45309',
+  cutDark:'rgba(217, 152, 12, 0.08)',cutBright:'rgba(255, 255, 255, 0.56)',
+  frostBg:'rgba(255, 254, 244, 0.40)',kpiBg:'rgba(255, 254, 246, 0.80)',
+  shadow:'rgba(224, 152, 12, 0.28)',pillBg:'rgba(255, 253, 238, 0.92)'
+ },
+ platina:{
+  id:'platina',label:'白金底',badge:'白金底',en:'PLATINA',
+  stops:['#ffffff','#fffaf0','#ffefc8','#fffdf7','#f2f8ff','#fff7df'],
+  border:'#dfc58a',ink:'#382a14',muted:'#665132',accent:'#9a6d18',
+  cutDark:'rgba(224, 242, 254, 0.34)',cutBright:'rgba(255, 255, 255, 0.78)',
+  frostBg:'rgba(255, 255, 255, 0.44)',kpiBg:'rgba(255, 255, 255, 0.82)',
+  shadow:'rgba(206, 172, 98, 0.26)',pillBg:'rgba(255, 255, 255, 0.94)'
+ },
+ rainbow:{
+  id:'rainbow',label:'虹底',badge:'虹底',en:'RAINBOW',
+  stops:['#ffdef9','#e0d4ff','#c4f0ff','#befce0','#fff7ba','#ffdce9'],
+  border:'#b49ef0',ink:'#241942',muted:'#4b3d70',accent:'#d91c7c',
+  cutDark:'rgba(139, 92, 246, 0.07)',cutBright:'rgba(255, 255, 255, 0.62)',
+  frostBg:'rgba(255, 255, 255, 0.42)',kpiBg:'rgba(255, 255, 255, 0.80)',
+  shadow:'rgba(154, 122, 232, 0.28)',pillBg:'rgba(255, 255, 255, 0.92)'
+ }
+};
+function shareBoardSpec108(board,theme){
+ const ts=shareExportThemeSpec108(theme);
+ if((!board||board==='none')&&ts?.isDark){
+  if(ts.id==='star'){
+   return {
+    id:'none',label:'无底板',badge:'无底板',en:'STANDARD',isDark:true,
+    stops:['#22101d','#160e24','#24101f'],
+    border:'rgba(251, 191, 36, 0.56)',ink:'#fff8ec',muted:'#d8c5b4',accent:'#fbbf24',
+    cutDark:'rgba(0, 0, 0, 0.30)',cutBright:'rgba(251, 191, 36, 0.14)',
+    frostBg:'rgba(18, 9, 18, 0.68)',kpiBg:'rgba(26, 13, 26, 0.90)',
+    shadow:'rgba(0, 0, 0, 0.56)',pillBg:'rgba(24, 11, 22, 0.94)',
+    strokeColor:'rgba(251, 191, 36, 0.34)',avatarRim:'rgba(251, 191, 36, 0.56)',
+    specA:'rgba(251, 191, 36, 0.24)',specB:'rgba(244, 63, 94, 0.22)',
+    topGlint:'rgba(251, 191, 36, 0.16)',innerRim:'rgba(251, 191, 36, 0.26)'
+   };
+  }
+  return {
+   id:'none',label:'无底板',badge:'无底板',en:'STANDARD',isDark:true,
+   stops:['#1a2233','#131a27','#1d2538'],
+   border:'rgba(72, 214, 172, 0.52)',ink:'#f1faf9',muted:'#a4c2cb',accent:'#34f5b5',
+   cutDark:'rgba(0, 0, 0, 0.28)',cutBright:'rgba(52, 245, 181, 0.12)',
+   frostBg:'rgba(13, 18, 28, 0.68)',kpiBg:'rgba(20, 27, 40, 0.90)',
+   shadow:'rgba(0, 0, 0, 0.52)',pillBg:'rgba(18, 25, 37, 0.94)',
+   strokeColor:'rgba(72, 214, 172, 0.34)',avatarRim:'rgba(52, 245, 181, 0.56)',
+   specA:'rgba(52, 245, 181, 0.22)',specB:'rgba(181, 124, 255, 0.20)',
+   topGlint:'rgba(52, 245, 181, 0.16)',innerRim:'rgba(72, 214, 172, 0.26)'
+  };
+ }
+ return SHARE_BOARD_STYLES108[board]||SHARE_BOARD_STYLES108.none;
+}
+function shareCanvasBoard(ctx,model,x,y,w,h,radius=26){
+ const bs=shareBoardSpec108(model?.board,model?.theme);
+ const g=ctx.createLinearGradient(x,y,x+w,y+h*0.85);
+ bs.stops.forEach((c,i)=>g.addColorStop(i/(bs.stops.length-1),c));
+ ctx.save();
+ ctx.shadowColor=bs.shadow;
+ ctx.shadowBlur=28;ctx.shadowOffsetY=10;
+ ctx.fillStyle=g;shareCanvasRound(ctx,x,y,w,h,radius);ctx.fill();
+ ctx.restore();
+
+ // Authentic diagonal crystal cuts & luminous specular beams clipped to board
+ ctx.save();shareCanvasRound(ctx,x,y,w,h,radius);ctx.clip();
+ if(bs.id==='platina'){
+  // v171 Scheme D Luminous Champagne Pearl: pure white crown + moonlight ice-blue corner gleam!
+  const crown=ctx.createRadialGradient(x+w*0.20,y+h*0.08,10,x+w*0.20,y+h*0.08,w*0.56);
+  crown.addColorStop(0,'rgba(255,255,255,0.96)');crown.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=crown;ctx.fillRect(x,y,w,h);
+  const moon=ctx.createRadialGradient(x+w*0.86,y+h*0.18,10,x+w*0.86,y+h*0.18,w*0.48);
+  moon.addColorStop(0,'rgba(224,242,254,0.56)');moon.addColorStop(1,'rgba(224,242,254,0)');
+  ctx.fillStyle=moon;ctx.fillRect(x,y,w,h);
+ }
+ // Subtle diagonal crystal shadow cut
+ ctx.fillStyle=bs.cutDark;
+ ctx.beginPath();ctx.moveTo(x+w*0.26,y);ctx.lineTo(x+w*0.33,y);ctx.lineTo(x+w*0.14,y+h);ctx.lineTo(x+w*0.07,y+h);ctx.fill();
+ // Primary glossy diagonal crystal beam
+ ctx.fillStyle=bs.cutBright;
+ ctx.beginPath();ctx.moveTo(x+w*0.33,y);ctx.lineTo(x+w*0.49,y);ctx.lineTo(x+w*0.30,y+h);ctx.lineTo(x+w*0.14,y+h);ctx.fill();
+ // Razor-sharp specular core highlight line
+ ctx.fillStyle=bs.isDark?(bs.specA||'rgba(52,245,181,0.22)'):'rgba(255,255,255,0.68)';
+ ctx.beginPath();ctx.moveTo(x+w*0.33,y);ctx.lineTo(x+w*0.346,y);ctx.lineTo(x+w*0.156,y+h);ctx.lineTo(x+w*0.14,y+h);ctx.fill();
+ // Secondary right prism sheen
+ ctx.fillStyle=bs.cutBright;
+ ctx.beginPath();ctx.moveTo(x+w*0.72,y);ctx.lineTo(x+w*0.82,y);ctx.lineTo(x+w*0.63,y+h);ctx.lineTo(x+w*0.53,y+h);ctx.fill();
+ ctx.fillStyle=bs.isDark?(bs.specB||'rgba(181,124,255,0.20)'):'rgba(255,255,255,0.52)';
+ ctx.beginPath();ctx.moveTo(x+w*0.84,y);ctx.lineTo(x+w*0.862,y);ctx.lineTo(x+w*0.672,y+h);ctx.lineTo(x+w*0.65,y+h);ctx.fill();
+ // Top glass specular gloss
+ const topGlint=ctx.createLinearGradient(x,y,x,y+36);
+ topGlint.addColorStop(0,bs.isDark?(bs.topGlint||'rgba(52,245,181,0.16)'):'rgba(255,255,255,0.62)');topGlint.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.fillStyle=topGlint;ctx.fillRect(x,y,w,36);
+ ctx.restore();
+
+ // Crisp metallic outer border + soft inner rim
+ ctx.save();
+ ctx.strokeStyle=bs.border;ctx.lineWidth=2.5;
+ shareCanvasRound(ctx,x,y,w,h,radius);ctx.stroke();
+ ctx.strokeStyle=bs.isDark?(bs.innerRim||'rgba(72,214,172,0.26)'):'rgba(255,255,255,0.78)';ctx.lineWidth=1.5;
+ shareCanvasRound(ctx,x+2,y+2,w-4,h-4,Math.max(4,radius-2));ctx.stroke();
+ ctx.restore();
+}
+function shareCanvasTrophyPlate108(ctx,model,images,x,y,maxW,h,align='left'){
+ const trophyImg=images.get('trophy');
+ if(trophyImg&&trophyImg.naturalWidth&&trophyImg.naturalHeight){
+  ctx.save();
+  ctx.shadowColor='rgba(20, 14, 38, 0.26)';ctx.shadowBlur=10;ctx.shadowOffsetY=3;
+  const alignX=align==='center'?0.5:align==='right'?1:0;
+  const boxX=align==='center'?x-maxW/2:align==='right'?x-maxW:x;
+  shareCanvasImageContain108(ctx,trophyImg,boxX,y,maxW,h,alignX,0.5);
+  ctx.restore();
+  return;
+ }
+ const text=model.trophyName||'未佩戴称号';
+ const tc=String(model.trophyColor||'normal').toLowerCase();
+ const styles={
+  rainbow:{stops:['#ff55ab','#ffab4c','#fff066','#3ef4b8','#3fc8ff','#a56bff','#ff6ec7'],border:'#9333ea',ink:'#1b0b3a',glow:'rgba(168, 85, 247, 0.44)',inner:'rgba(255,255,255,0.92)'},
+  platina:{stops:['#fffef5','#ffe48e','#ffffff','#e3be55','#fff5c4','#d8f4ff'],border:'#a17c1a',ink:'#2e1e03',glow:'rgba(202, 154, 42, 0.42)',inner:'rgba(255,255,255,0.92)'},
+  gold:{stops:['#fff8a6','#ffd124','#fff48f','#f09600','#ffdf47','#fff8be'],border:'#b45309',ink:'#381a00',glow:'rgba(234, 152, 8, 0.44)',inner:'rgba(255,255,255,0.90)'},
+  silver:{stops:['#ffffff','#9fe3ff','#f0faff','#5ec3f8','#dcf4ff','#ffffff'],border:'#0284c7',ink:'#0c2640',glow:'rgba(14, 165, 233, 0.36)',inner:'rgba(255,255,255,0.94)'},
+  copper:{stops:['#ffe2c8','#fb823b','#ffd2a8','#d44f15','#f79e5e','#ffe7cf'],border:'#9a3412',ink:'#ffffff',glow:'rgba(194, 65, 12, 0.40)',inner:'rgba(255,244,230,0.82)'},
+  ultima:{stops:['#ffffff','#fffef8','#f7eac0','#ead492'],border:'#2b242e',ink:'#111116',glow:'rgba(24, 18, 28, 0.28)',inner:'rgba(255,255,255,0.72)'},
+  normal:{stops:['#ffffff','#ffffff'],border:'#cbd5e1',ink:'#18181b',glow:'rgba(15, 23, 42, 0.12)',inner:'rgba(255,255,255,0.96)'}
+ };
+ const st=styles[tc]||styles.normal;
+ const plateH=Math.min(h,54),fontSize=23;
+ ctx.save();
+ ctx.font=shareCanvasFont108(fontSize,900);
+ const label=text;
+ const isUlt=tc==='ultima';
+ const isNorm=!styles[tc]||tc==='normal';
+ const extraPad=isUlt?116:56;
+ const tw=Math.min(maxW-(isUlt?112:48),ctx.measureText(label).width);
+ const pw=Math.max(isUlt?380:340,Math.min(maxW,Math.ceil(tw+extraPad)));
+ const px=align==='center'?x-pw/2:align==='right'?x-pw:x;
+ const py=y+(h-plateH)/2;
+ ctx.shadowColor=st.glow;ctx.shadowBlur=isNorm?10:16;ctx.shadowOffsetY=isNorm?3:4;
+ if(isUlt){
+  const centerG=ctx.createLinearGradient(px,py,px,py+plateH);
+  centerG.addColorStop(0,'#ffffff');centerG.addColorStop(0.58,'#fffef8');centerG.addColorStop(0.84,'#f7eac0');centerG.addColorStop(1,'#ead492');
+  ctx.fillStyle=centerG;
+ }else if(isNorm){
+  ctx.fillStyle='#ffffff';
+ }else{
+  const g=ctx.createLinearGradient(px,py,px+pw,py+plateH);
+  st.stops.forEach((c,i)=>g.addColorStop(i/(st.stops.length-1),c));
+  ctx.fillStyle=g;
+ }
+ shareCanvasRound(ctx,px,py,pw,plateH,11);ctx.fill();
+ ctx.shadowColor='transparent';
+ ctx.save();shareCanvasRound(ctx,px,py,pw,plateH,11);ctx.clip();
+ if(isUlt){
+  // Official CHUNITHM-NET ULTIMA plaque: diagonal crimson-rose ribbons + charcoal black corner tips!
+  const slant=plateH*0.66;
+  const wingTop=Math.round(plateH*1.12);
+  const blackTop=Math.round(plateH*0.36);
+  const blackSide=Math.round(plateH*0.54);
+  const drawCrimsonGrad=(x0,y0,x1,y1)=>{
+   const cg=ctx.createLinearGradient(x0,y0,x1,y1);
+   cg.addColorStop(0,'#b61646');cg.addColorStop(0.24,'#ea2b62');cg.addColorStop(0.50,'#ff7aa2');
+   cg.addColorStop(0.72,'#cd1a4f');cg.addColorStop(0.92,'#f2386c');cg.addColorStop(1,'#ff9ab8');
+   return cg;
+  };
+  // Left crimson diagonal wing
+  ctx.fillStyle=drawCrimsonGrad(px,py,px+wingTop,py+plateH*0.6);
+  ctx.beginPath();
+  ctx.moveTo(px,py);ctx.lineTo(px+wingTop,py);ctx.lineTo(px+wingTop-slant,py+plateH);ctx.lineTo(px,py+plateH);
+  ctx.closePath();ctx.fill();
+  // Left charcoal corner tip
+  const lb=ctx.createLinearGradient(px,py,px+blackTop,py+blackSide);
+  lb.addColorStop(0,'#18141d');lb.addColorStop(0.65,'#352b3b');lb.addColorStop(1,'#151119');
+  ctx.fillStyle=lb;
+  ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+blackTop,py);ctx.lineTo(px,py+blackSide);ctx.closePath();ctx.fill();
+  // Right crimson diagonal wing (180° rotational mirror)
+  ctx.fillStyle=drawCrimsonGrad(px+pw,py+plateH,px+pw-wingTop,py+plateH*0.4);
+  ctx.beginPath();
+  ctx.moveTo(px+pw-wingTop+slant,py);ctx.lineTo(px+pw,py);ctx.lineTo(px+pw,py+plateH);ctx.lineTo(px+pw-wingTop,py+plateH);
+  ctx.closePath();ctx.fill();
+  // Right charcoal corner tip
+  const rb=ctx.createLinearGradient(px+pw,py+plateH,px+pw-blackTop,py+plateH-blackSide);
+  rb.addColorStop(0,'#18141d');rb.addColorStop(0.65,'#352b3b');rb.addColorStop(1,'#151119');
+  ctx.fillStyle=rb;
+  ctx.beginPath();ctx.moveTo(px+pw,py+plateH);ctx.lineTo(px+pw-blackTop,py+plateH);ctx.lineTo(px+pw,py+plateH-blackSide);ctx.closePath();ctx.fill();
+  // Delicate top glass gloss
+  const topG=ctx.createLinearGradient(px,py,px,py+plateH*0.48);
+  topG.addColorStop(0,'rgba(255,255,255,0.28)');topG.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=topG;ctx.fillRect(px,py,pw,plateH*0.48);
+ }else if(!isNorm){
+  // Luminous top gloss + angled prism specular glint clipped inside metallic/rainbow plaques
+  const topG=ctx.createLinearGradient(px,py,px,py+plateH*0.52);
+  topG.addColorStop(0,'rgba(255,255,255,0.58)');topG.addColorStop(1,'rgba(255,255,255,0.06)');
+  ctx.fillStyle=topG;ctx.fillRect(px,py,pw,plateH*0.52);
+  ctx.fillStyle='rgba(255,255,255,0.28)';
+  ctx.beginPath();ctx.moveTo(px+pw*0.18,py);ctx.lineTo(px+pw*0.28,py);ctx.lineTo(px+pw*0.20,py+plateH);ctx.lineTo(px+pw*0.10,py+plateH);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.22)';
+  ctx.beginPath();ctx.moveTo(px+pw*0.76,py);ctx.lineTo(px+pw*0.82,py);ctx.lineTo(px+pw*0.74,py+plateH);ctx.lineTo(px+pw*0.68,py+plateH);ctx.fill();
+ }
+ ctx.restore();
+ ctx.strokeStyle=st.border;ctx.lineWidth=isUlt?2.8:(isNorm?2:2.5);shareCanvasRound(ctx,px,py,pw,plateH,11);ctx.stroke();
+ ctx.strokeStyle=st.inner;ctx.lineWidth=1.3;shareCanvasRound(ctx,px+2.5,py+2.5,pw-5,plateH-5,8.5);ctx.stroke();
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ if(tc==='copper'){ctx.shadowColor='rgba(0,0,0,0.55)';ctx.shadowBlur=6;ctx.shadowOffsetY=1;}
+ else if(!isNorm){ctx.shadowColor='rgba(255,255,255,0.92)';ctx.shadowBlur=6;ctx.shadowOffsetY=1;}
+ shareCanvasText(ctx,label,px+pw/2,py+plateH/2+1,pw-(isUlt?108:36),fontSize,st.ink,900);
+ ctx.restore();
+}
+function shareCanvasHeader(ctx,model,images,width,padOverride=null){
+ const t=shareExportThemeSpec108(model.theme);
+ const bs=shareBoardSpec108(model.board,model.theme);
+ const bsStroke=bs.isDark?(bs.strokeColor||'rgba(72, 214, 172, 0.34)'):'rgba(255, 255, 255, 0.84)';
+ const pad=Number.isFinite(padOverride)?padOverride:(model.kind==='b50'?28:48),innerW=width-pad*2;
+ const topShift=model.theme==='mate'?18:8;
+ const brandY=22+topShift;
+
+ // Top Brand Strip: Official Theme Logo (full opacity!) + Site Brand + Info Pills
+ const logo=images.get('logo');
+ let titleX=pad;
+ if(logo&&logo.naturalWidth&&logo.naturalHeight){
+  if(model.theme==='mate'){
+   // Soft luminous cream halo behind MATE logo so bright yellow lettering stays razor-sharp!
+   ctx.save();
+   const halo=ctx.createRadialGradient(pad+100,brandY+38,14,pad+100,brandY+38,132);
+   halo.addColorStop(0,'rgba(255, 255, 255, 0.92)');
+   halo.addColorStop(0.65,'rgba(255, 252, 236, 0.58)');
+   halo.addColorStop(1,'rgba(255, 255, 255, 0)');
+   ctx.fillStyle=halo;ctx.fillRect(pad-32,brandY-24,264,124);
+   ctx.restore();
+  }
+  ctx.save();
+  ctx.shadowColor=model.theme==='mate'?'rgba(148, 74, 6, 0.34)':t.isDark?'rgba(0, 0, 0, 0.48)':'rgba(48, 30, 96, 0.24)';
+  ctx.shadowBlur=12;ctx.shadowOffsetY=3;
+  const placed=shareCanvasImageContain108(ctx,logo,pad,brandY-4,210,84,0,0.5);
+  ctx.restore();
+  titleX=pad+Math.ceil(placed.w)+22;
+  ctx.save();
+  ctx.fillStyle=t.pillBorder;
+  shareCanvasRound(ctx,titleX-12,brandY+14,2.5,48,2);ctx.fill();
+  ctx.restore();
+ }
+ shareCanvasText(ctx,'DeepChuni  |  深度查分',titleX,brandY+40,620,30,t.headerInk||t.ink,900);
+ const subBadge=model.demo?'DEMO ARCHIVE · STUDIO EDITION':model.kind==='profile'?'PLAYER PASSPORT · STUDIO':model.combo&&model.targetLimit?('CUSTOM B'+model.targetLimit+' · STUDIO'):model.combo||model.custom?'CUSTOM SCORE SHEET · STUDIO':'BEST 50 · OFFICIAL RATING SHEET';
+ shareCanvasText(ctx,subBadge,titleX,brandY+66,680,15.5,t.headerSub||t.inkSub,800);
+
+ // Right-side status pills
+ let pillCursor=width-pad;
+ const pDate=shareCanvasPill108(ctx,model.date,pillCursor,brandY+22,{align:'right',size:15,weight:800,height:34,padX:14,bg:t.pillBg,border:t.pillBorder,color:t.inkSub});
+ pillCursor=pDate.x-10;
+ const pVer=shareCanvasPill108(ctx,shareExportRegionLabel108(model.region)+' · '+model.versionName,pillCursor,brandY+22,{align:'right',size:15.5,weight:800,height:34,padX:15,bg:t.pillBg,border:t.pillBorder,color:t.pillText});
+ pillCursor=pVer.x-10;
+ const isDarkTheme=!!shareExportThemeSpec108(model.theme)?.isDark;
+ shareCanvasPill108(ctx,t.name,pillCursor,brandY+22,{align:'right',size:15.5,weight:900,height:34,padX:15,bg:isDarkTheme?(model.theme==='paradiselost'?'rgba(18,26,36,0.94)':t.pillBg):model.theme==='mate'?'rgba(255,244,194,0.95)':model.theme==='xvx'?'rgba(241,234,255,0.95)':t.pillBg,border:model.theme==='paradiselost'?'#3df5b3':t.sectionAccent,color:model.theme==='paradiselost'?'#3df5b3':t.sectionAccent});
+
+ // Player Passport Hero Card — FULL Equipped Possession Board!
+ const heroY=brandY+96;
+ const heroH=model.kind==='profile'?732:340;
+ shareCanvasBoard(ctx,model,pad,heroY,innerW,heroH,26);
+
+ // Subtle oversized watermark inside hero board
+ ctx.save();shareCanvasRound(ctx,pad,heroY,innerW,heroH,26);ctx.clip();
+ ctx.globalAlpha=model.board==='none'?0.16:0.20;
+ ctx.textAlign='right';
+ shareCanvasText(ctx,t.watermark,pad+innerW-16,heroY+heroH+18,460,Math.round(heroH*0.95),'#ffffff',900);
+ ctx.restore();
+
+ // Top Row inside Equipped Board: Equipped Possession Board Status Badge | Level & Played Pills
+ shareCanvasPill108(ctx,bs.badge,pad+22,heroY+14,{size:15.5,weight:900,height:34,padX:16,bg:bs.pillBg,border:bs.border,color:bs.ink,shadow:'rgba(20, 14, 38, 0.10)'});
+ let topRightX=pad+innerW-22;
+ const lvText=model.rebornCount>0&&model.rawLevel!=null?('Lv. ★'+model.rebornCount+' '+model.rawLevel):model.totalLevel!=null?('Lv. '+model.totalLevel):'';
+ if(lvText){
+  const pLv=shareCanvasPill108(ctx,lvText,topRightX,heroY+14,{align:'right',size:15.5,weight:900,height:34,padX:14,bg:bs.pillBg,border:bs.border,color:bs.ink});
+  topRightX=pLv.x-10;
+ }
+ shareCanvasPill108(ctx,'已游玩 '+(model.played||0).toLocaleString('en-US')+' 谱面',topRightX,heroY+14,{align:'right',size:14.5,weight:800,height:34,padX:14,bg:bs.pillBg,border:bs.border,color:bs.muted});
+
+ // Main Translucent Player Nameplate Zone (Equipped Possession Board shines directly through!)
+ const panelX=pad+22,panelY=heroY+58,panelW=innerW-44,panelH=186;
+ ctx.save();
+ ctx.fillStyle=bs.frostBg;
+ shareCanvasRound(ctx,panelX,panelY,panelW,panelH,20);ctx.fill();
+ ctx.strokeStyle=bsStroke;ctx.lineWidth=1.8;ctx.stroke();
+ ctx.restore();
+
+ // Avatar with crisp luminous frame
+ const ax=panelX+20,ay=panelY+21,aSize=144;
+ ctx.save();
+ ctx.shadowColor='rgba(30, 20, 56, 0.20)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+ ctx.fillStyle=bs.isDark?(bs.avatarRim||'rgba(52, 245, 181, 0.56)'):'#ffffff';shareCanvasRound(ctx,ax-4,ay-4,aSize+8,aSize+8,22);ctx.fill();
+ ctx.restore();
+ const avImg=images.get('avatar');
+ const avCrop=avImg&&typeof avatarHeadCropRect138==='function'?avatarHeadCropRect138(avImg):null;
+ if(avImg&&avCrop){
+  ctx.save();shareCanvasRound(ctx,ax,ay,aSize,aSize,18);ctx.clip();
+  ctx.drawImage(avImg,avCrop.sx,avCrop.sy,avCrop.sw,avCrop.sh,ax,ay,aSize,aSize);
+  ctx.restore();
+ }else{
+  shareCanvasImage(ctx,avImg,ax,ay,aSize,aSize,true,18);
+ }
+
+ // Player Name + Meta + LARGE ENLARGED TROPHY RIGHT INSIDE THE NAMEPLATE!
+ const nx=ax+aSize+26;
+ const ratingBlockW=350;
+ const nameWidth=panelW-(nx-panelX)-ratingBlockW-32;
+ shareCanvasText(ctx,model.name,nx,ay+37,nameWidth,46,bs.ink,900);
+ const codeLabel=model.demo?'演示档案 · 非真实玩家':model.hideCode?'好友码已隐藏':model.friendCode?'好友码 '+model.friendCode:'好友码未提供';
+ const metaParts=[codeLabel];
+ if(model.totalLevel!=null)metaParts.push('总等级 Lv.'+model.totalLevel);
+ metaParts.push(model.kind==='profile'?((model.op.opSongs||0)+' 曲 · '+shareExportRegionLabel108(model.region)+' '+model.versionName):(model.label+(model.filtered?' · 已筛选':'')+' · '+shareExportRegionLabel108(model.region)+' '+model.versionName));
+ shareCanvasText(ctx,metaParts.join('  ·  '),nx,ay+67,nameWidth,16.5,bs.muted,800);
+
+ // Enlarged Official Trophy / CHUNITHM-NET Plate right inside the Nameplate (68px tall, up to 780px wide!)
+ shareCanvasTrophyPlate108(ctx,model,images,nx,ay+86,Math.min(780,nameWidth),66,'left');
+
+ // Right Rating Showcase Block (with crisp outline halo for high contrast on ALL boards!)
+ const rx=panelX+panelW-26;
+ ctx.save();
+ ctx.textAlign='right';
+ shareCanvasText(ctx,model.profileRatingLabel+'  【'+model.ratingLabel+'】',rx,ay+24,ratingBlockW,16.5,bs.ink,800);
+ const ratingText=Number.isFinite(model.rating)?fixed(model.rating):'—';
+ ctx.font=shareCanvasFont108(80,900);
+ ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle=bs.isDark?'rgba(10, 14, 24, 0.86)':'rgba(255, 255, 255, 0.86)';
+ ctx.strokeText(ratingText,rx,ay+100);
+ ctx.fillStyle=shareCanvasRatingColor(ctx,model.rating,rx-215,ay+30,215,!!bs.isDark,model.version);
+ ctx.fillText(ratingText,rx,ay+100);
+ ctx.restore();
+ // Official Equipped Board Seal + Official SEGA Class Emblem Icons right beneath Rating
+ const boardSeal=shareCanvasPill108(ctx,(model.board&&model.board!=='none'?'✦ ':'◈ ')+bs.en,rx,ay+114,{align:'right',size:13,weight:900,height:28,padX:13,bg:bs.pillBg,border:bs.border,color:bs.accent});
+ const ceBaseImg=images.get('ceBase'),ceMedalImg=images.get('ceMedal');
+ if(ceBaseImg||ceMedalImg){
+  const ceH=34,ceW=Math.round(ceH*(94/46));
+  const ceX=boardSeal.x-ceW-10,ceY=ay+110;
+  ctx.save();
+  ctx.shadowColor='rgba(12, 16, 28, 0.28)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+  if(ceBaseImg)ctx.drawImage(ceBaseImg,ceX,ceY,ceW,ceH);
+  if(ceMedalImg)ctx.drawImage(ceMedalImg,ceX,ceY,ceW,ceH);
+  ctx.restore();
+ }
+
+ if(model.kind==='b50'){
+  // Bottom 4-Pill KPI Summary Strip inside Hero (semi-translucent so equipped board gleams softly around it)
+  const kpiY=panelY+panelH+14,kpiH=66,kpiGap=14;
+  const kpiW=(panelW-kpiGap*3)/4;
+  const hasOldNew=!model.custom&&model.oldMean!=null&&model.newMean!=null;
+  const kpis=[
+   {
+    label:'PLAYER OVER POWER',
+    val:(model.op.missing?'≥ ':'')+shareExportNumber(model.op.op)+'  ('+shareExportNumber(model.op.pct)+'%)',
+    pct:model.op.pct||0,
+    accent:true
+   },
+   hasOldNew
+    ?{label:'OLD BEST 30 均值',val:shareExportNumber(model.oldMean,4),sub:'旧曲池 30 谱面均分'}
+    :{label:'分表口径',val:model.label,sub:model.combo?'自定义分表导出':model.custom?'混合/专题榜单':'旧版 B30 参考'},
+   hasOldNew
+    ?{label:'NEW BEST 20 均值',val:shareExportNumber(model.newMean,4),sub:'新曲池 20 谱面均分'}
+    :{label:'当前榜单均值'+(model.combo&&model.targetLimit&&model.selectedCount<model.targetLimit?' ('+model.selectedCount+'/'+model.targetLimit+')':''),val:model.combo&&model.targetLimit&&model.selectedCount<model.targetLimit?(shareExportNumber(model.selectedActualMean,4)+' · 折算 '+shareExportNumber(model.selectedMean,4)):shareExportNumber(model.selectedMean,4),sub:'共 '+model.selectedCount+' 张谱面计入'},
+   hasOldNew
+    ?{label:'B30 + N20 综合均值',val:shareExportNumber(model.selectedMean,4),sub:'合计 '+model.selectedCount+' 张 · 5 曲 / 行'}
+    :model.fittedMode&&model.fittedQuality
+     ?(()=>{
+      const q=model.fittedQuality;
+      const nd=Number.isFinite(q.netDiff)?((q.netDiff>0.0004?'+':q.netDiff<-0.0004?'':'±')+(Math.abs(q.netDiff)<=0.0004?'0.00':q.netDiff.toFixed(2))):'';
+      const hasWe=(q.we||0)>0;
+      const hasDel=(q.del||0)>0;
+      const extraLbl=(hasWe?'/终末':'')+(hasDel?'/删曲':'');
+      return {
+       label:'干货/偏硬/偏水/水分'+extraLbl+(nd?(' · 较官方混合 '+nd):''),
+       val:`干${q.dryPct}% 硬${q.firmPct||0}% 偏水${q.softPct||0}% 水${q.waterPct}%`+(hasWe?` 终${q.wePct||0}%`:'')+(hasDel?` 删${q.delPct||0}%`:''),
+       fittedQuality:q
+      };
+     })()
+     :{label:'定数与曲库',val:model.fittedMode?('拟合·'+fittedModeLabel188(model.fittedMode,true)):model.versionName,sub:shareExportRegionLabel108(model.region)+'曲库 · 5 曲 / 行'}
+  ];
+  kpis.forEach((item,idx)=>{
+   const kx=panelX+idx*(kpiW+kpiGap);
+   ctx.save();
+   ctx.fillStyle=bs.kpiBg;
+   shareCanvasRound(ctx,kx,kpiY,kpiW,kpiH,14);ctx.fill();
+   ctx.strokeStyle=bsStroke;ctx.lineWidth=1.5;ctx.stroke();
+   shareCanvasText(ctx,item.label,kx+16,kpiY+21,kpiW-32,item.fittedQuality?11.5:12.5,bs.muted,800);
+   const valFill=item.accent&&model.board==='rainbow'?shareCanvasRatingColor(ctx,17,kx+16,kpiY+26,Math.min(kpiW-32,260),!!bs.isDark):(item.accent?bs.accent:bs.ink);
+   shareCanvasText(ctx,item.val,kx+16,kpiY+46,kpiW-32,item.fittedQuality?15.5:21,valFill,900);
+   if(item.accent){
+    // Sleek mini OP progress rail along bottom of pill 1
+    const rx0=kx+16,rw=kpiW-32,ry0=kpiY+kpiH-8;
+    ctx.fillStyle=bs.isDark?'rgba(255,255,255,0.12)':'rgba(128,120,160,0.18)';shareCanvasRound(ctx,rx0,ry0,rw,4.5,3);ctx.fill();
+    ctx.fillStyle=shareCanvasRatingColor(ctx,17,rx0,ry0,rw,!!bs.isDark);
+    shareCanvasRound(ctx,rx0,ry0,Math.max(4,Math.min(rw,rw*(item.pct/100))),4.5,3);ctx.fill();
+   }else if(item.fittedQuality){
+    // Proportional Bar: 干货 (Red) | 偏硬 (Yellow) | 标准 (Slate) | 偏水 (Green) | 水分 (Aqua Blue) | 终末 WE (Violet)
+    const q=item.fittedQuality,rx0=kx+16,rw=kpiW-32,ry0=kpiY+kpiH-10,rh=6.5;
+    ctx.save();
+    shareCanvasRound(ctx,rx0,ry0,rw,rh,3.5);ctx.clip();
+    ctx.fillStyle=bs.isDark?'rgba(148,163,184,0.34)':'rgba(148,163,184,0.40)';
+    ctx.fillRect(rx0,ry0,rw,rh);
+    let curX=rx0;
+    const segs=[
+     [q.dryPct||0,'#dc2626'],
+     [q.firmPct||0,'#eab308'],
+     [q.stdPct||0,bs.isDark?'rgba(148,163,184,0.36)':'rgba(148,163,184,0.44)'],
+     [q.softPct||0,'#22c55e'],
+     [q.waterPct||0,'#0284c7'],
+     [q.wePct||0,'#a855f7'],
+     [q.delPct||0,'#475569']
+    ];
+    for(const [pct,col] of segs){
+     if(pct<=0)continue;
+     const sw=rw*(pct/100);
+     ctx.fillStyle=col;
+     ctx.fillRect(curX,ry0,sw+0.5,rh);
+     curX+=sw;
+    }
+    ctx.restore();
+   }
+   ctx.restore();
+  });
+ }else if(model.kind==='profile'){
+  // Spacious Widescreen Profile Card OVER POWER + Official Achievement Showcase
+  const opBoxY=panelY+panelH+18,opBoxH=244;
+  ctx.save();
+  ctx.fillStyle=bs.kpiBg;
+  shareCanvasRound(ctx,panelX,opBoxY,panelW,opBoxH,20);ctx.fill();
+  ctx.strokeStyle=bsStroke;ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+
+  const ox=panelX+28,oy=opBoxY+44;
+  shareCanvasText(ctx,'OVER POWER PROGRESS',ox,oy,420,18,bs.accent,900);
+  shareCanvasText(ctx,(model.op.missing?'≥ ':'')+shareExportNumber(model.op.op),ox,oy+68,680,58,bs.ink,900);
+  shareCanvasText(ctx,'/  '+shareExportNumber(model.op.max)+'  MAX OP',ox,oy+104,680,21,bs.muted,700);
+  ctx.save();ctx.textAlign='right';
+  shareCanvasText(ctx,shareExportNumber(model.op.pct)+'%',panelX+panelW-28,oy+78,420,82,shareCanvasRatingColor(ctx,17,panelX+panelW-420,oy,400,!!bs.isDark),900);
+  ctx.restore();
+
+  const gx=ox,gy=oy+128,gw=panelW-56;
+  ctx.save();
+  ctx.fillStyle=bs.isDark?'rgba(255,255,255,0.12)':model.theme==='mate'?'rgba(232,164,48,0.18)':'rgba(124,96,192,0.16)';
+  shareCanvasRound(ctx,gx,gy,gw,22,11);ctx.fill();
+  ctx.fillStyle=shareCanvasRatingColor(ctx,17,gx,gy,gw,!!bs.isDark);
+  shareCanvasRound(ctx,gx,gy,Math.max(12,Math.min(gw,gw*(model.op.pct||0)/100)),22,11);ctx.fill();
+  ctx.restore();
+  shareCanvasText(ctx,(model.op.opSongs||0)+' 曲有效计入  ·  '+(model.played||0)+' / '+(model.achievements?.total||0)+' 谱面已游玩',gx,gy+54,gw,18,bs.muted,700);
+
+  // 4-Tile Official SEGA Achievement Showcase Row
+  const achY=opBoxY+opBoxH+16,achH=184,achGap=16;
+  const achW=(panelW-achGap*3)/4;
+  const ach=model.achievements||{};
+  const tiles=[
+   {key:'lamp:alljusticecritical',fallback:'AJC',label:'ALL JUSTICE CRITICAL',count:ach.ajc||0,accent:'#d946ef'},
+   {key:'lamp:alljustice',fallback:'AJ',label:'ALL JUSTICE (含 AJC)',count:ach.aj||0,accent:'#f59e0b'},
+   {key:'lamp:fullcombo',fallback:'FC',label:'FULL COMBO (含 AJ)',count:ach.fc||0,accent:'#10b981'},
+   {key:'rank:sssp',fallback:'SSS+',label:'RANK SSS+ 谱面',count:ach.sssp||0,accent:'#6366f1'}
+  ];
+  tiles.forEach((tile,i)=>{
+   const tx0=panelX+i*(achW+achGap);
+   ctx.save();
+   ctx.fillStyle=bs.kpiBg;
+   shareCanvasRound(ctx,tx0,achY,achW,achH,18);ctx.fill();
+   ctx.strokeStyle=bsStroke;ctx.lineWidth=1.5;ctx.stroke();
+   const iconImg=images.get(tile.key);
+   if(iconImg){
+    shareCanvasImageContain108(ctx,iconImg,tx0+20,achY+20,achW-40,28,0,0.5);
+   }else{
+    shareCanvasText(ctx,tile.fallback,tx0+22,achY+42,achW-44,24,tile.accent,900);
+   }
+   shareCanvasText(ctx,String(tile.count),tx0+22,achY+116,achW-44,54,bs.ink,900);
+   shareCanvasText(ctx,tile.label,tx0+22,achY+152,achW-44,14.5,bs.muted,800);
+   ctx.restore();
+  });
+ }
+
+ return heroY+heroH+(model.kind==='b50'?16:28);
+}
+function shareCanvasSectionBar108(ctx,group,x,y,w,theme,board='none'){
+ const h=44;
+ const bs=shareBoardSpec108(board,theme.id);
+ const hasBoard=board&&board!=='none';
+ ctx.save();
+ ctx.shadowColor=theme.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+ ctx.fillStyle=theme.sectionBg;
+ shareCanvasRound(ctx,x,y,w,h,14);ctx.fill();
+ ctx.restore();
+
+ ctx.save();
+ ctx.strokeStyle=theme.sectionBorder;ctx.lineWidth=1.4;
+ shareCanvasRound(ctx,x,y,w,h,14);ctx.stroke();
+ // Accent left bar matching equipped possession board or active theme
+ shareCanvasRound(ctx,x,y,w,h,14);ctx.clip();
+ const barG=ctx.createLinearGradient(x,y,x,y+h);
+ if(board==='rainbow'){barG.addColorStop(0,'#ec4899');barG.addColorStop(0.5,'#38bdf8');barG.addColorStop(1,'#34d399');}
+ else if(board==='platina'){barG.addColorStop(0,'#e8c47a');barG.addColorStop(0.5,'#fff5d6');barG.addColorStop(1,'#c99c4e');}
+ else if(board==='gold'){barG.addColorStop(0,'#f59e0b');barG.addColorStop(0.5,'#fde047');barG.addColorStop(1,'#d97706');}
+ else if(board==='silver'){barG.addColorStop(0,'#38bdf8');barG.addColorStop(0.5,'#bae6fd');barG.addColorStop(1,'#0284c7');}
+ else{barG.addColorStop(0,theme.accentBar[0]);barG.addColorStop(0.5,theme.accentBar[2]||theme.accentBar[1]);barG.addColorStop(1,theme.accentBar[theme.accentBar.length-1]);}
+ ctx.fillStyle=barG;ctx.fillRect(x,y,8,h);
+ ctx.restore();
+
+ // Left Title
+ shareCanvasText(ctx,theme.sectionIcon+'  '+group.label,x+22,y+29,w*0.54,21,theme.ink,900);
+
+ // Right Telemetry Pills (Count | Mean | Max / Min)
+ const validRatings=group.rows.map(r=>r.rating).filter(Number.isFinite);
+ const mean=shareExportMean108(group.rows,group.rows.length);
+ const maxRt=validRatings.length?Math.max(...validRatings):null;
+ const minRt=validRatings.length?Math.min(...validRatings):null;
+ let rx=x+w-12;
+ if(maxRt!=null&&minRt!=null){
+  const rangeP=shareCanvasPill108(ctx,'最高 '+fixed(maxRt)+'  /  底线 '+fixed(minRt),rx,y+7,{align:'right',size:14,weight:800,height:30,padX:12,bg:theme.pillBg,border:theme.pillBorder,color:theme.inkSub});
+  rx=rangeP.x-8;
+ }
+ if(mean!=null){
+  const isDarkTheme=!!shareExportThemeSpec108(theme.id)?.isDark;
+  const meanP=shareCanvasPill108(ctx,'组均 '+shareExportNumber(mean,4),rx,y+7,{align:'right',size:14.5,weight:900,height:30,padX:12,bg:isDarkTheme?theme.pillBg:theme.id==='mate'?'rgba(255,244,196,0.94)':theme.id==='xvx'?'rgba(238,230,255,0.92)':theme.pillBg,border:hasBoard?bs.border:theme.sectionAccent,color:isDarkTheme?(theme.headerSub||theme.sectionAccent):theme.sectionAccent});
+  rx=meanP.x-8;
+ }
+ shareCanvasPill108(ctx,group.rows.length+' 张',rx,y+7,{align:'right',size:14,weight:800,height:30,padX:11,bg:theme.pillBg,border:theme.pillBorder,color:theme.ink});
+ return y+h+9;
+}
+function shareCanvasCard(ctx,row,index,groupLabel,x,y,w,h,image,images,theme,version=null){
+ const t=theme||shareExportThemeSpec108('xvx');
+ const dc=COLORS[row.level_index]||'#66597a';
+ const shortDiff=['BAS','ADV','EXP','MAS','ULT'][row.level_index]||'—';
+
+ // 1. Crisp Frosted Card Shell
+ ctx.save();
+ ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+ const cardFill=ctx.createLinearGradient(x,y,x,y+h);
+ cardFill.addColorStop(0,t.cardBgTop);cardFill.addColorStop(1,t.cardBg);
+ ctx.fillStyle=cardFill;
+ shareCanvasRound(ctx,x,y,w,h,14);ctx.fill();
+ ctx.restore();
+
+ // 2. Left Difficulty Accent Rail clipped cleanly to card radius
+ ctx.save();
+ shareCanvasRound(ctx,x,y,w,h,14);ctx.clip();
+ ctx.fillStyle=dc;ctx.fillRect(x,y,6,h);
+ if(row.level_index===4){
+  const ug=ctx.createLinearGradient(x,y,x,y+h);
+  ug.addColorStop(0,'#ff2e63');ug.addColorStop(0.5,'#23202e');ug.addColorStop(1,'#ff2e63');
+  ctx.fillStyle=ug;ctx.fillRect(x,y,6,h);
+ }
+ ctx.restore();
+
+ // Crisp outer hairline
+ ctx.save();
+ ctx.strokeStyle=t.cardBorder;ctx.lineWidth=1.25;
+ shareCanvasRound(ctx,x,y,w,h,14);ctx.stroke();
+ ctx.restore();
+
+ // 3. Left Column: 138x138 Rounded Jacket + Rank Corner Badge + Difficulty/Constant Bar
+ const jSize=138,jx=x+11,jy=y+8;
+ ctx.save();
+ ctx.shadowColor='rgba(15, 23, 42, 0.20)';ctx.shadowBlur=7;ctx.shadowOffsetY=2;
+ ctx.fillStyle=t.isDark?(t.cardBorder||'rgba(72, 214, 172, 0.36)'):'#ffffff';shareCanvasRound(ctx,jx-1.5,jy-1.5,jSize+3,jSize+3,11);ctx.fill();
+ ctx.restore();
+ shareCanvasImage(ctx,image,jx,jy,jSize,jSize,true,10);
+
+ // Rank Corner Badge (#01 Gold / #02 Silver / #03 Bronze / #04+ Dark Glass)
+ const rankLabel='#'+String(index).padStart(2,'0');
+ ctx.save();
+ ctx.beginPath();
+ if(typeof ctx.roundRect==='function')ctx.roundRect(jx,jy,48,24,[10,0,10,0]);
+ else shareCanvasRound(ctx,jx,jy,48,24,7);
+ if(index===1){
+  const rg=ctx.createLinearGradient(jx,jy,jx+48,jy+24);rg.addColorStop(0,'#fef08a');rg.addColorStop(1,'#eab308');
+  ctx.fillStyle=rg;
+ }else if(index===2){
+  const rg=ctx.createLinearGradient(jx,jy,jx+48,jy+24);rg.addColorStop(0,'#f8fafc');rg.addColorStop(1,'#94a3b8');
+  ctx.fillStyle=rg;
+ }else if(index===3){
+  const rg=ctx.createLinearGradient(jx,jy,jx+48,jy+24);rg.addColorStop(0,'#fed7aa');rg.addColorStop(1,'#d97706');
+  ctx.fillStyle=rg;
+ }else{
+  ctx.fillStyle=t.rankChipBg;
+ }
+ ctx.fill();
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ const rankInk=index===1?'#4a2500':index===2?'#1e293b':index===3?'#431407':'#ffffff';
+ shareCanvasText(ctx,rankLabel,jx+24,jy+13,44,13.5,rankInk,900);
+ ctx.restore();
+
+ // Top-Right 「终末」(WE) OR 4-Tier 「干货 / 偏硬 / 偏水 / 水分」 Vivid Badge on Jacket
+ if(row.fittedMode&&row.level_index===5){
+  const weTag205='终末 '+(row.level&&row.level!=='WE'?String(row.level):'WE');
+  const bw205=Math.min(jSize-40,76),bh205=24;
+  ctx.save();
+  ctx.shadowColor='rgba(10,14,28,0.42)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+  ctx.beginPath();
+  if(typeof ctx.roundRect==='function')ctx.roundRect(jx+jSize-bw205,jy,bw205,bh205,[0,10,0,9]);
+  else shareCanvasRound(ctx,jx+jSize-bw205,jy,bw205,bh205,6);
+  const wg205=ctx.createLinearGradient(jx+jSize-bw205,jy,jx+jSize,jy+bh205);
+  wg205.addColorStop(0,'#9333ea');wg205.addColorStop(1,'#db2777');
+  ctx.fillStyle=wg205;
+  ctx.fill();
+  ctx.shadowColor='transparent';
+  ctx.strokeStyle='rgba(255,255,255,0.88)';ctx.lineWidth=1.4;ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  shareCanvasText(ctx,weTag205,jx+jSize-bw205/2,jy+bh205/2+0.5,bw205-6,12,'#ffffff',900);
+  ctx.restore();
+ }else if(row.fittedMode&&row.deleted){
+  const bw206=44,bh206=24;
+  ctx.save();
+  ctx.shadowColor='rgba(10,14,28,0.42)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+  ctx.beginPath();
+  if(typeof ctx.roundRect==='function')ctx.roundRect(jx+jSize-bw206,jy,bw206,bh206,[0,10,0,9]);
+  else shareCanvasRound(ctx,jx+jSize-bw206,jy,bw206,bh206,6);
+  const dg206=ctx.createLinearGradient(jx+jSize-bw206,jy,jx+jSize,jy+bh206);
+  dg206.addColorStop(0,'#475569');dg206.addColorStop(1,'#334155');
+  ctx.fillStyle=dg206;
+  ctx.fill();
+  ctx.shadowColor='transparent';
+  ctx.strokeStyle='rgba(251,191,36,0.72)';ctx.lineWidth=1.4;ctx.stroke();
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  shareCanvasText(ctx,'删曲',jx+jSize-bw206/2,jy+bh206/2+0.5,bw206-6,12,'#fde68a',900);
+  ctx.restore();
+ }else{
+  const fitTier204=row.fittedMode&&Number.isFinite(row.fittedDelta)
+   ?(typeof fittedDeltaTier189==='function'?fittedDeltaTier189(row.fittedDelta):(row.fittedDelta>=0.10-1e-6?'dry':row.fittedDelta>=0.05-1e-6?'firm':row.fittedDelta<=-0.10+1e-6?'water':row.fittedDelta<=-0.05+1e-6?'soft':'std'))
+   :'std';
+  if(fitTier204!=='std'){
+   const fd=row.fittedDelta;
+   const spec204={
+    dry:{lbl:'干货',bg:'#dc2626',fg:'#ffffff',rim:'rgba(255,255,255,0.88)'},
+    firm:{lbl:'偏硬',bg:'#facc15',fg:'#1f1200',rim:'rgba(161,98,7,0.88)'},
+    soft:{lbl:'偏水',bg:'#22c55e',fg:'#ffffff',rim:'rgba(255,255,255,0.88)'},
+    water:{lbl:'水分',bg:'#0284c7',fg:'#ffffff',rim:'rgba(255,255,255,0.88)'}
+   }[fitTier204];
+   const fdTxt=spec204.lbl+(fd>0?' +':' ')+fd.toFixed(2);
+   const bw189=Math.min(jSize-40,76),bh189=24;
+   ctx.save();
+   ctx.shadowColor='rgba(10,14,28,0.42)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+   ctx.beginPath();
+   if(typeof ctx.roundRect==='function')ctx.roundRect(jx+jSize-bw189,jy,bw189,bh189,[0,10,0,9]);
+   else shareCanvasRound(ctx,jx+jSize-bw189,jy,bw189,bh189,6);
+   ctx.fillStyle=spec204.bg;
+   ctx.fill();
+   ctx.shadowColor='transparent';
+   ctx.strokeStyle=spec204.rim;ctx.lineWidth=1.4;ctx.stroke();
+   ctx.textAlign='center';ctx.textBaseline='middle';
+   shareCanvasText(ctx,fdTxt,jx+jSize-bw189/2,jy+bh189/2+0.5,bw189-6,12,spec204.fg,900);
+   ctx.restore();
+  }
+ }
+
+ // Difficulty + Constant Bar cleanly aligned below Jacket
+ const dpY=jy+jSize+4,dpH=24;
+ ctx.save();
+ ctx.fillStyle=row.level_index===5?'#0284c7':dc;
+ shareCanvasRound(ctx,jx,dpY,jSize,dpH,7);ctx.fill();
+ if(row.level_index===4){
+  ctx.strokeStyle='#ff4370';ctx.lineWidth=1.5;ctx.stroke();
+ }
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ const constStr=Number.isFinite(row.constant)?(row.fittedMode?row.constant.toFixed(2):row.constant.toFixed(1)):(row.level||'?');
+ const dTag188=row.level_index===5?'WE':shortDiff;
+ shareCanvasText(ctx,dTag188+'  '+constStr,jx+jSize/2,dpY+dpH/2+0.5,jSize-8,row.fittedMode?13.5:14,'#ffffff',900);
+ ctx.restore();
+
+ // 4. Right Column: 2-Line Title, Hero Score, Native 1:1 SEGA Badges, Hero Rating
+ const tx=jx+jSize+9,tw=x+w-tx-9;
+
+ // Row 1: Word-aware 2-line wrapped song title
+ shareCanvasWrappedText108(ctx,row.title,tx,y+21,tw,16.5,2,14,t.ink,800);
+
+ // Row 2: Hero Score
+ const scoreStr=Number.isFinite(row.score)?row.score.toLocaleString('en-US'):'分数未知';
+ shareCanvasText(ctx,scoreStr,tx,y+72,tw,34,shareCanvasScoreColor108(ctx,row.score,tx,y+44,tw,t),900);
+
+ // Row 3 & 4: Native 1:1 SEGA Rank & Lamp Badges + Level/Status micro-tags
+ const rk=typeof rankOf==='function'?rankOf(row):'';
+ const fcKey=row.score===1010000?'alljusticecritical':row.full_combo;
+ const rankImg=rk?images?.get('rank:'+rk):null;
+ const lampImg=fcKey?images?.get('lamp:'+fcKey):null;
+ const badgeWMax=Math.min(134,tw-52);
+ const drawNativeBadge=(img,bx,by,maxW,targetH)=>{
+  if(!img||!img.naturalWidth||!img.naturalHeight)return 0;
+  let bh=targetH,bw=img.naturalWidth*(bh/img.naturalHeight);
+  if(bw>maxW){bw=maxW;bh=img.naturalHeight*(bw/img.naturalWidth);}
+  ctx.drawImage(img,bx,by+(targetH-bh)/2,bw,bh);
+  return bw;
+ };
+ const rankRowY=y+80,lampRowY=y+107;
+ if(rankImg){
+  drawNativeBadge(rankImg,tx,rankRowY,badgeWMax,23);
+ }else{
+  const fallbackRank=(RANKS.find(item=>item[0]===rk)?.[2])||'';
+  if(fallbackRank)shareCanvasText(ctx,fallbackRank,tx,rankRowY+17,badgeWMax,17,t.sectionAccent,900);
+ }
+ const lvStr='LV '+(row.level||'?');
+ shareCanvasPill108(ctx,lvStr,tx+tw,rankRowY+1,{align:'right',size:12,weight:800,height:22,padX:7,radius:6,bg:t.pillBg,border:t.pillBorder,color:t.inkSub});
+
+ if(lampImg){
+  drawNativeBadge(lampImg,tx,lampRowY,badgeWMax,23);
+ }else{
+  const fallbackLamp={fullcombo:'FC',alljustice:'AJ',alljusticecritical:'AJC'}[fcKey]||'';
+  if(fallbackLamp)shareCanvasText(ctx,fallbackLamp,tx,lampRowY+17,badgeWMax,15.5,t.sectionAccent,900);
+ }
+ const is1J=typeof window!=='undefined'&&typeof window.DeepChuni107?.isOneJusticeAJ==='function'?window.DeepChuni107.isOneJusticeAJ(row):(typeof isOneJusticeAJ108==='function'&&isOneJusticeAJ108(row));
+ let tagRightX=tx+tw;
+ if(row.deleted){
+  const p=shareCanvasPill108(ctx,'削除',tagRightX,lampRowY+1,{align:'right',size:10.5,weight:900,height:22,padX:6,radius:6,bg:t.isDark?'rgba(64,16,32,0.92)':'#ffe4e6',border:'#fb7185',color:t.isDark?'#fda4af':'#be123c'});
+  tagRightX=p.x-4;
+ }
+ if(is1J){
+  const p=shareCanvasPill108(ctx,'1J',tagRightX,lampRowY+1,{align:'right',size:11,weight:900,height:22,padX:7,radius:6,bg:t.isDark?'rgba(14,48,68,0.92)':'#e0f2fe',border:'#38bdf8',color:t.isDark?'#7dd3fc':'#0369a1'});
+  tagRightX=p.x-4;
+ }else if(row.full_chain){
+  shareCanvasPill108(ctx,'FCn',tagRightX,lampRowY+1,{align:'right',size:10.5,weight:900,height:22,padX:6,radius:6,bg:t.isDark?'rgba(56,38,12,0.92)':'#fef3c7',border:'#f59e0b',color:t.isDark?'#fde68a':'#92400e'});
+ }
+
+ // Hairline Divider
+ ctx.save();
+ ctx.strokeStyle=t.cardDivider;ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.moveTo(tx,y+136);ctx.lineTo(tx+tw,y+136);ctx.stroke();
+ ctx.restore();
+
+ // Row 5: RATING Label + Hero Single-Chart Rating
+ const rt=Number.isFinite(row.rating)?fixed(row.rating):'—';
+ shareCanvasText(ctx,'RATING',tx,y+166,70,13,t.inkMuted,800);
+ ctx.save();
+ ctx.textAlign='right';
+ shareCanvasText(ctx,rt,tx+tw,y+171,140,35,shareCanvasRatingColor(ctx,row.rating,tx+tw-92,y+139,92,!!t.isDark,version),900);
+ ctx.restore();
+}
+async function shareExportRenderSocialVertical199(model,t,onProgress,signal){
+ // v199 Anti-Compression Social Vertical B50 (1080px wide, 2 wide oversized cards per row)
+ const logicalWidth=1080,pad=28,gap=14,columns=2;
+ const cardW=(logicalWidth-pad*2-gap*(columns-1))/columns; // 505px
+ const cardH=140;
+ const groups=model.groups.filter(g=>g.rows.length);
+ const heroTop=22,heroH=258;
+ const headerBottom=heroTop+heroH+18;
+ const contentH=groups.length?groups.reduce((sum,g)=>sum+52+Math.ceil(g.rows.length/columns)*(cardH+gap)+12,0):112;
+ const footerBand=78;
+ const logicalHeight=Math.max(960,headerBottom+contentH+footerBand);
+
+ const fit197=fitCanvasPixels197(logicalWidth,logicalHeight,logicalWidth);
+ const canvas=document.createElement('canvas');
+ canvas.width=fit197.width;
+ canvas.height=fit197.height;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('当前浏览器不能生成图片');
+ const images=await shareExportLoadAssets(model,onProgress,signal);
+ canvas.exportMissing103=images.missingJackets103;
+ ctx.scale(canvas.width/logicalWidth,canvas.height/logicalHeight);
+
+ const safeMode=typeof isCopyrightSafe197==='function'&&isCopyrightSafe197();
+ shareCanvasThemeBackdrop108(ctx,model.theme,images,logicalWidth,logicalHeight);
+
+ // Compact 1080px Player Hero Card
+ const innerW=logicalWidth-pad*2;
+ shareCanvasBoard(ctx,model,pad,heroTop,innerW,heroH,24);
+ ctx.save();
+ shareCanvasRound(ctx,pad+18,heroTop+18,innerW-36,heroH-36,18);
+ ctx.fillStyle=t.isDark?'rgba(10,16,32,0.80)':'rgba(255,255,255,0.88)';
+ ctx.fill();
+ ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.4;ctx.stroke();
+ ctx.restore();
+
+ // Avatar or geometric emblem
+ const avX=pad+34,avY=heroTop+36,avS=108;
+ const avImg=!safeMode?images.get('avatar'):null;
+ ctx.save();
+ if(avImg&&avImg.naturalWidth){
+  shareCanvasImage(ctx,avImg,avX,avY,avS,avS,true,18);
+ }else{
+  const gAv=ctx.createLinearGradient(avX,avY,avX+avS,avY+avS);
+  gAv.addColorStop(0,t.sectionAccent||'#0284c7');gAv.addColorStop(1,'#6366f1');
+  ctx.fillStyle=gAv;shareCanvasRound(ctx,avX,avY,avS,avS,18);ctx.fill();
+  ctx.textAlign='center';
+  shareCanvasText(ctx,String(model.name||'D').slice(0,1).toUpperCase(),avX+avS/2,avY+70,avS-16,44,'#ffffff',900);
+ }
+ ctx.strokeStyle=t.sectionAccent||'#0284c7';ctx.lineWidth=2.4;
+ shareCanvasRound(ctx,avX,avY,avS,avS,18);ctx.stroke();
+ ctx.restore();
+
+ const tx=avX+avS+18;
+ shareCanvasPill108(ctx,'DEEPCHUNI · 竖版抗压缩社交 B50',tx,heroTop+36,{size:13,weight:900,height:26,padX:11,radius:8,bg:t.pillBg,border:t.pillBorder,color:t.sectionAccent});
+ shareCanvasText(ctx,model.name||'DeepChuni',tx,heroTop+102,430,36,t.ink,900);
+ shareCanvasText(ctx,shareExportRegionLabel108(model.region)+' · '+model.versionName+' · '+model.date,tx,heroTop+134,460,16,t.inkSub,800);
+
+ // Oversized Right Rating
+ const rtStr=Number.isFinite(model.rating)?fixed(model.rating,2):'—';
+ ctx.save();
+ ctx.textAlign='right';
+ shareCanvasText(ctx,'RATING',pad+innerW-36,heroTop+54,180,14,t.inkSub,900);
+ shareCanvasText(ctx,rtStr,pad+innerW-36,heroTop+116,250,56,shareCanvasRatingColor(ctx,model.rating,pad+innerW-220,heroTop+66,184,!!t.isDark,model.version),900);
+ shareCanvasText(ctx,model.label||'',pad+innerW-36,heroTop+142,260,14,t.sectionAccent,850);
+ ctx.restore();
+
+ // Bottom 3-pill KPI strip inside Hero
+ const kpiY=heroTop+166,kpiH=56,kpiGap=12,kpiW=(innerW-72-kpiGap*2)/3;
+ const hasOldNew=!model.custom&&model.oldMean!=null&&model.newMean!=null;
+ const vKpis=[
+  ['PLAYER OP',(model.op.missing?'≥ ':'')+shareExportNumber(model.op.op)+' ('+shareExportNumber(model.op.pct)+'%)'],
+  [hasOldNew?'OLD B30 均值':'榜单均值',hasOldNew?shareExportNumber(model.oldMean,4):shareExportNumber(model.selectedMean,4)],
+  [hasOldNew?'NEW N20 均值':'计入谱面',hasOldNew?shareExportNumber(model.newMean,4):(model.selectedCount+' 谱 · 2 曲/行')]
+ ];
+ vKpis.forEach(([lb,val],i)=>{
+  const kx=pad+36+i*(kpiW+kpiGap);
+  ctx.save();
+  ctx.fillStyle=t.isDark?'rgba(30,41,59,0.82)':'rgba(241,245,249,0.92)';
+  shareCanvasRound(ctx,kx,kpiY,kpiW,kpiH,12);ctx.fill();
+  ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.1;ctx.stroke();
+  shareCanvasText(ctx,lb,kx+14,kpiY+20,kpiW-24,12.5,t.inkSub,850);
+  shareCanvasText(ctx,val,kx+14,kpiY+45,kpiW-24,18.5,t.ink,900);
+  ctx.restore();
+ });
+
+ let y=headerBottom;
+ const diffShort=['BAS','ADV','EXP','MAS','ULT'];
+ const diffCols=['#22c55e','#f59e0b','#ef4444','#9333ea','#1e293b'];
+ const lampText=fc=>fc==='alljusticecritical'?'AJC':fc==='alljustice'?'AJ':fc==='fullcombo'?'FC':'';
+
+ if(!groups.length){
+  ctx.save();
+  ctx.fillStyle=t.sectionBg;shareCanvasRound(ctx,pad,y,innerW,96,16);ctx.fill();
+  ctx.textAlign='center';
+  shareCanvasText(ctx,'当前曲库 / 筛选条件下暂无可导出的成绩',logicalWidth/2,y+56,innerW-40,22,t.inkSub,800);
+  ctx.restore();
+ }else{
+  for(const group of groups){
+   y=shareCanvasSectionBar108(ctx,group,pad,y,innerW,t,model.board);
+   group.rows.forEach((row,i)=>{
+    const cx=pad+(i%columns)*(cardW+gap);
+    const cy=y+Math.floor(i/columns)*(cardH+gap);
+    const dc=diffCols[row.level_index]||'#9333ea';
+    const dShort=diffShort[row.level_index]||'MAS';
+    ctx.save();
+    ctx.shadowColor=t.isDark?'rgba(0,0,0,0.42)':'rgba(30,41,59,0.12)';
+    ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+    ctx.fillStyle=t.isDark?'rgba(15,23,42,0.92)':'rgba(255,255,255,0.96)';
+    shareCanvasRound(ctx,cx,cy,cardW,cardH,16);ctx.fill();
+    ctx.shadowColor='transparent';
+    ctx.strokeStyle=t.isDark?'rgba(148,163,184,0.26)':'rgba(100,116,139,0.22)';
+    ctx.lineWidth=1.4;ctx.stroke();
+    // Crisp left difficulty accent bar
+    ctx.fillStyle=dc;
+    shareCanvasRound(ctx,cx,cy,7,cardH,4);ctx.fill();
+    ctx.restore();
+
+    // Jacket (106x106)
+    const jx=cx+16,jy=cy+17,js=106;
+    const jImg=!safeMode?images.get('jacket:'+chartKey(row)):null;
+    ctx.save();
+    if(jImg&&jImg.naturalWidth){
+     shareCanvasImage(ctx,jImg,jx,jy,js,js,true,12);
+    }else{
+     ctx.fillStyle=t.isDark?'rgba(30,41,59,0.95)':'rgba(226,232,240,0.95)';
+     shareCanvasRound(ctx,jx,jy,js,js,12);ctx.fill();
+     ctx.fillStyle=dc;shareCanvasRound(ctx,jx+12,jy+js-24,js-24,10,5);ctx.fill();
+     ctx.textAlign='center';
+     shareCanvasText(ctx,dShort,jx+js/2,jy+56,js-12,24,t.ink,900);
+    }
+    // Rank pill top-left over jacket
+    ctx.fillStyle='rgba(15,23,42,0.88)';
+    shareCanvasRound(ctx,jx+4,jy+4,46,24,7);ctx.fill();
+    ctx.textAlign='center';
+    shareCanvasText(ctx,'#'+(i+1),jx+27,jy+21,42,14,'#fde68a',900);
+    ctx.restore();
+
+    // Right column (oversized crisp anti-compression typography)
+    const rx=jx+js+14,rw=cardW-(rx-cx)-14;
+    shareCanvasText(ctx,row.title||'Unknown',rx,cy+37,rw,21.5,t.ink,900);
+
+    // Score + Rank + Lamp
+    const scoreStr=Number.isInteger(row.score)?row.score.toLocaleString('en-US'):'—';
+    const rk=row.score>=1009000?'SSS+':row.score>=1007500?'SSS':row.score>=1005000?'SS+':row.score>=1000000?'SS':row.score>=990000?'S+':row.score>=975000?'S':'A+';
+    const lamp=lampText(row.full_combo);
+    shareCanvasText(ctx,scoreStr,rx,cy+84,215,32,t.ink,900);
+    let badgeX=rx+rw;
+    if(lamp){
+     const lp=shareCanvasPill108(ctx,lamp,badgeX,cy+59,{align:'right',size:13,weight:900,height:26,padX:9,radius:7,bg:lamp==='AJC'?'#facc15':lamp==='AJ'?'#f59e0b':'#38bdf8',color:'#0f172a'});
+     badgeX=lp.x-6;
+    }
+    shareCanvasPill108(ctx,rk,badgeX,cy+59,{align:'right',size:13.5,weight:900,height:26,padX:9,radius:7,bg:t.isDark?'rgba(248,250,252,0.14)':'rgba(15,23,42,0.08)',color:rk==='SSS+'?'#db2777':rk==='SSS'?'#d97706':t.ink});
+
+    // Bottom row: Difficulty + Constant pill on left, oversized Single Rating on right
+    const constStr=Number.isFinite(row.constant)?row.constant.toFixed(1):String(row.level||'—');
+    shareCanvasPill108(ctx,dShort+' '+constStr,rx,cy+100,{size:14,weight:900,height:26,padX:10,radius:7,bg:dc,color:'#ffffff'});
+    const rtVal=Number.isFinite(row.rating)?fixed(row.rating,2):'—';
+    ctx.save();
+    ctx.textAlign='right';
+    shareCanvasText(ctx,'RT '+rtVal,rx+rw,cy+122,160,24,shareCanvasRatingColor(ctx,row.rating,rx+rw-120,cy+98,120,!!t.isDark,model.version),900);
+    ctx.restore();
+   });
+   y+=Math.ceil(group.rows.length/columns)*(cardH+gap)+12;
+  }
+ }
+
+ // Footer
+ const footY=logicalHeight-56;
+ ctx.save();
+ ctx.fillStyle=t.pillBg;
+ shareCanvasRound(ctx,pad,footY,innerW,38,11);ctx.fill();
+ ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();
+ shareCanvasText(ctx,'DeepChuni · 竖版抗压缩社交 B50 · 非官方工具，素材版权归 SEGA 所有',pad+16,footY+24,innerW-220,14,t.footerInk,800);
+ ctx.textAlign='right';
+ shareCanvasText(ctx,t.name+' · '+model.date,logicalWidth-pad-16,footY+24,210,14.5,t.sectionAccent,900);
+ ctx.restore();
+ return canvas;
+}
+
+async function shareExportRender(model,layout='hd',onProgress,signal){
+ if(model.kind==='const-table')return constTableExportRender126(model,'hd',onProgress,signal);
+ if(model.kind==='level')return levelExportRender99(model,'hd',onProgress,signal);
+ const t=shareExportThemeSpec108(model.theme);
+ if(model.kind==='b50'&&layout==='social-vertical')return shareExportRenderSocialVertical199(model,t,onProgress,signal);
+ const isProfile=model.kind==='profile';
+ // Strictly 5 songs per row on 1920px studio canvas
+ const logicalWidth=isProfile?1600:1920;
+ const pad=isProfile?48:28,gap=9,columns=5;
+ const cardW=(logicalWidth-pad*2-gap*(columns-1))/columns;
+ const cardH=182;
+ const groups=model.groups.filter(g=>g.rows.length);
+ const topShift=model.theme==='mate'?18:8;
+ const headerBottom=(22+topShift)+96+(isProfile?732:340)+(isProfile?28:16);
+ const contentH=isProfile?0:(groups.length?groups.reduce((sum,g)=>sum+53+Math.ceil(g.rows.length/columns)*(cardH+gap)+12,0):112);
+ const footerBand=model.theme==='mate'?108:80;
+ const logicalHeight=isProfile?Math.max(920,headerBottom+footerBand):Math.max(920,headerBottom+contentH+footerBand);
+
+ // Conservative iOS WebKit 16.78M pixel ceiling guard (strict <= 15M px, full 1920px for normal B50!)
+ const fit197=fitCanvasPixels197(logicalWidth,logicalHeight,logicalWidth);
+ const canvas=document.createElement('canvas');
+ canvas.width=fit197.width;
+ canvas.height=fit197.height;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('当前浏览器不能生成图片');
+ const images=await shareExportLoadAssets(model,onProgress,signal);
+ canvas.exportMissing103=images.missingJackets103;
+ ctx.scale(canvas.width/logicalWidth,canvas.height/logicalHeight);
+
+ // Multi-layer themed backdrop (XVX, MATE or PARADISE LOST)
+ shareCanvasThemeBackdrop108(ctx,model.theme,images,logicalWidth,logicalHeight);
+
+ // Brand Bar & Player Passport Hero
+ let y=shareCanvasHeader(ctx,model,images,logicalWidth,pad);
+
+ if(!isProfile){
+  if(!groups.length){
+   ctx.save();
+   ctx.fillStyle=t.sectionBg;shareCanvasRound(ctx,pad,y,logicalWidth-pad*2,96,18);ctx.fill();
+   ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+   ctx.textAlign='center';
+   shareCanvasText(ctx,'当前曲库 / 筛选条件下暂无可导出的成绩',logicalWidth/2,y+56,logicalWidth-pad*2-40,24,t.inkSub,800);
+   ctx.restore();
+   y+=112;
+  }
+  for(const group of groups){
+   y=shareCanvasSectionBar108(ctx,group,pad,y,logicalWidth-pad*2,t,model.board);
+   const shortGroup=group.label.startsWith('OLD')?'OLD':group.label.startsWith('NEW')?'NEW':'CUS';
+   group.rows.forEach((row,i)=>{
+    const cx=pad+(i%columns)*(cardW+gap);
+    const cy=y+Math.floor(i/columns)*(cardH+gap);
+    shareCanvasCard(ctx,row,i+1,shortGroup,cx,cy,cardW,cardH,images.get('jacket:'+chartKey(row)),images,t,model.version);
+   });
+   y+=Math.ceil(group.rows.length/columns)*(cardH+gap)+12;
+  }
+ }
+
+ // Crisp Footer Pill Bar
+ const footNote=isProfile
+  ?(model.ratingLegacy?'旧版 B30 参考':'官方定数重算')
+  :(model.selectionLegacy?'旧版 B30 参考':model.custom?'自定义分表':'官方定数重算');
+ const footY=logicalHeight-(model.theme==='mate'?68:54);
+ ctx.save();
+ ctx.fillStyle=t.pillBg;
+ shareCanvasRound(ctx,pad,footY,logicalWidth-pad*2,40,12);ctx.fill();
+ ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();
+ shareCanvasText(ctx,'DeepChuni  ·  '+footNote+'  ·  非官方工具，素材版权归 SEGA 所有',pad+18,footY+26,logicalWidth-pad*2-340,15,t.footerInk,800);
+ ctx.textAlign='right';
+ shareCanvasText(ctx,t.name+'  ·  '+model.date,logicalWidth-pad-18,footY+26,300,15.5,t.sectionAccent,900);
+ ctx.restore();
+
+ return canvas;
+}
+async function openShareExport(kind='b50',preset={}){
+ const isConstTable=kind==='const-table';
+ const isOpReport=kind==='op-report'||kind==='op'||kind==='category-op';
+ const requestedLevel102=(kind==='level'||isConstTable)&&preset.level!=null?String(preset.level):null;
+ if(requestedLevel102&&!/^\d{1,2}\+?$/.test(requestedLevel102))throw Error('请选择有效的乐曲等级');
+ shareExportAbort103?.abort();const run=++shareExportRun;
+ let dialog=document.querySelector('#shareExportDialog');
+ if(!dialog){dialog=document.createElement('dialog');dialog.id='shareExportDialog';dialog.className='share-export-dialog';document.body.append(dialog);
+  dialog.addEventListener('close',()=>{if(dialog.open)return;shareExportRun++;shareExportAbort103?.abort();if(shareExportObjectURL&&shareExportObjectURL.startsWith('blob:')){URL.revokeObjectURL(shareExportObjectURL);}shareExportObjectURL=null;const image=dialog.querySelector('.share-export-preview img');if(image)image.removeAttribute('src');const oldCv=dialog.querySelector('.share-export-preview canvas');if(oldCv)releaseCanvasVram197(oldCv);});
+ }
+ const levels=(kind==='level'||isConstTable)?levelExportLevels99(analysisRows()):[];
+ if(requestedLevel102&&!levels.includes(requestedLevel102))levels.push(requestedLevel102);
+ const activeLevels=(kind==='level'||isConstTable)?[...new Set((list||[]).map(r=>String(r.level)))]:[];
+ const chosenLevel=requestedLevel102||(activeLevels.length===1&&levels.includes(activeLevels[0])?activeLevels[0]:levels.includes('14+')&&isConstTable?'14+':levels.includes('15')?'15':levels.at(-1));
+ const comboActive=kind==='b50'&&(typeof window.DeepChuni107?.isComboActive==='function'?window.DeepChuni107.isComboActive():(typeof isComboActive107==='function'&&isComboActive107()));
+ const comboTitle=comboActive?(typeof window.DeepChuni107?.comboSummaryLabel==='function'?window.DeepChuni107.comboSummaryLabel():(typeof comboSummaryLabel107==='function'?comboSummaryLabel107():'自定义分表')):'自定义分表';
+ let selectedTheme=SHARE_EXPORT_THEME_ORDER142.includes(preset.theme)?preset.theme:(SHARE_EXPORT_THEME_ORDER142.includes(document.body.dataset.artTheme)?document.body.dataset.artTheme:'xvx');
+ dialog.dataset.exportTheme108=selectedTheme;
+
+ const initialRegion=['cn','jp','jp_all'].includes(preset.region)?preset.region:libraryRegion;
+ const initialVersion=CONSTANT_VERSIONS_DESC.some(v=>v.version===preset.version)?preset.version:constantVersion;
+ const validOpModes151=['overview','cat-level','cat-const','cat-genre','cat-version','level-const','const-range'];
+ const initialOpMode151=isOpReport?(validOpModes151.includes(preset.opMode)?preset.opMode:(kind==='category-op'?'cat-level':'overview')):'overview';
+ const initialOpLevel151=isOpReport&&preset.level&&/^\d{1,2}\+?$/.test(String(preset.level))?String(preset.level):'14+';
+ const initialOpDiff151=isOpReport&&preset.difficulty!=null&&/^[0-4]$/.test(String(preset.difficulty))?String(preset.difficulty):'';
+ const initialOpScope151=isOpReport&&preset.full?'full':'player';
+ const opLevelsForCatalog151=(cat,reg)=>{
+  const raw=levelExportLevels99(chartsForCatalog(cat||queryCatalog));
+  const maxRank=reg==='cn'?15.5:16.5;
+  const rk=lv=>{const m=String(lv||'').match(/^(\d{1,2})(\+)?$/);return m?Number(m[1])+(m[2]?0.5:0):-1;};
+  const ranged=raw.filter(lv=>{const r=rk(lv);return r>=10&&r<=maxRank;}).reverse();
+  return ranged.length?ranged:['15+','15','14+','14','13+','13','12+','12','11+','11','10+','10'];
+ };
+ const initialPlayedOnly143=kind==='level'&&Boolean(preset.playedOnly);
+ const initialDiffs143=kind==='level'
+  ?(Array.isArray(preset.difficulties)
+    ?[...new Set(preset.difficulties.map(v=>typeof v==='number'?(Number.isInteger(v)&&v>=0&&v<=4?v:-1):(typeof v==='string'&&/^[0-4]$/.test(v.trim())?Number(v.trim()):-1)).filter(n=>n>=0))].sort((a,b)=>a-b)
+    :[0,1,2,3,4])
+  :[0,1,2,3,4];
+ const initialDiffSet143=new Set(initialDiffs143);
+ const diffSpecs143=[
+  {idx:0,short:'BAS',name:'BASIC',cls:'is-bas'},
+  {idx:1,short:'ADV',name:'ADVANCED',cls:'is-adv'},
+  {idx:2,short:'EXP',name:'EXPERT',cls:'is-exp'},
+  {idx:3,short:'MAS',name:'MASTER',cls:'is-mas'},
+  {idx:4,short:'ULT',name:'ULTIMA',cls:'is-ult'}
+ ];
+ const initRegInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(initialRegion):{base:initialRegion==='cn'?'cn':'jp',includeDeleted:initialRegion==='jp_all'};
+ const regionControl=(isConstTable||isOpReport)?'<div class="export-field108 export-region-field164"><span>曲库</span><div class="export-region-inline164"><select id="shareExportRegion126" aria-label="导出曲库"><option value="cn"'+(initRegInfo164.base==='cn'?' selected':'')+'>国服</option><option value="jp"'+(initRegInfo164.base==='jp'?' selected':'')+'>日服</option><option value="intl"'+(initRegInfo164.base==='intl'?' selected':'')+'>国际服</option></select><label class="export-del-inline164" for="shareExportIncludeDeleted164"><input id="shareExportIncludeDeleted164" type="checkbox"'+(initRegInfo164.includeDeleted?' checked':'')+'><span>含删除曲</span></label></div></div>':'';
+ const versionControl=kind==='profile'?'':'<label class="export-field108" id="shareExportVersionField209"><span>定数版本</span><select id="shareExportVersion">'+(typeof constantVersionOptionsHtml216==='function'?constantVersionOptionsHtml216(initialVersion):CONSTANT_VERSIONS_DESC.map(v=>'<option value="'+v.version+'"'+(v.version===initialVersion?' selected':'')+'>'+esc(versionLabel(v))+'</option>').join(''))+'</select></label>';
+ const modeOptions=(comboActive?'<option value="combo" selected>当前自定义：'+esc(comboTitle)+'</option>':'')+'<option value="official">OLD 30 + NEW 20（旧版为 B30）</option><option value="mixed30">全曲混合 B30</option><option value="mixed50">全曲混合 B50</option>';
+ const selectionLevels=isConstTable?levels.slice().reverse():levels;
+ const hasConstRangeControl183=(kind==='level'||isConstTable)&&!preset.lockLevel;
+ const allScoreOptions=kind==='level'&&!preset.lockLevel
+  ?'<option value="all-score-desc">全部等级 · 分数降序</option><option value="all-score-asc">全部等级 · 分数升序</option>':'';
+ const levelOptions=labels=>allScoreOptions+labels.map(lv=>'<option value="'+esc(lv)+'">Lv. '+esc(lv)+'</option>').join('');
+ const opModeItems214=[
+  ['overview','总览'],
+  ['cat-level','按等级'],
+  ['cat-const','按定数'],
+  ['cat-genre','按种类'],
+  ['cat-version','按版本'],
+  ['level-const','单等级'],
+  ['const-range','定数范围']
+ ];
+ const opSubControls214=isOpReport
+  ?'<label class="export-field108 export-op-sub214" id="shareExportOpLevelWrap151"'+(initialOpMode151==='level-const'?'':' hidden')+'><span>指定等级</span><select id="shareExportOpLevel151">'+
+    opLevelsForCatalog151(queryCatalog,initialRegion).map(lv=>'<option value="'+esc(lv)+'"'+(lv===initialOpLevel151?' selected':'')+'>LV '+esc(lv)+'</option>').join('')+
+   '</select></label>'+
+   '<div class="export-field108 export-const-range182 export-op-sub214" id="shareExportOpRangeWrap213"'+(initialOpMode151==='const-range'?'':' hidden')+'><span class="export-const-head183"><b>定数范围</b></span><div class="export-const-inputs182"><input id="shareExportOpMin213" type="number" min="1" max="17" step="0.1" value="'+esc(preset.constMin!=null?String(preset.constMin):'')+'" aria-label="OP 最低定数"><em>–</em><input id="shareExportOpMax213" type="number" min="1" max="17" step="0.1" value="'+esc(preset.constMax!=null?String(preset.constMax):'')+'" aria-label="OP 最高定数"></div></div>'
+  :'';
+ const opReportControls151=isOpReport
+  ?'<div class="export-op-modes214" id="shareExportOpModeBar214" role="radiogroup" aria-label="统计维度">'+
+    '<input type="hidden" id="shareExportOpMode151" value="'+esc(initialOpMode151)+'">'+
+    opModeItems214.map(([val,lbl])=>'<button type="button" class="export-op-mode-btn214'+(val==='const-range'?' is-range':'')+(initialOpMode151===val?' is-active':'')+'" data-op-mode214="'+val+'" role="radio" aria-checked="'+(initialOpMode151===val)+'">'+lbl+'</button>').join('')+
+   '</div>'+
+   '<label class="export-field108"><span>谱面难度</span><select id="shareExportOpDiff151">'+
+    '<option value=""'+(initialOpDiff151===''?' selected':'')+'>全部难度</option>'+
+    '<option value="3"'+(initialOpDiff151==='3'?' selected':'')+'>MAS 紫</option>'+
+    '<option value="4"'+(initialOpDiff151==='4'?' selected':'')+'>ULT 黑</option>'+
+    '<option value="2"'+(initialOpDiff151==='2'?' selected':'')+'>EXP 红</option>'+
+    '<option value="1"'+(initialOpDiff151==='1'?' selected':'')+'>ADV 黄</option>'+
+    '<option value="0"'+(initialOpDiff151==='0'?' selected':'')+'>BAS 绿</option>'+
+   '</select></label>'+
+   '<label class="export-field108"><span>统计口径</span><select id="shareExportOpScope151">'+
+    '<option value="player"'+(initialOpScope151==='player'?' selected':'')+'>计入 OP</option>'+
+    '<option value="full"'+(initialOpScope151==='full'?' selected':'')+'>全谱面</option>'+
+   '</select></label>'
+  :'';
+ const selectionControl=(kind==='profile'||isOpReport)?'':(kind==='level'||isConstTable)
+  ?'<label class="export-field108" id="shareExportLevelField183"><span>乐曲等级</span><select id="shareExportLevel"'+(preset.lockLevel?' disabled data-fixed-level102="true"':'')+'>'+levelOptions(selectionLevels)+'</select></label>'
+  :'<label class="export-field108"><span>分表方式</span><select id="shareExportMode">'+modeOptions+'</select></label>';
+ const playedControl143=kind==='level'
+  ?'<label class="export-field108"><span>谱面范围</span><select id="shareExportPlayed143" aria-label="分数列表谱面范围"><option value="all"'+(initialPlayedOnly143?'':' selected')+'>全部歌曲</option><option value="played"'+(initialPlayedOnly143?' selected':'')+'>仅已游玩</option></select></label>'
+  :'';
+ const initConstMin183=preset.constMin!=null?String(preset.constMin):'';
+ const initConstMax183=preset.constMax!=null?String(preset.constMax):'';
+ const initConstActive183=Boolean(initConstMin183.trim()||initConstMax183.trim());
+ const constRangeControl183=hasConstRangeControl183
+  ?'<div class="export-field108 export-const-range182'+(initConstActive183?' is-active183':'')+'" id="shareExportConstRangeWrap182"><span class="export-const-head183"><b>按定数范围</b><button type="button" class="export-const-clear183" id="shareExportConstClear183"'+(initConstActive183?'':' hidden')+'>清空</button></span><div class="export-const-inputs182"><input id="shareExportConstMin182" type="number" min="1" max="17" step="0.1" value="'+esc(initConstMin183)+'" aria-label="最低定数"><em>–</em><input id="shareExportConstMax182" type="number" min="1" max="17" step="0.1" value="'+esc(initConstMax183)+'" aria-label="最高定数"></div></div>'
+  :'';
+ const diffFilterControl143=kind==='level'
+  ?'<div class="export-diff-filter143" id="shareExportDiffs143" role="group" aria-label="按难度筛选">'+
+    '<div class="export-diff-head143">'+
+     '<span class="export-diff-title143">难度筛选（可多选）</span>'+
+     '<div class="export-diff-quick143">'+
+      '<button type="button" class="export-diff-quick-btn143'+(initialDiffs143.join(',')==='0,1,2,3,4'?' is-active':'')+'" data-diff-preset143="all">全选</button>'+
+      '<button type="button" class="export-diff-quick-btn143'+(initialDiffs143.join(',')==='3,4'?' is-active':'')+'" data-diff-preset143="mas-ult">紫+黑</button>'+
+     '</div>'+
+    '</div>'+
+    '<div class="export-diff-chips143">'+
+     diffSpecs143.map(d=>{
+      const on=initialDiffSet143.has(d.idx);
+      return '<label class="export-diff-chip143 '+d.cls+(on?' is-checked':'')+'" title="'+d.name+'">'+
+       '<input type="checkbox" value="'+d.idx+'" data-export-diff143="'+d.idx+'"'+(on?' checked':'')+'>'+
+       '<i class="export-diff-dot143" aria-hidden="true"></i>'+
+       '<span>'+d.short+'</span>'+
+      '</label>';
+     }).join('')+
+    '</div>'+
+   '</div>'
+  :'';
+ const initFittedMode209=typeof fittedModeNormalize209==='function'?fittedModeNormalize209(preset.fittedMode):'';
+ const fittedControl209=(isConstTable||kind==='level')
+  ?'<div class="export-fitted-inline209'+(initFittedMode209?' is-on':'')+'" id="shareExportFittedWrap209"><label class="export-toggle108 checkbox-row export-fitted-check209"><input id="shareExportFittedToggle209" type="checkbox"'+(initFittedMode209?' checked':'')+'><span>拟合定数</span></label><select id="shareExportFittedMode209" class="export-fitted-select209" aria-label="拟合定数口径"'+(initFittedMode209?'':' hidden')+'><option value="hyb"'+((initFittedMode209||'hyb')==='hyb'?' selected':'')+'>混合</option><option value="site"'+(initFittedMode209==='site'?' selected':'')+'>站内</option><option value="ext"'+(initFittedMode209==='ext'?' selected':'')+'>站外</option></select></div>'
+  :'';
+ const opContribControl213=kind==='level'
+  ?'<label class="export-toggle108 checkbox-row" title="仅保留当前范围内实际计入玩家 OP 的代表谱面，并在卡片上展示单谱 OP 与范围 OP 达成率"><input id="shareExportOpContrib213" type="checkbox"'+(preset.opContribOnly?' checked':'')+'><span>仅计入 OP</span></label>'
+  :'';
+ const hideCodeControl=isConstTable
+  ?(current&&!current.empty?'<label class="export-toggle108 checkbox-row"><input id="shareExportOverlayScores126" type="checkbox"><span>叠加成绩</span></label>':'')
+  :(kind==='level'||isOpReport||kind==='b50')?'':'<label class="export-toggle108 checkbox-row"><input id="shareExportHideCode" type="checkbox" checked><span>隐藏好友码</span></label>';
+ const headTitle=isOpReport?'导出 OP 进度长图':isConstTable?'导出定数表':kind==='profile'?'导出个人名片':kind==='level'?(requestedLevel102?'LV '+requestedLevel102+' 分数列表':'分数列表导出'):'导出分表';
+ const headPill=isOpReport?'6 档 OP 色阶':isConstTable?'按定数矩阵':kind==='profile'?'个人名片':kind==='level'?'按定数分组':'5 曲 / 行';
+ const equippedBoardKey=typeof preferences==='function'?(preferences().board||'none'):'none';
+ const equippedBoardSpec=shareBoardSpec108(equippedBoardKey);
+ const boardPillHtml=isConstTable?'':'<span class="export-board-pill108 is-board-'+esc(equippedBoardSpec.id)+'" title="同步当前主页底板">'+esc(equippedBoardSpec.label)+'</span>';
+
+ const themeSwatchShort142={xvx:'X-VERSE-X',mate:'MATE',luminous:'LUMINOUS',sun:'SUN',new:'NEW',paradiselost:'P.LOST',crystal:'CRYSTAL',amazon:'AMAZON',star:'STAR',air:'AIR',origin:'ORIGIN'};
+ const themePickerCards142=SHARE_EXPORT_THEME_ORDER142.map(id=>{
+  const spec=SHARE_EXPORT_THEMES108[id];
+  const active=selectedTheme===id;
+  return '<button type="button" class="export-theme-card108 is-'+id+(active?' is-active':'')+'" data-export-theme="'+id+'" role="radio" aria-checked="'+active+'">'+
+   '<span class="export-theme-swatch108 swatch-'+id+'"><em>'+esc(themeSwatchShort142[id]||spec.badge||spec.name)+'</em></span>'+
+   '<span class="export-theme-copy108"><strong>'+esc(spec.name)+'</strong></span>'+
+  '</button>';
+ }).join('');
+
+ dialog.innerHTML=
+  '<form method="dialog" class="dialoghead export-dialog-head108">'+
+   '<div class="export-head-title108"><h2>'+esc(headTitle)+'</h2><span class="export-spec-pill108">'+esc(headPill)+'</span>'+boardPillHtml+'</div>'+
+   '<button class="btn small" aria-label="关闭图片导出">关闭</button>'+
+  '</form>'+
+  '<div class="export-studio-body108">'+
+   '<div class="export-theme-section108">'+
+    '<div class="export-section-label108">主题风格</div>'+
+    '<div class="export-theme-picker108" id="shareExportThemeGroup108" role="radiogroup" aria-label="主题风格">'+
+     themePickerCards142+
+    '</div>'+
+   '</div>'+
+   '<div class="share-export-controls export-controls-grid108'+(kind==='profile'?' is-profile':'')+(isOpReport?' is-op-report151':'')+(isConstTable?' is-const-table187':'')+(kind==='level'?' is-level-export209':'')+'">'+
+    (isOpReport?(opReportControls151.split('</div>')[0]+'</div>'+regionControl+versionControl+opReportControls151.slice(opReportControls151.indexOf('</div>')+6)):(regionControl+versionControl+selectionControl+opReportControls151))+playedControl143+constRangeControl183+
+    (allScoreOptions?'<label class="export-field108" id="shareExportPageField" hidden><span>分页页码</span><select id="shareExportPage" aria-label="分数列表图片页码"></select></label>':'')+
+    diffFilterControl143+
+    ((isConstTable||kind==='level')
+     ?'<div class="export-const-footer187"><div class="export-footer-toggles209">'+fittedControl209+opContribControl213+hideCodeControl+'</div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
+     :(isOpReport
+      ?'<div class="export-const-footer187"><div class="export-op-foot-left214">'+opSubControls214+'<span class="export-op-hint213" id="shareExportOpHint214"'+(initialOpMode151==='level-const'||initialOpMode151==='const-range'?' hidden':'')+'>计入 OP 仅统计单曲代表谱面</span></div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
+      :(hideCodeControl+
+       '<div class="export-actions-row108">'+
+        '<button type="button" class="btn" id="shareExportGenerate">重新生成</button>'+
+        '<button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button>'+
+       '</div>')))+
+   '</div>'+
+   '<div class="export-status-bar108">'+
+    '<p class="share-export-status" id="shareExportStatus" role="status">'+(isOpReport?'按选定主题与维度生成 1440px 高清 OP 进度长图。':isConstTable?'按定数与版本生成该等级完整定数表。':kind==='level'?'按定数分组导出该等级全部谱面。':'正在生成分表…')+'</p>'+
+    '<div class="export-progress108" id="shareExportProgress108" hidden><i style="width:0%"></i></div>'+
+   '</div>'+
+   '<div class="share-export-preview export-preview-stage108" id="shareExportPreview"></div>'+
+  '</div>';
+
+ if(!dialog.open)dialog.showModal();
+ const levelSel=dialog.querySelector('#shareExportLevel'),sheetPageSel=dialog.querySelector('#shareExportPage');
+ if(levelSel&&chosenLevel)levelSel.value=chosenLevel;
+ if(kind==='b50'&&!comboActive&&dialog.querySelector('#shareExportMode')){
+  const desiredMode=['official','mixed30','mixed50'].includes(preset.mode)?preset.mode:(['mixed30','mixed50'].includes(rankingMode)?rankingMode:'');
+  if(desiredMode)dialog.querySelector('#shareExportMode').value=desiredMode;
+ }
+ const generate=dialog.querySelector('#shareExportGenerate'),download=dialog.querySelector('#shareExportDownload'),status=dialog.querySelector('#shareExportStatus'),preview=dialog.querySelector('#shareExportPreview'),progressWrap=dialog.querySelector('#shareExportProgress108'),progressFill=progressWrap?.querySelector('i');
+ let currentBlob=null,currentFilename='',generation=0;
+ const setProgress=(pct,show=true)=>{
+  if(!progressWrap||!progressFill)return;
+  progressWrap.hidden=!show;
+  progressFill.style.width=Math.max(0,Math.min(100,Math.round(pct)))+'%';
+ };
+ const getSelectedDiffs143=()=>{
+  if(kind!=='level')return null;
+  return [...dialog.querySelectorAll('#shareExportDiffs143 input[data-export-diff143]')]
+   .filter(el=>el.checked)
+   .map(el=>Number(el.value))
+   .filter(n=>Number.isInteger(n)&&n>=0&&n<=4)
+   .sort((a,b)=>a-b);
+ };
+ const syncDiffUi143=()=>{
+  if(kind!=='level')return;
+  const boxes=[...dialog.querySelectorAll('#shareExportDiffs143 input[data-export-diff143]')];
+  const picked=[];
+  boxes.forEach(box=>{
+   if(box.checked)picked.push(Number(box.value));
+   box.closest('.export-diff-chip143')?.classList.toggle('is-checked',box.checked);
+  });
+  const key=picked.sort((a,b)=>a-b).join(',');
+  dialog.querySelectorAll('[data-diff-preset143]').forEach(btn=>{
+   const expected=btn.dataset.diffPreset143==='all'?'0,1,2,3,4':btn.dataset.diffPreset143==='mas-ult'?'3,4':'';
+   btn.classList.toggle('is-active',Boolean(expected)&&key===expected);
+  });
+ };
+ syncDiffUi143();
+ const regenerate=async()=>{
+  const selectedDiffs143=getSelectedDiffs143();
+  const playedOnly143=kind==='level'&&dialog.querySelector('#shareExportPlayed143')?.value==='played';
+  if(kind==='level'&&Array.isArray(selectedDiffs143)&&selectedDiffs143.length===0){
+   shareExportAbort103?.abort();
+   ++generation;
+   currentBlob=null;
+   if(shareExportObjectURL){URL.revokeObjectURL(shareExportObjectURL);shareExportObjectURL=null;}
+   preview.replaceChildren();
+   preview.dataset.loading='false';
+   setProgress(0,false);
+   download.disabled=true;
+   generate.disabled=false;
+   status.textContent='请至少选择 1 个难度';
+   return;
+  }
+  shareExportAbort103?.abort();const controller=new AbortController();shareExportAbort103=controller;
+  const generationId=++generation;
+  generate.disabled=true;download.disabled=true;currentBlob=null;preview.replaceChildren();
+  preview.dataset.loading='true';
+  setProgress(8,true);
+  if(shareExportObjectURL){URL.revokeObjectURL(shareExportObjectURL);shareExportObjectURL=null;}
+  try{
+   const exportVersion=Number(dialog.querySelector('#shareExportVersion')?.value||constantVersion);
+   const rawMode=dialog.querySelector('#shareExportMode')?.value||'official';
+   const exportMode=rawMode==='combo'?'official':rawMode;
+   const ignoreCombo=comboActive&&rawMode!=='combo';
+   const region=(isConstTable||isOpReport)
+    ?(typeof composeLibraryRegion164==='function'
+      ?composeLibraryRegion164(dialog.querySelector('#shareExportRegion126')?.value||initRegInfo164.base,Boolean(dialog.querySelector('#shareExportIncludeDeleted164')?.checked))
+      :(dialog.querySelector('#shareExportRegion126')?.value||initialRegion))
+    :initialRegion;
+   status.textContent='读取定数…';
+   const exportCatalog=await fetchQueryCatalog(region,exportVersion);
+   if(run!==shareExportRun||generationId!==generation)return;
+   if(isOpReport){
+    if(!current||current.empty)throw Error('请先选择有成绩的玩家档案');
+    const ownerKey=current?.key||'guest';
+    const opModeSel=dialog.querySelector('#shareExportOpMode151');
+    const opLevelWrap=dialog.querySelector('#shareExportOpLevelWrap151');
+    const opLevelSel=dialog.querySelector('#shareExportOpLevel151');
+    const opDiffSel=dialog.querySelector('#shareExportOpDiff151');
+    const opScopeSel=dialog.querySelector('#shareExportOpScope151');
+    const opMode=opModeSel?.value||'overview';
+    const opRangeWrap213=dialog.querySelector('#shareExportOpRangeWrap213');
+    if(opLevelWrap)opLevelWrap.hidden=opMode!=='level-const';
+    if(opRangeWrap213)opRangeWrap213.hidden=opMode!=='const-range';
+    if(opLevelSel){
+     const catLvs=opLevelsForCatalog151(exportCatalog,region);
+     const prevLv=opLevelSel.value||initialOpLevel151;
+     const nextLv=catLvs.includes(prevLv)?prevLv:(catLvs.includes('14+')?'14+':catLvs[0]||'14+');
+     opLevelSel.innerHTML=catLvs.map(lv=>'<option value="'+esc(lv)+'">LV '+esc(lv)+'</option>').join('');
+     opLevelSel.value=nextLv;
+    }
+    const diffRaw=opDiffSel?.value??'';
+    const diffIdx=/^[0-4]$/.test(diffRaw)?Number(diffRaw):null;
+    const fullFlag=opScopeSel?.value==='full';
+    const groupingMap={'cat-level':'等级','cat-const':'定数','cat-genre':'乐曲种类','cat-version':'版本'};
+    let opConstRange213=null;
+    if(opMode==='const-range'){
+     const rMin=String(dialog.querySelector('#shareExportOpMin213')?.value||'').trim();
+     const rMax=String(dialog.querySelector('#shareExportOpMax213')?.value||'').trim();
+     if(!rMin&&!rMax){
+      dialog.querySelector('.export-spec-pill108').textContent='定数范围 OP';
+      preview.dataset.loading='false';
+      setProgress(0,false);
+      status.textContent='请输入定数范围以生成该区间的 OP 进度长图。';
+      return;
+     }
+     opConstRange213=parseExportConstRange182({min:rMin,max:rMax});
+    }
+    const opSpec=groupingMap[opMode]
+     ?{kind:'category',grouping:groupingMap[opMode],difficulty:diffIdx,full:fullFlag}
+     :opMode==='const-range'
+      ?{kind:'op',level:null,constRange:opConstRange213,difficulty:diffIdx,full:fullFlag}
+      :opMode==='level-const'
+       ?{kind:'op',level:opLevelSel?.value||'14+',difficulty:diffIdx,full:fullFlag}
+       :{kind:'op',level:null,difficulty:diffIdx,full:fullFlag};
+    const pillText=opSpec.kind==='category'?('分类 OP · '+opSpec.grouping+(fullFlag?' · 全谱':'')):opSpec.constRange?('定数 '+opSpec.constRange.tag+' OP'+(fullFlag?' · 全谱':'')):opSpec.level?('LV '+opSpec.level+' 细定数'+(fullFlag?' · 全谱':'')):('我的 OP'+(fullFlag?' · 全谱':''));
+    dialog.querySelector('.export-spec-pill108').textContent=pillText;
+    status.textContent='加载主题素材与绘制长图…';
+    setProgress(24,true);
+    if(typeof window.qq150BrowserOpReport!=='function'&&typeof window.ensureChunk198==='function'){
+     await window.ensureChunk198('qqbot-render');
+    }
+    const opReportFn200=typeof window.qq150BrowserOpReport==='function'?window.qq150BrowserOpReport:(typeof qq150BrowserOpReport==='function'?qq150BrowserOpReport:null);
+    if(!opReportFn200)throw Error('OP 进度图渲染模块尚未就绪，请刷新重试');
+    const report=await opReportFn200(opSpec,region,exportVersion,selectedTheme,exportCatalog,(done,total)=>{
+     if(run===shareExportRun&&generationId===generation){
+      setProgress(total?24+Math.round((done/total)*62):82,true);
+     }
+    },controller.signal);
+    if(run!==shareExportRun||generationId!==generation)return;
+    if(current?.key!==ownerKey)throw Error('玩家档案已切换，请重新生成');
+    const canvas=report.canvas;
+    status.textContent='合成 PNG…';
+    setProgress(92,true);
+    const inAppSaveMode127=typeof isWeChatOrQQBrowser127==='function'&&isWeChatOrQQBrowser127();
+    const outW197=canvas.width,outH197=canvas.height;
+    currentBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!currentBlob){releaseCanvasVram197(canvas);throw Error('图片生成失败，请刷新重试');}
+    if(run!==shareExportRun||generationId!==generation){releaseCanvasVram197(canvas);return;}
+    if(shareExportObjectURL&&shareExportObjectURL.startsWith('blob:'))URL.revokeObjectURL(shareExportObjectURL);
+    shareExportObjectURL=inAppSaveMode127?canvasToInAppDataUrl197(canvas):URL.createObjectURL(currentBlob);
+    const playerName=typeof profilePlayerName==='function'?profilePlayerName():'DeepChuni';
+    const image=document.createElement('img');
+    image.src=shareExportObjectURL;
+    image.alt=playerName+' 的 '+report.label;
+    image.width=outW197;image.height=outH197;
+    preview.append(image);
+    let keptCanvas197=false;
+    try{await image.decode();}catch{keptCanvas197=true;canvas.style.width='100%';canvas.style.height='auto';preview.replaceChildren(canvas);}
+    if(!keptCanvas197)releaseCanvasVram197(canvas);
+    if(run!==shareExportRun||generationId!==generation)return;
+    const tagMap={overview:'MY_OP','cat-level':'CAT_LEVEL','cat-const':'CAT_CONST','cat-genre':'CAT_GENRE','cat-version':'CAT_VERSION','level-const':'LV_'+(opSpec.level||'14+').replace('+','P'),'const-range':'RANGE_'+(opSpec.constRange?.fileTag||'14.5-15.2')};
+    currentFilename='CHUNI_OP_'+(tagMap[opMode]||'REPORT')+(fullFlag?'_FULL':'')+'_'+shareExportSafeFilename(playerName)+'_'+region+'_'+exportVersion+'_'+selectedTheme+'.png';
+    const themeLabel=(SHARE_EXPORT_THEMES108[selectedTheme]||SHARE_EXPORT_THEMES108.xvx).name;
+    status.textContent='已生成 '+outW197+'×'+outH197+' PNG · '+themeLabel+' · '+report.label+(inAppSaveMode127?' · 长按上方图片保存':'');
+    setProgress(100,false);
+    preview.dataset.loading='false';
+    download.disabled=false;
+    download.textContent=inAppSaveMode127?'全屏长按保存 PNG':'下载 PNG';
+    return;
+   }
+   if(!isConstTable&&libraryRegion!==region)throw Error('曲库已切换，请重新生成');
+   // Refresh available levels when switching constant version/region (e.g. PARADISE LOST caps at 14)
+   if(levelSel&&!levelSel.disabled){
+    const catLevels=levelExportLevels99(chartsForCatalog(exportCatalog));
+    if(catLevels.length){
+     const prevLv=levelSel.value;
+     const keepLevel=catLevels.includes(prevLv)||(allScoreOptions&&prevLv.startsWith('all-score-'));
+     const nextLv=keepLevel?prevLv:(catLevels.includes('14+')&&isConstTable?'14+':catLevels.includes('14')?'14':catLevels.at(-1));
+     const orderedLevels=isConstTable?catLevels.slice().reverse():catLevels;
+     levelSel.innerHTML=levelOptions(orderedLevels);
+     levelSel.value=nextLv;
+    }
+   }
+   const minRaw183=String(dialog.querySelector('#shareExportConstMin182')?.value||'').trim();
+   const maxRaw183=String(dialog.querySelector('#shareExportConstMax182')?.value||'').trim();
+   const useConstRange182=Boolean(hasConstRangeControl183&&(minRaw183!==''||maxRaw183!==''));
+   const constRangeWrap182=dialog.querySelector('#shareExportConstRangeWrap182');
+   const constClearBtn183=dialog.querySelector('#shareExportConstClear183');
+   const levelField183=dialog.querySelector('#shareExportLevelField183');
+   if(constRangeWrap182)constRangeWrap182.classList.toggle('is-active183',useConstRange182);
+   if(constClearBtn183)constClearBtn183.hidden=!useConstRange182;
+   if(levelField183)levelField183.classList.toggle('is-overridden183',useConstRange182);
+   const constRange182=useConstRange182?{min:minRaw183,max:maxRaw183}:null;
+   const effectiveLevel183=useConstRange182?'const-range':levelSel?.value;
+   const overlayScores=Boolean(dialog.querySelector('#shareExportOverlayScores126')?.checked);
+   const fitToggle209=dialog.querySelector('#shareExportFittedToggle209');
+   const fitModeSel209=dialog.querySelector('#shareExportFittedMode209');
+   const fitWrap209=dialog.querySelector('#shareExportFittedWrap209');
+   const verField209=dialog.querySelector('#shareExportVersionField209');
+   const useFitted209=Boolean(fitToggle209?.checked);
+   if(fitModeSel209)fitModeSel209.hidden=!useFitted209;
+   if(fitWrap209)fitWrap209.classList.toggle('is-on',useFitted209);
+   if(verField209)verField209.classList.toggle('is-overridden183',useFitted209);
+   const fittedMode209=useFitted209?(fitModeSel209?.value||'hyb'):'';
+   const opContribOnly213=Boolean(dialog.querySelector('#shareExportOpContrib213')?.checked);
+   const fullModel=shareExportModel(kind,dialog.querySelector('#shareExportHideCode')?.checked!==false,{region,version:exportVersion,mode:exportMode,level:effectiveLevel183,constRange:constRange182,catalog:exportCatalog,independent:true,theme:selectedTheme,ignoreCombo,overlayScores,playedOnly:playedOnly143,difficulties:selectedDiffs143,fittedMode:fittedMode209,opContribOnly:opContribOnly213});
+   const model=levelExportImagePage(fullModel,Number(sheetPageSel?.value)||1);
+   const pageInfo=model.scoreOrder?'第 '+model.page+' / '+model.pageCount+' 张':'';
+   if(sheetPageSel){
+    const showMultiPage=Boolean(model.scoreOrder&&model.pageCount>1);
+    sheetPageSel.parentElement.hidden=!showMultiPage;
+    if(model.scoreOrder){
+     sheetPageSel.replaceChildren(...Array.from({length:model.pageCount},(_,i)=>new Option('第 '+(i+1)+' / '+model.pageCount+' 张',String(i+1))));
+     sheetPageSel.value=String(model.page);
+    }else{
+     sheetPageSel.replaceChildren();
+    }
+   }
+   const diffShortNames143=['BAS','ADV','EXP','MAS','ULT'];
+   const activeDiffPill143=model.kind==='level'&&Array.isArray(model.difficulties)&&model.difficulties.length>0&&model.difficulties.length<5?model.difficulties.map(i=>diffShortNames143[i]).filter(Boolean).join('+'):'';
+   const fitPill209=model.fittedMode?('拟合·'+(typeof fittedModeLabel188==='function'?fittedModeLabel188(model.fittedMode,true):model.fittedMode)):'';
+   const opPill213=model.opContribOnly?'计入 OP':'';
+   const activeLevelPill143=(model.kind==='level'||isConstTable)&&!model.scoreOrder?[...(opPill213?[opPill213]:[]),...(fitPill209?[fitPill209]:[]),...(activeDiffPill143?[activeDiffPill143]:[]),...(model.playedOnly?['仅已游玩']:[])].join(' · '):'';
+   const exportLayout199='hd';
+   dialog.querySelector('.export-spec-pill108').textContent=model.scoreOrder?model.label:(activeLevelPill143||(exportLayout199==='social-vertical'?'2 曲 / 行 · 抗压缩':headPill));
+   status.textContent='加载素材…';
+   setProgress(15,true);
+   const canvas=await shareExportRender(model,exportLayout199,(done,total)=>{
+    if(run===shareExportRun&&generationId===generation){
+     const pct=total?15+Math.round((done/total)*75):85;
+     setProgress(pct,true);
+     status.textContent='加载曲绘 '+done+' / '+total+'…';
+    }
+   },controller.signal);
+   if(run!==shareExportRun||generationId!==generation)return;
+   if(!isConstTable&&current?.key!==model.ownerKey)throw Error('玩家档案已切换，请重新生成');
+   status.textContent='合成 PNG…';
+   setProgress(94,true);
+   const inAppSaveMode127=typeof isWeChatOrQQBrowser127==='function'&&isWeChatOrQQBrowser127();
+   const outW197=canvas.width,outH197=canvas.height;
+   const missing=canvas.exportMissing103?.length||0;
+   currentBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!currentBlob){releaseCanvasVram197(canvas);throw Error('图片生成失败，请刷新重试');}
+   if(run!==shareExportRun||generationId!==generation){releaseCanvasVram197(canvas);return;}
+   if(shareExportObjectURL&&shareExportObjectURL.startsWith('blob:'))URL.revokeObjectURL(shareExportObjectURL);
+   shareExportObjectURL=inAppSaveMode127?canvasToInAppDataUrl197(canvas):URL.createObjectURL(currentBlob);
+   const image=document.createElement('img');
+   image.src=shareExportObjectURL;
+   image.alt=isConstTable?((model.isConstRange?'定数 ':'LV ')+model.level+' 定数表（'+model.versionName+'）'):(model.name+' 的'+(model.kind==='level'?'分数列表':model.kind==='b50'?'成绩分表':'个人名片'));
+   image.width=outW197;image.height=outH197;
+   preview.append(image);
+   let keptCanvas197=false;
+   try{await image.decode();}catch{keptCanvas197=true;canvas.style.width='100%';canvas.style.height='auto';preview.replaceChildren(canvas);}
+   if(!keptCanvas197)releaseCanvasVram197(canvas);
+   if(run!==shareExportRun||generationId!==generation)return;
+   if(!isConstTable&&current?.key!==model.ownerKey)throw Error('玩家档案已切换，请重新生成');
+   const levelFilterSuffix143=model.kind==='level'
+    ?((Array.isArray(model.difficulties)&&model.difficulties.length>0&&model.difficulties.length<5?'_'+model.difficulties.map(i=>diffShortNames143[i]).filter(Boolean).join('-'):'')+(model.playedOnly?'_PLAYED':''))
+    :'';
+   const fileLevelTag182=model.isConstRange?(model.constRange?.fileTag||String(model.level).replace(/[–—]/g,'-')):('LV'+model.level);
+   const fitFileSuffix209=(model.opContribOnly?'_OP':'')+(model.fittedMode?('_FIT_'+String(model.fittedMode).toUpperCase()):'');
+   currentFilename=isConstTable
+    ?('CHUNI_CONST_TABLE_'+fileLevelTag182+fitFileSuffix209+'_'+model.region+'_'+model.version+'_'+model.theme+'.png')
+    :('CHUNI_'+(model.scoreOrder?'ALL_LEVELS_SCORE_'+model.scoreOrder.toUpperCase()+'_'+String(model.page).padStart(2,'0')+'-of-'+model.pageCount:model.kind==='level'?(model.isConstRange?'CONST_'+fileLevelTag182:'LEVEL_'+model.level):model.kind==='b50'?(exportLayout199==='social-vertical'?'SOCIAL_VERTICAL_1080':'SCORE_SHEET'):'PROFILE')+fitFileSuffix209+levelFilterSuffix143+'_'+shareExportSafeFilename(model.name)+'_'+model.region+'_'+model.version+'_'+model.theme+'.png');
+   const themeLabel=(SHARE_EXPORT_THEMES108[model.theme]||SHARE_EXPORT_THEMES108.xvx).name;
+   status.textContent='已生成 '+outW197+'×'+outH197+' PNG · '+themeLabel+(model.kind==='b50'?(exportLayout199==='social-vertical'?' · 竖版 2 曲/行':' · 5 曲/行'):(model.kind==='level'||isConstTable)?' · '+model.selectedCount+' 张谱面':'')+(pageInfo?' · '+pageInfo:'')+(missing?' · '+missing+' 张曲绘缺失':'')+(inAppSaveMode127?' · 长按上方图片保存':'');
+   setProgress(100,false);
+   preview.dataset.loading='false';
+   download.disabled=false;
+   download.textContent=inAppSaveMode127?'全屏长按保存 PNG':pageInfo?'下载当前 PNG':'下载 PNG';
+  }catch(e){
+   if(run===shareExportRun&&generationId===generation){
+    setProgress(0,false);
+    preview.dataset.loading='false';
+    status.textContent=e.message||'图片生成失败，请重试';
+   }
+  }finally{
+   if(run===shareExportRun&&generationId===generation)generate.disabled=false;
+  }
+ };
+ generate.onclick=regenerate;
+
+ dialog.querySelectorAll('[data-export-theme]').forEach(btn=>{
+  btn.onclick=()=>{
+   const next=SHARE_EXPORT_THEME_ORDER142.includes(btn.dataset.exportTheme)?btn.dataset.exportTheme:'xvx';
+   if(next===selectedTheme&&currentBlob)return;
+   selectedTheme=next;
+   dialog.dataset.exportTheme108=selectedTheme;
+   dialog.querySelectorAll('[data-export-theme]').forEach(b=>{
+    const on=b.dataset.exportTheme===selectedTheme;
+    b.classList.toggle('is-active',on);
+    b.setAttribute('aria-checked',String(on));
+   });
+   regenerate();
+  };
+ });
+
+ dialog.querySelectorAll('[data-op-mode214]').forEach(btn=>{
+  btn.onclick=()=>{
+   const nextMode=btn.dataset.opMode214||'overview';
+   const hiddenInp=dialog.querySelector('#shareExportOpMode151');
+   if(hiddenInp)hiddenInp.value=nextMode;
+   dialog.querySelectorAll('[data-op-mode214]').forEach(b=>{
+    const on=b.dataset.opMode214===nextMode;
+    b.classList.toggle('is-active',on);
+    b.setAttribute('aria-checked',String(on));
+   });
+   const lvWrap=dialog.querySelector('#shareExportOpLevelWrap151');
+   const rgWrap=dialog.querySelector('#shareExportOpRangeWrap213');
+   const hintEl=dialog.querySelector('#shareExportOpHint214');
+   if(lvWrap)lvWrap.hidden=nextMode!=='level-const';
+   if(rgWrap)rgWrap.hidden=nextMode!=='const-range';
+   if(hintEl)hintEl.hidden=nextMode==='level-const'||nextMode==='const-range';
+   regenerate();
+  };
+ });
+ for(const id of ['shareExportHideCode','shareExportRegion126','shareExportIncludeDeleted164','shareExportVersion','shareExportMode','shareExportLevel','shareExportPlayed143','shareExportOverlayScores126','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213','shareExportPage','shareExportOpLevel151','shareExportOpDiff151','shareExportOpScope151'].filter(id=>dialog.querySelector('#'+id))){
+  dialog.querySelector('#'+id).onchange=()=>{
+   if(id==='shareExportLevel'){
+    const minEl=dialog.querySelector('#shareExportConstMin182'),maxEl=dialog.querySelector('#shareExportConstMax182');
+    if(minEl)minEl.value='';
+    if(maxEl)maxEl.value='';
+   }
+   if(sheetPageSel&&['shareExportVersion','shareExportLevel','shareExportPlayed143','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213'].includes(id))sheetPageSel.value='1';
+   regenerate();
+  };
+ }
+ for(const id of ['shareExportOpMin213','shareExportOpMax213']){
+  const inp=dialog.querySelector('#'+id);
+  if(!inp)continue;
+  inp.oninput=()=>{clearTimeout(constRangeTimer182);constRangeTimer182=setTimeout(()=>regenerate(),260);};
+  inp.onchange=()=>{clearTimeout(constRangeTimer182);regenerate();};
+ }
+ let constRangeTimer182=null;
+ const clearConstRangeBtn183=dialog.querySelector('#shareExportConstClear183');
+ if(clearConstRangeBtn183){
+  clearConstRangeBtn183.onmousedown=e=>e.preventDefault();
+  clearConstRangeBtn183.onclick=()=>{
+   clearTimeout(constRangeTimer182);
+   const minEl=dialog.querySelector('#shareExportConstMin182'),maxEl=dialog.querySelector('#shareExportConstMax182');
+   if(minEl)minEl.value='';
+   if(maxEl)maxEl.value='';
+   regenerate();
+  };
+ }
+ for(const id of ['shareExportConstMin182','shareExportConstMax182']){
+  const inp=dialog.querySelector('#'+id);
+  if(!inp)continue;
+  inp.onchange=()=>{clearTimeout(constRangeTimer182);regenerate();};
+  inp.oninput=()=>{clearTimeout(constRangeTimer182);constRangeTimer182=setTimeout(()=>{if(dialog.open)regenerate();},280);};
+ }
+ if(kind==='level'){
+  dialog.querySelectorAll('#shareExportDiffs143 input[data-export-diff143]').forEach(box=>{
+   box.onchange=()=>{
+    syncDiffUi143();
+    if(sheetPageSel)sheetPageSel.value='1';
+    regenerate();
+   };
+  });
+  dialog.querySelectorAll('#shareExportDiffs143 [data-diff-preset143]').forEach(btn=>{
+   btn.onclick=()=>{
+    const target=btn.dataset.diffPreset143==='mas-ult'?new Set([3,4]):new Set([0,1,2,3,4]);
+    dialog.querySelectorAll('#shareExportDiffs143 input[data-export-diff143]').forEach(box=>{
+     box.checked=target.has(Number(box.value));
+    });
+    syncDiffUi143();
+    if(sheetPageSel)sheetPageSel.value='1';
+    regenerate();
+   };
+  });
+ }
+ download.onclick=()=>{
+  if(!currentBlob||!shareExportObjectURL)return;
+  if(typeof isWeChatOrQQBrowser127==='function'&&isWeChatOrQQBrowser127()){
+   openWeChatLongPressOverlay127(shareExportObjectURL,currentFilename);
+   return;
+  }
+  const link=document.createElement('a');link.href=shareExportObjectURL;link.download=currentFilename;document.body.append(link);link.click();link.remove();
+ };
+ await regenerate();
+}
+function isWeChatOrQQBrowser127(){
+ return typeof navigator!=='undefined'&&/MicroMessenger|QQ\/|MQQBrowser/i.test(navigator.userAgent||'');
+}
+function openWeChatLongPressOverlay127(src,title='保存图片'){
+ document.getElementById('wechatSaveOverlay127')?.remove();
+ const overlay=document.createElement('div');
+ overlay.id='wechatSaveOverlay127';
+ overlay.className='wechat-save-overlay127';
+ overlay.setAttribute('role','dialog');
+ overlay.setAttribute('aria-modal','true');
+ overlay.innerHTML='<div class="wechat-save-bar127"><span>微信 / QQ 浏览器请长按下方图片保存到相册</span><button type="button" class="btn small" id="closeWechatSave127">关闭</button></div><div class="wechat-save-stage127"><img alt="'+esc(title)+'"></div>';
+ overlay.querySelector('img').src=src;
+ overlay.querySelector('#closeWechatSave127').onclick=()=>overlay.remove();
+ overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};
+ document.body.append(overlay);
+}

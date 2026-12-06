@@ -1,0 +1,2826 @@
+[
+  {
+    "id": 2598,
+    "difficulty": 2,
+    "title": "HECATONCHEIR",
+    "constant": 11.8,
+    "sheet": "11+",
+    "row": 33
+  },
+  {
+    "id": 774,
+    "difficulty": 3,
+    "title": "Agitation！",
+    "constant": 11.3,
+    "sheet": "11、MAS10+以下",
+    "row": 11
+  },
+  {
+    "id": 2629,
+    "difficulty": 2,
+    "title": "壱雫空",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 4
+  },
+  {
+    "id": 2252,
+    "difficulty": 2,
+    "title": "BlackFlagBreaker!!",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 4
+  },
+  {
+    "id": 2716,
+    "difficulty": 2,
+    "title": "アイデンティティ（104期NEW Ver.）",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 5
+  },
+  {
+    "id": 2344,
+    "difficulty": 2,
+    "title": "フューチャー・イヴ",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 5
+  },
+  {
+    "id": 2886,
+    "difficulty": 2,
+    "title": "トレジャーガーデン",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 5
+  },
+  {
+    "id": 2720,
+    "difficulty": 2,
+    "title": "イガク",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 6
+  },
+  {
+    "id": 293,
+    "difficulty": 2,
+    "title": "インビジブル",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 6
+  },
+  {
+    "id": 2757,
+    "difficulty": 2,
+    "title": "殺屋中毒",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 6
+  },
+  {
+    "id": 939,
+    "difficulty": 2,
+    "title": "バイオレンストリガー",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 6
+  },
+  {
+    "id": 2689,
+    "difficulty": 2,
+    "title": "メズマライザー",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 7
+  },
+  {
+    "id": 167,
+    "difficulty": 2,
+    "title": "脳漿炸裂ガール",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 7
+  },
+  {
+    "id": 2686,
+    "difficulty": 2,
+    "title": "ビビデバ",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 7
+  },
+  {
+    "id": 2748,
+    "difficulty": 2,
+    "title": "黒塗り世界宛て書簡",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 7
+  },
+  {
+    "id": 2522,
+    "difficulty": 2,
+    "title": "ヒアソビ",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 8
+  },
+  {
+    "id": 2792,
+    "difficulty": 2,
+    "title": "Help me, ERINNNNNN!!",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 8
+  },
+  {
+    "id": 798,
+    "difficulty": 2,
+    "title": "デンパラダイム",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 8
+  },
+  {
+    "id": 934,
+    "difficulty": 2,
+    "title": "紅き魔汁、闇より降りて天啓の響きを導く",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 8
+  },
+  {
+    "id": 2811,
+    "difficulty": 2,
+    "title": "ノンブレス・オブリージュ",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 8
+  },
+  {
+    "id": 2545,
+    "difficulty": 2,
+    "title": "Rush B",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 9
+  },
+  {
+    "id": 2798,
+    "difficulty": 2,
+    "title": "VOLT",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 9
+  },
+  {
+    "id": 468,
+    "difficulty": 2,
+    "title": "奏者はただ背中と提琴で語るのみ",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 9
+  },
+  {
+    "id": 2512,
+    "difficulty": 2,
+    "title": "ロウワー",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 9
+  },
+  {
+    "id": 2285,
+    "difficulty": 2,
+    "title": "Revived",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2817,
+    "difficulty": 2,
+    "title": "Unwelcome School",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2548,
+    "difficulty": 2,
+    "title": "XING",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2870,
+    "difficulty": 2,
+    "title": "ソウルのピース",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2203,
+    "difficulty": 2,
+    "title": "エバ",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2028,
+    "difficulty": 2,
+    "title": "ナイト・オブ・ナイツ (かめりあ’s“ワンス・アポン・ア・ナイト”Remix)",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 11
+  },
+  {
+    "id": 2124,
+    "difficulty": 2,
+    "title": "88D",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 11
+  },
+  {
+    "id": 2624,
+    "difficulty": 2,
+    "title": "Make Up Your World feat. キョンシーのCiちゃん & らっぷびと",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 11
+  },
+  {
+    "id": 2037,
+    "difficulty": 2,
+    "title": "二次元ドリームフィーバー",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 11
+  },
+  {
+    "id": 929,
+    "difficulty": 2,
+    "title": "Energy Booster ～ 上海紅茶館",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 12
+  },
+  {
+    "id": 2147,
+    "difficulty": 2,
+    "title": "花と、雪と、ドラムンベース。",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 12
+  },
+  {
+    "id": 88,
+    "difficulty": 2,
+    "title": "The Concept of Love",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 12
+  },
+  {
+    "id": 914,
+    "difficulty": 2,
+    "title": "Secret Sleuth",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 12
+  },
+  {
+    "id": 819,
+    "difficulty": 2,
+    "title": "最終鬼畜妹フランドール・S",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 12
+  },
+  {
+    "id": 932,
+    "difficulty": 2,
+    "title": "ARROW RAIN feat. Ayame",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 13
+  },
+  {
+    "id": 262,
+    "difficulty": 2,
+    "title": "Tidal Wave",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 13
+  },
+  {
+    "id": 2862,
+    "difficulty": 2,
+    "title": "スパイダーダンス",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 13
+  },
+  {
+    "id": 342,
+    "difficulty": 2,
+    "title": "オススメ☆♂♀☆でぃすとぴあ",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 13
+  },
+  {
+    "id": 2046,
+    "difficulty": 2,
+    "title": "BLUE ZONE",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 13
+  },
+  {
+    "id": 979,
+    "difficulty": 2,
+    "title": "Sweet Requiem",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 14
+  },
+  {
+    "id": 615,
+    "difficulty": 2,
+    "title": "Dual Fractal",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 14
+  },
+  {
+    "id": 138,
+    "difficulty": 2,
+    "title": "conflict",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 14
+  },
+  {
+    "id": 707,
+    "difficulty": 2,
+    "title": "中学2年生のアンドロイド",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 14
+  },
+  {
+    "id": 2354,
+    "difficulty": 2,
+    "title": "月の光",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 14
+  },
+  {
+    "id": 385,
+    "difficulty": 2,
+    "title": "Evans",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 15
+  },
+  {
+    "id": 852,
+    "difficulty": 2,
+    "title": "《逃避》 ～ The Deserter",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 15
+  },
+  {
+    "id": 173,
+    "difficulty": 2,
+    "title": "Halcyon",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 15
+  },
+  {
+    "id": 2636,
+    "difficulty": 2,
+    "title": "コメクエスト",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 15
+  },
+  {
+    "id": 764,
+    "difficulty": 2,
+    "title": "Outlaw's Lullaby",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 15
+  },
+  {
+    "id": 669,
+    "difficulty": 2,
+    "title": "ouroboros -twin stroke of the end-",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 16
+  },
+  {
+    "id": 992,
+    "difficulty": 2,
+    "title": "Hey Yeah!!",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 16
+  },
+  {
+    "id": 388,
+    "difficulty": 2,
+    "title": "GOODTEK",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 16
+  },
+  {
+    "id": 2834,
+    "difficulty": 2,
+    "title": "luminoid love PART2",
+    "constant": 10.6,
+    "sheet": "10+ EXP以下",
+    "row": 16
+  },
+  {
+    "id": 2047,
+    "difficulty": 2,
+    "title": "花たちに希望を",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 16
+  },
+  {
+    "id": 1042,
+    "difficulty": 2,
+    "title": "SKYSCRAPER",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 17
+  },
+  {
+    "id": 991,
+    "difficulty": 2,
+    "title": "Yume no hajimari",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 17
+  },
+  {
+    "id": 678,
+    "difficulty": 2,
+    "title": "Parousia",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 17
+  },
+  {
+    "id": 2126,
+    "difficulty": 2,
+    "title": "Tuk Tuk Boshi",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 17
+  },
+  {
+    "id": 750,
+    "difficulty": 2,
+    "title": "Axium Crisis",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 18
+  },
+  {
+    "id": 1076,
+    "difficulty": 2,
+    "title": "月詠に鳴る",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 18
+  },
+  {
+    "id": 966,
+    "difficulty": 2,
+    "title": "Jade Star",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 18
+  },
+  {
+    "id": 2127,
+    "difficulty": 2,
+    "title": "プナイプナイたいそう",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 18
+  },
+  {
+    "id": 910,
+    "difficulty": 2,
+    "title": "Auxesia",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 19
+  },
+  {
+    "id": 2855,
+    "difficulty": 2,
+    "title": "内臓♡マニピ",
+    "constant": 10.8,
+    "sheet": "10+ EXP以下",
+    "row": 19
+  },
+  {
+    "id": 2743,
+    "difficulty": 2,
+    "title": "ひつぎとふたご",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 19
+  },
+  {
+    "id": 2694,
+    "difficulty": 2,
+    "title": "Tie me down gently",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 20
+  },
+  {
+    "id": 2048,
+    "difficulty": 2,
+    "title": "召しませ！Rock'n Roll Party",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 20
+  },
+  {
+    "id": 2596,
+    "difficulty": 2,
+    "title": "The Greatest Night",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 20
+  },
+  {
+    "id": 323,
+    "difficulty": 2,
+    "title": "Dreadnought",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 21
+  },
+  {
+    "id": 268,
+    "difficulty": 2,
+    "title": "Bang Babang Bang!!!",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 21
+  },
+  {
+    "id": 2195,
+    "difficulty": 2,
+    "title": "Komplexe",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 21
+  },
+  {
+    "id": 327,
+    "difficulty": 2,
+    "title": "JULIAN",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 22
+  },
+  {
+    "id": 2881,
+    "difficulty": 2,
+    "title": "Hardsync",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 22
+  },
+  {
+    "id": 2307,
+    "difficulty": 2,
+    "title": "GRÄNDIR",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 22
+  },
+  {
+    "id": 753,
+    "difficulty": 2,
+    "title": "Pure Ruby",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 23
+  },
+  {
+    "id": 496,
+    "difficulty": 2,
+    "title": "Hyper Active",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 23
+  },
+  {
+    "id": 2269,
+    "difficulty": 2,
+    "title": "アンビバレンス",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 23
+  },
+  {
+    "id": 2168,
+    "difficulty": 2,
+    "title": "J219",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 24
+  },
+  {
+    "id": 405,
+    "difficulty": 2,
+    "title": "分からない",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 24
+  },
+  {
+    "id": 2368,
+    "difficulty": 2,
+    "title": "Ruler Count, Zero",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 24
+  },
+  {
+    "id": 2769,
+    "difficulty": 2,
+    "title": "We Are Us(IOSYS TRAX Remix)",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 25
+  },
+  {
+    "id": 2237,
+    "difficulty": 2,
+    "title": "最っ高のエンタメだ!!",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 25
+  },
+  {
+    "id": 2163,
+    "difficulty": 2,
+    "title": "トリドリ⇒モリモリ! Lovely fruits☆",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 25
+  },
+  {
+    "id": 487,
+    "difficulty": 2,
+    "title": "-OutsideR:RequieM-",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 26
+  },
+  {
+    "id": 976,
+    "difficulty": 2,
+    "title": "P！P！P！P！がおー!!",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 26
+  },
+  {
+    "id": 2111,
+    "difficulty": 2,
+    "title": "Radiance",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 26
+  },
+  {
+    "id": 205,
+    "difficulty": 2,
+    "title": "SNIPE WHOLE",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 27
+  },
+  {
+    "id": 733,
+    "difficulty": 2,
+    "title": "アイリちゃんは暗黒魔導士!",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 27
+  },
+  {
+    "id": 246,
+    "difficulty": 2,
+    "title": "なるとなぎのパーフェクトロックンロール教室",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 28
+  },
+  {
+    "id": 289,
+    "difficulty": 2,
+    "title": "ウソラセラ",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 28
+  },
+  {
+    "id": 990,
+    "difficulty": 2,
+    "title": "絶対トキメキデリバリー",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 28
+  },
+  {
+    "id": 413,
+    "difficulty": 2,
+    "title": "The wheel to the Night ～インド人が夢に!?～",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 29
+  },
+  {
+    "id": 249,
+    "difficulty": 2,
+    "title": "ドライヴ・オン・ザ・レインボー",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 29
+  },
+  {
+    "id": 1033,
+    "difficulty": 2,
+    "title": "《本能》 ～ ReCoda",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 29
+  },
+  {
+    "id": 899,
+    "difficulty": 2,
+    "title": "conflict(斉唱)",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 30
+  },
+  {
+    "id": 490,
+    "difficulty": 2,
+    "title": "bubble attack",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 30
+  },
+  {
+    "id": 1063,
+    "difficulty": 2,
+    "title": "萌豚♥功夫♥大乱舞",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 30
+  },
+  {
+    "id": 2326,
+    "difficulty": 2,
+    "title": "U&iVERSE -銀河鸞翔-",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 31
+  },
+  {
+    "id": 566,
+    "difficulty": 2,
+    "title": "Pastel Party",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 31
+  },
+  {
+    "id": 1105,
+    "difficulty": 2,
+    "title": "再生不能",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 31
+  },
+  {
+    "id": 2238,
+    "difficulty": 2,
+    "title": "GODLINESS",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 32
+  },
+  {
+    "id": 590,
+    "difficulty": 2,
+    "title": "NYAN-NYA, More! ラブシャイン、Chu♥",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 32
+  },
+  {
+    "id": 2065,
+    "difficulty": 2,
+    "title": "創世のコンツェルティーナ",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 32
+  },
+  {
+    "id": 2366,
+    "difficulty": 2,
+    "title": "Resolution",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 33
+  },
+  {
+    "id": 692,
+    "difficulty": 2,
+    "title": "足立オウフwwww",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 33
+  },
+  {
+    "id": 2090,
+    "difficulty": 2,
+    "title": "《自戒》 ～ Paganelope",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 33
+  },
+  {
+    "id": 568,
+    "difficulty": 2,
+    "title": "CHOCOLATE BOMB!!!!",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 34
+  },
+  {
+    "id": 803,
+    "difficulty": 2,
+    "title": "Vibrant Verve",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 34
+  },
+  {
+    "id": 2092,
+    "difficulty": 2,
+    "title": "《種子》 ～ Set You Free",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 34
+  },
+  {
+    "id": 786,
+    "difficulty": 2,
+    "title": "Black Swan Lake",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 35
+  },
+  {
+    "id": 948,
+    "difficulty": 2,
+    "title": "ドルオタ忍道！楠子ノ巻",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 35
+  },
+  {
+    "id": 2196,
+    "difficulty": 2,
+    "title": "愛のシンギュラリティ",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 35
+  },
+  {
+    "id": 828,
+    "difficulty": 2,
+    "title": "ハジマリノピアノ",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 36
+  },
+  {
+    "id": 969,
+    "difficulty": 2,
+    "title": "U ARE",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 36
+  },
+  {
+    "id": 2277,
+    "difficulty": 2,
+    "title": "ガチ恋ラビリンス",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 36
+  },
+  {
+    "id": 829,
+    "difficulty": 2,
+    "title": "レーイレーイ",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 37
+  },
+  {
+    "id": 1014,
+    "difficulty": 2,
+    "title": "Just You",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 37
+  },
+  {
+    "id": 2280,
+    "difficulty": 2,
+    "title": "Crawler / Flyer",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 37
+  },
+  {
+    "id": 1065,
+    "difficulty": 2,
+    "title": "Athlete Killer \"Meteor\"",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 38
+  },
+  {
+    "id": 1064,
+    "difficulty": 2,
+    "title": "つっぱれ！にゃんきー魂",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 38
+  },
+  {
+    "id": 2282,
+    "difficulty": 2,
+    "title": "Cheat Sheet",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 38
+  },
+  {
+    "id": 2273,
+    "difficulty": 2,
+    "title": "インパアフェクシオン・ホワイトガアル",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 39
+  },
+  {
+    "id": 2575,
+    "difficulty": 2,
+    "title": "Sunlight Starlight",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 39
+  },
+  {
+    "id": 2707,
+    "difficulty": 2,
+    "title": "ラブリージャッジメント",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 39
+  },
+  {
+    "id": 2275,
+    "difficulty": 2,
+    "title": "Ignition",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 40
+  },
+  {
+    "id": 2837,
+    "difficulty": 2,
+    "title": "Flap&Clap",
+    "constant": 10.7,
+    "sheet": "10+ EXP以下",
+    "row": 40
+  },
+  {
+    "id": 2838,
+    "difficulty": 1,
+    "title": "神鳴",
+    "constant": 10.5,
+    "sheet": "10+ EXP以下",
+    "row": 40
+  },
+  {
+    "id": 2459,
+    "difficulty": 2,
+    "title": "《散華》 ～ EMBARK",
+    "constant": 10.9,
+    "sheet": "10+ EXP以下",
+    "row": 41
+  },
+  {
+    "id": 2717,
+    "difficulty": 2,
+    "title": "シリウスの輝きのように",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 4
+  },
+  {
+    "id": 2851,
+    "difficulty": 2,
+    "title": "幽霊船戦",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 4
+  },
+  {
+    "id": 431,
+    "difficulty": 2,
+    "title": "Session High⤴",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 4
+  },
+  {
+    "id": 2824,
+    "difficulty": 2,
+    "title": "モ　ミ　ア　ゲ　ヲ　シ　ャ　カ　ア　ゲ　ヲ",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 5
+  },
+  {
+    "id": 2503,
+    "difficulty": 2,
+    "title": "INTERNET YAMERO",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 5
+  },
+  {
+    "id": 2807,
+    "difficulty": 2,
+    "title": "Fighting My Way",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 5
+  },
+  {
+    "id": 2820,
+    "difficulty": 2,
+    "title": "モエチャッカファイア",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 5
+  },
+  {
+    "id": 783,
+    "difficulty": 2,
+    "title": "Shout Our Evidence!",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 5
+  },
+  {
+    "id": 2746,
+    "difficulty": 2,
+    "title": "オーバーライド",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 6
+  },
+  {
+    "id": 2499,
+    "difficulty": 2,
+    "title": "Stellar Stellar",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 6
+  },
+  {
+    "id": 2754,
+    "difficulty": 2,
+    "title": "BRAND NEW STARS!! (ALKALOID ver.)",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 6
+  },
+  {
+    "id": 2803,
+    "difficulty": 2,
+    "title": "Running to the straight ver1.01",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 6
+  },
+  {
+    "id": 1037,
+    "difficulty": 2,
+    "title": "Everything For A Reason",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 6
+  },
+  {
+    "id": 2735,
+    "difficulty": 2,
+    "title": "あいのうた",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 7
+  },
+  {
+    "id": 2883,
+    "difficulty": 2,
+    "title": "最愛人生ランナー",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 7
+  },
+  {
+    "id": 2823,
+    "difficulty": 2,
+    "title": "テトリス",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 7
+  },
+  {
+    "id": 2679,
+    "difficulty": 2,
+    "title": "特者生存ワンダラダー!!",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 7
+  },
+  {
+    "id": 960,
+    "difficulty": 2,
+    "title": "アイジャストロック",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 7
+  },
+  {
+    "id": 2690,
+    "difficulty": 2,
+    "title": "絶対敵対メチャキライヤー",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 8
+  },
+  {
+    "id": 2885,
+    "difficulty": 2,
+    "title": "ジェットブラック",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 8
+  },
+  {
+    "id": 2842,
+    "difficulty": 2,
+    "title": "え？あぁ、そう。- 10th Anniversary Edition -",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 8
+  },
+  {
+    "id": 2454,
+    "difficulty": 2,
+    "title": "snooze",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 8
+  },
+  {
+    "id": 2585,
+    "difficulty": 2,
+    "title": "カオスが極まる",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 8
+  },
+  {
+    "id": 2198,
+    "difficulty": 2,
+    "title": "コトバウタ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 8
+  },
+  {
+    "id": 1004,
+    "difficulty": 2,
+    "title": "ドラマツルギー",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 9
+  },
+  {
+    "id": 2841,
+    "difficulty": 2,
+    "title": "少女A",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 9
+  },
+  {
+    "id": 2745,
+    "difficulty": 2,
+    "title": "人マニア",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 9
+  },
+  {
+    "id": 2437,
+    "difficulty": 2,
+    "title": "ド屑",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 9
+  },
+  {
+    "id": 2492,
+    "difficulty": 2,
+    "title": "トウキョウ・シャンディ・ランデヴ feat. 花譜, ツミキ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 9
+  },
+  {
+    "id": 2268,
+    "difficulty": 2,
+    "title": "超Rock The Party",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 9
+  },
+  {
+    "id": 447,
+    "difficulty": 2,
+    "title": "パーフェクト生命",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2737,
+    "difficulty": 2,
+    "title": "ジェヘナ",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2505,
+    "difficulty": 2,
+    "title": "ラブカ？",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2395,
+    "difficulty": 2,
+    "title": "酔いどれ知らず",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2261,
+    "difficulty": 2,
+    "title": "いただきバベル (Prod. ケンモチヒデフミ)",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2455,
+    "difficulty": 2,
+    "title": "ONE SAME GOAL",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 10
+  },
+  {
+    "id": 2871,
+    "difficulty": 2,
+    "title": "Idoratrize World",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 11
+  },
+  {
+    "id": 2661,
+    "difficulty": 2,
+    "title": "まにまに",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 11
+  },
+  {
+    "id": 2024,
+    "difficulty": 2,
+    "title": "骸骨楽団とリリア",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 11
+  },
+  {
+    "id": 240,
+    "difficulty": 2,
+    "title": "夜咄ディセイブ",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 11
+  },
+  {
+    "id": 2224,
+    "difficulty": 2,
+    "title": "ハッピーエンドをはじめから",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 11
+  },
+  {
+    "id": 199,
+    "difficulty": 2,
+    "title": "ハート・ビート",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 11
+  },
+  {
+    "id": 2183,
+    "difficulty": 2,
+    "title": "無間嫉妬劇場『666』",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 12
+  },
+  {
+    "id": 2631,
+    "difficulty": 2,
+    "title": "スコーピオンガールの貴重な捕食シーン",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 12
+  },
+  {
+    "id": 449,
+    "difficulty": 2,
+    "title": "害虫",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 12
+  },
+  {
+    "id": 2030,
+    "difficulty": 2,
+    "title": "No Life Queen [DJ Command Remix]",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 12
+  },
+  {
+    "id": 150,
+    "difficulty": 2,
+    "title": "brilliant better",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 12
+  },
+  {
+    "id": 511,
+    "difficulty": 2,
+    "title": "サイバーサンダーサイダー",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 13
+  },
+  {
+    "id": 284,
+    "difficulty": 2,
+    "title": "幸せになれる隠しコマンドがあるらしい",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 13
+  },
+  {
+    "id": 2033,
+    "difficulty": 2,
+    "title": "ホイホイ☆幻想ホロイズム",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 13
+  },
+  {
+    "id": 1028,
+    "difficulty": 2,
+    "title": "MELtin' 17",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 13
+  },
+  {
+    "id": 1074,
+    "difficulty": 2,
+    "title": "ケ・セラ・セラ奇想曲",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 14
+  },
+  {
+    "id": 840,
+    "difficulty": 2,
+    "title": "幾望の月",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 14
+  },
+  {
+    "id": 131,
+    "difficulty": 2,
+    "title": "チルドレンレコード",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 14
+  },
+  {
+    "id": 791,
+    "difficulty": 2,
+    "title": "Doll Judgment",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 14
+  },
+  {
+    "id": 2854,
+    "difficulty": 2,
+    "title": "カルチャ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 14
+  },
+  {
+    "id": 2106,
+    "difficulty": 2,
+    "title": "Kattobi舞高Riders",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 14
+  },
+  {
+    "id": 1012,
+    "difficulty": 2,
+    "title": "Jack the GAME",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 15
+  },
+  {
+    "id": 294,
+    "difficulty": 2,
+    "title": "人生リセットボタン",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 15
+  },
+  {
+    "id": 1072,
+    "difficulty": 2,
+    "title": "はたてのバッコイ殺人事件",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 15
+  },
+  {
+    "id": 190,
+    "difficulty": 2,
+    "title": "エテルニタス・ルドロジー",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 15
+  },
+  {
+    "id": 2812,
+    "difficulty": 2,
+    "title": "ももいろの鍵",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 15
+  },
+  {
+    "id": 2219,
+    "difficulty": 2,
+    "title": "僕らのFreedom DiVE↓",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 15
+  },
+  {
+    "id": 2205,
+    "difficulty": 2,
+    "title": "舞高最強ドリームセッション!!!!! ～180秒一曲勝負～",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 16
+  },
+  {
+    "id": 2158,
+    "difficulty": 2,
+    "title": "宵闇の月に抱かれて",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 16
+  },
+  {
+    "id": 92,
+    "difficulty": 2,
+    "title": "最終鬼畜妹・一部声",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 16
+  },
+  {
+    "id": 33,
+    "difficulty": 2,
+    "title": "Blue Noise",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 16
+  },
+  {
+    "id": 2659,
+    "difficulty": 2,
+    "title": "アプリコット",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 16
+  },
+  {
+    "id": 2333,
+    "difficulty": 2,
+    "title": "痛快リズムアクション「B.B.K.K.B.K.K.」",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 16
+  },
+  {
+    "id": 1082,
+    "difficulty": 2,
+    "title": "ここからはじまるプロローグ。",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 17
+  },
+  {
+    "id": 189,
+    "difficulty": 2,
+    "title": "ひれ伏せ愚民どもっ！",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 17
+  },
+  {
+    "id": 958,
+    "difficulty": 2,
+    "title": "インドア系ならトラックメイカー",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 17
+  },
+  {
+    "id": 2518,
+    "difficulty": 2,
+    "title": "ミラクルペイント",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 17
+  },
+  {
+    "id": 2144,
+    "difficulty": 2,
+    "title": "天火明命",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 17
+  },
+  {
+    "id": 1090,
+    "difficulty": 2,
+    "title": "What color...",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 18
+  },
+  {
+    "id": 2350,
+    "difficulty": 2,
+    "title": "迷える音色は恋の唄",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 18
+  },
+  {
+    "id": 2693,
+    "difficulty": 2,
+    "title": "inkar-usi",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 18
+  },
+  {
+    "id": 2793,
+    "difficulty": 2,
+    "title": "Not On The Sidelines - Street Fighter 6 Main Theme",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 18
+  },
+  {
+    "id": 2517,
+    "difficulty": 2,
+    "title": "バグ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 18
+  },
+  {
+    "id": 2191,
+    "difficulty": 2,
+    "title": "とびだせ！TO THE COSMIC!!",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 18
+  },
+  {
+    "id": 860,
+    "difficulty": 2,
+    "title": "とーきょー全域★アキハバラ？ (ver.にこる)",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 19
+  },
+  {
+    "id": 886,
+    "difficulty": 2,
+    "title": "Memory of Beach",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 19
+  },
+  {
+    "id": 2623,
+    "difficulty": 2,
+    "title": "Poppin' Dream",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 19
+  },
+  {
+    "id": 2317,
+    "difficulty": 2,
+    "title": "きゅうくらりん",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 19
+  },
+  {
+    "id": 2362,
+    "difficulty": 2,
+    "title": "超常マイマイン",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 19
+  },
+  {
+    "id": 73,
+    "difficulty": 2,
+    "title": "MUSIC PЯAYER",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 20
+  },
+  {
+    "id": 2895,
+    "difficulty": 2,
+    "title": "夢と希望",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 20
+  },
+  {
+    "id": 135,
+    "difficulty": 2,
+    "title": "Vallista",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 20
+  },
+  {
+    "id": 2328,
+    "difficulty": 2,
+    "title": "アイ情劣等生",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 20
+  },
+  {
+    "id": 2486,
+    "difficulty": 2,
+    "title": "ワンダーシャッフェンの法則",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 20
+  },
+  {
+    "id": 467,
+    "difficulty": 2,
+    "title": "Twice up Scenery",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 21
+  },
+  {
+    "id": 901,
+    "difficulty": 2,
+    "title": "Be A Shooter！～NORMAL BIG BONUS～",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 21
+  },
+  {
+    "id": 2450,
+    "difficulty": 2,
+    "title": "セガサターン起動音[H.][Remix]",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 21
+  },
+  {
+    "id": 317,
+    "difficulty": 2,
+    "title": "Air",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 21
+  },
+  {
+    "id": 2130,
+    "difficulty": 2,
+    "title": "崩壊歌姫 -disruptive diva-",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 21
+  },
+  {
+    "id": 2784,
+    "difficulty": 2,
+    "title": "デスパレイト",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 21
+  },
+  {
+    "id": 493,
+    "difficulty": 2,
+    "title": "Rendezvous",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 22
+  },
+  {
+    "id": 318,
+    "difficulty": 2,
+    "title": "DataErr0r",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 22
+  },
+  {
+    "id": 2816,
+    "difficulty": 2,
+    "title": "RE Aoharu",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 22
+  },
+  {
+    "id": 2466,
+    "difficulty": 2,
+    "title": "Λlteration",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 22
+  },
+  {
+    "id": 2153,
+    "difficulty": 2,
+    "title": "クーネル・エンゲイザー",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 22
+  },
+  {
+    "id": 2170,
+    "difficulty": 2,
+    "title": "ヤミツキ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 22
+  },
+  {
+    "id": 936,
+    "difficulty": 2,
+    "title": "迷える薔薇に終わらぬ夜を",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 23
+  },
+  {
+    "id": 1091,
+    "difficulty": 2,
+    "title": "クロートーと星の観測者",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 23
+  },
+  {
+    "id": 2633,
+    "difficulty": 2,
+    "title": "Rhythmic Ride",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 23
+  },
+  {
+    "id": 2150,
+    "difficulty": 2,
+    "title": "ボッカデラベリタ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 23
+  },
+  {
+    "id": 2749,
+    "difficulty": 2,
+    "title": "本能的 Survivor",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 23
+  },
+  {
+    "id": 949,
+    "difficulty": 2,
+    "title": "エキセントリックコンコン",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 24
+  },
+  {
+    "id": 913,
+    "difficulty": 2,
+    "title": "エンドマークに希望と涙を添えて ～イロドリミドリアレンジ～",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 24
+  },
+  {
+    "id": 2654,
+    "difficulty": 2,
+    "title": "Here the Our MIRAI!",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 24
+  },
+  {
+    "id": 2847,
+    "difficulty": 2,
+    "title": "単位がない！",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 24
+  },
+  {
+    "id": 2019,
+    "difficulty": 2,
+    "title": "電脳少女は歌姫の夢を見るか？",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 24
+  },
+  {
+    "id": 2235,
+    "difficulty": 2,
+    "title": "ポケットからぬりつぶせ！",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 24
+  },
+  {
+    "id": 2120,
+    "difficulty": 2,
+    "title": "Inpaqq",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 25
+  },
+  {
+    "id": 961,
+    "difficulty": 2,
+    "title": "SUPER RESULT BEAT vol.1",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 25
+  },
+  {
+    "id": 968,
+    "difficulty": 2,
+    "title": "We Are Us",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 25
+  },
+  {
+    "id": 517,
+    "difficulty": 2,
+    "title": "高気圧ねこロック",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 25
+  },
+  {
+    "id": 1067,
+    "difficulty": 2,
+    "title": "アンドロイドガール",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 25
+  },
+  {
+    "id": 2109,
+    "difficulty": 2,
+    "title": "Rule the World!!",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 25
+  },
+  {
+    "id": 2197,
+    "difficulty": 2,
+    "title": "アナタニナルノ",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 26
+  },
+  {
+    "id": 1083,
+    "difficulty": 2,
+    "title": "福宿音屋魂音泉",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 26
+  },
+  {
+    "id": 2848,
+    "difficulty": 2,
+    "title": "アージェントシンメトリー",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 26
+  },
+  {
+    "id": 2681,
+    "difficulty": 2,
+    "title": "群青シグナル",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 26
+  },
+  {
+    "id": 940,
+    "difficulty": 2,
+    "title": "KILLER B",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 26
+  },
+  {
+    "id": 946,
+    "difficulty": 2,
+    "title": "Jörqer",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 26
+  },
+  {
+    "id": 2310,
+    "difficulty": 2,
+    "title": "任せてJC陰陽師☆八雲ちゃん",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 27
+  },
+  {
+    "id": 104,
+    "difficulty": 2,
+    "title": "とーきょー全域★アキハバラ？",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 27
+  },
+  {
+    "id": 943,
+    "difficulty": 2,
+    "title": "クレイジー・ビート",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 27
+  },
+  {
+    "id": 51,
+    "difficulty": 2,
+    "title": "My First Phone",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 27
+  },
+  {
+    "id": 2574,
+    "difficulty": 2,
+    "title": "lucky omen",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 28
+  },
+  {
+    "id": 2309,
+    "difficulty": 2,
+    "title": "Let's Starry Party！",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 28
+  },
+  {
+    "id": 257,
+    "difficulty": 2,
+    "title": "BOKUTO",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 28
+  },
+  {
+    "id": 2559,
+    "difficulty": 2,
+    "title": "Catch Me If You Can",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 28
+  },
+  {
+    "id": 595,
+    "difficulty": 2,
+    "title": "頓珍漢の宴",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 28
+  },
+  {
+    "id": 53,
+    "difficulty": 2,
+    "title": "Teriqma",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 28
+  },
+  {
+    "id": 2582,
+    "difficulty": 1,
+    "title": "Ultimate Force",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 29
+  },
+  {
+    "id": 1087,
+    "difficulty": 2,
+    "title": "GAME IS LIFE",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 29
+  },
+  {
+    "id": 256,
+    "difficulty": 2,
+    "title": "札付きのワル　～マイケルのうた～",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 29
+  },
+  {
+    "id": 2146,
+    "difficulty": 2,
+    "title": "Baqeela",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 29
+  },
+  {
+    "id": 547,
+    "difficulty": 2,
+    "title": "拝啓ドッペルゲンガー",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 29
+  },
+  {
+    "id": 146,
+    "difficulty": 2,
+    "title": "夕暮れワンルーム",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 29
+  },
+  {
+    "id": 2869,
+    "difficulty": 1,
+    "title": "OUTRAGE",
+    "constant": 10.4,
+    "sheet": "10 EXP以下",
+    "row": 30
+  },
+  {
+    "id": 230,
+    "difficulty": 2,
+    "title": "Hyperion",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 30
+  },
+  {
+    "id": 705,
+    "difficulty": 2,
+    "title": "男装女形表裏一体発狂小娘の詐称疑惑と苦悩と情熱。",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 30
+  },
+  {
+    "id": 307,
+    "difficulty": 2,
+    "title": "Paqqin",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 30
+  },
+  {
+    "id": 374,
+    "difficulty": 2,
+    "title": "チュルリラ・チュルリラ・ダッダッダ！",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 30
+  },
+  {
+    "id": 178,
+    "difficulty": 2,
+    "title": "stella=steLLa",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 30
+  },
+  {
+    "id": 695,
+    "difficulty": 2,
+    "title": "ハートアタック",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 31
+  },
+  {
+    "id": 827,
+    "difficulty": 2,
+    "title": "【冒険】イングリット葛西降臨！【実況】",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 31
+  },
+  {
+    "id": 253,
+    "difficulty": 2,
+    "title": "Warcry",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 31
+  },
+  {
+    "id": 368,
+    "difficulty": 2,
+    "title": "おこちゃま戦争",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 31
+  },
+  {
+    "id": 72,
+    "difficulty": 2,
+    "title": "Genesis",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 31
+  },
+  {
+    "id": 701,
+    "difficulty": 2,
+    "title": "StufeStern",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 32
+  },
+  {
+    "id": 1030,
+    "difficulty": 2,
+    "title": "《投影》 ～ Oh My Baby Doll",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 32
+  },
+  {
+    "id": 436,
+    "difficulty": 2,
+    "title": "PinqPiq",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 32
+  },
+  {
+    "id": 271,
+    "difficulty": 2,
+    "title": "鬼KYOKAN",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 32
+  },
+  {
+    "id": 254,
+    "difficulty": 2,
+    "title": "その群青が愛しかったようだった",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 32
+  },
+  {
+    "id": 877,
+    "difficulty": 2,
+    "title": "ヴンダーカンマー",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 33
+  },
+  {
+    "id": 2068,
+    "difficulty": 2,
+    "title": "Super Kitsch Mode",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 33
+  },
+  {
+    "id": 434,
+    "difficulty": 2,
+    "title": "眠れぬ夜君を想フ",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 33
+  },
+  {
+    "id": 287,
+    "difficulty": 2,
+    "title": "ロミオとシンデレラ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 33
+  },
+  {
+    "id": 437,
+    "difficulty": 2,
+    "title": "トリスメギストス",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 33
+  },
+  {
+    "id": 2207,
+    "difficulty": 2,
+    "title": "I'll make you Super Rock Star",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 34
+  },
+  {
+    "id": 2708,
+    "difficulty": 2,
+    "title": "房総★ミラクル☆てんたくる!?",
+    "constant": 10.2,
+    "sheet": "10 EXP以下",
+    "row": 34
+  },
+  {
+    "id": 534,
+    "difficulty": 2,
+    "title": "BlazinG AIR",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 34
+  },
+  {
+    "id": 157,
+    "difficulty": 2,
+    "title": "ギガンティックO.T.N",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 34
+  },
+  {
+    "id": 708,
+    "difficulty": 2,
+    "title": "Life",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 34
+  },
+  {
+    "id": 2573,
+    "difficulty": 2,
+    "title": "liberate",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 35
+  },
+  {
+    "id": 2059,
+    "difficulty": 2,
+    "title": "STAR IN THE WORLD",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 35
+  },
+  {
+    "id": 2524,
+    "difficulty": 2,
+    "title": "ユックリ feat.餅千歳",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 35
+  },
+  {
+    "id": 731,
+    "difficulty": 2,
+    "title": "エンジェデビ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 35
+  },
+  {
+    "id": 2578,
+    "difficulty": 2,
+    "title": "First Light",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 36
+  },
+  {
+    "id": 2066,
+    "difficulty": 2,
+    "title": "Fantasm",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 36
+  },
+  {
+    "id": 2250,
+    "difficulty": 2,
+    "title": "寡黙なるフォール",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 36
+  },
+  {
+    "id": 947,
+    "difficulty": 2,
+    "title": "ちゅんちゅちゅチューン",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 36
+  },
+  {
+    "id": 2709,
+    "difficulty": 2,
+    "title": "Crystallize",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 37
+  },
+  {
+    "id": 2569,
+    "difficulty": 2,
+    "title": "colorful",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 37
+  },
+  {
+    "id": 2156,
+    "difficulty": 2,
+    "title": "Cinderella Story [BlackY Remix]",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 37
+  },
+  {
+    "id": 2071,
+    "difficulty": 2,
+    "title": "Utopithm",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 37
+  },
+  {
+    "id": 2857,
+    "difficulty": 2,
+    "title": "Challenger!!",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 38
+  },
+  {
+    "id": 2604,
+    "difficulty": 2,
+    "title": "わたしはオッセルヴァトリーチェ！",
+    "constant": 10.1,
+    "sheet": "10 EXP以下",
+    "row": 38
+  },
+  {
+    "id": 2115,
+    "difficulty": 2,
+    "title": "#FairyJoke",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 38
+  },
+  {
+    "id": 2073,
+    "difficulty": 2,
+    "title": "Glory Days",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 38
+  },
+  {
+    "id": 2087,
+    "difficulty": 2,
+    "title": "神々が恋した幻想郷",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 39
+  },
+  {
+    "id": 2189,
+    "difficulty": 2,
+    "title": "Be4Step",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 39
+  },
+  {
+    "id": 2648,
+    "difficulty": 1,
+    "title": "Tuatha Dé Danann",
+    "constant": 10.3,
+    "sheet": "10 EXP以下",
+    "row": 40
+  },
+  {
+    "id": 871,
+    "difficulty": 2,
+    "title": "Pump!n",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 40
+  },
+  {
+    "id": 2281,
+    "difficulty": 2,
+    "title": "Re:Credits",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 40
+  },
+  {
+    "id": 875,
+    "difficulty": 2,
+    "title": "神楽",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 41
+  },
+  {
+    "id": 2313,
+    "difficulty": 2,
+    "title": "恋するみたいに☆かませレッドヘルズ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 41
+  },
+  {
+    "id": 744,
+    "difficulty": 2,
+    "title": "ゴールドビジョン",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 42
+  },
+  {
+    "id": 2406,
+    "difficulty": 2,
+    "title": "ASH",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 42
+  },
+  {
+    "id": 667,
+    "difficulty": 2,
+    "title": "ナイト・オブ・ナイツ (Cranky Remix)",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 43
+  },
+  {
+    "id": 2567,
+    "difficulty": 2,
+    "title": "君と夏色っ！～わんダフルバケーション～",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 43
+  },
+  {
+    "id": 384,
+    "difficulty": 2,
+    "title": "キュアリアス光吉古牌　－祭－",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 44
+  },
+  {
+    "id": 2637,
+    "difficulty": 2,
+    "title": "乙女戦士☆あーし。",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 44
+  },
+  {
+    "id": 149,
+    "difficulty": 2,
+    "title": "緋色のDance",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 45
+  },
+  {
+    "id": 2161,
+    "difficulty": 1,
+    "title": "POTENTIAL",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 45
+  },
+  {
+    "id": 334,
+    "difficulty": 2,
+    "title": "FLOATED CALM",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 46
+  },
+  {
+    "id": 2579,
+    "difficulty": 1,
+    "title": "ラストピースに祝福と栄光を",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 46
+  },
+  {
+    "id": 2036,
+    "difficulty": 2,
+    "title": "CHAOS",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 47
+  },
+  {
+    "id": 2299,
+    "difficulty": 2,
+    "title": "Breaking Dawn (feat. 棗いつき)",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 48
+  },
+  {
+    "id": 407,
+    "difficulty": 1,
+    "title": "混沌を越えし我らが神聖なる調律主を讃えよ",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 48
+  },
+  {
+    "id": 1096,
+    "difficulty": 2,
+    "title": "ベースラインやってる？笑",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 49
+  },
+  {
+    "id": 982,
+    "difficulty": 1,
+    "title": "The Metaverse -First story of the SeelischTact-",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 49
+  },
+  {
+    "id": 629,
+    "difficulty": 2,
+    "title": "Candyland Symphony",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 50
+  },
+  {
+    "id": 1079,
+    "difficulty": 1,
+    "title": "X7124",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 50
+  },
+  {
+    "id": 2308,
+    "difficulty": 2,
+    "title": "Advance（CHUNITHM edit）",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 51
+  },
+  {
+    "id": 1086,
+    "difficulty": 1,
+    "title": "祈 -我ら神祖と共に歩む者なり-",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 51
+  },
+  {
+    "id": 3,
+    "difficulty": 2,
+    "title": "B.B.K.K.B.K.K.",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 52
+  },
+  {
+    "id": 2053,
+    "difficulty": 1,
+    "title": "雪男",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 52
+  },
+  {
+    "id": 169,
+    "difficulty": 2,
+    "title": "elegante",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 53
+  },
+  {
+    "id": 2121,
+    "difficulty": 1,
+    "title": "Strange Love",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 53
+  },
+  {
+    "id": 208,
+    "difficulty": 2,
+    "title": "SAMBISTA",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 54
+  },
+  {
+    "id": 2338,
+    "difficulty": 1,
+    "title": "Disruptor Array",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 54
+  },
+  {
+    "id": 324,
+    "difficulty": 2,
+    "title": "STAGER",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 55
+  },
+  {
+    "id": 2711,
+    "difficulty": 1,
+    "title": "The Devil Incarnate",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 55
+  },
+  {
+    "id": 894,
+    "difficulty": 2,
+    "title": "7 colors*",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 56
+  },
+  {
+    "id": 2846,
+    "difficulty": 1,
+    "title": "Tru'nembra",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 56
+  },
+  {
+    "id": 2267,
+    "difficulty": 2,
+    "title": "Random",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 57
+  },
+  {
+    "id": 2858,
+    "difficulty": 1,
+    "title": "Everything Will Be One",
+    "constant": 10.0,
+    "sheet": "10 EXP以下",
+    "row": 57
+  }
+]

@@ -1,0 +1,14 @@
+# DeepChuni v142 交接
+
+2026-11-25。接续 `v141`，完成 OP 控制台旗舰立体视觉重塑、6 大历代官方主题（共 9 主题）、3 版早期历史定数与 `auto` 联动、`WORLD'S END` 全栈支持、许愿箱排版与 `PARADISE LOST` 暗紫/白块清零、电脑端全站布局统一与 3 列工具箱、单曲榜 `00:00` 刷新及 Cloudflare P0+P1 成本优化全套落地，并已完成生产 D1 迁移与发布（Cloudflare Worker Version `be102377-ee2d-43ce-b934-045f4f1b6742`，回滚基线 `fcf905c9-9867-46a6-9f4c-576568a08a78`，三端一致 SHA-256 `b46a3d77f847f005876681e8f21e98b9e4d04dd27a27c34035f1164181a74c91` / 293 静态资产，`appRevision: "9a6d1303de83d9ee"` / `cssRevision: "ba8692aa7a8cfff5"` / `storyRevision: "5a1a3945a93bd16b"` / `interfaceRevision: "1c5fe3c410ca4366"`，`128 / 128` 组回归全绿，已执行生产 D1 迁移 `0015_cf_cost_opt142.sql`，D1 体积由 `475.10 MB` 降至 `449.90 MB`，bookmark `000005c9-00000035-0000512e-ae501ac40c992df80985d68e630b9397`）：
+
+1. **OP 控制台与分类 OP 旗舰立体视觉重塑**：主进度条加厚至 2.4× 对比副条（总览 `28px`/`24px`、分类卡 `22px`/`19px` vs 副条 `11px`/`10px`）并配 3D 圆柱高光与能量辉光；恢复双框斜切铸造立体成就铭牌（桌面 `50px` / 移动 `44px`，全视口保留副标题）；升级内嵌玻璃副舱与桌面单列宽幅分类卡；移除评级分布 `S+` 项（合并入 `S` 保持总数守恒）并将「未达 S / 未游玩」并入第 6 格（移动 `3×2` 两行、桌面 `6×1` 一行）。
+2. **新增 6 大 CHUNITHM 官方历代主题（共 9 主题）**：从 Wayback 抓取并归档 `releases/CHUNITHM_*_Assets/`，合成 `LUMINOUS`、`SUN`、`NEW`、`CRYSTAL`、`AMAZON`、`STAR`（红丝绒剧场暗夜系）共 30 件 WebP 与 6 份独立 CSS（`src/theme-*142.css`），全站 9 主题排序锁定为 `xvx-mate-lmn-sun-new-pl-crys-amz-star`，同步接入切换器、账号偏好漫游、PNG 导出 `3×3` 九宫格画布、名片制作器与 `/qq-bot`。
+3. **新增三版早期历史定数与 `auto` 主题联动**：新增 `STAR PLUS (12500)`、`AMAZON PLUS (13500)`、`CRYSTAL PLUS (14500)`（合计 6,690 条核证定数、1,250 条显式未知 `null`，100% ID 匹配、`.7` 进位）；`auto` 模式下切换任意定数版本自动联动对应世代官方主题。
+4. **`WORLD'S END`（WE）全栈支持**：打通落雪 / 水鱼 / CSV / JSON 四源 WE 成绩与汉字/星级读取；筛选器新增默认不勾选的 `WORLD'S END`，严格不计入 OP / Rating / B50 / 称号；纯 WE 筛选与分类卡隐藏 OP 主进度条；段位进度支持 WE 课题曲（`difficulty: 5`）按 ID 或曲名+汉字精准匹配。
+5. **许愿箱排版修复与 `PARADISE LOST` 暗紫/白块清零**：移除 `#4/#2/#1` 许愿序号，修复 `.social-post-head100 > div` 挤压折行与弹窗吸顶；清零许愿箱正文 `#3d304e`、评论计数浅紫块、展开评论区白块及全站 20+ 处漏网暗紫字与白块。
+6. **电脑端全站布局统一、故事典藏左栏修复与工具箱 3 列立体美化**：根治 `#storyArchiveDialog139` 左栏截半溢出与纵向塌陷；锁定 `#versionPage` 4 个收藏品按钮坐标；拉回 `↓ 降序` 按钮并统一 6 大页面工具栏；`#toolboxDialog` 桌面端升级为 3 列立体玻璃工具卡 + 内嵌快捷 Dock。
+7. **单曲排行榜 `00:00` 刷新与 Cloudflare 成本优化落地**：`SONG_LEADERBOARD_REFRESH_HOUR=0`（每日 `00:00` UTC+8）；产出 `docs/CLOUDFLARE_COST_AUDIT_2026.md` 与 `docs/CLOUDFLARE_OPTIMIZATION_REPORT_v142.md`；关闭全量 `invocation_logs`（`head_sampling_rate: 0.1`、`traces: false`、`limits.cpu_ms: 10000`），释放 `/_jackets/*` 与 `/_bundled/*` 走免费 Static Assets，公告轮询退避至 45s（30s 缓存+发布即刻失效）、心跳放宽至 5 分钟，3 树同步迁移 `0015_cf_cost_opt142.sql` / `0017_cf_cost_opt142.sql` 删冗余索引、建低分局部索引、零变更跳过重写并压缩历史快照。
+8. **交接核验提示**：接手后续开发或改动 `src/` 前，先运行 `npm run dx:doctor` 核查源码、版本文档与预编译产物一致性；新增回归用例见 `tests/v142-worlds-end.mjs` 与 `tests/v142-grand-visual-hierarchy-browser.mjs`。
+
+[更新日志](UPDATE_LOG_v142.md) · [构建核验](docs/validation/v142/build-verification.json) · [测试记录](docs/validation/v142/test-results.json) · [历史定数审计](docs/validation/v142/legacy-archive-audit.json) · [CF 成本审计](docs/CLOUDFLARE_COST_AUDIT_2026.md) · [CF 优化报告](docs/CLOUDFLARE_OPTIMIZATION_REPORT_v142.md) · [开发工具箱](docs/DEV_TOOLKIT.md)

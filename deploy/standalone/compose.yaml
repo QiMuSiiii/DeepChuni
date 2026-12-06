@@ -1,0 +1,51 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      PUBLIC_ORIGIN: "https://${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN in .env}"
+      TRUST_PROXY: "1"
+      DATA_KEY: "${DATA_KEY:-}"
+      PASSWORD_PEPPER: "${PASSWORD_PEPPER:-}"
+      ADMIN_TOKEN: "${ADMIN_TOKEN:-}"
+      ADMIN_USER_ID: "${ADMIN_USER_ID:-}"
+      ADMIN_USERNAME: "${ADMIN_USERNAME:-}"
+      LXNS_CATALOG_VERSION: "${LXNS_CATALOG_VERSION:-24000}"
+      LXNS_CLIENT_ID: "${LXNS_CLIENT_ID:-}"
+      LXNS_CLIENT_SECRET: "${LXNS_CLIENT_SECRET:-}"
+      LXNS_DEVELOPER_TOKEN: "${LXNS_DEVELOPER_TOKEN:-}"
+      FISH_CLIENT_ID: "${FISH_CLIENT_ID:-}"
+      FISH_CLIENT_SECRET: "${FISH_CLIENT_SECRET:-}"
+      QQ_CLIENT_ID: "${QQ_CLIENT_ID:-}"
+      QQ_CLIENT_SECRET: "${QQ_CLIENT_SECRET:-}"
+      CHUNISUPPORT_TOKEN: "${CHUNISUPPORT_TOKEN:-}"
+      SOCIAL_IMAGE_STORAGE_LIMIT_BYTES: "${SOCIAL_IMAGE_STORAGE_LIMIT_BYTES:-}"
+    volumes:
+      - app_data:/app/data
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: "${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN in .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+volumes:
+  app_data:
+  caddy_data:
+  caddy_config:

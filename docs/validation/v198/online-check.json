@@ -1,0 +1,53 @@
+{
+  "version": "v198",
+  "checkedAt": "2026-12-03T10:02:25.901Z",
+  "workerVersionId": "c40fac1e-3d56-4580-8d7b-22ff06421fc9",
+  "results": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "version": "v198",
+      "appRevision": "263b86179d26b9c7",
+      "cssRevision": "242e30485980f68f",
+      "themeCssCount": 14,
+      "chunkJsCount": 8,
+      "healthStatus": 200,
+      "healthOk": false,
+      "homeStatus": 200,
+      "homeLink": "</app.css?v=242e30485980f68f>; rel=preload; as=style, </app.js?v=263b86179d26b9c7>; rel=preload; as=script",
+      "homeStarLink": "</app.css?v=242e30485980f68f>; rel=preload; as=style, </theme-css/star.css?v=3332fad037c2a56f>; rel=preload; as=style, </app.js?v=263b86179d26b9c7>; rel=preload; as=script",
+      "coreCssBytes": 1421572,
+      "coreCssGzipBytes": 226966,
+      "coreJsBytes": 1570802,
+      "coreJsGzipBytes": 493961,
+      "starCssStatus": 200,
+      "arcadeChunkStatus": 200,
+      "insightsChunkStatus": 200,
+      "qqRenderChunkStatus": 200,
+      "swStatus": 200,
+      "swHasSplitAllowlist": true
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "version": "v198",
+      "appRevision": "263b86179d26b9c7",
+      "cssRevision": "242e30485980f68f",
+      "themeCssCount": 14,
+      "chunkJsCount": 8,
+      "healthStatus": 200,
+      "healthOk": false,
+      "homeStatus": 200,
+      "homeLink": "</app.css?v=242e30485980f68f>; rel=preload; as=style, </app.js?v=263b86179d26b9c7>; rel=preload; as=script",
+      "homeStarLink": "</app.css?v=242e30485980f68f>; rel=preload; as=style, </theme-css/star.css?v=3332fad037c2a56f>; rel=preload; as=style, </app.js?v=263b86179d26b9c7>; rel=preload; as=script",
+      "coreCssBytes": 1421572,
+      "coreCssGzipBytes": 226966,
+      "coreJsBytes": 1570802,
+      "coreJsGzipBytes": 493961,
+      "starCssStatus": 200,
+      "arcadeChunkStatus": 200,
+      "insightsChunkStatus": 200,
+      "qqRenderChunkStatus": 200,
+      "swStatus": 200,
+      "swHasSplitAllowlist": true
+    }
+  }
+}

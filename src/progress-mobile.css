@@ -1,0 +1,10 @@
+/* v55: two rank/count pairs per row; the completion plaque gets its own row. */
+@media(max-width:760px){
+ .subrail[data-gauge=rank] .rail-heading{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-bottom:9px}
+ .subrail[data-gauge=rank] .rail-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;min-width:0;gap:8px 16px!important;flex:none}
+ .subrail[data-gauge=rank] .rail-legend>span{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:6px;padding:3px 0}
+ .subrail[data-gauge=rank] .rail-legend .rankimg{width:clamp(56px,18vw,82px)!important;max-width:82px!important;height:auto!important;flex:0 0 auto;object-fit:contain}
+ .subrail[data-gauge=rank] .rail-legend b{font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
+ .subrail[data-gauge=rank] .rail-legend .rail-empty{grid-column:1/-1;justify-content:flex-start;margin:1px 0 0;padding:5px 0 0;border-top:1px solid #ad99c324;font-size:11px;gap:8px}
+ .subrail[data-gauge=rank] .rail-heading>.award-plaque{align-self:flex-end;margin:0;max-width:100%;min-width:120px}
+}

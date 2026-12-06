@@ -1,0 +1,321 @@
+/* ============================================================================
+   DeepChuni v205 · Official CHUNITHM X-VERSE-X Unified Crystal Theme
+   Authored by Gemini 4 Neon — 100% Visually Unified with All 10 Sibling Themes!
+   - Authentic X-VERSE-X Sunlit Glacier-Sky & Crystal Horizon (art-xvx-pc / mobile)
+   - Bright Luminous Glacier-Aqua-Mint Primary CTAs (--ds-gold-bg, dark navy ink)
+     matching CRYSTAL / MATE / LUMINOUS / SUN / NEW light-theme button language
+     (ZERO heavy dark-navy buttons!)
+   - Exact Sibling-Unified Translucent Crystal Glass Surfaces (L1/L2/L3 + HUD)
+   - Exact Sibling-Unified 'X' Watermark geometry, size, offset & tint
+     (clamp(156px,20vw,276px), right:-0.02em, top:0.02em, text-shadow:none, skew(-9deg))
+   - Crisp Bright Frosted 'X-VERSE-X' Workspace Badge matching all light themes
+   Strictly scoped to classic XVX mode — ZERO impact on other 10 themes or Clean Skin.
+   ============================================================================ */
+
+@keyframes xvx205-orbit-drift {
+  0% {
+    opacity: 0.44;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    opacity: 0.58;
+    transform: translate3d(8px, -6px, 0) rotate(5deg) scale(1.015);
+  }
+  100% {
+    opacity: 0.44;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+/* 1. Authoritative X-VERSE-X Design Tokens (100% Unified with Sibling Light Themes) */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___),
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) {
+  color-scheme: light;
+  background-color: #e4f4fd;
+  --art-label: 'X-VERSE-X';
+
+  /* High-Contrast Deep Azure-Navy Typography */
+  --ds-ink: #0f203d;
+  --ds-ink-2: #2d4c78;
+  --ds-ink-muted: #56739c;
+  --ink: #0f203d;
+  --muted: #56739c;
+  --ui-ink: #0f203d;
+  --ui-muted: #56739c;
+  --art-deep: #0f203d;
+  --card-ink93: #0f203d;
+  --card-muted93: #56739c;
+
+  /* Official X-VERSE-X Crystal Sky Palette: Electric Sky (#0284c7) x Aurora Mint (#10b981) x Prism Cyan (#06b6d4) */
+  --ds-accent: #0284c7;
+  --ds-accent-2: #06b6d4;
+  --ds-accent-3: #10b981;
+  --ds-accent-soft: rgba(14, 165, 233, 0.11);
+  --ds-accent-ring: rgba(14, 165, 233, 0.42);
+  --art-accent: #0284c7;
+  --art-soft: rgba(236, 249, 255, 0.90);
+  --art-line: rgba(56, 172, 232, 0.34);
+  --line: rgba(56, 172, 232, 0.28);
+  --ui-line: rgba(56, 172, 232, 0.28);
+  --soft: rgba(14, 165, 233, 0.10);
+  --ui-soft: rgba(14, 165, 233, 0.10);
+  --card-line93: rgba(56, 172, 232, 0.26);
+  --ds-prism-line: linear-gradient(90deg, #10e8a8 0%, #22d3ee 32%, #0ea5e9 66%, #6366f1 100%);
+
+  /* Unified Translucent Crystal Glass Surfaces (Matching CRYSTAL / LUMINOUS / MATE / AIR!) */
+  --ds-l1-bg: linear-gradient(152deg, rgba(250, 254, 255, 0.88) 0%, rgba(235, 249, 255, 0.83) 52%, rgba(240, 247, 255, 0.87) 100%);
+  --ds-l2-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(242, 250, 255, 0.91) 100%);
+  --ds-l3-bg: rgba(250, 254, 255, 0.93);
+  --ds-l3-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 249, 255, 0.91) 100%);
+  --ds-l3-hover: linear-gradient(180deg, #ffffff 0%, rgba(226, 246, 255, 0.98) 100%);
+  --ui-surface: var(--ds-l1-bg);
+  --glass-surface: var(--ds-l1-bg);
+  --glass-surface-strong: linear-gradient(152deg, rgba(252, 255, 255, 0.95) 0%, rgba(240, 250, 255, 0.92) 54%, rgba(245, 249, 255, 0.94) 100%);
+  --glass-card: var(--ds-l2-bg);
+  --glass-border: rgba(56, 172, 232, 0.32);
+  --glass-border-accent: rgba(14, 165, 233, 0.42);
+  --glass-pill: linear-gradient(135deg, rgba(250, 254, 255, 0.94) 0%, rgba(232, 248, 255, 0.90) 100%);
+  --glass-pill-active: linear-gradient(135deg, #dff6ff 0%, #d2fbf2 100%);
+
+  /* Specular Crystal Hairline Borders & Clean Elevation */
+  --ds-border-1: rgba(56, 172, 232, 0.34);
+  --ds-border-2: rgba(56, 189, 248, 0.25);
+  --ds-border-ctrl: rgba(14, 152, 214, 0.36);
+  --ds-shadow-1: 0 11px 28px -12px rgba(15, 42, 86, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.97);
+  --ds-shadow-2: 0 4px 12px -4px rgba(15, 42, 86, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --ds-shadow-hover: 0 10px 24px -8px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --glass-shadow: var(--ds-shadow-1);
+
+  /* Bright Luminous Glacier-Prism CTA (Unified with CRYSTAL / MATE / LUMINOUS / NEW — ZERO dark heavy blocks!) */
+  --ds-gold-bg: linear-gradient(135deg, #d8fff5 0%, #86e3ff 52%, #a5d8ff 100%);
+  --ds-gold-border: rgba(2, 132, 199, 0.52);
+  --ds-gold-ink: #0c2448;
+  --ds-gold-shadow: 0 4px 14px -4px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  --glass-gold: var(--ds-gold-bg);
+
+  /* Layer 1: Sculpted Translucent Crystal HUD Shell */
+  --hud-surface:
+    linear-gradient(90deg, #10e8a8 0%, #22d3ee 32%, #0ea5e9 66%, #6366f1 100%) top left / 100% 3.5px no-repeat,
+    linear-gradient(150deg, rgba(250, 254, 255, 0.88) 0%, rgba(233, 248, 255, 0.81) 52%, rgba(240, 246, 255, 0.86) 100%);
+  --hud-border: rgba(56, 176, 238, 0.48);
+  --hud-shell-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.64),
+    0 16px 36px -14px rgba(15, 48, 104, 0.18),
+    0 4px 14px -4px rgba(14, 165, 233, 0.12);
+  --hud-shadow: var(--hud-shell-shadow);
+
+  /* Layer 2: Translucent Ice-Mist Sub-Bay */
+  --hud-subrail-bg: linear-gradient(160deg, rgba(232, 247, 255, 0.60) 0%, rgba(224, 244, 255, 0.50) 100%);
+  --hud-subrail-border: rgba(72, 168, 232, 0.32);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 10px -4px rgba(15, 48, 104, 0.08);
+
+  /* Layer 3: Sculpted Crystal Badge Pedestals */
+  --hud-tile-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(240, 250, 255, 0.82) 100%);
+  --hud-tile-border: rgba(86, 174, 232, 0.34);
+  --hud-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 2px 7px -2px rgba(15, 48, 104, 0.09);
+  --hud-empty-bg: rgba(218, 240, 255, 0.46);
+  --hud-empty-border: rgba(72, 164, 224, 0.42);
+  --hud-recess-bg: linear-gradient(135deg, rgba(246, 253, 255, 0.93) 0%, rgba(228, 247, 255, 0.86) 100%);
+  --hud-recess-border: rgba(14, 165, 233, 0.38);
+  --hud-recess-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 4px 14px -4px rgba(14, 165, 233, 0.15);
+  --hud-accent-bar: linear-gradient(180deg, #10e8a8 0%, #22d3ee 48%, #0284c7 100%);
+
+  /* Progress Channel Bezel & Main Track Crystal Aura */
+  --hud-track-outer-bg: linear-gradient(180deg, rgba(196, 222, 246, 0.92) 0%, rgba(240, 250, 255, 0.96) 100%);
+  --hud-track-bg: linear-gradient(180deg, rgba(182, 212, 240, 0.95) 0%, rgba(218, 238, 252, 0.92) 55%, rgba(238, 249, 255, 0.95) 100%);
+  --hud-main-rail-rim: rgba(56, 172, 238, 0.58);
+  --hud-main-track-glow: rgba(14, 165, 233, 0.30);
+  --hud-track-tick: rgba(15, 32, 61, 0.12);
+
+  --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%230284c7' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* 2. Authentic Official CHUNITHM X-VERSE-X Scene Backdrop & Clean Crystal Light Layers */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene {
+  background:
+    linear-gradient(168deg, rgba(192, 244, 255, 0.12) 0%, rgba(226, 246, 255, 0.16) 48%, rgba(214, 236, 255, 0.30) 100%),
+    url('/theme/art-xvx-pc') center top / cover no-repeat !important;
+  background-color: #dcf2fc !important;
+  filter: contrast(1.03) saturate(0.98) brightness(1.02) !important;
+}
+
+/* Delicate White-Cyan Crystal Orbital Cross-Rings (Lower-Left · Replaces muddy green globe!) */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::before {
+  content: '' !important;
+  position: absolute !important;
+  width: min(44vw, 600px) !important;
+  height: auto !important;
+  aspect-ratio: 777 / 689 !important;
+  left: -6% !important;
+  bottom: -8% !important;
+  top: auto !important;
+  right: auto !important;
+  background: url('/theme/art-xverse-rings') center / contain no-repeat !important;
+  filter: hue-rotate(-46deg) saturate(0.55) brightness(1.08) !important;
+  opacity: 0.48 !important;
+  animation: xvx205-orbit-drift 28s ease-in-out infinite !important;
+  pointer-events: none !important;
+}
+
+/* Crisp Sunlit Prism Light Facets (Upper-Right · Replaces garish neon-green slash!) */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::after,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  background:
+    linear-gradient(122deg, transparent 0%, transparent 51%, rgba(255, 255, 255, 0.40) 51.25%, rgba(255, 255, 255, 0.07) 59%, transparent 59.3%),
+    linear-gradient(122deg, transparent 0%, transparent 62%, rgba(34, 211, 238, 0.15) 62.3%, rgba(56, 189, 248, 0.05) 71%, transparent 71.4%),
+    linear-gradient(122deg, transparent 0%, transparent 74%, rgba(16, 232, 168, 0.11) 74.3%, rgba(255, 255, 255, 0.18) 79%, transparent 79.4%),
+    radial-gradient(ellipse 52% 38% at 86% 6%, rgba(255, 255, 255, 0.56) 0%, rgba(186, 242, 255, 0.20) 45%, transparent 76%) !important;
+  opacity: 0.92 !important;
+  animation: none !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 760px) {
+  html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene,
+  html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene {
+    background:
+      linear-gradient(180deg, rgba(196, 245, 255, 0.08) 0%, rgba(226, 246, 255, 0.20) 56%, rgba(214, 238, 255, 0.40) 100%),
+      url('/theme/art-xvx-mobile') center top / cover no-repeat !important;
+  }
+  html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .xvx-scene::before {
+    width: 260px !important;
+    left: -48px !important;
+    bottom: -24px !important;
+    opacity: 0.40 !important;
+  }
+}
+
+html:root body[data-art-theme="xvx"].lowmotion:not([data-ui-style="clean"]) .xvx-scene::before,
+html:root body[data-art-theme="xvx"].lowmotion:not([data-ui-style="clean"]) .xvx-scene::after {
+  animation: none !important;
+  transform: none !important;
+}
+
+/* 3. EXACT Sibling-Unified 'X' Watermark & Folder Refraction Veil (Identical to AIR / SUN / NEW / LUMINOUS / CRYSTAL!) */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::before,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::before {
+  background: linear-gradient(128deg, rgba(186, 242, 255, 0.28) 0%, rgba(242, 251, 255, 0.14) 52%, rgba(196, 224, 255, 0.24) 100%) !important;
+  opacity: 0.88 !important;
+}
+
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) #achievementConsole .op-main::after,
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .op-main::after,
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::after,
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .composite-folder::after,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) #achievementConsole .op-main::after,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .op-main::after,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::after,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .composite-folder::after {
+  content: 'X' !important;
+  display: block !important;
+  font-family: XVerse, Arial !important;
+  font-weight: 900 !important;
+  font-size: clamp(260px, 35vw, 460px) !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  right: -0.06em !important;
+  top: -0.07em !important;
+  color: rgba(14, 165, 233, 0.145) !important;
+  text-shadow: none !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  transform: skew(-9deg) !important;
+}
+
+/* 4. Translucent Crystal Header, Bright Unified Workspace Badge & Navigation Tabs */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____) > header,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____) > header {
+  background: linear-gradient(180deg, rgba(252, 255, 255, 0.88) 0%, rgba(238, 249, 255, 0.84) 100%) !important;
+  border-bottom: 1px solid rgba(56, 172, 232, 0.28) !important;
+  box-shadow: 0 4px 20px -10px rgba(15, 42, 86, 0.14) !important;
+}
+
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____) .workspace-heading h1::after,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____) .workspace-heading h1::after {
+  content: 'X-VERSE-X' !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, #e0f5ff 56%, #e4fdf6 100%) !important;
+  color: #0369a1 !important;
+  border: 1px solid rgba(14, 165, 233, 0.42) !important;
+  box-shadow: 0 2px 8px -3px rgba(14, 165, 233, 0.20) !important;
+  letter-spacing: 0.06em !important;
+}
+
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs {
+  background: linear-gradient(150deg, rgba(250, 254, 255, 0.88) 0%, rgba(236, 248, 255, 0.83) 100%) !important;
+  border: 1px solid rgba(56, 172, 232, 0.30) !important;
+  box-shadow: 0 8px 22px -12px rgba(15, 42, 86, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs .tab,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs .tab {
+  color: #2d4c78 !important;
+}
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs .tab:hover:not(.active),
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs .tab:hover:not(.active) {
+  background: rgba(14, 165, 233, 0.09) !important;
+  color: #0f203d !important;
+}
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs .tab.active,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs .tab.active {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, #dff6ff 60%, #dcfff6 100%) !important;
+  color: #0369a1 !important;
+  border-color: rgba(14, 165, 233, 0.44) !important;
+  box-shadow: 0 2px 8px -3px rgba(14, 165, 233, 0.20), inset 0 1px 0 #ffffff !important;
+}
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs .tab.active::after,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) nav.tabs .tab.active::after {
+  border-block-end-color: #0284c7 !important;
+}
+
+/* 5. Bright Luminous Glacier-Prism CTAs & Active Segmented Controls (100% Unified Light Arcade Feel!) */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) .btn.gold,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) .btn.gold {
+  background: linear-gradient(135deg, #d8fff5 0%, #86e3ff 52%, #a5d8ff 100%) !important;
+  color: #0c2448 !important;
+  border-color: rgba(2, 132, 199, 0.52) !important;
+  box-shadow: 0 4px 14px -4px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+}
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) .btn.gold:hover:not(:disabled),
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___):not(#____):not(#_____) .btn.gold:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c6ffef 0%, #6cd8ff 52%, #90ccff 100%) !important;
+  border-color: #0284c7 !important;
+  box-shadow: 0 6px 18px -4px rgba(14, 165, 233, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+}
+
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) :is(.lb-tab-btn107.active, .lb-tab-btn107[aria-selected="true"], .record-segments .btn.active, .games-mode-switch189 .gms-btn189.is-active, .gs151-subtab.is-active),
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) :is(.lb-tab-btn107.active, .lb-tab-btn107[aria-selected="true"], .record-segments .btn.active, .games-mode-switch189 .gms-btn189.is-active, .gs151-subtab.is-active) {
+  background: linear-gradient(135deg, #d8fff5 0%, #8be4ff 55%, #b2ddff 100%) !important;
+  color: #0c2448 !important;
+  border-color: rgba(2, 132, 199, 0.50) !important;
+  box-shadow: 0 3px 10px -3px rgba(14, 165, 233, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Unified Translucent Crystal Profile Card (Possession-None) */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .player-home.compact-profile.possession-none,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .player-home.compact-profile.possession-none {
+  background:
+    linear-gradient(90deg, #10e8a8 0%, #22d3ee 34%, #0ea5e9 68%, #6366f1 100%) top left / 100% 3px no-repeat,
+    radial-gradient(ellipse 66% 48% at 92% 6%, rgba(34, 211, 238, 0.14) 0%, transparent 62%),
+    radial-gradient(ellipse 54% 42% at 8% 96%, rgba(16, 232, 168, 0.11) 0%, transparent 60%),
+    linear-gradient(150deg, rgba(250, 254, 255, 0.89) 0%, rgba(235, 249, 255, 0.83) 56%, rgba(240, 248, 255, 0.87) 100%) !important;
+  border-color: rgba(56, 176, 238, 0.44) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 16px 36px -16px rgba(15, 42, 86, 0.18),
+    0 4px 12px -4px rgba(14, 165, 233, 0.11) !important;
+}
+
+/* Unified Translucent Footer Strip */
+html:root body[data-art-theme="xvx"]:not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .footer,
+html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#__):not(#___) .footer {
+  background: rgba(248, 253, 255, 0.86) !important;
+  border-color: rgba(56, 172, 232, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 8px 22px -12px rgba(15, 42, 86, 0.12) !important;
+}

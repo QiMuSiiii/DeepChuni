@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "restoredSessionCountsWithoutNewLogin": true,
+  "identityComesFromSession": true,
+  "bindingTimeIndependentOfSyncAndManual": true,
+  "syncSortingIndependentOfBinding": true,
+  "adminReadDoesNotCountAsUserVisit": true,
+  "expiredGuestAndSortBoundaries": true,
+  "legacyUpgradeAndRestartWithoutBackfill": true,
+  "migrationParity": true
+}

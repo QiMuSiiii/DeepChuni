@@ -1,0 +1,47 @@
+{
+  "checkedAt": "2026-12-01T13:38:45.977Z",
+  "version": "v173",
+  "cfVersionId": "cb02a366-2048-4127-86b4-db40e25f2b1b",
+  "rollbackVersionId": "cdca87e2-c2b6-4c7a-803c-b7ad5c2405dd",
+  "runtimeSha256": "0d459702356aeead30b2c900a91e5a53fdf4efd505fc473ff2dabe1792546073",
+  "production": {
+    "origin": "https://deepchuni.xyz",
+    "build": {
+      "version": "v173",
+      "date": "2026-12-01",
+      "baseline": "v172",
+      "appRevision": "073167c5ec86b11c",
+      "cssRevision": "ddad1774fcc717e6",
+      "storyRevision": "5a1a3945a93bd16b",
+      "sdvxinRevision": "abb9fe4263fdd2a0",
+      "chartleRevision": "ec3e2448522e48d2",
+      "chartleCropsRevision": "89ad5b1ec628d9ea",
+      "trophyGuideRevision": "fccab992c6959cd7",
+      "songIntelRevision": "06fef34972da80fa",
+      "interfaceRevision": "d4d32d3d0c95fdba"
+    },
+    "homeStatus": "200",
+    "qqBotStatus": "200",
+    "aliasesFastSongs": 1688,
+    "aliasesFastTotal": 5600,
+    "pinyinSongs": 1843
+  },
+  "workersDev": {
+    "origin": "https://deepchuni.qimusi.workers.dev",
+    "build": {
+      "version": "v173",
+      "date": "2026-12-01",
+      "baseline": "v172",
+      "appRevision": "073167c5ec86b11c",
+      "cssRevision": "ddad1774fcc717e6",
+      "storyRevision": "5a1a3945a93bd16b",
+      "sdvxinRevision": "abb9fe4263fdd2a0",
+      "chartleRevision": "ec3e2448522e48d2",
+      "chartleCropsRevision": "89ad5b1ec628d9ea",
+      "trophyGuideRevision": "fccab992c6959cd7",
+      "songIntelRevision": "06fef34972da80fa",
+      "interfaceRevision": "d4d32d3d0c95fdba"
+    },
+    "homeStatus": "200"
+  }
+}

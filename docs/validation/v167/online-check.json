@@ -1,0 +1,37 @@
+{
+  "version": "v167",
+  "workerVersionId": "b0b80e84-6334-4072-ac6e-b61900e20cad",
+  "checkedAt": "2026-12-01T08:31:35.971Z",
+  "endpoints": {
+    "https://deepchuni.xyz": {
+      "version": "v167",
+      "appRevision": "05d5aff54193e3ee",
+      "cssRevision": "042a36dd0a57b96e",
+      "healthz": 200
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v167",
+      "appRevision": "05d5aff54193e3ee",
+      "cssRevision": "042a36dd0a57b96e",
+      "healthz": 200
+    }
+  },
+  "liveMobileCheck": {
+    "navCheck": {
+      "count": 8,
+      "lastLabel": "小游戏",
+      "rows": 1,
+      "overflowX": "auto",
+      "scrollable": true,
+      "guessSubtabs": 5,
+      "pageOverflow": 0
+    },
+    "ctaText": "角色升级计算 →",
+    "visiblePlates": 23,
+    "b30Check": {
+      "masB30Count": 30,
+      "b30Count": 30
+    },
+    "pageErrors": []
+  }
+}

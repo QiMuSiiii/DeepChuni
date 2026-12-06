@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-12-02T10:27:54.275Z",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "version": "v182",
+      "appRevision": "6edc2efed3ef0d9d",
+      "cssRevision": "9d49fddbf30b7dd5",
+      "fastCatalogSongs": 1466,
+      "queryCatalogSongs": 1414,
+      "cnScheduleEpoch": "",
+      "hasOutrage": false,
+      "outrageDefaultLocked": false,
+      "hasTetrisActive": true,
+      "hasLunaUlt": false
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "version": "v182",
+      "appRevision": "6edc2efed3ef0d9d",
+      "cssRevision": "9d49fddbf30b7dd5",
+      "fastCatalogSongs": 1480,
+      "queryCatalogSongs": 1428,
+      "cnScheduleEpoch": "cn-2026-12-10",
+      "hasOutrage": true,
+      "outrageDefaultLocked": true,
+      "hasTetrisActive": false,
+      "hasLunaUlt": true
+    }
+  }
+}

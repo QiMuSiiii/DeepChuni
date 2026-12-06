@@ -1,0 +1,12 @@
+{
+  "remote": {
+    "allTablesAndValuesEqual": true,
+    "tableCount": 10,
+    "integrity": "ok"
+  },
+  "adminBackup": {
+    "allTablesAndValuesEqual": true,
+    "tableCount": 10,
+    "integrity": "ok"
+  }
+}

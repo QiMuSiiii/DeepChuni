@@ -1,0 +1,2525 @@
+// DeepChuni v105: IndexedDB acceleration, cloud preferences, multi-source merging, To-Do queue, B50 sandbox, gap radar, JP 25000 preview, and Course Mode.
+(function(){
+'use strict';
+
+const MERGE_KEY105='chuni-merge-strategy-105';
+const PRIMARY_KEY105='chuni-merge-primary-105';
+const PURE_CN_KEY105='chuni-pure-cn-105';
+const GUEST_TODOS_KEY105='chuni-todos-guest-105';
+
+let mergeStrategy105=read(MERGE_KEY105,'single');
+if(!['single','best','primary_fill'].includes(mergeStrategy105))mergeStrategy105='single';
+let mergePrimaryId105=read(PRIMARY_KEY105,'');
+let pureCnOnly105=Boolean(read(PURE_CN_KEY105,false));
+let todos105=[];
+let todosLoadedFor105=null;
+let secondarySources105=new Map();
+let secondaryFetching105=new Set();
+let provenanceMap105=new Map();
+let prefSyncTimer105=null;
+let lastSyncedUser105=null;
+let coursesCache105=null;
+let coursesLoading105=false;
+let versionSubTab105='trophies';
+let courseVersionKey105=typeof libraryRegion==='string'&&libraryRegion==='cn'?'cn':'xverse';
+let courseSearch105='';
+let courseTierFilter105='all';
+let coursePoolPicks105=new Map();
+let customCourseTracks105=[];
+let radarMode105='weak';
+let radarTabView105='local';
+let radarDiff105='3';
+let radarLevel106='all';
+let radarSort106='constant_desc';
+let localSample105=null;
+let sandboxMods105=[];
+let detectedAppRev139='';
+
+function buildRev105(){
+ if(detectedAppRev139)return detectedAppRev139;
+ try{
+  if(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision){detectedAppRev139=BUILD_INFO.appRevision;return detectedAppRev139;}
+  const sc=typeof document!=='undefined'?document.querySelector('script[src*="/app.js"]'):null;
+  const v=sc?new URL(sc.getAttribute('src'),location.origin).searchParams.get('v'):'';
+  if(v){detectedAppRev139=v;return v;}
+ }catch{}
+ if(typeof CLIENT_ASSET_REVS141==='object'&&CLIENT_ASSET_REVS141?.story)return CLIENT_ASSET_REVS141.story;
+ return 'v141';
+}
+if(typeof window!=='undefined')window.buildRev105=buildRev105;
+function floorUnits105(v){
+ return typeof ratingUnits==='function'?ratingUnits(v):(Number.isFinite(v)?Math.floor(Math.max(0,v)*100+1e-7):0);
+}
+function fmtRating2(v){return Number.isFinite(v)?(Math.floor(Math.max(0,v)*100+1e-7)/100).toFixed(2):'—';}
+function fmtRating4(units){return (Number(units||0)/100).toFixed(2);}
+function fmtB50Delta108(sim){
+ if(!sim)return '0.0000';
+ const denom=sim.scope?.legacy?30:50;
+ const val=Number.isFinite(sim.deltaUnits)?Math.abs(sim.deltaUnits)/(denom*100):Math.abs(Number(sim.deltaRating)||0);
+ return typeof opFixed==='function'?opFixed(val,4):val.toFixed(4);
+}
+
+// 1. Global backdrop click close for all <dialog> elements (outside dialog box or direct backdrop target)
+document.addEventListener('click',e=>{
+ const d=e.target;
+ if(!d||d.tagName!=='DIALOG'||!d.open||d.dataset.noBackdropClose==='1')return;
+ if(!(e.clientX||e.clientY))return;
+ const r=d.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){
+  try{d.close();}catch{}
+ }
+});
+
+// 2. IndexedDB static & source cache + sync auto-todo checkoff interception
+if(typeof api==='function'){
+ const apiBase105=api;
+ const STATIC_PATHS105=new Set(['/api/catalog?fast=1','/api/catalog/base','/api/aliases','/api/aliases?fast=1','/api/trophies','/api/profile-trophies','/api/pinyin','/api/courses','/api/maps','/api/deleted-songs','/api/avatars','/api/community/chunirec']);
+ const isStaticPath=p=>STATIC_PATHS105.has(p)||/^\/api\/(?:catalog\/query|courses|maps|avatars|community\/chunisupport\?band=)/.test(p)||/^\/asset\/(?:chunithm-stor|sdvxin-charts151|chartle-slices151)/.test(p);
+ const sourceMatch=p=>/^\/api\/sources\/([^/?#]+)$/.exec(p);
+
+ api=async function(path,options={}){
+  const method=String(options?.method||'GET').toUpperCase();
+  const forceFresh=Boolean(options?._fresh);
+  const fetchOpts=forceFresh?Object.fromEntries(Object.entries(options).filter(([k])=>k!=='_fresh')):options;
+  if(method==='GET'&&window.idbCache105){
+   if(isStaticPath(path)){
+    const schedEpoch180=path.startsWith('/api/catalog')&&typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180():'';
+    const cacheKey=`static:${buildRev105()}${schedEpoch180?':'+schedEpoch180:''}:${path}`;
+    if(!forceFresh){
+     const hit=await window.idbCache105.get(cacheKey);
+     if(hit?.data)return hit.data;
+    }
+    const fresh=await apiBase105(path,fetchOpts);
+    window.idbCache105.set(cacheKey,{at:Date.now(),data:fresh});
+    return fresh;
+   }
+   if(!forceFresh){
+    const sm=sourceMatch(path);
+    if(sm){
+     const sid=decodeURIComponent(sm[1]);
+     const meta=(typeof cloudSources!=='undefined'?cloudSources:[]).find(s=>String(s.id)===sid);
+     if(meta){
+      return window.idbCache105.cachedSource(meta,()=>apiBase105(path,fetchOpts));
+     }
+    }
+   }
+  }
+  const result=await apiBase105(path,fetchOpts);
+  if(method!=='GET'){
+   if(/^\/api\/(?:sources|import\/file|account\/active-source)/.test(path))localSample105=null;
+   if(window.idbCache105){
+    const mutSource=/^\/api\/sources\/([^/?#]+)/.exec(path);
+    if(mutSource)await window.idbCache105.invalidateSource(decodeURIComponent(mutSource[1]));
+    if(path.startsWith('/api/manual-scores')&&current?.sourceId)await window.idbCache105.invalidateSource(current.sourceId);
+   }
+  }
+  if(result&&Array.isArray(result.completedTodos)&&result.completedTodos.length){
+   notifyCompletedTodos105(result.completedTodos);
+   loadTodos105(true);
+  }
+  if(result&&((Array.isArray(result.autoUnlockedSongs)&&result.autoUnlockedSongs.length)||(Array.isArray(result.autoUnlockedCharts)&&result.autoUnlockedCharts.length))){
+   const songIds=result.autoUnlockedSongs||[],chartKeys=result.autoUnlockedCharts||[];
+   const names=songIds.slice(0,3).map(id=>(typeof catalog==='object'&&catalog?.songs?.find(s=>Number(s.id)===Number(id))?.title)||('#'+id));
+   const label=songIds.length?`已自动解禁 ${songIds.length} 首曲目（${names.join('、')}${songIds.length>3?' 等':''}）`:`已自动解禁 ${chartKeys.length} 张谱面`;
+   if(typeof toast==='function')toast(label);
+  }
+  return result;
+ };
+}
+
+function notifyCompletedTodos105(items){
+ if(!items?.length)return;
+ const names=items.slice(0,3).map(t=>chartTitle105(t.songId,t.difficulty)).join('、');
+ const more=items.length>3?` 等 ${items.length} 项目标`:'';
+ let box=$('#todoCelebrateToast105');
+ if(box)box.remove();
+ box=document.createElement('aside');
+ box.id='todoCelebrateToast105';
+ box.className='todo-celebrate105';
+ box.setAttribute('role','status');
+ box.innerHTML=`<strong>待打目标自动完成 ${items.length} 项</strong><span>${esc(names+more)}</span><button type="button">知道了</button>`;
+ box.querySelector('button').onclick=()=>box.remove();
+ document.body.append(box);
+ setTimeout(()=>{if(box.isConnected)box.remove();},9000);
+}
+
+// 3. Cloud preferences roaming
+const CLOUD_PREF_TS_KEY105='chuni-prefs-ts-105';
+function collectCloudPrefs105(){
+ const p=typeof preferences==='function'?preferences():{};
+ return {
+  shortcuts:read('chuni-home-shortcuts',null),
+  cardMetric:typeof cardMetric==='string'?cardMetric:read('chuni-card-metric','rating'),
+  sort:$('#sortSelect')?.value||read('chuni-score-sort','rating'),
+  sortDirection:typeof scoreSortDirection==='string'?scoreSortDirection:read('chuni-score-direction','desc'),
+  hideFriendCode:p.hideFriendCode!==false,
+  artTheme:typeof readArtThemePreference==='function'?readArtThemePreference():'auto',
+  lowMotion:read('chuni-low-motion',null),
+  libraryRegion:typeof libraryRegion==='string'?libraryRegion:'cn',
+  constantVersion:Number(typeof constantVersion!=='undefined'?constantVersion:24527)||24527,
+  mergeStrategy:mergeStrategy105,
+  mergePrimaryId:mergePrimaryId105||'',
+  pureCnOnly:Boolean(pureCnOnly105),
+  updatedAt:Date.now()
+ };
+}
+function touchLocalPrefs105(){try{localStorage.setItem(CLOUD_PREF_TS_KEY105,String(Date.now()));}catch{} }
+function saveCloudPreferences105(extra={}){
+ touchLocalPrefs105();
+ if(!siteUser)return;
+ clearTimeout(prefSyncTimer105);
+ const payload={...collectCloudPrefs105(),...extra};
+ prefSyncTimer105=setTimeout(()=>{
+  try{
+   fetch('/api/account/preferences',{method:'PUT',credentials:'same-origin',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).catch(()=>{});
+  }catch{}
+ },30);
+}
+function applyCloudPreferences105(prefs){
+ if(!prefs||typeof prefs!=='object')return;
+ const localTs=Number(localStorage.getItem(CLOUD_PREF_TS_KEY105)||0);
+ const remoteTs=Number(prefs.updatedAt||0);
+ if(localTs>0&&(!remoteTs||localTs>=remoteTs))return;
+ try{
+  if(Array.isArray(prefs.shortcuts)&&prefs.shortcuts.length){
+   localStorage.setItem('chuni-home-shortcuts',JSON.stringify(prefs.shortcuts));
+  }
+  if(typeof prefs.cardMetric==='string'){
+   cardMetric=prefs.cardMetric;
+   localStorage.setItem('chuni-card-metric',JSON.stringify(prefs.cardMetric));
+   if($('#cardMetric'))$('#cardMetric').value=prefs.cardMetric;
+  }
+  if(typeof prefs.sortDirection==='string'&&['asc','desc'].includes(prefs.sortDirection)){
+   scoreSortDirection=prefs.sortDirection;
+   localStorage.setItem('chuni-score-direction',JSON.stringify(scoreSortDirection));
+  }
+  if(typeof prefs.artTheme==='string'&&['auto','xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin'].includes(prefs.artTheme)){
+   localStorage.setItem('chuni-art-theme',prefs.artTheme);
+   if(typeof applyVisualTheme==='function')applyVisualTheme();
+  }
+  if(Number.isInteger(prefs.constantVersion)&&prefs.constantVersion>0){
+   localStorage.setItem('chuni-constant-version',String(prefs.constantVersion));
+  }
+  if(['single','best','primary_fill'].includes(prefs.mergeStrategy)){
+   mergeStrategy105=prefs.mergeStrategy;
+   localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));
+  }
+  if(typeof prefs.mergePrimaryId==='string'){
+   mergePrimaryId105=prefs.mergePrimaryId;
+   localStorage.setItem(PRIMARY_KEY105,JSON.stringify(mergePrimaryId105));
+  }
+  if(typeof prefs.pureCnOnly==='boolean'){
+   pureCnOnly105=prefs.pureCnOnly;
+   localStorage.setItem(PURE_CN_KEY105,JSON.stringify(pureCnOnly105));
+  }
+  if(prefs.hideFriendCode!==undefined&&typeof preferences==='function'&&current&&!current.empty){
+   const curPref=preferences();
+   if((curPref.hideFriendCode!==false)!==Boolean(prefs.hideFriendCode)){
+    localStorage.setItem('chuni-pref-'+(current.key||'default'),JSON.stringify({...curPref,hideFriendCode:Boolean(prefs.hideFriendCode)}));
+   }
+  }
+  if(remoteTs)localStorage.setItem(CLOUD_PREF_TS_KEY105,String(remoteTs));
+ }catch{}
+}
+
+// 4. Multi-source score merge + provenance tracking
+function sourceDisplayShort(s){
+ if(!s)return '数据源';
+ if(s.provider==='lxns')return '落雪';
+ if(s.provider==='fish')return '水鱼';
+ return s.provider==='json'?'JSON':s.provider==='csv'?'CSV':'数据源';
+}
+function isCnProberSource164(s){
+ return Boolean(s&&['lxns','fish'].includes(String(s.provider||'').toLowerCase()));
+}
+function ensureSecondarySourcesLoaded(forceProbers=false){
+ if(!siteUser||!Array.isArray(cloudSources)||!cloudSources.length)return;
+ if(!forceProbers&&mergeStrategy105==='single'&&!pureCnOnly105)return;
+ for(const s of cloudSources){
+  if(current?.sourceId&&String(s.id)===String(current.sourceId))continue;
+  if(pureCnOnly105&&!isCnProberSource164(s))continue;
+  if(secondarySources105.has(String(s.id))||secondaryFetching105.has(String(s.id)))continue;
+  secondaryFetching105.add(String(s.id));
+  api('/api/sources/'+encodeURIComponent(s.id)).then(data=>{
+   secondarySources105.set(String(s.id),data);
+   if(typeof setRows==='function'){setRows();if(typeof render==='function')render();}
+  }).catch(()=>{}).finally(()=>secondaryFetching105.delete(String(s.id)));
+ }
+}
+if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='function'){
+ const effectiveBase105=effectiveScores;
+ effectiveScores=function(baseScores=current?.scores||[],account=current){
+  provenanceMap105=new Map();
+  const metaFor=id=>(Array.isArray(cloudSources)?cloudSources:[]).find(s=>String(s.id)===String(id));
+  const curMeta=account?.sourceId?metaFor(account.sourceId):null;
+  // Pure CN Prober mode (仅落雪/水鱼): strictly uses lxns &/or fish prober scores, excluding CSV/JSON & manual edits!
+  if(pureCnOnly105&&siteUser&&Array.isArray(cloudSources)&&cloudSources.length){
+   ensureSecondarySourcesLoaded(true);
+   const proberEntries=[];
+   if(curMeta&&isCnProberSource164(curMeta)){
+    proberEntries.push({
+     sourceId:String(curMeta.id),
+     sourceName:sourceDisplayShort(curMeta),
+     sourceTag:curMeta.sourceTag||'cn_arcade',
+     scores:Array.isArray(account?.scores)?account.scores:(Array.isArray(baseScores)?baseScores:[])
+    });
+   }
+   for(const s of cloudSources){
+    if(!isCnProberSource164(s))continue;
+    if(curMeta&&String(s.id)===String(curMeta.id))continue;
+    if(proberEntries.length&&mergeStrategy105==='single')continue;
+    const cached=secondarySources105.get(String(s.id));
+    if(cached?.scores){
+     proberEntries.push({
+      sourceId:String(s.id),
+      sourceName:sourceDisplayShort(s),
+      sourceTag:s.sourceTag||'cn_arcade',
+      scores:cached.scores
+     });
+    }
+   }
+   if(!proberEntries.length)return [];
+   if(proberEntries.length===1)return proberEntries[0].scores;
+   const activeId=String(mergePrimaryId105||proberEntries[0].sourceId);
+   proberEntries.sort((a,b)=>(a.sourceId===activeId?-1:b.sourceId===activeId?1:0));
+   const merged=mergeMultiSourceScores(proberEntries[0],proberEntries.slice(1),mergeStrategy105==='primary_fill'?'primary_fill':'best');
+   for(const r of merged){
+    if(r.mergedFromSecondary||r.mergedLampFrom){
+     provenanceMap105.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
+    }
+   }
+   return merged;
+  }
+  if(!siteUser||!account?.sourceId||mergeStrategy105==='single'||!Array.isArray(cloudSources)||cloudSources.length<2){
+   return effectiveBase105(baseScores,account);
+  }
+  const activeId=String(mergePrimaryId105||account.sourceId);
+  ensureSecondarySourcesLoaded();
+  const buildPrepared=(scoresArr,srcObj,meta)=>{
+   const withOv=typeof applyScoreOverrides==='function'&&srcObj?applyScoreOverrides(scoresArr,srcObj.scoreOverrides||{}):scoresArr;
+   return {
+    sourceId:String(meta?.id||srcObj?.sourceId||''),
+    sourceName:sourceDisplayShort(meta||srcObj?.meta),
+    sourceTag:meta?.sourceTag||'cn_arcade',
+    scores:withOv
+   };
+  };
+  const allEntries=[];
+  allEntries.push(buildPrepared(account.scores||baseScores,account,curMeta));
+  for(const s of cloudSources){
+   if(String(s.id)===String(account.sourceId))continue;
+   const cached=secondarySources105.get(String(s.id));
+   if(cached?.scores)allEntries.push(buildPrepared(cached.scores,cached,s));
+  }
+  if(allEntries.length<2)return effectiveBase105(baseScores,account);
+  allEntries.sort((a,b)=>(a.sourceId===activeId?-1:b.sourceId===activeId?1:0));
+  const merged=mergeMultiSourceScores(allEntries[0],allEntries.slice(1),mergeStrategy105==='primary_fill'?'primary_fill':'best');
+  for(const r of merged){
+   if(r.mergedFromSecondary||r.mergedLampFrom){
+    provenanceMap105.set(r.id+':'+r.level_index,{name:r.mergedSourceName,tag:r.mergedSourceTag,lampFrom:r.mergedLampFrom});
+   }
+  }
+  const withManual=typeof manualScores!=='undefined'&&manualScores?.length?mergeManualScores(merged,manualScores):merged;
+  return typeof applyScoreOverrides==='function'?applyScoreOverrides(withManual,typeof scoreOverridesFor==='function'?scoreOverridesFor(account):{}):withManual;
+ };
+}
+
+function syncPureCnOff114(){
+ // v164: Score source filter (仅落雪/水鱼 vs 含导入/手动) stays independent of region & constant version.
+}
+window.syncPureCnOff114=syncPureCnOff114;
+
+function renderConstantTools105(){
+ const tools=$('#constantTools');if(!tools)return;
+ let bar=$('#v105ScopeBar');
+ if(!bar){
+  bar=document.createElement('div');
+  bar.id='v105ScopeBar';
+  bar.className='scope-bar105';
+  tools.after(bar);
+ }else if(bar.previousElementSibling!==tools){
+  tools.after(bar);
+ }
+ const showScopeForTab=typeof tab==='string'?['profile','records','op'].includes(tab):!tools.hidden;
+ bar.hidden=Boolean(tools.hidden)||!showScopeForTab;
+ const showMerge=Boolean(siteUser&&Array.isArray(cloudSources)&&cloudSources.length>=2);
+ bar.classList.toggle('has-merge105',showMerge);
+ bar.classList.toggle('is-single-source114',!showMerge);
+
+ const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:'cn',includeDeleted:false};
+ let delWrap=$('#includeDeletedWrap164');
+ if(!delWrap){
+  delWrap=document.createElement('label');
+  delWrap.id='includeDeletedWrap164';
+  delWrap.className='checkbox-row include-deleted-toggle164';
+  delWrap.title='勾选后把当前所选区服历史已删除曲目纳入统计（仅含该服实际曾收录过的删除曲）';
+  delWrap.innerHTML='<input id="includeDeletedToggle164" type="checkbox"><span>含删除曲</span>';
+  delWrap.querySelector('input').onchange=e=>{
+   const curBase=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).base:'cn';
+   libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(curBase,e.target.checked):(e.target.checked?curBase+'_all':curBase);
+   saveCloudPreferences105();
+   if(typeof changeQueryCatalog==='function')changeQueryCatalog();
+   else if(typeof render==='function')render();
+  };
+ }
+ if(delWrap.parentElement!==bar)bar.prepend(delWrap);
+ const delChk=delWrap.querySelector('input');
+ if(delChk)delChk.checked=Boolean(regInfo164.includeDeleted);
+
+ let scopeWrap=$('#scoreScopeWrap164');
+ if(!scopeWrap){
+  scopeWrap=document.createElement('div');
+  scopeWrap.id='scoreScopeWrap164';
+  scopeWrap.className='score-scope-switch164';
+  scopeWrap.setAttribute('role','group');
+  scopeWrap.setAttribute('aria-label','成绩来源筛选');
+  scopeWrap.innerHTML=`
+   <button type="button" class="btn small score-scope-btn164" id="allScoresModeBtn164" title="显示全部成绩（包含落雪、水鱼、CSV/JSON 本地导入及手动编辑记录）">含导入/手动</button>
+   <button type="button" class="btn small score-scope-btn164 pure-cn-btn105" id="pureCnToggle105" title="仅统计来自国服查分器（落雪 / 水鱼 / 落雪+水鱼）的同步成绩，不含 CSV/JSON 与手动编辑">仅落雪/水鱼</button>
+  `;
+  const applyScoreScope=nextPure=>{
+   if(nextPure&&siteUser&&Array.isArray(cloudSources)&&!cloudSources.some(isCnProberSource164)){
+    toast('当前账号尚未绑定落雪或水鱼数据源');
+   }
+   pureCnOnly105=Boolean(nextPure);
+   try{localStorage.setItem(PURE_CN_KEY105,JSON.stringify(pureCnOnly105));}catch{}
+   if(pureCnOnly105)ensureSecondarySourcesLoaded(true);
+   saveCloudPreferences105();
+   if(typeof setRows==='function')setRows();
+   if(typeof render==='function')render();
+  };
+  scopeWrap.querySelector('#allScoresModeBtn164').onclick=()=>applyScoreScope(false);
+  scopeWrap.querySelector('#pureCnToggle105').onclick=()=>applyScoreScope(true);
+ }
+ if(scopeWrap.parentElement!==bar||scopeWrap.previousElementSibling!==delWrap)delWrap.after(scopeWrap);
+ const allBtn=scopeWrap.querySelector('#allScoresModeBtn164');
+ const pureBtn=scopeWrap.querySelector('#pureCnToggle105');
+ if(allBtn){
+  allBtn.setAttribute('aria-pressed',String(!pureCnOnly105));
+  allBtn.classList.toggle('is-active',!pureCnOnly105);
+ }
+ if(pureBtn){
+  pureBtn.setAttribute('aria-pressed',String(pureCnOnly105));
+  pureBtn.classList.toggle('is-active',pureCnOnly105);
+ }
+
+ let mergeWrap=$('#mergeControlWrap105');
+ if(!mergeWrap){
+  mergeWrap=document.createElement('label');
+  mergeWrap.id='mergeControlWrap105';
+  mergeWrap.className='merge-control105';
+  mergeWrap.innerHTML='<select id="mergeStrategy105" aria-label="多数据源合并策略"><option value="single">多源 · 单源</option><option value="best">多源 · 最优</option><option value="primary_fill">多源 · 补全</option></select>';
+  mergeWrap.querySelector('#mergeStrategy105').onchange=e=>{
+   mergeStrategy105=e.target.value;
+   try{localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));}catch{}
+   saveCloudPreferences105();
+   if(typeof setRows==='function')setRows();
+   if(typeof render==='function')render();
+  };
+ }
+ if(mergeWrap.parentElement!==bar||mergeWrap.previousElementSibling!==scopeWrap)scopeWrap.after(mergeWrap);
+ mergeWrap.hidden=false;
+ $('#mergeStrategy105').value=mergeStrategy105;
+
+ let mobAppear=$('#mobileAppearBtn105');
+ if(!mobAppear){
+  mobAppear=document.createElement('button');
+  mobAppear.type='button';
+  mobAppear.id='mobileAppearBtn105';
+  mobAppear.className='btn small mobile-appear-btn105';
+  mobAppear.textContent='外观';
+  mobAppear.title='打开外观、背景与面板透明度设置';
+  mobAppear.onclick=()=>$('#appearanceBtn')?.click();
+ }
+ if(mobAppear.parentElement!==bar)bar.append(mobAppear);
+ else if(bar.lastElementChild!==mobAppear)bar.append(mobAppear);
+}
+
+// 5. To-Do Queue (/api/todos + guest fallback)
+function chartTitle105(songId,diff){
+ const all=[...(catalog?.songs||[]),...(baseCatalog?.songs||[]),...(queryCatalog?.songs||[])];
+ const song=all.find(s=>Number(s.id)===Number(songId));
+ return (song?.title||('曲目 #'+songId))+(diff!=null&&typeof DIFF!=='undefined'?' · '+(DIFF[diff]||'WE'):'');
+}
+let rowsByKeyCacheRef166=null,rowsByKeyMap166=new Map();
+function rowByKey105(songId,diff){
+ const list=typeof rows!=='undefined'&&Array.isArray(rows)?rows:null;
+ if(!list)return null;
+ if(rowsByKeyCacheRef166!==list){
+  rowsByKeyCacheRef166=list;
+  rowsByKeyMap166=new Map();
+  for(const r of list)rowsByKeyMap166.set(Number(r.id)+':'+Number(r.level_index),r);
+ }
+ return rowsByKeyMap166.get(Number(songId)+':'+Number(diff))||null;
+}
+function isInTodo105(songId,diff){
+ return todos105.some(t=>t.status==='pending'&&Number(t.songId)===Number(songId)&&Number(t.levelIndex??t.difficulty)===Number(diff));
+}
+function findPendingTodo105(songId,diff){
+ return todos105.find(t=>t.status==='pending'&&Number(t.songId)===Number(songId)&&Number(t.levelIndex??t.difficulty)===Number(diff))||null;
+}
+function syncTodoButtons105(songId,diff,added){
+ const key=`${Number(songId)}:${Number(diff)}`;
+ document.querySelectorAll(`[data-quick-todo105="${key}"]`).forEach(btn=>{
+  btn.textContent=added?'✓ 已待打':'+ 待打';
+  btn.classList.toggle('is-added',added);
+  btn.setAttribute('aria-pressed',String(added));
+  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
+ });
+ document.querySelectorAll(`[data-cr-todo="${key}"]`).forEach(btn=>{
+  btn.textContent=added?'✓ 已待打':'+ 待打';
+  btn.classList.toggle('is-added',added);
+  btn.setAttribute('aria-pressed',String(added));
+  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
+ });
+ document.querySelectorAll(`[data-radar-todo="${key}"]`).forEach(btn=>{
+  btn.textContent=added?'✓ 已待打':'加入待打';
+  btn.classList.toggle('is-added',added);
+  btn.setAttribute('aria-pressed',String(added));
+  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
+ });
+ document.querySelectorAll(`[data-c-todo="${key}"]`).forEach(btn=>{
+  btn.textContent=added?'✓':'+ 待打';
+  btn.classList.toggle('is-added',added);
+  btn.setAttribute('aria-pressed',String(added));
+  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
+ });
+ document.querySelectorAll(`[data-map-todo="${key}"]`).forEach(btn=>{
+  btn.textContent=added?'✓ 已待打':'加入待打';
+  btn.classList.toggle('is-added',added);
+  btn.setAttribute('aria-pressed',String(added));
+  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
+ });
+ const detBtn=$('#detailTodoBtn105');
+ if(detBtn&&detBtn.dataset.todoKey===key){
+  detBtn.textContent=added?'✓ 已在待打清单（点击取消）':'+ 加入待打清单';
+  detBtn.classList.toggle('is-added',added);
+  detBtn.setAttribute('aria-pressed',String(added));
+ }
+}
+let todoMutationEpoch171=0;
+let todoWriteChain171=Promise.resolve();
+const todoIdMap171=new Map();
+let todoActiveRerender171=null;
+function resolveTodoServerId171(id){
+ let cur=String(id||''),guard=0;
+ while(todoIdMap171.has(cur)&&guard++<8)cur=todoIdMap171.get(cur);
+ return cur;
+}
+function sortTodosLocal171(){
+ todos105.sort((a,b)=>{
+  const sa=a.status==='pending'?0:1,sb=b.status==='pending'?0:1;
+  if(sa!==sb)return sa-sb;
+  return (Number(b.updatedAt??b.createdAt)||0)-(Number(a.updatedAt??a.createdAt)||0);
+ });
+}
+function enqueueTodoWrite171(taskFn){
+ const next=todoWriteChain171.then(()=>taskFn());
+ todoWriteChain171=next.catch(()=>{});
+ return next;
+}
+function notifyTodoRerender171(){
+ try{if(typeof todoActiveRerender171==='function')todoActiveRerender171();}catch{}
+}
+async function toggleTodoItem105(row,customTarget=null,note=''){
+ const owner=siteUser?.id||'guest';
+ if(todosLoadedFor105!==owner)await loadTodos105();
+ const songId=Number(row.id),difficulty=Number(row.level_index??row.difficulty??3);
+ const existing=findPendingTodo105(songId,difficulty);
+ if(existing){
+  deleteTodoItem105(existing.id);
+  syncTodoButtons105(songId,difficulty,false);
+  toast('已取消待打标记：'+chartTitle105(songId,difficulty));
+  return false;
+ }
+ addTodoItem105(row,customTarget,note);
+ syncTodoButtons105(songId,difficulty,true);
+ return true;
+}
+async function loadTodos105(force=false){
+ const owner=siteUser?.id||'guest';
+ if(!force&&todosLoadedFor105===owner)return todos105;
+ if(!siteUser){
+  todos105=read(GUEST_TODOS_KEY105,[]);
+  todosLoadedFor105='guest';
+  return todos105;
+ }
+ const startEpoch=todoMutationEpoch171;
+ try{
+  const res=await fetch('/api/todos',{credentials:'same-origin'});
+  const data=res.ok?await res.json():null;
+  // Never let a stale background GET overwrite newer optimistic mutations!
+  if(startEpoch!==todoMutationEpoch171)return todos105;
+  todos105=Array.isArray(data?.todos)?data.todos:[];
+  todosLoadedFor105=owner;
+ }catch{if(todosLoadedFor105!==owner)todos105=[];}
+ return todos105;
+}
+function defaultTodoTarget105(r){
+ if(!r||!r.played||!Number.isInteger(r.score))return {targetType:'score',targetValue:1007500};
+ if(r.score<1000000)return {targetType:'score',targetValue:1005000};
+ if(r.score<1007500)return {targetType:'score',targetValue:1007500};
+ if(r.score<1009000)return {targetType:'score',targetValue:1009000};
+ if(!['alljustice','alljusticecritical'].includes(r.full_combo))return {targetType:'aj',targetValue:1000000};
+ return {targetType:'ajc',targetValue:1010000};
+}
+function addTodoItem105(row,customTarget=null,note=''){
+ const songId=Number(row.id),difficulty=Number(row.level_index??row.difficulty??3);
+ const def=customTarget||defaultTodoTarget105(row);
+ const now=Date.now();
+ const baseScore=Number.isInteger(row.score)?row.score:null;
+ const baseCombo=row.full_combo||null;
+ if(!siteUser){
+  const idx=todos105.findIndex(t=>Number(t.songId)===songId&&Number(t.difficulty)===difficulty);
+  const item={id:idx>=0?todos105[idx].id:('g-'+now+'-'+songId+'-'+difficulty),songId,difficulty,targetType:def.targetType,targetValue:def.targetValue,note:note||'',status:'pending',baselineScore:baseScore,baselineCombo:baseCombo,resolvedScore:null,resolvedAt:null,createdAt:idx>=0?(todos105[idx].createdAt||now):now,updatedAt:now};
+  if(idx>=0)todos105[idx]=item;else todos105.unshift(item);
+  sortTodosLocal171();
+  try{localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}catch{}
+  syncTodoButtons105(songId,difficulty,true);
+  toast('已加入待打清单：'+chartTitle105(songId,difficulty));
+  return item;
+ }
+ // Optimistic 0ms local update + ordered background single-RTT sync (zero redundant GET!)
+ todoMutationEpoch171++;
+ const snapshot=todos105.map(x=>({...x}));
+ const existIdx=todos105.findIndex(t=>Number(t.songId)===songId&&Number(t.difficulty)===difficulty);
+ const tempId=existIdx>=0?String(todos105[existIdx].id):('tmp-'+now+'-'+Math.random().toString(36).slice(2,8));
+ const optimistic={id:tempId,songId,difficulty,targetType:def.targetType,targetValue:def.targetValue,note:note||'',status:'pending',baselineScore:baseScore,baselineCombo:baseCombo,resolvedScore:null,resolvedAt:null,createdAt:existIdx>=0?(todos105[existIdx].createdAt||now):now,updatedAt:now};
+ if(existIdx>=0)todos105[existIdx]=optimistic;else todos105.unshift(optimistic);
+ sortTodosLocal171();
+ todosLoadedFor105=siteUser.id;
+ syncTodoButtons105(songId,difficulty,true);
+ toast('已加入待打清单：'+chartTitle105(songId,difficulty));
+ enqueueTodoWrite171(async()=>{
+  try{
+   const res=await api('/api/todos',{method:'POST',body:JSON.stringify({songId,difficulty,targetType:def.targetType,targetValue:def.targetValue,note:note||'',baselineScore:baseScore,baselineCombo:baseCombo})});
+   if(res?.id&&String(res.id)!==tempId){
+    todoIdMap171.set(tempId,String(res.id));
+    const cur=todos105.find(x=>String(x.id)===tempId);
+    if(cur)cur.id=String(res.id);
+    // Sync data-todo-* attributes in place if card is currently rendered (zero full re-render flicker)
+    document.querySelectorAll(`[data-todo-target-sel="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoTargetSel=String(res.id);});
+    document.querySelectorAll(`[data-todo-toggle="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoToggle=String(res.id);});
+    document.querySelectorAll(`[data-todo-del="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoDel=String(res.id);});
+    document.querySelectorAll(`[data-todo-custom-num="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoCustomNum=String(res.id);});
+    document.querySelectorAll(`[data-todo-custom-save="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoCustomSave=String(res.id);});
+    document.querySelectorAll(`[data-todo-custom-cancel="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoCustomCancel=String(res.id);});
+   }
+  }catch(err){
+   todos105=snapshot;
+   syncTodoButtons105(songId,difficulty,snapshot.some(x=>Number(x.songId)===songId&&Number(x.difficulty)===difficulty&&x.status==='pending'));
+   notifyTodoRerender171();
+   toast(err?.message||'同步待打项失败，已回滚');
+  }
+ });
+ return optimistic;
+}
+function addTodoBatch171(entries){
+ if(!Array.isArray(entries)||!entries.length)return [];
+ if(!siteUser){
+  const out=[];
+  for(const e of entries)out.push(addTodoItem105(e.row,e.target,e.note||''));
+  return out;
+ }
+ todoMutationEpoch171++;
+ const snapshot=todos105.map(x=>({...x}));
+ const now=Date.now(),payloadItems=[],tempBindings=[];
+ for(let i=0;i<entries.length;i++){
+  const {row,target,note=''}=entries[i];
+  const songId=Number(row.id),difficulty=Number(row.level_index??row.difficulty??3);
+  const def=target||defaultTodoTarget105(row);
+  const baseScore=Number.isInteger(row.score)?row.score:null,baseCombo=row.full_combo||null;
+  const existIdx=todos105.findIndex(t=>Number(t.songId)===songId&&Number(t.difficulty)===difficulty);
+  const tempId=existIdx>=0?String(todos105[existIdx].id):('tmp-'+now+'-'+i+'-'+Math.random().toString(36).slice(2,7));
+  const optimistic={id:tempId,songId,difficulty,targetType:def.targetType,targetValue:def.targetValue,note:note||'',status:'pending',baselineScore:baseScore,baselineCombo:baseCombo,resolvedScore:null,resolvedAt:null,createdAt:now+i,updatedAt:now+i};
+  if(existIdx>=0)todos105[existIdx]=optimistic;else todos105.unshift(optimistic);
+  syncTodoButtons105(songId,difficulty,true);
+  payloadItems.push({songId,difficulty,targetType:def.targetType,targetValue:def.targetValue,note:note||'',baselineScore:baseScore,baselineCombo:baseCombo});
+  tempBindings.push({tempId,songId,difficulty});
+ }
+ sortTodosLocal171();
+ todosLoadedFor105=siteUser.id;
+ toast(`已一键加入 ${entries.length} 首曲目至待打清单`);
+ enqueueTodoWrite171(async()=>{
+  try{
+   const res=await api('/api/todos',{method:'POST',body:JSON.stringify({items:payloadItems})});
+   if(Array.isArray(res?.todos)){
+    for(const srv of res.todos){
+     const match=tempBindings.find(b=>b.songId===Number(srv.songId)&&b.difficulty===Number(srv.difficulty));
+     if(match&&String(srv.id)!==match.tempId){
+      todoIdMap171.set(match.tempId,String(srv.id));
+      const cur=todos105.find(x=>String(x.id)===match.tempId);
+      if(cur)cur.id=String(srv.id);
+     }
+    }
+    notifyTodoRerender171();
+   }
+  }catch(err){
+   todos105=snapshot;
+   notifyTodoRerender171();
+   toast(err?.message||'批量加入待打清单失败，已回滚');
+  }
+ });
+ return tempBindings;
+}
+function updateTodoStatus105(id,status){
+ const now=Date.now(),idStr=String(id);
+ if(!siteUser){
+  const t=todos105.find(x=>String(x.id)===idStr);
+  if(t){t.status=status;t.updatedAt=now;t.resolvedAt=status==='done'?now:null;sortTodosLocal171();localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}
+  return;
+ }
+ todoMutationEpoch171++;
+ const snapshot=todos105.map(x=>({...x}));
+ const t=todos105.find(x=>String(x.id)===idStr||String(x.id)===resolveTodoServerId171(idStr));
+ if(t){
+  t.status=status;t.updatedAt=now;t.resolvedAt=status==='done'?now:null;
+  sortTodosLocal171();
+  syncTodoButtons105(t.songId,t.difficulty,status==='pending');
+ }
+ enqueueTodoWrite171(async()=>{
+  try{
+   const realId=resolveTodoServerId171(idStr);
+   await api('/api/todos/'+encodeURIComponent(realId),{method:'PATCH',body:JSON.stringify({status})});
+  }catch(err){
+   todos105=snapshot;
+   notifyTodoRerender171();
+   toast(err?.message||'更新待打状态失败，已回滚');
+  }
+ });
+}
+function updateTodoTarget164(id,spec){
+ const targetType=String(spec?.targetType||'score');
+ const targetValue=Number(spec?.targetValue??1007500);
+ if(!['score','fc','aj','ajc'].includes(targetType)||!Number.isInteger(targetValue)||targetValue<0||targetValue>1010000){
+  toast('请输入 0 ～ 1,010,000 之间的有效目标分数');
+  return false;
+ }
+ const now=Date.now(),idStr=String(id);
+ if(!siteUser){
+  const t=todos105.find(x=>String(x.id)===idStr);
+  if(t){t.targetType=targetType;t.targetValue=targetValue;t.updatedAt=now;localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}
+  return true;
+ }
+ todoMutationEpoch171++;
+ const snapshot=todos105.map(x=>({...x}));
+ const t=todos105.find(x=>String(x.id)===idStr||String(x.id)===resolveTodoServerId171(idStr));
+ if(t){t.targetType=targetType;t.targetValue=targetValue;t.updatedAt=now;}
+ enqueueTodoWrite171(async()=>{
+  try{
+   const realId=resolveTodoServerId171(idStr);
+   await api('/api/todos/'+encodeURIComponent(realId),{method:'PATCH',body:JSON.stringify({targetType,targetValue})});
+  }catch(err){
+   todos105=snapshot;
+   notifyTodoRerender171();
+   toast(err?.message||'更新待打目标失败，已回滚');
+  }
+ });
+ return true;
+}
+function ensureDetailReturnHook164(){
+ const dlg=document.getElementById('detailDialog');
+ if(!dlg||dlg.dataset.returnHook164)return;
+ dlg.dataset.returnHook164='1';
+ dlg.addEventListener('close',()=>{
+  if(window.__detailSuppressReturn164){window.__detailSuppressReturn164=false;return;}
+  const ret=window.__detailReturnTo164;
+  window.__detailReturnTo164=null;
+  if(ret&&typeof ret.reopen==='function'){
+   setTimeout(()=>{try{ret.reopen();}catch{}},0);
+  }
+ });
+}
+function deleteTodoItem105(id){
+ const idStr=String(id);
+ const removed=todos105.find(x=>String(x.id)===idStr||String(x.id)===resolveTodoServerId171(idStr));
+ if(!siteUser){
+  todos105=todos105.filter(x=>String(x.id)!==idStr);
+  localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));
+  if(removed)syncTodoButtons105(removed.songId,removed.difficulty,false);
+  return;
+ }
+ todoMutationEpoch171++;
+ const snapshot=todos105.map(x=>({...x}));
+ const targetIds=new Set([idStr,resolveTodoServerId171(idStr)]);
+ todos105=todos105.filter(x=>!targetIds.has(String(x.id)));
+ if(removed)syncTodoButtons105(removed.songId,removed.difficulty,false);
+ enqueueTodoWrite171(async()=>{
+  try{
+   const realId=resolveTodoServerId171(idStr);
+   await api('/api/todos/'+encodeURIComponent(realId),{method:'DELETE'});
+  }catch(err){
+   todos105=snapshot;
+   if(removed)syncTodoButtons105(removed.songId,removed.difficulty,removed.status==='pending');
+   notifyTodoRerender171();
+   toast(err?.message||'移除待打项失败，已回滚');
+  }
+ });
+}
+function formatTodoTarget105(t){
+ if(t.targetType==='fc')return '目标 FULL COMBO';
+ if(t.targetType==='aj')return '目标 ALL JUSTICE';
+ if(t.targetType==='ajc')return '目标 AJC (1,010,000)';
+ return '目标 '+(Number(t.targetValue||1007500)).toLocaleString();
+}
+function todoTargetKey164(t){
+ if(t.targetType==='fc')return 'fc:975000';
+ if(t.targetType==='aj')return 'aj:1000000';
+ if(t.targetType==='ajc')return 'ajc:1010000';
+ return 'score:'+Number(t.targetValue||1007500);
+}
+function parseTodoTargetKey164(val){
+ const [type,raw]=String(val||'score:1007500').split(':');
+ const num=Number(raw);
+ if(type==='fc')return {targetType:'fc',targetValue:975000};
+ if(type==='aj')return {targetType:'aj',targetValue:1000000};
+ if(type==='ajc')return {targetType:'ajc',targetValue:1010000};
+ return {targetType:'score',targetValue:Number.isInteger(num)&&num>=0&&num<=1010000?num:1007500};
+}
+const TODO_TARGET_PRESETS164=[
+ ['score:1007500','SSS (1,007,500)'],
+ ['score:1009000','SSS+ (1,009,000)'],
+ ['score:1009500','1,009,500'],
+ ['score:1009800','1,009,800'],
+ ['aj:1000000','ALL JUSTICE'],
+ ['fc:975000','FULL COMBO'],
+ ['ajc:1010000','AJC (1,010,000)']
+];
+function todoSongTitleMatches164(song,rawQuery){
+ const raw=String(rawQuery||'').trim();
+ if(!raw)return 1;
+ const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
+ const q=normFn(raw);
+ if(!q)return 1;
+ if(String(song.id)===raw)return 1000;
+ let best=0;
+ const tNorm=normFn(song.title||'');
+ if(tNorm===q)best=950;
+ else if(tNorm.startsWith(q))best=830;
+ else if(tNorm.includes(q))best=710;
+ const aliases=typeof aliasIndex!=='undefined'&&aliasIndex instanceof Map?(aliasIndex.get(song.id)||[]):[];
+ for(const a of aliases){
+  const an=normFn(a);
+  if(an===q){best=Math.max(best,920);break;}
+  if(an.startsWith(q))best=Math.max(best,790);
+  else if(an.includes(q))best=Math.max(best,660);
+ }
+ const py=typeof pinyinData==='object'&&pinyinData?(pinyinData[song.id]||[]):[];
+ for(const p of py){
+  const pn=normFn(p);
+  if(pn===q){best=Math.max(best,750);break;}
+  if(pn.startsWith(q))best=Math.max(best,620);
+  else if(pn.includes(q))best=Math.max(best,520);
+ }
+ return best;
+}
+let todoSongCatalogCache166=null;
+function getTodoSongCatalog166(allRows){
+ const aliasCount=typeof aliasIndex!=='undefined'&&aliasIndex?aliasIndex.size:0;
+ const aVer=typeof aliasVersion173==='number'?aliasVersion173:0;
+ if(todoSongCatalogCache166&&todoSongCatalogCache166.rows===allRows&&todoSongCatalogCache166.aliasCount===aliasCount&&todoSongCatalogCache166.aVer===aVer){
+  return todoSongCatalogCache166;
+ }
+ const songMap=new Map(),chartMap=new Map();
+ for(const r of allRows){
+  if(r.opLocked||r.level_index<0||r.level_index>4)continue;
+  const sid=Number(r.id);
+  chartMap.set(sid+':'+Number(r.level_index),r);
+  let s=songMap.get(sid);
+  if(!s){
+   const gLbl=r.genre?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(r.genre):r.genre):'';
+   s={id:sid,title:String(r.title||''),artist:String(r.artist||''),genre:r.genre||'',genreLabel:gLbl,jacket:r.jacket??sid,maxConst:-1,charts:[],_norm:null};
+   songMap.set(sid,s);
+  }
+  s.charts.push(r);
+  if(Number.isFinite(r.constant)&&r.constant>s.maxConst)s.maxConst=r.constant;
+ }
+ const allUniqueSongs=[...songMap.values()];
+ for(const s of allUniqueSongs)s.charts.sort((a,b)=>a.level_index-b.level_index);
+ allUniqueSongs.sort((a,b)=>b.maxConst-a.maxConst||a.title.localeCompare(b.title,'ja'));
+ todoSongCatalogCache166={rows:allRows,aliasCount,aVer,songMap,chartMap,allUniqueSongs};
+ return todoSongCatalogCache166;
+}
+function todoSongTitleFastMatch166(song,q,rawQuery=''){
+ if(!q)return 1;
+ const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
+ if(rawQuery&&String(song.id)===String(rawQuery).trim())return 1000;
+ if(!song._norm){
+  const tNorm=normFn(song.title||'');
+  const aNorm=normFn(song.artist||'');
+  const aliases=typeof aliasIndex!=='undefined'&&aliasIndex?(aliasIndex.get(song.id)||[]):[];
+  const aliasNorms=[];
+  for(const a of aliases){const an=normFn(a);if(an)aliasNorms.push(an);}
+  const py=typeof pinyinData==='object'&&pinyinData?(pinyinData[song.id]||[]):[];
+  const pyNorms=[];
+  for(const p of py){const pn=normFn(p);if(pn)pyNorms.push(pn);}
+  const hay=[tNorm,aNorm,...aliasNorms,...pyNorms].join(' ');
+  song._norm={tNorm,aNorm,aliases,py,aliasNorms,pyNorms,hay};
+ }
+ const {tNorm,aNorm,aliasNorms,pyNorms,hay}=song._norm;
+ let best=0;
+ if(tNorm===q)best=950;
+ else if(tNorm.startsWith(q))best=850;
+ else if(tNorm.includes(q))best=710;
+ for(const an of aliasNorms){
+  if(an===q){best=Math.max(best,920);break;}
+  if(an.startsWith(q))best=Math.max(best,790);
+  else if(an.includes(q))best=Math.max(best,660);
+ }
+ for(const pn of pyNorms){
+  if(pn===q){best=Math.max(best,750);break;}
+  if(pn.startsWith(q))best=Math.max(best,620);
+  else if(pn.includes(q))best=Math.max(best,520);
+ }
+ if(best<500&&aNorm&&aNorm.includes(q))best=500;
+ if(best<480&&rawQuery){
+  const tokens=typeof searchTokens173==='function'?searchTokens173(rawQuery):[q];
+  if(tokens.length>1&&tokens.every(tok=>hay.includes(tok)))best=Math.max(best,480);
+ }
+ return best;
+}
+let todoFastB50Cache171=null;
+function getTodoFastB50171(allRows,region,ver){
+ if(todoFastB50Cache171&&todoFastB50Cache171.rows===allRows&&todoFastB50Cache171.region===region&&todoFastB50Cache171.ver===ver){
+  return todoFastB50Cache171.engine;
+ }
+ const engine=typeof prepareFastB50Delta166==='function'?prepareFastB50Delta166(allRows,region,ver):null;
+ todoFastB50Cache171={rows:allRows,region,ver,engine};
+ return engine;
+}
+async function openTodoQueue105(opts={}){
+ const owner=siteUser?.id||'guest';
+ const hadCachedTodos=todosLoadedFor105===owner;
+ if(!siteUser&&!hadCachedTodos){
+  todos105=read(GUEST_TODOS_KEY105,[]);
+  todosLoadedFor105='guest';
+ }
+ let coldLoading=Boolean(siteUser&&!hadCachedTodos);
+ ensureDetailReturnHook164();
+ const d=insightDialog('todoQueueDialog105','待打清单 To-Do');
+ d.classList.add('v105-dialog');
+ const body=d.querySelector('.insight-body');
+ let filterStatus=(opts&&['pending','done','all'].includes(opts.filterStatus))?opts.filterStatus:'pending';
+ let pickerQuery='';
+ let pickedSongId=null;
+ let pickedDiff=3;
+ let addTargetVal='score:1007500';
+ let addCustomScore='';
+ let editingTargetId=null;
+ const diffShortNames=['BAS','ADV','EXP','MAS','ULT'];
+
+ const allRows=courseRowsForVersion105(libraryRegion==='cn'?'cn':'mate');
+ const {songMap,chartMap,allUniqueSongs}=getTodoSongCatalog166(allRows);
+ const fastLookup=(sid,di)=>chartMap.get(Number(sid)+':'+Number(di))||rowByKey105(sid,di);
+ const firstSong=allUniqueSongs[0]||null;
+ if(firstSong){
+  pickedSongId=firstSong.id;
+  const mas=firstSong.charts.find(c=>c.level_index===3)||firstSong.charts[firstSong.charts.length-1];
+  pickedDiff=mas?mas.level_index:3;
+ }
+
+ // Static outer shell: picker & list update independently so clicking songs/diffs never rebuilds the list or recalculates B50!
+ body.innerHTML=`
+  <div id="todoSummaryHost166"></div>
+  <div id="todoTabsHost166"></div>
+  <div class="todo-add-bar107 todo-add-v164">
+   <div class="todo-song-search-wrap164">
+    <input id="todoSearchInput105" type="search" value="" placeholder="搜索歌名、别名或拼音（仅搜歌名，下方独立选难度）…" aria-label="搜索歌名" autocomplete="off">
+    <div id="todoSearchResults164" class="todo-search-results164" role="listbox" hidden></div>
+   </div>
+   <div id="todoPickerHost166"></div>
+  </div>
+  <div id="todoListHost166"></div>`;
+
+ const summaryHost=$('#todoSummaryHost166');
+ const tabsHost=$('#todoTabsHost166');
+ const pickerHost=$('#todoPickerHost166');
+ const listHost=$('#todoListHost166');
+ const searchInp=$('#todoSearchInput105');
+ const resultsBox=$('#todoSearchResults164');
+
+ const getActiveSong=()=>{
+  if(pickedSongId==null||!songMap.has(pickedSongId)){
+   const s=allUniqueSongs[0]||null;
+   pickedSongId=s?s.id:null;
+  }
+  const active=pickedSongId!=null?songMap.get(pickedSongId)||null:null;
+  if(active&&!active.charts.some(c=>c.level_index===pickedDiff)){
+   const mas=active.charts.find(c=>c.level_index===3)||active.charts[active.charts.length-1];
+   pickedDiff=mas?mas.level_index:3;
+  }
+  return active;
+ };
+
+ const renderPickerOnly=()=>{
+  const activeSong=getActiveSong();
+  pickerHost.innerHTML=`
+   ${activeSong?`
+   <div class="todo-picked-song-bar164" id="todoSelectedSong164">
+    <img class="todo-picked-jacket164" src="/jacket/${activeSong.jacket}?v=90" width="40" height="40" loading="lazy" decoding="async" alt="">
+    <div class="todo-picked-meta164">
+     <b>${esc(activeSong.title)}</b>
+     <small>${activeSong.genreLabel?`<span class="todo-genre-pill164">${esc(activeSong.genreLabel)}</span> `:''}${esc(activeSong.artist||'')}</small>
+    </div>
+   </div>
+   <div class="todo-diff-bar164" id="todoDiffPick164" role="group" aria-label="选择谱面难度">
+    <span class="todo-diff-label164">难度</span>
+    ${activeSong.charts.map(c=>`<button type="button" class="todo-diff-btn164 diff-${c.level_index}${c.level_index===pickedDiff?' is-active':''}" data-todo-pick-diff="${c.level_index}" aria-pressed="${c.level_index===pickedDiff}"><b>${diffShortNames[c.level_index]||DIFF[c.level_index]}</b><small>${esc(c.level||'')}${c.constant!=null?' · '+c.constant.toFixed(1):''}</small></button>`).join('')}
+   </div>`:''}
+   <div class="todo-add-row2-107 todo-add-target-row164">
+    <select id="todoTargetSelect105" aria-label="设定目标">
+     ${TODO_TARGET_PRESETS164.map(([val,lbl])=>`<option value="${val}"${addTargetVal===val?' selected':''}>目标 ${lbl}</option>`).join('')}
+     <option value="custom"${addTargetVal==='custom'?' selected':''}>自定义目标分…</option>
+    </select>
+    ${addTargetVal==='custom'?`<input id="todoCustomTargetInput164" type="number" inputmode="numeric" min="0" max="1010000" step="100" value="${esc(addCustomScore)}" placeholder="输入目标分 (如 1008500)" aria-label="自定义目标分数">`:''}
+    <button type="button" class="btn gold small" id="todoQuickAddBtn105"${activeSong?'':' disabled'}>＋ 加入清单</button>
+   </div>`;
+  pickerHost.querySelectorAll('[data-todo-pick-diff]').forEach(btn=>{
+   btn.onclick=()=>{pickedDiff=Number(btn.dataset.todoPickDiff);renderPickerOnly();};
+  });
+  const addTargetSel=$('#todoTargetSelect105');
+  if(addTargetSel){
+   addTargetSel.onchange=()=>{
+    addTargetVal=addTargetSel.value;
+    renderPickerOnly();
+    if(addTargetVal==='custom')$('#todoCustomTargetInput164')?.focus();
+   };
+  }
+  const addCustomInp=$('#todoCustomTargetInput164');
+  if(addCustomInp)addCustomInp.oninput=()=>{addCustomScore=addCustomInp.value;};
+  $('#todoQuickAddBtn105').onclick=()=>{
+   const cur=getActiveSong();if(!cur)return;
+   const r=fastLookup(cur.id,pickedDiff);if(!r)return;
+   let spec;
+   if(addTargetVal==='custom'){
+    const num=Math.round(Number($('#todoCustomTargetInput164')?.value));
+    if(!Number.isInteger(num)||num<0||num>1010000){toast('请输入 0 ～ 1,010,000 之间的目标分数');return;}
+    spec={targetType:num===1010000?'ajc':'score',targetValue:num};
+   }else{
+    spec=parseTodoTargetKey164(addTargetVal);
+   }
+   addTodoItem105(r,spec);renderCardsOnly();
+  };
+ };
+
+ // Precompute & cache baseline B50 across dialog opens (O(1) delta per card, 0ms reopen!)
+ const fastB50=getTodoFastB50171(allRows,libraryRegion,constantVersion);
+
+ const renderCardsOnly=()=>{
+  const pendingItems=todos105.filter(t=>t.status==='pending');
+  const pendingCount=pendingItems.length;
+  const doneCount=todos105.filter(t=>t.status==='done').length;
+  const shown=todos105.filter(t=>filterStatus==='all'||t.status===filterStatus);
+
+  const pendingMods=[];
+  let totalOpGain=0;
+  for(const t of pendingItems){
+   const r=fastLookup(t.songId,t.difficulty);
+   if(!r||!Number.isFinite(r.constant))continue;
+   const estScore=t.targetType==='score'?Number(t.targetValue):t.targetType==='ajc'?1010000:t.targetType==='aj'?Math.max(1008000,r.score||0):1007500;
+   const targetScore=Math.max(estScore,r.score||0);
+   const targetCombo=t.targetType==='ajc'||targetScore===1010000?'alljusticecritical':t.targetType==='aj'?'alljustice':t.targetType==='fc'?'fullcombo':r.full_combo;
+   pendingMods.push({id:r.id,level_index:r.level_index,score:targetScore});
+   const curOp=Number.isFinite(r.op)?r.op:0;
+   const nextOp=typeof power==='function'?power(r.constant,targetScore,targetCombo):curOp;
+   if(Number.isFinite(nextOp)&&nextOp>curOp)totalOpGain+=(nextOp-curOp);
+  }
+  const aggSim=pendingMods.length?(fastB50?fastB50.deltaForMods(pendingMods,fastLookup):(typeof simulateB50WhatIf==='function'?simulateB50WhatIf(allRows,pendingMods,libraryRegion,constantVersion):null)):null;
+  const aggB50Str=aggSim&&aggSim.deltaUnits>0?`+${fmtB50Delta108(aggSim)}`:'+0.0000';
+  const aggOpStr=`+${opFixed(totalOpGain,2)}`;
+
+  summaryHost.innerHTML=`
+  <div class="todo-summary-head107">
+   <div class="todo-kpi-strip107">
+    <span>待打 <b>${pendingCount}</b> · 已成 <b>${doneCount}</b></span>
+    <span>全部达标预计：B50 <b class="is-up">${aggB50Str}</b> · 单谱 OP <b class="is-up">${aggOpStr}</b></span>
+   </div>
+   <div class="todo-smart-btns107">
+    <button type="button" class="btn small" id="todoSmartRtBtn107" title="自动将当前推 Rating 收益最高的前 3 首曲目加入清单">+ 推分推荐</button>
+    <button type="button" class="btn small" id="todoSmartOpBtn107" title="自动将当前补 OP 空间最大的前 3 首曲目加入清单">+ 补OP推荐</button>
+   </div>
+  </div>`;
+  tabsHost.innerHTML=`
+  <div class="v105-subtabs todo-tabs107" role="group" aria-label="待打清单状态筛选">
+   <button type="button" class="btn small ${filterStatus==='pending'?'gold':''}" data-todo-tab="pending" aria-pressed="${filterStatus==='pending'}">待打 (${pendingCount})</button>
+   <button type="button" class="btn small ${filterStatus==='done'?'gold':''}" data-todo-tab="done" aria-pressed="${filterStatus==='done'}">已完成 (${doneCount})</button>
+   <button type="button" class="btn small ${filterStatus==='all'?'gold':''}" data-todo-tab="all" aria-pressed="${filterStatus==='all'}">全部 (${todos105.length})</button>
+  </div>`;
+
+  listHost.innerHTML=`<div class="v105-list todo-list107">${shown.map(t=>{
+   const r=fastLookup(t.songId,t.difficulty);
+   const dIdx=r?.level_index??t.difficulty??3;
+   const estScore=t.targetType==='score'?Number(t.targetValue):t.targetType==='ajc'?1010000:t.targetType==='aj'?Math.max(1008000,r?.score||0):1007500;
+   const targetScore=Math.max(estScore,r?.score||0);
+   const targetCombo=t.targetType==='ajc'||targetScore===1010000?'alljusticecritical':t.targetType==='aj'?'alljustice':t.targetType==='fc'?'fullcombo':r?.full_combo;
+   const sim=r&&Number.isFinite(r.constant)?(fastB50?fastB50.deltaForChart(r,targetScore):(typeof simulateB50WhatIf==='function'?simulateB50WhatIf(allRows,[{id:r.id,level_index:r.level_index,score:targetScore}],libraryRegion,constantVersion):null)):null;
+   const curScore=r?.played&&Number.isInteger(r.score)?r.score:null;
+   const scoreGap=curScore!=null?Math.max(0,estScore-curScore):estScore;
+   const curRt=curScore!=null&&Number.isFinite(r?.constant)?rating(r.constant,curScore,constantVersion):null;
+   const nextRt=Number.isFinite(r?.constant)?rating(r.constant,targetScore,constantVersion):null;
+   const curOp=Number.isFinite(r?.op)?r.op:0;
+   const nextOp=Number.isFinite(r?.constant)&&typeof power==='function'?power(r.constant,targetScore,targetCombo):null;
+   const opGain=(nextOp!=null&&nextOp>curOp)?(nextOp-curOp):0;
+   const b50Gain=sim&&sim.deltaUnits>0?`+${fmtB50Delta108(sim)}`:'';
+   const fcTxt=r?.full_combo==='alljusticecritical'?'AJC':r?.full_combo==='alljustice'?'AJ':r?.full_combo==='fullcombo'?'FC':'';
+   const rkTxt=curScore!=null?(RANKS.find(x=>curScore>=x[1])?.[2]||''):'';
+   const pct=curScore!=null?Math.min(100,Math.max(8,Math.round((curScore-950000)/Math.max(1,estScore-950000)*100))):0;
+   const genreTxt=r?.genre?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(r.genre):r.genre):'';
+   const curTargetKey=todoTargetKey164(t);
+   const hasPreset=TODO_TARGET_PRESETS164.some(([v])=>v===curTargetKey);
+   const isEditingCustom=String(editingTargetId)===String(t.id);
+   return `<article class="v105-row todo-card107 ${t.status==='done'?'is-done':''}">
+    <img class="todo-jacket107" src="/jacket/${r?.jacket??t.songId}?v=90" alt="" width="48" height="48" loading="lazy" decoding="async">
+    <div class="v105-row-meta todo-meta107">
+     <div class="todo-title-line107">
+      <span class="course-diff-pill107 diff-${dIdx}">${DIFF[dIdx]||'WE'} ${esc(r?.level||'')}${r?.constant!=null?' · '+r.constant.toFixed(1):''}</span>
+      ${genreTxt?`<span class="todo-genre-pill164" title="乐曲分类">${esc(genreTxt)}</span>`:''}
+      <b>${esc(r?.title||('曲目 #'+t.songId))}</b>
+     </div>
+     <div class="todo-target-line164">
+      <label class="todo-inline-target-wrap164" aria-label="快速更改目标">
+       <select class="todo-inline-target164 ${t.status==='done'?'is-done':''}" data-todo-target-sel="${esc(t.id)}">
+        ${!hasPreset?`<option value="${esc(curTargetKey)}" selected>${esc(formatTodoTarget105(t))}</option>`:''}
+        ${TODO_TARGET_PRESETS164.map(([val,lbl])=>`<option value="${val}"${curTargetKey===val?' selected':''}>目标 ${lbl}</option>`).join('')}
+        <option value="custom"${isEditingCustom?' selected':''}>自定义分数…</option>
+       </select>
+      </label>
+      ${isEditingCustom?`<span class="todo-custom-edit164"><input type="number" class="todo-custom-num164" data-todo-custom-num="${esc(t.id)}" min="0" max="1010000" step="100" value="${Number(t.targetValue||1007500)}" aria-label="自定义目标分"><button type="button" class="btn small gold" data-todo-custom-save="${esc(t.id)}">保存</button><button type="button" class="btn small" data-todo-custom-cancel="${esc(t.id)}">取消</button></span>`:''}
+     </div>
+     <div class="todo-metrics-line107">
+      <span>当前 <b>${curScore!=null?curScore.toLocaleString():'未游玩'}</b>${rkTxt?` (${rkTxt}${fcTxt?'·'+fcTxt:''})`:''}</span>
+      <span>${scoreGap>0&&t.status!=='done'?`还差 <b>+${scoreGap.toLocaleString()}</b> 分`:'<b>已达目标</b>'}</span>
+      ${nextRt!=null?`<span>单曲 RT ${curRt!=null?fixed(curRt):'0.00'} ➔ <b>${fixed(nextRt)}</b></span>`:''}
+      ${b50Gain?`<span class="todo-gain-pill107">B50 ${b50Gain}</span>`:''}
+      ${opGain>0.004?`<span class="todo-gain-pill107 is-op">OP +${opFixed(opGain,2)}</span>`:''}
+     </div>
+     <div class="todo-prog-track107"><i style="width:${t.status==='done'?100:pct}%"></i></div>
+    </div>
+    <div class="v105-row-actions todo-actions107">
+     ${r?`<button type="button" class="btn small" data-todo-detail="${t.songId}:${t.difficulty}">详情</button>`:''}
+     <button type="button" class="btn small ${t.status==='done'?'':'gold'}" data-todo-toggle="${t.id}" data-next="${t.status==='done'?'pending':'done'}">${t.status==='done'?'重开':'达成'}</button>
+     <button type="button" class="btn small todo-del-btn107" data-todo-del="${t.id}" title="从清单移除">✕</button>
+    </div>
+   </article>`;
+  }).join('')||(coldLoading?'<p class="empty">正在同步云端待打清单…</p>':'<p class="empty">当前分类暂无待打曲目，可点上方「+ 推分推荐 / + 补OP推荐」一键导入，或在谱面点击「+ 待打」。</p>')}</div>`;
+
+  if($('#todoSmartRtBtn107'))$('#todoSmartRtBtn107').onclick=()=>{
+   const recs=typeof ratingSongAdvice==='function'?ratingSongAdvice(allRows,{region:libraryRegion,version:constantVersion,lazyStats:true}):[];
+   const fresh=recs.filter(x=>x&&Number.isInteger(x.id)&&!isInTodo105(x.id,x.level_index)).slice(0,3);
+   if(!fresh.length){toast('前排推分推荐曲目已在待打清单中');return;}
+   addTodoBatch171(fresh.map(item=>({row:item,target:{targetType:'score',targetValue:item.targetScore||1007500}})));
+   renderCardsOnly();
+  };
+  if($('#todoSmartOpBtn107'))$('#todoSmartOpBtn107').onclick=()=>{
+   const recs=typeof recommendOP==='function'?recommendOP(allRows,{limit:12,lazyStats:true}):[];
+   const fresh=recs.filter(x=>x&&Number.isInteger(x.id)&&!isInTodo105(x.id,x.level_index)).slice(0,3);
+   if(!fresh.length){toast('前排补 OP 推荐曲目已在待打清单中');return;}
+   addTodoBatch171(fresh.map(item=>({row:item,target:{targetType:'score',targetValue:item.targetScore||1009000}})));
+   renderCardsOnly();
+  };
+  tabsHost.querySelectorAll('[data-todo-tab]').forEach(b=>b.onclick=()=>{filterStatus=b.dataset.todoTab;editingTargetId=null;renderCardsOnly();});
+  listHost.querySelectorAll('[data-todo-target-sel]').forEach(sel=>{
+   sel.onchange=()=>{
+    const id=sel.dataset.todoTargetSel;
+    if(sel.value==='custom'){
+     editingTargetId=id;
+     renderCardsOnly();
+     const inp=listHost.querySelector(`[data-todo-custom-num="${CSS.escape(id)}"]`);
+     if(inp){inp.focus();inp.select();}
+     return;
+    }
+    editingTargetId=null;
+    const ok=updateTodoTarget164(id,parseTodoTargetKey164(sel.value));
+    if(ok){toast('已更新待打目标');renderCardsOnly();}
+   };
+  });
+  listHost.querySelectorAll('[data-todo-custom-save]').forEach(btn=>{
+   btn.onclick=()=>{
+    const id=btn.dataset.todoCustomSave;
+    const inp=listHost.querySelector(`[data-todo-custom-num="${CSS.escape(id)}"]`);
+    const val=Math.round(Number(inp?.value));
+    if(!Number.isInteger(val)||val<0||val>1010000){toast('请输入 0 ～ 1,010,000 之间的目标分数');return;}
+    const spec={targetType:val===1010000?'ajc':'score',targetValue:val};
+    const ok=updateTodoTarget164(id,spec);
+    if(ok){editingTargetId=null;toast('已更新目标分数：'+val.toLocaleString());renderCardsOnly();}
+   };
+  });
+  listHost.querySelectorAll('[data-todo-custom-cancel]').forEach(btn=>{
+   btn.onclick=()=>{editingTargetId=null;renderCardsOnly();};
+  });
+  listHost.querySelectorAll('[data-todo-custom-num]').forEach(inp=>{
+   inp.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();listHost.querySelector(`[data-todo-custom-save="${CSS.escape(inp.dataset.todoCustomNum)}"]`)?.click();}
+    else if(e.key==='Escape'){e.stopPropagation();editingTargetId=null;renderCardsOnly();}
+   };
+  });
+  listHost.querySelectorAll('[data-todo-toggle]').forEach(b=>b.onclick=()=>{updateTodoStatus105(b.dataset.todoToggle,b.dataset.next);renderCardsOnly();});
+  listHost.querySelectorAll('[data-todo-del]').forEach(b=>b.onclick=()=>{deleteTodoItem105(b.dataset.todoDel);renderCardsOnly();});
+  listHost.querySelectorAll('[data-todo-detail]').forEach(b=>b.onclick=()=>{
+   const [sid,di]=b.dataset.todoDetail.split(':').map(Number),r=fastLookup(sid,di);
+   if(r){
+    const keepFilter=filterStatus;
+    const keepScroll=body.scrollTop;
+    window.__detailReturnTo164={
+     label:'待打清单',
+     reopen:()=>openTodoQueue105({filterStatus:keepFilter,scrollTop:keepScroll})
+    };
+    d.close();
+    detail(r);
+   }
+  });
+ };
+
+ const renderSearchResults=(openDropdown=true)=>{
+  if(!resultsBox)return;
+  const raw=searchInp?.value||'';
+  pickerQuery=raw;
+  const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
+  const q=normFn(raw);
+  if(!q){
+   resultsBox.hidden=true;
+   resultsBox.innerHTML='';
+   return;
+  }
+  const hits=[];
+  for(const s of allUniqueSongs){
+   const sc=todoSongTitleFastMatch166(s,q,raw);
+   if(sc>0)hits.push({s,sc});
+  }
+  hits.sort((a,b)=>b.sc-a.sc||b.s.maxConst-a.s.maxConst||a.s.title.localeCompare(b.s.title,'ja'));
+  const top=hits.slice(0,14).map(x=>x.s);
+  if(!top.length){
+   resultsBox.innerHTML='<div class="todo-search-empty164">未找到匹配歌名（支持曲名、别名、拼音与曲师）</div>';
+   resultsBox.hidden=!openDropdown;
+   return;
+  }
+  resultsBox.innerHTML=top.map(s=>{
+   const aliases=s._norm?.aliases||(typeof aliasIndex!=='undefined'&&aliasIndex instanceof Map?(aliasIndex.get(s.id)||[]):[]);
+   const py=s._norm?.py||(typeof pinyinData==='object'&&pinyinData?(pinyinData[s.id]||[]):[]);
+   const chip=typeof bestMatchedAlias173==='function'?bestMatchedAlias173(aliases,raw,py):(aliases[0]||'');
+   return `<button type="button" class="todo-search-item164${s.id===pickedSongId?' is-selected':''}" data-todo-pick-song="${s.id}" role="option">
+   <img class="todo-search-jacket164" src="/jacket/${s.jacket}?v=90" width="40" height="40" loading="lazy" decoding="async" alt="">
+   <span class="todo-search-copy164">
+    <b>${esc(s.title)}</b>
+    <small>${s.genreLabel?`<em class="todo-genre-pill164">${esc(s.genreLabel)}</em> `:''}${esc(s.artist||'')}</small>
+   </span>
+   ${chip?`<em class="todo-alias-pill173">${esc(chip)}</em>`:''}
+  </button>`;
+  }).join('');
+  resultsBox.hidden=!openDropdown;
+  resultsBox.querySelectorAll('[data-todo-pick-song]').forEach(btn=>{
+   btn.onmousedown=e=>{e.preventDefault();};
+   btn.onclick=()=>{
+    const sid=Number(btn.dataset.todoPickSong);
+    const s=songMap.get(sid);
+    if(!s)return;
+    pickedSongId=sid;
+    const mas=s.charts.find(c=>c.level_index===3)||s.charts[s.charts.length-1];
+    pickedDiff=mas?mas.level_index:3;
+    pickerQuery='';
+    if(searchInp)searchInp.value='';
+    resultsBox.hidden=true;
+    resultsBox.innerHTML='';
+    renderPickerOnly();
+   };
+  });
+ };
+ if(searchInp){
+  let searchTimer166=null;
+  searchInp.oninput=()=>{
+   clearTimeout(searchTimer166);
+   if(!searchInp.value.trim()){renderSearchResults(false);return;}
+   searchTimer166=setTimeout(()=>renderSearchResults(true),55);
+  };
+  searchInp.onfocus=()=>{if(searchInp.value.trim())renderSearchResults(true);};
+  searchInp.onkeydown=e=>{
+   if(e.key==='Escape'&&resultsBox&&!resultsBox.hidden){e.stopPropagation();resultsBox.hidden=true;}
+   else if(e.key==='Enter'&&resultsBox&&!resultsBox.hidden){
+    const first=resultsBox.querySelector('[data-todo-pick-song]');
+    if(first){e.preventDefault();first.click();}
+   }
+  };
+ }
+
+ todoActiveRerender171=()=>{if(d.open)renderCardsOnly();};
+ renderPickerOnly();
+ renderCardsOnly();
+ if(opts&&Number.isFinite(opts.scrollTop)&&opts.scrollTop>0){
+  requestAnimationFrame(()=>{body.scrollTop=opts.scrollTop;});
+ }
+ // Non-blocking background hydration/sync (0ms dialog open! Epoch-guarded so it never overwrites optimistic edits)
+ if(siteUser){
+  const prevSig=JSON.stringify(todos105.map(t=>`${t.id}:${t.status}:${t.targetType}:${t.targetValue}:${t.updatedAt||0}`));
+  const startEpoch=todoMutationEpoch171;
+  loadTodos105(true).then(()=>{
+   coldLoading=false;
+   if(!d.open||startEpoch!==todoMutationEpoch171)return;
+   const nextSig=JSON.stringify(todos105.map(t=>`${t.id}:${t.status}:${t.targetType}:${t.targetValue}:${t.updatedAt||0}`));
+   if(!hadCachedTodos||nextSig!==prevSig)renderCardsOnly();
+  }).catch(()=>{coldLoading=false;if(d.open&&!hadCachedTodos)renderCardsOnly();});
+ }
+}
+
+// 6. B50 What-If Sandbox
+function openB50Sandbox105(){
+ const d=insightDialog('b50SandboxDialog105','B50 模拟推分沙盒');
+ d.classList.add('v105-dialog');
+ const body=d.querySelector('.insight-body');
+ const renderSandbox=()=>{
+  const sim=typeof simulateB50WhatIf==='function'?simulateB50WhatIf(rows,sandboxMods105,libraryRegion,constantVersion):null;
+  if(!sim){body.innerHTML='<p class="empty">请先载入玩家成绩档案。</p>';return;}
+  const deltaStr=sim.deltaUnits>0?`+${fmtB50Delta108(sim)}`:sim.deltaUnits<0?`-${fmtB50Delta108(sim)}`:'±0.0000';
+  const sumDeltaStr=sim.deltaUnits>0?`+${fmtRating4(sim.deltaUnits)}`:sim.deltaUnits<0?`-${fmtRating4(-sim.deltaUnits)}`:'±0.00';
+  body.innerHTML=`<div class="sb-console139">
+   <div class="v105-kpis sb-kpis139">
+    <div class="v105-kpi"><small>当前 ${sim.scope?.legacy?'B30':'B50'}</small><b>${fmtRating2(sim.beforeRating)}</b><span>总和 ${(sim.beforeTotalUnits/100).toFixed(2)} · ${esc(sim.scope.label)}</span></div>
+    <div class="v105-kpi sb-kpi-target139"><small>模拟后 ${sim.scope?.legacy?'B30':'B50'}</small><b class="${sim.deltaUnits>0?'is-up':sim.deltaUnits<0?'is-down':''}">${fmtRating2(sim.afterRating)}</b><span>净变 ${deltaStr} · 总和 ${sumDeltaStr}</span></div>
+    <div class="v105-kpi"><small>B30 #30 门槛</small><b>${(sim.b30FloorUnits/100).toFixed(2)}</b><span>高于此值进入旧曲榜</span></div>
+    <div class="v105-kpi"><small>N20 #20 门槛</small><b>${(sim.n20FloorUnits/100).toFixed(2)}</b><span>高于此值进入新曲榜</span></div>
+   </div>
+   <div class="v105-toolbar sb-toolbar139">
+    <input id="sbSearch105" type="search" placeholder="搜索曲名 / 别名 / 拼音…" aria-label="搜索曲名加入模拟">
+    <select id="sbPick105" aria-label="选择要模拟的谱面"></select>
+    <div class="sb-toolbar-btns139">
+     <button type="button" class="btn gold small" id="sbAdd105" ${sandboxMods105.length>=5?'disabled':''}>+ 添加模拟 (${sandboxMods105.length}/5)</button>
+     ${sandboxMods105.length?'<button type="button" class="btn small" id="sbTodoAll105">转入待打清单</button><button type="button" class="btn small sb-clear-btn139" id="sbClear105">清空</button>':''}
+    </div>
+   </div>
+   <div class="v105-list sb-list139">${sandboxMods105.map((m,i)=>{
+    const r=rowByKey105(m.id,m.level_index);
+    const dIdx=r?.level_index??m.level_index??3;
+    const beforeSingle=r?.played&&Number.isFinite(r.constant)?floorUnits105(rating(r.constant,r.score||0,constantVersion)):0;
+    const afterSingle=r&&Number.isFinite(r.constant)?floorUnits105(rating(r.constant,m.score,constantVersion)):0;
+    const gainUnits=afterSingle-beforeSingle;
+    const simRank=RANKS.find(x=>m.score>=x[1])?.[2]||'';
+    return `<article class="v105-row sb-card139 diff-accent-${dIdx}">
+     <img class="sb-jacket139" src="/jacket/${r?.jacket||m.id}" alt="" width="52" height="52" loading="lazy" decoding="async">
+     <div class="v105-row-meta sb-meta139">
+      <div class="sb-title-row139">
+       <span class="course-diff-pill107 diff-${dIdx}">${DIFF[dIdx]||'MAS'} ${esc(r?.level||'')}${r?.constant!=null?' · '+r.constant.toFixed(1):''}</span>
+       <b>${esc(r?.title||('曲目 #'+m.id))}</b>
+       ${simRank?`<span class="sb-rank-tag139">${m.score===1010000?'AJC':esc(simRank)}</span>`:''}
+      </div>
+      <div class="sb-metrics-row139">
+       <span>原成绩 <b>${r?.played&&r?.score!=null?r.score.toLocaleString():'未游玩'}</b></span>
+       <span>单曲 RT ${(beforeSingle/100).toFixed(2)} ➔ <b>${(afterSingle/100).toFixed(2)}</b></span>
+       ${gainUnits>0?`<span class="todo-gain-pill107">+${(gainUnits/100).toFixed(2)}</span>`:''}
+      </div>
+     </div>
+     <div class="v105-row-actions sb-actions139">
+      <input type="number" class="sb-score-input139" min="0" max="1010000" step="100" value="${m.score}" data-sb-score="${i}" aria-label="模拟分数">
+      <div class="sb-presets139">
+       <button type="button" class="btn small ${m.score===1007500?'gold':''}" data-sb-preset="${i}" data-val="1007500">SSS</button>
+       <button type="button" class="btn small ${m.score===1009000?'gold':''}" data-sb-preset="${i}" data-val="1009000">SSS+</button>
+       <button type="button" class="btn small ${m.score===1010000?'gold':''}" data-sb-preset="${i}" data-val="1010000">AJC</button>
+      </div>
+      <button type="button" class="btn small sb-del-btn139" data-sb-del="${i}" title="移除该模拟槽">移除</button>
+     </div>
+    </article>`;
+   }).join('')||'<div class="sb-empty139"><b>尚未添加模拟谱面</b><span>在上方搜索并加入 1～5 张谱面，即可实时试算进榜阈值与总分变化。</span></div>'}</div>
+   ${(sim.entered.length||sim.displaced.length)?`<div class="sb-displacement139"><b>榜单席位变动</b><span>${sim.entered.length?`新进榜：${sim.entered.map(x=>`${esc(x.title)} (${DIFF[x.level_index]})`).join('、')}`:''}${sim.entered.length&&sim.displaced.length?' · ':''}${sim.displaced.length?`挤出榜外：${sim.displaced.map(x=>`${esc(x.title)} (${DIFF[x.level_index]})`).join('、')}`:''}</span></div>`:''}
+  </div>`;
+
+  const fillPick=()=>{
+   const raw=($('#sbSearch105')?.value||'').trim();
+   const pool=(typeof rows!=='undefined'?rows:[]).filter(r=>!r.opLocked&&Number.isFinite(r.constant)&&(!raw||searchMatch(r,raw))).sort((a,b)=>(raw?todoSongTitleMatches164(b,raw)-todoSongTitleMatches164(a,raw):0)||(b.constant||0)-(a.constant||0)).slice(0,30);
+   $('#sbPick105').innerHTML=pool.map(r=>`<option value="${r.id}:${r.level_index}">${esc(r.title)} (${DIFF[r.level_index]} · ${r.constant.toFixed(1)})</option>`).join('')||'<option value="">无匹配谱面</option>';
+  };
+  fillPick();
+  $('#sbSearch105').oninput=fillPick;
+  $('#sbAdd105').onclick=()=>{
+   if(sandboxMods105.length>=5)return;
+   const v=$('#sbPick105').value;if(!v)return;
+   const [id,level_index]=v.split(':').map(Number),r=rowByKey105(id,level_index);if(!r)return;
+   if(sandboxMods105.some(x=>x.id===id&&x.level_index===level_index)){toast('该谱面已在模拟槽中');return;}
+   const target=r.score&&r.score>=1007500?Math.min(1010000,r.score>=1009000?1010000:1009000):1007500;
+   sandboxMods105.push({id,level_index,score:target});renderSandbox();
+  };
+  if($('#sbClear105'))$('#sbClear105').onclick=()=>{sandboxMods105=[];renderSandbox();};
+  if($('#sbTodoAll105'))$('#sbTodoAll105').onclick=async()=>{
+   const batchEntries=sandboxMods105.map(m=>{const r=rowByKey105(m.id,m.level_index);return r?{row:r,target:{targetType:'score',targetValue:m.score},note:'来自 B50 沙盒'}:null;}).filter(Boolean);
+   if(batchEntries.length)addTodoBatch171(batchEntries);
+   toast('已全部加入待打清单');
+  };
+  body.querySelectorAll('[data-sb-score]').forEach(inp=>inp.onchange=()=>{
+   const idx=Number(inp.dataset.sbScore),val=Math.max(0,Math.min(1010000,Math.round(Number(inp.value)||0)));
+   sandboxMods105[idx].score=val;renderSandbox();
+  });
+  body.querySelectorAll('[data-sb-preset]').forEach(b=>b.onclick=()=>{
+   sandboxMods105[Number(b.dataset.sbPreset)].score=Number(b.dataset.val);renderSandbox();
+  });
+  body.querySelectorAll('[data-sb-del]').forEach(b=>b.onclick=()=>{
+   sandboxMods105.splice(Number(b.dataset.sbDel),1);renderSandbox();
+  });
+ };
+ renderSandbox();
+}
+
+// Register To-Do, B50 Sandbox, Course Mode, and Course Random Pool into HOME_TOOL_LIST if available
+if(typeof HOME_TOOL_LIST!=='undefined'&&Array.isArray(HOME_TOOL_LIST)){
+ if(!HOME_TOOL_LIST.some(x=>x.id==='todo')){
+  HOME_TOOL_LIST.splice(3,0,{id:'todo',homeId:'homeTodo105',shortLabel:'待打清单',label:'待打清单',icon:'',desc:'记录推分目标，同步成绩后自动完成',run:openTodoQueue105});
+ }
+ if(!HOME_TOOL_LIST.some(x=>x.id==='sandbox')){
+  HOME_TOOL_LIST.splice(4,0,{id:'sandbox',homeId:'homeSandbox105',shortLabel:'B50 沙盒',label:'B50 模拟沙盒',icon:'',desc:'实时试算 1～5 首目标分与进榜门槛',run:openB50Sandbox105});
+ }
+ if(!HOME_TOOL_LIST.some(x=>x.id==='courses')){
+  HOME_TOOL_LIST.splice(5,0,{id:'courses',homeId:'homeCourses105',shortLabel:'段位认定',label:'段位认定',icon:'',desc:'浏览官方段位曲池与个人课题曲成绩',run:()=>openCourseDialog105()});
+ }
+ if(!HOME_TOOL_LIST.some(x=>x.id==='courseRandom')){
+  HOME_TOOL_LIST.splice(6,0,{id:'courseRandom',homeId:'homeCourseRandom105',shortLabel:'段位随机',label:'段位随机曲目',icon:'',desc:'按官方段位随机曲池抽曲挑战',run:()=>openCourseRandomDialog105()});
+ }
+}
+
+async function openCourseRandomDialog105(presetVer=null,presetCourseId=null){
+ const d=insightDialog('courseRandomDialog105','段位随机曲目抽选');
+ d.classList.add('v105-dialog');
+ const body=d.querySelector('.insight-body');
+ body.innerHTML='<p class="note">正在加载官方段位曲池…</p>';
+ await loadCourses105();
+ if(!d.open)return;
+ if(!coursesCache105?.versions){body.innerHTML='<p class="empty">段位数据暂不可用，请稍后重试。</p>';return;}
+ const verList=[['cn','国服现行'],['mate','MATE'],['xverse','X-VERSE-X'],['verse','VERSE'],['luminous','LUMINOUS']];
+ const defaultVer=typeof libraryRegion==='string'&&libraryRegion==='cn'?'cn':'mate';
+ let verKey=presetVer&&coursesCache105.versions[presetVer]?presetVer:(coursesCache105.versions[defaultVer]?defaultVer:courseVersionKey105);
+ if(verKey!=='cn'||libraryRegion!=='cn'){
+  await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).catch(()=>{});
+ }
+ const getPoolCourses=vk=>{
+  const vo=coursesCache105.versions[vk];
+  const list=Array.isArray(vo)?vo:(vo?.courses||[]);
+  return list.filter(c=>Array.isArray(c.tracks)&&c.tracks.some(t=>t.random));
+ };
+ let poolCourses=getPoolCourses(verKey);
+ let selectedId=presetCourseId&&poolCourses.some(c=>c.id===presetCourseId)?presetCourseId:(poolCourses[0]?.id||'');
+ const rollAndDraw=()=>{
+  const allRows=courseRowsForVersion105(verKey);
+  const rowMap=new Map(allRows.map(r=>[r.id+':'+r.level_index,r]));
+  poolCourses=getPoolCourses(verKey);
+  if(!poolCourses.some(c=>c.id===selectedId))selectedId=poolCourses[0]?.id||'';
+  const course=poolCourses.find(c=>c.id===selectedId);
+  if(!course){body.innerHTML='<p class="empty">该版本暂无随机曲池段位。</p>';return;}
+  const picks=typeof drawCoursePoolTracks==='function'?drawCoursePoolTracks(course,allRows):{};
+  const ev=courseResults(course,rowMap,picks,allRows);
+  const firstRandomPool=course.tracks.find(t=>t.random)?(typeof resolveCourseTrackPool==='function'?resolveCourseTrackPool(course,course.tracks.find(t=>t.random),allRows):[]):[];
+  const tierTxt=course.classTier||course.tier||'COURSE';
+  const tierCls=courseTierClass107(tierTxt);
+  const avgTxt=ev.avgScore!=null?` · 均分 ${ev.avgScore.toLocaleString()}${ev.minScore!=null?' · 最低 '+ev.minScore.toLocaleString():''}`:'';
+  const baseTitleMap=courseBaseTitleMap142(allRows);
+  body.innerHTML=`<div class="v105-toolbar course-toolbar107">
+   <div class="v105-subtabs course-ver-tabs107" role="group" aria-label="段位版本">${verList.map(([k,n])=>`<button type="button" class="btn small ${verKey===k?'gold':''}" data-cr-ver="${k}" aria-pressed="${verKey===k}">${esc(n)}</button>`).join('')}</div>
+   <div class="cr-filter-row107">
+    <select id="crCourse105" aria-label="选择随机段位曲池">${poolCourses.map(c=>`<option value="${esc(c.id)}" ${c.id===selectedId?'selected':''}>${esc(c.classTier)} · ${esc(c.name)}</option>`).join('')}</select>
+    <button type="button" class="btn gold small" id="crRollBtn105">曲池内重抽</button>
+   </div>
+  </div>
+  <div class="course-summary-bar107">
+   <span>候选曲池 <b>${firstRandomPool.length}</b> 首</span>
+   <span>LIFE <b>${course.ruleInfo?.life??'—'}</b> (${esc(course.ruleInfo?.condition||'MISS')})</span>
+   <span class="course-summary-tip107">点击重抽可继续模拟随机组合</span>
+  </div>
+  <article class="course-card105 ${tierCls}">
+   <div class="course-head105">
+    <div class="course-title-wrap107">
+     <div class="course-title-line107">
+      <span class="course-tier-badge107 ${tierCls}">${esc(tierTxt)}</span>
+      <h4>${esc(course.name)}</h4>
+      ${course.hasWE?'<span class="we-badge105">WORLD\'S END</span>':''}
+      ${coursePassChip142(ev)}
+     </div>
+     <small class="course-rule-line107">LIFE ${course.ruleInfo?.life??'—'} (${esc(course.ruleInfo?.condition||'MISS')})${esc(avgTxt)}</small>
+    </div>
+   </div>
+   <div class="course-tracks105 v105-list">${ev.resolved.map((item,idx)=>{
+    const r=item.row,tr=item.track,isWE=(r?.level_index??tr.difficulty)===5;
+    const dIdx=r?.level_index??tr.difficulty??3;
+    const weLabel=isWE?`WORLD'S END${tr.level&&tr.level!=='-'?' '+tr.level:(r?.level&&r.level!=='0'&&r.level!=='WE'?' '+r.level:(r?.kanji?' '+r.kanji+'☆'+(r.star||''):''))}`:'';
+    const constTxt=r?.constant!=null?` (${r.constant.toFixed(1)})`:'';
+    const diffLabel=isWE?`<span class="we-badge105">${esc(weLabel)}</span>`:`<span class="course-diff-pill107 diff-${dIdx}">${esc(DIFF[dIdx]||'MASTER')}${r?.level||tr.level?' '+esc(r?.level||tr.level):''}${esc(constTxt)}</span>`;
+    const isWeak=ev.weakestIndex===idx;
+    const jacketSrc=courseJacketSrc142(tr,r,baseTitleMap);
+    return `<div class="course-track105 v105-row${isWeak?' is-weak':''}">
+     <img class="course-track-jacket107" src="${esc(jacketSrc)}" alt="" width="40" height="40" loading="lazy" decoding="async">
+     <div class="course-track105-title v105-row-meta">
+      <b><span class="course-track-idx107">TRACK ${idx+1}</span>${esc(r?.title||tr.title)}${isWeak?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
+      <small>${diffLabel} <span class="course-score-meta107">${courseTrackScoreHTML142(item,isWE)}</span></small>
+     </div>
+     <div class="course-track-actions105 v105-row-actions">
+      ${r?`<button type="button" class="btn small todo-btn105 ${isInTodo105(r.id,r.level_index)?'is-added':''}" data-cr-todo="${r.id}:${r.level_index}">${isInTodo105(r.id,r.level_index)?'✓ 已待打':'+ 待打'}</button><button type="button" class="btn small" data-cr-detail="${r.id}:${r.level_index}">详情</button>`:''}
+     </div>
+    </div>`;
+   }).join('')||'<p class="empty">当前曲库暂无匹配该随机曲池的谱面。</p>'}</div>
+  </article>`;
+  body.querySelectorAll('[data-cr-ver]').forEach(b=>b.onclick=async()=>{
+   verKey=b.dataset.crVer;selectedId='';
+   if(verKey!=='cn')await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).catch(()=>{});
+   rollAndDraw();
+  });
+  $('#crCourse105').onchange=e=>{selectedId=e.target.value;rollAndDraw();};
+  $('#crRollBtn105').onclick=rollAndDraw;
+  body.querySelectorAll('[data-cr-detail]').forEach(b=>b.onclick=()=>{const [sid,di]=b.dataset.crDetail.split(':').map(Number),r=rowMap.get(sid+':'+di)||rowByKey105(sid,di);if(r)detail(r);});
+  body.querySelectorAll('[data-cr-todo]').forEach(b=>b.onclick=async()=>{const [sid,di]=b.dataset.crTodo.split(':').map(Number),r=rowMap.get(sid+':'+di)||rowByKey105(sid,di);if(r)await toggleTodoItem105(r);});
+ };
+ rollAndDraw();
+}
+
+// 7. Same-Rating Gap Radar inside #communityPage
+function radarSortItems106(list,sortBy,priorityKey){
+ if(typeof compareGapRadarItems==='function')return list.sort((a,b)=>compareGapRadarItems(a,b,sortBy,priorityKey));
+ return list.sort((a,b)=>sortBy==='gap_desc'?(b[priorityKey]-a[priorityKey]||(b.constant??-1)-(a.constant??-1)):sortBy==='constant_asc'?((a.constant??99)-(b.constant??99)||b[priorityKey]-a[priorityKey]):((b.constant??-1)-(a.constant??-1)||b[priorityKey]-a[priorityKey]));
+}
+function resolveChunirecBestBand108(ratingValue){
+ const bands=typeof chunirecData==='object'&&chunirecData?.bestStats?.bands;
+ if(!bands||typeof bands!=='object')return null;
+ const avail=Object.keys(bands).filter(k=>Array.isArray(bands[k])&&bands[k].length>0).sort((a,b)=>Number(a)-Number(b));
+ if(!avail.length)return null;
+ const r=Number(ratingValue);
+ if(!Number.isFinite(r))return avail.includes('16.5')?'16.5':avail[Math.floor(avail.length/2)];
+ const floorKey=(Math.floor(Math.max(0,r)*10+1e-7)/10).toFixed(1);
+ if(Array.isArray(bands[floorKey])&&bands[floorKey].length)return floorKey;
+ if(r<Number(avail[0]))return avail[0];
+ if(r>Number(avail[avail.length-1]))return avail[avail.length-1];
+ let best=avail[0],bestDiff=Infinity;
+ for(const k of avail){const d=Math.abs(Number(k)-r);if(d<bestDiff){bestDiff=d;best=k;}}
+ return best;
+}
+function resolveSupportBandKey126(ratingValue){
+ const r=Number(ratingValue);
+ if(!Number.isFinite(r))return '16.5';
+ return (Math.floor(Math.max(15,Math.min(17.7,r))*10+1e-7)/10).toFixed(1);
+}
+function chunisupportDistStats138(sample){
+ const players=Math.max(1,Number(sample?.players)||0);
+ const s=Number(sample?.s)||0,sp=Number(sample?.sp)||0,ss=Number(sample?.ss)||0,ssp=Number(sample?.ssp)||0;
+ const sss=Number(sample?.sss)||0,sssp=Number(sample?.sssp)||0,max=Number(sample?.max)||0;
+ const avg=Math.round(Number(sample?.avg)||0);
+ const median=Number.isFinite(Number(sample?.median))&&Number(sample.median)>0?Math.round(Number(sample.median)):avg;
+ const hasMidBuckets=(s+sp+ss+ssp)>0||Number.isFinite(Number(sample?.aaal));
+ const knownAbove=s+sp+ss+ssp+sss+sssp+max;
+ const aaal=Number.isFinite(Number(sample?.aaal))?Math.max(0,Number(sample.aaal)):(hasMidBuckets?Math.max(0,players-knownAbove):0);
+ const buckets=[
+  {lo:940000,hi:975000,n:aaal},
+  {lo:975000,hi:990000,n:s},
+  {lo:990000,hi:1000000,n:sp},
+  {lo:1000000,hi:1005000,n:ss},
+  {lo:1005000,hi:1007500,n:ssp},
+  {lo:1007500,hi:1009000,n:sss},
+  {lo:1009000,hi:1010000,n:sssp},
+  {lo:1010000,hi:1010000,n:max}
+ ];
+ const total=buckets.reduce((a,b)=>a+b.n,0)||players;
+ const quantile=q=>{
+  const tgt=total*q;
+  let acc=0;
+  for(const b of buckets){
+   if(b.n>0&&acc+b.n>=tgt){
+    if(b.lo===b.hi)return b.hi;
+    return Math.round(b.lo+(b.hi-b.lo)*((tgt-acc)/b.n));
+   }
+   acc+=b.n;
+  }
+  return 1010000;
+ };
+ const p25=hasMidBuckets?quantile(0.25):Math.max(940000,median-2000);
+ const p75=hasMidBuckets?quantile(0.75):Math.min(1010000,median+1200);
+ const iqr=Math.max(200,p75-p25);
+ const pctOf=score=>{
+  let p;
+  if(!hasMidBuckets){
+   const z=(score-median)/Math.max(400,iqr*0.7413);
+   p=1/(1+Math.exp(-1.5*z));
+  }else{
+   let below=0;p=0;
+   for(const b of buckets){
+    if(score>=b.hi){
+     if(b.lo===b.hi){p=(below+b.n*0.5)/total;break;}
+     below+=b.n;
+     p=below/total;
+    }else if(score>b.lo){
+     p=(below+b.n*((score-b.lo)/(b.hi-b.lo)))/total;
+     break;
+    }else{
+     p=below/total;
+     break;
+    }
+   }
+  }
+  // Enforce mathematical median consistency: score < median <= 0.49, score > median >= 0.51
+  if(score<median&&p>0.49)p=0.49*Math.exp((score-median)/Math.max(500,iqr));
+  if(score>median&&p<0.51)p=1-0.49*Math.exp((median-score)/Math.max(500,iqr));
+  return Math.max(0.005,Math.min(0.995,p));
+ };
+ return {avg,median,p25,p75,iqr,pctOf};
+}
+function computeChunirecGapRadar105(allRows,diffFilter,mode,opts={}){
+ const levelFilter=opts.levelFilter??'all';
+ const sortBy=opts.sortBy||'constant_desc';
+ const limit=opts.limit||50;
+ const normFn=t=>typeof normChunirecTitle==='function'?normChunirecTitle(t):String(t||'').trim();
+ const targetKind=mode==='strong'?'strong':'weak';
+ const byIdDiff=new Map(),byTitleDiff=new Map();
+ for(const r of allRows||[]){
+  if(r.opLocked||!Number.isFinite(r.constant)||!r.played||!Number.isInteger(r.score))continue;
+  if(targetKind==='weak'&&r.score<GAP_RADAR_MIN_WEAK_SCORE)continue;
+  if(diffFilter!=='all'&&String(r.level_index)!==diffFilter)continue;
+  if(levelFilter!=='all'&&String(r.level)!==String(levelFilter))continue;
+  byIdDiff.set(chartKey(r),r);
+  if(r.id<8000&&r.level_index<5){
+   const titleKey=normFn(r.title)+':'+r.level_index;
+   if(!byTitleDiff.has(titleKey))byTitleDiff.set(titleKey,r);
+  }
+ }
+ const peers=new Map();
+ const bandKey=opts.bandKey??resolveChunirecBestBand108(opts.playerRating);
+ const bandEntries=bandKey&&Array.isArray(chunirecData?.bestStats?.bands?.[bandKey])?chunirecData.bestStats.bands[bandKey]:[];
+ for(const entry of bandEntries){
+  const row=byTitleDiff.get(normFn(entry.title)+':'+entry.difficulty);
+  if(!row||!Number.isFinite(entry.avgScore)||entry.avgScore<=0||entry.avgScore>1010000)continue;
+  peers.set(chartKey(row),{row,peerRef:Math.round(entry.avgScore),peerAvg:Math.round(entry.avgScore),peerMedian:null,peerSource:'rec',peerBand:bandKey,bestRank:entry.rank});
+ }
+ // ChuniSupport publishes exact median, mean, and 8-tier achievement counts for the same Rating band.
+ // Use median as the robust center (eliminating <950k sightread/fail left-tail drag) and IQR + percentile for significance.
+ const supportPcts=[];
+ for(const sample of opts.supportCharts||[]){
+  if(!sample||!Number.isFinite(sample.avg)||sample.avg<=0||sample.avg>1010000||!(sample.players>=5))continue;
+  const row=byIdDiff.get(sample.id+':'+sample.difficulty);
+  if(!row)continue;
+  const dist=chunisupportDistStats138(sample);
+  const sssp=(sample.sssp||0)+(sample.max||0);
+  const peerPct=dist.pctOf(row.score);
+  supportPcts.push(peerPct);
+  peers.set(chartKey(row),{
+   row,
+   peerRef:dist.median,
+   peerMedian:dist.median,
+   peerAvg:dist.avg,
+   peerIqr:dist.iqr,
+   peerPct,
+   peerSource:'support',
+   peerBand:opts.supportBandKey,
+   players:sample.players,
+   sssRate:(sssp+(sample.sss||0))/sample.players,
+   ssspRate:sssp/sample.players
+  });
+ }
+ supportPcts.sort((a,b)=>a-b);
+ const overallMedPct=supportPcts.length?supportPcts[Math.floor(supportPcts.length/2)]:0.5;
+ const refCenter=supportPcts.length>=12?Math.max(0.40,Math.min(0.64,overallMedPct)):0.50;
+ const pRating=Number(opts.playerRating)||16.5;
+ const minStrongScore=pRating>=16.8?1007500:(pRating>=16.3?1005000:(pRating>=16.0?1000000:990000));
+ const out=[],relWeakCandidates=[];
+ for(const {row,...peer} of peers.values()){
+  const scoreDelta=row.score-peer.peerRef;
+  const rankBonus=peer.bestRank?(61-peer.bestRank)*1.6:0;
+  const sampleBonus=peer.players?Math.min(40,Math.log10(peer.players+1)*18):0;
+  if(peer.peerSource==='support'){
+   const iqr=peer.peerIqr||400;
+   const pct=peer.peerPct??0.5;
+   const stdScale=Math.max(300,iqr*0.7413);
+   const normZ=Math.abs(scoreDelta)/stdScale;
+   const weakCut=Math.max(150,Math.round(iqr*0.12));
+   const strongCut=Math.max(220,Math.round(iqr*0.22));
+   if(targetKind==='weak'){
+    const isAbsWeak=scoreDelta<=-weakCut&&pct<=Math.min(0.48,refCenter-0.03);
+    if(isAbsWeak){
+     const radarBadge='低于中位数 −'+Math.abs(scoreDelta).toLocaleString();
+     const gapScore=200+sampleBonus+Math.min(140,normZ*48)+Math.max(0,(0.5-pct)*120)+(peer.ssspRate||0)*35;
+     out.push({...row,...peer,scoreDelta,radarKind:'weak',radarBadge,gapScore,isRelativeWeak:false});
+    }else if(supportPcts.length>=12&&overallMedPct>=0.62){
+     const relDrop=overallMedPct>=0.82?0.08:0.14;
+     if(scoreDelta<0||pct<=overallMedPct-relDrop){
+      const topPct=Math.max(1,Math.min(99,Math.round((1-pct)*100)));
+      const radarBadge=scoreDelta<0?('低于中位数 −'+Math.abs(scoreDelta).toLocaleString()):('相对偏弱 · 同段前 '+topPct+'%');
+      const gapScore=120+sampleBonus+Math.max(0,(overallMedPct-pct)*220)+(scoreDelta<0?Math.min(60,normZ*24):0);
+      relWeakCandidates.push({...row,...peer,scoreDelta,radarKind:'weak',radarBadge,gapScore,isRelativeWeak:true});
+     }
+    }
+   }else{
+    const strongPctFloor=Math.max(0.58,Math.min(0.82,refCenter+0.10));
+    const baseStrong=row.score>=minStrongScore&&scoreDelta>0&&((scoreDelta>=strongCut&&pct>=strongPctFloor)||(peer.peerMedian>=1008800&&row.score>=1009300&&pct>=Math.max(0.68,refCenter+0.06)));
+    const ultraSelective=supportPcts.length>=20&&overallMedPct>=0.78;
+    const passStrong=baseStrong&&(!ultraSelective||pct>=Math.max(0.70,Math.min(0.92,overallMedPct+0.02))||(row.score>=1009500&&(peer.ssspRate||0)<=0.18));
+    if(passStrong){
+     const radarBadge='高于中位数 +'+scoreDelta.toLocaleString();
+     const gapScore=200+sampleBonus+Math.min(140,normZ*46)+Math.max(0,(pct-0.5)*130)+(row.constant>=14.8?14:0)+((1-(peer.ssspRate||0))*18);
+     out.push({...row,...peer,scoreDelta,radarKind:'strong',radarBadge,gapScore});
+    }
+   }
+  }else{
+   // chunirec BEST fallback (only for charts outside ChuniSupport coverage)
+   const isWeak=scoreDelta<=-150;
+   if(targetKind==='weak'&&!isWeak)continue;
+   if(targetKind==='strong'&&(row.score<minStrongScore||scoreDelta<200))continue;
+   const radarBadge=(isWeak?'低于 BEST 均分 −':'高于 BEST 均分 +')+Math.abs(scoreDelta).toLocaleString();
+   const gapScore=isWeak
+    ?180+rankBonus*1.5+Math.min(95,-scoreDelta/180)
+    :180+Math.max(10,scoreDelta/18+rankBonus+(row.constant>=14.8?12:0));
+   out.push({...row,...peer,scoreDelta,radarKind:targetKind,radarBadge,gapScore});
+  }
+ }
+ if(targetKind==='weak'&&out.length<10&&relWeakCandidates.length){
+  relWeakCandidates.sort((a,b)=>b.gapScore-a.gapScore);
+  const need=Math.min(relWeakCandidates.length,Math.max(12,limit-out.length));
+  out.push(...relWeakCandidates.slice(0,need));
+ }
+ radarSortItems106(out,sortBy,'gapScore');
+ return out.slice(0,limit);
+}
+function effectiveRadarRating106(scopedCat=null){
+ const poolRows=scopedCat&&typeof analysisRows==='function'?analysisRows(scopedCat):(typeof analysisRows==='function'?analysisRows():rows);
+ if(Array.isArray(poolRows)&&poolRows.length){
+  const played=poolRows.filter(r=>!r.deleted&&!r.unmatched&&r.level_index>=0&&r.level_index<5&&r.played&&Number.isInteger(r.score)&&Number.isFinite(r.rating));
+  if(played.length){
+   const picked=played.slice().sort((a,b)=>floorUnits105(b.rating)-floorUnits105(a.rating)||(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0)).slice(0,50);
+   const totalUnits=picked.reduce((s,r)=>s+floorUnits105(r.rating),0);
+   return Math.floor(totalUnits/picked.length+1e-7)/100;
+  }
+ }
+ return Number.isFinite(Number(current?.player?.rating))?Number(current.player.rating):16.5;
+}
+function radarBandSpec106(r,radiusUnits=5){
+ const centerUnits=Math.max(0,Math.min(3000,floorUnits105(Number(r)||0)));
+ const loUnits=Math.max(0,centerUnits-radiusUnits);
+ const hiUnits=Math.min(3000,centerUnits+radiusUnits);
+ const fmt=u=>(u/100).toFixed(2);
+ return {
+  centerLabel:fmt(centerUnits),
+  radiusLabel:(radiusUnits/100).toFixed(2),
+  ratingMin:Number(fmt(loUnits)),
+  ratingMax:Number(fmt(hiUnits)),
+  label:`${fmt(loUnits)}～${fmt(hiUnits)}`,
+  widened:radiusUnits>5
+ };
+}
+let radarRenderReq126=0;
+async function radarTargetCatalog108(){
+ const jc=current?.jsonCatalog||current?.meta?.jsonCatalog;
+ const isJpSource=jc==='jp'||jc==='jp_all'||(!current?.sourceId&&(libraryRegion==='jp'||libraryRegion==='jp_all'));
+ const targetRegion=isJpSource?'jp':'cn',targetVersion=isJpSource?25000:24500,targetKey=targetRegion+':'+targetVersion;
+ let scopedCat=(typeof queryCatalogCache!=='undefined'&&queryCatalogCache.get(targetKey))||null;
+ if(!scopedCat&&typeof fetchQueryCatalog==='function'){
+  try{scopedCat=await fetchQueryCatalog(targetRegion,targetVersion);}catch{}
+ }
+ return {targetRegion,targetVersion,targetKey,scopedCat};
+}
+async function loadGapRadarLocal106(){
+ const v=catalog?.meta?.version||current?.meta?.version||24000;
+ const {targetRegion,targetVersion,targetKey,scopedCat}=await radarTargetCatalog108();
+ const scopedRows=scopedCat&&typeof analysisRows==='function'?analysisRows(scopedCat):null;
+ const r=effectiveRadarRating106(scopedCat);
+ const strictSpec=radarBandSpec106(r,5);
+ const key=`${v}:${targetKey}:mixed50:${strictSpec.centerLabel}:${current?.key||''}`;
+ if(localSample105&&localSample105._radarKey106===key)return localSample105;
+ const unpackCompact139=raw=>{
+  if(raw&&Array.isArray(raw.columns)&&Array.isArray(raw.charts)){
+   const cols=raw.columns;
+   return {...raw,charts:raw.charts.map(t=>{const o={};for(let i=0;i<cols.length;i++)o[cols[i]]=t[i];o.average=o.score_total/o.played;return o;})};
+  }
+  return raw;
+ };
+ let data=unpackCompact139(await api(`/api/community?version=${v}&ratingMin=${strictSpec.ratingMin}&ratingMax=${strictSpec.ratingMax}&format=compact`));
+ const exactCount=Number(data?.sampleCount||0);
+ if(exactCount<3){
+  for(const radiusUnits of [15,50]){
+   const spec=radarBandSpec106(r,radiusUnits);
+   const wide=unpackCompact139(await api(`/api/community?version=${v}&ratingMin=${spec.ratingMin}&ratingMax=${spec.ratingMax}&format=compact`).catch(()=>null));
+   if(wide&&Number(wide.sampleCount||0)>=3){data=wide;break;}
+  }
+ }
+ if(data){
+  data={...data,_radarKey106:key,_scopedRows108:scopedRows,_radarRating108:r,_targetRegion126:targetRegion,_targetVersion126:targetVersion,_scopedCat126:scopedCat};
+ }
+ return data;
+}
+function radarLevelOptions106(sourceRows=rows){
+ const order=lv=>{const s=String(lv||'');const m=/^(\d+)(\+)?$/.exec(s);return m?Number(m[1])*2+(m[2]?1:0):-1;};
+ const uniq=[...new Set((sourceRows||[]).map(r=>r.level).filter(Boolean))].sort((a,b)=>order(b)-order(a));
+ return '<option value="all">LV: 全部</option>'+uniq.map(lv=>`<option value="${esc(lv)}">LV ${esc(lv)}</option>`).join('');
+}
+async function renderGapRadarPanel105(){
+ const root=$('#communityPage');if(!root)return;
+ let panel=$('#gapRadarPanel105');
+ if(!panel){panel=document.createElement('section');panel.id='gapRadarPanel105';root.append(panel);}
+ panel.hidden=communityMode!=='radar';
+ if(communityMode!=='radar')return;
+ const reqId=++radarRenderReq126;
+ panel.innerHTML='<p class="note">正在生成同分段数据对比…</p>';
+ let extSupData=null;
+ let extTargetRating=16.6;
+ let extBandKey='16.6';
+ try{
+  const {scopedCat}=await radarTargetCatalog108();
+  const fittedVal=effectiveRadarRating106(scopedCat);
+  extTargetRating=Number(((Number.isFinite(fittedVal)?fittedVal:16.5)+0.1).toFixed(2));
+  extBandKey=resolveSupportBandKey126(extTargetRating);
+  const recPromise=chunirecData?Promise.resolve(chunirecData):(typeof ensureChunirec108==='function'?ensureChunirec108():api('/api/community/chunirec').then(d=>chunirecData=d));
+  const localPromise=loadGapRadarLocal106().catch(()=>null);
+  const supPromise=(typeof ensureSupportBand108==='function'?ensureSupportBand108(extBandKey):api('/api/community/chunisupport?band='+encodeURIComponent(extBandKey))).catch(()=>null);
+  const [recRes,localRes,supRes]=await Promise.all([recPromise.catch(()=>null),localPromise,supPromise]);
+  if(reqId!==radarRenderReq126||communityMode!=='radar'||!panel.isConnected)return;
+  if(recRes)chunirecData=recRes;
+  localSample105=localRes;
+  extSupData=supRes;
+ }catch{}
+ if(reqId!==radarRenderReq126||communityMode!=='radar'||!panel.isConnected)return;
+ const radarRows=Array.isArray(localSample105?._scopedRows108)&&localSample105._scopedRows108.length?localSample105._scopedRows108:(typeof analysisRows==='function'?analysisRows():rows);
+ const hasLocal=Boolean(localSample105&&Number(localSample105.sampleCount)>=3);
+ const localItems=hasLocal&&typeof findGapRadarCharts==='function'?findGapRadarCharts(radarRows,localSample105,50,radarMode105,{diffFilter:radarDiff105,levelFilter:radarLevel106,sortBy:radarSort106}):[];
+ const extSupportCharts=Array.isArray(extSupData?.charts)?extSupData.charts:[];
+ const netItems=(chunirecData?.bestStats||extSupportCharts.length)?computeChunirecGapRadar105(radarRows,radarDiff105,radarMode105,{levelFilter:radarLevel106,sortBy:radarSort106,limit:50,playerRating:extTargetRating,bandKey:resolveChunirecBestBand108(extTargetRating),supportCharts:extSupportCharts,supportBandKey:extBandKey}):[];
+ const usingLocal=radarTabView105==='local'&&hasLocal;
+ const items=usingLocal?localItems:netItems;
+ const itemMap=new Map(items.map(r=>[`${r.id}:${r.level_index}`,r]));
+ const localBandTip=hasLocal?`本站同分段样本（共 ${localSample105?.sampleCount||0} 人）`:'本站同分段样本满 3 人后自动解锁';
+ const renderRadarCard108=r=>{
+  const kind=r.radarKind||(radarMode105==='strong'?'strong':'weak');
+  const badge=r.radarBadge||r.advantageReason||(kind==='strong'?'同段优势谱面':'同段待补强');
+  const deltaTone=r.scoreDelta==null?'is-weak':(r.scoreDelta>=0?'is-strong':'is-weak');
+  const deltaText=r.scoreDelta==null?'未游玩':((r.scoreDelta>=0?'+':'')+r.scoreDelta.toLocaleString());
+  const bestOnly=r.peerSource==='rec';
+  const formatRate=rate=>Number.isFinite(rate)?(rate*100).toFixed(1).replace(/\.0$/,'')+'%':'—';
+  const pctVal=Number.isFinite(r.peerPct)?Math.max(1,Math.min(99,Math.round(r.peerPct*100))):null;
+  const pctLabel=pctVal==null?'—':(pctVal>=50?`超过 ${pctVal}%`:`落后 ${100-pctVal}%`);
+  const pctTone=pctVal==null?'':(pctVal>=55?'is-strong':(pctVal<=45?'is-weak':''));
+  const refVal=Number.isFinite(r.peerRef)?r.peerRef:Number(r.peerAvg||0);
+  const metrics=usingLocal
+   ?[
+    ['同段均分',Number(r.peerAvg||0).toLocaleString(),''],
+    ['与均分差',deltaText,deltaTone],
+    ['入 B50 占比',`${Math.round((r.peerBestRate||0)*100)}%`,''],
+    ['同段 SSS 率',`${Math.round((r.peerSSSRate||0)*100)}%`,'']
+   ]
+   :(bestOnly
+    ?[
+     ['BEST 入选均分',refVal.toLocaleString(),''],
+     ['与 BEST 均分差',deltaText,deltaTone],
+     ['同段 SSS+ 率','—',''],
+     ['同段 SSS 率','—','']
+    ]
+    :[
+     ['同段中位数',refVal.toLocaleString(),''],
+     ['与中位数差',deltaText,deltaTone],
+     ['同段排位',pctLabel,pctTone],
+     ['SSS+ / SSS 率',`${formatRate(r.ssspRate)} / ${formatRate(r.sssRate)}`,'']
+    ]);
+  const srcChip=usingLocal?'':`<small>${bestOnly?'chunirec BEST':'ChuniSupport'}${r.players?' · '+r.players.toLocaleString()+' 人':''}</small>`;
+  const added=isInTodo105(r.id,r.level_index);
+  return `<article class="v105-row radar-card108 is-${kind}">
+   <img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" alt="" width="48" height="48" loading="lazy" decoding="async">
+   <div class="v105-row-meta radar-meta108">
+    <div class="radar-title-row108">
+     <b title="${esc(r.title)}">${esc(r.title)}</b>
+     <span class="radar-badge108 is-${kind}">${esc(badge)}</span>
+    </div>
+    <div class="radar-sub-row108">
+     <span class="radar-diff-pill108 diff-${r.level_index}">${DIFF[r.level_index]||'WE'} ${esc(r.level||'')}</span>
+     <span class="radar-const108">定数 ${r.constant?.toFixed(1)??'—'}</span>
+     <span class="radar-myscore108">我的 <b>${r.score!=null?r.score.toLocaleString():'未游玩'}</b></span>
+     ${srcChip}
+    </div>
+    <div class="radar-metrics108">${metrics.map(([lbl,val,cls])=>`<div class="radar-metric108"><small>${esc(lbl)}</small><b class="${cls}">${esc(val)}</b></div>`).join('')}</div>
+   </div>
+   <div class="v105-row-actions radar-actions108">
+    <button type="button" class="btn small todo-btn105 ${added?'is-added':''}" data-radar-todo="${r.id}:${r.level_index}">${added?'已加入':'加入待打'}</button>
+    <button type="button" class="btn small" data-radar-detail="${r.id}:${r.level_index}">详情</button>
+   </div>
+  </article>`;
+ };
+ const emptyTip=radarMode105==='weak'?'当前筛选暂无明显偏弱谱面（仅统计 ≥ 975,000 分谱面，可切换难度或等级）。':'当前筛选暂无明显优势谱面，可切换难度或等级。';
+ panel.innerHTML=`<div class="v105-toolbar radar-toolbar105">
+  <div class="v105-subtabs radar-src-row105" role="group" aria-label="雷达口径">
+   <button type="button" class="btn small ${usingLocal?'gold':''}" data-radar-src="local" aria-pressed="${usingLocal}" ${hasLocal?`title="${esc(localBandTip)}"`:'disabled title="本站同分段样本满 3 人后自动解锁"'}>本站同分段 (${localSample105?.sampleCount||0} 人)</button>
+   <button type="button" class="btn small ${!usingLocal?'gold':''}" data-radar-src="net" aria-pressed="${!usingLocal}">外部数据同分段对比</button>
+  </div>
+  <div class="v105-subtabs radar-mode-row106" role="group" aria-label="强弱视角">
+   <button type="button" class="btn small ${radarMode105==='weak'?'gold':''}" data-radar-mode="weak" aria-pressed="${radarMode105==='weak'}">同段待补强</button>
+   <button type="button" class="btn small ${radarMode105==='strong'?'gold':''}" data-radar-mode="strong" aria-pressed="${radarMode105==='strong'}">我的优势曲目</button>
+  </div>
+  <div class="radar-filter-row105" role="group" aria-label="难度、等级与排序筛选">
+   <select id="radarDiffSel105" aria-label="谱面难度筛选"><option value="all">难度: 全部</option><option value="3">MASTER</option><option value="4">ULTIMA</option><option value="2">EXPERT</option><option value="1">ADVANCED</option><option value="0">BASIC</option></select>
+   <select id="radarLevelSel106" aria-label="LV 难度筛选">${radarLevelOptions106(radarRows)}</select>
+   <select id="radarSortSel106" aria-label="雷达排序方式"><option value="constant_desc">按定数降序</option><option value="gap_desc">按差距程度</option><option value="constant_asc">按定数升序</option></select>
+  </div>
+ </div>
+ <div class="v105-list radar-list105">${items.map(renderRadarCard108).join('')||'<p class="empty">'+emptyTip+'</p>'}</div>`;
+
+ if($('#radarDiffSel105')){$('#radarDiffSel105').value=radarDiff105;$('#radarDiffSel105').onchange=e=>{radarDiff105=e.target.value;renderGapRadarPanel105();};}
+ if($('#radarLevelSel106')){$('#radarLevelSel106').value=radarLevel106;if($('#radarLevelSel106').value!==radarLevel106){radarLevel106='all';$('#radarLevelSel106').value='all';}$('#radarLevelSel106').onchange=e=>{radarLevel106=e.target.value;renderGapRadarPanel105();};}
+ if($('#radarSortSel106')){$('#radarSortSel106').value=radarSort106;$('#radarSortSel106').onchange=e=>{radarSort106=e.target.value;renderGapRadarPanel105();};}
+ panel.querySelectorAll('[data-radar-src]').forEach(b=>b.onclick=()=>{if(!b.disabled){radarTabView105=b.dataset.radarSrc;renderGapRadarPanel105();}});
+ panel.querySelectorAll('[data-radar-mode]').forEach(b=>b.onclick=()=>{radarMode105=b.dataset.radarMode;renderGapRadarPanel105();});
+ panel.querySelectorAll('[data-radar-detail]').forEach(b=>b.onclick=()=>{const [sid,di]=b.dataset.radarDetail.split(':').map(Number),r=itemMap.get(b.dataset.radarDetail)||rowByKey105(sid,di);if(r)detail(r);});
+ panel.querySelectorAll('[data-radar-todo]').forEach(b=>b.onclick=async()=>{const [sid,di]=b.dataset.radarTodo.split(':').map(Number),r=itemMap.get(b.dataset.radarTodo)||rowByKey105(sid,di);if(r)await toggleTodoItem105(r);});
+}
+if(typeof renderCommunityPage==='function'){
+ const renderCommunityBase105=renderCommunityPage;
+ renderCommunityPage=function(){
+  const wantRadar=communityMode==='radar';
+  renderCommunityBase105();
+  const tabs=$('#communityPage .community-tabs');
+  if(tabs&&!tabs.querySelector('[data-community-mode="radar"]')){
+   tabs.insertAdjacentHTML('beforeend','<button class="btn" data-community-mode="radar">同分段数据对比</button>');
+  }
+  if(wantRadar){
+   communityMode='radar';
+   if($('#chunirecPanel'))$('#chunirecPanel').hidden=true;
+   if($('#localCommunityPanel'))$('#localCommunityPanel').hidden=true;
+  }
+  $('#communityPage')?.querySelectorAll('[data-community-mode]').forEach(b=>{
+   b.classList.toggle('gold',b.dataset.communityMode===communityMode);
+   b.setAttribute('aria-pressed',String(b.dataset.communityMode===communityMode));
+   b.onclick=()=>{communityMode=b.dataset.communityMode;render();};
+  });
+  renderGapRadarPanel105();
+ };
+}
+
+// 8. Course Mode inside Toolbox Dialog (#courseModeDialog105)
+function indexCourseWETracks142(data){
+ if(!data?.versions||typeof window==='undefined')return;
+ const map=new Map();
+ for(const vo of Object.values(data.versions)){
+  const list=Array.isArray(vo)?vo:(vo?.courses||[]);
+  for(const c of list)for(const tr of c.tracks||[]){
+   if(tr.difficulty===5&&!tr.random&&tr.id!=null&&!map.has(Number(tr.id))){
+    const meta=typeof parseWELevelMeta142==='function'?parseWELevelMeta142(tr.level):{kanji:null,star:null,level:tr.level||'WE'};
+    map.set(Number(tr.id),{title:tr.title||'',level:meta.level,kanji:meta.kanji,star:meta.star});
+   }
+  }
+ }
+ window.__coursesWeById142=map;
+}
+async function loadCourses105(){
+ if(coursesCache105?.versions?.cn&&coursesCache105?.versions?.mate){indexCourseWETracks142(coursesCache105);return coursesCache105;}
+ if(coursesLoading105)return null;
+ coursesLoading105=true;
+ try{
+  const rev=typeof buildRev105==='function'?buildRev105():'139';
+  coursesCache105=await api('/api/courses?rev='+encodeURIComponent(rev));
+  indexCourseWETracks142(coursesCache105);
+  if(typeof setRows==='function'&&Array.isArray(rows)&&rows.some(r=>r.level_index===5&&/^WORLD'S END #/.test(r.title||'')))setRows();
+ }catch{coursesCache105=null;}
+ finally{coursesLoading105=false;}
+ return coursesCache105;
+}
+function courseBaseTitleMap142(allRows){
+ const map=new Map();
+ for(const r of allRows||[]){
+  if(!r||r.level_index>=5||!r.title)continue;
+  const k=typeof normCourseText105==='function'?normCourseText105(r.title):String(r.title).toLowerCase().trim();
+  if(k&&!map.has(k))map.set(k,r);
+ }
+ return map;
+}
+function courseJacketSrc142(tr,r,baseTitleMap){
+ if(r?.jacket!=null)return `/jacket/${r.jacket}`;
+ if(r?.origin_id!=null)return `/jacket/${r.origin_id}`;
+ if((tr?.difficulty===5||r?.level_index===5)&&baseTitleMap){
+  const tk=typeof normCourseText105==='function'?normCourseText105(r?.title||tr?.title):String(r?.title||tr?.title||'').toLowerCase().trim();
+  const base=tk?baseTitleMap.get(tk):null;
+  if(base?.id!=null)return `/jacket/${base.jacket??base.id}`;
+ }
+ if(r?.id!=null)return `/jacket/${r.id}`;
+ if(tr?.id!=null&&tr.difficulty!==5)return `/jacket/${tr.id}`;
+ return '/theme/xvx-logo';
+}
+function coursePassChip142(ev){
+ if(!ev||!ev.allPlayed)return '';
+ if(ev.allAJ)return '<span class="v105-chip ok">全曲 AJ</span>';
+ if(ev.allFC)return '<span class="v105-chip ok">全曲 FC</span>';
+ if(ev.allSSSP)return '<span class="v105-chip ok">全曲 SSS+</span>';
+ if(ev.allSSS)return '<span class="v105-chip ok">全曲 SSS</span>';
+ if(ev.minScore!=null&&ev.minScore>=1005000)return '<span class="v105-chip ok">通关稳健</span>';
+ if(ev.minScore!=null&&ev.minScore>=995000)return '<span class="v105-chip">有望通关</span>';
+ return '<span class="v105-chip warn">需补弱项</span>';
+}
+function courseTrackScoreHTML142(item,isWE){
+ if(item?.score!=null){
+  const rk=typeof rankOf==='function'?rankOf({score:item.score}):'';
+  const rkLabel=typeof RANKS!=='undefined'?(RANKS.find(x=>x[0]===rk)?.[2]||''):'';
+  const fcTxt=item.full_combo==='alljusticecritical'?'AJC':item.full_combo==='alljustice'?'AJ':item.full_combo==='fullcombo'?'FC':'';
+  const rankImg=rk?`<img class="course-rank-icon142" src="/asset/music_rank_${encodeURIComponent(rk)}" alt="${esc(rkLabel||rk)}" width="58" height="12" style="width:58px;height:12px;object-fit:fill;vertical-align:-2px;margin-left:5px;flex:0 0 auto" decoding="async" loading="lazy">`:'';
+  const lampImg=item.full_combo?`<img class="course-lamp-icon142" src="/asset/music_icon_${encodeURIComponent(item.full_combo)}" alt="${esc(fcTxt)}" width="58" height="12" style="width:58px;height:12px;object-fit:fill;vertical-align:-2px;margin-left:4px;flex:0 0 auto" decoding="async" loading="lazy">`:'';
+  return `<strong class="course-score-num142">${esc(item.score.toLocaleString())}</strong>${rankImg}${lampImg}`;
+ }
+ if(isWE)return '未游玩 / 暂无 WE 成绩';
+ return esc(item?.track?.jpOnly&&!item?.row?'日服/限时未收录':'未游玩');
+}
+let courseRowsCache171=null;
+function courseRowsForVersion105(vk){
+ const isJpCourse=Boolean(vk&&vk!=='cn');
+ const isJpRegion=typeof libraryRegion==='string'&&(libraryRegion==='jp'||libraryRegion==='jp_all');
+ const curEff=typeof effectiveScores==='function'?effectiveScores():(current?.scores||[]);
+ const jpReg=libraryRegion==='jp_all'?'jp_all':'jp';
+ const jpCat=(isJpCourse||isJpRegion)?(queryCatalogCache.get(jpReg+':25000')||queryCatalogCache.get('jp:25000')||(queryCatalog?.meta?.libraryRegion&&queryCatalog.meta.libraryRegion!=='cn'?queryCatalog:null)):null;
+ const cacheKey=`${vk||''}|${libraryRegion||''}|${constantVersion||''}|${current?.key||''}|${curEff?.length||0}`;
+ if(courseRowsCache171&&courseRowsCache171.key===cacheKey&&courseRowsCache171.rows===rows&&courseRowsCache171.jpCat===jpCat&&courseRowsCache171.queryCatalog===queryCatalog){
+  return courseRowsCache171.list;
+ }
+ let list;
+ if(isJpCourse||isJpRegion){
+  if(jpCat&&typeof analysisRows==='function'){
+   list=analysisRows(jpCat).filter(r=>r.level_index===5||libraryRegion==='jp_all'||!r.deleted);
+  }
+ }
+ if(!list){
+  const base=(typeof analysisRows==='function'?analysisRows():rows)||[];
+  const isCnScope=vk==='cn'||(typeof libraryRegion==='string'&&libraryRegion==='cn');
+  const cnIds=(isCnScope&&typeof baseCatalog==='object'&&Array.isArray(baseCatalog?.songs))?new Set(baseCatalog.songs.map(s=>Number(s.id))):null;
+  list=base.filter(r=>r.level_index===5||(!r.deleted&&(!cnIds||cnIds.has(Number(r.id)))));
+ }
+ // Always guarantee all player WE scores are present in Course Mode even under early historical constants.
+ const eff=curEff;
+ const weScores=(eff||[]).filter(s=>s&&Number(s.level_index)===5);
+ if(weScores.length){
+  const existingKeys=new Set(list.filter(r=>r.level_index===5).map(r=>r.id+':5'));
+  const missing=weScores.filter(s=>!existingKeys.has(s.id+':5'));
+  if(missing.length){
+   const extra=typeof buildWERows142==='function'
+    ?buildWERows142(list,missing,false)
+    :missing.map(r=>{
+      const score=Number.isFinite(r.score)?r.score:null;
+      const wm209=typeof fittedWeMeta209==='function'?fittedWeMeta209(r.id):null;
+      const meta=typeof parseWELevelMeta142==='function'?parseWELevelMeta142((r.level&&r.level!=='0'&&r.level!=='WE')?r.level:(wm209?.level||''),r.kanji??r.we_kanji??wm209?.kanji,r.star??r.we_star??wm209?.star):{kanji:r.kanji||wm209?.kanji||null,star:r.star??wm209?.star??null,level:r.level||wm209?.level||'WE'};
+      const cm=typeof window!=='undefined'?window.__coursesWeById142?.get(Number(r.id)):null;
+      const origId=r.origin_id??wm209?.origin_id??null;
+      return {id:Number(r.id),level_index:5,title:r.song_name||r.title||cm?.title||wm209?.title||("WORLD'S END #"+r.id),level:meta.level,kanji:meta.kanji,star:meta.star,origin_id:origId,jacket:origId||Number(r.id),constant:null,maxOp:null,op:null,rating:null,opLocked:false,isWE:true,played:true,score,full_combo:score===1010000?'alljusticecritical':(['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)?r.full_combo:null),full_chain:['fullchain','fullchain2'].includes(r.full_chain)?r.full_chain:null};
+     });
+   if(extra.length)list=[...list,...extra];
+  }
+ }
+ courseRowsCache171={key:cacheKey,rows,jpCat,queryCatalog,list};
+ return list;
+}
+async function openCourseDialog105(){
+ courseVersionKey105=typeof libraryRegion==='string'&&libraryRegion==='cn'?'cn':'mate';
+ const d=insightDialog('courseModeDialog105','段位认定 Course');
+ d.classList.add('v105-dialog');
+ d.style.maxWidth='1040px';
+ const body=d.querySelector('.insight-body');
+ body.innerHTML='<section id="courseModePanel105"><p class="note">正在加载官方段位认定数据…</p></section>';
+ await renderCourseSection105(body.querySelector('#courseModePanel105'));
+}
+const COURSE_TIERS_DESC=[[6,'∞'],[5,'Ⅴ'],[4,'Ⅳ'],[3,'Ⅲ'],[2,'Ⅱ'],[1,'Ⅰ']];
+
+async function renderCourseSection105(targetPanel=null,options={}){
+ let coursePanel=targetPanel||$('#courseModePanel105');
+ if(!coursePanel)return;
+ coursePanel.hidden=false;
+ if(options.showMastery!==undefined)coursePanel.dataset.showMastery=options.showMastery?'1':'0';
+ if(!coursesCache105?.versions?.mate){
+  coursePanel.innerHTML='<p class="note">正在加载官方段位认定数据…</p>';
+  await loadCourses105();
+ }
+ if(!coursePanel.isConnected)return;
+ if(!coursesCache105?.versions){coursePanel.innerHTML='<p class="empty">段位认定数据暂时无法读取，请稍后重试。</p>';return;}
+ if(!coursesCache105.versions[courseVersionKey105])courseVersionKey105=coursesCache105.versions.cn?'cn':'mate';
+ if((courseVersionKey105!=='cn'||libraryRegion!=='cn')&&!queryCatalogCache.has((libraryRegion==='jp_all'?'jp_all':'jp')+':25000')){
+  fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).then(()=>{if(coursePanel.isConnected)renderCourseCards105(coursePanel);}).catch(()=>{});
+ }
+ const verList=[['cn','国服现行'],['mate','MATE'],['xverse','X-VERSE-X'],['verse','VERSE'],['luminous','LUMINOUS']];
+ const tiers=[['all','全部段位'],...COURSE_TIERS_DESC.map(([,symbol])=>[symbol,'CLASS '+symbol]),['EXTRA','EXTRA'],['RANDOM','含随机池']];
+ const inDialog=coursePanel.id==='courseModePanel105';
+ if(!coursePanel.querySelector('[data-course-toolbar]')){
+  coursePanel.innerHTML=`<div class="v105-toolbar course-toolbar107" data-course-toolbar ${inDialog?'id="courseToolbar105"':''}>
+   <div class="v105-subtabs course-ver-tabs107" role="group" aria-label="段位版本">${verList.map(([k,n])=>`<button type="button" class="btn small ${courseVersionKey105===k?'gold':''}" data-c-ver="${k}" aria-pressed="${courseVersionKey105===k}">${esc(n)}</button>`).join('')}</div>
+   <div class="course-filter-row107">
+    <select data-course-tier ${inDialog?'id="courseTierSel105"':''} aria-label="段位档位筛选">${tiers.map(([t,l])=>`<option value="${t}" ${courseTierFilter105===t?'selected':''}>${esc(l)}</option>`).join('')}</select>
+    <input data-course-search ${inDialog?'id="courseSearch105"':''} type="search" value="${esc(courseSearch105)}" placeholder="搜索段位或曲目名…" aria-label="搜索段位或曲目名">
+    <button type="button" class="btn small" data-course-custom ${inDialog?'id="customCourseBtn105"':''}>3曲模拟</button>
+   </div>
+  </div>
+  <div class="course-mastery-strip120" data-course-mastery></div>
+  <div class="course-grid105" data-course-grid ${inDialog?'id="courseGrid105"':''}></div>`;
+  coursePanel.querySelectorAll('[data-c-ver]').forEach(b=>b.onclick=()=>{courseVersionKey105=b.dataset.cVer;renderCourseSection105(coursePanel);});
+  coursePanel.querySelector('[data-course-tier]').onchange=e=>{courseTierFilter105=e.target.value;renderCourseSection105(coursePanel);};
+  coursePanel.querySelector('[data-course-search]').oninput=e=>{courseSearch105=e.target.value;renderCourseCards105(coursePanel);};
+  coursePanel.querySelector('[data-course-custom]').onclick=openCustomCourse105;
+ }else{
+  coursePanel.querySelectorAll('[data-c-ver]').forEach(b=>{const on=b.dataset.cVer===courseVersionKey105;b.classList.toggle('gold',on);b.setAttribute('aria-pressed',String(on));});
+  const tierSel=coursePanel.querySelector('[data-course-tier]');if(tierSel)tierSel.value=courseTierFilter105;
+  const searchInp=coursePanel.querySelector('[data-course-search]');if(searchInp&&document.activeElement!==searchInp)searchInp.value=courseSearch105;
+ }
+ renderCourseCards105(coursePanel);
+}
+
+function courseTierClass107(tierStr){
+ const s=String(tierStr||'').toUpperCase();
+ if(s.includes('∞'))return 'tier-inf';
+ if(s.includes('EXTRA'))return 'tier-extra';
+ if(s.includes('Ⅴ')||s.includes('V'))return 'tier-5';
+ if(s.includes('Ⅳ')||s.includes('IV'))return 'tier-4';
+ if(s.includes('Ⅲ')||s.includes('III'))return 'tier-3';
+ if(s.includes('Ⅱ')||s.includes('II'))return 'tier-2';
+ return 'tier-1';
+}
+
+function courseTierIndex120(tierStr){
+ const s=String(tierStr||'').toUpperCase();
+ if(s.includes('∞'))return 6;
+ if(s.includes('EXTRA'))return 0;
+ if(s.includes('Ⅴ')||s.includes('V'))return 5;
+ if(s.includes('Ⅳ')||s.includes('IV'))return 4;
+ if(s.includes('Ⅲ')||s.includes('III'))return 3;
+ if(s.includes('Ⅱ')||s.includes('II'))return 2;
+ if(s.includes('Ⅰ')||s.includes('I'))return 1;
+ return 0;
+}
+
+function renderCourseCards105(targetPanel=null){
+ const coursePanel=targetPanel||$('#versionCourseHost120')||$('#courseModePanel105');
+ if(!coursePanel||!coursesCache105?.versions)return;
+ const grid=coursePanel.querySelector('[data-course-grid]'),masteryEl=coursePanel.querySelector('[data-course-mastery]');
+ if(!grid)return;
+ const verObj=coursesCache105.versions[courseVersionKey105];
+ const courses=Array.isArray(verObj)?verObj:(verObj?.courses||[]);
+ const allRows=courseRowsForVersion105(courseVersionKey105);
+ const rowMap=new Map(allRows.map(r=>[r.id+':'+r.level_index,r]));
+ const evaluatedAll=courses.map(c=>{
+  const picks=coursePoolPicks105.get(c.id)||{};
+  const ev=courseResults(c,rowMap,picks,allRows);
+  return {c,picks,ev,tierIdx:courseTierIndex120(c.classTier||c.tier||c.name)};
+ }).sort((a,b)=>b.tierIdx-a.tierIdx);
+ if(masteryEl){
+  if(coursePanel.dataset.showMastery!=='1'){
+   masteryEl.hidden=true;
+   masteryEl.innerHTML='';
+  }else{
+   masteryEl.hidden=false;
+   const equippedEmblem=typeof playerClassEmblem120==='function'&&current?.player?playerClassEmblem120(current.player,typeof preferences==='function'?preferences():{}):{base:0,medal:0};
+   const cardsHTML=COURSE_TIERS_DESC.map(([idx,sym])=>{
+    const label='CLASS '+sym;
+    const isSelected=courseTierFilter105===sym;
+    const isCurrent=equippedEmblem.medal===idx;
+    const iconHTML=typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:idx,medal:idx},'mastery-emblem120'):'';
+    return `<button type="button" class="course-mastery-card120${isSelected?' is-selected':''}${isCurrent?' is-current':''}" data-mastery-tier="${sym}" aria-pressed="${isSelected}" title="${esc(label)}">
+     ${iconHTML}
+     <strong class="mastery-tier-name120">${esc(label)}</strong>
+    </button>`;
+   }).join('');
+   masteryEl.innerHTML=`<div class="course-mastery-grid120" role="group" aria-label="段位进度总览">${cardsHTML}</div>`;
+   masteryEl.querySelectorAll('[data-mastery-tier]').forEach(btn=>btn.onclick=()=>{
+    const sym=btn.dataset.masteryTier;
+    courseTierFilter105=courseTierFilter105===sym?'all':sym;
+    const tierSel=coursePanel.querySelector('[data-course-tier]');
+    if(tierSel)tierSel.value=courseTierFilter105;
+    renderCourseCards105(coursePanel);
+   });
+  }
+ }
+ const q=courseSearch105.trim().toLowerCase();
+ const evaluatedList=evaluatedAll.filter(({c})=>{
+  if(courseTierFilter105==='RANDOM'&&!c.tracks.some(t=>t.random))return false;
+  const tierVal=String(c.classTier||c.tier||c.name||'').toUpperCase();
+  if(courseTierFilter105!=='all'&&courseTierFilter105!=='RANDOM'&&!tierVal.includes(courseTierFilter105))return false;
+  if(q){const blob=(c.name+' '+c.tracks.map(t=>t.title||'').join(' ')).toLowerCase();if(!blob.includes(q))return false;}
+  return true;
+ });
+ const baseTitleMap=courseBaseTitleMap142(allRows);
+ grid.innerHTML=evaluatedList.map(({c,picks,ev,tierIdx})=>{
+  const hasRandom=Array.isArray(c.tracks)&&c.tracks.some(t=>t.random);
+  const hasAnyPick=hasRandom&&Object.keys(picks).length>0;
+  const tierTxt=c.classTier||c.tier||'COURSE';
+  const tierCls=courseTierClass107(tierTxt);
+  const tierBadgeHTML=tierIdx>=1&&tierIdx<=6&&typeof classEmblemMarkup120==='function'?classEmblemMarkup120({base:tierIdx,medal:tierIdx},'course-card-emblem120'):`<span class="course-tier-badge107 ${tierCls}">${esc(tierTxt)}</span>`;
+  const avgTxt=ev.avgScore!=null?` · 均分 ${ev.avgScore.toLocaleString()}${ev.minScore!=null?' · 最低 '+ev.minScore.toLocaleString():''}`:'';
+  return `<article class="course-card105 ${tierCls}">
+   <div class="course-head105">
+    <div class="course-title-wrap107">
+     <div class="course-title-line107">
+      ${tierBadgeHTML}
+      <h4>${esc(c.name)}</h4>
+      ${c.hasWE?'<span class="we-badge105">WORLD\'S END</span>':''}
+      ${coursePassChip142(ev)}
+     </div>
+     <small class="course-rule-line107">LIFE ${c.ruleInfo?.life??'—'} (${esc(c.ruleInfo?.condition||'MISS')})${esc(avgTxt)}</small>
+    </div>
+    ${hasRandom?`<div class="course-head-right105"><button type="button" class="btn small gold course-roll-btn105" data-course-roll="${esc(c.id)}">${hasAnyPick?'换一批':'曲池抽曲'}</button></div>`:''}
+   </div>
+   <div class="course-tracks105">${ev.resolved.map((item,idx)=>{
+    const tr=item.track,r=item.row;
+    const pool=tr.random?(Array.isArray(c.pools?.[idx])?c.pools[idx]:(typeof resolveCourseTrackPool==='function'?resolveCourseTrackPool(c,tr,allRows):[])):null;
+    const isWE=tr.difficulty===5||r?.level_index===5;
+    const dIdx=r?.level_index??tr.difficulty??3;
+    const weLabel=isWE?`WORLD'S END${tr.level&&tr.level!=='-'?' '+tr.level:(r?.level&&r.level!=='0'&&r.level!=='WE'?' '+r.level:(r?.kanji?' '+r.kanji+'☆'+(r.star||''):''))}`:'';
+    const constTxt=r?.constant!=null?` (${r.constant.toFixed(1)})`:'';
+    const diffLabel=isWE?`<span class="we-badge105">${esc(weLabel)}</span>`:`<span class="course-diff-pill107 diff-${dIdx}">${esc(DIFF[dIdx]||'MASTER')}${tr.level||r?.level?' '+esc(tr.level||r?.level):''}${esc(constTxt)}</span>`;
+    const isWeak=ev.weakestIndex===idx;
+    const jacketSrc=courseJacketSrc142(tr,r,baseTitleMap);
+    return `<div class="course-track105${isWeak?' is-weak':''}">
+     <img class="course-track-jacket107" src="${esc(jacketSrc)}" alt="" width="38" height="38" loading="lazy" decoding="async">
+     <div class="course-track105-title">
+      <b><span class="course-track-idx107">#${idx+1}</span>${tr.random?`[随机${tr.slotIndex!=null&&ev.resolved.length>1?'#'+(tr.slotIndex+1):'池'}] `:''}${esc(r?.title||tr.title||('Track '+(idx+1)))}${isWeak?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
+      <small>${diffLabel} <span class="course-score-meta107">${courseTrackScoreHTML142(item,isWE)}</span></small>
+      ${pool&&pool.length?`<select class="course-pool-select105" data-pool-cid="${esc(c.id)}" data-pool-idx="${idx}"><option value="">从曲池选曲 (${pool.length} 首)</option>${pool.slice(0,120).map(p=>`<option value="${p.id}:${p.level_index??p.difficulty??3}" ${picks[idx]?.id===p.id?'selected':''}>${esc(p.title)} (${DIFF[p.level_index??p.difficulty??3]||'WE'}${p.score!=null?' · '+p.score.toLocaleString():''})</option>`).join('')}</select>`:''}
+     </div>
+     ${r?`<div class="course-track-actions105">
+      <button type="button" class="btn small todo-btn105 ${isInTodo105(r.id,r.level_index)?'is-added':''}" data-c-todo="${r.id}:${r.level_index}">${isInTodo105(r.id,r.level_index)?'✓':'+ 待打'}</button>
+      <button type="button" class="btn small" data-c-detail="${r.id}:${r.level_index}">详情</button>
+     </div>`:''}
+    </div>`;
+   }).join('')}</div>
+  </article>`;
+ }).join('')||'<p class="empty">没有匹配的段位。</p>';
+
+ grid.querySelectorAll('[data-course-roll]').forEach(btn=>btn.onclick=()=>{
+  const cid=btn.dataset.courseRoll,course=courses.find(x=>x.id===cid);
+  if(!course||typeof drawCoursePoolTracks!=='function')return;
+  const rolled=drawCoursePoolTracks(course,allRows);
+  coursePoolPicks105.set(cid,rolled);
+  renderCourseCards105(coursePanel);
+ });
+ grid.querySelectorAll('[data-pool-cid]').forEach(sel=>sel.onchange=()=>{
+  const cid=sel.dataset.poolCid,idx=Number(sel.dataset.poolIdx),cur={...(coursePoolPicks105.get(cid)||{})};
+  if(!sel.value)delete cur[idx];
+  else{const [id,level_index]=sel.value.split(':').map(Number);cur[idx]={id,level_index};}
+  coursePoolPicks105.set(cid,cur);renderCourseCards105(coursePanel);
+ });
+ grid.querySelectorAll('[data-c-todo]').forEach(b=>b.onclick=async()=>{
+  const [sid,di]=b.dataset.cTodo.split(':').map(Number),r=rowMap.get(sid+':'+di)||rowByKey105(sid,di);
+  if(r)await toggleTodoItem105(r);
+ });
+ grid.querySelectorAll('[data-c-detail]').forEach(b=>b.onclick=()=>{
+  const [sid,di]=b.dataset.cDetail.split(':').map(Number),r=rowMap.get(sid+':'+di)||rowByKey105(sid,di);
+  if(r)detail(r);
+ });
+}
+function openCustomCourse105(){
+ const d=insightDialog('customCourseDialog105','自定义 3 曲模拟段位');
+ d.classList.add('v105-dialog');
+ const body=d.querySelector('.insight-body');
+ const allRows=courseRowsForVersion105(courseVersionKey105);
+ const rowMap=new Map(allRows.map(r=>[r.id+':'+r.level_index,r]));
+ if(!customCourseTracks105.length){
+  const bests=allRows.filter(r=>r.played&&r.level_index===3).slice(0,3);
+  customCourseTracks105=bests.map(r=>({id:r.id,difficulty:r.level_index,title:r.title}));
+ }
+ const draw=()=>{
+  const fake={id:'custom',name:'自定义三曲挑战',ruleInfo:{life:50,condition:'MISS'},tracks:customCourseTracks105};
+  const ev=courseResults(fake,rowMap);
+  const avgTxt=ev.avgScore!=null?` · 均分 ${ev.avgScore.toLocaleString()} · 最低 ${ev.minScore.toLocaleString()}`:'';
+  body.innerHTML=`<div class="v105-toolbar course-toolbar107">
+   <input id="ccSearch105" type="search" placeholder="搜索曲名、曲师或别名添加到段位…" aria-label="搜索曲目">
+   <div class="cr-filter-row107">
+    <select id="ccPick105" aria-label="选择要添加的谱面"></select>
+    <button type="button" class="btn gold small" id="ccAddBtn105" ${customCourseTracks105.length>=3?'disabled':''}>＋ 添加轨道 (${customCourseTracks105.length}/3)</button>
+   </div>
+  </div>
+  <article class="course-card105 tier-extra">
+   <div class="course-head105">
+    <div class="course-title-wrap107">
+     <div class="course-title-line107">
+      <span class="course-tier-badge107 tier-extra">CUSTOM</span>
+      <h4>自定义三曲挑战</h4>
+     </div>
+     <small class="course-rule-line107">LIFE 50 (MISS)${esc(avgTxt)}</small>
+    </div>
+   </div>
+   <div class="course-tracks105">${customCourseTracks105.map((t,i)=>{
+    const r=rowMap.get(t.id+':'+t.difficulty);
+    const dIdx=r?.level_index??t.difficulty??3;
+    const constTxt=r?.constant!=null?` (${r.constant.toFixed(1)})`:'';
+    const diffLabel=`<span class="course-diff-pill107 diff-${dIdx}">${esc(DIFF[dIdx]||'MASTER')}${r?.level?' '+esc(r.level):''}${esc(constTxt)}</span>`;
+    const scoreTxt=r?.score!=null?r.score.toLocaleString():'未游玩';
+    const fcTxt=r?.full_combo==='alljusticecritical'?'AJC':r?.full_combo==='alljustice'?'AJ':r?.full_combo==='fullcombo'?'FC':'';
+    const jacketSrc=r?.id!=null?`/jacket/${r.jacket??r.id}`:(t.id!=null?`/jacket/${t.id}`:'/theme/xvx-logo');
+    return `<div class="course-track105">
+     <img class="course-track-jacket107" src="${esc(jacketSrc)}" alt="" width="40" height="40" loading="lazy" decoding="async">
+     <div class="course-track105-title">
+      <b><span class="course-track-idx107">TRACK ${i+1}</span>${esc(r?.title||t.title)}</b>
+      <small>${diffLabel} <span class="course-score-meta107">${esc(scoreTxt)}${fcTxt?` · <em>${fcTxt}</em>`:''}</span></small>
+     </div>
+     <div class="course-track-actions105">
+      <button type="button" class="btn small" data-cc-del="${i}">移除 ✕</button>
+     </div>
+    </div>`;
+   }).join('')||'<p class="empty">还没有添加轨道，请在上方搜索并添加 3 首谱面。</p>'}</div>
+  </article>`;
+  const fill=()=>{
+   const raw=($('#ccSearch105')?.value||'').trim();
+   const pool=allRows.filter(r=>!r.opLocked&&(!raw||searchMatch(r,raw))).sort((a,b)=>(raw?todoSongTitleMatches164(b,raw)-todoSongTitleMatches164(a,raw):0)||(b.constant||0)-(a.constant||0)).slice(0,40);
+   $('#ccPick105').innerHTML=pool.map(r=>`<option value="${r.id}:${r.level_index}">${esc(r.title)} (${DIFF[r.level_index]} ${r.level||''}${r.constant!=null?' · '+r.constant.toFixed(1):''})</option>`).join('');
+  };
+  fill();
+  $('#ccSearch105').oninput=fill;
+  $('#ccAddBtn105').onclick=()=>{const v=$('#ccPick105').value;if(!v||customCourseTracks105.length>=3)return;const [id,difficulty]=v.split(':').map(Number),r=rowMap.get(v);customCourseTracks105.push({id,difficulty,title:r?.title||''});draw();};
+  body.querySelectorAll('[data-cc-del]').forEach(b=>b.onclick=()=>{customCourseTracks105.splice(Number(b.dataset.ccDel),1);draw();});
+ };
+ draw();
+}
+// Course Mode is now opened via Toolbox (openCourseDialog105) rather than inside #versionPage.
+
+// 9. Cross-Region JP MATE 25000 constant preview inside openVersionImpact
+if(typeof openVersionImpact==='function'){
+ const openImpactBase105=openVersionImpact;
+ openVersionImpact=async function(){
+  await openImpactBase105();
+  const dlg=$('#versionImpactDialog')||[...document.querySelectorAll('dialog')].at(-1);
+  const body=dlg?.querySelector('.insight-body');
+  if(!body||$('#jp25000PreviewBtn105'))return;
+  body.insertAdjacentHTML('afterbegin','<div class="jp25000-preview-box105"><button type="button" class="btn small gold" id="jp25000PreviewBtn105">预演套用日服现行定数 (JP MATE 25000)</button><div id="jp25000PreviewOut105"></div></div>');
+  $('#jp25000PreviewBtn105').onclick=async()=>{
+   const btn=$('#jp25000PreviewBtn105'),out=$('#jp25000PreviewOut105');
+   btn.disabled=true;out.innerHTML='<p class="note">正在拉取日服 MATE 25000 定数…</p>';
+   try{
+    const jpCat=await api('/api/catalog/query?region=jp&constantVersion=25000');
+    const jpCharts=typeof chartsForCatalog==='function'?chartsForCatalog(jpCat):[];
+    const jpRows=typeof rowsForCharts==='function'?rowsForCharts(jpCharts,effectiveScores(),preferences(),25000):[];
+    const cnProf=typeof profileRating==='function'?profileRating(rows,ratingScope(libraryRegion,constantVersion).version,ratingScope(libraryRegion,constantVersion).newVersions):null;
+    const jpScope=ratingScope('jp',25000);
+    const jpProf=typeof profileRating==='function'?profileRating(jpRows,jpScope.version,jpScope.newVersions):null;
+    const jpOp=typeof calculateOP==='function'?calculateOP(jpRows,true):null;
+    const cnMap=new Map(rows.map(r=>[r.id+':'+r.level_index,r]));
+    const diffs=[];
+    for(const jr of jpRows){
+     const cr=cnMap.get(jr.id+':'+jr.level_index);
+     if(cr&&cr.played&&Number.isFinite(cr.constant)&&Number.isFinite(jr.constant)){
+      const d=Math.round((jr.constant-cr.constant)*10)/10;
+      if(d!==0)diffs.push({title:jr.title,diff:jr.level_index,from:cr.constant,to:jr.constant,delta:d});
+     }
+    }
+    diffs.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+    out.innerHTML=`<p class="note"><b>日服 MATE 25000 预演：</b>B50 ${fmtRating2(cnProf?.value)} → <b>${fmtRating2(jpProf?.value)}</b> · 玩家 OP ${jpOp?opFixed(jpOp.pct)+'%':'—'}</p><p class="note">已游玩曲目定数变化 ${diffs.length} 张：${diffs.slice(0,8).map(x=>`${esc(x.title)}(${DIFF[x.diff]}) ${x.from.toFixed(1)}→<b>${x.to.toFixed(1)}</b>(${x.delta>0?'+':''}${x.delta.toFixed(1)})`).join(' · ')||'暂无变动'}</p>`;
+   }catch(err){out.textContent='预演失败：'+err.message;}finally{btn.disabled=false;}
+  };
+ };
+}
+
+// 10. Inject "+ 待打" into detail(), openRecommendations(), openRandomSet() + provenance badges on cards
+if(typeof detail==='function'){
+ const detailBase105=detail;
+ detail=function(r){
+  detailBase105(r);
+  const box=$('#detailBody');if(!box||!r)return;
+  if(r.level_index===5){
+   const extraSpans=box.querySelectorAll('.detail-extra span');
+   if(extraSpans.length){
+    const last=extraSpans[extraSpans.length-1];
+    if(last&&/其他难度/.test(last.textContent||''))last.textContent="WORLD'S END · 不计入 OP / Rating";
+   }
+   for(const id of ['detailToCalcBtn','detailToLbBtn107','useInCalculator']){
+    const btn=box.querySelector('#'+id);if(btn)btn.hidden=true;
+   }
+  }
+  if(!$('#detailTodoBtn105')){
+   const added=isInTodo105(r.id,r.level_index);
+   box.insertAdjacentHTML('beforeend',`<div class="v105-toolbar" style="margin-top:8px"><button type="button" class="btn small todo-btn105 ${added?'is-added':''}" id="detailTodoBtn105" data-todo-key="${r.id}:${r.level_index}" aria-pressed="${added}">${added?'✓ 已在待打清单（点击取消）':'+ 加入待打清单'}</button></div>`);
+   $('#detailTodoBtn105').onclick=async()=>{
+    await toggleTodoItem105(r);
+   };
+  }
+ };
+}
+
+function attachQuickTodoButtons(container){
+ if(!container)return;
+ container.querySelectorAll('.insight-result, article').forEach(card=>{
+  if(card.querySelector('[data-quick-todo105]')||card.nextElementSibling?.dataset?.quickTodo105)return;
+  const openBtn=card.querySelector('[data-insight-chart],[data-chart],[data-open-chart]')||(card.matches?.('[data-insight-chart]')?card:null);
+  const ref=openBtn?.dataset.insightChart||openBtn?.dataset.chart||openBtn?.dataset.openChart;
+  if(!ref)return;
+  const [sid,di]=ref.split(':').map(Number),r=rowByKey105(sid,di);if(!r)return;
+  const btn=document.createElement('button');
+  btn.type='button';
+  const added=isInTodo105(sid,di);
+  btn.className='btn small todo-btn105'+(added?' is-added':'');
+  btn.dataset.quickTodo105=ref;
+  btn.setAttribute('aria-pressed',String(added));
+  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
+  btn.textContent=added?'✓ 已待打':'+ 待打';
+  btn.onclick=async e=>{e.stopPropagation();e.preventDefault();await toggleTodoItem105(r);};
+  if(openBtn===card&&card.tagName==='BUTTON'){
+   card.insertAdjacentElement('afterend',btn);
+  }else if(openBtn&&openBtn!==card){
+   const wrap=document.createElement('div');
+   wrap.className='v105-advice-actions';
+   openBtn.before(wrap);
+   wrap.append(openBtn,btn);
+  }else{
+   card.append(btn);
+  }
+ });
+}
+function observeQuickTodo105(selector){
+ const el=$(selector);
+ if(!el||el.dataset.todoObserved105)return;
+ el.dataset.todoObserved105='1';
+ attachQuickTodoButtons(el);
+ const obs=new MutationObserver(()=>attachQuickTodoButtons(el));
+ obs.observe(el,{childList:true});
+}
+if(typeof openRecommendations==='function'){
+ const recBase105=openRecommendations;
+ openRecommendations=async function(kind){
+  const res=await recBase105(kind);
+  observeQuickTodo105('#adviceResults');
+  observeQuickTodo105('#insightResults');
+  return res;
+ };
+}
+if(typeof openRandomSet==='function'){
+ const rndBase105=openRandomSet;
+ openRandomSet=function(n){
+  const res=rndBase105(n);
+  observeQuickTodo105('#randomSetResults');
+  const dlg=$('#randomSetDialog');
+  const controls=dlg?.querySelector('.random-primary-controls');
+  if(controls&&!$('#rndCoursePoolJump105')){
+   const btn=document.createElement('button');
+   btn.type='button';
+   btn.id='rndCoursePoolJump105';
+   btn.className='btn small';
+   btn.textContent='段位随机曲目';
+   btn.onclick=()=>{dlg.close();openCourseRandomDialog105();};
+   controls.append(btn);
+  }
+  return res;
+ };
+}
+
+if(typeof renderCards==='function'){
+ const renderCardsBase105=renderCards;
+ renderCards=function(){
+  renderCardsBase105();
+  const cardsRoot=$('#cards'),rowMap=cardsRoot?.__rowMap85;
+  $$('#cards .scorecard').forEach(el=>{
+   const k=el.dataset.key;
+   const r=(rowMap&&rowMap.get(k))||(typeof list!=='undefined'&&list.find(x=>key(x)===k))||(typeof rows!=='undefined'&&rows.find(x=>key(x)===k));
+   if(r&&r.level_index===5){
+    el.classList.add('is-we-card142');
+    el.classList.remove('op-not-counted');
+    el.querySelector('.op-not-counted-tag')?.remove();
+    const cell=el.querySelector('.cardbottom>span');
+    if(cell){
+     const recPrefix=tab==='recents'&&r.play_time?esc(formatTime(r.play_time))+' · ':'';
+     cell.innerHTML=`<span class="we-card-meta142">${recPrefix}WORLD'S END · 不计 OP</span>`;
+    }
+   }
+   const p=provenanceMap105.get(k);
+   if(!p||el.querySelector('.provenance-badge105'))return;
+   let row=el.querySelector('.scorecard-badge-row');
+   if(!row){el.classList.add('has-badge-row');el.insertAdjacentHTML('afterbegin','<div class="scorecard-badge-row"></div>');row=el.querySelector('.scorecard-badge-row');}
+   row.insertAdjacentHTML('beforeend',`<span class="provenance-badge105 ${p.lampFrom?'is-split':''}" title="合并来源：${esc(p.name)}">${esc(p.name)}${p.lampFrom?'+他源灯':''}</span>`);
+  });
+ };
+}
+
+// 11. Inject quick tools, sourceTag & sample withdrawal controls in #sourceHub79 inside Account Center + wire render()
+if(typeof renderAccountCenter==='function'){
+ const renderAcctBase105=renderAccountCenter;
+ renderAccountCenter=function(){
+  renderAcctBase105();
+  const body=$('#siteAccountBody');
+  if(body&&!$('#accountToolsRow106')){
+   body.insertAdjacentHTML('beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">Avatar 收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button></div>');
+   $('#accountAvatarLibraryBtn106').onclick=()=>{const d=$('#siteAccountDialog');if(d?.open)d.close();if(typeof openAvatarLibrary==='function')openAvatarLibrary();};
+   $('#accountAppearanceBtn106').onclick=()=>{const d=$('#siteAccountDialog');if(d?.open)d.close();$('#appearanceBtn')?.click();};
+  }
+  const hub=$('#sourceHub79');if(!hub||!siteUser)return;
+  const activeId=(typeof session79!=='undefined'&&session79?.activeSourceId)||current?.sourceId||quickSyncSourceId||cloudSources[0]?.id;
+  hub.querySelectorAll('.source79-card').forEach(card=>{
+   const sid=card.querySelector('[data-cloud-view]')?.dataset.cloudView;
+   const s=cloudSources.find(x=>String(x.id)===String(sid));
+   if(!sid||!s||card.querySelector('.source105-tag-row'))return;
+   const tag=s.sourceTag||'cn_arcade';
+   const eligible=s.sampleEligible!==false&&tag==='cn_arcade'&&!['csv','manual'].includes(s.provider)&&s.mode!=='developer';
+   const optedOut=Boolean(s.sampleOptedOut);
+   const isActive=String(sid)===String(activeId);
+   let flagCls='is-off',flagText='不计入站内统计',actionHtml='';
+   if(eligible){
+    if(optedOut){
+     flagText='已撤回样本';
+     actionHtml=`<button type="button" class="btn small source105-sample-btn is-restore" data-sample-restore106="${esc(sid)}">重新纳入样本</button>`;
+    }else if(isActive){
+     flagCls='is-ok';
+     flagText='已纳入站内统计';
+     actionHtml=`<button type="button" class="textbtn source105-sample-btn is-withdraw" data-sample-withdraw106="${esc(sid)}">撤回样本</button>`;
+    }else{
+     flagText='备用源（切换后计入）';
+     actionHtml=`<button type="button" class="textbtn source105-sample-btn is-withdraw" data-sample-withdraw106="${esc(sid)}">撤回样本</button>`;
+    }
+   }
+   const row=document.createElement('div');
+   row.className='source105-tag-row';
+   const tagEditor=['json','csv'].includes(s.provider)?`<label>档案归属 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服 / 默认 (可入样本)</option><option value="hand" ${tag==='hand'?'selected':''}>手台 / 跨区来源</option><option value="other" ${tag==='other'?'selected':''}>其他归档 (不入样本)</option></select></label>`:'';
+   row.innerHTML=`${tagEditor}<span class="source105-sample-flag ${flagCls}">${flagText}</span>${actionHtml}`;
+   const acts=card.querySelector('.source79-actions');
+   if(acts)acts.before(row);else card.append(row);
+   const tagSelect=row.querySelector('select');
+   if(tagSelect)tagSelect.onchange=async e=>{
+    const nextTag=e.target.value;e.target.disabled=true;
+    try{
+     const res=await api('/api/sources/'+encodeURIComponent(sid)+'/tag',{method:'PATCH',body:JSON.stringify({sourceTag:nextTag})});
+     s.sourceTag=nextTag;s.sampleEligible=Boolean(res.sampleEligible);
+     if(window.idbCache105)window.idbCache105.invalidateSource(sid);
+     await refreshSession();renderAccountCenter();if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();if(typeof setRows==='function')setRows();if(typeof render==='function')render();
+     toast('已更新数据源归属标签');
+    }catch(err){toast('修改失败：'+err.message);renderAccountCenter();}
+   };
+   const withdrawBtn=row.querySelector('[data-sample-withdraw106]');
+   if(withdrawBtn)withdrawBtn.onclick=async()=>{
+    withdrawBtn.disabled=true;
+    try{
+     await api('/api/sources/'+encodeURIComponent(sid)+'/sample',{method:'DELETE'});
+     s.sampleOptedOut=true;
+     if(window.idbCache105)window.idbCache105.invalidateSource(sid);
+     await refreshSession();renderAccountCenter();if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();if($('#localCommunityPanel')?.dataset.ready&&typeof loadCommunity==='function')loadCommunity(true);
+     toast('已撤回该数据源的站内样本，后续更新不会再自动纳入');
+    }catch(err){toast('撤回失败：'+err.message);withdrawBtn.disabled=false;}
+   };
+   const restoreBtn=row.querySelector('[data-sample-restore106]');
+   if(restoreBtn)restoreBtn.onclick=async()=>{
+    restoreBtn.disabled=true;
+    try{
+     await api('/api/sources/'+encodeURIComponent(sid)+'/sample',{method:'POST',body:'{}'});
+     s.sampleOptedOut=false;
+     if(window.idbCache105)window.idbCache105.invalidateSource(sid);
+     await refreshSession();renderAccountCenter();if(typeof updateCommunitySourceStatus==='function')updateCommunitySourceStatus();if($('#localCommunityPanel')?.dataset.ready&&typeof loadCommunity==='function')loadCommunity(true);
+     toast('已恢复纳入站内统计');
+    }catch(err){toast('恢复失败：'+err.message);restoreBtn.disabled=false;}
+   };
+  });
+ };
+}
+
+if(typeof renderLocalCommunityPage==='function'){
+ const renderLocalBase105=renderLocalCommunityPage;
+ renderLocalCommunityPage=function(){
+  renderLocalBase105();
+  const guard=$('#sampleGuard105');if(guard)guard.remove();
+ };
+}
+
+if(typeof render==='function'){
+ const renderBase105=render;
+ render=function(){
+  const res=renderBase105();
+  renderConstantTools105();
+  if(siteUser?.id&&lastSyncedUser105!==siteUser.id){
+   lastSyncedUser105=siteUser.id;
+   if(siteUser.preferences)applyCloudPreferences105(siteUser.preferences);
+   loadTodos105(true);
+  }else if(!siteUser){
+   lastSyncedUser105=null;
+   loadTodos105(false);
+  }
+  return res;
+ };
+}
+
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(!el)return;
+ if((el.id==='regionSelect'||el.id==='libraryRegion')&&el.value!=='cn'&&pureCnOnly105){
+  pureCnOnly105=false;
+  try{localStorage.setItem(PURE_CN_KEY105,'false');}catch{}
+  renderConstantTools105();
+ }
+ if(['cardMetric','sortSelect','regionSelect','libraryRegion','constantVersion'].includes(el.id)||el.matches?.('[data-art-theme-control]')){
+  saveCloudPreferences105();
+ }
+});
+
+// Expose hooks cleanly for tests and console inspection
+window.DeepChuni105={openTodoQueue:openTodoQueue105,openB50Sandbox:openB50Sandbox105,openCourseDialog:openCourseDialog105,openCourseRandom:openCourseRandomDialog105,renderCourseSection:renderCourseSection105,renderGapRadar:renderGapRadarPanel105,addTodo:addTodoItem105,addTodoBatch:addTodoBatch171,toggleTodo:toggleTodoItem105,loadTodos:loadTodos105,isInTodo:isInTodo105};
+})();

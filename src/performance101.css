@@ -1,0 +1,16 @@
+/* Resolve the old intrinsic-height estimates before scrolling begins. */
+body :is(.scorecard,.composite-folder,.categorycard){content-visibility:visible!important;contain-intrinsic-size:none!important;contain:layout style!important}
+body .gem-bar,body .gem-bar>i,body .gem-bar>i::before,body .gem-bar>i::after{will-change:auto!important}
+/* Reduced motion also releases compositor hints, including old title/AJC rules. */
+body.lowmotion,body.lowmotion *,body.lowmotion *::before,body.lowmotion *::after{animation:none!important;transition:none!important;will-change:auto!important}
+body.lowmotion .net-title-plate.title-color-rainbow{animation:none!important;will-change:auto!important}
+body.lowmotion .xvx-scene{transform:none!important;backface-visibility:visible!important}
+body.lowmotion .xvx-scene::before,body.lowmotion .xvx-scene::after,body.webview-render101 .xvx-scene::before,body.webview-render101 .xvx-scene::after{display:none!important;animation:none!important;will-change:auto!important;background-image:none!important}
+body.lowmotion :is(header,nav.tabs,#constantTools,#mobileFilterBtn,.btn,#toast,dialog,dialog::backdrop),
+body.webview-render101 :is(header,nav.tabs,#constantTools,#mobileFilterBtn,.btn,#toast,dialog),body.lowmotion dialog::backdrop,body.webview-render101 dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.lowmotion :is(body>header,nav.tabs,#constantTools,#toast),body.webview-render101 :is(body>header,nav.tabs,#constantTools,#toast){background:linear-gradient(145deg,#f6fcff,#e9efff)!important}
+body:is(.lowmotion,.webview-render101) :is(.scorecard,.composite-folder,.categorycard,.feature-panel,.filterpanel,.stat,.social-post100){background:linear-gradient(145deg,#f7fcff,#eff7ff 60%,#f6efff)!important;box-shadow:0 2px 6px #544d7814!important}
+body[data-art-theme=mate]:is(.lowmotion,.webview-render101) :is(body>header,nav.tabs,#constantTools,#toast,.scorecard,.composite-folder,.categorycard,.feature-panel,.filterpanel,.stat,.social-post100){background:linear-gradient(145deg,#fffdf5,#fff5df 60%,#fffaf2)!important}
+body:is(.lowmotion,.webview-render101) img.mark-ajc{filter:none!important}
+@media(max-width:760px){html{max-width:100%;overflow-x:hidden!important}body{max-width:100%;overflow-x:visible!important}@supports(overflow:clip){html{overflow-x:clip!important}}}
+@media(prefers-reduced-motion:reduce){body,body *,body *::before,body *::after{animation:none!important;transition:none!important;will-change:auto!important}body .net-title-plate.title-color-rainbow{animation:none!important}body .xvx-scene::before,body .xvx-scene::after{display:none!important}body :is(header,nav.tabs,#constantTools,#toast,dialog){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}

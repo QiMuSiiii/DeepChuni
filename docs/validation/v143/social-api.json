@@ -1,0 +1,21 @@
+{
+  "fixtureOnly": true,
+  "checks": [
+    "guest writes rejected without content",
+    "anonymous identity and admin role cannot be forged",
+    "post like deduplicates unlike and relike",
+    "comment likes notify once",
+    "direct replies and admin anonymous badge",
+    "private threads and bilateral administrator notifications",
+    "notification detail bundles the target comment and retains private access checks",
+    "R2 upload, private image checks, single-use ownership",
+    "pure-image comments and cascade R2 deletion",
+    "partial upload failures reclaim reservations and objects",
+    "file validation, count and storage safeguards",
+    "compact announcement list, fixed publisher, guest watermark and full text on open",
+    "announcement unread history, edits and read state",
+    "withdraw and republish plus announcement interactions",
+    "admin permission boundary and final image cleanup"
+  ],
+  "status": "PASS"
+}

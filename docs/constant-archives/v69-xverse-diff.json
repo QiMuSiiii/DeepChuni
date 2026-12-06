@@ -1,0 +1,300 @@
+{
+  "scope": "current CN ordinary charts, both constants known",
+  "count": 42,
+  "differences": [
+    {
+      "id": 151,
+      "difficulty": 3,
+      "title": "Alma",
+      "xverse": 13.8,
+      "xversex": 14.0
+    },
+    {
+      "id": 637,
+      "difficulty": 3,
+      "title": "きゅうりバーにダイブ",
+      "xverse": 14.4,
+      "xversex": 14.3
+    },
+    {
+      "id": 2184,
+      "difficulty": 3,
+      "title": "ENDYMION",
+      "xverse": 15.3,
+      "xversex": 15.4
+    },
+    {
+      "id": 2414,
+      "difficulty": 3,
+      "title": "Pris-Magic!",
+      "xverse": 12.8,
+      "xversex": 13.0
+    },
+    {
+      "id": 2559,
+      "difficulty": 3,
+      "title": "Catch Me If You Can",
+      "xverse": 13.4,
+      "xversex": 13.5
+    },
+    {
+      "id": 2613,
+      "difficulty": 3,
+      "title": "Overhea[r]t",
+      "xverse": 14.5,
+      "xversex": 14.6
+    },
+    {
+      "id": 2648,
+      "difficulty": 2,
+      "title": "Tuatha Dé Danann",
+      "xverse": 14.3,
+      "xversex": 14.0
+    },
+    {
+      "id": 2651,
+      "difficulty": 2,
+      "title": "Acid God",
+      "xverse": 14.0,
+      "xversex": 13.9
+    },
+    {
+      "id": 2652,
+      "difficulty": 2,
+      "title": "Forsaken Tale",
+      "xverse": 14.5,
+      "xversex": 14.4
+    },
+    {
+      "id": 2696,
+      "difficulty": 3,
+      "title": "Tempestissimo",
+      "xverse": 15.0,
+      "xversex": 14.9
+    },
+    {
+      "id": 2718,
+      "difficulty": 2,
+      "title": "I Wanna",
+      "xverse": 13.9,
+      "xversex": 14.0
+    },
+    {
+      "id": 2718,
+      "difficulty": 3,
+      "title": "I Wanna",
+      "xverse": 15.3,
+      "xversex": 15.2
+    },
+    {
+      "id": 2720,
+      "difficulty": 3,
+      "title": "イガク",
+      "xverse": 14.0,
+      "xversex": 13.9
+    },
+    {
+      "id": 2740,
+      "difficulty": 3,
+      "title": "月光",
+      "xverse": 14.2,
+      "xversex": 14.1
+    },
+    {
+      "id": 2743,
+      "difficulty": 3,
+      "title": "ひつぎとふたご",
+      "xverse": 15.0,
+      "xversex": 15.1
+    },
+    {
+      "id": 2760,
+      "difficulty": 3,
+      "title": "ハオ",
+      "xverse": 13.1,
+      "xversex": 12.9
+    },
+    {
+      "id": 2763,
+      "difficulty": 3,
+      "title": "躯樹の墓守",
+      "xverse": 15.0,
+      "xversex": 15.1
+    },
+    {
+      "id": 2768,
+      "difficulty": 3,
+      "title": "MegiddØ",
+      "xverse": 15.6,
+      "xversex": 15.5
+    },
+    {
+      "id": 2769,
+      "difficulty": 3,
+      "title": "We Are Us(IOSYS TRAX Remix)",
+      "xverse": 14.0,
+      "xversex": 13.9
+    },
+    {
+      "id": 2771,
+      "difficulty": 3,
+      "title": "宵の平安京 Stargazer",
+      "xverse": 14.9,
+      "xversex": 15.0
+    },
+    {
+      "id": 2779,
+      "difficulty": 3,
+      "title": "you (Vocal)",
+      "xverse": 12.5,
+      "xversex": 13.0
+    },
+    {
+      "id": 2780,
+      "difficulty": 3,
+      "title": "Southern Cross",
+      "xverse": 14.7,
+      "xversex": 14.9
+    },
+    {
+      "id": 2783,
+      "difficulty": 3,
+      "title": "7thSense",
+      "xverse": 14.7,
+      "xversex": 14.9
+    },
+    {
+      "id": 2799,
+      "difficulty": 3,
+      "title": "キミとボクへの葬送歌",
+      "xverse": 15.2,
+      "xversex": 15.3
+    },
+    {
+      "id": 2801,
+      "difficulty": 3,
+      "title": "Destined Marionette",
+      "xverse": 14.4,
+      "xversex": 14.5
+    },
+    {
+      "id": 2804,
+      "difficulty": 3,
+      "title": "A c i - L",
+      "xverse": 15.0,
+      "xversex": 15.1
+    },
+    {
+      "id": 2805,
+      "difficulty": 3,
+      "title": "Galaxy Blaster",
+      "xverse": 14.6,
+      "xversex": 14.7
+    },
+    {
+      "id": 2820,
+      "difficulty": 2,
+      "title": "モエチャッカファイア",
+      "xverse": 9.5,
+      "xversex": 10.0
+    },
+    {
+      "id": 2820,
+      "difficulty": 4,
+      "title": "モエチャッカファイア",
+      "xverse": 14.5,
+      "xversex": 14.3
+    },
+    {
+      "id": 2822,
+      "difficulty": 4,
+      "title": "ラヴィ",
+      "xverse": 14.4,
+      "xversex": 14.5
+    },
+    {
+      "id": 2825,
+      "difficulty": 3,
+      "title": "最終鬼畜妹フランドール・S (Chroma Remix)",
+      "xverse": 14.9,
+      "xversex": 15.0
+    },
+    {
+      "id": 2828,
+      "difficulty": 3,
+      "title": "Energizing Flame",
+      "xverse": 14.5,
+      "xversex": 14.4
+    },
+    {
+      "id": 2829,
+      "difficulty": 3,
+      "title": "Daydreama",
+      "xverse": 14.4,
+      "xversex": 14.6
+    },
+    {
+      "id": 2833,
+      "difficulty": 3,
+      "title": "並行天涯",
+      "xverse": 15.2,
+      "xversex": 15.1
+    },
+    {
+      "id": 2836,
+      "difficulty": 3,
+      "title": "エモーション・キャプチャー",
+      "xverse": 12.9,
+      "xversex": 13.0
+    },
+    {
+      "id": 2838,
+      "difficulty": 2,
+      "title": "神鳴",
+      "xverse": 14.4,
+      "xversex": 14.5
+    },
+    {
+      "id": 2841,
+      "difficulty": 3,
+      "title": "少女A",
+      "xverse": 14.2,
+      "xversex": 14.3
+    },
+    {
+      "id": 2842,
+      "difficulty": 2,
+      "title": "え？あぁ、そう。- 10th Anniversary Edition -",
+      "xverse": 9.5,
+      "xversex": 10.2
+    },
+    {
+      "id": 2843,
+      "difficulty": 3,
+      "title": "ノーライ",
+      "xverse": 14.7,
+      "xversex": 14.5
+    },
+    {
+      "id": 2844,
+      "difficulty": 3,
+      "title": "あの日、あの部屋で、あったこと",
+      "xverse": 15.1,
+      "xversex": 15.0
+    },
+    {
+      "id": 2845,
+      "difficulty": 3,
+      "title": "Star Saveler",
+      "xverse": 14.3,
+      "xversex": 14.4
+    },
+    {
+      "id": 2848,
+      "difficulty": 3,
+      "title": "アージェントシンメトリー",
+      "xverse": 14.4,
+      "xversex": 14.2
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "checkedAt": "2026-12-03T15:17:15.373Z",
+  "workerVersionId": "852d679e-f992-4613-92a8-07183ff73344",
+  "checks": {
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "body": {
+        "version": "v201",
+        "date": "2026-12-03",
+        "baseline": "v200",
+        "appRevision": "9670321e62f18a68",
+        "cssRevision": "2cceea78486b063d",
+        "themeBootRevision": "2edcd9b320c87b7c",
+        "themeCssRevs": {
+          "luminous": "58896066cecc225e",
+          "sun": "e5b2aa20885921ec",
+          "new": "4d76739d769edd33",
+          "crystal": "6ff8aee2242dd21d",
+          "amazon": "6c8457e475d29559",
+          "star": "3332fad037c2a56f",
+          "air": "57b46ba95748777b",
+          "origin": "f848994e6a51a2bb",
+          "clean": "1304f61b67d3de2a",
+          "arcade": "9d7f0ff08a32f571",
+          "mp": "2529c434615b02bb",
+          "encyclopedia": "8b9ebc73bc679e32",
+          "pcm": "366cbe5d7df76702",
+          "ch143": "dea4620472e7f543"
+        },
+        "chunkJsRevs": {
+          "pinyin": "f6c637f35fe06e1f",
+          "qqbot-render": "db4c108dbb46e8d7",
+          "arcade": "2d266cf685ad6d2f",
+          "mp": "816b5e5146588378",
+          "encyclopedia": "f4f8918c3030bc5e",
+          "stories": "83fbb5293d81c91b",
+          "ch143": "e2192088006ba7ae",
+          "insights198": "4c1ec5de05ee86bf"
+        },
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "f2e09fe27809a5e1",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "5c4c07cb37e498cb"
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "body": {
+        "version": "v201",
+        "date": "2026-12-03",
+        "baseline": "v200",
+        "appRevision": "9670321e62f18a68",
+        "cssRevision": "2cceea78486b063d",
+        "themeBootRevision": "2edcd9b320c87b7c",
+        "themeCssRevs": {
+          "luminous": "58896066cecc225e",
+          "sun": "e5b2aa20885921ec",
+          "new": "4d76739d769edd33",
+          "crystal": "6ff8aee2242dd21d",
+          "amazon": "6c8457e475d29559",
+          "star": "3332fad037c2a56f",
+          "air": "57b46ba95748777b",
+          "origin": "f848994e6a51a2bb",
+          "clean": "1304f61b67d3de2a",
+          "arcade": "9d7f0ff08a32f571",
+          "mp": "2529c434615b02bb",
+          "encyclopedia": "8b9ebc73bc679e32",
+          "pcm": "366cbe5d7df76702",
+          "ch143": "dea4620472e7f543"
+        },
+        "chunkJsRevs": {
+          "pinyin": "f6c637f35fe06e1f",
+          "qqbot-render": "db4c108dbb46e8d7",
+          "arcade": "2d266cf685ad6d2f",
+          "mp": "816b5e5146588378",
+          "encyclopedia": "f4f8918c3030bc5e",
+          "stories": "83fbb5293d81c91b",
+          "ch143": "e2192088006ba7ae",
+          "insights198": "4c1ec5de05ee86bf"
+        },
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "f2e09fe27809a5e1",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "5c4c07cb37e498cb"
+      }
+    },
+    "https://deepchuni.xyz/": {
+      "status": 200,
+      "hasClassic8Tabs": true,
+      "hasPillarSubnav": false,
+      "hasStudioPage": false
+    },
+    "https://deepchuni.xyz/chunks/insights198.js": {
+      "status": 200,
+      "hasUnchoke": false,
+      "hasCodeJargon": true
+    }
+  }
+}

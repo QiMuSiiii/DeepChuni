@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-11-24T00:01:04.9873427+08:00",
+  "deployment": "5ea6720d-57af-4e2f-a0cc-4e9f7f6913e9",
+  "checks": [
+    {
+      "url": "https://deepchuni.xyz",
+      "version": "v133",
+      "challengeVerified": true
+    },
+    {
+      "url": "https://deepchuni.qimusi.workers.dev",
+      "version": "v133",
+      "challengeVerified": true
+    }
+  ],
+  "qqConsole": {
+    "groupCommands": 10,
+    "privateCommands": 10,
+    "privateMenus": 5,
+    "persistedSubscriptions": [
+      "GROUP_AT_MESSAGE_CREATE",
+      "C2C_MESSAGE_CREATE"
+    ],
+    "status": "online"
+  }
+}

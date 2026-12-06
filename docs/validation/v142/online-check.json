@@ -1,0 +1,1002 @@
+{
+  "status": "PASS",
+  "version": "v142",
+  "checkedAt": "2026-11-25T14:44:49.329+08:00",
+  "workerVersionId": "be102377-ee2d-43ce-b934-045f4f1b6742",
+  "previousWorkerVersionId": "fcf905c9-9867-46a6-9f4c-576568a08a78",
+  "runtimeSHA256": "b46a3d77f847f005876681e8f21e98b9e4d04dd27a27c34035f1164181a74c91",
+  "d1Migration": "0015_cf_cost_opt142.sql",
+  "d1Bookmark": "000005c9-00000035-0000512e-ae501ac40c992df80985d68e630b9397",
+  "readOnlyVerified": true,
+  "mutatingRequests": 0,
+  "buildMetadata": {
+    "consistent": true,
+    "primary": {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "cacheControl": "no-store",
+      "version": "v142",
+      "date": "2026-11-25",
+      "baseline": "v141",
+      "appRevision": "9a6d1303de83d9ee",
+      "cssRevision": "ba8692aa7a8cfff5",
+      "storyRevision": "5a1a3945a93bd16b",
+      "interfaceRevision": "1c5fe3c410ca4366"
+    },
+    "workers": {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 200,
+      "cacheControl": "no-store",
+      "version": "v142",
+      "date": "2026-11-25",
+      "baseline": "v141",
+      "appRevision": "9a6d1303de83d9ee",
+      "cssRevision": "ba8692aa7a8cfff5",
+      "storyRevision": "5a1a3945a93bd16b",
+      "interfaceRevision": "1c5fe3c410ca4366"
+    }
+  },
+  "healthz": {
+    "url": "https://deepchuni.xyz/healthz",
+    "status": 200,
+    "contentType": "application/json",
+    "body": "{\"status\":\"ok\"}"
+  },
+  "themeAssets30": {
+    "total": 30,
+    "allHttp200": true,
+    "allWebp": true,
+    "minBytes": 16600,
+    "maxBytes": 414922,
+    "items": [
+      {
+        "key": "art-luminous-pc",
+        "url": "https://deepchuni.xyz/theme/art-luminous-pc",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 25674
+      },
+      {
+        "key": "art-luminous-mobile",
+        "url": "https://deepchuni.xyz/theme/art-luminous-mobile",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 16600
+      },
+      {
+        "key": "art-luminous-layer1",
+        "url": "https://deepchuni.xyz/theme/art-luminous-layer1",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 115176
+      },
+      {
+        "key": "art-luminous-layer2",
+        "url": "https://deepchuni.xyz/theme/art-luminous-layer2",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 53302
+      },
+      {
+        "key": "art-luminous-logo",
+        "url": "https://deepchuni.xyz/theme/art-luminous-logo",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 27438
+      },
+      {
+        "key": "art-sun-pc",
+        "url": "https://deepchuni.xyz/theme/art-sun-pc",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 58794
+      },
+      {
+        "key": "art-sun-mobile",
+        "url": "https://deepchuni.xyz/theme/art-sun-mobile",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 19020
+      },
+      {
+        "key": "art-sun-layer1",
+        "url": "https://deepchuni.xyz/theme/art-sun-layer1",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 414922
+      },
+      {
+        "key": "art-sun-layer2",
+        "url": "https://deepchuni.xyz/theme/art-sun-layer2",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 124288
+      },
+      {
+        "key": "art-sun-logo",
+        "url": "https://deepchuni.xyz/theme/art-sun-logo",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 82412
+      },
+      {
+        "key": "art-new-pc",
+        "url": "https://deepchuni.xyz/theme/art-new-pc",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 35034
+      },
+      {
+        "key": "art-new-mobile",
+        "url": "https://deepchuni.xyz/theme/art-new-mobile",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 19418
+      },
+      {
+        "key": "art-new-layer1",
+        "url": "https://deepchuni.xyz/theme/art-new-layer1",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 67598
+      },
+      {
+        "key": "art-new-layer2",
+        "url": "https://deepchuni.xyz/theme/art-new-layer2",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 29866
+      },
+      {
+        "key": "art-new-logo",
+        "url": "https://deepchuni.xyz/theme/art-new-logo",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 27728
+      },
+      {
+        "key": "art-crystal-pc",
+        "url": "https://deepchuni.xyz/theme/art-crystal-pc",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 144268
+      },
+      {
+        "key": "art-crystal-mobile",
+        "url": "https://deepchuni.xyz/theme/art-crystal-mobile",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 40624
+      },
+      {
+        "key": "art-crystal-layer1",
+        "url": "https://deepchuni.xyz/theme/art-crystal-layer1",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 71420
+      },
+      {
+        "key": "art-crystal-layer2",
+        "url": "https://deepchuni.xyz/theme/art-crystal-layer2",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 112366
+      },
+      {
+        "key": "art-crystal-logo",
+        "url": "https://deepchuni.xyz/theme/art-crystal-logo",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 53232
+      },
+      {
+        "key": "art-amazon-pc",
+        "url": "https://deepchuni.xyz/theme/art-amazon-pc",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 75690
+      },
+      {
+        "key": "art-amazon-mobile",
+        "url": "https://deepchuni.xyz/theme/art-amazon-mobile",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 31302
+      },
+      {
+        "key": "art-amazon-layer1",
+        "url": "https://deepchuni.xyz/theme/art-amazon-layer1",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 88854
+      },
+      {
+        "key": "art-amazon-layer2",
+        "url": "https://deepchuni.xyz/theme/art-amazon-layer2",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 130430
+      },
+      {
+        "key": "art-amazon-logo",
+        "url": "https://deepchuni.xyz/theme/art-amazon-logo",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 31002
+      },
+      {
+        "key": "art-star-pc",
+        "url": "https://deepchuni.xyz/theme/art-star-pc",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 99248
+      },
+      {
+        "key": "art-star-mobile",
+        "url": "https://deepchuni.xyz/theme/art-star-mobile",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 38888
+      },
+      {
+        "key": "art-star-layer1",
+        "url": "https://deepchuni.xyz/theme/art-star-layer1",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 75632
+      },
+      {
+        "key": "art-star-layer2",
+        "url": "https://deepchuni.xyz/theme/art-star-layer2",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 56206
+      },
+      {
+        "key": "art-star-logo",
+        "url": "https://deepchuni.xyz/theme/art-star-logo",
+        "status": 200,
+        "contentType": "image/webp",
+        "cacheControl": "public,max-age=604800",
+        "bytes": 24872
+      }
+    ]
+  },
+  "apiChecks": {
+    "historicalCatalogs": [
+      {
+        "url": "https://deepchuni.xyz/api/catalog/query?region=jp&constantVersion=14500",
+        "region": "jp",
+        "constantVersion": 14500,
+        "status": 200,
+        "expectedSongs": 803,
+        "actualSongs": 803,
+        "meta": {
+          "version": 14500,
+          "constantVersion": 14500,
+          "region": "日服历史档案"
+        }
+      },
+      {
+        "url": "https://deepchuni.xyz/api/catalog/query?region=jp&constantVersion=13500",
+        "region": "jp",
+        "constantVersion": 13500,
+        "status": 200,
+        "expectedSongs": 662,
+        "actualSongs": 662,
+        "meta": {
+          "version": 13500,
+          "constantVersion": 13500,
+          "region": "日服历史档案"
+        }
+      },
+      {
+        "url": "https://deepchuni.xyz/api/catalog/query?region=jp&constantVersion=12500",
+        "region": "jp",
+        "constantVersion": 12500,
+        "status": 200,
+        "expectedSongs": 520,
+        "actualSongs": 520,
+        "meta": {
+          "version": 12500,
+          "constantVersion": 12500,
+          "region": "日服历史档案"
+        }
+      }
+    ],
+    "songLeaderboard": {
+      "url": "https://deepchuni.xyz/api/leaderboard?type=song",
+      "status": 200,
+      "refreshTime": "00:00",
+      "refreshCadence": "daily",
+      "topLevelRefreshTime": "00:00",
+      "topLevelRefreshCadence": "daily",
+      "dayKey": "2026-11-25"
+    },
+    "qqBot": {
+      "url": "https://deepchuni.xyz/qq-bot?theme=star",
+      "status": 200,
+      "hasDataThemeStar": true,
+      "all9ThemeLinksPresent": true,
+      "themeLinks": {
+        "xvx": true,
+        "mate": true,
+        "luminous": true,
+        "sun": true,
+        "new": true,
+        "paradiselost": true,
+        "crystal": true,
+        "amazon": true,
+        "star": true
+      }
+    }
+  },
+  "browserChecks": {
+    "mobile390": {
+      "viewport": "390x844",
+      "pageErrors": 0,
+      "mutatingRequests": 0,
+      "failedSameOriginResponses": [],
+      "themeSelectOrder": [
+        "auto",
+        "xvx",
+        "mate",
+        "luminous",
+        "sun",
+        "new",
+        "paradiselost",
+        "crystal",
+        "amazon",
+        "star"
+      ],
+      "all9ThemesPassed": true,
+      "themes": {
+        "xvx": {
+          "appliedTheme": "xvx",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-xvx-logo",
+            "complete": true,
+            "naturalWidth": 467,
+            "naturalHeight": 241
+          },
+          "footerLogo": {
+            "src": "/theme/art-xvx-logo",
+            "complete": true,
+            "naturalWidth": 467,
+            "naturalHeight": 241
+          }
+        },
+        "mate": {
+          "appliedTheme": "mate",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-mate-logo",
+            "complete": true,
+            "naturalWidth": 459,
+            "naturalHeight": 199
+          },
+          "footerLogo": {
+            "src": "/theme/art-mate-logo",
+            "complete": true,
+            "naturalWidth": 459,
+            "naturalHeight": 199
+          }
+        },
+        "luminous": {
+          "appliedTheme": "luminous",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-luminous-logo",
+            "complete": true,
+            "naturalWidth": 460,
+            "naturalHeight": 233
+          },
+          "footerLogo": {
+            "src": "/theme/art-luminous-logo",
+            "complete": true,
+            "naturalWidth": 460,
+            "naturalHeight": 233
+          }
+        },
+        "sun": {
+          "appliedTheme": "sun",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-sun-logo",
+            "complete": true,
+            "naturalWidth": 768,
+            "naturalHeight": 570
+          },
+          "footerLogo": {
+            "src": "/theme/art-sun-logo",
+            "complete": true,
+            "naturalWidth": 768,
+            "naturalHeight": 570
+          }
+        },
+        "new": {
+          "appliedTheme": "new",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-new-logo",
+            "complete": true,
+            "naturalWidth": 510,
+            "naturalHeight": 228
+          },
+          "footerLogo": {
+            "src": "/theme/art-new-logo",
+            "complete": true,
+            "naturalWidth": 510,
+            "naturalHeight": 228
+          }
+        },
+        "paradiselost": {
+          "appliedTheme": "paradiselost",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-paradiselost-logo",
+            "complete": true,
+            "naturalWidth": 482,
+            "naturalHeight": 272
+          },
+          "footerLogo": {
+            "src": "/theme/art-paradiselost-logo",
+            "complete": true,
+            "naturalWidth": 482,
+            "naturalHeight": 272
+          }
+        },
+        "crystal": {
+          "appliedTheme": "crystal",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-crystal-logo",
+            "complete": true,
+            "naturalWidth": 580,
+            "naturalHeight": 394
+          },
+          "footerLogo": {
+            "src": "/theme/art-crystal-logo",
+            "complete": true,
+            "naturalWidth": 580,
+            "naturalHeight": 394
+          }
+        },
+        "amazon": {
+          "appliedTheme": "amazon",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-amazon-logo",
+            "complete": true,
+            "naturalWidth": 432,
+            "naturalHeight": 171
+          },
+          "footerLogo": {
+            "src": "/theme/art-amazon-logo",
+            "complete": true,
+            "naturalWidth": 432,
+            "naturalHeight": 171
+          }
+        },
+        "star": {
+          "appliedTheme": "star",
+          "scrollWidth": 390,
+          "innerWidth": 390,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-star-logo",
+            "complete": true,
+            "naturalWidth": 346,
+            "naturalHeight": 158
+          },
+          "footerLogo": {
+            "src": "/theme/art-star-logo",
+            "complete": true,
+            "naturalWidth": 346,
+            "naturalHeight": 158
+          }
+        }
+      },
+      "xvxChecks": {
+        "appliedTheme": "xvx",
+        "overviewMainBarHeight": 24,
+        "overviewRank": {
+          "cols": 3,
+          "cellCount": 6,
+          "hasSPlus": false,
+          "spans": [
+            {
+              "idx": 0,
+              "isEmpty": false,
+              "text": "1369",
+              "top": 806.92,
+              "left": 38,
+              "width": 100.66,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_sssp",
+              "imgAlt": "SSS+"
+            },
+            {
+              "idx": 1,
+              "isEmpty": false,
+              "text": "45",
+              "top": 806.92,
+              "left": 144.66,
+              "width": 100.67,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_sss",
+              "imgAlt": "SSS"
+            },
+            {
+              "idx": 2,
+              "isEmpty": false,
+              "text": "0",
+              "top": 806.92,
+              "left": 251.33,
+              "width": 100.66,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_ssp",
+              "imgAlt": "SS+"
+            },
+            {
+              "idx": 3,
+              "isEmpty": false,
+              "text": "0",
+              "top": 865.77,
+              "left": 38,
+              "width": 100.66,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_ss",
+              "imgAlt": "SS"
+            },
+            {
+              "idx": 4,
+              "isEmpty": false,
+              "text": "0",
+              "top": 865.77,
+              "left": 144.66,
+              "width": 100.67,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_s",
+              "imgAlt": "S"
+            },
+            {
+              "idx": 5,
+              "isEmpty": true,
+              "text": "未达 S / 未游玩0",
+              "top": 866.77,
+              "left": 251.33,
+              "width": 100.66,
+              "height": 50.84,
+              "imgSrc": null,
+              "imgAlt": null
+            }
+          ],
+          "rowCount": 2,
+          "rowItemCounts": [
+            3,
+            3
+          ]
+        },
+        "firstFolderRank": {
+          "cols": 3,
+          "cellCount": 6,
+          "hasSPlus": false,
+          "spans": [
+            {
+              "idx": 0,
+              "isEmpty": false,
+              "text": "24",
+              "top": 1497.14,
+              "left": 37,
+              "width": 101.33,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_sssp",
+              "imgAlt": "SSS+"
+            },
+            {
+              "idx": 1,
+              "isEmpty": false,
+              "text": "0",
+              "top": 1497.14,
+              "left": 144.33,
+              "width": 101.33,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_sss",
+              "imgAlt": "SSS"
+            },
+            {
+              "idx": 2,
+              "isEmpty": false,
+              "text": "0",
+              "top": 1497.14,
+              "left": 251.66,
+              "width": 101.34,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_ssp",
+              "imgAlt": "SS+"
+            },
+            {
+              "idx": 3,
+              "isEmpty": false,
+              "text": "0",
+              "top": 1555.98,
+              "left": 37,
+              "width": 101.33,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_ss",
+              "imgAlt": "SS"
+            },
+            {
+              "idx": 4,
+              "isEmpty": false,
+              "text": "0",
+              "top": 1555.98,
+              "left": 144.33,
+              "width": 101.33,
+              "height": 52.84,
+              "imgSrc": "/asset/music_rank_s",
+              "imgAlt": "S"
+            },
+            {
+              "idx": 5,
+              "isEmpty": true,
+              "text": "未达 S / 未游玩0",
+              "top": 1556.98,
+              "left": 251.66,
+              "width": 101.34,
+              "height": 50.84,
+              "imgSrc": null,
+              "imgAlt": null
+            }
+          ],
+          "rowCount": 2,
+          "rowItemCounts": [
+            3,
+            3
+          ]
+        },
+        "worldsEndFilter": {
+          "exists": true,
+          "defaultChecked": false,
+          "labelText": "WORLD'S END"
+        }
+      }
+    },
+    "desktop1440": {
+      "viewport": "1440x900",
+      "pageErrors": 0,
+      "mutatingRequests": 0,
+      "failedSameOriginResponses": [],
+      "themeSelectOrder": [
+        "auto",
+        "xvx",
+        "mate",
+        "luminous",
+        "sun",
+        "new",
+        "paradiselost",
+        "crystal",
+        "amazon",
+        "star"
+      ],
+      "all9ThemesPassed": true,
+      "themes": {
+        "xvx": {
+          "appliedTheme": "xvx",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-xvx-logo",
+            "complete": true,
+            "naturalWidth": 467,
+            "naturalHeight": 241
+          },
+          "footerLogo": {
+            "src": "/theme/art-xvx-logo",
+            "complete": true,
+            "naturalWidth": 467,
+            "naturalHeight": 241
+          }
+        },
+        "mate": {
+          "appliedTheme": "mate",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-mate-logo",
+            "complete": true,
+            "naturalWidth": 459,
+            "naturalHeight": 199
+          },
+          "footerLogo": {
+            "src": "/theme/art-mate-logo",
+            "complete": true,
+            "naturalWidth": 459,
+            "naturalHeight": 199
+          }
+        },
+        "luminous": {
+          "appliedTheme": "luminous",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-luminous-logo",
+            "complete": true,
+            "naturalWidth": 460,
+            "naturalHeight": 233
+          },
+          "footerLogo": {
+            "src": "/theme/art-luminous-logo",
+            "complete": true,
+            "naturalWidth": 460,
+            "naturalHeight": 233
+          }
+        },
+        "sun": {
+          "appliedTheme": "sun",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-sun-logo",
+            "complete": true,
+            "naturalWidth": 768,
+            "naturalHeight": 570
+          },
+          "footerLogo": {
+            "src": "/theme/art-sun-logo",
+            "complete": true,
+            "naturalWidth": 768,
+            "naturalHeight": 570
+          }
+        },
+        "new": {
+          "appliedTheme": "new",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-new-logo",
+            "complete": true,
+            "naturalWidth": 510,
+            "naturalHeight": 228
+          },
+          "footerLogo": {
+            "src": "/theme/art-new-logo",
+            "complete": true,
+            "naturalWidth": 510,
+            "naturalHeight": 228
+          }
+        },
+        "paradiselost": {
+          "appliedTheme": "paradiselost",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-paradiselost-logo",
+            "complete": true,
+            "naturalWidth": 482,
+            "naturalHeight": 272
+          },
+          "footerLogo": {
+            "src": "/theme/art-paradiselost-logo",
+            "complete": true,
+            "naturalWidth": 482,
+            "naturalHeight": 272
+          }
+        },
+        "crystal": {
+          "appliedTheme": "crystal",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-crystal-logo",
+            "complete": true,
+            "naturalWidth": 580,
+            "naturalHeight": 394
+          },
+          "footerLogo": {
+            "src": "/theme/art-crystal-logo",
+            "complete": true,
+            "naturalWidth": 580,
+            "naturalHeight": 394
+          }
+        },
+        "amazon": {
+          "appliedTheme": "amazon",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-amazon-logo",
+            "complete": true,
+            "naturalWidth": 432,
+            "naturalHeight": 171
+          },
+          "footerLogo": {
+            "src": "/theme/art-amazon-logo",
+            "complete": true,
+            "naturalWidth": 432,
+            "naturalHeight": 171
+          }
+        },
+        "star": {
+          "appliedTheme": "star",
+          "scrollWidth": 1440,
+          "innerWidth": 1440,
+          "overflow": 0,
+          "brandLogo": {
+            "src": "/theme/art-star-logo",
+            "complete": true,
+            "naturalWidth": 346,
+            "naturalHeight": 158
+          },
+          "footerLogo": {
+            "src": "/theme/art-star-logo",
+            "complete": true,
+            "naturalWidth": 346,
+            "naturalHeight": 158
+          }
+        }
+      },
+      "storyArchiveLayout": {
+        "rosterRight": 463,
+        "contentLeft": 477,
+        "overviewRight": 452,
+        "rosterOverlapCheckPassed": true,
+        "minItemHeight": 54,
+        "itemsChecked": 5,
+        "items": [
+          {
+            "label": "荒场流子",
+            "height": 54,
+            "right": 450,
+            "badgeText": "11 话"
+          },
+          {
+            "label": "诺伦",
+            "height": 54,
+            "right": 450,
+            "badgeText": "11 话"
+          },
+          {
+            "label": "常世之早月",
+            "height": 54,
+            "right": 450,
+            "badgeText": "11 话"
+          },
+          {
+            "label": "魔法星☆莉莉",
+            "height": 54,
+            "right": 450,
+            "badgeText": "11 话"
+          },
+          {
+            "label": "棚町 健吾",
+            "height": 54,
+            "right": 450,
+            "badgeText": "11 话"
+          }
+        ]
+      },
+      "collectionSubtabs": {
+        "maxLeftDeltaPx": 0,
+        "maxTopDeltaPx": 0,
+        "coords": [
+          {
+            "key": "trophies",
+            "label": "版本称号",
+            "left": 439.66,
+            "top": 290.36,
+            "width": 358,
+            "height": 46
+          },
+          {
+            "key": "courses",
+            "label": "段位进度",
+            "left": 439.66,
+            "top": 290.36,
+            "width": 358,
+            "height": 46
+          },
+          {
+            "key": "maps",
+            "label": "地图奖励",
+            "left": 439.66,
+            "top": 290.36,
+            "width": 358,
+            "height": 46
+          },
+          {
+            "key": "characters",
+            "label": "我的角色",
+            "left": 439.66,
+            "top": 290.36,
+            "width": 358,
+            "height": 46
+          }
+        ]
+      },
+      "trophySortAlignment": {
+        "buttonText": "↓ 降序",
+        "selectRect": {
+          "left": 353,
+          "right": 533,
+          "top": 594.23,
+          "height": 38
+        },
+        "sortRect": {
+          "left": 543,
+          "right": 625,
+          "top": 594.23,
+          "height": 38
+        },
+        "gapPx": 10,
+        "topDiffPx": 0
+      },
+      "toolboxDialog": {
+        "open": true,
+        "gridDisplay": "grid",
+        "gridTemplateColumns": "206px 206px 206px",
+        "cols": 3,
+        "itemCount": 16,
+        "scrollWidth": 678,
+        "clientWidth": 678,
+        "overflow": 0
+      }
+    }
+  },
+  "totalPageErrors": 0
+}

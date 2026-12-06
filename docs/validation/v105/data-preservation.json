@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-16T19:43:00Z",
+  "database": "deepchuni-v71",
+  "migrationApplied": "deploy/cloudflare/migrations/0008_v105.sql",
+  "preMigrationBookmark": "00000232-00000000-00005125-f9506f429515e1e1060acc4f20bc0ac7",
+  "postMigrationBookmark": "0000023b-00000008-00005125-c314b091c044095ab6054a051d8b357f",
+  "before": {
+    "users": 234,
+    "sources": 229,
+    "samples": 26,
+    "sample_charts": 34999,
+    "feedbacks": 9,
+    "feedback_comments": 2
+  },
+  "after": {
+    "users": 235,
+    "sources": 230,
+    "samples": 26,
+    "sample_charts": 34999,
+    "feedbacks": 9,
+    "feedback_comments": 3,
+    "user_todos": 0,
+    "sample_eligible_sources": 222,
+    "sample_ineligible_sources": 7
+  },
+  "originalUsersPreserved": 234,
+  "originalSourcesPreserved": 229,
+  "naturalGrowthDuringPublish": {
+    "users": 1,
+    "sources": 1,
+    "feedback_comments": 1
+  },
+  "noUserContentOrImageWrites": true,
+  "privateRecoveryPointSaved": true
+}

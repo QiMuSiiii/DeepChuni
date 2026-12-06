@@ -1,0 +1,65 @@
+{
+  "version": "v195",
+  "checkedAt": "2026-12-03T06:12:48.470Z",
+  "workerVersionId": "f5d7163c-ab52-4c90-b689-458269880c1b",
+  "rollbackVersionId": "82371c45-754d-4868-937e-bd820c4d7efe",
+  "runtimeSha256": "bcf9d394ac10d787a36f7a8b99ad838083bf5edc49d093764d3b615b73823cac",
+  "databaseMigration": "none",
+  "results": {
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "ms": 634,
+      "contentType": "application/json; charset=utf-8",
+      "json": {
+        "version": "v195",
+        "date": "2026-12-03",
+        "baseline": "v194",
+        "appRevision": "a843dc3dd55fd1a8",
+        "cssRevision": "775dabfece6d4ed9",
+        "themeBootRevision": "4d9f6ed57fb29e23",
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "f2e09fe27809a5e1",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "a2680977179a54ef"
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "ms": 717,
+      "contentType": "application/json; charset=utf-8",
+      "json": {
+        "version": "v195",
+        "date": "2026-12-03",
+        "baseline": "v194",
+        "appRevision": "a843dc3dd55fd1a8",
+        "cssRevision": "775dabfece6d4ed9",
+        "themeBootRevision": "4d9f6ed57fb29e23",
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "f2e09fe27809a5e1",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "a2680977179a54ef"
+      }
+    },
+    "https://deepchuni.xyz/healthz": {
+      "status": 200,
+      "ms": 97,
+      "contentType": "application/json",
+      "json": {
+        "status": "ok"
+      }
+    },
+    "https://deepchuni.xyz/qq-bot": {
+      "status": 200,
+      "ms": 98,
+      "contentType": "text/html; charset=utf-8",
+      "bytes": 16581,
+      "hasNoAtNotice195": true
+    }
+  }
+}

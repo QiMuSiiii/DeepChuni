@@ -1,0 +1,25 @@
+{
+  "paradiseIds": {
+    "Help me, ERINNNNNN!!": 97,
+    "This game": 314,
+    "ぶいえす!!らいばる!!": 312,
+    "Love your enemies": 584,
+    "TRIGGER": 759,
+    "TREAT OR TREAT?": 758,
+    "NEVER SURRENDER": 789,
+    "WORLD'S END": 779
+  },
+  "bookTitleAliases": {
+    "だじゃれくりえいしょん": "だじゃれくりえぃしょん",
+    "DAZZLING♡SEAZON": "DAZZLING♡SEASON"
+  },
+  "chartObservations": [
+    {
+      "version": 21500,
+      "difficulty": 2,
+      "constants": {"Ignition": 10.9, "GRÄNDIR": 10.5},
+      "source": "https://otoge-s-star.hatenablog.com/entry/2023/12/17/025814"
+    }
+  ],
+  "evidence": "The 2022-03-31 SEGA NEW JSON has the same title and artist as the 2021-10-23 SEGA PARADISE LOST JSON under these canonical IDs. Some records in modern deletion metadata encode the last edition instead of the original debut. The two Worlds End songs have distinct artists and IDs. The SUN author workbook's April new-chart tab corroborates the alternative kana in the level tab."
+}

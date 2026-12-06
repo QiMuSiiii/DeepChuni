@@ -1,0 +1,86 @@
+{
+  "version": "v146",
+  "checkedAt": "2026-11-25T14:21:45.352Z",
+  "workerVersionId": "f70cadfa-9b0b-40c1-b46c-851a857189cc",
+  "rollbackVersionId": "f70f11cd-215d-40d6-9c9e-23f8e926f2cc",
+  "httpChecks": {
+    "https://deepchuni.xyz": {
+      "build": {
+        "version": "v146",
+        "date": "2026-11-25",
+        "baseline": "v145",
+        "appRevision": "6b2489abff72d714",
+        "cssRevision": "b93ed83cb295cc62",
+        "storyRevision": "5a1a3945a93bd16b",
+        "interfaceRevision": "960ff91cb0bed9a5"
+      },
+      "healthz": {
+        "status": "ok"
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "build": {
+        "version": "v146",
+        "date": "2026-11-25",
+        "baseline": "v145",
+        "appRevision": "6b2489abff72d714",
+        "cssRevision": "b93ed83cb295cc62",
+        "storyRevision": "5a1a3945a93bd16b",
+        "interfaceRevision": "960ff91cb0bed9a5"
+      },
+      "healthz": {
+        "status": "ok"
+      }
+    }
+  },
+  "browserChecks": {
+    "desktop1440": {
+      "allRecState": {
+        "invCount": 3,
+        "btnText": "低难度 OP 更高 (3)",
+        "overflowAll": 0
+      },
+      "altOn": {
+        "checked": true,
+        "pressed": "true",
+        "listLen": 6
+      },
+      "altOff": false,
+      "b50CustomCheck": {
+        "srHidden": true,
+        "srDisplay": "none",
+        "presetExists": true,
+        "overflowB50": 0,
+        "customModel": {
+          "rating": 16.266,
+          "profileRating": 17.3716,
+          "profileRatingLabel": "自定义分表 RATING",
+          "ratingLabel": "虹",
+          "selectedMean": 16.266
+        },
+        "mixed30Model": {
+          "rating": 17.686666666666667,
+          "profileRating": 17.3716,
+          "profileRatingLabel": "混合分表 RATING",
+          "selectedMean": 17.686666666666667
+        },
+        "officialModel": {
+          "rating": 17.3716,
+          "profileRatingLabel": "国服主页 RATING"
+        }
+      }
+    },
+    "mobile390": {
+      "overflowX": 0,
+      "btnVisible": true,
+      "btnRect": {
+        "x": 251,
+        "y": 1192,
+        "w": 129,
+        "h": 36
+      }
+    }
+  },
+  "errors": [],
+  "status": "PASS"
+}

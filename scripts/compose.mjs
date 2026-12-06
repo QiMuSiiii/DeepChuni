@@ -1,0 +1,150 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const root=new URL('../',import.meta.url);
+const readSrc=name=>readFile(new URL('src/'+name,root),'utf8');
+let page=await readSrc('page.html');
+const cssFiles=[
+ 'base.css','progress.css','xverse.css','pearl.css','record.css','footer.css','features.css','refactor.css',
+ 'player-polish.css','upgrade16.css','upgrade17.css','upgrade18.css','upgrade22.css','evolution.css',
+ 'avatars.css','progress-motion.css','theory.css','possession.css','interface67.css','interface68.css',
+ 'interface69.css','interface70.css','interface71.css','social100.css','interface76.css','interface79.css',
+ 'interface80.css','interface81.css','interface82.css','interface83.css','interface84.css','interface85.css',
+ 'interface86.css','interface87.css','interface88.css','interface89.css','interface90.css','interface91.css',
+ 'interface93.css','interface95.css','interface96.css','interface99.css','social101.css','performance101.css',
+ 'interface102.css','performance104.css','features105.css','features107.css','design-system114.css','overhaul139.css','arcade-hud141.css',
+ 'unslop155.css','core-polish198.css','polish164.css','theme-xvx203.css','field-visibility.css'
+];
+const splitCssMap198={
+ luminous:'theme-luminous142.css',
+ sun:'theme-sun142.css',
+ new:'theme-new142.css',
+ crystal:'theme-crystal142.css',
+ amazon:'theme-amazon142.css',
+ star:'theme-star142.css',
+ air:'theme-air164.css',
+ origin:'theme-origin164.css',
+ clean:'clean-ui174.css',
+ arcade:'arcade-hud151.css',
+ mp:'mp-rooms189.css',
+ encyclopedia:'encyclopedia158.css',
+ pcm:'profile-card-maker.css',
+ ch143:'constant-history143.css'
+};
+const compactCss198=s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s*\n\s*/g,'\n').replace(/\n{2,}/g,'\n').trim();
+const css=compactCss198((await Promise.all(cssFiles.map(readSrc))).join('\n'));
+const splitCssBuilt198={};
+const themeCssRevs={};
+for(const [name,file] of Object.entries(splitCssMap198)){
+ const raw=compactCss198(await readSrc(file));
+ splitCssBuilt198[name]=raw;
+ themeCssRevs[name]=createHash('sha256').update(raw).digest('hex').slice(0,16);
+}
+const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
+let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+('const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js'))+'\n'+(await readSrc('csv-import.js'))+'\n'+(await readSrc('json-import.js'))+'\n'+(await readSrc('import-review.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('share-export.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+await readSrc('tools67.js')+'\n'+await readSrc('random68.js')+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+// A changed calculation bundle must never reuse an old script URL.
+app+='\n'+await readSrc('migration73.js');
+app+='\n'+await readSrc('wishes96.js');
+app+='\n'+await readSrc('lxns79.js');
+app+='\n'+await readSrc('performance84.js');
+app+='\n'+await readSrc('performance85.js');
+app+='\n'+await readSrc('level-export99.js');
+app+='\n'+await readSrc('interface87.js');
+app+='\n'+await readSrc('motion89.js');
+app+='\n'+await readSrc('character-rank112.js');
+app+='\n'+await readSrc('tools91.js');
+app+='\n'+await readSrc('account93.js');
+app+='\n'+await readSrc('account95.js');
+app+='\n'+await readSrc('visits97.js');
+for(const file of ['social-media100.js','social-shared100.js','social100.js'])app+='\n'+await readSrc(file);
+app+='\n'+await readSrc('performance101.js');
+app+='\n'+await readSrc('op-contribution101.js');
+app+='\n'+await readSrc('interface102.js');
+app+='\n'+await readSrc('perf-cache105.js');
+app+='\n'+await readSrc('features105.js');
+app+='\n'+await readSrc('features107.js');
+app+='\n'+await readSrc('profile-card-art.js');
+app+='\n'+await readSrc('profile-card-maker.js');
+app+='\n'+await readSrc('arcade-core151.js');
+app+='\n'+await readSrc('chunk-loader198.js');
+app+='\n'+await readSrc('clean-ui174.js');
+const chunkJsDefs198={
+ pinyin:['vendor/pinyin-pro-3.27.0.js'],
+ 'qqbot-render':['qqbot-render150.js'],
+ arcade:['chart-viewer151.js','games-chartle151.js','games-guess151.js','tierlist-bingo151.js'],
+ mp:['mp-rooms189.js'],
+ encyclopedia:['encyclopedia158.js'],
+ stories:['story-archive139.js'],
+ ch143:['constant-history143.js'],
+ insights198:['insights198.js']
+};
+const chunkJsBuilt198={};
+const chunkJsRevs={};
+for(const [name,files] of Object.entries(chunkJsDefs198)){
+ const code=(await Promise.all(files.map(readSrc))).join('\n');
+ chunkJsBuilt198[name]=code;
+ chunkJsRevs[name]=createHash('sha256').update(code).digest('hex').slice(0,16);
+}
+const storyRaw139=await readSrc('chunithm-stories139.json');
+const storyRevision=createHash('sha256').update(storyRaw139).digest('hex').slice(0,16);
+const sdvxinRaw151=await readSrc('sdvxin-charts151.json');
+const sdvxinRevision=createHash('sha256').update(sdvxinRaw151).digest('hex').slice(0,16);
+const chartleRaw151=await readSrc('chartle-slices151.json');
+const chartleRevision=createHash('sha256').update(chartleRaw151).digest('hex').slice(0,16);
+let chartleCropsRaw152='{"version":1,"charts":{}}';
+try{chartleCropsRaw152=await readSrc('chartle-crops151.json');}catch{}
+const chartleCropsRevision=createHash('sha256').update(chartleCropsRaw152).digest('hex').slice(0,16);
+let trophyGuideRaw158='{"v":1,"items":[]}';
+try{trophyGuideRaw158=await readSrc('trophy-guide158.json');}catch{}
+const trophyGuideRevision=createHash('sha256').update(trophyGuideRaw158).digest('hex').slice(0,16);
+let songIntelRaw158='{"index":{"v":1,"items":[]},"chunks":{}}';
+try{songIntelRaw158=await readSrc('song-intel158.json');}catch{}
+const songIntelRevision=createHash('sha256').update(songIntelRaw158).digest('hex').slice(0,16);
+const themeBootRaw181=await readSrc('theme-boot181.js');
+const themeBootRevision=createHash('sha256').update(themeBootRaw181).digest('hex').slice(0,16);
+app='const CLIENT_ASSET_REVS141='+JSON.stringify({story:storyRevision,sdvxin:sdvxinRevision,chartle:chartleRevision,chartleCrops:chartleCropsRevision,trophyGuide:trophyGuideRevision,songIntel:songIntelRevision,themeBoot:themeBootRevision,themeCss:themeCssRevs,chunks:chunkJsRevs})+';\n'+app;
+const appRevision=createHash('sha256').update(app).digest('hex').slice(0,16);
+const cssRevision=createHash('sha256').update(css).digest('hex').slice(0,16);
+page=page.replace(/\/app\.js\?v=[^"\s]+/,'/app.js?v='+appRevision);
+page=page.replace(/\/app\.css\?v=[^"\s]+/,'/app.css?v='+cssRevision);
+page=page.replace(/\/theme-boot\.js\?v=[^"\s]+/,'/theme-boot.js?v='+themeBootRevision);
+const release=JSON.parse(await readFile(new URL('VERSION.json',root),'utf8'));
+const buildInfo={...release,appRevision,cssRevision,themeBootRevision,themeCssRevs,chunkJsRevs,storyRevision,sdvxinRevision,chartleRevision,chartleCropsRevision,trophyGuideRevision,songIntelRevision,interfaceRevision:createHash('sha256').update(page).digest('hex').slice(0,16)};
+const jacketThumbs90=JSON.parse(await readSrc('jacket-thumbs90.json'));
+const themeManifest=JSON.parse(await readSrc('theme-assets.json'));
+const theme={};for(const [key,item] of Object.entries(themeManifest)){theme[key]={type:item.type,b64:(await readFile(new URL('src/assets/'+item.file,root))).toString('base64')}}
+let profileAssets={};try{profileAssets=JSON.parse(await readSrc('profile-assets.json'));}catch{}
+for(const [key,item]of Object.entries(profileAssets.assets||{})){theme[key]={type:item.type,b64:(await readFile(new URL('src/assets/'+item.file,root))).toString('base64')};}
+for(const [key,item]of Object.entries(profileAssets.characterFrames||{})){theme['profile-character-'+key]={type:item.type,b64:(await readFile(new URL('src/assets/'+item.file,root))).toString('base64')};}
+const mathSource=await readSrc('app.js');
+const serverMath=mathSource.slice(mathSource.indexOf('function sumOP('),mathSource.indexOf('const RATING_TIERS='));
+const trophies=JSON.parse(await readSrc('profile-trophies.json'));
+const snapshot=JSON.parse(await readSrc('catalog-24000.json'));
+const runtimeAssets=JSON.parse(await readSrc('runtime-assets.json'));
+const storyBundle139=JSON.parse(storyRaw139);
+runtimeAssets['chunithm-story-index']={type:'application/json; charset=utf-8',b64:Buffer.from(JSON.stringify(storyBundle139.index)).toString('base64')};
+for(const [shardKey,shardObj] of Object.entries(storyBundle139.shards||{})){
+ runtimeAssets['chunithm-stories-'+shardKey]={type:'application/json; charset=utf-8',b64:Buffer.from(JSON.stringify(shardObj)).toString('base64')};
+}
+runtimeAssets['sdvxin-charts151']={type:'application/json; charset=utf-8',b64:Buffer.from(sdvxinRaw151).toString('base64')};
+runtimeAssets['chartle-slices151']={type:'application/json; charset=utf-8',b64:Buffer.from(chartleRaw151).toString('base64')};
+runtimeAssets['chartle-crops151']={type:'application/json; charset=utf-8',b64:Buffer.from(chartleCropsRaw152).toString('base64')};
+runtimeAssets['trophy-guide158']={type:'application/json; charset=utf-8',b64:Buffer.from(trophyGuideRaw158).toString('base64')};
+runtimeAssets['theme-boot181']={type:'text/javascript; charset=utf-8',b64:Buffer.from(themeBootRaw181).toString('base64')};
+for(const [name,raw] of Object.entries(splitCssBuilt198)){
+ runtimeAssets['theme-css-'+name]={type:'text/css; charset=utf-8',b64:Buffer.from(raw).toString('base64')};
+}
+for(const [name,code] of Object.entries(chunkJsBuilt198)){
+ runtimeAssets['chunk-js-'+name]={type:'text/javascript; charset=utf-8',b64:Buffer.from(code).toString('base64')};
+}
+const songIntelBundle158=JSON.parse(songIntelRaw158);
+runtimeAssets['song-intel-index158']={type:'application/json; charset=utf-8',b64:Buffer.from(JSON.stringify(songIntelBundle158.index||{v:1,items:[]})).toString('base64')};
+for(const [chunkKey,chunkObj] of Object.entries(songIntelBundle158.chunks||{})){
+ runtimeAssets['song-intel-chunk158-'+chunkKey]={type:'application/json; charset=utf-8',b64:Buffer.from(JSON.stringify(chunkObj)).toString('base64')};
+}
+const coursesData=JSON.parse(await readSrc('courses.json'));
+const deletedSongsJpData=JSON.parse(await readSrc('deleted-songs-jp.json'));
+const regionAvailability164=JSON.parse(await readSrc('region-availability164.json'));
+const mapsData=JSON.parse(await readSrc('maps.json'));
+const worker='const BUILD_INFO='+JSON.stringify(buildInfo)+';\nconst HTML='+JSON.stringify(page)+';\nconst APP='+JSON.stringify(app)+';\nconst CSS='+JSON.stringify(css)+';\nconst THEME_ASSETS='+JSON.stringify(theme)+';\nconst CATALOG='+JSON.stringify(snapshot)+';\nconst ASSETS='+JSON.stringify(runtimeAssets)+';\nconst COURSES_DATA='+JSON.stringify(coursesData)+';\nconst DELETED_SONGS_JP='+JSON.stringify(deletedSongsJpData)+';\nconst REGION_AVAILABILITY164='+JSON.stringify(regionAvailability164)+';\nconst MAPS_DATA='+JSON.stringify(mapsData)+';\nconst PROFILE_TROPHIES='+JSON.stringify(trophies)+';\nconst FITTED_CONSTANTS188='+fittedConstantsRaw188+';\nconst PINYIN='+await readSrc('pinyin.json')+';\nconst BUILTIN_ALIASES='+await readSrc('aliases.json')+';\nconst CHUNIREC_SNAPSHOT='+await readSrc('chunirec-snapshot.json')+';\nconst HISTORY_SNAPSHOTS='+await readSrc('history-snapshots.json')+';\nconst JACKET_INDEX='+JSON.stringify(JSON.parse(await readSrc('jacket-index.json')))+';\nconst JACKET_THUMBS90='+JSON.stringify(jacketThumbs90)+';\nconst FISH_CHART_INDEX='+await readSrc('fish-chart-index.json')+';\nconst AVATAR_CATALOG='+await readSrc('avatar-catalog.json')+';\nconst OWNED_TROPHY_CATALOG109='+await readSrc('trophy-catalog109.json')+';\nconst CHUNISUPPORT_MAP='+await readSrc('chunisupport-map.json')+';\nconst CHUNISUPPORT_SNAPSHOT='+await readSrc('chunisupport-snapshot.json')+';\nconst CHUNISUPPORT_EXTRA221='+await readSrc('chunisupport-extra221.json')+';\nconst FITTED_DELETED_FROZEN221='+await readSrc('fitted-deleted-frozen221.json')+';\n'+await readSrc('avatar-server.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('score-server.js')+'\n'+await readSrc('fish-records77.js')+'\n'+await readSrc('fish-oauth77.js')+'\n'+await readSrc('wishes-server.js')+'\n'+serverMath+'\n'+await readSrc('domain.js')+'\n'+await readSrc('lxns79-server.js')+'\n'+await readSrc('growth79-server.js')+'\n'+await readSrc('read-cache99.js')+'\n'+await readSrc('social100-server.js')+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('trophy-server109.js')+'\n'+await readSrc('community-server109.js')+'\n'+await readSrc('chunisupport-refresh130.js')+'\n'+await readSrc('fitted-model221.js')+'\n'+await readSrc('fitted-refresh221.js')+'\n'+await readSrc('qqbot132.js')+'\n'+await readSrc('qqbot149.js')+'\n'+await readSrc('partner-api.js')+'\n'+await readSrc('mp-rooms189-server.js')+'\n'+await readSrc('constant-history143-server.js')+'\n'+await readSrc('server.js');
+await writeFile(new URL('worker/index.js',root),worker);
+await writeFile(new URL('build-info.json',root),JSON.stringify(buildInfo,null,2)+'\n');

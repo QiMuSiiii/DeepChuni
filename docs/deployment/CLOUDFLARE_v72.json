@@ -1,0 +1,22 @@
+{
+  "version": "v72",
+  "status": "succeeded",
+  "provider": "Cloudflare",
+  "url": "https://deepchuni.xyz",
+  "fallback_url": "https://deepchuni.deepchuni.example.workers.dev",
+  "worker": "deepchuni",
+  "provider_version_id": "d8a227c0-9624-47d6-b1b0-920acee6653d",
+  "database": "deepchuni-v71",
+  "database_id": "<D1_DATABASE_ID>",
+  "appRevision": "0f5cd1eaf0f824df",
+  "interfaceRevision": "a0c6d0819ff10834",
+  "runtimeSHA256": "de1cfc170eb55bc4fa6c2f4e3289821d5a90302d71497c3f50c809eec4dd4b9e",
+  "updated_at": "2026-11-12T09:28:53Z",
+  "httpRedirect": 308,
+  "productionMobileBrowserTest": "PASS; touch emulation, not physical user device",
+  "existingDatabaseAndSecretsRetained": true,
+  "databaseMigration": false,
+  "testAccountAndSourceRemoved": true,
+  "chatgpt_site": "not updated",
+  "workbuddy": "not updated"
+}

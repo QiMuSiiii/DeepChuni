@@ -1,0 +1,27 @@
+{
+  "checkedAt": "2026-12-02T09:27:13.644Z",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "version": "v181",
+      "appRevision": "b20a3a96a605804e",
+      "themeBootRevision": "4d9f6ed57fb29e23",
+      "themeBootStatus": 200,
+      "themeBootCache": "public, max-age=31536000, immutable",
+      "ssrThemeHtmlHasAttr": true,
+      "ssrThemeBodyHasAttr": true,
+      "ssrThemeLogoSwapped": true
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "version": "v181",
+      "appRevision": "b20a3a96a605804e",
+      "themeBootRevision": "4d9f6ed57fb29e23",
+      "themeBootStatus": 200,
+      "themeBootCache": "public, max-age=31536000, immutable",
+      "ssrThemeHtmlHasAttr": true,
+      "ssrThemeBodyHasAttr": true,
+      "ssrThemeLogoSwapped": true
+    }
+  }
+}

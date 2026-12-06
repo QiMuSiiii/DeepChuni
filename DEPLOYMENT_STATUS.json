@@ -1,0 +1,1856 @@
+{
+  "version": "v221",
+  "status": "succeeded",
+  "provider": "Cloudflare",
+  "url": "https://deepchuni.xyz",
+  "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
+  "admin_url": "https://deepchuni.xyz/admin",
+  "worker": "deepchuni",
+  "provider_version_id": "0a15bda3-4848-425f-861e-63dd174bd1d3",
+  "previous_provider_version_id": "b012935e-cf23-4ad2-9354-a5e6f856428a",
+  "featureUpdate221Fitted": {
+    "dailyStatelessV188": true,
+    "frozenDeletedCharts": 286,
+    "frozenHistoricalWe": 88,
+    "fittedCount": 2651,
+    "srcDistribution": {
+      "2": 511,
+      "3": 1838,
+      "4": 236,
+      "5": 66
+    },
+    "dailyCron": "0 17 * * *",
+    "dailySqlRows": 53428,
+    "dailySqlBytes": 4448460,
+    "engineHeapUsedMB": 55.1,
+    "r2LatestKey": "statistics/fitted-constants/latest.json.gz",
+    "r2PrevKey": "statistics/fitted-constants/prev.json.gz",
+    "chunirecSnapshotKey": "statistics/chunirec/snapshot.json.gz",
+    "chunirecSnapshotRows": 3383,
+    "chunirecSnapshotBytes": 160376,
+    "chunirecSnapshotSha256": "d9523ff294d9bd048430390808738c9a48eaca62b99abb9cab115c4a8ea6029d",
+    "qqFittedConstantPrefix": "qqbot-constants/fitted-v221/",
+    "runtimeSha256": "89d64407c0dfdac9b3a4c9e4207f1e196758498ac98d6ace25a1e9ff4c0e78bd",
+    "rollbackVersionId": "442b9924-03d1-4e38-b1c2-32c978641ebf",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v221/fitted-online-check.json",
+    "intermediateVersionId": "b012935e-cf23-4ad2-9354-a5e6f856428a"
+  },
+  "featureUpdate221": {
+    "qqBotSyncCommand": true,
+    "syncAliases": [
+      "同步",
+      "同步成绩",
+      "刷新",
+      "刷新成绩",
+      "更新成绩",
+      "sync"
+    ],
+    "syncScopes": [
+      "current_primary",
+      "source_index_or_provider",
+      "all_syncable"
+    ],
+    "syncEngine": "syncSource79",
+    "fileImportNotice": true,
+    "dailyR2CleanupHours": 24,
+    "dailyCron": "0 20 * * *",
+    "helpImagePrefix": "qqbot-help/v221a/",
+    "runtimeSha256": "0874d6eb19b5118a2407eed03b56e8595751ee8370b5e0da25c3469a65d79faa",
+    "rollbackVersionId": "9c7ded48-5462-4506-ac48-a4ba4bcadfa2",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v221/online-check.json"
+  },
+  "featureUpdate220": {
+    "partnerNapcatGateway": true,
+    "partnerEndpoint": "/api/partner/v1/event",
+    "partnerAuthSecret": "PARTNER_BOTS",
+    "partnerBotId": "napcat",
+    "fullCommandAndRendererReuse": true,
+    "imageR2Urls": true,
+    "webBindCodeReuse": true,
+    "runtimeSha256": "0eddb5857df7d07be22172d4df679b123d82672c549f3cff2d105d71b88cb3b7",
+    "rollbackVersionId": "38ebc0d8-317b-4b2e-b5e2-ed9c6b2ac5c7",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v220/online-check.json"
+  },
+  "featureUpdate219": {
+    "attendanceMvpHighestSingleRating": true,
+    "attendanceMvpTieBreak": "constant_then_score",
+    "runtimeSha256": "e1c3db660108e097507662bc78e685da2a259196f9cf9a92190af53abdcaf98c",
+    "rollbackVersionId": "5f82ba9e-5b10-4318-83d4-3b2a0c872782",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v219/online-check.json"
+  },
+  "featureUpdate218": {
+    "attendanceOnlyLatestSyncRecord": true,
+    "growthLatestSnapshotEndpoint": "/api/sources/:id/growth?kind=latest",
+    "attendanceCanvasMaxCharts": 20,
+    "attendanceWebListMaxCharts": 60,
+    "toolboxTrophyAndSongIntelDedup": true,
+    "runtimeSha256": "5d76223b05e61052e1d825b8604bbec8c494a1bfdf0b497f7e937a0ba987f48c",
+    "rollbackVersionId": "69957baf-4a59-45ee-af96-5bf16e1ad8f1",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v218/online-check.json"
+  },
+  "featureUpdate217Revision": {
+    "qqMultiBotHosting": true,
+    "qqExtraAppsSecret": "QQ_BOT_EXTRA_APPS",
+    "qqCustomCallbackPaths": true,
+    "qqWebhookDiagnosticProbe": "diag217:*",
+    "runtimeSha256": "ea6432cc99bd175c893060fe45969ffa74a6381afcdfd124300e33cf71c11515",
+    "workerVersionId": "69957baf-4a59-45ee-af96-5bf16e1ad8f1",
+    "rollbackVersionId": "4afa7fec-947c-4d0f-9886-d97de9d817f3",
+    "databaseMigration": "none"
+  },
+  "featureUpdate217": {
+    "constantArchiveCreditInAllThreeViews": true,
+    "opaqueSearchNumericAndSelectFields": true,
+    "auditedFields": 48,
+    "runtimeSha256": "3ee0a2628c5fed945ead3b1653e153e4876000938d1b21234c5afa4d70a9b078",
+    "rollbackVersionId": "0952251b-5eec-4e50-b0e8-88d2a7942223",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v217/online-check.json"
+  },
+  "featureUpdate216": {
+    "all22VersionsConstantsComplete": true,
+    "addedHistoricalEditions": [
+      10000,
+      10500,
+      11000,
+      11500,
+      12000,
+      13000,
+      14000,
+      15000
+    ],
+    "totalChartsAcross22Versions": 81364,
+    "unknownConstants10000To24500": 0,
+    "compactDualEraMilestoneAnd22CellMatrixUi": true,
+    "groupedOptgroupVersionSelectors": true,
+    "hddFullBodyAvatarsUploadedR2": 2523,
+    "fullBodyTotal": 3195,
+    "headshotOnlyRemaining": 0,
+    "runtimeSha256": "e4d149271028eebd7ed0688ebff33c029f711d6aee9796786c2a5b0d0935dd82",
+    "rollbackVersionId": "397d3782-d51c-422c-ab90-9162bb48bf23",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v216/online-check.json"
+  },
+  "featureUpdate215": {
+    "opRangeEmptyDefault": true,
+    "compactSegmentedLeaderboardSettings": true,
+    "desktopAvatarPrismShowcaseStage": true,
+    "runtimeSha256": "a39e67a3768fa5904f7053909c4e408266cfb4b8c110603a2ba6e7a890a79f21",
+    "rollbackVersionId": "652aa919-8fd6-4554-beeb-9fba25c167a4",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v215/online-check.json"
+  },
+  "featureUpdate214": {
+    "opReportExposed7ModePillBarZeroEllipsis": true,
+    "runtimeSha256": "ac584bc6f8f3dbfaf0eb381db019b24166d4c832ed82f9909ad2d9e738018339",
+    "rollbackVersionId": "6ba23bfe-4335-466a-a1bb-892be9766dec",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v214/online-check.json"
+  },
+  "featureUpdate213": {
+    "opReportCustomConstantRange": true,
+    "scoreListOpContribOnlyPerChartOpSheet": true,
+    "qqBotOpRangeAndFsOpContrib": true,
+    "runtimeSha256": "9e8fe80505d751bff14bac7007736de6a434635f308ea016e0afef761af132d0",
+    "rollbackVersionId": "9ddbc8d7-106c-448c-ad6a-4f53bb64f0af",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v213/online-check.json"
+  },
+  "featureUpdate212": {
+    "wikiMirahezeHdFullBodyUpgrades": 52,
+    "fullBodyTotal": 712,
+    "avatarCatalogTotal": 3195,
+    "runtimeSha256": "5737b9bd3d8bec1f0229ebc15406ea871f7875cd5ef138e9f78749e6f86dbb96",
+    "rollbackVersionId": "9c55d330-9aa3-4423-a156-458acf595e86",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v212/online-check.json"
+  },
+  "featureUpdate211": {
+    "backdropBottomAnchored100lvhAndroidChromeFix": true,
+    "avatarCatalogDeduplicatedOfficialVersionSeries": true,
+    "segaFullBodyLinkedGameIds": 184,
+    "segaFullBodyTotal": 660,
+    "avatarCatalogTotal": 3195,
+    "runtimeSha256": "4e3b04ec5a9903f69fdc9c14df8aa574bb4bcf136ac9acfb65fc194693286240",
+    "rollbackVersionId": "e4bdf729-0c7b-474c-b036-e2bf8ab4ebaf",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v211/online-check.json"
+  },
+  "featureUpdate210": {
+    "backdrop100lvhScrollLockAllThemes": true,
+    "hddJpLimitedAndDiscontinuedAvatarsAdded": 1737,
+    "avatarCatalogTotal": 3377,
+    "headshotDualR2Persistence": true,
+    "runtimeSha256": "0378db98129cdbbdfabc6d94b44b240095f281eaf843e2c8faed60aa1b28bf19",
+    "rollbackVersionId": "302db3e9-a430-4003-bfe7-b94fddbf9330",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v210/online-check.json"
+  },
+  "featureUpdate209": {
+    "webAndQqFittedConstantAndScoreSheets": true,
+    "qqRegionAndThemeDriftFix": true,
+    "legacyWe164TitleKanjiStarJacketFix": true,
+    "runtimeSha256": "15bcb6e5c902e5ee27f6c8666fe661d13abeeab8f9404cfca2327d85658cce4f",
+    "rollbackVersionId": "a311d85e-832d-4a3a-aba2-acd042556601",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v209/online-check.json"
+  },
+  "featureUpdate208": {
+    "deletedSongs107D1StratifiedDebiasedStatisticalFit": true,
+    "runtimeSha256": "6f335f9dbf2c42b19fdaa4adc9e67c959451a14a218593e7f129c2852395d3f7",
+    "rollbackVersionId": "b84a77e3-e43e-4744-8aca-afa38a6315a2",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v208/online-check.json"
+  },
+  "featureUpdate207": {
+    "cnActive74CollapsedSiteFittedRestored": true,
+    "xvxMonumentalXWatermarkMatchedToMateM": true,
+    "demoAccountsWePlayScoresAdded": true,
+    "runtimeSha256": "ab591a71d617b4a5d08d45c8c510766ad1fed9c5c7db2e86300ca0548dbd813b",
+    "rollbackVersionId": "4737f61a-852d-4530-a453-f4f4c713bf8c",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v207/online-check.json"
+  },
+  "featureUpdate206": {
+    "xvxBrightCrystalUnifiedWithSiblingThemesAndStandardXWatermark": true,
+    "all306WeOriginAndTitleFallbackLookup": true,
+    "fittedB50IncludesWeWithZhongmoBadge": true,
+    "deletedSongs286BackfilledModernScaleTotal2651": true,
+    "fittedB50IncludesDeletedSongsWithShanquBadgeNoDryWater": true,
+    "v205VersionId": "69e39de3-a8fd-4132-b67f-38d9fc829ca0",
+    "runtimeSha256": "4bad782c1b91a34f30880bb727d07b1ab23dcb025ad1fc23b862b5c5d5a0c5a5",
+    "rollbackVersionId": "69e39de3-a8fd-4132-b67f-38d9fc829ca0",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v206/online-check.json"
+  },
+  "featureUpdate204": {
+    "xvxLuxuryArcadeCrystalThemeWithXWatermark": true,
+    "darkThemesDailyChallengeOriginHeaderAndTodoEmptyFixed": true,
+    "b50ExportDialogSimplifiedFixed1920Classic": true,
+    "fittedConstantsFourTierVividBadges": true,
+    "scoreListOfficialSpritesBelowJacketZeroGap": true,
+    "legacyFishWeFittedConstantsBackfilled167Total": true,
+    "qqBotCgWeFittedLookupFixed": true,
+    "runtimeSha256": "8f4e04d601b6c6970db2bb6346a70e1835954512365a0c292b0a3e1bffe070ac",
+    "rollbackVersionId": "008a358e-51ce-4173-b767-ee79d7887621",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v204/online-check.json"
+  },
+  "featureUpdate203": {
+    "ratingExtremeStarRemovedAndCentered": true,
+    "xvxThemePrismCelestialOverhaul": true,
+    "runtimeSha256": "eaf24e4a3be44f1d1373ac27a1d914363fc96fe3c5d12d8b8a5ddc5fd529f368",
+    "rollbackVersionId": "450f3329-04bf-46f6-8b77-0871d15b476e",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v203/online-check.json"
+  },
+  "featureUpdate202": {
+    "gamesModeSwitchCoreCssFix": true,
+    "dailyChallengeCompactTitleAndSingleRow3Cards": true,
+    "mobileRevealCardZeroOverflowStackedLayout": true,
+    "runtimeSha256": "91f1f89d5d08bf70b603bbe2a85245fdcd3023ef977e9a27cd80deaaf1163d4e",
+    "rollbackVersionId": "852d679e-f992-4613-92a8-07183ff73344",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v202/online-check.json"
+  },
+  "featureUpdate201": {
+    "classicEightTabsRestored": true,
+    "pillarSubnavAndStudioPageRemoved": true,
+    "leaderboardRivalShowcaseMovedToToolboxOnly": true,
+    "unchokeBloodPressureBoardRemoved": true,
+    "showcaseAndRivalInputsPlaceholderAndCodeJargonCleaned": true,
+    "runtimeSha256": "6683f47fee230fb59cac30eebb29ea13f57b595885e98f23508bdc6d28971b9d",
+    "rollbackVersionId": "5b6e66b9-4e81-4e9e-aeb8-ff33ce15fb65",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v201/online-check.json"
+  },
+  "featureUpdate200": {
+    "opProgressExportLazyChunkFix": true,
+    "fivePillarNavigationWithContextualSubnav": true,
+    "nativeStudioWorkbenchPage": true,
+    "singleSkeletonPureCssCleanSkinZeroMutationObserver": true,
+    "metaColorSchemeLightDarkSystemSsrAndCrossTabSync": true,
+    "tabularNumsDvhModalsJaLangAnd320pxZeroOverflow": true,
+    "wcagAaContrastVerifiedAcrossClassicAndClean": true,
+    "runtimeSha256": "f51a9cf327b9ffdceb78c5685d8da42de8831e285282714833759a1207b251fa",
+    "rollbackVersionId": "6f14d229-1162-4ec6-a3f8-a289b0b507c4",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v200/online-check.json"
+  },
+  "featureUpdate199": {
+    "insightsMovedIntoToolboxTop": true,
+    "durableObjectsWebSocketHibernationMpRooms": true,
+    "qqGroupRankOpSongH2hWeeklyGuessAndOptOut": true,
+    "qqHelpPrefix": "qqbot-help/v199/",
+    "browserRenderingConcurrencyGate8AndSessionReuse": true,
+    "r2SevenDayCacheCleanup": true,
+    "satoriEvaluationReport": "docs/plans/v199_satori_evaluation.md",
+    "rival1v1HeadToHeadScatterAndBatchTodo": true,
+    "publicShowcaseSsrHandleDefaultOffWithOg": true,
+    "verticalAntiCompressionSocialB50Template1080": true,
+    "runtimeSha256": "08edcf510f98d6cef5656427dd13bdc6a857d8fddf03cac5fa46da3f6be7e874",
+    "rollbackVersionId": "c40fac1e-3d56-4580-8d7b-22ff06421fc9",
+    "databaseMigration": "deploy/cloudflare/migrations/0017_v199_social_group.sql",
+    "durableObjectMigration": "v199_mp_room_do",
+    "onlineCheck": "docs/validation/v199/online-check.json"
+  },
+  "featureUpdate198": {
+    "perThemeAndFeatureCssSplit14Files": true,
+    "cloudflare103EarlyHintsLinkPreload": true,
+    "nativeEsmLazyChunks8Files": true,
+    "coreCssGzipBytes": 226966,
+    "coreJsRawBytes": 1570802,
+    "sdvxInR2LazyCacheAndCircuitBreaker": true,
+    "upstreamDegradedReadOnlyBanner": true,
+    "nativePopoverRatingAndOpRuleCards": true,
+    "attendanceSyncDiffAnd1080pxVerticalCard": true,
+    "unchokeBloodPressureBoardAndIdealB50": true,
+    "chartStudyWorkshopBookmarksFingeringAndStudyHash": true,
+    "runtimeSha256": "b3cb9bf3a774776b0e455142c667e7287ada036af07ff7587499413dd8f4f06d",
+    "rollbackVersionId": "d71ba045-ad64-4e93-b1a1-da91f0efeb1d",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v198/online-check.json"
+  },
+  "featureUpdate197": {
+    "qqBotIdleIgnoreLogBrake": true,
+    "qqBotGroupConfigToggleGamesAndDmLongImagesWithFallback": true,
+    "iosCanvas15MPixelGuardAndVramCleanup": true,
+    "wechatQqJpegDataUrlSave": true,
+    "dynamicRoomOpenGraphWithPrivateSanitization": true,
+    "staticOnlyPwaManifestAndServiceWorker": true,
+    "workersDev1210PreviewAdminOnlyAuthWall": true,
+    "segaCopyrightNoticeAndStreamerCopyrightSafeMode": true,
+    "dailyDeepChallengeTripleUtc8StreakAndZeroSpoilerCopy": true,
+    "onboarding15sCardThreeStepCnGuideAndNoSignupPreviewB50": true,
+    "runtimeSha256": "0957f4755a51d4e672d5cb43c59cc26b154391009849a560ac316a8bbffe381b",
+    "rollbackVersionId": "c112365b-dc48-4f10-9c11-29829e630daf",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v197/online-check.json"
+  },
+  "featureUpdate196": {
+    "qqBotGroupFullPayloadCompatibilityFallbacks": true,
+    "qqBotGroupMentionsIsYouSupport": true,
+    "qqBotGroupBareExtendedShortCommands": true,
+    "qqBotSanitizedIgnoreDiagnostics": true,
+    "runtimeSha256": "31ac5cc9d58d1ba9aa71ce06bb8e202ba1594c817421b38c4df35e187903ccd1",
+    "rollbackVersionId": "f5d7163c-ab52-4c90-b689-458269880c1b",
+    "databaseMigration": "none"
+  },
+  "featureUpdate195": {
+    "qqBotGroupFullMessageNoAtSupport": true,
+    "qqBotGroupPrefixTriggers": [
+      "/",
+      ".",
+      "!",
+      "／",
+      "。",
+      "！"
+    ],
+    "qqBotGroupBareHighConfidenceCommands": true,
+    "qqBotGroupActiveGameSilentOutsideMatch": true,
+    "qqBotAtAndFullMessageDualPushDedupe": true,
+    "qqBotHelpPrefix": "qqbot-help/v195/",
+    "runtimeSha256": "bcf9d394ac10d787a36f7a8b99ad838083bf5edc49d093764d3b615b73823cac",
+    "rollbackVersionId": "82371c45-754d-4868-937e-bd820c4d7efe",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v195/online-check.json"
+  },
+  "featureUpdate194": {
+    "chartleVerticalScrollGuideSingleAndMultiplayer": true,
+    "multiplayerHostCustomPacingAndRoundsAnytime": true,
+    "multiplayerHostManualAdvanceClue": true,
+    "adminConsoleLiveRoomsMonitorPublicPrivatePlayersProgress": true,
+    "qqBotAndAllGuessGamesGenreRenamedToMusicCategory": true,
+    "qqBotHelpPrefix": "qqbot-help/v194/",
+    "runtimeSha256": "36aa999486664ee29ba7b283b9f7e37970edac256838867d6f5fb6c847aef98f",
+    "rollbackVersionId": "fe651311-ba78-4cd1-a527-8983f963df3d",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v194/online-check.json"
+  },
+  "featureUpdate193": {
+    "multiplayerAnonCharacterRealNameNoSuffix": true,
+    "multiplayerNicknameMaxLength36": true,
+    "runtimeSha256": "10c6a2b4d6dd6bb9fed91dee1399b39631d5280978d44520bda815109bb98465",
+    "rollbackVersionId": "9f8ff6aa-9d77-4fff-b3a3-75eefb45c875",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v193/online-check.json"
+  },
+  "featureUpdate192": {
+    "multiplayerRoomNamePlaceholderRemoved": true,
+    "multiplayerPublicPrivateCheckboxAndAnytimeToggle": true,
+    "multiplayerHostKickAndTransferControls": true,
+    "multiplayerHostLeaveHandoffDialog": true,
+    "multiplayerHostOfflineAutoTransfer60s": true,
+    "multiplayerLeaderboardDefaultIdentityAvatarLibAndUpload": true,
+    "multiplayerCostGuardsVisibilityPauseAndIndexScan": true,
+    "existingRoomsCleared": true,
+    "runtimeSha256": "44dbaf8ce8432b163ca2dec8129409c7310f754cf1b06c2446401e1581216245",
+    "rollbackVersionId": "6a829da6-8efd-4afe-8008-17b7f7ba5638",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v192/online-check.json"
+  },
+  "featureUpdate191": {
+    "multiplayerEnabledOnProductionDomain": true,
+    "multiplayerExperimentalInstabilityNotice": true,
+    "cn1210PreviewStillIsolatedToWorkersDev": true,
+    "prodDomainMultiplayerApiStatus": 200,
+    "previewDomainMultiplayerApiStatus": 200,
+    "runtimeSha256": "37215a2950f2f4dcb64d901fd9d71b529be9a7978e8a2688806d6da5c2ae1820",
+    "rollbackVersionId": "44662e09-6815-4fb4-9975-481371790244",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v191/online-check.json"
+  },
+  "featureUpdate190": {
+    "multiplayerHostEndAndSwitchModeAnytime": true,
+    "multiplayerSplitGuessAndChatWithSpoilerGuard": true,
+    "multiplayerChartleRaceMode1to1RealCharts": true,
+    "multiplayerPlayerAvatarsAndNicknames": true,
+    "multiplayerCustomRoomNameAndPublicPrivate": true,
+    "multiplayerCompactMobileLayout": true,
+    "multiplayerModes": [
+      "draw",
+      "chartle_race",
+      "lens_race",
+      "letters_race",
+      "clue_rush"
+    ],
+    "prodDomainMultiplayerApiStatus": 404,
+    "previewDomainMultiplayerApiStatus": 200,
+    "runtimeSha256": "8ea274582e2e6f22152d2faa1587bd4724ff3ae2fb9fbfa47f8c07eddbc4b6fe",
+    "rollbackVersionId": "187bc24c-1caa-40cf-ab06-82c59ef7155d",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v190/online-check.json"
+  },
+  "featureUpdate189": {
+    "fittedB50DryWaterBadgesAndRatioBar": true,
+    "fittedB50NetDiffVsOfficialMixed": true,
+    "jpPlayerFittedB50CatalogAndMixedFix": true,
+    "workersDevOnlyExperimentalMultiplayerRooms": true,
+    "multiplayerModes": [
+      "draw",
+      "lens_race",
+      "letters_race",
+      "clue_rush"
+    ],
+    "prodDomainMultiplayerApiStatus": 404,
+    "previewDomainMultiplayerApiStatus": 200,
+    "runtimeSha256": "299e692411bb0b927391f88c3f18d04633db0c4cc1f5458aaf1dcd013b1773b9",
+    "rollbackVersionId": "a77d5e9b-2b9f-40f1-b8ed-4ba074214ad6",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v189/online-check.json"
+  },
+  "featureUpdate188": {
+    "fittedConstants3EditionsDataset": 2277,
+    "detailDialogFittedConstantsStrip": true,
+    "customComboFittedB50WebAndExport": true,
+    "qqBotOriginalStyleCgFittedConstants": true,
+    "qqBotFittedB50Commands": true,
+    "qqBotHelpPrefix": "qqbot-help/v188/",
+    "runtimeSha256": "efd47351f99cdce2d43c2e4a1881ae9f252e5e02daca687d33c08f93a4dfcf2c",
+    "rollbackVersionId": "e4d77726-3db5-466f-9c7a-a999ef17c137",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v188/online-check.json"
+  },
+  "featureUpdate187": {
+    "qqBotRateRatioCountDisplay": true,
+    "qqBotRateHeaderOnlyMergeLabel": true,
+    "exportConstRangeBlankNoPlaceholder": true,
+    "exportConstRangeClearMousedownFix": true,
+    "constTableExportCompactDesktopAndMobileLayout": true,
+    "runtimeSha256": "13671946951ce6576fb624e65c0f35044eec3648a6cdd741035cd702e72e7477",
+    "rollbackVersionId": "814a2d6e-7373-4dd4-9762-16b3496e0b8a",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v187/online-check.json"
+  },
+  "featureUpdate186": {
+    "qqBotSameBandFittedB50PlusMinus005": true,
+    "qqBotSameBandLiveComputeMixedB50": true,
+    "qqBotSameBandMirrorWebsiteWidenFallback": true,
+    "qqBotSameBandCsPlus01Calibration": true,
+    "runtimeSha256": "5f7e2512684cc5d865e935c433cf1edc3847d524a8575c0a5d9f3ce3effdf617",
+    "rollbackVersionId": "829ac8ec-82b6-4d7e-94d2-bfcc5aa1f039",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v186/online-check.json"
+  },
+  "featureUpdate185": {
+    "qqBotRateStatsSameBandQueries": true,
+    "qqBotSameBandDefaultLocalOnly": true,
+    "qqBotSameBandExplicitMergeAndJpCs": true,
+    "qqBotExplicitRatingBandAndMultiBandRange": true,
+    "runtimeSha256": "c471367d5468831a5af72b0f945bb2bc85d49c0263051fe99b19f44f15d03674",
+    "rollbackVersionId": "8244d3f3-c431-4ab8-ae6e-7af580fbcb2a",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v185/online-check.json"
+  },
+  "featureUpdate184": {
+    "qqBotRateStatsDefaultAllDifficulties": true,
+    "qqBotRateStatsOptionalDifficultyFilter": true,
+    "runtimeSha256": "3a3c528ef47df39ac73d44dd4df79ba322adaf46135a16373e36e427979a07bc",
+    "rollbackVersionId": "c372d649-830f-45eb-a64b-70983ff849d9",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v184/online-check.json"
+  },
+  "featureUpdate183": {
+    "exportDialogVisibleFourthSlotConstRange": true,
+    "qqBotScoreListAndConstTableDecimalRangeImages": true,
+    "runtimeSha256": "da8528989c23571e80f06ea9ed64cea21203a21ba96b5ca49d6f748bae9aebfc",
+    "rollbackVersionId": "4c35e523-464f-45cd-9284-2ce7b498b215",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v183/online-check.json"
+  },
+  "featureUpdate182": {
+    "workersDev1210CatalogIsolatedPreview": true,
+    "constantHistoryDragToPanAndWheelHorizontalScroll": true,
+    "scoreListAndConstTableCustomDecimalRangeExport": true,
+    "qqBotRateStatsSiteLocalMergedExternalModes": true,
+    "qqBotRateStatsDefaultMode": "merged",
+    "runtimeSha256": "5e0e1fbdf56acde4b7a002eeb1b1cf74a940ec0537bf3576e6b275cbbc75bc54",
+    "rollbackVersionId": "1811301d-f11d-4699-bda2-12c2c1332140",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v182/online-check.json"
+  },
+  "featureUpdate181": {
+    "oneClickSyncAtomicLockReleaseAnd35sTtl": true,
+    "lxnsGetTimeout15sAnd3Retries": true,
+    "oauthRefreshPending60sStaleRecovery": true,
+    "sourceBusyNoHealthClobberAndClientAutoRecover": true,
+    "zeroFlashThemeBootScriptAndSsrCookieInjection": true,
+    "cleanUiInstantDarkLightBoot": true,
+    "runtimeSha256": "0b7a8263e29a8eb063b0eaede8266cb81dac5538e1489c0657b090959d61888a",
+    "rollbackVersionId": "2faf303d-c675-4c8d-9bc0-1b166feabbaa",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v181/online-check.json"
+  },
+  "featureUpdate180": {
+    "scheduledCn20261210Release": true,
+    "cn1210NewSongs": 15,
+    "cn1210DefaultLockedSongs": 10,
+    "cn1210NewUltimaCharts": 10,
+    "cn1210RemovedSongsToDeleted": [
+      2823
+    ],
+    "autoUnlockMinScoreExclusive": 950000,
+    "manualUnlockPreferencesSupported": true,
+    "qqBotGameSessionTtlMs": 7200000,
+    "qqBotGameOverwriteAndExpiryReveal": true,
+    "qqBotChartleAndGuessUltimaSupport": true,
+    "runtimeSha256": "f417d4f6b49b03ab35193d9cd99fd53b982ff33ccc7a582eb795fe53c6a98b6f",
+    "rollbackVersionId": "793a3720-bbd0-434b-93a8-83ef06cbbd9a",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v180/online-check.json"
+  },
+  "featureUpdate179": {
+    "notificationsL1CacheAndParallelUserReads": true,
+    "notificationsClientSwrInstantOpenAndPrefetch": true,
+    "announcementSinglePinnedSlot": true,
+    "adminConsoleOneClickPinAndEditorCheckbox": true,
+    "runtimeSha256": "0a718b27f1c19212f62efaf47f456b4d2d088ae4e3724f56dd608f21e4a7ea8e",
+    "rollbackVersionId": "093c8d0a-8ec4-41f5-8e16-f86c4edadc40",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v179/online-check.json"
+  },
+  "featureUpdate178": {
+    "cleanUiNotificationBellAndUnreadDotMirror": true,
+    "cleanUiMobileDrawerWishBoxEntryAndDedupedHub": true,
+    "cleanUi320pxZeroClippingAndZeroOpOverlap": true,
+    "cleanUiFooterOrphanDividerRemovedAndDarkPencilContrast": true,
+    "search104FieldBoundaryNullDelimiterFix": true,
+    "jsonImportJpAllCatalogPrewarmFix": true,
+    "legacyRegressionSuitesSynced": 11,
+    "runtimeSha256": "08b990418200565b06113e6d31c25793de79303c143492c6a7342e39f7e7455a",
+    "rollbackVersionId": "66b37e3a-56e8-468c-8691-d2e8cb4542e8",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v178/online-check.json"
+  },
+  "featureUpdate177": {
+    "cleanDarkLeaderboardHighContrastAll5Boards": true,
+    "cleanModeAuthenticClassicRatingColorsLightAndDark": true,
+    "fullCatalog4WaySongMetadataAuditAndRepair": true,
+    "cnCatalogBpmRepairedCount": 92,
+    "cnWeBpmRepairedCount": 4,
+    "deletedSongsBpmRepairedCount": 8,
+    "deletedChartsNotesAndDesignerBackfilledCount": 288,
+    "historySnapshotsUpdatedCount": 14,
+    "historySnapshotsBpmRepairedCount": 255,
+    "truncatedAndPlaceholderDesignersRepairedCount": 52,
+    "zeroMissingBpmAcrossAll1993Songs": true,
+    "runtimeSha256": "5e59112530e062d895e5ffb6b16509ecf6ea6638f5e0981854b64ebe8b4fb8ba",
+    "rollbackVersionId": "901ce3bb-d602-4b41-82f3-42ae2193c960",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v177/online-check.json"
+  },
+  "featureUpdate176": {
+    "cleanUiSimplifiedVersionTrophyPlaques": true,
+    "cleanUiZeroFlashingLegendContourAndNeonBloom": true,
+    "cleanUiCalmLeaderboardVersionPillsAndTitlePlates": true,
+    "cleanUiEnrichedStaticPossessionBoardsLightAndDark": true,
+    "cleanUiHighContrastColoredBoardHeaders": true,
+    "classic11ThemesZeroRegression": true,
+    "darkModeZeroContrastIssues25Screens": true,
+    "runtimeSha256": "b8f0bd190e733f40512bf0c7fa29ed8cab6890811a1db5aa0860ff3266373128",
+    "rollbackVersionId": "25a270c5-2ca6-4106-bd24-f68c1d3c6710",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v176/online-check.json"
+  },
+  "featureUpdate175": {
+    "cleanUiPerformanceOptimization": true,
+    "mobile4xCpuScrollSpeedup": "6.1x faster than Classic (141ms vs 867ms, 0 running animations)",
+    "lazySidebarAndMobileDrawerMount": true,
+    "mobileDrawerIntersectionRaceFix": true,
+    "cleanUiLowMotionAndThemeBridge": true,
+    "darkModeZeroContrastIssues25Screens": true,
+    "homeNextGoalsInsightGoalDarkFix": true,
+    "scorecardSubrailVersionDialogDarkFix": true,
+    "runtimeSha256": "02896c256b32b39723e14807c549c0fd4f0ad064a8b333056129191164297400",
+    "rollbackVersionId": "14ed9ebe-f301-4589-9f98-12cdd17310d6",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v175/online-check.json"
+  },
+  "featureUpdate174": {
+    "experimentalCleanUiStyle": true,
+    "discreetToolboxExperimentalToggle": true,
+    "classic11ThemesDefaultZeroRegression": true,
+    "whaleGirlBrandLogo": "/theme/avatar-blue-whale-reference",
+    "mutedStaticPossessionBoardsLightAndDark": true,
+    "lxnsInspiredSidebarAndHomeFeatureHub": true,
+    "mobileNativeScrollSnapNavDrawer": true,
+    "cleanLightDarkSystemColorScheme": true,
+    "strictCspZeroInlineScript": true,
+    "runtimeSha256": "0578f0925f934b2a4626e2c7c5ed0ec15adeac3e920769d5ecd2a7e264092106",
+    "rollbackVersionId": "cb02a366-2048-4127-86b4-db40e25f2b1b",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v174/online-check.json"
+  },
+  "featureUpdate173": {
+    "aliasesExpandedSongs": 1688,
+    "aliasesExpandedTotal": 5600,
+    "maimaiCrossoverMatchedSongs": 650,
+    "maimaiCrossoverEnrichedSongs": 606,
+    "maimaiCrossoverAddedAliases": 1898,
+    "jpOnlyZeroAliasCleared": true,
+    "boss145ZeroAliasCleared": true,
+    "pinyinIndexSongs": 1843,
+    "unifiedSearchNorm173WebAndQQ": true,
+    "encyclopediaAliasSearchFix": true,
+    "matchedAliasChipsAndDetailAliases": true,
+    "runtimeSha256": "0d459702356aeead30b2c900a91e5a53fdf4efd505fc473ff2dabe1792546073",
+    "rollbackVersionId": "cdca87e2-c2b6-4c7a-803c-b7ad5c2405dd",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v173/online-check.json"
+  },
+  "featureUpdate172": {
+    "rainbowBoardOpPercentJewelPrismGradient": true,
+    "leaderboardAndAdminBoardsSchemeD": true,
+    "qqBotGuessGamesFullScopeFilters": true,
+    "qqBotGuessGamesUnifiedSongOverviewRevealCard": true,
+    "qqBotChartleCompactMultiColumnAntiSpam": true,
+    "qqBotHelpPrefixV172": "qqbot-help/v172/",
+    "higherLowerHideRightBenchmarkWebAndQQ": true,
+    "wordleRemovedTraitsColumn": true,
+    "runtimeSha256": "f51b75352e6458c99738cd60493bd920668566834c76bf346896f66ffbc7558d",
+    "rollbackVersionId": "02c555d4-2378-49ad-b7f9-541110066921",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v172/online-check.json"
+  },
+  "featureUpdate171": {
+    "todoQueueOptimisticZeroMsUiAndOrderedSync": true,
+    "todoQueueBatchPostAndMergedD1Query": true,
+    "todoCatalogAndFastB50CacheHitFix": true,
+    "boardsRedesignNoneSchemeASilverGoldPlatinaRainbowSchemeD": true,
+    "leaderboardBoardColorsUnchanged": true,
+    "runtimeSha256": "aee656d2449b15934349db38fae3f074125d796d46d36c2b08c68d06c12ef65d",
+    "rollbackVersionId": "61dac7e3-a03e-4783-94e0-090cb29a9dcb",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v171/online-check.json"
+  },
+  "featureUpdate170": {
+    "normalTrophyPureWhiteAllViewsAndCanvas": true,
+    "ultimaTrophyOfficialChunithmNetSlashedDesign": true,
+    "relatedTrophiesSortedAscendingByRarity": true,
+    "runtimeSha256": "32eda3e56b94e117d73ddaffd88551de5b1ee06b9d2804d36ba55a959b3e9707",
+    "rollbackVersionId": "d13ae0ba-3e71-4a63-b1f8-168c535280ed",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v170/online-check.json"
+  },
+  "featureUpdate169": {
+    "higherLowerMasUltOnlyAnd4GuessingDifficulties": true,
+    "chartViewerRemovedFeaturedQuickPicks": true,
+    "wordlePlaceholderNoSongExamples": true,
+    "qqBotInteractiveSongGames5Modes": true,
+    "qqBotStudioPostersLensAndChartle1To1": true,
+    "qqBotHelpPrefix": "qqbot-help/v169/",
+    "runtimeSha256": "431b5838799b07aef4d1f1d021bb6d3dfed2139d4442e60412b775a92d3315a0",
+    "rollbackVersionId": "deaf5a25-60ec-483d-ae92-35a8257dbbea",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v169/online-check.json"
+  },
+  "featureUpdate168": {
+    "higherLowerThreeButtonsHighEqualLow": true,
+    "chartleStrict1To1SdvxinAspectRatio": true,
+    "chartleHintBarSingleRowNoWrap": true,
+    "myCharactersFourButtonsSingleRowNoWrap": true,
+    "lxnsTrophyApiAuditedSingleEquippedOnly": true,
+    "trophyGuideOwnedUnownedBadgesWithInventory": true,
+    "runtimeSha256": "b3a1d8650a66bf55edf5f29130a2402d0323f7c3a760d1b456d6d75918156111",
+    "rollbackVersionId": "b0b80e84-6334-4072-ac6e-b61900e20cad",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v168/online-check.json"
+  },
+  "featureUpdate167": {
+    "gamesMainNavTabInlineGuessHub": true,
+    "singleRowHorizontalScrollNavBar": true,
+    "myCharactersCalculatorCtaProminent": true,
+    "homeStyleTrophyPlatesInIntelAndGuide": true,
+    "qqBotB30Strict30AndMasTokenFix": true,
+    "runtimeSha256": "bc460f12e07d4cd49d38b53c04012731a736aceda0deb8af19909c8ff59f1621",
+    "rollbackVersionId": "aef8299b-9d69-4b64-bfb6-760058919590",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v167/online-check.json"
+  },
+  "featureUpdate166": {
+    "communityStatsL1AndEdgeCacheCompactKey": true,
+    "todoQueueFastO1B50DeltaAndSplitDom": true,
+    "todo50ItemsSpeedupFactor": 102.6,
+    "adminConsoleServerAndClientCacheParallelSql": true,
+    "staticAssetEtag304AndCatalogQueryEdgeCache": true,
+    "versionTrophyExportMatchesScoreListByLevel": true,
+    "runtimeSha256": "b12166d9e74d5e3b35ab7f316912cb1047b498f1066554a898e0f276fb7cefbc",
+    "rollbackVersionId": "296d8a13-1fc4-4ac3-9f20-0efba5f863a9",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v166/online-check.json"
+  },
+  "featureUpdate165": {
+    "scopeBarHiddenOnVersionsCommunityCalculatorLeaderboard": true,
+    "exportDialogRegionAndIncludeDeletedInlineSameRow": true,
+    "exportDialogCompactLayoutMobileAndDesktop": true,
+    "runtimeSha256": "9bc9b06e643550cc5805fa7b1234b4febb97d6b97b75bc465c40e5cbf7e901e4",
+    "rollbackVersionId": "0800c18a-82a1-446d-aea7-c43fd6334b7a",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v165/online-check.json"
+  },
+  "featureUpdate164": {
+    "myCharactersLevelProgressShortcut": true,
+    "todoQueueJacketSearchSeparateDiffsGenreInlineTargetAndReturn": true,
+    "leaderboardSourceBadgesRemoved": true,
+    "guessHubMateStoredScoreLookupFixed": true,
+    "chartViewerReturnToOriginButton": true,
+    "chartleStrictSdvxinNoVectorFallback": true,
+    "chartleHintStrategyAndRerollControls": true,
+    "qqBotVersionTrophyByLevelLitAndGrayPlate": true,
+    "qqBotHelpCachePrefix": "qqbot-help/v164/",
+    "levelScoreListExportBeautified": true,
+    "opExportTiers995ExtremeNoTierText": true,
+    "libraryThreeRegionsIndependentIncludeDeleted": true,
+    "cnRealDeletedSongs": 65,
+    "intlActiveSongs": 1616,
+    "intlRealDeletedSongs": 57,
+    "jpActiveSongs": 1711,
+    "jpDeletedSongs": 282,
+    "scoreSourceScopeFilter": true,
+    "footerZeroExternalArrows": true,
+    "themesTotal": 11,
+    "sunThemeRedesigned": true,
+    "newThemes": [
+      "air",
+      "origin"
+    ],
+    "runtimeSha256": "bce192d1d2d9768542fa0fbcd91ba9864b16c52e9376dc1ff8e7037582af858b",
+    "rollbackVersionId": "61791f89-8926-4759-b001-a5b461d666db",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v164/online-check.json"
+  },
+  "featureUpdate161": {
+    "jpMateCatalogSongs": 1711,
+    "jpMateCatalogCharts": 6957,
+    "jpMateUnknownConstants": 0,
+    "addedSongs": [
+      3018,
+      3076,
+      3077,
+      3078,
+      3080,
+      3081,
+      3082,
+      3083,
+      3084
+    ],
+    "verifiedConstantCorrections": [
+      "2118:2->13.3",
+      "3000:2->10.7"
+    ],
+    "addedWeJackets": [
+      8333,
+      8334,
+      8335
+    ],
+    "totalJackets": 1996,
+    "songIntelIndexed": 2000,
+    "songIntelDetailIds": 2093,
+    "qqBotMateCachePrefix": "v161/",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v161/online-check.json"
+  },
+  "featureUpdate160": {
+    "externalSongGuideShortcutAndMentionsRemoved": true,
+    "songIntelRelatedTrophiesAdded": true,
+    "songIntelRelatedTrophiesSongs": 964,
+    "songIntelRelatedTrophiesEntries": 1417,
+    "songIntelRelatedTrophiesUnique": 1332,
+    "routineSongAjExcluded": true,
+    "versionSpiritTributeLegendExcludedFromSongIntel": true,
+    "versionSpiritTributeLegendRetainedInTrophyGuide": true,
+    "historicalGzipCatalogLinkageFixed": true,
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v160/online-check.json"
+  },
+  "featureUpdate158": {
+    "dialogHeaderCloseButtonNoWrapFixed": true,
+    "detailDialogCompactRedesign": true,
+    "detailDialogOfficialRankColors9Themes": true,
+    "detailDialogOverPowerZeroEllipsis": true,
+    "detailDialogDifficultyGrid2Plus2And2Plus3Ult": true,
+    "detailDialogBottomBilingualSongIntel": true,
+    "toolboxNoEllipsisNoGrayTagsOnlyPinBadge": true,
+    "toolboxTrophyGuideCount": 3468,
+    "toolboxTrophyGuideSingleSongAjExcluded": true,
+    "toolboxSongIntelCatalogCount": 1700,
+    "toolboxSongIntelWikiwikiDirectCount": 220,
+    "toolboxSongIntelShards": 20,
+    "databaseMigration": "none"
+  },
+  "featureUpdate157": {
+    "originalSongToCharacterStoryJump": true,
+    "chartViewerOriginalStoryPill": true,
+    "mixedB50QqBotCommands": true,
+    "mixedB50WebQuickToggleAndToolbox": true,
+    "qqBotSourceListSwitchSelectMerge": true,
+    "qqBotMergeStrategies": [
+      "best",
+      "primary_fill"
+    ],
+    "qqBotWebSourceSettingsPanel": true,
+    "qqBotHelpCachePrefix": "qqbot-help/v157/",
+    "databaseMigration": "none"
+  },
+  "featureUpdate156": {
+    "starAndParadiseLostMetallicBoardNicknameFixed": true,
+    "darkThemeInstantSwitchNoFlashFixed": true,
+    "exportCanvasRevertedToOriginalStyle": true,
+    "qqBotCustomSheetCountUpToB200": true,
+    "qqBotRateRankingCnDefaultAndJpCatalogSupport": true,
+    "qqBotHelpCachePrefix": "qqbot-help/v156/",
+    "qqBotVersionCachePrefix": "qqbot-version/v156/",
+    "databaseMigration": "none"
+  },
+  "featureUpdate155": {
+    "unslopStylesheet": "src/unslop155.css",
+    "oklabNeutralSurfaceMixing": true,
+    "nineThemeChromeHarmonized": true,
+    "wishboxPurpleGradientRemoved": true,
+    "toolboxUnified2ColWithCategoryTags": true,
+    "calculatorBalancedGridWithFullWidthTargetTools": true,
+    "profileCardMakerAll9ThemeSwatches": true,
+    "qqBotTerminalPageRefined": true,
+    "darkHarmonizedExportBoards": true,
+    "wordBoundaryWrappingForConstAndVersionTables": true,
+    "all7CanvasExportTypesRefactored": true,
+    "qqBotHelpCachePrefix": "qqbot-help/v155/",
+    "qqBotVersionCachePrefix": "qqbot-version/v155/",
+    "databaseMigration": "none"
+  },
+  "featureUpdate154": {
+    "qqBotOneStepWebBind": true,
+    "qqBotBindCodeFormat": "8-char Crockford-like uppercase alphanumeric, single-use atomic DELETE RETURNING, 10m TTL",
+    "qqBotUnionOpenidCrossGroup": true,
+    "qqBotLegacyBindingsPreserved": true,
+    "qqBotLegacyAutoPromotion": true,
+    "qqBotClientJsCspSafe": "/qq-bot/client.js",
+    "qqBotHelpCachePrefix": "qqbot-help/v154/",
+    "localCommunityMaxRateSort": true,
+    "externalCommunityMaxRateSort": true,
+    "databaseMigration": "none"
+  },
+  "featureUpdate153": {
+    "leaderboards": [
+      "op",
+      "rating",
+      "song",
+      "character",
+      "admin"
+    ],
+    "uniqueBy": "verified upstream binding, most recent eligible sync",
+    "snapshotPrefix": "lb:v10",
+    "sharedBindingGroups": 5,
+    "olderBindingSamplesBefore": 3,
+    "olderBindingSamplesAfter": 0,
+    "duplicateSampleGroupsAfter": 0,
+    "wishboxTabsCenteredAndHighlightsRemoved": true,
+    "qqBotMultiDifficultyFiltering": true,
+    "qqBotConstantRateRankings": [
+      "sssp",
+      "sss",
+      "ajc",
+      "aj",
+      "fc",
+      "ssp",
+      "ss",
+      "sp",
+      "s"
+    ],
+    "qqBotVersionSongsXvxImage": true,
+    "qqBotHelpV153NoObscureAliases": true,
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v153/online-check.json",
+    "testGroupsTotal": 137,
+    "knownBaselineTestFailure": "tests/upgrade35.mjs"
+  },
+  "database": "deepchuni-v71",
+  "admin_username": "2759983778",
+  "appRevision": "a3ab9e6729c8d48e",
+  "cssRevision": "dc9ddc9b88446c72",
+  "storyRevision": "5a1a3945a93bd16b",
+  "sdvxinRevision": "abb9fe4263fdd2a0",
+  "chartleRevision": "ec3e2448522e48d2",
+  "chartleCropsRevision": "89ad5b1ec628d9ea",
+  "trophyGuideRevision": "fccab992c6959cd7",
+  "songIntelRevision": "06fef34972da80fa",
+  "interfaceRevision": "87c2a0119d544d96",
+  "runtimeSHA256": "89d64407c0dfdac9b3a4c9e4207f1e196758498ac98d6ace25a1e9ff4c0e78bd",
+  "databaseMigration": "deploy/cloudflare/migrations/0016_qqbot149.sql",
+  "existingPasswordsUnchanged": true,
+  "browserWidths": [
+    320,
+    390,
+    1440
+  ],
+  "browserThemes": [
+    "xvx",
+    "mate",
+    "luminous",
+    "sun",
+    "new",
+    "paradiselost",
+    "crystal",
+    "amazon",
+    "star"
+  ],
+  "productionBrowserWidths": [
+    320,
+    390,
+    1440
+  ],
+  "v118ProductionCounts": {
+    "users": 453,
+    "sources": 431,
+    "samples": 416
+  },
+  "lxnsOAuthReady": true,
+  "fishOAuthReady": true,
+  "externalConsent": "Original Secrets retained. OAuth regressions use isolated fixtures; no new real consent by the agent.",
+  "motionUpdate": {
+    "railColorTravelSeconds": 1.5,
+    "railGlossSeconds": 1.15,
+    "sssPlatinumSeconds": 2.4,
+    "sssPlusRainbowSeconds": 1.8,
+    "visibleScoreObserverMarginPx": 96,
+    "offscreenPaused": true,
+    "motionSwitchAndSystemPreference": true
+  },
+  "workbuddy": "QQ bot transport was switched from WorkBuddy to DeepChuni",
+  "chatgpt_site": "not modified",
+  "updated_at": "2026-11-28T06:23:26.386Z",
+  "rollback_version_id": "6e78103b-e1f8-4d8d-8bf8-77d2bc9d305e",
+  "releaseChecksums": "docs/validation/v163/build-verification.json",
+  "productionEntryChecks": "docs/validation/v163/online-check.json",
+  "productionBrowserChecks": "tests/v162-mate-charts-browser.mjs --production",
+  "historicalConstants119": {
+    "versions": [
+      15500,
+      20000,
+      20500,
+      21000,
+      21500
+    ],
+    "availableConstants": 21665,
+    "unknownConstants": 510,
+    "sourceAudit": "docs/validation/v119/legacy-archive-audit.json",
+    "productionBrowser": "docs/validation/v119/historical-production-browser.json"
+  },
+  "featureUpdate105": {
+    "perChartRatingFloor001": true,
+    "fullChainPriorityFixed": true,
+    "sampleEligibilityIsolation": true,
+    "externalAppCss": true,
+    "r2PublicAssetsUploaded": 1595,
+    "coursesVersions": {
+      "xverse": 30,
+      "verse": 60,
+      "luminous": 50
+    },
+    "todoQueueAndAutoReconcile": true,
+    "b50Sandbox": true,
+    "gapRadar": true,
+    "singleVsMultiSourceToggle": true,
+    "standaloneAdminSessionWithoutToken": true,
+    "d1MigrationApplied": "0008_v105.sql"
+  },
+  "knownLimitations": [
+    "Cold or invalidated statistics still require aggregation; whole-site quota savings depend on traffic and sync frequency.",
+    "Long grade PNGs may use a reduced output width to fit conservative mobile canvas limits; charts are never truncated.",
+    "Unknown historical constants are retained as unknown; unavailable jackets use placeholders.",
+    "Original third-party authorization, availability and historical-data limitations from v90-v98 remain.",
+    "Creator nicknames use a curated mapping; absent or ambiguous chart credits are not inferred.",
+    "Permanently unavailable jackets remain placeholders with an explicit missing count; interrupted generation can be closed and retried.",
+    "v104 browser measurements use Chrome mobile/CPU emulation, not physical QQ/Safari frame-rate tests; LayerTree emitted no layer count."
+  ],
+  "jacketUpdate": {
+    "bundledImages": 1738,
+    "maxDimension": 256,
+    "originalBytes": 170633704,
+    "thumbnailBytes": 31697386,
+    "byteReductionPercent": 81.42,
+    "sourceManifest": "src/jacket-thumbs90.sources.json",
+    "conditionalGET": true,
+    "externalFallbackRetained": true
+  },
+  "opExclusionBadge": {
+    "opaque": true,
+    "onlyContentDimmed": true,
+    "minimumContrast": 7.588342046310564
+  },
+  "featureUpdate91": {
+    "champagnePaletteMatchesPlatina": true,
+    "recommendationSorts": true,
+    "weightedRandomRetained": true,
+    "detailJacket": true,
+    "calculatorSelectedAndManualNotes": true,
+    "publicAliasAndPinyinSearch": true,
+    "publicTitleMappingEntries": 1737,
+    "fullWidthSampleRails": true
+  },
+  "branding": "DeepChuni | 深度查分",
+  "previewUpdate92": {
+    "default": "sample-rainbow",
+    "order": [
+      "sample-rainbow",
+      "sample-platina",
+      "sample-gold",
+      "sample-silver",
+      "sample-extreme92",
+      "sample-entry92",
+      "sample-15892",
+      "theory-versex"
+    ],
+    "labels": [
+      "虹底",
+      "白金底",
+      "金底",
+      "银底",
+      "无底板虹极",
+      "无底板刚上虹玩家",
+      "15.8玩家",
+      "企鹅神"
+    ],
+    "newNoBoardRatings": {
+      "sample-extreme92": "17.10",
+      "sample-entry92": "16.00",
+      "sample-15892": "15.80"
+    },
+    "ratingsComputedFromScores": true,
+    "realPreferencesUnchanged": true
+  },
+  "accountUpdate93": {
+    "zeroUpstreamAuthorizationStart": true,
+    "verifiedOwnedSnapshotFastLogin": true,
+    "backgroundSync": true,
+    "separateAuthQueue": true,
+    "publicJWKSCacheMaxSeconds": 3600,
+    "singleTokenPostAttempt": true,
+    "optionalReadTotalBudgetMs": 3000,
+    "bindingOrder": [
+      "oauth",
+      "key",
+      "file"
+    ],
+    "recommendationOptionsDefaultClosed": true,
+    "productionAuthorizationStartMs": [
+      242,
+      173
+    ],
+    "productionFreshGrantTested": false
+  },
+  "presentationUpdate94": {
+    "accountAndRegistrationIcon": "avatar-blue-whale-reference",
+    "exactAttachmentSHA256": "ad76f4419b46bb50808ec6af369be4b9d50883fb2d36063bf558cce8905c02a9",
+    "footerCopyRemoved": true,
+    "helpDeveloperLinksRemoved": true,
+    "existingLoginOptimizationPreserved": true
+  },
+  "featureUpdate95": {
+    "adminSamplesRestored": true,
+    "accountQuickSyncPriority": true,
+    "priorityHintAlignedWithReadTime": true,
+    "recommendationButtonsSeparated": true,
+    "noSchemaMigration": true,
+    "localButtonFontLayouts": 48,
+    "productionRecommendationLayouts": 12,
+    "realUserPreferenceWritesDuringValidation": false
+  },
+  "featureUpdate96": {
+    "qqGroup": "1129249044",
+    "anonymousAvatarPool": 1640,
+    "fixedAnonymousRole": true,
+    "perBrowserAndAccountChoice": true,
+    "anonymousCommentsDedicatedRoute": true,
+    "ownerWishListIncludesPrivate": true,
+    "ownerOnlyWishAndCommentDeletion": true,
+    "noSchemaMigration": true,
+    "localLayouts": 12,
+    "productionLayouts": 6,
+    "productionValidationDeletesRealContent": false,
+    "countsUnchangedDuringFinalPublish": true,
+    "initialProviderVersion": "6dfec2be-8e25-4ee3-817a-33ebf8957f7c"
+  },
+  "featureUpdate97": {
+    "lastVisitField": "users.last_visit_at",
+    "arrivalsUseExistingSession": true,
+    "foregroundHeartbeatSeconds": 60,
+    "hiddenPagesPaused": true,
+    "recentBindingSummary": true,
+    "loginCountersUnchanged": true,
+    "historyBackfilled": false,
+    "migration": "deploy/cloudflare/migrations/0005_visit97.sql",
+    "contentCountsUnchangedDuringPublish": true
+  },
+  "featureUpdate98": {
+    "recentBindingReplacedByRecentSync": true,
+    "sort": "last_sync",
+    "metric": "latest positive synced_at across non-manual sources",
+    "perSourceBindingHistoryRetained": true,
+    "visitTrackingUnchanged": true,
+    "noNewMigration": true,
+    "countsUnchangedDuringPublish": true
+  },
+  "paidUpgradePerformed": false,
+  "featureUpdate99": {
+    "persistentDerivedCache": true,
+    "invalidationTriggers": 7,
+    "maxCacheEntries": 24,
+    "warmCommunityReadRows": 1,
+    "migration": "deploy/cloudflare/migrations/0006_read_cache99.sql",
+    "originalCounts": {
+      "users": 110,
+      "sources": 109,
+      "samples": 15,
+      "charts": 23283,
+      "wishes": 5,
+      "comments": 0
+    },
+    "originalCountsUnchangedDuringAcceptance": true,
+    "levelPNG": true,
+    "wholeGradeRegardlessOfFilters": true,
+    "constantGrouping": true,
+    "weightedOP": true,
+    "targetGradeRateWeighting": true,
+    "realUserContentWritesDuringValidation": false
+  },
+  "r2": {
+    "binding": "SOCIAL_IMAGES",
+    "bucket": "deepchuni-social-images",
+    "publicAccess": false,
+    "roundTripVerified": true,
+    "temporaryProbeDeleted": true,
+    "verifiedBindingOnDeployVersion": "v117"
+  },
+  "noPostsOrCommentsWrittenDuringAcceptance": true,
+  "notificationsSentDuringAcceptance": 0,
+  "userConfirmedWorkersPaid": true,
+  "userConfirmedR2Enabled": true,
+  "featureUpdate100": {
+    "notifications": true,
+    "announcementPublishing": true,
+    "privateAdminReplies": true,
+    "commentLikesAndDirectedReplies": true,
+    "collapsedCommentCount": true,
+    "serverAdminBadge": true,
+    "privateR2Images": true,
+    "pollSecondsForeground": 60,
+    "hiddenPollingPaused": true,
+    "databaseStoresMetadataOnly": true,
+    "guestPostingDisabled": true,
+    "imageBackupSeparate": true
+  },
+  "featureUpdate101": {
+    "paginationUnwrapped": true,
+    "svgCommentToggle": true,
+    "compactComments": true,
+    "actualPlayerOPContributors": true,
+    "theoreticalMaximumIndependent": true,
+    "nonContributorsLastBeforePagination": true,
+    "existingSortRetainedWithinPartitions": true,
+    "totalAndB50Preserved": true,
+    "completeLowMotionCleanup": true,
+    "observersSuspendedAndRestored": true,
+    "embeddedBrowserBackgroundOptimization": true,
+    "realQQDeviceFrameRateTested": false,
+    "noSchemaChange": true,
+    "noR2Change": true
+  },
+  "featureUpdate102": {
+    "filterInNormalFlow": true,
+    "noFloatingContentOverlap": true,
+    "scoreListLabel": true,
+    "scoreListInToolbox": true,
+    "optionalHomeShortcut": true,
+    "levelCardExport": true,
+    "exactLevelLockedOnCard": true,
+    "wholeGradeRegardlessOfFilters": true,
+    "paginationAndSortingPreserved": true,
+    "mixedB50LevelDialogFixed": true,
+    "noSchemaChange": true,
+    "noR2Change": true,
+    "localLayoutChecks": 24,
+    "productionLayoutChecks": 6,
+    "originalCredentialAndSourceFingerprintsMatch": true,
+    "naturalGrowthDuringPublish": {
+      "users": 1,
+      "sources": 1
+    }
+  },
+  "featureUpdate103": {
+    "artistAndDesignerSearch": true,
+    "curatedCreatorAliasGroups": 5,
+    "perDifficultyDesignerMatch": true,
+    "scopedCreatorQueries": true,
+    "pinyinAndOriginalSongSearchPreserved": true,
+    "ambiguousPublicCreditNotInvented": true,
+    "FC": "green",
+    "AJ": "yellow",
+    "AJC": "pink",
+    "bundledJacketManifestEntries": 1738,
+    "jacketBatchCutoffRemoved": true,
+    "concurrency": 6,
+    "initialImageTimeoutMs": 8000,
+    "retryImageTimeoutMs": 12000,
+    "failedImagesRetried": true,
+    "decodeBeforeDraw": true,
+    "missingCountVisible": true,
+    "cancelStopsQueuedLoads": true,
+    "localSlowNetworkTest": true,
+    "noSchemaChange": true,
+    "noR2Change": true,
+    "naturalGrowthDuringPublish": {
+      "users": 0,
+      "sources": 0
+    }
+  },
+  "featureUpdate104": {
+    "immutableOPSnapshotIndex": true,
+    "scopedProgressPool": true,
+    "fullGapRulePreserved": true,
+    "hiddenOPRecordRenderSkipped": true,
+    "stableQueryAndFilterNodes": true,
+    "asyncVisibilityWithoutSyncCardRects": true,
+    "visibleScoreOpacityHighlights": true,
+    "SSS": "champagne",
+    "SSSP": "rainbow",
+    "singleMovingRailReflection": true,
+    "mobileOpaqueThemes": true,
+    "lazyPinyinAndIdleWarm": true,
+    "constantInputDebounceMs": 180,
+    "noSchemaChange": true,
+    "noR2Change": true,
+    "noFilesystemCleanup": true,
+    "realQQDeviceTested": false,
+    "performanceMeasurement": "Chrome simulated mobile and CPU throttling; per-render and steady animation traces; no guaranteed device FPS",
+    "layerCount": "unknown: no LayerTree event",
+    "naturalGrowthDuringPublish": {
+      "users": 0,
+      "sources": 0
+    }
+  },
+  "testGroupsPassed": 136,
+  "testResults": "docs/validation/v153/test-results.json",
+  "releasePackages": {
+    "complete": {
+      "file": "releases/CHUNI_RECORD_v107_complete.zip",
+      "bytes": 193397734,
+      "sha256": "57a9ff8c2bc9f70bab3703770518c1b39c96a3347dbdbc860341afc47abb7b28"
+    },
+    "cloudflare": {
+      "file": "releases/CHUNI_RECORD_v107_cloudflare.zip",
+      "bytes": 48321947,
+      "sha256": "b0fd5d5319d5b0f5d8750bafef4933e529c70dd9c3e0a05ff331dcc14db4870d"
+    }
+  },
+  "databaseMigrations": [
+    "0015_cf_cost_opt142.sql"
+  ],
+  "activeBuildDirectories": {
+    "source": "src",
+    "cloudflare": "deploy/cloudflare",
+    "standalone": "deploy/standalone",
+    "build": "v144"
+  },
+  "featureUpdate109": {
+    "productionBase": "v107.24",
+    "communityCache": "compact aggregate by selected sample cohort",
+    "normalizedSources": 2,
+    "chuniSupportUnconfirmedConstants": 431,
+    "trophyInventory": "current and verified unlocked trophies, plus authenticated personal HTML/JSON inventory import",
+    "knownLimitation": "The upstream score APIs do not provide every title earned by a player."
+  },
+  "featureUpdate110": {
+    "levelBadgeOrder": [
+      "Lv.",
+      "star",
+      "level"
+    ],
+    "homeLevelVisibility": "saved on the account, applied to all three boards and exports",
+    "opLeaderboardMetrics": [
+      "op",
+      "opPct"
+    ],
+    "communityMobileGrid": [
+      3,
+      3
+    ],
+    "titleImportUI": false,
+    "rankingSettingsThemes": [
+      "xvx",
+      "mate"
+    ]
+  },
+  "featureUpdate111": {
+    "announcementPublisher": "大肥鹅",
+    "listBytesBefore": 19307,
+    "listBytesAfter": 1582,
+    "recentPageCache": true,
+    "targetCommentBundled": true,
+    "readMarkerAsync": true,
+    "noticeThemes": [
+      "xvx",
+      "mate"
+    ]
+  },
+  "date": "2026-11-27",
+  "baseline": "v162",
+  "featureUpdate112": {
+    "announcementCheckIntervalMs": 7000,
+    "browserSignalCacheControl": "private, no-store",
+    "localAnnouncementBadgeObservedMs": 5474,
+    "externalSummaryAndSourceColumnRemoved": true,
+    "statisticsWarmDbTrips": 1,
+    "statisticsAtomicColdAggregate": true,
+    "opPerRailVisibility": true,
+    "physicalMobileFrameRateMeasured": false,
+    "equippedCharacterRankSource": "LXNS player.character.level",
+    "defaultSongsPerPc": 3,
+    "experienceTicketMultipliers": [
+      1,
+      3,
+      6,
+      9,
+      12
+    ],
+    "productionBrowserChecks": "docs/validation/v112/online-browser.json"
+  },
+  "featureUpdate113": {
+    "readTimeBelowSync": true,
+    "showCharacterLevelByDefault": false,
+    "characterLevelVisibilityPerSource": true,
+    "visibilityPersistenceVerified": true,
+    "fixtureNominalWidthPx": 390,
+    "fixtureCardHeightBeforePx": 394,
+    "fixtureCardHeightAfterPx": 350
+  },
+  "featureUpdate114": {
+    "designSystemStylesheet": "src/design-system114.css",
+    "mateDePurplingComplete": true,
+    "rankBadgeAspectRatioDistortion": 0,
+    "b50ConstantVersionSelector": "#b50ConstantVersion114",
+    "strictHistoricalSongCutoff": true,
+    "cutoffBadgeClass": ".b50-cutoff-tag114",
+    "customB50PresetsFoldedInDrawer": true,
+    "pureCnAutoResetOnScopeChange": true,
+    "manualScoreSongIdZeroFixed": true,
+    "noSchemaMigration": true,
+    "noR2Change": true
+  },
+  "featureUpdate115": {
+    "appearanceEmojiRemoved": true,
+    "adminMobileDetailCardResponsiveFix": true,
+    "adminLightArcadeCrystalRedesign": true,
+    "adminAnonymousUsersDisplayAndLeaderboardReveal": true,
+    "adminMultiDimensionalQueries": [
+      "provider",
+      "privacy",
+      "board",
+      "sampleStatus",
+      "activity",
+      "hasQQ",
+      "minRating",
+      "maxRating",
+      "minScores",
+      "ratingBand",
+      "csvExport"
+    ],
+    "adminAuditAndScoresFilters": true,
+    "noSchemaMigration": true,
+    "noR2Change": true
+  },
+  "featureUpdate116": {
+    "lowMotionStaticCrystalRedesign": true,
+    "reducedMotionParity": true,
+    "frozenDiagonalSlashAndTrophyGlareEliminated": true,
+    "staticLongTitleEllipsisFixed": true,
+    "siteWideButtonActiveStateSpecificityFixed": true,
+    "segmentedSubtabsHighContrastDualTheme": true,
+    "jsonWorkerEquippedCharacterLevelFix": true,
+    "nativeChusanExportCharacterLevelAndRebornParsed": true,
+    "compactFileImportPlayerPreservesCharacter": true,
+    "noSchemaMigration": true,
+    "noR2Change": true
+  },
+  "featureUpdate117": {
+    "paradiseLostThemeEquipped": true,
+    "paradiseLostOfficialAssetsPack": "releases/CHUNITHM_PARADISE_LOST_Assets_2026-11-22.zip",
+    "paradiseLostPackAssetCount": 81,
+    "paradiseLostOfflineWallpapers": 2,
+    "paradiseLostThemeAssets": [
+      "art-paradiselost-pc",
+      "art-paradiselost-mobile",
+      "art-paradiselost-ink",
+      "art-paradiselost-lines",
+      "art-paradiselost-logo"
+    ],
+    "paradiseLostExportPosterSupported": true,
+    "paradiseLostLowMotionZeroAnimations": true,
+    "noSchemaMigration": true,
+    "noR2Change": true
+  },
+  "chunisupportRefresh": {
+    "id": "v130-refresh-20261123",
+    "cron": "0 16 * * *",
+    "timezone": "Asia/Shanghai",
+    "firstRun": "complete",
+    "scheduleProof": "docs/validation/v131/chunisupport-schedule.json",
+    "lastRefreshedAt": "2026-11-23T09:51:06.727Z",
+    "refreshedCount": 512,
+    "retainedCount": 0,
+    "onlineDataProof": "docs/validation/v131/chunisupport-online.json"
+  },
+  "qqBot": {
+    "transport": "webhook",
+    "startupSecretConfigured": true,
+    "liveGroupReplyVerified": true,
+    "exchange": "group-at",
+    "callbackVerified": true,
+    "consoleStatus": "online",
+    "replyLinksEnabled": false,
+    "appId": "1905976861",
+    "signedEventAppIdOptional": true,
+    "firstUserTest": "v132 failed to receive a real group command; QQ console reopened in v133 and showed unchecked group event. Group and direct events then saved separately and reloaded.",
+    "groupCommands": 10,
+    "privateCommands": 10,
+    "privateMenus": 5,
+    "persistedSubscriptions": [
+      "GROUP_AT_MESSAGE_CREATE",
+      "C2C_MESSAGE_CREATE"
+    ],
+    "menuDefaultsVerifiedLocally": true,
+    "liveGroupReplyTypes": [
+      "constants",
+      "sssp"
+    ],
+    "replyRuntime": "Cloudflare manual redirect fixed, upstream 3xx rejected"
+  },
+  "baselineRegressionGroups": 131,
+  "leaderboards": {
+    "snapshots": [
+      {
+        "dayKey": "2026-11-24",
+        "nextRefreshAt": "2026-11-24T01:00:00+08:00",
+        "publishedRows": 100,
+        "cacheHit": "build",
+        "type": "op",
+        "refreshedAt": "2026-11-24T00:54:09.525+08:00",
+        "cadence": "hourly"
+      },
+      {
+        "dayKey": "2026-11-24",
+        "nextRefreshAt": "2026-11-24T01:00:00+08:00",
+        "publishedRows": 100,
+        "cacheHit": "build",
+        "type": "rating",
+        "refreshedAt": "2026-11-24T00:54:10.812+08:00",
+        "cadence": "hourly"
+      },
+      {
+        "dayKey": "2026-11-24",
+        "nextRefreshAt": "2026-11-24T01:00:00+08:00",
+        "publishedRows": 100,
+        "cacheHit": "build",
+        "type": "character",
+        "refreshedAt": "2026-11-24T00:54:11.915+08:00",
+        "cadence": "hourly"
+      },
+      {
+        "dayKey": "2026-11-23",
+        "nextRefreshAt": "2026-11-24T04:00:00+08:00",
+        "publishedRows": 100,
+        "cacheHit": "db",
+        "type": "song",
+        "refreshedAt": "2026-11-24T00:31:22.448+08:00",
+        "cadence": "daily"
+      }
+    ],
+    "mainRefresh": "hourly",
+    "timeZone": "Asia/Shanghai",
+    "cronUtc": "0 * * * *",
+    "firstScheduledRunVerified": false,
+    "songRefresh": "00:00"
+  },
+  "mobileFooter": {
+    "widths": [
+      320,
+      360,
+      390,
+      430
+    ],
+    "themes": [
+      "xvx",
+      "mate",
+      "paradiselost"
+    ],
+    "verification": "docs/validation/v135/footer-browser.json",
+    "entriesOnOneLine": 4
+  },
+  "featureUpdate142": {
+    "staticAssetsCount": 293,
+    "grandVisualHierarchy": {
+      "overviewMainBarPx": [
+        28,
+        24
+      ],
+      "folderMainBarPx": [
+        22,
+        19
+      ],
+      "subBarPx": [
+        11,
+        10
+      ],
+      "awardPlaqueHeightPx": [
+        50,
+        44
+      ],
+      "rankDistributionCells": 6,
+      "sPlusMergedIntoS": true,
+      "railEmptyInSixthCell": true,
+      "desktopSingleColWideCards": true
+    },
+    "officialThemes": [
+      "xvx",
+      "mate",
+      "luminous",
+      "sun",
+      "new",
+      "paradiselost",
+      "crystal",
+      "amazon",
+      "star"
+    ],
+    "addedThemeWebPAssets": 30,
+    "addedThemeStylesheets": [
+      "src/theme-luminous142.css",
+      "src/theme-sun142.css",
+      "src/theme-new142.css",
+      "src/theme-crystal142.css",
+      "src/theme-amazon142.css",
+      "src/theme-star142.css"
+    ],
+    "historicalConstants142": {
+      "versions": [
+        12500,
+        13500,
+        14500
+      ],
+      "names": [
+        "STAR PLUS",
+        "AMAZON PLUS",
+        "CRYSTAL PLUS"
+      ],
+      "knownConstants": 6690,
+      "unknownConstants": 1250,
+      "autoThemeLinkage": true,
+      "sourceAudit": "docs/validation/v142/legacy-archive-audit.json"
+    },
+    "worldsEndSupport": {
+      "sources": [
+        "lxns",
+        "fish",
+        "csv",
+        "json"
+      ],
+      "defaultUnchecked": true,
+      "isolatedFromOpRatingB50Trophy": true,
+      "weOnlyHidesOpMainBar": true,
+      "courseMatchingByIdOrTitleKanji": true
+    },
+    "socialAndLayoutPolish": {
+      "wishNumbersRemoved": true,
+      "paradiseLostDarkPurpleAndWhiteSlabsCleared": true,
+      "storyArchiveLeftRailFixed": true,
+      "versionCollectionButtonsLocked": true,
+      "toolboxDesktop3ColGlassDock": true
+    },
+    "songLeaderboardRefreshHourUtc8": 0,
+    "cloudflareCostOptimization": {
+      "auditReport": "docs/CLOUDFLARE_COST_AUDIT_2026.md",
+      "optimizationReport": "docs/CLOUDFLARE_OPTIMIZATION_REPORT_v142.md",
+      "invocationLogsDisabled": true,
+      "headSamplingRate": 0.1,
+      "tracesEnabled": false,
+      "cpuMsLimit": 10000,
+      "freeStaticAssetsBypass": [
+        "/_jackets/*",
+        "/_bundled/*",
+        "/favicon.ico"
+      ],
+      "announcementPollSteadySeconds": 45,
+      "announcementRevisionCacheSeconds": 30,
+      "visitHeartbeatSteadySeconds": 300,
+      "d1Migration": "0015_cf_cost_opt142.sql",
+      "drizzleMirrors": [
+        "drizzle/0017_cf_cost_opt142.sql",
+        "deploy/standalone/drizzle/0017_cf_cost_opt142.sql"
+      ],
+      "d1SizeBeforeMB": 475.1,
+      "d1SizeAfterMB": 449.9,
+      "d1Bookmark": "000005c9-00000035-0000512e-ae501ac40c992df80985d68e630b9397"
+    },
+    "addedTestFiles": [
+      "tests/v142-worlds-end.mjs",
+      "tests/v142-grand-visual-hierarchy-browser.mjs"
+    ]
+  },
+  "featureUpdate143": {
+    "noSchemaMigration": true,
+    "noR2Change": true,
+    "dualEraConstantHistory": {
+      "endpoint": "/api/chart/constant-history",
+      "versionsIndexed": 14,
+      "newEraVersions": 10,
+      "oldEraVersions": 4,
+      "desktopSvgWidthPx": 600,
+      "mobileHorizontalSwipe": true
+    },
+    "legacyConstantsBackfill": {
+      "newlyFilled": 1709,
+      "existingKnownDisagreements": 0,
+      "existingKnownVerified": 10015,
+      "editionsAt100Percent": [
+        14500,
+        20000,
+        20500,
+        21000,
+        21500
+      ],
+      "remainingUnknownTotal": 51,
+      "remainingByEdition": {
+        "12500": 28,
+        "13500": 23,
+        "14500": 0,
+        "20000": 0,
+        "20500": 0,
+        "21000": 0,
+        "21500": 0
+      }
+    },
+    "creatorAliasEngine": {
+      "designerGroups": 50,
+      "designerChartOverrides": 179,
+      "artistGroups": 269,
+      "artistCollabUnits": 12,
+      "shortExactGuards": 55,
+      "excludeCreditShields": true
+    },
+    "prestigePlaquesAndWatermarks": {
+      "allAjcAndAllSsspFx": true,
+      "awardShineContractPreserved": true,
+      "lowmotionRunningAnims": 0,
+      "uniqueThemeWatermarks9": [
+        "X",
+        "M",
+        "LMN",
+        "SUN",
+        "NEW",
+        "PL",
+        "CRYS",
+        "AMZ",
+        "STAR"
+      ]
+    },
+    "uiAndPerfPolish": {
+      "whalpenMergedIntoOtherCategory": true,
+      "theoryDemoRenamedToFullTheory": true,
+      "levelExportPlayAndDiffFilters": true,
+      "evolutionLevelAndDiffFilters": true,
+      "communityTabsOverflowFixed": true,
+      "scorecardContainLayoutPaint": true
+    },
+    "addedTestFiles": [
+      "tests/v143-level-export-filters.mjs",
+      "tests/v143-constant-history.mjs"
+    ]
+  },
+  "featureUpdate144": {
+    "noSchemaMigration": true,
+    "noR2Change": true,
+    "mobileNav4Plus3NonScrollingGrid": true,
+    "levelExportHiddenPageFieldFixed": true,
+    "unified14VersionConstantHistory": true,
+    "prestigeBoardMotionFx1PlusFx4": {
+      "primaryDualBladeSweep": true,
+      "orbitalConicEnergyRim360": true,
+      "legacyImportantTransformOpacityCleared": true,
+      "originalPlatinaPalettePreserved": true,
+      "lowmotionRunningAnims": 0
+    },
+    "addedTestFiles": [
+      "tests/v144-nav-export-boardfx-browser.mjs"
+    ]
+  },
+  "featureUpdate148": {
+    "mobileFilterLayoutBaseline": "v146",
+    "pages": [
+      "records",
+      "op"
+    ],
+    "coveredThemes": 9,
+    "isolatedTouchScroll": true,
+    "newDatabaseMigration": false,
+    "touchedR2Data": false,
+    "physicalDeviceTested": false,
+    "fullRegression": "134/134"
+  },
+  "regressionGroups": 136,
+  "browserRunEnabled": true,
+  "qqBotImage": {
+    "delivery": "single complete JPEG",
+    "prewarmedConstants": 8,
+    "storage": "R2 qqbot-constants/full-v150/",
+    "realQQDeliveryTested": false,
+    "qqPlatformGenericCommandsVerified": true
+  },
+  "previousPaginatedConstants": {
+    "objects": 1377,
+    "images": 1050,
+    "groups": 326,
+    "format": "jpeg",
+    "theme": "solid",
+    "uploadedAt": "2026-11-26T12:50:00+08:00"
+  },
+  "featureUpdate159": {
+    "songIndexRows": 1991,
+    "detailIds": 2084,
+    "directWikiCacheIds": 230,
+    "wikiArchiveIds": 1854,
+    "guideEntries": 2264,
+    "specialGuideEntries": 61,
+    "collapsedCharacterAwardsByRank": {
+      "150": 602,
+      "200": 602
+    },
+    "schemaMigration": false,
+    "cssRevisionMatchesV158": true,
+    "mobileSmoke": "tests/v159-encyclopedia-browser.mjs",
+    "onlineProof": "docs/validation/v159/online-check.json"
+  },
+  "featureUpdate162": {
+    "date": "2026-11-28",
+    "jpMateCatalogSongs": 1711,
+    "jpMateCatalogCharts": 6958,
+    "jpMateWorldsEndCharts": 71,
+    "jpMateUnknownConstants": 3,
+    "pleiadesMasterConstant": 13,
+    "pleiadesUltimaConstant": 15.6,
+    "pleiadesSheetImages": [
+      "11077/exp",
+      "11077/mst"
+    ],
+    "pleiadesUltimaVideo": "M09U3Zt79sQ",
+    "qqBotJapaneseChartFallback": true,
+    "verifiedQqChartSongs": [
+      3069,
+      2869,
+      3078
+    ],
+    "databaseMigration": "none",
+    "regression": {
+      "passed": 136,
+      "total": 141,
+      "results": "docs/validation/v162/test-results.json"
+    },
+    "productionCheck": "docs/validation/v162/online-check.json"
+  },
+  "featureUpdate163": {
+    "date": "2026-11-28",
+    "songLeaderboardUsesAnyDefaultScoreSource": true,
+    "mainLeaderboardProviders": [
+      "lxns",
+      "fish"
+    ],
+    "privacyAndVerifiedSourceDedupPreserved": true,
+    "snapshotVersion": "lb:v11",
+    "refreshedBoards": [
+      "op",
+      "rating",
+      "character",
+      "song"
+    ],
+    "warmedSongCharts": 24,
+    "jpSongLeaderboardCounts": {
+      "outrage": 16,
+      "kyoumei": 9
+    },
+    "pleiadesUltima": {
+      "constant": 15.6,
+      "notes": 2500,
+      "sheet": false
+    },
+    "databaseMigration": "none",
+    "regressionReport": "docs/validation/v163/test-results.json",
+    "onlineCheck": "docs/validation/v163/online-check.json"
+  },
+  "featureUpdate221QQWe": {
+    "date": "2026-12-06",
+    "weOnlyCommands": [
+      "拟合ds we",
+      "拟合ds we 15",
+      "拟合ds we 15.0-15.2"
+    ],
+    "mixedCommand": "拟合ds 15.0-16.0 mas+ult+we 日服",
+    "cnWeCharts": 52,
+    "jpWeCharts": 71,
+    "jpMixedCharts": 240,
+    "jpMixedByDifficulty": {
+      "WE": 39,
+      "ULT": 28,
+      "MAS": 173
+    },
+    "r2PurgedPrefixes": [
+      "qqbot-constants/fitted-v221/ (1)",
+      "qqbot/ (12)"
+    ],
+    "runtimeSha256": "89d64407c0dfdac9b3a4c9e4207f1e196758498ac98d6ace25a1e9ff4c0e78bd",
+    "databaseMigration": "none",
+    "regression": "tests/v209-qq-fitted-and-drift.mjs + tests/v221-* 2/2"
+  }
+}

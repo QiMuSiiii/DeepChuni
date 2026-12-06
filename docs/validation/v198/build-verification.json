@@ -1,0 +1,55 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v198",
+    "date": "2026-12-03",
+    "baseline": "v197",
+    "appRevision": "263b86179d26b9c7",
+    "cssRevision": "242e30485980f68f",
+    "themeBootRevision": "ff9b19c081973538",
+    "themeCssRevs": {
+      "luminous": "58896066cecc225e",
+      "sun": "e5b2aa20885921ec",
+      "new": "4d76739d769edd33",
+      "crystal": "6ff8aee2242dd21d",
+      "amazon": "6c8457e475d29559",
+      "star": "3332fad037c2a56f",
+      "air": "57b46ba95748777b",
+      "origin": "f848994e6a51a2bb",
+      "clean": "9210e2bbe602ccc8",
+      "arcade": "9d7f0ff08a32f571",
+      "mp": "b389f2c2f2f7554d",
+      "encyclopedia": "8b9ebc73bc679e32",
+      "pcm": "366cbe5d7df76702",
+      "ch143": "dea4620472e7f543"
+    },
+    "chunkJsRevs": {
+      "pinyin": "f6c637f35fe06e1f",
+      "qqbot-render": "1ef14bb1d51966c2",
+      "arcade": "2d266cf685ad6d2f",
+      "mp": "2572cf2471ade26d",
+      "encyclopedia": "f4f8918c3030bc5e",
+      "stories": "83fbb5293d81c91b",
+      "ch143": "e2192088006ba7ae",
+      "insights198": "f2cea5a3ee335de4"
+    },
+    "storyRevision": "5a1a3945a93bd16b",
+    "sdvxinRevision": "abb9fe4263fdd2a0",
+    "chartleRevision": "f2e09fe27809a5e1",
+    "chartleCropsRevision": "89ad5b1ec628d9ea",
+    "trophyGuideRevision": "fccab992c6959cd7",
+    "songIntelRevision": "06fef34972da80fa",
+    "interfaceRevision": "5b831fc0f385dc44"
+  },
+  "bytes": 52678263,
+  "runtimes": {
+    "worker/index.js": "b3cb9bf3a774776b0e455142c667e7287ada036af07ff7587499413dd8f4f06d",
+    "dist/server/index.js": "b3cb9bf3a774776b0e455142c667e7287ada036af07ff7587499413dd8f4f06d",
+    "deploy/standalone/app.mjs": "b3cb9bf3a774776b0e455142c667e7287ada036af07ff7587499413dd8f4f06d"
+  },
+  "apiBuildMatches": true,
+  "scriptRevisionMatches": true,
+  "migrationsVerified": true,
+  "jacketParityCount": 1996,
+  "envContractVerified": true
+}

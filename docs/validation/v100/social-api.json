@@ -1,0 +1,9 @@
+{
+  "fixtureOnly": true,
+  "checks": [
+    "guest writes rejected without content",
+    "anonymous identity and admin role cannot be forged"
+  ],
+  "status": "FAIL",
+  "error": "TypeError: Cannot read properties of undefined (reading '0')\n    at file:///C:/Users/Cheems/Documents/ChatGPT/CHUNITHM%202/tests/social100.mjs:17:285"
+}

@@ -1,0 +1,31 @@
+/* Keep recommendation switches and reroll inside their own columns. */
+#recommendDialog .advice-topbar93{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:center}
+#recommendDialog .advice-topbar93 .advice-kind-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1;gap:6px;width:100%;min-width:0}
+#recommendDialog .advice-topbar93 .advice-kind-switch .btn{box-sizing:border-box;width:100%;min-width:0;margin:0;padding:7px 6px;white-space:normal;overflow-wrap:anywhere;line-height:1.4;letter-spacing:0}
+#recommendDialog .advice-topbar93 .advice-reroll{box-sizing:border-box;grid-column:2;width:auto;min-width:0;margin:0;padding:7px 10px;white-space:nowrap;line-height:1.4}
+#recommendDialog .advice-topbar93:has(.advice-reroll[hidden]){grid-template-columns:minmax(0,1fr)}
+/* Align each status with its button in the same grid. */
+body .player-home.compact-profile .profile-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(min(100%,162px),1fr);align-items:center;row-gap:3px!important}
+.profile-actions .profile-rating-count95{grid-column:1;grid-row:2}
+.profile-actions .profile-rating-count95:empty{display:none}
+.profile-read-line95{display:flex;grid-column:2;grid-row:2;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+.profile-actions :is(.profile-rating-count95,.profile-read-time95,.quick-sync-priority-chip){min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile-actions .profile-read-time95{flex:0 1 auto;text-align:right}
+.profile-read-line95 .quick-sync-priority-chip{display:block;flex:0 0 auto;max-width:32%;margin:0;padding:0 3px;font-size:9px;line-height:1.45}
+@media(min-width:761px){
+ body .player-home.compact-profile .profile-actions{grid-template-columns:minmax(185px,max-content) minmax(168px,232px)}
+}
+@media(max-width:760px){
+ .profile-actions .sync-status{font-family:Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+ .profile-read-line95 :is(.quick-sync-priority-label,.quick-sync-priority-account){display:none}
+}
+@media(max-width:420px){
+ .profile-actions .profile-rating-context,.profile-read-line95 .quick-sync-priority-provider{display:none}
+}
+/* Do not reset account form edits when changing priority. */
+body #siteAccountBody .account-quick-sync95{display:grid;gap:8px;margin:8px 0 14px;padding:13px;border:1px solid var(--card-line93);border-radius:13px;background:linear-gradient(120deg,#ffffffcf,#edf8ffb0 55%,#f1e9fbd0)}
+body #siteAccountBody .account-quick-sync95 label{margin:0;font-size:12px;font-weight:700}
+body #siteAccountBody .account-quick-sync95 select{width:100%;min-width:0;margin:0;font-size:13px}
+body #siteAccountBody .account-quick-sync95 small,body #siteAccountBody #accountQuickSyncStatus95{font-size:11px;line-height:1.6;color:var(--card-muted93);margin:0}
+body #siteAccountBody #accountQuickSyncStatus95:empty{display:none}
+body[data-art-theme=mate] #siteAccountBody .account-quick-sync95{background:linear-gradient(120deg,#fffdf1f0,#fff5dfcf)}

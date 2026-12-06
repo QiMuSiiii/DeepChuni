@@ -1,0 +1,145 @@
+{
+  "retrievedAt": "2026-11-10",
+  "officialExistenceSource": "https://info-chunithm.sega.jp/12856/",
+  "officialIntroductionSource": "https://info-chunithm.sega.jp/12026/",
+  "officialNumericIDsVerified": false,
+  "treatment": "X-VERSE is cropped from a public three-title image; X-VERSE-X is cropped and perspective-rectified from public game photographs. No text or artwork is generated or redrawn. Original photographs are excluded from the release to retain only game banners. Photo sharpness/moire differs from raw textures.",
+  "sources": [
+    {
+      "file": "TRIBUTEofXVERSE.webp",
+      "page": "https://chunithm.fandom.com/zh/wiki/File:TRIBUTEofXVERSE.png",
+      "url": "https://static.wikia.nocookie.net/chunithm/images/a/ad/TRIBUTEofXVERSE.png/revision/latest?path-prefix=zh",
+      "dimensions": [
+        905,
+        346
+      ],
+      "crops": {
+        "spirit": [
+          14,
+          7,
+          892,
+          103
+        ],
+        "tribute": [
+          14,
+          119,
+          892,
+          215
+        ],
+        "legend": [
+          14,
+          235,
+          892,
+          331
+        ]
+      },
+      "sha256": "5eda03d905df0796a9ed78533a3a80d81831567e7a29fa9ebeb86e02aa79bcbc"
+    },
+    {
+      "file": "2099084784760930503-1.jpg",
+      "page": "https://x.com/AysL1A/status/2099084784760930503",
+      "url": "https://pbs.twimg.com/media/HSFye0vaMAAGgbW.jpg?name=orig",
+      "dimensions": [
+        2048,
+        1536
+      ],
+      "crops": {
+        "spirit": [
+          [
+            424,
+            620
+          ],
+          [
+            415,
+            686
+          ],
+          [
+            877,
+            723
+          ],
+          [
+            883,
+            659
+          ]
+        ]
+      },
+      "coordinateScale": 1.1228070175438596,
+      "sha256": "7baf408d5f016a11f43066471c4944f4c4b6e4bb03df4a8697f8b33e9f06d5f2"
+    },
+    {
+      "file": "2099085021999255882-0.jpg",
+      "page": "https://x.com/Saba_RUSH/status/2099085021999255882",
+      "url": "https://pbs.twimg.com/media/HSFyrV0bkAAZigt.jpg?name=orig",
+      "dimensions": [
+        4096,
+        3072
+      ],
+      "crops": {
+        "tribute": [
+          [
+            440,
+            431
+          ],
+          [
+            439,
+            505
+          ],
+          [
+            1079,
+            513
+          ],
+          [
+            1079,
+            439
+          ]
+        ],
+        "legend": [
+          [
+            666,
+            850
+          ],
+          [
+            667,
+            934
+          ],
+          [
+            1327,
+            944
+          ],
+          [
+            1327,
+            856
+          ]
+        ]
+      },
+      "coordinateScale": 2.245614035087719,
+      "sha256": "a51efebbb8f4ca1ede6c6cf0764dc0da21e37439e8389b7a9260abefdb6ee961"
+    }
+  ],
+  "outputs": {
+    "trophy-xverse-legend": {
+      "sha256": "317e2a138cd0ac437a4655a8832d6d095adb3e061471258e12ee05088ab8c4bf",
+      "bytes": 110902
+    },
+    "trophy-xverse-spirit": {
+      "sha256": "8b6f5b4af34f10cdaa1daff459e99e267f4466acd939ca922e9432210245305f",
+      "bytes": 101688
+    },
+    "trophy-xverse-tribute": {
+      "sha256": "407373f75ec1f3c3ce656d6c49f8a90dd05c04c6f692ecfeba3ef3743b4ebd5a",
+      "bytes": 107720
+    },
+    "trophy-xversex-legend": {
+      "sha256": "7488b9f413829441a5eacdfcb3f22e2a28118adac0b81190951a1c4fb243d0ce",
+      "bytes": 153210
+    },
+    "trophy-xversex-spirit": {
+      "sha256": "9fc6cb36026e3bd49a4237f21f37d507f21766344e7a9d6c424c44911357baf9",
+      "bytes": 101774
+    },
+    "trophy-xversex-tribute": {
+      "sha256": "0deec37b144cbbb1b44e09b1dfa13251f5ebfdff9d429d5ba78410d79ad8a40e",
+      "bytes": 150680
+    }
+  }
+}

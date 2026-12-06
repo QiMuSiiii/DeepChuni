@@ -1,0 +1,554 @@
+/* The theoretical demo has its own game-art treatment; real profiles keep their boards. */
+.player-home.theoretical-profile{
+ position:relative;isolation:isolate;overflow:hidden;border:1px solid #d8bf6b!important;
+ background:radial-gradient(ellipse at 0 0,#6b571e66,transparent 55%),linear-gradient(120deg,#111820,#172a31 60%,#262039)!important;
+ box-shadow:inset 0 1px #fff0b04d,0 5px 24px #17162835!important;color:#fff5d9;
+}
+.theoretical-profile::before{
+ content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(90deg,#111820 15%,#11182099 55%,#11182044),url('/theme/avatar-verse-x-god') right 40% / auto 180% no-repeat;
+ opacity:.65;
+}
+.theoretical-profile .profile-top{color:#ebd78e;border-bottom-color:#dec67e33}
+.theoretical-profile .profile-top>span:last-child{background:#e7d08b;color:#19272e;border-color:#e7d08b}
+.theoretical-profile .compact-player{background:#0c1c29df!important;border-color:#b7a06480!important;box-shadow:inset 0 1px #f7df8b15}
+.theoretical-profile .compact-name h2{color:#fff6d6;text-shadow:0 2px 14px #ffcb433b}
+.theoretical-profile .profile-rating .rating-tone{background-image:linear-gradient(100deg,#74e6ed,#d0a8ff)!important}
+.theoretical-profile .profile-rating .rating-label{color:#f4da8c!important;background:none!important;-webkit-text-fill-color:currentColor}
+.theoretical-profile .friend-code,.theoretical-profile .sync-status,.theoretical-profile .profile-rating>small{color:#ddd9cc!important}
+.theoretical-profile .compact-player .avatar-edit{border:2px solid #f0d78a;background:#101c26;box-shadow:0 0 0 3px #ebcf6c20,0 0 23px #e8c76b24}
+.theoretical-profile .avatar-edit img{object-fit:cover}
+.theoretical-profile .theory-level{font-size:11px;font-weight:800;letter-spacing:1.2px;line-height:1.7;color:#ebd78e}
+.theoretical-profile .theory-seal{font-size:12px;letter-spacing:3px;color:#f1dc9c}
+.theoretical-profile .profile-bottom{border-color:#dcca8233}
+.theoretical-profile .player-op-value{color:#ddd9cc!important}
+.theoretical-profile .player-op-value b{color:#fff6d6!important}
+.theoretical-profile .compact-op strong{color:#fff0ae!important;text-shadow:0 0 22px #edcf5d45}
+.theoretical-profile .profile-actions .btn{background:#182930;border-color:#9c8b5a;color:#f7ebc5}
+.theoretical-profile .profile-actions .btn.gold{background:linear-gradient(120deg,#efcd6a,#fff1b8);color:#30291b;border-color:#f5dc91}
+.trophy-card .trophy-sticker,.trophy-card .version-title-crop{display:block;width:100%;max-width:100%;height:24px;min-height:20px;aspect-ratio:auto;object-fit:contain;object-position:center;box-shadow:none;margin:2px 0}
+.selected-title{overflow:hidden!important}
+.selected-title-art{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;min-width:0!important;max-width:100%!important;overflow:hidden!important}
+.selected-title-art h3{flex:0 0 auto!important;max-width:48%!important;margin:0!important;font-size:15px!important;line-height:1.3!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+.selected-title-art .trophy-sticker,.selected-title-art .version-title-crop{flex:1 1 0!important;min-width:0!important;max-width:52%!important;width:auto!important;height:34px!important;object-fit:contain!important;object-position:right center!important;box-shadow:none!important;filter:none!important;opacity:1!important}
+@media(min-width:761px){
+ .selected-title-art .trophy-sticker,.selected-title-art .version-title-crop{max-width:280px!important;height:38px!important}
+}
+@media(max-width:760px){
+ .theoretical-profile::before{background-position:0 0,right center;background-size:auto,auto 140%;opacity:.45}
+ .theoretical-profile .theory-level{font-size:9px;letter-spacing:.5px}
+ .theoretical-profile .theory-seal{font-size:10px;letter-spacing:2px}
+}
+
+/* ============================================================================
+   v143 · Demo / Profile Anti-Wrap Convergence & Sovereign Theoretical Seal
+   High specificity beats later-loaded layout rules in interface67/69/71 &
+   design-system114 while preserving priority95, interface87 & layout69 bounds.
+   ============================================================================ */
+
+/* 1. Anti-Wrap & Single-Line Discipline Across All 8 Demo Presets (320px–1440px) */
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-top {
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-top > span {
+  white-space: nowrap !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .compact-name {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .compact-name h2 {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .friend-code,
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-level,
+html:root body:not(#_):not(#__) .player-home.compact-profile .theory-level {
+  white-space: nowrap !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .theory-level {
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.35 !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: baseline !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value > b {
+  font-size: 14.5px !important;
+  white-space: nowrap !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op > strong {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next {
+  min-width: 0 !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal {
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  align-items: baseline !important;
+  gap: 4px 8px !important;
+}
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal > span,
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal .op-next-label,
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal .op-next-required,
+html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal .op-gap-value {
+  white-space: nowrap !important;
+}
+html:root body:not(#_):not(#__) .guest-demo-tools {
+  min-width: 0 !important;
+}
+html:root body:not(#_):not(#__) .guest-demo-tools label {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+}
+html:root body:not(#_):not(#__) .guest-demo-tools select {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+}
+html:root body:not(#_):not(#__) .guest-demo-tools > span {
+  max-width: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html:root body:not(#_):not(#__) .demo-player-grid .demo-choice,
+html:root body:not(#_):not(#__) .demo-player-grid .demo-choice small {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+@media (max-width: 760px) {
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-player {
+    padding: 9px 10px !important;
+    gap: 8px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .avatar-edit {
+    width: 58px !important;
+    height: 58px !important;
+    min-width: 58px !important;
+    min-height: 58px !important;
+    flex: 0 0 58px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .profile-rating {
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+    padding-left: 9px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .profile-rating > .rating-tone {
+    font-size: 27px !important;
+    line-height: 1 !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .home-class-emblem120 {
+    height: 30px !important;
+    width: calc(30px * 94 / 46) !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-name h2 {
+    font-size: clamp(13.5px, 3.7vw, 17px) !important;
+    white-space: nowrap !important;
+    letter-spacing: -0.01em !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .theory-level {
+    font-size: clamp(8px, 2.25vw, 9.5px) !important;
+    letter-spacing: 0.04em !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op {
+    padding: 7px 10px !important;
+    gap: 6px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value {
+    font-size: 11px !important;
+    gap: 4px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value > b {
+    font-size: 12.5px !important;
+  }
+  html:root body:not(#_):not(#__) .guest-demo-tools {
+    gap: 6px !important;
+  }
+  html:root body:not(#_):not(#__) .guest-demo-tools label {
+    width: 100% !important;
+  }
+  html:root body:not(#_):not(#__) .guest-demo-tools select {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+  }
+  html:root body:not(#_):not(#__) .demo-player-grid .demo-choice {
+    font-size: clamp(11px, 3.1vw, 13px) !important;
+    padding: 9px 7px !important;
+  }
+  html:root body:not(#_):not(#__) .demo-player-grid .demo-choice small {
+    font-size: clamp(10px, 2.7vw, 12px) !important;
+  }
+}
+
+@media (max-width: 430px) {
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value {
+    font-size: 11px !important;
+    gap: 3px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value > b {
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op > strong {
+    font-size: 26px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op > strong small {
+    font-size: 11px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-player {
+    padding: 8px 8px !important;
+    gap: 6px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .avatar-edit {
+    width: 52px !important;
+    height: 52px !important;
+    min-width: 52px !important;
+    min-height: 52px !important;
+    flex: 0 0 52px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-name h2 {
+    font-size: clamp(12.2px, 3.6vw, 14px) !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .profile-rating {
+    padding-left: 7px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .profile-rating > .rating-tone {
+    font-size: 23px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .home-class-emblem120 {
+    height: 26px !important;
+    width: calc(26px * 94 / 46) !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .theory-level {
+    font-size: 8px !important;
+    letter-spacing: 0.02em !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op {
+    padding: 6px 8px !important;
+    gap: 4px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value {
+    font-size: 10px !important;
+    gap: 2px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value > b {
+    font-size: 11px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op > strong {
+    font-size: 22px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op > strong small {
+    font-size: 10px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal,
+  html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal > span {
+    font-size: 9.5px !important;
+    gap: 2px 6px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal em {
+    font-size: 12px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .profile-op-next .op-next-goal .op-next-required > b {
+    font-size: 14px !important;
+  }
+}
+
+@media (max-width: 335px) {
+  html:root body:not(#_):not(#__) .player-home.compact-profile .avatar-edit {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+    flex: 0 0 48px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value {
+    font-size: 9.5px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op .player-op-value > b {
+    font-size: 10.5px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op > strong {
+    font-size: 20px !important;
+  }
+  html:root body:not(#_):not(#__) .player-home.compact-profile .compact-op > strong small {
+    font-size: 9.5px !important;
+  }
+}
+
+/* 2. Sovereign Boss Title Plate (.theory-seal-sovereign143) */
+html:root body:not(#_):not(#__) .player-home.theoretical-profile .top-trophy {
+  overflow: visible !important;
+  min-height: 42px !important;
+  margin: 4px auto 7px !important;
+  padding: 2px 0 !important;
+}
+html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal.theory-seal-sovereign143 {
+  position: relative !important;
+  isolation: isolate !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: clamp(6px, 2.2vw, 14px) !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 6px clamp(10px, 3.6vw, 24px) !important;
+  border-radius: 3px 15px 3px 15px !important;
+  border: 1.5px solid #f7dc88 !important;
+  background-color: #070b14 !important;
+  background-image:
+    linear-gradient(90deg, transparent 0%, rgba(247, 220, 136, 0.78) 18%, rgba(120, 224, 255, 0.92) 50%, rgba(247, 220, 136, 0.78) 82%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, rgba(168, 85, 247, 0.65) 20%, rgba(56, 189, 248, 0.9) 50%, rgba(247, 220, 136, 0.72) 80%, transparent 100%),
+    linear-gradient(135deg, rgba(255, 232, 152, 0.72) 0 7px, rgba(56, 189, 248, 0.36) 7px 9px, transparent 9.5px),
+    linear-gradient(-135deg, rgba(255, 232, 152, 0.64) 0 7px, rgba(168, 85, 247, 0.34) 7px 9px, transparent 9.5px),
+    linear-gradient(45deg, rgba(168, 85, 247, 0.54) 0 7px, rgba(247, 220, 136, 0.28) 7px 9px, transparent 9.5px),
+    linear-gradient(-45deg, rgba(120, 224, 255, 0.68) 0 7px, rgba(247, 220, 136, 0.32) 7px 9px, transparent 9.5px),
+    radial-gradient(ellipse 72% 110% at 50% 50%, rgba(168, 85, 247, 0.26) 0%, rgba(14, 165, 233, 0.14) 44%, transparent 75%),
+    linear-gradient(135deg, #070b14 0%, #17102c 42%, #0a1722 72%, #05080f 100%) !important;
+  background-size: 100% 1px, 100% 1px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
+  background-position: top center, bottom center, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0 !important;
+  background-repeat: no-repeat !important;
+  background-clip: border-box !important;
+  -webkit-background-clip: border-box !important;
+  color: #fff6d6 !important;
+  -webkit-text-fill-color: currentColor !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  box-shadow:
+    0 0 0 1px rgba(120, 224, 255, 0.42),
+    0 0 22px rgba(248, 200, 72, 0.42),
+    0 0 38px rgba(168, 85, 247, 0.34),
+    inset 0 1px 0 rgba(255, 248, 208, 0.78),
+    inset 0 -1px 0 rgba(56, 189, 248, 0.45) !important;
+}
+html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::before {
+  content: '' !important;
+  position: absolute !important;
+  inset: -40% -25% !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  background: linear-gradient(
+    108deg,
+    transparent 0%,
+    transparent 34%,
+    rgba(56, 189, 248, 0.16) 42%,
+    rgba(255, 244, 184, 0.56) 49%,
+    rgba(255, 255, 255, 0.82) 51%,
+    rgba(192, 132, 252, 0.28) 57%,
+    transparent 66%,
+    transparent 100%
+  ) !important;
+  transform: translate3d(-115%, 0, 0) !important;
+  animation: theory-sovereign-sweep143 4.8s cubic-bezier(0.25, 0.9, 0.35, 1) infinite !important;
+  will-change: transform, opacity !important;
+}
+html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  pointer-events: none !important;
+  background:
+    radial-gradient(ellipse 68% 92% at 50% 0%, rgba(250, 212, 102, 0.34) 0%, transparent 68%),
+    radial-gradient(ellipse 64% 88% at 50% 100%, rgba(56, 189, 248, 0.28) 0%, transparent 70%) !important;
+  opacity: 0.45 !important;
+  animation: theory-sovereign-pulse143 3.6s ease-in-out infinite alternate !important;
+  will-change: opacity, transform !important;
+}
+html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-core143 {
+  position: relative !important;
+  z-index: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 0 !important;
+  text-align: center !important;
+}
+html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-main143 {
+  display: block !important;
+  font-size: clamp(14px, 3.8vw, 18.5px) !important;
+  font-weight: 900 !important;
+  line-height: 1.18 !important;
+  letter-spacing: 0.16em !important;
+  padding-left: 0.16em !important;
+  white-space: nowrap !important;
+  background-image: linear-gradient(180deg, #fffdf2 0%, #ffe694 34%, #f4b93e 56%, #d9f6ff 82%, #7ce7ff 100%) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 0 8px rgba(255, 214, 92, 0.65)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.92)) !important;
+}
+html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sub143 {
+  display: block !important;
+  margin-top: 2px !important;
+  font-family: var(--number-font, Hind, Arial, sans-serif) !important;
+  font-size: clamp(7.5px, 2vw, 9.5px) !important;
+  font-weight: 800 !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.22em !important;
+  padding-left: 0.22em !important;
+  color: #bae6fd !important;
+  -webkit-text-fill-color: #bae6fd !important;
+  text-shadow: 0 0 9px rgba(56, 189, 248, 0.72), 0 1px 2px rgba(0, 0, 0, 0.92) !important;
+  white-space: nowrap !important;
+}
+html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-wings143 {
+  position: relative !important;
+  z-index: 2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex: 0 0 auto !important;
+  font-size: clamp(11px, 3vw, 15px) !important;
+  line-height: 1 !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.9), 0 0 16px rgba(56, 189, 248, 0.8), 0 1px 2px rgba(0, 0, 0, 0.92) !important;
+}
+@media (min-width: 480px) {
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-wings143.is-left::before,
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-wings143.is-right::after {
+    content: '' !important;
+    display: inline-block !important;
+    width: 18px !important;
+    height: 1.5px !important;
+    border-radius: 2px !important;
+    box-shadow: 0 0 6px rgba(120, 224, 255, 0.72) !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-wings143.is-left::before {
+    background: linear-gradient(90deg, transparent, #78e0ff 48%, #f7dc88) !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-wings143.is-right::after {
+    background: linear-gradient(270deg, transparent, #78e0ff 48%, #f7dc88) !important;
+  }
+}
+@media (max-width: 480px) {
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal.theory-seal-sovereign143 {
+    padding: 5px 10px !important;
+    gap: 6px !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-main143 {
+    letter-spacing: 0.13em !important;
+    padding-left: 0.13em !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sub143 {
+    font-size: clamp(6.8px, 1.85vw, 8.5px) !important;
+    letter-spacing: 0.09em !important;
+    padding-left: 0.09em !important;
+  }
+}
+@media (max-width: 360px) {
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal.theory-seal-sovereign143 {
+    padding: 5px 8px !important;
+    gap: 5px !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-main143 {
+    font-size: 13px !important;
+    letter-spacing: 0.1em !important;
+    padding-left: 0.1em !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sub143 {
+    font-size: 6.5px !important;
+    letter-spacing: 0.04em !important;
+    padding-left: 0.04em !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-wings143 {
+    font-size: 10px !important;
+  }
+}
+
+@keyframes theory-sovereign-sweep143 {
+  0%, 14% {
+    transform: translate3d(-115%, 0, 0);
+    opacity: 0;
+  }
+  26% {
+    opacity: 0.92;
+  }
+  58% {
+    transform: translate3d(115%, 0, 0);
+    opacity: 0.92;
+  }
+  68%, 100% {
+    transform: translate3d(115%, 0, 0);
+    opacity: 0;
+  }
+}
+@keyframes theory-sovereign-pulse143 {
+  from {
+    opacity: 0.34;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 0.88;
+    transform: scale(1.015);
+  }
+}
+
+/* Strict Low-Motion & Reduced-Motion Compliance */
+html:root body.lowmotion:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143,
+html:root body.lowmotion:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::before,
+html:root body.lowmotion:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::after,
+html:root body.lowmotion:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143 * {
+  animation: none !important;
+  will-change: auto !important;
+}
+html:root body.lowmotion:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::before {
+  opacity: 0 !important;
+  transform: none !important;
+}
+html:root body.lowmotion:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::after {
+  opacity: 0.72 !important;
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143,
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::before,
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::after,
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143 * {
+    animation: none !important;
+    will-change: auto !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::before {
+    opacity: 0 !important;
+    transform: none !important;
+  }
+  html:root body:not(#_):not(#__) :is(.player-home.theoretical-profile, .trophy-preview-stage108) .theory-seal-sovereign143::after {
+    opacity: 0.72 !important;
+    transform: none !important;
+  }
+}

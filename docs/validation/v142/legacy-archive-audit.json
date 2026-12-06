@@ -1,0 +1,748 @@
+[
+  {
+    "version": 12500,
+    "name": "STAR PLUS",
+    "cutoffDate": "2018-10-24",
+    "source": "https://web.archive.org/web/20181010080755id_/https://chunithm.sega.jp/js/music/json/common.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "c8b450f7d783c64ba9fc75264dbd613ee38d8922b39fb42560715a26b4b0c893",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 520,
+    "charts": 2080,
+    "knownConstants": 2052,
+    "unknownConstants": 28,
+    "constantEvidence": {
+      "historical-display-level": 937,
+      "historical-mainframe-blog": 568,
+      "historical-rate-analyzer-star": 271,
+      "historical-wiki-continuity": 252,
+      "historical-wiki-observation": 24
+    },
+    "supplementarySources": [
+      {
+        "file": "amazon-early-sega-20181219.json",
+        "source": "https://web.archive.org/web/20181219134251id_/https://chunithm.sega.jp/data/common.json",
+        "sha256": "40fbe0ef58dfb1ecef653d782ca116e87cb8d2f5306f1f93158c7b65dd1670c0"
+      },
+      {
+        "file": "wiki-star-plus-additions.html",
+        "source": "https://wikiwiki.jp/chunithmwiki/CHUNITHM%20STAR%20PLUS%20%E6%A5%BD%E6%9B%B2%E4%B8%80%E8%A6%A7(%E8%BF%BD%E5%8A%A0%E6%97%A5%E9%A0%86)",
+        "sha256": "785f6bad0cb80dea4e1a0508a78dd9abb0e0eacfde6935d613eb5e6bf5543498"
+      },
+      {
+        "file": "star-plus-fanclub.html",
+        "source": "https://chunithmfanclub.hatenablog.com/entry/2018/02/10/050504",
+        "sha256": "f470ea45a31e97b3a7f79f5e934a16184c943768701056a8aef24121ff95c997"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/Drivessover",
+        "type": "historical-wiki-observation"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/",
+        "type": "historical-wiki-observation"
+      },
+      {
+        "file": "zkphi_star_chunithm.js",
+        "source": "https://raw.githubusercontent.com/zk-phi/CHUNITHMRateAnalyzerSTAR/36cb45328d33a6a2b1d98760c2e10fc5ad4e96f1/chunithm.js",
+        "sha256": "41fa666b9b229aee0ec430e7336735c8c963cd969fda8f1012df9ec2a49c0e7b"
+      },
+      {
+        "file": "sega_14000_20191027.json",
+        "source": "https://web.archive.org/web/20191027071302id_/https://chunithm.sega.jp/data/common.json",
+        "sha256": "4d6c78016c21b2225181474115687d67e7e630466a197ff6a369723cff147982"
+      },
+      {
+        "file": "maxeipi_crystal.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystal/index.html",
+        "sha256": "0d05699f7dc78f1efc9d55d59e307c0beec17048400487ed582291c612936c76"
+      },
+      {
+        "file": "maxeipi_crystalplus.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystalplus/index.html",
+        "sha256": "d5785bf251c90cca02e58bd6562957b7e93b45a81312f65a170fafb859aca037"
+      },
+      {
+        "file": "maxeipi_paradise.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/paradise/index.html",
+        "sha256": "5737b7035bd53286cb82415ee37d9e444ff9e403385f9e21ea65ff2e62d0e69d"
+      },
+      {
+        "file": "maxeipi_pl.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/index.html",
+        "sha256": "a2e9af9185f93102f2aea861fb795b63a5b602a6d5636c1d94c2f473ecf050fd"
+      }
+    ],
+    "updateNotices": [],
+    "lateSongs": [
+      {
+        "id": 599,
+        "title": "Chocolate Happy"
+      },
+      {
+        "id": 391,
+        "title": "オモイヨシノ"
+      }
+    ],
+    "crossCheck": {},
+    "unknownByDifficulty": {
+      "1": 4,
+      "2": 24
+    },
+    "unmatched": [],
+    "duplicateMappedIds": [],
+    "missing": [
+      {
+        "id": 529,
+        "title": "プレパレード",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "level-changed-by-crystal (9->9+=9.8)"
+      },
+      {
+        "id": 358,
+        "title": "My Soul,Your Beats!",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 359,
+        "title": "Thousand Enemies",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 352,
+        "title": "Star☆Glitter",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 348,
+        "title": "Jumping!!",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 349,
+        "title": "極上スマイル",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 350,
+        "title": "FEEL×ALIVE",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 351,
+        "title": "ぶぉん！ぶぉん！らいど・おん！",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 311,
+        "title": "Be My Friend",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 296,
+        "title": "かくしん的☆めたまるふぉ～ぜっ!",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 299,
+        "title": "secret base ～君がくれたもの～ (10 years after Ver.)",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 309,
+        "title": "Rising Hope",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 308,
+        "title": "fake!fake!",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 36,
+        "title": "届かない恋 '13",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 255,
+        "title": "激情！ミルキィ大作戦",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 209,
+        "title": "君色シグナル",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 185,
+        "title": "楽園の翼",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 235,
+        "title": "ファッとして桃源郷",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "level-changed-by-crystal (9->9+=9.7)"
+      },
+      {
+        "id": 247,
+        "title": "絶世スターゲイト",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "level-changed-by-crystal (9->9+=9.7)"
+      },
+      {
+        "id": 45,
+        "title": "L9",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "level-changed-by-crystal (9->9+=9.7)"
+      },
+      {
+        "id": 136,
+        "title": "Äventyr",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "level-changed-by-crystal (9->9+=9.7)"
+      },
+      {
+        "id": 524,
+        "title": "ETERNAL DRAIN",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "level-changed-by-crystal (9->9+=9.7)"
+      },
+      {
+        "id": 548,
+        "title": "Doppelganger",
+        "difficulty": 1,
+        "level": "9",
+        "reason": "level-changed-by-crystal (9->9+=9.8)"
+      },
+      {
+        "id": 570,
+        "title": "ねぇ、壊れタ人形ハ何処へ棄テらレるノ？",
+        "difficulty": 1,
+        "level": "7+",
+        "reason": "level-changed-by-crystal (7+->8=8.1)"
+      },
+      {
+        "id": 559,
+        "title": "otorii INNOVATED -[i]3-",
+        "difficulty": 1,
+        "level": "9",
+        "reason": "level-changed-by-crystal (9->9+=9.8)"
+      },
+      {
+        "id": 76,
+        "title": "luna blu",
+        "difficulty": 1,
+        "level": "7+",
+        "reason": "level-changed-by-crystal (7+->9=9.0)"
+      },
+      {
+        "id": 146,
+        "title": "夕暮れワンルーム",
+        "difficulty": 2,
+        "level": "9+",
+        "reason": "level-changed-by-crystal (9+->10=10.0)"
+      },
+      {
+        "id": 254,
+        "title": "その群青が愛しかったようだった",
+        "difficulty": 2,
+        "level": "9+",
+        "reason": "level-changed-by-crystal (9+->10=10.0)"
+      }
+    ],
+    "backfill143": {
+      "beforeUnknown": 551,
+      "filled": 523,
+      "afterUnknown": 28,
+      "filledByEvidence": {
+        "historical-rate-analyzer-star": 271,
+        "historical-wiki-continuity": 252
+      }
+    }
+  },
+  {
+    "version": 13500,
+    "name": "AMAZON PLUS",
+    "cutoffDate": "2019-10-23",
+    "source": "https://web.archive.org/web/20190726061440id_/https://chunithm.sega.jp/data/common.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "f44aa17ab0fe8ae1c4fdbb4f60fad7f831c93c72389f23dfa183f9ba0fc6d1fc",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 662,
+    "charts": 2648,
+    "knownConstants": 2625,
+    "unknownConstants": 23,
+    "constantEvidence": {
+      "historical-archive-corroborated": 232,
+      "historical-display-level": 1179,
+      "historical-mainframe-blog": 767,
+      "historical-wiki-continuity": 441,
+      "historical-wiki-observation": 6
+    },
+    "supplementarySources": [
+      {
+        "file": "crystal-start-sega-20191027.json",
+        "source": "https://web.archive.org/web/20191027071302id_/https://chunithm.sega.jp/data/common.json",
+        "sha256": "4d6c78016c21b2225181474115687d67e7e630466a197ff6a369723cff147982"
+      },
+      {
+        "file": "wiki-amazon-plus-additions.html",
+        "source": "https://wikiwiki.jp/chunithmwiki/CHUNITHM%20AMAZON%20PLUS%20%E6%A5%BD%E6%9B%B2%E4%B8%80%E8%A6%A7(%E8%BF%BD%E5%8A%A0%E6%97%A5%E9%A0%86)",
+        "sha256": "730af6bce14b77076ee4279a1bf1eb0c902db6603c1b5da7b2d8412a3e6de20a"
+      },
+      {
+        "file": "amazon-plus-fanclub.html",
+        "source": "https://chunithmfanclub.hatenablog.com/entry/2019/04/02/120832",
+        "sha256": "ded7027f9d340a72f34507ad7e021d34d248910f0a090f32ea8d631858c91907"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/",
+        "type": "historical-wiki-observation"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/",
+        "type": "historical-wiki-observation"
+      },
+      {
+        "file": "zkphi_star_chunithm.js",
+        "source": "https://raw.githubusercontent.com/zk-phi/CHUNITHMRateAnalyzerSTAR/36cb45328d33a6a2b1d98760c2e10fc5ad4e96f1/chunithm.js",
+        "sha256": "41fa666b9b229aee0ec430e7336735c8c963cd969fda8f1012df9ec2a49c0e7b"
+      },
+      {
+        "file": "sega_13000_20181219.json",
+        "source": "https://web.archive.org/web/20181219134251id_/https://chunithm.sega.jp/data/common.json",
+        "sha256": "40fbe0ef58dfb1ecef653d782ca116e87cb8d2f5306f1f93158c7b65dd1670c0"
+      },
+      {
+        "file": "maxeipi_crystal.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystal/index.html",
+        "sha256": "0d05699f7dc78f1efc9d55d59e307c0beec17048400487ed582291c612936c76"
+      },
+      {
+        "file": "maxeipi_crystalplus.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystalplus/index.html",
+        "sha256": "d5785bf251c90cca02e58bd6562957b7e93b45a81312f65a170fafb859aca037"
+      },
+      {
+        "file": "maxeipi_paradise.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/paradise/index.html",
+        "sha256": "5737b7035bd53286cb82415ee37d9e444ff9e403385f9e21ea65ff2e62d0e69d"
+      },
+      {
+        "file": "maxeipi_pl.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/index.html",
+        "sha256": "a2e9af9185f93102f2aea861fb795b63a5b602a6d5636c1d94c2f473ecf050fd"
+      }
+    ],
+    "updateNotices": [],
+    "lateSongs": [
+      {
+        "id": 794,
+        "title": "One In A Billion"
+      },
+      {
+        "id": 789,
+        "title": "NEVER SURRENDER"
+      },
+      {
+        "id": 778,
+        "title": "The Other Side of the Wall"
+      },
+      {
+        "id": 779,
+        "title": "WORLD'S END"
+      },
+      {
+        "id": 795,
+        "title": "命ばっかり"
+      },
+      {
+        "id": 796,
+        "title": "テオ"
+      },
+      {
+        "id": 797,
+        "title": "ハイセンスナンセンス"
+      },
+      {
+        "id": 798,
+        "title": "デンパラダイム"
+      },
+      {
+        "id": 780,
+        "title": "METEOR"
+      },
+      {
+        "id": 781,
+        "title": "ワールズエンド・ダンスホール"
+      },
+      {
+        "id": 791,
+        "title": "Doll Judgment"
+      },
+      {
+        "id": 792,
+        "title": "お嫁にしなさいっ！"
+      },
+      {
+        "id": 793,
+        "title": "待チ人ハ来ズ。"
+      },
+      {
+        "id": 799,
+        "title": "星の器～STAR OF ANDROMEDA"
+      },
+      {
+        "id": 782,
+        "title": "Worlds End"
+      },
+      {
+        "id": 773,
+        "title": "ZEUS"
+      },
+      {
+        "id": 806,
+        "title": "水晶世界 ～Fracture～"
+      },
+      {
+        "id": 772,
+        "title": "Pangaea"
+      },
+      {
+        "id": 783,
+        "title": "Shout Our Evidence!"
+      },
+      {
+        "id": 774,
+        "title": "Agitation！"
+      },
+      {
+        "id": 784,
+        "title": "YURUSHITE"
+      },
+      {
+        "id": 803,
+        "title": "Vibrant Verve"
+      },
+      {
+        "id": 775,
+        "title": "暗晦にハイライト"
+      },
+      {
+        "id": 776,
+        "title": "8-EM"
+      },
+      {
+        "id": 777,
+        "title": "Killing Rhythm"
+      },
+      {
+        "id": 785,
+        "title": "ユメキキョウ"
+      },
+      {
+        "id": 786,
+        "title": "Black Swan Lake"
+      },
+      {
+        "id": 787,
+        "title": "GIGA DRIVE"
+      },
+      {
+        "id": 788,
+        "title": "Rebellion"
+      }
+    ],
+    "crossCheck": {
+      "blogMasCount": 660,
+      "blogPublishedMasOpMax": 50891.5,
+      "computedMasOpMax": 50891.5
+    },
+    "unknownByDifficulty": {
+      "1": 2,
+      "2": 21
+    },
+    "unmatched": [],
+    "duplicateMappedIds": [],
+    "missing": [
+      {
+        "id": 583,
+        "title": "碧き孤島のアングゥィス",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "disputed-12500-vs-14000 (star+=9.2, crystal=9.6)"
+      },
+      {
+        "id": 358,
+        "title": "My Soul,Your Beats!",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 359,
+        "title": "Thousand Enemies",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 352,
+        "title": "Star☆Glitter",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 348,
+        "title": "Jumping!!",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 349,
+        "title": "極上スマイル",
+        "difficulty": 2,
+        "level": "8+",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 350,
+        "title": "FEEL×ALIVE",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 351,
+        "title": "ぶぉん！ぶぉん！らいど・おん！",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "deleted-before-crystal-unmeasured-in-star"
+      },
+      {
+        "id": 575,
+        "title": "マトリョシカ",
+        "difficulty": 2,
+        "level": "9",
+        "reason": "disputed-12500-vs-14000 (star+=9.3, crystal=9.5)"
+      },
+      {
+        "id": 540,
+        "title": "砂の惑星 feat. HATSUNE MIKU",
+        "difficulty": 2,
+        "level": "8",
+        "reason": "disputed-12500-vs-14000 (star+=8.2, crystal=8.3)"
+      },
+      {
+        "id": 372,
+        "title": "すきなことだけでいいです",
+        "difficulty": 2,
+        "level": "8",
+        "reason": "disputed-12500-vs-14000 (star+=8.2, crystal=8.3)"
+      },
+      {
+        "id": 131,
+        "title": "チルドレンレコード",
+        "difficulty": 2,
+        "level": "10",
+        "reason": "disputed-12500-vs-14000 (star+=10.0, crystal=10.2)"
+      },
+      {
+        "id": 123,
+        "title": "橙の幻想郷音頭",
+        "difficulty": 2,
+        "level": "8",
+        "reason": "disputed-12500-vs-14000 (star+=8.2, crystal=8.1)"
+      },
+      {
+        "id": 290,
+        "title": "檄!帝国華撃団",
+        "difficulty": 2,
+        "level": "8",
+        "reason": "disputed-12500-vs-14000 (star+=8.2, crystal=8.1)"
+      },
+      {
+        "id": 395,
+        "title": "レッツゴー!陰陽師",
+        "difficulty": 2,
+        "level": "8",
+        "reason": "disputed-12500-vs-14000 (star+=8.2, crystal=8.3)"
+      },
+      {
+        "id": 629,
+        "title": "Candyland Symphony",
+        "difficulty": 2,
+        "level": "10",
+        "reason": "disputed-12500-vs-14000 (star+=10.1, crystal=10.0)"
+      },
+      {
+        "id": 559,
+        "title": "otorii INNOVATED -[i]3-",
+        "difficulty": 1,
+        "level": "9",
+        "reason": "level-changed-at-crystal (9->9+=9.8)"
+      },
+      {
+        "id": 101,
+        "title": "Tango Rouge",
+        "difficulty": 2,
+        "level": "10+",
+        "reason": "disputed-12500-vs-14000 (star+=10.7, crystal=10.9)"
+      },
+      {
+        "id": 261,
+        "title": "ロボットプラネットユートピア",
+        "difficulty": 2,
+        "level": "9+",
+        "reason": "disputed-12500-vs-14000 (star+=9.7, crystal=9.9)"
+      },
+      {
+        "id": 230,
+        "title": "Hyperion",
+        "difficulty": 2,
+        "level": "10",
+        "reason": "disputed-12500-vs-14000 (star+=10.1, crystal=10.3)"
+      },
+      {
+        "id": 493,
+        "title": "Rendezvous",
+        "difficulty": 2,
+        "level": "10",
+        "reason": "disputed-12500-vs-14000 (star+=10.5, crystal=10.4)"
+      },
+      {
+        "id": 763,
+        "title": "Distance",
+        "difficulty": 2,
+        "level": "8",
+        "reason": "unstable-crystal-to-crystalplus ([8.0, 8.3, 8.3, 8.3])"
+      },
+      {
+        "id": 788,
+        "title": "Rebellion",
+        "difficulty": 1,
+        "level": "9+",
+        "reason": "unstable-crystal-to-crystalplus ([9.8, 9.9, 9.9, 9.9])"
+      }
+    ],
+    "backfill143": {
+      "beforeUnknown": 696,
+      "filled": 673,
+      "afterUnknown": 23,
+      "filledByEvidence": {
+        "historical-archive-corroborated": 232,
+        "historical-wiki-continuity": 441
+      }
+    }
+  },
+  {
+    "version": 14500,
+    "name": "CRYSTAL PLUS",
+    "cutoffDate": "2021-01-20",
+    "source": "https://web.archive.org/web/20210119064445id_/https://chunithm.sega.jp/data/common.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "d94fc2d53d41c8348537f0ca909c9a97326180e97eac188244c76121f2a3099c",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 803,
+    "charts": 3212,
+    "knownConstants": 3212,
+    "unknownConstants": 0,
+    "constantEvidence": {
+      "historical-archive-corroborated": 3,
+      "historical-crystalplus-table": 3200,
+      "historical-display-level": 7,
+      "historical-mainframe-blog": 2
+    },
+    "supplementarySources": [
+      {
+        "file": "crystal-plus-author-index.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystalplus/index.html",
+        "sha256": "d5785bf251c90cca02e58bd6562957b7e93b45a81312f65a170fafb859aca037"
+      },
+      {
+        "file": "crystal-plus-fanclub.html",
+        "source": "https://chunithmfanclub.hatenablog.com/entry/2020/07/03/214826",
+        "sha256": "6bc15887ca2e017f0e4dc2dcc6deb0bd307bc65400c8abf055d2fbd5e2fbd82b"
+      },
+      {
+        "file": "maxeipi_paradise.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/paradise/index.html",
+        "sha256": "5737b7035bd53286cb82415ee37d9e444ff9e403385f9e21ea65ff2e62d0e69d"
+      },
+      {
+        "file": "maxeipi_pl.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/index.html",
+        "sha256": "a2e9af9185f93102f2aea861fb795b63a5b602a6d5636c1d94c2f473ecf050fd"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/",
+        "type": "historical-archive-corroborated"
+      }
+    ],
+    "updateNotices": [],
+    "lateSongs": [],
+    "crossCheck": {
+      "authorVsBlogOverlap": 934,
+      "disagreements": 0
+    },
+    "unknownByDifficulty": {},
+    "unmatched": [],
+    "duplicateMappedIds": [],
+    "missing": [],
+    "backfill143": {
+      "beforeUnknown": 3,
+      "filled": 3,
+      "afterUnknown": 0,
+      "filledByEvidence": {
+        "historical-archive-corroborated": 3
+      }
+    }
+  }
+]

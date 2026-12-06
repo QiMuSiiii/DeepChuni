@@ -1,0 +1,71 @@
+{
+  "version": "v153",
+  "verifiedAt": "2026-11-27T02:01:52+08:00",
+  "providerVersionId": "ba179e0f-c881-48ff-aff5-3d80c9af533f",
+  "rollbackVersionId": "f2cdfa0a-7ba6-48d6-b236-7d133f7bd739",
+  "checks": [
+    {
+      "site": "https://deepchuni.xyz",
+      "endpoint": "build",
+      "status": "ok",
+      "version": "v153",
+      "appRevision": "f7f0bc6f078f733c"
+    },
+    {
+      "site": "https://deepchuni.qimusi.workers.dev",
+      "endpoint": "build",
+      "status": "ok",
+      "version": "v153",
+      "appRevision": "f7f0bc6f078f733c"
+    },
+    {
+      "site": "https://deepchuni.xyz",
+      "endpoint": "op",
+      "totalEligible": 653,
+      "returned": 100,
+      "refreshCadence": "hourly",
+      "cacheHit": "build"
+    },
+    {
+      "site": "https://deepchuni.xyz",
+      "endpoint": "rating",
+      "totalEligible": 653,
+      "returned": 100,
+      "refreshCadence": "hourly",
+      "cacheHit": "build"
+    },
+    {
+      "site": "https://deepchuni.xyz",
+      "endpoint": "character",
+      "totalEligible": 644,
+      "returned": 100,
+      "refreshCadence": "hourly",
+      "cacheHit": "build"
+    },
+    {
+      "site": "https://deepchuni.xyz",
+      "endpoint": "song",
+      "totalEligible": 447,
+      "returned": 100,
+      "refreshCadence": "daily",
+      "cacheHit": "build"
+    },
+    {
+      "site": "https://deepchuni.xyz",
+      "endpoint": "community",
+      "sampleCount": 674,
+      "version": 24000
+    }
+  ],
+  "audit": {
+    "before": {
+      "shared_binding_groups": 5,
+      "duplicate_sample_groups": 0,
+      "samples_on_older_bindings": 3
+    },
+    "after": {
+      "duplicate_sample_groups": 0,
+      "samples_on_older_bindings": 0
+    }
+  }
+}

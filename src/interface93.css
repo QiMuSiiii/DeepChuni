@@ -1,0 +1,90 @@
+/* Pearl, cyan and violet panels for account actions and recommendation tools. */
+body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings){
+ --card-line93:#cdbbdc;--card-ink93:#503c63;--card-muted93:#887292;
+ box-sizing:border-box;border:1px solid #fff;border-radius:22px;padding:20px;
+ color:var(--card-ink93);background:linear-gradient(132deg,#f1fffff7,#faf7fff5 62%,#f3ebfff7);
+ box-shadow:0 16px 55px #44305a35,inset 0 0 0 1px #c7b6dd99;
+ max-height:92dvh;overflow:auto;scrollbar-width:thin;
+}
+body[data-art-theme=mate] :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings){
+ --card-line93:#d5c593;--card-ink93:#5e4b2d;--card-muted93:#93815f;
+ background:linear-gradient(135deg,#fffdf1f7,#fff9eaf7 60%,#f6f6e9f7);box-shadow:0 16px 55px #68572b30,inset 0 0 0 1px #d9c78a99;
+}
+body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings) .dialoghead{gap:12px;align-items:center;padding-bottom:12px;margin-bottom:15px;border-bottom:1px solid var(--card-line93);background:none}
+body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings) .dialoghead h2{font-size:20px;line-height:1.35;letter-spacing:.04em;min-width:0}
+body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings) .dialoghead>button{flex:0 0 auto;width:auto;min-width:54px;min-height:34px;padding:6px 12px;font-size:12px;border:1px solid var(--card-line93);border-radius:10px;background:#ffffffad;color:var(--card-ink93)}
+body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog) :is(input,select){box-sizing:border-box;max-width:100%;min-width:0;border:1px solid var(--card-line93);border-radius:11px;background:#ffffffc9;color:var(--card-ink93);box-shadow:inset 0 1px 3px #5d437b08;font:inherit;font-size:14px;line-height:1.4;font-weight:500;padding:10px 12px}
+body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog) :is(input,select):focus{outline:2px solid #b9a5dc;outline-offset:2px;border-color:#a38abb}
+body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings) .btn{border-radius:11px;border:1px solid var(--card-line93);box-shadow:0 2px 5px #6145780a;min-height:38px;background:linear-gradient(120deg,#ffffffed,#eef5ffdd 55%,#f0e8fcdd);color:var(--card-ink93)}
+body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings) .btn.gold{border-color:#cbb369;background:linear-gradient(110deg,#fff4c7,#f7e4a2 52%,#fff4ce);color:#695125;box-shadow:0 3px 10px #a17b1520,inset 0 1px #fff}
+#siteAccountDialog{width:min(540px,calc(100% - 24px))}
+#siteAccountBody{min-width:0}
+.account-brand93{display:flex;gap:12px;align-items:center;margin:1px 0 18px}
+.account-mark93{display:block;width:47px;height:47px;flex:none;object-fit:cover;border-radius:13px;border:1px solid #c0b5dc;background:#fff;box-shadow:0 3px 8px #7d639815}
+.account-brand93 h3{margin:3px 0 0!important;font-size:21px;letter-spacing:.04em}.account-brand93 small{font-size:11px;color:var(--card-muted93)}
+#siteAccountBody #siteAuthForm,#lxnsRegisterForm{display:grid;gap:13px}
+body #siteAccountBody form,body #lxnsRegisterForm{margin-bottom:0}
+body #siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm)>label,body #lxnsRegisterForm>label{margin:0}
+body #siteAccountBody form input,body #lxnsRegisterForm input{margin:0}
+body #siteAccountBody form>.btn,body #lxnsRegisterForm>.btn{margin-top:0}
+body :is(#siteAccountBody,#lxnsRegisterForm) .err{margin:0;font-size:12px;line-height:1.6}
+body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #settingsStatus:empty{display:none}
+#siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm)>label,#lxnsRegisterForm>label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--card-ink93)}
+#siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm) input,#lxnsRegisterForm input{width:100%;min-height:44px}
+#siteAccountBody #authSubmit,#lxnsRegisterForm [type=submit]{width:100%;min-height:45px;font-size:15px;letter-spacing:.1em}
+#siteAccountBody .account-oauth93{padding:12px;border:1px solid #b9d5e4;border-radius:14px;background:linear-gradient(110deg,#dcf7ffb3,#eee3ffc4);margin:0}
+#siteAccountBody .account-oauth93 .btn{width:100%;min-height:45px;font-size:15px;background:linear-gradient(115deg,#e0faff,#efe3ff);border-color:#b8b5dc;color:#5a447b}
+.account-divider93{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--card-muted93);font-size:11px;white-space:nowrap}
+.account-divider93::before,.account-divider93::after{content:'';height:1px;background:var(--card-line93);flex:1}
+#siteAccountBody .auth-switch-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:0;padding-top:5px}
+#siteAccountBody .auth-switch-links .textbtn{font-size:12px;min-height:32px;padding:4px 0;color:var(--card-ink93)}
+#siteAccountBody .account-identity{padding:12px 14px;margin:0 0 13px;border:1px solid var(--card-line93);border-radius:13px;background:#ffffffb8;overflow-wrap:anywhere}
+#siteAccountBody #accountSettings,#siteAccountBody .account-password-card{padding:15px;border:1px solid var(--card-line93);border-radius:15px;background:linear-gradient(130deg,#ffffffe3,#f3effbd9);display:grid;gap:12px}
+#siteAccountBody .account-password-card{margin-top:17px}
+.account-qq-hint93{display:block;white-space:nowrap;font-size:11px!important;font-weight:400;color:var(--card-muted93);line-height:1.4}
+#siteAccountBody #settingsStatus{font-size:12px;color:var(--card-muted93)}
+#siteAccountBody .account-card-header h4{margin:0 0 4px;font-size:15px}#siteAccountBody .account-card-header small{font-size:11px;line-height:1.6}
+#siteAccountBody #passwordForm{display:grid;gap:12px}
+#siteAccountBody .source79-actions{gap:8px}#siteAccountBody .source79-actions>.source79-auth{flex:1 1 150px;min-width:0}#siteAccountBody .source79-actions>.source79-auth>.btn{width:100%}
+#siteAccountBody .source79-card,#siteAccountBody .source79-identity{border-color:var(--card-line93);border-radius:15px;background:linear-gradient(125deg,#ffffffdf,#edf9ffb0 50%,#f0e9fbd9);box-shadow:0 3px 10px #806a920b}
+#siteAccountBody .source79-card strong{font-size:16px}#siteAccountBody .source79-card>div:first-child{flex-wrap:wrap;align-items:center}
+#siteAccountBody .source79-state{padding:3px 7px;border:1px solid #c5dde0;border-radius:6px;background:#e9f8f8;font-size:10px}
+#siteAccountBody #accountBind{width:100%;margin:10px 0 0}#siteAccountBody #logoutAccount{display:block;margin:16px auto 0;color:#94708b}
+.oauth-status93:empty{display:none}.oauth-status93{font-size:12px;line-height:1.6;margin:9px 0 0;color:#a25271;overflow-wrap:anywhere}
+.source79-auth [aria-busy=true]{opacity:.76;cursor:wait}
+#bindDialog{width:min(640px,calc(100% - 24px))}
+#bindDialog .bind-method93{border:1px solid var(--card-line93);border-radius:15px;margin:12px 0;padding:15px;background:linear-gradient(125deg,#ffffffdc,#f1f7ffe3 60%,#f2eafbce)}
+#bindDialog .bind-method93 h3{font-size:15px;letter-spacing:.04em;margin:0 0 11px;display:flex;align-items:center;gap:9px}
+#bindDialog .bind-method93 h3::before{content:'';width:4px;height:15px;border-radius:3px;background:linear-gradient(#b7e9ea,#af89ce)}
+#bindDialog #bindForm{display:grid;gap:9px}#bindDialog #bindForm>label{font-size:12px;font-weight:700}#bindDialog #bindForm>p{margin:0}
+body #bindDialog form{margin:0}body #bindDialog #bindForm>label,body #bindDialog #bindForm>.btn{margin:0}
+#bindDialog #oauthBind>.note{font-size:11px;line-height:1.65;margin:9px 0 0}#bindDialog .auth-source-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}#bindDialog .auth-source-options form{min-width:0}#bindDialog .auth-source-options button{width:100%;font-size:13px}
+#bindDialog .note{font-size:11px;line-height:1.65;color:var(--card-muted93)}#bindDialog .import-options{display:grid;gap:9px;margin:0}#bindDialog #fileImportHelp{margin:0}
+#bindDialog .bind-sites93{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11px}#bindDialog .bind-sites93 a{color:var(--card-muted93)}
+#recommendDialog{width:min(760px,calc(100% - 24px))}
+#recommendDialog .insight-scope{margin:0 0 10px;font-size:11px;color:var(--card-muted93)}
+.advice-topbar93{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+#recommendDialog .advice-kind-switch{display:flex;gap:7px;min-width:0;flex:1}
+#recommendDialog .advice-kind-switch .btn{flex:1;min-width:0;min-height:34px;padding:6px 12px;font-size:12px}
+#recommendDialog .advice-reroll{flex:none;min-height:34px;padding:6px 11px;font-size:12px;white-space:nowrap}
+.advice-options93{border:1px solid var(--card-line93);border-radius:12px;background:#ffffff91;margin:0 0 9px;overflow:hidden}
+.advice-options93>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;list-style:none;font-size:12px;font-weight:700}
+.advice-options93>summary::-webkit-details-marker{display:none}.advice-options93>summary::after{content:'＋';font-size:15px;font-weight:500;color:var(--card-muted93)}.advice-options93[open]>summary::after{content:'－'}
+.advice-options93>summary>small{font-size:10px;font-weight:400;color:var(--card-muted93);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:64%}
+#recommendDialog .advice-options93 .advice-toolbar{margin:0;padding:12px;border:0;border-top:1px solid var(--card-line93);border-radius:0;background:none;box-shadow:none;gap:10px!important;grid-template-columns:minmax(0,1fr) 100px!important}
+#recommendDialog .advice-options93 :is(input,select){min-height:36px;padding:7px 9px;font-size:12px}
+#recommendDialog .advice-order91{grid-column:1/-1}#recommendDialog .advice-order91>label{flex:1;font-size:11px}
+#recommendDialog #adviceStatus{font-size:11px;line-height:1.6;margin:8px 0 10px;padding:0}
+#recommendDialog .advice-result{border:1px solid var(--card-line93);border-left:3px solid var(--d);border-radius:14px;background:linear-gradient(122deg,#fffffff0,#f3fcffec 55%,#f4edffdd);box-shadow:0 3px 10px #755c8c0c;padding:13px 14px;gap:4px 11px}
+#recommendDialog .advice-song b{font-size:16px;color:var(--card-ink93)}#recommendDialog .advice-song span{font-size:11px}
+#recommendDialog .insight-gain{font-size:25px;letter-spacing:-.02em;color:#805599;font-family:var(--number-font,sans-serif)}
+#recommendDialog .advice-result>.btn{background:#ffffffc9;border-color:#cbb7dd;font-size:11px;padding:6px 10px}
+body[data-art-theme=mate] :is(#siteAccountBody .source79-card,#siteAccountBody #accountSettings,#siteAccountBody .account-password-card,#bindDialog .bind-method93,#recommendDialog .advice-result){background:linear-gradient(125deg,#fffef7f0,#fff7dfdf 60%,#f6f8efdb)}
+@media(max-width:480px){
+ body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog){width:calc(100% - 16px);padding:15px;border-radius:18px;max-height:94dvh}
+ body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog) .dialoghead h2{font-size:18px}
+ #bindDialog .bind-method93{padding:12px}#bindDialog .auth-source-options{grid-template-columns:1fr}
+ #siteAccountBody #accountSettings,#siteAccountBody .account-password-card{padding:12px}
+ #recommendDialog .advice-result{padding:11px;gap:4px 9px}#recommendDialog .advice-song b{font-size:15px}
+ #recommendDialog .insight-gain{font-size:23px}
+}

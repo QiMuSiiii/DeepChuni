@@ -1,0 +1,8 @@
+{
+  "version": 47,
+  "sourceCommit": "5e2dbe321b958b0b394bc0571e505a4e042f51fc",
+  "workerSHA256": "1a46b76d1f2e76fa8a0b90f74f36b88cc1242e49f25ecefa8cc9fef43a436b09",
+  "testSuites": 32,
+  "simulatedCommunityPlayers": 10,
+  "personalTierDemos": 8
+}

@@ -1,0 +1,31 @@
+{
+  "version": "v207",
+  "checkedAt": "2026-12-04T05:07:00.740Z",
+  "providerVersionId": "b84a77e3-e43e-4744-8aca-afa38a6315a2",
+  "rollbackVersionId": "4737f61a-852d-4530-a453-f4f4c713bf8c",
+  "runtimeSha256": "ab591a71d617b4a5d08d45c8c510766ad1fed9c5c7db2e86300ca0548dbd813b",
+  "databaseMigration": "none",
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "ms": 1370,
+      "version": "v207",
+      "appRevision": "04a4e83f7c73e8ad",
+      "cssRevision": "2dd82d3b7c3f2636"
+    },
+    {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 0,
+      "error": "Connect Timeout Error (attempted address: deepchuni.qimusi.workers.dev:443, timeout: 10000ms)"
+    },
+    {
+      "url": "https://deepchuni.xyz/healthz",
+      "status": 200,
+      "ms": 1340,
+      "version": null,
+      "appRevision": null,
+      "cssRevision": null
+    }
+  ]
+}

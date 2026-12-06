@@ -1,0 +1,49 @@
+{
+  "version": "v165",
+  "workerVersionId": "296d8a13-1fc4-4ac3-9f20-0efba5f863a9",
+  "checkedAt": "2026-12-01T06:49:55.461Z",
+  "endpoints": {
+    "https://deepchuni.xyz": {
+      "version": "v165",
+      "appRevision": "87b5f1c4be73dc11",
+      "cssRevision": "f2d9f16ce1953a5d",
+      "healthz": 200
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v165",
+      "appRevision": "87b5f1c4be73dc11",
+      "cssRevision": "f2d9f16ce1953a5d",
+      "healthz": 200
+    }
+  },
+  "liveMobileCheck": {
+    "tabChecks": {
+      "versions": {
+        "scopeBarH": 0,
+        "foldH": 0,
+        "ov": 0
+      },
+      "community": {
+        "scopeBarH": 0,
+        "foldH": 0,
+        "ov": 0
+      },
+      "calculator": {
+        "scopeBarH": 0,
+        "foldH": 0,
+        "ov": 0
+      },
+      "leaderboard": {
+        "scopeBarH": 0,
+        "foldH": 0,
+        "ov": 0
+      }
+    },
+    "constExport": {
+      "sameRowTopDiff": 0,
+      "sameRowHeightDiff": 0,
+      "delToRightOfSel": true
+    },
+    "pageErrors": []
+  }
+}

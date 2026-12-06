@@ -1,0 +1,52 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-25T00:25:00+08:00",
+  "workerVersionId": "0ce5c747-108f-4413-bd2a-26b9ecd0e1d5",
+  "previousWorkerVersionId": "a2a061e6-67bf-4056-959a-9b7336076436",
+  "runtimeSHA256": "c7267d46759cf9b65fe326d2d452cb52e1e737351112ee5c61f8b8bace20c410",
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "version": "v139",
+      "date": "2026-11-24",
+      "baseline": "v138",
+      "appRevision": "122c24a0dff62b4b",
+      "cssRevision": "61989fc3c3c70978",
+      "interfaceRevision": "5c78a1651f255faa"
+    },
+    {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 200,
+      "version": "v139",
+      "date": "2026-11-24",
+      "baseline": "v138",
+      "appRevision": "122c24a0dff62b4b",
+      "cssRevision": "61989fc3c3c70978",
+      "interfaceRevision": "5c78a1651f255faa"
+    },
+    {
+      "url": "https://deepchuni.xyz/asset/chunithm-story-index",
+      "status": 200,
+      "worldviews": 11,
+      "characters": 657,
+      "stories": 223
+    },
+    {
+      "url": "https://deepchuni.xyz/api/leaderboard?type=character",
+      "status": 200
+    }
+  ],
+  "browserChecks": [
+    {
+      "viewport": "mobile-390",
+      "overflow": 0,
+      "errors": 0
+    },
+    {
+      "viewport": "desktop-1440",
+      "overflow": 0,
+      "errors": 0
+    }
+  ]
+}

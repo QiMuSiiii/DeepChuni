@@ -1,0 +1,44 @@
+{
+  "version": "v197",
+  "checkedAt": "2026-12-03T09:09:44.542Z",
+  "workerVersionId": "d71ba045-ad64-4e93-b1a1-da91f0efeb1d",
+  "runtimeSha256": "0957f4755a51d4e672d5cb43c59cc26b154391009849a560ac316a8bbffe381b",
+  "endpoints": {
+    "/api/build": {
+      "status": 200,
+      "version": "v197",
+      "appRevision": "aae97eb168e02e49"
+    },
+    "/healthz": {
+      "status": 200
+    },
+    "/manifest.webmanifest": {
+      "status": 200,
+      "short_name": "DeepChuni",
+      "display": "standalone"
+    },
+    "/sw.js": {
+      "status": 200,
+      "staticOnly": true
+    },
+    "/?room=TEST99": {
+      "status": 200,
+      "hasRoomOg": true,
+      "hasSegaNotice": true
+    },
+    "/qq-bot": {
+      "status": 200,
+      "length": 14990
+    },
+    "workers.dev /api/catalog?fast=1 (anon)": {
+      "status": 200,
+      "songsCount": 1466,
+      "cacheControl": "private, no-store"
+    },
+    "workers.dev / (anon)": {
+      "status": 200,
+      "hasPreviewFlag": false
+    }
+  },
+  "passed": true
+}

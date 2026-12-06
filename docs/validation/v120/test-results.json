@@ -1,0 +1,569 @@
+{
+  "build": {
+    "version": "v120",
+    "date": "2026-11-22",
+    "baseline": "v119",
+    "appRevision": "178b3d95783238df",
+    "cssRevision": "dd273413fe28ea36",
+    "interfaceRevision": "18527b5ebbd0f642"
+  },
+  "passed": 111,
+  "total": 111,
+  "results": [
+    {
+      "file": "tests/progress.mjs",
+      "passed": true,
+      "output": "Passed: multi-select union, cross-filter intersection, all/played/unplayed, category versions, non-overlapping combo segments, S cutoff, zero/partial gauges, each full-gauge tier, OP boundary.\nPassed: per-song personal OP, independent maxima, unknown and unplayed OP, default all-difficulty scope, Rating colour boundaries, score colour boundaries and full achievement banners.\n"
+    },
+    {
+      "file": "tests/domain.mjs",
+      "passed": true,
+      "output": "Passed: B30/N20/candidate grouping, official priority, inverse score boundaries, trophy full-difficulty requirements, AJ/AJC inclusion, version constant comparison, normalized alias and local pinyin conversion.\n"
+    },
+    {
+      "file": "tests/features.mjs",
+      "passed": true,
+      "output": "Passed: complete B50 across difficulties, B30/N20 separation, unmatched official records, Rating/OP target boundaries, complete trophy difficulty requirements, same-score version comparison and pinyin/alias search.\n"
+    },
+    {
+      "file": "tests/accounts.mjs",
+      "passed": true,
+      "output": "Passed: registration, login, CSRF, encrypted credentials, source ownership, retained cache, deduplicated opt-in samples, per-chart privacy floor, version isolation, OAuth state/PKCE, QQ configuration, password rotation and logout.\n"
+    },
+    {
+      "file": "tests/accounts-extra.mjs",
+      "passed": true,
+      "output": "Passed: password hashing, cookies, register/login/logout, QQ profile vs verification, encrypted source storage, source ownership isolation, sync cache, OAuth state/config, sample deduplication/aggregation/withdrawal and minimum-cohort privacy.\n"
+    },
+    {
+      "file": "tests/refactor.mjs",
+      "passed": true,
+      "output": "perfect 5738 100.0000 17.3760\nhigh 5738 99.8922 17.3760\nentry 5738 99.5065 17.3760\nplatina 5738 99.0973 17.3760\ngold 5738 97.5989 17.3760\nsilver 5738 90.0459 16.4818\nbeginner 3862 50.6220 10.1612\nPassed R03/R04/R12/R17: board permissions, seven consistent demos, mixed-list uniqueness, each completion icon boundary and empty scope.\nPassed: category levels descend with + before the matching integer level.\nPassed R11/R12: supplied current-version metrics are recalculated for historical recent records.\n"
+    },
+    {
+      "file": "tests/history.mjs",
+      "passed": true,
+      "output": "Verified independent version archive 22000 1301\nVerified independent version archive 22500 1392\nVerified independent version archive 23000 1464\nVerified independent version archive 24000 1546\nVerified independent version archive 24500 1629\nVerified independent version archive 25000 1702\nPassed: six independent LUMINOUS–MATE archives, real constant revisions, visible reference provenance, offline loading and explicit unknown constants.\n"
+    },
+    {
+      "file": "tests/artwork.mjs",
+      "passed": true,
+      "output": "Passed: nine reported MATE jackets, official fallback, placeholder, in-flight deduplication, shared cache and uncached failures.\n"
+    },
+    {
+      "file": "tests/player14.mjs",
+      "passed": true,
+      "output": "Passed: guest/member data isolation, login-only binding, signed-in empty/failure state, purple confirmation vs full achievement, difficulty ordering, rating labels and custom achievement badges.\n"
+    },
+    {
+      "file": "tests/progress15.mjs",
+      "passed": true,
+      "output": "Passed: progress follows level, rank, score and search filters; explicit player OP persists through filters; unknown constants do not fabricate Rating/OP; version menu is limited to LUMINOUS–MATE.\nPassed: explicit OP modes, filter persistence, absolute winner and independent denominator, unknown constants and single-chart boundaries.\n"
+    },
+    {
+      "file": "tests/upgrade16.mjs",
+      "passed": true,
+      "output": "Passed: 6,595 real chart statistics across all six difficulties, cumulative counts/rates, zero samples, search/CSV, 57 bundled title images and full-condition illumination, ten guest demos/member isolation, usable recent records only, and new Avatar assets.\n"
+    },
+    {
+      "file": "tests/upgrade17.mjs",
+      "passed": true,
+      "output": "Passed: offline first catalog, all new character assets, removed generated images return 404.\n"
+    },
+    {
+      "file": "tests/upgrade18.mjs",
+      "passed": true,
+      "output": "Passed: level 624, star boundaries, missing rebirth, current board and avatar synchronization.\n"
+    },
+    {
+      "file": "tests/upgrade19.mjs",
+      "passed": true,
+      "output": "Passed: CSV history merging, best score and lamps, WORLD’S END archival, row errors, login, account ownership and persistence.\n"
+    },
+    {
+      "file": "tests/upgrade20.mjs",
+      "passed": true,
+      "output": "Passed: fish token, safe song matching, owner isolation, encrypted credentials and failed-sync retention.\n"
+    },
+    {
+      "file": "tests/upgrade22.mjs",
+      "passed": true,
+      "output": "Passed: ascending/descending for six score fields, missing values last, category 15+/15 ordering in both directions, and purple-first version sorting.\n"
+    },
+    {
+      "file": "tests/upgrade23.mjs",
+      "passed": true,
+      "output": "Passed: exported OP winners reproduce numerator and independent denominator, unknown constants and all-difficulty inclusion, OP percentage truncation, canonical scores protected from older B50.\n"
+    },
+    {
+      "file": "tests/upgrade24.mjs",
+      "passed": true,
+      "output": "Passed: exact score boundaries, FC/AJ/AJC bonuses, below-S precision, aggregate truncation, independent theoretical winner, explicit lock states and audit agreement.\n"
+    },
+    {
+      "file": "tests/upgrade26.mjs",
+      "passed": true,
+      "output": "Passed: per-chart .005 quantization before aggregation, inverse target search, score-knot monotonicity, half-cent truncation.\n"
+    },
+    {
+      "file": "tests/upgrade28.mjs",
+      "passed": true,
+      "output": "Passed: all-difficulty winners, independent theoretical maximum, homepage independent of filters, and matching OP percentage on the homepage and score overview.\n"
+    },
+    {
+      "file": "tests/upgrade29.mjs",
+      "passed": true,
+      "output": "Passed: EXP Daphnis winner, independent MAS maximum, locked/WE exclusions, all five difficulties, prior aggregate display, standalone Rating caps and invalid inputs.\n"
+    },
+    {
+      "file": "tests/upgrade30.mjs",
+      "passed": true,
+      "output": "Passed: CN 1414 / JP 1702 catalogs, independent constants and availability, 288 JP-only songs, offline loading, login/ownership, atomic manual upsert/delete, source isolation, perfect-score normalization and non-destructive best merge.\n"
+    },
+    {
+      "file": "tests/upgrade32.mjs",
+      "passed": true,
+      "output": "Passed: unfiltered unique player OP, v101 actual contributor scopes, independent maximum, total mode, unknown scores, unplayed/locked/WE and ties.\n"
+    },
+    {
+      "file": "tests/upgrade35.mjs",
+      "passed": true,
+      "output": "Passed: JSON normalization, 50 MB limit, matching and JP/MATE selection, unknown IDs, duplicate merge, local account isolation and catalog restoration.\n"
+    },
+    {
+      "file": "tests/upgrade39.mjs",
+      "passed": true,
+      "output": "Passed: fixed CN Rating and XV/XVX pool, scoped OP and JP Rating, future-chart exclusion, legacy B30 reference and stale-catalog guard.\n"
+    },
+    {
+      "file": "tests/upgrade40.mjs",
+      "passed": true,
+      "output": "Passed: unified picker, format sniffing, owner-only import, literal quotes/commas, ambiguity protection, and existing JSON/CSV paths.\n"
+    },
+    {
+      "file": "tests/insights45.mjs",
+      "passed": true,
+      "output": "Passed: all eight deterministic/legal CN and JP demos; actual same-song OP gains; exact B30/N20 gains; note tolerance integer boundaries; safe chunirec mapping; fixed-pool vs version/availability comparisons.\n"
+    },
+    {
+      "file": "tests/import45.mjs",
+      "passed": true,
+      "output": "Passed import45: cloud JSON, ownership, normalized metadata/locks, monotonic best merge, import-only providers, optimistic updates, gzip encrypted undo, legacy undo compatibility, stale-safe rollback, UTF-8 and total D1 row budgets.\nPassed import45 client: JSON production review hook preserves names and unverified native chain metadata.\n"
+    },
+    {
+      "file": "tests/export45.mjs",
+      "passed": true,
+      "output": "Passed: B30/N20/custom/filter export selection, same-origin image protection, hidden code, all 50 cards with failed art, mobile/HD geometry and explicit Rating scope.\n"
+    },
+    {
+      "file": "tests/evolution45.mjs",
+      "passed": true,
+      "output": "Passed evolution45: region-scoped JP-exclusive demo scores, migrated rainbow board, fixed CN profile Rating, auto/manual art theme, and member isolation.\n"
+    },
+    {
+      "file": "tests/demo46.mjs",
+      "passed": true,
+      "output": "Passed demo46: thirteen CN/JP samples, eight retained legacy demos, legal deterministic scores, four board tiers, cache migration, manual preferences, and member isolation.\n"
+    },
+    {
+      "file": "tests/community48.mjs",
+      "passed": true,
+      "output": "Passed community48: eight ordered personal previews in both selectors, default and legacy restore, public statistics retained, deleted simulation cannot load, and member isolation.\n"
+    },
+    {
+      "file": "tests/version48.mjs",
+      "passed": true,
+      "output": "Passed version48: regional version menus, both real JP snapshot song pools, S/SSS/AJ boundaries, four difficulties, purple confirmation, six verified artwork crops without invented official IDs, historical-constant independence and real-player isolation.\n"
+    },
+    {
+      "file": "tests/standalone48.mjs",
+      "passed": true,
+      "output": "Passed standalone48: clean Node/SQLite cold start, health/catalog/app, real registration/session, process restart, retained database/key and login. Test data stays outside release folders.\n"
+    },
+    {
+      "file": "tests/avatar49.mjs",
+      "passed": true,
+      "output": "Passed avatar49: complete 657 official/1434 game catalogue union, aliases and filters, paging/favorites, image whitelist/cache/retry/memory bounds, new account persistence, ownership and legacy compatibility.\n"
+    },
+    {
+      "file": "tests/v62_b50_constant_and_filter.mjs",
+      "passed": true,
+      "output": "Testing V62 Requirements...\n✓ Requirement 1 Passed: CN library correctly separates XV/XVX into NEW 20 and calculates dynamic ratings\n✓ Requirement 2 Passed: LMN/LMNP disables NEW 20 selection and defaults to old B30\n✓ Requirement 3 Passed: v65+ entering filter or reset defaults to player OP; total remains available\n\nAll V62 custom tests passed successfully!\n"
+    },
+    {
+      "file": "tests/v63_password_reset_and_community_filters.mjs",
+      "passed": true,
+      "output": "Testing v63 password reset and community filters...\nv63 test passed completely!\n"
+    },
+    {
+      "file": "tests/v64_op_inversion_and_community_search.mjs",
+      "passed": true,
+      "output": "Testing v64 OP inversion calculation and community search fixes...\nAll v64 OP inversion & community search tests passed successfully!\n"
+    },
+    {
+      "file": "tests/v64_op_partition_and_inversion.mjs",
+      "passed": true,
+      "output": "Testing v64 OP partition, inversion red highlight and excluded graying...\nv64 verification passed completely!\n"
+    },
+    {
+      "file": "tests/v65_feedback_avatar.mjs",
+      "passed": true,
+      "output": "Testing feedback avatar fix and theme asset fallbacks...\n✓ /theme/irodori-sd-02 alias mapping verified: 200 OK (44574 bytes)\n✓ /theme/irodori-sd-04 canonical asset verified: 200 OK (44574 bytes)\n✓ /theme/irodori-sd-01 alias verified: 200 OK\n✓ Unknown theme ID fallback verified: 200 OK (no 404 broken image!)\nAll feedback avatar tests passed successfully!\n"
+    },
+    {
+      "file": "tests/v65_trophy_size_and_badge_row.mjs",
+      "passed": true,
+      "output": "Testing v65: Enlarged player trophy, OP mode default, and scorecard badge row...\nAll v65 tests passed successfully!\n"
+    },
+    {
+      "file": "tests/v66_features.mjs",
+      "passed": true,
+      "output": "--- Running v66 Features Test Suite ---\n✓ 1. parseAdviceConstBound level matching passed.\n✓ 2. calcNext001Gap calculation passed.\n✓ 3. app.mjs compiled bundle verification passed.\n✓ 4. CSS rules verification passed.\n--- ALL v66 FEATURE TESTS PASSED! ---\n"
+    },
+    {
+      "file": "tests/score67.mjs",
+      "passed": true,
+      "output": "PASS score67: ownership/CSRF, validation, lower scores, explicit lamps, CAS races, profile preservation, sync/rebind, JP additions, tombstones/restoration, SQLite restart, raw-only samples, file import/undo, row-size budget and unchanged migrations.\n"
+    },
+    {
+      "file": "tests/tools67.mjs",
+      "passed": true,
+      "output": "CN full-song Rating list: 1414 unique songs\nJP full-song Rating list: 1702 unique songs\nPASS tools67: all-song coverage beyond old caps, positive result parity, zero/unknown gains, immutable score overlays, explicit removals and next-OP chip boundaries.\n"
+    },
+    {
+      "file": "tests/update68.mjs",
+      "passed": true,
+      "output": "PASS update68: reported case now advances to at least +0.01 (v70 policy), unique O(k) random sampling, inclusive precise Rating range and legacy compatibility; no migration.\n"
+    },
+    {
+      "file": "tests/update69.mjs",
+      "passed": true,
+      "output": "PASS v69: independent XV/XVX (42 CN chart revisions), invariant CN availability, mixed NEW pools, legacy exclusion, recommendation/export parity and selected constants.\n"
+    },
+    {
+      "file": "tests/update70.mjs",
+      "passed": true,
+      "output": "PASS v70: screenshot scope/gaps, global representative before filtering, >=0.01 honest targets, two-place advice, cap exclusion, unchanged source scores and weighted unique sampling (8820/10000 high-gain wins).\n"
+    },
+    {
+      "file": "tests/update71.mjs",
+      "passed": true,
+      "output": "PASS v71: difficulty replacement retains songs and independent scoped maxima; 0.065 OP difference instead of a dropped song; non-interactive lightning layers.\n"
+    },
+    {
+      "file": "tests/data71.mjs",
+      "passed": true,
+      "output": "PASS data71: 290 unique gaps completed, 289 archival confirmations + 1 labelled historical reference, retained archive hashes, CN/JP API coverage and exact OP cross-check.\n"
+    },
+    {
+      "file": "tests/opScope71.mjs",
+      "passed": true,
+      "output": "PASS opScope71 updated by v101: actual player OP contributor governs filters; scoped denominator independent; total mode accumulates all charts.\n"
+    },
+    {
+      "file": "tests/admin73.mjs",
+      "passed": true,
+      "output": "PASS admin73: protected access, same-origin writes, safe cookie, pagination, profile edit, score edit/delete/restore and CAS, owner isolation, sample withdrawal, persistent audit, credential exclusion and rate limits.\n"
+    },
+    {
+      "file": "tests/admin74.mjs",
+      "passed": true,
+      "output": "PASS admin74: existing-account password login, player SSO, strict ID/name binding, normal/expired/mismatched access denial, same-origin checks, protected admin deletion, logout and emergency compatibility.\n"
+    },
+    {
+      "file": "tests/wishes76.mjs",
+      "passed": true,
+      "output": "PASS wishes76: private/anonymous isolation, account auth and ownership, same-origin writes, idempotent likes, comments/paging/limits, Unicode, admin moderation/audit and cascade cleanup.\n"
+    },
+    {
+      "file": "tests/avatar76.mjs",
+      "passed": true,
+      "output": "PASS avatar76: stable 1640 IDs, unified series, official SD names, Whalpen default group, unified title/brand and no material selector.\n"
+    },
+    {
+      "file": "tests/fishOAuth77.mjs",
+      "passed": true,
+      "output": "PASS fishOAuth77: scoped PKCE + browser-bound one-use state, RS256/issuer/audience/nonce/userinfo checks, encrypted credentials, old-source/pref preservation, ownership, same-origin, source-selected callback, cross-request refresh lock, persist-before-use rotation and interrupted-refresh safety.\nfish77.connection {\"stage\":\"水鱼授权\",\"errorType\":\"Error\"}\n"
+    },
+    {
+      "file": "tests/fishRecords77.mjs",
+      "passed": true,
+      "output": "PASS fishRecords77: public verified historical songs retained, ID/title conflict rejection, separate WE/masked/unmatched counters, best-score deduplication and no invented scores.\n"
+    },
+    {
+      "file": "tests/origin78.mjs",
+      "passed": true,
+      "output": "PASS origin78: native form document policies, safe preview GET, strict null/missing/cross-site Origin rejection, session requirement and private callback policy.\n"
+    },
+    {
+      "file": "tests/lxns79.mjs",
+      "passed": true,
+      "output": "PASS lxns79: native-safe entry, OIDC and scope checks, browser/account binding, stable identity login without account-name merges, encrypted/rotated tokens, interrupted refresh safety, source/pref preservation, own history, OP snapshots/diffs, read-only developer lookup with no source/sample binding.\n"
+    },
+    {
+      "file": "tests/v80_features.mjs",
+      "passed": true,
+      "output": "PASS v80_features: character-to-avatar auto matching, 大肥鹅 default fallback, custom avatar preservation, quick-sync priority persistence/execution, Edit Profile bound source info, natural copy, and XVX/MATE desktop frosted and mobile opaque header.\n"
+    },
+    {
+      "file": "tests/v81_features.mjs",
+      "passed": true,
+      "output": "PASS v81_features: {\"dXvxHeaderH\":51,\"mHeaderH\":45,\"mQueryH\":59.546875,\"officialText\":\"均分：17.1114（Old 17.3230 + New 16.7940）\",\"lmnpText\":\"均分：17.2523\",\"lmnText\":\"均分：17.2390\",\"mix30Text\":\"均分：17.3283\",\"mix50Text\":\"均分：17.2818\"}\n"
+    },
+    {
+      "file": "tests/v82_features.mjs",
+      "passed": true,
+      "output": "PASS v82_features: {\"chromeBeforeCard1\":267,\"utilityRowSpread\":0,\"listHeaderHeight\":24,\"versionHeadingSpread\":0,\"versionClearance\":8}\n"
+    },
+    {
+      "file": "tests/v83_features.mjs",
+      "passed": true,
+      "output": "PASS v83_features: {\"version\":\"v120\",\"mobileProfile\":{\"overflowX\":0,\"labels\":[\"推 Rating\",\"补 OP\",\"随机\",\"🧰 工具箱\",\"＋\"],\"topSpread\":0,\"barBottom\":664,\"hasLegacyDashboard\":false,\"goalsHeading\":\"下一步目标\",\"goalsTop\":672,\"firstGoalTop\":733,\"firstGoalBottom\":794},\"toolboxCount\":14,\"calcStats\":{\"pageBg\":\"rgba(0, 0, 0, 0)\",\"panelBg\":\"rgba(0, 0, 0, 0)\",\"footerBg\":\"rgba(0, 0, 0, 0)\"},\"chuniStats\":{\"overflowX\":0,\"pageBg\":\"rgba(0, 0, 0, 0)\",\"thBg\":\"rgb(230, 240, 255)\",\"tableScrollBg\":\"rgba(0, 0, 0, 0)\",\"helpFoldOpen\":false,\"tableTop\":378},\"localStats\":{\"overflowX\":0,\"foldOpen\":false,\"resultTop\":410},\"pillStats\":{\"width\":279,\"height\":54}}\n"
+    },
+    {
+      "file": "tests/registration84.mjs",
+      "passed": true,
+      "output": "PASS v84 staged registration, retry, privacy, origin, browser/account isolation, rollback, replay, cancellation, expiry and stable login\n"
+    },
+    {
+      "file": "tests/v84_features.mjs",
+      "passed": true,
+      "output": "PASS v84 five-width first-login registration, auto-binding, reload recovery, direct shortcut editing, layout and score-cache invalidation\n"
+    },
+    {
+      "file": "tests/v85_performance.mjs",
+      "passed": true,
+      "output": "PASS v85_performance: {\"opBench\":{\"paritySamples\":[{\"sid\":5,\"lvl\":2,\"inv\":\"exp_over_mas\",\"counted\":false,\"expectedCounted\":false},{\"sid\":5,\"lvl\":3,\"inv\":\"exp_over_mas\",\"counted\":false,\"expectedCounted\":false},{\"sid\":7,\"lvl\":2,\"inv\":\"exp_over_mas\",\"counted\":true,\"expectedCounted\":true},{\"sid\":7,\"lvl\":3,\"inv\":\"mas_over_ult\",\"counted\":false,\"expectedCounted\":false},{\"sid\":7,\"lvl\":4,\"inv\":\"mas_over_ult\",\"counted\":false,\"expectedCounted\":false},{\"sid\":13,\"lvl\":4,\"inv\":null,\"counted\":false,\"expectedCounted\":false}],\"cnt\":1000,\"invCount\":1465,\"elapsedMs\":4.2,\"perf85\":\"v85\"},\"desktopFooter\":{\"footerW\":0,\"idW\":797,\"idDivH\":22,\"actsW\":287},\"toolboxBench\":{\"rating\":{\"syncMs\":14.3,\"readyMs\":31,\"count\":20,\"dlgBf\":\"none\"},\"op\":{\"syncMs\":7.6,\"readyMs\":21,\"count\":20,\"dlgBf\":\"none\"},\"random\":{\"syncMs\":8.6,\"readyMs\":8.6,\"count\":3,\"dlgBf\":\"none\"}},\"diffChips\":{\"0\":\"rgb(22, 163, 74)\",\"1\":\"rgb(250, 204, 21)\",\"2\":\"rgb(220, 38, 38)\",\"3\":\"rgb(147, 51, 234)\",\"4\":\"rgb(20, 21, 28)\"},\"communitySticky\":{\"theadPos\":\"static\",\"th0Pos\":\"sticky\",\"th0Z\":8,\"th0Opaque\":true,\"th1Opaque\":true,\"td0Pos\":\"sticky\",\"td0Z\":4,\"td0Opaque\":true,\"td1Opaque\":true},\"bfViewport\":{\"dProfile\":4,\"dB50\":4,\"mOp\":0},\"mOpStats\":{\"observed\":54,\"paused\":48,\"active\":6,\"suspended\":false},\"opAnim\":{\"before\":\"prism-wash-gpu85\",\"plaque\":\"award-shine85\"}}\n"
+    },
+    {
+      "file": "tests/community86-browser.mjs",
+      "passed": true,
+      "output": "PASS v86 community: nine widths, two themes, no horizontal scroll/overlap/clipping, mobile statistics, sorting/paging/search, long titles and enlarged text\n"
+    },
+    {
+      "file": "tests/admin87.mjs",
+      "passed": true,
+      "output": "PASS admin87: independent global sorting, nulls/ties/pagination/search, immutable binding timestamps, real formula profile cards, auth and credential privacy\n"
+    },
+    {
+      "file": "tests/interface87-browser.mjs",
+      "passed": true,
+      "output": "PASS interface87: stable friend-code heights, six-width compact records/export shortcut, PNG previews/download, independent constants/mixed B30, private codes, unified watermarks\n"
+    },
+    {
+      "file": "tests/admin87-browser.mjs",
+      "passed": true,
+      "output": "PASS admin87 browser: original account login, sorted users, automatic read-only profile cards, mobile/desktop fit and private fields absent\n"
+    },
+    {
+      "file": "tests/interface88-browser.mjs",
+      "passed": true,
+      "output": "PASS interface88: one v86-position X, six widths/two themes, folded records with original settings/CSV, navigation integrity and seven title achievement states.\n"
+    },
+    {
+      "file": "tests/motion89-browser.mjs",
+      "passed": true,
+      "output": "PASS motion89: three same-row settings, moving platinum/rainbow score text, faster rails, fixed widths, viewport pause and both motion controls.\n"
+    },
+    {
+      "file": "tests/jackets90.mjs",
+      "passed": true,
+      "output": "PASS jackets90: 1738 exact hashes/WebP/size limits, reported songs served without origins, cache isolation, immutable/304 and safe filesystem paths\n"
+    },
+    {
+      "file": "tests/jackets90-browser.mjs",
+      "passed": true,
+      "output": "PASS jackets90 browser: local artwork loads with all origins disabled, deep scroll decoding, opaque high-contrast OP badges and 12 responsive layouts.\n"
+    },
+    {
+      "file": "tests/tools91.mjs",
+      "passed": true,
+      "output": "PASS tools91: deterministic sorts/null handling, note-loss boundaries for all target grades, invalid inputs, public alias/full-pinyin/initial search and numeric/hash ID separation.\n"
+    },
+    {
+      "file": "tests/tools91-browser.mjs",
+      "passed": true,
+      "output": "PASS tools91 browser: 22 sort orders, detail cover, selected/manual target tolerance, alias/pinyin search, twelve full-width sample layouts and moving champagne scores.\n"
+    },
+    {
+      "file": "tests/preview92-browser.mjs",
+      "passed": true,
+      "output": "PASS preview92: branding, remembered demo selection, logout rainbow, eight ordered previews, real recalculated ratings/boards, short descriptions, preference isolation and no data writes.\n"
+    },
+    {
+      "file": "tests/auth93.mjs",
+      "passed": true,
+      "output": "PASS auth93: zero-upstream startup, JSON/native PKCE, nonblocking signed login, preserved scores/preferences on background failure, private health polling, safe GET retry/key cache and single token POST.\n"
+    },
+    {
+      "file": "tests/account93-browser.mjs",
+      "passed": true,
+      "output": "PASS account93 browser: actual mobile OIDC fixture login/retry, labels, binding order, two-theme six-width account/login/register and immediate recommendation visibility with working folded settings.\n"
+    },
+    {
+      "file": "tests/admin95.mjs",
+      "passed": true,
+      "output": "PASS admin95: protected sample list, empty state, stable latest ordering, exact chart counts, safe fields, read-only GET/405 and existing withdrawal without deleting player data.\n"
+    },
+    {
+      "file": "tests/priority95-browser.mjs",
+      "passed": true,
+      "output": "PASS priority95 browser: account/editor shared priority, persistence, real selected-source sync, offline exclusion, form preservation, aligned profile rows, 48 button/font layouts and admin sample-to-profile navigation.\n"
+    },
+    {
+      "file": "tests/wishes96.mjs",
+      "passed": true,
+      "output": "PASS wishes96: full-catalogue random and fixed canonical identities; anonymous comments; private/legacy ownership; same-origin, owner-only deletion and cascade; guest isolation and pagination.\n"
+    },
+    {
+      "file": "tests/wishes96-browser.mjs",
+      "passed": true,
+      "output": "PASS wishes96 browser: native fixed/random role picker and anonymous discussion; owner-only UI, legacy/private deletion and cancel; draft/profile/account isolation; 12 mobile/desktop dual-theme layouts and QQ footer.\n"
+    },
+    {
+      "file": "tests/visits97.mjs",
+      "passed": true,
+      "output": "PASS visits97: restored session and heartbeat, stable login counters, owner/session isolation, guest/expired/origin guards, global visit ordering, independent binding summaries and repeatable legacy upgrade.\n"
+    },
+    {
+      "file": "tests/visits97-browser.mjs",
+      "passed": true,
+      "output": "PASS visits97 browser: existing-session arrival, timed foreground heartbeat, hidden/resume and guest guards, unchanged login counts, binding/visit detail and sort UI across four widths.\n"
+    },
+    {
+      "file": "tests/read-cache99.mjs",
+      "passed": true,
+      "output": "PASS read-cache99: persistent warm reads, shared admin counts, bounded cache, write/cascade invalidation, coalescing, race protection and privacy.\n"
+    },
+    {
+      "file": "tests/advice99.mjs",
+      "passed": true,
+      "output": "PASS advice99: lamp/score probability priority, exact target-grade boundaries, sparse/missing data, weighted randomness and unique candidates.\n"
+    },
+    {
+      "file": "tests/level-export99.mjs",
+      "passed": true,
+      "output": "PASS level-export99: whole grade, deduplication, unknown/unplayed retention, sorting and complete single-image mobile geometry.\n"
+    },
+    {
+      "file": "tests/level-export99-browser.mjs",
+      "passed": true,
+      "output": "PASS level-export99 browser: six widths, whole-grade PNG preview/download, filtered-list independence, mobile canvas limits, alternate constants, weighted UI and existing B50.\n"
+    },
+    {
+      "file": "tests/social100.mjs",
+      "passed": true,
+      "output": "social100 PASS 15 groups\n"
+    },
+    {
+      "file": "tests/social100-browser.mjs",
+      "passed": true,
+      "output": "social100 browser PASS 8 flows, 6 widths\n"
+    },
+    {
+      "file": "tests/op-contribution101.mjs",
+      "passed": true,
+      "output": "PASS OP contribution101: effective targets, inversions, lamps/ranks, empty scopes, independent maxima and unchanged total mode.\n"
+    },
+    {
+      "file": "tests/community101-browser.mjs",
+      "passed": true,
+      "output": "PASS community101: 1/1 and comment pagination, SVG fold states, 12 layouts and OP contribution list partition.\n"
+    },
+    {
+      "file": "tests/performance101-browser.mjs",
+      "passed": true,
+      "output": "PASS performance101: complete motion OFF, suspended observers, restored ON effects, embedded render path, stable scroll and reduced-motion preference.\n"
+    },
+    {
+      "file": "tests/interface102-browser.mjs",
+      "passed": true,
+      "output": "PASS interface102: six widths/two themes, nonoverlapping toolbars and level headers, filter focus, per-level complete PNG, grade isolation, pagination/sort and toolbox shortcuts.\n"
+    },
+    {
+      "file": "tests/creator-search103.mjs",
+      "passed": true,
+      "output": "PASS creator-search103: {\"counts\":{\"sskr\":69,\"天津红牛\":8,\"桃子猫\":527,\"企鹅\":694,\"柠檬\":326},\"jackets\":1984}\n"
+    },
+    {
+      "file": "tests/creator-search103-browser.mjs",
+      "passed": true,
+      "output": "PASS creator-search103 browser: names/aliases and scoped fields in records, public stats, calculator, pinyin and mobile layout.\n"
+    },
+    {
+      "file": "tests/export103-browser.mjs",
+      "passed": true,
+      "output": "PASS export103 browser: FC/AJ/AJC pixels, >20-second complete batch, transient retry, accurate missing count, recovery, PNG and cancellation.\n"
+    },
+    {
+      "file": "tests/performance104.mjs",
+      "passed": true,
+      "output": "PASS performance104: scoped OP equivalence, snapshot invalidation, bounded search indexes and warm pinyin reuse.\n"
+    },
+    {
+      "file": "tests/performance104-browser.mjs",
+      "passed": true,
+      "output": "PASS performance104 browser: stable controls, zero warm representative rebuilds, scoped invalidation, opaque mobile themes, async visibility and debounced input.\n"
+    },
+    {
+      "file": "tests/v105_features.mjs",
+      "passed": true,
+      "output": "PASS v105_features: Rating 0.01 floor, BOM/SEGA import, multi-source merge, sandbox, course evaluator, /app.css, courses API, todos auto-checkoff, admin realUser isolation & rate limit.\n"
+    },
+    {
+      "file": "tests/v105_browser.mjs",
+      "passed": true,
+      "output": "PASS v105_browser: unified mobile fold, aligned controls, Course overflow-free + WE badges + Random roll + Toolbox Course Random + Strong Gap Radar verified.\n"
+    },
+    {
+      "file": "tests/v106_samples.mjs",
+      "passed": true,
+      "output": "PASS v106_samples: auto-enroll, unified mixed B50 fitted rating (CN XVX / JP MATE), admin CN B50 rating fix, >=950000 filter, active-source-only isolation, auto-sync, persistent opt-out & admin backfill.\n"
+    },
+    {
+      "file": "tests/v106_samples-browser.mjs",
+      "passed": true,
+      "output": "PASS v106_samples-browser: rating ±0.05 radar, zero weak/strong overlap, topbar order & occlusion, admin sample split, wish count excl announcements & post likers.\n"
+    },
+    {
+      "file": "tests/v107_features-browser.mjs",
+      "passed": true,
+      "output": "PASS v107_features-browser: 1,702 latest JP songs, 282 deleted songs, 101/101 deleted records imported, Quick Deleted Scores button, AJ50 preset, mobile Filter Panel fix, compact rich Course Mode, and Toolbox collections removal verified.\n"
+    },
+    {
+      "file": "tests/chunisupport107.mjs",
+      "passed": true,
+      "output": "PASS chunisupport107: id/difficulty mapping, normalized stats, cache and token branch\n"
+    },
+    {
+      "file": "tests/leaderboard108-browser.mjs",
+      "passed": true,
+      "output": "PASS leaderboard: star order, quick level privacy, retained titles, modal widths, anonymization, opt-out, session isolation, and published metrics.\n"
+    },
+    {
+      "file": "tests/community108-browser.mjs",
+      "passed": true,
+      "output": "PASS community: cumulative MAX through S, exact rate ordering, 3×3 mobile cells, and source-specific external statistics.\n"
+    },
+    {
+      "file": "tests/stats-trophies109.mjs",
+      "passed": true,
+      "output": "PASS v109 stats and titles: exact cohorts, compact cache reuse, withdrawal, fixed source tags, authenticated inventory and equip, tentative constants.\n"
+    },
+    {
+      "file": "tests/character-rank112-browser.mjs",
+      "passed": true,
+      "output": "PASS character-rank112: equipment auto-fill, exact XP tiers, song and PC budgets, partial progress and mobile fit.\n"
+    },
+    {
+      "file": "tests/legacy-constants119.mjs",
+      "passed": true,
+      "output": "PARADISE LOST 2021-11-03: 893 songs, 3572/3572 constants\nNEW 2022-04-13: 1022 songs, 4088/4102 constants\nNEW PLUS 2022-10-12: 1108 songs, 4448/4460 constants\nSUN 2023-05-10: 1207 songs, 4639/4868 constants\nSUN PLUS 2023-12-13: 1281 songs, 4918/5173 constants\n"
+    },
+    {
+      "file": "tests/legacy-constants119-browser.mjs",
+      "passed": true,
+      "output": "PASS v119 mobile: five scoped editions, B30/B50 export, category OP, level export, calculator and version cutoffs\n"
+    }
+  ]
+}

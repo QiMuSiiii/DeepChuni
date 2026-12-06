@@ -1,0 +1,139 @@
+{
+  "origin": "local",
+  "themes": [
+    "xvx",
+    "mate",
+    "paradiselost"
+  ],
+  "layouts": [
+    {
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "width": 360,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 1440,
+      "overflow": 0
+    }
+  ],
+  "masks": [
+    {
+      "width": 320,
+      "layout": [
+        {
+          "x": 127,
+          "w": 30,
+          "h": 10,
+          "gap": 4,
+          "eyeX": 161,
+          "eyeW": 20
+        },
+        {
+          "x": 127,
+          "w": 30,
+          "h": 10,
+          "gap": 4,
+          "eyeX": 161,
+          "eyeW": 20
+        }
+      ]
+    },
+    {
+      "width": 360,
+      "layout": [
+        {
+          "x": 131,
+          "w": 30,
+          "h": 10,
+          "gap": 4,
+          "eyeX": 165,
+          "eyeW": 20
+        },
+        {
+          "x": 131,
+          "w": 30,
+          "h": 10,
+          "gap": 4,
+          "eyeX": 165,
+          "eyeW": 20
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "layout": [
+        {
+          "x": 141,
+          "w": 30,
+          "h": 10,
+          "gap": 4,
+          "eyeX": 175,
+          "eyeW": 20
+        },
+        {
+          "x": 141,
+          "w": 30,
+          "h": 10,
+          "gap": 4,
+          "eyeX": 175,
+          "eyeW": 20
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "layout": [
+        {
+          "x": 623,
+          "w": 30,
+          "h": 10,
+          "gap": 4,
+          "eyeX": 657,
+          "eyeW": 22
+        },
+        {
+          "x": 623,
+          "w": 30,
+          "h": 10,
+          "gap": 4,
+          "eyeX": 657,
+          "eyeW": 22
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "touchDrag": {
+    "left": "75.2935%",
+    "top": "71.5278%",
+    "transform": "translate(-50%, -50%) rotate(0deg)"
+  },
+  "png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 1484992
+  },
+  "demoNames": [
+    "虹底",
+    "白金底",
+    "金底",
+    "银底",
+    "虹极",
+    "上虹玩家",
+    "新手",
+    "全理论值"
+  ],
+  "exportWidths": [
+    320,
+    360,
+    390,
+    1440
+  ]
+}

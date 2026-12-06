@@ -1,0 +1,49 @@
+{
+  "checkedAt": "2026-11-24T00:54:14.0630230+08:00",
+  "firstScheduledRunVerified": false,
+  "domains": [
+    "https://deepchuni.xyz",
+    "https://deepchuni.qimusi.workers.dev"
+  ],
+  "deployment": "aee36abd-fa77-40f0-a71b-b8f9903a536d",
+  "leaderboards": [
+    {
+      "dayKey": "2026-11-24",
+      "nextRefreshAt": "2026-11-24T01:00:00.0000000+08:00",
+      "publishedRows": 100,
+      "cacheHit": "build",
+      "type": "op",
+      "refreshedAt": "2026-11-24T00:54:09.5250000+08:00",
+      "cadence": "hourly"
+    },
+    {
+      "dayKey": "2026-11-24",
+      "nextRefreshAt": "2026-11-24T01:00:00.0000000+08:00",
+      "publishedRows": 100,
+      "cacheHit": "build",
+      "type": "rating",
+      "refreshedAt": "2026-11-24T00:54:10.8120000+08:00",
+      "cadence": "hourly"
+    },
+    {
+      "dayKey": "2026-11-24",
+      "nextRefreshAt": "2026-11-24T01:00:00.0000000+08:00",
+      "publishedRows": 100,
+      "cacheHit": "build",
+      "type": "character",
+      "refreshedAt": "2026-11-24T00:54:11.9150000+08:00",
+      "cadence": "hourly"
+    },
+    {
+      "dayKey": "2026-11-23",
+      "nextRefreshAt": "2026-11-24T04:00:00.0000000+08:00",
+      "publishedRows": 100,
+      "cacheHit": "db",
+      "type": "song",
+      "refreshedAt": "2026-11-24T00:31:22.4480000+08:00",
+      "cadence": "daily"
+    }
+  ],
+  "cronUtc": "0 * * * *",
+  "version": "v136"
+}

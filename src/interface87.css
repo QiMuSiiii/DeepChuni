@@ -1,0 +1,13 @@
+/* v87: Stable friend-code rows, premium rating colors, consistent OP watermarks. */
+body .rating-tone.rating-rainbow{background-image:linear-gradient(105deg,#bb82ac,#b89c57,#6cae9e,#7f9fcb,#a28ac5)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important}
+body .rating-tone.rating-extreme{background-image:linear-gradient(105deg,#c42b76,#b17d18,#168f72,#247dbc,#7943b6)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important}
+body .compact-profile #homeFriendCodeBox{display:flex!important;align-items:center;flex-wrap:nowrap!important;gap:4px;height:24px;min-height:24px;max-width:100%;min-width:0;white-space:nowrap!important}
+#homeFriendCodeText{display:block;flex:0 1 auto;min-width:0;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-family:var(--number-font);font-variant-numeric:tabular-nums;line-height:24px}
+body :is(#toggleFriendCodeBtn,#toggleLevelBtn){display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;min-height:24px;padding:3px;border:1px solid currentColor;border-radius:7px;color:inherit;background:#ffffff50;opacity:.8}
+.btn-code-toggle svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.btn-code-toggle .eye-slash{display:none}.btn-code-toggle[data-revealed=false] .eye-slash{display:block}
+#shareExportDialog .dialoghead{display:flex;justify-content:space-between;align-items:center;gap:10px}#shareExportDialog .dialoghead h2{flex:1;min-width:0}#shareExportDialog .dialoghead button{flex:0 0 auto;width:auto!important;min-width:64px!important}
+#shareExportDialog .share-export-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}#shareExportDialog .share-export-controls label{min-width:0;display:grid;gap:5px}#shareExportDialog select{width:100%;min-width:0;max-width:100%}#shareExportDialog .checkbox-row{display:flex;grid-column:1/-1}#shareExportDialog .share-export-preview{min-width:0;overflow:hidden}#shareExportDialog .share-export-preview img{display:block;width:100%;max-width:100%;height:auto!important;border-radius:12px}
+@media(max-width:760px){
+ body .compact-profile #homeFriendCodeText{font-size:11px!important;letter-spacing:0}
+}
+@media(max-width:360px){body .compact-profile #homeFriendCodeText{font-size:10px!important}body #toggleFriendCodeBtn{flex-basis:22px;width:22px}}

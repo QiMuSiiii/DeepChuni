@@ -1,0 +1,110 @@
+{
+  "fixtureOnly": true,
+  "status": "PASS",
+  "layouts": [
+    {
+      "width": 320,
+      "left": 8,
+      "right": 312,
+      "dialogOverflow": 0,
+      "pageOverflow": 0
+    },
+    {
+      "width": 360,
+      "left": 8,
+      "right": 352,
+      "dialogOverflow": 0,
+      "pageOverflow": 0
+    },
+    {
+      "width": 390,
+      "left": 8,
+      "right": 382,
+      "dialogOverflow": 0,
+      "pageOverflow": 0
+    },
+    {
+      "width": 430,
+      "left": 8,
+      "right": 422,
+      "dialogOverflow": 0,
+      "pageOverflow": 0
+    },
+    {
+      "width": 768,
+      "left": 12,
+      "right": 756,
+      "dialogOverflow": 0,
+      "pageOverflow": 0
+    },
+    {
+      "width": 1440,
+      "left": 280,
+      "right": 1160,
+      "dialogOverflow": 0,
+      "pageOverflow": 0
+    }
+  ],
+  "inboxLayouts": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "dialogOverflow": 0,
+      "rowOverflow": 0,
+      "avatarOverlap": false,
+      "background": "linear-gradient(145deg, rgb(246, 253, 255), rgb(237, 242, 251) 50%, rgb(243, 234, 250))"
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "dialogOverflow": 0,
+      "rowOverflow": 0,
+      "avatarOverlap": false,
+      "background": "linear-gradient(145deg, rgb(246, 253, 255), rgb(237, 242, 251) 50%, rgb(243, 234, 250))"
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "dialogOverflow": 0,
+      "rowOverflow": 0,
+      "avatarOverlap": false,
+      "background": "linear-gradient(145deg, rgb(246, 253, 255), rgb(237, 242, 251) 50%, rgb(243, 234, 250))"
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "dialogOverflow": 0,
+      "rowOverflow": 0,
+      "avatarOverlap": false,
+      "background": "linear-gradient(145deg, rgb(255, 253, 243), rgb(255, 248, 229) 50%, rgb(247, 239, 218))"
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "dialogOverflow": 0,
+      "rowOverflow": 0,
+      "avatarOverlap": false,
+      "background": "linear-gradient(145deg, rgb(255, 253, 243), rgb(255, 248, 229) 50%, rgb(247, 239, 218))"
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "dialogOverflow": 0,
+      "rowOverflow": 0,
+      "avatarOverlap": false,
+      "background": "linear-gradient(145deg, rgb(255, 253, 243), rgb(255, 248, 229) 50%, rgb(247, 239, 218))"
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "compressed private upload; comments remain unloaded; escaped text",
+    "private admin anonymous reply with server role badge",
+    "detail renders while read write is held, one bundled target GET, warm interaction list reused",
+    "admin announcement image publication",
+    "active page gets the announcement badge without reload or opening notifications",
+    "title-only alerts, fixed publisher, readable unseen badge, lazy gallery, both notification themes",
+    "guest notices stay unread until viewing, guest publishing guarded",
+    "sign-out clears access to cached personal notices"
+  ],
+  "liveAnnouncementBadgeMs": 5279
+}

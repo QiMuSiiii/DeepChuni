@@ -1,0 +1,141 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-25T03:30:48.099+08:00",
+  "workerVersionId": "bfbbfaf2-bf59-419c-8e14-64e859e2fd84",
+  "previousWorkerVersionId": "0ce5c747-108f-4413-bd2a-26b9ecd0e1d5",
+  "runtimeSHA256": "5edded08ebf9daaabab193382406005dcbe04b6e36bd661548d589612f34ac7e",
+  "readOnlyVerified": true,
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "version": "v140",
+      "date": "2026-11-25",
+      "baseline": "v139",
+      "appRevision": "0bfd7306b961dace",
+      "cssRevision": "b34b7a5ef0b1f97d",
+      "interfaceRevision": "84c2fe5501b80b9d"
+    },
+    {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 200,
+      "version": "v140",
+      "date": "2026-11-25",
+      "baseline": "v139",
+      "appRevision": "0bfd7306b961dace",
+      "cssRevision": "b34b7a5ef0b1f97d",
+      "interfaceRevision": "84c2fe5501b80b9d"
+    },
+    {
+      "url": "https://deepchuni.xyz/asset/chunithm-story-index",
+      "status": 200,
+      "worldviews": 11,
+      "characters": 657,
+      "stories": 404,
+      "siteOriginals": 1,
+      "aoiVariantP10": {
+        "key": "chunithm/p10",
+        "nameJp": "七海 あおい／夢の合わさる場所で",
+        "storyId": "relation/nanami_aoi",
+        "epCount": 11
+      }
+    },
+    {
+      "url": "https://deepchuni.xyz/asset/chunithm-stories-deepchuni-original",
+      "status": 200,
+      "storyId": "deepchuni/whalpen",
+      "author": "DeepChuni",
+      "episodes": 6
+    },
+    {
+      "url": "https://deepchuni.xyz/api/leaderboard?type=song",
+      "status": 200,
+      "totalEligible": 393,
+      "rows": 100
+    }
+  ],
+  "browserChecks": [
+    {
+      "viewport": "mobile-390",
+      "dimensions": "390x844",
+      "overflow": 0,
+      "errors": 0,
+      "mutatingRequests": 0,
+      "toolboxDialog": {
+        "cols": 2,
+        "itemCount": 16,
+        "sameFirstRow": true,
+        "itemMarginTop": "0px",
+        "dlgHeight": 495.3,
+        "dlgOverflowX": 0
+      },
+      "character11300": {
+        "stage": {
+          "stageH": 318,
+          "imgH": 292.6,
+          "bottomInsideStage": true,
+          "has11EpisodesLabel": true
+        },
+        "storyScroll": {
+          "episodeCount": 11,
+          "railHeight": 41.2,
+          "railUnobstructedBeforeScroll": true,
+          "epHeaderPosition": "static",
+          "headOwnsTopHit": true,
+          "bodyUnobstructedBelowHeader": true,
+          "scrollContainer": "#storyShellBody139",
+          "scrolledTop": 650,
+          "dlgOverflowX": 0
+        }
+      },
+      "whalpenOriginal": {
+        "hasSiteOriginalBadge": true,
+        "hasNonOfficialNotice": true,
+        "hasAuthorDeepChuni": true,
+        "episodeCount": 6,
+        "storyDialogOverflowX": 0
+      }
+    },
+    {
+      "viewport": "desktop-1440",
+      "dimensions": "1440x900",
+      "overflow": 0,
+      "errors": 0,
+      "mutatingRequests": 0,
+      "toolboxDialog": {
+        "cols": 2,
+        "itemCount": 16,
+        "sameFirstRow": true,
+        "itemMarginTop": "0px",
+        "dlgHeight": 637.4,
+        "dlgOverflowX": 0
+      },
+      "character11300": {
+        "stage": {
+          "stageH": 370,
+          "imgH": 340.4,
+          "bottomInsideStage": true,
+          "has11EpisodesLabel": true
+        },
+        "storyScroll": {
+          "episodeCount": 11,
+          "railHeight": 41.2,
+          "railUnobstructedBeforeScroll": true,
+          "epHeaderPosition": "static",
+          "headOwnsTopHit": true,
+          "bodyUnobstructedBelowHeader": true,
+          "scrollContainer": "#storyShellBody139",
+          "scrolledTop": 650,
+          "dlgOverflowX": 0
+        }
+      },
+      "whalpenOriginal": {
+        "hasSiteOriginalBadge": true,
+        "hasNonOfficialNotice": true,
+        "hasAuthorDeepChuni": true,
+        "episodeCount": 6,
+        "storyDialogOverflowX": 0
+      }
+    }
+  ]
+}

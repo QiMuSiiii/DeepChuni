@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const src=readFileSync('src/refactor.js','utf8').replaceAll('\r\n','\n');
+const fn=src.match(/function playerLevelMarkup\(player,[^)]+\)\{.*?\}\nfunction syncPartnerFromProfile/s)[0].replace(/\nfunction syncPartnerFromProfile$/,'');
+const level=vm.runInNewContext('('+fn+')');
+assert.match(level({level:24,reborn_count:6}),/玩家等级 624/);
+assert.match(level({level:24,reborn_count:6}),/player-level-stars/);
+assert.doesNotMatch(level({level:99,reborn_count:0}),/player-level-stars/);
+assert.doesNotMatch(level({level:24}),/玩家等级 24/);
+assert.equal(level({}), '');
+assert.match(src,/BOARD_LABELS\[pref.board\]/);
+assert.match(src,/syncPartnerFromProfile\(p\)/);
+console.log('Passed: level 624, star boundaries, missing rebirth, current board and avatar synchronization.');

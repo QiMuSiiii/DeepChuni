@@ -1,0 +1,116 @@
+/* Let the original X-VERSE-X artwork carry the scene, with opaque reading surfaces. */
+:root{--scene-strength:1;--panel-strength:1}
+body{background:#d8f2f3}
+.xvx-scene{opacity:var(--scene-strength,1);filter:saturate(1.65) contrast(1.08)}
+.xvx-panorama{animation:none;inset:0;transform:none}
+body:before{background:none;animation:none!important;transform:none}
+body:after{background:linear-gradient(128deg,transparent 15%,#baff5b30 15% 15.7%,transparent 15.7% 82%,#d091ff35 82% 83%,transparent 83%);opacity:var(--scene-strength,1)}
+header{border-bottom:2px solid #9ae1d2;background:#ffffffed}
+.top{height:5px;background:linear-gradient(90deg,#c4ff45,#39e1cf 35%,#8b78ec 64%,#ed92dd 85%,#c9ff52)}
+.workspace-heading h1:after{content:'X-VERSE-X';display:inline-block;vertical-align:middle;margin-left:12px;padding:3px 8px;border:1px solid #a29bc6;border-left:3px solid #8bbf28;border-radius:3px;background:#fffdf0;color:#574570;font:800 11px XVerse,Arial;letter-spacing:1px}
+.tabs{background:#ffffffed;border:1px solid #c8cdde;border-bottom:3px solid #a5d9cf;border-radius:9px;padding:4px;gap:5px}
+.sort-direction{white-space:nowrap;min-width:88px;min-height:42px;color:#453153;background:#f5f0fb;border:1px solid #b9a8ca;font-size:14px!important}
+.sort-direction:focus-visible,.title-choices .trophy-card:focus-visible{outline:3px solid #735195;outline-offset:2px}
+.listtools{flex-wrap:wrap;align-items:center}.listtools select{font-size:14px;min-height:42px;max-width:160px}.listtools .btn{font-size:14px}.categorycontrols{flex-wrap:wrap;gap:10px}
+/* Three compact choices, then one readable selected title and its songs. */
+#versionPage{border-radius:12px;padding:20px;background:rgba(255,255,255,var(--panel-strength,1));border-top:3px solid #91d6c7}
+.version-heading{flex-wrap:nowrap;margin-bottom:12px;align-items:center}.version-heading h2{font-size:23px;margin:0;color:#463254}.version-heading label{display:flex;align-items:center;gap:7px;font-size:14px;color:#51445f}.version-heading select{font-size:14px;min-height:42px;max-width:220px;background:#fff;border:1px solid #c7b9d6;border-radius:6px;padding:6px 9px;color:#493657}
+.title-choices.trophy-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.title-choices .trophy-card{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px;min-width:0;width:100%;margin:0;padding:9px 12px;border-radius:7px;text-align:left;cursor:pointer;background:#f6f3f9;color:#594667;border:1px solid #cfc4da;outline:none;box-shadow:none!important}
+.title-choices .trophy-card.selected{background:linear-gradient(115deg,#effbe0,#f1e8fa);border:2px solid #8461a0;padding:8px 11px;box-shadow:0 2px 0 #dfd2eb!important}
+.title-choices .tier-name{display:flex;align-items:center;justify-content:space-between;font:800 17px/1.3 Hind,Arial;color:#523a66}.tier-name i{font-style:normal;color:#806320;font-size:14px}
+.title-choices .trophy-sticker{height:26px;max-width:200px;object-position:left center}.title-choices .tier-count{font-size:13px;color:#5b4d65;line-height:1.4}
+.title-choices .title-achieved{background:#fff9e9;border-color:#cbb56a}.title-choices .title-confirmed{border-color:#b79acb}
+.selected-title{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:12px 14px;border:1px solid #d9cfe3;border-radius:7px;background:#faf8fc}
+.selected-title-art{min-width:0}.selected-title h3{font-size:16px;line-height:1.4;margin:0 0 5px;color:#503662}.selected-title .trophy-sticker{width:260px;max-width:100%;height:37px}.selected-title-status{flex:0 1 280px;min-width:0}.selected-title-status>span{display:block;font-size:14px;color:#5d5066;line-height:1.5}.selected-title .title-verdict{display:block;font-size:16px!important;line-height:1.6;color:#6c5b78}.selected-title.title-achieved{background:#fffcf0;border-color:#d4bf7a}.selected-title.title-achieved .title-verdict{color:#795b14}.selected-title.title-confirmed .title-verdict{color:#73438e}.selected-title .mini-track{margin-top:7px}
+#trophySongProgress .title-song-heading{margin:14px 0 0;display:flex;justify-content:space-between;flex-wrap:nowrap;gap:8px;align-items:center}#trophySongProgress .title-song-heading label{width:auto;min-width:0;font-size:14px;gap:8px}#trophySongProgress .title-song-heading select{font-size:14px;min-height:42px;max-width:230px}
+.title-list-summary{font-size:14px;color:#5c4b68;margin:8px 0 10px;line-height:1.5}.title-help{margin-top:18px;padding-top:10px;border-top:1px solid #e1d8e9;color:#5a466a;font-size:14px}.title-help summary{cursor:pointer;min-height:36px;display:list-item;list-style-position:inside}
+#versionPage .title-song b{font-size:15px}#versionPage .title-song small,#versionPage .title-song em{font-size:13px}
+@media(max-width:760px){
+ .xvx-scene{background:url('/theme/xvx-background?v=xvx52') center center/100% 100% no-repeat!important;filter:saturate(1.8) contrast(1.08)}
+ .workspace-heading h1:after{font-size:9px;padding:3px 5px;margin-left:7px;letter-spacing:.4px}
+ body[data-view=versions] .sidebar{display:none}
+ body[data-view=versions] .guest-demo-tools{margin:7px 0 10px;padding:7px 10px}
+ body[data-view=versions] .tabs{margin-bottom:7px}
+ #versionPage{padding:12px;margin:10px 0;border-radius:9px}
+ .version-heading{gap:8px;margin-bottom:10px}.version-heading h2{font-size:20px;white-space:nowrap}.version-heading label{font-size:13px;gap:5px;min-width:0}.version-heading select{max-width:156px;min-width:0;width:100%;min-height:40px;font-size:14px}
+ .title-choices.trophy-grid{gap:6px}.title-choices .trophy-card{padding:7px;gap:4px}.title-choices .trophy-card.selected{padding:6px}.title-choices .tier-name{font-size:16px}.title-choices .trophy-sticker{height:20px}.title-choices .tier-count{font-size:12px}
+ .selected-title{display:block;padding:9px 10px;margin-top:10px}.selected-title-art{display:flex;align-items:center;justify-content:space-between;gap:8px}.selected-title h3{font-size:14px;line-height:1.3;max-width:106px;margin:0;flex-shrink:0}.selected-title .trophy-sticker{width:190px;height:30px;object-position:right center}.selected-title-status{margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}.selected-title .title-verdict{font-size:14px!important;line-height:1.5}.selected-title-status>span{font-size:12px}.selected-title .mini-track{width:100%;margin-top:3px;height:5px}
+ #trophySongProgress .title-song-heading{margin-top:10px}#trophySongProgress .title-song-heading label{font-size:13px;gap:6px}#trophySongProgress .title-song-heading select{max-width:170px;padding:7px 5px;min-height:42px}#trophySortDirection{min-width:78px;padding:7px 9px}
+ .title-list-summary{font-size:13px;margin:7px 0 9px}
+ #versionPage .title-song{padding:9px 8px;gap:8px}#versionPage .title-song .jacket{width:44px;height:44px}#versionPage .title-song b{font-size:14px}#versionPage .title-song small{font-size:12px;line-height:1.6}#versionPage .title-song em{font-size:12px}
+ .listheader{flex-wrap:wrap;gap:10px}.listheader h3{font-size:16px}.listtools{width:100%;gap:6px}.listtools select{flex:1;min-width:0;max-width:none}.listtools .btn{padding:7px 9px}.sort-direction{min-height:44px}
+}
+@media(max-width:359px){
+ .head{padding:8px 10px;gap:7px}.brand>img{width:78px;height:46px}.headright{max-width:calc(100% - 85px);gap:4px}.headright .btn{padding:6px;font-size:12px;min-height:38px}
+ body[data-view=versions] .guest-demo-tools>span{display:none}
+ .version-heading h2{font-size:18px}.version-heading label{max-width:57%;white-space:nowrap}
+ .title-choices .tier-name{font-size:14px}.title-choices .trophy-card{padding:6px 5px}.title-choices .trophy-card.selected{padding:5px 4px}
+ .selected-title-art{gap:4px}.selected-title h3{max-width:96px}.selected-title .trophy-sticker{width:0;flex:1;min-width:0}
+ #trophySongProgress .title-song-heading label{display:flex;flex:1;min-width:0;font-size:0;gap:0}#trophySongProgress .title-song-heading select{width:100%;max-width:100%;min-width:0;font-size:13px}.selected-title-status>span{font-size:12px}
+}
+
+/* Keep the account's recorded game value and the reproducible chart sum visible together. */
+.op-reconcile{margin:12px 0;border:1px solid #cfc5dc;border-radius:7px;background:#fff;color:#4d3e5a;font-size:14px;line-height:1.65;text-align:left}
+#profilePage>.op-reconcile{max-width:690px;margin:12px auto}
+.op-reconcile summary{padding:10px 12px;cursor:pointer;list-style-position:inside;font-weight:700;min-height:44px}
+.op-reconcile summary>span{float:right;font-size:13px;font-weight:400;color:#715785}
+.op-reconcile-body{border-top:1px solid #e5deed;padding:12px}
+.op-reconcile-body p{font-size:14px!important;color:#584962!important;line-height:1.7;margin:9px 0}
+.op-audit-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.op-audit-values>div{padding:9px 11px;background:#f6f3fa;border:1px solid #e3daeb;border-radius:5px}
+.op-audit-values span{display:block;font-size:13px;color:#605068}
+.op-audit-values strong{display:block;font-size:20px;color:#503864;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.op-audit-values strong small{display:block;font-size:14px;font-weight:500}
+.compact-profile .compact-op>span small{font-size:12px;color:inherit;font-variant-numeric:tabular-nums}
+@media(max-width:760px){.op-reconcile summary>span{float:none;display:block;margin-left:17px}.op-audit-values{grid-template-columns:1fr}.op-reconcile-body{padding:10px}}
+.op-locks-dialog{width:min(620px,calc(100vw - 28px));padding:24px;color:#272637;background:#fff9ef;border:1px solid #9b8047;border-radius:14px;max-height:90dvh;overflow:auto}
+.op-locks-dialog p{font-size:15px;line-height:1.65;color:#4b4251}
+.op-locks-dialog .dialog-title{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.op-locks-dialog .dialog-title h2{margin:0;font-size:23px}
+.op-locks-dialog>label{display:block;font-size:16px;font-weight:700;margin:14px 0 8px}
+.op-locks-dialog>input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:1px solid #9789a2;border-radius:8px;background:white;color:#272637}
+.op-lock-list{max-height:42dvh;overflow:auto;border-block:1px solid #c9bccb;margin-bottom:16px}
+.op-lock-row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid #e3d8e1;cursor:pointer}
+.op-lock-row input{width:21px;height:21px;accent-color:#725093;flex-shrink:0}
+.op-lock-row>span:first-of-type{flex:1;min-width:0}
+.op-lock-row b{display:block;font-size:16px;overflow-wrap:anywhere}
+.op-lock-row small{display:block;font-size:13px;color:#645267;margin-top:4px}
+.op-lock-row>span:last-child{font-size:14px;font-weight:700;color:#6d457b}
+
+/* v29: standalone calculators and a compact, explicit player OP fraction. */
+.calculator-page>h2{margin-top:0;font-size:24px}.calculator-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.calculator-grid .calcpanel{margin:0;padding:20px;min-width:0}.calculator-grid .fieldtitle{font-size:19px;line-height:1.5}.calculator-grid label{font-size:16px;color:#343045}.calculator-grid input,.calculator-grid select{min-height:44px;font-size:17px;width:100%;min-width:0}.calculator-grid .calcinputs{display:grid;grid-template-columns:1fr 1fr;gap:14px}.calculator-grid .calcinputs>label:last-child:nth-child(3){grid-column:1/-1}.calculator-result-detail{font-size:16px;color:#4e4961;font-weight:600}.calculator-grid .calcresult{font-size:30px;line-height:1.6;overflow-wrap:anywhere}.calculator-grid .target-tools{border-top:1px solid #d6cbdc;margin-top:18px;padding-top:12px}.calculator-grid .feature-controls{display:flex;flex-wrap:wrap;gap:10px}.player-op-value{display:flex;flex-direction:column;gap:3px;font-size:15px!important;color:inherit!important}.player-op-value b{font-size:17px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.compact-op{gap:14px}.tabs{overflow-x:auto}.tabs .tab{flex-shrink:0}
+@media(max-width:900px){.calculator-grid{grid-template-columns:1fr}.calculator-page{padding:18px}.calculator-grid .calcpanel{padding:16px}.compact-op{flex-wrap:wrap}.player-op-value b{font-size:16px}}
+
+body[data-view=calculator] .guest-demo-tools{display:none}@media(max-width:760px){body[data-view=calculator] .sidebar{display:none}.calculator-page .fieldtitle{font-size:18px}}
+
+/* Regional libraries and account-owned manual records. */
+#recordsTools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.manual-entry-button{font-size:15px;min-height:42px}.query-controls label{font-size:15px}.manual-score-mark{background:#e6f4f0;color:#246b5b;font-size:12px;border:1px solid #9bc8bb;border-radius:4px;padding:2px 5px;font-weight:800}.manual-score-dialog{width:min(600px,calc(100vw - 24px));max-height:92dvh;overflow:auto;background:#fff;border:1px solid #d7cde4;border-radius:18px;padding:22px;color:#292333}.manual-score-dialog>label{display:block;margin:14px 0 7px;font-size:16px}.manual-score-dialog input,.manual-score-dialog select{font-size:16px;width:100%;padding:9px;min-height:42px;border:1px solid #c8bed0;border-radius:6px;background:#fff;color:#292333}.manual-score-dialog .checkbox-row{display:flex;align-items:center;gap:8px}.manual-score-dialog input[type=checkbox]{width:20px;min-height:20px}.manual-inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.manual-inputs label{display:flex;flex-direction:column;gap:8px}.manual-actions{display:flex;gap:12px;margin-top:18px}#manualScoreStatus,#queryLoading{font-size:15px;line-height:1.6;color:#5a486c}@media(max-width:560px){#recordsTools{gap:8px}.manual-entry-button{padding:8px 12px}.manual-score-dialog{padding:17px}.manual-inputs{gap:10px}}
+
+/* Mobile score navigation and long OP filter summaries. */
+#recordsTools{min-width:0}
+.record-segments{min-width:0;flex-wrap:nowrap}
+.record-segments .btn{white-space:nowrap}
+.op-heading-copy{min-width:0}
+.op-classification{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0;max-width:100%;color:#635772}
+.op-classification .op-mode{margin:0;flex-shrink:0}
+.op-scope{min-width:0;overflow-wrap:anywhere}
+.op-main-meta>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){
+ #recordsTools{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin:14px 0}
+ #recordsTools .record-segments{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);width:100%;margin:0;gap:5px;padding:6px;box-sizing:border-box}
+ #recordsTools .record-segments .btn{width:100%;min-width:0;min-height:44px;padding:8px 4px;font-size:14px;line-height:1.3}
+ #recordsTools .manual-entry-button{justify-self:end;min-height:40px;padding:7px 10px;font-size:14px;background:#ffffffd9;border-color:#c9bbd5;color:#594265}
+ .op-main-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 8px}
+ .op-heading-copy{display:contents}
+ .op-main-heading .op-label{grid-area:1/1;font-size:clamp(18px,5.3vw,23px);line-height:1.25;letter-spacing:1px;overflow-wrap:anywhere}
+ .op-main-heading .op-result{grid-area:1/2;min-width:0}
+ .op-main-heading .op-result strong{font-size:clamp(40px,11.5vw,49px);white-space:nowrap}
+ .op-main-heading .op-classification{grid-area:2/1/3/-1;max-width:none;width:100%;margin:0;font-size:12px;line-height:1.65;gap:5px 8px}
+ .op-main-heading .op-scope{flex:1 1 180px}
+ .op-main-meta{gap:6px 12px;flex-wrap:wrap;font-size:11px;color:#6e607f}
+ .op-main-meta>span:last-child{max-width:none;font-size:11px;line-height:1.5;text-align:left}
+}
+@media(max-width:380px){#recordsTools .record-segments .btn{font-size:13px;padding-inline:2px}}
+
+.op-lock-song{padding-inline:4px;border-bottom:1px solid #e3d8e1}.op-lock-song .op-lock-row{border:0}.op-lock-difficulties{display:flex;flex-wrap:wrap;column-gap:14px;padding-inline-start:20px}.op-lock-difficulties .op-lock-row{gap:6px;padding-block:6px}.op-locks-dialog #opLockPreview{font-weight:750;font-variant-numeric:tabular-nums}

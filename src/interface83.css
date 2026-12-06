@@ -1,0 +1,999 @@
+/* v83: Quick shortcut bar + Toolbox dialog + Frosted Calculator/Community + Unclipped Footer */
+
+/* ============================================================
+   1. Home Quick Bar (#homeQuickBar) & Toolbox (#toolboxDialog)
+   ============================================================ */
+#profilePage .home-quick-bar,
+#profilePage .source79-home-tools.home-quick-bar {
+ display: flex !important;
+ flex-wrap: nowrap !important;
+ align-items: stretch !important;
+ gap: 5px !important;
+ padding: 6px !important;
+ margin: 8px 0 8px !important;
+ border-radius: 14px !important;
+ background: var(--glass-surface, rgba(242, 248, 255, .64)) !important;
+ border: 1px solid var(--glass-border, rgba(255, 255, 255, .62)) !important;
+ box-shadow: 0 6px 18px rgba(45, 74, 130, .07) !important;
+ backdrop-filter: blur(14px) saturate(1.28) !important;
+ -webkit-backdrop-filter: blur(14px) saturate(1.28) !important;
+}
+
+body[data-art-theme="mate"] #profilePage .home-quick-bar,
+body[data-art-theme="mate"] #profilePage .source79-home-tools.home-quick-bar {
+ background: var(--glass-surface, rgba(255, 249, 232, .72)) !important;
+ border-color: rgba(232, 180, 68, .34) !important;
+ box-shadow: 0 6px 18px rgba(120, 82, 22, .08) !important;
+}
+
+#profilePage .home-quick-bar .home-quick-btn {
+ flex: 1 1 0 !important;
+ min-width: 0 !important;
+ min-height: 34px !important;
+ height: 34px !important;
+ padding: 0 6px !important;
+ font-size: 12px !important;
+ font-weight: 700 !important;
+ line-height: 1 !important;
+ white-space: nowrap !important;
+ overflow: hidden !important;
+ text-overflow: ellipsis !important;
+ border-radius: 10px !important;
+ display: inline-flex !important;
+ align-items: center !important;
+ justify-content: center !important;
+ background: var(--glass-pill, rgba(255, 255, 255, .62)) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .28)) !important;
+ box-shadow: none !important;
+}
+
+#profilePage .home-quick-bar .home-quick-btn:hover {
+ background: var(--glass-pill-active, rgba(255, 255, 255, .86)) !important;
+}
+
+#profilePage .home-quick-bar .home-toolbox-btn {
+ flex: 0 0 auto !important;
+ min-width: 0 !important;
+ min-height: 34px !important;
+ height: 34px !important;
+ padding: 0 11px !important;
+ font-size: 12px !important;
+ font-weight: 750 !important;
+ line-height: 1 !important;
+ white-space: nowrap !important;
+ border-radius: 10px !important;
+ display: inline-flex !important;
+ align-items: center !important;
+ justify-content: center !important;
+ gap: 4px !important;
+ background: linear-gradient(135deg, rgba(116, 178, 255, .28), rgba(164, 148, 255, .24)) !important;
+ border: 1px solid rgba(94, 146, 232, .45) !important;
+ color: #1b3668 !important;
+ box-shadow: 0 2px 8px rgba(74, 128, 216, .12) !important;
+}
+
+body[data-art-theme="mate"] #profilePage .home-quick-bar .home-toolbox-btn {
+ background: linear-gradient(135deg, rgba(255, 214, 84, .44), rgba(255, 186, 66, .34)) !important;
+ border-color: rgba(206, 146, 26, .48) !important;
+ color: #4a3106 !important;
+}
+
+/* Keep Next Goals visible higher above the fold on mobile */
+#homeNextGoals.insight-home {
+ margin-top: 6px !important;
+ padding: 12px 13px !important;
+}
+
+#homeNextGoals .insight-heading {
+ margin-bottom: 8px !important;
+}
+
+#homeNextGoals .insight-home-goals {
+ gap: 7px !important;
+}
+
+#homeNextGoals .insight-goal {
+ padding: 10px 12px !important;
+ border-radius: 12px !important;
+}
+
+@media (max-width: 760px) {
+ #profilePage .hero-profile-card {
+  margin-bottom: 6px !important;
+ }
+ #profilePage .home-quick-bar {
+  margin: 6px 0 !important;
+  padding: 5px !important;
+  gap: 4px !important;
+ }
+ #profilePage .home-quick-bar .home-quick-btn {
+  font-size: 11.5px !important;
+  padding: 0 4px !important;
+  min-height: 32px !important;
+  height: 32px !important;
+ }
+ #profilePage .home-quick-bar .home-toolbox-btn {
+  font-size: 11.5px !important;
+  padding: 0 9px !important;
+  min-height: 32px !important;
+  height: 32px !important;
+ }
+ #homeNextGoals.insight-home {
+  margin-top: 4px !important;
+  padding: 10px 11px !important;
+ }
+ #homeNextGoals .insight-heading h3 {
+  font-size: 15px !important;
+ }
+ #homeNextGoals .insight-goal {
+  padding: 8px 10px !important;
+ }
+}
+
+/* Toolbox modal layout & shortcut customizer */
+#toolboxDialog {
+ width: min(640px, calc(100vw - 24px));
+ max-height: 92dvh;
+}
+
+#toolboxDialog .dialoghead {
+ background: transparent !important;
+ padding: 0 0 8px !important;
+ margin-bottom: 8px !important;
+ border-bottom: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .22));
+}
+
+.toolbox-subtitle {
+ margin: 0 0 8px;
+ font-size: 11.5px;
+ line-height: 1.4;
+ color: var(--muted);
+}
+
+.toolbox-grid {
+ display: grid;
+ grid-template-columns: repeat(3, minmax(0, 1fr));
+ gap: 6px;
+ margin-bottom: 9px;
+}
+
+.toolbox-item {
+ display: flex !important;
+ flex-direction: column !important;
+ align-items: flex-start !important;
+ justify-content: flex-start !important;
+ gap: 2px !important;
+ min-height: 54px !important;
+ height: auto !important;
+ padding: 8px 9px !important;
+ border-radius: 11px !important;
+ text-align: left !important;
+ white-space: normal !important;
+ line-height: 1.3 !important;
+ background: var(--glass-pill, rgba(255, 255, 255, .64)) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .28)) !important;
+}
+
+.toolbox-item.pinned {
+ border-color: rgba(88, 144, 232, .52) !important;
+ background: linear-gradient(135deg, rgba(235, 245, 255, .74), rgba(246, 240, 255, .68)) !important;
+}
+
+body[data-art-theme="mate"] .toolbox-item.pinned {
+ border-color: rgba(206, 148, 28, .55) !important;
+ background: linear-gradient(135deg, rgba(255, 248, 216, .82), rgba(255, 238, 188, .72)) !important;
+}
+
+.toolbox-item-head {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 5px;
+ width: 100%;
+ font-size: 12.5px;
+}
+
+.toolbox-pin-badge {
+ flex: 0 0 auto;
+ padding: 1px 5px;
+ border-radius: 999px;
+ font-size: 9.5px;
+ font-weight: 700;
+ background: rgba(74, 134, 232, .16);
+ color: #1d4ed8;
+}
+
+body[data-art-theme="mate"] .toolbox-pin-badge {
+ background: rgba(206, 148, 28, .22);
+ color: #7c4a03;
+}
+
+.toolbox-item-desc {
+ font-size: 10.5px;
+ font-weight: 500;
+ line-height: 1.3;
+ color: var(--muted);
+}
+
+.toolbox-custom-panel {
+ padding: 8px 10px;
+ border-radius: 12px;
+ background: var(--glass-card, rgba(246, 250, 255, .52));
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .26));
+}
+
+body[data-art-theme="mate"] .toolbox-custom-panel {
+ background: rgba(255, 250, 234, .58);
+ border-color: rgba(226, 174, 62, .34);
+}
+
+.toolbox-custom-head {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ margin-bottom: 6px;
+ font-size: 12px;
+}
+
+.toolbox-custom-head strong {
+ white-space: nowrap;
+}
+
+.toolbox-custom-head button {
+ flex: 0 0 auto !important;
+ width: auto !important;
+ min-height: 28px !important;
+ height: 28px !important;
+ padding: 0 10px !important;
+ font-size: 11.5px !important;
+ white-space: nowrap !important;
+}
+
+.toolbox-slot-grid {
+ display: grid;
+ grid-template-columns: repeat(3, minmax(0, 1fr));
+ gap: 6px;
+}
+
+.toolbox-slot-field {
+ display: flex;
+ flex-direction: column;
+ gap: 3px;
+ min-width: 0;
+ font-size: 11px;
+ color: var(--muted);
+ font-weight: 600;
+}
+
+.toolbox-slot-select {
+ width: 100%;
+ min-width: 0;
+ min-height: 32px;
+ padding: 3px 6px;
+ border-radius: 8px;
+ font-size: 12px;
+}
+
+@media (max-width: 640px) {
+ .toolbox-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+ }
+ .toolbox-slot-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+ }
+ .toolbox-slot-field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+ }
+ .toolbox-slot-select {
+  min-height: 30px;
+  font-size: 10.5px;
+  padding: 2px 2px 2px 5px;
+ }
+}
+
+/* ============================================================
+   2. Calculator & Community Frosted Glass (Zero White Slabs)
+   ============================================================ */
+body #calculatorPage.feature-page,
+body #communityPage.feature-page,
+body .feature-page:not(#profilePage),
+body .feature-panel {
+ background: var(--glass-surface, rgba(240, 247, 255, .64)) !important;
+ border: 1px solid var(--glass-border, rgba(255, 255, 255, .64)) !important;
+ box-shadow: var(--glass-shadow, 0 12px 34px rgba(34, 66, 122, .11)) !important;
+ backdrop-filter: blur(18px) saturate(1.32) !important;
+ -webkit-backdrop-filter: blur(18px) saturate(1.32) !important;
+ border-radius: 18px !important;
+}
+
+body .feature-page[hidden],
+body #calculatorPage[hidden],
+body #communityPage[hidden] {
+ display: none !important;
+}
+
+body[data-art-theme="mate"] #calculatorPage.feature-page,
+body[data-art-theme="mate"] #communityPage.feature-page,
+body[data-art-theme="mate"] .feature-page:not(#profilePage),
+body[data-art-theme="mate"] .feature-panel {
+ background: var(--glass-surface, rgba(255, 249, 232, .72)) !important;
+ border-color: rgba(232, 180, 68, .34) !important;
+ box-shadow: var(--glass-shadow, 0 12px 32px rgba(120, 82, 22, .12)) !important;
+}
+
+/* Calculator cards */
+body #calculatorPage .calcpanel,
+body .calculator-grid .calcpanel {
+ background: var(--glass-card, rgba(246, 250, 255, .48)) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .24)) !important;
+ box-shadow: 0 8px 20px rgba(45, 74, 130, .06) !important;
+ backdrop-filter: blur(10px) saturate(1.22) !important;
+ -webkit-backdrop-filter: blur(10px) saturate(1.22) !important;
+ border-radius: 15px !important;
+}
+
+body[data-art-theme="mate"] #calculatorPage .calcpanel,
+body[data-art-theme="mate"] .calculator-grid .calcpanel {
+ background: rgba(255, 250, 234, .54) !important;
+ border-color: rgba(226, 174, 62, .30) !important;
+ box-shadow: 0 8px 20px rgba(120, 82, 22, .07) !important;
+}
+
+body #calculatorPage .target-tools {
+ border-top-color: var(--glass-border-accent, rgba(118, 152, 214, .24)) !important;
+}
+
+body #calculatorPage .calc-song-search-results,
+body .calc-song-search-results {
+ background: var(--glass-surface-strong, rgba(244, 249, 255, .90)) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .32)) !important;
+ backdrop-filter: blur(14px) !important;
+ -webkit-backdrop-filter: blur(14px) !important;
+}
+
+body[data-art-theme="mate"] .calc-song-search-results {
+ background: rgba(255, 250, 236, .92) !important;
+ border-color: rgba(226, 174, 62, .36) !important;
+}
+
+@media (max-width: 760px) {
+ body #calculatorPage.calculator-page {
+  padding: 12px !important;
+ }
+ body #calculatorPage.calculator-page > h2 {
+  font-size: 19px !important;
+  margin-bottom: 10px !important;
+ }
+ body #calculatorPage .calculator-grid {
+  gap: 10px !important;
+ }
+ body #calculatorPage .calculator-grid .calcpanel {
+  padding: 12px !important;
+ }
+ body #calculatorPage .calculator-grid .fieldtitle {
+  font-size: 15.5px !important;
+ }
+ body #calculatorPage .calculator-grid label {
+  font-size: 13px !important;
+ }
+ body #calculatorPage .calculator-grid input,
+ body #calculatorPage .calculator-grid select {
+  min-height: 38px !important;
+  font-size: 14.5px !important;
+ }
+ body #calculatorPage .calculator-grid .calcresult {
+  font-size: 24px !important;
+  line-height: 1.4 !important;
+ }
+}
+
+/* Community sub-panels & inputs */
+body #communityPage .public-stat-intro,
+body #communityPage .public-stat-filters,
+body #communityPage .community-query-bar,
+body #communityPage .community-participate-card,
+body #communityPage .community-participate-fold,
+body #communityPage .community-help-fold,
+body #communityPage .local-community-filters,
+body #communityPage .local-sample-summary,
+body #communityPage .feature-controls {
+ background: var(--glass-card, rgba(246, 250, 255, .48)) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .24)) !important;
+ box-shadow: none !important;
+ backdrop-filter: blur(10px) saturate(1.22) !important;
+ -webkit-backdrop-filter: blur(10px) saturate(1.22) !important;
+}
+
+body[data-art-theme="mate"] #communityPage .public-stat-intro,
+body[data-art-theme="mate"] #communityPage .public-stat-filters,
+body[data-art-theme="mate"] #communityPage .community-query-bar,
+body[data-art-theme="mate"] #communityPage .community-participate-card,
+body[data-art-theme="mate"] #communityPage .community-participate-fold,
+body[data-art-theme="mate"] #communityPage .community-help-fold,
+body[data-art-theme="mate"] #communityPage .local-community-filters,
+body[data-art-theme="mate"] #communityPage .local-sample-summary,
+body[data-art-theme="mate"] #communityPage .feature-controls {
+ background: rgba(255, 250, 234, .52) !important;
+ border-color: rgba(226, 174, 62, .30) !important;
+}
+
+body #communityPage .community-tabs {
+ background: var(--glass-card, rgba(244, 249, 255, .46)) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .24)) !important;
+ border-radius: 13px !important;
+ padding: 4px !important;
+ margin-bottom: 8px !important;
+}
+
+body #communityPage .community-tabs .btn {
+ background: transparent !important;
+ border: 1px solid transparent !important;
+ box-shadow: none !important;
+ min-height: 36px !important;
+}
+
+body #communityPage .community-tabs .btn.gold {
+ background: var(--glass-pill-active, rgba(255, 255, 255, .82)) !important;
+ border-color: rgba(118, 152, 214, .34) !important;
+ color: #1b3668 !important;
+}
+
+body[data-art-theme="mate"] #communityPage .community-tabs .btn.gold {
+ background: linear-gradient(135deg, rgba(255, 214, 84, .54), rgba(255, 192, 72, .42)) !important;
+ border-color: rgba(206, 146, 26, .45) !important;
+ color: #4a3106 !important;
+}
+
+/* Data tables: frosted glass instead of solid #fff */
+body #communityPage .table-scroll,
+body .feature-page .table-scroll,
+body .insight-dialog .table-scroll {
+ background: rgba(246, 250, 255, .42) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .24)) !important;
+ border-radius: 13px !important;
+ backdrop-filter: blur(10px) !important;
+ -webkit-backdrop-filter: blur(10px) !important;
+}
+
+body[data-art-theme="mate"] #communityPage .table-scroll,
+body[data-art-theme="mate"] .feature-page .table-scroll,
+body[data-art-theme="mate"] .insight-dialog .table-scroll {
+ background: rgba(255, 250, 234, .48) !important;
+ border-color: rgba(226, 174, 62, .28) !important;
+}
+
+body #communityPage .record-table,
+body .feature-page .record-table,
+body .insight-dialog .record-table {
+ background: transparent !important;
+}
+
+body #communityPage .record-table th,
+body .feature-page .record-table th,
+body .insight-dialog .record-table th {
+ background: rgba(232, 242, 255, .64) !important;
+ border-bottom: 1px solid rgba(118, 152, 214, .24) !important;
+ color: #2b4570 !important;
+}
+
+body[data-art-theme="mate"] #communityPage .record-table th,
+body[data-art-theme="mate"] .feature-page .record-table th,
+body[data-art-theme="mate"] .insight-dialog .record-table th {
+ background: rgba(255, 242, 204, .68) !important;
+ border-bottom-color: rgba(214, 160, 44, .28) !important;
+ color: #543a0c !important;
+}
+
+body #communityPage .record-table td,
+body .feature-page .record-table td,
+body .insight-dialog .record-table td {
+ background: transparent !important;
+ border-bottom: 1px solid rgba(118, 152, 214, .16) !important;
+}
+
+body #communityPage .record-table tbody tr:hover td,
+body .feature-page .record-table tbody tr:hover td {
+ background: rgba(255, 255, 255, .32) !important;
+}
+
+body #communityPage .empty,
+body .feature-page .empty {
+ background: var(--glass-card, rgba(246, 250, 255, .44)) !important;
+ border: 1px dashed var(--glass-border-accent, rgba(118, 152, 214, .34)) !important;
+ border-radius: 13px !important;
+ padding: 14px 12px !important;
+}
+
+/* ============================================================
+   3. Compact Community Intro + Collapsible Consent + Pill Wrap Fix
+   ============================================================ */
+body #communityPage {
+ padding: 12px !important;
+}
+
+#communityPage .section-title {
+ margin-bottom: 8px !important;
+}
+
+#communityPage .section-title h2 {
+ font-size: 19px !important;
+ margin: 0 0 2px !important;
+}
+
+#communityPage .section-title p {
+ font-size: 11.5px !important;
+ line-height: 1.45 !important;
+ margin: 0 !important;
+}
+
+#communityPage .public-stat-compact {
+ padding: 9px 11px !important;
+ margin-bottom: 8px !important;
+ border-radius: 13px !important;
+ border-left: 3px solid rgba(94, 148, 232, .56) !important;
+}
+
+body[data-art-theme="mate"] #communityPage .public-stat-compact {
+ border-left-color: rgba(214, 156, 36, .62) !important;
+}
+
+#communityPage .public-stat-compact .public-stat-head {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 6px 10px;
+ flex-wrap: nowrap;
+}
+
+#communityPage .public-stat-compact .public-stat-meta {
+ display: flex;
+ align-items: baseline;
+ flex-wrap: wrap;
+ gap: 3px 8px;
+ min-width: 0;
+ flex: 1 1 0;
+ font-size: 11.5px;
+ color: var(--muted);
+}
+
+#communityPage .public-stat-compact .public-stat-meta b {
+ font-size: 14.5px;
+ color: var(--ink);
+}
+
+#communityPage .public-stat-compact .public-stat-meta small {
+ font-size: 11px;
+ color: var(--muted);
+}
+
+#communityPage .public-stat-compact .public-stat-actions {
+ flex: 0 0 auto;
+}
+
+#communityPage .public-stat-compact .public-stat-actions .btn.small {
+ min-height: 26px !important;
+ height: 26px !important;
+ padding: 0 9px !important;
+ font-size: 11px !important;
+ border-radius: 999px !important;
+ white-space: nowrap !important;
+}
+
+.community-help-fold {
+ margin-top: 6px;
+ padding: 5px 9px !important;
+ border-radius: 10px !important;
+}
+
+.community-help-fold > summary {
+ cursor: pointer;
+ font-size: 11.5px;
+ font-weight: 700;
+ color: var(--muted);
+ list-style: none;
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+}
+
+.community-help-fold > summary::-webkit-details-marker {
+ display: none;
+}
+
+.community-help-fold > summary::after {
+ content: '展开 ▾';
+ font-size: 11px;
+ font-weight: 600;
+ opacity: .82;
+}
+
+.community-help-fold[open] > summary::after {
+ content: '收起 ▴';
+}
+
+.community-help-body p {
+ margin: 6px 0 2px !important;
+ font-size: 11.5px !important;
+ line-height: 1.55 !important;
+}
+
+.local-community-head h2 {
+ margin: 0 0 6px !important;
+ font-size: 16.5px !important;
+ line-height: 1.3 !important;
+}
+
+/* Local sample compact query bar + collapsible consent panel */
+body #communityPage .community-query-bar {
+ display: flex !important;
+ flex-wrap: nowrap !important;
+ align-items: flex-end !important;
+ gap: 7px !important;
+ padding: 8px 10px !important;
+ margin-bottom: 8px !important;
+ border-radius: 13px !important;
+}
+
+#communityPage .community-query-bar label {
+ flex: 1 1 0 !important;
+ min-width: 0 !important;
+ gap: 3px !important;
+ font-size: 11.5px !important;
+}
+
+#communityPage .community-query-bar input {
+ width: 100%;
+ min-width: 0;
+ min-height: 34px !important;
+ padding: 4px 8px !important;
+ font-size: 13px !important;
+}
+
+#communityPage .community-query-bar .rating-range-separator {
+ flex: 0 0 auto;
+ padding-bottom: 7px;
+ font-weight: 700;
+ color: var(--muted);
+}
+
+#communityPage .community-query-bar button {
+ flex: 0 0 auto !important;
+ min-height: 34px !important;
+ padding: 0 10px !important;
+ font-size: 12px !important;
+ white-space: nowrap !important;
+}
+
+body #communityPage .community-participate-fold {
+ margin: 0 0 8px !important;
+ border-radius: 13px !important;
+ padding: 0 !important;
+ overflow: hidden;
+}
+
+#communityParticipateFold > summary {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 8px;
+ padding: 8px 11px;
+ cursor: pointer;
+ list-style: none;
+ font-size: 12px;
+ font-weight: 700;
+}
+
+#communityParticipateFold > summary::-webkit-details-marker {
+ display: none;
+}
+
+#communityParticipateFold .fold-title {
+ display: inline-flex;
+ align-items: center;
+ gap: 5px;
+ min-width: 0;
+ white-space: nowrap;
+}
+
+#communityParticipateFold #communityFoldHint {
+ margin-left: auto;
+ font-size: 11px;
+ font-weight: 600;
+ color: var(--muted);
+ white-space: nowrap;
+ overflow: hidden;
+ text-overflow: ellipsis;
+}
+
+#communityParticipateFold > summary::after {
+ content: '▾';
+ flex: 0 0 auto;
+ font-size: 11px;
+ color: var(--muted);
+}
+
+#communityParticipateFold[open] > summary::after {
+ content: '▴';
+}
+
+#communityParticipateFold .community-participate-card {
+ margin: 0 !important;
+ border: 0 !important;
+ border-top: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .22)) !important;
+ border-radius: 0 !important;
+ padding: 9px 11px 11px !important;
+ background: transparent !important;
+ backdrop-filter: none !important;
+ -webkit-backdrop-filter: none !important;
+}
+
+#communityParticipateFold .community-fold-note {
+ margin: 0 0 8px !important;
+ font-size: 11.5px !important;
+ line-height: 1.5 !important;
+ color: var(--muted);
+}
+
+body #communityPage .community-consent-label {
+ background: rgba(255, 255, 255, .36) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .24)) !important;
+ border-radius: 11px !important;
+ padding: 9px 10px !important;
+ margin: 8px 0 !important;
+}
+
+body[data-art-theme="mate"] #communityPage .community-consent-label {
+ background: rgba(255, 252, 240, .46) !important;
+ border-color: rgba(226, 174, 62, .30) !important;
+}
+
+/* Fix vertical single-char wrapping on community status pill */
+body #communityPage .community-status-pill {
+ display: flex !important;
+ align-items: flex-start !important;
+ flex-wrap: nowrap !important;
+ gap: 7px !important;
+ padding: 8px 10px !important;
+ margin-top: 8px !important;
+ border-radius: 11px !important;
+ font-size: 12px !important;
+ line-height: 1.5 !important;
+}
+
+#communityPage .community-status-pill > span:first-child {
+ flex: 0 0 auto;
+ font-weight: 800;
+}
+
+#communityPage .community-status-pill .pill-copy {
+ flex: 1 1 0 !important;
+ min-width: 0 !important;
+ white-space: normal !important;
+ overflow-wrap: anywhere !important;
+ word-break: normal !important;
+}
+
+/* Compact community filter bars so table/results appear near the top */
+body #communityPage .local-community-filters,
+body #communityPage .public-stat-filters {
+ gap: 7px !important;
+ padding: 8px 10px !important;
+ margin-bottom: 8px !important;
+ border-radius: 13px !important;
+}
+
+#communityPage .local-community-filters label,
+#communityPage .public-stat-filters label {
+ gap: 3px !important;
+ font-size: 11.5px !important;
+ min-width: 96px !important;
+}
+
+#communityPage .local-community-filters select,
+#communityPage .local-community-filters input,
+#communityPage .public-stat-filters select,
+#communityPage .public-stat-filters input {
+ min-height: 35px !important;
+ font-size: 13px !important;
+ padding: 4px 8px !important;
+}
+
+#communityPage .local-community-filters button,
+#communityPage .public-stat-filters button {
+ min-height: 35px !important;
+ font-size: 12px !important;
+}
+
+@media (max-width: 760px) {
+ body #communityPage {
+  padding: 9px !important;
+ }
+ #communityPage .section-title {
+  margin-bottom: 6px !important;
+ }
+ #communityPage .community-tabs {
+  margin-bottom: 6px !important;
+ }
+ #communityPage .public-stat-compact {
+  padding: 7px 9px !important;
+  margin-bottom: 6px !important;
+ }
+ body #communityPage .public-stat-filters,
+ body #communityPage .local-community-filters {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: end !important;
+  gap: 5px !important;
+  padding: 7px 8px !important;
+  margin-bottom: 6px !important;
+ }
+ #communityPage .public-stat-filters .stat-search,
+ #communityPage .local-community-filters label:last-of-type {
+  grid-column: auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+ }
+ #communityPage .public-stat-filters > button,
+ #communityPage .local-community-filters > button {
+  grid-column: auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  min-height: 35px !important;
+  padding: 0 8px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+ }
+ #communityPage .local-community-filters > button {
+  grid-column: 1 / -1 !important;
+ }
+ #communityPage .community-query-bar {
+  padding: 6px 8px !important;
+  margin-bottom: 6px !important;
+  gap: 5px !important;
+ }
+}
+
+/* ============================================================
+   4. Footer (.record-end + .footer) Frosted Glass & Zero Clipping
+   ============================================================ */
+body .record-end {
+ margin-top: 16px !important;
+ border: 1px solid var(--glass-border, rgba(255, 255, 255, .64)) !important;
+ border-radius: 18px !important;
+ background: var(--glass-surface, rgba(240, 247, 255, .66)) !important;
+ backdrop-filter: blur(16px) saturate(1.28) !important;
+ -webkit-backdrop-filter: blur(16px) saturate(1.28) !important;
+ box-shadow: var(--glass-shadow, 0 12px 30px rgba(34, 66, 122, .10)) !important;
+ padding: 0 14px !important;
+ overflow: visible !important;
+}
+
+body[data-art-theme="mate"] .record-end {
+ background: var(--glass-surface, rgba(255, 249, 232, .74)) !important;
+ border-color: rgba(232, 180, 68, .34) !important;
+}
+
+body .footer {
+ margin-top: 16px !important;
+ border: 1px solid var(--glass-border, rgba(255, 255, 255, .64)) !important;
+ border-radius: 18px !important;
+ background: var(--glass-surface, rgba(240, 247, 255, .66)) !important;
+ backdrop-filter: blur(16px) saturate(1.28) !important;
+ -webkit-backdrop-filter: blur(16px) saturate(1.28) !important;
+ box-shadow: var(--glass-shadow, 0 12px 30px rgba(34, 66, 122, .10)) !important;
+ padding: 14px 12px !important;
+ overflow: visible !important;
+}
+
+body[data-art-theme="mate"] .footer {
+ background: var(--glass-surface, rgba(255, 249, 232, .74)) !important;
+ border-color: rgba(232, 180, 68, .34) !important;
+}
+
+body .record-end .footer {
+ margin-top: 0 !important;
+ background: transparent !important;
+ border: 0 !important;
+ border-top: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .22)) !important;
+ border-radius: 0 !important;
+ box-shadow: none !important;
+ backdrop-filter: none !important;
+ -webkit-backdrop-filter: none !important;
+ padding: 14px 2px !important;
+}
+
+.footer-identity {
+ gap: 10px !important;
+ align-items: center !important;
+}
+
+.footer-identity > img {
+ mix-blend-mode: normal !important;
+ width: 62px !important;
+ height: auto !important;
+ flex: 0 0 auto !important;
+ filter: drop-shadow(0 2px 6px rgba(31, 78, 128, .16));
+}
+
+.footer-identity > div {
+ padding-left: 12px !important;
+ min-width: 0 !important;
+ border-left: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .26)) !important;
+}
+
+.footer p,
+.footer-identity span {
+ font-size: 12px !important;
+ line-height: 1.55 !important;
+ overflow-wrap: anywhere;
+}
+
+.footer-actions {
+ display: flex !important;
+ flex-wrap: wrap !important;
+ align-items: center !important;
+ justify-content: center !important;
+ gap: 6px !important;
+ margin-top: 10px !important;
+ width: 100% !important;
+ max-width: 100% !important;
+}
+
+.footer-actions a,
+.footer-actions .textbtn,
+.footer-actions button {
+ background: var(--glass-pill, rgba(255, 255, 255, .62)) !important;
+ border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .30)) !important;
+ box-shadow: 0 2px 8px rgba(45, 74, 130, .06) !important;
+ color: #2d4268 !important;
+ font-size: 11.5px !important;
+ font-weight: 700 !important;
+ line-height: 1.1 !important;
+ padding: 6px 10px !important;
+ min-height: 32px !important;
+ height: auto !important;
+ gap: 4px !important;
+ border-radius: 999px !important;
+ display: inline-flex !important;
+ align-items: center !important;
+ justify-content: center !important;
+ flex: 0 1 auto !important;
+ max-width: 100% !important;
+ white-space: nowrap !important;
+}
+
+body[data-art-theme="mate"] .footer-actions a,
+body[data-art-theme="mate"] .footer-actions .textbtn,
+body[data-art-theme="mate"] .footer-actions button {
+ color: #4f3915 !important;
+ border-color: rgba(214, 160, 44, .36) !important;
+}
+
+.footer-actions a:hover,
+.footer-actions .textbtn:hover,
+.footer-actions button:hover {
+ background: var(--glass-pill-active, rgba(255, 255, 255, .88)) !important;
+}
+
+@media (max-width: 760px) {
+ body .record-end {
+  padding: 0 10px !important;
+  border-radius: 16px !important;
+ }
+ body .footer:not(.record-end .footer) {
+  padding: 12px 10px !important;
+  border-radius: 16px !important;
+ }
+ .footer-identity > img {
+  width: 54px !important;
+ }
+ .footer-identity > div {
+  padding-left: 10px !important;
+ }
+}

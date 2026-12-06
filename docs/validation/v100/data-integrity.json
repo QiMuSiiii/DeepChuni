@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "beforeCounts": {
+    "users": 115,
+    "sources": 114,
+    "samples": 16,
+    "sample_charts": 25649,
+    "feedbacks": 5,
+    "feedback_comments": 0,
+    "feedback_likes": 3
+  },
+  "afterCounts": {
+    "users": 115,
+    "sources": 114,
+    "samples": 16,
+    "sample_charts": 25649,
+    "feedbacks": 5,
+    "feedback_comments": 0,
+    "feedback_likes": 3
+  },
+  "originalCountsUnchanged": true,
+  "userCredentialFingerprintUnchanged": true,
+  "sourceFingerprintUnchanged": true,
+  "noDataReimport": true,
+  "privateRecoveryPointSaved": true
+}

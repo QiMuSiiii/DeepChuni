@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "origin": "https://deepchuni.xyz",
+  "releaseId": "bc91403c-0d15-457e-b518-013a652e1402",
+  "checkedAt": "2026-11-22T13:23:06.616+08:00",
+  "build": {
+    "version": "v124",
+    "date": "2026-11-22",
+    "baseline": "v123",
+    "appRevision": "6e43737e70c8892a",
+    "cssRevision": "09b1adcea77dc200",
+    "interfaceRevision": "72c1acd93bd43491"
+  },
+  "assetFingerprintsVerified": true
+}

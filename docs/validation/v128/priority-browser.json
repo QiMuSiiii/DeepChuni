@@ -1,0 +1,2558 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "layouts": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "cardHeight": 330.625,
+      "row": {
+        "x": 134,
+        "y": 503.375,
+        "w": 162,
+        "h": 15.046875,
+        "right": 296,
+        "bottom": 518.421875,
+        "truncated": false
+      },
+      "time": {
+        "x": 162.203125,
+        "y": 503.390625,
+        "w": 133.796875,
+        "h": 15,
+        "right": 296,
+        "bottom": 518.390625,
+        "truncated": false
+      },
+      "hint": {
+        "x": 137.84375,
+        "y": 503.375,
+        "w": 20.359375,
+        "h": 15.046875,
+        "right": 158.203125,
+        "bottom": 518.421875,
+        "truncated": false
+      },
+      "rating": {
+        "x": 24,
+        "y": 503.390625,
+        "w": 103,
+        "h": 15,
+        "right": 127,
+        "bottom": 518.390625,
+        "truncated": false
+      },
+      "edit": {
+        "x": 24,
+        "y": 458.375,
+        "w": 103,
+        "h": 42,
+        "right": 127,
+        "bottom": 500.375,
+        "truncated": false
+      },
+      "sync": {
+        "x": 134,
+        "y": 458.375,
+        "w": 162,
+        "h": 42,
+        "right": 296,
+        "bottom": 500.375,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "cardHeight": 330.625,
+      "row": {
+        "x": 174,
+        "y": 503.375,
+        "w": 162,
+        "h": 15.046875,
+        "right": 336,
+        "bottom": 518.421875,
+        "truncated": false
+      },
+      "time": {
+        "x": 202.203125,
+        "y": 503.390625,
+        "w": 133.796875,
+        "h": 15,
+        "right": 336,
+        "bottom": 518.390625,
+        "truncated": false
+      },
+      "hint": {
+        "x": 177.84375,
+        "y": 503.375,
+        "w": 20.359375,
+        "h": 15.046875,
+        "right": 198.203125,
+        "bottom": 518.421875,
+        "truncated": false
+      },
+      "rating": {
+        "x": 24,
+        "y": 503.390625,
+        "w": 143,
+        "h": 15,
+        "right": 167,
+        "bottom": 518.390625,
+        "truncated": false
+      },
+      "edit": {
+        "x": 24,
+        "y": 458.375,
+        "w": 143,
+        "h": 42,
+        "right": 167,
+        "bottom": 500.375,
+        "truncated": false
+      },
+      "sync": {
+        "x": 174,
+        "y": 458.375,
+        "w": 162,
+        "h": 42,
+        "right": 336,
+        "bottom": 500.375,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "cardHeight": 342.796875,
+      "row": {
+        "x": 198.5,
+        "y": 515.546875,
+        "w": 167.5,
+        "h": 15.046875,
+        "right": 366,
+        "bottom": 530.59375,
+        "truncated": false
+      },
+      "time": {
+        "x": 232.203125,
+        "y": 515.5625,
+        "w": 133.796875,
+        "h": 15,
+        "right": 366,
+        "bottom": 530.5625,
+        "truncated": false
+      },
+      "hint": {
+        "x": 207.84375,
+        "y": 515.546875,
+        "w": 20.359375,
+        "h": 15.046875,
+        "right": 228.203125,
+        "bottom": 530.59375,
+        "truncated": false
+      },
+      "rating": {
+        "x": 24,
+        "y": 515.5625,
+        "w": 167.5,
+        "h": 15,
+        "right": 191.5,
+        "bottom": 530.5625,
+        "truncated": false
+      },
+      "edit": {
+        "x": 24,
+        "y": 470.546875,
+        "w": 167.5,
+        "h": 42,
+        "right": 191.5,
+        "bottom": 512.546875,
+        "truncated": false
+      },
+      "sync": {
+        "x": 198.5,
+        "y": 470.546875,
+        "w": 167.5,
+        "h": 42,
+        "right": 366,
+        "bottom": 512.546875,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "cardHeight": 342.796875,
+      "row": {
+        "x": 218.5,
+        "y": 515.546875,
+        "w": 187.5,
+        "h": 15.046875,
+        "right": 406,
+        "bottom": 530.59375,
+        "truncated": false
+      },
+      "time": {
+        "x": 272.203125,
+        "y": 515.5625,
+        "w": 133.796875,
+        "h": 15,
+        "right": 406,
+        "bottom": 530.5625,
+        "truncated": false
+      },
+      "hint": {
+        "x": 227.15625,
+        "y": 515.546875,
+        "w": 41.046875,
+        "h": 15.046875,
+        "right": 268.203125,
+        "bottom": 530.59375,
+        "truncated": false
+      },
+      "rating": {
+        "x": 24,
+        "y": 515.5625,
+        "w": 187.5,
+        "h": 15,
+        "right": 211.5,
+        "bottom": 530.5625,
+        "truncated": false
+      },
+      "edit": {
+        "x": 24,
+        "y": 470.546875,
+        "w": 187.5,
+        "h": 42,
+        "right": 211.5,
+        "bottom": 512.546875,
+        "truncated": false
+      },
+      "sync": {
+        "x": 218.5,
+        "y": 470.546875,
+        "w": 187.5,
+        "h": 42,
+        "right": 406,
+        "bottom": 512.546875,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "cardHeight": 345.828125,
+      "row": {
+        "x": 491.5,
+        "y": 640.359375,
+        "w": 245.5,
+        "h": 15.046875,
+        "right": 737,
+        "bottom": 655.40625,
+        "truncated": false
+      },
+      "time": {
+        "x": 595.609375,
+        "y": 640.375,
+        "w": 141.390625,
+        "h": 15,
+        "right": 737,
+        "bottom": 655.375,
+        "truncated": false
+      },
+      "hint": {
+        "x": 513.0625,
+        "y": 640.359375,
+        "w": 78.546875,
+        "h": 15.046875,
+        "right": 591.609375,
+        "bottom": 655.40625,
+        "truncated": true
+      },
+      "rating": {
+        "x": 239,
+        "y": 640.375,
+        "w": 245.5,
+        "h": 15,
+        "right": 484.5,
+        "bottom": 655.375,
+        "truncated": false
+      },
+      "edit": {
+        "x": 239,
+        "y": 595.359375,
+        "w": 245.5,
+        "h": 42,
+        "right": 484.5,
+        "bottom": 637.359375,
+        "truncated": false
+      },
+      "sync": {
+        "x": 491.5,
+        "y": 595.359375,
+        "w": 245.5,
+        "h": 42,
+        "right": 737,
+        "bottom": 637.359375,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "cardHeight": 340.03125,
+      "row": {
+        "x": 975,
+        "y": 640.5625,
+        "w": 232,
+        "h": 15.046875,
+        "right": 1207,
+        "bottom": 655.609375,
+        "truncated": false
+      },
+      "time": {
+        "x": 1065.609375,
+        "y": 640.578125,
+        "w": 141.390625,
+        "h": 15,
+        "right": 1207,
+        "bottom": 655.578125,
+        "truncated": false
+      },
+      "hint": {
+        "x": 987.375,
+        "y": 640.5625,
+        "w": 74.234375,
+        "h": 15.046875,
+        "right": 1061.609375,
+        "bottom": 655.609375,
+        "truncated": true
+      },
+      "rating": {
+        "x": 783,
+        "y": 640.578125,
+        "w": 185,
+        "h": 15,
+        "right": 968,
+        "bottom": 655.578125,
+        "truncated": false
+      },
+      "edit": {
+        "x": 783,
+        "y": 595.5625,
+        "w": 185,
+        "h": 42,
+        "right": 968,
+        "bottom": 637.5625,
+        "truncated": false
+      },
+      "sync": {
+        "x": 975,
+        "y": 595.5625,
+        "w": 232,
+        "h": 42,
+        "right": 1207,
+        "bottom": 637.5625,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "cardHeight": 330.625,
+      "row": {
+        "x": 134,
+        "y": 503.375,
+        "w": 162,
+        "h": 15.046875,
+        "right": 296,
+        "bottom": 518.421875,
+        "truncated": false
+      },
+      "time": {
+        "x": 162.203125,
+        "y": 503.390625,
+        "w": 133.796875,
+        "h": 15,
+        "right": 296,
+        "bottom": 518.390625,
+        "truncated": false
+      },
+      "hint": {
+        "x": 137.84375,
+        "y": 503.375,
+        "w": 20.359375,
+        "h": 15.046875,
+        "right": 158.203125,
+        "bottom": 518.421875,
+        "truncated": false
+      },
+      "rating": {
+        "x": 24,
+        "y": 503.390625,
+        "w": 103,
+        "h": 15,
+        "right": 127,
+        "bottom": 518.390625,
+        "truncated": false
+      },
+      "edit": {
+        "x": 24,
+        "y": 458.375,
+        "w": 103,
+        "h": 42,
+        "right": 127,
+        "bottom": 500.375,
+        "truncated": false
+      },
+      "sync": {
+        "x": 134,
+        "y": 458.375,
+        "w": 162,
+        "h": 42,
+        "right": 296,
+        "bottom": 500.375,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "cardHeight": 330.625,
+      "row": {
+        "x": 174,
+        "y": 503.375,
+        "w": 162,
+        "h": 15.046875,
+        "right": 336,
+        "bottom": 518.421875,
+        "truncated": false
+      },
+      "time": {
+        "x": 202.203125,
+        "y": 503.390625,
+        "w": 133.796875,
+        "h": 15,
+        "right": 336,
+        "bottom": 518.390625,
+        "truncated": false
+      },
+      "hint": {
+        "x": 177.84375,
+        "y": 503.375,
+        "w": 20.359375,
+        "h": 15.046875,
+        "right": 198.203125,
+        "bottom": 518.421875,
+        "truncated": false
+      },
+      "rating": {
+        "x": 24,
+        "y": 503.390625,
+        "w": 143,
+        "h": 15,
+        "right": 167,
+        "bottom": 518.390625,
+        "truncated": false
+      },
+      "edit": {
+        "x": 24,
+        "y": 458.375,
+        "w": 143,
+        "h": 42,
+        "right": 167,
+        "bottom": 500.375,
+        "truncated": false
+      },
+      "sync": {
+        "x": 174,
+        "y": 458.375,
+        "w": 162,
+        "h": 42,
+        "right": 336,
+        "bottom": 500.375,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "cardHeight": 342.796875,
+      "row": {
+        "x": 198.5,
+        "y": 515.546875,
+        "w": 167.5,
+        "h": 15.046875,
+        "right": 366,
+        "bottom": 530.59375,
+        "truncated": false
+      },
+      "time": {
+        "x": 232.203125,
+        "y": 515.5625,
+        "w": 133.796875,
+        "h": 15,
+        "right": 366,
+        "bottom": 530.5625,
+        "truncated": false
+      },
+      "hint": {
+        "x": 207.84375,
+        "y": 515.546875,
+        "w": 20.359375,
+        "h": 15.046875,
+        "right": 228.203125,
+        "bottom": 530.59375,
+        "truncated": false
+      },
+      "rating": {
+        "x": 24,
+        "y": 515.5625,
+        "w": 167.5,
+        "h": 15,
+        "right": 191.5,
+        "bottom": 530.5625,
+        "truncated": false
+      },
+      "edit": {
+        "x": 24,
+        "y": 470.546875,
+        "w": 167.5,
+        "h": 42,
+        "right": 191.5,
+        "bottom": 512.546875,
+        "truncated": false
+      },
+      "sync": {
+        "x": 198.5,
+        "y": 470.546875,
+        "w": 167.5,
+        "h": 42,
+        "right": 366,
+        "bottom": 512.546875,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "cardHeight": 342.796875,
+      "row": {
+        "x": 218.5,
+        "y": 515.546875,
+        "w": 187.5,
+        "h": 15.046875,
+        "right": 406,
+        "bottom": 530.59375,
+        "truncated": false
+      },
+      "time": {
+        "x": 272.203125,
+        "y": 515.5625,
+        "w": 133.796875,
+        "h": 15,
+        "right": 406,
+        "bottom": 530.5625,
+        "truncated": false
+      },
+      "hint": {
+        "x": 227.15625,
+        "y": 515.546875,
+        "w": 41.046875,
+        "h": 15.046875,
+        "right": 268.203125,
+        "bottom": 530.59375,
+        "truncated": false
+      },
+      "rating": {
+        "x": 24,
+        "y": 515.5625,
+        "w": 187.5,
+        "h": 15,
+        "right": 211.5,
+        "bottom": 530.5625,
+        "truncated": false
+      },
+      "edit": {
+        "x": 24,
+        "y": 470.546875,
+        "w": 187.5,
+        "h": 42,
+        "right": 211.5,
+        "bottom": 512.546875,
+        "truncated": false
+      },
+      "sync": {
+        "x": 218.5,
+        "y": 470.546875,
+        "w": 187.5,
+        "h": 42,
+        "right": 406,
+        "bottom": 512.546875,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "cardHeight": 345.828125,
+      "row": {
+        "x": 491.5,
+        "y": 640.359375,
+        "w": 245.5,
+        "h": 15.046875,
+        "right": 737,
+        "bottom": 655.40625,
+        "truncated": false
+      },
+      "time": {
+        "x": 595.609375,
+        "y": 640.375,
+        "w": 141.390625,
+        "h": 15,
+        "right": 737,
+        "bottom": 655.375,
+        "truncated": false
+      },
+      "hint": {
+        "x": 513.0625,
+        "y": 640.359375,
+        "w": 78.546875,
+        "h": 15.046875,
+        "right": 591.609375,
+        "bottom": 655.40625,
+        "truncated": true
+      },
+      "rating": {
+        "x": 239,
+        "y": 640.375,
+        "w": 245.5,
+        "h": 15,
+        "right": 484.5,
+        "bottom": 655.375,
+        "truncated": false
+      },
+      "edit": {
+        "x": 239,
+        "y": 595.359375,
+        "w": 245.5,
+        "h": 42,
+        "right": 484.5,
+        "bottom": 637.359375,
+        "truncated": false
+      },
+      "sync": {
+        "x": 491.5,
+        "y": 595.359375,
+        "w": 245.5,
+        "h": 42,
+        "right": 737,
+        "bottom": 637.359375,
+        "truncated": false
+      },
+      "overflow": 0
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "cardHeight": 340.03125,
+      "row": {
+        "x": 975,
+        "y": 640.5625,
+        "w": 232,
+        "h": 15.046875,
+        "right": 1207,
+        "bottom": 655.609375,
+        "truncated": false
+      },
+      "time": {
+        "x": 1065.609375,
+        "y": 640.578125,
+        "w": 141.390625,
+        "h": 15,
+        "right": 1207,
+        "bottom": 655.578125,
+        "truncated": false
+      },
+      "hint": {
+        "x": 987.375,
+        "y": 640.5625,
+        "w": 74.234375,
+        "h": 15.046875,
+        "right": 1061.609375,
+        "bottom": 655.609375,
+        "truncated": true
+      },
+      "rating": {
+        "x": 783,
+        "y": 640.578125,
+        "w": 185,
+        "h": 15,
+        "right": 968,
+        "bottom": 655.578125,
+        "truncated": false
+      },
+      "edit": {
+        "x": 783,
+        "y": 595.5625,
+        "w": 185,
+        "h": 42,
+        "right": 968,
+        "bottom": 637.5625,
+        "truncated": false
+      },
+      "sync": {
+        "x": 975,
+        "y": 595.5625,
+        "w": 232,
+        "h": 42,
+        "right": 1207,
+        "bottom": 637.5625,
+        "truncated": false
+      },
+      "overflow": 0
+    }
+  ],
+  "recommendations": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 124.5,
+          "bottom": 216.5,
+          "textX": 59.609375,
+          "textRight": 92.890625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 129.5,
+          "y": 184.5,
+          "right": 226,
+          "bottom": 216.5,
+          "textX": 150.171875,
+          "textRight": 205.328125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 237,
+          "y": 182.5,
+          "right": 297,
+          "bottom": 218.5,
+          "textX": 249,
+          "textRight": 285,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 320,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 99.921875,
+          "bottom": 219.6875,
+          "textX": 39,
+          "textRight": 88.921875,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 104.921875,
+          "y": 184.5,
+          "right": 209.65625,
+          "bottom": 219.6875,
+          "textX": 115.921875,
+          "textRight": 198.65625,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 219,
+          "y": 183.5,
+          "right": 297,
+          "bottom": 220.6875,
+          "textX": 231,
+          "textRight": 285,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 320,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 124.5,
+          "bottom": 191.75,
+          "textX": 59.609375,
+          "textRight": 92.890625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 129.5,
+          "y": 159.75,
+          "right": 226,
+          "bottom": 191.75,
+          "textX": 150.171875,
+          "textRight": 205.328125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 237,
+          "y": 157.75,
+          "right": 297,
+          "bottom": 193.75,
+          "textX": 249,
+          "textRight": 285,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 320,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 99.921875,
+          "bottom": 194.9375,
+          "textX": 39,
+          "textRight": 88.921875,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 104.921875,
+          "y": 159.75,
+          "right": 209.65625,
+          "bottom": 194.9375,
+          "textX": 115.921875,
+          "textRight": 198.65625,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 219,
+          "y": 158.75,
+          "right": 297,
+          "bottom": 195.9375,
+          "textX": 231,
+          "textRight": 285,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 144.5,
+          "bottom": 216.5,
+          "textX": 69.609375,
+          "textRight": 102.890625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 149.5,
+          "y": 184.5,
+          "right": 266,
+          "bottom": 216.5,
+          "textX": 180.171875,
+          "textRight": 235.328125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 277,
+          "y": 182.5,
+          "right": 337,
+          "bottom": 218.5,
+          "textX": 289,
+          "textRight": 325,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 135.5,
+          "bottom": 219.6875,
+          "textX": 56.78125,
+          "textRight": 106.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 140.5,
+          "y": 184.5,
+          "right": 248,
+          "bottom": 219.6875,
+          "textX": 152.875,
+          "textRight": 235.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 259,
+          "y": 183.5,
+          "right": 337,
+          "bottom": 220.6875,
+          "textX": 271,
+          "textRight": 325,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 144.5,
+          "bottom": 191.75,
+          "textX": 69.609375,
+          "textRight": 102.890625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 149.5,
+          "y": 159.75,
+          "right": 266,
+          "bottom": 191.75,
+          "textX": 180.171875,
+          "textRight": 235.328125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 277,
+          "y": 157.75,
+          "right": 337,
+          "bottom": 193.75,
+          "textX": 289,
+          "textRight": 325,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 135.5,
+          "bottom": 194.9375,
+          "textX": 56.78125,
+          "textRight": 106.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 140.5,
+          "y": 159.75,
+          "right": 248,
+          "bottom": 194.9375,
+          "textX": 152.875,
+          "textRight": 235.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 259,
+          "y": 158.75,
+          "right": 337,
+          "bottom": 195.9375,
+          "textX": 271,
+          "textRight": 325,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 159.5,
+          "bottom": 216.5,
+          "textX": 77.109375,
+          "textRight": 110.390625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 164.5,
+          "y": 184.5,
+          "right": 296,
+          "bottom": 216.5,
+          "textX": 202.671875,
+          "textRight": 257.828125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 307,
+          "y": 182.5,
+          "right": 367,
+          "bottom": 218.5,
+          "textX": 319,
+          "textRight": 355,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 150.5,
+          "bottom": 219.6875,
+          "textX": 64.28125,
+          "textRight": 114.203125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 155.5,
+          "y": 184.5,
+          "right": 278,
+          "bottom": 219.6875,
+          "textX": 175.375,
+          "textRight": 258.109375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 289,
+          "y": 183.5,
+          "right": 367,
+          "bottom": 220.6875,
+          "textX": 301,
+          "textRight": 355,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 159.5,
+          "bottom": 191.75,
+          "textX": 77.109375,
+          "textRight": 110.390625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 164.5,
+          "y": 159.75,
+          "right": 296,
+          "bottom": 191.75,
+          "textX": 202.671875,
+          "textRight": 257.828125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 307,
+          "y": 157.75,
+          "right": 367,
+          "bottom": 193.75,
+          "textX": 319,
+          "textRight": 355,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 150.5,
+          "bottom": 194.9375,
+          "textX": 64.28125,
+          "textRight": 114.203125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 155.5,
+          "y": 159.75,
+          "right": 278,
+          "bottom": 194.9375,
+          "textX": 175.375,
+          "textRight": 258.109375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 289,
+          "y": 158.75,
+          "right": 367,
+          "bottom": 195.9375,
+          "textX": 301,
+          "textRight": 355,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 179.5,
+          "bottom": 216.5,
+          "textX": 87.109375,
+          "textRight": 120.390625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 184.5,
+          "y": 184.5,
+          "right": 336,
+          "bottom": 216.5,
+          "textX": 232.671875,
+          "textRight": 287.828125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 347,
+          "y": 182.5,
+          "right": 407,
+          "bottom": 218.5,
+          "textX": 359,
+          "textRight": 395,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 170.5,
+          "bottom": 219.6875,
+          "textX": 74.28125,
+          "textRight": 124.203125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 175.5,
+          "y": 184.5,
+          "right": 318,
+          "bottom": 219.6875,
+          "textX": 205.375,
+          "textRight": 288.109375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 329,
+          "y": 183.5,
+          "right": 407,
+          "bottom": 220.6875,
+          "textX": 341,
+          "textRight": 395,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 179.5,
+          "bottom": 191.75,
+          "textX": 87.109375,
+          "textRight": 120.390625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 184.5,
+          "y": 159.75,
+          "right": 336,
+          "bottom": 191.75,
+          "textX": 232.671875,
+          "textRight": 287.828125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 347,
+          "y": 157.75,
+          "right": 407,
+          "bottom": 193.75,
+          "textX": 359,
+          "textRight": 395,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 170.5,
+          "bottom": 194.9375,
+          "textX": 74.28125,
+          "textRight": 124.203125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 175.5,
+          "y": 159.75,
+          "right": 318,
+          "bottom": 194.9375,
+          "textX": 205.375,
+          "textRight": 288.109375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 329,
+          "y": 158.75,
+          "right": 407,
+          "bottom": 195.9375,
+          "textX": 341,
+          "textRight": 395,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 38,
+          "y": 191.75,
+          "right": 343,
+          "bottom": 227.75,
+          "textX": 172.46875,
+          "textRight": 208.53125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 348,
+          "y": 191.75,
+          "right": 653,
+          "bottom": 227.75,
+          "textX": 470.609375,
+          "textRight": 530.375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 666,
+          "y": 189.75,
+          "right": 735,
+          "bottom": 229.75,
+          "textX": 681,
+          "textRight": 720,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 38,
+          "y": 191.75,
+          "right": 335.5,
+          "bottom": 230.9375,
+          "textX": 161.78125,
+          "textRight": 211.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 340.5,
+          "y": 191.75,
+          "right": 638,
+          "bottom": 230.9375,
+          "textX": 447.875,
+          "textRight": 530.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 651,
+          "y": 190.75,
+          "right": 735,
+          "bottom": 231.9375,
+          "textX": 666,
+          "textRight": 720,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 38,
+          "y": 191.75,
+          "right": 343,
+          "bottom": 227.75,
+          "textX": 172.46875,
+          "textRight": 208.53125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 348,
+          "y": 191.75,
+          "right": 653,
+          "bottom": 227.75,
+          "textX": 470.609375,
+          "textRight": 530.375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 666,
+          "y": 189.75,
+          "right": 735,
+          "bottom": 229.75,
+          "textX": 681,
+          "textRight": 720,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 38,
+          "y": 191.75,
+          "right": 335.5,
+          "bottom": 230.9375,
+          "textX": 161.78125,
+          "textRight": 211.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 340.5,
+          "y": 191.75,
+          "right": 638,
+          "bottom": 230.9375,
+          "textX": 447.875,
+          "textRight": 530.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 651,
+          "y": 190.75,
+          "right": 735,
+          "bottom": 231.9375,
+          "textX": 666,
+          "textRight": 720,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 338,
+          "y": 191.75,
+          "right": 679,
+          "bottom": 227.75,
+          "textX": 490.46875,
+          "textRight": 526.53125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 684,
+          "y": 191.75,
+          "right": 1025,
+          "bottom": 227.75,
+          "textX": 824.609375,
+          "textRight": 884.375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 1038,
+          "y": 189.75,
+          "right": 1107,
+          "bottom": 229.75,
+          "textX": 1053,
+          "textRight": 1092,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 338,
+          "y": 191.75,
+          "right": 671.5,
+          "bottom": 230.9375,
+          "textX": 479.78125,
+          "textRight": 529.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 676.5,
+          "y": 191.75,
+          "right": 1010,
+          "bottom": 230.9375,
+          "textX": 801.875,
+          "textRight": 884.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 1023,
+          "y": 190.75,
+          "right": 1107,
+          "bottom": 231.9375,
+          "textX": 1038,
+          "textRight": 1092,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 338,
+          "y": 191.75,
+          "right": 679,
+          "bottom": 227.75,
+          "textX": 490.46875,
+          "textRight": 526.53125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 684,
+          "y": 191.75,
+          "right": 1025,
+          "bottom": 227.75,
+          "textX": 824.609375,
+          "textRight": 884.375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 1038,
+          "y": 189.75,
+          "right": 1107,
+          "bottom": 229.75,
+          "textX": 1053,
+          "textRight": 1092,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 338,
+          "y": 191.75,
+          "right": 671.5,
+          "bottom": 230.9375,
+          "textX": 479.78125,
+          "textRight": 529.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 676.5,
+          "y": 191.75,
+          "right": 1010,
+          "bottom": 230.9375,
+          "textX": 801.875,
+          "textRight": 884.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 1023,
+          "y": 190.75,
+          "right": 1107,
+          "bottom": 231.9375,
+          "textX": 1038,
+          "textRight": 1092,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 124.5,
+          "bottom": 216.5,
+          "textX": 59.609375,
+          "textRight": 92.890625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 129.5,
+          "y": 184.5,
+          "right": 226,
+          "bottom": 216.5,
+          "textX": 150.171875,
+          "textRight": 205.328125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 237,
+          "y": 182.5,
+          "right": 297,
+          "bottom": 218.5,
+          "textX": 249,
+          "textRight": 285,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 99.921875,
+          "bottom": 219.6875,
+          "textX": 39,
+          "textRight": 88.921875,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 104.921875,
+          "y": 184.5,
+          "right": 209.65625,
+          "bottom": 219.6875,
+          "textX": 115.921875,
+          "textRight": 198.65625,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 219,
+          "y": 183.5,
+          "right": 297,
+          "bottom": 220.6875,
+          "textX": 231,
+          "textRight": 285,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 124.5,
+          "bottom": 191.75,
+          "textX": 59.609375,
+          "textRight": 92.890625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 129.5,
+          "y": 159.75,
+          "right": 226,
+          "bottom": 191.75,
+          "textX": 150.171875,
+          "textRight": 205.328125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 237,
+          "y": 157.75,
+          "right": 297,
+          "bottom": 193.75,
+          "textX": 249,
+          "textRight": 285,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 99.921875,
+          "bottom": 194.9375,
+          "textX": 39,
+          "textRight": 88.921875,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 104.921875,
+          "y": 159.75,
+          "right": 209.65625,
+          "bottom": 194.9375,
+          "textX": 115.921875,
+          "textRight": 198.65625,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 219,
+          "y": 158.75,
+          "right": 297,
+          "bottom": 195.9375,
+          "textX": 231,
+          "textRight": 285,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 144.5,
+          "bottom": 216.5,
+          "textX": 69.609375,
+          "textRight": 102.890625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 149.5,
+          "y": 184.5,
+          "right": 266,
+          "bottom": 216.5,
+          "textX": 180.171875,
+          "textRight": 235.328125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 277,
+          "y": 182.5,
+          "right": 337,
+          "bottom": 218.5,
+          "textX": 289,
+          "textRight": 325,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 135.5,
+          "bottom": 219.6875,
+          "textX": 56.78125,
+          "textRight": 106.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 140.5,
+          "y": 184.5,
+          "right": 248,
+          "bottom": 219.6875,
+          "textX": 152.875,
+          "textRight": 235.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 259,
+          "y": 183.5,
+          "right": 337,
+          "bottom": 220.6875,
+          "textX": 271,
+          "textRight": 325,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 144.5,
+          "bottom": 191.75,
+          "textX": 69.609375,
+          "textRight": 102.890625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 149.5,
+          "y": 159.75,
+          "right": 266,
+          "bottom": 191.75,
+          "textX": 180.171875,
+          "textRight": 235.328125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 277,
+          "y": 157.75,
+          "right": 337,
+          "bottom": 193.75,
+          "textX": 289,
+          "textRight": 325,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 135.5,
+          "bottom": 194.9375,
+          "textX": 56.78125,
+          "textRight": 106.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 140.5,
+          "y": 159.75,
+          "right": 248,
+          "bottom": 194.9375,
+          "textX": 152.875,
+          "textRight": 235.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 259,
+          "y": 158.75,
+          "right": 337,
+          "bottom": 195.9375,
+          "textX": 271,
+          "textRight": 325,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 159.5,
+          "bottom": 216.5,
+          "textX": 77.109375,
+          "textRight": 110.390625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 164.5,
+          "y": 184.5,
+          "right": 296,
+          "bottom": 216.5,
+          "textX": 202.671875,
+          "textRight": 257.828125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 307,
+          "y": 182.5,
+          "right": 367,
+          "bottom": 218.5,
+          "textX": 319,
+          "textRight": 355,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 150.5,
+          "bottom": 219.6875,
+          "textX": 64.28125,
+          "textRight": 114.203125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 155.5,
+          "y": 184.5,
+          "right": 278,
+          "bottom": 219.6875,
+          "textX": 175.375,
+          "textRight": 258.109375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 289,
+          "y": 183.5,
+          "right": 367,
+          "bottom": 220.6875,
+          "textX": 301,
+          "textRight": 355,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 159.5,
+          "bottom": 191.75,
+          "textX": 77.109375,
+          "textRight": 110.390625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 164.5,
+          "y": 159.75,
+          "right": 296,
+          "bottom": 191.75,
+          "textX": 202.671875,
+          "textRight": 257.828125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 307,
+          "y": 157.75,
+          "right": 367,
+          "bottom": 193.75,
+          "textX": 319,
+          "textRight": 355,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 150.5,
+          "bottom": 194.9375,
+          "textX": 64.28125,
+          "textRight": 114.203125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 155.5,
+          "y": 159.75,
+          "right": 278,
+          "bottom": 194.9375,
+          "textX": 175.375,
+          "textRight": 258.109375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 289,
+          "y": 158.75,
+          "right": 367,
+          "bottom": 195.9375,
+          "textX": 301,
+          "textRight": 355,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 179.5,
+          "bottom": 216.5,
+          "textX": 87.109375,
+          "textRight": 120.390625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 184.5,
+          "y": 184.5,
+          "right": 336,
+          "bottom": 216.5,
+          "textX": 232.671875,
+          "textRight": 287.828125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 347,
+          "y": 182.5,
+          "right": 407,
+          "bottom": 218.5,
+          "textX": 359,
+          "textRight": 395,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 184.5,
+          "right": 170.5,
+          "bottom": 219.6875,
+          "textX": 74.28125,
+          "textRight": 124.203125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 175.5,
+          "y": 184.5,
+          "right": 318,
+          "bottom": 219.6875,
+          "textX": 205.375,
+          "textRight": 288.109375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 329,
+          "y": 183.5,
+          "right": 407,
+          "bottom": 220.6875,
+          "textX": 341,
+          "textRight": 395,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 179.5,
+          "bottom": 191.75,
+          "textX": 87.109375,
+          "textRight": 120.390625,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 184.5,
+          "y": 159.75,
+          "right": 336,
+          "bottom": 191.75,
+          "textX": 232.671875,
+          "textRight": 287.828125,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 347,
+          "y": 157.75,
+          "right": 407,
+          "bottom": 193.75,
+          "textX": 359,
+          "textRight": 395,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 28,
+          "y": 159.75,
+          "right": 170.5,
+          "bottom": 194.9375,
+          "textX": 74.28125,
+          "textRight": 124.203125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 175.5,
+          "y": 159.75,
+          "right": 318,
+          "bottom": 194.9375,
+          "textX": 205.375,
+          "textRight": 288.109375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 329,
+          "y": 158.75,
+          "right": 407,
+          "bottom": 195.9375,
+          "textX": 341,
+          "textRight": 395,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 38,
+          "y": 191.75,
+          "right": 343,
+          "bottom": 227.75,
+          "textX": 172.46875,
+          "textRight": 208.53125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 348,
+          "y": 191.75,
+          "right": 653,
+          "bottom": 227.75,
+          "textX": 470.609375,
+          "textRight": 530.375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 666,
+          "y": 189.75,
+          "right": 735,
+          "bottom": 229.75,
+          "textX": 681,
+          "textRight": 720,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 38,
+          "y": 191.75,
+          "right": 335.5,
+          "bottom": 230.9375,
+          "textX": 161.78125,
+          "textRight": 211.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 340.5,
+          "y": 191.75,
+          "right": 638,
+          "bottom": 230.9375,
+          "textX": 447.875,
+          "textRight": 530.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 651,
+          "y": 190.75,
+          "right": 735,
+          "bottom": 231.9375,
+          "textX": 666,
+          "textRight": 720,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 38,
+          "y": 191.75,
+          "right": 343,
+          "bottom": 227.75,
+          "textX": 172.46875,
+          "textRight": 208.53125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 348,
+          "y": 191.75,
+          "right": 653,
+          "bottom": 227.75,
+          "textX": 470.609375,
+          "textRight": 530.375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 666,
+          "y": 189.75,
+          "right": 735,
+          "bottom": 229.75,
+          "textX": 681,
+          "textRight": 720,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 38,
+          "y": 191.75,
+          "right": 335.5,
+          "bottom": 230.9375,
+          "textX": 161.78125,
+          "textRight": 211.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 340.5,
+          "y": 191.75,
+          "right": 638,
+          "bottom": 230.9375,
+          "textX": 447.875,
+          "textRight": 530.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 651,
+          "y": 190.75,
+          "right": 735,
+          "bottom": 231.9375,
+          "textX": 666,
+          "textRight": 720,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "kind": "rating",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 338,
+          "y": 191.75,
+          "right": 679,
+          "bottom": 227.75,
+          "textX": 490.46875,
+          "textRight": 526.53125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 684,
+          "y": 191.75,
+          "right": 1025,
+          "bottom": 227.75,
+          "textX": 824.609375,
+          "textRight": 884.375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 1038,
+          "y": 189.75,
+          "right": 1107,
+          "bottom": 229.75,
+          "textX": 1053,
+          "textRight": 1092,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "kind": "rating",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 338,
+          "y": 191.75,
+          "right": 671.5,
+          "bottom": 230.9375,
+          "textX": 479.78125,
+          "textRight": 529.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 676.5,
+          "y": 191.75,
+          "right": 1010,
+          "bottom": 230.9375,
+          "textX": 801.875,
+          "textRight": 884.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 1023,
+          "y": 190.75,
+          "right": 1107,
+          "bottom": 231.9375,
+          "textX": 1038,
+          "textRight": 1092,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "kind": "op",
+      "large": false,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 338,
+          "y": 191.75,
+          "right": 679,
+          "bottom": 227.75,
+          "textX": 490.46875,
+          "textRight": 526.53125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 684,
+          "y": 191.75,
+          "right": 1025,
+          "bottom": 227.75,
+          "textX": 824.609375,
+          "textRight": 884.375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 1038,
+          "y": 189.75,
+          "right": 1107,
+          "bottom": 229.75,
+          "textX": 1053,
+          "textRight": 1092,
+          "clickable": true
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "kind": "op",
+      "large": true,
+      "buttons": [
+        {
+          "text": "补 OP",
+          "x": 338,
+          "y": 191.75,
+          "right": 671.5,
+          "bottom": 230.9375,
+          "textX": 479.78125,
+          "textRight": 529.703125,
+          "clickable": true
+        },
+        {
+          "text": "推 Rating",
+          "x": 676.5,
+          "y": 191.75,
+          "right": 1010,
+          "bottom": 230.9375,
+          "textX": 801.875,
+          "textRight": 884.609375,
+          "clickable": true
+        },
+        {
+          "text": "换一批",
+          "x": 1023,
+          "y": 190.75,
+          "right": 1107,
+          "bottom": 231.9375,
+          "textX": 1038,
+          "textRight": 1092,
+          "clickable": true
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "unsavedFormPreserved": true,
+  "prioritySyncExecutesSelectedSource": true,
+  "editorAccountAndReloadAgree": true,
+  "characterLevelVisibilityPersists": true,
+  "adminSampleListAndProfile": true
+}

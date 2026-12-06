@@ -1,0 +1,9 @@
+/* v84: Direct shortcut editing and first-login registration. Existing motion is unchanged. */
+#profilePage .home-quick-bar .home-edit-shortcuts{
+ flex:0 0 30px!important;min-width:30px!important;min-height:34px!important;height:34px!important;padding:0!important;border-radius:10px!important;
+ font-size:20px!important;line-height:1!important;font-weight:700;
+}
+@media(max-width:760px){#profilePage .home-quick-bar .home-edit-shortcuts{min-height:32px!important;height:32px!important}}
+#lxnsRegisterForm{display:grid;gap:12px}
+#lxnsRegisterForm label{display:grid;gap:5px;font-weight:600}
+#lxnsRegisterForm input{width:100%;box-sizing:border-box;min-height:44px}

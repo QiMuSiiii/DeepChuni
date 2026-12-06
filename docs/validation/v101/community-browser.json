@@ -1,0 +1,73 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "layouts": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "pagers": 2
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "pagers": 2
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "pagers": 2
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "pagers": 2
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "pagers": 2
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "pagers": 2
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "pagers": 2
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "pagers": 2
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "pagers": 2
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "pagers": 2
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "pagers": 2
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "pagers": 2
+    }
+  ],
+  "errors": [],
+  "opFixture": {
+    "level": "12+",
+    "excludedId": 3,
+    "valid": true,
+    "count": 165
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "board": "silver",
+  "emblem": "automatic",
+  "characterBoardFields": [
+    "rank",
+    "tied",
+    "isMe",
+    "board",
+    "name",
+    "characterName",
+    "characterLevel",
+    "characterAvatar"
+  ],
+  "nativeDetail": true,
+  "anonymousName": true,
+  "optOut": true
+}

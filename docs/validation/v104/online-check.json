@@ -1,0 +1,109 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-16T07:21:52.479Z",
+  "noContentWrites": true,
+  "noImageWrites": true,
+  "noNotificationsSent": true,
+  "queries": [
+    {
+      "query": "sskr",
+      "count": 18,
+      "valid": true
+    },
+    {
+      "query": "天津红牛",
+      "count": 2,
+      "valid": true
+    },
+    {
+      "query": "桃子猫",
+      "count": 73,
+      "valid": true
+    },
+    {
+      "query": "企鹅",
+      "count": 175,
+      "valid": true
+    },
+    {
+      "query": "柠檬",
+      "count": 70,
+      "valid": true
+    },
+    {
+      "query": "曲师:sskr",
+      "count": 18,
+      "valid": true
+    },
+    {
+      "query": "谱师:柠檬",
+      "count": 70,
+      "valid": true
+    }
+  ],
+  "errors": [],
+  "build": {
+    "version": "v104",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v103_complete.zip",
+    "appRevision": "9cbd67376bdcd417",
+    "interfaceRevision": "d477986969474ed1"
+  },
+  "exactScript": true,
+  "staticManifest": true,
+  "creatorSearch": true,
+  "warmOP": {
+    "calls": 0,
+    "hiddenListStable": true
+  },
+  "xvxOP": {
+    "name": "prism-wash-gpu85",
+    "transform": "matrix(1, 0, 0, 1, -246.094, 0)",
+    "after": "none",
+    "background": "linear-gradient(145deg, rgb(247, 252, 255), rgb(239, 247, 255) 60%, rgb(246, 239, 255))",
+    "header": "none"
+  },
+  "mateOP": {
+    "name": "prism-wash-gpu85",
+    "transform": "matrix(1, 0, 0, 1, -244.781, 0)",
+    "after": "none",
+    "background": "linear-gradient(145deg, rgb(255, 253, 245), rgb(255, 245, 223) 60%, rgb(255, 250, 242))",
+    "header": "none"
+  },
+  "scores": [
+    {
+      "rank": "sss",
+      "base": "none",
+      "name": "score-phase104",
+      "opacity": "0",
+      "color": "linear-gradient(110deg, rgb(247, 203, 133) 0%, rgb(250, 226, 184) 18%, rgb(255, 242, 214) 36%, rgb(255, 253, 232) 54%, rgb(255, 252, 245) 68%, rgb(250, 226, 184) 84%, rgb(247, 203, 133) 100%)"
+    },
+    {
+      "rank": "sssp",
+      "base": "none",
+      "name": "score-phase104",
+      "opacity": "0",
+      "color": "linear-gradient(105deg, rgb(216, 47, 136) 0%, rgb(208, 155, 34) 17%, rgb(31, 172, 137) 34%, rgb(26, 152, 206) 50%, rgb(134, 82, 206) 68%, rgb(223, 72, 153) 84%, rgb(216, 47, 136) 100%)"
+    }
+  ],
+  "stableControls": true,
+  "performance104": true,
+  "export": {
+    "width": 1080,
+    "height": 5798,
+    "status": "已生成 1080 × 5798 PNG · 309 张完整谱面 · 曲绘已全部加载"
+  },
+  "completeCovers": true,
+  "calculator": true,
+  "publicSearchCount": 666,
+  "publicSearch": true,
+  "r2Preserved": true,
+  "productionCounts": {
+    "users": 129,
+    "sources": 128,
+    "samples": 17,
+    "feedbacks": 5,
+    "feedback_comments": 2,
+    "sample_charts": 26680
+  }
+}

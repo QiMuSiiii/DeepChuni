@@ -1,0 +1,22 @@
+{
+  "version": "v159",
+  "worker": "a6fc1c93-30c3-4f55-ab7f-49f5576c6f4d",
+  "view": [
+    390,
+    844
+  ],
+  "engine": "Chrome",
+  "status": "passed",
+  "targets": [
+    "local preview",
+    "https://deepchuni.xyz"
+  ],
+  "script": "tests/v159-encyclopedia-browser.mjs",
+  "checks": [
+    "black filter removed",
+    "platinum character rule and both rank rewards",
+    "no rule in rainbow",
+    "special entries visible",
+    "mobile song search to inline intelligence to score detail"
+  ]
+}

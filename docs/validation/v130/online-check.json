@@ -1,0 +1,90 @@
+{
+  "status": "PASS",
+  "releaseId": "12ae4419-b2f6-499f-935b-c8f71adb7ab1",
+  "rollbackVersionId": "77d25f3c-6fc8-48e2-bde0-c2ae2a33c081",
+  "hosts": [
+    {
+      "origin": "https://deepchuni.xyz",
+      "build": {
+        "version": "v130",
+        "date": "2026-11-23",
+        "baseline": "v129",
+        "appRevision": "d901f01ef5b9c466",
+        "cssRevision": "6182b87d6bddb543",
+        "interfaceRevision": "7a56eb57000fae91"
+      },
+      "assetFingerprintsVerified": true
+    },
+    {
+      "origin": "https://deepchuni.qimusi.workers.dev",
+      "build": {
+        "version": "v130",
+        "date": "2026-11-23",
+        "baseline": "v129",
+        "appRevision": "d901f01ef5b9c466",
+        "cssRevision": "6182b87d6bddb543",
+        "interfaceRevision": "7a56eb57000fae91"
+      },
+      "assetFingerprintsVerified": true
+    }
+  ],
+  "leaderboards": [
+    {
+      "type": "op",
+      "ranked": 502,
+      "shown": 100,
+      "refreshedAt": 1795423931471,
+      "cacheHit": "build"
+    },
+    {
+      "type": "rating",
+      "ranked": 502,
+      "shown": 100,
+      "refreshedAt": 1795423931785,
+      "cacheHit": "build"
+    },
+    {
+      "type": "song",
+      "ranked": 0,
+      "shown": 0,
+      "refreshedAt": 1795423932001,
+      "cacheHit": "build"
+    },
+    {
+      "type": "character",
+      "ranked": 495,
+      "shown": 100,
+      "refreshedAt": 1795423932258,
+      "cacheHit": "build"
+    }
+  ],
+  "songBoardChecks": [
+    {
+      "requested": 2339,
+      "songId": 2339,
+      "ranked": 354,
+      "refreshedAt": 1795424008120
+    },
+    {
+      "requested": 2570,
+      "songId": 2570,
+      "ranked": 348,
+      "refreshedAt": 1795424008538
+    },
+    {
+      "requested": 669,
+      "songId": 669,
+      "ranked": 400,
+      "refreshedAt": 1795424008753
+    },
+    {
+      "requested": 2168,
+      "songId": 2168,
+      "ranked": 392,
+      "refreshedAt": 1795424008982
+    }
+  ],
+  "previousValidationReleaseId": "4b0a3d61-c3cd-4478-abd7-e6c5c35a88f6",
+  "checkedAt": "2026-11-23T08:57:45.288Z",
+  "previousBrowserRevisionReleaseId": "7d5b88dd-5da7-4c6b-b695-6f9a4aeeaa50"
+}

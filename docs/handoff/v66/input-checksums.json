@@ -1,0 +1,14 @@
+[
+  {
+    "file": "CHUNI_RECORD_v66_complete.zip",
+    "bytes": 121186586,
+    "sha256": "5b6a67feb68db522421f4aa3ad35b58960f4045d812c627d3a54e889e9cd11e9",
+    "archive": "backups/v66/CHUNI_RECORD_v66_complete.zip"
+  },
+  {
+    "file": "CHUNI_RECORD_v66_admin_system.zip",
+    "bytes": 9863177,
+    "sha256": "15766ce47392c53e40799abddf55f6e8bbcc62a537df5e88178f64602e511a38",
+    "archive": "backups/v66/CHUNI_RECORD_v66_admin_system.zip"
+  }
+]

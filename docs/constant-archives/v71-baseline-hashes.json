@@ -1,0 +1,115 @@
+{
+  "20000": {
+    "gzipSha256": "17ffa57a1100d7dd3b4aa13d3aaf1442ea373ba5c03cd8b0b9b461cc22a684a7",
+    "metadata": {
+      "retrievedAt": "2026-10-27T14:10:27.678Z",
+      "source": "https://maimai.lxns.net/api/v0/chunithm/song/list?version=20000&notes=true"
+    }
+  },
+  "22000": {
+    "gzipSha256": "6c0194e233539d7a55e71db1f2801c9d4e47ebaeddcb1c14dbc628488a95201d",
+    "metadata": {
+      "source": "https://maimai.lxns.net/api/v0/chunithm/song/list?version=22000&notes=true",
+      "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+      "sha256": "4b348fb8bdf3191dded0b570b5a5275d52f2e492f5b2f1118ca67e068bb10241",
+      "provider": "落雪 LXNS",
+      "region": "国服",
+      "reference": false
+    }
+  },
+  "23000": {
+    "gzipSha256": "5c4cb3c8d43e0dff72d00f8a91f41b4df45fd05413720d58b79baa178ffe9bec",
+    "metadata": {
+      "source": "https://maimai.lxns.net/api/v0/chunithm/song/list?version=23000&notes=true",
+      "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+      "sha256": "6f1287cbe0ad0996461beaf02ee749021ac8bf5ac5f11259a0e00d38fe43fc55",
+      "provider": "落雪 LXNS",
+      "region": "国服",
+      "reference": false
+    }
+  },
+  "22500": {
+    "gzipSha256": "9ce628aca6b9d0a9d31b89dc344b98c34a9931fc30421ac0c3dc5f8c9f3f2957",
+    "metadata": {
+      "source": "https://raw.githubusercontent.com/zvuc/otoge-db/4d0b18b24f518b91605c8691b81195d6d8e1e928/chunithm/data/music-ex.json",
+      "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+      "sha256": "80d5abcd7e502ef23cd25b52d551ec4bb8e60bfbd74d978c23ce13b6c6aeb0b6",
+      "provider": "OTOGE DB / 版本定数表 / 权威考据补全",
+      "region": "日服定数参考",
+      "reference": true,
+      "unknownConstants": 0,
+      "knownConstants": 5343,
+      "supplementarySources": [
+        {
+          "source": "https://docs.google.com/spreadsheets/d/1ySnda8wjXIhWzCTJ4tqDi-XnZCABpQdWik9lUOqzHuM/edit",
+          "sha256": "fa968b8576fe9dc42b0972d175b3ff7d3249eaec2738a62770314cffbbc970c3",
+          "applied": 2
+        }
+      ]
+    }
+  },
+  "24000": {
+    "gzipSha256": "19249c381aaa7d31b4a0807853a8821cb5f4d8e2cbb83a32a6768e6aff08a603",
+    "metadata": {
+      "source": "https://raw.githubusercontent.com/zvuc/otoge-db/6a8ae4be9e9de009b9d8cc0a33310931b1fa1fd8/chunithm/data/music-ex-xverse-final.json",
+      "retrievedAt": "2026-11-12T03:13:00.273207+00:00",
+      "sha256": "e74c3f66975b94ecd42a8f3d86c4a5a1cc63dbc821252c7cda9d68d3e3356b59",
+      "provider": "OTOGE DB X-VERSE 最终档案 / 对应版本作者表",
+      "region": "日服定数参考",
+      "reference": true,
+      "unknownConstants": 290,
+      "knownConstants": 5990,
+      "sourceCommit": "6a8ae4be9e9de009b9d8cc0a33310931b1fa1fd8",
+      "sourceDate": "2026-08-05T14:18:09+09:00",
+      "archiveCreatedCommit": "29c2959679e987737e39ff313e449c62f9c7d712",
+      "archiveCreatedAt": "2025-12-11T12:31:06+09:00",
+      "supplementarySources": [
+        {
+          "source": "https://docs.google.com/spreadsheets/d/1wewufZZ9iOy-3To6ITc_vwbUpfMhEVlGUKAmse2JgSs/edit",
+          "sha256": "4bfeb4da0bfb4120cbf7164980ec47833552cfd98453fbf3cd5ad44098b75d7c",
+          "applied": 7
+        }
+      ]
+    }
+  },
+  "24500": {
+    "gzipSha256": "ac5e1110c843afe67983a33bc845d107219f0b997a677fb27f32c82ed7a8121a",
+    "metadata": {
+      "source": "https://raw.githubusercontent.com/zvuc/otoge-db/083027af84f345963c9cd22322a438c3ac88c0ba/chunithm/data/music-ex.json",
+      "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+      "sha256": "b846a8072b75c0e8725d60abe98ffd6c0978866905d8085892c761722f02e4ad",
+      "provider": "OTOGE DB / 版本定数表",
+      "region": "日服定数参考",
+      "reference": true,
+      "unknownConstants": 0,
+      "knownConstants": 6267,
+      "supplementarySources": [
+        {
+          "source": "https://docs.google.com/spreadsheets/d/1UgalRHELZBe4Wb4yKXffBJ6juj57bHgSdEWphCDsByE/edit",
+          "sha256": "65ce625a3671ff51e3aa48282a3cd08672bb04a075c7bb39e81071fa85df8e69",
+          "applied": 353
+        }
+      ]
+    }
+  },
+  "25000": {
+    "gzipSha256": "755e46be9c9ff89c01007895d1d16d88a855e07d12e7f3113a6de69004b1a65d",
+    "metadata": {
+      "source": "https://raw.githubusercontent.com/zvuc/otoge-db/main/chunithm/data/music-ex.json",
+      "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+      "sha256": "6bcb138ddec8ebd8fb51cbec8b0599af3828befa52996f2404c48a573dede34c",
+      "provider": "OTOGE DB / 版本定数表 / 权威考据补全",
+      "region": "日服定数参考",
+      "reference": true,
+      "unknownConstants": 0,
+      "knownConstants": 6362,
+      "supplementarySources": [
+        {
+          "source": "https://docs.google.com/spreadsheets/d/1XK3_hjMlJk1YXLMRbSNAnZdVrGh986Qp5X0rXc2qSHQ/edit",
+          "sha256": "2f73185df55e93e4825d708de731d251123a3720fd29a03fe922815ac4809ae1",
+          "applied": 0
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-12-04T15:23:32.9391724Z",
+  "version": "v217",
+  "providerDeploymentId": "0a068d15-5e1b-477e-ad4d-3a3ae02b17b6",
+  "providerVersionId": "4afa7fec-947c-4d0f-9886-d97de9d817f3",
+  "rollbackVersionId": "0952251b-5eec-4e50-b0e8-88d2a7942223",
+  "percentage": 100,
+  "domains": {
+    "https://deepchuni.xyz": {
+      "version": "v217",
+      "homepage": 200,
+      "cssSha256": "0d34e1bbe8467aec82ec521feffcb354c30f608241ee4a3cb05612fdec7a6e58",
+      "creditChunkSha256": "461cec88382cacce56f58c0b90d44d5ca5ac1e8e9c929f44708bf759232be3fd",
+      "creditCssSha256": "3735672b94b9652cf5b942fde626765446a0ad1a02ad49e954f44e6de439f3e7",
+      "constantHistoryCount": 22
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v217",
+      "homepage": 200,
+      "cssSha256": "0d34e1bbe8467aec82ec521feffcb354c30f608241ee4a3cb05612fdec7a6e58",
+      "creditChunkSha256": "461cec88382cacce56f58c0b90d44d5ca5ac1e8e9c929f44708bf759232be3fd",
+      "creditCssSha256": "3735672b94b9652cf5b942fde626765446a0ad1a02ad49e954f44e6de439f3e7",
+      "constantHistoryCount": 22
+    }
+  }
+}

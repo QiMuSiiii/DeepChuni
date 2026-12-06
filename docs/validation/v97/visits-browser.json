@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "layouts": [
+    {
+      "width": 320,
+      "pageOverflow": 0,
+      "dialogOverflow": 0
+    },
+    {
+      "width": 390,
+      "pageOverflow": 0,
+      "dialogOverflow": 0
+    },
+    {
+      "width": 768,
+      "pageOverflow": 0,
+      "dialogOverflow": 0
+    },
+    {
+      "width": 1440,
+      "pageOverflow": 0,
+      "dialogOverflow": 0
+    }
+  ],
+  "errors": [],
+  "pageOpenWithExistingSession": true,
+  "foregroundHeartbeatKeepsLoginCounters": true,
+  "hiddenStopsAndResumeRecords": true,
+  "adminSummaryAndSorts": true,
+  "guestDoesNotSendHeartbeat": true
+}

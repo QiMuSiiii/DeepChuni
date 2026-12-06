@@ -1,0 +1,38 @@
+{
+  "version": "v164",
+  "workerVersionId": "0800c18a-82a1-446d-aea7-c43fd6334b7a",
+  "checkedAt": "2026-12-01T06:14:03.746Z",
+  "endpoints": {
+    "https://deepchuni.xyz": {
+      "version": "v164",
+      "appRevision": "9d637b9bbe10d69c",
+      "cssRevision": "909726404c06c3ec",
+      "healthz": 200
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v164",
+      "appRevision": "9d637b9bbe10d69c",
+      "cssRevision": "909726404c06c3ec",
+      "healthz": 200
+    }
+  },
+  "liveBrowser": {
+    "footerZeroArrows": true,
+    "chartleLiveSdvxLoaded": true,
+    "chartleStatus": "sdvx.in 高清实谱截图（防剧透通道 · 隐藏小节号）· 标准谱面",
+    "chartleExpandTo4MeasuresOk": true,
+    "chartleReroll2MeasuresOk": true,
+    "pageErrors": []
+  },
+  "apiChecks": {
+    "intlActiveSongs": 1616,
+    "intlDeletedSongs": 57,
+    "cnAllSongs": 1479,
+    "cnAllDeletedCount": 65,
+    "cnAllHasJpOnlyId0": false,
+    "leaderboardRows": 100,
+    "leaderboardHasAnySourceLabel": false,
+    "airLogoStatus": 200,
+    "oriLogoStatus": 200
+  }
+}

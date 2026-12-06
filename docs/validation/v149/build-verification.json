@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v149",
+    "date": "2026-11-25",
+    "baseline": "v148",
+    "appRevision": "d6afc87ee7c96ad2",
+    "cssRevision": "ae9fabf1375effc2",
+    "storyRevision": "5a1a3945a93bd16b",
+    "interfaceRevision": "4af465b2ce4fecd9"
+  },
+  "bytes": 43391690,
+  "runtimes": {
+    "worker/index.js": "c32d4565623edcf3eba1d827ed959543bedee85b4fa77b62d71e060d28542a0d",
+    "dist/server/index.js": "c32d4565623edcf3eba1d827ed959543bedee85b4fa77b62d71e060d28542a0d",
+    "deploy/standalone/app.mjs": "c32d4565623edcf3eba1d827ed959543bedee85b4fa77b62d71e060d28542a0d"
+  },
+  "apiBuildMatches": true,
+  "scriptRevisionMatches": true,
+  "migrationsVerified": true,
+  "jacketParityCount": 1984,
+  "envContractVerified": true
+}

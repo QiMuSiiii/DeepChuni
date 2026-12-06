@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {previewServer} from './preview-server.mjs';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='docs/validation/v103';await fs.mkdir(out,{recursive:true});
+const report={fixtureOnly:true,slowNetworkSimulated:true,errors:[]};
+try{
+ const context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true,acceptDownloads:true}),page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));
+ await page.goto(server.url);await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&queryCatalog&&!queryBusy);
+ let nativeFallbacks=0;const nativeRequest=request=>{const url=new URL(request.url());if(url.pathname.startsWith('/jacket/')&&url.searchParams.get('v')==='103')nativeFallbacks++;};page.on('request',nativeRequest);
+ await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});
+ assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);assert.equal(nativeFallbacks,0,'bundled manifest URLs must actually load without the legacy fallback');
+ await page.locator('#shareExportDialog .dialoghead button').click();page.off('request',nativeRequest);report.nativeStaticCovers=true;
+ const colors=await page.evaluate(()=>{
+  const canvas=document.createElement('canvas');canvas.width=660;canvas.height=200;const ctx=canvas.getContext('2d'),data=[];
+  ['fullcombo','alljustice','alljusticecritical',null].forEach((mark,i)=>{const row={id:i,level_index:3,title:'颜色验证 · 演示',score:mark==='alljusticecritical'?1010000:1008500,played:true,full_combo:mark};levelCanvasCard99(ctx,row,i*165+5,5,145,168,null);const sx=i*165+5+145-7-4-4;data.push([...ctx.getImageData(sx,5+9+4+3,1,1).data]);});
+  return{pixels:data,png:canvas.toDataURL('image/png').split(',')[1]};
+ });
+ // Top-right FC (emerald green), AJ (amber gold), AJC (vivid magenta-pink/gold gradient)
+ assert.ok(colors.pixels[0][1]>120&&colors.pixels[0][0]<40,'FC lamp badge must be emerald green: '+colors.pixels[0]);
+ assert.ok(colors.pixels[1][0]>210&&colors.pixels[1][1]>130&&colors.pixels[1][2]<60,'AJ lamp badge must be amber gold: '+colors.pixels[1]);
+ assert.ok(colors.pixels[2][0]>200&&colors.pixels[2][1]>70,'AJC lamp badge must be vivid pink-gold gradient: '+colors.pixels[2]);report.markColors=colors.pixels;await fs.writeFile(out+'/fc-aj-ajc-colors.png',Buffer.from(colors.png,'base64'));
+ const manifest=await(await context.request.get(server.url+'/api/jackets/manifest')).json();
+ const info=await page.evaluate(files=>{const model=shareExportModel('level',true,{level:'13+',catalog:queryCatalog,independent:true}),rows=model.groups.flatMap(g=>g.rows),urls=[...new Set(rows.map(r=>files[r.jacket||r.id]).filter(Boolean))];return{rows:rows.length,unique:urls.length,fail:urls[0],transient:urls[1],failIds:[...new Set(rows.filter(r=>files[r.jacket||r.id]===urls[0]).map(r=>String(r.jacket||r.id)))],missing:rows.filter(r=>files[r.jacket||r.id]===urls[0]).length};},manifest.files);
+ const art=Buffer.from(await(await fetch(server.url+'/theme/verse-jacket')).arrayBuffer());
+ let slow=true,fail=true,transient=true,requests=0,fallbacks=0,completed=0,active=0,maxActive=0;
+ const delay=Math.ceil(22500/Math.ceil(info.unique/6));
+ await page.route(/\/(?:_jackets|jacket)\//,async route=>{
+  const url=new URL(route.request().url()),fallback=url.pathname.startsWith('/jacket/'),id=url.pathname.split('/').at(-1);if(fallback&&url.searchParams.get('v')!=='103'){await route.continue();return;}requests++;active++;maxActive=Math.max(maxActive,active);
+  try{
+   if(slow)await new Promise(resolve=>setTimeout(resolve,delay));
+   if(fail&&(url.pathname===info.fail||fallback&&info.failIds.includes(id))){await route.fulfill({status:404,body:'fixture unavailable'});return;}
+   if(transient&&url.pathname===info.transient){transient=false;await route.fulfill({status:503,body:'fixture temporary error'});return;}
+   if(fallback)fallbacks++;await route.fulfill({status:200,contentType:'image/png',body:art});completed++;
+  }catch{}finally{active--;}
+ });
+ const start=Date.now();await page.evaluate(()=>{window.artConcurrency103={active:0,max:0};const original=shareExportImage;shareExportImage=async function(){artConcurrency103.active++;artConcurrency103.max=Math.max(artConcurrency103.max,artConcurrency103.active);try{return await original.apply(this,arguments);}finally{artConcurrency103.active--;}};void openLevelScoreList102('13+');});
+ await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:45000});
+ const elapsed=Date.now()-start,status=await page.locator('#shareExportStatus').innerText();
+ const exportConcurrency=await page.evaluate(()=>artConcurrency103.max);
+ assert.ok(elapsed>20000,'must finish covers after the former 20-second cutoff');assert.ok(fallbacks>0,'transient cover failure retries through same-origin fallback');assert.match(status,new RegExp(info.missing+' 张曲绘缺失'));assert.ok(completed>=info.unique-1);assert.ok(exportConcurrency<=6);
+ report.first={elapsed,requests,completed,maxActive,exportConcurrency,fallbacks,expectedMissing:info.missing,status};
+ fail=false;slow=false;await page.locator('#shareExportGenerate').click();await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});
+ assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);report.retryAllLoaded=true;
+ const pending=page.waitForEvent('download');await page.locator('#shareExportDownload').click();const download=await pending;assert.match(download.suggestedFilename(),/LEVEL_13\+_/);await download.saveAs(out+'/level13plus-network-fixture.png');
+ // Cancel a new queued batch, then ensure it cannot overwrite the next level.
+ slow=true;await page.locator('#shareExportGenerate').click();await page.waitForTimeout(80);await page.locator('#shareExportDialog .dialoghead button').click();const atClose=requests;
+ await page.waitForTimeout(delay+150);assert.equal(requests,atClose,'closed export must stop scheduling queued artwork');
+ slow=false;await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});assert.equal(await page.locator('#shareExportLevel').inputValue(),'15+');assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);report.cancelAndNextGrade=true;
+ await page.locator('#shareExportDialog .dialoghead button').click();
+ assert.deepEqual(report.errors,[]);report.status='PASS';await context.close();
+}catch(error){report.status='FAIL';report.error=error.stack;throw error;}finally{await fs.writeFile(out+'/export-browser.json',JSON.stringify(report,null,2)+'\n');await browser.close();await server.close();}
+console.log('PASS export103 browser: FC/AJ/AJC pixels, >20-second complete batch, transient retry, accurate missing count, recovery, PNG and cancellation.');

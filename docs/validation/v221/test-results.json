@@ -1,0 +1,16 @@
+{
+  "build": {
+    "version": "v221",
+    "appRevision": "7d940795ebc91c42",
+    "runtimeSha256": "0874d6eb19b5118a2407eed03b56e8595751ee8370b5e0da25c3469a65d79faa"
+  },
+  "passed": 4,
+  "total": 4,
+  "results": [
+    { "file": "tests/v221-qq-sync.mjs", "passed": true, "note": "解析 / 免 @ / 文件导入拒绝 / 成功路径 (fake sync)" },
+    { "file": "tests/qqbot132.mjs", "passed": true, "note": "官方机器人全量回归" },
+    { "file": "tests/v204-visual-theme-export-fixes.mjs", "passed": true, "note": "拟合展示与导图回归" },
+    { "file": "scripts/verify-release.mjs", "passed": true, "note": "三端 SHA-256 / 迁移 / 资源一致性" }
+  ],
+  "online": "docs/validation/v221/online-check.json"
+}

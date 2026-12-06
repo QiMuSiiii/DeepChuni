@@ -1,0 +1,43 @@
+{
+  "version": "v148",
+  "checkedAt": "2026-11-25T15:13:16.8638933+00:00",
+  "workerVersionId": "0a4de09a-bf79-4e66-8eff-948cd65a67f8",
+  "rollbackVersionId": "ff66299e-9158-4d52-8ff2-5532a10ed80f",
+  "httpChecks": {
+    "https://deepchuni.xyz": {
+      "build": {
+        "version": "v148",
+        "date": "2026-11-25",
+        "baseline": "v147",
+        "appRevision": "11711d778b56dfc6",
+        "cssRevision": "ae9fabf1375effc2",
+        "storyRevision": "5a1a3945a93bd16b",
+        "interfaceRevision": "4d4e8d00896a1ce0"
+      },
+      "healthz": {
+        "status": "ok"
+      },
+      "pageAndCssChecksPassed": true
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "build": {
+        "version": "v148",
+        "date": "2026-11-25",
+        "baseline": "v147",
+        "appRevision": "11711d778b56dfc6",
+        "cssRevision": "ae9fabf1375effc2",
+        "storyRevision": "5a1a3945a93bd16b",
+        "interfaceRevision": "4d4e8d00896a1ce0"
+      },
+      "healthz": {
+        "status": "ok"
+      },
+      "pageAndCssChecksPassed": true
+    }
+  },
+  "browserChecks": {
+    "engine": "Chrome mobile emulation and desktop resize",
+    "origin": "https://deepchuni.xyz",
+    "report": "PASS: nine themes at 320px/390px, touch isolation on records and OP, focus, reset, resize and navigation. Layout and theme styles match v146."
+  }
+}

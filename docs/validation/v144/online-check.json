@@ -1,0 +1,87 @@
+{
+  "status": "PASS",
+  "version": "v144",
+  "checkedAt": "2026-11-25T10:00:09.379Z",
+  "workerVersionId": "24b70aef-e848-4809-b7d1-f25bf7159e73",
+  "previousWorkerVersionId": "8b861014-40a5-498b-8ec0-b73f70ff2471",
+  "runtimeSHA256": "ecd7bf01936d27f24c469226d97f4261f241d49528a669e545670c484afe384d",
+  "d1Migration": null,
+  "readOnlyVerified": true,
+  "mutatingRequests": 0,
+  "buildMetadata": {
+    "consistent": true,
+    "primary": {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "cacheControl": "no-store",
+      "version": "v144",
+      "date": "2026-11-25",
+      "baseline": "v143",
+      "appRevision": "37fb5a20646c403c",
+      "cssRevision": "175a5335456d0f2e",
+      "storyRevision": "5a1a3945a93bd16b",
+      "interfaceRevision": "cce559414238518a"
+    },
+    "workers": {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 200,
+      "cacheControl": "no-store",
+      "version": "v144",
+      "date": "2026-11-25",
+      "baseline": "v143",
+      "appRevision": "37fb5a20646c403c",
+      "cssRevision": "175a5335456d0f2e",
+      "storyRevision": "5a1a3945a93bd16b",
+      "interfaceRevision": "cce559414238518a"
+    }
+  },
+  "healthz": {
+    "url": "https://deepchuni.xyz/healthz",
+    "status": 200,
+    "contentType": "application/json",
+    "body": "{\"status\":\"ok\"}"
+  },
+  "apiChecks": {
+    "unifiedConstantHistory": {
+      "url": "https://deepchuni.xyz/api/chart/constant-history?songId=982&difficulty=3",
+      "status": 200,
+      "seriesLength": 14,
+      "range": {
+        "min": 14.1,
+        "max": 15.7
+      },
+      "adjustments": 2
+    }
+  },
+  "browserChecks": {
+    "mobile390": {
+      "viewport": "390x844",
+      "nav": {
+        "display": "grid",
+        "overflowX": "visible",
+        "pageOverflow": 0
+      },
+      "motion": {
+        "t0": {
+          "bTr": "matrix(1, 0, 0, 1, -119.328, 0)",
+          "aTr": "matrix(1, 0, 0, 1, 382.712, 0)",
+          "rTr": "matrix(0.943244, 0.3321, -0.3321, 0.943244, -441.594, -441.594)"
+        },
+        "t1": {
+          "bTr": "matrix(1, 0, 0, 1, 259.305, 0)",
+          "aTr": "matrix(1, 0, 0, 1, 382.712, 0)",
+          "rTr": "matrix(0.256183, 0.966628, -0.966628, 0.256183, -441.594, -441.594)"
+        },
+        "afterUnfrozen": true,
+        "beforeMoved": true,
+        "rimSpun": true
+      },
+      "chart": {
+        "svgs": 1,
+        "medals": 14,
+        "hasOldNewSplit": false
+      },
+      "pageErrors": []
+    }
+  }
+}

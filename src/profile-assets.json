@@ -1,0 +1,140 @@
+{
+  "retrievedAt": "2026-10-27",
+  "copyright": "Game art © SEGA; independent unofficial player tool.",
+  "assets": {
+    "favicon-192": {
+      "file": "favicon-192.png",
+      "type": "image/png"
+    },
+    "favicon-512": {
+      "file": "favicon-512.png",
+      "type": "image/png"
+    }
+  },
+  "possession": {
+    "field": "player.rating_possession",
+    "progressField": "player.over_power_progress",
+    "progressUnit": "percent_0_100",
+    "status": "Original NET asset URLs identified; original servers unavailable during retrieval. No standalone possession images bundled.",
+    "sourceCode": "https://github.com/beer-psi/chuni-penguin/blob/develop/chuni_penguin/adapters/chunithm_net/parser.py",
+    "sourceFixture": "https://github.com/beer-psi/chuni-penguin/blob/develop/tests/chuni_penguin/adapters/chunithm_net/assets/player_data.html",
+    "sourceColors": "https://github.com/beer-psi/chuni-penguin/blob/develop/chuni_penguin/types/profile.py",
+    "tiers": {
+      "normal": {
+        "source": "https://chunithm-net-eng.com/mobile/images/profile_normal.png",
+        "file": null,
+        "verifiedDownload": false,
+        "accent": "#CECECE"
+      },
+      "silver": {
+        "source": "https://chunithm-net-eng.com/mobile/images/profile_silver.png",
+        "file": null,
+        "verifiedDownload": false,
+        "accent": "#6BAAC7"
+      },
+      "gold": {
+        "source": "https://chunithm-net-eng.com/mobile/images/profile_gold.png",
+        "file": null,
+        "verifiedDownload": false,
+        "accent": "#FCE620"
+      },
+      "platina": {
+        "source": "https://chunithm-net-eng.com/mobile/images/profile_platina.png",
+        "file": null,
+        "verifiedDownload": false,
+        "accent": "#FFF6C5"
+      },
+      "rainbow": {
+        "source": "https://chunithm-net-eng.com/mobile/images/profile_rainbow.png",
+        "file": null,
+        "verifiedDownload": false,
+        "accent": "#0B6FF3"
+      }
+    },
+    "warning": "Use API possession directly. Do not derive possession solely from numerical Rating or OP percentage. Numeric thresholds differ by game version; copper is retained in LXNS enum but not mapped by this international parser.",
+    "accentNote": "These are Discord embed accent colors from the cited original bot, not SEGA image pixel samples or official CSS colors."
+  },
+  "characterFrames": {
+    "normal": {
+      "file": "profile-character-normal.webp",
+      "type": "image/webp",
+      "source": "https://maimai.lxns.net/assets/chunithm/character/normal.webp",
+      "purpose": "character-level frame; not Rating Possession"
+    },
+    "copper": {
+      "file": "profile-character-copper.webp",
+      "type": "image/webp",
+      "source": "https://maimai.lxns.net/assets/chunithm/character/copper.webp",
+      "purpose": "character-level frame; not Rating Possession"
+    },
+    "silver": {
+      "file": "profile-character-silver.webp",
+      "type": "image/webp",
+      "source": "https://maimai.lxns.net/assets/chunithm/character/silver.webp",
+      "purpose": "character-level frame; not Rating Possession"
+    },
+    "gold": {
+      "file": "profile-character-gold.webp",
+      "type": "image/webp",
+      "source": "https://maimai.lxns.net/assets/chunithm/character/gold.webp",
+      "purpose": "character-level frame; not Rating Possession"
+    },
+    "platina": {
+      "file": "profile-character-platina.webp",
+      "type": "image/webp",
+      "source": "https://maimai.lxns.net/assets/chunithm/character/platina.webp",
+      "purpose": "character-level frame; not Rating Possession"
+    },
+    "rainbow": {
+      "file": "profile-character-rainbow.webp",
+      "type": "image/webp",
+      "source": "https://maimai.lxns.net/assets/chunithm/character/rainbow.webp",
+      "purpose": "character-level frame; not Rating Possession"
+    },
+    "holographic": {
+      "file": "profile-character-holographic.webp",
+      "type": "image/webp",
+      "source": "https://maimai.lxns.net/assets/chunithm/character/holographic.webp",
+      "purpose": "character-level frame; not Rating Possession"
+    }
+  },
+  "characterFrameThresholds": [
+    {
+      "min": 100,
+      "tier": "holographic"
+    },
+    {
+      "min": 50,
+      "tier": "rainbow"
+    },
+    {
+      "min": 25,
+      "tier": "platina"
+    },
+    {
+      "min": 15,
+      "tier": "gold"
+    },
+    {
+      "min": 10,
+      "tier": "silver"
+    },
+    {
+      "min": 5,
+      "tier": "copper"
+    },
+    {
+      "min": 0,
+      "tier": "normal"
+    }
+  ],
+  "characterFrameRules": "https://github.com/Lxns-Network/maimai-prober-frontend/blob/main/src/components/Profile/PlayerPanel/chunithm/PlayerContent.tsx",
+  "referenceImage": {
+    "file": "profile-possession-reference.webp",
+    "type": "image/webp",
+    "source": "https://chunithm.sega.jp/storage/play/system/photo11.webp",
+    "page": "https://chunithm.sega.jp/play/system/",
+    "purpose": "Official possession explanatory image. Not an individual player background."
+  },
+  "api": "https://maimai.lxns.net/docs/api/chunithm"
+}

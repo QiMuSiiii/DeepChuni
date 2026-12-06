@@ -1,0 +1,81 @@
+{
+  "source": "production",
+  "viewport": 390,
+  "editions": [
+    {
+      "version": 15500,
+      "songs": 893,
+      "cutoff": "2021-11-03",
+      "maxSong": 15500,
+      "maxChart": 15500,
+      "includes": true,
+      "excludes": true,
+      "legacy": 30,
+      "exported": 50,
+      "allRankedInside": true,
+      "hasNew20": false
+    },
+    {
+      "version": 20000,
+      "songs": 1022,
+      "cutoff": "2022-04-13",
+      "maxSong": 20000,
+      "maxChart": 20000,
+      "includes": true,
+      "excludes": true,
+      "legacy": 30,
+      "exported": 50,
+      "allRankedInside": true,
+      "hasNew20": false
+    },
+    {
+      "version": 20500,
+      "songs": 1108,
+      "cutoff": "2022-10-12",
+      "maxSong": 20500,
+      "maxChart": 20500,
+      "includes": true,
+      "excludes": true,
+      "legacy": 30,
+      "exported": 50,
+      "allRankedInside": true,
+      "hasNew20": false
+    },
+    {
+      "version": 21000,
+      "songs": 1207,
+      "cutoff": "2023-05-10",
+      "maxSong": 21000,
+      "maxChart": 21000,
+      "includes": true,
+      "excludes": true,
+      "legacy": 30,
+      "exported": 50,
+      "allRankedInside": true,
+      "hasNew20": false
+    },
+    {
+      "version": 21500,
+      "songs": 1281,
+      "cutoff": "2023-12-13",
+      "maxSong": 21500,
+      "maxChart": 21500,
+      "includes": true,
+      "excludes": true,
+      "legacy": 30,
+      "exported": 50,
+      "allRankedInside": true,
+      "hasNew20": false
+    }
+  ],
+  "errors": [],
+  "category": {
+    "count": 3572,
+    "ultima": false,
+    "metaverse": 14.1,
+    "future": false,
+    "historicalScope": 3572
+  },
+  "calculator": true,
+  "status": "PASS"
+}

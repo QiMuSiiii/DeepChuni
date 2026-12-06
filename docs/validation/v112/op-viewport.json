@@ -1,0 +1,20 @@
+{
+  "browser": "Chrome in a mobile viewport",
+  "realDeviceTested": false,
+  "themes": [
+    {
+      "theme": "xvx",
+      "baselineSurfaces": 4,
+      "currentSurfaces": 1,
+      "height": 582.84375,
+      "background": "linear-gradient(140deg, rgba(220, 245, 255, 0.68) 0%, rgba(234, 226, 255, 0.62) 52%, rgba(214, 241, 252, 0.68) 100%)"
+    },
+    {
+      "theme": "mate",
+      "baselineSurfaces": 4,
+      "currentSurfaces": 1,
+      "height": 584.84375,
+      "background": "linear-gradient(150deg, rgba(255, 244, 198, 0.78) 0%, rgba(255, 232, 168, 0.68) 52%, rgba(255, 238, 214, 0.75) 100%)"
+    }
+  ]
+}

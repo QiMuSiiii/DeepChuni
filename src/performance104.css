@@ -1,0 +1,39 @@
+/* Scores keep champagne / rainbow motion by crossfading cached text surfaces. */
+body .scorevalue:is(.score-sss,.score-sssp){position:relative;display:inline-block;animation:none!important;background-size:100% 100%!important;background-position:0 50%!important}
+@keyframes score-phase104{0%,100%{opacity:0}33.333%{opacity:1}66.666%{opacity:0}}
+body .scorevalue[data-score104]::before,body .scorevalue[data-score104]::after{content:none;position:absolute;inset:0;pointer-events:none;font:inherit;letter-spacing:inherit;line-height:inherit;text-align:inherit;white-space:nowrap;background-size:100% 100%!important;background-position:0 50%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke:0;text-shadow:none;opacity:0;animation:none!important}
+body .scorevalue.score-flow-active89[data-score104]:is(.score-sss,.score-sssp)::before,body .scorevalue.score-flow-active89[data-score104]:is(.score-sss,.score-sssp)::after{content:attr(data-score104);content:attr(data-score104) / '';animation:score-phase104 var(--score-period104,2.4s) linear infinite!important}
+body .scorevalue.score-sss::before{background-image:linear-gradient(110deg,transparent 5%,#efe5ce 18%,#ffffff 30%,#f5f0e280 41%,transparent 55%)!important}
+body .scorevalue.score-sss::after{background-image:linear-gradient(110deg,transparent 40%,#efe5ce 57%,#ffffff 72%,#f5f0e280 84%,transparent 98%)!important}
+body .scorevalue.score-sssp::before{background-image:linear-gradient(105deg,transparent 8%,#ffffff30 20%,#ffffffd9 32%,#ffffff40 44%,transparent 58%)!important}
+body .scorevalue.score-sssp::after{background-image:linear-gradient(105deg,transparent 42%,#ffffff30 55%,#ffffffd9 70%,#ffffff40 81%,transparent 96%)!important}
+/* No permanent layer hints per segment, and only one travelling reflection. */
+body .gem-bar,body .gem-bar>i{transform:none!important;contain:none!important;isolation:auto!important;will-change:auto!important}
+body .op-inversion-badge{animation:none!important}
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i::before{width:150%!important;background-image:linear-gradient(110deg,transparent 3%,#ffffff24 20%,#ffffffb8 40%,#ffffff14 64%,transparent 84%)!important;background-color:transparent!important;mix-blend-mode:normal!important;animation:prism-wash-gpu85 1.5s ease-in-out infinite alternate!important;opacity:.82!important}
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i::after,body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i:is(.rainbow,.vibrant-rainbow,.champagne,.soft-rainbow,.sssp,.sss,.gold,.silver,.bronze)::after{content:none!important;display:none!important;animation:none!important;mix-blend-mode:normal!important}
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard).offscreen85 .gem-bar>i::before,body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard).offscreen85 .gem-bar>i::after,body .offscreen85 .award-plaque::before,body .offscreen85 .award-plaque::after{animation:none!important;will-change:auto!important}
+/* Mobile browsers share the cheaper surfaces; game nameplates retain their art. */
+body.mobile-render104 .xvx-scene::before,body.mobile-render104 .xvx-scene::after{display:none!important;animation:none!important;will-change:auto!important;background-image:none!important}
+body.mobile-render104 :is(header,nav.tabs,#constantTools,#mobileFilterBtn,.btn,#toast,dialog),body.mobile-render104 dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:is(.mobile-render104,.webview-render101,.lowmotion) :is(#categoryExplorer .composite-folder,#profilePage .home-quick-bar,#calculatorPage .calcpanel,#calculatorPage .calc-search-panel,.feature-page:not(#profilePage),.feature-panel,.record-segments,.guest-demo-tools,.filterpanel,.mascot-panel,.scorecard,.insight-home,.stat,.progressgrid,.categorycard,.title-card,.title-song,.record-end,.footer,.social-post100){background:linear-gradient(142deg,rgba(222,246,255,.68),rgba(234,226,255,.62) 56%,rgba(218,244,252,.66))!important;box-shadow:0 6px 20px rgba(48,68,128,.08),inset 0 1px 0 rgba(255,255,255,.78)!important}
+body.mobile-render104 :is(nav.tabs,#constantTools,#toast){background:linear-gradient(135deg,rgba(214,243,255,.60),rgba(232,224,255,.54))!important}
+body[data-art-theme=mate]:is(.mobile-render104,.webview-render101,.lowmotion) :is(#categoryExplorer .composite-folder,#profilePage .home-quick-bar,#calculatorPage .calcpanel,#calculatorPage .calc-search-panel,.feature-page:not(#profilePage),.feature-panel,.record-segments,.guest-demo-tools,.filterpanel,.mascot-panel,.scorecard,.insight-home,.stat,.progressgrid,.categorycard,.title-card,.title-song,.record-end,.footer,.social-post100,nav.tabs,#constantTools,#toast){background:linear-gradient(148deg,rgba(255,253,245,.82),rgba(255,247,224,.74) 56%,rgba(255,252,240,.80))!important}
+body.lowmotion .scorevalue.score-flow-active89[data-score104]::before,body.lowmotion .scorevalue.score-flow-active89[data-score104]::after{content:none!important;animation:none!important}
+body.lowmotion[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i::before{animation:none!important}
+@media(prefers-reduced-motion:reduce){body .scorevalue.score-flow-active89[data-score104]::before,body .scorevalue.score-flow-active89[data-score104]::after{content:none!important;animation:none!important}body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar>i::before{animation:none!important}}
+
+body .scorevalue.score-sssp{--score-period104:1.8s;--score-offset104:-.6s}body .scorevalue.score-sss{--score-offset104:-.8s}
+body .scorevalue.score-flow-active89[data-score104]:is(.score-sss,.score-sssp)::after{animation-delay:var(--score-offset104)!important}
+/* The cards already clip overflow. Limit repaint to the card without using estimated heights. */
+body[data-view=op] #categoryExplorer .composite-folder{contain:layout style paint!important}
+/* Off-screen rails and plaques may share a card with a visible rail. */
+body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard) .gem-bar.offscreen85>i::before{
+ content:none!important;
+ animation:none!important;
+}
+body[data-view=op] .award-plaque.offscreen85::before,
+body[data-view=op] .award-plaque.offscreen85::after{
+ animation:none!important;
+ will-change:auto!important;
+}

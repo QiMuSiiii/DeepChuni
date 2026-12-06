@@ -1,0 +1,248 @@
+{
+  "generatedAt": "2026-12-04T13:27:03+00:00",
+  "source": "https://github.com/unknnownnn003/chuni-const",
+  "manifest": {
+    "index": "catalog-5ce9554b2c30.json.gz",
+    "songs": 2308,
+    "charts": 8392,
+    "versions": 22,
+    "missingJackets": 0
+  },
+  "sourceCatalogSha256": "918cab4f4c4375f06179c0474a3851a82940a3069aa79998a5602dc54c1cd4bd",
+  "versionsCount": 22,
+  "totalCharts": 81364,
+  "totalKnown": 81361,
+  "totalUnknown": 3,
+  "editions": [
+    {
+      "version": 10000,
+      "name": "ORIGIN",
+      "action": "added",
+      "songs": 126,
+      "charts": 504,
+      "known": 504,
+      "unknown": 0
+    },
+    {
+      "version": 10500,
+      "name": "CHUNITHM PLUS",
+      "action": "added",
+      "songs": 188,
+      "charts": 752,
+      "known": 752,
+      "unknown": 0
+    },
+    {
+      "version": 11000,
+      "name": "AIR",
+      "action": "added",
+      "songs": 277,
+      "charts": 1108,
+      "known": 1108,
+      "unknown": 0
+    },
+    {
+      "version": 11500,
+      "name": "AIR PLUS",
+      "action": "added",
+      "songs": 362,
+      "charts": 1448,
+      "known": 1448,
+      "unknown": 0
+    },
+    {
+      "version": 12000,
+      "name": "STAR",
+      "action": "added",
+      "songs": 447,
+      "charts": 1788,
+      "known": 1788,
+      "unknown": 0
+    },
+    {
+      "version": 12500,
+      "name": "STAR PLUS",
+      "action": "enriched",
+      "songs": 520,
+      "charts": 2080,
+      "known": 2080,
+      "unknown": 0,
+      "filledNull": 28,
+      "updatedDiff": 4,
+      "addedSongs": 0,
+      "addedCharts": 0
+    },
+    {
+      "version": 13000,
+      "name": "AMAZON",
+      "action": "added",
+      "songs": 590,
+      "charts": 2360,
+      "known": 2360,
+      "unknown": 0
+    },
+    {
+      "version": 13500,
+      "name": "AMAZON PLUS",
+      "action": "enriched",
+      "songs": 663,
+      "charts": 2652,
+      "known": 2652,
+      "unknown": 0,
+      "filledNull": 23,
+      "updatedDiff": 1,
+      "addedSongs": 1,
+      "addedCharts": 4
+    },
+    {
+      "version": 14000,
+      "name": "CRYSTAL",
+      "action": "added",
+      "songs": 739,
+      "charts": 2956,
+      "known": 2956,
+      "unknown": 0
+    },
+    {
+      "version": 14500,
+      "name": "CRYSTAL PLUS",
+      "action": "preserved",
+      "songs": 803,
+      "charts": 3212,
+      "known": 3212,
+      "unknown": 0
+    },
+    {
+      "version": 15000,
+      "name": "PARADISE",
+      "action": "added",
+      "songs": 832,
+      "charts": 3328,
+      "known": 3328,
+      "unknown": 0
+    },
+    {
+      "version": 15500,
+      "name": "PARADISE LOST",
+      "action": "preserved",
+      "songs": 893,
+      "charts": 3572,
+      "known": 3572,
+      "unknown": 0
+    },
+    {
+      "version": 20000,
+      "name": "NEW",
+      "action": "enriched",
+      "songs": 1022,
+      "charts": 4102,
+      "known": 4102,
+      "unknown": 0,
+      "filledNull": 0,
+      "updatedDiff": 1,
+      "addedSongs": 0,
+      "addedCharts": 0
+    },
+    {
+      "version": 20500,
+      "name": "NEW PLUS",
+      "action": "enriched",
+      "songs": 1108,
+      "charts": 4460,
+      "known": 4460,
+      "unknown": 0,
+      "filledNull": 0,
+      "updatedDiff": 1,
+      "addedSongs": 0,
+      "addedCharts": 0
+    },
+    {
+      "version": 21000,
+      "name": "SUN",
+      "action": "preserved",
+      "songs": 1207,
+      "charts": 4868,
+      "known": 4868,
+      "unknown": 0
+    },
+    {
+      "version": 21500,
+      "name": "SUN PLUS",
+      "action": "preserved",
+      "songs": 1281,
+      "charts": 5173,
+      "known": 5173,
+      "unknown": 0
+    },
+    {
+      "version": 22000,
+      "name": "LUMINOUS",
+      "action": "enriched",
+      "songs": 1421,
+      "charts": 5478,
+      "known": 5478,
+      "unknown": 0,
+      "filledNull": 0,
+      "updatedDiff": 1,
+      "addedSongs": 120,
+      "addedCharts": 485
+    },
+    {
+      "version": 22500,
+      "name": "LUMINOUS PLUS",
+      "action": "enriched",
+      "songs": 1392,
+      "charts": 5634,
+      "known": 5634,
+      "unknown": 0,
+      "filledNull": 0,
+      "updatedDiff": 1,
+      "addedSongs": 0,
+      "addedCharts": 0
+    },
+    {
+      "version": 23000,
+      "name": "VERSE",
+      "action": "enriched",
+      "songs": 1561,
+      "charts": 6017,
+      "known": 6017,
+      "unknown": 0,
+      "filledNull": 0,
+      "updatedDiff": 0,
+      "addedSongs": 97,
+      "addedCharts": 393
+    },
+    {
+      "version": 24000,
+      "name": "X-VERSE",
+      "action": "preserved",
+      "songs": 1546,
+      "charts": 6280,
+      "known": 6280,
+      "unknown": 0
+    },
+    {
+      "version": 24500,
+      "name": "X-VERSE-X",
+      "action": "enriched",
+      "songs": 1632,
+      "charts": 6634,
+      "known": 6634,
+      "unknown": 0,
+      "filledNull": 0,
+      "updatedDiff": 0,
+      "addedSongs": 3,
+      "addedCharts": 14
+    },
+    {
+      "version": 25000,
+      "name": "MATE",
+      "action": "preserved",
+      "songs": 1711,
+      "charts": 6958,
+      "known": 6955,
+      "unknown": 3
+    }
+  ]
+}

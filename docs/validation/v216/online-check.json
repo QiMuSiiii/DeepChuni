@@ -1,0 +1,109 @@
+{
+  "checkedAt": "2026-12-04T13:55:11.185Z",
+  "version": "v216",
+  "workerVersionId": "01945a86-e52d-4600-8810-7e426af45e3f",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "buildVersion": "v216",
+      "appRevision": "65e9dfed31199a6e",
+      "healthzStatus": 200,
+      "constantHistory88Exp": {
+        "status": 200,
+        "seriesLen": 22,
+        "oldEraLen": 12,
+        "newEraLen": 10,
+        "totalRecords": 22,
+        "oriConst": 10,
+        "paraConst": 10.7
+      },
+      "originCatalog": {
+        "status": 200,
+        "songs": 126,
+        "unknown": 0
+      },
+      "paradiseCatalog": {
+        "status": 200,
+        "songs": 832,
+        "unknown": 0
+      },
+      "avatars": {
+        "status": 200,
+        "total": 3195,
+        "fullBodyCount": 3195,
+        "hddFullBodyCount": 2523,
+        "headshotOnlyCount": 0
+      },
+      "character81Full": {
+        "status": 200,
+        "contentType": "image/webp",
+        "bytes": 328876,
+        "isWebP": true
+      },
+      "character81Head": {
+        "status": 200,
+        "contentType": "image/png",
+        "framing": "headshot",
+        "bytes": 29272,
+        "width": 128
+      },
+      "mascot18590Full": {
+        "status": 200,
+        "contentType": "image/webp",
+        "bytes": 32572,
+        "isWebP": true
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "buildVersion": "v216",
+      "appRevision": "65e9dfed31199a6e",
+      "healthzStatus": 200,
+      "constantHistory88Exp": {
+        "status": 200,
+        "seriesLen": 22,
+        "oldEraLen": 12,
+        "newEraLen": 10,
+        "totalRecords": 22,
+        "oriConst": 10,
+        "paraConst": 10.7
+      },
+      "originCatalog": {
+        "status": 200,
+        "songs": 126,
+        "unknown": 0
+      },
+      "paradiseCatalog": {
+        "status": 200,
+        "songs": 832,
+        "unknown": 0
+      },
+      "avatars": {
+        "status": 200,
+        "total": 3195,
+        "fullBodyCount": 3195,
+        "hddFullBodyCount": 2523,
+        "headshotOnlyCount": 0
+      },
+      "character81Full": {
+        "status": 200,
+        "contentType": "image/webp",
+        "bytes": 328876,
+        "isWebP": true
+      },
+      "character81Head": {
+        "status": 200,
+        "contentType": "image/png",
+        "framing": "headshot",
+        "bytes": 29272,
+        "width": 128
+      },
+      "mascot18590Full": {
+        "status": 200,
+        "contentType": "image/webp",
+        "bytes": 32572,
+        "isWebP": true
+      }
+    }
+  }
+}

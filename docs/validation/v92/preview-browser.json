@@ -1,0 +1,108 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "previews": [
+    {
+      "id": "sample-rainbow",
+      "name": "演示 · 虹光企鹅",
+      "rating": 17.3716,
+      "actualRating": 17.3716,
+      "board": "rainbow",
+      "shownRating": "17.37",
+      "description": "全曲 SSS",
+      "selectedBoard": "rainbow",
+      "label": "虹底",
+      "switchMs": 142
+    },
+    {
+      "id": "sample-platina",
+      "name": "演示 · 白金旅人",
+      "rating": 17.3052,
+      "actualRating": 17.3052,
+      "board": "platina",
+      "shownRating": "17.30",
+      "description": "全曲 SS",
+      "selectedBoard": "platina",
+      "label": "白金底",
+      "switchMs": 123
+    },
+    {
+      "id": "sample-gold",
+      "name": "演示 · 黄金巡回",
+      "rating": 17.1114,
+      "actualRating": 17.1114,
+      "board": "gold",
+      "shownRating": "17.11",
+      "description": "全曲 S+",
+      "selectedBoard": "gold",
+      "label": "金底",
+      "switchMs": 120
+    },
+    {
+      "id": "sample-silver",
+      "name": "演示 · 蓝海清单",
+      "rating": 16.8194,
+      "actualRating": 16.8194,
+      "board": "silver",
+      "shownRating": "16.81",
+      "description": "全曲 S",
+      "selectedBoard": "silver",
+      "label": "银底",
+      "switchMs": 122
+    },
+    {
+      "id": "sample-extreme92",
+      "name": "演示 · 虹极进阶",
+      "rating": 17.1006,
+      "actualRating": 17.1006,
+      "board": "normal",
+      "shownRating": "17.10",
+      "description": "高难度推进",
+      "selectedBoard": "none",
+      "label": "无底板虹极",
+      "switchMs": 273
+    },
+    {
+      "id": "sample-entry92",
+      "name": "演示 · 初入彩虹",
+      "rating": 16.0002,
+      "actualRating": 16.0002,
+      "board": "normal",
+      "shownRating": "16.00",
+      "description": "刚到 16.00",
+      "selectedBoard": "none",
+      "label": "无底板刚上虹玩家",
+      "switchMs": 235
+    },
+    {
+      "id": "sample-15892",
+      "name": "演示 · 稳步前行",
+      "rating": 15.8002,
+      "actualRating": 15.8002,
+      "board": "normal",
+      "shownRating": "15.80",
+      "description": "Rating 15.80",
+      "selectedBoard": "none",
+      "label": "15.8玩家",
+      "switchMs": 234
+    },
+    {
+      "id": "theory-versex",
+      "name": "演示 · 全理论值",
+      "rating": 17.376,
+      "actualRating": 17.376,
+      "board": "rainbow",
+      "shownRating": "17.37",
+      "description": "全谱理论值",
+      "selectedBoard": "rainbow",
+      "label": "全理论值",
+      "switchMs": 202
+    }
+  ],
+  "errors": [],
+  "reloadRestoresSelection": true,
+  "otherPreferencesPreserved": true,
+  "signedOutDefaultsToRainbow": true,
+  "brandingUpdated": true,
+  "noDataMutations": true
+}

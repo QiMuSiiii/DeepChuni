@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "releaseId": "5f6a239f-550e-47a7-a858-9ae1d5c8c300",
+  "rollbackVersionId": "12ae4419-b2f6-499f-935b-c8f71adb7ab1",
+  "hosts": [
+    {
+      "origin": "https://deepchuni.xyz",
+      "build": {
+        "version": "v131",
+        "date": "2026-11-23",
+        "baseline": "v130",
+        "appRevision": "35388aba419adfad",
+        "cssRevision": "dc15ad0435290784",
+        "interfaceRevision": "9b5d90036afd2481"
+      },
+      "assetFingerprintsVerified": true
+    },
+    {
+      "origin": "https://deepchuni.qimusi.workers.dev",
+      "build": {
+        "version": "v131",
+        "date": "2026-11-23",
+        "baseline": "v130",
+        "appRevision": "35388aba419adfad",
+        "cssRevision": "dc15ad0435290784",
+        "interfaceRevision": "9b5d90036afd2481"
+      },
+      "assetFingerprintsVerified": true
+    }
+  ],
+  "checkedAt": "2026-11-23T09:13:21.077Z",
+  "characterLeaderboard": {
+    "totalEligible": 495,
+    "visibleRows": 100,
+    "equippedPortraits": 100,
+    "refreshedAt": 1795425200921,
+    "cacheHit": "build"
+  }
+}

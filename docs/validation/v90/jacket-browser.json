@@ -1,0 +1,496 @@
+{
+  "fixtureOnly": true,
+  "layouts": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "contrast": 8.535693428501485,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(96, 64, 111)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 296,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "contrast": 8.535693428501485,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(96, 64, 111)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 336,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "contrast": 8.535693428501485,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(96, 64, 111)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 366,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "contrast": 8.535693428501485,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(96, 64, 111)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 406,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "contrast": 8.535693428501485,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(96, 64, 111)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 258,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "contrast": 8.535693428501485,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(96, 64, 111)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 372,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "contrast": 7.588342046310564,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(102, 81, 36)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 296,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "contrast": 7.588342046310564,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(102, 81, 36)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 336,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "contrast": 7.588342046310564,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(102, 81, 36)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 366,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "contrast": 7.588342046310564,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(102, 81, 36)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 406,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "contrast": 7.588342046310564,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(102, 81, 36)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 258,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "contrast": 7.588342046310564,
+      "overflow": 0,
+      "ancestors": [
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        },
+        {
+          "opacity": 1,
+          "filter": "none"
+        }
+      ],
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(102, 81, 36)",
+      "fontWeight": "800",
+      "tagWidth": 146.234375,
+      "cardWidth": 372,
+      "tagFits": true,
+      "contentOpacity": 0.74,
+      "jacketReady": true
+    }
+  ],
+  "errors": [],
+  "images": [
+    {
+      "url": "/jacket/982",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/1086",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2652",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2802",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/618",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2241",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2240",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2279",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2339",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2475",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2582",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2838",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2846",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/407",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/464",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/972",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2140",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2233",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2340",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2407",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2579",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2648",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2739",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/2768",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    },
+    {
+      "url": "/jacket/3",
+      "status": 200,
+      "type": "image/webp",
+      "source": "bundled"
+    }
+  ],
+  "originCalls": 0,
+  "status": "PASS"
+}

@@ -1,0 +1,1746 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepChuni 底板视觉重构设计工作台 · 白金底专项与全5档备选方案</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  --bg-page: linear-gradient(155deg, #eef6ff 0%, #f8f4ff 48%, #f0fdf9 100%);
+  --bg-panel: rgba(255, 255, 255, 0.86);
+  --bg-panel-solid: #ffffff;
+  --ink: #182032;
+  --ink-sub: #54627a;
+  --line: rgba(148, 163, 184, 0.28);
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.12);
+  --shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 12px 32px rgba(15, 23, 42, 0.10);
+  --card-w: 600px;
+}
+body[data-env="mate"] {
+  --bg-page: linear-gradient(155deg, #fffbeb 0%, #fef3c7 52%, #fff7ed 100%);
+  --bg-panel: rgba(255, 252, 240, 0.88);
+  --bg-panel-solid: #fffdf5;
+  --ink: #3b2308;
+  --ink-sub: #7c5622;
+  --line: rgba(217, 152, 42, 0.28);
+  --accent: #d97706;
+  --accent-soft: rgba(217, 119, 6, 0.13);
+}
+body[data-env="paradiselost"] {
+  --bg-page: radial-gradient(circle at 18% 12%, #172742 0%, #0d1422 52%, #080d17 100%);
+  --bg-panel: rgba(18, 26, 42, 0.86);
+  --bg-panel-solid: #131c2e;
+  --ink: #eff7fa;
+  --ink-sub: #94aec2;
+  --line: rgba(72, 214, 172, 0.22);
+  --accent: #34f5b5;
+  --accent-soft: rgba(52, 245, 181, 0.14);
+}
+body[data-env="origin"] {
+  --bg-page: radial-gradient(circle at 20% 10%, #3a1220 0%, #1c0911 54%, #100509 100%);
+  --bg-panel: rgba(34, 12, 21, 0.86);
+  --bg-panel-solid: #240c16;
+  --ink: #fdf5e8;
+  --ink-sub: #d3b8a2;
+  --line: rgba(250, 204, 21, 0.24);
+  --accent: #facc15;
+  --accent-soft: rgba(250, 204, 21, 0.14);
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-page);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: "Segoe UI", "Noto Sans SC", "PingFang SC", -apple-system, sans-serif;
+  line-height: 1.45;
+}
+body[data-env="xvx"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: url('./assets/xvx-background.webp') center/cover no-repeat;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Top Studio Header */
+.studio-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.studio-bar-inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 10px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand img {
+  height: 30px;
+  width: auto;
+  object-fit: contain;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.brand .badge {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.seg-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--line);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.seg-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-sub);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 750;
+  padding: 5px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s, color 0.16s, box-shadow 0.16s;
+}
+.seg-btn:hover { color: var(--ink); }
+.seg-btn.active {
+  background: var(--bg-panel-solid);
+  color: var(--accent);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+.ctrl-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ctrl-lbl {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-sub);
+  white-space: nowrap;
+}
+
+/* Main Workspace */
+.studio-main {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 18px 18px 64px;
+}
+.intro-banner {
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.intro-banner h2 {
+  margin: 0 0 3px;
+  font-size: 15.5px;
+  font-weight: 900;
+}
+.intro-banner p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-sub);
+}
+.scheme-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.scheme-pill {
+  border: 1.5px solid var(--line);
+  background: var(--bg-panel);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 8px 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.scheme-pill:hover { transform: translateY(-1px); }
+.scheme-pill.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-sm);
+}
+.scheme-pill b { display: block; font-size: 13.5px; font-weight: 900; }
+.scheme-pill small { display: block; font-size: 11.5px; color: var(--ink-sub); margin-top: 2px; }
+
+/* Grids */
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 1080px) {
+  .grid-2 { grid-template-columns: 1fr; }
+}
+.showcase-wrap {
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  box-shadow: var(--shadow-sm);
+}
+.showcase-wrap.is-baseline {
+  border-style: dashed;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+.showcase-wrap.is-picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow-md);
+}
+.showcase-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.showcase-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.showcase-title h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tag {
+  font-size: 11px;
+  font-weight: 850;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tag-rec { background: linear-gradient(135deg, #0284c7, #6366f1); color: #fff; }
+.tag-old { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+.tag-alt { background: var(--accent-soft); color: var(--accent); }
+body[data-env="paradiselost"] .tag-old,
+body[data-env="origin"] .tag-old { color: #fca5a5; }
+
+.pick-btn {
+  border: 1px solid var(--line);
+  background: var(--bg-panel-solid);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pick-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+body[data-env="paradiselost"] .pick-btn.active,
+body[data-env="origin"] .pick-btn.active {
+  color: #0b1220;
+}
+
+.card-stage {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.card-stage-inner {
+  width: 100%;
+  max-width: var(--card-w);
+  transition: max-width 0.2s ease;
+}
+body[data-vp="mobile"] { --card-w: 368px; }
+
+.swatch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--ink-sub);
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+.swatches {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  display: inline-block;
+}
+.note-line {
+  font-size: 12px;
+  color: var(--ink-sub);
+  margin: 0;
+}
+
+/* =========================================================================
+   AUTHENTIC DEEPCHUNI PROFILE CARD ARCHITECTURE
+   ========================================================================= */
+.dc-board {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 16px;
+  padding: 13px 18px 12px;
+  border: 1.5px solid var(--b-edge, #cbd5e1);
+  background: var(--b-bg, #ffffff);
+  color: var(--b-ink, #1e293b);
+  box-shadow: var(--b-shadow, 0 10px 26px rgba(15, 23, 42, 0.12));
+  transition: transform 0.18s ease;
+}
+body[data-vp="mobile"] .dc-board {
+  padding: 11px 12px 10px;
+}
+.dc-board > * {
+  position: relative;
+  z-index: 3;
+}
+
+/* Layer 1: Micro-texture / Diagonal Facets / Arcade Grid */
+.dc-board .fx-tex {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--b-tex, none);
+  opacity: var(--b-tex-op, 1);
+}
+/* Layer 2: Moving Prism Light Blade */
+.dc-board .fx-blade {
+  position: absolute;
+  inset: -40% -85%;
+  z-index: 2;
+  pointer-events: none;
+  background: var(--b-blade, none);
+  will-change: transform, opacity;
+  animation: boardBladeSweep var(--b-speed, 4.2s) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+/* Layer 3: Sparkle Stars / Inner Bezel */
+.dc-board .fx-sparkle {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image: var(--b-sparkle, none);
+  opacity: var(--b-sparkle-op, 0.72);
+  animation: sparklePulse 2.8s ease-in-out infinite alternate;
+}
+/* Layer 4: Orbital Metallic Rim */
+.dc-board .fx-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  opacity: var(--b-rim-op, 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  overflow: hidden;
+}
+.dc-board .fx-rim::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240%;
+  aspect-ratio: 1;
+  background: var(--b-rim-grad, none);
+  transform: translate(-50%, -50%) rotate(0deg);
+  animation: rimSpin 7.5s linear infinite;
+}
+/* Layer 5: Optional Double Inner Frame (Royal Atelier / Arcade Corners) */
+.dc-board .fx-frame {
+  position: absolute;
+  inset: var(--b-frame-inset, 4px);
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 12px;
+  border: var(--b-frame-border, none);
+  box-shadow: var(--b-frame-shadow, none);
+}
+
+@keyframes boardBladeSweep {
+  0% { transform: translate3d(-42%, 0, 0); opacity: 0.0; }
+  12% { opacity: 0.95; }
+  58% { transform: translate3d(26%, 0, 0); opacity: 0.95; }
+  76% { transform: translate3d(38%, 0, 0); opacity: 0.0; }
+  100% { transform: translate3d(-42%, 0, 0); opacity: 0.0; }
+}
+@keyframes sparklePulse {
+  0% { opacity: 0.35; }
+  50% { opacity: 0.95; }
+  100% { opacity: 0.45; }
+}
+@keyframes rimSpin {
+  0% { transform: translate(-50%, -50%) rotate(0deg); }
+  100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+body[data-motion="off"] .dc-board .fx-blade,
+body[data-motion="off"] .dc-board .fx-sparkle,
+body[data-motion="off"] .dc-board .fx-rim::before {
+  animation: none !important;
+}
+body[data-motion="off"] .dc-board .fx-blade {
+  transform: translate3d(-10%, 0, 0);
+  opacity: 0.48;
+}
+
+/* Profile Card Internals (Matches DeepChuni v170 exactly) */
+.dc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--b-muted, #475569);
+  margin-bottom: 7px;
+}
+.dc-top-pill {
+  background: var(--b-pill-bg, rgba(255, 255, 255, 0.85));
+  border: 1px solid var(--b-pill-bd, rgba(255, 255, 255, 0.95));
+  color: var(--b-ink, #1e293b);
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 850;
+}
+
+/* Authentic v170 Trophy Plates inside card */
+.dc-trophy-row {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.dc-trophy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: min(82%, 370px);
+  max-width: 96%;
+  min-height: 36px;
+  padding: 4px 20px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-trophy.t-normal {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  color: #18181b;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, 0.08);
+}
+.dc-trophy.t-silver {
+  background: linear-gradient(108deg, #e8f8ff 0%, #8cdfff 26%, #ffffff 48%, #59c0f9 72%, #d8f4ff 100%);
+  border: 1.5px solid #0284c7;
+  color: #09223b;
+}
+.dc-trophy.t-gold {
+  background: linear-gradient(108deg, #fff696 0%, #ffcb14 26%, #fff58f 48%, #eb8a00 72%, #ffea66 100%);
+  border: 1.5px solid #b45309;
+  color: #361800;
+}
+.dc-trophy.t-platina {
+  background: linear-gradient(108deg, #fff7c2 0%, #f5cb5c 20%, #ffffff 42%, #d6a434 62%, #ffef9f 80%, #bdeeff 100%);
+  border: 1.5px solid #967012;
+  color: #2b1a01;
+}
+.dc-trophy.t-ultima {
+  background:
+    linear-gradient(124deg, #18141d 0px, #372d3d 8px, #151119 11px, #b61646 11.5px, #ea2b62 17px, #ff7aa2 23px, #cd1a4f 29px, #f2386c 35px, #ff9ab8 38px, transparent 39px),
+    linear-gradient(304deg, #18141d 0px, #372d3d 8px, #151119 11px, #b61646 11.5px, #ea2b62 17px, #ff7aa2 23px, #cd1a4f 29px, #f2386c 35px, #ff9ab8 38px, transparent 39px),
+    linear-gradient(180deg, #ffffff 0%, #fffef8 58%, #f7eac0 84%, #ead492 100%);
+  border: 2px solid #2b242e;
+  color: #111116;
+  padding: 4px 40px;
+}
+.dc-trophy.t-rainbow {
+  background: linear-gradient(100deg, #ff6db5 0%, #ffb057 18%, #fff06b 36%, #52f2ba 54%, #5ccfff 74%, #b380ff 90%, #ff7ec2 100%);
+  border: 1.5px solid #8b2ce2;
+  color: #190a38;
+}
+
+/* Inner Player Info Glass Slab */
+.dc-player-slab {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: var(--b-slab-bg, rgba(255, 255, 255, 0.88));
+  border: 1px solid var(--b-slab-bd, rgba(255, 255, 255, 0.96));
+  box-shadow: var(--b-slab-shadow, 0 4px 14px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff);
+  backdrop-filter: blur(8px);
+}
+body[data-vp="mobile"] .dc-player-slab {
+  gap: 9px;
+  padding: 8px 9px;
+}
+.dc-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 13px;
+  padding: 3px;
+  flex-shrink: 0;
+  background: var(--b-ava-bg, #ffffff);
+  border: 1.5px solid var(--b-ava-bd, rgba(255, 255, 255, 0.95));
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+body[data-vp="mobile"] .dc-avatar { width: 58px; height: 58px; }
+.dc-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 9px;
+  display: block;
+}
+.dc-identity {
+  flex: 1;
+  min-width: 0;
+}
+.dc-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.dc-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--b-ink, #182032);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body[data-vp="mobile"] .dc-name { font-size: 16.5px; }
+.dc-class {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #1e1b4b, #4c1d95);
+  color: #fef08a;
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dc-meta {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--b-muted, #475569);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc-rating {
+  text-align: right;
+  flex-shrink: 0;
+}
+.dc-rating small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--b-muted, #475569);
+}
+.dc-rating b {
+  display: block;
+  font-size: 34px;
+  font-weight: 950;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+body[data-vp="mobile"] .dc-rating b { font-size: 26px; }
+
+/* Authentic CHUNITHM Rating Tones */
+.rt-silver { color: #0284c7; }
+.rt-gold { color: #c27803; }
+.rt-platina {
+  background: linear-gradient(180deg, #64748b 0%, #c08c18 52%, #0284c7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.rt-rainbow {
+  background: linear-gradient(95deg, #ec4899 0%, #f59e0b 28%, #10b981 56%, #0284c7 80%, #8b5cf6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Bottom OP + Actions Strip */
+.dc-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid var(--b-div, rgba(255, 255, 255, 0.65));
+}
+.dc-op-block small {
+  display: block;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  color: var(--b-muted, #475569);
+}
+.dc-op-val {
+  font-size: 26px;
+  font-weight: 950;
+  line-height: 1.05;
+  color: var(--b-ink, #182032);
+  font-variant-numeric: tabular-nums;
+}
+body[data-vp="mobile"] .dc-op-val { font-size: 21px; }
+.dc-op-val span {
+  font-size: 13px;
+  font-weight: 850;
+  margin-left: 5px;
+  color: var(--b-accent, #0284c7);
+}
+.dc-actions {
+  display: flex;
+  gap: 6px;
+}
+.dc-btn {
+  border: 1px solid var(--b-btn-bd, rgba(255, 255, 255, 0.92));
+  background: var(--b-btn-bg, rgba(255, 255, 255, 0.88));
+  color: var(--b-ink, #182032);
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.dc-btn.primary {
+  background: var(--b-btn-pri-bg, #1e293b);
+  border-color: var(--b-btn-pri-bd, #1e293b);
+  color: var(--b-btn-pri-ink, #ffffff);
+}
+
+/* =========================================================================
+   BASELINE (CURRENT LIVE v170) — SO YOU CAN SEE THE MUDDY PLATINA PROBLEM!
+   ========================================================================= */
+.dc-board.s-baseline.t-none {
+  --b-bg: linear-gradient(120deg, #eef2f7, #fafcff);
+  --b-edge: #bdc7d3;
+  --b-ink: #344051; --b-muted: #4d5c70; --b-accent: #526278;
+  --b-blade: linear-gradient(116deg, rgba(125,144,166,0.16) 0%, rgba(125,144,166,0.16) 48%, rgba(255,255,255,0.95) 50%, rgba(255,255,255,0.22) 52%, rgba(255,255,255,0.22) 100%);
+  --b-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 8px 24px rgba(49, 66, 94, 0.12);
+}
+.dc-board.s-baseline.t-silver {
+  --b-bg: linear-gradient(125deg, #aae7f0 0%, #82d3e9 30%, #7ecff5 60%, #a4eaf3 85%, #d8f7fc 100%);
+  --b-edge: #63adc5;
+  --b-ink: #123d52; --b-muted: #294e63; --b-accent: #185b79;
+  --b-blade: linear-gradient(116deg, rgba(25,90,120,0.32) 0%, rgba(25,90,120,0.32) 48%, rgba(255,255,255,0.98) 50%, rgba(255,255,255,0.3) 52%, rgba(255,255,255,0.3) 100%);
+  --b-shadow: inset 0 1px 0 #ffffffb3, 0 10px 28px rgba(90, 180, 210, 0.36);
+}
+.dc-board.s-baseline.t-gold {
+  --b-bg: linear-gradient(125deg, #ffd43f 0%, #ffc820 28%, #ffeb60 55%, #ffe14d 78%, #fff59a 100%);
+  --b-edge: #f6c018;
+  --b-ink: #513708; --b-muted: #654915; --b-accent: #745008;
+  --b-blade: linear-gradient(116deg, rgba(160,110,0,0.34) 0%, rgba(160,110,0,0.34) 48%, rgba(255,255,255,0.98) 50%, rgba(255,255,255,0.28) 52%, rgba(255,255,255,0.28) 100%);
+  --b-shadow: inset 0 1px 0 #ffffffb3, 0 10px 28px rgba(255, 190, 0, 0.34);
+}
+.dc-board.s-baseline.t-platina {
+  /* Exact current muddy tan/brown-shadow Platina */
+  --b-bg: linear-gradient(125deg, #f7cb85 0%, #fae2b8 26%, #fff2d6 50%, #fffde8 76%, #fffcf5 100%);
+  --b-edge: #d4be88;
+  --b-ink: #4f3f27; --b-muted: #6b5940; --b-accent: #77603b;
+  --b-blade: linear-gradient(116deg, rgba(145,110,55,0.30) 0%, rgba(145,110,55,0.30) 48%, rgba(255,255,255,0.98) 50%, rgba(255,255,255,0.30) 52%, rgba(255,255,255,0.30) 100%);
+  --b-shadow: inset 0 1px 0 #ffffffb3, 0 10px 28px rgba(220, 190, 140, 0.35);
+}
+.dc-board.s-baseline.t-rainbow {
+  --b-bg: linear-gradient(125deg, #f4b4fb 0%, #d2bcfb 20%, #9be4fa 45%, #7eefbb 70%, #f6f09e 90%, #f9c2d8 100%);
+  --b-edge: #b7a9e6;
+  --b-ink: #2b2344; --b-muted: #484469; --b-accent: #4a3f7f;
+  --b-blade: linear-gradient(116deg, rgba(85,45,140,0.30) 0%, rgba(85,45,140,0.30) 48%, rgba(255,255,255,0.98) 50%, rgba(255,255,255,0.35) 52%, rgba(255,255,255,0.35) 100%);
+  --b-shadow: inset 0 1px 0 #ffffffb3, 0 10px 30px rgba(180, 140, 240, 0.38);
+}
+
+/* =========================================================================
+   SCHEME A · 「晶曜冰铂」Crystal Prism (Recommended · Ultra-Bright Faceted Gem)
+   ========================================================================= */
+.dc-board.s-A.t-none {
+  --b-bg: linear-gradient(135deg, #ffffff 0%, #f5f8fd 55%, #ebf1fa 100%);
+  --b-edge: #cbd5e1;
+  --b-ink: #1e293b; --b-muted: #52627a; --b-accent: #0284c7;
+  --b-tex: linear-gradient(122deg, rgba(255,255,255,0.85) 0% 34%, transparent 34.5% 68%, rgba(148,163,184,0.08) 68.5% 100%);
+  --b-blade: linear-gradient(114deg, transparent 36%, rgba(255,255,255,0.7) 48%, rgba(186,230,253,0.35) 51%, transparent 57%);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 10px 26px -6px rgba(30, 41, 59, 0.14);
+  --b-slab-bg: rgba(255, 255, 255, 0.94);
+  --b-btn-pri-bg: #1e293b; --b-btn-pri-bd: #1e293b;
+}
+.dc-board.s-A.t-silver {
+  --b-bg:
+    radial-gradient(ellipse at 14% 10%, rgba(255,255,255,0.96), transparent 52%),
+    radial-gradient(ellipse at 88% 85%, rgba(125,211,252,0.55), transparent 56%),
+    linear-gradient(128deg, #f3fbff 0%, #d4effd 26%, #ffffff 48%, #a6dcf8 74%, #e5f6ff 100%);
+  --b-edge: #60b5de;
+  --b-ink: #0f334a; --b-muted: #24516b; --b-accent: #0284c7;
+  --b-tex: linear-gradient(118deg, transparent 0% 24%, rgba(255,255,255,0.56) 24.3% 35%, transparent 35.3% 71%, rgba(255,255,255,0.44) 71.3% 78%, transparent 78.3%);
+  --b-blade: linear-gradient(114deg, transparent 35%, rgba(125,211,252,0.42) 45%, rgba(255,255,255,0.98) 49%, rgba(186,230,253,0.48) 53%, transparent 59%);
+  --b-sparkle:
+    radial-gradient(2px 2px at 14% 22%, #fff 60%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 84% 18%, #fff 60%, transparent 100%),
+    radial-gradient(2px 2px at 76% 78%, #e0f2fe 60%, transparent 100%);
+  --b-rim-op: 0.9;
+  --b-rim-grad: conic-gradient(from 0deg, #ffffff 0deg, #38bdf8 90deg, #ffffff 180deg, #7dd3fc 270deg, #ffffff 360deg);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 12px 30px -6px rgba(14, 165, 233, 0.30), 0 0 22px rgba(186, 230, 253, 0.55);
+  --b-btn-pri-bg: #0369a1; --b-btn-pri-bd: #0369a1;
+}
+.dc-board.s-A.t-gold {
+  --b-bg:
+    radial-gradient(ellipse at 16% 10%, rgba(255,255,255,0.92), transparent 48%),
+    radial-gradient(ellipse at 86% 86%, rgba(251,191,36,0.52), transparent 56%),
+    linear-gradient(128deg, #fffbe2 0%, #ffe169 26%, #fff9cc 48%, #f8c220 74%, #ffef96 100%);
+  --b-edge: #e2a40b;
+  --b-ink: #472a02; --b-muted: #70470b; --b-accent: #b45309;
+  --b-tex: linear-gradient(118deg, transparent 0% 22%, rgba(255,255,255,0.58) 22.3% 34%, transparent 34.3% 70%, rgba(255,255,255,0.44) 70.3% 78%, transparent 78.3%);
+  --b-blade: linear-gradient(114deg, transparent 35%, rgba(253,224,71,0.44) 45%, rgba(255,255,255,0.98) 49%, rgba(251,191,36,0.42) 53%, transparent 59%);
+  --b-sparkle:
+    radial-gradient(2.2px 2.2px at 18% 20%, #fff 60%, transparent 100%),
+    radial-gradient(2.6px 2.6px at 82% 24%, #fffbeb 60%, transparent 100%),
+    radial-gradient(2px 2px at 30% 82%, #fff 60%, transparent 100%);
+  --b-rim-op: 0.92;
+  --b-rim-grad: conic-gradient(from 0deg, #fffef0 0deg, #f59e0b 90deg, #fffef0 180deg, #fbbf24 270deg, #fffef0 360deg);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 12px 30px -6px rgba(217, 138, 6, 0.34), 0 0 22px rgba(254, 240, 138, 0.56);
+  --b-btn-pri-bg: #b45309; --b-btn-pri-bd: #b45309;
+}
+.dc-board.s-A.t-platina {
+  /* ★ HERO REDESIGN: Ultra-luminous Diamond-White Ice-Platinum (ZERO brown/mud!) */
+  --b-bg:
+    radial-gradient(ellipse at 14% 10%, rgba(255,255,255,1), transparent 56%),
+    radial-gradient(ellipse at 85% 15%, rgba(165,224,255,0.48), transparent 50%),
+    radial-gradient(ellipse at 82% 90%, rgba(255,236,174,0.52), transparent 54%),
+    radial-gradient(ellipse at 18% 88%, rgba(216,238,255,0.45), transparent 52%),
+    linear-gradient(126deg, #f2f9ff 0%, #ffffff 24%, #fff9e6 46%, #ffffff 66%, #e7f4ff 85%, #fffdf4 100%);
+  --b-edge: #9cc4e4;
+  --b-ink: #1b2a42; --b-muted: #445977; --b-accent: #0369a1;
+  --b-tex:
+    linear-gradient(116deg, transparent 0% 18%, rgba(255,255,255,0.92) 18.2% 30%, transparent 30.3% 62%, rgba(255,248,220,0.68) 62.2% 72%, transparent 72.3%),
+    linear-gradient(64deg, transparent 0% 72%, rgba(186,230,253,0.34) 72.3% 80%, transparent 80.3%);
+  --b-blade: linear-gradient(114deg, transparent 34%, rgba(186,230,253,0.52) 44%, rgba(255,255,255,1) 48.5%, rgba(254,240,178,0.58) 53%, transparent 60%);
+  --b-sparkle:
+    radial-gradient(2.6px 2.6px at 14% 20%, #ffffff 55%, rgba(186,230,253,0.6) 75%, transparent 100%),
+    radial-gradient(3px 3px at 84% 16%, #ffffff 55%, rgba(254,240,138,0.65) 75%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 76% 78%, #ffffff 55%, rgba(186,230,253,0.6) 75%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 26% 76%, #ffffff 55%, rgba(254,240,178,0.6) 75%, transparent 100%),
+    radial-gradient(2px 2px at 52% 12%, #ffffff 65%, transparent 100%);
+  --b-rim-op: 0.96;
+  --b-rim-grad: conic-gradient(from 0deg, #ffffff 0deg, #7dd3fc 75deg, #ffffff 150deg, #fde087 240deg, #ffffff 310deg, #bae6fd 360deg);
+  --b-frame-inset: 3px;
+  --b-frame-border: 1px solid rgba(255, 255, 255, 0.92);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 14px 34px -6px rgba(100, 158, 212, 0.30), 0 0 26px rgba(214, 240, 255, 0.72);
+  --b-slab-bg: rgba(255, 255, 255, 0.84);
+  --b-btn-pri-bg: linear-gradient(135deg, #0284c7, #2563eb); --b-btn-pri-bd: #0284c7;
+}
+.dc-board.s-A.t-rainbow {
+  --b-bg:
+    radial-gradient(ellipse at 50% 48%, rgba(255,255,255,0.72), transparent 64%),
+    radial-gradient(ellipse at 8% 12%, rgba(244,114,182,0.62), transparent 52%),
+    radial-gradient(ellipse at 92% 14%, rgba(56,189,248,0.64), transparent 52%),
+    radial-gradient(ellipse at 14% 92%, rgba(250,204,21,0.56), transparent 52%),
+    radial-gradient(ellipse at 90% 90%, rgba(52,211,153,0.58), transparent 52%),
+    linear-gradient(125deg, #ffe4f6 0%, #e5dcff 24%, #d6f4ff 50%, #d2fced 74%, #fff6cc 100%);
+  --b-edge: #a78bfa;
+  --b-ink: #1e1638; --b-muted: #463a6e; --b-accent: #7c3aed;
+  --b-tex: linear-gradient(118deg, transparent 0% 24%, rgba(255,255,255,0.68) 24.3% 35%, transparent 35.3% 69%, rgba(255,255,255,0.52) 69.3% 77%, transparent 77.3%);
+  --b-blade: linear-gradient(114deg, transparent 34%, rgba(244,114,182,0.48) 43%, rgba(255,255,255,0.98) 48.5%, rgba(56,189,248,0.52) 54%, transparent 61%);
+  --b-sparkle:
+    radial-gradient(2.5px 2.5px at 14% 22%, #fff 60%, transparent 100%),
+    radial-gradient(2.8px 2.8px at 84% 20%, #fff 60%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 78% 80%, #fff 60%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 26% 78%, #fff 60%, transparent 100%);
+  --b-rim-op: 1;
+  --b-rim-grad: conic-gradient(from 0deg, #f472b6, #facc15, #34d399, #38bdf8, #a78bfa, #f472b6);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 14px 34px -6px rgba(139, 92, 246, 0.34), 0 0 26px rgba(167, 139, 250, 0.44);
+  --b-slab-bg: rgba(255, 255, 255, 0.86);
+  --b-btn-pri-bg: linear-gradient(135deg, #7c3aed, #ec4899); --b-btn-pri-bd: #8b5cf6;
+}
+
+/* =========================================================================
+   SCHEME B · 「净白皇铂」Royal Platinum Atelier (Haute Horology / Pure Platinum)
+   ========================================================================= */
+.dc-board.s-B.t-none {
+  --b-bg: linear-gradient(180deg, #ffffff 0%, #f8f9fb 100%);
+  --b-edge: #d1d5db;
+  --b-ink: #18181b; --b-muted: #52525b; --b-accent: #3f3f46;
+  --b-frame-inset: 5px;
+  --b-frame-border: 1px solid rgba(148, 163, 184, 0.28);
+  --b-blade: linear-gradient(112deg, transparent 42%, rgba(255,255,255,0.75) 49%, transparent 56%);
+  --b-shadow: 0 8px 22px -6px rgba(15, 23, 42, 0.10);
+  --b-slab-bg: rgba(255, 255, 255, 0.96);
+  --b-btn-pri-bg: #18181b; --b-btn-pri-bd: #18181b;
+}
+.dc-board.s-B.t-silver {
+  /* True Haute Horology Brushed Sterling Silver */
+  --b-bg: linear-gradient(132deg, #ffffff 0%, #e4ecf5 26%, #f8fbff 50%, #c8d9ec 76%, #eef4fb 100%);
+  --b-edge: #8da9c8;
+  --b-ink: #16263b; --b-muted: #3c5472; --b-accent: #2563eb;
+  --b-tex: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,0.28) 8px 9px, transparent 9px 18px);
+  --b-frame-inset: 5px;
+  --b-frame-border: 1px solid rgba(255, 255, 255, 0.88);
+  --b-frame-shadow: inset 0 0 0 1px rgba(141, 169, 200, 0.32);
+  --b-blade: linear-gradient(114deg, transparent 38%, rgba(255,255,255,0.94) 49%, rgba(191,219,254,0.4) 53%, transparent 59%);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 12px 28px -8px rgba(71, 107, 148, 0.28);
+  --b-btn-pri-bg: #1e40af; --b-btn-pri-bd: #1e40af;
+}
+.dc-board.s-B.t-gold {
+  --b-bg: linear-gradient(132deg, #fffef4 0%, #fae392 26%, #fff9db 50%, #ecc34c 76%, #fff3c0 100%);
+  --b-edge: #c99824;
+  --b-ink: #3c2404; --b-muted: #6e4a12; --b-accent: #a16207;
+  --b-tex: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,0.26) 8px 9px, transparent 9px 18px);
+  --b-frame-inset: 5px;
+  --b-frame-border: 1px solid rgba(255, 255, 255, 0.85);
+  --b-frame-shadow: inset 0 0 0 1px rgba(201, 152, 36, 0.34);
+  --b-blade: linear-gradient(114deg, transparent 38%, rgba(255,255,255,0.95) 49%, rgba(253,224,71,0.42) 53%, transparent 59%);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 12px 28px -8px rgba(180, 126, 16, 0.30);
+  --b-btn-pri-bg: #92400e; --b-btn-pri-bd: #92400e;
+}
+.dc-board.s-B.t-platina {
+  /* ★ Pure Cool White-Platinum (Zero yellow-brown! Crisp snow-platinum + delicate ice-silver guilloché) */
+  --b-bg:
+    radial-gradient(ellipse at 25% 0%, rgba(255,255,255,1), transparent 62%),
+    radial-gradient(ellipse at 85% 100%, rgba(219,234,254,0.58), transparent 55%),
+    linear-gradient(132deg, #ffffff 0%, #f1f6fd 26%, #ffffff 50%, #e4eefb 74%, #fafcff 100%);
+  --b-edge: #9eb6d4;
+  --b-ink: #0f1c2e; --b-muted: #405572; --b-accent: #1d4ed8;
+  --b-tex:
+    repeating-linear-gradient(45deg, transparent 0 11px, rgba(148,176,214,0.11) 11px 12px),
+    repeating-linear-gradient(-45deg, transparent 0 11px, rgba(255,255,255,0.72) 11px 12px);
+  --b-frame-inset: 5px;
+  --b-frame-border: 1.5px solid #ffffff;
+  --b-frame-shadow: 0 0 0 1px rgba(158, 182, 212, 0.55), inset 0 0 0 1px rgba(203, 213, 225, 0.50);
+  --b-blade: linear-gradient(114deg, transparent 35%, rgba(219,234,254,0.52) 45%, rgba(255,255,255,1) 49%, rgba(254,243,199,0.44) 53%, transparent 59%);
+  --b-sparkle:
+    radial-gradient(2.6px 2.6px at 12% 18%, #ffffff 60%, rgba(147,197,253,0.6) 80%, transparent 100%),
+    radial-gradient(2.6px 2.6px at 88% 18%, #ffffff 60%, rgba(253,230,138,0.6) 80%, transparent 100%),
+    radial-gradient(2.4px 2.4px at 86% 84%, #ffffff 60%, rgba(147,197,253,0.6) 80%, transparent 100%);
+  --b-rim-op: 0.92;
+  --b-rim-grad: conic-gradient(from 0deg, #ffffff 0deg, #93c5fd 90deg, #ffffff 180deg, #cbd5e1 270deg, #ffffff 360deg);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(78, 112, 160, 0.26), 0 0 24px rgba(226, 238, 255, 0.78);
+  --b-slab-bg: rgba(255, 255, 255, 0.88);
+  --b-btn-pri-bg: #1e293b; --b-btn-pri-bd: #1e293b;
+}
+.dc-board.s-B.t-rainbow {
+  /* Mother-of-Pearl Haute Iridescence */
+  --b-bg: linear-gradient(128deg, #fff5fc 0%, #f1e6ff 22%, #e0f5ff 46%, #dcfcef 68%, #fff7d6 86%, #ffe6f2 100%);
+  --b-edge: #b49be8;
+  --b-ink: #22173d; --b-muted: #504078; --b-accent: #7c3aed;
+  --b-tex: repeating-linear-gradient(135deg, transparent 0 9px, rgba(255,255,255,0.42) 9px 10px, transparent 10px 20px);
+  --b-frame-inset: 5px;
+  --b-frame-border: 1.5px solid rgba(255, 255, 255, 0.92);
+  --b-frame-shadow: 0 0 0 1px rgba(180, 155, 232, 0.42);
+  --b-blade: linear-gradient(114deg, transparent 34%, rgba(244,114,182,0.40) 44%, rgba(255,255,255,1) 49%, rgba(56,189,248,0.42) 54%, transparent 60%);
+  --b-rim-op: 0.95;
+  --b-rim-grad: conic-gradient(from 0deg, #f9a8d4, #fde68a, #6ee7b7, #7dd3fc, #c4b5fd, #f9a8d4);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(139, 92, 246, 0.26);
+  --b-slab-bg: rgba(255, 255, 255, 0.88);
+  --b-btn-pri-bg: #6d28d9; --b-btn-pri-bd: #6d28d9;
+}
+
+/* =========================================================================
+   SCHEME C · 「街机光翼」Arcade Cyber Holo (SEGA CHUNITHM Official Aura Wings)
+   ========================================================================= */
+.dc-board.s-C.t-none {
+  --b-bg: linear-gradient(135deg, #ffffff 0%, #f4f7fc 100%);
+  --b-edge: #94a3b8;
+  --b-ink: #1e293b; --b-muted: #475569; --b-accent: #0284c7;
+  --b-tex: linear-gradient(135deg, rgba(14,165,233,0.14) 0 14px, transparent 14.5px), linear-gradient(315deg, rgba(139,92,246,0.14) 0 14px, transparent 14.5px);
+  --b-blade: linear-gradient(114deg, transparent 40%, rgba(255,255,255,0.85) 50%, transparent 56%);
+  --b-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.14);
+}
+.dc-board.s-C.t-silver {
+  --b-bg:
+    radial-gradient(ellipse at 50% 48%, rgba(255,255,255,0.90), transparent 62%),
+    radial-gradient(ellipse at 0% 0%, rgba(56,189,248,0.62), transparent 52%),
+    radial-gradient(ellipse at 100% 100%, rgba(14,165,233,0.52), transparent 54%),
+    linear-gradient(135deg, #e0f5ff 0%, #ffffff 50%, #cceeff 100%);
+  --b-edge: #38bdf8;
+  --b-ink: #0c2e45; --b-muted: #1e5070; --b-accent: #0284c7;
+  --b-tex:
+    linear-gradient(135deg, #0284c7 0 12px, #38bdf8 12px 17px, transparent 17.5px),
+    linear-gradient(315deg, #0284c7 0 12px, #38bdf8 12px 17px, transparent 17.5px),
+    repeating-linear-gradient(120deg, transparent 0 16px, rgba(56,189,248,0.08) 16px 17px);
+  --b-blade: linear-gradient(116deg, transparent 36%, rgba(56,189,248,0.44) 46%, rgba(255,255,255,1) 49.5%, rgba(125,211,252,0.44) 53%, transparent 59%);
+  --b-rim-op: 0.96;
+  --b-rim-grad: conic-gradient(from 0deg, #0ea5e9, #ffffff, #38bdf8, #e0f2fe, #0ea5e9);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 12px 32px -6px rgba(2, 132, 199, 0.34), 0 0 22px rgba(56, 189, 248, 0.42);
+  --b-btn-pri-bg: #0284c7; --b-btn-pri-bd: #0284c7;
+}
+.dc-board.s-C.t-gold {
+  --b-bg:
+    radial-gradient(ellipse at 50% 48%, rgba(255,255,255,0.88), transparent 60%),
+    radial-gradient(ellipse at 0% 0%, rgba(251,191,36,0.70), transparent 54%),
+    radial-gradient(ellipse at 100% 100%, rgba(245,158,11,0.62), transparent 54%),
+    linear-gradient(135deg, #fff5c0 0%, #fffef4 50%, #ffe680 100%);
+  --b-edge: #f59e0b;
+  --b-ink: #452603; --b-muted: #724409; --b-accent: #b45309;
+  --b-tex:
+    linear-gradient(135deg, #d97706 0 12px, #fbbf24 12px 17px, transparent 17.5px),
+    linear-gradient(315deg, #d97706 0 12px, #fbbf24 12px 17px, transparent 17.5px),
+    repeating-linear-gradient(120deg, transparent 0 16px, rgba(245,158,11,0.09) 16px 17px);
+  --b-blade: linear-gradient(116deg, transparent 36%, rgba(251,191,36,0.48) 46%, rgba(255,255,255,1) 49.5%, rgba(254,240,138,0.52) 53%, transparent 59%);
+  --b-rim-op: 0.96;
+  --b-rim-grad: conic-gradient(from 0deg, #f59e0b, #ffffff, #fde047, #fffbeb, #f59e0b);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 12px 32px -6px rgba(217, 119, 6, 0.36), 0 0 22px rgba(251, 191, 36, 0.44);
+  --b-btn-pri-bg: #d97706; --b-btn-pri-bd: #d97706;
+}
+.dc-board.s-C.t-platina {
+  /* ★ Arcade Dual-Wing Sacred Platinum: Pure White Heart + Ice-Blue & Champagne-Gold Wings */
+  --b-bg:
+    radial-gradient(ellipse at 50% 48%, rgba(255,255,255,0.96), transparent 60%),
+    radial-gradient(ellipse at 4% 8%, rgba(125,211,252,0.58), transparent 52%),
+    radial-gradient(ellipse at 96% 92%, rgba(253,224,120,0.62), transparent 54%),
+    radial-gradient(ellipse at 94% 10%, rgba(254,240,178,0.48), transparent 46%),
+    radial-gradient(ellipse at 6% 92%, rgba(186,230,253,0.50), transparent 46%),
+    linear-gradient(135deg, #f0f9ff 0%, #ffffff 48%, #fffbe8 100%);
+  --b-edge: #7cbbe8;
+  --b-ink: #16243b; --b-muted: #3b506e; --b-accent: #0284c7;
+  --b-tex:
+    linear-gradient(135deg, #38bdf8 0 11px, #e0f2fe 11px 16px, transparent 16.5px),
+    linear-gradient(315deg, #eab308 0 11px, #fef08a 11px 16px, transparent 16.5px),
+    repeating-linear-gradient(120deg, transparent 0 18px, rgba(148,197,248,0.10) 18px 19px);
+  --b-blade: linear-gradient(116deg, transparent 34%, rgba(125,211,252,0.52) 44%, rgba(255,255,255,1) 49%, rgba(253,224,71,0.52) 54%, transparent 61%);
+  --b-sparkle:
+    radial-gradient(2.8px 2.8px at 14% 20%, #ffffff 55%, #7dd3fc 80%, transparent 100%),
+    radial-gradient(2.8px 2.8px at 86% 20%, #ffffff 55%, #fde047 80%, transparent 100%),
+    radial-gradient(2.6px 2.6px at 84% 80%, #ffffff 55%, #fde047 80%, transparent 100%),
+    radial-gradient(2.6px 2.6px at 18% 80%, #ffffff 55%, #7dd3fc 80%, transparent 100%);
+  --b-rim-op: 1;
+  --b-rim-grad: conic-gradient(from 0deg, #ffffff 0deg, #38bdf8 80deg, #ffffff 165deg, #facc15 260deg, #ffffff 360deg);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 14px 36px -6px rgba(56, 152, 224, 0.30), 0 0 26px rgba(186, 230, 253, 0.58);
+  --b-slab-bg: rgba(255, 255, 255, 0.85);
+  --b-btn-pri-bg: linear-gradient(135deg, #0284c7, #ca8a04); --b-btn-pri-bd: #0284c7;
+}
+.dc-board.s-C.t-rainbow {
+  --b-bg:
+    radial-gradient(ellipse at 50% 48%, rgba(255,255,255,0.84), transparent 58%),
+    radial-gradient(ellipse at 4% 6%, rgba(236,72,153,0.68), transparent 48%),
+    radial-gradient(ellipse at 96% 8%, rgba(56,189,248,0.68), transparent 48%),
+    radial-gradient(ellipse at 6% 94%, rgba(250,204,21,0.64), transparent 48%),
+    radial-gradient(ellipse at 94% 94%, rgba(16,185,129,0.64), transparent 48%),
+    linear-gradient(135deg, #fff0fa 0%, #ffffff 50%, #eefaff 100%);
+  --b-edge: #ec4899;
+  --b-ink: #1b1236; --b-muted: #45356e; --b-accent: #7c3aed;
+  --b-tex:
+    linear-gradient(135deg, #ec4899 0 11px, #fde047 11px 16px, transparent 16.5px),
+    linear-gradient(315deg, #0ea5e9 0 11px, #34d399 11px 16px, transparent 16.5px);
+  --b-blade: linear-gradient(116deg, transparent 34%, rgba(236,72,153,0.48) 43%, rgba(255,255,255,1) 49%, rgba(14,165,233,0.52) 55%, transparent 62%);
+  --b-rim-op: 1;
+  --b-rim-grad: conic-gradient(from 0deg, #ec4899, #facc15, #10b981, #0ea5e9, #8b5cf6, #ec4899);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 14px 36px -6px rgba(168, 85, 247, 0.36), 0 0 28px rgba(236, 72, 153, 0.34);
+  --b-slab-bg: rgba(255, 255, 255, 0.86);
+  --b-btn-pri-bg: linear-gradient(135deg, #ec4899, #6366f1); --b-btn-pri-bd: #ec4899;
+}
+
+/* =========================================================================
+   SCHEME D · 「流光月铂」Luminous Champagne Pearl (Brightened Warm Evolution)
+   ========================================================================= */
+.dc-board.s-D.t-none {
+  --b-bg: linear-gradient(135deg, #ffffff 0%, #f6f8fc 100%);
+  --b-edge: #cbd5e1;
+  --b-ink: #1e293b; --b-muted: #52627a; --b-accent: #475569;
+  --b-blade: linear-gradient(114deg, transparent 40%, rgba(255,255,255,0.8) 50%, transparent 58%);
+  --b-shadow: 0 8px 24px -6px rgba(30, 41, 59, 0.12);
+}
+.dc-board.s-D.t-silver {
+  --b-bg: linear-gradient(128deg, #fafdff 0%, #d2effd 28%, #f4fbff 52%, #a2dcf8 80%, #e4f7ff 100%);
+  --b-edge: #6eb9dc;
+  --b-ink: #10354b; --b-muted: #285670; --b-accent: #0284c7;
+  --b-blade: linear-gradient(114deg, transparent 36%, rgba(255,255,255,0.95) 49%, rgba(186,230,253,0.45) 54%, transparent 60%);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 12px 28px -6px rgba(56, 165, 214, 0.28);
+  --b-btn-pri-bg: #0284c7; --b-btn-pri-bd: #0284c7;
+}
+.dc-board.s-D.t-gold {
+  --b-bg: linear-gradient(128deg, #fffee8 0%, #ffe46e 26%, #fff9c8 50%, #ffd038 78%, #fff4ac 100%);
+  --b-edge: #e4a914;
+  --b-ink: #4a2d03; --b-muted: #70490c; --b-accent: #b45309;
+  --b-blade: linear-gradient(114deg, transparent 36%, rgba(255,255,255,0.95) 49%, rgba(254,240,138,0.48) 54%, transparent 60%);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 12px 28px -6px rgba(224, 152, 12, 0.30);
+  --b-btn-pri-bg: #b45309; --b-btn-pri-bd: #b45309;
+}
+.dc-board.s-D.t-platina {
+  /* ★ Ultra-Bright Moonlight Champagne Pearl (Keeps refined warm ivory-champagne soul, zero dim brown!) */
+  --b-bg:
+    radial-gradient(ellipse at 20% 8%, rgba(255,255,255,1), transparent 56%),
+    radial-gradient(ellipse at 86% 18%, rgba(224,242,254,0.52), transparent 50%),
+    linear-gradient(126deg, #ffffff 0%, #fffaf0 22%, #ffefc8 46%, #fffdf7 68%, #f2f8ff 86%, #fff7df 100%);
+  --b-edge: #dfc58a;
+  --b-ink: #382a14; --b-muted: #665132; --b-accent: #9a6d18;
+  --b-tex: linear-gradient(118deg, transparent 0% 24%, rgba(255,255,255,0.84) 24.4% 38%, transparent 38.4% 72%, rgba(255,255,255,0.68) 72.4% 80%, transparent 80.4%);
+  --b-blade: linear-gradient(114deg, transparent 34%, rgba(255,244,206,0.56) 44%, rgba(255,255,255,1) 49%, rgba(224,242,254,0.55) 54%, transparent 60%);
+  --b-sparkle:
+    radial-gradient(2.5px 2.5px at 16% 24%, #ffffff 60%, transparent 100%),
+    radial-gradient(2.8px 2.8px at 80% 18%, #ffffff 60%, transparent 100%),
+    radial-gradient(2.2px 2.2px at 74% 80%, #fffbeb 60%, transparent 100%);
+  --b-rim-op: 0.9;
+  --b-rim-grad: conic-gradient(from 0deg, #ffffff 0deg, #fde68a 90deg, #ffffff 180deg, #e0f2fe 270deg, #ffffff 360deg);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(206, 172, 98, 0.28), 0 0 24px rgba(255, 248, 224, 0.80);
+  --b-slab-bg: rgba(255, 255, 255, 0.86);
+  --b-btn-pri-bg: #8a6012; --b-btn-pri-bd: #8a6012;
+}
+.dc-board.s-D.t-rainbow {
+  --b-bg: linear-gradient(126deg, #ffdef9 0%, #e0d4ff 22%, #c4f0ff 46%, #befce0 70%, #fff7ba 88%, #ffdce9 100%);
+  --b-edge: #b49ef0;
+  --b-ink: #241942; --b-muted: #4b3d70; --b-accent: #7c3aed;
+  --b-blade: linear-gradient(114deg, transparent 35%, rgba(255,255,255,0.96) 49%, rgba(196,181,253,0.45) 54%, transparent 60%);
+  --b-rim-op: 0.94;
+  --b-rim-grad: conic-gradient(from 0deg, #f472b6, #fde047, #34d399, #38bdf8, #a78bfa, #f472b6);
+  --b-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(154, 122, 232, 0.30);
+  --b-slab-bg: rgba(255, 255, 255, 0.87);
+  --b-btn-pri-bg: #7c3aed; --b-btn-pri-bd: #7c3aed;
+}
+
+/* Dark theme adaptive override ONLY for `t-none` (matching DeepChuni rule: metallic boards stay luminous!) */
+body[data-env="paradiselost"] .dc-board.t-none {
+  --b-bg: linear-gradient(135deg, #1b2538 0%, #121927 100%);
+  --b-edge: rgba(52, 245, 181, 0.42);
+  --b-ink: #effaf8; --b-muted: #98b8c4; --b-accent: #34f5b5;
+  --b-slab-bg: rgba(12, 18, 30, 0.78);
+  --b-slab-bd: rgba(52, 245, 181, 0.24);
+  --b-pill-bg: rgba(15, 23, 38, 0.88);
+  --b-pill-bd: rgba(52, 245, 181, 0.32);
+  --b-btn-bg: rgba(24, 34, 52, 0.9);
+  --b-btn-bd: rgba(52, 245, 181, 0.30);
+  --b-btn-pri-bg: #34f5b5; --b-btn-pri-bd: #34f5b5; --b-btn-pri-ink: #071915;
+  --b-div: rgba(52, 245, 181, 0.22);
+}
+body[data-env="origin"] .dc-board.t-none {
+  --b-bg: linear-gradient(135deg, #2d101b 0%, #190810 100%);
+  --b-edge: rgba(250, 204, 21, 0.44);
+  --b-ink: #fdf5e8; --b-muted: #d2b69f; --b-accent: #facc15;
+  --b-slab-bg: rgba(22, 8, 14, 0.78);
+  --b-slab-bd: rgba(250, 204, 21, 0.24);
+  --b-pill-bg: rgba(30, 11, 19, 0.88);
+  --b-pill-bd: rgba(250, 204, 21, 0.34);
+  --b-btn-bg: rgba(44, 16, 28, 0.9);
+  --b-btn-bd: rgba(250, 204, 21, 0.30);
+  --b-btn-pri-bg: #facc15; --b-btn-pri-bd: #facc15; --b-btn-pri-ink: #240c04;
+  --b-div: rgba(250, 204, 21, 0.22);
+}
+
+/* =========================================================================
+   LEADERBOARD ROW STRIPS (Tab 4)
+   ========================================================================= */
+.lb-list { display: flex; flex-direction: column; gap: 10px; }
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  border: 1.5px solid var(--b-edge, #cbd5e1);
+  background: var(--b-bg, #ffffff);
+  color: var(--b-ink, #1e293b);
+  box-shadow: var(--b-shadow, 0 4px 12px rgba(15,23,42,0.08));
+  position: relative;
+  overflow: hidden;
+}
+.lb-rank {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: rgba(255,255,255,0.82); border: 1px solid rgba(255,255,255,0.95);
+  display: grid; place-items: center; font-weight: 950; font-size: 14px; color: #1e293b; flex-shrink: 0;
+}
+.lb-ava {
+  width: 42px; height: 42px; border-radius: 9px; background: #fff; padding: 2px; flex-shrink: 0; overflow: hidden;
+}
+.lb-ava img { width: 100%; height: 100%; object-fit: cover; object-position: top center; border-radius: 7px; }
+.lb-info { flex: 1; min-width: 0; }
+.lb-info b { display: block; font-size: 14.5px; font-weight: 900; }
+.lb-info small { display: block; font-size: 11.5px; color: var(--b-muted, #475569); }
+.lb-val { text-align: right; font-size: 20px; font-weight: 950; font-variant-numeric: tabular-nums; }
+.lb-val small { display: block; font-size: 11px; font-weight: 750; color: var(--b-muted, #475569); }
+
+/* Canvas Preview */
+.canvas-box {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #0f172a;
+}
+.canvas-box canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Mix & Match Dock */
+.mix-bar {
+  background: var(--bg-panel);
+  border: 1.5px solid var(--accent);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mix-code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.compare-selects {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  align-items: center;
+}
+.compare-selects select {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-panel-solid);
+  color: var(--ink);
+}
+</style>
+</head>
+<body data-env="xvx" data-vp="desktop" data-motion="on">
+<header class="studio-bar">
+  <div class="studio-bar-inner">
+    <div class="bar-row">
+      <div class="brand">
+        <img src="./assets/xvx-logo.webp" alt="DeepChuni">
+        <h1>DeepChuni 底板重构设计工作台</h1>
+        <span class="badge">白金底专项 + 全 5 档重构 · 4 套备选</span>
+      </div>
+      <div class="ctrl-cluster">
+        <span class="ctrl-lbl">背景</span>
+        <div class="seg-group" id="envGroup">
+          <button class="seg-btn active" data-env="xvx">X-VERSE-X 浅彩</button>
+          <button class="seg-btn" data-env="mate">MATE 暖金</button>
+          <button class="seg-btn" data-env="paradiselost">PARADISE LOST 暗夜</button>
+          <button class="seg-btn" data-env="origin">ORIGIN 暗红</button>
+        </div>
+        <div class="seg-group" id="vpGroup">
+          <button class="seg-btn active" data-vp="desktop">桌面端</button>
+          <button class="seg-btn" data-vp="mobile">手机 390px</button>
+        </div>
+        <div class="seg-group" id="motionGroup">
+          <button class="seg-btn active" data-motion="on">动效 ON</button>
+          <button class="seg-btn" data-motion="off">静态低耗</button>
+        </div>
+      </div>
+    </div>
+    <div class="bar-row">
+      <div class="seg-group" id="viewTabs">
+        <button class="seg-btn active" data-view="platina">★ 白金底专项横评（现状 vs 4方案）</button>
+        <button class="seg-btn" data-view="fullset">全 5 块底板完整套装</button>
+        <button class="seg-btn" data-view="compare">现状 vs 新方案 同屏对照</button>
+        <button class="seg-btn" data-view="ecosystem">排行榜 &amp; Canvas 导图联动</button>
+        <button class="seg-btn" data-view="mix">自由混搭器</button>
+      </div>
+      <span class="ctrl-lbl" id="pickStatus">已标记备选：方案 A（晶曜冰铂）</span>
+    </div>
+  </div>
+</header>
+
+<main class="studio-main" id="app"></main>
+
+<script>
+const SCHEMES = {
+  baseline: {
+    id: 'baseline',
+    name: '当前线上版（v170 现状）',
+    short: '现状',
+    tag: '对照组 · 待重构',
+    tagClass: 'tag-old',
+    summary: '现状问题：白金底偏土黄/茶褐且带 rgba(145,110,55,0.30) 暗棕斜切影，显得昏暗发闷；银底偏泳池青；金底暗部发绿；虹底偏灰粉。',
+    platinaNote: '⚠ 昏暗根源：基底 #f7cb85 + 暗棕阴影 rgba(145,110,55,0.30) 扫过全卡，明度低于金底，失去“白金”的钻白高贵感。',
+    swatches: {
+      none: ['#eef2f7', '#fafcff', '#bdc7d3'],
+      silver: ['#aae7f0', '#82d3e9', '#7ecff5', '#63adc5'],
+      gold: ['#ffd43f', '#ffc820', '#ffeb60', '#f6c018'],
+      platina: ['#f7cb85', '#fae2b8', '#d4be88', '#916e37'],
+      rainbow: ['#f4b4fb', '#d2bcfb', '#9be4fa', '#7eefbb', '#f6f09e']
+    },
+    canvas: {
+      none: ['#eef2f7', '#f8fbff', '#e7edf6', '#b8c4d4'],
+      silver: ['#aae7f0', '#82d3e9', '#7ecff5', '#52a2be'],
+      gold: ['#ffd43f', '#ffc820', '#ffeb60', '#d49a0c'],
+      platina: ['#f6c982', '#fae0b2', '#fff1d4', '#c9aa68'],
+      rainbow: ['#f4b4fb', '#9be4fa', '#7eefbb', '#a28ed8']
+    }
+  },
+  A: {
+    id: 'A',
+    name: '方案 A · 「晶曜冰铂」Crystal Prism',
+    short: '方案 A · 晶曜冰铂',
+    tag: '推荐首选',
+    tagClass: 'tag-rec',
+    summary: '92%+ 高明度钻光核 + 冰蓝/暖金双色棱镜折射 + 去脏暗影光刃 + 流动星芒边。5 档层次极其鲜明，白金底比金底更亮、更净、更具钻石级通透贵气。',
+    platinaNote: '✦ 98% 纯度钻白核 + 右上冰蓝雪光 + 右下柔香槟辉光，彻底删除茶褐阴影，光刃改为「冰蓝→纯白→淡金」三色棱镜火彩！',
+    swatches: {
+      none: ['#ffffff', '#f5f8fd', '#ebf1fa', '#cbd5e1'],
+      silver: ['#f3fbff', '#d4effd', '#ffffff', '#a6dcf8', '#60b5de'],
+      gold: ['#fffbe2', '#ffe169', '#fff9cc', '#f8c220', '#e2a40b'],
+      platina: ['#ffffff', '#e7f4ff', '#fff9e6', '#fde087', '#9cc4e4'],
+      rainbow: ['#ffe4f6', '#ffffff', '#d6f4ff', '#d2fced', '#fff6cc']
+    },
+    canvas: {
+      none: ['#ffffff', '#f5f8fd', '#ebf1fa', '#cbd5e1'],
+      silver: ['#f3fbff', '#c9ecfc', '#ffffff', '#60b5de'],
+      gold: ['#fffbe2', '#ffe169', '#f8c220', '#e2a40b'],
+      platina: ['#f0f8ff', '#ffffff', '#fff8e2', '#9cc4e4'],
+      rainbow: ['#ffe4f6', '#ffffff', '#d6f4ff', '#a78bfa']
+    }
+  },
+  B: {
+    id: 'B',
+    name: '方案 B · 「净白皇铂」Royal Platinum Atelier',
+    short: '方案 B · 净白皇铂',
+    tag: '高定珠宝冷白金',
+    tagClass: 'tag-alt',
+    summary: '高级瑞士腕表与王室徽章美学：交叉拉丝金属底纹（Guilloché）+ 双层精致内框描线。白金底采用纯正「冷雪白铂银」，完全脱离黄调，冷冽圣洁。',
+    platinaNote: '✦ 真正意义上的冷白金（Platinum）：纯雪白到极淡冰银底色 + 45° 细拉丝纹理 + 双层白铂内框，高级克制、零泥浊。',
+    swatches: {
+      none: ['#ffffff', '#f8f9fb', '#d1d5db'],
+      silver: ['#ffffff', '#e4ecf5', '#c8d9ec', '#8da9c8'],
+      gold: ['#fffef4', '#fae392', '#ecc34c', '#c99824'],
+      platina: ['#ffffff', '#f1f6fd', '#e4eefb', '#9eb6d4'],
+      rainbow: ['#fff5fc', '#f1e6ff', '#e0f5ff', '#dcfcef', '#fff7d6']
+    },
+    canvas: {
+      none: ['#ffffff', '#f8f9fb', '#eef2f6', '#cbd5e1'],
+      silver: ['#ffffff', '#e4ecf5', '#c8d9ec', '#8da9c8'],
+      gold: ['#fffef4', '#fae392', '#ecc34c', '#c99824'],
+      platina: ['#ffffff', '#f1f6fd', '#e4eefb', '#9eb6d4'],
+      rainbow: ['#fff5fc', '#e0f5ff', '#dcfcef', '#b49be8']
+    }
+  },
+  C: {
+    id: 'C',
+    name: '方案 C · 「街机光翼」Arcade Cyber Holo',
+    short: '方案 C · 街机光翼',
+    tag: 'SEGA 实机光效风',
+    tagClass: 'tag-alt',
+    summary: '致敬官方 CHUNITHM Rating Possession 觉醒光翼：纯白中央聚光舞台 + 四角霓虹能量羽光 + 机台斜角饰条与细网底，街机仪式感最强。',
+    platinaNote: '✦ 纯白聚光核 + 左上冰蓝天翼 / 右下香槟金翼双色神圣羽光 + 街机双色角标，亮度与辨识度拉满！',
+    swatches: {
+      none: ['#ffffff', '#f4f7fc', '#94a3b8'],
+      silver: ['#e0f5ff', '#ffffff', '#38bdf8', '#0284c7'],
+      gold: ['#fff5c0', '#ffffff', '#fbbf24', '#d97706'],
+      platina: ['#ffffff', '#7dd3fc', '#fde078', '#7cbbe8'],
+      rainbow: ['#ffffff', '#ec4899', '#38bdf8', '#10b981', '#facc15']
+    },
+    canvas: {
+      none: ['#ffffff', '#f4f7fc', '#e8eef7', '#94a3b8'],
+      silver: ['#d8f3ff', '#ffffff', '#b8e8ff', '#38bdf8'],
+      gold: ['#fff0a8', '#ffffff', '#ffe066', '#f59e0b'],
+      platina: ['#dff4ff', '#ffffff', '#fff2be', '#7cbbe8'],
+      rainbow: ['#ffd6ef', '#ffffff', '#c8f2ff', '#ec4899']
+    }
+  },
+  D: {
+    id: 'D',
+    name: '方案 D · 「流光月铂」Luminous Champagne Pearl',
+    short: '方案 D · 流光月铂',
+    tag: '暖香槟高亮进化',
+    tagClass: 'tag-alt',
+    summary: '保留温润香槟白金的经典色相方向，但彻底去除棕褐暗影并将全卡提亮至 95%+ 珍珠奶白，融入淡月蓝高光——温柔、明亮、不刺眼。',
+    platinaNote: '✦ 如果你喜欢“白里透一点暖香槟金”，这就是去浊提纯 2 档亮度后的终极珍珠月光香槟白金！',
+    swatches: {
+      none: ['#ffffff', '#f6f8fc', '#cbd5e1'],
+      silver: ['#fafdff', '#d2effd', '#a2dcf8', '#6eb9dc'],
+      gold: ['#fffee8', '#ffe46e', '#ffd038', '#e4a914'],
+      platina: ['#ffffff', '#fffaf0', '#ffefc8', '#f2f8ff', '#dfc58a'],
+      rainbow: ['#ffdef9', '#e0d4ff', '#c4f0ff', '#befce0', '#fff7ba']
+    },
+    canvas: {
+      none: ['#ffffff', '#f6f8fc', '#edf2f9', '#cbd5e1'],
+      silver: ['#fafdff', '#d2effd', '#a2dcf8', '#6eb9dc'],
+      gold: ['#fffee8', '#ffe46e', '#ffd038', '#e4a914'],
+      platina: ['#ffffff', '#ffefc8', '#f2f8ff', '#dfc58a'],
+      rainbow: ['#ffdef9', '#c4f0ff', '#fff7ba', '#b49ef0']
+    }
+  }
+};
+
+const TIERS = [
+  { id: 'none', name: '无底板', en: 'STANDARD', avatar: './assets/penguin-regeneration.webp', player: '初音中二新手', lv: 'Lv. 42', cls: 'CLASS II', rating: '14.28', rtCls: 'rt-gold', op: '6,820.50', pct: '48.2%', trophy: 'CHUNITHM 初心者', tCls: 't-normal' },
+  { id: 'silver', name: '银底', en: 'SILVER', avatar: './assets/official-ca8.webp', player: 'Glacier_Beat', lv: 'Lv. 128', cls: 'CLASS III', rating: '15.46', rtCls: 'rt-silver', op: '12,480.25', pct: '74.5%', trophy: '朱雀', tCls: 't-silver' },
+  { id: 'gold', name: '金底', en: 'GOLD', avatar: './assets/official-cso7.webp', player: 'Solaris_24K', lv: 'Lv. 265', cls: 'CLASS IV', rating: '16.18', rtCls: 'rt-gold', op: '16,920.80', pct: '86.4%', trophy: '咲かせましょう', tCls: 't-gold' },
+  { id: 'platina', name: '白金底', en: 'PLATINA', avatar: './assets/uni-character.webp', player: 'Luminance★白金', lv: 'Lv. 412', cls: 'CLASS V', rating: '16.84', rtCls: 'rt-platina', op: '20,645.10', pct: '95.8%', trophy: 'On your mark (104期 Ver.)', tCls: 't-ultima' },
+  { id: 'rainbow', name: '虹底', en: 'RAINBOW', avatar: './assets/official-cso8.webp', player: 'Prism_Overlord', lv: 'Lv. 680', cls: 'CLASS ∞', rating: '17.42', rtCls: 'rt-rainbow', op: '23,890.75', pct: '99.4%', trophy: 'ALL JUSTICE CRITICAL 覇王', tCls: 't-rainbow' }
+];
+
+const state = {
+  view: 'platina',
+  fullScheme: 'A',
+  ecoScheme: 'A',
+  cmpTier: 'platina',
+  cmpScheme: 'A',
+  pickedScheme: 'A',
+  mix: { none: 'A', silver: 'A', gold: 'A', platina: 'A', rainbow: 'A' }
+};
+
+function renderProfileCard(schemeId, tier) {
+  return `
+    <div class="dc-board s-${schemeId} t-${tier.id}">
+      <div class="fx-tex"></div>
+      <div class="fx-blade"></div>
+      <div class="fx-sparkle"></div>
+      <div class="fx-frame"></div>
+      <div class="fx-rim"></div>
+      <div class="dc-top">
+        <span>国服 · 中二节奏2027</span>
+        <span class="dc-top-pill">${tier.name} · ${tier.en}</span>
+      </div>
+      <div class="dc-trophy-row">
+        <span class="dc-trophy ${tier.tCls}">${tier.trophy}</span>
+      </div>
+      <div class="dc-player-slab">
+        <div class="dc-avatar"><img src="${tier.avatar}" alt="${tier.player}"></div>
+        <div class="dc-identity">
+          <div class="dc-name-row">
+            <h4 class="dc-name">${tier.player}</h4>
+            <span class="dc-class">${tier.cls}</span>
+          </div>
+          <div class="dc-meta">${tier.lv} · 好友码 1048••••9271</div>
+        </div>
+        <div class="dc-rating">
+          <small>RATING</small>
+          <b class="${tier.rtCls}">${tier.rating}</b>
+        </div>
+      </div>
+      <div class="dc-bottom">
+        <div class="dc-op-block">
+          <small>OVER POWER</small>
+          <div class="dc-op-val">${tier.op}<span>${tier.pct}</span></div>
+        </div>
+        <div class="dc-actions">
+          <span class="dc-btn">自定义资料</span>
+          <span class="dc-btn primary">同步成绩</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSwatches(colors) {
+  return `<div class="swatches">${colors.map(c => `<span class="swatch" style="background:${c}" title="${c}"></span>`).join('')}</div>`;
+}
+
+function renderPlatinaView() {
+  const platTier = TIERS.find(t => t.id === 'platina');
+  const order = ['baseline', 'A', 'B', 'C', 'D'];
+  return `
+    <section class="intro-banner">
+      <div>
+        <h2>★ 白金底专项横评：彻底消除昏暗土黄，还原高贵钻白铂金</h2>
+        <p>第一张为当前线上 v170 现状对照组，后四张为 4 套完全不同材质与光影逻辑的新方案。可随时切换顶部「暗夜 / 暖金 / 手机 390px / 静态低耗」检验实际观感。</p>
+      </div>
+    </section>
+    <div class="grid-2">
+      ${order.map(id => {
+        const s = SCHEMES[id];
+        const isBase = id === 'baseline';
+        const isPicked = !isBase && state.pickedScheme === id;
+        return `
+          <article class="showcase-wrap ${isBase ? 'is-baseline' : ''} ${isPicked ? 'is-picked' : ''}">
+            <div class="showcase-head">
+              <div class="showcase-title">
+                <h3>${s.name}</h3>
+                <span class="tag ${s.tagClass}">${s.tag}</span>
+              </div>
+              ${!isBase ? `<button class="pick-btn ${isPicked ? 'active' : ''}" data-pick="${id}">${isPicked ? '✓ 已标记备选' : '标记此方案'}</button>` : ''}
+            </div>
+            <div class="card-stage"><div class="card-stage-inner">${renderProfileCard(id, platTier)}</div></div>
+            <p class="note-line">${s.platinaNote}</p>
+            <div class="swatch-row">
+              <span>白金底核心色阶</span>
+              ${renderSwatches(s.swatches.platina)}
+            </div>
+          </article>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderFullSetView() {
+  const s = SCHEMES[state.fullScheme];
+  return `
+    <div class="scheme-tabs">
+      ${['A', 'B', 'C', 'D', 'baseline'].map(id => {
+        const sc = SCHEMES[id];
+        return `<button class="scheme-pill ${state.fullScheme === id ? 'active' : ''}" data-full-scheme="${id}"><b>${sc.short}</b><small>${sc.tag}</small></button>`;
+      }).join('')}
+    </div>
+    <section class="intro-banner">
+      <div>
+        <h2>${s.name}</h2>
+        <p>${s.summary}</p>
+      </div>
+      ${s.id !== 'baseline' ? `<button class="pick-btn ${state.pickedScheme === s.id ? 'active' : ''}" data-pick="${s.id}">${state.pickedScheme === s.id ? '✓ 已标记整套采纳' : '标记整套采纳'}</button>` : ''}
+    </section>
+    <div class="grid-2">
+      ${TIERS.map(tier => `
+        <article class="showcase-wrap ${s.id === 'baseline' ? 'is-baseline' : ''}">
+          <div class="showcase-head">
+            <div class="showcase-title">
+              <h3>${tier.name}（${tier.en}）</h3>
+              ${tier.id === 'platina' ? '<span class="tag tag-rec">重点重构</span>' : ''}
+            </div>
+            ${renderSwatches(s.swatches[tier.id])}
+          </div>
+          <div class="card-stage"><div class="card-stage-inner">${renderProfileCard(s.id, tier)}</div></div>
+        </article>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderCompareView() {
+  const tier = TIERS.find(t => t.id === state.cmpTier);
+  const newSc = SCHEMES[state.cmpScheme];
+  return `
+    <div class="compare-selects">
+      <span class="ctrl-lbl">对比底板：</span>
+      <select id="cmpTierSel">
+        ${TIERS.map(t => `<option value="${t.id}" ${t.id === state.cmpTier ? 'selected' : ''}>${t.name} (${t.en})</option>`).join('')}
+      </select>
+      <span class="ctrl-lbl">对比新方案：</span>
+      <select id="cmpSchemeSel">
+        ${['A', 'B', 'C', 'D'].map(id => `<option value="${id}" ${id === state.cmpScheme ? 'selected' : ''}>${SCHEMES[id].name}</option>`).join('')}
+      </select>
+    </div>
+    <div class="grid-2">
+      <article class="showcase-wrap is-baseline">
+        <div class="showcase-head">
+          <div class="showcase-title">
+            <h3>改造前 · 当前线上版（${tier.name}）</h3>
+            <span class="tag tag-old">现状</span>
+          </div>
+          ${renderSwatches(SCHEMES.baseline.swatches[tier.id])}
+        </div>
+        <div class="card-stage"><div class="card-stage-inner">${renderProfileCard('baseline', tier)}</div></div>
+      </article>
+      <article class="showcase-wrap is-picked">
+        <div class="showcase-head">
+          <div class="showcase-title">
+            <h3>改造后 · ${newSc.short}（${tier.name}）</h3>
+            <span class="tag ${newSc.tagClass}">${newSc.tag}</span>
+          </div>
+          ${renderSwatches(newSc.swatches[tier.id])}
+        </div>
+        <div class="card-stage"><div class="card-stage-inner">${renderProfileCard(newSc.id, tier)}</div></div>
+      </article>
+    </div>
+  `;
+}
+
+function renderEcosystemView() {
+  const sc = SCHEMES[state.ecoScheme];
+  return `
+    <div class="scheme-tabs">
+      ${['A', 'B', 'C', 'D', 'baseline'].map(id => {
+        const s = SCHEMES[id];
+        return `<button class="scheme-pill ${state.ecoScheme === id ? 'active' : ''}" data-eco-scheme="${id}"><b>${s.short}</b><small>${s.tag}</small></button>`;
+      }).join('')}
+    </div>
+    <div class="grid-2">
+      <article class="showcase-wrap">
+        <div class="showcase-head">
+          <div class="showcase-title"><h3>排行榜全 5 档长条实景（${sc.short}）</h3></div>
+        </div>
+        <div class="lb-list">
+          ${[...TIERS].reverse().map((tier, idx) => `
+            <div class="lb-row dc-board s-${sc.id} t-${tier.id}" style="padding:10px 14px;border-radius:13px">
+              <div class="lb-rank">#${idx + 1}</div>
+              <div class="lb-ava"><img src="${tier.avatar}" alt=""></div>
+              <div class="lb-info">
+                <b>${tier.player}</b>
+                <small>${tier.name} · ${tier.trophy}</small>
+              </div>
+              <div class="lb-val ${tier.rtCls}">${tier.rating}<small>OP ${tier.op}</small></div>
+            </div>
+          `).join('')}
+        </div>
+      </article>
+      <article class="showcase-wrap">
+        <div class="showcase-head">
+          <div class="showcase-title"><h3>Canvas 导出长图底板实时预览（B50 / 名片 / 分数列表）</h3></div>
+        </div>
+        <div class="canvas-box"><canvas id="ecoCanvas" width="900" height="580"></canvas></div>
+        <p class="note-line">同步验证网页 CSS 与 Canvas 导出 PNG（B50、我的 OP、名片工坊、QQ 机器人长图）的底板一致性。</p>
+      </article>
+    </div>
+  `;
+}
+
+function paintEcoCanvas() {
+  const cv = document.getElementById('ecoCanvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const sc = SCHEMES[state.ecoScheme];
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, W, H);
+
+  const drawRound = (x, y, w, h, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  };
+
+  const rows = [
+    { id: 'platina', label: '白金底 PLATINA ★ 重点重构', name: 'Luminance★白金', rating: '16.84', op: '20,645.10 (95.8%)' },
+    { id: 'rainbow', label: '虹底 RAINBOW', name: 'Prism_Overlord', rating: '17.42', op: '23,890.75 (99.4%)' },
+    { id: 'gold', label: '金底 GOLD', name: 'Solaris_24K', rating: '16.18', op: '16,920.80 (86.4%)' },
+    { id: 'silver', label: '银底 SILVER', name: 'Glacier_Beat', rating: '15.46', op: '12,480.25 (74.5%)' },
+    { id: 'none', label: '无底板 STANDARD', name: '初音中二新手', rating: '14.28', op: '6,820.50 (48.2%)' }
+  ];
+
+  rows.forEach((row, i) => {
+    const x = 24, y = 20 + i * 110, w = W - 48, h = 96;
+    const cols = sc.canvas[row.id];
+    const g = ctx.createLinearGradient(x, y, x + w, y + h * 0.85);
+    g.addColorStop(0, cols[0]);
+    g.addColorStop(0.48, cols[1]);
+    g.addColorStop(1, cols[2]);
+    ctx.save();
+    drawRound(x, y, w, h, 16);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.clip();
+
+    // Specular prism diagonal beams (bright, non-muddy!)
+    ctx.fillStyle = row.id === 'platina' && sc.id !== 'baseline' ? 'rgba(186,230,253,0.34)' : 'rgba(255,255,255,0.44)';
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.24, y); ctx.lineTo(x + w * 0.36, y); ctx.lineTo(x + w * 0.28, y + h); ctx.lineTo(x + w * 0.16, y + h);
+    ctx.fill();
+    ctx.fillStyle = row.id === 'platina' && sc.id !== 'baseline' ? 'rgba(254,240,178,0.40)' : 'rgba(255,255,255,0.34)';
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.68, y); ctx.lineTo(x + w * 0.78, y); ctx.lineTo(x + w * 0.70, y + h); ctx.lineTo(x + w * 0.60, y + h);
+    ctx.fill();
+    if (sc.id === 'C' && row.id === 'platina') {
+      const rg1 = ctx.createRadialGradient(x, y, 10, x, y, 240);
+      rg1.addColorStop(0, 'rgba(125,211,252,0.52)'); rg1.addColorStop(1, 'transparent');
+      ctx.fillStyle = rg1; ctx.fillRect(x, y, w, h);
+      const rg2 = ctx.createRadialGradient(x + w, y + h, 10, x + w, y + h, 240);
+      rg2.addColorStop(0, 'rgba(253,224,120,0.55)'); rg2.addColorStop(1, 'transparent');
+      ctx.fillStyle = rg2; ctx.fillRect(x, y, w, h);
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = cols[3]; ctx.lineWidth = 2.5;
+    drawRound(x, y, w, h, 16); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.2;
+    drawRound(x + 2.5, y + 2.5, w - 5, h - 5, 13.5); ctx.stroke();
+
+    // Inner glass slab
+    drawRound(x + 16, y + 16, w - 32, h - 32, 11);
+    ctx.fillStyle = 'rgba(255,255,255,0.78)'; ctx.fill();
+
+    ctx.fillStyle = '#182032';
+    ctx.font = '900 18px "Segoe UI","Noto Sans SC",sans-serif';
+    ctx.fillText(row.name, x + 32, y + 46);
+    ctx.fillStyle = '#475569';
+    ctx.font = '700 13px "Segoe UI","Noto Sans SC",sans-serif';
+    ctx.fillText(row.label + '  ·  OVER POWER ' + row.op, x + 32, y + 68);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = row.id === 'gold' ? '#b45309' : row.id === 'silver' ? '#0284c7' : row.id === 'rainbow' ? '#7c3aed' : '#1e293b';
+    ctx.font = '900 28px "Segoe UI",sans-serif';
+    ctx.fillText(row.rating, x + w - 32, y + 58);
+    ctx.textAlign = 'left';
+  });
+}
+
+function renderMixView() {
+  const summary = TIERS.map(t => `${t.name}=方案${state.mix[t.id]}`).join(' ｜ ');
+  return `
+    <div class="mix-bar">
+      <div>
+        <strong style="font-size:14px">自由混搭器：可以为每块底板分别指定最喜欢的方案</strong>
+        <div class="mix-code" style="margin-top:6px" id="mixSummaryText">${summary}</div>
+      </div>
+      <button class="pick-btn active" id="copyMixBtn">复制搭配发给助手实装</button>
+    </div>
+    <div class="grid-2">
+      ${TIERS.map(tier => `
+        <article class="showcase-wrap">
+          <div class="showcase-head">
+            <div class="showcase-title"><h3>${tier.name}（${tier.en}）</h3></div>
+            <div class="seg-group">
+              ${['A', 'B', 'C', 'D'].map(id => `<button class="seg-btn ${state.mix[tier.id] === id ? 'active' : ''}" data-mix-tier="${tier.id}" data-mix-scheme="${id}">方案 ${id}</button>`).join('')}
+            </div>
+          </div>
+          <div class="card-stage"><div class="card-stage-inner">${renderProfileCard(state.mix[tier.id], tier)}</div></div>
+        </article>
+      `).join('')}
+    </div>
+  `;
+}
+
+function render() {
+  const host = document.getElementById('app');
+  if (state.view === 'platina') host.innerHTML = renderPlatinaView();
+  else if (state.view === 'fullset') host.innerHTML = renderFullSetView();
+  else if (state.view === 'compare') host.innerHTML = renderCompareView();
+  else if (state.view === 'ecosystem') { host.innerHTML = renderEcosystemView(); paintEcoCanvas(); }
+  else host.innerHTML = renderMixView();
+
+  document.getElementById('pickStatus').textContent = '已标记备选：' + SCHEMES[state.pickedScheme].short;
+
+  host.querySelectorAll('[data-pick]').forEach(btn => {
+    btn.onclick = () => { state.pickedScheme = btn.dataset.pick; render(); };
+  });
+  host.querySelectorAll('[data-full-scheme]').forEach(btn => {
+    btn.onclick = () => { state.fullScheme = btn.dataset.fullScheme; render(); };
+  });
+  host.querySelectorAll('[data-eco-scheme]').forEach(btn => {
+    btn.onclick = () => { state.ecoScheme = btn.dataset.ecoScheme; render(); };
+  });
+  host.querySelectorAll('[data-mix-tier]').forEach(btn => {
+    btn.onclick = () => { state.mix[btn.dataset.mixTier] = btn.dataset.mixScheme; render(); };
+  });
+  const ct = document.getElementById('cmpTierSel');
+  if (ct) ct.onchange = () => { state.cmpTier = ct.value; render(); };
+  const cs = document.getElementById('cmpSchemeSel');
+  if (cs) cs.onchange = () => { state.cmpScheme = cs.value; render(); };
+  const cp = document.getElementById('copyMixBtn');
+  if (cp) cp.onclick = () => {
+    const txt = document.getElementById('mixSummaryText').textContent;
+    navigator.clipboard?.writeText(txt).catch(() => {});
+    cp.textContent = '已复制！直接发给我即可实装';
+    setTimeout(() => { cp.textContent = '复制搭配发给助手实装'; }, 2200);
+  };
+}
+
+document.querySelectorAll('#viewTabs .seg-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#viewTabs .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.view = btn.dataset.view;
+    render();
+  };
+});
+document.querySelectorAll('#envGroup .seg-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#envGroup .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.body.dataset.env = btn.dataset.env;
+  };
+});
+document.querySelectorAll('#vpGroup .seg-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#vpGroup .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.body.dataset.vp = btn.dataset.vp;
+  };
+});
+document.querySelectorAll('#motionGroup .seg-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#motionGroup .seg-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.body.dataset.motion = btn.dataset.motion;
+  };
+});
+
+render();
+</script>
+</body>
+</html>

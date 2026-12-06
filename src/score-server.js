@@ -1,0 +1,203 @@
+const DEFAULT_AVATAR_ID='avatar-blue-whale-reference';
+const avatarByGameId=new Map(AVATAR_CATALOG.avatars.filter(a=>Number.isInteger(a.gameId)).map(a=>[a.gameId,a]));
+function extractPlayerCharacterId(payload){
+ const p=payload?.player;if(!p||typeof p!=='object')return null;
+ const raw=p.character?.id??p.character_id??p.chara_id??(Number.isInteger(p.character)?p.character:null);
+ if(raw===null||raw===undefined||raw==='')return null;
+ const id=Number(raw);
+ return Number.isInteger(id)&&id>=0?id:null;
+}
+function matchAvatarByCharacterId(payload){
+ const gameId=extractPlayerCharacterId(payload);
+ if(gameId==null)return null;
+ return avatarByGameId.get(gameId)||null;
+}
+function resolveSyncedAvatarPreferences(payload,old={}){
+ const matched=matchAvatarByCharacterId(payload),next={...old};let changed=false;
+ const autoSync=old?.autoSyncAvatar!==false;
+ if(autoSync&&matched){
+  if(next.avatar!==matched.id){next.avatar=matched.id;changed=true;}
+  if(next.avatarData){delete next.avatarData;changed=true;}
+ }else if(!next.avatar&&!next.avatarData){
+  next.avatar=matched?.id||DEFAULT_AVATAR_ID;changed=true;
+ }
+ const boardOrder=['none','silver','gold','platina','rainbow'];
+ const syncedBoard=normalizePossessionBoard108(payload?.player?.rating_possession);
+ const curBoard=normalizePossessionBoard108(next.board);
+ const curIdx=boardOrder.indexOf(curBoard),syncIdx=boardOrder.indexOf(syncedBoard);
+ if(syncIdx>curIdx&&!old?.boardManual){
+  next.board=syncedBoard;delete next.boardManual;changed=true;
+ }else if(curIdx>syncIdx&&(!old?.boardManual||syncedBoard!=='none')){
+  next.board=syncedBoard;delete next.boardManual;changed=true;
+ }
+ if(syncedBoard!=='none'){
+  if(next._syncedBoard!==syncedBoard){next._syncedBoard=syncedBoard;changed=true;}
+ }else if(Object.hasOwn(next,'_syncedBoard')){
+  delete next._syncedBoard;changed=true;
+ }
+ return {next,changed,matched,characterId:extractPlayerCharacterId(payload),autoSyncAvatar:autoSync};
+}
+async function applySyncedAvatarPreference(sourceId,user,payload,env){
+ for(let attempt=0;attempt<3;attempt++){
+  const row=await ownedSource(sourceId,user,env),old=sourcePreferenceData(row);
+  const {next,changed,matched,characterId}=resolveSyncedAvatarPreferences(payload,old);
+  if(payload&&typeof payload==='object'){
+   payload.meta={...(payload.meta||{}),characterAvatar:{characterId,matched:Boolean(matched),avatarId:matched?.id||null,avatarName:matched?.name||null}};
+  }
+  if(!changed)return {preferences:publicSourcePreferences(old),matched,characterId};
+  const text=JSON.stringify(next);
+  try{assertFileImportRowBudget(row.payload,row.credentials,text);}catch{return {preferences:publicSourcePreferences(old),matched,characterId};}
+  const result=await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=? AND preferences=?').bind(text,row.id,user.id,row.preferences||'{}').run();
+  if(result.meta.changes)return {preferences:publicSourcePreferences(next),matched,characterId};
+ }
+ const latest=await ownedSource(sourceId,user,env);
+ return {preferences:publicSourcePreferences(sourcePreferenceData(latest)),matched:matchAvatarByCharacterId(payload),characterId:extractPlayerCharacterId(payload)};
+}
+async function setQuickSyncPriority(user,sourceId,env){
+ const targetId=sourceId?String(sourceId):null;
+ if(targetId){
+  const target=await ownedSource(targetId,user,env);
+  if(target.provider==='manual')throw new AppError('请选择有效的玩家数据源',404);
+  if(FILE_IMPORT_PROVIDERS.includes(target.provider))throw new AppError('文件导入档案暂不支持自动同步，请选择落雪或水鱼数据源',400,'IMPORT_ONLY');
+ }
+ const list=await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all();
+ for(const row of (list.results||[])){
+  const pref=sourcePreferenceData(row),want=Boolean(targetId&&row.id===targetId);
+  if(Boolean(pref.quickSyncPriority)===want)continue;
+  const visible=publicSourcePreferences(pref);
+  if(want)visible.quickSyncPriority=true;else delete visible.quickSyncPriority;
+  await persistProfilePreferences(row,user,env,visible);
+ }
+ return targetId;
+}
+function sourcePreferenceData(source){return JSON.parse(source.preferences||'{}');}
+function publicSourcePreferences(preferences){const {_scoreOverrides,_scoreRevision,_syncedBoard,...visible}=preferences||{};return visible;}
+function sourceScoreView(source){const pref=sourcePreferenceData(source);return {preferences:publicSourcePreferences(pref),scoreOverrides:pref._scoreOverrides||{},scoreRevision:pref._scoreRevision||0};}
+let chartNotesIndex127=null;
+function lookupChartNoteCount127(songId,difficulty){
+ if(!chartNotesIndex127){
+  chartNotesIndex127=new Map();
+  if(typeof CATALOG==='object'&&Array.isArray(CATALOG?.songs)){
+   for(const s of CATALOG.songs){
+    for(const d of s.difficulties||[]){
+     const raw=typeof d.notes==='number'?d.notes:d.notes?.total;
+     const n=Number(raw);
+     if(Number.isSafeInteger(n)&&n>0&&n<20000)chartNotesIndex127.set(s.id+':'+(d.difficulty??d.level_index),n);
+    }
+   }
+  }
+ }
+ return chartNotesIndex127.get(Number(songId)+':'+Number(difficulty))??null;
+}
+function isImpossibleVoidScore127(score,noteCount){
+ if(!Number.isInteger(score)||score<0||score>1010000)return true;
+ const n=Number(noteCount);
+ if(!Number.isSafeInteger(n)||n<=0||n>=20000)return false;
+ // Exact CHUNITHM 1-JUSTICE score: 1010000 - ceil(10000/N). Scores strictly between 1J and 1,010,000 are mathematically unreachable.
+ const oneJ=1010000-Math.floor((10000+n-1)/n);
+ return score>oneJ&&score<1010000;
+}
+function sanitizeScoreRecord127(row,noteCount=null){
+ if(!row||!Number.isInteger(row.score)||row.score<0||row.score>1010000)return null;
+ const notes=noteCount!=null?noteCount:lookupChartNoteCount127(row.id,row.level_index);
+ if(isImpossibleVoidScore127(row.score,notes))return null;
+ let lamp=['fullcombo','alljustice','alljusticecritical'].includes(row.full_combo)?row.full_combo:null;
+ if(row.score===1010000)lamp='alljusticecritical';
+ else if(lamp==='alljusticecritical')lamp=row.score>=1000000?'alljustice':row.score>=500000?'fullcombo':null;
+ else if(lamp==='alljustice'&&row.score<1000000)lamp=row.score>=500000?'fullcombo':null;
+ else if(lamp==='fullcombo'&&row.score<500000)lamp=null;
+ const chain=['fullchain','fullchain2'].includes(row.full_chain)?row.full_chain:null;
+ return {...row,full_combo:lamp,full_chain:chain};
+}
+function validateScoreCorrection(input,noteCount=null){
+ if(!Number.isInteger(input.score)||input.score<0||input.score>1010000)throw new AppError('分数须为 0–1,010,000 的整数');
+ if(![null,undefined,'fullcombo','alljustice','alljusticecritical'].includes(input.full_combo)||![null,undefined,'fullchain','fullchain2'].includes(input.full_chain))throw new AppError('达成标记无效');
+ if(input.full_combo==='fullcombo'&&input.score<500000)throw new AppError('FC 分数不能低于 500,000');
+ if(input.full_combo==='alljustice'&&input.score<1000000)throw new AppError('AJ 分数不能低于 1,000,000');
+ if(input.full_combo==='alljusticecritical'&&input.score!==1010000)throw new AppError('AJC 必须对应 1,010,000 分');
+ if(isImpossibleVoidScore127(input.score,noteCount))throw new AppError('该分数处于谱面物量物理不可达区间，请核对实际分数');
+ return {score:input.score,full_combo:input.score===1010000?'alljusticecritical':input.full_combo||null,full_chain:input.full_chain||null,updatedAt:Date.now()};
+}
+async function mutateSourceScore(request,env,id,song,difficulty,restore=false){
+ const user=await session(request,env),source=await ownedSource(id,user,env),input=await body(request,2048),pref=sourcePreferenceData(source),revision=pref._scoreRevision||0;
+ if(source.provider==='manual')throw new AppError('请选择一个玩家数据源',400);
+ if(input.expectedRevision!==revision)throw new AppError('成绩已被另一处修改，请重新读取后操作',409,'SCORE_CONFLICT');
+ const songId=Number(song),d=Number(difficulty),key=songId+':'+d;
+ const local=(JSON.parse(source.payload).scores||[]).some(r=>r.id===songId&&r.level_index===d);
+ let known=false;
+ const baseSong=CATALOG.songs.find(s=>s.id===songId);known=!!baseSong?.difficulties?.some(c=>(c.difficulty??c.level_index)===d);
+ // Historical/JP-exclusive records can be present in a valid source payload.
+ if(!local&&!known){const data=await queryCatalogFor('jp',25000,env);known=!!data.songs?.some(s=>s.id===songId&&s.difficulties.some(c=>(c.difficulty??c.level_index)===d));}
+ if(!local&&!known)throw new AppError('没有找到对应谱面',400,'UNKNOWN_CHART');
+ const overrides={...(pref._scoreOverrides||{})};
+ const chartNotes=lookupChartNoteCount127(songId,d);
+ if(restore)delete overrides[key];else overrides[key]=request.method==='DELETE'?{deleted:true,updatedAt:Date.now()}:validateScoreCorrection(input,chartNotes);
+ const next={...pref,_scoreOverrides:overrides,_scoreRevision:revision+1},text=JSON.stringify(next);
+ assertFileImportRowBudget(source.payload,source.credentials,text);
+ const result=await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=? AND preferences=?').bind(text,source.id,user.id,source.preferences||'{}').run();
+ if(!result.meta.changes)throw new AppError('档案已更新，请重新读取后操作',409,'SCORE_CONFLICT');
+ return {ok:true,scoreOverrides:overrides,scoreRevision:revision+1};
+}
+async function persistProfilePreferences(source,user,env,visible){
+ // Preserve server-owned corrections even if profile and score editors overlap.
+ for(let attempt=0;attempt<3;attempt++){
+  const latest=attempt?await ownedSource(source.id,user,env):source,old=sourcePreferenceData(latest);
+  const next={...visible,...old._scoreOverrides?{_scoreOverrides:old._scoreOverrides}:{},...old._scoreRevision?{_scoreRevision:old._scoreRevision}:{},...old._syncedBoard?{_syncedBoard:old._syncedBoard}:{}};
+  if(!Object.hasOwn(visible,'showCharacterLevel')&&old.showCharacterLevel===true)next.showCharacterLevel=true;
+  const text=JSON.stringify(next);assertFileImportRowBudget(latest.payload,latest.credentials,text);
+  const result=await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=? AND preferences=?').bind(text,source.id,user.id,latest.preferences||'{}').run();
+  if(result.meta.changes)return publicSourcePreferences(next);
+ }
+ throw new AppError('档案正在被另一操作修改，请重试',409,'SCORE_CONFLICT');
+}
+function effectiveSourceTag109(provider,tag){
+ return provider==='lxns'||provider==='fish'?'cn_arcade':tag||'cn_arcade';
+}
+function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
+ return (!['csv','manual'].includes(provider)&&mode!=='developer'&&mode!=='csv'&&(provider==='json'||!payload?.partial)&&effectiveSourceTag109(provider,sourceTag)==='cn_arcade')?1:0;
+}
+function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
+ const p=payload?.player||{};
+ const mateRating=payload?.meta?.mateRating??(provider==='json'?p.rating??null:null);
+ const cnRating=(provider==='lxns'||provider==='fish')?(payload?.meta?.cnRating??null):null;
+ const cnOp=(provider==='lxns'||provider==='fish')?(payload?.meta?.cnOp??null):null;
+ const cnOpMax=(provider==='lxns'||provider==='fish')?(payload?.meta?.cnOpMax??null):null;
+ const cnOpPct=(provider==='lxns'||provider==='fish')?(payload?.meta?.cnOpPct??null):null;
+ const effectiveRating=(provider==='lxns'||provider==='fish')?(cnRating??p.rating??null):(mateRating??p.rating??null);
+ return JSON.stringify({
+  player:{name:p.name||null,rating:effectiveRating,rating_possession:p.rating_possession||'none',friend_code:p.friend_code||friendCode||null,level:p.level??null,reborn_count:p.reborn_count??null,trophy:p.trophy||null,characterId:extractPlayerCharacterId(payload),characterLevel:equippedCharacterLevel(p),characterName:typeof p.character?.name==='string'?p.character.name.trim().slice(0,100)||null:null,class_emblem:p.class_emblem||null},
+  mateRating:mateRating??null,
+  cnRating:cnRating??null,
+  cnOp:cnOp??null,
+  cnOpMax:cnOpMax??null,
+  cnOpPct:cnOpPct??null,
+  ...(provider==='json'?{mateRatingChecked:true}:{}),
+  ...(provider==='lxns'||provider==='fish'?{cnRatingChecked:true,cnOpChecked:cnOp!=null}:{}),
+  scoreCount:Array.isArray(payload?.scores)?payload.scores.length:0,
+  partial:!!payload?.partial,
+  readAt:payload?.meta?.readAt||null,
+  jsonCatalog:payload?.jsonCatalog||payload?.meta?.jsonCatalog||null
+ });
+}
+function todoTargetMet(todo,row){
+ if(!row)return false;
+ if(todo.target_type==='fc')return ['fullcombo','alljustice','alljusticecritical'].includes(row.full_combo);
+ if(todo.target_type==='aj')return ['alljustice','alljusticecritical'].includes(row.full_combo);
+ if(todo.target_type==='ajc')return row.score===1010000||row.full_combo==='alljusticecritical';
+ return Number.isInteger(row.score)&&row.score>=Number(todo.target_value||1007500);
+}
+async function reconcileTodosAfterSync(user,scores,env){
+ if(!user?.id||!env?.DB||!Array.isArray(scores)||!scores.length)return [];
+ try{
+  const pending=(await env.DB.prepare("SELECT id,song_id,difficulty,target_type,target_value,note FROM user_todos WHERE user_id=? AND status='pending'").bind(user.id).all()).results||[];
+  if(!pending.length)return [];
+  const map=new Map(scores.map(r=>[r.id+':'+r.level_index,r])),now=Date.now(),completed=[];
+  for(const todo of pending){
+   const r=map.get(todo.song_id+':'+todo.difficulty);
+   if(!todoTargetMet(todo,r))continue;
+   const upd=await env.DB.prepare("UPDATE user_todos SET status='done',resolved_score=?,resolved_at=?,updated_at=? WHERE id=? AND user_id=? AND status='pending'").bind(r.score??null,now,now,todo.id,user.id).run();
+   if(upd.meta?.changes)completed.push({id:todo.id,songId:todo.song_id,difficulty:todo.difficulty,targetType:todo.target_type,targetValue:todo.target_value,resolvedScore:r.score??null,combo:r.full_combo||null,note:todo.note||''});
+  }
+  return completed;
+ }catch{return [];}
+}

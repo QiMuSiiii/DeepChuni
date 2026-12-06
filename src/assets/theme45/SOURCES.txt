@@ -1,0 +1,13 @@
+Backgrounds, logos and layers: official CHUNITHM websites, SEGA.
+X-VERSE-X layers recovered from 2026-06-01 official website archive.
+MATE layers from public official MATE website.
+PARADISE LOST layers recovered from 2021-08-27 official chunithm.sega.jp archive (Wayback Machine).
+Source packages: CHUNITHM_X-VERSE-X_MATE_Visual_Assets_2026-11-08.zip, CHUNITHM_PARADISE_LOST_Assets_2026-11-22.zip.
+Images converted to WebP preserving exact official aspect ratios.
+Noto Sans JP OFL fonts subset for bundled game titles and interface text; see NotoSansJP-OFL.txt.
+LUMINOUS layers and official logo recovered from 2023-12-16 ~ 2024-07-01 official chunithm.sega.jp archive (Wayback Machine: /storage/video/mv.mp4, /storage/top/pc/top_main_logo.png, /storage/top/sp/corner_top.png, /storage/top/sp/corner_bottom.png; archived in releases/CHUNITHM_LUMINOUS_Assets/).
+SUN layers recovered from 2022-10-13 ~ 2023-05-11 official chunithm.sega.jp SUN / SUN PLUS archives (Wayback Machine id_ raw assets; archive: releases/CHUNITHM_SUN_Assets/MANIFEST.json).
+NEW layers and official transparent logo recovered from 2022-02-01 official chunithm.sega.jp archive (Wayback Machine golden snapshot 20220201031937, SEGA build 20220112.202154: bg_top.png, bg_bottom.png, triangle.svg, logo.png & official .effectBox/.shape geometry). Archived in releases/CHUNITHM_NEW_Assets/.
+CRYSTAL layers & official logo recovered from 2019-11-21 / 2020-07-13 / 2020-07-16 / 2020-07-18 official chunithm.sega.jp CRYSTAL & CRYSTAL PLUS archives (Wayback Machine, magic-byte verified); archive: releases/CHUNITHM_CRYSTAL_Assets/.
+AMAZON layers recovered from 2019-01-16 ~ 2019-03-13 official chunithm.sega.jp archive (Wayback Machine id_ snapshots; archive releases/CHUNITHM_AMAZON_Assets/).
+STAR layers and official logo recovered from 2017-10-01 ~ 2018-09-28 official chunithm.sega.jp STAR / STAR PLUS archives (Wayback Machine id_ snapshots: bg_all_top.jpg, bg_all_sp.jpg, bg_curtain.png, particle1/2/3_color.png, main_logo.png; archive: releases/CHUNITHM_STAR_Assets/MANIFEST.json).

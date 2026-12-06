@@ -1,0 +1,788 @@
+[
+  {
+    "version": 12500,
+    "name": "STAR PLUS",
+    "cutoffDate": "2018-10-24",
+    "source": "https://web.archive.org/web/20181010080755id_/https://chunithm.sega.jp/js/music/json/common.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "c8b450f7d783c64ba9fc75264dbd613ee38d8922b39fb42560715a26b4b0c893",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 520,
+    "charts": 2080,
+    "knownConstants": 2052,
+    "unknownConstants": 28,
+    "constantEvidence": {
+      "historical-display-level": 937,
+      "historical-mainframe-blog": 568,
+      "historical-rate-analyzer-star": 271,
+      "historical-wiki-continuity": 252,
+      "historical-wiki-observation": 24
+    },
+    "supplementarySources": [
+      {
+        "file": "amazon-early-sega-20181219.json",
+        "source": "https://web.archive.org/web/20181219134251id_/https://chunithm.sega.jp/data/common.json",
+        "sha256": "40fbe0ef58dfb1ecef653d782ca116e87cb8d2f5306f1f93158c7b65dd1670c0"
+      },
+      {
+        "file": "wiki-star-plus-additions.html",
+        "source": "https://wikiwiki.jp/chunithmwiki/CHUNITHM%20STAR%20PLUS%20%E6%A5%BD%E6%9B%B2%E4%B8%80%E8%A6%A7(%E8%BF%BD%E5%8A%A0%E6%97%A5%E9%A0%86)",
+        "sha256": "785f6bad0cb80dea4e1a0508a78dd9abb0e0eacfde6935d613eb5e6bf5543498"
+      },
+      {
+        "file": "star-plus-fanclub.html",
+        "source": "https://chunithmfanclub.hatenablog.com/entry/2018/02/10/050504",
+        "sha256": "f470ea45a31e97b3a7f79f5e934a16184c943768701056a8aef24121ff95c997"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/Drivessover",
+        "type": "historical-wiki-observation"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/",
+        "type": "historical-wiki-observation"
+      },
+      {
+        "file": "zkphi_star_chunithm.js",
+        "source": "https://raw.githubusercontent.com/zk-phi/CHUNITHMRateAnalyzerSTAR/36cb45328d33a6a2b1d98760c2e10fc5ad4e96f1/chunithm.js",
+        "sha256": "41fa666b9b229aee0ec430e7336735c8c963cd969fda8f1012df9ec2a49c0e7b"
+      },
+      {
+        "file": "sega_14000_20191027.json",
+        "source": "https://web.archive.org/web/20191027071302id_/https://chunithm.sega.jp/data/common.json",
+        "sha256": "4d6c78016c21b2225181474115687d67e7e630466a197ff6a369723cff147982"
+      },
+      {
+        "file": "maxeipi_crystal.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystal/index.html",
+        "sha256": "0d05699f7dc78f1efc9d55d59e307c0beec17048400487ed582291c612936c76"
+      },
+      {
+        "file": "maxeipi_crystalplus.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystalplus/index.html",
+        "sha256": "d5785bf251c90cca02e58bd6562957b7e93b45a81312f65a170fafb859aca037"
+      },
+      {
+        "file": "maxeipi_paradise.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/paradise/index.html",
+        "sha256": "5737b7035bd53286cb82415ee37d9e444ff9e403385f9e21ea65ff2e62d0e69d"
+      },
+      {
+        "file": "maxeipi_pl.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/index.html",
+        "sha256": "a2e9af9185f93102f2aea861fb795b63a5b602a6d5636c1d94c2f473ecf050fd"
+      }
+    ],
+    "updateNotices": [],
+    "lateSongs": [
+      {
+        "id": 599,
+        "title": "Chocolate Happy"
+      },
+      {
+        "id": 391,
+        "title": "オモイヨシノ"
+      }
+    ]
+  },
+  {
+    "version": 13500,
+    "name": "AMAZON PLUS",
+    "cutoffDate": "2019-10-23",
+    "source": "https://web.archive.org/web/20190726061440id_/https://chunithm.sega.jp/data/common.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "f44aa17ab0fe8ae1c4fdbb4f60fad7f831c93c72389f23dfa183f9ba0fc6d1fc",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 662,
+    "charts": 2648,
+    "knownConstants": 2625,
+    "unknownConstants": 23,
+    "constantEvidence": {
+      "historical-archive-corroborated": 232,
+      "historical-display-level": 1179,
+      "historical-mainframe-blog": 767,
+      "historical-wiki-continuity": 441,
+      "historical-wiki-observation": 6
+    },
+    "supplementarySources": [
+      {
+        "file": "crystal-start-sega-20191027.json",
+        "source": "https://web.archive.org/web/20191027071302id_/https://chunithm.sega.jp/data/common.json",
+        "sha256": "4d6c78016c21b2225181474115687d67e7e630466a197ff6a369723cff147982"
+      },
+      {
+        "file": "wiki-amazon-plus-additions.html",
+        "source": "https://wikiwiki.jp/chunithmwiki/CHUNITHM%20AMAZON%20PLUS%20%E6%A5%BD%E6%9B%B2%E4%B8%80%E8%A6%A7(%E8%BF%BD%E5%8A%A0%E6%97%A5%E9%A0%86)",
+        "sha256": "730af6bce14b77076ee4279a1bf1eb0c902db6603c1b5da7b2d8412a3e6de20a"
+      },
+      {
+        "file": "amazon-plus-fanclub.html",
+        "source": "https://chunithmfanclub.hatenablog.com/entry/2019/04/02/120832",
+        "sha256": "ded7027f9d340a72f34507ad7e021d34d248910f0a090f32ea8d631858c91907"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/",
+        "type": "historical-wiki-observation"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/",
+        "type": "historical-wiki-observation"
+      },
+      {
+        "file": "zkphi_star_chunithm.js",
+        "source": "https://raw.githubusercontent.com/zk-phi/CHUNITHMRateAnalyzerSTAR/36cb45328d33a6a2b1d98760c2e10fc5ad4e96f1/chunithm.js",
+        "sha256": "41fa666b9b229aee0ec430e7336735c8c963cd969fda8f1012df9ec2a49c0e7b"
+      },
+      {
+        "file": "sega_13000_20181219.json",
+        "source": "https://web.archive.org/web/20181219134251id_/https://chunithm.sega.jp/data/common.json",
+        "sha256": "40fbe0ef58dfb1ecef653d782ca116e87cb8d2f5306f1f93158c7b65dd1670c0"
+      },
+      {
+        "file": "maxeipi_crystal.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystal/index.html",
+        "sha256": "0d05699f7dc78f1efc9d55d59e307c0beec17048400487ed582291c612936c76"
+      },
+      {
+        "file": "maxeipi_crystalplus.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystalplus/index.html",
+        "sha256": "d5785bf251c90cca02e58bd6562957b7e93b45a81312f65a170fafb859aca037"
+      },
+      {
+        "file": "maxeipi_paradise.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/paradise/index.html",
+        "sha256": "5737b7035bd53286cb82415ee37d9e444ff9e403385f9e21ea65ff2e62d0e69d"
+      },
+      {
+        "file": "maxeipi_pl.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/index.html",
+        "sha256": "a2e9af9185f93102f2aea861fb795b63a5b602a6d5636c1d94c2f473ecf050fd"
+      }
+    ],
+    "updateNotices": [],
+    "lateSongs": [
+      {
+        "id": 794,
+        "title": "One In A Billion"
+      },
+      {
+        "id": 789,
+        "title": "NEVER SURRENDER"
+      },
+      {
+        "id": 778,
+        "title": "The Other Side of the Wall"
+      },
+      {
+        "id": 779,
+        "title": "WORLD'S END"
+      },
+      {
+        "id": 795,
+        "title": "命ばっかり"
+      },
+      {
+        "id": 796,
+        "title": "テオ"
+      },
+      {
+        "id": 797,
+        "title": "ハイセンスナンセンス"
+      },
+      {
+        "id": 798,
+        "title": "デンパラダイム"
+      },
+      {
+        "id": 780,
+        "title": "METEOR"
+      },
+      {
+        "id": 781,
+        "title": "ワールズエンド・ダンスホール"
+      },
+      {
+        "id": 791,
+        "title": "Doll Judgment"
+      },
+      {
+        "id": 792,
+        "title": "お嫁にしなさいっ！"
+      },
+      {
+        "id": 793,
+        "title": "待チ人ハ来ズ。"
+      },
+      {
+        "id": 799,
+        "title": "星の器～STAR OF ANDROMEDA"
+      },
+      {
+        "id": 782,
+        "title": "Worlds End"
+      },
+      {
+        "id": 773,
+        "title": "ZEUS"
+      },
+      {
+        "id": 806,
+        "title": "水晶世界 ～Fracture～"
+      },
+      {
+        "id": 772,
+        "title": "Pangaea"
+      },
+      {
+        "id": 783,
+        "title": "Shout Our Evidence!"
+      },
+      {
+        "id": 774,
+        "title": "Agitation！"
+      },
+      {
+        "id": 784,
+        "title": "YURUSHITE"
+      },
+      {
+        "id": 803,
+        "title": "Vibrant Verve"
+      },
+      {
+        "id": 775,
+        "title": "暗晦にハイライト"
+      },
+      {
+        "id": 776,
+        "title": "8-EM"
+      },
+      {
+        "id": 777,
+        "title": "Killing Rhythm"
+      },
+      {
+        "id": 785,
+        "title": "ユメキキョウ"
+      },
+      {
+        "id": 786,
+        "title": "Black Swan Lake"
+      },
+      {
+        "id": 787,
+        "title": "GIGA DRIVE"
+      },
+      {
+        "id": 788,
+        "title": "Rebellion"
+      }
+    ]
+  },
+  {
+    "version": 14500,
+    "name": "CRYSTAL PLUS",
+    "cutoffDate": "2021-01-20",
+    "source": "https://web.archive.org/web/20210119064445id_/https://chunithm.sega.jp/data/common.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "d94fc2d53d41c8348537f0ca909c9a97326180e97eac188244c76121f2a3099c",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 803,
+    "charts": 3212,
+    "knownConstants": 3212,
+    "unknownConstants": 0,
+    "constantEvidence": {
+      "historical-archive-corroborated": 3,
+      "historical-crystalplus-table": 3200,
+      "historical-display-level": 7,
+      "historical-mainframe-blog": 2
+    },
+    "supplementarySources": [
+      {
+        "file": "crystal-plus-author-index.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/crystalplus/index.html",
+        "sha256": "d5785bf251c90cca02e58bd6562957b7e93b45a81312f65a170fafb859aca037"
+      },
+      {
+        "file": "crystal-plus-fanclub.html",
+        "source": "https://chunithmfanclub.hatenablog.com/entry/2020/07/03/214826",
+        "sha256": "6bc15887ca2e017f0e4dc2dcc6deb0bd307bc65400c8abf055d2fbd5e2fbd82b"
+      },
+      {
+        "file": "maxeipi_paradise.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/paradise/index.html",
+        "sha256": "5737b7035bd53286cb82415ee37d9e444ff9e403385f9e21ea65ff2e62d0e69d"
+      },
+      {
+        "file": "maxeipi_pl.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/index.html",
+        "sha256": "a2e9af9185f93102f2aea861fb795b63a5b602a6d5636c1d94c2f473ecf050fd"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/",
+        "type": "historical-archive-corroborated"
+      }
+    ],
+    "updateNotices": [],
+    "lateSongs": []
+  },
+  {
+    "version": 15500,
+    "name": "PARADISE LOST",
+    "cutoffDate": "2021-11-03",
+    "source": "https://web.archive.org/web/20211023023731id_/https://chunithm.sega.jp/data/common.json",
+    "retrievedAt": "2026-11-21T18:52:26+00:00",
+    "sha256": "9fad5efbf45f96dab5602cc070ee48a0a70f945a0141f4f49af3af127769e5e4",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 893,
+    "charts": 3572,
+    "knownConstants": 3572,
+    "unknownConstants": 0,
+    "constantEvidence": {
+      "historical-paradise-table": 3572
+    },
+    "supplementarySources": [
+      {
+        "file": "new-mainframe.xlsx",
+        "source": "https://docs.google.com/spreadsheets/d/1ycrNnSbnl7xgaoMCGPu31QF_ulPmwji28RldY7pZSfQ/edit",
+        "sha256": "b2a89b469f51600457674dced0e21503219873443d514c2b27598c1588d3b8f0"
+      },
+      {
+        "file": "pl-author-index.html",
+        "source": "https://raw.githubusercontent.com/MAX-eipi/ChunithmMusicDataTable/ee801ea72184a44fa274a3eaa0b983508ff6c2e4/index.html",
+        "sha256": "edde71d7889411939c91f30af514344bb086dfac8480bf04da8ef9c65d3e1cd4"
+      }
+    ],
+    "updateNotices": [
+      "https://info-chunithm.sega.jp/1019/"
+    ],
+    "lateSongs": [
+      {
+        "id": 2101,
+        "title": "ラグトレイン"
+      },
+      {
+        "id": 2102,
+        "title": "幽霊東京"
+      },
+      {
+        "id": 2103,
+        "title": "ポジティブ・パレード"
+      }
+    ]
+  },
+  {
+    "version": 20000,
+    "name": "NEW",
+    "cutoffDate": "2022-04-13",
+    "source": "https://web.archive.org/web/20220331183134id_/https://chunithm.sega.jp/storage/json/music.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "3394819eeb10ca528b5157317efee3c3d1bd1833bac1feeef137c9cf36384a28",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 1022,
+    "charts": 4102,
+    "knownConstants": 4102,
+    "unknownConstants": 0,
+    "constantEvidence": {
+      "historical-chunirec-archive": 14,
+      "historical-display-level": 418,
+      "historical-lxns-reference": 2407,
+      "historical-mainframe": 1256,
+      "historical-mainframe-previous": 7
+    },
+    "supplementarySources": [
+      {
+        "file": "new-mainframe.xlsx",
+        "source": "https://docs.google.com/spreadsheets/d/1ycrNnSbnl7xgaoMCGPu31QF_ulPmwji28RldY7pZSfQ/edit",
+        "sha256": "b2a89b469f51600457674dced0e21503219873443d514c2b27598c1588d3b8f0"
+      },
+      {
+        "file": "new-plus-mainframe.xlsx",
+        "source": "https://docs.google.com/spreadsheets/d/1m9BXU3D8rD4qYPn4YrxnzI3-2NydDwB-GTs1h88UX-U/edit",
+        "sha256": "42fde6813bf8c03b9e8289f69aa55c2ee31b6d2f5483b42fcdaa73d2f2a515be"
+      },
+      {
+        "file": "new-lxns.json",
+        "source": "https://maimai.lxns.net/api/v0/chunithm/song/list?version=20000&notes=true",
+        "sha256": "1e3281c981947c537d2ce4ade59c35eb04ede33e5878904471509da6bf5c4a78"
+      },
+      {
+        "file": "reiwa_20220328_new.json",
+        "source": "https://web.archive.org/web/20220328205359id_/https://reiwa.f5.si/chunirec_all.json",
+        "sha256": "8071d3e761469b7e3c1d8aea9816824b2c740e89f5c10f8e4ad8e35b6fc0d625"
+      }
+    ],
+    "updateNotices": [],
+    "lateSongs": []
+  },
+  {
+    "version": 20500,
+    "name": "NEW PLUS",
+    "cutoffDate": "2022-10-12",
+    "source": "https://web.archive.org/web/20220927223603id_/https://chunithm.sega.jp/storage/json/music.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "5f20c67b844c6d9ed6b00f740a48641e29e9ba1024a25502846787bcffd56d73",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 1108,
+    "charts": 4460,
+    "knownConstants": 4460,
+    "unknownConstants": 0,
+    "constantEvidence": {
+      "historical-chunirec-archive": 12,
+      "historical-display-level": 418,
+      "historical-lxns-reference": 2620,
+      "historical-mainframe": 1410
+    },
+    "supplementarySources": [
+      {
+        "file": "new-plus-mainframe.xlsx",
+        "source": "https://docs.google.com/spreadsheets/d/1m9BXU3D8rD4qYPn4YrxnzI3-2NydDwB-GTs1h88UX-U/edit",
+        "sha256": "42fde6813bf8c03b9e8289f69aa55c2ee31b6d2f5483b42fcdaa73d2f2a515be"
+      },
+      {
+        "file": "sun-mainframe.xlsx",
+        "source": "https://docs.google.com/spreadsheets/d/1AQswvf1DaJ1ZlcESoX1TWliVSjkWwiyj9ONA3f6dNlc/edit",
+        "sha256": "55888548c15f4e98d704d953be0f9d49deb32a0a3657994adc34e471892d3bdb"
+      },
+      {
+        "file": "new-plus-lxns.json",
+        "source": "https://maimai.lxns.net/api/v0/chunithm/song/list?version=20500&notes=true",
+        "sha256": "6e16136994c50991c7269bd6ea88f7fb4854fc2ccd09fc20b3c5a6037c4e9897"
+      },
+      {
+        "file": "sun-start-sega.json",
+        "source": "https://web.archive.org/web/20221013105644id_/https://chunithm.sega.jp/storage/json/music.json",
+        "sha256": "b7fe4fac729e648df6f74511f3798ed5f5bcdb83425a02b7a7c29eae04bc531c"
+      },
+      {
+        "file": "reiwa_20220803_newplus.json",
+        "source": "https://web.archive.org/web/20220803014902id_/https://reiwa.f5.si/chunirec_all.json",
+        "sha256": "d48ba275fc86e9fecb182bb1c8bd1c3aa450f619b18bf3122f0fe1bd61ee6b19"
+      }
+    ],
+    "updateNotices": [
+      "https://info-chunithm.sega.jp/2996/"
+    ],
+    "lateSongs": [
+      {
+        "id": 2128,
+        "title": "多重未来のカルテット -Quartet Theme-"
+      },
+      {
+        "id": 2129,
+        "title": "Starduster"
+      },
+      {
+        "id": 2130,
+        "title": "崩壊歌姫 -disruptive diva-"
+      },
+      {
+        "id": 2131,
+        "title": "マージナル"
+      },
+      {
+        "id": 2132,
+        "title": "ぽっぴっぽー"
+      },
+      {
+        "id": 2133,
+        "title": "The secret garden"
+      }
+    ]
+  },
+  {
+    "version": 21000,
+    "name": "SUN",
+    "cutoffDate": "2023-05-10",
+    "source": "https://web.archive.org/web/20230402125746id_/https://chunithm.sega.jp/storage/json/music.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "06e929c52dd8a2de2214b5b7e93b2d01a5290797cb9a2898cde784e48c590159",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 1207,
+    "charts": 4868,
+    "knownConstants": 4868,
+    "unknownConstants": 0,
+    "constantEvidence": {
+      "historical-display-level": 3068,
+      "historical-mainframe": 1569,
+      "historical-mainframe-previous": 2,
+      "historical-tachi-archive": 229
+    },
+    "supplementarySources": [
+      {
+        "file": "sun-mainframe.xlsx",
+        "source": "https://docs.google.com/spreadsheets/d/1AQswvf1DaJ1ZlcESoX1TWliVSjkWwiyj9ONA3f6dNlc/edit",
+        "sha256": "55888548c15f4e98d704d953be0f9d49deb32a0a3657994adc34e471892d3bdb"
+      },
+      {
+        "file": "sun-plus-mainframe.xlsx",
+        "source": "https://docs.google.com/spreadsheets/d/1FaorKV15tTc6RaEliIRi9vj95aasRl46ej35BPXA3Ic/edit",
+        "sha256": "cd763f7225b45af3b4096fce5b285b7772ace5d1fb99e2843d92211cc402f498"
+      },
+      {
+        "file": "sun-plus-start-sega.json",
+        "source": "https://web.archive.org/web/20230511102419id_/https://chunithm.sega.jp/storage/json/music.json",
+        "sha256": "1ffe4c0161817dbcddff36c5ac2d228ed09d2648117ef9a8a6b40a0174d09bd2"
+      },
+      {
+        "file": "tachi_sun_charts.json",
+        "source": "https://raw.githubusercontent.com/TNG-dev/Tachi/6461ff4944/database-seeds/collections/charts-chunithm.json",
+        "sha256": "fc72a79750f5ec5b1c53f1fa89613c465dc53427a5bad65c69c2762ebf9df553"
+      },
+      {
+        "file": "reiwa_sun_plus.json",
+        "source": "https://reiwa.f5.si/chunithm_sun_plus.json",
+        "sha256": "eab0f5724fe482a5122abf321dfd2b9b2ef8dc100b225611c9293116c55217b0"
+      }
+    ],
+    "updateNotices": [
+      "https://info-chunithm.sega.jp/4673/",
+      "https://info-chunithm.sega.jp/4692/",
+      "https://info-chunithm.sega.jp/4790/"
+    ],
+    "lateSongs": [
+      {
+        "id": 2359,
+        "title": "五等分のカタチ"
+      },
+      {
+        "id": 2360,
+        "title": "魔法少女とチョコレゐト"
+      },
+      {
+        "id": 2361,
+        "title": "少女レイ"
+      },
+      {
+        "id": 2362,
+        "title": "超常マイマイン"
+      },
+      {
+        "id": 2363,
+        "title": "VIIIbit Explorer"
+      },
+      {
+        "id": 2364,
+        "title": "MAXRAGE"
+      },
+      {
+        "id": 2365,
+        "title": "ぱくぱく☆がーる"
+      },
+      {
+        "id": 2366,
+        "title": "Resolution"
+      },
+      {
+        "id": 2334,
+        "title": "SUPER AMBULANCE"
+      }
+    ]
+  },
+  {
+    "version": 21500,
+    "name": "SUN PLUS",
+    "cutoffDate": "2023-12-13",
+    "source": "https://web.archive.org/web/20231213090716id_/https://chunithm.sega.jp/storage/json/music.json",
+    "retrievedAt": "2026-11-25T08:45:22+00:00",
+    "sha256": "b23ccd8e28f297912ace459a338faba2b6f84578051fe805d29bcc1502a4fd47",
+    "provider": "SEGA 日服曲库存档 / 历史定数表",
+    "region": "日服历史档案",
+    "reference": true,
+    "songs": 1281,
+    "charts": 5173,
+    "knownConstants": 5173,
+    "unknownConstants": 0,
+    "constantEvidence": {
+      "historical-archive-corroborated": 1,
+      "historical-chart-observation": 2,
+      "historical-chunirec-archive": 254,
+      "historical-display-level": 3235,
+      "historical-mainframe": 1681
+    },
+    "supplementarySources": [
+      {
+        "source": "https://otoge-s-star.hatenablog.com/entry/2023/12/17/025814",
+        "type": "historical-chart-observation"
+      },
+      {
+        "file": "sun-plus-mainframe.xlsx",
+        "source": "https://docs.google.com/spreadsheets/d/1FaorKV15tTc6RaEliIRi9vj95aasRl46ej35BPXA3Ic/edit",
+        "sha256": "cd763f7225b45af3b4096fce5b285b7772ace5d1fb99e2843d92211cc402f498"
+      },
+      {
+        "file": "reiwa_sun_plus.json",
+        "source": "https://reiwa.f5.si/chunithm_sun_plus.json",
+        "sha256": "eab0f5724fe482a5122abf321dfd2b9b2ef8dc100b225611c9293116c55217b0"
+      },
+      {
+        "file": "tachi_sunplus_charts.json",
+        "source": "https://raw.githubusercontent.com/TNG-dev/Tachi/c8b2ca57d4/database-seeds/collections/charts-chunithm.json",
+        "sha256": "34c3d1eb30619c5d128943756688582b1c0c699885626d02831e227fbb411161"
+      },
+      {
+        "file": "reiwa_20231215_record.json",
+        "source": "https://web.archive.org/web/20231215062328id_/https://reiwa.f5.si/chunithm_record.json",
+        "sha256": "39072505c7201bfd85d35bcea1ef8dbf3b60b62f29c1f8d95b5f2f3012221842"
+      }
+    ],
+    "updateNotices": [],
+    "lateSongs": []
+  },
+  {
+    "version": 22000,
+    "name": "LUMINOUS",
+    "songs": 1301,
+    "charts": 5059,
+    "source": "https://maimai.lxns.net/api/v0/chunithm/song/list?version=22000&notes=true",
+    "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+    "sha256": "4b348fb8bdf3191dded0b570b5a5275d52f2e492f5b2f1118ca67e068bb10241",
+    "provider": "落雪 LXNS",
+    "region": "国服",
+    "reference": false
+  },
+  {
+    "version": 22500,
+    "name": "LUMINOUS PLUS",
+    "songs": 1392,
+    "charts": 5634,
+    "source": "https://raw.githubusercontent.com/zvuc/otoge-db/4d0b18b24f518b91605c8691b81195d6d8e1e928/chunithm/data/music-ex.json",
+    "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+    "sha256": "80d5abcd7e502ef23cd25b52d551ec4bb8e60bfbd74d978c23ce13b6c6aeb0b6",
+    "provider": "OTOGE DB / 版本定数表 / 权威考据补全",
+    "region": "日服定数参考",
+    "reference": true,
+    "unknownConstants": 0,
+    "knownConstants": 5634,
+    "supplementarySources": [
+      {
+        "source": "https://docs.google.com/spreadsheets/d/1ySnda8wjXIhWzCTJ4tqDi-XnZCABpQdWik9lUOqzHuM/edit",
+        "applied": 290
+      }
+    ]
+  },
+  {
+    "version": 23000,
+    "name": "VERSE",
+    "songs": 1464,
+    "charts": 5701,
+    "source": "https://maimai.lxns.net/api/v0/chunithm/song/list?version=23000&notes=true",
+    "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+    "sha256": "6f1287cbe0ad0996461beaf02ee749021ac8bf5ac5f11259a0e00d38fe43fc55",
+    "provider": "落雪 LXNS",
+    "region": "国服",
+    "reference": false
+  },
+  {
+    "version": 24000,
+    "name": "X-VERSE",
+    "songs": 1546,
+    "charts": 6280,
+    "source": "https://raw.githubusercontent.com/zvuc/otoge-db/6a8ae4be9e9de009b9d8cc0a33310931b1fa1fd8/chunithm/data/music-ex-xverse-final.json",
+    "retrievedAt": "2026-11-12T03:13:00.273207+00:00",
+    "sha256": "e74c3f66975b94ecd42a8f3d86c4a5a1cc63dbc821252c7cda9d68d3e3356b59",
+    "provider": "OTOGE DB X-VERSE 最终档案 / 对应版本作者表",
+    "region": "日服定数参考",
+    "reference": true,
+    "unknownConstants": 0,
+    "knownConstants": 6280,
+    "sourceCommit": "6a8ae4be9e9de009b9d8cc0a33310931b1fa1fd8",
+    "sourceDate": "2026-08-05T14:18:09+09:00",
+    "archiveCreatedCommit": "29c2959679e987737e39ff313e449c62f9c7d712",
+    "archiveCreatedAt": "2025-12-11T12:31:06+09:00",
+    "supplementarySources": [
+      {
+        "source": "https://docs.google.com/spreadsheets/d/1wewufZZ9iOy-3To6ITc_vwbUpfMhEVlGUKAmse2JgSs/edit",
+        "sha256": "4bfeb4da0bfb4120cbf7164980ec47833552cfd98453fbf3cd5ad44098b75d7c",
+        "applied": 7
+      }
+    ],
+    "v71Supplement": {
+      "sources": [
+        "https://chunirec.net/users/Ln22",
+        "https://docs.google.com/spreadsheets/d/1wewufZZ9iOy-3To6ITc_vwbUpfMhEVlGUKAmse2JgSs/edit",
+        "https://web.archive.org/web/20251008092901id_/https://dp4p6x0xfi5o9.cloudfront.net/chunithm/data.json",
+        "https://wikiwiki.jp/chunithmwiki/Here%20the%20Our%20MIRAI%21"
+      ],
+      "applied": 290,
+      "archivalConfirmed": 289,
+      "historicalReference": 1,
+      "evidenceFile": "docs/constant-archives/v71-completions.json"
+    },
+    "historicalReferenceConstants": 1,
+    "verifiedConstants": 6279
+  },
+  {
+    "version": 24500,
+    "name": "X-VERSE-X",
+    "songs": 1629,
+    "charts": 6620,
+    "source": "https://raw.githubusercontent.com/zvuc/otoge-db/083027af84f345963c9cd22322a438c3ac88c0ba/chunithm/data/music-ex.json",
+    "retrievedAt": "2026-10-28T01:28:28.159129+00:00",
+    "sha256": "b846a8072b75c0e8725d60abe98ffd6c0978866905d8085892c761722f02e4ad",
+    "provider": "OTOGE DB / 版本定数表",
+    "region": "日服定数参考",
+    "reference": true,
+    "unknownConstants": 0,
+    "knownConstants": 6620,
+    "supplementarySources": [
+      {
+        "source": "https://docs.google.com/spreadsheets/d/1UgalRHELZBe4Wb4yKXffBJ6juj57bHgSdEWphCDsByE/edit",
+        "sha256": "65ce625a3671ff51e3aa48282a3cd08672bb04a075c7bb39e81071fa85df8e69",
+        "applied": 353
+      }
+    ]
+  },
+  {
+    "version": 25000,
+    "name": "MATE",
+    "songs": 1711,
+    "charts": 6958,
+    "source": "https://raw.githubusercontent.com/zvuc/otoge-db/main/chunithm/data/music-ex.json",
+    "retrievedAt": "2026-11-28T05:52:51.081Z",
+    "sha256": "5f84a25a838ee19ffc1b5f70915f6982e5591048cf4afbf32953a7ff22e423ce",
+    "provider": "OTOGE DB / 版本定数表 / 权威考据补全",
+    "region": "日服定数参考",
+    "reference": true,
+    "unknownConstants": 3,
+    "knownConstants": 6955,
+    "supplementarySources": [
+      {
+        "source": "https://docs.google.com/spreadsheets/d/1XK3_hjMlJk1YXLMRbSNAnZdVrGh986Qp5X0rXc2qSHQ/edit",
+        "applied": 514
+      },
+      {
+        "source": "https://chunithm.sega.jp/storage/json/music.json",
+        "sha256": "1f683580c2ecb033e7a65c0e60f876a1b44f0c21f81155f3e6b8929e7f05b972"
+      },
+      {
+        "source": "https://sdvx.in/chunithm/_/json/songs11.json",
+        "sha256": "c59cdcc793361985d3eb29270deb9c4f05fed05123b97029e59a1d862159efbc"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/%E6%98%9F%E7%95%8C%E3%81%AE%E3%83%97%E3%83%AC%E3%82%A2%E3%83%87%E3%82%B9"
+      },
+      {
+        "source": "https://wikiwiki.jp/chunithmwiki/%E7%90%86%E8%AB%96%E5%80%A4%E6%9C%AA%E9%81%94%E6%88%90"
+      },
+      {
+        "source": "https://www.youtube.com/watch?v=M09U3Zt79sQ"
+      }
+    ],
+    "worldsEnd": 71
+  }
+]

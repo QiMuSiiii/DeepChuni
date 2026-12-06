@@ -1,0 +1,46 @@
+{
+  "checkedAt": "2026-12-05T13:55:00.000Z",
+  "version": "v220",
+  "workerVersionId": "9c7ded48-5462-4506-ac48-a4ba4bcadfa2",
+  "runtimeSha256": "0eddb5857df7d07be22172d4df679b123d82672c549f3cff2d105d71b88cb3b7",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "buildVersion": "v220",
+      "appRevision": "3f64d4a5c11c9fe9",
+      "insightsRevision": "25da714e41eb8d40",
+      "healthzStatus": 200,
+      "partnerGateway": {
+        "statusText": "大肥鹅已连接 DeepChuni · v220",
+        "helpImageStatus": 200,
+        "helpImageType": "image/jpeg",
+        "helpImageBytes": 609355,
+        "invalidTokenStatus": 401
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "buildVersion": "v220",
+      "appRevision": "3f64d4a5c11c9fe9",
+      "insightsRevision": "25da714e41eb8d40",
+      "healthzStatus": 200
+    }
+  },
+  "localRegression": {
+    "test": "tests/v220-partner-napcat.mjs",
+    "status": "PASS",
+    "authGuard": true,
+    "helpImage": true,
+    "dedupe": true,
+    "groupAt": true,
+    "webBind": true,
+    "boundB50Image": true,
+    "fb1j200Reply": true,
+    "groupSettings": true
+  },
+  "artifacts": [
+    "docs/validation/v220/build-verification.json",
+    "docs/PARTNER_NAPCAT_API.md",
+    "HANDOVER_v220.md"
+  ]
+}

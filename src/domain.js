@@ -1,0 +1,714 @@
+// Pure CHUNITHM calculations. Values remain unrounded until display.
+function chartKey(r){return `${r.id}:${r.level_index??r.difficulty}`;}
+function canonicalConstantVersion151(version){
+ const v=Number(version);
+ if(v===24527)return 24500;
+ if(v===23026)return 23000;
+ return v;
+}
+function isEarlyHistoricalConstant(version){return [10000,10500,11000,11500,12000,12500,13000,13500,14000,14500,15000,15500,20000,20500,21000,21500].includes(canonicalConstantVersion151(version));}
+// Constant table and NEW pool are separate:
+// - 中二节奏2027 (24527): XVX constants (24500), NEW 20 = XV + XVX ([24000, 24500]), others = OLD 30.
+// - 中二节奏2026 (23026): VERSE constants (23000), NEW 20 = LMNP + VERSE ([22500, 23000]), others = OLD 30.
+// - X-VERSE (24000), X-VERSE-X (24500), VERSE (23000), MATE (25000), etc.: JP-style single-version NEW 20 & calculation.
+function ratingScope(region,version=24527){
+ const selected=Number(version);
+ if(selected===24527)return {version:24500,selectedVersion:24527,newVersions:[24000,24500],legacy:false,newLabel:'XV＋XVX'};
+ if(selected===23026)return {version:23000,selectedVersion:23026,newVersions:[22500,23000],legacy:false,newLabel:'LMNP＋VERSE'};
+ const legacy=selected<23000;
+ const newVersions=legacy?[]:[selected];
+ const labelMap={25000:'MATE',24500:'XVX',24000:'XV',23000:'VERSE'};
+ return {version:selected,selectedVersion:selected,newVersions,legacy,newLabel:legacy?'':(labelMap[selected]||'')};
+}
+// Old-song newly added ULTIMA charts follow the song's original version for B30/N20 pool membership.
+function ratingPoolVersion127(r){
+ const d=r?.level_index??r?.difficulty;
+ return d===4?(r.songVersion??r.version??r.chartVersion):(r.chartVersion??r.version);
+}
+function bestSelection(all,official,version,newVersions){
+ if(official&&Array.isArray(official.bests)&&Array.isArray(official.new_bests))return {bests:official.bests,new_bests:official.new_bests,selections:Array.isArray(official.selections)?official.selections:[],official:true};
+ const selected=Number(version);
+ if(!newVersions||!newVersions.length)newVersions=[selected];
+ const floorUnits=v=>typeof ratingUnits==='function'?ratingUnits(v):(Number.isFinite(v)?Math.floor(Math.max(0,v)*100+1e-7):0);
+ const sorted=all.filter(r=>r.played&&Number.isFinite(r.score)&&Number.isFinite(r.rating)&&(r.chartVersion??r.version)<=selected).sort((a,b)=>floorUnits(b.rating)-floorUnits(a.rating)||b.rating-a.rating||b.score-a.score);
+ const legacy=selected<23000;
+ const isNew=r=>newVersions.includes(ratingPoolVersion127(r));
+ const old=legacy?sorted:sorted.filter(r=>!isNew(r)),fresh=legacy?[]:sorted.filter(isNew);
+ const capBonus=typeof ratingCapBonus120==='function'?ratingCapBonus120(selected):(selected>0&&selected<20000?2:2.15);
+ const capScore=typeof ratingCapScore120==='function'?ratingCapScore120(selected):(selected>0&&selected<20000?1007500:1009000);
+ return {bests:old.slice(0,30),new_bests:fresh.slice(0,20),selections:old.slice(30).filter(r=>r.score<capScore&&floorUnits(r.constant+capBonus)>floorUnits(old[29]?.rating??0)).slice(0,10),official:false};
+}
+function profileRating(all,version,newVersions){
+ const legacy=Number(version)<23000;
+ const {bests,new_bests}=bestSelection(all,null,version,newVersions);
+ // A legacy Recent 10 cannot be reconstructed from a best-score export.
+ const count=bests.length+new_bests.length,denom=legacy?30:50;
+ const floorUnits=v=>typeof ratingUnits==='function'?ratingUnits(v):(Number.isFinite(v)?Math.floor(Math.max(0,v)*100+1e-7):0);
+ const totalUnits=[...bests,...new_bests].reduce((sum,r)=>sum+floorUnits(r.rating),0);
+ const value=count?totalUnits/(denom*100):null;
+ return {value,legacy,oldCount:bests.length,newCount:new_bests.length,totalUnits};
+}
+function nationalProfileRating(all,version=24527){const scope=ratingScope('cn',version);return profileRating(all,scope.version,scope.newVersions);}
+function scoreToReach(constant,target,type='rating',combo='',version){
+ if(!Number.isFinite(constant)||!Number.isFinite(target))return null;
+ const fn=type==='op'?s=>power(constant,s,s===1010000?'alljusticecritical':combo):s=>rating(constant,s,version);
+ if(target>fn(1010000)+1e-9)return null;
+ let lo=0,hi=1010000;while(lo<hi){const mid=Math.floor((lo+hi)/2);if(fn(mid)+1e-10>=target)hi=mid;else lo=mid+1;}return lo;
+}
+function rankAtLeast(score,threshold){return Number.isFinite(score)?score>=threshold:false;}
+function trophyProgress(trophy,all){
+ const map=all instanceof Map?all:new Map(all.map(r=>[chartKey(r),r]));let total=0,complete=0,unknown=0;const missing=[];
+ const threshold={s:975000,sp:990000,ss:1000000,ssp:1005000,sss:1007500,sssp:1009000};
+ for(const rule of trophy.required||[])for(const song of rule.songs||[])for(const difficulty of rule.difficulties||[]){
+  const r=map.get(`${song.id}:${difficulty}`);total++;let success=false;
+  if(rule.full_combo)success=rule.full_combo==='alljustice'?!!r&&aj(r):rule.full_combo==='fullcombo'?!!r&&fc(r):r?.full_combo===rule.full_combo;
+  else if(rule.rank){const min=threshold[rule.rank];success=!!r&&(r.score==null?(threshold[r.rank]||0)>=min:r.score>=min);}
+  if(success)complete++;else{if(r?.played&&r.score===null&&!r.rank)unknown++;missing.push({id:song.id,title:song.title,level_index:difficulty});}
+ }
+ return {total,complete,unknown,missing,achieved:total>0&&complete===total};
+}
+function normalizedAliasText(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/[\s·・_\-]/g,'');}
+const KANJI_SIMP173=(()=>{
+ const pairs='櫻樱桜樱龍龙竜龙劍剑剣剑惡恶悪恶樂乐楽乐邊边辺边澤泽沢泽聲声夢梦愛爱戀恋國国發发発发髪发髮发變变変变點点極极終终體体審审紅红黒黑蒼苍藍蓝銀银鐵铁鉄铁風风雲云電电無无絕绝絶绝華华響响擊击撃击戰战戦战轉转転转輪轮迴回廻回歸归帰归飛飞鳥鸟雙双獨独雜杂雑杂亂乱滅灭壊坏壞坏聖圣靈灵霊灵東东亞亚亜亚實实実实時时間间開开關关関关門门問问題题聽听聴听見见觀观観观覺觉覚觉語语說说説说話话讀读読读詩诗戲戏戯戏劇剧畫画書书寫写眞真僞伪偽伪鏡镜鐘钟鈴铃鍵键鎖锁鋼钢銅铜飾饰顏颜顔颜頭头頸颈齒齿歯齿淚泪涙泪淵渊淺浅滿满満满漢汉溫温燈灯燒烧焼烧熱热燭烛煙烟爐炉爭争為为號号蟲虫螢萤蛍萤蟻蚁蝕蚀衛卫裝装裏里裡里複复制製規规視视親亲計计記记許许設设証证證证評评詞词試试誠诚誓誓誕诞誘诱調调談谈謀谋謎谜謙谦講讲謝谢謠谣謡谣護护譽誉讓让譲让讚赞讃赞貝贝負负財财貧贫貨货責责貴贵買买費费賀贺資资賞赏賢贤賣卖売卖質质賴赖頼赖賺赚賽赛贈赠贊赞贏赢跡迹躍跃軀躯車车軌轨軍军軟软輕轻軽轻較较載载輝辉輩辈輸输轟轰辭辞農农還还這这連连進进遊游運运過过達达違违遙遥遠远適适選选遺遗遼辽邁迈遷迁遲迟遅迟鄉乡郷乡鄰邻酔醉醜丑醫医釋释釈释長长閃闪閉闭閑闲閒闲閣阁閱阅閲阅閻阎闇暗隊队階阶際际隱隐隠隐隻只難难離离霧雾覇霸靜静頁页頂顶項项順顺須须預预頑顽頒颁頓顿領领頰颊頻频顆颗額额願愿顛颠類类顧顾顫颤顯显顕显颯飒颶飓飄飘飢饥飯饭飲饮飽饱養养餘余館馆馬马馭驭馳驰驅驱駆驱駐驻駕驾駒驹騎骑騙骗騷骚騒骚驗验験验驚惊驛驿駅驿驟骤鬥斗闘斗鬧闹鬱郁魚鱼鮮鲜鯨鲸鳴鸣鳳凤鴉鸦鴨鸭鴻鸿鴿鸽鵝鹅鶴鹤鷹鹰麗丽麥麦麵面黃黄黨党齊齐斉齐齋斋斎斋齡龄齢龄龜龟亀龟呪咒唄呗暁晓曉晓暦历曆历殘残気气氣气浄净淨净獣兽獸兽畳叠県县砕碎禮礼禪禅禍祸稱称穩稳競竞筆笔節节籃篮籠笼紋纹納纳純纯紙纸級级紛纷紡纺細细紳绅紹绍紺绀組组絆绊経经經经結结絞绞絡络給给統统絵绘繪绘絹绢継继繼继続续續续維维綱纲網网綴缀綻绽綜综綠绿緑绿緒绪線线締缔編编緩缓緯纬練练縁缘緣缘縄绳繩绳縛缚縦纵縱纵縫缝縮缩績绩繊纤纖纤織织繞绕繭茧罰罚羅罗義义聞闻聯联聰聪職职脈脉脳脑腦脑腳脚脫脱腸肠騰腾臓脏臟脏臨临興兴舉举舊旧艦舰艶艳艷艳葉叶蓮莲薔蔷薬药藥药蘇苏蘭兰処处處处虛虚衆众衝冲襲袭觸触訳译譯译訴诉詠咏詳详誇夸認认誤误誰谁論论諸诸諦谛議议嵐岚楓枫緋绯綺绮絢绚墮堕墜坠熾炽燼烬煉炼錬炼獄狱慟恸嘆叹嘯啸嗚呜喚唤啞哑啓启啟启喪丧厳严嚴严産产產产億亿僅仅僕仆従从從从倉仓儀仪們们価价價价優优會会傘伞偉伟伝传傳传傷伤倫伦傭佣俠侠侶侣偵侦側侧僑侨儉俭債债傾倾儲储児儿兒儿兌兑內内岡冈冊册決决況况凍冻淒凄準准涼凉減减湊凑凜凛幾几憑凭凱凯鑿凿劃划劉刘則则剛刚創创刪删別别剤剂劑剂剝剥勧劝勸劝辦办務务動动勵励勁劲労劳勞劳勢势勲勋勳勋勻匀匯汇區区協协単单單单盧卢卻却廠厂庁厅廳厅歴历歷历厲厉圧压壓压厭厌廁厕廂厢廈厦廚厨參参敘叙嘰叽嚇吓呂吕嗎吗噸吨吳吴吶呐嘔呕員员週周嘩哗喲哟囉啰噴喷噓嘘囑嘱囂嚣団团團团園园囲围圍围図图圖图円圆圓圆場场塊块堅坚壇坛塁垒壘垒墾垦墊垫牆墙増增夠够夾夹奪夺奮奋奨奖獎奖奧奥妝妆婦妇媽妈嫵妩嬌娇娯娱娛娱嬰婴孫孙學学寧宁寶宝寵宠憲宪寬宽賓宾寢寝対对對对尋寻導导壽寿將将爾尔塵尘堯尧盡尽層层屆届屬属屢屡嶼屿歳岁歲岁豈岂島岛巖岩嶺岭嶽岳峽峡峯峰巔巅幣币帥帅師师帳帐簾帘幟帜帯带帶带幀帧幫帮幹干並并広广廣广荘庄莊庄慶庆応应應应廟庙龐庞廃废廢废異异棄弃張张彌弥彎弯弾弹彈弹強强當当録录錄录徹彻徵征徑径禦御憶忆憂忧懐怀懷怀態态慫怂憐怜総总總总懇恳悩恼惱恼懸悬懼惧慘惨懲惩憊惫愜惬慚惭慣惯憤愤懾慑戶户撲扑執执掃扫揚扬擾扰撫抚拋抛報报擬拟攏拢揀拣擁拥攔拦擰拧撥拨択择擇择摯挚撾挝挾挟撓挠擋挡掙挣擠挤揮挥損损換换拠据據据擺摆揺摇搖摇攤摊撐撑擔担攢攒敵敌斂敛數数斬斩斷断曠旷晝昼晉晋曬晒暈晕暫暂朧胧術术機机殺杀権权權权條条來来楊杨構构槍枪標标棧栈棟栋欄栏樹树棲栖様样樣样検检檢检業业樓楼栄荣榮荣橫横歓欢歡欢歐欧慾欲殲歼殞陨殤伤殯殡毀毁畢毕氫氢汚污湯汤洶汹沒没滄沧溝沟滬沪潔洁灑洒窪洼濁浊測测済济濟济瀏浏渾浑濃浓塗涂湧涌濤涛漲涨漣涟渦涡滌涤潤润澗涧渋涩澀涩漸渐漁渔滲渗灣湾濕湿潰溃濺溅滯滞濾滤濫滥浜滨濱滨灘滩滾滚瀕濒災灾燦灿砲炮爍烁爛烂煩烦煥焕燜焖焔焰燻熏犠牺犧牺狀状猶犹狹狭獅狮猟猎獵猎貓猫獻献獲获瑪玛環环現现瑣琐瓊琼暢畅療疗瘋疯癡痴痺痹癱瘫癮瘾皚皑皺皱監监蓋盖盜盗盤盘睜睁矯矫鉱矿礦矿碼码磚砖礎础碩硕確确礙碍禱祷種种稅税積积穎颖窮穷竊窃竄窜窩窝窺窥簡简籌筹籍籍簽签粵粤係系繫系';
+ const map=Object.create(null);
+ for(let i=0;i+1<pairs.length;i+=2)map[pairs[i]]=pairs[i+1];
+ return map;
+})();
+function searchNorm173(value){
+ const folded=String(value??'').normalize('NFKC').toLowerCase()
+  .replace(/[\u4e00-\u9fff]/g,ch=>KANJI_SIMP173[ch]||ch)
+  .replace(/[\u30a1-\u30f6]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0x60));
+ const stripped=folded.replace(/[\s\p{P}\p{S}]+/gu,'');
+ return stripped||folded.replace(/\s+/g,'');
+}
+function searchTokens173(raw){
+ return String(raw??'').trim().split(/[\s\u3000]+/).map(searchNorm173).filter(Boolean);
+}
+function bestMatchedAlias173(aliases,rawQuery,pinyinList){
+ const list=Array.isArray(aliases)?aliases:[];
+ if(!list.length)return '';
+ const q=searchNorm173(rawQuery);
+ if(!q)return list[0]||'';
+ let best='',bestScore=0;
+ for(const a of list){
+  const an=searchNorm173(a);
+  if(!an)continue;
+  const sc=an===q?100:an.startsWith(q)?80:an.includes(q)?60:0;
+  if(sc>bestScore){bestScore=sc;best=a;if(sc===100)break;}
+ }
+ if(best)return best;
+ if(/^[a-z0-9]+$/i.test(q)&&Array.isArray(pinyinList)&&pinyinList.length&&globalThis.pinyinPro?.pinyin){
+  for(const a of list){
+   const simp=String(a||'').replace(/[\u4e00-\u9fff]/g,ch=>KANJI_SIMP173[ch]||ch);
+   if(!/[\u4e00-\u9fff]/.test(simp))continue;
+   const han=simp.replace(/[^\u4e00-\u9fff]+/g,' ').trim();
+   if(!han)continue;
+   const full=globalThis.pinyinPro.pinyin(han,{toneType:'none',nonZh:'removed'}).toLowerCase().replace(/[^a-z]+/g,'');
+   const first=globalThis.pinyinPro.pinyin(han,{pattern:'first',toneType:'none',nonZh:'removed'}).toLowerCase().replace(/[^a-z]+/g,'');
+   if(full===q||first===q||full.startsWith(q)||first.startsWith(q)||full.includes(q))return a;
+  }
+ }
+ return list[0]||'';
+}
+function constantComparison(before,after,scores){
+ const flatten=c=>new Map((c.songs||[]).flatMap(s=>(s.difficulties||[]).filter(d=>d.difficulty<5).map(d=>[`${s.id}:${d.difficulty}`,{id:s.id,title:s.title,difficulty:d.difficulty,constant:d.level_value,level:d.level}])));
+ const old=flatten(before),latest=flatten(after),map=new Map(scores.map(r=>[chartKey(r),r])),bv=before?.meta?.version,av=after?.meta?.version;
+ return [...new Set([...old.keys(),...latest.keys()])].map(k=>{const a=old.get(k),b=latest.get(k),score=map.get(k)?.score;return {key:k,...(b||a),before:a?.constant??null,after:b?.constant??null,delta:a&&b?b.constant-a.constant:null,score:score??null,ratingBefore:Number.isFinite(score)&&a?rating(a.constant,score,bv):null,ratingAfter:Number.isFinite(score)&&b?rating(b.constant,score,av):null,status:!a?'新增':!b?'移除':'保留'};}).filter(r=>r.before!==r.after);
+}
+
+// Unknown values stay last in both directions; comparisons never coerce null to zero.
+function compareSortValues(a,b,direction='desc'){
+ const valid=v=>v!==null&&v!==undefined&&(typeof v!=='number'||Number.isFinite(v));
+ const av=valid(a),bv=valid(b);if(!av||!bv)return av?-1:bv?1:0;
+ const delta=typeof a==='string'?(compareSortValues.collator ||= new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'})).compare(a,String(b)):a-b;
+ return (direction==='asc'?1:-1)*delta;
+}
+function compareScoreRows(a,b,field,direction='desc'){
+ const value=r=>field==='op'?(Number.isFinite(r.op)&&Number.isFinite(r.maxOp)&&r.maxOp>0?r.op/r.maxOp:null):field==='level'?(Number.isFinite(parseFloat(r.level))?parseFloat(r.level)+(String(r.level).includes('+')?.5:0):null):r[field];
+ return compareSortValues(value(a),value(b),direction)||compareSortValues(a.constant,b.constant,'desc')||(compareScoreRows.idCollator ||= new Intl.Collator('en',{numeric:true})).compare(String(a.id),String(b.id))||(b.level_index??0)-(a.level_index??0);
+}
+
+const AUTO_UNLOCK_MIN_SCORE180=950000;
+const CN_SCHEDULED_RELEASES180=[
+ {
+  id:'cn-2026-12-10',
+  date:'2026-12-10',
+  effectiveAt:Date.parse('2026-12-10T07:00:00+08:00'),
+  addSongs:[
+   {id:2870,defaultLocked:false},
+   {id:2852,defaultLocked:false},
+   {id:2853,defaultLocked:false},
+   {id:2862,defaultLocked:false},
+   {id:2895,defaultLocked:false},
+   {id:2866,defaultLocked:true,lockReason:'VERSE ep. AMAZON 课题曲解禁'},
+   {id:2867,defaultLocked:true,lockReason:'VERSE ep. AMAZON 课题曲解禁'},
+   {id:2868,defaultLocked:true,lockReason:'VERSE ep. AMAZON 课题曲解禁'},
+   {id:2869,defaultLocked:true,lockReason:'连扉 AMAZON 挑战解禁'},
+   {id:2871,defaultLocked:true,lockReason:'东方Project 地图课题曲解禁'},
+   {id:2872,defaultLocked:true,lockReason:'东方Project 地图课题曲解禁'},
+   {id:2873,defaultLocked:true,lockReason:'东方Project 地图课题曲解禁'},
+   {id:2874,defaultLocked:true,lockReason:'剧场版世界计划 地图课题曲解禁'},
+   {id:2875,defaultLocked:true,lockReason:'剧场版世界计划 地图课题曲解禁'},
+   {id:2894,defaultLocked:true,lockReason:'なみぐる 地图课题曲解禁'}
+  ],
+  addCharts:[
+   {id:145,difficulty:4},
+   {id:59,difficulty:4},
+   {id:53,difficulty:4},
+   {id:76,difficulty:4},
+   {id:73,difficulty:4},
+   {id:288,difficulty:4},
+   {id:230,difficulty:4},
+   {id:399,difficulty:4},
+   {id:438,difficulty:4},
+   {id:1101,difficulty:4}
+  ],
+  removeSongs:[2823]
+ }
+];
+const CN_PREVIEW_HOSTS182=new Set(['deepchuni.qimusi.workers.dev']);
+const MP_GAMES_PREVIEW_HOSTS189=new Set(['deepchuni.xyz','www.deepchuni.xyz','deepchuni.qimusi.workers.dev','127.0.0.1','localhost']);
+function isMultiplayerGamesEnabled189(){
+ return true;
+}
+const CN_PREVIEW_NOW182=Date.parse('2026-12-10T07:00:00+08:00');
+function isCnSchedulePreviewHost182(host=''){
+ if(Date.now()>=CN_PREVIEW_NOW182)return false;
+ if(!host&&typeof document==='object'&&document?.documentElement){
+  return document.documentElement.dataset?.cnPreview197==='1';
+ }
+ const h=String(host||(typeof location==='object'&&location?.hostname)||'').toLowerCase();
+ return CN_PREVIEW_HOSTS182.has(h);
+}
+function effectiveCnScheduleNow182(now,host=''){
+ if(Number.isFinite(now))return now;
+ const realNow=Date.now();
+ if(realNow>=CN_PREVIEW_NOW182)return realNow;
+ if(!host&&typeof document==='object'&&document?.documentElement){
+  return document.documentElement.dataset?.cnPreview197==='1'?CN_PREVIEW_NOW182:realNow;
+ }
+ const h=String(host||(typeof location==='object'&&location?.hostname)||'').toLowerCase();
+ if(CN_PREVIEW_HOSTS182.has(h))return CN_PREVIEW_NOW182;
+ return realNow;
+}
+function activeCnScheduledReleases180(now){
+ const t=effectiveCnScheduleNow182(now);
+ return CN_SCHEDULED_RELEASES180.filter(r=>Number.isFinite(r.effectiveAt)&&t>=r.effectiveAt);
+}
+function cnCatalogScheduleEpoch180(now){
+ return activeCnScheduledReleases180(now).map(r=>r.id).join('+');
+}
+function cnScheduledRemovedSongIds180(now){
+ const out=new Set();
+ for(const rel of activeCnScheduledReleases180(now)){
+  for(const id of rel.removeSongs||[])out.add(Number(id));
+ }
+ return out;
+}
+function cnScheduledUnblockedCharts180(now){
+ const out=new Set();
+ for(const rel of activeCnScheduledReleases180(now)){
+  for(const c of rel.addCharts||[])out.add(Number(c.id)+':'+Number(c.difficulty));
+ }
+ return out;
+}
+function cnDefaultLockedMeta180(now){
+ const songs=new Map(),charts=new Map();
+ for(const rel of activeCnScheduledReleases180(now)){
+  for(const s of rel.addSongs||[]){
+   if(s.defaultLocked)songs.set(Number(s.id),{date:rel.date,reason:s.lockReason||'需在游戏内解禁'});
+  }
+  for(const c of rel.addCharts||[]){
+   if(c.defaultLocked)charts.set(Number(c.id)+':'+Number(c.difficulty),{date:rel.date,reason:c.lockReason||'需在游戏内解禁'});
+  }
+ }
+ return {songs,charts};
+}
+function buildPlayedOPContext180(scores){
+ const songs=new Set(),charts=new Set();
+ for(const r of scores||[]){
+  if(!r||!Number.isFinite(r.score)||r.score<=AUTO_UNLOCK_MIN_SCORE180)continue;
+  const d=Number(r.level_index);
+  if(!Number.isInteger(d)||d<0||d>4)continue;
+  if(r.is_locked===true||r.unlocked===false)continue;
+  const sid=Number(r.id);
+  if(!Number.isSafeInteger(sid))continue;
+  songs.add(sid);
+  charts.add(sid+':'+d);
+ }
+ return {songs,charts};
+}
+function reconcileOPLocksOnScores180(previousScores,nextScores,preferences={},now=Date.now()){
+ const prevCtx=buildPlayedOPContext180(previousScores);
+ const nextCtx=buildPlayedOPContext180(nextScores);
+ const isIncremental=Array.isArray(previousScores)&&previousScores.length>0;
+ const meta=cnDefaultLockedMeta180(now);
+ const exSongs=new Set((preferences?.opExcludedSongs||[]).map(Number).filter(Number.isSafeInteger));
+ const exCharts=new Set((preferences?.opExcludedCharts||[]).filter(k=>typeof k==='string'&&/^\d{1,8}:[0-4]$/.test(k)));
+ const unSongs=new Set((preferences?.opUnlockedSongs||[]).map(Number).filter(Number.isSafeInteger));
+ const unCharts=new Set((preferences?.opUnlockedCharts||[]).filter(k=>typeof k==='string'&&/^\d{1,8}:[0-4]$/.test(k)));
+ const autoUnlockedSongs=[],autoUnlockedCharts=[];
+ let changed=false;
+ for(const sid of meta.songs.keys()){
+  if(nextCtx.songs.has(sid)&&!prevCtx.songs.has(sid)){
+   const wasExplicit=exSongs.delete(sid);
+   let removedChart=false;
+   for(const k of [...exCharts]){if(k.startsWith(sid+':')){exCharts.delete(k);removedChart=true;}}
+   if(wasExplicit||removedChart)changed=true;
+   if((isIncremental&&!unSongs.has(sid))||wasExplicit||removedChart){
+    if(!autoUnlockedSongs.includes(sid))autoUnlockedSongs.push(sid);
+   }
+  }
+ }
+ for(const ck of meta.charts.keys()){
+  if(nextCtx.charts.has(ck)&&!prevCtx.charts.has(ck)){
+   const wasExplicit=exCharts.delete(ck);
+   if(wasExplicit)changed=true;
+   if((isIncremental&&!unCharts.has(ck))||wasExplicit){
+    if(!autoUnlockedCharts.includes(ck))autoUnlockedCharts.push(ck);
+   }
+  }
+ }
+ for(const sid of [...exSongs]){
+  if(nextCtx.songs.has(sid)&&!prevCtx.songs.has(sid)){
+   exSongs.delete(sid);
+   for(const k of [...exCharts]){if(k.startsWith(sid+':'))exCharts.delete(k);}
+   changed=true;
+   if(!autoUnlockedSongs.includes(sid))autoUnlockedSongs.push(sid);
+  }
+ }
+ for(const ck of [...exCharts]){
+  if(nextCtx.charts.has(ck)&&!prevCtx.charts.has(ck)){
+   exCharts.delete(ck);
+   changed=true;
+   if(!autoUnlockedCharts.includes(ck))autoUnlockedCharts.push(ck);
+  }
+ }
+ const nextPreferences=changed?{...(preferences||{}),opExcludedSongs:[...exSongs],opExcludedCharts:[...exCharts]}:(preferences||{});
+ return {preferences:nextPreferences,changed,autoUnlockedSongs,autoUnlockedCharts};
+}
+
+// Missing scores are not evidence of a locked chart. Only explicit states or catalog default locks count.
+function chartOPLocked(chart,record,preferences={},playedContext=null){
+ if(chart.unlocked===false||chart.is_locked===true||record?.unlocked===false||record?.is_locked===true)return true;
+ // A ticket or multiplayer play does not establish permanent unlock status unless manually excluded or >950,000 auto-unlock applies.
+ const contains=(list,value)=>list instanceof Set?list.has(value):Array.isArray(list)&&list.includes(value);
+ const sid=Number(chart.id),ck=chartKey(chart);
+ if(contains(preferences?.opExcludedSongs,sid)||contains(preferences?.opExcludedSongs,chart.id)||contains(preferences?.opExcludedCharts,ck))return true;
+ if(chart.defaultLocked&&!preferences?.ignoreDefaultLock){
+  if(contains(preferences?.opUnlockedSongs,sid)||contains(preferences?.opUnlockedSongs,chart.id)||contains(preferences?.opUnlockedCharts,ck))return false;
+  if(record&&Number.isFinite(record.score)&&record.score>AUTO_UNLOCK_MIN_SCORE180&&record.is_locked!==true&&record.unlocked!==false)return false;
+  if(chart.defaultLockScope==='chart'){
+   if(playedContext?.charts?.has(ck))return false;
+  }else{
+   if(playedContext?.songs?.has(sid))return false;
+  }
+  return true;
+ }
+ return false;
+}
+
+function isPlayerOPChart(r){return !r.unmatched&&r.level_index>=0&&r.level_index<5;}
+
+// Shared by the homepage, filtered player statistics and audit export.
+// Numerator and denominator choose independently across all regular difficulties.
+function selectPlayerOPCharts(cohort){
+ const earned=new Map(),maximum=new Map(),unknownPlayed=new Map();let unknownConstants=0,lockedCharts=0,missing=false;
+ for(const r of cohort){
+  if(!isPlayerOPChart(r))continue;
+  if(r.opLocked){lockedCharts++;continue;}
+  if(!Number.isFinite(r.maxOp)||r.maxOp<=0){unknownConstants++;continue;}
+  if(!Number.isFinite(r.op)||r.opMissing)missing=true;
+  const id=String(r.id),old=earned.get(id),max=maximum.get(id),oldUnk=unknownPlayed.get(id);
+  if(r.played&&!Number.isFinite(r.op)&&(!oldUnk||r.maxOp>oldUnk.maxOp||r.maxOp===oldUnk.maxOp&&r.level_index>oldUnk.level_index))unknownPlayed.set(id,r);
+  if(Number.isFinite(r.op)&&(!old||r.op>old.op||r.op===old.op&&(r.maxOp>old.maxOp||r.maxOp===old.maxOp&&r.level_index>old.level_index)))earned.set(id,r);
+  if(!max||r.maxOp>max.maxOp||r.maxOp===max.maxOp&&r.level_index>max.level_index)maximum.set(id,r);
+ }
+ return {earned,maximum,unknownPlayed,unknownConstants,lockedCharts,missing};
+}
+// Resolve within the supplied chart scope. Callers filter/group charts first;
+// actual OP and theoretical maximum are then chosen independently in that scope.
+function playerOPProgressRows(all){
+ const eligible=all.filter(r=>isPlayerOPChart(r)&&!r.opLocked),{earned,maximum,unknownPlayed}=selectPlayerOPCharts(eligible),songs=new Map();
+ for(const r of eligible){const id=String(r.id);if(!songs.has(id))songs.set(id,[]);songs.get(id).push(r);}
+ return [...songs].map(([id,charts])=>{
+  const win=earned.get(id),unk=unknownPlayed.get(id);
+  const selected=(win&&win.op>0?win:unk||win)||maximum.get(id)||charts.slice().sort((a,b)=>b.level_index-a.level_index)[0];
+  return {...selected,maxOp:maximum.get(id)?.maxOp??null,opMissing:charts.some(r=>Number.isFinite(r.maxOp)&&r.maxOp>0&&!Number.isFinite(r.op))};
+ });
+}
+// OP composition follows the player's actual contributing chart before applying
+// display filters. The theoretical maximum remains independent within the scope.
+function playerOPContributionRows101(scope,all,representatives=null){
+ const eligible=scope.filter(r=>isPlayerOPChart(r)&&!r.opLocked);
+ const global=representatives||(typeof getRowsDerived104==='function'?getRowsDerived104(all).repBySong:new Map(playerOPProgressRows(all).map(r=>[String(r.id),r])));
+ const {maximum}=selectPlayerOPCharts(eligible),bySong=new Map();
+ for(const r of eligible){const id=String(r.id);if(!bySong.has(id))bySong.set(id,[]);bySong.get(id).push(r);}
+ return eligible.filter(r=>{const chosen=global.get(String(r.id));return chosen&&chartKey(chosen)===chartKey(r);}).map(r=>({...r,maxOp:maximum.get(String(r.id))?.maxOp??null,opMissing:bySong.get(String(r.id)).some(x=>Number.isFinite(x.maxOp)&&x.maxOp>0&&!Number.isFinite(x.op))}));
+}
+function compareOPScope(stats,all){
+ const full=typeof getRowsDerived104==='function'?getRowsDerived104(all).fullOP:calculateOP(all,true);
+ return {full,same:!!stats.personal&&Math.abs(stats.op-full.op)<1e-7&&Math.abs(stats.max-full.max)<1e-7&&stats.opSongs===full.opSongs};
+}
+function opScopeBreakdown(stats,all,cohort){
+ if(!stats.personal)return null;
+ const {full,same}=compareOPScope(stats,all);if(same||full.max<=0)return null;
+ const targetPct=Number(calcNext001Gap(full.op,full.max).nextPct),scoped=new Map(playerOPProgressRows(cohort).map(r=>[String(r.id),r])),changes=[];
+ for(const home of (typeof getRowsDerived104==='function'?getRowsDerived104(all).progressRows:playerOPProgressRows(all))){
+  if(!Number.isFinite(home.maxOp)||home.maxOp<=0)continue;
+  const selected=scoped.get(String(home.id));
+  if(!selected||chartKey(home)!==chartKey(selected)||Math.abs((home.op||0)-(selected.op||0))>1e-7||Math.abs(home.maxOp-selected.maxOp)>1e-7)changes.push({home,selected:selected||null,type:selected?'replaced':'omitted'});
+ }
+ return {targetPct,filteredGap:stats.max*targetPct/100-stats.op,opDelta:full.op-stats.op,maxDelta:full.max-stats.max,fullGap:full.max*targetPct/100-full.op,changes,replaced:changes.filter(r=>r.type==='replaced'),omitted:changes.filter(r=>r.type==='omitted')};
+}
+function opAuditEntries(cohort){
+ const {earned,maximum}=selectPlayerOPCharts(cohort);
+ return cohort.map(r=>({...r,selectedOP:earned.get(String(r.id))===r,selectedMax:maximum.get(String(r.id))===r,reason:r.unmatched?'不在当前版本曲库，未纳入OP':!isPlayerOPChart(r)?'非常规谱面，不计入玩家OP':r.opLocked?'未解禁，分子分母均排除':!Number.isFinite(r.maxOp)||r.maxOp<=0?'定数未知，分子分母均排除':!Number.isFinite(r.op)?'分数未知，显示已知下限':!r.played?'未游玩，按0 OP':earned.get(String(r.id))===r?'同曲最高已获OP':'同曲其他谱面OP更高或相同'}));
+}
+
+// Manual bests supplement a source without mutating or lowering its best records.
+function mergeManualScores(source,manual){
+ const map=new Map(source.map(r=>[chartKey(r),r]));
+ const lamp=r=>({fullcombo:1,alljustice:2,alljusticecritical:3}[r.full_combo]||0);
+ const chain=r=>({fullchain2:1,fullchain:2}[r.full_chain]||0);
+ for(const r of manual){
+  const k=chartKey(r),old=map.get(k);
+  if(!old||!Number.isFinite(old.score)||r.score>old.score||r.score===old.score&&lamp(r)>lamp(old)){
+   const bestCombo=old&&lamp(old)>lamp(r)?old.full_combo:r.full_combo;
+   const bestChain=old&&chain(old)>chain(r)?old.full_chain:r.full_chain;
+   map.set(k,{...r,full_combo:bestCombo||null,full_chain:bestChain||null,manual:true});
+  }else if(old&&(lamp(r)>lamp(old)||chain(r)>chain(old))){
+   map.set(k,{...old,full_combo:lamp(r)>lamp(old)?r.full_combo:old.full_combo,full_chain:chain(r)>chain(old)?r.full_chain:old.full_chain});
+  }
+ }
+ return [...map.values()];
+}
+
+const CANONICAL_GENRES108=[
+ {id:'pops_anime',cn:'流行&动漫',jp:'POPS & ANIME',matches:['pops & anime','pops&anime','流行 & 动漫','流行&动漫']},
+ {id:'niconico',cn:'niconico',jp:'niconico',matches:['niconico']},
+ {id:'touhou',cn:'东方Project',jp:'東方Project',matches:['東方project','东方project']},
+ {id:'variety',cn:'其他游戏',jp:'VARIETY',matches:['variety','其他游戏']},
+ {id:'irodorimidori',cn:'彩绿',jp:'イロドリミドリ',matches:['イロドリミドリ','彩绿']},
+ {id:'gekimai',cn:'音击舞萌',jp:'ゲキマイ',matches:['ゲキマイ','音击舞萌']},
+ {id:'original',cn:'原创',jp:'ORIGINAL',matches:['original','原创']}
+];
+function normalizeGenreKey108(raw){
+ const s=String(raw??'').trim();
+ if(!s)return '';
+ const low=s.toLowerCase();
+ const found=CANONICAL_GENRES108.find(g=>g.id===low||g.matches.includes(low));
+ return found?found.id:s;
+}
+function parseLibraryRegion164(region){
+ const raw=String(region||'cn').trim().toLowerCase();
+ if(raw==='cn_all')return {base:'cn',includeDeleted:true,key:'cn_all',label:'国服（含删除曲）'};
+ if(raw==='jp_all')return {base:'jp',includeDeleted:true,key:'jp_all',label:'日服（含删除曲）'};
+ if(raw==='intl_all')return {base:'intl',includeDeleted:true,key:'intl_all',label:'国际服（含删除曲）'};
+ if(raw==='jp')return {base:'jp',includeDeleted:false,key:'jp',label:'日服'};
+ if(raw==='intl')return {base:'intl',includeDeleted:false,key:'intl',label:'国际服'};
+ return {base:'cn',includeDeleted:false,key:'cn',label:'国服'};
+}
+function composeLibraryRegion164(base,includeDeleted=false){
+ const b=base==='jp'?'jp':base==='intl'?'intl':'cn';
+ return includeDeleted?(b+'_all'):b;
+}
+function regionDisplayLabel164(region){
+ return parseLibraryRegion164(region).label;
+}
+function genreDisplayLabel108(rawOrKey,region){
+ const k=normalizeGenreKey108(rawOrKey);
+ const found=CANONICAL_GENRES108.find(g=>g.id===k);
+ if(!found)return String(rawOrKey??'');
+ const reg=parseLibraryRegion164(region||(typeof libraryRegion==='string'?libraryRegion:'cn')).base;
+ return reg==='cn'?found.cn:found.jp;
+}
+function genreOrderIndex108(rawOrKey){
+ const k=normalizeGenreKey108(rawOrKey);
+ const idx=CANONICAL_GENRES108.findIndex(g=>g.id===k);
+ return idx>=0?idx:999;
+}
+function matchesGenreFilter108(rowGenre,selectedGenres){
+ if(!selectedGenres||!selectedGenres.length)return true;
+ const rk=normalizeGenreKey108(rowGenre);
+ return selectedGenres.some(g=>g===rk||normalizeGenreKey108(g)===rk);
+}
+
+// Canonical lamp ordering, possession board rules & trophy color resolution (shared by client & server).
+function lampRank108(lamp){return {fullcombo:1,alljustice:2,alljusticecritical:3}[lamp]||0;}
+function normalizePossessionBoard108(val){
+ const v=String(val||'').trim().toLowerCase();
+ if(v==='platinum')return 'platina';
+ return ['none','silver','gold','platina','rainbow'].includes(v)?v:'none';
+}
+// Cross-region possession board thresholds (future post-MATE tier slot reserved above 'rainbow').
+const POSSESSION_BOARD_ORDER127=['none','silver','gold','platina','rainbow'];
+function computeEarnedPossessionBoard108(rows,opPct,ratingValue,version=24527){
+ const relevant=(rows||[]).filter(r=>!r.opLocked&&!r.deleted&&(r.level_index===3||r.level_index===4)&&Number.isFinite(r.constant));
+ const pct=opPct!=null&&Number.isFinite(Number(opPct))?Math.trunc(Number(opPct)*100+1e-7)/100:null;
+ const rt=ratingValue!=null&&Number.isFinite(Number(ratingValue))?(typeof ratingFloor==='function'?ratingFloor(Number(ratingValue)):Math.floor(Math.max(0,Number(ratingValue))*100+1e-7)/100):null;
+ if(!relevant.length||pct==null||rt==null||rt<16||relevant.some(r=>!r.played||!Number.isInteger(r.score)))return 'none';
+ const min=Math.min(...relevant.map(r=>r.score));
+ const relaxedMate=canonicalConstantVersion151(version)>=25000;
+ const minRainbow=relaxedMate?1000000:1007500;
+ const minPlatina=relaxedMate?990000:1000000;
+ const minGold=relaxedMate?975000:990000;
+ if(pct>=99.5&&min>=minRainbow)return 'rainbow';
+ if(pct>=99.0&&min>=minPlatina)return 'platina';
+ if(pct>=97.5&&min>=minGold)return 'gold';
+ if(min>=975000)return 'silver';
+ return 'none';
+}
+function versionTrophyTier108(t){
+ const name=typeof t==='string'?t:String(t?.name||'');
+ if(/^Legend\s+of\s+/i.test(name))return 'legend';
+ if(/^Tribute\s+of\s+/i.test(name))return 'tribute';
+ if(/^Spirit\s+of\s+/i.test(name))return 'spirit';
+ return '';
+}
+function resolveTrophyColor108(t){
+ if(!t)return 'normal';
+ const verTier=versionTrophyTier108(t);
+ if(verTier==='legend')return 'rainbow';
+ if(verTier==='tribute')return 'platina';
+ if(verTier==='spirit')return 'silver';
+ const rawColor=String(t.color||'').trim().toLowerCase();
+ if(rawColor&&rawColor!=='image'){
+  if(rawColor==='platinum')return 'platina';
+  if(rawColor==='bronze')return 'copper';
+  if(['rainbow','platina','gold','silver','copper','normal','ultima'].includes(rawColor))return rawColor;
+ }
+ const name=String(t.name||'');
+ if(/300日/.test(name))return 'rainbow';
+ if(/150日|200日|250日/.test(name))return 'platina';
+ if(/100日/.test(name))return 'gold';
+ if(/50日/.test(name))return 'silver';
+ if(/30日/.test(name))return 'copper';
+ if(/神|虹|極|理論値|AJC|神推し/.test(name))return 'rainbow';
+ if(/ALL JUSTICE|MASTER|SSS\+|Pop|What's up|Earth - 150days|Gratitude - 150days|Phecda - 150days|Emerald - 150days/.test(name))return 'platina';
+ if(/SSS|RANK SSS|强者/.test(name))return 'gold';
+ if(/SS|RANK SS|▽/.test(name))return 'silver';
+ if(/\bS\b|RANK S/.test(name))return 'copper';
+ return 'normal';
+}
+function leaderboardPreferences(preferences){
+ const saved=preferences?.leaderboard;
+ return {
+  mode:saved?.mode==='anonymous'||saved?.mode==='off'?saved.mode:'public',
+  hideLevel:saved?.hideLevel===true,
+  avatarId:saved?.avatarId||'avatar-blue-whale-reference'
+ };
+}
+let FITTED_CONSTANTS_LIVE188=null;
+function fittedConstantsData188(){
+ if(FITTED_CONSTANTS_LIVE188?.m)return FITTED_CONSTANTS_LIVE188;
+ return typeof FITTED_CONSTANTS188==='object'&&FITTED_CONSTANTS188?FITTED_CONSTANTS188:null;
+}
+function applyFittedConstants188(payload){
+ if(!payload?.m||!payload?.src||typeof payload.m!=='object'||typeof payload.src!=='object')return false;
+ FITTED_CONSTANTS_LIVE188=payload;
+ return true;
+}
+async function prefetchFittedConstants188(){
+ try{
+  if(typeof fetch!=='function')return false;
+  const response=await fetch('/api/fitted-constants',{headers:{Accept:'application/json'},cache:'no-store'});
+  if(!response.ok)return false;
+  return applyFittedConstants188(await response.json());
+ }catch{return false;}
+}
+async function ensureLiveFittedConstants188(env){
+ try{
+  if(typeof publicFittedConstants221!=='function')return false;
+  return applyFittedConstants188(await publicFittedConstants221(env));
+ }catch{return false;}
+}
+function fittedConstantFromHundredths188(raw,srcMask=null){
+ let parsed=null,legacyScalar=false;
+ if(typeof raw==='number'&&Number.isFinite(raw)){
+  const v=Number((raw/100).toFixed(2));
+  parsed={site:v,ext:v,hyb:v};legacyScalar=true;
+ }else if(Array.isArray(raw)&&raw.length>=3){
+  parsed={site:Number((raw[0]/100).toFixed(2)),ext:Number((raw[1]/100).toFixed(2)),hyb:Number((raw[2]/100).toFixed(2))};
+ }
+ if(!parsed)return null;
+ const mask=Number.isInteger(srcMask)&&srcMask>=1&&srcMask<=7?srcMask:null;
+ let hasSite,hasExt,isOfficialFallback;
+ if(mask!=null){
+  hasSite=Boolean(mask&1);
+  hasExt=Boolean(mask&2);
+  isOfficialFallback=Boolean(mask&4);
+ }else if(legacyScalar){
+  hasSite=false;hasExt=true;isOfficialFallback=false;
+ }else{
+  hasSite=true;hasExt=true;isOfficialFallback=false;
+ }
+ return {...parsed,src:mask,hasSite,hasExt,isOfficialFallback,extOnly:!hasSite&&hasExt,legacyScalar};
+}
+function fittedSourceLabel188(entry,short=false){
+ if(!entry)return '';
+ if(entry.hasSite&&entry.hasExt)return short?'站内+站外':'站内+站外实测';
+ if(!entry.hasSite&&entry.hasExt)return short?'仅站外':'仅站外统计';
+ if(entry.hasSite&&entry.isOfficialFallback)return short?'站内实测(删除曲)':'站内实测（删除曲，站外官方兜底）';
+ if(entry.isOfficialFallback)return short?'官方兜底':'官方兜底';
+ return short?'站内':'站内统计';
+}
+const FITTED_WE_PRIOR_205=[12.2,13.0,13.8,14.5,15.1];
+const FITTED_STAR_COEFF_188={1:0,2:0.5273525731920512,3:1.048467345066266,4:1.497978563683333,5:1.8965322378846787};
+const FITTED_PRIOR_INTERCEPT_188=7.942240804070108;
+const FITTED_PRIOR_BASE_188=0.3486779547919163;
+function fittedNormTitle205(value){
+ return String(value||'')
+  .replace(/^[\[【][^\]】]{1,4}[\]】]\s*/,'')
+  .replace(/^\[[^\]]{1,4}\]\s*/,'')
+  .replace(/【.+?】$/,'')
+  .replace(/`\[[^\]]+\]`/g,'')
+  .replace(/[\s\u3000]+/g,'')
+  .replace(/[’']/g,"'")
+  .toLowerCase()
+  .replace(/[^\p{L}\p{N}~!]+/gu,'');
+}
+function fittedWeKanji205(rowMeta){
+ const raw=rowMeta?.kanji??rowMeta?.we_kanji??null;
+ if(raw){
+  const text=String(raw).trim();
+  const match=/^(.*?)☆\d+$/.exec(text);
+  const kanji=(match?match[1]:text).trim();
+  if(kanji)return kanji;
+ }
+ const match=/^([^\s☆★*0-9]{1,2})/.exec(String(rowMeta?.level||''));
+ return match?match[1]:null;
+}
+function fittedWeStar205(rowMeta){
+ const direct=Number(rowMeta?.star??rowMeta?.we_star);
+ if(Number.isInteger(direct)&&direct>=1&&direct<=5)return direct;
+ const match=/(?:☆|★)(\d)/.exec(String(rowMeta?.level||rowMeta?.kanji||''));
+ if(match){
+  const star=Number(match[1]);
+  if(star>=1&&star<=5)return star;
+ }
+ return null;
+}
+function fittedWeMeta209(songId){
+ const data=fittedConstantsData188();
+ const wm=data?.wm||null;
+ if(!wm)return null;
+ const raw=wm[String(Number(songId))];
+ if(!Array.isArray(raw)||!raw.length)return null;
+ const title=String(raw[0]||'').trim();
+ const kanji=String(raw[1]||'').trim();
+ const star=Number(raw[2])>0?Number(raw[2]):null;
+ const originId=Number(raw[3])>0?Number(raw[3]):null;
+ const level=kanji&&star?(kanji+'☆'+star):(kanji||'WE');
+ return {id:Number(songId),title,kanji:kanji||null,star,level,origin_id:originId};
+}
+function fittedConstantEntry188(songId,levelIndex,rowMeta){
+ const data=fittedConstantsData188();
+ const map=data?.m||null;
+ if(!map)return null;
+ const key=Number(songId)+':'+Number(levelIndex);
+ const fast=map[key];
+ if(fast!=null)return fittedConstantFromHundredths188(fast,data?.src?.[key]);
+ if(Number(levelIndex)!==5)return null;
+ const wo=data?.wo||null,wt=data?.wt||null;
+ const id=Number(songId);
+ const kanji=fittedWeKanji205(rowMeta);
+ const metaOrigin=Number(rowMeta?.origin_id??rowMeta?.originId);
+ const originId=Number.isFinite(metaOrigin)&&metaOrigin>0?metaOrigin:(id>0&&id<8000?id:null);
+ const pick=raw=>raw==null?null:fittedConstantFromHundredths188(raw);
+ if(originId!=null&&wo){
+  const byKanji=kanji?pick(wo[originId+':'+kanji]):null;
+  if(byKanji)return byKanji;
+  const byOrigin=pick(wo[String(originId)]);
+  if(byOrigin)return byOrigin;
+ }
+ const title=fittedNormTitle205(rowMeta?.title??rowMeta?.song_name);
+ if(title&&wt){
+  const byKanji=kanji?pick(wt[title+':'+kanji]):null;
+  if(byKanji)return byKanji;
+  const byTitle=pick(wt[title]);
+  if(byTitle)return byTitle;
+ }
+ const star=fittedWeStar205(rowMeta);
+ if(star){
+  let value=FITTED_WE_PRIOR_205[star-1];
+  const baseRaw=originId!=null?map[originId+':3']:null;
+  const baseHundredths=Array.isArray(baseRaw)&&baseRaw.length>=3?Number(baseRaw[2]):(typeof baseRaw==='number'?baseRaw:null);
+  if(Number.isFinite(baseHundredths)){
+   const basePrior=FITTED_PRIOR_INTERCEPT_188+(FITTED_STAR_COEFF_188[star]||0)+FITTED_PRIOR_BASE_188*(baseHundredths/100);
+   value=(value+basePrior)/2;
+  }
+  value=Math.min(16.15,Math.max(11.80,value));
+  return fittedConstantFromHundredths188(Math.round(value*100));
+ }
+ return null;
+}
+function fittedConstantValue188(songId,levelIndex,mode='hyb',rowMeta){
+ const entry=fittedConstantEntry188(songId,levelIndex,rowMeta);
+ if(!entry)return null;
+ return mode==='site'?entry.site:mode==='ext'?entry.ext:entry.hyb;
+}
+function fittedModeLabel188(mode,short=false){
+ if(mode==='site')return short?'站内':'站内统计';
+ if(mode==='ext')return short?'站外':'站外统计';
+ return short?'混合':'混合统计';
+}
+const FITTED_QUALITY_THRESHOLD189=0.10;
+const FITTED_QUALITY_SOFT_THRESHOLD204=0.05;
+function fittedDeltaTier189(delta){
+ if(!Number.isFinite(delta))return 'std';
+ if(delta>=FITTED_QUALITY_THRESHOLD189-1e-6)return 'dry';
+ if(delta>=FITTED_QUALITY_SOFT_THRESHOLD204-1e-6)return 'firm';
+ if(delta<=-FITTED_QUALITY_THRESHOLD189+1e-6)return 'water';
+ if(delta<=-FITTED_QUALITY_SOFT_THRESHOLD204+1e-6)return 'soft';
+ return 'std';
+}
+function fittedDeltaBadgeMeta204(delta){
+ const tier=fittedDeltaTier189(delta);
+ if(tier==='dry')return {tier,label:'干货',cls:'is-dry',short:'干'};
+ if(tier==='firm')return {tier,label:'偏硬',cls:'is-firm',short:'硬'};
+ if(tier==='soft')return {tier,label:'偏水',cls:'is-soft',short:'软'};
+ if(tier==='water')return {tier,label:'水分',cls:'is-water',short:'水'};
+ return {tier,label:'标准',cls:'is-std',short:'标'};
+}
+function fittedB50QualityStats189(fittedRows,officialPool,targetLimit=50,officialVersionCutoff=25000){
+ // Deleted charts are bucketed apart: their origConstant is the last known
+ // pre-deletion value (often old-cabinet scale), so a fitted delta is meaningless.
+ const list=Array.isArray(fittedRows)?fittedRows:[];
+ const total=list.length;
+ let dry=0,firm=0,std=0,soft=0,water=0,we=0,del=0;
+ for(const r of list){
+  if(Number(r?.level_index)===5){we++;continue;}
+  if(r?.deleted){del++;continue;}
+  const t=fittedDeltaTier189(r?.fittedDelta);
+  if(t==='dry')dry++;
+  else if(t==='firm')firm++;
+  else if(t==='soft')soft++;
+  else if(t==='water')water++;
+  else std++;
+ }
+ const pct=n=>total?Math.round(n/total*100):0;
+ const dryPct=pct(dry),firmPct=pct(firm),softPct=pct(soft),waterPct=pct(water),wePct=pct(we),delPct=pct(del);
+ const stdPct=total?Math.max(0,100-dryPct-firmPct-softPct-waterPct-wePct-delPct):0;
+ const floorU=v=>typeof ratingUnits==='function'?ratingUnits(v):Math.floor(Math.max(0,Number(v)||0)*100+1e-7);
+ const denom=Math.max(1,Number(targetLimit)||total||50);
+ const fitMean=total?list.reduce((s,r)=>s+floorU(r.rating),0)/(denom*100):null;
+ let officialMixedMean=null,netDiff=null;
+ if(Array.isArray(officialPool)&&officialPool.length){
+  const offCands=officialPool
+   .filter(r=>!r.unmatched&&r.level_index>=0&&r.level_index<5&&r.played&&Number.isInteger(r.score)&&Number.isFinite(r.constant)&&((r.chartVersion??r.version)<=officialVersionCutoff))
+   .map(r=>({r,rt:typeof rating==='function'?rating(r.constant,r.score):(Number.isFinite(r.rating)?r.rating:0)}))
+   .sort((a,b)=>floorU(b.rt)-floorU(a.rt)||b.rt-a.rt||(b.r.score||0)-(a.r.score||0))
+   .slice(0,denom);
+  if(offCands.length){
+   officialMixedMean=offCands.reduce((s,x)=>s+floorU(x.rt),0)/(denom*100);
+   if(Number.isFinite(fitMean))netDiff=fitMean-officialMixedMean;
+  }
+ }
+ return {total,dry,firm,std,soft,water,we,del,dryPct,firmPct,stdPct,softPct,waterPct,wePct,delPct,fitMean,officialMixedMean,netDiff};
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+ const bootFitted188=()=>{prefetchFittedConstants188();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootFitted188,{once:true});
+ else bootFitted188();
+}

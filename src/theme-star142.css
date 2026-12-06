@@ -1,0 +1,2620 @@
+/* ============================================================================
+   DeepChuni v142 · Official CHUNITHM STAR Hollywood Red-Velvet Premiere Theme
+   Loaded strictly AFTER src/arcade-hud141.css.
+   Aesthetic: Official SEGA CHUNITHM STAR (2017) Grand Red-Carpet Premiere Night
+              × Deep Crimson-Velvet Theater Obsidian (#14060a / #1e0a10 / #2c0b13)
+              × Imperial Hollywood Marquee Gold (#fbbf24 / #fde047)
+              × Coral Star Crimson (#f43f5e / #e11d48)
+              × Luminous Starlight White Ink (#fff8ec).
+   Contracts:
+     - Every rule selector begins with html:root body[data-art-theme="star"]:not(#_):not(#__)
+       (extended with :not(#___) so specificity (3,2,2) cleanly overrides arcade-hud141.css
+       default light fallback selectors of specificity (2,3,2) and lowmotion (2,4,2)).
+     - True dark theme (`color-scheme: dark`): 0 residual white slabs & 0 dark-purple ink,
+       while 100% preserving authentic CHUNITHM metallic possession boards
+       (silver / gold / platina / rainbow) with crisp dark contrast text.
+     - Zero card or dialog glass-blur layers (strictly satisfies <= 6 viewport blur budget).
+     - Zero override of `prism-wash-gpu85` or `award-shine85` animations.
+     - GPU-only transform/opacity scene motion with full `body.lowmotion` and
+       `prefers-reduced-motion: reduce` zero-animation velvet-obsidian ceramic parity.
+   ============================================================================ */
+
+/* ============================================================================
+   1. AUTHORITATIVE DESIGN TOKENS, 3D ARCADE HUD DEPTH & BASE CANVAS
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) {
+  color-scheme: dark;
+
+  /* Semantic Brand & Anti-White-Flash Canvas Base */
+  --art-accent: #fbbf24;
+  --art-deep: #fff8ec;
+  --art-soft: rgba(251, 191, 36, 0.14);
+  --art-line: rgba(251, 191, 36, 0.34);
+  --art-label: 'STAR';
+  background: #14060a;
+
+  /* Starlight Ink Hierarchy (WCAG AAA Primary / AA+ Secondary & Muted) */
+  --ds-ink: #fff8ec;
+  --ds-ink-2: #ebd8c2;
+  --ds-ink-muted: #c4a892;
+  --ink: #fff8ec;
+  --muted: #c4a892;
+  --ui-ink: #fff8ec;
+  --ui-muted: #c4a892;
+  --ui-line: rgba(251, 191, 36, 0.30);
+  --line: rgba(251, 191, 36, 0.28);
+  --soft: rgba(251, 191, 36, 0.12);
+  --ui-soft: rgba(251, 191, 36, 0.14);
+
+  /* Imperial Hollywood Marquee Gold × Coral Star Crimson × Spotlight Gold Accents */
+  --ds-accent: #fbbf24;
+  --ds-accent-2: #f43f5e;
+  --ds-accent-3: #fde047;
+  --ds-accent-soft: rgba(251, 191, 36, 0.14);
+  --ds-accent-ring: rgba(251, 191, 36, 0.50);
+  --ds-prism-line: linear-gradient(90deg, #be123c 0%, #f43f5e 26%, #fbbf24 60%, #fde047 86%, #fff3c4 100%);
+
+  /* 3-Tier Deep Crimson-Velvet Theater Obsidian Surfaces (0 White Slabs, 0 Blur) */
+  --ds-l1-bg: linear-gradient(154deg, rgba(29, 10, 15, 0.92) 0%, rgba(20, 7, 11, 0.90) 56%, rgba(48, 12, 20, 0.92) 100%);
+  --ds-l2-bg: linear-gradient(180deg, rgba(43, 14, 22, 0.94) 0%, rgba(29, 10, 15, 0.93) 100%);
+  --ds-l3-bg: rgba(50, 17, 26, 0.95);
+  --ds-l3-grad: linear-gradient(180deg, rgba(58, 19, 30, 0.96) 0%, rgba(39, 13, 20, 0.96) 100%);
+  --ds-l3-hover: linear-gradient(180deg, rgba(72, 23, 35, 0.98) 0%, rgba(50, 17, 26, 0.98) 100%);
+
+  --ds-border-1: rgba(251, 191, 36, 0.34);
+  --ds-border-2: rgba(228, 162, 146, 0.25);
+  --ds-border-ctrl: rgba(251, 191, 36, 0.38);
+  --ds-shadow-1: 0 16px 38px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(253, 224, 71, 0.16);
+  --ds-shadow-2: 0 6px 18px -6px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --ds-shadow-hover: 0 12px 28px -8px rgba(251, 191, 36, 0.24), inset 0 1px 0 rgba(253, 224, 71, 0.22);
+
+  /* Signature STAR Molten Marquee Gold CTA */
+  --ds-gold-bg: linear-gradient(135deg, #fef08a 0%, #fbbf24 52%, #f59e0b 100%);
+  --ds-gold-border: rgba(253, 224, 71, 0.78);
+  --ds-gold-ink: #1a0f04;
+  --ds-gold-shadow: 0 4px 16px -4px rgba(251, 191, 36, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.76);
+
+  /* Legacy & Module Glass Surface Tokens */
+  --ui-surface: linear-gradient(154deg, rgba(29, 10, 15, 0.91) 0%, rgba(20, 7, 11, 0.89) 56%, rgba(48, 12, 20, 0.91) 100%);
+  --glass-surface: linear-gradient(154deg, rgba(29, 10, 15, 0.91) 0%, rgba(20, 7, 11, 0.89) 56%, rgba(48, 12, 20, 0.91) 100%);
+  --glass-surface-strong: linear-gradient(154deg, rgba(33, 11, 17, 0.95) 0%, rgba(22, 8, 12, 0.93) 56%, rgba(52, 13, 22, 0.95) 100%);
+  --glass-card: linear-gradient(154deg, rgba(39, 13, 20, 0.92) 0%, rgba(26, 9, 14, 0.90) 56%, rgba(48, 12, 20, 0.92) 100%);
+  --glass-border: rgba(251, 191, 36, 0.34);
+  --glass-border-accent: rgba(251, 191, 36, 0.42);
+  --glass-shadow: 0 10px 26px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(253, 224, 71, 0.14);
+  --glass-pill: linear-gradient(145deg, rgba(50, 17, 26, 0.94) 0%, rgba(33, 11, 17, 0.95) 100%);
+  --glass-pill-active: linear-gradient(145deg, rgba(66, 21, 33, 0.98) 0%, rgba(46, 15, 24, 0.98) 100%);
+  --glass-gold: linear-gradient(135deg, #fde047 0%, #fbbf24 100%);
+  --card-line93: rgba(251, 191, 36, 0.28);
+  --card-ink93: #fff8ec;
+  --card-muted93: #c4a892;
+  --notice-ink: #fff8ec;
+  --notice-muted: #c4a892;
+  --notice-accent: #fbbf24;
+  --notice-line: rgba(251, 191, 36, 0.30);
+  --notice-selected: rgba(251, 191, 36, 0.15);
+
+  /* Layer 1: Hollywood Red-Velvet Marquee Obsidian HUD Shell */
+  --hud-surface: linear-gradient(90deg, #be123c 0%, #f43f5e 26%, #fbbf24 60%, #fde047 86%, #fff3c4 100%) top left / 100% 3px no-repeat, linear-gradient(154deg, rgba(29, 10, 15, 0.90) 0%, rgba(19, 7, 11, 0.86) 54%, rgba(48, 12, 20, 0.90) 100%);
+  --hud-border: rgba(251, 191, 36, 0.46);
+  --hud-shell-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.22), inset 0 0 0 1px rgba(251, 191, 36, 0.14), 0 18px 42px -12px rgba(0, 0, 0, 0.74), 0 0 24px -10px rgba(251, 191, 36, 0.24);
+  --hud-shadow: var(--hud-shell-shadow);
+
+  /* Layer 2: Smoked Crimson-Velvet Sub-Bay */
+  --hud-subrail-bg: linear-gradient(160deg, rgba(18, 6, 10, 0.70) 0%, rgba(33, 11, 17, 0.62) 100%);
+  --hud-subrail-border: rgba(251, 191, 36, 0.24);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.10), inset 0 2px 8px rgba(0, 0, 0, 0.32);
+
+  /* Layer 3: Deep Burgundy-Obsidian Badge Pedestals & Recessed Goal Bay */
+  --hud-tile-bg: linear-gradient(180deg, rgba(43, 14, 22, 0.86) 0%, rgba(26, 9, 14, 0.84) 100%);
+  --hud-tile-border: rgba(251, 191, 36, 0.26);
+  --hud-tile-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.12), 0 3px 8px -2px rgba(0, 0, 0, 0.46);
+  --hud-empty-bg: rgba(19, 7, 11, 0.62);
+  --hud-empty-border: rgba(224, 160, 146, 0.30);
+  --hud-recess-bg: linear-gradient(135deg, rgba(36, 26, 16, 0.90) 0%, rgba(33, 11, 17, 0.88) 100%);
+  --hud-recess-border: rgba(251, 191, 36, 0.46);
+  --hud-recess-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.18), 0 6px 16px -4px rgba(0, 0, 0, 0.52), 0 0 14px -6px rgba(251, 191, 36, 0.24);
+  --hud-accent-bar: linear-gradient(180deg, #fde047 0%, #fbbf24 48%, #f43f5e 100%);
+
+  /* Progress Channel Bezel & Main Track Starlight Aura */
+  --hud-track-outer-bg: linear-gradient(180deg, #0d0407 0%, #1c080f 100%);
+  --hud-track-bg: linear-gradient(180deg, #110509 0%, #18070d 55%, #2d0e18 100%);
+  --hud-main-rail-rim: rgba(251, 191, 36, 0.48);
+  --hud-main-track-glow: rgba(251, 191, 36, 0.36);
+  --hud-track-tick: rgba(255, 240, 212, 0.14);
+
+  --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23fde047' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+   2. OFFICIAL SCENE BACKGROUND & DUAL GPU-ONLY ANIMATION LAYERS
+   ============================================================================ */
+
+@keyframes art-star-l1 {
+  0% { transform: translate3d(0, 0, 0); opacity: 0.58; }
+  100% { transform: translate3d(0, -10px, 0); opacity: 0.86; }
+}
+@keyframes art-star-l2 {
+  0% { transform: translate3d(-10px, -6px, 0); opacity: 0.54; }
+  100% { transform: translate3d(10px, 8px, 0); opacity: 0.92; }
+}
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene {
+  background-image: url('/theme/art-star-pc') !important;
+  background-color: #14060a !important;
+  background-size: cover !important;
+  background-position: center top !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::before {
+  inset: 0 !important;
+  width: 100% !important;
+  aspect-ratio: auto !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  background: url('/theme/art-star-layer1') center/cover no-repeat !important;
+  opacity: 0.78;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+  animation: art-star-l1 18s ease-in-out infinite alternate;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+  inset: 0 !important;
+  background: url('/theme/art-star-layer2') center/cover no-repeat !important;
+  opacity: 0.84;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity;
+  animation: art-star-l2 14s ease-in-out infinite alternate;
+}
+
+html:root body[data-art-theme="star"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="star"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::after,
+html:root body[data-art-theme="star"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="star"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::after {
+  display: none !important;
+  animation: none !important;
+  will-change: auto !important;
+  background-image: none !important;
+}
+
+@media (max-width: 760px) {
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene {
+    background-image: url('/theme/art-star-mobile') !important;
+    background-size: cover !important;
+    background-position: center top !important;
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* ============================================================================
+   3. TOP RIBBON, DARK VELVET HEADER, OFFICIAL LOGO & NATIVE DARK CONTROLS
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .top {
+  background: linear-gradient(90deg, #be123c 0%, #f43f5e 26%, #fbbf24 60%, #fde047 86%, #fff3c4 100%) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header {
+  background: linear-gradient(180deg, rgba(24, 8, 13, 0.94) 0%, rgba(39, 13, 20, 0.90) 100%) !important;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.44) !important;
+  box-shadow: 0 6px 26px -6px rgba(0, 0, 0, 0.62), inset 0 -1px 0 rgba(244, 63, 94, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header .head {
+  background: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header .brand > img,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer-identity img {
+  mix-blend-mode: normal !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.42)) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header .brand > span {
+  color: #fff8ec !important;
+  border-left-color: rgba(251, 191, 36, 0.38) !important;
+  text-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header .brand > span small {
+  color: #e0c9b2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header :is(.mobile-context, .head-context, .head-sub, .brand-context) {
+  color: #d2b9a2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header .headright .btn:not(.gold) {
+  background: rgba(255, 255, 255, 0.10) !important;
+  border: 1px solid rgba(251, 191, 36, 0.34) !important;
+  color: #fff8ec !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header .headright .btn:not(.gold):hover:not(:disabled) {
+  background: rgba(251, 191, 36, 0.22) !important;
+  border-color: rgba(253, 224, 71, 0.68) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header #siteAccountBtn {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn {
+  background: linear-gradient(135deg, rgba(84, 18, 36, 0.94) 0%, rgba(58, 28, 14, 0.94) 100%) !important;
+  border: 1px solid rgba(251, 113, 133, 0.54) !important;
+  color: #ffe4e6 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(112, 24, 46, 0.96) 0%, rgba(78, 38, 16, 0.96) 100%) !important;
+  border-color: #fbbf24 !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) select option {
+  background: #1e0910 !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  select,
+  .select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  textarea
+) {
+  background: var(--glass-pill) !important;
+  border-color: rgba(251, 191, 36, 0.36) !important;
+  color: #fff8ec !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 8px rgba(0, 0, 0, 0.34) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .btn:not(.gold):not(.primary):not(.active):not(.is-active),
+  .insight-tool-menu > summary,
+  .sort-direction,
+  #mobileFilterBtn
+) {
+  background: var(--glass-pill) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+  color: #fff8ec !important;
+  box-shadow: inset 0 1px 0 rgba(253, 224, 71, 0.10), 0 2px 10px rgba(0, 0, 0, 0.36) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .btn:not(.gold):not(.primary):not(.active):not(.is-active),
+  .insight-tool-menu > summary,
+  .sort-direction,
+  #mobileFilterBtn
+):hover:not(:disabled) {
+  background: var(--glass-pill-active) !important;
+  border-color: rgba(253, 224, 71, 0.62) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .btn.gold {
+  background: var(--ds-gold-bg) !important;
+  border-color: var(--ds-gold-border) !important;
+  color: var(--ds-gold-ink) !important;
+  box-shadow: var(--ds-gold-shadow) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) ::placeholder {
+  color: rgba(218, 188, 164, 0.68) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) a:not(.btn):not(.tab) {
+  color: #fde047;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .textbtn {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .textbtn:hover {
+  color: #fda4af !important;
+}
+
+/* ============================================================================
+   4. WORKSPACE HEADING, NAVIGATION RAIL & ACTIVE SEGMENTED PILLS
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .workspace-heading h1 {
+  color: #fff8ec !important;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.84) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .workspace-heading h1::after {
+  background: linear-gradient(135deg, #240a11 0%, #441224 100%) !important;
+  color: #fde047 !important;
+  border: 1px solid rgba(251, 191, 36, 0.70) !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.52) !important;
+  text-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .workspace-heading > span,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .workspace-heading > #modeLabel {
+  background: rgba(29, 10, 15, 0.90) !important;
+  border: 1px solid rgba(251, 191, 36, 0.42) !important;
+  color: #f6e8d5 !important;
+  text-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .workspace-heading .btn:not(.gold) {
+  background: linear-gradient(180deg, rgba(58, 19, 30, 0.95) 0%, rgba(36, 12, 19, 0.95) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.46) !important;
+  color: #fff8ec !important;
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.56) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) nav.tabs {
+  background: var(--ds-l1-bg) !important;
+  border-color: var(--ds-border-1) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) nav.tabs .tab {
+  color: #e0c9b2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) nav.tabs .tab:hover:not(.active) {
+  background: rgba(251, 191, 36, 0.14) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) nav.tabs .tab.active {
+  background: linear-gradient(180deg, rgba(68, 22, 34, 0.98) 0%, rgba(46, 15, 24, 0.98) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.54) !important;
+  color: #fef08a !important;
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(254, 240, 138, 0.28) !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .tabs-shell[data-overflow="true"]::after {
+    background: linear-gradient(90deg, transparent 0%, rgba(26, 9, 14, 0.96) 58%) !important;
+    color: #fbbf24 !important;
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #recordsOptions88 {
+    background: var(--ds-l1-bg) !important;
+    border-color: var(--ds-border-1) !important;
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #recordsOptions88 > summary {
+    color: #fff8ec !important;
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #mobileFilterBtn {
+    background: linear-gradient(135deg, rgba(50, 17, 26, 0.95) 0%, rgba(68, 17, 28, 0.95) 100%) !important;
+    border-color: rgba(251, 191, 36, 0.52) !important;
+    color: #fff8ec !important;
+  }
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #mobileFilterBtn #filterCount {
+  background: rgba(146, 64, 14, 0.92) !important;
+  border: 1px solid rgba(253, 224, 71, 0.62) !important;
+  color: #fefce8 !important;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.32) !important;
+}
+
+/* Active Segmented Pills & Hollywood Crimson-Gold Controls */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100, .version-subtabs120, .course-ver-tabs107, #recordsTools .record-segments, #communityPage .community-tabs) {
+  background: rgba(19, 7, 11, 0.78) !important;
+  border: 1px solid rgba(251, 191, 36, 0.26) !important;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.48) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100, .version-subtabs120, .course-ver-tabs107) > .btn:where(:not(.gold):not(.active):not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"])):hover:not(:disabled) {
+  background: rgba(251, 191, 36, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100, .version-subtabs120, .course-ver-tabs107) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .bill-filter-bar .btn.active,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #avatarLibraryFavorites[aria-pressed="true"],
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-actions100 .btn[aria-pressed="true"]:not(.social-like-btn107),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #recordsTools .record-segments .btn.gold,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .community-tabs .btn.gold {
+  background: linear-gradient(135deg, #be123c 0%, #e11d48 44%, #d97706 100%) !important;
+  border: 1px solid rgba(253, 224, 71, 0.64) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 14px -3px rgba(251, 191, 36, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .todo-btn105.is-added {
+  background: rgba(251, 191, 36, 0.20) !important;
+  border-color: #fbbf24 !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-like-btn107[aria-pressed="true"] {
+  background: rgba(159, 18, 57, 0.78) !important;
+  border-color: rgba(251, 113, 133, 0.68) !important;
+  color: #ffe4e6 !important;
+}
+
+/* ============================================================================
+   5. #achievementConsole & #categoryExplorer — STARLIGHT 3D ARCADE HUD
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .achievement-console,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .composite-folder {
+  background: var(--hud-surface) !important;
+  border: 1px solid var(--hud-border) !important;
+  box-shadow: var(--hud-shell-shadow) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::before {
+  background: linear-gradient(128deg, rgba(251, 191, 36, 0.10) 0%, rgba(244, 63, 94, 0.09) 52%, rgba(190, 18, 60, 0.11) 100%) !important;
+  opacity: 0.90 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .achievement-console .console-inner::before,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .achievement-console .console-inner::after,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-main::before,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-main::before {
+  content: none !important;
+  display: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-main::after,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-main::after,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::after,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .composite-folder::after {
+  content: 'STAR' !important;
+  display: block !important;
+  font-family: XVerse, Arial !important;
+  font-weight: 900 !important;
+  font-size: clamp(132px, 17vw, 232px) !important;
+  line-height: 1 !important;
+  letter-spacing: -0.04em !important;
+  right: -0.01em !important;
+  top: 0.03em !important;
+  color: rgba(251, 191, 36, 0.085) !important;
+  text-shadow: 0 0 24px rgba(244, 63, 94, 0.10) !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  transform: skew(-9deg) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder > .folder-head {
+  box-shadow: 0 1px 0 rgba(251, 191, 36, 0.14) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .folder-head .btn,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .folder-head .level-score-list102 {
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.18), 0 3px 10px -3px rgba(0, 0, 0, 0.50) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .folder-head [data-open-group] {
+  background: linear-gradient(135deg, rgba(64, 34, 16, 0.94) 0%, rgba(74, 16, 30, 0.94) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.56) !important;
+  color: #fef08a !important;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.24), 0 3px 12px -3px rgba(251, 191, 36, 0.22) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-mode {
+  background: rgba(68, 40, 12, 0.72) !important;
+  border-color: rgba(251, 191, 36, 0.52) !important;
+  color: #fef08a !important;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.22) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-result strong:not(.op-pct-tone128),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .folder-op strong:not(.op-pct-tone128) {
+  background: linear-gradient(110deg, #fff3c4 0%, #fde047 42%, #fbbf24 72%, #fb7185 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+}
+
+/* 5A. STAR Bespoke High-Luminance 6-Tier OP Percentage Spectra (0 Stroke / 0 Shadow / 0 Filter) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+  background-image: linear-gradient(180deg, #ffffff 0%, #fff8ec 52%, #e6d2bc 100%) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-silver {
+  background-image: linear-gradient(115deg, #cbd5e1 0%, #f1f5f9 26%, #ffffff 48%, #7dd3fc 68%, #cbd5e1 86%, #94a3b8 100%) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-gold {
+  background-image: linear-gradient(115deg, #f59e0b 0%, #fde047 28%, #fffbeb 50%, #fbbf24 74%, #d97706 100%) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-platina {
+  background-image: linear-gradient(115deg, #e2c074 0%, #fef3c7 26%, #ffffff 48%, #bae6fd 66%, #f3d58d 84%, #d4a64a 100%) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-rainbow {
+  background-image: linear-gradient(106deg, #fb7185 0%, #fde047 26%, #38bdf8 54%, #a78bfa 78%, #f472b6 100%) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-extreme {
+  background-image: linear-gradient(106deg, #f43f5e 0%, #fbbf24 22%, #fde047 42%, #38bdf8 66%, #818cf8 86%, #fb7185 100%) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+/* 5B. Goal Card, Scope Comparison & Inline Target Editor */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-next-goal .op-next-required > b,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-scope-line .op-next-goal .op-next-required > b {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-next-goal.is-complete {
+  background: linear-gradient(135deg, rgba(64, 42, 10, 0.92) 0%, rgba(26, 22, 18, 0.92) 100%) !important;
+  border-color: rgba(253, 224, 71, 0.62) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-scope-comparison {
+  background: rgba(24, 8, 13, 0.82) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.10) !important;
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-scope-comparison :is(summary, .op-scope-line, .op-scope-detail, .op-scope-item, .op-scope-explanation, p, li) {
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-scope-comparison :is(.op-scope-line > b, strong) {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-scope-comparison #useHomeOPScope {
+  background: rgba(58, 36, 14, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.54) !important;
+  color: #fef08a !important;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.22) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-target-inline-editor107 {
+  background: linear-gradient(148deg, rgba(33, 11, 17, 0.97) 0%, rgba(52, 13, 22, 0.97) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.48) !important;
+  color: #fff8ec !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.56) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-target-inline-label107 {
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-target-inline-editor107 input {
+  background: rgba(19, 7, 11, 0.96) !important;
+  border-color: rgba(251, 191, 36, 0.46) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-main-meta .op-gap-tag,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile.possession-none .home-op-gap {
+  color: #e0c9b2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .op-main-meta .op-gap-tag b,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile.possession-none .home-op-gap b {
+  color: #fde047 !important;
+}
+
+/* 5C. Main Energy Tube & Subrail Dark Channel Depth (Preserves prism-wash-gpu85!) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-main-track {
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(254, 240, 138, 0.18), 0 0 0 1px rgba(251, 191, 36, 0.24), 0 8px 26px -6px var(--hud-main-track-glow) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole[data-op-tier="gold"] .op-main-track {
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(254, 240, 138, 0.24), 0 0 0 1px rgba(251, 191, 36, 0.48), 0 8px 28px -5px rgba(245, 158, 11, 0.46) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole[data-op-tier="platina"] .op-main-track {
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(245, 226, 181, 0.24), 0 0 0 1px rgba(245, 224, 160, 0.48), 0 8px 28px -5px rgba(235, 209, 148, 0.42) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole:is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.82), inset 0 -1px 0 rgba(186, 230, 253, 0.26), 0 0 0 1px rgba(251, 191, 36, 0.50), 0 8px 30px -5px rgba(56, 189, 248, 0.44), 0 4px 20px -4px rgba(244, 63, 94, 0.36) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-main-track .gem-bar {
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.74), inset 0 -1px 2px rgba(251, 191, 36, 0.16) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder > .gem-bar {
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(251, 191, 36, 0.26), 0 6px 22px -5px var(--hud-main-track-glow) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder[data-op-tier="gold"] > .gem-bar {
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(251, 191, 36, 0.46), 0 6px 24px -4px rgba(245, 158, 11, 0.46) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder[data-op-tier="platina"] > .gem-bar {
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.76), 0 0 0 1px rgba(245, 224, 160, 0.46), 0 6px 24px -4px rgba(235, 209, 148, 0.42) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder:is([data-op-tier="rainbow"], [data-op-tier="extreme"]) > .gem-bar {
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(251, 191, 36, 0.48), 0 6px 26px -4px rgba(56, 189, 248, 0.44), 0 3px 18px -4px rgba(244, 63, 94, 0.34) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail .rail-track {
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(251, 191, 36, 0.14) !important;
+}
+
+/* 5D. Forged Hollywood-Gold & Crimson-Velvet Cast-Metal 6-Tier Award Plaques (Preserves award-shine85!) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .award-plaque.award-plain {
+  background: linear-gradient(132deg, #3f1823 0%, #240c13 52%, #36141e 100%) !important;
+  border: 1.5px solid rgba(232, 188, 152, 0.58) !important;
+  color: #fff3df !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 240, 212, 0.14), inset 0 0 0 3.5px rgba(251, 191, 36, 0.24), 0 7px 18px -4px rgba(0, 0, 0, 0.66) !important;
+  text-shadow: 0 1px 2px rgba(18, 4, 8, 0.88) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .award-plaque.award-silver {
+  background: linear-gradient(132deg, #132a4c 0%, #245c96 48%, #153256 100%) !important;
+  border: 1.5px solid rgba(125, 211, 252, 0.88) !important;
+  color: #f0f9ff !important;
+  box-shadow: inset 0 0 0 2px rgba(224, 242, 254, 0.28), inset 0 0 0 3.5px rgba(56, 189, 248, 0.48), 0 8px 22px -4px rgba(0, 0, 0, 0.68), 0 0 18px -3px rgba(56, 189, 248, 0.44) !important;
+  text-shadow: 0 1px 2px rgba(7, 20, 42, 0.92) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .award-plaque.award-gold {
+  background: linear-gradient(132deg, #522b04 0%, #b8700a 48%, #6c3b07 100%) !important;
+  border: 1.5px solid rgba(253, 224, 71, 0.94) !important;
+  color: #fef9c3 !important;
+  box-shadow: inset 0 0 0 2px rgba(254, 249, 195, 0.36), inset 0 0 0 3.5px rgba(245, 158, 11, 0.56), 0 8px 22px -4px rgba(0, 0, 0, 0.70), 0 0 20px -3px rgba(251, 191, 36, 0.50) !important;
+  text-shadow: 0 1px 2px rgba(42, 18, 2, 0.94) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .award-plaque.award-platinum {
+  background: linear-gradient(132deg, #3e1723 0%, #94783b 46%, #5c2233 76%, #34121d 100%) !important;
+  border: 1.5px solid rgba(253, 230, 138, 0.92) !important;
+  color: #fffdf0 !important;
+  box-shadow: inset 0 0 0 2px rgba(254, 252, 232, 0.38), inset 0 0 0 3.5px rgba(244, 63, 94, 0.44), 0 8px 24px -4px rgba(0, 0, 0, 0.72), 0 0 20px -3px rgba(251, 191, 36, 0.44) !important;
+  text-shadow: 0 1px 2px rgba(24, 6, 12, 0.94) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .award-plaque.award-rainbow {
+  background: linear-gradient(116deg, #be123c 0%, #b45309 34%, #0284c7 68%, #6d28d9 100%) !important;
+  border: 1.5px solid rgba(253, 224, 71, 0.92) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 2px rgba(254, 249, 195, 0.42), inset 0 0 0 3.5px rgba(56, 189, 248, 0.56), 0 8px 26px -4px rgba(0, 0, 0, 0.74), 0 0 22px -2px rgba(251, 191, 36, 0.54) !important;
+  text-shadow: 0 1px 2px rgba(24, 10, 38, 0.94) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .award-plaque.award-burst {
+  background: linear-gradient(114deg, #e11d48 0%, #d97706 28%, #0284c7 58%, #7c3aed 82%, #059669 100%) !important;
+  border: 1.5px solid #fef08a !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 0 0 2px rgba(254, 240, 138, 0.58), inset 0 0 0 3.5px rgba(244, 63, 94, 0.60), 0 9px 28px -4px rgba(0, 0, 0, 0.78), 0 0 26px -2px rgba(251, 191, 36, 0.60) !important;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.96) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail[data-gauge="combo"] .rail-legend > span:nth-child(2):not(.rail-empty) {
+  border-left-color: #f3d27a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail[data-gauge="rank"] .rail-legend > span:nth-child(2):not(.rail-empty) {
+  border-top-color: #f3d27a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail[data-gauge="rank"] .rail-legend > span:nth-child(4):not(.rail-empty) {
+  border-top-color: #94a3b8 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail[data-gauge="rank"] .rail-legend > span:nth-child(5):not(.rail-empty) {
+  border-top-color: #e08d42 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .categorytoolbar {
+  background: var(--ds-l1-bg) !important;
+  border: 1px solid var(--ds-border-1) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .categorytoolbar :is(b, label) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .categorytoolbar .eyebrow {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .categorycard {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-2) !important;
+  color: #fff8ec !important;
+}
+
+/* ============================================================================
+   6. SCORECARDS, RECORDS, FILTER PANEL, SIDEBAR, PROFILE & RATING TONES
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .panel,
+  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-panel,
+  .query-controls,
+  .guest-demo-tools,
+  .insight-panel,
+  .insight-home,
+  .b50-cohort-section,
+  #leaderboardPage .lb-container107,
+  .stat,
+  .progressgrid,
+  .pagination,
+  .record-end,
+  #constantTools,
+  #recordsTools,
+  #comboQueryPanel107,
+  #toast
+) {
+  background: var(--ds-l1-bg) !important;
+  border-color: var(--ds-border-1) !important;
+  box-shadow: var(--ds-shadow-1) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-2) !important;
+  box-shadow: var(--ds-shadow-2) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard .songtitle {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard .songmeta {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard .scorevalue:not(.score-sss):not(.score-sssp):not(.score-ajc) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorevalue.score-sss,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .score-sss {
+  background-image: linear-gradient(112deg, #f3e0b6 0%, #fffef8 24%, #e5eef8 44%, #f7cb85 68%, #fff6de 88%, #e6cb94 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorevalue.score-sssp {
+  background-image: linear-gradient(105deg, #fb7185 0%, #fde047 22%, #38bdf8 50%, #a78bfa 76%, #fb7185 100%) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard :is(.card-op-value, .card-op-metric > b, .cardtitle) {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard :is(.card-op-gap, .card-op-metric > small) {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard-badge-row .record-place,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .record-place {
+  background: rgba(56, 36, 14, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.50) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .card-sample {
+  background: rgba(20, 7, 11, 0.68) !important;
+  border-top-color: rgba(251, 191, 36, 0.22) !important;
+  color: #e0c9b2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .listheader {
+  background: rgba(29, 10, 15, 0.88) !important;
+  border: 1px solid rgba(251, 191, 36, 0.34) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .listheader h3 {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .listheader h3 small {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .view-note {
+  color: #f6e8d5 !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.72);
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .view-note .b50-stat-summary {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-1) !important;
+  color: #fff8ec !important;
+  text-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .view-note .b50-cutoff-tag114 {
+  background: rgba(24, 8, 13, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.56) !important;
+  color: #fde047 !important;
+  text-shadow: none !important;
+}
+
+/* Filter Panel (Expanded Sheet, Groups & Chips — Preserves .op-mode-group transparent & exact CHUNITHM Diff Colors!) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .filterpanel,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).filter-open #filterPanel,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).mobile-render104.filter-open #filterPanel {
+  background: linear-gradient(155deg, rgba(29, 10, 15, 0.98) 0%, rgba(20, 7, 11, 0.98) 54%, rgba(48, 12, 20, 0.98) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.44) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .filterheading {
+  background: linear-gradient(145deg, rgba(39, 13, 20, 0.98) 0%, rgba(54, 14, 23, 0.98) 100%) !important;
+  border-bottom-color: rgba(251, 191, 36, 0.30) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .op-mode-group {
+  background-color: transparent !important;
+  background-image: none !important;
+  border-bottom-color: rgba(228, 162, 146, 0.22) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .filtergroup {
+  background: transparent !important;
+  border-bottom-color: rgba(228, 162, 146, 0.20) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .filtersummary {
+  background: rgba(19, 7, 11, 0.74) !important;
+  border-top-color: rgba(251, 191, 36, 0.26) !important;
+  color: #e0c9b2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .filterheading #closeFilters {
+  background: linear-gradient(135deg, #be123c 0%, #d97706 100%) !important;
+  border-color: rgba(253, 224, 71, 0.60) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .filterpanel :is(.filterheading b, .filterlabel, .filterlabel > b, .statechoices label, .extraFilters > summary) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .filterpanel :is(.filterheading span, .op-mode-annotation, .fieldtitle) {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .filterpanel :is(
+  .chip,
+  .chip:not(.active),
+  .allchip,
+  .allchip:not(.active),
+  .filtervalues:has(.chip input:checked) .allchip,
+  .statechoices label,
+  .op-mode-group label,
+  .quick-presets button,
+  #resetBtn.textbtn
+) {
+  background: rgba(46, 15, 24, 0.92) !important;
+  border: 1px solid rgba(232, 168, 152, 0.30) !important;
+  color: #f2e2cd !important;
+  box-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .filterpanel :is(
+  .chip.active,
+  .chip:has(input:checked),
+  .chip:not(.active):has(input:checked),
+  .filtervalues:not(:has(.chip input:checked)) .allchip,
+  .filtervalues:not(:has(.chip input:checked)) .allchip.active,
+  .statechoices label:has(input:checked),
+  .op-mode-group label:has(input:checked)
+) {
+  background: linear-gradient(135deg, #be123c 0%, #e11d48 44%, #d97706 100%) !important;
+  border-color: rgba(253, 224, 71, 0.62) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .chip.diff:not(:has(input:checked)) {
+  border-color: color-mix(in srgb, var(--d, #64748b) 55%, rgba(232, 168, 152, 0.34)) !important;
+  box-shadow: inset 3px 0 0 var(--d, #64748b) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .chip.diff:has(input[value="0"]:checked) {
+  background-color: #16a34a !important;
+  background-image: linear-gradient(135deg, #20b457, #138a3d) !important;
+  border-color: #0e6f31 !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .chip.diff:has(input[value="1"]:checked) {
+  background-color: #facc15 !important;
+  background-image: linear-gradient(135deg, #fde047, #eab308) !important;
+  border-color: #b47d04 !important;
+  color: #2b1d00 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .chip.diff:has(input[value="2"]:checked) {
+  background-color: #dc2626 !important;
+  background-image: linear-gradient(135deg, #ef4444, #c51d1d) !important;
+  border-color: #991b1b !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .chip.diff:has(input[value="3"]:checked) {
+  background-color: #9333ea !important;
+  background-image: linear-gradient(135deg, #a855f7, #7e22ce) !important;
+  border-color: #6b21a8 !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #filterPanel .chip.diff:has(input[value="4"]:checked) {
+  background-color: #14151c !important;
+  background-image: linear-gradient(135deg, #272836, #0d0e14) !important;
+  border-color: rgba(226, 232, 240, 0.45) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .filterpanel .condition-chip,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #selectedFilters.selected > span {
+  background: rgba(46, 15, 24, 0.92) !important;
+  border: 1px solid rgba(251, 191, 36, 0.46) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .combo-body107,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .combo-summary-bar107 {
+  border-color: rgba(251, 191, 36, 0.24) !important;
+  background: rgba(20, 7, 11, 0.66) !important;
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .combo-field107,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .combo-chips-row107 > b {
+  color: #d2b9a2 !important;
+}
+
+/* Sidebar & Partner Mascot Stage */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .query-controls label,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .art-theme-control,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .guest-demo-tools label,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .guest-demo-tools > span,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar :is(.mascot-heading, .partner-name, .accountlink, .accountlink span, .ratingrow span, .ratingrow small, .playername span, .player h2, .player small),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #constantTools .query-scope-note,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.pure-cn-btn105, .merge-control105 select, #recordsOptions88 #constantTools > label) {
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar > .panel,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .profile,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel {
+  background: linear-gradient(156deg, rgba(33, 11, 17, 0.94) 0%, rgba(22, 8, 12, 0.92) 58%, rgba(52, 13, 22, 0.94) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .profile :is(.name, h2, .playername, .playername b),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .mascot-heading b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .accountlink {
+  background: rgba(19, 7, 11, 0.88) !important;
+  border-top: 1px solid rgba(251, 191, 36, 0.28) !important;
+  color: #d2b9a2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .accountlink button {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .side-avatar-clip138 {
+  background: rgba(24, 8, 13, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.44) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .partner-bubble {
+  background: rgba(26, 9, 14, 0.90) !important;
+  border-color: rgba(251, 191, 36, 0.36) !important;
+  color: #f6e8d5 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .partner-orbit {
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.26) 0%, rgba(244, 63, 94, 0.18) 46%, transparent 72%) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
+  background: rgba(43, 14, 22, 0.88) !important;
+  border-color: rgba(228, 162, 146, 0.30) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
+  background: rgba(58, 36, 14, 0.94) !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.56), 0 0 10px rgba(251, 191, 36, 0.26) !important;
+}
+
+/* Profile Page: Preserve Authentic Bright CHUNITHM Silver/Gold/Platina/Rainbow Boards; Dark-Style Only possession-none & Outer Cards! */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile.possession-none {
+  --board-ink: #fff8ec;
+  --board-muted: #c4a892;
+  --board-edge: rgba(251, 191, 36, 0.52);
+  background: linear-gradient(135deg, rgba(39, 13, 20, 0.94) 0%, rgba(24, 8, 13, 0.92) 54%, rgba(62, 14, 24, 0.94) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.48) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile.possession-none .compact-player {
+  background: rgba(20, 7, 11, 0.80) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile.possession-none :is(.compact-name h2, .player-op-value, .player-op-value > b, .compact-op strong, .profile-top, .sync-status, .friend-code, .profile-level) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile.possession-none .rating-label {
+  color: #e0c9b2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile.possession-none .profile-rating::before {
+  background: linear-gradient(180deg, transparent, rgba(251, 191, 36, 0.34) 28%, rgba(251, 191, 36, 0.34) 72%, transparent) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile.possession-none:not(.theoretical-profile) .profile-top > span:last-child {
+  background: rgba(24, 8, 13, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.48) !important;
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile.possession-none:not(.theoretical-profile) .profile-level {
+  background: rgba(24, 8, 13, 0.88) !important;
+  border: 1px solid rgba(251, 191, 36, 0.44) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile.possession-none:not(.theoretical-profile) .avatar-edit,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile.possession-none #editAvatar.avatar-edit {
+  background: rgba(33, 11, 17, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.48) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile.possession-none .profile-actions :is(#editProfile, .btn:not(.gold)) {
+  background: linear-gradient(145deg, rgba(50, 17, 26, 0.95) 0%, rgba(33, 11, 17, 0.95) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.44) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile.possession-none .profile-actions #homeSync {
+  background: var(--ds-gold-bg) !important;
+  border-color: var(--ds-gold-border) !important;
+  color: var(--ds-gold-ink) !important;
+}
+/* Preserved Bright Metallic Possession Boards (silver / gold / platina / rainbow) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile:not(.possession-none):not(.theoretical-profile) .compact-player {
+  color: var(--board-ink, #1f1b2e) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile:not(.possession-none):not(.theoretical-profile) :is(.compact-name h2, .player-op-value, .player-op-value > b, .compact-op strong, .profile-top, .sync-status, .friend-code, .profile-level) {
+  color: var(--board-ink, #1f1b2e) !important;
+  text-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile:not(.possession-none):not(.theoretical-profile) :is(.rating-label, .compact-op > span) {
+  color: var(--board-muted, #484469) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile:not(.possession-none) .op-next-goal {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--board-ink, #261c3c) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile:not(.possession-none) .op-next-goal :is(span, .op-gap-caption) {
+  color: var(--board-muted, #4f416c) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile:not(.possession-none) .op-next-goal :is(em, .op-gap-value) {
+  color: var(--board-ink, #3b2458) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile:not(.possession-none) .profile-actions :is(#editProfile, .btn:not(.gold)) {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.96) !important;
+  color: #2b2238 !important;
+  box-shadow: 0 2px 8px rgba(34, 24, 62, 0.12) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile:not(.possession-none) .profile-actions :is(#homeSync, .btn.gold) {
+  background: linear-gradient(125deg, #fffdf2 0%, #fff0b8 100%) !important;
+  border-color: rgba(198, 148, 36, 0.56) !important;
+  color: #462b04 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-title-plate:not(.title-color-copper) :is(.net-title-text, .net-title-track108, span) {
+  color: #111116 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-title-plate.title-color-copper :is(.net-title-text, .net-title-track108, span) {
+  color: #fff6f8 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .home-quick-bar {
+  background: var(--ds-l1-bg) !important;
+  border-color: var(--ds-border-1) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .home-quick-bar .home-toolbox-btn {
+  background: linear-gradient(135deg, rgba(64, 34, 16, 0.95) 0%, rgba(78, 17, 32, 0.95) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.54) !important;
+  color: #fef9c3 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.42) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-card {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-2) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal > b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal > span,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage p.insight-title-goal {
+  color: #d2b9a2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal strong,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal > strong,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home h2,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home h3,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .home-goal-rating,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .insight-gain,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .insight-gain-rating {
+  color: #fde047 !important;
+}
+
+/* Luminous Dark-Surface Rating Tones (Preserves Dark Plum on Metallic Boards!) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-rainbow.rating-pl,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-extreme {
+  background-image: linear-gradient(105deg, #fb7185 0%, #fde047 26%, #38bdf8 54%, #a78bfa 78%, #f472b6 100%) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-rainbow:not(.rating-pl) {
+  background-image: linear-gradient(105deg, #fda4af 0%, #fef08a 26%, #7dd3fc 54%, #c4b5fd 80%, #fbcfe8 100%) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-platinum {
+  background-image: linear-gradient(180deg, #fff8dc 10%, #ebd288 48%, #fff1be 68%, #d7b65d 100%) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-gold {
+  background-image: linear-gradient(180deg, #fef08a 10%, #fbbf24 50%, #fde047 72%, #f59e0b 100%) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-silver {
+  background-image: linear-gradient(180deg, #f8fafc 12%, #cbd5e1 52%, #e2e8f0 74%, #94a3b8 100%) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-bronze {
+  background-image: linear-gradient(180deg, #fed7aa 12%, #fb923c 52%, #fdba74 74%, #ea580c 100%) !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .rating-tone.rating-purple {
+  color: #e9d5ff !important;
+  -webkit-text-fill-color: #e9d5ff !important;
+  text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow, .board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
+  color: #581c87 !important;
+  -webkit-text-fill-color: #581c87 !important;
+  text-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .rating-label-purple {
+  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 55%, #c4b5fd 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-label-purple {
+  background: none !important;
+  color: #581c87 !important;
+  -webkit-text-fill-color: #581c87 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-red {
+  color: #fca5a5 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-orange {
+  color: #fdba74 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-green {
+  color: #6ee7b7 !important;
+}
+
+/* ============================================================================
+   7. VERSION PROGRESS, MY CHARACTERS (tier-normal), COURSES, MAPS & CALCULATOR
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage :is(.trophy-card, .selected-title, .title-card, .title-song) {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-2) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .trophy-card.selected {
+  border-color: rgba(251, 191, 36, 0.62) !important;
+  box-shadow: 0 6px 20px -6px rgba(251, 191, 36, 0.36), inset 0 1px 0 rgba(254, 240, 138, 0.24) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage :is(label, .title-list-summary, .selected-title-status > span, .trophy-card .tier-count, .title-help, .title-song small, .title-song em, .title-verdict, .trophy-card .title-verdict, .selected-title .title-verdict, p.note, .version-progress-source) {
+  color: #e0c9b2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-song b {
+  color: #f6e8d5 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-song.is-done b {
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-song .title-state88 {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-song.is-done .title-state88 {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .selected-title.title-achieved .title-verdict,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .trophy-card.title-achieved .title-verdict,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-achieved .title-state88 {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .selected-title.title-confirmed .title-verdict,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .trophy-card.title-confirmed .title-verdict,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-confirmed .title-state88 {
+  color: #7dd3fc !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #versionPage .title-confirmation88 {
+  background: rgba(14, 74, 118, 0.34) !important;
+  border-color: rgba(56, 189, 248, 0.54) !important;
+  color: #e0f2fe !important;
+}
+
+/* Class Emblem Mastery Grid & Courses */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .course-mastery-card120 {
+  background: linear-gradient(155deg, rgba(43, 14, 22, 0.94) 0%, rgba(29, 10, 15, 0.92) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .course-mastery-card120.is-cleared {
+  border-color: rgba(251, 191, 36, 0.66) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-now-tag120 {
+  color: #1a0f04 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-tier-name120,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-count120 b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-count120 {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-count120 em {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-bar120 {
+  background: rgba(18, 6, 10, 0.86) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .mastery-bar120 > i {
+  background: linear-gradient(90deg, #be123c 0%, #f43f5e 36%, #fbbf24 72%, #fde047 100%) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.course-card105, .course-track105, .course-summary-bar107, .course-toolbar107, .map-card107, .map-area-row107) {
+  background: rgba(36, 12, 19, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .course-card105 :is(h4, b, strong),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .course-summary-bar107 :is(b, strong) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .course-card105 :is(.course-rule-line107, .course-score-meta107, small),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .course-summary-bar107 .course-summary-tip107 {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .course-track105.is-weak {
+  background: rgba(74, 20, 36, 0.58) !important;
+  border-color: rgba(251, 113, 133, 0.50) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .course-track-idx107 {
+  background: rgba(251, 191, 36, 0.18) !important;
+  color: #fef08a !important;
+  border-color: rgba(251, 191, 36, 0.42) !important;
+}
+
+/* My Characters (`tier-normal` dark obsidian starlight card; preserves special gold/rainbow character tiers) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-stage137::before,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-grid137.is-single138 .net-chara-stage137::before {
+  background: radial-gradient(circle at 50% 45%, rgba(66, 21, 33, 0.92) 0%, rgba(22, 8, 12, 0.96) 100%) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-card137.tier-normal {
+  background: linear-gradient(150deg, rgba(43, 14, 22, 0.96), rgba(24, 8, 13, 0.95)) !important;
+  border-color: rgba(251, 191, 36, 0.36) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(254, 240, 138, 0.14) !important;
+  --chara-head-ink: #fff8ec;
+  --chara-tag-bg: rgba(58, 36, 14, 0.88);
+  --chara-tag-ink: #fef08a;
+  --chara-tag-line: rgba(251, 191, 36, 0.44);
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-card137.tier-normal .net-chara-plate137 {
+  background: rgba(22, 8, 12, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.10) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-card137.tier-normal .net-chara-name137 {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-card137.tier-normal .net-chara-sub137 {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-card137.tier-normal .net-chara-story-btn139 {
+  background: rgba(58, 36, 14, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.46) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-card137.tier-normal .net-chara-story-btn139:hover {
+  background: rgba(84, 50, 16, 0.96) !important;
+  border-color: #fde047 !important;
+  color: #fffbeb !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-card137.tier-normal .net-chara-calc-btn137 {
+  background: rgba(16, 42, 74, 0.92) !important;
+  border-color: rgba(56, 189, 248, 0.48) !important;
+  color: #bae6fd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-chara-card137.tier-normal .net-chara-calc-btn137:hover {
+  background: rgba(22, 58, 98, 0.96) !important;
+  border-color: #38bdf8 !important;
+  color: #f0f9ff !important;
+}
+
+/* Calculator & Character Statue Summary */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcpanel, .calc-search-panel) {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-2) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #correctionScore {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #calculatorPage :is(.fieldtitle, h2, h3, .target-tools h3, #targetResult, .target-tolerance91 caption) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #calculatorPage :is(label, .calcinputs > label, .calculator-result-detail, .calcpanel .note, .calcpanel small, .target-tools .feature-controls > label),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #characterRankCalc112 :is(label, [data-rank-sync]),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #targetNotesHelp {
+  color: #d2b9a2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #targetNotes91 input[readonly] {
+  background: rgba(29, 10, 15, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+  color: #fde68a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-song-search-results {
+  background: #210a11 !important;
+  border-color: rgba(251, 191, 36, 0.52) !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.72) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-song-item {
+  border-bottom-color: rgba(228, 162, 146, 0.16) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-song-item:hover {
+  background: rgba(251, 191, 36, 0.14) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-song-item b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-song-item span {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-diff-tag139.diff-0 { color: #34d399 !important; }
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-diff-tag139.diff-1 { color: #fde047 !important; }
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-diff-tag139.diff-2 { color: #fb7185 !important; }
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-diff-tag139.diff-3 { color: #e9d5ff !important; }
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .calc-diff-tag139.diff-4 { color: #cbd5e1 !important; }
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .character-statue-summary120 {
+  background: linear-gradient(155deg, rgba(43, 14, 22, 0.94) 0%, rgba(29, 10, 15, 0.92) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .statue-tile120 {
+  background: rgba(22, 8, 12, 0.88) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .statue-tile120 b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .statue-tile120.is-rainbow b {
+  background: linear-gradient(105deg, #fb7185 0%, #fde047 32%, #38bdf8 66%, #c084fc 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .statue-tile120.is-rainbow b i {
+  -webkit-text-fill-color: #c4a892 !important;
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .statue-tile120 small {
+  color: #d2b9a2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .statue-tile120 span {
+  color: #c4a892 !important;
+}
+
+/* ============================================================================
+   8. COMMUNITY / STATISTICS, TABLES, GAP RADAR & LEADERBOARD
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .section-title h2,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .feature-page:not(#profilePage) h2,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .feature-page:not(#profilePage) h3,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .public-stat-intro h3,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .consent-headline {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage :is(
+  .public-stat-intro,
+  .public-stat-filters,
+  .community-query-bar,
+  .community-participate-card,
+  .community-participate-fold,
+  .community-help-fold,
+  .local-community-filters,
+  .local-sample-summary,
+  .feature-controls,
+  .external-filters108
+) {
+  background: linear-gradient(150deg, rgba(33, 11, 17, 0.92) 0%, rgba(22, 8, 12, 0.92) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.28) !important;
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .community-consent-label {
+  background: rgba(29, 10, 15, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.36) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .community-consent-label:has(input:checked) {
+  background: rgba(46, 30, 18, 0.94) !important;
+  border-color: #fbbf24 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .community-participate-tag {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .community-status-pill {
+  background: rgba(36, 12, 19, 0.92) !important;
+  border-color: rgba(228, 162, 146, 0.32) !important;
+  color: #f2e2cd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .community-status-pill.status-success {
+  border-color: rgba(251, 191, 36, 0.48) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .community-status-pill #communityHelpBind {
+  color: #fda4af !important;
+}
+
+/* Opaque Sticky-Safe Dark Table Headers & Zebra Rows */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#communityPage, .feature-page, .insight-dialog) .table-scroll {
+  background: rgba(22, 8, 12, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#communityPage, .feature-page, .insight-dialog) .record-table {
+  background: #16070c !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  #communityPage .record-table thead th,
+  .feature-page .record-table thead th,
+  .insight-dialog .record-table thead th,
+  .record-table th,
+  .insight-table th,
+  .insight-body table th,
+  .insight-detail th
+) {
+  background-color: #260c14 !important;
+  background-image: linear-gradient(180deg, #34111c 0%, #1e0910 100%) !important;
+  color: #fde047 !important;
+  border-bottom-color: rgba(251, 191, 36, 0.34) !important;
+  border-right-color: rgba(251, 191, 36, 0.20) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.44) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .record-table th :is(button, .stat-col-btn) {
+  color: #fde047 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  #communityPage .record-table td,
+  .feature-page .record-table td,
+  .insight-dialog .record-table td,
+  .record-table td,
+  .insight-table td,
+  .insight-body table td,
+  .insight-detail td
+) {
+  background-color: #18070d !important;
+  color: #f6e8d5 !important;
+  border-bottom-color: rgba(228, 162, 146, 0.18) !important;
+  border-right-color: rgba(228, 162, 146, 0.18) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  #communityPage .record-table tbody tr:nth-child(even) td,
+  .feature-page .record-table tbody tr:nth-child(even) td,
+  .insight-dialog .record-table tbody tr:nth-child(even) td,
+  .insight-body table tbody tr:nth-child(even) td
+) {
+  background-color: #240b13 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#communityPage, .feature-page) .record-table tbody tr:hover td {
+  background-color: #36121d !important;
+}
+@media (max-width: 1023px) {
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage :is(#chunirecTable, #communityResult, #externalTableWrap) .community-responsive-table tbody td {
+    background-color: transparent !important;
+  }
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .community-responsive-table tbody tr {
+  background: linear-gradient(148deg, rgba(43, 14, 22, 0.94) 0%, rgba(29, 10, 15, 0.92) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.28) !important;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .community-responsive-table .sample-song :is(b, a) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .community-responsive-table .sample-song a:hover {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .community-responsive-table .community-cell-label,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage :is(.sample-grade-rate > span, .sample-rank-item > span, .public-rate .community-mobile-copy, .sample-grade-rate small) {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage :is(.community-responsive-table .community-value, .sample-grade-rate > b, .sample-rank-item > b) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage :is(.sample-grade-rate, .sample-rank-item, .public-rate) {
+  background: rgba(20, 7, 11, 0.76) !important;
+  border: 1px solid rgba(228, 162, 146, 0.20) !important;
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .stat-rate-track {
+  background: #13050a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage .stat-diff {
+  background: rgba(139, 92, 246, 0.26) !important;
+  border: 1px solid rgba(192, 132, 252, 0.44) !important;
+  color: #e9d5ff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .radar-card108,
+  .v105-row,
+  .v105-kpi,
+  .v105-toolbar,
+  .todo-summary-head107,
+  .todo-add-bar107,
+  .todo-card107,
+  .rnd-drawer107,
+  .rnd-card107,
+  .impact-kpi-box107,
+  .growth-kpi107,
+  .growth-chart107,
+  .growth-snap-row107,
+  .growth-empty-card107,
+  .cs-dist-card108
+) {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-2) !important;
+  color: #fff8ec !important;
+  box-shadow: var(--ds-shadow-2) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .radar-card108.is-weak {
+  border-left-color: #fb923c !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .radar-card108.is-strong {
+  border-left-color: #fbbf24 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .radar-card108 :is(b, strong, .radar-title108) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.radar-kpi108, .radar-metric108) {
+  background: rgba(20, 7, 11, 0.80) !important;
+  border: 1px solid rgba(251, 191, 36, 0.24) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .radar-metric108 > small {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .radar-metric108 > b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .radar-metric108 > b.is-weak {
+  color: #fb923c !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .radar-metric108 > b.is-strong {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .v105-chip,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .todo-gain-pill107 {
+  background: rgba(251, 191, 36, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.40) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .todo-gain-pill107.is-op {
+  background: rgba(56, 189, 248, 0.18) !important;
+  border-color: rgba(56, 189, 248, 0.42) !important;
+  color: #bae6fd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .v105-chip.bad {
+  background: rgba(248, 113, 113, 0.22) !important;
+  color: #fecaca !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .v105-chip.warn {
+  background: rgba(251, 191, 36, 0.22) !important;
+  color: #fde68a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.cs-dist-card108 h4, .cs-band-table108 th) {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .cs-band-table108 td {
+  color: #f2e2cd !important;
+  border-color: rgba(228, 162, 146, 0.20) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .cs-band-table108 tr.is-active108 td,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .cs-me108 {
+  background: rgba(251, 191, 36, 0.16) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .advice-lamp-badge127.is-aj {
+  background: rgba(168, 85, 247, 0.24) !important;
+  color: #f3e8ff !important;
+  border-color: rgba(192, 132, 252, 0.50) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .advice-lamp-badge127.is-fc {
+  background: rgba(245, 158, 11, 0.22) !important;
+  color: #fde68a !important;
+  border-color: rgba(251, 191, 36, 0.48) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .advice-lamp-badge127:is(.is-none, .is-unplayed) {
+  background: rgba(148, 163, 184, 0.16) !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(148, 163, 184, 0.34) !important;
+}
+
+/* Leaderboard (Dark-Style Only board-none; Preserve Authentic Metallic Silver/Gold/Platina/Rainbow Rows!) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):is(.board-none, .is-notice),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) {
+  background: linear-gradient(148deg, rgba(43, 14, 22, 0.94) 0%, rgba(29, 10, 15, 0.92) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow) :is(.lb-player-name107, .lb-player-name-row107, .lb-player-name-row107 b, .lb-my-name-line107, .lb-my-name-line107 b) {
+  color: var(--board-ink, #1f1b2e) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(
+  .lb-player-name107,
+  .lb-player-name-row107,
+  .lb-player-name-row107 b,
+  .lb-my-name-line107,
+  .lb-my-name-line107 b,
+  .lb-main-val107:not(.rating-tone):not(.tone-ajc):not(.tone-sssp):not(.tone-sss),
+  .lb-my-val107:not(.rating-tone):not(.tone-ajc):not(.tone-sssp):not(.tone-sss),
+  .lb-my-rank-num107
+) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-rank-box107:not(.rank-1):not(.rank-2):not(.rank-3) {
+  background: rgba(20, 7, 11, 0.94) !important;
+  border: 1px solid rgba(251, 191, 36, 0.38) !important;
+  color: #fef3c7 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-rank-box107:not(.rank-1):not(.rank-2):not(.rank-3) .lb-rank-num107 {
+  color: #fef3c7 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-lv-tag107.player-level-badge {
+  background: rgba(20, 7, 11, 0.92) !important;
+  border: 1px solid rgba(251, 191, 36, 0.44) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-avatar107 {
+  background: #1c080f !important;
+  border-color: rgba(251, 191, 36, 0.44) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-my-rank-pill107 {
+  background: rgba(20, 7, 11, 0.94) !important;
+  border: 1px solid rgba(251, 191, 36, 0.48) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-my-tag107 {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(
+  .lb-row-metric107 small:where(:not(.lb-grade-pill139)),
+  .lb-my-meta107,
+  .lb-my-sub107,
+  .lb-sub-meta107,
+  small:where(:not(.lb-rank-sub107):not(.lb-grade-pill139))
+) {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139 {
+  background: rgba(33, 11, 17, 0.92) !important;
+  border-color: rgba(224, 160, 146, 0.36) !important;
+  color: #cbd5e1 !important;
+  box-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sss {
+  background: linear-gradient(110deg, rgba(251, 191, 36, 0.22) 0%, rgba(244, 114, 182, 0.22) 54%, rgba(192, 132, 252, 0.24) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.52) !important;
+  color: #fde68a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sssp {
+  background: linear-gradient(110deg, rgba(244, 114, 182, 0.22) 0%, rgba(251, 191, 36, 0.20) 50%, rgba(56, 189, 248, 0.24) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.50) !important;
+  color: #bae6fd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-ajc {
+  background: linear-gradient(108deg, rgba(253, 224, 71, 0.26) 0%, rgba(244, 63, 94, 0.24) 38%, rgba(56, 189, 248, 0.24) 72%, rgba(192, 132, 252, 0.26) 100%) !important;
+  border-color: rgba(253, 224, 71, 0.60) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107.board-none .lb-trophy-tag107.color-normal {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #18181b !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107.board-none.is-me107 {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.30) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-song-panel107, .lb-status-bar107, .lb-info-box107, .lb-notice107, .lb-empty107) {
+  background: rgba(33, 11, 17, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-selected-song-card107 {
+  border-top-color: rgba(251, 191, 36, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-selected-song-info107 {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-selected-song-info107 h4,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-header107 h2,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-list-head107 b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-selected-song-info107 p,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-list-head107,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-notice-body107 p {
+  color: #d2b9a2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-header107 .eyebrow {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-diff-btn107:not(.active) {
+  background: rgba(39, 13, 20, 0.94) !important;
+  border-color: rgba(228, 162, 146, 0.36) !important;
+  color: #f6e8d5 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-diff-btn107:not(.active) .lb-diff-const107 {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-song-dropdown107 {
+  background: #210a11 !important;
+  border-color: rgba(251, 191, 36, 0.50) !important;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.72) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-drop-item107 {
+  border-bottom-color: rgba(228, 162, 146, 0.16) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-drop-item107 b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-drop-item107 small,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-drop-empty107 {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-drop-item107:hover {
+  background: rgba(251, 191, 36, 0.14) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-rank-chip107, .lb-prov-pill107, .lb-refresh-tag108) {
+  background: rgba(29, 10, 15, 0.90) !important;
+  border: 1px solid rgba(251, 191, 36, 0.34) !important;
+  color: #fef3c7 !important;
+}
+
+/* Footer */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .record-end .footer {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .record-end b,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer-identity b {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer-identity b > span,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer-identity p,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer a,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer button {
+  color: #d2b9a2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer-identity .footer-qq96 {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.footer-actions, .footer-links) :is(a, button, .textbtn) {
+  background: rgba(43, 14, 22, 0.92) !important;
+  border: 1px solid rgba(251, 191, 36, 0.32) !important;
+  color: #f2e2cd !important;
+  box-shadow: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.footer-actions, .footer-links) :is(a, button, .textbtn):hover {
+  border-color: rgba(253, 224, 71, 0.62) !important;
+  color: #fef08a !important;
+}
+
+/* ============================================================================
+   9. ALL 25+ DARK <dialog> MODALS (ZERO WHITE SLABS & ZERO DARK-PURPLE INK!)
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  dialog,
+  .insight-dialog,
+  #toolboxDialog,
+  #storyArchiveDialog139,
+  #siteAccountDialog,
+  #bindDialog,
+  #lxnsRegisterDialog,
+  #recommendDialog,
+  #leaderboardSettings,
+  #notificationsDialog100,
+  #opLocksDialog,
+  #mascotGallery,
+  #feedbackDialog,
+  #socialDetailDialog100,
+  #detailDialog,
+  #profileEditor,
+  #appearanceDialog,
+  #accountsDialog,
+  #helpDialog,
+  #shareExportDialog,
+  #courseModeDialog105,
+  #mapExplorerDialog107,
+  #b50SandboxDialog105,
+  #snapshot79Dialog,
+  #todoQueueDialog105,
+  #customCourseDialog105,
+  #courseRandomDialog105,
+  #friendLookupDialog,
+  #versionImpactDialog,
+  #randomSetDialog,
+  #tolerancePicker,
+  #manualScoreDialog,
+  #importReviewDialog
+) {
+  background: linear-gradient(162deg, #240b13 0%, #16070c 56%, #350d18 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.46) !important;
+  box-shadow: 0 28px 72px -14px rgba(0, 0, 0, 0.84), inset 0 1px 0 rgba(254, 240, 138, 0.16) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog)::backdrop {
+  background: rgba(12, 4, 7, 0.78) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  dialog,
+  .insight-dialog,
+  #toolboxDialog,
+  #storyArchiveDialog139,
+  #siteAccountDialog,
+  #bindDialog,
+  #lxnsRegisterDialog,
+  #recommendDialog,
+  #leaderboardSettings,
+  #notificationsDialog100,
+  #opLocksDialog,
+  #mascotGallery,
+  #feedbackDialog,
+  #socialDetailDialog100,
+  #courseModeDialog105,
+  #mapExplorerDialog107,
+  #b50SandboxDialog105,
+  #snapshot79Dialog,
+  #todoQueueDialog105
+) :is(.dialoghead, .story-dialoghead139, .dialog-title, .oplock-head108, .toolbox-header, .toolbox-head, .notice-head111) {
+  background: linear-gradient(180deg, rgba(39, 13, 20, 0.98) 0%, rgba(26, 9, 14, 0.96) 100%) !important;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.30) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #feedbackDialog, #socialDetailDialog100, #notificationsDialog100, #siteAccountDialog, #bindDialog, #recommendDialog, #storyArchiveDialog139) .dialoghead > button {
+  background: rgba(43, 14, 22, 0.96) !important;
+  border: 1px solid rgba(251, 191, 36, 0.42) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(h2, h3, h4, b, strong) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span, li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
+  color: #e0c9b2;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog) :is(
+  .source79-card,
+  .source79-identity,
+  .account-identity,
+  .account-oauth93,
+  #accountSettings,
+  .account-password-card,
+  .bind-method93,
+  .import-options,
+  .advice-options93,
+  .advice-kpi-item127,
+  .advice-quick-filters127,
+  .advice-result,
+  .advice-card,
+  .advice-card127,
+  .advice-topbar93,
+  .insight-card,
+  .insight-result,
+  .insight-empty,
+  .score-edit-chart,
+  .random-set-filters,
+  .op-lock-song,
+  .oplock-card108,
+  .oplock-kpi108,
+  .oplock-empty108,
+  .oplock-whole-toggle108,
+  .oplock-diff-chip108,
+  .oplock-filters108,
+  .export-theme-card108,
+  .export-preview-stage108,
+  .profile-bound-section,
+  .profile-bound-item,
+  .detailgrid > div,
+  .avatar-option,
+  .avatar-card,
+  .mascot-card,
+  .feedback-item,
+  .accountitem,
+  .jp25000-preview-box105,
+  .sb-card139,
+  .sb-toolbar139,
+  .sb-empty139
+) {
+  background: linear-gradient(150deg, rgba(39, 13, 20, 0.94) 0%, rgba(26, 9, 14, 0.94) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
+  color: #fff8ec !important;
+}
+
+/* 9A. #toolboxDialog (Crimson-Velvet Obsidian + Marquee Gold Pin) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog > .dialoghead {
+  background: transparent !important;
+  border-bottom-color: rgba(251, 191, 36, 0.26) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-subtitle,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item-desc {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item {
+  background: linear-gradient(165deg, rgba(43, 14, 22, 0.95) 0%, rgba(26, 9, 14, 0.95) 100%) !important;
+  border: 1px solid rgba(228, 162, 146, 0.26) !important;
+  border-top: 2.5px solid rgba(251, 191, 36, 0.30) !important;
+  color: #fff8ec !important;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(254, 240, 138, 0.12) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.pinned {
+  background: linear-gradient(148deg, rgba(58, 36, 14, 0.96) 0%, rgba(50, 17, 26, 0.96) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.60) !important;
+  border-top: 2.5px solid #fbbf24 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item:hover {
+  background: linear-gradient(165deg, rgba(58, 19, 30, 0.98) 0%, rgba(36, 12, 19, 0.98) 100%) !important;
+  border-color: rgba(253, 224, 71, 0.62) !important;
+  border-top-color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.gold {
+  background: linear-gradient(148deg, rgba(64, 34, 16, 0.96) 0%, rgba(74, 16, 30, 0.96) 100%) !important;
+  border-color: rgba(253, 224, 71, 0.54) !important;
+  border-top: 2.5px solid #fde047 !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-pin-badge,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-badge,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-shortcut-tag {
+  background: rgba(251, 191, 36, 0.18) !important;
+  border: 1px solid rgba(251, 191, 36, 0.48) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-custom-panel {
+  background: linear-gradient(160deg, rgba(20, 7, 11, 0.94) 0%, rgba(38, 11, 18, 0.94) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-slot-field {
+  color: #e0c9b2 !important;
+}
+
+/* 9B. #storyArchiveDialog139 (Worldviews & Character Stories Reader) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .story-wv-tab139.is-active,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .story-ep-tab139.is-active {
+  background: linear-gradient(135deg, #fde047 0%, #fbbf24 100%) !important;
+  border-color: #fde047 !important;
+  color: #1a0f04 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .story-chara-artbox139 {
+  background: radial-gradient(circle at 50% 45%, rgba(68, 22, 34, 0.92), rgba(24, 8, 13, 0.96)) !important;
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(254, 240, 138, 0.16) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .story-roster-thumb139 {
+  background: rgba(24, 8, 13, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+}
+
+/* 9C. #feedbackDialog (Wish Box), #socialDetailDialog100 & #notificationsDialog100 */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-post100,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-post100.is-announcement-post107 {
+  background: linear-gradient(152deg, rgba(36, 12, 19, 0.95) 0%, rgba(24, 8, 13, 0.95) 58%, rgba(48, 12, 20, 0.95) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.30) !important;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(254, 240, 138, 0.14) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-post100.is-announcement-post107 {
+  border-color: rgba(251, 191, 36, 0.52) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105, .social-highlight-chip105, .social-form-card107, .social-form-settings107, .social-empty100) {
+  background: linear-gradient(150deg, rgba(33, 11, 17, 0.94) 0%, rgba(22, 8, 12, 0.94) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
+  box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.12) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-post-head100 img.wish-avatar {
+  background: rgba(24, 8, 13, 0.95) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-dialog100 :is(textarea, input[type="search"], input[type="text"]) {
+  background: rgba(19, 7, 11, 0.96) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.social-text100, .wish-content, .wish-comment p) {
+  color: #fff3df !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .social-post-title107,
+  .social-post-head100 b,
+  .social-hero-copy107 strong,
+  .social-highlights-head107 strong,
+  .social-form-card107 .fieldtitle,
+  .social-form-setting-block107 b,
+  .social-empty100 b,
+  .wish-identity-preview96 b,
+  .social-dialog100 h2,
+  .social-dialog100 h3
+) {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .social-post-head100 small,
+  .social-hero-copy107 span,
+  .social-highlights-head107 span,
+  .social-form-setting-block107 small,
+  .social-empty100,
+  .social-empty100 small,
+  .social-empty-comments101,
+  .social-comment-compose-title101,
+  .social-upload-note100,
+  .social-pagination101 > .social-page-number101,
+  .wish-identity-preview96 small,
+  .wish-author small,
+  .wish-author time,
+  .wish-comment time,
+  .wish-private96
+) {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-tabs100 {
+  background: rgba(19, 7, 11, 0.90) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-tabs100 .btn:not([aria-selected="true"]) {
+  color: #d2b9a2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-tabs100 [aria-selected="true"] {
+  background: linear-gradient(135deg, rgba(159, 18, 57, 0.92) 0%, rgba(180, 83, 9, 0.92) 100%) !important;
+  border-color: rgba(253, 224, 71, 0.62) !important;
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-actions100 > :is(.social-like-btn107, .social-comments-toggle101) {
+  background: linear-gradient(180deg, rgba(46, 15, 24, 0.94) 0%, rgba(31, 10, 16, 0.94) 100%) !important;
+  border: 1px solid rgba(251, 191, 36, 0.30) !important;
+  color: #f2e2cd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-comments-toggle101 > .social-comment-count101 {
+  background: rgba(251, 191, 36, 0.18) !important;
+  border: 1px solid rgba(251, 191, 36, 0.46) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-comments-toggle101[aria-expanded="true"] {
+  background: rgba(58, 36, 14, 0.94) !important;
+  border-color: rgba(253, 224, 71, 0.62) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-like-btn107 .social-heart-ic107,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-highlight-chip105 small {
+  color: #fb7185 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-delete100,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-error100 {
+  color: #fda4af !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-post100 .wish-thread {
+  background: rgba(19, 7, 11, 0.90) !important;
+  border-color: rgba(251, 191, 36, 0.26) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-comment100,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-comment-form100 {
+  border-color: rgba(228, 162, 146, 0.22) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-empty-comments101 svg {
+  stroke: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .social-identity-details100,
+  .wish-avatar-choice96,
+  .wish-random-icon96,
+  .social-login100,
+  .social-avatar-grid100 button
+) {
+  background: rgba(29, 10, 15, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.social-reply-label100, .social-replying100) {
+  color: #7dd3fc !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-target100 {
+  background: rgba(58, 36, 14, 0.90) !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.65) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-highlight-chip105 .hi-tx {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-admin100 {
+  background: rgba(159, 18, 57, 0.36) !important;
+  border: 1px solid rgba(251, 113, 133, 0.58) !important;
+  color: #ffe4e6 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-private100 {
+  background: rgba(14, 74, 118, 0.38) !important;
+  border: 1px solid rgba(56, 189, 248, 0.52) !important;
+  color: #bae6fd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-kind-badge107 {
+  background: rgba(68, 40, 12, 0.68) !important;
+  border: 1px solid rgba(251, 191, 36, 0.50) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.social-status-badge.status-planned, .social-highlight-chip105 .hi-st.st-planned) {
+  background: rgba(14, 74, 118, 0.44) !important;
+  border: 1px solid rgba(56, 189, 248, 0.56) !important;
+  color: #bae6fd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.social-status-badge.status-done, .social-highlight-chip105 .hi-st.st-done) {
+  background: rgba(16, 74, 52, 0.46) !important;
+  border: 1px solid rgba(52, 211, 153, 0.56) !important;
+  color: #a7f3d0 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-highlight-chip105 .hi-st.st-pending {
+  background: rgba(120, 44, 16, 0.46) !important;
+  border: 1px solid rgba(251, 191, 36, 0.54) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-status-badge.status-declined {
+  background: rgba(51, 65, 85, 0.52) !important;
+  border: 1px solid rgba(148, 163, 184, 0.44) !important;
+  color: #cbd5e1 !important;
+}
+
+/* #notificationsDialog100 */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #notificationsDialog100 {
+  --notice-ink: #fff8ec;
+  --notice-muted: #c4a892;
+  --notice-accent: #fbbf24;
+  --notice-line: rgba(251, 191, 36, 0.30);
+  --notice-selected: linear-gradient(135deg, rgba(64, 34, 16, 0.96) 0%, rgba(50, 17, 26, 0.94) 100%);
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #notificationsDialog100 .notice-tabs111 {
+  background: rgba(19, 7, 11, 0.90) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #notificationsDialog100 .notice-row111 {
+  background: rgba(33, 11, 17, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #notificationsDialog100 .notice-row111:hover {
+  background: rgba(50, 17, 26, 0.96) !important;
+  border-color: #fbbf24 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #notificationsDialog100 .notice-row111.unread {
+  background: linear-gradient(130deg, rgba(64, 18, 36, 0.94) 0%, rgba(36, 12, 19, 0.94) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.56) !important;
+  border-inline-start-color: #fbbf24 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #notificationsDialog100 .notice-row111 img.wish-avatar {
+  background: rgba(24, 8, 13, 0.95) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #notificationsDialog100 .notice-empty111 {
+  background: rgba(20, 7, 11, 0.76) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+  color: #c4a892 !important;
+}
+
+/* 9D. #opLocksDialog, #siteAccountDialog, #bindDialog, #recommendDialog, #leaderboardSettings, #profileEditor & #shareExportDialog */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #opLocksDialog .oplock-card108.is-song-locked {
+  background: rgba(54, 24, 38, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.52) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #opLocksDialog #opLockPreview strong,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #opLocksDialog .oplock-tabs108 em {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #opLocksDialog :is(.oplock-pill108, .oplock-stat-chip108) {
+  background: rgba(251, 191, 36, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.40) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #opLocksDialog .oplock-stat-chip108.is-accent {
+  background: rgba(56, 189, 248, 0.18) !important;
+  border-color: rgba(56, 189, 248, 0.44) !important;
+  color: #bae6fd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #opLocksDialog .oplock-whole-toggle108.is-checked,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #opLocksDialog .oplock-diff-chip108.is-locked {
+  background: rgba(120, 24, 52, 0.50) !important;
+  border-color: rgba(251, 113, 133, 0.62) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #opLocksDialog #saveOPLocks {
+  background: var(--ds-gold-bg) !important;
+  color: var(--ds-gold-ink) !important;
+  border-color: var(--ds-gold-border) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #siteAccountDialog .account-mark93 {
+  background: rgba(24, 8, 13, 0.95) !important;
+  border-color: rgba(251, 191, 36, 0.42) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #siteAccountDialog .account-oauth93 .btn {
+  background: linear-gradient(135deg, rgba(64, 34, 16, 0.94) 0%, rgba(78, 17, 32, 0.94) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.50) !important;
+  color: #fefce8 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #siteAccountDialog .source79-state {
+  background: rgba(251, 191, 36, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.42) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #bindDialog .bind-method93 h3::before {
+  background: var(--ds-prism-line) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #bindDialog .bind-sites93 a {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #leaderboardSettings {
+  --ranking-choice-accent: #fbbf24;
+  --ranking-choice-highlight: rgba(251, 191, 36, 0.18);
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #leaderboardSettings :is(.leaderboard-mode-options label, .leaderboard-anon-settings) {
+  background: rgba(39, 13, 20, 0.94) !important;
+  border-color: rgba(251, 191, 36, 0.32) !important;
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #leaderboardSettings .leaderboard-mode-options label:has(input:checked) {
+  background: rgba(64, 36, 16, 0.92) !important;
+  border-color: #fbbf24 !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profileEditor .board-preview:not(.possession-none),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profileEditor .board-preview:not(.possession-none) :is(span, b, strong, small) {
+  color: #241b3a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profileEditor .trophy-preview-stage108,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .class-emblem-editor120 {
+  background: rgba(24, 8, 13, 0.88) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .class-emblem-preview120 {
+  background: rgba(16, 6, 9, 0.78) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-dialog-head108 {
+  background: linear-gradient(135deg, #290d16 0%, #1a080e 58%, #350d18 100%) !important;
+  border-bottom-color: rgba(251, 191, 36, 0.36) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-spec-pill108 {
+  background: rgba(251, 191, 36, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.44) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-board-pill108:is(.is-board-silver, .is-board-gold, .is-board-platina, .is-board-rainbow) {
+  color: #241b3a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .share-export-preview.export-preview-stage108 {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(251, 191, 36, 0.15), transparent 54%),
+    radial-gradient(circle at 82% 88%, rgba(225, 29, 72, 0.18), transparent 56%),
+    #17070c !important;
+  border-color: rgba(251, 191, 36, 0.36) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog #shareExportStatus,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-field108 > span,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-toggle108.checkbox-row {
+  color: #e0c9b2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-section-label108,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .export-theme-copy108 strong {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .export-theme-copy108 small {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .share-export-controls.export-controls-grid108 {
+  background: rgba(29, 10, 15, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.30) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-toggle108 input[type="checkbox"] {
+  accent-color: #fbbf24 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .export-theme-card108.is-active {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.28) 0%, rgba(159, 18, 57, 0.28) 100%) !important;
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.32) !important;
+}
+
+/* Residual Legacy Dialogs, Insight Tool Menus & Badges */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .insight-body,
+  .insight-body p,
+  .insight-body td,
+  .insight-scope,
+  .insight-controls label,
+  .advice-result > p,
+  .advice-result .advice-song b,
+  .score-edit-chart b
+) {
+  color: #fff3df !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
+  .insight-body .note,
+  .advice-result .advice-song span,
+  .advice-result > small,
+  .advice-result .insight-gain small,
+  .advice-result .insight-gain.is-muted,
+  .tool-pagination,
+  .group-pagination,
+  .local-sample-pagination,
+  .local-sample-summary,
+  .consent-caption,
+  .community-datasource-note,
+  .public-stat-intro p,
+  .public-stat-intro small,
+  .score-edit-chart > span,
+  .detail-score-editor small,
+  .score-delete-area p,
+  .community-leave-btn
+) {
+  color: #c4a892 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.insight-summary > article > b, .advice-result .insight-gain) {
+  color: #fde047 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.insight-summary > :is(div, article), .import-review-grid > div, .insight-tags span, .insight-scope, .insight-controls) {
+  background: rgba(36, 12, 19, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.32) !important;
+  color: #f6e8d5 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .insight-tool-menu > div {
+  background: #210a11 !important;
+  border-color: rgba(251, 191, 36, 0.42) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .source-tag {
+  background: rgba(64, 34, 16, 0.62) !important;
+  border: 1px solid rgba(251, 191, 36, 0.42) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .badge-invest {
+  background: rgba(120, 53, 15, 0.50) !important;
+  border-color: rgba(251, 191, 36, 0.56) !important;
+  color: #fde68a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .badge-invest-b30 {
+  background: rgba(14, 74, 118, 0.48) !important;
+  border-color: rgba(56, 189, 248, 0.54) !important;
+  color: #bae6fd !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .badge-nerf {
+  background: rgba(112, 22, 54, 0.48) !important;
+  border-color: rgba(251, 113, 133, 0.52) !important;
+  color: #ffe4e6 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .detail-score-editor .btn {
+  background: rgba(58, 36, 14, 0.92) !important;
+  border-color: rgba(251, 191, 36, 0.50) !important;
+  color: #fef08a !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .score-delete-area {
+  border-top-color: rgba(228, 162, 146, 0.24) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .insight-dialog .btn.danger {
+  background: rgba(112, 20, 46, 0.88) !important;
+  border-color: rgba(251, 113, 133, 0.54) !important;
+  color: #ffe4e6 !important;
+}
+
+/* ============================================================================
+   10. MOBILE RENDER PARITY & STATIC CERAMIC MODE (lowmotion / reduced-motion)
+       Guarantees 0 Running Animations, 0 will-change & Dark Obsidian Ceramic
+   ============================================================================ */
+
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):is(.mobile-render104, .webview-render101) :is(
+  #categoryExplorer .composite-folder,
+  .composite-folder,
+  .achievement-console,
+  #profilePage .home-quick-bar,
+  #calculatorPage .calcpanel,
+  #calculatorPage .calc-search-panel,
+  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-panel,
+  .guest-demo-tools,
+  .filterpanel,
+  .mascot-panel,
+  .scorecard,
+  .insight-home,
+  .stat,
+  .progressgrid,
+  .categorycard,
+  .title-card,
+  .title-song,
+  .footer,
+  .record-end,
+  .social-post100,
+  nav.tabs,
+  #constantTools,
+  #recordsOptions88,
+  #recordsTools,
+  #comboQueryPanel107,
+  .b50-cohort-section,
+  .lb-container107,
+  #toast
+) {
+  background: linear-gradient(154deg, rgba(29, 10, 15, 0.94) 0%, rgba(20, 7, 11, 0.92) 56%, rgba(48, 12, 20, 0.94) 100%) !important;
+  border-color: rgba(251, 191, 36, 0.36) !important;
+  box-shadow: 0 10px 20px -8px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(254, 240, 138, 0.14) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):is(.mobile-render104, .webview-render101) :is(
+  .scorecard,
+  .stat,
+  .categorycard,
+  .title-card,
+  .title-song,
+  #calculatorPage .calcpanel,
+  #calculatorPage .calc-search-panel
+) {
+  background: linear-gradient(180deg, rgba(43, 14, 22, 0.95) 0%, rgba(29, 10, 15, 0.94) 100%) !important;
+  border-color: rgba(228, 162, 146, 0.28) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):is(.mobile-render104, .webview-render101) > header {
+  background: linear-gradient(180deg, rgba(24, 8, 13, 0.98) 0%, rgba(39, 13, 20, 0.96) 100%) !important;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.48) !important;
+}
+
+/* Static Obsidian Ceramic (`body.lowmotion`) */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion {
+  --ds-static-header: linear-gradient(180deg, #18070d 0%, #2c0d16 100%);
+  --ds-static-l1: linear-gradient(154deg, rgba(29, 10, 15, 0.97) 0%, rgba(20, 7, 11, 0.96) 56%, rgba(44, 11, 19, 0.97) 100%);
+  --ds-static-l2: linear-gradient(180deg, #2d0e18 0%, #1c080f 100%);
+  --ds-static-l3: linear-gradient(180deg, #3b131f 0%, #290d16 100%);
+  --ds-static-border: rgba(251, 191, 36, 0.44);
+  --ds-static-shadow-1: 0 12px 30px -10px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(254, 240, 138, 0.14);
+  --ds-static-shadow-2: 0 5px 16px -4px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --ds-static-tab-fade: rgba(26, 9, 14, 0.98);
+  --hud-surface: linear-gradient(90deg, #be123c 0%, #f43f5e 26%, #fbbf24 60%, #fde047 86%, #fff3c4 100%) top left / 100% 3px no-repeat, linear-gradient(154deg, rgba(29, 10, 15, 0.97) 0%, rgba(19, 7, 11, 0.96) 54%, rgba(44, 11, 19, 0.97) 100%);
+  --hud-shell-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.20), inset 0 0 0 1px rgba(251, 191, 36, 0.14), 0 16px 38px -12px rgba(0, 0, 0, 0.74), 0 0 20px -10px rgba(251, 191, 36, 0.20);
+  --hud-shadow: var(--hud-shell-shadow);
+  --hud-subrail-bg: linear-gradient(160deg, rgba(19, 7, 11, 0.92) 0%, rgba(33, 11, 17, 0.90) 100%);
+  --hud-subrail-border: rgba(251, 191, 36, 0.26);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.10), inset 0 2px 6px rgba(0, 0, 0, 0.34);
+  --hud-tile-bg: linear-gradient(180deg, rgba(43, 14, 22, 0.96) 0%, rgba(26, 9, 14, 0.96) 100%);
+  --hud-tile-border: rgba(251, 191, 36, 0.28);
+  --hud-tile-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.12), 0 3px 8px -2px rgba(0, 0, 0, 0.46);
+  --hud-empty-bg: rgba(19, 7, 11, 0.84);
+  --hud-empty-border: rgba(224, 160, 146, 0.30);
+  --hud-recess-bg: linear-gradient(135deg, rgba(36, 26, 16, 0.96) 0%, rgba(33, 11, 17, 0.96) 100%);
+  --hud-recess-border: rgba(251, 191, 36, 0.46);
+  --hud-recess-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.16), 0 6px 14px -4px rgba(0, 0, 0, 0.50);
+  --hud-main-track-glow: rgba(251, 191, 36, 0.28);
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion > header {
+  background: var(--ds-static-header) !important;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.48) !important;
+  box-shadow: 0 4px 20px -6px rgba(0, 0, 0, 0.66) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion > header .brand > img {
+  filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion #motionBtn {
+  background: linear-gradient(180deg, rgba(180, 83, 9, 0.34) 0%, rgba(120, 53, 15, 0.38) 100%) !important;
+  border-color: rgba(253, 224, 71, 0.62) !important;
+  color: #fef08a !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion :is(
+  nav.tabs,
+  #constantTools,
+  #recordsOptions88,
+  #v105ScopeBar,
+  #recordsTools,
+  #comboQueryPanel107,
+  #guestDemoTools,
+  #profilePage .home-quick-bar,
+  #profilePage .insight-home,
+  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-panel,
+  .filterpanel,
+  .mascot-panel,
+  .b50-cohort-section,
+  .lb-container107,
+  .footer,
+  .record-end,
+  .social-post100
+) {
+  background: var(--ds-static-l1) !important;
+  border-color: var(--ds-static-border) !important;
+  box-shadow: var(--ds-static-shadow-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion :is(#achievementConsole, #categoryExplorer .composite-folder) {
+  background: var(--hud-surface) !important;
+  border-color: var(--ds-static-border) !important;
+  box-shadow: var(--hud-shell-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion :is(
+  .scorecard,
+  .stat,
+  .categorycard,
+  .title-card,
+  .title-song,
+  #versionPage .trophy-card,
+  #versionPage .selected-title,
+  #calculatorPage .calcpanel,
+  #calculatorPage .calc-search-panel,
+  .progressgrid,
+  #profilePage .insight-home .insight-goal,
+  #profilePage .insight-card,
+  .view-note .b50-stat-summary
+) {
+  background: var(--ds-static-l2) !important;
+  border-color: var(--ds-border-2) !important;
+  box-shadow: var(--ds-static-shadow-2) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion .compact-profile.possession-none:not(.theoretical-profile) {
+  --board-edge: rgba(251, 191, 36, 0.52);
+  --board-fill: linear-gradient(135deg, #300f19 0%, #1c080f 56%, #350d18 100%);
+  background: var(--board-fill) !important;
+  border-color: rgba(251, 191, 36, 0.52) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion .compact-profile.possession-none:not(.theoretical-profile) .compact-player {
+  background: rgba(20, 7, 11, 0.88) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::before,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::after,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion *,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion *::before,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion *::after {
+  animation: none !important;
+  will-change: auto !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::before,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::after {
+  transform: none !important;
+}
+
+@media (max-width: 760px) {
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion #recordsOptions88 #constantTools,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion #recordsOptions88 #v105ScopeBar,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion .sidebar .mascot-panel {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion .tabs-shell[data-overflow="true"]::after {
+    background: linear-gradient(90deg, transparent 0%, var(--ds-static-tab-fade) 52%) !important;
+    opacity: 1 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) {
+    --ds-static-header: linear-gradient(180deg, #18070d 0%, #2c0d16 100%);
+    --ds-static-l1: linear-gradient(154deg, rgba(29, 10, 15, 0.97) 0%, rgba(20, 7, 11, 0.96) 56%, rgba(44, 11, 19, 0.97) 100%);
+    --ds-static-l2: linear-gradient(180deg, #2d0e18 0%, #1c080f 100%);
+    --ds-static-border: rgba(251, 191, 36, 0.44);
+    --hud-surface: linear-gradient(90deg, #be123c 0%, #f43f5e 26%, #fbbf24 60%, #fde047 86%, #fff3c4 100%) top left / 100% 3px no-repeat, linear-gradient(154deg, rgba(29, 10, 15, 0.97) 0%, rgba(19, 7, 11, 0.96) 54%, rgba(44, 11, 19, 0.97) 100%);
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header {
+    background: var(--ds-static-header) !important;
+    border-bottom: 1px solid rgba(251, 191, 36, 0.48) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer .composite-folder) {
+    background: var(--hud-surface) !important;
+    border-color: var(--ds-static-border) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::after,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) *,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) *::before,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) *::after {
+    animation: none !important;
+    will-change: auto !important;
+  }
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    transform: none !important;
+  }
+}
+/* Final high-contrast polish for STAR scorecards, community labels & locked trophies */
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard .diffname {
+  color: var(--d, #fff8ec) !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard[style*="#9b50cd"] .diffname,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard[style*="rgb(155, 80, 205)"] .diffname {
+  color: #e9d5ff !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard[style*="#272530"] .diffname,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard[style*="rgb(39, 37, 48)"] .diffname,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard[style*="#1e2028"] .diffname,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard[style*="#222"] .diffname {
+  color: #fff8ec !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard .chart-constant,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .scorecard .cardindex,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage label,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage label.external-search108 {
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #trophyProgress .trophy-card.title-locked .title-state88 {
+  color: #dcc2ac !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____) .empty,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____) dialog .empty {
+  background: linear-gradient(155deg, rgba(36, 12, 19, 0.92) 0%, rgba(24, 8, 13, 0.94) 100%) !important;
+  border: 1px dashed rgba(251, 191, 36, 0.38) !important;
+  color: #ebd8c2 !important;
+}
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____) .empty b,
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____) dialog .empty b {
+  color: #fff8ec !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____):not(#_____) > header {
+    background: linear-gradient(180deg, #16060b 0%, #260b14 100%) !important;
+  }
+}
+

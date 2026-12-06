@@ -1,0 +1,38 @@
+{
+  "version": "v100",
+  "privateValueScan": "PASS",
+  "databaseFilesExcluded": true,
+  "runtimeParity": "PASS",
+  "runtimeSHA256": "5e490e89ef0e3054b6baa0254af08477025f69348d44b7e57dafdf5942f30ebf",
+  "tests": "90/90",
+  "artifacts": [
+    {
+      "file": "CHUNI_RECORD_v100_complete.zip",
+      "bytes": 751194814,
+      "sha256": "0fee2fd185d51367a572c729c24b83111a4c15cd3538196e3159d22edaff4c01"
+    },
+    {
+      "file": "CHUNI_RECORD_v100_cloudflare.zip",
+      "bytes": 42805312,
+      "sha256": "e72a2b71d4f755d2307b7244bd6accf90cee28fa0cbc60be2ab54467051d2f3a"
+    }
+  ],
+  "archiveIntegrity": {
+    "status": "PASS",
+    "archives": [
+      {
+        "name": "CHUNI_RECORD_v100_complete.zip",
+        "members": 8007,
+        "crc": "PASS",
+        "privatePathsExcluded": true
+      },
+      {
+        "name": "CHUNI_RECORD_v100_cloudflare.zip",
+        "members": 1930,
+        "crc": "PASS",
+        "privatePathsExcluded": true
+      }
+    ],
+    "sourceFilesVerified": 8006
+  }
+}

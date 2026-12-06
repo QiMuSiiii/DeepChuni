@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "origin": "https://deepchuni.xyz",
+  "widths": [
+    320,
+    390
+  ],
+  "nativeChartDetail": true,
+  "removedRecommendationNotice": true,
+  "characterRows": true,
+  "releaseId": "7d5b88dd-5da7-4c6b-b695-6f9a4aeeaa50",
+  "allFourTabLabelsFit": true
+}

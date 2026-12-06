@@ -1,0 +1,75 @@
+{
+  "checkedAt": "2026-12-05T15:55:00.000Z",
+  "version": "v221",
+  "workerVersionId": "6b5eff15-3062-4a93-add8-7d80e398c520",
+  "runtimeSha256": "0874d6eb19b5118a2407eed03b56e8595751ee8370b5e0da25c3469a65d79faa",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "buildVersion": "v221",
+      "appRevision": "7d940795ebc91c42",
+      "healthzStatus": 200,
+      "homeLoadsFittedScript": false,
+      "fittedRuntimeRouteStatus": 404
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "buildVersion": "v221",
+      "appRevision": "7d940795ebc91c42",
+      "healthzStatus": 200,
+      "homeLoadsFittedScript": false,
+      "fittedRuntimeRouteStatus": 404
+    }
+  },
+  "cron": {
+    "hourlyLeaderboard": "0 * * * *",
+    "dailyCleanup": "0 20 * * *"
+  },
+  "partnerSyncProbe": {
+    "status": 200,
+    "botId": "napcat",
+    "command": "同步",
+    "reply": "尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或先发送「绑定」查看指引。",
+    "note": "proves the deployed 同步 command is reachable through the partner gateway without a bound account"
+  },
+  "partnerSwitchProbe": {
+    "status": 200,
+    "botId": "napcat",
+    "command": "切源 2",
+    "reply": "尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或请先发送「绑定」并在 DeepChuni 导入成绩。",
+    "note": "proves 切源 command parsing and source handler are unchanged"
+  },
+  "partnerHelpProbe": {
+    "status": 200,
+    "type": "image/jpeg",
+    "bytes": 607171,
+    "url": "https://deepchuni.xyz/api/qq-bot/help-image/xvx-d.jpg",
+    "note": "help image uses qqbot-help/v221a/ and the 切源 / 同步 row"
+  },
+  "localRegression": {
+    "v221QqSync": "PASS",
+    "qqbot132": "PASS",
+    "v204VisualThemeExport": "PASS",
+    "dxDoctor": "PASS",
+    "verifyRelease": "PASS"
+  },
+  "notes": [
+    "QQ 机器人新增 同步/同步成绩/刷新/sync，支持 同步 2 与 同步 全部。",
+    "切源 / 数据源 / 合并数据源 指令保持不变。",
+    "帮助图缓存前缀升级到 qqbot-help/v221a/。",
+    "每日 04:00（UTC+8）清理 qqbot/ 下超过 24 小时的动态图。",
+    "未改动拟合定数每日重算；未新增 D1 迁移；线上仍使用 v208 表（2,651 条）。"
+  ],
+  "partnerGroupBareProbe": {
+    "status": 200,
+    "botId": "napcat",
+    "groupId": "audit-group-221",
+    "commands": {
+      "切源 水鱼": "尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或请先发送「绑定」并在 DeepChuni 导入成绩。",
+      "数据源": "尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或请先发送「绑定」并在 DeepChuni 导入成绩。",
+      "合并源 1+2": "尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或请先发送「绑定」并在 DeepChuni 导入成绩。",
+      "同步": "尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或先发送「绑定」查看指引。"
+    },
+    "note": "group messages without @ now reach the source/sync handlers"
+  }
+}

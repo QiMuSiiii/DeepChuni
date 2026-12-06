@@ -1,0 +1,54 @@
+{
+  "checkedAt": "2026-12-03T04:09:05.368Z",
+  "workerVersionId": "9f8ff6aa-9d77-4fff-b3a3-75eefb45c875",
+  "checks": {
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "body": {
+        "version": "v192",
+        "date": "2026-12-03",
+        "baseline": "v191",
+        "appRevision": "e18f2b966543187a",
+        "cssRevision": "ff4ab3080f61be60",
+        "themeBootRevision": "4d9f6ed57fb29e23",
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "f2e09fe27809a5e1",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "7966bf864e32b0fc"
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "body": {
+        "version": "v192",
+        "date": "2026-12-03",
+        "baseline": "v191",
+        "appRevision": "e18f2b966543187a",
+        "cssRevision": "ff4ab3080f61be60",
+        "themeBootRevision": "4d9f6ed57fb29e23",
+        "storyRevision": "5a1a3945a93bd16b",
+        "sdvxinRevision": "abb9fe4263fdd2a0",
+        "chartleRevision": "f2e09fe27809a5e1",
+        "chartleCropsRevision": "89ad5b1ec628d9ea",
+        "trophyGuideRevision": "fccab992c6959cd7",
+        "songIntelRevision": "06fef34972da80fa",
+        "interfaceRevision": "7966bf864e32b0fc"
+      }
+    },
+    "https://deepchuni.xyz/api/mp/rooms": {
+      "status": 200,
+      "body": {
+        "rooms": []
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev/api/mp/rooms": {
+      "status": 200,
+      "body": {
+        "rooms": []
+      }
+    }
+  }
+}

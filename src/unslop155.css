@@ -1,0 +1,846 @@
+/* ============================================================================
+   DeepChuni v155 · Unslop Visual Cohesion & Precision Arcade-Prism System
+   Direction: Exact, disciplined, arcade-prism — preserve all 9 official
+   CHUNITHM theme backdrops, player passport/OP moments, and SEGA jackets/badges
+   while quieting chrome clutter, harmonizing nested radii, rebalancing density,
+   and enforcing 4px rhythm & oklab neutral mixing across light & dark themes.
+   ============================================================================ */
+
+/* --- 1. Refined Chrome Tokens (OKLab Neutral Mixing & Quiet Hairlines) --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) {
+  --us-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --us-r-panel: 16px;
+  --us-r-card: 12px;
+  --us-r-ctrl: 8px;
+  --us-r-tag: 6px;
+
+  /* Quiet neutral chrome tinted subtly to each light theme */
+  --ds-l1-bg: color-mix(in oklab, #ffffff 91%, var(--ds-accent, #4f46e5) 3.5%);
+  --ds-l2-bg: color-mix(in oklab, #ffffff 96%, var(--ds-accent, #4f46e5) 2%);
+  --ds-l3-bg: #ffffff;
+  --ds-l3-grad: #ffffff;
+  --ds-l3-hover: color-mix(in oklab, #ffffff 94%, var(--ds-accent, #4f46e5) 6%);
+
+  --ds-border-1: rgba(20, 32, 56, 0.13);
+  --ds-border-2: rgba(20, 32, 56, 0.09);
+  --ds-border-ctrl: rgba(20, 32, 56, 0.16);
+
+  /* Clean layered neutral shadows (zero muddy colored haze) */
+  --ds-shadow-1: 0 1px 2px rgba(15, 23, 42, 0.05), 0 8px 24px -12px rgba(15, 23, 42, 0.10);
+  --ds-shadow-2: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -6px rgba(15, 23, 42, 0.07);
+  --ds-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.06), 0 8px 18px -8px rgba(15, 23, 42, 0.12);
+
+  /* Calm single-accent indicator line replacing rainbow chrome gradients */
+  --ds-prism-line: var(--ds-accent, #4f46e5);
+
+  /* Refined Gold CTA: disciplined arcade amber without candy gloss */
+  --ds-gold-bg: linear-gradient(180deg, #ffd952 0%, #f5be28 100%);
+  --ds-gold-border: rgba(180, 122, 12, 0.45);
+  --ds-gold-ink: #2c1a03;
+  --ds-gold-shadow: 0 1px 2px rgba(120, 74, 6, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* Warm light themes (MATE / SUN) keep warm parchment neutral surfaces */
+html:root body:is([data-art-theme="mate"], [data-art-theme="sun"]):not(#_):not(#__):not(#___):not(#____) {
+  --ds-l1-bg: color-mix(in oklab, #fffdf8 92%, var(--ds-accent, #e07600) 3%);
+  --ds-l2-bg: color-mix(in oklab, #fffefb 96%, var(--ds-accent, #e07600) 2%);
+  --ds-l3-bg: #fffefb;
+  --ds-l3-grad: #fffefb;
+  --ds-l3-hover: color-mix(in oklab, #fffdf6 93%, var(--ds-accent, #e07600) 7%);
+  --ds-border-1: rgba(120, 74, 22, 0.14);
+  --ds-border-2: rgba(120, 74, 22, 0.10);
+  --ds-border-ctrl: rgba(120, 74, 22, 0.18);
+}
+
+/* Dark Themes (PARADISE LOST & STAR): crisp dark obsidian surfaces, quiet resting hairlines, zero neon-teal box outlines */
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___):not(#____) {
+  --ds-l1-bg: rgba(14, 20, 32, 0.90);
+  --ds-l2-bg: rgba(20, 28, 43, 0.93);
+  --ds-l3-bg: rgba(26, 36, 54, 0.95);
+  --ds-l3-grad: rgba(26, 36, 54, 0.95);
+  --ds-l3-hover: rgba(34, 47, 70, 0.98);
+  --ds-border-1: rgba(164, 192, 214, 0.16);
+  --ds-border-2: rgba(164, 192, 214, 0.12);
+  --ds-border-ctrl: rgba(164, 192, 214, 0.22);
+  --ds-shadow-1: 0 2px 6px rgba(0, 0, 0, 0.34), 0 14px 32px -12px rgba(0, 0, 0, 0.56);
+  --ds-shadow-2: 0 1px 3px rgba(0, 0, 0, 0.28), 0 6px 16px -6px rgba(0, 0, 0, 0.40);
+  --ds-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.36), 0 10px 24px -8px rgba(0, 0, 0, 0.52);
+  --ds-prism-line: #2dd4bf;
+  --ds-gold-bg: linear-gradient(180deg, #3ee8be 0%, #1fc49d 100%);
+  --ds-gold-border: rgba(94, 234, 212, 0.52);
+  --ds-gold-ink: #071e19;
+  --ds-gold-shadow: 0 1px 3px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  --ui-surface: rgba(14, 20, 32, 0.91);
+  --glass-surface: rgba(14, 20, 32, 0.91);
+  --glass-surface-strong: rgba(18, 25, 39, 0.95);
+  --glass-card: rgba(20, 28, 43, 0.93);
+  --glass-border: rgba(164, 192, 214, 0.16);
+  --glass-border-accent: rgba(45, 212, 191, 0.38);
+  --glass-shadow: 0 2px 6px rgba(0, 0, 0, 0.30), 0 10px 24px -10px rgba(0, 0, 0, 0.48);
+  --art-line: rgba(164, 192, 214, 0.18);
+  --line: rgba(164, 192, 214, 0.16);
+  --ui-line: rgba(164, 192, 214, 0.16);
+}
+
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) {
+  --ds-l1-bg: rgba(24, 10, 15, 0.91);
+  --ds-l2-bg: rgba(34, 14, 21, 0.94);
+  --ds-l3-bg: rgba(44, 18, 27, 0.96);
+  --ds-l3-grad: rgba(44, 18, 27, 0.96);
+  --ds-l3-hover: rgba(58, 23, 35, 0.98);
+  --ds-border-1: rgba(251, 191, 36, 0.19);
+  --ds-border-2: rgba(236, 178, 160, 0.14);
+  --ds-border-ctrl: rgba(251, 191, 36, 0.25);
+  --ds-shadow-1: 0 2px 6px rgba(0, 0, 0, 0.42), 0 14px 32px -12px rgba(0, 0, 0, 0.62);
+  --ds-shadow-2: 0 1px 3px rgba(0, 0, 0, 0.34), 0 6px 16px -6px rgba(0, 0, 0, 0.46);
+  --ds-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.44), 0 10px 24px -8px rgba(0, 0, 0, 0.56);
+  --ds-prism-line: #fbbf24;
+  --ds-gold-bg: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
+  --ds-gold-border: rgba(253, 224, 71, 0.55);
+  --ds-gold-ink: #1e0e03;
+  --ds-gold-shadow: 0 1px 3px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  --ui-surface: rgba(24, 10, 15, 0.91);
+  --glass-surface: rgba(24, 10, 15, 0.91);
+  --glass-surface-strong: rgba(30, 12, 18, 0.95);
+  --glass-card: rgba(34, 14, 21, 0.94);
+  --glass-border: rgba(251, 191, 36, 0.19);
+  --glass-border-accent: rgba(251, 191, 36, 0.42);
+  --glass-shadow: 0 2px 6px rgba(0, 0, 0, 0.38), 0 10px 24px -10px rgba(0, 0, 0, 0.54);
+  --art-line: rgba(251, 191, 36, 0.20);
+  --line: rgba(251, 191, 36, 0.18);
+  --ui-line: rgba(251, 191, 36, 0.18);
+}
+
+/* --- 2. Typography Restraint & Tabular Numerals --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(
+  .scorevalue, .opnumber strong, .ratingrow b, .calcresult, .lb-main-val107,
+  .stat b, .stat small, .community-table td, .cs-band-table108 td,
+  .target-tolerance91 td, .folder-op strong, .op-result strong,
+  .rail-legend span, .lb-rank-num107, .lb-my-rank-num107
+) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Remove wide-tracked AI uppercase label bloat on chrome kickers */
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.eyebrow, .profile .tag, .mascot-heading > span) {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.03em !important;
+  text-transform: none !important;
+  color: var(--ds-ink-muted) !important;
+}
+
+/* Calm over-bolded chrome controls to crisp 600 weight (no color/bg transition so Light<->Dark theme switch snaps cleanly!) */
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.btn, button.btn):where(:not(.gold):not(.tab):not(.trophy-card):not(.title-song)) {
+  font-weight: 600;
+  border-radius: var(--us-r-ctrl) !important;
+  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.btn.gold, button.btn.gold) {
+  font-weight: 700;
+  border-radius: var(--us-r-ctrl) !important;
+  transition: border-color 140ms var(--us-ease), filter 140ms var(--us-ease) !important;
+}
+
+/* --- 3. Compact Top Header & Workspace Context Bar (Eliminate Double-Header Bloat) --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) > header {
+  border-bottom: 1px solid var(--ds-border-1) !important;
+  box-shadow: 0 1px 0 var(--ds-border-2), 0 6px 20px -14px rgba(15, 23, 42, 0.14) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) > header .head {
+  padding: 10px 24px !important;
+  gap: 12px !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .brand {
+  font-weight: 750 !important;
+  letter-spacing: -0.01em !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .wrap {
+  padding-top: 14px !important;
+  padding-bottom: 32px !important;
+}
+
+/* Quiet single-row workspace status ribbon instead of repeating giant DeepChuni H1 */
+html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-bottom: 12px !important;
+  padding: 0 2px !important;
+  min-height: 36px;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading h1 {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading h1::after {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  padding: 2px 8px !important;
+  margin-left: 0 !important;
+  border-radius: var(--us-r-tag) !important;
+  border: 1px solid var(--ds-border-ctrl) !important;
+  background: var(--ds-l2-bg) !important;
+  color: var(--ds-accent) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading > #modeLabel {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  padding: 4px 10px !important;
+  border-radius: var(--us-r-tag) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  background: var(--ds-l2-bg) !important;
+  color: var(--ds-ink-2) !important;
+  box-shadow: none !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading .btn {
+  min-height: 32px !important;
+  padding: 5px 12px !important;
+  font-size: 12.5px !important;
+}
+
+@media (max-width: 760px) {
+  html:root body:not(#_):not(#__):not(#___):not(#____) > header .head {
+    padding: 8px 12px !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) .wrap {
+    padding: 10px 12px 28px !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading {
+    gap: 6px !important;
+    margin-bottom: 10px !important;
+    min-height: 32px;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading h1 {
+    font-size: 14.5px !important;
+  }
+}
+
+/* --- 4. Navigation Tabs & Segmented Sub-Tabs (Zero Rainbow Chrome Slop) --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs {
+  border-radius: 14px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  box-shadow: var(--ds-shadow-2) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab {
+  border-radius: 10px !important;
+  padding: 8px 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab.active {
+  font-weight: 700 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab.active::after {
+  height: 2.5px !important;
+  bottom: 2px !important;
+  left: 14px !important;
+  right: 14px !important;
+  border-radius: 2px !important;
+  background: var(--ds-accent) !important;
+}
+
+/* Unified Segmented Sub-Tabs across ALL modules (replaces hardcoded purple-blue gradient!) */
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
+  background: color-mix(in oklab, var(--ds-ink) 5%, transparent) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  border-radius: 12px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  box-shadow: none !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn {
+  margin: 0 !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  transition: border-color 140ms var(--us-ease) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body:not(#_):not(#__):not(#___):not(#____) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
+html:root body:not(#_):not(#__):not(#___):not(#____) .bill-filter-bar .btn.active,
+html:root body:not(#_):not(#__):not(#___):not(#____) .b50-scope-filter .btn.active,
+html:root body:not(#_):not(#__):not(#___):not(#____) .metric-switch .btn[aria-pressed="true"],
+html:root body:not(#_):not(#__):not(#___):not(#____) #avatarLibraryFavorites[aria-pressed="true"],
+html:root body:not(#_):not(#__):not(#___):not(#____) .social-actions100 .btn[aria-pressed="true"]:not(.social-like-btn107) {
+  background: var(--ds-accent) !important;
+  border: 1px solid color-mix(in oklab, var(--ds-accent) 85%, #000000 15%) !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16) !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) .bill-filter-bar .btn.active,
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) .b50-scope-filter .btn.active {
+  background: var(--ds-accent) !important;
+  border-color: transparent !important;
+  color: #0b151a !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32) !important;
+}
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]) {
+  color: #1c0c04 !important;
+}
+
+/* Also quiet Arcade Hub & Command Guide active segmented tabs */
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog.arcade-dialog151 .arcade-tab151.is-active,
+html:root body:not(#_):not(#__):not(#___):not(#____) .cmd-demo-btn151.is-try151 {
+  background: var(--ds-accent) !important;
+  border-color: transparent !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.16) !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) dialog.arcade-dialog151 .arcade-tab151.is-active,
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) .cmd-demo-btn151.is-try151 {
+  color: #09161a !important;
+}
+
+/* Calm OP Inversion toggle button when active (remove neon orange-pink-indigo 3-stop blast) */
+html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146 {
+  border-radius: var(--us-r-ctrl) !important;
+  height: 38px !important;
+  font-weight: 650 !important;
+  background: var(--ds-l3-bg) !important;
+  border: 1px solid var(--ds-border-ctrl) !important;
+  box-shadow: var(--ds-shadow-2) !important;
+  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146:hover {
+  transform: none !important;
+  border-color: var(--ds-accent) !important;
+  background: var(--ds-l3-hover) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146.is-active146 {
+  background: var(--ds-accent) !important;
+  border-color: var(--ds-accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px -2px color-mix(in oklab, var(--ds-accent) 42%, transparent) !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146.is-active146 {
+  color: #08151a !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.is-active146 :is(.op-inv-ico151, .op-inv-label151) {
+  color: #08151a !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.has-hits151:not(.is-active146) .op-inv-count151 {
+  background: color-mix(in oklab, var(--ds-accent) 16%, transparent) !important;
+  color: var(--ds-accent) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.is-active146 .op-inv-count151 {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: var(--ds-ink) !important;
+}
+
+/* --- 5. Sidebar Compact Switcher & Mascot Rhythm --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .panel,
+html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .mascot-panel {
+  border-radius: var(--us-r-panel) !important;
+  border: 1px solid var(--ds-border-1) !important;
+  box-shadow: var(--ds-shadow-1) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .panel .accountlink {
+  padding: 10px 14px !important;
+  min-height: 40px;
+  gap: 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .panel .accountlink #syncTime {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--ds-ink-2) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .mascot-panel {
+  padding: 14px !important;
+  gap: 8px !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .mascot-heading b {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .partner-actions {
+  gap: 6px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid var(--ds-border-2);
+}
+
+/* --- 6. Desktop Query Controls & Scope Bar Polish (Eliminate Awkward Floating Pill Feel) --- */
+@media (min-width: 761px) {
+  html:root body:not(#_):not(#__):not(#___):not(#____) #constantTools {
+    border-radius: 12px !important;
+    padding: 8px 12px !important;
+    gap: 8px 12px !important;
+    box-shadow: var(--ds-shadow-2) !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar {
+    margin: -4px 0 10px !important;
+    padding: 0 2px !important;
+    gap: 6px !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar .pure-cn-btn105,
+  html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar .merge-control105 select {
+    border-radius: var(--us-r-ctrl) !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    background: var(--ds-l2-bg) !important;
+    border: 1px solid var(--ds-border-ctrl) !important;
+    color: var(--ds-ink-2) !important;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar .pure-cn-btn105[aria-pressed="true"] {
+    background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-l3-bg)) !important;
+    border-color: var(--ds-accent) !important;
+    color: var(--ds-accent) !important;
+    font-weight: 700 !important;
+  }
+}
+
+/* --- 7. Home Quick Bar & Next Goals (Clean Elevation & Nested Radii) --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) #profilePage .home-quick-bar,
+html:root body:not(#_):not(#__):not(#___):not(#____) #profilePage .insight-home {
+  border-radius: var(--us-r-panel) !important;
+  border: 1px solid var(--ds-border-1) !important;
+  box-shadow: var(--ds-shadow-1) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #profilePage .insight-goal {
+  border-radius: var(--us-r-card) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  background: var(--ds-l2-bg) !important;
+  box-shadow: none !important;
+  transition: border-color 140ms var(--us-ease) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #profilePage .insight-goal:hover {
+  transform: none !important;
+  border-color: var(--ds-accent) !important;
+  background: var(--ds-l3-hover) !important;
+}
+
+/* --- 8. Calculator Balanced Grid Layout (Zero Dead Space under #ratingTools) --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) #calculatorPage .calculator-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #calculatorPage .calcpanel {
+  border-radius: var(--us-r-card) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  background: var(--ds-l2-bg) !important;
+  box-shadow: var(--ds-shadow-2) !important;
+  padding: 16px !important;
+  display: flex;
+  flex-direction: column;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #calculatorPage .target-tools {
+  grid-column: 1 / -1 !important;
+  margin-top: 0 !important;
+  padding: 16px !important;
+  border-radius: var(--us-r-card) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  background: var(--ds-l2-bg) !important;
+  box-shadow: var(--ds-shadow-2) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #calculatorPage .target-tools h3 {
+  margin: 0 0 12px !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+}
+@media (max-width: 820px) {
+  html:root body:not(#_):not(#__):not(#___):not(#____) #calculatorPage .calculator-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* --- 9. Toolbox Dialog (Unified Sculpted 2-Col Cards, Calm Category Pills, Zero Yellow Outlier) --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-subtitle {
+  margin: 0 0 12px !important;
+  font-size: 12.5px !important;
+  color: var(--ds-ink-muted) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-grid {
+  gap: 10px !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item {
+  margin-top: 0 !important;
+  padding: 12px 14px !important;
+  border-radius: var(--us-r-card) !important;
+  border: 1px solid var(--ds-border-ctrl) !important;
+  background: var(--ds-l2-bg) !important;
+  color: var(--ds-ink) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 3px 10px -4px rgba(15, 23, 42, 0.08) !important;
+  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item:hover {
+  transform: none !important;
+  border-color: var(--ds-accent) !important;
+  background: var(--ds-l3-hover) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08), 0 6px 16px -6px color-mix(in oklab, var(--ds-accent) 20%, transparent) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item-head strong {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item-desc {
+  font-size: 11.5px !important;
+  color: var(--ds-ink-muted) !important;
+  line-height: 1.45 !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-badges155 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-cat-tag155 {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--us-r-tag);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ds-ink-muted);
+  background: color-mix(in oklab, var(--ds-ink) 5%, transparent);
+  border: 1px solid var(--ds-border-2);
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-pin-badge {
+  border-radius: var(--us-r-tag) !important;
+  padding: 2px 7px !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  background: color-mix(in oklab, var(--ds-accent) 14%, transparent) !important;
+  color: var(--ds-accent) !important;
+  border: 1px solid color-mix(in oklab, var(--ds-accent) 30%, transparent) !important;
+}
+
+/* --- 10. Wishbox Dialog (#feedbackDialog) — Eliminate Purple/Pink Slop Across All 9 Themes --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog.social-dialog100 {
+  background: var(--ds-l1-bg) !important;
+  border: 1px solid var(--ds-border-1) !important;
+  border-radius: 18px !important;
+  color: var(--ds-ink) !important;
+  box-shadow: 0 20px 56px rgba(15, 23, 42, 0.24) !important;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .dialoghead {
+  border-bottom: 1px solid var(--ds-border-2) !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 14px !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .dialoghead h2 {
+  font-size: 19px !important;
+  font-weight: 750 !important;
+  color: var(--ds-ink) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-hero-banner107 {
+  background: var(--ds-l2-bg) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  border-inline-start: 3px solid var(--ds-accent) !important;
+  border-radius: var(--us-r-card) !important;
+  box-shadow: none !important;
+  padding: 12px 14px !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-hero-copy107 strong {
+  color: var(--ds-ink) !important;
+  font-weight: 700 !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-hero-copy107 span {
+  color: var(--ds-ink-2) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-post100 {
+  background: var(--ds-l2-bg) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--ds-shadow-2) !important;
+  padding: 16px 18px !important;
+  transition: border-color 150ms var(--us-ease) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-post100:hover {
+  border-color: var(--ds-border-ctrl) !important;
+  box-shadow: var(--ds-shadow-2) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-post-title107 {
+  color: var(--ds-ink) !important;
+  font-size: 17px !important;
+  font-weight: 750 !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-text100 {
+  color: var(--ds-ink) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-post-head100 small {
+  color: var(--ds-ink-muted) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-form-card107,
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-form-settings107,
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-empty100 {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-2) !important;
+  border-radius: var(--us-r-card) !important;
+  color: var(--ds-ink) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog :is(textarea, input[type="search"], input[type="text"]) {
+  background: var(--ds-l3-bg) !important;
+  border: 1px solid var(--ds-border-ctrl) !important;
+  border-radius: 10px !important;
+  color: var(--ds-ink) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-kind-badge107 {
+  background: color-mix(in oklab, var(--ds-accent) 12%, transparent) !important;
+  color: var(--ds-accent) !important;
+  border: 1px solid color-mix(in oklab, var(--ds-accent) 28%, transparent) !important;
+  border-radius: var(--us-r-tag) !important;
+  font-weight: 700 !important;
+}
+/* Strict PARADISE LOST & STAR Wishbox High-Contrast Dark Surfaces (v142 contract) */
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #feedbackDialog.social-dialog100 {
+  background: #101724 !important;
+  color: #eef7f6 !important;
+}
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #feedbackDialog.social-dialog100 {
+  background: #190a10 !important;
+  color: #fff8ec !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-text100 {
+  color: #eef5f8 !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-post-head100 small {
+  color: #b4cbd6 !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #feedbackDialog .wish-thread {
+  background: rgba(10, 15, 25, 0.72) !important;
+  border-top-color: rgba(164, 192, 214, 0.16) !important;
+  border-radius: 10px;
+  padding: 12px 14px 4px !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-comment-count101 {
+  background: rgba(24, 34, 52, 0.92) !important;
+  color: #d7ebf2 !important;
+  border: 1px solid rgba(164, 192, 214, 0.22) !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-like-btn107[aria-pressed="true"] {
+  background: rgba(68, 24, 42, 0.88) !important;
+  border-color: rgba(251, 113, 133, 0.48) !important;
+  color: #ffd6e0 !important;
+}
+
+/* --- 11. Leaderboard Rank Pill & Guest Tag Harmony (Eliminate Out-of-Place Dark Indigo Pill) --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) .lb-my-rank-pill107 {
+  background: var(--ds-l2-bg) !important;
+  border: 1px solid color-mix(in oklab, var(--ds-accent) 34%, var(--ds-border-ctrl)) !important;
+  color: var(--ds-ink) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--ds-shadow-2) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .lb-my-rank-pill107 span {
+  color: var(--ds-ink-muted) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .lb-my-rank-pill107 .lb-my-rank-num107 {
+  color: var(--ds-accent) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .lb-my-tag107 {
+  background: color-mix(in oklab, var(--ds-accent) 12%, var(--ds-l2-bg)) !important;
+  border: 1px solid color-mix(in oklab, var(--ds-accent) 30%, transparent) !important;
+  color: var(--ds-accent) !important;
+  border-radius: var(--us-r-tag) !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+/* --- 12. Score Cards & Tables Cohesion --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) .scorecard {
+  border-radius: var(--us-r-card) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  box-shadow: var(--ds-shadow-2) !important;
+  transition: border-color 150ms var(--us-ease), box-shadow 150ms var(--us-ease) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .scorecard:hover {
+  transform: none !important;
+  border-color: color-mix(in oklab, var(--ds-accent) 42%, var(--ds-border-ctrl)) !important;
+  box-shadow: var(--ds-shadow-hover) !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .scorecard .jacket {
+  border-radius: 8px !important;
+}
+
+/* --- 13. Motion Safety, Modal Scroll Containment & ORIGINAL Song Story Link Card (v157) --- */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-card157 {
+  margin: 10px 0 8px;
+  padding: 10px 12px;
+  border-radius: var(--us-r-card);
+  background: var(--ds-l2-bg);
+  border: 1px solid color-mix(in oklab, var(--ds-accent) 28%, var(--ds-border-2));
+  box-shadow: var(--ds-shadow-2);
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-row157 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-avatar157 {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: center top;
+  flex: 0 0 auto;
+  border: 1px solid var(--ds-border-ctrl);
+  background: var(--ds-l3-bg);
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-avatar157.is-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ds-accent);
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-copy157 {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-tags157 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-tag157 {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--us-r-tag);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: color-mix(in oklab, var(--ds-ink) 6%, transparent);
+  border: 1px solid var(--ds-border-2);
+  color: var(--ds-ink-2);
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-tag157.is-ep {
+  background: color-mix(in oklab, var(--ds-accent) 14%, transparent);
+  border-color: color-mix(in oklab, var(--ds-accent) 34%, transparent);
+  color: var(--ds-accent);
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-name157 {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: var(--ds-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-sub157 {
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-jump157 {
+  width: auto !important;
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  padding: 7px 14px !important;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-more157 {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-border-2);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-chip157 {
+  appearance: none;
+  padding: 3px 8px;
+  border-radius: var(--us-r-tag);
+  border: 1px solid var(--ds-border-ctrl);
+  background: var(--ds-l3-bg);
+  color: var(--ds-ink);
+  font: 600 11.5px/1.25 inherit;
+  cursor: pointer;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-chip157:hover {
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
+}
+@media (max-width: 560px) {
+  html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-row157 {
+    flex-wrap: wrap;
+  }
+  html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-jump157 {
+    width: 100% !important;
+    margin-top: 4px;
+  }
+}
+
+html:root body:not(#_):not(#__):not(#___):not(#____) .b50-mixed-toggle157 {
+  margin-left: 8px;
+  padding: 2px 9px !important;
+  min-height: 24px !important;
+  font-size: 11.5px !important;
+  vertical-align: middle;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .cv157-story-pill {
+  appearance: none;
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: var(--us-r-tag);
+  border: 1px solid color-mix(in oklab, var(--ds-accent) 42%, transparent);
+  background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-l2-bg));
+  color: var(--ds-accent);
+  font: 700 11px/1.3 inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+html:root body:not(#_):not(#__):not(#___):not(#____) .cv157-story-pill:hover {
+  background: var(--ds-accent);
+  color: #ffffff;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) .cv157-story-pill:hover {
+  color: #140a04;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #detailDialog .detail-extra {
+  background: var(--ds-l2-bg) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  color: var(--ds-ink-2) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body:not(#_):not(#__):not(#___):not(#____) * {
+    transition-duration: 0.01ms !important;
+  }
+}
+html:root body.lowmotion:not(#_):not(#__):not(#___):not(#____) :is(.btn, .tab, .scorecard, .toolbox-item, .insight-goal, #quickOpInversionBtn146) {
+  transition: none !important;
+}

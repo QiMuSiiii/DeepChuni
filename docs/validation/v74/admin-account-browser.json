@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "results": [
+    {
+      "width": 390,
+      "accountPasswordLogin": true,
+      "passwordCleared": true,
+      "playerShortcutSSO": true,
+      "reloadRetainsAccess": true,
+      "logoutRevokesAccess": true
+    },
+    {
+      "width": 1440,
+      "accountPasswordLogin": true,
+      "passwordCleared": true,
+      "playerShortcutSSO": true,
+      "reloadRetainsAccess": true,
+      "logoutRevokesAccess": true
+    }
+  ],
+  "normalAccountDenied": true,
+  "errors": []
+}

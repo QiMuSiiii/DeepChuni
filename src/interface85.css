@@ -1,0 +1,716 @@
+/* v85: Compositor-first GPU pipeline, single-layer chrome frosted glass, viewport-paused offscreen animations, and paint containment. Preserves all X-VERSE-X and MATE effects. */
+
+/* 1. Isolate fixed ambient scene and main chrome from scroll repaints */
+.xvx-scene,
+body[data-art-theme="mate"] .xvx-scene {
+  contain: strict;
+}
+body > header,
+.tabs,
+#constantTools {
+  contain: layout style;
+}
+
+/* 2. Keep frosted backdrop-filter ONLY on compact floating chrome & overlays (~3-4 layers in viewport) */
+body > header,
+nav.tabs,
+#constantTools,
+dialog,
+.insight-dialog,
+.source79-dialog,
+.import-review-dialog,
+.share-export-dialog,
+body #calculatorPage .calc-song-search-results,
+body .calc-song-search-results,
+#toast {
+  backdrop-filter: blur(10px) saturate(1.24) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.24) !important;
+}
+
+/* 3. Strip redundant nested/full-container/dense-grid backdrop-filters with winning specificity */
+body select,
+body .select,
+body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+body textarea,
+body .btn,
+body button.btn,
+body .btn:not(.gold),
+body .btn.gold,
+body .headright .btn,
+body .headright .btn:not(.gold),
+body .headright .btn.gold,
+body #globalSync,
+body .manual-entry-button,
+body .sort-direction,
+body #mobileFilterBtn,
+body #categorySortDirection,
+body .insight-tool-menu > summary,
+body .insight-tool-menu > div,
+body .b50-scope-filter .btn,
+body .b50-scope-filter .btn.active,
+body .b50-scope-filter .btn:not(.active),
+body .community-tabs,
+body .community-tabs .btn,
+body .community-tabs .btn.gold,
+body .record-segments,
+body .record-segments .btn,
+body .record-segments .btn:not(.gold),
+body .record-segments .btn.gold,
+body .guest-demo-tools,
+body #guestDemoTools,
+body #listHeader,
+body #listHeader .btn,
+body #listHeader select,
+body #searchRow,
+body #searchInput,
+body #viewNote,
+body .view-note,
+body .view-note .b50-stat-summary,
+body .b50-stat-summary,
+body .selected,
+body .selected span,
+body .scorecard,
+body .scorecard .cardbottom,
+body .composite-folder,
+body #categoryExplorer .composite-folder,
+body .achievement-console,
+body #achievementConsole,
+body .console-topline,
+body .console-bottomline,
+body .stat,
+body .progressgrid,
+body .insight-home,
+body .insight-panel,
+body .insight-card,
+body .insight-goal,
+body .insight-summary > div,
+body .insight-summary > article,
+body .insight-stat,
+body .insight-note-types > span,
+body .compact-profile .compact-player,
+body .compact-profile.possession-none,
+body .compact-profile .ratingrow,
+body .compact-profile .accountlink,
+body #profilePage .home-quick-bar,
+body #profilePage .source79-home-tools.home-quick-bar,
+body #profilePage .home-quick-bar .btn,
+body .mascot-panel,
+body .sidebar .mascot-panel .partner-bubble,
+body .b50-cohort-section,
+body .panel,
+body .filterpanel,
+body .filter-open .filterpanel,
+body .filterheading,
+body .filtergroup,
+body .categorycard,
+body .title-card,
+body .title-choices .trophy-card,
+body .selected-title,
+body .title-summary,
+body .title-song,
+body .feature-page:not(#profilePage),
+body .feature-panel,
+body #versionPage,
+body #calculatorPage.feature-page,
+body #calculatorPage .calcpanel,
+body .calculator-grid .calcpanel,
+body #calculatorPage .calc-search-panel,
+body #communityPage.feature-page,
+body #communityPage .public-stat-intro,
+body #communityPage .public-stat-filters,
+body #communityPage .community-query-bar,
+body #communityPage .community-participate-card,
+body #communityParticipateFold .community-participate-card,
+body #communityPage .community-participate-fold,
+body #communityPage .community-help-fold,
+body #communityPage .local-community-filters,
+body #communityPage .local-sample-summary,
+body #communityPage .feature-controls,
+body #communityPage .table-scroll,
+body .feature-page .table-scroll,
+body .insight-dialog .table-scroll,
+body .record-end,
+body .footer,
+body .record-end .footer,
+body dialog .dialoghead {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Multi-stop translucent frosted glass fills on un-blurred cards & subpanels (zero opaque #fff slabs) */
+body .feature-page:not(#profilePage),
+body .feature-panel,
+body .record-segments,
+body .guest-demo-tools,
+body #profilePage .home-quick-bar,
+body .filterpanel,
+body .mascot-panel,
+body .scorecard,
+body #categoryExplorer .composite-folder,
+body .composite-folder,
+body .insight-home,
+body .stat,
+body .progressgrid,
+body .categorycard,
+body .title-card,
+body .title-song,
+body #calculatorPage .calcpanel,
+body #calculatorPage .calc-search-panel,
+body .record-end,
+body .footer {
+  background: var(--glass-card, linear-gradient(148deg, rgba(246, 251, 255, 0.86), rgba(230, 244, 255, 0.78) 58%, rgba(243, 234, 255, 0.82))) !important;
+  box-shadow: 0 8px 20px rgba(46, 66, 118, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
+}
+
+body[data-art-theme="mate"] .feature-page:not(#profilePage),
+body[data-art-theme="mate"] .feature-panel,
+body[data-art-theme="mate"] .record-segments,
+body[data-art-theme="mate"] .guest-demo-tools,
+body[data-art-theme="mate"] #profilePage .home-quick-bar,
+body[data-art-theme="mate"] .filterpanel,
+body[data-art-theme="mate"] .mascot-panel,
+body[data-art-theme="mate"] .scorecard,
+body[data-art-theme="mate"] #categoryExplorer .composite-folder,
+body[data-art-theme="mate"] .composite-folder,
+body[data-art-theme="mate"] .insight-home,
+body[data-art-theme="mate"] .stat,
+body[data-art-theme="mate"] .progressgrid,
+body[data-art-theme="mate"] .categorycard,
+body[data-art-theme="mate"] .title-card,
+body[data-art-theme="mate"] .title-song,
+body[data-art-theme="mate"] #calculatorPage .calcpanel,
+body[data-art-theme="mate"] #calculatorPage .calc-search-panel,
+body[data-art-theme="mate"] .record-end,
+body[data-art-theme="mate"] .footer {
+  background: var(--glass-card, linear-gradient(148deg, rgba(255, 252, 238, 0.88), rgba(255, 241, 200, 0.78) 58%, rgba(255, 246, 218, 0.82))) !important;
+  box-shadow: 0 8px 20px rgba(120, 82, 22, 0.08), inset 0 1px 0 rgba(255, 254, 242, 0.88) !important;
+}
+
+/* 4. Eliminate CPU text-clip Paint storm on .score-sssp/.score-sss while preserving vivid spectrum look */
+.scorevalue.score-sssp,
+.scorevalue.score-sss {
+  animation: none !important;
+  background-size: 100% 100% !important;
+  background-position: 0 50%;
+}
+
+/* 5. Convert award-shine & category/composite gem-bar flow to 100% GPU translate3d without permanent layer bloat */
+@keyframes award-shine85 {
+  0%, 15% { transform: translate3d(-45%, 0, 0); }
+  85%, 100% { transform: translate3d(45%, 0, 0); }
+}
+
+.award-plaque {
+  overflow: hidden !important;
+  contain: layout paint;
+}
+.award-plaque::after {
+  animation-name: award-shine85 !important;
+  animation-duration: 3.6s !important;
+  animation-timing-function: ease-in-out !important;
+  animation-iteration-count: infinite !important;
+  left: -70% !important;
+  width: 240% !important;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+}
+
+@keyframes prism-wash-gpu85 {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0%, 0, 0); }
+}
+
+body .composite-folder .gem-bar > i,
+body .categorycard .gem-bar > i,
+body .minigauge .gem-bar > i {
+  animation: none !important;
+  background-size: 100% 100% !important;
+  position: relative;
+  overflow: hidden;
+}
+body .composite-folder .gem-bar > i:is(.rainbow,.champagne,.sssp,.sss)::after,
+body .categorycard .gem-bar > i:is(.rainbow,.champagne,.sssp,.sss)::after,
+body .minigauge .gem-bar > i:is(.rainbow,.champagne,.sssp,.sss)::after,
+body .composite-folder .gem-bar > i::after,
+body .categorycard .gem-bar > i::after,
+body .minigauge .gem-bar > i::after {
+  animation: none !important;
+  transform: none !important;
+}
+body .composite-folder .gem-bar > i::before,
+body .categorycard .gem-bar > i::before,
+body .minigauge .gem-bar > i::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 200%;
+  background: inherit;
+  opacity: 0.92;
+  animation: prism-wash-gpu85 7.5s linear infinite alternate;
+  pointer-events: none;
+}
+
+body.lowmotion .award-plaque::after,
+body.lowmotion .composite-folder .gem-bar > i::before,
+body.lowmotion .categorycard .gem-bar > i::before,
+body.lowmotion .minigauge .gem-bar > i::before {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .award-plaque::after,
+  .composite-folder .gem-bar > i::before,
+  .categorycard .gem-bar > i::before,
+  .minigauge .gem-bar > i::before {
+    animation: none !important;
+  }
+}
+
+/* 6. Paint/layout isolation without scroll-time content-visibility re-layout churn */
+.scorecard,
+.composite-folder,
+.categorycard,
+.title-card,
+.title-song {
+  contain: layout style paint;
+}
+.scorecard.has-badge-row .cardmain {
+  padding-top: 6px !important;
+}
+.scoreline {
+  contain: layout paint;
+}
+.avatar-library-card,
+.mascot-gallery-grid article {
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 268px;
+}
+#chunirecTable tbody tr,
+#communityResult tbody tr {
+  contain: layout style;
+}
+
+/* 7. Pause animations in hidden tabs and off-screen containers with exact selector specificity (zero wildcard recalc) */
+body [hidden] .gem-bar > i,
+body [hidden] .gem-bar > i::before,
+body [hidden] .gem-bar > i:is(.rainbow,.champagne,.sssp,.sss)::after,
+body [hidden] .award-plaque::after,
+body [hidden] .scoreline::after,
+body [hidden] .net-title-plate,
+body [hidden] .player-home::before,
+body [hidden] .player-home::after,
+body [hidden] .board-orbital-rim144::before,
+body .offscreen85 .gem-bar > i,
+body .offscreen85 .gem-bar > i::before,
+body .offscreen85 .gem-bar > i:is(.rainbow,.champagne,.sssp,.sss)::after,
+body .offscreen85 .award-plaque::after,
+body .offscreen85 .scoreline::after,
+body .offscreen85 .net-title-plate,
+body .offscreen85.net-title-plate,
+body .offscreen85.player-home::before,
+body .offscreen85.player-home::after,
+body .offscreen85 .board-orbital-rim144::before,
+body .offscreen85.player-home .board-orbital-rim144::before {
+  animation-play-state: paused !important;
+}
+
+/* 8. Community tables sticky header & sticky column opaque contrast (zero scroll overlap) */
+body #communityPage .table-scroll,
+body .insight-dialog .table-scroll {
+  background: rgba(246, 250, 255, .94) !important;
+  isolation: isolate;
+}
+body[data-art-theme="mate"] #communityPage .table-scroll,
+body[data-art-theme="mate"] .insight-dialog .table-scroll {
+  background: rgba(255, 251, 240, .96) !important;
+}
+body #communityPage .record-table,
+body .feature-page .record-table,
+body .insight-dialog .record-table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  background: #f8fbff !important;
+}
+body #communityPage .record-table thead,
+body .feature-page .record-table thead,
+body .insight-dialog .record-table thead,
+body .public-stat-table thead {
+  position: static !important;
+  z-index: auto !important;
+}
+body[data-art-theme="mate"] #communityPage .record-table,
+body[data-art-theme="mate"] .feature-page .record-table,
+body[data-art-theme="mate"] .insight-dialog .record-table {
+  background: #fffdf6 !important;
+}
+body #communityPage .record-table thead th,
+body .feature-page .record-table thead th,
+body .insight-dialog .record-table thead th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 6 !important;
+  background-color: #e6f0ff !important;
+  background-image: linear-gradient(180deg, #eff6ff, #e2edff) !important;
+  color: #243c66 !important;
+  border-bottom: 1px solid rgba(118, 152, 214, .34) !important;
+  box-shadow: 0 2px 6px rgba(34, 66, 122, .08);
+  opacity: 1 !important;
+}
+body[data-art-theme="mate"] #communityPage .record-table thead th,
+body[data-art-theme="mate"] .feature-page .record-table thead th,
+body[data-art-theme="mate"] .insight-dialog .record-table thead th {
+  background-color: #fff0ca !important;
+  background-image: linear-gradient(180deg, #fff6de, #ffecc2) !important;
+  color: #543a0c !important;
+  border-bottom-color: rgba(214, 160, 44, .36) !important;
+  box-shadow: 0 2px 6px rgba(138, 92, 16, .08);
+}
+body #communityPage .record-table thead th:first-child,
+body .public-stat-table thead th:first-child {
+  position: sticky !important;
+  left: 0 !important;
+  top: 0 !important;
+  z-index: 8 !important;
+  border-right: 1px solid rgba(118, 152, 214, .28) !important;
+  box-shadow: 3px 2px 8px rgba(34, 66, 122, .10);
+}
+body[data-art-theme="mate"] #communityPage .record-table thead th:first-child,
+body[data-art-theme="mate"] .public-stat-table thead th:first-child {
+  border-right-color: rgba(214, 160, 44, .32) !important;
+}
+body #communityPage .record-table td,
+body .feature-page .record-table td,
+body .insight-dialog .record-table td {
+  background-color: #f7faff !important;
+  border-bottom: 1px solid rgba(118, 152, 214, .18) !important;
+}
+body #communityPage .record-table tbody tr:nth-child(even) td,
+body .feature-page .record-table tbody tr:nth-child(even) td,
+body .insight-dialog .record-table tbody tr:nth-child(even) td {
+  background-color: #edf4ff !important;
+}
+body #communityPage .record-table tbody tr:hover td,
+body .feature-page .record-table tbody tr:hover td {
+  background-color: #e2edff !important;
+}
+body[data-art-theme="mate"] #communityPage .record-table td,
+body[data-art-theme="mate"] .feature-page .record-table td,
+body[data-art-theme="mate"] .insight-dialog .record-table td {
+  background-color: #fffdf7 !important;
+  border-bottom-color: rgba(214, 160, 44, .20) !important;
+}
+body[data-art-theme="mate"] #communityPage .record-table tbody tr:nth-child(even) td,
+body[data-art-theme="mate"] .feature-page .record-table tbody tr:nth-child(even) td,
+body[data-art-theme="mate"] .insight-dialog .record-table tbody tr:nth-child(even) td {
+  background-color: #fff7e2 !important;
+}
+body[data-art-theme="mate"] #communityPage .record-table tbody tr:hover td,
+body[data-art-theme="mate"] .feature-page .record-table tbody tr:hover td {
+  background-color: #ffefc8 !important;
+}
+body #communityPage .record-table tbody td:first-child,
+body .public-stat-table tbody td:first-child {
+  position: sticky !important;
+  left: 0 !important;
+  z-index: 4 !important;
+  border-right: 1px solid rgba(118, 152, 214, .22) !important;
+  box-shadow: 3px 0 8px rgba(34, 66, 122, .07);
+}
+body[data-art-theme="mate"] #communityPage .record-table tbody td:first-child,
+body[data-art-theme="mate"] .public-stat-table tbody td:first-child {
+  border-right-color: rgba(214, 160, 44, .26) !important;
+}
+body #communityPage .record-table th button,
+body #communityPage .record-table th .stat-col-btn {
+  min-height: 28px !important;
+  line-height: 1.25 !important;
+  white-space: nowrap !important;
+  padding: 2px 4px !important;
+}
+
+/* 9. High-contrast Filter Chips & Exact Difficulty Button Colors */
+body .filterpanel .chip,
+body .filterpanel .chip:not(.active) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 6px 12px !important;
+  background-color: rgba(246, 250, 255, .95) !important;
+  background-image: none !important;
+  border: 1.5px solid rgba(116, 146, 206, .38) !important;
+  border-radius: 10px !important;
+  color: #2d3c59 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 3px rgba(34, 66, 122, .06) !important;
+  transition: none !important;
+}
+body .filterpanel .chip:focus-within:not(:has(:focus-visible)) {
+  outline: none !important;
+}
+body[data-art-theme="mate"] .filterpanel .chip,
+body[data-art-theme="mate"] .filterpanel .chip:not(.active) {
+  background-color: rgba(255, 251, 240, .96) !important;
+  background-image: none !important;
+  border-color: rgba(206, 154, 48, .38) !important;
+  color: #4a3714 !important;
+}
+body .filterpanel .chip.diff:not(:has(input:checked)) {
+  border-color: color-mix(in srgb, var(--d, #64748b) 46%, rgba(116, 146, 206, .35)) !important;
+  box-shadow: inset 3px 0 0 var(--d, #64748b), 0 1px 3px rgba(34, 66, 122, .06) !important;
+}
+body .filterpanel .chip:has(input:checked),
+body .filterpanel .chip:not(.active):has(input:checked) {
+  background-color: #254896 !important;
+  background-image: linear-gradient(135deg, #2b50a4, #483896) !important;
+  border-color: #1a336e !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  box-shadow: 0 3px 10px rgba(37, 72, 150, .28), inset 0 1px 0 rgba(255, 255, 255, .24) !important;
+}
+body .filterpanel .chip:has(input:checked):before {
+  content: '✓';
+  font-size: 11px;
+  font-weight: 900;
+  margin-right: 0 !important;
+  line-height: 1;
+  color: #9ff7c8 !important;
+}
+body[data-art-theme="mate"] .filterpanel .chip:has(input:checked),
+body[data-art-theme="mate"] .filterpanel .chip:not(.active):has(input:checked) {
+  background-color: #9c5308 !important;
+  background-image: linear-gradient(135deg, #b8660c, #8a4606) !important;
+  border-color: #6b3403 !important;
+  color: #fffaf0 !important;
+  box-shadow: 0 3px 10px rgba(156, 83, 8, .28), inset 0 1px 0 rgba(255, 240, 200, .26) !important;
+}
+body[data-art-theme="mate"] .filterpanel .chip:has(input:checked):before {
+  color: #ffe58f !important;
+}
+/* Difficulty selected buttons: BASIC green, ADVANCED yellow, EXPERT red, MASTER purple, ULTIMA black */
+body .filterpanel .chip.diff:has(input[value="0"]:checked) {
+  background-color: #16a34a !important;
+  background-image: linear-gradient(135deg, #20b457, #138a3d) !important;
+  border-color: #0e6f31 !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(22, 163, 74, .32) !important;
+}
+body .filterpanel .chip.diff:has(input[value="0"]:checked):before {
+  color: #ffffff !important;
+}
+body .filterpanel .chip.diff:has(input[value="1"]:checked) {
+  background-color: #facc15 !important;
+  background-image: linear-gradient(135deg, #fde047, #eab308) !important;
+  border-color: #b47d04 !important;
+  color: #2b1d00 !important;
+  box-shadow: 0 3px 10px rgba(234, 179, 8, .34) !important;
+}
+body .filterpanel .chip.diff:has(input[value="1"]:checked):before {
+  color: #2b1d00 !important;
+}
+body .filterpanel .chip.diff:has(input[value="2"]:checked) {
+  background-color: #dc2626 !important;
+  background-image: linear-gradient(135deg, #ef4444, #c51d1d) !important;
+  border-color: #991b1b !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(220, 38, 38, .32) !important;
+}
+body .filterpanel .chip.diff:has(input[value="2"]:checked):before {
+  color: #ffffff !important;
+}
+body .filterpanel .chip.diff:has(input[value="3"]:checked) {
+  background-color: #9333ea !important;
+  background-image: linear-gradient(135deg, #a855f7, #7e22ce) !important;
+  border-color: #6b21a8 !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(147, 51, 234, .34) !important;
+}
+body .filterpanel .chip.diff:has(input[value="3"]:checked):before {
+  color: #ffffff !important;
+}
+body .filterpanel .chip.diff:has(input[value="4"]:checked) {
+  background-color: #14151c !important;
+  background-image: linear-gradient(135deg, #272836, #0d0e14) !important;
+  border-color: #050508 !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 10px rgba(15, 17, 26, .38) !important;
+}
+body .filterpanel .chip.diff:has(input[value="4"]:checked):before {
+  color: #ffffff !important;
+}
+body .filterpanel .allchip:not(.active),
+body .filterpanel .filtervalues:has(.chip input:checked) .allchip {
+  background-color: rgba(244, 248, 255, .95) !important;
+  background-image: none !important;
+  border: 1.5px solid rgba(116, 146, 206, .34) !important;
+  color: #415170 !important;
+  box-shadow: none !important;
+}
+body .filterpanel .filtervalues:not(:has(.chip input:checked)) .allchip,
+body .filterpanel .filtervalues:not(:has(.chip input:checked)) .allchip.active {
+  background-color: #1f3c7d !important;
+  background-image: linear-gradient(135deg, #274a96, #1d356b) !important;
+  border-color: #152752 !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(31, 60, 125, .26) !important;
+}
+body[data-art-theme="mate"] .filterpanel .filtervalues:has(.chip input:checked) .allchip {
+  background-color: rgba(255, 251, 240, .96) !important;
+  background-image: none !important;
+  border-color: rgba(206, 154, 48, .34) !important;
+  color: #5b4418 !important;
+  box-shadow: none !important;
+}
+body[data-art-theme="mate"] .filterpanel .filtervalues:not(:has(.chip input:checked)) .allchip,
+body[data-art-theme="mate"] .filterpanel .filtervalues:not(:has(.chip input:checked)) .allchip.active {
+  background-color: #7c4106 !important;
+  background-image: linear-gradient(135deg, #985108, #6c3804) !important;
+  border-color: #522902 !important;
+  color: #fffaf0 !important;
+}
+body .filterpanel .statechoices label,
+body #rndFiltersDrawer .random-checks label {
+  background: rgba(246, 250, 255, .95) !important;
+  border: 1.5px solid rgba(116, 146, 206, .34) !important;
+  color: #364563 !important;
+  border-radius: 10px !important;
+}
+body .filterpanel .statechoices label:has(input:checked),
+body #rndFiltersDrawer .random-checks label:has(input:checked) {
+  background: #254896 !important;
+  border-color: #1a336e !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+}
+body[data-art-theme="mate"] .filterpanel .statechoices label:has(input:checked),
+body[data-art-theme="mate"] #rndFiltersDrawer .random-checks label:has(input:checked) {
+  background: #9c5308 !important;
+  border-color: #6b3403 !important;
+  color: #fffaf0 !important;
+}
+body .filterpanel .condition-chip {
+  background: #e8f0ff !important;
+  border: 1px solid rgba(45, 92, 180, .34) !important;
+  color: #203c75 !important;
+  font-weight: 700 !important;
+}
+body[data-art-theme="mate"] .filterpanel .condition-chip {
+  background: #fff0c8 !important;
+  border-color: rgba(182, 118, 12, .38) !important;
+  color: #543706 !important;
+}
+
+/* 10. Desktop & Mobile Footer Layout Integrity (no 0px horizontal collapse) */
+@media (min-width: 761px) {
+  body .footer,
+  body .record-end .footer {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 14px 20px !important;
+  }
+  body .footer-identity {
+    display: flex !important;
+    align-items: center !important;
+    flex: 1 1 360px !important;
+    min-width: 260px !important;
+    width: auto !important;
+    gap: 14px !important;
+  }
+  body .footer-identity > div {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+  body .footer-actions {
+    width: auto !important;
+    max-width: 100% !important;
+    flex: 0 1 auto !important;
+    margin-top: 0 !important;
+    justify-content: flex-end !important;
+    flex-wrap: wrap !important;
+  }
+}
+@media (max-width: 760px) {
+  body .footer,
+  body .record-end .footer {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  body .footer-identity {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body .footer-identity > div {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  body .footer-actions {
+    width: 100% !important;
+    margin-top: 4px !important;
+    flex-wrap: nowrap !important;
+    justify-content: safe center !important;
+    gap: clamp(2px, 1vw - 1px, 8px) !important;
+    overflow-x: auto;
+  }
+  body .footer-actions :is(a, .textbtn) {
+    flex: 0 0 auto !important;
+    padding-inline: clamp(1px, 7vw - 21px, 10px) !important;
+    gap: 2px !important;
+    min-height: 40px !important;
+    font-size: clamp(10px, 2.9vw, 12px) !important;
+  }
+  body .footer-actions :is(a, .textbtn) > span {
+    font-size: .9em;
+  }
+}
+
+/* 11. Remove double fullscreen modal backdrop-filter blur lag (instant toolbox & modal scroll) */
+dialog::backdrop,
+.insight-dialog::backdrop,
+.source79-dialog::backdrop,
+.import-review-dialog::backdrop,
+.share-export-dialog::backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(18, 28, 52, .42) !important;
+}
+body[data-art-theme="mate"] dialog::backdrop,
+body[data-art-theme="mate"] .insight-dialog::backdrop,
+body[data-art-theme="mate"] .share-export-dialog::backdrop,
+body[data-art-theme="mate"] .import-review-dialog::backdrop {
+  background: rgba(46, 32, 12, .36) !important;
+}
+body dialog,
+body dialog.insight-dialog,
+body dialog.source79-dialog,
+body dialog.import-review-dialog,
+body dialog.share-export-dialog,
+body #toolboxDialog {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: linear-gradient(155deg, rgba(250, 253, 255, .98), rgba(235, 244, 255, .97) 58%, rgba(246, 238, 255, .98)) !important;
+  border: 1px solid rgba(255, 255, 255, .92) !important;
+  box-shadow: 0 22px 54px rgba(24, 42, 86, .24), inset 0 1px 0 rgba(255, 255, 255, .96) !important;
+}
+body[data-art-theme="mate"] dialog,
+body[data-art-theme="mate"] dialog.insight-dialog,
+body[data-art-theme="mate"] dialog.source79-dialog,
+body[data-art-theme="mate"] dialog.import-review-dialog,
+body[data-art-theme="mate"] dialog.share-export-dialog,
+body[data-art-theme="mate"] #toolboxDialog {
+  background: linear-gradient(155deg, rgba(255, 253, 246, .98), rgba(255, 246, 222, .97) 58%, rgba(255, 240, 206, .98)) !important;
+  border-color: rgba(255, 232, 178, .92) !important;
+  box-shadow: 0 22px 54px rgba(102, 68, 12, .22), inset 0 1px 0 rgba(255, 255, 255, .96) !important;
+}
+#toolboxDialog .toolbox-grid,
+#adviceResults,
+#randomSetResults {
+  contain: layout style;
+}

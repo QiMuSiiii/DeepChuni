@@ -1,0 +1,576 @@
+/* ============================================================================
+   DeepChuni v142 · CHUNITHM CRYSTAL Official Theme Layer
+   Palette: Glacial Diamond Ice-White × Crystal Sky (#38bdf8) × Ice Mint (#2dd4bf)
+            × Pale Amethyst Prism (#a78bfa) × Deep Ice Indigo Ink (#102340)
+   Loaded after src/arcade-hud141.css; zero card backdrop-filter blur,
+   zero overrides of prism-wash-gpu85 / award-shine85, GPU-only scene layers.
+   ============================================================================ */
+
+/* ============================================================================
+   1. AUTHORITATIVE DESIGN TOKENS & 3-LAYER CRYSTAL ARCADE HUD VARIABLES
+   ============================================================================ */
+
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) {
+  color-scheme: light;
+  background: #dff4ff;
+
+  /* Core Semantic Palette */
+  --art-accent: #0284c7;
+  --art-deep: #102340;
+  --art-soft: #e0f6ff;
+  --art-line: rgba(56, 189, 248, 0.36);
+  --art-label: 'CRYSTAL';
+
+  --ink: #102340;
+  --muted: #4d6e96;
+  --line: rgba(56, 189, 248, 0.30);
+  --soft: rgba(56, 189, 248, 0.11);
+  --ui-ink: #102340;
+  --ui-muted: #4d6e96;
+  --ui-line: rgba(56, 189, 248, 0.30);
+  --ui-soft: rgba(45, 212, 191, 0.12);
+
+  /* Design System Typography & Accents */
+  --ds-ink: #102340;
+  --ds-ink-2: #2a4a73;
+  --ds-ink-muted: #4d6e96;
+  --ds-accent: #0284c7;
+  --ds-accent-2: #14b8a6;
+  --ds-accent-3: #8b5cf6;
+  --ds-accent-soft: rgba(56, 189, 248, 0.12);
+  --ds-accent-ring: rgba(14, 165, 233, 0.44);
+  --ds-prism-line: linear-gradient(90deg, #2dd4bf 0%, #38bdf8 38%, #818cf8 74%, #a78bfa 100%);
+
+  /* Glacial Diamond Ceramic Surfaces (L1 / L2 / L3) */
+  --ds-l1-bg: linear-gradient(152deg, rgba(250, 254, 255, 0.91) 0%, rgba(235, 249, 255, 0.87) 52%, rgba(242, 241, 255, 0.90) 100%);
+  --ds-l2-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(241, 251, 255, 0.94) 100%);
+  --ds-l3-bg: rgba(249, 253, 255, 0.96);
+  --ds-l3-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(236, 249, 255, 0.94) 100%);
+  --ds-l3-hover: linear-gradient(180deg, #ffffff 0%, rgba(226, 246, 255, 0.98) 100%);
+
+  /* Faceted Crystal Borders & Crisp Ice Shadows */
+  --ds-border-1: rgba(56, 189, 248, 0.34);
+  --ds-border-2: rgba(45, 212, 191, 0.28);
+  --ds-border-ctrl: rgba(56, 165, 224, 0.38);
+  --ds-shadow-1: 0 12px 30px -12px rgba(16, 35, 64, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --ds-shadow-2: 0 4px 14px -4px rgba(16, 35, 64, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --ds-shadow-hover: 0 10px 24px -8px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.99);
+
+  /* Prism Crystal CTA */
+  --ds-gold-bg: linear-gradient(135deg, #d7f9ff 0%, #7dd3fc 52%, #5eead4 100%);
+  --ds-gold-border: rgba(2, 132, 199, 0.50);
+  --ds-gold-ink: #0b2442;
+  --ds-gold-shadow: 0 4px 14px -4px rgba(14, 165, 233, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.86);
+
+  /* Legacy Glass Token Parity */
+  --ui-surface: linear-gradient(152deg, rgba(250, 254, 255, 0.92) 0%, rgba(235, 249, 255, 0.88) 54%, rgba(242, 241, 255, 0.90) 100%);
+  --glass-surface: linear-gradient(152deg, rgba(250, 254, 255, 0.91) 0%, rgba(235, 249, 255, 0.87) 54%, rgba(242, 241, 255, 0.89) 100%);
+  --glass-surface-strong: linear-gradient(152deg, rgba(252, 254, 255, 0.96) 0%, rgba(238, 250, 255, 0.94) 54%, rgba(244, 243, 255, 0.95) 100%);
+  --glass-card: linear-gradient(155deg, rgba(254, 255, 255, 0.95) 0%, rgba(239, 250, 255, 0.92) 100%);
+  --glass-border: rgba(56, 189, 248, 0.34);
+  --glass-border-accent: rgba(45, 212, 191, 0.42);
+  --glass-shadow: 0 10px 26px -10px rgba(16, 35, 64, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --glass-pill: linear-gradient(135deg, rgba(249, 254, 255, 0.94) 0%, rgba(229, 248, 255, 0.90) 100%);
+  --glass-pill-active: linear-gradient(135deg, #e0f7ff 0%, #d4fbf5 100%);
+  --glass-gold: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 100%);
+
+  /* Layer 1: Sculpted Diamond Crystal Shell */
+  --hud-surface:
+    linear-gradient(90deg, #2dd4bf 0%, #38bdf8 36%, #818cf8 72%, #a78bfa 100%) top left / 100% 3px no-repeat,
+    linear-gradient(150deg, rgba(250, 254, 255, 0.90) 0%, rgba(233, 249, 255, 0.83) 50%, rgba(242, 240, 255, 0.88) 100%);
+  --hud-border: rgba(56, 189, 248, 0.52);
+  --hud-shell-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.68),
+    0 16px 36px -14px rgba(16, 42, 86, 0.18),
+    0 4px 14px -4px rgba(56, 189, 248, 0.16);
+  --hud-shadow: var(--hud-shell-shadow);
+
+  /* Layer 2: Inner Ice-Mint & Glacier Glass Sub-Bay */
+  --hud-subrail-bg: linear-gradient(158deg, rgba(232, 249, 255, 0.62) 0%, rgba(224, 248, 248, 0.52) 56%, rgba(238, 236, 255, 0.54) 100%);
+  --hud-subrail-border: rgba(56, 189, 248, 0.36);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 10px -4px rgba(16, 42, 86, 0.08);
+
+  /* Layer 3: Cut-Crystal Badge Pedestals & Recessed Goal Slot */
+  --hud-tile-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(239, 250, 255, 0.82) 100%);
+  --hud-tile-border: rgba(78, 178, 232, 0.36);
+  --hud-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 2px 8px -2px rgba(16, 42, 86, 0.10);
+  --hud-empty-bg: rgba(218, 244, 255, 0.46);
+  --hud-empty-border: rgba(56, 165, 224, 0.44);
+  --hud-recess-bg: linear-gradient(135deg, rgba(248, 254, 255, 0.94) 0%, rgba(226, 250, 252, 0.86) 60%, rgba(241, 238, 255, 0.88) 100%);
+  --hud-recess-border: rgba(20, 184, 166, 0.40);
+  --hud-recess-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 4px 14px -4px rgba(14, 165, 233, 0.18);
+  --hud-accent-bar: linear-gradient(180deg, #2dd4bf 0%, #38bdf8 52%, #a78bfa 100%);
+
+  /* Progress Channel Bezel & Main Track Crystal Glow */
+  --hud-track-outer-bg: linear-gradient(180deg, rgba(190, 226, 248, 0.94) 0%, rgba(238, 250, 255, 0.96) 100%);
+  --hud-track-bg: linear-gradient(180deg, rgba(176, 218, 244, 0.96) 0%, rgba(212, 239, 254, 0.93) 55%, rgba(234, 249, 255, 0.95) 100%);
+  --hud-main-rail-rim: rgba(56, 189, 248, 0.66);
+  --hud-main-track-glow: rgba(56, 189, 248, 0.34);
+  --hud-track-tick: rgba(16, 35, 64, 0.13);
+
+  /* Select Chevron (Deep Ice Indigo) */
+  --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23102340' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+   2. OFFICIAL CRYSTAL SCENE ART & GPU-ONLY DUAL OVERLAY ANIMATIONS
+   ============================================================================ */
+
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene {
+  background-image: url('/theme/art-crystal-pc') !important;
+  background-color: #dff4ff !important;
+  background-position: center bottom !important;
+  background-size: cover !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::before {
+  inset: 0 !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  background: url('/theme/art-crystal-layer1') center center / cover no-repeat !important;
+  opacity: 0.84;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity !important;
+  animation: art-crystal-l1 20s ease-in-out infinite alternate !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: url('/theme/art-crystal-layer2') center center / cover no-repeat !important;
+  opacity: 0.82;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity !important;
+  animation: art-crystal-l2 15s ease-in-out infinite alternate !important;
+}
+
+@keyframes art-crystal-l1 {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.70;
+  }
+  100% {
+    transform: translate3d(0, -10px, 0);
+    opacity: 0.90;
+  }
+}
+
+@keyframes art-crystal-l2 {
+  0% {
+    transform: translate3d(-10px, -6px, 0);
+    opacity: 0.58;
+  }
+  100% {
+    transform: translate3d(10px, 8px, 0);
+    opacity: 0.92;
+  }
+}
+
+html:root body[data-art-theme="crystal"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="crystal"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::after,
+html:root body[data-art-theme="crystal"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="crystal"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::after {
+  display: none !important;
+  animation: none !important;
+  will-change: auto !important;
+  background-image: none !important;
+}
+
+/* Official Portrait Mobile Key Art (<= 760px) */
+@media (max-width: 760px) {
+  html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene {
+    background-image: url('/theme/art-crystal-mobile') !important;
+    background-size: cover !important;
+    background-position: center bottom !important;
+  }
+  html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* ============================================================================
+   3. SITE-WIDE CHROME, HEADER, NAVIGATION, SIDEBAR & FOOTER
+   ============================================================================ */
+
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) > header {
+  background: linear-gradient(180deg, rgba(252, 254, 255, 0.94) 0%, rgba(235, 249, 255, 0.90) 100%) !important;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.34) !important;
+  box-shadow: 0 4px 22px -8px rgba(16, 35, 64, 0.13) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .head .brand > img {
+  mix-blend-mode: normal !important;
+  filter: drop-shadow(0 2px 6px rgba(14, 165, 233, 0.22)) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn {
+  background: linear-gradient(135deg, #edfbff 0%, #d8f5ff 56%, #dffcf7 100%) !important;
+  border: 1px solid rgba(14, 165, 233, 0.42) !important;
+  color: #0b5d8a !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 1px 4px rgba(14, 165, 233, 0.14) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #dcf6ff 0%, #ccf9f1 100%) !important;
+  border-color: #0284c7 !important;
+  color: #08486c !important;
+}
+
+/* Main Nav Tab Active & Mobile Overflow Fade */
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) nav.tabs .tab.active {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(228, 247, 255, 0.96) 100%) !important;
+  color: #102340 !important;
+  box-shadow: 0 3px 10px -3px rgba(14, 165, 233, 0.20), inset 0 1px 0 #ffffff !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .tabs-shell[data-overflow="true"]::after {
+    background: linear-gradient(90deg, transparent 0%, rgba(242, 250, 255, 0.96) 58%) !important;
+    color: #0284c7 !important;
+  }
+}
+
+/* Sidebar, Mascot Panel & Footer */
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .side-avatar-clip138 {
+  border: 1.5px solid rgba(56, 189, 248, 0.46) !important;
+  background: rgba(248, 253, 255, 0.95) !important;
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.14) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .panel,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel {
+  border-color: rgba(56, 189, 248, 0.36) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar :is(.partner-name, .player h2, .playername b) {
+  color: #102340 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .mascot-heading b {
+  color: #2a4a73 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .partner-bubble {
+  background: rgba(251, 254, 255, 0.96) !important;
+  border-color: rgba(56, 189, 248, 0.34) !important;
+  color: #2a4a73 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
+  border-color: rgba(56, 189, 248, 0.34) !important;
+  background: rgba(247, 252, 255, 0.90) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
+  border-color: #0284c7 !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.42), 0 2px 8px rgba(14, 165, 233, 0.20) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .textbtn {
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .textbtn:hover {
+  color: #0f766e !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-identity b,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .record-end b {
+  color: #102340 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-identity b > span,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-identity p {
+  color: #4d6e96 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-identity .footer-qq96 {
+  color: #0284c7 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
+  background: rgba(248, 253, 255, 0.90) !important;
+  border-color: rgba(56, 189, 248, 0.38) !important;
+  color: #1e3a5f !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
+  border-color: #0284c7 !important;
+  color: #0369a1 !important;
+}
+
+/* ============================================================================
+   4. HUD ACCENTS, SUBTABS, ACTIVE PILLS, LEADERBOARD & TOOLS
+   ============================================================================ */
+
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #achievementConsole .op-mode {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.14) 0%, rgba(45, 212, 191, 0.14) 100%) !important;
+  border-color: rgba(14, 165, 233, 0.42) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::before {
+  background: linear-gradient(128deg, rgba(186, 236, 255, 0.30) 0%, rgba(214, 250, 248, 0.16) 52%, rgba(226, 222, 255, 0.24) 100%) !important;
+  opacity: 0.88 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #achievementConsole .op-main::after,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .op-main::after,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::after,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .composite-folder::after {
+  content: 'CRYS' !important;
+  display: block !important;
+  font-family: XVerse, Arial !important;
+  font-weight: 900 !important;
+  font-size: clamp(128px, 16vw, 224px) !important;
+  line-height: 1 !important;
+  letter-spacing: -0.04em !important;
+  right: -0.01em !important;
+  top: 0.04em !important;
+  color: rgba(56, 189, 248, 0.15) !important;
+  text-shadow: none !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  transform: skew(-9deg) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #categoryExplorer .folder-head [data-open-group] {
+  background: linear-gradient(135deg, #f5fcff 0%, #dbf8fb 100%) !important;
+  border-color: rgba(14, 165, 233, 0.46) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .op-scope-comparison #useHomeOPScope {
+  background: linear-gradient(135deg, #f3fbff 0%, #dbf9f7 100%) !important;
+  border-color: rgba(14, 165, 233, 0.44) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .op-target-inline-editor107 {
+  background: rgba(248, 253, 255, 0.96) !important;
+  border-color: rgba(14, 165, 233, 0.42) !important;
+  color: #102340 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .op-target-inline-label107 {
+  color: #102340 !important;
+}
+
+/* Active Segmented Subtabs & Toggles (Crystal Sky → Glacial Teal Prism Gradient) */
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .bill-filter-bar .btn.active,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .b50-scope-filter .btn.active,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .metric-switch .btn[aria-pressed="true"],
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #avatarLibraryFavorites[aria-pressed="true"],
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #communityPage .community-tabs .btn.gold {
+  background: linear-gradient(135deg, #0ea5e9 0%, #14b8a6 58%, #6366f1 100%) !important;
+  border-color: rgba(2, 132, 199, 0.85) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -3px rgba(14, 165, 233, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #recordsTools .record-segments .btn.gold {
+  background: linear-gradient(135deg, #effbff 0%, #d4f5ff 100%) !important;
+  border: 1px solid rgba(14, 165, 233, 0.48) !important;
+  color: #0369a1 !important;
+  box-shadow: 0 2px 8px -2px rgba(14, 165, 233, 0.20), inset 0 1px 0 #ffffff !important;
+}
+
+/* Profile, Calculator, Leaderboard & Empty States */
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta),
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle) {
+  color: #102340 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .lb-refresh-tag108,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .lb-row107.board-none .lb-src-badge127,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .lb-rank-chip107 {
+  background: rgba(56, 189, 248, 0.13) !important;
+  border-color: rgba(14, 165, 233, 0.36) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
+  color: #4d6e96 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #mobileFilterBtn #filterCount {
+  background: linear-gradient(135deg, #0ea5e9 0%, #14b8a6 100%) !important;
+  color: #ffffff !important;
+}
+
+/* ============================================================================
+   5. WISH BOX, SOCIAL DETAIL, NOTIFICATION CENTER, TOOLBOX & STORY ARCHIVE
+   ============================================================================ */
+
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(#feedbackDialog, #socialDetailDialog100) {
+  background: linear-gradient(152deg, #f9fdff 0%, #eaf8ff 54%, #f2f1ff 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.44) !important;
+  color: #102340 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(#feedbackDialog, #socialDetailDialog100) > .dialoghead {
+  background: linear-gradient(180deg, rgba(251, 254, 255, 0.98) 0%, rgba(235, 249, 255, 0.96) 100%) !important;
+  border-bottom-color: rgba(56, 189, 248, 0.34) !important;
+  color: #102340 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105) {
+  background: linear-gradient(135deg, rgba(246, 253, 255, 0.96) 0%, rgba(230, 251, 252, 0.92) 56%, rgba(242, 240, 255, 0.94) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.40) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 strong, .social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-form-setting-block107 b, .social-empty100 b) {
+  color: #102340 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 span, .social-highlights-head107 span, .social-post-head100 small, .social-form-setting-block107 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
+  color: #4d6e96 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-text100 {
+  color: #1a3356 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-tabs100 {
+  background: rgba(235, 249, 255, 0.86) !important;
+  border-color: rgba(56, 189, 248, 0.36) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-post100,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-post100.is-announcement-post107,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-highlight-chip105,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-form-card107,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-form-settings107 {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.96) 0%, rgba(239, 250, 255, 0.93) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.36) !important;
+  box-shadow: 0 4px 14px -4px rgba(16, 42, 86, 0.10), inset 0 1px 0 #ffffff !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-post100 .wish-thread {
+  background: rgba(242, 251, 255, 0.90) !important;
+  border-color: rgba(56, 189, 248, 0.30) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-comments-toggle101 > .social-comment-count101 {
+  background: rgba(14, 165, 233, 0.14) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-comments-toggle101[aria-expanded="true"] {
+  background: linear-gradient(135deg, #ebf9ff 0%, #dafaf6 100%) !important;
+  border-color: rgba(14, 165, 233, 0.48) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) :is(.social-admin100, .social-kind-badge107) {
+  background: rgba(56, 189, 248, 0.14) !important;
+  border-color: rgba(14, 165, 233, 0.38) !important;
+  color: #0369a1 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .social-private100 {
+  background: rgba(167, 139, 250, 0.16) !important;
+  border: 1px solid rgba(139, 92, 246, 0.40) !important;
+  color: #5b21b6 !important;
+}
+
+/* Notification Center (#notificationsDialog100) */
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #notificationsDialog100 {
+  --notice-ink: #102340;
+  --notice-muted: #4d6e96;
+  --notice-accent: #0284c7;
+  --notice-line: rgba(56, 189, 248, 0.36);
+  --notice-selected: linear-gradient(135deg, #e0f6ff 0%, #dbfaf6 100%);
+  background: linear-gradient(155deg, #f9fdff 0%, #ebf8ff 56%, #f2f0ff 100%) !important;
+  border: 1px solid rgba(56, 189, 248, 0.42) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #notificationsDialog100 .notice-row111.unread {
+  background: linear-gradient(130deg, #eaf8ff 0%, #e6fbf9 100%) !important;
+  border-color: rgba(14, 165, 233, 0.46) !important;
+  border-inline-start-color: #0284c7 !important;
+}
+
+/* Toolbox Dialog (dialog#toolboxDialog) */
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(238, 250, 255, 0.94) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.32) !important;
+  border-top-color: rgba(45, 212, 191, 0.30) !important;
+  box-shadow: 0 6px 16px -8px rgba(16, 42, 86, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.pinned {
+  background: linear-gradient(148deg, rgba(236, 250, 255, 0.98) 0%, rgba(228, 252, 250, 0.95) 100%) !important;
+  border-color: rgba(14, 165, 233, 0.46) !important;
+  border-top: 2.5px solid #0ea5e9 !important;
+  box-shadow: 0 8px 20px -10px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item:hover {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(226, 246, 255, 0.98) 100%) !important;
+  border-color: rgba(14, 165, 233, 0.54) !important;
+  border-top-color: #0284c7 !important;
+  box-shadow: 0 12px 24px -10px rgba(14, 165, 233, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.gold {
+  background: linear-gradient(148deg, rgba(232, 250, 255, 0.98) 0%, rgba(226, 248, 252, 0.96) 52%, rgba(238, 234, 255, 0.96) 100%) !important;
+  border-color: rgba(20, 184, 166, 0.50) !important;
+  border-top: 2.5px solid #14b8a6 !important;
+  box-shadow: 0 8px 18px -10px rgba(20, 184, 166, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.gold:hover {
+  background: linear-gradient(148deg, #e8f9ff 0%, #d4fbf5 56%, #ebe6ff 100%) !important;
+  border-color: rgba(2, 132, 199, 0.62) !important;
+  border-top-color: #0284c7 !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-pin-badge {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.18) 0%, rgba(45, 212, 191, 0.24) 100%) !important;
+  border: 1px solid rgba(14, 165, 233, 0.42) !important;
+  color: #0b5d8a !important;
+  box-shadow: 0 2px 6px -2px rgba(14, 165, 233, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.80) !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-custom-panel {
+  background: linear-gradient(160deg, rgba(235, 249, 255, 0.84) 0%, rgba(236, 252, 250, 0.72) 56%, rgba(242, 240, 255, 0.78) 100%) !important;
+  border-color: rgba(56, 189, 248, 0.36) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 4px 12px -8px rgba(16, 42, 86, 0.10) !important;
+}
+
+/* Story Archive Active Tabs */
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .story-wv-tab139.is-active,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .story-ep-tab139.is-active {
+  background: linear-gradient(135deg, #0ea5e9 0%, #14b8a6 100%) !important;
+  border-color: rgba(2, 132, 199, 0.85) !important;
+  color: #ffffff !important;
+}
+
+/* ============================================================================
+   6. STATIC CRYSTAL CERAMIC PARITY (body.lowmotion & prefers-reduced-motion)
+   ============================================================================ */
+
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___).lowmotion {
+  --ds-static-header: linear-gradient(180deg, rgba(254, 255, 255, 0.98) 0%, rgba(236, 249, 255, 0.96) 100%);
+  --ds-static-l1: linear-gradient(154deg, rgba(252, 254, 255, 0.97) 0%, rgba(236, 249, 255, 0.95) 54%, rgba(243, 242, 255, 0.96) 100%);
+  --ds-static-l2: linear-gradient(180deg, #ffffff 0%, #effaff 100%);
+  --ds-static-border: rgba(56, 189, 248, 0.42);
+  --hud-surface:
+    linear-gradient(90deg, #2dd4bf 0%, #38bdf8 36%, #818cf8 72%, #a78bfa 100%) top left / 100% 3px no-repeat,
+    linear-gradient(152deg, rgba(251, 254, 255, 0.97) 0%, rgba(236, 249, 255, 0.95) 54%, rgba(243, 242, 255, 0.96) 100%);
+  --hud-shell-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.78),
+    0 14px 32px -14px rgba(16, 42, 86, 0.16),
+    0 4px 12px -4px rgba(14, 165, 233, 0.10);
+  --hud-shadow: var(--hud-shell-shadow);
+  --hud-subrail-bg: linear-gradient(160deg, rgba(235, 249, 255, 0.90) 0%, rgba(228, 248, 250, 0.86) 100%);
+  --hud-subrail-border: rgba(56, 189, 248, 0.38);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 2px 8px -4px rgba(16, 42, 86, 0.07);
+  --hud-tile-bg: linear-gradient(180deg, #ffffff 0%, #effaff 100%);
+  --hud-tile-border: rgba(78, 178, 232, 0.38);
+  --hud-tile-shadow: inset 0 1px 0 #ffffff, 0 2px 5px -2px rgba(16, 42, 86, 0.09);
+  --hud-empty-bg: rgba(224, 245, 255, 0.78);
+  --hud-empty-border: rgba(56, 165, 224, 0.44);
+  --hud-recess-bg: linear-gradient(135deg, #f6fdff 0%, #e0faf8 60%, #eeecff 100%);
+  --hud-recess-border: rgba(20, 184, 166, 0.42);
+  --hud-recess-shadow: inset 0 1px 0 #ffffff, 0 4px 12px -4px rgba(14, 165, 233, 0.14);
+  --hud-main-track-glow: rgba(56, 189, 248, 0.26);
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::before,
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::after {
+  animation: none !important;
+  transform: none !important;
+  translate: none !important;
+  scale: none !important;
+  will-change: auto !important;
+}
+html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___).lowmotion #motionBtn {
+  background: linear-gradient(180deg, #edfbff 0%, #d4f5f8 100%) !important;
+  border-color: rgba(14, 165, 233, 0.48) !important;
+  color: #0369a1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    will-change: auto !important;
+  }
+}

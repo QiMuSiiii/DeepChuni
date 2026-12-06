@@ -1,0 +1,78 @@
+{
+  "fixtureOnly": true,
+  "errors": [],
+  "widths": [
+    {
+      "width": 88,
+      "overflow": 0,
+      "x": 22,
+      "right": 110
+    },
+    {
+      "width": 101.328125,
+      "overflow": 0,
+      "x": 22,
+      "right": 123.328125
+    },
+    {
+      "width": 111.328125,
+      "overflow": 0,
+      "x": 22,
+      "right": 133.328125
+    },
+    {
+      "width": 124.65625,
+      "overflow": 0,
+      "x": 22,
+      "right": 146.65625
+    },
+    {
+      "width": 92,
+      "overflow": 0,
+      "x": 237,
+      "right": 329
+    },
+    {
+      "width": 92,
+      "overflow": 0,
+      "x": 1113,
+      "right": 1205
+    }
+  ],
+  "exports": [
+    {
+      "count": 309,
+      "expected": 309,
+      "groups": [
+        {
+          "label": "13.9",
+          "count": 43
+        },
+        {
+          "label": "13.8",
+          "count": 74
+        },
+        {
+          "label": "13.7",
+          "count": 103
+        },
+        {
+          "label": "13.6",
+          "count": 38
+        },
+        {
+          "label": "13.5",
+          "count": 51
+        }
+      ],
+      "played": 309
+    }
+  ],
+  "hdDimensions": {
+    "width": 1469,
+    "height": 10544
+  },
+  "otherVersion": true,
+  "b50Preserved": true,
+  "status": "PASS"
+}

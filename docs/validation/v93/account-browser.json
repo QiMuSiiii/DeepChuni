@@ -1,0 +1,538 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "layouts": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "kind": "rating",
+      "firstCardTop": 431.609375,
+      "firstCardBottom": 684.5625,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 320,
+      "kind": "op",
+      "firstCardTop": 401.609375,
+      "firstCardBottom": 628.796875,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "kind": "rating",
+      "firstCardTop": 431.609375,
+      "firstCardBottom": 637.359375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "kind": "op",
+      "firstCardTop": 380.609375,
+      "firstCardBottom": 586.359375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "kind": "rating",
+      "firstCardTop": 410.609375,
+      "firstCardBottom": 616.359375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "kind": "op",
+      "firstCardTop": 380.609375,
+      "firstCardBottom": 587.53125,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "kind": "rating",
+      "firstCardTop": 410.609375,
+      "firstCardBottom": 599.46875,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "kind": "op",
+      "firstCardTop": 380.609375,
+      "firstCardBottom": 569.46875,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "kind": "rating",
+      "firstCardTop": 485.28125,
+      "firstCardBottom": 644.296875,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "kind": "op",
+      "firstCardTop": 448.28125,
+      "firstCardBottom": 586.109375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "kind": "rating",
+      "firstCardTop": 485.28125,
+      "firstCardBottom": 623.109375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "kind": "op",
+      "firstCardTop": 448.28125,
+      "firstCardBottom": 586.109375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "kind": "rating",
+      "firstCardTop": 431.609375,
+      "firstCardBottom": 684.5625,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "kind": "op",
+      "firstCardTop": 401.609375,
+      "firstCardBottom": 628.796875,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 272
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "kind": "rating",
+      "firstCardTop": 431.609375,
+      "firstCardBottom": 637.359375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "kind": "op",
+      "firstCardTop": 380.609375,
+      "firstCardBottom": 586.359375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 312
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "kind": "rating",
+      "firstCardTop": 410.609375,
+      "firstCardBottom": 616.359375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "kind": "op",
+      "firstCardTop": 380.609375,
+      "firstCardBottom": 586.359375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 342
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "kind": "rating",
+      "firstCardTop": 410.609375,
+      "firstCardBottom": 599.46875,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "kind": "op",
+      "firstCardTop": 380.609375,
+      "firstCardBottom": 569.46875,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 382
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "kind": "rating",
+      "firstCardTop": 485.28125,
+      "firstCardBottom": 644.296875,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "kind": "op",
+      "firstCardTop": 448.28125,
+      "firstCardBottom": 586.109375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "kind": "rating",
+      "firstCardTop": 485.28125,
+      "firstCardBottom": 623.109375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "kind": "op",
+      "firstCardTop": 448.28125,
+      "firstCardBottom": 586.109375,
+      "member": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "login": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      },
+      "registration": {
+        "overflow": 0,
+        "clipped": [],
+        "width": 448
+      }
+    }
+  ],
+  "errors": [],
+  "labelsAndOrder": true,
+  "connectionErrorStaysInCard": true,
+  "mobileOneClickLogin": true
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "id": 2858,
+    "difficulty": 2,
+    "title": "Everything Will Be One",
+    "constant": 13.8,
+    "sheet": "新曲のみ",
+    "row": 18
+  },
+  {
+    "id": 2869,
+    "difficulty": 1,
+    "title": "OUTRAGE",
+    "constant": 10.4,
+    "sheet": "新曲のみ",
+    "row": 18
+  },
+  {
+    "id": 2858,
+    "difficulty": 1,
+    "title": "Everything Will Be One",
+    "constant": 10.0,
+    "sheet": "新曲のみ",
+    "row": 19
+  },
+  {
+    "id": 2880,
+    "difficulty": 1,
+    "title": "輪廻玲々",
+    "constant": 11.0,
+    "sheet": "新曲のみ",
+    "row": 23
+  },
+  {
+    "id": 2846,
+    "difficulty": 1,
+    "title": "Tru'nembra",
+    "constant": 10.0,
+    "sheet": "新曲のみ",
+    "row": 35
+  },
+  {
+    "id": 2838,
+    "difficulty": 1,
+    "title": "神鳴",
+    "constant": 10.5,
+    "sheet": "新曲のみ",
+    "row": 59
+  },
+  {
+    "id": 2891,
+    "difficulty": 2,
+    "title": "創 -汝ら新世界へ歩む者なり-",
+    "constant": 14.8,
+    "sheet": "新曲のみ",
+    "row": 61
+  }
+]

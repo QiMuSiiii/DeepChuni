@@ -1,0 +1,45 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-17T09:29:22.826Z",
+  "noContentWrites": true,
+  "noImageWrites": true,
+  "noNotificationsSent": true,
+  "queries": [],
+  "errors": [],
+  "build": {
+    "version": "v105",
+    "date": "2026-11-17",
+    "baseline": "CHUNI_RECORD_v104_complete.zip",
+    "appRevision": "1fda2cd62f638e79",
+    "cssRevision": "3198927a6450a08a",
+    "interfaceRevision": "5d711b832c3bf010"
+  },
+  "exactScript": true,
+  "exactCss": true,
+  "coursesCount": {
+    "xverse": 30,
+    "verse": 60,
+    "luminous": 50
+  },
+  "r2PublicAvatar": true,
+  "r2Preserved": true,
+  "productionCounts": {
+    "users": 304,
+    "sources": 298,
+    "samples": 290,
+    "unjoinable_samples": 14,
+    "withdrawn_samples": 0,
+    "sample_charts": 305651,
+    "feedbacks": 7,
+    "feedback_comments": 4,
+    "announcements": 3
+  },
+  "healthAudit": {
+    "pendingR2Cleanup": 0,
+    "pendingR2Bytes": 0,
+    "ineligibleSamples": 0,
+    "belowFloorCharts": 0,
+    "missingSummaryMeta": 196,
+    "stuckRefreshes": 3
+  }
+}

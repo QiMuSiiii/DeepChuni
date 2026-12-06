@@ -1,0 +1,93 @@
+{
+  "checkedAt": "2026-12-03T12:23:18.302Z",
+  "version": "v200",
+  "versionId": "5b6e66b9-4e81-4e9e-aeb8-ff33ce15fb65",
+  "origins": {
+    "https://deepchuni.xyz": {
+      "build": {
+        "version": "v200",
+        "appRevision": "f7169d2f37f55416",
+        "cssRevision": "2cceea78486b063d",
+        "interfaceRevision": "96c98b9727adc3a1"
+      },
+      "healthz": {
+        "status": "ok"
+      },
+      "homeHtml": {
+        "status": 200,
+        "hasFivePillars": true,
+        "hasStudioWorkbench": true,
+        "linkHeader": "</app.css?v=2cceea78486b063d>; rel=preload; as=style, </app.js?v=f7169d2f37f55416>; rel=preload; as=script"
+      },
+      "cleanDarkSsr": {
+        "status": 200,
+        "metaColorSchemeDark": true,
+        "cleanCssPrelinked": true
+      },
+      "cleanCss": {
+        "status": 200,
+        "bytes": 81697,
+        "zeroLegacyDualDom": true
+      },
+      "qqbotRenderChunk": {
+        "status": 200,
+        "bytes": 110494,
+        "exportsOpReport": true
+      },
+      "leaderboard": {
+        "status": 200,
+        "count": 100
+      },
+      "mpRooms": {
+        "status": 200,
+        "count": 0
+      },
+      "showcase404": {
+        "status": 404
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "build": {
+        "version": "v200",
+        "appRevision": "f7169d2f37f55416",
+        "cssRevision": "2cceea78486b063d",
+        "interfaceRevision": "96c98b9727adc3a1"
+      },
+      "healthz": {
+        "status": "ok"
+      },
+      "homeHtml": {
+        "status": 200,
+        "hasFivePillars": true,
+        "hasStudioWorkbench": true,
+        "linkHeader": "</app.css?v=2cceea78486b063d>; rel=preload; as=style, </app.js?v=f7169d2f37f55416>; rel=preload; as=script"
+      },
+      "cleanDarkSsr": {
+        "status": 200,
+        "metaColorSchemeDark": true,
+        "cleanCssPrelinked": true
+      },
+      "cleanCss": {
+        "status": 200,
+        "bytes": 81697,
+        "zeroLegacyDualDom": true
+      },
+      "qqbotRenderChunk": {
+        "status": 200,
+        "bytes": 110494,
+        "exportsOpReport": true
+      },
+      "leaderboard": {
+        "status": 200,
+        "count": 100
+      },
+      "mpRooms": {
+        "status": 200,
+        "count": 0
+      },
+      "showcase404": {
+        "status": 404
+      }
+    }
+  }
+}

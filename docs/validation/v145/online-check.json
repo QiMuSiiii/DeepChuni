@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "version": "v145",
+  "workerVersionId": "f70f11cd-215d-40d6-9c9e-23f8e926f2cc",
+  "rollbackVersionId": "24b70aef-e848-4809-b7d1-f25bf7159e73",
+  "checkedAt": "2026-11-25T10:50:09.334Z",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "build": {
+        "version": "v145",
+        "date": "2026-11-25",
+        "baseline": "v144",
+        "appRevision": "37fb5a20646c403c",
+        "cssRevision": "608c283905898026",
+        "storyRevision": "5a1a3945a93bd16b",
+        "interfaceRevision": "b0cef4423a778efe"
+      },
+      "healthz": {
+        "status": "ok"
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "build": {
+        "version": "v145",
+        "date": "2026-11-25",
+        "baseline": "v144",
+        "appRevision": "37fb5a20646c403c",
+        "cssRevision": "608c283905898026",
+        "storyRevision": "5a1a3945a93bd16b",
+        "interfaceRevision": "b0cef4423a778efe"
+      },
+      "healthz": {
+        "status": "ok"
+      }
+    }
+  },
+  "browserCheck": {
+    "desktop1440": {
+      "cardW": 760,
+      "cardCenterOffset": 0,
+      "trophyDx": 0,
+      "gapTop": 16,
+      "gapBot": 15,
+      "verticalDiff": 1,
+      "leftGap": 92.6,
+      "rightGap": 97.8,
+      "overflow": 0
+    },
+    "mobile390": {
+      "topPos": "relative",
+      "trophyDx": 0,
+      "stackedBelow": true,
+      "overflow": 0
+    }
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "status": "PASS",
+  "origin": "https://deepchuni.xyz",
+  "checkedAt": "2026-11-21T19:00:54.966Z",
+  "build": {
+    "version": "v119",
+    "date": "2026-11-22",
+    "baseline": "v118",
+    "appRevision": "c8645cf3f70c7124",
+    "cssRevision": "1127b15632922e43",
+    "interfaceRevision": "a49e27c22a5a4efd"
+  },
+  "assets": [
+    {
+      "path": "/app.js?v=c8645cf3f70c7124",
+      "revision": "c8645cf3f70c7124"
+    },
+    {
+      "path": "/app.css?v=1127b15632922e43",
+      "revision": "1127b15632922e43"
+    }
+  ],
+  "catalogues": [
+    {
+      "version": 15500,
+      "region": "jp",
+      "songs": 893,
+      "charts": 3572,
+      "unknownConstants": 0,
+      "cutoffDate": "2021-11-03",
+      "maxSong": 15500,
+      "maxChart": 15500
+    },
+    {
+      "version": 20000,
+      "region": "jp",
+      "songs": 1022,
+      "charts": 4102,
+      "unknownConstants": 14,
+      "cutoffDate": "2022-04-13",
+      "maxSong": 20000,
+      "maxChart": 20000
+    },
+    {
+      "version": 20500,
+      "region": "jp",
+      "songs": 1108,
+      "charts": 4460,
+      "unknownConstants": 12,
+      "cutoffDate": "2022-10-12",
+      "maxSong": 20500,
+      "maxChart": 20500
+    },
+    {
+      "version": 21000,
+      "region": "jp",
+      "songs": 1207,
+      "charts": 4868,
+      "unknownConstants": 229,
+      "cutoffDate": "2023-05-10",
+      "maxSong": 21000,
+      "maxChart": 21000
+    },
+    {
+      "version": 21500,
+      "region": "jp",
+      "songs": 1281,
+      "charts": 5173,
+      "unknownConstants": 255,
+      "cutoffDate": "2023-12-13",
+      "maxSong": 21500,
+      "maxChart": 21500
+    },
+    {
+      "version": 15500,
+      "region": "cn",
+      "songs": 763,
+      "charts": 3052,
+      "unknownConstants": 0,
+      "cutoffDate": "2021-11-03",
+      "maxSong": 15500,
+      "maxChart": 15500
+    },
+    {
+      "version": 15500,
+      "region": "jp_all",
+      "songs": 893,
+      "charts": 3572,
+      "unknownConstants": 0,
+      "cutoffDate": "2021-11-03",
+      "maxSong": 15500,
+      "maxChart": 15500
+    }
+  ]
+}

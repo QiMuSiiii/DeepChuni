@@ -1,0 +1,35 @@
+{
+  "version": "v126",
+  "privateValueScan": "PASS",
+  "databaseFilesExcluded": true,
+  "liteMediaExcluded": true,
+  "liteUnder100MB": true,
+  "runtimeParity": "PASS",
+  "runtimeSHA256": "5fc8477112d865b5be48946f655ed43ec5edd60f99f84360891c608afd9ccc7d",
+  "artifacts": [
+    {
+      "file": "CHUNI_RECORD_v126_complete.zip",
+      "bytes": 208426980,
+      "mb": 198.77,
+      "fileCount": 7626,
+      "sha256": "308214b503a6b5310129e351f89aa9656df4f387544525f28c096b10d9f45fba"
+    },
+    {
+      "file": "CHUNI_RECORD_v126_lite_code_review.zip",
+      "bytes": 2968255,
+      "mb": 2.83,
+      "fileCount": 700,
+      "sha256": "5fa079e9d18ce1265b4a707e9196745b82591c6903234b5b879a9944e29672b4"
+    },
+    {
+      "file": "UPDATE_LOG_v126.md",
+      "bytes": 6944,
+      "sha256": "6d8cb66ace362e9030aec491c8cd7d22c6a52ae209f1de73ccd23b1da24832c5"
+    },
+    {
+      "file": "HANDOVER_v126.md",
+      "bytes": 7324,
+      "sha256": "4650ce7d7184d88881dd2a50a29b012224f4208590704ddecdeaac26cdfb8af8"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-12-02T12:10:25.090Z",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "version": "v185",
+      "appRevision": "9b83434539e6bb2a"
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "version": "v185",
+      "appRevision": "9b83434539e6bb2a"
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "origin": "production",
+  "themes": [
+    "xvx",
+    "mate"
+  ],
+  "layouts": [
+    {
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "masks": [],
+  "pageErrors": [],
+  "touchDrag": {
+    "left": "63.8281%",
+    "top": "59.1667%"
+  },
+  "png": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 1023851
+  }
+}

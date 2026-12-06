@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-12-05T13:30:00.000Z",
+  "version": "v219",
+  "workerVersionId": "38ebc0d8-317b-4b2e-b5e2-ed9c6b2ac5c7",
+  "runtimeSha256": "e1c3db660108e097507662bc78e685da2a259196f9cf9a92190af53abdcaf98c",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "buildVersion": "v219",
+      "appRevision": "3f64d4a5c11c9fe9",
+      "insightsRevision": "25da714e41eb8d40",
+      "healthzStatus": 200,
+      "growthLatestAuthGuard": 401
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "buildVersion": "v219",
+      "appRevision": "3f64d4a5c11c9fe9",
+      "insightsRevision": "25da714e41eb8d40",
+      "healthzStatus": 200,
+      "growthLatestAuthGuard": 401
+    }
+  },
+  "localRegression": {
+    "test": "tests/v219-attendance-mvp-latest-sync.mjs",
+    "status": "PASS",
+    "latestRecordChartsOnly": 8,
+    "mvpHighestSingleRating": true,
+    "attendanceCanvas": "1080px vertical",
+    "toolboxDedup": true
+  },
+  "artifacts": [
+    "docs/validation/v219/attendance-latest-sync-1440.png",
+    "docs/validation/v219/toolbox-dedup-1440.png",
+    "docs/validation/v219/build-verification.json"
+  ]
+}

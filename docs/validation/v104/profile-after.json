@@ -1,0 +1,536 @@
+{
+  "phase": "after",
+  "fixtureOnly": true,
+  "realDeviceTested": false,
+  "measurements": [
+    {
+      "rate": 1,
+      "view": "records",
+      "samples": [
+        {
+          "ms": 12.699999988079071,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 11.799999952316284,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 10.800000011920929,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 10.199999988079071,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 11.099999964237213,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 10.5,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        }
+      ],
+      "median": 11.099999964237213
+    },
+    {
+      "rate": 1,
+      "view": "op",
+      "samples": [
+        {
+          "ms": 6.5,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 6.899999976158142,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 6.399999976158142,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 5.799999952316284,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 5.899999976158142,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 6.600000023841858,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        }
+      ],
+      "median": 6.5
+    },
+    {
+      "rate": 1,
+      "view": "b50",
+      "samples": [
+        {
+          "ms": 6,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 5.5,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 5.800000011920929,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 5.5,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 5.900000035762787,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 5.5,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        }
+      ],
+      "median": 5.800000011920929
+    },
+    {
+      "rate": 4,
+      "view": "records",
+      "samples": [
+        {
+          "ms": 58.30000001192093,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 63.69999998807907,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 62.5,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 59.5,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 70.5,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 58.19999998807907,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            },
+            "calculateOP": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        }
+      ],
+      "median": 62.5
+    },
+    {
+      "rate": 4,
+      "view": "op",
+      "samples": [
+        {
+          "ms": 39.89999997615814,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 32.10000002384186,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 38,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 32.5,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 30.400000035762787,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        },
+        {
+          "ms": 40.30000001192093,
+          "counts": {
+            "calculateOP": {
+              "total": 9,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 5737
+        }
+      ],
+      "median": 38
+    },
+    {
+      "rate": 4,
+      "view": "b50",
+      "samples": [
+        {
+          "ms": 34.69999998807907,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 37.19999998807907,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 39.80000001192093,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 30.30000001192093,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 39.200000047683716,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        },
+        {
+          "ms": 41.10000002384186,
+          "counts": {
+            "renderEvolutionCardMetrics": {
+              "total": 1,
+              "full": 0
+            }
+          },
+          "rows": 5737,
+          "list": 50
+        }
+      ],
+      "median": 39.200000047683716
+    }
+  ],
+  "traces": [
+    {
+      "view": "b50",
+      "seconds": 1.8,
+      "layers": null,
+      "layerTreeAvailable": false,
+      "summary": {
+        "UpdateLayoutTree": {
+          "count": 1,
+          "totalMs": 0.263,
+          "maxMs": 0.263
+        }
+      },
+      "effects": {
+        "name": "score-phase104",
+        "state": "running",
+        "opacity": "0.727154",
+        "transform": "none"
+      }
+    },
+    {
+      "view": "op",
+      "seconds": 1.8,
+      "layers": null,
+      "layerTreeAvailable": false,
+      "summary": {},
+      "effects": {
+        "name": "prism-wash-gpu85",
+        "state": "running",
+        "opacity": "0.82",
+        "transform": "matrix(1, 0, 0, 1, -73.1479, 0)"
+      }
+    }
+  ],
+  "errors": [],
+  "build": {
+    "version": "v104",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v103_complete.zip",
+    "appRevision": "9cbd67376bdcd417",
+    "interfaceRevision": "d477986969474ed1"
+  },
+  "status": "PASS"
+}

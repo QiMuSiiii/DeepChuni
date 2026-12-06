@@ -1,0 +1,177 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-15T18:51:17.583Z",
+  "noPostsOrCommentsWritten": true,
+  "noTestNotificationsSent": true,
+  "errors": [],
+  "layouts": [
+    {
+      "width": 320,
+      "overflow": 0,
+      "items": [
+        {
+          "id": "notificationBell100",
+          "x": 78.390625,
+          "right": 110.390625,
+          "y": 7,
+          "bottom": 37
+        },
+        {
+          "id": "siteAccountBtn",
+          "x": 114.390625,
+          "right": 178.390625,
+          "y": 7,
+          "bottom": 37
+        },
+        {
+          "id": "siteFeedbackBtn",
+          "x": 182.390625,
+          "right": 214.390625,
+          "y": 7,
+          "bottom": 37
+        },
+        {
+          "id": "motionBtn",
+          "x": 218.390625,
+          "right": 278,
+          "y": 7,
+          "bottom": 37
+        },
+        {
+          "id": "mascotTopBtn",
+          "x": 282,
+          "right": 312,
+          "y": 6,
+          "bottom": 38
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "overflow": 0,
+      "items": [
+        {
+          "id": "notificationBell100",
+          "x": 138.625,
+          "right": 170.625,
+          "y": 7,
+          "bottom": 37
+        },
+        {
+          "id": "siteAccountBtn",
+          "x": 174.625,
+          "right": 248.390625,
+          "y": 7,
+          "bottom": 37
+        },
+        {
+          "id": "siteFeedbackBtn",
+          "x": 252.390625,
+          "right": 284.390625,
+          "y": 7,
+          "bottom": 37
+        },
+        {
+          "id": "motionBtn",
+          "x": 288.390625,
+          "right": 348,
+          "y": 7,
+          "bottom": 37
+        },
+        {
+          "id": "mascotTopBtn",
+          "x": 352,
+          "right": 382,
+          "y": 6,
+          "bottom": 38
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "overflow": 0,
+      "items": [
+        {
+          "id": "notificationBell100",
+          "x": 998.6875,
+          "right": 1036.6875,
+          "y": 9,
+          "bottom": 47
+        },
+        {
+          "id": "siteAccountBtn",
+          "x": 1042.6875,
+          "right": 1130.046875,
+          "y": 11,
+          "bottom": 45
+        },
+        {
+          "id": "siteFeedbackBtn",
+          "x": 1136.046875,
+          "right": 1218.4375,
+          "y": 11,
+          "bottom": 45
+        },
+        {
+          "id": "appearanceBtn",
+          "x": 1224.4375,
+          "right": 1298.4375,
+          "y": 11,
+          "bottom": 45
+        },
+        {
+          "id": "motionBtn",
+          "x": 1304.4375,
+          "right": 1378,
+          "y": 11,
+          "bottom": 45
+        },
+        {
+          "id": "mascotTopBtn",
+          "x": 1384,
+          "right": 1418,
+          "y": 11,
+          "bottom": 45
+        }
+      ]
+    }
+  ],
+  "build": {
+    "version": "v100",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v99_complete.zip",
+    "appRevision": "a13934ca4c7470fc",
+    "interfaceRevision": "f6e54eb853ea51ac"
+  },
+  "browserScriptVerified": true,
+  "r2Configured": true,
+  "storageBefore": {
+    "bytes": 0,
+    "images": 0,
+    "configured": true,
+    "limit": 5368709120
+  },
+  "storageAfter": {
+    "bytes": 0,
+    "images": 0,
+    "configured": true,
+    "limit": 5368709120
+  },
+  "privateR2RoundTripAndCleanup": true,
+  "guestWritesRejected": true,
+  "wishes": {
+    "public": 4,
+    "total": 5
+  },
+  "privateThreadGuard": true,
+  "originalCounts": {
+    "users": 115,
+    "sources": 114,
+    "samples": 16,
+    "feedbacks": 5,
+    "feedback_comments": 0,
+    "sample_charts": 25649
+  },
+  "publicNotificationAndGuestUI": true,
+  "adminPublishingAndWishesUI": true
+}

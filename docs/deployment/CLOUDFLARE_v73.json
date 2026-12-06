@@ -1,0 +1,29 @@
+{
+  "version": "v73",
+  "status": "succeeded",
+  "provider": "Cloudflare",
+  "url": "https://deepchuni.xyz",
+  "admin_url": "https://deepchuni.xyz/admin",
+  "fallback_url": "https://deepchuni.deepchuni.example.workers.dev",
+  "worker": "deepchuni",
+  "provider_version_id": "7ebcb4d6-d271-4cac-bf41-9b3986840ced",
+  "database": "deepchuni-v71",
+  "database_id": "<D1_DATABASE_ID>",
+  "appRevision": "cd1edb4dc0fee312",
+  "interfaceRevision": "b50f530d887810eb",
+  "runtimeSHA256": "206862aeccfc0034c45c173e0c04ffb42b6181d9a2f150b52c6b1739f3e3bd32",
+  "existingDatabaseAndSecretsRetained": true,
+  "databaseChange": "Added admin_audit and index only; backup verified",
+  "productionAdminTest": "PASS; isolated temporary account and source removed",
+  "existingBusinessTablesUnchanged": true,
+  "counts": {
+    "users": 66,
+    "sources": 61,
+    "samples": 10,
+    "sampleCharts": 16121,
+    "feedbacks": 1
+  },
+  "workbuddy_notice": "Packaged only; user explicitly chose self-publication; old directory and live site not modified",
+  "chatgpt_site": "not modified",
+  "updated_at": "2026-11-12T10:04:48Z"
+}

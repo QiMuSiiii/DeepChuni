@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-12-01T09:56:09.414Z",
+  "version": "v169",
+  "workerVersionId": "d13ae0ba-3e71-4a63-b1f8-168c535280ed",
+  "rollbackWorkerVersionId": "deaf5a25-60ec-483d-ae92-35a8257dbbea",
+  "sha256": "431b5838799b07aef4d1f1d021bb6d3dfed2139d4442e60412b775a92d3315a0",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "version": "v169",
+      "date": "2026-12-01",
+      "homeStatus": 200,
+      "qqBotStatus": 200,
+      "qqBotHasGamesDoc": true
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "version": "v169",
+      "date": "2026-12-01",
+      "homeStatus": 200,
+      "qqBotStatus": 200,
+      "qqBotHasGamesDoc": true
+    }
+  }
+}

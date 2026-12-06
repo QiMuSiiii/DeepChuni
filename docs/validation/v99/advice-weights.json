@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "opWeights": [
+    9.397058823529413,
+    3.132352941176471,
+    1.0441176470588236,
+    20.514705882352942
+  ],
+  "opFirstCounts": [
+    3279,
+    1101,
+    401,
+    7219
+  ],
+  "ratingExamples": [
+    {
+      "target": 1008000,
+      "key": "sss",
+      "goodFirst": 9280,
+      "draws": 12000
+    },
+    {
+      "target": 1006500,
+      "key": "ssp",
+      "goodFirst": 9280,
+      "draws": 12000
+    },
+    {
+      "target": 1009000,
+      "key": "sssp",
+      "goodFirst": 9280,
+      "draws": 12000
+    }
+  ],
+  "missingStatsNeutral": true,
+  "positiveGainPartitionRetained": true
+}

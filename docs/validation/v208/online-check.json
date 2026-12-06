@@ -1,0 +1,26 @@
+{
+  "version": "v208",
+  "checkedAt": "2026-12-04T06:54:33.249Z",
+  "providerVersionId": "a311d85e-832d-4a3a-aba2-acd042556601",
+  "rollbackVersionId": "b84a77e3-e43e-4744-8aca-afa38a6315a2",
+  "runtimeSha256": "6f335f9dbf2c42b19fdaa4adc9e67c959451a14a218593e7f129c2852395d3f7",
+  "databaseMigration": "none",
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "ms": 1455,
+      "version": "v208",
+      "appRevision": "2c5817d7013431ac",
+      "cssRevision": "2dd82d3b7c3f2636"
+    },
+    {
+      "url": "https://deepchuni.xyz/healthz",
+      "status": 200,
+      "ms": 1414,
+      "version": null,
+      "appRevision": null,
+      "cssRevision": null
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+/* The SSS score shares the warm champagne palette of the Platina nameplate. */
+body .scorevalue.score-sss{
+ background-image:linear-gradient(110deg,#f7cb85 0%,#fae2b8 18%,#fff2d6 36%,#fffde8 54%,#fffcf5 68%,#fae2b8 84%,#f7cb85 100%)!important;
+ -webkit-text-stroke:.45px #8b6c4399;text-shadow:0 1px 2px #70533238;
+}
+.detail-chart-head91{display:grid;grid-template-columns:92px minmax(0,1fr);gap:15px;align-items:center;margin:4px 0 18px}
+.detail-chart-head91>p{min-width:0;margin:0;overflow-wrap:anywhere}
+.detail-chart-head91 .detail-jacket91{width:92px;height:92px;object-fit:contain;border-radius:10px;box-shadow:0 3px 12px #654d7028;border:1px solid #c9bbd9;background:#fff9}
+.advice-order91{display:flex;align-items:end;gap:8px;max-width:100%;flex-wrap:wrap}
+.advice-order91>label{display:grid;gap:5px;min-width:140px}
+.advice-order91 select{max-width:100%;min-height:36px}
+#targetNotes91{display:flex;flex-wrap:wrap;align-items:end;gap:9px;margin:12px 0}
+#targetNotes91>label{display:grid;gap:5px;flex:1 1 160px}
+#targetNotes91 input{box-sizing:border-box;width:100%;min-width:0}
+#targetNotes91 input[readonly]{background:#f4ead2;color:#725d3b;border-color:#d4be88}
+#targetNotesHelp{flex:1 0 100%;overflow-wrap:anywhere;color:var(--art-deep,#6e537f)}
+.target-tolerance-wrap91{max-width:100%;overflow-x:auto;margin:12px 0}
+.target-tolerance91{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px;table-layout:fixed}
+.target-tolerance91 th,.target-tolerance91 td{padding:10px 5px;border-bottom:1px solid #cfc0dc66;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.target-tolerance91 th:first-child{width:30%;text-align:left}
+.target-tolerance91 th small{display:block;font-size:10px;font-weight:500;color:#826c91;margin-top:3px}
+.target-tolerance91 .is-target91{background:linear-gradient(110deg,#f9edb4aa,#e6d8f577);color:#59416e}
+.target-tolerance91 td{font-weight:800}
+.target-error91{color:#a0444a;font-weight:700}
+body #communityPage .sample-ranks{width:100%;max-width:none;box-sizing:border-box;flex:none}
+@media(max-width:480px){
+ .detail-chart-head91{grid-template-columns:76px minmax(0,1fr);gap:11px}
+ .detail-chart-head91 .detail-jacket91{width:76px;height:76px}
+ #recommendDialog .advice-order91{width:100%}
+ #recommendDialog .advice-order91>label{flex:1;min-width:0}
+ .target-tolerance91 th,.target-tolerance91 td{padding:8px 3px;font-size:11px}
+ .target-tolerance91 th small{font-size:10px}
+}

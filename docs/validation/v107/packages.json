@@ -1,0 +1,31 @@
+{
+  "version": "v107",
+  "privateValueScan": "PASS",
+  "historicalValidationMediaOmitted": true,
+  "existingFilesDeleted": false,
+  "databaseFilesExcluded": true,
+  "runtimeParity": "PASS",
+  "runtimeSHA256": "8bf03dff932eec237dd64c2b79e155d0ae8987d05ac431403c4b8e105a73bdca",
+  "artifacts": [
+    {
+      "file": "CHUNI_RECORD_v107_complete.zip",
+      "bytes": 193397734,
+      "sha256": "57a9ff8c2bc9f70bab3703770518c1b39c96a3347dbdbc860341afc47abb7b28"
+    },
+    {
+      "file": "CHUNI_RECORD_v107_cloudflare.zip",
+      "bytes": 48321947,
+      "sha256": "b0fd5d5319d5b0f5d8750bafef4933e529c70dd9c3e0a05ff331dcc14db4870d"
+    },
+    {
+      "file": "UPDATE_LOG_v107.md",
+      "bytes": 52427,
+      "sha256": "394814a0f2b2466df036253855ee34ebf67ceccd236fac964d4c5c875f6b6230"
+    },
+    {
+      "file": "HANDOVER_v107.md",
+      "bytes": 23229,
+      "sha256": "7481b7ae70eb580a641cf5718fcff73ec2271a0b5a3e03211947e52dfaf55100"
+    }
+  ]
+}

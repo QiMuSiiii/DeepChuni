@@ -1,0 +1,108 @@
+// Keep stable top query/options fold across profile, records, and op views on mobile;
+// keep desktop expanded in normal flow.
+let recordSettingsOpen88=false;
+const FOLD_QUERY_VIEWS88=new Set(['profile','records','op']);
+function isQueryFoldView88(){
+ return matchMedia('(max-width:760px)').matches&&FOLD_QUERY_VIEWS88.has(tab);
+}
+function restoreRecordControls88(){
+ const wantFold=isQueryFoldView88(),settings=$('#recordsOptions88');
+ const query=$('#constantTools'),rank=$('#rankingMode');
+ if(query&&rank&&!query.contains(rank))query.append(rank.closest('label'));
+ if(tab!=='records'){
+  const actions=$('#recordsTools .records-actions88'),filter=$('#mobileFilterBtn');
+  if(actions?.contains(filter))$('#filterPanel').before(filter);actions?.remove();
+  const csv=$('#exportBtn');if(csv&&settings?.contains(csv))($('#listHeader .listtools')||$('#listHeader')).append(csv);
+  const utility=$('#evolutionRecordTools');if(utility)utility.remove();
+ }
+ if(wantFold&&settings)return;
+ const actions=$('#recordsTools .records-actions88'),filter=$('#mobileFilterBtn');
+ if(actions?.contains(filter))$('#filterPanel').before(filter);actions?.remove();
+ if(!settings)return;recordSettingsOpen88=settings.open;
+ const scopeBar=$('#v105ScopeBar');
+ if(query)settings.before(query);
+ if(scopeBar&&query)query.after(scopeBar);
+ const csv=$('#exportBtn');if(csv&&settings.contains(csv))($('#listHeader .listtools')||$('#listHeader')).append(csv);
+ const utility=$('#evolutionRecordTools');if(utility&&settings.contains(utility))utility.remove();settings.remove();
+}
+function recordControls87(){
+ const inFoldViews=FOLD_QUERY_VIEWS88.has(tab),mobile=matchMedia('(max-width:760px)').matches;
+ if(tab==='records'){
+  const tools=$('#recordsTools');
+  if(tools){
+   const best=bestRecordsView();
+   if(best&&!$('#exportScoreSheet87')){const b=document.createElement('button');b.id='exportScoreSheet87';b.className='btn gold';b.textContent='导出分表';b.onclick=()=>openShareExport('b50');tools.append(b);}
+   const menu=$('#evolutionRecordTools .insight-tool-menu>div'),manual=$('#manualScoreButton');if(menu&&manual&&!menu.contains(manual))menu.append(manual);
+   tools.querySelector('.b50-scope-filter')?.remove();
+   const rank=$('#rankingMode')?.closest('label'),exportButton=$('#exportScoreSheet87'),isSelectionMode=best&&rankingMode==='selection';if(exportButton)exportButton.hidden=!best||isSelectionMode;
+   let levelButton=$('#exportLevelSheet99');if(!levelButton){levelButton=document.createElement('button');levelButton.id='exportLevelSheet99';levelButton.type='button';levelButton.className='btn';levelButton.textContent='分数列表';levelButton.onclick=()=>openShareExport('level');}
+   let constTableBtn=$('#exportConstantTable126');if(!constTableBtn){constTableBtn=document.createElement('button');constTableBtn.id='exportConstantTable126';constTableBtn.type='button';constTableBtn.className='btn';constTableBtn.textContent='导出定数表';constTableBtn.onclick=()=>openShareExport('const-table');}
+   let opReportBtn=$('#exportOpReportBtn151');if(!opReportBtn){opReportBtn=document.createElement('button');opReportBtn.id='exportOpReportBtn151';opReportBtn.type='button';opReportBtn.className='btn';opReportBtn.textContent='导出 OP 图';opReportBtn.title='导出我的 OP / 分类 OP 进度长图';opReportBtn.onclick=()=>openShareExport('op-report',{opMode:'overview',full:typeof playerOPSelected==='function'?!playerOPSelected():false});}
+   const menuLevel=best&&menu;if(menuLevel&&levelButton.parentElement!==menu)menu.append(levelButton);
+   if(menuLevel&&constTableBtn.parentElement!==menu)menu.append(constTableBtn);
+   if(menuLevel&&opReportBtn.parentElement!==menu)menu.append(opReportBtn);
+   let actions=tools.querySelector('.records-actions88');if(!actions){actions=document.createElement('div');actions.className='records-actions88';tools.append(actions);}
+   const desired=[],filter=$('#mobileFilterBtn');
+   if(rank){rank.className='records-scope88';rank.firstChild.textContent='分表 ';const select=rank.querySelector('select'),old=b50Selection?.bests?.length||0,fresh=b50Selection?.new_bests?.length||0,legacy=Number(constantVersion)<=22500;
+    const captions={official:legacy?'全部 B30 · '+old:'全部 B50 · '+(old+fresh),new20:'NEW 20 · '+fresh,old30:'OLD 30 · '+old,mixed30:'混合 B30',mixed50:'混合 B50',selection:'候补曲 · S10'};
+    for(const option of select.options){const text=captions[option.value]||option.textContent;if(option.textContent!==text)option.textContent=text;}desired.push(rank);
+   }
+   if(best&&typeof CONSTANT_VERSIONS_DESC!=='undefined'){
+    let verWrap=$('#b50ConstantVersionWrap114');
+    if(!verWrap){
+     verWrap=document.createElement('label');
+     verWrap.id='b50ConstantVersionWrap114';
+     verWrap.className='records-ver114';
+     const shortName=v=>v.version===24527?'中二2027':v.version===23026?'中二2026':v.version===22500?'LMNP':v.version===22000?'LUMINOUS':versionLabel(v);
+     verWrap.innerHTML='定数 <select id="b50ConstantVersion114" aria-label="B50 定数版本">'+(typeof constantVersionOptionsHtml216==='function'?constantVersionOptionsHtml216(constantVersion,shortName):CONSTANT_VERSIONS_DESC.map(v=>`<option value="${v.version}">${esc(shortName(v))}</option>`).join(''))+'</select>';
+     verWrap.querySelector('select').onchange=e=>{
+      const nextVer=Number(e.target.value);
+      if(!Number.isFinite(nextVer)||nextVer===Number(constantVersion))return;
+      constantVersion=nextVer;
+      if($('#constantVersion'))$('#constantVersion').value=String(nextVer);
+      if(typeof window.syncPureCnOff114==='function')window.syncPureCnOff114();
+      if(typeof saveCloudPreferences105==='function')saveCloudPreferences105();
+      changeQueryCatalog();
+     };
+    }
+    const verSel=verWrap.querySelector('select');
+    if(verSel&&verSel.value!==String(constantVersion))verSel.value=String(constantVersion);
+    desired.push(verWrap);
+   }
+   if(exportButton&&best&&!isSelectionMode)desired.push(exportButton);if(!menuLevel){desired.push(levelButton);desired.push(constTableBtn);desired.push(opReportBtn);}
+   if(actions.contains(filter))$('#filterPanel').before(filter);
+   if([...actions.children].some((el,i)=>el!==desired[i])||actions.children.length!==desired.length)actions.replaceChildren(...desired);
+   actions.classList.toggle('records-grade-actions99',!menuLevel);actions.classList.toggle('is-selection-mode151',isSelectionMode);actions.classList.remove('has-filter102');
+  }
+ }
+ if(mobile&&inFoldViews){
+  const query=$('#constantTools');if(!query)return;
+  let settings=$('#recordsOptions88');
+  if(!settings){
+   settings=document.createElement('details');
+   settings.id='recordsOptions88';
+   settings.open=recordSettingsOpen88;
+   const summary=document.createElement('summary'),content=document.createElement('div');
+   content.className='records-options-content88';
+   settings.append(summary,content);
+   query.before(settings);
+   settings.addEventListener('toggle',()=>{recordSettingsOpen88=settings.open;});
+  }
+  const summary=settings.querySelector('summary'),pureTxt=typeof pureCnOnly105!=='undefined'&&pureCnOnly105?' · 仅落雪/水鱼':'';
+  const regionLabel88=typeof regionDisplayLabel164==='function'?regionDisplayLabel164(libraryRegion):(libraryRegion==='cn'?'国服':libraryRegion==='jp_all'?'日服+删除曲':'日服');
+  const caption='设置 · '+regionLabel88+' · '+versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion))+pureTxt+(queryBusy?' · 读取中':queryError?' · 读取失败':'');
+  if(summary.textContent!==caption)summary.textContent=caption;
+  const content=settings.querySelector('.records-options-content88');
+  if(query.parentElement!==content)content.append(query);
+  const scopeBar=$('#v105ScopeBar');
+  if(scopeBar&&scopeBar.parentElement!==content)query.after(scopeBar);
+  if(tab==='records'){
+   const menu=$('#evolutionRecordTools .insight-tool-menu>div'),utility=$('#evolutionRecordTools'),csv=$('#exportBtn');
+   if(utility&&utility.parentElement!==content)content.append(utility);
+   if(menu&&csv&&csv.parentElement!==menu)menu.append(csv);
+  }
+ }
+}
+const renderBefore87=render;
+render=function(){restoreRecordControls88();const result=renderBefore87();recordControls87();return result;};
+if(typeof window!=='undefined'&&typeof window.matchMedia==='function')window.matchMedia('(max-width:760px)').addEventListener('change',()=>{if(FOLD_QUERY_VIEWS88.has(tab))render();});

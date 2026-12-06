@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "beforeCounts": {
+    "users": 115,
+    "sources": 114,
+    "samples": 16,
+    "sample_charts": 25649,
+    "feedbacks": 5,
+    "feedback_comments": 1,
+    "feedback_likes": 3
+  },
+  "afterCounts": {
+    "users": 115,
+    "sources": 114,
+    "samples": 16,
+    "sample_charts": 25649,
+    "feedbacks": 5,
+    "feedback_comments": 1,
+    "feedback_likes": 3
+  },
+  "countsUnchanged": true,
+  "originalUserCredentialsPreserved": true,
+  "originalSourceBindingsPreserved": true,
+  "noNewSchemaMigration": true,
+  "noDataReimport": true,
+  "noContentWrites": true,
+  "noImageWrites": true
+}

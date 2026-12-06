@@ -1,0 +1,11 @@
+# DeepChuni v140 交接
+
+2026-11-25。接续已补齐文档的 `v139`，完成全身立绘防断腿与无损视觉脊柱居中、CHUNITHM 官方角色故事 100% 全量精译补全、站点原创角色「大肥鹅（Whalpen）」专属 6 章原创故事及官方边界隔离、角色故事典藏弹窗移动端叠字修复，以及 OP 百分比、单曲排行榜 `SSS` 配色与工具箱双列紧凑布局精修，并已发布至生产环境（Cloudflare Worker Version `bfbbfaf2-bf59-419c-8e14-64e859e2fd84`，回滚版本 `0ce5c747-108f-4413-bd2a-26b9ecd0e1d5`，三端一致 SHA-256 `5edded08ebf9daaabab193382406005dcbe04b6e36bd661548d589612f34ac7e`，`appRevision: "0bfd7306b961dace"` / `cssRevision: "b34b7a5ef0b1f97d"` / `interfaceRevision: "84c2fe5501b80b9d"`，`125 / 125` 组回归测试通过，无 D1 迁移）：
+
+1. **【我的角色】全身立绘防断腿 + 无损视觉脊柱居中引擎（`alignFullBodyCharacter140`）**：修复 `.net-chara-stage137` 与 `.story-chara-artbox139` 隐式 Grid 行高撑破导致竖版全身图（如 `七海 あおい／夢の合わさる場所で` `900×1136`）底部脚部裁切及偏左问题；半透明白衬底解耦至 `::before`，前端基于纵向高密度脊柱核 `spineCenterX` 与上半身 Alpha 质心自动执行零裁切水平平移补偿（附 `sessionStorage` 持久缓存）。
+2. **CHUNITHM 官方角色故事 100% 全量精译补全（`223 → 404` 篇）**：补齐全部 181 篇缺失的独立官方故事（新增 1,596 话，源稿归档于 `docs/stories-supplement/`），覆盖 `七海 葵`（11 话，联动绑定 `七海 あおい／夢の合わさる場所で` 与情人节合卡）、`高砂 瑞穗`（11 话）、`蓝泽 奏雨`（8 话）、彩绿二三期（27 篇）、GUMIN（29 篇）、Genesis Of Destiny（27 篇）、Animalia（20 篇）、Metaverse / SEELISCH TACT / 特别收录及 80 项跨卡/异名/RPG 礼装映射。657 名官方角色中 620 名拥有完整中文故事（`label_id !== "99"` 缺口归 0），全量经 `env.ASSETS` 边缘静态分片按需加载。
+3. **站点虚构角色「大肥鹅（Whalpen）」原创《深海查分志》（与官方严格隔离）**：修复无 `gameId` 头像默认落入 `id: 0` 误匹配 SEGA 中二企鹅十周年档案页的 Bug；创作 6 章（3,705 字）原创故事（`docs/stories-supplement/deepchuni-original/whalpen.json`），署名 `作者：DeepChuni`，独立存于 `siteOriginals` 与 `/asset/chunithm-stories-deepchuni-original` 分片，明示「DeepChuni 站点原创虚构角色 · 非 CHUNITHM 官方角色」，不混入官方 11 大世界观与 657 名角色计数。
+4. **角色故事典藏弹窗（`#storyArchiveDialog139`）移动端修复**：章节头 `<header>` 改为 `<div>` 并加全局 `dialog header` 隔离，根除命中 `evolution.css` 裸 `header` 吸顶遮挡弹窗顶栏的叠字问题；升级 Flex Column 固定顶栏 + `#storyShellBody139` 独立滚动，修复 `.story-wv-rail139` 窄屏高度压缩。
+5. **视觉细节精修与工具链沉淀**：彻底清除全站 `.op-pct-tone128` 与 `.score-sss` 的 `-webkit-text-stroke` 空心棕边；单曲排行榜 `SSS` 升级为耀金→玫红→紫晶极光渐变配 `.lb-grade-pill139` 珠光微胶囊；`#toolboxDialog` 还原全视口紧凑 `2 列一行` 一屏展示全部 16 项工具；补齐 `v139` 遗留记录并完善 `docs/DEV_TOOLKIT.md`（接手后续开发前先执行 `npm run dx:doctor` 核查源码与预编译产物一致性）。
+
+[更新日志](UPDATE_LOG_v140.md) · [构建核验](docs/validation/v140/build-verification.json) · [线上验证](docs/validation/v140/online-check.json) · [测试记录](docs/validation/v140/test-results.json) · [开发工具箱](docs/DEV_TOOLKIT.md)

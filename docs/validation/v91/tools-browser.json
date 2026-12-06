@@ -1,0 +1,341 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "sorts": [
+    {
+      "kind": "rating",
+      "mode": "gain",
+      "dir": -1,
+      "first": "2838:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "gain",
+      "dir": 1,
+      "first": "2461:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "constant",
+      "dir": -1,
+      "first": "1086:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "constant",
+      "dir": 1,
+      "first": "2832:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "score",
+      "dir": -1,
+      "first": "2828:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "score",
+      "dir": 1,
+      "first": "2279:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "scoreGap",
+      "dir": 1,
+      "first": "2744:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "scoreGap",
+      "dir": -1,
+      "first": "2233:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "title",
+      "dir": 1,
+      "first": "2461:3",
+      "count": 20
+    },
+    {
+      "kind": "rating",
+      "mode": "title",
+      "dir": -1,
+      "first": "2606:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "gain",
+      "dir": -1,
+      "first": "1086:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "gain",
+      "dir": 1,
+      "first": "2246:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "constant",
+      "dir": -1,
+      "first": "1086:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "constant",
+      "dir": 1,
+      "first": "845:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "score",
+      "dir": -1,
+      "first": "2663:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "score",
+      "dir": 1,
+      "first": "2279:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "scoreGap",
+      "dir": 1,
+      "first": "2049:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "scoreGap",
+      "dir": -1,
+      "first": "1086:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "title",
+      "dir": 1,
+      "first": "487:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "title",
+      "dir": -1,
+      "first": "2486:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "opGap",
+      "dir": -1,
+      "first": "2648:3",
+      "count": 20
+    },
+    {
+      "kind": "op",
+      "mode": "opGap",
+      "dir": 1,
+      "first": "2663:3",
+      "count": 20
+    }
+  ],
+  "layouts": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "track": 264,
+      "grid": 264,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "track": 304,
+      "grid": 304,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "track": 334,
+      "grid": 334,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "track": 373.984375,
+      "grid": 373.984375,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "track": 228,
+      "grid": 228,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "track": 218.890625,
+      "grid": 218.890625,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "track": 264,
+      "grid": 264,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "track": 304,
+      "grid": 304,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "track": 334,
+      "grid": 334,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "track": 373.984375,
+      "grid": 373.984375,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "track": 228,
+      "grid": 228,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "track": 218.890625,
+      "grid": 218.890625,
+      "overflow": 0,
+      "segments": [
+        53.8462,
+        38.4615,
+        0,
+        7.69231
+      ]
+    }
+  ],
+  "errors": [],
+  "cover": {
+    "chart": "2838:3",
+    "src": "/jacket/2838?v=90",
+    "alt": "神鳴 曲绘"
+  },
+  "detailToCalculator": true,
+  "calculator": {
+    "selectedChartNotes": 960,
+    "manual": true,
+    "invalidInputs": true,
+    "legacyTargets": true,
+    "clearsStaleSelection": true
+  },
+  "publicSearch": {
+    "firstPinyinMs": 249,
+    "alias": "怒锤"
+  },
+  "champagne": {
+    "color": "linear-gradient(112deg, rgb(154, 99, 8) 0%, rgb(207, 140, 23) 24%, rgb(247, 203, 133) 48%, rgb(199, 125, 18) 72%, rgb(133, 77, 14) 100%)",
+    "position": "0.00753008",
+    "state": "running"
+  }
+}

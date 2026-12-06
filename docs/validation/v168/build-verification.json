@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v168",
+    "date": "2026-12-01",
+    "baseline": "v167",
+    "appRevision": "5ce1dae6b42cdd06",
+    "cssRevision": "5789dc129dcf2cf3",
+    "storyRevision": "5a1a3945a93bd16b",
+    "sdvxinRevision": "abb9fe4263fdd2a0",
+    "chartleRevision": "ec3e2448522e48d2",
+    "chartleCropsRevision": "89ad5b1ec628d9ea",
+    "trophyGuideRevision": "fccab992c6959cd7",
+    "songIntelRevision": "06fef34972da80fa",
+    "interfaceRevision": "837c3bf44e74b190"
+  },
+  "bytes": 51472553,
+  "runtimes": {
+    "worker/index.js": "b3a1d8650a66bf55edf5f29130a2402d0323f7c3a760d1b456d6d75918156111",
+    "dist/server/index.js": "b3a1d8650a66bf55edf5f29130a2402d0323f7c3a760d1b456d6d75918156111",
+    "deploy/standalone/app.mjs": "b3a1d8650a66bf55edf5f29130a2402d0323f7c3a760d1b456d6d75918156111"
+  },
+  "apiBuildMatches": true,
+  "scriptRevisionMatches": true,
+  "migrationsVerified": true,
+  "jacketParityCount": 1996,
+  "envContractVerified": true
+}

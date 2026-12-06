@@ -1,0 +1,13 @@
+{
+  "checkedAt": "2026-12-04T15:22:06.508Z",
+  "same": true,
+  "entryModules": {
+    "entry.mjs": true,
+    "workflow-entry.mjs": true
+  },
+  "downloadedBuildVersion": "v217",
+  "comparison": "Original Cloudflare app.mjs source after removing generated build metadata and static asset index",
+  "deployedAppSourceHash": "b7534f706c2d7ab816e7cf836976a929448bc17e746333a5a1af5dbbd3f364ee",
+  "localAppSourceHash": "b7534f706c2d7ab816e7cf836976a929448bc17e746333a5a1af5dbbd3f364ee",
+  "assetDifferences": []
+}

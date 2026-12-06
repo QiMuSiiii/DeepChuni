@@ -1,0 +1,15 @@
+import {jacketAssets90} from './jacket-assets90.mjs';
+import http from 'node:http';
+import {localDB} from './local-db.mjs';
+import {randomBytes} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+mkdirSync(new URL('../.openai/',import.meta.url),{recursive:true});
+const keyFile=new URL('../.openai/preview.key',import.meta.url);
+if(!process.env.DATA_KEY&&!existsSync(keyFile))writeFileSync(keyFile,randomBytes(32).toString('hex'),{mode:0o600});
+const env={ASSETS:jacketAssets90(new URL('../src/assets/jackets90/',import.meta.url)),DB:localDB(fileURLToPath(new URL('../.openai/preview.sqlite',import.meta.url))),DATA_KEY:process.env.DATA_KEY||readFileSync(keyFile,'utf8').trim(),LXNS_CATALOG_VERSION:process.env.LXNS_CATALOG_VERSION||'24000',PUBLIC_ORIGIN:process.env.PUBLIC_ORIGIN,LXNS_CLIENT_ID:process.env.LXNS_CLIENT_ID,LXNS_CLIENT_SECRET:process.env.LXNS_CLIENT_SECRET,LXNS_DEVELOPER_TOKEN:process.env.LXNS_DEVELOPER_TOKEN,FISH_CLIENT_ID:process.env.FISH_CLIENT_ID,FISH_CLIENT_SECRET:process.env.FISH_CLIENT_SECRET};
+await import('./compose.mjs');
+const {default:worker}=await import('../worker/index.js');
+const portIndex=process.argv.indexOf('--port');
+const port=Number(process.env.PORT||(portIndex>=0?process.argv[portIndex+1]:null)||5173);
+http.createServer(async(req,res)=>{try{if(req.url?.startsWith('/__qa/mobile')){const view=new URL(req.url,'http://preview.local'),width=Math.min(1440,Math.max(320,Number(view.searchParams.get('width'))||390)),height=Math.min(1200,Math.max(360,Number(view.searchParams.get('height'))||844));res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end('<!doctype html><html><head><meta charset="UTF-8"><title>手机布局验收</title></head><body style="margin:0;background:#ddd;display:flex;justify-content:center"><iframe title="手机预览" src="/" style="border:0;width:'+width+'px;height:'+height+'px;background:white"></iframe></body></html>');return;}const chunks=[];for await(const c of req)chunks.push(c);const init={method:req.method,headers:req.headers};if(!['GET','HEAD'].includes(req.method)){init.body=Buffer.concat(chunks);init.duplex='half'}const request=new Request('http://'+req.headers.host+req.url,init);const response=await worker.fetch(request,env, {waitUntil:p=>p.catch(()=>{})});const headers=new Headers(response.headers);if(headers.has('Set-Cookie'))headers.set('Set-Cookie',headers.get('Set-Cookie').replace('; Secure',''));res.writeHead(response.status,Object.fromEntries(headers));res.end(Buffer.from(await response.arrayBuffer()))}catch(e){res.writeHead(500);res.end('Preview error')}}).listen(port,'0.0.0.0',()=>console.log('Preview listening on '+port));

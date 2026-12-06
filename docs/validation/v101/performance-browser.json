@@ -1,0 +1,192 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "realQQDeviceTested": false,
+  "cases": [
+    {
+      "ua": "chrome",
+      "low": false,
+      "embedded": false,
+      "header": "none",
+      "tools": "none",
+      "nav": "none",
+      "visibility": "visible",
+      "will": 2,
+      "running": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "award-shine85",
+        "net-title-rainbow",
+        "ajc-pulse"
+      ],
+      "observer": {
+        "observed": 50,
+        "paused": 46,
+        "active": 4,
+        "suspended": false
+      },
+      "scoreActive": 0
+    },
+    {
+      "ua": "chrome",
+      "low": true,
+      "embedded": false,
+      "header": "none",
+      "tools": "none",
+      "nav": "none",
+      "visibility": "visible",
+      "will": 0,
+      "running": [],
+      "observer": {
+        "observed": 0,
+        "paused": 0,
+        "active": 0,
+        "suspended": true
+      },
+      "scoreActive": 0
+    },
+    {
+      "ua": "chrome",
+      "low": false,
+      "embedded": false,
+      "header": "none",
+      "tools": "none",
+      "nav": "none",
+      "visibility": "visible",
+      "will": 2,
+      "running": [
+        null,
+        null,
+        null,
+        null,
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "award-shine85",
+        "net-title-rainbow",
+        "ajc-pulse"
+      ],
+      "observer": {
+        "observed": 50,
+        "paused": 46,
+        "active": 4,
+        "suspended": false
+      },
+      "scoreActive": 0
+    },
+    {
+      "ua": "chrome",
+      "scroll": {
+        "height": 5918,
+        "header": 0,
+        "overflow": 0
+      }
+    },
+    {
+      "ua": "qq",
+      "low": false,
+      "embedded": true,
+      "header": "none",
+      "tools": "none",
+      "nav": "none",
+      "visibility": "visible",
+      "will": 2,
+      "running": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "award-shine85",
+        "net-title-rainbow",
+        "ajc-pulse"
+      ],
+      "observer": {
+        "observed": 50,
+        "paused": 46,
+        "active": 4,
+        "suspended": false
+      },
+      "scoreActive": 0
+    },
+    {
+      "ua": "qq",
+      "low": true,
+      "embedded": true,
+      "header": "none",
+      "tools": "none",
+      "nav": "none",
+      "visibility": "visible",
+      "will": 0,
+      "running": [],
+      "observer": {
+        "observed": 0,
+        "paused": 0,
+        "active": 0,
+        "suspended": true
+      },
+      "scoreActive": 0
+    },
+    {
+      "ua": "qq",
+      "low": false,
+      "embedded": true,
+      "header": "none",
+      "tools": "none",
+      "nav": "none",
+      "visibility": "visible",
+      "will": 2,
+      "running": [
+        null,
+        null,
+        null,
+        null,
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "prism-wash-gpu85",
+        "award-shine85",
+        "net-title-rainbow",
+        "ajc-pulse"
+      ],
+      "observer": {
+        "observed": 50,
+        "paused": 46,
+        "active": 4,
+        "suspended": false
+      },
+      "scoreActive": 0
+    },
+    {
+      "ua": "qq",
+      "scroll": {
+        "height": 5918,
+        "header": 0,
+        "overflow": 0
+      }
+    }
+  ],
+  "errors": []
+}

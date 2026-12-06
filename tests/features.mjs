@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
+const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8'),domain=await readFile(new URL('../src/domain.js',import.meta.url),'utf8'),features=await readFile(new URL('../src/features.js',import.meta.url),'utf8');
+const nodes=new Map([['#minConstant',{value:''}],['#maxConstant',{value:''}]]);
+const c=vm.createContext({console,localStorage:{getItem:()=>null},document:{querySelector:s=>nodes.get(s)||null,querySelectorAll:()=>[]},setTimeout,clearTimeout});
+vm.runInContext(domain+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+features.replace(/\ninit\(\);\s*$/,''),c);
+const run=s=>vm.runInContext(s,c);
+const records=[];for(let i=0;i<55;i++)records.push({id:i,level_index:i===0?2:3,score:1009000,rating:18-i*.01,played:true,constant:15,version:i<32?23000:24000});c.fixture=records;
+assert.equal(run('bestSelection(fixture,null,24000).bests.length'),30);assert.equal(run('bestSelection(fixture,null,24000).new_bests.length'),20);
+assert.equal(run('bestSelection(fixture,null,24000).bests[0].level_index'),2,'Expert must remain in complete B50');
+assert.equal(run('fixture.filter(r=>r.level_index===3).filter(r=>new Set([...bestSelection(fixture,null,24000).bests,...bestSelection(fixture,null,24000).new_bests].map(key)).has(key(r))).length'),49,'49/50 issue reproduced by structural filtering');
+assert.equal(run('[...bestSelection(fixture,null,24000).bests,...bestSelection(fixture,null,24000).new_bests].length'),50);
+assert.equal(run('scoreToReach(14,16.15)'),1009000);assert.equal(run('scoreToReach(14,16.16)'),null);assert.equal(run('scoreToReach(14,85,"op","alljustice")'),1010000);assert.equal(run('scoreToReach(14,86,"op")'),null);
+for(const score of [900000,975000,990000,1000000,1005000,1007500,1009000]){c.target=run(`rating(14,${score})`);assert.equal(run('scoreToReach(14,target)'),score)}
+c.trophy={required:[{difficulties:[0,1,2,3],rank:'s',songs:[{id:1,title:'Fixture'}]}]};c.trophyRows=[0,1,2,3].map(d=>({id:1,level_index:d,score:975000,played:true}));assert.equal(run('trophyProgress(trophy,trophyRows).achieved'),true);assert.equal(run('trophyProgress(trophy,trophyRows.slice(1)).achieved'),false,'No green means title is incomplete');c.trophy.required[0].full_combo='alljustice';assert.equal(run('trophyProgress(trophy,trophyRows).achieved'),false);for(const r of c.trophyRows)r.full_combo='alljustice';assert.equal(run('trophyProgress(trophy,trophyRows).achieved'),true);
+c.catalogA={songs:[{id:1,title:'T',difficulties:[{difficulty:3,level_value:14.5,level:'14+'}]}]};c.catalogB={songs:[{id:1,title:'T',difficulties:[{difficulty:3,level_value:14.7,level:'14+'}]}]};c.comparisonScores=[{id:1,level_index:3,score:1009000}];const compared=run('constantComparison(catalogA,catalogB,comparisonScores)');assert.equal(compared.length,1);assert.ok(Math.abs(compared[0].ratingAfter-compared[0].ratingBefore-.2)<1e-8);assert.equal(compared[0].score,1009000);
+run("pinyinData={1:['nu chui','nc']};aliasIndex.set(1,['怒槌']);searchIndex.clear()");assert.equal(run("searchMatch({id:1,title:'怒槌',artist:''},'nuchui')"),true);assert.equal(run("searchMatch({id:1,title:'怒槌',artist:''},'nc')"),true);
+run('catalog={versions:[{version:10000},{version:24000}],songs:[]};charts=fixture.map(r=>({...r,maxOp:(r.constant+3)*5,jacket:r.id}));current={scores:fixture,bests:{bests:fixture.slice(0,30),new_bests:fixture.slice(32,52),selections:[]}};current.bests.bests[0]={id:9999,level_index:2,score:1009000,rating:17,song_name:"Unmatched"};setRows()');assert.equal(run('rows.filter(r=>bestKeys.has(key(r))).length'),50);assert.equal(run('rows.find(r=>r.id===9999).unmatched'),true);
+console.log('Passed: complete B50 across difficulties, B30/N20 separation, unmatched official records, Rating/OP target boundaries, complete trophy difficulty requirements, same-score version comparison and pinyin/alias search.');

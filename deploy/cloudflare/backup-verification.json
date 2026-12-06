@@ -1,0 +1,23 @@
+{
+  "integrity": "ok",
+  "counts": {
+    "local_migrations": 4,
+    "users": 66,
+    "sessions": 85,
+    "sources": 61,
+    "oauth_states": 0,
+    "auth_attempts": 71,
+    "samples": 11,
+    "sample_charts": 17957,
+    "identities": 0,
+    "feedbacks": 1
+  },
+  "appMatchesV71": true,
+  "keyFormatValid": true,
+  "sourceHashes": {
+    "data/chuni.sqlite": "a5fde8116d2203cebbabc9eb3a66629c88513c38c5b6bfd46840143c90e439e9",
+    "app/app.mjs": "ca80a1362c984c50c9da669c23aff265eac79c09b17f4b5451dee06b8bacb7e2",
+    "app/admin.mjs": "967a6de4cec3f60beba5d896f9d4f3289964785dc8b879d381b788dbd421749b",
+    "app/server.mjs": "d3dc4cf39d4327809777b8dfc0f8a13c56534b1a21f04618fc21e532e6df547b"
+  }
+}

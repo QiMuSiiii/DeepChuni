@@ -1,0 +1,143 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v109",
+    "date": "2026-11-21",
+    "baseline": "CHUNI_RECORD_v107_complete.zip",
+    "appRevision": "d78d145610781be7",
+    "cssRevision": "5d05b20e89a97837",
+    "interfaceRevision": "9b2b1fff0fb8282c"
+  },
+  "checkedAt": "2026-11-20T20:17:33.533Z",
+  "assets": {
+    "home": 200,
+    "script": 200,
+    "css": 200,
+    "health": 200
+  },
+  "statistics": [
+    {
+      "range": "initial",
+      "version": 24000,
+      "samples": 296,
+      "charts": 5563,
+      "bytes": 334069,
+      "seconds": 1.879298
+    },
+    {
+      "range": "repeat",
+      "version": 24000,
+      "samples": 296,
+      "charts": 5563,
+      "bytes": 334069,
+      "seconds": 0.59075
+    },
+    {
+      "range": "narrower",
+      "version": 24000,
+      "samples": 116,
+      "charts": 3152,
+      "bytes": 186460,
+      "seconds": 0.75106
+    },
+    {
+      "range": "narrower-repeat",
+      "version": 24000,
+      "samples": 116,
+      "charts": 3152,
+      "bytes": 186460,
+      "seconds": 0.459637
+    }
+  ],
+  "leaderboards": {
+    "op": {
+      "rows": 100,
+      "seconds": 0.431836,
+      "cacheHit": "build"
+    },
+    "rating": {
+      "rows": 100,
+      "seconds": 0.283598,
+      "cacheHit": "build"
+    },
+    "song": {
+      "rows": 100,
+      "seconds": 0.441948,
+      "cacheHit": "build"
+    }
+  },
+  "legacyStatistics": {
+    "bytes": 1116950,
+    "seconds": 0.385971,
+    "charts": 5563
+  },
+  "before": {
+    "version": "v107.24",
+    "request": "/api/community?version=24500&ratingMin=16.5&ratingMax=17.7",
+    "bytes": 1038894,
+    "seconds": 1.830177
+  },
+  "chuniSupport": {
+    "charts": 304,
+    "deepChuniConstants": 0,
+    "catalogConstantReplacements": 431,
+    "liveUnconfirmedChart": {
+      "songId": 2887,
+      "difficulty": 2,
+      "constant": 11.9,
+      "constantSource": "deepchuni"
+    }
+  },
+  "trophyInventoryUnauthorizedStatus": 401,
+  "browser": [
+    {
+      "width": 390,
+      "opMotion": true,
+      "levelGroup": true,
+      "leaderboard": true,
+      "ratingRangeUpdated": true,
+      "horizontalOverflow": 0,
+      "pageErrors": 0
+    },
+    {
+      "width": 1440,
+      "opMotion": true,
+      "levelGroup": true,
+      "leaderboard": true,
+      "ratingRangeUpdated": true,
+      "horizontalOverflow": 0,
+      "pageErrors": 0
+    }
+  ],
+  "productionWorkerVersion": "6db27de2-4818-4e40-a576-5f64c60db80e",
+  "database": {
+    "before": {
+      "users": 453,
+      "sources": 431,
+      "samples": 416
+    },
+    "after": {
+      "users": 453,
+      "sources": 431,
+      "samples": 416
+    },
+    "migrations": [
+      "deploy/cloudflare/migrations/0011_leaderboard_privacy.sql",
+      "deploy/cloudflare/migrations/0012_v109_stats_trophies.sql"
+    ],
+    "normalizedSources": 2,
+    "remainingNonCnSyncSources": 0,
+    "restorableBookmark": "0000041f-00000000-00005129-1502b2a6027dd8bcd9adfb22f0fcbf90",
+    "cachedCommunityCohorts": 2,
+    "cachePayloadBytes": [
+      186109,
+      333718
+    ]
+  },
+  "r2": {
+    "binding": "SOCIAL_IMAGES",
+    "bucket": "deepchuni-social-images",
+    "confirmedInDeployment": true
+  },
+  "testGroupsPassed": 108
+}

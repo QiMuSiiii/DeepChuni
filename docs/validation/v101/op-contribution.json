@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "checks": [
+    "Lv11 MAS excluded when actual contributing ULT is outside level",
+    "MAS inversion remains counted",
+    "AJ/FC/rank/AJC use contributing chart only",
+    "unplayed and ties choose one representative",
+    "independent theoretical maximum",
+    "locked exclusion and total-mode preservation"
+  ]
+}

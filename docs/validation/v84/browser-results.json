@@ -1,0 +1,82 @@
+{
+  "widths": [
+    {
+      "width": 320,
+      "geometry": {
+        "page": 320,
+        "width": 320,
+        "bar": 294,
+        "client": 294
+      },
+      "cache": {
+        "same": true,
+        "invalidated": true,
+        "updated": 1000000,
+        "parity": true
+      }
+    },
+    {
+      "width": 390,
+      "geometry": {
+        "page": 390,
+        "width": 390,
+        "bar": 364,
+        "client": 364
+      },
+      "cache": {
+        "same": true,
+        "invalidated": true,
+        "updated": 1000000,
+        "parity": true
+      }
+    },
+    {
+      "width": 430,
+      "geometry": {
+        "page": 430,
+        "width": 430,
+        "bar": 404,
+        "client": 404
+      },
+      "cache": {
+        "same": true,
+        "invalidated": true,
+        "updated": 1000000,
+        "parity": true
+      }
+    },
+    {
+      "width": 768,
+      "geometry": {
+        "page": 768,
+        "width": 768,
+        "bar": 526,
+        "client": 526
+      },
+      "cache": {
+        "same": true,
+        "invalidated": true,
+        "updated": 1000000,
+        "parity": true
+      }
+    },
+    {
+      "width": 1440,
+      "geometry": {
+        "page": 1440,
+        "width": 1440,
+        "bar": 1138,
+        "client": 1138
+      },
+      "cache": {
+        "same": true,
+        "invalidated": true,
+        "updated": 1000000,
+        "parity": true
+      }
+    }
+  ],
+  "errors": [],
+  "fixtureOnly": true,
+  "status": "PASS"
+}

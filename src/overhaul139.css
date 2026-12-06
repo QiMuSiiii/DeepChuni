@@ -1,0 +1,2027 @@
+/* ============================================================================
+   DeepChuni v139 · System-Wide Arcade Visual Overhaul, Theme Harmony (XVX & PL),
+   Centered Enlarged Full-Body Character Stage, B50 Simulator & Story Archive
+   ============================================================================ */
+
+/* --- 1. X-VERSE-X & PARADISE LOST Palette Harmony --- */
+html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"]) {
+  --ds-ink: #142038;
+  --ds-ink-2: #3d5070;
+  --ds-ink-muted: #627494;
+  --ds-accent: #4f46e5;
+  --ds-accent-2: #0ea5e9;
+  --ds-accent-soft: rgba(79, 70, 229, 0.09);
+  --ds-accent-ring: rgba(14, 165, 233, 0.40);
+  --ds-l1-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(241, 249, 255, 0.87) 54%, rgba(244, 244, 255, 0.89) 100%);
+  --ds-l2-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(246, 251, 255, 0.94) 100%);
+  --ds-l3-bg: rgba(255, 255, 255, 0.95);
+  --ds-l3-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(243, 249, 255, 0.93) 100%);
+  --ds-border-1: rgba(96, 132, 214, 0.28);
+  --ds-border-2: rgba(114, 146, 218, 0.22);
+  --ds-border-ctrl: rgba(96, 132, 214, 0.34);
+  --ds-shadow-1: 0 12px 32px -12px rgba(20, 36, 82, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --ds-shadow-2: 0 4px 14px -4px rgba(20, 36, 82, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  --ds-prism-line: linear-gradient(90deg, #06b6d4 0%, #4f46e5 52%, #8b5cf6 100%);
+  --art-deep: #142038;
+  --ink: #142038;
+  --muted: #5b6d8c;
+}
+
+html:root body[data-art-theme="paradiselost"] {
+  --ds-ink: #f0f9f8;
+  --ds-ink-2: #c2dce2;
+  --ds-ink-muted: #93b4c2;
+  --ds-accent: #2dd4bf;
+  --ds-accent-2: #a78bfa;
+  --ds-accent-soft: rgba(45, 212, 191, 0.14);
+  --ds-accent-ring: rgba(45, 212, 191, 0.48);
+  --ds-l1-bg: linear-gradient(155deg, rgba(15, 22, 35, 0.92) 0%, rgba(12, 18, 29, 0.91) 56%, rgba(21, 19, 36, 0.92) 100%);
+  --ds-l2-bg: linear-gradient(180deg, rgba(23, 32, 48, 0.94) 0%, rgba(17, 24, 37, 0.93) 100%);
+  --ds-l3-bg: rgba(28, 39, 57, 0.95);
+  --ds-l3-grad: linear-gradient(180deg, rgba(35, 47, 67, 0.96) 0%, rgba(24, 33, 48, 0.96) 100%);
+  --ds-l3-hover: linear-gradient(180deg, rgba(44, 58, 80, 0.98) 0%, rgba(30, 41, 59, 0.98) 100%);
+  --ds-border-1: rgba(45, 212, 191, 0.32);
+  --ds-border-2: rgba(104, 152, 180, 0.24);
+  --ds-border-ctrl: rgba(68, 198, 180, 0.38);
+  --art-deep: #f0f9f8;
+  --ink: #f0f9f8;
+  --muted: #9bb8c5;
+}
+
+.op-mode-annotation {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+  line-height: 1.45;
+}
+.op-mode-tip {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ds-ink-muted);
+  margin-top: 2px;
+}
+
+/* Remove mobile 3D mailbox emoji pseudo-element on #siteFeedbackBtn */
+@media (max-width: 600px) {
+  html:root body #siteFeedbackBtn {
+    font-size: 11.5px !important;
+    font-weight: 750 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: 32px !important;
+    padding: 0 9px !important;
+    white-space: nowrap !important;
+  }
+  html:root body #siteFeedbackBtn::before {
+    content: none !important;
+    display: none !important;
+  }
+}
+
+/* Calculator dropdown difficulty badges (replaces dark inline COLORS[4] #272530) */
+.calc-song-empty139 {
+  padding: 14px;
+  color: var(--ds-ink-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.calc-diff-tag139 {
+  font-weight: 800;
+  font-size: 12px;
+}
+.calc-diff-tag139.diff-0 { color: #059669; }
+.calc-diff-tag139.diff-1 { color: #d97706; }
+.calc-diff-tag139.diff-2 { color: #e11d48; }
+.calc-diff-tag139.diff-3 { color: #7c3aed; }
+.calc-diff-tag139.diff-4 { color: #334155; }
+html:root body[data-art-theme="paradiselost"] .calc-diff-tag139.diff-0 { color: #34d399 !important; }
+html:root body[data-art-theme="paradiselost"] .calc-diff-tag139.diff-1 { color: #fbbf24 !important; }
+html:root body[data-art-theme="paradiselost"] .calc-diff-tag139.diff-2 { color: #fb7185 !important; }
+html:root body[data-art-theme="paradiselost"] .calc-diff-tag139.diff-3 { color: #e9d5ff !important; }
+html:root body[data-art-theme="paradiselost"] .calc-diff-tag139.diff-4 { color: #cbd5e1 !important; }
+
+/* --- 2. Complete PARADISE LOST Contrast & White-Slab Elimination --- */
+
+/* 2a. Purple Rating Tone & Purple Tier Labels: luminous lavender on dark surfaces, crisp dark plum on light metallic boards */
+html:root body[data-art-theme="paradiselost"] .rating-tone.rating-purple {
+  color: #e9d5ff !important;
+  -webkit-text-fill-color: #e9d5ff !important;
+  text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36) !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow, .board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
+  color: #581c87 !important;
+  -webkit-text-fill-color: #581c87 !important;
+  text-shadow: none !important;
+}
+html:root body[data-art-theme="paradiselost"] .rating-label-purple {
+  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 55%, #c4b5fd 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-label-purple {
+  background: none !important;
+  color: #581c87 !important;
+  -webkit-text-fill-color: #581c87 !important;
+}
+
+/* 2b. #opLocksDialog Dark Theme & Contrast Fix */
+html:root body[data-art-theme="paradiselost"] #opLocksDialog {
+  background: #101724 !important;
+  border-color: rgba(45, 212, 191, 0.34) !important;
+  color: #eef7f6 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog :is(.oplock-head108, .oplock-foot108) {
+  background: rgba(16, 24, 38, 0.96) !important;
+  border-color: rgba(100, 150, 178, 0.24) !important;
+  color: #eef7f6 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-kpi108,
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-card108,
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-empty108 {
+  background: rgba(22, 31, 47, 0.94) !important;
+  border-color: rgba(100, 150, 178, 0.26) !important;
+  color: #eef7f6 !important;
+  box-shadow: none !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-card108.is-song-locked {
+  background: rgba(34, 28, 54, 0.92) !important;
+  border-color: rgba(167, 139, 250, 0.48) !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog :is(.oplock-head-title108 h2, .oplock-song-title108, #opLockPreview b) {
+  color: #f0f9f8 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog #opLockPreview strong {
+  color: #5eead4 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog :is(.oplock-tip108, .oplock-count108, .oplock-status108, .oplock-song-sub108, .oplock-kpi-main108 small, .oplock-max108) {
+  color: #a8c5d0 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog :is(.oplock-pill108, .oplock-stat-chip108) {
+  background: rgba(45, 212, 191, 0.14) !important;
+  border-color: rgba(45, 212, 191, 0.36) !important;
+  color: #5eead4 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-stat-chip108.is-accent {
+  background: rgba(167, 139, 250, 0.18) !important;
+  border-color: rgba(167, 139, 250, 0.44) !important;
+  color: #e9d5ff !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog #opLockSearch {
+  background: rgba(14, 21, 33, 0.95) !important;
+  border-color: rgba(68, 198, 180, 0.38) !important;
+  color: #f0f9f8 !important;
+  padding-left: 12px !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-whole-toggle108 {
+  background: rgba(30, 41, 59, 0.94) !important;
+  border-color: rgba(100, 150, 178, 0.34) !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-whole-toggle108 span {
+  color: #e2eef2 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-whole-toggle108.is-checked {
+  background: rgba(88, 28, 135, 0.48) !important;
+  border-color: rgba(192, 132, 252, 0.62) !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-whole-toggle108.is-checked span {
+  color: #f3e8ff !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-diff-chip108 {
+  background: rgba(28, 39, 57, 0.95) !important;
+  border-color: rgba(100, 150, 178, 0.32) !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-diff-chip108 .oplock-diff-name108,
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-diff-chip108 span {
+  color: #eef7f6 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-diff-chip108.is-locked {
+  background: rgba(76, 29, 149, 0.45) !important;
+  border-color: rgba(192, 132, 252, 0.58) !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog .oplock-tabs108 em {
+  background: rgba(45, 212, 191, 0.20) !important;
+  color: #5eead4 !important;
+}
+html:root body[data-art-theme="paradiselost"] #opLocksDialog #saveOPLocks {
+  background: var(--ds-gold-bg) !important;
+  color: var(--ds-gold-ink) !important;
+  border-color: var(--ds-gold-border) !important;
+}
+#opLocksDialog #opLockSearch {
+  padding-left: 12px !important;
+}
+
+/* 2c. Modals, Cards, Tables & Badges in PARADISE LOST */
+html:root body[data-art-theme="paradiselost"] :is(
+  .todo-summary-head107,
+  .todo-add-bar107,
+  .todo-card107,
+  .course-summary-bar107,
+  .course-card105,
+  .course-track105,
+  .rnd-drawer107,
+  .rnd-card107,
+  .impact-kpi-box107,
+  .growth-kpi107,
+  .growth-chart107,
+  .growth-snap-row107,
+  .growth-empty-card107,
+  .cs-dist-card108,
+  .v105-kpi,
+  .v105-row,
+  .v105-toolbar
+) {
+  background: var(--ds-l2-bg) !important;
+  border-color: var(--ds-border-2) !important;
+  color: var(--ds-ink) !important;
+  box-shadow: var(--ds-shadow-2) !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(
+  .course-rule-line107,
+  .course-summary-tip107,
+  .todo-metrics-line107,
+  .growth-chart-axis107 small,
+  .growth-snap-metrics107 small,
+  .cs-result-head108,
+  .cs-dist-row108
+) {
+  color: var(--ds-ink-2) !important;
+}
+html:root body[data-art-theme="paradiselost"] .course-track-idx107 {
+  background: rgba(167, 139, 250, 0.20) !important;
+  color: #e9d5ff !important;
+  border-color: rgba(167, 139, 250, 0.40) !important;
+}
+html:root body[data-art-theme="paradiselost"] .todo-gain-pill107 {
+  background: rgba(45, 212, 191, 0.16) !important;
+  color: #5eead4 !important;
+  border-color: rgba(45, 212, 191, 0.36) !important;
+}
+html:root body[data-art-theme="paradiselost"] .todo-gain-pill107.is-op {
+  background: rgba(167, 139, 250, 0.20) !important;
+  color: #e9d5ff !important;
+  border-color: rgba(167, 139, 250, 0.42) !important;
+}
+html:root body[data-art-theme="paradiselost"] .advice-lamp-badge127.is-aj {
+  background: rgba(168, 85, 247, 0.22) !important;
+  color: #f3e8ff !important;
+  border-color: rgba(192, 132, 252, 0.48) !important;
+}
+html:root body[data-art-theme="paradiselost"] .advice-lamp-badge127.is-fc {
+  background: rgba(245, 158, 11, 0.20) !important;
+  color: #fde68a !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+}
+html:root body[data-art-theme="paradiselost"] .advice-lamp-badge127:is(.is-none, .is-unplayed) {
+  background: rgba(148, 163, 184, 0.16) !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(.cs-dist-card108 h4, .cs-band-table108 th) {
+  color: #5eead4 !important;
+}
+html:root body[data-art-theme="paradiselost"] .cs-band-table108 td {
+  color: #e2eef2 !important;
+  border-color: rgba(100, 150, 178, 0.20) !important;
+}
+html:root body[data-art-theme="paradiselost"] .cs-band-table108 tr.is-active108 td,
+html:root body[data-art-theme="paradiselost"] .cs-me108 {
+  background: rgba(45, 212, 191, 0.16) !important;
+  color: #6dfbd0 !important;
+}
+html:root body[data-art-theme="paradiselost"] #leaderboardSettings {
+  --ranking-choice-accent: #2dd4bf;
+  --ranking-choice-highlight: rgba(45, 212, 191, 0.18);
+  background: #101724 !important;
+  color: #eef7f6 !important;
+}
+html:root body[data-art-theme="paradiselost"] #leaderboardSettings :is(.leaderboard-mode-options label, .leaderboard-anon-settings) {
+  background: rgba(24, 34, 52, 0.94) !important;
+  border-color: rgba(68, 198, 180, 0.32) !important;
+  color: #eef7f6 !important;
+}
+html:root body[data-art-theme="paradiselost"] #leaderboardSettings .leaderboard-mode-options label:has(input:checked) {
+  background: rgba(20, 56, 52, 0.92) !important;
+  border-color: #2dd4bf !important;
+  color: #6dfbd0 !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(.pure-cn-btn105, .merge-control105 select, #recordsOptions88 #constantTools > label) {
+  color: #e2eef2 !important;
+}
+html:root body[data-art-theme="paradiselost"] .community-status-pill {
+  background: rgba(22, 32, 48, 0.92) !important;
+  border-color: rgba(100, 150, 178, 0.30) !important;
+  color: #e2eef2 !important;
+}
+html:root body[data-art-theme="paradiselost"] .community-status-pill.status-success {
+  border-color: rgba(45, 212, 191, 0.42) !important;
+}
+html:root body[data-art-theme="paradiselost"] .community-status-pill #communityHelpBind {
+  color: #fda4af !important;
+}
+
+/* --- 3. 【我的角色】Centered, Enlarged Full-Body Stage + Lore Preview --- */
+.net-chara-grid137:not(.is-single138) {
+  grid-template-columns: repeat(auto-fill, minmax(188px, 1fr)) !important;
+  gap: 12px !important;
+}
+.net-chara-grid137:not(.is-single138) .net-chara-stage137 {
+  padding: 4.8% !important;
+}
+
+/* Centered & Dramatically Enlarged Single-Character Full-Body Stage */
+html:root body .net-chara-grid137.is-single138 {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  margin: 12px auto 0 !important;
+}
+html:root body .net-chara-grid137.is-single138 .net-chara-card137 {
+  width: min(100%, 396px) !important;
+  max-width: 396px !important;
+  flex: 0 1 396px !important;
+  margin-inline: auto !important;
+  padding: 11px !important;
+  gap: 8px !important;
+  border-radius: 16px !important;
+}
+html:root body .net-chara-grid137.is-single138 .net-chara-stage137 {
+  aspect-ratio: 1 / 1 !important;
+  padding: 4% !important;
+  border-radius: 12px !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+html:root body .net-chara-grid137.is-single138 .net-chara-stage137::before {
+  inset: 4%;
+  border-radius: 7px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.88) 0%, rgba(244, 248, 255, 0.72) 100%);
+}
+html:root body .net-chara-grid137.is-single138 .net-chara-img137 {
+  position: relative;
+  z-index: 1;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  background: transparent !important;
+}
+html:root body .net-chara-grid137.is-single138 .net-chara-name137 {
+  font-size: 15px !important;
+}
+html:root body .net-chara-grid137.is-single138 .net-rank-val137 {
+  font-size: 19px !important;
+}
+
+.net-chara-equip-tag137.is-preview139 {
+  background: linear-gradient(135deg, #4f46e5, #0ea5e9) !important;
+}
+.net-chara-card-btns139 {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+html:root body .net-chara-story-btn139 {
+  appearance: none;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(14, 165, 233, 0.42);
+  background: rgba(240, 249, 255, 0.96);
+  color: #0369a1 !important;
+  font-size: 10px;
+  font-weight: 850;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html:root body .net-chara-story-btn139:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+/* Inline Worldview & Story Preview Card beneath Single Hero Stage */
+.net-chara-lore-wrap139 {
+  max-width: 680px;
+  margin: 14px auto 0;
+}
+.net-chara-lore-card139 {
+  padding: 15px 18px;
+  border-radius: 15px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-1);
+  box-shadow: var(--ds-shadow-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.net-chara-lore-body139 {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.net-chara-lore-tags139 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.net-chara-lore-tag139 {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 850;
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-accent-ring);
+  color: var(--ds-accent);
+}
+.net-chara-lore-chap139,
+.net-chara-lore-ep139 {
+  font-size: 11px;
+  font-weight: 750;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ds-l3-bg);
+  border: 1px solid var(--ds-border-2);
+  color: var(--ds-ink-2);
+}
+.net-chara-lore-card139 h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ds-ink);
+}
+.net-chara-lore-card139 h4 small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ds-ink-muted);
+  margin-left: 4px;
+}
+.net-chara-lore-quote139 {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--ds-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--ds-l3-bg);
+  font-size: 12.5px;
+  color: var(--ds-ink-2);
+  line-height: 1.5;
+}
+.net-chara-lore-desc139 {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ds-ink-2);
+}
+.net-chara-lore-meta139 {
+  display: flex;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+}
+.net-chara-lore-meta139 b {
+  color: var(--ds-ink-2);
+}
+.net-chara-lore-actions139 {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+  .net-chara-grid137:not(.is-single138) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  html:root body .net-chara-grid137.is-single138 .net-chara-card137 {
+    width: min(100%, 342px) !important;
+    max-width: 342px !important;
+    flex-basis: 342px !important;
+    padding: 10px !important;
+  }
+  .net-chara-foot137 {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
+/* --- 4. B50 What-If Simulator (#b50SandboxDialog105) Arcade Telemetry Overhaul --- */
+#b50SandboxDialog105 {
+  width: min(880px, calc(100vw - 24px)) !important;
+}
+.sb-console139 {
+  display: grid;
+  gap: 12px;
+}
+.sb-kpis139 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.sb-kpis139 .v105-kpi {
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: var(--ds-l2-bg) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  display: grid;
+  gap: 2px;
+}
+.sb-kpis139 .sb-kpi-target139 {
+  border-color: var(--ds-accent-ring) !important;
+  background: linear-gradient(160deg, var(--ds-accent-soft), transparent 85%), var(--ds-l2-bg) !important;
+}
+.sb-kpis139 .v105-kpi small {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: var(--ds-ink-muted) !important;
+}
+.sb-kpis139 .v105-kpi b {
+  font-size: 21px !important;
+  font-weight: 900 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.sb-kpis139 .v105-kpi span {
+  font-size: 11px !important;
+  color: var(--ds-ink-2) !important;
+  font-variant-numeric: tabular-nums;
+}
+.sb-toolbar139 {
+  display: grid !important;
+  grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.35fr) auto !important;
+  gap: 8px !important;
+  align-items: center !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: var(--ds-l2-bg) !important;
+  border: 1px solid var(--ds-border-2) !important;
+}
+.sb-toolbar139 :is(#sbSearch105, #sbPick105) {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  margin: 0 !important;
+}
+.sb-toolbar-btns139 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sb-list139 {
+  display: grid !important;
+  gap: 8px !important;
+}
+.sb-card139 {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 52px minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 10px 12px 10px 15px !important;
+  border-radius: 13px !important;
+  background: var(--ds-l2-bg) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  overflow: hidden;
+}
+.sb-card139::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: #8b5cf6;
+}
+.sb-card139.diff-accent-0::before { background: #10b981; }
+.sb-card139.diff-accent-1::before { background: #f59e0b; }
+.sb-card139.diff-accent-2::before { background: #f43f5e; }
+.sb-card139.diff-accent-3::before { background: #8b5cf6; }
+.sb-card139.diff-accent-4::before { background: #475569; }
+.sb-jacket139 {
+  width: 52px;
+  height: 52px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1px solid var(--ds-border-2);
+}
+.sb-meta139 {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.sb-title-row139 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.sb-title-row139 b {
+  font-size: 13.5px;
+  font-weight: 850;
+  color: var(--ds-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.sb-rank-tag139 {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #78350f;
+  border: 1px solid rgba(217, 119, 6, 0.38);
+}
+.sb-metrics-row139 {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ds-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.sb-actions139 {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.sb-score-input139 {
+  width: 108px !important;
+  height: 34px !important;
+  padding: 0 8px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  margin: 0 !important;
+}
+.sb-presets139 {
+  display: inline-flex;
+  gap: 4px;
+}
+.sb-empty139 {
+  padding: 26px 16px;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px dashed var(--ds-border-ctrl);
+  background: var(--ds-l2-bg);
+  display: grid;
+  gap: 4px;
+}
+.sb-empty139 b {
+  font-size: 14px;
+  color: var(--ds-ink);
+}
+.sb-empty139 span {
+  font-size: 12.5px;
+  color: var(--ds-ink-muted);
+}
+.sb-displacement139 {
+  padding: 10px 14px;
+  border-radius: 11px;
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-accent-ring);
+  font-size: 12.5px;
+  color: var(--ds-ink);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .sb-kpis139 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .sb-toolbar139 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .sb-card139 {
+    grid-template-columns: 46px minmax(0, 1fr) !important;
+  }
+  .sb-actions139 {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-top: 4px;
+    border-top: 1px dashed var(--ds-border-2);
+  }
+}
+
+/* --- 5. Arcade Rank Plates, Toolbox & Secondary Modals Polish --- */
+body .lb-rank-box107 {
+  font-variant-numeric: tabular-nums;
+  font-weight: 900 !important;
+  letter-spacing: -0.02em;
+}
+body .lb-rank-box107.rank-1 {
+  background: linear-gradient(135deg, #fff59d 0%, #fbbf24 55%, #f59e0b 100%) !important;
+  color: #451a03 !important;
+  border: 1px solid #d97706 !important;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+body .lb-rank-box107.rank-2 {
+  background: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 60%, #94a3b8 100%) !important;
+  color: #0f172a !important;
+  border: 1px solid #64748b !important;
+  box-shadow: 0 2px 6px rgba(100, 116, 139, 0.25), inset 0 1px 0 #ffffff !important;
+}
+body .lb-rank-box107.rank-3 {
+  background: linear-gradient(135deg, #fed7aa 0%, #ea580c 85%, #c2410c 100%) !important;
+  color: #fff7ed !important;
+  border: 1px solid #9a3412 !important;
+  box-shadow: 0 2px 6px rgba(194, 65, 12, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Song Leaderboard Pearlescent Grade Micro-Capsules (.lb-grade-pill139) */
+html:root body[data-art-theme] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139 {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5px 6px !important;
+  border-radius: 999px !important;
+  font-size: 9.5px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.35 !important;
+  opacity: 1 !important;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(100, 116, 139, 0.28);
+  color: #334155 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+html:root body[data-art-theme] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sss {
+  background: linear-gradient(110deg, rgba(255, 251, 235, 0.96) 0%, rgba(253, 242, 248, 0.96) 52%, rgba(245, 243, 255, 0.96) 100%) !important;
+  border: 1px solid rgba(219, 39, 119, 0.36) !important;
+  color: #9d174d !important;
+  box-shadow: 0 1px 4px rgba(190, 24, 93, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):is(.board-gold, .board-platina) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sss {
+  background: linear-gradient(110deg, rgba(255, 255, 255, 0.95) 0%, rgba(253, 242, 248, 0.95) 52%, rgba(243, 232, 255, 0.95) 100%) !important;
+  border: 1px solid rgba(124, 58, 237, 0.40) !important;
+  color: #701a75 !important;
+}
+html:root body[data-art-theme] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sssp {
+  background: linear-gradient(110deg, rgba(253, 242, 248, 0.96) 0%, rgba(236, 253, 245, 0.96) 48%, rgba(239, 246, 255, 0.96) 100%) !important;
+  border: 1px solid rgba(99, 102, 241, 0.38) !important;
+  color: #4338ca !important;
+  box-shadow: 0 1px 4px rgba(99, 102, 241, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-ajc {
+  background: linear-gradient(108deg, rgba(254, 243, 199, 0.98) 0%, rgba(252, 231, 243, 0.96) 40%, rgba(224, 242, 254, 0.96) 72%, rgba(237, 233, 254, 0.98) 100%) !important;
+  border: 1px solid rgba(139, 92, 246, 0.48) !important;
+  color: #5b21b6 !important;
+  box-shadow: 0 1px 6px rgba(139, 92, 246, 0.20), inset 0 1px 0 #ffffff !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139 {
+  background: rgba(18, 28, 44, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.34) !important;
+  color: #cbd5e1 !important;
+  box-shadow: none !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sss {
+  background: linear-gradient(110deg, rgba(251, 191, 36, 0.20) 0%, rgba(244, 114, 182, 0.22) 54%, rgba(192, 132, 252, 0.24) 100%) !important;
+  border-color: rgba(244, 114, 182, 0.50) !important;
+  color: #fde68a !important;
+  box-shadow: 0 1px 6px rgba(244, 114, 182, 0.20) !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sssp {
+  background: linear-gradient(110deg, rgba(244, 114, 182, 0.20) 0%, rgba(52, 245, 181, 0.18) 50%, rgba(56, 189, 248, 0.22) 100%) !important;
+  border-color: rgba(52, 245, 181, 0.48) !important;
+  color: #a5f3fc !important;
+  box-shadow: 0 1px 6px rgba(52, 245, 181, 0.18) !important;
+}
+html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-ajc {
+  background: linear-gradient(108deg, rgba(253, 224, 71, 0.24) 0%, rgba(244, 114, 182, 0.22) 38%, rgba(56, 189, 248, 0.24) 72%, rgba(192, 132, 252, 0.26) 100%) !important;
+  border-color: rgba(253, 224, 71, 0.56) !important;
+  color: #fef08a !important;
+  box-shadow: 0 1px 7px rgba(192, 132, 252, 0.24) !important;
+}
+
+/* Sculpted Multi-Theme Glass Toolbox (#toolboxDialog: 3-Col Desktop / Compact 2-Col Mobile) */
+html:root body dialog#toolboxDialog {
+  width: min(680px, calc(100vw - 28px)) !important;
+  max-width: min(680px, calc(100vw - 28px)) !important;
+  padding: 18px 20px !important;
+  border-radius: 20px !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+html:root body dialog#toolboxDialog > .dialoghead {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 0 0 11px !important;
+  margin: 0 0 12px !important;
+  background: transparent !important;
+  border-bottom: 1px solid var(--ds-border-2) !important;
+}
+html:root body dialog#toolboxDialog > .dialoghead h2 {
+  margin: 0 !important;
+  padding-left: 10px !important;
+  border-left: 3.5px solid var(--ds-accent) !important;
+  font-size: 19px !important;
+  font-weight: 850 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--ds-ink) !important;
+}
+html:root body dialog#toolboxDialog > .dialoghead > button {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+}
+html:root body dialog#toolboxDialog .toolbox-subtitle {
+  display: block !important;
+  margin: -2px 0 12px !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  color: var(--ds-ink-muted) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin-bottom: 14px !important;
+  align-items: stretch !important;
+  box-sizing: border-box !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 12px 13px !important;
+  border-radius: 14px !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  background: var(--ds-l2-bg) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  border-top: 2.5px solid rgba(56, 132, 208, 0.16) !important;
+  color: var(--ds-ink) !important;
+  box-shadow: 0 6px 16px -8px rgba(15, 36, 76, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item::before {
+  content: none !important;
+  display: none !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item.pinned {
+  background: linear-gradient(150deg, rgba(236, 248, 255, 0.98) 0%, rgba(240, 244, 255, 0.96) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.42) !important;
+  border-top: 2.5px solid var(--ds-accent) !important;
+  box-shadow: 0 8px 20px -10px rgba(2, 132, 199, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item:hover {
+  transform: translateY(-2px) !important;
+  background: var(--ds-l3-hover, linear-gradient(180deg, #ffffff 0%, rgba(232, 245, 255, 0.98) 100%)) !important;
+  border-color: var(--ds-accent-ring) !important;
+  border-top-color: var(--ds-accent) !important;
+  box-shadow: 0 12px 24px -10px rgba(2, 132, 199, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item.gold {
+  background: linear-gradient(150deg, rgba(255, 252, 238, 0.98) 0%, rgba(255, 244, 212, 0.95) 100%) !important;
+  border-color: rgba(217, 154, 24, 0.42) !important;
+  border-top: 2.5px solid #f59e0b !important;
+  color: var(--ds-ink) !important;
+  box-shadow: 0 8px 18px -10px rgba(217, 119, 6, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item.gold:hover {
+  border-color: rgba(217, 119, 6, 0.60) !important;
+  border-top-color: #d97706 !important;
+  background: linear-gradient(150deg, #fffdf2 0%, rgba(255, 240, 198, 0.98) 100%) !important;
+  box-shadow: 0 12px 24px -10px rgba(217, 119, 6, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item:active {
+  transform: translateY(0) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item-head strong {
+  font-size: 13.5px !important;
+  font-weight: 850 !important;
+  line-height: 1.28 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--ds-ink) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+}
+html:root body dialog#toolboxDialog .toolbox-pin-badge {
+  flex: 0 0 auto !important;
+  padding: 1.5px 7px !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  font-weight: 850 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.02em !important;
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.16), rgba(37, 99, 235, 0.14)) !important;
+  border: 1px solid rgba(2, 132, 199, 0.34) !important;
+  color: #0369a1 !important;
+  box-shadow: 0 2px 6px -2px rgba(2, 132, 199, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-item-desc {
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  max-width: 100% !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  color: var(--ds-ink-muted) !important;
+  white-space: normal !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html:root body dialog#toolboxDialog .toolbox-custom-panel {
+  padding: 12px 14px !important;
+  border-radius: 14px !important;
+  background: var(--ds-accent-soft) !important;
+  border: 1px solid var(--ds-border-2) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 12px -8px rgba(15, 36, 76, 0.10) !important;
+  box-sizing: border-box !important;
+}
+html:root body dialog#toolboxDialog .toolbox-custom-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 8px !important;
+  font-size: 12.5px !important;
+}
+html:root body dialog#toolboxDialog .toolbox-custom-head strong {
+  font-weight: 850 !important;
+  color: var(--ds-ink) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-custom-head button {
+  margin: 0 !important;
+  border-radius: 9px !important;
+}
+html:root body dialog#toolboxDialog .toolbox-slot-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+}
+html:root body dialog#toolboxDialog .toolbox-slot-field {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--ds-ink-2) !important;
+}
+html:root body dialog#toolboxDialog .toolbox-slot-select {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 3px 8px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  border-radius: 9px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Toolbox Theme Refinement: MATE (Warm Cream Glass + Electro-Cyan & Lemon-Amber Highlights) */
+html:root body[data-art-theme="mate"] dialog#toolboxDialog .toolbox-item {
+  background: linear-gradient(180deg, rgba(255, 255, 251, 0.97) 0%, rgba(255, 249, 232, 0.94) 100%) !important;
+  border-color: rgba(226, 170, 56, 0.30) !important;
+  border-top-color: rgba(232, 168, 38, 0.24) !important;
+  box-shadow: 0 6px 16px -8px rgba(112, 68, 16, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+}
+html:root body[data-art-theme="mate"] dialog#toolboxDialog .toolbox-item.pinned {
+  background: linear-gradient(148deg, rgba(255, 251, 224, 0.98) 0%, rgba(232, 251, 253, 0.95) 100%) !important;
+  border-color: rgba(0, 168, 186, 0.44) !important;
+  border-top: 2.5px solid #00a8ba !important;
+  box-shadow: 0 8px 20px -10px rgba(0, 168, 186, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme="mate"] dialog#toolboxDialog .toolbox-item:hover {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 247, 220, 0.98) 100%) !important;
+  border-color: rgba(0, 168, 186, 0.50) !important;
+  border-top-color: #00a8ba !important;
+  box-shadow: 0 12px 24px -10px rgba(0, 168, 186, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+html:root body[data-art-theme="mate"] dialog#toolboxDialog .toolbox-item.gold {
+  background: linear-gradient(148deg, rgba(255, 248, 206, 0.98) 0%, rgba(255, 236, 178, 0.95) 100%) !important;
+  border-color: rgba(218, 148, 22, 0.52) !important;
+  border-top: 2.5px solid #ffbe26 !important;
+  box-shadow: 0 8px 18px -10px rgba(214, 138, 10, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+html:root body[data-art-theme="mate"] dialog#toolboxDialog .toolbox-item.gold:hover {
+  background: linear-gradient(148deg, #fffbe0 0%, rgba(255, 232, 162, 0.98) 100%) !important;
+  border-color: rgba(214, 138, 10, 0.68) !important;
+  border-top-color: #f59e0b !important;
+  box-shadow: 0 12px 24px -10px rgba(214, 138, 10, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+html:root body[data-art-theme="mate"] dialog#toolboxDialog .toolbox-pin-badge {
+  background: linear-gradient(135deg, rgba(0, 168, 186, 0.18), rgba(255, 207, 37, 0.28)) !important;
+  border: 1px solid rgba(0, 168, 186, 0.42) !important;
+  color: #0e606e !important;
+  box-shadow: 0 2px 6px -2px rgba(0, 168, 186, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+}
+html:root body[data-art-theme="mate"] dialog#toolboxDialog .toolbox-custom-panel {
+  background: linear-gradient(160deg, rgba(255, 248, 224, 0.80) 0%, rgba(234, 250, 252, 0.64) 100%) !important;
+  border-color: rgba(226, 170, 56, 0.36) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.86), 0 4px 12px -8px rgba(112, 68, 16, 0.10) !important;
+}
+
+/* Toolbox Theme Refinement: PARADISE LOST (Obsidian Glass + Emerald Glow + Zero White Slabs) */
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog > .dialoghead {
+  background: transparent !important;
+  border-bottom-color: rgba(46, 242, 184, 0.24) !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-subtitle {
+  color: #9ec0cf !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item {
+  background: linear-gradient(165deg, rgba(24, 34, 52, 0.95) 0%, rgba(15, 22, 36, 0.95) 100%) !important;
+  border: 1px solid rgba(84, 176, 168, 0.26) !important;
+  border-top: 2.5px solid rgba(46, 242, 184, 0.24) !important;
+  color: #f0faf8 !important;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(128, 255, 224, 0.12) !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item.pinned {
+  background: linear-gradient(148deg, rgba(16, 48, 54, 0.96) 0%, rgba(28, 24, 52, 0.96) 100%) !important;
+  border-color: rgba(46, 242, 184, 0.56) !important;
+  border-top: 2.5px solid #2ef2b8 !important;
+  box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.60), 0 0 14px -6px rgba(46, 242, 184, 0.28), inset 0 1px 0 rgba(128, 255, 224, 0.20) !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item:hover {
+  background: linear-gradient(165deg, rgba(30, 44, 66, 0.98) 0%, rgba(19, 30, 48, 0.98) 100%) !important;
+  border-color: rgba(46, 242, 184, 0.58) !important;
+  border-top-color: #2ef2b8 !important;
+  box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.66), 0 0 18px -6px rgba(46, 242, 184, 0.36), inset 0 1px 0 rgba(128, 255, 224, 0.24) !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item.gold {
+  background: linear-gradient(148deg, rgba(30, 42, 28, 0.96) 0%, rgba(18, 34, 38, 0.96) 100%) !important;
+  border-color: rgba(230, 240, 40, 0.44) !important;
+  border-top: 2.5px solid #e6f028 !important;
+  color: #f0faf8 !important;
+  box-shadow: 0 10px 22px -8px rgba(0, 0, 0, 0.60), 0 0 14px -6px rgba(230, 240, 40, 0.20), inset 0 1px 0 rgba(236, 255, 98, 0.18) !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item.gold:hover {
+  border-color: rgba(230, 240, 40, 0.66) !important;
+  border-top-color: #ecff62 !important;
+  box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.68), 0 0 18px -6px rgba(230, 240, 40, 0.30), inset 0 1px 0 rgba(236, 255, 98, 0.26) !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item-head strong {
+  color: #f0faf8 !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item-desc {
+  color: #9ec0cf !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-pin-badge {
+  background: rgba(46, 242, 184, 0.16) !important;
+  border: 1px solid rgba(46, 242, 184, 0.46) !important;
+  color: #6efcd0 !important;
+  box-shadow: 0 0 8px -2px rgba(46, 242, 184, 0.30), inset 0 1px 0 rgba(128, 255, 224, 0.20) !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-custom-panel {
+  background: linear-gradient(160deg, rgba(12, 20, 34, 0.92) 0%, rgba(20, 18, 38, 0.92) 100%) !important;
+  border: 1px solid rgba(46, 242, 184, 0.26) !important;
+  box-shadow: inset 0 1px 0 rgba(128, 255, 224, 0.10), inset 0 2px 10px rgba(0, 0, 0, 0.34) !important;
+}
+html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-slot-field {
+  color: #b8d4de !important;
+}
+
+@media (max-width: 640px) {
+  html:root body dialog#toolboxDialog {
+    width: min(520px, calc(100vw - 18px)) !important;
+    max-width: min(520px, calc(100vw - 18px)) !important;
+    padding: 13px 13px !important;
+    border-radius: 16px !important;
+  }
+  html:root body dialog#toolboxDialog > .dialoghead {
+    padding: 0 0 8px !important;
+    margin: 0 0 9px !important;
+  }
+  html:root body dialog#toolboxDialog > .dialoghead h2 {
+    font-size: 16.5px !important;
+    padding-left: 8px !important;
+    border-left-width: 3px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-subtitle {
+    display: none !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    margin-bottom: 10px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-item {
+    justify-content: center !important;
+    gap: 2px !important;
+    margin: 0 !important;
+    padding: 9px 10px !important;
+    border-radius: 12px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-item-head strong {
+    font-size: 12.5px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-pin-badge {
+    padding: 0.5px 5.5px !important;
+    font-size: 9.5px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-item-desc {
+    display: block !important;
+    -webkit-line-clamp: unset;
+    white-space: nowrap !important;
+    font-size: 10.5px !important;
+    line-height: 1.3 !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-custom-panel {
+    padding: 9px 10px !important;
+    border-radius: 12px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-custom-head {
+    margin-bottom: 6px !important;
+    font-size: 11.5px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-slot-grid {
+    gap: 6px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-slot-field {
+    gap: 2px !important;
+    font-size: 10.5px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-slot-select {
+    min-height: 30px !important;
+    height: 30px !important;
+    padding: 2px 5px !important;
+    font-size: 11px !important;
+    border-radius: 8px !important;
+  }
+}
+@media (max-width: 420px) {
+  html:root body dialog#toolboxDialog {
+    padding: 11px 11px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-grid {
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-item {
+    padding: 8px 9px !important;
+    border-radius: 11px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-item-head strong {
+    font-size: 12px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-item-desc {
+    display: none !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-custom-panel {
+    padding: 8px 9px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-slot-grid {
+    gap: 5px !important;
+  }
+  html:root body dialog#toolboxDialog .toolbox-slot-select {
+    min-height: 29px !important;
+    height: 29px !important;
+    padding: 2px 4px !important;
+    font-size: 10.5px !important;
+  }
+}
+
+/* Global Guard: Prevent mobile bare `header { position: sticky !important }` from hijacking <header> inside dialogs (e.g. Wishbox comments) */
+dialog header:not(.qb-top) {
+  position: static !important;
+  top: auto !important;
+  z-index: auto !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  width: auto !important;
+}
+
+/* --- 6. Complete CHUNITHM Worldviews & Character Stories Reader (#storyArchiveDialog139) --- */
+html:root body dialog#storyArchiveDialog139 {
+  width: min(1140px, calc(100vw - 24px)) !important;
+  max-width: min(1140px, calc(100vw - 24px)) !important;
+  max-height: 92dvh;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+html:root body dialog#storyArchiveDialog139[open] {
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+html:root body dialog#storyArchiveDialog139 > .story-dialoghead139 {
+  position: relative !important;
+  top: auto !important;
+  z-index: 10 !important;
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 11px 16px !important;
+  box-sizing: border-box;
+}
+.story-dialog-titlewrap139 {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.story-eyebrow139 {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.10em;
+  color: var(--ds-accent);
+}
+#storyShellBody139,
+.story-shell139 {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 12px 16px 16px;
+  box-sizing: border-box;
+}
+#storyShellBody139 > *,
+.story-shell139 > * {
+  flex: 0 0 auto;
+}
+.story-wv-rail139 {
+  display: flex;
+  align-items: center;
+  min-height: max-content;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+}
+.story-wv-tab139 {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-border-ctrl);
+  background: var(--ds-l2-bg);
+  color: var(--ds-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.story-wv-tab139 small {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+}
+.story-wv-tab139.is-active {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="paradiselost"] .story-wv-tab139.is-active {
+  color: #061814 !important;
+}
+.story-wv-tab139.is-active small {
+  background: rgba(255, 255, 255, 0.24);
+  color: inherit;
+}
+
+html:root body #storyArchiveDialog139 :is(.story-mode-switch139, .story-chara-actions139, .story-ep-pager139, .story-related-row139) .btn {
+  width: auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  flex: 0 1 auto !important;
+}
+
+.story-toolbar139 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-2);
+  flex-wrap: wrap;
+}
+.story-mode-switch139 {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.story-filter-controls139 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 320px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.story-filter-controls139 input {
+  flex: 1 1 200px;
+  min-width: 0;
+  height: 34px !important;
+  margin: 0 !important;
+}
+.story-filter-controls139 select {
+  flex: 0 1 170px;
+  min-width: 0;
+  height: 34px !important;
+  margin: 0 !important;
+}
+
+/* Master-Detail Reader Grid */
+.story-main-grid139 {
+  display: grid;
+  grid-template-columns: 296px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+.story-roster-rail139 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-2);
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.story-wv-overview-btn139 {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ds-border-ctrl);
+  background: var(--ds-l3-bg);
+  color: var(--ds-ink);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.story-wv-overview-btn139 span {
+  flex: 1 1 auto;
+  font-size: 12px;
+  font-weight: 850;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.story-wv-overview-btn139 small {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  color: var(--ds-accent);
+  font-weight: 750;
+  white-space: nowrap;
+}
+.story-wv-overview-btn139.is-active {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+}
+.story-roster-list139 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-auto-rows: max-content !important;
+  align-content: start !important;
+  gap: 5px;
+  max-height: 540px;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-y: auto;
+  overflow-x: hidden !important;
+  padding-right: 2px;
+  box-sizing: border-box !important;
+}
+.story-roster-item139 {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: clip !important;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--ds-border-2);
+  background: var(--ds-l3-bg);
+  color: var(--ds-ink);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.story-roster-item139:hover {
+  border-color: var(--ds-accent-ring);
+}
+.story-roster-item139.is-active {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
+}
+.story-roster-thumb139 {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--ds-border-2);
+}
+.story-roster-meta139 {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  overflow: hidden;
+}
+.story-roster-meta139 b {
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.story-roster-meta139 small {
+  font-size: 10.5px;
+  color: var(--ds-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.story-ep-badge139 {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 850;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+  border: 1px solid var(--ds-accent-ring);
+  white-space: nowrap;
+}
+.story-ep-badge139.is-dossier {
+  background: transparent;
+  color: var(--ds-ink-muted);
+  border-color: var(--ds-border-2);
+}
+
+.story-content-col139,
+.story-reader-pane139 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+.story-chara-showcase139 {
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-2);
+  align-items: start;
+}
+.story-chara-artbox139 {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 256px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.94), rgba(226, 238, 255, 0.72));
+  border: 1px solid var(--ds-border-2);
+  box-shadow: 0 10px 24px -10px rgba(15, 36, 76, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  place-items: center;
+  padding: 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+html:root body[data-art-theme="paradiselost"] .story-chara-artbox139 {
+  background: radial-gradient(circle at 50% 45%, rgba(40, 56, 82, 0.92), rgba(15, 23, 38, 0.94));
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(128, 255, 224, 0.14);
+}
+.story-chara-fullart139 {
+  width: 100%;
+  height: 100%;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  object-position: center center !important;
+  display: block;
+}
+.story-chara-dossier139 {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.story-chara-crumbs139 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.story-crumb-wv139 {
+  appearance: none;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 850;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-accent-ring);
+  color: var(--ds-accent);
+  cursor: pointer;
+}
+.story-crumb-chap139 {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ds-ink-muted);
+}
+.story-chara-title139 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--ds-ink);
+  line-height: 1.25;
+}
+.story-chara-jp139 {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  color: var(--ds-ink-muted);
+}
+.story-chara-quote139 {
+  margin: 0;
+  padding: 7px 11px;
+  border-left: 3px solid var(--ds-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--ds-l3-bg);
+  font-size: 12.5px;
+  color: var(--ds-ink-2);
+  line-height: 1.5;
+}
+.story-profile-grid139 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+.story-profile-cell139 {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--ds-l3-bg);
+  border: 1px solid var(--ds-border-2);
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.story-profile-cell139 small {
+  font-size: 10.5px;
+  color: var(--ds-ink-muted);
+}
+.story-profile-cell139 b {
+  font-size: 12px;
+  color: var(--ds-ink);
+  overflow-wrap: anywhere;
+}
+.story-dossier-note139 {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+}
+.story-chara-actions139 {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.story-related-bar139 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-2);
+}
+.story-related-lbl139 {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ds-ink-muted);
+}
+.story-related-pill139 {
+  appearance: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-border-ctrl);
+  background: var(--ds-l3-bg);
+  color: var(--ds-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.story-related-pill139.is-active {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
+}
+
+.story-episodes-box139 {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-2);
+  display: grid;
+  gap: 12px;
+}
+.story-ep-tabs139 {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ds-border-2);
+}
+.story-ep-tab139 {
+  appearance: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--ds-border-ctrl);
+  background: var(--ds-l3-bg);
+  color: var(--ds-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+}
+.story-ep-tab139.is-active {
+  background: var(--ds-accent);
+  border-color: var(--ds-accent);
+  color: #ffffff !important;
+}
+html:root body[data-art-theme="paradiselost"] .story-ep-tab139.is-active {
+  color: #061814 !important;
+}
+.story-ep-article139 {
+  display: grid;
+  gap: 10px;
+}
+.story-ep-header139 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.story-ep-header139 h4 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 900;
+  color: var(--ds-ink);
+}
+.story-translator139 {
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+}
+.story-ep-leadquote139 {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--ds-accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--ds-l3-bg);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ds-ink-2);
+}
+.story-ep-body139 {
+  font-size: 14.5px;
+  line-height: 1.88;
+  color: var(--ds-ink);
+  max-width: 74ch;
+}
+.story-ep-body139 p {
+  margin: 0 0 11px;
+}
+.story-ep-body139 ruby rt {
+  font-size: 0.64em;
+  color: var(--ds-ink-muted);
+}
+.story-ep-body139 hr {
+  border: 0;
+  border-top: 1px dashed var(--ds-border-ctrl);
+  margin: 14px 0;
+}
+.story-ep-pager139 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-border-2);
+  font-size: 12px;
+  color: var(--ds-ink-muted);
+}
+.story-no-ep139,
+.story-empty-roster139 {
+  padding: 20px 16px;
+  border-radius: 12px;
+  border: 1px dashed var(--ds-border-ctrl);
+  background: var(--ds-l3-bg);
+  text-align: center;
+  color: var(--ds-ink-2);
+  font-size: 13px;
+}
+
+/* Worldview Encyclopedia Mode */
+.story-worldview-pane139 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.story-wv-hero139 {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-1);
+  flex-wrap: wrap;
+}
+.story-wv-hero-meta139 {
+  flex: 1 1 360px;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+.story-wv-tag139 {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--ds-accent);
+}
+.story-wv-hero-meta139 h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--ds-ink);
+}
+.story-wv-summary139,
+.story-wv-music139 {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.68;
+  color: var(--ds-ink-2);
+}
+.story-wv-kpis139 {
+  display: flex;
+  gap: 8px;
+}
+.story-wv-kpi139 {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ds-l3-bg);
+  border: 1px solid var(--ds-border-2);
+  text-align: center;
+  min-width: 96px;
+}
+.story-wv-kpi139 small {
+  display: block;
+  font-size: 11px;
+  color: var(--ds-ink-muted);
+}
+.story-wv-kpi139 b {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--ds-accent);
+  font-variant-numeric: tabular-nums;
+}
+.story-sec139 {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--ds-l2-bg);
+  border: 1px solid var(--ds-border-2);
+  display: grid;
+  gap: 10px;
+}
+.story-sec139 h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--ds-ink);
+}
+.story-chip-Cloud139,
+.story-related-row139 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.story-chapter-chip139 {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 750;
+  background: var(--ds-l3-bg);
+  border: 1px solid var(--ds-border-2);
+  color: var(--ds-ink-2);
+}
+.story-timeline139 {
+  display: grid;
+  gap: 8px;
+}
+.story-era-card139 {
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--ds-l3-bg);
+  border: 1px solid var(--ds-border-2);
+  display: grid;
+  gap: 4px;
+}
+.story-era-head139 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.story-era-head139 b {
+  font-size: 13px;
+  color: var(--ds-accent);
+}
+.story-era-head139 span {
+  font-size: 11.5px;
+  font-weight: 750;
+  color: var(--ds-ink-muted);
+}
+.story-era-card139 p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ds-ink);
+}
+.story-glossary-grid139 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+.story-glossary-card139 {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ds-l3-bg);
+  border: 1px solid var(--ds-border-2);
+  display: grid;
+  gap: 4px;
+}
+.story-glossary-card139 b {
+  font-size: 13px;
+  color: var(--ds-ink);
+}
+.story-glossary-card139 p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ds-ink-2);
+}
+
+@media (max-width: 860px) {
+  html:root body dialog#storyArchiveDialog139 {
+    width: calc(100vw - 14px) !important;
+    max-width: calc(100vw - 14px) !important;
+    padding: 0 !important;
+  }
+  html:root body dialog#storyArchiveDialog139 > .story-dialoghead139 {
+    padding: 9px 12px !important;
+  }
+  html:root body dialog#storyArchiveDialog139 > .story-dialoghead139 h2 {
+    font-size: 16.5px !important;
+    line-height: 1.25;
+  }
+  .story-eyebrow139 {
+    font-size: 9px;
+  }
+  #storyShellBody139,
+  .story-shell139 {
+    padding: 10px 12px 14px;
+    gap: 8px;
+  }
+  .story-toolbar139 {
+    padding: 7px 9px;
+    gap: 7px;
+  }
+  .story-filter-controls139 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 126px;
+    gap: 6px;
+    width: 100%;
+  }
+  .story-filter-controls139 :is(input, select) {
+    width: 100%;
+    min-width: 0;
+  }
+  .story-main-grid139 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .story-roster-rail139 {
+    padding: 8px;
+    gap: 6px;
+  }
+  .story-roster-list139 {
+    display: flex;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    max-height: none;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+  .story-roster-item139 {
+    flex: 0 0 184px;
+    width: 184px;
+  }
+  .story-chara-showcase139 {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding: 11px;
+    gap: 10px;
+  }
+  .story-chara-artbox139 {
+    max-width: 210px;
+  }
+  .story-episodes-box139 {
+    padding: 11px 12px;
+    gap: 9px;
+  }
+  .story-ep-body139 {
+    font-size: 13.5px;
+    line-height: 1.78;
+  }
+}

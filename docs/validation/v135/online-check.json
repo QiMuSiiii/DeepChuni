@@ -1,0 +1,54 @@
+{
+  "snapshots": [
+    {
+      "dayKey": "2026-11-23",
+      "publishedRows": 100,
+      "totalEligible": 555,
+      "nextRefresh": "2026-11-24T04:00:00.0000000+08:00",
+      "refreshedAt": "2026-11-24T00:31:39.1340000+08:00",
+      "cacheHit": "memory",
+      "type": "op",
+      "songId": null
+    },
+    {
+      "dayKey": "2026-11-23",
+      "publishedRows": 100,
+      "totalEligible": 555,
+      "nextRefresh": "2026-11-24T04:00:00.0000000+08:00",
+      "refreshedAt": "2026-11-24T00:31:42.9220000+08:00",
+      "cacheHit": "db",
+      "type": "rating",
+      "songId": null
+    },
+    {
+      "dayKey": "2026-11-23",
+      "publishedRows": 100,
+      "totalEligible": 547,
+      "nextRefresh": "2026-11-24T04:00:00.0000000+08:00",
+      "refreshedAt": "2026-11-24T00:31:24.0810000+08:00",
+      "cacheHit": "db",
+      "type": "character",
+      "songId": null
+    },
+    {
+      "dayKey": "2026-11-23",
+      "publishedRows": 100,
+      "totalEligible": 381,
+      "nextRefresh": "2026-11-24T04:00:00.0000000+08:00",
+      "refreshedAt": "2026-11-24T00:31:22.4480000+08:00",
+      "cacheHit": "db",
+      "type": "song",
+      "songId": 2652
+    }
+  ],
+  "footerCss": "99a9bfe350a53032",
+  "domains": [
+    "https://deepchuni.xyz",
+    "https://deepchuni.qimusi.workers.dev"
+  ],
+  "checkedAt": "2026-11-24T00:34:09.8710671+08:00",
+  "version": "v135",
+  "cronUtc": "0 20 * * *",
+  "deployment": "ebc80b4e-ce5d-49b0-b76c-cfb67c913f8a",
+  "firstScheduledRunVerified": false
+}

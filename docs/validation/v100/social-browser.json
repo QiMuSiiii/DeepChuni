@@ -1,0 +1,11 @@
+{
+  "fixtureOnly": true,
+  "status": "FAIL",
+  "layouts": [],
+  "errors": [],
+  "checks": [
+    "compressed private upload; comments remain unloaded; escaped text",
+    "private admin anonymous reply with server role badge"
+  ],
+  "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('[data-notice-open]').first()\u001b[22m\n\n    at C:\\Users\\Cheems\\Documents\\ChatGPT\\CHUNITHM 2\\tests\\social100-browser.mjs:14:362"
+}

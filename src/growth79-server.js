@@ -1,0 +1,317 @@
+// Own-account history only. OP snapshots use the exact shared homepage calculations.
+const sampleChartsCache107=new Map();
+async function sampleRegionalCharts107(region,version,env){
+ const cat=await queryCatalogFor(region,version,env),k=region+':'+version,cached=sampleChartsCache107.get(k);
+ if(cached?.cat===cat)return cached.map;
+ const m=new Map();
+ for(const song of cat.songs||[]){
+  if(song.disabled||song.deleted)continue;
+  for(const d of song.difficulties||[]){
+   if(d.difficulty>=0&&d.difficulty<5&&!d.deleted)m.set(song.id+':'+d.difficulty,{id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant:d.level_value});
+  }
+ }
+ sampleChartsCache107.set(k,{cat,map:m});
+ return m;
+}
+function sampleJpMateCharts107(env){return sampleRegionalCharts107('jp',25000,env);}
+async function computeRegionalB50Rating107(region,version,newVersions,scores,preferences={},env={}){
+ const chartMap=await sampleRegionalCharts107(region,version,env),effective=applyScoreOverrides(scores||[],preferences?._scoreOverrides||{}),dedup=new Map();
+ for(const r of effective){
+  if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
+  const k=r.id+':'+r.level_index,prev=dedup.get(k);
+  if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
+ }
+ const ratedRows=[];
+ for(const r of dedup.values()){
+  const chart=chartMap.get(r.id+':'+r.level_index);
+  if(!chart||!Number.isFinite(chart.constant))continue;
+  const sr=rating(chart.constant,r.score);
+  if(Number.isFinite(sr))ratedRows.push({...chart,score:r.score,played:true,rating:sr});
+ }
+ if(!ratedRows.length)return null;
+ return profileRating(ratedRows,version,newVersions).value;
+}
+export function computeMateB50Rating107(scores,preferences={},env={}){return computeRegionalB50Rating107('jp',25000,[25000],scores,preferences,env);}
+export function computeCnOfficialB50Rating107(scores,preferences={},env={}){return computeRegionalB50Rating107('cn',24500,[24000,24500],scores,preferences,env);}
+let cnStandardCatalogRef107=null,cnStandardMaxOp107=0,cnStandardChartsMap107=null,cnStandardNextRelease108=Infinity;
+async function ensureCnStandardCatalog107(env){
+ const cat=await queryCatalogFor('cn',24500,env),now=Date.now();
+ if(cnStandardCatalogRef107===cat&&cnStandardChartsMap107&&now<cnStandardNextRelease108)return {chartMap:cnStandardChartsMap107,maxOp:cnStandardMaxOp107};
+ let nextRel=Infinity;
+ const eligible=date=>{
+  if(!date)return true;
+  const ts=Date.parse(date+'T07:00:00+08:00');
+  if(!Number.isFinite(ts))return true;
+  if(ts<=now)return true;
+  if(ts<nextRel)nextRel=ts;
+  return false;
+ };
+ const m=new Map(),allRows=[];
+ for(const song of cat.songs||[]){
+  if(song.disabled||song.deleted||!eligible(song.release_date))continue;
+  for(const d of song.difficulties||[]){
+   if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;
+   const constant=d.level_value,maxOp=Number.isFinite(constant)?(constant+3)*5:null;
+   const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,unlocked:d.unlocked,is_locked:d.is_locked,maxOp,opLocked:Boolean(d.is_locked===true||d.unlocked===false),score:null,played:false,op:0};
+   m.set(song.id+':'+d.difficulty,c);
+   allRows.push(c);
+  }
+ }
+ const selectedMax=selectPlayerOPCharts(allRows);
+ cnStandardMaxOp107=sumOP([...selectedMax.maximum.values()].map(r=>r.maxOp));
+ cnStandardCatalogRef107=cat;
+ cnStandardChartsMap107=m;
+ cnStandardNextRelease108=nextRel;
+ return {chartMap:m,maxOp:cnStandardMaxOp107};
+}
+export async function computeCnStandardMetrics107(scores,preferences={},env={}){
+ const {chartMap,maxOp}=await ensureCnStandardCatalog107(env);
+ // Leaderboard & CN standard metrics ALWAYS use raw synced scores (ignoring local _scoreOverrides)
+ const effective=Array.isArray(scores)?scores:[],dedup=new Map();
+ for(const r of effective){
+  if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
+  const k=r.id+':'+r.level_index,prev=dedup.get(k);
+  if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
+ }
+ const ratedRows=[],earnedBySong=new Map();
+ for(const r of dedup.values()){
+  const c=chartMap.get(r.id+':'+r.level_index);
+  if(!c||!Number.isFinite(c.constant))continue;
+  const fc=r.score===1010000?'alljusticecritical':r.full_combo;
+  const sr=rating(c.constant,r.score),opVal=power(c.constant,r.score,fc);
+  if(Number.isFinite(sr))ratedRows.push({...c,score:r.score,played:true,rating:sr});
+  if(!c.opLocked&&Number.isFinite(opVal)&&opVal>0){
+   const sid=String(c.id),prev=earnedBySong.get(sid);
+   if(!prev||opVal>prev.op+1e-7||(Math.abs(opVal-prev.op)<=1e-7&&((c.maxOp||0)>(prev.maxOp||0)||c.level_index>prev.level_index))){
+    earnedBySong.set(sid,{op:opVal,maxOp:c.maxOp,level_index:c.level_index});
+   }
+  }
+ }
+ const cnRating=ratedRows.length?profileRating(ratedRows,24500,[24000,24500]).value:null;
+ const cnOp=sumOP([...earnedBySong.values()].map(x=>x.op));
+ const cnOpPct=maxOp>0?(cnOp/maxOp)*100:null;
+ const boardRows=[];
+ for(const [k,c] of chartMap){
+  if(c.opLocked||(c.level_index!==3&&c.level_index!==4)||!Number.isFinite(c.constant))continue;
+  const rec=dedup.get(k);
+  boardRows.push({level_index:c.level_index,constant:c.constant,opLocked:false,played:!!rec,score:rec?rec.score:null});
+ }
+ const earnedBoard=computeEarnedPossessionBoard108(boardRows,cnOpPct,cnRating,24500);
+ return {cnRating,cnOp,cnOpMax:maxOp,cnOpPct,earnedBoard};
+}
+async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,preferences={},env={}){
+ if((provider==='lxns'||provider==='fish')&&payload&&typeof payload==='object'){
+  const metrics=await computeCnStandardMetrics107(payload.scores||[],preferences,env);
+  if(provider==='fish'&&payload.player){
+   const curBoard=normalizePossessionBoard108(payload.player.rating_possession);
+   const order=['none','silver','gold','platina','rainbow'];
+   const bestBoard=order[Math.max(order.indexOf(curBoard),order.indexOf(metrics.earnedBoard||'none'))]||'none';
+   payload.player.rating_possession=bestBoard==='none'?'normal':bestBoard;
+  }
+  payload.meta={...(payload.meta||{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpPct:metrics.cnOpPct}:{})};
+ }
+ return sourceSummaryMetaJSON(provider,mode,friendCode,payload);
+}
+let lbTablesReady107=false;
+async function ensureLeaderboardTables107(env){
+ if(lbTablesReady107||!env?.DB)return;
+ await env.DB.batch([
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS leaderboard_charts107(source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,song_id INTEGER NOT NULL,difficulty INTEGER NOT NULL,score INTEGER NOT NULL,lamp TEXT NOT NULL DEFAULT \'\',PRIMARY KEY(source_id,song_id,difficulty))'),
+  env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_lb_charts139 ON leaderboard_charts107(song_id,difficulty,score DESC,lamp,source_id)'),
+  env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_sources_provider139 ON sources(provider,user_id)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS leaderboard_indexed107(source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,synced_at INTEGER NOT NULL)'),
+  env.DB.prepare('CREATE TABLE IF NOT EXISTS leaderboard_snapshots108(cache_key TEXT PRIMARY KEY,day_key TEXT NOT NULL,payload TEXT NOT NULL,updated_at INTEGER NOT NULL)'),
+  env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_lb_snapshots108_day ON leaderboard_snapshots108(day_key)')
+ ]).catch(()=>{});
+ lbTablesReady107=true;
+}
+async function syncSourceLeaderboardCharts107(sourceId,scores,syncedAt,env){
+ if(!sourceId||!env?.DB)return;
+ await ensureLeaderboardTables107(env);
+ const dedup=new Map();
+ for(const r of scores||[]){
+  if(!r||!Number.isSafeInteger(r.id)||r.id<0||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
+  const clean=typeof sanitizeScoreRecord127==='function'?sanitizeScoreRecord127(r):r;
+  if(!clean)continue;
+  const k=clean.id+':'+clean.level_index,prev=dedup.get(k);
+  const lampVal=clean.score===1010000?'alljusticecritical':(clean.full_combo||'');
+  if(!prev||clean.score>prev.s||(clean.score===prev.s&&lampRank108(lampVal)>lampRank108(prev.l)))dedup.set(k,{id:clean.id,d:clean.level_index,s:clean.score,l:lampVal});
+ }
+ // Incremental diff against existing D1 rows: avoids full DELETE + INSERT write amplification.
+ const existingRes=await env.DB.prepare('SELECT song_id,difficulty,score,lamp FROM leaderboard_charts107 WHERE source_id=?').bind(sourceId).all().catch(()=>({results:[]}));
+ const existing=new Map();
+ for(const er of existingRes.results||[])existing.set(er.song_id+':'+er.difficulty,{id:er.song_id,d:er.difficulty,s:Number(er.score),l:String(er.lamp||'')});
+ const toUpsert=[],toDelete=[];
+ for(const [k,item] of dedup){
+  const cur=existing.get(k);
+  if(!cur||cur.s!==item.s||cur.l!==item.l)toUpsert.push(item);
+ }
+ for(const [k,cur] of existing){
+  if(!dedup.has(k))toDelete.push(cur);
+ }
+ const ops=[];
+ for(let i=0;i<toDelete.length;i+=40){
+  const chunk=toDelete.slice(i,i+40);
+  const cond=chunk.map(()=>'(song_id=? AND difficulty=?)').join(' OR ');
+  const params=[sourceId,...chunk.flatMap(x=>[x.id,x.d])];
+  ops.push(env.DB.prepare(`DELETE FROM leaderboard_charts107 WHERE source_id=? AND (${cond})`).bind(...params));
+ }
+ if(toUpsert.length){
+  ops.push(env.DB.prepare("INSERT INTO leaderboard_charts107(source_id,song_id,difficulty,score,lamp) SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.d'),json_extract(value,'$.s'),json_extract(value,'$.l') FROM json_each(?) WHERE true ON CONFLICT(source_id,song_id,difficulty) DO UPDATE SET score=excluded.score,lamp=excluded.lamp").bind(sourceId,JSON.stringify(toUpsert)));
+ }
+ const idxRow=await env.DB.prepare('SELECT synced_at FROM leaderboard_indexed107 WHERE source_id=?').bind(sourceId).first().catch(()=>null);
+ const targetSynced=Number(syncedAt)||Date.now();
+ if(ops.length||!idxRow||Number(idxRow.synced_at)!==targetSynced){
+  ops.push(env.DB.prepare('INSERT OR REPLACE INTO leaderboard_indexed107(source_id,synced_at) VALUES(?,?)').bind(sourceId,targetSynced));
+  await env.DB.batch(ops).catch(()=>{});
+ }
+}
+async function source79Summary(payload,preferences,env,providerHint=null){
+ const isJson=providerHint==='json'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入';
+ const targetRegion=isJson?'jp':'cn',targetVersion=isJson?25000:24500,newVersions=isJson?[25000]:[24000,24500];
+ const catalog=await queryCatalogFor(targetRegion,targetVersion,env),scores=applyScoreOverrides(payload.scores||[],preferences._scoreOverrides||{}),map=new Map(scores.map(r=>[chartKey(r),r])),playedCtx=typeof buildPlayedOPContext180==='function'?buildPlayedOPContext180(scores):null;
+ const eligible=date=>!date||!Number.isFinite(Date.parse(date+'T07:00:00+08:00'))||Date.parse(date+'T07:00:00+08:00')<=Date.now(),rows=[];
+ for(const song of catalog.songs||[]){if(song.disabled||song.deleted||!eligible(song.release_date))continue;for(const d of song.difficulties||[]){if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant:d.level_value,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked:Boolean(song.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||song.defaultLockScope||null,maxOp:Number.isFinite(d.level_value)?(d.level_value+3)*5:null},record=map.get(chartKey(c)),score=Number.isInteger(record?.score)?record.score:null;rows.push({...c,opLocked:chartOPLocked(c,record,preferences,playedCtx),score,played:!!record,op:score===null?(record?null:0):power(c.constant,score,record.full_combo),rating:score===null?null:rating(c.constant,score)});}}
+ const selected=selectPlayerOPCharts(rows),op=sumOP([...selected.earned.values()].map(r=>r.op)),max=sumOP([...selected.maximum.values()].map(r=>r.maxOp)),computed=profileRating(rows,targetVersion,newVersions);
+ return {scope:isJson?'日服 · Chuni-Net (MATE) 定数 · NEW 20 为 MATE':'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX',constantVersion:targetVersion,region:targetRegion,op,max,percent:max?op/max*100:null,rating:computed.value,reportedRating:Number.isFinite(payload.player?.rating)?payload.player.rating:null,played:rows.filter(r=>r.played).length,songs:selected.maximum.size,partial:!!payload.partial||selected.missing||selected.unknownConstants>0,localCorrections:Object.keys(preferences._scoreOverrides||{}).length>0,excludedCharts:selected.lockedCharts,unknownConstants:selected.unknownConstants};
+}
+function source79Compact(payload){return (payload.scores||[]).filter(r=>Number.isInteger(r.id)&&Number.isInteger(r.level_index)&&r.level_index>=0&&r.level_index<=4).map(r=>[r.id,r.level_index,Number.isInteger(r.score)?r.score:null,r.full_combo||null,r.rank||null]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);}
+function source79Changes(previous,next){
+ const a=new Map(previous.map(r=>[r[0]+':'+r[1],r])),b=new Map(next.map(r=>[r[0]+':'+r[1],r])),changes=[];
+ for(const key of new Set([...a.keys(),...b.keys()])){const old=a.get(key),current=b.get(key);if(JSON.stringify(old)!==JSON.stringify(current))changes.push({id:(current||old)[0],level_index:(current||old)[1],before:old?.[2]??null,after:current?.[2]??null,beforeMark:old?.[3]||null,afterMark:current?.[3]||null,kind:!old?'added':!current?'removed':'changed'});}
+ return changes.sort((a,b)=>(b.after??0)-(b.before??0)-((a.after??0)-(a.before??0))||a.id-b.id);
+}
+async function source79Snapshot(sourceId,payload,env){
+ const source=await env.DB.prepare('SELECT preferences FROM sources WHERE id=?').bind(sourceId).first();if(!source)return;
+ const preferences=JSON.parse(source.preferences||'{}'),records=source79Compact(payload),summary=await source79Summary(payload,preferences,env),fingerprint=await hash(JSON.stringify({records,summary})),last=await env.DB.prepare('SELECT id,fingerprint,records FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
+ if(last?.fingerprint===fingerprint)return;
+ const changes=last?source79Changes(JSON.parse(last.records||'[]'),records):[];
+ const ops=[
+  env.DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(sourceId,Date.now(),fingerprint,JSON.stringify({...summary,baseline:!last}),JSON.stringify(changes),JSON.stringify(records))
+ ];
+ // Keep full records only on the newest snapshot (used for next-sync diff); historical snapshots only need summary & changes.
+ if(last)ops.push(env.DB.prepare("UPDATE source_snapshots SET records='[]' WHERE source_id=? AND id<=? AND records<>'[]'").bind(sourceId,last.id));
+ ops.push(env.DB.prepare('DELETE FROM source_snapshots WHERE source_id=? AND id NOT IN (SELECT id FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 30)').bind(sourceId,sourceId));
+ await env.DB.batch(ops);
+}
+async function source79Success(sourceId,payload,env){
+ await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(sourceId,Date.now(),Date.now()).run();
+ // A failed optional history write must never undo a successful score synchronization.
+ try{await source79Snapshot(sourceId,payload,env);}catch{console.warn('growth79.snapshot_failed');}
+}
+async function source79Failure(sourceId,error,env){
+ // Never clobber healthy status with transient SOURCE_BUSY from concurrent/double-click syncs.
+ if(error?.code==='SOURCE_BUSY')return;
+ let authorizationLost=false;try{const source=await env.DB.prepare('SELECT credentials FROM sources WHERE id=?').bind(sourceId).first();const c=source?await unseal(source.credentials,env):{};authorizationLost=!!(c.needsReauthorize||(c.refreshPending&&(!Number.isFinite(c.refreshPendingAt)||Date.now()-c.refreshPendingAt<=60000)));}catch{}
+ const status=authorizationLost||/REAUTHORIZE|ACCESS_EXPIRED|IDENTITY/.test(error.code||'')?'reauthorize':'error',message=authorizationLost?'授权续期未完成，请重新授权；原有成绩仍保留':error instanceof AppError?error.message:'同步暂时失败，已保留上次成绩';
+ await env.DB.prepare('INSERT INTO source_health(source_id,status,attempted_at,error_code,error_message) VALUES(?,?,?,?,?) ON CONFLICT(source_id) DO UPDATE SET status=excluded.status,attempted_at=excluded.attempted_at,error_code=excluded.error_code,error_message=excluded.error_message').bind(sourceId,status,Date.now(),error.code||'SYNC_FAILED',message).run();
+}
+async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
+ if(FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('文件成绩请重新导入更新',400,'IMPORT_ONLY');
+ try{
+  if(source.mode==='fish-oauth'){
+   const payload=await fishOAuthSync(source.id,user,env,ctx,cnNow);
+   const runSnap=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
+   if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(runSnap());
+   else await runSnap();
+   return payload;
+  }
+  const until=source.provider==='lxns'?null:await fishSourceLock(source,user,env);
+  try{
+   const run=async(credentials,latest)=>{
+    await rateAuth(requestForFishRate(user),env,'source79-sync');const payload=await syncData(credentials,env);
+    if(payload.meta.recentsStatus==='unavailable'){const previous=JSON.parse(latest.payload);if(previous.recents?.length){payload.recents=previous.recents;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
+    if(!Array.isArray(payload.characters)){try{const prevPay=JSON.parse(latest.payload||'{}');if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}
+    if(source.provider==='lxns'&&String(payload.player.friend_code)!==source.friend_code)throw new AppError('落雪玩家归属发生变化，请重新授权',409,'LXNS_IDENTITY');
+    const prevScores180=(()=>{try{return JSON.parse(latest.payload||'{}')?.scores||[];}catch{return [];}})();
+    await applySyncedAvatarPreference(source.id,user,payload,env);
+    const unlockRes180=typeof applyAutoUnlockLocksAfterSync180==='function'?await applyAutoUnlockLocksAfterSync180(source.id,user,prevScores180,payload.scores,env,cnNow):{autoUnlockedSongs:[],autoUnlockedCharts:[]};
+    const updatedSource=await ownedSource(source.id,user,env);
+    const sealed=await seal(credentials,env);assertFileImportRowBudget(JSON.stringify(payload),sealed,updatedSource.preferences||'{}');
+    const summaryMeta=await sourceSummaryMetaWithRating108(source.provider,source.mode,source.friend_code,payload,JSON.parse(updatedSource.preferences||'{}'),env),elig=sourceSampleEligible(source.provider,source.mode,payload,updatedSource.source_tag);
+    const syncedNow=Date.now();
+    // Atomically persist new payload, mark source_health ready, and release refreshing_until lock BEFORE post-sync analytics jobs.
+    await env.DB.batch([
+     env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),summaryMeta,elig,syncedNow,source.id,user.id),
+     env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(source.id,syncedNow,syncedNow)
+    ]);
+    const [,,,completedTodos]=await Promise.all([
+     source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');}),
+     syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{}),
+     syncSampleAfterSourceChange(source.id,user,env).catch(()=>{}),
+     reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[])
+    ]);
+    return {...payload,sourceId:source.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(updatedSource)};
+   };
+   if(source.provider==='lxns')return await lxns79Authorized(source,user,env,run);
+   const latest=await ownedSource(source.id,user,env);return await run(await unseal(latest.credentials,env),latest);
+  }finally{if(until)await fishRelease(source.id,until,env).catch(()=>{});}
+ }catch(error){await source79Failure(source.id,error,env);throw error;}
+}
+async function lxns79Lookup(request,env){
+ await session(request,env);if(!env.LXNS_DEVELOPER_TOKEN)throw new AppError('好友快捷查分尚未配置，请稍后使用',503,'LXNS_LOOKUP_CONFIG');
+ const input=await body(request),friend=String(input.friend||'').trim(),lookup=input.lookup==='qq'?'qq':'friend';if(!/^\d{5,20}$/.test(friend))throw new AppError('请填写有效的好友码或 QQ 号');await rateAuth(request,env,'friend79');
+ const key=await hash(lookup+':'+friend),cached=await env.DB.prepare('SELECT payload FROM lookup_cache WHERE cache_key=? AND expires_at>?').bind(key,Date.now()).first();if(cached)return {...JSON.parse(cached.payload),cached:true};
+ const payload=await lxns79Read({mode:'developer',token:env.LXNS_DEVELOPER_TOKEN,friend,lookup},env);payload.meta.lookupOnly=true;payload.meta.warnings.push('好友查分包含简化成绩，不能用来证明账号归属或计算完整全曲 OP。');
+ await env.DB.prepare('DELETE FROM lookup_cache WHERE expires_at<?').bind(Date.now()).run();await env.DB.prepare('INSERT INTO lookup_cache(cache_key,payload,expires_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,expires_at=excluded.expires_at').bind(key,JSON.stringify(payload),Date.now()+60000).run();return payload;
+}
+async function source79Growth(request,env,url,sourceId){
+ const user=await session(request,env),source=await ownedSource(sourceId,user,env),kind=url.searchParams.get('kind')||'snapshots';
+ if(kind==='snapshots'){
+  const cursor=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);if(!Number.isSafeInteger(cursor)||cursor<1)throw new AppError('分页位置无效');
+  const result=await env.DB.prepare('SELECT id,recorded_at,summary,json_array_length(changes) change_count FROM source_snapshots WHERE source_id=? AND id<? ORDER BY id DESC LIMIT 21').bind(sourceId,cursor).all(),rows=result.results||[];
+  return {points:rows.slice(0,20).map(r=>({id:r.id,time:r.recorded_at,...JSON.parse(r.summary),changeCount:r.change_count})),nextBefore:rows.length>20?rows[19].id:null,scope:'本站保存的同步快照；更早的 OP 历史不会补造。'};
+ }
+ if(kind==='changes'){
+  const id=Number(url.searchParams.get('snapshot')),page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
+  const row=await env.DB.prepare('SELECT changes,recorded_at,summary FROM source_snapshots WHERE id=? AND source_id=?').bind(id,sourceId).first();if(!row)throw new AppError('找不到这次同步记录',404);
+  const changes=JSON.parse(row.changes);return {changes:changes.slice((page-1)*20,page*20),total:changes.length,page,time:row.recorded_at,baseline:!!JSON.parse(row.summary).baseline};
+ }
+ if(kind==='latest'){
+  // The newest snapshot is the single source of truth for "latest sync" attendance.
+  const row=await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
+  if(!row)return {snapshot:null,previous:null,changes:[],total:0};
+  const prev=await env.DB.prepare('SELECT summary FROM source_snapshots WHERE source_id=? AND id<? ORDER BY id DESC LIMIT 1').bind(sourceId,row.id).first();
+  const summary=JSON.parse(row.summary||'{}'),changes=JSON.parse(row.changes||'[]');
+  return {snapshot:{id:row.id,time:row.recorded_at,...summary},previous:prev?JSON.parse(prev.summary||'{}'):null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200};
+ }
+ if(source.provider!=='lxns'||source.mode==='developer')throw new AppError('这项历史需要绑定本人的落雪完整成绩',400,'LXNS_HISTORY_SOURCE');
+ return lxns79Authorized(source,user,env,async credentials=>{
+  const headers=credentials.mode==='personal'?{'X-User-Token':credentials.token}:{Authorization:'Bearer '+credentials.token};
+  let path='user/chunithm/player/';
+  if(kind==='trend')path+='trend?version=24000';
+  else if(kind==='heatmap')path+='heatmap';
+  else if(kind==='chart'){
+   const id=Number(url.searchParams.get('song')),difficulty=Number(url.searchParams.get('difficulty'));if(!Number.isSafeInteger(id)||id<0||!Number.isInteger(difficulty)||difficulty<0||difficulty>4)throw new AppError('请选择有效谱面');path+='score/history?song_id='+id+'&level_index='+difficulty;
+  }else if(kind==='collection'){
+   const type=url.searchParams.get('type'),id=Number(url.searchParams.get('id'));if(!['trophy','character','plate','icon'].includes(type)||!Number.isSafeInteger(id)||id<1)throw new AppError('请选择有效收藏品');path+=type+'/'+id;
+  }else throw new AppError('历史类型无效');
+  return {kind,data:await lxns79API(path,headers,env,'读取落雪历史'),scope:'落雪已缓存的数据，历史上传时间不一定等于实际游玩时间。'};
+ });
+}
+const collections79Cache=new Map();
+async function collections79List(env,url){
+ const type=url.searchParams.get('type')||'trophy',page=Number(url.searchParams.get('page')||1),search=String(url.searchParams.get('search')||'').normalize('NFKC').toLowerCase().slice(0,100);
+ if(!['trophy','character','plate','icon'].includes(type)||!Number.isSafeInteger(page)||page<1||page>10000)throw new AppError('收藏品筛选无效');
+ let cache=collections79Cache.get(type);if(!cache||cache.until<Date.now()){
+  const data=await lxns79API('chunithm/'+type+'/list?version=24000',{},env,'读取收藏品列表'),key={trophy:'trophies',character:'characters',plate:'plates',icon:'icons'}[type],items=Array.isArray(data)?data:data[key];
+  if(!Array.isArray(items))throw new AppError('落雪收藏品列表暂不可用',502,'LXNS_RESPONSE');cache={items,until:Date.now()+1800000};collections79Cache.set(type,cache);
+ }
+ const items=cache.items.filter(c=>Number.isSafeInteger(c.id)&&c.id>0&&(!search||String(c.name||'').normalize('NFKC').toLowerCase().includes(search)));
+ return {items:items.slice((page-1)*20,page*20).map(c=>({id:c.id,name:String(c.name||'#'+c.id)})),total:items.length,page};
+}
+async function account79Route(request,env,url){
+ if(url.pathname==='/api/collections/lxns'&&request.method==='GET')return json(await collections79List(env,url));
+ if(url.pathname==='/api/lookup/lxns'&&request.method==='POST')return json(await lxns79Lookup(request,env));
+ const growth=url.pathname.match(/^\/api\/sources\/([a-z0-9-]+)\/growth$/);if(growth&&request.method==='GET')return json(await source79Growth(request,env,url,growth[1]));
+ if(url.pathname==='/api/account/lxns'&&request.method==='DELETE'){
+  const user=await session(request,env),row=await env.DB.prepare('SELECT password_login_enabled FROM users WHERE id=?').bind(user.id).first();if(!row?.password_login_enabled)throw new AppError('请先设置本站密码，再解除落雪登录关联');
+  await env.DB.prepare("DELETE FROM identities WHERE provider='lxns' AND user_id=?").bind(user.id).run();return json({ok:true});
+ }
+ if(url.pathname==='/api/account/password/set'&&request.method==='POST'){
+  const user=await session(request,env),row=await env.DB.prepare('SELECT password_login_enabled FROM users WHERE id=?').bind(user.id).first();if(row?.password_login_enabled)throw new AppError('已有本站密码，请使用修改密码');
+  const input=await body(request);if(!validPassword(input.password)||input.password!==input.confirmPassword)throw new AppError('密码至少10位，且两次输入必须相同');
+  const salt=random();await env.DB.prepare('UPDATE users SET password_hash=?,password_salt=?,password_login_enabled=1 WHERE id=?').bind(await passwordHash(input.password,salt,env),salt,user.id).run();return json({ok:true});
+ }
+ return null;
+}

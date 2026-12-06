@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-24T13:32:03+08:00",
+  "workerVersionId": "e57a7684-615a-46b7-b16d-bf6868d676a3",
+  "previousWorkerVersionId": "aee36abd-fa77-40f0-a71b-b8f9903a536d",
+  "runtimeSHA256": "3cc4883f546eaeafd90b7e15bcebb239dc01b15b3d9902f28d415062a4d9f952",
+  "endpoints": [
+    {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "version": "v137",
+      "appRevision": "b01de0c8a7fa847c",
+      "cssRevision": "12328f9efdc2c412",
+      "interfaceRevision": "cd4b12ed94313237"
+    },
+    {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 200,
+      "version": "v137",
+      "appRevision": "b01de0c8a7fa847c",
+      "cssRevision": "12328f9efdc2c412",
+      "interfaceRevision": "cd4b12ed94313237"
+    },
+    {
+      "url": "https://deepchuni.xyz/api/leaderboard?type=character",
+      "status": 200,
+      "totalEligible": 575
+    }
+  ]
+}

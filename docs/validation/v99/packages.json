@@ -1,0 +1,20 @@
+{
+  "version": "v99",
+  "privateValueScan": "PASS",
+  "databaseFilesExcluded": true,
+  "runtimeParity": "PASS",
+  "runtimeSHA256": "a57ab76f095e581bc1ada3d47bc2aa8ce6a7ef04c41ac2fc0dbfdb04f2f07d70",
+  "tests": "88/88",
+  "artifacts": [
+    {
+      "file": "CHUNI_RECORD_v99_complete.zip",
+      "bytes": 745275471,
+      "sha256": "0e034800ac397563f2dc2377d5684424d3e1ead8b65ff9a48266349a5d75b6e1"
+    },
+    {
+      "file": "CHUNI_RECORD_v99_cloudflare.zip",
+      "bytes": 42772250,
+      "sha256": "0257d8f810170cdbb6e81950d6494fd05658f5892cfc89b233cdea7446b21003"
+    }
+  ]
+}

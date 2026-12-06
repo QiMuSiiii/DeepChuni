@@ -1,0 +1,20 @@
+{
+  "counts": {
+    "local_migrations": 4,
+    "users": 66,
+    "sessions": 85,
+    "sources": 61,
+    "oauth_states": 0,
+    "auth_attempts": 71,
+    "samples": 11,
+    "sample_charts": 17957,
+    "identities": 0,
+    "feedbacks": 1
+  },
+  "allValuesRoundTripEqual": true,
+  "integrity": "ok",
+  "largeFieldsChunked": 61,
+  "maxStatementBytes": 34134,
+  "sqlBytes": 28178034,
+  "sqlSha256": "c2dbb380f883202775cd90ad4a42776bb6d9d55746602c3dc9c77de4191d7515"
+}

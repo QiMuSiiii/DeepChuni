@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v113",
+    "date": "2026-11-21",
+    "baseline": "v112",
+    "appRevision": "3796760702057f28",
+    "cssRevision": "301688d8c2722b51",
+    "interfaceRevision": "d68e48dbdea64cfc"
+  },
+  "bytes": 19582081,
+  "runtimes": {
+    "worker/index.js": "59e9153a80b38242baf4da20f69a391edbff183df8639a8bb8ec1e83b423bb27",
+    "dist/server/index.js": "59e9153a80b38242baf4da20f69a391edbff183df8639a8bb8ec1e83b423bb27",
+    "deploy/standalone/app.mjs": "59e9153a80b38242baf4da20f69a391edbff183df8639a8bb8ec1e83b423bb27"
+  },
+  "apiBuildMatches": true,
+  "scriptRevisionMatches": true
+}

@@ -1,0 +1,91 @@
+{
+  "status": "PASS",
+  "version": "v143",
+  "checkedAt": "2026-11-25T09:14:42.570Z",
+  "workerVersionId": "8b861014-40a5-498b-8ec0-b73f70ff2471",
+  "previousWorkerVersionId": "be102377-ee2d-43ce-b934-045f4f1b6742",
+  "runtimeSHA256": "9b182f2d267b590e2b37156d0719a32443c277fd899129afbf9414aea7870d45",
+  "d1Migration": null,
+  "readOnlyVerified": true,
+  "mutatingRequests": 0,
+  "buildMetadata": {
+    "consistent": true,
+    "primary": {
+      "url": "https://deepchuni.xyz/api/build",
+      "status": 200,
+      "cacheControl": "no-store",
+      "version": "v143",
+      "date": "2026-11-25",
+      "baseline": "v142",
+      "appRevision": "8fcd86d123564014",
+      "cssRevision": "e4a917e74223bebc",
+      "storyRevision": "5a1a3945a93bd16b",
+      "interfaceRevision": "3f781c2c6ecbc303"
+    },
+    "workers": {
+      "url": "https://deepchuni.qimusi.workers.dev/api/build",
+      "status": 200,
+      "cacheControl": "no-store",
+      "version": "v143",
+      "date": "2026-11-25",
+      "baseline": "v142",
+      "appRevision": "8fcd86d123564014",
+      "cssRevision": "e4a917e74223bebc",
+      "storyRevision": "5a1a3945a93bd16b",
+      "interfaceRevision": "3f781c2c6ecbc303"
+    }
+  },
+  "healthz": {
+    "url": "https://deepchuni.xyz/healthz",
+    "status": 200,
+    "contentType": "application/json",
+    "body": "{\"status\":\"ok\"}"
+  },
+  "apiChecks": {
+    "constantHistoryDualEra": {
+      "url": "https://deepchuni.xyz/api/chart/constant-history?songId=982&difficulty=3",
+      "status": 200,
+      "oldEraPoints": 4,
+      "newEraPoints": 10,
+      "oldKnown": 2,
+      "newKnown": 10
+    },
+    "legacyBackfillSample2100": {
+      "url": "https://deepchuni.xyz/api/chart/constant-history?songId=2100&difficulty=2",
+      "status": 200,
+      "version20000Constant": 10
+    },
+    "worldsEndGuard": {
+      "url": "https://deepchuni.xyz/api/chart/constant-history?songId=8204&difficulty=5",
+      "status": 400,
+      "body": {
+        "error": "无效的谱面参数（需要有效 songId 与 0–4 难度）",
+        "code": "INVALID_CHART_PARAM"
+      }
+    }
+  },
+  "browserChecks": {
+    "desktop1440": {
+      "viewport": "1440x900",
+      "demoName": "演示数据 · 全理论值",
+      "overflow": 0,
+      "chartCheck": {
+        "svgs": 2,
+        "newEra": true,
+        "oldEra": true
+      },
+      "pageErrors": []
+    },
+    "mobile390": {
+      "viewport": "390x844",
+      "demoName": "演示数据 · 全理论值",
+      "overflow": 0,
+      "chartCheck": {
+        "svgs": 2,
+        "newEra": true,
+        "oldEra": true
+      },
+      "pageErrors": []
+    }
+  }
+}

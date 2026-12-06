@@ -1,0 +1,538 @@
+{
+  "layouts": [
+    {
+      "width": 320,
+      "theme": "xvx",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 47,
+      "iconHeight": 23,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 320,
+      "theme": "mate",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 47,
+      "iconHeight": 23,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 320,
+      "theme": "paradiselost",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 47,
+      "iconHeight": 23,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 360,
+      "theme": "xvx",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 47,
+      "iconHeight": 23,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 360,
+      "theme": "mate",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 47,
+      "iconHeight": 23,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 360,
+      "theme": "paradiselost",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 47,
+      "iconHeight": 23,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 390,
+      "theme": "xvx",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 53.125,
+      "iconHeight": 26,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 390,
+      "theme": "mate",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 53.125,
+      "iconHeight": 26,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 390,
+      "theme": "paradiselost",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 53.125,
+      "iconHeight": 26,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 1440,
+      "theme": "xvx",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 61.296875,
+      "iconHeight": 30,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 1440,
+      "theme": "mate",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 61.296875,
+      "iconHeight": 30,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    },
+    {
+      "width": 1440,
+      "theme": "paradiselost",
+      "name": "【虹极】",
+      "number": "17.37",
+      "ordered": true,
+      "aligned": 0.0078125,
+      "iconWidth": 61.296875,
+      "iconHeight": 30,
+      "hasOldLabel": false,
+      "overflow": 0,
+      "cardOverflow": 0
+    }
+  ],
+  "courseGrids": [
+    {
+      "width": 320,
+      "grid": [
+        {
+          "x": 22,
+          "y": 430,
+          "tier": "∞"
+        },
+        {
+          "x": 164,
+          "y": 430,
+          "tier": "Ⅴ"
+        },
+        {
+          "x": 22,
+          "y": 546,
+          "tier": "Ⅳ"
+        },
+        {
+          "x": 164,
+          "y": 546,
+          "tier": "Ⅲ"
+        },
+        {
+          "x": 22,
+          "y": 662,
+          "tier": "Ⅱ"
+        },
+        {
+          "x": 164,
+          "y": 662,
+          "tier": "Ⅰ"
+        }
+      ],
+      "rowOrder": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 360,
+      "grid": [
+        {
+          "x": 22,
+          "y": 430,
+          "tier": "∞"
+        },
+        {
+          "x": 184,
+          "y": 430,
+          "tier": "Ⅴ"
+        },
+        {
+          "x": 22,
+          "y": 546,
+          "tier": "Ⅳ"
+        },
+        {
+          "x": 184,
+          "y": 546,
+          "tier": "Ⅲ"
+        },
+        {
+          "x": 22,
+          "y": 662,
+          "tier": "Ⅱ"
+        },
+        {
+          "x": 184,
+          "y": 662,
+          "tier": "Ⅰ"
+        }
+      ],
+      "rowOrder": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 390,
+      "grid": [
+        {
+          "x": 22,
+          "y": 430,
+          "tier": "∞"
+        },
+        {
+          "x": 140,
+          "y": 430,
+          "tier": "Ⅴ"
+        },
+        {
+          "x": 258,
+          "y": 430,
+          "tier": "Ⅳ"
+        },
+        {
+          "x": 22,
+          "y": 546,
+          "tier": "Ⅲ"
+        },
+        {
+          "x": 140,
+          "y": 546,
+          "tier": "Ⅱ"
+        },
+        {
+          "x": 258,
+          "y": 546,
+          "tier": "Ⅰ"
+        }
+      ],
+      "rowOrder": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 1440,
+      "grid": [
+        {
+          "x": 295,
+          "y": 475,
+          "tier": "∞"
+        },
+        {
+          "x": 480,
+          "y": 475,
+          "tier": "Ⅴ"
+        },
+        {
+          "x": 664,
+          "y": 475,
+          "tier": "Ⅳ"
+        },
+        {
+          "x": 849,
+          "y": 475,
+          "tier": "Ⅲ"
+        },
+        {
+          "x": 1034,
+          "y": 475,
+          "tier": "Ⅱ"
+        },
+        {
+          "x": 1218,
+          "y": 475,
+          "tier": "Ⅰ"
+        }
+      ],
+      "rowOrder": [
+        6,
+        6,
+        6,
+        6,
+        6,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "versionSelectors": {
+    "#constantVersion": [
+      25000,
+      24500,
+      24000,
+      23000,
+      22500,
+      22000,
+      21500,
+      21000,
+      20500,
+      20000,
+      15500
+    ],
+    "#b50ConstantVersion114": [
+      25000,
+      24500,
+      24000,
+      23000,
+      22500,
+      22000,
+      21500,
+      21000,
+      20500,
+      20000,
+      15500
+    ],
+    "#shareExportVersion": [
+      25000,
+      24500,
+      24000,
+      23000,
+      22500,
+      22000,
+      21500,
+      21000,
+      20500,
+      20000,
+      15500
+    ],
+    "#impactBefore": [
+      25000,
+      24500,
+      24000,
+      23000,
+      22500,
+      22000,
+      21500,
+      21000,
+      20500,
+      20000,
+      15500
+    ],
+    "#impactAfter": [
+      25000,
+      24500,
+      24000,
+      23000,
+      22500,
+      22000,
+      21500,
+      21000,
+      20500,
+      20000,
+      15500
+    ]
+  },
+  "pageErrors": []
+}

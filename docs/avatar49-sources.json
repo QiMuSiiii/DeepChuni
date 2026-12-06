@@ -1,0 +1,18 @@
+{
+  "retrievedAt": "2026-11-10",
+  "gameCount": 1434,
+  "officialArtCount": 657,
+  "total": 1640,
+  "sources": [
+    {
+      "url": "https://maimai.lxns.net/api/v0/chunithm/character/list",
+      "sha256": "c23ec82c172a64d391ab574129abaabb60ec387babd9e74006f0c5220276111f"
+    },
+    {
+      "url": "https://chunithm.sega.jp/storage/json/chara.json",
+      "sha256": "6a0782d8f8afad5c3901602971de5001b73f8201559c6561bfe156c7e26c3f10"
+    }
+  ],
+  "scope": "完整收录本次 SEGA 官网角色立绘目录及落雪公开游戏角色目录，保留原有素材；不表示在游戏内已拥有角色。",
+  "classification": "系列/篇章、画师、发布日期仅采用官方明确提供的字段，其他游戏角色不猜测分类。"
+}

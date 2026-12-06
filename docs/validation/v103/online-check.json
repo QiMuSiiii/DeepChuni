@@ -1,0 +1,73 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-16T05:35:16.114Z",
+  "noContentWrites": true,
+  "noImageWrites": true,
+  "noNotificationsSent": true,
+  "queries": [
+    {
+      "query": "sskr",
+      "count": 18,
+      "valid": true
+    },
+    {
+      "query": "天津红牛",
+      "count": 2,
+      "valid": true
+    },
+    {
+      "query": "桃子猫",
+      "count": 73,
+      "valid": true
+    },
+    {
+      "query": "企鹅",
+      "count": 175,
+      "valid": true
+    },
+    {
+      "query": "柠檬",
+      "count": 71,
+      "valid": true
+    },
+    {
+      "query": "曲师:sskr",
+      "count": 18,
+      "valid": true
+    },
+    {
+      "query": "谱师:柠檬",
+      "count": 70,
+      "valid": true
+    }
+  ],
+  "errors": [],
+  "build": {
+    "version": "v103",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v102_complete.zip",
+    "appRevision": "2a079d4ebf38d8c8",
+    "interfaceRevision": "85512d253b3a32cd"
+  },
+  "exactScript": true,
+  "staticManifest": true,
+  "creatorSearch": true,
+  "export": {
+    "width": 1080,
+    "height": 5798,
+    "status": "已生成 1080 × 5798 PNG · 309 张完整谱面 · 曲绘已全部加载"
+  },
+  "completeCovers": true,
+  "calculator": true,
+  "publicSearchCount": 666,
+  "publicSearch": true,
+  "r2Preserved": true,
+  "productionCounts": {
+    "users": 128,
+    "sources": 127,
+    "samples": 17,
+    "feedbacks": 5,
+    "feedback_comments": 2,
+    "sample_charts": 26680
+  }
+}

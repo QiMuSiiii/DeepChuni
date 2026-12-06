@@ -1,0 +1,9 @@
+{
+  "fixtureOnly": true,
+  "status": "FAIL",
+  "layouts": [],
+  "inboxLayouts": [],
+  "errors": [],
+  "checks": [],
+  "error": "apiRequestContext.post: connect EACCES 127.0.0.1:52799\nCall log:\n\u001b[2m  - → POST http://127.0.0.1:52799/api/auth/register\u001b[22m\n\u001b[2m    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36\u001b[22m\n\u001b[2m    - accept: */*\u001b[22m\n\u001b[2m    - accept-encoding: gzip,deflate,br\u001b[22m\n\u001b[2m    - Origin: http://127.0.0.1:52799\u001b[22m\n\u001b[2m    - content-type: application/json\u001b[22m\n\u001b[2m    - content-length: 70\u001b[22m\n\n    at C:\\Users\\Cheems\\Documents\\ChatGPT\\CHUNITHM 2\\tests\\social100-browser.mjs:10:36"
+}

@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {previewServer} from './preview-server.mjs';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ await page.goto(server.url);
+ await page.waitForFunction(()=>current?.demoScope&&!queryBusy);
+ await page.evaluate(()=>{current.player.character={id:101,level:1};render();});
+ assert.equal(await page.locator('#profilePage').getByText('装备角色',{exact:false}).count(),0);
+ await page.locator('[data-tab=calculator]').click();
+ const panel=page.locator('#characterRankCalc112');
+ assert.equal(await panel.getByLabel('当前角色等级',{exact:true}).inputValue(),'1');
+ await panel.getByLabel('目标等级',{exact:true}).fill('10');
+ await panel.getByRole('button',{name:'计算等级进度'}).click();
+ assert.deepEqual(await panel.getByRole('row',{name:/经验票 ×3/}).getByRole('cell').allTextContents(),['6','2']);
+ assert.deepEqual(await panel.getByRole('row',{name:/经验票 ×12/}).getByRole('cell').allTextContents(),['2','1']);
+ await panel.getByLabel('计算方式').selectOption('budget');
+ await panel.getByLabel('游玩量',{exact:true}).fill('2');
+ await panel.getByRole('button',{name:'计算等级进度'}).click();
+ assert.deepEqual(await panel.getByRole('row',{name:/经验票 ×12/}).getByRole('cell').allTextContents(),['RANK 10','60.00%']);
+ await panel.locator('select[name=unit]').selectOption('pc');
+ await panel.getByRole('button',{name:'计算等级进度'}).click();
+ assert.deepEqual(await panel.getByRole('row',{name:/经验票 ×3/}).getByRole('cell').allTextContents(),['RANK 10','0.00%']);
+ assert.deepEqual(await page.evaluate(()=>[characterSongsToRank(1,0,100,1),characterSongsToRank(1,0,200,1),characterSongsToRank(20,95,21,1),equippedCharacterLevel({level:47})]),[10493,71743,1,null]);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+ assert.deepEqual(errors,[]);
+ console.log('PASS character-rank112: equipment auto-fill, exact XP tiers, song and PC budgets, partial progress and mobile fit.');
+}finally{await browser.close();await server.close();}

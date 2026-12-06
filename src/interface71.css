@@ -1,0 +1,24 @@
+/* Localized electric arcs frame the existing game art, below all profile text. */
+body .player-home.theoretical-profile{border-color:#f2d58d!important;box-shadow:inset 0 0 0 1px #fff3bb55,inset 0 0 26px #77d9ff16,0 0 0 3px #101d2e55,0 0 20px #80cfff37,0 10px 30px #07101f4d!important}
+.theoretical-profile>.theory-storm{position:absolute!important;inset:0;z-index:0!important;pointer-events:none;overflow:hidden;border-radius:inherit;contain:paint}
+.theoretical-profile>.theory-storm~*{position:relative;z-index:2}
+.theory-lightning{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.theory-lightning path{vector-effect:non-scaling-stroke}.theory-lightning .bolt-halo{stroke:#5688ff;stroke-width:11;opacity:.27;filter:blur(4px)}
+.theory-lightning .bolt-edge{stroke:#9ceaff;stroke-width:2.4;filter:drop-shadow(0 0 5px #91a5ff)}.theory-lightning .bolt-core{stroke:#fff8df;stroke-width:.8}
+.theory-lightning .bolt-1 .bolt-edge{stroke:#c7a6ff;filter:drop-shadow(0 0 6px #9164ff)}.theory-lightning .bolt-1 .bolt-halo{stroke:#9f71ff;opacity:.34}.theory-lightning .bolt-2 .bolt-edge{stroke:#e9deb6}
+.theory-bolt{opacity:.24;animation:theory-arc 4.8s linear infinite;will-change:opacity}.theory-bolt.bolt-1{animation-delay:-2.3s;animation-duration:6.4s}.theory-bolt.bolt-2{animation-delay:-3.7s;animation-duration:7.2s;opacity:.12}
+.theory-aura{position:absolute;width:280px;height:280px;right:2%;top:calc(50% - 140px);border-radius:50%;background:repeating-conic-gradient(from 0deg,#e6d59b00 0deg 14deg,#a2d8ff99 14.5deg 15deg,#d4b0ff00 16deg 29deg,#fff3c6aa 29.5deg 30deg);mask-image:radial-gradient(circle,transparent 0 63%,#0009 64%,#000 65%,transparent 66%);animation:theory-orbit 32s linear infinite;opacity:.6}
+.theory-aura::after{content:'';position:absolute;inset:0;border-radius:50%;border:1px solid #c6eaff55;box-shadow:inset 0 0 30px #8ce7ff55,0 0 20px #c29cff44}
+.theory-particle{position:absolute;left:var(--spark-x);bottom:-6%;width:2px;height:17px;border-radius:2px;background:linear-gradient(transparent,#b9eaff,#fff4c6);box-shadow:0 0 7px #70a7ff;opacity:0;animation:theory-sparks var(--spark-time) linear var(--spark-delay) infinite}
+body .theoretical-profile .compact-player{border-color:#c4ddeb66!important;box-shadow:inset 0 1px #f6e7ab44,0 0 12px #93cfff16!important}
+body .theoretical-profile .avatar-edit{box-shadow:0 0 0 3px #ecd58e28,0 0 15px #8ce7ff60,inset 0 0 0 1px #fff9!important}
+body .theoretical-profile .theory-seal{background:linear-gradient(100deg,#b9ebff,#fff5cc 44%,#d2b6ff);background-clip:text;-webkit-background-clip:text;color:transparent;text-shadow:0 0 18px #a9d9ff35;letter-spacing:.2em}
+@keyframes theory-arc{0%,18%,30%,100%{opacity:.16}20%{opacity:.8}23%{opacity:.27}26%{opacity:.95}33%,55%{opacity:.27}67%{opacity:.38}}
+@keyframes theory-orbit{to{transform:rotate(360deg)}}
+@keyframes theory-sparks{0%,9%{opacity:0;transform:translateY(0) rotate(12deg)}18%,65%{opacity:.55}100%{opacity:0;transform:translateY(-320px) rotate(12deg)}}
+.op-scope-explanation{margin-top:10px;padding:10px 12px;border-left:2px solid #bda3d7;background:linear-gradient(110deg,#dff4fb80,#eee2f540);border-radius:3px 10px 10px 3px}
+.op-scope-explanation p{margin:3px 0;font-size:12px;line-height:1.65;opacity:1}.op-scope-explanation strong{color:#67457c;font-variant-numeric:tabular-nums}.op-scope-explanation ul{padding-left:18px;margin:6px 0;font-size:11px;line-height:1.7}
+.constant-history-note{padding:10px 12px;border:1px solid #c7b4d9;border-radius:8px;background:linear-gradient(110deg,#f4edfc,#eefbff);color:#6d547e;font-size:12px;line-height:1.6}
+body.lowmotion .theory-storm *{animation:none!important;will-change:auto!important}.lowmotion .theory-bolt{opacity:.26!important}.lowmotion .theory-particle{opacity:0!important}
+@media(prefers-reduced-motion:reduce){.theory-storm *{animation:none!important;will-change:auto!important}.theory-bolt{opacity:.26!important}.theory-particle{opacity:0!important}}
+@media(max-width:760px){.theory-aura{width:210px;height:210px;top:calc(50% - 105px);right:-13%}.theory-lightning .bolt-edge{stroke-width:1.5}.theory-lightning .bolt-halo{stroke-width:7;filter:blur(3px)}.theory-bolt.bolt-2{opacity:.14}.op-scope-explanation{padding:8px 9px}.op-scope-explanation p{font-size:11px}}

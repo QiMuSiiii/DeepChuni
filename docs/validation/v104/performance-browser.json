@@ -1,0 +1,22 @@
+{
+  "fixtureOnly": true,
+  "realDeviceTested": false,
+  "checks": [
+    "search, filter and library nodes retain identity and input focus",
+    "data refresh invalidates representative index without changing OP",
+    "xvx translucent crystal mobile cards and no header blur",
+    "mate translucent crystal mobile cards and no header blur",
+    "constant input coalesces three edits into one update",
+    "motion OFF stops and ON restores effects"
+  ],
+  "errors": [],
+  "warmRepresentativeCounts": {
+    "calls": 0,
+    "rowCount": 5789
+  },
+  "observer": {
+    "reads": 0,
+    "observed": 54
+  },
+  "status": "PASS"
+}

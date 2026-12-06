@@ -1,0 +1,12 @@
+{
+  "initialPasses": 115,
+  "total": 116,
+  "retests": [
+    {
+      "file": "tests/upgrade28.mjs",
+      "passed": true,
+      "output": "Passed: all-difficulty winners, independent theoretical maximum, homepage independent of filters, and matching OP percentage on the homepage and score overview.\n"
+    }
+  ],
+  "verifiedPasses": 116
+}

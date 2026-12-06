@@ -1,0 +1,61 @@
+@layer field-visibility {
+  body {
+    --field-fill: #fbfdff;
+    --field-border: #657c97;
+    --field-ink: #182a42;
+    --field-placeholder: #52647c;
+    --field-focus: #075d8b;
+    --field-ring: #167dba38;
+    --field-scheme: light;
+    --field-magnifier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2352647c' stroke-width='1.55' stroke-linecap='round'%3E%3Ccircle cx='6.6' cy='6.6' r='4.35'/%3E%3Cpath d='m9.9 9.9 3.5 3.5'/%3E%3C/svg%3E");
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"], [data-clean-scheme="dark"]) {
+    --field-fill: #192435;
+    --field-border: #8599b4;
+    --field-ink: #eef5ff;
+    --field-placeholder: #bdcbe0;
+    --field-focus: #8fdefd;
+    --field-ring: #8fdefd45;
+    --field-scheme: dark;
+    --field-magnifier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23bdcbe0' stroke-width='1.55' stroke-linecap='round'%3E%3Ccircle cx='6.6' cy='6.6' r='4.35'/%3E%3Cpath d='m9.9 9.9 3.5 3.5'/%3E%3C/svg%3E");
+  }
+
+  :where(input):is([type="search"], [type="number"], [inputmode="numeric"], [inputmode="decimal"], [inputmode="search"], [id*="search" i], [aria-label^="搜索"]):not(:disabled),
+  select:not(:disabled) {
+    background-color: var(--field-fill) !important;
+    border-color: var(--field-border) !important;
+    border-style: solid !important;
+    border-width: 1px !important;
+    color: var(--field-ink) !important;
+    -webkit-text-fill-color: var(--field-ink) !important;
+    caret-color: var(--field-ink) !important;
+    color-scheme: var(--field-scheme) !important;
+  }
+
+  :where(input):is([type="search"], [type="number"], [inputmode="numeric"], [inputmode="decimal"], [inputmode="search"], [id*="search" i], [aria-label^="搜索"]):not(:disabled) {
+    background-image: none !important;
+  }
+
+  :where(input):is([type="search"], [type="number"], [inputmode="numeric"], [inputmode="decimal"], [inputmode="search"], [id*="search" i], [aria-label^="搜索"])::placeholder {
+    color: var(--field-placeholder) !important;
+    -webkit-text-fill-color: var(--field-placeholder) !important;
+    opacity: 1 !important;
+  }
+
+  :where(input):is([type="search"], [type="number"], [inputmode="numeric"], [inputmode="decimal"], [inputmode="search"], [id*="search" i], [aria-label^="搜索"]):focus,
+  select:focus {
+    border-color: var(--field-focus) !important;
+    outline: 2px solid var(--field-focus) !important;
+    outline-offset: 1px !important;
+    box-shadow: 0 0 0 4px var(--field-ring) !important;
+  }
+
+  input[type="search"]:is(#searchInput, #calcSongSearch) {
+    background-image: var(--field-magnifier) !important;
+    background-repeat: no-repeat !important;
+    background-position: left 11px center !important;
+    background-size: 16px 16px !important;
+    padding-inline-start: 34px !important;
+  }
+}

@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+// Load composed worker runtime helper functions in isolated check
+const workerCode = fs.readFileSync('dist/server/index.js', 'utf8');
+// Extract & run targeted parse/options/cache checks via lightweight sandbox on src/qqbot132.js & src/qqbot149.js
+const srcDomain = fs.readFileSync('src/domain.js', 'utf8');
+const srcQq132 = fs.readFileSync('src/qqbot132.js', 'utf8');
+const srcQq149 = fs.readFileSync('src/qqbot149.js', 'utf8').replace(/\bexport\s+/g, '');
+
+const ctx = {
+  console, URL, URLSearchParams, TextEncoder, TextDecoder, crypto: globalThis.crypto, btoa, atob, Date, Math, Number, String, Array, Object, Set, Map, RegExp, Error, Promise, JSON,
+  FITTED_CONSTANTS188: JSON.parse(fs.readFileSync('src/fitted-constants188.json', 'utf8')),
+  CATALOG: JSON.parse(fs.readFileSync('src/catalog-24000.json', 'utf8')),
+  DELETED_SONGS_JP: JSON.parse(fs.readFileSync('src/deleted-songs-jp.json', 'utf8')),
+  REGION_AVAILABILITY164: JSON.parse(fs.readFileSync('src/region-availability164.json', 'utf8')),
+  BUILD_INFO: { version: 'v209' },
+  BUILTIN_ALIASES: { aliases: [] },
+  PINYIN: {},
+  AppError: class AppError extends Error {}
+};
+ctx.globalThis = ctx;
+vm.createContext(ctx);
+vm.runInContext(srcDomain + '\n' + srcQq149 + '\n' + srcQq132, ctx);
+
+// 1. Test parsing of fitted constant table & fitted score list commands
+const cases = [
+  ['拟合ds 15', 'fitted_constants', '15'],
+  ['拟合ds15', 'fitted_constants', '15'],
+  ['拟合ds we', 'fitted_constants', 'we'],
+  ['nhds 14+ 站内', 'fitted_constants', '14+ 站内'],
+  ['拟合定数表 15.0-15.2 站外', 'fitted_constants', '15.0-15.2 站外'],
+  ['拟合fs 14+', 'fitted_scores', '14+'],
+  ['拟合fs14+ 已游玩', 'fitted_scores', '14+ 已游玩'],
+  ['nhfs 15.0-15.2 站内', 'fitted_scores', '15.0-15.2 站内'],
+  ['拟合分数列表 15', 'fitted_scores', '15'],
+  ['ds 15 拟合', 'const_auto', '15 拟合'],
+  ['fs 14+ 拟合 站内', 'scores', '14+ 拟合 站内']
+];
+for (const [raw, expName, expInp] of cases) {
+  const parsed = ctx.qq132Parse(raw);
+  assert.ok(parsed, `Must parse: ${raw}`);
+  assert.equal(parsed.name, expName, `Command name for "${raw}": got ${parsed.name}`);
+  assert.equal(parsed.input, expInp, `Command input for "${raw}": got "${parsed.input}"`);
+}
+console.log('1. All 10 fitted ds/fs parse cases PASS');
+
+// 2. Test qq132Options glued & explicit fittedMode parsing
+const opt1 = ctx.qq132Options('15拟合');
+assert.equal(opt1.fittedMode, 'hyb');
+assert.deepEqual(Array.from(opt1.positional), ['15']);
+const opt2 = ctx.qq132Options('14+ 拟合 站内 日服');
+assert.equal(opt2.fittedMode, 'site');
+assert.equal(opt2.region, 'jp');
+const opt3 = ctx.qq132Options('15.0-15.2 拟合站外 已游玩');
+assert.equal(opt3.fittedMode, 'ext');
+assert.equal(opt3.playedOnly, true);
+console.log('2. qq132Options fittedMode & glued parsing PASS');
+
+// 3. Test passive group (免@) recognition
+assert.ok(ctx.qq195ParseGroupFull({ content: '拟合ds 15' }).command, 'Passive group accepts 拟合ds 15');
+assert.ok(ctx.qq195ParseGroupFull({ content: '拟合fs 14+' }).command, 'Passive group accepts 拟合fs 14+');
+assert.ok(ctx.qq195ParseGroupFull({ content: 'ds 15 拟合' }).command, 'Passive group accepts ds 15 拟合');
+assert.ok(ctx.qq195ParseGroupFull({ content: 'fs 14+ 拟合' }).command, 'Passive group accepts fs 14+ 拟合');
+console.log('3. Passive group (免@) fitted ds/fs recognition PASS');
+
+// 4. Test R2 constant cache key separation (ZERO collision between official ds 15 and fitted ds 15!)
+const offFile = ctx.qq150ConstantFile({ kind: 'constants', region: 'cn', version: 24527, level: '15' });
+const fitFile = ctx.qq150ConstantFile({ kind: 'constants', region: 'cn', version: 24527, level: '15', fittedMode: 'hyb' });
+assert.equal(offFile, 'cn-24527-15-all.jpg');
+assert.equal(fitFile, 'fit-hyb-cn-15-all.jpg');
+assert.ok(ctx.qq150ConstantKey(fitFile).startsWith('qqbot-constants/fitted-v221/'));
+assert.ok(!ctx.qq150ConstantKey(offFile).startsWith('qqbot-constants/fitted-v221/'));
+const weFile = ctx.qq150ConstantFile({ kind: 'constants', region: 'cn', version: 24527, level: 'WE', weOnly: true, fittedMode: 'hyb', difficulties: [5] });
+assert.equal(weFile, 'fit-hyb-cn-WE-we.jpg');
+assert.ok(ctx.qq150ConstantKey(weFile).startsWith('qqbot-constants/fitted-v221/'));
+assert.equal(ctx.qq150ConstantFile({ kind: 'constants', region: 'cn', version: 24527, level: 'WE', weOnly: true, weLevel: '15', fittedMode: 'hyb', difficulties: [5] }), null);
+console.log('4. R2 fitted constant cache separation PASS:', ctx.qq150ConstantKey(fitFile));
+
+// 5. End-to-end qq132Command drift test: Pure CN Fish player holding CN-deleted song #515 (still active in JP!)
+ctx.qq132Player = async () => ({
+  id: 'src-cn-fish',
+  provider: 'fish',
+  mergeStrategy: '',
+  mergeSourceIds: null,
+  sourceNote: '',
+  pref: {},
+  data: {
+    player: { name: 'NiKo' },
+    scores: [
+      { id: 515, level_index: 3, score: 1007500 }, // CN-deleted, active in JP -> previously falsely triggered detectedJp189!
+      { id: 8231, level_index: 5, score: 1006144 }
+    ]
+  }
+});
+const ev = { group: true, recipient: 'grp1', sender: 'usr1', unionOpenid: 'u1', messageId: 'm1' };
+const fakeEnv = { DB: { prepare: () => ({ bind: () => ({ first: async () => null, run: async () => ({ meta: { changes: 1 } }) }) }) } };
+
+const rB50 = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('b50'));
+assert.equal(rB50.spec.region, 'cn', 'CN Fish player with CN-deleted #515 MUST stay cn on b50');
+assert.equal(rB50.spec.version, 24527);
+
+const rFs = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('fs 14+'));
+assert.equal(rFs.spec.region, 'cn', 'CN Fish player MUST stay cn on fs 14+');
+assert.equal(rFs.spec.version, 24527);
+
+const rFitFs = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('拟合fs 14+ 站内'));
+assert.equal(rFitFs.spec.kind, 'level');
+assert.equal(rFitFs.spec.fittedMode, 'site');
+assert.equal(rFitFs.spec.region, 'cn');
+
+const rFitDs = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('ds 15.0-15.2 拟合'));
+assert.equal(rFitDs.spec.kind, 'constants');
+assert.equal(rFitDs.spec.fittedMode, 'hyb');
+assert.equal(rFitDs.spec.level, 'const-range');
+assert.equal(rFitDs.spec.constRange.tag, '15.0–15.2');
+
+const rFitWe = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('拟合ds we'));
+assert.equal(rFitWe.spec.kind, 'constants');
+assert.equal(rFitWe.spec.level, 'WE');
+assert.equal(rFitWe.spec.weOnly, true);
+assert.equal(rFitWe.spec.fittedMode, 'hyb');
+assert.equal(rFitWe.spec.region, 'cn');
+
+const rFitWe15 = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('拟合ds we 15'));
+assert.equal(rFitWe15.spec.weOnly, true);
+assert.equal(rFitWe15.spec.weLevel, '15');
+
+const rFitWeRange = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('拟合ds we 15.0-15.2 站内'));
+assert.equal(rFitWeRange.spec.weOnly, true);
+assert.equal(rFitWeRange.spec.weConstRange.tag, '15.0–15.2');
+assert.equal(rFitWeRange.spec.fittedMode, 'site');
+assert.equal(rFitWeRange.spec.region, 'cn');
+
+const rFbCn = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('fb AJ50'));
+assert.equal(rFbCn.spec.region, 'cn');
+assert.equal(rFbCn.spec.command, 'AJ50');
+
+const rFbLeadJp = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('fb 日服 AJ50'));
+assert.equal(rFbLeadJp.spec.region, 'jp', 'Leading region in fb 日服 AJ50 cleanly sets jp');
+assert.equal(rFbLeadJp.spec.version, 25000);
+assert.equal(rFbLeadJp.spec.command, 'AJ50', 'Leading region in fb 日服 AJ50 preserves AJ50 filter');
+
+const rFb2026 = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('fb AJ50 2026 主题:xvx'));
+assert.equal(rFb2026.spec.region, 'cn');
+assert.equal(rFb2026.spec.version, 23026);
+assert.equal(rFb2026.spec.theme, 'xvx');
+assert.equal(rFb2026.spec.command, 'AJ50');
+
+const rFbFitWe = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('fb 拟合 WE'));
+assert.equal(rFbFitWe.spec.region, 'cn_all', 'CN Fish player fb 拟合 WE stays cn_all (NEVER flips to jp_all/MATE!)');
+assert.equal(rFbFitWe.spec.version, 24527);
+assert.equal(rFbFitWe.spec.command, '拟合 WE');
+
+const rFitB50 = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('拟合b50 WE'));
+assert.equal(rFitB50.spec.region, 'cn_all', 'CN Fish player 拟合b50 WE stays cn_all');
+assert.equal(rFitB50.spec.version, 24527);
+
+console.log('5. All QQ bot drift-resistance & fitted ds/fs end-to-end command checks PASS!');

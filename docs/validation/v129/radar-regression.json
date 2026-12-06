@@ -1,0 +1,19 @@
+{
+  "screenshotReproduced": {
+    "median": 996972,
+    "oldDisplayedSssRate": 40
+  },
+  "corrected": {
+    "mean": 996450,
+    "sssRate": 0,
+    "ssspRate": 0,
+    "difference": 10765
+  },
+  "bestOnlyRatesUnavailable": true,
+  "weakThresholdBothSources": 975000,
+  "exportOrders": [
+    "asc",
+    "desc"
+  ],
+  "allChartsAcrossImages": true
+}

@@ -1,0 +1,99 @@
+{
+  "build": {
+    "version": "v162",
+    "date": "2026-11-28",
+    "baseline": "v161",
+    "appRevision": "c74fa8c8bb546834",
+    "cssRevision": "dc9ddc9b88446c72",
+    "storyRevision": "5a1a3945a93bd16b",
+    "sdvxinRevision": "6afa80a4701c3d9c",
+    "chartleRevision": "ec3e2448522e48d2",
+    "chartleCropsRevision": "89ad5b1ec628d9ea",
+    "trophyGuideRevision": "fccab992c6959cd7",
+    "songIntelRevision": "06fef34972da80fa",
+    "interfaceRevision": "2942217234b640d0"
+  },
+  "providerVersionId": "6e78103b-e1f8-4d8d-8bf8-77d2bc9d305e",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "build": "v162",
+      "stylesheetSha256": "dc9ddc9b88446c728432e218f8f94bdd0ca3d7cb83a415b6ad2b93471b232c5c",
+      "htmlMatchesV161ExceptAppRevision": true,
+      "songs": 1711,
+      "normalCharts": 6958,
+      "weCharts": 71,
+      "unknownConstants": 3,
+      "pleiadesConstants": [
+        null,
+        null,
+        null,
+        13,
+        15.6
+      ],
+      "pleiadesIntelAndViewer": true,
+      "chartSheets": {
+        "11077/exp": {
+          "bytes": 911300,
+          "sha256": "983a20d7d6d842e6346c3880f011282060f43a9e5218be6f596555450c42f6c2"
+        },
+        "11077/mst": {
+          "bytes": 855170,
+          "sha256": "be69ad8d4349db20311aab5cecade68b72c4c765a7e9aefcc2fcb60cfe814f9d"
+        },
+        "11073/mst": {
+          "bytes": 721034,
+          "sha256": "613052e6157139b9044dbe0738bfd2dba3ab2f5b4f590abe7281c7c17a905f12"
+        },
+        "10156/mst": {
+          "bytes": 922994,
+          "sha256": "306f11a94e7772ae34e153eb8eb2cc6631fa8140578de9552730753e9a6e09a5"
+        }
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "build": "v162",
+      "stylesheetSha256": "dc9ddc9b88446c728432e218f8f94bdd0ca3d7cb83a415b6ad2b93471b232c5c",
+      "htmlMatchesV161ExceptAppRevision": true,
+      "songs": 1711,
+      "normalCharts": 6958,
+      "weCharts": 71,
+      "unknownConstants": 3,
+      "pleiadesConstants": [
+        null,
+        null,
+        null,
+        13,
+        15.6
+      ],
+      "pleiadesIntelAndViewer": true,
+      "chartSheets": {
+        "11077/exp": {
+          "bytes": 911300,
+          "sha256": "983a20d7d6d842e6346c3880f011282060f43a9e5218be6f596555450c42f6c2"
+        },
+        "11077/mst": {
+          "bytes": 855170,
+          "sha256": "be69ad8d4349db20311aab5cecade68b72c4c765a7e9aefcc2fcb60cfe814f9d"
+        },
+        "11073/mst": {
+          "bytes": 721034,
+          "sha256": "613052e6157139b9044dbe0738bfd2dba3ab2f5b4f590abe7281c7c17a905f12"
+        },
+        "10156/mst": {
+          "bytes": 922994,
+          "sha256": "306f11a94e7772ae34e153eb8eb2cc6631fa8140578de9552730753e9a6e09a5"
+        }
+      }
+    }
+  },
+  "qqWebhookRegression": "tests/qqbot132.mjs (signed synthetic callbacks)",
+  "qqBrowserRendering": "tests/v162-mate-charts-browser.mjs --r2-fixtures (3 JPEGs)",
+  "productionBrowserVerification": {
+    "passed": true,
+    "viewport": [
+      390,
+      844
+    ],
+    "command": "node tests/v162-mate-charts-browser.mjs --production"
+  }
+}

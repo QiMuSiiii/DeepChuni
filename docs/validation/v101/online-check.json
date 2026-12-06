@@ -1,0 +1,52 @@
+{
+  "status": "PASS",
+  "checkedAt": "2026-11-16T01:08:37.122Z",
+  "noContentWrites": true,
+  "noImageWrites": true,
+  "noNotificationsSent": true,
+  "layouts": [
+    {
+      "width": 320,
+      "pagers": 1
+    },
+    {
+      "width": 390,
+      "pagers": 1
+    },
+    {
+      "width": 1440,
+      "pagers": 1
+    }
+  ],
+  "errors": [],
+  "build": {
+    "version": "v101",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v100_complete.zip",
+    "appRevision": "5563a1d78ac94f9f",
+    "interfaceRevision": "3d65ed909226614e"
+  },
+  "commentToggle": true,
+  "paginationUnwrapped": true,
+  "opScope": {
+    "valid": true,
+    "n": 165
+  },
+  "partition": {
+    "valid": 165,
+    "total": 182,
+    "correct": true
+  },
+  "motionOff": true,
+  "embeddedPathSimulated": true,
+  "realQQDeviceTested": false,
+  "r2Preserved": true,
+  "productionCounts": {
+    "users": 115,
+    "sources": 114,
+    "samples": 16,
+    "feedbacks": 5,
+    "feedback_comments": 1,
+    "sample_charts": 25649
+  }
+}

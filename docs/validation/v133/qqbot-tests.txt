@@ -1,0 +1,37 @@
+QQ bot callback verified
+QQ bot reply sent group help
+QQ bot reply sent group help
+QQ bot reply sent direct status
+QQ bot reply sent direct help
+QQ bot reply sent group constants
+QQ bot reply sent direct song
+QQ bot reply sent group sss
+QQ bot reply sent group sssp
+QQ bot reply sent group random
+QQ bot reply sent group song
+QQ bot reply sent group song
+QQ bot reply sent group constants
+QQ bot reply sent group constant
+QQ bot reply sent group constants
+QQ bot reply sent group sss
+QQ bot reply sent group sssp
+QQ bot reply sent group random
+QQ bot reply sent group help
+QQ bot reply sent group op
+QQ bot reply sent group bind
+QQ bot reply sent group confirm
+QQ bot reply sent group confirm
+QQ bot reply sent group op
+QQ bot reply sent group op
+QQ bot reply sent group category
+QQ bot reply sent group scores
+QQ bot reply sent group scores
+QQ bot reply sent group op
+QQ bot reply sent group category
+QQ bot reply sent group scores
+QQ bot reply sent group bind
+QQ bot reply sent group score
+QQ bot reply sent group op
+QQ bot reply sent direct op
+QQ bot reply sent group link
+QQ callback, command replies, replay handling, dual-confirmation binding, and account isolation passed.

@@ -1,0 +1,12 @@
+{
+  "name": "deepchuni-chunisupport-refresh",
+  "cron": [
+    {
+      "cron": "0 16 * * *",
+      "next_instance": "0 16 * * *-1795449600000"
+    }
+  ],
+  "timezone": "Asia/Shanghai",
+  "localStartsAt": "00:00",
+  "verifiedOnWorkerVersion": "5f6a239f-550e-47a7-a858-9ae1d5c8c300"
+}

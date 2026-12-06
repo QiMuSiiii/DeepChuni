@@ -1,0 +1,247 @@
+{
+  "fixtureOnly": true,
+  "queries": [
+    {
+      "query": "sskr",
+      "total": 20,
+      "rows": [
+        {
+          "id": 1017,
+          "difficulty": 3,
+          "artist": "sasakure.UK VS 穴山大輔",
+          "designer": "Magistrate -for KoP2020-"
+        },
+        {
+          "id": 2606,
+          "difficulty": 3,
+          "artist": "sasakure.UK feat.ピリオ",
+          "designer": "ミニミライト"
+        },
+        {
+          "id": 386,
+          "difficulty": 3,
+          "artist": "TJ.hangneil",
+          "designer": "Revo2LC  -CODENAME : AIRPLUS-"
+        },
+        {
+          "id": 2826,
+          "difficulty": 3,
+          "artist": "TJ.hangneil + Atomic Sphere feat.Annabel",
+          "designer": "THE IVORY LIGHT"
+        }
+      ],
+      "allMatch": true
+    },
+    {
+      "query": "天津红牛",
+      "total": 20,
+      "rows": [
+        {
+          "id": 1017,
+          "difficulty": 3,
+          "artist": "sasakure.UK VS 穴山大輔",
+          "designer": "Magistrate -for KoP2020-"
+        },
+        {
+          "id": 2606,
+          "difficulty": 3,
+          "artist": "sasakure.UK feat.ピリオ",
+          "designer": "ミニミライト"
+        },
+        {
+          "id": 386,
+          "difficulty": 3,
+          "artist": "TJ.hangneil",
+          "designer": "Revo2LC  -CODENAME : AIRPLUS-"
+        },
+        {
+          "id": 2826,
+          "difficulty": 3,
+          "artist": "TJ.hangneil + Atomic Sphere feat.Annabel",
+          "designer": "THE IVORY LIGHT"
+        }
+      ],
+      "allMatch": true
+    },
+    {
+      "query": "桃子猫",
+      "total": 145,
+      "rows": [
+        {
+          "id": 982,
+          "difficulty": 3,
+          "artist": "光吉猛修 VS 目黒将司",
+          "designer": "CatastroPhe VS Damnation"
+        },
+        {
+          "id": 618,
+          "difficulty": 3,
+          "artist": "光吉猛修 VS 穴山大輔",
+          "designer": "譜面ボーイズからの挑戦状 -新約譜面創世記-"
+        },
+        {
+          "id": 2339,
+          "difficulty": 3,
+          "artist": "Sobrem a.k.a. Widowmaker",
+          "designer": "Pizzicat a.k.a. Russianblack"
+        },
+        {
+          "id": 464,
+          "difficulty": 3,
+          "artist": "void (Mournfinale)",
+          "designer": "譜面ボーイズからの挑戦状"
+        }
+      ],
+      "allMatch": true
+    },
+    {
+      "query": "企鹅",
+      "total": 205,
+      "rows": [
+        {
+          "id": 1086,
+          "difficulty": 3,
+          "artist": "光吉猛修 VS 穴山大輔 VS Kai VS 水野健治 VS 大国奏音",
+          "designer": "譜面ボーイズからの祈り -Pray for \"JUSTICE\"-"
+        },
+        {
+          "id": 2652,
+          "difficulty": 3,
+          "artist": "t+pazolite",
+          "designer": "譜面ボーイズからの挑戦状"
+        },
+        {
+          "id": 2802,
+          "difficulty": 3,
+          "artist": "Acotto vs Potwi",
+          "designer": "譜面ボーイズからの挑戦状"
+        },
+        {
+          "id": 2240,
+          "difficulty": 3,
+          "artist": "穴山大輔 VS 光吉猛修",
+          "designer": "譜面ボーイズからの挑戦状 -Legends-"
+        }
+      ],
+      "allMatch": true
+    },
+    {
+      "query": "柠檬",
+      "total": 157,
+      "rows": [
+        {
+          "id": 1086,
+          "difficulty": 3,
+          "artist": "光吉猛修 VS 穴山大輔 VS Kai VS 水野健治 VS 大国奏音",
+          "designer": "譜面ボーイズからの祈り -Pray for \"JUSTICE\"-"
+        },
+        {
+          "id": 2652,
+          "difficulty": 3,
+          "artist": "t+pazolite",
+          "designer": "譜面ボーイズからの挑戦状"
+        },
+        {
+          "id": 2802,
+          "difficulty": 3,
+          "artist": "Acotto vs Potwi",
+          "designer": "譜面ボーイズからの挑戦状"
+        },
+        {
+          "id": 2241,
+          "difficulty": 3,
+          "artist": "水野健治 VS 大国奏音",
+          "designer": "譜面ボーイズからの挑戦状 -Revolutions-"
+        }
+      ],
+      "allMatch": true
+    },
+    {
+      "query": "谱师:柠檬",
+      "total": 157,
+      "rows": [
+        {
+          "id": 1086,
+          "difficulty": 3,
+          "artist": "光吉猛修 VS 穴山大輔 VS Kai VS 水野健治 VS 大国奏音",
+          "designer": "譜面ボーイズからの祈り -Pray for \"JUSTICE\"-"
+        },
+        {
+          "id": 2652,
+          "difficulty": 3,
+          "artist": "t+pazolite",
+          "designer": "譜面ボーイズからの挑戦状"
+        },
+        {
+          "id": 2802,
+          "difficulty": 3,
+          "artist": "Acotto vs Potwi",
+          "designer": "譜面ボーイズからの挑戦状"
+        },
+        {
+          "id": 2241,
+          "difficulty": 3,
+          "artist": "水野健治 VS 大国奏音",
+          "designer": "譜面ボーイズからの挑戦状 -Revolutions-"
+        }
+      ],
+      "allMatch": true
+    },
+    {
+      "query": "曲师:sskr",
+      "total": 20,
+      "rows": [
+        {
+          "id": 1017,
+          "difficulty": 3,
+          "artist": "sasakure.UK VS 穴山大輔",
+          "designer": "Magistrate -for KoP2020-"
+        },
+        {
+          "id": 2606,
+          "difficulty": 3,
+          "artist": "sasakure.UK feat.ピリオ",
+          "designer": "ミニミライト"
+        },
+        {
+          "id": 386,
+          "difficulty": 3,
+          "artist": "TJ.hangneil",
+          "designer": "Revo2LC  -CODENAME : AIRPLUS-"
+        },
+        {
+          "id": 2826,
+          "difficulty": 3,
+          "artist": "TJ.hangneil + Atomic Sphere feat.Annabel",
+          "designer": "THE IVORY LIGHT"
+        }
+      ],
+      "allMatch": true
+    },
+    {
+      "source": "external",
+      "query": "曲师:sskr",
+      "count": 50
+    },
+    {
+      "source": "external",
+      "query": "谱师:桃子猫",
+      "count": 50
+    },
+    {
+      "source": "external",
+      "query": "谱师:企鹅",
+      "count": 50
+    },
+    {
+      "source": "external",
+      "query": "谱师:柠檬",
+      "count": 50
+    }
+  ],
+  "errors": [],
+  "originalPinyin": true,
+  "filterToolbarPreserved": true,
+  "calculator": true,
+  "status": "PASS"
+}

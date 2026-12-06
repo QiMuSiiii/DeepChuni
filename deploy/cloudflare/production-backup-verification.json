@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "zipCRC": true,
+  "restoredUsers": 66,
+  "restoredSources": 61,
+  "restoredSamples": 11,
+  "keyMatchesOriginal": true,
+  "databaseIntegrity": "ok"
+}

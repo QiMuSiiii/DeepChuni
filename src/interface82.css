@@ -1,0 +1,534 @@
+/* v82: Eliminate opaque white controls/panels via lighter frosted glass tokens, compact B50 controls, and crisp Version Progress alignment. */
+:root{
+ --glass-surface:linear-gradient(135deg,color-mix(in srgb,rgb(246,251,255) calc(clamp(0.82,var(--panel-strength,1),1)*88%),transparent),color-mix(in srgb,rgb(228,246,255) calc(clamp(0.82,var(--panel-strength,1),1)*84%),transparent) 55%,color-mix(in srgb,rgb(243,233,255) calc(clamp(0.82,var(--panel-strength,1),1)*86%),transparent));
+ --glass-surface-strong:linear-gradient(140deg,color-mix(in srgb,rgb(250,253,255) calc(clamp(0.82,var(--panel-strength,1),1)*92%),transparent),color-mix(in srgb,rgb(232,248,255) calc(clamp(0.82,var(--panel-strength,1),1)*88%),transparent) 58%,color-mix(in srgb,rgb(246,238,255) calc(clamp(0.82,var(--panel-strength,1),1)*90%),transparent));
+ --glass-card:linear-gradient(145deg,color-mix(in srgb,rgb(250,253,255) calc(clamp(0.82,var(--panel-strength,1),1)*90%),transparent),color-mix(in srgb,rgb(232,247,255) calc(clamp(0.82,var(--panel-strength,1),1)*86%),transparent) 60%,color-mix(in srgb,rgb(245,237,255) calc(clamp(0.82,var(--panel-strength,1),1)*88%),transparent));
+ --glass-border:rgba(255,255,255,.70);
+ --glass-border-accent:rgba(130,108,194,.32);
+ --glass-shadow:0 8px 24px rgba(58,42,104,.08),inset 0 1px 0 rgba(255,255,255,.76);
+ --glass-pill:linear-gradient(135deg,rgba(244,250,255,.84),rgba(224,244,255,.78) 55%,rgba(240,230,255,.82));
+ --glass-pill-active:linear-gradient(135deg,rgba(255,255,255,.92),rgba(222,246,255,.88) 55%,rgba(242,230,255,.90));
+ --glass-gold:linear-gradient(135deg,rgba(255,244,186,.90),rgba(246,216,112,.86));
+}
+body[data-art-theme=mate]{
+ --glass-surface:linear-gradient(135deg,color-mix(in srgb,rgb(255,252,236) calc(clamp(0.82,var(--panel-strength,1),1)*90%),transparent),color-mix(in srgb,rgb(255,242,198) calc(clamp(0.82,var(--panel-strength,1),1)*86%),transparent) 56%,color-mix(in srgb,rgb(255,248,220) calc(clamp(0.82,var(--panel-strength,1),1)*88%),transparent));
+ --glass-surface-strong:linear-gradient(140deg,color-mix(in srgb,rgb(255,253,240) calc(clamp(0.82,var(--panel-strength,1),1)*94%),transparent),color-mix(in srgb,rgb(255,244,206) calc(clamp(0.82,var(--panel-strength,1),1)*90%),transparent));
+ --glass-card:linear-gradient(145deg,color-mix(in srgb,rgb(255,253,242) calc(clamp(0.82,var(--panel-strength,1),1)*92%),transparent),color-mix(in srgb,rgb(255,244,206) calc(clamp(0.82,var(--panel-strength,1),1)*88%),transparent));
+ --glass-border:rgba(255,250,224,.78);
+ --glass-border-accent:rgba(196,148,38,.36);
+ --glass-shadow:0 8px 24px rgba(132,88,16,.09),inset 0 1px 0 rgba(255,254,242,.80);
+ --glass-pill:linear-gradient(135deg,rgba(255,252,236,.86),rgba(255,240,194,.80));
+ --glass-pill-active:linear-gradient(135deg,rgba(255,254,244,.94),rgba(255,238,180,.88));
+ --glass-gold:linear-gradient(135deg,rgba(255,239,166,.92),rgba(244,198,74,.88));
+}
+
+/* Uniform translucent frosted styling across all selects, inputs, and buttons (zero chalky #fff slabs) */
+select,.select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),textarea{
+ background:var(--glass-pill)!important;
+ backdrop-filter:blur(10px) saturate(1.25)!important;
+ -webkit-backdrop-filter:blur(10px) saturate(1.25)!important;
+ border:1px solid var(--glass-border-accent)!important;
+ box-shadow:0 2px 8px rgba(62,44,108,.05),inset 0 1px 0 rgba(255,255,255,.72)!important;
+ color:#2f2344!important;
+ border-radius:10px!important;
+}
+body[data-art-theme=mate] select,body[data-art-theme=mate] .select,body[data-art-theme=mate] input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),body[data-art-theme=mate] textarea{
+ color:#4b3508!important;
+}
+select option{
+ background:#f4f8ff;
+ color:#2b213f;
+}
+body[data-art-theme=mate] select option{
+ background:#fff9e6;
+ color:#4b3508;
+}
+.btn:not(.gold),.insight-tool-menu>summary,.sort-direction,#mobileFilterBtn{
+ background:var(--glass-pill)!important;
+ backdrop-filter:blur(10px) saturate(1.22)!important;
+ -webkit-backdrop-filter:blur(10px) saturate(1.22)!important;
+ border:1px solid var(--glass-border-accent)!important;
+ box-shadow:0 2px 8px rgba(62,44,108,.06),inset 0 1px 0 rgba(255,255,255,.72)!important;
+ color:#35274c!important;
+ border-radius:10px!important;
+}
+body[data-art-theme=mate] .btn:not(.gold),body[data-art-theme=mate] .insight-tool-menu>summary,body[data-art-theme=mate] .sort-direction,body[data-art-theme=mate] #mobileFilterBtn{
+ color:#533b0a!important;
+}
+.btn.gold,.b50-scope-filter .btn.active,.community-tabs .btn.gold{
+ background:var(--glass-gold)!important;
+ backdrop-filter:blur(10px) saturate(1.25)!important;
+ -webkit-backdrop-filter:blur(10px) saturate(1.25)!important;
+ border:1px solid rgba(196,154,36,.44)!important;
+ box-shadow:0 3px 10px rgba(154,116,20,.14),inset 0 1px 0 rgba(255,255,255,.84)!important;
+ color:#463309!important;
+ border-radius:10px!important;
+}
+.workspace-heading #globalSync{
+ border-radius:999px!important;
+ min-height:34px!important;
+ height:34px!important;
+ padding:0 13px!important;
+ font-size:12.5px!important;
+}
+
+/* Additional panels/cards frosted glass consistency */
+.calcpanel,.stat,.selected span,.insight-card,.insight-goal,.insight-summary>div,.insight-stat,.insight-summary>article,.insight-note-types>span,.insight-empty,.source79-card,.source79-identity,.source79-record,.source79-collection-detail,.source79-chart,.source79-history-row,.mascot-gallery-grid article,.community-tabs,#categoryExplorer .composite-folder,.op-reconcile{
+ background:var(--glass-card)!important;
+ backdrop-filter:blur(14px) saturate(1.25)!important;
+ -webkit-backdrop-filter:blur(14px) saturate(1.25)!important;
+ border:1px solid var(--glass-border)!important;
+ box-shadow:var(--glass-shadow)!important;
+}
+.title-choices .trophy-card,.selected-title,.title-song{
+ background:var(--glass-card)!important;
+ backdrop-filter:blur(14px) saturate(1.25)!important;
+ -webkit-backdrop-filter:blur(14px) saturate(1.25)!important;
+ border:1px solid var(--glass-border-accent)!important;
+}
+.title-choices .trophy-card.selected,.selected-title.title-achieved{
+ background:var(--glass-pill-active)!important;
+}
+.insight-matrix td button{
+ background:linear-gradient(90deg,var(--art-soft) calc(var(--completion,0)*100%),rgba(246,251,255,.52) calc(var(--completion,0)*100%))!important;
+}
+.insight-tool-menu>div,.filter-open .filterpanel{
+ background:rgba(246,251,255,.88)!important;
+ backdrop-filter:blur(18px) saturate(1.3)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(1.3)!important;
+ border:1px solid var(--glass-border)!important;
+}
+body[data-art-theme=mate] .insight-tool-menu>div,body[data-art-theme=mate] .filter-open .filterpanel{
+ background:rgba(255,251,234,.90)!important;
+}
+dialog,.insight-dialog,.source79-dialog,.import-review-dialog,.share-export-dialog{
+ background:rgba(246,251,255,.86)!important;
+ backdrop-filter:blur(22px) saturate(1.35)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(1.35)!important;
+ border:1px solid var(--glass-border)!important;
+ box-shadow:0 20px 54px rgba(42,28,74,.22),inset 0 1px 0 rgba(255,255,255,.86)!important;
+}
+body[data-art-theme=mate] dialog,body[data-art-theme=mate] .insight-dialog,body[data-art-theme=mate] .source79-dialog,body[data-art-theme=mate] .import-review-dialog,body[data-art-theme=mate] .share-export-dialog{
+ background:rgba(255,252,238,.88)!important;
+}
+.insight-dialog .dialoghead,.dialoghead{
+ background:rgba(244,249,255,.78)!important;
+ -webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;
+ border-bottom:1px solid var(--glass-border-accent);
+ border-radius:10px 10px 0 0;
+}
+body[data-art-theme=mate] .insight-dialog .dialoghead,body[data-art-theme=mate] .dialoghead{
+ background:rgba(255,250,230,.82)!important;
+}
+
+/* Profile card translucent harmony (preserving >=42px height & >0 border on action buttons) */
+.compact-profile .compact-player{
+ background:rgba(255,255,255,.46)!important;
+ border:1px solid rgba(255,255,255,.68)!important;
+ -webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;
+}
+.compact-profile .profile-actions .btn{
+ min-height:42px!important;
+ border-width:1px!important;
+}
+.compact-profile .profile-actions .btn:not(.gold){
+ background:rgba(248,252,255,.52)!important;
+ border:1px solid rgba(130,112,172,.34)!important;
+}
+body[data-art-theme=mate] .compact-profile .profile-actions .btn:not(.gold){
+ background:rgba(255,252,236,.58)!important;
+ border:1px solid rgba(192,146,38,.36)!important;
+}
+
+/* Compact B50 & Records Tools (desktop & mobile) */
+#recordsTools:not([hidden]){
+ display:flex!important;
+ flex-wrap:wrap!important;
+ align-items:center!important;
+ justify-content:space-between!important;
+ gap:6px 8px!important;
+ margin:6px 0 8px!important;
+}
+.record-segments{
+ padding:3px!important;
+ gap:3px!important;
+ border-radius:12px!important;
+}
+.record-segments .btn{
+ min-height:35px!important;
+ padding:5px 10px!important;
+ font-size:13px!important;
+ border-radius:9px!important;
+ border:1px solid transparent!important;
+ box-shadow:none!important;
+}
+.record-segments .btn:not(.gold){
+ background:transparent!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.record-segments .btn.gold{
+ background:var(--glass-pill-active)!important;
+ border-color:var(--glass-border-accent)!important;
+ box-shadow:0 2px 8px rgba(72,54,116,.10),inset 0 1px 0 rgba(255,255,255,.85)!important;
+}
+.b50-scope-filter:not([hidden]){
+ display:flex!important;
+ gap:5px!important;
+ margin:0!important;
+}
+.b50-scope-filter .btn{
+ min-height:32px!important;
+ height:32px!important;
+ padding:0 11px!important;
+ font-size:12px!important;
+ border-radius:9px!important;
+}
+#evolutionRecordTools:not([hidden]){
+ display:flex!important;
+ flex-wrap:nowrap!important;
+ align-items:center!important;
+ gap:6px!important;
+}
+#cardMetric{
+ min-height:32px!important;
+ height:32px!important;
+ font-size:12.5px!important;
+ padding:2px 8px!important;
+}
+.insight-tool-menu>summary{
+ min-height:32px!important;
+ height:32px!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ padding:0 11px!important;
+ font-size:12.5px!important;
+ white-space:nowrap!important;
+}
+#manualScoreButton{
+ min-height:32px!important;
+ height:32px!important;
+ padding:0 11px!important;
+ font-size:12.5px!important;
+ margin:0!important;
+ white-space:nowrap!important;
+}
+.listheader:not([hidden]){
+ display:flex!important;
+ flex-wrap:nowrap!important;
+ align-items:center!important;
+ justify-content:space-between!important;
+ gap:8px!important;
+ margin:6px 0 6px!important;
+}
+#listHeader #listTitle{
+ display:inline-flex!important;
+ align-items:baseline!important;
+ gap:7px!important;
+ margin:0!important;
+ white-space:nowrap!important;
+ min-width:0!important;
+}
+#listHeader #listTitle small{
+ display:inline!important;
+ margin:0!important;
+ font-size:12px!important;
+}
+#listHeader .listtools{
+ width:auto!important;
+ flex:0 1 auto!important;
+ display:flex!important;
+ align-items:center!important;
+ justify-content:flex-end!important;
+ gap:6px!important;
+}
+#exportBtn{
+ min-height:31px!important;
+ height:31px!important;
+ padding:0 11px!important;
+ font-size:12px!important;
+ border-radius:999px!important;
+ white-space:nowrap!important;
+}
+#viewNote{
+ background:transparent!important;
+ border:0!important;
+ padding:0!important;
+ box-shadow:none!important;
+ margin:2px 0 6px!important;
+}
+.b50-stat-summary{
+ padding:5px 12px!important;
+ font-size:12.5px!important;
+ border-radius:10px!important;
+ background:var(--glass-pill)!important;
+ box-shadow:0 2px 10px rgba(62,44,108,.07),inset 0 1px 0 rgba(255,255,255,.76)!important;
+}
+input[type=checkbox]{accent-color:var(--art-accent)}
+
+/* Desktop Versions & Trophy headings polish */
+.version-heading{
+ display:flex!important;
+ flex-wrap:wrap!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ gap:8px 12px!important;
+ margin-bottom:10px!important;
+}
+.version-heading h2{margin-right:auto!important}
+.version-heading select,#trophySongProgress .title-song-heading select{
+ min-height:34px!important;
+ height:34px!important;
+ padding:2px 9px!important;
+ font-size:13px!important;
+}
+#trophySortDirection{
+ min-height:34px!important;
+ height:34px!important;
+ min-width:80px!important;
+ padding:0 12px!important;
+ font-size:13px!important;
+}
+
+@media(min-width:761px){
+ #recordsTools .record-segments{order:1!important;flex:1 1 300px!important}
+ #recordsTools #evolutionRecordTools{order:2!important;flex:0 0 auto!important;width:auto!important}
+ #recordsTools #manualScoreButton{order:3!important;flex:0 0 auto!important}
+ #recordsTools .b50-scope-filter{order:4!important;flex:1 0 100%!important;justify-content:flex-start}
+}
+
+@media(max-width:760px){
+ .workspace-heading #globalSync{
+  min-height:30px!important;
+  height:30px!important;
+  padding:0 10px!important;
+  font-size:11.5px!important;
+ }
+ /* Ultra-compact B50 chrome on mobile */
+ body[data-view=records] #recordsTools{
+  gap:5px 5px!important;
+  margin:4px 0 5px!important;
+ }
+ body[data-view=records] .record-segments{
+  order:1!important;
+  flex:1 0 100%!important;
+  padding:3px!important;
+  border-radius:10px!important;
+ }
+ body[data-view=records] .record-segments .btn{
+  min-height:31px!important;
+  height:31px!important;
+  padding:3px 6px!important;
+  font-size:12.5px!important;
+  border-radius:8px!important;
+ }
+ body[data-view=records] .b50-scope-filter{
+  order:2!important;
+  flex:1 0 100%!important;
+  width:100%!important;
+  gap:4px!important;
+ }
+ body[data-view=records] .b50-scope-filter .btn{
+  flex:1 1 0!important;
+  min-width:0!important;
+  min-height:29px!important;
+  height:29px!important;
+  padding:0 4px!important;
+  font-size:11px!important;
+  border-radius:8px!important;
+ }
+ body[data-view=records] #evolutionRecordTools{
+  order:3!important;
+  flex:1 1 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  gap:4px!important;
+  justify-content:flex-start!important;
+ }
+ body[data-view=records] #evolutionRecordTools .metric-switch{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:4px!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  white-space:nowrap!important;
+ }
+ body[data-view=records] #cardMetric{
+  flex:1 1 auto!important;
+  width:auto!important;
+  min-width:60px!important;
+  max-width:112px!important;
+  min-height:29px!important;
+  height:29px!important;
+  padding:1px 5px!important;
+  font-size:11.5px!important;
+  border-radius:8px!important;
+ }
+ body[data-view=records] .insight-tool-menu{flex:0 0 auto!important}
+ body[data-view=records] .insight-tool-menu>summary{
+  min-height:29px!important;
+  height:29px!important;
+  padding:0 8px!important;
+  font-size:11px!important;
+  border-radius:8px!important;
+ }
+ body[data-view=records] #manualScoreButton{
+  order:4!important;
+  flex:0 0 auto!important;
+  min-height:29px!important;
+  height:29px!important;
+  padding:0 8px!important;
+  font-size:11px!important;
+  border-radius:8px!important;
+ }
+ body[data-view=records] .query-controls{
+  padding:5px 7px!important;
+  gap:4px 4px!important;
+  margin:4px 0 5px!important;
+  border-radius:11px!important;
+ }
+ body[data-view=records] .query-controls select,body[data-view=records] .art-theme-control select{
+  min-height:28px!important;
+  height:28px!important;
+  padding:1px 4px!important;
+  font-size:11px!important;
+  border-radius:7px!important;
+ }
+ body[data-view=records] .query-controls>label:has(#rankingMode){
+  flex:1 1 56%!important;
+  font-size:11px!important;
+ }
+ body[data-view=records] .query-controls>label.checkbox-row{
+  flex:0 0 auto!important;
+  font-size:11px!important;
+  gap:4px!important;
+ }
+ body[data-view=records] .query-controls>label.checkbox-row input[type=checkbox]{
+  width:14px!important;
+  height:14px!important;
+  min-height:14px!important;
+  margin:0!important;
+ }
+ body[data-view=records] .query-controls>.query-scope-note{
+  font-size:10px!important;
+  padding:1px 6px!important;
+  line-height:1.25!important;
+  background:transparent!important;
+  border-color:transparent!important;
+  opacity:.82;
+ }
+ .listheader{
+  flex-wrap:nowrap!important;
+  gap:6px!important;
+  margin:4px 0 4px!important;
+ }
+ #listHeader #listTitle{font-size:15px!important}
+ #listHeader #listTitle small{font-size:11.5px!important}
+ #exportBtn{
+  min-height:28px!important;
+  height:28px!important;
+  padding:0 9px!important;
+  font-size:11px!important;
+ }
+ .listheader:has(#sortSelect:not([hidden])){flex-wrap:wrap!important}
+ .listheader:has(#sortSelect:not([hidden])) .listtools{width:100%!important;justify-content:space-between!important;gap:4px!important}
+ .listheader:has(#sortSelect:not([hidden])) .listtools select{min-height:29px!important;height:29px!important;font-size:11px!important;padding:1px 5px!important}
+ .listheader:has(#sortSelect:not([hidden])) #sortDirection{min-height:29px!important;height:29px!important;min-width:68px!important;padding:0 8px!important;font-size:11px!important}
+ #viewNote{margin:2px 0 4px!important}
+ .b50-stat-summary{padding:4px 10px!important;font-size:11.5px!important;border-radius:8px!important}
+
+ /* Mobile Version Progress (#versionPage) side-by-side non-overlapping selects & frosted cards */
+ #versionPage{padding:11px!important;margin:6px 0!important;border-radius:14px!important}
+ .version-heading{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:6px 8px!important;
+  margin-bottom:8px!important;
+ }
+ .version-heading h2{
+  flex:1 0 100%!important;
+  font-size:18px!important;
+  line-height:1.25!important;
+  margin:0!important;
+ }
+ .version-heading label{
+  flex:1 1 0!important;
+  max-width:none!important;
+  min-width:0!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  font-size:12px!important;
+  white-space:nowrap!important;
+ }
+ .version-heading>label:first-of-type{flex:0.72 1 0!important}
+ .version-heading>label:nth-of-type(2){flex:1.28 1 0!important}
+ .version-heading select{
+  flex:1 1 0!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  min-height:31px!important;
+  height:31px!important;
+  padding:2px 6px!important;
+  font-size:12px!important;
+  border-radius:8px!important;
+ }
+ #trophySongProgress .title-song-heading{
+  margin-top:8px!important;
+  gap:6px!important;
+ }
+ #trophySongProgress .title-song-heading label{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  font-size:12px!important;
+  gap:5px!important;
+ }
+ #trophySongProgress .title-song-heading select{
+  flex:1 1 auto!important;
+  min-width:0!important;
+  max-width:190px!important;
+  min-height:31px!important;
+  height:31px!important;
+  padding:2px 6px!important;
+  font-size:12px!important;
+  border-radius:8px!important;
+ }
+ #trophySortDirection{
+  min-height:31px!important;
+  height:31px!important;
+  min-width:72px!important;
+  padding:0 9px!important;
+  font-size:11.5px!important;
+  border-radius:8px!important;
+ }
+ .group-pagination .btn,.pagination .btn{
+  min-height:32px!important;
+  height:32px!important;
+  padding:0 12px!important;
+  font-size:12px!important;
+ }
+}
+
+@media(max-width:359px){
+ body[data-view=records] #evolutionRecordTools .metric-switch,
+ body[data-view=records] #cardMetric,
+ body[data-view=records] .insight-tool-menu>summary,
+ body[data-view=records] #manualScoreButton{
+  font-size:10.5px!important;
+ }
+ body[data-view=records] #cardMetric{min-width:54px!important}
+ body[data-view=records] .insight-tool-menu>summary,
+ body[data-view=records] #manualScoreButton{padding:0 6px!important}
+ body[data-view=records] .b50-scope-filter .btn{font-size:10.5px!important}
+ #trophySongProgress .title-song-heading label{font-size:11px!important;gap:4px!important}
+ #trophySongProgress .title-song-heading select{font-size:11.5px!important}
+}
+
+[hidden],#recordsTools[hidden],#constantTools[hidden],#listHeader[hidden],#versionPage[hidden],#profilePage[hidden],#communityPage[hidden],#calculatorPage[hidden]{
+ display:none!important;
+}
+

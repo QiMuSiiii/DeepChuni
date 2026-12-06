@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v147",
+    "date": "2026-11-25",
+    "baseline": "v146",
+    "appRevision": "f85b75acd1f00824",
+    "cssRevision": "63f920c64ee197ec",
+    "storyRevision": "5a1a3945a93bd16b",
+    "interfaceRevision": "54e3f77ae53789e0"
+  },
+  "runtimes": {
+    "worker/index.js": "b42b53ec3864b123b017c9775e77bf31495d48a72b012b48def699095cccbafc",
+    "dist/server/index.js": "b42b53ec3864b123b017c9775e77bf31495d48a72b012b48def699095cccbafc",
+    "deploy/standalone/app.mjs": "b42b53ec3864b123b017c9775e77bf31495d48a72b012b48def699095cccbafc"
+  },
+  "workerBytes": 8354817,
+  "workerGzipBytes": 3797623,
+  "assets": 293,
+  "jackets": 1984,
+  "publicAssetPathsMatch": true,
+  "privateFilesInPublic": 0
+}

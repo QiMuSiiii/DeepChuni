@@ -1,0 +1,42 @@
+{
+  "checks": [
+    {
+      "footerEntry": true,
+      "binding": 200,
+      "unsignedCallback": 401,
+      "url": "https://deepchuni.xyz",
+      "challengeSigned": true,
+      "build": {
+        "version": "v132",
+        "date": "2026-11-23",
+        "baseline": "v131",
+        "appRevision": "8cbe670190cae008",
+        "cssRevision": "dc15ad0435290784",
+        "interfaceRevision": "30fb55cca9c01820"
+      }
+    },
+    {
+      "footerEntry": true,
+      "binding": 200,
+      "unsignedCallback": 401,
+      "url": "https://deepchuni.qimusi.workers.dev",
+      "challengeSigned": true,
+      "build": {
+        "version": "v132",
+        "date": "2026-11-23",
+        "baseline": "v131",
+        "appRevision": "8cbe670190cae008",
+        "cssRevision": "dc15ad0435290784",
+        "interfaceRevision": "30fb55cca9c01820"
+      }
+    }
+  ],
+  "deployment": "4867eead-7364-41c4-94c3-2d3b944500fb",
+  "checkedAt": "2026-11-23T23:49:18.9240759+08:00",
+  "qqConsole": {
+    "groupAtSubscribed": true,
+    "status": "online",
+    "inGroupDeliveryVerified": false,
+    "transport": "Webhook"
+  }
+}

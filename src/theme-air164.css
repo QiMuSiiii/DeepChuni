@@ -1,0 +1,259 @@
+/* ============================================================================
+   DeepChuni v164 · Official CHUNITHM AIR Theme Layer
+   Authored by Gemini 4 Neon — High-Key Airy Origami-Sky Crystal
+   Sky Cyan (#0284c7 / #38bdf8) × Origami Sakura Pink (#ec4899) × Lemon (#facc15)
+   × Pure Cloud-White Translucent Glass × Crisp Deep Sky-Navy Ink (#0d2642)
+   Loaded strictly after src/arcade-hud141.css; zero card backdrop-filter blur,
+   zero animation overrides on prism-wash-gpu85 / award-shine85.
+   ============================================================================ */
+
+@keyframes art-air-l1 {
+  0% {
+    transform: translate3d(-14px, -10px, 0);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(14px, 10px, 0);
+    opacity: 0.90;
+  }
+}
+
+@keyframes art-air-l2 {
+  0% {
+    transform: translate3d(12px, 10px, 0);
+    opacity: 0.70;
+  }
+  100% {
+    transform: translate3d(-14px, -10px, 0);
+    opacity: 0.88;
+  }
+}
+
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) {
+  color-scheme: light;
+  background: #d8f3ff;
+
+  --ds-ink: #0d2642;
+  --ds-ink-2: #2b4e73;
+  --ds-ink-muted: #567799;
+
+  --ds-accent: #0284c7;
+  --ds-accent-2: #ec4899;
+  --ds-accent-3: #facc15;
+  --ds-accent-soft: rgba(14, 165, 233, 0.11);
+  --ds-accent-ring: rgba(236, 72, 153, 0.36);
+  --ds-prism-line: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 32%, #f472b6 68%, #facc15 100%);
+
+  --ds-l1-bg: linear-gradient(152deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 250, 255, 0.89) 56%, rgba(255, 245, 252, 0.90) 100%);
+  --ds-l2-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 251, 255, 0.94) 100%);
+  --ds-l3-bg: rgba(255, 255, 255, 0.96);
+  --ds-l3-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(242, 250, 255, 0.95) 100%);
+  --ds-l3-hover: linear-gradient(180deg, #ffffff 0%, rgba(235, 248, 255, 0.98) 100%);
+
+  --ds-border-1: rgba(56, 189, 248, 0.36);
+  --ds-border-2: rgba(244, 114, 182, 0.24);
+  --ds-border-ctrl: rgba(14, 165, 233, 0.38);
+  --ds-shadow-1: 0 10px 28px -12px rgba(13, 38, 66, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --ds-shadow-2: 0 4px 12px -4px rgba(13, 38, 66, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --ds-shadow-hover: 0 10px 22px -8px rgba(14, 165, 233, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.99);
+
+  --ds-gold-bg: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 52%, #ec4899 100%);
+  --ds-gold-border: rgba(2, 132, 199, 0.62);
+  --ds-gold-ink: #ffffff;
+  --ds-gold-shadow: 0 4px 14px -4px rgba(14, 165, 233, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+
+  --art-accent: #0284c7;
+  --art-deep: #0d2642;
+  --art-soft: #e0f5ff;
+  --art-line: rgba(56, 189, 248, 0.42);
+  --art-label: 'AIR';
+  --ink: #0d2642;
+  --muted: #567799;
+  --line: rgba(56, 189, 248, 0.34);
+  --soft: rgba(14, 165, 233, 0.11);
+  --ui-ink: #0d2642;
+  --ui-muted: #567799;
+  --ui-line: rgba(56, 189, 248, 0.34);
+  --ui-soft: rgba(14, 165, 233, 0.11);
+  --ui-surface: var(--ds-l1-bg);
+  --glass-surface: var(--ds-l1-bg);
+  --glass-surface-strong: linear-gradient(152deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 251, 255, 0.94) 100%);
+  --glass-card: var(--ds-l2-bg);
+  --glass-border: rgba(56, 189, 248, 0.36);
+  --glass-border-accent: rgba(236, 72, 153, 0.36);
+  --glass-shadow: var(--ds-shadow-1);
+  --glass-pill: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(240, 250, 255, 0.92));
+  --glass-pill-active: linear-gradient(135deg, #e0f2fe 0%, #fce7f3 100%);
+  --glass-gold: var(--ds-gold-bg);
+  --card-line93: rgba(56, 189, 248, 0.28);
+  --card-ink93: #0d2642;
+  --card-muted93: #567799;
+
+  --hud-surface:
+    linear-gradient(90deg, #0ea5e9 0%, #38bdf8 32%, #f472b6 68%, #facc15 100%) top left / 100% 3.5px no-repeat,
+    linear-gradient(150deg, rgba(255, 255, 255, 0.93) 0%, rgba(240, 250, 255, 0.88) 58%, rgba(255, 245, 252, 0.89) 100%);
+  --hud-border: rgba(56, 189, 248, 0.46);
+  --hud-shell-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 0 0 1px rgba(224, 242, 254, 0.78),
+    0 16px 36px -14px rgba(13, 38, 66, 0.18),
+    0 4px 14px -4px rgba(236, 72, 153, 0.12);
+  --hud-shadow: var(--hud-shell-shadow);
+
+  --hud-subrail-bg: linear-gradient(160deg, rgba(240, 249, 255, 0.74) 0%, rgba(255, 244, 251, 0.58) 100%);
+  --hud-subrail-border: rgba(56, 189, 248, 0.32);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 2px 10px -4px rgba(13, 38, 66, 0.08);
+
+  --hud-tile-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(244, 251, 255, 0.88) 100%);
+  --hud-tile-border: rgba(56, 189, 248, 0.34);
+  --hud-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 2px 7px -2px rgba(13, 38, 66, 0.09);
+  --hud-empty-bg: rgba(224, 242, 254, 0.48);
+  --hud-empty-border: rgba(56, 189, 248, 0.38);
+  --hud-recess-bg: linear-gradient(135deg, rgba(244, 251, 255, 0.95) 0%, rgba(253, 242, 248, 0.88) 100%);
+  --hud-recess-border: rgba(236, 72, 153, 0.34);
+  --hud-recess-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 4px 14px -4px rgba(14, 165, 233, 0.14);
+  --hud-accent-bar: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 48%, #f472b6 100%);
+
+  --hud-track-outer-bg: linear-gradient(180deg, rgba(212, 232, 248, 0.92) 0%, rgba(246, 252, 255, 0.96) 100%);
+  --hud-track-bg: linear-gradient(180deg, rgba(202, 226, 246, 0.94) 0%, rgba(235, 247, 255, 0.92) 55%, rgba(248, 253, 255, 0.96) 100%);
+  --hud-main-rail-rim: rgba(14, 165, 233, 0.56);
+  --hud-main-track-glow: rgba(56, 189, 248, 0.32);
+  --hud-track-tick: rgba(13, 38, 66, 0.12);
+
+  --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%230284c7' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* Official AIR Scene + Origami Air-Stream Layers */
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene {
+  background-image: url('/theme/art-air-pc') !important;
+  background-color: #d8f3ff !important;
+  background-position: center !important;
+  background-size: cover !important;
+}
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::before {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  background: url('/theme/art-air-layer1') left top / cover no-repeat !important;
+  opacity: 0.80;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity !important;
+  animation: art-air-l1 22s ease-in-out infinite alternate;
+}
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: url('/theme/art-air-layer2') right bottom / cover no-repeat !important;
+  opacity: 0.80;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity !important;
+  animation: art-air-l2 20s ease-in-out infinite alternate;
+}
+
+html:root body[data-art-theme="air"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="air"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::after,
+html:root body[data-art-theme="air"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="air"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::after {
+  display: none !important;
+  animation: none !important;
+  will-change: auto !important;
+  background-image: none !important;
+}
+
+@media (max-width: 760px) {
+  html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene {
+    background-image: url('/theme/art-air-mobile') !important;
+    background-size: cover !important;
+    background-position: center !important;
+  }
+  html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* Header, Nav & Global Chrome */
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) > header,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___):is(.mobile-render104, .webview-render101, .lowmotion) > header {
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 249, 255, 0.95) 60%, rgba(253, 242, 248, 0.95) 100%) !important;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.44) !important;
+  box-shadow: 0 5px 18px rgba(13, 38, 66, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) > header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 32%, #f472b6 68%, #facc15 100%);
+}
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .workspace-heading h1::after {
+  background: linear-gradient(135deg, #0ea5e9 0%, #ec4899 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.85) !important;
+}
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) nav.tabs,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___).mobile-render104 nav.tabs {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(238, 249, 255, 0.88), rgba(253, 242, 248, 0.88)) !important;
+  border: 1px solid rgba(56, 189, 248, 0.42) !important;
+}
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) nav.tabs .tab.active {
+  background: linear-gradient(135deg, #0ea5e9 0%, #38bdf8 55%, #ec4899 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(2, 132, 199, 0.80) !important;
+}
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .bill-filter-bar .btn.active,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) #communityPage .community-tabs .btn.gold,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .combo-pill107.is-active,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .lb-diff-btn107.active {
+  background: linear-gradient(135deg, #0ea5e9 0%, #ec4899 100%) !important;
+  border-color: rgba(2, 132, 199, 0.80) !important;
+  color: #ffffff !important;
+}
+
+/* Watermark AIR */
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) #achievementConsole .op-main::after,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .op-main::after,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::after,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .composite-folder::after {
+  content: 'AIR' !important;
+  display: block !important;
+  font-family: XVerse, Arial !important;
+  font-weight: 900 !important;
+  font-size: clamp(156px, 20vw, 276px) !important;
+  line-height: 1 !important;
+  letter-spacing: -0.04em !important;
+  right: -0.02em !important;
+  top: 0.02em !important;
+  color: rgba(14, 165, 233, 0.13) !important;
+  text-shadow: none !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  transform: skew(-9deg) !important;
+}
+
+/* Lowmotion & Reduced Motion Parity */
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::before,
+html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::after {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}

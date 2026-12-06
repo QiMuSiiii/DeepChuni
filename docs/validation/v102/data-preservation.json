@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "before": {
+    "users": 126,
+    "sources": 125,
+    "samples": 17,
+    "sample_charts": 26680,
+    "feedbacks": 5,
+    "feedback_comments": 2,
+    "feedback_likes": 3
+  },
+  "after": {
+    "users": 127,
+    "sources": 126,
+    "samples": 17,
+    "sample_charts": 26680,
+    "feedbacks": 5,
+    "feedback_comments": 2,
+    "feedback_likes": 3
+  },
+  "originalUsersPreserved": 126,
+  "originalSourcesPreserved": 125,
+  "credentialFingerprintsMatch": true,
+  "sourceOwnershipFingerprintsMatch": true,
+  "noSchemaMigration": true,
+  "privateRecoveryPointSaved": true,
+  "naturalGrowth": {
+    "users": 1,
+    "sources": 1
+  }
+}

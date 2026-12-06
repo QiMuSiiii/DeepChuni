@@ -1,0 +1,65 @@
+{
+  "results": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "paradiselost",
+      "width": 320,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "paradiselost",
+      "width": 360,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "paradiselost",
+      "width": 390,
+      "allOnOneLine": true
+    },
+    {
+      "theme": "paradiselost",
+      "width": 430,
+      "allOnOneLine": true
+    }
+  ],
+  "leaderboardLabel": "每日 04:00 刷新"
+}

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: DeepChuni 在线站点
+    url: https://deepchuni.xyz
+    about: 访问 DeepChuni 在线查分台
+  - name: NapCat / NoneBot 合作方接入文档
+    url: https://github.com/QiMuSiiii/DeepChuni/blob/main/docs/PARTNER_NAPCAT_API.md
+    about: 查看 QQ 机器人合作方网关接入指南

@@ -1,0 +1,1323 @@
+{
+  "fixtureOnly": true,
+  "layouts": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "mobile": true,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": []
+    },
+    {
+      "theme": "xvx",
+      "width": 320,
+      "mobile": true,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "mobile": true,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "mobile": true,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "mobile": true,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "mobile": true,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "mobile": true,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "mobile": true,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "mobile": false,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": false,
+      "toolbar": "",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "mobile": false,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": false,
+      "toolbar": "",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "mobile": false,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": false,
+      "toolbar": "",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "mobile": false,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": false,
+      "toolbar": "",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "mobile": true,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "mobile": true,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "mobile": true,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "mobile": true,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "mobile": true,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "mobile": true,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "mobile": true,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "mobile": true,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": true,
+      "toolbar": "op-top-controls108",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "mobile": false,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": false,
+      "toolbar": "",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "mobile": false,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": false,
+      "toolbar": "",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "mobile": false,
+      "view": "records",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": false,
+      "toolbar": "",
+      "filterBeforeOverview": true,
+      "overlapsScore": false,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "mobile": false,
+      "view": "op",
+      "overflow": 0,
+      "count": 1,
+      "position": "static",
+      "visible": false,
+      "toolbar": "",
+      "filterBeforeOverview": true,
+      "overlapsScore": null,
+      "heads": [
+        {
+          "level": "15+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "15",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "14",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "13",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12+",
+          "overlap": false,
+          "outside": false
+        },
+        {
+          "level": "12",
+          "overlap": false,
+          "outside": false
+        }
+      ]
+    }
+  ],
+  "exports": [
+    {
+      "level": "15+",
+      "count": 24,
+      "grades": [
+        "15+"
+      ],
+      "groups": [
+        "15.7",
+        "15.6",
+        "15.5"
+      ],
+      "expected": 24,
+      "filtered": 1495,
+      "image": true
+    },
+    {
+      "level": "13+",
+      "count": 309,
+      "grades": [
+        "13+"
+      ],
+      "groups": [
+        "13.9",
+        "13.8",
+        "13.7",
+        "13.6",
+        "13.5"
+      ],
+      "expected": 309,
+      "filtered": 234,
+      "image": true
+    }
+  ],
+  "errors": [],
+  "status": "PASS",
+  "drawerKeyboardAndFocus": true,
+  "toolPinAndGenericLevel": true,
+  "mixedB50LevelExport": true
+}

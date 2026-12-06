@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "guestAndUserDenied": true,
+  "emptyList": true,
+  "countsAndOrdering": true,
+  "readOnly": true,
+  "privateFieldsAbsent": true,
+  "withdrawalPreservesProfile": true
+}

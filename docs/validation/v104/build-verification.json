@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v104",
+    "date": "2026-11-16",
+    "baseline": "CHUNI_RECORD_v103_complete.zip",
+    "appRevision": "9cbd67376bdcd417",
+    "interfaceRevision": "d477986969474ed1"
+  },
+  "bytes": 16377632,
+  "runtimes": {
+    "worker/index.js": "72d1f0a4d0629953d35e2eec3405e89565910f1cdd390714abeed162fc37947c",
+    "dist/server/index.js": "72d1f0a4d0629953d35e2eec3405e89565910f1cdd390714abeed162fc37947c",
+    "deploy/standalone/app.mjs": "72d1f0a4d0629953d35e2eec3405e89565910f1cdd390714abeed162fc37947c"
+  },
+  "apiBuildMatches": true,
+  "scriptRevisionMatches": true
+}

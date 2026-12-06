@@ -1,0 +1,704 @@
+/* ============================================================================
+   DeepChuni v142 · Official CHUNITHM LUMINOUS Theme Layer
+   Crystal Pearl-Silver × Radiant Magenta (#ec4899) × Aurora Cyan (#06b6d4)
+   × Solar Star Gold (#f59e0b) × Deep Indigo Ink (#171633)
+   Source: Authentic SEGA chunithm.sega.jp LUMINOUS / LUMINOUS PLUS Archive
+   ============================================================================ */
+
+/* ============================================================================
+   1. AUTHORITATIVE DESIGN TOKENS & 3-LAYER ARCADE HUD VARIABLES
+   ============================================================================ */
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) {
+  color-scheme: light;
+  background: #f4eefc;
+
+  /* Core Brand Palette & High-Contrast Typography (>= 7:1 Primary Ink!) */
+  --ds-ink: #171633;
+  --ds-ink-2: #382f5c;
+  --ds-ink-muted: #5b4e7d;
+  --ds-accent: #d91b77;
+  --ds-accent-2: #06b6d4;
+  --ds-accent-3: #f59e0b;
+  --ds-accent-soft: rgba(236, 72, 153, 0.11);
+  --ds-accent-ring: rgba(236, 72, 153, 0.42);
+  --ds-prism-line: linear-gradient(90deg, #06b6d4 0%, #38bdf8 26%, #ec4899 64%, #f59e0b 100%);
+
+  /* Pearl-Prism Translucent Surfaces (Zero Muddy Gray / Zero Backdrop Blur) */
+  --ds-l1-bg: linear-gradient(150deg, rgba(252, 253, 255, 0.91) 0%, rgba(244, 250, 255, 0.87) 48%, rgba(255, 242, 250, 0.90) 100%);
+  --ds-l2-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(252, 246, 253, 0.94) 100%);
+  --ds-l3-bg: rgba(255, 253, 255, 0.96);
+  --ds-l3-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(252, 245, 252, 0.94) 100%);
+  --ds-l3-hover: linear-gradient(180deg, #ffffff 0%, rgba(255, 238, 248, 0.98) 100%);
+
+  /* Borders & Specular Shadows */
+  --ds-border-1: rgba(236, 72, 153, 0.30);
+  --ds-border-2: rgba(6, 182, 212, 0.28);
+  --ds-border-ctrl: rgba(217, 27, 119, 0.34);
+  --ds-shadow-1: 0 10px 28px -12px rgba(23, 22, 51, 0.14), 0 4px 14px -6px rgba(236, 72, 153, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.97);
+  --ds-shadow-2: 0 4px 12px -4px rgba(23, 22, 51, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --ds-shadow-hover: 0 10px 24px -8px rgba(236, 72, 153, 0.22), 0 4px 12px -6px rgba(6, 182, 212, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+
+  /* Solar-Gold & Luminous CTA */
+  --ds-gold-bg: linear-gradient(135deg, #fff09e 0%, #fbbf24 55%, #f59e0b 100%);
+  --ds-gold-border: rgba(217, 119, 6, 0.58);
+  --ds-gold-ink: #2b1803;
+  --ds-gold-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.80);
+
+  /* Legacy & Cross-Module Semantic Bridges */
+  --art-accent: #d91b77;
+  --art-deep: #171633;
+  --art-soft: rgba(236, 72, 153, 0.11);
+  --art-line: rgba(236, 72, 153, 0.32);
+  --art-label: 'LUMINOUS';
+  --ink: #171633;
+  --muted: #5b4e7d;
+  --line: rgba(236, 72, 153, 0.28);
+  --soft: rgba(236, 72, 153, 0.10);
+  --ui-ink: #171633;
+  --ui-muted: #5b4e7d;
+  --ui-line: rgba(236, 72, 153, 0.30);
+  --ui-soft: rgba(236, 72, 153, 0.10);
+  --ui-surface: linear-gradient(150deg, rgba(252, 253, 255, 0.92) 0%, rgba(244, 250, 255, 0.88) 48%, rgba(255, 242, 250, 0.91) 100%);
+  --glass-surface: linear-gradient(150deg, rgba(252, 253, 255, 0.92) 0%, rgba(244, 250, 255, 0.88) 48%, rgba(255, 242, 250, 0.91) 100%);
+  --glass-surface-strong: linear-gradient(150deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 252, 255, 0.94) 50%, rgba(255, 245, 252, 0.96) 100%);
+  --glass-card: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(253, 247, 253, 0.93) 100%);
+  --glass-border: rgba(236, 72, 153, 0.30);
+  --glass-border-accent: rgba(6, 182, 212, 0.38);
+  --glass-shadow: 0 10px 26px -10px rgba(23, 22, 51, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --glass-pill: linear-gradient(135deg, rgba(244, 252, 255, 0.94), rgba(255, 242, 250, 0.92));
+  --glass-pill-active: linear-gradient(135deg, #ec4899 0%, #06b6d4 100%);
+  --glass-gold: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  --card-line93: rgba(236, 72, 153, 0.28);
+  --card-ink93: #171633;
+  --card-muted93: #5b4e7d;
+  --notice-ink: #171633;
+  --notice-muted: #5b4e7d;
+  --notice-accent: #d91b77;
+  --notice-line: rgba(236, 72, 153, 0.32);
+  --notice-selected: linear-gradient(135deg, #fdf2f8 0%, #ecfeff 100%);
+
+  /* Layer 1: Sculpted Luminous Prism Glass Shell */
+  --hud-surface: linear-gradient(90deg, #06b6d4 0%, #38bdf8 26%, #ec4899 64%, #f59e0b 100%) top left / 100% 3px no-repeat, linear-gradient(150deg, rgba(252, 253, 255, 0.90) 0%, rgba(243, 250, 255, 0.83) 46%, rgba(255, 241, 250, 0.88) 100%);
+  --hud-border: rgba(236, 72, 153, 0.44);
+  --hud-shell-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 0 0 1px rgba(255, 244, 252, 0.68), 0 16px 36px -14px rgba(23, 22, 51, 0.18), 0 4px 16px -4px rgba(236, 72, 153, 0.14);
+  --hud-shadow: var(--hud-shell-shadow);
+
+  /* Layer 2: Inner Iridescent Pearl Sub-Bay */
+  --hud-subrail-bg: linear-gradient(156deg, rgba(240, 251, 255, 0.62) 0%, rgba(255, 241, 250, 0.56) 100%);
+  --hud-subrail-border: rgba(236, 72, 153, 0.28);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 2px 10px -4px rgba(23, 22, 51, 0.08);
+
+  /* Layer 3: Sculpted Crystal Badge Pedestals & Recessed Slots */
+  --hud-tile-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(253, 246, 253, 0.82) 100%);
+  --hud-tile-border: rgba(236, 72, 153, 0.30);
+  --hud-tile-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 2px 7px -2px rgba(23, 22, 51, 0.10);
+  --hud-empty-bg: rgba(246, 240, 255, 0.50);
+  --hud-empty-border: rgba(6, 182, 212, 0.42);
+  --hud-recess-bg: linear-gradient(135deg, rgba(255, 247, 253, 0.94) 0%, rgba(236, 252, 255, 0.88) 100%);
+  --hud-recess-border: rgba(236, 72, 153, 0.38);
+  --hud-recess-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 4px 14px -4px rgba(236, 72, 153, 0.16);
+  --hud-accent-bar: linear-gradient(180deg, #06b6d4 0%, #ec4899 54%, #f59e0b 100%);
+
+  /* Progress Channel Bezel & Main Track Prism Aura */
+  --hud-track-outer-bg: linear-gradient(180deg, rgba(220, 214, 242, 0.94) 0%, rgba(253, 244, 252, 0.96) 100%);
+  --hud-track-bg: linear-gradient(180deg, rgba(206, 198, 232, 0.96) 0%, rgba(236, 226, 248, 0.92) 55%, rgba(250, 242, 252, 0.95) 100%);
+  --hud-main-rail-rim: rgba(236, 72, 153, 0.56);
+  --hud-main-track-glow: rgba(236, 72, 153, 0.30);
+  --hud-track-tick: rgba(23, 22, 51, 0.12);
+
+  --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23be185d' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* ============================================================================
+   2. OFFICIAL SCENE BACKDROP & GPU-ONLY ANIMATED PRISM LAYERS
+      (Strictly transform / opacity animations; portrait mobile key art <= 760px)
+   ============================================================================ */
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene {
+  background-image: url('/theme/art-luminous-pc') !important;
+  background-color: #f4eefc !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene::before {
+  inset: 0 !important;
+  left: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  background: url('/theme/art-luminous-layer1') center/cover no-repeat !important;
+  opacity: 0.72;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity !important;
+  animation: art-luminous-prism 18s ease-in-out infinite alternate;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+  inset: 0 !important;
+  left: 0 !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  background: url('/theme/art-luminous-layer2') center/cover no-repeat !important;
+  opacity: 0.84;
+  transform: translate3d(0, 0, 0);
+  will-change: transform, opacity !important;
+  animation: art-luminous-sparkle 14s ease-in-out infinite alternate;
+}
+
+@keyframes art-luminous-prism {
+  0% {
+    transform: translate3d(-10px, 6px, 0);
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(10px, -8px, 0);
+    opacity: 0.82;
+  }
+}
+
+@keyframes art-luminous-sparkle {
+  0% {
+    transform: translate3d(8px, -6px, 0);
+    opacity: 0.64;
+  }
+  50% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-8px, 8px, 0);
+    opacity: 0.72;
+  }
+}
+
+html:root body[data-art-theme="luminous"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="luminous"].mobile-render104:not(#_):not(#__):not(#___) .xvx-scene::after,
+html:root body[data-art-theme="luminous"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::before,
+html:root body[data-art-theme="luminous"].webview-render101:not(#_):not(#__):not(#___) .xvx-scene::after {
+  display: none !important;
+  animation: none !important;
+  will-change: auto !important;
+  background-image: none !important;
+}
+
+@media (max-width: 760px) {
+  html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene {
+    background-image: url('/theme/art-luminous-mobile') !important;
+    background-size: cover !important;
+    background-position: center top !important;
+  }
+  html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* ============================================================================
+   3. HEADER, RIBBON, BRAND LOGO, MAIN TABS & PRIMARY CONTROLS
+   ============================================================================ */
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .top {
+  background: var(--ds-prism-line) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) > header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 200 !important;
+  opacity: 1 !important;
+  background: linear-gradient(125deg, #f0faff 0%, #faf6ff 48%, #fff0f8 100%) !important;
+  border-bottom: 1px solid rgba(236, 72, 153, 0.34) !important;
+  box-shadow: 0 4px 18px -6px rgba(23, 22, 51, 0.14), 0 2px 10px -4px rgba(236, 72, 153, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) > header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #06b6d4 0%, #38bdf8 26%, #ec4899 64%, #f59e0b 100%);
+  opacity: 0.92;
+}
+
+/* Preserve glossy magenta-white official LUMINOUS logo vibrancy without multiply dulling */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .head .brand > img,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-identity img {
+  mix-blend-mode: normal !important;
+  filter: drop-shadow(0 1px 3px rgba(23, 22, 51, 0.14)) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .brand > span {
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .brand > span small {
+  color: #5b4e7d !important;
+}
+
+/* Header Wish Box Pill Button (#siteFeedbackBtn) */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn {
+  background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 52%, #e0f9fe 100%) !important;
+  border: 1px solid rgba(236, 72, 153, 0.44) !important;
+  color: #9d174d !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 1px 5px rgba(236, 72, 153, 0.14) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) > header #siteFeedbackBtn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fce7f3 0%, #cffafe 100%) !important;
+  border-color: #ec4899 !important;
+  color: #831843 !important;
+}
+
+/* Workspace Theme Tag Badge */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .workspace-heading h1::after {
+  background: linear-gradient(135deg, #ec4899 0%, #a855f7 48%, #06b6d4 100%) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.78) !important;
+  box-shadow: 0 2px 10px rgba(236, 72, 153, 0.30) !important;
+  text-shadow: 0 1px 1px rgba(23, 22, 51, 0.28);
+}
+
+/* Navigation Tab Bar & Active Pills */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) nav.tabs {
+  background: linear-gradient(135deg, rgba(245, 252, 255, 0.86) 0%, rgba(255, 244, 251, 0.84) 100%) !important;
+  border: 1px solid rgba(236, 72, 153, 0.30) !important;
+  box-shadow: 0 4px 14px -4px rgba(23, 22, 51, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .tabs .tab {
+  color: #382f5c !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .tabs .tab.active {
+  background: linear-gradient(135deg, #ffffff 0%, #fdf2f8 62%, #ecfeff 100%) !important;
+  color: #171633 !important;
+  border-color: rgba(236, 72, 153, 0.48) !important;
+  box-shadow: 0 3px 10px rgba(236, 72, 153, 0.16), inset 0 -3px 0 #ec4899 !important;
+}
+
+/* Segmented Controls, Subtabs & Active Mode Buttons */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.record-segments, .v105-subtabs, .community-tabs, .source79-tabs, .lb-tabs107) {
+  background: linear-gradient(135deg, rgba(247, 252, 255, 0.88), rgba(255, 245, 252, 0.88)) !important;
+  border-color: rgba(236, 72, 153, 0.30) !important;
+  box-shadow: 0 4px 14px -4px rgba(23, 22, 51, 0.08) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #pureCnToggle105:is(.is-active, [aria-pressed="true"]),
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #communityPage .community-tabs .btn.gold,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .combo-pill107.is-active,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .lb-diff-btn107.active {
+  background: linear-gradient(135deg, #db2777 0%, #9333ea 52%, #0891b2 100%) !important;
+  border-color: rgba(190, 24, 93, 0.82) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px -3px rgba(219, 39, 119, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.34) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .lb-diff-btn107.active :is(span, b) {
+  color: #ffffff !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .record-segments .btn.gold,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .metric-switch [aria-pressed="true"] {
+  background: linear-gradient(135deg, #fdf2f8 0%, #ecfeff 100%) !important;
+  border-color: rgba(217, 27, 119, 0.50) !important;
+  color: #9d174d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #mobileFilterBtn #filterCount {
+  background: linear-gradient(135deg, #db2777 0%, #0891b2 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.68) !important;
+  color: #ffffff !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .combo-panel107 {
+  background: linear-gradient(148deg, rgba(255, 255, 255, 0.96), rgba(253, 242, 249, 0.93)) !important;
+  border-color: rgba(236, 72, 153, 0.32) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .combo-title107 {
+  color: #171633 !important;
+}
+
+/* ============================================================================
+   4. SIDEBAR, MASCOT PANEL, FOOTER & ZERO-DUSTY-PURPLE CHROME POLISH
+   ============================================================================ */
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .side-avatar-clip138 {
+  border: 1.5px solid rgba(236, 72, 153, 0.42) !important;
+  background: rgba(255, 252, 255, 0.94) !important;
+  box-shadow: 0 2px 8px rgba(236, 72, 153, 0.14) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .panel,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel {
+  border-color: rgba(236, 72, 153, 0.32) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar :is(.partner-name, .player h2, .playername b) {
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .mascot-heading b {
+  color: #382f5c !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .partner-bubble {
+  background: rgba(255, 253, 255, 0.96) !important;
+  border-color: rgba(6, 182, 212, 0.34) !important;
+  color: #382f5c !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
+  border-color: rgba(236, 72, 153, 0.28) !important;
+  background: rgba(255, 252, 255, 0.90) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
+  border-color: #ec4899 !important;
+  box-shadow: 0 0 0 1px rgba(236, 72, 153, 0.44), 0 2px 8px rgba(236, 72, 153, 0.22) !important;
+  background: #ffffff !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .textbtn {
+  color: #be185d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner:hover,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .textbtn:hover {
+  color: #0e7490 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-identity b,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .record-end b {
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-identity b > span,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-identity p {
+  color: #5b4e7d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-identity .footer-qq96 {
+  color: #0e7490 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
+  background: rgba(255, 253, 255, 0.90) !important;
+  border-color: rgba(236, 72, 153, 0.34) !important;
+  color: #2b2448 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
+  border-color: #06b6d4 !important;
+  color: #0e7490 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
+  color: #5b4e7d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .lb-refresh-tag108,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .lb-row107.board-none .lb-src-badge127,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .lb-rank-chip107 {
+  background: rgba(6, 182, 212, 0.11) !important;
+  border-color: rgba(6, 182, 212, 0.34) !important;
+  color: #0e7490 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta),
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
+  color: #be185d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle) {
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .op-target-inline-editor107 {
+  background: rgba(255, 252, 255, 0.97) !important;
+  border-color: rgba(236, 72, 153, 0.42) !important;
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .op-target-inline-label107 {
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .scorecard.is-deleted-song107 {
+  border-color: rgba(236, 72, 153, 0.36) !important;
+  background: rgba(252, 245, 252, 0.78) !important;
+}
+
+/* ============================================================================
+   5. ARCADE HUD (#achievementConsole & #categoryExplorer) LUMINOUS POLISH
+      (Zero card blur; preserves all base GPU bar sweep & plaque shine animations)
+   ============================================================================ */
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #achievementConsole .op-mode {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.13), rgba(6, 182, 212, 0.12)) !important;
+  border-color: rgba(236, 72, 153, 0.42) !important;
+  color: #9d174d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+  background-image: linear-gradient(118deg, #171633 0%, #5b3b82 48%, #0e4a6b 100%) !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .op-scope-comparison #useHomeOPScope {
+  background: linear-gradient(135deg, #fdf2f8 0%, #e0f9fe 100%) !important;
+  border-color: rgba(236, 72, 153, 0.44) !important;
+  color: #9d174d !important;
+}
+
+/* Clean iridescent aurora refraction veil on folder ::before + dedicated 'LMN' card watermark */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::before {
+  background: linear-gradient(128deg, rgba(165, 243, 252, 0.24) 0%, rgba(255, 250, 255, 0.14) 50%, rgba(251, 207, 232, 0.28) 100%) !important;
+  opacity: 0.88 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #achievementConsole .op-main::after,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .op-main::after,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder::after,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .composite-folder::after {
+  content: 'LMN' !important;
+  display: block !important;
+  font-family: XVerse, Arial !important;
+  font-weight: 900 !important;
+  font-size: clamp(148px, 19vw, 260px) !important;
+  line-height: 1 !important;
+  letter-spacing: -0.04em !important;
+  right: -0.02em !important;
+  top: 0.02em !important;
+  color: rgba(236, 72, 153, 0.13) !important;
+  text-shadow: none !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  transform: skew(-9deg) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #categoryExplorer .folder-head [data-open-group] {
+  background: linear-gradient(135deg, #fff6fb 0%, #e0f9fe 100%) !important;
+  border-color: rgba(236, 72, 153, 0.46) !important;
+  color: #9d174d !important;
+}
+
+/* ============================================================================
+   6. WISH BOX, SOCIAL DIALOGS, NOTIFICATION CENTER, TOOLBOX & STORY ARCHIVE
+   ============================================================================ */
+
+/* 6A. Wish Box (#feedbackDialog) & Social Detail (#socialDetailDialog100) */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(#feedbackDialog, #socialDetailDialog100) {
+  background: linear-gradient(150deg, #fafdff 0%, #fcf6ff 52%, #fff3fa 100%) !important;
+  border: 1px solid rgba(236, 72, 153, 0.42) !important;
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(#feedbackDialog, #socialDetailDialog100) > .dialoghead {
+  background: linear-gradient(180deg, rgba(250, 253, 255, 0.98) 0%, rgba(255, 244, 251, 0.96) 100%) !important;
+  border-bottom-color: rgba(236, 72, 153, 0.30) !important;
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-hero-banner107, .social-highlights105) {
+  background: linear-gradient(135deg, rgba(240, 251, 255, 0.96) 0%, rgba(255, 241, 250, 0.94) 100%) !important;
+  border-color: rgba(236, 72, 153, 0.36) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 strong, .social-highlights-head107 strong, .social-post-title107, .social-post-head100 b, .social-form-card107 .fieldtitle, .social-form-setting-block107 b, .social-empty100 b) {
+  color: #171633 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-hero-copy107 span, .social-highlights-head107 span, .social-post-head100 small, .social-form-setting-block107 small, .social-empty100 small, .social-empty-comments101, .social-comment-compose-title101, .social-upload-note100, .social-pagination101 > .social-page-number101, .wish-identity-preview96 small) {
+  color: #5b4e7d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-text100 {
+  color: #201c42 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-tabs100 {
+  background: rgba(255, 248, 253, 0.90) !important;
+  border-color: rgba(236, 72, 153, 0.34) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-post100,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-post100.is-announcement-post107,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-highlight-chip105,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-form-card107,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-form-settings107 {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.97) 0%, rgba(255, 246, 252, 0.93) 100%) !important;
+  border-color: rgba(236, 72, 153, 0.34) !important;
+  box-shadow: 0 4px 14px -4px rgba(23, 22, 51, 0.10), inset 0 1px 0 #ffffff !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-post100 .wish-thread {
+  background: rgba(252, 246, 253, 0.90) !important;
+  border-color: rgba(236, 72, 153, 0.28) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-comments-toggle101 > .social-comment-count101 {
+  background: rgba(236, 72, 153, 0.13) !important;
+  color: #9d174d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-comments-toggle101[aria-expanded="true"] {
+  background: linear-gradient(135deg, #fdf2f8 0%, #e0f9fe 100%) !important;
+  border-color: rgba(236, 72, 153, 0.48) !important;
+  color: #9d174d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.social-admin100, .social-kind-badge107) {
+  background: rgba(6, 182, 212, 0.13) !important;
+  border-color: rgba(6, 182, 212, 0.38) !important;
+  color: #0e7490 !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .social-private100 {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border: 1px solid rgba(217, 119, 6, 0.42) !important;
+  color: #7c3b04 !important;
+}
+
+/* 6B. Notification Center (#notificationsDialog100) */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #notificationsDialog100 {
+  --notice-ink: #171633;
+  --notice-muted: #5b4e7d;
+  --notice-accent: #d91b77;
+  --notice-line: rgba(236, 72, 153, 0.34);
+  --notice-selected: linear-gradient(135deg, #fdf2f8 0%, #e0f9fe 100%);
+  background: linear-gradient(152deg, #fafdff 0%, #fcf6ff 52%, #fff3fa 100%) !important;
+  border-color: rgba(236, 72, 153, 0.42) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #notificationsDialog100 .notice-row111.unread {
+  background: linear-gradient(130deg, #fff1f8 0%, #f0fbff 100%) !important;
+  border-color: rgba(236, 72, 153, 0.44) !important;
+  border-inline-start-color: #ec4899 !important;
+}
+
+/* 6C. Toolbox Dialog (dialog#toolboxDialog) */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog {
+  background: linear-gradient(152deg, #fafdff 0%, #fcf6ff 52%, #fff3fa 100%) !important;
+  border-color: rgba(236, 72, 153, 0.42) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(253, 246, 253, 0.95) 100%) !important;
+  border-color: rgba(236, 72, 153, 0.26) !important;
+  border-top-color: rgba(6, 182, 212, 0.34) !important;
+  box-shadow: 0 6px 16px -8px rgba(23, 22, 51, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.pinned {
+  background: linear-gradient(148deg, rgba(253, 242, 248, 0.98) 0%, rgba(232, 251, 255, 0.96) 100%) !important;
+  border-color: rgba(236, 72, 153, 0.46) !important;
+  border-top: 2.5px solid #ec4899 !important;
+  box-shadow: 0 8px 20px -10px rgba(236, 72, 153, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item:hover {
+  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 238, 248, 0.98) 100%) !important;
+  border-color: rgba(6, 182, 212, 0.50) !important;
+  border-top-color: #06b6d4 !important;
+  box-shadow: 0 12px 24px -10px rgba(236, 72, 153, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.gold {
+  background: linear-gradient(148deg, rgba(255, 250, 224, 0.98) 0%, rgba(255, 241, 214, 0.95) 100%) !important;
+  border-color: rgba(245, 158, 11, 0.50) !important;
+  border-top: 2.5px solid #f59e0b !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-pin-badge {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.16), rgba(6, 182, 212, 0.20)) !important;
+  border: 1px solid rgba(236, 72, 153, 0.42) !important;
+  color: #9d174d !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-custom-panel {
+  background: linear-gradient(160deg, rgba(240, 251, 255, 0.84) 0%, rgba(255, 242, 250, 0.78) 100%) !important;
+  border-color: rgba(236, 72, 153, 0.30) !important;
+}
+
+/* 6D. Story Archive (#storyArchiveDialog139) & Toast */
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #storyArchiveDialog139 {
+  background: linear-gradient(152deg, #fafdff 0%, #fcf6ff 52%, #fff3fa 100%) !important;
+  border-color: rgba(236, 72, 153, 0.42) !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #toast#toast {
+  background: linear-gradient(135deg, #171633 0%, #3b1954 100%) !important;
+  border: 1px solid rgba(236, 72, 153, 0.56) !important;
+  color: #fff7fc !important;
+}
+
+/* ============================================================================
+   7. STATIC CRYSTAL CERAMIC PARITY (body.lowmotion & prefers-reduced-motion)
+      Guarantees 0 Running Animations, 0 will-change !== auto & Full LUMINOUS Depth
+   ============================================================================ */
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___).lowmotion {
+  --ds-static-header: linear-gradient(125deg, #f2fbff 0%, #fbf7ff 50%, #fff2f9 100%);
+  --ds-static-l1: linear-gradient(152deg, rgba(253, 254, 255, 0.97) 0%, rgba(246, 251, 255, 0.95) 50%, rgba(255, 245, 251, 0.96) 100%);
+  --ds-static-l2: linear-gradient(180deg, #ffffff 0%, #fdf5fb 100%);
+  --ds-static-border: rgba(236, 72, 153, 0.40);
+  --hud-surface: linear-gradient(90deg, #06b6d4 0%, #38bdf8 26%, #ec4899 64%, #f59e0b 100%) top left / 100% 3px no-repeat, linear-gradient(152deg, rgba(253, 254, 255, 0.97) 0%, rgba(246, 251, 255, 0.95) 50%, rgba(255, 245, 251, 0.96) 100%);
+  --hud-shell-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 0 0 1px rgba(255, 246, 252, 0.78), 0 14px 32px -14px rgba(23, 22, 51, 0.16), 0 4px 12px -4px rgba(236, 72, 153, 0.10);
+  --hud-shadow: var(--hud-shell-shadow);
+  --hud-subrail-bg: linear-gradient(156deg, rgba(242, 251, 255, 0.90) 0%, rgba(255, 244, 251, 0.88) 100%);
+  --hud-subrail-border: rgba(236, 72, 153, 0.32);
+  --hud-subrail-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94), 0 2px 8px -4px rgba(23, 22, 51, 0.07);
+  --hud-tile-bg: linear-gradient(180deg, #ffffff 0%, #fdf5fb 100%);
+  --hud-tile-border: rgba(236, 72, 153, 0.34);
+  --hud-tile-shadow: inset 0 1px 0 #ffffff, 0 2px 5px -2px rgba(23, 22, 51, 0.09);
+  --hud-empty-bg: rgba(246, 240, 255, 0.78);
+  --hud-empty-border: rgba(6, 182, 212, 0.44);
+  --hud-recess-bg: linear-gradient(135deg, #fff7fd 0%, #ecfeff 100%);
+  --hud-recess-border: rgba(236, 72, 153, 0.40);
+  --hud-recess-shadow: inset 0 1px 0 #ffffff, 0 4px 12px -4px rgba(236, 72, 153, 0.14);
+  --hud-main-track-glow: rgba(236, 72, 153, 0.24);
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::before,
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___).lowmotion .xvx-scene::after {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___).lowmotion #motionBtn {
+  background: linear-gradient(180deg, #fdf2f8 0%, #e0f9fe 100%) !important;
+  border-color: rgba(236, 72, 153, 0.48) !important;
+  color: #9d174d !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene::before,
+  html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+}

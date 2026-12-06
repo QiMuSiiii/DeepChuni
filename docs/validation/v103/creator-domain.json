@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "fixtureOnly": true,
+  "checks": [
+    "five aliases and native credits",
+    "case/fullwidth punctuation and pinyin",
+    "collaborations",
+    "difficulty-specific indexes",
+    "metadata changes",
+    "scoped fields",
+    "title alias and pinyin compatibility",
+    "public hashed IDs mapped by title and difficulty",
+    "ambiguous public metadata omitted",
+    "public static jacket manifest without DB access"
+  ],
+  "realCatalogCounts": {
+    "sskr": 77,
+    "天津红牛": 77,
+    "桃子猫": 753,
+    "企鹅": 724,
+    "柠檬": 369
+  },
+  "jacketManifestEntries": 1996
+}

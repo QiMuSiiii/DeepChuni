@@ -1,0 +1,49 @@
+{
+  "provider": "chunirec",
+  "version": 25000,
+  "region": "日服 MATE",
+  "source": "snapshot",
+  "retrievedAt": "2026-11-18T08:14:24.116735+00:00",
+  "updateSchedule": "源站每天日本时间05:00更新；本站显示采集快照",
+  "scope": "chunirec该谱面有成绩的玩家；不代表全部CHUNITHM玩家",
+  "rateDefinition": "各项达成人数 ÷ Players；评级为该级及以上，AJ包含MAX，FC包含AJ；MAX为1,010,000分",
+  "chartCount": 6595,
+  "sources": [
+    {
+      "url": "https://chunirec.net/stat/records/bas",
+      "difficulty": 0,
+      "charts": 1606,
+      "sha256": "1aa07fd6c60580c7ce3602af478ccb4b17c1a8e01740e7275485838ba1aadefc"
+    },
+    {
+      "url": "https://chunirec.net/stat/records/adv",
+      "difficulty": 1,
+      "charts": 1606,
+      "sha256": "c28a22c938480d30523e7f6c7c8642e48d1535eb66acd9c3bb0691d12df08d55"
+    },
+    {
+      "url": "https://chunirec.net/stat/records/exp",
+      "difficulty": 2,
+      "charts": 1606,
+      "sha256": "d48b6e75564c091236313abd2aacde688b6cf60e7e24c2f68087bcb46a6cfeac"
+    },
+    {
+      "url": "https://chunirec.net/stat/records/mas",
+      "difficulty": 3,
+      "charts": 1606,
+      "sha256": "20c7bee8d945df9095e94adb106c6790d194228f6f41e0b3f70907e6eb58d4ed"
+    },
+    {
+      "url": "https://chunirec.net/stat/records/ult",
+      "difficulty": 4,
+      "charts": 103,
+      "sha256": "f21337627855ccb127cc40406806dce7338c3af3401f549ca3bbd31d7985905e"
+    },
+    {
+      "url": "https://chunirec.net/stat/records/we",
+      "difficulty": 5,
+      "charts": 68,
+      "sha256": "295cd99c9c8782897dd4a82294dfe853f12be68666ccaa5169ada5c15504e784"
+    }
+  ]
+}

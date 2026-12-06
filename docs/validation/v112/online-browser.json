@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "build": {
+    "version": "v112",
+    "date": "2026-11-21",
+    "baseline": "v111",
+    "appRevision": "ac0405f0a2b36b4f",
+    "cssRevision": "d22c8eec0f698b7e",
+    "interfaceRevision": "0812a2d5d4dde26b"
+  },
+  "viewport": 390,
+  "checks": [
+    "external summaries and source column removed; real aggregate results load",
+    "grouped OP rail still animates in view",
+    "role calculator gives 6 songs and 2 PC at ×3, fits 320 px",
+    "on the same open tab, repeated announcement signal attempts return Cache-Control no-store"
+  ],
+  "errors": [],
+  "announcementChecks": 2
+}

@@ -1,0 +1,921 @@
+# v221 修订 · QQ 拟合定数表补齐 WORLD'S END，支持 MAS+ULT+WE 混合
+
+2026-12-06。修复 QQ 机器人 `拟合ds` 对 WORLD'S END 的处理：此前 WE（difficulty 5）在无头渲染层被 0–4 难度过滤，`拟合ds we` 只返回用法，`拟合ds 15 we` 会静默退化为 MAS+ULT。现新增独立 WE 拟合定数表（国服 52 张 / 日服 71 张），支持 `拟合ds we`、`拟合ds we 15`、`拟合ds we 15.0-15.2`、`拟合ds we 站内/站外/混合`；并允许 `mas+ult+we` 混合查询，将 WE 行按拟合定数 0.1 分桶合并进现有定数表。实测 `拟合ds 15.0-16.0 mas+ult+we 日服` 共 240 张：MAS 173 / ULT 28 / WE 39，WE 39 张完整显示曲绘、WE 属性（如 狂☆5）与拟合定数值。同步清理 R2 旧图：`qqbot-constants/fitted-v221/` 1 个、`qqbot/` 12 个，避免命中旧表。已部署 `0a15bda3-4848-425f-861e-63dd174bd1d3`，三端 SHA-256 `89d64407c0dfdac9b3a4c9e4207f1e196758498ac98d6ace25a1e9ff4c0e78bd`，无 D1 迁移。回归 `tests/v209-qq-fitted-and-drift.mjs` + `tests/v221-*` 2/2。详见 `docs/validation/v221/qq-we-fitted-check.json`。
+
+# v221 · 拟合定数引擎重构：每日无状态重算 + R2 熔断发布
+
+2026-12-06。将拟合定数从一次性静态表改为“在线每日重算 + 线下冻结”的 v221 架构：删除曲/历史 WORLD'S END 线下冻结为 `src/fitted-deleted-frozen221.json`（286 删除曲 + 88 历史 WE，共 374 条），`src/fitted-model221.js` 以纯 JS 1:1 复刻 v188 分层 Samejima IRT（PAVA、分段 MLE、校准、收缩、精度加权 hyb），每日 `0 17 * * *` UTC（UTC+8 01:00）只重算 2,277 张在库谱，输出 2,651 条全三元组 `[site,ext,hyb]` 与 `src` 位掩码（`1=HAS_SITE`、`2=HAS_EXT`、`4=OFFICIAL_FALLBACK`）。每日 D1 单条只读 SQL 预分桶为 19 个 `SITE_BANDS` 并只取 10 个整型字段，68,470 行 / 10.9 MB 降至 53,428 行 / 4.45 MB，单次 heapUsed 55.1 MB；删除曲 `n>=10` 的 `hyb` 对最后已知官方 MAE 降至 0.107（旧 v208 0.232）。R2 使用 `statistics/fitted-constants/latest.json.gz` / `prev.json.gz`：先备份 prev 再写 latest，发布前执行总谱面数 ≥2500、在库 ≥95%、0 重叠、0 标量、0 NaN、值域/`src` 全合法及 374 条冻结条目字节级不变等 fail-closed 断言；chunisupport 读取失败时保留静态/上一版 `ext`，不降级 v206。新增 `statistics/chunirec/snapshot.json.gz`（3,383 行 / 160,376 B）与 `/api/fitted-constants`（max-age=600）；前端 DOM ready 异步拉取并静默回退内置表，Worker 在 QQ/社区/目录/公开接口/页面请求前统一 `ensureLiveFittedConstants188(env)`。QQ 拟合定数整图缓存前缀升至 `qqbot-constants/fitted-v221/`，避免命中 `fitted-v209/` 旧图导致“拟合定数没变”。4 处消费端按 `src` 区分“站内+站外 / 仅站外 / 站内实测(删除曲) / 官方兜底”，`src=5` 不再误判 extOnly。无 D1 迁移。部署 Version ID `442b9924-03d1-4e38-b1c2-32c978641ebf`（回滚 `6b5eff15-3062-4a93-add8-7d80e398c520`），本地三端 SHA-256 `7aec4bd04868dacd0d7e8443d8e4173df04843a85db7af0f1c4660c889ef7233`；8 组拟合验收 + 4 组定向测试全绿。详见 `docs/validation/v221/fitted-online-check.json` 与 `audit/fitted-constants-v221/03-validation/PHASE2_PREDEPLOY_FIX_REPORT.md`。
+
+# v221 · QQ 机器人「同步」指令 + 每日清理 24 小时前的动态图
+
+2026-12-05。QQ 机器人新增 `同步` / `同步成绩` / `刷新` / `sync` 指令：默认刷新当前数据源，`同步 2` 刷新指定编号，`同步 全部` 刷新全部可同步数据源；文件导入（CSV/JSON）会提示重新导入。命令复用网页同一 `syncSource79` 引擎，包含 OAuth 续期、并发锁、成绩快照、单曲榜、群体样本、待打清单与自动解禁，并回复 Rating / OP / 新增 / 更新条数。群聊免 `@` 常用词与帮助图同步更新（`qqbot-help/v221a/`）。每日 04:00（UTC+8）Cron 清理 `qqbot/` 下超过 24 小时的动态图片。未改动拟合定数每日重算与 `src/fitted-constants188.json`，拟合表仍为 v208 2,651 条；无 D1 迁移。修复群聊免 `@` 发「切源 水鱼 / 数据源 / 合并源 1+2」无响应：`qq195AllowBareGroup` 原先只放行「切换数据源 / 选择数据源 / 合并数据源 / 多源合并」，现补齐「切源 / 选源 / 换源 / 合并源 / 合源 / 多源」与「数据源」。详见 [v221 更新日志](UPDATE_LOG_v221.md)。
+
+# v220 · 新增 NapCat / NoneBot 合作方机器人网关（复用官方机器人全部命令与出图）
+
+2026-12-05。新增 `POST /api/partner/v1/event` 合作方网关：NapCat + NoneBot 机器人只需把群/私聊消息转发到该接口，即可复用官方机器人的全部命令解析、账号绑定、猜歌/群榜/群设置与 Canvas 长图渲染；返回 `{reply:[{type:"text"|"image"}]}`，图片由现有渲染器生成并写入 R2。使用 `PARTNER_BOTS` Secret 按 botId 鉴权，支持群白名单、每人/每群限流、消息去重，不落聊天正文。绑定仍走网站 `/qq-bot` 的 8 位码。无 D1 迁移。详见 [v220 更新日志](UPDATE_LOG_v220.md) 与 [合作方 API 文档](docs/PARTNER_NAPCAT_API.md)。
+
+# v219 · 「今日出勤战报」MVP 改为单曲 Rating 最高的谱面
+
+2026-12-05。战报 MVP（列表 ★ 与 1080px 长图 Spotlight）不再取「推新 Rating 增幅最大」的首项，改为取该次同步记录中**单曲 Rating 最高**的谱面；同 Rating 时按定数、分数降序。实时同步 diff 与云端最新快照两条路径口径一致。详见 [v219 更新日志](UPDATE_LOG_v219.md)。
+
+# v218 · 出勤战报仅统计最近一次同步记录、修复工具箱重复称号查询/乐曲情报入口
+
+2026-12-05。「今日出勤战报」改为从本站「最近一次同步记录」读取完整变化谱面（`/api/sources/:id/growth?kind=latest`），不再使用页面缓存 diff 或当前高光前 6 首兜底；战报列表、KPI 与 1080px 长图严格只包含该记录中的新增/变更谱面（首次基线不计新增）。同时修复工具箱「称号查询」「乐曲情报」各出现两次的问题（统一使用 `trophyGuide158` / `songIntel158` 懒加载入口，百科全书分片不再重复注册）。详见 [v218 更新日志](UPDATE_LOG_v218.md)。
+
+# v217 · 历代定数档案署名与搜索筛选清晰度
+
+2026-12-04。歌曲详情的「谱面定数变迁」在新框、旧框及全 22 代视图下共享「CHUNITHM 历代定数档案」链接。全站搜索框、数值输入与下拉框采用清晰的不透明底色、边框及聚焦提示，乐曲成绩和计算器的主搜索增加放大镜。详见 [v217 更新日志](UPDATE_LOG_v217.md)。
+
+# v216 · 补全 CHUNITHM 全 22 代历史定数与轨迹、重构双纪元+里程碑+全代矩阵 UI，并实现全站 3,195 角色 100% 高清全身立绘覆盖
+
+2026-12-04。(1) **全 22 代定数补全与全代轨迹纠偏**（`scripts/import-all-constants216.mjs`、`src/history-snapshots.json`、`src/domain.js`、`src/refactor-domain.js`、`src/qqbot132.js`、`src/qqbot149.js`）：参考 `unknnownnn003/chuni-const` 新增 `ORIGIN (10000)`、`PLUS (10500)`、`AIR (11000)`、`AIR PLUS (11500)`、`STAR (12000)`、`AMAZON (13000)`、`CRYSTAL (14000)`、`PARADISE (15000)` 全部 8 个历史版本定数；补齐 `STAR+`/`AMZ+` 全部 51 条未知定数、`#723 GO`、`LUMINOUS (22000)` 缺失 485 谱、`VERSE (23000)` 缺失 393 谱、`X-VERSE-X (24500)` 末期 14 谱并按 HDD 实测修正 9 处误差，全 22 代合计 81,364 谱（`10000–24500` 全部 21 代 0 未知）；全站定数版本下拉升级为 `<optgroup>` 三段分组，QQ 机器人全量支持 22 代；(2) **高效紧凑 22 代定数轨迹 UI**（`src/constant-history143-server.js`、`src/constant-history143.js`、`src/constant-history143.css`）：淘汰 22 列冗长横条，升级为「变迁里程碑条（自动合并同定数连续版本）+ 三态分段切换器（`新框 NEW–MATE` 独立 Y 轴 / `旧框 ORI–PL` 独立旧定标 Y 轴 / `全22代速查` 5×2+6×2 免滚动紧凑矩阵）」，全 11 主题与简洁暗色适配，桌面/390px/320px 零溢出；(3) **补齐全部 2,523 张官方 HDD 全身立绘，全站 3,195/3,195 角色 100% 覆盖**（`scripts/sync-hdd-fullbody216.py`、`src/avatar-catalog.json`、`src/avatar-server.js`、`src/server.js`、`src/avatars.js`、`src/app.js`）：将 `avatar-fullbody` 全部 2,523 张 `1080×1080` PNG 压缩为 269.3 MB 透明 WebP 上传至 R2 `public-assets/avatars-full-v216/`（与 `avatars-head-v2/` 官方 128×128 大头严格隔离），全库 0 遗漏。无 D1 迁移，已部署生产 Worker `01945a86-e52d-4600-8810-7e426af45e3f`。[更新日志](UPDATE_LOG_v216.md) · [交接与验证](HANDOVER_v216.md)
+
+# v215 · 清空 OP 定数范围默认预填、紧凑重构「上榜设置」弹窗并替换桌面 Avatar 丑陋椭圆圈为街机立牌展台
+
+2026-12-04。(1) 清空 OP 进度图「定数范围」输入框默认 `14.5 / 15.2` 保持空白，输入后即自动生成；(2) 重构「上榜设置」弹窗（`#leaderboardSettings`），以 42px 一体化 3 段分段器取代臃肿圆圈单选卡，整体高度由 ~490px 压缩至 `339px`（全 11 主题与暗色适配）；(3) 移除桌面端侧栏 Avatar 背后的倾斜椭圆形圆圈（`.partner-orbit`），升级为 CHUNITHM 街机棱镜角标 + 柔和斜光 + 亚克力立牌底部微光底座线。无 D1 迁移，已部署生产 Worker `397d3782-d51c-422c-ab90-9162bb48bf23`。[更新日志](UPDATE_LOG_v215.md) · [交接与验证](HANDOVER_v215.md)
+
+# v214 · 重构「导出 OP 进度长图」为外露 7 维一键切换栏（0 省略号 + 定数范围醒目直达）
+
+2026-12-04。针对 OP 导出弹窗分类藏在下拉框、移动端出现省略号的问题，将「报表类型」升级为顶部外露 7 维一键切换栏（`总览 / 按等级 / 按定数 / 按种类 / 按版本 / 单等级 / 定数范围`，桌面单行 7 列、手机 4×2 规整矩形且 `定数范围` 占 2 格），精简 `全部难度 / 计入 OP / 全谱面` 彻底消灭全部省略号，并将定数范围/指定等级整合进底栏左侧（桌面总高 `144px`，0 溢出）。无 D1 迁移，已部署生产 Worker `652aa919-8fd6-4554-beeb-9fba25c167a4`。[更新日志](UPDATE_LOG_v214.md) · [交接与验证](HANDOVER_v214.md)
+
+# v213 · 支持导出指定定数范围内计入 OP 的进度长图与逐谱 OP 图（网页超紧凑零增行 + QQ `op 14.5-15.2` / `fs 14.5-15.2 op`）
+
+2026-12-04。(1) 网页端「导出 OP 进度长图」新增「指定定数范围 OP（自定义）」模式（如 `14.5 – 15.2`），严格按「玩家 OP 构成」仅统计计入 OP 的代表谱面并输出 6 档总览与逐 0.1 细定数进度长图，同步收紧为桌面 3 列/移动 2 列零冗余换行排版；(2) 网页端「分数列表导出」在底栏零增行并入 `[☑ 仅计入 OP]`，可结合任意定数范围导出逐谱 OP 图（自动剔除同曲非 OP 代表谱面，头部与每段展示范围 OP% 及实得/上限 OP，单谱卡片标注 `OP`）；(3) QQ 机器人同步支持 `op 14.5-15.2`（含免 `@`）与 `fs 14.5-15.2 op`。无 D1 迁移，已部署生产 Worker `6ba23bfe-4335-466a-a1bb-892be9766dec`。[更新日志](UPDATE_LOG_v213.md) · [交接与验证](HANDOVER_v213.md)
+
+# v212 · 从 CHUNITHM Story Wiki 补全 52 个觉醒/变身角色高清全身立绘（全站全身立绘增至 712 项）
+
+2026-12-04。全量排查 `chunithmstory.miraheze.org`、`gamerch.com`、`wikiwiki.jp` 与 `fandom`，从 `chunithmstory.miraheze.org`（`static.wikitide.net`）精准匹配并升级 **52 个**原仅 128×128 大头的觉醒/变身角色为 `1080×1080` / `2160×2160` 高清透明全身立绘（如 `シズマ／コンチェルト・ヴァイセ`、`フィーネ／本気モード！`、`神殿騎士 アルマ`、`楽園の破壊者バテシバ`、`ミスラ・テルセーラ／楽園の救世主`、`リンネ／innocent freak`、`アストル／Crimson Fury` 等，全站全身立绘 `660 → 712`）；升级 `src/avatar-server.js` 独立 R2 命名空间 `public-assets/avatars-wiki-v212/` 与规范 `User-Agent`，实现图鉴全身立绘与主页/排行榜 `128×128` 官方大头头像完全分离（前端升至 `/api/avatars?v=212`）。无 D1 迁移，已部署生产 Worker `9ddbc8d7-106c-448c-ad6a-4f53bb64f0af`。[更新日志](UPDATE_LOG_v212.md) · [交接与验证](HANDOVER_v212.md)
+
+# v211 · 根治 Android Chrome 顶部地址栏触发的背景底图上下跳动、角色库彻底去重并按官方版本归类（3,195 项含 660 全身立绘）
+
+2026-12-04。(1) 将 `.xvx-scene` 从 `top: 0` 改为 `top: auto; bottom: 0; height: 100lvh; background-position: center bottom;` 锚定手机物理屏幕底边，根治 Android Chrome 上下滑地址栏显隐时背景底图上下 56px 漂移；(2) 彻底去重角色库：将 184 个原有 `gameId: null` 的 SEGA 官方全身立绘（如 `七海 あおい＆高砂 瑞穂／バレンタインメモリー` → `#8970`）直接绑定 HDD `gameId`（既保留全身立绘又自动拥有官方大头头像），新增 3 位 MATE ep. V SEGA 官方全身立绘（`マガミ / ハギノ / アカネ様`，全身立绘总计 `660` 项），取消多余 `jp-limited / jp-new` 分类，将 1,552 个唯一新增 HDD 角色按实际首发版本归入现有官方系列，定版 **`3,195`** 项（`/api/avatars?v=211`）。无 D1 迁移，已部署生产 Worker `9c55d330-9aa3-4423-a156-458acf595e86`。[更新日志](UPDATE_LOG_v211.md) · [交接与验证](HANDOVER_v211.md)
+
+# v210 · 修复全主题长列表滑动背景漂移、扩充 1,737 个日服限定与绝版联动角色（总计 3,377）及大头头像持久化
+
+2026-12-04。(1) 修复全 11 套主题在「分类 OP / 乐曲成绩」上下滑动时背景板跟随滚动、缩放与漂移问题（`src/polish164.css` 锁死 `.xvx-scene` 为恒定 `100lvh` 固定层、去除 `filter` 离屏合成瓶颈与伪元素漂移动画，桌面/移动端滚动 `0px` 偏移）；(2) 扩充 **1,737** 个经 `200 OK` 实测核验的 CHUNITHM HDD 日服限定与绝版联动角色（含 `神尾 観鈴 #900`、AIR、魔法少女小圆、物语、命运石之门、进击的巨人、龙女仆、五等分、红烧天堂、彩绿 オンステージ！！ 绝版形态等，角色总库 `1,640 → 3,377`），均配备 `128×128` 官方大头头像并双写 R2 `public-assets/avatars-head-v2/`（主页头像、排行榜头像与全站导图无缝支持，前端升至 `/api/avatars?v=210`）。无 D1 迁移，已部署生产 Worker `e4bdf729-0c7b-474c-b036-e2bf8ab4ebaf`。[更新日志](UPDATE_LOG_v210.md) · [交接与验证](HANDOVER_v210.md)
+
+# v209 · 网页与 QQ 上线紧凑拟合定数表/拟合分数列表、修复 QQ 曲库主题乱飘与 164 首 WE #8xxx 曲绘标题缺失
+
+2026-12-04。(1) 网页端「导出定数表」与「导出分数列表」在底栏零增行加入 `[☑ 拟合定数]` 与 `混合/站内/站外` 下拉（按 0.1 分组、组内从左到右按小数点次位降序 `.x9→.x0`，卡片标注两位拟合定数，桌面/移动零冗余换行）；(2) QQ 机器人新增 `拟合ds / 拟合定数表 / ds 15 拟合 / 拟合fs / 拟合分数列表 / fs 14+ 拟合` 指令（支持免 `@` 与独立 R2 缓存 `qqbot-constants/fitted-v209/`，帮助图升至 `qqbot-help/v209/`）；(3) 根治 QQ `fs/fb/b50` 曲库与主题乱飘（修复 `detectedJp189` 误将 13 首仍在日服在库的国服删曲当日本独有、重构 `fb` 位置无关参数提取、修复 `shareExportModel` `options.region` 透传与无头渲染上下文隔离）；(4) 补全 164 首历史/水鱼 WE 元数据（`fitted-constants188.json` `wm` 映射），彻底修复 `WORLD'S END #8xxx` 标题、属性星级与原曲曲绘灰盘。无 D1 迁移，已部署生产 Worker `302db3e9-a430-4003-bfe7-b94fddbf9330`。[更新日志](UPDATE_LOG_v209.md) · [交接与验证](HANDOVER_v209.md)
+
+# v208 · 基于站内 D1 真实分层玩家样本重算 107 张删除曲拟合定数（分档陈旧去偏 + 经验贝叶斯收缩）
+
+2026-12-04。针对 `v206` 多数删除曲仅沿用官方定数的问题，在未开代理情况下直接基于 DeepChuni 站内生产 D1 `leaderboard_charts107` 关联 `samples.rating_band` 真实分层成绩（1,794 张锚定谱训练多阈值岭回归 + 分档陈旧成绩去偏 + `k=18` 经验贝叶斯收缩），升级全部 **107 张**有真实站内成绩的删除曲拟合定数（如 `2391:3 刃渡り2億センチ 14.60→15.03`、`2039:2 ]-[|/34<#! EXP 14.00→14.44`、`2039:3 MAS 14.90→14.77`、`2481:3 Love Cheat! 13.60→13.10`、`2464:3 Sad Creature 12.90→13.37`、`2173:3 怪物 12.50→12.83` 等），无样本旧框体删曲保留 PAVA 现代标尺平移，既有在库与 WE 条目零改动。无 D1 迁移，已部署生产 Worker `a311d85e-832d-4a3a-aba2-acd042556601`。[更新日志](UPDATE_LOG_v208.md) · [交接与验证](HANDOVER_v208.md)
+
+# v207 · 修复 74 张国服谱面（含《創造》《祈》《DA'AT》《神鳴》）站内拟合缺失、还原 X-VERSE-X 恢宏单字母 X 水印并为演示档案补齐 WE 成绩
+
+2026-12-04。(1) **修复 74 张国服在库谱面缺失「站内」拟合定数**（`src/fitted-constants188.json`）：排查确认 `v188` 打包时将 `站内===站外===混合` 精确相等的国服谱面折叠为单个标量导致 `extOnly: true`（误标「仅日服 · 站外统计」且缺站内读数），逐条核对站内表还原全部 74 张（含 `2461:3 《創造》 15.12`、`1086:3 祈 15.57`、`2241:3 DA'AT 15.60`、`2838:3 神鳴 15.46`、`219:3 玩具狂奏曲 15.44`、`2161:3 POTENTIAL 15.41`、`63:4 Gate of Fate ULT 15.19` 等）为标准 `[site, ext, hyb]` 三元组，严格保留 431 张真日服独有 `extOnly` 谱面；(2) **还原 X-VERSE-X 恢宏单字母 `X` 水印比例与偏移**（`src/theme-xvx203.css`）：恢复与 `MATE` `M` 完全一致的 `clamp(260px, 35vw, 460px)`、`right: -0.06em`、`top: -0.07em`、`rgba(14,165,233,0.145)`、`text-shadow: none`；(3) **演示档案全面补齐 WORLD'S END 游玩成绩**（`src/refactor-domain.js`、`src/refactor.js`、`src/evolution.js`）：为全部 8 档演示玩家生成贴合段位的 WE 成绩（国服 52 张 / 日服 71 张，不影响常规 OP 与 Rating），方便直接预览 WE 成绩、拟合定数与拟合 B50「终末」标签。无 D1 迁移，已部署生产 Worker `b84a77e3-e43e-4744-8aca-afa38a6315a2`。[更新日志](UPDATE_LOG_v207.md) · [交接与验证](HANDOVER_v207.md)
+
+# v206 · 补全全部删除曲现代标尺拟合定数（2,651 条）、拟合 B50 自动纳入 WE（「终末」）与删除曲（「删曲」）并彻底统一 X-VERSE-X 亮色冰晶风格与标准 X 水印
+
+2026-12-04（含 `v205` `69e39de3-a8fd-4132-b67f-38d9fc829ca0`）。(1) **X-VERSE-X 主题风格与全站其余 10 套官方主题彻底统一**（`src/theme-xvx203.css`）：去除深海军蓝按钮，改为与 `CRYSTAL / MATE / LUMINOUS / SUN / NEW` 一致的亮色冰晶青绿高光主按钮（深海蓝高对比字 `#0c2448`）与亮色磨砂 `X-VERSE-X` 徽章，`X` 水印位置、字号、色度与无投影风格严格对齐全站标准；(2) **全部 306 张历史/在库 WE 多级兜底拟合与拟合 B50 纳入「终末」标签**（`scripts/backfill-legacy-we-fitted204.mjs`、`src/fitted-constants188.json`、`src/domain.js`、`src/features107.js`、`src/app.js`、`src/chart-viewer151.js`、`src/share-export.js`）：拟合表新增紧凑 `wo`（290 键）/`wt`（295 键）索引实现 `id:5 → 原曲ID+属性 → 原曲ID → 曲名+属性 → 曲名 → 星级先验` 多级 100% 命中（覆盖 `Air [狂☆4] 15.25`、`Gate of Fate [改☆3] 15.12 / [敷☆4] 15.47`、`《本能》 ～ ReCoda [半☆3] 15.16` 等全部 306 张 WE），拟合 B50 自动纳入 WE 并展示专属紫玫「终末」徽章与独立占比段；(3) **补全全部 286 张删除曲现代标尺拟合定数并自动纳入拟合 B50（「删曲」标签）**（`scripts/backfill-deleted-fitted206.mjs`、`src/fitted-constants188.json`、`src/domain.js`、`src/features107.js`、`src/app.js`、`src/encyclopedia158.js`、`src/polish164.css`、`src/share-export.js`、`src/qqbot132.js`）：覆盖 282 首日服削除曲与国服/国际服删曲（132 张旧框体删曲按 1,602 对 PL→MATE PAVA 平移表校准至现代标尺，全表 `2,365 → 2,651`），网页与 QQ 拟合 B50 自动纳入删除曲并展示暖灰金「删曲」徽章与独立占比段，严格不打干货/水分标签。无 D1 迁移，已部署生产 Worker `4737f61a-852d-4530-a453-f4f4c713bf8c`。[更新日志](UPDATE_LOG_v206.md) · [交接与验证](HANDOVER_v206.md)
+
+# v204 · 重做 X-VERSE-X「苍穹棱镜晶银」豪华主题、修复暗色主题每日挑战/顶栏/待打空状态、精简 B50 导出、拟合四档干货水分、分数列表官方贴图去留白及补全 88 张历史 WE 拟合定数
+
+2026-12-04。(1) **X-VERSE-X「苍穹棱镜晶银」豪华街机主题重做**（`src/theme-xvx203.css`、`src/share-export.js`、`src/theme-assets.json`）：回归官方 XVX 蓝天云景主背景，去除偏粉底色与塑料感渐变按钮，统一双层晶边半透明卡片、加回倾斜蚀刻 `X` 水印标识并采用深蓝宝石珐琅金属主按钮；(2) **修复 `ORIGIN`、`PARADISE LOST`、`STAR` 暗色主题两处显示问题与待打清单空状态**（`src/arcade-hud151.css`、`src/theme-origin164.css`、`src/theme-star142.css`、`src/design-system114.css`）：小游戏「每日挑战」卡片与三项子卡全面暗色高对比适配，修复 `ORIGIN` 移动顶栏 `DeepChuni` / `ORIGIN` 徽章过暗与滚动透底，彻底消除待打清单空状态白底白字；(3) **精简「导出分表（B50）」弹窗**（`src/share-export.js`）：去除「版式模板」与多余选项，强制固定 `1920px · 5列经典`，仅保留上方主题风格 + 定数版本 + 分表方式；(4) **升级拟合定数四档高醒目标记**（`src/domain.js`、`src/app.js`、`src/features107.js`、`src/polish164.css`、`src/share-export.js`）：升级为 `干货`红（`≥+0.10`）/ `偏硬`黄（`+0.05~+0.09`）/ `偏水`绿（`-0.09~-0.05`）/ `水分`蓝（`≤-0.10`）与 5 段占比条，网页与导图口径一致；(5) **分数列表导出图改用官方评级与点灯贴图并去留白**（`src/level-export99.js`、`src/share-export.js`、`src/qqbot-render150.js`）：预载官方 SEGA 贴图并排布于曲绘正下方/分数正上方（彻底不挡人物面部），压实 `cardHeight: 216→198` 消除曲绘与分数间多余白行；(6) **补全 88 张水鱼/历史 WE 拟合定数并修复 QQ 查歌 WE 命中**（`scripts/backfill-legacy-we-fitted204.mjs`、`src/fitted-constants188.json`、`src/qqbot-render150.js`、`src/qqbot132.js`）：结合 15 份 Wayback chunirec 归档补全 `8087 Air (15.25)`、`8196 Gate of Fate (15.12)`、`8229 《本能》 ～ ReCoda (15.16)` 等 88 张历史 WE（WE 79→167，全表 2,277→2,365，既有条目零变动）并修复 QQ `cg` 查歌 WE 拟合定数 ID 传入。无 D1 迁移，已部署生产 Worker `914c0919-fd51-4712-bad7-5a7aafefdd0c`。[更新日志](UPDATE_LOG_v204.md) · [交接与验证](HANDOVER_v204.md)
+
+# v203 · 移除「【虹极】」星标并居中对齐 Rating、全面重做 X-VERSE-X「棱镜苍穹」美术主题
+
+2026-12-04。(1) **去掉 Rating 上方「【虹极】」旁的星星并居中对齐**（`src/app.js`、`src/design-system114.css`）：移除 `★1 / ★2 / ★3` 上标与字距偏移，双端实测 `【虹极】` 与下方 Rating 居中对齐（误差 `≤ 1.5px`）；(2) **全面重做 X-VERSE-X 美术主题**（`src/theme-xvx203.css`、`scripts/compose.mjs`、`src/theme-boot181.js`、`src/theme-controller.js`）：彻底移除旧版霓虹绿斜杠与旋转模糊绿球，保留柔化润色的官方蓝天水晶地平线背景与轻盈极光棱镜微光，以官方 Logo 的 **棱镜紫靛 × 水晶青 × 瓷白半透面板** 统一全站视觉并替换原芥末黄主按钮，不影响其余 10 套官方主题与极简皮肤。无 D1 迁移，已部署生产 Worker `008a358e-51ce-4173-b767-ee79d7887621`。[更新日志](UPDATE_LOG_v203.md) · [交接与验证](HANDOVER_v203.md)
+
+# v202 · 修复小游戏切换按钮样式缺失、每日挑战精简紧凑排版与移动端答案揭晓卡溢出
+
+2026-12-04。(1) **修复「单人猜歌 / 多人房间 实验」按钮未加载样式变默认灰框**（`src/polish164.css`）：将 `.games-mode-switch189` 样式并入首屏核心 `app.css`，打开小游戏立即正确渲染胶囊切换条；(2) **「每日全球同题三联 #1」改为「每日挑战」并压实排版**（`src/games-guess151.js`、`src/arcade-hud151.css`）：移除冗长英文标与 `#1`，手机端三项每日挑战收口为单行 3 列无省略号，大幅节省垂直空间；(3) **修复移动端答案揭晓卡片按钮溢出与左侧留白**（`src/games-guess151.js`、`src/games-chartle151.js`、`src/arcade-hud151.css`）：重构为顶部曲绘信息行 + 全宽战绩框 + 自适应换行按钮组，390px/320px 零溢出。无 D1 迁移，已部署生产 Worker `450f3329-04bf-46f6-8b77-0871d15b476e`。[更新日志](UPDATE_LOG_v202.md) · [交接与验证](HANDOVER_v202.md)
+
+# v201 · 恢复经典 8 主标签菜单、排行榜去外露按钮收纳至工具箱、移除一念之差血压榜并清理个人展柜弹窗占位符与代码文案
+
+2026-12-03。(1) **恢复经典 8 主标签菜单**（`src/page.html`、`src/refactor.js`、`src/features.js`、`src/evolution.js`）：改回 `个人主页 / 乐曲成绩 / 分类 OP / 收藏品进度 / 统计数据 / 计算器 / 排行榜 / 小游戏`，移除 5 支柱、`#pillarSubnav200` 二级条与重复的 `#studioPage200` 工坊页，同步保留 `v200` 单骨架极简清爽皮肤、OP 导图修复与拆包性能优势；(2) **排行榜恢复纯粹布局、收纳「劲敌 1v1 踩头」「公开个人展柜」至工具箱并重排顺序**（`src/chunk-loader198.js`）：去除排行榜上方外露按钮，统一收纳于工具箱末尾（许愿箱前）；(3) **彻底移除「一念之差 · 血压榜」**（`src/chunk-loader198.js`、`src/insights198.js`）；(4) **清理个人展柜与劲敌弹窗全部输入框占位提示字并修正代码腔文字**（`src/insights198.js`、`src/server.js`、`src/clean-ui174.js`）：清空所有输入框 `placeholder`，将 `/u/{handle}`、`返回 404`、`@handle`、`（handle）` 等统一改为自然中文。无 D1 迁移，已部署生产 Worker `852d679e-f992-4613-92a8-07183ff73344`。[更新日志](UPDATE_LOG_v201.md) · [交接与验证](HANDOVER_v201.md)
+
+# v200 · 第四阶段 P2 终章（8 标签→5 支柱 + 原生推分导图工坊 / 终结双 DOM 克隆改单骨架纯 CSS 双层换肤 / WCAG AA 对比度与 320px 验收 / 修复导出 OP 进度图 `qq150BrowserOpReport` 报错）
+
+2026-12-03。完成四阶段演进路线图（`docs/plans/v197_v200_roadmap.md`）Phase 4 终章并同步修复线上「导出 OP 进度长图」`qq150BrowserOpReport is not defined` 报错：(1) **修复 OP 进度长图懒分包导出**（`src/qqbot-render150.js`、`src/chunk-loader198.js`、`src/share-export.js`）：显式导出 `globalThis.qq150BrowserOpReport` 并注册透明异步桩按需拉取 `/chunks/qqbot-render.js`，实测生成 `1440×1478` 高清 PNG；(2) **8 标签→5 支柱导航与原生工坊页**（`src/page.html`、`src/refactor.js`、`src/features.js`、`src/polish164.css`）：顶层 `<nav class="tabs">` 收口为 `总览与名片 / 曲库与成绩 / 推分与导图 / 社区与劲敌 / 游乐场`（`aria-current="page"` + 形状底线 + `forced-colors` 兼容），配合上下文子导航 `#pillarSubnav200` 与原生 4 组 30 工具「推分与导图工坊」`#studioPage200`，向下 100% 兼容既有 `goto()` 与工具箱；(3) **单骨架纯 CSS 极简皮肤**（`src/clean-ui174.js`、`src/clean-ui174.css`、`src/theme-boot181.js`、`src/theme-controller.js`、`src/server.js`）：彻底删除 `#cleanSidebar174` / `#cleanTopbar174` / `#cleanNavDrawer174` / `#cleanHomeHub174` 克隆骨架与全部 3 处 `MutationObserver` 同步循环，直接换肤同一语义 DOM 并通过 `<meta name="color-scheme">` + Cookie SSR + 跨标签页 `storage` 事件管理浅色/深色/跟随系统三态；(4) **排版、视口与全端对比度验收**（`src/app.js`、`src/polish164.css`、`tests/v200-five-pillars-single-skeleton-contrast.mjs`）：数字等宽 `tabular-nums`、`88dvh` 弹窗、日文曲名 `lang="ja"`，通过桌面 `1440×900`、移动 `390×844`、超窄 `320×568` 四套主题零溢出与 WCAG AA 对比度实测。无 D1 迁移，已部署生产 Worker `5b6e66b9-4e81-4e9e-aeb8-ff33ce15fb65`。[更新日志](UPDATE_LOG_v200.md) · [交接与验证](HANDOVER_v200.md)
+
+# v199 · 第三阶段 P1 全面落地（主页战报收纳工具箱 / Durable Objects WS Hibernation 联机 / QQ 群战榜与踩头 / Browser 并发门控与 R2 7天清理 / 劲敌 1v1 散点图 / 默认关闭 `/u/{handle}` 展柜 / 1080px 竖版抗压缩 B50）
+
+2026-12-03。按用户调整将「出勤战报」与「一念之差」收纳至工具箱置顶区，并完成四阶段路线图（`docs/plans/v197_v200_roadmap.md`）Phase 3 全部 5 项 P1 升级：(1) **Durable Objects + WebSocket Hibernation 实时联机**（`deploy/cloudflare/wrangler.jsonc`、`deploy/cloudflare/workflow-entry.mjs`、`src/mp-rooms189-server.js`、`src/mp-rooms189.js`、`src/mp-rooms189.css`）：新增 `MP_ROOMS_DO`（`MpRoomDurableObject199`）与 `GET /api/mp/rooms/:code/ws`，通过 `acceptWebSocket()` + `setWebSocketAutoResponse('ping','pong')` 实现休眠零闲置时长计费、秒级状态推送与实时画笔转发，无 DO 时自动 `426` 降级 HTTP 轮询，同步修复严格模式 `arguments.callee` 懒分包加载缺陷；(2) **QQ 群生态与隐私开关**（`src/qqbot132.js`、`src/qqbot-render150.js`）：新增无损表 `qq_group_members199`，落地 `群榜` / `群op榜` / `群单曲` / `踩头 @群友` / `群猜歌榜`（UTC+8 周榜）与 `退群榜` / `入群榜` 隐私开关，帮助图升级至 `qqbot-help/v199/`；(3) **Browser Run 并发门控、CDP 会话复用与 R2 7 天清理**（`src/qqbot149.js`、`src/server.js`、`docs/plans/v199_satori_evaluation.md`）：实现 `≤8` 并发 FIFO 队列与 `connect`/`disconnect` 热复用、Cron 每 6 小时清理超 7 天 `qqbot/` 及旧版本缓存，并出具 Satori 轻卡可行性评估报告；(4) **劲敌 1v1 踩头对比**（`src/server.js`、`src/insights198.js`、`src/polish164.css`）：新增 `user_rivals199` 与 `/api/rivals*`（最多 10 位授权劲敌），提供自动缩放交互式 SVG 对角散点图、语义化险败复仇表与一键批量加前 5 首进待打；(5) **公开个人展柜 `/u/{handle}` 与竖版抗压缩 B50**（`src/server.js`、`src/insights198.js`、`src/share-export.js`）：新增默认关闭的 `user_showcase199` 与零内联 JS SSR 展柜页（动态 OG、3 首代表作置顶、B50 Top 10），分表导出保留经典 1920px 横版为默认并新增 `1080px · 2列大字` 竖版抗压缩社交模板。无损 D1 迁移 `0017_v199_social_group.sql` 已应用，已部署生产 Worker `6f14d229-1162-4ec6-a3f8-a289b0b507c4`。[更新日志](UPDATE_LOG_v199.md) · [交接与验证](HANDOVER_v199.md)
+
+# v198 · 第二阶段 P1 全面落地（CSS 按主题拆包 + 103 Early Hints / ESM 懒加载分包 / sdvx.in R2 熔断与口径 Popover / 今日出勤战报 1080px 打卡图 / 血压榜与理想 B50 / 谱面座学工坊）
+
+2026-12-03。按四阶段路线图（`docs/plans/v197_v200_roadmap.md`）交付 Phase 2 全部 6 项 P1 升级：(1) **CSS 按主题/功能物理剥离 + Cloudflare 103 Early Hints**（`scripts/compose.mjs`、`src/server.js`、`src/chunk-loader198.js`、`src/core-polish198.css`）：拆出 14 份 `/theme-css/*.css`（8 主题 + 简洁版 + 5 功能），首屏 `/app.css` gzip 由 `368.4 KB` 降至 `221.6 KB`（-39.8%），`GET /` 动态输出 `Link` 预加载头并零闪烁切主题；(2) **原生 ESM `import()` 动态拆包**（`scripts/compose.mjs`、`src/chunk-loader198.js`、`src/arcade-core151.js`、`src/qqbot-render150.js`）：拆出 8 份 `/chunks/*.js`（合计 842 KB，含 `pinyin`/`qqbot-render`/`arcade`/`mp`/`stories`/`encyclopedia`/`ch143`/`insights198`），首屏 `/app.js` 原始体积降至 `1,534 KB`（-26.8%），严格合规 `script-src 'self'` CSP；(3) **上游熔断兜底与首页 Rating / OP 透明口径卡**（`src/server.js`、`src/refactor.js`、`src/polish164.css`）：`sdvx.in` 图层代理接入 R2 `sdvxin-layers/` 懒缓存与 4 次失败 45s 熔断器，落雪/水鱼异常展示非阻塞只读兜底条，主页 Rating/OP 旁新增原生 `popover="auto"` 口径透明卡；(4) **今日出勤战报 Sync Diff 与 1080px 竖版手机打卡图**（`src/refactor.js`、`src/insights198.js`）：`syncCloud` 自动捕捉前后推新、MVP 与点灯变动，支持生成 1080px 高清竖版战报长图（兼容无官图录屏、15M 像素封顶与微信/QQ 长按保存）；(5) **「一念之差」血压榜与无失误理想 B50**（`src/insights198.js`、`src/features105.js`）：精准扫描寸止鸟加/寸止鸟/名刀断连/B50 守门员，按官方公式实算 3 种理想 B50 口径，支持一键批量加入待打清单并生成 1080px 自嘲对比图；(6) **谱面查看「座学工坊」升级**（`src/chart-viewer151.js`、`src/arcade-core151.js`、`src/arcade-hud151.css`）：保留真镜像与独立双指缩放，新增视口坐标书签、左右手/交差/擦键/拆手批注及 `#study=` base64url 分享导入闭环。无 D1 迁移，已部署生产 Worker `c40fac1e-3d56-4580-8d7b-22ff06421fc9`。[更新日志](UPDATE_LOG_v198.md) · [交接与验证](HANDOVER_v198.md)
+
+# v197 · 第一阶段 P0 全面落地（QQ 群设置与日志刹车 / iOS Canvas 防崩 / 动态 OG 与 PWA / 每日同题三联 / 合规与无官图录屏 / 15 秒新手引导与免注册 B50 预览）
+
+2026-12-03。按四阶段路线图（`docs/plans/v197_v200_roadmap.md`）交付 Phase 1 全部 6 项 P0 升级：(1) **QQ 机器人闲聊日志刹车与群设置**（`src/qqbot132.js`、`src/qqbot149.js`）：保留既有免 `@` 触发词不动，默认关闭闲聊忽略日志防高活群日志暴涨，新增群主/管理员 `群设置 猜歌 关/开` 与 `群设置 长图私聊 开/关`（非好友私聊失败自动回退群内发图）；(2) **iOS Canvas 15M 像素封顶与离屏显存回收**（`src/share-export.js`、`src/level-export99.js`、`src/profile-card-maker.js`）：导出总像素严格封顶 `≤14.8M px`、解码与关闭后自动清零 `width=height=0` 释放 VRAM、微信/QQ 内置浏览器改用 JPEG DataURL 稳定长按保存；(3) **动态 OG 与静态 PWA**（`src/server.js`、`src/page.html`、`src/features.js`）：新增 `/manifest.webmanifest`、静态白名单 `/sw.js` 与 `/?room=CODE` 公开/私密分级脱敏 OG 卡片；(4) **合规与预览隔离**（`src/server.js`、`src/domain.js`、`src/polish164.css`、`src/theme-boot181.js`）：`workers.dev` 12.10 未上线曲库预览锁定仅管理员可见并禁边缘缓存，页脚与全部导出长图补齐 SEGA 非官方版权声明，新增「无官图录屏模式」开关；(5) **Daily DeepChallenge 每日全球同题三联**（`src/arcade-core151.js`、`src/games-chartle151.js`、`src/games-guess151.js`、`src/arcade-hud151.css`）：每日 Wordle / 看谱猜歌 / 曲绘三联顶条 + 北京时间零点倒计时 + 7 日打卡日历 + 零剧透 Emoji 矩阵一键复制；(6) **15 秒新手引导与免注册只读 B50 预览**（`src/server.js`、`src/refactor-domain.js`、`src/app.js`、`src/refactor.js`）：新增零 D1 写入的 `POST /api/public/preview-b50`（支持水鱼用户名 / 落雪好友码只读预览）、个人主页 15 秒引导卡与原生 `<dialog>` 3 步国服传分速成指引。无 D1 迁移，已部署生产 Worker `d71ba045-ad64-4e93-b1a1-da91f0efeb1d`。[更新日志](UPDATE_LOG_v197.md) · [交接与验证](HANDOVER_v197.md)
+
+# v196 · QQ 机器人全量群消息字段兼容增强与无前缀常用写法补齐
+
+2026-12-03。针对 `GROUP_MESSAGE_CREATE` 全量群消息实网排查与增强（`src/qqbot132.js`）：补齐 `author.id` / `group_id` / `msg_elements[].text_element.content` 兜底与 `mentions[].is_you` 判定，补齐无前缀 `help`、`定数 <等级/定数>`、`分数 <等级>`、`cg/cf` 无空格连写及猜歌无空格筛选，并补充脱敏忽略日志便于实时追踪。无 D1 迁移，已部署生产 Worker `c112365b-dc48-4f10-9c11-29829e630daf`。[更新日志](UPDATE_LOG_v196.md) · [交接与验证](HANDOVER_v196.md)
+
+# v195 · QQ 机器人接入 GROUP_MESSAGE_CREATE 支持群聊免 @（前缀直通 + 常用指令免前缀 + 猜歌局内免 @ + 双推去重）
+
+2026-12-03。为 QQ 机器人「大肥鹅」正式接入开放平台 `GROUP_MESSAGE_CREATE`（群消息全量模式）免 `@` 支持（`src/qqbot132.js`、`src/qqbot149.js`、`src/qqbot-render150.js`）：(1) 显式前缀（`/`、`／`、`.`、`。`、`!`、`！`）支持全量指令免 `@`；(2) 高置信 CHUNITHM 常用指令（`b50`、`混合b50`、`拟合b50`、`cg/查歌/查谱/查分`、`定数表/ds`、`分数列表/fs`、`sssp/aj`、`我的OP/op 14+`、`版本称号`、`看谱猜歌/wordle`、`绑定 <码>`）支持直接免前缀触发，同时屏蔽日常闲聊、单字符、`@他人`/`@全体` 与机器人自身消息防误触防循环；(3) 群内有活跃猜歌局时支持免 `@` 发 `猜 曲名`、`开 a`、`提示`、`换一段`、`放弃`、`高`/`低`/`相等`，无局或模式不符时静默不回复；(4) 内存 + D1 双层去重确保 `GROUP_AT_MESSAGE_CREATE` 与 `GROUP_MESSAGE_CREATE` 并发双推严格仅回复一次，R2 帮助图前缀升级至 `qqbot-help/v195/`。无 D1 迁移，已部署生产 Worker `f5d7163c-ab52-4c90-b689-458269880c1b`。[更新日志](UPDATE_LOG_v195.md) · [交接与验证](HANDOVER_v195.md)
+
+# v194 · 看谱面猜歌上下滑动引导、联机房主自定义节奏与轮次、后台实时房间监控及全端「乐曲种类」更名
+
+2026-12-03。(1) **看谱面猜歌上下滑动引导（单人 + 多人联机）**（`src/games-chartle151.js`、`src/arcade-hud151.css`、`src/mp-rooms189.js`、`src/mp-rooms189.css`）：在谱面视窗增加自动滚至起手位置、上下浮动方向提示胶囊、边缘滚动阴影、右侧竖向滚动进度条（现代 CSS `scroll-timeline` + `scroll-state()` + JS 降级）以及底部阅读百分比与 `↑ 顶部` / `↓ 起手` 快捷跳转栏，避免玩家漏看完整两小节或扩段谱面；(2) **联机房间房主自定义节奏与轮次（开局前与对局中随时可调）**（`src/mp-rooms189-server.js`、`src/mp-rooms189.js`、`src/mp-rooms189.css`）：新增极速/标准/慢享快捷预设与自定义轮次（1–20）、线索间隔（4–30s）、首杀冲刺（5–30s）、揭晓停留（3–15s）及单轮上限（15–180s），对局中提供顶栏 `⏱ 节奏/轮次` 弹窗热修改并即时刷新计时器与系统播报，另增 `⚡ 下条线索` / `⚡ 给提示` 手动推进功能并优化移动端顶栏弹性折行；(3) **管理后台（`/admin`）新增实时联机房间监控**（`deploy/cloudflare/admin-console.mjs`、`src/admin73.html`、`src/admin73.js`、`src/admin73.css`）：零 D1 迁移新增 `GET /api/admin/console/mp-rooms` 与概览实时房数统计，后台新增「实时房间」专页与在线角标，完整展示总房数、公开/私密房数、房内/在线人数、成员列表与 CSP 安全 `<progress>` 实时对局进度（脱敏不含答案/token，切后台暂停轮询）；(4) **QQ 机器人与全部猜歌将「曲风」统一改为「乐曲种类」**（`src/qqbot132.js`、`src/qqbot-render150.js`、`src/qqbot149.js`、`src/arcade-core151.js`、`src/games-chartle151.js`、`src/games-guess151.js`、`src/mp-rooms189-server.js`、`src/share-export.js`）：统一提示文案与帮助一图流（R2 缓存前缀升级至 `qqbot-help/v194/`），并向下兼容旧指令 `op 曲风`。无 D1 迁移，已部署生产 Worker `82371c45-754d-4868-937e-bd820c4d7efe`。[更新日志](UPDATE_LOG_v194.md) · [交接与验证](HANDOVER_v194.md)
+
+# v193 · 多人房间匿名角色默认昵称直接展示完整角色名（移除【匿名】与角色#ID）
+
+2026-12-03。修复排行榜匿名用户进入多人联机房间时因角色目录尚未预载而显示 `角色 #11300 【匿名】` 的问题（`src/mp-rooms189.js`、`src/mp-rooms189-server.js`）：不再拼接 `【匿名】` 标签，自动拉取角色目录水合完整官方角色名（如 `七海 あおい／夢の合わさる場所で`），将前后端昵称上限由 20 字放宽至 36 字，并自动清理旧缓存。无 D1 迁移，已部署生产 Worker `fe651311-ba78-4cd1-a527-8983f963df3d`。[更新日志](UPDATE_LOG_v193.md) · [交接与验证](HANDOVER_v193.md)
+
+# v192 · 多人房间权限管理、排行榜同源头像/角色库上传、公开私密打勾随时切换与低耗成本防护
+
+2026-12-03。(1) **移除房间名称占位提示字**，并将 **公开/私密改为打勾勾选**（默认公开），房主在建房后任意阶段（含对局中）均可实时勾选切换公开/私密；(2) **补齐房主权限与容错**：新增行内 **`踢出`** 与 **`交房主`**（`POST /api/mp/rooms/:code/kick` & `/transfer`）、房主退出前弹出 **交接房主选择框**（`#mp189HostLeaveDialog`，支持指定人交接或随机交接），以及房主离线超 **60 秒自动随机交接** 给在线玩家；(3) **默认昵称与头像严格对齐排行榜**：优先同步玩家在排行榜的昵称与头图（含自定义头像与匿名上榜口径），并支持自主改名、**`📤 上传头像`**（自动裁切压缩 `96×96`）或通过 **`🎭 角色库`** 选用完整官方 Avatar 虚拟形象；(4) **低耗成本防护与清房**：前端切后台自动暂停轮询、服务端升级主键范围查询 + 3 秒大厅缓存 + 80 间上限 + 45 分钟闲置回收，并清空存量旧房间。无 D1 迁移，已部署生产 Worker `9f8ff6aa-9d77-4fff-b3a3-75eefb45c875`。[更新日志](UPDATE_LOG_v192.md) · [交接与验证](HANDOVER_v192.md)
+
+# v191 · 多人联机房间正式开放至主站 deepchuni.xyz 并明确标注实验功能提示
+
+2026-12-03。放开多人联机房间小游戏至正式站点 **`https://deepchuni.xyz`**（手机国内直连可用，包含全部 5 大玩法、随时切玩法、独立抢答与防剧透聊天室、1:1 看谱面猜歌、昵称头像、自定义房名与公开/私密房及移动端极简高面积排版），同时在多人房间大厅顶部、创建区与房间顶栏明确标注 **「🧪 实验功能：处于实验测试阶段，可能存在延迟、偶发断连或其他不稳定问题」** 提示条（明暗主题自适应）。`2026-12-10` 国服曲库提前预览仍严格隔离于 `workers.dev` 不受影响。无 D1 迁移，已部署生产 Worker `6a829da6-8efd-4afe-8008-17b7f7ba5638`。[更新日志](UPDATE_LOG_v191.md) · [交接与验证](HANDOVER_v191.md)
+
+# v190 · workers.dev 多人房间重磅升级（随时切玩法 / 抢答与聊天分离 / 看谱面猜歌 / 玩家头像 / 自定义房名与私密房 / 移动端高效率排版）
+
+2026-12-03。针对 `https://deepchuni.qimusi.workers.dev` 实验性多人联机房间小游戏完成全面体验升级（主站 `https://deepchuni.xyz` 继续 100% 隐藏且 `/api/mp/*` 返回 `404`）：(1) **房主随时结束当前游戏并切换玩法**（`POST /api/mp/rooms/:code/next` `action:'lobby'` 放开至全状态），保留房间内全员并一键回到准备大厅选新玩法开局；(2) **彻底拆分「抢答框」与「房间聊天室」**（新增 `POST /api/mp/rooms/:code/chat`）：抢答猜错就地提示不刷屏聊天室，聊天室支持全阶段交流并内置对局防剧透拦截；(3) **新增第 5 玩法 🎼 看谱面猜歌（`chartle_race`）**：接入 `sdvx.in` 1:1 真实切片（含 MASTER/ULTIMA，零压扁）+ 每 12 秒逐步增段与 5 档线索 + 12 秒首杀冲刺；(4) **玩家昵称与头像展示**：支持 6 款官方萌宠/鲸鱼娘头像选择，全量展示于排行榜、聊天消息与领奖台；(5) **自定义房间名称与公开/私密房间**：默认公开，私密房严格隐藏于大厅且仅可凭房间号或 `?room=CODE` 分享链接进入，进房后清晰展示房间号、自定义房名与权限徽章；(6) **移动端极简高效率排版**：进房自动收起冗余外栏并将「聊天室 / 排行」收口为双标签页，360px 单屏高效容纳完整对局区且 0 溢出。无 D1 迁移，已部署生产 Worker `44662e09-6815-4fb4-9975-481371790244`。[更新日志](UPDATE_LOG_v190.md) · [交接与验证](HANDOVER_v190.md)
+
+# v189 · 拟合 B50 上线「干货 / 水分」标签占比与较官方混合差值、修复日服玩家拟合 B50 曲库及 workers.dev 实验性多人房间小游戏
+
+2026-12-03。(1) **拟合 B50 新增「干货 / 水分」标签、三段占比条与「较官方混合 B50 净差值」**（`src/domain.js`、`src/app.js`、`src/features107.js`、`src/share-export.js`、`src/polish164.css`）：以 `±0.10` 区分 `干货`（`≥+0.10` 红金标）、`标准`（无标保持清爽）与 `水分`（`≤-0.10` 水蓝标），网页自定义分表汇总条与高清 PNG / QQ 机器人长图第 4 格 KPI 同步展示三段占比色条及 `较官方混合B50` 净差值；(2) **修复日服玩家查拟合 B50 误用国服曲库**（`src/qqbot132.js`、`src/features107.js`）：多源合并含日服 JSON 时自动继承 `jp`/`jp_all` 曲库、支持 `拟合b50 mate` / `nhb50 mate` 切日服 MATE、含仅日服谱面成绩自动切换日服曲库（不截断 `25000` 谱面），默认采用全曲混合 50 首 + 混合拟合口径；(3) **实验性多人联机房间小游戏（严格仅限 `https://deepchuni.qimusi.workers.dev` 开放，主站 `https://deepchuni.xyz` 100% 隐藏且 `/api/mp/*` 返回 `404`）**（`src/mp-rooms189-server.js`、`src/mp-rooms189.js`、`src/mp-rooms189.css`、`src/arcade-core151.js`、`src/server.js`）：零 D1 迁移复用 `qq_bot_contexts149` 与 `rev` 增量轮询，支持创建公开/私密房间、6 位房间码与 `?room=CODE` 链接直达、最多 12 人同玩，内置 **🎨 你画我猜（3 选 1 挑曲 + 触摸/鼠标 12 色矢量实时画板 + 别名梗提示与防剧透）**、**🔍 曲绘抢答赛（12 秒首杀冲刺）**、**🔤 开字母竞速** 与 **⚡ 线索连环抢答** 4 大玩法及领奖台结算。无 D1 迁移，已部署生产 Worker `187bc24c-1caa-40cf-ab06-82c59ef7155d`。[更新日志](UPDATE_LOG_v189.md) · [交接与验证](HANDOVER_v189.md)
+
+# v188 · 全端上线三版拟合定数（网站查看歌曲 + 自定义分表拟合 B50 + QQ 机器人原版风格查歌卡与拟合 B50）
+
+2026-12-03。上线经 Samejima 多阈值 IRT 分层校准与经验贝叶斯收缩的 **3 版拟合定数（混合统计 / 站内统计 / 站外统计，覆盖全量 MAS / ULT / EXP ≥ 12 / WE 共 2,277 张谱面，国服缺失谱面严格仅采用站外数据）**（`src/fitted-constants188.json`、`src/domain.js`）：(1) **网站端【查看歌曲】弹窗**（`src/encyclopedia158.js`、`src/app.js`、`src/polish164.css`）：在谱面头部下方新增单行紧凑三版拟合定数条（如 `拟合定数 混合 15.21 +0.21 ｜ 站内 15.21 · 站外 15.20`，WE 标注等效拟合），全 11 套主题与简洁版浅/暗色自适应；(2) **网站端「自定义分表」新增拟合定数 B50**（`src/features107.js`、`src/share-export.js`、`src/evolution.js`）：新增 `拟合50(混合) / 拟合50(站内) / 拟合50(站外)` 快捷预设、`定数口径` 下拉与指令解析（支持与流派/难度/成就/曲数 B1–B200 自由叠加及 WE 拟合），卡片显示精确两位拟合定数、偏差角标与「拟合 RT」，同步支持高清 PNG 分表导出；(3) **QQ 机器人原版风格 `cg` 查歌卡与拟合 B50 长图**（`src/qqbot132.js`、`src/qqbot-render150.js`、`src/qqbot149.js`）：严格沿用原版 `cg` 查歌总览卡视觉，在难度胶囊底部左侧空位零加高内嵌三版拟合定数；新增 `拟合b50 / nhb50 / nhb30 / 拟合b200 / fb 拟合`（支持附加 `站内 / 站外 / 混合` 与区服/主题参数），帮助图缓存前缀升级至 `qqbot-help/v188/`。无 D1 迁移，已部署生产 Worker `a77d5e9b-2b9f-40f1-b8ed-4ba074214ad6`。[更新日志](UPDATE_LOG_v188.md) · [交接与验证](HANDOVER_v188.md)
+
+# v187 · QQ 达成率行内人数改为 `xx/xx人` 精简展示、定数范围输入框留空并重构定数表导出紧凑排版
+
+2026-12-02。(1) **QQ 机器人达成率人数精简为 `达成/总人数`**（`src/qqbot132.js`）：全部达成率排行（`sss / sssp / aj / ajc / fc / ssp / ss / sp / s`）每行人数统一改为 `xx/xx人`（如 `33.0%（6895/20893人）`），站内+站外合并口径仅在顶部标题表述一次，不再在每行尾部重复追加 `，站内 xxx`；(2) **移除分数列表与定数表导出弹窗「按定数范围」输入框占位字并隐藏数字微调箭头**（`src/share-export.js` / `src/polish164.css`）：两个输入框默认完全留空（不再显示灰色 `15.0` / `15.2` 占位提示），并修复聚焦输入后直接点击「清空」因 `blur`/`change` 触发预览区重排导致点击被吞的问题；(3) **重构定数表导出选项区紧凑排版（桌面端 + 移动端）**：桌面端 4 项条件（`曲库+含删除曲`、`定数版本`、`乐曲等级`、`按定数范围`）收为单行 4 列，下方单行收口「叠加个人成绩与点灯」与「重新生成 / 保存 PNG」（选项区高度由 ~285px 压至 `107px`，减少超 60% 空间）；移动端收为对称 2×2 网格 + 单行底部动作条（390px 高度 `157px`，0 溢出，320px 自动平滑折行无留白）。无 D1 迁移，已部署生产 Worker `e4d77726-3db5-466f-9c7a-a999ef17c137`。[更新日志](UPDATE_LOG_v187.md) · [交接与验证](HANDOVER_v187.md)
+
+# v186 · 修复 QQ 机器人「同分段」达成率口径，严格对齐网站拟合 B50 与 ±0.05 同段区间
+
+2026-12-02。修正 `v185` QQ 机器人达成率「同分段」分段算法，与网站「同分段数据对比（站内对比）」完全一致：(1) 个人 `同分段` 优先基于当前生效数据源实算 **拟合混合 B50（Unified All-Song Mixed B50，国服 XVX / 日服 MATE）**，取 **`±0.05`** 区间（如拟合 `16.50` 匹配站内 `16.45–16.55`），仅在该区间站内样本不足 3 人时按网站同款规则自动放宽至 `±0.15` / `±0.50` 并在标题明确标注；(2) 默认保持 **仅站内同分段**，额外加 **`合并`** 或 **`日服 / jp / 仅站外 / cs`** 时按网站同款 `拟合 B50 + 0.1` 校准映射至日服 ChuniSupport 对应分段（手动指定如 `分段16.50` 同样按 `±0.05` 取站内 `16.45–16.55`、`r16.40-16.60` 按显式区间查询）。无 D1 迁移，已部署生产 Worker `814a2d6e-7373-4dd4-9762-16b3496e0b8a`。[更新日志](UPDATE_LOG_v186.md) · [交接与验证](HANDOVER_v186.md)
+
+# v185 · QQ 机器人达成率新增「同分段」查询（默认仅站内同分段，可选合并或日服同分段）
+
+2026-12-02。为 QQ 机器人全部达成率排行指令（`sss / sssp / aj / ajc / fc / ssp / ss / sp / s`）新增 **0.1 Rating 分段「同分段」查询**：(1) 支持已绑定玩家发送 `sssp 14.9 同分段` / `aj 15 同分段` / `sssp14.9同分段` 自动匹配本人 0.1 分段（优先复用 `samples.rating` 拟合段位），也支持无需绑定直接指定任意单分段或分段区间（如 `分段17.2`、`17.2段`、`r17.0-17.2`）；(2) **同分段默认仅查站内同分段**（`17.2段 仅站内`）；需要合算站内+日服 ChuniSupport 同分段可额外加 **`合并`**（或 `站内站外`），需要仅查日服 ChuniSupport 同分段可额外加 **`日服 / jp / 仅站外 / cs`**（ChuniSupport 分段覆盖 `15.0–17.7+`，多段区间自动池化累加），继续兼容难度自选与升序参数。无 D1 迁移，已部署生产 Worker `829ac8ec-82b6-4d7e-94d2-bfcc5aa1f039`。[更新日志](UPDATE_LOG_v185.md) · [交接与验证](HANDOVER_v185.md)
+
+# v184 · QQ 机器人查询达成率改为默认全难度并支持自选难度筛选
+
+2026-12-02。将 QQ 机器人全部达成率排行指令（`sss / sssp / aj / ajc / fc / ssp / ss / sp / s`）的默认统计范围由仅 `MASTER` 升级为 **全难度（BAS–ULT）**，每行自动标注谱面难度徽章（如 `[MAS]` / `[ULT]` / `[EXP 14.2]`）；用户仍可自由附加单难度或多难度筛选（如 `sssp 14.9 mas`、`sssp 15 ult`、`sss 14.5-14.9 mas+ult`、`aj 14 红+紫`）。无 D1 迁移，已部署生产 Worker `8244d3f3-c431-4ab8-ae6e-7af580fbcb2a`。[更新日志](UPDATE_LOG_v184.md) · [交接与验证](HANDOVER_v184.md)
+
+# v183 · 导出面板「按定数范围」置顶第 4 格直达 & QQ 机器人分数列表/定数表支持小数定数范围出图
+
+2026-12-02。(1) **导出面板「按定数范围」移至显眼第 4 格**：在「分数列表导出」（紧邻「谱面范围：全部歌曲」右侧）与「定数表导出」（紧邻「乐曲等级」右侧）的 2×2 控制网格第 4 格常驻展示 `按定数范围` `[15.0] – [15.2]` 输入框；默认留空沿用所选乐曲等级，填写任一端即自动按定数范围生成长图并高亮边框/显示「清空」按钮，切回乐曲等级或点「清空」一键恢复，390px 手机端对齐零溢出；(2) **QQ 机器人分数列表与定数表支持具体小数定数范围出长图**：`src/qqbot132.js`、`src/qqbot149.js` 与 `src/qqbot-render150.js` 新增 `qq183ParseConstRange`，支持 `fs 15.0-15.2`、`fs 15.0`、`分数列表 14.8-15.1 已游玩`、`ds 15.0-15.2`、`定数表 15.0-15.2 mas+ult`、`定数表 15.0` 及连写如 `ds15.0-15.2日服` / `fs15.0-15.2已游玩` 直接输出高清长图（跨度上限 3.0 / 600 谱安全保护；单小数 `ds 14.8` 保留原文字定数查歌兼容）。无 D1 迁移，已部署生产 Worker `c372d649-830f-45eb-a64b-70983ff849d9`。[更新日志](UPDATE_LOG_v183.md) · [交接与验证](HANDOVER_v183.md)
+
+# v182 · workers.dev 12.10 国服曲库隔离预览、定数变迁图直接左右拖动、导出自定义小数定数范围与 QQ 达成率站内+站外合并统计
+
+2026-12-02。(1) **`https://deepchuni.qimusi.workers.dev` 提前隔离预览 2026-12-10 国服曲库**：新增主机感知定时预览（`effectiveCnScheduleNow182`），在 12.10 07:00 之前仅于 `deepchuni.qimusi.workers.dev` 提前生效 15 首新曲（含 10 首默认未解禁与 `>950,000` 自动解禁）、10 张旧曲 ULTIMA（含解封 `luna blu` ULT）及下架《テトリス》移入删除曲，并在顶栏标注「12.10 曲库预览」；主站 `https://deepchuni.xyz` 与全服排行榜/社区样本严格保持现行基线零影响，缓存与定数历史按纪元完全隔离；(2) **谱面定数变迁图支持鼠标直接左右拖动 & 滚轮横向滚动**：`src/constant-history143.js` 与 `src/constant-history143.css` 新增指针拖拽平移（`grab` / `grabbing`）、滚轮横向滚动并隐藏底部笨重滚动条，打开详情时 `requestAnimationFrame` 自动定位至最新代数；(3) **分数列表与定数表导出支持自定义小数定数范围**：`src/level-export99.js`、`src/share-export.js` 与 `src/polish164.css` 在「乐曲等级」下拉框新增「自定义定数范围…」，支持自由填写区间（如 `15.0–15.2` 或单定数 `14.8`，自动归一化正反序、单图上限 600 谱安全保护），完整兼容难度多选、仅已游玩、叠加个人成绩、三区服、含删除曲与全 11 套主题；(4) **QQ 机器人查询各种达成率新增站内统计（默认合并站内站外）**：`src/qqbot132.js` 在 `sss / sssp / aj / ajc / fc / ssp / ss / sp / s` 排行中接入站内玩家样本 `communityStats109`，默认采用**合并站内+站外**池化加权统计（行内标注站内样本人数），并支持发送 `仅站内 / 站内 / 本站`、`仅站外 / 站外 / 外部` 或 `合并 / 站内站外` 自由切换（含无空格连写如 `sssp15.0站内`）。无 D1 迁移，已部署生产 Worker `4c35e523-464f-45cd-9284-2ce7b498b215`。[更新日志](UPDATE_LOG_v182.md) · [交接与验证](HANDOVER_v182.md)
+
+# v181 · 根治一键同步偶发失效（超长锁残留/超时/自愈重试）与首屏零延迟主题直出（消除 XVX 闪屏）
+
+2026-12-02。(1) **根治一键同步经常失效**：基于生产 `source_health` 排查全部三类高频故障并全链路修复——将落雪 GET 成绩接口超时由 6.5s/14s/2次提升至 **15s/30s/3次**、落雪与水鱼 OAuth Token 刷新超时提升至 **20s**，并在 `refreshPending` 增加 60s 过期自愈（防止 Worker 异常中止导致 OAuth 永久卡死）；将同步锁 `fishSourceLock` 时长由 90s 缩至 **35s**，在 `UPDATE sources` 写库时原子释放 `refreshing_until=NULL` 并同步置 `source_health='ready'`，后置快照/单曲榜/样本/待打清单改为 `Promise.all` 并行执行，彻底根治同步写完后锁残留导致 `SOURCE_BUSY` 的问题；`source79Failure` 不再让并发 `SOURCE_BUSY` 覆盖健康状态；前端 `api()` 透传 `status`/`code`，`syncCloud` 对 `SOURCE_BUSY`（自动等待后台同步完成后拉取最新）与 502/网络波动自动重试 1 次，简洁版顶栏同步按钮直连 `triggerGlobalSync181`；(2) **根治进入页面先停留在 XVX 主题几秒再切换**：新增 <1.5 KB 阻塞预渲染脚本 `src/theme-boot181.js`（`/theme-boot.js?v=<hash>`，`script-src 'self'` 严格合规，`immutable` 缓存），在 `<body>` 首次绘制前同步读取 `localStorage` 立即应用 11 套主题 / 简洁版明暗模式 / 品牌 Logo / `theme-color`；服务端 `GET /` 零查询读取 `chuni_art_theme` / `chuni_ui_style` / `chuni_clean_scheme` Cookie 在 HTML 首字节直接注入 `data-art-theme` 与对应主题 Logo；`src/theme-controller.js` 解析即刻执行 `applyVisualTheme()` 不再等待全部接口完成。无 D1 迁移，已部署生产 Worker `1811301d-f11d-4699-bda2-12c2c1332140`。[更新日志](UPDATE_LOG_v181.md) · [交接与验证](HANDOVER_v181.md)
+
+# v180 · 国服 2026-12-10 Ver.CN1.40 定时自动更新曲库、解禁曲默认未解禁与 >95万 自动解禁、QQ 猜歌防丢局与 ULTIMA 实谱支持
+
+2026-12-02。(1) **国服 2026-12-10 07:00（北京时间）定时自动生效曲库**：在 `src/domain.js` 与 `src/server.js` 新增可复用的定时曲库合并机制 `CN_SCHEDULED_RELEASES180`，到 `2026-12-10 07:00+08:00` 自动从站内 24500/25000 快照并入 **15 首新曲**（5 首直玩 + 10 首地图/连扉解禁曲，自动映射国服曲风名并去重兼容落雪后续更新）与 **10 张旧曲 ULTIMA 新谱面**（同步解除 `luna blu` `76:4` 屏蔽）、将移除曲《テトリス》（`2823`）移出国服常规库并归入国服删除曲；同步打通全链路缓存跨点失效（Worker 内存、Edge Cache、ETag、IndexedDB、`constant-history143-server.js` 与 `fish-records77.js`），12.10 前保持现状零变动，到点零延迟自动切换；(2) **需解禁曲目默认勾选【未解禁】与同步 >950,000 自动解禁**：10 首需要跑图/连扉解禁的新曲（`VERSE ep. AMAZON` 3 首、连扉 `OUTRAGE`、`东方Project` 3 首、`剧场版世界计划` 2 首、`なみぐる` 1 首）默认勾选整曲未解禁（仅国服作用域，排除于个人 OP 分子分母，不影响全服 OP 排行榜统一分母）；当玩家同步/导入成绩中包含该曲任一常规难度 **`score > 950,000`** 时自动解禁整曲并清理旧排除项，得分 `≤ 950,000` 保持未解禁；未解禁管理弹窗 `#opLocksDialog` 与云端 `preferences` 新增 `opUnlockedSongs` / `opUnlockedCharts` 支持手动提前解禁与清空全部未解禁，同时保留玩家对已有高分曲（如拼车）的手动锁定；(3) **QQ 机器人互动猜歌修复与 ULTIMA 黑谱实谱支持**：修复群内猜歌 15 分钟过短超时及新开局静默覆盖导致上一局答案丢失的问题（活跃时长延至 **2 小时**，24 小时内超时或被新局覆盖均自动公布上一局正确答案）；`看谱猜歌` 全面接入 115 张 `sdvx.in` 高清 ULTIMA 黑谱实谱（默认池与 `看谱猜歌 15` / `看谱猜歌 14+` 等均包含 MAS+ULT，`看谱猜歌 ult` / `看谱猜歌 ult15` 专猜黑谱，海报与线索/定数对比自动标注 `ULT`），其余猜歌筛选同步支持匹配曲目 ULTIMA 等级/定数。无 D1 迁移，已部署生产 Worker `2faf303d-c675-4c8d-9bc0-1b166feabbaa`。[更新日志](UPDATE_LOG_v180.md) · [交接与验证](HANDOVER_v180.md)
+
+# v179 · 通知栏全链路提速、公告栏专属置顶位与后台一键置顶管理
+
+2026-12-02。(1) **通知栏读取大幅提速**：服务端新增跨模块共享 L1 公告列表缓存 `publicAnnouncementsCache179`（15s TTL，写操作即时失效；访客 0 次 D1 查询，登录用户改为 `Promise.all` 并行索引查询）；前端新增 `localStorage` SWR 秒开缓存（500ms 延迟下冷刷新首开仅 10.1ms）、空闲预热、经典/简洁通知铃铛悬停/聚焦/触碰预取、打开通知中心并行预取另一标签页以及公告详情 90s 内存缓存；(2) **公告栏新增 1 个专属置顶位**：通知中心「公告通知」顶部增设独立置顶槽 `.notice-pinned-slot179` 与琥珀金「置顶」徽章（完整适配经典 11 套明暗主题与简洁版浅/暗模式），详情页同步标注「置顶」；(3) **后台管理系统新增公告置顶功能**：零 D1 迁移复用 `feedbacks.status='pinned'` 实现原子单置顶位，`PATCH /api/admin/console/social/posts/:id/pin` 与公告新建/编辑弹窗均支持一键「置顶 / 取消置顶」（置顶新公告自动替换原置顶，拦截草稿置顶）。无 D1 迁移，已部署生产 Worker `793a3720-bbd0-434b-93a8-83ef06cbbd9a`。[更新日志](UPDATE_LOG_v179.md) · [交接与验证](HANDOVER_v179.md)
+
+# v178 · 简洁版通知中心与移动端许愿箱补齐、320px 适配与视觉细节修复、搜索分隔与删除曲 JSON 预热修复
+
+2026-12-02。(1) **简洁版界面补齐关键入口**：顶栏常驻通知中心铃铛 `#cleanTopNotif174` 与实时同步的红色未读角标 `#cleanTopNotifDot178`（桌面与移动端均可用），左侧栏与移动抽屉补齐「许愿箱」入口，并去除主页快捷区重复的第 3 个「全部工具箱」；(2) **320px 窄屏与视觉细节修复**：修复 320px 窄屏下简洁顶栏右侧按钮裁切及主页卡片 OP 数值碰撞，移除页脚隐藏 Logo 后残留的孤立竖线 `|`，提升暗色白金底铅笔图标 `.op-edit-pen107` 对比度并清除残留阴影；(3) **内核边角缺陷修复**：`src/search104.js` 改用 `\u0000` 字段分隔消除跨字段误匹配；`src/json-import.js` 在含删除曲自动切换 `jp_all` 时提前预热 `jp_all:25000` 目录缓存；(4) **回归测试同步**：同步更新 11 条滞后历史测试并补全 `v178` 专项断言。无 D1 迁移，已部署生产 Worker `093c8d0a-8ec4-41f5-8e16-f86c4edadc40`。[更新日志](UPDATE_LOG_v178.md) · [交接与验证](HANDOVER_v178.md)
+
+# v177 · 暗色排行榜文字可读性根治、简洁模式恢复经典版 Rating 配色与全曲库 1,993 首乐曲 BPM/谱师/物量四源全面纠错
+
+2026-12-01。(1) **根治简洁暗色模式排行榜看不清问题**：覆写旧版亮板深字规则（`src/features107.css:3041` / `src/design-system114.css:6497`）在暗色简洁模式下的穿透，将全站排行榜（OP / Rating / 单曲 / 角色等级）与个人排名横幅在全部 5 档底板上的玩家昵称、主数值统一改为高对比度纯白 `#ffffff` + 轻投影，副文案提亮为 `#e2e8f0`，并将排名块、等级徽章、角色名胶囊、单曲 SSS/SSS+/AJC 色阶与评级胶囊统一适配暗色高对比样式；(2) **主页与全站 Rating 颜色按经典版还原**：移除简洁暗色模式下把 `17.37` / `[虹极]` 覆写为单调紫色的错误规则，浅色模式完整沿用经典版 `xverse` Rating 配色，暗色模式在全部底板（含银/金/白金/虹底与排行榜）上完整还原经典暗夜版 CHUNITHM 官方流光彩虹/白金/金/银/铜/紫/红/橙/绿全梯度配色；(3) **全曲库 1,993 首乐曲信息四源交叉核查与全面修正**（`scripts/repair-song-metadata177.mjs`，交叉比对官方 SEGA `music.json`、CHUNITHM Wiki、otoge-db、Zetaraku 与 SDVX.in）：修正国服 `src/catalog-24000.json` 因水鱼源读取 `.c2s` 前奏慢速段导致的 **92 首常规曲 + 4 首 WE 曲** 严重偏低/错误 BPM（含 `Ascension to Heaven` `100→200`、`赤壁、大炎上！！` `120→200`、`六兆年と一夜物語` `78→186`、`Aleph-0` `125→250`、`Aragami` `98→196`、`Halcyon` `95→191`、`ANU` `110→240`、`DA'AT` `111→222`、`ΩΩPARTS` `120→205`、`ENDYMION` `220→440`、`macrocosmos` `300→42`、`Forsaken Tale` `209→221`、`Don't Fight The Music` `195→200` 等），同步修复日服与历史 14 版快照中的错误/缺失 BPM（`ゴーストルール` `137→210`、`妖怪ですから` `120→180`、`ふたりのスタートボタン` `0→181`、`Amusing Flavor` `0→270` 及 8 首删除曲，全库 0 缺失 BPM）；修复 `鳥の詩` MAS 谱师错写成定数 `"11.3"`、6 首 `【...】` 截断谱师与 7 张 `"?"` 占位谱师（跨快照共 52 处）；修正国服 3 张物量偏差（`sølips` ADV `1205→1201`、`迷星叫` EXP `1500→1497`、`ゆりかご` BAS `341→340`）、补全 `Zitronectar` EXP 物量 `1206` 与删除曲库 288 张缺失物量/谱师的 EXP/MAS/ULT 谱面，并同步更新 `src/chartle-slices151.json`。无 D1 迁移，已部署生产 Worker `66b37e3a-56e8-468c-8691-d2e8cb4542e8`。[更新日志](UPDATE_LOG_v177.md) · [交接与验证](HANDOVER_v177.md)
+
+# v176 · 简洁版界面版本称号牌特效简化与 4 档静态底板色彩增强
+
+2026-12-01。(1) **简化简洁模式版本称号牌与称号条特效**：彻底移除简洁模式下 `Spirit` / `Tribute` / `Legend` 版本称号牌的刺眼多层霓虹 `drop-shadow` 外光晕、闪烁彩虹轮廓动画（`verLegendContour108`）以及极光/扫光/星芒/星轨/星尘/色散叠加层，在主页、收藏品进度与资料预览中干净呈现官方原版牌面（仅保留极克制的单层中性立体投影，运行动画 `0` 个）；同步简化排行榜版本称号胶囊与文本称号牌外发光及资料预览底框，视觉更克制耐看；(2) **增强简洁模式 4 档静态底板显色度（浅色 + 暗色双模式）**：在不破坏静态无动效前提下，提高银底（清澈冰银蓝）、金底（暖润丝缎金）、白金底（香槟珠光 + 冰蓝双段）与虹底（柔彩棱镜全色谱）在浅色与暗色简洁模式下的色彩饱和度、边框清晰度并适度调低内层卡片遮罩不透明度，同时强化彩色底板顶部与排行榜副文案的高对比度可读性；全站 25 屏暗色对比度审计仍保持 **0 项异常**，11 套经典主题零改动。无 D1 迁移，已部署生产 Worker `901ce3bb-d602-4b41-82f3-42ae2193c960`。[更新日志](UPDATE_LOG_v176.md) · [交接与验证](HANDOVER_v176.md)
+
+# v175 · 简洁版界面性能深度优化（移动端滚动提速 6 倍、零后台动画）与全站 25 屏暗色模式对比度清零
+
+2026-12-01。(1) **根治简洁版界面卡顿**：移除 `:root` 上触发全文档失效的否定 `:not(:has(...))` 令牌规则，改为单属性快速匹配并覆写全部 28 个 `--ds-* / --glass-* / --ui-*` 共享令牌；简洁模式自动桥接 `lowmotion` 低动效通道并关闭标题走马灯/扫光等全部残留动画（运行动画 `0` 个），主列由全页 `flex-direction: column` 改为 1-pass `block` 布局；桌面侧栏与移动端抽屉改为按视口懒加载（移动端立减 335 个冗余 DOM/SVG 节点），同步修复抽屉首次打开被 `IntersectionObserver` 提前关闭的竞态；`MutationObserver` 改为 `requestAnimationFrame` 合帧 + 状态 diff 记忆化（样式重算次数降低 61%，4× CPU 限速移动端 12 帧滚动由经典版 `867ms` / `v174` `364ms` 降至 **`127ms–141ms`**，提速 6.1 倍）；(2) **全站 9 视图 + 16 弹窗暗色模式看不清问题彻底清零**：暗色简洁模式桥接深色底层主题并覆写全部中性暗色令牌，彻底修复个人主页「下一步目标」（`.insight-goal` 白底白字）、乐曲成绩与 B50 卡片（`article.scorecard`）、分类 OP 子轨（`.subrail`）、收藏品曲目卡（`button.title-song`）、工具箱、待打清单、推分/补 OP 建议、导图、谱面查看、乐曲情报、称号查询、随机抽曲、定数变化、名片制作、谱面详情与许愿箱等全部 25 个界面的浅色渐变穿透与深字/白字撞底问题，自动化对比度扫描全部 **0 项异常**。无 D1 迁移，已部署生产 Worker `25a270c5-2ca6-4106-bd24-f68c1d3c6710`。[更新日志](UPDATE_LOG_v175.md) · [交接与验证](HANDOVER_v175.md)
+
+# v174 · 实验性「简洁版界面」（全新静态柔和底板 + 鲸鱼娘标识 + 左侧分组导航 + 首页功能入口矩阵 + 工具箱低显眼切换入口）
+
+2026-12-01。(1) **工具箱底部低显眼实验性开关**：默认完全保持原有 11 套经典主题零改动；仅在「工具箱」弹窗最底部虚线分隔的「实验性」区域提供「简洁版界面」开关（采用原生 `<input type="checkbox" switch>` + 降级开关实现，严格遵循 `script-src 'self'` CSP），简洁模式内左下角可随时一键「返回经典界面」无损切回，亦支持 `?ui=clean` / `?ui=classic` 链接预览与多标签同步；(2) **参考落雪（LXNS）工作台的清晰导航与首页入口矩阵**：桌面端重构为 252px 固定左侧栏（鲸鱼娘品牌图标 `/theme/avatar-blue-whale-reference` + 紧凑玩家卡 + 「主要视图 8 项 / 常用功能 8 项」分组导航 + 底部固定 `浅色 / 深色 / 自动` 色彩模式切换与返回经典按钮），移动端采用原生 `<dialog>` + CSS Scroll Snap 左滑抽屉与顶部 54px 极简工具栏；主页新增 4×2「常用功能入口」卡片矩阵与扩展快捷条，所有核心页面与工具均可在 1 次点击内直达；(3) **保留柔和静态底板颜色与浅/深双色全页面适配**：个人主页名片与排行榜行在简洁模式下仍完整保留无底/银底/金底/白金底/虹底 5 档底板色彩，但大幅调淡为低饱和度柔和静面质感并彻底关闭扫光、旋转光环与背景装饰动效；全 8 个主视图、筛选面板、成就控制台、统计表格与弹窗均完成浅色/深色高对比度重写，桌面 1440px 与移动端 390px 零横向溢出。无 D1 迁移，已部署生产 Worker `14ed9ebe-f301-4589-9f98-12cdd17310d6`。[更新日志](UPDATE_LOG_v174.md) · [交接与验证](HANDOVER_v174.md)
+
+# v173 · 全曲库别名 3 倍扩容（日服/国服未上线曲 + maimai DX 联动热门别名）与全端智能别名检索提速
+
+2026-12-01。(1) **全曲库别名与拼音大扩容**：内置别名由 `974 首 / 1,888 条` 跃升至 **`1,688 首 / 5,600 条`**（接近 3 倍），拼音/首字母索引由 `464 首` 扩至 **`1,843 首`**（含全部中文别名拼音与英文缩写）；(2) **maimai DX 跨游热门别名精准导入**：基于 LXNS / YuzuChaN / Lingrottin 多源共识严格按曲名+曲师交叉匹配 `650` 首共有曲，为 `606` 首引入 `1,898` 条干净热门别名（剔除舞萌谱面黑话、群梗、低俗词与 ID 撞车词）；(3) **日服独有曲与低别名高辨识度补全**：通过 `data/curated-aliases173.json` 与幂等脚本 `scripts/build-aliases173.mjs` 将 297 首日服独有/国服未上线曲及全部 ≥14.5 高难曲的 0 别名全部清零（100% 覆盖），并自动传播至对应 `8xxx` WORLD'S END；(4) **网页与 QQ 机器人检索全面升级**：共享 `searchNorm173`（NFKC + 260+ 简繁/日文汉字折叠 + 平片假名互通 + 标点宽松剥离）、空格多词 AND、别名拼音直搜、`Math.max` 综合评分与 QQ 10 档排序、修复 `aliasIndex` 合并缓存失效与「乐曲情报/称号查询」别名搜索缺失，并在自动补全/待打清单/计算器与歌曲详情页新增命中/常用别名胶囊展示。无 D1 迁移，已部署生产 Worker `cb02a366-2048-4127-86b4-db40e25f2b1b`。[更新日志](UPDATE_LOG_v173.md) · [交接与验证](HANDOVER_v173.md)
+
+# v172 · 虹底 OP% 彩虹渐变、排行榜方案 D、QQ 猜歌限定范围与统一查歌揭晓卡、高低擂台隐藏右侧定数及 Wordle 去「特征」
+
+2026-12-01。(1) **虹底 OP 百分比重构**：个人主页虹底 `.compact-op strong` 改为连续无缝宝石棱镜彩虹渐变（含 `%` 符号），虹底点缀色与 Canvas B50 OP KPI 同步升级去蓝紫；(2) **排行榜全 5 档应用方案 D「流光月铂」**：全 4 类排行榜、个人排名横幅与后台玩家卡同步提亮为珍珠奶白香槟白金、月光冰露银、蜂蜜鎏金与星梦极光虹，暗夜三主题保持无底板深色玻璃与亮板深字高对比；(3) **QQ 机器人猜歌限定范围**：5 大互动猜歌全部支持叠加限定等级/多等级/等级区间/定数区间/上下界/多曲风/全 22 代版本（日服独有版本自动切日服）/区服/黑谱与无空格中文连写；(4) **统一查歌图揭晓 + 看谱猜歌紧凑防刷屏**：曲绘猜歌、看谱猜歌、Wordle 及开字母猜中统一发送 `查歌` 同款乐曲总览卡（`1280×700`），看谱猜歌游玩阶段 4/6/8 小节横向拆列保持 1:1 比例防刷屏，升级帮助图至 `qqbot-help/v172/`；(5) **高低擂台隐藏右侧定数（网页 + QQ）**：作答中隐藏右侧基准曲数值（显示 `基准曲 · ?`），答对不泄露新右侧数值，答错或放弃后双边揭晓；(6) **Wordle 去除「特征」列**：表格收口为 8 列。无 D1 迁移，已部署生产 Worker `cdca87e2-c2b6-4c7a-803c-b7ad5c2405dd`。[更新日志](UPDATE_LOG_v172.md) · [交接与验证](HANDOVER_v172.md)
+
+# v171 · 待打清单毫秒级乐观响应重构与个人/导图 5 档底板全面提亮（白金底「流光月铂」）
+
+2026-12-01。(1) **待打清单根治 2–3 秒卡顿**：前端全部操作（加入清单、达成/重开、行内改目标、删除、一键推荐、B50 沙盒转入）重构为 0ms 乐观更新 + 有序单链后台同步（带临时 ID 映射、防旧响应覆盖与失败自动回滚），消除每次操作后多余的 `GET /api/todos`，冷打开不再阻塞弹窗；后端 `POST /api/todos` 合并统计查询并支持 `env.DB.batch` 批量写入；修复 `courseRowsForVersion105` 引发的 `getTodoSongCatalog166` 缓存穿透。模拟 600ms 延迟下添加/改目标/删除均降至 0.4ms–1.9ms；(2) **全 5 块个人底板与 Canvas 导图重构**（无底板采用方案 A「晶曜冰铂」，银/金/白金/虹采用方案 D「流光月铂」，彻底消除旧版白金底昏暗土黄与暗棕斜切影；排行榜底板颜色按要求保持现状）。无 D1 迁移，已部署生产 Worker `02c555d4-2378-49ad-b7f9-541110066921`。[更新日志](UPDATE_LOG_v171.md) · [交接与验证](HANDOVER_v171.md)
+
+# v170 · 纯白底普通称号、官方 CHUNITHM-NET 样式 ULTIMA 称号与相关称号按稀有度升序排序
+
+2026-12-01。(1) 全站（主页、称号预览、排行榜、称号查询、查看乐曲、后台）与全部 Canvas 导出长图统一将普通称号改为纯白底 `#ffffff` + 深黑字，消除原有蓝紫青渐变带来的虹色误导；(2) 参考官方 CHUNITHM-NET 究极称号重构全端与 Canvas 的 ULTIMA 称号牌（深炭黑外框、左右镜像斜角黑红切面双翼、纯白至香槟暖金中心与纯黑文字，暗夜三主题同步保持黑字清晰可读）；(3) 「查看乐曲 / 乐曲情报」底部相关称号按颜色高级程度由低到高排序（普通 → 铜 → 银 → 金 → 白金 → 虹 → ULTIMA → 特殊/专框），上方为普通称号、下方为高级称号。无 D1 迁移，已部署生产 Worker `61dac7e3-a03e-4783-94e0-090cb29a9dcb`。[更新日志](UPDATE_LOG_v170.md) · [交接与验证](HANDOVER_v170.md)
+
+# v169 · 高低擂台 4 档猜测难度（仅 MAS/ULT）、查看谱面去精选、Wordle 简洁提示与 QQ 机器人 5 大互动猜歌小游戏
+
+2026-12-01。(1) 高低擂台严格限定仅对比 `MAS` 与 `ULT` 谱面（曲绘右上标注紫标 `MAS`/黑红标 `ULT`），新增 4 档猜测难度「好猜（≥14.5 热门）/ 标准（≥13.0）/ 偏难（定数差 ≤1.0 窄窗）/ 地狱（≤13.5 冷门 + 定数差 ≤0.6）」，全控件 390px 单行零换行零省略；(2)「查看谱面」移除精选快捷行；(3) Wordle 输入框去除曲目示例，精简为 `输入曲名 / 别名 / 拼音`；(4) QQ 机器人零迁移新增群内/私聊 5 大互动猜歌小游戏（无需绑定、群内共享进度）：`猜歌`（曲绘切片高清海报）、`看谱猜歌`（1:1 原比例 `sdvx.in` 实谱海报）、`开字母`、`wordle`、`高低擂台`（及 `小游戏` 菜单），支持 `猜` / `开` / `高` / `相等` / `低` / `提示` / `换一段` / `放弃`，帮助一图流升级至 `qqbot-help/v169/`。无 D1 迁移，已部署生产 Worker `d13ae0ba-3e71-4a63-b1f8-168c535280ed`。[更新日志](UPDATE_LOG_v169.md) · [交接与验证](HANDOVER_v169.md)
+
+# v168 · 高低擂台三按钮、看谱猜歌 1:1 无压缩实谱、单行紧凑排版收口与称号查询已获得/未获得标记
+
+2026-12-01。(1) 高低擂台改为单行「高 / 相等 / 低」三按钮并严格判定相等；(2) 修复看谱猜歌谱面图片纵向高度被压缩问题，严格按 `sdvx.in` 原图 1:1 比例绘制并通过滚动区查看多小节；(3) 看谱猜歌「猜错默认（揭露情报 / 扩展谱面 +2）」与「收藏品进度 → 我的角色」4 按钮（选择角色 / 升级计算 / 角色故事 / 刷新角色）均锁定单行不换行；(4) 核查落雪（LXNS）CHUNITHM 接口确认其仅提供当前佩戴称号 `player.trophy`、不提供全量持有称号列表，「称号查询」同步接入云端 `/api/sources/:id/trophies` 清单，具备完整个人清单时准确标注「已获得 / 未获得」及「仅未获得」筛选，仅佩戴单称号时不误标未获得。无 D1 迁移，已部署生产 Worker `deaf5a25-60ec-483d-ae92-35a8257dbbea`。[更新日志](UPDATE_LOG_v168.md) · [交接与验证](HANDOVER_v168.md)
+
+# v167 · 主导航新增【小游戏】与单行左右滑动、主页同款称号牌展示、角色升级按钮强化及 QQ `b30` 修复
+
+2026-12-01。(1) 主菜单栏新增第 8 项【小游戏】（全页内嵌猜歌大厅全部 5 玩法，右上提供梯度表/出勤宾果入口且支持谱面查看器一键返回），并将主导航栏改为全视口单行横向平滑滚动（不再分两行显示）；(2) 「收藏品进度 → 我的角色」计算器跳转按钮升级为醒目的青靛高亮「角色升级计算 →」按钮；(3) 乐曲情报、查看歌曲底部相关称号与称号查询统一改为个人主页同款金属/宝石称号牌及官方版本贴图展示（完整适配 11 套明暗主题）；(4) 修复 QQ 机器人 `b30` 及其组合写法（`b30` / `/b30` / `b30日服` / `b30mate` / `b302026` / `b30 MAS` / `old30` 等），修复 `parseComboCommand107` 字母 `s` 误命中 `mas` 与导出层 `customLimit` 强制校验，确保严格输出 30 曲。无 D1 迁移，已部署生产 Worker `b0b80e84-6334-4072-ac6e-b61900e20cad`。[更新日志](UPDATE_LOG_v167.md) · [交接与验证](HANDOVER_v167.md)
+
+# v166 · 全链路性能优化加速（统计数据 / 待打清单 / 后台管理 / 资源缓存）与版本称号导图对齐分数列表风格
+
+2026-12-01。(1) **统计数据与全站访问加速**：压缩 `read_cache99` 群体键由 ~50KB 至 ~140 字节、去除 `json_valid(payload)` 并引入按 `generation` 校验的 L1 预序列化缓存 + Cloudflare `caches.default` 边缘缓存与 `ETag`/`304`（覆盖 `/api/community`、`/api/community/chunirec`、`/api/community/chunisupport`、`/api/catalog/query`），为 `/theme/*` 与 `/asset/*` 补齐 `ETag`/`304`，前端增加 90 秒站内统计缓存与预计算排序键（线上默认站内统计由 7,136ms 冷 / 1,074ms 热降至 ~305ms）；(2) **待打清单彻底去卡顿**：新增 O(1)/O(K log K) 逐位一致 B50 差值引擎 `prepareFastB50Delta166`（50 曲实测 `349ms → 3.4ms`，提速 102.6x）、`rowByKey105` O(1) 索引、拆分选曲区与列表区局部渲染、预归一化检索防抖及即时打开后台刷新；(3) **后台管理全面提速**：服务端新增 20 秒 `adminDatasetCache166`（写操作自动失效）、修复 `ensureAdminData107` 阻塞、`health-audit`/`audit`/`wish-comments` 并行化、`/api/admin/samples` 复用缓存、`sampleChartCounts99` L1 缓存及前端 25 秒 GET 视图缓存；(4) **版本称号进度图对齐「分数列表」风格**：`qq164BrowserVersionTrophy` 完整复刻旗舰版分数列表的顶部品牌条、1600px 底板玩家头卡（所查版本称号达标点亮/未达标灰度）、5 格 KPI、52px 横向渐变等级分节条（按等级 LV 分组）与 7 列曲绘成绩卡。无 D1 迁移，已部署生产 Worker `aef8299b-9d69-4b64-bfb6-760058919590`。[更新日志](UPDATE_LOG_v166.md) · [交接与验证](HANDOVER_v166.md)
+
+# v165 · 修复次级页面设置栏露出与导出图弹窗紧凑同行排版
+
+2026-12-01。(1) 修复顶部成绩设置栏（`#v105ScopeBar`）在「收藏品进度 / 统计数据 / 计算器 / 排行榜」页面意外露出的问题，全视口严格仅在「个人主页 / 乐曲成绩 / 分类 OP」展示；(2) 重排「导出定数表 / 导出 OP 进度长图」弹窗，将「曲库」下拉框与「含删除曲」复选胶囊合入同一水平行并等高对齐，同步收紧弹窗间距与移动端 2 列控件布局。无 D1 迁移，已部署生产 Worker `296d8a13-1fc4-4ac3-9f20-0efba5f863a9` 并通过双域名实测。[更新日志](UPDATE_LOG_v165.md) · [交接与验证](HANDOVER_v165.md)
+
+# v164 · 11 项体验与功能全面升级、QQ 版本称号进度图、三区服精准删曲与 11 套官方主题（重做 SUN、新增 AIR / ORIGIN）
+
+2026-12-01。(1) 我的角色新增「等级进度（`Alt+L`）」快捷跳转计算器；(2) 待打清单升级为带曲绘的纯曲名检索 + 独立难度按钮、显示歌曲分类、行内快改目标且详情关闭自动回到待打清单；(3) 全站排行榜移除 `【落雪】/【水鱼】` 来源角标；(4) 修复猜歌大厅 MATE 独有曲显示「未游玩」；(5) 谱面查看器新增一键返回原弹窗按钮；(6) 彻底移除看谱猜歌离线矢量模拟谱面，修复 `chartle-crops151.json` 键名并 100% 使用 `sdvx.in` 高清实谱截图；(7) 看谱猜歌新增每轮默认提示模式切换及手动「扩展谱面（+2小节）/ 揭露歌曲情报 / 换一段 2 小节」；(8) QQ 机器人新增按等级分组的「版本称号」进度导图（顶部称号牌按达标点亮或灰度显示）并升级帮助一图流至 `qqbot-help/v164/`；(9) 美化等级分数列表 PNG 导出，升级 OP 导图进度条分档至 `99.5` 虹极 / `99` 虹 / `97.5` 白金 / `95` 金 / 银灰并去除档位颜色文字；(10) 曲库拆分为国服 / 日服 / 国际服 + 独立「含删除曲」复选框（国服精准 65 首、国际服 1,616 在库 + 57 首真实删除曲，排除日服独占误标），新增「含导入/手动」与「仅落雪/水鱼」成绩来源筛选；(11) 移除页脚 `↗` 箭头并统一排版，全面重做 `SUN` 主题并基于官方历史素材新增 `AIR`（浅色折纸晴空）与 `ORIGIN`（暗色初代鎏金）共 11 套官方主题。无 D1 迁移，已部署生产 Worker `0800c18a-82a1-446d-aea7-c43fd6334b7a` 并通过双域名验收。[更新日志](UPDATE_LOG_v164.md) · [交接与验证](HANDOVER_v164.md)
+
+# v163 · 开放单曲榜与调整《星界のプレアデス》查看入口
+
+2026-11-28。单曲榜接受默认档案中的有效成绩，支持同步与 CSV／JSON 导入，日服曲也能用导入成绩上榜。按现有隐私设置展示，已验证数据源跨账号去重沿用最近一次符合条件的同步记录。OP、Rating、角色等级榜使用落雪或水鱼。歌曲详情可查《星界のプレアデス》ULT 的 15.6 定数与 2,500 物量，高清谱面入口提供 EXP、MAS。已部署生产 Worker `61791f89-8926-4759-b001-a5b461d666db`，四类榜单已刷新。[交接与验证](HANDOVER_v163.md)
+
+# v162 · 更新日服谱面与修复 QQ 查谱
+
+2026-11-28。日服 MATE 与 SEGA 11 月 26 日在库名单对齐，收录 1,711 首普通曲、6,958 张普通谱面和 71 张 WORLD'S END。补录《星界のプレアデス》先行解禁的 ULT 15.6，保留 MAS 13.0，补充 EXP／MAS／ULT 谱师、物量、双语情报和红／紫高清谱面。ULT 暂通过完整实机视频查看，绿／黄／红的精确定数待确认。《狂命》《OUTRAGE》等日服曲可直接用 QQ「查谱」调用。沿用现有界面样式，无 D1 迁移。已部署生产 Worker `6e78103b-e1f8-4d8d-8bf8-77d2bc9d305e`，双域名线上验证通过。[来源与验证](HANDOVER_v162.md)
+
+# v161 · 日服 CHUNITHM MATE 曲库更新（2026/11/26 新增 9 曲、3 张 WE 曲绘与 2 处定数核准）
+
+2026-11-28。同步更新日服 CHUNITHM MATE（25000）在库曲目与多源核证定数：(1) 新增 2026/11/26 上线的 9 首新曲（`PEACE BREAKER` 15.3、`Blur ℃ircuit` 15.1、`EVERYTHING I CAN LAYER` 15.3、`星界のプレアデス` MAS 13.0 / ULT 15+ 15.6、`The Cursed Doll` 13.6、`oboro` 13.7、`Glitter-Glitter` 13.0、`Zitronectar` 14.7、`Earthly Light` 14.8），在库总曲数升至 1,711 首（6,958 张谱面，0 未知定数）；(2) 按 OTOGE DB / MATE 作者表 / dp4p 三源交叉核证更新 `SQUAD-Phvntom-` EXP（13.0 → 13.3）与 `Linked Tune` EXP（10.5 → 10.7），补齐 5 处缺失谱师/物量字段；(3) 拉取并打包全部 9 首新曲及 3 张新 `WORLD'S END` 谱面（`8333 アージェントシンメトリー [両]`、`8334 Aleph-0 [両]`、`8335 サドマミホリック [両]`）共 12 张官方 SEGA 曲绘（全库 1,996 张），同步更新 `sdvxin` 谱面索引、全站公开检索词典与「乐曲情报」（全库 2,000 首索引 / 2,093 个详情 ID，9 首新曲均配齐 wikiwiki 中日双语情报），并仅对 MATE（25000）定数表/版本曲目图升级 R2 缓存前缀至 `v161/` 以即时反映新曲。无 D1 迁移。
+
+# v160 · 乐曲情报新增相关称号
+
+2026-11-27。乐曲情报与「查看歌曲」底部新增相关称号及获取条件，保留单曲彩蛋、多曲组合、联机与特殊条件记录，排除常规红、紫、黑谱同名 AJ 称号以及全版本制霸类 `Spirit / Tribute / Legend of ...` 称号（称号查询总图鉴仍完整保留）。修复历史日服曲库漏连，并合并相关称号脚注、写法变体。站内移除外部曲目导览快捷链接、名称及相关链接数据。[交接与验证](HANDOVER_v160.md)
+
+# v159 · 补全乐曲情报并整理角色称号
+
+2026-11-27。乐曲情报浏览从 1,700 条增至 1,991 条，覆盖 2,084 个详情 ID，补充曲目背景、曲名典故、联动收录与创作信息。白金与虹分类移出各 602 条角色同名称号，在白金分类提供一条可按角色名查证的获取说明。移除黑色筛选；特殊分类保留 61 条图鉴记录。已通过全库一致性检查和移动端 Chrome 流程验证，并发布至 Cloudflare。部分曲目的资料使用公开 Wiki 快照。[版本交接、来源及验证](HANDOVER_v159.md)
+
+# v158 · 查看歌曲紧凑重构（官方评级色阶、2+2/2+3 难度网格、顶部防换行、底部中日双语乐曲情报）与工具箱「称号查询 / 乐曲情报」
+
+2026-11-27。(1) **全局弹窗关闭按钮防换行根治**：统一升级 `dialog > .dialoghead` 为 `minmax(0, 1fr) auto` 网格布局并锁定关闭按钮 `white-space: nowrap; word-break: keep-all; inline-size: max-content`，彻底修复长曲名（如《混沌を越えし我らが神聖なる調律主を讃えよ》）在移动端导致右上角「关闭」折成两行的问题；(2) **「查看歌曲」紧凑重构与官方评级色阶**：将原 6 格稀疏详情卡重排为对称紧凑双层数据面板（上排 `58%/42%` 居中分数与官方色阶评级——`SSS+` 彩色虹光渐变、`SSS` 白金色金属渐变、`SS+/SS` 金橙、`S+/S` 银蓝/金属银、`AAA–A` 绯红、`BBB–B` 钴蓝，完整适配 9 套明暗主题；下排 `0.78fr / 1.54fr / 0.90fr / 0.78fr` 保证 `OVER POWER` 全视口零省略完整显示），同曲所有难度改为 6 列等分网格（4 难度 `2+2`、含 ULTIMA 5 难度 `2+3`，精简 `AJC/AJ/FC` 缩写），点灯徽章内嵌曲头、操作条与目标分差收紧，大幅提升单屏信息密度；(3) **工具箱优化与「称号查询 / 乐曲情报」上线**：去除工具箱卡片多余灰色分类标签、仅保留固定项「快捷」徽标并取消全名与说明截断省略号；新增「称号查询」（聚合 LXNS 5,620 条与 wikiwiki 5 页称号图鉴，严格四层过滤排除单曲红谱 AJ 金、白谱 AJ 白金、黑谱 AJ 黑常规谱面称号，保留 3,468 条全系列/彩蛋/段位/联机/绝版称号并支持按稀有度、分类、国服可拿、搜索及曲目直达查看详情）；新增全曲「乐曲情报」（按 `id % 20` 静态分片按需加载，整合 wikiwiki 日文原条、RemyWiki 与官方地图/课题曲资料，支持工具箱独立双栏/折叠浏览，并在「查看歌曲」最底部以「上方中文 + 下方小字引号原文」展示，无 D1 迁移）。
+
+# v157 · 原创曲跳转角色故事、全端混合 B50 查询与 QQ 机器人多数据源切换/合并
+
+2026-11-27。(1) **原创曲直达对应角色故事**：在歌曲详情弹窗（`#detailDialog`）与高清谱面查看器（`#chartViewerDialog152`）为原创曲自动匹配对应的 CHUNITHM 官方角色与剧情译文（融合 `chunithm-stories139.json` 曲目索引、`maps.json` 课题曲角色关联及 Remix/变体曲名智能归一化，覆盖 95%+ 原创曲），展示角色头像、世界观与章节数，支持一键关闭详情并精准跳转至该角色剧情正文及关联角色切换；(2) **混合 B50 全端直达查询**：QQ 机器人新增原生全曲混合 B50/B30/自定义曲数指令（`混合b50` / `混合b50 mate` / `b 混合` / `b50 混合 mate` / `b50混合` / `hb50` / `m50` / `混合b30` / `混合b40` / `混合b200` 等，不拆 Old 30 / New 20、按选定定数全曲混合计算 Rating，解决国服查 MATE 定数 NEW 20 空白问题），网页端同步在 B50 摘要条新增「查全曲混合 B50 / 返回官方 B50」一键切换并在工具箱新增「混合 B50」直达入口；(3) **QQ 机器人数据源查看、切换、选择与多源合并**：零 D1 迁移复用 `users.preferences_json.qqBotSource`，支持 `数据源`（查看序号/类型/成绩数与当前模式）、`切源 2` / `切换数据源 水鱼` / `选择数据源 落雪`（持久切单源）、`合并数据源` / `合并数据源 1+2` / `合并数据源 落雪+水鱼` / `合并数据源 补全` / `合并数据源 关闭`（支持全源或指定多源按「取最优」或「主源补全」策略合并，覆盖全部图片与文字查分指令）以及单次临时参数 `源:水鱼` / `源:合并` / `源:1+2`；同步在 `/qq-bot` 网页端上线 CSP 安全的数据源与合并设置面板，升级帮助一图流 R2 缓存前缀至 `qqbot-help/v157/`。
+
+# v156 · 修复 STAR 主题名片白字、恢复经典导出图风格、QQ 机器人自定义 B20–B200 与达成率日服曲库支持
+
+2026-11-27。(1) 修复 `STAR`（同步加固 `PARADISE LOST`）主题下个人主页金属/虹底板名片昵称因 `.feature-page h2` 全局白字覆盖导致的白色不可见问题，显式保证亮色金属底板（银/金/白金/虹）上的玩家昵称与信息使用高对比深色墨水，无底板暗色卡保持星光白字；(2) 完整保留网站 UI 的 `v155` 视觉收敛改进，并将全部 Canvas 导出图片（B50/自定义分表、分数列表、定数表、个人名片、我的 OP/分类 OP 报表、QQ 单曲总览卡、版本曲目图与帮助一图流）恢复为经典的街机鲜明风格（含 7px 棱镜边框、亮色金属/虹底板、立体渐变 OP 进度条与彩色列头，保留英文单词不断词优化与 `draft.theme` 同步修复），升级帮助与版本图 R2 缓存前缀至 `qqbot-help/v156/`、`qqbot-version/v156/`；(3) QQ 机器人与自定义分表新增任意曲数分表指令（`b20` / `b30` / `b40` / `b100` / `b200` 及 `b 40` / `fb AJ200` 等，最高支持 `B200`，超限友好提示，完整保留 `b` / `b50` / `b 2026` 官方分表口径）；(4) QQ 机器人全部达成率排行（`sss` / `sssp` / `aj` / `ajc` / `fc` / `ssp` / `ss` / `sp` / `s`）完整支持国服与日服曲库切换：默认国服曲库搭配国服定数（中二节奏2027），提及「日服 / 日服曲库 / jp / 日服+删除曲」自动切换至日服曲库搭配日服定数（MATE，或指定日服版本），支持连写与前后置参数写法。
+
+# v155 · 全站 UI 与 7 类导出长图深度去 Slop 视觉重构（9 主题暗夜统一、布局再平衡与排版精修）
+
+2026-11-27。全面应用 Unslop 视觉工程规范重构网站全部用户可见界面与全部 7 类 Canvas 导出图片，完整保留 9 大官方 CHUNITHM 主题壁纸与街机灵魂：(1) 新增权威终层样式 `src/unslop155.css`（基于 `color-mix(in oklab, ...)` 中性微着色与 4px 间距/嵌套圆角体系），压实双顶栏、统一导航/分段控件单主色高亮（去除彩虹底线与紫蓝硬编码渐变）、清除许愿箱紫粉渐变/工具箱突兀黄底（新增安静分类标签并保留 2 列结构）/排行榜突兀深蓝徽标与暗夜主题霓虹绿边框溢光、平衡计算器双列+通栏反查布局消除大块留白、补全名片制作工坊全部 9 套主题色标并精修 `/qq-bot` 独立终端页样式；(2) 重构全部 7 类 Canvas 导图引擎——为 `shareBoardSpec108` 新增 `PARADISE LOST` / `STAR` 暗夜适配金属/虹底板彻底消除暗夜 B50/分数列表/名片/OP 导图顶部刺眼白块；加大 B50 卡片呼吸感并优化层级间距；修复定数表与版本曲目图英文单词腰斩断行并统一单主色条；修复分数列表灯牌偏移；为名片默认视图新增 4 格成就摘要条消除底部 40% 空洞；收敛我的 OP/分类 OP 次级卡片为单色高对比阶梯与极简小圆点芯片以突出顶部 Hero OP；升级 QQ 单曲总览卡为高对比深岩建筑行并去除厚重描边水印；重构 QQ 帮助一图流去除蓝紫/紫粉渐变列头并升级缓存前缀至 `qqbot-help/v155/` 与 `qqbot-version/v155/`。
+
+# v154 · QQ 机器人 1 步绑定（支持跨群 union_openid 与 100% 旧绑定保留）及站内统计 MAX 率排序
+
+2026-11-27。(1) 升级 QQ 机器人绑定为 1 步极简流程：登录 `/qq-bot` 自动生成 8 位一次性绑定码并支持一键复制「绑定 XXXXXXXX」（含外部同源 `/qq-bot/client.js`，严格遵循 `script-src 'self'` CSP），在 QQ 群 `@大肥鹅` 或私聊发送即原子核销并完成关联，同步兼容旧版 12 位临时码流程；(2) 新增 `author.union_openid` 跨群/私聊统一身份识别（当 QQ 平台下发时支持一次绑定全群/私聊互通），并保留 `qq_bot_links132` 全部既有会话记录且在命中旧绑定时静默双写升级，确保已绑定用户零掉线、无 D1 迁移；同步更新 `help` 指令一图流缓存前缀至 `qqbot-help/v154/`；(3) 为「统计数据 -> 站内统计」（及「外部数据」）增加「MAX 率」排序，桌面端表头评级按钮与移动端排序下拉框同步支持。
+
+# v153 · 排行榜及群体样本按数据源去重
+
+2026-11-27。多个账号绑定同一落雪好友码或水鱼账号时，OP、Rating、单曲、角色等级榜与后台榜单只计入有效记录中最后一次同步的成绩。站内群体样本只计一份，沿用档案资格及退出设置。见 [更新日志](UPDATE_LOG_v153.md)。
+
+# v151 · 中二节奏2027/2026 定数重构、游乐场与 EXP-WE 谱面工坊、网页与 QQ 6 档 OP 导图及 UI 视觉层次精简
+
+2026-11-26（已发布 Cloudflare 版本 `958679fc-8f25-407f-823c-852fbf0f952a`，回滚基线 `ccf1bc57-0a2a-42b4-b2e9-f5b56b7646ee`）。接续 `v150` 完成六大板块升级、移动端细节收口与工具箱统一归整：(1) 新增 `中二节奏2027`（24527，默认首项，XVX 定数 + XV/XVX 新曲池）与 `中二节奏2026`（23026，第二项，VERSE 定数 + LMNP/VERSE 新曲池），并将 `X-VERSE` / `X-VERSE-X` 改为与日服一致的单版本划分与计算，全站及各类分表/定数表/分数列表导出同步生效；(2) 上线站内「指令速查」弹窗（无滚动 3 等分胶囊 + 精简紧凑卡片）并精简 QQ 机器人与自定义分表指令（兼容旧全称、支持无空格连写与主题后缀），QQ 分数列表支持「仅已游玩 / 全部谱面」双口径筛选，支持特定等级细定数 OP 与显式可选全谱面模式；(3) 彻底重做「我的 OP / 分类 OP」1440px 导图引擎——严格统计 LV 10–15+（日服含 LV 16）、接入 9 主题与玩家底板/称号、实现网站同款 6 档金属/宝石渐变 OP 色阶与 3D 晶面高光进度条并根除元素重叠，同时完整接入网页端导出弹窗；(4) 上线纯前端零 D1 写入的「谱面工坊 & 互动工具」（sdvx.in 风格仅 EXP/MAS/ULT/WE 谱面查看、4 合 1 猜歌大厅、自定义梯度表 Tier List 与 5×5 智能出勤宾果；隐藏「看谱猜歌」前台入口），并将全部 6 项新增工具统一收纳进重排后的宽松极简双列「推分与工具箱」（全端严格 2 列一行、固定顶栏、移除主页与顶栏多余入口条）；(5) 精简全站 UI 视觉噪点并完整保留核心立体视觉，收口移动端排版（乐曲成绩「分数列表 / 导出定数表 / 导出 OP 图」三钮同行等宽等高、「候补曲」移入 B50 分表下拉框、B50「自定义分表」压实收窄、重做「OP 倒挂」水晶切换按钮）。全量回归 136/136（新增 `tests/v151-arcade-charts-commands-browser.mjs`），三端一致 SHA-256 `3ee99aaa8d937df40265cc23218abc04a7b22f9238c08d7803476404bb9412c9`，无 D1 迁移，双域名线上验活通过。详见 [v151 更新日志](UPDATE_LOG_v151.md)。
+
+# v150 · QQ 机器人完整长图与通用指令
+
+2026-11-26。统一 QQ 图片指令一次返回完整长图，修复 B50 选版与个人成绩出图链路。群聊、私聊和站内面板均使用通用指令，help 提供参数示例。已上线。见 [v150 更新日志](UPDATE_LOG_v150.md)。
+
+# v149 · QQ 机器人图片查分 + 裸页数续翻
+
+2026-11-26 12:20 (`v149` 修订 2，发布 Cloudflare 版本 `7e0bd3b0-5420-4f2e-8a41-586f4df510c3`)：**个人查分 500 根因修复、定数表实色去点灯、JPEG 瘦身、AJC 率**：(1) 渲染数据接口误查 `sources.meta` 列，D1 报 `no such column` 导致全部分数列表/B50/OP 图片返回兜底文字，改为只取 `id,payload,preferences`；(2) 定数表 `overlayScores:false` 不再叠加个人灯牌，新增 `shareExportSolidTheme108` 与 `model.solid` 让底板/定数柱/曲绘格不透明，主题背景 100% 绘制；(3) 机器人出图统一 JPEG(0.92)，分数列表 7.7→1.6 MB、B50 4.8→1.0 MB、定数表 7.1→1.6 MB；(4) 新增 `AJC率` 指令与 `/AJC率15` 面板预设；(5) 发图失败提示带具体原因（上传/渲染/超时）。全量回归 135/135。
+
+2026-11-25 (`v149`，发布 Cloudflare 版本 `5b2bfb3e-b8ce-4da9-b5a6-e87e819993c8`，回滚 `0a4de09a-bf79-4e66-8eff-948cd65a67f8`)：**QQ 机器人图片查分 + 裸页数续翻**（三端运行时 SHA-256 `bd2059d0fc1d84951708a5620cf49b9d0bec82ab8bd532425ee94272f719e7f1`）：(1) `分数列表`、`定数表`、`B50 / 分表` 默认返回站内 Canvas 同款渲染 PNG，含曲绘、底板、评级与灯牌，分页 60/81/50 条；(2) 自定义分表复用 `parseComboCommand107`，支持 AJ50、纯鸟、名刀、1JUSTICE30、柠檬、低难度 OP 倒挂等快捷指令；(3) 新增 `src/qqbot149.js`，通过 Cloudflare Browser Run + 5 分钟 HMAC 令牌复用站内渲染函数，PNG 写入私有 R2 并经 `GET /api/qq-bot/image/:hash` 公开只读；(4) QQ 富媒体上传（URL 直传）+`msg_type:7` 图片消息 + 文本页码提示，新增 `qq_bot_contexts149` 支持裸 `N页` 续翻（24 小时有效）；(5) 新增 `tests/qqbot149-render-browser.mjs`，三类图片实际产出 4.8–8.1 MB PNG；`qqbot132` 覆盖图片消息、上传、续页与账号隔离。构建、`validate-artifact`、`verify-release` 均 PASS，全量回归 135/135，生产 Browser Run 诊断返回 `{ok:true}`。
+
+2026-11-26 (`v149` 修订，发布 Cloudflare 版本 `473ca2fe-fd1c-43be-98a0-a0a51dddce75`)：**QQ 图片查分修复 + OP 图片 + 定数表预渲染**（三端运行时 SHA-256 `e8676e81c8ed9e8bb41e523b7b8cdea8edf0788806542a1a12e748c989a961d7`）：(1) 修复所有图片指令不出图的根因——`page.waitForFunction` 用了 Playwright 参数签名，Cloudflare Puppeteer 抛 `null.polling`；改为 Puppeteer 签名后实测出图；(2) 修复个人查分 `sourceId` 为空——`qq132Player` 的 SQL 未取 `s.id`，导致分数列表/ B50 / OP 取不到成绩源；(3) 发图失败不再静默丢弃，降级为文字提示；(4) `我的OP`、`等级OP`、`分类OP` 改为 PNG 报表（总 OP/MAX/百分比 + 分组 OP 条，每页 8 组）；(5) 定数表预渲染 326 组 / 1050 页 JPEG（约 1.3 GB）存 R2 `qqbot-constants/`，机器人优先读缓存、未命中回退实时渲染；(6) 定数表按版本自动套主题（CRYSTAL→crystal、MATE→mate 等），历史版本强制日服曲库；(7) 重写 help 文案，给出图片指令完整格式与版本名；同步 `docs/deployment/QQ149_PANEL.md`。全量回归 135/135；生产实测定数表 1.6 MB（预渲染命中）、OP 0.6 MB、分类OP 1.2 MB。# v148 · 恢复手机谱面筛选排版
+
+2026-11-25。恢复 v146 原有的筛选栏布局、间距和配色，修复底部露出背景和滚动穿透。全量回归 134/134，双域名上线验证通过。见 [v148 更新日志](UPDATE_LOG_v148.md)。
+
+# v147 · 移动端筛选弹层遮挡与滚动隔离
+
+2026-11-25。修复乐曲成绩和分类 OP 在移动端的筛选底部露缝、背景透出与滚动穿透。完善完成按钮文字对比度、关闭后的焦点与滚动恢复。134 组回归通过并已上线，双域名核验通过。见 [v147 更新日志](UPDATE_LOG_v147.md)。
+
+# v146 · 自定义分表右上角总 Rating 联动分表均值与低难度更高 OP 快捷筛选及快捷键
+
+2026-11-25。接续 `v145` 完成 2 项实用功能升级：(1) 导出「自定义分表 / 混合 B30/B50」时，顶部右上角总 Rating 由玩家官方 B50 Rating 改为当前自定义分表的精确 Rating 值，同步联动档位色、评级标签与 `自定义分表 RATING / 混合分表 RATING` 标题（官方 B50、个人名片、分数列表与定数表不受影响）；(2) 新增跨普通难度（`BAS~ULT`）的「低难度谱面 OP 更高」O(N) 倒挂检测与全场景快速入口——「全部成绩」搜索栏右侧新增一键按钮「⚡ 低难度OP更高」、筛选面板新增复选框与可移除条件芯片、全局新增 **`Alt + I`** 快捷键（自动切入全部成绩并临时放宽难度筛选、关闭自动还原），并在「自定义分表」接入 `低难度 OP 更高` 快捷预设与指令解析。133/133 组回归全通过（新增 `tests/v146-custom-rating-op-inversion-browser.mjs`），三端一致 SHA-256 `bb83b6cbdbb1afa9e7457c93c2af2415eb04adb0ea701d6c0c014a9b63bee906`，已发布 `f70cadfa-9b0b-40c1-b46c-851a857189cc`（回滚 `f70f11cd-215d-40d6-9c9e-23f8e926f2cc`，无 D1 迁移）。详见 [v146 更新日志](UPDATE_LOG_v146.md)。
+
+# v145 · 桌面端名片 760px 居中定宽与称号水平/垂直双轴居中修复
+
+2026-11-25。接续 `v144` 修复桌面端个人主页名片视觉与对齐问题：(1) 撤销 `v142` 的 `max-width: none !important;` 覆盖，在 `>=761px` 恢复 `#profilePage .player-home.compact-profile` 为 `max-width: 760px; margin-inline: auto;` 的经典街机居中比例，消除宽屏下 `1140px–1280px` 过度拉伸留白；(2) 在 `>=961px` 将 `.profile-top` 定位于左右顶角并为 `.top-trophy` 建立对称中央安全通道（`padding: 2px 92px; margin: 0 auto 12px`），使版本图称号、文字称号板与终焉理论称号同步实现水平 `0.0px` 与垂直顶底差 `<= 1.0px` 双轴居中且与左右角标零遮挡（移动端/平板端保持原堆叠布局不变）。132/132 组回归全绿（新增 `tests/v145-desktop-profile-centering-browser.mjs`），三端一致 SHA-256 `e21f39704b7f22bafbef6474b3d05600e673c058d2a2cadd965dd133ee604f30`，已发布 `f70f11cd-215d-40d6-9c9e-23f8e926f2cc`（回滚 `24b70aef-e848-4809-b7d1-f25bf7159e73`，无 D1 迁移）。详见 [v145 更新日志](UPDATE_LOG_v145.md)。
+
+# v144 · 移动端 4+3 非滚动主导航防空栏修复、分数列表导出空下拉框清除与底板双刃流光 + 360° 能量环框升级
+
+2026-11-25。接续 `v143` 完成 4 项精准修复与体验升级：(1) 移动端（`<=760px`）主导航 `nav.tabs` 重构为 12 列 `4+3` 两行非滚动网格（`overflow: visible`），彻底根除 Android Chromium 合成滚动层裁剪置空问题，7 个主页面一屏直达；(2) 修复 `body #shareExportDialog .export-field108 { display: flex !important; }` 覆盖 `[hidden]` 导致的单等级导出空「预览与保存」下拉框，改名「分页页码」且仅在「全部等级」多页（`pageCount > 1`）时按需展示；(3) 主页名片与底板预览上线 **棱镜极光双刃扫光（FX 1）+ 360° 环绕流光能量边框（FX 4）** 纯 GPU 动效组合，并清除旧样式 `interface67.css` / `interface68.css` 残留的 `!important` 彻底解决中轴亮线静止问题（白金色保持原样不变，`body.lowmotion` / `prefers-reduced-motion` 下 0 运行动画，离屏/隐藏自动暂停）；(4) 谱面详情「谱面定数变迁」折线图不再区分新框/旧框时期，直接合并为单一完整的 **14 代连贯轨迹（`STAR+` ~ `MATE`）** 并默认自动滚动对齐最新世代。131/131 组回归通过（新增 `tests/v144-nav-export-boardfx-browser.mjs`），三端一致 SHA-256 `ecd7bf01936d27f24c469226d97f4261f241d49528a669e545670c484afe384d`，已发布 `24b70aef-e848-4809-b7d1-f25bf7159e73`（回滚 `8b861014-40a5-498b-8ec0-b73f70ff2471`，无 D1 迁移）。详见 [v144 更新日志](UPDATE_LOG_v144.md)。
+
+# v143 · 谱面全代定数折线图、1,709 条历史定数补齐、50 谱师/269 曲师全别名搜索、ALL AJC/SSS+ 尊荣铭牌与全站流畅度优化
+
+2026-11-25。接续 `v142` 完成 12 项功能、数据与视觉性能升级：(1) 谱面详情页新增双纪元「谱面定数变迁」SVG 折线图（`GET /api/chart/constant-history` 14 代 O(1) 索引，分新框 `NEW~MATE` 10 代与旧框 `STAR+~PL` 4 代，缺测断线、升降标差、桌面 600px 零裁切、移动横向滑动、9 主题适配）；(2) 纯 HTTP 多源交叉核证补齐 7 个历史版本共 **1,709 条**缺失定数（10,015 条已知谱面 0 分歧，`14500/20000/20500/21000/21500` 全部达成 100.0%，`12500` 达 98.65%、`13500` 达 99.13%）；(3) 上线 **50 组谱师（179 单谱覆写）+ 269 组曲师（12 合名单元、55 短词词界护盾与互斥屏蔽）**全量别名搜索引擎（`src/creator-search103.js`）；(4) `ALL AJC`（曜金虹晕双星芒）与 `ALL SSS+`（冰晶全息棱镜）铭牌升级顶级尊荣特效（保留 `award-shine85` 与 `lowmotion` 0 动画契约）；(5) 9 套官方主题全线配置专属水印 `X / M / LMN / SUN / NEW / PL / CRYS / AMZ / STAR`；(6) 分数列表导出新增「全部歌曲 / 仅已游玩」及五色多选难度筛选，定数变化对照表移除「13+ 高难」并升级等级 + 多选难度筛选；(7) 移除故事典藏独立「站点原创 · 大肥鹅」页签并将其 6 章整合进「特别收录与联动角色」；(8) 演示档案「企鹅神」更名为「全理论值」并升级 `❖ 終焉・全譜面理論制覇 ❖` 称号框，全 8 演示多视口零折行零截断；(9) 修复桌面与移动滚动卡顿（`.scorecard { contain: layout paint }`、移动关闭 6 新主题 1080p 动画层、`rAF` 离屏暂停）及电脑端「统计数据」标签栏右侧溢出。130/130 组回归全绿（新增 `tests/v143-level-export-filters.mjs` 与 `tests/v143-constant-history.mjs`），三端一致 SHA-256 `9b182f2d267b590e2b37156d0719a32443c277fd899129afbf9414aea7870d45`（293 静态资产，1,984 曲绘），已发布 `8b861014-40a5-498b-8ec0-b73f70ff2471`（回滚 `be102377-ee2d-43ce-b934-045f4f1b6742`，无 D1 迁移）。详见 [v143 更新日志](UPDATE_LOG_v143.md)。
+
+# v142 · OP 控制台旗舰立体视觉、六大历代主题与历史定数、WORLD'S END 全栈支持、全站桌面排版与暗紫/白块清零及 Cloudflare 成本优化
+
+2026-11-25。接续 `v141` 完成八大板块交付：(1) **OP 控制台与分类 OP 旗舰立体视觉重塑**：主进度条加厚至 2.4× 对比副条（总览 `28px`/`24px`、分类卡 `22px`/`19px` vs 副条 `11px`/`10px`）配 3D 圆柱水晶高光与能量辉光；恢复双框斜切铸造立体成就铭牌（桌面 `50px`/移动 `44px`，全视口保留副标题）；升级内嵌玻璃副舱与桌面单列宽幅分类卡；移除评级分布 `S+` 项（合并计入 `S` 保持总数守恒）并将「未达 S / 未游玩」并入第 6 格（移动严整 `3×2`、桌面 `6×1`）。(2) **新增 6 大官方历代主题（共 9 主题）**：从 Wayback 抓取原版素材归档至 `releases/CHUNITHM_*_Assets/`，合成 `LUMINOUS`、`SUN`、`NEW`、`CRYSTAL`、`AMAZON`、`STAR`（红丝绒剧场暗夜系）共 30 件标准 WebP 与 6 份独立 CSS（`src/theme-*142.css`），全站 9 主题按 `xvx-mate-lmn-sun-new-pl-crys-amz-star` 排序并同步接入切换器、账号偏好漫游、PNG 导出 `3×3` 九宫格画布、名片制作器与 `/qq-bot`。(3) **新增三版早期历史定数与自动切主题**：新增 `STAR PLUS (12500)`、`AMAZON PLUS (13500)`、`CRYSTAL PLUS (14500)`（合计 6,690 条交叉核证定数、1,250 条未知 `null`，100% ID 匹配、`.7` 进位）；`auto` 模式下切换任意定数版本自动联动对应世代官方主题。(4) **`WORLD'S END`（WE）全栈支持**：打通落雪 / 水鱼 / CSV / JSON 四源 WE 成绩与汉字/星级读取；筛选器新增默认不勾选的 `WORLD'S END` 且严格不计入 OP / Rating / B50 / 称号；纯 WE 筛选与分类卡隐藏 OP 主进度条；段位进度打通 WE 课题曲（`difficulty: 5`）按 ID 或曲名+汉字精准匹配。(5) **许愿箱去序号/排版修复与 `PARADISE LOST` 暗紫/白块清零**：移除 `#4/#2/#1` 序号，修复 `.social-post-head100 > div` 挤压折行与弹窗吸顶，彻底清零许愿箱正文 `#3d304e`、评论计数浅紫块、展开评论区白块及全站 20+ 处漏网暗紫字与白块。(6) **电脑端全站布局统一、故事典藏左栏修复与工具箱 3 列美化**：根治 `#storyArchiveDialog139` 左栏溢出截半与纵向塌陷；锁定 `#versionPage` 4 收藏品按钮坐标；拉回 `↓ 降序` 按钮并统一 6 大页面工具栏；`#toolboxDialog` 桌面端升级 3 列立体玻璃工具卡 + 内嵌快捷 Dock。(7) **单曲排行榜改为每日 `00:00`（UTC+8）刷新**：`SONG_LEADERBOARD_REFRESH_HOUR=0`，前后端文案与回归同步。(8) **Cloudflare 2026-12-01 计费调研与 P0+P1 成本优化**：产出 `docs/CLOUDFLARE_COST_AUDIT_2026.md` 与 `docs/CLOUDFLARE_OPTIMIZATION_REPORT_v142.md`；关闭全量 `invocation_logs`（`head_sampling_rate: 0.1`、`traces: false`、`limits.cpu_ms: 10000`），释放 `/_jackets/*` 与 `/_bundled/*` 走免费无限 Static Assets，公告轮询退避至 45s（缓存 30s + 发布即刻失效）、访问心跳放宽至 5 分钟；执行生产 D1 迁移 `0015_cf_cost_opt142.sql`（3 树同步 `0017_cf_cost_opt142.sql`）删冗余索引 `idx_lb_charts107`、建低分局部索引 `idx_sample_charts_low_score142`、零变更跳过重写并压缩历史快照，D1 体积当场由 `475.10 MB` 降至 `449.90 MB`（bookmark `000005c9-00000035-0000512e-ae501ac40c992df80985d68e630b9397`）。128/128 组回归全绿（新增 `tests/v142-worlds-end.mjs` 与 `tests/v142-grand-visual-hierarchy-browser.mjs`），三端一致 SHA-256 `b46a3d77f847f005876681e8f21e98b9e4d04dd27a27c34035f1164181a74c91`（293 静态资产），已发布 `be102377-ee2d-43ce-b934-045f4f1b6742`（回滚 `fcf905c9-9867-46a6-9f4c-576568a08a78`）。详见 [v142 更新日志](UPDATE_LOG_v142.md)。
+
+# v141 · 手机端新增角色故事缓存毒化根治与全站三主题 SEGA 官方街机 HUD 视觉重构
+
+2026-11-25。彻底根治手机端老用户看不见 `v140` 新增角色故事（`七海 あおい／夢の合わさる場所で` 11 话与大肥鹅 6 章）的缓存毒化 Bug：解决 `src/features105.js` `buildRev105()` 困于私有 IIFE 导致 `src/story-archive139.js` 回退 `/asset/chunithm-story-index?v=139` 并被 7 天强缓存与 IndexedDB 永久锁死的问题，实施四重修复（`scripts/compose.mjs` 注入 `chunithm-stories139.json` 内容哈希 `storyRevision` 至 `CLIENT_ASSET_REVS141`、`src/server.js` `/asset/chunithm-stor*` 按版本返回 `immutable` / `no-store`、`src/features105.js` 暴露 `window.buildRev105` 与 `_fresh` 强刷、`src/story-archive139.js` 陈旧索引自愈重拉 + 显式报错重试按钮 + `paintSeq` 竞态防护）。新建 `src/arcade-hud141.css` 实施全站三主题 SEGA 官方街机 HUD 视觉重构：重塑 `#achievementConsole` 6 档 `.op-pct-tone128` 渐变（零描边无阴影）、`8px` 圆角内嵌磨砂 `.op-next-goal` 槽与 `.op-scope-comparison`；修复 `.award-plaque > span` 泥土黄 `#b69a50` 污染及桌面 `max-width: 126px` 铭牌裁切；`.gem-bar` 升级 `10%` 刻度棱镜切角光轨（保留既有动效与 `lowmotion` 契约）；评级与达成升级水晶数据磁贴（移动端评级 `3 列 × 2 行`、等级卡高度由 `~585px` 压实至 `~370px`，桌面 `#categoryCards.composite-groups` 双栏网格并修复 `.rail-empty` 右飘收缩）；`X-VERSE-X` 与 `PARADISE LOST` 移动端启用官方竖屏原图，`MATE` 确立柠檬黄/电光青/珊瑚蜜桃/深绀色系与顶嵌 3px 斜纹并全站去冷紫，`PARADISE LOST` 清零低对比暗紫与残留浅白块，同步优化 `#storyArchiveDialog139` 移动端搜索筛选同行网格与三主题 `lowmotion` 静态晶瓷。126/126 组回归一次性全绿（新增 `tests/v141-arcade-hud-stories-browser.mjs`），三端一致 SHA-256 `0e03027db28c9787ee21bbc69cae8b8f2a3d4aab4cad1a71be43c8f7288d556a`，已发布 `fcf905c9-9867-46a6-9f4c-576568a08a78`（回滚 `bfbbfaf2-bf59-419c-8e14-64e859e2fd84`），无 D1 迁移。详见 [v141 更新日志](UPDATE_LOG_v141.md)。
+
+# v140 · 全身立绘防断腿与无损脊柱居中、CHUNITHM 官方角色故事 100% 全量精译补全、大肥鹅原创《深海查分志》、故事弹窗移动端叠字修复及 OP%/SSS/工具箱精修
+
+2026-11-25。修复【我的角色】`.net-chara-stage137` 与故事舞台 `.story-chara-artbox139` 竖版全身立绘（如 `七海 あおい／夢の合わさる場所で`）底部断腿裁切并新增无损视觉脊柱居中引擎 `alignFullBodyCharacter140`（`sessionStorage` 缓存 + `::before` 衬底解耦）。抓取并精译补齐全部 181 篇缺失的独立官方角色故事（新增 1,596 话，归档于 `docs/stories-supplement/`），官方故事库由 `223` 篇扩展至 `404` 篇（657 名官方角色中 620 名拥有完整中文故事，`label_id !== "99"` 缺口归 0，含 `七海 葵` 11 话及 80 项跨卡/异名映射），继续通过 `env.ASSETS` 静态分片按需加载。修复大肥鹅无 `gameId` 误匹配 SEGA 官方企鹅十周年档案页的 Bug，并新增作者署名 `DeepChuni` 的 6 章原创轻小说《深海查分志》（独立存于 `siteOriginals` 与 `deepchuni-original` 分片，与官方 11 大世界观/657 角色严格隔离）。修复 `#storyArchiveDialog139` 移动端章节头吸顶叠字与 `.story-wv-rail139` 高度压缩；清除全站 `.op-pct-tone128` 与 `.score-sss` 空心棕边描边，单曲榜 `SSS` 升级香槟瑰紫极光渐变配 `.lb-grade-pill139` 珠光微胶囊，`#toolboxDialog` 还原全视口紧凑 2 列一行展示全部 16 项工具；同步补齐 `v139` 文档记录与 `docs/DEV_TOOLKIT.md`。125/125 组回归通过，已发布 `bfbbfaf2-bf59-419c-8e14-64e859e2fd84`（回滚 `0ce5c747-108f-4413-bd2a-26b9ecd0e1d5`）并通过双域名验收。详见 [v140 更新日志](UPDATE_LOG_v140.md)。
+
+# v139 · 全站街机美学重构、CHUNITHM 全世界观与角色故事移植、我的角色居中放大与选人、双主题可读性修复、全链路提速及外部对比升级
+
+2026-11-24。重构 B50 模拟沙盒、QQ 机器人绑定页、工具箱与排行榜视觉体系，清扫全站无用装饰性 Emoji 并移除【我的角色】落雪接口冗余提示。【我的角色】单卡改为严格水平居中并大幅放大完整全身立绘，新增【选择角色】与【角色故事】。完整移植 CHUNITHM 11 大世界观、657 名官方角色档案与 223 篇多章节中文故事至【我的角色】与【工具箱】（按需加载分片）。修复 `PARADISE LOST` 紫色字看不清问题并提升 `X-VERSE-X` / `PARADISE LOST` 协调感。优化排行榜 SQL、静态缓存、内置 974 首全量别名与前端重算链路；外部数据对比改为匹配 `拟合 Rating + 0.1` 对应分段并隐藏计算细节与分段选择器。124/124 组回归通过，已发布 `0ce5c747-108f-4413-bd2a-26b9ecd0e1d5` 并通过双域名验收。详见 [v139 更新日志](UPDATE_LOG_v139.md)。
+
+# v138 · 名片与排行榜专属大头头像、落雪单装备角色归整与同分段数据对比科学平衡校准
+
+2026-11-24。名片头像与排行榜头像应用官方 CHUNITHM-NET 大头头像，无大头头像的全身立绘自动将头与脸部置于偏中间位置；收藏品进度【我的角色】与 Avatar 列表保持完整展示全身立绘。核实落雪接口仅提供当前装备角色等级后，落雪源在【我的角色】仅保留当前装备角色并持久化刷新结果。【同分段数据对比】外部对比切换为同段中位数 + 分段自适应校准（支持手动切档）+ IQR/百分位对称强弱判定。123/123 组回归通过，已发布 `a2a061e6-67bf-4056-959a-9b7336076436` 并通过双域名验收。详见 [v138 更新日志](UPDATE_LOG_v138.md)。
+
+# v137 · PL 榜单底板字色修复、四大排行榜统一、同分段数据对比与 CHUNITHM-NET 我的角色
+
+2026-11-24。修复 `PARADISE LOST` 主题下角色等级榜有色金属底板角色名白字不可读问题，统一 OP、Rating、单曲、角色等级四榜视觉排版与移动端单行四宫格切换栏。「同分强弱雷达」更名为「同分段数据对比」，完成全站 648 名用户成绩与外部同分段数据偏差定量审计。收藏品进度新增 CHUNITHM-NET 风格「我的角色」（7 档等级颜色背景、官方方形角色框、落雪角色同步与 JSON `userCharacterList` 导入、一键算升级）。已发布 `e57a7684-615a-46b7-b16d-bf6868d676a3` 并通过双域名验收。详见 [v137 更新日志](UPDATE_LOG_v137.md)。
+
+# v136 · 排行榜分时刷新
+
+2026-11-24。OP、Rating、角色等级三个主榜改为每小时整点刷新，单曲榜每天北京时间 04:00 刷新。详见 [v136 更新日志](UPDATE_LOG_v136.md)。
+
+# v135 · 榜单 04:00 刷新与移动端页脚
+
+2026-11-24。排行榜日切移至北京时间 04:00，定时生成 OP、Rating、角色等级和默认单曲榜。移动端页脚四个入口同排显示。详见 [v135 更新日志](UPDATE_LOG_v135.md)。
+
+# v134 · 修复 QQ 群里没有回复
+
+2026-11-24。改用 Cloudflare Workers 支持的重定向模式，保留对重定向的拒绝。区分 QQ 凭证与回复阶段的错误，给暂时不可用的官方地址提供备用地址。详见 [v134 更新日志](UPDATE_LOG_v134.md)。
+
+# v133 · 大肥鹅菜单与快捷指令
+
+群聊和私聊各配置 10 条快捷指令，私聊底部增加 5 个菜单。发布支持 QQ 无空格指令的服务端，分别保存并核对群聊 @ 和私聊消息订阅。详见 [更新日志](UPDATE_LOG_v133.md)。
+
+# v132 · 大肥鹅接入 DeepChuni
+
+2026-11-23。大肥鹅改用 DeepChuni 的 QQ 群聊回调。新增查歌、定数表、鸟率和个人成绩等群指令，个人查询采用站内登录与 QQ 会话双向确认。QQ 管理后台显示在线。详见 [v132 更新日志](UPDATE_LOG_v132.md)。
+
+# v131 · 角色等级榜昵称与头像
+
+2026-11-23。角色等级榜补充玩家显示昵称和装备角色头像，沿用上榜隐私设置。已发布 `5f6a239f-550e-47a7-a858-9ae1d5c8c300`，通过双域名和正式站移动端验收。见 [v131 更新日志](UPDATE_LOG_v131.md)。
+
+# v130 · 资料保存、角色等级榜与 ChuniSupport 每日更新
+
+2026-11-23。修复低阶底板和自动段位保存。外部曲名改为打开站内谱面详情，移除统计摘要与推分提示。新增角色等级榜，ChuniSupport 聚合统计每天北京时间零点开始更新。已发布 `12ae4419-b2f6-499f-935b-c8f71adb7ab1`。见 [v130 更新日志](UPDATE_LOG_v130.md)。
+
+# v129 · 同分雷达统计修正与全等级分数列表
+
+2026-11-23。外部雷达使用同一 Rating 档的 ChuniSupport 算术均分和累计评级达成率，只有 chunirec BEST 数据时单独标注统计口径。本站和外部偏弱列表均从 975,000 分起比较。分数列表支持全部等级跨定数按分数升序或降序导出，并按张保存 PNG。已发布 `16af8487-7095-4225-8a4c-03f310510c69`，通过双域名版本核验和正式站移动端验收。详见 [v129 更新日志](UPDATE_LOG_v129.md)。
+
+# v128 · 移动端页面性能与三主题视觉统一
+
+2026-11-22。以 v127 为基线。站内和站外统计复用谱面索引及排序结果，「显示全部」按需追加。分类 OP 保留已展开的范围比较，收藏品页复用成绩快照；成绩列表和排行榜缩小动效更新范围。三主题统一标题、分段按钮与卡片层级，并修复窄屏排序按钮溢出。114/114 组本地回归通过，七个主页面的 63 组主题和宽度组合均通过检查。已发布 `258e0ba8-26c0-4a7d-991b-ab91a9ae65d8` 并通过双域名正式站验收。[对照测试与截图](UPDATE_LOG_v128.md)。
+
+# v127 · 数值与界面审计
+
+本地 v127 源码及构建接续 v126。跨服底板判定、排行榜显示、站外累计评级及推分建议等变更详见 [v127 更新日志](UPDATE_LOG_v127_preview.md)。
+
+# v126 · SEGA 官方名片贴图与透明角色、定数表图片导出与分数列表美化、统计数据重构及真实 B50 合并外部雷达
+
+2026-11-22。制作名片全面切换为 `chunithm.sega.jp/profile-maker/card/` 77 枚官方贴图（14 枚无文字官方音符 + 31 对战段位 + 12 高清段位 + 20 气泡），并将默认企鹅及名片内所有角色改为全透明去白底。乐曲成绩新增按等级与全 11 个定数版本导出高清定数表 PNG（支持国服/日服/删除曲与可选成绩叠加），同步全面美化「导出分数列表」成图排版。系统重构「统计数据」三主题通透玻璃视觉（消除大白板），ChuniSupport 快照扩充至 512 张并修复混合统计排序以高亮显示 ChuniSupport 平均分；同分强弱雷达升级为「外部数据同分段对比」，合并 ChuniSupport 与 chunirec 数据并严格采用真实官方 B50（Old 30 + New 20）分段对比。112/112 组全量回归与双域名正式站实测通过，已发布 `7793e776-eacb-499b-9c73-21527901bd57`。详见 [UPDATE_LOG_v126.md](UPDATE_LOG_v126.md)。
+
+# v125 · Cloudflare Workers 子域名调整
+
+2026-11-22。Cloudflare 账号的 Workers 子域名改为 `qimusi.workers.dev`。DeepChuni 的默认访问地址为 `https://deepchuni.qimusi.workers.dev/`。已验证新地址与正式站 `https://deepchuni.xyz/` 都返回 HTTP 200，旧地址的公共 DNS 记录已失效。本次通过 Cloudflare 控制台生效。
+
+# v125 · 主页名片排版重绘与段位放大居中、制作名片工作室系统重构及收藏品进度「地图奖励」子栏
+
+2026-11-22。重新设计主页名片视觉层级：修正 1:1 方形头像、引入左右柔和竖向分割线与磨砂 OP 数值带、收紧 OP% 间距并实现移动端下一档左右对称；消除等宽首位 `1` 视觉偏左问题使官方段位图标相对 Rating 精确居中（`0.00px` 偏移）并再次放大（桌面 `36px` / 移动 `33px`）。系统性重构「制作名片」工作室：移动端吸顶画布、桌面 `1140px` 双栏工作台、图标分段导航、色点/主题卡/配件芯片、3×3 十字方向键与居中/复制/归零/上下移图层管理、三主题暗色适配，并全面重绘 1280×720 名片成图与金属/街机风格贴纸。在【收藏品进度】新增独立子栏「地图奖励」呈现历代地图奖励与课题曲成绩。112/112 组回归与正式站实测通过，已发布 `81b73d31-94ea-4c5b-ba7d-ee086b13aa11`。详见 [UPDATE_LOG_v125.md](UPDATE_LOG_v125.md)。
+
+# v124 · 多图层名片与收藏品进度
+
+2026-11-22。名片编辑器升级为 50 个元素，支持完整变形操作、草稿和分享。分表主题同排，收藏品进度移除段位预测，统一八个演示主页名称。112/112 组回归通过，已发布 `bc91403c-0d15-457e-b518-013a652e1402` 并通过正式站验收。详见 [UPDATE_LOG_v124.md](UPDATE_LOG_v124.md)。
+
+# v123 · 自制名片与隐私遮罩对齐
+
+2026-11-22。好友码与等级统一六点遮罩，显隐按钮紧随圆点对齐。工具箱新增制作名片，可换主题、加角色和签名、移动摆放和保存 PNG。112/112 组回归通过，已发布 `b4e522d1-2db3-4cc6-94e9-503081bb65bc` 并通过正式站验收。详见 [UPDATE_LOG_v123.md](UPDATE_LOG_v123.md)。
+
+# v122 · 主页 Rating 排版与段位降序
+
+2026-11-22。主页 Rating 档位移至数值上方，段位徽标移至数值下方居中并放大。定数版本由 MATE 排到 PARADISE LOST。段位列表与图标筛选从无限段排至 1 段。多尺寸浏览器验收、三端构建校验及 111/111 组回归通过。已发布 `44a37eae-f132-4fda-a21e-fd01f8f4a290` 并通过正式站验收。详见 [UPDATE_LOG_v122.md](UPDATE_LOG_v122.md)。
+
+# v121 · 版本进度选中称号遮挡修复、主页名片去横线与等级/段位同行等高排版
+
+2026-11-22。收束筛选胶囊样式避免误染版本进度选中称号卡片动效层（彻底修复点选版本称号变暗遮挡及下方横幅扫光错位）；去除个人主页名片「编辑资料」「同步成绩」按钮上方横细线与 `PARADISE LOST` 金属底板「下一档 OP」行白条；适当缩小主页玩家等级尺寸，将 SEGA 官方段位图标放至与玩家等级及眼睛开关同一行不换行，并锁定显示/隐藏等级两种状态下的名片高度完全一致（`0.00px` 高度变化）。111/111 组回归与线上验收通过，已发布 `acb41481-b25e-451f-96ae-e2114cfcadd3`。详见 [UPDATE_LOG_v121.md](UPDATE_LOG_v121.md)。
+
+# v120 · PARADISE LOST 暗色可读性/公式/15虹、紧凑高冲击 B50 导出、企鹅计算器与官方段位图标
+
+2026-11-22。修复 `PARADISE LOST` 暗色主题下排行榜无底板行与 25+ ID 弹窗文字不可见/白底问题及 `OVER POWER` 控制台双层重叠 `PL` 水印；切换 `PARADISE LOST`（`15500`）时启用官方单曲 Rating 公式（SSS `1,007,500` 封顶 `+2.00`、`<800,000` 为 `0`、0.01 截断）与 `15.00+` 经典街机虹色【虹】；重构导出分表为紧凑高重点卡片布局（放大封面/分数/原生 1:1 SEGA 评级与点灯徽章/Rating 并收窄间距）；角色等级计算器新增普通企鹅与虹企鹅突破数量；个人主页、资料编辑与导出名片接入 SEGA 官方分层段位+缎带图标，并在「版本进度」新增「段位进度」视图与 6 档段位图标总览。111/111 组回归与线上验收通过，已发布 `3adb5b8d-1ae1-48d6-82cc-426692ff05f8`。详见 [UPDATE_LOG_v120.md](UPDATE_LOG_v120.md)。
+
+# v119 · PARADISE LOST 至 SUN PLUS 历史定数与曲库
+
+2026-11-22。增加 PARADISE LOST、NEW、NEW PLUS、SUN、SUN PLUS 五个定数版本。成绩、分类 OP 和导出均使用该版本的曲目及谱面。各版官方存档、更新补录、可用定数与待核实谱面均有逐版记录。111 组回归及正式站验收通过，已发布 `391cb756-2cb2-4b48-9046-b78638e79c00`。详见 [UPDATE_LOG_v119.md](UPDATE_LOG_v119.md)。
+
+# v118 · PARADISE LOST 旗舰黑曜石深色主题重构（全面消除大白背景卡片）
+
+2026-11-22。将 `PARADISE LOST` 主题全面升级为烟熏黑曜石通透玻璃 × 霓虹翡翠/皇家紫/荧光青黄深色视觉体系，彻底消除 OVER POWER 控制台、分类 OP 折叠卡（含单枚 `PL` 水印与暗黑金属铭牌）、统计数据桌面表/移动卡、同分强弱雷达、B50 成绩卡、桌面侧边栏、筛选面板、计算器、版本进度、无底板排行榜、页脚与全部 15+ 弹窗（含导出工坊）的大白底板；完整保留原生 `银/金/白金/虹` 金属底板质感并同步适配 `动效 OFF` 静态黑曜石模式与 `PARADISE LOST` 深色 PNG 海报导出。18 场景全量白块扫描 **0 white slabs**、109/109 组回归通过，已发布 `a924789b-19f3-4ffa-99cd-a5717ed504d3`。详见 [UPDATE_LOG_v118.md](UPDATE_LOG_v118.md)。
+
+# v117 · CHUNITHM PARADISE LOST 官方完整素材包 & 第三大主题装备
+
+2026-11-22。通过 Wayback Machine 完整追溯并整理 SEGA `chunithm.sega.jp` 官方 PARADISE LOST 运行期（2021-08-27 等快照）的 81 项原始美术素材与 2 套可离线运行的 Lively Wallpaper / Wallpaper Engine 动态 HTML 壁纸，输出完整目录 `releases/CHUNITHM_PARADISE_LOST_Assets/` 与归档 `releases/CHUNITHM_PARADISE_LOST_Assets_2026-11-22.zip`。同步将 **`PARADISE LOST`** 装备为 DeepChuni 第三大官方视觉主题（工具栏/外观设置与云端偏好同步、桌面/移动原比例分层背景与 GPU 墨渍/飞线动效、黑曜石顶栏与霓虹 Logo、翡翠紫高对比激活态、全站 `动效 OFF` 零动画静态晶感以及 PNG 分表/名片/分数列表导出第三主题海报）。109/109 组回归通过，已发布 `4ed429f8-dc8d-4f4e-ab03-0693242bddc4`。详见 [UPDATE_LOG_v117.md](UPDATE_LOG_v117.md)。
+
+# v116 · 动效 OFF 全站静态晶感美化、全站按钮激活态修复与大体积 JSON 导入修复
+
+2026-11-21。全面重构全站关闭动效（`body.lowmotion` 与 `prefers-reduced-motion: reduce`）显示效果，彻底消除五档玩家主页凝固白光斜杠、版本图片称号白色扫光漂白、分类 OP 进度条与铭牌白斑及排行榜静止扫光，升级双主题静态晶瓷面板并修复长文字称号省略号截断；修复基础按钮选择器权重过高导致同分强弱雷达及全站 12 处分段/开关按钮选中形态消失的问题，为双主题建立高对比激活胶囊；修复 `>= 500 KB` CHUNITHM JSON 在 Web Worker 导入时报错 `equippedCharacterLevel is not defined` 的问题并完整保留原生导出的转生数与装备角色等级。109/109 组回归通过，已发布 `88f45df5-db7f-4029-ae0d-390995ac5368`。详见 [UPDATE_LOG_v116.md](UPDATE_LOG_v116.md)。
+
+# v115 · 去除外观 Emoji、修复后台移动端资料卡、全面美化后台与匿名用户/多维查询升级
+
+2026-11-21。去除设置面板与账号中心「外观」按钮 Emoji；彻底修复 `/admin` 移动端玩家详情弹窗「关闭」竖排与玩家名/称号竖排挤压问题；采用 Light Arcade Crystal 视觉语言系统性美化后台管理系统；在后台全面展示与透视匿名用户（列表匿名胶囊与快筛、详情页匿名角色对照卡、新增「榜单与匿名」实名透视栏目覆盖 OP/Rating 榜 Top 100 与匿名心愿/评论）；新增多维高级筛选工作台（隐私/底板/样本状态/活跃度/Rating 区间/谱面数/QQ/CSV 导出）及样本、审计日志、成绩弹窗筛选。109/109 组回归通过，已发布 `28123d56-9d04-4db0-88ce-22900c55523e`。详见 [UPDATE_LOG_v115.md](UPDATE_LOG_v115.md)。
+
+# v114 · 全站视觉系统重构、B50 历史定数与截至筛选、自定义分表折叠及交互修复
+
+2026-11-21。引入统一 Light Arcade Crystal 双主题设计令牌层 `src/design-system114.css`，彻底清除 MATE 主题残留冷紫，修复评级徽章拉伸、桌面名片摘要截断、版本进度选中套娃白框、手机计算器 7 位输入截断、手机外部数据下拉裁切与单源空白条。B50 工具栏新增双端定数版本切换器 `#b50ConstantVersion114` 并在官方/混合/自定义分表及导出 PNG 全链路强制执行历史版本曲目截至（如选择 `LMNP` 自动切至 LMNP 定数与旧版 B30 并严格排除 `> 22500` 新曲）。自定义分表 9 枚快捷预设折叠入「多维组合」抽屉，默认保持单行清爽。修复「仅看纯国服」切换冲突与 `id = 0` 乐曲手工录分拦截。109/109 组回归通过，已发布 `4c2019a7-b118-4f9e-b483-709a86dd9df7`。详见 [UPDATE_LOG_v114.md](UPDATE_LOG_v114.md)。
+
+# v113 · 个人名片紧凑布局
+
+2026-11-21。「上次读取」移至同步按钮下方，与分表摘要共用一行。「编辑资料」增加默认关闭的「显示角色等级」开关，按玩家档案保存。109 组回归通过，已部署。详见 [UPDATE_LOG_v113.md](UPDATE_LOG_v113.md)。
+
+# v112 · 公告自动更新、统计提速与角色等级
+
+2026-11-21。页面打开时检查新公告并自动更新未读角标。站外统计精简两段概述与结果来源列，站内统计合并样本筛选和缓存读取。分类 OP 在视口附近运行进度条和铭牌动效。个人主页读取装备角色 RANK，计算器支持目标等级、歌曲或 PC 游玩量及各档经验票。109 组回归通过，已发布 `0b3f334c-3cdf-4c83-bb9a-53f12f5c9fba`。详见 [UPDATE_LOG_v112.md](UPDATE_LOG_v112.md)。
+
+# v111 · 通知中心提速与改版
+
+2026-11-21。通知面板改用紧凑列表、醒目的未读角标及双主题配色。公告列表只显示标题、发布者和时间，公告统一署名「大肥鹅」。短时复用最近浏览的通知页，打开讨论后在后台同步已读状态。108 组回归通过，已发布 `dd88e6bc-e655-482d-bc4f-64e3df93dc2b`。详见 [UPDATE_LOG_v111.md](UPDATE_LOG_v111.md)。
+
+# v110 · 主页等级快捷隐私与移动端排版
+
+2026-11-21：主页等级按 Lv.、百级星星、本级数字排列，新增眼睛按钮在主页、榜单和导出中同步隐藏等级。移除主页 OP 区上方分隔线及称号导入入口。OP 榜只显示 OP 数值与百分比。站内统计移除 AAA，移动端谱面分布采用三列三行。上榜设置弹窗使用紧凑页头和双主题卡片样式。108 组回归通过，已发布 `491d8e37-13c4-405f-8605-9da63c18aa55`。详见 [UPDATE_LOG_v110.md](UPDATE_LOG_v110.md)。
+
+# v109 · 统计提速、同步档案归属与称号收藏
+
+2026-11-21：站内统计按实际样本集合复用缓存，分类 OP 与排行榜减少重复渲染。落雪和水鱼统一为国服档案，文件导入保留归属选择。ChuniSupport 的 431 张未确认定数由 DeepChuni 定数覆盖。新增已拥有称号的分类、检索和佩戴，支持导入个人称号清单。随 v109 上线 v108 的等级徽章、上榜隐私与累计达成率。108/108 组回归与线上验收通过。发布版本为 `6db27de2-4818-4e40-a576-5f64c60db80e`。详见 [UPDATE_LOG_v109.md](UPDATE_LOG_v109.md)。
+
+# v108 · 上榜隐私、等级徽章与累计达成率
+
+2026-11-21：将鲸鱼企鹅更名为「大肥鹅」，重绘个人名片与榜单的等级和百级星徽，支持账号级隐藏等级。新增公开、匿名和不参与排名三种方式，匿名保留底板，支持固定或随机角色。精简榜单成绩及数据源信息。站内统计按有效样本显示 MAX 至 AAA 的累计达成率，增加 SSS+、SSS、SS+、SS 排序。外部数据支持独立选择混合统计、ChuniSupport 和 chunirec。详见 [UPDATE_LOG_v108.md](UPDATE_LOG_v108.md)。
+
+# v107 · 日服 MATE 完整曲库、282 首历史删除曲、B50 自定义分表、国/日服段位与地图、社区通知重构及后台 0.1 分段管理系统
+
+2026-11-20 (`v107.24`，发布 Cloudflare 版本 `096ffbda-26a9-4b9f-bb36-03e52b622f46`)：**外部数据新增全分段并默认启用 + 移动端筛栏两行不换行**（三端运行时 SHA-256 `8bf03dff932eec237dd64c2b79e155d0ae8987d05ac431403c4b8e105a73bdca`）：(1) `Rating 分段` 新增「全分段」并设为默认，服务端 `GET /api/community/chunisupport?band=all` 直接取快照内 `ALL` 聚合（304 首，覆盖全部 Rating 玩家），仍保留 15.0–17.7 逐 0.1 分段；(2) 全分段下 chunirec 数据源改用全部 6,595 首谱面的全段 `players/counts`，合并池由 304 首扩至 6,598 首，玩家数排序在全分段下改用 chunirec 全段人数参与比较，chunirec-only 行不再重复标注「全段」；(3) 移动端（≤1023px）筛栏固定两行且不换行：第一行 数据源 / 分段 / 难度 / 等级，第二行 搜索 / 每页条数 / 排序 / 升降序，桌面端保持原单行布局并继续用表头排序（排序列与方向按钮仅移动端可见）；(4) 窄屏选项文案精简为 `合并 / 仅 rec / 仅 support`、`25/页 · 50/页 · 100/页 · 全部`，避免 360px 下被原生箭头遮挡；摘要追加「support 覆盖 304 首」；(5) `tests/chunisupport107.mjs` 增加 `band=all` 断言，`tests/community86-browser.mjs` 增加默认全分段与两行不换行断言。构建、`validate-artifact`、`verify-release` 均 PASS；全量回归 105/105；线上 1440/390/360 零横向溢出、零 pageerror。
+
+2026-11-20 (`v107.23`，发布 Cloudflare 版本 `4ab338c0-66ab-4772-a1e7-95a722b48b36`)：**外部数据改为与站内统计同款表格 + chunirec/chunisupport 合并**（三端运行时 SHA-256 `5b4627bca9e1ebcacd040a2f3b6e11162607cb7ecca66db9d24da436b8077aff`）：(1) 外部数据不再使用 KPI 卡、分布卡和「常用谱面」快捷按钮，改为与站内统计一致的筛选栏 + 表格（桌面）/卡片（移动端），列为曲目 / 难度等级 / 玩家数 / 平均分 / 评级分布 / AJ以上 / 来源；(2) 默认合并 chunirec（归档）与 chunisupport（实时），新增「数据源」筛选：合并 / 仅 chunirec / 仅 chunisupport；Rating 分段取玩家当前分段，支持 15.0–17.7 逐 0.1 分段；(3) 新增 chunisupport 本地快照 `src/chunisupport-snapshot.json`（chunirec 各分段 BEST 并集 304 首，由 `scripts/fetch-chunisupport-snapshot.mjs` 生成），服务端新增 `GET /api/community/chunisupport?band=16.5` 返回该分段聚合行，保留原 `songId` 单谱接口；(4) 合并行以 chunisupport 分段数据优先，chunirec-only 行的玩家数/评级分布标注「全段」，摘要显示快照日期；(5) 更新 `community86-browser`、`tools91-browser`、`v106_samples-browser`、`v83_features`、`v85_performance`、`creator-search103-browser` 到新 DOM，新增 `chunisupport107` 分段接口断言。构建/三端校验 PASS；全量回归 105/105。
+
+2026-11-20 (`v107.22`，发布 Cloudflare 版本 `a4b7ad75-d702-45fa-967b-0d541d6ab411`)：**统计数据页重构 + chunisupport 实时谱面统计**（三端运行时 SHA-256 `327abf9168f5818d5942618982c3fc8ca2c438798d68cd4cbab8b0af571f027d`）：(1) 主导航「群体样本」更名「统计数据」；页内「chunirec 统计」更名「外部数据」，「本站样本」更名「站内统计」，相关样本状态文案同步改为「站内样本/站内统计」；(2) 外部数据新增 `chunisupport 实时` / `chunirec 归档` 双来源，默认展示 chunisupport；chunirec 保留为归档并标注停止更新；(3) 新增 `GET /api/community/chunisupport?songId=&difficulty=`，以 `official_idx` 映射 1,702 首曲目的 16 位 chunisupport ID，代理其谱面分段统计（各 Rating 分段的玩家数、平均分、中位数、评级/灯牌/通关分布），服务端内存缓存 1 小时并限制冷查询 30 次/分钟；配置可选 `CHUNISUPPORT_TOKEN` 时走官方 `/v1`，否则回退公开前端接口；(4) 前端新增谱面搜索、难度筛选、分段表、KPI 卡与三组分布条，默认高亮玩家当前 Rating 分段，390/360/1440 零横向溢出；(5) 新增 `tests/chunisupport107.mjs`（ID/难度映射、归一化、缓存、Token 分支），并修正 `community86-browser`、`tools91-browser` 因默认视图变化所需的归档入口点击。构建、`validate-artifact`、`verify-release` 均 PASS；全量回归 105/105 全绿，同时修复 24 组历史过期测试（过期期望、测试桩缺依赖/迁移、默认视图入口、布局阈值），未改动运行体行为。
+
+2026-11-20 (`v107.21`)：修复排行榜在用户退出登录与重新登录时「我的排名」状态错乱/串数据的缓存污染 Bug，发布 Cloudflare 版本 `3b5044b1-3a3c-4b19-b4f3-60878a152a45`（三端运行时 SHA-256 `bb8df19f13d264a0e43f0c7cfb70320aaa005dd8bf2979a8788d9d57eab4c668`）：(1) 将 `src/server.js` 中 `/api/leaderboard` 的响应头由 `public/private, max-age=300` 改为 `'Cache-Control': 'private, no-store, no-cache, must-revalidate'` 与 `'Vary': 'Cookie'`（防止浏览器 HTTP 缓存和 Cloudflare CDN 边缘节点在 300 秒内将已登录响应返回给退出后的访客，或将访客 `status: 'guest'` 响应返回给刚登录的用户）；(2) 在 `src/features107.js` 中引入会话归属签名 `lbOwnerKey108()`（绑定 `siteUser.id` 与当前激活数据源 `sourceId`）及数据一致性校验 `isLbDataCoherent108()`（拒绝将 `status === 'guest'` 写入已登录用户缓存，或将已登录排名写入访客缓存），升级 `sessionStorage` 前缀至 `chuni_lb_v6_` 自动清除历史污染项，并在 `render()` 中监听登录/登出/切换数据源状态变化以实时刷新排行榜。
+
+2026-11-19 (`v107.15`)：完成称号样式回退与滚动优化、底板晋升自动同步修复（解决 `danger` 升虹底后仍显示白金底的问题）及「柠檬」谱师马甲补全，发布 Cloudflare 版本 `375963cf-a45d-47cc-8494-22c4179e4038`（三端运行时 SHA-256 `243dc9e76b0cde92dd0dd5e189677562670a815f5605a18053f63d8d47848ea6`）：(1) 将主页与编辑资料中的官方版本图片称号（`Spirit / Tribute / Legend of ...`）恢复为原本简洁的 `<img class="trophy-img">` 原生横幅贴图样式（移除暗晶金属外框与左右翼饰），同时完整保留 `v107.14` 的称号保存刷新持久化修复（`prefSig108`）；(2) 为其他普通文字称号（`.net-title-plate` 及排行榜 `.lb-trophy-tag107`）新增智能溢出检测与平滑滚动（Marquee）效果（`updateTrophyMarquee108`：短称号保持居中静止，过长无法完整显示的称号自动平滑往返滚动展示完整文字）；(3) 修复玩家在低阶底板时期保存过未解禁谱面/资料（写入旧 `preferences.board`，如 `danger` 的 `"platina"`）后，同步新成绩升上虹底时底板未自动晋升且在排行榜被旧 `prefBoard` 降级覆盖的 Bug（在 `resolveSyncedAvatarPreferences` 中增加底板晋升自动更新，并将排行榜 `resolveLeaderboardBoard108` 改为直接采用真实最高解锁底板，同步修正线上 `danger` 底板为 `rainbow` 并刷新排行榜缓存）；(4) 补全「柠檬」谱师马甲映射（纳入 `Lemon`、`レモン`、`MONSTER`，使搜索「柠檬」可搜出《Acid God》（酸神）、《Exitium》、《Makear》、《Ultimate Force》等全部马甲谱面）。
+
+2026-11-19 (`v107.14`)：修复版本称号保存后刷新网页回退的 Bug 并升级主页称号美术风格，发布 Cloudflare 版本 `48a5768b-716a-4fdf-8699-5717cafcaefb`（三端运行时 SHA-256 `1ea3a57baafac09a6b5b2efe7ab18e0d266f96e4fc7aaa6740111a5fb58d15ad`）：(1) 为 `GET /api/sources/:id` HTTP ETag、`listSources` 元数据及 IndexedDB `cachedSource` 缓存键补齐确定性偏好指纹 `prefSig108`，并修复 `invalidateSource` 异步事务等待与跨源/跨曲库称号解锁校验，彻底根除保存版本称号后刷新页面命中旧 304 响应导致称号回退为「沿用源站称号 / 不佩戴」的问题；(2) 美化主页称号显示美术风格，官方版本图片称号（`Spirit / Tribute / Legend`）配备分档暗晶金属展台与左右菱形翼饰（`.home-trophy-banner108`，严格保持 `280×40` 原始长宽比），CHUNITHM-NET 文字称号升级为宽幅双层斜切金属街机铭牌与左右宝石徽标，并在编辑资料弹窗内新增 `#trophyPreview108` 实时称号预览舞台。
+
+2026-11-19 (`v107.13`)：追更精修导出名片视觉与重构【设置未解禁谱面】并发布 Cloudflare 版本 `76cb3db3-e12f-4b26-a78a-47fe47b7101f`（三端运行时 SHA-256 `ba8a3c102f11363b8ff1a9ebd53a4cb9affec7e2f838f8e9a0c0433cf3c3b048`）：(1) 导出分表/名片/分数列表将玩家称号移至名片区内并显著放大（官方图片称号 `66px` 高、CHUNITHM-NET 文字称号牌 `54px` 高并配双层金属高光边框）；(2) 完整同步并装备玩家主页五档底板状态（对照 `possession.css` 透映虹/白金/金/银/默认斜切光面底板，移除遮挡白块，新增顶部底板状态胶囊、Rating 下方官方底板徽标、分组横幅同色饰条及弹窗已装备底板提示）；(3) 全面美化【设置未解禁谱面】（`#opLocksDialog` 双主题工坊风格、实时 OP 上限预览卡、曲绘卡片、官方色难度开关与「全部/已设未解禁/含未游玩」筛选），并接入全站 `searchMatch` 完整支持拼音、别名、曲师与谱师检索。
+
+2026-11-19 (`v107.12`)：全面重构与美化导出分表功能并发布 Cloudflare 版本 `85efcda8-53bc-4fc1-bb1f-23d275a009bc`（三端运行时 SHA-256 `6ddab534658fa0176679d80bba54b65d28b050deddebf5b230c96cefcde2872c`）：(1) 强制统一 B50 及全部自定义分表（含 `1JUSTICE30` 等）为 **5 曲/行** `1920px` 高清排版，移除「图片尺寸」下拉选项并内置移动端画布安全缩放防崩溃保护；(2) 新增「海报主题风格」可视化双主题选择器，为 **`✦ X-VERSE-X`（苍穹晶界）** 与 **`⚡ MATE`（暖阳电音）** 分别设计多图层官方美术合成方案（完整官标、羽化天空/波普射线背景、XVX 棱镜激光与晶格球、MATE 顶底霓虹斜纹丝带与 3D 闪电星星边饰，同时覆盖分表、宽幅个人名片与分数列表）；(3) 全面升级头部玩家通行证（五档官方底板、称号、4 格精准截断均值 KPI 条）、分组最高/底线/组均横幅与 5 列曲目卡片（`112×112` 曲绘、金银铜排名角标、英文词边界智能 2 行换行、彩虹/香槟分数、官方原比例 SEGA 评级与点灯印章、`1J` 微标）；(4) 重构 `#shareExportDialog` 弹窗工坊 UI、实时切换预览进度条与画廊预览区，360/390/1440px 零横向溢出。
+
+2026-11-19 (`v107.11`)：追更修复 5 项体验细节并发布 Cloudflare 版本 `afb7f617-16e6-46b7-908d-0217e3e843a9`（三端运行时 SHA-256 `c07388340e81604ccd477ca2ee7ae0d9df63d42abab4e950cbd36fb04b3f8e25`）：(1) 排行榜底板新增现行国服门槛校核 `resolveLeaderboardBoard108`（修复更新前未重同步导致的 `#17 98.84%` 错显白金底与 `#37 97.37%` 错显金底，Top 100 异常底板清零）；(2) MATE 主题排行榜明确区分冷灰白「无底板」与金属香槟光纹「白金底」；(3) MATE 主题「分类 OP」细分等级卡片（`.composite-folder`）去除大白块与 XVX 叠层，改为通透暖金桃色 MATE 玻璃与 `'M'` 水印；(4) 删除日服/日服+删除曲「乐曲成绩」顶端「查询删除曲成绩」按钮并迁入 `#filterPanel`（`#deletedFilterGroup108`）；(5) 将「乐曲成绩」的「设置」栏移回「全部成绩 / B50 / 候补曲」上方，移动端与「筛选谱面」共用 `#opTopControls108` 同行等高样式，与「分类 OP」操作逻辑完全统一。
+
+2026-11-19 (`v107.10`)：完成 7 项视觉、性能与功能升级并完成远程 D1 `0010_v107_lb_cache.sql` 迁移与上线发布（Cloudflare 版本 `0e95d923-ea09-41bd-ac5f-6227970a50fe`，三端运行时 SHA-256 `bef517d9b12350eb715c866a8d22d685c9f60bcf79686368340ca8d46156d7a8`）：(1) 基于官方 MATE `_sp` 分层素材合成为高清移动背景 `art-mate-mobile.webp`，强化 MATE 移动视觉、渐变标识胶囊与彩虹顶栏底边；(2) 修复 MATE 主题及移动端滚动时顶栏透底与计算器面板盖顶遮挡问题（锁定完全不透明吸顶 `z-index: 200`）；(3) 排行榜为上榜行与【我的排名】横幅按玩家真实拥有底板呈现静态官方渐变底板（虹/白金/金/银/默认，零动画），并切换为每日 `00:00 (UTC+8)` 刷新缓存（D1 `leaderboard_snapshots108` + Worker 内存二级缓存 + 前端当日缓存，暖缓存响应降至 `204ms`）；(4) 自定义分表新增 `💧 1JUSTICE30`（仅在已 AJ 谱面中按物量精确整数反推 1 JUSTICE，支持预设、下拉与快捷指令）；(5) 补齐「个人主页」右上角一键同步，全站 7 大主标签位置完全统一；(6) 分类 OP 移动端「筛选谱面」按钮并入与「设置」栏同行等高布局（`#opTopControls108`）；(7) 同分强弱雷达「别人高分我偏弱 / 我的超常优势」统一为对称 `.radar-card108` 卡片、状态胶囊与 4 格指标矩阵。
+
+2026-11-19：追加上线三大更新并完成线上 D1 迁移与全量回填：(1) **全站「🏆 排行榜」**（OP / Rating / 单曲 Top 100、竞赛并列排名、个人排名横幅与谱面详情一键直达），统一基于源站原始同步成绩 `payload.scores` 计算并自动忽略站内本地 `_scoreOverrides`（修改/删除任意国服或非国服谱面均不影响以真实原始成绩进榜，且杜绝改分刷榜），补齐水鱼 OAuth 与落雪注册的单曲索引同步，修复窄屏/移动端排行榜行卡片挤压、标签竖向折行与称号硬截断问题并完善 MATE 主题适配；(2) **自定义目标 OP 档位**（主页点击内联编辑与资料卡弹窗双入口，达成后自动回退至下一 `0.01%`）；(3) **自定义 B50 分表重构**（移除冗余模拟项、统一按单曲 Rating 降序排列、支持 `1–200` 首自定义与 `30首`/`50首` 切换，且超过 `50` 首时列表自动启用翻页）。已发布 Cloudflare 版本 `01b0ca6c-dccb-48b9-ba3f-37923f928abb`（最新修复移动端「筛选谱面」按钮 0 条件时显示空白紫色方块的问题，并重构双端 `#filterPanel` 紧凑排版——消除芯片双重内边距、合并分组单行表头、等级 6 列矩阵与 5 难度单行满铺，移动端筛选面板高度由 `~1830px` 压缩至 `789px`、桌面端压缩至 `423px`；前序已统一全部非主页标签右上角「同步成绩」按钮显示与位置、将 `chunirec 统计` 双按钮改为透明无白底单行并去除 `同分段 BEST` 括号内容、在 `乐曲成绩` 与 `分类 OP` 主筛选区新增随国服/日服动态切换名称的 7 大「乐曲风格」筛选并统一混合快照风格归类、上线分类 OP 独立目标百分比自定义、编辑资料「💾 保存头像」与「同步成绩时自动同步头像（默认开）」开关，并移除热门谱面快捷条与排行榜冗余描述、强制 4/5 难度含 ULT 全单行、紧凑重构【我的排名】横幅及修复主页目标 OP 白条与双主题手机端 Toast 对比度；三端运行时 SHA-256 `38f0288548cdffdae62f4bb4584fcbadfeefc741ef13d9351cff0a327f662e0b`），远程 D1 完成 `leaderboard_charts107` / `leaderboard_indexed107` 建表与 `376 / 376` 源、`380,874` 条单曲索引全量回填（OP/Rating 榜 `359` 人入榜）。
+
+2026-11-18：接续 `v105` 完成 `v106`–`v107` 全量升级及线上后续精修：更新日服 `MATE (25000)` 现存 `1,702` 首曲目定数（`0` 未知），补齐全部 `282` 首官方历史删除曲（`143` 新框 + `139` 旧框 `id: 0..808`）并内置全量 `1,984` 张本地 WebP 曲绘与最新 `chunirec` 快照（`6,595` 张全谱面统计 + 抓取合并 `chunirec.net/stat/best` `15.0`～`17.7` 共 `1,593` 条同分段 BEST 数据）；新增三档曲库切换（`国服` / `日服` / `日服+删除曲`）、`🗑️ 查询删除曲成绩` 按钮并修复 JSON 导入删除曲及 `id: 0` 保留；上线 B50 专属 `🎯 自定义分表`（含 `✨ AJ50` 等 11 项预设、命令行筛选、推分模拟与 PNG 导出）；段位认定新增 `国服现行`（40 段位）与 `MATE`（30 段位）并修正 Random 段位三曲等级递进；新增 `🗺️ 地图奖励与课题曲` 浏览器并升级四大工具箱弹窗；完善本站样本池单一激活源自动入池、`<950k` 过滤、自主撤回、默认上界提至 `17.7`，统一按全曲混合 B50（国服 XVX / 日服 MATE，对玩家隐藏）拟合匹配并升级同分强弱雷达「chunirec 同分段对比」与 `chunirec 统计`「同分段 BEST」浏览；修复手机 Safari 编辑成绩保存报错；修复新注册用户站内公告红点并重构「通知中心 / 许愿箱」排版；升级后台管理系统支持访问次数计数、JSON 按 `MATE (25000)` 与落雪/水鱼按现行国服 `B30+N20` 计算 Rating（修复 `even233` 等陈旧上传被误分至 `17.4`）、按 `0.1` 分段统计筛选、玩家详情资料卡展示 **`拟合 B50`**，以及 `/admin` 并行加载与 D1 查询性能大幅优化（已发布 Cloudflare 版本 `10edce2c-3dbf-42aa-902d-4da73ac42e47`，三端运行时 SHA-256 `af3cac27ca6e61a53e3d92b3be2eab1942266046746b6b096c0c8d41e2d9bfc7`）。详见 [UPDATE_LOG_v107.md](UPDATE_LOG_v107.md) 与 [HANDOVER_v107.md](HANDOVER_v107.md)。
+
+# v105 · 单曲截断 Rating 修复、段位/待打/沙盒与架构拆分
+
+2026-11-17：统一按官方单曲 0.01 向下截断口径重算全站 B30/N20 Rating（修复 `16.82` 误算为 `16.83` 等偏差），修正 `14–14+` 等级边界、`fullchain > fullchain2` 排序、公共样本防污染与独立部署后台会话鉴权；上线段位认定（X-VERSE-X 30 / VERSE 60 / LUMINOUS 50，修复超界与称号曲目收起、补充 `WORLD'S END` 狂/割/嘘/蔵等标注及 `8xxx` WE ID 匹配、支持 Random 曲池内抽曲）、云端待打清单、B50 推分沙盒、工具箱「段位随机曲目」、移动端三页统一折叠对齐（第一/二行形式统一）及同水准样本雷达（含重构超常优势谱），拆分外置 `/app.css` 并将 1595 项非内嵌美术资源迁入 R2 `public-assets/`。完成 D1 `0008_v105.sql` 远程迁移（原 234 账号/229 数据源/26 样本/34999 样本谱面完整保留），101/101 组全量回归及线上只读验收通过，已发布 Cloudflare 版本 `0d73a406-a446-48f0-b87f-39ed2c3c72f8`。详见 [UPDATE_LOG_v105.md](UPDATE_LOG_v105.md)。
+
+# v104 · 查分与动效性能优化
+
+2026-11-16：减少OP和搜索重复计算、DOM替换与同步布局；保留香槟白金/彩虹文字动效、可见进度流光/底板，全部手机减轻透明叠绘。新增缓存/规则对照和网页性能交互检查；99/99组回归及正式站验收通过，已发布5644399b-1b53-4800-827d-b724f82fff2a。无迁移、重导入、R2修改或磁盘删除。见UPDATE_LOG_v104.md。
+
+# v103 · 曲师谱师检索与曲绘导出
+
+2026-11-16：新增曲师/谱师和sskr、天津红牛、桃子猫、企鹅、柠檬等别名检索，按具体难度匹配；导出FC绿、AJ黄、AJC粉；修复大批次曲绘20秒截止漏载，补本站缩略图清单、解码/重试/取消和准确缺失提示。保留原OP/Rating、手机布局及数据。专项通过，97/97组回归及正式站验收通过，已发布9f08aa79-48d7-4de6-8550-f9b16f14e359。见UPDATE_LOG_v103.md。
+
+# v102 · 筛选工具行与分数列表
+
+2026-11-16：修复手机乐曲成绩/分类OP筛选入口与内容叠加；“导出等级成绩”统一改为“分数列表”并加入工具箱与可选首页快捷项；等级卡片可直接生成对应等级的完整分层分数列表，13+只导出13+。保留全部谱面、独立版本和原OP构成/动效/社区权限。专项通过，94/94组回归及正式站验收通过，已发布2514453d-f613-427d-8ff5-842861aed554。见UPDATE_LOG_v102.md。
+
+# 变更记录
+
+## v101 2026-11-16
+
+- 修复手机分页1 / 1换行，统一SVG评论图标/计数/展开收起，整理评论空态和输入区。
+- OP构成改按实际玩家OP贡献统计灯、评级和进度；非贡献谱面分页前稳定置后，保留有效紫谱倒挂和独立理论上限，原筛选入口、全谱面与B50保持。
+- 清理低动效残留，暂停并恢复观察器，修复滚动高度与吸顶；QQ/微信手机减少背景合成开销，保留可见游戏动效。
+- 93/93回归与正式站验收通过，已发布deepchuni.xyz（302bac85-31ae-4751-acbf-4f96aebc5053）。原账号、成绩、样本和社区内容保留，无新迁移/R2变更；QQ为UA模拟验证。详见UPDATE_LOG_v101.md。
+
+## v100 2026-11-16
+
+- 右上角铃铛未读红点，公告/个人互动两类通知、单条/全部已读和定向定位；游客须登录后发布、回复、点赞、上传。
+- 评论默认折叠计数，支持回复与点赞；私密心愿本人和管理员双向交流；管理员实名/匿名回复均有服务端标签。
+- 后台公告草稿/发布/编辑/撤回/删除，公告支持点赞、评论和配图；全Avatar匿名选择保留。
+- 公告/心愿/评论支持9张压缩图及缩略图，存于私有R2，D1只存元信息，私密图校验权限，删除清理对象。
+- 90/90回归与正式R2读写清理验收通过，已发布deepchuni.xyz（7cf6ecb7-48f3-4491-8597-9ca5bd9aec86）。原115账号/114源/16样本/25649谱面/5心愿及Secrets保持。详见UPDATE_LOG_v100.md。
+
+## v99 2026-11-16
+
+- 复用持久派生统计，减少群体聚合和后台样本COUNT；样本/谱面/源成绩变化时同事务清缓存，防止回填旧结果，后台用户源数据合并汇总。
+- 新增按等级全谱面PNG，按定数分层、分数降序，支持定数版本、未玩/未知组、预览下载和手机长图尺寸保护。
+- 补OP按未FC/未AJ/已AJ与低分加权随机；推Rating结合目标评级达成率（1008→SSS、10065→SS+），保留收益及手动排序。
+- 88/88回归、六宽度浏览器与正式站验收通过，已部署deepchuni.xyz（a0365581-2a02-4ccd-a76e-f0aec5b03041）。原110账号/109源/15样本/23283谱面保持；暖缓存实测1读行。见UPDATE_LOG_v99.md。
+
+## 独立宣传资料：v4封面与完整归档 · 2026-11-15
+
+- 按用户最新确认，宣传视频以现存v4为准，本轮未重渲染。核对其111秒/1080p/60fps及原验收文件哈希保持一致。
+- 新增四款突出主题的1920×1080封面PNG/JPG、对比预览、320px小图及八条标题，使用v4真实网页素材，原封面保留。交付 `outputs/DeepChuni_v4_封面与标题备选.zip`。
+- 完整归档原始美术ZIP及476个成员、音乐、用户原话与整理要求、v1～v4全工程/原始帧、QQ推广、v98安全源码包与新封面，附来源/大小/SHA-256和逐文件验证。12张早期用户手机截图未找到，单列清单；视频实际素材均收录。详见UPDATE_LOG_宣传素材归档_20261115.md。网站仍v98，无部署或数据库变更。
+
+## 独立素材：横屏宣传视频 v3 · 2026-11-15
+
+- 分表取消剪辑放大/平移，重新录制六段完整手机视图内快速实际滚动，每段展示21～22张成绩卡；涵盖三版官方B50、OLD30、混合B30和混合B50。
+- OP进度之后新增第二部分主题切换，实录X-VERSE-X/MATE；检索改为老头、铁锭、suanshen、shuiniu，左侧仅概述曲名/别名/拼音。补充名片底板成就与进阶说明，计算器左侧只介绍功能，右侧保留J219。
+- 保持119秒/1080p/30fps与Linked Tune纯音乐。3570帧完整音视频解码、真实滚动/统一比例/原生特效/四组检索/音轨来源和浏览器播放/拖动/下载通过。交付 `outputs/DeepChuni-v3.mp4`，详见 `outputs/DeepChuni_promo_landscape_v3_20261115/UPDATE_LOG_video_v3.md`；网站仍v98，无部署或数据变更。
+
+## 独立素材：横屏宣传视频 v2 · 2026-11-15
+
+- 宣传片修订为119秒纯音乐版，只使用用户提供的Linked Tune，移除旁白、建站初衷、乐曲筛选和许愿箱介绍。
+- OP总览固定完整录屏、等级向下滚动、无底板至虹底五档原生特效；新增三版B50/总体B30/B50/OLD30＋NEW20及三组真实搜索，计算器改为J219。
+- 3570帧完整解码、原生动效变化、音轨来源、搜索/版本/计算器核验通过；本机播放、拖动及下载实测通过。交付 `outputs/DeepChuni-v2.mp4` 与v2完整工程，详见 `outputs/DeepChuni_promo_landscape_v2_20261115/UPDATE_LOG_video_v2.md`。网站仍v98，无部署或数据库变更。
+
+## 独立素材：横屏宣传视频 v1 · 2026-11-15
+
+- 交付 1 分 52 秒、1080p / 30 fps 完整宣传片，按用户分镜六模块顺序，使用 v98 真实手机网页截图与 X-VERSE-X 素材，附中文旁白、字幕、原创配乐、封面及完整工程。
+- 35 张手机截图、30 个剪辑镜头、3360 帧完整解码与音轨/章节/截图哈希核验通过。Rating 分段字幕对应本站自愿样本，演示档案与真实群体统计区分。
+- 交付目录 `outputs/DeepChuni_promo_landscape_20261115`，记录见其中 `UPDATE_LOG_video_v1.md`。本轮不部署网站，站点仍为 v98，无玩家数据或数据库变更。
+
+## v98 2026-11-15
+
+- 后台最近绑定数据源改为最近同步，更新列表、排序和详情，采用实际synced_at，排除手动成绩编辑。
+- 最近访问与单源绑定/同步记录保留。84/84组回归及正式站验收通过，已发布deepchuni.xyz（8fff974b-863e-4e72-a5f5-f9a6018664b5），无新迁移，原数据保留。详见UPDATE_LOG_v98.md。
+
+
+## v97 2026-11-15
+
+- 后台最近登录改为最近访问，原会话打开网站、切回和前台一分钟更新，隐藏/访客不报，登录次数保持原义。
+- 用户详情新增最近绑定数据源时间，保留绑定/同步各自时间；历史访问及未知绑定不伪造。
+- 迁移前私有恢复点已存，新增可空访问列与索引，84组回归验证通过（初跑83组及单组渲染等待复查），正式站验收通过。已发布deepchuni.xyz（0d4e9d6d-3c29-4d57-95e2-db2f7d3ca1f5），保留现有数据。详见UPDATE_LOG_v97.md。
+
+
+## v96 2026-11-15
+
+- 页脚DeepChuni名称右侧加入QQ交流群：1129249044，手机窄屏适配。
+- 许愿箱匿名角色从固定9项扩展至完整1640项，默认随机，可搜索选择固定角色、恢复随机，支持匿名评论并使用独立提交入口。
+- 新增“我的心愿”查看本人公开/私有及旧留言，作者可删除本人心愿/评论，服务端校验归属与同源，删除心愿清理关联互动。
+- 82/82组回归、12组本地双主题布局、正式站6组匿名UI/群号及只读API验收通过。已发布deepchuni.xyz（2776bd0e-aeeb-49ab-9e92-afcc86ea8dca），无迁移或重导入，保留现有账号/成绩/心愿。详见UPDATE_LOG_v96.md。
+
+
+## v95 2026-11-14
+
+- 修复后台群体样本列表404，恢复用户/版本/Rating/谱面数/提交时间，点击用户可查看资料卡，权限与原样本保持。
+- 账号中心新增快捷同步优先数据源，复用编辑资料设置并自动保存；主页优先源提示移到快捷同步下方，与读取时间同行对齐。
+- 修复手机补OP/推Rating/换一批按钮互相覆盖，含放大字体检查，排序与随机功能保持。
+- 80/80组回归、48组按钮/字号布局、正式站12组推荐与只读后台验收通过。已发布deepchuni.xyz（82a96145-6fda-422d-a99a-ded45b059302），无迁移，80账号/78源/13样本保持。详见UPDATE_LOG_v95.md。
+
+
+## v94 2026-11-14
+
+- 账号中心、登录、注册与首次落雪注册统一使用用户附件同款Whalpen图标，复用既有WebP，固定尺寸与圆角。
+- 删除指定页脚说明，保留站名与入口；使用说明移除开发/API文档链接，保留功能介绍。
+- 78/78组回归、双主题四宽度正式站图标/说明检查通过。已发布deepchuni.xyz（11b4672d-f340-4df3-882b-b512338976d8），无迁移，原78账号/75源/13样本保留，v93登录优化保持。详见UPDATE_LOG_v94.md。
+
+
+## v93 2026-11-14
+
+- 落雪一键登录取消入口元数据等待、独立登录队列、公钥缓存和安全GET重试；已验证旧身份/自有档案先登录，后台同步失败保留旧数据与设置。首次绑定仍完整校验，令牌POST不重放。
+- 统一账号中心、登录/注册、绑定与推分卡片美术；QQ提示简化，双源按钮改一键绑定，数据源按一键登录/API密钥/文件导入排列。
+- 推Rating/补OP设置默认折叠，打开首屏直接看谱面；保留排序、分页、加权随机和原计算/动效。
+- 78/78组回归及正式站验收通过。授权启动此次实测242/173ms，原测1985ms，属于入口样本而非完整授权保证。已发布deepchuni.xyz（a17e06c2-09a5-4063-854b-3946124d39a6），无迁移，78账号/75源/13样本保留。详见UPDATE_LOG_v93.md。
+
+
+## v92 2026-11-14
+
+- 站内名称、标签、导出及授权返回页统一为DeepChuni | 深度查分，当前项目介绍同步名称。
+- 访客打开/刷新和退出登录默认虹底，登录账号偏好保持。
+- 两处演示入口改为八项：虹、白金、金、银、无底板虹极、无底板刚上虹、15.8玩家、企鹅神，描述简短；新样本实际重算17.10/16.00/15.80，无底板由原规则判定。
+- 76/76组回归最终通过，旧11项断言已同步并单组复查；正式站验收通过，已发布deepchuni.xyz（bb647f61-ded6-43c9-b277-098b5afca435）。无迁移，原78账号/75源/13样本保留。详见UPDATE_LOG_v92.md。
+
+
+## v91 2026-11-14
+
+- SSS数字改为白金底板同组香槟色，保留2.4秒流光、屏外暂停；SSS+浓彩和开关不变。
+- 推Rating/补OP新增收益、目标分差、定数、分数、曲名等确定排序和方向切换，保留随机、分页与筛选；详情补封面。
+- 目标分数改为谱面自动带物量/手填物量的自定目标与各评级赤J、Attack、Miss独立上限，保留其他反查。
+- chunirec新增别名/完整拼音/首字母搜索及1737曲名映射；本站样本条从固定150px改为格子全宽，比例不变。
+- 75/75组回归、22种排序、12种布局和正式站验收通过，已发布deepchuni.xyz（fe9888a1-ece6-4c5f-9876-a5c57668c808）。无迁移，原78账号/75源/13样本保留。详见UPDATE_LOG_v91.md。
+
+
+## v90 2026-11-14
+
+- 常用曲库1,738张曲绘转为本站静态WebP，最大边256px，总字节数减少81.42%；支持内容哈希、ETag/304与长缓存，保留未知编号原外站兜底。
+- 不计入OP标注保持不透明实底白字，只淡化曲目和成绩内容；六宽度双主题最低对比度7.59:1，无溢出。
+- Cloudflare/开发/Node独立运行均支持随包曲绘；素材完整性、深滚动、断开外站、文件路径边界及原功能回归73/73通过。
+- 已发布deepchuni.xyz（257988ac-7ed9-4048-a0a9-cda3823ee483），正式站曲绘/标注/构建/后台验收通过。原78账号/75源/13样本保留，无迁移。详见UPDATE_LOG_v90.md。
+
+
+## v89 2026-11-14
+
+- 手机设置的曲库、定数版本、美术固定同行，B50应用筛选另起一行；六宽度双主题、全部成绩/B50共24种组合通过。
+- 分类OP颜色流动由7.5秒缩短到1.5秒，增加1.15秒移动高光；总览、FC/AJ、评级条统一增强，宽度和数值不变。
+- SSS数字恢复白金2.4秒流光、SSS+恢复彩虹1.8秒流光；仅视口附近运行，保留屏外暂停、动效开关与系统减少动态。
+- 71/71组回归、专项真实位移和正式站验收通过，已发布deepchuni.xyz（53c1374c-a60a-4dfa-b08f-cc89f629bab6）。原78账号/75源/13样本保留，无迁移。详见UPDATE_LOG_v89.md。
+
+
+## v88 2026-11-14
+
+- 恢复分类小卡片 v86 右上角 X，总览移除重复 X 并使用同样定位；原动效与屏外优化保留。
+- 版本称号未完成全部四难度要求时灰色，MASTER 确认单独标记；实际达成才恢复原色，选择卡片与详情一致。
+- 手机成绩主区保留视图、一个分表范围与导出，合并重复按钮，次要选项收进设置；定数/美术/显示/筛选、工具、录入和 CSV 均保留，修复来回切换页面的控件恢复。
+- 70/70组回归、六宽度双主题及七种称号状态通过，已发布deepchuni.xyz（11809338-5e6e-4f0e-a878-dfb78b6e9bb2）。原78账号/75源/13样本保留，无迁移。详见UPDATE_LOG_v88.md。
+
+
+## v87 2026-11-14
+
+- 后台按最近登录/注册/最近绑定全局排序，点击用户直接看统一规则的资料卡；新增可空绑定时间记录，旧记录明确未知，普通同步不更改时间。独立 Node 包同步采用现代后台。
+- 好友码默认隐藏，统一描边按钮，切换不换行不改变卡片高度。重做个人名片与分表图片，修复本地图片预览策略及快速重新打开窗口的取消问题。
+- B50 专属“导出分表”按钮，独立选择六版定数和 OLD+NEW/混合B30/混合B50；16档淡彩、17档浓彩，覆盖玩家/单谱/导出。压缩手机成绩顶部控件，统一 OP 总览/分类的 X 水印。
+- 69/69组回归、六宽度导出/布局及正式站只读验收通过，已发布 deepchuni.xyz（a87d1e95-7a52-4d16-9f57-39c691361bac）。兼容迁移0004_admin87已执行，原78账号/75源/13样本保留；无快照重导入。详见 UPDATE_LOG_v87.md。
+
+
+## v86 2026-11-13
+
+- 手机与平板群体统计改为完整宽度卡片：直接显示均分、B50、游玩样本、六项评级/标记数量和分数区间；chunirec八项达成率与人数同屏展示，避免固定曲名遮住数字。
+- 680～1023px双列卡片、1024px以上保留表格；新增手机排序方向控件，筛选/搜索/分页/CSV和统计口径保持。长曲名及大字号换行，不裁切数字。
+- 66/66组回归、九宽度双主题专项通过。发布deepchuni.xyz（888410d0-1459-461c-a472-91aa8e919517）；原71账号/67源/12样本保持，无数据库迁移。详见UPDATE_LOG_v86.md。
+
+## v85 2026-11-13
+
+- 保留用户提供的v85性能与体验修复：减少嵌套模糊、视口动画暂停、OP曲目索引/推荐缓存、并行启动、版本脚本强缓存、工具箱防卡顿、筛选难度五色和桌面页脚。
+- 原65组验证及Cloudflare发布fcf18b9a-00c8-422e-8592-9657f96e2cce，完整细节见UPDATE_LOG_v85.md、UPDATE_LOG_v84_to_v85.md。v86继续沿用，原包保留。
+
+## v84 2026-11-13
+
+- 落雪首次登录改为授权后填写用户名、密码、显示名，再自动登录并绑定成绩。用户/身份/成绩源/会话/票据同一事务落库；重名可重填，重复提交、来源、浏览器与账号隔离保留。
+- 首页快捷栏增加“＋”直接设置三个快捷位，320px 仍单行；保留工具箱与原有持久化。
+- 修复手机端重复称号索引、成绩/B50/OP/Rating计算、逐谱面DOM筛选和重复格式化热点；保留全部42个动画关键帧。4倍CPU减速三轮中位数：六次渲染耗时降低81.9%，返回主页降低91.8%，冷启动降低27.6%；仅为模拟环境实测。
+- 64组回归、五尺寸注册/快捷/改分、既有七尺寸页面及五尺寸落雪/水鱼流程通过。Cloudflare版本5c683f2f-faf8-4735-9fe1-60dafbfcce1b已发布；原69账号/65源/12样本保持，无迁移、无快照重导入。详见UPDATE_LOG_v84.md。
+
+## v80–v83 2026-11-13
+
+- 快捷同步优先源和角色ID自动匹配头像；双主题磨砂玻璃、紧凑单行顶栏/版本控制、B50均分拆分展示。
+- 首页三个自定义快捷位和九工具弹窗，群体样本说明折叠、首屏直达数据、页脚防裁切。原始逐版说明见UPDATE_LOG_v80.md至UPDATE_LOG_v83.md，完整阶段说明见UPDATE_LOG_v79_to_v83.md。
+
+## v79 2026-11-13
+
+- 落雪只读OAuth绑定与OIDC登录，稳定身份关联、原档案偏好保留，首次登录可设置本站密码。
+- 后台开发者密钥支持好友码/QQ快捷查分，查询不绑定身份、不入样本，未知分数保留。
+- 统一落雪/水鱼来源状态与重新授权，新增OP/Rating快照、变化分页、落雪趋势/热力图/单谱历史及收藏品进度。
+- 数据库队列、只读退避重试、加密轮换及中断保护；58组回归与五尺寸通过。迁移前后原69账号/66源/12样本保持，已发布deepchuni.xyz，本人真实授权与1841条同步通过，快照/趋势/热力图实看通过；首次状态与输入空格已修复。见UPDATE_LOG_v79.md。
+
+## v78 2026-11-13
+
+- 修复新账号原生授权表单发送 Origin:null 被拒绝，以及后续水鱼授权跳转被 CSP 拦截；页面来源策略改为 same-origin，仅添加官方授权域白名单。
+- 保留严格同源校验、只读权限、GET 预览和回调保护；新增不手动补 Origin 的注册与三入口原生表单测试。
+- 57组回归、五尺寸15次原生提交及正式站新账号四入口通过；已发布deepchuni.xyz，测试账号清理，原库与Secrets保留。没有数据库迁移，旧站未改。详见UPDATE_LOG_v78.md。
+
+## v77 2026-11-13
+
+- 新增水鱼账号授权入口，使用中二只读权限、PKCE S256、一次性浏览器会话绑定和RS256身份校验。
+- 授权返回自动打开本人数据源，旧Import-Token与同用户源ID/偏好保持；加密保存令牌，跨请求同步锁与续期先持久化。
+- 56组回归、五尺寸与正式域验收通过；本人授权与同步成功，1309条全识别，28条历史成绩保留。修复GET预览/重复回调及Cloudflare请求兼容，最终状态详见UPDATE_LOG_v77.md。无新数据库迁移，保留原库与Secrets。
+
+## v76 2026-11-12
+
+- Avatar 按系列统一浏览，移除素材来源筛选；彩绿 SD 使用官方姓名，Whalpen 独立默认类，保留 1640 个稳定 ID。
+- 顶栏与标签统一 DeepChuni | 深度推分；简化功能说明、账号导入、工具和 Avatar 对话。
+- 无底板恢复同款斜切流光与粒子，低动态开关有效。
+- 意见箱更名许愿箱：公开心愿支持账号点赞/取消、评论/自删/分页；私密与匿名保留，后台可管理评论并记录审计。
+- 线上库先备份恢复核验，再仅新增互动表和索引。54/54 组回归、五尺寸浏览器与正式域手机实际流程通过；测试数据已清理。
+- 已发布 deepchuni.xyz，版本 f1eb0bed-ed22-4486-9b9d-192a0ad4e2d3；69账号/65成绩源/12样本保持，旧站未改。完整包与日志见 UPDATE_LOG_v76.md。
+
+## 介绍视频样片 v1 2026-11-12
+
+- 新增独立 5 秒 1080P／30 fps MP4，展示演示主页、OP 评级分布和企鹅神档案，配有动画转场与原创合成音效。
+- 150 帧与音视频完整解码核验通过；基于现有已验证演示截图制作，不是生产站录屏。网站版本及线上部署不变。
+- 视频、封面、制作脚本及更新日志见 outputs/video-demo-v1。
+
+## v74 2026-11-12
+
+- 管理员2759983778可用原账号密码登录/admin，已登录玩家会话可快捷进入；账号面板新增管理入口，备用令牌折叠保留。
+- 服务端绑定唯一ID与用户名，普通、过期、错ID会话拒绝；保护管理员账号不被删除，管理员找回密码仅接受原密码验证。
+- 52组回归与手机/桌面SSO流程通过，已发布deepchuni；目标账号密码未改，无数据库迁移。详见UPDATE_LOG_v74.md。
+
+## v73 2026-11-12
+
+- 完成WorkBuddy专用迁移弹窗、不可关闭的顶部常驻条及新站直达入口，注明原账号密码可用；用户选择自行发布，旧站未改动，提供专用补丁。
+- 已上线deepchuni独立管理后台：搜索分页、用户资料、会话、临时密码、档案成绩分页/修订/删除/恢复、样本、反馈、备份与持久审计。
+- 51组回归及手机/桌面、正式域后台验收通过。先备份再新增审计表，66账号/61数据源/10样本保持；原ChatGPT站未改。详见UPDATE_LOG_v73.md。
+
+## v72 2026-11-12
+
+- 修复手机HTTP入口无法保存Secure会话但仍提示“已登录”：强制HTTPS，并核对实际会话与登录账号一致。
+- 成功后自动关闭弹窗、切到本人档案；会话丢失明确报错，未绑定会员不显示演示数据。
+- 50组回归、5种屏幕登录专项及deepchuni.xyz正式站触屏模式验证通过；已部署，沿用现有数据库/密钥，无数据迁移。详见UPDATE_LOG_v72.md。
+
+## v71 Cloudflare 完整数据迁移 2026-11-12
+
+- 部署至deepchuni.xyz：Worker＋D1＋静态素材＋Secrets，保留66账号、61数据源、11样本及原密钥。
+- 增强后台适配Worker，完整备份改为SQL与密钥ZIP；远端逐值比对、登录与备份恢复通过。
+- 公开DNS/HTTPS有效，电脑代理虚拟DNS连接问题已记录；旧站快照后数据不自动同步，未验证第三方OAuth新回调。详见UPDATE_LOG_v71_CLOUDFLARE.md。
+
+## v71 2026-11-12
+
+- 修复玩家OP先后顺序：先筛选/分组原始谱面，再在范围内同曲取最高实际OP和独立理论上限。切MASTER保留仍有合格谱面的整曲，替换红谱代表；分组独立，总体OP仍累加。
+- 范围对照列出换谱、实际OP和上限差，恢复主页范围后完全一致；新增1曲换1曲、上限87→93/差6的回归。
+- 企鹅神蓝紫/白金雷电、光环和粒子，保持曲绘位置、紧凑名片、按钮和减少动态。
+- XV290空缺补录：289档案确认＋群青EXP10.1明示历史参考；原已知与其他版本保持，完整来源/哈希随包。
+- 50组回归、七尺寸界面和雷电/数据专项；无新迁移。原ChatGPT站发布与完整包，WorkBuddy未操作。详见UPDATE_LOG_v71.md。
+- 原站发布成功：托管版本57、修订d52870d16b2603ef，线上构建、脚本与定数查询核对通过；修正前v71包核对哈希后备份保留。
+
+## v70 2026-11-12
+
+- 解释主页全普通难度与 MASTER＋ULTIMA 筛选的 OP 差异；新增可展开范围对照和一键恢复主页口径，保留代表先选后筛规则。
+- 推 Rating 单谱与收益以两位 0.01 档位计算展示，移除微小总收益行；EWBO 17.04→17.05 显示 +0.01，零收益不加正号。
+- 全候选池加权无重复抽选，提高高收益概率；OP 随机、主页混合加权；新增换一批，分页／搜索／样本补齐保持本批顺序。
+- 47 组回归、7 屏幕浏览器及专项范围／推荐交互；固定种子 10000 次双曲抽选高收益胜出 8820 次。
+- 无新增迁移。原 ChatGPT 站发布与同构建完整包；WorkBuddy 未操作，实际状态见 DEPLOYMENT_STATUS.json。详见 UPDATE_LOG_v70.md。
+
+
+## v69 2026-11-12
+
+- 国服 XV／XVX 的 NEW 20 统一混合两版新曲，定数与 Rating 随所选历史表切换；VERSE 改用 LMNP＋VERSE。主页、B50、建议、导出及账单共用规则。
+- 修复被重复国服数据占用的 XV 历史表，导入维护者冻结档案和对应作者表；国服共有谱面验证 42 项差异，並行天涯 MASTER 15.2／15.1。未知定数明确保留，不借其他版本冒充。
+- 国服可用曲库独立于历史定数，包括快速首屏；保留未上线谱面排除。
+- 企鹅神完整曲绘右侧居中并修复百分比对比度；分类 OP 加入 X-VERSE-X 画面与青紫切面；恢复完整双层金属铭牌、副标题及星饰。
+- 手机名片动作和状态并排，390px 黄金巡回 398→325px、企鹅神 372→315px；保留原底板和流动彩条动效。
+- 46 组回归、7 尺寸浏览器和专门布局／运动测试通过；无新增数据库迁移。发布及线上核对另记 DEPLOYMENT_STATUS.json；WorkBuddy 未操作。详见 UPDATE_LOG_v69.md。
+
+## v68 2026-11-12
+
+- 恢复原 NET 底板动效；底板选项仅无/银/金/白金/虹；下一档 OP 去框并融入卡片字色。
+- AJ/SSS 淡彩、AJC/SSS+ 浓彩、FC 金色，1.8–2.3 秒流动；修复旧背景 shorthand 冻结动画，验证减少动态。
+- 移除版本进度 X-VERSE-X，统一剩余图片；保留六版历史定数。
+- 样本 Rating 双输入默认 16.5–17.5，精确范围且兼容旧 band。
+- 随机池缓存、筛选快照、O(k) 无重复抽样，仅重绘结果；修复小额收益计算提前舍入，给定案例 +0.0028 / +0.000056。
+- 增加兼容迁移 0003_feedback，为旧 ChatGPT 站补齐意见箱表；保留原账号和环境。
+- 45 组回归、7 尺寸和专门运动测试；发布 ChatGPT 原站，结果另记；WorkBuddy 用户自行部署。详情见 UPDATE_LOG_v68.md。
+
+
+
+## v67 2026-11-12
+
+- 以用户提供的 v66 完整包为基线，统一工具箱、两类群体样本、成绩卡与分类 OP 的美术和操作控件。
+- SSS 淡彩虹、SSS+ 浓彩虹；主/副轨紧凑；手机评级两列；AJC/AJ/FC 同尺寸同轴，数字字重与等宽排版强化。
+- Rating 全曲浏览、补 OP 全列表，20/50/100 分页、搜索、跳页；补 OP 实际初值 10/16，保留等级写法。
+- 详情点分数可改分、改标、删除与恢复；所属数据源保存显式修正，支持降低成绩，刷新/同步/重启保留，原子版本避免覆盖。主页、B50、分类、版本、建议及导出统一重算；真实样本仍读取原始成绩。
+- 下一档 OP 差额信息块、主页动作边框、7 秒往返底板金属折射，验证 OFF/系统减少动态效果。
+- 按长期要求恢复 v66 遗漏的日服 X-VERSE-X 进度；国服到 VERSE 和六版历史定数维持。
+- 整理 v66 交接文档和校验信息，补当前需求/进度/部署与完整更新日志；修复通用 Docker 漏复制后台模块，移除硬编码管理凭据；无新数据库迁移。
+- 验证：44 组测试及 7 种屏幕浏览器验收；部署：交付包完成，原 WorkBuddy 尚未发布，提供 app.mjs 专用升级包，保留原增强后台和账号库。
+- 详情：UPDATE_LOG_v67.md；限制：未执行 Docker 镜像构建，远程素材与未知来源字段仍受原数据约束。
+
+
+
+## v66 2026-11-11
+
+### 1. 用户诉求
+- **诉求 1：个人主页增加隐藏好友码功能**：资料卡编辑偏好中增加开关 `hideFriendCode`，并在主页好友码处脱敏显示为 `******`，且可点击切换查看。
+- **诉求 2：补 OP 建议定数输入框并排展示**：补 OP 建议弹窗中的“最低定数”与“最高定数”并排放在同一行，不要换行成两行。
+- **诉求 3：补 OP 建议加入等级匹配**：输入框允许输入等级（如 `14+`、`14`、`13+` 等）并自动转换为定数边界（最高 `14+` 为 `14.9`，最低 `14+` 为 `14.5`；纯整数如 `14` 为 `14.0~14.4`；支持纯小数）。
+- **诉求 4：主页与 OP 构成展示“距离下一个 0.01 还有 xxx OP”**：在个人主页资料卡与 OP 构成大框中，精确显示距离下一个 0.01% 还需要的具体 OP 增量。
+- **诉求 5：评级进度条颜色重构**：将评级进度条中的 SSS 改为“淡彩色”，SSS+ 改为“绚烂彩色”。
+- **诉求 6：交付纪律持续遵守**：每次交付完整包均完整包含用户诉求、实际解决问题、较上次更新改变的内容对比。
+
+### 2. 实际解决问题
+- **解决 1：好友码隐私脱敏与一键揭示交互**：
+  - `src/server.js` 的 `PATCH /api/sources/:id/preferences` 白名单新增 `hideFriendCode` 持久化支持；
+  - `src/refactor.js` 的资料卡编辑中增加“在个人主页隐藏好友码”勾选框；
+  - 主页开启隐藏后展示 `好友码 ******`，配备 `👁️` 快捷切换按钮，点击无刷新临时明文查看或重新隐藏。
+- **解决 2：补 OP 建议输入框并排强制保持**：
+  - `src/evolution.js` 与 `src/evolution.css` 中重构 `.advice-range-inputs` 为 `inline-flex` + `flex-wrap: nowrap`，配合波浪号 `～` 连接，桌面端与移动端均平整并排。
+- **解决 3：等级符号模糊匹配与智能定数转换**：
+  - 输入框改为 `<input type="text">` 支持字符输入；
+  - 实现 `parseAdviceConstBound(val, isMax)` 引擎：`14+` 自动判定下限 14.5 / 上限 14.9，`14` 自动判定 14.0 / 14.4，小数保留原生精度；
+  - 状态栏实时动态展示生效的定数范围提示。
+- **解决 4：千分位 OP 差额高精度测算**：
+  - 引入 `calcNext001Gap(op, max)` 函数，精确换算当前 OP 与下一个 0.01% 目标点的差额；
+  - 在主页与 OP 构成大框中分别输出 `距下一个 0.01% 还有 xxx OP`，满分自动提示“已达理论上限”。
+- **解决 5：评级进度条双阶彩虹材质渲染**：
+  - `src/app.js` 的 `rankSegments` 中 SSS 赋类名 `soft-rainbow sss`，SSS+ 赋类名 `vibrant-rainbow prismatic sssp`；
+  - `src/progress.css` 中精细调配 SSS 淡彩色（马卡龙柔和渐变与珠光微光）与 SSS+ 绚烂彩色（高饱和霓虹激光彩虹与动态棱镜扫光动画）。
+
+### 3. 和上次更新（v65）改变的内容对比
+- **好友码安全机制**：v65 为固定明文展示；v66 支持持久化偏好开关脱敏为 `******` 且支持 👁️/🔒 原地切换。
+- **补 OP 建议交互**：v65 为换行两行且仅限纯数字输入；v66 实现同一行并排（最低 [ ] ～ 最高 [ ]）并支持 `14+` 等级智能识别。
+- **推分进度指示**：v65 仅提供当前总 OP 与百分比；v66 增加千分位“距下一个 0.01% 还需 xxx OP”，推分账单一目了然。
+- **进度条视觉体验**：v65 中 SSS 与 SS+ 同为偏黄色系；v66 将 SSS 升格为清新柔美淡彩色，SSS+ 升级为激光绚烂霓虹彩虹，梯队感更加显著。
+
+
+
+## v65 2026-11-11
+
+### 1. 用户诉求
+- **诉求 1：主页称号视觉放大**：主页名片中的玩家称号太小、不协调，要求显著放大，与头像、Rating 等视觉元素协调匹配。
+- **诉求 2：默认激活【OP构成】选项**：在过滤筛选栏中，默认选中【OP构成】（`player`）而不是【全谱面分数OP】（`total`）。
+- **诉求 3：成绩卡片顶部标注防遮挡**：在查看谱面列表时，倒挂标红提示（如 `★ 紫超黑`）以及 `【该难度谱面不计入OP】` 被卡片左上角序号（`#71`、`#120`）遮挡文字，要求排版互不重叠。
+- **诉求 4：主页称号水平像素级居中**：主页玩家名片中的文字称号（如 `◆ 当たり待ち ◆`）与官方图片称号（如 `TRIBUTE OF AMAZON`）严重偏向左侧，要求彻底居中对齐。
+- **诉求 5：社区样本隐私与噪声过滤**：采纳反馈建议，治理单人冷门成绩泄露玩家个人分数及低分乱打（3.5 万分）拉低整体均分的问题。
+- **诉求 6：意见箱匿名头像破图修复**：公开意见板中部分匿名角色（如“御形 响花 (匿名)”）左侧头像显示为破图图标，要求彻底修复。
+- **诉求 7：交付文档规范化**：每次交付完整包均须完整包含：用户诉求、实际解决问题、和上次更新改变的内容对比。
+
+### 2. 实际解决问题
+- **解决 1：称号尺寸放大与质感增强**：
+  - 解除原有硬编码死卡限制，官方图片称号高度上限从 28px 提升至 50px（移动端 44px），最大宽度自适应至 min(92%, 580px) 并保留原始高宽比与柔光投影；
+  - 官方文字称号（`net-title-plate`）桌面端字号提升至 15.5px，内嵌宝石增至 13px，移动端保持 14px，视觉大气舒展。
+- **解决 2：默认选项初始化为【OP构成】**：
+  - `page.html` 单选框初始属性改为 `value="player" checked`；
+  - `app.js` 与 `refactor.js` 状态初始化及重置逻辑同步改为 `'player'`。
+- **解决 3：成绩卡片顶栏标签防遮挡弹性重构**：
+  - 重构 `refactor.js` 的 `renderCards`，向卡片注入统一的 `.scorecard-badge-row` 容器；
+  - 将序号 `#placeNum`、分组标签与倒挂/不计入OP提示转为同层 flex 节点，废除绝对定位重叠，文字清晰无遮挡。
+- **解决 4：主页称号绝对居中与盒模型重构**：
+  - 定位并解除了 `evolution.css` 中 `.equipped-trophy` 的 `max-width: 420px !important` 限制；
+  - 清理了 `upgrade18.css` 和 `possession.css` 中写死的固定左右 margin；
+  - 容器统一声明为 `width: 100% !important; margin: 4px auto 10px !important; display: flex !important; justify-content: center !important;`；
+  - 经 Edge CDP 实机探测，桌面端与移动端水平中轴中心点偏差均为 **0.000px**。
+- **解决 5：社区样本噪声与隐私防御**：
+  - `server.js` 中 `/api/community` 的聚合 SQL 门槛由 `HAVING COUNT(*)>=1` 改为 `HAVING COUNT(*)>=3`，过滤极端噪点，杜绝单人成绩曝光。
+- **解决 6：意见箱匿名头像破图根治**：
+  - 校对 `anonPool` 角色池中的素材 ID 为真实内置资源（如御形响花校准为 `irodori-sd-04`，月铃白奈校准为 `irodori-sd-08`）；
+  - 在服务端 `/theme/` 加入历史别名自动转换与 404 兜底保护，未知 ID 优雅降级回退到经典企鹅；
+  - 在前端 `evolution.js` 注入别名映射与 `onerror` 降级保护，存量与增量数据均不再破图。
+
+### 3. 和上次更新（v64）改变的内容（文件对比）
+- `src/evolution.css`: 解除 420px 限制，重构称号居中放大样式，新增 `.scorecard-badge-row` 弹性容器；
+- `src/possession.css`: 修复 `.top-trophy` 的 margin 为 auto，末尾追加绝对居中全局兜底规则；
+- `src/upgrade18.css`: 清理桌面端与移动端写死固定 margin（`-3px 100px 2px` / `-3px 65px 2px`）；
+- `src/player-polish.css`: 放宽称号 max-height 硬限制；
+- `src/page.html`: 单选框 `name="opAggregation"` 默认 checked 改为 `player`；
+- `src/app.js`: 默认 `opAggregation` 初始值与重置默认值改为 `'player'`；
+- `src/refactor.js`: 卡片顶栏标签结构重构为 flex badge row；
+- `src/server.js`: `/api/community` SQL 条件更新为 `HAVING COUNT(*)>=3`；修正意见箱 `anonPool` 素材 ID，增加别名转换与 404 降级；
+- `src/evolution.js`: 意见箱公开意见列表加入头像别名映射与 `onerror` 降级保护；
+- `package_v65_all.py`: 新增 v65 自动化全量打包分发流水线，支持内置更新日志文档。
+
+---
+
+## v64 2026-11-11
+
+- **OP 构成与全谱面分数 OP 分区**：重构 OP 汇算与展示逻辑，支持【OP构成】与【全谱面分数OP】双模式切换；
+- **紫超黑 / 红超紫倒挂标红与说明**：在 OP 构成视图中高亮提示低难度 OP 超过高难度 OP 的谱面，提示针对性推分；
+- **全曲不计入 OP 谱面标灰标识**：在 OP 构成下点入详细分类时，将未计入 OP 的非最高难度谱面标灰并附加说明；
+- **社区自愿样本全量筛选与搜索支持**：取消 300 条分页上限，支持按曲名/拼音/别名全量搜索与多维过滤；
+- **移动端参与样本排版重构**：调整自愿参与统计确认弹窗与按钮在 390×844 视口下的视觉层次。
+
+---
+
+## v52 2026-11-10
+
+- **国服理财产品（升定数）专项支持**：针对国服玩家提前评估日服（X-VERSE-X / MATE）定数上调谱面（如《宿星審判》15.4 -> 15.5）以谋求推分入表红利的核心诉求，重构跨版本变动账单（`openVersionImpact`）。即使新版本含未明定数，仍基于已知定数曲目准确计算 OP 与 Rating 变动（不再显示 `—`）；新增「📈 仅看升定数（理财专区）」、「📉 降定数」、「🔥 13+ 高难」等筛选维度，自动标注入表推分净赚增益标签。
+- **移动端视觉与布局重构**：移除移动端 `@media(max-width:760px)` 下对 `.sidebar` 的无情隐藏，重构为轻巧美观的横向 Avatar 陪伴卡片，完整保留角色立绘、台词气泡、快速切换轮盘及收藏库入口；全面适配 390×844 视口，零溢出零截断。
+- **海量 Avatar 官方玩梗互动引擎**：融入官方 WORLD'S END 谱面整活（嘘/跳/避/止/招/敷）、机台自嘲、1007499 悲剧与中二企鹅社畜梗。实现六大页面切换专属台词（共 30 条场景化台词）与连戳递进狂暴机制（正常/疑惑 -> 调侃手速 -> 暴躁警告 -> 判定线崩溃 -> 破防求饶 -> 终极摆烂装死）。
+- **计算器联想搜索与双向跳转**：计算器新增曲名/拼音/ID 联想搜索面板（`#calcSongSearch`），一键自动带入定数与个人当前成绩；乐曲详情卡片新增「🧮 算这首」按钮，实现从成绩详情一键直跳预载计算器。
+- **容错计算器首选防空白**：修复谱面物量与容错弹窗在打开或筛选时默认显示“没有匹配谱面”的问题，默认自动激活首选谱面，并支持从曲目详情直接传参定位。
+- **访客免登录手动录入**：解除未登录状态下点击手动录入强制弹出账号注册的限制，访客与演示模式可将自定义成绩直接保存在本机当前会话中测算，登录后可同步至云端。
+- **底板选择器锁态与解锁条件提示**：资料卡底板下拉菜单全面列明默认无底板、银底（全曲 S）、金底（全曲 S+）、白金底（全曲 SS+）与虹底（全曲 SSS+），未解锁项以清晰锁标与说明呈现，切换时即时预览。
+- **美术控制冲突消解**：将顶部栏「背景」统一更名为「视觉微调」，消除与查询栏「美术主题（X-VERSE-X / MATE）」的命名歧义。
+- **AJC 与理论值高光质感**：为 ALL JUSTICE CRITICAL 徽章增加流光呼吸灯脉冲滤镜（`.mark-ajc`），1,010,000 理论值分数赋予彩虹金属渐变样式（`.score-ajc`）。
+- **分享长图容错与移动端长表格横向滚动**：封面资源加载失败时优雅降级为黑胶唱片艺术占位符；社区与版本长表格新增 `-webkit-overflow-scrolling: touch` 顺滑横向滑动容器。
+
+## v51 2026-11-10
+
+- 修复旧 tier 阴影在整体 OP 上形成多余矩形框；增强条内渐变色，连续往返单程 6–8 秒，保留减少动效设置。
+- 补齐日服 X-VERSE / X-VERSE-X 的 Spirit、Tribute、Legend 六张图，裁切自可追溯的公开游戏图像；不伪造官方数字 ID 或领取状态。
+- 删除 AI 版 Q 版 UNI 的目录、内置资源和可选入口；旧偏好自动回落到官方 UNI。
+- 新增第十一位个人演示「企鹅神 · 全理论值」，全谱 1,010,000 / AJC，使用 Verse X 原版曲绘和暗色金边资料卡，数值仍使用统一公式。
+- 保留原十位演示、地区范围、历史定数、真实群体统计和数据库兼容；新增素材来源、回归与手机验收记录。
+
+## v50 2026-11-10
+
+- 移除进度段缩放揭示、短程扫光及循环位置跳变，清理旧的背景高优先级覆盖。
+- 采用 12–16 秒单程的平滑渐变往返与原位柔光；FC/AJ/AJC 保留不同色彩层次。
+- 验证两个循环边界、进度几何稳定、七档宽度、关闭动效和系统减少动态效果。
+- 不修改成绩计算、角色数据、账号权限、数据库或访问范围。
+
+## v49 2026-11-10
+
+- 完整合并 SEGA 官网 657 项角色立绘与 1434 个公开游戏角色 ID，共 1640 项（含原有素材）。
+- 新增搜索、素材/系列/篇章筛选、排序、本机收藏、分页、懒加载与图片重试。
+- 资料卡与陪伴角色共用角色库，服务端校验同步扩充；保留旧头像和账号归属限制。
+- 修正官方图片通用二进制 MIME 和下载格式；图片缓存有界，失败不缓存；无数据库迁移。
+- 完整回归与七档宽度浏览器检查，详情见 docs/validation/v49/。
+
+## v48 2026-11-10
+
+- 基于 v47 原包接续，保存原始归档、需求资料和永久项目说明。
+- 日服 X-VERSE / X-VERSE-X 版本进度、10 位个人演示玩家、移除模拟群体已完成。
+- 新增版本按日服完整快照和 S／SSS／AJ 条件计算四难度进度；不捏造官方称号 ID／贴图，暂不提供新增称号装备。
+- 旧演示 ID 与手动底板选择迁移；真实账号、数据结构和计算公式保留。
+- Windows／Linux 共用 Node 构建脚本，修正 Windows 开发数据库路径。
+- 34 组自动测试与三页面七档宽度浏览器检查通过，附完整日志、截图与独立启动验证。
+- 国服版本进度止于 VERSE，六版历史定数选择保留。
+
+## v47 导入基线
+
+原包 BUILD_INFO.json 标记 32 个测试脚本、10 位模拟群体玩家和 8 档个人演示。历史说明位于 README 与 docs/，不得据此假设当前环境全部可用。

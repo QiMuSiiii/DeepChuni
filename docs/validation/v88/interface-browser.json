@@ -1,0 +1,530 @@
+{
+  "fixtureOnly": true,
+  "widths": [
+    {
+      "theme": "xvx",
+      "width": 320,
+      "watermarks": {
+        "overview": {
+          "content": "\"X\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"X\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 251,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 5
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 360,
+      "watermarks": {
+        "overview": {
+          "content": "\"X\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"X\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 251,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 5
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 390,
+      "watermarks": {
+        "overview": {
+          "content": "\"X\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"X\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 251,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 5
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 430,
+      "watermarks": {
+        "overview": {
+          "content": "\"X\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"X\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 251,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 5
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 768,
+      "watermarks": {
+        "overview": {
+          "content": "\"X\"",
+          "font": 268.8,
+          "right": -16.128,
+          "top": -18.816,
+          "line": "268.8px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"X\"",
+          "font": 268.8,
+          "right": -16.128,
+          "top": -18.816,
+          "line": "268.8px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 363,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 15
+      }
+    },
+    {
+      "theme": "xvx",
+      "width": 1440,
+      "watermarks": {
+        "overview": {
+          "content": "\"X\"",
+          "font": 460,
+          "right": -27.6,
+          "top": -32.2,
+          "line": "460px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"X\"",
+          "font": 460,
+          "right": -27.6,
+          "top": -32.2,
+          "line": "460px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 323,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 15
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 320,
+      "watermarks": {
+        "overview": {
+          "content": "\"M\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"M\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 251,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 5
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 360,
+      "watermarks": {
+        "overview": {
+          "content": "\"M\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"M\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 251,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 5
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 390,
+      "watermarks": {
+        "overview": {
+          "content": "\"M\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"M\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 251,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 5
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 430,
+      "watermarks": {
+        "overview": {
+          "content": "\"M\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"M\"",
+          "font": 260,
+          "right": -15.6,
+          "top": -18.2,
+          "line": "260px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 251,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 5
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 768,
+      "watermarks": {
+        "overview": {
+          "content": "\"M\"",
+          "font": 268.8,
+          "right": -16.128,
+          "top": -18.816,
+          "line": "268.8px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"M\"",
+          "font": 268.8,
+          "right": -16.128,
+          "top": -18.816,
+          "line": "268.8px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 363,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 15
+      }
+    },
+    {
+      "theme": "mate",
+      "width": 1440,
+      "watermarks": {
+        "overview": {
+          "content": "\"M\"",
+          "font": 460,
+          "right": -27.6,
+          "top": -32.2,
+          "line": "460px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        },
+        "xCount": 1,
+        "folder": {
+          "content": "\"M\"",
+          "font": 460,
+          "right": -27.6,
+          "top": -32.2,
+          "line": "460px",
+          "transform": "matrix(1, 0, -0.158384, 1, 0, 0)"
+        }
+      },
+      "layout": {
+        "overflow": 0,
+        "beforeFirstCard": 323,
+        "scopeSelect": "SELECT",
+        "duplicateScopeButtons": 0,
+        "settingsClosed": true,
+        "visibleButtons": 15
+      }
+    }
+  ],
+  "titles": [
+    {
+      "phase": "locked",
+      "computed": {
+        "confirmed": false,
+        "achieved": false,
+        "complete": 0,
+        "total": 380
+      },
+      "smallState": "locked",
+      "detailState": "locked",
+      "smallStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "detailStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "verdict": "尚未达成",
+      "confirmation": false
+    },
+    {
+      "phase": "confirmed",
+      "computed": {
+        "confirmed": true,
+        "achieved": false,
+        "complete": 95,
+        "total": 380
+      },
+      "smallState": "confirmed",
+      "detailState": "confirmed",
+      "smallStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "detailStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "verdict": "尚未达成",
+      "confirmation": true
+    },
+    {
+      "phase": "missing0",
+      "computed": {
+        "confirmed": true,
+        "achieved": false,
+        "complete": 379,
+        "total": 380
+      },
+      "smallState": "confirmed",
+      "detailState": "confirmed",
+      "smallStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "detailStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "verdict": "尚未达成",
+      "confirmation": true
+    },
+    {
+      "phase": "missing1",
+      "computed": {
+        "confirmed": true,
+        "achieved": false,
+        "complete": 379,
+        "total": 380
+      },
+      "smallState": "confirmed",
+      "detailState": "confirmed",
+      "smallStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "detailStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "verdict": "尚未达成",
+      "confirmation": true
+    },
+    {
+      "phase": "missing2",
+      "computed": {
+        "confirmed": true,
+        "achieved": false,
+        "complete": 379,
+        "total": 380
+      },
+      "smallState": "confirmed",
+      "detailState": "confirmed",
+      "smallStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "detailStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "verdict": "尚未达成",
+      "confirmation": true
+    },
+    {
+      "phase": "missing3",
+      "computed": {
+        "confirmed": false,
+        "achieved": false,
+        "complete": 379,
+        "total": 380
+      },
+      "smallState": "locked",
+      "detailState": "locked",
+      "smallStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "detailStyle": {
+        "filter": "grayscale(1) contrast(0.86)",
+        "opacity": 0.58
+      },
+      "verdict": "尚未达成",
+      "confirmation": false
+    },
+    {
+      "phase": "achieved",
+      "computed": {
+        "confirmed": true,
+        "achieved": true,
+        "complete": 380,
+        "total": 380
+      },
+      "smallState": "achieved",
+      "detailState": "achieved",
+      "smallStyle": {
+        "filter": "drop-shadow(rgba(180, 155, 98, 0.25) 0px 2px 5px)",
+        "opacity": 1
+      },
+      "detailStyle": {
+        "filter": "drop-shadow(rgba(180, 155, 98, 0.25) 0px 2px 5px)",
+        "opacity": 1
+      },
+      "verdict": "【Spirit达成！】",
+      "confirmation": false
+    }
+  ],
+  "errors": [],
+  "csvAndOriginalSettings": true,
+  "navigationNoDuplicates": true,
+  "status": "PASS"
+}

@@ -1,0 +1,41 @@
+{
+  "status": "PASS",
+  "workerVersion": "25d14fc6-48a8-47e2-9b3b-5fda83397cd7",
+  "widths": [
+    {
+      "width": 320,
+      "bottomGap": 3,
+      "rightGap": 0,
+      "withinButtonColumn": true,
+      "fullyVisible": true,
+      "scrollOverflow": 0
+    },
+    {
+      "width": 390,
+      "bottomGap": 3,
+      "rightGap": 0,
+      "withinButtonColumn": true,
+      "fullyVisible": true,
+      "scrollOverflow": 0
+    },
+    {
+      "width": 1440,
+      "bottomGap": 3,
+      "rightGap": 0,
+      "withinButtonColumn": true,
+      "fullyVisible": true,
+      "scrollOverflow": 0
+    }
+  ],
+  "errors": [],
+  "build": {
+    "version": "v113",
+    "date": "2026-11-21",
+    "baseline": "v112",
+    "appRevision": "189e0964db472649",
+    "cssRevision": "21d49b079a426b8c",
+    "interfaceRevision": "90c7b92e104d5302"
+  },
+  "guestCharacterToggle": true,
+  "checkedAt": "2026-11-21T06:48:52.923Z"
+}

@@ -1,0 +1,71 @@
+{
+  "version": "v166",
+  "workerVersionId": "aef8299b-9d69-4b64-bfb6-760058919590",
+  "checkedAt": "2026-12-01T07:37:07.922Z",
+  "endpoints": {
+    "https://deepchuni.xyz": {
+      "version": "v166",
+      "appRevision": "bdebf1f295e35ffe",
+      "cssRevision": "f2d9f16ce1953a5d",
+      "healthz": 200
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v166",
+      "appRevision": "bdebf1f295e35ffe",
+      "cssRevision": "f2d9f16ce1953a5d",
+      "healthz": 200
+    }
+  },
+  "assets": {
+    "/favicon.ico": {
+      "status": 200,
+      "bytes": 21942,
+      "etag": "W/\"2f66bed3538a32a2599fb8504b9b190b\""
+    },
+    "/theme/art-xvx-logo": {
+      "status": 200,
+      "bytes": 33756,
+      "etag": "\"th-bdebf1f295e35ffe-art-xvx-logo\""
+    },
+    "/theme/art-origin-logo": {
+      "status": 200,
+      "bytes": 32376,
+      "etag": "\"th-bdebf1f295e35ffe-art-origin-logo\""
+    },
+    "/asset/sdvxin-charts151": {
+      "status": 200,
+      "bytes": 72118,
+      "etag": "W/\"abb9fe4263fdd2a0-sdvxin-charts151\""
+    }
+  },
+  "timings": {
+    "community_compact": {
+      "status": 200,
+      "warmMs": 3661,
+      "kib": 373.9,
+      "status304": 304,
+      "ms304": 443
+    },
+    "community_range": {
+      "status": 200,
+      "warmMs": 3020,
+      "kib": 359.7,
+      "status304": 304,
+      "ms304": 488
+    },
+    "community_chunisupport_all": {
+      "status": 200,
+      "warmMs": 743,
+      "kib": 112.2,
+      "status304": 304,
+      "ms304": 454
+    },
+    "catalog_query_cn": {
+      "status": 200,
+      "warmMs": 485,
+      "kib": 1769.8,
+      "status304": 304,
+      "ms304": 208
+    }
+  }
+}
