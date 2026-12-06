@@ -893,12 +893,15 @@ function renderComboQueryPanel107(){
 // ============================================================================
 // PART 3: Hook Record Tools, Ranking List, Cards, Detail & Share Export
 // ============================================================================
+let deletedFilterMode223='exclude';
+
 function renderDeletedFilterControl108(){
  const panel=$('#filterPanel');
  if(!panel)return;
  $('#quickDeletedScoresBtn107')?.remove();
  const allDel=getDeletedRows107();
  const hasDeleted=allDel.length>0;
+ const regInfo=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:'jp',includeDeleted:libraryRegion==='jp_all'};
  let group=$('#deletedFilterGroup108');
  if(!hasDeleted){
   if(group)group.hidden=true;
@@ -908,49 +911,50 @@ function renderDeletedFilterControl108(){
   group=document.createElement('div');
   group.id='deletedFilterGroup108';
   group.className='filtergroup deleted-filter-group108';
-  group.innerHTML='<div class="filterlabel">删除曲 <small>DELETED</small></div><div class="deleted-filter-actions108"><button type="button" class="btn small deleted-filter-btn108" id="filterDeletedScoresBtn108"></button></div>';
+  group.innerHTML='<div class="filterlabel">删除曲 <small id="deletedCount223"></small></div><div class="statechoices del-seg223" id="deletedModeFilters223"><label><input name="deletedFilterMode223" type="radio" value="exclude" checked><span>不含</span></label><label><input name="deletedFilterMode223" type="radio" value="include"><span>含删曲</span></label><label><input name="deletedFilterMode223" type="radio" value="only"><span>仅删曲</span></label></div>';
   const playGroup=$('#playFilters')?.closest('.filtergroup');
   if(playGroup)playGroup.after(group);
-  else{
-   const extra=panel.querySelector('.extraFilters');
-   if(extra)extra.before(group);
-   else panel.append(group);
-  }
+  else panel.append(group);
  }
  group.hidden=false;
- const btn=$('#filterDeletedScoresBtn108');
- if(btn){
-  const allDel=getDeletedRows107();
-  const playedCount=allDel.filter(r=>r.played&&Number.isInteger(r.score)).length;
-  const isQuickActive=tab==='records'&&recordsView==='deleted'&&deletedPlayedOnly107;
-  btn.textContent=`查询删除曲成绩 (${playedCount})`;
-  btn.title='快速筛选并查看已有游玩记录的删除曲成绩';
-  btn.classList.toggle('gold',isQuickActive);
-  btn.setAttribute('aria-pressed',String(isQuickActive));
-  btn.onclick=()=>{
-   if(tab==='records'&&recordsView==='deleted'&&deletedPlayedOnly107){
-    deletedPlayedOnly107=false;
-    recordsView='all';
-   }else{
-    tab='records';
-    deletedPlayedOnly107=true;
-    recordsView='deleted';
-   }
-   goalKeys=null;
-   page=1;
-   document.body.classList.remove('filter-open');
-   if($('#mobileFilterBtn'))$('#mobileFilterBtn').setAttribute('aria-expanded','false');
-   render();
-  };
+ const playedCount=allDel.filter(r=>r.played&&Number.isInteger(r.score)).length;
+ const cntEl=$('#deletedCount223');
+ if(cntEl)cntEl.textContent=playedCount>0?`(${playedCount})`:`(${allDel.length})`;
+ // Sync active mode with recordsView & global region includeDeleted flag
+ if(tab==='records'&&recordsView==='deleted'){
+  deletedFilterMode223='only';
+ }else if(deletedFilterMode223==='only'){
+  deletedFilterMode223=regInfo.includeDeleted?'include':'exclude';
  }
+ const radios=[...group.querySelectorAll('input[name="deletedFilterMode223"]')];
+ radios.forEach(rad=>{
+  rad.checked=rad.value===deletedFilterMode223;
+  if(!rad.dataset.bound223){
+   rad.dataset.bound223='1';
+   rad.addEventListener('change',()=>{
+    if(!rad.checked)return;
+    deletedFilterMode223=rad.value;
+    if(deletedFilterMode223==='only'){
+     tab='records';
+     recordsView='deleted';
+     deletedPlayedOnly107=false;
+    }else{
+     if(recordsView==='deleted')recordsView='all';
+     deletedPlayedOnly107=false;
+    }
+    goalKeys=null;
+    page=1;
+    render();
+   });
+  }
+ });
  const resetBtn=$('#resetBtn');
  if(resetBtn&&!resetBtn.dataset.delReset108){
   resetBtn.dataset.delReset108='1';
   resetBtn.addEventListener('click',()=>{
-   if(recordsView==='deleted'&&deletedPlayedOnly107){
-    deletedPlayedOnly107=false;
-    recordsView='all';
-   }
+   deletedFilterMode223='exclude';
+   deletedPlayedOnly107=false;
+   if(recordsView==='deleted')recordsView='all';
   },true);
  }
 }
@@ -1065,14 +1069,39 @@ if(typeof renderRankingList==='function'){
    return;
   }
   renderRankingListBase107();
-  // In standard JP mode ('jp'), append matching deleted songs at the end of 'all' records list before pagination
+  // v223: Honor 3-state Deleted Song filter (exclude / include / only) across CN & JP catalogs
   const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:'jp',includeDeleted:libraryRegion==='jp_all',label:'日服'};
-  if(tab==='records'&&recordsView==='all'&&!regInfo164.includeDeleted&&getDeletedRows107().length>0&&!goalKeys&&regInfo164.base!=='cn'){
-   const delList=filterDeletedRows107();
-   if(delList.length){
-    list=[...list.filter(r=>!r.deleted),...delList];
-    $('#listTitle').innerHTML=`全部乐曲成绩 <small>${list.length} 条（含末尾 ${delList.length} 条削除曲）</small>`;
-    renderCards();
+  if(tab==='records'&&recordsView==='all'&&!goalKeys&&getDeletedRows107().length>0){
+   if(deletedFilterMode223==='exclude'){
+    const beforeLen=list.length;
+    if(beforeLen&&list.some(r=>r.deleted)){
+     list=list.filter(r=>!r.deleted);
+     if(list.length!==beforeLen){
+      $('#listTitle').innerHTML=`全部乐曲成绩 <small>${list.length} 条</small>`;
+      renderCards();
+     }
+    }
+   }else if(deletedFilterMode223==='include'){
+    const delList=filterDeletedRows107();
+    if(delList.length){
+     const seen=new Set(list.map(r=>typeof key==='function'?key(r):`${r.id}:${r.level_index}`));
+     const merged=[...list];
+     let added=0;
+     for(const dr of delList){
+      const k=typeof key==='function'?key(dr):`${dr.id}:${dr.level_index}`;
+      if(!seen.has(k)){seen.add(k);merged.push(dr);added++;}
+     }
+     if(added>0||merged.some(r=>r.deleted)){
+      const sort=$('#sortSelect')?.value||'rating';
+      merged.sort((a,b)=>compareScoreRows(a,b,sort,scoreSortDirection));
+      list=merged;
+      const totalDelInList=list.filter(r=>r.deleted).length;
+      $('#listTitle').innerHTML=`全部乐曲成绩 <small>${list.length} 条（含 ${totalDelInList} 条删除曲）</small>`;
+      const fhc223=$('#filterHeadCount223');
+      if(fhc223)fhc223.textContent=`${list.length.toLocaleString()} 谱`;
+      renderCards();
+     }
+    }
    }
   }
  };

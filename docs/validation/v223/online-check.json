@@ -1,12 +1,12 @@
 {
   "version": "v223",
-  "checkedAt": "2026-12-06T18:22:00+08:00",
+  "checkedAt": "2026-12-06T18:38:30+08:00",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workersDevUrl": "https://deepchuni.qimusi.workers.dev",
-  "versionId": "15b58a95-e16e-4cac-ad24-bfbf19e629f7",
+  "versionId": "30a4fced-c326-46be-8964-d1b0065a1704",
   "rollbackVersionId": "10a0263b-e9fb-4129-9087-fba8c9a500a5",
-  "runtimeSha256": "e00da869c249718f525bcc33c513f04b65d79e31ae432dd0d14f2072497701e1",
+  "runtimeSha256": "8234e816420618255d893acd2a0ba9b2938cddba5331c1ee31c88193fe9699fb",
   "databaseMigration": "none",
   "r2Catalog": {
     "bucket": "deepchuni-social-images",

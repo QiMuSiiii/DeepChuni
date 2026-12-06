@@ -249,19 +249,39 @@ try {
       const closeBtn = document.querySelector('#closeFilters');
       const folds = [...document.querySelectorAll('#filterPanel details.filter-fold223')];
       const cs = getComputedStyle(closeBtn);
+      const playBox = document.querySelector('.filter-play-quick223')?.getBoundingClientRect();
+      const delGrp = document.querySelector('#deletedFilterGroup108');
+      const delBox = delGrp && !delGrp.hidden ? delGrp.getBoundingClientRect() : null;
       return {
         panelH: Math.round(panel.getBoundingClientRect().height),
         foldCount: folds.length,
         allCollapsed: folds.every(f => !f.open),
         closeColor: cs.color,
+        samePlayDelRow: delBox ? Math.abs(playBox.y - delBox.y) <= 4 : true,
+        delRadioCount: document.querySelectorAll('input[name="deletedFilterMode223"]').length,
         overflowX: document.documentElement.scrollWidth > window.innerWidth + 1
       };
     });
     assert.equal(mobFilterCheck.foldCount, 4, 'must have 4 collapsible filter folds');
     assert.equal(mobFilterCheck.allCollapsed, true, 'all 4 folds must start collapsed');
     assert.equal(mobFilterCheck.closeColor, 'rgb(255, 255, 255)', '#closeFilters must have pure white high-contrast text in AIR theme');
+    assert.equal(mobFilterCheck.samePlayDelRow, true, 'play status and deleted songs must share the same horizontal row');
+    assert.equal(mobFilterCheck.delRadioCount, 3, 'deleted songs must have 3-state exclude/include/only segmented switch');
     assert.equal(mobFilterCheck.overflowX, false, 'mobile filter panel must have zero horizontal overflow');
     await snap(mob, '01_filter_mobile_390_air_collapsed.png');
+
+    // Expand Extra fold -> verify OP % and OP Inversion sit side-by-side on the exact same row
+    await mob.click('#foldExtra223 > summary');
+    await mob.waitForTimeout(220);
+    const extraRowCheck = await mob.evaluate(() => {
+      const opBox = document.querySelector('#minOp')?.closest('.field')?.getBoundingClientRect();
+      const invBox = document.querySelector('#opInversionFilterGroup146')?.getBoundingClientRect();
+      return { sameRow: opBox && invBox ? Math.abs(opBox.y - invBox.y) <= 6 : false };
+    });
+    assert.equal(extraRowCheck.sameRow, true, 'OP % range and OP inversion must share one horizontal row');
+    await snap(mob, '02b_filter_mobile_390_extra_expanded.png');
+    await mob.click('#foldExtra223 > summary');
+    await mob.waitForTimeout(150);
 
     // Expand Level fold & select 14+ and 15 -> verify live summary badge
     await mob.click('#foldLevel223 > summary');
@@ -282,10 +302,20 @@ try {
     const mobDetailCheck = await mob.evaluate(() => {
       const dlg = document.querySelector('#detailDialog');
       const r = dlg.getBoundingClientRect();
-      return { width: Math.round(r.width), height: Math.round(r.height), tabs: dlg.querySelectorAll('.dt223-tab').length };
+      return {
+        x: Math.round(r.x),
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        tabs: dlg.querySelectorAll('.dt223-tab').length,
+        rankTiles: dlg.querySelectorAll('.dt223-rank-tile').length,
+        legacyBars: dlg.querySelectorAll('.dt223-tgt-bar').length
+      };
     });
-    assert.ok(mobDetailCheck.width >= 370 && mobDetailCheck.height >= 700, 'mobile detail dialog should render as near-fullscreen bottom sheet: ' + JSON.stringify(mobDetailCheck));
+    assert.equal(mobDetailCheck.x, 0, 'mobile detail sheet must be flush left (x=0)');
+    assert.ok(mobDetailCheck.width >= 388 && mobDetailCheck.height >= 700, 'mobile detail dialog must be edge-to-edge full width: ' + JSON.stringify(mobDetailCheck));
     assert.ok(mobDetailCheck.tabs >= 3);
+    assert.equal(mobDetailCheck.rankTiles, 4, 'must render 4-column arcade rank badge strip');
+    assert.equal(mobDetailCheck.legacyBars, 0, 'useless target progress bars must be removed');
     await snap(mob, '07_detail_mobile_390_sheet.png');
     await mobCtx.close();
 
@@ -305,7 +335,7 @@ try {
     await page.fill('#searchInput', 'World Vanquisher');
     await page.waitForTimeout(350);
     await page.click('#cards .scorecard');
-    await page.waitForSelector('#detailDialog.detail-dialog223[open] .dt223-targets', { timeout: 8000 });
+    await page.waitForSelector('#detailDialog.detail-dialog223[open] .dt223-rank-grid', { timeout: 8000 });
     await page.waitForTimeout(400);
     await snap(page, '03_detail_desktop_1440_score.png');
 

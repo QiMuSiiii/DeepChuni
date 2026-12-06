@@ -306,7 +306,7 @@ function organizeDetailDialog223(box,r){
  const lbBtn=actionsRow?.querySelector('#detailToLbBtn107');
  if(lbBtn&&lbBtn.textContent.includes('查看该谱面排行榜'))lbBtn.textContent='谱面排行榜';
 
- // Compact inline difficulty switcher pills
+ // Compact inline difficulty switcher pills (2-line structured: LV + lamp on line 1, clean score on line 2 — zero truncation!)
  if(diffRecords){
   const diffBtns=[...diffRecords.querySelectorAll(':scope > .btn')];
   diffRecords.dataset.diffCount=String(diffBtns.length);
@@ -315,18 +315,29 @@ function organizeDetailDialog223(box,r){
    const di=Number(keyAttr.split(':')[1]);
    const shortName=DIFF_SHORT223[di]||'DIFF';
    btn.dataset.diffIdx=String(Number.isFinite(di)?di:3);
-   btn.innerHTML=btn.innerHTML
+   const rawTxt=(btn.innerText||btn.textContent||'').replace(/\r/g,'').trim();
+   const lines=rawTxt.split('\n').map(x=>x.trim()).filter(Boolean);
+   const headLine=(lines[0]||shortName)
     .replace(/\bBASIC\b/g,'BAS')
     .replace(/\bADVANCED\b/g,'ADV')
     .replace(/\bEXPERT\b/g,'EXP')
     .replace(/\bMASTER\b/g,'MAS')
     .replace(/\bULTIMA\b/g,'ULT')
-    .replace(/\bWORLD'S END\b/g,'WE')
+    .replace(/\bWORLD'S END\b/g,'WE');
+   let subLine=(lines[1]||'未游玩')
     .replace(/\balljusticecritical\b/gi,'AJC')
     .replace(/\balljustice\b/gi,'AJ')
     .replace(/\bfullcombo\b/gi,'FC')
     .replace(/未取得分数\s*·\s*—/g,'未游玩')
     .replace(/\s*·\s*—$/g,'');
+   let lampTag='';
+   const lampMatch=subLine.match(/\s*·\s*(AJC|AJ|FC)\b/i);
+   if(lampMatch){
+    lampTag=lampMatch[1].toUpperCase();
+    subLine=subLine.replace(lampMatch[0],'').trim();
+   }
+   btn.innerHTML=`<span class="dt223-dp-top"><b class="dt223-dp-lv">${escDt223(headLine)}</b>${lampTag?`<i class="dt223-dp-lamp is-${lampTag.toLowerCase()}">${lampTag}</i>`:''}</span>`
+    +`<span class="dt223-dp-sc">${escDt223(subLine||'未游玩')}</span>`;
    btn.setAttribute('aria-label',`${shortName} 难度切换`);
   });
  }
@@ -344,20 +355,46 @@ function organizeDetailDialog223(box,r){
  shell.className='dt223-shell';
  shell.style.setProperty('--dt-diff',diffColor);
 
- // 1. Sticky Compact Hero
+ // Capture live theme official scene artwork for subtle opaque-backed atmosphere (respects copyright-safe & Clean UI)
+ const safeArt=document.documentElement.dataset.copyrightSafe==='1'||document.body.dataset.uiStyle==='clean';
+ let sceneBgImg='none';
+ if(!safeArt){
+  const sceneEl=document.querySelector('.xvx-scene');
+  if(sceneEl){
+   try{
+    const bg=getComputedStyle(sceneEl).backgroundImage||'';
+    if(bg&&bg!=='none')sceneBgImg=bg;
+   }catch{}
+  }
+ }
+ const sceneBackdrop=document.createElement('div');
+ sceneBackdrop.className='dt223-scene-bg';
+ sceneBackdrop.setAttribute('aria-hidden','true');
+ if(sceneBgImg!=='none')sceneBackdrop.style.backgroundImage=sceneBgImg;
+
+ // 1. Integrated CHUNITHM Atmospheric Song Stage Hero (merged title + jacket glow + floating close clearance)
  const hero=document.createElement('div');
  hero.className='dt223-hero';
  if(deletedBanner)hero.append(deletedBanner);
 
- const heroTop=document.createElement('div');
- heroTop.className='dt223-hero-top';
  const jacketImg=headWrap?.querySelector('img.jacket')||document.createElement('img');
- if(!jacketImg.src){
+ const jacketSrc=jacketImg.getAttribute('src')||`/jacket/${Number(r.jacket||r.id)}?v=90`;
+ if(!jacketImg.getAttribute('src')){
   jacketImg.className='jacket detail-jacket91';
-  jacketImg.src=`/jacket/${Number(r.jacket||r.id)}?v=90`;
+  jacketImg.src=jacketSrc;
   jacketImg.alt=`${r.title||''} 曲绘`;
  }
- jacketImg.width=68;jacketImg.height=68;
+ jacketImg.width=76;jacketImg.height=76;
+
+ const heroStage=document.createElement('div');
+ heroStage.className='dt223-hero-stage';
+ const heroBg=document.createElement('div');
+ heroBg.className='dt223-hero-bg';
+ heroBg.setAttribute('aria-hidden','true');
+ if(!safeArt&&jacketSrc)heroBg.style.backgroundImage=`url("${jacketSrc.replace(/"/g,'%22')}")`;
+
+ const heroTop=document.createElement('div');
+ heroTop.className='dt223-hero-top';
  const jacketBox=document.createElement('div');
  jacketBox.className='dt223-jacket-box';
  jacketBox.append(jacketImg);
@@ -367,13 +404,15 @@ function organizeDetailDialog223(box,r){
  const constBadgeText=isWE
   ?`WE ${r.level||''}`.trim()
   :`${diffLabel} ${r.level||''} · ${Number.isFinite(officialConst)?officialConst.toFixed(1):'未知'}`;
- heroMeta.innerHTML=`<div class="dt223-hero-badges"><span class="dt223-diff-tag is-d${diffIdx}">${escDt223(constBadgeText)}</span><span class="dt223-hero-lamps"></span></div>`
+ heroMeta.innerHTML=`<h2 class="dt223-stage-title" id="dt223StageTitle">${escDt223(r.title||'谱面详情')}</h2>`
+  +`<div class="dt223-hero-badges"><span class="dt223-diff-tag is-d${diffIdx}">${escDt223(constBadgeText)}</span><span class="dt223-hero-lamps"></span></div>`
   +`<div class="dt223-hero-artist">${escDt223(r.artist||'—')}</div>`
   +`<div class="dt223-hero-sub">${escDt223(verText)}${genreText?' · '+escDt223(genreText):''}</div>`;
  const lampHost=heroMeta.querySelector('.dt223-hero-lamps');
  lampImgs.forEach(img=>lampHost.append(img));
  heroTop.append(jacketBox,heroMeta);
- hero.append(heroTop);
+ heroStage.append(heroBg,heroTop);
+ hero.append(heroStage);
 
  if(grid){
   const kpiWrap=document.createElement('div');
@@ -388,21 +427,30 @@ function organizeDetailDialog223(box,r){
   hero.append(diffHost);
  }
 
- // 2. Clean Underline 4-Tab Bar (modern-web-guidance: single-row flex, aria-selected ::after border, no aria-controls)
+ // 2. Theme-Linked Arcade Prism 4-Tab Bar (with crisp 13px vector icons)
+ const TAB_ICONS223={
+  score:'<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 1.4l1.95 3.95 4.35.63-3.15 3.07.74 4.33L8 11.33l-3.89 2.05.74-4.33L1.7 5.98l4.35-.63L8 1.4z"/></svg>',
+  chart:'<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M2 11.5h2.4V14H2zm3.2-4h2.4V14H5.2zm3.2-3.5h2.4V14H8.4zm3.2 2.2H14V14h-2.4z"/></svg>',
+  history:'<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2 11.5l3.5-3.8 3 2.3L14 4.2M10.8 4.2H14v3.2"/></svg>',
+  intel:'<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zm0 2.6a1 1 0 110 2 1 1 0 010-2zm1.2 7.6H6.8v-1.2h.6V7.7h-.6V6.5h1.8v4h.6v1.2z"/></svg>'
+ };
  const tabDefs=[
   {id:'score',label:'成绩与推分'},
   {id:'chart',label:'谱面与物量'},
   ...(!isWE?[{id:'history',label:'定数变迁'}]:[]),
   {id:'intel',label:'情报与称号'}
  ];
+ const tablistWrap=document.createElement('div');
+ tablistWrap.className='dt223-tabs-dock';
  const tablist=document.createElement('div');
  tablist.className='dt223-tabs';
  tablist.setAttribute('role','tablist');
  tablist.setAttribute('aria-label','谱面详情分区');
  tablist.innerHTML=tabDefs.map(t=>{
   const on=t.id===dt223ActiveTab;
-  return `<button type="button" class="dt223-tab" id="dt223Tab_${t.id}" role="tab" aria-selected="${on?'true':'false'}" tabindex="${on?'0':'-1'}" data-dt223-tab="${t.id}">${t.label}</button>`;
+  return `<button type="button" class="dt223-tab" id="dt223Tab_${t.id}" role="tab" aria-selected="${on?'true':'false'}" tabindex="${on?'0':'-1'}" data-dt223-tab="${t.id}">${TAB_ICONS223[t.id]||''}<span>${t.label}</span></button>`;
  }).join('');
+ tablistWrap.append(tablist);
 
  // 3. Scrollable Tab Panels (padding lives on inner wrapper so hidden="until-found" leaves 0px strip)
  const bodyArea=document.createElement('div');
@@ -430,26 +478,28 @@ function organizeDetailDialog223(box,r){
  notePs.forEach(p=>{p.classList.add('dt223-play-note');pScore.inner.append(p);});
 
  if(!isWE){
-  const targets=[['SS',1000000],['SS+',1005000],['SSS',1007500],['SSS+',1009000]];
+  const targets=[['SS',1000000,'ss'],['SS+',1005000,'ssp'],['SSS',1007500,'sss'],['SSS+',1009000,'sssp']];
+  const played=r.score!==null&&Number.isFinite(Number(r.score));
+  const sc=played?Number(r.score):0;
+  let nextPicked=false;
   const tgtSec=document.createElement('section');
-  tgtSec.className='dt223-section';
-  tgtSec.innerHTML=`<h3 class="dt223-sec-title">目标分差</h3><div class="dt223-targets">${targets.map(([lbl,val])=>{
-   const played=r.score!==null&&Number.isFinite(Number(r.score));
-   const sc=played?Number(r.score):0;
-   const hit=played&&sc>=val;
-   const gapTxt=!played?'未游玩':hit?'已达成 ✓':'-'+(val-sc).toLocaleString();
-   const pct=played?Math.max(0,Math.min(100,((sc-975000)/(val-975000))*100)):0;
-   return `<div class="dt223-target-row${hit?' is-hit':''}">`
-    +`<span class="dt223-tgt-rank">${lbl}</span>`
-    +`<span class="dt223-tgt-score">${val.toLocaleString()}</span>`
-    +`<span class="dt223-tgt-bar"><i style="width:${hit?100:pct.toFixed(1)}%"></i></span>`
-    +`<b class="dt223-tgt-gap">${gapTxt}</b>`
-    +`</div>`;
-  }).join('')}</div>`;
+  tgtSec.className='dt223-section dt223-card';
+  tgtSec.innerHTML=`<div class="dt223-sec-head"><h3 class="dt223-sec-title">目标分差</h3><span class="dt223-sec-hint">${!played?'未游玩':sc>=1009000?'已达成全评级目标 ✓':'高亮为当前下一冲刺评级'}</span></div>`
+   +`<div class="dt223-rank-grid">${targets.map(([lbl,val,rkCls])=>{
+    const hit=played&&sc>=val;
+    const isNext=played&&!hit&&!nextPicked;
+    if(isNext)nextPicked=true;
+    const gapTxt=!played?'未游玩':hit?'已达成 ✓':'-'+(val-sc).toLocaleString();
+    return `<div class="dt223-rank-tile is-rk-${rkCls}${hit?' is-hit':''}${isNext?' is-next':''}" title="${lbl} 目标线 ${val.toLocaleString()}">`
+     +`<span class="dt223-rk-badge">${lbl}</span>`
+     +`<b class="dt223-rk-gap">${gapTxt}</b>`
+     +`<small class="dt223-rk-line">${val.toLocaleString()}</small>`
+     +`</div>`;
+   }).join('')}</div>`;
   pScore.inner.append(tgtSec);
  }
- if(tolSec){tolSec.classList.add('dt223-section','dt223-flat-insight');pScore.inner.append(tolSec);}
- if(sampleStatsSec){sampleStatsSec.classList.add('dt223-section','dt223-flat-insight');pScore.inner.append(sampleStatsSec);}
+ if(tolSec){tolSec.classList.add('dt223-section','dt223-card','dt223-flat-insight');pScore.inner.append(tolSec);}
+ if(sampleStatsSec){sampleStatsSec.classList.add('dt223-section','dt223-card','dt223-flat-insight');pScore.inner.append(sampleStatsSec);}
  if(actionsRow){
   actionsRow.classList.add('dt223-actions');
   actionsRow.removeAttribute('style');
@@ -483,7 +533,7 @@ function organizeDetailDialog223(box,r){
  ];
  const sumBreakdown=noteTypes.reduce((s,x)=>s+x.val,0);
  const noteSec=document.createElement('section');
- noteSec.className='dt223-section';
+ noteSec.className='dt223-section dt223-card';
  if(sumBreakdown>0){
   const denom=totalNotes>0?totalNotes:sumBreakdown;
   noteSec.innerHTML=`<div class="dt223-sec-head"><h3 class="dt223-sec-title">物量分布</h3><b class="dt223-total-notes">总物量 ${denom.toLocaleString()}</b></div>`
@@ -499,7 +549,7 @@ function organizeDetailDialog223(box,r){
  pChart.inner.append(noteSec);
 
  const chartKv=document.createElement('section');
- chartKv.className='dt223-section';
+ chartKv.className='dt223-section dt223-card';
  const chartFacts=[
   ['BPM',r.bpm||'—'],
   ['谱师',r.note_designer||r.designer||'未提供'],
@@ -534,7 +584,7 @@ function organizeDetailDialog223(box,r){
  // --- Panel 4: 情报与称号 (Flat KV + Story + Song Intel / Trophies) ---
  const pIntel=makePanel('intel');
  const metaSec=document.createElement('section');
- metaSec.className='dt223-section';
+ metaSec.className='dt223-section dt223-card';
  const metaPairs=[
   ['曲师',r.artist||'—'],
   ['收录版本',verText||'—'],
@@ -553,7 +603,7 @@ function organizeDetailDialog223(box,r){
  pIntel.inner.append(storySlot,intelSlot);
 
  bodyArea.append(pScore.panel,pChart.panel,...(pHistory?[pHistory.panel]:[]),pIntel.panel);
- shell.append(hero,tablist,bodyArea);
+ shell.append(sceneBackdrop,hero,tablistWrap,bodyArea);
  box.innerHTML='';
  box.append(shell);
 

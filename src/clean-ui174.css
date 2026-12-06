@@ -1191,7 +1191,7 @@ body[data-ui-style="clean"] #filterPanel.filterpanel223 .filterheading #closeFil
   color: var(--cu-accent-ink) !important;
   text-shadow: none !important;
 }
-body[data-ui-style="clean"] #filterPanel.filterpanel223 :is(.play-seg223, .op-mode-group .statechoices) label:not(:has(input:checked)) {
+body[data-ui-style="clean"] #filterPanel.filterpanel223 :is(.play-seg223, .del-seg223, .op-mode-group .statechoices) label:not(:has(input:checked)) {
   background: transparent !important;
   border-color: transparent !important;
   color: var(--cu-ink-2) !important;
@@ -1989,21 +1989,26 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"
   box-shadow: none !important;
 }
 
-/* v223: Clean UI parity for 4-Tab #detailDialog (100% opaque solid surface + tactile tabs) */
+/* v223: Clean UI parity for 4-Tab #detailDialog (100% opaque solid surface + crisp cards + accent tabs) */
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open] {
   --dt-bg: var(--cu-bg);
-  --dt-head-bg: var(--cu-surface);
+  --dt-stage-scrim: var(--cu-surface);
+  --dt-card-bg: var(--cu-surface);
+  --dt-card-bd: var(--cu-border);
   --dt-ink: var(--cu-ink);
   --dt-muted: var(--cu-ink-2);
   --dt-line: var(--cu-border);
   --dt-subtle: var(--cu-raised);
   --dt-accent: var(--cu-accent);
-  --dt-tab-track: var(--cu-raised);
-  --dt-tab-track-bd: var(--cu-border);
-  --dt-tab-idle-bg: var(--cu-surface);
+  --dt-accent-2: var(--cu-accent);
+  --dt-prism: var(--cu-accent);
+  --dt-dock-bg: var(--cu-raised);
+  --dt-tab-idle-bg: transparent;
   --dt-tab-idle-ink: var(--cu-ink-2);
   --dt-tab-active-bg: var(--cu-accent);
   --dt-tab-active-shadow: none;
+  --dt-scene-opacity: 0;
+  --dt-jacket-opacity: 0.14;
   padding: 0 !important;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 .dt223-hero-kpi .detailgrid > div {

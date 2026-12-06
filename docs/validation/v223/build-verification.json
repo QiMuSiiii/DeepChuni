@@ -4,8 +4,8 @@
     "version": "v223",
     "date": "2026-12-06",
     "baseline": "v222",
-    "appRevision": "bfc0deb348b1b40c",
-    "cssRevision": "b240e34bd93955c6",
+    "appRevision": "1f1267ac0205a2c1",
+    "cssRevision": "2ade9fa95b6748ca",
     "themeBootRevision": "2be3a493a3d6256a",
     "themeCssRevs": {
       "luminous": "58896066cecc225e",
@@ -16,7 +16,7 @@
       "star": "38191706af8436ff",
       "air": "f03dc6abffd91ae4",
       "origin": "d2ea7454150b615a",
-      "clean": "2355dca0d9f21725",
+      "clean": "d088591fc8cb49f7",
       "arcade": "7decc41b92edfb65",
       "mp": "2529c434615b02bb",
       "encyclopedia": "345c74294d6e9b25",
@@ -57,13 +57,13 @@
       "maps": "1e958d6696c0eadc",
       "jacket-index": "03a7f86f9d94a799"
     },
-    "interfaceRevision": "fc5bb186c0723d06"
+    "interfaceRevision": "1e09a10db81a22b9"
   },
-  "bytes": 55161540,
+  "bytes": 55184077,
   "runtimes": {
-    "worker/index.js": "e00da869c249718f525bcc33c513f04b65d79e31ae432dd0d14f2072497701e1",
-    "dist/server/index.js": "e00da869c249718f525bcc33c513f04b65d79e31ae432dd0d14f2072497701e1",
-    "deploy/standalone/app.mjs": "e00da869c249718f525bcc33c513f04b65d79e31ae432dd0d14f2072497701e1"
+    "worker/index.js": "8234e816420618255d893acd2a0ba9b2938cddba5331c1ee31c88193fe9699fb",
+    "dist/server/index.js": "8234e816420618255d893acd2a0ba9b2938cddba5331c1ee31c88193fe9699fb",
+    "deploy/standalone/app.mjs": "8234e816420618255d893acd2a0ba9b2938cddba5331c1ee31c88193fe9699fb"
   },
   "apiBuildMatches": true,
   "scriptRevisionMatches": true,
