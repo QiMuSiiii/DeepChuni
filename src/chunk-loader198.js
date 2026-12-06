@@ -244,7 +244,371 @@ window.openShowcaseSettings199=async function(...args){
  return window.DeepChuniInsights198?.openShowcaseSettings?.(...args);
 };
 
-// Single detail() wrapper that lazily loads encyclopedia + stories chunks on first song detail view
+// DeepChuni v223: Flat 4-Tab Song Detail Organizer (#detailDialog)
+// Zero card-in-card nesting, sticky compact Hero + inline Difficulty Switcher + CHUNITHM Note Color Bar + Unified 22-Edition Constant Track
+let dt223LastSongId=null;
+let dt223ActiveTab='score';
+
+function escDt223(v){
+ return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function organizeDetailDialog223(box,r){
+ if(!box||!r)return;
+ const dlg=document.getElementById('detailDialog');
+ if(dlg)dlg.classList.add('detail-dialog223');
+
+ const isWE=Number(r.level_index)===5;
+ const diffIdx=Number(r.level_index);
+ const DIFF_NAMES223=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA',"WORLD'S END"];
+ const DIFF_SHORT223=['BAS','ADV','EXP','MAS','ULT','WE'];
+ const DIFF_COLORS223=['#16a34a','#ea580c','#e11d48','#9333ea','#1e293b','#0284c7'];
+ const diffColor=DIFF_COLORS223[diffIdx]||'#6366f1';
+ const diffLabel=DIFF_NAMES223[diffIdx]||"WORLD'S END";
+ const officialConst=Number.isFinite(r.origConstant)?r.origConstant:r.constant;
+ const verText=(typeof catalog==='object'&&catalog?.versions?.find(v=>v.version===r.version)?.title)||r.version||(isWE?"WORLD'S END":'');
+ const genreText=r.genre?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(r.genre):r.genre):'';
+
+ // Harvest live DOM nodes so every existing event listener & ID stays 100% intact
+ const deletedBanner=box.querySelector('.deleted-detail-banner107');
+ const headWrap=box.querySelector('.detail-chart-head91');
+ const grid=box.querySelector('.detailgrid');
+ const lampImgs=[...box.querySelectorAll('img.markimg')];
+ const actionsRow=box.querySelector('.detail-actions');
+ const diffRecords=box.querySelector('.difficulty-records');
+ const editManualBtn=box.querySelector('#editManualChart');
+ const detailEditScoreWrap=box.querySelector('.detail-score-editor');
+ const detailEditBtn=box.querySelector('#detailEditScore');
+ const todoBtn=box.querySelector('#detailTodoBtn105');
+ const histBtn=box.querySelector('#chartHistory79');
+ const useInCalcBtn=box.querySelector('#useInCalculator');
+ const constHistSec=box.querySelector('#constantHistory143');
+ const constNote=box.querySelector('.constant-history-note');
+ const insightDetails=[...box.querySelectorAll('.insight-detail')];
+ const sampleStatsSec=box.querySelector('#detailSampleStats');
+ const tolSec=insightDetails.find(el=>el!==sampleStatsSec)||null;
+ const notePs=[...box.querySelectorAll(':scope > p.note')].filter(p=>p.textContent.trim());
+ const extraSpans=[...box.querySelectorAll('.detail-extra span')].map(s=>s.textContent.trim()).filter(Boolean);
+ const opStatusText=extraSpans[3]||'';
+ const songAliases=(typeof aliasIndex!=='undefined'&&aliasIndex?.get)?(aliasIndex.get(Number(r.id))||[]):[];
+
+ // Apply official CHUNITHM rank tone to .detailgrid cell 2
+ if(grid){
+  if(isWE)grid.classList.add('is-we-grid158');
+  const rankB=grid.children?.[1]?.querySelector('b');
+  if(rankB){
+   const rk=r.played&&typeof rankOf==='function'?String(rankOf(r)||'').toLowerCase():'';
+   rankB.classList.add('rank-tone158',rk?'rank-'+rk:'rank-none');
+  }
+ }
+
+ // Tighten primary action button labels
+ const lbBtn=actionsRow?.querySelector('#detailToLbBtn107');
+ if(lbBtn&&lbBtn.textContent.includes('查看该谱面排行榜'))lbBtn.textContent='谱面排行榜';
+
+ // Compact inline difficulty switcher pills
+ if(diffRecords){
+  const diffBtns=[...diffRecords.querySelectorAll(':scope > .btn')];
+  diffRecords.dataset.diffCount=String(diffBtns.length);
+  diffBtns.forEach(btn=>{
+   const keyAttr=btn.dataset.detailKey||'';
+   const di=Number(keyAttr.split(':')[1]);
+   const shortName=DIFF_SHORT223[di]||'DIFF';
+   btn.dataset.diffIdx=String(Number.isFinite(di)?di:3);
+   btn.innerHTML=btn.innerHTML
+    .replace(/\bBASIC\b/g,'BAS')
+    .replace(/\bADVANCED\b/g,'ADV')
+    .replace(/\bEXPERT\b/g,'EXP')
+    .replace(/\bMASTER\b/g,'MAS')
+    .replace(/\bULTIMA\b/g,'ULT')
+    .replace(/\bWORLD'S END\b/g,'WE')
+    .replace(/\balljusticecritical\b/gi,'AJC')
+    .replace(/\balljustice\b/gi,'AJ')
+    .replace(/\bfullcombo\b/gi,'FC')
+    .replace(/未取得分数\s*·\s*—/g,'未游玩')
+    .replace(/\s*·\s*—$/g,'');
+   btn.setAttribute('aria-label',`${shortName} 难度切换`);
+  });
+ }
+
+ // Determine active tab (keep active tab across same-song difficulty switches!)
+ const availTabs=isWE?['score','chart','intel']:['score','chart','history','intel'];
+ if(dt223LastSongId!==r.id){
+  dt223LastSongId=r.id;
+  dt223ActiveTab='score';
+ }else if(!availTabs.includes(dt223ActiveTab)){
+  dt223ActiveTab='score';
+ }
+
+ const shell=document.createElement('div');
+ shell.className='dt223-shell';
+ shell.style.setProperty('--dt-diff',diffColor);
+
+ // 1. Sticky Compact Hero
+ const hero=document.createElement('div');
+ hero.className='dt223-hero';
+ if(deletedBanner)hero.append(deletedBanner);
+
+ const heroTop=document.createElement('div');
+ heroTop.className='dt223-hero-top';
+ const jacketImg=headWrap?.querySelector('img.jacket')||document.createElement('img');
+ if(!jacketImg.src){
+  jacketImg.className='jacket detail-jacket91';
+  jacketImg.src=`/jacket/${Number(r.jacket||r.id)}?v=90`;
+  jacketImg.alt=`${r.title||''} 曲绘`;
+ }
+ jacketImg.width=68;jacketImg.height=68;
+ const jacketBox=document.createElement('div');
+ jacketBox.className='dt223-jacket-box';
+ jacketBox.append(jacketImg);
+
+ const heroMeta=document.createElement('div');
+ heroMeta.className='dt223-hero-meta';
+ const constBadgeText=isWE
+  ?`WE ${r.level||''}`.trim()
+  :`${diffLabel} ${r.level||''} · ${Number.isFinite(officialConst)?officialConst.toFixed(1):'未知'}`;
+ heroMeta.innerHTML=`<div class="dt223-hero-badges"><span class="dt223-diff-tag is-d${diffIdx}">${escDt223(constBadgeText)}</span><span class="dt223-hero-lamps"></span></div>`
+  +`<div class="dt223-hero-artist">${escDt223(r.artist||'—')}</div>`
+  +`<div class="dt223-hero-sub">${escDt223(verText)}${genreText?' · '+escDt223(genreText):''}</div>`;
+ const lampHost=heroMeta.querySelector('.dt223-hero-lamps');
+ lampImgs.forEach(img=>lampHost.append(img));
+ heroTop.append(jacketBox,heroMeta);
+ hero.append(heroTop);
+
+ if(grid){
+  const kpiWrap=document.createElement('div');
+  kpiWrap.className='dt223-hero-kpi';
+  kpiWrap.append(grid);
+  hero.append(kpiWrap);
+ }
+ if(diffRecords){
+  const diffHost=document.createElement('div');
+  diffHost.className='dt223-hero-diffs';
+  diffHost.append(diffRecords);
+  hero.append(diffHost);
+ }
+
+ // 2. Clean Underline 4-Tab Bar (modern-web-guidance: single-row flex, aria-selected ::after border, no aria-controls)
+ const tabDefs=[
+  {id:'score',label:'成绩与推分'},
+  {id:'chart',label:'谱面与物量'},
+  ...(!isWE?[{id:'history',label:'定数变迁'}]:[]),
+  {id:'intel',label:'情报与称号'}
+ ];
+ const tablist=document.createElement('div');
+ tablist.className='dt223-tabs';
+ tablist.setAttribute('role','tablist');
+ tablist.setAttribute('aria-label','谱面详情分区');
+ tablist.innerHTML=tabDefs.map(t=>{
+  const on=t.id===dt223ActiveTab;
+  return `<button type="button" class="dt223-tab" id="dt223Tab_${t.id}" role="tab" aria-selected="${on?'true':'false'}" tabindex="${on?'0':'-1'}" data-dt223-tab="${t.id}">${t.label}</button>`;
+ }).join('');
+
+ // 3. Scrollable Tab Panels (padding lives on inner wrapper so hidden="until-found" leaves 0px strip)
+ const bodyArea=document.createElement('div');
+ bodyArea.className='dt223-body';
+
+ const makePanel=(id)=>{
+  const panel=document.createElement('div');
+  panel.className='dt223-panel';
+  panel.id='dt223Panel_'+id;
+  panel.setAttribute('role','tabpanel');
+  panel.setAttribute('aria-labelledby','dt223Tab_'+id);
+  panel.dataset.dt223Panel=id;
+  if(id!==dt223ActiveTab)panel.hidden='until-found';
+  const inner=document.createElement('div');
+  inner.className='dt223-panel-inner';
+  panel.append(inner);
+  return {panel,inner};
+ };
+
+ // --- Panel 1: 成绩与推分 ---
+ const pScore=makePanel('score');
+ const fittedSlot=document.createElement('div');
+ fittedSlot.className='dt223-fitted-slot';
+ pScore.inner.append(fittedSlot);
+ notePs.forEach(p=>{p.classList.add('dt223-play-note');pScore.inner.append(p);});
+
+ if(!isWE){
+  const targets=[['SS',1000000],['SS+',1005000],['SSS',1007500],['SSS+',1009000]];
+  const tgtSec=document.createElement('section');
+  tgtSec.className='dt223-section';
+  tgtSec.innerHTML=`<h3 class="dt223-sec-title">目标分差</h3><div class="dt223-targets">${targets.map(([lbl,val])=>{
+   const played=r.score!==null&&Number.isFinite(Number(r.score));
+   const sc=played?Number(r.score):0;
+   const hit=played&&sc>=val;
+   const gapTxt=!played?'未游玩':hit?'已达成 ✓':'-'+(val-sc).toLocaleString();
+   const pct=played?Math.max(0,Math.min(100,((sc-975000)/(val-975000))*100)):0;
+   return `<div class="dt223-target-row${hit?' is-hit':''}">`
+    +`<span class="dt223-tgt-rank">${lbl}</span>`
+    +`<span class="dt223-tgt-score">${val.toLocaleString()}</span>`
+    +`<span class="dt223-tgt-bar"><i style="width:${hit?100:pct.toFixed(1)}%"></i></span>`
+    +`<b class="dt223-tgt-gap">${gapTxt}</b>`
+    +`</div>`;
+  }).join('')}</div>`;
+  pScore.inner.append(tgtSec);
+ }
+ if(tolSec){tolSec.classList.add('dt223-section','dt223-flat-insight');pScore.inner.append(tolSec);}
+ if(sampleStatsSec){sampleStatsSec.classList.add('dt223-section','dt223-flat-insight');pScore.inner.append(sampleStatsSec);}
+ if(actionsRow){
+  actionsRow.classList.add('dt223-actions');
+  actionsRow.removeAttribute('style');
+  pScore.inner.append(actionsRow);
+ }
+ const subActRow=document.createElement('div');
+ subActRow.className='dt223-subactions';
+ if(todoBtn)subActRow.append(todoBtn);
+ if(detailEditBtn)subActRow.append(detailEditBtn);
+ else if(editManualBtn)subActRow.append(editManualBtn);
+ if(histBtn)subActRow.append(histBtn);
+ if(subActRow.children.length)pScore.inner.append(subActRow);
+ // Keep legacy compat buttons hidden-attached if not already placed so existing ID hooks never break
+ const compatHold=document.createElement('div');
+ compatHold.hidden=true;
+ if(editManualBtn&&!editManualBtn.parentElement?.classList?.contains('dt223-subactions'))compatHold.append(editManualBtn);
+ if(useInCalcBtn)compatHold.append(useInCalcBtn);
+ if(detailEditScoreWrap&&detailEditBtn&&detailEditScoreWrap.contains(detailEditBtn)===false)detailEditScoreWrap.remove();
+ if(compatHold.children.length)pScore.inner.append(compatHold);
+
+ // --- Panel 2: 谱面与物量 ---
+ const pChart=makePanel('chart');
+ const notesRaw=r.notes;
+ const totalNotes=typeof notesRaw==='number'?notesRaw:Number(notesRaw?.total)||0;
+ const noteTypes=[
+  {key:'tap',label:'TAP',color:'#fb7185',val:Number(notesRaw?.tap)||0},
+  {key:'hold',label:'HOLD',color:'#f59e0b',val:Number(notesRaw?.hold)||0},
+  {key:'slide',label:'SLIDE',color:'#3b82f6',val:Number(notesRaw?.slide)||0},
+  {key:'air',label:'AIR',color:'#22c55e',val:Number(notesRaw?.air)||0},
+  {key:'flick',label:'FLICK',color:'#ec4899',val:Number(notesRaw?.flick)||0}
+ ];
+ const sumBreakdown=noteTypes.reduce((s,x)=>s+x.val,0);
+ const noteSec=document.createElement('section');
+ noteSec.className='dt223-section';
+ if(sumBreakdown>0){
+  const denom=totalNotes>0?totalNotes:sumBreakdown;
+  noteSec.innerHTML=`<div class="dt223-sec-head"><h3 class="dt223-sec-title">物量分布</h3><b class="dt223-total-notes">总物量 ${denom.toLocaleString()}</b></div>`
+   +`<div class="dt223-note-bar" aria-label="物量构成比例">${noteTypes.filter(n=>n.val>0).map(n=>`<span style="flex:${n.val} 0 0;background:${n.color}" title="${n.label} ${n.val.toLocaleString()} (${(n.val/denom*100).toFixed(1)}%)"></span>`).join('')}</div>`
+   +`<div class="dt223-note-list">${noteTypes.map(n=>{
+    const pct=denom>0?(n.val/denom*100).toFixed(1):'0.0';
+    return `<div class="dt223-note-item"><span class="dt223-note-dot" style="background:${n.color}"></span><span class="dt223-note-k">${n.label}</span><b class="dt223-note-v">${n.val.toLocaleString()}</b><small class="dt223-note-p">${pct}%</small></div>`;
+   }).join('')}</div>`;
+ }else{
+  noteSec.innerHTML=`<div class="dt223-sec-head"><h3 class="dt223-sec-title">谱面物量</h3><b class="dt223-total-notes">${totalNotes>0?totalNotes.toLocaleString():'未提供'}</b></div>`
+   +`<p class="dt223-muted-note">当前曲库仅提供该谱面的总物量统计。</p>`;
+ }
+ pChart.inner.append(noteSec);
+
+ const chartKv=document.createElement('section');
+ chartKv.className='dt223-section';
+ const chartFacts=[
+  ['BPM',r.bpm||'—'],
+  ['谱师',r.note_designer||r.designer||'未提供'],
+  ['官方定数',isWE?'不计定数':(Number.isFinite(officialConst)?officialConst.toFixed(1):'未知')],
+  ...(opStatusText?[['OP 归属',opStatusText]]:[])
+ ];
+ chartKv.innerHTML=`<h3 class="dt223-sec-title">谱面规格</h3><dl class="dt223-kv">${chartFacts.map(([k,v])=>`<div><dt>${escDt223(k)}</dt><dd>${escDt223(v)}</dd></div>`).join('')}</dl>`;
+ if(constNote)chartKv.append(constNote);
+ pChart.inner.append(chartKv);
+
+ const viewChartBtn=actionsRow?.querySelector('#detailViewChartBtn151');
+ if(viewChartBtn){
+  const viewerBox=document.createElement('div');
+  viewerBox.className='dt223-viewer-cta';
+  const mirrorBtn=document.createElement('button');
+  mirrorBtn.type='button';
+  mirrorBtn.className='btn gold dt223-open-chart-btn';
+  mirrorBtn.textContent=viewChartBtn.textContent||'查看高清谱面';
+  mirrorBtn.onclick=()=>viewChartBtn.click();
+  viewerBox.append(mirrorBtn);
+  pChart.inner.append(viewerBox);
+ }
+
+ // --- Panel 3: 定数变迁 (Unified All-22-Edition Track) ---
+ let pHistory=null;
+ if(!isWE){
+  pHistory=makePanel('history');
+  pHistory.inner.classList.add('dt223-history-slot');
+  if(constHistSec)pHistory.inner.append(constHistSec);
+ }
+
+ // --- Panel 4: 情报与称号 (Flat KV + Story + Song Intel / Trophies) ---
+ const pIntel=makePanel('intel');
+ const metaSec=document.createElement('section');
+ metaSec.className='dt223-section';
+ const metaPairs=[
+  ['曲师',r.artist||'—'],
+  ['收录版本',verText||'—'],
+  ['乐曲种类',genreText||'—'],
+  ['BPM',r.bpm||'—'],
+  ['谱师',r.note_designer||r.designer||'未提供'],
+  ...(songAliases.length?[['常用别名',songAliases.slice(0,12).join(' · ')]]:[])
+ ];
+ metaSec.innerHTML=`<h3 class="dt223-sec-title">乐曲档案</h3><dl class="dt223-kv">${metaPairs.map(([k,v])=>`<div><dt>${escDt223(k)}</dt><dd>${escDt223(v)}</dd></div>`).join('')}</dl>`;
+ pIntel.inner.append(metaSec);
+
+ const storySlot=document.createElement('div');
+ storySlot.className='dt223-story-slot';
+ const intelSlot=document.createElement('div');
+ intelSlot.className='dt223-intel-slot';
+ pIntel.inner.append(storySlot,intelSlot);
+
+ bodyArea.append(pScore.panel,pChart.panel,...(pHistory?[pHistory.panel]:[]),pIntel.panel);
+ shell.append(hero,tablist,bodyArea);
+ box.innerHTML='';
+ box.append(shell);
+
+ // Tab selection controller (click + keyboard arrows + beforematch find-in-page sync)
+ const tabBtns=[...tablist.querySelectorAll('[role="tab"]')];
+ const panels=[...bodyArea.querySelectorAll('[role="tabpanel"]')];
+ const selectTab=(nextId,moveFocus=false)=>{
+  if(!availTabs.includes(nextId))return;
+  dt223ActiveTab=nextId;
+  tabBtns.forEach(btn=>{
+   const on=btn.dataset.dt223Tab===nextId;
+   btn.setAttribute('aria-selected',on?'true':'false');
+   btn.tabIndex=on?0:-1;
+   if(on&&moveFocus)btn.focus();
+   if(on)try{btn.scrollIntoView({block:'nearest',inline:'nearest'});}catch{}
+  });
+  panels.forEach(p=>{
+   const on=p.dataset.dt223Panel===nextId;
+   if(on)p.hidden=false;
+   else p.hidden='until-found';
+  });
+  bodyArea.scrollTop=0;
+  if(nextId==='history'){
+   const chSec=bodyArea.querySelector('#constantHistory143');
+   if(chSec&&typeof window.alignConstantHistoryScroll143==='function'){
+    window.alignConstantHistoryScroll143(chSec);
+   }else if(!chSec&&typeof window.mountConstantHistoryChart143==='function'){
+    window.mountConstantHistoryChart143(box,r);
+   }
+  }
+ };
+
+ tabBtns.forEach((btn,idx)=>{
+  btn.addEventListener('click',()=>selectTab(btn.dataset.dt223Tab,false));
+  btn.addEventListener('keydown',e=>{
+   let targetIdx=-1;
+   if(e.key==='ArrowRight')targetIdx=(idx+1)%tabBtns.length;
+   else if(e.key==='ArrowLeft')targetIdx=(idx-1+tabBtns.length)%tabBtns.length;
+   else if(e.key==='Home')targetIdx=0;
+   else if(e.key==='End')targetIdx=tabBtns.length-1;
+   if(targetIdx>=0){
+    e.preventDefault();
+    selectTab(tabBtns[targetIdx].dataset.dt223Tab,true);
+   }
+  });
+ });
+ panels.forEach(p=>{
+  p.addEventListener('beforematch',()=>{
+   if(p.dataset.dt223Panel)selectTab(p.dataset.dt223Panel,false);
+  });
+ });
+}
+window.organizeDetailDialog223=organizeDetailDialog223;
+
+// Single detail() wrapper that organizes v223 4-tab layout & lazily loads encyclopedia + stories chunks
 if(typeof detail==='function'){
  const detailBefore198=detail;
  detail=function(r){
@@ -254,6 +618,8 @@ if(typeof detail==='function'){
    const ticket=String(r.id)+':'+String(r.level_index);
    const dlg=document.getElementById('detailDialog');
    if(dlg)dlg.dataset.detailTicket198=ticket;
+   const boxNow=document.getElementById('detailBody');
+   if(boxNow)organizeDetailDialog223(boxNow,r);
    const runEncyc=()=>{
     const box=document.getElementById('detailBody');
     if(box&&dlg?.open&&dlg.dataset.detailTicket198===ticket&&typeof window.compactDetailDialog158==='function'){

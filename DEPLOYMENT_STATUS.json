@@ -1,13 +1,35 @@
 {
-  "version": "v222",
+  "version": "v223",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "10a0263b-e9fb-4129-9087-fba8c9a500a5",
-  "previous_provider_version_id": "0a15bda3-4848-425f-861e-63dd174bd1d3",
+  "provider_version_id": "15b58a95-e16e-4cac-ad24-bfbf19e629f7",
+  "previous_provider_version_id": "10a0263b-e9fb-4129-9087-fba8c9a500a5",
+  "featureUpdate223": {
+    "r2CatalogHotLoader": true,
+    "r2CatalogPrefix": "catalog-data/",
+    "r2CatalogManifestRevision": "aeb628d8dd4017a9",
+    "r2CatalogDatasets": 16,
+    "r2CatalogReloadEndpoints": [
+      "/api/admin/console/catalog/r2",
+      "/api/admin/console/catalog/reload"
+    ],
+    "qqBotCgDeletedSongs": true,
+    "qqBotWhatSongNaturalCommand": "xxxx是什么歌",
+    "collapsibleFilterPanel4Folds": true,
+    "songDetailModal4TabsOpaqueSheet": true,
+    "unified22EditionConstantHistoryTrack": true,
+    "adminTrafficStaticAssetLegendAndToggle": true,
+    "adminQqPersistentGroupCommandRenderAnalytics": true,
+    "dualLineDeployCloudflareAndGithub": true,
+    "runtimeSha256": "e00da869c249718f525bcc33c513f04b65d79e31ae432dd0d14f2072497701e1",
+    "rollbackVersionId": "10a0263b-e9fb-4129-9087-fba8c9a500a5",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v223/online-check.json"
+  },
   "featureUpdate222": {
     "lxnsDualRowFcAndFchFilters": true,
     "smartPaginationPageSizeAllAndDirectJump": true,

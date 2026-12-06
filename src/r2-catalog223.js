@@ -1,0 +1,233 @@
+// DeepChuni v223 · R2-First Music Catalog, Intel, Aliases, Trophies & Chart Index Hot-Loader.
+// Allows updating songs, constants, region splits, song intel, aliases, trophies, jackets & chart indexes
+// solely by uploading to Cloudflare R2 (`catalog-data/*`), with zero Worker redeploys and zero D1 edits.
+
+const R2_CATALOG_PREFIX223='catalog-data/';
+const R2_CATALOG_MANIFEST_KEY223='catalog-data/manifest.json';
+const R2_CATALOG_TTL_MS223=300_000; // Check tiny manifest at most once every 5 minutes per isolate
+
+const R2_CATALOG_STATE223={
+ checkedAt:0,
+ manifestRev:'',
+ manifestUpdatedAt:null,
+ loadedHashes:{},
+ jackets:{},
+ runtimeAssets:new Map(),
+ appliedFiles:[],
+ lastError:'',
+ inflight:null
+};
+function getR2CatalogState223(){
+ return R2_CATALOG_STATE223;
+}
+
+async function readR2JsonAuto223(bucket,key){
+ const obj=await bucket.get(key);
+ if(!obj)return null;
+ const rawBuf=typeof obj.arrayBuffer==='function'?await obj.arrayBuffer():await new Response(obj.body).arrayBuffer();
+ const u8=new Uint8Array(rawBuf);
+ if(!u8.byteLength)return null;
+ // Auto-detect gzip (0x1f 0x8b) so BOTH .json.gz and plain .json uploads to R2 work transparently!
+ if(u8.byteLength>=2&&u8[0]===0x1f&&u8[1]===0x8b){
+  const stream=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(stream).json();
+ }
+ return JSON.parse(new TextDecoder().decode(u8));
+}
+
+function invalidateDerivedCatalogCaches223(){
+ try{if(typeof regionalCatalogs!=='undefined'&&regionalCatalogs?.clear)regionalCatalogs.clear();}catch{}
+ try{if(typeof caches!=='undefined'&&caches?.clear)caches.clear();}catch{}
+ try{if(typeof serializedEtagCache139!=='undefined'&&serializedEtagCache139?.clear)serializedEtagCache139.clear();}catch{}
+ try{if(typeof constantHistoryByEpoch182!=='undefined'&&constantHistoryByEpoch182?.clear)constantHistoryByEpoch182.clear();}catch{}
+ try{if(typeof constantHistoryPromises182!=='undefined'&&constantHistoryPromises182?.clear)constantHistoryPromises182.clear();}catch{}
+ try{if(typeof songAliasesCache132!=='undefined')songAliasesCache132=null;}catch{}
+ try{if(typeof segaFirstJackets!=='undefined'&&typeof JACKET_INDEX==='object'&&Array.isArray(JACKET_INDEX?.segaFirst)){segaFirstJackets.clear();for(const id of JACKET_INDEX.segaFirst)segaFirstJackets.add(id);}}catch{}
+}
+
+function setR2RuntimeJson223(state,assetName,obj,rev){
+ const text=typeof obj==='string'?obj:JSON.stringify(obj);
+ state.runtimeAssets.set(assetName,{
+  bytes:new TextEncoder().encode(text),
+  type:'application/json; charset=utf-8',
+  rev:String(rev||state.manifestRev||'r2')
+ });
+}
+
+function applyR2Dataset223(state,id,data,rev){
+ if(!data||typeof data!=='object')return false;
+ switch(id){
+  case 'catalog-24000':
+   if(!Array.isArray(data.songs)||!data.songs.length)return false;
+   CATALOG=data;return true;
+  case 'deleted-songs-jp':
+   if(!Array.isArray(data.songs))return false;
+   DELETED_SONGS_JP=data;return true;
+  case 'region-availability164':
+   if(!Array.isArray(data.intlActiveIds))return false;
+   REGION_AVAILABILITY164=data;return true;
+  case 'history-snapshots':
+   if(!Object.keys(data).length)return false;
+   HISTORY_SNAPSHOTS=data;return true;
+  case 'aliases':
+   if(!Array.isArray(data.aliases)&&typeof data!=='object')return false;
+   BUILTIN_ALIASES=data;return true;
+  case 'pinyin':
+   PINYIN=data;return true;
+  case 'jacket-index':
+   if(typeof data.files!=='object')return false;
+   JACKET_INDEX=data;return true;
+  case 'courses':
+   COURSES_DATA=data;return true;
+  case 'maps':
+   MAPS_DATA=data;return true;
+  case 'profile-trophies':
+   PROFILE_TROPHIES=data;return true;
+  case 'trophy-catalog109':
+   OWNED_TROPHY_CATALOG109=data;return true;
+  case 'song-intel158':
+   if(data.index)setR2RuntimeJson223(state,'song-intel-index158',data.index,rev);
+   if(data.chunks&&typeof data.chunks==='object'){
+    for(const [ck,cv] of Object.entries(data.chunks))setR2RuntimeJson223(state,'song-intel-chunk158-'+ck,cv,rev);
+   }
+   return true;
+  case 'sdvxin-charts151':
+   setR2RuntimeJson223(state,'sdvxin-charts151',data,rev);return true;
+  case 'chartle-slices151':
+   setR2RuntimeJson223(state,'chartle-slices151',data,rev);return true;
+  case 'chartle-crops151':
+   setR2RuntimeJson223(state,'chartle-crops151',data,rev);return true;
+  case 'trophy-guide158':
+   setR2RuntimeJson223(state,'trophy-guide158',data,rev);return true;
+  default:
+   return false;
+ }
+}
+
+export async function ensureLiveCatalogData223(env,opts={}){
+ const bucket=env?.SOCIAL_IMAGES;
+ if(!bucket||typeof bucket.get!=='function')return {ok:false,skipped:true};
+ const state=getR2CatalogState223();
+ const now=Date.now();
+ const force=Boolean(opts?.force);
+ if(!force&&state.checkedAt&&now-state.checkedAt<R2_CATALOG_TTL_MS223){
+  return {ok:true,cached:true,rev:state.manifestRev,applied:state.appliedFiles.length};
+ }
+ if(state.inflight)return state.inflight;
+ state.inflight=(async()=>{
+  try{
+   const manifest=await readR2JsonAuto223(bucket,R2_CATALOG_MANIFEST_KEY223);
+   state.checkedAt=Date.now();
+   if(!manifest||typeof manifest!=='object'||typeof manifest.files!=='object'){
+    return {ok:true,present:false,rev:state.manifestRev};
+   }
+   const nextRev=String(manifest.revision||manifest.updatedAt||'').slice(0,32);
+   state.manifestUpdatedAt=manifest.updatedAt||null;
+   if(manifest.jackets&&typeof manifest.jackets==='object')state.jackets=manifest.jackets;
+   if(!force&&nextRev&&nextRev===state.manifestRev){
+    return {ok:true,unchanged:true,rev:state.manifestRev};
+   }
+   const bundledHashes=(typeof BUILD_INFO==='object'&&BUILD_INFO?.catalogDataHashes)?BUILD_INFO.catalogDataHashes:{};
+   const changedEntries=[];
+   for(const [id,meta] of Object.entries(manifest.files)){
+    if(!meta||!meta.key)continue;
+    const targetSha=String(meta.sha256||'');
+    const curSha=state.loadedHashes[id]||bundledHashes[id]||'';
+    if(force||!targetSha||targetSha!==curSha){
+     changedEntries.push([id,meta]);
+    }
+   }
+   let appliedCount=0;
+   const appliedNow=[];
+   if(changedEntries.length){
+    const results=await Promise.allSettled(changedEntries.map(async([id,meta])=>{
+     const key=String(meta.key).startsWith(R2_CATALOG_PREFIX223)?String(meta.key):(R2_CATALOG_PREFIX223+String(meta.key));
+     const data=await readR2JsonAuto223(bucket,key);
+     if(!data)return null;
+     const ok=applyR2Dataset223(state,id,data,meta.sha256||nextRev);
+     if(ok){
+      state.loadedHashes[id]=String(meta.sha256||nextRev||'r2');
+      return id;
+     }
+     return null;
+    }));
+    for(const r of results){
+     if(r.status==='fulfilled'&&r.value){appliedCount++;appliedNow.push(r.value);}
+    }
+   }
+   if(appliedCount>0){
+    state.manifestRev=nextRev||('r2-'+Date.now());
+    state.appliedFiles=[...new Set([...state.appliedFiles,...appliedNow])];
+    invalidateDerivedCatalogCaches223();
+   }else if(nextRev&&!state.manifestRev){
+    state.manifestRev=nextRev;
+   }
+   state.lastError='';
+   return {ok:true,rev:state.manifestRev,checked:Object.keys(manifest.files).length,applied:appliedCount,appliedNow};
+  }catch(err){
+   state.checkedAt=Date.now();
+   state.lastError=String(err?.message||'r2 catalog read failed').slice(0,120);
+   return {ok:false,error:state.lastError};
+  }finally{
+   state.inflight=null;
+  }
+ })();
+ return state.inflight;
+}
+
+export function r2CatalogRev223(){
+ return getR2CatalogState223().manifestRev||'';
+}
+
+export function getR2RuntimeAsset223(assetName){
+ return getR2CatalogState223().runtimeAssets.get(assetName)||null;
+}
+
+export function getR2JacketOverride223(id){
+ const j=getR2CatalogState223().jackets;
+ if(!j||typeof j!=='object')return null;
+ const key=j[String(id)];
+ return typeof key==='string'&&key?key:null;
+}
+
+export async function getR2CatalogStatus223(env){
+ const state=getR2CatalogState223();
+ let manifest=null;
+ if(env?.SOCIAL_IMAGES&&typeof env.SOCIAL_IMAGES.get==='function'){
+  manifest=await readR2JsonAuto223(env.SOCIAL_IMAGES,R2_CATALOG_MANIFEST_KEY223).catch(()=>null);
+ }
+ const revision=manifest?.revision||state.manifestRev||'';
+ const fileCount=manifest?.files?Object.keys(manifest.files).length:0;
+ const manifestPresent=Boolean(manifest&&fileCount>0);
+ return {
+  source:manifestPresent?'r2':'builtin',
+  revision:revision||'builtin',
+  datasetCount:fileCount||16,
+  loadedDatasets:Array.isArray(state.appliedFiles)?state.appliedFiles:[],
+  lastCheckedAt:state.checkedAt||null,
+  prefix:R2_CATALOG_PREFIX223,
+  manifestKey:R2_CATALOG_MANIFEST_KEY223,
+  manifestPresent,
+  manifestRevision:revision,
+  manifestUpdatedAt:manifest?.updatedAt||state.manifestUpdatedAt||null,
+  fileCount,
+  files:manifest?.files||{},
+  isolateLoadedCount:Object.keys(state.loadedHashes).length,
+  isolateAppliedFiles:state.appliedFiles,
+  checkedAt:state.checkedAt||null,
+  lastError:state.lastError||''
+ };
+}
+
+export async function adminReloadR2Catalog223(env){
+ const res=await ensureLiveCatalogData223(env,{force:true});
+ const status=await getR2CatalogStatus223(env);
+ return {
+  ok:Boolean(res?.ok),
+  revision:status.revision,
+  source:status.source,
+  changed:Array.isArray(res?.appliedFiles)?res.appliedFiles:status.loadedDatasets,
+  reload:res,
+  status
+ };
+}

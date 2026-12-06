@@ -103,11 +103,10 @@ async function get(path) {
   const wv = (await get('/api/chart/constant-history?songId=982&difficulty=3')).body;
   const htmlUnified = ctx.window.renderConstantHistoryMarkup143(wv);
   assert.ok(htmlUnified.includes('谱面定数变迁'));
-  assert.ok(htmlUnified.includes('ch216-milestones') && htmlUnified.includes('ch216-tabs'));
-  assert.ok(htmlUnified.includes('新框') && htmlUnified.includes('NEW–MATE') && htmlUnified.includes('旧框') && htmlUnified.includes('ORI–PL') && htmlUnified.includes('全22代') && htmlUnified.includes('速查'));
-  assert.equal((htmlUnified.match(/<svg\b/g) || []).length, 2, 'Must render separate New Era (10) & Old Era (12) SVGs');
-  assert.equal((htmlUnified.match(/class="ch143-ver-medal\b/g) || []).length, 22, 'Combined era SVGs must contain all 22 version medals');
-  assert.equal((htmlUnified.match(/class="ch216-cell\s/g) || []).length, 22, 'Compact matrix must contain all 22 version cells');
+  assert.ok(htmlUnified.includes('ch216-milestones') && !htmlUnified.includes('ch216-tabs'), 'v223 unified bar must remove old 3-mode tabs');
+  assert.ok(htmlUnified.includes('全 22 代定数轨迹') && htmlUnified.includes('ch223-era-divider') && htmlUnified.includes('ch223-line-shift'));
+  assert.equal((htmlUnified.match(/<svg\b/g) || []).length, 1, 'v223 must render ALL 22 editions in ONE single unified SVG');
+  assert.equal((htmlUnified.match(/class="ch143-ver-medal\b/g) || []).length, 22, 'Unified SVG must contain all 22 version medals');
   assert.ok(htmlUnified.includes('ch143-line'));
   assert.ok(htmlUnified.includes('日服最新') && htmlUnified.includes('国服现行'));
   assert.ok(!htmlUnified.includes('NaN') && !htmlUnified.includes('undefined'));

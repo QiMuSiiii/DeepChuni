@@ -27,8 +27,8 @@ html:root body:not(#_):not(#__):not(#___):not(#____) dialog > .dialoghead > :is(
   overflow-wrap: normal !important;
 }
 
-/* --- 2. Compact #detailDialog Layout (High Information Density on 390px & 1440px) --- */
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog[open] {
+/* --- 2. Compact #detailDialog Layout (Legacy pre-v223 fallback; v223 uses .detail-dialog223) --- */
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223)[open] {
   width: min(760px, calc(100% - 20px)) !important;
   max-width: min(760px, calc(100% - 20px)) !important;
   max-height: min(89dvh, 840px) !important;
@@ -42,7 +42,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog[open] {
   overflow: hidden !important;
   overscroll-behavior: contain;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dialoghead {
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223) > .dialoghead {
   position: static !important;
   flex-shrink: 0 !important;
   padding: 10px 14px !important;
@@ -50,7 +50,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dial
   border-bottom: 1px solid var(--ds-border-2) !important;
   background: var(--ds-l2-bg) !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dialoghead h2#detailTitle {
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223) > .dialoghead h2#detailTitle {
   font-size: 16px !important;
   font-weight: 800 !important;
   line-height: 1.28 !important;
@@ -61,7 +61,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dial
   line-clamp: 2;
   overflow: clip;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dialoghead > .close {
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223) > .dialoghead > .close {
   height: 30px !important;
   min-height: 30px !important;
   padding: 0 11px !important;
@@ -73,11 +73,11 @@ html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dial
   font-weight: 650 !important;
   line-height: 1 !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dialoghead > .close:hover {
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223) > .dialoghead > .close:hover {
   border-color: var(--ds-accent) !important;
   color: var(--ds-accent) !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > #detailBody {
+html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223) > #detailBody {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
@@ -634,18 +634,18 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .intel-related-trophies160 
 }
 
 @media (max-width: 560px) {
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog[open] {
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223)[open] {
     width: calc(100% - 14px) !important;
     max-width: calc(100% - 14px) !important;
     max-height: 91dvh !important;
   }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dialoghead {
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223) > .dialoghead {
     padding: 9px 12px !important;
   }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > .dialoghead h2#detailTitle {
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223) > .dialoghead h2#detailTitle {
     font-size: 15px !important;
   }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog > #detailBody {
+  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223) > #detailBody {
     padding: 9px 11px 12px !important;
     gap: 7px;
   }

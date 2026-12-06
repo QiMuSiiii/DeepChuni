@@ -996,7 +996,8 @@ async function qq152BrowserSongOverview(data,region,version,resolvedTheme){
   ctx.font=shareCanvasFont108(titleSize,900);
  }
  qq152StrokeFillText(ctx,song.title||'',rightX,96,rightW,titleSize,inkMain,inkHalo,900,5,'left');
- qq152StrokeFillText(ctx,song.artist||'—',rightX,144,rightW,25,isDark?'#e2e8f0':'#1e222d',inkHalo,800,3.5,'left');
+ const artistLine223=(song.deleted||spec.isDeletedSong)?`[已删除曲] · ${song.artist||'—'}`:(song.artist||'—');
+ qq152StrokeFillText(ctx,artistLine223,rightX,144,rightW,25,isDark?'#e2e8f0':'#1e222d',inkHalo,800,3.5,'left');
 
  // 3 Version Constant Column Centers + 6 Note Column Centers
  const colVerX=[rightX+168,rightX+260,rightX+358];

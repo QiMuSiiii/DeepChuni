@@ -39,9 +39,50 @@ isPersonalScope=function(f){return basePersonalScope(f)&&!$('#minConstant')?.val
 function renderHealth(){if(!catalog||!current)return;const m=catalog.meta||{},c=current.meta||{};const source={live:'在线曲库',memory:'缓存曲库',stale:'过期缓存',snapshot:'内置快照'}[m.source]||'曲库';const unknown=rows.filter(r=>r.played&&r.score===null).length;$('#dataHealth').innerHTML=`<span><b>${esc(c.provider||'落雪 LXNS')}</b> · ${esc(m.region||'国服')} · 数据版本 ${esc(m.version||'未提供')} · ${source} · 曲库读取 ${m.retrievedAt?safeDate(m.retrievedAt):(m.packagedAt||'未提供')}</span><span>${demo?'演示数据，非真实玩家':`读取 ${safeDate(c.readAt||new Date(current.time).toISOString())} · 源站上传 ${safeDate(c.playerUploadedAt||current.player.upload_time)}`}</span><span>${current.scores.length} 条最佳记录 · ${unknown} 条分数未知${unknown?'，OP仅为已知下限':''}${m.versionMismatch?' · ⚠ 快照版本与请求版本不同':''}</span>${(c.warnings||[]).filter(w=>!w.startsWith('最近游玩')).map(w=>`<span class="data-warning">${esc(w)}</span>`).join('')}`;if($('.online'))$('.online').textContent=m.source==='live'||m.source==='memory'?'LXNS · 在线数据':'LXNS · 快照模式';}
 function renderTrophies(){const root=$('#trophyProgress');if(!root)return;if(!trophyData.length){root.innerHTML='<p class="note">称号资料暂时无法读取，请稍后重试。</p>';return;}root.innerHTML=['Legend','Tribute','Spirit'].map(tier=>{const trophy=trophyData.find(t=>t.name===tier+' of '+trophyVersionName);if(!trophy)return '';const p=trophyProgress(trophy,rows);return `<article class="trophy-card"><img src="/game-art/trophy/${Number(trophy.id)||0}" alt="${esc(trophy.name)}" loading="lazy"><b>${esc(tier.toUpperCase())}</b><span>${p.complete} / ${p.total} 条件谱面</span><div class="mini-track"><i style="width:${p.total?p.complete/p.total*100:0}%"></i></div><button class="textbtn" data-trophy="${trophy.id}">${p.achieved?'记录已满足要求':'查看未完成 '+p.missing.length+' 首谱面'}</button></article>`;}).join('');$$('[data-trophy]').forEach(el=>el.onclick=()=>{const t=trophyData.find(t=>String(t.id)===el.dataset.trophy);goalKeys=new Set(trophyProgress(t,rows).missing.map(key));reset(false);goto('all');});}
 function renderMatrix(){const dimension=$('#categoryBy').value,groups=new Map();for(const r of structural()){const value=String(dimension==='diff'?r.level_index:dimension==='version'?r.version:dimension==='genre'?(typeof normalizeGenreKey108==='function'?normalizeGenreKey108(r.genre):r.genre):dimension==='status'?(r.played?'played':'unplayed'):r.level);if(!groups.has(value))groups.set(value,[]);groups.get(value).push(r);}const entries=[...groups].sort(([a],[b])=>dimension==='level'?parseFloat(b)-parseFloat(a):dimension==='genre'&&typeof genreOrderIndex108==='function'?genreOrderIndex108(a)-genreOrderIndex108(b):a.localeCompare(b));$('#categoryCards').innerHTML=`<div class="table-scroll"><table class="record-table"><thead><tr><th>分类</th><th>谱面</th><th>已游玩</th><th>SSS+</th><th>SSS以上</th><th>AJ以上</th><th>FC以上</th><th>分类OP</th><th>缺口</th></tr></thead><tbody>${entries.map(([v,g])=>{const s=calculateProgress(g),label=dimension==='diff'?DIFF[v]:dimension==='version'?versionLabel(catalog.versions.find(x=>String(x.version)===v)):dimension==='genre'?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(v):v):dimension==='status'?(v==='played'?'已游玩':'未游玩'):v;return `<tr><td><button class="textbtn" data-matrix="${esc(v)}">${esc(label)}</button></td><td>${s.n}</td><td>${s.played}</td><td>${s.counts.sssp}</td><td>${s.counts.sssp+s.counts.sss}</td><td>${s.ac}</td><td>${s.cc}</td><td>${s.missing?'≥':''}${fixed(s.pct)}%</td><td>未FC ${s.n-s.cc} / 未AJ ${s.n-s.ac}</td></tr>`;}).join('')}</tbody></table></div>`;$$('[data-matrix]').forEach(e=>e.onclick=()=>{const v=e.dataset.matrix;if(dimension==='status')$(`[name="playStatus"][value="${v}"]`).checked=true;else $$(`[data-group="${dimension}"]`).forEach(i=>i.checked=i.value===v);goto('all');});}
+function updateFilterFoldSummaries223(){
+ const syncGroup=(group,foldId,sumId,fallback)=>{
+  const sumEl=$('#'+sumId),foldEl=$('#'+foldId);
+  if(!sumEl)return;
+  const checked=$$(`[data-group="${group}"]:checked`);
+  if(!checked.length){
+   sumEl.textContent=fallback;
+   sumEl.classList.remove('is-active223');
+   if(foldEl)foldEl.classList.remove('has-active223');
+   return;
+  }
+  const labels=checked.map(i=>String(i.dataset.chipLabel||i.parentElement?.textContent||'').trim()).filter(Boolean);
+  sumEl.textContent=labels.length<=3?labels.join(' · '):`${labels.slice(0,2).join(' · ')} 等${labels.length}项`;
+  sumEl.classList.add('is-active223');
+  if(foldEl)foldEl.classList.add('has-active223');
+ };
+ const hitPill223=$('#filterHeadCount223');
+ if(hitPill223&&typeof list!=='undefined'&&Array.isArray(list))hitPill223.textContent=list.length.toLocaleString()+' 谱';
+ syncGroup('level','foldLevel223','foldSummaryLevel223','全部');
+ syncGroup('version','foldVersion223','foldSummaryVersion223','全部');
+ syncGroup('genre','foldGenre223','foldSummaryGenre223','全部');
+ const exSum=$('#foldSummaryExtra223'),exFold=$('#foldExtra223');
+ if(exSum){
+  const parts=[];
+  const minC=$('#minConstant')?.value,maxC=$('#maxConstant')?.value;
+  if(minC||maxC)parts.push(`定数 ${minC||'1'}–${maxC||'17'}`);
+  const rk=$('#rankFilter');
+  if(rk?.value&&rk.value!=='0')parts.push(rk.selectedOptions?.[0]?.text?.replace(/\s*及以上$/,'+')||rk.value);
+  const minS=$('#minScore')?.value,maxS=$('#maxScore')?.value;
+  if(minS||maxS)parts.push('分数区间');
+  const minO=$('#minOp')?.value,maxO=$('#maxOp')?.value;
+  if(minO||maxO)parts.push(`OP ${minO||'0'}%–${maxO||'100'}%`);
+  if($('#opInversionOnly146')?.checked)parts.push('OP 倒挂');
+  if($('#comboFilter')?.value)parts.push($('#comboFilter').selectedOptions?.[0]?.text||'标记');
+  if($('#fullChainOnly127')?.checked)parts.push('FULL CHAIN');
+  exSum.textContent=parts.length?(parts.length<=2?parts.join(' · '):`${parts[0]} 等${parts.length}项`):'不限';
+  exSum.classList.toggle('is-active223',parts.length>0);
+  if(exFold)exFold.classList.toggle('has-active223',parts.length>0);
+ }
+}
 function renderFilterActions(){
- for(const group of ['level','diff','version','genre']){const container=$('#'+({level:'levelFilters',diff:'diffFilters',version:'versionFilters',genre:'genreFilters'}[group]));if(!container?.parentElement.querySelector('[data-group-tools]')){const box=document.createElement('div');box.dataset.groupTools=group;box.className='group-tools';box.innerHTML=`<button class="textbtn" data-all="${group}">全选</button><button class="textbtn" data-invert="${group}">反选</button>`;container.parentElement.append(box);}}
+ for(const group of ['level','diff','version','genre']){const container=$('#'+({level:'levelFilters',diff:'diffFilters',version:'versionFilters',genre:'genreFilters'}[group]));const host=container?.closest('.filtergroup,.filter-fold223')||container?.parentElement;if(container&&!host?.querySelector(`[data-group-tools="${group}"]`)){const box=document.createElement('div');box.dataset.groupTools=group;box.className='group-tools';box.innerHTML=`<button class="textbtn" data-all="${group}">全选</button><button class="textbtn" data-invert="${group}">反选</button>`;container.parentElement.append(box);}}
  $$('[data-all]').forEach(e=>e.onclick=()=>{$$(`[data-group="${e.dataset.all}"]`).forEach(i=>i.checked=true);goalKeys=null;render();});$$('[data-invert]').forEach(e=>e.onclick=()=>{$$(`[data-group="${e.dataset.invert}"]`).forEach(i=>i.checked=!i.checked);goalKeys=null;render();});
+ updateFilterFoldSummaries223();
  let chips=$('#conditionChips');if(!chips){chips=document.createElement('div');chips.id='conditionChips';chips.className='selected';$('#filterSummary').before(chips);}
  const selectedInputs=$$('[data-group]:checked');chips.innerHTML=selectedInputs.map((i,n)=>`<button class="condition-chip" data-remove-condition="${n}">${esc(i.dataset.chipLabel||i.parentElement.textContent)} ×</button>`).join('')+(goalKeys?'<button class="condition-chip" id="clearGoal">移除称号目标 ×</button>':'');const extras=[];for(const [id,label]of Object.entries({minConstant:'定数 ≥',maxConstant:'定数 ≤',rankFilter:'最低评级',comboFilter:'达成标记',minScore:'分数 ≥',maxScore:'分数 ≤',minOp:'OP% ≥',maxOp:'OP% ≤',searchInput:'搜索'})){const el=$('#'+id);if(el.value&&el.value!=='0')extras.push(`<button class="condition-chip" data-remove-extra="${id}">${esc(label)} ${esc(el.selectedOptions?.[0]?.text||el.value)} ×</button>`)}if($('#fullChainOnly127')?.checked)extras.push('<button class="condition-chip" data-remove-fc127>仅看 FULL CHAIN ×</button>');if($('#opInversionOnly146')?.checked)extras.push('<button class="condition-chip" data-remove-opinv146>低难度 OP 更高 ×</button>');if(playStatus()!=='all')extras.push(`<button class="condition-chip" data-remove-status>${playStatus()==='played'?'已游玩':'未游玩'} ×</button>`);chips.insertAdjacentHTML('beforeend',extras.join(''));$$('[data-remove-extra]').forEach(el=>el.onclick=()=>{$('#'+el.dataset.removeExtra).value=el.dataset.removeExtra==='rankFilter'?'0':'';page=1;render()});if($('[data-remove-fc127]'))$('[data-remove-fc127]').onclick=()=>{if($('#fullChainOnly127'))$('#fullChainOnly127').checked=false;page=1;render()};if($('[data-remove-opinv146]'))$('[data-remove-opinv146]').onclick=()=>{if(typeof toggleOpInversionQuick146==='function')toggleOpInversionQuick146(false,false);else{if($('#opInversionOnly146'))$('#opInversionOnly146').checked=false;page=1;render();}};if($('[data-remove-status]'))$('[data-remove-status]').onclick=()=>{$('[name="playStatus"][value="all"]').checked=true;page=1;render()};$$('[data-remove-condition]').forEach(e=>e.onclick=()=>{selectedInputs[Number(e.dataset.removeCondition)].checked=false;render();});if($('#clearGoal'))$('#clearGoal').onclick=()=>{goalKeys=null;render();};const fcCount108=selectedInputs.length+extras.length+(goalKeys?1:0),fcEl108=$('#filterCount');if(fcEl108){fcEl108.textContent=fcCount108?String(fcCount108):'';fcEl108.hidden=!fcCount108;}
 }

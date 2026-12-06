@@ -1,10 +1,12 @@
-// DeepChuni v222 · Zero-Migration Live Traffic, QQ Bot & Cloudflare Observability Engine.
-// Keeps hot-path overhead <0.1ms in isolate memory and flushes at most 1 lightweight minute bucket/min to read_cache99.
+// DeepChuni v223 · Zero-Migration Live Traffic, Persistent QQ Bot Group/Render Analytics & Cloudflare Observability Engine.
+// Keeps hot-path overhead <0.1ms in isolate memory and persists lightweight minute/hour rollups to qq_bot_contexts149 (zero D1 migrations!).
 
 const TEL222_MAX_MINUTES=60;
 const TEL222_MAX_RECENT=80;
 const TEL222_MAX_SAMPLES=40;
 const TEL222_CACHE_PREFIX='tel222:m:';
+const TEL223_QQ_HOUR_PREFIX='tel222:qqh:';
+const TEL223_QQ_TTL_MS=7*86400_000;
 
 function getTelemetryStore222(){
  if(!globalThis.__dcTel222){
@@ -26,10 +28,14 @@ function getTelemetryStore222(){
     partnerCmds:0,
     failures:0,
     byCmd:new Map(),
+    byGroup:new Map(),
     rendersTotal:0,
     rendersOk:0,
     rendersFail:0,
     renderSumMs:0,
+    renderMaxMs:0,
+    renderSamples:[],
+    renderByKind:new Map(),
     r2Hits:0,
     r2Misses:0,
     lastEventAt:0
@@ -37,6 +43,92 @@ function getTelemetryStore222(){
   };
  }
  return globalThis.__dcTel222;
+}
+
+function describeTelRoute223(path){
+ const p=String(path||'');
+ if(p==='/')return '查分台首页';
+ if(p==='/healthz')return '健康检查';
+ if(p==='/qq-bot')return 'QQ 机器人绑定页';
+ if(p==='/qq-bot/render')return '无头长图渲染页';
+ if(p==='/manifest.webmanifest'||p==='/sw.js')return 'PWA 清单与脚本';
+ if(p==='/api/catalog/query'||p==='/api/catalog')return '曲库与定数查询';
+ if(p==='/api/aliases')return '乐曲别名索引';
+ if(p==='/api/pinyin')return '拼音搜索索引';
+ if(p==='/api/session'||p==='/api/me')return '登录态校验';
+ if(p==='/api/leaderboard'||p.startsWith('/api/leaderboard/'))return '全站排行榜';
+ if(p==='/api/community'||p==='/api/samples')return '站内群体统计';
+ if(p==='/api/chart/constant-history')return '谱面定数变迁';
+ if(p.startsWith('/api/sources/'))return '数据源成绩同步';
+ if(p==='/api/qq-bot/webhook')return '官方 QQ 机器人回调';
+ if(p==='/api/partner/v1/event')return '合作方 QQ 机器人指令';
+ if(p.startsWith('/api/qq-bot/image/')||p.startsWith('/api/qq-bot/constant-image/')||p.startsWith('/api/qq-bot/help-image/')||p.startsWith('/api/qq-bot/version-image/'))return 'QQ 机器人图片下发';
+ if(p.startsWith('/api/qq-bot/'))return 'QQ 机器人接口';
+ if(p==='/jacket/:id')return '乐曲曲绘图片';
+ if(p==='/theme/:asset')return '主题立绘与素材';
+ if(p==='/theme-css/:name')return '主题样式表';
+ if(p==='/chunks/:name')return '前端按需脚本分包';
+ if(p==='/asset/:name')return '前端静态资源';
+ if(p==='/game-art/:kind/:id')return '游戏美术立绘';
+ if(p==='/api/mp/rooms/:code')return '多人联机房间';
+ if(p==='/api/chart-sheet/:id')return '高清谱面图层';
+ if(p==='/u/:handle'||p==='/api/public/:slug')return '公开个人展柜';
+ if(p==='/app.js'||p==='/app.css'||p.startsWith('/core'))return '前端核心脚本/样式';
+ return '';
+}
+
+const QQ223_CMD_LABELS={
+ b50:'B50 分表',
+ combo:'自定义分表 (b30/b40/n20等)',
+ level:'等级/定数分数列表',
+ constants:'定数表',
+ op:'OP 进度统计',
+ category:'分类 OP 统计',
+ song:'查歌 / 曲目总览 (cg / 是什么歌)',
+ 'song-chart':'高清谱面查看 (cf)',
+ score:'单曲查分 (c)',
+ random:'随机抽曲',
+ 'version-songs':'版本曲目一览',
+ 'version-trophy':'版本称号进度',
+ bind:'账号绑定',
+ unbind:'解绑账号',
+ sync:'刷新成绩',
+ profile:'个人资料 / 名片',
+ help:'指令帮助',
+ 'guess-lens':'曲绘猜歌',
+ 'guess-chart':'看谱猜歌',
+ 'guess-letter':'开字母猜歌',
+ 'guess-wordle':'猜歌 Wordle',
+ 'guess-answer':'猜歌作答',
+ 'guess-end':'结束猜歌',
+ rank:'群内排行 / 查排名',
+ 'group-config':'群聊设置',
+ other:'其他指令'
+};
+function describeQQCmd223(cmd){
+ const k=String(cmd||'other').trim();
+ return QQ223_CMD_LABELS[k]||k;
+}
+
+const QQ223_RENDER_LABELS={
+ b50:'B50 分表长图',
+ combo:'自定义分表长图',
+ level:'等级/定数分数列表',
+ constants:'定数表 / 拟合定数表',
+ op:'OP 汇总长图',
+ category:'分类 OP 长图',
+ song:'查歌总览图 (cg)',
+ 'song-chart':'高清谱面图 (cf)',
+ 'version-songs':'版本曲目一览',
+ 'version-trophy':'版本称号进度',
+ help:'指令帮助一图流',
+ 'game-lens':'曲绘猜歌图',
+ 'game-chartle':'看谱猜歌图',
+ other:'其他出图'
+};
+function describeRenderKind223(kind){
+ const k=String(kind||'other').trim();
+ return QQ223_RENDER_LABELS[k]||k;
 }
 
 function normalizeTelPath222(pathname){
@@ -104,6 +196,100 @@ function flushMinuteTelemetry222(env,slot,bucket){
   .bind(key,payload,exp).run().catch(()=>{});
 }
 
+function emptyQQHourBucket223(hourSlot){
+ return {
+  h:hourSlot,
+  totalCmds:0,
+  officialCmds:0,
+  partnerCmds:0,
+  failures:0,
+  byCmd:{},
+  byGroup:{},
+  renders:{browser:0,ok:0,fail:0,sumMs:0,maxMs:0,r2Hits:0,r2Misses:0,byKind:{},samples:[]}
+ };
+}
+
+function applyQQDeltaToBucket223(doc,delta){
+ if(delta.type==='cmd'){
+  doc.totalCmds=(doc.totalCmds||0)+1;
+  if(delta.kind==='partner')doc.partnerCmds=(doc.partnerCmds||0)+1;
+  else doc.officialCmds=(doc.officialCmds||0)+1;
+  if(!delta.ok)doc.failures=(doc.failures||0)+1;
+  const cname=String(delta.cmd||'other').slice(0,32);
+  if(!doc.byCmd||typeof doc.byCmd!=='object')doc.byCmd={};
+  const c=doc.byCmd[cname]||{n:0,ok:0,fail:0,sumMs:0};
+  c.n++;
+  if(delta.ok)c.ok++;else c.fail++;
+  c.sumMs+=Math.max(0,Math.round(Number(delta.ms)||0));
+  doc.byCmd[cname]=c;
+  const gid=String(delta.groupId||'').trim().slice(0,80);
+  if(gid){
+   if(!doc.byGroup||typeof doc.byGroup!=='object')doc.byGroup={};
+   if(Object.keys(doc.byGroup).length<200||Object.hasOwn(doc.byGroup,gid)){
+    const g=doc.byGroup[gid]||{n:0,kind:delta.kind||'official',botId:'',lastAt:0,cmds:{}};
+    g.n++;
+    if(delta.kind)g.kind=delta.kind;
+    if(delta.botId)g.botId=String(delta.botId).slice(0,40);
+    g.lastAt=Math.max(Number(g.lastAt)||0,Number(delta.at)||Date.now());
+    if(!g.cmds||typeof g.cmds!=='object')g.cmds={};
+    g.cmds[cname]=(g.cmds[cname]||0)+1;
+    doc.byGroup[gid]=g;
+   }
+  }
+ }else if(delta.type==='render'){
+  if(!doc.renders||typeof doc.renders!=='object')doc.renders={browser:0,ok:0,fail:0,sumMs:0,maxMs:0,r2Hits:0,r2Misses:0,byKind:{},samples:[]};
+  const r=doc.renders;
+  const rkind=String(delta.renderKind||'other').slice(0,32);
+  if(!r.byKind||typeof r.byKind!=='object')r.byKind={};
+  const rk=r.byKind[rkind]||{n:0,hits:0,sumMs:0};
+  if(delta.event==='r2_hit'){
+   r.r2Hits=(r.r2Hits||0)+1;
+   rk.hits=(rk.hits||0)+1;
+   r.byKind[rkind]=rk;
+  }else if(delta.event==='r2_miss'){
+   r.r2Misses=(r.r2Misses||0)+1;
+  }else{
+   const ms=Math.max(0,Math.round(Number(delta.ms)||0));
+   r.browser=(r.browser||0)+1;
+   if(delta.event==='ok'){
+    r.ok=(r.ok||0)+1;
+    r.sumMs=(r.sumMs||0)+ms;
+    r.maxMs=Math.max(Number(r.maxMs)||0,ms);
+    if(!Array.isArray(r.samples))r.samples=[];
+    if(r.samples.length<60)r.samples.push(ms);
+    else r.samples[r.browser%60]=ms;
+    rk.n=(rk.n||0)+1;
+    rk.sumMs=(rk.sumMs||0)+ms;
+    r.byKind[rkind]=rk;
+   }else{
+    r.fail=(r.fail||0)+1;
+   }
+  }
+ }
+}
+
+function enqueueQQPersist223(env,ctx,delta){
+ if(!env?.DB)return;
+ const hourSlot=Math.floor((Number(delta.at)||Date.now())/3600_000);
+ const key=TEL223_QQ_HOUR_PREFIX+hourSlot;
+ const prev=globalThis.__dcTelQQQueue223||Promise.resolve();
+ const job=prev.catch(()=>{}).then(async()=>{
+  try{
+   const row=await env.DB.prepare('SELECT spec FROM qq_bot_contexts149 WHERE qq_id=?').bind(key).first();
+   let doc=emptyQQHourBucket223(hourSlot);
+   if(row?.spec){
+    try{const parsed=JSON.parse(row.spec);if(parsed&&typeof parsed==='object')doc={...doc,...parsed};}catch{}
+   }
+   applyQQDeltaToBucket223(doc,delta);
+   const exp=Date.now()+TEL223_QQ_TTL_MS;
+   await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
+    .bind(key,JSON.stringify(doc),exp).run();
+  }catch{}
+ });
+ globalThis.__dcTelQQQueue223=job;
+ if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(job);
+}
+
 export function recordRequestTelemetry222(request,status,durationMs,env=null,ctx=null){
  try{
   const url=new URL(request.url);
@@ -134,7 +320,7 @@ export function recordRequestTelemetry222(request,status,durationMs,env=null,ctx
 
   let b=store.minutes.get(slot);
   if(!b){
-   // Flush previous completed minute once to read_cache99 (at most 1 tiny D1 write/minute!)
+   // Flush previous completed minute once to qq_bot_contexts149 (at most 1 tiny D1 write/minute!)
    if(store.lastFlushSlot&&store.lastFlushSlot!==slot&&store.minutes.has(store.lastFlushSlot)&&env?.DB){
     const prevSlot=store.lastFlushSlot,prevBucket=store.minutes.get(prevSlot);
     const job=flushMinuteTelemetry222(env,prevSlot,prevBucket);
@@ -182,6 +368,7 @@ export function recordRequestTelemetry222(request,status,durationMs,env=null,ctx
    ts:now,
    method:request.method,
    path:normPath,
+   desc:describeTelRoute223(normPath),
    status:st,
    ms:Math.round(ms),
    category:cat,
@@ -193,26 +380,63 @@ export function recordRequestTelemetry222(request,status,durationMs,env=null,ctx
  }catch{}
 }
 
-export function recordQQBotTelemetry222(kind,cmdName,ok=true){
+export function recordQQBotTelemetry222(kind,cmdName,ok=true,meta=null){
  try{
+  const now=Date.now();
   const q=getTelemetryStore222().qqbot;
   q.totalCmds++;
   if(kind==='partner')q.partnerCmds++;else q.officialCmds++;
   if(!ok)q.failures++;
   const name=String(cmdName||'other').slice(0,32);
   q.byCmd.set(name,(q.byCmd.get(name)||0)+1);
-  q.lastEventAt=Date.now();
+  q.lastEventAt=now;
+  const groupId=String(meta?.groupId||'').trim().slice(0,80);
+  const botId=String(meta?.botId||'').trim().slice(0,40);
+  const ms=Math.max(0,Math.round(Number(meta?.ms)||0));
+  if(groupId){
+   const g=q.byGroup.get(groupId)||{n:0,kind:kind||'official',botId,lastAt:0,cmds:{}};
+   g.n++;
+   if(kind)g.kind=kind;
+   if(botId)g.botId=botId;
+   g.lastAt=now;
+   g.cmds[name]=(g.cmds[name]||0)+1;
+   q.byGroup.set(groupId,g);
+  }
+  if(meta?.env?.DB){
+   enqueueQQPersist223(meta.env,meta.ctx||null,{type:'cmd',kind:kind||'official',cmd:name,ok:Boolean(ok),groupId,botId,ms,at:now});
+  }
  }catch{}
 }
 
-export function recordBrowserRenderTelemetry222(event,durationMs=0){
+export function recordBrowserRenderTelemetry222(event,durationMs=0,meta=null){
  try{
+  const now=Date.now();
   const q=getTelemetryStore222().qqbot;
-  if(event==='r2_hit'){q.r2Hits++;return;}
-  if(event==='r2_miss'){q.r2Misses++;return;}
-  q.rendersTotal++;
-  if(event==='ok'){q.rendersOk++;q.renderSumMs+=Math.max(0,Number(durationMs)||0);}
-  else q.rendersFail++;
+  const rkind=String(meta?.kind||'other').slice(0,32);
+  const ms=Math.max(0,Math.round(Number(durationMs)||0));
+  if(event==='r2_hit'){
+   q.r2Hits++;
+   const rk=q.renderByKind.get(rkind)||{n:0,hits:0,sumMs:0};
+   rk.hits++;q.renderByKind.set(rkind,rk);
+  }else if(event==='r2_miss'){
+   q.r2Misses++;
+  }else{
+   q.rendersTotal++;
+   if(event==='ok'){
+    q.rendersOk++;
+    q.renderSumMs+=ms;
+    q.renderMaxMs=Math.max(q.renderMaxMs||0,ms);
+    if(q.renderSamples.length<60)q.renderSamples.push(ms);
+    else q.renderSamples[q.rendersTotal%60]=ms;
+    const rk=q.renderByKind.get(rkind)||{n:0,hits:0,sumMs:0};
+    rk.n++;rk.sumMs+=ms;q.renderByKind.set(rkind,rk);
+   }else{
+    q.rendersFail++;
+   }
+  }
+  if(meta?.env?.DB){
+   enqueueQQPersist223(meta.env,meta.ctx||null,{type:'render',event,renderKind:rkind,ms,at:now});
+  }
  }catch{}
 }
 
@@ -220,6 +444,14 @@ function maskAppId222(id){
  const s=String(id||'').trim();
  if(!s)return '未配置';
  return s.length<=4?s:'****'+s.slice(-4);
+}
+
+function formatAdminGroupLabel223(gid){
+ const s=String(gid||'').trim();
+ if(!s)return '—';
+ if(/^\d{5,15}$/.test(s))return '群 '+s;
+ if(s.length>18)return s.slice(0,8)+'…'+s.slice(-6);
+ return s;
 }
 
 async function sampleR2Prefix222(bucket,prefix,maxPages=2){
@@ -293,27 +525,37 @@ export async function adminTrafficReport222(request,env){
   if(!prev||live.total>=prev.total)mergedBySlot.set(slot,live);
  }
 
- // Build continuous 60-minute series & 24-hour series
+ // Build continuous 60-minute series & 24-hour series (explicitly preserving asset in BOTH!)
  const series60m=[];
  let req1h=0,err4_1h=0,err5_1h=0,sumMs1h=0,p95Candidates=[];
+ const cat1h={total:0,api:0,page:0,qqbot:0,asset:0,err4xx:0,err5xx:0};
  for(let s=curSlot-59;s<=curSlot;s++){
   const b=mergedBySlot.get(s)||{slot:s,total:0,api:0,page:0,asset:0,qqbot:0,partner:0,ok2xx:0,redir3xx:0,err4xx:0,err5xx:0,sumMs:0,maxMs:0,p50:0,p95:0};
+  const qqSum=(b.qqbot||0)+(b.partner||0);
+  const assetN=b.asset!=null?Number(b.asset)||0:Math.max(0,(b.total||0)-(b.api||0)-(b.page||0)-qqSum);
   req1h+=b.total;err4_1h+=b.err4xx;err5_1h+=b.err5xx;sumMs1h+=b.sumMs;
+  cat1h.total+=b.total;cat1h.api+=b.api||0;cat1h.page+=b.page||0;cat1h.qqbot+=qqSum;cat1h.asset+=assetN;cat1h.err4xx+=b.err4xx||0;cat1h.err5xx+=b.err5xx||0;
   if(b.p95>0)p95Candidates.push(b.p95);
-  series60m.push({ts:s*60000,total:b.total,api:b.api,page:b.page,asset:b.asset,qqbot:b.qqbot,partner:b.partner,err4xx:b.err4xx,err5xx:b.err5xx,avgMs:b.total?Math.round(b.sumMs/b.total):0,p95:b.p95||0});
+  series60m.push({ts:s*60000,total:b.total,api:b.api||0,page:b.page||0,asset:assetN,qqbot:b.qqbot||0,partner:b.partner||0,err4xx:b.err4xx||0,err5xx:b.err5xx||0,avgMs:b.total?Math.round(b.sumMs/b.total):0,p95:b.p95||0});
  }
  const hourMap=new Map();
  const curHour=Math.floor(now/3600_000);
- for(let h=curHour-23;h<=curHour;h++)hourMap.set(h,{ts:h*3600_000,total:0,api:0,page:0,qqbot:0,err4xx:0,err5xx:0,sumMs:0});
+ for(let h=curHour-23;h<=curHour;h++)hourMap.set(h,{ts:h*3600_000,total:0,api:0,page:0,asset:0,qqbot:0,err4xx:0,err5xx:0,sumMs:0});
  let req24h=0,err4_24h=0,err5_24h=0;
+ const cat24h={total:0,api:0,page:0,qqbot:0,asset:0,err4xx:0,err5xx:0};
  for(const b of mergedBySlot.values()){
+  const qqSum=(b.qqbot||0)+(b.partner||0);
+  const assetN=b.asset!=null?Number(b.asset)||0:Math.max(0,(b.total||0)-(b.api||0)-(b.page||0)-qqSum);
   const h=Math.floor((b.slot*60000)/3600_000);
   const hb=hourMap.get(h);
   if(hb){
-   hb.total+=b.total;hb.api+=b.api;hb.page+=b.page;hb.qqbot+=(b.qqbot||0)+(b.partner||0);
-   hb.err4xx+=b.err4xx;hb.err5xx+=b.err5xx;hb.sumMs+=b.sumMs;
+   hb.total+=b.total;hb.api+=b.api||0;hb.page+=b.page||0;hb.asset+=assetN;hb.qqbot+=qqSum;
+   hb.err4xx+=b.err4xx||0;hb.err5xx+=b.err5xx||0;hb.sumMs+=b.sumMs||0;
   }
-  if(b.slot>=curSlot-1440){req24h+=b.total;err4_24h+=b.err4xx;err5_24h+=b.err5xx;}
+  if(b.slot>=curSlot-1440){
+   req24h+=b.total;err4_24h+=b.err4xx||0;err5_24h+=b.err5xx||0;
+   cat24h.total+=b.total;cat24h.api+=b.api||0;cat24h.page+=b.page||0;cat24h.qqbot+=qqSum;cat24h.asset+=assetN;cat24h.err4xx+=b.err4xx||0;cat24h.err5xx+=b.err5xx||0;
+  }
  }
  const series24h=[...hourMap.values()].map(h=>({...h,avgMs:h.total?Math.round(h.sumMs/h.total):0}));
 
@@ -342,7 +584,7 @@ export async function adminTrafficReport222(request,env){
   .sort((a,b)=>b.count-a.count)
   .slice(0,25)
   .map(r=>({
-   method:r.method,path:r.path,category:r.category,count:r.count,
+   method:r.method,path:r.path,desc:describeTelRoute223(r.path),category:r.category,count:r.count,
    sharePct:store.totalRequests?+((r.count/store.totalRequests)*100).toFixed(1):0,
    avgMs:r.count?Math.round(r.sumMs/r.count):0,
    p95Ms:percentile222(r.samples,0.95),
@@ -360,6 +602,8 @@ export async function adminTrafficReport222(request,env){
    currentMinuteRequests:curMinReq,
    req1h,
    req24h,
+   businessReq1h:cat1h.api+cat1h.page+cat1h.qqbot,
+   businessReq24h:cat24h.api+cat24h.page+cat24h.qqbot,
    isolateTotalRequests:store.totalRequests,
    avgMs1h:req1h?Math.round(sumMs1h/req1h):0,
    p95Ms1h:p95Candidates.length?percentile222(p95Candidates,0.95):0,
@@ -367,6 +611,7 @@ export async function adminTrafficReport222(request,env){
    errRate5xx1h:req1h?+((err5_1h/req1h)*100).toFixed(2):0,
    err4_24h,err5_24h
   },
+  categories:{h1:cat1h,h24:cat24h},
   active,
   edge:{
    colo:cf?.colo||store.edge.colo||'LOCAL',
@@ -384,7 +629,13 @@ export async function adminTrafficReport222(request,env){
 export async function adminQQBotReport222(request,env,doProbe=false){
  const now=Date.now();
  const dayAgo=now-86400_000,weekAgo=now-7*86400_000;
+ const curHour=Math.floor(now/3600_000);
  const store=getTelemetryStore222();
+
+ // Wait for any in-flight QQ telemetry flush on this isolate so reports are immediately consistent
+ if(globalThis.__dcTelQQQueue223){
+  await Promise.race([globalThis.__dcTelQQQueue223.catch(()=>{}),new Promise(r=>setTimeout(r,350))]);
+ }
 
  // Collect configured official bots (masked, zero secrets returned!)
  const officialBots=[];
@@ -452,17 +703,20 @@ export async function adminQQBotReport222(request,env,doProbe=false){
   probes.push({label:apiProbe.label,ok:apiProbe.ok>0,ms:apiProbe.avgMs||0,stage:'gateway',detail:apiProbe.ok>0?`可达 · HTTP ${apiProbe.status} · 丢包 ${apiProbe.lossPct}%`:apiProbe.error});
  }
 
- // D1 persistent usage stats
+ // D1 persistent usage stats + per-group directory + 7-day persisted QQ telemetry rollups
  let usage={
-  totalLinks:0,uniqueUsers:0,unionLinks:0,scopedLinks:0,links24h:0,links7d:0,
+  totalLinks:0,uniqueUsers:0,unionLinks:0,scopedLinks:0,partnerLinks:0,officialLinks:0,links24h:0,links7d:0,
   activeReceipts:0,activeGroups:0,groupMembers:0,groupActive24h:0,groupActive7d:0,
   activeContexts:0,activeGames:0,groupConfigs:0,browserBound:Boolean(env?.BROWSER)
  };
+ const dbGroupMeta=new Map();
+ const persistedHours=[];
  if(env?.DB){
   try{
-   const [linksRow,rcpRow,grpRow,ctxRow]=await Promise.all([
+   const [linksRow,rcpRow,grpRow,ctxRow,grpListRes,cfgGrpRes,qqTelRes]=await Promise.all([
     env.DB.prepare(`SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS users,
       SUM(CASE WHEN qq_id LIKE 'u:%' THEN 1 ELSE 0 END) AS union_cnt,
+      SUM(CASE WHEN qq_id LIKE 'u:napcat:%' THEN 1 ELSE 0 END) AS partner_cnt,
       SUM(CASE WHEN linked_at>=? THEN 1 ELSE 0 END) AS l24,
       SUM(CASE WHEN linked_at>=? THEN 1 ELSE 0 END) AS l7
       FROM qq_bot_links132`).bind(dayAgo,weekAgo).first().catch(()=>null),
@@ -475,13 +729,20 @@ export async function adminQQBotReport222(request,env,doProbe=false){
       SUM(CASE WHEN qq_id NOT LIKE 'aliases222:%' AND qq_id NOT LIKE 'tel222:%' AND qq_id NOT LIKE 'mproom189:%' AND qq_id NOT LIKE 'qq222:%' THEN 1 ELSE 0 END) AS total,
       SUM(CASE WHEN qq_id LIKE 'game:%' AND expires_at>? THEN 1 ELSE 0 END) AS games,
       SUM(CASE WHEN qq_id LIKE 'gcfg:%' THEN 1 ELSE 0 END) AS cfgs
-      FROM qq_bot_contexts149`).bind(now).first().catch(()=>null)
+      FROM qq_bot_contexts149`).bind(now).first().catch(()=>null),
+    env.DB.prepare('SELECT group_id, COUNT(*) AS members, MAX(last_seen_at) AS last_seen FROM qq_group_members199 GROUP BY group_id ORDER BY last_seen DESC LIMIT 200').all().catch(()=>({results:[]})),
+    env.DB.prepare("SELECT qq_id FROM qq_bot_contexts149 WHERE qq_id LIKE 'gcfg:%' LIMIT 200").all().catch(()=>({results:[]})),
+    env.DB.prepare("SELECT spec FROM qq_bot_contexts149 WHERE qq_id >= 'tel222:qqh:' AND qq_id < 'tel222:qqh;' AND expires_at>? ORDER BY qq_id DESC LIMIT 170").bind(now).all().catch(()=>({results:[]}))
    ]);
+   const totalLinks=Number(linksRow?.total)||0;
+   const partnerLinks=Number(linksRow?.partner_cnt)||0;
    usage={
-    totalLinks:Number(linksRow?.total)||0,
+    totalLinks,
     uniqueUsers:Number(linksRow?.users)||0,
     unionLinks:Number(linksRow?.union_cnt)||0,
-    scopedLinks:Math.max(0,(Number(linksRow?.total)||0)-(Number(linksRow?.union_cnt)||0)),
+    scopedLinks:Math.max(0,totalLinks-(Number(linksRow?.union_cnt)||0)),
+    partnerLinks,
+    officialLinks:Math.max(0,totalLinks-partnerLinks),
     links24h:Number(linksRow?.l24)||0,
     links7d:Number(linksRow?.l7)||0,
     activeReceipts:Number(rcpRow?.active)||0,
@@ -494,8 +755,192 @@ export async function adminQQBotReport222(request,env,doProbe=false){
     groupConfigs:Number(ctxRow?.cfgs)||0,
     browserBound:Boolean(env?.BROWSER)
    };
+   for(const r of (grpListRes?.results||[])){
+    const gid=String(r.group_id||'').trim();
+    if(!gid)continue;
+    dbGroupMeta.set(gid,{memberCount:Number(r.members)||0,lastSeenAt:Number(r.last_seen)||0});
+   }
+   for(const r of (cfgGrpRes?.results||[])){
+    const gid=String(r.qq_id||'').replace(/^gcfg:/,'').trim();
+    if(gid&&!dbGroupMeta.has(gid))dbGroupMeta.set(gid,{memberCount:0,lastSeenAt:0});
+   }
+   for(const r of (qqTelRes?.results||[])){
+    try{
+     const doc=JSON.parse(r.spec||'{}');
+     if(doc&&Number.isFinite(Number(doc.h)))persistedHours.push(doc);
+    }catch{}
+   }
   }catch{}
  }
+
+ // Aggregate 24h & 7d QQ Bot commands, per-group call frequency, and Browser/R2 render telemetry
+ const cmdAgg=new Map();
+ const grpAgg=new Map();
+ const renderKindAgg=new Map();
+ const renderSamples=[];
+ let total24h=0,total7d=0,off24h=0,part24h=0,off7d=0,part7d=0,fail24h=0,fail7d=0;
+ let br24h=0,br7d=0,brOk24h=0,brOk7d=0,brFail24h=0,brFail7d=0,brSumMs7d=0,brMaxMs7d=0;
+ let r2Hits24h=0,r2Hits7d=0,r2Miss7d=0;
+ let lastEventAt=store.qqbot.lastEventAt||0;
+
+ const addGroupBase=(gid)=>{
+  if(!grpAgg.has(gid)){
+   const meta=dbGroupMeta.get(gid)||{memberCount:0,lastSeenAt:0};
+   grpAgg.set(gid,{groupId:gid,botKind:'',botId:'',calls24h:0,calls7d:0,memberCount:meta.memberCount,lastActiveAt:meta.lastSeenAt,cmds:{}});
+  }
+  return grpAgg.get(gid);
+ };
+ for(const gid of dbGroupMeta.keys())addGroupBase(gid);
+
+ if(persistedHours.length){
+  for(const doc of persistedHours){
+   const h=Number(doc.h)||0;
+   const in24=h>=curHour-23;
+   const in7d=h>=curHour-167;
+   if(!in7d)continue;
+   total7d+=Number(doc.totalCmds)||0;
+   off7d+=Number(doc.officialCmds)||0;
+   part7d+=Number(doc.partnerCmds)||0;
+   fail7d+=Number(doc.failures)||0;
+   if(in24){
+    total24h+=Number(doc.totalCmds)||0;
+    off24h+=Number(doc.officialCmds)||0;
+    part24h+=Number(doc.partnerCmds)||0;
+    fail24h+=Number(doc.failures)||0;
+   }
+   for(const [cname,c] of Object.entries(doc.byCmd||{})){
+    const cur=cmdAgg.get(cname)||{cmd:cname,count24h:0,count7d:0,ok7d:0,fail7d:0,sumMs7d:0};
+    const n=Number(c?.n)||0;
+    cur.count7d+=n;
+    if(in24)cur.count24h+=n;
+    cur.ok7d+=Number(c?.ok)||0;
+    cur.fail7d+=Number(c?.fail)||0;
+    cur.sumMs7d+=Number(c?.sumMs)||0;
+    cmdAgg.set(cname,cur);
+   }
+   for(const [gid,g] of Object.entries(doc.byGroup||{})){
+    const cur=addGroupBase(gid);
+    const n=Number(g?.n)||0;
+    cur.calls7d+=n;
+    if(in24)cur.calls24h+=n;
+    if(g?.kind)cur.botKind=g.kind;
+    if(g?.botId)cur.botId=g.botId;
+    const lat=Number(g?.lastAt)||0;
+    if(lat>cur.lastActiveAt)cur.lastActiveAt=lat;
+    if(lat>lastEventAt)lastEventAt=lat;
+    for(const [cn,cnt] of Object.entries(g?.cmds||{})){
+     cur.cmds[cn]=(cur.cmds[cn]||0)+(Number(cnt)||0);
+    }
+   }
+   const r=doc.renders||{};
+   br7d+=Number(r.browser)||0;
+   brOk7d+=Number(r.ok)||0;
+   brFail7d+=Number(r.fail)||0;
+   brSumMs7d+=Number(r.sumMs)||0;
+   brMaxMs7d=Math.max(brMaxMs7d,Number(r.maxMs)||0);
+   r2Hits7d+=Number(r.r2Hits)||0;
+   r2Miss7d+=Number(r.r2Misses)||0;
+   if(in24){
+    br24h+=Number(r.browser)||0;
+    brOk24h+=Number(r.ok)||0;
+    brFail24h+=Number(r.fail)||0;
+    r2Hits24h+=Number(r.r2Hits)||0;
+   }
+   for(const s of (Array.isArray(r.samples)?r.samples:[])){
+    if(Number.isFinite(Number(s))&&Number(s)>0)renderSamples.push(Number(s));
+   }
+   for(const [rk,rv] of Object.entries(r.byKind||{})){
+    const cur=renderKindAgg.get(rk)||{kind:rk,browser7d:0,r2Hits7d:0,sumMs7d:0};
+    cur.browser7d+=Number(rv?.n)||0;
+    cur.r2Hits7d+=Number(rv?.hits)||0;
+    cur.sumMs7d+=Number(rv?.sumMs)||0;
+    renderKindAgg.set(rk,cur);
+   }
+  }
+ }else{
+  // Fallback to live isolate RAM when D1 has no persisted hourly docs yet (e.g. unit test without D1)
+  const q=store.qqbot;
+  total24h=total7d=q.totalCmds;
+  off24h=off7d=q.officialCmds;
+  part24h=part7d=q.partnerCmds;
+  fail24h=fail7d=q.failures;
+  for(const [cname,cnt] of q.byCmd.entries()){
+   cmdAgg.set(cname,{cmd:cname,count24h:cnt,count7d:cnt,ok7d:cnt,fail7d:0,sumMs7d:0});
+  }
+  for(const [gid,g] of q.byGroup.entries()){
+   const cur=addGroupBase(gid);
+   cur.calls24h+=g.n;cur.calls7d+=g.n;cur.botKind=g.kind||cur.botKind;cur.botId=g.botId||cur.botId;
+   cur.lastActiveAt=Math.max(cur.lastActiveAt,g.lastAt||0);
+   for(const [cn,cnt] of Object.entries(g.cmds||{}))cur.cmds[cn]=(cur.cmds[cn]||0)+cnt;
+  }
+  br24h=br7d=q.rendersTotal;
+  brOk24h=brOk7d=q.rendersOk;
+  brFail24h=brFail7d=q.rendersFail;
+  brSumMs7d=q.renderSumMs;
+  brMaxMs7d=q.renderMaxMs||0;
+  r2Hits24h=r2Hits7d=q.r2Hits;
+  r2Miss7d=q.r2Misses;
+  for(const s of (q.renderSamples||[]))if(s>0)renderSamples.push(s);
+  for(const [rk,rv] of q.renderByKind.entries()){
+   renderKindAgg.set(rk,{kind:rk,browser7d:rv.n||0,r2Hits7d:rv.hits||0,sumMs7d:rv.sumMs||0});
+  }
+ }
+
+ const groupsList=[...grpAgg.values()]
+  .map(g=>{
+   const topCmds=Object.entries(g.cmds||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([cmd,n])=>`${cmd}(${n})`);
+   return {
+    groupId:g.groupId,
+    label:formatAdminGroupLabel223(g.groupId),
+    botKind:g.botKind||(/^\d{5,15}$/.test(g.groupId)?'partner':'official'),
+    botId:g.botId||'',
+    calls24h:g.calls24h,
+    calls7d:g.calls7d,
+    callsPerDay:+(g.calls7d/7).toFixed(1),
+    callsPerHour24h:+(g.calls24h/24).toFixed(2),
+    memberCount:g.memberCount,
+    lastActiveAt:g.lastActiveAt||null,
+    topCmds
+   };
+  })
+  .sort((a,b)=>(b.calls7d-a.calls7d)||(b.calls24h-a.calls24h)||(b.memberCount-a.memberCount)||((b.lastActiveAt||0)-(a.lastActiveAt||0)));
+
+ const totalKnownGroups=Math.max(usage.activeGroups,groupsList.length);
+ const activeGroups24h=groupsList.filter(g=>g.calls24h>0||(g.lastActiveAt&&g.lastActiveAt>=dayAgo)).length;
+ const activeGroups7d=groupsList.filter(g=>g.calls7d>0||(g.lastActiveAt&&g.lastActiveAt>=weekAgo)).length;
+ usage.activeGroups=totalKnownGroups;
+
+ const commandsList=[...cmdAgg.values()]
+  .sort((a,b)=>(b.count7d-a.count7d)||(b.count24h-a.count24h))
+  .slice(0,25)
+  .map(c=>({
+   cmd:c.cmd,
+   label:describeQQCmd223(c.cmd),
+   count:c.count7d,
+   count24h:c.count24h,
+   count7d:c.count7d,
+   sharePct7d:total7d?+((c.count7d/total7d)*100).toFixed(1):0,
+   okRatePct:(c.ok7d+c.fail7d)?+((c.ok7d/(c.ok7d+c.fail7d))*100).toFixed(1):100,
+   avgMs:c.count7d?Math.round(c.sumMs7d/c.count7d):0
+  }));
+
+ const renderKindsList=[...renderKindAgg.values()]
+  .map(rk=>({
+   kind:rk.kind,
+   label:describeRenderKind223(rk.kind),
+   total7d:rk.browser7d+rk.r2Hits7d,
+   browser7d:rk.browser7d,
+   r2Hits7d:rk.r2Hits7d,
+   avgMs:rk.browser7d?Math.round(rk.sumMs7d/rk.browser7d):0
+  }))
+  .sort((a,b)=>b.total7d-a.total7d);
+
+ const totalOut24h=br24h+r2Hits24h;
+ const totalOut7d=br7d+r2Hits7d;
+ const r2TotalLookups=r2Hits7d+r2Miss7d;
+ const avgRenderMs=brOk7d?Math.round(brSumMs7d/brOk7d):0;
+ const p95RenderMs=renderSamples.length?percentile222(renderSamples,0.95):avgRenderMs;
+ const renderSuccessRate=br7d?+((brOk7d/br7d)*100).toFixed(1):100;
 
  // R2 consumption breakdown across QQ bot prefixes
  const r2Prefixes=await Promise.all([
@@ -506,11 +951,6 @@ export async function adminQQBotReport222(request,env,doProbe=false){
  ]);
  const r2TotalObjects=r2Prefixes.reduce((a,x)=>a+(x.objects||0),0);
  const r2TotalBytes=r2Prefixes.reduce((a,x)=>a+(x.bytes||0),0);
-
- const q=store.qqbot;
- const topCommands=[...q.byCmd.entries()].sort((a,b)=>b[1]-a[1]).slice(0,15).map(([cmd,count])=>({cmd,count}));
- const renderTotal=q.rendersTotal;
- const r2TotalLookups=q.r2Hits+q.r2Misses;
 
  return {
   serverNow:now,
@@ -523,22 +963,64 @@ export async function adminQQBotReport222(request,env,doProbe=false){
   },
   probes,
   usage,
+  groups:{
+   totalGroups:totalKnownGroups,
+   active24h:activeGroups24h,
+   active7d:activeGroups7d,
+   totalMembers:usage.groupMembers,
+   list:groupsList.slice(0,50)
+  },
+  commands:{
+   total24h,
+   total7d,
+   official24h:off24h,
+   partner24h:part24h,
+   official7d:off7d,
+   partner7d:part7d,
+   failures24h:fail24h,
+   failures7d:fail7d,
+   successRate24h:total24h?+(((total24h-fail24h)/total24h)*100).toFixed(1):100,
+   successRate7d:total7d?+(((total7d-fail7d)/total7d)*100).toFixed(1):100,
+   list:commandsList
+  },
+  renders:{
+   totalOut24h,
+   totalOut7d,
+   browser24h:br24h,
+   browser7d:br7d,
+   ok24h:brOk24h,
+   ok7d:brOk7d,
+   fail24h:brFail24h,
+   fail7d:brFail7d,
+   r2Hits24h,
+   r2Hits7d,
+   r2Misses7d:r2Miss7d,
+   r2HitRatePct:r2TotalLookups?+((r2Hits7d/r2TotalLookups)*100).toFixed(1):(totalOut7d?+((r2Hits7d/totalOut7d)*100).toFixed(1):null),
+   successRatePct:renderSuccessRate,
+   avgMs:avgRenderMs,
+   p95Ms:p95RenderMs,
+   maxMs:brMaxMs7d,
+   byKind:renderKindsList
+  },
   runtime:{
-   isolateTotalCmds:q.totalCmds,
-   officialCmds:q.officialCmds,
-   partnerCmds:q.partnerCmds,
-   failures:q.failures,
-   lastEventAt:q.lastEventAt,
-   topCommands,
+   isolateTotalCmds:total7d,
+   officialCmds:off7d,
+   partnerCmds:part7d,
+   failures:fail7d,
+   lastEventAt,
+   topCommands:commandsList.slice(0,15).map(c=>({cmd:c.cmd,count:c.count7d})),
    browserRenders:{
-    total:renderTotal,
-    ok:q.rendersOk,
-    fail:q.rendersFail,
-    successRatePct:renderTotal?+((q.rendersOk/renderTotal)*100).toFixed(1):100,
-    avgMs:q.rendersOk?Math.round(q.renderSumMs/q.rendersOk):0,
-    r2Hits:q.r2Hits,
-    r2Misses:q.r2Misses,
-    r2HitRatePct:r2TotalLookups?+((q.r2Hits/r2TotalLookups)*100).toFixed(1):null
+    total:totalOut7d,
+    browserTotal:br7d,
+    ok:brOk7d,
+    fail:brFail7d,
+    successRatePct:renderSuccessRate,
+    avgMs:avgRenderMs,
+    p95Ms:p95RenderMs,
+    maxMs:brMaxMs7d,
+    r2Hits:r2Hits7d,
+    r2Misses:r2Miss7d,
+    r2HitRatePct:r2TotalLookups?+((r2Hits7d/r2TotalLookups)*100).toFixed(1):null
    }
   },
   storage:{
@@ -605,14 +1087,14 @@ export async function adminCloudflareMonitor222(request,env,doProbe=false){
   }catch{}
  }
 
- // 2. R2 Speed Probe (3 lightweight HEAD checks) + Storage Quota Usage
+ // 2. R2 Speed Probe (3 lightweight HEAD checks) + Storage Quota Usage + R2 Catalog Status
  const r2Times=[];
  let r2Ok=0;
  if(env?.SOCIAL_IMAGES&&typeof env.SOCIAL_IMAGES.head==='function'){
   for(let i=0;i<3;i++){
    const t0=Date.now();
    try{
-    await env.SOCIAL_IMAGES.head('statistics/fitted-constants/latest.json.gz');
+    await env.SOCIAL_IMAGES.head('catalog-data/manifest.json').catch(()=>env.SOCIAL_IMAGES.head('statistics/fitted-constants/latest.json.gz'));
     r2Times.push(Math.max(1,Date.now()-t0));
     r2Ok++;
    }catch{}
@@ -627,6 +1109,7 @@ export async function adminCloudflareMonitor222(request,env,doProbe=false){
  };
  const quotaBytes=Number(env?.SOCIAL_IMAGE_STORAGE_LIMIT_BYTES)||2*1024*1024*1024;
  const r2Prefixes=await Promise.all([
+  sampleR2Prefix222(env?.SOCIAL_IMAGES,'catalog-data/',1),
   sampleR2Prefix222(env?.SOCIAL_IMAGES,'social100/',1),
   sampleR2Prefix222(env?.SOCIAL_IMAGES,'public-assets/',1),
   sampleR2Prefix222(env?.SOCIAL_IMAGES,'statistics/',1),
@@ -635,6 +1118,7 @@ export async function adminCloudflareMonitor222(request,env,doProbe=false){
  const r2SampledBytes=r2Prefixes.reduce((a,x)=>a+(x.bytes||0),0);
  const usedQuotaBytes=Math.max(dbStats.socialBytes||0,r2SampledBytes);
  const quotaPct=+Math.min(100,(usedQuotaBytes/quotaBytes)*100).toFixed(2);
+ const r2Catalog=typeof getR2CatalogStatus223==='function'?await getR2CatalogStatus223(env).catch(()=>null):null;
 
  // 3. Network Connection Speed & Packet/Request Loss Probes (when requested or ?probe=1)
  let networkProbes=[];
@@ -730,6 +1214,7 @@ export async function adminCloudflareMonitor222(request,env,doProbe=false){
   },
   d1:{probe:d1Probe,stats:dbStats},
   r2:{probe:r2Probe,usedBytes:usedQuotaBytes,usedMB:+(usedQuotaBytes/1048576).toFixed(2),quotaBytes,quotaMB:+(quotaBytes/1048576).toFixed(0),quotaPct,prefixes:r2Prefixes},
+  r2Catalog,
   networkProbes,
   cfApi
  };

@@ -1319,3 +1319,113 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* 12. v223 Unified Single-Track 22-Version Era Bands, Divider & Shift Bridge */
+.ch223-band-old {
+  fill: rgba(245, 158, 11, 0.055);
+}
+
+.ch223-band-new {
+  fill: rgba(14, 165, 233, 0.055);
+}
+
+.ch223-era-divider {
+  stroke: var(--ch143-jp-border);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+  opacity: 0.72;
+}
+
+.ch223-band-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.ch223-band-lbl.is-old {
+  fill: var(--ch143-cn-ink);
+  opacity: 0.85;
+}
+
+.ch223-band-lbl.is-new {
+  fill: var(--ch143-jp-ink);
+  opacity: 0.9;
+}
+
+.ch223-line-shift {
+  fill: none;
+  stroke: var(--ch143-jp-ink);
+  stroke-width: 2.2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  opacity: 0.82;
+}
+
+.ch143-cap-box.is-shift {
+  fill: #e0f2fe;
+  stroke: var(--ch143-jp-border);
+  stroke-width: 1.3;
+}
+
+.ch143-cap-val.is-shift {
+  fill: #0c4a6e;
+}
+
+.ch143-cap-delta.is-shift {
+  fill: var(--ch143-jp-ink);
+}
+
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .ch143-cap-box.is-shift,
+:root[data-ui-style="clean"][data-clean-scheme="dark"] .ch143-cap-box.is-shift {
+  fill: #163352;
+}
+
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .ch143-cap-val.is-shift,
+:root[data-ui-style="clean"][data-clean-scheme="dark"] .ch143-cap-val.is-shift {
+  fill: #e0f2fe;
+}
+
+.ch143-dot.is-shift {
+  stroke: var(--ch143-jp-ink);
+}
+
+.ch143-halo.is-latest {
+  fill: rgba(14, 165, 233, 0.24);
+}
+
+.ch143-cap-box.is-latest {
+  stroke-width: 1.8;
+}
+
+.ch143-ver-medal.is-latest .ch143-ver-bg {
+  stroke: var(--ch143-jp-border);
+  stroke-width: 1.6;
+}
+
+/* Flat integration inside #detailDialog 4-tab panel (no double nested boxes!) */
+#detailDialog .dt223-panel .ch143-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+#detailDialog .dt223-panel .ch223-unified-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .ch223-band-old,
+:root[data-ui-style="clean"][data-clean-scheme="dark"] .ch223-band-old {
+  fill: rgba(251, 191, 36, 0.08);
+}
+
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .ch223-band-new,
+:root[data-ui-style="clean"][data-clean-scheme="dark"] .ch223-band-new {
+  fill: rgba(56, 189, 248, 0.09);
+}

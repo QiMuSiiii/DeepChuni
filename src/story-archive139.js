@@ -1051,9 +1051,15 @@ function mountDetailSongStory157(box,row){
     openStoryArchive139(picked.target);
    };
   });
-  const anchor=box.querySelector('.detail-actions')||box.querySelector('.detailgrid');
-  if(anchor)anchor.after(card);
-  else box.prepend(card);
+  const storySlot223=box.querySelector('.dt223-story-slot');
+  if(storySlot223){
+   storySlot223.innerHTML='';
+   storySlot223.append(card);
+  }else{
+   const anchor=box.querySelector('.detail-actions')||box.querySelector('.detailgrid');
+   if(anchor)anchor.after(card);
+   else box.prepend(card);
+  }
  }).catch(()=>{});
 }
 

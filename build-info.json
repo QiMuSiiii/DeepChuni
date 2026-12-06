@@ -1,9 +1,9 @@
 {
-  "version": "v222",
+  "version": "v223",
   "date": "2026-12-06",
-  "baseline": "v221",
-  "appRevision": "7a07ad6a5f67bd23",
-  "cssRevision": "740607f66a606c85",
+  "baseline": "v222",
+  "appRevision": "bfc0deb348b1b40c",
+  "cssRevision": "b240e34bd93955c6",
   "themeBootRevision": "2be3a493a3d6256a",
   "themeCssRevs": {
     "luminous": "58896066cecc225e",
@@ -12,23 +12,23 @@
     "crystal": "6ff8aee2242dd21d",
     "amazon": "6c8457e475d29559",
     "star": "38191706af8436ff",
-    "air": "57b46ba95748777b",
+    "air": "f03dc6abffd91ae4",
     "origin": "d2ea7454150b615a",
-    "clean": "1304f61b67d3de2a",
+    "clean": "2355dca0d9f21725",
     "arcade": "7decc41b92edfb65",
     "mp": "2529c434615b02bb",
-    "encyclopedia": "8b9ebc73bc679e32",
+    "encyclopedia": "345c74294d6e9b25",
     "pcm": "366cbe5d7df76702",
-    "ch143": "3735672b94b9652c"
+    "ch143": "c00ffcb3d8cf85bc"
   },
   "chunkJsRevs": {
     "pinyin": "f6c637f35fe06e1f",
-    "qqbot-render": "98bb11ee7d1fa270",
+    "qqbot-render": "56b2c59adedfa6ac",
     "arcade": "8e731a0a97417a87",
     "mp": "816b5e5146588378",
-    "encyclopedia": "7b1a5bfbc53f4a2d",
-    "stories": "83fbb5293d81c91b",
-    "ch143": "461cec88382cacce",
+    "encyclopedia": "8ddb63f00b73ef74",
+    "stories": "b72a01ea52c16270",
+    "ch143": "6fe69a06942fd52d",
     "insights198": "f1f18e17dbf07f97"
   },
   "storyRevision": "5a1a3945a93bd16b",
@@ -37,5 +37,23 @@
   "chartleCropsRevision": "89ad5b1ec628d9ea",
   "trophyGuideRevision": "fccab992c6959cd7",
   "songIntelRevision": "06fef34972da80fa",
-  "interfaceRevision": "5c770269a66e61a4"
+  "catalogDataHashes": {
+    "catalog-24000": "46d9de45a232ddda",
+    "deleted-songs-jp": "596444462e11a775",
+    "region-availability164": "bf885136259c8019",
+    "history-snapshots": "5078d25aa1d06ed4",
+    "aliases": "719f4582b34368fa",
+    "pinyin": "3a5cd672882758c6",
+    "song-intel158": "06fef34972da80fa",
+    "sdvxin-charts151": "abb9fe4263fdd2a0",
+    "chartle-slices151": "f2e09fe27809a5e1",
+    "chartle-crops151": "89ad5b1ec628d9ea",
+    "trophy-guide158": "fccab992c6959cd7",
+    "trophy-catalog109": "cbe2bf05401a58af",
+    "profile-trophies": "9d0df0b6dfa8f2f1",
+    "courses": "b370ca1f92565573",
+    "maps": "1e958d6696c0eadc",
+    "jacket-index": "03a7f86f9d94a799"
+  },
+  "interfaceRevision": "fc5bb186c0723d06"
 }

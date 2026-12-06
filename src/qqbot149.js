@@ -235,28 +235,32 @@ export async function qq199CleanupOldR2Cache(env,nowMs=Date.now(),opts={}){
  return {ok:true,scanned,deleted,prefixes:['qqbot/','qqbot-help/','qqbot-version/']};
 }
 
-async function qq149Render(env,spec){
+async function qq149Render(env,spec,ctx=null){
+ const rMeta223={env,ctx,kind:spec?.kind||'other'};
  const file=env.SOCIAL_IMAGES?qq150ConstantFile(spec):null;
  const object=file?await env.SOCIAL_IMAGES.head(qq150ConstantKey(file)):null;
  if(object&&object.size>0&&object.size<=qq150MaxImageBytes){
-  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0);
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {constantFile:file,contentType:'image/jpeg',label:spec.weOnly?"WORLD'S END · 拟合定数表":(spec.fittedMode?('LV '+spec.level+' · 拟合定数表'):('LV '+spec.level+' · 定数表')),total:Number(object.customMetadata?.total)||null};
  }
  const helpFile=env.SOCIAL_IMAGES?qq152HelpFile(spec):null;
  const helpObj=helpFile?await env.SOCIAL_IMAGES.head(QQ152_HELP_PREFIX+helpFile):null;
  if(helpObj&&helpObj.size>0&&helpObj.size<=qq150MaxImageBytes){
-  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0);
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {helpFile,contentType:'image/jpeg',label:'大肥鹅完整指令一图流',total:1};
  }
  const versionFile=env.SOCIAL_IMAGES?qq153VersionFile(spec):null;
  const versionObj=versionFile?await env.SOCIAL_IMAGES.head(qq153VersionKey(versionFile)):null;
  if(versionObj&&versionObj.size>0&&versionObj.size<=qq150MaxImageBytes){
-  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0);
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {versionFile,contentType:'image/jpeg',label:(spec.songVersionName||'')+' 曲目一览',total:Number(versionObj.customMetadata?.total)||null};
  }
- if(typeof recordBrowserRenderTelemetry222==='function'&&(file||helpFile||versionFile))recordBrowserRenderTelemetry222('r2_miss',0);
+ if(typeof recordBrowserRenderTelemetry222==='function'&&(file||helpFile||versionFile))recordBrowserRenderTelemetry222('r2_miss',0,rMeta223);
 const qq149DecodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
- if(env.QQ_BOT_TEST_RENDER==='1')return {bytes:qq149DecodeBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
+ if(env.QQ_BOT_TEST_RENDER==='1'){
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',12,rMeta223);
+  return {bytes:qq149DecodeBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
+ }
  if(!env.BROWSER)throw new AppError('图片渲染暂不可用');
  const token=await qq149Sign(env,{...spec,exp:Date.now()+300000});
  const renderT0=Date.now();
@@ -285,10 +289,10 @@ const qq149DecodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.
     if(ctxObj)await ctxObj.close().catch(()=>{});
    }
   });
-  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Date.now()-renderT0);
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Math.max(1,Date.now()-renderT0),rMeta223);
   return out;
  }catch(err){
-  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('fail',Date.now()-renderT0);
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('fail',Math.max(1,Date.now()-renderT0),rMeta223);
   throw err;
  }
 }
@@ -320,8 +324,8 @@ function qq149Caption(spec){
  const content=spec.kind==='help'?'':(spec.contentOverride||[title,spec.note].filter(Boolean).join(' · '));
  return {title,content};
 }
-async function qq149Deliver(env,event,result,route,tokenRef){
- const spec=result.spec,image=await qq149Render(env,spec);
+async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
+ const spec=result.spec,image=await qq149Render(env,spec,ctx);
  const origin=qq132Origin(env);
  let url;
  if(image.constantFile){

@@ -298,6 +298,7 @@ function qq195AllowBareGroup(cleaned,cmd){
  }
  if(n==='song'||n==='chart'||n==='score'){
   if(!inp||norm.length>80||QQ195_BARE_CHAT_BLOCK.test(inp))return null;
+  if(n==='song'&&inp.length<=48&&/(?:是什么歌|是什么曲子?|是哪首歌|是啥歌|是哪曲)[?？呀啊呢吗嘛吧]*$/.test(norm))return cmd;
   return /^(?:(?:查歌|搜歌|查谱面|查譜面|查谱|查譜|查分)\s*\S|(?:cg|cf)(?:\s+\S|(?=[\u4e00-\u9fff\u3040-\u30ff])))/i.test(norm)?cmd:null;
  }
  if(n==='constants'||n==='constant'||n==='const_auto'||n==='fitted_constants'){
@@ -595,14 +596,15 @@ async function qq132Handle(env,event,command,botCreds=null,ctx=null){
   db.prepare('DELETE FROM qq_bot_challenges132 WHERE expires_at<?').bind(now)
  ]).catch(()=>{});
  let message,cmdOk222=true;
+ const cmdT0223=Date.now();
  try{message=await qq132Command(env,event,command,ctx);}
  catch(error){cmdOk222=false;message=error instanceof AppError?error.message:'暂时无法查询，请稍后再试。';}
- if(typeof recordQQBotTelemetry222==='function')recordQQBotTelemetry222('official',command?.name,cmdOk222);
+ if(typeof recordQQBotTelemetry222==='function')recordQQBotTelemetry222('official',command?.name,cmdOk222,{env,ctx,groupId:event.group?event.recipient:'',botId:botAppId,ms:Date.now()-cmdT0223});
  if(message==null||message==='')return;
  const route='/v2/'+(event.group?'groups/':'users/')+encodeURIComponent(event.recipient)+'/messages';
  const token=await qq132AccessToken(env,creds);
  if(message&&typeof message==='object'&&message.__qq149Image){
-  try{await qq149Deliver(env,event,message,route,{token,botCreds:creds});console.info('QQ bot image reply sent','bot=*'+(botAppId.slice(-4)||'----'),event.group?'group':'direct',command.name,event.unionOpenid?'union':'scoped');return;}
+  try{await qq149Deliver(env,event,message,route,{token,botCreds:creds},ctx);console.info('QQ bot image reply sent','bot=*'+(botAppId.slice(-4)||'----'),event.group?'group':'direct',command.name,event.unionOpenid?'union':'scoped');return;}
   catch(error){
    console.warn('QQ bot image delivery failed','bot=*'+(botAppId.slice(-4)||'----'),error instanceof QQ132ApiError?error.stage:'render',error instanceof QQ132ApiError?error.status:qq134ErrorKind(error),String(error?.message||error).slice(0,180));
    message='长图发送失败 · '+qq149ErrorHint(error);
@@ -647,6 +649,14 @@ function qq132Parse(value){
  if(grpSongMatch199)return {name:'group_song',input:grpSongMatch199[1].trim()};
  const grpH2hMatch199=content.match(/^(?:踩头|对比|pk)(?:\s+([\s\S]*))?$/i);
  if(grpH2hMatch199)return {name:'group_h2h',input:(grpH2hMatch199[1]||'').trim()};
+ // v223: Natural-language song lookup ("混沌是什么歌" / "《怒槌》是哪首歌" -> equivalent to "cg <query>")
+ const whatSongMatch223=content.match(/^([\s\S]{1,64}?)\s*(?:是什么歌|是什么曲子?|是哪首歌|是啥歌|是哪曲)[?？呀啊呢吗嘛吧]*$/);
+ if(whatSongMatch223){
+  const q=whatSongMatch223[1].trim().replace(/^[「『《"'【\[]+|[」』》"'】\]]+$/g,'').trim();
+  if(q&&!/^(?:这|那|它|刚才|上面|刚刚|这个|那个|请问|问一下|顺便问下|到底|究竟|啥|什么)$/.test(q)){
+   return {name:'song',input:q};
+  }
+ }
  // Explicit OLD 30 shortcuts (e.g. old30, o30, 旧30, 旧曲30, 旧b30)
  const old30Match=content.match(/^(?:old\s*b?30|o30|旧曲?\s*b?30)(?:\s+(.*)|(?=[\u4e00-\u9fff]|cn|jp|intl|mate|xvx|xv|202[67]|主题|源)(.+))?$/i);
  if(old30Match){
@@ -3463,7 +3473,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const levelScope=charts.filter(chart=>(!level||chart.level===level)&&(!diffSet||diffSet.has(chart.level_index)));
  if(publicSong||name==='score'){
   const index=arg?await songAliases132(env):new Map();
-  let found=qq132Search(songs,arg,index), lookupSpec=imageSpec;
+  let found=qq132Search(songs,arg,index), lookupSpec=imageSpec, foundFromDeleted223=false;
   if(publicSong&&arg&&!options.region&&region==='cn'&&!qq132ExactMatch(found[0],arg,index)){
    const jpVersion=options.version||25000;
    const jpCatalog=await queryCatalogFor('jp',jpVersion,env);
@@ -3473,13 +3483,33 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
     lookupSpec={...imageSpec,region:'jp',version:jpVersion,note:'日服 · '+(QQ132_VERSION_DISPLAY151[jpVersion]||'MATE')};
    }
   }
+  // v223: Fallback search across ALL deleted songs (CN/INTL/JP deleted archive) so cg/查歌/查分 always finds deleted songs!
+  if(arg&&(!found.length||!qq132ExactMatch(found[0],arg,index))){
+   const delVer=options.version||25000;
+   const delCat=await queryCatalogFor('jp_all',delVer,env).catch(()=>null);
+   const delPool=[];
+   const delSeen=new Set();
+   for(const s of [...(delCat?.deletedSongs||[]),...(delCat?.songs||[]).filter(x=>x.deleted),...(cat.deletedSongs||[])]){
+    const sid=Number(s?.id);
+    if(!Number.isFinite(sid)||delSeen.has(sid)||s.disabled)continue;
+    delSeen.add(sid);
+    delPool.push({...s,deleted:true});
+   }
+   const delMatches=qq132Search(delPool,arg,index);
+   if(delMatches.length&&(!found.length||qq132ExactMatch(delMatches[0],arg,index))){
+    found=delMatches;
+    foundFromDeleted223=true;
+    lookupSpec={...imageSpec,region:'jp_all',version:delVer,isDeletedSong:true,note:'已删除曲 · 历史档案'};
+   }
+  }
   if(!found.length)return arg?'找不到曲目。可尝试全名、别名、拼音、曲目编号，或查版本如「查歌 origin」。':'用法：'+(publicSong?'查歌 曲名，或查谱 曲名 EXP/MAS/ULT/WE':'查分 曲名 MAS');
   if(found.length>1&&!qq132ExactMatch(found[0],arg,index)){
-   return qq132Page('匹配曲目 · '+lookupSpec.note,found,page,song=>song.title+'（编号 '+song.id+'）');
+   return qq132Page('匹配曲目 · '+lookupSpec.note,found,page,song=>song.title+(song.deleted?' [已删除曲]':'')+'（编号 '+song.id+'）');
   }
   const song=found[0];
+  const isDeletedSong=Boolean(song.deleted||foundFromDeleted223);
   if(publicSong){
-   const diffChart=difficulty!==null&&difficulty<5?qq132Charts([song],allowDeleted).find(c=>c.level_index===difficulty):null;
+   const diffChart=difficulty!==null&&difficulty<5?qq132Charts([song],allowDeleted||isDeletedSong).find(c=>c.level_index===difficulty):null;
    if(difficulty!==null){
     const sdvx=await qq152FindSdvxChart(song.id,difficulty,env);
     if(sdvx){
@@ -3491,6 +3521,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
       kind:'song-chart',
       songId:song.id,
       songTitle:song.title,
+      isDeletedSong,
       difficulty,
       diffLabel,
       level:lvStr,
@@ -3510,6 +3541,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
      kind:'song',
      songId:song.id,
      songTitle:song.title,
+     isDeletedSong,
      difficulty,
      diffLabel,
      level:lvStr,
@@ -3517,11 +3549,12 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
      note:lookupSpec.note+(difficulty<2?' · 绿/黄谱面已展示曲目总览':' · 暂未收录该难度详细谱面，已展示总览')
     });
    }
-   return qq149ImageResult({...lookupSpec,kind:'song',songId:song.id,songTitle:song.title});
+   return qq149ImageResult({...lookupSpec,kind:'song',songId:song.id,songTitle:song.title,isDeletedSong});
   }
-  const chosen=charts.filter(chart=>chart.id===song.id&&(!diffSet||diffSet.has(chart.level_index)));
+  const chosenPool=isDeletedSong?qq132Charts([song],true):charts;
+  const chosen=chosenPool.filter(chart=>chart.id===song.id&&(!diffSet||diffSet.has(chart.level_index)));
   const details=player?qq132PlayerRows(chosen,player):chosen;
-  return [song.title+' · '+scope,'曲目编号 '+song.id,...details.map(chart=>{
+  return [song.title+(isDeletedSong?' [已删除曲]':'')+' · '+(isDeletedSong?'已删除曲 · 历史档案':scope),'曲目编号 '+song.id,...details.map(chart=>{
    const fc188=typeof fittedConstantEntry188==='function'?fittedConstantEntry188(Number(chart.weId||chart.id||song.id),chart.level_index,chart):null;
    const fitLbl188=fc188&&typeof fittedSourceLabel188==='function'?fittedSourceLabel188(fc188,true):'';
     const fitNote=fc188?(' · 拟合 '+fc188.hyb.toFixed(2)+' '+fitLbl188+(fc188.hasSite&&fc188.hasExt?('（站内'+fc188.site.toFixed(2)+'/站外'+fc188.ext.toFixed(2)+'）'):'')):'';

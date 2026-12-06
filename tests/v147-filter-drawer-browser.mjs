@@ -113,7 +113,10 @@ try {
   for (const view of ['records', 'op']) {
     await page.evaluate(view => goto(view), view);
     await toggle.tap();
-    await panel.evaluate(el => { el.querySelector('.extraFilters').open = true; });
+    await panel.evaluate(el => {
+      el.querySelectorAll('.filter-fold223,.extraFilters').forEach(d => { d.open = true; });
+    });
+    await page.waitForTimeout(320);
     assert.ok(await panel.evaluate(el => el.scrollHeight - el.clientHeight > 50));
     const before = await rootScroll();
     assert.equal(await scrollTop(), 0);

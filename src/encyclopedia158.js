@@ -239,9 +239,10 @@ function compactDetailDialog158(box,r){
  const headP=headWrap?.querySelector(':scope > p');
  const grid=box.querySelector('.detailgrid');
 
- // 2.1b v188: Compact 3-Edition Fitted Constants Bar right under chart header
+ // 2.1b v188: Compact 3-Edition Fitted Constants Bar (routes into .dt223-fitted-slot when v223 tabbed layout is active)
  box.querySelector('.detail-fitted-strip188')?.remove();
- if(headWrap&&typeof fittedConstantEntry188==='function'){
+ const fittedSlot223=box.querySelector('.dt223-fitted-slot');
+ if((fittedSlot223||headWrap)&&typeof fittedConstantEntry188==='function'){
   const fc=fittedConstantEntry188(r.id,r.level_index,r);
   if(fc){
    const isWE=Number(r.level_index)===5;
@@ -262,9 +263,13 @@ function compactDetailDialog158(box,r){
       :fc.hasSite&&fc.hasExt
        ?`<span class="df-sub188">站内 <b>${fc.site.toFixed(2)}</b> · 站外 <b>${fc.ext.toFixed(2)}</b></span>`
        :'<span class="df-sub188">官方兜底</span>');
-   headWrap.after(strip);
+   if(fittedSlot223){fittedSlot223.innerHTML='';fittedSlot223.append(strip);}
+   else headWrap.after(strip);
   }
  }
+ if(box.querySelector('.dt223-shell')){
+  // v223 tabbed layout already styled lamps, diff pills, actions & aligned target gaps
+ }else{
  if(grid){
   if(r.level_index===5)grid.classList.add('is-we-grid158');
   const rankCellB=grid.children?.[1]?.querySelector('b');
@@ -343,9 +348,11 @@ function compactDetailDialog158(box,r){
   }).join('');
   gapP.replaceWith(pills);
  }
+ }
 
- // 2.4 Mount #detailSongIntel158 STRICTLY at the very bottom of #detailBody
+ // 2.4 Mount #detailSongIntel158 inside .dt223-intel-slot (v223) or at bottom of #detailBody
  box.querySelector('#detailSongIntel158')?.remove();
+ const intelHost223=box.querySelector('.dt223-intel-slot')||box;
  const sec=document.createElement('section');
  sec.id='detailSongIntel158';
  sec.className='detail-intel158';
@@ -359,7 +366,7 @@ function compactDetailDialog158(box,r){
   </div>
   <div id="detailIntelContent158"><p class="intel-empty158">正在读取该曲目情报…</p></div>
  `;
- box.append(sec);
+ intelHost223.append(sec);
  const openAllBtn=sec.querySelector('#detailOpenIntelExplorer158');
  if(openAllBtn){
   openAllBtn.onclick=()=>{
@@ -372,8 +379,8 @@ function compactDetailDialog158(box,r){
  sec.dataset.intelReq158=reqId;
  fetchSongIntelById158(r.id).then(entry=>{
   if(!sec.isConnected||sec.dataset.intelReq158!==reqId)return;
-  // Guarantee bottom-most position even if async sections appended later
-  if(box.lastElementChild!==sec)box.append(sec);
+  const hostNow=box.querySelector('.dt223-intel-slot')||box;
+  if(sec.parentElement!==hostNow||hostNow.lastElementChild!==sec)hostNow.append(sec);
   const contentEl=sec.querySelector('#detailIntelContent158');
   const srcEl=sec.querySelector('#detailIntelSources158');
   if(contentEl)contentEl.innerHTML=renderIntelContentHtml158(entry);

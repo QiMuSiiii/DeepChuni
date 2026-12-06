@@ -108,7 +108,37 @@ page=page.replace(/\/app\.js\?v=[^"\s]+/,'/app.js?v='+appRevision);
 page=page.replace(/\/app\.css\?v=[^"\s]+/,'/app.css?v='+cssRevision);
 page=page.replace(/\/theme-boot\.js\?v=[^"\s]+/,'/theme-boot.js?v='+themeBootRevision);
 const release=JSON.parse(await readFile(new URL('VERSION.json',root),'utf8'));
-const buildInfo={...release,appRevision,cssRevision,themeBootRevision,themeCssRevs,chunkJsRevs,storyRevision,sdvxinRevision,chartleRevision,chartleCropsRevision,trophyGuideRevision,songIntelRevision,interfaceRevision:createHash('sha256').update(page).digest('hex').slice(0,16)};
+const hashRaw223=s=>createHash('sha256').update(s).digest('hex').slice(0,16);
+const catalogRaw223=await readSrc('catalog-24000.json');
+const deletedSongsJpRaw223=await readSrc('deleted-songs-jp.json');
+const regionAvailabilityRaw223=await readSrc('region-availability164.json');
+const historySnapshotsRaw223=await readSrc('history-snapshots.json');
+const aliasesRaw223=await readSrc('aliases.json');
+const pinyinRaw223=await readSrc('pinyin.json');
+const jacketIndexRaw223=await readSrc('jacket-index.json');
+const coursesRaw223=await readSrc('courses.json');
+const mapsRaw223=await readSrc('maps.json');
+const profileTrophiesRaw223=await readSrc('profile-trophies.json');
+const trophyCatalogRaw223=await readSrc('trophy-catalog109.json');
+const catalogDataHashes={
+ 'catalog-24000':hashRaw223(catalogRaw223),
+ 'deleted-songs-jp':hashRaw223(deletedSongsJpRaw223),
+ 'region-availability164':hashRaw223(regionAvailabilityRaw223),
+ 'history-snapshots':hashRaw223(historySnapshotsRaw223),
+ 'aliases':hashRaw223(aliasesRaw223),
+ 'pinyin':hashRaw223(pinyinRaw223),
+ 'song-intel158':songIntelRevision,
+ 'sdvxin-charts151':sdvxinRevision,
+ 'chartle-slices151':chartleRevision,
+ 'chartle-crops151':chartleCropsRevision,
+ 'trophy-guide158':trophyGuideRevision,
+ 'trophy-catalog109':hashRaw223(trophyCatalogRaw223),
+ 'profile-trophies':hashRaw223(profileTrophiesRaw223),
+ 'courses':hashRaw223(coursesRaw223),
+ 'maps':hashRaw223(mapsRaw223),
+ 'jacket-index':hashRaw223(jacketIndexRaw223)
+};
+const buildInfo={...release,appRevision,cssRevision,themeBootRevision,themeCssRevs,chunkJsRevs,storyRevision,sdvxinRevision,chartleRevision,chartleCropsRevision,trophyGuideRevision,songIntelRevision,catalogDataHashes,interfaceRevision:createHash('sha256').update(page).digest('hex').slice(0,16)};
 const jacketThumbs90=JSON.parse(await readSrc('jacket-thumbs90.json'));
 const themeManifest=JSON.parse(await readSrc('theme-assets.json'));
 const theme={};for(const [key,item] of Object.entries(themeManifest)){theme[key]={type:item.type,b64:(await readFile(new URL('src/assets/'+item.file,root))).toString('base64')}}
@@ -145,7 +175,7 @@ const coursesData=JSON.parse(await readSrc('courses.json'));
 const deletedSongsJpData=JSON.parse(await readSrc('deleted-songs-jp.json'));
 const regionAvailability164=JSON.parse(await readSrc('region-availability164.json'));
 const mapsData=JSON.parse(await readSrc('maps.json'));
-const worker='const BUILD_INFO='+JSON.stringify(buildInfo)+';\nconst HTML='+JSON.stringify(page)+';\nconst APP='+JSON.stringify(app)+';\nconst CSS='+JSON.stringify(css)+';\nconst THEME_ASSETS='+JSON.stringify(theme)+';\nconst CATALOG='+JSON.stringify(snapshot)+';\nconst ASSETS='+JSON.stringify(runtimeAssets)+';\nconst COURSES_DATA='+JSON.stringify(coursesData)+';\nconst DELETED_SONGS_JP='+JSON.stringify(deletedSongsJpData)+';\nconst REGION_AVAILABILITY164='+JSON.stringify(regionAvailability164)+';\nconst MAPS_DATA='+JSON.stringify(mapsData)+';\nconst PROFILE_TROPHIES='+JSON.stringify(trophies)+';\nconst FITTED_CONSTANTS188='+fittedConstantsRaw188+';\nconst PINYIN='+await readSrc('pinyin.json')+';\nconst BUILTIN_ALIASES='+await readSrc('aliases.json')+';\nconst CHUNIREC_SNAPSHOT='+await readSrc('chunirec-snapshot.json')+';\nconst HISTORY_SNAPSHOTS='+await readSrc('history-snapshots.json')+';\nconst JACKET_INDEX='+JSON.stringify(JSON.parse(await readSrc('jacket-index.json')))+';\nconst JACKET_THUMBS90='+JSON.stringify(jacketThumbs90)+';\nconst FISH_CHART_INDEX='+await readSrc('fish-chart-index.json')+';\nconst AVATAR_CATALOG='+await readSrc('avatar-catalog.json')+';\nconst OWNED_TROPHY_CATALOG109='+await readSrc('trophy-catalog109.json')+';\nconst CHUNISUPPORT_MAP='+await readSrc('chunisupport-map.json')+';\nconst CHUNISUPPORT_SNAPSHOT='+await readSrc('chunisupport-snapshot.json')+';\nconst CHUNISUPPORT_EXTRA221='+await readSrc('chunisupport-extra221.json')+';\nconst FITTED_DELETED_FROZEN221='+await readSrc('fitted-deleted-frozen221.json')+';\n'+await readSrc('avatar-server.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('score-server.js')+'\n'+await readSrc('fish-records77.js')+'\n'+await readSrc('fish-oauth77.js')+'\n'+await readSrc('wishes-server.js')+'\n'+serverMath+'\n'+await readSrc('domain.js')+'\n'+await readSrc('lxns79-server.js')+'\n'+await readSrc('growth79-server.js')+'\n'+await readSrc('read-cache99.js')+'\n'+await readSrc('social100-server.js')+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('trophy-server109.js')+'\n'+await readSrc('community-server109.js')+'\n'+await readSrc('chunisupport-refresh130.js')+'\n'+await readSrc('fitted-model221.js')+'\n'+await readSrc('fitted-refresh221.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('telemetry222.js')+'\n'+await readSrc('alias-audit222.js')+'\n'+await readSrc('qqbot132.js')+'\n'+await readSrc('qqbot149.js')+'\n'+await readSrc('partner-api.js')+'\n'+await readSrc('mp-rooms189-server.js')+'\n'+await readSrc('constant-history143-server.js')+'\n'+await readSrc('server.js');
+const worker='const BUILD_INFO='+JSON.stringify(buildInfo)+';\nconst HTML='+JSON.stringify(page)+';\nconst APP='+JSON.stringify(app)+';\nconst CSS='+JSON.stringify(css)+';\nconst THEME_ASSETS='+JSON.stringify(theme)+';\nlet CATALOG='+JSON.stringify(snapshot)+';\nconst ASSETS='+JSON.stringify(runtimeAssets)+';\nlet COURSES_DATA='+JSON.stringify(coursesData)+';\nlet DELETED_SONGS_JP='+JSON.stringify(deletedSongsJpData)+';\nlet REGION_AVAILABILITY164='+JSON.stringify(regionAvailability164)+';\nlet MAPS_DATA='+JSON.stringify(mapsData)+';\nlet PROFILE_TROPHIES='+JSON.stringify(trophies)+';\nconst FITTED_CONSTANTS188='+fittedConstantsRaw188+';\nlet PINYIN='+pinyinRaw223+';\nlet BUILTIN_ALIASES='+aliasesRaw223+';\nconst CHUNIREC_SNAPSHOT='+await readSrc('chunirec-snapshot.json')+';\nlet HISTORY_SNAPSHOTS='+historySnapshotsRaw223+';\nlet JACKET_INDEX='+JSON.stringify(JSON.parse(jacketIndexRaw223))+';\nconst JACKET_THUMBS90='+JSON.stringify(jacketThumbs90)+';\nconst FISH_CHART_INDEX='+await readSrc('fish-chart-index.json')+';\nconst AVATAR_CATALOG='+await readSrc('avatar-catalog.json')+';\nlet OWNED_TROPHY_CATALOG109='+trophyCatalogRaw223+';\nconst CHUNISUPPORT_MAP='+await readSrc('chunisupport-map.json')+';\nconst CHUNISUPPORT_SNAPSHOT='+await readSrc('chunisupport-snapshot.json')+';\nconst CHUNISUPPORT_EXTRA221='+await readSrc('chunisupport-extra221.json')+';\nconst FITTED_DELETED_FROZEN221='+await readSrc('fitted-deleted-frozen221.json')+';\n'+await readSrc('r2-catalog223.js')+'\n'+await readSrc('avatar-server.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('score-server.js')+'\n'+await readSrc('fish-records77.js')+'\n'+await readSrc('fish-oauth77.js')+'\n'+await readSrc('wishes-server.js')+'\n'+serverMath+'\n'+await readSrc('domain.js')+'\n'+await readSrc('lxns79-server.js')+'\n'+await readSrc('growth79-server.js')+'\n'+await readSrc('read-cache99.js')+'\n'+await readSrc('social100-server.js')+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('trophy-server109.js')+'\n'+await readSrc('community-server109.js')+'\n'+await readSrc('chunisupport-refresh130.js')+'\n'+await readSrc('fitted-model221.js')+'\n'+await readSrc('fitted-refresh221.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('telemetry222.js')+'\n'+await readSrc('alias-audit222.js')+'\n'+await readSrc('qqbot132.js')+'\n'+await readSrc('qqbot149.js')+'\n'+await readSrc('partner-api.js')+'\n'+await readSrc('mp-rooms189-server.js')+'\n'+await readSrc('constant-history143-server.js')+'\n'+await readSrc('server.js');
 await mkdir(new URL('worker/',root),{recursive:true});
 await writeFile(new URL('worker/index.js',root),worker);
 await writeFile(new URL('build-info.json',root),JSON.stringify(buildInfo,null,2)+'\n');

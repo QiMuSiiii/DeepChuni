@@ -1,0 +1,33 @@
+{
+  "version": "v223",
+  "checkedAt": "2026-12-06T18:22:00+08:00",
+  "provider": "Cloudflare",
+  "url": "https://deepchuni.xyz",
+  "workersDevUrl": "https://deepchuni.qimusi.workers.dev",
+  "versionId": "15b58a95-e16e-4cac-ad24-bfbf19e629f7",
+  "rollbackVersionId": "10a0263b-e9fb-4129-9087-fba8c9a500a5",
+  "runtimeSha256": "e00da869c249718f525bcc33c513f04b65d79e31ae432dd0d14f2072497701e1",
+  "databaseMigration": "none",
+  "r2Catalog": {
+    "bucket": "deepchuni-social-images",
+    "prefix": "catalog-data/",
+    "manifestRevision": "aeb628d8dd4017a9",
+    "datasets": 16
+  },
+  "liveProbes": {
+    "apiBuildVersion": "v223",
+    "apiAliasesStatus": 200,
+    "apiCatalogStatus": 200,
+    "dxOnline": "PASS"
+  },
+  "automatedTests": {
+    "verifyRelease": "PASS",
+    "v223R2CgUiAdmin": "PASS",
+    "v147FilterDrawerBrowser": "PASS",
+    "v222FiltersGrowthAdminAliases": "PASS",
+    "v143ConstantHistory": "PASS",
+    "qqbot132": "PASS",
+    "v220PartnerNapcat": "PASS",
+    "v221QqSync": "PASS"
+  }
+}

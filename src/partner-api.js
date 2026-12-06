@@ -293,7 +293,7 @@ async function qq220ImageUrl(env,image){
  await env.SOCIAL_IMAGES.put('qqbot/'+filename,image.bytes,{httpMetadata:{contentType:image.contentType}});
  return origin+'/api/qq-bot/image/'+filename;
 }
-async function qq220PartnerEvent(request,env){
+async function qq220PartnerEvent(request,env,ctx=null){
  if(!env?.DB)return json({error:'服务暂不可用'},503,{'Cache-Control':'no-store'});
  const rawLength=Number(request.headers.get('Content-Length')||0);
  if(rawLength>32768)return json({error:'请求过大'},413,{'Cache-Control':'no-store'});
@@ -327,17 +327,18 @@ async function qq220PartnerEvent(request,env){
   if(!receipt.meta.changes)return json({reply:[],botId,cached:true},200,{'Cache-Control':'no-store'});
  }catch{}
  let result,cmdOk222=true;
- try{result=await qq132Command(env,event,command);}
+ const cmdT0223=Date.now();
+ try{result=await qq132Command(env,event,command,ctx);}
  catch(error){
   cmdOk222=false;
   result=error instanceof AppError?error.message:'暂时无法查询，请稍后再试。';
   console.warn('Partner command failed','bot=*'+botId.slice(-4),command.name,error instanceof AppError?error.code:'error');
  }
- if(typeof recordQQBotTelemetry222==='function')recordQQBotTelemetry222('partner',command?.name,cmdOk222);
+ if(typeof recordQQBotTelemetry222==='function')recordQQBotTelemetry222('partner',command?.name,cmdOk222,{env,ctx,groupId:group?groupId:'',botId,ms:Date.now()-cmdT0223});
  if(result==null||result==='')return json({reply:[],botId},200,{'Cache-Control':'no-store'});
  if(typeof result==='object'&&result.__qq149Image&&result.spec){
   try{
-   const image=await qq149Render(env,result.spec);
+   const image=await qq149Render(env,result.spec,ctx);
    const url=await qq220ImageUrl(env,image);
    const {content}=qq149Caption(result.spec);
    return json({reply:[...(content?[{type:'text',text:content}]:[]),{type:'image',url}],botId},200,{'Cache-Control':'no-store'});

@@ -3,7 +3,7 @@ import {adminHandler} from './admin.mjs';
 import {ADMIN_HTML,ADMIN_CSS,ADMIN_JS} from './admin-assets.mjs';
 import {applyScoreOverrides} from './admin-score-domain.mjs';
 import {ADMIN_SONG_NAMES} from './admin-song-names.mjs';
-import playerApp,{adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminTrafficReport222,computeCnOfficialB50Rating107,computeMateB50Rating107,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
+import playerApp,{adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminReloadR2Catalog223,adminTrafficReport222,computeCnOfficialB50Rating107,computeMateB50Rating107,getR2CatalogStatus223,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&timingSafeEqual(x,y);};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
@@ -906,6 +906,14 @@ export async function adminConsole(request,env,ctx=null){
   if((path==='/api/admin/console/cloudflare'&&method==='GET')||(path==='/api/admin/console/cloudflare/probe'&&method==='POST')){
    const doProbe=method==='POST'||url.searchParams.get('probe')==='1';
    return json(await adminCloudflareMonitor222(request,env,doProbe));
+  }
+  if(path==='/api/admin/console/catalog/r2'&&method==='GET'){
+   return json(await getR2CatalogStatus223(env));
+  }
+  if(path==='/api/admin/console/catalog/reload'&&method==='POST'){
+   const res=await adminReloadR2Catalog223(env);
+   await audit(env,'catalog.r2_reload',String(res?.revision||'builtin'));
+   return json(res);
   }
   if(path==='/api/admin/console/aliases/songs'&&method==='GET'){
    return json(await adminAliasSongsList222(env,url));

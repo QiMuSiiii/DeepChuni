@@ -4,6 +4,7 @@
 
 const opsState222={
  trafficWindow:'60m',
+ trafficIncludeAssets:true,
  trafficAuto:true,
  trafficTimer:null,
  trafficData:null,
@@ -55,11 +56,18 @@ function statusBadge222(code){
  return '<span class="ops-status-badge222 '+cls+'">'+esc(n||'—')+'</span>';
 }
 
-function renderTrafficSvg222(series,mode){
+function renderTrafficSvg222(series,mode,includeAssets=true){
  const list=Array.isArray(series)&&series.length?series:[];
- const W=920,H=210,PL=44,PR=16,PT=18,PB=30;
+ const W=920,H=216,PL=44,PR=16,PT=18,PB=30;
  const cw=W-PL-PR,ch=H-PT-PB;
- const maxVal=Math.max(4,...list.map(x=>Number(x.total)||0));
+ const valOf=x=>{
+  const apiN=Number(x.api)||0;
+  const pageN=Number(x.page)||0;
+  const qqN=(Number(x.qqbot)||0)+(Number(x.partner)||0);
+  const assetN=x.asset!=null?Number(x.asset)||0:Math.max(0,(Number(x.total)||0)-apiN-pageN-qqN);
+  return includeAssets?(apiN+pageN+qqN+assetN):(apiN+pageN+qqN);
+ };
+ const maxVal=Math.max(4,...list.map(valOf));
  const step=list.length?cw/list.length:cw;
  const barW=Math.max(4,Math.min(28,step*0.72));
  const yOf=v=>PT+ch-(Math.max(0,v)/maxVal)*ch;
@@ -70,27 +78,30 @@ function renderTrafficSvg222(series,mode){
  }).join('');
  const bars=list.map((pt,i)=>{
   const x=PL+i*step+(step-barW)/2;
-  const total=Number(pt.total)||0;
   const apiN=Number(pt.api)||0;
   const pageN=Number(pt.page)||0;
   const qqN=(Number(pt.qqbot)||0)+(Number(pt.partner)||0);
+  const assetN=pt.asset!=null?Number(pt.asset)||0:Math.max(0,(Number(pt.total)||0)-apiN-pageN-qqN);
+  const shownAsset=includeAssets?assetN:0;
   const err5=Number(pt.err5xx)||0;
-  const hTotal=(total/maxVal)*ch;
-  const yTop=PT+ch-hTotal;
+  const shownTotal=apiN+pageN+qqN+shownAsset;
   const hApi=(apiN/maxVal)*ch;
   const hPage=(pageN/maxVal)*ch;
   const hQq=(qqN/maxVal)*ch;
-  const tip=fmtClock222(pt.ts,mode==='24h')+' · 总请求 '+total+' · API '+apiN+' · 页面 '+pageN+' · QQ '+qqN+(err5?' · 5xx '+err5:'')+(pt.avgMs?' · 均耗 '+pt.avgMs+'ms':'');
+  const hAsset=(shownAsset/maxVal)*ch;
+  const hTotal=(shownTotal/maxVal)*ch;
+  const yTop=PT+ch-hTotal;
+  const tip=fmtClock222(pt.ts,mode==='24h')+' · 总请求 '+(apiN+pageN+qqN+assetN)+'（API '+apiN+' · 页面 '+pageN+' · QQ '+qqN+' · 静态资源 '+assetN+'）'+(err5?' · 5xx '+err5:'')+(pt.avgMs?' · 均耗 '+pt.avgMs+'ms':'');
   let segs='';
-  if(hTotal>0){
-   segs+=`<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1,hTotal).toFixed(1)}" rx="2" fill="#cbd5f5"><title>${esc(tip)}</title></rect>`;
+  if(shownTotal>0){
    let curY=PT+ch;
-   if(hApi>0){curY-=hApi;segs+=`<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1,hApi).toFixed(1)}" fill="#5b4ef0"><title>${esc(tip)}</title></rect>`;}
-   if(hPage>0){curY-=hPage;segs+=`<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1,hPage).toFixed(1)}" fill="#0ea5e9"><title>${esc(tip)}</title></rect>`;}
-   if(hQq>0){curY-=hQq;segs+=`<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1,hQq).toFixed(1)}" fill="#10b981"><title>${esc(tip)}</title></rect>`;}
+   if(hApi>0){const hh=Math.max(1.5,hApi);curY-=hh;segs+=`<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${hh.toFixed(1)}" fill="#5b4ef0"><title>${esc(tip)}</title></rect>`;}
+   if(hPage>0){const hh=Math.max(1.5,hPage);curY-=hh;segs+=`<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${hh.toFixed(1)}" fill="#0ea5e9"><title>${esc(tip)}</title></rect>`;}
+   if(hQq>0){const hh=Math.max(1.5,hQq);curY-=hh;segs+=`<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${hh.toFixed(1)}" fill="#10b981"><title>${esc(tip)}</title></rect>`;}
+   if(hAsset>0){const hh=Math.max(1.5,hAsset);curY-=hh;segs+=`<rect x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${hh.toFixed(1)}" rx="1.5" fill="#94a3b8"><title>${esc(tip)}</title></rect>`;}
    if(err5>0){
     const hErr=Math.max(3,(err5/maxVal)*ch);
-    segs+=`<rect x="${x.toFixed(1)}" y="${Math.max(PT,yTop-2).toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.min(hTotal+2,hErr).toFixed(1)}" fill="#e11d48"><title>${esc(tip)}</title></rect>`;
+    segs+=`<rect x="${x.toFixed(1)}" y="${Math.max(PT,yTop-2).toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.min(hTotal+2,hErr).toFixed(1)}" rx="1.5" fill="#e11d48"><title>${esc(tip)}</title></rect>`;
    }
   }
   return segs;
@@ -111,13 +122,22 @@ function renderTrafficPanel222(d){
  const act=d?.active||{};
  const edge=d?.edge||{};
  const mode=opsState222.trafficWindow;
+ const incAssets=opsState222.trafficIncludeAssets!==false;
  const series=mode==='24h'?(d.series24h||[]):(d.series60m||[]);
- const peak=series.reduce((m,x)=>Math.max(m,Number(x.total)||0),0);
+ const catWin=(mode==='24h'?d?.categories?.h24:d?.categories?.h1)||{total:0,api:0,page:0,qqbot:0,asset:0};
+ const winTotal=Number(catWin.total)||series.reduce((s,x)=>s+(Number(x.total)||0),0);
+ const winBiz=(Number(catWin.api)||0)+(Number(catWin.page)||0)+(Number(catWin.qqbot)||0);
+ const peak=series.reduce((m,x)=>{
+  const v=incAssets?(Number(x.total)||0):((Number(x.api)||0)+(Number(x.page)||0)+(Number(x.qqbot)||0)+(Number(x.partner)||0));
+  return Math.max(m,v);
+ },0);
+ const pctOf=(n,tot)=>tot>0?((n/tot)*100).toFixed(1)+'%':'0.0%';
+ const catLabelMap={api:'API 接口',page:'网页访问',qqbot:'官方 QQ Bot',partner:'合作方 QQ Bot',asset:'静态资源/曲绘'};
  const errAccent=(sum.errRate5xx1h||0)>=1?'accent-rose':(sum.errRate4xx1h||0)>=5?'accent-amber':'accent-emerald';
  const kpis=`<div class="stats-grid">
   <article class="stat accent-cyan"><span>实时速率 (RPM)</span><b>${Number(sum.rpm||0).toFixed(1)}</b><small class="stat-sub107">当前分钟 ${Number(sum.currentMinuteRequests||0)} 次 · 峰值 ${peak}/${mode==='24h'?'时':'分'}</small></article>
-  <article class="stat"><span>近 1h / 24h 请求</span><b>${Number(sum.req1h||0).toLocaleString()}</b><small class="stat-sub107">24h 累计 ${Number(sum.req24h||0).toLocaleString()} · 本实例 ${Number(sum.isolateTotalRequests||0).toLocaleString()}</small></article>
-  <article class="stat accent-violet"><span>平均 / P95 延迟</span><b>${Number(sum.avgMs1h||0)} ms</b><small class="stat-sub107">P95 ${Number(sum.p95Ms1h||0)} ms</small></article>
+  <article class="stat"><span>近 1h 业务 / 总请求</span><b>${Number(sum.businessReq1h??winBiz).toLocaleString()}</b><small class="stat-sub107">含静态总计 ${Number(sum.req1h||0).toLocaleString()} · 24h ${Number(sum.req24h||0).toLocaleString()}</small></article>
+  <article class="stat accent-violet"><span>平均 / P95 延迟</span><b>${Number(sum.avgMs1h||0)} ms</b><small class="stat-sub107">P95 ${Number(sum.p95Ms1h||0)} ms · 本实例 ${Number(sum.isolateTotalRequests||0).toLocaleString()} 次</small></article>
   <article class="stat ${errAccent}"><span>5xx / 4xx 异常率</span><b>${Number(sum.errRate5xx1h||0).toFixed(2)}%</b><small class="stat-sub107">4xx ${Number(sum.errRate4xx1h||0).toFixed(2)}% · 24h 异常 ${Number(sum.err5_24h||0)} / ${Number(sum.err4_24h||0)}</small></article>
   <article class="stat accent-emerald"><span>在线 / 活跃用户</span><b>${Number(act.users15m||0)}</b><small class="stat-sub107">1h 活跃 ${Number(act.users1h||0)} · 24h ${Number(act.users24h||0)} · 有效会话 ${Number(act.activeSessions||0)}</small></article>
   <article class="stat accent-amber"><span>24h 同步与成长快照</span><b>${Number(act.syncs24h||0)}</b><small class="stat-sub107">新增成长快照 ${Number(act.snapshots24h||0)} 份</small></article>
@@ -132,29 +152,39 @@ function renderTrafficPanel222(d){
   <div class="ops-bar-right222">
    <button type="button" class="${mode==='60m'?'primary':''}" data-traffic-win="60m">近 60 分钟</button>
    <button type="button" class="${mode==='24h'?'primary':''}" data-traffic-win="24h">近 24 小时</button>
+   <button type="button" class="${incAssets?'primary':''}" data-traffic-assets>${incAssets?'含静态资源/曲绘':'仅看业务流量'}</button>
    <button type="button" class="${opsState222.trafficAuto?'primary':''}" data-traffic-auto>${opsState222.trafficAuto?'自动刷新：开 (10s)':'自动刷新：关'}</button>
    <button type="button" data-traffic-refresh>立即刷新</button>
   </div>
  </div>`;
 
+ const catStrip=`<div class="ops-cat-strip223">
+  <div class="ops-cat-chip223 is-api"><span>API 接口查询</span><b>${Number(catWin.api||0).toLocaleString()}</b><small>${pctOf(catWin.api||0,winTotal)}</small></div>
+  <div class="ops-cat-chip223 is-page"><span>网页访问</span><b>${Number(catWin.page||0).toLocaleString()}</b><small>${pctOf(catWin.page||0,winTotal)}</small></div>
+  <div class="ops-cat-chip223 is-qq"><span>QQ 机器人调用</span><b>${Number(catWin.qqbot||0).toLocaleString()}</b><small>${pctOf(catWin.qqbot||0,winTotal)}</small></div>
+  <div class="ops-cat-chip223 is-asset"><span>静态资源与曲绘</span><b>${Number(catWin.asset||0).toLocaleString()}</b><small>${pctOf(catWin.asset||0,winTotal)}</small></div>
+ </div>`;
+
  const chartPanel=`<section class="panel ops-chart-panel222">
   <div class="ops-chart-head222">
-   <h3>${mode==='24h'?'近 24 小时请求流量分布（按小时）':'近 60 分钟实时请求流量（按分钟）'}</h3>
+   <h3>${mode==='24h'?'近 24 小时请求流量分布（按小时）':'近 60 分钟实时请求流量（按分钟）'}${incAssets?'':' · 仅业务请求'}</h3>
    <div class="ops-chart-legend222">
-    <span class="ops-leg-dot222 is-api"><i></i>API</span>
-    <span class="ops-leg-dot222 is-page"><i></i>页面</span>
+    <span class="ops-leg-dot222 is-api"><i></i>API 接口</span>
+    <span class="ops-leg-dot222 is-page"><i></i>网页访问</span>
     <span class="ops-leg-dot222 is-qq"><i></i>QQ 机器人</span>
+    ${incAssets?'<span class="ops-leg-dot222 is-asset"><i></i>静态资源 / 曲绘</span>':''}
     <span class="ops-leg-dot222 is-err"><i></i>5xx 异常</span>
    </div>
   </div>
-  ${renderTrafficSvg222(series,mode)}
-  <p class="note">内存每分钟实时采样（近 60 分钟秒级响应），并按每分钟至多 1 次轻写入持久化至 D1 以支撑 24 小时回溯。</p>
+  ${renderTrafficSvg222(series,mode,incAssets)}
+  ${catStrip}
+  <p class="note">柱状图按 <b>API 接口 + 网页访问 + QQ 机器人 + 静态资源/曲绘（灰蓝段）</b> 堆叠展示；鼠标悬停任意时间柱可查看精确明细，点击上方「含静态资源/曲绘」可一键屏蔽静态图片噪音。</p>
  </section>`;
 
  const routesHtml=(d.topRoutes||[]).length
-  ?table(['路由','分类','请求 / 占比','平均 / P95 / 峰值','4xx / 5xx'],(d.topRoutes||[]).map(r=>`<tr>
-   <td class="ops-mono222"><b>${esc(r.method)}</b> ${esc(r.path)}</td>
-   <td><span class="ops-cat-badge222">${esc(r.category)}</span></td>
+  ?table(['路由与功能说明','分类','请求 / 占比','平均 / P95 / 峰值','4xx / 5xx'],(d.topRoutes||[]).map(r=>`<tr>
+   <td><div class="ops-mono222"><b>${esc(r.method)}</b> ${esc(r.path)}</div>${r.desc?`<small class="ops-route-desc223">${esc(r.desc)}</small>`:''}</td>
+   <td><span class="ops-cat-badge222 is-${esc(r.category||'api')}">${esc(catLabelMap[r.category]||r.category)}</span></td>
    <td class="number"><b>${Number(r.count).toLocaleString()}</b> <small>${Number(r.sharePct||0).toFixed(1)}%</small></td>
    <td class="number">${r.avgMs} / ${r.p95Ms} / ${r.maxMs} ms</td>
    <td class="number">${r.err4xx} / ${r.err5xx}</td>
@@ -164,7 +194,7 @@ function renderTrafficPanel222(d){
  const recentHtml=(d.recentRequests||[]).length
   ?table(['时间','方法与路由','状态','耗时','边缘节点'],(d.recentRequests||[]).map(r=>`<tr>
    <td>${esc(fmtClock222(r.ts))}</td>
-   <td class="ops-mono222"><b>${esc(r.method)}</b> ${esc(r.path)}</td>
+   <td><div class="ops-mono222"><b>${esc(r.method)}</b> ${esc(r.path)}</div>${r.desc?`<small class="ops-route-desc223">${esc(r.desc)}</small>`:''}</td>
    <td>${statusBadge222(r.status)}</td>
    <td class="number">${Number(r.ms||0)} ms</td>
    <td><small>${esc([r.colo,r.country,r.proto].filter(Boolean).join(' · ')||'LOCAL')}</small></td>
@@ -191,7 +221,9 @@ function renderQQBotPanel222(d){
  const bots=d?.bots||{official:[],partner:[]};
  const usage=d?.usage||{};
  const rt=d?.runtime||{};
- const br=rt.browserRenders||{};
+ const grp=d?.groups||{totalGroups:usage.activeGroups||0,active24h:0,active7d:0,totalMembers:usage.groupMembers||0,list:[]};
+ const cmds=d?.commands||{total24h:0,total7d:rt.isolateTotalCmds||0,official7d:rt.officialCmds||0,partner7d:rt.partnerCmds||0,failures7d:rt.failures||0,successRate7d:100,list:[]};
+ const ren=d?.renders||{totalOut24h:0,totalOut7d:rt.browserRenders?.total||0,browser7d:rt.browserRenders?.browserTotal||0,ok7d:rt.browserRenders?.ok||0,fail7d:rt.browserRenders?.fail||0,r2Hits7d:rt.browserRenders?.r2Hits||0,r2HitRatePct:rt.browserRenders?.r2HitRatePct??null,successRatePct:rt.browserRenders?.successRatePct??100,avgMs:rt.browserRenders?.avgMs||0,p95Ms:rt.browserRenders?.p95Ms||0,maxMs:rt.browserRenders?.maxMs||0,byKind:[]};
  const stg=d?.storage||{prefixes:[]};
  const unionPct=usage.totalLinks?Math.round((usage.unionLinks/usage.totalLinks)*100):0;
 
@@ -213,11 +245,11 @@ function renderQQBotPanel222(d){
   :`<section class="panel"><p class="note">点击上方「⚡ 一键检测连通性与 Token 探活」可实时向腾讯开放平台请求鉴权 Token 并测量网关延迟与丢包率（不会暴露任何密钥或 Token）。</p></section>`;
 
  const kpis=`<div class="stats-grid">
-  <article class="stat accent-emerald"><span>QQ 绑定总会话</span><b>${Number(usage.totalLinks||0).toLocaleString()}</b><small class="stat-sub107">独立用户 ${Number(usage.uniqueUsers||0)} · 跨群 union 占比 ${unionPct}% · 24h +${Number(usage.links24h||0)}</small></article>
-  <article class="stat accent-cyan"><span>活跃 QQ 群 / 成员</span><b>${Number(usage.activeGroups||0)}</b><small class="stat-sub107">记录成员 ${Number(usage.groupMembers||0)} · 24h 活跃 ${Number(usage.groupActive24h||0)} · 群配置 ${Number(usage.groupConfigs||0)}</small></article>
-  <article class="stat accent-violet"><span>进行中猜歌 / 防重回执</span><b>${Number(usage.activeGames||0)}</b><small class="stat-sub107">有效回执 ${Number(usage.activeReceipts||0)} · 上下文 ${Number(usage.activeContexts||0)}</small></article>
-  <article class="stat"><span>本实例累计指令</span><b>${Number(rt.isolateTotalCmds||0).toLocaleString()}</b><small class="stat-sub107">官方 ${Number(rt.officialCmds||0)} · 合作方 ${Number(rt.partnerCmds||0)} · 失败 ${Number(rt.failures||0)}</small></article>
-  <article class="stat accent-amber"><span>长图渲染与耗时</span><b>${Number(br.total||0)}</b><small class="stat-sub107">成功率 ${Number(br.successRatePct??100)}% · 平均 ${Number(br.avgMs||0)} ms · R2 命中 ${br.r2HitRatePct!=null?br.r2HitRatePct+'%':'—'}</small></article>
+  <article class="stat accent-emerald"><span>绑定用户数（独立 / 会话）</span><b>${Number(usage.uniqueUsers||0).toLocaleString()}</b><small class="stat-sub107">总绑定会话 ${Number(usage.totalLinks||0)}（跨群 ${unionPct}% · NapCat ${Number(usage.partnerLinks||0)}）· 24h +${Number(usage.links24h||0)} / 7d +${Number(usage.links7d||0)}</small></article>
+  <article class="stat accent-cyan"><span>已入群聊 / 活跃群</span><b>${Number(grp.totalGroups||0).toLocaleString()}</b><small class="stat-sub107">24h 活跃 ${Number(grp.active24h||0)} 群 · 7d 活跃 ${Number(grp.active7d||0)} 群 · 记录成员 ${Number(grp.totalMembers||0)}</small></article>
+  <article class="stat accent-violet"><span>指令调用（24h / 7d）</span><b>${Number(cmds.total24h||0).toLocaleString()}</b><small class="stat-sub107">7d 累计 ${Number(cmds.total7d||0).toLocaleString()}（官方 ${Number(cmds.official7d||0)} · 合作方 ${Number(cmds.partner7d||0)}）· 成功率 ${Number(cmds.successRate7d??100)}%</small></article>
+  <article class="stat accent-amber"><span>长图出图与耗时（7d）</span><b>${Number(ren.totalOut7d||0).toLocaleString()}</b><small class="stat-sub107">实时渲染 ${Number(ren.browser7d||0)}（均 ${Number(ren.avgMs||0)}ms · P95 ${Number(ren.p95Ms||0)}ms）· R2 命中 ${Number(ren.r2Hits7d||0)}${ren.r2HitRatePct!=null?' ('+ren.r2HitRatePct+'%)':''}</small></article>
+  <article class="stat"><span>进行中猜歌 / 防重回执</span><b>${Number(usage.activeGames||0)}</b><small class="stat-sub107">有效回执 ${Number(usage.activeReceipts||0)} · 上下文 ${Number(usage.activeContexts||0)} · 群配置 ${Number(usage.groupConfigs||0)}</small></article>
   <article class="stat"><span>R2 机器人缓存消耗</span><b>${Number(stg.totalMB||0).toFixed(2)} MB</b><small class="stat-sub107">共 ${Number(stg.totalObjects||0).toLocaleString()} 个缓存图片对象</small></article>
  </div>`;
 
@@ -275,6 +307,40 @@ function renderQQBotPanel222(d){
   ${partnerTable}
  </section>`;
 
+ const groupsTable=(grp.list||[]).length
+  ?table(['群聊标识 / 接入来源','24h 调用','7d 调用','频率（日均 / 时均）','群内成员','高频指令','最近活跃'],(grp.list||[]).map(g=>`<tr>
+   <td><b class="ops-mono222">${esc(g.label||g.groupId)}</b><small>${g.botKind==='partner'?'合作方 NapCat':'官方 QQ Bot'}${g.botId?' · '+esc(g.botId):''}</small></td>
+   <td class="number"><b>${Number(g.calls24h||0).toLocaleString()}</b></td>
+   <td class="number"><b>${Number(g.calls7d||0).toLocaleString()}</b></td>
+   <td class="number">${Number(g.callsPerDay||0).toFixed(1)}/天 <small>${Number(g.callsPerHour24h||0).toFixed(2)}/时</small></td>
+   <td class="number">${Number(g.memberCount||0)}</td>
+   <td><small class="ops-mono222">${esc((g.topCmds||[]).join(', ')||'—')}</small></td>
+   <td><small>${g.lastActiveAt?esc(fmtClock222(g.lastActiveAt,true)):'—'}</small></td>
+  </tr>`),'QQ 群聊调用统计与频率')
+  :'<p class="empty">近 7 天暂无持久化的群聊调用记录（新指令调用将自动按小时写入 D1 统计）。</p>';
+
+ const cmdRows=cmds.list&&cmds.list.length?cmds.list:(rt.topCommands||[]).map(c=>({cmd:c.cmd,label:c.cmd,count24h:c.count,count7d:c.count,sharePct7d:0,okRatePct:100,avgMs:0}));
+ const maxCmd=Math.max(1,...cmdRows.map(c=>Number(c.count7d||c.count)||0));
+ const cmdTable=cmdRows.length
+  ?table(['指令名称与说明','24h 调用','7d 调用 / 占比','成功率 / 均耗','分布占比'],cmdRows.map(c=>`<tr>
+   <td><b>${esc(c.cmd)}</b>${c.label&&c.label!==c.cmd?`<small class="ops-route-desc223">${esc(c.label)}</small>`:''}</td>
+   <td class="number">${Number(c.count24h||0).toLocaleString()}</td>
+   <td class="number"><b>${Number(c.count7d||c.count||0).toLocaleString()}</b> <small>${Number(c.sharePct7d||0).toFixed(1)}%</small></td>
+   <td class="number">${Number(c.okRatePct??100).toFixed(1)}% <small>${Number(c.avgMs||0)} ms</small></td>
+   <td><progress class="ops-cmd-bar222" max="${maxCmd}" value="${Number(c.count7d||c.count)||0}"></progress></td>
+  </tr>`),'QQ 机器人全量指令统计与分布')
+  :'<p class="empty">近 7 天暂无持久化指令调用记录。</p>';
+
+ const renderKindTable=(ren.byKind||[]).length
+  ?table(['长图类型','7d 总出图','实时渲染','R2 缓存命中','平均耗时'],(ren.byKind||[]).map(k=>`<tr>
+   <td><b>${esc(k.label||k.kind)}</b> <small class="ops-mono222">${esc(k.kind)}</small></td>
+   <td class="number"><b>${Number(k.total7d||0).toLocaleString()}</b></td>
+   <td class="number">${Number(k.browser7d||0).toLocaleString()}</td>
+   <td class="number">${Number(k.r2Hits7d||0).toLocaleString()}</td>
+   <td class="number">${k.avgMs?k.avgMs+' ms':'R2 直出'}</td>
+  </tr>`),'长图渲染分类型统计')
+  :'<p class="note">近 7 天暂无新的长图渲染记录；当机器人生成 B50 / 定数表 / 查歌图或命中 R2 缓存时会自动持久化统计到 D1（不再因 Worker 实例切换归零）。</p>';
+
  const r2Table=table(['缓存前缀','对象数量','存储消耗 (MB)','扫描状态'],(stg.prefixes||[]).map(p=>`<tr>
   <td class="ops-mono222">${esc(p.prefix)}</td>
   <td class="number">${Number(p.objects||0).toLocaleString()}</td>
@@ -282,16 +348,7 @@ function renderQQBotPanel222(d){
   <td>${p.supported?(p.truncated?'<span class="badge">前 2000 采样</span>':'<span class="ops-pill222 is-ok">完整统计</span>'):'<span class="ops-pill222 is-warn">'+(esc(p.error||'R2 未绑定'))+'</span>'}</td>
  </tr>`),'QQ 机器人 R2 缓存分项');
 
- const maxCmd=Math.max(1,...(rt.topCommands||[]).map(c=>Number(c.count)||0));
- const cmdTable=(rt.topCommands||[]).length
-  ?table(['指令名称','调用次数','热度分布'],(rt.topCommands||[]).map(c=>`<tr>
-   <td><b>${esc(c.cmd)}</b></td>
-   <td class="number">${Number(c.count).toLocaleString()}</td>
-   <td><progress class="ops-cmd-bar222" max="${maxCmd}" value="${Number(c.count)||0}"></progress></td>
-  </tr>`),'QQ 机器人热门指令')
-  :'<p class="empty">当前 Worker 实例重启后暂未收到新的 QQ 机器人指令调用。</p>';
-
- $('#content').innerHTML=`<div class="ops-stack222">${toolbar}${probesHtml}${kpis}${partnerSection}<section class="panel"><h3>官方 QQ 机器人实例</h3>${officialTable}</section><div class="two-columns"><section class="panel"><h3>R2 缓存与存储消耗明细</h3>${r2Table}</section><section class="panel"><h3>热门指令调用 TOP 15（本实例）</h3>${cmdTable}</section></div></div>`;
+ $('#content').innerHTML=`<div class="ops-stack222">${toolbar}${probesHtml}${kpis}<section class="panel"><h3>群聊调用次数与频率统计（已入群 ${Number(grp.totalGroups||0)} · 24h / 7d 跨实例持久化）</h3>${groupsTable}</section><section class="panel"><h3>全量指令调用统计与分布（24h / 7d 跨实例持久化）</h3>${cmdTable}</section>${partnerSection}<div class="two-columns"><section class="panel"><h3>长图渲染与耗时明细（7d · 均耗 ${Number(ren.avgMs||0)} ms · 峰值 ${Number(ren.maxMs||0)} ms）</h3>${renderKindTable}</section><section class="panel"><h3>R2 缓存与存储消耗明细</h3>${r2Table}</section></div><section class="panel"><h3>官方 QQ 机器人实例</h3>${officialTable}</section></div>`;
 }
 
 async function qqbotView222(ticket=++state.request,doProbe=false){
@@ -400,7 +457,22 @@ function renderCloudflarePanel222(d){
    :'<p class="note">点击上方「📡 探测速度与丢包率」按钮，将实时对主站边缘 <code>/healthz</code>、落雪 LXNS API、水鱼 Diving-Fish API 与腾讯 QQ Bot 网关执行多轮探测，测算实时连接耗时与丢包率。</p>'}
  </section>`;
 
- $('#content').innerHTML=`<div class="ops-stack222">${banner}<div class="two-columns">${edgeCard}${d1Card}</div><div class="two-columns">${r2Card}${cfApiCard}</div>${netSection}</div>`;
+ const r2Cat=d?.r2Catalog||null;
+ const r2CatalogCard=`<section class="panel">
+  <div class="ops-chart-head222">
+   <h3>R2 曲库数据热更新（catalog-data/）</h3>
+   <button type="button" class="primary" data-r2-catalog-reload>↻ 立即从 R2 热重载曲库</button>
+  </div>
+  <dl class="info-list">
+   <dt>当前来源</dt><dd><span class="ops-pill222 ${r2Cat?.source==='r2'?'is-ok':'is-warn'}">${r2Cat?.source==='r2'?'R2 热加载已激活':'内置打包兜底'}</span></dd>
+   <dt>数据修订号</dt><dd class="ops-mono222">${esc(r2Cat?.revision||'builtin')}</dd>
+   <dt>已载入数据集</dt><dd>${Number(r2Cat?.loadedDatasets?.length||0)} / ${Number(r2Cat?.datasetCount||16)} 项（曲库 / 删曲 / 区域 / 情报 / 称号 / 谱面索引 / 别名）</dd>
+   <dt>上次检查</dt><dd>${r2Cat?.lastCheckedAt?esc(fmtClock222(r2Cat.lastCheckedAt,true)):'尚未检查'}</dd>
+  </dl>
+  <p class="note">更新 R2 <code>catalog-data/</code>（或运行 <code>node scripts/sync-r2-catalog223.mjs</code>）后，站点与 QQ 机器人将在 5 分钟内自动生效，或点击上方按钮立刻强制重载，无需修改 D1 或重新部署 Worker。</p>
+ </section>`;
+
+ $('#content').innerHTML=`<div class="ops-stack222">${banner}<div class="two-columns">${edgeCard}${d1Card}</div><div class="two-columns">${r2Card}${r2CatalogCard}</div>${cfApiCard}${netSection}</div>`;
 }
 
 async function cloudflareView222(ticket=++state.request,doProbe=false){
@@ -421,6 +493,19 @@ document.addEventListener('click',async e=>{
   if(b.dataset.trafficWin){
    opsState222.trafficWindow=b.dataset.trafficWin;
    if(opsState222.trafficData)renderTrafficPanel222(opsState222.trafficData);
+   return;
+  }
+  if(b.hasAttribute('data-traffic-assets')){
+   opsState222.trafficIncludeAssets=!(opsState222.trafficIncludeAssets!==false);
+   if(opsState222.trafficData)renderTrafficPanel222(opsState222.trafficData);
+   return;
+  }
+  if(b.hasAttribute('data-r2-catalog-reload')){
+   b.disabled=true;
+   status('正在从 R2 重新加载曲库、情报与谱面索引…');
+   const res=await api('/api/admin/console/catalog/reload','POST',{});
+   status('R2 曲库重载完成 · 修订号 '+(res?.revision||'builtin')+'（变更 '+Number(res?.changed?.length||0)+' 项）');
+   await cloudflareView222(++state.request,false);
    return;
   }
   if(b.hasAttribute('data-traffic-auto')){

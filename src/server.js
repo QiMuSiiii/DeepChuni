@@ -1732,6 +1732,18 @@ async function fetchJacket(id){
  try{return await Promise.any(attempts)}catch(e){return {status:e.errors?.every(x=>x.status===404)?404:502}}finally{clearTimeout(deadline);timers.forEach(clearTimeout);controller.abort()}
 }
 async function jacketResponse(request,id,ctx,env={}){
+ // v223: Zero-overhead R2 jacket override when listed in catalog-data/manifest.json
+ const r2OverrideKey=typeof getR2JacketOverride223==='function'?getR2JacketOverride223(id):null;
+ if(r2OverrideKey&&env?.SOCIAL_IMAGES&&typeof env.SOCIAL_IMAGES.get==='function'){
+  try{
+   const r2j=await env.SOCIAL_IMAGES.get(r2OverrideKey.startsWith('catalog-data/')?r2OverrideKey:'catalog-data/jackets/'+r2OverrideKey);
+   if(r2j){
+    const bytes=typeof r2j.arrayBuffer==='function'?await r2j.arrayBuffer():r2j.body;
+    const ctype=r2j.httpMetadata?.contentType||(r2OverrideKey.endsWith('.png')?'image/png':r2OverrideKey.endsWith('.jpg')?'image/jpeg':'image/webp');
+    return new Response(request.method==='HEAD'?null:bytes,{headers:{...security,'Content-Type':ctype,'Cache-Control':'public, max-age=3600','X-Jacket-Source':'r2-catalog'}});
+   }
+  }catch{}
+ }
  const thumbnail=typeof JACKET_THUMBS90==='object'?JACKET_THUMBS90.files?.[id]:null;
  if(thumbnail&&env.ASSETS&&/^[a-f0-9]{64}$/.test(thumbnail.asset)){
   const etag='"j90-'+thumbnail.asset+'"',headers={...security,'Cache-Control':'public, max-age=2592000, immutable','ETag':etag,'X-Jacket-Source':'bundled'};
@@ -1742,7 +1754,7 @@ async function jacketResponse(request,id,ctx,env={}){
  if(cache){try{const hit=await cache.match(cacheKey);if(hit)return hit}catch{}}
  if(env?.SOCIAL_IMAGES){
   try{
-   const obj=await env.SOCIAL_IMAGES.get('public-assets/jackets-id/'+id);
+   const obj=await env.SOCIAL_IMAGES.get('catalog-data/jackets/'+id+'.webp')||await env.SOCIAL_IMAGES.get('public-assets/jackets-id/'+id);
    if(obj){const bytes=await obj.arrayBuffer(),type=obj.httpMetadata?.contentType||'image/png',res=new Response(bytes,{headers:{...security,'Content-Type':type,'Cache-Control':'public, max-age=2592000, stale-while-revalidate=604800'}});if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(cacheKey,res.clone()).catch(()=>{}));return res;}
   }catch{}
  }
@@ -2152,9 +2164,16 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   ||path.startsWith('/api/catalog/')
   ||path.startsWith('/api/public/')
   ||!path.startsWith('/api/');
- if(needsLiveFitted)await ensureLiveFittedConstants188(env);
+ if(needsLiveFitted){
+  await Promise.all([
+   ensureLiveFittedConstants188(env),
+   typeof ensureLiveCatalogData223==='function'?ensureLiveCatalogData223(env):Promise.resolve()
+  ]);
+ }else if((path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/'))&&typeof ensureLiveCatalogData223==='function'){
+  await ensureLiveCatalogData223(env);
+ }
  if(path==='/api/qq-bot/webhook'&&method==='POST')return await qq132Webhook(request,env,ctx,null);
- if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env);
+ if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env,ctx);
  if(path.startsWith('/api/qq-bot/webhook/')&&method==='POST'){
   let botPathToken='';
   try{botPathToken=decodeURIComponent(path.slice('/api/qq-bot/webhook/'.length));}catch{return json({ok:false},401,{'Cache-Control':'no-store'});}
@@ -2244,6 +2263,13 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
      if(v===25000){
       const dObj=jpSong?.difficulties?.find(x=>Number(x.difficulty)===d);
       if(dObj&&typeof dObj.level_value==='number'&&Number.isFinite(dObj.level_value))return Number(dObj.level_value.toFixed(1));
+      if(vm&&vm.size){
+       let bestVer=-1,bestConst=null;
+       for(const [hv,hrec] of vm.entries()){
+        if(hv>bestVer&&typeof hrec?.constant==='number'&&Number.isFinite(hrec.constant)){bestVer=hv;bestConst=hrec.constant;}
+       }
+       if(bestConst!==null)return bestConst;
+      }
      }
      return null;
     });
@@ -2467,7 +2493,8 @@ self.addEventListener('fetch',e=>{
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
   const schedEpoch=typeof cnCatalogScheduleEpoch180==='function'&&reg.startsWith('cn')?cnCatalogScheduleEpoch180(cnNow182):'';
-  const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166',etag=`"${rev}-qcat-${reg}-${cv}${schedEpoch?'-'+schedEpoch:''}"`;
+  const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+  const rev=(typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166')+(r2Rev223?'-'+r2Rev223:''),etag=`"${rev}-qcat-${reg}-${cv}${schedEpoch?'-'+schedEpoch:''}"`;
   const cc=isPreviewHost197?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
   if(!isPreviewHost197&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc}});
   const edgeCache=isPreviewHost197?null:globalThis.caches?.default;
@@ -2977,7 +3004,15 @@ self.addEventListener('fetch',e=>{
   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':def.type,'Cache-Control':'public,max-age=86400'}});
  }
  if(path.startsWith('/asset/')){
-  const assetName=path.slice(7),a=ASSETS[assetName];
+  const assetName=path.slice(7);
+  const r2Asset223=typeof getR2RuntimeAsset223==='function'?getR2RuntimeAsset223(assetName):null;
+  if(r2Asset223){
+   const etag=`"r2-${r2Asset223.rev}-${assetName}"`;
+   const cacheCtl='public, max-age=300, stale-while-revalidate=3600';
+   if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cacheCtl}});
+   return new Response(r2Asset223.bytes,{headers:{...security,'ETag':etag,'Content-Type':r2Asset223.type,'Cache-Control':cacheCtl,'X-Data-Source':'r2-catalog'}});
+  }
+  const a=ASSETS[assetName];
   if(a){
    const isRevAsset=assetName.startsWith('chunithm-stor')||assetName==='sdvxin-charts151'||assetName==='chartle-slices151'||assetName==='chartle-crops151'||assetName==='trophy-guide158'||assetName.startsWith('song-intel');
    const wantRev=typeof BUILD_INFO!=='undefined'?(assetName==='sdvxin-charts151'?BUILD_INFO.sdvxinRevision:assetName==='chartle-slices151'?BUILD_INFO.chartleRevision:assetName==='chartle-crops151'?BUILD_INFO.chartleCropsRevision:assetName==='trophy-guide158'?BUILD_INFO.trophyGuideRevision:assetName.startsWith('song-intel')?BUILD_INFO.songIntelRevision:(BUILD_INFO.storyRevision||BUILD_INFO.appRevision)):'';
