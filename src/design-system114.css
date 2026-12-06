@@ -3314,7 +3314,7 @@ html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailg
   -webkit-text-fill-color: transparent !important;
 }
 html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-platinum {
-  background-image: linear-gradient(180deg, #fff8dc 10%, #ebd288 48%, #fff1be 68%, #d7b65d 100%) !important;
+  background-image: linear-gradient(125deg, #ffffff 8%, #dbeafe 42%, #f5e6b0 72%, #bae6fd 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
@@ -5066,28 +5066,40 @@ body:not([data-art-theme="paradiselost"]) .score-ss {
   color: #9f2d18 !important;
 }
 body:not([data-art-theme="paradiselost"]) .rating-platinum {
-  background: linear-gradient(135deg, #1e3a5f 0%, #334155 52%, #0f172a 100%) !important;
+  background: linear-gradient(115deg, #a67c00 0%, #eab308 26%, #fef08a 48%, #d49b00 74%, #8c6500 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
-  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  color: #a67c00 !important;
+  filter: drop-shadow(0 1px 0 rgba(92, 62, 0, 0.34));
 }
 body:not([data-art-theme="paradiselost"]) .rating-gold {
-  background: linear-gradient(135deg, #78350f 0%, #a16207 52%, #713f12 100%) !important;
+  background: linear-gradient(135deg, #9a4a00 0%, #d97706 48%, #b45309 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
-  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  color: #9a4a00 !important;
 }
 body:not([data-art-theme="paradiselost"]) .rating-silver {
-  background: linear-gradient(135deg, #0369a1 0%, #1e40af 52%, #334155 100%) !important;
+  background: linear-gradient(135deg, #0369a1 0%, #2563eb 52%, #334155 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
-  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  color: #0369a1 !important;
 }
 body:not([data-art-theme="paradiselost"]) .rating-rainbow {
   background: linear-gradient(95deg, #be185d 0%, #b45309 28%, #047857 56%, #1d4ed8 80%, #6d28d9 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
-  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  color: #be185d !important;
+}
+@media (forced-colors: active) {
+  .rating-tone {
+    background: none !important;
+    -webkit-text-fill-color: CanvasText !important;
+    color: CanvasText !important;
+  }
 }
 body:not([data-art-theme="paradiselost"]) .achievement-banner.banner-champagne {
   color: #1e293b !important;

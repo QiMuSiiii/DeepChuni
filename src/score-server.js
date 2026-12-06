@@ -159,11 +159,11 @@ function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
 function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const p=payload?.player||{};
  const mateRating=payload?.meta?.mateRating??(provider==='json'?p.rating??null:null);
- const cnRating=(provider==='lxns'||provider==='fish')?(payload?.meta?.cnRating??null):null;
- const cnOp=(provider==='lxns'||provider==='fish')?(payload?.meta?.cnOp??null):null;
- const cnOpMax=(provider==='lxns'||provider==='fish')?(payload?.meta?.cnOpMax??null):null;
- const cnOpPct=(provider==='lxns'||provider==='fish')?(payload?.meta?.cnOpPct??null):null;
- const effectiveRating=(provider==='lxns'||provider==='fish')?(cnRating??p.rating??null):(mateRating??p.rating??null);
+ const cnRating=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnRating??null):null;
+ const cnOp=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOp??null):null;
+ const cnOpMax=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOpMax??null):null;
+ const cnOpPct=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOpPct??null):null;
+ const effectiveRating=(provider==='lxns'||provider==='fish'||provider==='direct')?(cnRating??p.rating??null):(mateRating??p.rating??null);
  return JSON.stringify({
   player:{name:p.name||null,rating:effectiveRating,rating_possession:p.rating_possession||'none',friend_code:p.friend_code||friendCode||null,level:p.level??null,reborn_count:p.reborn_count??null,trophy:p.trophy||null,characterId:extractPlayerCharacterId(payload),characterLevel:equippedCharacterLevel(p),characterName:typeof p.character?.name==='string'?p.character.name.trim().slice(0,100)||null:null,class_emblem:p.class_emblem||null},
   mateRating:mateRating??null,
@@ -172,7 +172,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
   cnOpMax:cnOpMax??null,
   cnOpPct:cnOpPct??null,
   ...(provider==='json'?{mateRatingChecked:true}:{}),
-  ...(provider==='lxns'||provider==='fish'?{cnRatingChecked:true,cnOpChecked:cnOp!=null}:{}),
+  ...(provider==='lxns'||provider==='fish'||provider==='direct'?{cnRatingChecked:true,cnOpChecked:cnOp!=null}:{}),
   scoreCount:Array.isArray(payload?.scores)?payload.scores.length:0,
   partial:!!payload?.partial,
   readAt:payload?.meta?.readAt||null,

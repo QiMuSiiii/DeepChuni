@@ -4761,7 +4761,7 @@ html:root body:not(.lowmotion):not(#_):not(#__) :is(.player-home.compact-profile
     var(--fx144-c1) 62%,
     transparent 64.5%
   ) !important;
-  will-change: transform, opacity !important;
+  will-change: auto !important;
   animation: board-blade-primary144 3.1s cubic-bezier(0.22, 1, 0.36, 1) infinite !important;
 }
 
@@ -4785,7 +4785,7 @@ html:root body:not(.lowmotion):not(#_):not(#__) :is(.player-home.compact-profile
     transparent 55%
   ) !important;
   opacity: 0;
-  will-change: transform, opacity !important;
+  will-change: auto !important;
   animation: board-blade-counter144 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
 }
 
@@ -4824,7 +4824,7 @@ html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview
     var(--rim144-c4) 304deg,
     transparent 350deg
   ) !important;
-  will-change: transform !important;
+  will-change: auto !important;
   animation: board-orbital-spin144 3.6s linear infinite !important;
 }
 html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > :not(.board-orbital-rim144) {
@@ -4836,14 +4836,20 @@ html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview
 html:root body.lowmotion:not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144 {
   display: none !important;
 }
-html:root body.lowmotion:not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before,
+html:root body.lowmotion:not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before {
+  animation: none !important;
+  will-change: auto !important;
+}
 html:root body:not(#_):not(#__):not(#___):not(#____) :is([hidden], dialog:not([open]), .offscreen85) :is(.player-home.compact-profile, .board-preview)::before,
 html:root body:not(#_):not(#__):not(#___):not(#____) :is([hidden], dialog:not([open]), .offscreen85) :is(.player-home.compact-profile, .board-preview)::after,
 html:root body:not(#_):not(#__):not(#___):not(#____) :is([hidden], dialog:not([open]), .offscreen85) .board-orbital-rim144::before,
 html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.offscreen85::before,
 html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.offscreen85::after,
-html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.offscreen85 > .board-orbital-rim144::before {
-  animation: none !important;
+html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.offscreen85 > .board-orbital-rim144::before,
+html:root body.is-scrolling227:not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview)::before,
+html:root body.is-scrolling227:not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview)::after,
+html:root body.is-scrolling227:not(#_):not(#__):not(#___):not(#____) .board-orbital-rim144::before {
+  animation-play-state: paused !important;
   will-change: auto !important;
 }
 @media (prefers-reduced-motion: reduce) {

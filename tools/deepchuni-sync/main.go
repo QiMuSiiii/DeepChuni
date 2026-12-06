@@ -83,8 +83,8 @@ func main() {
 	flag.Parse()
 
 	fmt.Println("====================================================")
-	fmt.Println("  DeepChuni 原生直连同步器 (deepchuni-sync v225)")
-	fmt.Println("  逐页检查六难度成绩、角色等级与收藏品")
+	fmt.Println("  DeepChuni 原生直连同步器 (deepchuni-sync v226)")
+	fmt.Println("  逐页检查主页资料、六难度成绩、角色等级与收藏品")
 	fmt.Println("====================================================")
 
 	if *doInstallCert || *doUninstallCert {
@@ -94,7 +94,7 @@ func main() {
 			pauseExit(1)
 		}
 		if *doInstallCert {
-			err = installSystemCert(cp)
+			_, err = installSystemCert(cp)
 		} else {
 			err = uninstallSystemCert(cp)
 		}
@@ -140,6 +140,7 @@ func main() {
 		return
 	}
 	certPath, keyPath := filepath.Join(*certDir, "deepchuni-local-ca.crt"), filepath.Join(*certDir, "deepchuni-local-ca.key")
+	newlyInstalledCert := false
 	if !*check {
 		var err error
 		certPath, keyPath, err = ensureLocalCA(*certDir)
@@ -147,11 +148,31 @@ func main() {
 			fmt.Println("[错误] 生成本地证书失败:", err)
 			pauseExit(1)
 		}
-		if err := installSystemCert(certPath); err != nil {
-			fmt.Printf("[提示] 自动安装证书未完成（%v），请右键以管理员身份运行或手动安装 %s\n", err, certPath)
+		newlyInstalledCert, err = installSystemCert(certPath)
+		if err != nil || !isSystemCertTrusted(certPath) {
+			fmt.Println("\n[重要] 本地根证书尚未写入系统「受信任的根证书颁发机构」，继续同步会被微信拦截（NET::ERR_CERT_AUTHORITY_INVALID）！")
+			if err != nil {
+				fmt.Println("  原因：", err)
+			}
+			fmt.Println("  请按以下任一方式完成安装：")
+			fmt.Println("  1) 若 Windows 弹出「安全警告：您要安装此证书吗？」，务必点击【是】；")
+			fmt.Printf("  2) 已尝试为你打开证书安装窗口，也可手动双击：%s\n", certPath)
+			fmt.Println("     → 安装证书 → 当前用户 → 将所有的证书都放入下列存储 → 浏览 → 选择「受信任的根证书颁发机构」→ 确定。")
+			openCertInstallUI(certPath)
+			fmt.Print("\n完成证书安装后请按 Enter 键重新检测（输入 s 跳过检测强制启动）：")
+			ans, _ := bufio.NewReader(os.Stdin).ReadString('\n')
+			if strings.ToLower(strings.TrimSpace(ans)) != "s" && !isSystemCertTrusted(certPath) {
+				newlyInstalledCert, _ = installSystemCert(certPath)
+			}
+			if !isSystemCertTrusted(certPath) {
+				fmt.Println("[警告] 仍未检测到受信任根证书。若微信提示“您的连接不是私密连接”，请先完成上述证书安装，再彻底重启电脑微信！")
+			} else {
+				newlyInstalledCert = true
+			}
 		}
 	}
-	if err := loadGoproxyCA(certPath, keyPath); err != nil {
+	signer, err := loadLocalMITMSigner(certPath, keyPath)
+	if err != nil {
 		fmt.Println("[错误] 加载本地 CA 证书失败:", err)
 		pauseExit(1)
 	}
@@ -180,7 +201,7 @@ func main() {
 		fmt.Printf("[OK] 已连接到 %s，当前账号：%s\n", cfg.Endpoint, userName)
 
 	}
-	proxySrv := buildProxyServer(client, *verbose)
+	proxySrv := buildProxyServer(client, signer, *verbose)
 	listener, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		fmt.Println("[错误] 监听失败:", err)
@@ -201,6 +222,9 @@ func main() {
 	if *check {
 		deadline = time.After(8 * time.Minute)
 		fmt.Println("[检查] 仅本地统计。完成或超时后自动恢复代理。")
+	}
+	if newlyInstalledCert {
+		fmt.Println("\n★ [首次安装证书提醒] 如果电脑微信刚才已经打开，请先【完全退出并重新打开电脑微信】，否则可能出现“您的连接不是私密连接”。")
 	}
 	fmt.Println("[就绪] 请在电脑微信打开中二节奏的「我的记录」。按 Ctrl+C 退出并恢复代理。")
 	select {

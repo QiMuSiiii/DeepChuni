@@ -158,7 +158,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::befo
   background: url('/theme/art-sun-layer1') center bottom / cover no-repeat !important;
   opacity: 0.80;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-sun-l1 24s ease-in-out infinite alternate;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::after {
@@ -168,7 +168,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .xvx-scene::afte
   background: url('/theme/art-sun-layer2') center / cover no-repeat !important;
   opacity: 0.68;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-sun-l2 18s ease-in-out infinite alternate;
 }
 
@@ -769,5 +769,19 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___).lowmotion .xvx-s
   }
   html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .insight-home {
     border-top: 3px solid #0284c7 !important;
+  }
+}
+
+
+/* v227: Zero-flicker scroll pause & mobile static backdrop */
+html:root body[data-art-theme="sun"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+html:root body[data-art-theme="sun"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+  animation-play-state: paused !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+  html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+    animation: none !important;
+    will-change: auto !important;
   }
 }

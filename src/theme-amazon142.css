@@ -161,7 +161,7 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .xvx-scene::b
   background: url('/theme/art-amazon-layer1') center top / cover no-repeat !important;
   opacity: 0.84;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-amazon-l1 20s ease-in-out infinite alternate !important;
 }
 
@@ -172,7 +172,7 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .xvx-scene::a
   background: url('/theme/art-amazon-layer2') center bottom / cover no-repeat !important;
   opacity: 0.82;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-amazon-l2 15s ease-in-out infinite alternate !important;
 }
 
@@ -767,6 +767,20 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___).lowmotion #mo
   html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .xvx-scene::after {
     animation: none !important;
     transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+
+/* v227: Zero-flicker scroll pause & mobile static backdrop */
+html:root body[data-art-theme="amazon"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+html:root body[data-art-theme="amazon"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+  animation-play-state: paused !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+  html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+    animation: none !important;
     will-change: auto !important;
   }
 }

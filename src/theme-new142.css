@@ -120,7 +120,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .xvx-scene::befo
   background: url('/theme/art-new-layer1') center / cover no-repeat !important;
   opacity: 0.80;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity;
+  will-change: auto;
   animation: art-new-l1 16s ease-in-out infinite alternate;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .xvx-scene::after {
@@ -130,7 +130,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .xvx-scene::afte
   background: url('/theme/art-new-layer2') center / cover no-repeat !important;
   opacity: 0.76;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity;
+  will-change: auto;
   animation: art-new-l2 20s ease-in-out infinite alternate;
 }
 
@@ -591,6 +591,20 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___).lowmotion #motio
   html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .xvx-scene::after {
     animation: none !important;
     transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+
+/* v227: Zero-flicker scroll pause & mobile static backdrop */
+html:root body[data-art-theme="new"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+html:root body[data-art-theme="new"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+  animation-play-state: paused !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+  html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+    animation: none !important;
     will-change: auto !important;
   }
 }

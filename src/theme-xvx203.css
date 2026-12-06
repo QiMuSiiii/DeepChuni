@@ -138,7 +138,7 @@ html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#_
     linear-gradient(168deg, rgba(192, 244, 255, 0.12) 0%, rgba(226, 246, 255, 0.16) 48%, rgba(214, 236, 255, 0.30) 100%),
     url('/theme/art-xvx-pc') center top / cover no-repeat !important;
   background-color: #dcf2fc !important;
-  filter: contrast(1.03) saturate(0.98) brightness(1.02) !important;
+  filter: none !important;
 }
 
 /* Delicate White-Cyan Crystal Orbital Cross-Rings (Lower-Left · Replaces muddy green globe!) */
@@ -156,7 +156,8 @@ html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#_
   background: url('/theme/art-xverse-rings') center / contain no-repeat !important;
   filter: hue-rotate(-46deg) saturate(0.55) brightness(1.08) !important;
   opacity: 0.48 !important;
-  animation: xvx205-orbit-drift 28s ease-in-out infinite !important;
+  animation: none !important;
+  will-change: auto !important;
   pointer-events: none !important;
 }
 

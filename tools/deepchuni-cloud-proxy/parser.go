@@ -1,0 +1,1019 @@
+package main
+
+import (
+	"math"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"golang.org/x/net/html"
+)
+
+type PageCount struct {
+	Kind         string `json:"kind"`
+	Status       int    `json:"status"`
+	Rows         int    `json:"rows"`
+	Read         int    `json:"read"`
+	Errors       int    `json:"errors"`
+	MissingRanks int    `json:"missingRanks"`
+}
+
+type TrophyItem struct {
+	ID     *int   `json:"id,omitempty"`
+	Name   string `json:"name"`
+	Color  string `json:"color"`
+	ImgKey string `json:"-"`
+}
+
+type ClassEmblem struct {
+	Base  int `json:"base"`
+	Medal int `json:"medal"`
+}
+
+type CharHint struct {
+	Name  string `json:"name,omitempty"`
+	ImgID *int   `json:"imgId,omitempty"`
+}
+
+type PlayerInfo struct {
+	Name                  string       `json:"name,omitempty"`
+	Rating                float64      `json:"rating,omitempty"`
+	Level                 *int         `json:"level,omitempty"`
+	RebornCount           *int         `json:"reborn_count,omitempty"`
+	Reincarnation         *int         `json:"reincarnation,omitempty"`
+	FriendCode            string       `json:"friend_code,omitempty"`
+	RatingPossession      string       `json:"rating_possession,omitempty"`
+	ClassEmblem           *ClassEmblem `json:"class_emblem,omitempty"`
+	Trophy                *TrophyItem  `json:"trophy,omitempty"`
+	EquippedTrophyImgKey  string       `json:"-"`
+	Character             *CharItem    `json:"character,omitempty"`
+	EquippedCharacterHint *CharHint    `json:"equippedCharacterHint,omitempty"`
+}
+
+type ScoreItem struct {
+	ID         *int   `json:"id,omitempty"`
+	Title      string `json:"title"`
+	Score      int    `json:"score"`
+	LevelIndex int    `json:"level_index"`
+	FullCombo  string `json:"full_combo,omitempty"`
+	FullChain  string `json:"full_chain,omitempty"`
+	Clear      string `json:"clear,omitempty"`
+}
+
+type CharItem struct {
+	ID       *int   `json:"id,omitempty"`
+	Name     string `json:"name"`
+	Level    *int   `json:"level"`
+	Equipped bool   `json:"equipped,omitempty"`
+}
+
+type CollectionItem struct {
+	ID   *int   `json:"id,omitempty"`
+	Name string `json:"name"`
+}
+
+type SyncPacket struct {
+	Mode        string                      `json:"mode"`
+	Region      string                      `json:"region"`
+	Player      PlayerInfo                  `json:"player"`
+	Scores      []ScoreItem                 `json:"scores"`
+	Characters  []CharItem                  `json:"characters"`
+	Trophies    []TrophyItem                `json:"trophies"`
+	Collections map[string][]CollectionItem `json:"collections"`
+	Pages       []PageCount                 `json:"pages"`
+}
+
+var (
+	reImgDigit    = regexp.MustCompile(`(?i)(?:_|^)0?(\d|comma|dot|period)\.(?:png|webp)$`)
+	reRatingImg   = regexp.MustCompile(`(?i)rating_[a-z0-9]+_0?([0-9]|comma|period|dot)\.(?:png|webp)`)
+	reRatingFloat = regexp.MustCompile(`\b([12]?\d\.\d{2})\b`)
+	reFriendCode  = regexp.MustCompile(`(\d{10,20})`)
+	reFriendText  = regexp.MustCompile(`(?i)(?:好友(?:代码|码)|フレンドコード)[^\d]{0,16}(\d{10,20})`)
+	reCEBase      = regexp.MustCompile(`(?i)classemblem_base_0?([1-6])`)
+	reCEMedal     = regexp.MustCompile(`(?i)classemblem_(?:medal|top)_0?([1-6])`)
+	reBoardPoss   = regexp.MustCompile(`(?i)(?:possession|player_bg|frame_bg|rating_possession)_(rainbow|platina|platinum|gold|silver)`)
+	reCharaImgID  = regexp.MustCompile(`(\d{3,6})`)
+	reBgDiff      = regexp.MustCompile(`(?i)bg_(basic|advanced|expert|master|ultima|worlds?_?end)`)
+	reClearLamp   = regexp.MustCompile(`(?i)(catastrophy|absolute|brave|hard|failed|clear)\.png`)
+	reRankText    = regexp.MustCompile(`(?i)(?:RANK|Lv\.?|等级)\s*[:：]?\s*(\d{1,3})`)
+	reDigitsOnly  = regexp.MustCompile(`\D+`)
+	reNonNumDot   = regexp.MustCompile(`[^\d.]`)
+	reLeadLv      = regexp.MustCompile(`(?i)^(?:Lv\.?\s*\d+\s*|\d+\s+)`)
+	reBgURL       = regexp.MustCompile(`(?i)url\(\s*['"]?([^'")\s]+)['"]?\s*\)`)
+	reTrophyImgID = regexp.MustCompile(`(?i)(?:honor_image|trophy_image|trophy|honor)[_-]0*(\d{2,6})\.(?:png|webp|jpg)`)
+	reNextPage    = regexp.MustCompile(`(?i)^(?:下一页|下一頁|次へ|次のページ|next|[>›»])$`)
+)
+
+func attr(n *html.Node, key string) string {
+	for _, a := range n.Attr {
+		if a.Key == key {
+			return a.Val
+		}
+	}
+	return ""
+}
+
+func hasClass(n *html.Node, name string) bool {
+	if n == nil || n.Type != html.ElementNode {
+		return false
+	}
+	for _, c := range strings.Fields(attr(n, "class")) {
+		if c == name {
+			return true
+		}
+	}
+	return false
+}
+
+func hasAnyClass(n *html.Node, names ...string) bool {
+	if n == nil || n.Type != html.ElementNode {
+		return false
+	}
+	fields := strings.Fields(attr(n, "class"))
+	for _, c := range fields {
+		for _, want := range names {
+			if c == want {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func hasClassSubstring(n *html.Node, sub string) bool {
+	return n != nil && n.Type == html.ElementNode && strings.Contains(attr(n, "class"), sub)
+}
+
+func walk(n *html.Node, fn func(*html.Node) bool) {
+	if n == nil {
+		return
+	}
+	if !fn(n) {
+		return
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		walk(c, fn)
+	}
+}
+
+func findFirst(root *html.Node, pred func(*html.Node) bool) *html.Node {
+	var hit *html.Node
+	walk(root, func(n *html.Node) bool {
+		if hit != nil {
+			return false
+		}
+		if n != root && pred(n) {
+			hit = n
+			return false
+		}
+		return true
+	})
+	return hit
+}
+
+func findAll(root *html.Node, pred func(*html.Node) bool) []*html.Node {
+	var out []*html.Node
+	walk(root, func(n *html.Node) bool {
+		if n != root && pred(n) {
+			out = append(out, n)
+		}
+		return true
+	})
+	return out
+}
+
+func closest(n *html.Node, pred func(*html.Node) bool) *html.Node {
+	for cur := n; cur != nil; cur = cur.Parent {
+		if pred(cur) {
+			return cur
+		}
+	}
+	return nil
+}
+
+func nodeText(n *html.Node) string {
+	if n == nil {
+		return ""
+	}
+	var sb strings.Builder
+	walk(n, func(cur *html.Node) bool {
+		if cur.Type == html.ElementNode && (cur.Data == "script" || cur.Data == "style") {
+			return false
+		}
+		if cur.Type == html.TextNode {
+			sb.WriteString(cur.Data)
+		}
+		return true
+	})
+	return strings.TrimSpace(strings.Join(strings.Fields(sb.String()), " "))
+}
+
+func nodeTextExcluding(n *html.Node, excludeClasses ...string) string {
+	if n == nil {
+		return ""
+	}
+	var sb strings.Builder
+	walk(n, func(cur *html.Node) bool {
+		if cur.Type == html.ElementNode {
+			if cur.Data == "script" || cur.Data == "style" || hasAnyClass(cur, excludeClasses...) {
+				return false
+			}
+		}
+		if cur.Type == html.TextNode {
+			sb.WriteString(cur.Data)
+		}
+		return true
+	})
+	return strings.TrimSpace(strings.Join(strings.Fields(sb.String()), " "))
+}
+
+func collectImgSrcs(n *html.Node) []string {
+	var out []string
+	walk(n, func(cur *html.Node) bool {
+		if cur.Type == html.ElementNode && cur.Data == "img" {
+			if s := attr(cur, "src"); s != "" {
+				out = append(out, s)
+			}
+		}
+		return true
+	})
+	return out
+}
+
+func collectStylesAndClasses(n *html.Node) string {
+	var parts []string
+	walk(n, func(cur *html.Node) bool {
+		if cur.Type == html.ElementNode {
+			if c := attr(cur, "class"); c != "" {
+				parts = append(parts, c)
+			}
+			if st := attr(cur, "style"); st != "" {
+				parts = append(parts, st)
+			}
+			if cur.Data == "img" {
+				if s := attr(cur, "src"); s != "" {
+					parts = append(parts, s)
+				}
+			}
+		}
+		return true
+	})
+	return strings.Join(parts, " ")
+}
+
+func imageDigits(n *html.Node) string {
+	var sb strings.Builder
+	for _, src := range collectImgSrcs(n) {
+		fname := src
+		if idx := strings.LastIndex(fname, "/"); idx >= 0 {
+			fname = fname[idx+1:]
+		}
+		if idx := strings.Index(fname, "?"); idx >= 0 {
+			fname = fname[:idx]
+		}
+		if m := reImgDigit.FindStringSubmatch(fname); len(m) == 2 {
+			d := strings.ToLower(m[1])
+			if len(d) == 1 && d[0] >= '0' && d[0] <= '9' {
+				sb.WriteString(d)
+			} else {
+				sb.WriteByte('.')
+			}
+		}
+	}
+	return sb.String()
+}
+
+func numericText(n *html.Node) string {
+	if n == nil {
+		return ""
+	}
+	if d := imageDigits(n); d != "" {
+		return d
+	}
+	return reNonNumDot.ReplaceAllString(nodeText(n), "")
+}
+
+func inputInt(root *html.Node, names ...string) *int {
+	if root == nil {
+		return nil
+	}
+	inp := findFirst(root, func(n *html.Node) bool {
+		if n.Type != html.ElementNode || n.Data != "input" {
+			return false
+		}
+		nm := attr(n, "name")
+		for _, want := range names {
+			if nm == want {
+				return true
+			}
+		}
+		return false
+	})
+	if inp == nil {
+		return nil
+	}
+	v := strings.TrimSpace(attr(inp, "value"))
+	if num, err := strconv.Atoi(v); err == nil {
+		return &num
+	}
+	return nil
+}
+
+func isBlockedNode(n *html.Node) bool {
+	return closest(n, func(cur *html.Node) bool {
+		if cur.Type != html.ElementNode {
+			return false
+		}
+		if attr(cur, "data-owned") == "false" {
+			return true
+		}
+		return hasAnyClass(cur, "locked", "unowned", "not_owned", "not_get", "not_acquired")
+	}) != nil
+}
+
+func colorFromFrame(frame string) string {
+	low := strings.ToLower(frame)
+	switch {
+	case strings.Contains(low, "rainbow") || strings.Contains(low, "虹"):
+		return "rainbow"
+	case strings.Contains(low, "platina") || strings.Contains(low, "platinum"):
+		return "platina"
+	case strings.Contains(low, "gold"):
+		return "gold"
+	case strings.Contains(low, "silver"):
+		return "silver"
+	case strings.Contains(low, "ultima"):
+		return "ultima"
+	case strings.Contains(low, "honor_image"):
+		return "image"
+	default:
+		return "normal"
+	}
+}
+
+func extractTrophyImgInfo(node *html.Node) (string, *int) {
+	if node == nil {
+		return "", nil
+	}
+	var urls []string
+	walk(node, func(cur *html.Node) bool {
+		if cur.Type != html.ElementNode {
+			return true
+		}
+		if st := attr(cur, "style"); st != "" {
+			for _, m := range reBgURL.FindAllStringSubmatch(st, -1) {
+				if len(m) == 2 {
+					urls = append(urls, m[1])
+				}
+			}
+		}
+		if cur.Data == "img" {
+			if s := attr(cur, "src"); s != "" {
+				urls = append(urls, s)
+			}
+		}
+		return true
+	})
+	var bestKey string
+	var bestID *int
+	for _, raw := range urls {
+		clean := raw
+		if idx := strings.Index(clean, "?"); idx >= 0 {
+			clean = clean[:idx]
+		}
+		fname := clean
+		if idx := strings.LastIndex(fname, "/"); idx >= 0 {
+			fname = fname[idx+1:]
+		}
+		low := strings.ToLower(fname)
+		if low == "" {
+			continue
+		}
+		if m := reTrophyImgID.FindStringSubmatch(low); len(m) == 2 {
+			if v, err := strconv.Atoi(m[1]); err == nil && v > 0 {
+				bestID = &v
+			}
+		}
+		// Skip generic color plate backgrounds and UI icons; keep unique image-trophy files.
+		isGeneric := strings.HasPrefix(low, "honor_bg_") ||
+			strings.HasPrefix(low, "icon_") ||
+			strings.HasPrefix(low, "btn_") ||
+			strings.Contains(low, "arrow") ||
+			strings.Contains(low, "frame_")
+		if !isGeneric && (strings.Contains(low, "honor") || strings.Contains(low, "trophy") || strings.Contains(strings.ToLower(clean), "/img/")) {
+			bestKey = low
+		}
+	}
+	return bestKey, bestID
+}
+
+func isTrophyNoiseLabel(s string) bool {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return true
+	}
+	switch s {
+	case "変更", "变更", "設定", "设定", "装備中", "装备中", "佩戴中", "使用中", "セット中", "メイン", "メイン設定中", "サブ1", "サブ2", "称号", "未設定", "未设定":
+		return true
+	}
+	return false
+}
+
+func parseTrophyNode(node *html.Node) *TrophyItem {
+	label := findFirst(node, func(n *html.Node) bool {
+		return hasAnyClass(n, "player_honor_text_view", "player_honor_text", "honor_text", "honor_get_text", "trophy_text", "trophy_name", "honor_name", "honor_block_text", "trophy_block_text") ||
+			hasClassSubstring(n, "honor_text") || hasClassSubstring(n, "trophy_text") || hasClassSubstring(n, "trophy_name")
+	})
+	name := ""
+	if label != nil {
+		name = nodeText(label)
+	}
+	if isTrophyNoiseLabel(name) {
+		name = ""
+	}
+	if name == "" {
+		if img := findFirst(node, func(n *html.Node) bool {
+			return n.Type == html.ElementNode && n.Data == "img" && (attr(n, "alt") != "" || attr(n, "title") != "")
+		}); img != nil {
+			cand := strings.TrimSpace(attr(img, "alt"))
+			if cand == "" {
+				cand = strings.TrimSpace(attr(img, "title"))
+			}
+			if !isTrophyNoiseLabel(cand) {
+				name = cand
+			}
+		}
+	}
+	if name == "" {
+		if t := strings.TrimSpace(attr(node, "title")); !isTrophyNoiseLabel(t) {
+			name = t
+		}
+	}
+	if name == "" && (hasClassSubstring(node, "honor") || hasClassSubstring(node, "trophy")) {
+		cand := nodeTextExcluding(node, "btn", "button", "honor_set_btn", "trophy_set_btn", "honor_explain", "trophy_explain")
+		if len([]rune(cand)) <= 80 && !isTrophyNoiseLabel(cand) {
+			name = cand
+		}
+	}
+	scope := closest(node, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" })
+	if scope == nil {
+		scope = node
+	}
+	id := inputInt(scope, "trophy", "honor", "idx", "trophyId")
+	if id == nil {
+		for _, k := range []string{"data-trophy-id", "data-honor-id", "data-idx"} {
+			if raw := strings.TrimSpace(attr(node, k)); raw != "" {
+				if v, err := strconv.Atoi(raw); err == nil && v >= 0 {
+					id = &v
+					break
+				}
+			}
+		}
+	}
+	imgKey, imgID := extractTrophyImgInfo(node)
+	if id == nil && imgID != nil {
+		id = imgID
+	}
+	if name == "" && id == nil && imgKey == "" {
+		return nil
+	}
+	color := colorFromFrame(collectStylesAndClasses(node))
+	if color == "normal" && imgKey != "" {
+		color = "image"
+	}
+	return &TrophyItem{
+		ID:     id,
+		Name:   name,
+		Color:  color,
+		ImgKey: imgKey,
+	}
+}
+
+func parsePlayerDoc(doc *html.Node, rawHTML string, p *PlayerInfo) bool {
+	nameEl := findFirst(doc, func(n *html.Node) bool { return hasClass(n, "player_name_in") })
+	if nameEl == nil {
+		nameEl = findFirst(doc, func(n *html.Node) bool { return hasClass(n, "player_name") })
+	}
+	if nameEl != nil {
+		name := strings.TrimSpace(reLeadLv.ReplaceAllString(nodeTextExcluding(nameEl, "player_lv", "player_lv_num", "player_reborn", "player_reborn_num"), ""))
+		if name != "" {
+			p.Name = name
+		}
+	}
+
+	ratingBlock := findFirst(doc, func(n *html.Node) bool { return hasAnyClass(n, "player_rating_num_block", "player_rating") })
+	if ratingBlock != nil {
+		rVal, err := strconv.ParseFloat(numericText(ratingBlock), 64)
+		if err != nil || rVal <= 0 || rVal >= 30 {
+			var sb strings.Builder
+			for _, src := range collectImgSrcs(ratingBlock) {
+				if m := reRatingImg.FindStringSubmatch(src); len(m) == 2 {
+					d := strings.ToLower(m[1])
+					if len(d) == 1 && d[0] >= '0' && d[0] <= '9' {
+						sb.WriteString(d)
+					} else {
+						sb.WriteByte('.')
+					}
+				}
+			}
+			if raw, err2 := strconv.ParseFloat(sb.String(), 64); err2 == nil && raw > 0 {
+				if raw >= 100 {
+					raw = raw / 100.0
+				}
+				rVal = raw
+			}
+		}
+		if rVal <= 0 || rVal >= 30 {
+			if m := reRatingFloat.FindStringSubmatch(nodeText(ratingBlock)); len(m) == 2 {
+				if raw, err2 := strconv.ParseFloat(m[1], 64); err2 == nil {
+					rVal = raw
+				}
+			}
+		}
+		if rVal > 0 && rVal < 30 {
+			p.Rating = math.Round(rVal*100) / 100
+		}
+	}
+
+	if lvEl := findFirst(doc, func(n *html.Node) bool { return hasAnyClass(n, "player_lv_num", "player_lv") }); lvEl != nil {
+		d := reDigitsOnly.ReplaceAllString(numericText(lvEl), "")
+		if v, err := strconv.Atoi(d); err == nil && v >= 1 && v <= 999 {
+			p.Level = &v
+		}
+	}
+	if rebEl := findFirst(doc, func(n *html.Node) bool { return hasAnyClass(n, "player_reborn_num", "player_reborn") }); rebEl != nil {
+		d := reDigitsOnly.ReplaceAllString(numericText(rebEl), "")
+		if v, err := strconv.Atoi(d); err == nil && v >= 0 && v <= 99 {
+			p.RebornCount = &v
+			p.Reincarnation = &v
+		}
+	}
+
+	extractEquippedTrophyFromDoc(doc, p)
+
+	if p.FriendCode == "" {
+		fcNodes := findAll(doc, func(n *html.Node) bool {
+			return hasAnyClass(n, "user_data_friend_code", "friend_code") || hasClassSubstring(n, "friend_code")
+		})
+		for _, fc := range fcNodes {
+			if hidden := findFirst(fc, func(n *html.Node) bool { return strings.Contains(attr(n, "style"), "none") }); hidden != nil {
+				if m := reFriendCode.FindStringSubmatch(strings.ReplaceAll(nodeText(hidden), " ", "")); len(m) == 2 {
+					p.FriendCode = m[1]
+					break
+				}
+			}
+			if m := reFriendCode.FindStringSubmatch(strings.ReplaceAll(nodeText(fc), " ", "")); len(m) == 2 {
+				p.FriendCode = m[1]
+				break
+			}
+		}
+		if p.FriendCode == "" {
+			if m := reFriendText.FindStringSubmatch(nodeText(doc)); len(m) == 2 {
+				p.FriendCode = m[1]
+			}
+		}
+	}
+
+	allMeta := collectStylesAndClasses(doc) + " " + rawHTML
+	base, medal := 0, 0
+	if m := reCEBase.FindStringSubmatch(allMeta); len(m) == 2 {
+		base, _ = strconv.Atoi(m[1])
+	}
+	if m := reCEMedal.FindStringSubmatch(allMeta); len(m) == 2 {
+		medal, _ = strconv.Atoi(m[1])
+	}
+	if base > 0 || medal > 0 {
+		p.ClassEmblem = &ClassEmblem{Base: base, Medal: medal}
+	}
+	if m := reBoardPoss.FindStringSubmatch(allMeta); len(m) == 2 {
+		b := strings.ToLower(m[1])
+		if b == "platinum" {
+			b = "platina"
+		}
+		p.RatingPossession = b
+	}
+
+	if charaBox := findFirst(doc, func(n *html.Node) bool { return hasAnyClass(n, "player_chara", "player_chara_image", "character_image_box") }); charaBox != nil {
+		img := findFirst(charaBox, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "img" })
+		var imgID *int
+		cName := ""
+		if img != nil {
+			if m := reCharaImgID.FindStringSubmatch(attr(img, "src")); len(m) == 2 {
+				if v, err := strconv.Atoi(m[1]); err == nil {
+					imgID = &v
+				}
+			}
+			cName = strings.TrimSpace(attr(img, "alt"))
+		}
+		if nameNode := findFirst(doc, func(n *html.Node) bool { return hasAnyClass(n, "player_chara_name", "character_image_box_name") }); nameNode != nil {
+			if t := nodeText(nameNode); t != "" {
+				cName = t
+			}
+		}
+		if cName != "" || imgID != nil {
+			p.EquippedCharacterHint = &CharHint{Name: cName, ImgID: imgID}
+		}
+	}
+
+	return p.Name != "" || p.Rating > 0 || p.Level != nil || p.FriendCode != "" || p.Trophy != nil
+}
+
+func diffIndexFromKind(kind string) int {
+	switch kind {
+	case "basic":
+		return 0
+	case "advanced":
+		return 1
+	case "expert":
+		return 2
+	case "master":
+		return 3
+	case "ultima":
+		return 4
+	case "worldsEnd":
+		return 5
+	default:
+		return -1
+	}
+}
+
+func parseScoresDoc(doc *html.Node, kind string, out *[]ScoreItem) PageCount {
+	rep := PageCount{Kind: kind, Status: 200}
+	titles := findAll(doc, func(n *html.Node) bool { return hasAnyClass(n, "music_title", "musiclist_worldsend_title") })
+	for _, titleEl := range titles {
+		if closest(titleEl.Parent, func(n *html.Node) bool { return hasAnyClass(n, "music_title", "musiclist_worldsend_title") }) != nil {
+			continue
+		}
+		card := closest(titleEl, func(n *html.Node) bool {
+			return (n.Type == html.ElementNode && n.Data == "form") || hasClass(n, "musiclist_box")
+		})
+		if card == nil {
+			card = titleEl.Parent
+		}
+		title := nodeText(titleEl)
+		holder := closest(card, func(n *html.Node) bool { return hasClassSubstring(n, "bg_") })
+		if holder == nil {
+			holder = findFirst(card, func(n *html.Node) bool { return hasClassSubstring(n, "bg_") })
+		}
+		idx := diffIndexFromKind(kind)
+		if holder != nil {
+			if m := reBgDiff.FindStringSubmatch(attr(holder, "class")); len(m) == 2 {
+				d := strings.ToLower(m[1])
+				if strings.HasPrefix(d, "world") {
+					idx = 5
+				} else {
+					idx = diffIndexFromKind(d)
+				}
+			}
+		}
+		rep.Rows++
+		if idx < 0 {
+			rep.Errors++
+			continue
+		}
+		area := findFirst(card, func(n *html.Node) bool { return hasClass(n, "play_musicdata_score_text") })
+		if area == nil {
+			area = findFirst(card, func(n *html.Node) bool { return hasClass(n, "play_musicdata_highscore") })
+		}
+		var candidates []*html.Node
+		if area != nil {
+			candidates = append(candidates, findAll(area, func(n *html.Node) bool {
+				return n.Type == html.ElementNode && (n.Data == "span" || n.Data == "b" || n.Data == "strong")
+			})...)
+			candidates = append(candidates, area)
+		} else {
+			candidates = findAll(card, func(n *html.Node) bool { return hasClass(n, "text_b") })
+		}
+
+		scoreStr := ""
+		for _, c := range candidates {
+			s := reDigitsOnly.ReplaceAllString(numericText(c), "")
+			if len(s) >= 1 && len(s) <= 7 {
+				scoreStr = s
+				break
+			}
+		}
+		if scoreStr == "" {
+			continue
+		}
+		score, err := strconv.Atoi(scoreStr)
+		if err != nil || score < 0 || score > 1010000 || title == "" {
+			rep.Errors++
+			continue
+		}
+		icons := strings.ToLower(strings.Join(collectImgSrcs(card), " "))
+		fc := ""
+		if score == 1010000 || strings.Contains(icons, "alljusticecritical") || strings.Contains(icons, "icon_ajc") {
+			fc = "alljusticecritical"
+		} else if strings.Contains(icons, "alljustice") {
+			fc = "alljustice"
+		} else if strings.Contains(icons, "fullcombo") {
+			fc = "fullcombo"
+		}
+		fch := ""
+		if strings.Contains(icons, "fullchain2") || strings.Contains(icons, "fullchain3") || strings.Contains(icons, "fullchain_gold") {
+			fch = "fullchain2"
+		} else if strings.Contains(icons, "fullchain") {
+			fch = "fullchain"
+		}
+		clear := ""
+		if m := reClearLamp.FindStringSubmatch(icons); len(m) == 2 {
+			clear = strings.ToLower(m[1])
+		}
+		*out = append(*out, ScoreItem{
+			ID:         inputInt(card, "idx"),
+			Title:      title,
+			Score:      score,
+			LevelIndex: idx,
+			FullCombo:  fc,
+			FullChain:  fch,
+			Clear:      clear,
+		})
+		rep.Read++
+	}
+	return rep
+}
+
+func parseCharactersDoc(doc *html.Node, kind string, p *PlayerInfo, out *[]CharItem) PageCount {
+	rep := PageCount{Kind: kind, Status: 200}
+	nameClasses := []string{"character_name_block", "list_chara_name", "character_name", "chara_name", "character_image_box_name", "character_list_name"}
+	names := findAll(doc, func(n *html.Node) bool { return hasAnyClass(n, nameClasses...) })
+	for _, node := range names {
+		if isBlockedNode(node) || closest(node.Parent, func(n *html.Node) bool { return hasAnyClass(n, nameClasses...) }) != nil {
+			continue
+		}
+		card := closest(node, func(n *html.Node) bool {
+			return (hasClass(n, "box01") && hasClass(n, "w420")) ||
+				hasAnyClass(n, "character_box", "list_chara_box", "character_list_box") ||
+				(n.Type == html.ElementNode && n.Data == "form")
+		})
+		if card == nil {
+			card = node.Parent
+		}
+		rankNode := findFirst(card, func(n *html.Node) bool {
+			return hasAnyClass(n, "character_list_rank_num", "character_lv_box_num", "character_rank_num", "character_rank", "chara_rank", "list_chara_rank", "character_lv")
+		})
+		var lvPtr *int
+		if rankNode != nil {
+			d := reDigitsOnly.ReplaceAllString(numericText(rankNode), "")
+			if v, err := strconv.Atoi(d); err == nil && v >= 1 && v <= 200 {
+				lvPtr = &v
+			}
+		}
+		if lvPtr == nil {
+			if m := reRankText.FindStringSubmatch(nodeText(card)); len(m) == 2 {
+				if v, err := strconv.Atoi(m[1]); err == nil && v >= 1 && v <= 200 {
+					lvPtr = &v
+				}
+			}
+		}
+		name := nodeText(node)
+		id := inputInt(card, "chara", "character", "idx")
+		if id == nil {
+			if rawID := attr(card, "data-chara-id"); rawID != "" {
+				if v, err := strconv.Atoi(rawID); err == nil {
+					id = &v
+				}
+			}
+		}
+		metaStr := strings.ToLower(attr(card, "class") + " " + nodeText(card) + " " + strings.Join(collectImgSrcs(card), " "))
+		equipped := hasClass(node, "character_image_box_name") ||
+			strings.Contains(metaStr, "is-equipped") ||
+			strings.Contains(metaStr, "character_current") ||
+			strings.Contains(metaStr, "icon_set_on") ||
+			strings.Contains(metaStr, "装备中") ||
+			strings.Contains(metaStr, "セット中")
+		rep.Rows++
+		if name == "" && id == nil {
+			rep.Errors++
+			continue
+		}
+		entry := CharItem{ID: id, Name: name, Level: lvPtr, Equipped: equipped}
+		if equipped {
+			copyEntry := entry
+			p.Character = &copyEntry
+		}
+		*out = append(*out, entry)
+		rep.Read++
+		if lvPtr == nil {
+			rep.MissingRanks++
+		}
+	}
+	return rep
+}
+
+func extractEquippedTrophyFromDoc(doc *html.Node, p *PlayerInfo) {
+	if doc == nil || p == nil {
+		return
+	}
+	isHonorHolder := func(n *html.Node) bool {
+		if n == nil || n.Type != html.ElementNode {
+			return false
+		}
+		return hasAnyClass(n, "player_honor_short", "honor_block", "player_honor_box", "player_honor", "player_honor_main", "trophy_current", "honor_current") ||
+			hasClassSubstring(n, "player_honor_short") ||
+			hasClassSubstring(n, "player_honor_box") ||
+			hasClassSubstring(n, "honor_block_")
+	}
+	nodes := findAll(doc, isHonorHolder)
+	for _, honor := range nodes {
+		if isBlockedNode(honor) {
+			continue
+		}
+		t := parseTrophyNode(honor)
+		if t == nil {
+			continue
+		}
+		if t.ImgKey != "" && p.EquippedTrophyImgKey == "" {
+			p.EquippedTrophyImgKey = t.ImgKey
+		}
+		if t.Name != "" || t.ID != nil {
+			if p.Trophy == nil || (p.Trophy.Name == "" && t.Name != "") || (p.Trophy.ID == nil && t.ID != nil) {
+				cp := *t
+				p.Trophy = &cp
+			}
+			if p.Trophy != nil && p.Trophy.Name != "" {
+				return
+			}
+		}
+	}
+	// Fallback: direct .player_honor_text / .player_honor_text_view even without standard outer class
+	if p.Trophy == nil {
+		if lbl := findFirst(doc, func(n *html.Node) bool {
+			return hasAnyClass(n, "player_honor_text", "player_honor_text_view") || hasClassSubstring(n, "player_honor_text")
+		}); lbl != nil {
+			cand := nodeText(lbl)
+			if !isTrophyNoiseLabel(cand) {
+				frameStr := collectStylesAndClasses(lbl)
+				if lbl.Parent != nil {
+					frameStr += " " + collectStylesAndClasses(lbl.Parent)
+					if lbl.Parent.Parent != nil {
+						frameStr += " " + attr(lbl.Parent.Parent, "class") + " " + attr(lbl.Parent.Parent, "style")
+					}
+				}
+				p.Trophy = &TrophyItem{Name: cand, Color: colorFromFrame(frameStr)}
+			}
+		}
+	}
+}
+
+func diagHonorClasses(doc *html.Node) string {
+	if doc == nil {
+		return ""
+	}
+	var out []string
+	seen := map[string]bool{}
+	walk(doc, func(n *html.Node) bool {
+		if n.Type != html.ElementNode || len(out) >= 12 {
+			return true
+		}
+		cls := strings.TrimSpace(attr(n, "class"))
+		st := strings.TrimSpace(attr(n, "style"))
+		low := strings.ToLower(cls + " " + st)
+		if strings.Contains(low, "honor") || strings.Contains(low, "trophy") {
+			entry := n.Data + "." + cls
+			if st != "" {
+				entry += "[style]"
+			}
+			if !seen[entry] {
+				seen[entry] = true
+				out = append(out, entry)
+			}
+		}
+		return true
+	})
+	return strings.Join(out, ", ")
+}
+
+func isEquippedTrophyCard(node *html.Node) bool {
+	scope := closest(node, func(n *html.Node) bool {
+		return hasAnyClass(n, "box01", "trophy_list_box", "honor_list_box", "honor_get_block", "trophy_block", "collection_trophy_block") || n.Data == "form"
+	})
+	if scope == nil {
+		scope = node
+	}
+	meta := strings.ToLower(collectStylesAndClasses(scope) + " " + nodeText(scope))
+	return strings.Contains(meta, "is-equipped") ||
+		strings.Contains(meta, "icon_set_on") ||
+		strings.Contains(meta, "btn_set_on") ||
+		strings.Contains(meta, "honor_set_on") ||
+		strings.Contains(meta, "trophy_current") ||
+		strings.Contains(meta, "honor_current") ||
+		strings.Contains(meta, "main_set") ||
+		strings.Contains(meta, "装备中") ||
+		strings.Contains(meta, "佩戴中") ||
+		strings.Contains(meta, "使用中") ||
+		strings.Contains(meta, "セット中") ||
+		strings.Contains(meta, "メイン設定中")
+}
+
+func parseTrophiesDoc(doc *html.Node, p *PlayerInfo, out *[]TrophyItem) PageCount {
+	rep := PageCount{Kind: "trophies", Status: 200}
+	isTrophyNode := func(n *html.Node) bool {
+		return hasAnyClass(n, "player_honor_short", "honor_block", "trophy_block", "collection_trophy_block", "trophy_list_box", "honor_list_box") ||
+			hasClassSubstring(n, "honor_get_block")
+	}
+	nodes := findAll(doc, isTrophyNode)
+	for _, node := range nodes {
+		if isBlockedNode(node) || closest(node.Parent, isTrophyNode) != nil {
+			continue
+		}
+		rep.Rows++
+		if item := parseTrophyNode(node); item != nil {
+			if p != nil && (item.Name != "" || item.ID != nil) {
+				matchedImg := item.ImgKey != "" && p.EquippedTrophyImgKey != "" && item.ImgKey == p.EquippedTrophyImgKey
+				isEq := matchedImg || hasClass(node, "player_honor_short") || isEquippedTrophyCard(node)
+				if isEq && (p.Trophy == nil || p.Trophy.Name == "" || (p.Trophy.ID == nil && item.ID != nil)) {
+					cp := *item
+					p.Trophy = &cp
+				}
+			}
+			if item.Name != "" || item.ID != nil {
+				*out = append(*out, *item)
+				rep.Read++
+			}
+		} else {
+			rep.Errors++
+		}
+	}
+	return rep
+}
+
+func parseCollectionsDoc(doc *html.Node, kind string, dst map[string][]CollectionItem) PageCount {
+	rep := PageCount{Kind: kind, Status: 200}
+	forms := findAll(doc, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" })
+	for _, form := range forms {
+		if isBlockedNode(form) {
+			continue
+		}
+		id := inputInt(form, "idx", "plate", "icon", "voice")
+		nameNode := findFirst(form, func(n *html.Node) bool {
+			return hasClassSubstring(n, "_name") || hasClassSubstring(n, "_title")
+		})
+		name := nodeText(nameNode)
+		if name == "" {
+			if img := findFirst(form, func(n *html.Node) bool {
+				return n.Type == html.ElementNode && n.Data == "img" && attr(n, "alt") != ""
+			}); img != nil {
+				name = strings.TrimSpace(attr(img, "alt"))
+			}
+		}
+		if id == nil && name == "" {
+			continue
+		}
+		dst[kind] = append(dst[kind], CollectionItem{ID: id, Name: name})
+		rep.Rows++
+		rep.Read++
+	}
+	return rep
+}
+
+func findCSRFToken(doc *html.Node, actionContains string) string {
+	if doc == nil {
+		return ""
+	}
+	if actionContains != "" {
+		form := findFirst(doc, func(n *html.Node) bool {
+			return n.Type == html.ElementNode && n.Data == "form" && strings.Contains(attr(n, "action"), actionContains)
+		})
+		if form != nil {
+			if tok := findTokenInNode(form); tok != "" {
+				return tok
+			}
+		}
+	}
+	return findTokenInNode(doc)
+}
+
+func findTokenInNode(root *html.Node) string {
+	inp := findFirst(root, func(n *html.Node) bool {
+		if n.Type != html.ElementNode || n.Data != "input" {
+			return false
+		}
+		nm := attr(n, "name")
+		return nm == "token" || nm == "_t" || nm == "csrf"
+	})
+	if inp != nil {
+		return strings.TrimSpace(attr(inp, "value"))
+	}
+	return ""
+}
+
+func findNextPageHref(doc *html.Node) string {
+	if doc == nil {
+		return ""
+	}
+	a := findFirst(doc, func(n *html.Node) bool {
+		if n.Type != html.ElementNode || n.Data != "a" || attr(n, "href") == "" {
+			return false
+		}
+		if strings.EqualFold(attr(n, "rel"), "next") {
+			return true
+		}
+		return reNextPage.MatchString(nodeText(n))
+	})
+	if a != nil {
+		return attr(a, "href")
+	}
+	return ""
+}

@@ -48,9 +48,20 @@ async function checkAdminTokenRate(request,env,tokenValue){
 async function legacy(request,env){const internalToken=env.ADMIN_TOKEN||'__bound_admin_session__';const req={url:request.url,method:request.method,headers:{...Object.fromEntries(request.headers),authorization:'Bearer '+internalToken},async *[Symbol.asyncIterator](){yield Buffer.from(await request.arrayBuffer());}};let status=200,h={},body;await adminHandler(req,{writeHead(s,hs){status=s;h=hs;},end(b){body=b;}},{env,token:internalToken,clientIP:request.headers.get('CF-Connecting-IP')||'unknown',sharecodeQuery:''});return new Response(body,{status,headers:{...h,...headers}});}
 async function source(env,id){const row=await env.DB.prepare('SELECT id,user_id,provider,payload,preferences,LENGTH(CAST(credentials AS BLOB)) AS credential_bytes FROM sources WHERE id=?').bind(String(id||'').slice(0,64)).first();if(!row)fail('数据源不存在',404);return row;}
 function scoreInput(b){if(!Number.isInteger(b.score)||b.score<0||b.score>1010000)fail('分数须为0–1,010,000的整数');if(![null,'fullcombo','alljustice','alljusticecritical'].includes(b.full_combo??null)||![null,'fullchain','fullchain2'].includes(b.full_chain??null))fail('达成标记无效');if(b.full_combo==='alljustice'&&b.score<1000000)fail('AJ不能低于1,000,000分');if(b.full_combo==='alljusticecritical'&&b.score!==1010000)fail('AJC必须为1,010,000分');return {score:b.score,full_combo:b.score===1010000?'alljusticecritical':b.full_combo||null,full_chain:b.full_chain||null,updatedAt:Date.now()};}
-function nonSampleReason108(r){
- let partial=false;
- try{partial=Boolean(JSON.parse(r.summary_meta||'{}')?.partial);}catch{}
+function sampleIdentityKeys226(provider,friendCode,summaryMeta){
+ const keys=[];
+ const fc=String(friendCode||'').trim();
+ if(provider==='fish'&&fc)keys.push('fish:'+fc.normalize('NFKC').toLowerCase());
+ if(/^\d{5,20}$/.test(fc))keys.push('fc:'+fc);
+ let metaFc='';
+ try{metaFc=String(JSON.parse(summaryMeta||'{}')?.player?.friend_code||'').trim();}catch{}
+ if(/^\d{5,20}$/.test(metaFc)&&!keys.includes('fc:'+metaFc))keys.push('fc:'+metaFc);
+ return keys;
+}
+function nonSampleReason108(r,sampleOwnersByKey=null){
+ let meta={};
+ try{meta=JSON.parse(r.summary_meta||'{}')||{};}catch{}
+ const partial=Boolean(meta?.partial);
  const tag=r.source_tag||'cn_arcade';
  if(!r.source_id||r.provider==='manual')return {kind:'unjoinable',reason:r.provider==='manual'?'仅手工成绩，不可入池':'未绑定成绩数据源'};
  if(Number(r.sample_opted_out)===1)return {kind:'withdrawn',reason:'用户或管理员主动撤回'};
@@ -58,12 +69,49 @@ function nonSampleReason108(r){
  if(r.mode==='developer')return {kind:'unjoinable',reason:'开发者查分数据不完整'};
  if(tag!=='cn_arcade')return {kind:'unjoinable',reason:`归属标签 (${tag}) 非国服街机`};
  if(Number(r.sample_eligible)===0||(partial&&r.provider!=='json'))return {kind:'unjoinable',reason:'部分残缺或禁止入池数据'};
+ if(sampleOwnersByKey&&sampleOwnersByKey.size){
+  const keys=sampleIdentityKeys226(r.provider,r.friend_code,r.summary_meta);
+  for(const k of keys){
+   const owner=sampleOwnersByKey.get(k);
+   if(owner&&owner.userId!==r.user_id){
+    const who=owner.username?('@'+owner.username):(owner.displayName||'其他账号');
+    const candSynced=Number(r.synced_at)||0,ownerSynced=Number(owner.syncedAt)||0;
+    if(candSynced<=ownerSynced){
+     return {kind:'unjoinable',reason:`数据源已计入（同账号/好友码已由 ${who} 入池）`};
+    }
+    return {kind:'unjoinable',reason:`数据源冲突（与 ${who} 重复，仅保留单份有效样本）`};
+   }
+  }
+ }
+ const scoreCount=Number(meta?.scoreCount)||0;
+ const ratingVal=Number(meta?.cnRating??meta?.mateRating??meta?.player?.rating??0);
+ if(scoreCount>0&&Number.isFinite(ratingVal)&&ratingVal>0){
+  return {kind:'unjoinable',reason:'数据源冲突或待刷新入池（已有有效成绩，请重新同步）'};
+ }
  return {kind:'unjoinable',reason:'无 ≥950,000 分有效定数谱面'};
 }
-function computeNonSampleFromMemory108(users,rawSources,sampleUserIds){
+function computeNonSampleFromMemory108(users,rawSources,sampleRowsOrUserIds){
+ const sampleUserIds=new Set();
+ const sampleRows=Array.isArray(sampleRowsOrUserIds)?sampleRowsOrUserIds:[];
+ if(sampleRowsOrUserIds instanceof Set){
+  for(const uid of sampleRowsOrUserIds)sampleUserIds.add(uid);
+ }else{
+  for(const sr of sampleRows)if(sr?.user_id)sampleUserIds.add(sr.user_id);
+ }
+ const userById=new Map(users.map(u=>[u.id,u]));
+ const exactById=new Map(rawSources.map(s=>[s.id,s]));
+ const sampleOwnersByKey=new Map();
+ for(const sr of sampleRows){
+  const ownerSrc=sr?.source_id?exactById.get(sr.source_id):null;
+  if(!ownerSrc)continue;
+  const ownerUser=userById.get(sr.user_id);
+  const info={userId:sr.user_id,username:ownerUser?.username||'',displayName:ownerUser?.display_name||'',provider:ownerSrc.provider||'',syncedAt:Number(ownerSrc.synced_at)||0};
+  for(const k of sampleIdentityKeys226(ownerSrc.provider,ownerSrc.friend_code,ownerSrc.summary_meta)){
+   if(!sampleOwnersByKey.has(k))sampleOwnersByKey.set(k,info);
+  }
+ }
  const bestByUser=new Map();
  for(const s of rawSources){
-  const u=users.find?null:null; // unused; map lookup below
   const cur=bestByUser.get(s.user_id);
   const sIsManual=s.provider==='manual'?1:0;
   if(!cur){bestByUser.set(s.user_id,s);continue;}
@@ -73,7 +121,6 @@ function computeNonSampleFromMemory108(users,rawSources,sampleUserIds){
   if(sPrio!==cPrio){if(sPrio>cPrio)bestByUser.set(s.user_id,s);continue;}
   if((Number(s.synced_at)||0)>(Number(cur.synced_at)||0))bestByUser.set(s.user_id,s);
  }
- const exactById=new Map(rawSources.map(s=>[s.id,s]));
  const candidates=[];
  for(const u of users){
   if(sampleUserIds.has(u.id))continue;
@@ -83,8 +130,8 @@ function computeNonSampleFromMemory108(users,rawSources,sampleUserIds){
  candidates.sort((a,b)=>(b.sortAt-a.sortAt)||String(a.u.id).localeCompare(String(b.u.id)));
  const unjoinable=[],withdrawn=[];
  for(const {u,src} of candidates){
-  const item={user_id:u.id,username:u.username,display_name:u.display_name,created_at:u.created_at,source_id:src?.id||null,provider:src?.provider||null,mode:src?.mode||null,source_tag:src?.source_tag||null,sample_eligible:src?.sample_eligible??null,sample_opted_out:src?.sample_opted_out??0,summary_meta:src?.summary_meta||null,synced_at:src?.synced_at||null};
-  const info=nonSampleReason108(item);
+  const item={user_id:u.id,username:u.username,display_name:u.display_name,created_at:u.created_at,source_id:src?.id||null,provider:src?.provider||null,mode:src?.mode||null,friend_code:src?.friend_code||null,source_tag:src?.source_tag||null,sample_eligible:src?.sample_eligible??null,sample_opted_out:src?.sample_opted_out??0,summary_meta:src?.summary_meta||null,synced_at:src?.synced_at||null};
+  const info=nonSampleReason108(item,sampleOwnersByKey);
   const row={userId:u.id,username:u.username,displayName:u.display_name,sourceId:src?.id||null,provider:src?.provider||'none',syncedAt:src?.synced_at||u.created_at,reason:info.reason};
   if(info.kind==='withdrawn')withdrawn.push(row);else unjoinable.push(row);
  }
@@ -93,11 +140,10 @@ function computeNonSampleFromMemory108(users,rawSources,sampleUserIds){
 async function summarizeNonSampleUsers(env){
  const [usersRes,sourcesRes,samplesRes]=await Promise.all([
   env.DB.prepare('SELECT id,username,display_name,created_at,active_source_id FROM users').all().catch(()=>({results:[]})),
-  env.DB.prepare("SELECT id,user_id,provider,mode,source_tag,sample_eligible,COALESCE(sample_opted_out,0) AS sample_opted_out,summary_meta,CASE WHEN json_extract(preferences,'$.quickSyncPriority') THEN 1 ELSE 0 END AS priority,synced_at FROM sources").all().catch(()=>({results:[]})),
-  env.DB.prepare('SELECT user_id FROM samples').all().catch(()=>({results:[]}))
+  env.DB.prepare("SELECT id,user_id,provider,mode,friend_code,source_tag,sample_eligible,COALESCE(sample_opted_out,0) AS sample_opted_out,summary_meta,CASE WHEN json_extract(preferences,'$.quickSyncPriority') THEN 1 ELSE 0 END AS priority,synced_at FROM sources").all().catch(()=>({results:[]})),
+  env.DB.prepare('SELECT user_id,source_id FROM samples').all().catch(()=>({results:[]}))
  ]);
- const sampleUserIds=new Set((samplesRes.results||[]).map(s=>s.user_id));
- return computeNonSampleFromMemory108(usersRes.results||[],sourcesRes.results||[],sampleUserIds);
+ return computeNonSampleFromMemory108(usersRes.results||[],sourcesRes.results||[],samplesRes.results||[]);
 }
 const adminSchemaReady107=new WeakSet();
 const adminMetaClean142=new WeakMap();
@@ -133,7 +179,7 @@ async function ensureAdminData107(env,ctx=null){
  adminMetaClean142.set(env.DB,{at:Date.now()});
  const runPass=async(maxRows=5,budgetMs=1200)=>{
   const startedAt=Date.now();
-  const pendingIds=((await env.DB.prepare("SELECT id FROM sources WHERE provider!='manual' AND (summary_meta IS NULL OR summary_meta='' OR (provider='json' AND json_extract(summary_meta,'$.mateRatingChecked') IS NULL) OR (provider IN ('lxns','fish') AND json_extract(summary_meta,'$.cnRatingChecked') IS NULL)) ORDER BY synced_at DESC LIMIT ?").bind(maxRows).all().catch(()=>({results:[]}))).results||[]).map(r=>r.id);
+  const pendingIds=((await env.DB.prepare("SELECT id FROM sources WHERE provider!='manual' AND (summary_meta IS NULL OR summary_meta='' OR (provider='json' AND json_extract(summary_meta,'$.mateRatingChecked') IS NULL) OR (provider IN ('lxns','fish','direct') AND json_extract(summary_meta,'$.cnRatingChecked') IS NULL)) ORDER BY synced_at DESC LIMIT ?").bind(maxRows).all().catch(()=>({results:[]}))).results||[]).map(r=>r.id);
   if(!pendingIds.length)return;
   const fresh=(await env.DB.prepare(`SELECT id,provider,mode,friend_code,payload,preferences,summary_meta FROM sources WHERE id IN (${pendingIds.map(()=>'?').join(',')})`).bind(...pendingIds).all().catch(()=>({results:[]}))).results||[];
   for(const row of fresh){
@@ -144,21 +190,21 @@ async function ensureAdminData107(env,ctx=null){
     let mateRating=null,cnRating=null;
     if(row.provider==='json'){
      mateRating=await computeMateB50Rating107(p.scores||[],pref,env);
-    }else if(row.provider==='lxns'||row.provider==='fish'){
+    }else if(row.provider==='lxns'||row.provider==='fish'||row.provider==='direct'){
      cnRating=await computeCnOfficialB50Rating107(p.scores||[],pref,env);
     }
     const effectiveRating=row.provider==='json'
      ?(mateRating??p.player?.rating??prevMeta?.player?.rating??null)
-     :(row.provider==='lxns'||row.provider==='fish')
+     :(row.provider==='lxns'||row.provider==='fish'||row.provider==='direct')
       ?(cnRating??p.player?.rating??prevMeta?.player?.rating??null)
       :(p.player?.rating??prevMeta?.player?.rating??null);
     const nextMeta={
      ...(prevMeta||{}),
      player:{name:p.player?.name||prevMeta?.player?.name||null,rating:effectiveRating,rating_possession:p.player?.rating_possession||prevMeta?.player?.rating_possession||'none',friend_code:p.player?.friend_code||row.friend_code||null,level:p.player?.level??null,reborn_count:p.player?.reborn_count??null,trophy:p.player?.trophy||null,characterId:p.player?.character?.id??p.player?.character_id??null},
      mateRating:row.provider==='json'?(mateRating??effectiveRating??null):(prevMeta?.mateRating??null),
-     cnRating:(row.provider==='lxns'||row.provider==='fish')?(cnRating??null):(prevMeta?.cnRating??null),
+     cnRating:(row.provider==='lxns'||row.provider==='fish'||row.provider==='direct')?(cnRating??null):(prevMeta?.cnRating??null),
      ...(row.provider==='json'?{mateRatingChecked:true}:{}),
-     ...(row.provider==='lxns'||row.provider==='fish'?{cnRatingChecked:true}:{}),
+     ...(row.provider==='lxns'||row.provider==='fish'||row.provider==='direct'?{cnRatingChecked:true}:{}),
      scoreCount:Array.isArray(p.scores)?p.scores.length:(prevMeta?.scoreCount||0),
      partial:!!p.partial,
      readAt:p.meta?.readAt||prevMeta?.readAt||null,
@@ -211,7 +257,7 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
  }
  const anonWishByUser=new Map((anonWishRes.results||[]).map(r=>[r.user_id,Number(r.n)||0]));
  const anonCommentByUser=new Map((anonCommentRes.results||[]).map(r=>[r.user_id,Number(r.n)||0]));
- const nonSample=computeNonSampleFromMemory108(usersRes.results||[],rawSources,sampleUserIds);
+ const nonSample=computeNonSampleFromMemory108(usersRes.results||[],rawSources,samplesRes.results||[]);
  const withdrawnUserIds=new Set((nonSample.withdrawn||[]).map(x=>x.userId));
  const sourcesByUser=new Map();
  for(const s of rawSources){
@@ -244,7 +290,7 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   sourcesByUser.get(s.user_id).push(enriched);
  }
  const now=Date.now();
- const providerCounts={all:0,lxns:0,fish:0,json:0,csv:0,unbound:0};
+ const providerCounts={all:0,lxns:0,fish:0,direct:0,json:0,csv:0,unbound:0};
  const privacyCounts={all:0,public:0,anonymous:0,off:0,hideLevel:0};
  const boardCounts={all:0,rainbow:0,platina:0,gold:0,silver:0,none:0};
  const sampleStatusCounts={all:0,enrolled:0,withdrawn:0,unjoinable:0};
@@ -480,6 +526,7 @@ export async function adminConsole(request,env,ctx=null){
     sources:dataset.totalSourcesCount,
     lxns_users:dataset.providerCounts.lxns,
     fish_users:dataset.providerCounts.fish,
+    direct_users:dataset.providerCounts.direct,
     json_users:dataset.providerCounts.json,
     samples:dataset.samplesCount,
     unjoinable_samples:dataset.nonSample.unjoinable.length,
@@ -534,8 +581,8 @@ export async function adminConsole(request,env,ctx=null){
    const projected=[];
    for(const u of dataset.allUsers){
     if(providerFilter==='unbound'&&u.sourcesList.length>0)continue;
-    if(['lxns','fish','json','csv'].includes(providerFilter)&&!u.providers.includes(providerFilter))continue;
-    const chosenSource=['lxns','fish','json','csv'].includes(providerFilter)
+    if(['lxns','fish','direct','json','csv'].includes(providerFilter)&&!u.providers.includes(providerFilter))continue;
+    const chosenSource=['lxns','fish','direct','json','csv'].includes(providerFilter)
      ?u.sourcesList.find(s=>s.provider===providerFilter)
      :(u.sourcesList[0]||null);
     const rating=chosenSource?(chosenSource.rating??(chosenSource.provider!=='json'?u.fallbackSampleRating:null)):null;
@@ -578,11 +625,12 @@ export async function adminConsole(request,env,ctx=null){
    const bandMap=new Map();
    for(const row of projected){
     const key=row.ratingBand;
-    if(!bandMap.has(key))bandMap.set(key,{band:key,label:row.ratingBandLabel,min:row.ratingBandMin,count:0,lxns:0,fish:0,json:0});
+    if(!bandMap.has(key))bandMap.set(key,{band:key,label:row.ratingBandLabel,min:row.ratingBandMin,count:0,lxns:0,fish:0,direct:0,json:0});
     const entry=bandMap.get(key);
     entry.count++;
     if(row.activeProvider==='lxns')entry.lxns++;
     else if(row.activeProvider==='fish')entry.fish++;
+    else if(row.activeProvider==='direct')entry.direct++;
     else if(row.activeProvider==='json')entry.json++;
    }
    const ratingBands=[...bandMap.values()].sort((a,b)=>{

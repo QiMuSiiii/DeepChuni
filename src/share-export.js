@@ -1146,8 +1146,8 @@ function shareCanvasTrophyPlate108(ctx,model,images,x,y,maxW,h,align='left'){
  const tc=String(model.trophyColor||'normal').toLowerCase();
  const styles={
   rainbow:{stops:['#ff55ab','#ffab4c','#fff066','#3ef4b8','#3fc8ff','#a56bff','#ff6ec7'],border:'#9333ea',ink:'#1b0b3a',glow:'rgba(168, 85, 247, 0.44)',inner:'rgba(255,255,255,0.92)'},
-  platina:{stops:['#fffef5','#ffe48e','#ffffff','#e3be55','#fff5c4','#d8f4ff'],border:'#a17c1a',ink:'#2e1e03',glow:'rgba(202, 154, 42, 0.42)',inner:'rgba(255,255,255,0.92)'},
-  gold:{stops:['#fff8a6','#ffd124','#fff48f','#f09600','#ffdf47','#fff8be'],border:'#b45309',ink:'#381a00',glow:'rgba(234, 152, 8, 0.44)',inner:'rgba(255,255,255,0.90)'},
+  platina:{stops:['#ffffff','#fffff4','#ffffe2','#ffeaa0','#ffe08a','#fff3c0'],border:'#d4b970',ink:'#2c2108',glow:'rgba(196, 166, 92, 0.32)',inner:'rgba(255,255,255,0.98)'},
+  gold:{stops:['#fff98a','#fff052','#ffde26','#dc9414','#c97b08','#e5a324'],border:'#9c5900',ink:'#2b1200',glow:'rgba(186, 106, 0, 0.46)',inner:'rgba(255,255,210,0.94)'},
   silver:{stops:['#ffffff','#9fe3ff','#f0faff','#5ec3f8','#dcf4ff','#ffffff'],border:'#0284c7',ink:'#0c2640',glow:'rgba(14, 165, 233, 0.36)',inner:'rgba(255,255,255,0.94)'},
   copper:{stops:['#ffe2c8','#fb823b','#ffd2a8','#d44f15','#f79e5e','#ffe7cf'],border:'#9a3412',ink:'#ffffff',glow:'rgba(194, 65, 12, 0.40)',inner:'rgba(255,244,230,0.82)'},
   ultima:{stops:['#ffffff','#fffef8','#f7eac0','#ead492'],border:'#2b242e',ink:'#111116',glow:'rgba(24, 18, 28, 0.28)',inner:'rgba(255,255,255,0.72)'},

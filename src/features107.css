@@ -2159,29 +2159,30 @@ body[data-art-theme="mate"]:is(.mobile-render104, .webview-render101, .lowmotion
   box-sizing: border-box;
 }
 .lb-trophy-tag107.color-rainbow {
-  background: linear-gradient(105deg, #ff5aae 0%, #ffaa48 18%, #fff166 34%, #3cf5b8 50%, #44caff 68%, #a875ff 84%, #ff5aae 100%);
-  background-size: 220% 100%;
+  background: linear-gradient(105deg, #ff5aae 0%, #ffaa48 20%, #fff166 38%, #3cf5b8 56%, #44caff 76%, #a875ff 100%);
   border-color: #8b2ce2;
   color: #1a0b38;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
   box-shadow: 0 2px 10px rgba(147, 51, 234, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  animation: trophyPrismFlow108 7s linear infinite;
 }
 .lb-trophy-tag107.color-platina,
 .lb-trophy-tag107.color-platinum {
-  background: linear-gradient(112deg, #fffef5 0%, #ffe693 26%, #ffffff 48%, #e4c158 68%, #fff6ca 86%, #ddf4ff 100%);
-  background-size: 200% 100%;
-  border-color: #a17c1a;
-  color: #2e1e03;
-  text-shadow: 0 1px 0 rgba(255, 255, 245, 0.95);
-  box-shadow: 0 2px 9px rgba(176, 132, 32, 0.3), inset 0 1px 0 #ffffff;
+  background:
+    linear-gradient(122deg, transparent 0%, transparent 40%, rgba(255, 255, 255, 0.92) 45%, transparent 50%, rgba(255, 255, 255, 0.7) 55%, transparent 61%),
+    linear-gradient(180deg, #ffffff 0%, #fffff4 36%, #ffffe2 48%, #ffeaa0 49.5%, #ffe08a 76%, #fff3c0 100%);
+  border-color: #d4b970;
+  color: #2c2108;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.98);
+  box-shadow: 0 2px 8px rgba(196, 166, 92, 0.26), inset 0 1px 0 #ffffff;
 }
 .lb-trophy-tag107.color-gold {
-  background: linear-gradient(112deg, #fff7a6 0%, #ffd224 28%, #fff492 50%, #f09500 72%, #ffe24a 100%);
-  border-color: #b45309;
-  color: #3b1900;
-  text-shadow: 0 1px 0 rgba(255, 255, 235, 0.92);
-  box-shadow: 0 2px 9px rgba(217, 132, 6, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  background:
+    linear-gradient(122deg, transparent 0%, transparent 40%, rgba(255, 255, 200, 0.68) 45%, transparent 50%, rgba(255, 248, 170, 0.45) 55%, transparent 61%),
+    linear-gradient(180deg, #fff98a 0%, #fff052 34%, #ffde26 48%, #dc9414 49.5%, #c97b08 78%, #e5a324 100%);
+  border-color: #9c5900;
+  color: #2b1200;
+  text-shadow: 0 1px 0 rgba(255, 248, 196, 0.9);
+  box-shadow: 0 2px 9px rgba(186, 106, 0, 0.4), inset 0 1px 0 rgba(255, 255, 210, 0.9);
 }
 .lb-trophy-tag107.color-silver {
   background: linear-gradient(112deg, #ffffff 0%, #a5e4ff 28%, #f2fbff 52%, #64c4fa 76%, #e4f6ff 100%);
@@ -2202,9 +2203,12 @@ body[data-art-theme="mate"]:is(.mobile-render104, .webview-render101, .lowmotion
   background:
     linear-gradient(124deg, #18141d 0px, #352b3b 5px, #16121a 7.5px, #b61646 8px, #ea2b62 12px, #ff7aa2 16px, #cf1a4f 20px, #f2386c 24px, transparent 25px),
     linear-gradient(304deg, #18141d 0px, #352b3b 5px, #16121a 7.5px, #b61646 8px, #ea2b62 12px, #ff7aa2 16px, #cf1a4f 20px, #f2386c 24px, transparent 25px),
-    linear-gradient(180deg, #ffffff 0%, #fffef8 58%, #f6e7ba 86%, #ead492 100%);
+    linear-gradient(180deg, #ffffff 0%, #fffdf6 62%, #f8edd2 100%);
   border-color: #2b242e;
-  color: #111116;
+  color: #14121b;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "PingFang SC", "Noto Sans SC", "Noto Sans JP", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif;
+  font-weight: 800;
+  font-synthesis: weight;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
   box-shadow: 0 2px 7px rgba(24, 18, 28, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.72);
   padding-left: 22px;
@@ -4921,7 +4925,7 @@ body #opLocksDialog .op-lock-row.oplock-whole-toggle108 {
   gap: 6px !important;
   flex-shrink: 0;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 body #opLocksDialog .op-lock-row.oplock-whole-toggle108 input {
   width: 15px !important;
@@ -4959,7 +4963,7 @@ body #opLocksDialog .op-lock-row.oplock-diff-chip108 {
   border: 1.5px solid rgba(148, 126, 206, 0.28) !important;
   background: rgba(255, 255, 255, 0.90) !important;
   min-height: 29px;
-  transition: all 0.14s ease;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
 }
 body #opLocksDialog .op-lock-row.oplock-diff-chip108 input {
   width: 14px !important;
@@ -5374,14 +5378,22 @@ body .net-title-plate.is-scrolling108:hover .net-title-track108 {
   animation: trophyTextMarquee108 var(--trophy-scroll-duration, 6.5s) ease-in-out infinite !important;
 }
 .lb-row107:not(.lb-fx-visible108) .lb-trophy-tag107.is-scrolling108 .net-title-track108 {
-  animation: none !important;
+  animation-play-state: paused !important;
 }
 
-/* Tier 1: Rainbow (虹 · 全息流彩极光) */
+/* Tier 1: Rainbow (虹 · 全息流彩极光 — 100% GPU compositor specular sheen, zero main-thread background-position repaint) */
+@keyframes trophyGpuSheen227 {
+  0%, 15% { transform: translate3d(-120%, 0, 0) skewX(-22deg); opacity: 0; }
+  32% { opacity: 0.72; }
+  68% { opacity: 0.56; }
+  85%, 100% { transform: translate3d(220%, 0, 0) skewX(-22deg); opacity: 0; }
+}
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-rainbow {
-  background: linear-gradient(100deg, #ff3e9d 0%, #ff9a3c 16%, #ffec47 32%, #22f0a8 48%, #2ec5ff 66%, #9d5cff 83%, #ff3e9d 100%) !important;
-  background-size: 180% 100% !important;
-  animation: trophyPrismFlow108 6.5s linear infinite !important;
+  background:
+    linear-gradient(122deg, transparent 0%, transparent 38%, rgba(255, 255, 255, 0.42) 45%, transparent 52%, rgba(255, 255, 255, 0.24) 58%, transparent 64%),
+    linear-gradient(100deg, #ff3e9d 0%, #ff9a3c 18%, #ffec47 36%, #22f0a8 54%, #2ec5ff 74%, #9d5cff 100%) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
   border: 1.5px solid #8b2ce2 !important;
   color: #190a38 !important;
   text-shadow: 0 1px 0 #ffffff, 0 0 12px rgba(255, 255, 255, 0.98) !important;
@@ -5391,43 +5403,55 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
     0 0 16px rgba(46, 197, 255, 0.36),
     inset 0 1px 2px #ffffff !important;
 }
+body:not(.lowmotion) :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate:is(.title-color-rainbow, .title-color-silver, .title-color-copper, .title-color-bronze)::after {
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.62) 50%, transparent 100%) !important;
+  border: 0 !important;
+  inset: -6px auto -6px 0 !important;
+  width: 36% !important;
+  border-radius: 0 !important;
+  animation: trophyGpuSheen227 4.4s ease-in-out infinite !important;
+}
 
-/* Tier 2: Platina (白金 · 钻辉香槟珠光) */
+/* Tier 2: Platina (白金 · 严格还原 CHUNITHM 官方 honor_bg_platina：高光奶白象牙顶 + 极浅淡香槟底 + 纯白斜光) */
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-platina,
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-platinum {
-  background: linear-gradient(108deg, #fff7c2 0%, #f5cb5c 18%, #ffffff 34%, #d6a434 50%, #ffef9f 68%, #b9ecff 84%, #fff7c2 100%) !important;
-  background-size: 185% 100% !important;
-  animation: trophyPrismFlow108 8s linear infinite !important;
-  border: 1.5px solid #967012 !important;
-  color: #2b1a01 !important;
-  text-shadow: 0 1px 0 rgba(255, 255, 248, 0.98), 0 0 10px rgba(255, 244, 194, 0.92) !important;
+  background:
+    linear-gradient(122deg, transparent 0%, transparent 40%, rgba(255, 255, 255, 0.94) 45%, transparent 50%, rgba(255, 255, 255, 0.72) 55%, transparent 61%),
+    linear-gradient(180deg, #ffffff 0%, #fffff4 36%, #ffffe2 48%, #ffeaa0 49.5%, #ffe08a 76%, #fff3c0 100%) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+  border: 1.5px solid #d4b970 !important;
+  color: #2c2108 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.98) !important;
   box-shadow:
-    0 0 0 1.5px rgba(255, 252, 232, 0.95),
-    0 6px 20px rgba(168, 125, 26, 0.44),
-    0 0 16px rgba(255, 224, 118, 0.46),
+    0 0 0 1.5px #ffffff,
+    0 5px 16px rgba(196, 166, 92, 0.30),
+    0 0 12px rgba(255, 245, 196, 0.62),
     inset 0 1px 2px #ffffff !important;
 }
 
-/* Tier 3: Gold (金 · 耀阳24K流金) */
+/* Tier 3: Gold (金 · 严格还原 CHUNITHM 官方 honor_bg_gold：亮金黄顶 + 浓郁深琥珀橘金底) */
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-gold {
-  background: linear-gradient(108deg, #fff696 0%, #ffcb14 22%, #fff58f 42%, #eb8a00 58%, #ffde38 78%, #fff8b3 92%, #fff696 100%) !important;
-  background-size: 185% 100% !important;
-  animation: trophyPrismFlow108 7.5s linear infinite !important;
-  border: 1.5px solid #b45309 !important;
-  color: #361800 !important;
-  text-shadow: 0 1px 0 rgba(255, 255, 236, 0.96), 0 0 10px rgba(255, 238, 130, 0.85) !important;
+  background:
+    linear-gradient(122deg, transparent 0%, transparent 40%, rgba(255, 255, 200, 0.72) 45%, transparent 50%, rgba(255, 248, 170, 0.48) 55%, transparent 61%),
+    linear-gradient(180deg, #fff98a 0%, #fff052 34%, #ffde26 48%, #dc9414 49.5%, #c97b08 78%, #e5a324 100%) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
+  border: 1.5px solid #9c5900 !important;
+  color: #2b1200 !important;
+  text-shadow: 0 1px 0 rgba(255, 248, 196, 0.92) !important;
   box-shadow:
-    0 0 0 1.5px rgba(255, 249, 198, 0.95),
-    0 6px 20px rgba(217, 132, 6, 0.46),
-    0 0 16px rgba(255, 207, 31, 0.4),
-    inset 0 1px 2px #ffffff !important;
+    0 0 0 1.5px rgba(255, 250, 214, 0.95),
+    0 5px 18px rgba(186, 106, 0, 0.46),
+    0 0 12px rgba(235, 165, 20, 0.42),
+    inset 0 1px 2px rgba(255, 255, 210, 0.95) !important;
 }
 
 /* Tier 4: Silver (银 · 苍蓝冰晶镀银) */
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-silver {
-  background: linear-gradient(108deg, #e8f8ff 0%, #7ad8ff 22%, #ffffff 42%, #3fb5f8 60%, #b8eaff 80%, #e8f8ff 100%) !important;
-  background-size: 185% 100% !important;
-  animation: trophyPrismFlow108 8.5s linear infinite !important;
+  background: linear-gradient(108deg, #e8f8ff 0%, #7ad8ff 24%, #ffffff 48%, #3fb5f8 70%, #b8eaff 100%) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
   border: 1.5px solid #0284c7 !important;
   color: #09223b !important;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.98), 0 0 10px rgba(186, 234, 255, 0.9) !important;
@@ -5441,9 +5465,9 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
 /* Tier 5: Copper / Bronze (铜 · 烈焰玫瑰古铜) */
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-copper,
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-bronze {
-  background: linear-gradient(108deg, #ffe0c2 0%, #fb7c32 24%, #ffcea0 46%, #cc4810 64%, #f59652 84%, #ffe0c2 100%) !important;
-  background-size: 185% 100% !important;
-  animation: trophyPrismFlow108 8.5s linear infinite !important;
+  background: linear-gradient(108deg, #ffe0c2 0%, #fb7c32 26%, #ffcea0 50%, #cc4810 74%, #f59652 100%) !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
   border: 1.5px solid #9a3412 !important;
   color: #ffffff !important;
   text-shadow: 0 1px 2px #3b1502, 0 0 8px rgba(92, 32, 4, 0.82) !important;
@@ -5502,17 +5526,17 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima::before {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 100%) !important;
 }
-/* Official ULTIMA titles use a champagne center with black Japanese text.
-   Keep this explicit even when a theme or a generic trophy class tries to
-   inherit white text/light font synthesis. */
+/* Official ULTIMA titles use a clean champagne center with bold black CJK/JP typography.
+   Allow weight synthesis so Android/Windows without Noto Sans JP 900 never degrade to thin 400 weight. */
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima:not(.title-justice-ult109),
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima:not(.title-justice-ult109) :is(.net-title-text, .net-title-track108) {
-  color: #111116 !important;
-  -webkit-text-fill-color: #111116 !important;
-  font-family: "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Hiragino Kaku Gothic ProN", "Meiryo", "Segoe UI", sans-serif !important;
-  font-weight: 900 !important;
-  font-synthesis: none !important;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+  color: #14121b !important;
+  -webkit-text-fill-color: #14121b !important;
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "PingFang SC", "Noto Sans SC", "Noto Sans JP", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif !important;
+  font-weight: 800 !important;
+  font-synthesis: weight !important;
+  letter-spacing: 0.35px !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 1px rgba(20, 18, 27, 0.24) !important;
 }
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima::after {
   inset: 1.5px !important;
@@ -6944,6 +6968,44 @@ body #leaderboardSettings .leaderboard-settings-close{
 .trophy-inventory109{display:grid;gap:6px}
 .trophy-inventory109 :is(input[type=search],select){width:100%;min-width:0}
 .trophy-inventory109 small{font-size:12px;color:var(--muted,#65566e)}
+.trophy-select-hidden226{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.trophy-picker-box226{display:grid;gap:7px;padding:9px;border-radius:12px;border:1px solid var(--card-line93,rgba(148,163,184,.35));background:color-mix(in oklab,var(--card-bg,#ffffff) 92%,transparent)}
+.tp226-search-bar{display:flex;align-items:center;gap:6px;min-width:0}
+.tp226-search-slot{flex:1 1 auto;min-width:0;display:flex}
+.tp226-search-slot input{width:100%;min-width:0;margin:0}
+.tp226-reset-btn{flex:0 0 auto;width:auto!important;white-space:nowrap;min-height:36px!important;padding:5px 10px!important;font-size:12px!important}
+.tp226-reset-btn.is-active{outline:2px solid var(--accent,#2563eb);outline-offset:-1px}
+.tp226-pills{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.tp226-pills.is-cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.tp226-chip{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;padding:4px 9px;min-height:28px;border-radius:999px;border:1px solid rgba(100,116,139,.3);background:rgba(255,255,255,.78);color:#263248;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.tp226-chip b{font-size:10.5px;font-weight:800;opacity:.75;font-variant-numeric:tabular-nums}
+.tp226-chip.is-active{background:linear-gradient(135deg,#2563eb,#0ea5e9);border-color:#1d4ed8;color:#fff}
+.tp226-chip.is-active b{opacity:.95;color:#fff}
+.tp226-dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(15,23,42,.24);flex:none}
+.tp226-meta-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--muted,#64748b);min-width:0}
+.tp226-meta-row span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%;text-align:right;font-weight:700}
+.tp226-list{display:grid;gap:4px;max-height:216px;overflow-y:auto;padding-right:2px;overscroll-behavior:contain}
+.tp226-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;align-items:center;gap:7px;width:100%;padding:7px 9px;border-radius:9px;border:1px solid rgba(148,163,184,.26);background:rgba(255,255,255,.88);color:#1e293b;text-align:left;cursor:pointer;font-size:12.5px;font-weight:700;min-width:0;transition:border-color .12s,background .12s}
+.tp226-row:hover{border-color:#3b82f6;background:#eff6ff}
+.tp226-row.is-selected{border-color:#2563eb;background:linear-gradient(90deg,rgba(37,99,235,.12),rgba(14,165,233,.08));box-shadow:inset 0 0 0 1px rgba(37,99,235,.32)}
+.tp226-swatch{width:12px;height:18px;border-radius:4px;border:1px solid rgba(15,23,42,.28);flex:none}
+.tp226-swatch.tone-rainbow{background:linear-gradient(180deg,#ff3e9d,#ffec47,#22f0a8,#2ec5ff,#9d5cff);border-color:#8b2ce2}
+.tp226-swatch.tone-platina{background:linear-gradient(180deg,#ffffff 0 48%,#ffe696 50%,#fff3c0 100%);border-color:#d4b970}
+.tp226-swatch.tone-gold{background:linear-gradient(180deg,#fff052 0 48%,#dc9414 50%,#c97b08 100%);border-color:#9c5900}
+.tp226-swatch.tone-silver{background:linear-gradient(180deg,#e8f8ff,#7ad8ff,#3fb5f8);border-color:#0284c7}
+.tp226-swatch.tone-copper{background:linear-gradient(180deg,#ffe0c2,#fb7c32,#cc4810);border-color:#9a3412}
+.tp226-swatch.tone-normal{background:#ffffff;border-color:#94a3b8}
+.tp226-swatch.tone-ultima{background:linear-gradient(145deg,#18141d 0 32%,#ea2b62 32% 58%,#fffdf6 58%);border-color:#2b242e}
+.tp226-swatch.tone-image{background:linear-gradient(180deg,#6d28d9,#a855f7);border-color:#c084fc}
+.tp226-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750}
+.tp226-cat{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:999px;background:rgba(148,163,184,.16);color:#475569;white-space:nowrap}
+.tp226-check{color:#2563eb;font-weight:900;font-size:13px}
+.tp226-empty{padding:14px 8px;text-align:center;font-size:12px;color:var(--muted,#64748b)}
+.tp226-more{width:100%;padding:7px;border-radius:8px;border:1px dashed rgba(100,116,139,.4);background:transparent;color:var(--accent,#2563eb);font-size:12px;font-weight:700;cursor:pointer}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-chip{background:rgba(30,41,59,.85);color:#e2e8f0;border-color:rgba(148,163,184,.3)}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-row{background:rgba(15,23,42,.82);color:#f1f5f9;border-color:rgba(148,163,184,.28)}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-row:hover{background:rgba(30,58,138,.45);border-color:#60a5fa}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-cat{background:rgba(148,163,184,.2);color:#cbd5e1}
 body :is(.top-trophy,.trophy-preview-stage108) .net-title-plate.title-justice-ult109{
  border:2px solid #a63044!important;
  border-radius:7px!important;

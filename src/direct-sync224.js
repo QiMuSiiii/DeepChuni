@@ -6,7 +6,11 @@
 // ============================================================================
 
 const DIRECT_SYNC_TOKEN_PREFIX224='dc_sync_';
+const DIRECT_CLOUD_TOKEN_PREFIX226='dc_cloud_';
 const DIRECT_SYNC_CTX_PREFIX224='direct224:tok:';
+const DIRECT_CLOUD_TICKET_PREFIX226='direct226:tkt:';
+const DIRECT_CLOUD_PROXY_HOST226='proxy.deepchuni.xyz';
+const DIRECT_CLOUD_PROXY_PORT226=8080;
 const DIRECT_SYNC_MAX_BODY224=18*1024*1024;
 const DIRECT_SYNC_ALLOWED_CORS224=new Set([
  'https://chunithm.wahlap.com',
@@ -83,8 +87,76 @@ async function issueDirectSyncToken224(user,env){
  return {token,meta};
 }
 
+async function issueDirectCloudTicket226(user,env){
+ if(!env?.DB)throw new AppError('数据库未配置，无法生成手机直连链接',503,'DB_MISSING');
+ const bytes=new Uint8Array(10);
+ crypto.getRandomValues(bytes);
+ const ticket=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
+ const now=Date.now(),expiresAt=now+10*60*1000;
+ const rec={u:String(user.id),createdAt:now,expiresAt};
+ await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
+  .bind(DIRECT_CLOUD_TICKET_PREFIX226+ticket,JSON.stringify(rec),expiresAt).run();
+ const proxyHost=String(env.DIRECT_CLOUD_PROXY_HOST||DIRECT_CLOUD_PROXY_HOST226).trim();
+ const proxyPort=Number(env.DIRECT_CLOUD_PROXY_PORT||DIRECT_CLOUD_PROXY_PORT226)||8080;
+ return {
+  ok:true,
+  ticket,
+  expiresAt,
+  proxyHost,
+  proxyPort,
+  wechatUrl:'http://tgk-wcaime.wahlap.com/dc?k='+ticket
+ };
+}
+
+async function redeemDirectCloudTicket226(rawTicket,env){
+ if(!env?.DB)return null;
+ const ticket=String(rawTicket||'').trim().toLowerCase();
+ if(!/^[a-f0-9]{16,32}$/.test(ticket))return null;
+ const key=DIRECT_CLOUD_TICKET_PREFIX226+ticket;
+ const row=await env.DB.prepare('SELECT spec,expires_at FROM qq_bot_contexts149 WHERE qq_id=?').bind(key).first();
+ if(!row)return null;
+ await env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id=?').bind(key).run().catch(()=>{});
+ if(Number(row.expires_at||0)<=Date.now())return null;
+ let parsed=null;
+ try{parsed=JSON.parse(row.spec||'{}');}catch{return null;}
+ const uid=String(parsed?.u||'');
+ if(!uid)return null;
+ const userRow=await env.DB.prepare('SELECT id,username,display_name FROM users WHERE id=?').bind(uid).first();
+ if(!userRow)return null;
+ const exp=Date.now()+15*60*1000;
+ const payloadB64=b64urlEncode224(JSON.stringify({u:uid,e:exp,s:'cloud'}));
+ const sig=await directSyncSign224('cloud:'+payloadB64,env);
+ return {
+  ok:true,
+  pushToken:DIRECT_CLOUD_TOKEN_PREFIX226+payloadB64+'.'+sig,
+  expiresAt:exp,
+  user:{id:userRow.id,username:userRow.username,displayName:userRow.display_name||userRow.username}
+ };
+}
+
 async function verifyDirectSyncToken224(rawToken,env){
  const token=String(rawToken||'').trim();
+ if(token.startsWith(DIRECT_CLOUD_TOKEN_PREFIX226)){
+  const rest=token.slice(DIRECT_CLOUD_TOKEN_PREFIX226.length);
+  const dot=rest.indexOf('.');
+  if(dot<=0||dot>=rest.length-1)return null;
+  const payloadB64=rest.slice(0,dot),sig=rest.slice(dot+1);
+  const expected=await directSyncSign224('cloud:'+payloadB64,env);
+  if(sig.length!==expected.length)return null;
+  let diff=0;
+  for(let i=0;i<sig.length;i++)diff|=sig.charCodeAt(i)^expected.charCodeAt(i);
+  if(diff!==0)return null;
+  let parsed;
+  try{parsed=JSON.parse(new TextDecoder().decode(b64urlDecode224(payloadB64)));}catch{return null;}
+  const uid=String(parsed?.u||''),exp=Number(parsed?.e||0);
+  if(!uid||parsed?.s!=='cloud'||!Number.isFinite(exp)||exp<=Date.now())return null;
+  const row=await env.DB.prepare('SELECT id,username,display_name,qq,preferences_json,active_source_id,created_at FROM users WHERE id=?').bind(uid).first();
+  if(!row)return null;
+  let preferences={};
+  try{preferences=JSON.parse(row.preferences_json||'{}')||{};}catch{}
+  const user={id:row.id,username:row.username,display_name:row.display_name,qq:row.qq,preferences,active_source_id:row.active_source_id,created_at:row.created_at};
+  return {user,meta:{rev:0,cloud:true}};
+ }
  if(!token.startsWith(DIRECT_SYNC_TOKEN_PREFIX224))return null;
  const rest=token.slice(DIRECT_SYNC_TOKEN_PREFIX224.length);
  const dot=rest.indexOf('.');
@@ -177,24 +249,24 @@ function parseChunithmHomeHtml224(html){
   const rTextM=src.match(/RATING[\s\S]{0,160}?([12]?\d\.\d{2})/i);
   if(rTextM){const rv=Number(rTextM[1]);if(Number.isFinite(rv)&&rv>0&&rv<30)out.rating=rv;}
  }
- // Player level & reincarnation
- const lvM=src.match(/class="[^"]*player_lv[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+ // Player level & reincarnation (reborn_count)
+ const lvM=src.match(/class="[^"]*player_lv(?:_num)?[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
  if(lvM){
   const lv=Number(stripTags224(lvM[1]).replace(/[^0-9]/g,''));
   if(Number.isInteger(lv)&&lv>=1&&lv<=999)out.level=lv;
  }
- const rebM=src.match(/class="[^"]*player_reborn[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+ const rebM=src.match(/class="[^"]*player_reborn(?:_num)?[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
  if(rebM){
   const rb=Number(stripTags224(rebM[1]).replace(/[^0-9]/g,''));
-  if(Number.isInteger(rb)&&rb>=0&&rb<=99)out.reincarnation=rb;
+  if(Number.isInteger(rb)&&rb>=0&&rb<=99){out.reborn_count=rb;out.reincarnation=rb;}
  }
- // Equipped trophy (honor)
- const honorWrap=src.match(/class="([^"]*player_honor_short[^"]*)"[^>]*>([\s\S]*?)<\/div>\s*<\/div>/i)
-  ||src.match(/class="([^"]*honor_block[^"]*)"[^>]*>([\s\S]*?)<\/div>/i);
+ // Equipped trophy (honor) — inspect class, style background-image, and inner img
+ const honorWrap=src.match(/<div[^>]+class="([^"]*player_honor_short[^"]*)"([^>]*)>([\s\S]*?)<\/div>\s*<\/div>/i)
+  ||src.match(/<div[^>]+class="([^"]*honor_block[^"]*)"([^>]*)>([\s\S]*?)<\/div>/i);
  const honorTextM=src.match(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
  if(honorTextM){
   const hName=stripTags224(honorTextM[1]).slice(0,160);
-  const hColor=parseChunithmColorFromClass224((honorWrap?.[1]||'')+' '+(honorWrap?.[2]?.slice(0,220)||''));
+  const hColor=parseChunithmColorFromClass224((honorWrap?.[1]||'')+' '+(honorWrap?.[2]||'')+' '+(honorWrap?.[3]?.slice(0,260)||''));
   if(hName)out.trophy={name:hName,color:hColor};
  }
  // Class emblem (base & medal 1..6)
@@ -575,7 +647,8 @@ function parseDirectSyncPayload224(input){
  const rawChars=[...(Array.isArray(input.characters)?input.characters:[])];
  for(const ch of charHtmlParts)rawChars.push(...parseChunithmCharacterListHtml224(ch));
  if(input.player?.character)rawChars.push({...input.player.character,equipped:true});
- const {characters,equipped:equippedChar}=resolveDirectCharacters224(rawChars,parsedHome.equippedCharacterHint);
+ const eqHint=input.player?.equippedCharacterHint||parsedHome.equippedCharacterHint||null;
+ const {characters,equipped:equippedChar}=resolveDirectCharacters224(rawChars,eqHint);
 
  const rawTrophies=[
   ...(Array.isArray(input.trophies)?input.trophies:[]),
@@ -593,12 +666,14 @@ function parseDirectSyncPayload224(input){
  const equippedTrophyRaw=rawPlayer.trophy||parsedHome.trophy||null;
  const equippedTrophy=equippedTrophyRaw?(normalizeOwnedTrophies109([equippedTrophyRaw],ownedTrophyCatalog109())[0]||null):null;
 
+ const rebornRaw=rawPlayer.reborn_count??rawPlayer.reincarnation??parsedHome.reborn_count??parsedHome.reincarnation;
+ const rebornNum=rebornRaw==null?NaN:Number(rebornRaw);
  const player={
   name:playerName,
   rating,
   friend_code:friendCode||'',
   ...(Number.isInteger(Number(rawPlayer.level??parsedHome.level))?{level:Number(rawPlayer.level??parsedHome.level)}:{}),
-  ...(Number.isInteger(Number(rawPlayer.reincarnation??parsedHome.reincarnation))?{reincarnation:Number(rawPlayer.reincarnation??parsedHome.reincarnation)}:{}),
+  ...(Number.isInteger(rebornNum)&&rebornNum>=0&&rebornNum<=99?{reborn_count:rebornNum,reincarnation:rebornNum}:{}),
   ...(rawPlayer.rating_possession||parsedHome.rating_possession?{rating_possession:rawPlayer.rating_possession||parsedHome.rating_possession}:{}),
   ...(rawPlayer.class_emblem||parsedHome.class_emblem?{class_emblem:rawPlayer.class_emblem||parsedHome.class_emblem}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
@@ -691,7 +766,7 @@ async function saveDirectSource224(user,parsed,env){
  };
 
  if(mergedPlayer.character)mergedPlayer.character=characterMap.get(mergedPlayer.character.id)||mergedPlayer.character;
- const automatic=['direct-proxy','direct-net225','direct-bookmarklet'].includes(parsed.mode);
+ const automatic=['direct-proxy','direct-net225','direct-cloud226','direct-bookmarklet'].includes(parsed.mode);
  if(automatic&&!parsed.scores.length){
   throw new AppError('本次未识别到可入库成绩（未匹配 '+parsed.unmatched.length+' 条）。已停止同步，请检查各难度读取结果。',400,'EMPTY_DIRECT_SYNC');
  }
@@ -832,6 +907,71 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
    tokenRev:meta.rev,
    createdAt:meta.createdAt
   },200,request);
+ }
+ if(path==='/api/direct-sync/clash.yaml'&&method==='GET'){
+  const yaml=[
+   'mixed-port: 7890',
+   'allow-lan: false',
+   'mode: rule',
+   'log-level: info',
+   'ipv6: false',
+   'proxies:',
+   '  - name: "DeepChuni代理"',
+   '    type: http',
+   '    server: '+DIRECT_CLOUD_PROXY_HOST226,
+   '    port: '+DIRECT_CLOUD_PROXY_PORT226,
+   'proxy-groups:',
+   '  - name: "DeepChuni直连"',
+   '    type: select',
+   '    proxies:',
+   '      - DeepChuni代理',
+   'rules:',
+   '  - DOMAIN,tgk-wcaime.wahlap.com,DeepChuni直连',
+   '  - MATCH,DIRECT',
+   ''
+  ].join('\n');
+  return new Response(yaml,{
+   status:200,
+   headers:{
+    'Content-Type':'text/yaml; charset=utf-8',
+    'Content-Disposition':'attachment; filename="DeepChuni.yaml"',
+    'Cache-Control':'public, max-age=300',
+    'profile-title':'DeepChuni'
+   }
+  });
+ }
+ if(path==='/api/direct-sync/shadowrocket.conf'&&method==='GET'){
+  const conf=[
+   '[General]',
+   'bypass-system = true',
+   'skip-proxy = 192.168.0.0/16, 10.0.0.0/8, 172.16.0.0/12, localhost, *.local',
+   '',
+   '[Proxy]',
+   'DeepChuni = http, '+DIRECT_CLOUD_PROXY_HOST226+', '+DIRECT_CLOUD_PROXY_PORT226,
+   '',
+   '[Rule]',
+   'DOMAIN,tgk-wcaime.wahlap.com,DeepChuni',
+   'FINAL,DIRECT',
+   ''
+  ].join('\n');
+  return new Response(conf,{
+   status:200,
+   headers:{
+    'Content-Type':'text/plain; charset=utf-8',
+    'Content-Disposition':'attachment; filename="DeepChuni.conf"',
+    'Cache-Control':'public, max-age=300'
+   }
+  });
+ }
+ if(path==='/api/direct-sync/cloud-ticket'&&method==='POST'){
+  const user=await session(request,env);
+  return directSyncJson224(await issueDirectCloudTicket226(user,env),200,request);
+ }
+ if(path==='/api/direct-sync/cloud-redeem'&&method==='POST'){
+  const input=await body(request,4096);
+  const redeemed=await redeemDirectCloudTicket226(input?.ticket,env);
+  if(!redeemed)return directSyncJson224({ok:false,error:'同步链接已过期或已使用，请回到 DeepChuni 重新生成'},401,request);
+  return directSyncJson224(redeemed,200,request);
  }
  if(path==='/api/direct-sync/verify'&&method==='GET'){
   const rawToken=extractDirectSyncTokenFromReq224(request);

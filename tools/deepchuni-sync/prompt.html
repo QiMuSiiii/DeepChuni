@@ -46,8 +46,13 @@
  const post=body=>fetch('/_deepchuni_result',{method:'POST',headers:{'X-DeepChuni':options.nonce,'Content-Type':'application/json'},body:JSON.stringify(body)});
  try{
    const reader=netReader225();
+   let initialHome='';
+   try{
+     const hr=await fetch('/_deepchuni_home',{headers:{'X-DeepChuni':options.nonce},cache:'no-store'});
+     if(hr.ok)initialHome=await hr.text();
+   }catch{}
    let data;
-   try{data=await reader.collect(stage,options.timeout,options.check);}
+   try{data=await reader.collect(stage,options.timeout,options.check,initialHome);}
    catch(e){await post({error:e.message});throw e;}
    $('counts').textContent=data.pages.map(p=>label(p.kind)+' · '+(p.rows?p.read+' / '+p.rows+' 行':'未识别')+
       (p.missingRanks?' · '+p.missingRanks+' 个等级未知':'')+(p.errors?' · 异常 '+p.errors:'')).join('\n');

@@ -1305,7 +1305,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"
   color: transparent !important;
 }
 html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) :is(.rating-tone.rating-platinum, .rating-label.rating-label-platinum) {
-  background-image: linear-gradient(180deg, #fff8dc 10%, #ebd288 48%, #fff1be 68%, #d7b65d 100%) !important;
+  background-image: linear-gradient(125deg, #ffffff 8%, #dbeafe 42%, #f5e6b0 72%, #bae6fd 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;

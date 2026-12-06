@@ -1,0 +1,41 @@
+{
+  "version": "v226",
+  "checkedAt": "2026-12-06T22:56:39+08:00",
+  "provider": "Cloudflare",
+  "url": "https://deepchuni.xyz",
+  "workersDevUrl": "https://deepchuni.qimusi.workers.dev",
+  "versionId": "19d79d93-234e-4773-b69d-2225c784f963",
+  "rollbackVersionId": "666dbc2b-402f-4222-abbc-46776aec6987",
+  "runtimeSha256": "bc76f627276192cc78a603d1a45e4ed31d9ab1f70781146f62d9aac2e45d48c9",
+  "databaseMigration": "none",
+  "planBCloudProxy": {
+    "host": "proxy.deepchuni.xyz",
+    "port": 8080,
+    "ip": "129.204.76.64",
+    "systemdService": "deepchuni-cloud-proxy.service",
+    "openProxyGuard403": "PASS",
+    "wechatOAuthConnect200": "PASS",
+    "wahlapHostBypassIcpAndRedeemWorker401Html": "PASS",
+    "healthzDirectIp200": "PASS"
+  },
+  "liveProbes": {
+    "apiBuildVersion": "v226",
+    "appRevision": "bd0dfd3395ab6722",
+    "cssRevision": "8e033a83b0757e84",
+    "dxOnline": "PASS",
+    "cloudTicketUnauth401": "PASS",
+    "cloudRedeemBad401": "PASS"
+  },
+  "automatedTests": {
+    "verifyRelease": "PASS",
+    "v226UiAdminDirectCloud": "PASS",
+    "v225DirectCollector": "PASS",
+    "v224DirectSync": "PASS",
+    "v221FittedRefresh": "PASS",
+    "qqbot132": "PASS",
+    "v220PartnerNapcat": "PASS",
+    "v221QqSync": "PASS",
+    "goVetAndCrossCompilePlanA": "PASS",
+    "goVetAndBuildPlanB": "PASS"
+  }
+}

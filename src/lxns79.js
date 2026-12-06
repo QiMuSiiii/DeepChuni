@@ -1,7 +1,8 @@
 // Shared account/source controls and own-player growth tools.
 let lookup79Data=null;
-const source79Label=s=>s.provider==='fish'?(s.mode==='fish-oauth'?'水鱼 · 账号授权':'水鱼 · Import-Token'):s.provider==='lxns'?(s.mode==='personal'?'落雪 · 个人密钥':s.mode==='developer'?'落雪 · 简化查询':'落雪 · 账号授权'):s.provider.toUpperCase()+' · 文件导入';
-function oauth79Form(provider,{id='',login=false,label=''}={}){return '<form class="source79-auth" method="post" action="/api/oauth/'+provider+'/start"><input type="hidden" name="intent" value="'+(login?'login':'link')+'"><button class="btn gold"'+(id?' id="'+id+'"':'')+'>'+esc(label||'一键绑定'+(provider==='lxns'?'落雪':'水鱼')+'成绩')+'</button></form>';}
+const source79Label=s=>s.provider==='direct'?'原生直连':s.provider==='fish'?(s.mode==='fish-oauth'?'水鱼 · 授权':'水鱼 · Token'):s.provider==='lxns'?(s.mode==='personal'?'落雪 · 密钥':s.mode==='developer'?'落雪 · 查询':'落雪 · 授权'):s.provider.toUpperCase()+' 导入';
+const source79ShortTime=ts=>{if(!ts)return '尚未同步';const d=new Date(ts);if(Number.isNaN(d.getTime()))return '尚未同步';const pad=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
+function oauth79Form(provider,{id='',login=false,label='',cls='btn gold'}={}){return '<form class="source79-auth" method="post" action="/api/oauth/'+provider+'/start"><input type="hidden" name="intent" value="'+(login?'login':'link')+'"><button class="'+cls+'"'+(id?' id="'+id+'"':'')+'>'+esc(label||'一键绑定'+(provider==='lxns'?'落雪':'水鱼')+'成绩')+'</button></form>';}
 const renderAccount79Base=renderAccountCenter;
 renderAccountCenter=function(){
  renderAccount79Base();const root=$('#siteAccountBody');if(!root)return;
@@ -9,17 +10,26 @@ renderAccountCenter=function(){
  root.querySelector('#accountFishOAuth')?.closest('form')?.remove();
  const heading=[...root.querySelectorAll('h3')].find(e=>e.textContent==='我的数据源');if(!heading)return;
  root.querySelectorAll('.accountitem').forEach(e=>e.remove());let following=heading.nextElementSibling;if(following?.tagName==='P'&&following.textContent==='还没有绑定数据源。')following.remove();
- heading.insertAdjacentHTML('afterend','<section id="sourceHub79"><div class="source79-actions">'+(oauthReady?oauth79Form('lxns',{id:'accountLXNSOAuth79',label:'一键绑定落雪成绩'}):'')+(fishReady?oauth79Form('fish',{id:'accountFishOAuth',label:'一键绑定水鱼成绩'}):'')+'<button class="btn" type="button" id="accountLookup79">好友快捷查分</button></div><div class="source79-list">'+(cloudSources.length?cloudSources.map(s=>{
- const status=s.health?.status||'ready',label={ready:'可查看',busy:'正在同步',reauthorize:'需要重新授权',error:'上次同步失败'}[status]||'待同步';
- const reauth=(s.provider==='lxns'&&oauthReady||s.provider==='fish'&&fishReady)?oauth79Form(s.provider,{label:'重新授权'}):'';
- return '<article class="source79-card"><div><strong>'+esc(s.player.name)+'</strong><span class="source79-state '+status+'">'+label+'</span>'+(s.quickSyncPriority?'<span class="bound-tag is-priority">快捷同步优先</span>':'')+'</div><small>'+esc(source79Label(s))+' · '+(s.partial?'部分成绩':'完整档案')+(s.characterMatch?' · 自动头像：'+esc(s.characterMatch.name):'')+'</small><small>上次成功同步 '+safeDate(new Date(s.health?.lastSuccess||s.syncedAt).toISOString())+'</small>'+(s.health?.error?'<p class="source79-error">'+esc(s.health.error)+'</p>':'')+'<div class="source79-actions"><button class="btn small" data-cloud-view="'+s.id+'">查看</button>'+(!['csv','json'].includes(s.provider)?'<button class="btn small" data-cloud-sync="'+s.id+'">同步</button>':'')+'<button class="btn small" data-growth79="'+s.id+'">成长记录</button>'+reauth+'<button class="textbtn" data-source-delete="'+s.id+'">解除数据源</button></div></article>';
- }).join(''):'<p class="note">尚未绑定成绩。可以授权落雪、水鱼，或导入文件。</p>')+'</div><div class="source79-identity"><b>落雪登录关联</b><p>'+ (session79.lxnsLinked?'已关联，可以使用落雪账号登录本站。解除成绩数据源不会自动解除登录身份。':'尚未关联。绑定落雪账号授权后，可用同一个落雪账号登录本站。')+'</p>'+(session79.lxnsLinked?'<button class="btn small" id="unlinkLXNS79">解除登录关联</button>':'')+'</div></section>');
+ heading.insertAdjacentHTML('afterend','<section id="sourceHub79"><div class="source79-actions source79-top-bind226">'+(oauthReady?oauth79Form('lxns',{id:'accountLXNSOAuth79',label:'一键绑定落雪'}):'')+(fishReady?oauth79Form('fish',{id:'accountFishOAuth',label:'一键绑定水鱼'}):'')+'<button class="btn small" type="button" id="accountDirectBind226">原生直连 / 导入</button><button class="btn small" type="button" id="accountLookup79">好友快捷查分</button></div><div class="source79-list">'+(cloudSources.length?cloudSources.map(s=>{
+ const isCur=String(current?.sourceId)===String(s.id);
+ const status=s.health?.status||'ready';
+ const warnBadge=status==='busy'?'<span class="source79-state busy">同步中</span>':status==='reauthorize'?'<span class="source79-state reauthorize">需重授</span>':status==='error'?'<span class="source79-state error">同步异常</span>':'';
+ const reauth=(s.provider==='lxns'&&oauthReady||s.provider==='fish'&&fishReady)?oauth79Form(s.provider,{label:'重新授权',cls:'btn small source79-reauth-btn226'}):'';
+ const syncBtn=s.provider==='direct'?'<button type="button" class="btn small" data-direct-rebind226="'+s.id+'">直连更新</button>':(!['csv','json'].includes(s.provider)?'<button type="button" class="btn small" data-cloud-sync="'+s.id+'">同步</button>':'');
+ const metaParts=['同步 '+source79ShortTime(s.health?.lastSuccess||s.syncedAt)];
+ if(s.characterMatch?.name)metaParts.push('头像 '+s.characterMatch.name);
+ else if(s.partial)metaParts.push('部分成绩');
+ return '<article class="source79-card'+(isCur?' is-current226':'')+'"><div class="source79-head226"><strong>'+esc(s.player.name)+'</strong><span class="source79-prov226 prov-'+esc(s.provider)+'">'+esc(source79Label(s))+'</span>'+(s.quickSyncPriority?'<span class="bound-tag is-priority">优先</span>':'')+warnBadge+'</div><div class="source79-meta226">'+esc(metaParts.join(' · '))+'</div>'+(s.health?.error?'<p class="source79-error">'+esc(s.health.error)+'</p>':'')+'<div class="source79-actions source79-card-acts226"><button type="button" class="btn small '+(isCur?'is-selected226':'gold')+'" data-cloud-view="'+s.id+'">'+(isCur?'✓ 已选择':'选择')+'</button>'+syncBtn+'<button type="button" class="btn small" data-growth79="'+s.id+'">成长</button></div><div class="source79-foot226">'+reauth+'<button type="button" class="textbtn source79-del226" data-source-delete="'+s.id+'">解除数据源</button></div></article>';
+ }).join(''):'<p class="note">尚未绑定成绩。可以授权落雪、水鱼，或使用原生直连与文件导入。</p>')+'</div><div class="source79-identity"><b>落雪登录关联</b><p>'+ (session79.lxnsLinked?'已关联，可以使用落雪账号登录本站。解除成绩数据源不会自动解除登录身份。':'尚未关联。绑定落雪账号授权后，可用同一个落雪账号登录本站。')+'</p>'+(session79.lxnsLinked?'<button class="btn small" id="unlinkLXNS79">解除登录关联</button>':'')+'</div></section>');
  if(session79.passwordLoginEnabled===false){
   root.querySelector('.account-password-card').innerHTML='<h4>设置本站密码</h4><p class="note">设置后，也可以用本站用户名 '+esc(siteUser.username)+' 和密码登录。</p><form id="setPassword79"><label>密码<input id="setPasswordValue79" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label><label>确认密码<input id="setPasswordConfirm79" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label><p id="setPasswordError79" class="err"></p><button class="btn">保存密码</button></form>';
   $('#setPassword79').onsubmit=async e=>{e.preventDefault();try{await api('/api/account/password/set',{method:'POST',body:JSON.stringify({password:$('#setPasswordValue79').value,confirmPassword:$('#setPasswordConfirm79').value})});await refreshSession();renderAccountCenter();toast('本站密码已设置');}catch(error){$('#setPasswordError79').textContent=error.message;}};
  }
+ if($('#accountDirectBind226'))$('#accountDirectBind226').onclick=()=>{$('#siteAccountDialog')?.close();show('bindDialog');};
  $('#accountLookup79').onclick=()=>openLookup79();$('#unlinkLXNS79')?.addEventListener('click',async()=>{try{await api('/api/account/lxns',{method:'DELETE'});await refreshSession();renderAccountCenter();toast('已解除落雪登录关联，成绩档案仍保留');}catch(error){toast(error.message);}});
- wireCloudButtons();root.querySelectorAll('[data-growth79]').forEach(b=>b.onclick=()=>openGrowth79(b.dataset.growth79));
+ wireCloudButtons();
+ root.querySelectorAll('[data-direct-rebind226]').forEach(b=>b.onclick=()=>{$('#siteAccountDialog')?.close();show('bindDialog');});
+ root.querySelectorAll('[data-growth79]').forEach(b=>b.onclick=()=>openGrowth79(b.dataset.growth79));
 };
 function source79Dialog(title,id='growth79Dialog'){const dialog=insightDialog(id,title);dialog.classList.add('source79-dialog');return {dialog,body:dialog.querySelector('.insight-body')};}
 function source79Own(){return !!siteUser&&!!current?.sourceId&&cloudSources.some(s=>s.id===current.sourceId);}

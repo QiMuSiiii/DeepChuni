@@ -155,7 +155,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::bef
   background: url('/theme/art-star-layer1') center/cover no-repeat !important;
   opacity: 0.78;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity;
+  will-change: auto;
   animation: art-star-l1 18s ease-in-out infinite alternate;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::after {
@@ -163,7 +163,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .xvx-scene::aft
   background: url('/theme/art-star-layer2') center/cover no-repeat !important;
   opacity: 0.84;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity;
+  will-change: auto;
   animation: art-star-l2 14s ease-in-out infinite alternate;
 }
 
@@ -1078,7 +1078,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard,
   -webkit-text-fill-color: transparent !important;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-platinum {
-  background-image: linear-gradient(180deg, #fff8dc 10%, #ebd288 48%, #fff1be 68%, #d7b65d 100%) !important;
+  background-image: linear-gradient(125deg, #ffffff 8%, #dbeafe 42%, #f5e6b0 72%, #bae6fd 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
@@ -2618,3 +2618,17 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____) dial
   }
 }
 
+
+
+/* v227: Zero-flicker scroll pause & mobile static backdrop */
+html:root body[data-art-theme="star"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+html:root body[data-art-theme="star"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+  animation-play-state: paused !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+  html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+    animation: none !important;
+    will-change: auto !important;
+  }
+}

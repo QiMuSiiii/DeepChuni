@@ -87,10 +87,13 @@ function renderFilterActions(){
  const selectedInputs=$$('[data-group]:checked');chips.innerHTML=selectedInputs.map((i,n)=>`<button class="condition-chip" data-remove-condition="${n}">${esc(i.dataset.chipLabel||i.parentElement.textContent)} ×</button>`).join('')+(goalKeys?'<button class="condition-chip" id="clearGoal">移除称号目标 ×</button>':'');const extras=[];for(const [id,label]of Object.entries({minConstant:'定数 ≥',maxConstant:'定数 ≤',rankFilter:'最低评级',comboFilter:'达成标记',minScore:'分数 ≥',maxScore:'分数 ≤',minOp:'OP% ≥',maxOp:'OP% ≤',searchInput:'搜索'})){const el=$('#'+id);if(el.value&&el.value!=='0')extras.push(`<button class="condition-chip" data-remove-extra="${id}">${esc(label)} ${esc(el.selectedOptions?.[0]?.text||el.value)} ×</button>`)}if($('#fullChainOnly127')?.checked)extras.push('<button class="condition-chip" data-remove-fc127>仅看 FULL CHAIN ×</button>');if($('#opInversionOnly146')?.checked)extras.push('<button class="condition-chip" data-remove-opinv146>低难度 OP 更高 ×</button>');if(playStatus()!=='all')extras.push(`<button class="condition-chip" data-remove-status>${playStatus()==='played'?'已游玩':'未游玩'} ×</button>`);chips.insertAdjacentHTML('beforeend',extras.join(''));$$('[data-remove-extra]').forEach(el=>el.onclick=()=>{$('#'+el.dataset.removeExtra).value=el.dataset.removeExtra==='rankFilter'?'0':'';page=1;render()});if($('[data-remove-fc127]'))$('[data-remove-fc127]').onclick=()=>{if($('#fullChainOnly127'))$('#fullChainOnly127').checked=false;page=1;render()};if($('[data-remove-opinv146]'))$('[data-remove-opinv146]').onclick=()=>{if(typeof toggleOpInversionQuick146==='function')toggleOpInversionQuick146(false,false);else{if($('#opInversionOnly146'))$('#opInversionOnly146').checked=false;page=1;render();}};if($('[data-remove-status]'))$('[data-remove-status]').onclick=()=>{$('[name="playStatus"][value="all"]').checked=true;page=1;render()};$$('[data-remove-condition]').forEach(e=>e.onclick=()=>{selectedInputs[Number(e.dataset.removeCondition)].checked=false;render();});if($('#clearGoal'))$('#clearGoal').onclick=()=>{goalKeys=null;render();};const fcCount108=selectedInputs.length+extras.length+(goalKeys?1:0),fcEl108=$('#filterCount');if(fcEl108){fcEl108.textContent=fcCount108?String(fcCount108):'';fcEl108.hidden=!fcCount108;}
 }
 function detail(r){if(!r)return;detailBase(r);const related=rows.filter(x=>x.id===r.id);const ownBest=Math.max(...related.filter(x=>isPlayerOPChart(x)&&!x.opLocked).map(x=>x.op||0),0);const songAliases173=(aliasIndex.get(Number(r.id))||[]).slice(0,8);$('#detailBody').insertAdjacentHTML('beforeend',`<p class="note">${r.play_time?'本次游玩 '+safeDate(r.play_time):r.recentIndex!==undefined?'源站未提供本次游玩时间':''}${r.recentIndex!==undefined?' · 当前页为本次记录，不是最佳成绩':''}</p><div class="detail-extra"><span>BPM ${esc(r.bpm||'—')}</span><span>谱师 ${esc(r.note_designer||r.designer||'未提供')}</span><span>物量 ${esc(typeof r.notes==='number'?r.notes:r.notes?.total||'未提供')}</span><span>${isPlayerOPChart(r)&&!r.opLocked&&r.op===ownBest&&ownBest?'玩家 OP 入选谱面':'该曲可比较其他难度'}</span></div>${songAliases173.length?`<div class="detail-aliases173" aria-label="常用别名"><b>常用别名</b>${songAliases173.map(a=>`<span class="detail-alias-chip173">${esc(a)}</span>`).join('')}</div>`:''}<button class="btn" id="editManualChart">手动录入此谱面</button><h3>同曲所有难度</h3><div class="difficulty-records">${related.map(x=>`<button data-detail-key="${key(x)}" class="btn ${x.level_index===r.level_index?'gold':''}">${DIFF[x.level_index]} ${x.level}<br>${x.score===null?'未取得分数':x.score.toLocaleString()} · ${x.full_combo||'—'}</button>`).join('')}</div><h3>目标分差</h3><p>${[['SS',1000000],['SS+',1005000],['SSS',1007500],['SSS+',1009000]].map(([n,v])=>`${n} ${r.score===null?'未知':r.score>=v?'已达到':'还差 '+(v-r.score).toLocaleString()+' 分'}`).join(' · ')}</p><button class="btn" id="useInCalculator">用该谱面计算目标</button>`);$('#editManualChart').onclick=()=>{window.__detailReturnTo164=null;window.__detailSuppressReturn164=true;$('#detailDialog').close();manualScoreEditor(r);};$$('[data-detail-key]').forEach(e=>e.onclick=()=>{const row=rows.find(x=>key(x)===e.dataset.detailKey);window.__detailSuppressReturn164=true;$('#detailDialog').close();detail(row);});$('#useInCalculator').disabled=!Number.isFinite(r.constant);$('#useInCalculator').onclick=()=>{window.__detailReturnTo164=null;window.__detailSuppressReturn164=true;$('#calcConstant').value=r.constant;$('#calcScore').value=r.score??1009000;$('#detailDialog').close();$('#calcCombo').value=r.full_combo==='fullcombo'?'fullcombo':['alljustice','alljusticecritical'].includes(r.full_combo)?'alljustice':'';$('#ratingConstant').value=r.constant;$('#ratingScore').value=r.score??1009000;goto('calculator');calculator();ratingCalculator();};if(typeof mountConstantHistoryChart143==='function'&&Number(r.level_index)<5)mountConstantHistoryChart143($('#detailBody'),r);}
-function accountsList(){const visible=accounts.filter(a=>canViewAccount(a,siteUser,cloudSources)&&!a.sourceId&&!a.empty);$('#accountList').innerHTML=siteUser?cloudSources.map(s=>`<div class="accountitem"><span>${esc(s.player.name)}<small>账号内 · ${['csv','json'].includes(s.provider)?s.provider.toUpperCase()+' 导入':esc(s.provider)+' · '+esc(s.friend_code)}</small></span><div><button class="btn small" data-cloud-view="${s.id}">查看</button>${s.provider==='csv'?'':`<button class="textbtn" data-cloud-sync="${s.id}">同步</button>`}</div></div>`).join('')+visible.map(a=>`<div class="accountitem"><span>${esc(profilePlayerName(a))}<small>本账号离线导入</small></span><button class="btn" data-local-view="${esc(a.key)}">查看</button></div>`).join(''):`<p>选择不同水平的演示玩家，查看资料卡、成绩与收藏品进度。</p><div class="demo-player-grid">${personalDemoPresets().map(d=>`<button class="btn demo-choice ${current?.demoId===d.id?'gold':''}" data-demo-choice="${d.id}">${esc(demoPresetLabel(d))}<small>${esc(d.description)}</small></button>`).join('')}</div>`;$$('[data-local-view]').forEach(b=>b.onclick=()=>{activate(visible.find(a=>a.key===b.dataset.localView));$('#accountsDialog').close()});$$('[data-demo-choice]').forEach(b=>b.onclick=()=>{if(siteUser)return;activate(demoAccount(b.dataset.demoChoice));$('#accountsDialog').close()});$('#demoBtn').hidden=!!siteUser;$('#addAccountBtn').textContent=siteUser?'＋ 绑定另一个玩家':'登录后绑定数据源';wireCloudButtons();}
+function accountsList(){const visible=accounts.filter(a=>canViewAccount(a,siteUser,cloudSources)&&!a.sourceId&&!a.empty);$('#accountList').innerHTML=siteUser?cloudSources.map(s=>`<div class="accountitem"><span>${esc(s.player.name)}<small>${esc(sourceProviderShort226(s))}${['csv','json'].includes(s.provider)?'':' · '+esc(s.friend_code)}</small></span><div><button class="btn small ${String(current?.sourceId)===String(s.id)?'is-selected226':'gold'}" data-cloud-view="${s.id}">${String(current?.sourceId)===String(s.id)?'✓ 已选择':'选择'}</button>${s.provider==='csv'||s.provider==='direct'?'':`<button class="textbtn" data-cloud-sync="${s.id}">同步</button>`}</div></div>`).join('')+visible.map(a=>`<div class="accountitem"><span>${esc(profilePlayerName(a))}<small>本账号离线导入</small></span><button class="btn small" data-local-view="${esc(a.key)}">选择</button></div>`).join(''):`<p>选择不同水平的演示玩家，查看资料卡、成绩与收藏品进度。</p><div class="demo-player-grid">${personalDemoPresets().map(d=>`<button class="btn demo-choice ${current?.demoId===d.id?'gold':''}" data-demo-choice="${d.id}">${esc(demoPresetLabel(d))}<small>${esc(d.description)}</small></button>`).join('')}</div>`;$$('[data-local-view]').forEach(b=>b.onclick=()=>{activate(visible.find(a=>a.key===b.dataset.localView));$('#accountsDialog').close()});$$('[data-demo-choice]').forEach(b=>b.onclick=()=>{if(siteUser)return;activate(demoAccount(b.dataset.demoChoice));$('#accountsDialog').close()});$('#demoBtn').hidden=!!siteUser;$('#addAccountBtn').textContent=siteUser?'＋ 绑定新数据源':'登录后绑定数据源';wireCloudButtons();}
 let quickSyncSourceId=null;
+function sourceProviderShort226(s){
+ return s?.provider==='direct'?'原生直连':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':['csv','json'].includes(s?.provider)?s.provider.toUpperCase():'数据源';
+}
 function sourceProviderLabel(s){
- return s?.provider==='direct'?'DeepChuni · 直连扒分':s?.provider==='fish'?(s.mode==='fish-oauth'?'水鱼 · 账号授权':'水鱼 · Import-Token'):['csv','json'].includes(s?.provider)?s.provider.toUpperCase()+' 导入':s?.mode==='oauth'?'落雪 · 账号授权':s?.mode==='developer'?'落雪 · 开发者查询':'落雪 · 个人 API 密钥';
+ return s?.provider==='direct'?'原生直连':s?.provider==='fish'?(s.mode==='fish-oauth'?'水鱼 · 账号授权':'水鱼 · Import-Token'):['csv','json'].includes(s?.provider)?s.provider.toUpperCase()+' 导入':s?.mode==='oauth'?'落雪 · 账号授权':s?.mode==='developer'?'落雪 · 开发者查询':'落雪 · 个人 API 密钥';
 }
 function isSyncableSource(s){
  return Boolean(s&&s.provider!=='manual'&&s.provider!=='direct'&&!['csv','json'].includes(s.provider)&&!['CSV 导入','JSON 导入','DeepChuni 直连'].includes(s.meta?.provider));
@@ -153,7 +156,7 @@ function renderAccountCenter(){const root=$('#siteAccountBody');
   $('#siteAuthForm').onsubmit=async e=>{e.preventDefault();const button=$('#authSubmit');if(button.disabled)return;button.disabled=true;try{const result=await api('/api/auth/'+(isReg?'register':'login'),{method:'POST',body:JSON.stringify({username:$('#siteUsername').value,password:$('#sitePassword').value,displayName:$('#siteDisplayName')?.value})});await completeAccountSignIn(result);}catch(err){const error=$('#siteAuthError');if(error)error.textContent=err.message;}finally{if($('#authSubmit'))$('#authSubmit').disabled=false;}};
   return;
  }
- root.innerHTML=`<p class="account-identity"><b>${esc(siteUser.display_name)}</b> @${esc(siteUser.username)}</p>${fishReady?'<form action="/api/oauth/fish/start" method="post" data-fish-authorize><button class="btn gold" id="accountFishOAuth">一键绑定水鱼成绩</button></form>':''}<form id="accountSettings"><label>显示名<input id="accountDisplay" value="${esc(siteUser.display_name)}" maxlength="32" required></label><label>关联 QQ 号码<input id="accountQQ" value="${esc(siteUser.qq||'')}" inputmode="numeric" pattern="[1-9][0-9]{4,11}" placeholder="留空可解除关联"></label><small class="account-qq-hint93">qq账号可用于重置密码</small><button class="btn" type="submit">保存账号资料</button><span id="settingsStatus" role="status"></span></form>${qqReady?siteUser.qq_verified?'<button class="btn" id="unlinkQQ">解除QQ身份关联</button>':'<a class="btn gold" href="/api/oauth/qq/start" target="_top">QQ互联授权并绑定</a>':''}<h3>我的数据源</h3>${cloudSources.length?cloudSources.map(s=>`<div class="accountitem"><div><b>${esc(s.player.name)}</b><small>${s.provider==='direct'?'DeepChuni · 直连扒分':['csv','json'].includes(s.provider)?s.provider.toUpperCase()+' 成绩':s.provider==='fish'?(s.mode==='fish-oauth'?'水鱼 · 账号授权':'水鱼 · Import-Token'):'落雪 · '+esc(s.mode)}${['csv','json'].includes(s.provider)?'':' · '+esc(s.friend_code)}</small></div><div><button class="btn small" data-cloud-view="${s.id}">查看</button>${s.provider==='csv'||s.provider==='direct'?'':`<button class="textbtn" data-cloud-sync="${s.id}">同步</button>`}<button class="textbtn" data-source-delete="${s.id}">解除</button></div></div>`).join(''):'<p>还没有绑定数据源。</p>'}<button class="btn gold" id="accountBind">＋ 绑定数据源 / 导入成绩</button><div class="account-password-card"><div class="account-card-header"><h4>修改密码</h4><small>验证原密码并设置新密码；完成后自动登出其他设备</small></div><form id="passwordForm"><label>原密码<div class="pwd-input-wrap"><input name="oldPassword" id="oldPasswordInput" type="password" autocomplete="current-password" required maxlength="128" placeholder="当前密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="oldPasswordInput" title="切换显示">显隐</button></div></label><label>新密码<div class="pwd-input-wrap"><input name="password" id="newPasswordInput" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="至少10位新密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="newPasswordInput" title="切换显示">显隐</button></div></label><label>确认新密码<div class="pwd-input-wrap"><input name="confirmPassword" id="confirmPasswordInput" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="再次输入新密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="confirmPasswordInput" title="切换显示">显隐</button></div></label><p class="err" id="passwordResetError" role="alert"></p><button class="btn gold" id="passwordSubmitBtn">确认重置并更新密码</button></form></div><details class="account-danger-card127"><summary><h4>注销账号与擦除云端数据</h4></summary><p class="note">注销将永久删除本站账号、全部数据源凭据、成绩快照、群体样本、排行榜记录及社区上传图片，不可恢复。</p><form id="deleteAccountForm127"><label>输入用户名 <b>${esc(siteUser.username)}</b> 确认<input id="deleteAccountUser127" required autocomplete="off" placeholder="${esc(siteUser.username)}"></label>${session79?.passwordLoginEnabled!==false?'<label>当前密码<input id="deleteAccountPwd127" type="password" required autocomplete="current-password" maxlength="128" placeholder="输入当前密码验证"></label>':''}<p class="err" id="deleteAccountErr127" role="alert"></p><button class="btn danger" id="deleteAccountBtn127" type="submit">永久注销并擦除全部数据</button></form></details><button class="textbtn" id="logoutAccount">退出登录</button>`;
+ root.innerHTML=`<p class="account-identity"><b>${esc(siteUser.display_name)}</b> @${esc(siteUser.username)}</p>${fishReady?'<form action="/api/oauth/fish/start" method="post" data-fish-authorize><button class="btn gold" id="accountFishOAuth">一键绑定水鱼成绩</button></form>':''}<form id="accountSettings"><label>显示名<input id="accountDisplay" value="${esc(siteUser.display_name)}" maxlength="32" required></label><label>关联 QQ 号码<input id="accountQQ" value="${esc(siteUser.qq||'')}" inputmode="numeric" pattern="[1-9][0-9]{4,11}" placeholder="留空可解除关联"></label><small class="account-qq-hint93">qq账号可用于重置密码</small><button class="btn" type="submit">保存账号资料</button><span id="settingsStatus" role="status"></span></form>${qqReady?siteUser.qq_verified?'<button class="btn" id="unlinkQQ">解除QQ身份关联</button>':'<a class="btn gold" href="/api/oauth/qq/start" target="_top">QQ互联授权并绑定</a>':''}<h3>我的数据源</h3>${cloudSources.length?cloudSources.map(s=>`<div class="accountitem"><div><b>${esc(s.player.name)}</b><small>${esc(sourceProviderLabel(s))}${['csv','json'].includes(s.provider)?'':' · '+esc(s.friend_code)}</small></div><div><button class="btn small" data-cloud-view="${s.id}">选择</button>${s.provider==='csv'||s.provider==='direct'?'':`<button class="textbtn" data-cloud-sync="${s.id}">同步</button>`}<button class="textbtn" data-source-delete="${s.id}">解除</button></div></div>`).join(''):'<p>还没有绑定数据源。</p>'}<button class="btn gold" id="accountBind">＋ 绑定数据源 / 导入成绩</button><section class="account-openapi-card228" id="openApiCard228" aria-label="开放 API 与个人密钥"><div class="account-card-header"><h4>开放 API 与个人密钥（Auth）</h4><a class="btn small" href="/api-docs" target="_blank" rel="noopener">API 文档 ↗</a></div><p class="note" id="openApiStatus228">正在读取个人 API Key 状态…</p><div class="openapi-secret-row228" id="openApiSecretRow228" hidden><input type="text" id="openApiSecretInput228" readonly aria-label="新签发的个人 API Key"><button type="button" class="btn small gold" id="openApiCopyBtn228">复制密钥</button></div><label class="openapi-scope-chk228"><input type="checkbox" id="openApiAllowTodoWrite228"><span>允许通过 API 增删待打清单（<code>todos:write</code>，默认仅只读）</span></label><div class="openapi-actions228"><button type="button" class="btn small gold" id="openApiIssueBtn228">生成 / 轮换密钥</button><button type="button" class="btn small" id="openApiRevokeBtn228" hidden>吊销密钥</button></div></section><div class="account-password-card"><div class="account-card-header"><h4>修改密码</h4><small>验证原密码并设置新密码；完成后自动登出其他设备</small></div><form id="passwordForm"><label>原密码<div class="pwd-input-wrap"><input name="oldPassword" id="oldPasswordInput" type="password" autocomplete="current-password" required maxlength="128" placeholder="当前密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="oldPasswordInput" title="切换显示">显隐</button></div></label><label>新密码<div class="pwd-input-wrap"><input name="password" id="newPasswordInput" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="至少10位新密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="newPasswordInput" title="切换显示">显隐</button></div></label><label>确认新密码<div class="pwd-input-wrap"><input name="confirmPassword" id="confirmPasswordInput" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="再次输入新密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="confirmPasswordInput" title="切换显示">显隐</button></div></label><p class="err" id="passwordResetError" role="alert"></p><button class="btn gold" id="passwordSubmitBtn">确认重置并更新密码</button></form></div><details class="account-danger-card127"><summary><h4>注销账号与擦除云端数据</h4></summary><p class="note">注销将永久删除本站账号、全部数据源凭据、成绩快照、群体样本、排行榜记录及社区上传图片，不可恢复。</p><form id="deleteAccountForm127"><label>输入用户名 <b>${esc(siteUser.username)}</b> 确认<input id="deleteAccountUser127" required autocomplete="off" placeholder="${esc(siteUser.username)}"></label>${session79?.passwordLoginEnabled!==false?'<label>当前密码<input id="deleteAccountPwd127" type="password" required autocomplete="current-password" maxlength="128" placeholder="输入当前密码验证"></label>':''}<p class="err" id="deleteAccountErr127" role="alert"></p><button class="btn danger" id="deleteAccountBtn127" type="submit">永久注销并擦除全部数据</button></form></details><button class="textbtn" id="logoutAccount">退出登录</button>`;
  if(siteUser.admin_access)root.insertAdjacentHTML('afterbegin','<section class="account-admin-shortcut222" aria-label="管理员快捷入口"><div class="account-admin-head222"><span class="account-admin-badge222">站点管理员</span><a class="btn gold" href="/admin">进入管理后台 ↗</a></div><div class="account-admin-links222"><a class="btn small" href="/admin#users">用户管理</a><a class="btn small" href="/admin#announcements">公告发布</a><a class="btn small" href="/admin#qqbot">QQ 机器人</a><a class="btn small" href="/admin#aliases">别名审计</a></div></section>');
  $('#accountSettings').onsubmit=async e=>{e.preventDefault();try{const data=await api('/api/account',{method:'PATCH',body:JSON.stringify({displayName:$('#accountDisplay').value,qq:$('#accountQQ').value})});siteUser=data.user;$('#settingsStatus').textContent='已保存';$('#siteAccountBtn').textContent=siteUser.display_name;}catch(err){$('#settingsStatus').textContent=err.message;}};
  $('#accountBind').onclick=()=>{$('#siteAccountDialog').close();show('bindDialog');};
@@ -179,7 +182,53 @@ function renderAccountCenter(){const root=$('#siteAccountBody');
    handleSignedOut();await refreshSession();renderAccountCenter();$('#siteAccountDialog')?.close();toast(res.message||'账号及云端数据已永久注销');
   }catch(err){errEl.textContent=err.message;}finally{if(btn)btn.disabled=false;}
  };
- wireCloudButtons();
+  wireCloudButtons();
+  wireOpenApiKeyCard228();
+}
+function wireOpenApiKeyCard228(){
+ const card=$('#openApiCard228');if(!card||!siteUser)return;
+ const statusEl=$('#openApiStatus228'),secretRow=$('#openApiSecretRow228'),secretInput=$('#openApiSecretInput228');
+ const copyBtn=$('#openApiCopyBtn228'),issueBtn=$('#openApiIssueBtn228'),revokeBtn=$('#openApiRevokeBtn228'),todoChk=$('#openApiAllowTodoWrite228');
+ const paintMeta=d=>{
+  if(!statusEl)return;
+  if(d?.hasKey){
+   const scopeTxt=d.allowTodoWrite?'只读 + 待打清单写入':'仅只读（成绩/B50/OP/收藏/成长/待打）';
+   const usedTxt=d.lastUsedAt?' · 上次调用 '+new Date(d.lastUsedAt).toLocaleString('zh-CN'):'';
+   statusEl.textContent=`当前密钥：${d.mask} · 权限：${scopeTxt}${usedTxt}`;
+   if(revokeBtn)revokeBtn.hidden=false;
+   if(todoChk)todoChk.checked=Boolean(d.allowTodoWrite);
+  }else{
+   statusEl.textContent='尚未签发个人 API Key。公开接口（/api/v1/songs 等）免认证直接可用；生成个人密钥后可通过 Authorization: Bearer 或 X-API-Key 读取个人数据。';
+   if(revokeBtn)revokeBtn.hidden=true;
+  }
+ };
+ api('/api/open-api/key').then(paintMeta).catch(()=>{if(statusEl)statusEl.textContent='暂无法读取 API Key 状态，请稍后重试。';});
+ if(issueBtn)issueBtn.onclick=async()=>{
+  issueBtn.disabled=true;
+  try{
+   const res=await api('/api/open-api/key',{method:'POST',body:JSON.stringify({allowTodoWrite:Boolean(todoChk?.checked)})});
+   if(res?.apiKey&&secretInput&&secretRow){
+    secretInput.value=res.apiKey;
+    secretRow.hidden=false;
+   }
+   paintMeta({hasKey:true,mask:res?.meta?.mask,allowTodoWrite:Boolean(todoChk?.checked),lastUsedAt:null});
+   toast('已签发新的个人 API Key（仅本次完整展示，请立即复制保存；旧密钥已自动失效）');
+  }catch(err){toast(err?.message||'签发密钥失败');}finally{issueBtn.disabled=false;}
+ };
+ if(copyBtn)copyBtn.onclick=async()=>{
+  const val=secretInput?.value||'';if(!val)return;
+  try{await navigator.clipboard.writeText(val);toast('已复制个人 API Key');}catch{secretInput.select();document.execCommand?.('copy');toast('已选中密钥，请复制');}
+ };
+ if(revokeBtn)revokeBtn.onclick=async()=>{
+  revokeBtn.disabled=true;
+  try{
+   await api('/api/open-api/key',{method:'DELETE'});
+   if(secretRow)secretRow.hidden=true;
+   if(secretInput)secretInput.value='';
+   paintMeta({hasKey:false});
+   toast('个人 API Key 已吊销失效');
+  }catch(err){toast(err?.message||'吊销失败');}finally{revokeBtn.disabled=false;}
+ };
 }
 async function bind(e){e.preventDefault();if(!siteUser){$('#bindDialog').close();show('bindDialog');return}const button=$('#connectBtn');button.disabled=true;button.textContent='正在读取玩家与成绩…';$('#bindError').textContent='';try{const input={mode:$('#authMode').value,token:$('#tokenInput').value.trim(),lookup:$('#lookupMode').value,friend:$('#friendInput').value.trim()};const data=await api('/api/sources',{method:'POST',body:JSON.stringify(input)});const a={...data,key:data.sourceId?'cloud-'+data.sourceId:String(data.player.friend_code||data.player.name),time:Date.now()};accounts=accounts.filter(x=>x.key!==a.key);accounts.push(a);$('#tokenInput').value='';await refreshSession();activate(a);$('#bindDialog').close();goto('profile');toast('已绑定 '+data.player.name+' · 已保存到账号');}catch(err){$('#bindError').textContent=err.message+'。请检查所选数据源和密钥是否匹配。';}finally{button.disabled=false;button.textContent='绑定并同步';}}
 async function init(){
@@ -301,7 +350,7 @@ async function loadCommunity(force=false){
    });
   }
   if(localCommunityCache166.size>=24){const oldest=localCommunityCache166.keys().next().value;if(oldest!==undefined)localCommunityCache166.delete(oldest);}
-  localCommunityCache166.set(cacheKey166,{expires:Date.now()+90000,data});
+  localCommunityCache166.set(cacheKey166,{expires:Date.now()+180000,data});
   communityData=data;status.hidden=true;showCommunity();
  }catch(error){
   if(request!==communityRangeRequest||error.name==='AbortError')return;
@@ -517,8 +566,45 @@ function buildDirectBookmarkletScript224(token){
 }
 (function wireDirectSyncUI224(){
  const genBtn=$('#directGenTokenBtn224'),copyBtn=$('#directCopyTokenBtn224'),htmlBtn=$('#directHtmlBtn224'),fileInp=$('#directHtmlFiles224'),scriptBtn=$('#directCopyScriptBtn224'),resEl=$('#directSyncResult224');
+ const cloudGenBtn=$('#directGenCloudBtn226'),cloudCopyBtn=$('#directCopyCloudBtn226'),cloudInp=$('#directCloudUrlInput226'),proxyCopyBtn=$('#directCopyProxyBtn226'),clashCopyBtn=$('#directCopyClashBtn226'),srCopyBtn=$('#directCopySrBtn226');
+ const topBindBtn226=$('#quickBindTopBtn226');
+ if(topBindBtn226&&!topBindBtn226.dataset.wired226){
+  topBindBtn226.dataset.wired226='1';
+  topBindBtn226.onclick=()=>show('bindDialog');
+ }
  if(!genBtn||genBtn.dataset.wired224)return;
  genBtn.dataset.wired224='1';
+ if(cloudGenBtn)cloudGenBtn.onclick=async()=>{
+  if(!siteUser){toast('请先登录 DeepChuni 账号');return;}
+  cloudGenBtn.disabled=true;
+  try{
+   const d=await api('/api/direct-sync/cloud-ticket',{method:'POST',body:'{}'});
+   if(cloudInp)cloudInp.value=d.wechatUrl||'';
+   if(cloudCopyBtn)cloudCopyBtn.hidden=!d.wechatUrl;
+   if(d.wechatUrl){
+    try{await navigator.clipboard.writeText(d.wechatUrl);toast('已生成并复制微信直连链接（10 分钟内有效），去微信点开即可！');}
+    catch{toast('已生成微信直连链接，请点击复制并在微信中打开');}
+   }
+  }catch(err){toast(err?.message||'生成微信直连链接失败');}finally{cloudGenBtn.disabled=false;}
+ };
+ if(cloudCopyBtn)cloudCopyBtn.onclick=async()=>{
+  const v=cloudInp?.value||'';
+  if(!v)return;
+  try{await navigator.clipboard.writeText(v);toast('已复制微信直连同步链接');}catch{toast('请手动选中复制');}
+ };
+ if(proxyCopyBtn)proxyCopyBtn.onclick=async()=>{
+  try{await navigator.clipboard.writeText('proxy.deepchuni.xyz:8080');toast('已复制 Wi-Fi 代理地址 proxy.deepchuni.xyz:8080');}catch{toast('代理地址：proxy.deepchuni.xyz 端口 8080');}
+ };
+ if(clashCopyBtn)clashCopyBtn.onclick=async()=>{
+  const url=location.origin+'/api/direct-sync/clash.yaml';
+  try{await navigator.clipboard.writeText(url);toast('已复制 Clash 订阅链接，直接粘贴到 Clash「配置 → URL」保存即可！');}
+  catch{toast('Clash 订阅链接：'+url);}
+ };
+ if(srCopyBtn)srCopyBtn.onclick=async()=>{
+  const url=location.origin+'/api/direct-sync/shadowrocket.conf';
+  try{await navigator.clipboard.writeText(url);toast('已复制小火箭/Surge 配置链接，可在「配置 → 从 URL 添加」导入');}
+  catch{toast('小火箭/Surge 配置链接：'+url);}
+ };
  genBtn.onclick=async()=>{
   if(!siteUser){toast('请先登录 DeepChuni 账号');return;}
   genBtn.disabled=true;

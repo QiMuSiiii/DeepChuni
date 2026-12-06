@@ -1,0 +1,82 @@
+{
+  "version": "v227",
+  "checkedAt": "2026-12-06T16:12:48.017Z",
+  "workerVersionId": "ee9bfc02-dd6f-4368-9384-cfb8c93dc240",
+  "rollbackVersionId": "42918fd7-e35c-4a98-8c61-d4d3c85a73bf",
+  "sha256": "d9e2696ee5d6590403916ada6afd46ec723426f9dd44a615022d0c2c6195b322",
+  "d1Migrations": 0,
+  "larvaLiveEpisodes": 8,
+  "healthz": {
+    "status": 200,
+    "ms": 124
+  },
+  "home": {
+    "status": 200,
+    "ms": 445
+  },
+  "communityChecks": [
+    {
+      "label": "16.5-17.7 compact (fresh=1)",
+      "status": 200,
+      "ms": 1540,
+      "bytes": 378411,
+      "source": "r2-buckets",
+      "sampleCount": 652,
+      "chartsCount": 6169
+    },
+    {
+      "label": "15.0-16.0 compact (fresh=1)",
+      "status": 200,
+      "ms": 1153,
+      "bytes": 171282,
+      "source": "r2-buckets",
+      "sampleCount": 93,
+      "chartsCount": 3005
+    },
+    {
+      "label": "14.5-16.5 compact (fresh=1)",
+      "status": 200,
+      "ms": 316,
+      "bytes": 253320,
+      "source": "r2-buckets-l1",
+      "sampleCount": 198,
+      "chartsCount": 4367
+    },
+    {
+      "label": "16.0-17.0 compact (fresh=1)",
+      "status": 200,
+      "ms": 227,
+      "bytes": 292575,
+      "source": "r2-buckets-l1",
+      "sampleCount": 282,
+      "chartsCount": 4961
+    },
+    {
+      "label": "15.5-17.5 compact (fresh=1)",
+      "status": 200,
+      "ms": 182,
+      "bytes": 385158,
+      "source": "r2-buckets-l1",
+      "sampleCount": 762,
+      "chartsCount": 6266
+    },
+    {
+      "label": "13.0-15.0 compact (brand-new range)",
+      "status": 200,
+      "ms": 174,
+      "bytes": 53565,
+      "source": "r2-buckets-l1",
+      "sampleCount": 33,
+      "chartsCount": 955
+    },
+    {
+      "label": "all samples compact (fresh=1)",
+      "status": 200,
+      "ms": 196,
+      "bytes": 390144,
+      "source": "r2-buckets-l1",
+      "sampleCount": 890,
+      "chartsCount": 6300
+    }
+  ]
+}

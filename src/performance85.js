@@ -163,7 +163,6 @@
     continue;
    }
    observed85.add(el);
-   if(!el.classList.contains('offscreen85'))el.classList.add('offscreen85');
    obs.observe(el);
   }
  }
@@ -188,6 +187,22 @@
   }
  }
  if(typeof document!=='undefined')document.addEventListener('close',scheduleViewportAnimations85,true);
+
+ // v227: Lightweight passive scroll-fling guard (pauses ambient/card animations in-place via animation-play-state: paused, zero flash/jump)
+ if(typeof window!=='undefined'&&typeof document!=='undefined'){
+  let scrollIdleTimer227=0;
+  const onWindowScroll227=()=>{
+   if(!document.body||isReducedMotion85())return;
+   if(!document.body.classList.contains('is-scrolling227'))document.body.classList.add('is-scrolling227');
+   if(scrollIdleTimer227)clearTimeout(scrollIdleTimer227);
+   scrollIdleTimer227=setTimeout(()=>{
+    scrollIdleTimer227=0;
+    document.body?.classList.remove('is-scrolling227');
+    if(typeof window.__onScrollSettled227==='function')window.__onScrollSettled227();
+   },140);
+  };
+  window.addEventListener('scroll',onWindowScroll227,{passive:true});
+ }
 
  if(typeof window!=='undefined'){
   window.__perf85={

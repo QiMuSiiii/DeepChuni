@@ -1,0 +1,57 @@
+{
+  "version": "v228",
+  "checkedAt": "2026-12-07T01:30:00.000Z",
+  "build": {
+    "version": "v228",
+    "appRevision": "367b58c505569f33",
+    "cssRevision": "db9dd31383b62c77",
+    "encyclopediaCssRevision": "59a23477894ad062",
+    "encyclopediaChunkRevision": "d68940293ca9175e",
+    "runtimeSha256": "3ea25b07ab6ab63913e895e860d392b4a18933ac63f4ed79ded5d7b7bff4cef0"
+  },
+  "passed": 8,
+  "total": 8,
+  "results": [
+    {
+      "file": "tests/v228-loadmore-and-openapi.mjs",
+      "passed": true,
+      "notes": "Open API v1 public 18 endpoints, personal auth/scopes/rotation/revocation; trophy & song-intel load more at 1440x900 and 390x844 with 0px scroll delta."
+    },
+    {
+      "file": "tests/v227-perf-community-stories.mjs",
+      "passed": true,
+      "notes": "R2 community buckets exactly match SQLite; XVX/LUMINOUS desktop & mobile scroll P95 6.2-8.1ms; Larva 8-chapter UI."
+    },
+    {
+      "file": "tests/v226-source-ux.mjs",
+      "passed": true,
+      "notes": "Compact account source cards 172px, select/selected states, no legacy direct label."
+    },
+    {
+      "file": "tests/v226-ui-admin-direct-cloud.mjs",
+      "passed": true,
+      "notes": "Cloud ticket/redeem/push, admin direct badge, duplicate-source reason."
+    },
+    {
+      "file": "tests/v225-direct-collector.mjs",
+      "passed": true,
+      "notes": "Collector parsing and server push: 4 charts, 2 characters, 3 trophies; incomplete difficulty guard."
+    },
+    {
+      "file": "tests/qqbot132.mjs",
+      "passed": true,
+      "notes": "QQ callback verification, image replies, binding, account isolation, GROUP_MESSAGE_CREATE."
+    },
+    {
+      "file": "scripts/dx-doctor.mjs --dry-compose",
+      "passed": true,
+      "notes": "Versions v228, 3-runtime SHA parity, slice anchors, SQL migrations, jacket parity, RAM compose identical."
+    },
+    {
+      "file": "scripts/verify-release.mjs",
+      "passed": true,
+      "notes": "Three identical runtime files, /api/build metadata, LF migrations, 1996 jacket parity, .env contract."
+    }
+  ],
+  "onlineCheck": "docs/validation/v228/online-check.json"
+}

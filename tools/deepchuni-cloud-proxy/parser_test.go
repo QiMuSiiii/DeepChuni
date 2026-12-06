@@ -1,0 +1,58 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"golang.org/x/net/html"
+)
+
+func parseDoc(t *testing.T, s string) *html.Node {
+	t.Helper()
+	doc, err := html.Parse(strings.NewReader(s))
+	if err != nil {
+		t.Fatalf("parse html: %v", err)
+	}
+	return doc
+}
+
+func TestEquippedTrophyAllFormats(t *testing.T) {
+	// 1. Standard ULTIMA trophy with inline background-image
+	p1 := PlayerInfo{}
+	d1 := parseDoc(t, `<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_ultima.png)"><div class="player_honor_text_view"><div class="player_honor_text"><span>おいでよ！高須らいむランド</span></div></div></div>`)
+	parsePlayerDoc(d1, "", &p1)
+	if p1.Trophy == nil || p1.Trophy.Name != "おいでよ！高須らいむランド" || p1.Trophy.Color != "ultima" {
+		t.Fatalf("case 1 failed: %+v", p1.Trophy)
+	}
+
+	// 2. Image trophy with empty text & numeric image ID
+	p2 := PlayerInfo{}
+	d2 := parseDoc(t, `<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_image_8773.png)"><div class="player_honor_text_view"><div class="player_honor_text"><span></span></div></div></div>`)
+	parsePlayerDoc(d2, "", &p2)
+	if p2.Trophy == nil || p2.Trophy.ID == nil || *p2.Trophy.ID != 8773 || p2.Trophy.Color != "image" {
+		t.Fatalf("case 2 failed: %+v", p2.Trophy)
+	}
+
+	// 3. Image trophy with empty text & hashed filename cross-matched in /mobile/collection/trophy/
+	p3 := PlayerInfo{}
+	d3Home := parseDoc(t, `<div class="player_honor_short"><img src="https://chunithm.wahlap.com/mobile/img/a1b2c3d4e5f6.png"></div>`)
+	parsePlayerDoc(d3Home, "", &p3)
+	if p3.EquippedTrophyImgKey != "a1b2c3d4e5f6.png" {
+		t.Fatalf("case 3 imgKey failed: %q", p3.EquippedTrophyImgKey)
+	}
+	d3List := parseDoc(t, `<div class="honor_get_block"><form><input type="hidden" name="idx" value="8773"><img src="https://chunithm.wahlap.com/mobile/img/a1b2c3d4e5f6.png"><div class="honor_get_text">Tribute of AMAZON</div></form></div>`)
+	var list3 []TrophyItem
+	parseTrophiesDoc(d3List, &p3, &list3)
+	if p3.Trophy == nil || p3.Trophy.Name != "Tribute of AMAZON" || p3.Trophy.ID == nil || *p3.Trophy.ID != 8773 {
+		t.Fatalf("case 3 cross-match failed: %+v", p3.Trophy)
+	}
+
+	// 4. Equipped badge on /mobile/collection/trophy/ when /mobile/home/ had no honor block
+	p4 := PlayerInfo{}
+	d4List := parseDoc(t, `<div class="box01 trophy_list_box"><form><input type="hidden" name="idx" value="5675"><div class="honor_block_platina"><div class="honor_get_text">Forever and…</div></div><div class="btn_set_on">セット中</div></form></div>`)
+	var list4 []TrophyItem
+	parseTrophiesDoc(d4List, &p4, &list4)
+	if p4.Trophy == nil || p4.Trophy.Name != "Forever and…" || p4.Trophy.Color != "platina" {
+		t.Fatalf("case 4 equipped badge failed: %+v", p4.Trophy)
+	}
+}

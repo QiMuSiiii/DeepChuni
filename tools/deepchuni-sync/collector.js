@@ -9,8 +9,8 @@ function netReader225() {
   function imageDigits(node) {
     return images(node).map(src=>{
       const fname=String(src).split('/').pop().split('?')[0];
-      const digit=(/_(\d|comma|dot|period)\.(?:png|webp)$/i.exec(fname)||[])[1]
-        ||(/^(\d|comma|dot|period)\.(?:png|webp)$/i.exec(fname)||[])[1];
+      const digit=(/_0?(\d|comma|dot|period)\.(?:png|webp)$/i.exec(fname)||[])[1]
+        ||(/^0?(\d|comma|dot|period)\.(?:png|webp)$/i.exec(fname)||[])[1];
       return digit == null ? '' : (/\d/.test(digit) ? digit : '.');
     }).join('');
   }
@@ -18,42 +18,95 @@ function netReader225() {
   const blocked = node => Boolean(node.closest('.locked,.unowned,.not_owned,.not_get,.not_acquired,[data-owned="false"]'));
   const empty = () => ({player:{},scores:[],characters:[],trophies:[],collections:{},pages:[]});
   function trophy(node) {
-    const label = node.querySelector('.player_honor_text_view,.player_honor_text,.honor_text,.honor_get_text,.trophy_text,.trophy_name,.honor_name');
-    const name = text(label) || node.querySelector('img[alt]')?.alt || '';
-    const id = identifier(node.closest('form') || node,'input[name=trophy],input[name=honor],input[name=idx]');
-    const frame = [node.className,...all(node,'[class]').map(n=>n.className),...images(node)].join(' ');
-    const color = /rainbow|虹/.test(frame)?'rainbow':/platina|platinum/.test(frame)?'platina':/gold/.test(frame)?'gold':/silver/.test(frame)?'silver':/ultima/.test(frame)?'ultima':/honor_image/.test(frame)?'image':'normal';
-    return name || id ? {id,name,color} : null;
+    const label = node.querySelector('.player_honor_text_view,.player_honor_text,.honor_text,.honor_get_text,.trophy_text,.trophy_name,.honor_name,[class*="honor_text"],[class*="trophy_text"]');
+    const noiseRe = /^(?:変更|变更|設定|设定|装備中|装备中|佩戴中|使用中|セット中|メイン|メイン設定中|称号|未設定|未设定)$/;
+    let name = text(label);
+    if (!name || noiseRe.test(name)) name = '';
+    if (!name) {
+      const img = node.querySelector('img[alt],img[title]');
+      const cand = (img?.getAttribute('alt') || img?.getAttribute('title') || node.getAttribute('title') || '').trim();
+      if (cand && !noiseRe.test(cand)) name = cand;
+    }
+    const styles = [node.getAttribute('style')||'', ...all(node,'[style]').map(n=>n.getAttribute('style')||'')];
+    const srcs = [...images(node), ...styles.flatMap(s=>[...s.matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi)].map(m=>m[1]))];
+    const imgFile = srcs.map(s=>String(s).split('?')[0].split('/').pop().toLowerCase()).find(f=>f && !/^(?:honor_bg_|icon_|btn_)/.test(f) && !/arrow|frame_/.test(f)) || '';
+    const imgIdM = imgFile.match(/(?:honor_image|trophy_image|trophy|honor)[_-]0*(\d{2,6})\.(?:png|webp|jpg)/i);
+    const id = identifier(node.closest('form') || node,'input[name=trophy],input[name=honor],input[name=idx]') || (imgIdM ? Number(imgIdM[1]) : null);
+    const frame = [node.className,...all(node,'[class]').map(n=>n.className),...srcs,...styles].join(' ');
+    let color = /rainbow|虹/.test(frame)?'rainbow':/platina|platinum/.test(frame)?'platina':/gold/.test(frame)?'gold':/silver/.test(frame)?'silver':/ultima/.test(frame)?'ultima':/honor_image/.test(frame)?'image':'normal';
+    if (color === 'normal' && imgFile) color = 'image';
+    return name || id || imgFile ? {id,name,color,_imgKey:imgFile||undefined} : null;
   }
   function player(doc, result) {
     const p=result.player;
-    const nameEl=doc.querySelector('.player_name')||doc.querySelector('.player_name_in');
-    const name=text(nameEl).replace(/^\s*\d+\s+/,'').trim();
-    if(name)p.name=name;
-    const ratingBlock=doc.querySelector('.player_rating_num_block');
+    const nameEl=doc.querySelector('.player_name_in')||doc.querySelector('.player_name');
+    if(nameEl){
+      const clone=nameEl.cloneNode(true);
+      clone.querySelectorAll('.player_lv,.player_lv_num,.player_reborn,.player_reborn_num').forEach(el=>el.remove());
+      const name=text(clone).replace(/^(?:Lv\.?\s*\d+\s*|\d+\s+)/i,'').trim();
+      if(name)p.name=name;
+    }
+    const ratingBlock=doc.querySelector('.player_rating_num_block')||doc.querySelector('.player_rating');
     let rating=ratingBlock?Number(numericText(ratingBlock)):NaN;
     if(!(rating>0&&rating<30)&&ratingBlock){
-      const digits=[...ratingBlock.innerHTML.matchAll(/rating_[a-z0-9]+_([0-9]|comma|period|dot)\.(?:png|webp)/gi)]
+      const digits=[...ratingBlock.innerHTML.matchAll(/rating_[a-z0-9]+_0?([0-9]|comma|period|dot)\.(?:png|webp)/gi)]
         .map(m=>/comma|period|dot/i.test(m[1])?'.':m[1]).join('');
       const raw=Number(digits);
       if(Number.isFinite(raw)&&raw>0)rating=raw>=100?raw/100:raw;
     }
-    if(rating>0 && rating<30)p.rating=Number(rating.toFixed(2));
-    for(const [field,cls] of [['level','.player_lv'],['reincarnation','.player_reborn']]){
-      const v=number(numericText(doc.querySelector(cls)));
-      if(v!=null)p[field]=v;
+    if(!(rating>0&&rating<30)&&ratingBlock){
+      const m=text(ratingBlock).match(/\b([12]?\d\.\d{2})\b/);
+      if(m)rating=Number(m[1]);
     }
-    const honor=doc.querySelector('.player_honor_short,.honor_block');
-    if(honor&&trophy(honor))p.trophy=trophy(honor);
-    const fc=doc.querySelector('.user_data_friend_code,.friend_code');
-    const code=text(fc?.querySelector('[style*="none"]'))||text(fc);
-    if(/^\d{5,20}$/.test(code.replace(/\s/g,'')))p.friend_code=code.replace(/\s/g,'');
-    const src=images(doc).join(' ');
+    if(rating>0 && rating<30)p.rating=Number(rating.toFixed(2));
+    const lvEl=doc.querySelector('.player_lv_num,.player_lv');
+    if(lvEl){
+      const lvDigits=numericText(lvEl).replace(/[^\d]/g,'');
+      const lv=number(lvDigits);
+      if(lv!=null&&lv>=1&&lv<=999)p.level=lv;
+    }
+    const rebEl=doc.querySelector('.player_reborn_num,.player_reborn');
+    if(rebEl){
+      const rbDigits=numericText(rebEl).replace(/[^\d]/g,'');
+      const rb=number(rbDigits);
+      if(rb!=null&&rb>=0&&rb<=99){p.reborn_count=rb;p.reincarnation=rb;}
+    }
+    for (const honor of all(doc,'.player_honor_short,.honor_block,.player_honor_box,[class*="player_honor_short"],[class*="honor_block_"]')) {
+      const t = trophy(honor);
+      if (!t) continue;
+      if (t._imgKey && !p._equippedTrophyImgKey) p._equippedTrophyImgKey = t._imgKey;
+      if ((t.name || t.id != null) && (!p.trophy || !p.trophy.name)) {
+        p.trophy = { id: t.id, name: t.name, color: t.color };
+        if (p.trophy.name) break;
+      }
+    }
+    const fcNodes=all(doc,'.user_data_friend_code [style*="none"],.friend_code [style*="none"],.user_data_friend_code,.friend_code,[class*="friend_code"]');
+    for(const fc of fcNodes){
+      const m=text(fc).replace(/\s+/g,'').match(/(\d{10,20})/);
+      if(m){p.friend_code=m[1];break;}
+    }
+    if(!p.friend_code){
+      const bodyTxt=doc.body?.textContent||'';
+      const fm=bodyTxt.match(/(?:好友(?:代码|码)|フレンドコード)[^\d]{0,16}(\d{10,20})/i);
+      if(fm)p.friend_code=fm[1];
+    }
+    const allStyles=all(doc,'[style]').map(n=>n.getAttribute('style')||'').join(' ');
+    const src=images(doc).join(' ')+' '+allStyles;
     const base=Number(/classemblem_base_0?([1-6])/i.exec(src)?.[1]||0);
     const medal=Number(/classemblem_(?:medal|top)_0?([1-6])/i.exec(src)?.[1]||0);
     if(base||medal)p.class_emblem={base,medal};
-    const board=/(?:possession|player_bg)_(rainbow|platina|platinum|gold|silver)/i.exec(doc.body.innerHTML)?.[1];
-    if(board)p.rating_possession=board==='platinum'?'platina':board;
+    const board=/(?:possession|player_bg|frame_bg|rating_possession)_(rainbow|platina|platinum|gold|silver)/i.exec((doc.body?.innerHTML||'')+' '+allStyles)?.[1];
+    if(board)p.rating_possession=board.toLowerCase()==='platinum'?'platina':board.toLowerCase();
+    const charaBox=doc.querySelector('.player_chara,.player_chara_image,.character_image_box');
+    if(charaBox){
+      const img=charaBox.querySelector('img');
+      const imgSrc=img?.getAttribute('src')||'';
+      const idM=imgSrc.match(/(\d{3,6})/);
+      const cName=text(doc.querySelector('.player_chara_name,.character_image_box_name'))||img?.getAttribute('alt')?.trim()||'';
+      if(cName||idM){
+        p.equippedCharacterHint={name:cName,imgId:idM?Number(idM[1]):null};
+      }
+    }
   }
   function scores(doc, result, kind, report) {
     const fail=(reason,extra)=>{report.errors++;if(report.errorItems)report.errorItems.push({reason,...extra});};
@@ -112,7 +165,8 @@ function netReader225() {
     const report={kind,rows:0,read:0,errors:0,missingRanks:0,errorItems:[]};
     if(kind==='home'||kind==='player'||kind==='friend'){
       player(doc,result);
-      report.read=Number(kind==='friend'?!!result.player.friend_code:!!doc.querySelector('.player_name,.player_name_in,.user_data_friend_code'));
+      const hasHomeInfo=Boolean(result.player.name||result.player.rating||result.player.level||result.player.trophy||doc.querySelector('.player_name,.player_name_in,.player_rating_num_block,.player_data_right,.user_data_friend_code'));
+      report.read=Number(kind==='friend'?!!result.player.friend_code:hasHomeInfo);
       report.rows=report.read;
     }else if(kinds.includes(kind)||kind==='music')scores(doc,result,kind,report);
     else if(kind==='characters'||kind==='equipped')characters(doc,result,report);
@@ -122,7 +176,18 @@ function netReader225() {
         if(blocked(node)||node.parentElement.closest(selector))continue;
         report.rows++;
         const item=trophy(node);
-        if(item){result.trophies.push(item);report.read++;}
+        if(item){
+          const scope=node.closest('.box01,.trophy_list_box,.honor_list_box,.honor_get_block,form')||node;
+          const meta=(scope.className+' '+text(scope)+' '+images(scope).join(' ')).toLowerCase();
+          const isEq=(item._imgKey && result.player._equippedTrophyImgKey && item._imgKey===result.player._equippedTrophyImgKey) || node.matches('.player_honor_short') || /is-equipped|icon_set_on|btn_set_on|honor_set_on|trophy_current|honor_current|装备中|佩戴中|使用中|セット中/.test(meta);
+          if(isEq && (item.name || item.id!=null) && (!result.player.trophy || !result.player.trophy.name || (result.player.trophy.id==null && item.id!=null))){
+            result.player.trophy={id:item.id,name:item.name,color:item.color};
+          }
+          if(item.name || item.id!=null){
+            result.trophies.push({id:item.id,name:item.name,color:item.color});
+            report.read++;
+          }
+        }
         else report.errors++;
       }
     }else{
@@ -141,12 +206,15 @@ function netReader225() {
   }
   const parse = html => new DOMParser().parseFromString(html,'text/html');
   // Only list views and the difficulty query forms are read. Equipment changes are never submitted.
-  async function collect(onStage, timeout=35000, diagnostic=false) {
+  async function collect(onStage, timeout=35000, diagnostic=false, initialHomeHtml='') {
     const root=location.pathname.match(/^.*?\/mobile\//)?.[0];
     if(!root)throw Error('请在 CHUNITHM-NET 的我的记录页面使用。');
     const result=empty();
     const target=path=>new URL(root+path,location.origin);
     const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+    if(initialHomeHtml){
+      try{player(parse(initialHomeHtml),result);}catch{}
+    }
     async function page(kind,url,body){
       await sleep(250);
       const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),timeout);

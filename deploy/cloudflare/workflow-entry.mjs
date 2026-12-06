@@ -1,6 +1,6 @@
 import {DurableObject,WorkflowEntrypoint} from 'cloudflare:workers';
 import app from './entry.mjs';
-import {refreshScheduledLeaderboards136,runChunisupportRefresh130,qq199CleanupOldR2Cache,refreshDailyFittedConstants221} from './app.mjs';
+import {refreshScheduledLeaderboards136,runChunisupportRefresh130,qq199CleanupOldR2Cache,refreshDailyFittedConstants221,refreshCommunityBucketsScheduled227} from './app.mjs';
 
 export default {
  fetch:app.fetch,
@@ -26,6 +26,12 @@ export default {
   if(controller.cron!=='0 * * * *')return;
   const snapshots=await refreshScheduledLeaderboards136(env,controller.scheduledTime);
   console.info('Scheduled leaderboards refreshed',snapshots);
+  try{
+   const comm=await refreshCommunityBucketsScheduled227(env);
+   console.info('Scheduled community buckets refreshed',comm);
+  }catch(error){
+   console.error('Scheduled community buckets refresh failed',String(error?.stack||error));
+  }
  }
 };
 

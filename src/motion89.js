@@ -8,13 +8,20 @@ function isReducedMotion89(){
  return !!document.body?.classList.contains('lowmotion')||!!reduceMotionMql89?.matches;
 }
 
+let scorePendingAfterScroll227=false;
 function flushScoreMotion89(){
  scoreFlushFrame89=0;
  if(isReducedMotion89()){
+  scorePendingAfterScroll227=false;
   for(const el of activeScores89)el.classList.remove('score-flow-active89');
   activeScores89.clear();visibleScores89.clear();
   return;
  }
+ if(document.body?.classList.contains('is-scrolling227')){
+  scorePendingAfterScroll227=true;
+  return;
+ }
+ scorePendingAfterScroll227=false;
  for(const el of visibleScores89){
   if(!el.isConnected||!observedScores89.has(el)){
    scoreObserver89?.unobserve(el);
@@ -132,5 +139,12 @@ document.getElementById('motionBtn')?.addEventListener('click',observeScoreMotio
 if(reduceMotionMql89){
  if(reduceMotionMql89.addEventListener)reduceMotionMql89.addEventListener('change',observeScoreMotion89);
  else reduceMotionMql89.addListener?.(observeScoreMotion89);
+}
+if(typeof window!=='undefined'){
+ const prevSettled227=window.__onScrollSettled227;
+ window.__onScrollSettled227=()=>{
+  if(typeof prevSettled227==='function')prevSettled227();
+  if(scorePendingAfterScroll227)scheduleScoreFlush89();
+ };
 }
 observeScoreMotion89();

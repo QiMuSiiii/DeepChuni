@@ -423,8 +423,8 @@ const TROPHY_RARITIES158=[
  ['all','全部稀有度',''],
  ['normal','普通','#94a3b8'],
  ['silver','银','#64748b'],
- ['gold','金','#d97706'],
- ['platina','白金','#0284c7'],
+ ['gold','金','linear-gradient(180deg,#fff052 0%,#dc9414 55%,#c97b08 100%)'],
+ ['platina','白金','linear-gradient(180deg,#ffffff 0%,#ffffea 48%,#ffe696 55%,#fff3c0 100%)'],
  ['rainbow','虹','linear-gradient(135deg,#ec4899,#f59e0b,#10b981,#3b82f6)'],
  ['special','特殊','#1e293b'],
  ['image','版本/专框','#7c3aed']
@@ -605,6 +605,34 @@ async function openTrophyGuide158(){
  `;
 
  let filtered=[];
+ let renderedCount=0;
+
+ const renderTrophyCardHtml=it=>{
+  const rNorm=it.r==='copper'?'normal':it.r==='platinum'?'platina':(it.r||'normal');
+  const cLabel=TROPHY_CAT_MAP158[it.c]||'其他';
+  const ownedHit=hasOwnedData&&isOwnedItem(it);
+  const showJa=Boolean(it.cj&&normalizeSearch158(it.cj)!==normalizeSearch158(it.cz));
+  const songChips=(it.sids||[]).slice(0,4).map((sid,idx)=>{
+   const sObj=songsMap.get(Number(sid));
+   const label=sObj?.title||it.sn?.[idx]||('#'+sid);
+   return `<button type="button" class="trophy-song-btn158" data-tr-song="${Number(sid)}" title="查看 ${esc(label)} 详情">♪ ${esc(label)}</button>`;
+  }).join('');
+  return `<article class="trophy-item158 is-home-plate167" data-rarity="${esc(rNorm)}">
+   <div class="trophy-item-top158 is-plate-top167">
+    ${renderEncycTrophyPlate167(it)}
+    <span class="trophy-tags158">
+     <span class="trophy-tag158">${esc(cLabel)}</span>
+     ${it.st==='disc'?'<span class="trophy-tag158 is-disc">绝版</span>':''}
+     ${it.cn===false?'<span class="trophy-tag158">JP</span>':''}
+     ${ownedHit?'<span class="trophy-tag158 is-owned">✓ 已拥有</span>':(hasFullInventory?'<span class="trophy-tag158 is-unowned">未拥有</span>':'')}
+     ${ownedHit&&canQuickEquip?`<button type="button" class="trophy-equip-btn224" data-tr-equip="${esc(String(cloudByName224.get(normalizeSearch158(it.n))?.id??it.id??''))}" data-tr-equip-name="${esc(it.n)}">装备</button>`:''}
+    </span>
+   </div>
+   <div class="trophy-cond-zh158">${esc(it.cz||it.cj||'条件见官方说明')}${it.nt?' · '+esc(it.nt):''}${it.guide?' · <a href="https://info-chunithm.sega.jp/8226/" target="_blank" rel="noopener noreferrer">官方适用范围</a>':''}</div>
+   ${showJa?`<div class="trophy-cond-ja158" lang="ja">${esc(it.cj)}</div>`:''}
+   ${songChips?`<div class="trophy-songs158">${songChips}</div>`:''}
+  </article>`;
+ };
 
  const renderList=()=>{
   const terms=normalizeSearch158(state.q).split(/\s+/).filter(Boolean);
@@ -636,51 +664,65 @@ async function openTrophyGuide158(){
     filtered.unshift({...rule,nt});
    }
   }
-  paintSlice();
+  renderedCount=0;
+  paintSlice(false);
+  const sc=body.querySelector('#trophyScroll158');
+  if(sc)sc.scrollTop=0;
  };
 
- const paintSlice=()=>{
+ const syncTrophyMoreBtn=()=>{
+  const moreEl=body.querySelector('#trophyMoreWrap158');
+  if(!moreEl)return;
+  if(filtered.length>renderedCount){
+   let btn=moreEl.querySelector('#trophyLoadMore158');
+   if(!btn){
+    moreEl.innerHTML=`<button type="button" class="btn encyc-loadmore158" id="trophyLoadMore158"></button>`;
+    btn=moreEl.querySelector('#trophyLoadMore158');
+    btn.onclick=()=>{
+     const sc=body.querySelector('#trophyScroll158');
+     const prevScTop=sc?sc.scrollTop:0;
+     const prevDlgTop=dlg.scrollTop;
+     const prevWinY=window.scrollY;
+     btn.blur();
+     state.limit+=100;
+     paintSlice(true);
+     const restore=()=>{
+      if(sc&&Math.abs(sc.scrollTop-prevScTop)>2)sc.scrollTop=prevScTop;
+      if(Math.abs(dlg.scrollTop-prevDlgTop)>2)dlg.scrollTop=prevDlgTop;
+      if(Math.abs(window.scrollY-prevWinY)>2)window.scrollTo(window.scrollX,prevWinY);
+     };
+     restore();
+     requestAnimationFrame(restore);
+    };
+   }
+   btn.textContent=`加载更多（已显示 ${renderedCount} / ${filtered.length}）`;
+  }else{
+   moreEl.innerHTML='';
+  }
+ };
+
+ const paintSlice=(append=false)=>{
   const gridEl=body.querySelector('#trophyGrid158');
   const moreEl=body.querySelector('#trophyMoreWrap158');
   if(!filtered.length){
+   renderedCount=0;
    gridEl.innerHTML='<p class="intel-empty158" style="grid-column:1/-1;padding:18px 0;text-align:center">没有找到符合条件的称号，试试减少关键词或切换分类。</p>';
    moreEl.innerHTML='';
    return;
   }
-  const slice=filtered.slice(0,state.limit);
-  gridEl.innerHTML=slice.map(it=>{
-   const rNorm=it.r==='copper'?'normal':it.r==='platinum'?'platina':(it.r||'normal');
-   const rLabel=TROPHY_RARITY_LABELS158[rNorm]||'普通';
-   const cLabel=TROPHY_CAT_MAP158[it.c]||'其他';
-   const ownedHit=hasOwnedData&&isOwnedItem(it);
-   const showJa=Boolean(it.cj&&normalizeSearch158(it.cj)!==normalizeSearch158(it.cz));
-   const songChips=(it.sids||[]).slice(0,4).map((sid,idx)=>{
-    const sObj=songsMap.get(Number(sid));
-    const label=sObj?.title||it.sn?.[idx]||('#'+sid);
-    return `<button type="button" class="trophy-song-btn158" data-tr-song="${Number(sid)}" title="查看 ${esc(label)} 详情">♪ ${esc(label)}</button>`;
-   }).join('');
-   return `<article class="trophy-item158 is-home-plate167" data-rarity="${esc(rNorm)}">
-    <div class="trophy-item-top158 is-plate-top167">
-     ${renderEncycTrophyPlate167(it)}
-     <span class="trophy-tags158">
-      <span class="trophy-tag158">${esc(cLabel)}</span>
-      ${it.st==='disc'?'<span class="trophy-tag158 is-disc">绝版</span>':''}
-      ${it.cn===false?'<span class="trophy-tag158">JP</span>':''}
-      ${ownedHit?'<span class="trophy-tag158 is-owned">✓ 已拥有</span>':(hasFullInventory?'<span class="trophy-tag158 is-unowned">未拥有</span>':'')}
-      ${ownedHit&&canQuickEquip?`<button type="button" class="trophy-equip-btn224" data-tr-equip="${esc(String(cloudByName224.get(normalizeSearch158(it.n))?.id??it.id??''))}" data-tr-equip-name="${esc(it.n)}">装备</button>`:''}
-     </span>
-    </div>
-    <div class="trophy-cond-zh158">${esc(it.cz||it.cj||'条件见官方说明')}${it.nt?' · '+esc(it.nt):''}${it.guide?' · <a href="https://info-chunithm.sega.jp/8226/" target="_blank" rel="noopener noreferrer">官方适用范围</a>':''}</div>
-    ${showJa?`<div class="trophy-cond-ja158" lang="ja">${esc(it.cj)}</div>`:''}
-    ${songChips?`<div class="trophy-songs158">${songChips}</div>`:''}
-   </article>`;
-  }).join('');
-  if(filtered.length>state.limit){
-   moreEl.innerHTML=`<button type="button" class="btn encyc-loadmore158" id="trophyLoadMore158">加载更多（已显示 ${slice.length} / ${filtered.length}）</button>`;
-   moreEl.querySelector('#trophyLoadMore158').onclick=()=>{state.limit+=100;paintSlice();};
+  const nextEnd=Math.min(filtered.length,state.limit);
+  if(append&&renderedCount>0){
+   const chunk=filtered.slice(renderedCount,nextEnd);
+   if(chunk.length){
+    gridEl.insertAdjacentHTML('beforeend',chunk.map(renderTrophyCardHtml).join(''));
+    renderedCount+=chunk.length;
+   }
   }else{
-   moreEl.innerHTML='';
+   const slice=filtered.slice(0,nextEnd);
+   gridEl.innerHTML=slice.map(renderTrophyCardHtml).join('');
+   renderedCount=slice.length;
   }
+  syncTrophyMoreBtn();
  };
 
  body.querySelector('#trophyGrid158').addEventListener('click',async e=>{
@@ -825,6 +867,22 @@ async function openSongIntelExplorer158(initialSongId=null){
 
  let filtered=[];
  let readerReqSeq=0;
+ let intelRenderedEnd=0;
+ let intelRenderedIds=new Set();
+
+ const renderIntelRowHtml=it=>{
+  const sel=it.id===state.selectedId;
+  const srcTag=srcLabel158(it.s?.[0]);
+  return `<div class="intel-list-item158${sel?' is-selected':''}" role="button" tabindex="0" data-intel-id="${Number(it.id)}">
+   <img src="/jacket/${Number(it.id)}?v=90" width="44" height="44" loading="lazy" decoding="async" alt="">
+   <div class="intel-item-copy158">
+    <div class="intel-item-title158">${esc(it.ti)}</div>
+    <div class="intel-item-sub158">${esc(it.ar||'')} · ${esc(it.g||'')} · ${esc(srcTag)}</div>
+    <div class="intel-item-prev158">${esc(it.p||'点击查看详情')}</div>
+   </div>
+   <div class="intel-inline-detail158" data-inline-box="${Number(it.id)}"></div>
+  </div>`;
+ };
 
  const renderReader=async(item,inlineContainer=null)=>{
   const pane=body.querySelector('#intelReaderPane158');
@@ -892,38 +950,75 @@ async function openSongIntelExplorer158(initialSongId=null){
   if(state.selectedId!=null&&!filtered.some(x=>x.id===state.selectedId)){
    state.selectedId=filtered[0]?.id??null;
   }
-  paintList();
+  intelRenderedEnd=0;
+  intelRenderedIds=new Set();
+  paintList(false);
+  const lp=body.querySelector('#intelListPane158');
+  if(lp)lp.scrollTop=0;
   const selItem=filtered.find(x=>x.id===state.selectedId)||filtered[0]||null;
   renderReader(selItem);
  };
 
- const paintList=()=>{
+ const syncIntelMoreBtn=listEl=>{
+  let moreBtn=listEl.querySelector('#intelLoadMore158');
+  if(filtered.length>intelRenderedEnd){
+   if(!moreBtn){
+    listEl.insertAdjacentHTML('beforeend','<button type="button" class="btn encyc-loadmore158" id="intelLoadMore158"></button>');
+    moreBtn=listEl.querySelector('#intelLoadMore158');
+    moreBtn.onclick=()=>{
+     const prevListTop=listEl.scrollTop;
+     const prevDlgTop=dlg.scrollTop;
+     const prevWinY=window.scrollY;
+     moreBtn.blur();
+     state.limit+=80;
+     paintList(true);
+     const restore=()=>{
+      if(Math.abs(listEl.scrollTop-prevListTop)>2)listEl.scrollTop=prevListTop;
+      if(Math.abs(dlg.scrollTop-prevDlgTop)>2)dlg.scrollTop=prevDlgTop;
+      if(Math.abs(window.scrollY-prevWinY)>2)window.scrollTo(window.scrollX,prevWinY);
+     };
+     restore();
+     requestAnimationFrame(restore);
+    };
+   }
+   moreBtn.textContent=`加载更多（已显示 ${intelRenderedIds.size} / ${filtered.length}）`;
+  }else if(moreBtn){
+   moreBtn.remove();
+  }
+ };
+
+ const paintList=(append=false)=>{
   const listEl=body.querySelector('#intelListPane158');
   if(!filtered.length){
+   intelRenderedEnd=0;
+   intelRenderedIds=new Set();
    listEl.innerHTML='<p class="intel-empty158" style="padding:18px 0;text-align:center">未找到匹配的乐曲情报。</p>';
    return;
   }
-  const slice=filtered.slice(0,state.limit);
+  const nextEnd=Math.min(filtered.length,state.limit);
+  if(append&&intelRenderedEnd>0){
+   const chunk=filtered.slice(intelRenderedEnd,nextEnd).filter(it=>!intelRenderedIds.has(it.id));
+   intelRenderedEnd=nextEnd;
+   if(chunk.length){
+    for(const it of chunk)intelRenderedIds.add(it.id);
+    const html=chunk.map(renderIntelRowHtml).join('');
+    const moreBtn=listEl.querySelector('#intelLoadMore158');
+    if(moreBtn)moreBtn.insertAdjacentHTML('beforebegin',html);
+    else listEl.insertAdjacentHTML('beforeend',html);
+   }
+   syncIntelMoreBtn(listEl);
+   return;
+  }
+  const slice=filtered.slice(0,nextEnd);
   // Make sure selectedId is included if opened via deep link
   if(state.selectedId!=null&&!slice.some(x=>x.id===state.selectedId)){
    const hit=filtered.find(x=>x.id===state.selectedId);
    if(hit)slice.unshift(hit);
   }
-  listEl.innerHTML=slice.map(it=>{
-   const sel=it.id===state.selectedId;
-   const srcTag=srcLabel158(it.s?.[0]);
-   return `<div class="intel-list-item158${sel?' is-selected':''}" role="button" tabindex="0" data-intel-id="${Number(it.id)}">
-    <img src="/jacket/${Number(it.id)}?v=90" width="44" height="44" loading="lazy" decoding="async" alt="">
-    <div class="intel-item-copy158">
-     <div class="intel-item-title158">${esc(it.ti)}</div>
-     <div class="intel-item-sub158">${esc(it.ar||'')} · ${esc(it.g||'')} · ${esc(srcTag)}</div>
-     <div class="intel-item-prev158">${esc(it.p||'点击查看详情')}</div>
-    </div>
-    <div class="intel-inline-detail158" data-inline-box="${Number(it.id)}"></div>
-   </div>`;
-  }).join('')+(filtered.length>state.limit?`<button type="button" class="btn encyc-loadmore158" id="intelLoadMore158">加载更多（已显示 ${slice.length} / ${filtered.length}）</button>`:'');
-  const moreBtn=listEl.querySelector('#intelLoadMore158');
-  if(moreBtn)moreBtn.onclick=()=>{state.limit+=80;paintList();};
+  intelRenderedEnd=nextEnd;
+  intelRenderedIds=new Set(slice.map(x=>x.id));
+  listEl.innerHTML=slice.map(renderIntelRowHtml).join('');
+  syncIntelMoreBtn(listEl);
  };
 
  const listPane=body.querySelector('#intelListPane158');

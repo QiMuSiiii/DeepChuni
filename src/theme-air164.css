@@ -140,7 +140,7 @@ html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::befo
   background: url('/theme/art-air-layer1') left top / cover no-repeat !important;
   opacity: 0.80;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-air-l1 22s ease-in-out infinite alternate;
 }
 html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::after {
@@ -150,7 +150,7 @@ html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::afte
   background: url('/theme/art-air-layer2') right bottom / cover no-repeat !important;
   opacity: 0.80;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-air-l2 20s ease-in-out infinite alternate;
 }
 
@@ -260,6 +260,20 @@ html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___).lowmotion .xvx-s
   html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___) .xvx-scene::after {
     animation: none !important;
     transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+
+/* v227: Zero-flicker scroll pause & mobile static backdrop */
+html:root body[data-art-theme="air"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+html:root body[data-art-theme="air"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+  animation-play-state: paused !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+  html:root body[data-art-theme="air"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+    animation: none !important;
     will-change: auto !important;
   }
 }

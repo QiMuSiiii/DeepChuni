@@ -101,7 +101,7 @@ function render(){
  if(requested==='records'){renderRecordTools();renderQueryTools();if(queryCatalog)renderRankingList();$('#searchRow').hidden=bestView&&!b50Filtered;$('#sortSelect').hidden=bestView;$('#sortDirection').hidden=bestView||recordsView==='recents';$('#sortDirection').textContent=scoreSortDirection==='asc'?'↑ 升序':'↓ 降序';$('#selectedFilters').hidden=bestView&&!b50Filtered;if(recordsView==='all'&&queryCatalog)renderFilteredProgress();if(queryBusy||!queryCatalog){for(const id of ['achievementConsole','listHeader','searchRow','viewNote','selectedFilters','cards','pagination'])$('#'+id).hidden=true;}}
  if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter).sort((a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection));$('#listTitle').innerHTML='称号条件谱面 <small>'+list.length+' 张</small>';renderCards();}
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
- if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(quickTarget?(quickTarget.mode==='priority'?'快捷同步':'同步成绩'):(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';$('#globalSync').title=syncMessage||(quickTarget?`一键优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
+ if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(quickTarget?(quickTarget.mode==='priority'?'快捷同步':'同步成绩'):(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=!siteUser||$('#globalSync').textContent==='绑定数据源';$('#globalSync').title=syncMessage||(quickTarget?`一键优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
  for(const id of ['listHeader','searchRow','selectedFilters','cards','pagination'])if(standalone||requested==='op')$('#'+id).hidden=true;
 }
 function filteredProgressCharts(){
@@ -344,7 +344,16 @@ function opLocksEditor(){
    if(filterMode==='locked'&&!el.checked)renderList();
   });
   const moreBtn=$('#opLockLoadMore108');
-  if(moreBtn)moreBtn.onclick=()=>{showLimit+=40;renderList();};
+  if(moreBtn)moreBtn.onclick=()=>{
+   const sc=$('#opLockList'),dlgEl=$('#opLocksDialog');
+   const prevSc=sc?sc.scrollTop:0,prevDlg=dlgEl?dlgEl.scrollTop:0;
+   moreBtn.blur();
+   showLimit+=40;
+   renderList();
+   const restore=()=>{if(sc)sc.scrollTop=prevSc;if(dlgEl)dlgEl.scrollTop=prevDlg;};
+   restore();
+   requestAnimationFrame(restore);
+  };
  };
 
  let searchTimer108=null;
@@ -472,11 +481,18 @@ function updateTrophyMarquee108(root=document){
  }else run();
 }
 if(typeof window!=='undefined'){
- let trophyResizeRaf108=0;
+ let trophyResizeTimer227=0,lastMarqueeWidth227=window.innerWidth||0;
  window.addEventListener('resize',()=>{
-  if(trophyResizeRaf108)cancelAnimationFrame(trophyResizeRaf108);
-  trophyResizeRaf108=requestAnimationFrame(()=>{trophyResizeRaf108=0;updateTrophyMarquee108(document);});
- });
+  const nextW=window.innerWidth||0;
+  // Ignore mobile browser URL-bar height-only resizes while scrolling (prevents marquee rebuild flash & jank)
+  if(nextW===lastMarqueeWidth227)return;
+  lastMarqueeWidth227=nextW;
+  if(trophyResizeTimer227)clearTimeout(trophyResizeTimer227);
+  trophyResizeTimer227=setTimeout(()=>{
+   trophyResizeTimer227=0;
+   updateTrophyMarquee108(document);
+  },140);
+ },{passive:true});
 }
 function wrapVersionTrophyFx108(imgHtml, tier, variant = 'plate', srcUrl = '') {
   if (!tier) return imgHtml;
@@ -517,7 +533,47 @@ function renderTrophyPlate(t, theoretical) {
 function homePrivacyMask(label){
  return `<span class="home-private-mask"><span class="home-private-label">${label}</span><span class="home-private-dots" aria-hidden="true">••••••</span></span>`;
 }
-function renderHome(){if(!current)return;if(current.empty){$('#profilePage').innerHTML=`<article class="account-empty"><small>PLAYER ACCOUNT</small><h2>${esc(siteUser.display_name)}</h2><p>已登录，尚未绑定玩家数据源。</p><p>绑定落雪数据后，在这里查看真实的 Rating、领域底板与称号进度。</p><button class="btn gold" id="emptyBind">绑定数据源</button></article>`;$('#emptyBind').onclick=()=>show('bindDialog');return;}const p=current.player,pref=preferences(),metrics=profileScopedMetrics(),localOP=metrics?.op,recalculated=metrics?.rating,t=selectedTrophy109(trophyData,pref,p),theoretical=isTheoreticalDemo(current);
+function homeSourceBarHTML226(){
+ const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'原生直连':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
+ if(!siteUser){
+  return `<div class="home-source-bar226 is-guest226" id="homeSourceBar226"><span class="hsb-label226">演示档案</span><div class="hsb-actions226"><button type="button" class="btn small gold hsb-bind226" id="homeQuickBindBtn226">＋ 绑定我的数据源</button></div></div>`;
+ }
+ if(!cloudSources.length){
+  return `<div class="home-source-bar226 is-guest226" id="homeSourceBar226"><span class="hsb-label226">尚未绑定数据源</span><div class="hsb-actions226"><button type="button" class="btn small gold hsb-bind226" id="homeQuickBindBtn226">＋ 绑定数据源</button></div></div>`;
+ }
+ const provCounts=new Map();
+ for(const s of cloudSources){const p=shortProv(s);provCounts.set(p,(provCounts.get(p)||0)+1);}
+ const chips=cloudSources.map(s=>{
+  const isAct=String(current?.sourceId)===String(s.id);
+  const prov=shortProv(s);
+  const nm=String(s.displayName||s.player?.name||'').trim();
+  const label=(provCounts.get(prov)||0)>1&&nm?`${prov} · ${nm}`:prov;
+  return `<button type="button" class="hsb-chip226${isAct?' is-active':''}" data-home-switch226="${esc(s.id)}" aria-pressed="${isAct}" title="${esc((nm||prov)+' · '+sourceProviderLabel(s)+(isAct?'（当前使用）':'（点击切换）'))}"><span class="hsb-dot226 prov-${esc(s.provider)}" aria-hidden="true"></span><span class="hsb-chip-txt226">${esc(label)}</span>${isAct?'<span class="hsb-chk226" aria-hidden="true">✓</span>':''}</button>`;
+ }).join('');
+ return `<div class="home-source-bar226" id="homeSourceBar226"><div class="hsb-list226" role="group" aria-label="快捷切换数据源">${chips}</div><div class="hsb-actions226"><button type="button" class="hsb-action-btn226 is-bind" id="homeQuickBindBtn226" title="绑定新的数据源">＋ 绑定</button><button type="button" class="hsb-action-btn226" id="homeQuickManageBtn226" title="管理已绑定数据源">管理</button></div></div>`;
+}
+function wireHomeSourceBar226(){
+ const bar=$('#homeSourceBar226');
+ if(!bar)return;
+ const bindB=$('#homeQuickBindBtn226');
+ if(bindB)bindB.onclick=()=>show('bindDialog');
+ const mgrB=$('#homeQuickManageBtn226');
+ if(mgrB)mgrB.onclick=()=>{renderAccountCenter();show('siteAccountDialog');};
+ bar.querySelectorAll('[data-home-switch226]').forEach(btn=>{
+  btn.onclick=async()=>{
+   const sid=btn.dataset.homeSwitch226;
+   if(!sid||String(current?.sourceId)===String(sid))return;
+   btn.disabled=true;
+   try{
+    await loadCloud(sid);
+    const meta=cloudSources.find(x=>String(x.id)===String(sid));
+    const prov=typeof sourceProviderShort226==='function'?sourceProviderShort226(meta):'数据源';
+    toast(`已切换至 ${prov}${meta?.player?.name?' · '+meta.player.name:''}`);
+   }catch(err){toast(err?.message||'切换数据源失败');btn.disabled=false;}
+  };
+ });
+}
+function renderHome(){if(!current)return;if(current.empty){$('#profilePage').innerHTML=`<article class="account-empty"><small>PLAYER ACCOUNT</small><h2>${esc(siteUser.display_name)}</h2><p>已登录，尚未绑定玩家数据源。</p><p>绑定落雪、水鱼或使用原生直连后，即可在这里查看真实的 Rating、领域底板与称号进度。</p><button class="btn gold" id="emptyBind">＋ 绑定数据源</button></article>`;$('#emptyBind').onclick=()=>show('bindDialog');return;}const p=current.player,pref=preferences(),metrics=profileScopedMetrics(),localOP=metrics?.op,recalculated=metrics?.rating,t=selectedTrophy109(trophyData,pref,p),theoretical=isTheoreticalDemo(current);
  const isPreview197=Boolean(current.previewOnly);
  const rawFriendCode=p.friend_code||'';
  const isHidden=pref.hideFriendCode!==false;
@@ -607,7 +663,8 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
    <p>S (975,000) 起按「定数 × 5 + 分数段插值 + 连击加分」计算，单曲按 0.005 向下取整后累加，总百分比截断显示 2 位小数。进入「分类 OP」页面则按单张谱面全难度累加统计。</p>
   </details>
  </div>`;
- $('#profilePage').innerHTML=`<article class="player-home compact-profile possession-${pref.board}${theoretical?' theoretical-profile':''}">${theoretical?theoryStormMarkup():'<span class="board-orbital-rim144" aria-hidden="true"></span>'}<div class="profile-top"><span>${theoretical?'全理论值演示':isPreview197?'免注册 B50 预览':demo?'演示档案':'CHUNITHM'}</span><span>${BOARD_LABELS[pref.board]}</span></div><div class="equipped-trophy top-trophy">${renderTrophyPlate(t, theoretical)}</div><div class="compact-player"><button class="avatar-edit" id="editAvatar" aria-label="编辑头像"><span class="avatar-clip138"><img class="avatar-head138" src="${esc(avatarHeadURL(pref))}" alt="玩家头像"></span></button><div class="compact-name"><h2>${esc(profilePlayerName())}</h2><div class="friend-code ${isHidden?'is-hidden':''}" id="homeFriendCodeBox"><span id="homeFriendCodeText">${friendCodeDisplay}</span>${!theoretical&&!demo&&!isPreview197&&rawFriendCode?`<button type="button" class="btn-code-toggle" id="toggleFriendCodeBtn" aria-controls="homeFriendCodeText" title="${isHidden?'点击临时查看好友码':'点击隐藏好友码'}" aria-label="切换好友码显隐">${PROFILE_VISIBILITY_ICON}</button>`:''}</div>${profileLevelCluster120}${profileCharacterLevel}</div><div class="profile-rating" role="group" aria-label="Rating">${ratingMarkup(recalculated?.value??null,true)}<button type="button" class="rule-help-btn198 is-rating" id="ratingRuleBtn198" popovertarget="ratingRulePopover198" aria-label="查看 Rating 计算口径" title="查看 Rating 计算口径">?</button>${profileClassEmblem120}</div></div><div class="profile-bottom"><div class="compact-op"><span class="player-op-value"><span class="op-label198">玩家 OP<button type="button" class="rule-help-btn198 is-inline" id="opRuleBtn198" popovertarget="opRulePopover198" aria-label="查看玩家 OP 计算口径" title="查看玩家 OP 计算口径">?</button><span class="op-colon198">：</span></span><b>${opFixed(localOP?.op)} / ${opFixed(localOP?.max)}</b></span><strong>${localOP?`${localOP.missing?'≥ ':''}${localOP.max?opFixed(localOP.pct):'—'}<small>%</small>`:'—'}</strong></div><div class="profile-op-next">${homeGapMarkup}</div>${homeActions}</div></article>${ratingPopHtml198}${opPopHtml198}`;
+ $('#profilePage').innerHTML=`${homeSourceBarHTML226()}<article class="player-home compact-profile possession-${pref.board}${theoretical?' theoretical-profile':''}">${theoretical?theoryStormMarkup():'<span class="board-orbital-rim144" aria-hidden="true"></span>'}<div class="profile-top"><span>${theoretical?'全理论值演示':isPreview197?'免注册 B50 预览':demo?'演示档案':'CHUNITHM'}</span><span>${BOARD_LABELS[pref.board]}</span></div><div class="equipped-trophy top-trophy">${renderTrophyPlate(t, theoretical)}</div><div class="compact-player"><button class="avatar-edit" id="editAvatar" aria-label="编辑头像"><span class="avatar-clip138"><img class="avatar-head138" src="${esc(avatarHeadURL(pref))}" alt="玩家头像"></span></button><div class="compact-name"><h2>${esc(profilePlayerName())}</h2><div class="friend-code ${isHidden?'is-hidden':''}" id="homeFriendCodeBox"><span id="homeFriendCodeText">${friendCodeDisplay}</span>${!theoretical&&!demo&&!isPreview197&&rawFriendCode?`<button type="button" class="btn-code-toggle" id="toggleFriendCodeBtn" aria-controls="homeFriendCodeText" title="${isHidden?'点击临时查看好友码':'点击隐藏好友码'}" aria-label="切换好友码显隐">${PROFILE_VISIBILITY_ICON}</button>`:''}</div>${profileLevelCluster120}${profileCharacterLevel}</div><div class="profile-rating" role="group" aria-label="Rating">${ratingMarkup(recalculated?.value??null,true)}<button type="button" class="rule-help-btn198 is-rating" id="ratingRuleBtn198" popovertarget="ratingRulePopover198" aria-label="查看 Rating 计算口径" title="查看 Rating 计算口径">?</button>${profileClassEmblem120}</div></div><div class="profile-bottom"><div class="compact-op"><span class="player-op-value"><span class="op-label198">玩家 OP<button type="button" class="rule-help-btn198 is-inline" id="opRuleBtn198" popovertarget="opRulePopover198" aria-label="查看玩家 OP 计算口径" title="查看玩家 OP 计算口径">?</button><span class="op-colon198">：</span></span><b>${opFixed(localOP?.op)} / ${opFixed(localOP?.max)}</b></span><strong>${localOP?`${localOP.missing?'≥ ':''}${localOP.max?opFixed(localOP.pct):'—'}<small>%</small>`:'—'}</strong></div><div class="profile-op-next">${homeGapMarkup}</div>${homeActions}</div></article>${ratingPopHtml198}${opPopHtml198}`;
+ wireHomeSourceBar226();
  mountProfileEnhancements198($('#profilePage'),isPreview197,theoretical);
  mountOnboardingAndPreview197($('#profilePage'),isPreview197);
  const shownRating=recalculated?.value??null;
@@ -999,16 +1056,18 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
 }
 function profileBoundSourcesHTML(){
  if(!siteUser){
-  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源与快捷同步</strong><small>未登录</small></div><p class="note">当前处于游客 / 演示模式。登录后可以绑定落雪、水鱼或导入文件档案，还能设置一键快捷同步的优先数据源。</p><button type="button" class="btn small" id="profileGoBind">登录 / 绑定数据源</button></section>`;
+  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源与快捷同步</strong><small>未登录</small></div><p class="note">当前处于游客 / 演示模式。登录后可以绑定落雪、水鱼、原生直连或导入文件档案。</p><button type="button" class="btn small gold" id="profileGoBind">登录 / 绑定数据源</button></section>`;
  }
+ const shortTime=ts=>{if(!ts)return '尚未同步';const d=new Date(ts);if(Number.isNaN(d.getTime()))return '尚未同步';const pad=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
  const syncable=cloudSources.filter(s=>typeof isSyncableSource==='function'?isSyncableSource(s):!['csv','json'].includes(s.provider));
  const listHTML=cloudSources.length?cloudSources.map(s=>{
-  const isAct=current?.sourceId===s.id,isPri=quickSyncSourceId===s.id,charaTxt=s.characterMatch?`角色 #${s.characterMatch.gameId} → ${s.characterMatch.name}`:(s.characterId!=null?`角色 #${s.characterId}（未匹配头像库）`:'');
-  const syncAt=s.syncedAt?new Date(s.syncedAt).toLocaleString('zh-CN'):'尚未记录';
-  return `<div class="profile-bound-item ${isPri?'is-priority':''}"><div class="profile-bound-main"><b>${esc(s.displayName||s.player?.name||'未命名玩家')} · ${esc(sourceProviderLabel(s))}</b><small>${['csv','json'].includes(s.provider)?'文件快照':'标识 '+esc(s.friend_code||'—')} · 更新于 ${esc(syncAt)}${s.health?.status==='reauthorize'?' · 需重新授权':''}</small></div><div class="profile-bound-tags">${isAct?'<span class="bound-tag is-active">当前查看</span>':''}${isPri?'<span class="bound-tag is-priority">快捷同步优先</span>':''}${charaTxt?`<span class="bound-tag is-chara">${esc(charaTxt)}</span>`:''}</div></div>`;
- }).join(''):'<p class="note">该账号还没有绑定落雪、水鱼或成绩文件。</p>';
- const selectHTML=syncable.length?`<div class="quick-sync-field"><label for="quickSyncSourceSelect">快捷同步优先数据源</label><select id="quickSyncSourceSelect"><option value="">跟随当前查看的在线档案（默认）</option>${syncable.map(s=>`<option value="${esc(s.id)}" ${quickSyncSourceId===s.id?'selected':''}>${esc(sourceProviderLabel(s))} · ${esc(s.displayName||s.player?.name||s.friend_code)}${['csv','json'].includes(s.provider)?'':' ('+esc(s.friend_code)+')'}</option>`).join('')}</select><p class="note">点击「同步成绩 / 快捷同步」时，将优先同步这里选定的数据源，并自动切换到它的最新数据。</p></div>`:'<p class="note">绑定至少一个在线数据源（落雪或水鱼）后，即可在此指定一键快捷同步的优先数据源。</p>';
- return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源信息</strong><small>${cloudSources.length} 个档案</small></div><div class="profile-bound-list">${listHTML}</div>${selectHTML}<button type="button" class="btn small" id="profileGoBind" style="margin-top:8px">管理 / 绑定更多数据源</button></section>`;
+  const isAct=String(current?.sourceId)===String(s.id),isPri=String(quickSyncSourceId)===String(s.id);
+  const provShort=typeof sourceProviderShort226==='function'?sourceProviderShort226(s):sourceProviderLabel(s);
+  const idPart=['csv','json'].includes(s.provider)?'文件快照':esc(s.friend_code||'—');
+  return `<button type="button" class="profile-bound-item is-clickable226 ${isAct?'is-active226':''} ${isPri?'is-priority':''}" data-profile-switch-source="${esc(s.id)}" aria-pressed="${isAct}"><div class="pb226-top"><b class="pb226-name">${esc(s.displayName||s.player?.name||'未命名玩家')}</b><span class="source79-prov226 prov-${esc(s.provider)}">${esc(provShort)}</span>${isPri?'<span class="bound-tag is-priority">优先</span>':''}<span class="pb226-state ${isAct?'is-cur':''}">${isAct?'✓ 当前':'切换 →'}</span></div><div class="pb226-sub"><span>${idPart} · ${esc(shortTime(s.syncedAt))}${s.health?.status==='reauthorize'?' · 需重授':''}</span></div></button>`;
+ }).join(''):'<p class="note">该账号还没有绑定落雪、水鱼、原生直连或成绩文件。</p>';
+ const selectHTML=syncable.length?`<div class="quick-sync-field"><label for="quickSyncSourceSelect">快捷同步优先数据源</label><select id="quickSyncSourceSelect"><option value="">跟随当前查看的在线档案（默认）</option>${syncable.map(s=>`<option value="${esc(s.id)}" ${quickSyncSourceId===s.id?'selected':''}>${esc(sourceProviderLabel(s))} · ${esc(s.displayName||s.player?.name||s.friend_code)}${['csv','json'].includes(s.provider)?'':' ('+esc(s.friend_code)+')'}</option>`).join('')}</select></div>`:'';
+ return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源（点击直接切换）</strong><small>${cloudSources.length} 个档案</small></div><div class="profile-bound-list">${listHTML}</div>${selectHTML}<div class="pb226-foot-acts"><button type="button" class="btn small gold" id="profileQuickBindNew226">＋ 绑定新数据源</button><button type="button" class="btn small" id="profileGoBind">管理全部数据源</button></div></section>`;
 }
 async function downloadUserAvatar107(draftPref){
  const safeBase=String(profilePlayerName()||'avatar').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,32)||'avatar';
@@ -1055,7 +1114,23 @@ function profileEditor(){settingsDraft={...preferences()};editorImage=null;const
  };
  if($('#classEmblemBase120'))$('#classEmblemBase120').onchange=syncCeDraft120;
  if($('#classEmblemMedal120'))$('#classEmblemMedal120').onchange=syncCeDraft120;
+ if($('#profileQuickBindNew226'))$('#profileQuickBindNew226').onclick=()=>{$('#profileEditor').close();show('bindDialog');};
  if($('#profileGoBind'))$('#profileGoBind').onclick=()=>{$('#profileEditor').close();if(siteUser){renderAccountCenter();show('siteAccountDialog');}else show('bindDialog');};
+ $('#profileBoundInfo')?.querySelectorAll?.('[data-profile-switch-source]')?.forEach(btn=>{
+  btn.onclick=async()=>{
+   const sid=btn.dataset.profileSwitchSource;
+   if(!sid)return;
+   if(String(current?.sourceId)===String(sid)){toast('当前已在使用该数据源');return;}
+   btn.disabled=true;
+   try{
+    await loadCloud(sid);
+    const meta=cloudSources.find(x=>String(x.id)===String(sid));
+    const prov=typeof sourceProviderShort226==='function'?sourceProviderShort226(meta):'数据源';
+    toast(`已切换数据源：${prov}${meta?.player?.name?' · '+meta.player.name:''}`);
+    profileEditor();
+   }catch(err){toast(err?.message||'切换数据源失败');btn.disabled=false;}
+  };
+ });
  $('#profileAvatarLibrary').onclick=()=>openAvatarLibrary('draft');
  if($('#saveCurrentAvatarBtn107'))$('#saveCurrentAvatarBtn107').onclick=()=>downloadUserAvatar107(settingsDraft);
  setupTrophyPicker109(available,current);

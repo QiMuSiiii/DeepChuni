@@ -32,14 +32,22 @@ function titleList109(document){
 }
 
 function normalizeOwnedTrophies109(entries,catalog=[]){
- const byId=new Map(catalog.map(t=>[Number(t.id),t])),byName=new Map(catalog.map(t=>[t.name.normalize('NFKC').trim(),t]));
+ const byId=new Map(catalog.map(t=>[Number(t.id),t])),byName=new Map(),byNameColor=new Map(),byCompactColor=new Map();
+ for(const t of catalog){
+  const nk=t.name.normalize('NFKC').trim(),ck=nk.replace(/\s+/g,''),col=String(t.color||'normal').toLowerCase();
+  if(!byName.has(nk))byName.set(nk,t);
+  byNameColor.set(nk+'\0'+col,t);
+  byCompactColor.set(ck+'\0'+col,t);
+ }
  const titles=new Map();
  for(const entry of entries.slice(0,8000)){
   if(entry==null||entry.owned===false||entry.isOwned===false||entry.unlocked===false)continue;
   const rawId=typeof entry==='number'?entry:entry.id??entry.trophyId??entry.trophy_id;
   const id=Number(rawId),rawName=typeof entry==='string'?entry:entry.name??entry.title??entry.trophyName;
   const name=typeof rawName==='string'?rawName.replace(/[\p{Cc}]/gu,'').trim().slice(0,160):'';
-  const known=byId.get(id)||byName.get(name.normalize('NFKC'));
+  const entryColor=String(entry.color||'').toLowerCase();
+  const nk=name.normalize('NFKC'),ck=nk.replace(/\s+/g,'');
+  const known=(Number.isSafeInteger(id)&&byId.get(id))||(entryColor&&byNameColor.get(nk+'\0'+entryColor))||(entryColor&&byCompactColor.get(ck+'\0'+entryColor))||byName.get(nk)||null;
   if(!known&&!name)continue;
   const displayName=known?.name||name,rawColor=String(known?.color||entry.color||'').toLowerCase();
   const color=['normal','copper','silver','gold','platina','platinum','rainbow','ultima','image'].includes(rawColor)?rawColor:'normal';

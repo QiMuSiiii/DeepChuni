@@ -133,7 +133,7 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::
   background: url('/theme/art-crystal-layer1') center center / cover no-repeat !important;
   opacity: 0.84;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-crystal-l1 20s ease-in-out infinite alternate !important;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::after {
@@ -143,7 +143,7 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .xvx-scene::
   background: url('/theme/art-crystal-layer2') center center / cover no-repeat !important;
   opacity: 0.82;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-crystal-l2 15s ease-in-out infinite alternate !important;
 }
 
@@ -571,6 +571,20 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___).lowmotion #m
     transform: none !important;
     translate: none !important;
     scale: none !important;
+    will-change: auto !important;
+  }
+}
+
+
+/* v227: Zero-flicker scroll pause & mobile static backdrop */
+html:root body[data-art-theme="crystal"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+html:root body[data-art-theme="crystal"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+  animation-play-state: paused !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+  html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+    animation: none !important;
     will-change: auto !important;
   }
 }

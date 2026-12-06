@@ -1368,7 +1368,7 @@ async function loadLeaderboardCache136(env,cacheKey,period,section,builder,ctx){
 // file imports can carry arbitrary friend codes and therefore never displace another account.
 function leaderboardPlayerIdentity153(provider,friendCode){
  const fc=String(friendCode||'').trim();
- if(provider==='lxns'&&/^\d{5,20}$/.test(fc))return 'lxns:'+fc;
+ if((provider==='lxns'||provider==='direct')&&/^\d{5,20}$/.test(fc))return 'lxns:'+fc;
  if(provider==='fish'&&fc)return 'fish:'+fc.normalize('NFKC').toLowerCase();
  return null;
 }
@@ -1387,9 +1387,9 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
       'board',json_extract(preferences,'$.board'),'trophyId',json_extract(preferences,'$.trophyId'),
       'trophyDisplay',json_extract(preferences,'$.trophyDisplay'),'quickSyncPriority',json_extract(preferences,'$.quickSyncPriority')) preferences,
     CASE WHEN json_extract(preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
-    CASE WHEN provider='lxns' THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterId') ELSE COALESCE(json_extract(summary_meta,'$.player.characterId'),json_extract(payload,'$.player.character.id')) END END AS equipped_character_id,
-    CASE WHEN provider='lxns' THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterLevel') ELSE COALESCE(json_extract(summary_meta,'$.player.characterLevel'),json_extract(payload,'$.player.character.level')) END END AS character_level,
-    CASE WHEN provider='lxns' THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterName') ELSE COALESCE(json_extract(summary_meta,'$.player.characterName'),json_extract(payload,'$.player.character.name')) END END AS character_name
+    CASE WHEN provider IN ('lxns','direct') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterId') ELSE COALESCE(json_extract(summary_meta,'$.player.characterId'),json_extract(payload,'$.player.character.id')) END END AS equipped_character_id,
+    CASE WHEN provider IN ('lxns','direct') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterLevel') ELSE COALESCE(json_extract(summary_meta,'$.player.characterLevel'),json_extract(payload,'$.player.character.level')) END END AS character_level,
+    CASE WHEN provider IN ('lxns','direct') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterName') ELSE COALESCE(json_extract(summary_meta,'$.player.characterName'),json_extract(payload,'$.player.character.name')) END END AS character_name
     FROM sources WHERE provider!='manual'`).all()
   ]);
   const sourcesByUser=new Map();
@@ -2178,6 +2178,10 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   const directRes=await handleDirectSyncRoutes224(request,path,method,env,ctx);
   if(directRes)return directRes;
  }
+ if((path==='/api-docs'||path==='/api-docs/'||path==='/api-docs.js'||path==='/api/open-api/key'||path==='/api/v1'||path.startsWith('/api/v1/'))&&typeof handleOpenApiRoutes228==='function'){
+  const openApiRes=await handleOpenApiRoutes228(request,env,u,ctx,path,method);
+  if(openApiRes)return openApiRes;
+ }
  if(path.startsWith('/api/qq-bot/webhook/')&&method==='POST'){
   let botPathToken='';
   try{botPathToken=decodeURIComponent(path.slice('/api/qq-bot/webhook/'.length));}catch{return json({ok:false},401,{'Cache-Control':'no-store'});}
@@ -2848,21 +2852,22 @@ self.addEventListener('fetch',e=>{
   const bypassEdge=/no-cache|no-store/i.test(request.headers.get('Cache-Control')||'')||u.searchParams.get('fresh')==='1';
   const normMin=min===null?'':String(min),normMax=max===null?'':String(max),normBand=band===null?'':String(band);
   const edgeKey=edgeCache?new Request(new URL(`/api/community?version=${version}&ratingMin=${normMin}&ratingMax=${normMax}&band=${normBand}&compact=${compact?1:0}`,u.origin).href):null;
-  const cc='public, max-age=120, s-maxage=180, stale-while-revalidate=600';
+  const cc='public, max-age=120, s-maxage=300, stale-while-revalidate=1800';
   if(edgeCache&&edgeKey&&!bypassEdge){
    try{
     const hit=await edgeCache.match(edgeKey);
     if(hit){
      const reqEtag=request.headers.get('If-None-Match')||'',hitEtag=hit.headers.get('ETag')||'';
-     if(hitEtag&&reqEtag&&reqEtag.split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===hitEtag))return new Response(null,{status:304,headers:{...security,'ETag':hitEtag,'Cache-Control':cc}});
+     if(hitEtag&&reqEtag&&reqEtag.split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===hitEtag))return new Response(null,{status:304,headers:{...security,'ETag':hitEtag,'Cache-Control':cc,'X-Community-Source':'edge-304'}});
      return hit;
     }
    }catch{}
   }
-  const built=await communityStats109(env,version,min,max,band,compact,ctx,true);
+  const built=await communityStats109(env,version,min,max,band,compact,ctx,true,bypassEdge);
   const etag=`"${built.etag}"`;
-  if((request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc}});
-  const resp=new Response(built.rawJsonText,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag}});
+  const srcHdr=built.sourceTag||'d1-live';
+  if((request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc,'X-Community-Source':srcHdr}});
+  const resp=new Response(built.rawJsonText,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag,'X-Community-Source':srcHdr}});
   if(edgeCache&&edgeKey&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
   return resp;
  }
@@ -3047,4 +3052,7 @@ self.addEventListener('fetch',e=>{
  }
  return json({error:'没有这个页面'},404);
  }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'落雪读取超时，请稍后重试':'服务暂时不可用，请稍后重试',code:e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}
+export async function refreshCommunityBucketsScheduled227(env,version=null){
+ return refreshCommunityBuckets227(env,version);
+}
 export default {async fetch(request,env={},ctx={waitUntil:()=>{}}){const t0=Date.now();const res=await handleFetch222(request,env,ctx);if(typeof recordRequestTelemetry222==='function')recordRequestTelemetry222(request,res?.status||500,Date.now()-t0,env,ctx);return res;}};

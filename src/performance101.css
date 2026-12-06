@@ -1,5 +1,5 @@
-/* Resolve the old intrinsic-height estimates before scrolling begins. */
-body :is(.scorecard,.composite-folder,.categorycard){content-visibility:visible!important;contain-intrinsic-size:none!important;contain:layout style!important}
+/* Keep above-the-fold cards immediate with layout/style containment; below-the-fold uses content-visibility: auto in performance104.css. */
+body :is(.scorecard,.composite-folder,.categorycard){contain:layout style!important}
 body .gem-bar,body .gem-bar>i,body .gem-bar>i::before,body .gem-bar>i::after{will-change:auto!important}
 /* Reduced motion also releases compositor hints, including old title/AJC rules. */
 body.lowmotion,body.lowmotion *,body.lowmotion *::before,body.lowmotion *::after{animation:none!important;transition:none!important;will-change:auto!important}

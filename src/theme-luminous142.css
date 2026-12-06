@@ -135,7 +135,7 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene:
   background: url('/theme/art-luminous-layer1') center/cover no-repeat !important;
   opacity: 0.72;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-luminous-prism 18s ease-in-out infinite alternate;
 }
 
@@ -151,7 +151,7 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene:
   background: url('/theme/art-luminous-layer2') center/cover no-repeat !important;
   opacity: 0.84;
   transform: translate3d(0, 0, 0);
-  will-change: transform, opacity !important;
+  will-change: auto;
   animation: art-luminous-sparkle 14s ease-in-out infinite alternate;
 }
 
@@ -699,6 +699,20 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___).lowmotion #
   html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .xvx-scene::after {
     animation: none !important;
     transform: none !important;
+    will-change: auto !important;
+  }
+}
+
+
+/* v227: Zero-flicker scroll pause & mobile static backdrop */
+html:root body[data-art-theme="luminous"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+html:root body[data-art-theme="luminous"].is-scrolling227:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+  animation-play-state: paused !important;
+}
+@media (max-width: 760px) {
+  html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::before,
+  html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___):not(#____) .xvx-scene::after {
+    animation: none !important;
     will-change: auto !important;
   }
 }

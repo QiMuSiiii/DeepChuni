@@ -609,6 +609,7 @@ td button { padding: 5px 10px; min-height: 32px; font-size: 12px; }
 }
 .admin-prov-badge107.prov-lxns { background: #e8f4ff; color: #1d5f9e; border: 1px solid #b6d8f8; }
 .admin-prov-badge107.prov-fish { background: #e6fbf3; color: #157355; border: 1px solid #a8e4cd; }
+.admin-prov-badge107.prov-direct { background: #e0f7fa; color: #0e6b7a; border: 1px solid #80deea; }
 .admin-prov-badge107.prov-json { background: #f3ecff; color: #623794; border: 1px solid #d0b8f3; }
 .admin-prov-badge107.prov-csv { background: #fff6e6; color: #8f5b14; border: 1px solid #edd09f; }
 .admin-prov-badge107.prov-none { background: #f3f1f7; color: #7e728e; border: 1px solid #dad3e4; }
@@ -979,16 +980,17 @@ pre { background: #eee9f8; padding: 14px; white-space: pre-wrap; overflow-wrap: 
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 .admin-trophy-plate.color-silver { background: linear-gradient(180deg, #f7fcff, #cfe6f5); border-color: #8cb8d6; color: #2e506b; }
-.admin-trophy-plate.color-gold { background: linear-gradient(180deg, #fff9db, #f7db76); border-color: #c79c26; color: #6c4b08; }
-.admin-trophy-plate.color-platina { background: linear-gradient(180deg, #f4fcff, #fff2c7); border-color: #92b4c2; color: #3d5360; }
+.admin-trophy-plate.color-gold { background: linear-gradient(180deg, #fff052 0%, #ffde26 48%, #dc9414 50%, #c97b08 100%); border-color: #9c5900; color: #2b1200; }
+.admin-trophy-plate.color-platina { background: linear-gradient(180deg, #ffffff 0%, #ffffe2 48%, #ffeaa0 50%, #fff3c0 100%); border-color: #d4b970; color: #2c2108; }
 .admin-trophy-plate.color-rainbow { background: linear-gradient(100deg, #f8d1ef, #dde4ff, #c4f5e4); border-color: #b89de2; color: #4a336b; }
 .admin-trophy-plate.color-ultima {
   background:
     linear-gradient(124deg, #18141d 0px, #352b3b 5px, #16121a 7.5px, #b61646 8px, #ea2b62 12px, #ff7aa2 16px, #cd1a4f 20px, #f2386c 24px, transparent 25px),
     linear-gradient(304deg, #18141d 0px, #352b3b 5px, #16121a 7.5px, #b61646 8px, #ea2b62 12px, #ff7aa2 16px, #cd1a4f 20px, #f2386c 24px, transparent 25px),
-    linear-gradient(180deg, #ffffff 0%, #fffef8 58%, #f6e7ba 86%, #ead492 100%);
+    linear-gradient(180deg, #ffffff 0%, #fffdf6 62%, #f8edd2 100%);
   border-color: #2b242e;
-  color: #111116;
+  color: #14121b;
+  font-weight: 800;
   padding-left: 22px;
   padding-right: 22px;
 }
@@ -1015,6 +1017,10 @@ pre { background: #eee9f8; padding: 14px; white-space: pre-wrap; overflow-wrap: 
 .admin-card-rating.pastel .admin-card-rating-main115 > b { background: linear-gradient(100deg, #ba83a7, #b49952, #62a99b, #779fc2, #a28ac2); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .admin-card-rating.rich > b,
 .admin-card-rating.rich .admin-card-rating-main115 > b { background: linear-gradient(100deg, #c03979, #b47d15, #168e76, #287eb7, #7943ae); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.admin-card-rating.platina > b,
+.admin-card-rating.platina .admin-card-rating-main115 > b { background: linear-gradient(115deg, #a67c00, #eab308, #fef08a, #d49b00); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 rgba(92, 62, 0, .28)); }
+.admin-card-rating.gold > b,
+.admin-card-rating.gold .admin-card-rating-main115 > b { background: linear-gradient(135deg, #9a4a00, #d97706, #b45309); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
 .admin-card-fitted108 {
   display: inline-flex;
   align-items: baseline;
@@ -1157,6 +1163,8 @@ footer { text-align: center; color: var(--ad-muted); font-size: 11.5px; padding:
   .admin-card-rating-main115 > b { font-size: 28px; line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; }
   .admin-card-rating.pastel .admin-card-rating-main115 > b { background: linear-gradient(100deg, #ba83a7, #b49952, #62a99b, #779fc2, #a28ac2); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .admin-card-rating.rich .admin-card-rating-main115 > b { background: linear-gradient(100deg, #c03979, #b47d15, #168e76, #287eb7, #7943ae); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .admin-card-rating.platina .admin-card-rating-main115 > b { background: linear-gradient(115deg, #a67c00, #eab308, #fef08a, #d49b00); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 1px 0 rgba(92, 62, 0, .28)); }
+  .admin-card-rating.gold .admin-card-rating-main115 > b { background: linear-gradient(135deg, #9a4a00, #d97706, #b45309); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .admin-card-fitted108 { margin-top: 0; }
   .admin-card-op strong { font-size: 23px; }
   .admin-sort-label { flex: 1 1 130px; }

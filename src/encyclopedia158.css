@@ -1183,3 +1183,12 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   background: rgba(255, 255, 255, 0.04) !important;
 }
 
+/* v228: Lock viewport while appending more cards (prevents anchoring jump from content-visibility re-layout) */
+html:root body .trophy-scroll158,
+html:root body .intel-list-pane158 {
+  overflow-anchor: none;
+}
+html:root body .encyc-loadmore158 {
+  overflow-anchor: none;
+}
+

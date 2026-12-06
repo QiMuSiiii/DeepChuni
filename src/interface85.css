@@ -11,10 +11,13 @@ body > header,
   contain: layout style;
 }
 
-/* 2. Keep frosted backdrop-filter ONLY on compact floating chrome & overlays (~3-4 layers in viewport) */
+/* 2. Disable backdrop-filter on sticky/scrolling chrome (zero framebuffer readback flicker); keep on static overlays only */
 body > header,
 nav.tabs,
-#constantTools,
+#constantTools {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 dialog,
 .insight-dialog,
 .source79-dialog,
@@ -23,8 +26,8 @@ dialog,
 body #calculatorPage .calc-song-search-results,
 body .calc-song-search-results,
 #toast {
-  backdrop-filter: blur(10px) saturate(1.24) !important;
-  -webkit-backdrop-filter: blur(10px) saturate(1.24) !important;
+  backdrop-filter: blur(8px) saturate(1.18) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(1.18) !important;
 }
 
 /* 3. Strip redundant nested/full-container/dense-grid backdrop-filters with winning specificity */

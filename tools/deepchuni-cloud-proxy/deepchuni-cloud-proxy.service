@@ -1,0 +1,20 @@
+[Unit]
+Description=DeepChuni Plan B Zero-Cert WeChat Cloud Sync Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/deepchuni-cloud-proxy
+ExecStart=/opt/deepchuni-cloud-proxy/deepchuni-cloud-proxy -addr :8080 -endpoint https://deepchuni.xyz -max-jobs 12
+Restart=always
+RestartSec=3
+MemoryMax=512M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

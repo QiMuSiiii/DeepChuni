@@ -125,7 +125,6 @@ img.mark-ajc {
   width: auto !important;
   max-width: 148px !important;
   object-fit: contain !important;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.12));
 }
 .rail-legend .rankimg {
   height: 14px !important;
@@ -220,29 +219,33 @@ img.mark-ajc {
   border-radius: inherit !important;
 }
 
-/* 1. 金 (Gold) */
+/* 1. 金 (Gold · CHUNITHM 官方 honor_bg_gold：亮金黄顶 + 浓郁深琥珀橘金底) */
 .net-title-plate.title-color-gold {
-  background: linear-gradient(180deg, #fff3a8 0%, #ffd700 45%, #c88f00 55%, #ffe666 100%) !important;
-  border: 1.5px solid #a87300 !important;
-  color: #3d2400 !important;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), 0 -1px 0 rgba(168, 115, 0, 0.2) !important;
-  box-shadow: 0 2px 6px rgba(168, 115, 0, 0.3), inset 0 1px 1px #ffffff !important;
+  background:
+    linear-gradient(122deg, transparent 0%, transparent 40%, rgba(255, 255, 200, 0.70) 45%, transparent 50%, rgba(255, 248, 170, 0.45) 55%, transparent 61%),
+    linear-gradient(180deg, #fff98a 0%, #fff052 34%, #ffde26 48%, #dc9414 49.5%, #c97b08 78%, #e5a324 100%) !important;
+  border: 1.5px solid #9c5900 !important;
+  color: #2b1200 !important;
+  text-shadow: 0 1px 0 rgba(255, 248, 196, 0.88) !important;
+  box-shadow: 0 0 0 1px rgba(255, 250, 214, 0.92), 0 2px 7px rgba(186, 106, 0, 0.38), inset 0 1px 1px rgba(255, 255, 210, 0.95) !important;
 }
-.net-title-plate.title-color-gold .net-title-gem { color: #8c5b00 !important; }
+.net-title-plate.title-color-gold .net-title-gem { color: #8c4a00 !important; }
 
-/* 2. 白金 (Platinum / Platina) - 高级质感香槟白金色，与白金底板同源 */
+/* 2. 白金 (Platina · CHUNITHM 官方 honor_bg_platina：高光奶白象牙顶 + 极浅淡香槟底) */
 .net-title-plate.title-color-platina,
 .net-title-plate.title-color-platinum {
-  background: linear-gradient(180deg, #fffbee 0%, #faebae 36%, #cbb169 48%, #8e7737 52%, #dec989 82%, #7a6630 100%) !important;
-  border: 1.5px solid #735f29 !important;
-  color: #352a10 !important;
-  font-weight: 900 !important;
-  text-shadow: 0 1px 0 rgba(255, 255, 240, 0.85), 0 0 5px rgba(250, 235, 174, 0.7) !important;
-  box-shadow: 0 2px 6px rgba(104, 87, 43, 0.45), inset 0 1px 1px #ffffff !important;
+  background:
+    linear-gradient(122deg, transparent 0%, transparent 40%, rgba(255, 255, 255, 0.92) 45%, transparent 50%, rgba(255, 255, 255, 0.70) 55%, transparent 61%),
+    linear-gradient(180deg, #ffffff 0%, #fffff4 36%, #ffffe2 48%, #ffeaa0 49.5%, #ffe08a 76%, #fff3c0 100%) !important;
+  border: 1.5px solid #d4b970 !important;
+  color: #2c2108 !important;
+  font-weight: 800 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+  box-shadow: 0 0 0 1px #ffffff, 0 2px 8px rgba(196, 166, 92, 0.28), inset 0 1px 1px #ffffff !important;
 }
 .net-title-plate.title-color-platina .net-title-gem {
-  color: #fce8a6 !important;
-  text-shadow: 0 0 4px #8e7737, 0 1px 0 rgba(0, 0, 0, 0.3) !important;
+  color: #b49342 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) !important;
 }
 
 /* 3. 彩虹 (Rainbow) */
@@ -653,7 +656,7 @@ img.mark-ajc {
   border-radius: 14px;
   box-shadow: 0 4px 18px rgba(78, 45, 115, 0.05);
   position: relative;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 .theme-mate .community-participate-card {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(240, 249, 255, 0.92) 100%);
@@ -702,7 +705,7 @@ img.mark-ajc {
   border-radius: 10px !important;
   cursor: pointer !important;
   margin: 8px 0 14px !important;
-  transition: all 0.15s ease !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease !important;
   user-select: none;
 }
 .community-consent-label:hover {
