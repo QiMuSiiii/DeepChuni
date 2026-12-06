@@ -1,3 +1,7 @@
+# 开发进度 v229
+
+2026-12-07。修复原生直连（`provider='direct'`）用户无法进入站内 OP / Rating / 角色榜的问题：将 `direct` 纳入 `LEADERBOARD_VERIFIED_PROVIDERS`，复用 CHUNITHM-NET 好友码身份识别、跨源去重、榜单隐私与样本口径；直连用户现可参与 OP / Rating / 角色榜、单曲榜及站内群体样本统计，线上 6 个活跃直连源已验证入榜（OP/Rating 848→854、角色 838→844）。新增 `tests/v229-direct-leaderboard.mjs`（直连用户三榜与样本统计均命中），无 D1 迁移。详见 `docs/validation/v229/online-check.json`。
+
 # 开发进度 v228
 
 2026-12-07。完成 v228 两项收尾需求并部署上线（无 D1 迁移，通过 `tests/v228-loadmore-and-openapi.mjs`、`tests/v227-perf-community-stories.mjs`、`tests/v226-source-ux.mjs`、`tests/v226-ui-admin-direct-cloud.mjs`、`tests/v225-direct-collector.mjs`、`tests/qqbot132.mjs` 与 `verify-release.mjs` 全绿，桌面 1440×900 / 手机 390×844 双视口验收）：(1) 称号查询与乐曲情报「加载更多」改为增量追加 + 原位更新按钮，滚动容器 `overflow-anchor: none` 锁定视口并恢复弹窗/页面滚动位置，连续加载两次位移 0px；(2) 新增 `/api/v1/*` Open API（17 个公开资源端点 + OpenAPI 3.1 规范 + 严格 CSP 的 `/api-docs` 交互文档），个人接口使用可轮换/吊销的 `dc_api_` HMAC 密钥与 Scope 权限（profile/scores/collections/growth/todos 读取 + 可选 todos:write），公开 60 次/分、个人 120 次/分限流，零 D1 迁移复用 `qq_bot_contexts149`，拟合定数接口输出全量 2,651 条两位小数 site/ext/hyb 与 src 来源掩码，账号中心新增密钥管理卡与 `docs/OPEN_API.md`。详见 `docs/validation/v228/online-check.json`。

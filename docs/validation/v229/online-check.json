@@ -1,0 +1,80 @@
+{
+  "version": "v229",
+  "checkedAt": "2026-12-06T17:26:58.764Z",
+  "workerVersionId": "eef2ca1f-c2f5-4e9d-9b47-b768f8d076e4",
+  "rollbackVersionId": "a210fe42-30c4-49cc-889c-9e2788658719",
+  "sha256": "866ff42e83159b008daa59b5c7b0f6bc56472350797985edcfa2be52c4fc37ca",
+  "d1Migrations": 0,
+  "directProvider": {
+    "activeDirectSources": 6,
+    "communitySamplesFromDirect": 6,
+    "leaderboardEligibleBefore": {
+      "op": 848,
+      "rating": 848,
+      "character": 838
+    },
+    "leaderboardEligibleAfter": {
+      "op": 854,
+      "rating": 854,
+      "character": 844
+    },
+    "delta": {
+      "op": 6,
+      "rating": 6,
+      "character": 6
+    }
+  },
+  "healthz": {
+    "status": 200,
+    "ms": 548
+  },
+  "home": {
+    "status": 200,
+    "ms": 275,
+    "bytes": 46320
+  },
+  "build": {
+    "version": "v229",
+    "appRevision": "367b58c505569f33",
+    "cssRevision": "db9dd31383b62c77"
+  },
+  "leaderboards": {
+    "op": {
+      "status": 200,
+      "ms": 142,
+      "totalEligible": 854,
+      "rows": 100,
+      "refreshedAt": 1796577963297,
+      "nextRefreshAt": 1796580000000,
+      "cacheHit": "db"
+    },
+    "rating": {
+      "status": 200,
+      "ms": 107,
+      "totalEligible": 854,
+      "rows": 100,
+      "refreshedAt": 1796577980452,
+      "nextRefreshAt": 1796580000000,
+      "cacheHit": "db"
+    },
+    "character": {
+      "status": 200,
+      "ms": 121,
+      "totalEligible": 844,
+      "rows": 100,
+      "refreshedAt": 1796577980582,
+      "nextRefreshAt": 1796580000000,
+      "cacheHit": "db"
+    }
+  },
+  "community": {
+    "status": 200,
+    "ms": 1550,
+    "sampleCount": 891,
+    "chartRows": 6300
+  },
+  "openApiLeaderboard": {
+    "status": 200,
+    "rows": 3
+  }
+}

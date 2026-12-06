@@ -1,7 +1,7 @@
 let chunirecSnapshotCache;
 const LEADERBOARD_SNAPSHOT_PREFIX='lb:v11';
 const HOURLY_LEADERBOARD_PREFIX=LEADERBOARD_SNAPSHOT_PREFIX+':hour:';
-const LEADERBOARD_VERIFIED_PROVIDERS=new Set(['lxns','fish']);
+const LEADERBOARD_VERIFIED_PROVIDERS=new Set(['lxns','fish','direct']);
 const LEADERBOARD_HOUR_MS=3600000;
 const LEADERBOARD_DAY_MS=24*LEADERBOARD_HOUR_MS;
 const LEADERBOARD_SHANGHAI_OFFSET=8*LEADERBOARD_HOUR_MS;
@@ -1364,7 +1364,7 @@ async function loadLeaderboardCache136(env,cacheKey,period,section,builder,ctx){
  else await persist();
  return {data:fresh,hit:'build'};
 }
-// Only verified upstream bindings (LXNS friend code / Diving-Fish username) identify a real player;
+// Verified upstream bindings (LXNS friend code / Diving-Fish username / native Direct CHUNITHM-NET friend code) identify a real player;
 // file imports can carry arbitrary friend codes and therefore never displace another account.
 function leaderboardPlayerIdentity153(provider,friendCode){
  const fc=String(friendCode||'').trim();
@@ -1383,6 +1383,10 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    ensureCnStandardCatalog107(env).catch(()=>({maxOp:0})),
    env.DB.prepare('SELECT id,display_name,active_source_id FROM users').all(),
    env.DB.prepare(`SELECT id,user_id,provider,mode,friend_code,summary_meta,synced_at,
+    CASE WHEN json_extract(summary_meta,'$.cnOp') IS NULL THEN json_extract(payload,'$.meta.cnOp') END AS payload_cn_op,
+    CASE WHEN json_extract(summary_meta,'$.cnOpMax') IS NULL THEN json_extract(payload,'$.meta.cnOpMax') END AS payload_cn_op_max,
+    CASE WHEN json_extract(summary_meta,'$.cnOpPct') IS NULL THEN json_extract(payload,'$.meta.cnOpPct') END AS payload_cn_op_pct,
+    CASE WHEN json_extract(summary_meta,'$.cnRating') IS NULL THEN json_extract(payload,'$.meta.cnRating') END AS payload_cn_rating,
     json_object('avatar',json_extract(preferences,'$.avatar'),'displayName',json_extract(preferences,'$.displayName'),
       'board',json_extract(preferences,'$.board'),'trophyId',json_extract(preferences,'$.trophyId'),
       'trophyDisplay',json_extract(preferences,'$.trophyDisplay'),'quickSyncPriority',json_extract(preferences,'$.quickSyncPriority')) preferences,
@@ -1404,11 +1408,12 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID);
    const avatarUrl=s.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId));
    const trophyObj=selectedTrophy109(PROFILE_TROPHIES.trophies,pref,meta?.player);
-   const cnOp=Number.isFinite(Number(meta?.cnOp))?Number(meta.cnOp):null;
-   const rawOpMax=Number.isFinite(Number(meta?.cnOpMax))?Number(meta.cnOpMax):null;
+   const pickMetric=(...vals)=>{for(const value of vals){if(value===null||value===undefined||value==='')continue;const n=Number(value);if(Number.isFinite(n))return n;}return null;};
+   const cnOp=pickMetric(meta?.cnOp,s.payload_cn_op);
+   const rawOpMax=pickMetric(meta?.cnOpMax,s.payload_cn_op_max);
    const cnOpMax=(liveMaxOp>0)?liveMaxOp:rawOpMax;
-   const cnOpPct=(cnOp!=null&&cnOpMax>0)?(cnOp/cnOpMax)*100:(Number.isFinite(Number(meta?.cnOpPct))?Number(meta.cnOpPct):null);
-   const cnRating=Number.isFinite(Number(meta?.cnRating??meta?.player?.rating))?Number(meta?.cnRating??meta?.player?.rating):null;
+   const cnOpPct=(cnOp!=null&&cnOpMax>0)?(cnOp/cnOpMax)*100:pickMetric(meta?.cnOpPct,s.payload_cn_op_pct);
+   const cnRating=pickMetric(meta?.cnRating,meta?.player?.rating,s.payload_cn_rating);
    const board=resolveLeaderboardBoard108(pref?.board,meta?.player?.rating_possession,cnOpPct,cnRating);
    const item={
     sourceId:s.id,

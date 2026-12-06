@@ -1,0 +1,35 @@
+{
+  "version": "v229",
+  "checkedAt": "2026-12-07T01:26:36.000Z",
+  "build": {
+    "version": "v229",
+    "appRevision": "367b58c505569f33",
+    "cssRevision": "db9dd31383b62c77",
+    "runtimeSha256": "866ff42e83159b008daa59b5c7b0f6bc56472350797985edcfa2be52c4fc37ca"
+  },
+  "passed": 4,
+  "total": 4,
+  "results": [
+    {
+      "file": "tests/v229-direct-leaderboard.mjs",
+      "passed": true,
+      "notes": "Two active direct sources (full summary + legacy payload-only summary) both rank on OP/Rating/Character; direct community sample counted."
+    },
+    {
+      "file": "tests/v228-loadmore-and-openapi.mjs",
+      "passed": true,
+      "notes": "Open API v1 public/personal auth, scopes, rotation/revocation, fitted constants, and zero-jump load more regression remain green."
+    },
+    {
+      "file": "scripts/verify-release.mjs",
+      "passed": true,
+      "notes": "Three identical runtime files, /api/build metadata, LF migrations, 1996 jacket parity, .env contract."
+    },
+    {
+      "file": "scripts/dx-doctor.mjs --dry-compose",
+      "passed": true,
+      "notes": "Versions v229, 3-runtime SHA parity, slice anchors, SQL migrations, jacket parity, RAM compose identical."
+    }
+  ],
+  "onlineCheck": "docs/validation/v229/online-check.json"
+}
