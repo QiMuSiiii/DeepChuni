@@ -4,7 +4,7 @@
 
 - 在线站点：[https://deepchuni.xyz](https://deepchuni.xyz)
 - 当前版本：**v221**（三端统一架构：Cloudflare Workers + Node.js Standalone + SQLite / D1）
-- 开源协议：**[MIT License](LICENSE)**（源码采用 MIT；CHUNITHM 官方素材归 © SEGA 及原版权方所有）
+- 开源协议：**[MIT License](LICENSE)**（源码采用 MIT；第三方游戏素材与数据归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）
 
 ---
 
@@ -77,7 +77,8 @@ npm run package:selfhost # 构建独立 Node.js / Docker 部署包（deploy/stan
 ├── CONTRIBUTING.md           # 协作者上手指南、PR 规范与核心铁律
 ├── VERSION.json              # 当前版本元数据
 ├── CHANGELOG.md              # 累计版本变更记录
-└── LICENSE                   # MIT License + 第三方游戏素材/数据声明
+├── LICENSE                   # MIT License（纯标准 MIT，自动触发 GitHub 协议识别）
+└── THIRD_PARTY_NOTICES.md    # 第三方游戏素材（© SEGA）与社区数据版权声明
 ```
 
 > **说明**：编译产物（`worker/`、`dist/`、`deploy/cloudflare/app.mjs`、`deploy/standalone/app.mjs`）和生产私有配置（`.env`、`deploy/cloudflare/wrangler.prod.jsonc`）均已被 `.gitignore` 排除，首次拉取仓库后运行 `npm run build` 或 `npm run dx:dev` 即可生成。

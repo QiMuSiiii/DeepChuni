@@ -41,9 +41,10 @@ export async function composeInMemory(repoRoot = REPO_ROOT) {
     throw new Error(`Refusing unexpected write during composeInMemory: ${filePath}`);
   };
 
+  const customMkdir = async () => {};
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-  const fn = new AsyncFunction('readFile', 'writeFile', 'createHash', '__dxRootUrl', composeCode);
-  await fn(fs.readFile, customWriteFile, createHash, pathToFileURL(repoRoot + path.sep));
+  const fn = new AsyncFunction('readFile', 'writeFile', 'mkdir', 'createHash', '__dxRootUrl', composeCode);
+  await fn(fs.readFile, customWriteFile, customMkdir, createHash, pathToFileURL(repoRoot + path.sep));
 
   if (!captured.worker || !captured.buildInfo) {
     throw new Error('composeInMemory did not capture worker/index.js or build-info.json output');
