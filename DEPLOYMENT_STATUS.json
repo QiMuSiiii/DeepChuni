@@ -6,8 +6,8 @@
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "0c1d711c-976e-4368-980a-905d7bab195c",
-  "previous_provider_version_id": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
+  "provider_version_id": "666dbc2b-402f-4222-abbc-46776aec6987",
+  "previous_provider_version_id": "0c1d711c-976e-4368-980a-905d7bab195c",
   "featureUpdate224": {
     "nativeDirectSyncPlanA": true,
     "directSyncEndpoints": [
@@ -976,7 +976,7 @@
   },
   "database": "deepchuni-v71",
   "admin_username": "2759983778",
-  "appRevision": "a27052b1f0f9cf72",
+  "appRevision": "a59a249a710ce722",
   "cssRevision": "dc9ddc9b88446c72",
   "storyRevision": "5a1a3945a93bd16b",
   "sdvxinRevision": "abb9fe4263fdd2a0",
@@ -985,7 +985,7 @@
   "trophyGuideRevision": "fccab992c6959cd7",
   "songIntelRevision": "06fef34972da80fa",
   "interfaceRevision": "87c2a0119d544d96",
-  "runtimeSHA256": "cdf366096c9dd21dc462613c9f4caea05b87048a1ff7744136bd9375ef221dab",
+  "runtimeSHA256": "5006547b86c83c25f4ade45f18e3d2b21d5a83abf190b84eac50cfd6f9442447",
   "databaseMigration": "deploy/cloudflare/migrations/0016_qqbot149.sql",
   "existingPasswordsUnchanged": true,
   "browserWidths": [
@@ -1920,9 +1920,9 @@
   },
   "featureUpdate225": {
     "date": "2026-12-06",
-    "workerVersionId": "0c1d711c-976e-4368-980a-905d7bab195c",
+    "workerVersionId": "666dbc2b-402f-4222-abbc-46776aec6987",
     "rollbackVersionId": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
-    "runtimeSha256": "cdf366096c9dd21dc462613c9f4caea05b87048a1ff7744136bd9375ef221dab",
+    "runtimeSha256": "5006547b86c83c25f4ade45f18e3d2b21d5a83abf190b84eac50cfd6f9442447",
     "directSyncFix": true,
     "collectorPageFlow": "POST send<Difficulty> then GET /mobile/record/musicGenre/<difficulty>",
     "trophyListUrl": "/mobile/collection/trophy/",
@@ -1945,6 +1945,11 @@
       "tests/v225-direct-collector.mjs",
       "tests/v224-direct-sync.mjs"
     ],
-    "databaseMigration": "none"
+    "databaseMigration": "none",
+    "ultimaTitleFontFix": {
+      "genericUltimaUsesChampagnePlate": true,
+      "allJusticeUltimaKeepsDarkJusticePlate": true,
+      "darkTextAndJapaneseFontForced": true
+    }
   }
 }

@@ -5502,6 +5502,18 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima::before {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 100%) !important;
 }
+/* Official ULTIMA titles use a champagne center with black Japanese text.
+   Keep this explicit even when a theme or a generic trophy class tries to
+   inherit white text/light font synthesis. */
+body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima:not(.title-justice-ult109),
+body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima:not(.title-justice-ult109) :is(.net-title-text, .net-title-track108) {
+  color: #111116 !important;
+  -webkit-text-fill-color: #111116 !important;
+  font-family: "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Hiragino Kaku Gothic ProN", "Meiryo", "Segoe UI", sans-serif !important;
+  font-weight: 900 !important;
+  font-synthesis: none !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima::after {
   inset: 1.5px !important;
   border-color: rgba(255, 255, 255, 0.56) !important;

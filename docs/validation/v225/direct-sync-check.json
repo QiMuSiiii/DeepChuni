@@ -35,14 +35,20 @@
     "proxyServer": "127.0.0.1:7890",
     "checkProcessesRemaining": 0
   },
-  "workerVersionId": "0c1d711c-976e-4368-980a-905d7bab195c",
-  "previousWorkerVersionId": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
-  "runtimeSha256": "cdf366096c9dd21dc462613c9f4caea05b87048a1ff7744136bd9375ef221dab",
+  "workerVersionId": "666dbc2b-402f-4222-abbc-46776aec6987",
+  "previousWorkerVersionId": "0c1d711c-976e-4368-980a-905d7bab195c",
+  "runtimeSha256": "5006547b86c83c25f4ade45f18e3d2b21d5a83abf190b84eac50cfd6f9442447",
   "deployedAt": "2026-12-06",
   "online": {
     "build": "v225",
     "healthz": "ok",
     "directSyncVerifyWithoutToken": 401,
     "directSyncPushGet": 404
+  },
+  "ultimaTitleFontFix": {
+    "genericUltimaClass": "title-color-ultima",
+    "genericUltimaText": "#111116",
+    "justiceUltimaClass": "title-justice-ult109",
+    "japaneseFont": "Noto Sans JP / Yu Gothic UI"
   }
 }

@@ -1,6 +1,6 @@
 # 开发进度 v225
 
-2026-12-06。接手修复 v224 原生直连扒分：将服务端盲抓改为微信内同源逐页采集（`tools/deepchuni-sync/collector.js`），修正 POST `send*` 后 GET 难度页、`collection/trophy/` 称号列表、`_t` CSRF、图片分数与 0 分有效成绩；代理增加 identity 解压与 CSP 移除，确保注入执行；服务端新增页面完整性、空同步拒绝、角色等级未知标记、收藏品合并与同步摘要。真实微信页面只读检查确认 1,820 条成绩、688 角色、1,065 称号、79 名牌版、18 地图头像，异常 0。`tests/v225-direct-collector.mjs` 与 `tests/v224-direct-sync.mjs` 通过，三端构建与 `verify-release` 待发布记录。无 D1 迁移。
+2026-12-06。接手修复 v224 原生直连扒分：将服务端盲抓改为微信内同源逐页采集（`tools/deepchuni-sync/collector.js`），修正 POST `send*` 后 GET 难度页、`collection/trophy/` 称号列表、`_t` CSRF、图片分数与 0 分有效成绩；代理增加 identity 解压与 CSP 移除，确保注入执行；服务端新增页面完整性、空同步拒绝、角色等级未知标记、收藏品合并与同步摘要。真实微信页面只读检查确认 1,820 条成绩、688 角色、1,065 称号、79 名牌版、18 地图头像，异常 0。`tests/v225-direct-collector.mjs` 与 `tests/v224-direct-sync.mjs` 通过，三端构建与 `verify-release` 待发布记录。另修复 ULTIMA 称号字体：普通 ULTIMA 不再误套用 ALL JUSTICE ULTIMA 的深红白字牌，改回官方香槟白中心 + 纯黑日本语粗体；ALL JUSTICE ULTIMA 保留深红白字专用牌。无 D1 迁移。
 
 # 开发进度 v224
 

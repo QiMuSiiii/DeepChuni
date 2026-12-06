@@ -508,7 +508,10 @@ function renderTrophyPlate(t, theoretical) {
     return wrapVersionTrophyFx108(imgHtml, verTier, 'plate', srcUrl);
   }
   const color = trophyColor(t);
-  return `<div class="net-title-plate title-color-${color}${trophyGroup109(t)==='aj-ult'?' title-justice-ult109':''}" title="${esc(t.description || t.name)}"><span class="net-title-text"><span class="net-title-track108">${esc(t.name)}</span></span></div>`;
+  // Only real ALL JUSTICE (ULTIMA) titles use the dark-red justice plate.
+  // Generic ULTIMA-colored titles keep the official champagne/black plate.
+  const justiceUlt = trophyGroup109(t)==='aj-ult' && /(?:全正[義义]|ALL[\s_-]*JUSTICE)/i.test(String(t.name||''));
+  return `<div class="net-title-plate title-color-${color}${justiceUlt?' title-justice-ult109':''}" title="${esc(t.description || t.name)}"><span class="net-title-text"><span class="net-title-track108">${esc(t.name)}</span></span></div>`;
 }
 
 function homePrivacyMask(label){
