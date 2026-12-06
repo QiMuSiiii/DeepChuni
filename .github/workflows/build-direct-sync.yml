@@ -47,12 +47,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
+          cat <<'EOF' > /tmp/release-notes.md
+          免落雪/水鱼，PC 微信直连华立自动过 EdgeOne：一次性同步全 6 难度成绩 + 全部已拥有角色真实等级 + 全部已拥有称号。
+
+          ### 下载说明
+          - **Windows 64位**：下载 `deepchuni-sync-windows-amd64.exe`
+          - **macOS Apple Silicon (M1/M2/M3/M4)**：下载 `deepchuni-sync-darwin-arm64`
+          - **macOS Intel**：下载 `deepchuni-sync-darwin-amd64`
+
+          使用步骤见 [tools/deepchuni-sync/README.md](https://github.com/QiMuSiiii/DeepChuni/blob/main/tools/deepchuni-sync/README.md)。
+          EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "DeepChuni 原生直连同步器 (${TAG})" --notes-file /tmp/release-notes.md
             gh release upload "$TAG" tools/deepchuni-sync/dist/* --clobber
           else
             gh release create "$TAG" tools/deepchuni-sync/dist/* \
               --title "DeepChuni 原生直连同步器 (${TAG})" \
-              --notes "免落雪/水鱼，PC 微信直连华立自动过 EdgeOne：一次性同步全 6 难度成绩 + 全部已拥有角色真实等级 + 全部已拥有称号。\n\n### 下载说明\n- Windows 64位：下载 \`deepchuni-sync-windows-amd64.exe\`\n- macOS Apple Silicon (M1/M2/M3/M4)：下载 \`deepchuni-sync-darwin-arm64\`\n- macOS Intel：下载 \`deepchuni-sync-darwin-amd64\`\n\n使用步骤见 [tools/deepchuni-sync/README.md](https://github.com/QiMuSiiii/DeepChuni/blob/main/tools/deepchuni-sync/README.md)。"
+              --notes-file /tmp/release-notes.md
           fi
       - name: Upload to existing GitHub Release (on release event)
         if: github.event_name == 'release'

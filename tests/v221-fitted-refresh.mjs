@@ -275,7 +275,7 @@ liveTable.src['3:3'] = 3;
 sandbox.publicFittedConstants221 = async () => liveTable;
 assert.equal(await sandbox.__fitted221.ensureLiveFittedConstants188({}), true);
 assert.deepEqual([parse(liveTable.m['3:3'], 3).site, parse(liveTable.m['3:3'], 3).ext, parse(liveTable.m['3:3'], 3).hyb], [12.34, 12, 12.3]);
-assert.ok(fs.readFileSync(root + '/src/server.js', 'utf8').includes('await ensureLiveFittedConstants188(env)'), 'worker entry loads live fitted table');
+assert.ok(/await\s+(?:Promise\.all\(\[\s*)?ensureLiveFittedConstants188\(env\)/.test(fs.readFileSync(root + '/src/server.js', 'utf8')), 'worker entry loads live fitted table');
 assert.ok(fs.readFileSync(root + '/src/domain.js', 'utf8').includes("fetch('/api/fitted-constants'"), 'frontend prefetches live fitted table');
 
 // 8c. Cleanup never deletes statistics/*.
