@@ -259,17 +259,30 @@ function buildAttendanceFromSnapshot198(allRows,snapshot,previous,changes,total=
   partial:Boolean(snapshot?.partial)
  };
 }
-async function resolveAttendanceModel198(forceSimulated=false){
+async function resolveAttendanceModel198(optsOrSim=false){
+ const opts=(typeof optsOrSim==='object'&&optsOrSim)?optsOrSim:{simulated:Boolean(optsOrSim)};
  const allRows=getScopedRows198();
- if(forceSimulated)return buildDemoAttendanceDiff198(allRows,true);
- // The latest stored "本站同步记录" is authoritative: only charts in that record may enter the report.
- if(current?.sourceId&&typeof api==='function'){
-  let latest=null;
-  try{latest=await api('/api/sources/'+encodeURIComponent(current.sourceId)+'/growth?kind=latest');}catch{}
-  if(latest){
-   if(latest.snapshot)return buildAttendanceFromSnapshot198(allRows,latest.snapshot,latest.previous,latest.changes,latest.total);
-   const stored=typeof window.getLatestSyncDiff198==='function'?window.getLatestSyncDiff198(current?.key):null;
-   if(stored&&(stored.pbCount>0||(stored.items||[]).length))return {...stored,mode:'live'};
+ if(opts.simulated)return buildDemoAttendanceDiff198(allRows,true);
+ const sid=opts.sourceId||current?.sourceId||null;
+ const snapId=Number.isInteger(Number(opts.snapshotId))&&Number(opts.snapshotId)>0?Number(opts.snapshotId):null;
+ // Specific historical snapshot OR latest stored "本站同步记录" is authoritative.
+ if(sid&&typeof api==='function'){
+  let rec=null;
+  const endpoint=snapId
+   ?`/api/sources/${encodeURIComponent(sid)}/growth?kind=report&snapshot=${snapId}`
+   :`/api/sources/${encodeURIComponent(sid)}/growth?kind=latest`;
+  try{rec=await api(endpoint);}catch{}
+  if(rec){
+   if(rec.snapshot){
+    const built=buildAttendanceFromSnapshot198(allRows,rec.snapshot,rec.previous,rec.changes,rec.total);
+    built.snapshotId=rec.snapshot.id||snapId||null;
+    built.isHistorical=Boolean(snapId);
+    return built;
+   }
+   if(!snapId){
+    const stored=typeof window.getLatestSyncDiff198==='function'?window.getLatestSyncDiff198(current?.key):null;
+    if(stored&&(stored.pbCount>0||(stored.items||[]).length))return {...stored,mode:'live'};
+   }
    const base=buildDemoAttendanceDiff198(allRows,false);
    return {...base,mode:'snapshot',noSnapshot:true,items:[],mvp:null,pbCount:0,newPlayCount:0,lampCounts:{fc:0,aj:0,ajc:0},snapshotTotal:0,capturedAt:Date.now(),baseline:false,partial:false};
   }
@@ -281,11 +294,61 @@ async function resolveAttendanceModel198(forceSimulated=false){
  return buildDemoAttendanceDiff198(allRows,false);
 }
 
-async function renderAttendanceCanvas198(model){
+function attRankKey222(score){
+ const s=Number(score)||0;
+ if(s>=1009000)return 'sssp';
+ if(s>=1007500)return 'sss';
+ if(s>=1005000)return 'ssp';
+ if(s>=1000000)return 'ss';
+ if(s>=990000)return 'sp';
+ if(s>=975000)return 's';
+ if(s>=950000)return 'aaa';
+ if(s>=925000)return 'aa';
+ if(s>=900000)return 'a';
+ if(s>=800000)return 'bbb';
+ if(s>=700000)return 'bb';
+ if(s>=600000)return 'b';
+ if(s>=500000)return 'c';
+ return 'd';
+}
+
+function attResolveTheme222(themeId){
+ const raw=String(themeId||document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx').toLowerCase();
+ const map=(typeof SHARE_EXPORT_THEMES108!=='undefined'&&SHARE_EXPORT_THEMES108)?SHARE_EXPORT_THEMES108:{};
+ if(map[raw])return map[raw];
+ if(map.xvx)return map.xvx;
+ return {
+  id:'xvx',name:'X-VERSE-X',badge:'X-VERSE-X',
+  bgStops:['#cbf5ff','#dcf0ff','#e7e1ff','#f4dcf6','#d6f3ff'],
+  glowA:'rgba(56,189,248,0.24)',glowB:'rgba(168,85,247,0.20)',glowC:'rgba(45,212,191,0.18)',
+  gridColor:'rgba(255,255,255,0.36)',stripeColor:'rgba(255,255,255,0.40)',
+  accentBar:['#22d3ee','#6366f1','#c084fc','#f472b6','#34d399'],
+  ink:'#231a3a',inkSub:'#584b78',inkMuted:'#7a6b9a',
+  pillBg:'rgba(255,255,255,0.88)',pillBorder:'rgba(148,128,206,0.48)',pillText:'#382863',
+  cardBg:'rgba(255,255,255,0.93)',cardBgTop:'rgba(249,252,255,0.98)',cardBorder:'rgba(162,144,214,0.46)',
+  cardShadow:'rgba(36,26,74,0.12)',cardDivider:'rgba(154,136,204,0.28)',
+  sectionBg:'rgba(255,255,255,0.88)',sectionBorder:'rgba(148,126,208,0.46)',
+  sectionAccent:'#7c3aed',sectionAccentAlt:'#06b6d4',
+  kpiBg:'rgba(255,255,255,0.88)',kpiBorder:'rgba(152,132,210,0.40)',
+  watermark:'X',scoreNormal:'#2c2147',footerInk:'#554873',isDark:false
+ };
+}
+
+function drawBadgeKeepRatio222(ctx,img,x,y,targetH,alignRight=false){
+ if(!img||!img.naturalWidth||!img.naturalHeight)return 0;
+ const w=Math.round(targetH*(img.naturalWidth/img.naturalHeight));
+ const dx=alignRight?x-w:x;
+ ctx.drawImage(img,dx,y,w,targetH);
+ return w;
+}
+
+async function renderAttendanceCanvas198(model,themeId=null){
+ const th=attResolveTheme222(themeId);
+ const isDark=Boolean(th.isDark||['paradiselost','star','origin'].includes(th.id));
  const topItems=(model.items||[]).slice(0,20);
  const W=1080;
  const hasMvp=Boolean(model.mvp);
- const H=560+(hasMvp?250:0)+Math.max(1,topItems.length)*124+150;
+ const H=446+(hasMvp?252:0)+Math.max(1,topItems.length)*124+168;
  const fit=typeof fitCanvasPixels197==='function'?fitCanvasPixels197(W,H,W):{width:W,height:H,scale:1};
  const cv=document.createElement('canvas');
  cv.width=fit.width;
@@ -293,214 +356,382 @@ async function renderAttendanceCanvas198(model){
  const ctx=cv.getContext('2d');
  ctx.scale(fit.scale,fit.scale);
 
- // Background: Deep midnight navy with subtle arcade gold/cyan radial accents (high contrast, zero slop)
- const bg=ctx.createLinearGradient(0,0,0,H);
- bg.addColorStop(0,'#0b1224');
- bg.addColorStop(0.5,'#0f1b33');
- bg.addColorStop(1,'#090f1d');
+ // 1. Official CHUNITHM Theme Multi-Stop Gradient Backdrop
+ const bg=ctx.createLinearGradient(0,0,W*0.35,H);
+ const stops=Array.isArray(th.bgStops)&&th.bgStops.length>=2?th.bgStops:['#cbf5ff','#e7e1ff','#d6f3ff'];
+ stops.forEach((c,idx)=>bg.addColorStop(idx/Math.max(1,stops.length-1),c));
  ctx.fillStyle=bg;
  ctx.fillRect(0,0,W,H);
 
- const glowTop=ctx.createRadialGradient(W*0.84,90,10,W*0.84,90,460);
- glowTop.addColorStop(0,'rgba(245,158,11,0.22)');
- glowTop.addColorStop(1,'rgba(245,158,11,0)');
- ctx.fillStyle=glowTop;
- ctx.fillRect(0,0,W,520);
+ // Soft theme radial glows
+ const drawGlow=(cx,cy,r,col)=>{
+  if(!col)return;
+  const g=ctx.createRadialGradient(cx,cy,10,cx,cy,r);
+  g.addColorStop(0,col);
+  g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;
+  ctx.fillRect(cx-r,cy-r,r*2,r*2);
+ };
+ drawGlow(W*0.86,110,480,th.glowA);
+ drawGlow(W*0.14,420,440,th.glowB);
+ drawGlow(W*0.80,H-220,460,th.glowC||th.glowA);
 
- const glowBot=ctx.createRadialGradient(W*0.12,H-160,10,W*0.12,H-160,420);
- glowBot.addColorStop(0,'rgba(56,189,248,0.16)');
- glowBot.addColorStop(1,'rgba(56,189,248,0)');
- ctx.fillStyle=glowBot;
- ctx.fillRect(0,H-540,W,540);
+ // Subtle arcade diagonal prism bands & micro grid (crisp vector geometry, zero mud)
+ ctx.save();
+ ctx.strokeStyle=th.gridColor||(isDark?'rgba(255,255,255,0.06)':'rgba(255,255,255,0.34)');
+ ctx.lineWidth=1;
+ for(let gx=0;gx<W;gx+=48){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+ for(let gy=0;gy<H;gy+=48){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+ ctx.fillStyle=th.stripeColor||(isDark?'rgba(255,255,255,0.04)':'rgba(255,255,255,0.36)');
+ ctx.beginPath();ctx.moveTo(W-340,0);ctx.lineTo(W,0);ctx.lineTo(W,360);ctx.lineTo(W-110,360);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,H-280);ctx.lineTo(220,H-280);ctx.lineTo(70,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+ // Etched official version watermark
+ ctx.fillStyle=isDark?'rgba(255,255,255,0.06)':'rgba(255,255,255,0.44)';
+ ctx.font='900 320px "Segoe UI","Arial Black",sans-serif';
+ ctx.textAlign='right';
+ ctx.fillText(th.watermark||'X',W+18,290);
+ ctx.textAlign='left';
+ ctx.restore();
 
- // Top accent line
- ctx.fillStyle='#f59e0b';
- ctx.fillRect(54,48,88,6);
+ // Top rainbow/theme spectrum bar
+ const barGrad=ctx.createLinearGradient(0,0,W,0);
+ const barCols=Array.isArray(th.accentBar)&&th.accentBar.length>=2?th.accentBar:['#22d3ee','#6366f1','#f472b6'];
+ barCols.forEach((c,idx)=>barGrad.addColorStop(idx/Math.max(1,barCols.length-1),c));
+ ctx.fillStyle=barGrad;
+ ctx.fillRect(0,0,W,10);
 
- // Header text
- ctx.fillStyle='#fbbf24';
- ctx.font='800 22px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
- ctx.fillText('DEEPCHUNI · ATTENDANCE REPORT',54,88);
+ // 2. Preload Official Assets (Jackets, Avatar, SEGA Rank & Lamp Badges, Version Logo)
+ const safeMode=isSafeMode198();
+ const jacketIds=[...new Set([model.mvp?.id,...topItems.map(x=>x.id)].filter(Boolean))];
+ const rankKeys=[...new Set([model.mvp,...topItems].filter(Boolean).map(x=>attRankKey222(x.newScore)))];
+ const lampKeys=[...new Set([model.mvp,...topItems].filter(Boolean).map(x=>x.newLamp).filter(x=>['fullcombo','alljustice','alljusticecritical'].includes(x)))];
+ const avatarSrc=(()=>{
+  if(safeMode)return '';
+  const domImg=document.getElementById('partnerArt');
+  if(domImg?.src)return domImg.src;
+  try{
+   const pref=typeof preferences==='function'?preferences():null;
+   if(pref?.avatarData)return pref.avatarData;
+   if(pref?.avatar&&typeof themeURL==='function')return themeURL(pref.avatar);
+  }catch{}
+  return '/theme/avatar-blue-whale-reference';
+ })();
+ const logoUrl=safeMode?'':(th.id==='mate'?'/theme/mate-logo':th.id==='xvx'?'/theme/xvx-logo?v=xvx56':'');
 
- ctx.fillStyle='#f8fafc';
- ctx.font='900 46px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
- ctx.fillText(clipText198(ctx,model.playerName||'CHUNITHM Player',640),54,148);
+ const jacketMap=new Map(),rankMap=new Map(),lampMap=new Map();
+ let avatarImg=null,logoImg=null;
+ await Promise.all([
+  ...(safeMode?[]:jacketIds.map(async id=>{const img=await loadImage198(`/jacket/${Number(id)}?v=90`);if(img)jacketMap.set(Number(id),img);})),
+  ...rankKeys.map(async k=>{const img=await loadImage198(`/asset/music_rank_${k}`);if(img)rankMap.set(k,img);}),
+  ...lampKeys.map(async k=>{const img=await loadImage198(`/asset/music_icon_${k}`);if(img)lampMap.set(k,img);}),
+  avatarSrc?loadImage198(avatarSrc).then(img=>{avatarImg=img;}):Promise.resolve(),
+  logoUrl?loadImage198(logoUrl).then(img=>{logoImg=img;}):Promise.resolve()
+ ]);
 
- ctx.fillStyle='#94a3b8';
- ctx.font='600 22px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
- const modeTag=model.mode==='live'?'本次同步出勤战报':model.mode==='snapshot'?'最近一次同步战报':model.mode==='simulated'?'模拟推新战报预览':'当前档案出勤概览';
- ctx.fillText(`${modeTag}  ·  ${formatDateUTC8_198(model.capturedAt)}`,54,186);
+ // 3. Hero Header Glass Card (Player Avatar + Name + Theme Badge + Timestamp)
+ const heroX=44,heroY=34,heroW=W-88,heroH=166;
+ ctx.save();
+ ctx.shadowColor=th.cardShadow||'rgba(15,23,42,0.14)';
+ ctx.shadowBlur=24;ctx.shadowOffsetY=10;
+ roundRect198(ctx,heroX,heroY,heroW,heroH,26);
+ const heroGrad=ctx.createLinearGradient(heroX,heroY,heroX+heroW,heroY+heroH);
+ heroGrad.addColorStop(0,th.cardBgTop||th.cardBg);
+ heroGrad.addColorStop(1,th.sectionBg||th.cardBg);
+ ctx.fillStyle=heroGrad;ctx.fill();
+ ctx.restore();
+ roundRect198(ctx,heroX,heroY,heroW,heroH,26);
+ ctx.strokeStyle=th.sectionBorder||th.cardBorder;ctx.lineWidth=2;ctx.stroke();
 
- // Right pill: scope version
+ // Left vertical theme prism strip inside hero card
+ roundRect198(ctx,heroX+14,heroY+18,8,heroH-36,4);
+ ctx.fillStyle=barGrad;ctx.fill();
+
+ // Player Avatar (strict aspect ratio cover crop inside circular/squircle metallic frame)
+ const avX=heroX+36,avY=heroY+25,avS=116;
+ ctx.save();
+ roundRect198(ctx,avX,avY,avS,avS,24);
+ ctx.fillStyle=isDark?'rgba(255,255,255,0.08)':'rgba(15,23,42,0.06)';
+ ctx.fill();
+ ctx.clip();
+ if(avatarImg&&avatarImg.naturalWidth&&avatarImg.naturalHeight){
+  const iw=avatarImg.naturalWidth,ih=avatarImg.naturalHeight;
+  const scale=Math.max(avS/iw,avS/ih);
+  const dw=iw*scale,dh=ih*scale;
+  // Bias slightly upward for character portraits so faces stay centered
+  const dx=avX+(avS-dw)/2,dy=avY+Math.min(0,(avS-dh)*0.22);
+  ctx.drawImage(avatarImg,dx,dy,dw,dh);
+ }else{
+  ctx.fillStyle=th.sectionAccent||'#7c3aed';
+  ctx.font='900 44px "Segoe UI",sans-serif';
+  ctx.textAlign='center';ctx.fillText('DC',avX+avS/2,avY+avS/2+15);ctx.textAlign='left';
+ }
+ ctx.restore();
+ roundRect198(ctx,avX,avY,avS,avS,24);
+ ctx.strokeStyle=th.sectionAccent||'#06b6d4';ctx.lineWidth=2.5;ctx.stroke();
+
+ // Header Copy
+ const tx=avX+avS+24;
+ const modeTag=model.isHistorical?'成长记录 · 历史出勤战报':model.mode==='live'?'本次同步成长战报':model.mode==='snapshot'?'最新同步成长战报':model.mode==='simulated'?'模拟成长战报预览':'当前档案出勤概览';
+ ctx.fillStyle=th.sectionAccent||'#7c3aed';
+ ctx.font='800 19px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText(`DEEPCHUNI · ${th.name||th.badge||'CHUNITHM'}`,tx,heroY+44);
+
+ ctx.fillStyle=th.ink||'#1e293b';
+ ctx.font='900 42px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText(clipText198(ctx,model.playerName||'CHUNITHM Player',540),tx,heroY+98);
+
+ ctx.fillStyle=th.inkSub||'#475569';
+ ctx.font='700 20px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText(`${modeTag}  ·  ${formatDateUTC8_198(model.capturedAt)}`,tx,heroY+136);
+
+ // Right side of Hero: Official Logo or Theme Badge + Scope Pill
  const scopeInfo=typeof ratingScope==='function'?ratingScope(model.region||libraryRegion,model.constantVersion||constantVersion):{newLabel:'XV＋XVX'};
- const badgeTxt=scopeInfo.newLabel?`B30 + N20 (${scopeInfo.newLabel})`:'CHUNITHM';
- ctx.font='700 20px "Segoe UI","PingFang SC",sans-serif';
- const bw=ctx.measureText(badgeTxt).width+36;
- roundRect198(ctx,W-54-bw,56,bw,42,21);
- ctx.fillStyle='rgba(56,189,248,0.15)';ctx.fill();
- ctx.strokeStyle='rgba(56,189,248,0.45)';ctx.lineWidth=1.5;ctx.stroke();
- ctx.fillStyle='#7dd3fc';
- ctx.fillText(badgeTxt,W-54-bw+18,84);
+ const badgeTxt=scopeInfo.newLabel?`B30+N20 · ${scopeInfo.newLabel}`:'CHUNITHM';
+ if(logoImg&&logoImg.naturalWidth){
+  drawBadgeKeepRatio222(ctx,logoImg,heroX+heroW-26,heroY+24,54,true);
+ }else{
+  ctx.font='900 20px "Segoe UI",sans-serif';
+  const tw=ctx.measureText(th.badge||'CHUNITHM').width+28;
+  roundRect198(ctx,heroX+heroW-26-tw,heroY+28,tw,36,18);
+  ctx.fillStyle=th.sectionAccent||'#7c3aed';ctx.fill();
+  ctx.fillStyle='#ffffff';
+  ctx.fillText(th.badge||'CHUNITHM',heroX+heroW-26-tw+14,heroY+52);
+ }
+ ctx.font='700 18px "Segoe UI","PingFang SC",sans-serif';
+ const bw=ctx.measureText(badgeTxt).width+30;
+ roundRect198(ctx,heroX+heroW-26-bw,heroY+104,bw,38,19);
+ ctx.fillStyle=th.pillBg;ctx.fill();
+ ctx.strokeStyle=th.pillBorder;ctx.lineWidth=1.5;ctx.stroke();
+ ctx.fillStyle=th.pillText||th.ink;
+ ctx.fillText(badgeTxt,heroX+heroW-26-bw+15,heroY+129);
 
- // KPI 2x2 Grid
- const kpiY=224,kpiW=(W-108-22)/2,kpiH=138;
+ // 4. KPI 4-Column Arcade Strip (clean single-row 4 cards!)
+ const kpiY=heroY+heroH+20,kpiGap=16,kpiW=(heroW-kpiGap*3)/4,kpiH=134;
  const rtDeltaStr=model.ratingDelta>0.0005?`+${fixed198(model.ratingDelta,2)}`:(model.ratingDelta<-0.0005?fixed198(model.ratingDelta,2):'持平');
  const opDeltaStr=model.opDelta>0.004?`+${opFixed198(model.opDelta,2)}`:(model.opDelta<-0.004?opFixed198(model.opDelta,2):'持平');
  const totalLamps=(model.lampCounts?.fc||0)+(model.lampCounts?.aj||0)+(model.lampCounts?.ajc||0);
- const lampBreakdown=[model.lampCounts?.ajc?`AJC×${model.lampCounts.ajc}`:'',model.lampCounts?.aj?`AJ×${model.lampCounts.aj}`:'',model.lampCounts?.fc?`FC×${model.lampCounts.fc}`:''].filter(Boolean).join(' · ')||'等待点亮新灯';
+ const lampBreakdown=[model.lampCounts?.ajc?`AJC×${model.lampCounts.ajc}`:'',model.lampCounts?.aj?`AJ×${model.lampCounts.aj}`:'',model.lampCounts?.fc?`FC×${model.lampCounts.fc}`:''].filter(Boolean).join(' ')||'待点亮';
  const kpis=[
-  {label:'RATING',val:model.afterRating!=null?fixed198(model.afterRating,2):'—',sub:rtDeltaStr,accent:'#fbbf24',highlight:model.ratingDelta>0.0005},
-  {label:'玩家 OP',val:model.afterOp!=null?opFixed198(model.afterOp,2):'—',sub:model.opMax?`${opDeltaStr}  (${opFixed198((model.afterOp/model.opMax)*100,2)}%)`:opDeltaStr,accent:'#38bdf8',highlight:model.opDelta>0.004},
-  {label:model.mode==='snapshot'?'本次同步谱面':'本次推新 (PB)',val:model.mode==='snapshot'?`${model.snapshotTotal||0} 张`:`${model.pbCount||0} 首`,sub:model.mode==='snapshot'?(model.snapshotTotal?`推新 ${model.pbCount||0} 张${model.newPlayCount?` · 初见 ${model.newPlayCount}`:''}`:'本次记录无新增谱面'):(model.newPlayCount?`含初见新谱 ${model.newPlayCount} 首`:(model.mode==='overview'?'同步后自动捕捉推新':'全部计入历史新高')),accent:'#34d399',highlight:model.mode==='snapshot'?(model.snapshotTotal||0)>0:(model.pbCount||0)>0},
-  {label:'新点亮灯数',val:`${totalLamps} 盏`,sub:lampBreakdown,accent:'#f472b6',highlight:totalLamps>0}
+  {label:'RATING',val:model.afterRating!=null?fixed198(model.afterRating,2):'—',sub:rtDeltaStr,accent:th.sectionAccent||'#7c3aed',highlight:model.ratingDelta>0.0005},
+  {label:'玩家 OP',val:model.afterOp!=null?opFixed198(model.afterOp,2):'—',sub:model.opMax?`${opDeltaStr} · ${opFixed198((model.afterOp/model.opMax)*100,2)}%`:opDeltaStr,accent:th.sectionAccentAlt||'#06b6d4',highlight:model.opDelta>0.004},
+  {label:model.mode==='snapshot'?'本次同步':'推新 PB',val:model.mode==='snapshot'?`${model.snapshotTotal||0} 张`:`${model.pbCount||0} 首`,sub:model.newPlayCount?`推新 ${model.pbCount||0} · 初见 ${model.newPlayCount}`:`推新 ${model.pbCount||0} 张`,accent:'#10b981',highlight:(model.snapshotTotal||model.pbCount||0)>0},
+  {label:'新亮灯',val:`${totalLamps} 盏`,sub:lampBreakdown,accent:'#f59e0b',highlight:totalLamps>0}
  ];
  for(let i=0;i<kpis.length;i++){
-  const k=kpis[i];
-  const col=i%2,rowIdx=Math.floor(i/2);
-  const kx=54+col*(kpiW+22),ky=kpiY+rowIdx*(kpiH+18);
-  roundRect198(ctx,kx,ky,kpiW,kpiH,20);
-  ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fill();
-  ctx.strokeStyle=k.highlight?k.accent:'rgba(148,163,184,0.22)';
-  ctx.lineWidth=k.highlight?2:1.5;ctx.stroke();
+  const k=kpis[i],kx=heroX+i*(kpiW+kpiGap);
+  ctx.save();
+  ctx.shadowColor=th.cardShadow||'rgba(15,23,42,0.10)';ctx.shadowBlur=14;ctx.shadowOffsetY=6;
+  roundRect198(ctx,kx,kpiY,kpiW,kpiH,20);
+  ctx.fillStyle=th.kpiBg||th.cardBg;ctx.fill();
+  ctx.restore();
+  roundRect198(ctx,kx,kpiY,kpiW,kpiH,20);
+  ctx.strokeStyle=k.highlight?k.accent:(th.kpiBorder||th.cardBorder);
+  ctx.lineWidth=k.highlight?2.2:1.5;ctx.stroke();
 
-  ctx.fillStyle='#94a3b8';
-  ctx.font='700 20px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(k.label,kx+26,ky+38);
+  // Top mini color accent bar inside KPI
+  roundRect198(ctx,kx+18,kpiY+14,36,5,2.5);
+  ctx.fillStyle=k.accent;ctx.fill();
 
-  ctx.fillStyle='#f8fafc';
-  ctx.font='900 44px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(k.val,kx+26,ky+90);
+  ctx.fillStyle=th.inkMuted||th.inkSub;
+  ctx.font='800 17px "Segoe UI","PingFang SC",sans-serif';
+  ctx.fillText(k.label,kx+18,kpiY+42);
 
-  ctx.fillStyle=k.highlight?k.accent:'#cbd5e1';
-  ctx.font='700 21px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(clipText198(ctx,k.sub,kpiW-52),kx+26,ky+122);
+  ctx.fillStyle=th.ink||'#0f172a';
+  ctx.font='900 36px "Segoe UI","PingFang SC",sans-serif';
+  ctx.fillText(clipText198(ctx,k.val,kpiW-32),kx+18,kpiY+86);
+
+  ctx.fillStyle=k.highlight?k.accent:(th.inkSub||'#475569');
+  ctx.font='700 17px "Segoe UI","PingFang SC",sans-serif';
+  ctx.fillText(clipText198(ctx,k.sub,kpiW-32),kx+18,kpiY+116);
  }
 
- // Load jackets in parallel (skipped cleanly in copyright-safe mode!)
- const jacketIds=[...new Set([model.mvp?.id,...topItems.map(x=>x.id)].filter(Boolean))];
- const jacketMap=new Map();
- if(!isSafeMode198()){
-  await Promise.all(jacketIds.map(async id=>{
-   const img=await loadImage198(`/jacket/${Number(id)}?v=90`);
-   if(img)jacketMap.set(Number(id),img);
-  }));
- }
+ let cursorY=kpiY+kpiH+24;
 
- let cursorY=kpiY+2*(kpiH+18)+16;
-
- // MVP Spotlight
+ // 5. Featured MVP Spotlight Card
  if(model.mvp){
   const m=model.mvp;
   const dc=DIFF_COLOR198[m.level_index]||'#a855f7';
-  roundRect198(ctx,54,cursorY,W-108,216,24);
-  const mBg=ctx.createLinearGradient(54,cursorY,W-54,cursorY+216);
-  mBg.addColorStop(0,'rgba(245,158,11,0.16)');
-  mBg.addColorStop(1,'rgba(15,23,42,0.78)');
+  const mH=224;
+  ctx.save();
+  ctx.shadowColor=th.cardShadow||'rgba(15,23,42,0.16)';ctx.shadowBlur=24;ctx.shadowOffsetY=10;
+  roundRect198(ctx,heroX,cursorY,heroW,mH,24);
+  const mBg=ctx.createLinearGradient(heroX,cursorY,heroX+heroW,cursorY+mH);
+  mBg.addColorStop(0,th.cardBgTop||th.cardBg);
+  mBg.addColorStop(1,isDark?'rgba(30,41,59,0.92)':(th.sectionBg||th.cardBg));
   ctx.fillStyle=mBg;ctx.fill();
-  ctx.strokeStyle='rgba(251,191,36,0.52)';ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+  roundRect198(ctx,heroX,cursorY,heroW,mH,24);
+  ctx.strokeStyle=th.sectionAccent||'#f59e0b';ctx.lineWidth=2.5;ctx.stroke();
 
-  drawJacketTile198(ctx,jacketMap.get(Number(m.id)),82,cursorY+30,156,18,dc);
+  // Left foil stripe
+  roundRect198(ctx,heroX+12,cursorY+18,8,mH-36,4);
+  ctx.fillStyle=dc;ctx.fill();
 
-  // MVP badge
-  roundRect198(ctx,262,cursorY+28,158,34,17);
-  ctx.fillStyle='#f59e0b';ctx.fill();
-  ctx.fillStyle='#0f172a';
+  drawJacketTile198(ctx,jacketMap.get(Number(m.id)),heroX+36,cursorY+30,164,18,dc);
+
+  const mx=heroX+224;
+  // MVP Ribbon + Difficulty Pill
+  roundRect198(ctx,mx,cursorY+28,156,34,17);
+  ctx.fillStyle=th.sectionAccent||'#f59e0b';ctx.fill();
+  ctx.fillStyle='#ffffff';
   ctx.font='900 18px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText('★ 今日 MVP',284,cursorY+51);
+  ctx.fillText('★ 本次 MVP',mx+22,cursorY+51);
 
   const diffTxt=`${DIFF_SHORT198[m.level_index]||'MAS'}${Number.isFinite(m.constant)?' '+m.constant.toFixed(1):''}`;
-  roundRect198(ctx,432,cursorY+28,136,34,17);
+  ctx.font='800 18px "Segoe UI",sans-serif';
+  const dw=ctx.measureText(diffTxt).width+28;
+  roundRect198(ctx,mx+168,cursorY+28,dw,34,17);
   ctx.fillStyle=dc;ctx.fill();
   ctx.fillStyle='#ffffff';
-  ctx.font='800 18px "Segoe UI",sans-serif';
-  ctx.fillText(diffTxt,448,cursorY+51);
+  ctx.fillText(diffTxt,mx+168+14,cursorY+51);
 
-  ctx.fillStyle='#ffffff';
+  // Official SEGA Rank & Lamp badges on right top of MVP card
+  const mRankImg=rankMap.get(attRankKey222(m.newScore));
+  const mLampImg=m.newLamp?lampMap.get(m.newLamp):null;
+  let badgeRight=heroX+heroW-28;
+  if(mLampImg){
+   const lw=drawBadgeKeepRatio222(ctx,mLampImg,badgeRight,cursorY+30,30,true);
+   badgeRight-=lw+10;
+  }
+  if(mRankImg){
+   drawBadgeKeepRatio222(ctx,mRankImg,badgeRight,cursorY+30,30,true);
+  }
+
+  ctx.fillStyle=th.ink||'#0f172a';
   ctx.font='900 34px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
-  ctx.fillText(clipText198(ctx,m.title,W-340),262,cursorY+110);
+  ctx.fillText(clipText198(ctx,m.title,heroW-260),mx,cursorY+110);
 
   const scoreLine=m.oldScore!=null&&m.scoreDelta>0
-   ?`${m.oldScore.toLocaleString()} → ${m.newScore.toLocaleString()}  (+${m.scoreDelta.toLocaleString()})`
+   ?`${m.oldScore.toLocaleString()}  →  ${m.newScore.toLocaleString()}   (+${m.scoreDelta.toLocaleString()})`
    :`${Number(m.newScore||0).toLocaleString()}${m.newLamp&&LAMP_LABEL198[m.newLamp]?' · '+LAMP_LABEL198[m.newLamp]:''}`;
-  ctx.fillStyle='#fde68a';
-  ctx.font='800 28px "Segoe UI",monospace,sans-serif';
-  ctx.fillText(scoreLine,262,cursorY+154);
+  ctx.fillStyle=th.sectionAccent||'#ea580c';
+  ctx.font='900 28px "Segoe UI",monospace,sans-serif';
+  ctx.fillText(clipText198(ctx,scoreLine,heroW-260),mx,cursorY+154);
 
   const gainLine=[
-   m.ratingDelta>0.001?`单曲 Rating +${fixed198(m.ratingDelta,2)}`:'',
+   Number.isFinite(m.newRating)&&m.newRating>0?`单曲 RT ${fixed198(m.newRating,2)}`:'',
+   m.ratingDelta>0.001?`(+${fixed198(m.ratingDelta,2)})`:'',
    m.opDelta>0.004?`OP +${opFixed198(m.opDelta,2)}`:'',
-   m.newLamp&&LAMP_LABEL198[m.newLamp]?`达成 ${LAMP_LABEL198[m.newLamp]}`:''
-  ].filter(Boolean).join('  ·  ')||'继续冲分，保持手感！';
-  ctx.fillStyle='#cbd5e1';
-  ctx.font='600 21px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(gainLine,262,cursorY+192);
+   m.newLamp&&LAMP_LABEL198[m.newLamp]?`点亮 ${LAMP_LABEL198[m.newLamp]}`:''
+  ].filter(Boolean).join('  ·  ')||'保持手感，继续推分！';
+  ctx.fillStyle=th.inkSub||'#475569';
+  ctx.font='700 20px "Segoe UI","PingFang SC",sans-serif';
+  ctx.fillText(clipText198(ctx,gainLine,heroW-260),mx,cursorY+192);
 
-  cursorY+=248;
+  cursorY+=mH+28;
  }
 
- // Highlights List Header
- ctx.fillStyle='#94a3b8';
- ctx.font='800 22px "Segoe UI","PingFang SC",sans-serif';
- ctx.fillText(model.mode==='overview'?'TOP HIGHLIGHTS · 当前高光成绩':model.mode==='snapshot'?`最新同步 · 本次谱面清单${(model.snapshotTotal||0)>topItems.length?`（前 ${topItems.length} / 共 ${model.snapshotTotal}）`:''}`:'PB HIGHLIGHTS · 本次推新亮眼清单',54,cursorY+8);
- cursorY+=28;
+ // 6. Section Banner
+ const secH=44;
+ roundRect198(ctx,heroX,cursorY,heroW,secH,14);
+ ctx.fillStyle=th.sectionBg||th.cardBg;ctx.fill();
+ ctx.strokeStyle=th.sectionBorder||th.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
+ roundRect198(ctx,heroX+12,cursorY+11,6,22,3);
+ ctx.fillStyle=th.sectionAccent||'#7c3aed';ctx.fill();
+ ctx.fillStyle=th.ink||'#0f172a';
+ ctx.font='800 20px "Segoe UI","PingFang SC",sans-serif';
+ const listHeading=model.mode==='overview'
+  ?'TOP HIGHLIGHTS · 当前高光成绩'
+  :model.mode==='snapshot'
+   ?`成长推分明细${(model.snapshotTotal||0)>topItems.length?`（精选前 ${topItems.length} / 共 ${model.snapshotTotal} 张）`:`（共 ${topItems.length} 张）`}`
+   :'PB HIGHLIGHTS · 本次推新清单';
+ ctx.fillText(listHeading,heroX+28,cursorY+29);
+ cursorY+=secH+14;
 
+ // 7. Song Progress Cards (with real official SEGA Rank & Lamp badges!)
  if(!topItems.length){
-  roundRect198(ctx,54,cursorY,W-108,104,18);
-  ctx.fillStyle='rgba(255,255,255,0.04)';ctx.fill();
-  ctx.fillStyle='#94a3b8';
-  ctx.font='600 24px "Segoe UI","PingFang SC",sans-serif';
-  ctx.fillText(model.mode==='snapshot'?(model.baseline?'首次基线记录，不计作新增进步。':'最近一次同步没有新增或变更谱面。'):'暂无本次推新曲目，去机厅打几首再回来一键同步吧！',84,cursorY+60);
+  roundRect198(ctx,heroX,cursorY,heroW,104,20);
+  ctx.fillStyle=th.cardBg;ctx.fill();
+  ctx.strokeStyle=th.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle=th.inkSub||'#475569';
+  ctx.font='700 22px "Segoe UI","PingFang SC",sans-serif';
+  ctx.fillText(model.mode==='snapshot'?(model.baseline?'首次基线记录，不计作新增进步。':'本次同步没有新增或变更谱面。'):'暂无推新曲目，去机厅打几首再回来同步吧！',heroX+28,cursorY+60);
   cursorY+=124;
  }else{
   for(const it of topItems){
    const dc=DIFF_COLOR198[it.level_index]||'#a855f7';
-   roundRect198(ctx,54,cursorY,W-108,108,18);
-   ctx.fillStyle='rgba(255,255,255,0.045)';ctx.fill();
-   ctx.strokeStyle='rgba(148,163,184,0.16)';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.save();
+   ctx.shadowColor=th.cardShadow||'rgba(15,23,42,0.08)';ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+   roundRect198(ctx,heroX,cursorY,heroW,110,18);
+   ctx.fillStyle=th.cardBg;ctx.fill();
+   ctx.restore();
+   roundRect198(ctx,heroX,cursorY,heroW,110,18);
+   ctx.strokeStyle=th.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
 
-   // Left difficulty stripe
-   ctx.fillStyle=dc;
-   roundRect198(ctx,54,cursorY+14,8,80,4);ctx.fill();
+   // Difficulty color stripe
+   roundRect198(ctx,heroX+10,cursorY+14,7,82,3.5);
+   ctx.fillStyle=dc;ctx.fill();
 
-   drawJacketTile198(ctx,jacketMap.get(Number(it.id)),78,cursorY+14,80,12,dc);
+   drawJacketTile198(ctx,jacketMap.get(Number(it.id)),heroX+28,cursorY+14,82,12,dc);
 
-   ctx.fillStyle='#f8fafc';
-   ctx.font='800 26px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
-   ctx.fillText(clipText198(ctx,it.title,520),176,cursorY+48);
+   // Left song title + constant/diff pill
+   const lx=heroX+126;
+   ctx.fillStyle=th.ink||'#0f172a';
+   ctx.font='800 25px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+   ctx.fillText(clipText198(ctx,it.title,470),lx,cursorY+46);
 
-   ctx.fillStyle='#94a3b8';
-   ctx.font='700 19px "Segoe UI","PingFang SC",sans-serif';
-   const sub=`${DIFF_SHORT198[it.level_index]||'MAS'} ${Number.isFinite(it.constant)?it.constant.toFixed(1):it.level||''}${it.opDelta>0.004?'  ·  OP +'+opFixed198(it.opDelta,2):''}`;
-   ctx.fillText(sub,176,cursorY+84);
+   // Diff badge pill
+   const dLbl=`${DIFF_SHORT198[it.level_index]||'MAS'} ${Number.isFinite(it.constant)?it.constant.toFixed(1):(it.level||'')}`;
+   ctx.font='800 16px "Segoe UI",sans-serif';
+   const dlw=ctx.measureText(dLbl).width+18;
+   roundRect198(ctx,lx,cursorY+62,dlw,28,8);
+   ctx.fillStyle=dc;ctx.fill();
+   ctx.fillStyle='#ffffff';
+   ctx.fillText(dLbl,lx+9,cursorY+82);
 
-   // Right score & delta
+   // OP / Rating meta next to diff pill
+   const metaParts=[];
+   if(it.isNewPlay)metaParts.push('初见新谱');
+   if(it.opDelta>0.004)metaParts.push(`OP +${opFixed198(it.opDelta,2)}`);
+   if(it.ratingDelta>0.001)metaParts.push(`RT +${fixed198(it.ratingDelta,2)}`);
+   if(metaParts.length){
+    ctx.fillStyle=th.inkSub||'#475569';
+    ctx.font='700 17px "Segoe UI","PingFang SC",sans-serif';
+    ctx.fillText(metaParts.join(' · '),lx+dlw+12,cursorY+82);
+   }
+
+   // Right column: Score + Official SEGA Rank/Lamp badges + Delta
+   const rx=heroX+heroW-24;
    ctx.textAlign='right';
-   ctx.fillStyle='#f8fafc';
+   ctx.fillStyle=th.scoreNormal||th.ink||'#0f172a';
    ctx.font='900 28px "Segoe UI",monospace,sans-serif';
-   ctx.fillText(Number(it.newScore||0).toLocaleString(),W-80,cursorY+48);
+   ctx.fillText(Number(it.newScore||0).toLocaleString(),rx,cursorY+44);
 
-   ctx.fillStyle=it.scoreDelta>0?'#34d399':(it.newLamp?LAMP_COLOR198[it.newLamp]||'#38bdf8':'#94a3b8');
-   ctx.font='800 20px "Segoe UI",sans-serif';
-   const deltaTxt=it.scoreDelta>0?`+${it.scoreDelta.toLocaleString()}${it.newLamp&&LAMP_LABEL198[it.newLamp]?' · '+LAMP_LABEL198[it.newLamp]:''}`:(it.newLamp&&LAMP_LABEL198[it.newLamp]?LAMP_LABEL198[it.newLamp]:'已收录');
-   ctx.fillText(deltaTxt,W-80,cursorY+84);
+   const deltaTxt=it.scoreDelta>0?`+${it.scoreDelta.toLocaleString()}`:(it.isNewPlay?'NEW':'已收录');
+   ctx.fillStyle=it.scoreDelta>0?(isDark?'#34d399':'#059669'):(th.inkMuted||'#64748b');
+   ctx.font='800 18px "Segoe UI",monospace,sans-serif';
+   const deltaW=ctx.measureText(deltaTxt).width;
+   ctx.fillText(deltaTxt,rx,cursorY+84);
    ctx.textAlign='left';
 
-   cursorY+=122;
+   // Official SEGA Rank & Lamp badges aligned neatly to the left of deltaTxt!
+   let bx=rx-deltaW-12;
+   const lImg=it.newLamp?lampMap.get(it.newLamp):null;
+   if(lImg){
+    const lw=drawBadgeKeepRatio222(ctx,lImg,bx,cursorY+64,22,true);
+    bx-=lw+8;
+   }
+   const rImg=rankMap.get(attRankKey222(it.newScore));
+   if(rImg){
+    drawBadgeKeepRatio222(ctx,rImg,bx,cursorY+64,22,true);
+   }
+
+   cursorY+=124;
   }
  }
 
- // Footer + Mandatory SEGA Non-Official Disclaimer
- ctx.strokeStyle='rgba(148,163,184,0.22)';
- ctx.lineWidth=1;
- ctx.beginPath();ctx.moveTo(54,H-92);ctx.lineTo(W-54,H-92);ctx.stroke();
+ // 8. Themed Footer + Official Non-Official Notice
+ ctx.strokeStyle=th.cardDivider||'rgba(148,163,184,0.28)';
+ ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(heroX,H-92);ctx.lineTo(W-heroX,H-92);ctx.stroke();
 
- ctx.fillStyle='#94a3b8';
- ctx.font='700 20px "Segoe UI","PingFang SC",sans-serif';
- ctx.fillText('deepchuni.xyz  ·  CHUNITHM 查分与出勤打卡',54,H-54);
+ ctx.fillStyle=th.footerInk||th.inkSub||'#475569';
+ ctx.font='800 20px "Segoe UI","PingFang SC",sans-serif';
+ ctx.fillText(`deepchuni.xyz  ·  CHUNITHM 成长记录与出勤战报  ·  ${th.name||'X-VERSE-X'}`,heroX,H-54);
 
- ctx.fillStyle='#64748b';
- ctx.font='500 17px "Segoe UI","PingFang SC",sans-serif';
- ctx.fillText('非官方第三方统计工具 · 游戏数据与素材版权归 SEGA / 各自版权方所有',54,H-24);
+ ctx.fillStyle=th.inkMuted||th.footerInk||'#64748b';
+ ctx.font='600 16px "Segoe UI","PingFang SC",sans-serif';
+ ctx.fillText('非官方第三方玩家工具 · CHUNITHM 曲绘、角色及评级素材版权归 © SEGA 及原版权方所有',heroX,H-24);
 
  const out=await canvasToPreviewAndBlob198(cv);
  if(typeof releaseCanvasVram197==='function')releaseCanvasVram197(cv);
@@ -523,16 +754,24 @@ async function openAttendanceReport198(opts={}){
  }
  dlg.innerHTML=`
   <form method="dialog" class="dialoghead">
-   <h2 id="attTitle198">今日出勤战报 · 竖版打卡图</h2>
+   <h2 id="attTitle198">成长记录战报 · 游戏主题长图</h2>
    <button type="submit" class="textbtn" value="close" aria-label="关闭">关闭</button>
   </form>
-  <div class="insight198-body" id="attBody198"><p class="insight198-loading">正在整理出勤战报…</p></div>`;
+  <div class="insight198-body" id="attBody198"><p class="insight198-loading">正在整理成长战报…</p></div>`;
  if(!dlg.open)dlg.showModal();
+
+ const allThemes=[
+  ['xvx','X-VERSE-X'],['mate','MATE'],['luminous','LUMINOUS'],['sun','SUN'],
+  ['new','NEW'],['paradiselost','PARADISE LOST'],['crystal','CRYSTAL'],
+  ['amazon','AMAZON'],['star','STAR'],['air','AIR'],['origin','ORIGIN']
+ ];
+ let activeTheme=String(opts.theme||document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx').toLowerCase();
+ if(!allThemes.some(([id])=>id===activeTheme))activeTheme='xvx';
 
  async function paint(simulated=false){
   const body=dlg.querySelector('#attBody198');
   if(!body)return;
-  const model=await resolveAttendanceModel198(simulated);
+  const model=await resolveAttendanceModel198({simulated,sourceId:opts.sourceId,snapshotId:opts.snapshotId});
   const allRows=getScopedRows198();
   const rowMap=new Map(allRows.map(r=>[chartKey(r),r]));
   const totalLamps=(model.lampCounts?.fc||0)+(model.lampCounts?.aj||0)+(model.lampCounts?.ajc||0);
@@ -541,17 +780,24 @@ async function openAttendanceReport198(opts={}){
   const noticeTxt=model.mode==='live'
    ?`已捕获 ${formatDateUTC8_198(model.capturedAt)} 同步变动（${esc198(model.provider)}）`
    :model.mode==='snapshot'
-   ?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩':model.baseline?`首次基线记录（${formatDateUTC8_198(model.capturedAt)}）· 不计作新增进步`:`最近一次本站同步记录（${formatDateUTC8_198(model.capturedAt)}）· ${model.snapshotTotal||0} 张谱面${model.partial?' · 部分成绩':''}`)
+   ?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩':model.baseline?`首次基线记录（${formatDateUTC8_198(model.capturedAt)}）· 不计作新增进步`:`${model.isHistorical?`历史成长记录（Rating ${model.afterRating!=null?fixed198(model.afterRating,2):'—'}）`:'最近一次本站同步记录'}（${formatDateUTC8_198(model.capturedAt)}）· ${model.snapshotTotal||0} 张谱面${model.partial?' · 部分成绩':''}`)
    :model.mode==='simulated'
-   ?'模拟出勤推新演示：展示机厅出勤同步后的战报排版与 1080px 打卡图效果'
-   :'当前档案暂无本站同步记录，先同步一次成绩再生成出勤战报';
+   ?'模拟成长战报预览：展示 11 套官方游戏主题 1080px 战报长图效果'
+   :'当前档案暂无本站同步记录，先同步一次成绩再生成战报';
 
   body.innerHTML=`
    <div class="att198-notice-bar">
     <span>${noticeTxt}</span>
     <div class="att198-notice-btns">
-     <button type="button" class="btn small${simulated?' gold':''}" id="attToggleSim198">${simulated?'切回真实数据':'预览模拟推新效果'}</button>
+     <button type="button" class="btn small" id="attBackGrowth222">返回成长记录</button>
+     <button type="button" class="btn small${simulated?' gold':''}" id="attToggleSim198">${simulated?'切回真实数据':'预览模拟效果'}</button>
     </div>
+   </div>
+   <div class="att-theme-bar222">
+    <label for="attThemeSelect222">战报游戏主题
+     <select id="attThemeSelect222" class="select">${allThemes.map(([id,name])=>`<option value="${id}"${id===activeTheme?' selected':''}>${name}</option>`).join('')}</select>
+    </label>
+    <span class="note">自动贴合官方主题配色、玩家立绘与 SEGA 评级/点灯印章</span>
    </div>
    <div class="insight198-kpi-grid">
     <div class="insight198-kpi"><small>Rating</small><b>${model.afterRating!=null?fixed198(model.afterRating,2):'—'}</b><em class="${model.ratingDelta>0.0005?'is-up':''}">${rtDeltaTxt}</em></div>
@@ -561,9 +807,9 @@ async function openAttendanceReport198(opts={}){
    </div>
    <div class="att198-layout">
     <div class="att198-list-col">
-     <h3>${model.mode==='overview'?'当前高光曲目':'最近一次同步谱面'}</h3>
+     <h3>${model.mode==='overview'?'当前高光曲目':'本次成长谱面明细'}</h3>
      <div class="att198-items">
-      ${(model.items||[]).length?(model.items||[]).slice(0,60).map((it,idx)=>`
+      ${(model.items||[]).length?(model.items||[]).slice(0,60).map(it=>`
        <button type="button" class="att198-item" data-att-open="${it.id}:${it.level_index}">
         <span class="att198-diff" style="--dc:${DIFF_COLOR198[it.level_index]||'#a855f7'}">${DIFF_SHORT198[it.level_index]||'MAS'}</span>
         <span class="att198-item-main">
@@ -574,20 +820,24 @@ async function openAttendanceReport198(opts={}){
          <b>${Number(it.newScore||0).toLocaleString()}</b>
          <small class="${it.scoreDelta>0?'is-up':''}">${it.scoreDelta>0?`+${it.scoreDelta.toLocaleString()}`:(it.newLamp&&LAMP_LABEL198[it.newLamp]?LAMP_LABEL198[it.newLamp]:'—')}</small>
         </span>
-       </button>`).join(''):`<p class="insight198-empty">${model.mode==='snapshot'?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩。':model.baseline?'首次基线记录不计作新增。':'最近一次同步没有新增或变更谱面。'):'暂无推新记录，同步最新成绩后自动生成。'}</p>`}
+       </button>`).join(''):`<p class="insight198-empty">${model.mode==='snapshot'?(model.noSnapshot?'暂无本站同步记录，先同步一次成绩。':model.baseline?'首次基线记录不计作新增。':'本次同步没有新增或变更谱面。'):'暂无推新记录，同步最新成绩后自动生成。'}</p>`}
      </div>
     </div>
     <div class="att198-preview-col">
      <div class="att198-preview-head">
-      <h3>1080px 竖版手机打卡图</h3>
+      <h3>1080px 游戏主题战报图</h3>
       <button type="button" class="btn gold small" id="attDownloadBtn198" disabled>生成中…</button>
      </div>
-     <div class="att198-canvas-wrap" id="attPreviewHost198"><p class="insight198-loading">正在绘制 1080px 高清打卡图…</p></div>
-     <p class="att198-save-tip">${isInAppWebView198()?'检测到微信 / QQ 内置浏览器：长按上方图片即可直接保存到相册。':'支持一键下载 PNG 发群 / 朋友圈，已内置安全像素上限与版权安全模式兼容。'}</p>
+     <div class="att198-canvas-wrap" id="attPreviewHost198"><p class="insight198-loading">正在绘制游戏主题战报图…</p></div>
+     <p class="att198-save-tip">${isInAppWebView198()?'检测到微信 / QQ 内置浏览器：长按上方图片即可直接保存到相册。':'支持一键下载高清 PNG 发群 / 朋友圈，已适配 11 套官方主题与安全显存上限。'}</p>
     </div>
    </div>`;
 
   body.querySelector('#attToggleSim198').onclick=()=>paint(!simulated);
+  body.querySelector('#attBackGrowth222')?.addEventListener('click',()=>{
+   dlg.close();
+   if(typeof openGrowth79==='function')openGrowth79(opts.sourceId||current?.sourceId);
+  });
   body.querySelectorAll('[data-att-open]').forEach(btn=>{
    btn.onclick=()=>{
     const r=rowMap.get(btn.dataset.attOpen);
@@ -595,24 +845,31 @@ async function openAttendanceReport198(opts={}){
    };
   });
 
-  try{
-   const rendered=await renderAttendanceCanvas198(model);
-   if(attObjectUrl198){URL.revokeObjectURL(attObjectUrl198);attObjectUrl198=null;}
-   if(rendered.isObjectUrl)attObjectUrl198=rendered.url;
+  const renderPoster=async()=>{
    const host=body.querySelector('#attPreviewHost198');
    const dlBtn=body.querySelector('#attDownloadBtn198');
-   if(host&&host.isConnected){
-    host.innerHTML=`<img class="insight198-preview-img" src="${rendered.url}" alt="${esc198(model.playerName)} 今日出勤战报 (${rendered.width}×${rendered.height})">`;
+   if(dlBtn){dlBtn.disabled=true;dlBtn.textContent='绘制中…';}
+   try{
+    const rendered=await renderAttendanceCanvas198(model,activeTheme);
+    if(attObjectUrl198){URL.revokeObjectURL(attObjectUrl198);attObjectUrl198=null;}
+    if(rendered.isObjectUrl)attObjectUrl198=rendered.url;
+    if(host&&host.isConnected){
+     host.innerHTML=`<img class="insight198-preview-img" src="${rendered.url}" alt="${esc198(model.playerName)} 成长战报 (${rendered.width}×${rendered.height})">`;
+    }
+    if(dlBtn&&dlBtn.isConnected){
+     dlBtn.disabled=false;
+     dlBtn.textContent=`下载 PNG (${rendered.width}×${rendered.height})`;
+     dlBtn.onclick=()=>downloadBlobOrUrl198(rendered.blob,rendered.url,`DeepChuni_Report_${activeTheme}_${formatDateUTC8_198(model.capturedAt).slice(0,10)}.png`);
+    }
+   }catch(err){
+    if(host)host.innerHTML=`<p class="insight198-empty">战报图绘制失败：${esc198(err?.message||'请重试')}</p>`;
    }
-   if(dlBtn&&dlBtn.isConnected){
-    dlBtn.disabled=false;
-    dlBtn.textContent=`下载 PNG (${rendered.width}×${rendered.height})`;
-    dlBtn.onclick=()=>downloadBlobOrUrl198(rendered.blob,rendered.url,`DeepChuni_Attendance_${formatDateUTC8_198(model.capturedAt).slice(0,10)}.png`);
-   }
-  }catch(err){
-   const host=body.querySelector('#attPreviewHost198');
-   if(host)host.innerHTML=`<p class="insight198-empty">打卡图绘制失败：${esc198(err?.message||'请重试')}</p>`;
-  }
+  };
+  body.querySelector('#attThemeSelect222')?.addEventListener('change',e=>{
+   activeTheme=e.target.value||'xvx';
+   renderPoster();
+  });
+  await renderPoster();
  }
 
  await paint(Boolean(opts.simulated));

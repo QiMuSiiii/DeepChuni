@@ -1,9 +1,9 @@
 {
-  "version": "v221",
-  "date": "2026-12-05",
-  "baseline": "v220",
-  "appRevision": "a3ab9e6729c8d48e",
-  "cssRevision": "0d34e1bbe8467aec",
+  "version": "v222",
+  "date": "2026-12-06",
+  "baseline": "v221",
+  "appRevision": "7a07ad6a5f67bd23",
+  "cssRevision": "740607f66a606c85",
   "themeBootRevision": "2be3a493a3d6256a",
   "themeCssRevs": {
     "luminous": "58896066cecc225e",
@@ -29,7 +29,7 @@
     "encyclopedia": "7b1a5bfbc53f4a2d",
     "stories": "83fbb5293d81c91b",
     "ch143": "461cec88382cacce",
-    "insights198": "25da714e41eb8d40"
+    "insights198": "f1f18e17dbf07f97"
   },
   "storyRevision": "5a1a3945a93bd16b",
   "sdvxinRevision": "abb9fe4263fdd2a0",
@@ -37,5 +37,5 @@
   "chartleCropsRevision": "89ad5b1ec628d9ea",
   "trophyGuideRevision": "fccab992c6959cd7",
   "songIntelRevision": "06fef34972da80fa",
-  "interfaceRevision": "46f1051fb81af8ae"
+  "interfaceRevision": "5c770269a66e61a4"
 }

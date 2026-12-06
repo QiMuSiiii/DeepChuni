@@ -3,7 +3,7 @@ import {adminHandler} from './admin.mjs';
 import {ADMIN_HTML,ADMIN_CSS,ADMIN_JS} from './admin-assets.mjs';
 import {applyScoreOverrides} from './admin-score-domain.mjs';
 import {ADMIN_SONG_NAMES} from './admin-song-names.mjs';
-import playerApp,{adminBuildVersion115,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,computeCnOfficialB50Rating107,computeMateB50Rating107,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
+import playerApp,{adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminTrafficReport222,computeCnOfficialB50Rating107,computeMateB50Rating107,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&timingSafeEqual(x,y);};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
@@ -12,8 +12,26 @@ const fail=(message,status=400)=>{throw Object.assign(Error(message),{status});}
 const integer=(value,min,max,fallback)=>Number.isInteger(Number(value))&&Number(value)>=min?Math.min(max,Number(value)):fallback;
 async function input(request){const text=await request.text();if(Buffer.byteLength(text)>8192)fail('请求过大',413);try{return JSON.parse(text||'{}');}catch{fail('请求格式无效');}}
 function authenticated(request,env){if(!env.ADMIN_TOKEN)return false;const cookie=(request.headers.get('Cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('chuni_admin='))?.slice(12);return same(cookie,digest(env.ADMIN_TOKEN))||same((request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,''),env.ADMIN_TOKEN);}
-export function isBoundAdmin(user,env){return !!env.ADMIN_USER_ID&&!!env.ADMIN_USERNAME&&user?.id===env.ADMIN_USER_ID&&user?.username===env.ADMIN_USERNAME;}
-async function accountIdentity(request,env){const token=request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_session=([a-f0-9]{64})/)?.[1];if(!token||!env.DB)return null;return await env.DB.prepare('SELECT u.id,u.username FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?').bind(digest(token),Date.now()).first();}
+export function listBoundAdmins(env){
+ const list=[];
+ if(env?.ADMIN_USER_ID&&env?.ADMIN_USERNAME)list.push({id:String(env.ADMIN_USER_ID).trim(),username:String(env.ADMIN_USERNAME).trim().toLowerCase()});
+ if(env?.EXTRA_ADMIN_USERS){
+  try{
+   const parsed=typeof env.EXTRA_ADMIN_USERS==='string'?JSON.parse(env.EXTRA_ADMIN_USERS):env.EXTRA_ADMIN_USERS;
+   for(const item of (Array.isArray(parsed)?parsed:[])){
+    const id=String(item?.id||'').trim(),username=String(item?.username||'').trim().toLowerCase();
+    if(id&&username&&!list.some(x=>x.id===id))list.push({id,username});
+   }
+  }catch{}
+ }
+ return list;
+}
+export function isBoundAdmin(user,env){
+ if(!user?.id||!user?.username)return false;
+ const uid=String(user.id).trim(),uname=String(user.username).trim().toLowerCase();
+ return listBoundAdmins(env).some(a=>a.id===uid&&a.username===uname);
+}
+async function accountIdentity(request,env){const token=request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_session=([a-f0-9]{64})/)?.[1];if(!token||!env.DB)return null;return await env.DB.prepare('SELECT u.id,u.username,u.display_name FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?').bind(digest(token),Date.now()).first();}
 const cookie=(env,remove=false)=>'chuni_admin='+(remove||!env.ADMIN_TOKEN?'':digest(env.ADMIN_TOKEN))+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+(remove||!env.ADMIN_TOKEN?0:43200);
 const audit=(env,action,subject)=>env.DB.prepare('INSERT INTO admin_audit(action,subject,created_at) VALUES(?,?,?)').bind(action,String(subject||'').slice(0,100),Date.now()).run();
 async function checkAdminTokenRate(request,env,tokenValue){
@@ -427,14 +445,19 @@ export async function adminConsole(request,env,ctx=null){
    await audit(env,'admin.login','console');return Response.json({ok:true},{headers:{...headers,'Set-Cookie':cookie(env)}});
   }
   if(path==='/api/admin/console/account-login'&&method==='POST'){
-   const b=await input(request);if(!env.ADMIN_USER_ID||!env.ADMIN_USERNAME)fail('管理账号尚未配置',503);if(String(b.username||'').trim().toLowerCase()!==env.ADMIN_USERNAME)fail('该账号没有管理员权限',403);
-   const bound=await env.DB.prepare('SELECT id,username FROM users WHERE id=? AND username=?').bind(env.ADMIN_USER_ID,env.ADMIN_USERNAME).first();if(!bound)fail('管理账号绑定已失效，请联系站点运营者',403);
+   const b=await input(request),admins=listBoundAdmins(env);if(!admins.length)fail('管理账号尚未配置',503);
+   const targetName=String(b.username||'').trim().toLowerCase(),matchedAdmin=admins.find(a=>a.username===targetName);
+   if(!matchedAdmin)fail('该账号没有管理员权限',403);
+   const bound=await env.DB.prepare('SELECT id,username FROM users WHERE id=? AND username=?').bind(matchedAdmin.id,matchedAdmin.username).first();if(!bound)fail('管理账号绑定已失效，请联系站点运营者',403);
    const login=await playerApp.fetch(new Request(new URL('/api/auth/login',request.url),{method:'POST',headers:{Origin:url.origin,'Content-Type':'application/json','CF-Connecting-IP':request.headers.get('CF-Connecting-IP')||'admin-preview'},body:JSON.stringify({username:b.username,password:b.password})}),env);
    if(!login.ok)return login;const result=await login.json();if(!isBoundAdmin(result.user,env))fail('该账号没有管理员权限',403);await audit(env,'admin.account_login',result.user.id);return Response.json({ok:true},{headers:{...headers,'Set-Cookie':login.headers.get('Set-Cookie')}});
   }
   const player=await accountIdentity(request,env),byAccount=isBoundAdmin(player,env),byToken=authenticated(request,env);
   if(!byAccount&&!byToken)fail(player?'该账号没有管理员权限':'请先登录管理后台',player?403:401);
-  if(path==='/api/admin/console/session')return json({authenticated:true,mode:byAccount?'account':'token',username:byAccount?player.username:null,accountLoginEnabled:!!env.ADMIN_USER_ID&&!!env.ADMIN_USERNAME,configuredUsername:env.ADMIN_USERNAME||null});
+  if(path==='/api/admin/console/session'){
+   const admins=listBoundAdmins(env);
+   return json({authenticated:true,mode:byAccount?'account':'token',userId:byAccount?player.id:null,username:byAccount?player.username:null,displayName:byAccount?(player.display_name||player.username):null,accountLoginEnabled:admins.length>0,configuredUsername:admins.map(a=>a.username).join(' / ')||null});
+  }
   if(path==='/api/admin/console/logout'&&method==='POST'){
    if(byAccount){const token=request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_session=([a-f0-9]{64})/)?.[1];await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(digest(token)).run();}
    return Response.json({ok:true},{headers:{...headers,'Set-Cookie':cookie(env,true)}});
@@ -867,8 +890,43 @@ export async function adminConsole(request,env,ctx=null){
    const b=await input(request);if(!Number.isSafeInteger(b.id)||b.id<1)fail('心愿编号不正确');
    await env.DB.batch([env.DB.prepare('DELETE FROM feedback_comments WHERE feedback_id=?').bind(b.id),env.DB.prepare('DELETE FROM feedback_likes WHERE feedback_id=?').bind(b.id),env.DB.prepare('DELETE FROM feedbacks WHERE id=?').bind(b.id)]);invalidateAdminCaches166(env);await audit(env,'wish.delete',b.id);return json({ok:true});
   }
+  if(path==='/api/admin/console/traffic'&&method==='GET'){
+   return json(await adminTrafficReport222(request,env));
+  }
+  if((path==='/api/admin/console/qqbot'&&method==='GET')||(path==='/api/admin/console/qqbot/probe'&&method==='POST')){
+   const doProbe=method==='POST'||url.searchParams.get('probe')==='1';
+   return json(await adminQQBotReport222(request,env,doProbe));
+  }
+  if(path==='/api/admin/console/qqbot/keys'&&method==='POST'){
+   const b=await input(request);
+   const result=await adminQQBotKeyMutate222(env,b);
+   await audit(env,'qqbot.key_'+String(b.action||'edit').slice(0,24),String(b.botId||''));
+   return json(result);
+  }
+  if((path==='/api/admin/console/cloudflare'&&method==='GET')||(path==='/api/admin/console/cloudflare/probe'&&method==='POST')){
+   const doProbe=method==='POST'||url.searchParams.get('probe')==='1';
+   return json(await adminCloudflareMonitor222(request,env,doProbe));
+  }
+  if(path==='/api/admin/console/aliases/songs'&&method==='GET'){
+   return json(await adminAliasSongsList222(env,url));
+  }
+  if(path==='/api/admin/console/aliases/song'&&method==='POST'){
+   const b=await input(request);
+   const result=await adminAliasSongMutate222(env,b);
+   await audit(env,'alias.song_'+String(b.action||'edit').slice(0,24),String(b.songId||''));
+   return json(result);
+  }
+  if(path==='/api/admin/console/aliases/creators'&&method==='GET'){
+   return json(await adminAliasCreatorsList222(env,url));
+  }
+  if(path==='/api/admin/console/aliases/creator'&&method==='POST'){
+   const b=await input(request);
+   const result=await adminAliasCreatorMutate222(env,b);
+   await audit(env,'alias.creator_'+String(b.action||'edit').slice(0,24),String(result.id||b.id||''));
+   return json(result);
+  }
   if(path.startsWith('/api/admin/console/'))fail('接口不存在',404);
-  const mutating=!['GET','HEAD'].includes(method),copy=mutating?request.clone():null;let subject='';if(copy){const b=await input(copy);subject=b.userId||b.sourceId||b.id||'';if(path==='/api/admin/delete-user'&&b.userId===env.ADMIN_USER_ID)fail('不能删除当前绑定的管理员账号',403);}
+  const mutating=!['GET','HEAD'].includes(method),copy=mutating?request.clone():null;let subject='';if(copy){const b=await input(copy);subject=b.userId||b.sourceId||b.id||'';if(path==='/api/admin/delete-user'&&listBoundAdmins(env).some(a=>a.id===b.userId))fail('不能删除当前绑定的管理员账号',403);}
   const response=await legacy(request,env);if(mutating&&response.ok){invalidateAdminCaches166(env);await audit(env,'legacy.'+path.split('/').pop(),subject);}return response;
  }catch(e){return json({error:e.status?e.message:'管理操作失败，请稍后重试'},e.status||500);}
 }

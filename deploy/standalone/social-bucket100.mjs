@@ -3,7 +3,8 @@ import {resolve,dirname,sep} from 'node:path';
 // The self-hosted build supplies the same private object interface on its local data volume.
 export function localImageBucket100(directory,chartsDirectory=''){
  const root=resolve(directory),chartsRoot=chartsDirectory?resolve(chartsDirectory):'';
- const file=key=>{if(!/^social100\/[a-f0-9-]{36}\/(?:full|thumb)$/.test(key))throw Error('Invalid image key');const target=resolve(root,...key.split('/'));if(!target.startsWith(root+sep))throw Error('Image path outside storage');return target;};
+ const file=key=>{if(!/^(?:social100\/[a-f0-9-]{36}\/(?:full|thumb)|public-assets\/ann-avatar\/[a-f0-9-]{36})$/.test(key))throw Error('Invalid image key');const target=resolve(root,...key.split('/'));if(!target.startsWith(root+sep))throw Error('Image path outside storage');return target;};
+ const guessMime=b=>{if(b.length>=4&&b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71)return 'image/png';if(b.length>=12&&b[0]===82&&b[1]===73&&b[2]===70&&b[3]===70&&b[8]===87&&b[9]===69&&b[10]===66&&b[11]===80)return 'image/webp';if(b.length>=3&&b[0]===255&&b[1]===216)return 'image/jpeg';return 'application/octet-stream';};
  const chartFile=key=>{
   if(!chartsRoot)return null;
   const m=key.match(/^sdvxin-charts\/(\d{2}|end)\/([a-z0-9]{1,8}_(?:exp|mst|ult|end)\.webp)$/);
@@ -17,14 +18,14 @@ export function localImageBucket100(directory,chartsDirectory=''){
   async head(key){
    const cp=chartFile(key);
    if(cp){try{const st=await stat(cp);return {size:st.size,httpMetadata:{contentType:'image/webp'}};}catch(e){if(e.code==='ENOENT')return null;throw e;}}
-   if(!/^social100\//.test(key))return null;
+   if(!/^(?:social100\/|public-assets\/ann-avatar\/)/.test(key))return null;
    try{const st=await stat(file(key));return {size:st.size};}catch(e){if(e.code==='ENOENT')return null;throw e;}
   },
   async get(key){
    const cp=chartFile(key);
    if(cp){try{const bytes=await readFile(cp);return {body:new Uint8Array(bytes),size:bytes.length,httpMetadata:{contentType:'image/webp'},async arrayBuffer(){return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);}};}catch(e){if(e.code==='ENOENT')return null;throw e;}}
-   if(!/^social100\//.test(key))return null;
-   try{const bytes=await readFile(file(key));return {body:new Uint8Array(bytes),size:bytes.length};}catch(e){if(e.code==='ENOENT')return null;throw e;}
+   if(!/^(?:social100\/|public-assets\/ann-avatar\/)/.test(key))return null;
+   try{const bytes=await readFile(file(key));const arr=new Uint8Array(bytes);return {body:arr,size:bytes.length,httpMetadata:{contentType:guessMime(arr)}};}catch(e){if(e.code==='ENOENT')return null;throw e;}
   },
   async delete(keys){for(const key of Array.isArray(keys)?keys:[keys])try{await unlink(file(key));}catch(e){if(e.code!=='ENOENT')throw e;}}
  };

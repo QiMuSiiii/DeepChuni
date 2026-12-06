@@ -20,43 +20,97 @@ function creatorTokens143(value){
 }
 
 // Pre-compile normalized indexes once at module load for O(1)/sub-millisecond search across 5,700+ charts.
-const CREATOR_ARTIST_IDX143=CREATOR_ARTISTS143.map((rec,idx)=>{
- const names=(rec[0]||[]).map(creatorName103).filter(Boolean);
- const exact=(rec[1]||[]).map(creatorName103).filter(Boolean);
- const excludes=(rec[3]||[]).map(creatorName103).filter(Boolean);
- const allTerms=[...(rec[0]||[]),...(rec[1]||[]),...(rec[2]||[])];
- return {idx,names,exact,excludes,allTerms};
-});
+let CREATOR_ARTIST_IDX143=[];
 const CREATOR_ARTIST_EXACT_MAP143=new Map();
-for(const g of CREATOR_ARTIST_IDX143){
- for(const tok of g.exact){
-  let list=CREATOR_ARTIST_EXACT_MAP143.get(tok);
-  if(!list){list=[];CREATOR_ARTIST_EXACT_MAP143.set(tok,list);}
-  list.push(g);
+let CREATOR_COLLAB_IDX143=[];
+let CREATOR_DESIGNER_IDX143=[];
+const CREATOR_DESIGNER_EXACT_MAP143=new Map();
+
+function buildCreatorIndexes222(creatorOverrides=null){
+ const items=creatorOverrides&&typeof creatorOverrides==='object'?(creatorOverrides.items||creatorOverrides):{};
+ CREATOR_ARTIST_EXACT_MAP143.clear();
+ CREATOR_DESIGNER_EXACT_MAP143.clear();
+ const splitArtistIdentities=(rawList,baseExactSet)=>{
+  const names=[],exact=[];
+  for(const raw of rawList){
+   const n=creatorName103(raw);
+   if(!n)continue;
+   if(baseExactSet.has(n)||(/^[a-z0-9]+$/.test(n)&&(n.length<=3||SHORT_EXACT_TOKENS143.has(n))))exact.push(n);
+   else names.push(n);
+  }
+  return {names,exact};
+ };
+ CREATOR_ARTIST_IDX143=CREATOR_ARTISTS143.map((rec,idx)=>{
+  const ov=items['artist:'+idx];
+  if(ov?.deleted)return {idx,names:[],exact:[],excludes:[],allTerms:[]};
+  const baseExactSet=new Set((rec[1]||[]).map(creatorName103).filter(Boolean));
+  const rawIdentities=Array.isArray(ov?.identities)?ov.identities:[...(rec[0]||[]),...(rec[1]||[])];
+  const rawAliases=Array.isArray(ov?.aliases)?ov.aliases:(rec[2]||[]);
+  const {names,exact}=ov?.identities?splitArtistIdentities(rawIdentities,baseExactSet):{names:(rec[0]||[]).map(creatorName103).filter(Boolean),exact:(rec[1]||[]).map(creatorName103).filter(Boolean)};
+  const excludes=(rec[3]||[]).map(creatorName103).filter(Boolean);
+  const allTerms=[...rawIdentities,...rawAliases,...(ov?.name?[ov.name]:[])];
+  return {idx,names,exact,excludes,allTerms};
+ });
+ CREATOR_COLLAB_IDX143=CREATOR_COLLABS143.map((rec,idx)=>{
+  const ov=items['penname:collab:'+idx];
+  if(ov?.deleted)return {names:[],members:[],aliases:[]};
+  return {
+   names:(Array.isArray(ov?.identities)?ov.identities:(rec[0]||[])).map(creatorName103).filter(Boolean),
+   members:rec[1]||[],
+   aliases:Array.isArray(ov?.aliases)?ov.aliases:(rec[2]||[])
+  };
+ });
+ CREATOR_DESIGNER_IDX143=CREATOR_DESIGNERS143.map((rec,idx)=>{
+  const ov=items['designer:'+idx];
+  if(ov?.deleted)return {idx,names:[],exact:[],excludes:[],allTerms:[]};
+  const rawIdentities=Array.isArray(ov?.identities)?ov.identities:[...(rec[0]||[]),...(rec[1]||[])];
+  const rawAliases=Array.isArray(ov?.aliases)?ov.aliases:(rec[2]||[]);
+  const names=ov?.identities?rawIdentities.map(creatorName103).filter(Boolean):(rec[0]||[]).map(creatorName103).filter(Boolean);
+  const exact=ov?.identities?rawIdentities:(rec[1]||[]);
+  const excludes=(rec[3]||[]).map(creatorName103).filter(Boolean);
+  const allTerms=[...rawIdentities,...rawAliases,...(ov?.name?[ov.name]:[])];
+  return {idx,names,exact,excludes,allTerms};
+ });
+ // Append admin-created custom artist / designer / pen-name groups
+ for(const [cid,ov] of Object.entries(items||{})){
+  if(!ov||ov.deleted||cid.startsWith('artist:')||cid.startsWith('designer:')||cid.startsWith('penname:collab:'))continue;
+  const rawIdentities=Array.isArray(ov.identities)?ov.identities:[];
+  const rawAliases=Array.isArray(ov.aliases)?ov.aliases:[];
+  const allTerms=[...(ov.name?[ov.name]:[]),...rawIdentities,...rawAliases];
+  if(!allTerms.length)continue;
+  const role=ov.role||'penname';
+  if(role==='artist'||role==='penname'){
+   const {names,exact}=splitArtistIdentities(rawIdentities.length?rawIdentities:[ov.name],new Set());
+   CREATOR_ARTIST_IDX143.push({idx:CREATOR_ARTIST_IDX143.length,names,exact,excludes:[],allTerms});
+  }
+  if(role==='designer'||role==='penname'){
+   const ids=rawIdentities.length?rawIdentities:[ov.name];
+   CREATOR_DESIGNER_IDX143.push({idx:CREATOR_DESIGNER_IDX143.length,names:ids.map(creatorName103).filter(Boolean),exact:ids,excludes:[],allTerms});
+  }
+ }
+ for(const g of CREATOR_ARTIST_IDX143){
+  for(const tok of g.exact){
+   let list=CREATOR_ARTIST_EXACT_MAP143.get(tok);
+   if(!list){list=[];CREATOR_ARTIST_EXACT_MAP143.set(tok,list);}
+   list.push(g);
+  }
+ }
+ for(const g of CREATOR_DESIGNER_IDX143){
+  for(const raw of g.exact){
+   const k=String(raw||'').trim();
+   if(!k)continue;
+   let list=CREATOR_DESIGNER_EXACT_MAP143.get(k);
+   if(!list){list=[];CREATOR_DESIGNER_EXACT_MAP143.set(k,list);}
+   list.push(g);
+  }
  }
 }
-const CREATOR_COLLAB_IDX143=CREATOR_COLLABS143.map(rec=>({
- names:(rec[0]||[]).map(creatorName103).filter(Boolean),
- members:rec[1]||[],
- aliases:rec[2]||[]
-}));
+buildCreatorIndexes222(null);
 
-const CREATOR_DESIGNER_IDX143=CREATOR_DESIGNERS143.map((rec,idx)=>{
- const names=(rec[0]||[]).map(creatorName103).filter(Boolean);
- const exact=rec[1]||[];
- const excludes=(rec[3]||[]).map(creatorName103).filter(Boolean);
- const allTerms=[...(rec[0]||[]),...(rec[1]||[]),...(rec[2]||[])];
- return {idx,names,exact,excludes,allTerms};
-});
-const CREATOR_DESIGNER_EXACT_MAP143=new Map();
-for(const g of CREATOR_DESIGNER_IDX143){
- for(const raw of g.exact){
-  const k=raw.trim();
-  if(!k)continue;
-  let list=CREATOR_DESIGNER_EXACT_MAP143.get(k);
-  if(!list){list=[];CREATOR_DESIGNER_EXACT_MAP143.set(k,list);}
-  list.push(g);
- }
+function applyCreatorAliasOverrides222(creatorOverrides){
+ buildCreatorIndexes222(creatorOverrides);
+ creatorTermsCache103.clear();
+ creatorRows104=new WeakMap();
 }
 
 const creatorTermsCache103=new Map();

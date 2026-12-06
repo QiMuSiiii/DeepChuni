@@ -2,17 +2,228 @@
 // Reuses the official QQ bot command parser, bindings, games and image renderer.
 // Auth: Cloudflare Secret PARTNER_BOTS = {"botId":{"token":"...","allowGroups":["..."]}}
 const QQ220_RATE=new Map();
+const QQ222_KEYS_DB_ID='qq222:partner_keys';
+const QQ222_KEYS_FOREVER=9999999999999;
 
-function qq220Config(env,botId){
- if(!env?.PARTNER_BOTS)return null;
+function qq222KeyStats(){
+ if(!globalThis.__dcPartnerKeyStats222)globalThis.__dcPartnerKeyStats222=new Map();
+ return globalThis.__dcPartnerKeyStats222;
+}
+function qq222RecordKeyUse(botId){
+ try{
+  const m=qq222KeyStats(),cur=m.get(botId)||{calls:0,lastUsedAt:0};
+  cur.calls++;cur.lastUsedAt=Date.now();m.set(botId,cur);
+ }catch{}
+}
+function qq222MaskToken(tok){
+ const s=String(tok||'').trim();
+ if(!s)return '未配置';
+ if(s.length<=8)return '****'+s.slice(-2);
+ const pref=s.startsWith('dc_bot_')?'dc_bot_':'';
+ return pref+'****'+s.slice(-4);
+}
+function qq222ParseGroups(raw){
+ if(raw==null||raw==='')return null;
+ const list=Array.isArray(raw)?raw:String(raw).split(/[,，\s\n]+/);
+ const clean=[...new Set(list.map(x=>String(x||'').trim()).filter(x=>/^[A-Za-z0-9_-]{1,64}$/.test(x)))];
+ return clean.length?clean:null;
+}
+function qq222GenerateToken(){
+ const arr=crypto.getRandomValues(new Uint8Array(20));
+ let hex='';for(const b of arr)hex+=b.toString(16).padStart(2,'0');
+ return 'dc_bot_'+hex;
+}
+function qq222ListEnvBots(env){
+ const out=[];
+ if(!env?.PARTNER_BOTS)return out;
  try{
   const parsed=typeof env.PARTNER_BOTS==='string'?JSON.parse(env.PARTNER_BOTS):env.PARTNER_BOTS;
-  const item=parsed&&typeof parsed==='object'?(Array.isArray(parsed)?parsed.find(x=>String(x?.botId||x?.id||'')===botId):parsed[botId]):null;
-  if(!item)return null;
-  const token=String(item.token||item.secret||'').trim();
-  if(!token)return null;
-  return {botId,token,allowGroups:Array.isArray(item.allowGroups)?item.allowGroups.map(String):null,allowPrivate:item.allowPrivate!==false};
- }catch{return null;}
+  const entries=Array.isArray(parsed)
+   ?parsed.map(x=>[String(x?.botId||x?.id||'').trim(),x]).filter(([id])=>id)
+   :Object.entries(parsed||{});
+  for(const [botId,item] of entries){
+   if(!item||typeof item!=='object')continue;
+   const token=String(item.token||item.secret||'').trim();
+   const grp=Array.isArray(item.allowGroups)?item.allowGroups:(Array.isArray(item.allowedGroups)?item.allowedGroups:null);
+   out.push({
+    botId,
+    label:String(item.label||item.name||botId).trim().slice(0,60),
+    token,
+    allowGroups:grp?grp.map(String):null,
+    allowPrivate:item.allowPrivate!==false,
+    enabled:item.enabled!==false,
+    source:'env'
+   });
+  }
+ }catch{}
+ return out;
+}
+async function qq222LoadDbKeys(env,force=false){
+ const now=Date.now();
+ const cached=globalThis.__dcPartnerKeysCache222;
+ if(!force&&cached&&cached.expires>now)return cached.data;
+ let data={keys:{},envOverrides:{}};
+ if(env?.DB){
+  try{
+   const row=await env.DB.prepare('SELECT spec FROM qq_bot_contexts149 WHERE qq_id=?').bind(QQ222_KEYS_DB_ID).first();
+   if(row?.spec){
+    let parsed=null;
+    if(row.spec.startsWith('sealed:')&&typeof unseal==='function'&&env?.DATA_KEY){
+     parsed=await unseal(row.spec.slice(7),env).catch(()=>null);
+    }else{
+     try{parsed=JSON.parse(row.spec);}catch{}
+    }
+    if(parsed&&typeof parsed==='object'){
+     data={keys:parsed.keys&&typeof parsed.keys==='object'?parsed.keys:{},envOverrides:parsed.envOverrides&&typeof parsed.envOverrides==='object'?parsed.envOverrides:{}};
+    }
+   }
+  }catch{}
+ }
+ globalThis.__dcPartnerKeysCache222={data,expires:now+5000};
+ return data;
+}
+async function qq222SaveDbKeys(env,data){
+ if(!env?.DB)throw new Error('数据库不可用');
+ let spec=JSON.stringify(data||{keys:{},envOverrides:{}});
+ if(typeof seal==='function'&&env?.DATA_KEY){
+  spec='sealed:'+await seal(data||{keys:{},envOverrides:{}},env);
+ }
+ await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
+  .bind(QQ222_KEYS_DB_ID,spec,QQ222_KEYS_FOREVER).run();
+ globalThis.__dcPartnerKeysCache222=null;
+}
+async function qq222MergedBots(env,force=false){
+ const db=await qq222LoadDbKeys(env,force);
+ const map=new Map();
+ for(const eb of qq222ListEnvBots(env)){
+  const ov=db.envOverrides?.[eb.botId]||null;
+  map.set(eb.botId,{
+   botId:eb.botId,
+   label:ov?.label??eb.label,
+   token:eb.token,
+   allowGroups:ov&&Object.hasOwn(ov,'allowGroups')?ov.allowGroups:eb.allowGroups,
+   allowPrivate:ov&&typeof ov.allowPrivate==='boolean'?ov.allowPrivate:eb.allowPrivate,
+   enabled:ov&&typeof ov.enabled==='boolean'?ov.enabled:eb.enabled,
+   source:'env',
+   hasOverride:Boolean(ov),
+   createdAt:null,
+   updatedAt:ov?.updatedAt||null
+  });
+ }
+ for(const [botId,kb] of Object.entries(db.keys||{})){
+  if(!kb||typeof kb!=='object')continue;
+  map.set(botId,{
+   botId,
+   label:String(kb.label||botId).slice(0,60),
+   token:String(kb.token||'').trim(),
+   allowGroups:Array.isArray(kb.allowGroups)&&kb.allowGroups.length?kb.allowGroups.map(String):null,
+   allowPrivate:kb.allowPrivate!==false,
+   enabled:kb.enabled!==false,
+   source:'admin',
+   hasOverride:false,
+   createdAt:Number(kb.createdAt)||null,
+   updatedAt:Number(kb.updatedAt)||null
+  });
+ }
+ return map;
+}
+export async function adminQQBotKeysList222(env){
+ const map=await qq222MergedBots(env,true);
+ const stats=qq222KeyStats();
+ const out=[];
+ for(const item of map.values()){
+  const st=stats.get(item.botId)||{calls:0,lastUsedAt:0};
+  out.push({
+   botId:item.botId,
+   label:item.label,
+   source:item.source,
+   hasOverride:item.hasOverride,
+   enabled:item.enabled,
+   hasToken:Boolean(item.token),
+   tokenMasked:qq222MaskToken(item.token),
+   allowGroups:item.allowGroups,
+   allowedGroupsCount:Array.isArray(item.allowGroups)?item.allowGroups.length:0,
+   allowPrivate:item.allowPrivate,
+   createdAt:item.createdAt,
+   updatedAt:item.updatedAt,
+   calls:st.calls,
+   lastUsedAt:st.lastUsedAt||null
+  });
+ }
+ out.sort((a,b)=>(a.source==='env'?-1:b.source==='env'?1:0)||((b.createdAt||0)-(a.createdAt||0))||a.botId.localeCompare(b.botId));
+ return out;
+}
+export async function adminQQBotKeyMutate222(env,body){
+ const action=String(body?.action||'').trim();
+ const botId=String(body?.botId||'').trim();
+ if(!/^[A-Za-z0-9_-]{1,64}$/.test(botId))throw Object.assign(Error('Bot ID 须为 1–64 位字母、数字、下划线或短横线'),{status:400});
+ const db=await qq222LoadDbKeys(env,true);
+ const merged=await qq222MergedBots(env,true);
+ const existing=merged.get(botId);
+
+ if(action==='reveal'){
+  if(!existing||!existing.token)throw Object.assign(Error('找不到该 API 密钥'),{status:404});
+  return {ok:true,botId,source:existing.source,label:existing.label,token:existing.token};
+ }
+ if(action==='create'){
+  if(existing)throw Object.assign(Error('该 Bot ID 已存在，请换一个标识名'),{status:409});
+  const token=qq222GenerateToken();
+  const now=Date.now();
+  const entry={
+   label:String(body?.label||botId).trim().slice(0,60)||botId,
+   token,
+   allowGroups:qq222ParseGroups(body?.allowGroups),
+   allowPrivate:body?.allowPrivate!==false,
+   enabled:body?.enabled!==false,
+   createdAt:now,
+   updatedAt:now
+  };
+  db.keys[botId]=entry;
+  await qq222SaveDbKeys(env,db);
+  return {ok:true,botId,token,label:entry.label,tokenMasked:qq222MaskToken(token)};
+ }
+ if(!existing)throw Object.assign(Error('找不到对应的 API 密钥'),{status:404});
+ if(action==='update'){
+  const label=String(body?.label??existing.label).trim().slice(0,60)||botId;
+  const allowGroups=Object.hasOwn(body||{},'allowGroups')?qq222ParseGroups(body.allowGroups):existing.allowGroups;
+  const allowPrivate=typeof body?.allowPrivate==='boolean'?body.allowPrivate:existing.allowPrivate;
+  const enabled=typeof body?.enabled==='boolean'?body.enabled:existing.enabled;
+  if(existing.source==='env'){
+   db.envOverrides[botId]={label,allowGroups,allowPrivate,enabled,updatedAt:Date.now()};
+  }else{
+   db.keys[botId]={...db.keys[botId],label,allowGroups,allowPrivate,enabled,updatedAt:Date.now()};
+  }
+  await qq222SaveDbKeys(env,db);
+  return {ok:true,botId,enabled,label,allowGroups,allowPrivate};
+ }
+ if(action==='rotate'){
+  if(existing.source==='env')throw Object.assign(Error('环境变量 Secret 密钥请通过 Cloudflare Secret 更新，或新建后台托管密钥替代'),{status:400});
+  const token=qq222GenerateToken();
+  db.keys[botId]={...db.keys[botId],token,updatedAt:Date.now()};
+  await qq222SaveDbKeys(env,db);
+  return {ok:true,botId,token,tokenMasked:qq222MaskToken(token)};
+ }
+ if(action==='delete'){
+  if(existing.source==='env'){
+   if(db.envOverrides[botId]){
+    delete db.envOverrides[botId];
+    await qq222SaveDbKeys(env,db);
+    return {ok:true,botId,resetOverride:true};
+   }
+   throw Object.assign(Error('环境变量 Secret 密钥无法直接删除，可点击「停用」即时禁用'),{status:400});
+  }
+  delete db.keys[botId];
+  await qq222SaveDbKeys(env,db);
+  return {ok:true,botId,deleted:true};
+ }
+ throw Object.assign(Error('无效的操作类型'),{status:400});
+}
+
+async function qq220Config(env,botId){
+ const map=await qq222MergedBots(env,false);
+ const item=map.get(botId);
+ if(!item||item.enabled===false||!item.token)return null;
+ return {botId,token:item.token,allowGroups:item.allowGroups,allowPrivate:item.allowPrivate!==false};
 }
 function qq220TokenOk(expected,provided){
  const a=String(expected||''),b=String(provided||'');
@@ -90,10 +301,11 @@ async function qq220PartnerEvent(request,env){
  try{body=await request.json();}catch{return json({error:'JSON 无效'},400,{'Cache-Control':'no-store'});}
  const botId=String(body?.botId??body?.bot_id??'').trim();
  if(!/^[A-Za-z0-9_-]{1,64}$/.test(botId))return json({error:'botId 无效'},400,{'Cache-Control':'no-store'});
- const cfg=qq220Config(env,botId);
- if(!cfg)return json({error:'合作方机器人未配置'},401,{'Cache-Control':'no-store'});
+ const cfg=await qq220Config(env,botId);
+ if(!cfg)return json({error:'合作方机器人未配置或已停用'},401,{'Cache-Control':'no-store'});
  const provided=String(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'').trim()||String(request.headers.get('X-Partner-Token')||'').trim();
  if(!qq220TokenOk(cfg.token,provided))return json({error:'合作方 token 无效'},401,{'Cache-Control':'no-store'});
+ qq222RecordKeyUse(botId);
  let built;
  try{built=qq220InternalEvent(body,botId);}catch(error){return json({error:error.message},error.status||400,{'Cache-Control':'no-store'});}
  const {event,group,groupId,userId,message,atMe}=built;
@@ -114,12 +326,14 @@ async function qq220PartnerEvent(request,env){
    .bind(await hash('partner:'+botId+':'+(group?groupId:userId)+':'+event.messageId),Date.now()+600000).run();
   if(!receipt.meta.changes)return json({reply:[],botId,cached:true},200,{'Cache-Control':'no-store'});
  }catch{}
- let result;
+ let result,cmdOk222=true;
  try{result=await qq132Command(env,event,command);}
  catch(error){
+  cmdOk222=false;
   result=error instanceof AppError?error.message:'暂时无法查询，请稍后再试。';
   console.warn('Partner command failed','bot=*'+botId.slice(-4),command.name,error instanceof AppError?error.code:'error');
  }
+ if(typeof recordQQBotTelemetry222==='function')recordQQBotTelemetry222('partner',command?.name,cmdOk222);
  if(result==null||result==='')return json({reply:[],botId},200,{'Cache-Control':'no-store'});
  if(typeof result==='object'&&result.__qq149Image&&result.spec){
   try{

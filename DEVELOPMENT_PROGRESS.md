@@ -1,3 +1,7 @@
+# 开发进度 v222
+
+2026-12-06。完成 v222 全量功能开发、验证与 Cloudflare + GitHub 双线部署（生产 Worker `10a0263b-e9fb-4129-9087-fba8c9a500a5`，三端 SHA-256 `9fbb87d179807227f0df08c3042a8df54ffbd5930386a1f70bae5ad8e0393f96`，无 D1 迁移）：(1) 乐曲成绩新增落雪同款 `FULL COMBO`（无/FC/AJ/AJC）与 `FULL CHAIN`（无/铂/金）双行筛选及智能翻页（每页条数切换/全部显示/输入页码自动跳转/长列表 `content-visibility: auto`）；(2) 合并工具箱「成长记录与战报」，成长曲线支持真实时间轴比例缩放与平移，每次历史同步均可独立生成 11 套游戏主题 1080px 高清战报海报；(3) 后台新增「实时流量」「QQ 机器人」「Cloudflare 监控」三大运维面板及「别名审计（乐曲 + 曲师/谱师/马甲）」实时 CRUD 管理；(4) 支持多管理员（`EXTRA_ADMIN_USERS`）、账号中心管理员快捷入口、公告 4 模发布名义（大肥鹅/管理员原名/Avatar 仓库/自定义上传头像）、后台导航重排（第 2 栏用户管理、实时房间右移）及 QQ 合作方机器人 API 密钥创建与管理（自动展示现有环境变量密钥并支持查/复/改/停/轮换/删，AES-GCM 加密存储）。
+
 # v221 修订 · QQ 拟合定数表补齐 WORLD'S END，支持 MAS+ULT+WE 混合
 
 2026-12-06。修复 QQ 机器人 `拟合ds` 对 WORLD'S END 的处理：此前 WE（difficulty 5）在无头渲染层被 0–4 难度过滤，`拟合ds we` 只返回用法，`拟合ds 15 we` 会静默退化为 MAS+ULT。现新增独立 WE 拟合定数表（国服 52 张 / 日服 71 张），支持 `拟合ds we`、`拟合ds we 15`、`拟合ds we 15.0-15.2`、`拟合ds we 站内/站外/混合`；并允许 `mas+ult+we` 混合查询，将 WE 行按拟合定数 0.1 分桶合并进现有定数表。实测 `拟合ds 15.0-16.0 mas+ult+we 日服` 共 240 张：MAS 173 / ULT 28 / WE 39，WE 39 张完整显示曲绘、WE 属性（如 狂☆5）与拟合定数值。同步清理 R2 旧图：`qqbot-constants/fitted-v221/` 1 个、`qqbot/` 12 个，避免命中旧表。已部署 `0a15bda3-4848-425f-861e-63dd174bd1d3`，三端 SHA-256 `89d64407c0dfdac9b3a4c9e4207f1e196758498ac98d6ace25a1e9ff4c0e78bd`，无 D1 迁移。回归 `tests/v209-qq-fitted-and-drift.mjs` + `tests/v221-*` 2/2。详见 `docs/validation/v221/qq-we-fitted-check.json`。

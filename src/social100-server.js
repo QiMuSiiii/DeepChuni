@@ -1,7 +1,29 @@
 // Account-backed discussions. Image bytes live only in the private R2 binding.
 const ANNOUNCEMENT_AUTHOR100='大肥鹅';
 const ANNOUNCEMENT_AVATAR100='avatar-blue-whale-reference';
-function socialAdmin100(user,env){return !!env.ADMIN_USER_ID&&!!env.ADMIN_USERNAME&&user?.id===env.ADMIN_USER_ID&&user?.username===env.ADMIN_USERNAME;}
+export function listBoundAdmins222(env){
+ const list=[];
+ if(env?.ADMIN_USER_ID&&env?.ADMIN_USERNAME){
+  list.push({id:String(env.ADMIN_USER_ID).trim(),username:String(env.ADMIN_USERNAME).trim().toLowerCase()});
+ }
+ const rawExtra=env?.EXTRA_ADMIN_USERS;
+ if(rawExtra){
+  try{
+   const parsed=typeof rawExtra==='string'?JSON.parse(rawExtra):rawExtra;
+   for(const item of (Array.isArray(parsed)?parsed:[])){
+    const id=String(item?.id||'').trim(),username=String(item?.username||'').trim().toLowerCase();
+    if(id&&username&&!list.some(x=>x.id===id))list.push({id,username});
+   }
+  }catch{}
+ }
+ return list;
+}
+export function isBoundAdmin222(user,env){
+ if(!user?.id||!user?.username)return false;
+ const uid=String(user.id).trim(),uname=String(user.username).trim().toLowerCase();
+ return listBoundAdmins222(env).some(a=>a.id===uid&&a.username===uname);
+}
+function socialAdmin100(user,env){return isBoundAdmin222(user,env);}
 async function socialUser100(request,env,required=false,adminRoute=false){
  let user=await session(request,env,false);
  if(adminRoute&&!socialAdmin100(user,env)&&env.ADMIN_TOKEN){
@@ -26,9 +48,23 @@ async function socialImageRows100(env,postId,commentId=null){return (await env.D
 function socialPostView100(row,user,liked=false,images=[]){
  const announcement=row.kind==='announcement';
  const pinned=announcement&&row.status==='pinned';
- const username=announcement?ANNOUNCEMENT_AUTHOR100:row.is_anonymous?wishAnonName(row.anon_avatar_id,row.anon_avatar_name):row.username;
- const avatar=!announcement&&row.is_anonymous?wishAvatar(row.anon_avatar_id):ANNOUNCEMENT_AVATAR100;
- return {id:row.id,kind:row.kind||'wish',title:row.title||'',status:announcement?'pending':(row.status||'pending'),pinned,username,avatar,content:row.content,isAnonymous:!announcement&&!!row.is_anonymous,isAdmin:!!row.is_admin,isPublic:!!row.is_public,mine:!!user&&row.user_id===user.id,createdAt:row.created_at,announcedAt:row.announced_at,likes:row.like_count||0,comments:row.comment_count||0,imageCount:row.image_count||0,liked:!!liked,images};
+ const customAnn=announcement&&Number(row.is_anonymous)===2;
+ const username=announcement?(customAnn?(row.anon_avatar_name||ANNOUNCEMENT_AUTHOR100):ANNOUNCEMENT_AUTHOR100):row.is_anonymous?wishAnonName(row.anon_avatar_id,row.anon_avatar_name):row.username;
+ const avatar=announcement?(customAnn?(row.anon_avatar_id||ANNOUNCEMENT_AVATAR100):ANNOUNCEMENT_AVATAR100):row.is_anonymous?wishAvatar(row.anon_avatar_id):ANNOUNCEMENT_AVATAR100;
+ return {id:row.id,kind:row.kind||'wish',title:row.title||'',status:announcement?'pending':(row.status||'pending'),pinned,username,avatar,customPersona:customAnn,content:row.content,isAnonymous:!announcement&&!!row.is_anonymous,isAdmin:!!row.is_admin,isPublic:!!row.is_public,mine:!!user&&row.user_id===user.id,createdAt:row.created_at,announcedAt:row.announced_at,likes:row.like_count||0,comments:row.comment_count||0,imageCount:row.image_count||0,liked:!!liked,images};
+}
+async function resolveAnnouncementPersona222(b,user,env){
+ const mode=String(b?.authorMode||'default').trim().toLowerCase();
+ if(mode==='default')return {flag:0,name:ANNOUNCEMENT_AUTHOR100,avatar:ANNOUNCEMENT_AVATAR100};
+ if(mode==='self'){
+  const selfName=String(user?.display_name||user?.username||ANNOUNCEMENT_AUTHOR100).trim().slice(0,32)||ANNOUNCEMENT_AUTHOR100;
+  const selfAvatar=user?.id?await wishUserAvatar(env,user.id):ANNOUNCEMENT_AVATAR100;
+  return {flag:2,name:selfName,avatar:selfAvatar||ANNOUNCEMENT_AVATAR100};
+ }
+ const name=String(b?.authorName||'').trim().replace(/[\p{Cc}]/gu,'').slice(0,32)||(user?.display_name||user?.username||ANNOUNCEMENT_AUTHOR100);
+ const rawAv=String(b?.authorAvatar||'').trim();
+ const validAv=/^ann-avatar:[a-f0-9-]{36}$/.test(rawAv)?rawAv:wishAvatar(rawAv);
+ return {flag:2,name,avatar:validAv||ANNOUNCEMENT_AVATAR100};
 }
 async function socialIdentity100(b,user,env,forcedAnonymous=false){const anonymous=forcedAnonymous||!!b.is_anonymous;return {...(anonymous?wishAnonymousIdentity96(b):{avatar:await wishUserAvatar(env,user.id),username:user.display_name||user.username}),anonymous,isAdmin:socialAdmin100(user,env)};}
 async function socialClaimImages100(env,user,ids,token){
@@ -47,11 +83,12 @@ function socialNoticeSQL100(env,{recipient,actor,postId,commentId=null,commentKe
 async function socialWritePost100(request,env,user,b,announcement=false,ctx=null){
  const ids=socialImageIds100(b.imageIds),content=socialText100(b.content,announcement?10000:2000,ids),title=announcement?socialText100(b.title,100):'';
  const identity=await socialIdentity100(b,user,env),key=crypto.randomUUID(),published=announcement?b.published!==false:!!b.is_public;
+ const annPersona=announcement?await resolveAnnouncementPersona222(b,user,env):null;
  const wantPin=announcement&&published&&!!b.pinned;
  await wishRate(request,env,announcement?'announcement':'post',user.id,10);await socialClaimImages100(env,user,ids,key);
  const ops=[];
  if(wantPin)ops.push(env.DB.prepare("UPDATE feedbacks SET status='pending' WHERE kind='announcement' AND status='pinned'"));
- ops.push(env.DB.prepare('INSERT INTO feedbacks(user_id,username,content,is_public,is_anonymous,anon_avatar_id,anon_avatar_name,created_at,client_ip,kind,title,announced_at,is_admin,submission_key,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(user.id,user.display_name||user.username,content,published?1:0,identity.anonymous?1:0,identity.avatar,identity.username,new Date().toISOString(),request.headers.get('CF-Connecting-IP')||'',announcement?'announcement':'wish',title,announcement&&published?Date.now():null,identity.isAdmin?1:0,key,wantPin?'pinned':'pending'));
+ ops.push(env.DB.prepare('INSERT INTO feedbacks(user_id,username,content,is_public,is_anonymous,anon_avatar_id,anon_avatar_name,created_at,client_ip,kind,title,announced_at,is_admin,submission_key,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(user.id,user.display_name||user.username,content,published?1:0,announcement?annPersona.flag:(identity.anonymous?1:0),announcement?annPersona.avatar:identity.avatar,announcement?annPersona.name:identity.username,new Date().toISOString(),request.headers.get('CF-Connecting-IP')||'',announcement?'announcement':'wish',title,announcement&&published?Date.now():null,identity.isAdmin?1:0,key,wantPin?'pinned':'pending'));
  ops.push(socialAttach100(env,user,key));
  try{await env.DB.batch(ops);}catch(error){await socialReleaseImages100(env,key).catch(()=>{});throw error;}
  if(announcement)invalidateAnnouncementRevision142(request,env,ctx);
@@ -61,7 +98,7 @@ async function socialWriteComment100(request,env,user,post,b,forcedAnonymous=fal
  const ids=socialImageIds100(b.imageIds),content=socialText100(b.content,500,ids),identity=await socialIdentity100(b,user,env,forcedAnonymous),key=crypto.randomUUID();
  let parent=null;if(b.replyTo!=null){parent=await env.DB.prepare('SELECT id,user_id,username FROM feedback_comments WHERE id=? AND feedback_id=?').bind(socialId100(b.replyTo),post.id).first();if(!parent)throw new AppError('被回复的评论已不存在',404);}
  await wishRate(request,env,'comment',user.id,20);await socialClaimImages100(env,user,ids,key);
- const recipients=new Set([post.user_id,parent?.user_id,...(!post.is_public?[env.ADMIN_USER_ID]:[])]);recipients.delete(user.id);recipients.delete(null);recipients.delete(undefined);
+ const recipients=new Set([post.user_id,parent?.user_id,...(!post.is_public?listBoundAdmins222(env).map(a=>a.id):[])]);recipients.delete(user.id);recipients.delete(null);recipients.delete(undefined);
  const ops=[env.DB.prepare('INSERT INTO feedback_comments(feedback_id,user_id,username,avatar_id,content,created_at,reply_to,reply_name,is_admin,is_anonymous,submission_key) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(post.id,user.id,identity.username,identity.avatar,content,new Date().toISOString(),parent?.id||null,parent?.username||null,identity.isAdmin?1:0,identity.anonymous?1:0,key),socialAttach100(env,user,key,post.id,true)];
  for(const recipient of recipients)ops.push(socialNoticeSQL100(env,{recipient,actor:identity,postId:post.id,commentKey:key,eventKey:'comment:'+key+':'+recipient,type:parent&&recipient===parent.user_id?'reply':'comment'}));
  try{await env.DB.batch(ops);}catch(error){await socialReleaseImages100(env,key).catch(()=>{});throw error;}
@@ -184,7 +221,7 @@ function socialPublicAnnouncementsList179(env){
  let entry=publicAnnouncementsCache179.get(db);
  if(entry&&entry.expires>Date.now())return entry.promise;
  entry={expires:Infinity,promise:null};
- entry.promise=db.prepare(`SELECT f.id,f.title,f.user_id,f.created_at,f.announced_at,CASE WHEN f.status='pinned' THEN 1 ELSE 0 END AS is_pinned FROM feedbacks f WHERE ${PUBLIC_ANNOUNCEMENTS100} ORDER BY CASE WHEN f.status='pinned' THEN 0 ELSE 1 END,COALESCE(f.announced_at,0) DESC,f.id DESC`)
+ entry.promise=db.prepare(`SELECT f.id,f.title,f.user_id,f.is_anonymous,f.anon_avatar_id,f.anon_avatar_name,f.created_at,f.announced_at,CASE WHEN f.status='pinned' THEN 1 ELSE 0 END AS is_pinned FROM feedbacks f WHERE ${PUBLIC_ANNOUNCEMENTS100} ORDER BY CASE WHEN f.status='pinned' THEN 0 ELSE 1 END,COALESCE(f.announced_at,0) DESC,f.id DESC`)
   .all()
   .then(({results})=>{
    entry.expires=Date.now()+ANNOUNCEMENT_LIST_TTL_MS179;
@@ -264,7 +301,8 @@ async function socialAnnouncementSummaries100(env,user,url){
  const feedbacks=rows.map(row=>{
   const ts=Number(row.announced_at||1);
   const unread=!!user&&String(row.user_id||'')!==String(user.id)&&ts>beforeAt&&!(readMap.has(Number(row.id))&&readMap.get(Number(row.id))>=ts);
-  return {id:row.id,title:row.title,username:ANNOUNCEMENT_AUTHOR100,avatar:ANNOUNCEMENT_AVATAR100,
+  const customAnn=Number(row.is_anonymous)===2;
+  return {id:row.id,title:row.title,username:customAnn?(row.anon_avatar_name||ANNOUNCEMENT_AUTHOR100):ANNOUNCEMENT_AUTHOR100,avatar:customAnn?(row.anon_avatar_id||ANNOUNCEMENT_AVATAR100):ANNOUNCEMENT_AVATAR100,
    createdAt:row.created_at,announcedAt:row.announced_at,pinned:!!row.is_pinned,unread};
  });
  return {feedbacks,total,page,pages,canInteract:!!user};
@@ -348,6 +386,13 @@ export async function socialAPI100(request,env,url,ctx){
    ?await socialAnnouncementSummaries100(env,user,url)
    :await socialBoard100(env,user,url,'announcement'));
  }
+ const annAvatarMatch=/^\/api\/announcements\/avatar\/([a-f0-9-]{36})$/.exec(path);
+ if(annAvatarMatch&&method==='GET'){
+  if(!env.SOCIAL_IMAGES)return new Response('Not found',{status:404});
+  const obj=await env.SOCIAL_IMAGES.get('public-assets/ann-avatar/'+annAvatarMatch[1]);
+  if(!obj)return new Response('Not found',{status:404});
+  return new Response(obj.body,{headers:{...security,'Content-Type':obj.httpMetadata?.contentType||'image/webp','Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff'}});
+ }
  const readAnnouncement=/^\/api\/announcements\/([1-9]\d{0,12})\/read$/.exec(path);
  if(readAnnouncement&&method==='POST'){const user=await socialUser100(request,env,true),post=await socialPost100(env,readAnnouncement[1],user);if(post.kind!=='announcement'||!post.is_public)throw new AppError('公告不存在',404);await env.DB.prepare('INSERT INTO announcement_reads100(user_id,post_id,announced_at) VALUES(?,?,?) ON CONFLICT(user_id,post_id) DO UPDATE SET announced_at=excluded.announced_at').bind(user.id,post.id,post.announced_at||0).run();return json({success:true});}
  const commentLike=/^\/api\/feedbacks\/([1-9]\d{0,12})\/comments\/([1-9]\d{0,12})\/like$/.exec(path);
@@ -376,6 +421,18 @@ export async function socialAPI100(request,env,url,ctx){
 export async function socialAdminAPI100(request,env,ctx=null){
  const url=new URL(request.url),path=url.pathname,method=request.method,prefix='/api/admin/console/social';if(!path.startsWith(prefix))return null;
  const user=await socialUser100(request,env,true,true);if(!socialAdmin100(user,env))throw new AppError('需要管理员权限',403);
+ if(path===prefix+'/me'&&method==='GET'){
+  const av=user?.id?await wishUserAvatar(env,user.id):ANNOUNCEMENT_AVATAR100;
+  return json({id:user.id,username:user.username,displayName:user.display_name||user.username,avatar:av||ANNOUNCEMENT_AVATAR100});
+ }
+ if(path===prefix+'/avatar'&&method==='POST'){
+  if(!env.SOCIAL_IMAGES)throw new AppError('图片存储暂未就绪，请稍后重试',503);
+  const b=await body(request,900000);
+  const img=socialBinaryImage100(b.data,b.mime,512*1024);
+  const id=crypto.randomUUID();
+  await env.SOCIAL_IMAGES.put('public-assets/ann-avatar/'+id,img.data,{httpMetadata:{contentType:img.mime}});
+  return json({ok:true,avatarId:'ann-avatar:'+id,url:'/api/announcements/avatar/'+id},201);
+ }
  if(path===prefix+'/posts'&&method==='GET'){const kind=url.searchParams.get('kind')==='announcement'?'announcement':'wish';return json(await socialBoard100(env,user,url,kind,true));}
  if(path===prefix+'/announcements'&&method==='POST')return json(await socialWritePost100(request,env,user,await body(request),true,ctx),201);
  if(path===prefix+'/storage'&&method==='GET'){const usage=await env.DB.prepare('SELECT bytes,images FROM social_image_usage100 WHERE id=1').first();return json({...usage,configured:!!env.SOCIAL_IMAGES,limit:Number(env.SOCIAL_IMAGE_STORAGE_LIMIT_BYTES)||5*1024**3});}
@@ -409,9 +466,11 @@ export async function socialAdminAPI100(request,env,ctx=null){
   if(keep.some(id=>!oldImages.some(i=>i.id===id))||keep.length+ids.length>9)throw new AppError('每条公告最多9张有效图片');
   const content=socialText100(b.content??post.content,10000,[...keep,...ids]),title=socialText100(b.title??post.title,100),pub=b.published==null?!!post.is_public:!!b.published,key=crypto.randomUUID();await socialClaimImages100(env,user,ids,key);
   const nextPinned=pub?(b.pinned==null?post.status==='pinned':!!b.pinned):false;
+  const hasPersonaPatch=b.authorMode!=null||b.authorName!=null||b.authorAvatar!=null;
+  const nextPersona=hasPersonaPatch?await resolveAnnouncementPersona222(b,user,env):{flag:Number(post.is_anonymous)||0,name:post.anon_avatar_name,avatar:post.anon_avatar_id};
   const remove=oldImages.filter(i=>!keep.includes(i.id)),ops=[];
   if(nextPinned)ops.push(env.DB.prepare("UPDATE feedbacks SET status='pending' WHERE kind='announcement' AND status='pinned' AND id<>?").bind(post.id));
-  ops.push(env.DB.prepare("UPDATE feedbacks SET content=?,title=?,is_public=?,announced_at=?,status=? WHERE id=? AND kind='announcement'").bind(content,title,pub?1:0,pub&&!post.is_public?Date.now():post.announced_at,nextPinned?'pinned':'pending',post.id));
+  ops.push(env.DB.prepare("UPDATE feedbacks SET content=?,title=?,is_public=?,announced_at=?,status=?,is_anonymous=?,anon_avatar_id=?,anon_avatar_name=? WHERE id=? AND kind='announcement'").bind(content,title,pub?1:0,pub&&!post.is_public?Date.now():post.announced_at,nextPinned?'pinned':'pending',nextPersona.flag,nextPersona.avatar,nextPersona.name,post.id));
   if(ids.length)ops.push(env.DB.prepare('UPDATE social_images100 SET feedback_id=?,claim_token=NULL,claimed_at=NULL WHERE claim_token=? AND owner_id=? AND feedback_id IS NULL').bind(post.id,key,user.id));
   if(remove.length)ops.push(env.DB.prepare('DELETE FROM social_images100 WHERE feedback_id=? AND comment_id IS NULL AND id IN ('+remove.map(()=>'?').join(',')+')').bind(post.id,...remove.map(i=>i.id)));
   try{await env.DB.batch(ops);}catch(error){await socialReleaseImages100(env,key).catch(()=>{});throw error;}invalidateAnnouncementRevision142(request,env,ctx);await socialCleanup100(env).catch(()=>{});return json({success:true,id:post.id,pinned:nextPinned});

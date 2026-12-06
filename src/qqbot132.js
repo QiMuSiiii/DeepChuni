@@ -594,9 +594,10 @@ async function qq132Handle(env,event,command,botCreds=null,ctx=null){
   db.prepare('DELETE FROM qq_bot_receipts132 WHERE expires_at<?').bind(now),
   db.prepare('DELETE FROM qq_bot_challenges132 WHERE expires_at<?').bind(now)
  ]).catch(()=>{});
- let message;
+ let message,cmdOk222=true;
  try{message=await qq132Command(env,event,command,ctx);}
- catch(error){message=error instanceof AppError?error.message:'暂时无法查询，请稍后再试。';}
+ catch(error){cmdOk222=false;message=error instanceof AppError?error.message:'暂时无法查询，请稍后再试。';}
+ if(typeof recordQQBotTelemetry222==='function')recordQQBotTelemetry222('official',command?.name,cmdOk222);
  if(message==null||message==='')return;
  const route='/v2/'+(event.group?'groups/':'users/')+encodeURIComponent(event.recipient)+'/messages';
  const token=await qq132AccessToken(env,creds);
@@ -1163,24 +1164,35 @@ code.qb-confirm{display:block;margin:0 0 12px;padding:12px 16px;border-radius:10
 
 const qq132Norm=value=>typeof searchNorm173==='function'?searchNorm173(value):String(value??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'');
 let songAliasesCache132;
-function songAliases132(){
- if(songAliasesCache132?.expires>Date.now())return songAliasesCache132.data;
- const data=(async()=>{
-  let live=[];
-  try{
-   const res=await upstream('chunithm/alias/list',{},'读取别名');
-   if(Array.isArray(res.aliases))live=res.aliases;
-  }catch{}
-  const result=new Map();
-  for(const row of [...BUILTIN_ALIASES.aliases,...live]){
-   const id=String(row.id||row.song_id),names=row.aliases||row.alias;
-   if(!Array.isArray(names))continue;
-   result.set(id,[...new Set([...(result.get(id)||[]),...names])]);
-  }
-  return result;
- })();
- songAliasesCache132={expires:Date.now()+1800000,data};
- return data;
+async function songAliases132(env=null){
+ if(!songAliasesCache132||songAliasesCache132.expires<=Date.now()){
+  const data=(async()=>{
+   let live=[];
+   try{
+    const res=await upstream('chunithm/alias/list',{},'读取别名');
+    if(Array.isArray(res.aliases))live=res.aliases;
+   }catch{}
+   const result=new Map();
+   for(const row of [...BUILTIN_ALIASES.aliases,...live]){
+    const id=String(row.id||row.song_id),names=row.aliases||row.alias;
+    if(!Array.isArray(names))continue;
+    result.set(id,[...new Set([...(result.get(id)||[]),...names])]);
+   }
+   return result;
+  })();
+  songAliasesCache132={expires:Date.now()+1800000,data,effRev:'',effMap:null};
+ }
+ const base=await songAliasesCache132.data;
+ if(!env||typeof loadAliasOverrides222!=='function'||typeof applySongAliasOverrides222!=='function')return base;
+ const ov=await loadAliasOverrides222(env);
+ if(!ov?.songs||!Object.keys(ov.songs).length)return base;
+ if(songAliasesCache132.effRev===ov.rev&&songAliasesCache132.effMap)return songAliasesCache132.effMap;
+ const merged=new Map();
+ for(const [k,v] of base)merged.set(k,[...v]);
+ applySongAliasOverrides222(merged,ov.songs);
+ songAliasesCache132.effRev=ov.rev;
+ songAliasesCache132.effMap=merged;
+ return merged;
 }
 function qq132Search(songs,search,index){
  const raw=String(search??'').trim();
@@ -2722,7 +2734,7 @@ async function qq169HandleGameCommand(env,event,{name,input}){
   const rawGuess=String(input||'').trim();
   if(!rawGuess)return '用法：发「猜 曲名/别名/拼音」（开字母支持「猜 1 曲名」）。';
   const catalog=await queryCatalogFor(state.region,state.version,env);
-  const index=await songAliases132();
+  const index=await songAliases132(env);
   const allowDeleted=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(state.region).includeDeleted:state.region==='jp_all';
   const allSongs=(catalog.songs||[]).filter(s=>!s.disabled&&(allowDeleted||!s.deleted));
 
@@ -2869,11 +2881,11 @@ async function qq197HandleGroupConfig(env,event,input){
   ].join('\n');
  }
  let allowed=event.memberRole==='owner'||event.memberRole==='admin';
- if(!allowed&&env?.ADMIN_USER_ID&&env?.DB){
+ if(!allowed&&env?.DB&&typeof listBoundAdmins222==='function'&&listBoundAdmins222(env).length){
   try{
    const ids=await qq132Identities(event);
    const linked=await qq154LookupLink(env.DB,ids);
-   if(linked&&String(linked.user_id)===String(env.ADMIN_USER_ID))allowed=true;
+   if(linked&&listBoundAdmins222(env).some(a=>a.id===String(linked.user_id)))allowed=true;
   }catch{}
  }
  if(!allowed){
@@ -3038,7 +3050,7 @@ async function qq199HandleGroupSong(env,event,input){
  const opts=qq132Options(input);
  const region=opts.region||'cn',version=opts.version||(region==='jp'?25000:24527);
  const catalog=await queryCatalogFor(region,version,env);
- const index=await songAliases132();
+ const index=await songAliases132(env);
  const rawPos=(opts.positional||[]).join(' ').trim();
  const diffInfo=opts.difficulty==null?qq132Difficulty(rawPos||input):null;
  const qText=(diffInfo?.rest||rawPos||'').trim();
@@ -3450,7 +3462,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const diffSet=difficulties?new Set(difficulties):null;
  const levelScope=charts.filter(chart=>(!level||chart.level===level)&&(!diffSet||diffSet.has(chart.level_index)));
  if(publicSong||name==='score'){
-  const index=arg?await songAliases132():new Map();
+  const index=arg?await songAliases132(env):new Map();
   let found=qq132Search(songs,arg,index), lookupSpec=imageSpec;
   if(publicSong&&arg&&!options.region&&region==='cn'&&!qq132ExactMatch(found[0],arg,index)){
    const jpVersion=options.version||25000;

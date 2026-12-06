@@ -239,46 +239,58 @@ async function qq149Render(env,spec){
  const file=env.SOCIAL_IMAGES?qq150ConstantFile(spec):null;
  const object=file?await env.SOCIAL_IMAGES.head(qq150ConstantKey(file)):null;
  if(object&&object.size>0&&object.size<=qq150MaxImageBytes){
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0);
   return {constantFile:file,contentType:'image/jpeg',label:spec.weOnly?"WORLD'S END · 拟合定数表":(spec.fittedMode?('LV '+spec.level+' · 拟合定数表'):('LV '+spec.level+' · 定数表')),total:Number(object.customMetadata?.total)||null};
  }
  const helpFile=env.SOCIAL_IMAGES?qq152HelpFile(spec):null;
  const helpObj=helpFile?await env.SOCIAL_IMAGES.head(QQ152_HELP_PREFIX+helpFile):null;
  if(helpObj&&helpObj.size>0&&helpObj.size<=qq150MaxImageBytes){
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0);
   return {helpFile,contentType:'image/jpeg',label:'大肥鹅完整指令一图流',total:1};
  }
  const versionFile=env.SOCIAL_IMAGES?qq153VersionFile(spec):null;
  const versionObj=versionFile?await env.SOCIAL_IMAGES.head(qq153VersionKey(versionFile)):null;
  if(versionObj&&versionObj.size>0&&versionObj.size<=qq150MaxImageBytes){
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0);
   return {versionFile,contentType:'image/jpeg',label:(spec.songVersionName||'')+' 曲目一览',total:Number(versionObj.customMetadata?.total)||null};
  }
+ if(typeof recordBrowserRenderTelemetry222==='function'&&(file||helpFile||versionFile))recordBrowserRenderTelemetry222('r2_miss',0);
 const qq149DecodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  if(env.QQ_BOT_TEST_RENDER==='1')return {bytes:qq149DecodeBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
  if(!env.BROWSER)throw new AppError('图片渲染暂不可用');
  const token=await qq149Sign(env,{...spec,exp:Date.now()+300000});
- return await qq199WithBrowserSession(env,async browser=>{
-  let ctxObj=null,page=null;
-  try{
-   if(typeof browser.createBrowserContext==='function'){
-    ctxObj=await browser.createBrowserContext();
-    page=await ctxObj.newPage();
-   }else if(typeof browser.createIncognitoBrowserContext==='function'){
-    ctxObj=await browser.createIncognitoBrowserContext();
-    page=await ctxObj.newPage();
-   }else{
-    page=await browser.newPage();
+ const renderT0=Date.now();
+ try{
+  const out=await qq199WithBrowserSession(env,async browser=>{
+   let ctxObj=null,page=null;
+   try{
+    if(typeof browser.createBrowserContext==='function'){
+     ctxObj=await browser.createBrowserContext();
+     page=await ctxObj.newPage();
+    }else if(typeof browser.createIncognitoBrowserContext==='function'){
+     ctxObj=await browser.createIncognitoBrowserContext();
+     page=await ctxObj.newPage();
+    }else{
+     page=await browser.newPage();
+    }
+    await page.goto(qq132Origin(env)+'/qq-bot/render',{waitUntil:'domcontentloaded',timeout:18000});
+    await page.waitForFunction(()=>typeof qq150BrowserRender==='function',{timeout:10000});
+    const result=await page.evaluate((token,maxBytes)=>qq150BrowserRender({token,maxBytes}),token,qq150MaxImageBytes);
+    const {base64,...meta}=result;
+    const bytes=qq149DecodeBase64(base64);
+    if(!bytes.length||bytes.length>qq150MaxImageBytes)throw new AppError('完整长图编码失败');
+    return {...meta,bytes,constantFile:file,helpFile,versionFile};
+   }finally{
+    if(page)await page.close().catch(()=>{});
+    if(ctxObj)await ctxObj.close().catch(()=>{});
    }
-   await page.goto(qq132Origin(env)+'/qq-bot/render',{waitUntil:'domcontentloaded',timeout:18000});
-   await page.waitForFunction(()=>typeof qq150BrowserRender==='function',{timeout:10000});
-   const result=await page.evaluate((token,maxBytes)=>qq150BrowserRender({token,maxBytes}),token,qq150MaxImageBytes);
-   const {base64,...meta}=result;
-   const bytes=qq149DecodeBase64(base64);
-   if(!bytes.length||bytes.length>qq150MaxImageBytes)throw new AppError('完整长图编码失败');
-   return {...meta,bytes,constantFile:file,helpFile,versionFile};
-  }finally{
-   if(page)await page.close().catch(()=>{});
-   if(ctxObj)await ctxObj.close().catch(()=>{});
-  }
- });
+  });
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Date.now()-renderT0);
+  return out;
+ }catch(err){
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('fail',Date.now()-renderT0);
+  throw err;
+ }
 }
 
 async function qq149Api(env,stage,path,body,tokenRef){

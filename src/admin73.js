@@ -81,7 +81,7 @@ function adminCacheTtl166(path){
  if(path.startsWith('/api/admin/console/overview')||path.startsWith('/api/admin/users')||path.startsWith('/api/admin/samples')||path.startsWith('/api/admin/console/anonymous')||path.startsWith('/api/admin/console/leaderboard'))return 25000;
  return 0;
 }
-function stopRoomsTimer194(){if(state.roomTimer){clearTimeout(state.roomTimer);state.roomTimer=null;}}
+function stopRoomsTimer194(){if(state.roomTimer){clearTimeout(state.roomTimer);state.roomTimer=null;}if(typeof stopOpsTimers222==='function')stopOpsTimers222();}
 function updateNavRoomsBadge194(total){
  const el=$('#navRoomsBadge194');
  if(!el)return;
@@ -108,8 +108,8 @@ async function api(path,method='GET',data,opts={}){
  }
  return result;
 }
-async function signedIn(){const [r,ov]=await Promise.all([api('/api/admin/console/session'),api('/api/admin/console/overview').catch(()=>null)]);if(!r.authenticated)throw Error('管理会话未保存，请允许本站Cookie');$('#loginPanel').hidden=true;$('#console').hidden=false;$('#logout').hidden=false;await view('overview',ov);}
-function table(head,rows){return '<div class="table-scroll"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
+async function signedIn(){const [r,ov]=await Promise.all([api('/api/admin/console/session'),api('/api/admin/console/overview').catch(()=>null)]);if(!r.authenticated)throw Error('管理会话未保存，请允许本站Cookie');state.adminSession=r;$('#loginPanel').hidden=true;$('#console').hidden=false;$('#logout').hidden=false;const rawHash=String(location.hash||'').replace(/^#/,'').trim();const validViews=['overview','users','leaderboard','samples','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit'];const initView=validViews.includes(rawHash)?rawHash:'overview';await view(initView,initView==='overview'?ov:null);}
+function table(head,rows,ariaLabel='数据表格'){return '<div class="table-scroll" tabindex="0" role="region" aria-label="'+esc(ariaLabel)+'"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
 function pages(page,size,total,kind){const last=Math.max(1,Math.ceil(total/size));return '<div class="pagination"><span>共 '+total+' 条 · 第 '+page+' / '+last+' 页</span><div><button data-page="'+kind+'" data-n="'+(page-1)+'" '+(page<=1?'disabled':'')+'>上一页</button><button data-page="'+kind+'" data-n="'+(page+1)+'" '+(page>=last?'disabled':'')+'>下一页</button></div></div>';}
 
 function buildUsersQuery115(override={}){
@@ -146,9 +146,10 @@ function activeAdvFilterCount115(){
 }
 
 async function view(name,prefetchedOverview=null,forceFresh=false){
- if(name!=='rooms')stopRoomsTimer194();
+ if(name!=='rooms'&&state.roomTimer){clearTimeout(state.roomTimer);state.roomTimer=null;}
+ if(name!=='traffic'&&typeof stopOpsTimers222==='function')stopOpsTimers222();
  state.view=name;
- const titles={overview:'站点概览',rooms:'联机实时房间',users:'用户管理',leaderboard:'榜单与匿名',samples:'群体样本',feedback:'许愿箱',announcements:'公告管理',audit:'操作记录'};
+ const titles={overview:'站点概览',rooms:'联机实时房间',traffic:'实时流量监控',qqbot:'QQ 机器人控制台',cloudflare:'Cloudflare 网络与边缘监控',aliases:'乐曲与曲师/谱师/马甲别名审计',users:'用户管理',leaderboard:'榜单与匿名',samples:'群体样本',feedback:'许愿箱',announcements:'公告管理',audit:'操作记录'};
  $('#sectionTitle').textContent=titles[name]||'站点管理';
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
  status('');
@@ -165,7 +166,6 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
    updateNavRoomsBadge194(mpSum.totalRooms);
    const cards=[
     ['users','注册用户','24h 活跃 '+Number(st.visited_today||0)+' 人 · 7日 '+Number(st.visited_7d||0)+' 人',''],
-    ['mp_rooms_total','实时联机房间',`公开 ${Number(mpSum.publicRooms||0)} · 私密 ${Number(mpSum.privateRooms||0)} ｜ ${Number(mpSum.totalPlayers||0)} 人（在线 ${Number(mpSum.onlinePlayers||0)}）· 对局中 ${Number(mpSum.playingRooms||0)}`,'accent-emerald','jump_rooms'],
     ['total_visits','累计访问次数','全站用户累计访问计数','accent-cyan'],
     ['sources','绑定数据源','落雪 '+Number(st.lxns_users||0)+' · 水鱼 '+Number(st.fish_users||0)+' · JSON '+Number(st.json_users||0),'accent-emerald'],
     ['anonymous_users','榜单匿名用户','不参与排名 '+Number(st.opted_out_users||0)+' 人 · 隐藏等级 '+Number(st.hide_level_users||0)+' 人','accent-violet','jump_anon'],
@@ -173,7 +173,8 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
     ['unjoinable_samples','无法加入样本','未绑定/不完整/非国服街机','accent-amber'],
     ['withdrawn_samples','已撤回样本','主动撤回统计的玩家','accent-amber'],
     ['feedbacks','心愿留言','玩家评论 '+Number(st.feedback_comments||0)+' 条','accent-rose'],
-    ['announcements','站内公告','新注册用户默认未读红点提醒','']
+    ['announcements','站内公告','新注册用户默认未读红点提醒',''],
+    ['mp_rooms_total','实时联机房间',`公开 ${Number(mpSum.publicRooms||0)} · 私密 ${Number(mpSum.privateRooms||0)} ｜ ${Number(mpSum.totalPlayers||0)} 人（在线 ${Number(mpSum.onlinePlayers||0)}）· 对局中 ${Number(mpSum.playingRooms||0)}`,'accent-emerald','jump_rooms']
    ];
    const boardSummary=[
     ['rainbow','虹底',st.rainbow_users||0],
@@ -188,16 +189,20 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
      +'</section>'
     :'';
    const auditHTML=`<div id="adminHealthAuditMount" class="health-audit-box"><b>运行与存储自检</b> · <span class="muted">正在异步检测…</span></div>`;
-   $('#content').innerHTML='<div class="stats-grid">'+cards.map(([k,label,sub,accent,cta])=>'<article class="stat '+accent+'"><span>'+esc(label)+'</span><b>'+Number(st[k]||0).toLocaleString()+'</b>'+(sub?'<small class="stat-sub107">'+esc(sub)+'</small>':'')+(cta==='jump_anon'?'<button type="button" class="stat-cta115" data-jump-anon>查看匿名用户 →</button>':cta==='jump_rooms'?'<button type="button" class="stat-cta115" data-view="rooms">查看实时房间 →</button>':'')+'</article>').join('')+'</div>'+mpPreviewHtml+'<div class="two-columns"><section class="panel"><h3>运行信息与快捷入口</h3><dl class="info-list"><dt>正式站</dt><dd><a href="https://deepchuni.xyz" target="_blank" rel="noopener">deepchuni.xyz ↗</a></dd><dt>系统版本</dt><dd>'+esc(d.version)+'</dd><dt>数据库</dt><dd>'+esc(d.database)+'</dd><dt>权限</dt><dd>站点管理员</dd></dl><div class="overview-boards115">'+boardSummary+'</div><div class="action-strip"><button data-view="rooms" class="primary">实时房间监控</button><button data-view="users">用户多维查询</button><button data-view="leaderboard">榜单与匿名透视</button><button data-refresh>刷新数据</button></div>'+auditHTML+'</section><section class="panel"><h3>数据备份</h3><p class="note">备份包含完整用户数据和配套加密密钥。请仅保存至私有位置。</p><a class="button primary" href="/api/admin/export">下载完整备份 ZIP</a><p class="note">ZIP 包含数据库 SQL、原密钥和图片关联信息。R2 图片需单独备份，恢复说明随包提供。</p></section></div>';
+   $('#content').innerHTML='<div class="stats-grid">'+cards.map(([k,label,sub,accent,cta])=>'<article class="stat '+accent+'"><span>'+esc(label)+'</span><b>'+Number(st[k]||0).toLocaleString()+'</b>'+(sub?'<small class="stat-sub107">'+esc(sub)+'</small>':'')+(cta==='jump_anon'?'<button type="button" class="stat-cta115" data-jump-anon>查看匿名用户 →</button>':cta==='jump_rooms'?'<button type="button" class="stat-cta115" data-view="rooms">查看实时房间 →</button>':'')+'</article>').join('')+'</div>'+mpPreviewHtml+'<div class="two-columns"><section class="panel"><h3>运行信息与快捷入口</h3><dl class="info-list"><dt>正式站</dt><dd><a href="https://deepchuni.xyz" target="_blank" rel="noopener">deepchuni.xyz ↗</a></dd><dt>系统版本</dt><dd>'+esc(d.version)+'</dd><dt>数据库</dt><dd>'+esc(d.database)+'</dd><dt>权限</dt><dd>站点管理员</dd></dl><div class="overview-boards115">'+boardSummary+'</div><div class="action-strip"><button data-view="traffic" class="primary">实时流量监控</button><button data-view="qqbot">QQ 机器人</button><button data-view="cloudflare">Cloudflare 监控</button><button data-view="aliases">别名审计</button><button data-view="rooms">实时房间</button><button data-view="users">用户查询</button><button data-refresh>刷新数据</button></div>'+auditHTML+'</section><section class="panel"><h3>数据备份</h3><p class="note">备份包含完整用户数据和配套加密密钥。请仅保存至私有位置。</p><a class="button primary" href="/api/admin/export">下载完整备份 ZIP</a><p class="note">ZIP 包含数据库 SQL、原密钥和图片关联信息。R2 图片需单独备份，恢复说明随包提供。</p></section></div>';
    api('/api/admin/console/health-audit','GET',null,{fresh:forceFresh}).then(ha=>{
     const box=$('#adminHealthAuditMount');if(!box||ticket!==state.request||state.view!=='overview')return;
-    box.innerHTML=`<b>运行与存储自检</b> · R2 待清理 <strong>${ha.pendingR2Cleanup}</strong> 条（${(ha.pendingR2Bytes/1024).toFixed(1)} KB） · 不合资格样本 <strong>${ha.ineligibleSamples}</strong> 份 · 低于 950k 谱面 <strong>${ha.belowFloorCharts||0}</strong> 条 · 缺摘要数据源 <strong>${ha.missingSummaryMeta}</strong> 份 · 卡住续期 <strong>${ha.stuckRefreshes}</strong> 个<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="runHealthRepair" class="primary">一键排空 R2 清理并修复异常</button><button type="button" id="runBackfillSamples">全量重建本站样本池</button></div>`;
+    box.innerHTML=`<b>运行与存储自检</b> · R2 待清理 <strong>${ha.pendingR2Cleanup}</strong> 条（${(ha.pendingR2Bytes/1024).toFixed(1)} KB） · 不合资格样本 <strong>${ha.ineligibleSamples}</strong> 份 · 低于 950k 谱面 <strong>${ha.belowFloorCharts||0}</strong> 条 · 缺摘要数据源 <strong>${ha.missingSummaryMeta}</strong> 份 · 卡住续期 <strong>${ha.stuckRefreshes}</strong> 个<div class="action-strip"><button type="button" id="runHealthRepair" class="primary">一键排空 R2 清理并修复异常</button><button type="button" id="runBackfillSamples">全量重建本站样本池</button></div>`;
     if($('#runHealthRepair'))$('#runHealthRepair').onclick=async e=>{e.target.disabled=true;try{const rep=await api('/api/admin/console/health-repair','POST',{});status(`已清理 ${rep.cleanedR2||0} 条 R2 记录，移除 ${rep.removedSamples||0} 份不合格样本，清理 ${rep.removedCharts||0} 条低分谱面，补全 ${rep.backfilledMeta||0} 条摘要`);await view('overview',null,true);}catch(ex){status(ex.message,true);e.target.disabled=false;}};
     if($('#runBackfillSamples'))$('#runBackfillSamples').onclick=async e=>{e.target.disabled=true;try{let offset=0,enrolled=0,skipped=0,done=false;while(!done){const r=await api('/api/admin/console/backfill-samples','POST',{offset,limit:15,resetInvalid:offset===0});enrolled+=r.enrolled||0;skipped+=r.skipped||0;offset=r.nextOffset;done=r.done;status(`正在重算并重建样本：${Math.min(offset,r.totalUsers||offset)} / ${r.totalUsers||0}（已纳入 ${enrolled}）…`);}status(`样本池重建完成：纳入 ${enrolled} 份，跳过 ${skipped} 份`);await view('overview',null,true);}catch(ex){status(ex.message,true);e.target.disabled=false;}};
    }).catch(()=>{const box=$('#adminHealthAuditMount');if(box&&ticket===state.request)box.innerHTML='<b>运行与存储自检</b> · <span class="muted">自检信息暂不可用</span>';});
    return;
   }
   if(name==='rooms'){await roomsView194(ticket,forceFresh);return;}
+  if(name==='traffic'&&typeof trafficView222==='function'){await trafficView222(ticket,forceFresh);return;}
+  if(name==='qqbot'&&typeof qqbotView222==='function'){await qqbotView222(ticket,false);return;}
+  if(name==='cloudflare'&&typeof cloudflareView222==='function'){await cloudflareView222(ticket,false);return;}
+  if(name==='aliases'&&typeof aliasesView222==='function'){await aliasesView222(ticket);return;}
   if(name==='users'){await users(ticket,forceFresh);return;}
   if(name==='leaderboard'){await leaderboardView115(ticket,forceFresh);return;}
   if(name==='samples'){await samplesView115(ticket,forceFresh);return;}
@@ -516,7 +521,7 @@ async function samplesView115(ticket=++state.request,forceFresh=false){
 async function auditView115(ticket=++state.request){
  const d=await api('/api/admin/console/audit?page='+state.auditPage+'&action='+encodeURIComponent(state.auditAction)+'&q='+encodeURIComponent(state.auditQ));
  if(ticket!==state.request)return;
- $('#content').innerHTML='<section class="panel"><h3>持久化操作记录</h3><form id="auditSearchForm115" class="toolbar"><input id="auditSearch115" placeholder="搜索操作类型或目标对象 ID" value="'+esc(state.auditQ)+'"><select id="auditActionFilter115">'+[['all','全部操作类型'],['admin.','后台登录'],['user.','账号与会话'],['score.','成绩修订'],['sample.','样本管理'],['social.','公告与社区'],['wish.','许愿与评论'],['system.','系统自检修复']].map(([k,l])=>'<option value="'+k+'"'+(state.auditAction===k?' selected':'')+'>'+l+'</option>').join('')+'</select><button type="submit" class="primary">筛选</button><button type="button" data-audit-reset>重置</button></form>'+table(['时间','操作','对象'],d.rows.map(x=>'<tr><td>'+esc(date(x.created_at))+'</td><td><span class="badge">'+esc(x.action)+'</span></td><td>'+esc(x.subject)+'</td></tr>'))+pages(d.page,d.size,d.total,'audit')+'<p class="note">只记录操作类型、对象和时间，不记录密码、管理令牌或源密钥。</p></section>';
+ $('#content').innerHTML='<section class="panel"><h3>持久化操作记录</h3><form id="auditSearchForm115" class="toolbar"><input id="auditSearch115" placeholder="搜索操作类型或目标对象 ID" value="'+esc(state.auditQ)+'"><select id="auditActionFilter115">'+[['all','全部操作类型'],['admin.','后台登录'],['user.','账号与会话'],['score.','成绩修订'],['alias.','别名审计'],['qqbot.','QQ 机器人密钥'],['sample.','样本管理'],['social.','公告与社区'],['wish.','许愿与评论'],['system.','系统自检修复']].map(([k,l])=>'<option value="'+k+'"'+(state.auditAction===k?' selected':'')+'>'+l+'</option>').join('')+'</select><button type="submit" class="primary">筛选</button><button type="button" data-audit-reset>重置</button></form>'+table(['时间','操作','对象'],d.rows.map(x=>'<tr><td>'+esc(date(x.created_at))+'</td><td><span class="badge">'+esc(x.action)+'</span></td><td>'+esc(x.subject)+'</td></tr>'))+pages(d.page,d.size,d.total,'audit')+'<p class="note">只记录操作类型、对象和时间，不记录密码、管理令牌或源密钥。</p></section>';
  $('#auditActionFilter115').onchange=e=>{state.auditAction=e.target.value;state.auditPage=1;auditView115();};
  $('#auditSearchForm115').onsubmit=e=>{e.preventDefault();state.auditQ=$('#auditSearch115').value.trim();state.auditPage=1;auditView115();};
 }

@@ -2143,7 +2143,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
  return null;
 }
 
-export default {async fetch(request,env={},ctx={waitUntil:()=>{}}){try{
+async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  const u=new URL(request.url),path=u.pathname,method=request.method;
  const needsLiveFitted=path==='/api/fitted-constants'
   ||(path.startsWith('/api/qq-bot/')&&!path.startsWith('/api/qq-bot/constant-image/'))
@@ -2163,7 +2163,7 @@ export default {async fetch(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  if(path==='/api/qq-bot/connection'&&method==='GET'){
   const user=await session(request,env,false);
-  if(!env.ADMIN_USER_ID||!env.ADMIN_USERNAME||user?.id!==env.ADMIN_USER_ID||user.username!==env.ADMIN_USERNAME){
+  if(!isBoundAdmin222(user,env)){
    return json({ok:false},404,{'Cache-Control':'no-store'});
   }
   const reqAppId=String(u.searchParams.get('appId')||'').trim()||null;
@@ -2349,9 +2349,9 @@ self.addEventListener('fetch',e=>{
   const expectedTok197=env.ADMIN_TOKEN||(typeof process!=='undefined'?process.env.ADMIN_TOKEN:'');
   if(expectedTok197&&adminTok197&&equal(String(adminTok197),String(expectedTok197))){
    previewAuthorized197=true;
-  }else if(env.DB&&env.ADMIN_USER_ID&&env.ADMIN_USERNAME){
+  }else if(env.DB&&listBoundAdmins222(env).length){
    const pu197=await session(request,env,false).catch(()=>null);
-   if(pu197&&pu197.id===env.ADMIN_USER_ID&&pu197.username===env.ADMIN_USERNAME)previewAuthorized197=true;
+   if(isBoundAdmin222(pu197,env))previewAuthorized197=true;
   }
  }
  const cnNow182=previewAuthorized197&&typeof effectiveCnScheduleNow182==='function'?effectiveCnScheduleNow182(undefined,u.hostname):Date.now();
@@ -2531,12 +2531,19 @@ self.addEventListener('fetch',e=>{
   return new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag}});
  };
  if(path==='/api/aliases'){
+  const ov222=typeof loadAliasOverrides222==='function'?await loadAliasOverrides222(env):{songs:{},creators:{items:{}},rev:'0-0'};
   if(u.searchParams.get('fast')==='1'&&(!songAliasesCache132||songAliasesCache132.expires<=Date.now())){
-   ctx.waitUntil(songAliases132().catch(()=>{}));
-   return etagJSON(BUILTIN_ALIASES,'public, max-age=120, stale-while-revalidate=1800','aliases-builtin');
+   ctx.waitUntil(songAliases132(env).catch(()=>{}));
+   const fastMap=new Map();
+   for(const row of (BUILTIN_ALIASES?.aliases||[])){
+    const id=String(row.id||row.song_id),names=row.aliases||row.alias;
+    if(Array.isArray(names))fastMap.set(id,[...new Set([...(fastMap.get(id)||[]),...names])]);
+   }
+   if(typeof applySongAliasOverrides222==='function')applySongAliasOverrides222(fastMap,ov222.songs);
+   return etagJSON({aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=60, stale-while-revalidate=600','aliases-builtin-'+ov222.rev);
   }
-  const index=await songAliases132();
-  return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases}))},'public, max-age=300, stale-while-revalidate=3600','aliases');
+  const index=await songAliases132(env);
+  return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=120, stale-while-revalidate=1800','aliases-'+ov222.rev);
  }
  if(path==='/api/fitted-constants'&&method==='GET')return await publicFittedConstantsApi221(request,env);
  if(path==='/api/courses')return etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
@@ -2560,6 +2567,7 @@ self.addEventListener('fetch',e=>{
   ]);
   const quickSyncSourceId=sources.find(s=>s.quickSyncPriority)?.id||null;
   const activeSourceId=user?(sources.find(s=>s.id===user.active_source_id)?.id||quickSyncSourceId||sources[0]?.id||null):null;
+  if(user)user.admin_access=isBoundAdmin222(user,env);
   return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
  }
  if(path==='/api/account/leaderboard'&&method==='PATCH')return updateLeaderboardPreferences(request,env,await session(request,env));
@@ -2638,7 +2646,7 @@ self.addEventListener('fetch',e=>{
   const b=await body(request),name=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(name)||!validPassword(b.password))throw new AppError('用户名用3–24位字母、数字或下划线；密码至少10位');await rateAuth(request,env,'auth');await rateAuth(request,env,name);if(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(name).first())throw new AppError('该用户名已注册',409);
   const user={id:crypto.randomUUID(),username:name,display_name:String(b.displayName||name).trim().slice(0,32),qq:null},salt=random();try{await env.DB.prepare('INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,?,?,?)').bind(user.id,name,user.display_name,await passwordHash(b.password,salt,env),salt,Date.now()).run()}catch{throw new AppError('用户名已被使用，请换一个',409)}return json({user},201,{'Set-Cookie':await issueSession(user,env)});
  }
- if(path==='/api/auth/login'&&method==='POST'){const b=await body(request),name=String(b.username||'').trim().toLowerCase();await rateAuth(request,env,'auth');await rateAuth(request,env,name);const row=await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(name).first();const check=await verifyPassword127(b.password,row?.password_salt||'00'.repeat(32),row?.password_hash||'',env);if(!row||row.password_login_enabled===0||!check.ok)throw new AppError('用户名或密码不正确',401,'CREDENTIALS');if(check.needsUpgrade){const upgraded=await passwordHash(String(b.password||'').slice(0,128),row.password_salt,env);await env.DB.prepare('UPDATE users SET password_hash=? WHERE id=?').bind(upgraded,row.id).run().catch(()=>{});}const user={id:row.id,username:row.username,display_name:row.display_name,qq:row.qq,qq_verified:!!(await env.DB.prepare("SELECT 1 FROM identities WHERE user_id=? AND provider='qq'").bind(row.id).first())};return json({user},200,{'Set-Cookie':await issueSession(user,env)});}
+ if(path==='/api/auth/login'&&method==='POST'){const b=await body(request),name=String(b.username||'').trim().toLowerCase();await rateAuth(request,env,'auth');await rateAuth(request,env,name);const row=await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(name).first();const check=await verifyPassword127(b.password,row?.password_salt||'00'.repeat(32),row?.password_hash||'',env);if(!row||row.password_login_enabled===0||!check.ok)throw new AppError('用户名或密码不正确',401,'CREDENTIALS');if(check.needsUpgrade){const upgraded=await passwordHash(String(b.password||'').slice(0,128),row.password_salt,env);await env.DB.prepare('UPDATE users SET password_hash=? WHERE id=?').bind(upgraded,row.id).run().catch(()=>{});}const user={id:row.id,username:row.username,display_name:row.display_name,qq:row.qq,qq_verified:!!(await env.DB.prepare("SELECT 1 FROM identities WHERE user_id=? AND provider='qq'").bind(row.id).first()),admin_access:isBoundAdmin222(row,env)};return json({user},200,{'Set-Cookie':await issueSession(user,env)});}
  if(path==='/api/auth/reset-password'&&method==='POST'){
   const b=await body(request),name=String(b.username||'').trim().toLowerCase();
   await rateAuth(request,env,'auth');await rateAuth(request,env,name);
@@ -2653,7 +2661,7 @@ self.addEventListener('fetch',e=>{
   if(credential){
    const pwdCheck=await verifyPassword127(credential,row.password_salt||'00'.repeat(32),row.password_hash||'',env);
    if(pwdCheck.ok)verified=true;
-   if(!verified&&((env.ADMIN_USER_ID===row.id&&env.ADMIN_USERNAME===row.username)||(await env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(row.id).first())))throw new AppError('该账号重置密码需要验证原密码，不能使用QQ号或好友码',403);
+   if(!verified&&(isBoundAdmin222(row,env)||(await env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(row.id).first())))throw new AppError('该账号重置密码需要验证原密码，不能使用QQ号或好友码',403);
    if(!verified){
     const sources=await env.DB.prepare('SELECT friend_code,payload FROM sources WHERE user_id=?').bind(row.id).all();
     for(const s of (sources?.results||sources||[])){
@@ -2674,15 +2682,15 @@ self.addEventListener('fetch',e=>{
    env.DB.prepare('UPDATE users SET password_hash=?,password_salt=? WHERE id=?').bind(await passwordHash(newPwd,salt,env),salt,row.id),
    env.DB.prepare('DELETE FROM sessions WHERE user_id=?').bind(row.id)
   ]);
-  const user={id:row.id,username:row.username,display_name:row.display_name,qq:row.qq,qq_verified:!!(await env.DB.prepare("SELECT 1 FROM identities WHERE user_id=? AND provider='qq'").bind(row.id).first())};
+  const user={id:row.id,username:row.username,display_name:row.display_name,qq:row.qq,qq_verified:!!(await env.DB.prepare("SELECT 1 FROM identities WHERE user_id=? AND provider='qq'").bind(row.id).first()),admin_access:isBoundAdmin222(row,env)};
   return json({ok:true,user,message:'密码重置成功，已自动登录'},200,{'Set-Cookie':await issueSession(user,env)});
  }
  if(path==='/api/auth/logout'&&method==='POST'){const token=request.headers.get('Cookie')?.match(/chuni_session=([a-f0-9]{64})/)?.[1];if(token&&env.DB)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('',0)});}
- if(path==='/api/account'&&method==='PATCH'){const user=await session(request,env),b=await body(request),qq=String(b.qq||'').trim(),name=String(b.displayName||user.display_name).trim();if(qq&&!/^[1-9]\d{4,11}$/.test(qq))throw new AppError('请填写5–12位有效QQ号');if(!name||name.length>32)throw new AppError('显示名须为1–32个字符');await env.DB.prepare('UPDATE users SET qq=?,display_name=? WHERE id=?').bind(qq||null,name,user.id).run();return json({user:{...user,qq:qq||null,display_name:name},qqVerified:false});}
+ if(path==='/api/account'&&method==='PATCH'){const user=await session(request,env),b=await body(request),qq=String(b.qq||'').trim(),name=String(b.displayName||user.display_name).trim();if(qq&&!/^[1-9]\d{4,11}$/.test(qq))throw new AppError('请填写5–12位有效QQ号');if(!name||name.length>32)throw new AppError('显示名须为1–32个字符');await env.DB.prepare('UPDATE users SET qq=?,display_name=? WHERE id=?').bind(qq||null,name,user.id).run();return json({user:{...user,qq:qq||null,display_name:name,admin_access:isBoundAdmin222(user,env)},qqVerified:false});}
  if(path==='/api/account'&&method==='DELETE'){
   const user=await session(request,env),b=await body(request,2048);
   await rateAuth(request,env,'auth');
-  if(env.ADMIN_USER_ID&&user.id===env.ADMIN_USER_ID)throw new AppError('站点管理员账号不能自助注销，请通过管理配置变更',403,'ADMIN_PROTECTED');
+  if(isBoundAdmin222(user,env))throw new AppError('站点管理员账号不能自助注销，请通过管理配置变更',403,'ADMIN_PROTECTED');
   if(String(b.confirmUsername||'').trim().toLowerCase()!==user.username)throw new AppError('请准确输入当前用户名以确认注销',400);
   const row=await env.DB.prepare('SELECT password_hash,password_salt,password_login_enabled FROM users WHERE id=?').bind(user.id).first();
   if(!row)throw new AppError('账号不存在',404);
@@ -2999,4 +3007,5 @@ self.addEventListener('fetch',e=>{
   return new Response('Not found',{status:404});
  }
  return json({error:'没有这个页面'},404);
- }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'落雪读取超时，请稍后重试':'服务暂时不可用，请稍后重试',code:e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}};
+ }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'落雪读取超时，请稍后重试':'服务暂时不可用，请稍后重试',code:e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}
+export default {async fetch(request,env={},ctx={waitUntil:()=>{}}){const t0=Date.now();const res=await handleFetch222(request,env,ctx);if(typeof recordRequestTelemetry222==='function')recordRequestTelemetry222(request,res?.status||500,Date.now()-t0,env,ctx);return res;}};

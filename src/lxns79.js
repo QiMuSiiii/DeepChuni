@@ -47,16 +47,55 @@ async function resumeLXNSRegistration84(){
 }
 const renderHome79Base=renderHome;
 renderHome=function(){renderHome79Base();if(typeof renderHomeQuickBar==='function')renderHomeQuickBar();};
-function source79Line(values,label){
- const valid=values.filter(r=>Number.isFinite(r.value));if(!valid.length)return '<p class="note">暂无'+esc(label)+'记录。</p>';
- const lo=Math.min(...valid.map(p=>p.value)),hi=Math.max(...valid.map(p=>p.value)),range=hi-lo||1,points=valid.map((p,i)=>[24+i*552/Math.max(1,valid.length-1),140-(p.value-lo)/range*104]),path=points.map(p=>p.join(',')).join(' ');
- const areaPath=points.length>1?`M${points[0][0]},144 L${points.map(p=>p.join(',')).join(' L')} L${points.at(-1)[0]},144 Z`:'';
- const delta=valid.length>1?valid.at(-1).value-valid[0].value:0;
- const deltaStr=valid.length>1?` (${delta>=0?'+':''}${fixed(delta)})`:'';
- return '<figure class="source79-chart growth-chart107"><figcaption><span>'+esc(label)+'</span><b>'+fixed(valid.at(-1).value)+'<small class="'+(delta>0?'is-up':delta<0?'is-down':'')+'">'+esc(deltaStr)+'</small></b></figcaption><svg viewBox="0 0 600 170" role="img" aria-label="'+esc(label)+'，'+valid.length+' 个记录，范围 '+fixed(lo)+' 至 '+fixed(hi)+'"><defs><linearGradient id="growth79Line" x1="0" x2="1"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient><linearGradient id="growth79Fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/><stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.02"/></linearGradient></defs><path d="M24 140H576 M24 88H576 M24 36H576" stroke="rgba(148,163,184,0.25)" stroke-dasharray="4 4" fill="none"/>'+(areaPath?'<path d="'+areaPath+'" fill="url(#growth79Fill)"/>':'')+'<polyline points="'+path+'" stroke="url(#growth79Line)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+points.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4.2" fill="#0ea5e9" stroke="#fff" stroke-width="1.5"><title>'+esc(valid[i].date)+' · '+fixed(valid[i].value)+'</title></circle>').join('')+'</svg><div class="growth-chart-axis107"><small>起点：'+esc(valid[0].date)+' ('+fixed(valid[0].value)+')</small><small>最新：'+esc(valid.at(-1).date)+' ('+fixed(valid.at(-1).value)+')</small></div></figure>';
+function growthFmtAxisTime222(ms,spanMs){
+ const d=new Date(Number(ms)||Date.now());
+ const mm=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');
+ if(spanMs<3*86400_000){
+  const hh=String(d.getHours()).padStart(2,'0'),mi=String(d.getMinutes()).padStart(2,'0');
+  return `${mm}/${dd} ${hh}:${mi}`;
+ }
+ return `${mm}/${dd}`;
+}
+function source79Line(values,label,opts={}){
+ const valid=values.filter(r=>Number.isFinite(r.value));
+ if(!valid.length)return '<p class="note">暂无'+esc(label)+'记录。</p>';
+ const useTime=opts.axisMode!=='index'&&valid.every(p=>Number.isFinite(p.time));
+ const allTimes=valid.map(p=>Number(p.time)||0);
+ const fullMinT=useTime?Math.min(...allTimes):0;
+ const fullMaxT=useTime?Math.max(...allTimes):Math.max(1,valid.length-1);
+ const viewMin=useTime&&Number.isFinite(opts.minTime)?opts.minTime:fullMinT;
+ const viewMax=useTime&&Number.isFinite(opts.maxTime)?opts.maxTime:fullMaxT;
+ const spanT=Math.max(1,viewMax-viewMin);
+ const visible=useTime?valid.filter(p=>p.time>=viewMin-spanT*0.04&&p.time<=viewMax+spanT*0.04):valid;
+ const shown=visible.length?visible:valid;
+ const lo=Math.min(...shown.map(p=>p.value)),hi=Math.max(...shown.map(p=>p.value)),pad=(hi-lo)*0.08||0.5;
+ const yLo=lo-pad,yHi=hi+pad,yRange=Math.max(1e-6,yHi-yLo);
+ const xLeft=32,xRight=572,xW=xRight-xLeft,yTop=26,yBot=136,yH=yBot-yTop;
+ const xFor=(p,idx)=>{
+  if(!useTime)return xLeft+(idx*xW)/Math.max(1,shown.length-1);
+  if(viewMax<=viewMin)return xLeft+xW/2;
+  return xLeft+((p.time-viewMin)/spanT)*xW;
+ };
+ const points=shown.map((p,i)=>[xFor(p,i),yBot-((p.value-yLo)/yRange)*yH]);
+ const path=points.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ const areaPath=points.length>1?`M${points[0][0].toFixed(1)},${yBot} L${points.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' L')} L${points.at(-1)[0].toFixed(1)},${yBot} Z`:'';
+ const delta=shown.length>1?shown.at(-1).value-shown[0].value:0;
+ const deltaStr=shown.length>1?` (${delta>=0?'+':''}${fixed(delta)})`:'';
+ const uid='g222_'+Math.random().toString(36).slice(2,8);
+ const ticks=[];
+ if(useTime&&viewMax>viewMin){
+  for(let k=0;k<=4;k++){
+   const t=viewMin+(spanT*k)/4;
+   const x=xLeft+(xW*k)/4;
+   ticks.push({x,label:growthFmtAxisTime222(t,spanT)});
+  }
+ }else if(shown.length){
+  ticks.push({x:xLeft,label:shown[0].date},{x:xRight,label:shown.at(-1).date});
+ }
+ return '<figure class="source79-chart growth-chart107"><figcaption><span>'+esc(label)+'</span><b>'+fixed(shown.at(-1).value)+'<small class="'+(delta>0?'is-up':delta<0?'is-down':'')+'">'+esc(deltaStr)+'</small></b></figcaption><div class="growth-svg-stage222" data-growth-svg-stage="1"><svg viewBox="0 0 600 176" role="img" aria-label="'+esc(label)+'，'+shown.length+' 个记录，范围 '+fixed(lo)+' 至 '+fixed(hi)+'"><defs><linearGradient id="'+uid+'Line" x1="0" x2="1"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient><linearGradient id="'+uid+'Fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/><stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.02"/></linearGradient></defs><path d="M'+xLeft+' '+yBot+'H'+xRight+' M'+xLeft+' '+((yTop+yBot)/2).toFixed(1)+'H'+xRight+' M'+xLeft+' '+yTop+'H'+xRight+'" stroke="rgba(148,163,184,0.24)" stroke-dasharray="4 4" fill="none"/>'+ticks.map(t=>'<line x1="'+t.x.toFixed(1)+'" y1="'+yTop+'" x2="'+t.x.toFixed(1)+'" y2="'+yBot+'" stroke="rgba(148,163,184,0.14)" stroke-dasharray="2 3"/><text x="'+t.x.toFixed(1)+'" y="160" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.68">'+esc(t.label)+'</text>').join('')+(areaPath?'<path d="'+areaPath+'" fill="url(#'+uid+'Fill)"/>':'')+'<polyline points="'+path+'" stroke="url(#'+uid+'Line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+points.map((p,i)=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="1.5"><title>'+esc(shown[i].fullDate||shown[i].date)+' · '+fixed(shown[i].value)+'</title></circle>').join('')+'</svg></div><div class="growth-chart-axis107"><small>范围起点：'+esc(shown[0].date)+' ('+fixed(shown[0].value)+')</small><small>范围最新：'+esc(shown.at(-1).date)+' ('+fixed(shown.at(-1).value)+')</small></div></figure>';
 }
 async function openGrowth79(sourceId){
- const {dialog,body}=source79Dialog('成长记录');dialog.classList.add('v105-dialog');
+ const {dialog,body}=source79Dialog('成长记录与战报');dialog.classList.add('v105-dialog');
  const source=cloudSources.find(s=>s.id===sourceId)||(cloudSources?.[0]||null);
  if(!source){
   const curOp=typeof calculateOP==='function'&&Array.isArray(rows)?calculateOP(rows,true):null;
@@ -68,11 +107,15 @@ async function openGrowth79(sourceId){
    <article class="v105-kpi"><small>当前玩家 OP</small><b>${curOp?opFixed(curOp.op):'—'}</b><span>完成度 ${curOp?opFixed(curOp.pct)+'%':'—'}</span></article>
   </div>
   <div class="source79-empty growth-empty-card107">
-   <b>绑定数据源后自动开启成长轨迹记录</b>
-   <p class="note" style="margin:6px 0 12px">登录账号并绑定落雪、水鱼或导入成绩文件后，每次同步有新成绩变化时都会自动保存成长快照、绘制 Rating 与 OP 曲线，并记录每次推分明细。</p>
-   <button type="button" class="btn gold small" id="growthGoBind107">去登录 / 绑定数据源</button>
+   <b>绑定数据源后自动开启成长轨迹记录与历次战报生成</b>
+   <p class="note" style="margin:6px 0 12px">登录账号并绑定落雪、水鱼或导入成绩文件后，每次同步有新成绩变化时都会自动保存成长快照、绘制可缩放时间轴 Rating/OP 曲线，并支持为任意一次成长一键生成游戏主题战报图。</p>
+   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+    <button type="button" class="btn gold small" id="growthGoBind107">去登录 / 绑定数据源</button>
+    <button type="button" class="btn small" id="growthDemoReport222">预览战报图效果</button>
+   </div>
   </div>`;
   body.querySelector('#growthGoBind107').onclick=()=>{dialog.close();show(siteUser?'bindDialog':'siteAccountDialog');};
+  body.querySelector('#growthDemoReport222').onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({simulated:true});};
   return;
  }
  sourceId=source.id;
@@ -81,7 +124,8 @@ async function openGrowth79(sourceId){
  async function load(kind='snapshots',cursor=null){
   const serial=++requestVersion;result.innerHTML='<p class="note">正在读取成长记录…</p>';
   try{
-   const data=await api('/api/sources/'+sourceId+'/growth?kind='+kind+(cursor?'&before='+cursor:''));if(serial!==requestVersion||!body.isConnected)return;
+   const qLimit=kind==='snapshots'?'&limit=60':'';
+   const data=await api('/api/sources/'+sourceId+'/growth?kind='+kind+qLimit+(cursor?'&before='+cursor:''));if(serial!==requestVersion||!body.isConnected)return;
    if(kind==='snapshots'){
     const points=[...data.points].reverse();
     const latest=points.at(-1),earliest=points[0];
@@ -90,11 +134,112 @@ async function openGrowth79(sourceId){
     const kpiHtml=points.length?`<div class="v105-kpis growth-kpis107">
      <article class="v105-kpi"><small>最新重算 Rating</small><b>${latest?.rating!=null?fixed(latest.rating):'—'}</b><span class="${rtGain>0?'is-up':rtGain<0?'is-down':''}">${rtGain!=null?`累计变化 ${rtGain>=0?'+':''}${fixed(rtGain)}`:'基准快照'}</span></article>
      <article class="v105-kpi"><small>最新玩家 OP</small><b>${latest?.op!=null?opFixed(latest.op):'—'}</b><span class="${opGain>0?'is-up':opGain<0?'is-down':''}">${opGain!=null?`累计变化 ${opGain>=0?'+':''}${opFixed(opGain)}`:'基准快照'}</span></article>
-     <article class="v105-kpi"><small>已保存成长快照</small><b>${data.points.length} 次</b><span>点击下方任意记录可查看当次推分明细</span></article>
+     <article class="v105-kpi"><small>已保存成长快照</small><b>${data.points.length} 次</b><span>每次成长均可查看明细并生成专属战报图</span></article>
     </div>`:'';
-    result.innerHTML=`<div class="course-summary-bar107"><span>固定使用国服 X-VERSE-X 定数（NEW 20 为 XV＋XVX），保留最近 60 次不同快照</span></div>`+kpiHtml+(points.length?`<div class="growth-charts-grid107">`+source79Line(points.map(p=>({date:new Date(p.time).toLocaleDateString(),value:p.partial?null:p.op})),'玩家 OP')+source79Line(points.map(p=>({date:new Date(p.time).toLocaleDateString(),value:p.rating})),'本站重算 Rating')+`</div>`:'<div class="source79-empty">下一次成功同步后，开始记录你的成长。旧成绩不会被当作今天的新进步。</div>')+'<div class="source79-history growth-history-list107">'+data.points.map(p=>'<button type="button" class="source79-history-row growth-snap-row107" data-snapshot79="'+p.id+'"><div><b>'+new Date(p.time).toLocaleString('zh-CN')+'</b><small>'+(p.baseline?'<span class="v105-chip">首次基线记录</span>':'<span class="v105-chip ok">'+p.changeCount+' 张谱面更新</span>')+(p.localCorrections?' · 含本站成绩修正':'')+'</small></div><div class="growth-snap-metrics107"><b>'+ (p.partial?'已知 OP ≥ ':'OP ')+opFixed(p.op)+'</b><small>Rating <b>'+fixed(p.rating)+'</b> · 查看明细 ➔</small></div></button>').join('')+'</div>'+(data.nextBefore?'<button type="button" class="btn small" id="olderGrowth79" style="margin-top:8px">加载更早记录</button>':'');result.querySelector('#olderGrowth79')?.addEventListener('click',()=>load('snapshots',data.nextBefore));result.querySelectorAll('[data-snapshot79]').forEach(b=>b.onclick=()=>openSnapshot79(sourceId,b.dataset.snapshot79));
+    const historyHtml='<div class="source79-history growth-history-list107">'+data.points.map((p,idx)=>{
+     const prev=data.points[idx+1]||null;
+     const dRt=prev&&Number.isFinite(p.rating)&&Number.isFinite(prev.rating)?p.rating-prev.rating:null;
+     const dOp=prev&&!p.partial&&!prev.partial&&Number.isFinite(p.op)&&Number.isFinite(prev.op)?p.op-prev.op:null;
+     const dStr=[dRt!=null&&Math.abs(dRt)>=0.005?`RT ${dRt>=0?'+':''}${fixed(dRt)}`:'',dOp!=null&&Math.abs(dOp)>=0.005?`OP ${dOp>=0?'+':''}${opFixed(dOp)}`:''].filter(Boolean).join(' · ');
+     return '<article class="growth-snap-row222" data-snap-item222="'+p.id+'"><div class="growth-snap-info222"><b>'+new Date(p.time).toLocaleString('zh-CN',{hour12:false})+'</b><small>'+(p.baseline?'<span class="v105-chip">首次基线记录</span>':'<span class="v105-chip ok">'+p.changeCount+' 张谱面更新</span>')+(dStr?' · <span>'+esc(dStr)+'</span>':'')+(p.localCorrections?' · 含本站修正':'')+'</small></div><div class="growth-snap-right222"><div class="growth-snap-metrics107"><b>'+(p.partial?'已知 OP ≥ ':'OP ')+opFixed(p.op)+'</b><small>Rating <b>'+fixed(p.rating)+'</b></small></div><div class="growth-snap-actions222"><button type="button" class="btn small" data-snapshot79="'+p.id+'">查看明细</button><button type="button" class="btn small gold" data-snap-report222="'+p.id+'">生成战报</button></div></div></article>';
+    }).join('')+'</div>';
+    result.innerHTML=`<div class="course-summary-bar107"><span>固定使用国服 X-VERSE-X 定数（NEW 20 为 XV＋XVX），保留最近 60 次不同快照</span>${latest?`<button type="button" class="btn small gold" id="growthLatestReport222">生成最新战报图</button>`:''}</div>`+kpiHtml+(points.length?`<div class="growth-zoom-toolbar222" id="growthZoomBar222"><div class="growth-zoom-group222" role="group" aria-label="时间跨度"><button type="button" class="btn small" data-gz-preset="7">7天</button><button type="button" class="btn small" data-gz-preset="30">30天</button><button type="button" class="btn small" data-gz-preset="90">90天</button><button type="button" class="btn small gold" data-gz-preset="all">全部</button></div><div class="growth-zoom-group222"><button type="button" class="btn small" id="gzAxisMode222" title="切换横轴按真实时间比例或等距排布">横轴：时间比例</button><button type="button" class="btn small" id="gzZoomIn222" aria-label="放大时间轴">＋ 放大</button><button type="button" class="btn small" id="gzZoomOut222" aria-label="缩小时间轴">－ 缩小</button><button type="button" class="btn small" id="gzReset222">重置</button></div><span class="growth-zoom-hint222" id="gzSpanLabel222">支持滚轮缩放与左右拖动</span></div><div class="growth-charts-grid107" id="growthChartsHost222"></div>`:'<div class="source79-empty">下一次成功同步后，开始记录你的成长。旧成绩不会被当作今天的新进步。</div>')+historyHtml+(data.nextBefore?'<button type="button" class="btn small" id="olderGrowth79" style="margin-top:8px">加载更早记录</button>':'');
+    result.querySelector('#olderGrowth79')?.addEventListener('click',()=>load('snapshots',data.nextBefore));
+    result.querySelector('#growthLatestReport222')?.addEventListener('click',()=>{if(latest&&typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:latest.id});});
+    result.querySelectorAll('[data-snapshot79]').forEach(b=>b.onclick=()=>openSnapshot79(sourceId,b.dataset.snapshot79));
+    result.querySelectorAll('[data-snap-report222]').forEach(b=>b.onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:Number(b.dataset.snapReport222)});});
+
+    if(points.length){
+     const times=points.map(p=>Number(p.time)||0);
+     const minAll=Math.min(...times),maxAll=Math.max(...times);
+     const fullSpan=Math.max(3600_000,maxAll-minAll);
+     const minSpan=Math.min(fullSpan,Math.max(3600_000,fullSpan*0.02));
+     const zState={minT:minAll,maxT:Math.max(maxAll,minAll+1),axisMode:'time',preset:'all'};
+     const opSeries=points.map(p=>({time:Number(p.time)||0,date:new Date(p.time).toLocaleDateString(),fullDate:new Date(p.time).toLocaleString('zh-CN',{hour12:false}),value:p.partial?null:p.op}));
+     const rtSeries=points.map(p=>({time:Number(p.time)||0,date:new Date(p.time).toLocaleDateString(),fullDate:new Date(p.time).toLocaleString('zh-CN',{hour12:false}),value:p.rating}));
+     const host=result.querySelector('#growthChartsHost222');
+     const spanLabel=result.querySelector('#gzSpanLabel222');
+     const clampRange=(a,b)=>{
+      let span=Math.max(minSpan,Math.min(fullSpan,b-a));
+      let lo=a,hi=a+span;
+      if(lo<minAll){lo=minAll;hi=lo+span;}
+      if(hi>maxAll){hi=maxAll;lo=Math.max(minAll,hi-span);}
+      zState.minT=lo;zState.maxT=Math.max(hi,lo+1);
+     };
+     const paintCharts=()=>{
+      if(!host||!host.isConnected)return;
+      const opts={axisMode:zState.axisMode,minTime:zState.minT,maxTime:zState.maxT};
+      host.innerHTML=source79Line(opSeries,'玩家 OP',opts)+source79Line(rtSeries,'本站重算 Rating',opts);
+      const curSpan=Math.max(1,zState.maxT-zState.minT);
+      const days=(curSpan/86400_000);
+      const pct=Math.min(100,Math.max(1,Math.round((curSpan/fullSpan)*100)));
+      if(spanLabel){
+       spanLabel.textContent=zState.axisMode==='index'
+        ?`等距模式 · 共 ${points.length} 个快照`
+        :`${growthFmtAxisTime222(zState.minT,curSpan)} ～ ${growthFmtAxisTime222(zState.maxT,curSpan)} · ${days>=1?days.toFixed(1)+' 天':Math.max(1,Math.round(curSpan/3600_000))+' 小时'} (${pct}%)`;
+      }
+      result.querySelectorAll('[data-gz-preset]').forEach(btn=>btn.classList.toggle('gold',btn.dataset.gzPreset===zState.preset));
+      const modeBtn=result.querySelector('#gzAxisMode222');
+      if(modeBtn)modeBtn.textContent=zState.axisMode==='time'?'横轴：时间比例':'横轴：等距序号';
+      host.querySelectorAll('[data-growth-svg-stage]').forEach(stage=>{
+       stage.addEventListener('wheel',ev=>{
+        if(zState.axisMode!=='time'||maxAll<=minAll)return;
+        ev.preventDefault();
+        const rect=stage.getBoundingClientRect();
+        const ratio=Math.max(0,Math.min(1,(ev.clientX-rect.left)/Math.max(1,rect.width)));
+        const anchor=zState.minT+(zState.maxT-zState.minT)*ratio;
+        const factor=ev.deltaY>0?1.35:0.74;
+        const nextSpan=Math.max(minSpan,Math.min(fullSpan,(zState.maxT-zState.minT)*factor));
+        zState.preset='';
+        clampRange(anchor-nextSpan*ratio,anchor+nextSpan*(1-ratio));
+        paintCharts();
+       },{passive:false});
+       let drag=null;
+       stage.addEventListener('pointerdown',ev=>{
+        if(zState.axisMode!=='time'||(zState.maxT-zState.minT)>=fullSpan-10)return;
+        drag={x:ev.clientX,minT:zState.minT,maxT:zState.maxT,w:Math.max(1,stage.getBoundingClientRect().width)};
+        stage.classList.add('is-panning222');
+        try{stage.setPointerCapture(ev.pointerId);}catch{}
+       });
+       stage.addEventListener('pointermove',ev=>{
+        if(!drag)return;
+        const dx=ev.clientX-drag.x;
+        const shift=-((dx/drag.w)*(drag.maxT-drag.minT));
+        zState.preset='';
+        clampRange(drag.minT+shift,drag.maxT+shift);
+        paintCharts();
+       });
+       const endDrag=()=>{if(drag){drag=null;stage.classList.remove('is-panning222');}};
+       stage.addEventListener('pointerup',endDrag);
+       stage.addEventListener('pointercancel',endDrag);
+      });
+     };
+     result.querySelectorAll('[data-gz-preset]').forEach(btn=>{
+      btn.onclick=()=>{
+       const p=btn.dataset.gzPreset;
+       zState.axisMode='time';
+       zState.preset=p;
+       if(p==='all'){zState.minT=minAll;zState.maxT=Math.max(maxAll,minAll+1);}
+       else{const win=Number(p)*86400_000;clampRange(Math.max(minAll,maxAll-win),maxAll);}
+       paintCharts();
+      };
+     });
+     result.querySelector('#gzAxisMode222').onclick=()=>{zState.axisMode=zState.axisMode==='time'?'index':'time';paintCharts();};
+     result.querySelector('#gzZoomIn222').onclick=()=>{
+      zState.axisMode='time';zState.preset='';
+      const mid=(zState.minT+zState.maxT)/2,half=Math.max(minSpan/2,(zState.maxT-zState.minT)*0.32);
+      clampRange(mid-half,mid+half);paintCharts();
+     };
+     result.querySelector('#gzZoomOut222').onclick=()=>{
+      zState.axisMode='time';zState.preset='';
+      const mid=(zState.minT+zState.maxT)/2,half=Math.min(fullSpan/2,(zState.maxT-zState.minT)*0.75);
+      clampRange(mid-half,mid+half);paintCharts();
+     };
+     result.querySelector('#gzReset222').onclick=()=>{zState.axisMode='time';zState.preset='all';zState.minT=minAll;zState.maxT=Math.max(maxAll,minAll+1);paintCharts();};
+     paintCharts();
+    }
    }else if(kind==='trend'){
-    const items=Array.isArray(data.data)?data.data:data.data?.trend||data.data?.history||[];result.innerHTML=source79Line(items.map(p=>({date:safeDate(p.date),value:Number.isFinite(p.rating)?p.rating:null})),'落雪 Rating')+'<p class="note">'+esc(data.scope)+' 此处为源站历史口径，与本站所选定数重算结果可能不同。</p>';
+    const items=Array.isArray(data.data)?data.data:data.data?.trend||data.data?.history||[];result.innerHTML=source79Line(items.map(p=>({time:Date.parse(p.date)||NaN,date:safeDate(p.date),value:Number.isFinite(p.rating)?p.rating:null})),'落雪 Rating')+'<p class="note">'+esc(data.scope)+' 此处为源站历史口径，与本站所选定数重算结果可能不同。</p>';
    }else{
     const entries=Object.entries(data.data||{}).filter(([day,n])=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(n)).sort((a,b)=>a[0].localeCompare(b[0])),max=Math.max(1,...entries.map(e=>e[1]));result.innerHTML='<p class="note">表示上传数量，不代表实际游玩次数。'+esc(data.scope)+'</p>'+(entries.length?'<div class="source79-heatmap">'+entries.map(([day,n])=>'<div tabindex="0" title="'+day+' · '+n+' 条" style="--heat:'+Math.max(.12,n/max)+'"><small>'+day.slice(5)+'</small><b>'+n+'</b></div>').join('')+'</div>':'<p class="empty">落雪暂无上传热力图记录。</p>');
    }
@@ -107,12 +252,13 @@ async function openSnapshot79(sourceId,id,page=1){
  const {dialog,body}=source79Dialog('本次成绩变化明细','snapshot79Dialog');dialog.classList.add('v105-dialog');
  try{
   const data=await api('/api/sources/'+sourceId+'/growth?kind=changes&snapshot='+id+'&page='+page);
-  body.innerHTML='<div class="course-summary-bar107"><span>'+new Date(data.time).toLocaleString('zh-CN')+'</span><span>共 <b>'+data.total+'</b> 张谱面变化</span></div><div class="v105-list">'+data.changes.map(r=>{
+  body.innerHTML='<div class="course-summary-bar107"><span>'+new Date(data.time).toLocaleString('zh-CN',{hour12:false})+' · 共 <b>'+data.total+'</b> 张谱面变化</span><button type="button" class="btn small gold" id="snapGenReport222">✦ 生成本次战报图</button></div><div class="v105-list">'+data.changes.map(r=>{
    const diffIdx=Number(r.level_index)||3;
    const delta=(Number.isInteger(r.before)&&Number.isInteger(r.after))?(r.after-r.before):null;
    const deltaTxt=delta!=null?` (${delta>=0?'+':''}${delta.toLocaleString()})`:'';
    return '<article class="course-track105"><img class="course-track-jacket107" src="/jacket/'+r.id+'" width="40" height="40" loading="lazy" decoding="async" alt=""><div class="course-track105-title"><b>'+esc(source79ChartName(r.id))+'</b><small><span class="course-diff-pill107 diff-'+diffIdx+'">'+(DIFF[diffIdx]||'MAS')+'</span> '+({added:'新增记录',removed:'移除 / 不可见',changed:'成绩更新'}[r.kind]||r.kind)+' · <b>'+(r.before==null?'—':r.before.toLocaleString())+' ➔ '+(r.after==null?'—':r.after.toLocaleString())+esc(deltaTxt)+'</b></small></div><div class="course-track-actions105"><span class="v105-chip '+(r.afterMark?'ok':'')+'">'+esc(r.beforeMark||'无')+' ➔ '+esc(r.afterMark||'无')+'</span></div></article>';
   }).join('')+'</div>'+(data.baseline?'<p class="note">这是首次基线记录，不计作新增进步。</p>':'')+'<div class="group-pagination"><button type="button" class="btn small" id="snapshotPrev79" '+(page===1?'disabled':'')+'>← 上一页</button><span>第 '+page+' / '+Math.max(1,Math.ceil(data.total/20))+' 页</span><button type="button" class="btn small" id="snapshotNext79" '+(page*20>=data.total?'disabled':'')+'>下一页 →</button></div>';
+  body.querySelector('#snapGenReport222')?.addEventListener('click',()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({sourceId,snapshotId:Number(id)});});
   body.querySelector('#snapshotPrev79').onclick=()=>openSnapshot79(sourceId,id,page-1);
   body.querySelector('#snapshotNext79').onclick=()=>openSnapshot79(sourceId,id,page+1);
  }catch(error){body.textContent=error.message;}

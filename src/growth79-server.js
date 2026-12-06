@@ -259,18 +259,26 @@ async function source79Growth(request,env,url,sourceId){
  const user=await session(request,env),source=await ownedSource(sourceId,user,env),kind=url.searchParams.get('kind')||'snapshots';
  if(kind==='snapshots'){
   const cursor=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);if(!Number.isSafeInteger(cursor)||cursor<1)throw new AppError('分页位置无效');
-  const result=await env.DB.prepare('SELECT id,recorded_at,summary,json_array_length(changes) change_count FROM source_snapshots WHERE source_id=? AND id<? ORDER BY id DESC LIMIT 21').bind(sourceId,cursor).all(),rows=result.results||[];
-  return {points:rows.slice(0,20).map(r=>({id:r.id,time:r.recorded_at,...JSON.parse(r.summary),changeCount:r.change_count})),nextBefore:rows.length>20?rows[19].id:null,scope:'本站保存的同步快照；更早的 OP 历史不会补造。'};
+  const rawLimit=Number(url.searchParams.get('limit')||20),limit=Number.isInteger(rawLimit)&&rawLimit>=1?Math.min(60,rawLimit):20;
+  const result=await env.DB.prepare('SELECT id,recorded_at,summary,json_array_length(changes) change_count FROM source_snapshots WHERE source_id=? AND id<? ORDER BY id DESC LIMIT ?').bind(sourceId,cursor,limit+1).all(),rows=result.results||[];
+  return {points:rows.slice(0,limit).map(r=>({id:r.id,time:r.recorded_at,...JSON.parse(r.summary),changeCount:r.change_count})),nextBefore:rows.length>limit?rows[limit-1].id:null,scope:'本站保存的同步快照；更早的 OP 历史不会补造。'};
  }
  if(kind==='changes'){
   const id=Number(url.searchParams.get('snapshot')),page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
   const row=await env.DB.prepare('SELECT changes,recorded_at,summary FROM source_snapshots WHERE id=? AND source_id=?').bind(id,sourceId).first();if(!row)throw new AppError('找不到这次同步记录',404);
   const changes=JSON.parse(row.changes);return {changes:changes.slice((page-1)*20,page*20),total:changes.length,page,time:row.recorded_at,baseline:!!JSON.parse(row.summary).baseline};
  }
- if(kind==='latest'){
-  // The newest snapshot is the single source of truth for "latest sync" attendance.
-  const row=await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
-  if(!row)return {snapshot:null,previous:null,changes:[],total:0};
+ if(kind==='latest'||kind==='report'){
+  // Latest or any specific historical snapshot as the authoritative source for Growth/Attendance report.
+  const snapId=kind==='report'?Number(url.searchParams.get('snapshot')):null;
+  if(kind==='report'&&(!Number.isSafeInteger(snapId)||snapId<1))throw new AppError('历史记录参数无效');
+  const row=kind==='report'
+   ?await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE id=? AND source_id=?').bind(snapId,sourceId).first()
+   :await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
+  if(!row){
+   if(kind==='report')throw new AppError('找不到这次同步记录',404);
+   return {snapshot:null,previous:null,changes:[],total:0};
+  }
   const prev=await env.DB.prepare('SELECT summary FROM source_snapshots WHERE source_id=? AND id<? ORDER BY id DESC LIMIT 1').bind(sourceId,row.id).first();
   const summary=JSON.parse(row.summary||'{}'),changes=JSON.parse(row.changes||'[]');
   return {snapshot:{id:row.id,time:row.recorded_at,...summary},previous:prev?JSON.parse(prev.summary||'{}'):null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200};

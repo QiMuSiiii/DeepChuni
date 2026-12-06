@@ -73,7 +73,7 @@ document.addEventListener('click',e=>{
 // 2. IndexedDB static & source cache + sync auto-todo checkoff interception
 if(typeof api==='function'){
  const apiBase105=api;
- const STATIC_PATHS105=new Set(['/api/catalog?fast=1','/api/catalog/base','/api/aliases','/api/aliases?fast=1','/api/trophies','/api/profile-trophies','/api/pinyin','/api/courses','/api/maps','/api/deleted-songs','/api/avatars','/api/community/chunirec']);
+ const STATIC_PATHS105=new Set(['/api/catalog?fast=1','/api/catalog/base','/api/trophies','/api/profile-trophies','/api/pinyin','/api/courses','/api/maps','/api/deleted-songs','/api/avatars','/api/community/chunirec']);
  const isStaticPath=p=>STATIC_PATHS105.has(p)||/^\/api\/(?:catalog\/query|courses|maps|avatars|community\/chunisupport\?band=)/.test(p)||/^\/asset\/(?:chunithm-stor|sdvxin-charts151|chartle-slices151)/.test(p);
  const sourceMatch=p=>/^\/api\/sources\/([^/?#]+)$/.exec(p);
 

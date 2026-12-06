@@ -5,12 +5,14 @@ function sampleRandomSongs(groups,count){
  return out;
 }
 function snapshotRecordPredicate(){
- const min=Number($('#rankFilter').value),combo=$('#comboFilter').value,fcOnly127=Boolean($('#fullChainOnly127')?.checked),opInvOnly146=Boolean($('#opInversionOnly146')?.checked),q=$('#searchInput').value.trim().toLowerCase();
+ const min=Number($('#rankFilter').value),combo=$('#comboFilter').value,fcOnly127=Boolean($('#fullChainOnly127')?.checked),opInvOnly146=Boolean($('#opInversionOnly146')?.checked),fcSel222=typeof selected==='function'?selected('fc222'):[],fchSel222=typeof selected==='function'?selected('fch222'):[],q=$('#searchInput').value.trim().toLowerCase();
  const opInvMap146=opInvOnly146&&typeof lowerDiffHigherOPIndex146==='function'&&Array.isArray(rows)?lowerDiffHigherOPIndex146(rows):null;
  const bounds=[['minScore','score',1],['maxScore','score',-1],['minOp','pct',1],['maxOp','pct',-1]].map(([id,field,dir])=>({field,dir,value:$('#'+id).value})).filter(b=>b.value!=='');
  return r=>{
   if(min&&(r.score==null?!(RANKS.find(x=>x[0]===r.rank)?.[1]>=min):r.score<min))return false;
-  if(combo==='fc'&&!fc(r)||combo==='fc_only'&&r.full_combo!=='fullcombo'||combo==='aj'&&!aj(r)||combo==='aj_only'&&r.full_combo!=='alljustice'||combo==='ajc'&&r.full_combo!=='alljusticecritical'||combo==='no_aj'&&aj(r)||combo==='fh'&&!['fullchain','fullchain2'].includes(r.full_chain)||combo==='none'&&fc(r))return false;
+  if(fcSel222.length&&!fcSel222.includes(r.full_combo||'none'))return false;
+  if(fchSel222.length&&!fchSel222.includes(r.full_chain||'none'))return false;
+  if(combo==='fc'&&!fc(r)||combo==='fc_only'&&r.full_combo!=='fullcombo'||combo==='aj'&&!aj(r)||combo==='aj_only'&&r.full_combo!=='alljustice'||combo==='ajc'&&r.full_combo!=='alljusticecritical'||combo==='no_aj'&&aj(r)||combo==='fh'&&!['fullchain','fullchain2'].includes(r.full_chain)||combo==='fh_plat'&&r.full_chain!=='fullchain'||combo==='fh_gold'&&r.full_chain!=='fullchain2'||combo==='none'&&fc(r))return false;
   if(fcOnly127&&!['fullchain','fullchain2'].includes(r.full_chain))return false;
   if(opInvOnly146){const inv=opInvMap146?opInvMap146.get(r.id):null;if(!inv||(r.level_index!==inv.lowChart.level_index&&r.level_index!==inv.highChart.level_index))return false;}
   if(q&&!searchMatch(r,q))return false;
