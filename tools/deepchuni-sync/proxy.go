@@ -73,16 +73,6 @@ func buildProxyServer(client *syncClient, verbose bool) *goproxy.ProxyHttpServer
 			return reply(409, "已有同步正在进行")
 		}
 		defer client.running.Store(false)
-		if client.cfg.Check {
-			defer func() {
-				time.AfterFunc(2*time.Second, func() {
-					select {
-					case client.done <- struct{}{}:
-					default:
-					}
-				})
-			}()
-		}
 		b, err := io.ReadAll(io.LimitReader(req.Body, (18<<20)+1))
 		if err != nil || len(b) > 18<<20 {
 			return reply(413, "本机数据超过上限或读取失败")
@@ -93,6 +83,14 @@ func buildProxyServer(client *syncClient, verbose bool) *goproxy.ProxyHttpServer
 			return reply(400, err.Error())
 		}
 		fmt.Println(msg)
+		// A completed sync should close the local proxy and restore the system
+		// proxy automatically. Rerun the tool for another sync.
+		time.AfterFunc(2*time.Second, func() {
+			select {
+			case client.done <- struct{}{}:
+			default:
+			}
+		})
 		return reply(200, msg)
 	})
 	proxy.OnResponse(match).DoFunc(func(resp *http.Response, ctx *goproxy.ProxyCtx) *http.Response {

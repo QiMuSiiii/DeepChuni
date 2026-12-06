@@ -27,10 +27,18 @@ function netReader225() {
   }
   function player(doc, result) {
     const p=result.player;
-    const name=text(doc.querySelector('.player_name_in,.player_name'));
+    const nameEl=doc.querySelector('.player_name')||doc.querySelector('.player_name_in');
+    const name=text(nameEl).replace(/^\s*\d+\s+/,'').trim();
     if(name)p.name=name;
-    const rating=Number(numericText(doc.querySelector('.player_rating_num_block')));
-    if(rating>0 && rating<30)p.rating=rating;
+    const ratingBlock=doc.querySelector('.player_rating_num_block');
+    let rating=ratingBlock?Number(numericText(ratingBlock)):NaN;
+    if(!(rating>0&&rating<30)&&ratingBlock){
+      const digits=[...ratingBlock.innerHTML.matchAll(/rating_[a-z0-9]+_([0-9]|comma|period|dot)\.(?:png|webp)/gi)]
+        .map(m=>/comma|period|dot/i.test(m[1])?'.':m[1]).join('');
+      const raw=Number(digits);
+      if(Number.isFinite(raw)&&raw>0)rating=raw>=100?raw/100:raw;
+    }
+    if(rating>0 && rating<30)p.rating=Number(rating.toFixed(2));
     for(const [field,cls] of [['level','.player_lv'],['reincarnation','.player_reborn']]){
       const v=number(numericText(doc.querySelector(cls)));
       if(v!=null)p[field]=v;
