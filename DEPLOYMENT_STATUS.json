@@ -6,7 +6,7 @@
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "76b11c12-290c-4568-97e9-39a4ff7dcfeb",
+  "provider_version_id": "a210fe42-30c4-49cc-889c-9e2788658719",
   "previous_provider_version_id": "ee9bfc02-dd6f-4368-9384-cfb8c93dc240",
   "featureUpdate228": {
     "trophyGuideAndSongIntelIncrementalLoadMore": true,
@@ -17,6 +17,8 @@
     "openApiPublicResourceEndpoints": 17,
     "openApiSpecVersion": "3.1.0",
     "openApiSpecPaths": 30,
+    "fittedConstantsLiveCharts": 2651,
+    "fittedConstantsDecimalSiteExtHybPlusSrcMask": true,
     "apiDocsPage": "/api-docs",
     "apiDocsStrictCspNoInlineScript": true,
     "personalApiKeyHmac": true,
@@ -32,7 +34,7 @@
     "publicRateLimitPerMinute": 60,
     "personalRateLimitPerMinute": 120,
     "apiKeyStorage": "qq_bot_contexts149 (zero D1 migration)",
-    "runtimeSha256": "3ea25b07ab6ab63913e895e860d392b4a18933ac63f4ed79ded5d7b7bff4cef0",
+    "runtimeSha256": "7e939312401b6086ebb74bd6935153b5fc30e4e0e2e92d3a06817fefdb135811",
     "rollbackVersionId": "ee9bfc02-dd6f-4368-9384-cfb8c93dc240",
     "databaseMigration": "none",
     "onlineCheck": "docs/validation/v228/online-check.json"

@@ -59,11 +59,11 @@
     },
     "interfaceRevision": "8d3e85cafe4615e4"
   },
-  "bytes": 55405323,
+  "bytes": 55405852,
   "runtimes": {
-    "worker/index.js": "3ea25b07ab6ab63913e895e860d392b4a18933ac63f4ed79ded5d7b7bff4cef0",
-    "dist/server/index.js": "3ea25b07ab6ab63913e895e860d392b4a18933ac63f4ed79ded5d7b7bff4cef0",
-    "deploy/standalone/app.mjs": "3ea25b07ab6ab63913e895e860d392b4a18933ac63f4ed79ded5d7b7bff4cef0"
+    "worker/index.js": "7e939312401b6086ebb74bd6935153b5fc30e4e0e2e92d3a06817fefdb135811",
+    "dist/server/index.js": "7e939312401b6086ebb74bd6935153b5fc30e4e0e2e92d3a06817fefdb135811",
+    "deploy/standalone/app.mjs": "7e939312401b6086ebb74bd6935153b5fc30e4e0e2e92d3a06817fefdb135811"
   },
   "apiBuildMatches": true,
   "scriptRevisionMatches": true,

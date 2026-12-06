@@ -1166,23 +1166,31 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
   }
 
   if(path==='/api/v1/fitted-constants'){
-   const srcData=typeof FITTED_CONSTANTS188==='object'?FITTED_CONSTANTS188:{charts:{}};
-   const chartsObj=srcData.charts||{};
+   const liveData=typeof fittedConstantsData188==='function'?fittedConstantsData188():null;
+   const srcData=liveData||(typeof FITTED_CONSTANTS188==='object'&&FITTED_CONSTANTS188?FITTED_CONSTANTS188:{});
+   const chartsObj=srcData.m||srcData.charts||{};
+   const srcMasks=srcData.src||{};
    const songId=u.searchParams.has('songId')?Number(u.searchParams.get('songId')):null;
    const diff=u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null;
    const limit=Math.min(5000,Math.max(1,Number(u.searchParams.get('limit')||500)||500));
    const offset=Math.max(0,Number(u.searchParams.get('offset')||0)||0);
    const rows=[];
+   const toDecimal=value=>value==null||!Number.isFinite(Number(value))?null:Number((Number(value)/100).toFixed(2));
    for(const [k,v] of Object.entries(chartsObj)){
     const [sidStr,dStr]=k.split(':');
     const sid=Number(sidStr),di=Number(dStr);
     if(songId!==null&&sid!==songId)continue;
     if(diff!==null&&di!==diff)continue;
-    if(Array.isArray(v))rows.push({songId:sid,difficulty:di,site:v[0]??null,ext:v[1]??null,hyb:v[2]??null,src:v[3]??null});
+    if(Array.isArray(v)){
+     rows.push({songId:sid,difficulty:di,site:toDecimal(v[0]),ext:toDecimal(v[1]),hyb:toDecimal(v[2]),src:srcMasks[k]??null});
+    }else if(Number.isFinite(Number(v))){
+     const decimal=toDecimal(v);
+     rows.push({songId:sid,difficulty:di,site:decimal,ext:decimal,hyb:decimal,src:srcMasks[k]??null});
+    }
    }
    return openApiJson228({
     ok:true,
-    meta:{generatedAt:srcData.generatedAt||srcData.updatedAt||null,totalCharts:Object.keys(chartsObj).length},
+    meta:{generatedAt:srcData.date||srcData.generatedAt||srcData.updatedAt||null,totalCharts:Object.keys(chartsObj).length,version:srcData.v||null},
     total:rows.length,limit,offset,charts:rows.slice(offset,offset+limit)
    },200,pubHdr('public, max-age=600, stale-while-revalidate=3600'));
   }

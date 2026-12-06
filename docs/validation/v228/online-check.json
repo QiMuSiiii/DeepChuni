@@ -1,17 +1,17 @@
 {
   "version": "v228",
-  "checkedAt": "2026-12-06T16:56:23.159Z",
-  "workerVersionId": "76b11c12-290c-4568-97e9-39a4ff7dcfeb",
+  "checkedAt": "2026-12-06T16:59:22.055Z",
+  "workerVersionId": "a210fe42-30c4-49cc-889c-9e2788658719",
   "rollbackVersionId": "ee9bfc02-dd6f-4368-9384-cfb8c93dc240",
-  "sha256": "3ea25b07ab6ab63913e895e860d392b4a18933ac63f4ed79ded5d7b7bff4cef0",
+  "sha256": "7e939312401b6086ebb74bd6935153b5fc30e4e0e2e92d3a06817fefdb135811",
   "d1Migrations": 0,
   "healthz": {
     "status": 200,
-    "ms": 532
+    "ms": 795
   },
   "home": {
     "status": 200,
-    "ms": 279,
+    "ms": 401,
     "bytes": 46320,
     "hasApiDocsLink": true,
     "hasRevisionedAppAsset": true
@@ -84,7 +84,7 @@
   },
   "openApi": {
     "discoveryStatus": 200,
-    "discoveryMs": 107,
+    "discoveryMs": 131,
     "rateLimit": "60",
     "cors": "*",
     "publicEndpoints": 17,
@@ -92,7 +92,7 @@
   },
   "apiDocs": {
     "status": 200,
-    "ms": 104,
+    "ms": 152,
     "hasTitle": true,
     "inlineScripts": 0,
     "onclickAttrs": 0,
@@ -103,6 +103,19 @@
     "status": 200,
     "openapi": "3.1.0",
     "paths": 30
+  },
+  "fittedConstants": {
+    "status": 200,
+    "totalCharts": 2651,
+    "returned": 5,
+    "first": {
+      "songId": 3,
+      "difficulty": 3,
+      "site": 12.99,
+      "ext": 12.99,
+      "hyb": 12.99,
+      "src": 3
+    }
   },
   "songDetail": {
     "status": 200,
@@ -120,7 +133,7 @@
   },
   "community": {
     "status": 200,
-    "ms": 256,
+    "ms": 529,
     "sampleCount": 31,
     "chartRows": 2378,
     "source": "r2-buckets"

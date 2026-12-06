@@ -129,6 +129,17 @@ async function testOpenApiServer() {
     }
   }
 
+  // 2b. Fitted constants must expose the published v221 table (m + src), not an empty legacy charts map.
+  const fittedRes = await workerApp.fetch(new Request('https://deepchuni.xyz/api/v1/fitted-constants?limit=5'), env, ctx);
+  assert.equal(fittedRes.status, 200);
+  const fittedJson = await fittedRes.json();
+  assert.ok(fittedJson.meta?.totalCharts > 0, `Fitted constants table is empty: ${JSON.stringify(fittedJson.meta)}`);
+  assert.ok(fittedJson.total > 0, 'Fitted constants rows are empty');
+  assert.ok(fittedJson.charts.every(row => typeof row.site === 'number' && typeof row.ext === 'number' && typeof row.hyb === 'number'), 'Fitted constants must expose decimal site/ext/hyb');
+  const fittedOne = await (await workerApp.fetch(new Request('https://deepchuni.xyz/api/v1/fitted-constants?songId=3&difficulty=3'), env, ctx)).json();
+  assert.equal(fittedOne.total, 1, 'Fitted constants songId/difficulty filter must return exactly one row');
+  assert.ok(fittedOne.charts[0].site > 5 && fittedOne.charts[0].site < 20, 'Fitted constant decimal scale is invalid');
+
   // 3. Unauthenticated & tampered personal calls must be rejected (401)
   const unauthRes = await workerApp.fetch(new Request('https://deepchuni.xyz/api/v1/me'), env, ctx);
   assert.equal(unauthRes.status, 401);

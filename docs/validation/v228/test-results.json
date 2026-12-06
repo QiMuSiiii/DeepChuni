@@ -7,7 +7,7 @@
     "cssRevision": "db9dd31383b62c77",
     "encyclopediaCssRevision": "59a23477894ad062",
     "encyclopediaChunkRevision": "d68940293ca9175e",
-    "runtimeSha256": "3ea25b07ab6ab63913e895e860d392b4a18933ac63f4ed79ded5d7b7bff4cef0"
+    "runtimeSha256": "7e939312401b6086ebb74bd6935153b5fc30e4e0e2e92d3a06817fefdb135811"
   },
   "passed": 8,
   "total": 8,
@@ -15,7 +15,7 @@
     {
       "file": "tests/v228-loadmore-and-openapi.mjs",
       "passed": true,
-      "notes": "Open API v1 public 18 endpoints, personal auth/scopes/rotation/revocation; trophy & song-intel load more at 1440x900 and 390x844 with 0px scroll delta."
+      "notes": "Open API v1 public 18 endpoints, personal auth/scopes/rotation/revocation, live fitted-constants 2,651 charts with decimal site/ext/hyb + src mask; trophy & song-intel load more at 1440x900 and 390x844 with 0px scroll delta."
     },
     {
       "file": "tests/v227-perf-community-stories.mjs",
