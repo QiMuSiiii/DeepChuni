@@ -2161,7 +2161,8 @@ function buildSelectedPreviewChara139(avId,allChars){
  if(!avId)return null;
  const cat=(typeof AVATARS!=='undefined'&&Array.isArray(AVATARS)?AVATARS:[]).find(a=>a.id===avId)||null;
  const gid=Number.isInteger(cat?.gameId)?cat.gameId:(/^(?:character|mascot)-(\d+)$/.test(avId)?Number(avId.split('-')[1]):null);
- const owned=allChars.find(c=>(gid!=null&&c.id===gid)||c.avatarId===avId)||null;
+ const normCharaName224=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\u3000・･\-/／]+/g,'');
+ const owned=allChars.find(c=>(gid!=null&&Number(c.id)===gid)||c.avatarId===avId||(cat?.name&&c.name&&normCharaName224(c.name)===normCharaName224(cat.name)))||null;
  if(owned)return {...owned,avatarId:avId,previewed:true};
  let fullCat=cat;
  if(cat&&cat.kind!=='sega'&&gid!=null){

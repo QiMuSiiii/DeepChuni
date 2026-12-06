@@ -520,8 +520,22 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  const isHidden=pref.hideFriendCode!==false;
  const friendCodeDisplay=theoretical?'全谱面 1,010,000':isPreview197?'免注册只读预览':demo?'演示玩家':(isHidden?homePrivacyMask('好友码'):esc(rawFriendCode||'未提供'));
  const levelBadge=theoretical?'':playerLevelMarkup(p);
- const characterLevel=!theoretical&&pref.showCharacterLevel===true?equippedCharacterLevel(p):null;
- const profileCharacterLevel=characterLevel===null?'':`<small class="home-character-rank">装备角色 <b>RANK ${characterLevel}</b></small>`;
+ const selectedCharacterLevel224=(acct,pr)=>{
+  const list=Array.isArray(acct?.characters)?acct.characters:[];
+  const avId=pr?.avatar||'';
+  if(list.length&&avId){
+   const avObj=(typeof AVATARS!=='undefined'&&Array.isArray(AVATARS)?AVATARS:[]).find(a=>a.id===avId)||null;
+   const gid=Number.isInteger(avObj?.gameId)?avObj.gameId:(/^(?:character|mascot)-(\d+)$/.test(avId)?Number(avId.split('-')[1]):null);
+   const normN=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\u3000・･\-/／]+/g,'');
+   const hit=list.find(c=>(gid!=null&&Number(c.id)===gid)||(avObj?.name&&c.name&&normN(c.name)===normN(avObj.name)));
+   if(hit&&Number.isInteger(Number(hit.level))&&Number(hit.level)>=1)return {level:Number(hit.level),label:'当前角色'};
+  }
+  const eq=equippedCharacterLevel(acct?.player);
+  return eq===null?null:{level:eq,label:'装备角色'};
+ };
+ const charRankInfo224=!theoretical&&pref.showCharacterLevel===true?selectedCharacterLevel224(current,pref):null;
+ const characterLevel=charRankInfo224?charRankInfo224.level:null;
+ const profileCharacterLevel=charRankInfo224===null?'':`<small class="home-character-rank">${charRankInfo224.label} <b>RANK ${charRankInfo224.level}</b></small>`;
  const hideLevel=leaderboardPreferences(siteUser?.preferences).hideLevel;
  const levelAction=hidden=>hidden?'显示等级':'隐藏等级';
  const levelValue=hidden=>hidden?homePrivacyMask('等级'):levelBadge;
@@ -534,8 +548,9 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  const profileLevelCluster120=profileLevel?`<div class="home-level-cluster120">${profileLevel}</div>`:'';
  const homeGapMarkup=nextOPGapMarkup(localOP?.op,localOP?.max);
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
+ const useDirectReimport=current.meta?.provider==='DeepChuni 直连'&&quickTarget?.mode!=='priority';
  const useFileReimport=['CSV 导入','JSON 导入'].includes(current.meta?.provider)&&quickTarget?.mode!=='priority';
- const homeSyncLabel=syncBusy?'同步中…':useFileReimport?'重新导入':quickTarget?(quickTarget.mode==='priority'?'快捷同步':'同步成绩'):current.sourceId?'同步成绩':siteUser?'绑定数据源':'登录并绑定';
+ const homeSyncLabel=syncBusy?'同步中…':useDirectReimport?'直连更新':useFileReimport?'重新导入':quickTarget?(quickTarget.mode==='priority'?'快捷同步':'同步成绩'):current.sourceId?'同步成绩':siteUser?'绑定数据源':'登录并绑定';
  const quickSource=quickTarget?.source;
  const syncTitle=quickSource?'一键同步将优先更新：'+sourceProviderLabel(quickSource)+' · '+(quickSource.player?.name||quickSource.friend_code):'';
  const quickPriorityChip=quickTarget?.mode==='priority'?`<span class="quick-sync-priority-chip" title="${esc(syncTitle)}"><span class="quick-sync-priority-label">优先源：</span><span class="quick-sync-priority-provider">${esc(sourceProviderLabel(quickSource).split(' · ')[0])}</span><span class="quick-sync-priority-account"> · ${esc(quickSource.player?.name||quickSource.friend_code)}</span></span>`:'';
@@ -603,7 +618,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  }
  $('#homeSync').onclick=()=>{
   const target=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
-  if(['CSV 导入','JSON 导入'].includes(current.meta?.provider)&&target?.mode!=='priority')return show('bindDialog');
+  if(['CSV 导入','JSON 导入','DeepChuni 直连'].includes(current.meta?.provider)&&target?.mode!=='priority')return show('bindDialog');
   if(target)return syncCloud(target.id);
   return current.sourceId&&!['CSV 导入','JSON 导入'].includes(current.meta?.provider)?syncCloud(current.sourceId):show('bindDialog');
  };

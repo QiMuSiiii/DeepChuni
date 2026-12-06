@@ -100,9 +100,9 @@ export async function computeCnStandardMetrics107(scores,preferences={},env={}){
  return {cnRating,cnOp,cnOpMax:maxOp,cnOpPct,earnedBoard};
 }
 async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,preferences={},env={}){
- if((provider==='lxns'||provider==='fish')&&payload&&typeof payload==='object'){
+ if((provider==='lxns'||provider==='fish'||provider==='direct')&&payload&&typeof payload==='object'){
   const metrics=await computeCnStandardMetrics107(payload.scores||[],preferences,env);
-  if(provider==='fish'&&payload.player){
+  if((provider==='fish'||provider==='direct')&&payload.player){
    const curBoard=normalizePossessionBoard108(payload.player.rating_possession);
    const order=['none','silver','gold','platina','rainbow'];
    const bestBoard=order[Math.max(order.indexOf(curBoard),order.indexOf(metrics.earnedBoard||'none'))]||'none';
@@ -208,6 +208,7 @@ async function source79Failure(sourceId,error,env){
 }
 async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
  if(FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('文件成绩请重新导入更新',400,'IMPORT_ONLY');
+ if(source.provider==='direct')throw new AppError('该档案为 DeepChuni 原生直连同步，请在电脑运行 deepchuni-sync（或网页导入 HTML / 书签脚本）推送最新成绩与收藏品',400,'DIRECT_PUSH_ONLY');
  try{
   if(source.mode==='fish-oauth'){
    const payload=await fishOAuthSync(source.id,user,env,ctx,cnNow);

@@ -1,13 +1,34 @@
 {
-  "version": "v223",
+  "version": "v224",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "30a4fced-c326-46be-8964-d1b0065a1704",
-  "previous_provider_version_id": "10a0263b-e9fb-4129-9087-fba8c9a500a5",
+  "provider_version_id": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
+  "previous_provider_version_id": "30a4fced-c326-46be-8964-d1b0065a1704",
+  "featureUpdate224": {
+    "nativeDirectSyncPlanA": true,
+    "directSyncEndpoints": [
+      "/api/direct-sync/status",
+      "/api/direct-sync/token",
+      "/api/direct-sync/verify",
+      "/api/direct-sync/push"
+    ],
+    "chunithmNetFullHtmlParser": true,
+    "fullOwnedCharactersWithRealRanks": true,
+    "fullOwnedTrophiesPersistedToSourceTrophies109": true,
+    "trophyGuide3StateOwnedComparisonAndQuickEquip": true,
+    "profileCharacterSwitchShowsRealRank": true,
+    "openSourceGoLocalMitmProxy": "tools/deepchuni-sync/",
+    "ciCrossCompileWorkflow": ".github/workflows/build-direct-sync.yml",
+    "dualLineDeployCloudflareAndGithub": true,
+    "runtimeSha256": "4201225dc4c89856005f57df269a004c200851459f25c6c5640225faa086d255",
+    "rollbackVersionId": "30a4fced-c326-46be-8964-d1b0065a1704",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v224/online-check.json"
+  },
   "featureUpdate223": {
     "r2CatalogHotLoader": true,
     "r2CatalogPrefix": "catalog-data/",

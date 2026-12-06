@@ -1,0 +1,20 @@
+{
+  "version": "v224",
+  "checkedAt": "2026-12-06T19:12:45+08:00",
+  "provider": "Cloudflare",
+  "url": "https://deepchuni.xyz",
+  "workersDevUrl": "https://deepchuni.qimusi.workers.dev",
+  "versionId": "7b40098c-258b-492c-ab0b-3ee93a799fc7",
+  "rollbackVersionId": "30a4fced-c326-46be-8964-d1b0065a1704",
+  "runtimeSha256": "4201225dc4c89856005f57df269a004c200851459f25c6c5640225faa086d255",
+  "databaseMigration": "none",
+  "liveProbes": {
+    "apiBuildVersion": "v224",
+    "dxOnline": "PASS"
+  },
+  "automatedTests": {
+    "verifyRelease": "PASS",
+    "v224DirectSync": "PASS",
+    "v223R2CgUiAdmin": "PASS"
+  }
+}

@@ -689,12 +689,12 @@ async function handleSourceCharacters137(request,source,user,env){
  const isLxns=source.provider==='lxns';
  const syncable=isLxns&&source.mode!=='developer';
  let payload=JSON.parse(source.payload||'{}');
- // Native JSON imports (userCharacterList) genuinely carry per-character levels; keep all valid entries.
- if(source.provider==='json'){
-  if(method==='POST')throw new AppError('JSON 档案角色由导入文件直接提供，重新导入含 userCharacterList 的导出即可更新。',400,'UNSUPPORTED_PROVIDER');
+ // Native JSON & DeepChuni Direct Sync imports genuinely carry per-character real levels; keep all valid entries!
+ if(source.provider==='json'||source.provider==='direct'){
+  if(method==='POST')throw new AppError(source.provider==='direct'?'DeepChuni 直连角色等级由本机同步器或书签脚本直接推送，重新运行一次直连同步即可刷新全角色真实等级。':'JSON 档案角色由导入文件直接提供，重新导入含 userCharacterList 的导出即可更新。',400,'UNSUPPORTED_PROVIDER');
   const list=enrichOwnedCharacters137(payload.characters||[],payload.player);
   const status=list.length>1?'ready':(list.length===1?'equipped_only':'empty');
-  return json({characters:list,status,readAt:payload.meta?.readAt||null,provider:source.provider,syncable:false,crawlHint:false,lxnsEquippedOnly:false});
+  return json({characters:list,status,readAt:payload.meta?.charactersReadAt||payload.meta?.readAt||null,provider:source.provider,syncable:false,crawlHint:false,lxnsEquippedOnly:false});
  }
  // Verified empirically: LXNS /user/chunithm/player/characters returns owned character IDs WITHOUT per-character levels;
  // only player.character carries a genuine rank/level. Therefore for LXNS (and Fish), retain ONLY the currently equipped character.
@@ -917,7 +917,7 @@ async function listSources(user,env,ctx=null){
   }
   const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=charaId!=null?(avatarByGameId.get(Number(charaId))||null):matchAvatarByCharacterId(p);
   const elig=r.sample_eligible!=null?Boolean(r.sample_eligible):Boolean(computedElig);
-  return {id:r.id,provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,partial:!!p.partial,syncable:!FILE_IMPORT_PROVIDERS.includes(r.provider),quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
+  return {id:r.id,provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,partial:!!p.partial,syncable:!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
  });
 }
 
@@ -2174,6 +2174,10 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  if(path==='/api/qq-bot/webhook'&&method==='POST')return await qq132Webhook(request,env,ctx,null);
  if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env,ctx);
+ if(path.startsWith('/api/direct-sync/')&&typeof handleDirectSyncRoutes224==='function'){
+  const directRes=await handleDirectSyncRoutes224(request,path,method,env,ctx);
+  if(directRes)return directRes;
+ }
  if(path.startsWith('/api/qq-bot/webhook/')&&method==='POST'){
   let botPathToken='';
   try{botPathToken=decodeURIComponent(path.slice('/api/qq-bot/webhook/'.length));}catch{return json({ok:false},401,{'Cache-Control':'no-store'});}

@@ -1,0 +1,47 @@
+name: Build deepchuni-sync Local Proxy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/deepchuni-sync/**'
+      - '.github/workflows/build-direct-sync.yml'
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache: false
+      - name: Tidy & Vet
+        working-directory: tools/deepchuni-sync
+        run: |
+          go mod tidy
+          go vet ./...
+      - name: Cross-compile Windows & macOS binaries
+        working-directory: tools/deepchuni-sync
+        run: |
+          mkdir -p dist
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/deepchuni-sync-windows-amd64.exe .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o dist/deepchuni-sync-darwin-arm64 .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/deepchuni-sync-darwin-amd64 .
+          sha256sum dist/* > dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deepchuni-sync-binaries
+          path: tools/deepchuni-sync/dist/*
+      - name: Upload to GitHub Release (on release event)
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ github.event.release.tag_name }}" tools/deepchuni-sync/dist/* --clobber
