@@ -251,7 +251,8 @@ async function qq149Render(env,spec){
  if(versionObj&&versionObj.size>0&&versionObj.size<=qq150MaxImageBytes){
   return {versionFile,contentType:'image/jpeg',label:(spec.songVersionName||'')+' 曲目一览',total:Number(versionObj.customMetadata?.total)||null};
  }
- if(env.QQ_BOT_TEST_RENDER==='1')return {bytes:Uint8Array.fromBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
+const qq149DecodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ if(env.QQ_BOT_TEST_RENDER==='1')return {bytes:qq149DecodeBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
  if(!env.BROWSER)throw new AppError('图片渲染暂不可用');
  const token=await qq149Sign(env,{...spec,exp:Date.now()+300000});
  return await qq199WithBrowserSession(env,async browser=>{
@@ -270,7 +271,7 @@ async function qq149Render(env,spec){
    await page.waitForFunction(()=>typeof qq150BrowserRender==='function',{timeout:10000});
    const result=await page.evaluate((token,maxBytes)=>qq150BrowserRender({token,maxBytes}),token,qq150MaxImageBytes);
    const {base64,...meta}=result;
-   const bytes=Uint8Array.fromBase64(base64);
+   const bytes=qq149DecodeBase64(base64);
    if(!bytes.length||bytes.length>qq150MaxImageBytes)throw new AppError('完整长图编码失败');
    return {...meta,bytes,constantFile:file,helpFile,versionFile};
   }finally{
