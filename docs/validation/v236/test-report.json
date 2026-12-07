@@ -1,0 +1,62 @@
+{
+  "api": {
+    "ok": true,
+    "layers": 2,
+    "applyTo": {
+      "b50": true,
+      "level": true,
+      "op": true,
+      "versionTrophy": false,
+      "attendance": true
+    }
+  },
+  "makerLayouts": [
+    {
+      "mode": "banner",
+      "vw": 1440,
+      "overflow": 0
+    },
+    {
+      "mode": "banner",
+      "vw": 390,
+      "overflow": 0
+    },
+    {
+      "mode": "banner",
+      "vw": 320,
+      "overflow": 0
+    },
+    {
+      "mode": "poster",
+      "vw": 1440,
+      "overflow": 0
+    },
+    {
+      "mode": "poster",
+      "vw": 390,
+      "overflow": 0
+    },
+    {
+      "mode": "poster",
+      "vw": 320,
+      "overflow": 0
+    }
+  ],
+  "exports": {
+    "b50": {
+      "autoChecked": true,
+      "changedOnToggle": true
+    },
+    "op": {
+      "autoChecked": true,
+      "changedOnToggle": true
+    }
+  },
+  "qqBot": {
+    "ok": true,
+    "onBytes": 1872564,
+    "offBytes": 1860356,
+    "diff": true
+  },
+  "pageErrors": []
+}

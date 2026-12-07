@@ -419,32 +419,51 @@ async function renderAttendanceCanvas198(model,themeId=null){
  const logoUrl=safeMode?'':(th.id==='mate'?'/theme/mate-logo':th.id==='xvx'?'/theme/xvx-logo?v=xvx56':'');
 
  const jacketMap=new Map(),rankMap=new Map(),lampMap=new Map();
+ const ccAtt236=!safeMode&&typeof resolveExportCustomCard236==='function'?resolveExportCustomCard236('attendance'):null;
+ const attBoardKey236=(typeof preferences==='function'?preferences()?.board:'none')||'none';
+ const attCardAssets236=ccAtt236&&typeof cardRequiredAssetEntries236==='function'?cardRequiredAssetEntries236(ccAtt236,''):[];
+ const cardImgMap236=new Map();
  let avatarImg=null,logoImg=null,mysteryImages=null;
  await Promise.all([
   ...(safeMode?[]:jacketIds.map(async id=>{const img=await loadImage198(`/jacket/${Number(id)}?v=90`);if(img)jacketMap.set(Number(id),img);})),
   ...rankKeys.map(async k=>{const img=await loadImage198(`/asset/music_rank_${k}`);if(img)rankMap.set(k,img);}),
   ...lampKeys.map(async k=>{const img=await loadImage198(`/asset/music_icon_${k}`);if(img)lampMap.set(k,img);}),
+  ...attCardAssets236.map(async ([k,url])=>{const img=await loadImage198(url,5000);if(img)cardImgMap236.set(k,img);}),
   avatarSrc?loadImage198(avatarSrc).then(img=>{avatarImg=img;}):Promise.resolve(),
   logoUrl?loadImage198(logoUrl).then(img=>{logoImg=img;}):Promise.resolve(),
   th.isMystery?shareExportLoadAssets({kind:'attendance',theme:th.id,version:model.constantVersion})
    .then(images=>{mysteryImages=images;}):Promise.resolve()
  ]);
- if(mysteryImages)mysteryDrawImperialBackdrop232(ctx,mysteryImages,W,H);
+ if(mysteryImages){
+  mysteryDrawImperialBackdrop232(ctx,mysteryImages,W,H);
+  for(const [k,v] of mysteryImages)if(!cardImgMap236.has(k))cardImgMap236.set(k,v);
+ }
 
- // 3. Hero Header Glass Card (Player Avatar + Name + Theme Badge + Timestamp)
+ // 3. Hero Header Glass Card (or Custom Profile Card)
  const heroX=44,heroY=34,heroW=W-88,heroH=166;
- ctx.save();
- ctx.shadowColor=th.cardShadow||'rgba(15,23,42,0.14)';
- ctx.shadowBlur=24;ctx.shadowOffsetY=10;
- roundRect198(ctx,heroX,heroY,heroW,heroH,26);
- const heroGrad=ctx.createLinearGradient(heroX,heroY,heroX+heroW,heroY+heroH);
- heroGrad.addColorStop(0,th.cardBgTop||th.cardBg);
- heroGrad.addColorStop(1,th.sectionBg||th.cardBg);
- ctx.fillStyle=heroGrad;ctx.fill();
- ctx.restore();
- roundRect198(ctx,heroX,heroY,heroW,heroH,26);
- ctx.strokeStyle=th.sectionBorder||th.cardBorder;ctx.lineWidth=2;ctx.stroke();
- if(mysteryImages)mysteryDrawHeroInlay232(ctx,mysteryImages,heroX,heroY+10,heroW,heroH-16,0.65);
+ const attBs236=ccAtt236&&typeof resolveCardBoardSpec236==='function'?resolveCardBoardSpec236({board:attBoardKey236,theme:th.id},ccAtt236):null;
+ if(ccAtt236&&typeof drawCardCustomBackdrop236==='function'){
+  drawCardCustomBackdrop236(ctx,ccAtt236,cardImgMap236,heroX,heroY,heroW,heroH,26,{board:attBoardKey236,theme:th.id});
+  if(typeof drawCardCustomLayers236==='function')drawCardCustomLayers236(ctx,ccAtt236,cardImgMap236,heroX,heroY,heroW,heroH,26,'back');
+  ctx.save();
+  roundRect198(ctx,heroX+14,heroY+14,heroW-28,heroH-28,18);
+  ctx.fillStyle=attBs236?.frostBg||'rgba(255,255,255,0.62)';
+  ctx.fill();
+  ctx.restore();
+ }else{
+  ctx.save();
+  ctx.shadowColor=th.cardShadow||'rgba(15,23,42,0.14)';
+  ctx.shadowBlur=24;ctx.shadowOffsetY=10;
+  roundRect198(ctx,heroX,heroY,heroW,heroH,26);
+  const heroGrad=ctx.createLinearGradient(heroX,heroY,heroX+heroW,heroY+heroH);
+  heroGrad.addColorStop(0,th.cardBgTop||th.cardBg);
+  heroGrad.addColorStop(1,th.sectionBg||th.cardBg);
+  ctx.fillStyle=heroGrad;ctx.fill();
+  ctx.restore();
+  roundRect198(ctx,heroX,heroY,heroW,heroH,26);
+  ctx.strokeStyle=th.sectionBorder||th.cardBorder;ctx.lineWidth=2;ctx.stroke();
+  if(mysteryImages)mysteryDrawHeroInlay232(ctx,mysteryImages,heroX,heroY+10,heroW,heroH-16,0.65);
+ }
 
  // Left vertical theme prism strip inside hero card
  roundRect198(ctx,heroX+14,heroY+18,8,heroH-36,4);
@@ -480,11 +499,16 @@ async function renderAttendanceCanvas198(model,themeId=null){
  ctx.font='800 19px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
  ctx.fillText(`DEEPCHUNI · ${th.name||th.badge||'CHUNITHM'}`,tx,heroY+44);
 
- ctx.fillStyle=th.ink||'#1e293b';
- ctx.font='900 42px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
- ctx.fillText(clipText198(ctx,model.playerName||'CHUNITHM Player',540),tx,heroY+98);
+ const attName236=(ccAtt236?.name?.trim())||model.playerName||'CHUNITHM Player';
+ if(ccAtt236&&typeof drawCardNameStyled236==='function'){
+  drawCardNameStyled236(ctx,attName236,tx,heroY+98,540,42,attBs236?.ink||th.ink||'#1e293b',ccAtt236);
+ }else{
+  ctx.fillStyle=attBs236?.ink||th.ink||'#1e293b';
+  ctx.font='900 42px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(clipText198(ctx,attName236,540),tx,heroY+98);
+ }
 
- ctx.fillStyle=th.inkSub||'#475569';
+ ctx.fillStyle=attBs236?.muted||th.inkSub||'#475569';
  ctx.font='700 20px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
  ctx.fillText(`${modeTag}  ·  ${formatDateUTC8_198(model.capturedAt)}`,tx,heroY+136);
 
@@ -508,6 +532,9 @@ async function renderAttendanceCanvas198(model,themeId=null){
  ctx.strokeStyle=th.pillBorder;ctx.lineWidth=1.5;ctx.stroke();
  ctx.fillStyle=th.pillText||th.ink;
  ctx.fillText(badgeTxt,heroX+heroW-26-bw+15,heroY+129);
+ if(ccAtt236&&typeof drawCardCustomLayers236==='function'){
+  drawCardCustomLayers236(ctx,ccAtt236,cardImgMap236,heroX,heroY,heroW,heroH,26,'front');
+ }
 
  // 4. KPI 4-Column Arcade Strip (clean single-row 4 cards!)
  const kpiY=heroY+heroH+20,kpiGap=16,kpiW=(heroW-kpiGap*3)/4,kpiH=134;

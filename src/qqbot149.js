@@ -251,7 +251,8 @@ async function qq232BuildRenderData(env,spec){
   const data=JSON.parse(source.payload);
   try{const up=JSON.parse(source.preferences_json||'{}');if(typeof up?.artTheme==='string'&&up.artTheme!=='auto')userTheme=up.artTheme;}catch{}
   const sv=sourceScoreView(source);
-  let effectiveAccount={...data,...sv,key:'cloud-'+source.id,sourceId:source.id,time:Date.parse(data?.meta?.readAt)||0};
+  const profileCard=source.user_id&&typeof readUserProfileCard236==='function'?await readUserProfileCard236(source.user_id,env):null;
+  let effectiveAccount={...data,...sv,key:'cloud-'+source.id,sourceId:source.id,time:Date.parse(data?.meta?.readAt)||0,...(profileCard?{profileCard}:{})};
   if(['best','primary_fill'].includes(spec.mergeStrategy)&&source.user_id&&typeof qq157MergeScores==='function'){
    const others=(await env.DB.prepare("SELECT id,provider,source_tag,payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual' ORDER BY synced_at DESC").bind(source.user_id,source.id).all()).results||[];
    const allowSet=Array.isArray(spec.mergeSourceIds)&&spec.mergeSourceIds.length?new Set(spec.mergeSourceIds.map(String)):null;
@@ -347,6 +348,11 @@ async function qq232CacheKey(env,spec){
     const mRow=await env.DB.prepare("SELECT MAX(synced_at) AS ms, COUNT(*) AS cnt FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(row.user_id,String(spec.sourceId)).first();
     mergeSig=`${mRow?.ms||0}:${mRow?.cnt||0}`;
    }
+   let cardSig='';
+   if(row.user_id&&typeof readUserProfileCard236==='function'){
+    const pc=await readUserProfileCard236(row.user_id,env);
+    if(pc)cardSig=String(pc.updatedAt||'')+':'+JSON.stringify(pc.applyTo||{});
+   }
    const fp=[
     'v232-usr',rev,JSON.stringify(cleanSpec),
     String(row.synced_at||0),
@@ -357,7 +363,8 @@ async function qq232CacheKey(env,spec){
     String(pref.board||''),
     String(pref.displayName||''),
     String(upref.artTheme||''),
-    mergeSig
+    mergeSig,
+    cardSig
    ].join('|');
    const h=await hash(fp);
    return h+'.jpg';

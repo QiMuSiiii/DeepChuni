@@ -530,6 +530,7 @@ function shareExportModel(kind,hideCode=true,options={}){
  return {
   played:all.filter(r=>r.played).length,
   kind:isConstTable?'const-table':kind==='profile'?'profile':kind==='level'?'level':'b50',
+  customCard:(isConstTable||kind==='profile')?(options.customCard&&typeof options.customCard==='object'&&typeof resolveExportCustomCard236==='function'?resolveExportCustomCard236('',options.customCard):null):(typeof resolveExportCustomCard236==='function'?resolveExportCustomCard236(kind==='level'?'level':kind==='op'?'op':'b50',options.customCard):null),
   ownerKey:current?.key||'guest',
   name:current&&!current.empty?profilePlayerName():'DeepChuni',
   hideCode,
@@ -614,6 +615,9 @@ async function shareExportLoadAssets(model,onProgress=()=>{},signal){
   if(model.trophyArt)urls.push(['trophy',model.trophyArt]);
   if(model.classEmblem?.base)urls.push(['ceBase','/theme/class-emblem-base-'+model.classEmblem.base]);
   if(model.classEmblem?.medal)urls.push(['ceMedal','/theme/class-emblem-medal-'+model.classEmblem.medal]);
+  if(model.customCard&&typeof cardRequiredAssetEntries236==='function'){
+   for(const entry of cardRequiredAssetEntries236(model.customCard,model.theme))urls.push(entry);
+  }
  }
  if(model.kind==='b50'){
   const allRows=model.groups.flatMap(g=>g.rows);
@@ -1741,7 +1745,8 @@ function shareCanvasTrophyPlate108(ctx,model,images,x,y,maxW,h,align='left'){
 }
 function shareCanvasHeader(ctx,model,images,width,padOverride=null){
  const t=shareExportThemeSpec108(model.theme);
- const bs=shareBoardSpec108(model.board,model.theme);
+ const cc=model.customCard||null;
+ const bs=cc&&typeof resolveCardBoardSpec236==='function'?resolveCardBoardSpec236(model,cc):shareBoardSpec108(model.board,model.theme);
  const bsStroke=bs.isDark?(bs.strokeColor||'rgba(72, 214, 172, 0.34)'):'rgba(255, 255, 255, 0.84)';
  const pad=Number.isFinite(padOverride)?padOverride:(model.kind==='b50'?28:48),innerW=width-pad*2;
  const topShift=model.theme==='mate'?18:8;
@@ -1785,10 +1790,15 @@ function shareCanvasHeader(ctx,model,images,width,padOverride=null){
  const isDarkTheme=!!shareExportThemeSpec108(model.theme)?.isDark;
  shareCanvasPill108(ctx,t.name,pillCursor,brandY+22,{align:'right',size:15.5,weight:900,height:34,padX:15,bg:isDarkTheme?(model.theme==='paradiselost'?'rgba(18,26,36,0.94)':t.pillBg):model.theme==='mate'?'rgba(255,244,194,0.95)':model.theme==='xvx'?'rgba(241,234,255,0.95)':t.pillBg,border:model.theme==='paradiselost'?'#3df5b3':t.sectionAccent,color:model.theme==='paradiselost'?'#3df5b3':t.sectionAccent});
 
- // Player Passport Hero Card — FULL Equipped Possession Board!
+ // Player Passport Hero Card — FULL Equipped Possession Board or Custom Profile Card!
  const heroY=brandY+96;
  const heroH=model.kind==='profile'?732:340;
- shareCanvasBoard(ctx,model,pad,heroY,innerW,heroH,26);
+ if(cc&&typeof drawCardCustomBackdrop236==='function'){
+  drawCardCustomBackdrop236(ctx,cc,images,pad,heroY,innerW,heroH,26,model);
+  if(typeof drawCardCustomLayers236==='function')drawCardCustomLayers236(ctx,cc,images,pad,heroY,innerW,heroH,26,'back');
+ }else{
+  shareCanvasBoard(ctx,model,pad,heroY,innerW,heroH,26);
+ }
 
  // Subtle oversized watermark inside hero board
  ctx.save();shareCanvasRound(ctx,pad,heroY,innerW,heroH,26);ctx.clip();
@@ -1836,7 +1846,9 @@ function shareCanvasHeader(ctx,model,images,width,padOverride=null){
  const nx=ax+aSize+26;
  const ratingBlockW=350;
  const nameWidth=panelW-(nx-panelX)-ratingBlockW-32;
- shareCanvasText(ctx,model.name,nx,ay+37,nameWidth,46,bs.ink,900);
+ const headerDisplayName236=(cc?.name?.trim())||model.name;
+ if(cc&&typeof drawCardNameStyled236==='function')drawCardNameStyled236(ctx,headerDisplayName236,nx,ay+37,nameWidth,46,bs.ink,cc);
+ else shareCanvasText(ctx,headerDisplayName236,nx,ay+37,nameWidth,46,bs.ink,900);
  const codeLabel=model.demo?'演示档案 · 非真实玩家':model.hideCode?'好友码已隐藏':model.friendCode?'好友码 '+model.friendCode:'好友码未提供';
  const metaParts=[codeLabel];
  if(model.totalLevel!=null)metaParts.push('总等级 Lv.'+model.totalLevel);
@@ -2003,6 +2015,9 @@ function shareCanvasHeader(ctx,model,images,width,padOverride=null){
   });
  }
 
+ if(cc&&typeof drawCardCustomLayers236==='function'){
+  drawCardCustomLayers236(ctx,cc,images,pad,heroY,innerW,heroH,26,'front');
+ }
  return heroY+heroH+(model.kind==='b50'?16:28);
 }
 function shareCanvasSectionBar108(ctx,group,x,y,w,theme,board='none',images=null){
@@ -2294,14 +2309,21 @@ async function shareExportRenderSocialVertical199(model,t,onProgress,signal){
 
  // Compact 1080px Player Hero Card
  const innerW=logicalWidth-pad*2;
- shareCanvasBoard(ctx,model,pad,heroTop,innerW,heroH,24);
+ const ccV=model.customCard||null;
+ const bsV=ccV&&typeof resolveCardBoardSpec236==='function'?resolveCardBoardSpec236(model,ccV):shareBoardSpec108(model.board,model.theme);
+ if(ccV&&typeof drawCardCustomBackdrop236==='function'){
+  drawCardCustomBackdrop236(ctx,ccV,images,pad,heroTop,innerW,heroH,24,model);
+  if(typeof drawCardCustomLayers236==='function')drawCardCustomLayers236(ctx,ccV,images,pad,heroTop,innerW,heroH,24,'back');
+ }else{
+  shareCanvasBoard(ctx,model,pad,heroTop,innerW,heroH,24);
+ }
  ctx.save();
  shareCanvasRound(ctx,pad+18,heroTop+18,innerW-36,heroH-36,18);
- ctx.fillStyle=t.isDark?'rgba(10,16,32,0.80)':'rgba(255,255,255,0.88)';
+ ctx.fillStyle=ccV?bsV.frostBg:(t.isDark?'rgba(10,16,32,0.80)':'rgba(255,255,255,0.88)');
  ctx.fill();
- ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.4;ctx.stroke();
+ ctx.strokeStyle=ccV?(bsV.strokeColor||bsV.border):t.pillBorder;ctx.lineWidth=1.4;ctx.stroke();
  ctx.restore();
- if(isMysteryV232)mysteryDrawHeroInlay232(ctx,images,pad+18,heroTop+34,innerW-36,145,0.57);
+ if(isMysteryV232&&!ccV)mysteryDrawHeroInlay232(ctx,images,pad+18,heroTop+34,innerW-36,145,0.57);
 
  // Avatar or geometric emblem
  const avX=pad+34,avY=heroTop+36,avS=108;
@@ -2322,8 +2344,10 @@ async function shareExportRenderSocialVertical199(model,t,onProgress,signal){
 
  const tx=avX+avS+18;
  shareCanvasPill108(ctx,'DEEPCHUNI · 竖版抗压缩社交 B50',tx,heroTop+36,{size:13,weight:900,height:26,padX:11,radius:8,bg:t.pillBg,border:t.pillBorder,color:t.sectionAccent});
- shareCanvasText(ctx,model.name||'DeepChuni',tx,heroTop+102,430,36,t.ink,900);
- shareCanvasText(ctx,shareExportRegionLabel108(model.region)+' · '+model.versionName+' · '+model.date,tx,heroTop+134,460,16,t.inkSub,800);
+ const vName236=(ccV?.name?.trim())||model.name||'DeepChuni';
+ if(ccV&&typeof drawCardNameStyled236==='function')drawCardNameStyled236(ctx,vName236,tx,heroTop+102,430,36,bsV.ink,ccV);
+ else shareCanvasText(ctx,vName236,tx,heroTop+102,430,36,t.ink,900);
+ shareCanvasText(ctx,shareExportRegionLabel108(model.region)+' · '+model.versionName+' · '+model.date,tx,heroTop+134,460,16,ccV?bsV.muted:t.inkSub,800);
 
  // Oversized Right Rating
  const rtStr=Number.isFinite(model.rating)?fixed(model.rating,2):'—';
@@ -2352,6 +2376,9 @@ async function shareExportRenderSocialVertical199(model,t,onProgress,signal){
   shareCanvasText(ctx,val,kx+14,kpiY+45,kpiW-24,18.5,t.ink,900);
   ctx.restore();
  });
+ if(ccV&&typeof drawCardCustomLayers236==='function'){
+  drawCardCustomLayers236(ctx,ccV,images,pad,heroTop,innerW,heroH,24,'front');
+ }
 
  let y=headerBottom;
  const diffShort=['BAS','ADV','EXP','MAS','ULT'];
@@ -2671,7 +2698,15 @@ async function openShareExport(kind='b50',preset={}){
  const headPill=isOpReport?'6 档 OP 色阶':isConstTable?'按定数矩阵':kind==='profile'?'个人名片':kind==='level'?'按定数分组':'5 曲 / 行';
  const equippedBoardKey=typeof preferences==='function'?(preferences().board||'none'):'none';
  const equippedBoardSpec=shareBoardSpec108(equippedBoardKey);
- const boardPillHtml=isConstTable?'':'<span class="export-board-pill108 is-board-'+esc(equippedBoardSpec.id)+'" title="同步当前主页底板">'+esc(equippedBoardSpec.label)+'</span>';
+ const exportCardTarget236=isOpReport?'op':kind==='level'?'level':kind==='b50'?'b50':'';
+ const savedCard236=exportCardTarget236&&typeof cardGetActiveSavedDesign236==='function'?cardGetActiveSavedDesign236():null;
+ const cardAppliedByDefault236=Boolean(savedCard236&&savedCard236.applyTo?.[exportCardTarget236]);
+ const customCardPillHtml236=exportCardTarget236
+  ?(savedCard236
+    ?'<label class="export-card-toggle236'+(cardAppliedByDefault236?' is-on':'')+'" title="在导图上方套用「制作名片」定制横幅"><input type="checkbox" id="shareExportCustomCard236"'+(cardAppliedByDefault236?' checked':'')+'><span>定制名片</span></label><button type="button" class="export-card-edit-btn236" id="shareExportEditCard236">编辑名片</button>'
+    :'<button type="button" class="export-card-edit-btn236" id="shareExportEditCard236" title="打开制作名片工坊并应用到导图">＋ 定制名片</button>')
+  :'';
+ const boardPillHtml=isConstTable?'':'<span class="export-board-pill108 is-board-'+esc(equippedBoardSpec.id)+'" title="同步当前主页底板">'+esc(equippedBoardSpec.label)+'</span>'+customCardPillHtml236;
 
  const themeSwatchShort142={xvx:'X-VERSE-X',mate:'MATE',luminous:'LUMINOUS',sun:'SUN',new:'NEW',paradiselost:'P.LOST',crystal:'CRYSTAL',amazon:'AMAZON',star:'STAR',air:'AIR',origin:'ORIGIN',mystery:'神秘金榜'};
  const themePickerCards142=SHARE_EXPORT_THEME_ORDER142.map(id=>{
@@ -2824,13 +2859,16 @@ async function openShareExport(kind='b50',preset={}){
      }
      opConstRange213=parseExportConstRange182({min:rMin,max:rMax});
     }
+    const ccToggleEl236=dialog.querySelector('#shareExportCustomCard236');
+    const opCustomCard236=ccToggleEl236?(ccToggleEl236.checked?(savedCard236||true):null):undefined;
+    if(ccToggleEl236)ccToggleEl236.closest('.export-card-toggle236')?.classList.toggle('is-on',ccToggleEl236.checked);
     const opSpec=groupingMap[opMode]
-     ?{kind:'category',grouping:groupingMap[opMode],difficulty:diffIdx,full:fullFlag}
+     ?{kind:'category',grouping:groupingMap[opMode],difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236}
      :opMode==='const-range'
-      ?{kind:'op',level:null,constRange:opConstRange213,difficulty:diffIdx,full:fullFlag}
+      ?{kind:'op',level:null,constRange:opConstRange213,difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236}
       :opMode==='level-const'
-       ?{kind:'op',level:opLevelSel?.value||'14+',difficulty:diffIdx,full:fullFlag}
-       :{kind:'op',level:null,difficulty:diffIdx,full:fullFlag};
+       ?{kind:'op',level:opLevelSel?.value||'14+',difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236}
+       :{kind:'op',level:null,difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236};
     const pillText=opSpec.kind==='category'?('分类 OP · '+opSpec.grouping+(fullFlag?' · 全谱':'')):opSpec.constRange?('定数 '+opSpec.constRange.tag+' OP'+(fullFlag?' · 全谱':'')):opSpec.level?('LV '+opSpec.level+' 细定数'+(fullFlag?' · 全谱':'')):('我的 OP'+(fullFlag?' · 全谱':''));
     dialog.querySelector('.export-spec-pill108').textContent=pillText;
     status.textContent='加载主题素材与绘制长图…';
@@ -2912,7 +2950,10 @@ async function openShareExport(kind='b50',preset={}){
    if(verField209)verField209.classList.toggle('is-overridden183',useFitted209);
    const fittedMode209=useFitted209?(fitModeSel209?.value||'hyb'):'';
    const opContribOnly213=Boolean(dialog.querySelector('#shareExportOpContrib213')?.checked);
-   const fullModel=shareExportModel(kind,dialog.querySelector('#shareExportHideCode')?.checked!==false,{region,version:exportVersion,mode:exportMode,level:effectiveLevel183,constRange:constRange182,catalog:exportCatalog,independent:true,theme:selectedTheme,ignoreCombo,overlayScores,playedOnly:playedOnly143,difficulties:selectedDiffs143,fittedMode:fittedMode209,opContribOnly:opContribOnly213});
+   const ccToggle236=dialog.querySelector('#shareExportCustomCard236');
+   if(ccToggle236)ccToggle236.closest('.export-card-toggle236')?.classList.toggle('is-on',ccToggle236.checked);
+   const exportCustomCard236=ccToggle236?(ccToggle236.checked?(savedCard236||true):null):undefined;
+   const fullModel=shareExportModel(kind,dialog.querySelector('#shareExportHideCode')?.checked!==false,{region,version:exportVersion,mode:exportMode,level:effectiveLevel183,constRange:constRange182,catalog:exportCatalog,independent:true,theme:selectedTheme,ignoreCombo,overlayScores,playedOnly:playedOnly143,difficulties:selectedDiffs143,fittedMode:fittedMode209,opContribOnly:opContribOnly213,customCard:exportCustomCard236});
    const model=levelExportImagePage(fullModel,Number(sheetPageSel?.value)||1);
    const pageInfo=model.scoreOrder?'第 '+model.page+' / '+model.pageCount+' 张':'';
    if(sheetPageSel){
@@ -3023,7 +3064,7 @@ async function openShareExport(kind='b50',preset={}){
    regenerate();
   };
  });
- for(const id of ['shareExportHideCode','shareExportRegion126','shareExportIncludeDeleted164','shareExportVersion','shareExportMode','shareExportLevel','shareExportPlayed143','shareExportOverlayScores126','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213','shareExportPage','shareExportOpLevel151','shareExportOpDiff151','shareExportOpScope151'].filter(id=>dialog.querySelector('#'+id))){
+ for(const id of ['shareExportHideCode','shareExportRegion126','shareExportIncludeDeleted164','shareExportVersion','shareExportMode','shareExportLevel','shareExportPlayed143','shareExportOverlayScores126','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213','shareExportPage','shareExportOpLevel151','shareExportOpDiff151','shareExportOpScope151','shareExportCustomCard236'].filter(id=>dialog.querySelector('#'+id))){
   dialog.querySelector('#'+id).onchange=()=>{
    if(id==='shareExportLevel'){
     const minEl=dialog.querySelector('#shareExportConstMin182'),maxEl=dialog.querySelector('#shareExportConstMax182');
@@ -3032,6 +3073,13 @@ async function openShareExport(kind='b50',preset={}){
    }
    if(sheetPageSel&&['shareExportVersion','shareExportLevel','shareExportPlayed143','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213'].includes(id))sheetPageSel.value='1';
    regenerate();
+  };
+ }
+ const editCardBtn236=dialog.querySelector('#shareExportEditCard236');
+ if(editCardBtn236){
+  editCardBtn236.onclick=()=>{
+   dialog.close();
+   if(typeof openProfileCardMaker==='function')openProfileCardMaker({returnExport:{kind,preset:{...preset,theme:selectedTheme}}});
   };
  }
  for(const id of ['shareExportOpMin213','shareExportOpMax213']){

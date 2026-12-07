@@ -1,21 +1,25 @@
-function openProfileCardMaker(){
+function openProfileCardMaker(options={}){
  if(!current||current.empty){toast('请先选择玩家档案');return;}
  if($('#profileCardMaker')?.open)return;
  const owner=current.key,user=siteUser?.id||'guest',version=constantVersion,region=libraryRegion;
  const draftKey='chuni-profile-card:'+user+':'+owner;
  const defaultTheme=shareExportThemeSpec108(document.body.dataset.artTheme).id;
- let draft=readCardDesign(read(draftKey,{}),defaultTheme);
+ const localSaved=read(draftKey,null);
+ const cloudSaved=siteUser&&window.__dcCloudProfileCard236&&typeof window.__dcCloudProfileCard236==='object'?window.__dcCloudProfileCard236:null;
+ const initialSaved=cloudSaved&&(!localSaved||(Number(cloudSaved.updatedAt)||0)>=(Number(localSaved.updatedAt)||0))?cloudSaved:(localSaved||{});
+ let draft=readCardDesign(initialSaved,defaultTheme);
  const undo=[],redo=[];
  let committed=JSON.stringify(draft),selected=-1,frame=0,drag=null,assets=null,model=null;
- let themeAbort,themeError='',busyTheme=true,busyOutput=false;
+ let themeAbort,themeError='',busyTheme=true,busyOutput=false,busyCloudSave=false;
  const lifetime=new AbortController(),images=new Map();
+ const returnExport=options&&typeof options==='object'?options.returnExport||null:null;
 
  const dialog=insightDialog('profileCardMaker','制作名片'),body=dialog.querySelector('.insight-body');
  dialog.setAttribute('aria-labelledby','profileCardMakerTitle');
  dialog.querySelector('h2').id='profileCardMakerTitle';
- const options=list=>list.map(([key,label])=>'<option value="'+esc(key)+'">'+esc(label)+'</option>').join('');
- const fonts=options([['sans','无衬线'],['serif','衬线']]);
- const colors=options(PROFILE_CARD_COLORS);
+ const optHtml=list=>list.map(([key,label])=>'<option value="'+esc(key)+'">'+esc(label)+'</option>').join('');
+ const fonts=optHtml([['sans','无衬线'],['serif','衬线']]);
+ const colors=optHtml(PROFILE_CARD_COLORS);
  const swatchesHTML=(attr)=>PROFILE_CARD_COLORS.map(([hex,name])=>
   '<button type="button" class="cm-swatch'+(hex===''?' is-auto':'')+'" '+attr+'="'+esc(hex)+'" title="'+esc(name)+'" aria-label="颜色 '+esc(name)+'"'+(hex?' style="--sw:'+hex+'"':'')+'>'+(hex===''?'自动':'')+'</button>'
  ).join('');
@@ -25,53 +29,66 @@ function openProfileCardMaker(){
  const bgPillsHTML=PROFILE_CARD_BACKGROUNDS.map(([key,label])=>
   '<button type="button" class="cm-pill" data-card-bg-pill="'+key+'" aria-pressed="false">'+esc(label)+'</button>'
  ).join('');
+ const applyTargetsHTML=PROFILE_CARD_APPLY_TARGETS236.map(([key,title,sub])=>
+  '<label class="cm-apply-chip" data-apply-chip="'+esc(key)+'">'+
+   '<input type="checkbox" data-card-apply="'+esc(key)+'">'+
+   '<span class="cm-apply-copy"><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span>'+
+  '</label>'
+ ).join('');
  const tabs=[
-  ['background','','背景'],
-  ['name','','昵称'],
-  ['rating','','Rating'],
-  ['text','','文字'],
-  ['character','','角色'],
-  ['parts','','配件']
+  ['background','底板背景'],
+  ['name','昵称'],
+  ['rating','Rating'],
+  ['text','文字'],
+  ['character','角色'],
+  ['parts','配件']
  ];
- const themeMeta={
-  xvx:{sub:'苍穹晶界'},
-  mate:{sub:'暖阳电音'},
-  paradiselost:{sub:'暗夜黑曜'}
- };
+ const initSize=cardCanvasSize236(draft.layout);
+
  body.innerHTML=
-  '<div class="card-maker-layout">'+
+  '<div class="card-maker-layout" data-card-layout="'+esc(draft.layout)+'">'+
    '<section class="card-maker-preview" aria-label="名片预览">'+
     '<div class="card-maker-preview-head">'+
-     '<div class="cm-stage-title"><b>实时画布</b><span class="cm-dim-tag">1280 × 720</span></div>'+
-     '<span class="cm-count-pill" data-card-count>0 / '+PROFILE_CARD_LIMIT+'</span>'+
+     '<div class="cm-stage-left">'+
+      '<div class="cm-layout-switch" role="group" aria-label="名片画布比例">'+
+       '<button type="button" class="cm-layout-btn" data-card-layout-btn="banner" aria-pressed="'+(draft.layout==='banner')+'">横幅 · 导图同款</button>'+
+       '<button type="button" class="cm-layout-btn" data-card-layout-btn="poster" aria-pressed="'+(draft.layout==='poster')+'">海报 · 16:9</button>'+
+      '</div>'+
+      '<span class="cm-dim-tag" data-card-dim>'+initSize.width+' × '+initSize.height+'</span>'+
+     '</div>'+
+     '<div class="cm-stage-right">'+
+      '<span class="cm-sync-pill" data-card-sync-badge></span>'+
+      '<span class="cm-count-pill" data-card-count>0 / '+PROFILE_CARD_LIMIT+'</span>'+
+     '</div>'+
     '</div>'+
-    '<div class="card-maker-stage"><canvas width="'+PROFILE_CARD_SIZE.width+'" height="'+PROFILE_CARD_SIZE.height+'" aria-label="名片图片预览"></canvas><div class="card-maker-layers"></div></div>'+
+    '<div class="cm-stage-frame">'+
+     '<div class="card-maker-stage"><canvas width="'+initSize.width+'" height="'+initSize.height+'" aria-label="名片图片预览"></canvas><div class="card-maker-layers"></div></div>'+
+    '</div>'+
     '<div class="card-maker-preview-actions" role="toolbar" aria-label="画布历史与草稿">'+
      '<button type="button" class="btn small cm-tool-btn" data-card-undo title="撤销上一步">↶ 撤销</button>'+
      '<button type="button" class="btn small cm-tool-btn" data-card-redo title="重做下一步">↷ 重做</button>'+
      '<button type="button" class="btn small cm-tool-btn" data-card-reset title="清空自定义图层与修改">↺ 重置</button>'+
      '<button type="button" class="btn small cm-tool-btn" data-card-draft title="保存草稿到本地浏览器">存草稿</button>'+
     '</div>'+
-    '<details class="card-maker-help"><summary>操作提示</summary><p>直接在画布上点选或拖动任意元素，点空白处可取消选中。选中后可用方向键或微调面板精调位置、缩放、旋转与图层前后顺序；最多支持 50 个元素，草稿自动保存在当前浏览器。</p></details>'+
    '</section>'+
    '<section class="card-maker-controls" aria-label="编辑名片">'+
-    '<div class="card-maker-tabs" role="tablist" aria-label="素材和属性">'+tabs.map(([key,icon,label])=>
-     '<button type="button" class="btn small cm-tab-btn" data-card-tab="'+key+'" aria-pressed="'+(key==='background')+'">'+(icon?'<i class="cm-tab-ico" aria-hidden="true">'+icon+'</i>':'')+'<span>'+label+'</span></button>'
+    '<div class="card-maker-tabs" role="tablist" aria-label="素材和属性">'+tabs.map(([key,label])=>
+     '<button type="button" class="btn small cm-tab-btn" data-card-tab="'+key+'" aria-pressed="'+(key==='background')+'"><span>'+label+'</span></button>'
     ).join('')+'</div>'+
     '<div class="cm-inspector-scroll">'+
      '<section class="card-maker-panel" data-card-panel="background">'+
-      '<fieldset class="card-maker-themes"><legend>官方视觉主题</legend><div>'+
-       PROFILE_CARD_THEME_IDS.map(id=>'<button type="button" class="btn card-maker-theme" data-card-theme="'+id+'" aria-pressed="false"><strong>'+shareExportThemeSpec108(id).name+'</strong></button>').join('')+
-      '</div></fieldset>'+
       '<div class="cm-subblock">'+
-       '<div class="cm-subhead"><span>背景样式</span><label class="cm-inline-select"><span class="sr-only">背景样式</span><select data-card-setting="background">'+options(PROFILE_CARD_BACKGROUNDS)+'</select></label></div>'+
+       '<div class="cm-subhead"><span>卡片底板与背景</span><label class="cm-inline-select"><span class="sr-only">背景样式</span><select data-card-setting="background">'+optHtml(PROFILE_CARD_BACKGROUNDS)+'</select></label></div>'+
        '<div class="cm-pill-grid" role="group" aria-label="快捷选择背景样式">'+bgPillsHTML+'</div>'+
       '</div>'+
       '<div class="cm-subblock card-maker-tint">'+
        '<div class="cm-subhead"><span>背景主色</span><label class="cm-color-chip"><input type="color" data-card-setting="tint" aria-label="背景颜色"><span>自选色</span></label></div>'+
        '<div class="cm-swatch-row">'+tintSwatchesHTML+'</div>'+
       '</div>'+
-      '<label class="card-maker-check"><input type="checkbox" data-card-setting="details"><span><b>显示完整档案</b><small>含底板、头像、称号、OP 与官方段位；关闭为自由画布</small></span></label>'+
+      '<fieldset class="card-maker-themes"><legend>官方主题原画</legend><div>'+
+       PROFILE_CARD_THEME_IDS.map(id=>'<button type="button" class="btn card-maker-theme" data-card-theme="'+id+'" aria-pressed="false"><strong>'+shareExportThemeSpec108(id).name+'</strong></button>').join('')+
+      '</div></fieldset>'+
+      '<label class="card-maker-check"><input type="checkbox" data-card-setting="details"><span><b>显示完整档案</b><small>保留头像、称号、Rating 与 OP 摘要；关闭后为自由画布</small></span></label>'+
      '</section>'+
      '<section class="card-maker-panel" data-card-panel="name" hidden>'+
       '<div class="cm-subhead"><span>自定义昵称</span><button type="button" class="cm-link-btn" data-card-clear-name>恢复档案昵称</button></div>'+
@@ -82,7 +99,7 @@ function openProfileCardMaker(){
      '<section class="card-maker-panel" data-card-panel="rating" hidden>'+
       '<div class="cm-subhead"><span>自定义 Rating</span><button type="button" class="cm-link-btn" data-card-clear-rating>恢复档案 Rating</button></div>'+
       '<div class="cm-rating-row"><label class="card-maker-field"><span class="sr-only">Rating</span><input type="number" data-card-setting="rating" min="0" max="99.99" step="0.01" placeholder="留空使用档案 Rating"></label><span class="cm-tier-preview" data-card-tier-preview>—</span></div>'+
-      '<p class="card-maker-hint">留空自动读取当前档案 Rating；手动输入后右上角会标记「自定义展示」。</p>'+
+      '<p class="card-maker-hint">留空自动读取当前档案 Rating；导图仍采用真实成绩计算，仅独立名片显示此处自定义值。</p>'+
      '</section>'+
      '<section class="card-maker-panel" data-card-panel="text" hidden>'+
       '<label class="card-maker-field">文字内容<textarea data-card-signature maxlength="160" rows="2" placeholder="写下签名、推分宣言或机厅坐标（支持换行）"></textarea></label>'+
@@ -99,15 +116,22 @@ function openProfileCardMaker(){
       '<button type="button" class="btn gold cm-full-btn" data-card-choose>＋ 从角色库选择并添加</button>'+
      '</section>'+
      '<section class="card-maker-panel" data-card-panel="parts" hidden>'+
-      '<div class="card-maker-fields"><label class="card-maker-field">配件类别<select data-card-part-type>'+options(Object.entries(PROFILE_CARD_PARTS).map(([key,p])=>[key,p.label]))+'</select></label>'+
+      '<div class="card-maker-fields"><label class="card-maker-field">配件类别<select data-card-part-type>'+optHtml(Object.entries(PROFILE_CARD_PARTS).map(([key,p])=>[key,p.label]))+'</select></label>'+
       '<label class="card-maker-field">款式<select data-card-part-value></select></label></div>'+
       '<div class="cm-part-chips" data-card-part-chips role="group" aria-label="快捷款式选择"></div>'+
       '<button type="button" class="btn gold cm-full-btn" data-card-add-part>＋ 添加所选配件</button>'+
      '</section>'+
      '<section class="card-maker-selected" data-card-selected hidden>'+
       '<div class="cm-sel-head">'+
-       '<label class="card-maker-field cm-layer-picker"><span>当前元素</span><select data-card-layer-select></select></label>'+
+       '<label class="card-maker-field cm-layer-picker"><span>当前图层</span><select data-card-layer-select></select></label>'+
        '<button type="button" class="btn small cm-icon-btn" data-card-deselect title="取消选中" aria-label="取消选中">完成</button>'+
+      '</div>'+
+      '<div class="cm-depth-row" role="group" aria-label="图层前后位置">'+
+       '<span class="cm-depth-label">叠放层级</span>'+
+       '<div class="cm-depth-seg">'+
+        '<button type="button" class="cm-depth-btn" data-card-depth="front" aria-pressed="true">前景 · 卡片上方</button>'+
+        '<button type="button" class="cm-depth-btn" data-card-depth="back" aria-pressed="false">底纹 · 信息下方</button>'+
+       '</div>'+
       '</div>'+
       '<div class="cm-transform-row">'+
        '<div class="card-maker-nudge" role="group" aria-label="微调位置">'+
@@ -133,6 +157,19 @@ function openProfileCardMaker(){
       '</div>'+
      '</section>'+
     '</div>'+
+   '</section>'+
+   '<aside class="card-maker-apply-col" aria-label="应用到成绩导图与导出">'+
+    '<section class="card-maker-apply-panel">'+
+     '<div class="cm-apply-head">'+
+      '<div><b>应用到成绩导图</b><small>'+(siteUser?'保存后同步云端 · 网页导出与 QQ 机器人共用':'本地导图生效 · 登录后可同步 QQ 机器人')+'</small></div>'+
+      '<div class="cm-apply-quick"><button type="button" class="cm-link-btn" data-card-apply-all>全选</button><span aria-hidden="true">·</span><button type="button" class="cm-link-btn" data-card-apply-none>清空</button></div>'+
+     '</div>'+
+     '<div class="cm-apply-grid">'+applyTargetsHTML+'</div>'+
+     '<div class="cm-apply-cta">'+
+      '<button type="button" class="btn gold cm-apply-save-btn" data-card-apply-save>'+(siteUser?'保存并同步到导图':'保存并应用到本地导图')+'</button>'+
+      (returnExport?'<button type="button" class="btn small cm-return-export-btn" data-card-apply-return>保存并返回导图</button>':'')+
+     '</div>'+
+    '</section>'+
     '<div class="cm-footer-dock">'+
      '<p class="card-maker-status" role="status"></p>'+
      '<div class="card-maker-actions card-maker-output">'+
@@ -147,42 +184,93 @@ function openProfileCardMaker(){
       '<p class="card-maker-hint">在 X 发帖时粘贴已复制的图片，或附上已保存的 PNG。</p>'+
      '</div>'+
     '</div>'+
-   '</section>'+
+   '</aside>'+
   '</div>';
 
  const get=selector=>body.querySelector(selector),all=selector=>[...body.querySelectorAll(selector)];
+ const layoutRoot=get('.card-maker-layout');
  const canvas=get('canvas'),ctx=canvas.getContext('2d'),stage=get('.card-maker-stage'),handleHost=get('.card-maker-layers');
- const background=document.createElement('canvas');background.width=canvas.width;background.height=canvas.height;
+ const backdropCanvas=document.createElement('canvas');
+ const overlayCanvas=document.createElement('canvas');
  const status=get('.card-maker-status'),save=get('[data-card-save]'),share=get('[data-card-share]');
  if(!ctx){status.textContent='当前浏览器无法生成名片';return;}
+ const syncCanvasDims=()=>{
+  const sz=cardCanvasSize236(draft.layout);
+  if(canvas.width!==sz.width||canvas.height!==sz.height){
+   canvas.width=sz.width;canvas.height=sz.height;
+  }
+  if(backdropCanvas.width!==sz.width||backdropCanvas.height!==sz.height){
+   backdropCanvas.width=sz.width;backdropCanvas.height=sz.height;
+  }
+  if(overlayCanvas.width!==sz.width||overlayCanvas.height!==sz.height){
+   overlayCanvas.width=sz.width;overlayCanvas.height=sz.height;
+  }
+  layoutRoot.dataset.cardLayout=draft.layout;
+  const dimEl=get('[data-card-dim]');
+  if(dimEl)dimEl.textContent=sz.width+' × '+sz.height;
+ };
+ syncCanvasDims();
+
  const active=()=>dialog.open&&canvas.isConnected&&current?.key===owner&&(siteUser?.id||'guest')===user;
  const themeButtons=all('[data-card-theme]'),settings=all('[data-card-setting]');
- const viewport=(x,y)=>({x:cardClamp(x,640,0,canvas.width),y:cardClamp(y,400,0,canvas.height)});
+ const viewport=(x,y)=>({x:cardClamp(x,canvas.width/2,0,canvas.width),y:cardClamp(y,canvas.height/2,0,canvas.height)});
  const label=layer=>layer.kind==='character'?avatarLibraryName(layer.value):layer.kind==='part'?PROFILE_CARD_PARTS[layer.variant].label+' · '+layer.value:layer.value.replace(/\s+/g,' ').slice(0,28);
  const canAdd=()=>draft.layers.length<PROFILE_CARD_LIMIT;
  const store=()=>{
   if(!active())return false;
+  draft.updatedAt=Date.now();
   try{localStorage.setItem(draftKey,JSON.stringify(draft));return true;}catch{return false;}
  };
+ function updateSyncBadge(){
+  const badge=get('[data-card-sync-badge]');
+  if(!badge)return;
+  const count=PROFILE_CARD_APPLY_TARGETS236.filter(([k])=>Boolean(draft.applyTo?.[k])).length;
+  const cloudMatched=Boolean(siteUser&&window.__dcCloudProfileCard236&&Number(window.__dcCloudProfileCard236.updatedAt||0)>0);
+  if(count>0){
+   badge.textContent=(cloudMatched?'云端已应用 ':'已勾选 ')+count+' 项导图';
+   badge.classList.add('is-active');
+  }else{
+   badge.textContent=siteUser?(cloudMatched?'云端草稿 · 未套用导图':'未套用导图'):'本地草稿';
+   badge.classList.remove('is-active');
+  }
+ }
  function updateStatus(){
   const needed=draft.layers.flatMap(cardLayerURLs);
   const pending=needed.some(url=>images.get(url)===undefined);
   const failed=needed.some(url=>images.get(url)===null);
-  status.textContent=themeError||(busyTheme?'正在加载名片…':pending?'正在加载素材…':failed?'部分素材加载失败，可重试或删除对应元素。':busyOutput?'正在处理图片…':'');
+  status.textContent=themeError||(busyTheme?'正在加载名片…':pending?'正在加载素材…':failed?'部分素材加载失败，可重试或删除对应元素。':busyCloudSave?'正在同步云端名片…':busyOutput?'正在处理图片…':'');
   get('[data-card-retry]').hidden=!(themeError||failed);
   save.disabled=share.disabled=busyTheme||!assets||pending||failed||!!themeError||busyOutput;
+  const applyBtn=get('[data-card-apply-save]');
+  if(applyBtn)applyBtn.disabled=busyCloudSave;
   get('[data-card-add-text]').disabled=!canAdd();
   get('[data-card-add-part]').disabled=!canAdd();
   get('[data-card-choose]').disabled=!canAdd();
   const dup=get('[data-card-dup]');if(dup)dup.disabled=!canAdd()||selected<0;
+  updateSyncBadge();
  }
  function paint(){
   frame=0;
   if(!assets||!model)return;
-  ctx.drawImage(background,0,0);
+  syncCanvasDims();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(backdropCanvas,0,0);
   const theme=shareExportThemeSpec108(draft.theme);
+  const clipRadius=draft.layout==='banner'?24:0;
+  const drawDepthGroup=want=>{
+   const picked=draft.layers.filter(l=>(l.depth||'front')===want);
+   if(!picked.length)return;
+   ctx.save();
+   if(clipRadius){shareCanvasRound(ctx,0,0,canvas.width,canvas.height,clipRadius);ctx.clip();}
+   for(const layer of picked){
+    drawCardLayer(ctx,layer,cardLayerURLs(layer).map(url=>images.get(url)),theme);
+   }
+   ctx.restore();
+  };
+  drawDepthGroup('back');
+  ctx.drawImage(overlayCanvas,0,0);
+  drawDepthGroup('front');
   draft.layers.forEach((layer,index)=>{
-   drawCardLayer(ctx,layer,cardLayerURLs(layer).map(url=>images.get(url)),theme);
    const handle=handleHost.children[index];
    if(!handle)return;
    const [width,height]=cardLayerSize(layer);
@@ -192,6 +280,7 @@ function openProfileCardMaker(){
    handle.style.height=(height*layer.scale/canvas.height*100)+'%';
    handle.style.transform='translate(-50%, -50%) rotate('+layer.angle+'deg)';
    handle.classList.toggle('is-selected',index===selected);
+   handle.classList.toggle('is-back',layer.depth==='back');
   });
  }
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(paint);};
@@ -203,10 +292,20 @@ function openProfileCardMaker(){
   preview.textContent=Number.isFinite(r)?(fixed(r)+' · 【'+ratingLabel(r,model?.version??version)+'】'):'未定';
  }
  function refreshBackground(){
+  syncCanvasDims();
   updateTierPreview();
   if(assets&&model){
-   drawCardBackdrop(background,draft,assets);
-   drawCardProfile(background.getContext('2d'),model,assets,draft);
+   const bgCtx=backdropCanvas.getContext('2d');
+   const ovCtx=overlayCanvas.getContext('2d');
+   bgCtx.clearRect(0,0,backdropCanvas.width,backdropCanvas.height);
+   ovCtx.clearRect(0,0,overlayCanvas.width,overlayCanvas.height);
+   if(draft.layout==='banner'){
+    drawCardCustomBackdrop236(bgCtx,draft,assets,0,0,backdropCanvas.width,backdropCanvas.height,24,{...model,theme:draft.theme});
+    drawCardBannerDetails236(ovCtx,model,assets,draft);
+   }else{
+    drawCardBackdrop(backdropCanvas,draft,assets,model);
+    drawCardProfile(ovCtx,model,assets,draft);
+   }
   }
   schedule();
  }
@@ -228,11 +327,11 @@ function openProfileCardMaker(){
   busyTheme=true;themeError='';updateStatus();
   try{
    if(!model){
-    const catalog=await fetchQueryCatalog(region,version);
+    const cat=await fetchQueryCatalog(region,version);
     if(controller.signal.aborted||!active())return;
-    model=shareExportModel('profile',true,{version,catalog,independent:true,theme});
+    model=shareExportModel('profile',true,{version,catalog:cat,independent:true,theme,customCard:null});
    }
-   const loaded=await shareExportLoadAssets({...model,theme,kind:'card-maker'},undefined,controller.signal);
+   const loaded=await shareExportLoadAssets({...model,theme,kind:'card-maker',customCard:null},undefined,controller.signal);
    if(controller.signal.aborted||!active())return;
    assets=loaded;refreshBackground();
   }catch(error){
@@ -248,9 +347,10 @@ function openProfileCardMaker(){
  function commit(){
   const next=JSON.stringify(draft);
   if(next!==committed){undo.push(committed);if(undo.length>30)undo.shift();redo.length=0;committed=next;store();}
-  updateHistory();
+  updateHistory();updateSyncBadge();
  }
  function syncVisualControls(){
+  all('[data-card-layout-btn]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.cardLayoutBtn===draft.layout)));
   all('[data-card-bg-pill]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.cardBgPill===draft.background)));
   all('[data-card-tint-swatch]').forEach(btn=>btn.classList.toggle('is-active',btn.dataset.cardTintSwatch.toLowerCase()===String(draft.tint).toLowerCase()));
   all('[data-card-name-swatch]').forEach(btn=>btn.classList.toggle('is-active',btn.dataset.cardNameSwatch===draft.nameColor));
@@ -258,7 +358,13 @@ function openProfileCardMaker(){
   all('[data-card-text-swatch]').forEach(btn=>btn.classList.toggle('is-active',btn.dataset.cardTextSwatch===textCol));
   const crop=get('[data-card-crop]')?.value||'full';
   all('[data-card-crop-card]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.cardCropCard===crop)));
+  all('[data-card-apply]').forEach(inp=>{
+   const on=Boolean(draft.applyTo?.[inp.dataset.cardApply]);
+   inp.checked=on;
+   inp.closest('.cm-apply-chip')?.classList.toggle('is-on',on);
+  });
   updateTierPreview();
+  updateSyncBadge();
  }
  function refreshSettings(){
   for(const input of settings){
@@ -267,7 +373,7 @@ function openProfileCardMaker(){
    else input.value=value??'';
   }
   themeButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.cardTheme===draft.theme)));
-  get('.card-maker-tint').hidden=draft.background==='theme';
+  get('.card-maker-tint').hidden=draft.background==='theme'||draft.background==='board';
   syncVisualControls();
  }
  function updateLayerValues(){
@@ -277,6 +383,8 @@ function openProfileCardMaker(){
   get('[data-card-angle]').value=layer.angle;
   get('[data-card-scale-label]').value=Math.round(layer.scale*100)+'%';
   get('[data-card-angle-label]').value=layer.angle+'°';
+  const depth=layer.depth==='back'?'back':'front';
+  all('[data-card-depth]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.cardDepth===depth)));
  }
  function chooseLayer(index,loadText=false){
   selected=index;
@@ -303,7 +411,7 @@ function openProfileCardMaker(){
  }
  function refreshLayers(index=selected){
   const select=get('[data-card-layer-select]');
-  select.innerHTML=draft.layers.map((layer,i)=>'<option value="'+i+'">'+(i+1)+' · '+esc(label(layer))+'</option>').join('');
+  select.innerHTML=draft.layers.map((layer,i)=>'<option value="'+i+'">'+(i+1)+' · '+(layer.depth==='back'?'[底纹] ':'')+esc(label(layer))+'</option>').join('');
   handleHost.innerHTML=draft.layers.map((layer,i)=>'<button type="button" class="card-maker-layer" data-card-index="'+i+'" data-card-layer="'+(layer.kind==='text'?'signature':layer.kind)+'" aria-label="移动 '+esc(label(layer))+'"></button>').join('');
   get('[data-card-count]').textContent=draft.layers.length+' / '+PROFILE_CARD_LIMIT;
   chooseLayer(index);
@@ -313,13 +421,44 @@ function openProfileCardMaker(){
   if(!history.length)return;
   const oldTheme=draft.theme;
   opposite.push(JSON.stringify(draft));
-  committed=history.pop();draft=JSON.parse(committed);
+  committed=history.pop();draft=readCardDesign(JSON.parse(committed),defaultTheme);
+  syncCanvasDims();
   refreshSettings();refreshLayers(Math.min(selected,draft.layers.length-1));
   if(oldTheme===draft.theme)refreshBackground();else loadTheme();
   store();updateHistory();
  }
+ function switchLayout(nextLayout){
+  if(nextLayout!==draft.layout&&(nextLayout==='banner'||nextLayout==='poster')){
+   const prevSize=cardCanvasSize236(draft.layout);
+   const nextSize=cardCanvasSize236(nextLayout);
+   draft.layout=nextLayout;
+   if(nextLayout==='poster'&&draft.background==='board')draft.background='theme';
+   draft.layers=draft.layers.map(l=>({
+    ...l,
+    x:Math.round((l.x/prevSize.width)*nextSize.width*10)/10,
+    y:Math.round((l.y/prevSize.height)*nextSize.height*10)/10
+   }));
+   syncCanvasDims();
+   refreshSettings();refreshLayers(selected);refreshBackground();commit();
+  }
+ }
  function nextSpawnPoint(kind,variant){
   const sameCount=draft.layers.filter(l=>l.kind===kind&&(!variant||l.variant===variant)).length;
+  if(draft.layout==='banner'){
+   if(kind==='character'){
+    const slots=[[1130,175],[520,175],[1460,180],[190,175]];
+    const [bx,by]=slots[sameCount%slots.length];
+    return {x:bx+(sameCount>=4?(sameCount%4)*22:0),y:by,scale:0.82};
+   }
+   if(kind==='text'){
+    const slots=[[960,178],[960,242],[1120,108],[640,255]];
+    const [bx,by]=slots[sameCount%slots.length];
+    return {x:bx,y:by+(sameCount>=4?(sameCount%3)*14:0),scale:0.86};
+   }
+   const slots=[[1020,152],[1120,215],[920,215],[1220,152]];
+   const [bx,by]=slots[sameCount%slots.length];
+   return {x:bx,y:by,scale:0.85};
+  }
   if(kind==='character'){
    const slots=[[1065,515],[865,525],[220,520],[1110,480]];
    const [bx,by]=slots[sameCount%slots.length];
@@ -342,8 +481,8 @@ function openProfileCardMaker(){
  }
  function add(raw){
   if(!canAdd())return;
-  const pt=Number.isFinite(raw.x)&&Number.isFinite(raw.y)?{x:raw.x,y:raw.y}:nextSpawnPoint(raw.kind,raw.variant);
-  const layer=normalizeCardLayer({...raw,x:pt.x,y:pt.y});
+  const pt=Number.isFinite(raw.x)&&Number.isFinite(raw.y)?{x:raw.x,y:raw.y,scale:raw.scale}:nextSpawnPoint(raw.kind,raw.variant);
+  const layer=normalizeCardLayer({...raw,x:pt.x,y:pt.y,scale:raw.scale??pt.scale??1},draft.layout);
   if(!layer)return;
   draft.layers.push(layer);refreshLayers(draft.layers.length-1);commit();
  }
@@ -358,12 +497,44 @@ function openProfileCardMaker(){
   return {x:(e.clientX-rect.left)*canvas.width/rect.width,y:(e.clientY-rect.top)*canvas.height/rect.height};
  }
 
+ async function saveAndSyncCloud(shouldReturn=false){
+  if(!active()||busyCloudSave)return;
+  commit();
+  store();
+  const enabledCount=PROFILE_CARD_APPLY_TARGETS236.filter(([k])=>Boolean(draft.applyTo?.[k])).length;
+  if(siteUser){
+   busyCloudSave=true;updateStatus();
+   try{
+    const res=await api('/api/account/profile-card',{method:'PUT',body:JSON.stringify({profileCard:draft})});
+    if(res?.profileCard){
+     window.__dcCloudProfileCard236=res.profileCard;
+     draft.updatedAt=res.profileCard.updatedAt||Date.now();
+     store();
+    }
+    toast(enabledCount>0?'已同步云端名片（网页导出 & QQ 机器人已生效）':'名片草稿已同步云端（暂未勾选套用导图）');
+   }catch(err){
+    toast('云端保存失败：'+(err?.message||'请稍后重试'));
+    return;
+   }finally{
+    busyCloudSave=false;
+    if(active())updateStatus();
+   }
+  }else{
+   toast(enabledCount>0?'已保存到本机（网页导出立即生效，登录后可同步 QQ 机器人）':'已保存到本机草稿');
+  }
+  if(shouldReturn&&returnExport&&active()){
+   dialog.close();
+   if(typeof openShareExport==='function')openShareExport(returnExport.kind,returnExport.preset||{});
+  }
+ }
+
  const tabButtons=all('[data-card-tab]'),panels=all('[data-card-panel]');
  tabButtons.forEach(button=>button.onclick=()=>{
   tabButtons.forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));
   panels.forEach(panel=>panel.hidden=panel.dataset.cardPanel!==button.dataset.cardTab);
   if(button.dataset.cardTab==='text'&&draft.layers[selected]?.kind==='text')chooseLayer(selected,true);
  });
+ all('[data-card-layout-btn]').forEach(btn=>btn.onclick=()=>switchLayout(btn.dataset.cardLayoutBtn));
  for(const button of themeButtons)button.onclick=()=>{
   if(button.dataset.cardTheme===draft.theme&&draft.background==='theme')return;
   draft.background='theme';draft.theme=button.dataset.cardTheme;
@@ -375,7 +546,7 @@ function openProfileCardMaker(){
  });
  all('[data-card-tint-swatch]').forEach(btn=>btn.onclick=()=>{
   draft.tint=btn.dataset.cardTintSwatch;
-  if(draft.background==='theme')draft.background='solid';
+  if(draft.background==='theme'||draft.background==='board')draft.background='solid';
   refreshSettings();refreshBackground();commit();
  });
  all('[data-card-name-swatch]').forEach(btn=>btn.onclick=()=>{
@@ -402,11 +573,29 @@ function openProfileCardMaker(){
  all('[data-card-crop-card]').forEach(btn=>btn.onclick=()=>applyCropChoice(btn.dataset.cardCropCard));
  get('[data-card-crop]').onchange=e=>applyCropChoice(e.target.value);
 
+ all('[data-card-apply]').forEach(inp=>{
+  inp.onchange=()=>{
+   draft.applyTo={...(draft.applyTo||{}),[inp.dataset.cardApply]:inp.checked};
+   syncVisualControls();commit();
+  };
+ });
+ get('[data-card-apply-all]').onclick=()=>{
+  draft.applyTo={b50:true,level:true,op:true,versionTrophy:true,attendance:true};
+  syncVisualControls();commit();
+ };
+ get('[data-card-apply-none]').onclick=()=>{
+  draft.applyTo={b50:false,level:false,op:false,versionTrophy:false,attendance:false};
+  syncVisualControls();commit();
+ };
+ get('[data-card-apply-save]').onclick=()=>saveAndSyncCloud(false);
+ const retBtn=get('[data-card-apply-return]');
+ if(retBtn)retBtn.onclick=()=>saveAndSyncCloud(true);
+
  for(const input of settings){
   const key=input.dataset.cardSetting;
   input.oninput=()=>{
    draft[key]=input.type==='checkbox'?input.checked:input.type==='number'?(Number.isFinite(input.valueAsNumber)?Math.round(cardClamp(input.valueAsNumber,0,0,99.99)*100)/100:null):input.value;
-   if(key==='background')get('.card-maker-tint').hidden=draft.background==='theme';
+   if(key==='background')get('.card-maker-tint').hidden=draft.background==='theme'||draft.background==='board';
    syncVisualControls();
    refreshBackground();
   };
@@ -429,7 +618,7 @@ function openProfileCardMaker(){
  };
  const setPartOptions=()=>{
   const cat=partType.value,vals=PROFILE_CARD_PARTS[cat].values;
-  partValue.innerHTML=options(vals.map(value=>[value,value]));
+  partValue.innerHTML=optHtml(vals.map(value=>[value,value]));
   partChips.innerHTML=vals.map(v=>{
    const spec=typeof cardPartSpec==='function'?cardPartSpec(cat,v):null;
    const thumbs=spec?spec.ids.map((id,idx)=>'<img class="cm-part-img'+(spec.compositeClass?(idx===0?' is-base':' is-medal'):'')+'" src="/theme/'+esc(id)+'" alt="" loading="lazy" decoding="async">').join(''):'';
@@ -445,6 +634,12 @@ function openProfileCardMaker(){
  setPartOptions();
  get('[data-card-add-part]').onclick=()=>add({kind:'part',variant:partType.value,value:partValue.value});
 
+ all('[data-card-depth]').forEach(btn=>btn.onclick=()=>{
+  const layer=draft.layers[selected];
+  if(!layer)return;
+  layer.depth=btn.dataset.cardDepth==='back'?'back':'front';
+  refreshLayers(selected);commit();
+ });
  get('[data-card-deselect]').onclick=()=>chooseLayer(-1);
  get('[data-card-remove]').onclick=()=>{
   if(selected<0)return;
@@ -461,7 +656,7 @@ function openProfileCardMaker(){
  get('[data-card-dup]').onclick=()=>{
   const layer=draft.layers[selected];
   if(!layer||!canAdd())return;
-  add({...layer,x:cardClamp(layer.x+28,640,0,canvas.width),y:cardClamp(layer.y+24,480,0,canvas.height)});
+  add({...layer,x:cardClamp(layer.x+28,canvas.width/2,0,canvas.width),y:cardClamp(layer.y+24,canvas.height/2,0,canvas.height)});
  };
  get('[data-card-center]').onclick=()=>{
   const layer=draft.layers[selected];if(!layer)return;
@@ -506,7 +701,9 @@ function openProfileCardMaker(){
  get('[data-card-undo]').onclick=()=>restore(undo,redo);
  get('[data-card-redo]').onclick=()=>restore(redo,undo);
  get('[data-card-reset]').onclick=()=>{
-  const theme=draft.theme;draft=readCardDesign(null,defaultTheme);
+  const theme=draft.theme,keepLayout=draft.layout;
+  draft=readCardDesign({layout:keepLayout},defaultTheme);
+  syncCanvasDims();
   refreshSettings();refreshLayers(-1);commit();
   if(theme===draft.theme)refreshBackground();else loadTheme();
  };
@@ -557,8 +754,8 @@ function openProfileCardMaker(){
  dialog.addEventListener('close',()=>{
   lifetime.abort();themeAbort?.abort();
   if(frame)cancelAnimationFrame(frame);
-  if(typeof releaseCanvasVram197==='function')releaseCanvasVram197(background);
-  else{background.width=0;background.height=0;}
+  if(typeof releaseCanvasVram197==='function'){releaseCanvasVram197(backdropCanvas);releaseCanvasVram197(overlayCanvas);}
+  else{backdropCanvas.width=0;backdropCanvas.height=0;overlayCanvas.width=0;overlayCanvas.height=0;}
  },{once:true});
  refreshSettings();refreshLayers(draft.layers.length-1);updateHistory();loadTheme();
 }

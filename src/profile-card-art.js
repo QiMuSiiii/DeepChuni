@@ -1,4 +1,6 @@
-const PROFILE_CARD_SIZE={width:1280,height:720};
+const PROFILE_CARD_BANNER_SIZE={width:1600,height:360};
+const PROFILE_CARD_POSTER_SIZE={width:1280,height:720};
+const PROFILE_CARD_SIZE=PROFILE_CARD_BANNER_SIZE;
 const PROFILE_CARD_LIMIT=50;
 const PROFILE_CARD_THEME_IDS=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery'];
 const PROFILE_CARD_COLORS=[
@@ -6,7 +8,17 @@ const PROFILE_CARD_COLORS=[
  ['#efb624','黄'],['#2970d5','蓝'],['#18a172','绿']
 ];
 const PROFILE_CARD_SWATCHES=['#5551a8','#1e2a4a','#0f766e','#2563eb','#be185d','#d97706','#141923','#f4f6fb'];
-const PROFILE_CARD_BACKGROUNDS=[['theme','主题原画'],['solid','纯色'],['grid','方格'],['stripe','斜纹'],['halo','光晕'],['split','双色']];
+const PROFILE_CARD_BACKGROUNDS=[['board','沿用底板'],['theme','主题原画'],['solid','纯色'],['grid','方格'],['stripe','斜纹'],['halo','光晕'],['split','双色']];
+const PROFILE_CARD_APPLY_TARGETS236=[
+ ['b50','分表 / B50','网页分表 & QQ b50 / fb'],
+ ['level','分数列表','网页分数列表 & QQ fs'],
+ ['op','我的 OP','总览 / 分类 OP & QQ op'],
+ ['versionTrophy','版本称号进度','版本称号导图 & QQ 称号'],
+ ['attendance','出勤战报','成长记录 / 打卡战报海报']
+];
+function cardCanvasSize236(layout){
+ return layout==='poster'?PROFILE_CARD_POSTER_SIZE:PROFILE_CARD_BANNER_SIZE;
+}
 
 // Strictly official SEGA assets from https://chunithm.sega.jp/profile-maker/card/
 const PROFILE_CARD_PART_ASSETS={
@@ -114,7 +126,7 @@ function cardClamp(value,fallback,min,max){
  return Math.min(max,Math.max(min,Number.isFinite(value)?value:fallback));
 }
 
-function normalizeCardLayer(raw){
+function normalizeCardLayer(raw,layout='banner'){
  if(!raw||!['text','character','part'].includes(raw.kind))return null;
  const kind=raw.kind;
  let value=typeof raw.value==='string'?raw.value.trim().slice(0,160):'';
@@ -123,11 +135,13 @@ function normalizeCardLayer(raw){
  if(!value||kind==='character'&&!/^[\w-]{1,100}$/.test(value))return null;
  if(kind==='part'&&!Object.hasOwn(PROFILE_CARD_PARTS,variant))return null;
  if(kind==='part'&&!PROFILE_CARD_PARTS[variant].values.includes(value))return null;
+ const size=cardCanvasSize236(layout);
  return {
   kind,value,variant,font:raw.font==='serif'?'serif':'sans',
   color:PROFILE_CARD_COLORS.some(([hex])=>hex===raw.color)?raw.color:'',
-  x:cardClamp(raw.x,640,0,PROFILE_CARD_SIZE.width),y:cardClamp(raw.y,510,0,PROFILE_CARD_SIZE.height),
-  scale:cardClamp(raw.scale,1,.25,2.5),angle:cardClamp(raw.angle,0,-180,180)
+  x:cardClamp(raw.x,size.width/2,0,size.width),y:cardClamp(raw.y,size.height/2,0,size.height),
+  scale:cardClamp(raw.scale,1,.25,2.5),angle:cardClamp(raw.angle,0,-180,180),
+  depth:raw.depth==='back'?'back':'front'
  };
 }
 
@@ -141,22 +155,162 @@ function readCardDesign(saved,theme){
   const pos=saved.positions?.character;
   legacy.push({kind:'character',value:saved.character,x:(pos?.x??922)+120,y:(pos?.y??426)+120});
  }
- const layers=Array.isArray(saved?.layers)?saved.layers:legacy;
+ const rawLayers=Array.isArray(saved?.layers)?saved.layers:legacy;
+ const hasLegacyPoster=Boolean(saved&&!saved.layout&&rawLayers.length);
+ const layout=saved?.layout==='poster'?'poster':saved?.layout==='banner'?'banner':(hasLegacyPoster?'poster':'banner');
+ const rawApply=saved?.applyTo&&typeof saved.applyTo==='object'?saved.applyTo:{};
+ const defaultBg=layout==='poster'?'theme':'board';
  return {
+  v:236,
+  layout,
   theme:PROFILE_CARD_THEME_IDS.includes(saved?.theme)?saved.theme:theme,
-  background:PROFILE_CARD_BACKGROUNDS.some(([id])=>id===saved?.background)?saved.background:'theme',
+  background:PROFILE_CARD_BACKGROUNDS.some(([id])=>id===saved?.background)?saved.background:defaultBg,
   tint:/^#[a-f0-9]{6}$/i.test(saved?.tint||'')?saved.tint:'#5551a8',
   name:typeof saved?.name==='string'?saved.name.slice(0,36):'',
   nameFont:saved?.nameFont==='serif'?'serif':'sans',
   nameColor:PROFILE_CARD_COLORS.some(([hex])=>hex===saved?.nameColor)?saved.nameColor:'',
-  rating:Number.isFinite(saved?.rating)?cardClamp(saved.rating,0,0,99.99):null,
+  rating:saved?.rating!=null&&saved?.rating!==''&&Number.isFinite(Number(saved.rating))?cardClamp(Number(saved.rating),0,0,99.99):null,
   details:saved?.details!==false,
-  layers:layers.slice(0,PROFILE_CARD_LIMIT).map(normalizeCardLayer).filter(Boolean)
+  applyTo:{
+   b50:Boolean(rawApply.b50),
+   level:Boolean(rawApply.level),
+   op:Boolean(rawApply.op),
+   versionTrophy:Boolean(rawApply.versionTrophy),
+   attendance:Boolean(rawApply.attendance)
+  },
+  layers:rawLayers.slice(0,PROFILE_CARD_LIMIT).map(l=>normalizeCardLayer(l,layout)).filter(Boolean),
+  updatedAt:Number(saved?.updatedAt)||0
  };
 }
 
-function drawCardBackdrop(canvas,draft,images){
+function cardTintIsDark236(hex){
+ const m=/^#([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})$/i.exec(String(hex||''));
+ if(!m)return true;
+ const r=parseInt(m[1],16),g=parseInt(m[2],16),b=parseInt(m[3],16);
+ return (0.299*r+0.587*g+0.114*b)<156;
+}
+
+function cardGetActiveSavedDesign236(){
+ const fallbackTheme=typeof document!=='undefined'&&document.body?.dataset?.artTheme?shareExportThemeSpec108(document.body.dataset.artTheme).id:'xvx';
+ if(typeof current==='object'&&current?.profileCard&&typeof current.profileCard==='object'){
+  return readCardDesign(current.profileCard,fallbackTheme);
+ }
+ if(typeof window!=='undefined'&&window.__dcCloudProfileCard236&&typeof window.__dcCloudProfileCard236==='object'){
+  return readCardDesign(window.__dcCloudProfileCard236,fallbackTheme);
+ }
+ if(typeof read==='function'&&typeof current==='object'&&current?.key){
+  const uid=typeof siteUser==='object'&&siteUser?.id?siteUser.id:'guest';
+  const local=read('chuni-profile-card:'+uid+':'+current.key,null);
+  if(local&&typeof local==='object')return readCardDesign(local,fallbackTheme);
+ }
+ return null;
+}
+
+function resolveExportCustomCard236(targetKind,explicitOption){
+ if(explicitOption===null||explicitOption===false)return null;
+ const fallbackTheme=typeof document!=='undefined'&&document.body?.dataset?.artTheme?shareExportThemeSpec108(document.body.dataset.artTheme).id:'xvx';
+ if(explicitOption&&typeof explicitOption==='object')return readCardDesign(explicitOption,fallbackTheme);
+ const saved=cardGetActiveSavedDesign236();
+ if(!saved)return null;
+ if(!targetKind)return saved;
+ return saved.applyTo?.[targetKind]===true?saved:null;
+}
+
+function resolveCardBoardSpec236(model,design){
+ const base=shareBoardSpec108(model?.board,model?.theme);
+ if(!design||design.background==='board')return base;
+ if(design.background==='theme'){
+  const t=shareExportThemeSpec108(design.theme);
+  if(t.id==='mystery'){
+   return {
+    ...base,
+    isDark:false,
+    border:'#ffd84d',ink:'#240d00',muted:'#662b04',accent:'#b45309',
+    frostBg:'rgba(255, 250, 232, 0.86)',kpiBg:'rgba(255, 249, 226, 0.92)',
+    pillBg:'rgba(255, 248, 220, 0.94)',strokeColor:'#d99b18',avatarRim:'#ffd84d',
+    shadow:'rgba(46, 6, 0, 0.42)'
+   };
+  }
+  if(t.isDark){
+   return {
+    ...base,
+    isDark:true,
+    border:t.pillBorder||'rgba(72, 214, 172, 0.56)',
+    ink:'#f8fafc',muted:'#cbd5e1',accent:t.sectionAccent||'#38bdf8',
+    frostBg:'rgba(10, 16, 30, 0.68)',kpiBg:'rgba(15, 23, 42, 0.84)',
+    pillBg:'rgba(15, 23, 42, 0.90)',strokeColor:'rgba(255, 255, 255, 0.24)',
+    avatarRim:t.sectionAccent||'rgba(56, 189, 248, 0.72)',shadow:'rgba(0, 0, 0, 0.46)'
+   };
+  }
+  return {
+   ...base,
+   isDark:false,
+   border:t.pillBorder||base.border,
+   ink:t.ink||'#1e293b',muted:t.inkSub||'#475569',accent:t.sectionAccent||base.accent,
+   frostBg:'rgba(255, 255, 255, 0.72)',kpiBg:'rgba(255, 255, 255, 0.88)',
+   pillBg:'rgba(255, 255, 255, 0.94)',strokeColor:'rgba(255, 255, 255, 0.86)',
+   avatarRim:'#ffffff',shadow:t.cardShadow||base.shadow
+  };
+ }
+ const isDark=cardTintIsDark236(design.tint);
+ if(isDark){
+  return {
+   ...base,
+   isDark:true,
+   border:'rgba(255, 255, 255, 0.36)',
+   ink:'#f8fafc',muted:'#cbd5e1',accent:'#38bdf8',
+   frostBg:'rgba(10, 15, 28, 0.56)',kpiBg:'rgba(15, 23, 42, 0.76)',
+   pillBg:'rgba(15, 23, 42, 0.88)',strokeColor:'rgba(255, 255, 255, 0.24)',
+   avatarRim:'rgba(255, 255, 255, 0.78)',shadow:'rgba(8, 12, 28, 0.42)'
+  };
+ }
+ return {
+  ...base,
+  isDark:false,
+  border:'rgba(100, 116, 139, 0.34)',
+  ink:'#181828',muted:'#475569',accent:'#2563eb',
+  frostBg:'rgba(255, 255, 255, 0.70)',kpiBg:'rgba(255, 255, 255, 0.88)',
+  pillBg:'rgba(255, 255, 255, 0.94)',strokeColor:'rgba(255, 255, 255, 0.88)',
+  avatarRim:'#ffffff',shadow:'rgba(30, 41, 59, 0.18)'
+ };
+}
+
+function cardRequiredAssetEntries236(design,baseTheme){
+ if(!design||typeof design!=='object')return [];
+ const entries=[];
+ if(design.background==='theme'&&design.theme&&design.theme!==baseTheme){
+  const dt=design.theme;
+  entries.push(['card:background','/theme/art-'+dt+'-pc']);
+  if(dt==='xvx')entries.push(['card:xvxGlobe','/theme/art-xverse-rings']);
+  else if(dt==='paradiselost')entries.push(['card:plInk','/theme/art-paradiselost-ink'],['card:plLines','/theme/art-paradiselost-lines']);
+  else if(dt==='mate')entries.push(['card:mateFloat','/theme/art-mate-float'],['card:mateBubbles','/theme/art-mate-bubbles']);
+  else if(dt==='mystery')entries.push(['card:mysteryBeasts','/theme/art-mystery-duel'],['card:mysteryCard','/theme/art-mystery-card']);
+  else entries.push(['card:layer1','/theme/art-'+dt+'-layer1'],['card:layer2','/theme/art-'+dt+'-layer2']);
+ }
+ for(const layer of (design.layers||[])){
+  for(const url of cardLayerURLs(layer))entries.push(['cardLayer:'+url,url]);
+ }
+ return entries;
+}
+
+function cardThemeImagesView236(images,design,baseTheme){
+ if(!images)return new Map();
+ const view=new Map();
+ for(const k of ['background','xvxGlobe','plInk','plLines','mateFloat','mateBubbles','mysteryBeasts','mysteryCard','layer1','layer2']){
+  const v=images.get('card:'+k);
+  if(v)view.set(k,v);
+ }
+ if(view.size)return view;
+ if(!design||design.theme===baseTheme)return images;
+ return images;
+}
+
+function drawCardBackdrop(canvas,draft,images,model=null){
  const ctx=canvas.getContext('2d'),{width,height}=canvas;
+ if(draft.background==='board'){
+  shareCanvasBoard(ctx,{board:model?.board||'none',theme:draft.theme},0,0,width,height,draft.layout==='poster'?0:24);
+  return;
+ }
  if(draft.background==='theme'){
   shareCanvasThemeBackdrop108(ctx,draft.theme,images,width,height);
   return;
@@ -516,4 +670,228 @@ function drawCardLayer(ctx,layer,images,theme){
   }
  }
  ctx.restore();
+}
+
+function drawCardCustomBackdrop236(ctx,design,images,x,y,w,h,radius=26,fallbackModel=null){
+ const model=fallbackModel||{board:'none',theme:design?.theme||'xvx'};
+ if(!design||design.background==='board'){
+  shareCanvasBoard(ctx,model,x,y,w,h,radius);
+  return;
+ }
+ const bs=resolveCardBoardSpec236(model,design);
+ ctx.save();
+ ctx.shadowColor=bs.shadow||'rgba(20, 24, 48, 0.24)';
+ ctx.shadowBlur=26;ctx.shadowOffsetY=9;
+ ctx.fillStyle=design.background==='theme'?(bs.isDark?'#0f172a':'#f8fafc'):(design.tint||'#5551a8');
+ shareCanvasRound(ctx,x,y,w,h,radius);ctx.fill();
+ ctx.restore();
+
+ ctx.save();
+ shareCanvasRound(ctx,x,y,w,h,radius);ctx.clip();
+ ctx.translate(x,y);
+ if(design.background==='theme'){
+  const themeImgs=cardThemeImagesView236(images,design,model.theme);
+  shareCanvasThemeBackdrop108(ctx,design.theme,themeImgs,w,h,false);
+ }else{
+  const tmp=document.createElement('canvas');
+  tmp.width=Math.max(1,Math.round(w));tmp.height=Math.max(1,Math.round(h));
+  drawCardBackdrop(tmp,design,images,model);
+  ctx.drawImage(tmp,0,0,w,h);
+ }
+ // Subtle glossy diagonal crystal sheen + top glass rim so custom banners feel arcade-grade
+ ctx.fillStyle=bs.isDark?'rgba(255,255,255,0.06)':'rgba(255,255,255,0.22)';
+ ctx.beginPath();ctx.moveTo(w*0.28,0);ctx.lineTo(w*0.44,0);ctx.lineTo(w*0.26,h);ctx.lineTo(w*0.10,h);ctx.closePath();ctx.fill();
+ const topGloss=ctx.createLinearGradient(0,0,0,Math.min(40,h*0.16));
+ topGloss.addColorStop(0,bs.isDark?'rgba(255,255,255,0.16)':'rgba(255,255,255,0.44)');
+ topGloss.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.fillStyle=topGloss;ctx.fillRect(0,0,w,Math.min(40,h*0.16));
+ ctx.restore();
+
+ // Crisp metallic outer border + soft inner rim
+ if(model.theme==='mystery'||(design.background==='theme'&&design.theme==='mystery')){
+  if(typeof mysteryDrawGoldFrame232==='function'){
+   mysteryDrawGoldFrame232(ctx,x,y,w,h,radius,{lineWidth:4.2,corners:true,rubies:true,rubyRadius:8,sparks:true,sparkSize:20});
+   return;
+  }
+ }
+ ctx.save();
+ ctx.strokeStyle=bs.border;ctx.lineWidth=2.5;
+ shareCanvasRound(ctx,x,y,w,h,radius);ctx.stroke();
+ ctx.strokeStyle=bs.isDark?'rgba(255,255,255,0.22)':'rgba(255,255,255,0.78)';ctx.lineWidth=1.5;
+ shareCanvasRound(ctx,x+2,y+2,w-4,h-4,Math.max(4,radius-2));ctx.stroke();
+ ctx.restore();
+}
+
+function drawCardCustomLayers236(ctx,design,images,x,y,w,h,radius=26,depthFilter='front'){
+ if(!design||!Array.isArray(design.layers)||!design.layers.length)return;
+ const want=depthFilter==='back'?'back':'front';
+ const picked=design.layers.filter(l=>(l.depth||'front')===want);
+ if(!picked.length)return;
+ const srcSize=cardCanvasSize236(design.layout);
+ const theme=shareExportThemeSpec108(design.theme);
+ const unitScale=Math.min(w/srcSize.width,h/srcSize.height)*(design.layout==='poster'?1.12:1);
+ ctx.save();
+ shareCanvasRound(ctx,x,y,w,h,radius);ctx.clip();
+ for(const layer of picked){
+  const mapped={
+   ...layer,
+   x:x+(layer.x/srcSize.width)*w,
+   y:y+(layer.y/srcSize.height)*h,
+   scale:layer.scale*unitScale
+  };
+  const imgs=cardLayerURLs(layer).map(url=>images?.get?.('cardLayer:'+url)||images?.get?.(url)||null);
+  drawCardLayer(ctx,mapped,imgs,theme);
+ }
+ ctx.restore();
+}
+
+function drawCardNameStyled236(ctx,text,x,y,maxWidth,size,fallbackColor,design){
+ const col=design?.nameColor||fallbackColor;
+ if(design?.nameFont==='serif'){
+  cardLabel(ctx,text,x,y,maxWidth,col,'serif',size);
+  return;
+ }
+ shareCanvasText(ctx,text,x,y,maxWidth,size,col,900);
+}
+
+// 1:1 B50 Flagship Header Banner overlay for Profile Card Maker (1600 x 360)
+function drawCardBannerDetails236(ctx,model,images,draft){
+ const W=PROFILE_CARD_BANNER_SIZE.width,H=PROFILE_CARD_BANNER_SIZE.height;
+ const t=shareExportThemeSpec108(draft.theme);
+ const bs=resolveCardBoardSpec236({...model,theme:draft.theme},draft);
+ const bsStroke=bs.isDark?(bs.strokeColor||'rgba(255,255,255,0.24)'):'rgba(255,255,255,0.84)';
+ const name=draft.name.trim()||model.name;
+ const rating=draft.rating??model.rating;
+ const adjusted=!!draft.name.trim()||draft.rating!==null;
+ const lvText=model.rebornCount>0&&model.rawLevel!=null?('Lv. ★'+model.rebornCount+' '+model.rawLevel):model.totalLevel!=null?('Lv. '+model.totalLevel):'';
+
+ // Subtle oversized watermark inside banner
+ ctx.save();
+ shareCanvasRound(ctx,0,0,W,H,24);ctx.clip();
+ ctx.globalAlpha=model.board==='none'&&draft.background==='board'?0.14:0.18;
+ ctx.textAlign='right';
+ shareCanvasText(ctx,t.watermark,W-16,H+18,460,Math.round(H*0.92),'#ffffff',900);
+ ctx.restore();
+
+ if(!draft.details){
+  // Clean compact corner badge for free-canvas mode
+  const pillW=440,pillH=98,px=22,py=20;
+  ctx.save();
+  ctx.fillStyle=bs.frostBg;
+  shareCanvasRound(ctx,px,py,pillW,pillH,18);ctx.fill();
+  ctx.strokeStyle=bsStroke;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.restore();
+  drawCardNameStyled236(ctx,name,px+20,py+44,pillW-170,32,bs.ink,draft);
+  shareCanvasText(ctx,shareExportRegionLabel108(model.region)+' · '+model.versionName,px+20,py+76,pillW-170,15,bs.muted,800);
+  ctx.save();ctx.textAlign='right';
+  shareCanvasText(ctx,Number.isFinite(rating)?fixed(rating):'—',px+pillW-18,py+60,136,40,shareCanvasRatingColor(ctx,rating,px+pillW-150,py+22,132,!!bs.isDark,model.version),900);
+  shareCanvasText(ctx,'【'+ratingLabel(rating,model.version)+'】',px+pillW-18,py+82,136,13.5,bs.muted,800);
+  ctx.restore();
+  return;
+ }
+
+ // Top Row inside Banner: Equipped Board Pill | Level & Played Pills (1:1 with B50)
+ shareCanvasPill108(ctx,bs.badge,22,14,{size:15,weight:900,height:32,padX:15,bg:bs.pillBg,border:bs.border,color:bs.ink,shadow:'rgba(20,14,38,0.10)'});
+ let topRightX=W-22;
+ if(adjusted){
+  const pAdj=shareCanvasPill108(ctx,'自定义展示',topRightX,14,{align:'right',size:13.5,weight:900,height:32,padX:12,bg:bs.pillBg,border:bs.accent,color:bs.accent});
+  topRightX=pAdj.x-8;
+ }
+ if(lvText){
+  const pLv=shareCanvasPill108(ctx,lvText,topRightX,14,{align:'right',size:15,weight:900,height:32,padX:14,bg:bs.pillBg,border:bs.border,color:bs.ink});
+  topRightX=pLv.x-8;
+ }
+ shareCanvasPill108(ctx,'已游玩 '+(model.played||0).toLocaleString('en-US')+' 谱面',topRightX,14,{align:'right',size:14,weight:800,height:32,padX:13,bg:bs.pillBg,border:bs.border,color:bs.muted});
+
+ // Main Translucent Player Nameplate Zone (1:1 with B50!)
+ const panelX=22,panelY=56,panelW=W-44,panelH=196;
+ ctx.save();
+ ctx.fillStyle=bs.frostBg;
+ shareCanvasRound(ctx,panelX,panelY,panelW,panelH,20);ctx.fill();
+ ctx.strokeStyle=bsStroke;ctx.lineWidth=1.8;ctx.stroke();
+ ctx.restore();
+ if((draft.background==='board'&&draft.theme==='mystery')||(draft.background==='theme'&&draft.theme==='mystery')){
+  if(typeof mysteryDrawHeroInlay232==='function')mysteryDrawHeroInlay232(ctx,images,panelX,panelY,panelW,panelH,0.58);
+ }
+
+ // Square Double-Bordered Headshot Avatar
+ const ax=panelX+20,ay=panelY+26,aSize=144;
+ ctx.save();
+ ctx.shadowColor='rgba(30,20,56,0.20)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
+ ctx.fillStyle=bs.isDark?(bs.avatarRim||'rgba(52,245,181,0.56)'):'#ffffff';
+ shareCanvasRound(ctx,ax-4,ay-4,aSize+8,aSize+8,22);ctx.fill();
+ ctx.restore();
+ const avImg=images.get('avatar');
+ const avCrop=avImg&&typeof avatarHeadCropRect138==='function'?avatarHeadCropRect138(avImg):null;
+ if(avImg&&avCrop){
+  ctx.save();shareCanvasRound(ctx,ax,ay,aSize,aSize,18);ctx.clip();
+  ctx.drawImage(avImg,avCrop.sx,avCrop.sy,avCrop.sw,avCrop.sh,ax,ay,aSize,aSize);
+  ctx.restore();
+ }else{
+  shareCanvasImage(ctx,avImg,ax,ay,aSize,aSize,true,18);
+ }
+
+ // Player Name + Meta + Enlarged Official Trophy Plate
+ const nx=ax+aSize+26;
+ const ratingBlockW=340;
+ const nameWidth=panelW-(nx-panelX)-ratingBlockW-32;
+ drawCardNameStyled236(ctx,name,nx,ay+37,nameWidth,45,bs.ink,draft);
+ const codeLabel=model.demo?'演示档案 · 非真实玩家':model.hideCode?'好友码已隐藏':model.friendCode?'好友码 '+model.friendCode:'DeepChuni 玩家档案';
+ const metaParts=[codeLabel];
+ if(model.totalLevel!=null)metaParts.push('总等级 Lv.'+model.totalLevel);
+ metaParts.push(shareExportRegionLabel108(model.region)+' '+model.versionName);
+ shareCanvasText(ctx,metaParts.join('  ·  '),nx,ay+67,nameWidth,16,bs.muted,800);
+ shareCanvasTrophyPlate108(ctx,model,images,nx,ay+86,Math.min(720,nameWidth),64,'left');
+
+ // Right Rating Showcase Block (1:1 with B50)
+ const rx=panelX+panelW-26;
+ ctx.save();
+ ctx.textAlign='right';
+ shareCanvasText(ctx,model.profileRatingLabel+'  【'+ratingLabel(rating,model.version)+'】',rx,ay+24,ratingBlockW,16,bs.ink,800);
+ const ratingText=Number.isFinite(rating)?fixed(rating):'—';
+ ctx.font=shareCanvasFont108(78,900);
+ ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle=bs.isDark?'rgba(10,14,24,0.86)':'rgba(255,255,255,0.86)';
+ ctx.strokeText(ratingText,rx,ay+98);
+ ctx.fillStyle=shareCanvasRatingColor(ctx,rating,rx-210,ay+28,210,!!bs.isDark,model.version);
+ ctx.fillText(ratingText,rx,ay+98);
+ ctx.restore();
+ const boardSeal=shareCanvasPill108(ctx,(model.board&&model.board!=='none'?'✦ ':'◈ ')+bs.en,rx,ay+112,{align:'right',size:13,weight:900,height:28,padX:13,bg:bs.pillBg,border:bs.border,color:bs.accent});
+ const ceBaseImg=images.get('ceBase'),ceMedalImg=images.get('ceMedal');
+ if(ceBaseImg||ceMedalImg){
+  const ceH=34,ceW=Math.round(ceH*(94/46));
+  const ceX=boardSeal.x-ceW-10,ceY=ay+108;
+  ctx.save();
+  ctx.shadowColor='rgba(12,16,28,0.28)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+  if(ceBaseImg)ctx.drawImage(ceBaseImg,ceX,ceY,ceW,ceH);
+  if(ceMedalImg)ctx.drawImage(ceMedalImg,ceX,ceY,ceW,ceH);
+  ctx.restore();
+ }
+
+ // Bottom 4-Pill KPI Summary Strip (1:1 with B50!)
+ const kpiY=panelY+panelH+14,kpiH=72,kpiGap=14;
+ const kpiW=(panelW-kpiGap*3)/4;
+ const hasOldNew=!model.custom&&model.oldMean!=null&&model.newMean!=null;
+ const kpis=[
+  {label:'PLAYER OVER POWER',val:(model.op.missing?'≥ ':'')+shareExportNumber(model.op.op)+'  ('+shareExportNumber(model.op.pct)+'%)',pct:model.op.pct||0,accent:true},
+  hasOldNew?{label:'OLD BEST 30 均值',val:shareExportNumber(model.oldMean,4)}:{label:'已游玩谱面',val:String(model.played||0)+' 谱'},
+  hasOldNew?{label:'NEW BEST 20 均值',val:shareExportNumber(model.newMean,4)}:{label:'AJ 以上 / AJC',val:(model.achievements?.aj||0)+' / '+(model.achievements?.ajc||0)},
+  hasOldNew?{label:'B30 + N20 综合均值',val:shareExportNumber(model.selectedMean,4)}:{label:'SSS+ 谱面数',val:String(model.achievements?.sssp||0)+' 谱'}
+ ];
+ kpis.forEach((item,idx)=>{
+  const kx=panelX+idx*(kpiW+kpiGap);
+  ctx.save();
+  ctx.fillStyle=bs.kpiBg;
+  shareCanvasRound(ctx,kx,kpiY,kpiW,kpiH,14);ctx.fill();
+  ctx.strokeStyle=bsStroke;ctx.lineWidth=1.5;ctx.stroke();
+  shareCanvasText(ctx,item.label,kx+16,kpiY+22,kpiW-32,12.5,bs.muted,800);
+  const valFill=item.accent&&model.board==='rainbow'&&draft.background==='board'?shareCanvasRatingColor(ctx,17,kx+16,kpiY+26,Math.min(kpiW-32,260),!!bs.isDark):(item.accent?bs.accent:bs.ink);
+  shareCanvasText(ctx,item.val,kx+16,kpiY+49,kpiW-32,21,valFill,900);
+  if(item.accent){
+   const rx0=kx+16,rw=kpiW-32,ry0=kpiY+kpiH-9;
+   ctx.fillStyle=bs.isDark?'rgba(255,255,255,0.12)':'rgba(128,120,160,0.18)';shareCanvasRound(ctx,rx0,ry0,rw,4.5,3);ctx.fill();
+   ctx.fillStyle=shareCanvasRatingColor(ctx,17,rx0,ry0,rw,!!bs.isDark);
+   shareCanvasRound(ctx,rx0,ry0,Math.max(4,Math.min(rw,rw*(item.pct/100))),4.5,3);ctx.fill();
+  }
+  ctx.restore();
+ });
 }

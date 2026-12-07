@@ -2160,6 +2160,76 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
  return null;
 }
 
+const PROFILE_CARD_CTX_PREFIX236='pcard236:';
+const PROFILE_CARD_THEMES236=new Set(['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery']);
+const PROFILE_CARD_BGS236=new Set(['board','theme','solid','grid','stripe','halo','split']);
+const PROFILE_CARD_COLORS236=new Set(['','#171827','#ffffff','#d42444','#efb624','#2970d5','#18a172']);
+const PROFILE_CARD_PART_CATS236=new Set(['battle','class','notes','balloon']);
+function sanitizeProfileCard236(raw){
+ if(!raw||typeof raw!=='object')throw new AppError('名片配置格式无效');
+ const layout=raw.layout==='poster'?'poster':'banner';
+ const maxW=layout==='poster'?1280:1600,maxH=layout==='poster'?720:360;
+ const clamp=(v,def,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(Number(v))?Number(v):def));
+ const rawApply=raw.applyTo&&typeof raw.applyTo==='object'?raw.applyTo:{};
+ const applyTo={
+  b50:Boolean(rawApply.b50),
+  level:Boolean(rawApply.level),
+  op:Boolean(rawApply.op),
+  versionTrophy:Boolean(rawApply.versionTrophy),
+  attendance:Boolean(rawApply.attendance)
+ };
+ const rawLayers=Array.isArray(raw.layers)?raw.layers.slice(0,50):[];
+ const layers=[];
+ for(const item of rawLayers){
+  if(!item||!['text','character','part'].includes(item.kind))continue;
+  const kind=item.kind;
+  const value=typeof item.value==='string'?item.value.trim().slice(0,160):'';
+  if(!value)continue;
+  if(kind==='character'&&!/^[\w-]{1,100}$/.test(value))continue;
+  const variant=kind==='part'?String(item.variant||''):(item.variant==='portrait'?'portrait':'full');
+  if(kind==='part'&&!PROFILE_CARD_PART_CATS236.has(variant))continue;
+  layers.push({
+   kind,
+   value,
+   variant,
+   font:item.font==='serif'?'serif':'sans',
+   color:PROFILE_CARD_COLORS236.has(item.color)?item.color:'',
+   x:Math.round(clamp(item.x,maxW/2,0,maxW)*10)/10,
+   y:Math.round(clamp(item.y,maxH/2,0,maxH)*10)/10,
+   scale:Math.round(clamp(item.scale,1,0.25,2.5)*100)/100,
+   angle:Math.round(clamp(item.angle,0,-180,180)),
+   depth:item.depth==='back'?'back':'front'
+  });
+ }
+ const card={
+  v:236,
+  layout,
+  theme:PROFILE_CARD_THEMES236.has(raw.theme)?raw.theme:'xvx',
+  background:PROFILE_CARD_BGS236.has(raw.background)?raw.background:'board',
+  tint:/^#[a-f0-9]{6}$/i.test(raw.tint||'')?String(raw.tint):'#5551a8',
+  name:typeof raw.name==='string'?raw.name.replace(/[\p{Cc}]/gu,'').slice(0,36):'',
+  nameFont:raw.nameFont==='serif'?'serif':'sans',
+  nameColor:PROFILE_CARD_COLORS236.has(raw.nameColor)?raw.nameColor:'',
+  rating:raw.rating!=null&&raw.rating!==''&&Number.isFinite(Number(raw.rating))?Math.round(clamp(raw.rating,0,0,99.99)*100)/100:null,
+  details:raw.details!==false,
+  applyTo,
+  layers,
+  updatedAt:Date.now()
+ };
+ const serialized=JSON.stringify(card);
+ if(encoder.encode(serialized).byteLength>24576)throw new AppError('名片配置超出大小限制',413);
+ return card;
+}
+async function readUserProfileCard236(userId,env){
+ if(!userId||!env?.DB)return null;
+ try{
+  const row=await env.DB.prepare('SELECT spec FROM qq_bot_contexts149 WHERE qq_id=?').bind(PROFILE_CARD_CTX_PREFIX236+userId).first();
+  if(!row?.spec)return null;
+  const parsed=JSON.parse(row.spec);
+  return parsed&&typeof parsed==='object'?parsed:null;
+ }catch{return null;}
+}
+
 async function readAppDocument(request,env){
  if(HTML)return HTML;
  const shell=await env.ASSETS?.fetch(new Request(new URL('/index.html',request.url)));
@@ -2535,16 +2605,34 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/account/visit'&&method==='POST'){const user=await session(request,env);await recordVisit97(user,env,false);return json({ok:true});}
  if(path==='/api/session'){
   const user=await session(request,env,false);
-  const [,sources,manualScores,lxnsIdRow]=await Promise.all([
+  const [,sources,manualScores,lxnsIdRow,profileCard]=await Promise.all([
    recordVisit97(user,env,true),
    user?listSources(user,env,ctx):Promise.resolve([]),
    manualScoresFor(user,env),
-   user?env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(user.id).first():Promise.resolve(null)
+   user?env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(user.id).first():Promise.resolve(null),
+   user?readUserProfileCard236(user.id,env):Promise.resolve(null)
   ]);
   const quickSyncSourceId=sources.find(s=>s.quickSyncPriority)?.id||null;
   const activeSourceId=user?(sources.find(s=>s.id===user.active_source_id)?.id||quickSyncSourceId||sources[0]?.id||null):null;
   if(user)user.admin_access=isBoundAdmin222(user,env);
-  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+  return json({user,sources,quickSyncSourceId,activeSourceId,manualScores,profileCard,oauthReady:lxns79Ready(env),lxnsLoginReady:lxns79Ready(env),lxnsLookupReady:!!env.LXNS_DEVELOPER_TOKEN,lxnsLinked:!!lxnsIdRow,passwordLoginEnabled:user?user.password_login_enabled!==0:false,fishOAuthReady:fishOAuthReady(env),qqReady:!!(env.QQ_CLIENT_ID&&env.QQ_CLIENT_SECRET),qqVerifiedLogin:!!(user?.qq_verified)});
+ }
+ if(path==='/api/account/profile-card'){
+  const user=await session(request,env);
+  if(method==='GET')return json({ok:true,profileCard:await readUserProfileCard236(user.id,env)},200,{'Cache-Control':'no-store'});
+  if(method==='PUT'){
+   const b=await body(request,32768);
+   const card=sanitizeProfileCard236(b?.profileCard??b);
+   const farFuture=Date.now()+365*86400000*10;
+   await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
+    .bind(PROFILE_CARD_CTX_PREFIX236+user.id,JSON.stringify(card),farFuture).run();
+   return json({ok:true,profileCard:card},200,{'Cache-Control':'no-store'});
+  }
+  if(method==='DELETE'){
+   await env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id=?').bind(PROFILE_CARD_CTX_PREFIX236+user.id).run();
+   return json({ok:true,profileCard:null},200,{'Cache-Control':'no-store'});
+  }
+  return json({error:'方法不支持'},405);
  }
  if(path==='/api/account/leaderboard'&&method==='PATCH')return updateLeaderboardPreferences(request,env,await session(request,env));
  if(path==='/api/account/preferences'){
@@ -2692,6 +2780,7 @@ self.addEventListener('fetch',e=>{
    env.DB.prepare('DELETE FROM feedback_comments WHERE user_id=?').bind(user.id),
    env.DB.prepare('DELETE FROM feedbacks WHERE user_id=?').bind(user.id),
    env.DB.prepare('DELETE FROM social_images100 WHERE owner_id=?').bind(user.id),
+   env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id=?').bind(PROFILE_CARD_CTX_PREFIX236+user.id),
    env.DB.prepare('DELETE FROM users WHERE id=?').bind(user.id)
   );
   await env.DB.batch(eraseOps);

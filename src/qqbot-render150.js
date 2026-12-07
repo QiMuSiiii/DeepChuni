@@ -610,7 +610,8 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
  const theme=QQ151_VALID_THEMES.includes(themeId)?themeId:resolvedArtTheme('auto',version);
  const t=shareExportThemeSpec108(theme);
  const boardKey=pref.board||'none';
- const bs=shareBoardSpec108(boardKey,theme);
+ const ccOp236=typeof resolveExportCustomCard236==='function'?resolveExportCustomCard236('op',spec?.customCard):null;
+ const bs=ccOp236&&typeof resolveCardBoardSpec236==='function'?resolveCardBoardSpec236({board:boardKey,theme},ccOp236):shareBoardSpec108(boardKey,theme);
  const bsStroke=bs.isDark?(bs.strokeColor||'rgba(72,214,172,0.34)'):'rgba(255,255,255,0.84)';
  const verMeta=typeof CONSTANT_VERSIONS!=='undefined'?CONSTANT_VERSIONS.find(v=>v.version===version):null;
  const verName=verMeta&&typeof versionLabel==='function'?versionLabel(verMeta):String(version);
@@ -630,6 +631,7 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
   trophyColor:typeof trophyColor==='function'?trophyColor(trophy):(trophy?.color||'normal'),
   classEmblem:current?.player&&typeof playerClassEmblem120==='function'?playerClassEmblem120(current.player,pref):null,
   board:boardKey,
+  customCard:ccOp236,
   groups:[]
  };
  const images=await shareExportLoadAssets(assetModel,typeof onProgress==='function'?onProgress:()=>{},signal);
@@ -690,8 +692,13 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
  shareCanvasText(ctx,label,titleX,brandY+36,maxTitleW,32,t.headerInk||t.ink,900);
  shareCanvasText(ctx,`DeepChuni  ·  ${fullMode?'全谱面分数 OP':'玩家 OP 构成'}  ·  ${heroScopeNote}`,titleX,brandY+64,maxTitleW,15.5,t.headerSub||t.inkSub,800);
 
- // 3. Player Passport + Hero OP Card (using authentic shareCanvasBoard)
- shareCanvasBoard(ctx,{board:boardKey,theme},pad,heroY,innerW,heroH,24);
+ // 3. Player Passport + Hero OP Card (using authentic shareCanvasBoard or Custom Profile Card)
+ if(ccOp236&&typeof drawCardCustomBackdrop236==='function'){
+  drawCardCustomBackdrop236(ctx,ccOp236,images,pad,heroY,innerW,heroH,24,{board:boardKey,theme});
+  if(typeof drawCardCustomLayers236==='function')drawCardCustomLayers236(ctx,ccOp236,images,pad,heroY,innerW,heroH,24,'back');
+ }else{
+  shareCanvasBoard(ctx,{board:boardKey,theme},pad,heroY,innerW,heroH,24);
+ }
 
  // Top row inside board
  shareCanvasPill108(ctx,bs.badge,pad+22,heroY+14,{size:14.5,weight:900,height:32,padX:15,bg:bs.pillBg,border:bs.border,color:bs.ink});
@@ -729,7 +736,9 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
  const opZoneX=npX+npW-opZoneW;
  const nameX=ax+aSize+22;
  const nameMaxW=Math.max(220,opZoneX-nameX-26);
- shareCanvasText(ctx,playerName,nameX,ay+36,nameMaxW,40,bs.ink,900);
+ const opDisplayName236=(ccOp236?.name?.trim())||playerName;
+ if(ccOp236&&typeof drawCardNameStyled236==='function')drawCardNameStyled236(ctx,opDisplayName236,nameX,ay+36,nameMaxW,40,bs.ink,ccOp236);
+ else shareCanvasText(ctx,opDisplayName236,nameX,ay+36,nameMaxW,40,bs.ink,900);
  shareCanvasText(ctx,`${regionTxt}  ·  ${verName}  ·  已游玩 ${overall.played} / ${overall.count} ${fullMode?'谱':'曲'}`,nameX,ay+64,nameMaxW,16,bs.muted,800);
  shareCanvasTrophyPlate108(ctx,assetModel,images,nameX,ay+78,Math.min(480,nameMaxW),46,'left');
 
@@ -782,6 +791,9 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
   shareCanvasText(ctx,val,kx+22,kpiY+55,kpiW-30,24,bs.ink,900);
   ctx.restore();
  });
+ if(ccOp236&&typeof drawCardCustomLayers236==='function'){
+  drawCardCustomLayers236(ctx,ccOp236,images,pad,heroY,innerW,heroH,24,'front');
+ }
 
  // 4. Section Header Bar (Imperial crimson-gold lacquer plaque for 'mystery')
  ctx.save();
@@ -1637,7 +1649,8 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
  const t=shareExportThemeSpec108(themeKey);
  const pref=typeof preferences==='function'?preferences():{};
  const boardKey=pref.board||'none';
- const bs=shareBoardSpec108(boardKey,themeKey);
+ const ccVt236=typeof resolveExportCustomCard236==='function'?resolveExportCustomCard236('versionTrophy',spec?.customCard):null;
+ const bs=ccVt236&&typeof resolveCardBoardSpec236==='function'?resolveCardBoardSpec236({board:boardKey,theme:themeKey},ccVt236):shareBoardSpec108(boardKey,themeKey);
  const bsStroke=bs.isDark?(bs.strokeColor||'rgba(72,214,172,0.34)'):'rgba(255,255,255,0.84)';
  const playerName=current&&!current.empty&&typeof profilePlayerName==='function'?profilePlayerName():'DeepChuni';
  const regionTxt=shareExportRegionLabel108(region);
@@ -1661,6 +1674,7 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
   trophyColor:'image',
   classEmblem:current?.player&&typeof playerClassEmblem120==='function'?playerClassEmblem120(current.player,pref):null,
   board:boardKey,
+  customCard:ccVt236,
   groups
  };
  const images=await shareExportLoadAssets(assetModel,()=>{},null);
@@ -1717,10 +1731,15 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
  shareCanvasText(ctx,`${trophy.name} · 称号进度`,titleX,brandY+38,maxHeadW,31,t.headerInk||t.ink,900);
  shareCanvasText(ctx,`DeepChuni  ·  ${viewDiffLabel} · 按等级分组 · ${reqRuleLabel}`,titleX,brandY+66,maxHeadW,15.5,t.headerSub||t.inkSub,800);
 
- // 3. Flagship Equipped Possession Board Header Card (1:1 with levelExportRender99, Trophy Plate = Queried Version Trophy!)
+ // 3. Flagship Equipped Possession Board Header Card (or Custom Profile Card)
  const boardY=brandY+brandH+16;
  ctx.save();ctx.shadowColor='rgba(12,16,36,0.20)';ctx.shadowBlur=22;ctx.shadowOffsetY=7;
- shareCanvasBoard(ctx,{board:boardKey,theme:themeKey},pad,boardY,width-pad*2,headH,24);
+ if(ccVt236&&typeof drawCardCustomBackdrop236==='function'){
+  drawCardCustomBackdrop236(ctx,ccVt236,images,pad,boardY,width-pad*2,headH,24,{board:boardKey,theme:themeKey});
+  if(typeof drawCardCustomLayers236==='function')drawCardCustomLayers236(ctx,ccVt236,images,pad,boardY,width-pad*2,headH,24,'back');
+ }else{
+  shareCanvasBoard(ctx,{board:boardKey,theme:themeKey},pad,boardY,width-pad*2,headH,24);
+ }
  ctx.restore();
 
  // Inner Frosted Identity Panel
@@ -1753,7 +1772,9 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
  const nx=ax+aSize+22,maxNW=Math.max(240,rightBoxX-nx-22);
  const pRec=current?.player||{};
  const lvText=pRec.reborn_count>0&&pRec.level!=null?('Lv. ★'+pRec.reborn_count+' '+pRec.level):pRec.level!=null?('Lv. '+pRec.level):'';
- shareCanvasText(ctx,playerName,nx,ay+34,maxNW,38,bs.ink,900);
+ const vtDisplayName236=(ccVt236?.name?.trim())||playerName;
+ if(ccVt236&&typeof drawCardNameStyled236==='function')drawCardNameStyled236(ctx,vtDisplayName236,nx,ay+34,maxNW,38,bs.ink,ccVt236);
+ else shareCanvasText(ctx,vtDisplayName236,nx,ay+34,maxNW,38,bs.ink,900);
  shareCanvasText(ctx,`${regionTxt} · ${versionName}${lvText?' · '+lvText:''} · ${viewDiffLabel}`,nx,ay+62,maxNW,16.5,bs.muted,800);
  qq164DrawVersionTrophyPlate(ctx,trophy,images.get('trophy'),progress.achieved,progress.confirmed,nx,ay+74,Math.min(500,maxNW),50,Boolean(bs.isDark));
 
@@ -1805,6 +1826,9 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
   shareCanvasText(ctx,val,kx+22,kpiY+50,kpiW-30,22,bs.ink,900);
   ctx.restore();
  });
+ if(ccVt236&&typeof drawCardCustomLayers236==='function'){
+  drawCardCustomLayers236(ctx,ccVt236,images,pad,boardY,width-pad*2,headH,24,'front');
+ }
 
  // 4. Level Groups with Editorial Horizontal Section Bars + 7-Column Score List Cards!
  let y=boardY+headH+26;

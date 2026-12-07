@@ -509,12 +509,18 @@ async function levelExportRender99(model,layout,onProgress,signal){
  const subHeadLine=`DeepChuni  ·  ${footDiffTag143}${model.opContribOnly?' · 仅计入 OP 谱面':''}${model.playedOnly?' · 仅已游玩':''}${model.fittedMode?` · 拟合(${fitModeShort209}) 按0.1分组/次位降序`:(model.scoreOrder?' · 分数排序':' · 按定数分层')}${model.demo?' · 演示档案':''}`;
  shareCanvasText(ctx,subHeadLine,titleX,brandY+66,maxHeadW,15.5,t.headerSub||t.inkSub,800);
 
- // 2. Flagship Equipped Possession Board Header Card
+ // 2. Flagship Equipped Possession Board or Custom Profile Card Header
  const boardY=brandY+brandH+16;
- const bs=shareBoardSpec108(model.board,model.theme);
+ const cc=model.customCard||null;
+ const bs=cc&&typeof resolveCardBoardSpec236==='function'?resolveCardBoardSpec236(model,cc):shareBoardSpec108(model.board,model.theme);
  const bsStroke=bs.isDark?(bs.strokeColor||'rgba(72,214,172,0.34)'):'rgba(255,255,255,0.84)';
  ctx.save();ctx.shadowColor='rgba(12,16,36,0.20)';ctx.shadowBlur=22;ctx.shadowOffsetY=7;
- shareCanvasBoard(ctx,model,pad,boardY,width-pad*2,headH,24);
+ if(cc&&typeof drawCardCustomBackdrop236==='function'){
+  drawCardCustomBackdrop236(ctx,cc,images,pad,boardY,width-pad*2,headH,24,model);
+  if(typeof drawCardCustomLayers236==='function')drawCardCustomLayers236(ctx,cc,images,pad,boardY,width-pad*2,headH,24,'back');
+ }else{
+  shareCanvasBoard(ctx,model,pad,boardY,width-pad*2,headH,24);
+ }
  ctx.restore();
 
  // Inner Frosted Identity Panel
@@ -546,7 +552,9 @@ async function levelExportRender99(model,layout,onProgress,signal){
  const rightBoxX=npX+npW-rightBoxW;
  const nx=ax+aSize+22,maxNW=Math.max(220,rightBoxX-nx-22);
  const lvText=model.rebornCount>0&&model.rawLevel!=null?('Lv. ★'+model.rebornCount+' '+model.rawLevel):model.totalLevel!=null?('Lv. '+model.totalLevel):'';
- shareCanvasText(ctx,model.name,nx,ay+34,maxNW,38,bs.ink,900);
+ const lvDisplayName236=(cc?.name?.trim())||model.name;
+ if(cc&&typeof drawCardNameStyled236==='function')drawCardNameStyled236(ctx,lvDisplayName236,nx,ay+34,maxNW,38,bs.ink,cc);
+ else shareCanvasText(ctx,lvDisplayName236,nx,ay+34,maxNW,38,bs.ink,900);
  const subLine=`${regTxt} · ${model.versionName}${lvText?' · '+lvText:''}${model.scoreOrder?` · 第 ${model.page||1}/${model.pageCount||1} 页`:''}`;
  shareCanvasText(ctx,subLine,nx,ay+62,maxNW,16.5,bs.muted,800);
  shareCanvasTrophyPlate108(ctx,model,images,nx,ay+76,Math.min(500,maxNW),48,'left');
@@ -608,6 +616,9 @@ async function levelExportRender99(model,layout,onProgress,signal){
   shareCanvasText(ctx,val,kx+22,kpiY+50,kpiW-30,23,bs.ink,900);
   ctx.restore();
  });
+ if(cc&&typeof drawCardCustomLayers236==='function'){
+  drawCardCustomLayers236(ctx,cc,images,pad,boardY,width-pad*2,headH,24,'front');
+ }
 
  // 3. Constant Groups with Editorial Section Bars
  let y=boardY+headH+26;

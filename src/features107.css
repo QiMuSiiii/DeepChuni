@@ -4488,6 +4488,46 @@ html:root body[data-art-theme="star"] #shareExportDialog .export-diff-chip143.is
   border-color: #b49ef0;
   color: #241942;
 }
+.export-card-toggle236 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid var(--ds-border-ctrl, #cbd5e1);
+  background: var(--ds-l2-bg, #f8fafc);
+  color: var(--ds-ink, #1e293b);
+  user-select: none;
+}
+.export-card-toggle236 input {
+  margin: 0;
+  accent-color: var(--ds-accent, #2563eb);
+}
+.export-card-toggle236.is-on {
+  border-color: var(--ds-accent, #2563eb);
+  background: var(--ds-accent-soft, rgba(37, 99, 235, 0.12));
+  color: var(--ds-accent, #2563eb);
+}
+.export-card-edit-btn236 {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid var(--ds-border-ctrl, #cbd5e1);
+  background: transparent;
+  color: var(--ds-accent, #2563eb);
+}
+.export-card-edit-btn236:hover {
+  background: var(--ds-accent-soft, rgba(37, 99, 235, 0.12));
+}
 
 /* Studio OP Locks Dialog (#opLocksDialog) */
 body #opLocksDialog.op-locks-dialog {

@@ -1,3 +1,7 @@
+# 开发进度 v236
+
+2026-12-08。重构「制作名片」工坊并实现定制名片跨网页导出与 QQ 机器人按需套用（生产 Worker `a95b2d1e-c047-4051-8905-8ebcf73e4355`，回滚 v235 `77727628-55ed-4337-a277-139091f92a57`，三端 SHA-256 `e00c8d807558594ba50a32fd143c45c20e2bfff96bd8dd353b8679c40792a51d`，无 D1 迁移）：默认画布升级为与成绩导图顶部卡片 1:1 一致的 `1600 × 360` 横幅（支持切换 `1280 × 720` 16:9 海报），新增图层「前景/底纹」叠放、12 套官方主题原画与沿用底板模式；新增零迁移云端持久化接口 `/api/account/profile-card` 与 5 类导图勾选套用（分表/B50、分数列表、我的 OP、版本称号进度、出勤战报），接入网页导出弹窗快捷开关及 QQ 机器人渲染与缓存指纹失效。通过 `tests/v236-custom-card-export.mjs`、`tests/v235-platinum-board.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs`、`tests/v221-fitted-refresh.mjs`、`scripts/verify-release.mjs` 与 `scripts/dx-doctor.mjs --dry-compose` 全绿。详见 `docs/validation/v236/online-check.json`。
+
 # 开发进度 v235
 
 2026-12-07。修复导出图片白金底与白银过于接近的问题：`SHARE_BOARD_STYLES108.platina` 恢复官方白金香槟配色（象牙白顶 + 淡香槟渐变 + `#d4b970` 边框），移除 Canvas 白金分支的冰蓝月光叠层并改为暖香槟珍珠高光；网页导出与 QQ 导图共用同一套样式。Canvas 实测白金平均色 `[253,244,217]`、白银 `[205,236,251]`，色差 59.7。新增 `tests/v235-platinum-board.mjs`，无 D1 迁移。详见 `docs/validation/v235/online-check.json`。
