@@ -1,13 +1,29 @@
 {
-  "version": "v236",
+  "version": "v237",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "a95b2d1e-c047-4051-8905-8ebcf73e4355",
-  "previous_provider_version_id": "77727628-55ed-4337-a277-139091f92a57",
+  "provider_version_id": "57f083f4-dc45-4b2b-9e93-840d5c6fcef7",
+  "previous_provider_version_id": "a95b2d1e-c047-4051-8905-8ebcf73e4355",
+  "featureUpdate237": {
+    "topbarBindAndSyncFlushRightMobile": true,
+    "directSourceSyncOpensWeChatLinkGuide": true,
+    "profileCardMakerCompactSingleScreen": {
+      "mobile390HeightPx": 709,
+      "desktop1440HeightPx": 721,
+      "singleRow6Tabs": true,
+      "mobileScrollableThemeRibbon": true,
+      "compactApplyTargetPills": true,
+      "overflowZero": [320, 390, 1440]
+    },
+    "runtimeSha256": "661f23458cf0dd2663e23f969180e7c245227f79e5c27c5e0c4b74f8617b37b0",
+    "rollbackVersionId": "a95b2d1e-c047-4051-8905-8ebcf73e4355",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v237/online-check.json"
+  },
   "featureUpdate236": {
     "profileCardMakerBannerDefault1600x360": true,
     "profileCardMakerPoster1280x720Switchable": true,

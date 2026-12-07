@@ -2648,8 +2648,8 @@ dialog#detailDialog.detail-dialog223 #constantHistory143.ch143-section{
  * & Prominent 1-Line Home Source Switcher / Bind Bar
  * ============================================================================ */
 
-/* 1. Top workspace-heading bind shortcut (desktop + mobile 1-line compact) */
-.workspace-heading > #quickBindTopBtn226{
+/* 1. Top workspace-heading bind shortcut (desktop + mobile 1-line compact, flush right) */
+html:root body .workspace-heading > #quickBindTopBtn226{
   flex:0 0 auto;
   white-space:nowrap;
   min-height:34px!important;
@@ -2662,25 +2662,48 @@ dialog#detailDialog.detail-dialog223 #constantHistory143.ch143-section{
   background:color-mix(in srgb,var(--ds-accent,#0284c7) 12%,rgba(255,255,255,.88))!important;
   color:var(--ds-accent,#0369a1)!important;
 }
-.workspace-heading > #appearanceBtn + #quickBindTopBtn226,
-.workspace-heading > #quickBindTopBtn226 + #globalSync{
+html:root body .workspace-heading > #appearanceBtn + #quickBindTopBtn226,
+html:root body .workspace-heading > #quickBindTopBtn226:not([hidden]) + #globalSync{
   margin-left:0!important;
 }
-.workspace-heading > #quickBindTopBtn226:hover{
+html:root body .workspace-heading > #quickBindTopBtn226:hover{
   background:var(--ds-accent,#0284c7)!important;
   color:#ffffff!important;
 }
 @media(max-width:760px){
-  .workspace-heading > #quickBindTopBtn226{
+  html:root body .workspace-heading > #appearanceBtn + #quickBindTopBtn226,
+  html:root body .workspace-heading > #quickBindTopBtn226{
     margin-left:auto!important;
     min-height:32px!important;
     height:32px!important;
-    padding:0 9px!important;
+    padding:0 10px!important;
     font-size:11.5px!important;
+    border-radius:9px!important;
   }
-  .workspace-heading > #quickBindTopBtn226 + #globalSync{
+  html:root body .workspace-heading > #quickBindTopBtn226:not([hidden]) + #globalSync{
     margin-left:0!important;
+    min-height:32px!important;
+    height:32px!important;
+    padding:0 10px!important;
+    font-size:11.5px!important;
+    border-radius:9px!important;
   }
+  html:root body .workspace-heading > #quickBindTopBtn226[hidden] + #globalSync{
+    margin-left:auto!important;
+  }
+}
+@keyframes directFocusPulse237{
+  0%{box-shadow:0 0 0 0 rgba(14,165,233,.52);}
+  55%{box-shadow:0 0 0 6px rgba(14,165,233,.18);}
+  100%{box-shadow:0 0 0 0 rgba(14,165,233,0);}
+}
+.direct-cloud-box226.is-direct-focus237{
+  border-color:var(--ds-accent,#0284c7)!important;
+  animation:directFocusPulse237 1.1s ease-out 2;
+}
+body.lowmotion .direct-cloud-box226.is-direct-focus237{
+  animation:none!important;
+  box-shadow:0 0 0 2px var(--ds-accent,#0284c7)!important;
 }
 
 /* 2. Prominent 1-line Home Quick Source Switcher & Bind Bar */

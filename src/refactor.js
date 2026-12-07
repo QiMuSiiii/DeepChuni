@@ -101,7 +101,8 @@ function render(){
  if(requested==='records'){renderRecordTools();renderQueryTools();if(queryCatalog)renderRankingList();$('#searchRow').hidden=bestView&&!b50Filtered;$('#sortSelect').hidden=bestView;$('#sortDirection').hidden=bestView||recordsView==='recents';$('#sortDirection').textContent=scoreSortDirection==='asc'?'↑ 升序':'↓ 降序';$('#selectedFilters').hidden=bestView&&!b50Filtered;if(recordsView==='all'&&queryCatalog)renderFilteredProgress();if(queryBusy||!queryCatalog){for(const id of ['achievementConsole','listHeader','searchRow','viewNote','selectedFilters','cards','pagination'])$('#'+id).hidden=true;}}
  if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter).sort((a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection));$('#listTitle').innerHTML='称号条件谱面 <small>'+list.length+' 张</small>';renderCards();}
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
- if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(quickTarget?(quickTarget.mode==='priority'?'快捷同步':'同步成绩'):(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=!siteUser||$('#globalSync').textContent==='绑定数据源';$('#globalSync').title=syncMessage||(quickTarget?`一键优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
+ const isDirectCurrent237=typeof isCurrentDirectSource237==='function'?isCurrentDirectSource237():(current?.meta?.provider==='DeepChuni 直连'||current?.provider==='direct');
+ if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(isDirectCurrent237?'同步成绩':quickTarget?(quickTarget.mode==='priority'?'快捷同步':'同步成绩'):(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=!siteUser||$('#globalSync').textContent==='绑定数据源';$('#globalSync').title=syncMessage||(isDirectCurrent237?'当前为直连数据源：点击打开生成微信同步链接引导':quickTarget?`一键优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
  for(const id of ['listHeader','searchRow','selectedFilters','cards','pagination'])if(standalone||requested==='op')$('#'+id).hidden=true;
 }
 function filteredProgressCharts(){
@@ -677,6 +678,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
   bindTargetOPInlineEditor107(nextBox,localOP.op,localOP.max,'profile');
  }
  $('#homeSync').onclick=()=>{
+  if(typeof isCurrentDirectSource237==='function'&&isCurrentDirectSource237())return openDirectSyncGuide237();
   const target=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
   if(['CSV 导入','JSON 导入','DeepChuni 直连'].includes(current.meta?.provider)&&target?.mode!=='priority')return show('bindDialog');
   if(target)return syncCloud(target.id);
@@ -1507,7 +1509,37 @@ function setupRefactor(){
   const pool=TAB_DIALOGUES[newTab];
   if(pool&&pool.length)speakPartner(pool[Math.floor(Math.random()*pool.length)],3600);
  });
+ function isCurrentDirectSource237(){
+  if(!current||current.empty)return false;
+  if(current.meta?.provider==='DeepChuni 直连'||current.provider==='direct')return true;
+  if(current.sourceId&&Array.isArray(cloudSources)){
+   const matched=cloudSources.find(s=>String(s.id)===String(current.sourceId));
+   if(matched?.provider==='direct')return true;
+  }
+  return false;
+ }
+ function openDirectSyncGuide237(){
+  show('bindDialog');
+  const dlg=$('#bindDialog');
+  if(!dlg||!dlg.open)return;
+  if(typeof refreshDirectSyncUI224==='function')refreshDirectSyncUI224();
+  const box=dlg.querySelector('.direct-cloud-box226')||dlg.querySelector('.direct-sync-card224');
+  const genBtn=dlg.querySelector('#directGenCloudBtn226');
+  requestAnimationFrame(()=>{
+   if(box){
+    box.scrollIntoView({behavior:'smooth',block:'center'});
+    box.classList.remove('is-direct-focus237');
+    void box.offsetWidth;
+    box.classList.add('is-direct-focus237');
+    setTimeout(()=>box.classList.remove('is-direct-focus237'),2400);
+   }
+   if(genBtn)genBtn.focus({preventScroll:true});
+  });
+ }
+ window.isCurrentDirectSource237=isCurrentDirectSource237;
+ window.openDirectSyncGuide237=openDirectSyncGuide237;
  const triggerGlobalSync181=()=>{
+  if(isCurrentDirectSource237())return openDirectSyncGuide237();
   const target=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
   if(target)return syncCloud(target.id);
   return current.sourceId&&!['CSV 导入','JSON 导入'].includes(current.meta?.provider)?syncCloud(current.sourceId):show('bindDialog');

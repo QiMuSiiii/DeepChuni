@@ -28,7 +28,7 @@ renderAccountCenter=function(){
  if($('#accountDirectBind226'))$('#accountDirectBind226').onclick=()=>{$('#siteAccountDialog')?.close();show('bindDialog');};
  $('#accountLookup79').onclick=()=>openLookup79();$('#unlinkLXNS79')?.addEventListener('click',async()=>{try{await api('/api/account/lxns',{method:'DELETE'});await refreshSession();renderAccountCenter();toast('已解除落雪登录关联，成绩档案仍保留');}catch(error){toast(error.message);}});
  wireCloudButtons();
- root.querySelectorAll('[data-direct-rebind226]').forEach(b=>b.onclick=()=>{$('#siteAccountDialog')?.close();show('bindDialog');});
+ root.querySelectorAll('[data-direct-rebind226]').forEach(b=>b.onclick=()=>{$('#siteAccountDialog')?.close();if(typeof openDirectSyncGuide237==='function')openDirectSyncGuide237();else show('bindDialog');});
  root.querySelectorAll('[data-growth79]').forEach(b=>b.onclick=()=>openGrowth79(b.dataset.growth79));
 };
 function source79Dialog(title,id='growth79Dialog'){const dialog=insightDialog(id,title);dialog.classList.add('source79-dialog');return {dialog,body:dialog.querySelector('.insight-body')};}

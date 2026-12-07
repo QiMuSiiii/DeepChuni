@@ -30,13 +30,13 @@ function openProfileCardMaker(options={}){
   '<button type="button" class="cm-pill" data-card-bg-pill="'+key+'" aria-pressed="false">'+esc(label)+'</button>'
  ).join('');
  const applyTargetsHTML=PROFILE_CARD_APPLY_TARGETS236.map(([key,title,sub])=>
-  '<label class="cm-apply-chip" data-apply-chip="'+esc(key)+'">'+
+  '<label class="cm-apply-chip" data-apply-chip="'+esc(key)+'" title="'+esc(sub)+'">'+
    '<input type="checkbox" data-card-apply="'+esc(key)+'">'+
-   '<span class="cm-apply-copy"><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span>'+
+   '<span>'+esc(title)+'</span>'+
   '</label>'
  ).join('');
  const tabs=[
-  ['background','底板背景'],
+  ['background','背景'],
   ['name','昵称'],
   ['rating','Rating'],
   ['text','文字'],
@@ -51,10 +51,10 @@ function openProfileCardMaker(options={}){
     '<div class="card-maker-preview-head">'+
      '<div class="cm-stage-left">'+
       '<div class="cm-layout-switch" role="group" aria-label="名片画布比例">'+
-       '<button type="button" class="cm-layout-btn" data-card-layout-btn="banner" aria-pressed="'+(draft.layout==='banner')+'">横幅 · 导图同款</button>'+
-       '<button type="button" class="cm-layout-btn" data-card-layout-btn="poster" aria-pressed="'+(draft.layout==='poster')+'">海报 · 16:9</button>'+
+       '<button type="button" class="cm-layout-btn" data-card-layout-btn="banner" aria-pressed="'+(draft.layout==='banner')+'">横幅</button>'+
+       '<button type="button" class="cm-layout-btn" data-card-layout-btn="poster" aria-pressed="'+(draft.layout==='poster')+'">海报</button>'+
       '</div>'+
-      '<span class="cm-dim-tag" data-card-dim>'+initSize.width+' × '+initSize.height+'</span>'+
+      '<span class="cm-dim-tag" data-card-dim>'+initSize.width+'×'+initSize.height+'</span>'+
      '</div>'+
      '<div class="cm-stage-right">'+
       '<span class="cm-sync-pill" data-card-sync-badge></span>'+
@@ -78,17 +78,17 @@ function openProfileCardMaker(options={}){
     '<div class="cm-inspector-scroll">'+
      '<section class="card-maker-panel" data-card-panel="background">'+
       '<div class="cm-subblock">'+
-       '<div class="cm-subhead"><span>卡片底板与背景</span><label class="cm-inline-select"><span class="sr-only">背景样式</span><select data-card-setting="background">'+optHtml(PROFILE_CARD_BACKGROUNDS)+'</select></label></div>'+
+       '<div class="cm-subhead"><span>底板与背景</span><select class="sr-only" data-card-setting="background" aria-label="背景样式">'+optHtml(PROFILE_CARD_BACKGROUNDS)+'</select></div>'+
        '<div class="cm-pill-grid" role="group" aria-label="快捷选择背景样式">'+bgPillsHTML+'</div>'+
       '</div>'+
       '<div class="cm-subblock card-maker-tint">'+
-       '<div class="cm-subhead"><span>背景主色</span><label class="cm-color-chip"><input type="color" data-card-setting="tint" aria-label="背景颜色"><span>自选色</span></label></div>'+
+       '<div class="cm-subhead"><span>背景主色</span><label class="cm-color-chip"><input type="color" data-card-setting="tint" aria-label="背景颜色"><span>自选</span></label></div>'+
        '<div class="cm-swatch-row">'+tintSwatchesHTML+'</div>'+
       '</div>'+
-      '<fieldset class="card-maker-themes"><legend>官方主题原画</legend><div>'+
+      '<fieldset class="card-maker-themes"><legend>主题原画</legend><div>'+
        PROFILE_CARD_THEME_IDS.map(id=>'<button type="button" class="btn card-maker-theme" data-card-theme="'+id+'" aria-pressed="false"><strong>'+shareExportThemeSpec108(id).name+'</strong></button>').join('')+
       '</div></fieldset>'+
-      '<label class="card-maker-check"><input type="checkbox" data-card-setting="details"><span><b>显示完整档案</b><small>保留头像、称号、Rating 与 OP 摘要；关闭后为自由画布</small></span></label>'+
+      '<label class="card-maker-check"><input type="checkbox" data-card-setting="details"><span><b>显示完整档案</b><small>关闭后为自由画布</small></span></label>'+
      '</section>'+
      '<section class="card-maker-panel" data-card-panel="name" hidden>'+
       '<div class="cm-subhead"><span>自定义昵称</span><button type="button" class="cm-link-btn" data-card-clear-name>恢复档案昵称</button></div>'+
@@ -161,29 +161,27 @@ function openProfileCardMaker(options={}){
    '<aside class="card-maker-apply-col" aria-label="应用到成绩导图与导出">'+
     '<section class="card-maker-apply-panel">'+
      '<div class="cm-apply-head">'+
-      '<div><b>应用到成绩导图</b><small>'+(siteUser?'保存后同步云端 · 网页导出与 QQ 机器人共用':'本地导图生效 · 登录后可同步 QQ 机器人')+'</small></div>'+
+      '<div class="cm-apply-title"><b>套用到导图</b><small>'+(siteUser?'网页 & QQ 同步':'本地导图生效')+'</small></div>'+
       '<div class="cm-apply-quick"><button type="button" class="cm-link-btn" data-card-apply-all>全选</button><span aria-hidden="true">·</span><button type="button" class="cm-link-btn" data-card-apply-none>清空</button></div>'+
      '</div>'+
      '<div class="cm-apply-grid">'+applyTargetsHTML+'</div>'+
-     '<div class="cm-apply-cta">'+
-      '<button type="button" class="btn gold cm-apply-save-btn" data-card-apply-save>'+(siteUser?'保存并同步到导图':'保存并应用到本地导图')+'</button>'+
-      (returnExport?'<button type="button" class="btn small cm-return-export-btn" data-card-apply-return>保存并返回导图</button>':'')+
-     '</div>'+
-    '</section>'+
-    '<div class="cm-footer-dock">'+
      '<p class="card-maker-status" role="status"></p>'+
-     '<div class="card-maker-actions card-maker-output">'+
-      '<button type="button" class="btn" data-card-retry hidden>重试素材</button>'+
-      '<button type="button" class="btn" data-card-standard>标准名片</button>'+
-      '<button type="button" class="btn" data-card-share aria-expanded="false" aria-controls="profileCardShare" disabled>分享</button>'+
-      '<button type="button" class="btn gold cm-save-btn" data-card-save disabled>保存 PNG</button>'+
+     '<div class="cm-action-primary">'+
+      '<button type="button" class="btn gold cm-apply-save-btn" data-card-apply-save>'+(siteUser?'保存并同步':'保存并应用')+'</button>'+
+      '<button type="button" class="btn cm-save-btn" data-card-save disabled>保存 PNG</button>'+
+     '</div>'+
+     '<div class="cm-action-secondary">'+
+      '<button type="button" class="btn small" data-card-retry hidden>重试素材</button>'+
+      (returnExport?'<button type="button" class="btn small" data-card-apply-return>保存并返回导图</button>':'')+
+      '<button type="button" class="btn small" data-card-standard>标准名片</button>'+
+      '<button type="button" class="btn small" data-card-share aria-expanded="false" aria-controls="profileCardShare" disabled>分享</button>'+
      '</div>'+
      '<div class="card-maker-share" id="profileCardShare" hidden>'+
       '<div class="card-maker-actions"><button type="button" class="btn small" data-card-native>系统分享</button><button type="button" class="btn small" data-card-copy>复制图片</button>'+
        '<a class="btn small" href="https://x.com/intent/post?text=My%20DeepChuni%20card&amp;url=https%3A%2F%2Fdeepchuni.xyz" target="_blank" rel="noopener noreferrer">打开 X</a></div>'+
       '<p class="card-maker-hint">在 X 发帖时粘贴已复制的图片，或附上已保存的 PNG。</p>'+
      '</div>'+
-    '</div>'+
+    '</section>'+
    '</aside>'+
   '</div>';
 
@@ -227,10 +225,10 @@ function openProfileCardMaker(options={}){
   const count=PROFILE_CARD_APPLY_TARGETS236.filter(([k])=>Boolean(draft.applyTo?.[k])).length;
   const cloudMatched=Boolean(siteUser&&window.__dcCloudProfileCard236&&Number(window.__dcCloudProfileCard236.updatedAt||0)>0);
   if(count>0){
-   badge.textContent=(cloudMatched?'云端已应用 ':'已勾选 ')+count+' 项导图';
+   badge.textContent=(cloudMatched?'已同步 ':'已选 ')+count+' 项';
    badge.classList.add('is-active');
   }else{
-   badge.textContent=siteUser?(cloudMatched?'云端草稿 · 未套用导图':'未套用导图'):'本地草稿';
+   badge.textContent=siteUser?'未套用':'本地草稿';
    badge.classList.remove('is-active');
   }
  }

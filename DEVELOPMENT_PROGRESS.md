@@ -1,3 +1,7 @@
+# 开发进度 v237
+
+2026-12-08。完成顶栏操作按钮右对齐、直连源一键打开微信直连链接引导与名片工坊单屏紧凑排版优化并部署上线（生产 Worker `57f083f4-dc45-4b2b-9e93-840d5c6fcef7`，回滚 v236 `a95b2d1e-c047-4051-8905-8ebcf73e4355`，三端 SHA-256 `661f23458cf0dd2663e23f969180e7c245227f79e5c27c5e0c4b74f8617b37b0`，无 D1 迁移）：(1) 修正 `.workspace-heading` 移动端选择器优先级，「绑定数据源 + 同步成绩」贴右对称排布；(2) 当前为直连源时点击「同步成绩」自动打开绑定弹窗并高亮聚焦「生成微信链接」；(3) 重排「制作名片」工坊，390px 移动端总高降至 `709px`（单屏无需翻页）、桌面端 `721px`、全主题零省略号、`320/390/1440px` 零溢出。新增 `tests/v237-topbar-direct-card.mjs`，全套单元与浏览器回归全绿。详见 `docs/validation/v237/online-check.json`。
+
 # 开发进度 v236
 
 2026-12-08。重构「制作名片」工坊并实现定制名片跨网页导出与 QQ 机器人按需套用（生产 Worker `a95b2d1e-c047-4051-8905-8ebcf73e4355`，回滚 v235 `77727628-55ed-4337-a277-139091f92a57`，三端 SHA-256 `e00c8d807558594ba50a32fd143c45c20e2bfff96bd8dd353b8679c40792a51d`，无 D1 迁移）：默认画布升级为与成绩导图顶部卡片 1:1 一致的 `1600 × 360` 横幅（支持切换 `1280 × 720` 16:9 海报），新增图层「前景/底纹」叠放、12 套官方主题原画与沿用底板模式；新增零迁移云端持久化接口 `/api/account/profile-card` 与 5 类导图勾选套用（分表/B50、分数列表、我的 OP、版本称号进度、出勤战报），接入网页导出弹窗快捷开关及 QQ 机器人渲染与缓存指纹失效。通过 `tests/v236-custom-card-export.mjs`、`tests/v235-platinum-board.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs`、`tests/v221-fitted-refresh.mjs`、`scripts/verify-release.mjs` 与 `scripts/dx-doctor.mjs --dry-compose` 全绿。详见 `docs/validation/v236/online-check.json`。

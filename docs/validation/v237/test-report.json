@@ -1,0 +1,38 @@
+{
+  "topbar": {
+    "bindHidden": false,
+    "syncText": "同步成绩",
+    "headRight": 378,
+    "h1Right": 182,
+    "bindLeft": 206,
+    "bindRight": 294,
+    "bindHeight": 32,
+    "syncLeft": 300,
+    "syncRight": 376,
+    "syncHeight": 32,
+    "rightGap": 2,
+    "leftGap": 24,
+    "sameRow": true
+  },
+  "directSync": {
+    "open": true,
+    "focused": true,
+    "highlighted": true,
+    "btnText": "生成微信链接"
+  },
+  "maker": {
+    "mobile390": {
+      "scrollHeight": 709,
+      "clientHeight": 709,
+      "overflowX": 0,
+      "tabsSingleRow": true,
+      "headSingleRow": true
+    },
+    "mobile320Overflow": 0,
+    "desktop1440": {
+      "scrollHeight": 721,
+      "overflowX": 0
+    }
+  },
+  "pageErrors": []
+}
