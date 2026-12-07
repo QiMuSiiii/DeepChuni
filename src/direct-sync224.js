@@ -831,6 +831,10 @@ async function saveDirectSource224(user,parsed,env){
  }
 
  await applySyncedAvatarPreference(row.id,user,payload,env);
+ const prunedPrefs231=typeof pruneStaleScoreOverrides231==='function'?pruneStaleScoreOverrides231(row.preferences,finalScores):null;
+ if(prunedPrefs231){
+  await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=?').bind(prunedPrefs231,row.id,user.id).run().catch(()=>{});
+ }
  const unlockRes=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores,finalScores,env);
  await source79Success(row.id,payload,env);
  if(finalScores.length){
@@ -838,6 +842,9 @@ async function saveDirectSource224(user,parsed,env){
   await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});
  }
  const completedTodos=await reconcileTodosAfterSync(user,finalScores,env);
+ if(typeof annual231RecordSync==='function'){
+  await annual231RecordSync(env,user.id,{provider:'direct',summaryMeta,prevScores,nextScores:finalScores,todosDone:completedTodos.length}).catch(()=>{});
+ }
 
  // Record token lastUsedAt
  const tokMeta=await getDirectSyncTokenMeta224(user.id,env);
@@ -869,7 +876,336 @@ async function saveDirectSource224(user,parsed,env){
  };
 }
 
+function renderDirectSyncDocsHtml231(origin){
+ const base=(origin||'https://deepchuni.xyz').replace(/\/$/,'');
+ const rev=typeof BUILD_INFO!=='undefined'?(BUILD_INFO.appRevision||'v231'):'v231';
+ return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>DeepChuni 直连使用手册 · 数据同步指南</title>
+<style>
+:root{
+ --bg:#f5f8fc;--surface:#ffffff;--surface-2:#f1f5f9;--ink:#0f172a;--ink-2:#334155;--muted:#64748b;
+ --line:#e2e8f0;--line-strong:#cbd5e1;--accent:#0284c7;--accent-soft:#e0f2fe;--green:#059669;--green-soft:#d1fae5;
+ --amber:#b45309;--amber-soft:#fef3c7;--red:#dc2626;--red-soft:#fee2e2;--code-bg:#0f172a;--code-ink:#e2e8f0;
+ --radius:14px;--shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px rgba(15,23,42,.04);
+}
+@media(prefers-color-scheme:dark){
+ :root{
+  --bg:#0b1120;--surface:#111827;--surface-2:#1e293b;--ink:#f8fafc;--ink-2:#cbd5e1;--muted:#94a3b8;
+  --line:#1f2937;--line-strong:#334155;--accent:#38bdf8;--accent-soft:rgba(56,189,248,.16);--green:#34d399;--green-soft:rgba(52,211,153,.16);
+  --amber:#fbbf24;--amber-soft:rgba(251,191,36,.16);--red:#f87171;--red-soft:rgba(248,113,113,.16);--code-bg:#020617;--code-ink:#e2e8f0;
+  --shadow:0 1px 2px rgba(0,0,0,.28);
+ }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:.9375rem;line-height:1.65;text-align:start;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1rem;min-width:0;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;line-height:1.35;white-space:nowrap;flex:0 0 auto}
+.pill.ok{background:var(--green-soft);color:var(--green)}
+.pill.ver{background:var(--accent-soft);color:var(--accent)}
+.top-links{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:34px;padding:6px 13px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-family:inherit;font-size:.8125rem;font-weight:650;line-height:1.25;white-space:nowrap;cursor:pointer;transition:border-color .15s,color .15s,opacity .15s}
+.btn:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{opacity:.92;color:#fff}
+.btn.sm{min-block-size:30px;padding:4px 10px;font-size:.75rem;border-radius:8px}
+.layout{max-width:1180px;margin:0 auto;padding:22px 20px 64px;display:grid;grid-template-columns:224px minmax(0,1fr);gap:24px;align-items:start}
+.toc{position:sticky;top:68px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 12px;box-shadow:var(--shadow)}
+.toc h3{margin:0 0 8px;padding:0 8px;font-size:.75rem;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.toc-list{display:grid;gap:2px}
+.toc a{display:block;padding:6px 9px;border-radius:8px;font-size:.8125rem;line-height:1.35;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toc a:hover{background:var(--surface-2);text-decoration:none;color:var(--accent)}
+.main{display:grid;gap:18px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;min-width:0;box-shadow:var(--shadow);scroll-margin-top:70px}
+.card h1{margin:0 0 8px;font-size:clamp(1.375rem,1.1rem + 1vw,1.625rem);line-height:1.25;text-wrap:balance}
+.card h2{margin:0 0 12px;font-size:1.125rem;line-height:1.35;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-wrap:balance}
+.card h3{margin:14px 0 8px;font-size:.9375rem;line-height:1.4;color:var(--ink)}
+.card p{margin:0 0 10px;text-wrap:pretty;overflow-wrap:break-word}
+.card p:last-child{margin-bottom:0}
+.card ol,.card ul{margin:0 0 10px;padding-inline-start:1.3rem;display:grid;gap:6px}
+.card li{overflow-wrap:break-word;text-wrap:pretty}
+.muted{color:var(--muted);font-size:.84375rem}
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.step-box{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:13px 14px;display:grid;gap:6px;align-content:start}
+.step-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:var(--accent);color:#fff;font-size:.75rem;font-weight:800}
+.step-box b{font-size:.9rem;line-height:1.35}
+.step-box small{color:var(--muted);font-size:.8125rem;line-height:1.5}
+.callout{border-radius:11px;padding:11px 14px;margin:10px 0;font-size:.84375rem;line-height:1.55;border:1px solid var(--line)}
+.callout.info{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
+.callout.warn{background:var(--amber-soft);border-color:color-mix(in srgb,var(--amber) 34%,transparent)}
+.callout.danger{background:var(--red-soft);border-color:color-mix(in srgb,var(--red) 32%,transparent)}
+.callout strong{display:block;margin-bottom:2px}
+.copy-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);margin:8px 0}
+.copy-row code{background:none;padding:0;font-size:.8125rem;overflow-wrap:anywhere;white-space:normal}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8125rem;background:var(--surface-2);color:var(--ink);padding:2px 6px;border-radius:6px;white-space:nowrap}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tab-btn{min-block-size:34px;padding:6px 12px;border-radius:9px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink-2);font:650 .8125rem/1.25 inherit;cursor:pointer;white-space:nowrap}
+.tab-btn:hover{border-color:var(--accent);color:var(--accent)}
+.tab-btn.is-active{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab-panel[hidden]{display:none}
+.table-wrap{container-type:inline-size;overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.84375rem;line-height:1.55}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:break-word}
+tbody tr:last-child td{border-bottom:0}
+th{background:var(--surface-2);font-size:.75rem;color:var(--muted);font-weight:700;white-space:nowrap}
+.cmp-table td:first-child{white-space:nowrap;width:1%;font-weight:700;color:var(--ink)}
+.cmp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.cmp-box{border-radius:10px;padding:11px 13px;border:1px solid var(--line);background:var(--surface-2);font-size:.8125rem}
+.cmp-box.ok{border-color:color-mix(in srgb,var(--green) 38%,transparent);background:color-mix(in srgb,var(--green-soft) 55%,var(--surface))}
+.cmp-box.bad{border-color:color-mix(in srgb,var(--red) 32%,transparent);background:color-mix(in srgb,var(--red-soft) 50%,var(--surface))}
+.cmp-box b{display:block;margin-bottom:4px}
+details.faq{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:var(--surface-2);margin:8px 0}
+details.faq summary{cursor:pointer;font-weight:700;font-size:.875rem;line-height:1.45;list-style-position:outside}
+details.faq p{margin:8px 0 2px;font-size:.84375rem;color:var(--ink-2)}
+.sr-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+@container (inline-size < 540px){
+ .cmp-table,.cmp-table thead,.cmp-table tbody,.cmp-table tr,.cmp-table td{display:block;width:100%}
+ .cmp-table thead{display:none}
+ .cmp-table tbody tr{display:grid;gap:4px;padding:11px 12px;border-bottom:1px solid var(--line)}
+ .cmp-table tbody tr:last-child{border-bottom:0}
+ .cmp-table td{padding:0;border:0;font-size:.8125rem}
+ .cmp-table td:first-child{white-space:normal;width:100%}
+ .cmp-table td[data-label]::before{content:attr(data-label) "：";color:var(--muted);font-weight:700}
+}
+@media(max-width:900px){
+ .layout{grid-template-columns:minmax(0,1fr);padding:14px 12px 48px;gap:14px}
+ .toc{position:static;padding:10px 12px;min-width:0;max-width:100%}
+ .toc h3{display:none}
+ .toc-list{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;gap:6px;scrollbar-width:none}
+ .toc-list::-webkit-scrollbar{display:none}
+ .toc a{flex:0 0 auto;background:var(--surface-2);border:1px solid var(--line);padding:5px 10px;border-radius:999px;font-size:.78125rem}
+ .steps3,.cmp-grid{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+ .topbar-in{padding:9px 12px;gap:8px}
+ .brand{font-size:.9375rem}
+ .brand-sub{display:none}
+ .card{padding:15px 14px;border-radius:12px}
+ .btn{padding:5px 10px;font-size:.75rem;min-block-size:32px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <div class="topbar-in">
+  <div class="brand">
+   <span>DeepChuni 直连<span class="brand-sub">使用手册</span></span>
+   <span class="pill ok">免证书</span>
+  </div>
+  <div class="top-links">
+   <a class="btn" href="/api-docs">API 文档</a>
+   <a class="btn primary" href="/">返回主站</a>
+  </div>
+ </div>
+</header>
+
+<div class="layout">
+ <nav class="toc" aria-label="手册目录">
+  <h3>目录导航</h3>
+  <div class="toc-list">
+   <a href="#quick">1. 三步上手</a>
+   <a href="#compare">2. 方式对比</a>
+   <a href="#setup">3. 分平台配置代理</a>
+   <a href="#wechat">4. 微信打开与避坑</a>
+   <a href="#faq">5. 常见问题 FAQ</a>
+  </div>
+ </nav>
+
+ <main class="main">
+  <section class="card" id="quick">
+   <h1>DeepChuni 直连数据同步手册</h1>
+   <p class="muted">无需注册第三方查分器，无需在手机安装任何根证书。一次微信授权即可自动抓取全 6 难度成绩（含 WORLD'S END 与 0 分）、全部角色真实等级 RANK 与全量已拥有称号，并参与全站排行榜与群体统计。</p>
+   <div class="steps3">
+    <div class="step-box"><span class="step-num">1</span><b>配置同步代理（10 秒）</b><small>将手机/电脑代理指向 <code>proxy.deepchuni.xyz:8080</code>，或一键导入 Clash / 小火箭分流配置。</small></div>
+    <div class="step-box"><span class="step-num">2</span><b>微信点开直连链接</b><small>在 DeepChuni 绑定弹窗生成 10 分钟一次性链接，发给「文件传输助手」并在微信内点开。</small></div>
+    <div class="step-box"><span class="step-num">3</span><b>关闭代理回站看分</b><small>微信页面提示同步完成后关闭代理（切回原网络），刷新主站即可看到全部最新成绩与收藏品。</small></div>
+   </div>
+   <div class="copy-row">
+    <span><strong>云端直连代理地址：</strong><code>proxy.deepchuni.xyz:8080</code></span>
+    <button type="button" class="btn sm primary" data-ds-copy="proxy.deepchuni.xyz:8080">复制地址</button>
+   </div>
+  </section>
+
+  <section class="card" id="compare">
+   <h2>2. 同步方式对比 <span class="pill ver">可与落雪/水鱼共存</span></h2>
+   <div class="table-wrap" tabindex="0" role="region" aria-label="同步方式对比">
+    <table class="cmp-table">
+     <thead><tr><th>维度</th><th>手机免证书微信直连（推荐）</th><th>PC 微信本机同步器</th><th>落雪 / 水鱼 OAuth</th></tr></thead>
+     <tbody>
+      <tr><td data-label="维度">适用设备</td><td data-label="手机直连">iOS / Android 手机与平板</td><td data-label="PC 同步器">Windows / macOS 电脑微信</td><td data-label="落雪/水鱼">任意设备（需先向第三方传分）</td></tr>
+      <tr><td data-label="维度">安装证书</td><td data-label="手机直连"><strong>免装证书</strong>（仅劫持明文 HTTP 入口）</td><td data-label="PC 同步器">首次自动安装本机 CA</td><td data-label="落雪/水鱼">无需（由第三方代理抓取）</td></tr>
+      <tr><td data-label="维度">同步数据</td><td data-label="手机直连">全 6 难度成绩 + 全角色真实等级 + 全量称号 + 好友码</td><td data-label="PC 同步器">全 6 难度成绩 + 全角色真实等级 + 全量称号 + 名牌</td><td data-label="落雪/水鱼">常规成绩 + 基础资料（不含全角色等级/全称号）</td></tr>
+      <tr><td data-label="维度">榜单与共存</td><td data-label="手机直连">完整参与 OP/Rating/角色榜；与落雪/水鱼独立共存、互不覆盖</td><td data-label="PC 同步器">完整参与全站榜与样本</td><td data-label="落雪/水鱼">同好友码自动去重、可自由切换数据源</td></tr>
+     </tbody>
+    </table>
+   </div>
+  </section>
+
+  <section class="card" id="setup">
+   <h2>3. 分平台配置代理</h2>
+   <p class="muted">选择你当前使用的设备或工具（已自动为你匹配默认标签页）：</p>
+   <div class="tabs" role="tablist" aria-label="代理配置平台">
+    <button type="button" class="tab-btn" role="tab" data-ds-tab="clash" aria-selected="false">Clash / 小火箭（推荐）</button>
+    <button type="button" class="tab-btn" role="tab" data-ds-tab="ios" aria-selected="false">iOS Wi-Fi</button>
+    <button type="button" class="tab-btn" role="tab" data-ds-tab="android" aria-selected="false">Android Wi-Fi / 流量 APN</button>
+    <button type="button" class="tab-btn" role="tab" data-ds-tab="pc" aria-selected="false">PC 微信同步器</button>
+    <button type="button" class="tab-btn" role="tab" data-ds-tab="intl" aria-selected="false">日服 / 国际服</button>
+   </div>
+
+   <div class="tab-panel" role="tabpanel" data-ds-panel="clash">
+    <h3>Clash / Mihomo / Shadowrocket 一键分流（最省心，不影响正常上网）</h3>
+    <p>使用分流规则仅代理华立授权域名，微信聊天与其他 App 保持直连，无需频繁开关系统 Wi-Fi 代理。</p>
+    <div class="copy-row">
+     <span><strong>Clash 订阅配置：</strong><code>${base}/api/direct-sync/clash.yaml</code></span>
+     <button type="button" class="btn sm" data-ds-copy="${base}/api/direct-sync/clash.yaml">复制 Clash 链接</button>
+    </div>
+    <div class="copy-row">
+     <span><strong>Shadowrocket（小火箭）配置：</strong><code>${base}/api/direct-sync/shadowrocket.conf</code></span>
+     <button type="button" class="btn sm" data-ds-copy="${base}/api/direct-sync/shadowrocket.conf">复制小火箭链接</button>
+    </div>
+    <div class="callout info">
+     <strong>节点测速显示「超时」完全正常！</strong>
+     直连代理仅放行华立微信授权请求，不响应常规代理测速或外网流量。导入配置并开启系统代理/规则模式后，直接在微信点开同步链接即可。
+    </div>
+   </div>
+
+   <div class="tab-panel" role="tabpanel" data-ds-panel="ios" hidden>
+    <h3>iOS / iPadOS · Wi-Fi 手动 HTTP 代理</h3>
+    <ol>
+     <li>打开系统 <strong>设置 → 无线局域网（Wi-Fi）</strong>，点击当前已连接 Wi-Fi 右侧的 <strong>ⓘ</strong> 图标。</li>
+     <li>滑到底部点击 <strong>配置代理 → 手动</strong>。</li>
+     <li>服务器填 <code>proxy.deepchuni.xyz</code>，端口填 <code>8080</code>，认证保持关闭，点击右上角 <strong>存储</strong>。</li>
+     <li>切回微信点开直连链接，等待页面显示「同步成功」。</li>
+     <li><strong>同步完成后务必回到这里把代理改回「关闭」</strong>，恢复正常上网。</li>
+    </ol>
+    <div class="copy-row">
+     <span>服务器：<code>proxy.deepchuni.xyz</code> · 端口：<code>8080</code></span>
+     <button type="button" class="btn sm" data-ds-copy="proxy.deepchuni.xyz">复制服务器</button>
+    </div>
+   </div>
+
+   <div class="tab-panel" role="tabpanel" data-ds-panel="android" hidden>
+    <h3>方式 A：Wi-Fi 代理（在家 / 有 Wi-Fi）</h3>
+    <ol>
+     <li>打开 <strong>设置 → WLAN</strong>，长按或点击当前 Wi-Fi 右侧详情 → <strong>代理 → 手动</strong>。</li>
+     <li>主机名填 <code>proxy.deepchuni.xyz</code>，端口填 <code>8080</code>，保存即可。</li>
+     <li>同步完成后切回 <strong>代理 → 无</strong>。</li>
+    </ol>
+    <h3>方式 B：机厅 4G / 5G 流量（新建 APN 代理）</h3>
+    <ol>
+     <li>打开 <strong>设置 → 移动网络 → 接入点名称（APN） → 新建 APN</strong>。</li>
+     <li>名称填 <code>DeepChuni</code>，APN 栏按运营商填写：中国移动 <code>cmnet</code> / 中国电信 <code>ctnet</code> / 中国联通 <code>3gnet</code> / 中国广电 <code>cbnet</code>。</li>
+     <li>代理填 <code>proxy.deepchuni.xyz</code>，端口填 <code>8080</code>，保存并选中此 APN，去微信点开同步链接。</li>
+    </ol>
+    <div class="callout danger">
+     <strong>同步完务必切回原默认 APN！</strong>
+     本代理只处理中二节奏同步，不转发普通网页与 App 流量；忘记切回会导致其他软件断网。
+    </div>
+   </div>
+
+   <div class="tab-panel" role="tabpanel" data-ds-panel="pc" hidden>
+    <h3>Windows / macOS · PC 微信本机同步器</h3>
+    <ol>
+     <li>登录 DeepChuni 主站 → 点击顶部 <strong>「绑定数据源」</strong> → 展开直连卡片下方的 <strong>「PC 本机同步器 / HTML 导入」</strong>。</li>
+     <li>生成同步密钥，并下载开源客户端 <code>deepchuni-sync</code>（仅监听华立域名，同步完成后自动还原系统代理）。</li>
+     <li>运行客户端并在 PC 微信打开中二节奏公众号查分入口，等待页面顶部进度条走满即自动推送回 DeepChuni。</li>
+     <li>如不想运行代理，也可直接在浏览器保存 CHUNITHM-NET 网页 HTML，在绑定弹窗多文件上传导入。</li>
+    </ol>
+   </div>
+
+   <div class="tab-panel" role="tabpanel" data-ds-panel="intl" hidden>
+    <h3>日服（CHUNITHM-NET JP）与国际服（International）</h3>
+    <ol>
+     <li>登录 DeepChuni 主站 → <strong>「绑定数据源」</strong> → 展开直连卡片下方的 <strong>「日服 / 国际服同源直推脚本」</strong>，点击复制脚本。</li>
+     <li>在手机或电脑浏览器登录官方 CHUNITHM-NET 页面，通过书签栏或控制台运行脚本，即可把全难度成绩与收藏品直推回 DeepChuni。</li>
+     <li>导入后可在主站顶部「设置」把曲库切换为 <strong>日服</strong> 或 <strong>国际服</strong>，Rating 与 OP 会按对应曲库自动重算。</li>
+    </ol>
+   </div>
+  </section>
+
+  <section class="card" id="wechat">
+   <h2>4. 微信打开链接与关键避坑</h2>
+   <div class="callout warn">
+    <strong>正确打开方式：发送给「文件传输助手」后点击卡片打开</strong>
+    请务必把生成的 <code>http://tgk-wcaime.wahlap.com/dc?k=...</code> 链接发到微信「文件传输助手」（或自己小号聊天窗口）再点开。<strong>不要粘贴到微信顶部搜索框</strong>，否则微信不会走代理且会导致链接失效。
+   </div>
+   <div class="cmp-grid">
+    <div class="cmp-box ok">
+     <b>✅ 代理已生效的正常表现</b>
+     点开链接后自动跳转到华立微信授权确认，随后页面显示「正在抓取主页、6 难度成绩、角色与称号…」，约 5–15 秒后提示「同步成功」，关闭代理回主站刷新即可。
+    </div>
+    <div class="cmp-box bad">
+     <b>⚠️ 代理未生效的典型提示</b>
+     若微信直接显示「404 Not Found」「请在微信客户端打开」或长时间白屏，说明请求没有经过 <code>proxy.deepchuni.xyz:8080</code>：请检查是否开启了其他 VPN 抢占路由，或重新核对代理主机与端口。
+    </div>
+   </div>
+  </section>
+
+  <section class="card" id="faq">
+   <h2>5. 常见问题 FAQ</h2>
+   <details class="faq">
+    <summary>为什么手机直连不用装 CA 证书？安全吗？</summary>
+    <p>云端直连只拦截明文 HTTP 入口（<code>http://tgk-wcaime.wahlap.com/dc?k=...</code>）并捕获本次一次性授权回调，完全不解密任何 HTTPS 流量，不会接触你的微信聊天、支付或其他网站账号；代理服务器严格限制仅放行华立与微信授权白名单域名。</p>
+   </details>
+   <details class="faq">
+    <summary>同步完之后微信或网页打不开了怎么办？</summary>
+    <p>说明还停留在直连代理上。请把手机 Wi-Fi 代理改回「关闭 / 无」（使用流量 APN 的 Android 用户切回默认 <code>cmnet/ctnet/3gnet</code>；Clash/小火箭用户切换回日常配置或关闭代理），网络立即恢复。</p>
+   </details>
+   <details class="faq">
+    <summary>为什么提示链接过期或已被使用？</summary>
+    <p>为了账号安全，每次生成的微信直连链接均为 <strong>10 分钟有效且一次性使用</strong>。点击「重新生成」获取一条新链接再发给文件传输助手即可。</p>
+   </details>
+   <details class="faq">
+    <summary>在机厅没有 Wi-Fi 怎么同步？</summary>
+    <p>Android 手机可以直接用「新建 APN 代理」或 Clash 分流在 4G/5G 流量下同步；iOS 手机推荐使用 Shadowrocket（小火箭）导入分流规则，或连接朋友热点并给该热点设置手动 Wi-Fi 代理。</p>
+   </details>
+   <details class="faq">
+    <summary>使用直连会覆盖我原来的落雪 / 水鱼成绩吗？</summary>
+    <p>不会。直连会在你的 DeepChuni 账号下保存为独立数据源（标记为「直连」），与落雪/水鱼完全共存，你可以随时在主页顶栏或账号中心一键切换；同一好友码在全站榜与群体统计中会自动去重，只保留最新一份样本。</p>
+   </details>
+  </section>
+ </main>
+</div>
+<div id="dsCopyStatus231" class="sr-status" role="status" aria-live="polite"></div>
+<script src="/docs/direct-sync.js?v=${rev}" defer></script>
+</body>
+</html>`;
+}
+
 async function handleDirectSyncRoutes224(request,path,method,env,ctx){
+ if(path==='/docs/direct-sync'||path==='/docs/direct-sync/'||path==='/direct-sync-docs'){
+  if(!['GET','HEAD'].includes(method))return new Response('Method Not Allowed',{status:405});
+  const origin=new URL(request.url).origin;
+  const html=renderDirectSyncDocsHtml231(origin);
+  return new Response(method==='HEAD'?null:html,{
+   status:200,
+   headers:{
+    'Content-Type':'text/html; charset=utf-8',
+    'Cache-Control':'public, max-age=120',
+    'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'",
+    'X-Content-Type-Options':'nosniff'
+   }
+  });
+ }
+ if(path==='/docs/direct-sync.js'&&['GET','HEAD'].includes(method)){
+  const a=typeof ASSETS!=='undefined'?ASSETS['direct-sync-docs-js']:null;
+  if(!a)return new Response('// missing direct-sync-docs.js',{status:404,headers:{'Content-Type':'text/javascript; charset=utf-8'}});
+  const bytes=Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0));
+  return new Response(method==='HEAD'?null:bytes,{
+   status:200,
+   headers:{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=3600','X-Content-Type-Options':'nosniff'}
+  });
+ }
  if(!path.startsWith('/api/direct-sync/'))return null;
  if(method==='OPTIONS'){
   return new Response(null,{status:204,headers:directSyncCorsHeaders224(request)});

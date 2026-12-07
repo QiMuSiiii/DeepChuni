@@ -46,6 +46,8 @@ const QQ132_COMMANDS={
  'S率':'s','s率':'s',
  绑定:'bind',确认绑定:'confirm',解绑:'unbind',绑定状态:'link',
  同步:'sync',同步数据:'sync',同步成绩:'sync',刷新:'sync',刷新数据:'sync',刷新成绩:'sync',更新成绩:'sync',sync:'sync',SYNC:'sync',
+ 传分:'upload_score',录入:'upload_score',改分:'upload_score',update:'upload_score',UPDATE:'upload_score',upd:'upload_score',UPD:'upload_score',
+ 撤销传分:'undo_score',撤回传分:'undo_score',恢复分数:'undo_score',undo:'undo_score',UNDO:'undo_score',
  数据源:'source',切换数据源:'source',选择数据源:'source',切源:'source',选源:'source',换源:'source',查看数据源:'source',我的数据源:'source',source:'source',SOURCE:'source',sources:'source',SOURCES:'source',src:'source',SRC:'source',
  合并数据源:'merge_source',合并源:'merge_source',合源:'merge_source',多源:'merge_source',多源合并:'merge_source',merge:'merge_source',MERGE:'merge_source',
  取消合并:'unmerge_source',关闭合并:'unmerge_source',单源:'unmerge_source',
@@ -333,6 +335,10 @@ function qq195AllowBareGroup(cleaned,cmd){
  }
  if(n==='sync'){
   return /^(?:同步(?:数据|成绩)?|刷新(?:数据|成绩)?|更新成绩|sync)(?:\s+(?:全部|所有|all|\*|\d{1,2}|落雪|水鱼|json))?$/i.test(norm)?cmd:null;
+ }
+ if(n==='upload_score'||n==='undo_score'){
+  if(!inp||norm.length>120)return null;
+  return /^(?:传分|录入|update|撤销传分|撤回传分|恢复分数)\s+\S/i.test(norm)?cmd:null;
  }
  if(n==='confirm'){
   return /^确认绑定\s+[a-z0-9]{6,}/i.test(norm)?cmd:null;
@@ -1392,7 +1398,8 @@ const QQ151_THEME_MAP={
  amazon:'amazon',ama:'amazon',绿:'amazon',
  star:'star',星空:'star',
  air:'air',天蓝:'air',
- origin:'origin',ori:'origin',无印:'origin',無印:'origin',初代:'origin'
+ origin:'origin',ori:'origin',无印:'origin',無印:'origin',初代:'origin',
+ mystery:'mystery',神秘:'mystery',神秘金榜:'mystery',金榜:'mystery',鎏金:'mystery',土豪金:'mystery',vip:'mystery'
 };
 function qq185BuildRatingBand(minRaw,maxRaw=minRaw,{isCenter=true,playerRating=null,radiusUnits=5}={}){
  const a=Number(minRaw),b=Number(maxRaw);
@@ -2045,7 +2052,7 @@ async function qq132Rates(env,charts,metric,options,ratingBand=null,effectiveRat
 const QQ150_COMMAND_SECTIONS=[
  {title:'公开查询（支持简写）',examples:[
   ['定数表','简写 ds / 拟合ds · 按等级或小数范围查定数长图，加「拟合」或发「拟合ds 15」按 0.1 分组与次位降序出图'],
-  ['查歌','简写 cg / 歌 · 查单曲总览卡（含三版拟合定数），加 EXP/MAS/ULT/WE 看高清谱面；查版本如「查歌 origin」返回按 XVX 等级分类曲目图'],
+  ['查歌','简写 cg / 歌 · 查单曲总览卡（含三版拟合定数），加 EXP/MAS/ULT/WE 看高清谱面；支持按物量+种类+等级反查（如 cg 2000 原创 紫14 / cg 472 绿3）；查版本如「查歌 origin」'],
   ['定数查歌','简写 ds + 小数定数 · 按细定数找谱（支持 mas+ult 等多难度）'],
   ['随机','简写 sj · 从选定等级或难度抽一首'],
   ['互动猜歌小游戏','支持「猜歌」「看谱猜歌」「开字母」「wordle」「高低擂台」，可叠加限定等级/定数/乐曲种类/版本/区服/黑谱；猜中或揭晓统一发查歌乐曲总览图（无需绑定，发「小游戏」看示例）'],
@@ -2055,6 +2062,7 @@ const QQ150_COMMAND_SECTIONS=[
   ['B50 / 混合B50 / 拟合B50','简写 b（官方 B30+N20）；混合b50 不分新旧曲；拟合b50 / nhb50（支持 站内/站外/混合，最高 B200）'],
   ['数据源 / 合并数据源','查看或切换默认数据源（切源 2 / 切源 水鱼），支持多源合并（合并数据源 / 1+2 / 补全 / 关闭）'],
   ['同步 / 同步成绩','简写 sync · 立即刷新已绑定数据源；同步 全部 刷新全部；同步 2 刷新指定编号'],
+  ['传分 / update','本地记录单曲成绩（如 传分 祈 mas 1010000 ajc 白金fch / update 混沌 mas 1000000 fc），不污染全站榜；撤销传分可还原'],
   ['分表','简写 fb · 按条件生成自定义分表（拟合/寸/名刀/1J/倒挂，支持最高 200 首）'],
   ['分数列表','简写 fs / 拟合fs · 按等级或小数范围查成绩长图，加「拟合」或发「拟合fs 15」按 0.1 分组、左到右按次位降序'],
   ['我的OP','简写 op · 总 OP、等级细定数 OP 与分类 OP 统一入口（默认玩家 OP 构成）'],
@@ -2070,14 +2078,14 @@ function qq150Help(group){
   '',
   '【公开查谱】',
   'ds 14+ / ds 14+ mas+ult ｜ ds 14.8 / 定数查歌 14.8',
-  'cg 曲名（总览卡）｜ cg 曲名 MAS（高清详细谱面图）｜ 查歌 origin / 查歌 crystal plus（版本全曲图）',
+  'cg 曲名（总览卡）｜ cg 曲名 MAS（谱面图）｜ cg 2000 原创 紫14 / cg 472 绿3（按物量/种类/等级反查）｜ 查歌 origin',
   '【互动小游戏 · 无需绑定】猜歌｜看谱猜歌｜开字母｜wordle｜高低擂台（可限定等级/定数/乐曲种类/版本/区服，猜中统一发查歌图，发「小游戏」看用法）',
   'sss 14.9 / sssp 14.9 日服曲库 / aj 14.8 / ajc 15.2 jp / fc 14+（默认国服定数，加日服/日服曲库/jp用日服定数）',
   '',
   '【个人查分 · 先绑定】',
   'b / B50 ｜ 混合b50 / b 混合 mate ｜ 拟合b50 / nhb50 站内 / nhb50 站外 ｜ b40 / b200 ｜ fb 拟合 / fb AJ50 / fb 倒挂',
   '数据源 ｜ 切源 2 / 切源 水鱼 ｜ 合并数据源 / 合并数据源 1+2 / 合并数据源 补全 / 合并数据源 关闭',
-  '同步 / 同步成绩 ｜ 同步 全部 ｜ 同步 2（立即刷新已绑定数据源）',
+  '同步 / 同步成绩 ｜ 同步 全部 ｜ 传分 祈 mas 1010000 ajc 白金fch ｜ update 混沌 mas 1000000 fc ｜ 撤销传分 祈 mas',
   'fs 12+ / fs 12+ 已游玩 / fs 12+ mas+ult / fs 12+ 已游玩 紫黑 / fs 13+ MAS asc',
   'op / 我的OP ｜ op 13+ / op 定数 13+ ｜ op 等级 / op 乐曲种类 / op 版本 ｜ cf 曲名 MAS',
   '',
@@ -3192,6 +3200,13 @@ async function qq199HandleGroupGuessRank(env,event){
 
 async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  if(event.group)await qq199TouchGroupMember(env,event).catch(()=>{});
+ if(typeof annual231RecordQqCommand==='function'&&name&&!['help','status','page','upload_score'].includes(name)){
+  const aJob=(async()=>{
+   const link=await qq154LookupLink(env.DB,qq132Identities(event)).catch(()=>null);
+   if(link?.user_id)await annual231RecordQqCommand(env,link.user_id,name);
+  })().catch(()=>{});
+  if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(aJob);
+ }
  if(name==='group_config')return qq197HandleGroupConfig(env,event,input);
  if(name==='group_rank_opt')return qq199HandleGroupOpt(env,event,input);
  if(name==='group_rank')return qq199HandleGroupRank(env,event,input,false);
@@ -3216,6 +3231,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  if(['bind','confirm','unbind','link'].includes(name))return qq132Binding(env,event,{name,input});
  if(['source','merge_source','unmerge_source'].includes(name))return qq157HandleSourceCommand(env,event,{name,input});
  if(name==='sync')return qqSyncHandle(env,event,input,ctx);
+ if(name==='upload_score'||name==='undo_score')return qq231HandleScoreUpload(env,event,input,name==='undo_score',ctx);
  if(name==='page')return '每次图片查询已返回一张完整长图。查看文字榜下一页，请发送完整指令，例如「鸟率 15 2页」。';
  if((name==='b50'||name==='mixed_b50'||name==='fitted_b50')&&sheetCount!==null){
   if(!Number.isInteger(sheetCount)||sheetCount<1||sheetCount>200){
@@ -3474,6 +3490,21 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  if(publicSong||name==='score'){
   const index=arg?await songAliases132(env):new Map();
   let found=qq132Search(songs,arg,index), lookupSpec=imageSpec, foundFromDeleted223=false;
+  let traitDiffOverride231=null;
+  // v231 Stage 2: Chart-trait reverse lookup (e.g. "cg 2000 原创", "cg 472 绿3", "cg 原创 紫14") when Stage 1 didn't exact-match a song
+  if(publicSong&&input&&typeof qq231TryTraitSearch==='function'){
+   const rawTrim231=String(input||'').trim();
+   const hasStage1Exact=Boolean(arg&&found.length&&qq132ExactMatch(found[0],arg,index))||Boolean(rawTrim231&&qq132ExactMatch(qq132Search(songs,rawTrim231,index)[0],rawTrim231,index));
+   if(!hasStage1Exact){
+    const traitRes=await qq231TryTraitSearch(input,songs,env,lookupSpec,region,version);
+    if(typeof traitRes==='string')return traitRes;
+    if(traitRes&&traitRes.single&&traitRes.song){
+     found=[traitRes.song];
+     lookupSpec=traitRes.lookupSpec||lookupSpec;
+     if(traitRes.difficulty!==null&&traitRes.difficulty!==undefined)traitDiffOverride231=traitRes.difficulty;
+    }
+   }
+  }
   if(publicSong&&arg&&!options.region&&region==='cn'&&!qq132ExactMatch(found[0],arg,index)){
    const jpVersion=options.version||25000;
    const jpCatalog=await queryCatalogFor('jp',jpVersion,env);
@@ -3509,20 +3540,21 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   const song=found[0];
   const isDeletedSong=Boolean(song.deleted||foundFromDeleted223);
   if(publicSong){
-   const diffChart=difficulty!==null&&difficulty<5?qq132Charts([song],allowDeleted||isDeletedSong).find(c=>c.level_index===difficulty):null;
-   if(difficulty!==null){
-    const sdvx=await qq152FindSdvxChart(song.id,difficulty,env);
+   const effDiff=traitDiffOverride231!==null?traitDiffOverride231:difficulty;
+   const diffChart=effDiff!==null&&effDiff<5?qq132Charts([song],allowDeleted||isDeletedSong).find(c=>c.level_index===effDiff):null;
+   if(effDiff!==null){
+    const sdvx=await qq152FindSdvxChart(song.id,effDiff,env);
     if(sdvx){
-     const diffLabel=QQ132_DIFFS[difficulty]||'MASTER';
-     const lvStr=difficulty===5?(sdvx.weInfo?.tag||'WE'):(diffChart?.level||'');
-     const cStr=difficulty===5?'WE':(diffChart?qq132Const(diffChart):'');
+     const diffLabel=QQ132_DIFFS[effDiff]||'MASTER';
+     const lvStr=effDiff===5?(sdvx.weInfo?.tag||'WE'):(diffChart?.level||'');
+     const cStr=effDiff===5?'WE':(diffChart?qq132Const(diffChart):'');
      return qq149ImageResult({
       ...lookupSpec,
       kind:'song-chart',
       songId:song.id,
       songTitle:song.title,
       isDeletedSong,
-      difficulty,
+      difficulty:effDiff,
       diffLabel,
       level:lvStr,
       constStr:cStr,
@@ -3533,7 +3565,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
       weInfo:sdvx.weInfo
      });
     }
-    const diffLabel=QQ132_DIFFS[difficulty]||'';
+    const diffLabel=QQ132_DIFFS[effDiff]||'';
     const lvStr=diffChart?.level||'';
     const cStr=diffChart?qq132Const(diffChart):'';
     return qq149ImageResult({
@@ -3542,11 +3574,11 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
      songId:song.id,
      songTitle:song.title,
      isDeletedSong,
-     difficulty,
+     difficulty:effDiff,
      diffLabel,
      level:lvStr,
      constStr:cStr,
-     note:lookupSpec.note+(difficulty<2?' · 绿/黄谱面已展示曲目总览':' · 暂未收录该难度详细谱面，已展示总览')
+     note:lookupSpec.note+(effDiff<2?' · 绿/黄谱面已展示曲目总览':' · 暂未收录该难度详细谱面，已展示总览')
     });
    }
    return qq149ImageResult({...lookupSpec,kind:'song',songId:song.id,songTitle:song.title,isDeletedSong});

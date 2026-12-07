@@ -2160,6 +2160,13 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
  return null;
 }
 
+async function readAppDocument(request,env){
+ if(HTML)return HTML;
+ const shell=await env.ASSETS?.fetch(new Request(new URL('/index.html',request.url)));
+ if(!shell?.ok)throw new AppError('页面资源暂不可用',502,'APP_DOCUMENT_UNAVAILABLE');
+ return shell.text();
+}
+
 async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  const u=new URL(request.url),path=u.pathname,method=request.method;
  const needsLiveFitted=path==='/api/fitted-constants'
@@ -2179,9 +2186,13 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  if(path==='/api/qq-bot/webhook'&&method==='POST')return await qq132Webhook(request,env,ctx,null);
  if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env,ctx);
- if(path.startsWith('/api/direct-sync/')&&typeof handleDirectSyncRoutes224==='function'){
+ if((path.startsWith('/api/direct-sync/')||path==='/docs/direct-sync'||path==='/docs/direct-sync/'||path==='/direct-sync-docs'||path==='/docs/direct-sync.js')&&typeof handleDirectSyncRoutes224==='function'){
   const directRes=await handleDirectSyncRoutes224(request,path,method,env,ctx);
   if(directRes)return directRes;
+ }
+ if((path==='/api/annual/beacon'||path==='/api/annual/summary')&&typeof handleAnnualRoutes231==='function'){
+  const annualRes=await handleAnnualRoutes231(request,env,u,ctx,path,method);
+  if(annualRes)return annualRes;
  }
  if((path==='/api-docs'||path==='/api-docs/'||path==='/api-docs.js'||path==='/api/open-api/key'||path==='/api/v1'||path.startsWith('/api/v1/'))&&typeof handleOpenApiRoutes228==='function'){
   const openApiRes=await handleOpenApiRoutes228(request,env,u,ctx,path,method);
@@ -2221,83 +2232,8 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  if(path==='/api/qq-bot/render-data'&&method==='GET'){
   const spec=await qq149Verify(env,u.searchParams.get('t'));
-  const sourceId=String(spec.sourceId||'');
-  let account,userTheme='';
-  if(sourceId){
-   const source=await env.DB.prepare('SELECT s.id,s.user_id,s.provider,s.source_tag,s.payload,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(sourceId).first();
-   if(!source)throw new AppError('成绩源不存在，请重新同步后再查');
-   const data=JSON.parse(source.payload);
-   try{const up=JSON.parse(source.preferences_json||'{}');if(typeof up?.artTheme==='string'&&up.artTheme!=='auto')userTheme=up.artTheme;}catch{}
-   const sv=sourceScoreView(source);
-   let effectiveAccount={...data,...sv,key:'cloud-'+source.id,sourceId:source.id,time:Date.parse(data?.meta?.readAt)||0};
-   if(['best','primary_fill'].includes(spec.mergeStrategy)&&source.user_id&&typeof qq157MergeScores==='function'){
-    const others=(await env.DB.prepare("SELECT id,provider,source_tag,payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual' ORDER BY synced_at DESC").bind(source.user_id,source.id).all()).results||[];
-    const allowSet=Array.isArray(spec.mergeSourceIds)&&spec.mergeSourceIds.length?new Set(spec.mergeSourceIds.map(String)):null;
-    const secondaryEntries=[];
-    for(const other of others){
-     if(allowSet&&!allowSet.has(String(other.id)))continue;
-     try{
-      const oData=JSON.parse(other.payload||'{}'),oPref=sourcePreferenceData(other);
-      secondaryEntries.push({sourceId:other.id,sourceName:qq157ProviderLabel(other.provider),sourceTag:other.source_tag||'cn_arcade',scores:applyScoreOverrides(oData.scores||[],oPref._scoreOverrides)});
-     }catch{}
-    }
-    if(secondaryEntries.length){
-     const pPref=sourcePreferenceData(source);
-     const primaryEntry={sourceId:source.id,sourceName:qq157ProviderLabel(source.provider),sourceTag:source.source_tag||'cn_arcade',scores:applyScoreOverrides(data.scores||[],pPref._scoreOverrides)};
-     effectiveAccount={...effectiveAccount,scores:qq157MergeScores(primaryEntry,secondaryEntries,spec.mergeStrategy),scoreOverrides:{}};
-    }
-   }
-   account=effectiveAccount;
-  }else{
-   if(!['constants','song','song-chart','version-songs','help','game-lens','game-chartle'].includes(spec.kind))throw new AppError('请先绑定并同步可用成绩');
-   account={key:'qq-public',player:{name:'DeepChuni',friend_code:''},scores:[],preferences:{},region:spec.region||'cn',empty:false,time:Date.now()};
-  }
-  let songInfo=null;
-  if((spec.kind==='song'||spec.kind==='song-chart')&&Number.isFinite(Number(spec.songId))){
-   const targetId=Number(spec.songId);
-   const reg=spec.region||'cn',ver=Number(spec.version)||24527;
-   const primaryCat=await queryCatalogFor(reg,ver,env);
-   const jpCat=await queryCatalogFor('jp',25000,env).catch(()=>null);
-   let song=primaryCat.songs.find(s=>Number(s.id)===targetId)||jpCat?.songs?.find(s=>Number(s.id)===targetId)||null;
-   if(!song){
-    const jpAllCat=await queryCatalogFor('jp_all',25000,env).catch(()=>null);
-    song=jpAllCat?.songs?.find(s=>Number(s.id)===targetId)||null;
-   }
-   const jpSong=jpCat?.songs?.find(s=>Number(s.id)===targetId)||song;
-   if(!song)throw new AppError('未找到该曲目数据');
-   const histIndex=await buildConstantHistoryIndex143().catch(()=>null);
-   const recentVersions=[24000,24500,25000];
-   const recentConstants={};
-   for(let d=0;d<=4;d++){
-    const vm=histIndex?.charts?.get(`${targetId}:${d}`);
-    recentConstants[d]=recentVersions.map(v=>{
-     const rec=vm?.get(v);
-     if(rec&&typeof rec.constant==='number'&&Number.isFinite(rec.constant))return rec.constant;
-     if(v===25000){
-      const dObj=jpSong?.difficulties?.find(x=>Number(x.difficulty)===d);
-      if(dObj&&typeof dObj.level_value==='number'&&Number.isFinite(dObj.level_value))return Number(dObj.level_value.toFixed(1));
-      if(vm&&vm.size){
-       let bestVer=-1,bestConst=null;
-       for(const [hv,hrec] of vm.entries()){
-        if(hv>bestVer&&typeof hrec?.constant==='number'&&Number.isFinite(hrec.constant)){bestVer=hv;bestConst=hrec.constant;}
-       }
-       if(bestConst!==null)return bestConst;
-      }
-     }
-     return null;
-    });
-   }
-   const verObj=(jpCat?.versions||primaryCat.versions||[]).find(v=>Number(v.version)===Number(song.version));
-   songInfo={
-    song,
-    versionTitle:verObj?.title||String(song.version||''),
-    releaseDate:song.release_date||jpSong?.release_date||'',
-    recentVersions,
-    recentConstants,
-    sdvxChart:spec.sdvxId?{folder:spec.sdvxFolder||String(spec.sdvxId).slice(0,2),sid:String(spec.sdvxId),diffKey:String(spec.diffKey||'mst'),weId:spec.weId||null,weInfo:spec.weInfo||null}:null
-   };
-  }
-  return json({spec,account,userTheme,...(songInfo?{songInfo}:{})},200,{'Cache-Control':'no-store'});
+  const payload=await qq232BuildRenderData(env,spec);
+  return json(payload,200,{'Cache-Control':'no-store'});
  }
  if(path.startsWith('/api/qq-bot/constant-image/')&&['GET','HEAD'].includes(method)){
   const name=path.slice('/api/qq-bot/constant-image/'.length);
@@ -2308,7 +2244,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  if(path.startsWith('/api/qq-bot/help-image/')&&['GET','HEAD'].includes(method)){
   const name=path.slice('/api/qq-bot/help-image/'.length);
-  const key=QQ152_HELP_FILE.test(name)?QQ152_HELP_PREFIX+name:'';
+  const key=QQ152_HELP_FILE.test(name)?qq152HelpKey(name):'';
   const object=key&&env.SOCIAL_IMAGES?await (method==='HEAD'?env.SOCIAL_IMAGES.head(key):env.SOCIAL_IMAGES.get(key)):null;
   if(!object)return json({error:'图片不存在'},404,{'Cache-Control':'no-store'});
   return new Response(method==='HEAD'?null:object.body,{headers:{...security,'Content-Type':'image/jpeg','Content-Length':String(object.size),'Cache-Control':'public, max-age=3600'}});
@@ -2917,9 +2853,17 @@ self.addEventListener('fetch',e=>{
    return new Response(Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)),{headers:{...security,'ETag':etag,'Content-Type':'text/javascript; charset=utf-8','Cache-Control':cacheHeader}});
   }
  }
- if(path==='/'||path==='/index.html'||path==='/qq-bot/render'){
-  const baseRes=new Response(HTML,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate','Vary':'Cookie'}});
-  if(path==='/qq-bot/render')return baseRes;
+ if(path==='/qq-bot/render'){
+  // v232: Dedicated lightweight render shell — strips unused site CSS, preloads qqbot-render chunk in parallel with app.js, and enables browser HTTP caching.
+  const qrRev=typeof BUILD_INFO!=='undefined'&&BUILD_INFO.chunkJsRevs?.['qqbot-render']?BUILD_INFO.chunkJsRevs['qqbot-render']:'';
+  let renderHtml=(await readAppDocument(request,env)).replace(/<link[^>]+href="\/app\.css[^"]*"[^>]*>/i,'');
+  if(qrRev){
+   renderHtml=renderHtml.replace(/(<script[^>]+src="\/app\.js[^"]*"[^>]*><\/script>)/i,`$1<script src="/chunks/qqbot-render.js?v=${qrRev}" defer></script>`);
+  }
+  return new Response(renderHtml,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=300'}});
+ }
+ if(path==='/'||path==='/index.html'){
+  const baseRes=new Response(await readAppDocument(request,env),{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate','Vary':'Cookie'}});
   const rawCookie=request.headers.get('Cookie')||'';
   const cTheme=rawCookie.match(/(?:^|;\s*)chuni_art_theme=([a-z]{2,16})/)?.[1]||'';
   const cUi=rawCookie.match(/(?:^|;\s*)chuni_ui_style=(clean|classic)/)?.[1]||'';

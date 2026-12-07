@@ -785,6 +785,31 @@ const TODO_TARGET_PRESETS164=[
  ['fc:975000','FULL COMBO'],
  ['ajc:1010000','AJC (1,010,000)']
 ];
+const TODO_RT_PRESETS231=[
+ ['rt:17.00','单曲 RT 17.00（虹极线）'],
+ ['rt:16.50','单曲 RT 16.50'],
+ ['rt:16.00','单曲 RT 16.00（虹分线）'],
+ ['rt:15.25','单曲 RT 15.25（白金线）']
+];
+function resolveTodoRatingSpec231(chart,rawRt,ver){
+ const c=Number(chart?.constant);
+ const rt=Number(rawRt);
+ if(!Number.isFinite(c)||c<=0)return {ok:false,msg:'当前谱面缺少定数，无法按单曲 Rating 推算'};
+ if(!Number.isFinite(rt)||rt<=0||rt>20)return {ok:false,msg:'请输入有效的单曲 Rating（如 16.00 / 17.00）'};
+ const res=typeof minScoreForTargetRating231==='function'?minScoreForTargetRating231(c,rt,ver):{ok:false,reason:'invalid',maxRt:0,minScore:null};
+ if(!res.ok){
+  return {ok:false,maxRt:res.maxRt,msg:`该谱面定数 ${c.toFixed(1)} 当前上限单曲 RT ${Number(res.maxRt||0).toFixed(2)}，无法达到 ${rt.toFixed(2)}`};
+ }
+ const rk=typeof RANKS!=='undefined'?(RANKS.find(x=>res.minScore>=x[1])?.[2]||''):'';
+ const already=chart?.played&&Number.isInteger(chart.score)&&chart.score>=res.minScore;
+ return {
+  ok:true,
+  minScore:res.minScore,
+  achievedRt:res.achievedRt,
+  spec:{targetType:res.minScore===1010000?'ajc':'score',targetValue:res.minScore},
+  msg:`定数 ${c.toFixed(1)} · 单曲 RT ${res.achievedRt.toFixed(2)} 需至少 ${res.minScore.toLocaleString()} 分${rk?`（${rk}）`:''}${already?` · 当前 ${chart.score.toLocaleString()} 已达标`:''}`
+ };
+}
 function todoSongTitleMatches164(song,rawQuery){
  const raw=String(rawQuery||'').trim();
  if(!raw)return 1;
@@ -905,7 +930,10 @@ async function openTodoQueue105(opts={}){
  let pickedDiff=3;
  let addTargetVal='score:1007500';
  let addCustomScore='';
+ let addCustomRt='17.00';
  let editingTargetId=null;
+ let editingTargetMode='score';
+ let editingCustomRt='';
  const diffShortNames=['BAS','ADV','EXP','MAS','ULT'];
 
  const allRows=courseRowsForVersion105(libraryRegion==='cn'?'cn':'mate');
@@ -953,6 +981,11 @@ async function openTodoQueue105(opts={}){
 
  const renderPickerOnly=()=>{
   const activeSong=getActiveSong();
+  const activeChart=activeSong?fastLookup(activeSong.id,pickedDiff):null;
+  const isAddRtPreset=addTargetVal.startsWith('rt:')&&addTargetVal!=='rt:custom';
+  const isAddRtCustom=addTargetVal==='rt:custom';
+  const addRtEval=isAddRtPreset?resolveTodoRatingSpec231(activeChart,addTargetVal.slice(3),constantVersion):isAddRtCustom?resolveTodoRatingSpec231(activeChart,addCustomRt,constantVersion):null;
+  const addDisabled=!activeSong||(addRtEval&&!addRtEval.ok);
   pickerHost.innerHTML=`
    ${activeSong?`
    <div class="todo-picked-song-bar164" id="todoSelectedSong164">
@@ -968,12 +1001,20 @@ async function openTodoQueue105(opts={}){
    </div>`:''}
    <div class="todo-add-row2-107 todo-add-target-row164">
     <select id="todoTargetSelect105" aria-label="设定目标">
-     ${TODO_TARGET_PRESETS164.map(([val,lbl])=>`<option value="${val}"${addTargetVal===val?' selected':''}>目标 ${lbl}</option>`).join('')}
-     <option value="custom"${addTargetVal==='custom'?' selected':''}>自定义目标分…</option>
+     <optgroup label="按分数 / 点灯目标">
+      ${TODO_TARGET_PRESETS164.map(([val,lbl])=>`<option value="${val}"${addTargetVal===val?' selected':''}>目标 ${lbl}</option>`).join('')}
+      <option value="custom"${addTargetVal==='custom'?' selected':''}>自定义目标分…</option>
+     </optgroup>
+     <optgroup label="按单曲 Rating 反推目标分">
+      ${TODO_RT_PRESETS231.map(([val,lbl])=>`<option value="${val}"${addTargetVal===val?' selected':''}>${lbl}</option>`).join('')}
+      <option value="rt:custom"${isAddRtCustom?' selected':''}>自定义单曲 Rating…</option>
+     </optgroup>
     </select>
     ${addTargetVal==='custom'?`<input id="todoCustomTargetInput164" type="number" inputmode="numeric" min="0" max="1010000" step="100" value="${esc(addCustomScore)}" placeholder="输入目标分 (如 1008500)" aria-label="自定义目标分数">`:''}
-    <button type="button" class="btn gold small" id="todoQuickAddBtn105"${activeSong?'':' disabled'}>＋ 加入清单</button>
-   </div>`;
+    ${isAddRtCustom?`<input id="todoCustomRtInput231" type="number" inputmode="decimal" min="1" max="18.5" step="0.01" value="${esc(addCustomRt)}" placeholder="目标单曲 RT (如 17.00)" aria-label="自定义单曲 Rating">`:''}
+    <button type="button" class="btn gold small" id="todoQuickAddBtn105"${addDisabled?' disabled':''}>＋ 加入清单</button>
+   </div>
+   ${addRtEval?`<div class="todo-rt-preview231${addRtEval.ok?'':' is-err'}" id="todoAddRtPreview231" role="status">${esc(addRtEval.msg)}</div>`:''}`;
   pickerHost.querySelectorAll('[data-todo-pick-diff]').forEach(btn=>{
    btn.onclick=()=>{pickedDiff=Number(btn.dataset.todoPickDiff);renderPickerOnly();};
   });
@@ -983,10 +1024,19 @@ async function openTodoQueue105(opts={}){
     addTargetVal=addTargetSel.value;
     renderPickerOnly();
     if(addTargetVal==='custom')$('#todoCustomTargetInput164')?.focus();
+    else if(addTargetVal==='rt:custom')$('#todoCustomRtInput231')?.focus();
    };
   }
   const addCustomInp=$('#todoCustomTargetInput164');
   if(addCustomInp)addCustomInp.oninput=()=>{addCustomScore=addCustomInp.value;};
+  const addRtInp=$('#todoCustomRtInput231');
+  if(addRtInp)addRtInp.oninput=()=>{
+   addCustomRt=addRtInp.value;
+   const ev=resolveTodoRatingSpec231(activeChart,addCustomRt,constantVersion);
+   const pv=$('#todoAddRtPreview231'),btn=$('#todoQuickAddBtn105');
+   if(pv){pv.textContent=ev.msg;pv.classList.toggle('is-err',!ev.ok);}
+   if(btn)btn.disabled=!activeSong||!ev.ok;
+  };
   $('#todoQuickAddBtn105').onclick=()=>{
    const cur=getActiveSong();if(!cur)return;
    const r=fastLookup(cur.id,pickedDiff);if(!r)return;
@@ -995,6 +1045,11 @@ async function openTodoQueue105(opts={}){
     const num=Math.round(Number($('#todoCustomTargetInput164')?.value));
     if(!Number.isInteger(num)||num<0||num>1010000){toast('请输入 0 ～ 1,010,000 之间的目标分数');return;}
     spec={targetType:num===1010000?'ajc':'score',targetValue:num};
+   }else if(addTargetVal.startsWith('rt:')){
+    const rawRt=addTargetVal==='rt:custom'?$('#todoCustomRtInput231')?.value:addTargetVal.slice(3);
+    const ev=resolveTodoRatingSpec231(r,rawRt,constantVersion);
+    if(!ev.ok){toast(ev.msg);return;}
+    spec=ev.spec;
    }else{
     spec=parseTodoTargetKey164(addTargetVal);
    }
@@ -1068,6 +1123,8 @@ async function openTodoQueue105(opts={}){
    const curTargetKey=todoTargetKey164(t);
    const hasPreset=TODO_TARGET_PRESETS164.some(([v])=>v===curTargetKey);
    const isEditingCustom=String(editingTargetId)===String(t.id);
+   const isEditingRt=isEditingCustom&&editingTargetMode==='rt';
+   const editRtEval=isEditingRt?resolveTodoRatingSpec231(r,editingCustomRt,constantVersion):null;
    return `<article class="v105-row todo-card107 ${t.status==='done'?'is-done':''}">
     <img class="todo-jacket107" src="/jacket/${r?.jacket??t.songId}?v=90" alt="" width="48" height="48" loading="lazy" decoding="async">
     <div class="v105-row-meta todo-meta107">
@@ -1079,13 +1136,21 @@ async function openTodoQueue105(opts={}){
      <div class="todo-target-line164">
       <label class="todo-inline-target-wrap164" aria-label="快速更改目标">
        <select class="todo-inline-target164 ${t.status==='done'?'is-done':''}" data-todo-target-sel="${esc(t.id)}">
-        ${!hasPreset?`<option value="${esc(curTargetKey)}" selected>${esc(formatTodoTarget105(t))}</option>`:''}
-        ${TODO_TARGET_PRESETS164.map(([val,lbl])=>`<option value="${val}"${curTargetKey===val?' selected':''}>目标 ${lbl}</option>`).join('')}
-        <option value="custom"${isEditingCustom?' selected':''}>自定义分数…</option>
+        <optgroup label="按分数 / 点灯目标">
+         ${!hasPreset&&!isEditingCustom?`<option value="${esc(curTargetKey)}" selected>${esc(formatTodoTarget105(t))}</option>`:''}
+         ${TODO_TARGET_PRESETS164.map(([val,lbl])=>`<option value="${val}"${!isEditingCustom&&curTargetKey===val?' selected':''}>目标 ${lbl}</option>`).join('')}
+         <option value="custom"${isEditingCustom&&!isEditingRt?' selected':''}>自定义分数…</option>
+        </optgroup>
+        <optgroup label="按单曲 Rating 反推目标分">
+         ${TODO_RT_PRESETS231.map(([val,lbl])=>`<option value="${val}">${lbl}</option>`).join('')}
+         <option value="rt:custom"${isEditingRt?' selected':''}>自定义单曲 Rating…</option>
+        </optgroup>
        </select>
       </label>
-      ${isEditingCustom?`<span class="todo-custom-edit164"><input type="number" class="todo-custom-num164" data-todo-custom-num="${esc(t.id)}" min="0" max="1010000" step="100" value="${Number(t.targetValue||1007500)}" aria-label="自定义目标分"><button type="button" class="btn small gold" data-todo-custom-save="${esc(t.id)}">保存</button><button type="button" class="btn small" data-todo-custom-cancel="${esc(t.id)}">取消</button></span>`:''}
+      ${isEditingCustom&&!isEditingRt?`<span class="todo-custom-edit164"><input type="number" inputmode="numeric" class="todo-custom-num164" data-todo-custom-num="${esc(t.id)}" min="0" max="1010000" step="100" value="${Number(t.targetValue||1007500)}" aria-label="自定义目标分"><button type="button" class="btn small gold" data-todo-custom-save="${esc(t.id)}">保存</button><button type="button" class="btn small" data-todo-custom-cancel="${esc(t.id)}">取消</button></span>`:''}
+      ${isEditingRt?`<span class="todo-custom-edit164"><input type="number" inputmode="decimal" class="todo-custom-num164 todo-custom-rt231" data-todo-custom-rt="${esc(t.id)}" min="1" max="18.5" step="0.01" value="${esc(editingCustomRt)}" placeholder="如 17.00" aria-label="自定义单曲 Rating"><button type="button" class="btn small gold" data-todo-rt-save="${esc(t.id)}"${editRtEval&&!editRtEval.ok?' disabled':''}>保存</button><button type="button" class="btn small" data-todo-custom-cancel="${esc(t.id)}">取消</button></span>`:''}
      </div>
+     ${editRtEval?`<div class="todo-rt-preview231${editRtEval.ok?'':' is-err'}" data-todo-rt-preview="${esc(t.id)}" role="status">${esc(editRtEval.msg)}</div>`:''}
      <div class="todo-metrics-line107">
       <span>当前 <b>${curScore!=null?curScore.toLocaleString():'未游玩'}</b>${rkTxt?` (${rkTxt}${fcTxt?'·'+fcTxt:''})`:''}</span>
       <span>${scoreGap>0&&t.status!=='done'?`还差 <b>+${scoreGap.toLocaleString()}</b> 分`:'<b>已达目标</b>'}</span>
@@ -1121,11 +1186,32 @@ async function openTodoQueue105(opts={}){
   listHost.querySelectorAll('[data-todo-target-sel]').forEach(sel=>{
    sel.onchange=()=>{
     const id=sel.dataset.todoTargetSel;
+    const item=todos105.find(x=>String(x.id)===String(id));
+    const chart=item?fastLookup(item.songId,item.difficulty):null;
     if(sel.value==='custom'){
      editingTargetId=id;
+     editingTargetMode='score';
      renderCardsOnly();
      const inp=listHost.querySelector(`[data-todo-custom-num="${CSS.escape(id)}"]`);
      if(inp){inp.focus();inp.select();}
+     return;
+    }
+    if(sel.value==='rt:custom'){
+     editingTargetId=id;
+     editingTargetMode='rt';
+     const defRt=chart&&Number.isFinite(chart.constant)?Math.min(chart.constant+(isParadiseLostRating120(constantVersion)?2:2.15),17.00).toFixed(2):'17.00';
+     editingCustomRt=defRt;
+     renderCardsOnly();
+     const inp=listHost.querySelector(`[data-todo-custom-rt="${CSS.escape(id)}"]`);
+     if(inp){inp.focus();inp.select();}
+     return;
+    }
+    if(sel.value.startsWith('rt:')){
+     editingTargetId=null;
+     const ev=resolveTodoRatingSpec231(chart,sel.value.slice(3),constantVersion);
+     if(!ev.ok){toast(ev.msg);renderCardsOnly();return;}
+     const ok=updateTodoTarget164(id,ev.spec);
+     if(ok){toast(`已按单曲 RT ${ev.achievedRt.toFixed(2)} 推算目标分：${ev.minScore.toLocaleString()}`);renderCardsOnly();}
      return;
     }
     editingTargetId=null;
@@ -1142,6 +1228,35 @@ async function openTodoQueue105(opts={}){
     const spec={targetType:val===1010000?'ajc':'score',targetValue:val};
     const ok=updateTodoTarget164(id,spec);
     if(ok){editingTargetId=null;toast('已更新目标分数：'+val.toLocaleString());renderCardsOnly();}
+   };
+  });
+  listHost.querySelectorAll('[data-todo-custom-rt]').forEach(inp=>{
+   const id=inp.dataset.todoCustomRt;
+   const item=todos105.find(x=>String(x.id)===String(id));
+   const chart=item?fastLookup(item.songId,item.difficulty):null;
+   inp.oninput=()=>{
+    editingCustomRt=inp.value;
+    const ev=resolveTodoRatingSpec231(chart,editingCustomRt,constantVersion);
+    const pv=listHost.querySelector(`[data-todo-rt-preview="${CSS.escape(id)}"]`);
+    const saveBtn=listHost.querySelector(`[data-todo-rt-save="${CSS.escape(id)}"]`);
+    if(pv){pv.textContent=ev.msg;pv.classList.toggle('is-err',!ev.ok);}
+    if(saveBtn)saveBtn.disabled=!ev.ok;
+   };
+   inp.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();listHost.querySelector(`[data-todo-rt-save="${CSS.escape(id)}"]`)?.click();}
+    else if(e.key==='Escape'){e.stopPropagation();editingTargetId=null;renderCardsOnly();}
+   };
+  });
+  listHost.querySelectorAll('[data-todo-rt-save]').forEach(btn=>{
+   btn.onclick=()=>{
+    const id=btn.dataset.todoRtSave;
+    const item=todos105.find(x=>String(x.id)===String(id));
+    const chart=item?fastLookup(item.songId,item.difficulty):null;
+    const inp=listHost.querySelector(`[data-todo-custom-rt="${CSS.escape(id)}"]`);
+    const ev=resolveTodoRatingSpec231(chart,inp?.value,constantVersion);
+    if(!ev.ok){toast(ev.msg);return;}
+    const ok=updateTodoTarget164(id,ev.spec);
+    if(ok){editingTargetId=null;toast(`已按单曲 RT ${ev.achievedRt.toFixed(2)} 更新目标分：${ev.minScore.toLocaleString()}`);renderCardsOnly();}
    };
   });
   listHost.querySelectorAll('[data-todo-custom-cancel]').forEach(btn=>{

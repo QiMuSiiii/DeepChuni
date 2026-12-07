@@ -4,8 +4,9 @@ const QQ150_CONSTANT_PREFIX_MATE='qqbot-constants/full-v162/';
 const QQ209_FITTED_CONSTANT_PREFIX='qqbot-constants/fitted-v221/';
 const QQ150_CONSTANT_FILE=/^(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:10000|10500|11000|11500|12000|12500|13000|13500|14000|14500|15000|15500|20000|20500|21000|21500|22000|22500|23000|23026|24000|24500|24527|25000)-(?:[1-9]|1[0-6])p?-(?:all|[0-4](?:_[0-4]){0,4})\.jpg$/;
 const QQ209_FITTED_CONSTANT_FILE=/^fit-(?:hyb|site|ext)-(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:(?:[1-9]|1[0-6])p?|WE)-(?:all|we|[0-4](?:_[0-4]){0,4})\.jpg$/;
-const QQ152_HELP_PREFIX='qqbot-help/v221a/';
-const QQ152_HELP_FILE=/^(?:xvx|mate|luminous|sun|new|paradiselost|crystal|amazon|star|air|origin)-(?:g|d)\.jpg$/;
+const QQ152_HELP_PREFIX='qqbot-help/v232/';
+const QQ233_MYSTERY_HELP_PREFIX='qqbot-help/v233/';
+const QQ152_HELP_FILE=/^(?:xvx|mate|luminous|sun|new|paradiselost|crystal|amazon|star|air|origin|mystery)-(?:g|d)\.jpg$/;
 const QQ153_VERSION_PREFIX='qqbot-version/v156/';
 const QQ153_VERSION_PREFIX_MATE='qqbot-version/v162/';
 const QQ153_VERSION_FILE=/^(?:cn|jp)-(?:10000|10500|11000|11500|12000|12500|13000|13500|14000|14500|15000|15500|20000|20500|21000|21500|22000|22500|23000|24000|24500|25000)-(?:24500|25000)-(?:default|[0-4](?:_[0-4]){0,4})\.jpg$/;
@@ -32,6 +33,12 @@ function qq152HelpFile(spec){
  const th=String(spec.theme||'xvx').toLowerCase();
  const name=`${th}-${spec.group?'g':'d'}.jpg`;
  return QQ152_HELP_FILE.test(name)?name:null;
+}
+function qq152HelpKey(name){
+ return (name.startsWith('mystery-')?QQ233_MYSTERY_HELP_PREFIX:QQ152_HELP_PREFIX)+name;
+}
+function qq152HelpUrl(origin,name){
+ return origin+'/api/qq-bot/help-image/'+name+(name.startsWith('mystery-')?'?v=233':'');
 }
 function qq153VersionFile(spec){
  if(spec.kind!=='version-songs'||spec.theme)return null;
@@ -74,11 +81,11 @@ function qq149ImageResult(spec){
  return {__qq149Image:true,spec:{...spec,exp:Date.now()+300000}};
 }
 
-// v199: Browser Rendering concurrency gate (<=8) + CDP session reuse (connect/disconnect) + R2 7-day cleanup
+// v199 + v232: Browser Rendering concurrency gate (<=8) + 5-min CDP warm session & tab reuse + R2 caching
 const QQ199_MAX_BROWSER_CONCURRENCY=8;
 const QQ199_BROWSER_QUEUE_TIMEOUT_MS=20_000;
-const QQ199_BROWSER_KEEP_ALIVE_MS=60_000;
-const QQ199_BROWSER_REUSE_WINDOW_MS=50_000;
+const QQ199_BROWSER_KEEP_ALIVE_MS=300_000;
+const QQ199_BROWSER_REUSE_WINDOW_MS=260_000;
 const QQ199_MAX_WARM_SESSIONS=4;
 const QQ199_R2_RETENTION_MS=7*86400_000;
 const QQ199_R2_CLEANUP_LIMIT=400;
@@ -212,7 +219,7 @@ export async function qq199CleanupOldR2Cache(env,nowMs=Date.now(),opts={}){
   return Number.isFinite(ts)&&ts>0&&ts<cutoff;
  });
  // 2. Superseded help infographic caches from older versions
- await collectPrefix('qqbot-help/',obj=>!obj.key.startsWith(QQ152_HELP_PREFIX));
+ await collectPrefix('qqbot-help/',obj=>obj.key!==qq152HelpKey(obj.key.split('/').at(-1)));
  // 3. Superseded version-songs caches from older prefixes
  await collectPrefix('qqbot-version/',obj=>!obj.key.startsWith(QQ153_VERSION_PREFIX)&&!obj.key.startsWith(QQ153_VERSION_PREFIX_MATE));
 
@@ -235,6 +242,130 @@ export async function qq199CleanupOldR2Cache(env,nowMs=Date.now(),opts={}){
  return {ok:true,scanned,deleted,prefixes:['qqbot/','qqbot-help/','qqbot-version/']};
 }
 
+async function qq232BuildRenderData(env,spec){
+ const sourceId=String(spec.sourceId||'');
+ let account,userTheme='';
+ if(sourceId){
+  const source=await env.DB.prepare('SELECT s.id,s.user_id,s.provider,s.source_tag,s.payload,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(sourceId).first();
+  if(!source)throw new AppError('成绩源不存在，请重新同步后再查');
+  const data=JSON.parse(source.payload);
+  try{const up=JSON.parse(source.preferences_json||'{}');if(typeof up?.artTheme==='string'&&up.artTheme!=='auto')userTheme=up.artTheme;}catch{}
+  const sv=sourceScoreView(source);
+  let effectiveAccount={...data,...sv,key:'cloud-'+source.id,sourceId:source.id,time:Date.parse(data?.meta?.readAt)||0};
+  if(['best','primary_fill'].includes(spec.mergeStrategy)&&source.user_id&&typeof qq157MergeScores==='function'){
+   const others=(await env.DB.prepare("SELECT id,provider,source_tag,payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual' ORDER BY synced_at DESC").bind(source.user_id,source.id).all()).results||[];
+   const allowSet=Array.isArray(spec.mergeSourceIds)&&spec.mergeSourceIds.length?new Set(spec.mergeSourceIds.map(String)):null;
+   const secondaryEntries=[];
+   for(const other of others){
+    if(allowSet&&!allowSet.has(String(other.id)))continue;
+    try{
+     const oData=JSON.parse(other.payload||'{}'),oPref=sourcePreferenceData(other);
+     secondaryEntries.push({sourceId:other.id,sourceName:qq157ProviderLabel(other.provider),sourceTag:other.source_tag||'cn_arcade',scores:applyScoreOverrides(oData.scores||[],oPref._scoreOverrides)});
+    }catch{}
+   }
+   if(secondaryEntries.length){
+    const pPref=sourcePreferenceData(source);
+    const primaryEntry={sourceId:source.id,sourceName:qq157ProviderLabel(source.provider),sourceTag:source.source_tag||'cn_arcade',scores:applyScoreOverrides(data.scores||[],pPref._scoreOverrides)};
+    effectiveAccount={...effectiveAccount,scores:qq157MergeScores(primaryEntry,secondaryEntries,spec.mergeStrategy),scoreOverrides:{}};
+   }
+  }
+  account=effectiveAccount;
+ }else{
+  if(!['constants','song','song-chart','version-songs','help','game-lens','game-chartle'].includes(spec.kind))throw new AppError('请先绑定并同步可用成绩');
+  account={key:'qq-public',player:{name:'DeepChuni',friend_code:''},scores:[],preferences:{},region:spec.region||'cn',empty:false,time:Date.now()};
+ }
+ let songInfo=null;
+ if((spec.kind==='song'||spec.kind==='song-chart')&&Number.isFinite(Number(spec.songId))){
+  const targetId=Number(spec.songId);
+  const reg=spec.region||'cn',ver=Number(spec.version)||24527;
+  const primaryCat=await queryCatalogFor(reg,ver,env);
+  const jpCat=await queryCatalogFor('jp',25000,env).catch(()=>null);
+  let song=primaryCat.songs.find(s=>Number(s.id)===targetId)||jpCat?.songs?.find(s=>Number(s.id)===targetId)||null;
+  if(!song){
+   const jpAllCat=await queryCatalogFor('jp_all',25000,env).catch(()=>null);
+   song=jpAllCat?.songs?.find(s=>Number(s.id)===targetId)||null;
+  }
+  const jpSong=jpCat?.songs?.find(s=>Number(s.id)===targetId)||song;
+  if(!song)throw new AppError('未找到该曲目数据');
+  const histIndex=await buildConstantHistoryIndex143().catch(()=>null);
+  const recentVersions=[24000,24500,25000];
+  const recentConstants={};
+  for(let d=0;d<=4;d++){
+   const vm=histIndex?.charts?.get(`${targetId}:${d}`);
+   recentConstants[d]=recentVersions.map(v=>{
+    const rec=vm?.get(v);
+    if(rec&&typeof rec.constant==='number'&&Number.isFinite(rec.constant))return rec.constant;
+    if(v===25000){
+     const dObj=jpSong?.difficulties?.find(x=>Number(x.difficulty)===d);
+     if(dObj&&typeof dObj.level_value==='number'&&Number.isFinite(dObj.level_value))return Number(dObj.level_value.toFixed(1));
+     if(vm&&vm.size){
+      let bestVer=-1,bestConst=null;
+      for(const [hv,hrec] of vm.entries()){
+       if(hv>bestVer&&typeof hrec?.constant==='number'&&Number.isFinite(hrec.constant)){bestVer=hv;bestConst=hrec.constant;}
+      }
+      if(bestConst!==null)return bestConst;
+     }
+    }
+    return null;
+   });
+  }
+  const verObj=(jpCat?.versions||primaryCat.versions||[]).find(v=>Number(v.version)===Number(song.version));
+  songInfo={
+   song,
+   versionTitle:verObj?.title||String(song.version||''),
+   releaseDate:song.release_date||jpSong?.release_date||'',
+   recentVersions,
+   recentConstants,
+   sdvxChart:spec.sdvxId?{folder:spec.sdvxFolder||String(spec.sdvxId).slice(0,2),sid:String(spec.sdvxId),diffKey:String(spec.diffKey||'mst'),weId:spec.weId||null,weInfo:spec.weInfo||null}:null
+  };
+ }
+ return {spec,account,userTheme,...(songInfo?{songInfo}:{})};
+}
+
+async function qq232CacheKey(env,spec){
+ if(!env?.SOCIAL_IMAGES||env.QQ_BOT_TEST_RENDER==='1')return null;
+ const kind=String(spec?.kind||'');
+ // Never cache random/mutable mini-game snapshots unless revealed, skip game-lens/game-chartle
+ if(kind==='game-lens'||kind==='game-chartle')return null;
+ const rev=typeof BUILD_INFO!=='undefined'?`${BUILD_INFO.appRevision||''}:${BUILD_INFO.chunkJsRevs?.['qqbot-render']||''}:${BUILD_INFO.sdvxinRevision||''}:${BUILD_INFO.catalogDataHashes?.['catalog-24000']||''}`:'v232';
+ const cleanSpec={...spec};
+ delete cleanSpec.exp;
+ // Public songs/charts & custom-themed public constant/version tables (zero user data)
+ if(!spec.sourceId&&['song','song-chart','constants','version-songs'].includes(kind)){
+  const h=await hash('v232-pub|'+rev+'|'+JSON.stringify(cleanSpec));
+  return h+'.jpg';
+ }
+ // Fingerprinted personal player images (auto-invalidated on sync, 传分, avatar/trophy/theme edit, or build update)
+ if(spec.sourceId&&env.DB&&['b50','combo','level','op','category','version-trophy','song'].includes(kind)){
+  try{
+   const row=await env.DB.prepare('SELECT s.user_id,s.synced_at,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(String(spec.sourceId)).first();
+   if(!row)return null;
+   const pref=(()=>{try{return JSON.parse(row.preferences||'{}');}catch{return {};}})();
+   const upref=(()=>{try{return JSON.parse(row.preferences_json||'{}');}catch{return {};}})();
+   let mergeSig='';
+   if(['best','primary_fill'].includes(spec.mergeStrategy)&&row.user_id){
+    const mRow=await env.DB.prepare("SELECT MAX(synced_at) AS ms, COUNT(*) AS cnt FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(row.user_id,String(spec.sourceId)).first();
+    mergeSig=`${mRow?.ms||0}:${mRow?.cnt||0}`;
+   }
+   const fp=[
+    'v232-usr',rev,JSON.stringify(cleanSpec),
+    String(row.synced_at||0),
+    String(pref._scoreRevision||0),
+    String(pref.avatarId||pref.characterId||''),
+    String(pref.trophyId||''),
+    String(pref.trophyColor||''),
+    String(pref.board||''),
+    String(pref.displayName||''),
+    String(upref.artTheme||''),
+    mergeSig
+   ].join('|');
+   const h=await hash(fp);
+   return h+'.jpg';
+  }catch{return null;}
+ }
+ return null;
+}
+
 async function qq149Render(env,spec,ctx=null){
  const rMeta223={env,ctx,kind:spec?.kind||'other'};
  const file=env.SOCIAL_IMAGES?qq150ConstantFile(spec):null;
@@ -244,7 +375,7 @@ async function qq149Render(env,spec,ctx=null){
   return {constantFile:file,contentType:'image/jpeg',label:spec.weOnly?"WORLD'S END · 拟合定数表":(spec.fittedMode?('LV '+spec.level+' · 拟合定数表'):('LV '+spec.level+' · 定数表')),total:Number(object.customMetadata?.total)||null};
  }
  const helpFile=env.SOCIAL_IMAGES?qq152HelpFile(spec):null;
- const helpObj=helpFile?await env.SOCIAL_IMAGES.head(QQ152_HELP_PREFIX+helpFile):null;
+ const helpObj=helpFile?await env.SOCIAL_IMAGES.head(qq152HelpKey(helpFile)):null;
  if(helpObj&&helpObj.size>0&&helpObj.size<=qq150MaxImageBytes){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {helpFile,contentType:'image/jpeg',label:'大肥鹅完整指令一图流',total:1};
@@ -255,38 +386,57 @@ async function qq149Render(env,spec,ctx=null){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {versionFile,contentType:'image/jpeg',label:(spec.songVersionName||'')+' 曲目一览',total:Number(versionObj.customMetadata?.total)||null};
  }
- if(typeof recordBrowserRenderTelemetry222==='function'&&(file||helpFile||versionFile))recordBrowserRenderTelemetry222('r2_miss',0,rMeta223);
-const qq149DecodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ // v232: R2 cache for public song/chart cards & fingerprinted personal charts (b50/op/fs/category/version-trophy)
+ const cachedImageFile=(!file&&!helpFile&&!versionFile)?await qq232CacheKey(env,spec):null;
+ const cachedImgObj=cachedImageFile?await env.SOCIAL_IMAGES.head('qqbot/'+cachedImageFile):null;
+ if(cachedImgObj&&cachedImgObj.size>0&&cachedImgObj.size<=qq150MaxImageBytes){
+  if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
+  return {cachedImageFile,contentType:'image/jpeg',label:cachedImgObj.customMetadata?.label||spec.kind,total:Number(cachedImgObj.customMetadata?.total)||null};
+ }
+ if(typeof recordBrowserRenderTelemetry222==='function'&&(file||helpFile||versionFile||cachedImageFile))recordBrowserRenderTelemetry222('r2_miss',0,rMeta223);
+ const qq149DecodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  if(env.QQ_BOT_TEST_RENDER==='1'){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',12,rMeta223);
   return {bytes:qq149DecodeBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
  }
  if(!env.BROWSER)throw new AppError('图片渲染暂不可用');
- const token=await qq149Sign(env,{...spec,exp:Date.now()+300000});
  const renderT0=Date.now();
  try{
+  // v232: Prepare preloadedData in Worker in parallel with browser connect/launch — avoids extra browser->Worker HTTP round-trip!
+  const renderDataPromise=(typeof qq232BuildRenderData==='function'?qq232BuildRenderData(env,spec).catch(()=>null):Promise.resolve(null));
+  const tokenPromise=qq149Sign(env,{...spec,exp:Date.now()+300000});
   const out=await qq199WithBrowserSession(env,async browser=>{
-   let ctxObj=null,page=null;
+   let page=null;
    try{
-    if(typeof browser.createBrowserContext==='function'){
-     ctxObj=await browser.createBrowserContext();
-     page=await ctxObj.newPage();
-    }else if(typeof browser.createIncognitoBrowserContext==='function'){
-     ctxObj=await browser.createIncognitoBrowserContext();
-     page=await ctxObj.newPage();
-    }else{
-     page=await browser.newPage();
+    const build=typeof BUILD_INFO==='undefined'?'':BUILD_INFO.version+'-'+BUILD_INFO.appRevision;
+    const targetUrl=qq132Origin(env)+'/qq-bot/render?v='+encodeURIComponent(build);
+    const existingPages=typeof browser.pages==='function'?(await browser.pages().catch(()=>[])):[];
+    for(const p of existingPages){
+     try{
+      if(p.url()===targetUrl){
+       const ok=await p.evaluate(()=>window.__qq232RenderLoaded===true&&typeof qq150BrowserRender==='function').catch(()=>false);
+       if(ok){page=p;break;}
+      }
+     }catch{}
     }
-    await page.goto(qq132Origin(env)+'/qq-bot/render',{waitUntil:'domcontentloaded',timeout:18000});
-    await page.waitForFunction(()=>typeof qq150BrowserRender==='function',{timeout:10000});
-    const result=await page.evaluate((token,maxBytes)=>qq150BrowserRender({token,maxBytes}),token,qq150MaxImageBytes);
+    if(!page){
+     page=await browser.newPage();
+     await page.goto(targetUrl,{waitUntil:'domcontentloaded',timeout:18000});
+     await page.waitForFunction(()=>window.__qq232RenderLoaded===true&&typeof qq150BrowserRender==='function',{timeout:10000});
+    }
+    const [preloadedData,token]=await Promise.all([renderDataPromise,tokenPromise]);
+    const useDirect=preloadedData&&JSON.stringify(preloadedData).length<=1_200_000;
+    const result=useDirect
+     ?await page.evaluate((data,maxBytes)=>qq150BrowserRender({preloadedData:data,maxBytes}),preloadedData,qq150MaxImageBytes)
+     :await page.evaluate((tok,maxBytes)=>qq150BrowserRender({token:tok,maxBytes}),token,qq150MaxImageBytes);
     const {base64,...meta}=result;
     const bytes=qq149DecodeBase64(base64);
     if(!bytes.length||bytes.length>qq150MaxImageBytes)throw new AppError('完整长图编码失败');
-    return {...meta,bytes,constantFile:file,helpFile,versionFile};
-   }finally{
+    return {...meta,bytes,constantFile:file,helpFile,versionFile,cachedImageFile};
+   }catch(err){
+    // Close broken tab so it is never reused
     if(page)await page.close().catch(()=>{});
-    if(ctxObj)await ctxObj.close().catch(()=>{});
+    throw err;
    }
   });
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Math.max(1,Date.now()-renderT0),rMeta223);
@@ -334,15 +484,24 @@ async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
   });
   url=origin+'/api/qq-bot/constant-image/'+image.constantFile;
  }else if(image.helpFile){
-  if(image.bytes)await env.SOCIAL_IMAGES.put(QQ152_HELP_PREFIX+image.helpFile,image.bytes,{
+  if(image.bytes)await env.SOCIAL_IMAGES.put(qq152HelpKey(image.helpFile),image.bytes,{
    httpMetadata:{contentType:image.contentType}
   });
-  url=origin+'/api/qq-bot/help-image/'+image.helpFile;
+  url=qq152HelpUrl(origin,image.helpFile);
  }else if(image.versionFile){
   if(image.bytes)await env.SOCIAL_IMAGES.put(qq153VersionKey(image.versionFile),image.bytes,{
    httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||'')}
   });
   url=origin+'/api/qq-bot/version-image/'+image.versionFile;
+ }else if(image.cachedImageFile){
+  if(image.bytes){
+   if(!env.SOCIAL_IMAGES)throw new AppError('图片存储暂不可用');
+   await env.SOCIAL_IMAGES.put('qqbot/'+image.cachedImageFile,image.bytes,{
+    httpMetadata:{contentType:image.contentType},
+    customMetadata:{total:String(image.total||''),label:String(image.label||'').slice(0,80)}
+   });
+  }
+  url=origin+'/api/qq-bot/image/'+image.cachedImageFile;
  }else{
   const digest=qq132Hex(new Uint8Array(await crypto.subtle.digest('SHA-256',image.bytes)));
   const filename=digest+(image.contentType==='image/jpeg'?'.jpg':'.png');

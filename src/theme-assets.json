@@ -659,6 +659,30 @@
     "file": "theme45/art-origin-logo.webp",
     "type": "image/webp"
   },
+  "art-mystery-pc": {
+    "file": "theme45/art-mystery-pc.webp",
+    "type": "image/webp"
+  },
+  "art-mystery-layer1": {
+    "file": "theme45/art-mystery-layer1.webp",
+    "type": "image/webp"
+  },
+  "art-mystery-layer2": {
+    "file": "theme45/art-mystery-layer2.webp",
+    "type": "image/webp"
+  },
+  "art-mystery-card": {
+    "file": "theme45/art-mystery-card.webp",
+    "type": "image/webp"
+  },
+  "art-mystery-duel": {
+    "file": "theme45/art-mystery-beasts.webp",
+    "type": "image/webp"
+  },
+  "art-mystery-logo": {
+    "file": "theme45/art-xvx-logo.webp",
+    "type": "image/webp"
+  },
   "art-font-jp-400": {
     "file": "theme45/noto-jp-400.woff",
     "type": "font/woff"

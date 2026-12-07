@@ -1,0 +1,22 @@
+{
+  "version": "v234",
+  "date": "2026-12-07",
+  "workerVersionId": "8b3c640b-071f-468d-b16a-914b8900291e",
+  "previousWorkerVersionId": "a9155637-cce0-4ce5-91f9-d7719f5784ec",
+  "knownGoodRollbackVersionId": "a21636f1-a416-4d7b-91ce-16a5996dc6f9",
+  "appRevision": "4660c65052d27591",
+  "runtimeSha256": "215d94492ca3e30443a67dbebf92dbb56ccc6b87af6170adb7e745747a7e4681",
+  "asset": "/theme/art-mystery-duel",
+  "assetSha256": "9d57abe05cad21a8255aa3453dfcfa8568949886a8cfc5d3f6d0a431298ebcee",
+  "origins": [
+    {"origin": "https://deepchuni.xyz", "build": "PASS", "atlas": "PASS", "qqRenderShell": "PASS"},
+    {"origin": "https://deepchuni.qimusi.workers.dev", "build": "PASS", "atlas": "PASS", "qqRenderShell": "PASS"}
+  ],
+  "liveBrowserRender": {
+    "source": "Production QQ render page with a demo account in a clean browser context",
+    "dimensions": [1440, 1478],
+    "redBeamPixels": 7201,
+    "blueBeamPixels": 4997
+  },
+  "databaseMigration": "none"
+}

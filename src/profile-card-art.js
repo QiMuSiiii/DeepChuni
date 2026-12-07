@@ -1,6 +1,6 @@
 const PROFILE_CARD_SIZE={width:1280,height:720};
 const PROFILE_CARD_LIMIT=50;
-const PROFILE_CARD_THEME_IDS=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin'];
+const PROFILE_CARD_THEME_IDS=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery'];
 const PROFILE_CARD_COLORS=[
  ['','默认'],['#171827','黑'],['#ffffff','白'],['#d42444','红'],
  ['#efb624','黄'],['#2970d5','蓝'],['#18a172','绿']
@@ -270,6 +270,7 @@ function drawCardProfile(ctx,model,images,draft){
   shareCanvasRound(ctx,60,132,1160,240,18);ctx.fill();
   ctx.strokeStyle=board.isDark?'rgba(255,255,255,0.16)':'rgba(255,255,255,0.72)';ctx.lineWidth=1.5;
   shareCanvasRound(ctx,60,132,1160,240,18);ctx.stroke();
+  if(draft.theme==='mystery'&&draft.background==='theme')mysteryDrawHeroInlay232(ctx,images,60,132,1160,240,0.63);
 
   const cleanAvatar=cardTransparentCharacterCanvas(images.get('avatar'));
   if(cleanAvatar){

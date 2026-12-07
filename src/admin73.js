@@ -51,7 +51,7 @@ const boardLabels115={rainbow:'虹底',platina:'白金底',gold:'金底',silver:
 const providerBadge107=p=>({
  lxns:'<span class="admin-prov-badge107 prov-lxns">落雪</span>',
  fish:'<span class="admin-prov-badge107 prov-fish">水鱼</span>',
- direct:'<span class="admin-prov-badge107 prov-direct">原生直连</span>',
+ direct:'<span class="admin-prov-badge107 prov-direct">直连</span>',
  json:'<span class="admin-prov-badge107 prov-json">JSON · MATE</span>',
  csv:'<span class="admin-prov-badge107 prov-csv">CSV</span>'
 }[p]||'<span class="admin-prov-badge107 prov-none">未绑定</span>');
@@ -309,7 +309,7 @@ async function users(ticket=++state.request,forceFresh=false){
   ['all','全部玩家',pc.all||0],
   ['lxns','落雪 LXNS',pc.lxns||0],
   ['fish','水鱼 Fish',pc.fish||0],
-  ['direct','原生直连',pc.direct||0],
+  ['direct','直连',pc.direct||0],
   ['json','JSON (MATE)',pc.json||0],
   ['unbound','未绑定',pc.unbound||0]
  ].map(([key,label,cnt])=>`<button type="button" class="admin-prov-tab107 ${state.provider===key&&state.privacy!=='anonymous'?'active':''}" data-prov-filter="${key}"><span>${label}</span><b>${Number(cnt).toLocaleString()}</b></button>`).join('')

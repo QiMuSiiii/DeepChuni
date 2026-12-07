@@ -419,14 +419,17 @@ async function renderAttendanceCanvas198(model,themeId=null){
  const logoUrl=safeMode?'':(th.id==='mate'?'/theme/mate-logo':th.id==='xvx'?'/theme/xvx-logo?v=xvx56':'');
 
  const jacketMap=new Map(),rankMap=new Map(),lampMap=new Map();
- let avatarImg=null,logoImg=null;
+ let avatarImg=null,logoImg=null,mysteryImages=null;
  await Promise.all([
   ...(safeMode?[]:jacketIds.map(async id=>{const img=await loadImage198(`/jacket/${Number(id)}?v=90`);if(img)jacketMap.set(Number(id),img);})),
   ...rankKeys.map(async k=>{const img=await loadImage198(`/asset/music_rank_${k}`);if(img)rankMap.set(k,img);}),
   ...lampKeys.map(async k=>{const img=await loadImage198(`/asset/music_icon_${k}`);if(img)lampMap.set(k,img);}),
   avatarSrc?loadImage198(avatarSrc).then(img=>{avatarImg=img;}):Promise.resolve(),
-  logoUrl?loadImage198(logoUrl).then(img=>{logoImg=img;}):Promise.resolve()
+  logoUrl?loadImage198(logoUrl).then(img=>{logoImg=img;}):Promise.resolve(),
+  th.isMystery?shareExportLoadAssets({kind:'attendance',theme:th.id,version:model.constantVersion})
+   .then(images=>{mysteryImages=images;}):Promise.resolve()
  ]);
+ if(mysteryImages)mysteryDrawImperialBackdrop232(ctx,mysteryImages,W,H);
 
  // 3. Hero Header Glass Card (Player Avatar + Name + Theme Badge + Timestamp)
  const heroX=44,heroY=34,heroW=W-88,heroH=166;
@@ -441,6 +444,7 @@ async function renderAttendanceCanvas198(model,themeId=null){
  ctx.restore();
  roundRect198(ctx,heroX,heroY,heroW,heroH,26);
  ctx.strokeStyle=th.sectionBorder||th.cardBorder;ctx.lineWidth=2;ctx.stroke();
+ if(mysteryImages)mysteryDrawHeroInlay232(ctx,mysteryImages,heroX,heroY+10,heroW,heroH-16,0.65);
 
  // Left vertical theme prism strip inside hero card
  roundRect198(ctx,heroX+14,heroY+18,8,heroH-36,4);
@@ -623,12 +627,16 @@ async function renderAttendanceCanvas198(model,themeId=null){
 
  // 6. Section Banner
  const secH=44;
- roundRect198(ctx,heroX,cursorY,heroW,secH,14);
- ctx.fillStyle=th.sectionBg||th.cardBg;ctx.fill();
- ctx.strokeStyle=th.sectionBorder||th.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
+ if(mysteryImages){
+  mysteryDrawSectionPlaque232(ctx,heroX,cursorY,heroW,secH,14,mysteryImages,'tiger');
+ }else{
+  roundRect198(ctx,heroX,cursorY,heroW,secH,14);
+  ctx.fillStyle=th.sectionBg||th.cardBg;ctx.fill();
+  ctx.strokeStyle=th.sectionBorder||th.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
+ }
  roundRect198(ctx,heroX+12,cursorY+11,6,22,3);
  ctx.fillStyle=th.sectionAccent||'#7c3aed';ctx.fill();
- ctx.fillStyle=th.ink||'#0f172a';
+ ctx.fillStyle=mysteryImages?'#fff6d6':th.ink||'#0f172a';
  ctx.font='800 20px "Segoe UI","PingFang SC",sans-serif';
  const listHeading=model.mode==='overview'
   ?'TOP HIGHLIGHTS · 当前高光成绩'
@@ -725,11 +733,11 @@ async function renderAttendanceCanvas198(model,themeId=null){
  ctx.lineWidth=1.5;
  ctx.beginPath();ctx.moveTo(heroX,H-92);ctx.lineTo(W-heroX,H-92);ctx.stroke();
 
- ctx.fillStyle=th.footerInk||th.inkSub||'#475569';
+ ctx.fillStyle=mysteryImages?'#ffe79b':th.footerInk||th.inkSub||'#475569';
  ctx.font='800 20px "Segoe UI","PingFang SC",sans-serif';
  ctx.fillText(`deepchuni.xyz  ·  CHUNITHM 成长记录与出勤战报  ·  ${th.name||'X-VERSE-X'}`,heroX,H-54);
 
- ctx.fillStyle=th.inkMuted||th.footerInk||'#64748b';
+ ctx.fillStyle=mysteryImages?'#ffdd98':th.inkMuted||th.footerInk||'#64748b';
  ctx.font='600 16px "Segoe UI","PingFang SC",sans-serif';
  ctx.fillText('非官方第三方玩家工具 · CHUNITHM 曲绘、角色及评级素材版权归 © SEGA 及原版权方所有',heroX,H-24);
 
@@ -763,7 +771,8 @@ async function openAttendanceReport198(opts={}){
  const allThemes=[
   ['xvx','X-VERSE-X'],['mate','MATE'],['luminous','LUMINOUS'],['sun','SUN'],
   ['new','NEW'],['paradiselost','PARADISE LOST'],['crystal','CRYSTAL'],
-  ['amazon','AMAZON'],['star','STAR'],['air','AIR'],['origin','ORIGIN']
+  ['amazon','AMAZON'],['star','STAR'],['air','AIR'],['origin','ORIGIN'],
+  ['mystery','神秘']
  ];
  let activeTheme=String(opts.theme||document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx').toLowerCase();
  if(!allThemes.some(([id])=>id===activeTheme))activeTheme='xvx';

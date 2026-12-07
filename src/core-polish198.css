@@ -3200,6 +3200,41 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountDialog .accoun
   color:#cbd5e1;
 }
 
+/* v231: Direct Sync card header + manual link inside #bindDialog */
+#bindDialog .direct-head-row231{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px 8px;
+  flex-wrap:wrap;
+  margin:0 0 10px;
+}
+#bindDialog .direct-head-row231 h3{
+  margin:0!important;
+  flex:1 1 auto;
+  min-width:0;
+  white-space:nowrap;
+}
+#bindDialog .direct-head-row231 .direct-badge224{
+  flex:0 0 auto;
+  margin:0!important;
+}
+#bindDialog .direct-manual-link231{
+  width:auto!important;
+  flex:0 0 auto;
+  display:inline-flex!important;
+  align-items:center;
+  justify-content:center;
+  min-height:30px!important;
+  padding:4px 11px!important;
+  font-size:12px!important;
+  font-weight:750!important;
+  line-height:1.2!important;
+  text-decoration:none!important;
+  white-space:nowrap!important;
+  border-radius:9px!important;
+}
+
 
 
 

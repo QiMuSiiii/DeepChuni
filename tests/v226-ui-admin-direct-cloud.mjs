@@ -246,14 +246,14 @@ try {
     assert.equal(overflow, false, 'mobile 390x844 must have zero horizontal overflow');
     await page.screenshot({ path: path.join(outDir, '03_bind_dialog_planB_mobile_390.png') });
 
-    // Check Admin Console UI -> direct badge rendered as 原生直连 (not 未绑定)
+    // Check Admin Console UI -> direct badge rendered as 直连 (not 未绑定)
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(srv.url + '/admin?token=test-admin-token-v226', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-view="users"]', { timeout: 12000 });
     await page.click('[data-view="users"]');
     await page.waitForSelector('.admin-prov-badge107.prov-direct', { timeout: 8000 });
     const directBadgeText = await page.locator('.admin-prov-badge107.prov-direct').first().textContent();
-    assert.equal(directBadgeText.trim(), '原生直连');
+    assert.equal(directBadgeText.trim(), '直连');
     await page.screenshot({ path: path.join(outDir, '04_admin_direct_badge_1440.png') });
 
     assert.equal(errs.length, 0, 'zero pageerrors expected: ' + errs.join('; '));

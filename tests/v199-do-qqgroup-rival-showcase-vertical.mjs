@@ -373,7 +373,7 @@ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,crede
   await mockR2.put('qqbot/expired-10d.jpg', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
   await mockR2.put('qqbot/fresh-2d.jpg', new Uint8Array([1, 2, 3]), { uploaded: freshDate });
   await mockR2.put('qqbot-help/v195/xvx-g.jpg', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
-  await mockR2.put('qqbot-help/v199/xvx-g.jpg', new Uint8Array([1, 2, 3]), { uploaded: freshDate });
+  await mockR2.put('qqbot-help/v232/xvx-g.jpg', new Uint8Array([1, 2, 3]), { uploaded: freshDate });
   await mockR2.put('sdvxin-charts/01/protect_mst.webp', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
   await mockR2.put('public-assets/jackets-id/100', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
 
@@ -383,7 +383,7 @@ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,crede
   assert.ok(!r2Store.has('qqbot/expired-10d.jpg'), 'Old qqbot/ image >7d deleted');
   assert.ok(!r2Store.has('qqbot-help/v195/xvx-g.jpg'), 'Superseded help cache deleted');
   assert.ok(r2Store.has('qqbot/fresh-2d.jpg'), 'Fresh qqbot/ image <7d preserved');
-  assert.ok(r2Store.has('qqbot-help/v199/xvx-g.jpg'), 'Current v199 help cache preserved');
+  assert.ok(r2Store.has('qqbot-help/v232/xvx-g.jpg'), 'Current v232 help cache preserved');
   assert.ok(r2Store.has('sdvxin-charts/01/protect_mst.webp'), 'sdvxin-charts protected');
   assert.ok(r2Store.has('public-assets/jackets-id/100'), 'public-assets protected');
 }

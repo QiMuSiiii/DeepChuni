@@ -1,3 +1,19 @@
+# v234 · 修复 Cloudflare 上的 QQ 导图入口
+
+2026-12-07。Cloudflare 静态拆包之后，主页和 QQ 专用出图页统一读取 HTML 静态资源。QQ 渲染页继续并行加载应用与渲染脚本，并按构建版本复用浏览器页面。增加生产打包形态的回归校验。v233 的侧身龙虎与红蓝对波随本次发布。
+
+# v233 · 神秘主题左右对峙与红蓝激光重画
+
+2026-12-07。重画为朝左咆哮的侧身虎，与龙在面板两侧正面对峙。两边从嘴部喷射更粗的红蓝激光，追加分叉电弧、亮边和双色冲击波。沿用紧凑版式，QQ 神秘帮助图使用新缓存。详见 [更新日志](docs/archive/update-logs/UPDATE_LOG_v233.md)。
+
+# v232 · 神秘主题龙虎对波与 QQ 导图提速
+
+2026-12-07。神秘主题的龙虎拉开距离、张嘴对射红蓝激光，光束在玩家面板中间交汇。金箔、火光、金币和龙虎浮雕进入数据卡、分组标题与进度条周围，装饰与标题、页脚共用原有空间。网页导出和 QQ 图片使用同一套画法。QQ 导图并行加载渲染资源、注入所需数据、复用浏览器会话与页面，并按数据版本与档案指纹缓存图片。详见 [更新日志](docs/archive/update-logs/UPDATE_LOG_v232.md) 与 [交接文档](docs/archive/handovers/HANDOVER_v232.md)。
+
+# v231 · QQ 机器人特征反查与本地传分、直连改名与独立使用手册、待打清单按 Rating 反推与对齐精修、年度玩家成长轨迹埋点及图鉴加载更多防跳闪根治
+
+2026-12-07。(1) **称号查询与乐曲情报「加载更多」乱跳/滑屏乱闪根治**（`src/encyclopedia158.css`、`src/polish164.css`、`src/encyclopedia158.js`）：移除折叠以下卡片与 `overflow-anchor: none` 冲突的 `content-visibility: auto; contain-intrinsic-size: auto none auto 82px`（改用 `contain: layout style`），容器恢复 `overflow-anchor: auto`（仅对 `.encyc-loadmore158` 按钮禁锚定），锁定称号图槽固定 `44px` 高度并去掉 `loading="lazy"` 与逐卡 `drop-shadow`；移除点击后的 `btn.blur()` 与 `requestAnimationFrame` 回写，改为同步首张可见卡锚点补偿，桌面 `1440×900` 与移动 `390×844` 连续加载及回滑位移均为 `0px`。(2) **待打清单 UI 精修与按单曲 Rating 反推目标分**（`src/app.js`、`src/features105.js`、`src/polish164.css`）：恢复添加器难度行（`.todo-diff-bar164`）上下垂直间距；将行内自定义编辑区 `<select>` / `<input>` / `保存` / `取消` 统一锁定为同高 `32px` 与一致圆角边框；新增 `minScoreForTargetRating231` 二分精确反推引擎，添加与编辑下拉框均支持选择预设单曲 Rating（`17.00 虹极` / `16.50` / `16.00 虹分` / `15.25 白金`）或自定义单曲 RT，实时换算最低所需分数并以标准 `score` 目标入库，对超定数上限目标明确拦截。(3) **「原生直连」全站改名为「直连」并新增独立直连手册 `/docs/direct-sync`**（`src/direct-sync224.js`、`src/direct-sync-docs231.js`、`src/page.html`、`src/core-polish198.css`、`src/server.js` 等）：全站用户可见文案统一改名（保留 `provider='direct'` 内部标识）；新增严格 CSP 独立手册 `/docs/direct-sync`（外链 `/docs/direct-sync.js`，零内联脚本，3 步上手、方式对比表、UA 自动匹配 5 平台分流配置、微信打开避坑与 FAQ），绑定弹窗直连卡顶栏新增「使用手册 ↗」入口。(4) **QQ 机器人 `cg` 特征反查与 `传分 / update / 撤销传分`**（`src/qqbot-v231.js`、`src/qqbot132.js`、`src/qqbot149.js`、`src/qqbot-render150.js`、`src/growth79-server.js`、`src/fish-oauth77.js`、`src/direct-sync224.js`）：`cg` 二阶段支持按 `物量 + 歌曲种类`、`物量 + 难度/等级`、`歌曲种类 + 等级`、`物量 + 种类 + 等级` 及 BPM/定数区间免记歌名反查（支持翻页，不干扰原歌名/编号/别名精准匹配）；新增 `传分 / update`（如 `传分 祈 mas 1010000 ajc 白金fch`、`update 混沌 mas 1000000 fc`）与 `撤销传分 / undo`，写入个人 `sources.preferences._scoreOverrides`（零污染全站榜与样本，防低分误覆盖，即时计算单曲 RT / B50 变化、自动核销匹配待打清单，并在下次上游同步达到更高分时自动清理覆盖），同步升级 QQ 帮助长图（`qqbot-help/v231/`）。(5) **玩家年度成长与活跃轨迹采集账本（年报底座）**（`src/annual231.js`、`src/server.js`、`src/features.js`、`src/open-api228.js`）：零 D1 迁移复用 `qq_bot_contexts149`（`annual231:<北京年份>:<userId>`，单户有界 <10KB、5 年 TTL），低频被动聚合登录玩家点击次数、活跃日/24 小时节律、深夜/早鸟时刻、高频查看曲目、常用主题、QQ 指令、同步/传分成长突破与待打完成记录，提供 `POST /api/annual/beacon`、`GET /api/annual/summary` 与 Open API `GET /api/v1/me/annual`。新增 `tests/v231-all-features.mjs`，无 D1 迁移，已部署生产 Worker `a21636f1-a416-4d7b-91ce-16a5996dc6f9`（回滚 v230 `c3c7d5fb-d0ed-4405-85cb-4e65765b7f4e`），三端 SHA-256 `c70a6d35826a95921ffc485fdbe683b403c4f9bd2bcc5f5b32a32eac5c9c4d96`。
+
 # v230 · 开放 API 文档（/api-docs）与全部文档入口双端紧凑排版重构
 
 2026-12-07。彻底修复开放 API 文档页（`/api-docs`）及主站文档入口的乱换行、挤窄折行与裁切问题：(1) **API 文档页排版重构**（`src/open-api228.js`）：移除导致路径列在桌面/手机被压成 48–90px 竖条逐字折行的 `word-break: break-all`，桌面端路径列与权限列单行不折行、宽屏 920px 零横向滚动；窄屏容器基于 CSS `@container (inline-size < 680px)` 自动转为结构化接口卡片并注入字段标签（`参数 / 权限 / 说明`），修复移动网格 `minmax(0, 1fr)` 防止横向溢出；精简左侧 9 项目录全部单行无折行，手机端改为单行横向胶囊条并压缩顶栏至 51px（零省略号）；`Base URL` 与 `Rate Limit` 改为独立栅格分行排版，`POST /api/v1/me/todos` JSON 示例支持按逗号整洁换行。(2) **主站文档入口修复**（`src/interface85.css`、`src/features.js`、`src/core-polish198.css`）：修复移动端页脚 `.footer-actions` 强行不换行导致「使用说明」右侧被裁切的问题，改为居中平衡两行（3+2，0 溢出）；账号中心「开放 API 与个人密钥」卡改用高优先级 `#siteAccountDialog` 样式，彻底修复标题折行、`API 文档 ↗` 按钮被拉宽并带下划线、复选框独立居中悬空及「轮换/吊销」按钮纵向堆叠的问题，适配暗色主题。新增 `tests/v230-apidocs-layout.mjs`（1440×900 与 390×844 双端全绿），无 D1 迁移。

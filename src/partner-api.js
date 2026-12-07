@@ -279,12 +279,16 @@ async function qq220ImageUrl(env,image){
   return origin+'/api/qq-bot/constant-image/'+image.constantFile;
  }
  if(image.helpFile){
-  if(image.bytes)await env.SOCIAL_IMAGES.put(QQ152_HELP_PREFIX+image.helpFile,image.bytes,{httpMetadata:{contentType:image.contentType}});
-  return origin+'/api/qq-bot/help-image/'+image.helpFile;
+  if(image.bytes)await env.SOCIAL_IMAGES.put(qq152HelpKey(image.helpFile),image.bytes,{httpMetadata:{contentType:image.contentType}});
+  return qq152HelpUrl(origin,image.helpFile);
  }
  if(image.versionFile){
   if(image.bytes)await env.SOCIAL_IMAGES.put(qq153VersionKey(image.versionFile),image.bytes,{httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||'')}});
   return origin+'/api/qq-bot/version-image/'+image.versionFile;
+ }
+ if(image.cachedImageFile){
+  if(image.bytes)await env.SOCIAL_IMAGES.put('qqbot/'+image.cachedImageFile,image.bytes,{httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||''),label:String(image.label||'').slice(0,80)}});
+  return origin+'/api/qq-bot/image/'+image.cachedImageFile;
  }
  if(!env.SOCIAL_IMAGES)throw new AppError('图片存储暂不可用',503,'PARTNER_STORAGE');
  if(!image.bytes?.byteLength)throw new AppError('图片渲染失败',502,'PARTNER_RENDER');

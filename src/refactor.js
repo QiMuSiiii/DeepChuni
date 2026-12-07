@@ -534,7 +534,7 @@ function homePrivacyMask(label){
  return `<span class="home-private-mask"><span class="home-private-label">${label}</span><span class="home-private-dots" aria-hidden="true">••••••</span></span>`;
 }
 function homeSourceBarHTML226(){
- const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'原生直连':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
+ const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'直连':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
  if(!siteUser){
   return `<div class="home-source-bar226 is-guest226" id="homeSourceBar226"><span class="hsb-label226">演示档案</span><div class="hsb-actions226"><button type="button" class="btn small gold hsb-bind226" id="homeQuickBindBtn226">＋ 绑定我的数据源</button></div></div>`;
  }
@@ -573,7 +573,7 @@ function wireHomeSourceBar226(){
   };
  });
 }
-function renderHome(){if(!current)return;if(current.empty){$('#profilePage').innerHTML=`<article class="account-empty"><small>PLAYER ACCOUNT</small><h2>${esc(siteUser.display_name)}</h2><p>已登录，尚未绑定玩家数据源。</p><p>绑定落雪、水鱼或使用原生直连后，即可在这里查看真实的 Rating、领域底板与称号进度。</p><button class="btn gold" id="emptyBind">＋ 绑定数据源</button></article>`;$('#emptyBind').onclick=()=>show('bindDialog');return;}const p=current.player,pref=preferences(),metrics=profileScopedMetrics(),localOP=metrics?.op,recalculated=metrics?.rating,t=selectedTrophy109(trophyData,pref,p),theoretical=isTheoreticalDemo(current);
+function renderHome(){if(!current)return;if(current.empty){$('#profilePage').innerHTML=`<article class="account-empty"><small>PLAYER ACCOUNT</small><h2>${esc(siteUser.display_name)}</h2><p>已登录，尚未绑定玩家数据源。</p><p>绑定落雪、水鱼或使用直连后，即可在这里查看真实的 Rating、领域底板与称号进度。</p><button class="btn gold" id="emptyBind">＋ 绑定数据源</button></article>`;$('#emptyBind').onclick=()=>show('bindDialog');return;}const p=current.player,pref=preferences(),metrics=profileScopedMetrics(),localOP=metrics?.op,recalculated=metrics?.rating,t=selectedTrophy109(trophyData,pref,p),theoretical=isTheoreticalDemo(current);
  const isPreview197=Boolean(current.previewOnly);
  const rawFriendCode=p.friend_code||'';
  const isHidden=pref.hideFriendCode!==false;
@@ -1056,7 +1056,7 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
 }
 function profileBoundSourcesHTML(){
  if(!siteUser){
-  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源与快捷同步</strong><small>未登录</small></div><p class="note">当前处于游客 / 演示模式。登录后可以绑定落雪、水鱼、原生直连或导入文件档案。</p><button type="button" class="btn small gold" id="profileGoBind">登录 / 绑定数据源</button></section>`;
+  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源与快捷同步</strong><small>未登录</small></div><p class="note">当前处于游客 / 演示模式。登录后可以绑定落雪、水鱼、直连或导入文件档案。</p><button type="button" class="btn small gold" id="profileGoBind">登录 / 绑定数据源</button></section>`;
  }
  const shortTime=ts=>{if(!ts)return '尚未同步';const d=new Date(ts);if(Number.isNaN(d.getTime()))return '尚未同步';const pad=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
  const syncable=cloudSources.filter(s=>typeof isSyncableSource==='function'?isSyncableSource(s):!['csv','json'].includes(s.provider));
@@ -1065,7 +1065,7 @@ function profileBoundSourcesHTML(){
   const provShort=typeof sourceProviderShort226==='function'?sourceProviderShort226(s):sourceProviderLabel(s);
   const idPart=['csv','json'].includes(s.provider)?'文件快照':esc(s.friend_code||'—');
   return `<button type="button" class="profile-bound-item is-clickable226 ${isAct?'is-active226':''} ${isPri?'is-priority':''}" data-profile-switch-source="${esc(s.id)}" aria-pressed="${isAct}"><div class="pb226-top"><b class="pb226-name">${esc(s.displayName||s.player?.name||'未命名玩家')}</b><span class="source79-prov226 prov-${esc(s.provider)}">${esc(provShort)}</span>${isPri?'<span class="bound-tag is-priority">优先</span>':''}<span class="pb226-state ${isAct?'is-cur':''}">${isAct?'✓ 当前':'切换 →'}</span></div><div class="pb226-sub"><span>${idPart} · ${esc(shortTime(s.syncedAt))}${s.health?.status==='reauthorize'?' · 需重授':''}</span></div></button>`;
- }).join(''):'<p class="note">该账号还没有绑定落雪、水鱼、原生直连或成绩文件。</p>';
+ }).join(''):'<p class="note">该账号还没有绑定落雪、水鱼、直连或成绩文件。</p>';
  const selectHTML=syncable.length?`<div class="quick-sync-field"><label for="quickSyncSourceSelect">快捷同步优先数据源</label><select id="quickSyncSourceSelect"><option value="">跟随当前查看的在线档案（默认）</option>${syncable.map(s=>`<option value="${esc(s.id)}" ${quickSyncSourceId===s.id?'selected':''}>${esc(sourceProviderLabel(s))} · ${esc(s.displayName||s.player?.name||s.friend_code)}${['csv','json'].includes(s.provider)?'':' ('+esc(s.friend_code)+')'}</option>`).join('')}</select></div>`:'';
  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源（点击直接切换）</strong><small>${cloudSources.length} 个档案</small></div><div class="profile-bound-list">${listHTML}</div>${selectHTML}<div class="pb226-foot-acts"><button type="button" class="btn small gold" id="profileQuickBindNew226">＋ 绑定新数据源</button><button type="button" class="btn small" id="profileGoBind">管理全部数据源</button></div></section>`;
 }

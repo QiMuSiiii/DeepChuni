@@ -180,7 +180,7 @@ function renderEncycTrophyPlate167(it){
  const imgUrl=resolveTrophyPlateArt167(it);
  const fallbackPlate=`<div class="net-title-plate encyc-title-plate167 title-color-${esc(tone)}" title="${esc(name)}"><span class="net-title-text"><strong class="trophy-name158">${esc(name)}</strong></span></div>`;
  if(imgUrl){
-  return `<div class="encyc-trophy-img-wrap167" title="${esc(name)}"><img class="encyc-trophy-img167" src="${esc(imgUrl)}" alt="${esc(name)}" loading="lazy" decoding="async"><div class="net-title-plate encyc-title-plate167 title-color-${esc(tone)}" hidden><span class="net-title-text"><strong class="trophy-name158">${esc(name)}</strong></span></div></div>`;
+  return `<div class="encyc-trophy-img-wrap167" title="${esc(name)}"><img class="encyc-trophy-img167" src="${esc(imgUrl)}" alt="${esc(name)}" height="44" decoding="async"><div class="net-title-plate encyc-title-plate167 title-color-${esc(tone)}" hidden><span class="net-title-text"><strong class="trophy-name158">${esc(name)}</strong></span></div></div>`;
  }
  return fallbackPlate;
 }
@@ -680,19 +680,26 @@ async function openTrophyGuide158(){
     btn=moreEl.querySelector('#trophyLoadMore158');
     btn.onclick=()=>{
      const sc=body.querySelector('#trophyScroll158');
+     const gridEl=body.querySelector('#trophyGrid158');
+     let anchorEl=null,beforeTop=0;
+     if(sc&&gridEl){
+      const scTop=sc.getBoundingClientRect().top;
+      for(const ch of gridEl.children){
+       const r=ch.getBoundingClientRect();
+       if(r.bottom>scTop+1){anchorEl=ch;beforeTop=r.top;break;}
+      }
+     }
      const prevScTop=sc?sc.scrollTop:0;
-     const prevDlgTop=dlg.scrollTop;
-     const prevWinY=window.scrollY;
-     btn.blur();
      state.limit+=100;
      paintSlice(true);
-     const restore=()=>{
-      if(sc&&Math.abs(sc.scrollTop-prevScTop)>2)sc.scrollTop=prevScTop;
-      if(Math.abs(dlg.scrollTop-prevDlgTop)>2)dlg.scrollTop=prevDlgTop;
-      if(Math.abs(window.scrollY-prevWinY)>2)window.scrollTo(window.scrollX,prevWinY);
-     };
-     restore();
-     requestAnimationFrame(restore);
+     if(sc){
+      if(anchorEl&&anchorEl.isConnected){
+       const delta=anchorEl.getBoundingClientRect().top-beforeTop;
+       if(Math.abs(delta)>1)sc.scrollTop+=delta;
+      }else if(Math.abs(sc.scrollTop-prevScTop)>1){
+       sc.scrollTop=prevScTop;
+      }
+     }
     };
    }
    btn.textContent=`加载更多（已显示 ${renderedCount} / ${filtered.length}）`;
@@ -966,19 +973,22 @@ async function openSongIntelExplorer158(initialSongId=null){
     listEl.insertAdjacentHTML('beforeend','<button type="button" class="btn encyc-loadmore158" id="intelLoadMore158"></button>');
     moreBtn=listEl.querySelector('#intelLoadMore158');
     moreBtn.onclick=()=>{
+     const scTop=listEl.getBoundingClientRect().top;
+     let anchorEl=null,beforeTop=0;
+     for(const ch of listEl.children){
+      if(ch===moreBtn)continue;
+      const r=ch.getBoundingClientRect();
+      if(r.bottom>scTop+1){anchorEl=ch;beforeTop=r.top;break;}
+     }
      const prevListTop=listEl.scrollTop;
-     const prevDlgTop=dlg.scrollTop;
-     const prevWinY=window.scrollY;
-     moreBtn.blur();
      state.limit+=80;
      paintList(true);
-     const restore=()=>{
-      if(Math.abs(listEl.scrollTop-prevListTop)>2)listEl.scrollTop=prevListTop;
-      if(Math.abs(dlg.scrollTop-prevDlgTop)>2)dlg.scrollTop=prevDlgTop;
-      if(Math.abs(window.scrollY-prevWinY)>2)window.scrollTo(window.scrollX,prevWinY);
-     };
-     restore();
-     requestAnimationFrame(restore);
+     if(anchorEl&&anchorEl.isConnected){
+      const delta=anchorEl.getBoundingClientRect().top-beforeTop;
+      if(Math.abs(delta)>1)listEl.scrollTop+=delta;
+     }else if(Math.abs(listEl.scrollTop-prevListTop)>1){
+      listEl.scrollTop=prevListTop;
+     }
     };
    }
    moreBtn.textContent=`加载更多（已显示 ${intelRenderedIds.size} / ${filtered.length}）`;

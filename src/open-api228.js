@@ -592,7 +592,7 @@ X-API-Key: dc_api_你的个人密钥</code></pre>
 
   <section class="card" id="personal-api">
    <h2 id="personal-api-title">7. 个人认证接口（/api/v1/me/*） <span class="pill auth">需要 API Key</span></h2>
-   <p class="muted">不传 <code>sourceId</code> 时默认读取你在主站当前选中的激活数据源；如需指定特定数据源（落雪 / 水鱼 / 原生直连），先调 <code>/api/v1/me/sources</code> 获取 <code>id</code> 后通过 <code>?sourceId=...</code> 传入。</p>
+   <p class="muted">不传 <code>sourceId</code> 时默认读取你在主站当前选中的激活数据源；如需指定特定数据源（落雪 / 水鱼 / 直连），先调 <code>/api/v1/me/sources</code> 获取 <code>id</code> 后通过 <code>?sourceId=...</code> 传入。</p>
    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="personal-api-title">
     <table class="ep-table ep-personal">
      <thead><tr><th>方法</th><th>路径</th><th>所需权限</th><th>主要参数与返回内容</th></tr></thead>
@@ -753,7 +753,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
   let requiredScope='profile:read';
   if(path.startsWith('/api/v1/me/scores')||path.startsWith('/api/v1/me/b50')||path.startsWith('/api/v1/me/op')||path.startsWith('/api/v1/me/recents'))requiredScope='scores:read';
   else if(path.startsWith('/api/v1/me/trophies')||path.startsWith('/api/v1/me/characters'))requiredScope='collections:read';
-  else if(path.startsWith('/api/v1/me/growth'))requiredScope='growth:read';
+  else if(path.startsWith('/api/v1/me/growth')||path.startsWith('/api/v1/me/annual'))requiredScope='growth:read';
   else if(path.startsWith('/api/v1/me/todos'))requiredScope=(method==='GET'?'todos:read':'todos:write');
 
   const auth=await authenticateOpenApi228(request,env,ctx,requiredScope);
@@ -1065,6 +1065,16 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
      total:rows.length,
      points:rows.map(r=>({id:r.id,time:r.recorded_at,...JSON.parse(r.summary||'{}'),changeCount:r.change_count}))
     },200,noStore);
+   }
+
+   if(path==='/api/v1/me/annual'&&method==='GET'){
+    if(typeof annual231Read!=='function')return openApiError228('年度足迹模块暂不可用',503,'UNAVAILABLE',noStore);
+    const bj=annual231BjParts();
+    const reqYear=Number(u.searchParams.get('year'))||bj.year;
+    const year=(reqYear>=2024&&reqYear<=2035)?reqYear:bj.year;
+    const raw=await annual231Read(env,user.id,year);
+    const doc=annual231NormalizeDoc(raw,year,bj.sec);
+    return openApiJson228({ok:true,year,hasData:Boolean(raw),summary:annual231BuildSummaryView(doc)},200,noStore);
    }
 
    if(path==='/api/v1/me/todos'&&method==='GET'){

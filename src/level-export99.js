@@ -255,16 +255,20 @@ function levelCanvasCard99(ctx,row,x,y,w,h,image,theme,showLevel=false,opts=null
  const lamp={fullcombo:['FC','#059669','#ffffff'],alljustice:['AJ','#f59e0b','#2a1604'],alljusticecritical:['AJC','#ec4899','#ffffff']}[lampKey];
  const hasLamp=Boolean(lamp&&!unplayed);
 
- // Elevated Card Surface with refined depth shadow
- ctx.save();
- ctx.shadowColor=isAjc?'rgba(236,72,153,0.24)':isSssp?'rgba(139,92,246,0.20)':t.cardShadow;
- ctx.shadowBlur=isAjc?16:isSssp?14:11;
- ctx.shadowOffsetY=4;
- const cardGrad=ctx.createLinearGradient(x,y,x,y+h);
- cardGrad.addColorStop(0,t.cardBgTop);cardGrad.addColorStop(1,t.cardBgBot||t.cardBgTop);
- ctx.fillStyle=cardGrad;
- shareCanvasRound(ctx,x,y,w,h,16);ctx.fill();
- ctx.restore();
+ // Elevated Card Surface with refined depth shadow (24K glossy champagne enamel for 'mystery')
+ if(t.id==='mystery'&&typeof mysteryDrawEnamelCard232==='function'){
+  mysteryDrawEnamelCard232(ctx,x,y,w,h,16,opts?.images||null,{corners:true,sparks:isAjc,sparkSize:11});
+ }else{
+  ctx.save();
+  ctx.shadowColor=isAjc?'rgba(236,72,153,0.24)':isSssp?'rgba(139,92,246,0.20)':t.cardShadow;
+  ctx.shadowBlur=isAjc?16:isSssp?14:11;
+  ctx.shadowOffsetY=4;
+  const cardGrad=ctx.createLinearGradient(x,y,x,y+h);
+  cardGrad.addColorStop(0,t.cardBgTop);cardGrad.addColorStop(1,t.cardBgBot||t.cardBgTop);
+  ctx.fillStyle=cardGrad;
+  shareCanvasRound(ctx,x,y,w,h,16);ctx.fill();
+  ctx.restore();
+ }
 
  ctx.save();
  shareCanvasRound(ctx,x,y,w,h,16);ctx.clip();
@@ -520,6 +524,7 @@ async function levelExportRender99(model,layout,onProgress,signal){
  shareCanvasRound(ctx,npX,npY,npW,npH,18);ctx.fill();
  ctx.strokeStyle=bsStroke;ctx.lineWidth=1.5;ctx.stroke();
  ctx.restore();
+ if(model.theme==='mystery')mysteryDrawHeroInlay232(ctx,images,npX,npY,npW,npH,0.56);
 
  // Double-bordered Square Headshot Avatar
  const ax=npX+16,ay=npY+16,aSize=124;
@@ -618,26 +623,31 @@ async function levelExportRender99(model,layout,onProgress,signal){
   shareCanvasText(ctx,emptyMsg143,width/2,y+98,width-pad*2-48,30,t.headerInk||t.inkSub,800);
   ctx.restore();
  }
- for(const group of model.groups){
+ for(const [groupIndex,group] of model.groups.entries()){
   const gPlayed=group.rows.filter(r=>r.played!==false&&Number.isInteger(r.score));
   const gSssp=gPlayed.filter(r=>r.score>=1009000).length;
   const gSss=gPlayed.filter(r=>r.score>=1007500).length;
   const gAj=gPlayed.filter(r=>['alljustice','alljusticecritical'].includes(r.full_combo)).length;
   const pct=group.rows.length?gPlayed.length/group.rows.length:0;
 
-  // Editorial Constant Band Bar
+  // Editorial Constant Band Bar (Imperial crimson-gold lacquer plaque for 'mystery')
+  const isMysterySec232=t.id==='mystery'&&typeof mysteryDrawSectionPlaque232==='function';
   ctx.save();
-  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=3;
-  ctx.fillStyle=t.sectionBg;
-  shareCanvasRound(ctx,pad,y,width-pad*2,52,15);ctx.fill();
-  ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+  if(isMysterySec232){
+   mysteryDrawSectionPlaque232(ctx,pad,y,width-pad*2,52,15,images,groupIndex%2===0?'dragon':'tiger');
+  }else{
+   ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=3;
+   ctx.fillStyle=t.sectionBg;
+   shareCanvasRound(ctx,pad,y,width-pad*2,52,15);ctx.fill();
+   ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+  }
   const pillW=model.scoreOrder||group.constant==='unknown'?156:112;
   const pg=ctx.createLinearGradient(pad+6,y+6,pad+6+pillW,y+46);
   t.accentBar.forEach((col,i,arr)=>pg.addColorStop(i/Math.max(1,arr.length-1),col));
   ctx.fillStyle=pg;
   shareCanvasRound(ctx,pad+6,y+6,pillW,40,11);ctx.fill();
   ctx.textAlign='center';
-  shareCanvasText(ctx,group.label,pad+6+pillW/2,y+34,pillW-12,model.scoreOrder||group.constant==='unknown'?21:27,t.id==='mate'?'#2a1804':'#ffffff',900);
+  shareCanvasText(ctx,group.label,pad+6+pillW/2,y+34,pillW-12,model.scoreOrder||group.constant==='unknown'?21:27,(t.id==='mate'||isMysterySec232)?'#3b1400':'#ffffff',900);
   ctx.textAlign='left';
   let gOpSuffix213='';
   if(model.opContribOnly&&typeof selectPlayerOPCharts==='function'&&typeof sumOP==='function'){
@@ -648,12 +658,12 @@ async function levelExportRender99(model,layout,onProgress,signal){
    const fmt=v=>typeof opFixed==='function'?opFixed(v):Number(v||0).toFixed(2);
    gOpSuffix213=`  ·  OP ${fmt(gOp)}/${fmt(gMax)} (${fmt(gPct)}%)`;
   }
-  shareCanvasText(ctx,`${group.rows.length} 谱  ·  已玩 ${gPlayed.length}  ·  SSS+ ${gSssp}  ·  SSS ${gSss}  ·  AJ ${gAj}${gOpSuffix213}`,pad+pillW+20,y+32,width-pad*2-pillW-290,17,t.ink,800);
+  shareCanvasText(ctx,`${group.rows.length} 谱  ·  已玩 ${gPlayed.length}  ·  SSS+ ${gSssp}  ·  SSS ${gSss}  ·  AJ ${gAj}${gOpSuffix213}`,pad+pillW+20,y+32,width-pad*2-pillW-290,17,isMysterySec232?'#fff6d1':t.ink,800);
   // Glossy completion bar + percentage readout on right
   ctx.textAlign='right';
-  shareCanvasText(ctx,Math.round(pct*100)+'%',width-pad-18,y+31,52,15.5,t.sectionAccent,900);
+  shareCanvasText(ctx,Math.round(pct*100)+'%',width-pad-18,y+31,52,15.5,isMysterySec232?'#ffd954':t.sectionAccent,900);
   const barW=156,barX=width-pad-barW-76,barY=y+21;
-  ctx.fillStyle=t.isDark?'rgba(255,255,255,0.12)':'rgba(40,48,82,0.12)';
+  ctx.fillStyle=(t.isDark||isMysterySec232)?'rgba(255,255,255,0.18)':'rgba(40,48,82,0.12)';
   shareCanvasRound(ctx,barX,barY,barW,10,5);ctx.fill();
   if(pct>0){
    const barGrad=ctx.createLinearGradient(barX,barY,barX+barW,barY);
@@ -672,12 +682,16 @@ async function levelExportRender99(model,layout,onProgress,signal){
   y+=Math.ceil(group.rows.length/columns)*(cardHeight+gap)+22;
  }
 
- const footY=height-(model.theme==='mate'?64:52);
- ctx.save();ctx.fillStyle=t.pillBg;shareCanvasRound(ctx,pad,footY,width-pad*2,38,12);ctx.fill();ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();
  const footFilter143=[...(model.opContribOnly?['仅计入 OP']:[]),...(footDiffTag143!=='全难度'?[footDiffTag143]:[]),...(model.playedOnly?['仅已游玩']:[])].join(' · ');
- const footerScope=model.scoreOrder?model.label+' · 第 '+model.page+'/'+model.pageCount+' 张':(model.fittedMode?(`拟合定数(${fitModeShort209}) · 按 0.1 分组 / 组内按拟合定数降序`):'按定数分组 / 分数降序')+(footFilter143?' · '+footFilter143:'');
- shareCanvasText(ctx,'DeepChuni  ·  '+footerScope+'  ·  '+model.date+'  ·  非官方工具，素材版权归 SEGA 所有',pad+18,footY+25,width-pad*2-340,15.5,t.footerInk,800);
- ctx.textAlign='right';shareCanvasText(ctx,t.name+'  ·  DEEPCHUNI.XYZ',width-pad-18,footY+25,330,17,t.sectionAccent,900);ctx.restore();
+ const footerScope=model.scoreOrder?model.label+' · 第 '+model.page+'/'+model.pageCount+' 张':(model.fittedMode?(`拟合定数(${fitModeShort209})`):'按定数分组 / 分数降序')+(footFilter143?' · '+footFilter143:'');
+ if(model.theme==='mystery'){
+  mysteryDrawFooter232(ctx,width,height,pad,'DeepChuni · '+footerScope,t.badge+' · '+model.date);
+ }else{
+  const footY=height-(model.theme==='mate'?64:52);
+  ctx.save();ctx.fillStyle=t.pillBg;shareCanvasRound(ctx,pad,footY,width-pad*2,38,12);ctx.fill();ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();
+  shareCanvasText(ctx,'DeepChuni  ·  '+footerScope+'  ·  '+model.date+'  ·  非官方工具，素材版权归 SEGA 所有',pad+18,footY+25,width-pad*2-340,15.5,t.footerInk,800);
+  ctx.textAlign='right';shareCanvasText(ctx,t.name+'  ·  DEEPCHUNI.XYZ',width-pad-18,footY+25,330,17,t.sectionAccent,900);ctx.restore();
+ }
  return canvas;
 }
 
@@ -852,13 +866,18 @@ async function constTableExportRender126(model,layout,onProgress,signal){
  shareCanvasThemeBackdrop108(ctx,model.theme,images,width,height,solid);
 
  // Editorial Header Card
- ctx.save();
- ctx.shadowColor=t.cardShadow;ctx.shadowBlur=22;ctx.shadowOffsetY=7;
- ctx.fillStyle=t.sectionBg;
- shareCanvasRound(ctx,pad,topPad,width-pad*2,headH,22);ctx.fill();
- ctx.restore();
- ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.8;
- shareCanvasRound(ctx,pad,topPad,width-pad*2,headH,22);ctx.stroke();
+ if(model.theme==='mystery'&&typeof mysteryDrawEnamelCard232==='function'){
+  mysteryDrawEnamelCard232(ctx,pad,topPad,width-pad*2,headH,22,images,{lineWidth:3.4,corners:true,sparks:true,sparkSize:16});
+  mysteryDrawHeroInlay232(ctx,images,pad,topPad+18,width-pad*2,headH-25,0.62);
+ }else{
+  ctx.save();
+  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=22;ctx.shadowOffsetY=7;
+  ctx.fillStyle=t.sectionBg;
+  shareCanvasRound(ctx,pad,topPad,width-pad*2,headH,22);ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.8;
+  shareCanvasRound(ctx,pad,topPad,width-pad*2,headH,22);ctx.stroke();
+ }
 
  // Top Theme Accent Stripe
  const accentGrad=ctx.createLinearGradient(pad+18,topPad+14,width-pad-18,topPad+14);
@@ -904,18 +923,29 @@ async function constTableExportRender126(model,layout,onProgress,signal){
  model.groups.forEach((group,gi)=>{
   const gh=groupHeights[gi];
   ctx.save();
-  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
-  ctx.fillStyle=t.sectionBg;
-  shareCanvasRound(ctx,pad,y,width-pad*2,gh,18);ctx.fill();
-  ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+  if(model.theme==='mystery'&&typeof mysteryDrawEnamelCard232==='function'){
+   mysteryDrawEnamelCard232(ctx,pad,y,width-pad*2,gh,18,images,{corners:true,beast:gi%2===0?'dragon':'tiger',beastOpacity:0.44});
+  }else{
+   ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+   ctx.fillStyle=t.sectionBg;
+   shareCanvasRound(ctx,pad,y,width-pad*2,gh,18);ctx.fill();
+   ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+  }
 
   // Left Constant Pillar
   const px=pad+8,py=y+8,pw=pillarW-8,ph=gh-16;
   const pg=ctx.createLinearGradient(px,py,px,py+ph);
-  pg.addColorStop(0,solid?(t.isDark?'#1a2636':'#f6f9ff'):(t.isDark?'rgba(26,38,54,0.96)':'rgba(240,244,255,0.92)'));
-  pg.addColorStop(1,solid?(t.isDark?'#101826':'#eef3ff'):(t.isDark?'rgba(16,24,38,0.96)':'rgba(232,238,255,0.88)'));
+  pg.addColorStop(0,t.isMystery?'#ffd670':solid?(t.isDark?'#1a2636':'#f6f9ff'):(t.isDark?'rgba(26,38,54,0.96)':'rgba(240,244,255,0.92)'));
+  pg.addColorStop(1,t.isMystery?'#dc9228':solid?(t.isDark?'#101826':'#eef3ff'):(t.isDark?'rgba(16,24,38,0.96)':'rgba(232,238,255,0.88)'));
   ctx.fillStyle=pg;
   shareCanvasRound(ctx,px,py,pw,ph,13);ctx.fill();
+  if(t.isMystery){
+   ctx.save();
+   ctx.clip();
+   const crest=Math.min(pw*1.15,ph*0.70);
+   mysteryDrawBeast232(ctx,images,gi%2===0?'dragon':'tiger',px+(pw-crest)/2,py+ph*0.15,crest,0.54);
+   ctx.restore();
+  }
   const barG=ctx.createLinearGradient(px,py,px,py+ph);
   barG.addColorStop(0,t.accentBar[0]);barG.addColorStop(0.5,t.accentBar[2]||t.accentBar[1]);barG.addColorStop(1,t.accentBar[t.accentBar.length-1]);
   ctx.fillStyle=barG;
@@ -937,10 +967,14 @@ async function constTableExportRender126(model,layout,onProgress,signal){
  });
 
  // Footer Bar
- const footY=height-(model.theme==='mate'?60:48);
- ctx.save();ctx.fillStyle=t.pillBg;shareCanvasRound(ctx,pad,footY,width-pad*2,36,11);ctx.fill();ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();
- const ctFootTag=model.fittedMode?(`CHUNITHM 拟合定数表 (${ctFitShort209} · 按 0.1 分组 / 组内降序 · ${regTxt})`):(`CHUNITHM 定数表 (${model.versionName} · ${regTxt})`);
- shareCanvasText(ctx,'DeepChuni  ·  '+ctFootTag+'  ·  '+model.date+'  ·  非官方工具，素材版权归 SEGA 所有',pad+18,footY+23,width-pad*2-340,15.5,t.footerInk,800);
- ctx.textAlign='right';shareCanvasText(ctx,t.name+'  ·  DEEPCHUNI.XYZ',width-pad-18,footY+23,320,16.5,t.sectionAccent,900);ctx.restore();
+ const ctFootTag=model.fittedMode?(`拟合定数表 (${ctFitShort209} · ${regTxt})`):(`定数表 (${model.versionName} · ${regTxt})`);
+ if(model.theme==='mystery'){
+  mysteryDrawFooter232(ctx,width,height,pad,'DeepChuni · '+ctFootTag,t.badge+' · '+model.date);
+ }else{
+  const footY=height-(model.theme==='mate'?60:48);
+  ctx.save();ctx.fillStyle=t.pillBg;shareCanvasRound(ctx,pad,footY,width-pad*2,36,11);ctx.fill();ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();
+  shareCanvasText(ctx,'DeepChuni  ·  CHUNITHM '+ctFootTag+'  ·  '+model.date+'  ·  非官方工具，素材版权归 SEGA 所有',pad+18,footY+23,width-pad*2-340,15.5,t.footerInk,800);
+  ctx.textAlign='right';shareCanvasText(ctx,t.name+'  ·  DEEPCHUNI.XYZ',width-pad-18,footY+23,320,16.5,t.sectionAccent,900);ctx.restore();
+ }
  return canvas;
 }

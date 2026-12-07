@@ -3,7 +3,7 @@
 **CHUNITHM 专用全栈查分台、Rating / OverPower 精算引擎、社区拟合定数系统与 QQ 机器人平台**
 
 - 在线站点：[https://deepchuni.xyz](https://deepchuni.xyz)
-- 当前版本：**v221**（三端统一架构：Cloudflare Workers + Node.js Standalone + SQLite / D1）
+- 当前版本：**v234**（Cloudflare Workers、Node.js 独立版与 SQLite / D1）
 - 开源协议：**[MIT License](LICENSE)**（源码采用 MIT；第三方游戏素材与数据归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）
 
 ---

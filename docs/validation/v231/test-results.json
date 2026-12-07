@@ -1,0 +1,27 @@
+{
+  "version": "v231",
+  "date": "2026-12-07",
+  "runtimeSha256": "c70a6d35826a95921ffc485fdbe683b403c4f9bd2bcc5f5b32a32eac5c9c4d96",
+  "workerVersionId": "a21636f1-a416-4d7b-91ce-16a5996dc6f9",
+  "suites": [
+    { "name": "tests/v231-all-features.mjs", "status": "pass", "notes": "Part 1 server (Direct Sync docs strict CSP, zero 原生直连, QQ cg 4 trait combos + songId non-regression, QQ 传分/update/undo + anti-downgrade + todo auto-reconcile, Annual Ledger beacon/summary) + Part 2 Playwright 1440x900 & 390x844 (minScoreForTargetRating231 math, Todo diff spacing >=7px, inline edit height spread <=1px, Trophy & Song Intel Load More <=2px jump & <=2px user scroll drift, zero content-visibility:auto, overflow-anchor:auto, QQ help infographic Canvas render)" },
+    { "name": "tests/qqbot132.mjs", "status": "pass" },
+    { "name": "tests/v229-direct-leaderboard.mjs", "status": "pass" },
+    { "name": "tests/v228-loadmore-and-openapi.mjs", "status": "pass", "notes": "Trophy & Intel Load More 0px displacement on desktop1440 and mobile390; Open API 18 public + 12 personal endpoints" },
+    { "name": "tests/v230-apidocs-layout.mjs", "status": "pass" },
+    { "name": "tests/v226-ui-admin-direct-cloud.mjs", "status": "pass", "notes": "Admin direct badge updated to 直连" }
+  ],
+  "visualInspection": {
+    "viewports": ["1440x900", "390x844"],
+    "screenshots": [
+      "01_direct_sync_docs_desktop1440.png",
+      "01_direct_sync_docs_mobile390.png",
+      "02_todo_ui_desktop1440.png",
+      "02_todo_ui_mobile390.png",
+      "03_bind_direct_desktop1440.png",
+      "03_bind_direct_mobile390.png",
+      "04_qqbot_help_canvas.jpg"
+    ],
+    "status": "pass"
+  }
+}

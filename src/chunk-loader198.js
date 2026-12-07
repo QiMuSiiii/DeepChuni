@@ -128,8 +128,8 @@ if(typeof window.qq150BrowserOpReport!=='function'){
  };
  window.qq150BrowserOpReport=qqOpStub200;
 }
-// Eagerly load qqbot-render ONLY inside headless /qq-bot/render page
-if(globalThis.location?.pathname==='/qq-bot/render'){
+// Eagerly load qqbot-render ONLY inside headless /qq-bot/render page when not preloaded by HTML tag
+if(globalThis.location?.pathname==='/qq-bot/render'&&!document.querySelector('script[src*="/chunks/qqbot-render.js"]')){
  ensureChunk198('qqbot-render').catch(err=>console.error('qqbot-render chunk load failed',err));
 }
 

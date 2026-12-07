@@ -159,7 +159,8 @@ async function runDoctor() {
       serverJs.includes('Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0))') &&
       serverJs.includes('new Response(APP,') &&
       serverJs.includes('new Response(CSS,') &&
-      serverJs.includes('new Response(HTML,'),
+      serverJs.includes("new URL('/index.html',request.url)") &&
+      serverJs.includes('new Response(await readAppDocument(request,env),'),
     cloudflareAdminBackupMarkersPresent:
       adminMjs.includes('      const tmp = `./data/export-') &&
       adminMjs.includes('      const zip = zipStore(files);'),

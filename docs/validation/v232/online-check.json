@@ -1,0 +1,12 @@
+{
+  "version": "v232",
+  "date": "2026-12-07",
+  "workerVersionId": "7b0a9048-1055-4a4d-976a-af01d9f9f16c",
+  "rollbackVersionId": "a21636f1-a416-4d7b-91ce-16a5996dc6f9",
+  "runtimeSha256": "4e3711d75ffdf4db4c01a9f82b44273947bee851a2c97e253d7503487e9aaa73",
+  "appRevision": "20305d03f0ab53f6",
+  "checkOrigins": ["https://deepchuni.xyz", "https://deepchuni.qimusi.workers.dev"],
+  "verifiedAsset": "/theme/art-mystery-beasts",
+  "assetSha256": "f40acb5eb180ad34cf019c01bcfeb06a773993498e32fb8bfe98c6ac97a103f2",
+  "databaseMigration": "none"
+}

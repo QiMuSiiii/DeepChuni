@@ -1,0 +1,22 @@
+{
+  "version": "v233",
+  "environment": "Windows, Edge headless, local demo archive and mock R2",
+  "checks": {
+    "mysteryThemeBrowserAndCommandImages": "PASS",
+    "revisedMysteryHelpCache": "PASS",
+    "v231AllFeatures": "PASS",
+    "visualInspectionOfSideProfileAndLaserMouthAnchors": "PASS"
+  },
+  "imageDimensions": {
+    "op": [1440, 1478],
+    "b50": [1920, 2602],
+    "level": [1440, 5166],
+    "constants": [1600, 3926],
+    "help": [1440, 1696]
+  },
+  "opSameSizeAsStandardTheme": true,
+  "redBeamProbeColumns": 180,
+  "blueBeamProbeColumns": 166,
+  "probeColumnsPerBeam": 180,
+  "verifiedViewports": [[1440, 900], [390, 844]]
+}

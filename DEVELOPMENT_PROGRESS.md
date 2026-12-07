@@ -1,3 +1,19 @@
+# 开发进度 v234
+
+2026-12-07。v233 双域名验证发现静态拆包清空了 QQ 专用出图页引用的 HTML 字符串。统一主页与出图页的文档加载逻辑，为 QQ 出图页加上构建版本，并在发布校验中验证 Cloudflare 产物能加载应用和出图脚本。
+
+# 开发进度 v233
+
+2026-12-07。根据对 v232 样张的反馈，换成朝左咆哮的侧身虎，把龙虎嘴部调到同一条对射线上，并加入多层光束、分叉电弧和中央双色爆点。神秘主题共用新版图集、红蓝光束和紧凑画布。QQ 神秘指令图更新缓存键。详见 [交接文档](docs/archive/handovers/HANDOVER_v233.md)。
+
+# 开发进度 v232
+
+2026-12-07。接续本地 v232 神秘导出主题与 QQ 出图提速，完成龙虎透明图层、长距离红蓝对波、金色浮雕卡和紧凑标题及页脚。实测 OP 总览由 1440 × 1816 缩到 1440 × 1478，与相同数据的 X-VERSE-X 导出等高。验证 QQ 图板、导出主题隔离、桌面／移动端预览与 v231 功能回归。发布记录见 [v232 交接](docs/archive/handovers/HANDOVER_v232.md)。
+
+# 开发进度 v231
+
+2026-12-07。完成 v231 全部 8 项需求开发、Playwright 双视口（`1440×900` / `390×844`）与 QQ 帮助长图 Canvas 截图验收并部署 Cloudflare 生产环境（生产 Worker `a21636f1-a416-4d7b-91ce-16a5996dc6f9`，回滚 v230 `c3c7d5fb-d0ed-4405-85cb-4e65765b7f4e`，三端 SHA-256 `c70a6d35826a95921ffc485fdbe683b403c4f9bd2bcc5f5b32a32eac5c9c4d96`，无 D1 迁移）：(1) 根治称号查询与乐曲情报「加载更多」乱跳与滑屏乱闪（移除 `content-visibility: auto` 与不准高度预估、恢复容器 `overflow-anchor: auto`、锁定 44px 称号图槽、同步首张可见卡锚点补偿）；(2) 修复待打清单难度行上下间距与编辑自定义分数控件三高不一问题（统一 32px），新增按单曲 Rating（17.00/16.50/16.00/15.25/自定义）二分精确反推最低分数功能；(3) 全站用户文案「原生直连」改名为「直连」，新增严格 CSP 独立手册 `/docs/direct-sync`（外链 `/docs/direct-sync.js`，UA 自动匹配平台配置、方式对比表与避坑指南）及直连卡片顶栏入口；(4) QQ 机器人新增 `cg` 谱面特征反查（物量/种类/难度等级/BPM/定数组合 + 翻页）与 `传分 / update / 撤销传分`（本地 `_scoreOverrides` 零污染榜单、防降分、即时算 RT/B50 变化、自动核销待打清单、更高同步自动清理，更新帮助长图 `qqbot-help/v231/`）；(5) 零 D1 迁移落地年度玩家成长与活跃轨迹采集账本（`/api/annual/beacon`、`/api/annual/summary`、`/api/v1/me/annual`）。通过 `tests/v231-all-features.mjs`、`tests/qqbot132.mjs`、`tests/v229-direct-leaderboard.mjs`、`tests/v228-loadmore-and-openapi.mjs`、`tests/v230-apidocs-layout.mjs`、`tests/v226-ui-admin-direct-cloud.mjs`、`dx-doctor.mjs --dry-compose` 与 `verify-release.mjs` 全绿。详见 `docs/validation/v231/online-check.json` 与 `docs/validation/v231/test-results.json`。
+
 # 开发进度 v230
 
 2026-12-07。完成开放 API 文档（`/api-docs`）及主站两处文档入口（页脚 `.footer-actions`、账号中心 `#openApiCard228`）的双端排版与乱换行修复并部署上线（生产 Worker `c3c7d5fb-d0ed-4405-85cb-4e65765b7f4e`，回滚 v229 `eef2ca1f-c2f5-4e9d-9b47-b768f8d076e4`，三端 SHA-256 `bbb18e35cd1a9ad20e0ac5d45b1af040df5ea0f3b80d9ec6e8a2ca396ae1a29f`，无 D1 迁移）：(1) `/api-docs` 移除 `word-break: break-all`，桌面端路径/权限/目录全单行零横向滚动，窄屏容器 via `@container` 自动转为结构化卡片（0 溢出），压缩移动顶栏至 51px 无省略号、目录改为横向胶囊条并优化 `Base URL` / `Rate Limit` 排版；(2) 移动端页脚 5 个入口改为居中 3+2 平衡两行（消除「使用说明」裁切）；(3) 账号中心 `#openApiCard228` 修复标题折行、`API 文档 ↗` 拉伸、复选框悬空及底部双按钮堆叠，适配暗色主题。通过 `tests/v230-apidocs-layout.mjs`、`tests/v229-direct-leaderboard.mjs`、`tests/v228-loadmore-and-openapi.mjs`、`verify-release.mjs` 与 `dx-doctor.mjs --dry-compose` 全绿。详见 `docs/validation/v230/online-check.json`。

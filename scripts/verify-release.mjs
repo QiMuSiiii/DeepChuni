@@ -9,6 +9,22 @@ const info=JSON.parse(await readFile('build-info.json','utf8')),release=JSON.par
 const response=await worker.fetch(new Request('https://release.test/api/build'));assert.equal(response.status,200);assert.deepEqual(await response.json(),info);assert.equal(info.version,release.version);
 const html=await (await worker.fetch(new Request('https://release.test/'))).text(),app=await (await worker.fetch(new Request('https://release.test/app.js'))).text();assert.ok(html.includes('/app.js?v='+info.appRevision));assert.equal(createHash('sha256').update(app).digest('hex').slice(0,16),info.appRevision);
 
+// Exercise the Cloudflare package after its HTML has been split out into static assets.
+const {default:cloudflareWorker}=await import('../deploy/cloudflare/app.mjs');
+const cloudflareDocument=await readFile('deploy/cloudflare/public/index.html','utf8');
+const staticEnv={ASSETS:{fetch(request){
+ return new URL(request.url).pathname==='/index.html'?new Response(cloudflareDocument):new Response(null,{status:404});
+}}};
+const cloudflareHome=await cloudflareWorker.fetch(new Request('https://release.test/'),staticEnv);
+const cloudflareRender=await cloudflareWorker.fetch(new Request('https://release.test/qq-bot/render'),staticEnv);
+assert.equal(cloudflareHome.status,200);
+assert.equal(cloudflareRender.status,200);
+assert.ok((await cloudflareHome.text()).includes('/app.js?v='+info.appRevision));
+const cloudflareRenderBody=await cloudflareRender.text();
+assert.ok(cloudflareRenderBody.includes('/app.js?v='+info.appRevision),'Packaged QQ render page must load the app');
+assert.ok(cloudflareRenderBody.includes('/chunks/qqbot-render.js?v='+info.chunkJsRevs['qqbot-render']),'Packaged QQ render page must load the render module');
+assert.ok(!cloudflareRenderBody.includes('href="/app.css'),'Packaged QQ render page must omit site CSS');
+
 // Gate 1: Unique sequential LF-only SQL migrations + strictly monotonic Drizzle _journal.json
 for(const [dir,startNum] of [['deploy/cloudflare/migrations',1],['drizzle',0],['deploy/standalone/drizzle',0]]){
  const sqlFiles=(await readdir(dir)).filter(f=>f.endsWith('.sql')).sort();
@@ -53,5 +69,5 @@ for(const envFile of ['.env.example','deploy/standalone/.env.example']){
  for(const key of requiredEnvKeys)assert.ok(new RegExp('^'+key+'=','m').test(text),`${envFile} missing key ${key}`);
 }
 
-const result={status:'PASS',build:info,bytes:files[0].byteLength,runtimes:Object.fromEntries(names.map((name,i)=>[name,hashes[i]])),apiBuildMatches:true,scriptRevisionMatches:true,migrationsVerified:true,jacketParityCount:jacketFiles.length,envContractVerified:true};
+const result={status:'PASS',build:info,bytes:files[0].byteLength,runtimes:Object.fromEntries(names.map((name,i)=>[name,hashes[i]])),apiBuildMatches:true,scriptRevisionMatches:true,cloudflareRenderShellVerified:true,migrationsVerified:true,jacketParityCount:jacketFiles.length,envContractVerified:true};
 await mkdir('docs/validation/'+release.version,{recursive:true});await writeFile('docs/validation/'+release.version+'/build-verification.json',JSON.stringify(result,null,2)+'\n');console.log('PASS release: three identical runtime files, /api/build metadata, LF unique migrations, jacket parity ('+jacketFiles.length+'), and .env.example contract. SHA256 '+hashes[0]);

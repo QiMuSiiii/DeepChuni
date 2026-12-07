@@ -1,5 +1,5 @@
-// Render complete QQ studio charts with the exact 11-theme engine used on the site.
-const QQ151_VALID_THEMES=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin'];
+// Render complete QQ studio charts with the exact 11+1 theme engine used on the site (including export-only 'mystery').
+const QQ151_VALID_THEMES=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery'];
 
 function qq151ResolveTheme(spec,version,userTheme){
  const explicit=String(spec?.theme||'').toLowerCase();
@@ -104,140 +104,154 @@ async function qq209WeFittedSelection209(mode,region,opts={}){
   maxConst:rows.length?Math.max(...rows.map(r=>r.fittedConstant)):null,
   levelCounts:{total:rows.length,played:played.length,sssp:played.filter(r=>r.score>=1009000).length,sss:played.filter(r=>r.score>=1007500).length,aj:played.filter(r=>['alljustice','alljusticecritical'].includes(r.full_combo)).length,fc:played.filter(r=>['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)).length}};
 }
-async function qq150BrowserRender({token,publicSpec,maxBytes=4_500_000}){
- const data=token?await api('/api/qq-bot/render-data?t='+encodeURIComponent(token)):null;
+async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500_000}){
+ const data=preloadedData||(token?await api('/api/qq-bot/render-data?t='+encodeURIComponent(token)):null);
  const spec=data?.spec||publicSpec;
  if(!spec||(!data&&spec.kind!=='constants'))throw Error('缺少导出参数');
  const region=spec.region||'cn',version=Number(spec.version)||24527;
  const publicAccount={key:'qq-public',player:{name:'DeepChuni'},scores:[],preferences:{}};
- current=data?.account||publicAccount;
- full=true;
- demo=false;
- const theme=qq151ResolveTheme(spec,version,data?.userTheme);
- document.documentElement.dataset.artTheme=theme;
- document.body.dataset.artTheme=theme;
- if(spec.kind==='help'){
-  const helpCard=await qq152BrowserHelpInfographic(spec,theme);
-  return qq150EncodeJpeg(helpCard.canvas,{total:1,label:helpCard.label},maxBytes);
- }
- if(spec.kind==='game-lens'){
-  const card=await qq169BrowserGameLens(spec,theme);
-  return qq150EncodeJpeg(card.canvas,{total:1,label:card.label},maxBytes);
- }
- if(spec.kind==='game-chartle'){
-  const card=await qq169BrowserGameChartle(spec,theme);
-  return qq150EncodeJpeg(card.canvas,{total:1,label:card.label},maxBytes);
- }
- if(spec.kind==='song'){
-  const card=await qq152BrowserSongOverview(data,region,version,theme);
-  return qq150EncodeJpeg(card.canvas,{total:card.total,label:card.label},maxBytes);
- }
- if(spec.kind==='song-chart'){
-  const sheet=await qq152BrowserSongChart(data,region,version,theme);
-  return qq150EncodeJpeg(sheet.canvas,{total:1,label:sheet.label},maxBytes);
- }
- libraryRegion=region;
- constantVersion=version;
- queryCatalog=await fetchQueryCatalog(region,version);
- catalog=queryCatalog;
- makeCharts();
- if(current?.preferences?.trophyId&&(!Array.isArray(trophyData)||!trophyData.length)){
-  try{
-   const td=await api('/asset/profile-trophies');
-   if(Array.isArray(td?.trophies))trophyData=td.trophies;
-   else if(Array.isArray(td))trophyData=td;
-  }catch{}
- }
- rows=rowsForCharts(charts,effectiveScores(),preferences(),version);
- if(spec.kind==='version-songs'){
-  const verSheet=await qq153BrowserVersionSongs(spec,region,version,theme);
-  return qq150EncodeJpeg(verSheet.canvas,{total:verSheet.total,label:verSheet.label},maxBytes);
- }
- if(spec.kind==='version-trophy'){
-  const vtSheet=await qq164BrowserVersionTrophy(spec,region,version,theme);
-  return qq150EncodeJpeg(vtSheet.canvas,{total:vtSheet.total,label:vtSheet.label},maxBytes);
- }
- if(spec.kind==='op'||spec.kind==='category'){
-  const report=await qq150BrowserOpReport(spec,region,version,theme);
-  return qq150EncodeJpeg(report.canvas,{total:report.total,label:report.label},maxBytes);
- }
-
- const options={region,version,theme,catalog:queryCatalog,independent:true};
- const specDiffs=Array.isArray(spec.difficulties)&&spec.difficulties.length
-  ?spec.difficulties.filter(d=>Number.isInteger(d)&&d>=0&&d<=4)
-  :(spec.difficulty==null?null:[spec.difficulty]);
- const includesWe209=Array.isArray(spec.difficulties)&&spec.difficulties.some(d=>Number(d)===5);
- const specFitted209=typeof fittedModeNormalize209==='function'?fittedModeNormalize209(spec.fittedMode):'';
- let model;
- if(spec.kind==='level'){
-  model=shareExportModel('level',true,{...options,level:spec.level,constRange:spec.constRange||null,difficulties:specDiffs,playedOnly:Boolean(spec.playedOnly),fittedMode:specFitted209,opContribOnly:Boolean(spec.opContribOnly)});
-  if(spec.ascending&&!specFitted209)for(const group of model.groups)group.rows.sort((a,b)=>
-   Number(b.played)-Number(a.played)||(a.score??0)-(b.score??0));
- }else if(spec.kind==='constants'){
-  if(spec.weOnly){
-   const selection=await qq209WeFittedSelection209(specFitted209||'hyb',region,{level:spec.weLevel||'',range:spec.weConstRange||null});
-   if(!selection.groups.length)throw Error('当前范围没有可导出的 WORLD\'S END 拟合谱面');
-   model={...shareExportModel('const-table',true,{...options,level:'15',fittedMode:specFitted209}),...selection};
-   model.selectedCount=selection.levelCounts.total;
-  }else if(specDiffs&&specDiffs.length){
-   const dSet=new Set(specDiffs);
-   const selection=constTableSelection126(rows.filter(r=>dSet.has(r.level_index)),spec.level,{constRange:spec.constRange||null,fittedMode:specFitted209});
-   model={...shareExportModel('const-table',true,{...options,level:spec.level,constRange:spec.constRange||null,fittedMode:specFitted209}),...selection};
-   model.selectedCount=selection.levelCounts.total;
-   if(includesWe209){
-    const weOpts209=spec.level==='const-range'?{range:spec.constRange||null}:{level:spec.level||''};
-    const weSel209=await qq209WeFittedSelection209(specFitted209||'hyb',region,weOpts209);
-    model={...model,...qq209MergeFittedSelections209(model,weSel209)};
-   }
+ try{
+  current=data?.account||publicAccount;
+  full=true;
+  demo=false;
+  const theme=qq151ResolveTheme(spec,version,data?.userTheme);
+  document.documentElement.dataset.artTheme=theme;
+  document.body.dataset.artTheme=theme;
+  if(spec.kind==='help'){
+   const helpCard=await qq152BrowserHelpInfographic(spec,theme);
+   return qq150EncodeJpeg(helpCard.canvas,{total:1,label:helpCard.label},maxBytes);
+  }
+  if(spec.kind==='game-lens'){
+   const card=await qq169BrowserGameLens(spec,theme);
+   return qq150EncodeJpeg(card.canvas,{total:1,label:card.label},maxBytes);
+  }
+  if(spec.kind==='game-chartle'){
+   const card=await qq169BrowserGameChartle(spec,theme);
+   return qq150EncodeJpeg(card.canvas,{total:1,label:card.label},maxBytes);
+  }
+  if(spec.kind==='song'){
+   const card=await qq152BrowserSongOverview(data,region,version,theme);
+   return qq150EncodeJpeg(card.canvas,{total:card.total,label:card.label},maxBytes);
+  }
+  if(spec.kind==='song-chart'){
+   const sheet=await qq152BrowserSongChart(data,region,version,theme);
+   return qq150EncodeJpeg(sheet.canvas,{total:1,label:sheet.label},maxBytes);
+  }
+  libraryRegion=region;
+  constantVersion=version;
+  // v232: Memoize queryCatalog + parsed charts in warm browser tab across renders (0ms repeat catalog load!)
+  const catCacheKey232=`${region}:${version}`;
+  const catCache232=(window.__qq232CatalogCache=window.__qq232CatalogCache||new Map());
+  const cachedCat232=catCache232.get(catCacheKey232);
+  if(cachedCat232){
+   queryCatalog=cachedCat232.catalog;
+   catalog=queryCatalog;
+   charts=cachedCat232.charts;
   }else{
-   model=shareExportModel('const-table',true,{...options,level:spec.level,constRange:spec.constRange||null,fittedMode:specFitted209});
-   if(includesWe209){
-    const weOpts209=spec.level==='const-range'?{range:spec.constRange||null}:{level:spec.level||''};
-    const weSel209=await qq209WeFittedSelection209(specFitted209||'hyb',region,weOpts209);
-    model={...model,...qq209MergeFittedSelections209(model,weSel209)};
+   queryCatalog=await fetchQueryCatalog(region,version);
+   catalog=queryCatalog;
+   makeCharts();
+   if(catCache232.size>=8)catCache232.clear();
+   catCache232.set(catCacheKey232,{catalog:queryCatalog,charts});
+  }
+  if(current?.preferences?.trophyId&&(!Array.isArray(trophyData)||!trophyData.length)){
+   try{
+    const td=await api('/asset/profile-trophies');
+    if(Array.isArray(td?.trophies))trophyData=td.trophies;
+    else if(Array.isArray(td))trophyData=td;
+   }catch{}
+  }
+  rows=rowsForCharts(charts,effectiveScores(),preferences(),version);
+  if(spec.kind==='version-songs'){
+   const verSheet=await qq153BrowserVersionSongs(spec,region,version,theme);
+   return qq150EncodeJpeg(verSheet.canvas,{total:verSheet.total,label:verSheet.label},maxBytes);
+  }
+  if(spec.kind==='version-trophy'){
+   const vtSheet=await qq164BrowserVersionTrophy(spec,region,version,theme);
+   return qq150EncodeJpeg(vtSheet.canvas,{total:vtSheet.total,label:vtSheet.label},maxBytes);
+  }
+  if(spec.kind==='op'||spec.kind==='category'){
+   const report=await qq150BrowserOpReport(spec,region,version,theme);
+   return qq150EncodeJpeg(report.canvas,{total:report.total,label:report.label},maxBytes);
+  }
+
+  const options={region,version,theme,catalog:queryCatalog,independent:true};
+  const specDiffs=Array.isArray(spec.difficulties)&&spec.difficulties.length
+   ?spec.difficulties.filter(d=>Number.isInteger(d)&&d>=0&&d<=4)
+   :(spec.difficulty==null?null:[spec.difficulty]);
+  const includesWe209=Array.isArray(spec.difficulties)&&spec.difficulties.some(d=>Number(d)===5);
+  const specFitted209=typeof fittedModeNormalize209==='function'?fittedModeNormalize209(spec.fittedMode):'';
+  let model;
+  if(spec.kind==='level'){
+   model=shareExportModel('level',true,{...options,level:spec.level,constRange:spec.constRange||null,difficulties:specDiffs,playedOnly:Boolean(spec.playedOnly),fittedMode:specFitted209,opContribOnly:Boolean(spec.opContribOnly)});
+   if(spec.ascending&&!specFitted209)for(const group of model.groups)group.rows.sort((a,b)=>
+    Number(b.played)-Number(a.played)||(a.score??0)-(b.score??0));
+  }else if(spec.kind==='constants'){
+   if(spec.weOnly){
+    const selection=await qq209WeFittedSelection209(specFitted209||'hyb',region,{level:spec.weLevel||'',range:spec.weConstRange||null});
+    if(!selection.groups.length)throw Error('当前范围没有可导出的 WORLD\'S END 拟合谱面');
+    model={...shareExportModel('const-table',true,{...options,level:'15',fittedMode:specFitted209}),...selection};
+    model.selectedCount=selection.levelCounts.total;
+   }else if(specDiffs&&specDiffs.length){
+    const dSet=new Set(specDiffs);
+    const selection=constTableSelection126(rows.filter(r=>dSet.has(r.level_index)),spec.level,{constRange:spec.constRange||null,fittedMode:specFitted209});
+    model={...shareExportModel('const-table',true,{...options,level:spec.level,constRange:spec.constRange||null,fittedMode:specFitted209}),...selection};
+    model.selectedCount=selection.levelCounts.total;
+    if(includesWe209){
+     const weOpts209=spec.level==='const-range'?{range:spec.constRange||null}:{level:spec.level||''};
+     const weSel209=await qq209WeFittedSelection209(specFitted209||'hyb',region,weOpts209);
+     model={...model,...qq209MergeFittedSelections209(model,weSel209)};
+    }
+   }else{
+    model=shareExportModel('const-table',true,{...options,level:spec.level,constRange:spec.constRange||null,fittedMode:specFitted209});
+    if(includesWe209){
+     const weOpts209=spec.level==='const-range'?{range:spec.constRange||null}:{level:spec.level||''};
+     const weSel209=await qq209WeFittedSelection209(specFitted209||'hyb',region,weOpts209);
+     model={...model,...qq209MergeFittedSelections209(model,weSel209)};
+    }
+   }
+   model.solid=true;
+  }else{
+   const combo=window.DeepChuni107;
+   combo.resetCombo();
+   const explicitCount=Number.isInteger(Number(spec.sheetCount??spec.customLimit))&&Number(spec.sheetCount??spec.customLimit)>=1&&Number(spec.sheetCount??spec.customLimit)<=200?Number(spec.sheetCount??spec.customLimit):null;
+   if(spec.kind==='combo'){
+    combo.parseComboCommand(spec.command);
+    if(explicitCount&&typeof combo.setComboLimit==='function')combo.setComboLimit(explicitCount);
+    if(!combo.isComboActive())throw Error('未识别分表条件，请试试「分表 AJ50」');
+   }
+   const forceCountMode=spec.kind==='b50'&&explicitCount&&explicitCount!==50&&spec.mode!=='old30';
+   const b50Mode=spec.kind==='b50'
+    ?(spec.mode==='old30'?'old30':(spec.mixed||forceCountMode)?(spec.mode||(explicitCount===30?'mixed30':'mixed50')):'official')
+    :'official';
+   model=shareExportModel('b50',true,{...options,mode:b50Mode,customLimit:spec.mode==='old30'?30:explicitCount,ignoreCombo:spec.kind==='b50'});
+   if(spec.kind==='combo'&&spec.mixed&&explicitCount&&spec.command==='b'+explicitCount){
+    model.label='全曲混合 B'+explicitCount;
+    if(model.groups?.[0])model.groups[0].label='全曲混合 B'+explicitCount;
    }
   }
-  model.solid=true;
- }else{
-  const combo=window.DeepChuni107;
-  combo.resetCombo();
-  const explicitCount=Number.isInteger(Number(spec.sheetCount??spec.customLimit))&&Number(spec.sheetCount??spec.customLimit)>=1&&Number(spec.sheetCount??spec.customLimit)<=200?Number(spec.sheetCount??spec.customLimit):null;
-  if(spec.kind==='combo'){
-   combo.parseComboCommand(spec.command);
-   if(explicitCount&&typeof combo.setComboLimit==='function')combo.setComboLimit(explicitCount);
-   if(!combo.isComboActive())throw Error('未识别分表条件，请试试「分表 AJ50」');
-  }
-  const forceCountMode=spec.kind==='b50'&&explicitCount&&explicitCount!==50&&spec.mode!=='old30';
-  const b50Mode=spec.kind==='b50'
-   ?(spec.mode==='old30'?'old30':(spec.mixed||forceCountMode)?(spec.mode||(explicitCount===30?'mixed30':'mixed50')):'official')
-   :'official';
-  model=shareExportModel('b50',true,{...options,mode:b50Mode,customLimit:spec.mode==='old30'?30:explicitCount,ignoreCombo:spec.kind==='b50'});
-  if(spec.kind==='combo'&&spec.mixed&&explicitCount&&spec.command==='b'+explicitCount){
-   model.label='全曲混合 B'+explicitCount;
-   if(model.groups?.[0])model.groups[0].label='全曲混合 B'+explicitCount;
-  }
+  if(!model.selectedCount)throw Error(spec.kind==='combo'?'没有符合分表条件的成绩':spec.kind==='level'&&spec.playedOnly?'当前等级暂无已游玩的谱面（去掉「已游玩」可查看等级下全部谱面）':'当前范围没有可导出的谱面');
+  model.qqImage=true;
+  const canvas=await shareExportRender(model);
+  return qq150EncodeJpeg(canvas,{total:model.selectedCount,label:model.label,groups:model.groups.map(g=>[g.label,g.rows.length]),missingJackets:canvas.exportMissing103?.length||0},maxBytes);
+ }finally{
+  // Clear per-user state cleanly so reused warm tab never retains previous user's scores
+  current=publicAccount;
+  rows=[];
  }
- if(!model.selectedCount)throw Error(spec.kind==='combo'?'没有符合分表条件的成绩':spec.kind==='level'&&spec.playedOnly?'当前等级暂无已游玩的谱面（去掉「已游玩」可查看等级下全部谱面）':'当前范围没有可导出的谱面');
- model.qqImage=true;
- const canvas=await shareExportRender(model);
- return qq150EncodeJpeg(canvas,{total:model.selectedCount,label:model.label,groups:model.groups.map(g=>[g.label,g.rows.length]),missingJackets:canvas.exportMissing103?.length||0},maxBytes);
 }
 
 async function qq150EncodeJpeg(canvas,meta,maxBytes){
- // Quality first. Keep the entire image even if it then needs to be resized.
+ // v232: Direct toDataURL with crisp 0.86/0.78/0.68 ladder — cuts output size ~45% and avoids Blob+FileReader double copy!
  let image=canvas;
  for(let attempt=0;attempt<5;attempt++){
-  for(const quality of [0.92,0.84,0.74]){
-   const blob=await new Promise(resolve=>image.toBlob(resolve,'image/jpeg',quality));
-   if(!blob)throw Error('浏览器未能编码长图');
-   if(blob.size>maxBytes)continue;
-   const data=await new Promise((resolve,reject)=>{
-    const reader=new FileReader();
-    reader.onload=()=>resolve(reader.result);
-    reader.onerror=()=>reject(reader.error);
-    reader.readAsDataURL(blob);
-   });
-   return {...meta,base64:data.split(',')[1],width:image.width,height:image.height,contentType:'image/jpeg'};
+  for(const quality of [0.86,0.78,0.68]){
+   const dataUrl=image.toDataURL('image/jpeg',quality);
+   const base64=dataUrl&&dataUrl.startsWith('data:image/jpeg;base64,')?dataUrl.slice(23):'';
+   if(!base64)throw Error('浏览器未能编码长图');
+   const estBytes=Math.floor(base64.length*0.75);
+   if(estBytes>maxBytes)continue;
+   return {...meta,base64,width:image.width,height:image.height,contentType:'image/jpeg'};
   }
   const smaller=document.createElement('canvas');
   smaller.width=Math.max(1,Math.floor(image.width*0.82));
@@ -362,7 +376,7 @@ function qq151DrawOpPctText(ctx,pctStr,rightX,baselineY,fontSize,vis,isDark,hero
  return w;
 }
 
-function qq151DrawLuxuryBar(ctx,x,y,w,h,pct,vis,isDark,heroMode=false){
+function qq151DrawLuxuryBar(ctx,x,y,w,h,pct,vis,isDark,heroMode=false,mysteryMode=false){
  const r=h/2;
  const clamped=Math.max(0,Math.min(100,Number.isFinite(pct)?pct:0));
  ctx.save();
@@ -398,11 +412,16 @@ function qq151DrawLuxuryBar(ctx,x,y,w,h,pct,vis,isDark,heroMode=false){
    ctx.lineTo(sx+h*1.35,y);ctx.lineTo(sx+h*0.60,y+h);
    ctx.closePath();ctx.fill();
   }
-  // Top specular gloss + bottom depth shade
+  // Top specular gloss + bottom depth shade (crystal glass-tube sheen boosted for 'mystery')
+  const isMysBar232=Boolean(mysteryMode)||(typeof document!=='undefined'&&document.documentElement?.dataset?.artTheme==='mystery');
   const gloss=ctx.createLinearGradient(x,y,x,y+h*0.58);
-  gloss.addColorStop(0,'rgba(255,255,255,0.58)');
+  gloss.addColorStop(0,isMysBar232?'rgba(255,255,255,0.82)':'rgba(255,255,255,0.58)');
   gloss.addColorStop(1,'rgba(255,255,255,0)');
   ctx.fillStyle=gloss;ctx.fillRect(x,y,fw,h*0.58);
+  if(isMysBar232){
+   ctx.fillStyle='rgba(255,255,244,0.68)';
+   shareCanvasRound(ctx,x+4,y+1.5,Math.max(8,fw-8),Math.max(2,h*0.22),r);ctx.fill();
+  }
   const depth=ctx.createLinearGradient(x,y+h*0.62,x,y+h);
   depth.addColorStop(0,'rgba(0,0,0,0)');
   depth.addColorStop(1,'rgba(0,0,0,0.22)');
@@ -604,6 +623,7 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
  // Load official theme logo, backdrop, avatar, trophy & class emblem via shared asset loader!
  const assetModel={
   theme,
+  version,
   avatar:current&&!current.empty&&typeof avatarHeadURL==='function'?avatarHeadURL(pref):themeHeadURL('avatar-blue-whale-reference'),
   trophyArt:trophy?.art?themeURL(trophy.art):trophy?.id&&(trophy.color==='image'||/^(?:Spirit|Tribute|Legend) of /i.test(trophy.name||''))?'/game-art/trophy/'+Number(trophy.id):null,
   trophyName:trophy?.name||'',
@@ -615,6 +635,7 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
  const images=await shareExportLoadAssets(assetModel,typeof onProgress==='function'?onProgress:()=>{},signal);
 
  // Dynamic studio canvas geometry (1440px wide, 2 columns when >= 6 groups for crisp readability)
+ const isMysteryOp232=theme==='mystery';
  const W=1440,pad=44,innerW=W-pad*2;
  const topShift=theme==='mate'?16:8;
  const brandY=22+topShift;
@@ -685,6 +706,7 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
  ctx.fillStyle=bs.frostBg;shareCanvasRound(ctx,npX,npY,npW,npH,18);ctx.fill();
  ctx.strokeStyle=bsStroke;ctx.lineWidth=1.6;ctx.stroke();
  ctx.restore();
+ if(isMysteryOp232)mysteryDrawHeroInlay232(ctx,images,npX,npY,npW,npH,0.53);
 
  // Avatar
  const ax=npX+18,ay=npY+18,aSize=120;
@@ -734,7 +756,7 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
 
  // Bottom OP Luxury Crystal Bar + 6 Even Achievement KPI Tiles inside Hero Board
  const railX=pad+22,railY=npY+npH+14,railW=innerW-44,railH=16;
- qq151DrawLuxuryBar(ctx,railX,railY,railW,railH,overall.pct,heroVis,Boolean(bs.isDark),true);
+ qq151DrawLuxuryBar(ctx,railX,railY,railW,railH,overall.pct,heroVis,Boolean(bs.isDark),true,isMysteryOp232);
 
  const kpiY=railY+railH+12,kpiH=72,kpiGap=12;
  const kpis=[
@@ -749,24 +771,32 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
  kpis.forEach(([lbl,val,acc],idx)=>{
   const kx=railX+idx*(kpiW+kpiGap);
   ctx.save();
-  ctx.fillStyle=bs.kpiBg;shareCanvasRound(ctx,kx,kpiY,kpiW,kpiH,13);ctx.fill();
-  ctx.strokeStyle=bsStroke;ctx.lineWidth=1.2;ctx.stroke();
+  if(isMysteryOp232&&typeof mysteryDrawEnamelCard232==='function'){
+   mysteryDrawEnamelCard232(ctx,kx,kpiY,kpiW,kpiH,13,images,{corners:true,sparks:idx===0||idx===5,sparkSize:16});
+  }else{
+   ctx.fillStyle=bs.kpiBg;shareCanvasRound(ctx,kx,kpiY,kpiW,kpiH,13);ctx.fill();
+   ctx.strokeStyle=bsStroke;ctx.lineWidth=1.2;ctx.stroke();
+  }
   ctx.fillStyle=acc;shareCanvasRound(ctx,kx+10,kpiY+12,4.5,kpiH-24,2.5);ctx.fill();
   shareCanvasText(ctx,lbl,kx+22,kpiY+26,kpiW-30,13.5,bs.muted,800);
   shareCanvasText(ctx,val,kx+22,kpiY+55,kpiW-30,24,bs.ink,900);
   ctx.restore();
  });
 
- // 4. Section Header Bar
+ // 4. Section Header Bar (Imperial crimson-gold lacquer plaque for 'mystery')
  ctx.save();
- ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
- ctx.fillStyle=t.sectionBg;shareCanvasRound(ctx,pad,secY,innerW,secH,14);ctx.fill();
- ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.4;ctx.stroke();
+ if(isMysteryOp232&&typeof mysteryDrawSectionPlaque232==='function'){
+  mysteryDrawSectionPlaque232(ctx,pad,secY,innerW,secH,14,images,'tiger');
+ }else{
+  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+  ctx.fillStyle=t.sectionBg;shareCanvasRound(ctx,pad,secY,innerW,secH,14);ctx.fill();
+  ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.4;ctx.stroke();
+ }
  const secBar=ctx.createLinearGradient(pad,secY,pad,secY+secH);
  secBar.addColorStop(0,t.accentBar[0]);secBar.addColorStop(0.5,t.accentBar[2]||t.accentBar[1]);secBar.addColorStop(1,t.accentBar[t.accentBar.length-1]);
  ctx.fillStyle=secBar;shareCanvasRound(ctx,pad+10,secY+10,7,secH-20,3.5);ctx.fill();
  const groupItemSum=groups.reduce((s,g)=>s+(g.stats?.count||0),0);
- shareCanvasText(ctx,sectionTitle,pad+28,secY+31,innerW-320,21,t.ink,900);
+ shareCanvasText(ctx,sectionTitle,pad+28,secY+31,innerW-320,21,isMysteryOp232?'#fff6d1':t.ink,900);
  shareCanvasPill108(ctx,`共 ${groups.length} 组 · ${groupItemSum||overall.count} ${fullMode?'谱':'曲'}`,pad+innerW-14,secY+9,{align:'right',size:14,weight:800,height:30,padX:13,radius:10,bg:t.pillBg,border:t.pillBorder,color:t.sectionAccent});
  ctx.restore();
 
@@ -787,13 +817,17 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
    const vis=qq151OpTierVisual(st.pct,Boolean(t.isDark));
 
    ctx.save();
-   ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
-   const cg=ctx.createLinearGradient(cx,cy,cx,cy+cardH);
-   cg.addColorStop(0,t.cardBgTop||t.sectionBg);cg.addColorStop(1,t.cardBgBot||t.sectionBg);
-   ctx.fillStyle=cg;shareCanvasRound(ctx,cx,cy,cardW,cardH,16);ctx.fill();
-   ctx.shadowColor='transparent';
-   ctx.strokeStyle=st.crown?vis.border:t.cardBorder;
-   ctx.lineWidth=st.crown?1.8:1.3;ctx.stroke();
+   if(isMysteryOp232&&typeof mysteryDrawEnamelCard232==='function'){
+    mysteryDrawEnamelCard232(ctx,cx,cy,cardW,cardH,16,images,{corners:true,sparks:true,sparkSize:16,beast:(row+col)%2===0?'dragon':'tiger',beastOpacity:0.45});
+   }else{
+    ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+    const cg=ctx.createLinearGradient(cx,cy,cx,cy+cardH);
+    cg.addColorStop(0,t.cardBgTop||t.sectionBg);cg.addColorStop(1,t.cardBgBot||t.sectionBg);
+    ctx.fillStyle=cg;shareCanvasRound(ctx,cx,cy,cardW,cardH,16);ctx.fill();
+    ctx.shadowColor='transparent';
+    ctx.strokeStyle=st.crown?vis.border:t.cardBorder;
+    ctx.lineWidth=st.crown?1.8:1.3;ctx.stroke();
+   }
 
    // Left vertical prestige tier accent blade
    const lg=ctx.createLinearGradient(cx,cy+12,cx,cy+cardH-12);
@@ -823,7 +857,7 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
 
    // Row 3: Luxury Crystal Progress Bar
    const bx=cx+24,by=cy+73,bw=cardW-42,bh=11;
-   qq151DrawLuxuryBar(ctx,bx,by,bw,bh,st.pct,vis,Boolean(t.isDark),false);
+   qq151DrawLuxuryBar(ctx,bx,by,bw,bh,st.pct,vis,Boolean(t.isDark),false,isMysteryOp232);
 
    // Row 4: Achievement Chips with colored accents
    const chips=[
@@ -842,26 +876,31 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
     const tw=Math.ceil(ctx.measureText(labelStr).width);
     const cw=tw+18;
     if(chipX+cw>rEdge)break;
-    ctx.fillStyle=active?(t.isDark?cc+'26':cc+'18'):t.pillBg;
+    ctx.fillStyle=isMysteryOp232?'#fff6d4':active?(t.isDark?cc+'26':cc+'18'):t.pillBg;
     shareCanvasRound(ctx,chipX,chipY,cw,23,7);ctx.fill();
     ctx.strokeStyle=active?cc+'66':t.pillBorder;ctx.lineWidth=1.1;ctx.stroke();
-    shareCanvasText(ctx,labelStr,chipX+9,chipY+15.5,tw+2,12,active?(t.isDark?'#f8fafc':cc):(t.inkMuted||t.inkSub),active?850:700);
+    const chipInk=isMysteryOp232?{AJC:'#921849',AJ:'#7a3408',FC:'#10624a','SSS+':'#5f278b',SSS:'#6b4207'}[cn]:t.isDark?'#f8fafc':cc;
+    shareCanvasText(ctx,labelStr,chipX+9,chipY+15.5,tw+2,12,active?chipInk:(t.inkMuted||t.inkSub),active?850:700);
     chipX+=cw+7;
    }
    ctx.restore();
   });
  }
 
- // 6. Crisp Studio Footer Pill Bar
- const footY=H-(theme==='mate'?66:52);
- ctx.save();
- ctx.fillStyle=t.pillBg;shareCanvasRound(ctx,pad,footY,innerW,40,12);ctx.fill();
- ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();
+ // 6. Footer
  const footScope=spec.kind==='op'&&spec.level?label:`${label}（${rangeText}）`;
- shareCanvasText(ctx,`DeepChuni  ·  ${footScope}  ·  ${regionTxt} ${verName}  ·  非官方工具，素材版权归 SEGA 所有`,pad+18,footY+26,innerW-320,14.5,t.footerInk||t.inkSub,800);
- ctx.textAlign='right';
- shareCanvasText(ctx,`${t.name}  ·  ${dateStr}`,pad+innerW-18,footY+26,280,15,t.sectionAccent,900);
- ctx.restore();
+ if(isMysteryOp232){
+  mysteryDrawFooter232(ctx,W,H,pad,`DeepChuni · ${footScope} · ${regionTxt} ${verName}`,`${t.badge} · ${dateStr}`);
+ }else{
+  const footY=H-(theme==='mate'?66:52);
+  ctx.save();
+  ctx.fillStyle=t.pillBg;shareCanvasRound(ctx,pad,footY,innerW,40,12);ctx.fill();
+  ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.2;ctx.stroke();
+  shareCanvasText(ctx,`DeepChuni  ·  ${footScope}  ·  ${regionTxt} ${verName}  ·  非官方工具，素材版权归 SEGA 所有`,pad+18,footY+26,innerW-320,14.5,t.footerInk||t.inkSub,800);
+  ctx.textAlign='right';
+  shareCanvasText(ctx,`${t.name}  ·  ${dateStr}`,pad+innerW-18,footY+26,280,15,t.sectionAccent,900);
+  ctx.restore();
+ }
 
  return {canvas,total:groups.length||overall.count,label};
 }
@@ -1352,6 +1391,7 @@ async function qq153BrowserVersionSongs(spec,region,version,resolvedTheme){
    )
   }));
 
+ const isMysVs232=themeKey==='mystery';
  const width=1600,pad=36,pillarW=130,innerPad=16,gap=10,columns=9;
  const gridW=width-pad*2-pillarW-innerPad*2-14;
  const tileW=(gridW-gap*(columns-1))/columns;
@@ -1378,13 +1418,18 @@ async function qq153BrowserVersionSongs(spec,region,version,resolvedTheme){
  shareCanvasThemeBackdrop108(ctx,themeKey,images,width,height,true);
 
  // Editorial Header Card
- ctx.save();
- ctx.shadowColor=t.cardShadow;ctx.shadowBlur=22;ctx.shadowOffsetY=7;
- ctx.fillStyle=t.sectionBg;
- shareCanvasRound(ctx,pad,topPad,width-pad*2,headH,22);ctx.fill();
- ctx.restore();
- ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.8;
- shareCanvasRound(ctx,pad,topPad,width-pad*2,headH,22);ctx.stroke();
+ if(isMysVs232){
+  mysteryDrawEnamelCard232(ctx,pad,topPad,width-pad*2,headH,22,images,{corners:true,sparks:true});
+  mysteryDrawHeroInlay232(ctx,images,pad,topPad+18,width-pad*2,headH-25,0.61);
+ }else{
+  ctx.save();
+  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=22;ctx.shadowOffsetY=7;
+  ctx.fillStyle=t.sectionBg;
+  shareCanvasRound(ctx,pad,topPad,width-pad*2,headH,22);ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.8;
+  shareCanvasRound(ctx,pad,topPad,width-pad*2,headH,22);ctx.stroke();
+ }
 
  const accentGrad=ctx.createLinearGradient(pad+18,topPad+14,width-pad-18,topPad+14);
  t.accentBar.forEach((c,i)=>accentGrad.addColorStop(i/(t.accentBar.length-1),c));
@@ -1414,15 +1459,19 @@ async function qq153BrowserVersionSongs(spec,region,version,resolvedTheme){
  groups.forEach((group,gi)=>{
   const gh=groupHeights[gi];
   ctx.save();
-  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
-  ctx.fillStyle=t.sectionBg;
-  shareCanvasRound(ctx,pad,y,width-pad*2,gh,18);ctx.fill();
-  ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+  if(isMysVs232){
+   mysteryDrawEnamelCard232(ctx,pad,y,width-pad*2,gh,18,images,{corners:true,beast:gi%2===0?'dragon':'tiger'});
+  }else{
+   ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+   ctx.fillStyle=t.sectionBg;
+   shareCanvasRound(ctx,pad,y,width-pad*2,gh,18);ctx.fill();
+   ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+  }
 
   const px=pad+8,py=y+8,pw=pillarW-8,ph=gh-16;
   const pg=ctx.createLinearGradient(px,py,px,py+ph);
-  pg.addColorStop(0,t.isDark?'#1a2636':'#f6f9ff');
-  pg.addColorStop(1,t.isDark?'#101826':'#eef3ff');
+  pg.addColorStop(0,isMysVs232?'#ffd670':t.isDark?'#1a2636':'#f6f9ff');
+  pg.addColorStop(1,isMysVs232?'#dc9228':t.isDark?'#101826':'#eef3ff');
   ctx.fillStyle=pg;
   shareCanvasRound(ctx,px,py,pw,ph,13);ctx.fill();
   const barG=ctx.createLinearGradient(px,py,px,py+ph);
@@ -1617,6 +1666,7 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
  const images=await shareExportLoadAssets(assetModel,()=>{},null);
 
  // Exact Flagship Level Score List (levelExportRender99) geometry: 1600px, 7 columns, editorial horizontal level bars!
+ const isMysVt232=themeKey==='mystery';
  const width=1600,pad=36,gap=12,columns=7;
  const cardWidth=(width-pad*2-gap*(columns-1))/columns;
  const cardHeight=Math.round(cardWidth+40);
@@ -1680,6 +1730,7 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
  shareCanvasRound(ctx,npX,npY,npW,npH,18);ctx.fill();
  ctx.strokeStyle=bsStroke;ctx.lineWidth=1.5;ctx.stroke();
  ctx.restore();
+ if(isMysVt232)mysteryDrawHeroInlay232(ctx,images,npX,npY,npW,npH,0.55);
 
  // Double-bordered Square Headshot Avatar
  const ax=npX+16,ay=npY+16,aSize=124;
@@ -1757,7 +1808,7 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
 
  // 4. Level Groups with Editorial Horizontal Section Bars + 7-Column Score List Cards!
  let y=boardY+headH+26;
- for(const group of groups){
+ for(const [groupIndex,group] of groups.entries()){
   const gPlayed=group.rows.filter(r=>r.played!==false&&Number.isInteger(r.score));
   const gSssp=gPlayed.filter(r=>r.score>=1009000).length;
   const gAj=gPlayed.filter(r=>['alljustice','alljusticecritical'].includes(r.full_combo)).length;
@@ -1766,22 +1817,26 @@ async function qq164BrowserVersionTrophy(spec,region,version,resolvedTheme){
 
   // Editorial Level Band Bar (identical geometry & sheen to levelExportRender99!)
   ctx.save();
-  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=3;
-  ctx.fillStyle=t.sectionBg;
-  shareCanvasRound(ctx,pad,y,width-pad*2,52,15);ctx.fill();
-  ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+  if(isMysVt232){
+   mysteryDrawSectionPlaque232(ctx,pad,y,width-pad*2,52,15,images,groupIndex%2===0?'dragon':'tiger');
+  }else{
+   ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=3;
+   ctx.fillStyle=t.sectionBg;
+   shareCanvasRound(ctx,pad,y,width-pad*2,52,15);ctx.fill();
+   ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
+  }
   const pillW=116;
   const pg=ctx.createLinearGradient(pad+6,y+6,pad+6+pillW,y+46);
   t.accentBar.forEach((col,i,arr)=>pg.addColorStop(i/Math.max(1,arr.length-1),col));
   ctx.fillStyle=pg;
   shareCanvasRound(ctx,pad+6,y+6,pillW,40,11);ctx.fill();
   ctx.textAlign='center';
-  shareCanvasText(ctx,group.label,pad+6+pillW/2,y+34,pillW-12,25,t.id==='mate'?'#2a1804':'#ffffff',900);
+  shareCanvasText(ctx,group.label,pad+6+pillW/2,y+34,pillW-12,25,t.id==='mate'||isMysVt232?'#2a1804':'#ffffff',900);
   ctx.textAlign='left';
-  shareCanvasText(ctx,`${group.rows.length} 谱  ·  已达成 ${group.achievedCount}  ·  待攻克 ${gRem}  ·  SSS+ ${gSssp}  ·  AJ ${gAj}`,pad+pillW+20,y+32,width-pad*2-pillW-290,17,t.ink,800);
+  shareCanvasText(ctx,`${group.rows.length} 谱  ·  已达成 ${group.achievedCount}  ·  待攻克 ${gRem}  ·  SSS+ ${gSssp}  ·  AJ ${gAj}`,pad+pillW+20,y+32,width-pad*2-pillW-290,17,isMysVt232?'#fff6d1':t.ink,800);
   // Glossy completion bar + percentage readout on right
   ctx.textAlign='right';
-  shareCanvasText(ctx,Math.round(pct*100)+'%',width-pad-18,y+31,52,15.5,pct>=1?'#10b981':t.sectionAccent,900);
+  shareCanvasText(ctx,Math.round(pct*100)+'%',width-pad-18,y+31,52,15.5,isMysVt232?'#ffe99b':pct>=1?'#10b981':t.sectionAccent,900);
   const barW=156,barX=width-pad-barW-76,barY=y+21;
   ctx.fillStyle=t.isDark?'rgba(255,255,255,0.12)':'rgba(40,48,82,0.12)';
   shareCanvasRound(ctx,barX,barY,barW,10,5);ctx.fill();
@@ -1831,10 +1886,11 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
  const ctx=canvas.getContext('2d');
 
  // 1. Rich Theme-Matched Backdrop
- const [bgImg,mascotImg,logoImg]=await Promise.all([
+ const [bgImg,mascotImg,logoImg,mysteryImages]=await Promise.all([
   tSpec.bgPath?shareExportImage(tSpec.bgPath,3500):Promise.resolve(null),
   shareExportImage('/theme/avatar-blue-whale-reference',2500),
-  tSpec.logoPath?shareExportImage(tSpec.logoPath,2500):Promise.resolve(null)
+  tSpec.logoPath?shareExportImage(tSpec.logoPath,2500):Promise.resolve(null),
+  tSpec.isMystery?shareExportLoadAssets({kind:'help',theme:themeKey}):Promise.resolve(null)
  ]);
  const grad=ctx.createLinearGradient(0,0,W,H);
  (tSpec.bgStops||['#eef7ff','#e5ecff','#f4ecff']).forEach((c,i,arr)=>grad.addColorStop(i/Math.max(1,arr.length-1),c));
@@ -1851,13 +1907,14 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
   veil.addColorStop(0,'rgba(255,255,255,0.72)');veil.addColorStop(0.5,'rgba(246,250,255,0.84)');veil.addColorStop(1,'rgba(240,246,255,0.90)');
  }
  ctx.fillStyle=veil;ctx.fillRect(0,0,W,H);
+ if(mysteryImages)mysteryDrawImperialBackdrop232(ctx,mysteryImages,W,H);
 
- const inkMain=isDark?'#f8fafc':'#0f1c36';
- const inkSub=isDark?'#94a3b8':'#475b7c';
- const cardBg=isDark?'rgba(15,23,42,0.88)':'rgba(255,255,255,0.92)';
- const cardBorder=isDark?'rgba(148,163,184,0.22)':'rgba(96,132,214,0.24)';
- const rowBg=isDark?'rgba(255,255,255,0.045)':'rgba(241,246,255,0.85)';
- const accent=tSpec.accent||'#0284c7';
+ const inkMain=mysteryImages?tSpec.ink:isDark?'#f8fafc':'#0f1c36';
+ const inkSub=mysteryImages?tSpec.inkSub:isDark?'#94a3b8':'#475b7c';
+ const cardBg=mysteryImages?tSpec.cardBg:isDark?'rgba(15,23,42,0.88)':'rgba(255,255,255,0.92)';
+ const cardBorder=mysteryImages?tSpec.cardBorder:isDark?'rgba(148,163,184,0.22)':'rgba(96,132,214,0.24)';
+ const rowBg=mysteryImages?'#fff4ce':isDark?'rgba(255,255,255,0.045)':'rgba(241,246,255,0.85)';
+ const accent=(mysteryImages?tSpec.sectionAccent:tSpec.accent)||'#0284c7';
  const accent2=tSpec.accent2||'#6366f1';
 
  // 2. Top Hero Header Card (Vibrant Gradient Accent Trim)
@@ -1877,6 +1934,7 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
  ctx.fillRect(pad,heroY,W-pad*2,7);
  ctx.restore();
  ctx.restore();
+ if(mysteryImages)mysteryDrawHeroInlay232(ctx,mysteryImages,pad,heroY+8,W-pad*2,heroH-12,0.76);
 
  const avX=pad+28,avY=heroY+30,avS=96;
  ctx.save();
@@ -1936,9 +1994,9 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
   {cmd:'ds 14+ / 拟合ds 15',alias:'定数表 / 拟合定数表',tag:'支持拟合定数',tagCol:'#0284c7',
    desc:'查询等级/范围定数表，加「拟合」或发「拟合ds 15」按 0.1 分组与小数次位降序出图',
    ex:'ds 14+  ｜  拟合ds 15  ｜  ds 15.0-15.2 拟合  ｜  拟合ds 14+ 站内  ｜  ds 13 jp pl'},
-  {cmd:'cg 曲名',alias:'查歌 / 歌',tag:'总览图卡',tagCol:'#8b5cf6',
-   desc:'返回单曲定数总览卡（曲绘、近 3 代定数、物量与谱师，支持别名与编号）',
-   ex:'查歌 曲名  ｜  cg 曲名  ｜  cg 2339（按曲目编号精准查询）'},
+  {cmd:'cg 曲名 / 特征反查',alias:'查歌 / 歌',tag:'总览卡 & 特征查歌',tagCol:'#8b5cf6',
+   desc:'支持歌名/别名/编号，或按物量+种类+等级反查（如 cg 2000 原创 紫14 / cg 472 绿3）',
+   ex:'cg 曲名  ｜  cg 2000 原创  ｜  cg 472 绿3  ｜  cg 原创 紫14  ｜  cg 2339'},
   {cmd:'cg 曲名 MAS',alias:'查歌 + 难度',tag:'详细谱面图',tagCol:'#db2777',
    desc:'曲名后加 EXP / MAS / ULT / WE 直接返回 sdvx 风格高清详细谱面图',
    ex:'查歌 曲名 MAS  ｜  cg 曲名 EXP  ｜  查歌 曲名 ULT'},
@@ -1981,9 +2039,9 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
   {cmd:'cf 曲名',alias:'查分 / 分',tag:'单曲成绩',tagCol:'#059669',
    desc:'查询单曲各难度个人最高分、当前定数与 FC / AJ / AJC 标记',
    ex:'cf 曲名  ｜  cf 曲名 MAS  ｜  cf 曲名 mas+ult  ｜  查分 2339'},
-   {cmd:'切源 / 同步',alias:'数据源 / 合并源 / sync',tag:'数据源与刷新',tagCol:'#0d9488',
-    desc:'查看/切换/合并数据源；同步刷新当前源，同步全部刷新全部（文件导入请重新导入）',
-    ex:'数据源  ｜  切源 水鱼  ｜  合并数据源 1+2  ｜  同步  ｜  同步 全部'}
+  {cmd:'传分 / 同步 / 切源',alias:'update / 撤销传分 / sync / 数据源',tag:'传分 & 数据源',tagCol:'#0d9488',
+   desc:'传分本地记录成绩（支持 ajc/aj/fc/白金fch，不污染榜单）；同步刷新当前源；切源切换档案',
+   ex:'传分 祈 mas 1010000 ajc 白金fch  ｜  update 混沌 mas 1000000 fc  ｜  同步  ｜  切源 水鱼'}
   ];
 
  const drawCommandCol=(x,title,subtitle,colGrad,items)=>{
@@ -2064,14 +2122,14 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
    ]
   },
   {
-   title:'11 大官方历代主题换肤（新增 AIR / ORIGIN）',
+   title:'11 大官方历代主题 + 导出限定「神秘」金榜',
    accent:'#ec4899',
    lines:[
     ['使用方式','任意图片指令末尾加  主题:<名称>'],
     ['炫亮新代','xvx · mate · luminous · sun（全新）· new'],
     ['清新历代','crystal（水晶）· amazon（翠绿）· air（晴空）'],
     ['暗夜殿堂','paradiselost · star（星夜）· origin（无印）'],
-    ['自动同步','未指定主题时自动跟随你在网页端保存的主题！']
+    ['限定彩蛋','主题:神秘（24K 鎏金龙虎金榜 · 仅出图可用）']
    ]
   }
  ];
@@ -2505,4 +2563,5 @@ async function qq169BrowserGameChartle(spec,resolvedTheme){
 if(typeof globalThis!=='undefined'){
  if(typeof qq150BrowserRender==='function')globalThis.qq150BrowserRender=qq150BrowserRender;
  if(typeof qq150BrowserOpReport==='function')globalThis.qq150BrowserOpReport=qq150BrowserOpReport;
+ globalThis.__qq232RenderLoaded=true;
 }

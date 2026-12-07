@@ -1,0 +1,13 @@
+{
+  "version": "v233",
+  "workerVersionId": "a9155637-cce0-4ce5-91f9-d7719f5784ec",
+  "rollbackVersionId": "7b0a9048-1055-4a4d-976a-af01d9f9f16c",
+  "appRevision": "4660c65052d27591",
+  "verifiedAsset": "/theme/art-mystery-duel",
+  "assetSha256": "9d57abe05cad21a8255aa3453dfcfa8568949886a8cfc5d3f6d0a431298ebcee",
+  "checkOrigins": ["https://deepchuni.xyz", "https://deepchuni.qimusi.workers.dev"],
+  "webAppAndAsset": "PASS",
+  "qqRenderShell": "FAIL_EMPTY_RESPONSE",
+  "fixedIn": "v234",
+  "databaseMigration": "none"
+}

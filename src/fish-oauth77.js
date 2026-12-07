@@ -99,10 +99,14 @@ async function fishOAuthSync(sourceId,user,env,ctx=null,cnNow=Date.now()){
   await applySyncedAvatarPreference(sourceId,user,payload,env);
   const unlockRes180=typeof applyAutoUnlockLocksAfterSync180==='function'?await applyAutoUnlockLocksAfterSync180(sourceId,user,prevScores180,payload.scores,env,cnNow):{autoUnlockedSongs:[],autoUnlockedCharts:[]};
   const refreshedLatest=await ownedSource(sourceId,user,env);
-  const summaryMeta=await sourceSummaryMetaWithRating108('fish',refreshedLatest.mode,refreshedLatest.friend_code,payload,JSON.parse(refreshedLatest.preferences||'{}'),env),elig=sourceSampleEligible('fish',refreshedLatest.mode,payload,refreshedLatest.source_tag);
+  const prunedPrefs231=typeof pruneStaleScoreOverrides231==='function'?pruneStaleScoreOverrides231(refreshedLatest.preferences,payload.scores):null;
+  const effPrefs231=prunedPrefs231||refreshedLatest.preferences||'{}';
+  const summaryMeta=await sourceSummaryMetaWithRating108('fish',refreshedLatest.mode,refreshedLatest.friend_code,payload,JSON.parse(effPrefs231),env),elig=sourceSampleEligible('fish',refreshedLatest.mode,payload,refreshedLatest.source_tag);
   const syncedNow=Date.now();
   await env.DB.batch([
-   env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),summaryMeta,elig,syncedNow,sourceId,user.id),
+   prunedPrefs231
+    ?env.DB.prepare('UPDATE sources SET payload=?,preferences=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),prunedPrefs231,summaryMeta,elig,syncedNow,sourceId,user.id)
+    :env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),summaryMeta,elig,syncedNow,sourceId,user.id),
    env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(sourceId,syncedNow,syncedNow)
   ]);
   const [,,completedTodos]=await Promise.all([
@@ -110,6 +114,11 @@ async function fishOAuthSync(sourceId,user,env,ctx=null,cnNow=Date.now()){
    syncSampleAfterSourceChange(sourceId,user,env).catch(()=>{}),
    reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[])
   ]);
+  if(typeof annual231RecordSync==='function'){
+   const aJob=annual231RecordSync(env,user.id,{provider:'fish',summaryMeta,prevScores:prevScores180,nextScores:payload.scores,todosDone:completedTodos.length}).catch(()=>{});
+   if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(aJob);
+  }
+  if(prunedPrefs231)refreshedLatest.preferences=prunedPrefs231;
   return {...payload,sourceId,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(refreshedLatest)};
  }finally{await fishRelease(sourceId,until,env).catch(()=>{});}
 }

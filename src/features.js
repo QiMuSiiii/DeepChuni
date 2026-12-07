@@ -90,10 +90,10 @@ function detail(r){if(!r)return;detailBase(r);const related=rows.filter(x=>x.id=
 function accountsList(){const visible=accounts.filter(a=>canViewAccount(a,siteUser,cloudSources)&&!a.sourceId&&!a.empty);$('#accountList').innerHTML=siteUser?cloudSources.map(s=>`<div class="accountitem"><span>${esc(s.player.name)}<small>${esc(sourceProviderShort226(s))}${['csv','json'].includes(s.provider)?'':' · '+esc(s.friend_code)}</small></span><div><button class="btn small ${String(current?.sourceId)===String(s.id)?'is-selected226':'gold'}" data-cloud-view="${s.id}">${String(current?.sourceId)===String(s.id)?'✓ 已选择':'选择'}</button>${s.provider==='csv'||s.provider==='direct'?'':`<button class="textbtn" data-cloud-sync="${s.id}">同步</button>`}</div></div>`).join('')+visible.map(a=>`<div class="accountitem"><span>${esc(profilePlayerName(a))}<small>本账号离线导入</small></span><button class="btn small" data-local-view="${esc(a.key)}">选择</button></div>`).join(''):`<p>选择不同水平的演示玩家，查看资料卡、成绩与收藏品进度。</p><div class="demo-player-grid">${personalDemoPresets().map(d=>`<button class="btn demo-choice ${current?.demoId===d.id?'gold':''}" data-demo-choice="${d.id}">${esc(demoPresetLabel(d))}<small>${esc(d.description)}</small></button>`).join('')}</div>`;$$('[data-local-view]').forEach(b=>b.onclick=()=>{activate(visible.find(a=>a.key===b.dataset.localView));$('#accountsDialog').close()});$$('[data-demo-choice]').forEach(b=>b.onclick=()=>{if(siteUser)return;activate(demoAccount(b.dataset.demoChoice));$('#accountsDialog').close()});$('#demoBtn').hidden=!!siteUser;$('#addAccountBtn').textContent=siteUser?'＋ 绑定新数据源':'登录后绑定数据源';wireCloudButtons();}
 let quickSyncSourceId=null;
 function sourceProviderShort226(s){
- return s?.provider==='direct'?'原生直连':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':['csv','json'].includes(s?.provider)?s.provider.toUpperCase():'数据源';
+ return s?.provider==='direct'?'直连':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':['csv','json'].includes(s?.provider)?s.provider.toUpperCase():'数据源';
 }
 function sourceProviderLabel(s){
- return s?.provider==='direct'?'原生直连':s?.provider==='fish'?(s.mode==='fish-oauth'?'水鱼 · 账号授权':'水鱼 · Import-Token'):['csv','json'].includes(s?.provider)?s.provider.toUpperCase()+' 导入':s?.mode==='oauth'?'落雪 · 账号授权':s?.mode==='developer'?'落雪 · 开发者查询':'落雪 · 个人 API 密钥';
+ return s?.provider==='direct'?'直连':s?.provider==='fish'?(s.mode==='fish-oauth'?'水鱼 · 账号授权':'水鱼 · Import-Token'):['csv','json'].includes(s?.provider)?s.provider.toUpperCase()+' 导入':s?.mode==='oauth'?'落雪 · 账号授权':s?.mode==='developer'?'落雪 · 开发者查询':'落雪 · 个人 API 密钥';
 }
 function isSyncableSource(s){
  return Boolean(s&&s.provider!=='manual'&&s.provider!=='direct'&&!['csv','json'].includes(s.provider)&&!['CSV 导入','JSON 导入','DeepChuni 直连'].includes(s.meta?.provider));
@@ -665,6 +665,64 @@ function buildDirectBookmarkletScript224(token){
   dlg.dataset.directObs224='1';
   new MutationObserver(()=>{if(dlg.open)refreshDirectSyncUI224();}).observe(dlg,{attributes:true,attributeFilter:['open']});
  }
+})();
+(function installAnnualTracker231(){
+ if(window.__annualTracker231)return;
+ window.__annualTracker231=true;
+ const buf={pv:0,clk:0,tabs:{},feats:{},songs:{},moments:[],theme:''};
+ let dirty=false,visitRecorded=false,lastFlushAt=0;
+ const pushMoment=(k,l)=>{
+  const nowSec=Math.floor(Date.now()/1000);
+  if(buf.moments.length<12)buf.moments.push({t:nowSec,k:String(k).slice(0,24),l:String(l||'').slice(0,48)});
+  dirty=true;
+ };
+ const bump=(obj,key)=>{if(!key)return;obj[key]=(obj[key]||0)+1;dirty=true;};
+ const flush=(useBeacon=false)=>{
+  if(!siteUser||!dirty)return;
+  const payload={pv:buf.pv,clk:buf.clk,tabs:buf.tabs,feats:buf.feats,songs:buf.songs,moments:buf.moments,theme:buf.theme};
+  buf.pv=0;buf.clk=0;buf.tabs={};buf.feats={};buf.songs={};buf.moments=[];buf.theme='';
+  dirty=false;lastFlushAt=Date.now();
+  const bodyStr=JSON.stringify(payload);
+  if(useBeacon&&typeof navigator.sendBeacon==='function'){
+   try{navigator.sendBeacon('/api/annual/beacon',new Blob([bodyStr],{type:'text/plain;charset=UTF-8'}));return;}catch{}
+  }
+  fetch('/api/annual/beacon',{method:'POST',headers:{'Content-Type':'application/json'},body:bodyStr,keepalive:true,credentials:'same-origin'}).catch(()=>{});
+ };
+ const markVisitIfLoggedIn=()=>{
+  if(!siteUser||visitRecorded)return;
+  visitRecorded=true;
+  buf.pv+=1;
+  buf.theme=document.body?.dataset?.artTheme||document.documentElement?.dataset?.uiStyle||'xvx';
+  pushMoment('visit','打开 DeepChuni');
+ };
+ setTimeout(markVisitIfLoggedIn,1200);
+ document.addEventListener('click',e=>{
+  if(!siteUser)return;
+  if(!visitRecorded)markVisitIfLoggedIn();
+  buf.clk=Math.min(300,buf.clk+1);
+  dirty=true;
+  const el=e.target&&e.target.closest?e.target.closest('button,a,[data-tab],[data-song-id],[data-detail-song],[data-todo-detail],.scorecard'):null;
+  if(el){
+   const tabKey=el.dataset?.tab;
+   if(tabKey){bump(buf.tabs,tabKey);pushMoment('tab',tabKey);}
+   const sid=Number(el.dataset?.songId||el.dataset?.detailSong||el.dataset?.id||(el.dataset?.todoDetail?el.dataset.todoDetail.split(':')[0]:0));
+   if(Number.isInteger(sid)&&sid>0){
+    bump(buf.songs,String(sid));
+    const ttl=(el.querySelector?.('b,h4,.title')?.textContent||el.getAttribute('title')||'').trim().slice(0,36);
+    pushMoment('song',ttl||('曲目 #'+sid));
+   }
+   const id=el.id||'';
+   if(/^(globalSync|quickBindTopBtn226|toolboxBtn|siteAccountBtn|todoQueueBtn|todoQuickAddBtn105|exportB50Btn|exportOpBtn|trophyGuideBtn|songIntelBtn|storyArchiveBtn|themeSettingsBtn|themeQuickBtn)$/.test(id)){
+    bump(buf.feats,id);
+    pushMoment('feat',(el.textContent||id).trim().slice(0,32));
+   }
+  }
+  const now=Date.now();
+  if(buf.clk>=30&&now-lastFlushAt>=65000)flush(false);
+ },{passive:true,capture:true});
+ setInterval(()=>{if(siteUser&&dirty&&Date.now()-lastFlushAt>=180000)flush(false);},60000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush(true);});
+ window.addEventListener('pagehide',()=>flush(true));
 })();
  ($('#calculatorPage .calculator-grid')||$('#opTools')).insertAdjacentHTML('beforeend','<section class="panel calcpanel target-tools"><h3>目标差分与反查</h3><div class="feature-controls"><label>目标类型<select id="targetType"><option value="score">目标分数</option><option value="rating">单曲Rating</option><option value="op">单谱OP值</option><option value="personal">个人Rating（B50）</option></select></label><label>目标值<input id="targetValue" type="number" min="0" step="0.01" value="1009000"></label><button class="btn" id="targetCalculate">计算所需成绩</button></div><div id="targetResult" role="status"></div></section>');$('#targetCalculate').onclick=targetCalculate;$('#targetType').onchange=e=>{$('#targetValue').value=e.target.value==='score'?1009000:e.target.value==='op'?80:e.target.value==='personal'?17:16;};
  $$('[data-constant]').forEach(e=>e.onclick=()=>{const [a,b]=e.dataset.constant.split(',');$('#minConstant').value=a;$('#maxConstant').value=b;page=1;render()});$('#filterPanel').addEventListener('change',()=>{goalKeys=null;});

@@ -208,7 +208,7 @@ async function source79Failure(sourceId,error,env){
 }
 async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
  if(FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('文件成绩请重新导入更新',400,'IMPORT_ONLY');
- if(source.provider==='direct')throw new AppError('该档案为 DeepChuni 原生直连同步，请在电脑运行 deepchuni-sync（或网页导入 HTML / 书签脚本）推送最新成绩与收藏品',400,'DIRECT_PUSH_ONLY');
+ if(source.provider==='direct')throw new AppError('该档案为 DeepChuni 直连同步，请在绑定弹窗生成微信直连链接或运行本机同步器推送最新成绩与收藏品',400,'DIRECT_PUSH_ONLY');
  try{
   if(source.mode==='fish-oauth'){
    const payload=await fishOAuthSync(source.id,user,env,ctx,cnNow);
@@ -228,12 +228,16 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     await applySyncedAvatarPreference(source.id,user,payload,env);
     const unlockRes180=typeof applyAutoUnlockLocksAfterSync180==='function'?await applyAutoUnlockLocksAfterSync180(source.id,user,prevScores180,payload.scores,env,cnNow):{autoUnlockedSongs:[],autoUnlockedCharts:[]};
     const updatedSource=await ownedSource(source.id,user,env);
-    const sealed=await seal(credentials,env);assertFileImportRowBudget(JSON.stringify(payload),sealed,updatedSource.preferences||'{}');
-    const summaryMeta=await sourceSummaryMetaWithRating108(source.provider,source.mode,source.friend_code,payload,JSON.parse(updatedSource.preferences||'{}'),env),elig=sourceSampleEligible(source.provider,source.mode,payload,updatedSource.source_tag);
+    const prunedPrefs231=typeof pruneStaleScoreOverrides231==='function'?pruneStaleScoreOverrides231(updatedSource.preferences,payload.scores):null;
+    const effPrefsStr231=prunedPrefs231||updatedSource.preferences||'{}';
+    const sealed=await seal(credentials,env);assertFileImportRowBudget(JSON.stringify(payload),sealed,effPrefsStr231);
+    const summaryMeta=await sourceSummaryMetaWithRating108(source.provider,source.mode,source.friend_code,payload,JSON.parse(effPrefsStr231),env),elig=sourceSampleEligible(source.provider,source.mode,payload,updatedSource.source_tag);
     const syncedNow=Date.now();
     // Atomically persist new payload, mark source_health ready, and release refreshing_until lock BEFORE post-sync analytics jobs.
     await env.DB.batch([
-     env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),summaryMeta,elig,syncedNow,source.id,user.id),
+     prunedPrefs231
+      ?env.DB.prepare('UPDATE sources SET payload=?,preferences=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),prunedPrefs231,summaryMeta,elig,syncedNow,source.id,user.id)
+      :env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),summaryMeta,elig,syncedNow,source.id,user.id),
      env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(source.id,syncedNow,syncedNow)
     ]);
     const [,,,completedTodos]=await Promise.all([
@@ -242,6 +246,11 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
      syncSampleAfterSourceChange(source.id,user,env).catch(()=>{}),
      reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[])
     ]);
+    if(typeof annual231RecordSync==='function'){
+     const aJob=annual231RecordSync(env,user.id,{provider:source.provider,summaryMeta,prevScores:prevScores180,nextScores:payload.scores,todosDone:completedTodos.length}).catch(()=>{});
+     if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(aJob);
+    }
+    if(prunedPrefs231)updatedSource.preferences=prunedPrefs231;
     return {...payload,sourceId:source.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(updatedSource)};
    };
    if(source.provider==='lxns')return await lxns79Authorized(source,user,env,run);

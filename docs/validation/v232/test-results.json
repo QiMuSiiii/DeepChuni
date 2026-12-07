@@ -1,0 +1,27 @@
+{
+  "version": "v232",
+  "environment": "Windows, Edge headless, local demo archive and mock R2",
+  "checks": {
+    "v232SpeedAndMystery": "PASS",
+    "v231AllFeatures": "PASS",
+    "v229DirectLeaderboard": "PASS",
+    "threeRuntimeParity": "PASS",
+    "dryCompose": "PASS"
+  },
+  "opReport": {
+    "previousDraftDimensions": [1440, 1816],
+    "dimensions": [1440, 1478],
+    "sameSizeAsStandardTheme": true,
+    "redBeamColumns": 180,
+    "blueBeamColumns": 180,
+    "probeColumnsPerBeam": 180
+  },
+  "exports": {
+    "b50": [1920, 2602],
+    "levelList": [1440, 5166],
+    "constantTable": [1600, 3926],
+    "help": [1440, 1696]
+  },
+  "verifiedViewports": [[1440, 900], [390, 844]],
+  "databaseMigration": "none"
+}

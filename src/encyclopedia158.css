@@ -883,11 +883,10 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-item158 {
   gap: 4px;
   min-inline-size: 0;
 }
-/* Defer off-screen heavy cards below initial fold */
-html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-item158:nth-child(n + 19),
-html:root body:not(#_):not(#__):not(#___):not(#____) .intel-list-item158:nth-child(n + 15) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto none auto 82px;
+/* Isolate card layout/style without skipping render (prevents offscreen height collapse & scroll flicker) */
+html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-item158,
+html:root body:not(#_):not(#__):not(#___):not(#____) .intel-list-item158 {
+  contain: layout style;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-item158::before {
   content: '';
@@ -1183,10 +1182,10 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   background: rgba(255, 255, 255, 0.04) !important;
 }
 
-/* v228: Lock viewport while appending more cards (prevents anchoring jump from content-visibility re-layout) */
+/* v231: Keep native browser scroll anchoring on containers; exclude only Load More button */
 html:root body .trophy-scroll158,
 html:root body .intel-list-pane158 {
-  overflow-anchor: none;
+  overflow-anchor: auto;
 }
 html:root body .encyc-loadmore158 {
   overflow-anchor: none;

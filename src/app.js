@@ -19,6 +19,17 @@ function ratingCapBonus120(version){return isParadiseLostRating120(version)?2:2.
 function ratingCapScore120(version){return isParadiseLostRating120(version)?1007500:1009000;}
 function ratingRawParadiseLost120(c,s){if(!Number.isFinite(c)||!Number.isFinite(s)||s<800000)return 0;if(s>=1007500)return c+2;if(s>=1005000)return c+1.5+(s-1005000)/5000;if(s>=1000000)return c+1+(s-1000000)/10000;if(s>=975000)return c+(s-975000)/25000;if(s>=925000)return c-3+(s-925000)*3/50000;if(s>=900000)return c-5+(s-900000)/12500;return (c-5)/2*(1+(s-800000)/100000);}
 function rating(c,s,version){if(!Number.isFinite(c))return null;if(isParadiseLostRating120(version)){const raw=ratingRawParadiseLost120(c,s);return Math.max(0,Math.floor(raw*100+1e-7)/100);}let n=0;if(s>=1009000)n=c+2.15;else if(s>=1007500)n=c+2+(s-1007500)/10000;else if(s>=1005000)n=c+1.5+(s-1005000)/5000;else if(s>=1000000)n=c+1+(s-1000000)/10000;else if(s>=975000)n=c+(s-975000)/25000;else if(s>=900000)n=c-5+(s-900000)/15000;else if(s>=800000)n=(c-5)/2*(1+(s-800000)/100000);else if(s>=500000)n=(s-500000)/300000*((c-5)/2);return Math.max(0,n)}
+function minScoreForTargetRating231(c,targetRt,version){
+ const cNum=Number(c),rtNum=Number(targetRt);
+ const target100=Math.round(rtNum*100);
+ if(!Number.isFinite(cNum)||cNum<=0||!Number.isFinite(rtNum)||target100<=0){return {ok:false,reason:'invalid',maxRt:0,minScore:null};}
+ const rt100=s=>ratingUnits(rating(cNum,s,version));
+ const max100=rt100(1010000);
+ if(target100>max100){return {ok:false,reason:'unreachable',maxRt:max100/100,minScore:null};}
+ let lo=0,hi=1010000;
+ while(lo<hi){const mid=(lo+hi)>>>1;if(rt100(mid)>=target100)hi=mid;else lo=mid+1;}
+ return {ok:true,minScore:lo,achievedRt:rt100(lo)/100,maxRt:max100/100};
+}
 function power(c,s,fc){
  if(!Number.isFinite(c)||!Number.isInteger(s)||s<0||s>1010000)return null;
  // Below S, the observed game calculation truncates the play rating first.
