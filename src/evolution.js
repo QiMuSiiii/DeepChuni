@@ -89,7 +89,7 @@ const HOME_TOOL_LIST=[
  {id:'lookup',homeId:'homeLookup79',shortLabel:'好友查分',label:'好友查分',icon:'',desc:'输入落雪好友码查看公开资料与 B50',run:()=>typeof openLookup79==='function'&&openLookup79()},
  {id:'growth',homeId:'homeGrowth79',shortLabel:'成长战报',label:'成长记录与战报',icon:'',desc:'查看历次同步成长曲线，为每次成长生成精美战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
  {id:'versions',homeId:'homeVersionImpact',shortLabel:'定数变化',label:'定数变化',icon:'',desc:'对比国服/日服及版本间定数升降影响',run:()=>openVersionImpact()},
- {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'混合 B50',label:'混合 B50',icon:'',desc:'不区分新旧曲，按当前定数查看与导出全曲混合 B50',run:()=>{if(typeof window.DeepChuni107?.resetCombo==='function')window.DeepChuni107.resetCombo();tab='records';recordsView='b50';rankingMode='mixed50';goalKeys=null;page=1;render();}},
+ {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'自定义分表',label:'自定义分表',icon:'',desc:'前往 B50 并展开组合筛选，支持混合、拟合与多维自定义分表',run:()=>{if(typeof window.DeepChuni107?.openComboPanel==='function')window.DeepChuni107.openComboPanel();tab='records';recordsView='b50';goalKeys=null;page=1;render();}},
  {id:'scores',homeId:'homeScoreList102',shortLabel:'分数列表',label:'分数列表',icon:'',desc:'按等级查看完整成绩并导出分表图片',run:()=>openShareExport('level')},
  {id:'qq-bot',homeId:'homeQQBot132',shortLabel:'QQ 绑定',label:'QQ 机器人绑定',icon:'',desc:'关联机器人「大肥鹅」，在 QQ 查询成绩',run:()=>location.assign('/qq-bot?theme='+encodeURIComponent(document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx'))},
  {id:'share',homeId:'homeShareProfile',shortLabel:'制作名片',label:'制作名片',icon:'',desc:'用当前档案制作专属名片，自由搭配角色签名',run:()=>openProfileCardMaker()},

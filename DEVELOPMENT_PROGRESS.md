@@ -1,3 +1,7 @@
+# 开发进度 v238
+
+2026-12-08。完成首屏骨架屏防闪烁、编辑资料/角色库/待打清单/通知中心/成长记录/管理员卡全面紧凑无卡顿重构、解除数据源保留历史同步记录、年报补全多源同步与每日/无尽小游戏记录、默认筛选重置与工具箱「自定义分表」改造，并修复 Windows/Ubuntu 构建哈希偏差及 GitHub Actions 冒烟重试（生产 Worker `362265ff-9610-4686-8c28-597953f3ee58`，回滚 v237 `57f083f4-dc45-4b2b-9e93-840d5c6fcef7`，三端 SHA-256 `1b54f20f738d045be296deb5bab32add206b055e71868ebf154484e4aaaca748`，无 D1 迁移）。通过 `tests/v238-ux-compact-growth-annual.mjs`、`tests/v237-topbar-direct-card.mjs`、`tests/v236-custom-card-export.mjs`、`tests/v235-platinum-board.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs`、`tests/v221-fitted-refresh.mjs`、`scripts/verify-release.mjs` 与 `scripts/dx-doctor.mjs --dry-compose` 全绿。详见 `docs/validation/v238/online-check.json`。
+
 # 开发进度 v237
 
 2026-12-08。完成顶栏操作按钮右对齐、直连源一键打开微信直连链接引导与名片工坊单屏紧凑排版优化并部署上线（生产 Worker `57f083f4-dc45-4b2b-9e93-840d5c6fcef7`，回滚 v236 `a95b2d1e-c047-4051-8905-8ebcf73e4355`，三端 SHA-256 `661f23458cf0dd2663e23f969180e7c245227f79e5c27c5e0c4b74f8617b37b0`，无 D1 迁移）：(1) 修正 `.workspace-heading` 移动端选择器优先级，「绑定数据源 + 同步成绩」贴右对称排布；(2) 当前为直连源时点击「同步成绩」自动打开绑定弹窗并高亮聚焦「生成微信链接」；(3) 重排「制作名片」工坊，390px 移动端总高降至 `709px`（单屏无需翻页）、桌面端 `721px`、全主题零省略号、`320/390/1440px` 零溢出。新增 `tests/v237-topbar-direct-card.mjs`，全套单元与浏览器回归全绿。详见 `docs/validation/v237/online-check.json`。

@@ -253,7 +253,7 @@ function renderGenreFilterChips108(preserveChecked=true,force=false){
  $$('[data-group="genre"]').forEach(el=>{if(preserveChecked)el.checked=prev.includes(el.value);el.onchange=()=>{page=1;render()};});
 }
 function setupFilters(){$('#diffFilters').innerHTML=DIFF.map((d,i)=>chip(i,d,'diff',COLORS[i])).join('');$('#levelFilters').innerHTML=[...new Set(charts.map(c=>c.level))].sort((a,b)=>parseFloat(a)-parseFloat(b)||(a.includes('+')?1:-1)).map(l=>chip(l,'LV'+l,'level')).join('');$('#versionFilters').innerHTML=catalog.versions.map(v=>chip(v.version,versionLabel(v),'version')).join('');renderGenreFilterChips108(false,true);setDefaultDifficulties();$$('[data-group]').forEach(el=>el.onchange=()=>{page=1;render()});$$('[data-clear]').forEach(el=>el.onclick=()=>{$$(`[data-group="${el.dataset.clear}"]`).forEach(e=>e.checked=false);page=1;render()})}
-function defaultCategory(){return {diff:['3','4'],level:[],version:[],genre:[],status:'all'};}
+function defaultCategory(){return {diff:[],level:[],version:[],genre:[],status:'all'};}
 function filterState(){return {diff:selected('diff'),level:selected('level'),version:selected('version'),genre:selected('genre'),status:playStatus()};}
 function isPersonalScope(f){return f.status==='all'&&!f.level.length&&!f.version.length&&!f.genre.length&&!f.diff.includes('5')&&(!f.diff.length||f.diff.length===5||(f.diff.length===2&&f.diff.includes('3')&&f.diff.includes('4')));}
 function isWEOnlyFilter142(f=filterState(),cohort=null){if(f&&Array.isArray(f.diff)&&f.diff.length===1&&f.diff[0]==='5')return true;if(Array.isArray(cohort)&&cohort.length>0&&cohort.every(r=>r.level_index===5))return true;return false;}
@@ -316,7 +316,7 @@ function versionLabel(v){return v?.version===10000?'ORIGIN':(v?.title||'未知�
 function matchesCategory(r,f){return (!f.diff.length||f.diff.includes(String(r.level_index)))&&(!f.level.length||f.level.includes(r.level))&&(!f.version.length||f.version.includes(String(r.version)))&&(typeof matchesGenreFilter108==='function'?matchesGenreFilter108(r.genre,f.genre):(!f.genre.length||f.genre.includes(r.genre)))&&(f.status==='all'||(f.status==='played'?r.played:!r.played))}
 function structural(){const f=filterState(),allowWE=f.diff.includes('5');return rows.filter(r=>(isPlayerOPChart(r)||(allowWE&&r.level_index===5&&!r.unmatched))&&matchesCategory(r,f))}
 function labelScope(){const names=[],lev=selected('level'),dif=selected('diff'),gen=selected('genre'),ver=selected('version');if(lev.length)names.push(lev.map(l=>'LV'+l).join(' / '));if(dif.length)names.push(dif.map(i=>DIFF[i]).join(' + '));if(ver.length)names.push(ver.map(v=>versionLabel(catalog.versions.find(x=>String(x.version)===v))).join(' + '));if(gen.length)names.push(gen.map(g=>typeof genreDisplayLabel108==='function'?genreDisplayLabel108(g):g).join(' + '));if(!names.length)names.push('全部等级 · 全部难度 · 全部版本');if(playStatus()!=='all')names.push(playStatus()==='played'?'已游玩':'未游玩');return names.join(' · ')}
-let opAggregation=read('chuni-op-mode','player');if(opAggregation==='net')opAggregation='player';if(!['player','total'].includes(opAggregation))opAggregation='player';
+let opAggregation='player';
 let scoreSortDirection=read('chuni-score-direction','desc');if(!['asc','desc'].includes(scoreSortDirection))scoreSortDirection='desc';
 function playerOPSelected(){return opAggregation!=='total';}
 function selectedOPScope(){return playerOPSelected();}

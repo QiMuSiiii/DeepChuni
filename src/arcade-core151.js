@@ -140,6 +140,9 @@ function recordDailyResult197(kind,dateKey,entry){
  store.days[dateKey]=day;
  writeDailyStore197(store);
  try{window.dispatchEvent(new CustomEvent('deepchuni:daily-updated',{detail:{kind,dateKey}}));}catch{}
+ if(typeof window.recordAnnualGame238==='function'){
+  window.recordAnnualGame238({kind,mode:'daily',won:Boolean(entry?.won),dateKey});
+ }
 }
 
 function getDailyState197(dateKey=todayKeyUTC8()){

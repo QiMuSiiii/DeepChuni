@@ -887,7 +887,7 @@ async function undoFileImport(request,env,id){
  if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('该档案不是文件导入');
  const credentials=await unseal(source.credentials,env),undo=credentials.undo;
  if(!undo||undo.revision!==b.revision||payload.meta?.importRevision!==b.revision)throw new AppError('档案已变化，本次导入无法撤销',409,'IMPORT_CONFLICT');
- if(undo.created){const result=await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,undo.preferences).run();if(!result.meta.changes)throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return {ok:true,deleted:true};}
+ if(undo.created){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,id,source.provider,env);const result=await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,undo.preferences).run();if(!result.meta.changes)throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return {ok:true,deleted:true};}
  let restored;try{restored=JSON.parse(await readFileImportUndo(undo));}catch(error){if(error instanceof AppError)throw error;throw new AppError('撤销记录损坏，请重新导入原成绩文件',409,'IMPORT_UNDO');}restored.meta={...restored.meta,importRevision:crypto.randomUUID()};
  const provider=restored.meta?.provider==='JSON 导入'?'json':'csv';
  if(provider==='json'){
@@ -2781,6 +2781,7 @@ self.addEventListener('fetch',e=>{
    env.DB.prepare('DELETE FROM feedbacks WHERE user_id=?').bind(user.id),
    env.DB.prepare('DELETE FROM social_images100 WHERE owner_id=?').bind(user.id),
    env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id=?').bind(PROFILE_CARD_CTX_PREFIX236+user.id),
+   env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id=?').bind('growth_arch238:'+user.id),
    env.DB.prepare('DELETE FROM users WHERE id=?').bind(user.id)
   );
   await env.DB.batch(eraseOps);
@@ -2805,7 +2806,7 @@ self.addEventListener('fetch',e=>{
  if(sourceRoute){const user=await session(request,env),source=await ownedSource(sourceRoute[1],user,env),action=sourceRoute[2];if(source.provider==='manual')throw new AppError('没有找到该数据源',404);
   if(action==='trophies'&&(method==='GET'||method==='PUT'))return sourceTrophyInventory109(request,source,env);
   if(action==='characters'&&(method==='GET'||method==='POST'))return handleSourceCharacters137(request,source,user,env);
-  if(method==='DELETE'&&!action){await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id).run();const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
+  if(method==='DELETE'&&!action){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id).run();const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
   if(method==='GET'&&!action){const sv=sourceScoreView(source),pSig=prefSig108(source.preferences),etag=`"src-${source.id}-${source.synced_at}-${sv.scoreRevision||0}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});return json({...JSON.parse(source.payload),sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:source.sample_eligible!=null?Boolean(source.sample_eligible):true,sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
   if(action==='tag'&&method==='PATCH'){
    if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('同步档案固定使用国服归属');

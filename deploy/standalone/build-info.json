@@ -1,9 +1,9 @@
 {
-  "version": "v237",
+  "version": "v238",
   "date": "2026-12-08",
-  "baseline": "v236",
-  "appRevision": "2d85dfa6e282f80c",
-  "cssRevision": "a2f09e26ca44435d",
+  "baseline": "v237",
+  "appRevision": "2c0cd84a542f2292",
+  "cssRevision": "bbbbfab363568f9c",
   "themeBootRevision": "2be3a493a3d6256a",
   "themeCssRevs": {
     "luminous": "068dfc0ed07149a0",
@@ -24,9 +24,9 @@
   "chunkJsRevs": {
     "pinyin": "f6c637f35fe06e1f",
     "qqbot-render": "b71bb7e3d15005ca",
-    "arcade": "8e731a0a97417a87",
+    "arcade": "83751e06a510b0c2",
     "mp": "816b5e5146588378",
-    "encyclopedia": "f58625532e1b49e6",
+    "encyclopedia": "7f2c94b2ee285523",
     "stories": "b72a01ea52c16270",
     "ch143": "6fe69a06942fd52d",
     "insights198": "412bece65683a57a"
@@ -51,9 +51,9 @@
     "trophy-guide158": "fccab992c6959cd7",
     "trophy-catalog109": "cbe2bf05401a58af",
     "profile-trophies": "9d0df0b6dfa8f2f1",
-    "courses": "b370ca1f92565573",
-    "maps": "1e958d6696c0eadc",
+    "courses": "3475363734a97498",
+    "maps": "c704b4aa95eba941",
     "jacket-index": "03a7f86f9d94a799"
   },
-  "interfaceRevision": "a5a21c75f7e577aa"
+  "interfaceRevision": "b5304490c49f0bc9"
 }

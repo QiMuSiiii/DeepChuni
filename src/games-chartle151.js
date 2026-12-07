@@ -893,6 +893,7 @@ function paintChartle151(host,sdvxIndex,cropsIndex){
   if(s.guesses.length>=MAX_STAGES151){
    s.done=true;s.won=false;
    if(s.mode==='daily')saveChartleDailyResult151(s.dateKey||today,false,MAX_STAGES151,s.guesses.length);
+   else window.recordAnnualGame238?.({kind:'chartle',mode:'endless',won:false});
   }else{
    s.stage=Math.min(MAX_STAGES151,s.guesses.length+1);
   }
@@ -909,9 +910,11 @@ function paintChartle151(host,sdvxIndex,cropsIndex){
     if(cues.exact){
      s.done=true;s.won=true;
      if(s.mode==='daily')saveChartleDailyResult151(s.dateKey||today,true,s.guesses.length,s.guesses.length);
+     else window.recordAnnualGame238?.({kind:'chartle',mode:'endless',won:true});
     }else if(s.guesses.length>=MAX_STAGES151){
      s.done=true;s.won=false;
      if(s.mode==='daily')saveChartleDailyResult151(s.dateKey||today,false,MAX_STAGES151,s.guesses.length);
+     else window.recordAnnualGame238?.({kind:'chartle',mode:'endless',won:false});
     }else{
      s.stage=Math.min(MAX_STAGES151,s.guesses.length+1);
      applyMissProgression164(s);
@@ -946,6 +949,7 @@ function paintChartle151(host,sdvxIndex,cropsIndex){
   host.querySelector('#clGiveUpBtn151')?.addEventListener('click',()=>{
    s.done=true;s.won=false;
    if(s.mode==='daily')saveChartleDailyResult151(s.dateKey||today,false,MAX_STAGES151,s.guesses.length);
+   else window.recordAnnualGame238?.({kind:'chartle',mode:'endless',won:false});
    paintChartle151(host,sdvxIndex,cropsIndex);
   });
  }else{

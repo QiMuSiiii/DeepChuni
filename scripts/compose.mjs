@@ -1,7 +1,7 @@
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const root=new URL('../',import.meta.url);
-const readSrc=name=>readFile(new URL('src/'+name,root),'utf8');
+const readSrc=name=>readFile(new URL('src/'+name,root),'utf8').then(s=>s.replace(/\r\n/g,'\n'));
 let page=await readSrc('page.html');
 const cssFiles=[
  'base.css','progress.css','xverse.css','pearl.css','record.css','footer.css','features.css','refactor.css',

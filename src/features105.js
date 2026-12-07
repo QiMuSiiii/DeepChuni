@@ -996,8 +996,7 @@ async function openTodoQueue105(opts={}){
     </div>
    </div>
    <div class="todo-diff-bar164" id="todoDiffPick164" role="group" aria-label="选择谱面难度">
-    <span class="todo-diff-label164">难度</span>
-    ${activeSong.charts.map(c=>`<button type="button" class="todo-diff-btn164 diff-${c.level_index}${c.level_index===pickedDiff?' is-active':''}" data-todo-pick-diff="${c.level_index}" aria-pressed="${c.level_index===pickedDiff}"><b>${diffShortNames[c.level_index]||DIFF[c.level_index]}</b><small>${esc(c.level||'')}${c.constant!=null?' · '+c.constant.toFixed(1):''}</small></button>`).join('')}
+    ${activeSong.charts.map(c=>`<button type="button" class="todo-diff-btn164 diff-${c.level_index}${c.level_index===pickedDiff?' is-active':''}" data-todo-pick-diff="${c.level_index}" aria-pressed="${c.level_index===pickedDiff}"><b>${diffShortNames[c.level_index]||DIFF[c.level_index]}</b><small>${c.constant!=null?c.constant.toFixed(1):esc(c.level||'')}</small></button>`).join('')}
    </div>`:''}
    <div class="todo-add-row2-107 todo-add-target-row164">
     <select id="todoTargetSelect105" aria-label="设定目标">

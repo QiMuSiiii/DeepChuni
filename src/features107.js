@@ -2737,6 +2737,7 @@ window.DeepChuni107={
  comboSummaryLabel:comboSummaryLabel107,
  isOneJusticeAJ:isOneJusticeAJ108,
  resetCombo:resetComboState107,
+ openComboPanel:()=>{comboState107.open=true;},
  openMapExplorer:openMapExplorerDialog107,
  renderMapSection:renderMapSection125,
  renderMyCharactersSection:renderMyCharactersSection137,

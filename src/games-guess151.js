@@ -167,14 +167,16 @@ function renderWordle151(panel){
     if(ev.exact){
      s.done=true;s.won=true;
      if(s.mode==='daily')saveWordleDaily197(true,s.guesses.length);
+     else window.recordAnnualGame238?.({kind:'wordle',mode:'endless',won:true});
     }else if(s.guesses.length>=maxTry){
      s.done=true;s.won=false;
      if(s.mode==='daily')saveWordleDaily197(false,maxTry);
+     else window.recordAnnualGame238?.({kind:'wordle',mode:'endless',won:false});
     }
     renderWordle151(panel);
    }
   });
-  panel.querySelector('#wdGiveUp151').onclick=()=>{s.done=true;s.won=false;if(s.mode==='daily')saveWordleDaily197(false,s.guesses.length||maxTry);renderWordle151(panel);};
+  panel.querySelector('#wdGiveUp151').onclick=()=>{s.done=true;s.won=false;if(s.mode==='daily')saveWordleDaily197(false,s.guesses.length||maxTry);else window.recordAnnualGame238?.({kind:'wordle',mode:'endless',won:false});renderWordle151(panel);};
  }else{
   panel.querySelector('#wdOpenChart151')?.addEventListener('click',()=>(core.openChartViewer||((p)=>core.openArcadeHub('chart',p)))({songId:t.id,diff:3}));
   panel.querySelector('#wdNext151')?.addEventListener('click',()=>{s.mode='endless';s.seed=(s.seed||1)+Math.floor(Math.random()*9999)+1;initWordle151();renderWordle151(panel);});
@@ -331,18 +333,18 @@ function renderLens151(panel){
    onPick:song=>{
     const exact=song.id===t.id;
     s.guesses.push({title:song.title,exact,skip:false});
-    if(exact){s.done=true;s.won=true;if(s.daily)saveLensDaily197(true,s.guesses.length);}
-    else if(s.guesses.length>=6){s.done=true;s.won=false;if(s.daily)saveLensDaily197(false,6);}
+    if(exact){s.done=true;s.won=true;if(s.daily)saveLensDaily197(true,s.guesses.length);else window.recordAnnualGame238?.({kind:'lens',mode:'endless',won:true});}
+    else if(s.guesses.length>=6){s.done=true;s.won=false;if(s.daily)saveLensDaily197(false,6);else window.recordAnnualGame238?.({kind:'lens',mode:'endless',won:false});}
     else s.stage=Math.min(6,s.guesses.length+1);
     renderLens151(panel);
    }
   });
   panel.querySelector('#lensSkip151').onclick=()=>{
    s.guesses.push({skip:true,exact:false});
-   if(s.guesses.length>=6){s.done=true;s.won=false;if(s.daily)saveLensDaily197(false,6);}else s.stage=Math.min(6,s.guesses.length+1);
+   if(s.guesses.length>=6){s.done=true;s.won=false;if(s.daily)saveLensDaily197(false,6);else window.recordAnnualGame238?.({kind:'lens',mode:'endless',won:false});}else s.stage=Math.min(6,s.guesses.length+1);
    renderLens151(panel);
   };
-  panel.querySelector('#lensGiveUp151').onclick=()=>{s.done=true;s.won=false;if(s.daily)saveLensDaily197(false,s.guesses.length||6);renderLens151(panel);};
+  panel.querySelector('#lensGiveUp151').onclick=()=>{s.done=true;s.won=false;if(s.daily)saveLensDaily197(false,s.guesses.length||6);else window.recordAnnualGame238?.({kind:'lens',mode:'endless',won:false});renderLens151(panel);};
  }else{
   panel.querySelector('#lensChart151')?.addEventListener('click',()=>(core.openChartViewer||((p)=>core.openArcadeHub('chart',p)))({songId:t.id,diff:3}));
   panel.querySelector('#lensNext151')?.addEventListener('click',()=>{s.daily=false;s.seed=(s.seed||1)+Math.floor(Math.random()*9999)+1;initLens151();renderLens151(panel);});
@@ -704,6 +706,7 @@ function renderHl151(panel){
    renderHl151(panel);
   }else{
    s.over=true;
+   window.recordAnnualGame238?.({kind:'hl',mode:'endless',won:s.streak>0,streak:s.streak});
    renderHl151(panel);
   }
  };

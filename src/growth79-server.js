@@ -181,18 +181,112 @@ function source79Changes(previous,next){
  for(const key of new Set([...a.keys(),...b.keys()])){const old=a.get(key),current=b.get(key);if(JSON.stringify(old)!==JSON.stringify(current))changes.push({id:(current||old)[0],level_index:(current||old)[1],before:old?.[2]??null,after:current?.[2]??null,beforeMark:old?.[3]||null,afterMark:current?.[3]||null,kind:!old?'added':!current?'removed':'changed'});}
  return changes.sort((a,b)=>(b.after??0)-(b.before??0)-((a.after??0)-(a.before??0))||a.id-b.id);
 }
+const GROWTH_ARCH238_PREFIX='growth_arch238:';
+const GROWTH_ARCH238_RETENTION_MS=10*365*86400*1000;
+async function readUserGrowthArchive238(userId,env){
+ if(!userId||!env?.DB)return [];
+ try{
+  const row=await env.DB.prepare('SELECT spec FROM qq_bot_contexts149 WHERE qq_id=?').bind(GROWTH_ARCH238_PREFIX+userId).first();
+  if(!row?.spec)return [];
+  const parsed=JSON.parse(row.spec);
+  return Array.isArray(parsed)?parsed:[];
+ }catch{return [];}
+}
+async function archiveSourceSnapshots238(userId,sourceId,provider,env){
+ if(!userId||!sourceId||!env?.DB)return;
+ try{
+  const live=(await env.DB.prepare('SELECT id,recorded_at,fingerprint,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 40').bind(sourceId).all()).results||[];
+  if(!live.length)return;
+  const existing=await readUserGrowthArchive238(userId,env);
+  const seenFp=new Set(existing.map(x=>`${x.fingerprint||''}:${x.time||0}`));
+  const merged=[...existing];
+  for(const r of live){
+   const fpKey=`${r.fingerprint||''}:${r.recorded_at||0}`;
+   if(seenFp.has(fpKey))continue;
+   seenFp.add(fpKey);
+   let sum={},chs=[];
+   try{sum=JSON.parse(r.summary||'{}');}catch{}
+   try{chs=JSON.parse(r.changes||'[]');}catch{}
+   const archId=900000000000+(Math.floor((Number(r.recorded_at)||Date.now())/1000)%90000000)*1000+(Number(r.id)%1000);
+   merged.push({
+    id:archId,
+    time:Number(r.recorded_at)||Date.now(),
+    fingerprint:String(r.fingerprint||''),
+    provider:String(sum.provider||provider||''),
+    archived:true,
+    summary:{...sum,provider:sum.provider||provider||'',archived:true},
+    changeCount:Array.isArray(chs)?chs.length:0,
+    changes:Array.isArray(chs)?chs.slice(0,200):[]
+   });
+  }
+  merged.sort((a,b)=>(Number(b.time)||0)-(Number(a.time)||0)||(Number(b.id)||0)-(Number(a.id)||0));
+  const capped=merged.slice(0,40);
+  await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
+   .bind(GROWTH_ARCH238_PREFIX+userId,JSON.stringify(capped),Date.now()+GROWTH_ARCH238_RETENTION_MS).run();
+ }catch(e){console.warn('growth238.archive_failed',e?.message||e);}
+}
+async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
+ const cols=includeChanges?'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,ss.changes,s.provider':'ss.id,ss.source_id,ss.recorded_at,ss.fingerprint,ss.summary,json_array_length(ss.changes) AS change_count,s.provider';
+ const liveRes=await env.DB.prepare(`SELECT ${cols} FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE s.user_id=? ORDER BY ss.recorded_at DESC, ss.id DESC LIMIT 60`).bind(userId).all().catch(()=>({results:[]}));
+ const archive=await readUserGrowthArchive238(userId,env);
+ const items=[],seen=new Set();
+ for(const r of (liveRes.results||[])){
+  const fpKey=`${r.fingerprint||''}:${r.recorded_at||0}`;
+  seen.add(fpKey);
+  let sum={};try{sum=JSON.parse(r.summary||'{}');}catch{}
+  const chs=includeChanges?(()=>{try{return JSON.parse(r.changes||'[]');}catch{return [];}})():null;
+  items.push({
+   id:Number(r.id),
+   time:Number(r.recorded_at)||0,
+   fingerprint:String(r.fingerprint||''),
+   provider:String(sum.provider||r.provider||''),
+   summary:{...sum,provider:sum.provider||r.provider||''},
+   changeCount:includeChanges?(chs?.length||0):Number(r.change_count||0),
+   ...(includeChanges?{changes:chs}:{})
+  });
+ }
+ for(const a of archive){
+  const fpKey=`${a.fingerprint||''}:${a.time||0}`;
+  if(seen.has(fpKey))continue;
+  seen.add(fpKey);
+  items.push({
+   id:Number(a.id),
+   time:Number(a.time)||0,
+   fingerprint:String(a.fingerprint||''),
+   provider:String(a.provider||a.summary?.provider||''),
+   summary:{...(a.summary||{}),provider:a.provider||a.summary?.provider||'',archived:true},
+   changeCount:Number(a.changeCount??(Array.isArray(a.changes)?a.changes.length:0)),
+   ...(includeChanges?{changes:Array.isArray(a.changes)?a.changes:[]}:{})
+  });
+ }
+ items.sort((a,b)=>(b.time-a.time)||(b.id-a.id));
+ return items;
+}
 async function source79Snapshot(sourceId,payload,env){
- const source=await env.DB.prepare('SELECT preferences FROM sources WHERE id=?').bind(sourceId).first();if(!source)return;
- const preferences=JSON.parse(source.preferences||'{}'),records=source79Compact(payload),summary=await source79Summary(payload,preferences,env),fingerprint=await hash(JSON.stringify({records,summary})),last=await env.DB.prepare('SELECT id,fingerprint,records FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
+ const source=await env.DB.prepare('SELECT user_id,provider,preferences FROM sources WHERE id=?').bind(sourceId).first();if(!source)return;
+ const preferences=JSON.parse(source.preferences||'{}'),records=source79Compact(payload),summary=await source79Summary(payload,preferences,env,source.provider),fingerprint=await hash(JSON.stringify({records,summary})),last=await env.DB.prepare('SELECT id,fingerprint,records,summary FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
  if(last?.fingerprint===fingerprint)return;
  const changes=last?source79Changes(JSON.parse(last.records||'[]'),records):[];
  const ops=[
-  env.DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(sourceId,Date.now(),fingerprint,JSON.stringify({...summary,baseline:!last}),JSON.stringify(changes),JSON.stringify(records))
+  env.DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(sourceId,Date.now(),fingerprint,JSON.stringify({...summary,provider:source.provider,baseline:!last}),JSON.stringify(changes),JSON.stringify(records))
  ];
  // Keep full records only on the newest snapshot (used for next-sync diff); historical snapshots only need summary & changes.
  if(last)ops.push(env.DB.prepare("UPDATE source_snapshots SET records='[]' WHERE source_id=? AND id<=? AND records<>'[]'").bind(sourceId,last.id));
  ops.push(env.DB.prepare('DELETE FROM source_snapshots WHERE source_id=? AND id NOT IN (SELECT id FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 30)').bind(sourceId,sourceId));
  await env.DB.batch(ops);
+ if(source.user_id&&typeof annual231RecordSnapshot238==='function'){
+  let prevSum=null;try{prevSum=last?.summary?JSON.parse(last.summary):null;}catch{}
+  const opDelta=prevSum&&Number.isFinite(summary.op)&&Number.isFinite(prevSum.op)?Number((summary.op-prevSum.op).toFixed(4)):0;
+  await annual231RecordSnapshot238(env,source.user_id,{
+   provider:source.provider,
+   op:summary.op,
+   opPct:summary.percent,
+   rating:summary.rating,
+   opDelta,
+   updatedCharts:changes.length,
+   baseline:!last
+  }).catch(()=>{});
+ }
 }
 async function source79Success(sourceId,payload,env){
  await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(sourceId,Date.now(),Date.now()).run();
@@ -270,28 +364,37 @@ async function source79Growth(request,env,url,sourceId){
  if(kind==='snapshots'){
   const cursor=Number(url.searchParams.get('before')||Number.MAX_SAFE_INTEGER);if(!Number.isSafeInteger(cursor)||cursor<1)throw new AppError('分页位置无效');
   const rawLimit=Number(url.searchParams.get('limit')||20),limit=Number.isInteger(rawLimit)&&rawLimit>=1?Math.min(60,rawLimit):20;
-  const result=await env.DB.prepare('SELECT id,recorded_at,summary,json_array_length(changes) change_count FROM source_snapshots WHERE source_id=? AND id<? ORDER BY id DESC LIMIT ?').bind(sourceId,cursor,limit+1).all(),rows=result.results||[];
-  return {points:rows.slice(0,limit).map(r=>({id:r.id,time:r.recorded_at,...JSON.parse(r.summary),changeCount:r.change_count})),nextBefore:rows.length>limit?rows[limit-1].id:null,scope:'本站保存的同步快照；更早的 OP 历史不会补造。'};
+  const allItems=await readUserUnifiedSnapshots238(user.id,env,false);
+  const filtered=cursor===Number.MAX_SAFE_INTEGER?allItems:allItems.filter(it=>it.time<cursor||it.id<cursor);
+  const slice=filtered.slice(0,limit);
+  return {points:slice.map(it=>({id:it.id,time:it.time,...it.summary,provider:it.provider,changeCount:it.changeCount})),nextBefore:filtered.length>limit?slice[slice.length-1].time:null,scope:'本站保存的同步快照（跨数据源与解除源后均永久保留）；更早的 OP 历史不会补造。'};
  }
  if(kind==='changes'){
   const id=Number(url.searchParams.get('snapshot')),page=Number(url.searchParams.get('page')||1);if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(page)||page<1)throw new AppError('历史记录参数无效');
-  const row=await env.DB.prepare('SELECT changes,recorded_at,summary FROM source_snapshots WHERE id=? AND source_id=?').bind(id,sourceId).first();if(!row)throw new AppError('找不到这次同步记录',404);
-  const changes=JSON.parse(row.changes);return {changes:changes.slice((page-1)*20,page*20),total:changes.length,page,time:row.recorded_at,baseline:!!JSON.parse(row.summary).baseline};
+  let row=await env.DB.prepare('SELECT ss.changes,ss.recorded_at,ss.summary FROM source_snapshots ss INNER JOIN sources s ON s.id=ss.source_id WHERE ss.id=? AND s.user_id=?').bind(id,user.id).first();
+  let changes=[],recordedAt=0,summaryObj={};
+  if(row){changes=JSON.parse(row.changes||'[]');recordedAt=row.recorded_at;summaryObj=JSON.parse(row.summary||'{}');}
+  else{
+   const arch=(await readUserGrowthArchive238(user.id,env)).find(a=>Number(a.id)===id);
+   if(!arch)throw new AppError('找不到这次同步记录',404);
+   changes=Array.isArray(arch.changes)?arch.changes:[];recordedAt=Number(arch.time)||0;summaryObj=arch.summary||{};
+  }
+  return {changes:changes.slice((page-1)*20,page*20),total:changes.length,page,time:recordedAt,baseline:!!summaryObj.baseline};
  }
  if(kind==='latest'||kind==='report'){
   // Latest or any specific historical snapshot as the authoritative source for Growth/Attendance report.
   const snapId=kind==='report'?Number(url.searchParams.get('snapshot')):null;
   if(kind==='report'&&(!Number.isSafeInteger(snapId)||snapId<1))throw new AppError('历史记录参数无效');
-  const row=kind==='report'
-   ?await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE id=? AND source_id=?').bind(snapId,sourceId).first()
-   :await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
-  if(!row){
+  const allItems=await readUserUnifiedSnapshots238(user.id,env,true);
+  const idx=kind==='report'?allItems.findIndex(it=>it.id===snapId):0;
+  const hit=idx>=0?allItems[idx]:null;
+  if(!hit){
    if(kind==='report')throw new AppError('找不到这次同步记录',404);
    return {snapshot:null,previous:null,changes:[],total:0};
   }
-  const prev=await env.DB.prepare('SELECT summary FROM source_snapshots WHERE source_id=? AND id<? ORDER BY id DESC LIMIT 1').bind(sourceId,row.id).first();
-  const summary=JSON.parse(row.summary||'{}'),changes=JSON.parse(row.changes||'[]');
-  return {snapshot:{id:row.id,time:row.recorded_at,...summary},previous:prev?JSON.parse(prev.summary||'{}'):null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200};
+  const prevHit=allItems[idx+1]||null;
+  const changes=Array.isArray(hit.changes)?hit.changes:[];
+  return {snapshot:{id:hit.id,time:hit.time,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200};
  }
  if(source.provider!=='lxns'||source.mode==='developer')throw new AppError('这项历史需要绑定本人的落雪完整成绩',400,'LXNS_HISTORY_SOURCE');
  return lxns79Authorized(source,user,env,async credentials=>{

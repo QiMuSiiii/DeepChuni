@@ -394,7 +394,7 @@ function opLocksEditor(){
  dialog.showModal();$('#opLockSearch').focus();
 }
 
-function setupOPMode(){opAggregation=read('chuni-op-mode','player');if(!['player','total'].includes(opAggregation))opAggregation='player';try{localStorage.setItem('chuni-op-mode',JSON.stringify(opAggregation));}catch{}const choices=$$('[name="opAggregation"]');choices.forEach(el=>{el.checked=el.value===opAggregation;el.onchange=()=>{opAggregation=el.value;try{localStorage.setItem('chuni-op-mode',JSON.stringify(opAggregation));}catch{}if(playerOPSelected())setDefaultDifficulties();goalKeys=null;groupPage=1;page=1;render()}});}
+function setupOPMode(){opAggregation='player';const choices=$$('[name="opAggregation"]');choices.forEach(el=>{el.checked=el.value===opAggregation;el.onchange=()=>{opAggregation=el.value;if(playerOPSelected())setDefaultDifficulties();goalKeys=null;groupPage=1;page=1;render()}});}
 function applyOPModeUI(){$$('[data-group="diff"]').forEach(el=>el.disabled=false);const all=$('[data-clear="diff"]');if(all){all.textContent='全部难度';all.onclick=()=>{$$('[data-group="diff"]').forEach(el=>el.checked=false);goalKeys=null;page=1;render()};}$$('[name="opAggregation"]').forEach(el=>el.checked=el.value===opAggregation);const note=$('#opModeAnnotation');if(note){note.textContent=opAggregation==='player'?'仅统计玩家 OP 实际贡献谱面；非贡献条目保留在列表末尾。':'※ 该模式将列出全部难度谱面，统计全谱面分数与综合进度';}}
 
 
@@ -1099,14 +1099,91 @@ async function downloadUserAvatar107(draftPref){
   toast('已发起头像下载');
  }
 }
-function profileEditor(){settingsDraft={...preferences()};editorImage=null;const unlocked=effectiveUnlockedBoard108(current),tRows=new Map(profileTrophyRows108().map(row=>[chartKey(row),row])),equipped=selectedTrophy109(trophyData,settingsDraft,current.player),available=trophyData.filter(t=>trophyProgress(t,tRows).achieved);for(const t of normalizeOwnedTrophies109([equipped,...titleList109(current.player)],trophyData))if(!available.some(item=>item.id===t.id))available.push(t);const allBoardKeys=['none','silver','gold','platina','rainbow'],unlockedList=allowedBoards(unlocked),boardReqs={none:'无',silver:'银',gold:'金',platina:'白金',rainbow:'虹'},activeTrophyObj=equipped;const syncedCe120=typeof normalizeClassEmblem120==='function'?normalizeClassEmblem120(current.player?.class_emblem||{base:current.player?.classEmblemBase,medal:current.player?.classEmblemMedal}):{base:0,medal:0};const ceNames120=typeof CLASS_EMBLEM_NAMES120!=='undefined'?CLASS_EMBLEM_NAMES120:['无','CLASS Ⅰ','CLASS Ⅱ','CLASS Ⅲ','CLASS Ⅳ','CLASS Ⅴ','CLASS ∞'];const ceChoiceVal120=f=>{const v=settingsDraft.classEmblem?.[f];return v===undefined||v===null||v===''||v==='auto'?'auto':String(v);};const ceOptions120=(f,syncedVal)=>`<option value="auto" ${ceChoiceVal120(f)==='auto'?'selected':''}>自动（${esc(ceNames120[syncedVal]||'无')}）</option><option value="0" ${ceChoiceVal120(f)==='0'?'selected':''}>不显示</option>${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${ceChoiceVal120(f)===String(n)?'selected':''}>${esc(ceNames120[n])}</option>`).join('')}`;const cePreview120=()=>typeof classEmblemMarkup120==='function'?(classEmblemMarkup120(playerClassEmblem120(current.player,settingsDraft),'editor-class-emblem120')||'<span class="note">未显示段位标识</span>'):'';$('#profileEditorBody').innerHTML=`${siteUser&&!demo?`<label for="profileDisplayName">显示名称</label><input id="profileDisplayName" maxlength="64" value="${esc(settingsDraft.displayName||'')}" placeholder="${esc(current.player.name||'玩家')}"><p class="note">留空则自动沿用当前数据源里的玩家昵称。</p>`:''}<label>头像预览</label><div class="avatar-preview"><span class="avatar-clip138 avatar-preview-clip138"><img id="avatarPreview" class="avatar-head138" src="${esc(avatarHeadURL(settingsDraft))}" alt="头像预览"></span></div><div class="avatar-options avatar-options-split107"><button type="button" class="btn profile-avatar-library-button" id="profileAvatarLibrary">从完整角色库选择</button><button type="button" class="btn profile-avatar-save-button107" id="saveCurrentAvatarBtn107">保存头像</button></div><label for="avatarUpload">上传 PNG / JPEG / WebP（最多 4 MB）</label><input id="avatarUpload" type="file" accept="image/png,image/jpeg,image/webp"><div id="avatarCrop" hidden><label>方形裁剪缩放<input id="avatarZoom" type="range" min="1" max="3" step=".05" value="1"></label><label>横向位置<input id="avatarX" type="range" min="0" max="1" step=".01" value=".5"></label><label>纵向位置<input id="avatarY" type="range" min="0" max="1" step=".01" value=".5"></label></div><label class="checkfield" style="display:flex;align-items:center;gap:8px;margin:10px 0 4px;cursor:pointer"><input type="checkbox" id="profileAutoSyncAvatar107" ${settingsDraft.autoSyncAvatar!==false?'checked':''}><span>同步成绩时自动同步头像</span></label><p class="note">默认开启：每次同步落雪/水鱼成绩时自动更新为源站当前角色；关闭后将保留你手动设置或上传的头像不被覆盖。</p><label for="boardSelect">底板 · 当前解锁 ${BOARD_NAMES[unlocked]}</label><select id="boardSelect">${allBoardKeys.map(b=>`<option value="${b}" ${settingsDraft.board===b?'selected':''} ${!unlockedList.includes(b)?'disabled':''}>${boardReqs[b]}</option>`).join('')}</select><p class="note">已按当前 RATING 解锁对应底板，也可以自由改回更喜欢的低阶款式；演示档案仅供体验。</p><div id="boardPreview" class="board-preview possession-${settingsDraft.board}">${boardPreviewMarkup(settingsDraft.board)}</div><label for="equippedTrophy">佩戴称号</label><div class="trophy-inventory109"><input id="trophyFind109" type="search" aria-label="搜索可佩戴称号" placeholder="搜索称号"><select id="equippedTrophy">${trophyOptions109(new Map(available.map(t=>[Number(t.id),t])),settingsDraft.trophyId)}</select>${current.sourceId?`<small id="trophyListStatus109" role="status">正在读取可佩戴称号…</small>`:''}</div><div id="trophyPreview108" class="trophy-preview-stage108">${renderTrophyPlate(activeTrophyObj,isTheoreticalDemo(current))}</div><label>段位标识（缎带 / 段位图标）</label><div class="class-emblem-editor120"><div class="class-emblem-preview120" id="classEmblemPreview120">${cePreview120()}</div><div class="class-emblem-selects120"><label for="classEmblemBase120"><small>缎带</small><select id="classEmblemBase120">${ceOptions120('base',syncedCe120.base)}</select></label><label for="classEmblemMedal120"><small>段位</small><select id="classEmblemMedal120">${ceOptions120('medal',syncedCe120.medal)}</select></label></div></div><p class="note">默认自动读取落雪或 JSON 导出中的段位与缎带；如数据源未返回或需要调整，可在此手动选择。</p><label for="profileTargetOpPct107">自定义目标 OP 达成率（%）</label><div class="target-op-editor-row107" style="display:flex;gap:8px;align-items:center"><input id="profileTargetOpPct107" type="number" min="0.01" max="100" step="0.01" value="${settingsDraft.targetOpPct!=null&&settingsDraft.targetOpPct!==''?esc(settingsDraft.targetOpPct):''}" placeholder="如 99.50（留空或 ≤ 当前值自动显示下一 0.01%）"><button type="button" class="btn small" id="clearProfileTargetOp107" style="width:auto;white-space:nowrap">恢复0.01%</button></div><p class="note">设置后主页资料卡显示距离该目标百分比所需 OP；若已达到设定目标或设定值 ≤ 实际 OP%，自动恢复为距离下一个 0.01%。</p><label class="checkfield" style="display:flex;align-items:center;gap:8px;margin:12px 0 8px;cursor:pointer"><input type="checkbox" id="profileHideFriendCode" ${settingsDraft.hideFriendCode?'checked':''}><span>在个人主页隐藏好友码（仅显示 ******）</span></label>${siteUser?`<label class="checkfield profile-level-privacy"><input type="checkbox" id="profileHideLevel" ${leaderboardPreferences(siteUser.preferences).hideLevel?'checked':''}><span>隐藏等级<small>同时隐藏名片、导出图片与排行榜里的星数和等级</small></span></label>`:''}<label class="checkfield profile-level-privacy"><input type="checkbox" id="profileShowCharacterLevel" ${settingsDraft.showCharacterLevel===true?'checked':''}><span>显示角色等级<small>在个人名片上显示装备角色的 RANK</small></span></label>${profileBoundSourcesHTML()}<p class="err" id="profileSaveError" role="alert"></p><button class="btn" id="editOPLocks">设置未解禁谱面</button><button class="btn gold" id="saveProfile">保存资料卡</button>`;
+function profileEditor(){settingsDraft={...preferences()};editorImage=null;const unlocked=effectiveUnlockedBoard108(current),tRows=new Map(profileTrophyRows108().map(row=>[chartKey(row),row])),equipped=selectedTrophy109(trophyData,settingsDraft,current.player),available=trophyData.filter(t=>trophyProgress(t,tRows).achieved);for(const t of normalizeOwnedTrophies109([equipped,...titleList109(current.player)],trophyData))if(!available.some(item=>item.id===t.id))available.push(t);const allBoardKeys=['none','silver','gold','platina','rainbow'],unlockedList=allowedBoards(unlocked),boardReqs={none:'无底板',silver:'银底',gold:'金底',platina:'白金底',rainbow:'虹底'},activeTrophyObj=equipped;const syncedCe120=typeof normalizeClassEmblem120==='function'?normalizeClassEmblem120(current.player?.class_emblem||{base:current.player?.classEmblemBase,medal:current.player?.classEmblemMedal}):{base:0,medal:0};const ceNames120=typeof CLASS_EMBLEM_NAMES120!=='undefined'?CLASS_EMBLEM_NAMES120:['无','CLASS Ⅰ','CLASS Ⅱ','CLASS Ⅲ','CLASS Ⅳ','CLASS Ⅴ','CLASS ∞'];const ceChoiceVal120=f=>{const v=settingsDraft.classEmblem?.[f];return v===undefined||v===null||v===''||v==='auto'?'auto':String(v);};const ceOptions120=(f,syncedVal)=>`<option value="auto" ${ceChoiceVal120(f)==='auto'?'selected':''}>自动（${esc(ceNames120[syncedVal]||'无')}）</option><option value="0" ${ceChoiceVal120(f)==='0'?'selected':''}>不显示</option>${[1,2,3,4,5,6].map(n=>`<option value="${n}" ${ceChoiceVal120(f)===String(n)?'selected':''}>${esc(ceNames120[n])}</option>`).join('')}`;const cePreview120=()=>typeof classEmblemMarkup120==='function'?(classEmblemMarkup120(playerClassEmblem120(current.player,settingsDraft),'editor-class-emblem120')||'<span class="pe238-muted">未显示</span>'):'';$('#profileEditorBody').innerHTML=`<div class="pe238-wrap">
+  <section class="pe238-card">
+   <div class="pe238-hero">
+    <span class="avatar-clip138 pe238-av-box"><img id="avatarPreview" class="avatar-head138" src="${esc(avatarHeadURL(settingsDraft))}" alt="头像预览"></span>
+    <div class="pe238-hero-right">
+     ${siteUser&&!demo?`<input id="profileDisplayName" class="pe238-name-input" maxlength="64" value="${esc(settingsDraft.displayName||'')}" placeholder="${esc(current.player.name||'显示名称（留空沿用源站）')}" aria-label="显示名称">`:`<div class="pe238-readonly-name">${esc(current.player.name||'玩家')}</div>`}
+     <div class="pe238-av-btns">
+      <button type="button" class="btn small profile-avatar-library-button" id="profileAvatarLibrary">角色库</button>
+      <button type="button" class="btn small" id="avatarUploadTrigger238">上传头像</button>
+      <button type="button" class="btn small profile-avatar-save-button107" id="saveCurrentAvatarBtn107">保存</button>
+     </div>
+     <input id="avatarUpload" type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="上传头像">
+    </div>
+   </div>
+   <div id="avatarCrop" class="pe238-crop" hidden><label>缩放<input id="avatarZoom" type="range" min="1" max="3" step=".05" value="1"></label><label>横向<input id="avatarX" type="range" min="0" max="1" step=".01" value=".5"></label><label>纵向<input id="avatarY" type="range" min="0" max="1" step=".01" value=".5"></label></div>
+   <label class="pe238-inline-chk"><input type="checkbox" id="profileAutoSyncAvatar107" ${settingsDraft.autoSyncAvatar!==false?'checked':''}><span>同步成绩时自动同步角色头像</span></label>
+  </section>
+
+  <section class="pe238-card">
+   <div class="pe238-sec-head"><b>底板样式</b><small>已解锁 ${esc(BOARD_NAMES[unlocked])}</small></div>
+   <select id="boardSelect" class="sr-only" aria-label="底板样式">${allBoardKeys.map(b=>`<option value="${b}" ${settingsDraft.board===b?'selected':''} ${!unlockedList.includes(b)?'disabled':''}>${boardReqs[b]}</option>`).join('')}</select>
+   <div class="pe238-board-chips" role="group" aria-label="选择底板">${allBoardKeys.map(b=>{const ok=unlockedList.includes(b);return `<button type="button" class="pe238-board-chip is-${b}${settingsDraft.board===b?' is-on':''}" data-board-chip238="${b}" ${ok?'':'disabled'} aria-pressed="${settingsDraft.board===b}">${boardReqs[b]}</button>`;}).join('')}</div>
+   <div id="boardPreview" class="board-preview pe238-board-prev possession-${settingsDraft.board}">${boardPreviewMarkup(settingsDraft.board)}</div>
+   <div class="pe238-sec-head pe238-subgap"><b>段位标识</b><div class="pe238-ce-inline" id="classEmblemPreview120">${cePreview120()}</div></div>
+   <div class="pe238-two-col">
+    <label class="pe238-field"><span>缎带</span><select id="classEmblemBase120">${ceOptions120('base',syncedCe120.base)}</select></label>
+    <label class="pe238-field"><span>段位</span><select id="classEmblemMedal120">${ceOptions120('medal',syncedCe120.medal)}</select></label>
+   </div>
+  </section>
+
+  <section class="pe238-card">
+   <div class="pe238-sec-head"><b>佩戴称号</b><button type="button" class="btn small pe238-toggle-btn" id="toggleTrophyPicker238" aria-expanded="false">更换称号 ▾</button></div>
+   <div id="trophyPreview108" class="trophy-preview-stage108 pe238-trophy-prev">${renderTrophyPlate(activeTrophyObj,isTheoreticalDemo(current))}</div>
+   <div class="trophy-inventory109 pe238-trophy-drawer" id="trophyPickerDrawer238" hidden><input id="trophyFind109" type="search" aria-label="搜索可佩戴称号" placeholder="搜索称号"><select id="equippedTrophy">${trophyOptions109(new Map(available.map(t=>[Number(t.id),t])),settingsDraft.trophyId)}</select>${current.sourceId?`<small id="trophyListStatus109" role="status">正在读取可佩戴称号…</small>`:''}</div>
+  </section>
+
+  <section class="pe238-card">
+   <div class="pe238-sec-head"><b>目标 OP 与隐私显示</b></div>
+   <div class="pe238-target-row">
+    <input id="profileTargetOpPct107" type="number" min="0.01" max="100" step="0.01" value="${settingsDraft.targetOpPct!=null&&settingsDraft.targetOpPct!==''?esc(settingsDraft.targetOpPct):''}" placeholder="自定义目标 OP%（如 99.50，留空按 0.01%）" aria-label="自定义目标 OP 达成率">
+    <button type="button" class="btn small" id="clearProfileTargetOp107">恢复 0.01%</button>
+   </div>
+   <div class="pe238-toggle-pills">
+    <label class="pe238-pill-chk"><input type="checkbox" id="profileHideFriendCode" ${settingsDraft.hideFriendCode?'checked':''}><span>隐藏好友码</span></label>
+    ${siteUser?`<label class="pe238-pill-chk"><input type="checkbox" id="profileHideLevel" ${leaderboardPreferences(siteUser.preferences).hideLevel?'checked':''}><span>隐藏等级与星数</span></label>`:''}
+    <label class="pe238-pill-chk"><input type="checkbox" id="profileShowCharacterLevel" ${settingsDraft.showCharacterLevel===true?'checked':''}><span>显示角色 RANK</span></label>
+   </div>
+  </section>
+
+  ${profileBoundSourcesHTML()}
+  <p class="err" id="profileSaveError" role="alert"></p>
+ </div>
+ <div class="pe238-sticky-foot">
+  <button type="button" class="btn small" id="editOPLocks">未解禁谱面</button>
+  <button type="button" class="btn gold" id="saveProfile">保存资料卡</button>
+ </div>`;
  const boardSelect=$('#boardSelect'),boardPreview=$('#boardPreview');
  const syncBoardDraft=()=>{
   settingsDraft.board=boardSelect.value;
-  boardPreview.className='board-preview possession-'+settingsDraft.board;
+  boardPreview.className='board-preview pe238-board-prev possession-'+settingsDraft.board;
   boardPreview.innerHTML=boardPreviewMarkup(settingsDraft.board);
+  $('#profileEditorBody')?.querySelectorAll?.('[data-board-chip238]')?.forEach(btn=>{
+   const on=btn.dataset.boardChip238===settingsDraft.board;
+   btn.classList.toggle('is-on',on);btn.setAttribute('aria-pressed',String(on));
+  });
  };
  boardSelect.onchange=syncBoardDraft;
+ $('#profileEditorBody')?.querySelectorAll?.('[data-board-chip238]')?.forEach(btn=>{
+  btn.onclick=()=>{if(btn.disabled)return;boardSelect.value=btn.dataset.boardChip238;syncBoardDraft();};
+ });
+ if($('#avatarUploadTrigger238'))$('#avatarUploadTrigger238').onclick=()=>$('#avatarUpload')?.click();
+ let trophyPickerInitialized238=false;
+ const toggleTrophyBtn238=$('#toggleTrophyPicker238'),trophyDrawer238=$('#trophyPickerDrawer238');
+ if(toggleTrophyBtn238&&trophyDrawer238){
+  toggleTrophyBtn238.onclick=()=>{
+   const willOpen=trophyDrawer238.hidden;
+   trophyDrawer238.hidden=!willOpen;
+   toggleTrophyBtn238.setAttribute('aria-expanded',String(willOpen));
+   toggleTrophyBtn238.textContent=willOpen?'收起称号列表 ▴':'更换称号 ▾';
+   if(willOpen&&!trophyPickerInitialized238){
+    trophyPickerInitialized238=true;
+    setupTrophyPicker109(available,current);
+   }
+  };
+ }
  const syncCeDraft120=()=>{
   const base=$('#classEmblemBase120').value,medal=$('#classEmblemMedal120').value;
   settingsDraft.classEmblem=base==='auto'&&medal==='auto'?null:{
@@ -1135,7 +1212,6 @@ function profileEditor(){settingsDraft={...preferences()};editorImage=null;const
  });
  $('#profileAvatarLibrary').onclick=()=>openAvatarLibrary('draft');
  if($('#saveCurrentAvatarBtn107'))$('#saveCurrentAvatarBtn107').onclick=()=>downloadUserAvatar107(settingsDraft);
- setupTrophyPicker109(available,current);
  $('#avatarUpload').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024)throw Error('请选择不超过4 MB的PNG、JPEG或WebP');const bitmap=await createImageBitmap(file);if(bitmap.width>8192||bitmap.height>8192||bitmap.width<16||bitmap.height<16){bitmap.close();throw Error('图片尺寸须在16～8192像素之间')}editorImage?.close();editorImage=bitmap;$('#avatarCrop').hidden=false;$('#avatarZoom').value=1;$('#avatarX').value=$('#avatarY').value=.5;cropAvatar();}catch(err){$('#profileSaveError').textContent=err.message}};
  for(const id of ['avatarZoom','avatarX','avatarY'])$('#'+id).oninput=cropAvatar;
  if($('#clearProfileTargetOp107'))$('#clearProfileTargetOp107').onclick=()=>{if($('#profileTargetOpPct107'))$('#profileTargetOpPct107').value='';delete settingsDraft.targetOpPct;};

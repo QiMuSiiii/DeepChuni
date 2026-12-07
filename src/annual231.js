@@ -44,8 +44,19 @@ function annual231EmptyDoc(year,nowSec){
    bigPush:[],
    todosDone:0,
    syncs:{lxns:0,fish:0,direct:0,file:0,manual:0},
+   syncLog:[],
+   syncStats:{totalSnapshots:0,totalUpdatedCharts:0,totalOpGain100:0,maxSingleOpGain100:0,maxSingleUpdated:0},
    lateNight:null,
    earlyBird:null
+  },
+  games:{
+   dailyPlays:0,
+   dailyWins:0,
+   dailyDays:{},
+   endlessPlays:0,
+   endlessWins:0,
+   endlessBestStreak:0,
+   byMode:{}
   }
  };
 }
@@ -72,7 +83,15 @@ function annual231NormalizeDoc(raw,year,nowSec){
    ...(raw.mile&&typeof raw.mile==='object'?raw.mile:{}),
    rtM:{...(raw.mile?.rtM&&typeof raw.mile.rtM==='object'?raw.mile.rtM:{})},
    syncs:{...base.mile.syncs,...(raw.mile?.syncs&&typeof raw.mile.syncs==='object'?raw.mile.syncs:{})},
+   syncLog:Array.isArray(raw.mile?.syncLog)?raw.mile.syncLog.slice(-30):[],
+   syncStats:{...base.mile.syncStats,...(raw.mile?.syncStats&&typeof raw.mile.syncStats==='object'?raw.mile.syncStats:{})},
    bigPush:Array.isArray(raw.mile?.bigPush)?raw.mile.bigPush.slice(0,5):[]
+  },
+  games:{
+   ...base.games,
+   ...(raw.games&&typeof raw.games==='object'?raw.games:{}),
+   dailyDays:{...(raw.games?.dailyDays&&typeof raw.games.dailyDays==='object'?raw.games.dailyDays:{})},
+   byMode:{...(raw.games?.byMode&&typeof raw.games.byMode==='object'?raw.games.byMode:{})}
   }
  };
  if(!Array.isArray(d.act.hr)||d.act.hr.length!==24)d.act.hr=new Array(24).fill(0);
@@ -110,6 +129,9 @@ function annual231PruneDoc(doc){
  if(doc.mile.bigPush.length>5){
   doc.mile.bigPush.sort((a,b)=>(Number(b[4])||0)-(Number(a[4])||0)||((Number(b[3])||0)-(Number(b[2])||0))-((Number(a[3])||0)-(Number(a[2])||0)));
   doc.mile.bigPush=doc.mile.bigPush.slice(0,5);
+ }
+ if(Array.isArray(doc.mile.syncLog)&&doc.mile.syncLog.length>30){
+  doc.mile.syncLog=doc.mile.syncLog.slice(-30);
  }
  return doc;
 }
@@ -160,13 +182,14 @@ async function annual231MergeClientBeacon(env,userId,payload){
  const songsIn=payload.songs&&typeof payload.songs==='object'?Object.entries(payload.songs).slice(0,15):[];
  const tabsIn=payload.tabs&&typeof payload.tabs==='object'?Object.entries(payload.tabs).slice(0,12):[];
  const featsIn=payload.feats&&typeof payload.feats==='object'?Object.entries(payload.feats).slice(0,16):[];
+ const gamesIn=Array.isArray(payload.games)?payload.games.slice(0,12):[];
  const themeKey=typeof payload.theme==='string'?payload.theme.trim().slice(0,24):'';
 
- if(!pv&&!clk&&!songsIn.length&&!tabsIn.length&&!featsIn.length&&!momentsIn.length&&!themeKey)return false;
+ if(!pv&&!clk&&!songsIn.length&&!tabsIn.length&&!featsIn.length&&!momentsIn.length&&!gamesIn.length&&!themeKey)return false;
 
- // Soft 45s throttle per user unless page visit or notable moments exist
+ // Soft 45s throttle per user unless page visit, minigame completion, or notable moments exist
  const lastWrite=ANNUAL231_THROTTLE_MAP.get(userId)||0;
- if(nowMs-lastWrite<45000&&!pv&&!momentsIn.length&&clk<25)return false;
+ if(nowMs-lastWrite<45000&&!pv&&!momentsIn.length&&!gamesIn.length&&clk<25)return false;
  ANNUAL231_THROTTLE_MAP.set(userId,nowMs);
  if(ANNUAL231_THROTTLE_MAP.size>800){
   for(const [k,v] of ANNUAL231_THROTTLE_MAP){if(nowMs-v>120000)ANNUAL231_THROTTLE_MAP.delete(k);}
@@ -203,6 +226,32 @@ async function annual231MergeClientBeacon(env,userId,payload){
  }
  if(themeKey&&/^[a-z0-9_-]{1,24}$/i.test(themeKey)){
   doc.theme[themeKey]=(Number(doc.theme[themeKey])||0)+1;
+ }
+ const ALLOWED_GAME_MODES238=new Set(['wordle','chartle','lens','letters','hl','mp']);
+ for(const g of gamesIn){
+  if(!g||typeof g!=='object')continue;
+  const kind=ALLOWED_GAME_MODES238.has(String(g.kind||''))?String(g.kind):'';
+  if(!kind)continue;
+  const isDaily=g.mode==='daily';
+  const won=Boolean(g.won);
+  const streak=Math.min(999,Math.max(0,Math.trunc(Number(g.streak)||0)));
+  const rec=doc.games.byMode[kind]||{p:0,w:0,best:0};
+  rec.p=(Number(rec.p)||0)+1;
+  if(won)rec.w=(Number(rec.w)||0)+1;
+  if(streak>(Number(rec.best)||0))rec.best=streak;
+  doc.games.byMode[kind]=rec;
+  if(isDaily){
+   doc.games.dailyPlays=(Number(doc.games.dailyPlays)||0)+1;
+   if(won)doc.games.dailyWins=(Number(doc.games.dailyWins)||0)+1;
+   const dk=typeof g.dateKey==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(g.dateKey)?g.dateKey.slice(5):bj.mmdd;
+   const prevMask=Number(doc.games.dailyDays[dk])||0;
+   const bit=kind==='wordle'?1:kind==='chartle'?2:kind==='lens'?4:0;
+   doc.games.dailyDays[dk]=prevMask|(won?bit:0);
+  }else{
+   doc.games.endlessPlays=(Number(doc.games.endlessPlays)||0)+1;
+   if(won)doc.games.endlessWins=(Number(doc.games.endlessWins)||0)+1;
+   if(streak>(Number(doc.games.endlessBestStreak)||0))doc.games.endlessBestStreak=streak;
+  }
  }
 
  let latestMomentLabel='';
@@ -285,6 +334,44 @@ async function annual231RecordSync(env,userId,{provider='lxns',summaryMeta=null,
   }
  }
  annual231TrackTimeMilestones(doc,nowMs,`同步成绩 (${pKey})`);
+ await annual231Write(env,userId,bj.year,doc);
+}
+
+async function annual231RecordSnapshot238(env,userId,{provider='lxns',op=null,opPct=null,rating=null,opDelta=0,updatedCharts=0,baseline=false}={}){
+ if(!env?.DB||!userId)return;
+ const nowMs=Date.now();
+ const bj=annual231BjParts(nowMs);
+ const existing=await annual231Read(env,userId,bj.year);
+ const doc=annual231NormalizeDoc(existing,bj.year,bj.sec);
+ doc.u=bj.sec;
+ doc.lastAt=bj.sec;
+ const pKey=['lxns','fish','direct','manual'].includes(provider)?provider:'file';
+ const op100=Number.isFinite(Number(op))?Math.round(Number(op)*100):0;
+ const rt100=Number.isFinite(Number(rating))?Math.round(Number(rating)*100):0;
+ const opDelta100=Number.isFinite(Number(opDelta))?Math.round(Number(opDelta)*100):0;
+ const upd=Math.max(0,Math.trunc(Number(updatedCharts)||0));
+ if(rt100>0){
+  if(!doc.mile.rtStart)doc.mile.rtStart=[rt100,bj.sec];
+  if(!doc.mile.rtMax||rt100>doc.mile.rtMax[0])doc.mile.rtMax=[rt100,bj.sec];
+  doc.mile.rtCur=[rt100,bj.sec];
+  if(!doc.mile.rtM[bj.month]||rt100>doc.mile.rtM[bj.month])doc.mile.rtM[bj.month]=rt100;
+ }
+ if(Number.isFinite(Number(opPct))&&Number(opPct)>0){
+  const pct100=Math.round(Number(opPct)*100);
+  if(!doc.mile.opMax||pct100>doc.mile.opMax[0])doc.mile.opMax=[pct100,bj.sec];
+ }
+ const st=doc.mile.syncStats||{};
+ st.totalSnapshots=(Number(st.totalSnapshots)||0)+1;
+ if(!baseline){
+  st.totalUpdatedCharts=(Number(st.totalUpdatedCharts)||0)+upd;
+  if(opDelta100>0){
+   st.totalOpGain100=(Number(st.totalOpGain100)||0)+opDelta100;
+   if(opDelta100>(Number(st.maxSingleOpGain100)||0))st.maxSingleOpGain100=opDelta100;
+  }
+  if(upd>(Number(st.maxSingleUpdated)||0))st.maxSingleUpdated=upd;
+ }
+ doc.mile.syncStats=st;
+ doc.mile.syncLog.push([bj.sec,pKey,op100,rt100,upd,opDelta100]);
  await annual231Write(env,userId,bj.year,doc);
 }
 
@@ -382,6 +469,24 @@ function annual231BuildSummaryView(doc){
   },
   peakOpPct:doc.mile?.opMax?doc.mile.opMax[0]/100:null,
   syncCounts:doc.mile?.syncs||{},
+  syncStats:{
+   totalSnapshots:Number(doc.mile?.syncStats?.totalSnapshots)||0,
+   totalUpdatedCharts:Number(doc.mile?.syncStats?.totalUpdatedCharts)||0,
+   totalOpGain:Math.round((Number(doc.mile?.syncStats?.totalOpGain100)||0))/100,
+   maxSingleOpGain:Math.round((Number(doc.mile?.syncStats?.maxSingleOpGain100)||0))/100,
+   maxSingleUpdated:Number(doc.mile?.syncStats?.maxSingleUpdated)||0
+  },
+  syncLog:(doc.mile?.syncLog||[]).map(([ts,provider,op100,rt100,updatedCharts,opDelta100])=>({ts,provider,op:op100/100,rating:rt100/100,updatedCharts,opDelta:opDelta100/100})),
+  minigames:{
+   dailyPlays:Number(doc.games?.dailyPlays)||0,
+   dailyWins:Number(doc.games?.dailyWins)||0,
+   dailyActiveDays:Object.keys(doc.games?.dailyDays||{}).length,
+   dailyTripleDays:Object.values(doc.games?.dailyDays||{}).filter(m=>(Number(m)&7)===7).length,
+   endlessPlays:Number(doc.games?.endlessPlays)||0,
+   endlessWins:Number(doc.games?.endlessWins)||0,
+   endlessBestStreak:Number(doc.games?.endlessBestStreak)||0,
+   byMode:doc.games?.byMode||{}
+  },
   todosCompleted:Number(doc.mile?.todosDone)||0,
   lateNightMoment:doc.mile?.lateNight||null,
   earlyBirdMoment:doc.mile?.earlyBird||null,

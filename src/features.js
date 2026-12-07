@@ -669,7 +669,7 @@ function buildDirectBookmarkletScript224(token){
 (function installAnnualTracker231(){
  if(window.__annualTracker231)return;
  window.__annualTracker231=true;
- const buf={pv:0,clk:0,tabs:{},feats:{},songs:{},moments:[],theme:''};
+ const buf={pv:0,clk:0,tabs:{},feats:{},songs:{},moments:[],games:[],theme:''};
  let dirty=false,visitRecorded=false,lastFlushAt=0;
  const pushMoment=(k,l)=>{
   const nowSec=Math.floor(Date.now()/1000);
@@ -679,14 +679,30 @@ function buildDirectBookmarkletScript224(token){
  const bump=(obj,key)=>{if(!key)return;obj[key]=(obj[key]||0)+1;dirty=true;};
  const flush=(useBeacon=false)=>{
   if(!siteUser||!dirty)return;
-  const payload={pv:buf.pv,clk:buf.clk,tabs:buf.tabs,feats:buf.feats,songs:buf.songs,moments:buf.moments,theme:buf.theme};
-  buf.pv=0;buf.clk=0;buf.tabs={};buf.feats={};buf.songs={};buf.moments=[];buf.theme='';
+  const payload={pv:buf.pv,clk:buf.clk,tabs:buf.tabs,feats:buf.feats,songs:buf.songs,moments:buf.moments,games:buf.games,theme:buf.theme};
+  buf.pv=0;buf.clk=0;buf.tabs={};buf.feats={};buf.songs={};buf.moments=[];buf.games=[];buf.theme='';
   dirty=false;lastFlushAt=Date.now();
   const bodyStr=JSON.stringify(payload);
   if(useBeacon&&typeof navigator.sendBeacon==='function'){
    try{navigator.sendBeacon('/api/annual/beacon',new Blob([bodyStr],{type:'text/plain;charset=UTF-8'}));return;}catch{}
   }
   fetch('/api/annual/beacon',{method:'POST',headers:{'Content-Type':'application/json'},body:bodyStr,keepalive:true,credentials:'same-origin'}).catch(()=>{});
+ };
+ window.recordAnnualGame238=ev=>{
+  if(!siteUser||!ev||typeof ev!=='object')return;
+  if(!visitRecorded)markVisitIfLoggedIn();
+  if(buf.games.length<12){
+   buf.games.push({
+    kind:String(ev.kind||''),
+    mode:ev.mode==='daily'?'daily':'endless',
+    won:Boolean(ev.won),
+    streak:Math.max(0,Math.trunc(Number(ev.streak)||0)),
+    dateKey:typeof ev.dateKey==='string'?ev.dateKey:''
+   });
+   pushMoment('game',(ev.mode==='daily'?'每日 ':'无尽 ')+String(ev.kind||'小游戏'));
+   dirty=true;
+   flush(false);
+  }
  };
  const markVisitIfLoggedIn=()=>{
   if(!siteUser||visitRecorded)return;

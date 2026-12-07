@@ -73,28 +73,39 @@ jobs:
             const local = localPath ? JSON.parse(fs.readFileSync(localPath, 'utf8')) : null;
 
             (async () => {
-              await sleep(5000);
-              const hz = await fetch('https://deepchuni.xyz/healthz');
-              if (!hz.ok) throw new Error('healthz failed: ' + hz.status);
+              const maxAttempts = 10;
+              let lastErr = null;
+              for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+                await sleep(attempt === 1 ? 5000 : 4000);
+                try {
+                  const cb = '?_cb=' + Date.now() + '_' + attempt;
+                  const hz = await fetch('https://deepchuni.xyz/healthz' + cb, { cache: 'no-store' });
+                  if (!hz.ok) throw new Error('healthz failed: ' + hz.status);
 
-              const res = await fetch('https://deepchuni.xyz/api/build');
-              if (!res.ok) throw new Error('/api/build failed: ' + res.status);
-              const live = await res.json();
-              console.log('Live /api/build:', JSON.stringify(live));
+                  const res = await fetch('https://deepchuni.xyz/api/build' + cb, { cache: 'no-store' });
+                  if (!res.ok) throw new Error('/api/build failed: ' + res.status);
+                  const live = await res.json();
+                  console.log('Attempt ' + attempt + ' live /api/build:', JSON.stringify(live));
 
-              if (!live || !live.appRevision || !live.cssRevision) {
-                throw new Error('Invalid /api/build payload');
-              }
-              if (local) {
-                console.log('Comparing with local:', localPath);
-                if (local.appRevision && live.appRevision !== local.appRevision) {
-                  throw new Error('appRevision mismatch: ' + live.appRevision + ' !== ' + local.appRevision);
+                  if (!live || !live.appRevision || !live.cssRevision) {
+                    throw new Error('Invalid /api/build payload');
+                  }
+                  if (local) {
+                    if (local.appRevision && live.appRevision !== local.appRevision) {
+                      throw new Error('appRevision mismatch: ' + live.appRevision + ' !== ' + local.appRevision);
+                    }
+                    if (local.cssRevision && live.cssRevision !== local.cssRevision) {
+                      throw new Error('cssRevision mismatch: ' + live.cssRevision + ' !== ' + local.cssRevision);
+                    }
+                  }
+                  console.log('Smoke check passed on attempt ' + attempt + '.');
+                  return;
+                } catch (err) {
+                  lastErr = err;
+                  console.warn('Smoke check attempt ' + attempt + ' pending:', err.message);
                 }
-                if (local.cssRevision && live.cssRevision !== local.cssRevision) {
-                  throw new Error('cssRevision mismatch: ' + live.cssRevision + ' !== ' + local.cssRevision);
-                }
               }
-              console.log('Smoke check passed.');
+              throw lastErr || new Error('Smoke check exhausted retries');
             })().catch((e) => { console.error(e); process.exit(1); });
           "
 

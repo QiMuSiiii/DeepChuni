@@ -1,0 +1,105 @@
+{
+  "boot": {
+    "isLoading": true,
+    "hasSkeleton": true,
+    "searchLeaked": false,
+    "footerLeaked": false,
+    "dataHealthLeaked": false
+  },
+  "filters": {
+    "initial": {
+      "f": {
+        "diff": [],
+        "level": [],
+        "version": [],
+        "genre": [],
+        "status": "all"
+      },
+      "opMode": "player"
+    },
+    "afterReload": {
+      "f": {
+        "diff": [],
+        "level": [],
+        "version": [],
+        "genre": [],
+        "status": "all"
+      },
+      "opMode": "player"
+    }
+  },
+  "toolbox": {
+    "tab": "records",
+    "recordsView": "b50",
+    "expanded": "true"
+  },
+  "todo": {
+    "count": 5,
+    "singleRow": true,
+    "overflowX": 0
+  },
+  "editor": {
+    "avLeftOfBtns": true,
+    "fileHidden": true,
+    "drawerHidden": true,
+    "boardAnim": "none",
+    "footVisible": true,
+    "overflowX": 0
+  },
+  "avatars": {
+    "visibleCardsAboveFold": 6,
+    "pagerSingleRow": true,
+    "overflowX": 0,
+    "pageSize48Works": true,
+    "jumpPage3Works": true
+  },
+  "notices": {
+    "gap": 8,
+    "overflowX": 0
+  },
+  "growth": {
+    "pointCount": 2,
+    "archivedCount": 1
+  },
+  "annual": {
+    "minigames": {
+      "dailyPlays": 3,
+      "dailyWins": 3,
+      "dailyActiveDays": 1,
+      "dailyTripleDays": 1,
+      "endlessPlays": 2,
+      "endlessWins": 1,
+      "endlessBestStreak": 12,
+      "byMode": {
+        "wordle": {
+          "p": 2,
+          "w": 1,
+          "best": 0
+        },
+        "chartle": {
+          "p": 1,
+          "w": 1,
+          "best": 0
+        },
+        "lens": {
+          "p": 1,
+          "w": 1,
+          "best": 0
+        },
+        "hl": {
+          "p": 1,
+          "w": 1,
+          "best": 12
+        }
+      }
+    },
+    "syncStats": {
+      "totalSnapshots": 2,
+      "totalUpdatedCharts": 0,
+      "totalOpGain": 0,
+      "maxSingleOpGain": 0,
+      "maxSingleUpdated": 0
+    }
+  },
+  "pageErrors": []
+}

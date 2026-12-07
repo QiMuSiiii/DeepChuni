@@ -1048,8 +1048,26 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
 
    if(path==='/api/v1/me/growth'&&method==='GET'){
     const src=await resolveUserSourceRow228(user,u.searchParams.get('sourceId'),env);
-    if(!src)return openApiJson228({ok:true,sourceId:null,points:[]},200,noStore);
     const kind=u.searchParams.get('kind')||'snapshots';
+    if(typeof readUserUnifiedSnapshots238==='function'){
+     const allItems=await readUserUnifiedSnapshots238(user.id,env,kind==='latest');
+     if(kind==='latest'){
+      const hit=allItems[0]||null;
+      if(!hit)return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:null,previous:null,changes:[],total:0},200,noStore);
+      const prev=allItems[1]||null;
+      const changes=Array.isArray(hit.changes)?hit.changes:[];
+      return openApiJson228({ok:true,sourceId:src?.id||null,snapshot:{id:hit.id,time:hit.time,...hit.summary,provider:hit.provider},previous:prev?prev.summary:null,changes:changes.slice(0,200),total:changes.length},200,noStore);
+     }
+     const limit=Math.min(60,Math.max(1,Number(u.searchParams.get('limit')||20)||20));
+     const slice=allItems.slice(0,limit);
+     return openApiJson228({
+      ok:true,
+      sourceId:src?.id||null,
+      total:slice.length,
+      points:slice.map(it=>({id:it.id,time:it.time,...it.summary,provider:it.provider,changeCount:it.changeCount}))
+     },200,noStore);
+    }
+    if(!src)return openApiJson228({ok:true,sourceId:null,points:[]},200,noStore);
     if(kind==='latest'){
      const row=await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(src.id).first();
      if(!row)return openApiJson228({ok:true,sourceId:src.id,snapshot:null,previous:null,changes:[],total:0},200,noStore);
