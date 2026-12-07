@@ -299,7 +299,7 @@ function buildOpenApiSpec228(origin){
 
 function renderOpenApiDocsHtml228(origin){
  const base=(origin||'https://deepchuni.xyz').replace(/\/$/,'');
- const rev=typeof BUILD_INFO!=='undefined'?(BUILD_INFO.appRevision||'v228'):'v228';
+ const rev=typeof BUILD_INFO!=='undefined'?(BUILD_INFO.appRevision||'v230'):'v230';
  return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -309,107 +309,182 @@ function renderOpenApiDocsHtml228(origin){
 <title>DeepChuni 开放 API 文档（Open API v1）</title>
 <style>
 :root{
- --bg:#f8fafc;--surface:#ffffff;--surface-2:#f1f5f9;--ink:#0f172a;--ink-2:#334155;--muted:#64748b;
- --line:#e2e8f0;--accent:#0284c7;--accent-soft:#e0f2fe;--green:#059669;--green-soft:#d1fae5;
- --amber:#d97706;--amber-soft:#fef3c7;--red:#dc2626;--red-soft:#fee2e2;--code-bg:#0f172a;--code-ink:#e2e8f0;
- --radius:14px;
+ --bg:#f5f8fc;--surface:#ffffff;--surface-2:#f1f5f9;--surface-3:#e8eff7;--ink:#0f172a;--ink-2:#334155;--muted:#64748b;
+ --line:#e2e8f0;--line-strong:#cbd5e1;--accent:#0284c7;--accent-soft:#e0f2fe;--green:#059669;--green-soft:#d1fae5;
+ --amber:#b45309;--amber-soft:#fef3c7;--red:#dc2626;--red-soft:#fee2e2;--code-bg:#0f172a;--code-ink:#e2e8f0;
+ --radius:14px;--shadow:0 1px 2px rgba(15,23,42,.04),0 6px 20px rgba(15,23,42,.04);
 }
 @media(prefers-color-scheme:dark){
  :root{
-  --bg:#0b1120;--surface:#111827;--surface-2:#1e293b;--ink:#f8fafc;--ink-2:#cbd5e1;--muted:#94a3b8;
-  --line:#1f2937;--accent:#38bdf8;--accent-soft:rgba(56,189,248,.14);--green:#34d399;--green-soft:rgba(52,211,153,.14);
-  --amber:#fbbf24;--amber-soft:rgba(251,191,36,.14);--red:#f87171;--red-soft:rgba(248,113,113,.14);--code-bg:#020617;--code-ink:#e2e8f0;
+  --bg:#0b1120;--surface:#111827;--surface-2:#1e293b;--surface-3:#243247;--ink:#f8fafc;--ink-2:#cbd5e1;--muted:#94a3b8;
+  --line:#1f2937;--line-strong:#334155;--accent:#38bdf8;--accent-soft:rgba(56,189,248,.16);--green:#34d399;--green-soft:rgba(52,211,153,.16);
+  --amber:#fbbf24;--amber-soft:rgba(251,191,36,.16);--red:#f87171;--red-soft:rgba(248,113,113,.16);--code-bg:#020617;--code-ink:#e2e8f0;
+  --shadow:0 1px 2px rgba(0,0,0,.28);
  }
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.65 system-ui,-apple-system,"Segoe UI","Noto Sans SC",sans-serif}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:.9375rem;line-height:1.65;text-align:start;-webkit-font-smoothing:antialiased}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
-.pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700}
+.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1280px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1rem;min-width:0;white-space:nowrap}
+.brand-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:700;line-height:1.35;white-space:nowrap;flex:0 0 auto}
 .pill.pub{background:var(--green-soft);color:var(--green)}
 .pill.auth{background:var(--amber-soft);color:var(--amber)}
 .pill.ver{background:var(--accent-soft);color:var(--accent)}
-.top-links{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:600}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px/1.2 inherit;cursor:pointer}
+.top-links{display:flex;gap:8px;align-items:center;flex:0 0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:34px;padding:6px 13px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-family:inherit;font-size:.8125rem;font-weight:650;line-height:1.25;white-space:nowrap;cursor:pointer;transition:border-color .15s,color .15s,opacity .15s}
 .btn:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .btn.primary:hover{opacity:.92;color:#fff}
-.layout{max-width:1180px;margin:0 auto;padding:22px 18px 64px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start}
-.toc{position:sticky;top:68px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
-.toc h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.toc a{display:block;padding:5px 8px;border-radius:8px;font-size:13px;color:var(--ink-2)}
+.layout{max-width:1280px;margin:0 auto;padding:22px 20px 64px;display:grid;grid-template-columns:248px minmax(0,1fr);gap:24px;align-items:start}
+.toc{position:sticky;top:68px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 12px;box-shadow:var(--shadow)}
+.toc h3{margin:0 0 8px;padding:0 8px;font-size:.75rem;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.toc-list{display:grid;gap:2px}
+.toc a{display:block;padding:6px 9px;border-radius:8px;font-size:.8125rem;line-height:1.35;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toc a:hover{background:var(--surface-2);text-decoration:none;color:var(--accent)}
-.main{display:grid;gap:20px;min-width:0}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;min-width:0}
-.card h1{margin:0 0 8px;font-size:24px;line-height:1.25}
-.card h2{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.card h3{margin:16px 0 8px;font-size:14.5px;color:var(--ink)}
-.muted{color:var(--muted);font-size:13px}
-.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.stat-box{background:var(--surface-2);border-radius:10px;padding:12px 14px}
-.stat-box b{display:block;font-size:14px;margin-bottom:2px}
-.stat-box small{color:var(--muted);font-size:12.5px}
-.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-tr:last-child td{border-bottom:0}
-th{background:var(--surface-2);font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;background:var(--surface-2);padding:2px 6px;border-radius:6px}
-pre{margin:10px 0;background:var(--code-bg);color:var(--code-ink);padding:14px 16px;border-radius:10px;overflow-x:auto;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-pre code{background:none;padding:0;color:inherit}
-.method{display:inline-block;padding:2px 7px;border-radius:6px;font:800 11px/1.3 ui-monospace,monospace;letter-spacing:.03em}
+.main{display:grid;gap:18px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;min-width:0;box-shadow:var(--shadow);scroll-margin-top:70px}
+.card h1{margin:0 0 8px;font-size:clamp(1.375rem,1.1rem + 1vw,1.625rem);line-height:1.25;text-wrap:balance}
+.card h2{margin:0 0 12px;font-size:1.125rem;line-height:1.35;display:flex;align-items:center;gap:8px;flex-wrap:wrap;text-wrap:balance}
+.card h3{margin:16px 0 8px;font-size:.9375rem;line-height:1.4;color:var(--ink)}
+.card p{margin:0 0 10px;text-wrap:pretty;overflow-wrap:break-word}
+.card p:last-child{margin-bottom:0}
+.card ol{margin:0 0 12px;padding-inline-start:1.35rem;display:grid;gap:6px}
+.card li{overflow-wrap:break-word;text-wrap:pretty}
+.muted{color:var(--muted);font-size:.84375rem}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.stat-box{background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:12px 14px;display:grid;gap:6px;align-content:start;min-width:0}
+.stat-box b{display:block;font-size:.875rem;line-height:1.3;color:var(--ink)}
+.stat-box .base-url{justify-self:start;max-width:100%;overflow-wrap:anywhere;font-size:.8125rem;padding:3px 8px;background:var(--surface);border:1px solid var(--line)}
+.stat-box small{display:block;color:var(--muted);font-size:.8125rem;line-height:1.5;overflow-wrap:break-word}
+.rate-list{display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.rate-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:.8125rem;color:var(--ink-2)}
+.rate-row span:first-child{color:var(--muted);white-space:nowrap}
+.table-wrap{container-type:inline-size;overflow-x:auto;border:1px solid var(--line);border-radius:11px;background:var(--surface)}
+.table-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.84375rem;line-height:1.55}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:break-word}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:color-mix(in srgb,var(--accent) 3.5%,transparent)}
+th{background:var(--surface-2);font-size:.75rem;color:var(--muted);font-weight:700;white-space:nowrap;text-wrap:balance}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.78125rem;background:var(--surface-2);color:var(--ink);padding:2px 6px;border-radius:6px;white-space:nowrap}
+code.code-wrap{white-space:normal;overflow-wrap:break-word;word-break:normal}
+pre{margin:10px 0;background:var(--code-bg);color:var(--code-ink);padding:14px 16px;border-radius:10px;overflow-x:auto;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre code{background:none;padding:0;color:inherit;white-space:pre;font-size:inherit}
+.method{display:inline-flex;align-items:center;justify-content:center;min-inline-size:50px;padding:2px 8px;border-radius:6px;font:800 .6875rem/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.03em;white-space:nowrap}
 .method.GET{background:var(--green-soft);color:var(--green)}
 .method.POST{background:var(--accent-soft);color:var(--accent)}
 .method.DELETE{background:var(--red-soft);color:var(--red)}
-.ep-path{font-family:ui-monospace,monospace;font-weight:700;font-size:13px;word-break:break-all}
-.try-grid{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:10px}
+.ep-table th:nth-child(1),.ep-table td:nth-child(1){width:74px;white-space:nowrap}
+.ep-table th:nth-child(2),.ep-table td:nth-child(2){white-space:nowrap}
+.ep-path{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:.8125rem;color:var(--ink);white-space:nowrap}
+.ep-table.ep-public td:nth-child(3){min-width:210px;max-width:300px}
+.ep-table.ep-personal td:nth-child(3){white-space:nowrap;width:138px}
+.scope-table td:nth-child(1),.scope-table td:nth-child(2){white-space:nowrap}
+.media-table td:nth-child(1){white-space:nowrap;font-weight:600}
+.media-table td:nth-child(2){white-space:nowrap}
+.param-sep{color:var(--muted)}
+.try-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:10px}
 .try-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-label.fld{display:grid;gap:5px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
-input,select{width:100%;padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13px/1.4 inherit}
+label.fld{display:grid;gap:5px;font-size:.8125rem;font-weight:650;color:var(--ink-2);min-width:0}
+input,select{width:100%;min-width:0;min-block-size:38px;padding:8px 11px;border-radius:9px;border:1px solid var(--line-strong);background:var(--bg);color:var(--ink);font:inherit;font-size:.84375rem;line-height:1.4}
 .try-out{margin-top:12px;max-height:360px;overflow:auto}
-.try-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--muted)}
-@media(max-width:860px){
- .layout{grid-template-columns:1fr;padding:14px 12px 48px}
- .toc{position:static}
+.try-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:.8125rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Container-query responsive stacked cards for narrow viewports (0 horizontal overflow) */
+@container (inline-size < 680px){
+ .ep-table,.ep-table thead,.ep-table tbody,.ep-table tr,.ep-table td{display:block;width:100%}
+ .ep-table thead{display:none}
+ .ep-table tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;padding:12px;border-bottom:1px solid var(--line);align-items:baseline}
+ .ep-table tbody tr:last-child{border-bottom:0}
+ .ep-table td{padding:0;border:0;width:auto!important;min-width:0!important;max-width:none!important}
+ .ep-table td:nth-child(1){grid-column:1;grid-row:1;align-self:center}
+ .ep-table td:nth-child(2){grid-column:2;grid-row:1;white-space:normal;overflow-wrap:anywhere;line-height:1.4;align-self:center}
+ .ep-table td:nth-child(3){grid-column:1 / -1;grid-row:2;white-space:normal;font-size:.8125rem;color:var(--ink-2);line-height:1.65}
+ .ep-table td:nth-child(4){grid-column:1 / -1;grid-row:3;font-size:.8125rem;color:var(--ink-2);line-height:1.6}
+ .ep-table td[data-label]::before{content:attr(data-label);display:inline-block;margin-inline-end:6px;padding:1px 6px;border-radius:5px;background:var(--surface-2);color:var(--muted);font-size:.71875rem;font-weight:700;vertical-align:1px}
+}
+@container (inline-size < 540px){
+ .stack-table,.stack-table thead,.stack-table tbody,.stack-table tr,.stack-table td{display:block;width:100%}
+ .stack-table thead{display:none}
+ .stack-table tbody tr{display:grid;gap:5px;padding:11px 12px;border-bottom:1px solid var(--line)}
+ .stack-table tbody tr:last-child{border-bottom:0}
+ .stack-table td{padding:0;border:0;white-space:normal!important;font-size:.8125rem}
+ .stack-table td[data-label]::before{content:attr(data-label) "：";color:var(--muted);font-weight:700;font-size:.75rem}
+ .stack-table td code{white-space:normal;overflow-wrap:anywhere}
+}
+
+@media(max-width:960px){
+ .layout{grid-template-columns:minmax(0,1fr);padding:14px 12px 48px;gap:14px}
+ .toc{position:static;padding:10px 12px;min-width:0;max-width:100%}
+ .toc h3{display:none}
+ .toc-list{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+ .toc-list::-webkit-scrollbar{display:none}
+ .toc a{flex:0 0 auto;background:var(--surface-2);border:1px solid var(--line);padding:5px 10px;border-radius:999px;font-size:.78125rem}
+}
+@media(max-width:640px){
+ .topbar-in{padding:9px 12px;gap:8px}
+ .brand{font-size:.9375rem;gap:6px}
+ .brand-sub{display:none}
+ .pill.ver{padding:2px 7px;font-size:.6875rem}
+ .btn{padding:5px 10px;font-size:.75rem;min-block-size:32px}
+ .card{padding:15px 14px;border-radius:12px}
  .grid-2,.try-row,.try-grid{grid-template-columns:1fr}
+ .rate-row{flex-wrap:wrap}
 }
 </style>
 </head>
 <body>
 <header class="topbar">
- <div class="brand">
-  <span>DeepChuni 开放 API 文档</span>
-  <span class="pill ver">Open API v1</span>
- </div>
- <div class="top-links">
-  <a class="btn" href="/api/v1/openapi.json" target="_blank" rel="noopener">OpenAPI 3.1 JSON</a>
-  <a class="btn primary" href="/">返回 DeepChuni 主站</a>
+ <div class="topbar-in">
+  <div class="brand">
+   <span class="brand-title">DeepChuni <span class="brand-sub">开放 </span>API<span class="brand-sub"> 文档</span></span>
+   <span class="pill ver">v1</span>
+  </div>
+  <div class="top-links">
+   <a class="btn" href="/api/v1/openapi.json" target="_blank" rel="noopener">OpenAPI<span class="brand-sub"> JSON</span></a>
+   <a class="btn primary" href="/">返回主站</a>
+  </div>
  </div>
 </header>
 
 <div class="layout">
  <nav class="toc" aria-label="文档目录">
   <h3>目录导航</h3>
-  <a href="#overview">1. 概览与基础地址</a>
-  <a href="#auth">2. 认证方式（Auth）</a>
-  <a href="#public-catalog">3. 公开资源 · 曲库与定数</a>
-  <a href="#public-lore">4. 公开资源 · 情报/称号/角色/剧情</a>
-  <a href="#public-stats">5. 公开资源 · 统计/榜单/展柜</a>
-  <a href="#public-media">6. 静态图像资源地址</a>
-  <a href="#personal-api">7. 个人认证接口（/api/v1/me/*）</a>
-  <a href="#examples">8. 调用示例（cURL / JS / Python）</a>
-  <a href="#playground">9. 在线调试工具</a>
+  <div class="toc-list">
+   <a href="#overview">1. 概览与基础地址</a>
+   <a href="#auth">2. 认证方式（Auth）</a>
+   <a href="#public-catalog">3. 公开 · 曲库与定数</a>
+   <a href="#public-lore">4. 公开 · 情报/称号/角色/剧情</a>
+   <a href="#public-stats">5. 公开 · 统计/榜单/展柜</a>
+   <a href="#public-media">6. 静态图像资源地址</a>
+   <a href="#personal-api">7. 个人接口（/me/*）</a>
+   <a href="#examples">8. 调用示例（cURL/JS/Py）</a>
+   <a href="#playground">9. 在线接口调试</a>
+  </div>
  </nav>
 
  <main class="main">
   <section class="card" id="overview">
    <h1>DeepChuni Open API v1</h1>
-   <p class="muted">面向个人脚本、桌面小组件、QQ 机器人及社区开发者的统一 REST JSON 接口。支持全站公开曲库/拟合定数/情报/称号/剧情/统计，以及基于个人 API Key 的个人成绩、B50、OP、收藏品与待打清单访问。</p>
+   <p class="muted">面向个人脚本、桌面小组件、QQ 机器人及社区开发者的统一 REST JSON 接口。支持全站公开曲库、拟合定数、情报、称号、剧情与统计，以及基于个人 API Key 的成绩、B50、OP、收藏品与待打清单访问。</p>
    <div class="grid-2">
-    <div class="stat-box"><b>Base URL</b><code>${base}</code><small>全接口支持 HTTPS、UTF-8 JSON 与 CORS（<code>*</code>）</small></div>
-    <div class="stat-box"><b>限流策略（Rate Limit）</b><small>公开接口：<code>60 次/分钟</code>（按 IP）<br>个人认证接口：<code>120 次/分钟</code>（按 API Key）</small></div>
+    <div class="stat-box">
+     <b>Base URL</b>
+     <code class="base-url">${base}</code>
+     <small>全接口支持 HTTPS、UTF-8 JSON 与 CORS（<code>*</code>）</small>
+    </div>
+    <div class="stat-box">
+     <b>限流策略（Rate Limit）</b>
+     <div class="rate-list">
+      <div class="rate-row"><span>公开接口（按 IP）</span><code>60 次/分钟</code></div>
+      <div class="rate-row"><span>个人接口（按 API Key）</span><code>120 次/分钟</code></div>
+     </div>
+    </div>
    </div>
   </section>
 
@@ -419,24 +494,24 @@ input,select{width:100%;padding:8px 11px;border-radius:9px;border:1px solid var(
    <h3>如何获取个人 API Key</h3>
    <ol>
     <li>登录 <a href="/">DeepChuni 主站</a>，点击右上角用户名打开 <strong>「账号中心」</strong>。</li>
-    <li>在 <strong>「🔑 开放 API 与个人密钥（Auth）」</strong> 卡片中点击 <strong>「生成 / 轮换密钥」</strong>（默认仅授只读权限；如需通过接口增删待打清单，可勾选允许写入 <code>todos:write</code>）。</li>
-    <li>密钥仅在生成瞬间完整展示一次，请妥善保管。如泄露可随时在账号中心一键 <strong>轮换</strong> 或 <strong>吊销</strong>，旧密钥立即失效。</li>
+    <li>在 <strong>「开放 API 与个人密钥」</strong> 卡片中点击 <strong>「生成 / 轮换密钥」</strong>（默认仅授只读权限；如需增删待打清单，可勾选 <code>todos:write</code>）。</li>
+    <li>完整密钥仅在签发瞬间展示一次，请立即复制保存；如泄露可随时在账号中心一键 <strong>轮换</strong> 或 <strong>吊销</strong>，旧密钥即时失效。</li>
    </ol>
    <h3>支持以下两种请求头（任选其一）</h3>
    <pre><code>Authorization: Bearer dc_api_你的个人密钥
 # 或
 X-API-Key: dc_api_你的个人密钥</code></pre>
-   <h3>权限范围（Scopes）</h3>
-   <div class="table-wrap">
-    <table>
+   <h3 id="scopes-title">权限范围（Scopes）</h3>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="scopes-title">
+    <table class="stack-table">
      <thead><tr><th>Scope</th><th>默认包含</th><th>说明</th></tr></thead>
      <tbody>
-      <tr><td><code>profile:read</code></td><td>是</td><td>读取账号基础资料与已绑定数据源列表（脱敏，绝不返回落雪/水鱼 OAuth 凭据）</td></tr>
-      <tr><td><code>scores:read</code></td><td>是</td><td>读取成绩列表、B50 精算、全曲 OP 汇总与最近游玩记录</td></tr>
-      <tr><td><code>collections:read</code></td><td>是</td><td>读取已拥有称号列表与已拥有角色真实等级（RANK）</td></tr>
-      <tr><td><code>growth:read</code></td><td>是</td><td>读取成长历史快照与最近一次出勤变化明细</td></tr>
-      <tr><td><code>todos:read</code></td><td>是</td><td>读取个人待打清单</td></tr>
-      <tr><td><code>todos:write</code></td><td>可选</td><td>允许通过 <code>POST / DELETE /api/v1/me/todos</code> 新增、更新或删除待打谱面</td></tr>
+      <tr><td data-label="Scope"><code>profile:read</code></td><td data-label="默认包含">是</td><td data-label="说明">读取账号基础资料与已绑定数据源列表（脱敏，绝不返回落雪/水鱼 OAuth 凭据）</td></tr>
+      <tr><td data-label="Scope"><code>scores:read</code></td><td data-label="默认包含">是</td><td data-label="说明">读取成绩列表、B50 精算、全曲 OP 汇总与最近游玩记录</td></tr>
+      <tr><td data-label="Scope"><code>collections:read</code></td><td data-label="默认包含">是</td><td data-label="说明">读取已拥有称号列表与已拥有角色真实等级（RANK）</td></tr>
+      <tr><td data-label="Scope"><code>growth:read</code></td><td data-label="默认包含">是</td><td data-label="说明">读取成长历史快照与最近一次出勤变化明细</td></tr>
+      <tr><td data-label="Scope"><code>todos:read</code></td><td data-label="默认包含">是</td><td data-label="说明">读取个人待打清单</td></tr>
+      <tr><td data-label="Scope"><code>todos:write</code></td><td data-label="默认包含">可选</td><td data-label="说明">允许通过 <code>POST</code> / <code>DELETE</code> <code>/api/v1/me/todos</code> 新增、更新或删除待打谱面</td></tr>
      </tbody>
     </table>
    </div>
@@ -452,88 +527,88 @@ X-API-Key: dc_api_你的个人密钥</code></pre>
   </section>
 
   <section class="card" id="public-catalog">
-   <h2>3. 公开资源 · 曲库、定数与别名 <span class="pill pub">免认证</span></h2>
-   <div class="table-wrap">
-    <table>
+   <h2 id="public-catalog-title">3. 公开资源 · 曲库、定数与别名 <span class="pill pub">免认证</span></h2>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="public-catalog-title">
+    <table class="ep-table ep-public">
      <thead><tr><th>方法</th><th>路径</th><th>主要参数</th><th>返回资源说明</th></tr></thead>
      <tbody>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/songs</td><td><code>region</code>（<code>cn</code>/<code>jp</code>/<code>cn_all</code>/<code>jp_all</code>）、<code>version</code>（默认 <code>24527</code>）、<code>genre</code>、<code>level</code>、<code>q</code>、<code>includeCharts=1|0</code>、<code>limit</code>、<code>offset</code></td><td>全区乐曲目录与各难度定数/物量/谱师，支持分页与检索</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/songs/{id}</td><td><code>region</code>（默认 <code>cn_all</code>）、<code>version</code>、<code>includeIntel=1|0</code></td><td>单曲完整档案：全部难度谱面、官方定数、<strong>拟合定数</strong>、别名、删曲状态、曲绘 URL 及中日双语乐曲情报</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/aliases</td><td><code>songId</code>、<code>q</code></td><td>全量乐曲别名与曲师/谱师马甲群组</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/fitted-constants</td><td><code>songId</code>、<code>difficulty</code>（<code>0–5</code>）、<code>limit</code>、<code>offset</code></td><td>每日重算的分层 IRT 拟合定数（含 <code>site</code> 站内 / <code>ext</code> 站外 / <code>hyb</code> 混合 / <code>src</code> 位掩码，覆盖 2,651+ 谱含 WE 与删除曲）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/constant-history</td><td><code>songId</code>、<code>difficulty</code>（<code>0–4</code>）</td><td>全 22 代（<code>ORIGIN</code> → <code>MATE</code>）官方定数变迁时间轴；不传 <code>songId</code> 时返回 22 代版本元信息</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/deleted-songs</td><td>—</td><td>历史已删除曲目完整档案（含国服 / 日服）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/courses</td><td>—</td><td>各版本官方段位（Course）曲目与血槽规则</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/maps</td><td>—</td><td>官方地图（Map）格数与奖励进度数据</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/songs</td><td data-label="参数"><code>region</code> (<code>cn</code>/<code>jp</code>/<code>cn_all</code>/<code>jp_all</code>)、<code>version</code> (默认 <code>24527</code>)、<code>genre</code>、<code>level</code>、<code>q</code>、<code>includeCharts=1|0</code>、<code>limit</code>、<code>offset</code></td><td data-label="说明">全区乐曲目录与各难度定数/物量/谱师，支持分页与检索</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/songs/{id}</td><td data-label="参数"><code>region</code> (默认 <code>cn_all</code>)、<code>version</code>、<code>includeIntel=1|0</code></td><td data-label="说明">单曲完整档案：全部难度谱面、官方定数、<strong>拟合定数</strong>、别名、删曲状态、曲绘 URL 及中日双语乐曲情报</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/aliases</td><td data-label="参数"><code>songId</code>、<code>q</code></td><td data-label="说明">全量乐曲别名与曲师/谱师马甲群组</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/fitted-constants</td><td data-label="参数"><code>songId</code>、<code>difficulty</code> (<code>0–5</code>)、<code>limit</code>、<code>offset</code></td><td data-label="说明">每日重算的分层 IRT 拟合定数（含 <code>site</code> 站内 / <code>ext</code> 站外 / <code>hyb</code> 混合 / <code>src</code> 位掩码，覆盖 2,651+ 谱含 WE 与删除曲）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/constant-history</td><td data-label="参数"><code>songId</code>、<code>difficulty</code> (<code>0–4</code>)</td><td data-label="说明">全 22 代（<code>ORIGIN</code> → <code>MATE</code>）官方定数变迁时间轴；不传 <code>songId</code> 时返回 22 代版本元信息</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/deleted-songs</td><td data-label="参数">无</td><td data-label="说明">历史已删除曲目完整档案（含国服 / 日服）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/courses</td><td data-label="参数">无</td><td data-label="说明">各版本官方段位（Course）曲目与血槽规则</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/maps</td><td data-label="参数">无</td><td data-label="说明">官方地图（Map）格数与奖励进度数据</td></tr>
      </tbody>
     </table>
    </div>
   </section>
 
   <section class="card" id="public-lore">
-   <h2>4. 公开资源 · 乐曲情报、称号图鉴、角色与世界观剧情 <span class="pill pub">免认证</span></h2>
-   <div class="table-wrap">
-    <table>
+   <h2 id="public-lore-title">4. 公开资源 · 情报、称号、角色与剧情 <span class="pill pub">免认证</span></h2>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="public-lore-title">
+    <table class="ep-table ep-public">
      <thead><tr><th>方法</th><th>路径</th><th>主要参数</th><th>返回资源说明</th></tr></thead>
      <tbody>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/trophies</td><td><code>q</code>、<code>rarity</code>（<code>normal/silver/gold/platina/rainbow/ultima/special</code>）、<code>category</code>、<code>cnOnly=1</code>、<code>hideDisc=1</code>、<code>limit</code>、<code>offset</code></td><td>全量官方称号图鉴（名称、稀有度、中/日获取条件、关联曲目 ID、绝版/国服状态）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/characters</td><td><code>q</code>、<code>limit</code>、<code>offset</code></td><td>全量官方角色 / Avatar 目录（ID、日/中文名、版本、立绘路径）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/stories</td><td><code>worldview</code>、<code>q</code></td><td>11 大世界观与 405 篇角色故事典藏目录索引（含章数 <code>epCount</code> 与角色关联）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/stories/{storyId}</td><td>路径参数如 <code>metaverse/Cross-the-Verse/larva</code></td><td>单篇角色完整设定卡与全部章节正文（如拉尔瓦 8 章完整剧情）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/trophies</td><td data-label="参数"><code>q</code>、<code>rarity</code> (<code>normal</code>/<code>silver</code>/<code>gold</code>/<code>platina</code>/<code>rainbow</code>/<code>ultima</code>/<code>special</code>)、<code>category</code>、<code>cnOnly=1</code>、<code>hideDisc=1</code>、<code>limit</code>、<code>offset</code></td><td data-label="说明">全量官方称号图鉴（名称、稀有度、中/日获取条件、关联曲目 ID、绝版/国服状态）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/characters</td><td data-label="参数"><code>q</code>、<code>limit</code>、<code>offset</code></td><td data-label="说明">全量官方角色 / Avatar 目录（ID、日/中文名、版本、立绘路径）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/stories</td><td data-label="参数"><code>worldview</code>、<code>q</code></td><td data-label="说明">11 大世界观与 405 篇角色故事典藏目录索引（含章数 <code>epCount</code> 与角色关联）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/stories/{storyId}</td><td data-label="参数">路径如 <code class="code-wrap">metaverse/Cross-the-Verse/larva</code></td><td data-label="说明">单篇角色完整设定卡与全部章节正文（如拉尔瓦 8 章完整剧情）</td></tr>
      </tbody>
     </table>
    </div>
   </section>
 
   <section class="card" id="public-stats">
-   <h2>5. 公开资源 · 站内/站外群体统计、排行榜与公开展柜 <span class="pill pub">免认证</span></h2>
-   <div class="table-wrap">
-    <table>
+   <h2 id="public-stats-title">5. 公开资源 · 群体统计、排行榜与展柜 <span class="pill pub">免认证</span></h2>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="public-stats-title">
+    <table class="ep-table ep-public">
      <thead><tr><th>方法</th><th>路径</th><th>主要参数</th><th>返回资源说明</th></tr></thead>
      <tbody>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/community</td><td><code>version=24000</code>、<code>ratingMin</code>、<code>ratingMax</code>、<code>band</code>、<code>format=compact|full</code></td><td>站内玩家群体谱面统计（R2 预聚合分桶加速，含游玩人数、均分、B50 采用数、MAX/SSS+/SSS/SS+/SS/FC/AJ/AJC 分布）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/external-stats/chunisupport</td><td><code>band</code>（<code>ALL</code> 或 <code>15.0</code>–<code>17.7</code>）</td><td>站外 ChuniSupport 按 Rating 分段的谱面统计数据</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/external-stats/chunirec</td><td>—</td><td>站外 Chunirec 统计快照</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/leaderboard</td><td><code>type</code>（<code>op</code>/<code>rating</code>/<code>character</code>/<code>song</code>）、<code>limit</code>（最大 200）</td><td>站内公开排行榜（仅包含未退出的有效样本玩家）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/player/{handle}</td><td>路径参数为玩家自设公开 handle</td><td>玩家主动开启的公开成绩展柜（B50 高光、OP、置顶代表作）；未公开用户返回 404</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/community</td><td data-label="参数"><code>version=24000</code>、<code>ratingMin</code>、<code>ratingMax</code>、<code>band</code>、<code>format=compact|full</code></td><td data-label="说明">站内玩家群体谱面统计（R2 预聚合分桶加速，含游玩人数、均分、B50 采用数、MAX/SSS+/SSS/SS+/SS/FC/AJ/AJC 分布）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/external-stats/chunisupport</td><td data-label="参数"><code>band</code> (<code>ALL</code> 或 <code>15.0</code>–<code>17.7</code>)</td><td data-label="说明">站外 ChuniSupport 按 Rating 分段的谱面统计数据</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/external-stats/chunirec</td><td data-label="参数">无</td><td data-label="说明">站外 Chunirec 统计快照</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/leaderboard</td><td data-label="参数"><code>type</code> (<code>op</code>/<code>rating</code>/<code>character</code>/<code>song</code>)、<code>limit</code> (最大 <code>200</code>)</td><td data-label="说明">站内公开排行榜（仅包含未退出的有效样本玩家）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/player/{handle}</td><td data-label="参数">路径参数：玩家自设公开 handle</td><td data-label="说明">玩家主动开启的公开成绩展柜（B50 高光、OP、置顶代表作）；未公开用户返回 404</td></tr>
      </tbody>
     </table>
    </div>
   </section>
 
   <section class="card" id="public-media">
-   <h2>6. 公开静态图像资源地址 <span class="pill pub">免认证</span></h2>
-   <div class="table-wrap">
-    <table>
+   <h2 id="public-media-title">6. 公开静态图像资源地址 <span class="pill pub">免认证</span></h2>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="public-media-title">
+    <table class="stack-table media-table">
      <thead><tr><th>资源类型</th><th>URL 模板</th><th>说明</th></tr></thead>
      <tbody>
-      <tr><td>乐曲曲绘（WebP/PNG）</td><td><code>${base}/jacket/{songId}</code></td><td>例如 <code>/jacket/1045</code>，内置 WebP 缩略图与 R2 缓存</td></tr>
-      <tr><td>角色立绘 / 头像</td><td><code>${base}/theme/{avatarId}</code><br><code>${base}/theme/{avatarId}?head=1</code></td><td><code>avatarId</code> 可从 <code>/api/v1/characters</code> 获取；加 <code>?head=1</code> 返回头像裁剪版</td></tr>
-      <tr><td>官方版本图章称号</td><td><code>${base}/game-art/trophy/{trophyId}</code></td><td>官方图片称号（如 Legend / Tribute / Spirit 系列）</td></tr>
+      <tr><td data-label="资源类型">乐曲曲绘（WebP/PNG）</td><td data-label="URL 模板"><code>${base}/jacket/{songId}</code></td><td data-label="说明">例如 <code>/jacket/1045</code>，内置 WebP 缩略图与 R2 缓存</td></tr>
+      <tr><td data-label="资源类型">角色立绘 / 头像</td><td data-label="URL 模板"><code>${base}/theme/{avatarId}</code><br><code>${base}/theme/{avatarId}?head=1</code></td><td data-label="说明"><code>avatarId</code> 可从 <code>/api/v1/characters</code> 获取；加 <code>?head=1</code> 返回头像裁剪版</td></tr>
+      <tr><td data-label="资源类型">官方版本图章称号</td><td data-label="URL 模板"><code>${base}/game-art/trophy/{trophyId}</code></td><td data-label="说明">官方图片称号（如 Legend / Tribute / Spirit 系列）</td></tr>
      </tbody>
     </table>
    </div>
   </section>
 
   <section class="card" id="personal-api">
-   <h2>7. 个人认证接口（/api/v1/me/*） <span class="pill auth">需要 API Key</span></h2>
-   <p class="muted">不传 <code>sourceId</code> 时默认读取你在主站当前选中的激活数据源；如需指定特定数据源（如落雪 / 水鱼 / 原生直连），可先调用 <code>/api/v1/me/sources</code> 获取 <code>id</code> 后通过 <code>?sourceId=...</code> 传入。</p>
-   <div class="table-wrap">
-    <table>
+   <h2 id="personal-api-title">7. 个人认证接口（/api/v1/me/*） <span class="pill auth">需要 API Key</span></h2>
+   <p class="muted">不传 <code>sourceId</code> 时默认读取你在主站当前选中的激活数据源；如需指定特定数据源（落雪 / 水鱼 / 原生直连），先调 <code>/api/v1/me/sources</code> 获取 <code>id</code> 后通过 <code>?sourceId=...</code> 传入。</p>
+   <div class="table-wrap" tabindex="0" role="region" aria-labelledby="personal-api-title">
+    <table class="ep-table ep-personal">
      <thead><tr><th>方法</th><th>路径</th><th>所需权限</th><th>主要参数与返回内容</th></tr></thead>
      <tbody>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me</td><td><code>profile:read</code></td><td>账号 ID、用户名、显示名、当前激活数据源摘要、当前 Key 权限列表与创建时间</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/sources</td><td><code>profile:read</code></td><td>全部已绑定数据源（provider、昵称、好友码、分数条数、上次同步时间、样本纳入状态；绝不含上游 Token）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/scores</td><td><code>scores:read</code></td><td>个人成绩明细（含曲名、定数、单曲 Rating、单曲 OP、评级、FC/AJ/AJC、Full Chain）。支持 <code>sourceId</code>、<code>region</code>、<code>version</code>、<code>difficulty</code>、<code>songId</code>、<code>minScore</code>、<code>lamp</code>、<code>limit</code>、<code>offset</code></td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/b50</td><td><code>scores:read</code></td><td>精算 <strong>B30 + N20</strong>（或旧框 B30）、个人总 Rating、B30 均分、N20 均分、Rating 段位。支持 <code>sourceId</code>、<code>region</code>、<code>version</code>、<code>fitted=1</code>（拟合定数模式）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/op</td><td><code>scores:read</code></td><td>全曲玩家 OP、理论上限 OP、OP 达成百分比、已获得所有权底板、评级/点灯统计与按等级汇总</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/recents</td><td><code>scores:read</code></td><td>最近游玩记录（<code>sourceId</code>）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/trophies</td><td><code>collections:read</code></td><td>当前佩戴称号 + 已持久化保存的全部已拥有称号列表（<code>sourceId</code>）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/characters</td><td><code>collections:read</code></td><td>当前装备角色 + 全部已拥有角色及各角色真实等级 RANK（<code>sourceId</code>，直连同步最全）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/growth</td><td><code>growth:read</code></td><td>成长历史快照列表（<code>kind=snapshots&amp;limit=20</code>）或最近一次出勤变化明细（<code>kind=latest</code>）</td></tr>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/todos</td><td><code>todos:read</code></td><td>获取个人待打谱面清单</td></tr>
-      <tr><td><span class="method POST">POST</span></td><td class="ep-path">/api/v1/me/todos</td><td><code>todos:write</code></td><td>新增或更新待打谱面，JSON Body：<code>{"songId":1045,"difficulty":3,"targetType":"score","targetValue":1007500,"note":"冲SSS"}</code></td></tr>
-      <tr><td><span class="method DELETE">DELETE</span></td><td class="ep-path">/api/v1/me/todos/{id}</td><td><code>todos:write</code></td><td>删除指定 ID 的待打清单项</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me</td><td data-label="权限"><code>profile:read</code></td><td data-label="说明">账号 ID、用户名、显示名、当前激活数据源摘要、当前 Key 权限列表与创建时间</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/sources</td><td data-label="权限"><code>profile:read</code></td><td data-label="说明">全部已绑定数据源（provider、昵称、好友码、分数条数、上次同步时间、样本纳入状态；绝不含上游 Token）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/scores</td><td data-label="权限"><code>scores:read</code></td><td data-label="说明">个人成绩明细（含曲名、定数、单曲 Rating、单曲 OP、评级、FC/AJ/AJC、Full Chain）。支持 <code>sourceId</code>、<code>region</code>、<code>version</code>、<code>difficulty</code>、<code>songId</code>、<code>minScore</code>、<code>lamp</code>、<code>limit</code>、<code>offset</code></td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/b50</td><td data-label="权限"><code>scores:read</code></td><td data-label="说明">精算 <strong>B30 + N20</strong>（或旧框 B30）、个人总 Rating、B30 均分、N20 均分、Rating 段位。支持 <code>sourceId</code>、<code>region</code>、<code>version</code>、<code>fitted=1</code>（拟合定数模式）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/op</td><td data-label="权限"><code>scores:read</code></td><td data-label="说明">全曲玩家 OP、理论上限 OP、OP 达成百分比、已获得所有权底板、评级/点灯统计与按等级汇总</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/recents</td><td data-label="权限"><code>scores:read</code></td><td data-label="说明">最近游玩记录（支持 <code>sourceId</code>）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/trophies</td><td data-label="权限"><code>collections:read</code></td><td data-label="说明">当前佩戴称号 + 已持久化保存的全部已拥有称号列表（支持 <code>sourceId</code>）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/characters</td><td data-label="权限"><code>collections:read</code></td><td data-label="说明">当前装备角色 + 全部已拥有角色及各角色真实等级 RANK（支持 <code>sourceId</code>，直连同步最全）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/growth</td><td data-label="权限"><code>growth:read</code></td><td data-label="说明">成长历史快照列表（<code>kind=snapshots&amp;limit=20</code>）或最近一次出勤变化明细（<code>kind=latest</code>）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/me/todos</td><td data-label="权限"><code>todos:read</code></td><td data-label="说明">获取个人待打谱面清单</td></tr>
+      <tr><td><span class="method POST">POST</span></td><td class="ep-path">/api/v1/me/todos</td><td data-label="权限"><code>todos:write</code></td><td data-label="说明">新增或更新待打谱面，JSON Body：<code class="code-wrap">{"songId": 1045, "difficulty": 3, "targetType": "score", "targetValue": 1007500, "note": "冲SSS"}</code></td></tr>
+      <tr><td><span class="method DELETE">DELETE</span></td><td class="ep-path">/api/v1/me/todos/{id}</td><td data-label="权限"><code>todos:write</code></td><td data-label="说明">删除指定 ID 的待打清单项</td></tr>
      </tbody>
     </table>
    </div>

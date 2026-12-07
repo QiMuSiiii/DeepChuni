@@ -1,3 +1,7 @@
+# 开发进度 v230
+
+2026-12-07。完成开放 API 文档（`/api-docs`）及主站两处文档入口（页脚 `.footer-actions`、账号中心 `#openApiCard228`）的双端排版与乱换行修复并部署上线（生产 Worker `c3c7d5fb-d0ed-4405-85cb-4e65765b7f4e`，回滚 v229 `eef2ca1f-c2f5-4e9d-9b47-b768f8d076e4`，三端 SHA-256 `bbb18e35cd1a9ad20e0ac5d45b1af040df5ea0f3b80d9ec6e8a2ca396ae1a29f`，无 D1 迁移）：(1) `/api-docs` 移除 `word-break: break-all`，桌面端路径/权限/目录全单行零横向滚动，窄屏容器 via `@container` 自动转为结构化卡片（0 溢出），压缩移动顶栏至 51px 无省略号、目录改为横向胶囊条并优化 `Base URL` / `Rate Limit` 排版；(2) 移动端页脚 5 个入口改为居中 3+2 平衡两行（消除「使用说明」裁切）；(3) 账号中心 `#openApiCard228` 修复标题折行、`API 文档 ↗` 拉伸、复选框悬空及底部双按钮堆叠，适配暗色主题。通过 `tests/v230-apidocs-layout.mjs`、`tests/v229-direct-leaderboard.mjs`、`tests/v228-loadmore-and-openapi.mjs`、`verify-release.mjs` 与 `dx-doctor.mjs --dry-compose` 全绿。详见 `docs/validation/v230/online-check.json`。
+
 # 开发进度 v229
 
 2026-12-07。修复原生直连（`provider='direct'`）用户无法进入站内 OP / Rating / 角色榜的问题：将 `direct` 纳入 `LEADERBOARD_VERIFIED_PROVIDERS`，复用 CHUNITHM-NET 好友码身份识别、跨源去重、榜单隐私与样本口径；直连用户现可参与 OP / Rating / 角色榜、单曲榜及站内群体样本统计，线上 6 个活跃直连源已验证入榜（OP/Rating 848→854、角色 838→844）。新增 `tests/v229-direct-leaderboard.mjs`（直连用户三榜与样本统计均命中），无 D1 迁移。详见 `docs/validation/v229/online-check.json`。

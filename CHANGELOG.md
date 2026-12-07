@@ -1,3 +1,7 @@
+# v230 · 开放 API 文档（/api-docs）与全部文档入口双端紧凑排版重构
+
+2026-12-07。彻底修复开放 API 文档页（`/api-docs`）及主站文档入口的乱换行、挤窄折行与裁切问题：(1) **API 文档页排版重构**（`src/open-api228.js`）：移除导致路径列在桌面/手机被压成 48–90px 竖条逐字折行的 `word-break: break-all`，桌面端路径列与权限列单行不折行、宽屏 920px 零横向滚动；窄屏容器基于 CSS `@container (inline-size < 680px)` 自动转为结构化接口卡片并注入字段标签（`参数 / 权限 / 说明`），修复移动网格 `minmax(0, 1fr)` 防止横向溢出；精简左侧 9 项目录全部单行无折行，手机端改为单行横向胶囊条并压缩顶栏至 51px（零省略号）；`Base URL` 与 `Rate Limit` 改为独立栅格分行排版，`POST /api/v1/me/todos` JSON 示例支持按逗号整洁换行。(2) **主站文档入口修复**（`src/interface85.css`、`src/features.js`、`src/core-polish198.css`）：修复移动端页脚 `.footer-actions` 强行不换行导致「使用说明」右侧被裁切的问题，改为居中平衡两行（3+2，0 溢出）；账号中心「开放 API 与个人密钥」卡改用高优先级 `#siteAccountDialog` 样式，彻底修复标题折行、`API 文档 ↗` 按钮被拉宽并带下划线、复选框独立居中悬空及「轮换/吊销」按钮纵向堆叠的问题，适配暗色主题。新增 `tests/v230-apidocs-layout.mjs`（1440×900 与 390×844 双端全绿），无 D1 迁移。
+
 # v229 · 原生直连用户纳入全部站内排行榜与样本统计
 
 2026-12-07。修复原生直连（`provider='direct'`）玩家无法进入 OP / Rating / 角色榜的问题：此前榜单资格集合仅包含 `lxns` / `fish`，直连档案虽已同步成绩、角色等级与样本，却在榜单聚合阶段被过滤。现将 `direct` 加入 `LEADERBOARD_VERIFIED_PROVIDERS`，与落雪 / 水鱼共用同一套真实玩家身份识别（CHUNITHM-NET 好友码）、跨源去重、榜单隐私与样本口径；直连用户的 OP / Rating / 角色榜、单曲榜与站内群体样本统计均按原有规则参与；线上 6 个活跃直连源已验证入榜（OP/Rating 848→854、角色 838→844）。新增 `tests/v229-direct-leaderboard.mjs`（直连用户 OP / Rating / 角色三榜与群体样本均命中），无 D1 迁移。

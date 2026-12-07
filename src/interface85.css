@@ -656,18 +656,19 @@ body[data-art-theme="mate"] .filterpanel .condition-chip {
   }
   body .footer-actions {
     width: 100% !important;
-    margin-top: 4px !important;
-    flex-wrap: nowrap !important;
-    justify-content: safe center !important;
-    gap: clamp(2px, 1vw - 1px, 8px) !important;
-    overflow-x: auto;
+    margin-top: 2px !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    overflow-x: visible !important;
   }
-  body .footer-actions :is(a, .textbtn) {
+  body .footer-actions :is(a, button, .textbtn) {
     flex: 0 0 auto !important;
-    padding-inline: clamp(1px, 7vw - 21px, 10px) !important;
-    gap: 2px !important;
-    min-height: 40px !important;
-    font-size: clamp(10px, 2.9vw, 12px) !important;
+    padding: 5px 11px !important;
+    gap: 3px !important;
+    min-height: 32px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
   }
   body .footer-actions :is(a, .textbtn) > span {
     font-size: .9em;

@@ -1,0 +1,29 @@
+{
+  "version": "v230",
+  "checkedAt": "2026-12-07T03:35:30.000Z",
+  "workerVersionId": "c3c7d5fb-d0ed-4405-85cb-4e65765b7f4e",
+  "rollbackVersionId": "eef2ca1f-c2f5-4e9d-9b47-b768f8d076e4",
+  "sha256": "bbb18e35cd1a9ad20e0ac5d45b1af040df5ea0f3b80d9ec6e8a2ca396ae1a29f",
+  "d1Migrations": 0,
+  "healthz": { "status": 200 },
+  "build": {
+    "version": "v230",
+    "appRevision": "67c6f273c8162b68",
+    "cssRevision": "beac7936ae0a89a4"
+  },
+  "workersDevBuild": {
+    "version": "v230",
+    "appRevision": "67c6f273c8162b68"
+  },
+  "apiDocs": {
+    "status": 200,
+    "bytes": 28944,
+    "hasContainerQuery": true,
+    "hasBreakAll": false,
+    "strictCspNoInlineScript": true
+  },
+  "openApiRoot": {
+    "ok": true,
+    "siteVersion": "v230"
+  }
+}

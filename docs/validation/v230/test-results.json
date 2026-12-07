@@ -1,0 +1,40 @@
+{
+  "version": "v230",
+  "checkedAt": "2026-12-07T03:34:10.000Z",
+  "build": {
+    "version": "v230",
+    "appRevision": "67c6f273c8162b68",
+    "cssRevision": "beac7936ae0a89a4",
+    "runtimeSha256": "bbb18e35cd1a9ad20e0ac5d45b1af040df5ea0f3b80d9ec6e8a2ca396ae1a29f"
+  },
+  "passed": 5,
+  "total": 5,
+  "results": [
+    {
+      "file": "tests/v230-apidocs-layout.mjs",
+      "passed": true,
+      "notes": "1440x900 & 390x844: zero doc/table/card/footer overflow, zero crushed paths, zero wrapped TOC, zero mobile topbar ellipsis, inline checkbox & single-row actions."
+    },
+    {
+      "file": "tests/v229-direct-leaderboard.mjs",
+      "passed": true,
+      "notes": "Direct provider OP/Rating/Character leaderboards & community sample regression green."
+    },
+    {
+      "file": "tests/v228-loadmore-and-openapi.mjs",
+      "passed": true,
+      "notes": "18 public + 12 personal Open API endpoints, scopes, rotation/revocation, and 0px scroll-lock load more regression green."
+    },
+    {
+      "file": "scripts/verify-release.mjs",
+      "passed": true,
+      "notes": "Three identical runtime files, /api/build metadata, LF unique migrations, 1996 jacket parity, .env contract."
+    },
+    {
+      "file": "scripts/dx-doctor.mjs --dry-compose",
+      "passed": true,
+      "notes": "v230 3-runtime SHA-256 parity and RAM compose identical to worker/index.js."
+    }
+  ],
+  "onlineCheck": "docs/validation/v230/online-check.json"
+}
