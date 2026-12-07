@@ -1,0 +1,63 @@
+{
+  "version": "v235",
+  "checkedAt": "2026-12-07T14:09:13.647Z",
+  "workerVersionId": "e68aa715-6ae3-48ad-8587-bda72b98c241",
+  "rollbackVersionId": "8b3c640b-071f-468d-b16a-914b8900291e",
+  "sha256": "d069a5f51c8415ac7cecd7cbd98eeee8700256ab13c9b6c9c1bbbfc67c9e4ae0",
+  "d1Migrations": 0,
+  "healthz": {
+    "status": 200,
+    "ms": 821
+  },
+  "home": {
+    "status": 200,
+    "ms": 454,
+    "bytes": 46458
+  },
+  "build": {
+    "version": "v235",
+    "appRevision": "6f7767555d6210d9",
+    "cssRevision": "3906afd84e846e79"
+  },
+  "app": {
+    "status": 200,
+    "bytes": 1756961,
+    "hasPlatinumStops": true,
+    "hasWarmPearl": true,
+    "hasChampagneBorder": true
+  },
+  "liveCanvas": {
+    "platina": {
+      "avg": [
+        253,
+        244,
+        217
+      ],
+      "border": "#d4b970",
+      "stops": [
+        "#ffffff",
+        "#fffff7",
+        "#fff5d8",
+        "#ffe9b0",
+        "#fff4d8",
+        "#fffdf5"
+      ]
+    },
+    "silver": {
+      "avg": [
+        205,
+        236,
+        251
+      ],
+      "border": "#6eb9dc",
+      "stops": [
+        "#fafdff",
+        "#d2effd",
+        "#f4fbff",
+        "#a2dcf8",
+        "#e4f7ff"
+      ]
+    },
+    "distance": 59.4
+  }
+}

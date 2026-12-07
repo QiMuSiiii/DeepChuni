@@ -1524,11 +1524,11 @@ const SHARE_BOARD_STYLES108={
  },
  platina:{
   id:'platina',label:'白金底',badge:'白金底',en:'PLATINA',
-  stops:['#ffffff','#fffaf0','#ffefc8','#fffdf7','#f2f8ff','#fff7df'],
-  border:'#dfc58a',ink:'#382a14',muted:'#665132',accent:'#9a6d18',
-  cutDark:'rgba(224, 242, 254, 0.34)',cutBright:'rgba(255, 255, 255, 0.78)',
-  frostBg:'rgba(255, 255, 255, 0.44)',kpiBg:'rgba(255, 255, 255, 0.82)',
-  shadow:'rgba(206, 172, 98, 0.26)',pillBg:'rgba(255, 255, 255, 0.94)'
+  stops:['#ffffff','#fffff7','#fff5d8','#ffe9b0','#fff4d8','#fffdf5'],
+  border:'#d4b970',ink:'#382a14',muted:'#665132',accent:'#9a6d18',
+  cutDark:'rgba(212, 185, 112, 0.10)',cutBright:'rgba(255, 255, 255, 0.72)',
+  frostBg:'rgba(255, 253, 245, 0.46)',kpiBg:'rgba(255, 253, 246, 0.84)',
+  shadow:'rgba(212, 185, 112, 0.30)',pillBg:'rgba(255, 252, 242, 0.95)'
  },
  rainbow:{
   id:'rainbow',label:'虹底',badge:'虹底',en:'RAINBOW',
@@ -1595,13 +1595,13 @@ function shareCanvasBoard(ctx,model,x,y,w,h,radius=26){
  // Authentic diagonal crystal cuts & luminous specular beams clipped to board
  ctx.save();shareCanvasRound(ctx,x,y,w,h,radius);ctx.clip();
  if(bs.id==='platina'){
-  // v171 Scheme D Luminous Champagne Pearl: pure white crown + moonlight ice-blue corner gleam!
+  // Official Platinum: ivory-white crown + pale champagne pearl corners (no silver-blue wash)
   const crown=ctx.createRadialGradient(x+w*0.20,y+h*0.08,10,x+w*0.20,y+h*0.08,w*0.56);
   crown.addColorStop(0,'rgba(255,255,255,0.96)');crown.addColorStop(1,'rgba(255,255,255,0)');
   ctx.fillStyle=crown;ctx.fillRect(x,y,w,h);
-  const moon=ctx.createRadialGradient(x+w*0.86,y+h*0.18,10,x+w*0.86,y+h*0.18,w*0.48);
-  moon.addColorStop(0,'rgba(224,242,254,0.56)');moon.addColorStop(1,'rgba(224,242,254,0)');
-  ctx.fillStyle=moon;ctx.fillRect(x,y,w,h);
+  const pearl=ctx.createRadialGradient(x+w*0.86,y+h*0.18,10,x+w*0.86,y+h*0.18,w*0.48);
+  pearl.addColorStop(0,'rgba(255,242,198,0.58)');pearl.addColorStop(1,'rgba(255,242,198,0)');
+  ctx.fillStyle=pearl;ctx.fillRect(x,y,w,h);
  }
  // Subtle diagonal crystal shadow cut
  ctx.fillStyle=bs.cutDark;

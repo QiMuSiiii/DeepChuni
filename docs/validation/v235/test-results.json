@@ -1,0 +1,35 @@
+{
+  "version": "v235",
+  "checkedAt": "2026-12-07T14:09:00.000Z",
+  "build": {
+    "version": "v235",
+    "appRevision": "6f7767555d6210d9",
+    "cssRevision": "3906afd84e846e79",
+    "runtimeSha256": "d069a5f51c8415ac7cecd7cbd98eeee8700256ab13c9b6c9c1bbbfc67c9e4ae0"
+  },
+  "passed": 4,
+  "total": 4,
+  "results": [
+    {
+      "file": "tests/v235-platinum-board.mjs",
+      "passed": true,
+      "notes": "Canvas platinum average [253,244,217] vs silver [205,236,251], distance 59.7; border #d4b970."
+    },
+    {
+      "file": "tests/v232-speed-and-mystery.mjs",
+      "passed": true,
+      "notes": "Mystery export shell, OP report, B50, level list, const table and dual-viewport web export dialog remain green."
+    },
+    {
+      "file": "scripts/verify-release.mjs",
+      "passed": true,
+      "notes": "Three identical runtime files, /api/build metadata, LF migrations, 1996 jacket parity, .env contract."
+    },
+    {
+      "file": "scripts/dx-doctor.mjs --dry-compose",
+      "passed": true,
+      "notes": "Versions v235, 3-runtime SHA parity, slice anchors, SQL migrations, jacket parity, RAM compose identical."
+    }
+  ],
+  "onlineCheck": "docs/validation/v235/online-check.json"
+}
