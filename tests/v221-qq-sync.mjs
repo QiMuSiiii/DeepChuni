@@ -16,7 +16,7 @@ const sb = {
 };
 sb.globalThis = sb;
 vm.createContext(sb);
-vm.runInContext(src + '\nglobalThis.__qq221 = { qq132Command, qq132Parse, qq132Identities, qq195AllowBareGroup };', sb);
+vm.runInContext(src + '\nglobalThis.__qq221 = { qq132Command, qq132Parse, qq132Identities, qq195AllowBareGroup, qq152HelpKey };', sb);
 
 for (const [text, expectedInput] of [['同步', ''], ['同步成绩', ''], ['同步 全部', '全部'], ['同步全部', '全部'], ['同步 2', '2'], ['同步2', '2'], ['同步 落雪', '落雪'], ['sync', ''], ['刷新', ''], ['刷新成绩', '']]) {
   const parsed = sb.__qq221.qq132Parse(text);
@@ -38,7 +38,9 @@ for (const [text, expectedName, expectedInput] of [
 }
 const helpSource = fs.readFileSync('src/qqbot132.js', 'utf8');
 assert.ok(helpSource.includes('同步 / 同步成绩'), 'help text lists sync');
-assert.ok(fs.readFileSync('src/qqbot149.js', 'utf8').includes("qqbot-help/v221a/"), 'help image cache prefix bumped');
+const helpKey = sb.__qq221.qq152HelpKey('xvx-g.jpg');
+const helpCacheVersion = helpKey.match(/^qqbot-help\/v(\d+)[a-z]*\/xvx-g\.jpg$/);
+assert.ok(helpCacheVersion && Number(helpCacheVersion[1]) >= 221, 'sync help uses a versioned image cache');
 for (const text of ['同步', '同步成绩', '刷新', '刷新成绩', '更新成绩', 'sync', '同步 全部', '同步 2', '同步 落雪', '切源 水鱼', '切源 2', '切换数据源 水鱼', '数据源', '合并源 1+2']) {
   const parsed = sb.__qq221.qq132Parse(text);
   assert.ok(parsed, 'parse for bare group: ' + text);
