@@ -1,0 +1,99 @@
+name: Auto Deploy Production
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: deepchuni-prod-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-test-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build, Validate & Unit Tests
+        run: |
+          npm run build:cloudflare
+          npm run package:selfhost
+          npm run validate
+          npm run dx:doctor
+          npm run dx:test:unit
+
+      - name: Restore wrangler.prod.jsonc from Secret
+        env:
+          WRANGLER_PROD_JSONC_B64: ${{ secrets.WRANGLER_PROD_JSONC_B64 }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const raw = (process.env.WRANGLER_PROD_JSONC_B64 || '').replace(/\s+/g, '');
+            if (!raw) throw new Error('Missing WRANGLER_PROD_JSONC_B64 secret');
+            fs.mkdirSync('deploy/cloudflare', { recursive: true });
+            fs.writeFileSync('deploy/cloudflare/wrangler.prod.jsonc', Buffer.from(raw, 'base64'));
+          "
+
+      - name: Deploy Worker (--keep-vars)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler deploy --config deploy/cloudflare/wrangler.prod.jsonc --keep-vars
+
+      - name: Post-deploy Smoke Check
+        run: |
+          node -e "
+            const fs = require('fs');
+            const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+            const candidates = [
+              'dist/build-info.json',
+              'worker/build-info.json',
+              'deploy/cloudflare/build-info.json',
+              'build-info.json'
+            ];
+            const localPath = candidates.find((p) => fs.existsSync(p));
+            const local = localPath ? JSON.parse(fs.readFileSync(localPath, 'utf8')) : null;
+
+            (async () => {
+              await sleep(5000);
+              const hz = await fetch('https://deepchuni.xyz/healthz');
+              if (!hz.ok) throw new Error('healthz failed: ' + hz.status);
+
+              const res = await fetch('https://deepchuni.xyz/api/build');
+              if (!res.ok) throw new Error('/api/build failed: ' + res.status);
+              const live = await res.json();
+              console.log('Live /api/build:', JSON.stringify(live));
+
+              if (!live || !live.appRevision || !live.cssRevision) {
+                throw new Error('Invalid /api/build payload');
+              }
+              if (local) {
+                console.log('Comparing with local:', localPath);
+                if (local.appRevision && live.appRevision !== local.appRevision) {
+                  throw new Error('appRevision mismatch: ' + live.appRevision + ' !== ' + local.appRevision);
+                }
+                if (local.cssRevision && live.cssRevision !== local.cssRevision) {
+                  throw new Error('cssRevision mismatch: ' + live.cssRevision + ' !== ' + local.cssRevision);
+                }
+              }
+              console.log('Smoke check passed.');
+            })().catch((e) => { console.error(e); process.exit(1); });
+          "
+
+      - name: Cleanup local prod config
+        if: always()
+        run: rm -f deploy/cloudflare/wrangler.prod.jsonc
