@@ -34,7 +34,11 @@ jobs:
           npm run package:selfhost
           npm run validate
           npm run dx:doctor
-          npm run dx:test:unit
+          node scripts/verify-release.mjs
+          node tests/qqbot132.mjs
+          node tests/v220-partner-napcat.mjs
+          node tests/v221-qq-sync.mjs
+          node tests/v221-fitted-refresh.mjs
 
       - name: Restore wrangler.prod.jsonc from Secret
         env:
