@@ -161,8 +161,10 @@ const runtimeAssets=JSON.parse(await readSrc('runtime-assets.json'));
 const renderAppCore=mathSource.slice(0,mathSource.indexOf("$('#bindBtn').onclick="));
 const features107Src=await readSrc('features107.js');
 const features107Cut=features107Src.indexOf('function renderComboQueryPanel107()');
-if(features107Cut<=0)throw new Error('Missing renderComboQueryPanel107 anchor in src/features107.js');
-const renderCombo107=features107Src.slice(0,features107Cut)+'\nwindow.DeepChuni107={getDeletedRows:getDeletedRows107,parseComboCommand:parseComboCommand107,setComboLimit:n=>{const v=Number(n);if(Number.isInteger(v)&&v>=1&&v<=200)comboState107.limit=v;},computeComboB50Rows:computeComboB50Rows107,isComboActive:isComboActive107,comboSummaryLabel:comboSummaryLabel107,isOneJusticeAJ:isOneJusticeAJ108,resetCombo:resetComboState107};\n})();';
+const features107ShareStart=features107Src.indexOf("if(typeof shareExportSelection==='function'){");
+const features107ShareEnd=features107Src.indexOf('// PART 4: Map Rewards',features107ShareStart);
+if(features107Cut<=0||features107ShareStart<=0||features107ShareEnd<=features107ShareStart)throw new Error('Missing combo/shareExportSelection anchors in src/features107.js');
+const renderCombo107=features107Src.slice(0,features107Cut)+'\n'+features107Src.slice(features107ShareStart,features107ShareEnd)+'\nwindow.DeepChuni107={getDeletedRows:getDeletedRows107,parseComboCommand:parseComboCommand107,setComboLimit:n=>{const v=Number(n);if(Number.isInteger(v)&&v>=1&&v<=200)comboState107.limit=v;},computeComboB50Rows:computeComboB50Rows107,isComboActive:isComboActive107,comboSummaryLabel:comboSummaryLabel107,isOneJusticeAJ:isOneJusticeAJ108,resetCombo:resetComboState107};\n})();';
 const renderFontsCss=compactCss198(await readSrc('render-fonts.css'));
 const renderFontsRev=createHash('sha256').update(renderFontsCss).digest('hex').slice(0,16);
 const renderBundle=[
