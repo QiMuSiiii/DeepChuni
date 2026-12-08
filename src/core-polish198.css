@@ -3859,6 +3859,13 @@ html:root body dialog#notificationsDialog100 .notice-tools111{
   margin:0 0 6px!important;
 }
 
+/* v240: Zero-flash guard for Clean Skin before lazy clean.css arrives */
+html[data-ui-style="clean"] #sidebar > .panel,
+html[data-ui-style="clean"] #sidebar > .mascot-panel,
+html[data-ui-style="clean"] > body > header .headright :is(#motionBtn, #siteFeedbackBtn, #bindBtn){
+  display:none!important;
+}
+
 /* ============================================================================
    v239-A: Toolbox & Appearance Clean Skin Toggle (Core CSS — ALWAYS loaded!)
    Fixes unstyled checkbox wrapping on Classic themes (desktop + mobile 320px+)

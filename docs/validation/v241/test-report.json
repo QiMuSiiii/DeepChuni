@@ -1,0 +1,60 @@
+{
+  "desktop": {
+    "light": {
+      "headerH": 57,
+      "sidebarLeft": 0,
+      "sidebarWidth": 256,
+      "sidebarTop": 56,
+      "mascotHidden": true,
+      "oldPassportHidden": true,
+      "tabCount": 8,
+      "toolCount": 6,
+      "tabsVertical": true,
+      "headingText": "个人主页",
+      "headingH": 42,
+      "themeBtnVisible": true,
+      "overflowX": 0
+    },
+    "darkScheme": "dark",
+    "records": {
+      "heading": "乐曲成绩",
+      "overflowX": 0
+    }
+  },
+  "mobile390": {
+    "closedDark": {
+      "headerH": 55,
+      "headingH": 36,
+      "mascotHidden": true,
+      "drawerBtnVisible": true,
+      "sidebarOffscreen": true,
+      "brandNotTruncated": true,
+      "playerCardTop": 222,
+      "overflowX": 0
+    },
+    "drawerOpen": {
+      "bodyHasOpen": true,
+      "sidebarLeft": 0,
+      "sidebarWidth": 286,
+      "backdropVisible": true
+    },
+    "afterDrawerNav": {
+      "drawerClosed": true,
+      "heading": "统计数据",
+      "overflowX": 0
+    }
+  },
+  "mobile320": {
+    "overflowX": 0
+  },
+  "restoreClassic": {
+    "uiStyle": "",
+    "navInMain": true,
+    "leftoverIcons": 0,
+    "railRemoved": true,
+    "mascotVisible": true,
+    "headingRestored": "DeepChuni",
+    "brandRestored": "DeepChuni | 深度查分"
+  },
+  "pageErrors": []
+}

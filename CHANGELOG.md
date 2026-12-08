@@ -1,3 +1,7 @@
+# v241 · 极简清爽皮肤重构为落雪（Mantine AppShell）左侧菜单布局、去除角色卡片干扰并融合 v240 页脚
+
+2026-12-08。(1) **彻底移除极简皮肤中的角色立绘卡片与移动端空框**（`src/clean-ui174.css`、`src/core-polish198.css`）：隐藏 `#sidebar > .mascot-panel` 与旧护照框并加首屏零闪烁守卫，主页焦点直达玩家资料卡。(2) **落雪同款左侧快速定位菜单栏与移动滑出抽屉**（`src/clean-ui174.js`、`src/clean-ui174.css`、`src/refactor.js`）：采用无克隆、零 `MutationObserver` 的单骨架迁移，桌面端呈现 `56px` 顶栏（含一键浅/深色切换图标）+ 固定 `256px` 左侧导航栏（8 个主页面带 Tabler 图标 + 6 项高频工具直达 + 底部 `切换玩家 / 许愿箱 / 帮助文档` 与色彩/主题切换）；移动端采用单行 `54px` 顶栏 + `☰` 滑出侧栏抽屉，点击导航项自动收起；切回街机 11 主题时完整无损复原 DOM。(3) **聚焦页面层级并清除深色残留**（`src/clean-ui174.css`）：顶条转为当前页标题 + 右侧同步操作单行，合并曲库/定数与删除曲筛选条，清除深色模式下 `#recordsTools` / `#achievementConsole` 残留霓虹边，并完整保留 `v240` 单层公共页脚。新增 `tests/v241-lxns-clean-skin.mjs`，生产 Worker `2d67516f-8dfb-47fd-82d6-df31d7e1ad3e`，三端 SHA-256 `17af46342b8d393594835345af4a9c70a9465d35fb3cc0ed7a18e6ffc07d9e9e`，无 D1 迁移。详见 [v241 更新日志](docs/archive/update-logs/UPDATE_LOG_v241.md)。
+
 # v240 · 公共页脚
 
 2026-12-08。公共页脚改为与上方卡片对齐的单层卡片，站名和 QQ 群文字同排时按基线对齐。保留现有入口及成绩分页。详见 [v240 更新日志](docs/archive/update-logs/UPDATE_LOG_v240.md)。

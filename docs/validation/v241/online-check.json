@@ -1,0 +1,46 @@
+{
+  "version": "v241",
+  "date": "2026-12-08",
+  "workerVersionId": "2d67516f-8dfb-47fd-82d6-df31d7e1ad3e",
+  "runtimeSha256": "17af46342b8d393594835345af4a9c70a9465d35fb3cc0ed7a18e6ffc07d9e9e",
+  "databaseMigration": "none",
+  "endpoints": {
+    "https://deepchuni.xyz/healthz": {
+      "status": 200,
+      "version": "ok"
+    },
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "version": "v241",
+      "appRevision": "29c7d0c455d6e8ba",
+      "cleanCssRev": "5cfc9f547e9f2477"
+    },
+    "https://deepchuni.qimusi.workers.dev/healthz": {
+      "status": 200,
+      "version": "ok"
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "version": "v241",
+      "appRevision": "29c7d0c455d6e8ba",
+      "cleanCssRev": "5cfc9f547e9f2477"
+    }
+  },
+  "liveBrowser": {
+    "desktop": {
+      "mascotHidden": true,
+      "sidebarWidth": 256,
+      "tabCount": 8,
+      "heading": "个人主页",
+      "overflowX": 0
+    },
+    "mobile390": {
+      "mascotHidden": true,
+      "headerH": 55,
+      "drawerOpen": true,
+      "drawerLeft": 0,
+      "overflowX": 0
+    }
+  },
+  "pageErrors": []
+}

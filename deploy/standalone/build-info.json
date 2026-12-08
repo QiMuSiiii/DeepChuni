@@ -1,9 +1,9 @@
 {
-  "version": "v240",
+  "version": "v241",
   "date": "2026-12-08",
-  "baseline": "v239",
-  "appRevision": "32099d4619c4322f",
-  "cssRevision": "a73f841e681364d1",
+  "baseline": "v240",
+  "appRevision": "29c7d0c455d6e8ba",
+  "cssRevision": "7782b7ce0a3bd699",
   "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
     "luminous": "068dfc0ed07149a0",
@@ -14,7 +14,7 @@
     "star": "848d4768db55169d",
     "air": "9acdfb8802bf372f",
     "origin": "021ede4bdf1ad255",
-    "clean": "5c63e6524206743a",
+    "clean": "5cfc9f547e9f2477",
     "arcade": "7decc41b92edfb65",
     "mp": "2529c434615b02bb",
     "encyclopedia": "f4921d53657497c2",
@@ -55,5 +55,5 @@
     "maps": "c704b4aa95eba941",
     "jacket-index": "03a7f86f9d94a799"
   },
-  "interfaceRevision": "a42848c055b93075"
+  "interfaceRevision": "8131bc26b0624bef"
 }

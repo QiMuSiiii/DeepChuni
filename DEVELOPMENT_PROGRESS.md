@@ -1,3 +1,7 @@
+# 开发进度 v241
+
+2026-12-08。基于 GitHub `main` `v240`（`be0c49e`）完整融合公共页脚改进，并将极简清爽皮肤重构为落雪（Mantine AppShell）风格：彻底去除顶部/侧栏角色卡片与移动端空框、上线桌面固定 `256px` 左侧快速定位菜单栏（8 主页 + 6 高频工具 + 底部功能/色彩切换）与移动端 `☰` 滑出抽屉、单行 `54–56px` 顶栏（含一键明暗图标按钮）、当前页动态标题及合并筛选条，清除深色模式下乐曲成绩/分类控制台残留霓虹边（生产 Worker `2d67516f-8dfb-47fd-82d6-df31d7e1ad3e`，三端 SHA-256 `17af46342b8d393594835345af4a9c70a9465d35fb3cc0ed7a18e6ffc07d9e9e`，无 D1 迁移）。通过 `tests/v241-lxns-clean-skin.mjs`（1440/390/320px 截图及抽屉/还原验收）、`tests/v239-clean-skin-and-stats-cards.mjs`、`tests/v238-ux-compact-growth-annual.mjs`、`tests/v237-topbar-direct-card.mjs`、`tests/v227-perf-community-stories.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs`、`tests/v221-fitted-refresh.mjs`、`scripts/verify-release.mjs` 与 `scripts/dx-doctor.mjs --dry-compose` 全绿，双域名线上验收通过。详见 `docs/validation/v241/online-check.json` 与 [v241 更新日志](docs/archive/update-logs/UPDATE_LOG_v241.md)。
+
 # 开发进度 v240
 
 2026-12-08。基于 GitHub main 的 v239 完成公共页脚优化。52 组 Chrome 布局、v239 极简皮肤与统计卡片回归、四项核心单测和三端构建校验均通过。尚未部署。详见 [v240 更新日志](docs/archive/update-logs/UPDATE_LOG_v240.md)。
