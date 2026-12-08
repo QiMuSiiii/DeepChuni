@@ -27,6 +27,14 @@
 - **多人 GitHub 无冲突协作约定**：仓库有多位协作者通过 PR 合并至 `main`。每次开工前与推送/部署前均须先 `git fetch origin main` 核查远端最新提交；若远端已有合作方新合入版本，先无冲突拉取并合并保留对方全部改动，将本次版本号顺延递增并重跑三端构建与校验后再推送，严禁 `--force` 强推或覆盖他人提交。
 - 历史逐版日志归档于 `docs/archive/update-logs/` 与 `docs/archive/handovers/`；新版本更新只需追加至归档目录并同步更新 `VERSION.json`、`VERSION.txt`、`CHANGELOG.md` 与 `DEVELOPMENT_PROGRESS.md`。
 
+## 独立 Chromium 渲染引擎规范（SSOT：`docs/RENDERER_OPERATIONS.md`）
+
+- 全部图片模板、主题与新增出图种类统一维护在现有 `src/` Canvas 2D 引擎与 `src/render-registry.js` 注册表，禁止维护第二套绘图实现。
+- 新增图片类型须同步完成：`src/render-registry.js` 注册（权限/缓存/隐私/超时/数据依赖）、`src/qqbot-render150.js` 绘制分发、`tests/render-compat.mjs` 与 `tests/render-visual.mjs` 测试覆盖。
+- `renderRevision` 由 `scripts/compose.mjs` 对实际渲染构建产物与 `services/render-node/` 自动计算，与 `protocolVersion` 严格解耦；协议不兼容变更须执行两步平滑迁移并具备回滚方案。
+- 渲染改动经 GitHub Actions 与签名清单自动发布，无需开发者手动登录服务器；严禁使用 `:latest` 标签或宿主机全局 `docker prune`，严禁将服务器 SSH 私钥/Tunnel Token/生产密钥提交入库。
+- 迁移至香港常驻 Chromium 并完成下线后，禁止重新引入 Cloudflare Browser Rendering（`env.BROWSER` / `@cloudflare/puppeteer`）作为生产渲染或自动回退路径。
+
 ## 开发管理
 
 - 每次项目更新都向用户提供更新日志，写明版本、变更前后的功能或修复、验证结果、部署状态及已知限制；同步维护 CHANGELOG.md 和 DEVELOPMENT_PROGRESS.md。用户要求详细介绍时，补充必要的游戏背景、规则和项目功能说明。
