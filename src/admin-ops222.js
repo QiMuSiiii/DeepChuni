@@ -467,7 +467,7 @@ function renderQQBotPanel222(d){
   <div class="ops-bar-left222">
    <span class="ops-pill222 ${bots.official.length?'is-ok':'is-warn'}">官方 QQ Bot：${bots.official.length} 个</span>
    <span class="ops-pill222 ${bots.partner.length?'is-ok':''}">合作方 NapCat Bot：${bots.partner.length} 个</span>
-   <span class="ops-pill222 ${(bots.renderServiceConfigured||bots.browserRenderingBound)?'is-ok':'is-warn'}">渲染引擎：${bots.renderServiceConfigured?'HK Chromium (常驻)':(bots.browserRenderingBound?'Browser Rendering':'未配置')}</span>
+   <span class="ops-pill222 ${bots.renderServiceConfigured?'is-ok':'is-warn'}">渲染引擎：${bots.renderServiceConfigured?'HK Chromium (常驻)':'未配置'}</span>
    <span class="ops-pill222">外链开关：${bots.linksEnabled?'开启':'关闭'}</span>
   </div>
   <div class="ops-bar-right222">

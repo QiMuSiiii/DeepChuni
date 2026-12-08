@@ -176,6 +176,17 @@ try {
   const downText = (downReply.reply || []).find(x => x.type === 'text')?.text || '';
   assert.match(downText, /长图生成失败/);
 
+  // 6. Phase 4 guard: ZERO Cloudflare Browser Rendering / @cloudflare/puppeteer production references
+  const [workerCode, wranglerTpl, pkgRaw] = await Promise.all([
+    fsp.readFile('worker/index.js', 'utf8'),
+    fsp.readFile('deploy/cloudflare/wrangler.jsonc', 'utf8'),
+    fsp.readFile('package.json', 'utf8')
+  ]);
+  assert.ok(!workerCode.includes('@cloudflare/puppeteer'), 'worker/index.js must not import @cloudflare/puppeteer');
+  assert.ok(!workerCode.includes('env.BROWSER') && !workerCode.includes('env?.BROWSER'), 'worker/index.js must not reference env.BROWSER');
+  assert.ok(!wranglerTpl.includes('"BROWSER"'), 'wrangler.jsonc must not declare BROWSER binding');
+  assert.ok(!pkgRaw.includes('@cloudflare/puppeteer'), 'package.json must not depend on @cloudflare/puppeteer');
+
   console.log('PASS render-worker-e2e:', JSON.stringify({
     diagEngine: diagProbe.engine,
     helpJpegBytes: helpJpeg.byteLength,

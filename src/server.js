@@ -2347,7 +2347,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
    const spec={kind:u.searchParams.get('kind')||'constants',level:u.searchParams.get('level')||'13',region:u.searchParams.get('region')||'jp',version:Number(u.searchParams.get('version'))||25000,difficulty:u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null,sourceId:u.searchParams.get('sourceId')||''};
    return json(await qq149ProbeRender(env,spec),200,{'Cache-Control':'no-store'});
   }
-  try{return json({ok:true,browserStats:typeof qq199BrowserStats==='function'?qq199BrowserStats():null,...await qq149Probe(env)},200,{'Cache-Control':'no-store'});}
+  try{return json({ok:true,...await qq149Probe(env)},200,{'Cache-Control':'no-store'});}
   catch(error){return json({ok:false,reason:String(error?.message||error)},502,{'Cache-Control':'no-store'});}
  }
  if(path==='/api/qq-bot/render-data'&&method==='GET'){

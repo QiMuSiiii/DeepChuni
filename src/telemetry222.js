@@ -994,7 +994,7 @@ export async function adminQQBotReport222(request,env,doProbe=false,nowOverride=
  let usage={
   totalLinks:0,uniqueUsers:0,unionLinks:0,scopedLinks:0,partnerLinks:0,officialLinks:0,links24h:0,links7d:0,
   activeReceipts:0,activeGroups:0,groupMembers:0,groupActive24h:0,groupActive7d:0,
-  activeContexts:0,activeGames:0,groupConfigs:0,browserBound:Boolean(env?.BROWSER)
+  activeContexts:0,activeGames:0,groupConfigs:0,renderServiceConfigured:typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env)
  };
  const dbGroupMeta=new Map();
  const persistedHours=[];
@@ -1050,7 +1050,7 @@ export async function adminQQBotReport222(request,env,doProbe=false,nowOverride=
     activeContexts:Number(ctxRow?.total)||0,
     activeGames:Number(ctxRow?.games)||0,
     groupConfigs:Number(ctxRow?.cfgs)||0,
-    browserBound:Boolean(env?.BROWSER)
+    renderServiceConfigured:typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env)
    };
    for(const r of (grpListRes?.results||[])){
     const gid=String(r.group_id||'').trim();
@@ -1299,9 +1299,8 @@ export async function adminQQBotReport222(request,env,doProbe=false,nowOverride=
    partnerEndpoint:String(env?.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,'')+'/api/partner/v1/event',
    partnerStatusEndpoint:String(env?.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,'')+'/api/partner/v1/status',
    linksEnabled:String(env?.QQ_BOT_LINKS||'0')==='1',
-   renderEngine:(typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env))?'hk-chromium':(env?.BROWSER?'cf-browser':'none'),
-   renderServiceConfigured:typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env),
-   browserRenderingBound:Boolean(env?.BROWSER)
+   renderEngine:(typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env))?'hk-chromium':'none',
+   renderServiceConfigured:typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env)
   },
   partnerMonitor:{
    serverNow:now,

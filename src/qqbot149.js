@@ -82,116 +82,9 @@ function qq149ImageResult(spec){
  return {__qq149Image:true,spec:{...spec,exp:Date.now()+300000}};
 }
 
-// v199 + v232 + v248: Browser Rendering concurrency gate (<=8) + 10s CDP warm session & tab reuse + R2 caching
-const QQ199_MAX_BROWSER_CONCURRENCY=8;
-const QQ199_BROWSER_QUEUE_TIMEOUT_MS=20_000;
-const QQ199_BROWSER_KEEP_ALIVE_MS=10_000;
-const QQ199_BROWSER_REUSE_WINDOW_MS=9_000;
-const QQ199_MAX_WARM_SESSIONS=4;
+// Phase 4: Cloudflare Browser Rendering fully retired. Only R2 cache retention cleanup remains here.
 const QQ199_R2_RETENTION_MS=7*86400_000;
 const QQ199_R2_CLEANUP_LIMIT=400;
-const qq199BrowserState={active:0,peak:0,queued:0,launches:0,reuses:0,timeouts:0,queue:[],warmSessions:[]};
-
-export function qq199BrowserStats(){
- return {
-  active:qq199BrowserState.active,
-  peak:qq199BrowserState.peak,
-  queued:qq199BrowserState.queue.length,
-  launches:qq199BrowserState.launches,
-  reuses:qq199BrowserState.reuses,
-  timeouts:qq199BrowserState.timeouts,
-  warmCount:qq199BrowserState.warmSessions.length,
-  maxConcurrency:QQ199_MAX_BROWSER_CONCURRENCY
- };
-}
-
-function qq199PopWarmSession(nowMs=Date.now()){
- while(qq199BrowserState.warmSessions.length){
-  const item=qq199BrowserState.warmSessions.pop();
-  if(item&&item.id&&item.expiresAt>nowMs)return item.id;
- }
- return null;
-}
-
-function qq199PushWarmSession(id,nowMs=Date.now()){
- if(!id||typeof id!=='string')return;
- qq199BrowserState.warmSessions=qq199BrowserState.warmSessions.filter(s=>s&&s.expiresAt>nowMs&&s.id!==id);
- qq199BrowserState.warmSessions.push({id,expiresAt:nowMs+QQ199_BROWSER_REUSE_WINDOW_MS});
- while(qq199BrowserState.warmSessions.length>QQ199_MAX_WARM_SESSIONS)qq199BrowserState.warmSessions.shift();
-}
-
-async function qq199AcquireBrowserSlot(limit=QQ199_MAX_BROWSER_CONCURRENCY,timeoutMs=QQ199_BROWSER_QUEUE_TIMEOUT_MS){
- const cap=Math.max(1,Number(limit)||QQ199_MAX_BROWSER_CONCURRENCY);
- if(qq199BrowserState.active<cap){
-  qq199BrowserState.active+=1;
-  if(qq199BrowserState.active>qq199BrowserState.peak)qq199BrowserState.peak=qq199BrowserState.active;
-  return;
- }
- await new Promise((resolve,reject)=>{
-  const entry={resolve,reject,done:false,timer:null};
-  entry.timer=setTimeout(()=>{
-   if(entry.done)return;
-   entry.done=true;
-   const idx=qq199BrowserState.queue.indexOf(entry);
-   if(idx>=0)qq199BrowserState.queue.splice(idx,1);
-   qq199BrowserState.timeouts+=1;
-   reject(new AppError('当前出图排队人数较多，请稍后重试'));
-  },Math.max(100,Number(timeoutMs)||QQ199_BROWSER_QUEUE_TIMEOUT_MS));
-  qq199BrowserState.queue.push(entry);
- });
-}
-
-function qq199ReleaseBrowserSlot(){
- while(qq199BrowserState.queue.length){
-  const next=qq199BrowserState.queue.shift();
-  if(!next||next.done)continue;
-  next.done=true;
-  clearTimeout(next.timer);
-  next.resolve();
-  return;
- }
- qq199BrowserState.active=Math.max(0,qq199BrowserState.active-1);
-}
-
-export async function qq199WithBrowserSession(env,fn,opts={}){
- const puppeteer=opts.puppeteer||(await import('@cloudflare/puppeteer')).default;
- await qq199AcquireBrowserSlot(opts.limit,opts.timeoutMs);
- let browser=null,reused=false,healthy=false;
- try{
-  const warmId=typeof puppeteer.connect==='function'?qq199PopWarmSession():null;
-  if(warmId){
-   try{
-    browser=await puppeteer.connect(env.BROWSER,warmId);
-    reused=true;
-    qq199BrowserState.reuses+=1;
-   }catch{
-    browser=null;
-   }
-  }
-  if(!browser){
-   try{
-    browser=await puppeteer.launch(env.BROWSER,{keep_alive:QQ199_BROWSER_KEEP_ALIVE_MS});
-   }catch{
-    browser=await puppeteer.launch(env.BROWSER);
-   }
-   qq199BrowserState.launches+=1;
-  }
-  const result=await fn(browser,{reused});
-  healthy=true;
-  return result;
- }finally{
-  if(browser){
-   const sid=typeof browser.sessionId==='function'?browser.sessionId():null;
-   if(healthy&&sid&&typeof browser.disconnect==='function'){
-    await browser.disconnect().catch(()=>{});
-    qq199PushWarmSession(sid);
-   }else{
-    await browser.close().catch(()=>{});
-   }
-  }
-  qq199ReleaseBrowserSlot();
- }
-}
 
 export async function qq199CleanupOldR2Cache(env,nowMs=Date.now(),opts={}){
  if(!env?.SOCIAL_IMAGES||typeof env.SOCIAL_IMAGES.list!=='function')return {ok:false,skipped:true,deleted:0,scanned:0};
@@ -428,62 +321,17 @@ async function qq149Render(env,spec,ctx=null){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',12,rMeta223);
   return {bytes:qq149DecodeBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
  }
- // Phase 3: Route directly to HK persistent Chromium service whenever RENDER_SERVICE_URL is configured (ZERO Browser Rendering fallback!)
- if(typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env)){
-  const renderT0=Date.now();
-  try{
-   const preloadedData=await qq232BuildRenderData(env,spec,reqMemo);
-   const expectedAssetRev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
-   const remoteOut=await renderViaRemoteService(env,preloadedData,{maxBytes:qq150MaxImageBytes,expectedAssetRev});
-   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Math.max(1,Date.now()-renderT0),rMeta223);
-   return {...remoteOut,constantFile:file,helpFile,versionFile,cachedImageFile};
-  }catch(err){
-   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('fail',Math.max(1,Date.now()-renderT0),rMeta223);
-   throw err;
-  }
+ // Phase 4: Exclusively route to HK persistent Chromium service (Cloudflare Browser Rendering retired).
+ if(typeof isRemoteRenderConfigured!=='function'||!isRemoteRenderConfigured(env)){
+  throw new AppError('图片渲染暂不可用',503,'RENDER_NOT_CONFIGURED');
  }
- if(!env.BROWSER)throw new AppError('图片渲染暂不可用');
  const renderT0=Date.now();
  try{
-  // v232: Prepare preloadedData in Worker in parallel with browser connect/launch — avoids extra browser->Worker HTTP round-trip!
-  const renderDataPromise=(typeof qq232BuildRenderData==='function'?qq232BuildRenderData(env,spec,reqMemo).catch(()=>null):Promise.resolve(null));
-  const tokenPromise=qq149Sign(env,{...spec,exp:Date.now()+300000});
-  const out=await qq199WithBrowserSession(env,async browser=>{
-   let page=null;
-   try{
-    const build=typeof BUILD_INFO==='undefined'?'':BUILD_INFO.version+'-'+BUILD_INFO.appRevision;
-    const targetUrl=qq132Origin(env)+'/qq-bot/render?v='+encodeURIComponent(build);
-    const existingPages=typeof browser.pages==='function'?(await browser.pages().catch(()=>[])):[];
-    for(const p of existingPages){
-     try{
-      if(p.url()===targetUrl){
-       const ok=await p.evaluate(()=>window.__qq232RenderLoaded===true&&typeof qq150BrowserRender==='function').catch(()=>false);
-       if(ok){page=p;break;}
-      }
-     }catch{}
-    }
-    if(!page){
-     page=await browser.newPage();
-     await page.goto(targetUrl,{waitUntil:'domcontentloaded',timeout:18000});
-     await page.waitForFunction(()=>window.__qq232RenderLoaded===true&&typeof qq150BrowserRender==='function',{timeout:10000});
-    }
-    const [preloadedData,token]=await Promise.all([renderDataPromise,tokenPromise]);
-    const useDirect=preloadedData&&JSON.stringify(preloadedData).length<=1_200_000;
-    const result=useDirect
-     ?await page.evaluate((data,maxBytes)=>qq150BrowserRender({preloadedData:data,maxBytes}),preloadedData,qq150MaxImageBytes)
-     :await page.evaluate((tok,maxBytes)=>qq150BrowserRender({token:tok,maxBytes}),token,qq150MaxImageBytes);
-    const {base64,...meta}=result;
-    const bytes=qq149DecodeBase64(base64);
-    if(!bytes.length||bytes.length>qq150MaxImageBytes)throw new AppError('完整长图编码失败');
-    return {...meta,bytes,constantFile:file,helpFile,versionFile,cachedImageFile};
-   }catch(err){
-    // Close broken tab so it is never reused
-    if(page)await page.close().catch(()=>{});
-    throw err;
-   }
-  });
+  const preloadedData=await qq232BuildRenderData(env,spec,reqMemo);
+  const expectedAssetRev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+  const remoteOut=await renderViaRemoteService(env,preloadedData,{maxBytes:qq150MaxImageBytes,expectedAssetRev});
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Math.max(1,Date.now()-renderT0),rMeta223);
-  return out;
+  return {...remoteOut,constantFile:file,helpFile,versionFile,cachedImageFile};
  }catch(err){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('fail',Math.max(1,Date.now()-renderT0),rMeta223);
   throw err;
@@ -584,19 +432,12 @@ async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
 }
 
 async function qq149Probe(env){
- if(typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env)){
-  const status=await probeRemoteRenderer(env);
-  if(!status.ok)throw new AppError(status.reason||'远端渲染服务未就绪',503,'RENDER_NOT_READY');
-  return {engine:'hk-chromium',...status};
+ if(typeof isRemoteRenderConfigured!=='function'||!isRemoteRenderConfigured(env)){
+  throw new AppError('RENDER_SERVICE_URL missing',503,'RENDER_NOT_CONFIGURED');
  }
- if(!env.BROWSER)throw new AppError('BROWSER binding missing');
- const {default:puppeteer}=await import('@cloudflare/puppeteer');
- const browser=await puppeteer.launch(env.BROWSER);
- try{
-  const page=await browser.newPage();
-  await page.goto(qq132Origin(env)+'/',{waitUntil:'domcontentloaded',timeout:45000});
-  return {title:await page.title()};
- }finally{await browser.close().catch(()=>{});}
+ const status=await probeRemoteRenderer(env);
+ if(!status.ok)throw new AppError(status.reason||'远端渲染服务未就绪',503,'RENDER_NOT_READY');
+ return {engine:'hk-chromium',...status};
 }
 
 async function qq149ProbeRender(env,spec){
