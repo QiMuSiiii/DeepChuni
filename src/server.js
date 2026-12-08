@@ -120,14 +120,53 @@ async function publicChunirec(){if(!chunirecSnapshotCache){const data=Uint8Array
 const CHUNISUPPORT_DIFFS=['basic','advanced','expert','master','ultima'],CHUNISUPPORT_TTL_MS=3600000,chunisupportStatsCache=new Map();
 let chunisupportWindow107={start:0,count:0};
 function chunisupportAllow107(){const now=Date.now();if(now-chunisupportWindow107.start>=60000)chunisupportWindow107={start:now,count:0};if(chunisupportWindow107.count>=30)return false;chunisupportWindow107.count++;return true;}
-let embeddedChunisupportCache130=null;
+let embeddedChunisupportCache130=null,chunisupportMetaCache250=null;
 const liveChunisupportCache130=new WeakMap(),chunisupportBandCache108=new WeakMap();
+async function chunisupportChartMeta250(){
+ const ref=typeof HISTORY_SNAPSHOTS!=='undefined'?HISTORY_SNAPSHOTS[25000]:null;
+ if(!chunisupportMetaCache250||chunisupportMetaCache250.ref!==ref){
+  chunisupportMetaCache250={ref,promise:(async()=>{
+   const map=new Map();
+   const addSongs=songs=>{
+    for(const s of songs||[]){
+     const sid=Number(s.id);if(!Number.isInteger(sid))continue;
+     for(const d of s.difficulties||[]){
+      const di=Number(d.difficulty);if(!Number.isInteger(di)||di<0||di>4)continue;
+      const key=sid+':'+di;
+      if(!map.has(key))map.set(key,{title:s.title||'',level:d.level||'',artist:s.artist||'',note_designer:d.note_designer||''});
+     }
+    }
+   };
+   try{const jp=await archivedCatalog(25000);addSongs(jp?.songs);}catch{}
+   if(typeof CATALOG!=='undefined')addSongs(CATALOG?.songs);
+   if(typeof DELETED_SONGS_JP!=='undefined')addSongs(DELETED_SONGS_JP?.songs);
+   return map;
+  })()};
+ }
+ return chunisupportMetaCache250.promise;
+}
 async function embeddedChunisupportSnapshot108(){
  if(!embeddedChunisupportCache130){
   const raw=typeof CHUNISUPPORT_SNAPSHOT!=='undefined'?CHUNISUPPORT_SNAPSHOT:null;
   if(!raw?.gzip)throw new AppError('chunisupport 快照暂不可用',503,'UNAVAILABLE','chunisupport');
   const data=Uint8Array.from(atob(raw.gzip),c=>c.charCodeAt(0));
-  embeddedChunisupportCache130=readSupportGzip130(new Blob([data]).stream()).then(payload=>({...payload,retrievedAt:raw.retrievedAt,source:raw.source,chartCount:raw.chartCount}));
+  embeddedChunisupportCache130=(async()=>{
+   const payload=await readSupportGzip130(new Blob([data]).stream());
+   const charts={...(payload?.charts||{})};
+   const extraRaw=typeof CHUNISUPPORT_EXTRA221!=='undefined'?CHUNISUPPORT_EXTRA221:null;
+   if(extraRaw?.gzip){
+    try{
+     const eData=Uint8Array.from(atob(extraRaw.gzip),c=>c.charCodeAt(0));
+     const extraCharts=await readSupportGzip130(new Blob([eData]).stream());
+     if(extraCharts&&typeof extraCharts==='object'){
+      for(const [k,v] of Object.entries(extraCharts)){
+       if(!charts[k]&&v&&v.bands&&Number(v.id)>0&&Number.isInteger(v.difficulty))charts[k]=v;
+      }
+     }
+    }catch{}
+   }
+   return {...payload,charts,retrievedAt:raw.retrievedAt,source:raw.source,chartCount:Object.keys(charts).length};
+  })();
  }
  return embeddedChunisupportCache130;
 }
@@ -154,14 +193,15 @@ async function chunisupportBand107(band,env){
  const raw=String(band||'').trim();
  const label=raw.toLowerCase()==='all'?'all':raw;
  if(label!=='all'&&!/^1[5-7]\.\d$/.test(label))throw new AppError('Rating 分段无效');
- const snap=await publicChunisupportSnapshot108(env),charts=[];
+ const [snap,metaMap]=await Promise.all([publicChunisupportSnapshot108(env),chunisupportChartMeta250().catch(()=>null)]),charts=[];
  let bands=chunisupportBandCache108.get(snap);
  if(!bands){bands=new Map();chunisupportBandCache108.set(snap,bands);}
  if(bands.has(label))return bands.get(label);
  for(const c of Object.values(snap.charts||{})){
   const v=c.bands?.[label==='all'?'ALL':label==='17.7'?'17.7+':label];
   if(!v||!(Number(v.players)>0))continue;
-  charts.push({id:c.id,difficulty:c.difficulty,...chunisupportConstant109(c.id,c.difficulty),players:Number(v.players)||0,avg:Number.isFinite(v.avg)?Math.round(v.avg):null,median:Number.isFinite(v.median)?Math.round(v.median):null,max:Number(v.rank?.max)||0,sssp:Number(v.rank?.sssp)||0,sss:Number(v.rank?.sss)||0,ssp:Number(v.rank?.ssp)||0,ss:Number(v.rank?.ss)||0,sp:Number(v.rank?.sp)||0,s:Number(v.rank?.s)||0,aaal:Number(v.rank?.aaal)||0,aj:Number(v.combo?.aj)||0,ajc:Number(v.combo?.ajc)||0,fc:Number(v.combo?.fc)||0});
+  const meta=metaMap?.get(c.id+':'+c.difficulty)||null;
+  charts.push({id:c.id,difficulty:c.difficulty,...(meta?{title:meta.title,level:meta.level,artist:meta.artist,note_designer:meta.note_designer}:{}),...chunisupportConstant109(c.id,c.difficulty),players:Number(v.players)||0,avg:Number.isFinite(v.avg)?Math.round(v.avg):null,median:Number.isFinite(v.median)?Math.round(v.median):null,max:Number(v.rank?.max)||0,sssp:Number(v.rank?.sssp)||0,sss:Number(v.rank?.sss)||0,ssp:Number(v.rank?.ssp)||0,ss:Number(v.rank?.ss)||0,sp:Number(v.rank?.sp)||0,s:Number(v.rank?.s)||0,aaal:Number(v.rank?.aaal)||0,aj:Number(v.combo?.aj)||0,ajc:Number(v.combo?.ajc)||0,fc:Number(v.combo?.fc)||0});
  }
  const data={band:label,source:'chunisupport',updatedAt:snap.retrievedAt,refreshedCount:snap.refreshedCount??null,retainedCount:snap.retainedCount??null,charts};
  bands.set(label,data);
@@ -2877,7 +2917,7 @@ self.addEventListener('fetch',e=>{
    const bypassEdge=/no-cache|no-store/i.test(request.headers.get('Cache-Control')||'');
    if(edgeCache&&edgeKey&&!bypassEdge){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
    const bd=await chunisupportBand107(band,env);
-   const resp=etagJSON(bd,'public, max-age=300, s-maxage=900, stale-while-revalidate=3600',`csband-${bd.band}-${bd.updatedAt||0}`);
+   const resp=etagJSON(bd,'public, max-age=300, s-maxage=900, stale-while-revalidate=3600',`csband-${bd.band}-${bd.updatedAt||0}-${bd.charts.length}-${rev}`);
    if(edgeCache&&edgeKey&&resp.status===200&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
    return resp;
   }

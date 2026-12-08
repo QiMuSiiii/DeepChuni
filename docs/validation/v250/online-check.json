@@ -1,0 +1,55 @@
+{
+  "version": "v250",
+  "checkedAt": "2026-12-08T17:31:35.871Z",
+  "workerVersionId": "af3296d3-bccf-4b6a-a17c-81465d47f21e",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "buildStatus": 200,
+      "version": "v250",
+      "appRevision": "4ba377edf45e5dec",
+      "chunisupportAllStatus": 200,
+      "chunisupportAllCount": 793,
+      "chunisupport165Count": 793,
+      "mateSongsCovered": 82,
+      "mateSongsTotal": 82,
+      "sample3078Ult": {
+        "title": "星界のプレアデス",
+        "constant": 15.6,
+        "players": 813,
+        "avg": 1003539
+      },
+      "sample3069Mas": {
+        "title": "狂命",
+        "constant": 15.2,
+        "players": 2286,
+        "avg": 1006095
+      },
+      "single3078Status": 200,
+      "single3078Bands": 22
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "buildStatus": 200,
+      "version": "v250",
+      "appRevision": "4ba377edf45e5dec",
+      "chunisupportAllStatus": 200,
+      "chunisupportAllCount": 793,
+      "chunisupport165Count": 793,
+      "mateSongsCovered": 82,
+      "mateSongsTotal": 82,
+      "sample3078Ult": {
+        "title": "星界のプレアデス",
+        "constant": 15.6,
+        "players": 813,
+        "avg": 1003539
+      },
+      "sample3069Mas": {
+        "title": "狂命",
+        "constant": 15.2,
+        "players": 2286,
+        "avg": 1006095
+      },
+      "single3078Status": 200,
+      "single3078Bands": 22
+    }
+  }
+}

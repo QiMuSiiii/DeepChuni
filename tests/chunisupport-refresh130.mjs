@@ -28,17 +28,17 @@ const pull=async(url,options)=>{
  return Response.json({stats:[{rating_band:'ALL',player_count:12,average_score:1000111,rank:{sss:1}}]});
 };
 const summary=await runChunisupportRefresh130(env,'refresh-fixture-130',step,{fetchFn:pull,pause:async()=>{}});
-assert.equal(summary.chartCount,512);
-assert.equal(summary.refreshedCount,511);
+assert.equal(summary.chartCount,793);
+assert.equal(summary.refreshedCount,792);
 assert.equal(summary.retainedCount,1);
-assert.equal(calls.length,513);
+assert.equal(calls.length,794);
 assert.ok(batchSizes.every(n=>n<=128));
-assert.deepEqual(waits,Array(4).fill('16 minutes'));
+assert.deepEqual(waits,Array(6).fill('16 minutes'));
 assert.deepEqual([...files.keys()],['statistics/chunisupport/latest.json.gz']);
 const reply=await worker.fetch(new Request('https://test.invalid/api/community/chunisupport?band=all'),env);
 const data=await reply.json();
 assert.equal(data.updatedAt,summary.retrievedAt);
-assert.equal(data.charts.filter(chart=>chart.avg===1000111).length,511);
+assert.equal(data.charts.filter(chart=>chart.avg===1000111).length,792);
 const saved=files.get('statistics/chunisupport/latest.json.gz');
 await assert.rejects(()=>runChunisupportRefresh130(env,'rejected-fixture-130',step,{
  fetchFn:async()=>new Response(null,{status:401}),pause:async()=>{}

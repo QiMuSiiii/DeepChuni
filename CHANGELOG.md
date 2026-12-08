@@ -1,3 +1,7 @@
+# v250 · 修复外部统计搜不出 MATE 曲目（全量 82 首补齐、跨曲库元信息与别名拼音检索）
+
+2026-12-09。(1) **更新 ChuniSupport 曲目映射**（`src/chunisupport-map.json`）：同步 `static.chunisupport.net/v1/songs.json` 至全量 `1,711` 首日服 MATE 曲（`6,958` 张谱面，补齐 `3078 星界のプレアデス` 等 9 首 11 月下旬新增 MATE 曲，修复单曲实时接口 404 与缺失定数）；(2) **服务端合并 MATE/日服扩展快照并附带曲目元信息**（`src/server.js`、`src/chunisupport-refresh130.js`）：`embeddedChunisupportSnapshot108()` 合并已内置的 `CHUNISUPPORT_EXTRA221`（覆盖率 `512 → 793` 张谱面，覆盖 `82/82` 全部 MATE 曲的 MAS/ULT 及 EXP ≥ 12，同步将每日自动刷新配额槽扩至 `10` 槽），`chunisupportBand107()` 从 `25000` 日服曲库缓存附带 `title/level/artist/note_designer` 并在 ETag 加入谱面数与版本号确保立即失效；(3) **前端国/日服全链路检索与点开详情**（`src/community.js`）：支持使用服务端元信息避免国服曲库下回退为 `曲目 #ID`，补齐 `searchMatch` 兜底对象的 `id` 字段使别名/拼音搜索在国服曲库下对 MATE 曲同样生效，并在国服曲库下点击 MATE 外部统计曲目时按需拉取日服曲库直开详情弹窗。新增端到端测试 `tests/v250-external-mate-search.mjs`。生产 Worker `af3296d3-bccf-4b6a-a17c-81465d47f21e`，三端 SHA-256 `3d43b70920fb0fce14ba7ecfaabd825ffd4fbad3e728984370383c064f2ef814`，无 D1 迁移。详见 [v250 更新日志](docs/archive/update-logs/UPDATE_LOG_v250.md)。
+
 # v249 · 修复企鹅换装「保存装扮」及「同步企鹅装扮」开关未实际写入云端
 
 2026-12-09。修复 `src/penguin-dressup244.js` 与 `src/features.js` 两处误以 3 参数形式调用前台 2 参数 `api(path, options)` 导致实际发出 `GET /api/account/preferences` 而未保存且被旧云端偏好覆盖的问题，改为标准 `api('/api/account/preferences', { method: 'PUT', body: JSON.stringify(...) })` 并移除静默吞错；在 `tests/v245-avatar-perf-penguin-sync.mjs` 补充登录态保存与刷新持久化端到端断言。生产 Worker `d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5`，三端 SHA-256 `874c1436cf2001c48f5f6e0f4e04b927a9dbdd70b5dd523edd0d26645166f0d6`，无 D1 迁移。详见 [v249 更新日志](docs/archive/update-logs/UPDATE_LOG_v249.md)。

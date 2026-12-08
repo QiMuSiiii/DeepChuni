@@ -38,7 +38,7 @@ export async function runChunisupportRefresh130(env,instanceId,step,{fetchFn=(ur
  const chunks=[];
  let offset=0,refreshed=0;
  try{
-  for(let slot=0;offset<targets.length&&slot<7;slot++){
+  for(let slot=0;offset<targets.length&&slot<10;slot++){
    const first=offset,key=prefix+slot+'.json.gz';
    chunks.push(key);
    const result=await step.do('Fetch batch '+(slot+1),{retries:{limit:0,delay:'1 second'}},async()=>{
@@ -66,7 +66,7 @@ export async function runChunisupportRefresh130(env,instanceId,step,{fetchFn=(ur
    });
    offset+=result.consumed;
    refreshed+=result.refreshed;
-   if(offset<targets.length&&slot<6)await step.sleep('Wait for quota window '+(slot+1),'16 minutes');
+   if(offset<targets.length&&slot<9)await step.sleep('Wait for quota window '+(slot+1),'16 minutes');
   }
   if(offset!==targets.length||refreshed<Math.ceil(targets.length*0.9))throw Error('ChuniSupport 更新覆盖不足，继续使用此前的快照');
   return await step.do('Publish snapshot',async()=>{

@@ -1,3 +1,7 @@
+# 开发进度 v250
+
+2026-12-09。基于 `v249`（`7fe2080`）定位并彻底修复「统计数据 → 外部数据」搜不出 CHUNITHM MATE 曲目（含切日服曲库也搜不出）的 3 层根因：(1) 同步 `src/chunisupport-map.json` 至 `1,711` 首 / `6,958` 谱补齐 9 首 11 月下旬新增 MATE 曲；(2) `src/server.js` `embeddedChunisupportSnapshot108()` 合并 `CHUNISUPPORT_EXTRA221`（ChuniSupport 覆盖 `512 → 793` 张谱面，`82/82` 全部 MATE 曲全覆盖），`chunisupportBand107()` 缓存并附带 `25000` 日服曲库元信息与防陈旧 ETag，同步扩展 `src/chunisupport-refresh130.js` 每日刷新上限至 10 批；(3) `src/community.js` 支持兜底服务端元信息、为 `searchMatch` 补齐 `id` 字段恢复国服曲库下 MATE 别名/拼音搜索，并支持国服曲库下点击 MATE 谱面按需拉取日服曲库直开详情弹窗。通过 `tests/v250-external-mate-search.mjs`、`tests/chunisupport107.mjs`、`tests/chunisupport-refresh130.mjs`、`tests/v239-clean-skin-and-stats-cards.mjs`、`tests/v228-loadmore-and-openapi.mjs`、`tests/v221-fitted-refresh.mjs` 与双域名线上验收（生产 Worker `af3296d3-bccf-4b6a-a17c-81465d47f21e`，回滚 v249 `d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5`，三端 SHA-256 `3d43b70920fb0fce14ba7ecfaabd825ffd4fbad3e728984370383c064f2ef814`，无 D1 迁移）。详见 `docs/validation/v250/online-check.json` 与 [v250 更新日志](docs/archive/update-logs/UPDATE_LOG_v250.md)。
+
 # 开发进度 v249
 
 2026-12-09。基于 `v248`（`24a653e`）修复 `src/penguin-dressup244.js` 中「保存装扮」及 `src/features.js` 中「同步企鹅装扮」复选框误以 3 参数调用前台 2 参数 `api(path, options)` 导致发出 `GET` 而非 `PUT`、无法保存且被旧云端配置覆写的缺陷，补齐登录态刷新持久化端到端回归测试并完成双线部署（生产 Worker `d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5`，回滚 v248 `503903d4-ad66-4a52-ad5b-ba0348a2e0f1`，三端 SHA-256 `874c1436cf2001c48f5f6e0f4e04b927a9dbdd70b5dd523edd0d26645166f0d6`，无 D1 迁移）。详见 `docs/validation/v249/online-check.json` 与 [v249 更新日志](docs/archive/update-logs/UPDATE_LOG_v249.md)。

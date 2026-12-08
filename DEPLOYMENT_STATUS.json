@@ -1,13 +1,23 @@
 {
-  "version": "v249",
+  "version": "v250",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5",
-  "previous_provider_version_id": "503903d4-ad66-4a52-ad5b-ba0348a2e0f1",
+  "provider_version_id": "af3296d3-bccf-4b6a-a17c-81465d47f21e",
+  "previous_provider_version_id": "d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5",
+  "featureUpdate250": {
+    "chunisupportMapSongs": 1711,
+    "chunisupportMergedCharts": 793,
+    "mateSongsCovered": 82,
+    "serverEnrichedJpMetadata": true,
+    "frontendFallbackIdSearchAndCrossCatalogDetail": true,
+    "runtimeSha256": "3d43b70920fb0fce14ba7ecfaabd825ffd4fbad3e728984370383c064f2ef814",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v250/online-check.json"
+  },
   "featureUpdate249": {
     "fixedSavePenguinOutfitPutCall": true,
     "fixedDirectSyncPenguinTogglePutCall": true,

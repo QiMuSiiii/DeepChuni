@@ -60,7 +60,8 @@ try{
  assert.equal((await request('/api/sources/stats109-lxns/preferences',{cookie,method:'PATCH',data:{trophyId:-1,board:'none',avatar:'avatar-blue-whale-reference'}})).status,403);
 
  const support=JSON.parse(readFileSync('src/chunisupport-map.json','utf8')).byChart;
- assert.ok(Object.values(support).some(([value,substituted])=>Number.isFinite(value)&&substituted));
+ assert.ok(Object.keys(support).length>=6900);
+ assert.ok(Object.values(support).every(([value])=>Number.isFinite(value)&&value>0));
  assert.ok(Object.values(support).filter(([,substituted])=>substituted).every(([value])=>Number.isFinite(value)&&value>0));
  console.log('PASS v109 stats and titles: exact cohorts, compact cache reuse, withdrawal, fixed source tags, authenticated inventory and equip, tentative constants.');
 }finally{DB.close();}
