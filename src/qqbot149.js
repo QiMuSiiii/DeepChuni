@@ -247,16 +247,25 @@ export async function qq199CleanupOldR2Cache(env,nowMs=Date.now(),opts={}){
  return {ok:true,scanned,deleted,prefixes:['qqbot/','qqbot-help/','qqbot-version/']};
 }
 
-async function qq232BuildRenderData(env,spec){
+async function qq232LoadSourceBundle(env,sourceId,reqMemo=null){
+ const key='src:'+sourceId;
+ if(reqMemo?.has(key))return reqMemo.get(key);
+ const row=await env.DB.prepare('SELECT s.id,s.user_id,s.provider,s.source_tag,s.synced_at,s.payload,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(String(sourceId)).first();
+ const profileCard=row?.user_id&&typeof readUserProfileCard236==='function'?await readUserProfileCard236(row.user_id,env):null;
+ const bundle={row:row||null,profileCard};
+ if(reqMemo)reqMemo.set(key,bundle);
+ return bundle;
+}
+
+async function qq232BuildRenderData(env,spec,reqMemo=null){
  const sourceId=String(spec.sourceId||'');
  let account,userTheme='';
  if(sourceId){
-  const source=await env.DB.prepare('SELECT s.id,s.user_id,s.provider,s.source_tag,s.payload,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(sourceId).first();
+  const {row:source,profileCard}=await qq232LoadSourceBundle(env,sourceId,reqMemo);
   if(!source)throw new AppError('成绩源不存在，请重新同步后再查');
   const data=JSON.parse(source.payload);
   try{const up=JSON.parse(source.preferences_json||'{}');if(typeof up?.artTheme==='string'&&up.artTheme!=='auto')userTheme=up.artTheme;}catch{}
   const sv=sourceScoreView(source);
-  const profileCard=source.user_id&&typeof readUserProfileCard236==='function'?await readUserProfileCard236(source.user_id,env):null;
   let effectiveAccount={...data,...sv,key:'cloud-'+source.id,sourceId:source.id,time:Date.parse(data?.meta?.readAt)||0,...(profileCard?{profileCard}:{})};
   if(['best','primary_fill'].includes(spec.mergeStrategy)&&source.user_id&&typeof qq157MergeScores==='function'){
    const others=(await env.DB.prepare("SELECT id,provider,source_tag,payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual' ORDER BY synced_at DESC").bind(source.user_id,source.id).all()).results||[];
@@ -294,8 +303,10 @@ async function qq232BuildRenderData(env,spec){
   }
   const jpSong=jpCat?.songs?.find(s=>Number(s.id)===targetId)||song;
   if(!song)throw new AppError('未找到该曲目数据');
-  const histIndex=await buildConstantHistoryIndex143().catch(()=>null);
   const recentVersions=[24000,24500,25000];
+  const histIndex=typeof buildRecentConstantIndex143==='function'
+   ?await buildRecentConstantIndex143(recentVersions).catch(()=>null)
+   :await buildConstantHistoryIndex143().catch(()=>null);
   const recentConstants={};
   for(let d=0;d<=4;d++){
    const vm=histIndex?.charts?.get(`${targetId}:${d}`);
@@ -329,7 +340,7 @@ async function qq232BuildRenderData(env,spec){
  return {spec,account,userTheme,...(songInfo?{songInfo}:{})};
 }
 
-async function qq232CacheKey(env,spec){
+async function qq232CacheKey(env,spec,reqMemo=null){
  if(!env?.SOCIAL_IMAGES||env.QQ_BOT_TEST_RENDER==='1')return null;
  const kind=String(spec?.kind||'');
  const kindSpec=typeof getRenderKindSpec==='function'?getRenderKindSpec(kind):null;
@@ -346,13 +357,13 @@ async function qq232CacheKey(env,spec){
  const isPubCache=kindSpec?(!spec.sourceId&&['public-static','public-hash','hybrid'].includes(kindSpec.cacheClass)):(!spec.sourceId&&['song','song-chart','constants','version-songs'].includes(kind));
  if(isPubCache){
   const h=await hash('v232-pub|'+rev+'|'+JSON.stringify(cleanSpec));
-  return h+'.jpg';
+  return 'pub-'+h+'.jpg';
  }
  // Fingerprinted personal player images (auto-invalidated on sync, 传分, avatar/trophy/theme edit, or build/data update)
  const isUserCache=kindSpec?(Boolean(spec.sourceId&&env.DB)&&['personal-fingerprint','hybrid'].includes(kindSpec.cacheClass)):(Boolean(spec.sourceId&&env.DB)&&['b50','combo','level','op','category','version-trophy','song'].includes(kind));
  if(isUserCache){
   try{
-   const row=await env.DB.prepare('SELECT s.user_id,s.synced_at,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(String(spec.sourceId)).first();
+   const {row,profileCard:pc}=await qq232LoadSourceBundle(env,String(spec.sourceId),reqMemo);
    if(!row)return null;
    const pref=(()=>{try{return JSON.parse(row.preferences||'{}');}catch{return {};}})();
    const upref=(()=>{try{return JSON.parse(row.preferences_json||'{}');}catch{return {};}})();
@@ -362,10 +373,7 @@ async function qq232CacheKey(env,spec){
     mergeSig=`${mRow?.ms||0}:${mRow?.cnt||0}`;
    }
    let cardSig='';
-   if(row.user_id&&typeof readUserProfileCard236==='function'){
-    const pc=await readUserProfileCard236(row.user_id,env);
-    if(pc)cardSig=String(pc.updatedAt||'')+':'+JSON.stringify(pc.applyTo||{});
-   }
+   if(pc)cardSig=String(pc.updatedAt||'')+':'+JSON.stringify(pc.applyTo||{});
    const fp=[
     'v232-usr',rev,JSON.stringify(cleanSpec),
     String(row.synced_at||0),
@@ -380,7 +388,7 @@ async function qq232CacheKey(env,spec){
     cardSig
    ].join('|');
    const h=await hash(fp);
-   return h+'.jpg';
+   return 'usr-'+h+'.jpg';
   }catch{return null;}
  }
  return null;
@@ -407,7 +415,8 @@ async function qq149Render(env,spec,ctx=null){
   return {versionFile,contentType:'image/jpeg',label:(spec.songVersionName||'')+' 曲目一览',total:Number(versionObj.customMetadata?.total)||null};
  }
  // v232: R2 cache for public song/chart cards & fingerprinted personal charts (b50/op/fs/category/version-trophy)
- const cachedImageFile=(!file&&!helpFile&&!versionFile)?await qq232CacheKey(env,spec):null;
+ const reqMemo=new Map();
+ const cachedImageFile=(!file&&!helpFile&&!versionFile)?await qq232CacheKey(env,spec,reqMemo):null;
  const cachedImgObj=cachedImageFile?await env.SOCIAL_IMAGES.head('qqbot/'+cachedImageFile):null;
  if(cachedImgObj&&cachedImgObj.size>0&&cachedImgObj.size<=qq150MaxImageBytes){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
@@ -423,7 +432,7 @@ async function qq149Render(env,spec,ctx=null){
  if(typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env)){
   const renderT0=Date.now();
   try{
-   const preloadedData=await qq232BuildRenderData(env,spec);
+   const preloadedData=await qq232BuildRenderData(env,spec,reqMemo);
    const expectedAssetRev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
    const remoteOut=await renderViaRemoteService(env,preloadedData,{maxBytes:qq150MaxImageBytes,expectedAssetRev});
    if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Math.max(1,Date.now()-renderT0),rMeta223);
@@ -437,7 +446,7 @@ async function qq149Render(env,spec,ctx=null){
  const renderT0=Date.now();
  try{
   // v232: Prepare preloadedData in Worker in parallel with browser connect/launch — avoids extra browser->Worker HTTP round-trip!
-  const renderDataPromise=(typeof qq232BuildRenderData==='function'?qq232BuildRenderData(env,spec).catch(()=>null):Promise.resolve(null));
+  const renderDataPromise=(typeof qq232BuildRenderData==='function'?qq232BuildRenderData(env,spec,reqMemo).catch(()=>null):Promise.resolve(null));
   const tokenPromise=qq149Sign(env,{...spec,exp:Date.now()+300000});
   const out=await qq199WithBrowserSession(env,async browser=>{
    let page=null;

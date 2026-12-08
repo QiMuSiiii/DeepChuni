@@ -166,6 +166,43 @@ function buildConstantHistoryIndex143(now=Date.now()){
  return task;
 }
 
+// Lightweight recent-versions-only constant index for QQ song overview cards (unpacks only 3 snapshots instead of all 22!).
+const recentConstantIndexCache=new Map();
+async function buildRecentConstantIndex143(versions=[24000,24500,25000]){
+ const key=versions.join(',');
+ const existing=recentConstantIndexCache.get(key);
+ if(existing)return existing;
+ const charts=new Map();
+ const snapshots=typeof HISTORY_SNAPSHOTS==='object'&&HISTORY_SNAPSHOTS?HISTORY_SNAPSHOTS:{};
+ const unpacked=await Promise.all(versions.map(async v=>{
+  const saved=snapshots[v]??snapshots[String(v)];
+  if(!saved)return {version:v,snapshot:null};
+  try{return {version:v,snapshot:await unpackConstantHistorySnapshot143(v,saved)};}catch{return {version:v,snapshot:null};}
+ }));
+ for(const {version,snapshot} of unpacked){
+  if(!snapshot||!Array.isArray(snapshot.songs))continue;
+  for(const song of snapshot.songs){
+   if(!song||song.id==null||!Array.isArray(song.difficulties))continue;
+   const sid=Number(song.id);
+   if(!Number.isInteger(sid)||sid<0)continue;
+   for(const d of song.difficulties){
+    if(!d)continue;
+    const diff=Number(d.difficulty);
+    if(!Number.isInteger(diff)||diff<0||diff>4)continue;
+    const ck=sid+':'+diff;
+    let vm=charts.get(ck);
+    if(!vm){vm=new Map();charts.set(ck,vm);}
+    const constant=typeof d.level_value==='number'&&Number.isFinite(d.level_value)?Number(d.level_value.toFixed(1)):null;
+    vm.set(version,{constant});
+   }
+  }
+ }
+ const built={charts};
+ if(recentConstantIndexCache.size>=8)recentConstantIndexCache.clear();
+ recentConstantIndexCache.set(key,built);
+ return built;
+}
+
 function buildConstantEraSeries143(eraDefs,versionMap){
  let lastConstant=null;
  let min=Infinity;

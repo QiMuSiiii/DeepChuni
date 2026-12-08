@@ -2279,19 +2279,24 @@ async function readAppDocument(request,env){
 
 async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  const u=new URL(request.url),path=u.pathname,method=request.method;
+ const isQqImageDownload=path.startsWith('/api/qq-bot/constant-image/')
+  ||path.startsWith('/api/qq-bot/help-image/')
+  ||path.startsWith('/api/qq-bot/version-image/')
+  ||path.startsWith('/api/qq-bot/image/');
  const needsLiveFitted=path==='/api/fitted-constants'
-  ||(path.startsWith('/api/qq-bot/')&&!path.startsWith('/api/qq-bot/constant-image/'))
+  ||(path.startsWith('/api/qq-bot/')&&!isQqImageDownload&&path!=='/api/qq-bot/connection')
   ||path==='/api/partner/v1/event'
   ||path.startsWith('/api/community/')
-  ||path.startsWith('/api/catalog/')
+  ||path.startsWith('/api/catalog')
   ||path.startsWith('/api/public/')
-  ||!path.startsWith('/api/');
+  ||path==='/api/v1'||path.startsWith('/api/v1/')
+  ||path==='/'||path==='/index.html'||path.startsWith('/u/');
  if(needsLiveFitted){
   await Promise.all([
    ensureLiveFittedConstants188(env),
    typeof ensureLiveCatalogData223==='function'?ensureLiveCatalogData223(env):Promise.resolve()
   ]);
- }else if((path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/'))&&typeof ensureLiveCatalogData223==='function'){
+ }else if((path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/')||path.startsWith('/jacket/')||path.startsWith('/api/internal/render-assets/'))&&typeof ensureLiveCatalogData223==='function'){
   await ensureLiveCatalogData223(env);
  }
  if(path.startsWith('/api/internal/render-')&&typeof handleRenderInternalRoutes==='function'){
@@ -2350,34 +2355,47 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   const payload=await qq232BuildRenderData(env,spec);
   return json(payload,200,{'Cache-Control':'no-store'});
  }
+ const servePublicEdgeR2=async(r2Key,cacheCtl)=>{
+  const edgeCache=method==='GET'?globalThis.caches?.default:null;
+  const edgeKey=edgeCache?new Request(new URL(`${path}?r2k=${encodeURIComponent(r2Key)}`,u.origin).href):null;
+  if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
+  const object=r2Key&&env.SOCIAL_IMAGES?await (method==='HEAD'?env.SOCIAL_IMAGES.head(r2Key):env.SOCIAL_IMAGES.get(r2Key)):null;
+  if(!object)return json({error:'图片不存在'},404,{'Cache-Control':'no-store'});
+  const type=object.httpMetadata?.contentType||'image/jpeg';
+  const hdrs={...security,'Content-Type':type,'Cache-Control':cacheCtl};
+  if(Number.isFinite(object.size))hdrs['Content-Length']=String(object.size);
+  const res=new Response(method==='HEAD'?null:object.body,{headers:hdrs});
+  if(edgeCache&&edgeKey&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,res.clone()).catch(()=>{}));
+  return res;
+ };
  if(path.startsWith('/api/qq-bot/constant-image/')&&['GET','HEAD'].includes(method)){
   const name=path.slice('/api/qq-bot/constant-image/'.length);
   const key=(QQ150_CONSTANT_FILE.test(name)||QQ209_FITTED_CONSTANT_FILE.test(name))?qq150ConstantKey(name):'';
-  const object=key&&env.SOCIAL_IMAGES?await (method==='HEAD'?env.SOCIAL_IMAGES.head(key):env.SOCIAL_IMAGES.get(key)):null;
-  if(!object)return json({error:'图片不存在'},404,{'Cache-Control':'no-store'});
-  return new Response(method==='HEAD'?null:object.body,{headers:{...security,'Content-Type':'image/jpeg','Content-Length':String(object.size),'Cache-Control':'public, max-age=3600'}});
+  return await servePublicEdgeR2(key,'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400');
  }
  if(path.startsWith('/api/qq-bot/help-image/')&&['GET','HEAD'].includes(method)){
   const name=path.slice('/api/qq-bot/help-image/'.length);
   const key=QQ152_HELP_FILE.test(name)?qq152HelpKey(name):'';
-  const object=key&&env.SOCIAL_IMAGES?await (method==='HEAD'?env.SOCIAL_IMAGES.head(key):env.SOCIAL_IMAGES.get(key)):null;
-  if(!object)return json({error:'图片不存在'},404,{'Cache-Control':'no-store'});
-  return new Response(method==='HEAD'?null:object.body,{headers:{...security,'Content-Type':'image/jpeg','Content-Length':String(object.size),'Cache-Control':'public, max-age=3600'}});
+  return await servePublicEdgeR2(key,'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400');
  }
  if(path.startsWith('/api/qq-bot/version-image/')&&['GET','HEAD'].includes(method)){
   const name=path.slice('/api/qq-bot/version-image/'.length);
   const key=QQ153_VERSION_FILE.test(name)?qq153VersionKey(name):'';
-  const object=key&&env.SOCIAL_IMAGES?await (method==='HEAD'?env.SOCIAL_IMAGES.head(key):env.SOCIAL_IMAGES.get(key)):null;
-  if(!object)return json({error:'图片不存在'},404,{'Cache-Control':'no-store'});
-  return new Response(method==='HEAD'?null:object.body,{headers:{...security,'Content-Type':'image/jpeg','Content-Length':String(object.size),'Cache-Control':'public, max-age=3600'}});
+  return await servePublicEdgeR2(key,'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400');
  }
- if(/^\/api\/qq-bot\/image\/[a-f0-9]{64}(?:\.(?:png|jpg))?$/.test(path)&&['GET','HEAD'].includes(method)){
+ if(/^\/api\/qq-bot\/image\/(?:(?:pub|usr)-)?[a-f0-9]{64}(?:\.(?:png|jpg))?$/.test(path)&&['GET','HEAD'].includes(method)){
   const name=path.split('/').pop(),stem=name.replace(/\.(?:png|jpg)$/,'');
+  const isPublicImg=name.startsWith('pub-');
+  const isPersonalImg=name.startsWith('usr-');
+  if(isPublicImg){
+   return await servePublicEdgeR2('qqbot/'+name,'public, max-age=86400, s-maxage=604800, immutable');
+  }
   let object=env.SOCIAL_IMAGES?await env.SOCIAL_IMAGES.get('qqbot/'+name):null;
   if(!object&&env.SOCIAL_IMAGES)object=await env.SOCIAL_IMAGES.get('qqbot/'+stem+'.png')||await env.SOCIAL_IMAGES.get('qqbot/'+stem+'.jpg');
   if(!object)return json({error:'图片不存在'},404,{'Cache-Control':'no-store'});
   const type=object.httpMetadata?.contentType||(name.endsWith('.jpg')?'image/jpeg':'image/png');
-  const headers=new Headers(security);headers.set('Content-Type',type);headers.set('Cache-Control','public, max-age=31536000, immutable');
+  const headers=new Headers(security);headers.set('Content-Type',type);
+  headers.set('Cache-Control',isPersonalImg?'private, max-age=300':'private, max-age=300');
   if(Number.isFinite(object.size))headers.set('Content-Length',String(object.size));
   return new Response(method==='HEAD'?null:object.body,{headers});
  }
