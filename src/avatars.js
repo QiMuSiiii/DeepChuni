@@ -1,7 +1,7 @@
 let avatarCatalogueTask=null,avatarCatalogue=null,avatarLibrarySession=0,avatarLibraryMode='live',avatarLibraryOwner=null;
 let avatarLibraryIdentityChoice=null,avatarLibraryIdentitySelected='';
 let avatarLibraryState={search:'',series:'',label:'',favoritesOnly:false,sort:'recent',page:1,pageSize:Number(read('chuni-avatar-pagesize',24))||24};
-let avatarSeriesOptionsCache245=null,avatarLabelsBySeries245=null;
+let avatarSeriesOptionsCache245=null,avatarLabelsBySeries245=null,avatarByIdMap245=null;
 const storedAvatarFavorites=read('chuni-avatar-favorites',[]);
 const avatarFavoriteIds=new Set((Array.isArray(storedAvatarFavorites)?storedAvatarFavorites:[]).filter(id=>typeof id==='string'));
 async function ensureAvatarCatalogue(){
@@ -9,6 +9,7 @@ async function ensureAvatarCatalogue(){
  if(!avatarCatalogueTask)avatarCatalogueTask=api('/api/avatars?v=244').then(data=>{
   if(!Array.isArray(data.avatars)||!data.avatars.length)throw Error('角色目录暂时不可用');
   avatarCatalogue=data;avatarSeriesOptionsCache245=null;avatarLabelsBySeries245=null;
+  avatarByIdMap245=new Map(data.avatars.map(a=>[a.id,a]));
   AVATARS.splice(0,AVATARS.length,...data.avatars);
   if(current)syncPartnerFromProfile(preferences());return data;
  }).finally(()=>avatarCatalogueTask=null);
@@ -51,11 +52,71 @@ function setAvatarBgAnimPaused245(paused){
  }
  window.__avModalPaused245=Boolean(paused);
 }
+function closeAvatarObtainCard245(){
+ const ov=document.getElementById('avatarObtainOverlay245');
+ if(ov)ov.hidden=true;
+}
+function openAvatarObtainCard245(avatarId){
+ const root=$('#mascotGallery');
+ if(!root||!root.open)return;
+ const a=avatarByIdMap245?.get(avatarId)||avatarCatalogue?.avatars?.find(x=>x.id===avatarId);
+ if(!a)return;
+ let ov=document.getElementById('avatarObtainOverlay245');
+ if(!ov){
+  ov=document.createElement('div');
+  ov.id='avatarObtainOverlay245';
+  ov.className='av245-obtain-overlay';
+  ov.setAttribute('role','dialog');
+  ov.setAttribute('aria-modal','false');
+  ov.setAttribute('aria-label','角色获取方式');
+  ov.addEventListener('click',e=>{
+   if(e.target===ov||e.target.closest('[data-close-obtain245]')){
+    e.preventDefault();
+    e.stopPropagation();
+    closeAvatarObtainCard245();
+   }
+  });
+  root.appendChild(ov);
+ }
+ const midFn=typeof themeMidURL==='function'?themeMidURL:themeURL;
+ const thumbSrc=(a.r2V244===1)?midFn(a.id):themeURL(a.id);
+ const obtainTxt=a.obtain||a.detail||'CHUNITHM 游戏内获取';
+ const metaParts=[a.seriesName,a.label,a.gameId!=null?'#'+a.gameId:'',a.artist?'画师：'+a.artist:'',a.release?'收录：'+a.release:''].filter(Boolean);
+ ov.innerHTML=`
+  <div class="av245-obtain-card">
+   <div class="av245-obtain-head">
+    <strong>获取方式</strong>
+    <button type="button" class="textbtn av245-obtain-close" data-close-obtain245="1">关闭</button>
+   </div>
+   <div class="av245-obtain-top">
+    <img src="${esc(thumbSrc)}" width="72" height="72" alt="${esc(a.name)}">
+    <div class="av245-obtain-id">
+     <b>${esc(a.name)}</b>
+     <small>${esc(metaParts.join(' · '))}</small>
+    </div>
+   </div>
+   <div class="av245-obtain-body">${esc(obtainTxt)}</div>
+  </div>
+ `;
+ ov.hidden=false;
+}
 function bindAvatarModalPause245(root){
  if(!root||root._modalPauseBound245)return;
  root._modalPauseBound245=true;
- root.addEventListener('close',()=>setAvatarBgAnimPaused245(false));
- root.addEventListener('cancel',()=>setAvatarBgAnimPaused245(false));
+ root.addEventListener('close',()=>{
+  closeAvatarObtainCard245();
+  setAvatarBgAnimPaused245(false);
+ });
+ root.addEventListener('cancel',e=>{
+  const ov=document.getElementById('avatarObtainOverlay245');
+  if(ov&&!ov.hidden){
+   // ESC closes only the small obtain card, keeping the avatar library open at current scroll position!
+   e.preventDefault();
+   closeAvatarObtainCard245();
+   return;
+  }
+  setAvatarBgAnimPaused245(false);
+ });
 }
 async function openAvatarLibrary(mode='live',options={}){
  const session=++avatarLibrarySession,root=$('#mascotGallery'),selection=avatarLibrarySelectionMode(mode);
@@ -68,6 +129,7 @@ async function openAvatarLibrary(mode='live',options={}){
 
  // Fast path: reuse existing built shell DOM so re-opening is instant with zero white flash or layout jump!
  if(avatarCatalogue&&root.dataset.built245==='1'&&root.querySelector('#mascotGalleryGrid')){
+  closeAvatarObtainCard245();
   const h2=root.querySelector('#avatarLibraryTitle245');if(h2)h2.textContent=title;
   const hint=root.querySelector('#avatarLibraryIntro245');if(hint)hint.textContent=avatarLibraryIntroText245(mode);
   const selectedNow=avatarLibrarySelectionMode(avatarLibraryMode)?avatarLibraryIdentitySelected:avatarLibraryMode==='draft'?settingsDraft?.avatar:preferences().avatar;
@@ -77,6 +139,9 @@ async function openAvatarLibrary(mode='live',options={}){
    root.dataset.renderSig245=sigNow;
   }
   if(!root.open)root.showModal();
+  // Prevent mobile browser from auto-focusing search input and popping up keyboard
+  const closeBtn=root.querySelector('#closeAvatarLibrary');
+  if(closeBtn)closeBtn.focus({preventScroll:true});
   const sc=root.querySelector('#avatarLibraryScroll245');if(sc&&sc.scrollTop)sc.scrollTop=0;
   return;
  }
@@ -86,11 +151,13 @@ async function openAvatarLibrary(mode='live',options={}){
  root.innerHTML=`<div class="dialoghead"><h2 id="avatarLibraryTitle245">${esc(title)}</h2><button type="button" class="textbtn" id="closeAvatarLibrary">关闭</button></div><div id="avatarLibraryContent" class="av245-content"><div class="av245-loading-skeleton" role="status"><p>正在读取角色目录…</p><div class="av245-skel-grid">${'<div class="av245-skel-card"></div>'.repeat(8)}</div></div></div>`;
  $('#closeAvatarLibrary').onclick=()=>{setAvatarBgAnimPaused245(false);root.close();};
  if(!root.open)root.showModal();
+ $('#closeAvatarLibrary')?.focus?.({preventScroll:true});
  try{
   await ensureAvatarCatalogue();
   if(session!==avatarLibrarySession||!root.open)return;
   setupAvatarLibrary();
   root.dataset.built245='1';
+  $('#closeAvatarLibrary')?.focus?.({preventScroll:true});
  }catch(error){
   if(session!==avatarLibrarySession||!root.open)return;
   $('#avatarLibraryContent').innerHTML=`<p role="alert">${esc(error.message)}</p><button type="button" class="btn" id="retryAvatarCatalogue">重试</button>`;
@@ -101,7 +168,7 @@ function setupAvatarLibrary(){
  const all=avatarCatalogue.avatars;
  const seriesOpts=getAvatarSeriesOptions245(all);
  const intro=avatarLibraryIntroText245(avatarLibraryMode);
- $('#avatarLibraryContent').innerHTML=`<div class="av245-fixed-top"><div class="avatar-library-controls av238-controls"><div class="av238-row1"><input id="avatarLibrarySearch" type="search" placeholder="搜索名称 / 获取条件 / 别名 / ID / 画师" aria-label="搜索角色" autocomplete="off"><button type="button" class="btn small" id="avatarLibraryFavorites" aria-pressed="false">☆ 收藏</button><button type="button" class="btn small" id="avatarLibraryReset">重置</button></div><div class="av238-row2"><select id="avatarLibrarySeries" aria-label="系列"><option value="">全部系列</option>${seriesOpts.map(([value,name])=>`<option value="${esc(value)}">${esc(name)}</option>`).join('')}</select><select id="avatarLibraryLabel" aria-label="篇章"><option value="">全部篇章（先选系列）</option></select><select id="avatarLibrarySort" aria-label="排序"><option value="recent">最新发布</option><option value="name">名称</option><option value="id">角色 ID</option></select></div></div><div class="av238-meta-bar"><span id="avatarLibrarySummary" class="avatar-library-summary" role="status"></span><span class="av238-hint" id="avatarLibraryIntro245">${esc(intro)}</span></div></div><div class="av245-scroll-body" id="avatarLibraryScroll245"><div class="avatar-library-grid" id="mascotGalleryGrid"></div><details class="avatar-library-sources"><summary>角色来源</summary><p>角色目录更新于 ${esc(avatarCatalogue.meta.retrievedAt)}，共收录 ${avatarCatalogue.avatars.length} 个形象（含全版本 CHUNITHM 原创、2026/10/8 后追加角色与联动角色，全库配备高清全身/半身立绘、官方大头头像及获取条件说明，由 Cloudflare R2 直出缓存）；大肥鹅为 DeepChuni 站点原创形象。收藏记录保存在当前设备，不代表游戏内持有状态。</p><p><a href="https://chunithm.sega.jp/character/" target="_blank" rel="noopener">SEGA 角色目录</a> · <a href="https://chunithm.sega.jp/irodorimidori/character/" target="_blank" rel="noopener">彩绿角色</a> · 游戏素材 © SEGA</p></details></div><div id="avatarLibraryPagination" class="av238-pager av245-fixed-pager"></div>`;
+ $('#avatarLibraryContent').innerHTML=`<div class="av245-fixed-top"><div class="avatar-library-controls av238-controls"><div class="av238-row1"><input id="avatarLibrarySearch" type="search" placeholder="搜索名称 / 获取条件 / 别名 / ID / 画师" aria-label="搜索角色" autocomplete="off"><button type="button" class="btn small" id="avatarLibraryFavorites" aria-pressed="false">☆ 收藏</button><button type="button" class="btn small" id="avatarLibraryReset">重置</button></div><div class="av238-row2"><select id="avatarLibrarySeries" aria-label="系列"><option value="">全部系列</option>${seriesOpts.map(([value,name])=>`<option value="${esc(value)}">${esc(name)}</option>`).join('')}</select><select id="avatarLibraryLabel" aria-label="篇章" title="先选择系列后可筛选细分篇章"><option value="">全部篇章</option></select><select id="avatarLibrarySort" aria-label="排序"><option value="recent">最新发布</option><option value="name">名称</option><option value="id">角色 ID</option></select></div></div><div class="av238-meta-bar"><span id="avatarLibrarySummary" class="avatar-library-summary" role="status"></span><span class="av238-hint" id="avatarLibraryIntro245">${esc(intro)}</span></div></div><div class="av245-scroll-body" id="avatarLibraryScroll245"><div class="avatar-library-grid" id="mascotGalleryGrid"></div><details class="avatar-library-sources"><summary>角色来源</summary><p>角色目录更新于 ${esc(avatarCatalogue.meta.retrievedAt)}，共收录 ${avatarCatalogue.avatars.length} 个形象（含全版本 CHUNITHM 原创、2026/10/8 后追加角色与联动角色，全库配备高清全身/半身立绘、官方大头头像及获取方式说明，由 Cloudflare R2 直出缓存）；大肥鹅为 DeepChuni 站点原创形象。收藏记录保存在当前设备，不代表游戏内持有状态。</p><p><a href="https://chunithm.sega.jp/character/" target="_blank" rel="noopener">SEGA 角色目录</a> · <a href="https://chunithm.sega.jp/irodorimidori/character/" target="_blank" rel="noopener">彩绿角色</a> · 游戏素材 © SEGA</p></details></div><div id="avatarLibraryPagination" class="av238-pager av245-fixed-pager"></div>`;
  $('#avatarLibrarySearch').value=avatarLibraryState.search;
  for(const [id,key]of [['avatarLibrarySeries','series'],['avatarLibrarySort','sort']]){
   $('#'+id).value=avatarLibraryState[key];
@@ -146,6 +213,13 @@ function setupAvatarLibrary(){
  if(grid&&!grid._delegated244){
   grid._delegated244=true;
   grid.addEventListener('click',e=>{
+   const obtainBtn=e.target.closest('[data-show-obtain245]');
+   if(obtainBtn){
+    e.preventDefault();
+    e.stopPropagation();
+    openAvatarObtainCard245(obtainBtn.dataset.showObtain245);
+    return;
+   }
    const dressBtn=e.target.closest('[data-open-penguin-dress244]');
    if(dressBtn){
     $('#mascotGallery')?.close?.();
@@ -198,11 +272,10 @@ function setupAvatarLibrary(){
 function updateAvatarLibraryLabels(){
  const sel=$('#avatarLibraryLabel');
  if(!sel)return;
- // v245: Avoid injecting 200+ CJK <option> elements into native <select> on "All Series",
- // which caused a 350ms synchronous Chrome layout spike on open. Populate per-series only.
+ // Avoid injecting 200+ CJK <option> elements into native <select> on "All Series"
  if(!avatarLibraryState.series){
   avatarLibraryState.label='';
-  sel.innerHTML='<option value="">全部篇章（先选系列）</option>';
+  sel.innerHTML='<option value="">全部篇章</option>';
   sel.value='';
   sel.disabled=true;
   return;
@@ -219,9 +292,8 @@ function buildCustomPenguinCardHtml244(selected){
  if(avatarLibraryState.search.trim()||avatarLibraryState.series||avatarLibraryState.label||avatarLibraryState.favoritesOnly||avatarLibraryState.page!==1)return '';
  const hasSaved=typeof window.hasCustomPenguinOutfit244==='function'&&window.hasCustomPenguinOutfit244();
  const previewUrl=(typeof window.getPenguinPreviewDataUrl244==='function'&&window.getPenguinPreviewDataUrl244())||themeURL('mascot-0');
- const summary=(typeof window.getPenguinOutfitSummary244==='function'&&window.getPenguinOutfitSummary244())||'CHUNITHM-NET 同款 7 部位自由换装';
  const isSel=selected==='custom-penguin-244';
- return `<article class="avatar-library-card av244-penguin-card ${isSel?'selected':''}"><button type="button" class="avatar-library-choose" data-choose-avatar="custom-penguin-244" aria-pressed="${isSel}" aria-label="选择 我的换装企鹅"><span class="avatar-library-picture av244-penguin-pic"><img class="avatar-library-art" src="${esc(previewUrl)}" decoding="async" width="180" height="160" alt="我的换装企鹅"><span class="av244-penguin-badge">${hasSaved?'已换装':'自定义'}</span></span><b>我的换装企鹅</b><small>CHUNITHM-NET 企鹅装扮</small><small class="av244-obtain" title="${esc(summary)}">${esc(summary)}</small></button><div class="avatar-library-card-actions"><button type="button" class="textbtn av244-dress-link" data-open-penguin-dress244="1">去换装 →</button><span class="av244-tag-mini">7 部位</span></div></article>`;
+ return `<article class="avatar-library-card av244-penguin-card ${isSel?'selected':''}"><button type="button" class="avatar-library-choose" data-choose-avatar="custom-penguin-244" aria-pressed="${isSel}" aria-label="选择 我的换装企鹅"><span class="avatar-library-picture av244-penguin-pic"><img class="avatar-library-art" src="${esc(previewUrl)}" decoding="async" width="180" height="140" alt="我的换装企鹅"><span class="av244-penguin-badge">${hasSaved?'已换装':'自定义'}</span></span><b>我的换装企鹅</b><small>CHUNITHM-NET 企鹅装扮</small></button><div class="av245-obtain-row"><button type="button" class="av245-obtain-btn av244-dress-link" data-open-penguin-dress244="1">去换装 →</button></div><div class="avatar-library-card-actions"><span class="av244-tag-mini">7 部位自由搭配</span><span class="av244-tag-mini">已同步</span></div></article>`;
 }
 function renderAvatarLibrary(){
  if(!avatarCatalogue||!$('#avatarLibrarySummary'))return;
@@ -236,11 +308,10 @@ function renderAvatarLibrary(){
  const cardsHtml=result.items.map((a,idx)=>{
   const thumbSrc=(a.r2V244===1)?midFn(a.id):themeURL(a.id);
   const fullSrc=themeURL(a.id);
-  const obtainTxt=a.obtain||a.detail||'CHUNITHM 游戏内获取';
   const subMeta=`${a.seriesName}${a.gameId!=null?' · #'+a.gameId:''}${a.artist?' · '+a.artist:''}`;
   const isFav=avatarFavoriteIds.has(a.id);
   const loadAttr=idx<8?'eager':'lazy';
-  return `<article class="avatar-library-card ${selected===a.id?'selected':''}"><button type="button" class="avatar-library-choose" data-choose-avatar="${esc(a.id)}" aria-pressed="${selected===a.id}" aria-label="选择 ${esc(a.name)}"><span class="avatar-library-picture"><img class="avatar-library-art" src="${thumbSrc}" data-full-fallback="${fullSrc}" loading="${loadAttr}" decoding="async" width="180" height="160" alt="${esc(a.name)}"><span class="avatar-image-error" hidden>图片暂不可用</span></span><b title="${esc(a.name)}">${esc(a.name)}</b><small title="${esc(subMeta)}">${esc(subMeta)}</small><small class="av244-obtain" title="获取方式：${esc(obtainTxt)}">获取：${esc(obtainTxt)}</small></button><div class="avatar-library-card-actions"><button type="button" class="textbtn" data-favorite-avatar="${esc(a.id)}" aria-pressed="${isFav}" aria-label="${isFav?'取消收藏':'收藏'} ${esc(a.name)}">${isFav?'★ 已收藏':'☆ 收藏'}</button><button type="button" class="textbtn avatar-retry" data-retry-avatar="${esc(a.id)}" hidden>重试图片</button><a href="${fullSrc}&download=1" download>下载</a></div></article>`;
+  return `<article class="avatar-library-card ${selected===a.id?'selected':''}"><button type="button" class="avatar-library-choose" data-choose-avatar="${esc(a.id)}" aria-pressed="${selected===a.id}" aria-label="选择 ${esc(a.name)}"><span class="avatar-library-picture"><img class="avatar-library-art" src="${thumbSrc}" data-full-fallback="${fullSrc}" loading="${loadAttr}" decoding="async" width="180" height="140" alt="${esc(a.name)}"><span class="avatar-image-error" hidden>图片暂不可用</span></span><b title="${esc(a.name)}">${esc(a.name)}</b><small title="${esc(subMeta)}">${esc(subMeta)}</small></button><div class="av245-obtain-row"><button type="button" class="av245-obtain-btn" data-show-obtain245="${esc(a.id)}">获取方式</button></div><div class="avatar-library-card-actions"><button type="button" class="textbtn" data-favorite-avatar="${esc(a.id)}" aria-pressed="${isFav}" aria-label="${isFav?'取消收藏':'收藏'} ${esc(a.name)}">${isFav?'★ 已收藏':'☆ 收藏'}</button><button type="button" class="textbtn avatar-retry" data-retry-avatar="${esc(a.id)}" hidden>重试图片</button><a href="${fullSrc}&download=1" download>下载</a></div></article>`;
  }).join('');
  $('#mascotGalleryGrid').innerHTML=(customPenguinHtml+cardsHtml)||'<p class="empty">没有符合条件的角色，试试清除筛选。</p>';
  $('#avatarLibraryPagination').innerHTML=`<div class="av238-pager-nav"><button type="button" class="btn small" id="avatarLibraryPrev" ${result.page<=1?'disabled':''}>‹ 上页</button><label class="av238-jump"><span>第</span><input type="number" id="avatarLibraryJump" min="1" max="${result.pages}" value="${result.page}" inputmode="numeric" aria-label="跳转页码"><span>/${result.pages}页</span></label><button type="button" class="btn small" id="avatarLibraryNext" ${result.page>=result.pages?'disabled':''}>下页 ›</button></div><select class="av238-size-sel" id="avatarLibraryPageSize" aria-label="每页显示个数">${[12,24,48,96].map(n=>`<option value="${n}"${n===pageSize?' selected':''}>${n}/页</option>`).join('')}</select>`;

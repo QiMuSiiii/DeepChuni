@@ -482,6 +482,7 @@ function buildPenguinWardrobeLookup245(){
  const byId=new Map();
  const bySlotExact=new Map();
  const bySlotCompact=new Map();
+ const bySlotFp=new Map();
  const items=Array.isArray(data?.items)?data.items:[];
  for(const it of items){
   const id=Number(it?.id);
@@ -493,9 +494,48 @@ function buildPenguinWardrobeLookup245(){
   if(name&&!bySlotExact.has(k1))bySlotExact.set(k1,id);
   const k2=slot+'|'+normCompactKey224(name);
   if(name&&!bySlotCompact.has(k2))bySlotCompact.set(k2,id);
+  // Index 8x8 visual fingerprint for cross-language (CN/JP/INTL) 100% accurate layer matching; skip CPU01..03 dummy entries (>=9000000)
+  if(typeof it.fp==='string'&&it.fp.length>=160&&id<9000000){
+   try{
+    const bin=atob(it.fp);
+    if(bin.length===128){
+     const arr=new Uint8Array(128);
+     for(let i=0;i<128;i++)arr[i]=bin.charCodeAt(i);
+     if(!bySlotFp.has(slot))bySlotFp.set(slot,[]);
+     bySlotFp.get(slot).push({id,def:it.def?1:0,fp:arr});
+    }
+   }catch{}
+  }
  }
- if(byId.size)penguinWardrobeLookupCache245={byId,bySlotExact,bySlotCompact};
- return penguinWardrobeLookupCache245||{byId,bySlotExact,bySlotCompact};
+ if(byId.size)penguinWardrobeLookupCache245={byId,bySlotExact,bySlotCompact,bySlotFp};
+ return penguinWardrobeLookupCache245||{byId,bySlotExact,bySlotCompact,bySlotFp};
+}
+
+function matchPenguinFingerprint245(lookup,slot,fpB64){
+ if(typeof fpB64!=='string'||fpB64.length<160)return null;
+ const cands=lookup.bySlotFp?.get(slot);
+ if(!cands||!cands.length)return null;
+ let probe;
+ try{
+  const bin=atob(fpB64);
+  if(bin.length!==128)return null;
+  probe=new Uint8Array(128);
+  for(let i=0;i<128;i++)probe[i]=bin.charCodeAt(i);
+ }catch{return null;}
+ let bestId=null,bestDist=Infinity,bestDef=0;
+ for(let c=0;c<cands.length;c++){
+  const cand=cands[c],ref=cand.fp;
+  let d=0;
+  for(let i=0;i<128;i++){
+   d+=Math.abs((probe[i]>>4)-(ref[i]>>4))+Math.abs((probe[i]&15)-(ref[i]&15));
+   if(d>bestDist)break;
+  }
+  if(d<bestDist||(d===bestDist&&cand.def>bestDef)){
+   bestDist=d;bestId=cand.id;bestDef=cand.def;
+  }
+ }
+ // Exact same PNG yields dist 0~10; allow safe margin <= 180 for minor re-encoding differences
+ return bestId!==null&&bestDist<=180?bestId:null;
 }
 
 function detectPenguinSlotFromHint245(hint){
@@ -564,6 +604,7 @@ function resolveDirectPenguin245(raw){
  const outfit={...PENGUIN_DEFAULTS245};
  const rawNames={};
  const layers={};
+ const matchedSlots=new Set();
  let matchedCount=0,partSignals=0;
 
  const normDefaultRe=/^(?:ノーマル|normal|default|普通|默认|なし|無|无|-|none)$/i;
@@ -574,6 +615,7 @@ function resolveDirectPenguin245(raw){
   if(rawName)rawNames[slot]=rawName.slice(0,80);
   if(Number.isInteger(rawId)&&lookup.byId.has(rawId)&&lookup.byId.get(rawId).slot===slot){
    outfit[slot]=rawId;
+   matchedSlots.add(slot);
    matchedCount++;partSignals++;
    return;
   }
@@ -581,13 +623,14 @@ function resolveDirectPenguin245(raw){
   partSignals++;
   if(normDefaultRe.test(rawName)){
    outfit[slot]=PENGUIN_DEFAULTS245[slot];
+   matchedSlots.add(slot);
    matchedCount++;
    return;
   }
   const exact=lookup.bySlotExact.get(slot+'|'+normMatchKey224(rawName));
-  if(exact){outfit[slot]=exact;matchedCount++;return;}
+  if(exact){outfit[slot]=exact;matchedSlots.add(slot);matchedCount++;return;}
   const compact=lookup.bySlotCompact.get(slot+'|'+normCompactKey224(rawName));
-  if(compact){outfit[slot]=compact;matchedCount++;return;}
+  if(compact){outfit[slot]=compact;matchedSlots.add(slot);matchedCount++;return;}
  };
 
  if(raw&&typeof raw==='object'){
@@ -606,6 +649,21 @@ function resolveDirectPenguin245(raw){
   }
   for(const s of PENGUIN_SLOTS245){
    if(raw[s]!=null&&!raw.parts?.[s]&&!raw.outfit?.[s])matchPart(s,raw[s]);
+  }
+  // Visual 8x8 Box-Average fingerprint matching (works across CN translated names and even from /mobile/home/ alone!)
+  if(raw.fingerprints&&typeof raw.fingerprints==='object'){
+   for(const s of PENGUIN_SLOTS245){
+    if(matchedSlots.has(s))continue;
+    const fpVal=raw.fingerprints[s];
+    if(typeof fpVal!=='string'||!fpVal)continue;
+    const hitId=matchPenguinFingerprint245(lookup,s,fpVal);
+    if(hitId!=null){
+     outfit[s]=hitId;
+     matchedSlots.add(s);
+     matchedCount++;
+     partSignals++;
+    }
+   }
   }
   if(raw.layers&&typeof raw.layers==='object'){
    for(const [k,v] of Object.entries(raw.layers)){
@@ -843,7 +901,7 @@ function parseDirectSyncPayload224(input){
   ...(equippedChar?{character:equippedChar}:{})
  };
 
- const rawPenguinMerged={parts:{},layers:{}};
+ const rawPenguinMerged={parts:{},layers:{},fingerprints:{}};
  for(const h of [...homeHtmlParts,...avatarHtmlParts]){
   const p=parseChunithmAvatarHtml245(h);
   Object.assign(rawPenguinMerged.parts,p.parts);
@@ -852,6 +910,7 @@ function parseDirectSyncPayload224(input){
  if(input.penguin&&typeof input.penguin==='object'){
   if(input.penguin.parts&&typeof input.penguin.parts==='object')Object.assign(rawPenguinMerged.parts,input.penguin.parts);
   if(input.penguin.layers&&typeof input.penguin.layers==='object')Object.assign(rawPenguinMerged.layers,input.penguin.layers);
+  if(input.penguin.fingerprints&&typeof input.penguin.fingerprints==='object')Object.assign(rawPenguinMerged.fingerprints,input.penguin.fingerprints);
   if(input.penguin.outfit&&typeof input.penguin.outfit==='object')rawPenguinMerged.outfit=input.penguin.outfit;
   for(const s of PENGUIN_SLOTS245)if(input.penguin[s]!=null&&!rawPenguinMerged.parts[s])rawPenguinMerged.parts[s]=input.penguin[s];
  }

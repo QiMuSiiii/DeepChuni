@@ -11,6 +11,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/net/html"
@@ -299,10 +300,74 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 			packet.Pages = append(packet.Pages, parsePenguinAvatarDoc(avDoc, "avatarCustom", &packet.Penguin))
 		}
 		if packet.Penguin == nil || len(packet.Penguin.Parts) == 0 {
-			time.Sleep(220 * time.Millisecond)
-			if cuDoc, _, _, cuSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/collection/customise/", nil, "https://"+wahlapGameHost+"/mobile/collection/"); err == nil && cuSt == 200 && cuDoc != nil {
-				packet.Pages = append(packet.Pages, parsePenguinAvatarDoc(cuDoc, "customise", &packet.Penguin))
+			for _, fallbackPath := range []string{"collection/customise/", "collection/avatar/"} {
+				time.Sleep(180 * time.Millisecond)
+				if cuDoc, _, _, cuSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/"+fallbackPath, nil, "https://"+wahlapGameHost+"/mobile/collection/"); err == nil && cuSt == 200 && cuDoc != nil {
+					packet.Pages = append(packet.Pages, parsePenguinAvatarDoc(cuDoc, "customise", &packet.Penguin))
+					if packet.Penguin != nil && (len(packet.Penguin.Parts) > 0 || len(packet.Penguin.Layers) > 0) {
+						break
+					}
+				}
 			}
+		}
+		// Compute language-independent 8x8 Box-Average RGBA fingerprints from the live .avatar_group layer PNGs!
+		if packet.Penguin != nil && len(packet.Penguin.Layers) > 0 {
+			if packet.Penguin.Fingerprints == nil {
+				packet.Penguin.Fingerprints = map[string]string{}
+			}
+			slotLayerURL := map[string]string{}
+			for _, sk := range []string{"back", "skin", "wear", "face", "head", "front"} {
+				if u := strings.TrimSpace(packet.Penguin.Layers[sk]); u != "" {
+					slotLayerURL[sk] = u
+				}
+			}
+			if u := strings.TrimSpace(packet.Penguin.Layers["itemR"]); u != "" {
+				slotLayerURL["item"] = u
+			} else if u := strings.TrimSpace(packet.Penguin.Layers["itemL"]); u != "" {
+				slotLayerURL["item"] = u
+			}
+			baseRef, _ := url.Parse("https://" + wahlapGameHost + "/mobile/home/")
+			var fpMu sync.Mutex
+			var fpWg sync.WaitGroup
+			for sk, rawU := range slotLayerURL {
+				resolvedURL := rawU
+				if baseRef != nil {
+					if pu, err := baseRef.Parse(rawU); err == nil {
+						resolvedURL = pu.String()
+					}
+				}
+				if !strings.HasPrefix(resolvedURL, "https://") && !strings.HasPrefix(resolvedURL, "http://") {
+					continue
+				}
+				fpWg.Add(1)
+				go func(slotKey, imgURL string) {
+					defer fpWg.Done()
+					req, err := http.NewRequest(http.MethodGet, imgURL, nil)
+					if err != nil {
+						return
+					}
+					req.Header.Set("User-Agent", wechatUA)
+					req.Header.Set("Referer", "https://"+wahlapGameHost+"/mobile/home/")
+					resp, err := cl.Do(req)
+					if err != nil {
+						return
+					}
+					defer resp.Body.Close()
+					if resp.StatusCode != 200 {
+						return
+					}
+					imgBytes, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
+					if err != nil || len(imgBytes) < 16 {
+						return
+					}
+					if fp := computeBoxAvg8x8Base64(imgBytes); fp != "" {
+						fpMu.Lock()
+						packet.Penguin.Fingerprints[slotKey] = fp
+						fpMu.Unlock()
+					}
+				}(sk, resolvedURL)
+			}
+			fpWg.Wait()
 		}
 	}
 
@@ -326,7 +391,13 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 		log.Printf("[cloud-proxy] diag missing equipped trophy user=%q imgKey=%q homeHonorClasses=[%s] collHonorClasses=[%s]",
 			job.DisplayName, packet.Player.EquippedTrophyImgKey, diagHonorClasses(homeDoc), diagHonorClasses(collDoc))
 	}
-	log.Printf("[cloud-proxy] sync success user=%q scores=%d chars=%d trophies=%d equippedTrophy=%s", job.DisplayName, len(packet.Scores), len(packet.Characters), len(packet.Trophies), eqTrophyLog)
+	pgParts, pgLayers, pgFps := 0, 0, 0
+	if packet.Penguin != nil {
+		pgParts = len(packet.Penguin.Parts)
+		pgLayers = len(packet.Penguin.Layers)
+		pgFps = len(packet.Penguin.Fingerprints)
+	}
+	log.Printf("[cloud-proxy] sync success user=%q scores=%d chars=%d trophies=%d penguinParts=%d penguinLayers=%d penguinFps=%d equippedTrophy=%s", job.DisplayName, len(packet.Scores), len(packet.Characters), len(packet.Trophies), pgParts, pgLayers, pgFps, eqTrophyLog)
 	job.finishOK(summary, packet.Pages)
 }
 

@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-12-08T15:09:19.609Z",
+  "version": "v246",
+  "workerVersionId": "797305cd-2248-404d-a53e-d2b9df7fbc51",
+  "cloudProxyUpdated": "129.204.76.64 (active)",
+  "runtimeSha256": "87592fae4037fdc60a321955b3a05c39837d49ead0b1a88608d8c10ceb753538",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "version": "v246",
+      "appRevision": "5127b054e4233545",
+      "cssRevision": "3f964fb9ebcb839d",
+      "penguinWardrobeCount": 823,
+      "penguinFingerprints": 823
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v246",
+      "appRevision": "5127b054e4233545",
+      "cssRevision": "3f964fb9ebcb839d",
+      "penguinWardrobeCount": 823,
+      "penguinFingerprints": 823
+    }
+  },
+  "liveMobileCheck": {
+    "cv": "visible",
+    "dlgBg": "rgb(255, 255, 255)",
+    "beforeScroll": 320,
+    "cardOpen": true,
+    "staysOpen": true,
+    "afterScroll": 320
+  }
+}

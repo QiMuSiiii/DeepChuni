@@ -281,8 +281,6 @@ body.lowmotion .minigauge .gem-bar > i::before {
 .avatar-library-card,
 .mascot-gallery-grid article {
   contain: layout style paint;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 268px;
 }
 #chunirecTable tbody tr,
 #communityResult tbody tr {

@@ -1,6 +1,12 @@
 package main
 
 import (
+	"bytes"
+	"encoding/base64"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"math"
 	"regexp"
 	"strconv"
@@ -79,8 +85,9 @@ type PenguinPart struct {
 }
 
 type PenguinAvatar struct {
-	Parts  map[string]PenguinPart `json:"parts,omitempty"`
-	Layers map[string]string      `json:"layers,omitempty"`
+	Parts        map[string]PenguinPart `json:"parts,omitempty"`
+	Layers       map[string]string      `json:"layers,omitempty"`
+	Fingerprints map[string]string      `json:"fingerprints,omitempty"`
 }
 
 type SyncPacket struct {
@@ -1085,6 +1092,72 @@ func parsePenguinAvatarDoc(doc *html.Node, kind string, out **PenguinAvatar) Pag
 		}
 	}
 	return rep
+}
+
+// computeBoxAvg8x8Base64 computes an 8x8 premultiplied-RGBA 4-bit quantized fingerprint
+// matching DeepChuni's 823-item penguin wardrobe table for language-independent matching.
+func computeBoxAvg8x8Base64(imgBytes []byte) string {
+	if len(imgBytes) < 16 {
+		return ""
+	}
+	im, _, err := image.Decode(bytes.NewReader(imgBytes))
+	if err != nil || im == nil {
+		return ""
+	}
+	b := im.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 {
+		return ""
+	}
+	out := make([]byte, 128)
+	for gy := 0; gy < 8; gy++ {
+		y0 := b.Min.Y + (gy*h)/8
+		y1 := b.Min.Y + ((gy+1)*h)/8
+		if y1 <= y0 {
+			y1 = y0 + 1
+		}
+		for gx := 0; gx < 8; gx++ {
+			x0 := b.Min.X + (gx*w)/8
+			x1 := b.Min.X + ((gx+1)*w)/8
+			if x1 <= x0 {
+				x1 = x0 + 1
+			}
+			var sr, sg, sb, sa, cnt uint64
+			for y := y0; y < y1; y++ {
+				for x := x0; x < x1; x++ {
+					r16, g16, b16, a16 := im.At(x, y).RGBA()
+					sr += uint64(r16 >> 8)
+					sg += uint64(g16 >> 8)
+					sb += uint64(b16 >> 8)
+					sa += uint64(a16 >> 8)
+					cnt++
+				}
+			}
+			if cnt == 0 {
+				cnt = 1
+			}
+			pr := byte((sr / cnt) >> 4)
+			pg := byte((sg / cnt) >> 4)
+			pb := byte((sb / cnt) >> 4)
+			pa := byte((sa / cnt) >> 4)
+			if pr > 15 {
+				pr = 15
+			}
+			if pg > 15 {
+				pg = 15
+			}
+			if pb > 15 {
+				pb = 15
+			}
+			if pa > 15 {
+				pa = 15
+			}
+			cell := gy*8 + gx
+			out[cell*2] = (pr << 4) | pg
+			out[cell*2+1] = (pb << 4) | pa
+		}
+	}
+	return base64.StdEncoding.EncodeToString(out)
 }
 
 func findCSRFToken(doc *html.Node, actionContains string) string {

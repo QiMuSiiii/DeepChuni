@@ -91,7 +91,7 @@ try {
     const cards = [...document.querySelectorAll('#mascotGalleryGrid .avatar-library-card')];
     const imgs = [...document.querySelectorAll('#mascotGalleryGrid .avatar-library-art')];
     const midCount = imgs.filter(im => im.src.includes('mid=1')).length;
-    const obtainCount = document.querySelectorAll('#mascotGalleryGrid .av244-obtain').length;
+    const obtainCount = document.querySelectorAll('#mascotGalleryGrid .av245-obtain-btn').length;
     const hasPenguinCard = Boolean(document.querySelector('.av244-penguin-card'));
     return { cards: cards.length, midCount, obtainCount, hasPenguinCard };
   });

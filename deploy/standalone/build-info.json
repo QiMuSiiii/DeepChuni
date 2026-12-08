@@ -1,9 +1,9 @@
 {
-  "version": "v245",
+  "version": "v246",
   "date": "2026-12-08",
-  "baseline": "v244",
-  "appRevision": "65edaa0148cafc02",
-  "cssRevision": "b2573bd4b69ac200",
+  "baseline": "v245",
+  "appRevision": "5127b054e4233545",
+  "cssRevision": "3f964fb9ebcb839d",
   "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
     "luminous": "068dfc0ed07149a0",
@@ -37,7 +37,7 @@
   "chartleCropsRevision": "89ad5b1ec628d9ea",
   "trophyGuideRevision": "41f926c71faafe0b",
   "songIntelRevision": "06fef34972da80fa",
-  "penguinWardrobeRevision": "29cf46a6477a1132",
+  "penguinWardrobeRevision": "ce40bebf88bb5faf",
   "catalogDataHashes": {
     "catalog-24000": "46d9de45a232ddda",
     "deleted-songs-jp": "596444462e11a775",
@@ -55,7 +55,7 @@
     "courses": "3475363734a97498",
     "maps": "c704b4aa95eba941",
     "jacket-index": "03a7f86f9d94a799",
-    "penguin-wardrobe244": "29cf46a6477a1132"
+    "penguin-wardrobe244": "ce40bebf88bb5faf"
   },
-  "interfaceRevision": "1bc34a293fc3099d"
+  "interfaceRevision": "671ff7f84b7d1708"
 }

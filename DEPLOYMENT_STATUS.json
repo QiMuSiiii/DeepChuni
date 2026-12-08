@@ -1,13 +1,24 @@
 {
-  "version": "v245",
+  "version": "v246",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "9b2b0bde-cfe6-4c1f-a037-1cf9d14243b6",
-  "previous_provider_version_id": "5553afbe-878a-4617-ab1a-bd991eb4fe05",
+  "provider_version_id": "797305cd-2248-404d-a53e-d2b9df7fbc51",
+  "previous_provider_version_id": "9b2b0bde-cfe6-4c1f-a037-1cf9d14243b6",
+  "featureUpdate246": {
+    "cloudProxyUpdatedOnVps129_204_76_64": true,
+    "penguin8x8VisualFingerprintMatching": true,
+    "removedHiddenContentVisibilityAutoInInterface85": true,
+    "avatarLibrarySolidOpaqueSvhNoScrollFlicker": true,
+    "avatarObtainButtonInDialogMiniCardPreservesScroll": true,
+    "r2CatalogSyncedRevision": "5fa5a2450c585d84",
+    "runtimeSha256": "87592fae4037fdc60a321955b3a05c39837d49ead0b1a88608d8c10ceb753538",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v246/online-check.json"
+  },
   "featureUpdate245": {
     "avatarLibraryZeroFlashAndLagFixed": true,
     "avatarLibrary4xCpuReopenMs": 34.3,

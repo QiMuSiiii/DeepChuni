@@ -16,7 +16,7 @@ function netReader225() {
   }
   const numericText = node => imageDigits(node) || text(node).replace(/[^\d.]/g,'');
   const blocked = node => Boolean(node.closest('.locked,.unowned,.not_owned,.not_get,.not_acquired,[data-owned="false"]'));
-  const empty = () => ({player:{},scores:[],characters:[],trophies:[],collections:{},penguin:{parts:{},layers:{}},pages:[]});
+  const empty = () => ({player:{},scores:[],characters:[],trophies:[],collections:{},penguin:{parts:{},layers:{},fingerprints:{}},pages:[]});
   const penguinSlotNames = ['wear','head','face','skin','item','front','back'];
   function detectPenguinSlot(hint) {
     const h = String(hint || '').toLowerCase();
@@ -347,6 +347,45 @@ function netReader225() {
     if(!Object.keys(result.penguin.parts||{}).length){
       await list('customise','collection/customise/');
     }
+    // Compute language-independent 8x8 Box-Average RGBA fingerprints for each detected avatar layer
+    try{
+      const layers=result.penguin?.layers||{};
+      const slotUrl={back:layers.back,skin:layers.skin,wear:layers.wear,face:layers.face,head:layers.head,item:layers.itemR||layers.itemL,front:layers.front};
+      const fpOut=(result.penguin.fingerprints||={});
+      await Promise.all(Object.entries(slotUrl).map(async([sk,rawU])=>{
+        if(!rawU)return;
+        try{
+          const u=new URL(rawU,location.href).href;
+          const img=await new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=()=>res(null);im.src=u;});
+          if(!img||!img.naturalWidth||!img.naturalHeight)return;
+          const w=img.naturalWidth,h=img.naturalHeight;
+          const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+          const ctx=cv.getContext('2d');if(!ctx)return;
+          ctx.drawImage(img,0,0,w,h);
+          const px=ctx.getImageData(0,0,w,h).data;
+          const out=new Uint8Array(128);
+          for(let gy=0;gy<8;gy++){
+            const y0=Math.floor((gy*h)/8),y1=Math.max(y0+1,Math.floor(((gy+1)*h)/8));
+            for(let gx=0;gx<8;gx++){
+              const x0=Math.floor((gx*w)/8),x1=Math.max(x0+1,Math.floor(((gx+1)*w)/8));
+              let sr=0,sg=0,sb=0,sa=0,cnt=0;
+              for(let y=y0;y<y1;y++){
+                const ro=y*w*4;
+                for(let x=x0;x<x1;x++){
+                  const idx=ro+x*4,a=px[idx+3];
+                  sr+=Math.floor((px[idx]*a)/255);sg+=Math.floor((px[idx+1]*a)/255);sb+=Math.floor((px[idx+2]*a)/255);sa+=a;cnt++;
+                }
+              }
+              const cell=gy*8+gx;
+              out[cell*2]=(Math.min(15,Math.floor(sr/cnt)>>4)<<4)|Math.min(15,Math.floor(sg/cnt)>>4);
+              out[cell*2+1]=(Math.min(15,Math.floor(sb/cnt)>>4)<<4)|Math.min(15,Math.floor(sa/cnt)>>4);
+            }
+          }
+          let bin='';for(let i=0;i<128;i++)bin+=String.fromCharCode(out[i]);
+          fpOut[sk]=btoa(bin);
+        }catch{}
+      }));
+    }catch{}
     return result;
   }
   return {read,parse,empty,collect,kinds};

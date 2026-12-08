@@ -1,18 +1,20 @@
-/* v245: Zero-flash, zero-jank Avatar Library modal with locked height and inner scroll container */
-#mascotGallery{width:min(1080px,calc(100% - 20px));max-width:1080px;height:min(88dvh,780px);max-height:92dvh;padding:12px 14px 10px;overflow:hidden;box-sizing:border-box;transition:none!important;animation:none!important;contain:layout style}
+/* v245: Solid-opaque, svh-locked, zero-content-visibility-flicker Avatar Library modal */
+#mascotGallery{position:fixed;width:min(1080px,calc(100% - 20px));max-width:1080px;height:min(88svh,780px);max-height:90svh;padding:12px 14px 10px;overflow:hidden;box-sizing:border-box;background:#ffffff!important;background-image:none!important;transition:none!important;animation:none!important;contain:layout style}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) #mascotGallery,
+html[data-ui-style="clean"][data-clean-scheme="dark"] #mascotGallery{background:#181c28!important;background-image:none!important}
 #mascotGallery[open]{display:flex;flex-direction:column}
-#mascotGallery::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;animation:none!important}
+#mascotGallery::backdrop{background:rgba(15,23,42,0.52)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:none!important;animation:none!important}
 #mascotGallery .dialoghead{flex:0 0 auto;position:static;background:transparent;padding:2px 0 8px;margin:0 0 8px;border-bottom:1px solid var(--ds-border-2,#e5daf1)}
 #mascotGallery .dialoghead h2{font-size:18px;margin:0}
 #mascotGallery .dialoghead .textbtn{min-height:30px!important;padding:4px 8px!important;transition:none!important}
 .av245-content{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .av245-fixed-top{flex:0 0 auto}
-.av245-scroll-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 4px;contain:layout style}
+.av245-scroll-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 4px;transform:translateZ(0);contain:layout style}
 .av245-fixed-pager{flex:0 0 auto;margin:8px 0 0!important}
 .av245-loading-skeleton{display:flex;flex-direction:column;gap:10px;height:100%}
 .av245-loading-skeleton p{margin:0;font-size:13px;font-weight:700;color:var(--ds-ink-2,#64748b)}
 .av245-skel-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.av245-skel-card{height:228px;border-radius:11px;border:1px solid var(--ds-border-2,#e2e8f0);background:var(--ds-l2-bg,#f1f5f9)}
+.av245-skel-card{height:220px;border-radius:11px;border:1px solid var(--ds-border-2,#e2e8f0);background:var(--ds-l2-bg,#f1f5f9)}
 .av238-controls{display:grid;gap:6px;margin:0 0 7px}
 .av238-row1{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center}
 .av238-row2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:center}
@@ -23,21 +25,30 @@
 .avatar-library-summary{font-size:11.5px;font-weight:800;color:var(--ds-ink-2,#594366);white-space:nowrap}
 .av238-hint{font-size:11px;color:var(--ds-ink-2,#706077);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .avatar-library-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;align-content:start}
-.avatar-library-card{border:1px solid var(--ds-border-2,#ddd1e7);border-radius:11px;overflow:hidden;background:var(--ds-l1-bg,#fff);min-width:0;contain:layout style paint;content-visibility:auto;contain-intrinsic-size:210px 238px;transition:none!important}
+/* Strictly NO content-visibility:auto here — prevents Android Chrome tile flicker and scroll stutter */
+.avatar-library-card{border:1px solid var(--ds-border-2,#ddd1e7);border-radius:11px;overflow:hidden;background:var(--ds-l1-bg,#fff);min-width:0;contain:layout style paint;content-visibility:visible!important;contain-intrinsic-size:none!important;transition:none!important}
 .avatar-library-card.selected{border:2px solid var(--ds-accent,#8650bd);background:var(--ds-accent-soft,#f5edff)}
-.avatar-library-card.av244-penguin-card{border-color:rgba(14,165,233,0.45);background:linear-gradient(180deg,rgba(240,249,255,0.92),var(--ds-l1-bg,#fff))}
+.avatar-library-card.av244-penguin-card{border-color:rgba(14,165,233,0.45);background:#f0f9ff}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .avatar-library-card.av244-penguin-card,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .avatar-library-card.av244-penguin-card{background:#1b283b}
 .av244-penguin-pic{position:relative}
 .av244-penguin-badge{position:absolute;top:5px;right:5px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;background:#0284c7;color:#fff}
-.av244-obtain{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal!important;overflow:hidden;text-overflow:ellipsis;font-size:10px!important;line-height:1.32!important;color:var(--ds-accent,#5b4ef0)!important;margin-top:3px!important;min-height:26px}
+.av245-obtain-row{padding:0 7px 4px}
+.av245-obtain-btn{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:26px!important;height:26px!important;padding:0 8px!important;border-radius:7px!important;border:1px solid var(--ds-border-2,#d8d4ec)!important;background:var(--ds-l2-bg,#f4f6fb)!important;color:var(--ds-accent,#2563eb)!important;font-size:11px!important;font-weight:800!important;cursor:pointer;margin:0!important;transition:none!important}
+.av245-obtain-btn:hover{border-color:var(--ds-accent,#2563eb)!important}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .av245-obtain-btn,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .av245-obtain-btn{background:#23293d!important;border-color:rgba(148,163,184,0.28)!important;color:#7dd3fc!important}
 .av244-dress-link{color:var(--ds-accent,#2563eb)!important;font-weight:800!important}
 .av244-tag-mini{font-size:10px;font-weight:700;color:var(--ds-ink-2,#64748b)}
-.avatar-library-choose{width:100%;display:block;border:0;background:transparent;padding:7px;color:var(--ds-ink,#463452);text-align:left;cursor:pointer;transition:none!important}
-.avatar-library-picture{height:142px;display:flex;align-items:center;justify-content:center;background:var(--ds-l2-bg,#f4f5fa);border-radius:8px;margin-bottom:6px;overflow:hidden}
+.avatar-library-choose{width:100%;display:block;border:0;background:transparent;padding:7px 7px 4px;color:var(--ds-ink,#463452);text-align:left;cursor:pointer;transition:none!important}
+.avatar-library-picture{height:136px;display:flex;align-items:center;justify-content:center;background:#f4f5fa;border-radius:8px;margin-bottom:5px;overflow:hidden}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .avatar-library-picture,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .avatar-library-picture{background:#23283a}
 .avatar-library-picture img{width:100%!important;height:100%!important;object-fit:contain!important;filter:none!important;box-shadow:none!important;transition:none!important}
 .avatar-library-choose b{display:block;font-size:13px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .avatar-library-choose small{display:block;font-size:10.5px;line-height:1.35;color:var(--ds-ink-2,#706077);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .avatar-library-card-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 7px 6px}
-.avatar-library-card-actions button,.avatar-library-card-actions a{min-height:26px!important;padding:2px 4px!important;font-size:11px!important;font-weight:700;text-decoration:none;margin:0!important;transition:none!important}
+.avatar-library-card-actions button,.avatar-library-card-actions a{min-height:24px!important;padding:2px 4px!important;font-size:11px!important;font-weight:700;text-decoration:none;margin:0!important;transition:none!important}
 .avatar-image-error{font-size:11px;color:#706077;text-align:center;padding:6px}
 .av238-pager{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:6px;margin:10px 0 8px;padding:6px 8px;border-radius:10px;border:1px solid var(--ds-border-2,#e5daf1);background:var(--ds-l2-bg,#f8f9fc)}
 .av238-pager-nav{display:inline-flex;align-items:center;gap:5px;min-width:0}
@@ -47,19 +58,42 @@
 #mascotGallery .av238-size-sel{width:auto!important;min-width:68px;min-height:30px!important;height:30px!important;padding:2px 6px!important;margin:0!important;font-size:11.5px!important;font-weight:800;border-radius:8px!important}
 .avatar-library-sources{margin:10px 0 4px;font-size:11.5px;color:var(--ds-ink-2,#665a72)}
 .avatar-library-sources summary{cursor:pointer;font-weight:700}
+
+/* In-dialog obtain condition mini-card overlay (closing stays in exact avatar library scroll position) */
+.av245-obtain-overlay{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,0.48)}
+.av245-obtain-overlay[hidden]{display:none!important}
+.av245-obtain-card{width:min(420px,100%);border-radius:14px;border:1px solid var(--ds-border-2,#cbd5e1);background:#ffffff;color:#0f172a;padding:14px 15px;box-shadow:0 16px 40px rgba(15,23,42,0.28)}
+.av245-obtain-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid var(--ds-border-2,#e2e8f0)}
+.av245-obtain-head strong{font-size:14.5px;font-weight:900}
+.av245-obtain-close{width:auto!important;min-height:28px!important;padding:3px 9px!important;margin:0!important;font-size:12px!important}
+.av245-obtain-top{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.av245-obtain-top img{width:68px;height:68px;flex:0 0 68px;object-fit:contain;border-radius:10px;background:#f1f5f9;border:1px solid var(--ds-border-2,#e2e8f0)}
+.av245-obtain-id{min-width:0;flex:1}
+.av245-obtain-id b{display:block;font-size:14px;line-height:1.35;word-break:break-word}
+.av245-obtain-id small{display:block;font-size:11.5px;line-height:1.4;color:#64748b;margin-top:3px}
+.av245-obtain-body{padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;line-height:1.6;font-weight:650;color:#1e293b;word-break:break-word}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .av245-obtain-card,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .av245-obtain-card{background:#1e2436;color:#f8fafc;border-color:rgba(148,163,184,0.3)}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .av245-obtain-top img,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .av245-obtain-top img{background:#272e44;border-color:rgba(148,163,184,0.28)}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .av245-obtain-id small,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .av245-obtain-id small{color:#94a3b8}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .av245-obtain-body,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .av245-obtain-body{background:#141927;border-color:rgba(148,163,184,0.26);color:#e2e8f0}
+
 #profileEditor .avatar-options{grid-template-columns:1fr;max-height:none}
 .profile-avatar-library-button{min-height:32px}
 .avatar-favorite-star{color:#b06800}
 @media(max-width:760px){
- #mascotGallery{width:calc(100% - 14px);max-width:none;height:90dvh;max-height:93dvh;padding:10px 10px 8px}
+ #mascotGallery{width:calc(100% - 14px);max-width:none;height:88svh;max-height:88svh;padding:10px 10px 8px;box-shadow:none!important}
  #mascotGallery .dialoghead{padding:2px 0 6px;margin-bottom:6px}
  .av238-hint{display:none}
  .av245-skel-grid,.avatar-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- .avatar-library-card{contain-intrinsic-size:160px 206px}
- .avatar-library-picture{height:112px;margin-bottom:5px}
- .avatar-library-choose{padding:6px}
+ .avatar-library-picture{height:108px;margin-bottom:4px}
+ .avatar-library-choose{padding:6px 6px 4px}
  .avatar-library-choose b{font-size:12px}
  .avatar-library-choose small{font-size:10px}
+ .av245-obtain-row{padding:0 6px 4px}
  .av238-pager{padding:5px 6px;gap:4px}
  #mascotGallery .av238-pager .btn{padding:0 8px!important;font-size:11px!important}
  #mascotGallery .av238-jump input{width:42px!important;min-width:38px}
