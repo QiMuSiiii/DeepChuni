@@ -1,0 +1,120 @@
+{
+  "checkedAt": "2026-12-08T13:06:43.856Z",
+  "version": "v244",
+  "workerVersionId": "5553afbe-878a-4617-ab1a-bd991eb4fe05",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "version": "v244",
+      "avatarsCount": 3304,
+      "obtainCoverage": "3304/3304",
+      "penguinCount": 823,
+      "trophyGuideCount": 2309,
+      "checks": {
+        "/theme/character-10?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 81014
+        },
+        "/theme/character-10?v=244&mid=1": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 30214
+        },
+        "/theme/character-10?v=244&head=1": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 5940
+        },
+        "/theme/mate244-gacen-lily?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 115748
+        },
+        "/theme/sega-chunithm-mate-m_20?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 86896
+        },
+        "/theme/avatar-blue-whale-reference?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 123076
+        },
+        "/penguin-asset/tex/2100001?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 10964
+        },
+        "/penguin-asset/icon/2100001?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 2258
+        },
+        "/penguin-asset/base/hair?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 4772
+        }
+      }
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v244",
+      "avatarsCount": 3304,
+      "obtainCoverage": "3304/3304",
+      "penguinCount": 823,
+      "trophyGuideCount": 2309,
+      "checks": {
+        "/theme/character-10?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 81014
+        },
+        "/theme/character-10?v=244&mid=1": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 30214
+        },
+        "/theme/character-10?v=244&head=1": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 5940
+        },
+        "/theme/mate244-gacen-lily?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 115748
+        },
+        "/theme/sega-chunithm-mate-m_20?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 86896
+        },
+        "/theme/avatar-blue-whale-reference?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 123076
+        },
+        "/penguin-asset/tex/2100001?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 10964
+        },
+        "/penguin-asset/icon/2100001?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 2258
+        },
+        "/penguin-asset/base/hair?v=244": {
+          "status": 200,
+          "type": "image/webp",
+          "bytes": 4772
+        }
+      }
+    }
+  },
+  "r2Cleanup": {
+    "deletedOldAvatarKeys": 5379,
+    "keptNonExportedKeys": 20,
+    "uploadedV244Objects": 11494
+  }
+}

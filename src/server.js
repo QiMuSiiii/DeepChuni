@@ -2375,7 +2375,7 @@ self.addEventListener('fetch',e=>{
  if(url.origin!==self.location.origin)return;
  const p=url.pathname;
  if(p.startsWith('/api/')||p.startsWith('/admin')||p.startsWith('/qq-bot')||p.startsWith('/auth/'))return;
- const isStatic=p.startsWith('/_jackets/')||p.startsWith('/theme/')||p.startsWith('/asset/')||p==='/favicon-192.png'||p==='/favicon-512.png'||((p==='/app.js'||p==='/app.css'||p==='/theme-boot.js'||p.startsWith('/theme-css/')||p.startsWith('/chunks/'))&&url.searchParams.has('v'));
+ const isStatic=p.startsWith('/_jackets/')||p.startsWith('/theme/')||p.startsWith('/penguin-asset/')||p.startsWith('/asset/')||p==='/favicon-192.png'||p==='/favicon-512.png'||((p==='/app.js'||p==='/app.css'||p==='/theme-boot.js'||p.startsWith('/theme-css/')||p.startsWith('/chunks/'))&&url.searchParams.has('v'));
  if(!isStatic)return;
  e.respondWith(caches.open(CACHE).then(cache=>cache.match(req).then(hit=>{
   if(hit)return hit;
@@ -2640,8 +2640,16 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});
   if(method==='PUT'){
-   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','constantVersion','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength'],next={...(user.preferences||{})};
+   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','constantVersion','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength','penguinOutfit'],next={...(user.preferences||{})};
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
+   if(next.penguinOutfit&&typeof next.penguinOutfit==='object'&&!Array.isArray(next.penguinOutfit)){
+    const cleanOut={};
+    for(const sk of ['wear','head','face','skin','item','front','back']){
+     const v=Math.floor(Number(next.penguinOutfit[sk]));
+     if(Number.isFinite(v)&&v>0&&v<99999999)cleanOut[sk]=v;
+    }
+    next.penguinOutfit=cleanOut;
+   }else if(next.penguinOutfit===null){delete next.penguinOutfit;}
    if(Array.isArray(next.shortcuts))next.shortcuts=next.shortcuts.filter(x=>typeof x==='string').slice(0,5);
    const serialized=JSON.stringify(next);if(encoder.encode(serialized).byteLength>8192)throw new AppError('偏好配置过大',413);
    delete next.leaderboard;
@@ -3028,26 +3036,34 @@ self.addEventListener('fetch',e=>{
   const def=THEME_ASSETS[key]||THEME_ASSETS['avatar-blue-whale-reference'];
   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':path.endsWith('.ico')?'image/x-icon':def.type||'image/png','Cache-Control':'public,max-age=604800'}});
  }
+ if(path.startsWith('/penguin-asset/')){
+  const segs=path.slice(15).split('/');
+  if(segs.length===2&&typeof penguinAssetResponse244==='function'){
+   return await penguinAssetResponse244(request,segs[0],decodeURIComponent(segs[1]),ctx,security,env);
+  }
+  return new Response('Not found',{status:404});
+ }
  if(path.startsWith('/theme/')){
   let id=decodeURIComponent(path.slice(7));
   if(['uni-chibi','avatar-blue-whale','avatar-starlight'].includes(id))return new Response('Not found',{status:404});
   const themeAliases={'irodori-sd-02':'irodori-sd-04','irodori-sd-01':'irodori-sd-03'};
   if(themeAliases[id])id=themeAliases[id];
-  const a=THEME_ASSETS[id],download=u.searchParams.get('download')==='1',wantHead=u.searchParams.get('head')==='1'&&!download;
+  const a=THEME_ASSETS[id],download=u.searchParams.get('download')==='1',wantHead=u.searchParams.get('head')==='1'&&!download,wantMid=u.searchParams.get('mid')==='1'&&!download&&!wantHead;
+  const avMeta244=typeof avatarById!=='undefined'?avatarById.get(id):null;
   if(wantHead){
    const headImage=await avatarImageResponse(request,id,ctx,security,env,{head:true});
    if(headImage)return headImage;
   }
-  if(typeof avatarById!=='undefined'&&avatarById.get(id)?.fullBodyR2==='v216'){
-   const fullImage=await avatarImageResponse(request,id,ctx,security,env);
-   if(fullImage)return avatarDownloadResponse(fullImage,id,download);
+  if(avMeta244?.r2V244===1||avMeta244?.fullBodyR2==='v216'){
+   const r2Img=await avatarImageResponse(request,id,ctx,security,env,{mid:wantMid});
+   if(r2Img&&r2Img.ok)return avatarDownloadResponse(r2Img,id,download);
   }
   if(a){
    const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166',etag=`"th-${rev}-${id}"`;
    if(!download&&(request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'public,max-age=604800'}});
    return avatarDownloadResponse(new Response(Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0)),{headers:{...security,'ETag':etag,'Content-Type':a.type,'Cache-Control':'public,max-age=604800'}}),id,download);
   }
-  const image=await avatarImageResponse(request,id,ctx,security,env);
+  const image=await avatarImageResponse(request,id,ctx,security,env,{mid:wantMid});
   if(image)return avatarDownloadResponse(image,id,download);
   const def=THEME_ASSETS['mascot-4600']||THEME_ASSETS['mascot-0'];
   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':def.type,'Cache-Control':'public,max-age=86400'}});
@@ -3063,8 +3079,8 @@ self.addEventListener('fetch',e=>{
   }
   const a=ASSETS[assetName];
   if(a){
-   const isRevAsset=assetName.startsWith('chunithm-stor')||assetName==='sdvxin-charts151'||assetName==='chartle-slices151'||assetName==='chartle-crops151'||assetName==='trophy-guide158'||assetName.startsWith('song-intel');
-   const wantRev=typeof BUILD_INFO!=='undefined'?(assetName==='sdvxin-charts151'?BUILD_INFO.sdvxinRevision:assetName==='chartle-slices151'?BUILD_INFO.chartleRevision:assetName==='chartle-crops151'?BUILD_INFO.chartleCropsRevision:assetName==='trophy-guide158'?BUILD_INFO.trophyGuideRevision:assetName.startsWith('song-intel')?BUILD_INFO.songIntelRevision:(BUILD_INFO.storyRevision||BUILD_INFO.appRevision)):'';
+   const isRevAsset=assetName.startsWith('chunithm-stor')||assetName==='sdvxin-charts151'||assetName==='chartle-slices151'||assetName==='chartle-crops151'||assetName==='trophy-guide158'||assetName==='penguin-wardrobe244'||assetName.startsWith('song-intel');
+   const wantRev=typeof BUILD_INFO!=='undefined'?(assetName==='sdvxin-charts151'?BUILD_INFO.sdvxinRevision:assetName==='chartle-slices151'?BUILD_INFO.chartleRevision:assetName==='chartle-crops151'?BUILD_INFO.chartleCropsRevision:assetName==='trophy-guide158'?BUILD_INFO.trophyGuideRevision:assetName==='penguin-wardrobe244'?BUILD_INFO.penguinWardrobeRevision:assetName.startsWith('song-intel')?BUILD_INFO.songIntelRevision:(BUILD_INFO.storyRevision||BUILD_INFO.appRevision)):'';
    const reqV=u.searchParams.get('v')||'';
    const cacheCtl=isRevAsset?(wantRev&&reqV===wantRev?'public, max-age=31536000, immutable':'no-store, no-cache, must-revalidate'):'public,max-age=604800';
    const etag=wantRev?`"${wantRev}-${assetName}"`:`"as-${assetName}"`;

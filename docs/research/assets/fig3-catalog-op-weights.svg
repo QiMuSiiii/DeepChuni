@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 470" width="1080" height="470" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <linearGradient id="bgHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    
+  </defs>
+  <rect x="0.5" y="0.5" width="1079" height="469" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <path d="M1 14.5 C1 6.8 6.8 1 14.5 1 H1065.5 C1073.2 1 1079 6.8 1079 14.5 V66 H1 Z" fill="url(#bgHeader)"/>
+  <line x1="1" y1="66" x2="1079" y2="66" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="24" y="16" width="64" height="20" rx="5" fill="#1e293b"/>
+  <text x="56" y="30" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">FIG 03</text>
+  <text x="98" y="31" fill="#0f172a" font-size="17" font-weight="800">国服 2027 全曲库理论 OP 权重分布（1,414 曲 · 117,483.00 OP）</text>
+  <text x="24" y="53" fill="#475569" font-size="12">每首曲目按最高可用常规难度锚定理论上限 M_i = (c_max + 3) × 5（日服 MATE 为 1,711 曲 / 142,570.50 OP，权重结构同构）</text>
+  
+    <rect x="506.4" y="80" width="341.1" height="336" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-dasharray="4,3"/>
+    <rect x="512.4" y="88" width="329.1" height="28" rx="6" fill="#1d4ed8"/>
+    <text x="676.9" y="106" text-anchor="middle" fill="#ffffff" font-size="11.2" font-weight="800">★ 黄金主战场：LV 13～14+ 共 859 曲，占全曲 OP 62.05%</text>
+
+    
+      <line x1="66" y1="374.0" x2="1026" y2="374.0" stroke="#e2e8f0" stroke-dasharray=""/>
+      <text x="56" y="378.0" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">0%</text>
+    
+      <line x1="66" y1="317.6" x2="1026" y2="317.6" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="56" y="321.6" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">5%</text>
+    
+      <line x1="66" y1="261.3" x2="1026" y2="261.3" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="56" y="265.3" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">10%</text>
+    
+      <line x1="66" y1="204.9" x2="1026" y2="204.9" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="56" y="208.9" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">15%</text>
+    
+      <line x1="66" y1="148.5" x2="1026" y2="148.5" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="56" y="152.5" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">20%</text>
+    
+    
+      <rect x="83.6" y="366.8" width="52" height="7.2" rx="6" fill="#94a3b8"/>
+      <text x="109.6" y="359.8" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">0.64%</text>
+      <text x="109.6" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV ≤10+</text>
+      <text x="109.6" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">11 曲</text>
+    
+      <rect x="170.9" y="355.5" width="52" height="18.5" rx="6" fill="#94a3b8"/>
+      <text x="196.9" y="348.5" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">1.64%</text>
+      <text x="196.9" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 11</text>
+      <text x="196.9" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">27 曲</text>
+    
+      <rect x="258.2" y="309.7" width="52" height="64.3" rx="6" fill="#94a3b8"/>
+      <text x="284.2" y="302.7" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">5.70%</text>
+      <text x="284.2" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 11+</text>
+      <text x="284.2" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">91 曲</text>
+    
+      <rect x="345.5" y="301.1" width="52" height="72.9" rx="6" fill="#94a3b8"/>
+      <text x="371.5" y="294.1" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">6.47%</text>
+      <text x="371.5" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 12</text>
+      <text x="371.5" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">100 曲</text>
+    
+      <rect x="432.7" y="248.9" width="52" height="125.1" rx="6" fill="#94a3b8"/>
+      <text x="458.7" y="241.9" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">11.10%</text>
+      <text x="458.7" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 12+</text>
+      <text x="458.7" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">166 曲</text>
+    
+      <rect x="520.0" y="242.0" width="52" height="132.0" rx="6" fill="#3b82f6"/>
+      <text x="546.0" y="235.0" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">11.71%</text>
+      <text x="546.0" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 13</text>
+      <text x="546.0" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">170 曲</text>
+    
+      <rect x="607.3" y="187.2" width="52" height="186.8" rx="6" fill="#3b82f6"/>
+      <text x="633.3" y="180.2" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">16.57%</text>
+      <text x="633.3" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 13+</text>
+      <text x="633.3" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">233 曲</text>
+    
+      <rect x="694.5" y="148.9" width="52" height="225.1" rx="6" fill="#1d4ed8"/>
+      <text x="720.5" y="141.9" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">19.97%</text>
+      <text x="720.5" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 14</text>
+      <text x="720.5" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">273 曲</text>
+    
+      <rect x="781.8" y="218.4" width="52" height="155.6" rx="6" fill="#3b82f6"/>
+      <text x="807.8" y="211.4" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">13.80%</text>
+      <text x="807.8" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 14+</text>
+      <text x="807.8" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">183 曲</text>
+    
+      <rect x="869.1" y="255.7" width="52" height="118.3" rx="6" fill="#f59e0b"/>
+      <text x="895.1" y="248.7" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">10.49%</text>
+      <text x="895.1" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 15</text>
+      <text x="895.1" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">136 曲</text>
+    
+      <rect x="956.4" y="352.6" width="52" height="21.4" rx="6" fill="#f59e0b"/>
+      <text x="982.4" y="345.6" text-anchor="middle" fill="#0f172a" font-size="11.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">1.90%</text>
+      <text x="982.4" y="394" text-anchor="middle" fill="#0f172a" font-size="12.5" font-weight="800">LV 15+</text>
+      <text x="982.4" y="410" text-anchor="middle" fill="#64748b" font-size="10.5">24 曲</text>
+    
+
+    <!-- Callout on LV 15+ tiny weight (positioned cleanly over LV 15/15+ without touching LV 14+ 13.80%) -->
+    <rect x="854" y="88" width="202" height="84" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+    <text x="864" y="106" fill="#92400e" font-size="11" font-weight="800">高难减压：LV 15+ 仅占 1.90%</text>
+    <text x="864" y="123" fill="#78350f" font-size="10.2">全游仅 24 首，整级掉 5% OP</text>
+    <text x="864" y="138" fill="#78350f" font-size="10.2">对总 OP% 影响也仅 0.095%，</text>
+    <text x="864" y="154" fill="#b45309" font-size="10.2" font-weight="700">且 16/24 首可红谱 EXP 倒挂止损</text>
+
+    <rect x="24" y="424" width="1032" height="30" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="38" y="443" fill="#334155" font-size="11.5" font-weight="600">结构洞察：LV ≤12+ 下位区共 395 曲 (25.55%) 负责“低成本保底全 AJ”；LV 13~14+ 核心区 859 曲 (62.05%) 决定底板成败；LV 15~15+ 上位区 160 曲 (12.39%) 只需达标止损。</text>
+  
+</svg>

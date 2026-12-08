@@ -99,6 +99,8 @@ function applyR2Dataset223(state,id,data,rev){
    setR2RuntimeJson223(state,'chartle-crops151',data,rev);return true;
   case 'trophy-guide158':
    setR2RuntimeJson223(state,'trophy-guide158',data,rev);return true;
+  case 'penguin-wardrobe244':
+   setR2RuntimeJson223(state,'penguin-wardrobe244',data,rev);return true;
   default:
    return false;
  }

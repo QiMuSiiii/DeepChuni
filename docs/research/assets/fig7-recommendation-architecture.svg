@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 490" width="1080" height="490" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <linearGradient id="bgHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    
+  </defs>
+  <rect x="0.5" y="0.5" width="1079" height="489" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <path d="M1 14.5 C1 6.8 6.8 1 14.5 1 H1065.5 C1073.2 1 1079 6.8 1079 14.5 V66 H1 Z" fill="url(#bgHeader)"/>
+  <line x1="1" y1="66" x2="1079" y2="66" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="24" y="16" width="64" height="20" rx="5" fill="#1e293b"/>
+  <text x="56" y="30" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">FIG 07</text>
+  <text x="98" y="31" fill="#0f172a" font-size="17" font-weight="800">四步科学推荐引擎架构、微观动作性价比（ROI）与实测拟合精度</text>
+  <text x="24" y="53" fill="#475569" font-size="12">把抽象的“总 OP 缺口”严格拆解为“加总精确恒等的各等级配额 + 自洽 FC/AJ/AJC 目标数 + 结合达成率与个人差 IQR 的具体歌单”</text>
+  
+      <g transform="translate(24, 82)">
+        <rect x="0" y="0" width="246" height="154" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+        <rect x="12" y="12" width="64" height="19" rx="4" fill="#0284c7"/>
+        <text x="44" y="25" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">STEP 01</text>
+        <text x="84" y="26" fill="#0f172a" font-size="13" font-weight="800">主谱锚定分区恒等</text>
+        <rect x="12" y="40" width="222" height="24" rx="5" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="123" y="56" text-anchor="middle" fill="#0284c7" font-size="10.8" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">M_i = (c_max + 3)×5</text>
+        <text x="14" y="84" fill="#334155" font-size="11">• 每曲固定归入最高常规难度</text>
+        <text x="14" y="102" fill="#334155" font-size="11">• 实得 x_i 取全难度 max (含倒挂)</text>
+        <rect x="12" y="116" width="222" height="26" rx="5" fill="#f1f5f9"/>
+        <text x="123" y="133" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800">✓ 消除分母漂移：ΣM_g ≡ M_total</text>
+      </g>
+    <text x="278" y="164" text-anchor="middle" fill="#64748b" font-size="16" font-weight="900">→</text>
+      <g transform="translate(286, 82)">
+        <rect x="0" y="0" width="246" height="154" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+        <rect x="12" y="12" width="64" height="19" rx="4" fill="#0d9488"/>
+        <text x="44" y="25" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">STEP 02</text>
+        <text x="84" y="26" fill="#0f172a" font-size="13" font-weight="800">跨服实证先验 + 流派 β</text>
+        <rect x="12" y="40" width="222" height="24" rx="5" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="123" y="56" text-anchor="middle" fill="#0d9488" font-size="10.8" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">d0_g = d_lo^(1-t)·d_hi^t·e^(-βγz)</text>
+        <text x="14" y="84" fill="#334155" font-size="11">• 60Hz 国服 / 120Hz 日国际分离</text>
+        <text x="14" y="102" fill="#334155" font-size="11">• 相邻底板对数失分率平滑插值</text>
+        <rect x="12" y="116" width="222" height="26" rx="5" fill="#f1f5f9"/>
+        <text x="123" y="133" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800">✓ 支持下位精度 / 均衡 / 上位地力</text>
+      </g>
+    <text x="540" y="164" text-anchor="middle" fill="#64748b" font-size="16" font-weight="900">→</text>
+      <g transform="translate(548, 82)">
+        <rect x="0" y="0" width="246" height="154" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+        <rect x="12" y="12" width="64" height="19" rx="4" fill="#2563eb"/>
+        <text x="44" y="25" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">STEP 03</text>
+        <text x="84" y="26" fill="#0f172a" font-size="13" font-weight="800">硬门槛 + 二分单调注水</text>
+        <rect x="12" y="40" width="222" height="24" rx="5" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="123" y="56" text-anchor="middle" fill="#2563eb" font-size="10.8" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">Σ min(M_g, max(X_flr, ...)) = T</text>
+        <text x="14" y="84" fill="#334155" font-size="11">• 先锁定底板全紫黑最低评级下界</text>
+        <text x="14" y="102" fill="#334155" font-size="11">• 64 步二分求全局缩放因子 τ</text>
+        <rect x="12" y="116" width="222" height="26" rx="5" fill="#f1f5f9"/>
+        <text x="123" y="133" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800">✓ 加总误差 &lt; 10⁻⁹ OP · 绝不倒退</text>
+      </g>
+    <text x="802" y="164" text-anchor="middle" fill="#64748b" font-size="16" font-weight="900">→</text>
+      <g transform="translate(810, 82)">
+        <rect x="0" y="0" width="246" height="154" rx="10" fill="#ffffff" stroke="#7e22ce" stroke-width="1.5"/>
+        <rect x="12" y="12" width="64" height="19" rx="4" fill="#7e22ce"/>
+        <text x="44" y="25" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">STEP 04</text>
+        <text x="84" y="26" fill="#0f172a" font-size="13" font-weight="800">逐谱阶梯 ROI 贪心构造</text>
+        <rect x="12" y="40" width="222" height="24" rx="5" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="123" y="56" text-anchor="middle" fill="#7e22ce" font-size="10.8" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">ROI = (Δop/Cost)·P_emp·φ_iqr</text>
+        <text x="14" y="84" fill="#334155" font-size="11">• 融合群体达成率与个人差 IQR</text>
+        <text x="14" y="102" fill="#334155" font-size="11">• 逐首挑选最高性价比动作填满缺口</text>
+        <rect x="12" y="116" width="222" height="26" rx="5" fill="#f1f5f9"/>
+        <text x="123" y="133" text-anchor="middle" fill="#0f172a" font-size="10.5" font-weight="800">✓ 自洽输出 FC/AJ/AJC 数 + 歌单</text>
+      </g>
+    
+    <rect x="24" y="252" width="606" height="222" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="40" y="276" fill="#0f172a" font-size="13.5" font-weight="800">微观选曲动作的单位精力性价比（ROI 优先级排序，彻底替代停更人工表）</text>
+    
+      <rect x="40" y="294" width="26" height="19" rx="4" fill="#be123c"/>
+      <text x="53" y="307.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">P1</text>
+      <text x="74" y="308" fill="#0f172a" font-size="11.2" font-weight="700">未玩谱开荒清零 (0 → S~SSS)</text>
+      <rect x="292" y="296" width="228" height="15" rx="4" fill="#be123c" fill-opacity="0.86"/>
+      <text x="526" y="307.5" fill="#334155" font-size="10.2" font-weight="800">+70~90 OP/曲</text>
+    
+      <rect x="40" y="322" width="26" height="19" rx="4" fill="#d97706"/>
+      <text x="53" y="335.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">P2</text>
+      <text x="74" y="336" fill="#0f172a" font-size="11.2" font-weight="700">13~14+ 寸止跨档 (1004k→1008k)</text>
+      <rect x="292" y="324" width="196" height="15" rx="4" fill="#d97706" fill-opacity="0.86"/>
+      <text x="494" y="335.5" fill="#334155" font-size="10.2" font-weight="800">斜率跃升 7.5×</text>
+    
+      <rect x="40" y="350" width="26" height="19" rx="4" fill="#0284c7"/>
+      <text x="53" y="363.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">P3</text>
+      <text x="74" y="364" fill="#0f172a" font-size="11.2" font-weight="700">高点灯率熟谱补 FC / AJ 灯</text>
+      <rect x="292" y="352" width="168" height="15" rx="4" fill="#0284c7" fill-opacity="0.86"/>
+      <text x="466" y="363.5" fill="#334155" font-size="10.2" font-weight="800">+0.50 / +1.00 OP</text>
+    
+      <rect x="40" y="378" width="26" height="19" rx="4" fill="#0d9488"/>
+      <text x="53" y="391.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">P4</text>
+      <text x="74" y="392" fill="#0f172a" font-size="11.2" font-weight="700">15/15+ 苦手曲刷红谱 EXP AJ 倒挂</text>
+      <rect x="292" y="380" width="142" height="15" rx="4" fill="#0d9488" fill-opacity="0.86"/>
+      <text x="440" y="391.5" fill="#334155" font-size="10.2" font-weight="800">+1.0~4.5 OP/曲</text>
+    
+      <rect x="40" y="406" width="26" height="19" rx="4" fill="#6366f1"/>
+      <text x="53" y="419.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">P5</text>
+      <text x="74" y="420" fill="#0f172a" font-size="11.2" font-weight="700">14~15 已鸟谱面推 1008.5k~1009.5k</text>
+      <rect x="292" y="408" width="114" height="15" rx="4" fill="#6366f1" fill-opacity="0.86"/>
+      <text x="412" y="419.5" fill="#334155" font-size="10.2" font-weight="800">+1.50 OP/千分</text>
+    
+      <rect x="40" y="434" width="26" height="19" rx="4" fill="#9333ea"/>
+      <text x="53" y="447.5" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">P6</text>
+      <text x="74" y="448" fill="#0f172a" font-size="11.2" font-weight="700">11~13 熟谱冲刺 AJC 理论值收尾</text>
+      <rect x="292" y="436" width="80" height="15" rx="4" fill="#9333ea" fill-opacity="0.86"/>
+      <text x="378" y="447.5" fill="#334155" font-size="10.2" font-weight="800">+0.25~0.40 OP</text>
+    
+  
+    <rect x="646" y="252" width="410" height="222" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="664" y="276" fill="#0f172a" font-size="13.5" font-weight="800">样本外仿真精度检验（银底 → 冲金底 97.50%）</text>
+    <text x="664" y="294" fill="#64748b" font-size="10.8">将模型无监督输出的分区配额与跨服刚过线金底真实中位数对比：</text>
+
+    <!-- LV 15 comparison -->
+    <text x="664" y="322" fill="#0f172a" font-size="11.8" font-weight="800">LV 15 推荐配额 vs 真实过线中位数</text>
+    <text x="1038" y="322" text-anchor="end" fill="#059669" font-size="11" font-weight="800">误差仅 +0.10%！</text>
+    <rect x="664" y="330" width="280" height="14" rx="3" fill="#2563eb"/><text x="952" y="341" fill="#1e40af" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">模型 94.18%</text>
+    <rect x="664" y="348" width="279" height="14" rx="3" fill="#10b981"/><text x="952" y="359" fill="#065f46" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">实测 94.08%</text>
+
+    <!-- LV 15+ comparison -->
+    <text x="664" y="388" fill="#0f172a" font-size="11.8" font-weight="800">LV 15+ 推荐配额 vs 真实过线中位数</text>
+    <text x="1038" y="388" text-anchor="end" fill="#059669" font-size="11" font-weight="800">误差仅 -0.05%！</text>
+    <rect x="664" y="396" width="258" height="14" rx="3" fill="#2563eb"/><text x="930" y="407" fill="#1e40af" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">模型 90.49%</text>
+    <rect x="664" y="414" width="259" height="14" rx="3" fill="#10b981"/><text x="930" y="425" fill="#065f46" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">实测 90.54%</text>
+
+    <rect x="664" y="438" width="374" height="26" rx="5" fill="#ecfdf5" stroke="#a7f3d0"/>
+    <text x="851" y="455" text-anchor="middle" fill="#065f46" font-size="11" font-weight="800">✓ 全部分区加总恒等于 97.5000% / 99.0000% / 99.5000%</text>
+  
+</svg>

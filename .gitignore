@@ -47,6 +47,7 @@ backups/
 releases/
 outputs/
 exports/
+exported/
 upload/
 generated_images/
 data/

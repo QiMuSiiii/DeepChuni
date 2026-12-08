@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 500" width="1080" height="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <linearGradient id="bgHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    
+  </defs>
+  <rect x="0.5" y="0.5" width="1079" height="499" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <path d="M1 14.5 C1 6.8 6.8 1 14.5 1 H1065.5 C1073.2 1 1079 6.8 1079 14.5 V66 H1 Z" fill="url(#bgHeader)"/>
+  <line x1="1" y1="66" x2="1079" y2="66" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="24" y="16" width="64" height="20" rx="5" fill="#1e293b"/>
+  <text x="56" y="30" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">FIG 09</text>
+  <text x="98" y="31" fill="#0f172a" font-size="17" font-weight="800">七大乐曲种类 OP 粮仓分布 &amp; 全站「Rating 前100 vs OP 前100」正交分化实证</text>
+  <text x="24" y="53" fill="#475569" font-size="12">左图揭示如何按曲风先易后难锁死 41% 基础盘；右图基于 DeepChuni 869 名真实上榜玩家揭示“地力上限 vs 底板完成度”的真实关系</text>
+  
+    <rect x="24" y="80" width="560" height="404" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="40" y="103" fill="#0f172a" font-size="13.8" font-weight="800">① 七大乐曲种类 OP 权重与魔王曲浓度（四大粮仓 vs 两大高难区）</text>
+    <text x="40" y="120" fill="#64748b" font-size="10.8">nico + 东方 + 彩绿 + 流行 合占 41.24% 总 OP 却 0 首 15+；原创一家独占 23/24 首 15+！</text>
+    
+      <text x="40" y="151" fill="#0f172a" font-size="11.5" font-weight="800">原创 ORIGINAL</text>
+      <text x="40" y="166" fill="#64748b" font-size="10">400 曲 · 均定数 14.01</text>
+      <rect x="188" y="143" width="190" height="18" rx="4" fill="#f1f5f9"/>
+      <rect x="188" y="143" width="167.4" height="18" rx="4" fill="#be123c"/>
+      <text x="361.4" y="156" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">28.96%</text>
+      <text x="568" y="151" text-anchor="end" fill="#be123c" font-size="10.5" font-weight="800">最大权重 &amp; 魔王集中营</text>
+      <text x="568" y="166" text-anchor="end" fill="#475569" font-size="10">50首15 · 23首15+</text>
+    
+      <text x="40" y="195" fill="#0f172a" font-size="11.5" font-weight="800">niconico</text>
+      <text x="40" y="210" fill="#64748b" font-size="10">276 曲 · 均定数 13.03</text>
+      <rect x="188" y="187" width="190" height="18" rx="4" fill="#f1f5f9"/>
+      <rect x="188" y="187" width="108.9" height="18" rx="4" fill="#0284c7"/>
+      <text x="302.9" y="200" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">18.83%</text>
+      <text x="568" y="195" text-anchor="end" fill="#0284c7" font-size="10.5" font-weight="800">第一大 AJ 提款粮仓</text>
+      <text x="568" y="210" text-anchor="end" fill="#475569" font-size="10">仅4首15 · 0首15+</text>
+    
+      <text x="40" y="239" fill="#0f172a" font-size="11.5" font-weight="800">其他游戏 VARIETY</text>
+      <text x="40" y="254" fill="#64748b" font-size="10">234 曲 · 均定数 14.19</text>
+      <rect x="188" y="231" width="190" height="18" rx="4" fill="#f1f5f9"/>
+      <rect x="188" y="231" width="99.0" height="18" rx="4" fill="#d97706"/>
+      <text x="293.0" y="244" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">17.12%</text>
+      <text x="568" y="239" text-anchor="end" fill="#d97706" font-size="10.5" font-weight="800">联动高难次主战场</text>
+      <text x="568" y="254" text-anchor="end" fill="#475569" font-size="10">43首15 · 1首15+</text>
+    
+      <text x="40" y="283" fill="#0f172a" font-size="11.5" font-weight="800">音击舞萌 GEKIMAI</text>
+      <text x="40" y="298" fill="#64748b" font-size="10">177 曲 · 均定数 13.83</text>
+      <rect x="188" y="275" width="190" height="18" rx="4" fill="#f1f5f9"/>
+      <rect x="188" y="275" width="73.3" height="18" rx="4" fill="#6366f1"/>
+      <text x="267.3" y="288" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">12.68%</text>
+      <text x="568" y="283" text-anchor="end" fill="#6366f1" font-size="10.5" font-weight="800">中高定数均衡区</text>
+      <text x="568" y="298" text-anchor="end" fill="#475569" font-size="10">29首15 · 0首15+</text>
+    
+      <text x="40" y="327" fill="#0f172a" font-size="11.5" font-weight="800">东方Project</text>
+      <text x="40" y="342" fill="#64748b" font-size="10">145 曲 · 均定数 13.19</text>
+      <rect x="188" y="319" width="190" height="18" rx="4" fill="#f1f5f9"/>
+      <rect x="188" y="319" width="57.8" height="18" rx="4" fill="#0d9488"/>
+      <text x="251.8" y="332" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">9.99%</text>
+      <text x="568" y="327" text-anchor="end" fill="#0d9488" font-size="10.5" font-weight="800">第二大 AJ 提款粮仓</text>
+      <text x="568" y="342" text-anchor="end" fill="#475569" font-size="10">仅7首15 · 0首15+</text>
+    
+      <text x="40" y="371" fill="#0f172a" font-size="11.5" font-weight="800">彩绿 IRODORI</text>
+      <text x="40" y="386" fill="#64748b" font-size="10">102 曲 · 均定数 13.08</text>
+      <rect x="188" y="363" width="190" height="18" rx="4" fill="#f1f5f9"/>
+      <rect x="188" y="363" width="40.4" height="18" rx="4" fill="#10b981"/>
+      <text x="234.4" y="376" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">6.98%</text>
+      <text x="568" y="371" text-anchor="end" fill="#10b981" font-size="10.5" font-weight="800">零 15 级纯福利粮仓</text>
+      <text x="568" y="386" text-anchor="end" fill="#475569" font-size="10">0首15 · 0首15+!</text>
+    
+      <text x="40" y="415" fill="#0f172a" font-size="11.5" font-weight="800">流行 &amp; 动漫 POPS</text>
+      <text x="40" y="430" fill="#64748b" font-size="10">80 曲 · 均定数 12.98</text>
+      <rect x="188" y="407" width="190" height="18" rx="4" fill="#f1f5f9"/>
+      <rect x="188" y="407" width="31.5" height="18" rx="4" fill="#059669"/>
+      <text x="225.4" y="420" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">5.44%</text>
+      <text x="568" y="415" text-anchor="end" fill="#059669" font-size="10.5" font-weight="800">最低均定数入门粮仓</text>
+      <text x="568" y="430" text-anchor="end" fill="#475569" font-size="10">仅3首15 · 0首15+</text>
+    
+    <rect x="40" y="446" width="528" height="26" rx="6" fill="#ecfdf5"/>
+    <text x="50" y="463" fill="#065f46" font-size="10.8" font-weight="700">清谱策略：优先把「彩绿 / 流行 / nico / 东方」四大粮仓推至 99%+ OP，可零痛苦锁死四成总进度！</text>
+  
+    <rect x="600" y="80" width="456" height="404" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="618" y="103" fill="#0f172a" font-size="13.8" font-weight="800">② Rating 榜 vs OP 榜「正交分化」实证（N=869）</text>
+    <text x="618" y="120" fill="#64748b" font-size="10.8">DeepChuni 生产榜单交叉比对：上限地力 (B50) 与全曲底板是两条独立赛道</text>
+
+    
+      <text x="618" y="150" fill="#0f172a" font-size="12.5" font-weight="800">全站 Rating 前 100 名 (RT 17.21 ～ 17.37)</text>
+      <text x="618" y="165" fill="#64748b" font-size="10.5">70% 顶尖地力高手无任何底板（含多位 RT 17.37 满级玩家）</text>
+      <rect x="618.0" y="172" width="40.5" height="30" rx="4" fill="#9333ea"/><text x="639.0" y="191" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="800">虹 10%</text><rect x="660.0" y="172" width="36.3" height="30" rx="4" fill="#0d9488"/><text x="678.9" y="191" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="800">铂 9%</text><rect x="697.8" y="172" width="36.3" height="30" rx="4" fill="#d97706"/><text x="716.7" y="191" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="800">金 9%</text><rect x="735.6" y="172" width="6.9" height="30" rx="4" fill="#0284c7"/><rect x="744.0" y="172" width="292.5" height="30" rx="4" fill="#94a3b8"/><text x="891.0" y="191" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="800">无底板 70%</text>
+    
+    
+      <text x="618" y="240" fill="#0f172a" font-size="12.5" font-weight="800">全站 OVER POWER 前 100 名 (OP 92.18% ～ 99.86%)</text>
+      <text x="618" y="255" fill="#64748b" font-size="10.5">94% 持有底板；75% 金底玩家 (27/36人) Rating 并不在全站前 100</text>
+      <rect x="618.0" y="262" width="40.5" height="30" rx="4" fill="#9333ea"/><text x="639.0" y="281" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="800">虹 10%</text><rect x="660.0" y="262" width="44.7" height="30" rx="4" fill="#0d9488"/><text x="683.1" y="281" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="800">铂 11%</text><rect x="706.2" y="262" width="149.7" height="30" rx="4" fill="#d97706"/><text x="781.8" y="281" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="800">金 36%</text><rect x="857.4" y="262" width="153.9" height="30" rx="4" fill="#0284c7"/><text x="935.1" y="281" text-anchor="middle" fill="#ffffff" font-size="10.8" font-weight="800">银 37%</text><rect x="1012.8" y="262" width="23.7" height="30" rx="4" fill="#94a3b8"/>
+    
+
+    <rect x="618" y="314" width="420" height="154" rx="8" fill="#fff7ed" stroke="#fed7aa"/>
+    <text x="632" y="335" fill="#9a3412" font-size="12" font-weight="800">三大真实榜单反直觉发现：</text>
+    <text x="632" y="356" fill="#7c2d12" font-size="11">1. 偏科刚上限极普遍：RT Top 100 中 70 人因留有未玩曲无底板。</text>
+    <text x="632" y="376" fill="#7c2d12" font-size="11">2. 金/银底无需顶尖 RT：国服实测最低 RT 16.37 拿银底、17.02 拿金底、</text>
+    <text x="632" y="394" fill="#7c2d12" font-size="11">   17.17 拿白金底（全能广度可大幅弥补 B50 爆发上限）。</text>
+    <text x="632" y="414" fill="#7c2d12" font-size="11">3. 木桶一票否决极端案例：全站 OP 第 22 名已达 98.99% (116,305 OP)，</text>
+    <text x="632" y="432" fill="#be123c" font-size="11" font-weight="800">   仅因个别已解禁紫/黑谱未过 S，连银底都未亮，仍显示「无底板」！</text>
+    <text x="632" y="454" fill="#9a3412" font-size="10.2" font-weight="700">→ 排行榜必须按「总 OP 绝对值」而非「底板颜色」衡量真实清谱总量。</text>
+  
+</svg>

@@ -32,21 +32,32 @@ function avatarHeadUrls138(id,item){
 }
 async function avatarImageResponse(request,id,ctx,security,env={},opts={}){
  const head=Boolean(opts?.head);
+ const mid=Boolean(!head&&opts?.mid);
  const item=avatarById.get(id);
- const isHddFull216=Boolean(item?.fullBodyR2==='v216');
- const isWikiFull212=Boolean(!isHddFull216&&item?.image&&item.image.includes('static.wikitide.net'));
- const isLxnsOnly212=Boolean(!isHddFull216&&item?.kind==='game'&&item?.image&&item.image.includes('assets2.lxns.net/chunithm/character/'));
+ const isR2V244=Boolean(item?.r2V244===1);
+ const isHddFull216=Boolean(!isR2V244&&item?.fullBodyR2==='v216');
+ const isWikiFull212=Boolean(!isR2V244&&!isHddFull216&&item?.image&&item.image.includes('static.wikitide.net'));
+ const isLxnsOnly212=Boolean(!isR2V244&&!isHddFull216&&item?.kind==='game'&&item?.image&&item.image.includes('assets2.lxns.net/chunithm/character/'));
  const urls=head
   ?avatarHeadUrls138(id,item)
   :(item?.image?[item.image,...(item.kind==='sega'||isWikiFull212)&&item.gameId!=null?['https://assets2.lxns.net/chunithm/character/'+item.gameId+'.png']:[]]:[]);
- if(!urls.length)return null;
- const memKey=head?(id+'#head'):(isHddFull216?(id+'#full216'):isWikiFull212?(id+'#wiki212'):id);
- const r2Key=head?('public-assets/avatars-head-v2/'+id):(isHddFull216?('public-assets/avatars-full-v216/'+id):isWikiFull212?('public-assets/avatars-wiki-v212/'+id):('public-assets/avatars/'+id));
- const altR2Key210=isLxnsOnly212?(head?('public-assets/avatars/'+id):('public-assets/avatars-head-v2/'+id)):null;
- const framingHeader=head?{'X-Avatar-Framing':'headshot'}:{};
- const make=entry=>new Response(entry.bytes,{headers:{...security,...framingHeader,'Content-Type':entry.type,'Cache-Control':'public,max-age=86400'}});
+ if(!isR2V244&&!urls.length)return null;
+ const memKey=isR2V244
+  ?(id+(head?'#h244':mid?'#m244':'#f244'))
+  :(head?(id+'#head'):(isHddFull216?(id+'#full216'):isWikiFull212?(id+'#wiki212'):id));
+ const r2Key=isR2V244
+  ?(head?('public-assets/avatars-head-v244/'+id):mid?('public-assets/avatars-mid-v244/'+id):('public-assets/avatars-full-v244/'+id))
+  :(head?('public-assets/avatars-head-v2/'+id):(isHddFull216?('public-assets/avatars-full-v216/'+id):isWikiFull212?('public-assets/avatars-wiki-v212/'+id):('public-assets/avatars/'+id)));
+ const altR2Key210=isR2V244
+  ?(head?('public-assets/avatars-head-v2/'+id):('public-assets/avatars-full-v216/'+id))
+  :(isLxnsOnly212?(head?('public-assets/avatars/'+id):('public-assets/avatars-head-v2/'+id)):null);
+ const framingHeader=head?{'X-Avatar-Framing':'headshot'}:(mid?{'X-Avatar-Framing':'mid'}:{});
+ const cacheCtl=isR2V244?'public,max-age=604800,immutable':'public,max-age=86400';
+ const make=entry=>new Response(entry.bytes,{headers:{...security,...framingHeader,'Content-Type':entry.type,'Cache-Control':cacheCtl}});
  const cached=avatarImageCache.get(memKey);if(cached&&Date.now()-cached.time<86400000)return make(cached);
- const cache=globalThis.caches?.default,cacheKey=new Request(new URL('/theme/'+encodeURIComponent(id)+(head?'?avatar=138-head-v2':isHddFull216?'?avatar=216-full-v1':isWikiFull212?'?avatar=212-wiki-v2':'?avatar=49'),request.url));
+ const cache=globalThis.caches?.default;
+ const verTag=isR2V244?(head?'244-head':mid?'244-mid':'244-full'):(head?'138-head-v2':isHddFull216?'216-full-v1':isWikiFull212?'212-wiki-v2':'49');
+ const cacheKey=new Request(new URL('/theme/'+encodeURIComponent(id)+'?avatar='+verTag,request.url));
  if(cache){try{const hit=await cache.match(cacheKey);if(hit)return hit;}catch{}}
  if(env?.SOCIAL_IMAGES){
   try{
@@ -58,19 +69,18 @@ async function avatarImageResponse(request,id,ctx,security,env={},opts={}){
    }
   }catch{}
  }
+ if(!urls.length)return head?null:new Response('角色图片暂时不可用',{status:404,headers:{'Cache-Control':'no-store'}});
  if(!avatarImagePending.has(memKey)){
   if(avatarImagePending.size>=32)return head?null:new Response('图片繁忙，请重试',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'3'}});
   const task=(async()=>{
    for(const url of urls){
     try{const source=new URL(url);if(!['chunithm.sega.jp','assets2.lxns.net','static.wikitide.net'].includes(source.hostname)||source.protocol!=='https:')continue;
-     const response=await fetch(url,{headers:{'User-Agent':'DeepChuni/216 (+https://deepchuni.xyz)'},signal:AbortSignal.timeout(12000)});
+     const response=await fetch(url,{headers:{'User-Agent':'DeepChuni/244 (+https://deepchuni.xyz)'},signal:AbortSignal.timeout(12000)});
      if(!response.ok||Number(response.headers.get('Content-Length')||0)>3000000)continue;
      const bytes=await response.arrayBuffer();if(!bytes.byteLength||bytes.byteLength>3000000)continue;
-     // SEGA serves some genuine WebP art as binary/octet-stream. Verify bytes
-     // and send the real image MIME type; never turn an HTML error into an image.
      const type=avatarImageType(bytes);if(!type)continue;
      const entry={bytes,type,time:Date.now()};rememberAvatarImage(memKey,entry);
-     if(env?.SOCIAL_IMAGES&&ctx?.waitUntil&&(!isHddFull216||head)){
+     if(env?.SOCIAL_IMAGES&&ctx?.waitUntil&&(!isHddFull216||head)&&!isR2V244){
       ctx.waitUntil(env.SOCIAL_IMAGES.put(r2Key,bytes.slice(0),{httpMetadata:{contentType:type}}).catch(()=>{}));
       if(altR2Key210)ctx.waitUntil(env.SOCIAL_IMAGES.put(altR2Key210,bytes.slice(0),{httpMetadata:{contentType:type}}).catch(()=>{}));
      }
@@ -81,4 +91,24 @@ async function avatarImageResponse(request,id,ctx,security,env={},opts={}){
  }
  const entry=await avatarImagePending.get(memKey);if(!entry)return head?null:new Response('角色图片暂时不可用',{status:502,headers:{'Cache-Control':'no-store'}});
  const response=make(entry);if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(cacheKey,response.clone()).catch(()=>{}));return response;
+}
+async function penguinAssetResponse244(request,kind,assetId,ctx,security,env={}){
+ if(!['icon','tex','base'].includes(kind)||!/^[A-Za-z0-9_-]{1,48}$/.test(assetId))return new Response('Not found',{status:404});
+ const r2Key='public-assets/penguin-v244/'+kind+'/'+assetId;
+ const cache=globalThis.caches?.default;
+ const cacheKey=new Request(new URL('/penguin-asset/'+kind+'/'+assetId+'?v=244',request.url));
+ if(cache){try{const hit=await cache.match(cacheKey);if(hit)return hit;}catch{}}
+ if(env?.SOCIAL_IMAGES){
+  try{
+   const obj=await env.SOCIAL_IMAGES.get(r2Key);
+   if(obj){
+    const bytes=await obj.arrayBuffer();
+    const type=obj.httpMetadata?.contentType||avatarImageType(bytes)||'image/webp';
+    const res=new Response(bytes,{headers:{...security,'Content-Type':type,'Cache-Control':'public,max-age=31536000,immutable'}});
+    if(cache&&ctx?.waitUntil)ctx.waitUntil(cache.put(cacheKey,res.clone()).catch(()=>{}));
+    return res;
+   }
+  }catch{}
+ }
+ return new Response('企鹅装扮资源暂不可用',{status:404,headers:{'Cache-Control':'no-store'}});
 }

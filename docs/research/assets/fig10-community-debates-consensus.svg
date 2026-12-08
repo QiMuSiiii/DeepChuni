@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 508" width="1080" height="508" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <linearGradient id="bgHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    
+  </defs>
+  <rect x="0.5" y="0.5" width="1079" height="507" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <path d="M1 14.5 C1 6.8 6.8 1 14.5 1 H1065.5 C1073.2 1 1079 6.8 1079 14.5 V66 H1 Z" fill="url(#bgHeader)"/>
+  <line x1="1" y1="66" x2="1079" y2="66" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="24" y="16" width="64" height="20" rx="5" fill="#1e293b"/>
+  <text x="56" y="30" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">FIG 10</text>
+  <text x="98" y="31" fill="#0f172a" font-size="17" font-weight="800">跨服五大社区关于「底板」的 6 大核心争议、流派观点与实证裁决图谱</text>
+  <text x="24" y="53" fill="#475569" font-size="12">综合国服群聊、日本 Hatena/note、韩国 DCInside/Arca、台湾巴哈姆特与英语圈 17 人底板深度问卷的主流分歧与数据结论</text>
+  
+      <g transform="translate(24, 82)">
+        <rect x="0" y="0" width="508" height="126" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="0" y="0" width="6" height="126" rx="3" fill="#2563eb"/>
+        <text x="18" y="23" fill="#0f172a" font-size="13" font-weight="800">争议 ① 开刷时机：先刚地力还是早刷底板？</text>
+        <text x="18" y="45" fill="#334155" font-size="11">▲ 晚刷派：RT 17.30 回头降维碾压金底仅需 1/3 币数</text>
+        <text x="18" y="65" fill="#475569" font-size="11">▼ 早刷派：只打 B50 易养成糊谱癖，清 AJ 能练准度与稳度</text>
+        <rect x="16" y="79" width="478" height="34" rx="6" fill="#f8fafc" stroke="#2563eb" stroke-opacity="0.4"/>
+        <text x="26" y="100" fill="#2563eb" font-size="11.2" font-weight="800">★ 科学裁决：实证甜点：银 16.4+ · 金 17.05 · 白金 17.22 · 虹 17.32+</text>
+      </g>
+    
+      <g transform="translate(548, 82)">
+        <rect x="0" y="0" width="508" height="126" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="0" y="0" width="6" height="126" rx="3" fill="#7e22ce"/>
+        <text x="18" y="23" fill="#0f172a" font-size="13" font-weight="800">争议 ② MATE 底板评级降 1 档：良心减负还是贬值？</text>
+        <text x="18" y="45" fill="#334155" font-size="11">▲ 支持派：消除 15.7/16 地雷一票否决，回归全曲综合完成度</text>
+        <text x="18" y="65" fill="#475569" font-size="11">▼ 硬核派：国服/旧规全紫黑 SSS 的零死角制霸感才是虹底灵魂</text>
+        <rect x="16" y="79" width="478" height="34" rx="6" fill="#f8fafc" stroke="#7e22ce" stroke-opacity="0.4"/>
+        <text x="26" y="100" fill="#7e22ce" font-size="11.2" font-weight="800">★ 科学裁决：社区形成「系统虹底 (全SS)」与「全鸟真·虹底」双轨荣誉共识</text>
+      </g>
+    
+      <g transform="translate(24, 220)">
+        <rect x="0" y="0" width="508" height="126" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="0" y="0" width="6" height="126" rx="3" fill="#d97706"/>
+        <text x="18" y="23" fill="#0f172a" font-size="13" font-weight="800">争议 ③ 锁隐藏曲 / 不解封黑谱卡底板算不算数？</text>
+        <text x="18" y="45" fill="#334155" font-size="11">▲ 规则派：未解禁谱不入分母与评级检验，控图保牌完全合规</text>
+        <text x="18" y="65" fill="#475569" font-size="11">▼ 全解派：刻意不跑魔王课题图属于逃课，新曲一解禁即掉牌</text>
+        <rect x="16" y="79" width="478" height="34" rx="6" fill="#f8fafc" stroke="#d97706" stroke-opacity="0.4"/>
+        <text x="26" y="100" fill="#d97706" font-size="11.2" font-weight="800">★ 科学裁决：硬核圈与查分榜公认以「全解禁总 OP 绝对值」检验真含金量</text>
+      </g>
+    
+      <g transform="translate(548, 220)">
+        <rect x="0" y="0" width="508" height="126" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="0" y="0" width="6" height="126" rx="3" fill="#0d9488"/>
+        <text x="18" y="23" fill="#0f172a" font-size="13" font-weight="800">争议 ④ 红谱 EXP 倒挂吃分：邪道逃课还是正统策略？</text>
+        <text x="18" y="45" fill="#334155" font-size="11">▲ 实战派：SEGA 7435 号公告专设减负机制，Δc≤1.3 稳赚 +1~4 OP</text>
+        <text x="18" y="65" fill="#475569" font-size="11">▼ 正攻派：最终冲虹底仍须回头把紫/黑本体推上 SSS / 高分</text>
+        <rect x="16" y="79" width="478" height="34" rx="6" fill="#f8fafc" stroke="#0d9488" stroke-opacity="0.4"/>
+        <text x="26" y="100" fill="#0d9488" font-size="11.2" font-weight="800">★ 科学裁决：中日韩英 100% 共识：金/白金期必刷红谱止损，虹底期再正攻</text>
+      </g>
+    
+      <g transform="translate(24, 358)">
+        <rect x="0" y="0" width="508" height="126" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="0" y="0" width="6" height="126" rx="3" fill="#0284c7"/>
+        <text x="18" y="23" fill="#0f172a" font-size="13" font-weight="800">争议 ⑤ 清谱推进顺序：按等级平推还是按版本/曲风？</text>
+        <text x="18" y="45" fill="#334155" font-size="11">▲ 等级派：从 LV 11 一路平推到 14 目标直观、难度梯度固定</text>
+        <text x="18" y="65" fill="#475569" font-size="11">▼ 轮换派：连刷 300 首低难极易触发“脑雾爆 1A”与严重倦怠弃坑</text>
+        <rect x="16" y="79" width="478" height="34" rx="6" fill="#f8fafc" stroke="#0284c7" stroke-opacity="0.4"/>
+        <text x="26" y="100" fill="#0284c7" font-size="11.2" font-weight="800">★ 科学裁决：完赛率最高方案：版本制霸牌驱动 + 每次出勤 Pull-Run-Push</text>
+      </g>
+    
+      <g transform="translate(548, 358)">
+        <rect x="0" y="0" width="508" height="126" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+        <rect x="0" y="0" width="6" height="126" rx="3" fill="#be123c"/>
+        <text x="18" y="23" fill="#0f172a" font-size="13" font-weight="800">争议 ⑥ 60Hz 国服该不该参考日服理论值难度表？</text>
+        <text x="18" y="45" fill="#334155" font-size="11">▲ 借用派：日服博客与 okemenlandz 1~30 档积累了早期经验</text>
+        <text x="18" y="65" fill="#475569" font-size="11">▼ 实证派：旧表漏 800+ 新曲，且 120Hz 自然 AJC 率是 60Hz 的 3.5 倍</text>
+        <rect x="16" y="79" width="478" height="34" rx="6" fill="#f8fafc" stroke="#be123c" stroke-opacity="0.4"/>
+        <text x="26" y="100" fill="#be123c" font-size="11.2" font-weight="800">★ 科学裁决：必须改用「本服真实 AJ/MAX 达成率 × 个人差 IQR」动态选曲</text>
+      </g>
+    
+</svg>

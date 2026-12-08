@@ -11,8 +11,14 @@
 .avatar-library-summary{font-size:11.5px;font-weight:800;color:var(--ds-ink-2,#594366);white-space:nowrap}
 .av238-hint{font-size:11px;color:var(--ds-ink-2,#706077);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .avatar-library-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
-.avatar-library-card{border:1px solid var(--ds-border-2,#ddd1e7);border-radius:11px;overflow:hidden;background:var(--ds-l1-bg,#fff);min-width:0}
+.avatar-library-card{border:1px solid var(--ds-border-2,#ddd1e7);border-radius:11px;overflow:hidden;background:var(--ds-l1-bg,#fff);min-width:0;contain:layout style paint}
 .avatar-library-card.selected{border:2px solid var(--ds-accent,#8650bd);background:var(--ds-accent-soft,#f5edff)}
+.avatar-library-card.av244-penguin-card{border-color:rgba(14,165,233,0.45);background:linear-gradient(180deg,rgba(240,249,255,0.92),var(--ds-l1-bg,#fff))}
+.av244-penguin-pic{position:relative}
+.av244-penguin-badge{position:absolute;top:5px;right:5px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;background:#0284c7;color:#fff}
+.av244-obtain{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal!important;overflow:hidden;text-overflow:ellipsis;font-size:10px!important;line-height:1.32!important;color:var(--ds-accent,#5b4ef0)!important;margin-top:3px!important;min-height:26px}
+.av244-dress-link{color:var(--ds-accent,#2563eb)!important;font-weight:800!important}
+.av244-tag-mini{font-size:10px;font-weight:700;color:var(--ds-ink-2,#64748b)}
 .avatar-library-choose{width:100%;display:block;border:0;background:transparent;padding:7px;color:var(--ds-ink,#463452);text-align:left;cursor:pointer}
 .avatar-library-picture{height:142px;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#f7faff,#f4edf9);border-radius:8px;margin-bottom:6px;overflow:hidden}
 .avatar-library-picture img{width:100%!important;height:100%!important;object-fit:contain!important;filter:none!important;box-shadow:none!important}

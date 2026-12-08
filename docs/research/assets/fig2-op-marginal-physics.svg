@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 498" width="1080" height="498" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <linearGradient id="bgHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    
+  </defs>
+  <rect x="0.5" y="0.5" width="1079" height="497" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <path d="M1 14.5 C1 6.8 6.8 1 14.5 1 H1065.5 C1073.2 1 1079 6.8 1079 14.5 V66 H1 Z" fill="url(#bgHeader)"/>
+  <line x1="1" y1="66" x2="1079" y2="66" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="24" y="16" width="64" height="20" rx="5" fill="#1e293b"/>
+  <text x="56" y="30" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">FIG 02</text>
+  <text x="98" y="31" fill="#0f172a" font-size="17" font-weight="800">单谱 OP 收益阶梯物理学与高难曲「红谱 EXP 倒挂止损」数学临界线</text>
+  <text x="24" y="53" fill="#475569" font-size="12">精确还原 DeepChuni / SEGA 0.005 OP 截断公式：为什么“清零未玩曲 + 推 1005k~1009k + 收 FC/AJ + 红谱止损”效率远高于死磕理论值</text>
+  
+    <rect x="24" y="80" width="546" height="402" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="40" y="104" fill="#0f172a" font-size="14" font-weight="800">① 单谱 S 级以上额外收益曲线（0 ～ +15.00 OP，与定数高低无关）</text>
+    <text x="40" y="122" fill="#64748b" font-size="11">基础分 = 5 × 定数 c（S 975k 达成）；975k 以上每 1,000 分斜率最高暴涨 7.5 倍</text>
+    
+      <line x1="78" y1="408.0" x2="542" y2="408.0" stroke="#e2e8f0" stroke-dasharray=""/>
+      <text x="70" y="412.0" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">+0.0</text>
+    
+      <line x1="78" y1="364.7" x2="542" y2="364.7" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="70" y="368.7" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">+2.5</text>
+    
+      <line x1="78" y1="321.3" x2="542" y2="321.3" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="70" y="325.3" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">+5.0</text>
+    
+      <line x1="78" y1="278.0" x2="542" y2="278.0" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="70" y="282.0" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">+7.5</text>
+    
+      <line x1="78" y1="234.7" x2="542" y2="234.7" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="70" y="238.7" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">+10.0</text>
+    
+      <line x1="78" y1="191.3" x2="542" y2="191.3" stroke="#e2e8f0" stroke-dasharray="3,3"/>
+      <text x="70" y="195.3" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">+12.5</text>
+    
+      <line x1="78" y1="148.0" x2="542" y2="148.0" stroke="#e2e8f0" stroke-dasharray=""/>
+      <text x="70" y="152.0" text-anchor="end" fill="#64748b" font-size="10.5" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">+15.0</text>
+    
+    <path d="M78,408 78.0,408.0 409.4,321.3 475.7,278.0 508.9,234.7 542.0,169.7 542,408 Z" fill="#dbeafe" fill-opacity="0.48"/>
+    <polyline points="78.0,408.0 409.4,321.3 475.7,278.0 508.9,234.7 542.0,169.7" fill="none" stroke="#2563eb" stroke-width="3" stroke-linejoin="round"/>
+    <!-- AJC bonus vertical extension at 1010k from +13.75 to +15.00 -->
+    <line x1="542.0" y1="169.7" x2="542.0" y2="148.0" stroke="#9333ea" stroke-width="3.5"/>
+    <circle cx="542.0" cy="148.0" r="5" fill="#9333ea" stroke="#ffffff" stroke-width="1.5"/>
+    <text x="534.0" y="152.0" text-anchor="end" fill="#7e22ce" font-size="11" font-weight="800">理论满分上限 +15.00 (含 AJC +1.25)</text>
+    
+      <circle cx="78.0" cy="408.0" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="78.0" y="423" text-anchor="start" fill="#0f172a" font-size="10" font-weight="800">S</text>
+      <text x="78.0" y="435" text-anchor="start" fill="#64748b" font-size="9.2" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">975k</text>
+    <line x1="409.4" y1="148" x2="409.4" y2="408" stroke="#cbd5e1" stroke-dasharray="2,3"/>
+      <circle cx="409.4" cy="321.3" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="409.4" y="423" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800">SS</text>
+      <text x="409.4" y="435" text-anchor="middle" fill="#64748b" font-size="9.2" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">1000k</text>
+    <line x1="475.7" y1="148" x2="475.7" y2="408" stroke="#cbd5e1" stroke-dasharray="2,3"/>
+      <circle cx="475.7" cy="278.0" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="469.7" y="423" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800">SS+</text>
+      <text x="469.7" y="435" text-anchor="middle" fill="#64748b" font-size="9.2" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">1005k</text>
+    <line x1="508.9" y1="148" x2="508.9" y2="408" stroke="#cbd5e1" stroke-dasharray="2,3"/>
+      <circle cx="508.9" cy="234.7" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="508.9" y="423" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="800">SSS</text>
+      <text x="508.9" y="445" text-anchor="middle" fill="#64748b" font-size="9.2" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">1007.5k</text>
+    <line x1="542.0" y1="148" x2="542.0" y2="408" stroke="#cbd5e1" stroke-dasharray="2,3"/>
+      <circle cx="542.0" cy="169.7" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="548.0" y="423" text-anchor="end" fill="#0f172a" font-size="10" font-weight="800">MAX</text>
+      <text x="548.0" y="435" text-anchor="end" fill="#64748b" font-size="9.2" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">1010k</text>
+    
+
+    <!-- Slope labels -->
+    <text x="250.3" y="354.9" text-anchor="middle" fill="#1e40af" font-size="11" font-weight="700">+0.20 OP/千分 (1.0×)</text>
+    <text x="442.6" y="289.7" text-anchor="end" fill="#1d4ed8" font-size="10.5" font-weight="700">+0.50/千分 (2.5×)</text>
+    <text x="486.3" y="252.3" text-anchor="end" fill="#0369a1" font-size="10.5" font-weight="800">+1.00/千分 (5.0×)</text>
+    <text x="517.4" y="203.7" text-anchor="end" fill="#be123c" font-size="11" font-weight="800">+1.50/千分 (7.5×!)</text>
+
+    <!-- Inset box for discrete lamp step bonuses -->
+    <rect x="92" y="156" width="256" height="122" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="104" y="175" fill="#0f172a" font-size="11.5" font-weight="800">点灯离散阶跃奖励（叠加在分数之上）</text>
+    <rect x="104" y="185" width="76" height="20" rx="4" fill="#d1fae5"/><text x="142" y="199" text-anchor="middle" fill="#065f46" font-size="10.5" font-weight="800">FC +0.50 OP</text>
+    <text x="188" y="199" fill="#475569" font-size="10.2">≈ SSS区 +334分 / S区 +2500分</text>
+    <rect x="104" y="211" width="76" height="20" rx="4" fill="#fef3c7"/><text x="142" y="225" text-anchor="middle" fill="#92400e" font-size="10.5" font-weight="800">AJ +1.00 OP</text>
+    <text x="188" y="225" fill="#475569" font-size="10.2">比 FC 再 +0.50 (收谱核心收益)</text>
+    <rect x="104" y="237" width="76" height="20" rx="4" fill="#f3e8ff"/><text x="142" y="251" text-anchor="middle" fill="#6b21a8" font-size="10.5" font-weight="800">AJC +1.25 OP</text>
+    <text x="188" y="251" fill="#475569" font-size="10.2">比高分 AJ 仅多 +0.25~+0.40</text>
+    <text x="104" y="271" fill="#be123c" font-size="10" font-weight="700">★ 11级收AJ与15级收AJ加分完全相同 (+1.00 OP)</text>
+
+    <rect x="40" y="446" width="514" height="26" rx="6" fill="#eff6ff"/>
+    <text x="50" y="463" fill="#1e3a8a" font-size="11" font-weight="700">关键公式：单谱 OP = floor( [5c + 分数段增益 + 灯奖励] / 0.005 ) × 0.005，理论上限 = (c + 3) × 5</text>
+  
+    <rect x="586" y="80" width="470" height="402" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="604" y="104" fill="#0f172a" font-size="14" font-weight="800">② 红谱 EXP「OP 倒挂救济」临界定数差 Δc 速查</text>
+    <text x="604" y="122" fill="#64748b" font-size="11">全曲 OP 取同曲全难度最高实得 OP。设红谱打到 1,009,800 AJ (+14.45 OP)：</text>
+    
+      <text x="604" y="152" fill="#0f172a" font-size="12" font-weight="800">紫/黑卡在 990,000 (S+ 无灯)</text>
+      <text x="1038" y="152" text-anchor="end" fill="#64748b" font-size="10.8">例：15.4 紫 S+ ← 13.2+ 红谱 AJ 即可反超</text>
+      <rect x="604" y="160" width="310" height="22" rx="5" fill="#f1f5f9"/>
+      <rect x="604" y="160" width="220.0" height="22" rx="5" fill="#0284c7"/>
+      <text x="832.0" y="175" fill="#0284c7" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">Δc ≤ 2.2</text>
+    
+      <text x="604" y="212" fill="#0f172a" font-size="12" font-weight="800">紫/黑卡在 1,000,000 (SS 无灯)</text>
+      <text x="1038" y="212" text-anchor="end" fill="#64748b" font-size="10.8">例：15.5 紫 SS ← 13.7+ 红谱 AJ 即可反超</text>
+      <rect x="604" y="220" width="310" height="22" rx="5" fill="#f1f5f9"/>
+      <rect x="604" y="220" width="180.0" height="22" rx="5" fill="#0d9488"/>
+      <text x="792.0" y="235" fill="#0d9488" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">Δc ≤ 1.8</text>
+    
+      <text x="604" y="272" fill="#0f172a" font-size="12" font-weight="800">紫/黑卡在 1,005,000 (SS+ 无灯)</text>
+      <text x="1038" y="272" text-anchor="end" fill="#64748b" font-size="10.8">国服 24 首 15+ 中有 16 首 (66.7%) Δc ≤ 1.3！</text>
+      <rect x="604" y="280" width="310" height="22" rx="5" fill="#f1f5f9"/>
+      <rect x="604" y="280" width="130.0" height="22" rx="5" fill="#d97706"/>
+      <text x="742.0" y="295" fill="#d97706" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">Δc ≤ 1.3</text>
+    
+      <text x="604" y="332" fill="#0f172a" font-size="12" font-weight="800">紫/黑卡在 1,007,500 (SSS 无灯)</text>
+      <text x="1038" y="332" text-anchor="end" fill="#64748b" font-size="10.8">例：14.9 紫刚鸟无灯 ← 14.1+ 红谱 AJ 仍能倒挂</text>
+      <rect x="604" y="340" width="310" height="22" rx="5" fill="#f1f5f9"/>
+      <rect x="604" y="340" width="80.0" height="22" rx="5" fill="#9333ea"/>
+      <text x="692.0" y="355" fill="#9333ea" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">Δc ≤ 0.8</text>
+    
+    <rect x="604" y="394" width="434" height="76" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+    <text x="618" y="414" fill="#92400e" font-size="12" font-weight="800">实战止损算例（韩国社群“익퍼로 쌀먹” / 国服金·白金冲刺通用）：</text>
+    <text x="618" y="433" fill="#78350f" font-size="11.2">• 某 15.5 紫谱苦刷仅 1,002,000 无灯 → 实得 5×15.5 + 6.00 = 83.50 OP</text>
+    <text x="618" y="451" fill="#78350f" font-size="11.2">• 同曲 14.2 红谱 (Δc=1.3) 轻松收 1,009,800 AJ → 5×14.2 + 14.45 = 85.45 OP</text>
+    <text x="618" y="465" fill="#b45309" font-size="10.5" font-weight="700">→ 单曲立刻净赚 +1.95 OP（注意：底板最低紫黑评级硬门槛仍需在紫/黑谱达成）</text>
+  
+</svg>

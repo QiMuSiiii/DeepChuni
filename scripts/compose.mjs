@@ -12,7 +12,7 @@ const cssFiles=[
  'interface86.css','interface87.css','interface88.css','interface89.css','interface90.css','interface91.css',
  'interface93.css','interface95.css','interface96.css','interface99.css','social101.css','performance101.css',
  'interface102.css','performance104.css','features105.css','features107.css','design-system114.css','overhaul139.css','arcade-hud141.css',
- 'unslop155.css','core-polish198.css','polish164.css','theme-xvx203.css','field-visibility.css'
+ 'unslop155.css','core-polish198.css','polish164.css','theme-xvx203.css','field-visibility.css','penguin-dressup244.css'
 ];
 const splitCssMap198={
  luminous:'theme-luminous142.css',
@@ -65,6 +65,7 @@ app+='\n'+await readSrc('features107.js');
 app+='\n'+await readSrc('profile-card-art.js');
 app+='\n'+await readSrc('profile-card-maker.js');
 app+='\n'+await readSrc('arcade-core151.js');
+app+='\n'+await readSrc('penguin-dressup244.js');
 app+='\n'+await readSrc('chunk-loader198.js');
 app+='\n'+await readSrc('clean-ui174.js');
 const chunkJsDefs198={
@@ -101,7 +102,10 @@ try{songIntelRaw158=await readSrc('song-intel158.json');}catch{}
 const songIntelRevision=createHash('sha256').update(songIntelRaw158).digest('hex').slice(0,16);
 const themeBootRaw181=await readSrc('theme-boot181.js');
 const themeBootRevision=createHash('sha256').update(themeBootRaw181).digest('hex').slice(0,16);
-app='const CLIENT_ASSET_REVS141='+JSON.stringify({story:storyRevision,sdvxin:sdvxinRevision,chartle:chartleRevision,chartleCrops:chartleCropsRevision,trophyGuide:trophyGuideRevision,songIntel:songIntelRevision,themeBoot:themeBootRevision,themeCss:themeCssRevs,chunks:chunkJsRevs})+';\n'+app;
+let penguinWardrobeRaw244='{"v":244,"count":0,"items":[]}';
+try{penguinWardrobeRaw244=await readSrc('penguin-wardrobe244.json');}catch{}
+const penguinWardrobeRevision=createHash('sha256').update(penguinWardrobeRaw244).digest('hex').slice(0,16);
+app='const CLIENT_ASSET_REVS141='+JSON.stringify({story:storyRevision,sdvxin:sdvxinRevision,chartle:chartleRevision,chartleCrops:chartleCropsRevision,trophyGuide:trophyGuideRevision,songIntel:songIntelRevision,themeBoot:themeBootRevision,penguinWardrobe:penguinWardrobeRevision,themeCss:themeCssRevs,chunks:chunkJsRevs})+';\n'+app;
 const appRevision=createHash('sha256').update(app).digest('hex').slice(0,16);
 const cssRevision=createHash('sha256').update(css).digest('hex').slice(0,16);
 page=page.replace(/\/app\.js\?v=[^"\s]+/,'/app.js?v='+appRevision);
@@ -136,9 +140,10 @@ const catalogDataHashes={
  'profile-trophies':hashRaw223(profileTrophiesRaw223),
  'courses':hashRaw223(coursesRaw223),
  'maps':hashRaw223(mapsRaw223),
- 'jacket-index':hashRaw223(jacketIndexRaw223)
+ 'jacket-index':hashRaw223(jacketIndexRaw223),
+ 'penguin-wardrobe244':penguinWardrobeRevision
 };
-const buildInfo={...release,appRevision,cssRevision,themeBootRevision,themeCssRevs,chunkJsRevs,storyRevision,sdvxinRevision,chartleRevision,chartleCropsRevision,trophyGuideRevision,songIntelRevision,catalogDataHashes,interfaceRevision:createHash('sha256').update(page).digest('hex').slice(0,16)};
+const buildInfo={...release,appRevision,cssRevision,themeBootRevision,themeCssRevs,chunkJsRevs,storyRevision,sdvxinRevision,chartleRevision,chartleCropsRevision,trophyGuideRevision,songIntelRevision,penguinWardrobeRevision,catalogDataHashes,interfaceRevision:createHash('sha256').update(page).digest('hex').slice(0,16)};
 const jacketThumbs90=JSON.parse(await readSrc('jacket-thumbs90.json'));
 const themeManifest=JSON.parse(await readSrc('theme-assets.json'));
 const theme={};for(const [key,item] of Object.entries(themeManifest)){theme[key]={type:item.type,b64:(await readFile(new URL('src/assets/'+item.file,root))).toString('base64')}}
@@ -159,6 +164,7 @@ runtimeAssets['sdvxin-charts151']={type:'application/json; charset=utf-8',b64:Bu
 runtimeAssets['chartle-slices151']={type:'application/json; charset=utf-8',b64:Buffer.from(chartleRaw151).toString('base64')};
 runtimeAssets['chartle-crops151']={type:'application/json; charset=utf-8',b64:Buffer.from(chartleCropsRaw152).toString('base64')};
 runtimeAssets['trophy-guide158']={type:'application/json; charset=utf-8',b64:Buffer.from(trophyGuideRaw158).toString('base64')};
+runtimeAssets['penguin-wardrobe244']={type:'application/json; charset=utf-8',b64:Buffer.from(penguinWardrobeRaw244).toString('base64')};
 runtimeAssets['theme-boot181']={type:'text/javascript; charset=utf-8',b64:Buffer.from(themeBootRaw181).toString('base64')};
 runtimeAssets['open-api-docs-js']={type:'text/javascript; charset=utf-8',b64:Buffer.from(await readSrc('open-api-docs228.js')).toString('base64')};
 runtimeAssets['direct-sync-docs-js']={type:'text/javascript; charset=utf-8',b64:Buffer.from(await readSrc('direct-sync-docs231.js')).toString('base64')};

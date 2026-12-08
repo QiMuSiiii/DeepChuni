@@ -1,3 +1,7 @@
+# 开发进度 v244
+
+2026-12-08。基于 GitHub `main` `v243`（`23bdc35`）完成 MATE 全量角色/称号导入及 2026-10-08 至 12-08 新增内容补全（角色库 `3,304` 名、基础称号 `8,239` 条、称号图鉴 `2,309` 条）、全角色 100% 补齐中文获取条件与方式、R2 全量三规格 WebP 上传（`11,494` 对象 0 失败）并零停机清理旧角色（删 `5,379` 留 `20` 大肥鹅与包外角色）、彻底根治角色库翻页与滚动卡顿（`512×512` 半身图 + 去网格同步 Canvas 像素扫描 + 预建索引缓存 + 单事件委托，翻页均耗 `89.3 ms`），并在工具箱上线与 CHUNITHM-NET 完全一致的 7 部位 823 件「企鹅换装」工坊（云端/本地保存 + 接入「我的角色」与主页看板/头像，零 D1 迁移）。生产 Worker `5553afbe-878a-4617-ab1a-bd991eb4fe05`，三端 SHA-256 `6071945960c4bd5309d96d293aef7cb2df0d19368f54322dcc42db232e59280a`。通过 `tests/v244-avatars-trophies-penguin.mjs`（含 Playwright 1440px/390px 截图目检）、5 项核心回归测试与双域名线上验收。详见 `docs/validation/v244/online-check.json` 与 [v244 更新日志](docs/archive/update-logs/UPDATE_LOG_v244.md)。
+
 # 开发进度 v243
 
 2026-12-08。基于 GitHub `main` `v242`（`d297efc`）完成管理后台「QQ 机器人」页 NapCat 运行监控模块与合作方轻量状态上报端点 `POST /api/partner/v1/status`（零 D1 迁移）：支持按 Bot ID 区分的当前登录状态、48 个半小时共享时间轴指令调用柱状图与在线状态色块联动详情条、跨实例 CAS 并发与乱序/超前时间戳保护、跨槽静默与部分异常精确聚合、启用前无数据区分及过期遥测物理清理，兼容旧版合作方插件。通过 `tests/v243-partner-monitor.mjs`（API、边界聚合与 Playwright 1440px/390px 交互验收）、`tests/v220-partner-napcat.mjs`、`tests/qqbot132.mjs`、`tests/v221-qq-sync.mjs` 与三端构建校验。尚未合并与部署（等待插件侧接入验证及发布授权）。详见 [v243 更新日志](docs/archive/update-logs/UPDATE_LOG_v243.md)。

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 510" width="1080" height="510" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <linearGradient id="bgHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    
+  </defs>
+  <rect x="0.5" y="0.5" width="1079" height="509" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <path d="M1 14.5 C1 6.8 6.8 1 14.5 1 H1065.5 C1073.2 1 1079 6.8 1079 14.5 V66 H1 Z" fill="url(#bgHeader)"/>
+  <line x1="1" y1="66" x2="1079" y2="66" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="24" y="16" width="64" height="20" rx="5" fill="#1e293b"/>
+  <text x="56" y="30" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">FIG 08</text>
+  <text x="98" y="31" fill="#0f172a" font-size="17" font-weight="800">底板「失分容错预算池」与「全曲统一同分理论天梯」数学透视</text>
+  <text x="24" y="53" fill="#475569" font-size="12">精确测算国服 1,414 首曲目在不同统一分数与灯牌下的总 OP% 上限，直观揭示为什么金底靠鸟加+半数AJ、白金靠全AJ、虹底必补理论值</text>
+  
+    <rect x="24" y="80" width="420" height="414" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="38" y="103" fill="#0f172a" font-size="13.8" font-weight="800">① 四档底板「失分容错预算池」（国服 117,483 OP）</text>
+    <text x="38" y="120" fill="#64748b" font-size="10.8">每涨 +0.01% 需 11.75 OP；1 首未玩 12 级曲直接吞掉 75 OP 预算！</text>
+    
+      <rect x="38" y="130" width="392" height="104" rx="9" fill="#fffbeb" stroke="#fcd34d"/>
+      <text x="52" y="152" fill="#d97706" font-size="13" font-weight="800">金底 GOLD (≥ 97.50%)</text>
+      <rect x="52" y="161" width="176" height="32" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+      <text x="60" y="174" fill="#64748b" font-size="9.5" font-weight="700">全游最大允许总失分</text>
+      <text x="60" y="188" fill="#0f172a" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">2,937.08 OP</text>
+
+      <rect x="238" y="161" width="178" height="32" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+      <text x="246" y="174" fill="#64748b" font-size="9.5" font-weight="700">单曲平均失分容错上限</text>
+      <text x="246" y="188" fill="#d97706" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">2.08 OP / 曲</text>
+
+      <text x="52" y="210" fill="#0f172a" font-size="10.8" font-weight="700">全曲平均等效：1,008,840 FC 或 1,008,500 AJ</text>
+      <text x="52" y="226" fill="#475569" font-size="10">允许 160 首 15/15+ 丢 ~850 OP，其余 1,254 首均丢 1.66 OP</text>
+    
+      <rect x="38" y="246" width="392" height="104" rx="9" fill="#f0fdfa" stroke="#5eead4"/>
+      <text x="52" y="268" fill="#0d9488" font-size="13" font-weight="800">白金底 PLATINA (≥ 99.00%)</text>
+      <rect x="52" y="277" width="176" height="32" rx="6" fill="#ffffff" stroke="#5eead4"/>
+      <text x="60" y="290" fill="#64748b" font-size="9.5" font-weight="700">全游最大允许总失分</text>
+      <text x="60" y="304" fill="#0f172a" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">1,174.83 OP</text>
+
+      <rect x="238" y="277" width="178" height="32" rx="6" fill="#ffffff" stroke="#5eead4"/>
+      <text x="246" y="290" fill="#64748b" font-size="9.5" font-weight="700">单曲平均失分容错上限</text>
+      <text x="246" y="304" fill="#0d9488" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">0.83 OP / 曲</text>
+
+      <text x="52" y="326" fill="#0f172a" font-size="10.8" font-weight="700">全曲平均等效：1,009,614 + 全曲 100% AJ</text>
+      <text x="52" y="342" fill="#475569" font-size="10">若某首未收 AJ (直接丢 ≥1.00 OP)，必须靠另一首高分 AJ 补回</text>
+    
+      <rect x="38" y="362" width="392" height="104" rx="9" fill="#faf5ff" stroke="#d8b4fe"/>
+      <text x="52" y="384" fill="#9333ea" font-size="13" font-weight="800">虹底 RAINBOW (≥ 99.50%)</text>
+      <rect x="52" y="393" width="176" height="32" rx="6" fill="#ffffff" stroke="#d8b4fe"/>
+      <text x="60" y="406" fill="#64748b" font-size="9.5" font-weight="700">全游最大允许总失分</text>
+      <text x="60" y="420" fill="#0f172a" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">587.42 OP</text>
+
+      <rect x="238" y="393" width="178" height="32" rx="6" fill="#ffffff" stroke="#d8b4fe"/>
+      <text x="246" y="406" fill="#64748b" font-size="9.5" font-weight="700">单曲平均失分容错上限</text>
+      <text x="246" y="420" fill="#9333ea" font-size="12" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">0.415 OP / 曲</text>
+
+      <text x="52" y="442" fill="#0f172a" font-size="10.8" font-weight="700">全曲平均等效：1,009,890 AJ（连丢半个 AJ 灯都不够！）</text>
+      <text x="52" y="458" fill="#475569" font-size="10">仅 24 首 15+ 就会吃掉 ~70 OP 容错，迫使下位必须刷 350+ 理论值</text>
+    
+  
+    <rect x="460" y="80" width="596" height="414" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="476" y="103" fill="#0f172a" font-size="13.8" font-weight="800">② 「假如全游 1,414 首歌全打同一个成绩」OP% 理论天梯</text>
+    <text x="476" y="120" fill="#64748b" font-size="10.8">打破两大幻觉：全曲刚过 SSS+ 无灯拿不到金底 (96.69%)；0 理论值天花板仅 99.69%！</text>
+    <line x1="830.8" y1="132" x2="830.8" y2="472" stroke="#d97706" stroke-dasharray="3,3" stroke-opacity="0.7"/>
+    <line x1="844.7" y1="132" x2="844.7" y2="472" stroke="#0d9488" stroke-dasharray="3,3" stroke-opacity="0.7"/>
+    
+      <text x="476" y="150" fill="#0f172a" font-size="11" font-weight="700">全曲 975,000 (刚过 S · 无灯)</text>
+      <rect x="668" y="138" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="138" width="18.1" height="16" rx="4" fill="#94a3b8"/>
+      <text x="862" y="150" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">81.95%</text>
+      <text x="1042" y="150" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="800">银底最低线</text>
+    
+      <text x="476" y="184" fill="#0f172a" font-size="11" font-weight="700">全曲 1,000,000 (刚过 SS · 无灯)</text>
+      <rect x="668" y="172" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="172" width="74.0" height="16" rx="4" fill="#64748b"/>
+      <text x="862" y="184" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">87.96%</text>
+      <text x="1042" y="184" text-anchor="end" fill="#64748b" font-size="10" font-weight="800">未达 88%</text>
+    
+      <text x="476" y="218" fill="#0f172a" font-size="11" font-weight="700">全曲 1,007,500 (全游全鸟 · 无灯)</text>
+      <rect x="668" y="206" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="206" width="130.0" height="16" rx="4" fill="#3b82f6"/>
+      <text x="862" y="218" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">93.98%</text>
+      <text x="1042" y="218" text-anchor="end" fill="#3b82f6" font-size="10" font-weight="800">仅银底！</text>
+    
+      <text x="476" y="252" fill="#0f172a" font-size="11" font-weight="700">全曲 1,007,500 + 全游 100% AJ</text>
+      <rect x="668" y="240" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="240" width="141.3" height="16" rx="4" fill="#2563eb"/>
+      <text x="862" y="252" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">95.19%</text>
+      <text x="1042" y="252" text-anchor="end" fill="#2563eb" font-size="10" font-weight="800">全AJ仍差金底2.3%!</text>
+    
+      <text x="476" y="286" fill="#0f172a" font-size="11" font-weight="700">全曲 1,009,000 (全鸟加 · 无灯)</text>
+      <rect x="668" y="274" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="274" width="155.2" height="16" rx="4" fill="#0284c7"/>
+      <text x="862" y="286" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">96.69%</text>
+      <text x="1042" y="286" text-anchor="end" fill="#0284c7" font-size="10" font-weight="800">无灯全鸟加仍无金底!</text>
+    
+      <text x="476" y="320" fill="#0f172a" font-size="11" font-weight="700">全曲 1,009,000 (全鸟加) + 全 AJ</text>
+      <rect x="668" y="308" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="308" width="166.4" height="16" rx="4" fill="#d97706"/>
+      <text x="862" y="320" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">97.89%</text>
+      <text x="1042" y="320" text-anchor="end" fill="#d97706" font-size="10" font-weight="800">✓ 跨过金底 97.50%</text>
+    
+      <text x="476" y="354" fill="#0f172a" font-size="11" font-weight="700">全曲 1,009,614 + 全游 100% AJ</text>
+      <rect x="668" y="342" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="342" width="176.7" height="16" rx="4" fill="#0d9488"/>
+      <text x="862" y="354" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.00%</text>
+      <text x="1042" y="354" text-anchor="end" fill="#0d9488" font-size="10" font-weight="800">✓ 刚达白金 99.00%</text>
+    
+      <text x="476" y="388" fill="#0f172a" font-size="11" font-weight="700">全曲 1,009,900 (百小J内) + 全 AJ</text>
+      <rect x="668" y="376" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="376" width="181.5" height="16" rx="4" fill="#7c3aed"/>
+      <text x="862" y="388" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.52%</text>
+      <text x="1042" y="388" text-anchor="end" fill="#7c3aed" font-size="10" font-weight="800">✓ 刚过虹底 99.50%</text>
+    
+      <text x="476" y="422" fill="#0f172a" font-size="11" font-weight="700">全曲 1,009,999 (每首1小J · 0理论)</text>
+      <rect x="668" y="410" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="410" width="183.1" height="16" rx="4" fill="#9333ea"/>
+      <text x="862" y="422" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.69%</text>
+      <text x="1042" y="422" text-anchor="end" fill="#9333ea" font-size="10" font-weight="800">0理论值极限天花板!</text>
+    
+      <text x="476" y="456" fill="#0f172a" font-size="11" font-weight="700">全曲 1,010,000 (全游 AJC 理论值)</text>
+      <rect x="668" y="444" width="186" height="16" rx="4" fill="#f1f5f9"/>
+      <rect x="668" y="444" width="186.0" height="16" rx="4" fill="#db2777"/>
+      <text x="862" y="456" fill="#0f172a" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">100.00%</text>
+      <text x="1042" y="456" text-anchor="end" fill="#db2777" font-size="10" font-weight="800">117,483.00 OP 满分</text>
+    
+  
+</svg>

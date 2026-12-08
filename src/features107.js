@@ -2159,13 +2159,38 @@ async function renderMyCharactersSection137(targetPanel=null,forceSync=false){
 
 function buildSelectedPreviewChara139(avId,allChars){
  if(!avId)return null;
+ if(avId==='custom-penguin-244'){
+  const pUrl=(typeof window.getPenguinPreviewDataUrl244==='function'&&window.getPenguinPreviewDataUrl244())||(typeof themeURL==='function'?themeURL('mascot-0'):'/theme/mascot-0');
+  const summary=(typeof window.getPenguinOutfitSummary244==='function'&&window.getPenguinOutfitSummary244())||'默认企鹅装扮';
+  const tierMeta=typeof characterRankTierMeta137==='function'?characterRankTierMeta137(100):{id:'holographic',label:'企鹅装扮',frame:'profile-character-holographic'};
+  return {
+   id:0,
+   avatarId:'custom-penguin-244',
+   name:'我的换装企鹅',
+   level:0,
+   tier:tierMeta.id,
+   tierLabel:'企鹅装扮',
+   frame:'/theme/'+tierMeta.frame,
+   avatar:pUrl,
+   fallbackAvatar:'/theme/mascot-0',
+   seriesName:'CHUNITHM-NET 企鹅换装',
+   label:'7 部位自由搭配',
+   artist:'SEGA',
+   obtain:summary,
+   equipped:preferences?.().avatar==='custom-penguin-244',
+   fav:false,
+   previewOnly:true,
+   previewed:true,
+   isCustomPenguin:true
+  };
+ }
  const cat=(typeof AVATARS!=='undefined'&&Array.isArray(AVATARS)?AVATARS:[]).find(a=>a.id===avId)||null;
  const gid=Number.isInteger(cat?.gameId)?cat.gameId:(/^(?:character|mascot)-(\d+)$/.test(avId)?Number(avId.split('-')[1]):null);
  const normCharaName224=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\u3000・･\-/／]+/g,'');
  const owned=allChars.find(c=>(gid!=null&&Number(c.id)===gid)||c.avatarId===avId||(cat?.name&&c.name&&normCharaName224(c.name)===normCharaName224(cat.name)))||null;
- if(owned)return {...owned,avatarId:avId,previewed:true};
+ if(owned)return {...owned,avatarId:avId,obtain:cat?.obtain||owned.obtain||'',previewed:true};
  let fullCat=cat;
- if(cat&&cat.kind!=='sega'&&gid!=null){
+ if(cat&&cat.kind!=='sega'&&gid!=null&&cat.r2V244!==1){
   const baseCand=(typeof AVATARS!=='undefined'&&Array.isArray(AVATARS)?AVATARS:[]).find(a=>a.gameId===Math.floor(gid/10)*10&&a.kind==='sega');
   const p1=String(cat.name||'').split(/[／/【]/)[0].replace(/\s+/g,'');
   const p2=String(baseCand?.name||'').split(/[／/【]/)[0].replace(/\s+/g,'');
@@ -2187,6 +2212,7 @@ function buildSelectedPreviewChara139(avId,allChars){
   seriesName:fullCat?.seriesName||cat?.seriesName||'CHUNITHM',
   label:fullCat?.label||cat?.label||'',
   artist:fullCat?.artist||cat?.artist||'',
+  obtain:cat?.obtain||fullCat?.obtain||'',
   equipped:false,
   fav:false,
   previewOnly:true,
@@ -2195,7 +2221,38 @@ function buildSelectedPreviewChara139(avId,allChars){
 }
 
 async function renderMyCharaLorePreview139(box,chara){
- if(!box||!chara||typeof window.ensureStoryIndex139!=='function')return;
+ if(!box||!chara)return;
+ if(chara.isCustomPenguin){
+  const outfitLines=typeof window.getPenguinOutfitLines244==='function'?window.getPenguinOutfitLines244():[];
+  box.innerHTML=`
+   <div class="net-chara-lore-card139">
+    <div class="net-chara-lore-body139">
+     <div class="net-chara-lore-tags139">
+      <span class="net-chara-lore-tag139">CHUNITHM-NET 企鹅换装</span>
+      <span class="net-chara-lore-chap139">7 部位自由搭配</span>
+     </div>
+     <h4>我的换装企鹅</h4>
+     <p class="net-chara-lore-desc139">${outfitLines.length?outfitLines.map(x=>esc(x)).join(' · '):esc(chara.obtain||'可在企鹅换装中自由搭配服装、头饰、脸部、肤色、手持、前景与背景。')}</p>
+    </div>
+    <div class="net-chara-lore-actions139">
+     <button type="button" class="btn small primary" id="myCharaEquipPenguinBtn244">设为主页看板/头像</button>
+     <button type="button" class="btn small gold" id="myCharaEditPenguinBtn244">修改企鹅装扮</button>
+    </div>
+   </div>
+  `;
+  const editBtn=box.querySelector('#myCharaEditPenguinBtn244');
+  if(editBtn)editBtn.onclick=()=>window.openPenguinDressup244?.();
+  const eqBtn=box.querySelector('#myCharaEquipPenguinBtn244');
+  if(eqBtn)eqBtn.onclick=async()=>{
+   eqBtn.disabled=true;
+   try{await window.equipCustomPenguinAsAvatar244?.(false);}
+   finally{eqBtn.disabled=false;}
+  };
+  return;
+ }
+ if(typeof window.ensureStoryIndex139!=='function')return;
+ const catMatch=(typeof AVATARS!=='undefined'&&Array.isArray(AVATARS)?AVATARS:[]).find(a=>a.id===chara.avatarId||(chara.id!=null&&a.gameId===Number(chara.id)))||null;
+ const obtainNote=chara.obtain||catMatch?.obtain||'';
  try{
   const idx=await window.ensureStoryIndex139();
   if(!box.isConnected)return;
@@ -2207,6 +2264,7 @@ async function renderMyCharaLorePreview139(box,chara){
       <span class="net-chara-lore-tag139">CHUNITHM CHARACTER ARCHIVE</span>
       <h4>${esc(chara.name)}</h4>
       <p class="net-chara-lore-desc139">${esc(chara.seriesName||'联动与特别收录角色')}${chara.artist?' · 担当画师：'+esc(chara.artist):''}</p>
+      ${obtainNote?`<p class="net-chara-lore-desc139"><b>获取方式：</b>${esc(obtainNote)}</p>`:''}
      </div>
      <div class="net-chara-lore-actions139">
       <button type="button" class="btn small gold" data-open-lore-archive="all">打开世界观与故事典藏</button>
@@ -2254,6 +2312,7 @@ async function renderMyCharaLorePreview139(box,chara){
        ${(sm?.song||ch?.song)?`<span>关联乐曲：<b>${esc(sm?.song||ch?.song)}</b></span>`:''}
        ${ch?.artist?`<span>画师：<b>${esc(ch.artist)}</b></span>`:''}
        ${ch?.ctgName?`<span>初出：<b>${esc(ch.ctgName)}</b></span>`:''}
+       ${obtainNote?`<span>获取方式：<b>${esc(obtainNote)}</b></span>`:''}
       </div>
      </div>
      <div class="net-chara-lore-actions139">
@@ -2480,6 +2539,7 @@ function paintMyCharactersDOM137(host,data,cacheKey){
     </div>
     <div class="net-chara-actions137">
      <button type="button" class="btn small" id="pickMyCharacterBtn139">选择角色</button>
+     <button type="button" class="btn small" id="pickMyPenguinBtn244" title="在我的角色中展示并装备自己换装的企鹅">我的换装企鹅</button>
      ${selectedPreview?`<button type="button" class="btn small" id="resetMyCharacterBtn139">${allChars.length>1?'返回列表':'恢复装备'}</button>`:''}
      <button type="button" class="btn small my-chara-calc-cta167" id="jumpMyCharaLevelCalcBtn164" title="跳转到角色等级进度计算器 (快捷键 Alt+L)">升级计算</button>
      <button type="button" class="btn small gold" id="openMyCharaStoryBtn139">角色故事</button>
@@ -2546,32 +2606,38 @@ function paintMyCharactersDOM137(host,data,cacheKey){
   }
 
   const singleHero=pageItems.length===1?pageItems[0]:null;
+  const imgSrcForCard244=c=>{
+   const raw=String(c.avatar||'');
+   if(!singleHero&&raw.startsWith('/theme/')&&!raw.includes('mid=1')&&!raw.includes('head=1'))return raw+(raw.includes('?')?'&mid=1':'?mid=1');
+   return raw;
+  };
   wrap.innerHTML=`
    <div class="net-chara-grid137${singleHero?' is-single138':''}" role="list">
     ${pageItems.map(c=>`
      <article class="net-chara-card137 tier-${esc(c.tier)}${c.equipped?' is-equipped':''}${singleHero?' is-hero139':''}" data-chara-id="${c.id}" data-chara-tier="${esc(c.tier)}" role="listitem">
       <div class="net-chara-card-head137">
-       <span class="net-chara-tier-tag137">${esc(c.previewOnly?'图鉴展示':c.tierLabel)}</span>
+       <span class="net-chara-tier-tag137">${esc(c.previewOnly?(c.isCustomPenguin?'企鹅装扮':'图鉴展示'):c.tierLabel)}</span>
        <div class="net-chara-badges137">
         ${c.fav?'<span class="net-chara-fav137" title="游戏内已收藏">收藏</span>':''}
         ${c.equipped?'<span class="net-chara-equip-tag137">使用中</span>':(c.previewed?'<span class="net-chara-equip-tag137 is-preview139">已选角色</span>':'')}
        </div>
       </div>
       <div class="net-chara-stage137" style="background-image:url('${esc(c.frame)}')">
-       <img class="net-chara-img137" src="${esc(c.avatar)}" data-fallback="${esc(c.fallbackAvatar||'/theme/mascot-0')}" width="${singleHero?360:180}" height="${singleHero?440:220}" loading="${singleHero?'eager':'lazy'}" decoding="async" alt="${esc(c.name)}">
+       <img class="net-chara-img137" src="${esc(imgSrcForCard244(c))}" data-fallback="${esc(c.fallbackAvatar||'/theme/mascot-0')}" width="${singleHero?360:180}" height="${singleHero?440:220}" loading="${singleHero?'eager':'lazy'}" decoding="async" alt="${esc(c.name)}">
       </div>
       <div class="net-chara-rank-bar137">
-       <span class="net-rank-lbl137">${c.previewOnly?'STAGE':'RANK'}</span>
-       <strong class="net-rank-val137">${c.previewOnly?'FULL':c.level}</strong>
+       <span class="net-rank-lbl137">${c.isCustomPenguin?'AVATAR':(c.previewOnly?'STAGE':'RANK')}</span>
+       <strong class="net-rank-val137">${c.isCustomPenguin?'CUSTOM':(c.previewOnly?'FULL':c.level)}</strong>
        ${!c.previewOnly&&c.level>=200?'<em class="net-rank-max137">MAX</em>':''}
       </div>
       <div class="net-chara-plate137">
        <b class="net-chara-name137" title="${esc(c.name)}">${esc(c.name)}</b>
        <div class="net-chara-foot137">
-        <small class="net-chara-sub137" title="${esc(c.seriesName||(c.id!=null?'ID #'+c.id:'DeepChuni'))}">${esc(c.seriesName||(c.id!=null?'ID #'+c.id:'DeepChuni'))}</small>
+        <small class="net-chara-sub137" title="${esc(c.obtain||c.seriesName||(c.id!=null?'ID #'+c.id:'DeepChuni'))}">${esc(c.seriesName||(c.id!=null?'ID #'+c.id:'DeepChuni'))}</small>
         <div class="net-chara-card-btns139">
-         <button type="button" class="net-chara-story-btn139" data-chara-story="${esc(c.avatarId||(c.id===0?'mascot-0':c.id!=null?'character-'+c.id:''))}" data-chara-story-name="${esc(c.name)}" title="查看角色故事">角色故事</button>
-         ${c.id!=null?`<button type="button" class="net-chara-calc-btn137" data-chara-calc="${c.id}" title="在计算器中测算升级所需曲数与企鹅">算升级</button>`:''}
+         ${c.isCustomPenguin
+          ?'<button type="button" class="net-chara-story-btn139" data-open-penguin-dress244="1">换装</button>'
+          :`<button type="button" class="net-chara-story-btn139" data-chara-story="${esc(c.avatarId||(c.id===0?'mascot-0':c.id!=null?'character-'+c.id:''))}" data-chara-story-name="${esc(c.name)}" title="查看角色故事">角色故事</button>${c.id!=null?`<button type="button" class="net-chara-calc-btn137" data-chara-calc="${c.id}" title="在计算器中测算升级所需曲数与企鹅">算升级</button>`:''}`}
         </div>
        </div>
       </div>
@@ -2595,14 +2661,17 @@ function paintMyCharactersDOM137(host,data,cacheKey){
      img.dataset.fallback='/theme/mascot-0';
      img.style.transform='';
      img.src=fb;
-     alignFullBodyCharacter140(img);
+     if(singleHero)alignFullBodyCharacter140(img);
     }else if(img.getAttribute('src')!=='/theme/mascot-0'){
      img.style.transform='';
      img.src='/theme/mascot-0';
-     alignFullBodyCharacter140(img);
+     if(singleHero)alignFullBodyCharacter140(img);
     }
    };
-   alignFullBodyCharacter140(img);
+   if(singleHero&&!singleHero.isCustomPenguin)alignFullBodyCharacter140(img);
+  });
+  wrap.querySelectorAll('[data-open-penguin-dress244]').forEach(btn=>{
+   btn.onclick=()=>window.openPenguinDressup244?.();
   });
   wrap.querySelectorAll('[data-chara-calc]').forEach(btn=>{
    btn.onclick=()=>{
@@ -2637,7 +2706,14 @@ function paintMyCharactersDOM137(host,data,cacheKey){
    drawGrid();
   };
  });
- const pickBtn=$('#pickMyCharacterBtn139'),resetBtn=$('#resetMyCharacterBtn139'),storyTopBtn=$('#openMyCharaStoryBtn139'),levelJumpBtn=$('#jumpMyCharaLevelCalcBtn164');
+ const pickBtn=$('#pickMyCharacterBtn139'),pickPenguinBtn=$('#pickMyPenguinBtn244'),resetBtn=$('#resetMyCharacterBtn139'),storyTopBtn=$('#openMyCharaStoryBtn139'),levelJumpBtn=$('#jumpMyCharaLevelCalcBtn164');
+ if(pickPenguinBtn){
+  pickPenguinBtn.onclick=()=>{
+   myCharaState137.selectedAvatarId='custom-penguin-244';
+   myCharaState137.selectedOwnerKey=current?.key||'guest';
+   paintMyCharactersDOM137(host,data,cacheKey);
+  };
+ }
  if(levelJumpBtn){
   levelJumpBtn.onclick=()=>{
    const hero=selectedPreview||allChars.find(c=>c.equipped)||allChars[0]||{id:0,name:'当前角色',level:1};

@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 478" width="1080" height="478" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <linearGradient id="bgHeader" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    
+  </defs>
+  <rect x="0.5" y="0.5" width="1079" height="477" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+  <path d="M1 14.5 C1 6.8 6.8 1 14.5 1 H1065.5 C1073.2 1 1079 6.8 1079 14.5 V66 H1 Z" fill="url(#bgHeader)"/>
+  <line x1="1" y1="66" x2="1079" y2="66" stroke="#e2e8f0" stroke-width="1"/>
+  <rect x="24" y="16" width="64" height="20" rx="5" fill="#1e293b"/>
+  <text x="56" y="30" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">FIG 06</text>
+  <text x="98" y="31" fill="#0f172a" font-size="17" font-weight="800">60Hz vs 120Hz 框体物理差异与白金底（99.00%）三大通关流派对比</text>
+  <text x="24" y="53" fill="#475569" font-size="12">直接照搬日服“刷 500~800 个低难 AJC”在国服 60Hz 下事倍功半；科学算法必须分离 60Hz/120Hz 先验并支持流派倾向 β</text>
+  
+    <rect x="24" y="80" width="504" height="382" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="42" y="103" fill="#0f172a" font-size="13.8" font-weight="800">① 60Hz 银框 vs 120Hz 金框物理帧率与产出差异</text>
+
+    <!-- Frame timing diagram -->
+    <rect x="42" y="116" width="468" height="76" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+    <text x="54" y="134" fill="#0f172a" font-size="11" font-weight="800">Justice Critical 判定窗口：±33.33 ms（全宽 66.67 ms）</text>
+    <!-- 60Hz ticks: 16.67ms step -->
+    <text x="54" y="156" fill="#2563eb" font-size="10.2" font-weight="700">60Hz (16.67ms)</text>
+    <rect x="152" y="145" width="192" height="14" rx="3" fill="#dbeafe" stroke="#60a5fa"/>
+    <line x1="200" y1="145" x2="200" y2="159" stroke="#1d4ed8" stroke-width="1.5"/>
+    <line x1="248" y1="145" x2="248" y2="159" stroke="#1d4ed8" stroke-width="1.5"/>
+    <line x1="296" y1="145" x2="296" y2="159" stroke="#1d4ed8" stroke-width="1.5"/>
+    <text x="352" y="156" fill="#1e40af" font-size="10" font-weight="700">~4 帧落点 (边缘易爆红J)</text>
+    <!-- 120Hz ticks: 8.33ms step -->
+    <text x="54" y="178" fill="#0d9488" font-size="10.2" font-weight="700">120Hz (8.33ms)</text>
+    <rect x="152" y="167" width="192" height="14" rx="3" fill="#ccfbf1" stroke="#2dd4bf"/>
+    <line x1="176" y1="167" x2="176" y2="181" stroke="#0f766e"/><line x1="200" y1="167" x2="200" y2="181" stroke="#0f766e"/>
+    <line x1="224" y1="167" x2="224" y2="181" stroke="#0f766e"/><line x1="248" y1="167" x2="248" y2="181" stroke="#0f766e"/>
+    <line x1="272" y1="167" x2="272" y2="181" stroke="#0f766e"/><line x1="296" y1="167" x2="296" y2="181" stroke="#0f766e"/>
+    <line x1="320" y1="167" x2="320" y2="181" stroke="#0f766e"/>
+    <text x="352" y="178" fill="#0f766e" font-size="10" font-weight="700">~8 帧采样 (AJC 翻 3.5 倍)</text>
+
+    
+      <text x="42" y="216" fill="#0f172a" font-size="11.5" font-weight="800">LV 15 SSS 达成率 (RT 17.3~17.4)</text>
+      <text x="510" y="216" text-anchor="end" fill="#64748b" font-size="10.5" font-weight="600">地力分数几乎一致</text>
+      <text x="42" y="232" fill="#2563eb" font-size="10" font-weight="700">国服 60Hz</text>
+      <rect x="104" y="222" width="183.1" height="11" rx="3" fill="#2563eb"/>
+      <text x="293.1" y="232" fill="#1e40af" font-size="10.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">76.3%</text>
+
+      <text x="42" y="247" fill="#0d9488" font-size="10" font-weight="700">日服120Hz</text>
+      <rect x="104" y="237" width="182.6" height="11" rx="3" fill="#0d9488"/>
+      <text x="292.6" y="247" fill="#0f766e" font-size="10.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">76.1%</text>
+    
+      <text x="42" y="272" fill="#0f172a" font-size="11.5" font-weight="800">LV 15 FC 达成率 (RT 17.3~17.4)</text>
+      <text x="510" y="272" text-anchor="end" fill="#64748b" font-size="10.5" font-weight="600">连击稳定度一致</text>
+      <text x="42" y="288" fill="#2563eb" font-size="10" font-weight="700">国服 60Hz</text>
+      <rect x="104" y="278" width="91.4" height="11" rx="3" fill="#2563eb"/>
+      <text x="201.4" y="288" fill="#1e40af" font-size="10.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">38.1%</text>
+
+      <text x="42" y="303" fill="#0d9488" font-size="10" font-weight="700">日服120Hz</text>
+      <rect x="104" y="293" width="95.3" height="11" rx="3" fill="#0d9488"/>
+      <text x="205.3" y="303" fill="#0f766e" font-size="10.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">39.7%</text>
+    
+      <text x="42" y="328" fill="#0f172a" font-size="11.5" font-weight="800">白金底全曲 AJ 覆盖率</text>
+      <text x="510" y="328" text-anchor="end" fill="#64748b" font-size="10.5" font-weight="600">跨服高度收敛 (~85%)</text>
+      <text x="42" y="344" fill="#2563eb" font-size="10" font-weight="700">国服 60Hz</text>
+      <rect x="104" y="334" width="203.0" height="11" rx="3" fill="#2563eb"/>
+      <text x="313.0" y="344" fill="#1e40af" font-size="10.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">84.6%</text>
+
+      <text x="42" y="359" fill="#0d9488" font-size="10" font-weight="700">日服120Hz</text>
+      <rect x="104" y="349" width="203.3" height="11" rx="3" fill="#0d9488"/>
+      <text x="313.3" y="359" fill="#0f766e" font-size="10.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">84.7%</text>
+    
+      <text x="42" y="384" fill="#0f172a" font-size="11.5" font-weight="800">白金底全曲 AJC 理论值占比</text>
+      <text x="510" y="384" text-anchor="end" fill="#be123c" font-size="10.5" font-weight="800">120Hz 高出 3.5 倍！</text>
+      <text x="42" y="400" fill="#2563eb" font-size="10" font-weight="700">国服 60Hz</text>
+      <rect x="104" y="390" width="40.0" height="11" rx="3" fill="#2563eb"/>
+      <text x="150.0" y="400" fill="#1e40af" font-size="10.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">7.5%</text>
+
+      <text x="42" y="415" fill="#0d9488" font-size="10" font-weight="700">日服120Hz</text>
+      <rect x="104" y="405" width="141.3" height="11" rx="3" fill="#0d9488"/>
+      <text x="251.3" y="415" fill="#0f766e" font-size="10.5" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">26.5% (区间 13%~41%)</text>
+    
+  
+    <rect x="544" y="80" width="512" height="382" rx="11" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="560" y="103" fill="#0f172a" font-size="13.8" font-weight="800">② 白金底 99.0000% 三大流派精确配额（总和均严格 = 99.00%）</text>
+    <text x="560" y="120" fill="#64748b" font-size="10.8">无论何种流派，白金底全曲 AJ 率均高度收敛于 82%～91%，区别仅在“低难 AJC vs 高难 SSS+”置换：</text>
+    
+      <rect x="556" y="132" width="484" height="96" rx="9" fill="#faf5ff" stroke="#d8b4fe"/>
+      <text x="568" y="152" fill="#9333ea" font-size="12.5" font-weight="800">下位精度流 (β = -1)</text>
+      <text x="1028" y="152" text-anchor="end" fill="#475569" font-size="10.5" font-weight="700">少刚 15/15+ · 多收低难理论值</text>
+      
+        <rect x="564" y="162" width="63" height="36" rx="5" fill="#ffffff" stroke="#d8b4fe"/>
+        <text x="595.5" y="176" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 11+</text>
+        <text x="595.5" y="192" text-anchor="middle" fill="#9333ea" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.71%</text>
+      
+        <rect x="631" y="162" width="63" height="36" rx="5" fill="#ffffff" stroke="#d8b4fe"/>
+        <text x="662.5" y="176" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 12+</text>
+        <text x="662.5" y="192" text-anchor="middle" fill="#9333ea" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.64%</text>
+      
+        <rect x="698" y="162" width="63" height="36" rx="5" fill="#ffffff" stroke="#d8b4fe"/>
+        <text x="729.5" y="176" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 13+</text>
+        <text x="729.5" y="192" text-anchor="middle" fill="#9333ea" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.51%</text>
+      
+        <rect x="765" y="162" width="63" height="36" rx="5" fill="#ffffff" stroke="#d8b4fe"/>
+        <text x="796.5" y="176" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 14</text>
+        <text x="796.5" y="192" text-anchor="middle" fill="#9333ea" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.38%</text>
+      
+        <rect x="832" y="162" width="63" height="36" rx="5" fill="#ffffff" stroke="#d8b4fe"/>
+        <text x="863.5" y="176" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 14+</text>
+        <text x="863.5" y="192" text-anchor="middle" fill="#9333ea" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">98.67%</text>
+      
+        <rect x="899" y="162" width="63" height="36" rx="5" fill="#ffffff" stroke="#d8b4fe"/>
+        <text x="930.5" y="176" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 15</text>
+        <text x="930.5" y="192" text-anchor="middle" fill="#9333ea" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">96.72%</text>
+      
+        <rect x="966" y="162" width="63" height="36" rx="5" fill="#ffffff" stroke="#d8b4fe"/>
+        <text x="997.5" y="176" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 15+</text>
+        <text x="997.5" y="192" text-anchor="middle" fill="#9333ea" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">92.88%</text>
+      
+      <text x="568" y="216" fill="#334155" font-size="10.2">典型案例：日服案例3 (AJC 693) / 国际服 SD1212 (AJC 478, LV15 仅 93.27%)</text>
+    
+      <rect x="556" y="238" width="484" height="96" rx="9" fill="#f0f9ff" stroke="#7dd3fc"/>
+      <text x="568" y="258" fill="#0284c7" font-size="12.5" font-weight="800">国服均衡流 (β = 0 · 默认推荐)</text>
+      <text x="1028" y="258" text-anchor="end" fill="#475569" font-size="10.5" font-weight="700">贴合 60Hz 自然曲线 · 约 100 理论值</text>
+      
+        <rect x="564" y="268" width="63" height="36" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+        <text x="595.5" y="282" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 11+</text>
+        <text x="595.5" y="298" text-anchor="middle" fill="#0284c7" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.60%</text>
+      
+        <rect x="631" y="268" width="63" height="36" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+        <text x="662.5" y="282" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 12+</text>
+        <text x="662.5" y="298" text-anchor="middle" fill="#0284c7" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.56%</text>
+      
+        <rect x="698" y="268" width="63" height="36" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+        <text x="729.5" y="282" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 13+</text>
+        <text x="729.5" y="298" text-anchor="middle" fill="#0284c7" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.46%</text>
+      
+        <rect x="765" y="268" width="63" height="36" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+        <text x="796.5" y="282" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 14</text>
+        <text x="796.5" y="298" text-anchor="middle" fill="#0284c7" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.35%</text>
+      
+        <rect x="832" y="268" width="63" height="36" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+        <text x="863.5" y="282" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 14+</text>
+        <text x="863.5" y="298" text-anchor="middle" fill="#0284c7" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">98.69%</text>
+      
+        <rect x="899" y="268" width="63" height="36" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+        <text x="930.5" y="282" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 15</text>
+        <text x="930.5" y="298" text-anchor="middle" fill="#0284c7" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">96.95%</text>
+      
+        <rect x="966" y="268" width="63" height="36" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+        <text x="997.5" y="282" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 15+</text>
+        <text x="997.5" y="298" text-anchor="middle" fill="#0284c7" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">93.74%</text>
+      
+      <text x="568" y="322" fill="#334155" font-size="10.2">典型案例：国服 11 名白金底实测中枢 (AJ 84.6%, AJC 106, LV15 97.43%)</text>
+    
+      <rect x="556" y="344" width="484" height="96" rx="9" fill="#fffbeb" stroke="#fcd34d"/>
+      <text x="568" y="364" fill="#d97706" font-size="12.5" font-weight="800">上位地力流 (β = +1)</text>
+      <text x="1028" y="364" text-anchor="end" fill="#475569" font-size="10.5" font-weight="700">极少刷理论值 · 强推 14+/15 鸟加</text>
+      
+        <rect x="564" y="374" width="63" height="36" rx="5" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="595.5" y="388" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 11+</text>
+        <text x="595.5" y="404" text-anchor="middle" fill="#d97706" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.47%</text>
+      
+        <rect x="631" y="374" width="63" height="36" rx="5" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="662.5" y="388" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 12+</text>
+        <text x="662.5" y="404" text-anchor="middle" fill="#d97706" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.47%</text>
+      
+        <rect x="698" y="374" width="63" height="36" rx="5" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="729.5" y="388" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 13+</text>
+        <text x="729.5" y="404" text-anchor="middle" fill="#d97706" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.41%</text>
+      
+        <rect x="765" y="374" width="63" height="36" rx="5" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="796.5" y="388" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 14</text>
+        <text x="796.5" y="404" text-anchor="middle" fill="#d97706" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">99.34%</text>
+      
+        <rect x="832" y="374" width="63" height="36" rx="5" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="863.5" y="388" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 14+</text>
+        <text x="863.5" y="404" text-anchor="middle" fill="#d97706" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">98.73%</text>
+      
+        <rect x="899" y="374" width="63" height="36" rx="5" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="930.5" y="388" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 15</text>
+        <text x="930.5" y="404" text-anchor="middle" fill="#d97706" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">97.20%</text>
+      
+        <rect x="966" y="374" width="63" height="36" rx="5" fill="#ffffff" stroke="#fcd34d"/>
+        <text x="997.5" y="388" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="700">LV 15+</text>
+        <text x="997.5" y="404" text-anchor="middle" fill="#d97706" font-size="11" font-weight="800" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace">94.57%</text>
+      
+      <text x="568" y="428" fill="#334155" font-size="10.2">典型案例：国际服 DDRLVAZN (全曲仅 44 个 AJC，靠 86.3% AJ + 高难提分过线)</text>
+    
+  
+</svg>
