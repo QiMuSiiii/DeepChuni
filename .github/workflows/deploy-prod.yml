@@ -7,6 +7,16 @@ on:
       - 'docs/**'
       - '**/*.md'
   workflow_dispatch:
+    inputs:
+      force_renderer_build:
+        description: 'Force rebuild & rollout of HK Chromium renderer image (e.g., base/security update)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
 
 concurrency:
   group: deepchuni-prod-deploy
@@ -15,6 +25,7 @@ concurrency:
 jobs:
   build-test-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -39,6 +50,66 @@ jobs:
           node tests/v220-partner-napcat.mjs
           node tests/v221-qq-sync.mjs
           node tests/v221-fitted-refresh.mjs
+          node tests/render-release-manifest.mjs
+          node tests/render-perf-optimizations.mjs
+
+      - name: Check whether HK renderer rollout is needed (compare renderRevision)
+        id: coord
+        env:
+          FORCE_RENDERER_BUILD: ${{ github.event.inputs.force_renderer_build || 'false' }}
+          RENDER_SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
+          RENDER_SHARED_SECRET: ${{ secrets.RENDER_SHARED_SECRET }}
+          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.RENDER_CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.RENDER_CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/deploy-renderer-coord.mjs check-needed
+
+      - name: Set up Docker Buildx
+        if: steps.coord.outputs.need_renderer == 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: steps.coord.outputs.need_renderer == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & Push linux/amd64 renderer image to GHCR (12 Mbps layered cache)
+        if: steps.coord.outputs.need_renderer == 'true'
+        id: docker_build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/render-node/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/qimusiiii/deepchuni-renderer:${{ steps.coord.outputs.target_version }}-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Publish signed release manifest (desired) via Worker Scheme A
+        if: steps.coord.outputs.need_renderer == 'true'
+        id: publish_manifest
+        env:
+          IMAGE_DIGEST: ${{ steps.docker_build.outputs.digest }}
+          IMAGE_REPO: ghcr.io/qimusiiii/deepchuni-renderer
+          FORCE_RENDERER_BUILD: ${{ github.event.inputs.force_renderer_build || 'false' }}
+          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+        run: node scripts/deploy-renderer-coord.mjs publish-desired
+
+      - name: Wait for HK renderer readiness gate (blocks Worker deploy on failure)
+        if: steps.coord.outputs.need_renderer == 'true'
+        env:
+          READY_TIMEOUT_SEC: ${{ steps.publish_manifest.outputs.ready_timeout_sec }}
+          RENDER_SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
+          RENDER_SHARED_SECRET: ${{ secrets.RENDER_SHARED_SECRET }}
+          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.RENDER_CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.RENDER_CF_ACCESS_CLIENT_SECRET }}
+        run: node scripts/deploy-renderer-coord.mjs wait-ready
 
       - name: Restore wrangler.prod.jsonc from Secret
         env:
@@ -53,12 +124,17 @@ jobs:
           "
 
       - name: Deploy Worker (--keep-vars)
+        id: deploy_worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler deploy --config deploy/cloudflare/wrangler.prod.jsonc --keep-vars
 
-      - name: Post-deploy Smoke Check
+      - name: Post-deploy Smoke Check (/healthz, /api/build & optional live render probe)
+        id: smoke
+        env:
+          QQ_BOT_DIAG_TOKEN: ${{ secrets.QQ_BOT_DIAG_TOKEN }}
+          RENDERER_CONFIGURED: ${{ steps.coord.outputs.renderer_configured }}
         run: |
           node -e "
             const fs = require('fs');
@@ -97,6 +173,20 @@ jobs:
                     if (local.cssRevision && live.cssRevision !== local.cssRevision) {
                       throw new Error('cssRevision mismatch: ' + live.cssRevision + ' !== ' + local.cssRevision);
                     }
+                    if (local.renderRevision && live.renderRevision !== local.renderRevision) {
+                      throw new Error('renderRevision mismatch: ' + live.renderRevision + ' !== ' + local.renderRevision);
+                    }
+                  }
+                  if (process.env.QQ_BOT_DIAG_TOKEN && process.env.RENDERER_CONFIGURED === 'true') {
+                    const diagRes = await fetch('https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&theme=xvx', {
+                      headers: { 'X-Diag-Token': process.env.QQ_BOT_DIAG_TOKEN },
+                      cache: 'no-store'
+                    });
+                    const diag = await diagRes.json();
+                    if (!diagRes.ok || !diag?.ok) {
+                      throw new Error('Live render smoke failed: ' + JSON.stringify(diag));
+                    }
+                    console.log('Live render smoke PASS:', JSON.stringify(diag));
                   }
                   console.log('Smoke check passed on attempt ' + attempt + '.');
                   return;
@@ -108,6 +198,24 @@ jobs:
               throw lastErr || new Error('Smoke check exhausted retries');
             })().catch((e) => { console.error(e); process.exit(1); });
           "
+
+      - name: Promote desired manifest to stable
+        if: success() && steps.coord.outputs.need_renderer == 'true'
+        env:
+          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+        run: node scripts/deploy-renderer-coord.mjs promote-stable
+
+      - name: Rollback Worker & Renderer on smoke failure
+        if: failure() && steps.deploy_worker.outcome == 'success'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+        run: |
+          npx --yes wrangler rollback --config deploy/cloudflare/wrangler.prod.jsonc --yes || true
+          if [ "${{ steps.coord.outputs.need_renderer }}" = "true" ]; then
+            node scripts/deploy-renderer-coord.mjs rollback-desired || true
+          fi
 
       - name: Cleanup local prod config
         if: always()
