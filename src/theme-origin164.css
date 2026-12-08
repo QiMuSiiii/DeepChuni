@@ -691,7 +691,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .stat,
   .progressgrid,
   .pagination,
-  .record-end,
   #constantTools,
   #recordsTools,
   #comboQueryPanel107,
@@ -1733,11 +1732,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.lb-rank-
 }
 
 /* Footer */
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .record-end .footer {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .record-end b,
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .footer-identity b {
   color: #fff8ec !important;
@@ -2382,7 +2376,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___):is(.mobile-re
   .title-card,
   .title-song,
   .footer,
-  .record-end,
   .social-post100,
   nav.tabs,
   #constantTools,
@@ -2473,7 +2466,6 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___).lowmotion :is
   .b50-cohort-section,
   .lb-container107,
   .footer,
-  .record-end,
   .social-post100
 ) {
   background: var(--ds-static-l1) !important;

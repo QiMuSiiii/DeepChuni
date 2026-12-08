@@ -1,5 +1,9 @@
-/* Keep the group number next to the footer brand; allow a clean wrap on narrow phones. */
-body .footer-identity>.footer-brand96{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:4px 13px!important}
+body .footer-identity > .footer-brand96 {
+  display: flex !important;
+  align-items: baseline !important;
+  flex-wrap: wrap !important;
+  gap: 4px 13px !important;
+}
 body .footer-identity .footer-qq96{font:600 12px/1.6 'Segoe UI',Arial,sans-serif!important;letter-spacing:0!important;color:var(--art-deep,#624e78)!important;white-space:nowrap}
 .feedback-tabs .btn{min-width:0;padding-inline:8px;font-size:13px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
 .wish-actions{flex-wrap:wrap;align-items:center}

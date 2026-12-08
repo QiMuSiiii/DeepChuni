@@ -132,9 +132,7 @@ body #communityPage .feature-controls,
 body #communityPage .table-scroll,
 body .feature-page .table-scroll,
 body .insight-dialog .table-scroll,
-body .record-end,
 body .footer,
-body .record-end .footer,
 body dialog .dialoghead {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
@@ -159,7 +157,6 @@ body .title-card,
 body .title-song,
 body #calculatorPage .calcpanel,
 body #calculatorPage .calc-search-panel,
-body .record-end,
 body .footer {
   background: var(--glass-card, linear-gradient(148deg, rgba(246, 251, 255, 0.86), rgba(230, 244, 255, 0.78) 58%, rgba(243, 234, 255, 0.82))) !important;
   box-shadow: 0 8px 20px rgba(46, 66, 118, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
@@ -183,7 +180,6 @@ body[data-art-theme="mate"] .title-card,
 body[data-art-theme="mate"] .title-song,
 body[data-art-theme="mate"] #calculatorPage .calcpanel,
 body[data-art-theme="mate"] #calculatorPage .calc-search-panel,
-body[data-art-theme="mate"] .record-end,
 body[data-art-theme="mate"] .footer {
   background: var(--glass-card, linear-gradient(148deg, rgba(255, 252, 238, 0.88), rgba(255, 241, 200, 0.78) 58%, rgba(255, 246, 218, 0.82))) !important;
   box-shadow: 0 8px 20px rgba(120, 82, 22, 0.08), inset 0 1px 0 rgba(255, 254, 242, 0.88) !important;
@@ -605,8 +601,7 @@ body[data-art-theme="mate"] .filterpanel .condition-chip {
 
 /* 10. Desktop & Mobile Footer Layout Integrity (no 0px horizontal collapse) */
 @media (min-width: 761px) {
-  body .footer,
-  body .record-end .footer {
+  body .footer {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
@@ -638,8 +633,7 @@ body[data-art-theme="mate"] .filterpanel .condition-chip {
   }
 }
 @media (max-width: 760px) {
-  body .footer,
-  body .record-end .footer {
+  body .footer {
     display: flex !important;
     flex-direction: column !important;
     align-items: stretch !important;

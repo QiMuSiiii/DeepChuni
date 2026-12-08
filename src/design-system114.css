@@ -1124,7 +1124,6 @@ html:root body.lowmotion :is(
   .mascot-panel,
   .b50-cohort-section,
   .lb-container107,
-  .record-end,
   .footer,
   .social-post100
 ),
@@ -1145,7 +1144,6 @@ html:root body[data-art-theme="mate"].lowmotion :is(
   .mascot-panel,
   .b50-cohort-section,
   .lb-container107,
-  .record-end,
   .footer,
   .social-post100
 ) {
@@ -1161,11 +1159,6 @@ html:root body.lowmotion #recordsTools .record-segments,
 html:root body[data-art-theme="mate"].lowmotion #recordsTools .record-segments {
   background: var(--ds-accent-soft) !important;
   border-color: var(--ds-border-2) !important;
-  box-shadow: none !important;
-}
-html:root body.lowmotion .record-end {
-  background: transparent !important;
-  border-color: transparent !important;
   box-shadow: none !important;
 }
 @media (max-width: 760px) {
@@ -2832,16 +2825,11 @@ body[data-art-theme="paradiselost"] .pagination {
   color: var(--ds-ink-2) !important;
   box-shadow: var(--ds-shadow-2);
 }
-html:root body[data-art-theme="paradiselost"] .record-end {
+html:root body[data-art-theme="paradiselost"] .footer {
   background: var(--ds-l1-bg) !important;
   border: 1px solid var(--ds-border-1) !important;
   box-shadow: var(--ds-shadow-1) !important;
   color: #d4e8ec !important;
-}
-html:root body[data-art-theme="paradiselost"] .record-end .footer {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
 }
 html:root body[data-art-theme="paradiselost"] .footer,
 html:root body[data-art-theme="paradiselost"] .footer a,
@@ -3130,7 +3118,6 @@ body[data-art-theme="paradiselost"]:is(.mobile-render104, .webview-render101) :i
   .title-card,
   .title-song,
   .footer,
-  .record-end,
   .social-post100,
   nav.tabs,
   #constantTools,
@@ -3208,7 +3195,6 @@ html:root body[data-art-theme="paradiselost"].lowmotion :is(
   .b50-cohort-section,
   .lb-container107,
   .footer,
-  .record-end,
   .social-post100,
   .achievement-console
 ) {
