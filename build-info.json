@@ -1,8 +1,8 @@
 {
-  "version": "v250",
+  "version": "v251",
   "date": "2026-12-09",
-  "baseline": "v249",
-  "appRevision": "4ba377edf45e5dec",
+  "baseline": "v250",
+  "appRevision": "b8a60d5ef003e357",
   "cssRevision": "3f964fb9ebcb839d",
   "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
@@ -57,5 +57,5 @@
     "jacket-index": "03a7f86f9d94a799",
     "penguin-wardrobe244": "ce40bebf88bb5faf"
   },
-  "interfaceRevision": "ae4734156f3c1ff5"
+  "interfaceRevision": "210775c3c4d236f6"
 }

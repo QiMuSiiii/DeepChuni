@@ -46,12 +46,17 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
+  const csUrls = [];
   page.on('pageerror', e => errors.push(e.message));
+  page.on('request', req => {
+    if (req.url().includes('/api/community/chunisupport')) csUrls.push(req.url());
+  });
 
   await page.goto(server.url);
   await page.waitForFunction(() => current?.demoScope && !queryBusy);
   await page.locator('[data-tab=community]').click();
   await page.waitForSelector('#externalTableWrap tr[data-external-chart]');
+  assert.ok(csUrls.some(u => /[?&]v=[^&]+-\d{4}-\d{2}-\d{2}/.test(u)), `Expected cache-busted v= query on ChuniSupport request, got ${JSON.stringify(csUrls)}`);
 
   // Default mode is merged + CN catalog
   await page.locator('#externalSearch108').fill('星界のプレアデス');

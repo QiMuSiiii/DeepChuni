@@ -1,13 +1,21 @@
 {
-  "version": "v250",
+  "version": "v251",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "af3296d3-bccf-4b6a-a17c-81465d47f21e",
-  "previous_provider_version_id": "d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5",
+  "provider_version_id": "5935d1de-3f21-4daf-a95a-481fbec86095",
+  "previous_provider_version_id": "af3296d3-bccf-4b6a-a17c-81465d47f21e",
+  "featureUpdate251": {
+    "chunisupportCacheBustedWithRevAndBeijingDay": true,
+    "chunirecCacheBustedWithRev": true,
+    "preventStaleHttpDiskCachePoisoningIdb": true,
+    "runtimeSha256": "91f6a16f49870520b68988dd59583f6c393ea6d7740bb88dcf9123b0ad77fa3f",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v251/online-check.json"
+  },
   "featureUpdate250": {
     "chunisupportMapSongs": 1711,
     "chunisupportMergedCharts": 793,

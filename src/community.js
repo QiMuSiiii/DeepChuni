@@ -54,16 +54,25 @@ function externalBandKeys108(){
  for(let b=150;b<=177;b++)out.push((b/10).toFixed(1));
  return out;
 }
+function externalApiRev251(){return typeof buildRev105==='function'?buildRev105():'';}
+function externalSupportCacheTag251(){
+ const rev=externalApiRev251();
+ const day=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+ return rev?rev+'-'+day:day;
+}
 async function ensureChunirec108(){
  if(chunirecData)return chunirecData;
- if(!chunirecLoading)chunirecLoading=api('/api/community/chunirec').then(data=>chunirecData=data).finally(()=>chunirecLoading=null);
+ const rev=externalApiRev251();
+ const url='/api/community/chunirec'+(rev?'?v='+encodeURIComponent(rev):'');
+ if(!chunirecLoading)chunirecLoading=api(url).then(data=>chunirecData=data).finally(()=>chunirecLoading=null);
  return chunirecLoading;
 }
 async function ensureSupportBand108(band){
  const key=String(band);
  const cached=chunisupportBandCache107.get(key);
  if(cached?.expires>Date.now())return cached.data;
- const data=await api('/api/community/chunisupport?band='+encodeURIComponent(key));
+ const tag=externalSupportCacheTag251();
+ const data=await api('/api/community/chunisupport?band='+encodeURIComponent(key)+'&v='+encodeURIComponent(tag));
  chunisupportBandCache107.set(key,{data,expires:Date.now()+300000});
  return data;
 }

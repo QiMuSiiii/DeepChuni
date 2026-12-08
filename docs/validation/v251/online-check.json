@@ -1,0 +1,29 @@
+{
+  "version": "v251",
+  "checkedAt": "2026-12-08T17:39:59.974Z",
+  "workerVersionId": "5935d1de-3f21-4daf-a95a-481fbec86095",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "status": 200,
+      "version": "v251",
+      "appRevision": "b8a60d5ef003e357",
+      "chunisupportCount": 793,
+      "has3069": true,
+      "has3078": true
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "status": 200,
+      "version": "v251",
+      "appRevision": "b8a60d5ef003e357",
+      "chunisupportCount": 793,
+      "has3069": true,
+      "has3078": true
+    }
+  },
+  "liveBrowser": {
+    "matchedRows": 2,
+    "csRequestUrls": [
+      "https://deepchuni.xyz/api/community/chunisupport?band=all&v=b8a60d5ef003e357-2026-12-09"
+    ]
+  }
+}
