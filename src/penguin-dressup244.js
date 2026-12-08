@@ -217,13 +217,16 @@
 
  async function savePenguinOutfit244(outfit){
   const clean=normalizeOutfit(outfit);
-  try{localStorage.setItem(LS_OUTFIT_KEY,JSON.stringify(clean));}catch{}
+  const payloadObj={...clean,source:'manual',syncedAt:Date.now()};
+  try{localStorage.setItem(LS_OUTFIT_KEY,JSON.stringify(payloadObj));}catch{}
   const rendered=await cacheRenderedPenguin244(clean);
   if(typeof siteUser!=='undefined'&&siteUser){
-   try{
-    const res=await api('/api/account/preferences','PUT',{penguinOutfit:clean});
-    if(res?.preferences)siteUser.preferences=res.preferences;
-   }catch{}
+   const res=await api('/api/account/preferences',{
+    method:'PUT',
+    body:JSON.stringify({penguinOutfit:payloadObj})
+   });
+   if(res?.preferences)siteUser.preferences=res.preferences;
+   else siteUser.preferences={...(siteUser.preferences||{}),penguinOutfit:payloadObj};
   }
   // If user currently equipped custom penguin as partner, live-refresh sidebar art!
   if(localStorage.getItem('chuni-partner')==='custom-penguin-244'||(typeof preferences==='function'&&preferences().avatar==='custom-penguin-244')){

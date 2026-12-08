@@ -1,13 +1,21 @@
 {
-  "version": "v248",
+  "version": "v249",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "503903d4-ad66-4a52-ad5b-ba0348a2e0f1",
-  "previous_provider_version_id": "7b400ca5-12a6-449c-a664-b7d5a23b721d",
+  "provider_version_id": "d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5",
+  "previous_provider_version_id": "503903d4-ad66-4a52-ad5b-ba0348a2e0f1",
+  "featureUpdate249": {
+    "fixedSavePenguinOutfitPutCall": true,
+    "fixedDirectSyncPenguinTogglePutCall": true,
+    "e2eReloadPersistenceTested": true,
+    "runtimeSha256": "874c1436cf2001c48f5f6e0f4e04b927a9dbdd70b5dd523edd0d26645166f0d6",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v249/online-check.json"
+  },
   "featureUpdate248": {
     "qqBrowserKeepAliveMs": 10000,
     "qqBrowserReuseWindowMs": 9000,

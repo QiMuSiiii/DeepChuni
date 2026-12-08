@@ -598,7 +598,7 @@ function buildDirectBookmarkletScript224(token){
    try{localStorage.setItem('chuni-direct-sync-penguin245',JSON.stringify(on));}catch{}
    if(siteUser){
     try{
-     const r=await api('/api/account/preferences','PUT',{syncPenguinOutfit:on});
+     const r=await api('/api/account/preferences',{method:'PUT',body:JSON.stringify({syncPenguinOutfit:on})});
      if(r?.preferences)siteUser.preferences=r.preferences;
      toast(on?'已开启直连同步企鹅装扮':'已关闭直连同步企鹅装扮');
     }catch(err){toast(err?.message||'同步选项保存失败');}

@@ -1,3 +1,7 @@
+# v249 · 修复企鹅换装「保存装扮」及「同步企鹅装扮」开关未实际写入云端
+
+2026-12-09。修复 `src/penguin-dressup244.js` 与 `src/features.js` 两处误以 3 参数形式调用前台 2 参数 `api(path, options)` 导致实际发出 `GET /api/account/preferences` 而未保存且被旧云端偏好覆盖的问题，改为标准 `api('/api/account/preferences', { method: 'PUT', body: JSON.stringify(...) })` 并移除静默吞错；在 `tests/v245-avatar-perf-penguin-sync.mjs` 补充登录态保存与刷新持久化端到端断言。生产 Worker `d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5`，三端 SHA-256 `874c1436cf2001c48f5f6e0f4e04b927a9dbdd70b5dd523edd0d26645166f0d6`，无 D1 迁移。详见 [v249 更新日志](docs/archive/update-logs/UPDATE_LOG_v249.md)。
+
 # v248 · QQ 机器人 Browser Run 无头浏览器保活时间由 5 分钟调整为 10 秒
 
 2026-12-08。将 `src/qqbot149.js` 中 `QQ199_BROWSER_KEEP_ALIVE_MS` 由 `300_000`（5 分钟）降至 `10_000`（10 秒）、热复用窗口 `QQ199_BROWSER_REUSE_WINDOW_MS` 调整为 `9_000`（9 秒），并为 `puppeteer.launch` 增加参数兼容回退兜底，显著减少分散出图后的云端无头浏览器空转计费时长。生产 Worker `503903d4-ad66-4a52-ad5b-ba0348a2e0f1`，三端 SHA-256 `d3b5ede1b4b3b463b6e8653b75ecdea74025fad0c67fa77a70eaed3ef34d9df8`，无 D1 迁移。详见 [v248 更新日志](docs/archive/update-logs/UPDATE_LOG_v248.md)。
