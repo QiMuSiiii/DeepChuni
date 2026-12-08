@@ -2,6 +2,7 @@
 // Reuses the official QQ bot command parser, bindings, games and image renderer.
 // Auth: Cloudflare Secret PARTNER_BOTS = {"botId":{"token":"...","allowGroups":["..."]}}
 const QQ220_RATE=new Map();
+const QQ242_STATUS_RATE=new Map();
 const QQ222_KEYS_DB_ID='qq222:partner_keys';
 const QQ222_KEYS_FOREVER=9999999999999;
 
@@ -352,4 +353,44 @@ async function qq220PartnerEvent(request,env,ctx=null){
   }
  }
  return json({reply:[{type:'text',text:String(result)}],botId},200,{'Cache-Control':'no-store'});
+}
+
+function qq242StatusRateOk(botId){
+ const now=Date.now(),win=60000;
+ const hit=QQ242_STATUS_RATE.get(botId);
+ if(!hit||hit.reset<=now)QQ242_STATUS_RATE.set(botId,{n:1,reset:now+win});
+ else if(++hit.n>12)return false;
+ if(QQ242_STATUS_RATE.size>500)for(const [k,v] of QQ242_STATUS_RATE)if(v.reset<=now)QQ242_STATUS_RATE.delete(k);
+ return true;
+}
+
+async function qq242PartnerStatus(request,env,ctx=null){
+ if(!env?.DB)return json({error:'服务暂不可用'},503,{'Cache-Control':'no-store'});
+ const rawLength=Number(request.headers.get('Content-Length')||0);
+ if(rawLength>4096)return json({error:'请求过大'},413,{'Cache-Control':'no-store'});
+ let rawText='';
+ try{rawText=await request.text();}catch{return json({error:'请求读取失败'},400,{'Cache-Control':'no-store'});}
+ if(new TextEncoder().encode(rawText).byteLength>4096)return json({error:'请求过大'},413,{'Cache-Control':'no-store'});
+ let body;
+ try{body=JSON.parse(rawText);}catch{return json({error:'JSON 无效'},400,{'Cache-Control':'no-store'});}
+ if(!body||typeof body!=='object'||Array.isArray(body))return json({error:'JSON 须为对象'},400,{'Cache-Control':'no-store'});
+ const botId=String(body.botId??body.bot_id??'').trim();
+ if(!/^[A-Za-z0-9_-]{1,64}$/.test(botId))return json({error:'botId 无效'},400,{'Cache-Control':'no-store'});
+ const cfg=await qq220Config(env,botId);
+ if(!cfg)return json({error:'合作方机器人未配置或已停用'},401,{'Cache-Control':'no-store'});
+ const provided=String(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'').trim()||String(request.headers.get('X-Partner-Token')||'').trim();
+ if(!qq220TokenOk(cfg.token,provided))return json({error:'合作方 token 无效'},401,{'Cache-Control':'no-store'});
+ if(!qq242StatusRateOk(botId))return json({error:'状态上报过于频繁，请稍后再试'},429,{'Cache-Control':'no-store'});
+ try{
+  const result=await recordPartnerStatus242(env,{
+   botId,
+   status:body.status,
+   reason:body.reason,
+   observedAt:body.observedAt??body.observed_at,
+   intervalSec:body.intervalSec??body.interval_sec
+  });
+  return json(result,200,{'Cache-Control':'no-store'});
+ }catch(error){
+  return json({error:error?.message||'状态上报失败'},error?.status||500,{'Cache-Control':'no-store'});
+ }
 }

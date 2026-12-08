@@ -7,6 +7,38 @@ const TEL222_MAX_SAMPLES=40;
 const TEL222_CACHE_PREFIX='tel222:m:';
 const TEL223_QQ_HOUR_PREFIX='tel222:qqh:';
 const TEL223_QQ_TTL_MS=7*86400_000;
+const TEL242_SLOT_MS=1800_000;
+const TEL242_SLOTS_COUNT=48;
+const TEL242_SLOT_KEEP=52;
+const TEL242_PSTAT_PREFIX='tel222:pstat:';
+const TEL242_PC30_PREFIX='tel222:pc30:';
+const TEL242_PC30_META_KEY='tel222:pc30:meta';
+const TEL242_PSTAT_TTL_MS=30*86400_000;
+const TEL242_PC30_TTL_MS=48*3600_000;
+const TEL242_STATUS_SET=new Set(['online','offline','unknown']);
+const TEL242_REASON_SET=new Set(['ok','qq_offline','service_not_good','onebot_disconnected','probe_failed','other']);
+const TEL242_PC30_META_INIT=new WeakSet();
+const TEL242_PC30_INFLIGHT=new Set();
+const TEL242_PRUNE_STATE=new WeakMap();
+
+function getPartnerPruneState242(db){
+ let st=TEL242_PRUNE_STATE.get(db);
+ if(!st){st={pc30Slot:null,pstatHour:null};TEL242_PRUNE_STATE.set(db,st);}
+ return st;
+}
+
+async function pruneExpiredPartnerTelemetry242(db,now,includePstat=false){
+ try{
+  await db.prepare(
+   "DELETE FROM qq_bot_contexts149 WHERE qq_id >= 'tel222:pc30:' AND qq_id < 'tel222:pc30;' AND qq_id != ? AND expires_at <= ?"
+  ).bind(TEL242_PC30_META_KEY,now).run();
+  if(includePstat){
+   await db.prepare(
+    "DELETE FROM qq_bot_contexts149 WHERE qq_id >= 'tel222:pstat:' AND qq_id < 'tel222:pstat;' AND expires_at <= ?"
+   ).bind(now).run();
+  }
+ }catch{}
+}
 
 function getTelemetryStore222(){
  if(!globalThis.__dcTel222){
@@ -62,6 +94,7 @@ function describeTelRoute223(path){
  if(p.startsWith('/api/sources/'))return '数据源成绩同步';
  if(p==='/api/qq-bot/webhook')return '官方 QQ 机器人回调';
  if(p==='/api/partner/v1/event')return '合作方 QQ 机器人指令';
+ if(p==='/api/partner/v1/status')return '合作方 QQ 状态心跳';
  if(p.startsWith('/api/qq-bot/image/')||p.startsWith('/api/qq-bot/constant-image/')||p.startsWith('/api/qq-bot/help-image/')||p.startsWith('/api/qq-bot/version-image/'))return 'QQ 机器人图片下发';
  if(p.startsWith('/api/qq-bot/'))return 'QQ 机器人接口';
  if(p==='/jacket/:id')return '乐曲曲绘图片';
@@ -147,6 +180,7 @@ function normalizeTelPath222(pathname){
  if(p.startsWith('/api/qq-bot/help-image/'))return '/api/qq-bot/help-image/:key';
  if(p.startsWith('/api/qq-bot/version-image/'))return '/api/qq-bot/version-image/:key';
  if(p.startsWith('/api/partner/v1/event'))return '/api/partner/v1/event';
+ if(p.startsWith('/api/partner/v1/status'))return '/api/partner/v1/status';
  if(p.startsWith('/api/sources/'))return p.replace(/^\/api\/sources\/[^/]+/,'/api/sources/:id');
  if(p.startsWith('/api/mp/rooms/'))return '/api/mp/rooms/:code';
  if(p.startsWith('/api/chart-sheet/')||p.startsWith('/api/chart-layer/'))return '/api/chart-sheet/:id';
@@ -290,6 +324,252 @@ function enqueueQQPersist223(env,ctx,delta){
  if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(job);
 }
 
+function partnerStaleThresholdMs242(intervalSec){
+ const sec=Math.max(30,Math.min(600,Math.round(Number(intervalSec)||120)));
+ return Math.max(300_000,Math.round(sec*2.5*1000));
+}
+
+function enqueuePartnerCmd30_242(env,ctx,botId,ok,at){
+ if(!env?.DB||!botId)return null;
+ const ts=Number(at)||Date.now();
+ const slot=Math.floor(ts/TEL242_SLOT_MS);
+ const key=TEL242_PC30_PREFIX+botId+':'+slot;
+ const failInc=ok?0:1;
+ const exp=(slot+1)*TEL242_SLOT_MS+TEL242_PC30_TTL_MS;
+ const job=(async()=>{
+  try{
+   if(!TEL242_PC30_META_INIT.has(env.DB)){
+    await env.DB.prepare('INSERT OR IGNORE INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,9999999999999)')
+     .bind(TEL242_PC30_META_KEY,JSON.stringify({startedAt:ts})).run();
+    TEL242_PC30_META_INIT.add(env.DB);
+   }
+   await env.DB.prepare(
+    'INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,?,?) ON CONFLICT(qq_id) DO UPDATE SET page=qq_bot_contexts149.page+1,total_pages=qq_bot_contexts149.total_pages+excluded.total_pages,expires_at=MAX(qq_bot_contexts149.expires_at,excluded.expires_at)'
+   ).bind(key,botId,failInc,exp).run();
+   const ps=getPartnerPruneState242(env.DB);
+   if(ps.pc30Slot!==slot){
+    ps.pc30Slot=slot;
+    await pruneExpiredPartnerTelemetry242(env.DB,ts,false);
+   }
+  }catch{}
+ })();
+ TEL242_PC30_INFLIGHT.add(job);
+ job.finally(()=>TEL242_PC30_INFLIGHT.delete(job));
+ if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(job);
+ return job;
+}
+
+export async function recordPartnerStatus242(env,input){
+ if(!env?.DB)throw Object.assign(Error('服务暂不可用'),{status:503});
+ const botId=String(input?.botId||'').trim();
+ if(!/^[A-Za-z0-9_-]{1,64}$/.test(botId))throw Object.assign(Error('botId 无效'),{status:400});
+ const status=String(input?.status||'').trim().toLowerCase();
+ if(!TEL242_STATUS_SET.has(status))throw Object.assign(Error('status 须为 online / offline / unknown'),{status:400});
+ const rawReason=String(input?.reason||'').trim().toLowerCase().slice(0,32);
+ const defaultReason=status==='online'?'ok':(status==='offline'?'qq_offline':'other');
+ const reason=rawReason?(TEL242_REASON_SET.has(rawReason)?rawReason:'other'):defaultReason;
+ const intervalSec=Math.max(30,Math.min(600,Math.round(Number(input?.intervalSec)||120)));
+ const serverNow=(input?.now!=null&&Number.isFinite(Number(input.now))&&Number(input.now)>0)?Math.round(Number(input.now)):Date.now();
+ let eventTs=serverNow;
+ if(input?.observedAt!=null&&input.observedAt!==''){
+  const obs=Number(input.observedAt);
+  if(!Number.isFinite(obs)||obs<=0)throw Object.assign(Error('observedAt 无效'),{status:400});
+  if(obs<serverNow-10*60_000){
+   return {ok:true,botId,accepted:false,ignored:'too_old',serverNow};
+  }
+  eventTs=Math.min(Math.round(obs),serverNow);
+ }
+ const key=TEL242_PSTAT_PREFIX+botId;
+ for(let attempt=0;attempt<4;attempt++){
+  const row=await env.DB.prepare('SELECT spec,page,total_pages FROM qq_bot_contexts149 WHERE qq_id=?').bind(key).first();
+  if(!row){
+   const curSlot=Math.floor(eventTs/TEL242_SLOT_MS);
+   const slotRec={on:0,off:0,unk:0,firstAt:eventTs,lastAt:eventTs};
+   if(status==='online')slotRec.on=1;
+   else if(status==='offline')slotRec.off=1;
+   else slotRec.unk=1;
+   if(status!=='online'||reason!=='ok')slotRec.reasons={[reason]:1};
+   const doc={
+    v:1,
+    botId,
+    firstSeenAt:eventTs,
+    lastEventAt:eventTs,
+    lastReceivedAt:serverNow,
+    status,
+    reason,
+    intervalSec,
+    slots:{[String(curSlot)]:slotRec}
+   };
+   const ins=await env.DB.prepare('INSERT OR IGNORE INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,?,?)')
+    .bind(key,JSON.stringify(doc),eventTs,serverNow+TEL242_PSTAT_TTL_MS).run();
+   if(ins?.meta?.changes===1){
+    return {ok:true,botId,accepted:true,status,reason,serverNow};
+   }
+   continue;
+  }
+  const curRev=Number(row.page)||0;
+  let doc=null;
+  try{doc=JSON.parse(row.spec||'{}');}catch{doc={};}
+  if(!doc||typeof doc!=='object')doc={};
+  const prevEventAt=Number(doc.lastEventAt)||Number(row.total_pages)||0;
+  if(prevEventAt>0&&eventTs<prevEventAt){
+   return {ok:true,botId,accepted:false,ignored:'out_of_order',status:doc.status||'unknown',reason:doc.reason||'other',serverNow};
+  }
+  const prevIntervalSec=Number(doc.intervalSec)||120;
+  const staleMs=partnerStaleThresholdMs242(prevIntervalSec);
+  const curSlot=Math.floor(eventTs/TEL242_SLOT_MS);
+  const minKeepSlot=curSlot-TEL242_SLOT_KEEP;
+  if(!doc.slots||typeof doc.slots!=='object')doc.slots={};
+  if(prevEventAt>0&&eventTs-prevEventAt>staleMs){
+   const staleStart=prevEventAt+staleMs;
+   const sFrom=Math.max(minKeepSlot,Math.floor(staleStart/TEL242_SLOT_MS));
+   const sTo=Math.floor((eventTs-1)/TEL242_SLOT_MS);
+   for(let s=sFrom;s<=sTo;s++){
+    const sk=String(s);
+    const ex=doc.slots[sk]&&typeof doc.slots[sk]==='object'?doc.slots[sk]:{on:0,off:0,unk:0};
+    ex.stale=1;
+    doc.slots[sk]=ex;
+   }
+  }
+  const sk=String(curSlot);
+  const sr=doc.slots[sk]&&typeof doc.slots[sk]==='object'?doc.slots[sk]:{on:0,off:0,unk:0};
+  sr.on=Number(sr.on)||0;
+  sr.off=Number(sr.off)||0;
+  sr.unk=Number(sr.unk)||0;
+  if(status==='online')sr.on++;
+  else if(status==='offline')sr.off++;
+  else sr.unk++;
+  if(!sr.firstAt||eventTs<sr.firstAt)sr.firstAt=eventTs;
+  sr.lastAt=Math.max(Number(sr.lastAt)||0,eventTs);
+  if(status!=='online'||reason!=='ok'){
+   if(!sr.reasons||typeof sr.reasons!=='object')sr.reasons={};
+   sr.reasons[reason]=(Number(sr.reasons[reason])||0)+1;
+  }
+  doc.slots[sk]=sr;
+  for(const k of Object.keys(doc.slots)){
+   if(Number(k)<minKeepSlot)delete doc.slots[k];
+  }
+  if(!doc.firstSeenAt||eventTs<doc.firstSeenAt)doc.firstSeenAt=eventTs;
+  doc.v=1;
+  doc.botId=botId;
+  doc.lastEventAt=eventTs;
+  doc.lastReceivedAt=serverNow;
+  doc.status=status;
+  doc.reason=reason;
+  doc.intervalSec=intervalSec;
+  const upd=await env.DB.prepare('UPDATE qq_bot_contexts149 SET spec=?,page=?,total_pages=?,expires_at=? WHERE qq_id=? AND page=?')
+   .bind(JSON.stringify(doc),curRev+1,eventTs,serverNow+TEL242_PSTAT_TTL_MS,key,curRev).run();
+  if(upd?.meta?.changes===1){
+   return {ok:true,botId,accepted:true,status,reason,serverNow};
+  }
+ }
+ throw Object.assign(Error('状态更新繁忙，请稍后重试'),{status:409});
+}
+
+function buildPartnerMonitorBot242(bot,doc,pc30BySlot,trackingSinceAt,curSlot,now){
+ const intervalSec=Number(doc?.intervalSec)||120;
+ const staleMs=partnerStaleThresholdMs242(intervalSec);
+ const lastEventAt=Number(doc?.lastEventAt)||0;
+ const firstSeenAt=Number(doc?.firstSeenAt)||0;
+ const isStaleNow=Boolean(doc&&lastEventAt>0&&(now-lastEventAt)>staleMs);
+ const current=doc
+  ?{
+   status:isStaleNow?'stale':(TEL242_STATUS_SET.has(doc.status)?doc.status:'unknown'),
+   reason:isStaleNow?'heartbeat_timeout':(String(doc.reason||'other')),
+   lastSeenAt:lastEventAt||null,
+   firstSeenAt:firstSeenAt||null,
+   intervalSec,
+   staleThresholdSec:Math.round(staleMs/1000)
+  }
+  :{
+   status:'unknown',
+   reason:'no_data',
+   lastSeenAt:null,
+   firstSeenAt:null,
+   intervalSec:120,
+   staleThresholdSec:300
+  };
+ const ongoingStaleStart=isStaleNow?(lastEventAt+staleMs):Infinity;
+ const trackSlot=trackingSinceAt>0?Math.floor(trackingSinceAt/TEL242_SLOT_MS):null;
+ const slots=[];
+ let totalCalls24h=0,hasAnyCallData=false;
+ for(let s=curSlot-(TEL242_SLOTS_COUNT-1);s<=curSlot;s++){
+  const startAt=s*TEL242_SLOT_MS;
+  const endAt=(s+1)*TEL242_SLOT_MS;
+  const isCurrent=s===curSlot;
+  const callRec=pc30BySlot?.get(s)||null;
+  const callHasData=Boolean(callRec)||(trackSlot!==null&&s>=trackSlot);
+  const callPartial=Boolean(trackSlot!==null&&s===trackSlot&&trackingSinceAt>startAt);
+  const calls=callHasData?(Number(callRec?.calls)||0):null;
+  const callFails=callHasData?(Number(callRec?.fails)||0):0;
+  if(callHasData){
+   totalCalls24h+=calls;
+   hasAnyCallData=true;
+  }
+  const sr=doc?.slots?.[String(s)]||null;
+  const on=Number(sr?.on)||0;
+  const off=Number(sr?.off)||0;
+  const unk=Number(sr?.unk)||0;
+  const total=on+off+unk;
+  const effEnd=Math.min(endAt,now);
+  const overlapsOngoingStale=Boolean(isStaleNow&&ongoingStaleStart<effEnd&&now>startAt);
+  const hasStale=Boolean(sr?.stale)||overlapsOngoingStale;
+  const onboardedInSlot=Boolean(firstSeenAt>=startAt&&firstSeenAt<endAt);
+  let slotStatus='unknown';
+  let pendingTick=false;
+  let pendingReason='';
+  if(total===0){
+   if(isCurrent&&doc&&lastEventAt>0&&!isStaleNow){
+    slotStatus=current.status;
+    pendingTick=true;
+    pendingReason=current.reason;
+   }else if(hasStale){
+    slotStatus='stale';
+   }else{
+    slotStatus='unknown';
+   }
+  }else{
+   if(on>0&&off===0&&unk===0&&!hasStale)slotStatus='online';
+   else if(on===0&&off>0&&unk===0&&!hasStale)slotStatus='offline';
+   else if(on===0&&off===0&&unk>0&&!hasStale)slotStatus='unknown';
+   else slotStatus='degraded';
+  }
+  const reasons={};
+  if(sr?.reasons&&typeof sr.reasons==='object'){
+   for(const [rk,rv] of Object.entries(sr.reasons)){
+    const cnt=Number(rv)||0;
+    if(cnt>0)reasons[rk]=cnt;
+   }
+  }
+  slots.push({
+   slot:s,
+   startAt,
+   endAt,
+   isCurrent,
+   status:slotStatus,
+   pendingTick,
+   pendingReason,
+   onboardedInSlot,
+   samples:{on,off,unk},
+   hasStale,
+   reasons,
+   calls,
+   callFails,
+   callHasData,
+   callPartial
+  });
+ }
+ return {
+  botId:bot.botId,
+  label:bot.label||bot.botId,
+  enabled:bot.enabled!==false,
+  current,
+  totalCalls24h,
+  hasAnyCallData,
+  slots
+ };
+}
+
 export function recordRequestTelemetry222(request,status,durationMs,env=null,ctx=null){
  try{
   const url=new URL(request.url);
@@ -404,6 +684,9 @@ export function recordQQBotTelemetry222(kind,cmdName,ok=true,meta=null){
   }
   if(meta?.env?.DB){
    enqueueQQPersist223(meta.env,meta.ctx||null,{type:'cmd',kind:kind||'official',cmd:name,ok:Boolean(ok),groupId,botId,ms,at:now});
+   if(kind==='partner'&&botId){
+    enqueuePartnerCmd30_242(meta.env,meta.ctx||null,botId,Boolean(ok),now);
+   }
   }
  }catch{}
 }
@@ -626,15 +909,19 @@ export async function adminTrafficReport222(request,env){
  };
 }
 
-export async function adminQQBotReport222(request,env,doProbe=false){
- const now=Date.now();
+export async function adminQQBotReport222(request,env,doProbe=false,nowOverride=null){
+ const now=(nowOverride!=null&&Number.isFinite(Number(nowOverride))&&Number(nowOverride)>0)?Math.round(Number(nowOverride)):Date.now();
  const dayAgo=now-86400_000,weekAgo=now-7*86400_000;
  const curHour=Math.floor(now/3600_000);
+ const curSlot30=Math.floor(now/TEL242_SLOT_MS);
  const store=getTelemetryStore222();
 
  // Wait for any in-flight QQ telemetry flush on this isolate so reports are immediately consistent
- if(globalThis.__dcTelQQQueue223){
-  await Promise.race([globalThis.__dcTelQQQueue223.catch(()=>{}),new Promise(r=>setTimeout(r,350))]);
+ const pendingTel=[];
+ if(globalThis.__dcTelQQQueue223)pendingTel.push(globalThis.__dcTelQQQueue223.catch(()=>{}));
+ for(const p of TEL242_PC30_INFLIGHT)pendingTel.push(p.catch(()=>{}));
+ if(pendingTel.length){
+  await Promise.race([Promise.all(pendingTel),new Promise(r=>setTimeout(r,350))]);
  }
 
  // Collect configured official bots (masked, zero secrets returned!)
@@ -711,9 +998,17 @@ export async function adminQQBotReport222(request,env,doProbe=false){
  };
  const dbGroupMeta=new Map();
  const persistedHours=[];
+ const pstatByBot=new Map();
+ const pc30ByBot=new Map();
+ let pc30TrackingSince=0;
  if(env?.DB){
   try{
-   const [linksRow,rcpRow,grpRow,ctxRow,grpListRes,cfgGrpRes,qqTelRes]=await Promise.all([
+   const ps=getPartnerPruneState242(env.DB);
+   if(ps.pstatHour!==curHour){
+    ps.pstatHour=curHour;
+    await pruneExpiredPartnerTelemetry242(env.DB,now,true);
+   }
+   const [linksRow,rcpRow,grpRow,ctxRow,grpListRes,cfgGrpRes,qqTelRes,pstatRes,pc30Res]=await Promise.all([
     env.DB.prepare(`SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS users,
       SUM(CASE WHEN qq_id LIKE 'u:%' THEN 1 ELSE 0 END) AS union_cnt,
       SUM(CASE WHEN qq_id LIKE 'u:napcat:%' THEN 1 ELSE 0 END) AS partner_cnt,
@@ -732,7 +1027,9 @@ export async function adminQQBotReport222(request,env,doProbe=false){
       FROM qq_bot_contexts149`).bind(now).first().catch(()=>null),
     env.DB.prepare('SELECT group_id, COUNT(*) AS members, MAX(last_seen_at) AS last_seen FROM qq_group_members199 GROUP BY group_id ORDER BY last_seen DESC LIMIT 200').all().catch(()=>({results:[]})),
     env.DB.prepare("SELECT qq_id FROM qq_bot_contexts149 WHERE qq_id LIKE 'gcfg:%' LIMIT 200").all().catch(()=>({results:[]})),
-    env.DB.prepare("SELECT spec FROM qq_bot_contexts149 WHERE qq_id >= 'tel222:qqh:' AND qq_id < 'tel222:qqh;' AND expires_at>? ORDER BY qq_id DESC LIMIT 170").bind(now).all().catch(()=>({results:[]}))
+    env.DB.prepare("SELECT spec FROM qq_bot_contexts149 WHERE qq_id >= 'tel222:qqh:' AND qq_id < 'tel222:qqh;' AND expires_at>? ORDER BY qq_id DESC LIMIT 170").bind(now).all().catch(()=>({results:[]})),
+    env.DB.prepare("SELECT qq_id, spec FROM qq_bot_contexts149 WHERE qq_id >= 'tel222:pstat:' AND qq_id < 'tel222:pstat;' AND expires_at>? LIMIT 100").bind(now).all().catch(()=>({results:[]})),
+    env.DB.prepare("SELECT qq_id, spec, page, total_pages FROM qq_bot_contexts149 WHERE qq_id >= 'tel222:pc30:' AND qq_id < 'tel222:pc30;' AND expires_at>? LIMIT 2500").bind(now).all().catch(()=>({results:[]}))
    ]);
    const totalLinks=Number(linksRow?.total)||0;
    const partnerLinks=Number(linksRow?.partner_cnt)||0;
@@ -769,6 +1066,38 @@ export async function adminQQBotReport222(request,env,doProbe=false){
      const doc=JSON.parse(r.spec||'{}');
      if(doc&&Number.isFinite(Number(doc.h)))persistedHours.push(doc);
     }catch{}
+   }
+   for(const r of (pstatRes?.results||[])){
+    const bid=String(r.qq_id||'').slice(TEL242_PSTAT_PREFIX.length).trim();
+    if(!bid)continue;
+    try{
+     const doc=JSON.parse(r.spec||'{}');
+     if(doc&&typeof doc==='object')pstatByBot.set(bid,doc);
+    }catch{}
+   }
+   for(const r of (pc30Res?.results||[])){
+    const qid=String(r.qq_id||'');
+    if(qid===TEL242_PC30_META_KEY){
+     try{
+      const meta=JSON.parse(r.spec||'{}');
+      if(Number.isFinite(Number(meta?.startedAt)))pc30TrackingSince=Number(meta.startedAt);
+     }catch{}
+     continue;
+    }
+    const rest=qid.slice(TEL242_PC30_PREFIX.length);
+    const idx=rest.lastIndexOf(':');
+    if(idx<=0)continue;
+    const bid=rest.slice(0,idx),slotNum=Number(rest.slice(idx+1));
+    if(!bid||!Number.isFinite(slotNum))continue;
+    let m=pc30ByBot.get(bid);
+    if(!m){m=new Map();pc30ByBot.set(bid,m);}
+    m.set(slotNum,{calls:Math.max(0,Number(r.page)||0),fails:Math.max(0,Number(r.total_pages)||0)});
+   }
+   if(!pc30TrackingSince){
+    pc30TrackingSince=now;
+    await env.DB.prepare('INSERT OR IGNORE INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,9999999999999)')
+     .bind(TEL242_PC30_META_KEY,JSON.stringify({startedAt:now})).run().catch(()=>{});
+    TEL242_PC30_META_INIT.add(env.DB);
    }
   }catch{}
  }
@@ -952,14 +1281,32 @@ export async function adminQQBotReport222(request,env,doProbe=false){
  const r2TotalObjects=r2Prefixes.reduce((a,x)=>a+(x.objects||0),0);
  const r2TotalBytes=r2Prefixes.reduce((a,x)=>a+(x.bytes||0),0);
 
+ const partnerMonitorBots=partnerBots.map(bot=>buildPartnerMonitorBot242(bot,pstatByBot.get(bot.botId)||null,pc30ByBot.get(bot.botId)||null,pc30TrackingSince,curSlot30,now));
+ const partnerMonitorByBot=new Map(partnerMonitorBots.map(b=>[b.botId,b]));
+ const partnerBotsWithStatus=partnerBots.map(bot=>{
+  const m=partnerMonitorByBot.get(bot.botId);
+  return {
+   ...bot,
+   liveStatus:m?{status:m.current.status,reason:m.current.reason,lastSeenAt:m.current.lastSeenAt}:{status:'unknown',reason:'no_data',lastSeenAt:null}
+  };
+ });
+
  return {
   serverNow:now,
   bots:{
    official:officialBots.map(({rawAppId,secret,...safe})=>safe),
-   partner:partnerBots,
+   partner:partnerBotsWithStatus,
    partnerEndpoint:String(env?.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,'')+'/api/partner/v1/event',
+   partnerStatusEndpoint:String(env?.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,'')+'/api/partner/v1/status',
    linksEnabled:String(env?.QQ_BOT_LINKS||'0')==='1',
    browserRenderingBound:Boolean(env?.BROWSER)
+  },
+  partnerMonitor:{
+   serverNow:now,
+   slotMs:TEL242_SLOT_MS,
+   slotsCount:TEL242_SLOTS_COUNT,
+   trackingSinceAt:pc30TrackingSince||null,
+   bots:partnerMonitorBots
   },
   probes,
   usage,

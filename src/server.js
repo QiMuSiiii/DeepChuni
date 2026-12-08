@@ -2255,6 +2255,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   await ensureLiveCatalogData223(env);
  }
  if(path==='/api/qq-bot/webhook'&&method==='POST')return await qq132Webhook(request,env,ctx,null);
+ if(path==='/api/partner/v1/status'&&method==='POST')return await qq242PartnerStatus(request,env,ctx);
  if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env,ctx);
  if((path.startsWith('/api/direct-sync/')||path==='/docs/direct-sync'||path==='/docs/direct-sync/'||path==='/direct-sync-docs'||path==='/docs/direct-sync.js')&&typeof handleDirectSyncRoutes224==='function'){
   const directRes=await handleDirectSyncRoutes224(request,path,method,env,ctx);
