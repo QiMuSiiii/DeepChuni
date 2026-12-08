@@ -24,9 +24,10 @@ const (
 )
 
 type pendingAuth struct {
-	PushToken   string
-	DisplayName string
-	CreatedAt   time.Time
+	PushToken         string
+	DisplayName       string
+	SyncPenguinOutfit bool
+	CreatedAt         time.Time
 }
 
 type syncJob struct {
@@ -403,24 +404,25 @@ func (s *cloudProxyServer) handleConnect(w http.ResponseWriter, r *http.Request)
 	_ = clientConn.Close()
 }
 
-func (s *cloudProxyServer) redeemTicket(ticket string) (string, string, error) {
+func (s *cloudProxyServer) redeemTicket(ticket string) (string, string, bool, error) {
 	body, _ := json.Marshal(map[string]string{"ticket": ticket})
 	req, err := http.NewRequest(http.MethodPost, s.endpoint+"/api/direct-sync/cloud-redeem", bytes.NewReader(body))
 	if err != nil {
-		return "", "", err
+		return "", "", true, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	cl := &http.Client{Timeout: 15 * time.Second}
 	resp, err := cl.Do(req)
 	if err != nil {
-		return "", "", fmt.Errorf("无法连接 DeepChuni 主站：%v", err)
+		return "", "", true, fmt.Errorf("无法连接 DeepChuni 主站：%v", err)
 	}
 	defer resp.Body.Close()
 	var out struct {
-		OK        bool   `json:"ok"`
-		Error     string `json:"error"`
-		PushToken string `json:"pushToken"`
-		User      struct {
+		OK                bool   `json:"ok"`
+		Error             string `json:"error"`
+		PushToken         string `json:"pushToken"`
+		SyncPenguinOutfit *bool  `json:"syncPenguinOutfit"`
+		User              struct {
 			DisplayName string `json:"displayName"`
 			Username    string `json:"username"`
 		} `json:"user"`
@@ -428,15 +430,19 @@ func (s *cloudProxyServer) redeemTicket(ticket string) (string, string, error) {
 	_ = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&out)
 	if resp.StatusCode != 200 || !out.OK || out.PushToken == "" {
 		if out.Error != "" {
-			return "", "", fmt.Errorf("%s", out.Error)
+			return "", "", true, fmt.Errorf("%s", out.Error)
 		}
-		return "", "", fmt.Errorf("同步链接已失效（HTTP %d），请返回 DeepChuni 重新生成", resp.StatusCode)
+		return "", "", true, fmt.Errorf("同步链接已失效（HTTP %d），请返回 DeepChuni 重新生成", resp.StatusCode)
 	}
 	name := out.User.DisplayName
 	if name == "" {
 		name = out.User.Username
 	}
-	return out.PushToken, name, nil
+	syncPg := true
+	if out.SyncPenguinOutfit != nil {
+		syncPg = *out.SyncPenguinOutfit
+	}
+	return out.PushToken, name, syncPg, nil
 }
 
 func (s *cloudProxyServer) handleStartAuth(w http.ResponseWriter, r *http.Request) {
@@ -460,7 +466,7 @@ func (s *cloudProxyServer) handleStartAuth(w http.ResponseWriter, r *http.Reques
 	}
 	s.mu.Unlock()
 
-	pushToken, displayName, err := s.redeemTicket(ticket)
+	pushToken, displayName, syncPenguin, err := s.redeemTicket(ticket)
 	if err != nil {
 		renderNoticePage(w, http.StatusUnauthorized, "同步链接已失效", err.Error())
 		return
@@ -520,9 +526,10 @@ func (s *cloudProxyServer) handleStartAuth(w http.ResponseWriter, r *http.Reques
 	}
 
 	entry := &pendingAuth{
-		PushToken:   pushToken,
-		DisplayName: displayName,
-		CreatedAt:   time.Now(),
+		PushToken:         pushToken,
+		DisplayName:       displayName,
+		SyncPenguinOutfit: syncPenguin,
+		CreatedAt:         time.Now(),
 	}
 	s.mu.Lock()
 	if rVal != "" {
@@ -595,10 +602,11 @@ func (s *cloudProxyServer) handleOAuthCallback(w http.ResponseWriter, r *http.Re
 
 	rawQuery := r.URL.RawQuery
 	pushToken := auth.PushToken
+	syncPenguin := auth.SyncPenguinOutfit
 	go func() {
 		s.sem <- struct{}{}
 		defer func() { <-s.sem }()
-		s.runCloudSyncJob(job, rawQuery, pushToken)
+		s.runCloudSyncJob(job, rawQuery, pushToken, syncPenguin)
 	}()
 
 	renderProgressPage(w, job.ID, job.DisplayName)

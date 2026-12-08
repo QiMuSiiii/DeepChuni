@@ -149,7 +149,7 @@ try {
   assert.equal(savedOutfit.item, 2500001);
   assert.equal(savedOutfit.back, 2700001);
 
-  const renderCached = await page.evaluate(() => (localStorage.getItem('chuni-penguin-render244') || '').startsWith('data:image/'));
+  const renderCached = await page.evaluate(() => (localStorage.getItem('chuni-penguin-render245') || '').startsWith('data:image/'));
   assert.ok(renderCached, 'Rendered penguin dataURL must be cached');
 
   await page.click('#pg244EquipBtn');
@@ -157,16 +157,16 @@ try {
   const partnerName = await page.textContent('#partnerName');
   assert.equal(partnerName?.trim(), '我的换装企鹅');
 
-  // Check My Characters tab shows custom penguin button & hero view
+  // Check My Characters tab shows dual switch ("我的角色" / "我的企鹅") & penguin stage
   await page.click('[data-tab="versions"]');
   await page.waitForTimeout(300);
   await page.evaluate(() => {
     const btn = [...document.querySelectorAll('button')].find(b => b.textContent?.includes('我的角色'));
     if (btn) btn.click();
   });
-  await page.waitForSelector('#pickMyPenguinBtn244', { timeout: 10000 });
-  await page.click('#pickMyPenguinBtn244');
-  await page.waitForSelector('#myCharaEditPenguinBtn244', { timeout: 10000 });
+  await page.waitForSelector('#myCharaTabPenguin245', { timeout: 10000 });
+  await page.click('#myCharaTabPenguin245');
+  await page.waitForSelector('#myPenguinDressBtn245', { timeout: 10000 });
   await page.screenshot({ path: path.join(SHOT_DIR, 'my-chara-penguin-desktop.png') });
 
   // Mobile 390px overflow check on Penguin Dress-Up

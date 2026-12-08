@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-12-08T14:46:31.483Z",
+  "version": "v245",
+  "workerVersionId": "9b2b0bde-cfe6-4c1f-a037-1cf9d14243b6",
+  "runtimeSha256": "635b0798d68e69e2346610b59c1e9b3465dcfc7c06cf026692320062f9fc94ad",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "version": "v245",
+      "appRevision": "65edaa0148cafc02",
+      "cssRevision": "b2573bd4b69ac200",
+      "penguinWardrobeCount": 823,
+      "skinSlotLabel": "鞋套"
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v245",
+      "appRevision": "65edaa0148cafc02",
+      "cssRevision": "b2573bd4b69ac200",
+      "penguinWardrobeCount": 823,
+      "skinSlotLabel": "鞋套"
+    }
+  },
+  "livePerf4xCpu": {
+    "coldMs": 478.5,
+    "reopenMs": 87.2,
+    "h1": 780,
+    "directToggleExists": true,
+    "directToggleDefaultChecked": true
+  }
+}

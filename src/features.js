@@ -554,28 +554,36 @@ function installFeatureControls(){
 // DeepChuni v224: Native Direct Sync UI (Token gen/copy + CHUNITHM-NET HTML multi-file upload + JP/Intl same-origin script)
 let directSyncLastToken224='';
 async function refreshDirectSyncUI224(){
- const st=$('#directSyncStatus224'),inp=$('#directSyncTokenInput224'),copyBtn=$('#directCopyTokenBtn224');
+ const st=$('#directSyncStatus224'),inp=$('#directSyncTokenInput224'),copyBtn=$('#directCopyTokenBtn224'),pgChk=$('#directSyncPenguinToggle245');
  if(!st)return;
  if(!siteUser){
   st.textContent='请先登录 DeepChuni 账号后再生成直连密钥或上传 CHUNITHM-NET 网页。';
   if(inp)inp.value='';
   if(copyBtn)copyBtn.hidden=true;
+  if(pgChk)pgChk.checked=read('chuni-direct-sync-penguin245',true)!==false;
   return;
  }
  try{
   const d=await api('/api/direct-sync/status');
   const srcTxt=d.source?`已直连档案：${d.source.playerName||'玩家'}（${d.source.scoreCount} 条成绩 · ${d.source.trophyCount} 个称号）`:'尚未推送直连档案';
   st.textContent=(d.hasToken?`当前密钥 ${d.tokenMask}（第 ${d.tokenRev} 版）· `:'尚未生成同步密钥 · ')+srcTxt;
+  if(pgChk){
+   const on=d.syncPenguinOutfit!==false;
+   pgChk.checked=on;
+   try{localStorage.setItem('chuni-direct-sync-penguin245',JSON.stringify(on));}catch{}
+  }
   if(directSyncLastToken224&&inp){inp.value=directSyncLastToken224;if(copyBtn)copyBtn.hidden=false;}
  }catch(err){st.textContent=err?.message||'直连状态读取失败';}
 }
 function buildDirectBookmarkletScript224(token){
  const endpoint=location.origin+'/api/direct-sync/push';
- return `(async()=>{const T=${JSON.stringify(token||'在此填入你的dc_sync密钥')},E=${JSON.stringify(endpoint)};const g=async u=>(await fetch(u,{credentials:'include'})).text();const p=async(u,b)=>(await fetch(u,{method:'POST',credentials:'include',headers:{'content-type':'application/x-www-form-urlencoded'},body:b})).text();const ck=(document.cookie.match(/(?:^|; )_t=([^;]+)/)||[])[1]||'';const home=await g('/mobile/home/');const friendCode=await g('/mobile/friend/userFriendCode/').catch(()=>'');const html={home,friendCode};for(const [k,sp,gp] of [['basic','sendBasic','basic'],['advanced','sendAdvanced','advanced'],['expert','sendExpert','expert'],['master','sendMaster','master'],['ultima','sendUltima','ultima']]){await p('/mobile/record/musicGenre/'+sp,'genre=99&token='+encodeURIComponent(ck));html[k]=await g('/mobile/record/musicGenre/'+gp);}html.worldsEnd=await g('/mobile/record/worldsEndList/').catch(()=>'');html.characters=await g('/mobile/collection/characterList/').catch(()=>'');html.trophies=await g('/mobile/collection/trophy/').catch(()=>'');const r=await fetch(E,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+T},body:JSON.stringify({mode:'direct-bookmarklet',region:location.host.includes('wahlap')?'cn':location.host.includes('eng')?'intl':'jp',html})});const d=await r.json();alert(r.ok?'DeepChuni 直连同步成功：'+d.totalCharts+' 谱 / '+d.charactersCount+' 角色 / '+d.trophiesCount+' 称号':'同步失败：'+(d.error||r.status));})();`;
+ const syncPg=$('#directSyncPenguinToggle245')?Boolean($('#directSyncPenguinToggle245').checked):(read('chuni-direct-sync-penguin245',true)!==false);
+ return `(async()=>{const T=${JSON.stringify(token||'在此填入你的dc_sync密钥')},E=${JSON.stringify(endpoint)},SP=${syncPg};const g=async u=>(await fetch(u,{credentials:'include'})).text();const p=async(u,b)=>(await fetch(u,{method:'POST',credentials:'include',headers:{'content-type':'application/x-www-form-urlencoded'},body:b})).text();const ck=(document.cookie.match(/(?:^|; )_t=([^;]+)/)||[])[1]||'';const home=await g('/mobile/home/');const friendCode=await g('/mobile/friend/userFriendCode/').catch(()=>'');const html={home,friendCode};for(const [k,sp,gp] of [['basic','sendBasic','basic'],['advanced','sendAdvanced','advanced'],['expert','sendExpert','expert'],['master','sendMaster','master'],['ultima','sendUltima','ultima']]){await p('/mobile/record/musicGenre/'+sp,'genre=99&token='+encodeURIComponent(ck));html[k]=await g('/mobile/record/musicGenre/'+gp);}html.worldsEnd=await g('/mobile/record/worldsEndList/').catch(()=>'');html.characters=await g('/mobile/collection/characterList/').catch(()=>'');html.trophies=await g('/mobile/collection/trophy/').catch(()=>'');if(SP){html.avatarCustom=await g('/mobile/collection/avatarCustom/').catch(()=>'');if(!html.avatarCustom||!html.avatarCustom.includes('avatar_parts_block')){html.customise=await g('/mobile/collection/customise/').catch(()=>'');}}const r=await fetch(E,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+T},body:JSON.stringify({mode:'direct-bookmarklet',region:location.host.includes('wahlap')?'cn':location.host.includes('eng')?'intl':'jp',syncPenguinOutfit:SP,html})});const d=await r.json();alert(r.ok?'DeepChuni 直连同步成功：'+d.totalCharts+' 谱 / '+d.charactersCount+' 角色 / '+d.trophiesCount+' 称号'+(d.penguinSynced?' / 企鹅装扮已同步':''):'同步失败：'+(d.error||r.status));})();`;
 }
 (function wireDirectSyncUI224(){
  const genBtn=$('#directGenTokenBtn224'),copyBtn=$('#directCopyTokenBtn224'),htmlBtn=$('#directHtmlBtn224'),fileInp=$('#directHtmlFiles224'),scriptBtn=$('#directCopyScriptBtn224'),resEl=$('#directSyncResult224');
  const cloudGenBtn=$('#directGenCloudBtn226'),cloudCopyBtn=$('#directCopyCloudBtn226'),cloudInp=$('#directCloudUrlInput226'),proxyCopyBtn=$('#directCopyProxyBtn226'),clashCopyBtn=$('#directCopyClashBtn226'),srCopyBtn=$('#directCopySrBtn226');
+ const pgToggle=$('#directSyncPenguinToggle245');
  const topBindBtn226=$('#quickBindTopBtn226');
  if(topBindBtn226&&!topBindBtn226.dataset.wired226){
   topBindBtn226.dataset.wired226='1';
@@ -583,6 +591,22 @@ function buildDirectBookmarkletScript224(token){
  }
  if(!genBtn||genBtn.dataset.wired224)return;
  genBtn.dataset.wired224='1';
+ if(pgToggle){
+  pgToggle.checked=read('chuni-direct-sync-penguin245',true)!==false;
+  pgToggle.onchange=async()=>{
+   const on=Boolean(pgToggle.checked);
+   try{localStorage.setItem('chuni-direct-sync-penguin245',JSON.stringify(on));}catch{}
+   if(siteUser){
+    try{
+     const r=await api('/api/account/preferences','PUT',{syncPenguinOutfit:on});
+     if(r?.preferences)siteUser.preferences=r.preferences;
+     toast(on?'已开启直连同步企鹅装扮':'已关闭直连同步企鹅装扮');
+    }catch(err){toast(err?.message||'同步选项保存失败');}
+   }else{
+    toast(on?'已开启直连同步企鹅装扮（登录后同步至云端）':'已关闭直连同步企鹅装扮');
+   }
+  };
+ }
  if(cloudGenBtn)cloudGenBtn.onclick=async()=>{
   if(!siteUser){toast('请先登录 DeepChuni 账号');return;}
   cloudGenBtn.disabled=true;
@@ -649,7 +673,8 @@ function buildDirectBookmarkletScript224(token){
    try{
     const htmlFiles=await Promise.all(files.slice(0,24).map(async f=>({name:f.name,content:await f.text()})));
     const reg=typeof libraryRegion==='string'&&libraryRegion.startsWith('jp')?'jp':'cn';
-    const data=await api('/api/direct-sync/push',{method:'POST',body:JSON.stringify({mode:'direct-html',region:reg,htmlFiles})});
+    const syncPg=pgToggle?Boolean(pgToggle.checked):true;
+    const data=await api('/api/direct-sync/push',{method:'POST',body:JSON.stringify({mode:'direct-html',region:reg,syncPenguinOutfit:syncPg,htmlFiles})});
     if(typeof window.clearOwnedTrophyCache168==='function')window.clearOwnedTrophyCache168();
     if(typeof myCharaState137==='object'&&myCharaState137?.cache)myCharaState137.cache.clear();
     const a={...data,key:data.sourceId?'cloud-'+data.sourceId:'direct',time:Date.now()};
@@ -658,7 +683,9 @@ function buildDirectBookmarkletScript224(token){
     await refreshSession();
     activate(a);
     await refreshDirectSyncUI224();
-    const summary=`直连同步成功：${data.totalCharts} 条成绩（+${data.created} / 改${data.updated}）· ${data.charactersCount} 名角色 · ${data.trophiesCount} 个称号`;
+    const pgHost=document.getElementById('myPenguinStageHost245');
+    if(pgHost&&typeof window.renderMyPenguinStage245==='function')window.renderMyPenguinStage245(pgHost);
+    const summary=`直连同步成功：${data.totalCharts} 条成绩（+${data.created} / 改${data.updated}）· ${data.charactersCount} 名角色 · ${data.trophiesCount} 个称号${data.penguinSynced?' · 企鹅装扮已同步':''}`;
     if(resEl){resEl.hidden=false;resEl.textContent=summary;}
     toast(summary);
    }catch(err){

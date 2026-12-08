@@ -2640,13 +2640,25 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});
   if(method==='PUT'){
-   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','constantVersion','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength','penguinOutfit'],next={...(user.preferences||{})};
+   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','constantVersion','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit'],next={...(user.preferences||{})};
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
+   if(Object.hasOwn(b,'syncPenguinOutfit'))next.syncPenguinOutfit=Boolean(b.syncPenguinOutfit);
    if(next.penguinOutfit&&typeof next.penguinOutfit==='object'&&!Array.isArray(next.penguinOutfit)){
     const cleanOut={};
     for(const sk of ['wear','head','face','skin','item','front','back']){
      const v=Math.floor(Number(next.penguinOutfit[sk]));
      if(Number.isFinite(v)&&v>0&&v<99999999)cleanOut[sk]=v;
+    }
+    if(next.penguinOutfit.source==='direct'||next.penguinOutfit.source==='manual')cleanOut.source=next.penguinOutfit.source;
+    if(Number.isFinite(Number(next.penguinOutfit.syncedAt))&&Number(next.penguinOutfit.syncedAt)>0)cleanOut.syncedAt=Math.floor(Number(next.penguinOutfit.syncedAt));
+    if(next.penguinOutfit.rawNames&&typeof next.penguinOutfit.rawNames==='object'&&!Array.isArray(next.penguinOutfit.rawNames)){
+     const rn={};
+     for(const sk of ['wear','head','face','skin','item','front','back']){
+      if(typeof next.penguinOutfit.rawNames[sk]==='string'&&next.penguinOutfit.rawNames[sk].trim()){
+       rn[sk]=next.penguinOutfit.rawNames[sk].trim().slice(0,80);
+      }
+     }
+     if(Object.keys(rn).length)cleanOut.rawNames=rn;
     }
     next.penguinOutfit=cleanOut;
    }else if(next.penguinOutfit===null){delete next.penguinOutfit;}

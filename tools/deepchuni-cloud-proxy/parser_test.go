@@ -56,3 +56,37 @@ func TestEquippedTrophyAllFormats(t *testing.T) {
 		t.Fatalf("case 4 equipped badge failed: %+v", p4.Trophy)
 	}
 }
+
+func TestPenguinAvatarParser(t *testing.T) {
+	htmlStr := `
+	<div class="avatar_customise_group">
+		<div class="avatar_wear"><img src="https://chunithm.wahlap.com/mobile/img/wear_abc.png"></div>
+		<div class="avatar_head"><img src="https://chunithm.wahlap.com/mobile/img/head_def.png"></div>
+	</div>
+	<div class="avatar_parts_block">
+		<div class="avatar_img_side"><img src="https://chunithm.wahlap.com/mobile/img/icon_wear.png"></div>
+		<div class="avatar_data_side">
+			<div class="avatar_parts_title"><img src="/images/avatar_title_wear.png"></div>
+			<div class="avatar_parts_name">Tシャツ「CHUNITHM」</div>
+		</div>
+	</div>
+	<div class="avatar_parts_block">
+		<div class="avatar_img_side"><img src="https://chunithm.wahlap.com/mobile/img/icon_skin.png"></div>
+		<div class="avatar_data_side">
+			<div class="avatar_parts_title"><img src="/images/avatar_title_skin.png"></div>
+			<div class="avatar_parts_name">ノーマル</div>
+		</div>
+	</div>`
+	doc := parseDoc(t, htmlStr)
+	var pg *PenguinAvatar
+	rep := parsePenguinAvatarDoc(doc, "avatarCustom", &pg)
+	if rep.Read != 2 || pg == nil {
+		t.Fatalf("expected 2 parts read, got rep=%+v pg=%+v", rep, pg)
+	}
+	if pg.Parts["wear"].Name != "Tシャツ「CHUNITHM」" || pg.Parts["skin"].Name != "ノーマル" {
+		t.Fatalf("unexpected parts: %+v", pg.Parts)
+	}
+	if pg.Layers["wear"] != "https://chunithm.wahlap.com/mobile/img/wear_abc.png" {
+		t.Fatalf("unexpected layers: %+v", pg.Layers)
+	}
+}

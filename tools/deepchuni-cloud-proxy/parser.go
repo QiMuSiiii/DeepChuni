@@ -72,15 +72,28 @@ type CollectionItem struct {
 	Name string `json:"name"`
 }
 
+type PenguinPart struct {
+	ID      *int   `json:"id,omitempty"`
+	Name    string `json:"name,omitempty"`
+	IconURL string `json:"iconUrl,omitempty"`
+}
+
+type PenguinAvatar struct {
+	Parts  map[string]PenguinPart `json:"parts,omitempty"`
+	Layers map[string]string      `json:"layers,omitempty"`
+}
+
 type SyncPacket struct {
-	Mode        string                      `json:"mode"`
-	Region      string                      `json:"region"`
-	Player      PlayerInfo                  `json:"player"`
-	Scores      []ScoreItem                 `json:"scores"`
-	Characters  []CharItem                  `json:"characters"`
-	Trophies    []TrophyItem                `json:"trophies"`
-	Collections map[string][]CollectionItem `json:"collections"`
-	Pages       []PageCount                 `json:"pages"`
+	Mode              string                      `json:"mode"`
+	Region            string                      `json:"region"`
+	SyncPenguinOutfit *bool                       `json:"syncPenguinOutfit,omitempty"`
+	Player            PlayerInfo                  `json:"player"`
+	Scores            []ScoreItem                 `json:"scores"`
+	Characters        []CharItem                  `json:"characters"`
+	Trophies          []TrophyItem                `json:"trophies"`
+	Collections       map[string][]CollectionItem `json:"collections"`
+	Penguin           *PenguinAvatar              `json:"penguin,omitempty"`
+	Pages             []PageCount                 `json:"pages"`
 }
 
 var (
@@ -964,6 +977,112 @@ func parseCollectionsDoc(doc *html.Node, kind string, dst map[string][]Collectio
 		dst[kind] = append(dst[kind], CollectionItem{ID: id, Name: name})
 		rep.Rows++
 		rep.Read++
+	}
+	return rep
+}
+
+var penguinSlotOrder = []string{"wear", "head", "face", "skin", "item", "front", "back"}
+
+func detectPenguinSlotHint(hint string) string {
+	h := strings.ToLower(hint)
+	switch {
+	case strings.Contains(h, "avatar_title_wear") || strings.Contains(h, "/wear") || strings.Contains(h, "ウェア") || strings.Contains(h, "服装") || strings.Contains(h, "服饰"):
+		return "wear"
+	case strings.Contains(h, "avatar_title_head") || strings.Contains(h, "/head") || strings.Contains(h, "ヘッド") || strings.Contains(h, "头饰") || strings.Contains(h, "头部"):
+		return "head"
+	case strings.Contains(h, "avatar_title_face") || strings.Contains(h, "facecover") || strings.Contains(h, "/face") || strings.Contains(h, "フェイス") || strings.Contains(h, "脸部") || strings.Contains(h, "面部"):
+		return "face"
+	case strings.Contains(h, "avatar_title_skin") || strings.Contains(h, "/skin") || strings.Contains(h, "スキン") || strings.Contains(h, "鞋套") || strings.Contains(h, "肤色"):
+		return "skin"
+	case strings.Contains(h, "avatar_title_item") || strings.Contains(h, "/item") || strings.Contains(h, "アイテム") || strings.Contains(h, "手持") || strings.Contains(h, "道具"):
+		return "item"
+	case strings.Contains(h, "avatar_title_front") || strings.Contains(h, "/front") || strings.Contains(h, "フロント") || strings.Contains(h, "前景"):
+		return "front"
+	case strings.Contains(h, "avatar_title_back") || strings.Contains(h, "/back") || strings.Contains(h, "バック") || strings.Contains(h, "背景"):
+		return "back"
+	default:
+		return ""
+	}
+}
+
+func parsePenguinAvatarDoc(doc *html.Node, kind string, out **PenguinAvatar) PageCount {
+	rep := PageCount{Kind: kind, Status: 200}
+	if doc == nil {
+		return rep
+	}
+	ensure := func() *PenguinAvatar {
+		if *out == nil {
+			*out = &PenguinAvatar{Parts: map[string]PenguinPart{}, Layers: map[string]string{}}
+		}
+		if (*out).Parts == nil {
+			(*out).Parts = map[string]PenguinPart{}
+		}
+		if (*out).Layers == nil {
+			(*out).Layers = map[string]string{}
+		}
+		return *out
+	}
+
+	blocks := findAll(doc, func(n *html.Node) bool { return hasClass(n, "avatar_parts_block") })
+	for i, blk := range blocks {
+		titleEl := findFirst(blk, func(n *html.Node) bool { return hasClass(n, "avatar_parts_title") })
+		formEl := closest(blk, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" })
+		if formEl == nil {
+			formEl = findFirst(blk, func(n *html.Node) bool { return n.Type == html.ElementNode && n.Data == "form" })
+		}
+		hint := nodeText(titleEl) + " " + strings.Join(collectImgSrcs(titleEl), " ")
+		if formEl != nil {
+			hint += " " + attr(formEl, "action")
+		}
+		slot := detectPenguinSlotHint(hint)
+		if slot == "" && len(blocks) == 7 && i < len(penguinSlotOrder) {
+			slot = penguinSlotOrder[i]
+		}
+		if slot == "" {
+			continue
+		}
+		nameEl := findFirst(blk, func(n *html.Node) bool { return hasClass(n, "avatar_parts_name") })
+		name := nodeText(nameEl)
+		var id *int
+		if formEl != nil {
+			id = inputInt(formEl, "avatar", "parts", "idx")
+		}
+		if id == nil {
+			id = inputInt(blk, "avatar", "parts", "idx")
+		}
+		iconURL := ""
+		if imgSide := findFirst(blk, func(n *html.Node) bool { return hasClass(n, "avatar_img_side") }); imgSide != nil {
+			if srcs := collectImgSrcs(imgSide); len(srcs) > 0 {
+				iconURL = srcs[0]
+			}
+		}
+		if name != "" || id != nil || iconURL != "" {
+			pg := ensure()
+			pg.Parts[slot] = PenguinPart{ID: id, Name: name, IconURL: iconURL}
+			rep.Rows++
+			rep.Read++
+		}
+	}
+
+	layerDefs := [][2]string{
+		{"back", "avatar_back"},
+		{"skin", "avatar_skin"},
+		{"wear", "avatar_wear"},
+		{"face", "avatar_faceCover"},
+		{"head", "avatar_head"},
+		{"itemR", "avatar_item_r"},
+		{"itemL", "avatar_item_l"},
+		{"front", "avatar_front"},
+	}
+	for _, ld := range layerDefs {
+		box := findFirst(doc, func(n *html.Node) bool { return hasClass(n, ld[1]) })
+		if box == nil {
+			continue
+		}
+		if srcs := collectImgSrcs(box); len(srcs) > 0 && srcs[0] != "" {
+			pg := ensure()
+			pg.Layers[ld[0]] = srcs[0]
+		}
 	}
 	return rep
 }

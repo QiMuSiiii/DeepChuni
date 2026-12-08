@@ -1,13 +1,13 @@
 // DeepChuni v244 · CHUNITHM-NET Faithful Penguin Dress-Up Studio (7 Slots, 14 Official Layers)
 (()=>{
  const LS_OUTFIT_KEY='chuni-penguin-outfit244';
- const LS_RENDER_KEY='chuni-penguin-render244';
+ const LS_RENDER_KEY='chuni-penguin-render245';
  const DEFAULTS={wear:1100001,head:1200001,face:1300001,skin:1400001,item:1500001,front:1600001,back:1700001};
  const SLOTS=[
   {key:'wear',label:'服装',en:'WEAR'},
   {key:'head',label:'头饰',en:'HEAD'},
   {key:'face',label:'脸部',en:'FACE'},
-  {key:'skin',label:'肤色',en:'SKIN'},
+  {key:'skin',label:'鞋套',en:'SKIN'},
   {key:'item',label:'手持',en:'ITEM'},
   {key:'front',label:'前景',en:'FRONT'},
   {key:'back',label:'背景',en:'BACK'}
@@ -27,14 +27,40 @@
   return out;
  }
 
- function loadSavedOutfit(){
+ function loadSavedOutfitMeta245(){
   const cloud=typeof siteUser!=='undefined'&&siteUser?.preferences?.penguinOutfit;
-  if(cloud&&typeof cloud==='object')return normalizeOutfit(cloud);
+  const srcObj=(cloud&&typeof cloud==='object')?cloud:null;
+  if(srcObj){
+   const norm=normalizeOutfit(srcObj);
+   const sig=SLOTS.map(s=>norm[s.key]).join(',');
+   try{
+    const prevRaw=localStorage.getItem(LS_OUTFIT_KEY);
+    const prevNorm=prevRaw?normalizeOutfit(JSON.parse(prevRaw)):null;
+    const prevSig=prevNorm?SLOTS.map(s=>prevNorm[s.key]).join(','):'';
+    if(prevSig!==sig){
+     localStorage.setItem(LS_OUTFIT_KEY,JSON.stringify(norm));
+     localStorage.removeItem(LS_RENDER_KEY);
+    }
+   }catch{}
+   return {
+    outfit:norm,
+    source:String(srcObj.source||'manual'),
+    syncedAt:Number(srcObj.syncedAt||0)||0,
+    rawNames:(srcObj.rawNames&&typeof srcObj.rawNames==='object')?srcObj.rawNames:null
+   };
+  }
   try{
    const raw=localStorage.getItem(LS_OUTFIT_KEY);
-   if(raw)return normalizeOutfit(JSON.parse(raw));
+   if(raw){
+    const parsed=JSON.parse(raw);
+    return {outfit:normalizeOutfit(parsed),source:String(parsed?.source||'manual'),syncedAt:Number(parsed?.syncedAt||0)||0,rawNames:null};
+   }
   }catch{}
-  return {...DEFAULTS};
+  return {outfit:{...DEFAULTS},source:'default',syncedAt:0,rawNames:null};
+ }
+
+ function loadSavedOutfit(){
+  return loadSavedOutfitMeta245().outfit;
  }
 
  function hasCustomPenguinOutfit244(){
@@ -111,8 +137,8 @@
    handR:baseUrl('hand_r'),
    handL:baseUrl('hand_l'),
    skin:texUrl(o.skin),
-   wear:o.wear!==DEFAULTS.wear?texUrl(o.wear):null,
-   head:o.head!==DEFAULTS.head?texUrl(o.head):null,
+   wear:o.wear?texUrl(o.wear):null,
+   head:o.head?texUrl(o.head):null,
    faceCover:o.face!==DEFAULTS.face?texUrl(o.face):null,
    item:o.item!==DEFAULTS.item?texUrl(o.item):null,
    front:o.front!==DEFAULTS.front?texUrl(o.front):null,
@@ -203,6 +229,8 @@
   if(localStorage.getItem('chuni-partner')==='custom-penguin-244'||(typeof preferences==='function'&&preferences().avatar==='custom-penguin-244')){
    if(typeof selectPartner==='function')selectPartner('custom-penguin-244');
   }
+  const pgHost=document.getElementById('myPenguinStageHost245');
+  if(pgHost)renderMyPenguinStage245(pgHost);
   return {outfit:clean,dataUrl:rendered.dataUrl,canvas:rendered.canvas};
  }
 
@@ -246,10 +274,10 @@
     <div class="pg244-layer pg244-foot-l"><img src="${texUrl(o.skin)}" alt=""></div>
     <div class="pg244-layer pg244-hair"><img src="${baseUrl('hair')}" alt=""></div>
     <div class="pg244-layer pg244-skin"><img src="${texUrl(o.skin)}" alt=""></div>
-    ${o.wear!==DEFAULTS.wear?`<div class="pg244-layer pg244-wear"><img src="${texUrl(o.wear)}" alt=""></div>`:''}
+    ${o.wear?`<div class="pg244-layer pg244-wear"><img src="${texUrl(o.wear)}" alt=""></div>`:''}
     <div class="pg244-layer pg244-face"><img src="${baseUrl('face')}" alt=""></div>
     ${o.face!==DEFAULTS.face?`<div class="pg244-layer pg244-facecover"><img src="${texUrl(o.face)}" alt=""></div>`:''}
-    ${o.head!==DEFAULTS.head?`<div class="pg244-layer pg244-head"><img src="${texUrl(o.head)}" alt=""></div>`:''}
+    ${o.head?`<div class="pg244-layer pg244-head"><img src="${texUrl(o.head)}" alt=""></div>`:''}
     <div class="pg244-layer pg244-hand-r"><img src="${baseUrl('hand_r')}" alt=""></div>
     <div class="pg244-layer pg244-hand-l"><img src="${baseUrl('hand_l')}" alt=""></div>
     ${o.item!==DEFAULTS.item?`<div class="pg244-layer pg244-item-r"><img src="${texUrl(o.item)}" alt=""></div><div class="pg244-layer pg244-item-l"><img src="${texUrl(o.item)}" alt=""></div>`:''}
@@ -330,7 +358,10 @@
   }
  }
 
- async function openPenguinDressup244(){
+ async function openPenguinDressup244(initialSlot){
+  if(typeof initialSlot==='string'&&SLOTS.some(s=>s.key===initialSlot)){
+   activeSlot=initialSlot;curPage=1;searchQ='';
+  }
   const dlg=getOrCreateDialog();
   draftOutfit=loadSavedOutfit();
   dlg.innerHTML=`
@@ -429,14 +460,10 @@
     const b=e.currentTarget;b.disabled=true;b.textContent='装备中…';
     try{
      await equipCustomPenguinAsAvatar244(false);
-     // Also update My Characters stage if user is viewing collections
-     if(typeof myCharaState137!=='undefined'){
-      myCharaState137.selectedAvatarId='custom-penguin-244';
-      myCharaState137.selectedOwnerKey=current?.key||'guest';
-     }
+     if(window.DeepChuni107?.setMyCharaSubMode)window.DeepChuni107.setMyCharaSubMode('penguin');
      dlg.close();
-     const charaHost=document.getElementById('myCharactersHost137');
-     if(charaHost&&typeof renderMyCharactersSection137==='function')renderMyCharactersSection137(charaHost,false);
+     const charaHost=document.getElementById('versionCharacterHost137');
+     if(charaHost&&window.DeepChuni107?.renderMyCharactersSection)window.DeepChuni107.renderMyCharactersSection(charaHost,false);
     }catch(err){toast('装备失败：'+(err?.message||err));}
     finally{b.disabled=false;b.textContent='装备到我的角色';}
    };
@@ -490,6 +517,91 @@
   }
  }
 
+ async function renderMyPenguinStage245(host){
+  if(!host||!host.isConnected)return;
+  const meta=loadSavedOutfitMeta245();
+  const o=meta.outfit;
+  const customizedCount=SLOTS.filter(s=>o[s.key]!==DEFAULTS[s.key]).length;
+  const isDirect=meta.source==='direct';
+  const syncedTimeTxt=meta.syncedAt?new Date(meta.syncedAt).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+  const statusPill=isDirect
+   ?`直连同步${syncedTimeTxt?' · '+syncedTimeTxt:''}`
+   :(customizedCount?`已穿戴 ${customizedCount} 件装扮`:'默认企鹅造型');
+
+  const paintSlots=()=>{
+   const cardsHost=host.querySelector('#myPenguinPartsGrid245');
+   if(!cardsHost)return;
+   cardsHost.innerHTML=SLOTS.map(s=>{
+    const id=o[s.key];
+    const isDef=id===DEFAULTS[s.key];
+    const rawFallback=meta.rawNames?.[s.key]||'';
+    const displayName=wardrobeCache?itemNameById(id):(isDef?(rawFallback||'默认'):(rawFallback||'#'+id));
+    return `<button type="button" class="pg245-part-card${!isDef?' is-custom':''}" data-pg245-open-slot="${s.key}" title="点击调整 ${esc(s.label)}">
+     <span class="pg245-part-icon"><img src="${iconUrl(id)}" loading="lazy" decoding="async" width="54" height="54" alt="${esc(displayName)}"></span>
+     <span class="pg245-part-meta"><em>${esc(s.label)} <small>${s.en}</small></em><b>${esc(isDef&&!rawFallback?'默认 (ノーマル)':displayName)}</b></span>
+    </button>`;
+   }).join('');
+  };
+
+  host.innerHTML=`
+   <div class="net-chara-console137 pg245-console">
+    <div class="net-chara-top137">
+     <div class="net-chara-title-block137">
+      <small class="net-chara-eyebrow137">CHUNITHM-NET AVATAR STAGE</small>
+      <div class="net-chara-kpis137">
+       <span class="net-chara-kpi137">我的企鹅 <b>${esc(statusPill)}</b></span>
+       <span class="net-chara-kpi137">已换装部位 <b>${customizedCount} / 7</b></span>
+      </div>
+     </div>
+     <div class="net-chara-actions137 pg245-top-actions">
+      <button type="button" class="btn small primary" id="myPenguinDressBtn245">去换装</button>
+      <button type="button" class="btn small gold" id="myPenguinEquipBtn245">设为主页看板</button>
+      <button type="button" class="btn small" id="myPenguinDownloadBtn245">下载 PNG</button>
+     </div>
+    </div>
+   </div>
+   <div class="pg245-showcase">
+    <div class="pg245-stage-panel">
+     <div class="pg244-stage-box pg245-stage-box">
+      <div class="pg244-stage">${buildStageLayersHtml(o)}</div>
+     </div>
+     <p class="pg245-stage-tip">${isDirect?'当前企鹅穿搭已通过 DeepChuni 直连从 CHUNITHM-NET 同步，点击任意部位或「去换装」可继续自由搭配。':'点击右侧任意部位卡片或「去换装」，即可按 CHUNITHM-NET 官方 7 部位自由换装。'}</p>
+    </div>
+    <div class="pg245-parts-panel">
+     <div class="pg245-parts-head"><b>当前穿戴（7 部位）</b><small>点击部位直接换装</small></div>
+     <div class="pg245-parts-grid" id="myPenguinPartsGrid245"></div>
+    </div>
+   </div>
+  `;
+  paintSlots();
+
+  host.querySelector('#myPenguinDressBtn245')?.addEventListener('click',()=>openPenguinDressup244());
+  host.querySelector('#myPenguinEquipBtn245')?.addEventListener('click',async e=>{
+   const b=e.currentTarget;b.disabled=true;b.textContent='装备中…';
+   try{await equipCustomPenguinAsAvatar244(false);}
+   catch(err){toast('装备失败：'+(err?.message||err));}
+   finally{b.disabled=false;b.textContent='设为主页看板';}
+  });
+  host.querySelector('#myPenguinDownloadBtn245')?.addEventListener('click',async e=>{
+   const b=e.currentTarget;b.disabled=true;
+   try{
+    const cv=await renderPenguinCanvas244(o);
+    const a=document.createElement('a');
+    a.href=cv.toDataURL('image/png');a.download='deepchuni-my-penguin.png';a.click();
+    toast('已导出高清我的企鹅 PNG');
+   }catch(err){toast('导出失败：'+(err?.message||err));}
+   finally{b.disabled=false;}
+  });
+  host.querySelector('#myPenguinPartsGrid245')?.addEventListener('click',e=>{
+   const btn=e.target.closest('[data-pg245-open-slot]');
+   if(btn)openPenguinDressup244(btn.dataset.pg245OpenSlot);
+  });
+
+  if(!wardrobeCache){
+   ensurePenguinWardrobe244().then(()=>{if(host.isConnected)paintSlots();}).catch(()=>{});
+  }
+ }
+
  window.openPenguinDressup244=openPenguinDressup244;
  window.hasCustomPenguinOutfit244=hasCustomPenguinOutfit244;
  window.getPenguinPreviewDataUrl244=getPenguinPreviewDataUrl244;
@@ -497,4 +609,6 @@
  window.getPenguinOutfitLines244=getPenguinOutfitLines244;
  window.equipCustomPenguinAsAvatar244=equipCustomPenguinAsAvatar244;
  window.savePenguinOutfit244=savePenguinOutfit244;
+ window.renderMyPenguinStage245=renderMyPenguinStage245;
+ window.loadSavedPenguinMeta245=loadSavedOutfitMeta245;
 })();

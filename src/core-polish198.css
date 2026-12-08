@@ -2621,6 +2621,28 @@ dialog#detailDialog.detail-dialog223 #constantHistory143.ch143-section{
   color:var(--ds-ink-2,#475569);
   margin:6px 0 8px;
 }
+.direct-opt-toggle245{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:0 0 8px;
+  padding:7px 10px;
+  border-radius:10px;
+  border:1px solid var(--ds-border-2,#dbe4f3);
+  background:var(--ds-l2-bg,rgba(248,250,252,0.85));
+  font-size:12px;
+  font-weight:700;
+  color:var(--ds-ink,#1e293b);
+  cursor:pointer;
+}
+.direct-opt-toggle245 input[type="checkbox"]{
+  width:16px!important;
+  height:16px!important;
+  min-height:16px!important;
+  margin:0!important;
+  flex:0 0 16px;
+  accent-color:var(--ds-accent,#0284c7);
+}
 .direct-token-row224{
   display:flex;
   flex-wrap:wrap;

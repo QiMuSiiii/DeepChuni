@@ -16,7 +16,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushToken string) {
+func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushToken string, syncPenguin bool) {
 	jar, _ := cookiejar.New(nil)
 	defer func() {
 		// Ensure all ephemeral session cookies and tokens are wiped immediately from memory.
@@ -32,14 +32,16 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 		Timeout:   25 * time.Second,
 	}
 
+	syncPgFlag := syncPenguin
 	packet := SyncPacket{
-		Mode:        "direct-cloud226",
-		Region:      "cn",
-		Scores:      []ScoreItem{},
-		Characters:  []CharItem{},
-		Trophies:    []TrophyItem{},
-		Collections: map[string][]CollectionItem{},
-		Pages:       []PageCount{},
+		Mode:              "direct-cloud226",
+		Region:            "cn",
+		SyncPenguinOutfit: &syncPgFlag,
+		Scores:            []ScoreItem{},
+		Characters:        []CharItem{},
+		Trophies:          []TrophyItem{},
+		Collections:       map[string][]CollectionItem{},
+		Pages:             []PageCount{},
 	}
 
 	doFetch := func(method, targetURL string, form url.Values, referer string) (*html.Node, string, *url.URL, int, error) {
@@ -103,12 +105,18 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 		return
 	}
 	if parsePlayerDoc(homeDoc, homeRaw, &packet.Player) {
+		if syncPenguin {
+			parsePenguinAvatarDoc(homeDoc, "home", &packet.Penguin)
+		}
 		packet.Pages = append(packet.Pages, PageCount{Kind: "home", Status: 200, Rows: 1, Read: 1})
 	} else {
 		// Fetch /mobile/home/ explicitly if callback landed on an intermediate page.
 		time.Sleep(220 * time.Millisecond)
 		if d2, raw2, _, st2, err2 := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/home/", nil, finalURL.String()); err2 == nil && st2 == 200 && d2 != nil {
 			ok := parsePlayerDoc(d2, raw2, &packet.Player)
+			if syncPenguin {
+				parsePenguinAvatarDoc(d2, "home", &packet.Penguin)
+			}
 			rd := 0
 			if ok {
 				rd = 1
@@ -267,6 +275,34 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 			fetchPaginated("voices", "collection/systemVoice/", func(doc *html.Node) PageCount {
 				return parseCollectionsDoc(doc, "voices", packet.Collections)
 			})
+		}
+	}
+	if syncPenguin {
+		job.setProgress("正在读取企鹅装扮…", 94)
+		avatarPath := "collection/avatarCustom/"
+		if collDoc != nil {
+			if link := findFirst(collDoc, func(n *html.Node) bool {
+				if n.Type != html.ElementNode || n.Data != "a" {
+					return false
+				}
+				h := strings.ToLower(attr(n, "href"))
+				return strings.Contains(h, "/collection/avatarcustom") || strings.Contains(h, "/collection/avatarcustomize")
+			}); link != nil {
+				href := attr(link, "href")
+				if idx := strings.Index(href, "/mobile/"); idx >= 0 {
+					avatarPath = strings.TrimPrefix(href[idx+len("/mobile/"):], "/")
+				}
+			}
+		}
+		time.Sleep(220 * time.Millisecond)
+		if avDoc, _, _, avSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/"+avatarPath, nil, "https://"+wahlapGameHost+"/mobile/collection/"); err == nil && avSt == 200 && avDoc != nil {
+			packet.Pages = append(packet.Pages, parsePenguinAvatarDoc(avDoc, "avatarCustom", &packet.Penguin))
+		}
+		if packet.Penguin == nil || len(packet.Penguin.Parts) == 0 {
+			time.Sleep(220 * time.Millisecond)
+			if cuDoc, _, _, cuSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/collection/customise/", nil, "https://"+wahlapGameHost+"/mobile/collection/"); err == nil && cuSt == 200 && cuDoc != nil {
+				packet.Pages = append(packet.Pages, parsePenguinAvatarDoc(cuDoc, "customise", &packet.Penguin))
+			}
 		}
 	}
 

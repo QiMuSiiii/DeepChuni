@@ -1,13 +1,25 @@
 {
-  "version": "v244",
+  "version": "v245",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "5553afbe-878a-4617-ab1a-bd991eb4fe05",
-  "previous_provider_version_id": "3861c7e7-3525-4e2e-b16b-6c2cf16ec26d",
+  "provider_version_id": "9b2b0bde-cfe6-4c1f-a037-1cf9d14243b6",
+  "previous_provider_version_id": "5553afbe-878a-4617-ab1a-bd991eb4fe05",
+  "featureUpdate245": {
+    "avatarLibraryZeroFlashAndLagFixed": true,
+    "avatarLibrary4xCpuReopenMs": 34.3,
+    "penguinDefaultScarfAndHoodFixed": true,
+    "penguinSkinRenamedToShoeCover": true,
+    "myCharactersDualSwitchWithMyPenguinStage": true,
+    "directSyncPenguinOutfitAndDefaultOnToggle": true,
+    "r2CatalogSyncedRevision": "5c0e04484c8405b9",
+    "runtimeSha256": "635b0798d68e69e2346610b59c1e9b3465dcfc7c06cf026692320062f9fc94ad",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v245/online-check.json"
+  },
   "featureUpdate244": {
     "avatarsTotal": 3304,
     "postOct8AddedCharacters": 30,

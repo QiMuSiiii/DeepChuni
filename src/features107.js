@@ -2526,26 +2526,49 @@ function paintMyCharactersDOM137(host,data,cacheKey){
   ?`<div class="net-chara-banner137 is-warn"><span>${esc(data.warning)}</span></div>`
   :'';
 
- host.innerHTML=`
-  <div class="net-chara-console137">
-   <div class="net-chara-top137">
-    <div class="net-chara-title-block137">
-     <small class="net-chara-eyebrow137">CHUNITHM-NET CHARACTER STAGE</small>
-     <div class="net-chara-kpis137">
-      <span class="net-chara-kpi137">${selectedPreview?'当前选看角色':(isSingleEquipped?'当前装备角色':'持有角色')} <b>${selectedPreview?esc(selectedPreview.name):allChars.length.toLocaleString()}</b></span>
-      <span class="net-chara-kpi137">${isSingleEquipped?'角色等级':'最高等级'} <b>${selectedPreview?(selectedPreview.previewOnly?'图鉴立绘':('RANK '+selectedPreview.level)):(maxRank?('RANK '+maxRank):'—')}</b></span>
-      ${!selectedPreview&&max200Count?`<span class="net-chara-kpi137 is-max">满级 200 <b>${max200Count}</b></span>`:''}
+  const subMode=myCharaState137.subMode==='penguin'?'penguin':'characters';
+  const pgMeta=(typeof window.loadSavedPenguinMeta245==='function')?window.loadSavedPenguinMeta245():null;
+  const pgCustomized=typeof window.hasCustomPenguinOutfit244==='function'&&window.hasCustomPenguinOutfit244();
+  const pgBadgeTxt=pgMeta?.source==='direct'?'直连同步':(pgCustomized?'已装扮':'换装');
+  const dualSwitchHTML=`
+   <div class="my-chara-mode-switch245" role="tablist" aria-label="我的角色与我的企鹅切换">
+    <button type="button" class="my-chara-mode-btn245${subMode==='characters'?' is-active':''}" id="myCharaTabChars245" data-my-chara-submode="characters" role="tab" aria-selected="${subMode==='characters'}">我的角色 <small>${allChars.length.toLocaleString()}</small></button>
+    <button type="button" class="my-chara-mode-btn245${subMode==='penguin'?' is-active':''}" id="myCharaTabPenguin245" data-my-chara-submode="penguin" role="tab" aria-selected="${subMode==='penguin'}">我的企鹅 <small>${esc(pgBadgeTxt)}</small></button>
+   </div>
+  `;
+
+  if(subMode==='penguin'){
+   host.innerHTML=`${dualSwitchHTML}<div id="myPenguinStageHost245"></div>`;
+   host.querySelectorAll('[data-my-chara-submode]').forEach(btn=>{
+    btn.onclick=()=>{
+     const next=btn.dataset.myCharaSubmode==='penguin'?'penguin':'characters';
+     if(next!==myCharaState137.subMode){myCharaState137.subMode=next;paintMyCharactersDOM137(host,data,cacheKey);}
+    };
+   });
+   if(typeof window.renderMyPenguinStage245==='function')window.renderMyPenguinStage245(host.querySelector('#myPenguinStageHost245'));
+   return;
+  }
+
+  host.innerHTML=`
+   ${dualSwitchHTML}
+   <div class="net-chara-console137">
+    <div class="net-chara-top137">
+     <div class="net-chara-title-block137">
+      <small class="net-chara-eyebrow137">CHUNITHM-NET CHARACTER STAGE</small>
+      <div class="net-chara-kpis137">
+       <span class="net-chara-kpi137">${selectedPreview?'当前选看角色':(isSingleEquipped?'当前装备角色':'持有角色')} <b>${selectedPreview?esc(selectedPreview.name):allChars.length.toLocaleString()}</b></span>
+       <span class="net-chara-kpi137">${isSingleEquipped?'角色等级':'最高等级'} <b>${selectedPreview?(selectedPreview.previewOnly?'图鉴立绘':('RANK '+selectedPreview.level)):(maxRank?('RANK '+maxRank):'—')}</b></span>
+       ${!selectedPreview&&max200Count?`<span class="net-chara-kpi137 is-max">满级 200 <b>${max200Count}</b></span>`:''}
+      </div>
+     </div>
+     <div class="net-chara-actions137">
+      <button type="button" class="btn small" id="pickMyCharacterBtn139">选择角色</button>
+      ${selectedPreview?`<button type="button" class="btn small" id="resetMyCharacterBtn139">${allChars.length>1?'返回列表':'恢复装备'}</button>`:''}
+      <button type="button" class="btn small my-chara-calc-cta167" id="jumpMyCharaLevelCalcBtn164" title="跳转到角色等级进度计算器 (快捷键 Alt+L)">升级计算</button>
+      <button type="button" class="btn small gold" id="openMyCharaStoryBtn139">角色故事</button>
+      ${syncBtnHTML}
      </div>
     </div>
-    <div class="net-chara-actions137">
-     <button type="button" class="btn small" id="pickMyCharacterBtn139">选择角色</button>
-     <button type="button" class="btn small" id="pickMyPenguinBtn244" title="在我的角色中展示并装备自己换装的企鹅">我的换装企鹅</button>
-     ${selectedPreview?`<button type="button" class="btn small" id="resetMyCharacterBtn139">${allChars.length>1?'返回列表':'恢复装备'}</button>`:''}
-     <button type="button" class="btn small my-chara-calc-cta167" id="jumpMyCharaLevelCalcBtn164" title="跳转到角色等级进度计算器 (快捷键 Alt+L)">升级计算</button>
-     <button type="button" class="btn small gold" id="openMyCharaStoryBtn139">角色故事</button>
-     ${syncBtnHTML}
-    </div>
-   </div>
    ${statusBannerHTML}
    ${!isSingleEquipped?`
    <div class="net-chara-tier-pills137" role="group" aria-label="按角色等级框颜色筛选">
@@ -2706,14 +2729,13 @@ function paintMyCharactersDOM137(host,data,cacheKey){
    drawGrid();
   };
  });
- const pickBtn=$('#pickMyCharacterBtn139'),pickPenguinBtn=$('#pickMyPenguinBtn244'),resetBtn=$('#resetMyCharacterBtn139'),storyTopBtn=$('#openMyCharaStoryBtn139'),levelJumpBtn=$('#jumpMyCharaLevelCalcBtn164');
- if(pickPenguinBtn){
-  pickPenguinBtn.onclick=()=>{
-   myCharaState137.selectedAvatarId='custom-penguin-244';
-   myCharaState137.selectedOwnerKey=current?.key||'guest';
-   paintMyCharactersDOM137(host,data,cacheKey);
+ host.querySelectorAll('[data-my-chara-submode]').forEach(btn=>{
+  btn.onclick=()=>{
+   const next=btn.dataset.myCharaSubmode==='penguin'?'penguin':'characters';
+   if(next!==myCharaState137.subMode){myCharaState137.subMode=next;paintMyCharactersDOM137(host,data,cacheKey);}
   };
- }
+ });
+ const pickBtn=$('#pickMyCharacterBtn139'),resetBtn=$('#resetMyCharacterBtn139'),storyTopBtn=$('#openMyCharaStoryBtn139'),levelJumpBtn=$('#jumpMyCharaLevelCalcBtn164');
  if(levelJumpBtn){
   levelJumpBtn.onclick=()=>{
    const hero=selectedPreview||allChars.find(c=>c.equipped)||allChars[0]||{id:0,name:'当前角色',level:1};
@@ -2817,6 +2839,7 @@ window.DeepChuni107={
  openMapExplorer:openMapExplorerDialog107,
  renderMapSection:renderMapSection125,
  renderMyCharactersSection:renderMyCharactersSection137,
+ setMyCharaSubMode:m=>{myCharaState137.subMode=m==='penguin'?'penguin':'characters';},
  alignFullBodyCharacter:alignFullBodyCharacter140,
  loadMaps:loadMaps107,
  openSongLeaderboard:openSongLeaderboard107,

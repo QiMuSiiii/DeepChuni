@@ -16,7 +16,53 @@ function netReader225() {
   }
   const numericText = node => imageDigits(node) || text(node).replace(/[^\d.]/g,'');
   const blocked = node => Boolean(node.closest('.locked,.unowned,.not_owned,.not_get,.not_acquired,[data-owned="false"]'));
-  const empty = () => ({player:{},scores:[],characters:[],trophies:[],collections:{},pages:[]});
+  const empty = () => ({player:{},scores:[],characters:[],trophies:[],collections:{},penguin:{parts:{},layers:{}},pages:[]});
+  const penguinSlotNames = ['wear','head','face','skin','item','front','back'];
+  function detectPenguinSlot(hint) {
+    const h = String(hint || '').toLowerCase();
+    if (/avatar_title_wear|\/wear\b|\bwear\b|ウェア|服装|服饰|衣服/.test(h)) return 'wear';
+    if (/avatar_title_head|\/head\b|\bhead\b|ヘッド|头饰|头部/.test(h)) return 'head';
+    if (/avatar_title_face|facecover|\/face\b|\bface\b|フェイス|脸部|面部/.test(h)) return 'face';
+    if (/avatar_title_skin|\/skin\b|\bskin\b|スキン|鞋套|肤色|身体/.test(h)) return 'skin';
+    if (/avatar_title_item|\/item\b|\bitem\b|アイテム|手持|道具/.test(h)) return 'item';
+    if (/avatar_title_front|\/front\b|\bfront\b|フロント|前景/.test(h)) return 'front';
+    if (/avatar_title_back|\/back\b|\bback\b|バック|背景/.test(h)) return 'back';
+    return '';
+  }
+  function penguinAvatar(doc, result, report) {
+    const pg = result.penguin ||= {parts:{},layers:{}};
+    const blocks = all(doc, '.avatar_parts_block');
+    for (let i = 0; i < blocks.length; i++) {
+      const blk = blocks[i];
+      const titleEl = blk.querySelector('.avatar_parts_title');
+      const formEl = blk.closest('form') || blk.querySelector('form');
+      const hint = [titleEl?.textContent || '', ...images(titleEl), formEl?.getAttribute('action') || ''].join(' ');
+      let slot = detectPenguinSlot(hint);
+      if (!slot && blocks.length === 7) slot = penguinSlotNames[i] || '';
+      if (!slot) continue;
+      const name = text(blk.querySelector('.avatar_parts_name'));
+      const id = identifier(formEl || blk, 'input[name=avatar],input[name=parts],input[name=idx]');
+      const iconUrl = blk.querySelector('.avatar_img_side img')?.getAttribute('src') || '';
+      if (name || id != null || iconUrl) {
+        pg.parts[slot] = {...(id != null ? {id} : {}), ...(name ? {name} : {}), ...(iconUrl ? {iconUrl} : {})};
+        if (report) { report.rows++; report.read++; }
+      }
+    }
+    const layerMap = [
+      ['back', '.avatar_back img'],
+      ['skin', '.avatar_skin img'],
+      ['wear', '.avatar_wear img'],
+      ['face', '.avatar_faceCover img'],
+      ['head', '.avatar_head img'],
+      ['itemR', '.avatar_item_r img'],
+      ['itemL', '.avatar_item_l img'],
+      ['front', '.avatar_front img']
+    ];
+    for (const [k, sel] of layerMap) {
+      const u = doc.querySelector(sel)?.getAttribute('src') || '';
+      if (u) pg.layers[k] = u;
+    }
+  }
   function trophy(node) {
     const label = node.querySelector('.player_honor_text_view,.player_honor_text,.honor_text,.honor_get_text,.trophy_text,.trophy_name,.honor_name,[class*="honor_text"],[class*="trophy_text"]');
     const noiseRe = /^(?:変更|变更|設定|设定|装備中|装备中|佩戴中|使用中|セット中|メイン|メイン設定中|称号|未設定|未设定)$/;
@@ -165,9 +211,12 @@ function netReader225() {
     const report={kind,rows:0,read:0,errors:0,missingRanks:0,errorItems:[]};
     if(kind==='home'||kind==='player'||kind==='friend'){
       player(doc,result);
+      penguinAvatar(doc,result,null);
       const hasHomeInfo=Boolean(result.player.name||result.player.rating||result.player.level||result.player.trophy||doc.querySelector('.player_name,.player_name_in,.player_rating_num_block,.player_data_right,.user_data_friend_code'));
       report.read=Number(kind==='friend'?!!result.player.friend_code:hasHomeInfo);
       report.rows=report.read;
+    }else if(kind==='avatarCustom'||kind==='customise'){
+      penguinAvatar(doc,result,report);
     }else if(kinds.includes(kind)||kind==='music')scores(doc,result,kind,report);
     else if(kind==='characters'||kind==='equipped')characters(doc,result,report);
     else if(kind==='trophies'){
@@ -291,6 +340,12 @@ function netReader225() {
     await list('icons','collection/mapIcon/');
     if(collection&&all(collection,'a[href]').some(a=>/\/collection\/systemVoice\/?$/i.test(a.getAttribute('href')))){
       await list('voices','collection/systemVoice/');
+    }
+    const avatarLink=collection&&all(collection,'a[href]').map(a=>a.getAttribute('href')||'').find(h=>/\/collection\/(?:avatarCustom|avatarCustomize|avatar)\/?$/i.test(h));
+    const avatarPath=avatarLink?avatarLink.replace(/^.*?\/mobile\//,''):'collection/avatarCustom/';
+    await list('avatarCustom',avatarPath);
+    if(!Object.keys(result.penguin.parts||{}).length){
+      await list('customise','collection/customise/');
     }
     return result;
   }

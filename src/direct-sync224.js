@@ -121,8 +121,10 @@ async function redeemDirectCloudTicket226(rawTicket,env){
  try{parsed=JSON.parse(row.spec||'{}');}catch{return null;}
  const uid=String(parsed?.u||'');
  if(!uid)return null;
- const userRow=await env.DB.prepare('SELECT id,username,display_name FROM users WHERE id=?').bind(uid).first();
+ const userRow=await env.DB.prepare('SELECT id,username,display_name,preferences_json FROM users WHERE id=?').bind(uid).first();
  if(!userRow)return null;
+ let userPrefs={};
+ try{userPrefs=JSON.parse(userRow.preferences_json||'{}')||{};}catch{}
  const exp=Date.now()+15*60*1000;
  const payloadB64=b64urlEncode224(JSON.stringify({u:uid,e:exp,s:'cloud'}));
  const sig=await directSyncSign224('cloud:'+payloadB64,env);
@@ -130,6 +132,7 @@ async function redeemDirectCloudTicket226(rawTicket,env){
   ok:true,
   pushToken:DIRECT_CLOUD_TOKEN_PREFIX226+payloadB64+'.'+sig,
   expiresAt:exp,
+  syncPenguinOutfit:userPrefs.syncPenguinOutfit!==false,
   user:{id:userRow.id,username:userRow.username,displayName:userRow.display_name||userRow.username}
  };
 }
@@ -458,6 +461,163 @@ function parseChunithmTrophyListHtml224(html){
  return out;
 }
 
+const PENGUIN_DEFAULTS245={wear:1100001,head:1200001,face:1300001,skin:1400001,item:1500001,front:1600001,back:1700001};
+const PENGUIN_SLOTS245=['wear','head','face','skin','item','front','back'];
+let penguinWardrobeLookupCache245=null;
+
+function buildPenguinWardrobeLookup245(){
+ if(penguinWardrobeLookupCache245)return penguinWardrobeLookupCache245;
+ let data=null;
+ try{
+  if(typeof getR2RuntimeJson223==='function')data=getR2RuntimeJson223('penguin-wardrobe244');
+ }catch{}
+ if(!data&&typeof ASSETS!=='undefined'&&ASSETS['penguin-wardrobe244']?.b64){
+  try{
+   const bin=atob(ASSETS['penguin-wardrobe244'].b64);
+   const bytes=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+   data=JSON.parse(new TextDecoder().decode(bytes));
+  }catch{}
+ }
+ const byId=new Map();
+ const bySlotExact=new Map();
+ const bySlotCompact=new Map();
+ const items=Array.isArray(data?.items)?data.items:[];
+ for(const it of items){
+  const id=Number(it?.id);
+  const slot=String(it?.slot||'').toLowerCase();
+  const name=String(it?.name||'').trim();
+  if(!Number.isInteger(id)||!PENGUIN_SLOTS245.includes(slot))continue;
+  byId.set(id,{id,slot,name});
+  const k1=slot+'|'+normMatchKey224(name);
+  if(name&&!bySlotExact.has(k1))bySlotExact.set(k1,id);
+  const k2=slot+'|'+normCompactKey224(name);
+  if(name&&!bySlotCompact.has(k2))bySlotCompact.set(k2,id);
+ }
+ if(byId.size)penguinWardrobeLookupCache245={byId,bySlotExact,bySlotCompact};
+ return penguinWardrobeLookupCache245||{byId,bySlotExact,bySlotCompact};
+}
+
+function detectPenguinSlotFromHint245(hint){
+ const h=String(hint||'').toLowerCase();
+ if(!h)return '';
+ if(/avatar_title_wear|\/wear\b|\bwear\b|ウェア|服装|服饰|衣服/.test(h))return 'wear';
+ if(/avatar_title_head|\/head\b|\bhead\b|ヘッド|头饰|头部/.test(h))return 'head';
+ if(/avatar_title_face|facecover|\/face\b|\bface\b|フェイス|脸部|面部/.test(h))return 'face';
+ if(/avatar_title_skin|\/skin\b|\bskin\b|スキン|鞋套|肤色|身体/.test(h))return 'skin';
+ if(/avatar_title_item|\/item\b|\bitem\b|アイテム|手持|道具/.test(h))return 'item';
+ if(/avatar_title_front|\/front\b|\bfront\b|フロント|前景/.test(h))return 'front';
+ if(/avatar_title_back|\/back\b|\bback\b|バック|背景/.test(h))return 'back';
+ return '';
+}
+
+function parseChunithmAvatarHtml245(html){
+ const src=String(html||'');
+ if(!src)return {parts:{},layers:{}};
+ const parts={};
+ const layers={};
+ // 1. Parse .avatar_parts_block entries from /mobile/collection/avatarCustom/
+ const blocks=src.split(/(?=<div[^>]+class="[^"]*avatar_parts_block[^"]*")/i).slice(1);
+ for(let i=0;i<blocks.length;i++){
+  const chunk=blocks[i].slice(0,2200);
+  const titleM=chunk.match(/class="[^"]*avatar_parts_title[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+  const formM=chunk.match(/<form[^>]+action="([^"]+)"/i);
+  const titleHint=(titleM?titleM[1]:'')+' '+(formM?formM[1]:'');
+  let slot=detectPenguinSlotFromHint245(titleHint);
+  if(!slot&&blocks.length===7)slot=PENGUIN_SLOTS245[i]||'';
+  if(!slot)continue;
+  const nameM=chunk.match(/class="[^"]*avatar_parts_name[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+  const name=nameM?stripTags224(nameM[1]).slice(0,120):'';
+  const idM=chunk.match(/name=["'](?:avatar|parts|idx)["'][^>]*value=["'](\d+)["']/i)
+   ||chunk.match(/value=["'](\d+)["'][^>]*name=["'](?:avatar|parts|idx)["']/i);
+  const id=idM?Number(idM[1]):null;
+  const imgM=chunk.match(/class="[^"]*avatar_img_side[^"]*"[^>]*>[\s\S]{0,400}?<img[^>]+src="([^"]+)"/i);
+  if(name||id||imgM){
+   parts[slot]={
+    ...(Number.isInteger(id)?{id}:{}),
+    ...(name?{name}:{}),
+    ...(imgM?{iconUrl:imgM[1]}:{})
+   };
+  }
+ }
+ // 2. Parse .avatar_group / .avatar_customise_group layered image URLs (present on home / collection / avatarCustom / customise)
+ const layerClasses=[
+  ['back','avatar_back'],
+  ['skin','avatar_skin'],
+  ['wear','avatar_wear'],
+  ['face','avatar_faceCover'],
+  ['head','avatar_head'],
+  ['itemR','avatar_item_r'],
+  ['itemL','avatar_item_l'],
+  ['front','avatar_front']
+ ];
+ for(const [key,cls] of layerClasses){
+  const re=new RegExp(`class="[^"]*\\b${cls}\\b[^"]*"[^>]*>[\\s\\S]{0,240}?<img[^>]+src="([^"]+)"`,'i');
+  const m=src.match(re);
+  if(m&&m[1])layers[key]=m[1];
+ }
+ return {parts,layers};
+}
+
+function resolveDirectPenguin245(raw){
+ const lookup=buildPenguinWardrobeLookup245();
+ const outfit={...PENGUIN_DEFAULTS245};
+ const rawNames={};
+ const layers={};
+ let matchedCount=0,partSignals=0;
+
+ const normDefaultRe=/^(?:ノーマル|normal|default|普通|默认|なし|無|无|-|none)$/i;
+ const matchPart=(slot,entry)=>{
+  if(!PENGUIN_SLOTS245.includes(slot)||!entry)return;
+  const rawId=typeof entry==='number'?entry:(typeof entry==='object'?Number(entry.id):NaN);
+  const rawName=typeof entry==='string'?entry.trim():(typeof entry==='object'?String(entry.name||'').trim():'');
+  if(rawName)rawNames[slot]=rawName.slice(0,80);
+  if(Number.isInteger(rawId)&&lookup.byId.has(rawId)&&lookup.byId.get(rawId).slot===slot){
+   outfit[slot]=rawId;
+   matchedCount++;partSignals++;
+   return;
+  }
+  if(!rawName)return;
+  partSignals++;
+  if(normDefaultRe.test(rawName)){
+   outfit[slot]=PENGUIN_DEFAULTS245[slot];
+   matchedCount++;
+   return;
+  }
+  const exact=lookup.bySlotExact.get(slot+'|'+normMatchKey224(rawName));
+  if(exact){outfit[slot]=exact;matchedCount++;return;}
+  const compact=lookup.bySlotCompact.get(slot+'|'+normCompactKey224(rawName));
+  if(compact){outfit[slot]=compact;matchedCount++;return;}
+ };
+
+ if(raw&&typeof raw==='object'){
+  if(raw.outfit&&typeof raw.outfit==='object'){
+   for(const s of PENGUIN_SLOTS245)if(raw.outfit[s]!=null)matchPart(s,raw.outfit[s]);
+  }
+  if(raw.parts&&typeof raw.parts==='object'){
+   if(Array.isArray(raw.parts)){
+    for(const item of raw.parts){
+     const sl=detectPenguinSlotFromHint245(item?.slot||item?.category||item?.title||'');
+     if(sl)matchPart(sl,item);
+    }
+   }else{
+    for(const s of PENGUIN_SLOTS245)if(raw.parts[s]!=null)matchPart(s,raw.parts[s]);
+   }
+  }
+  for(const s of PENGUIN_SLOTS245){
+   if(raw[s]!=null&&!raw.parts?.[s]&&!raw.outfit?.[s])matchPart(s,raw[s]);
+  }
+  if(raw.layers&&typeof raw.layers==='object'){
+   for(const [k,v] of Object.entries(raw.layers)){
+    if(typeof v==='string'&&/^https?:\/\//i.test(v))layers[k]=v.slice(0,320);
+   }
+  }
+ }
+ const customCount=PENGUIN_SLOTS245.filter(s=>outfit[s]!==PENGUIN_DEFAULTS245[s]).length;
+ const detected=partSignals>0||matchedCount>0;
+ return {detected,outfit,matchedCount,customCount,rawNames,layers};
+}
+
 function resolveDirectCharacters224(rawChars,equippedHint=null){
  const lookup=buildAvatarLookup224();
  const byId=new Map();
@@ -609,10 +769,12 @@ function parseDirectSyncPayload224(input){
  const charHtmlParts=[];
  const trophyHtmlParts=[];
  const scoreHtmlParts=[];
+ const avatarHtmlParts=[];
  if(htmlObj.home)homeHtmlParts.push(String(htmlObj.home));
  if(htmlObj.friendCode||htmlObj.friend_code)friendHtmlParts.push(String(htmlObj.friendCode||htmlObj.friend_code));
  if(htmlObj.characters||htmlObj.characterList)charHtmlParts.push(String(htmlObj.characters||htmlObj.characterList));
  if(htmlObj.trophies||htmlObj.trophy||htmlObj.honor)trophyHtmlParts.push(String(htmlObj.trophies||htmlObj.trophy||htmlObj.honor));
+ if(htmlObj.avatarCustom||htmlObj.avatar||htmlObj.customise||htmlObj.penguin)avatarHtmlParts.push(String(htmlObj.avatarCustom||htmlObj.avatar||htmlObj.customise||htmlObj.penguin));
  const diffKeys=[['basic',0],['advanced',1],['expert',2],['master',3],['ultima',4],['worldsEnd',5],['worlds_end',5]];
  for(const [dk,di] of diffKeys){
   if(htmlObj[dk])scoreHtmlParts.push({html:String(htmlObj[dk]),diff:di});
@@ -626,6 +788,7 @@ function parseDirectSyncPayload224(input){
   if(/user_data_friend_code|フレンドコード|好友码/i.test(text))friendHtmlParts.push(text);
   if(/character_list_box|character_name_block|character_list_rank_num|characterlist/i.test(text)||fname.includes('chara'))charHtmlParts.push(text);
   if(/honor_block|trophy_block|collection_trophy|trophy_text|honor_text/i.test(text)||fname.includes('trophy')||fname.includes('honor'))trophyHtmlParts.push(text);
+  if(/avatar_parts_block|avatar_customise_group|avatar_group|avatar_wear|avatar_head/i.test(text)||fname.includes('avatar')||fname.includes('penguin'))avatarHtmlParts.push(text);
   if(/musiclist_box/i.test(text))scoreHtmlParts.push({html:text,diff:null});
  }
 
@@ -680,6 +843,21 @@ function parseDirectSyncPayload224(input){
   ...(equippedChar?{character:equippedChar}:{})
  };
 
+ const rawPenguinMerged={parts:{},layers:{}};
+ for(const h of [...homeHtmlParts,...avatarHtmlParts]){
+  const p=parseChunithmAvatarHtml245(h);
+  Object.assign(rawPenguinMerged.parts,p.parts);
+  Object.assign(rawPenguinMerged.layers,p.layers);
+ }
+ if(input.penguin&&typeof input.penguin==='object'){
+  if(input.penguin.parts&&typeof input.penguin.parts==='object')Object.assign(rawPenguinMerged.parts,input.penguin.parts);
+  if(input.penguin.layers&&typeof input.penguin.layers==='object')Object.assign(rawPenguinMerged.layers,input.penguin.layers);
+  if(input.penguin.outfit&&typeof input.penguin.outfit==='object')rawPenguinMerged.outfit=input.penguin.outfit;
+  for(const s of PENGUIN_SLOTS245)if(input.penguin[s]!=null&&!rawPenguinMerged.parts[s])rawPenguinMerged.parts[s]=input.penguin[s];
+ }
+ const penguin=resolveDirectPenguin245(rawPenguinMerged);
+ const syncPenguinOutfit=typeof input.syncPenguinOutfit==='boolean'?input.syncPenguinOutfit:null;
+
  if(rawScores.length>25000||rawChars.length>4000||rawTrophies.length>8000)throw new AppError('记录数超过直连导入上限',413,'DIRECT_LIMIT');
  const collections=mergeDirectCollections225({},input.collections);
  const pages=Array.isArray(input.pages)?input.pages:[];
@@ -702,7 +880,7 @@ function parseDirectSyncPayload224(input){
  if(unmatched.length)incomplete.push(unmatched.length+' 条成绩未匹配曲库');
  if(scores.length+unmatched.length<rawScores.length)incomplete.push('重复或无效成绩');
  if(trophies.length<inventoryCount)incomplete.push('称号归并或未匹配');
- return {region,mode,player,scores,characters,trophies,inventoryCount,collections,incomplete,unmatched};
+ return {region,mode,player,scores,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,incomplete,unmatched};
 }
 
 function mergeDirectCollections225(before,after){
@@ -770,19 +948,26 @@ async function saveDirectSource224(user,parsed,env){
  if(automatic&&!parsed.scores.length){
   throw new AppError('本次未识别到可入库成绩（未匹配 '+parsed.unmatched.length+' 条）。已停止同步，请检查各难度读取结果。',400,'EMPTY_DIRECT_SYNC');
  }
- if(!parsed.scores.length&&!parsed.characters.length&&!(parsed.inventoryCount&&parsed.trophies.length)&&!Object.values(parsed.collections).some(arr=>arr.length)){
-  throw new AppError('未能从上传内容中解析出有效成绩、角色或称号，请确认包含 CHUNITHM-NET 网页内容',400,'EMPTY_DIRECT_SYNC');
+ if(!parsed.scores.length&&!parsed.characters.length&&!(parsed.inventoryCount&&parsed.trophies.length)&&!Object.values(parsed.collections).some(arr=>arr.length)&&!parsed.penguin?.detected){
+  throw new AppError('未能从上传内容中解析出有效成绩、角色、称号或企鹅装扮，请确认包含 CHUNITHM-NET 网页内容',400,'EMPTY_DIRECT_SYNC');
  }
 
+ const shouldSyncPenguin=parsed.syncPenguinOutfit!==null?parsed.syncPenguinOutfit:(user.preferences?.syncPenguinOutfit!==false);
+ const penguinSynced=Boolean(shouldSyncPenguin&&parsed.penguin?.detected);
+ const penguinSummaryPart=penguinSynced?` · 企鹅装扮已同步（${parsed.penguin.customCount} 件自定义）`:(parsed.penguin?.detected&&!shouldSyncPenguin?' · 企鹅装扮已跳过（未勾选同步）':'');
  const collectionInfo=Object.entries({plates:'名牌版',icons:'地图头像',voices:'系统语音'}).map(([k,n])=>n+' '+parsed.collections[k].length).join(' · ');
- const syncSummary='本次读取 '+parsed.scores.length+' 条成绩 · '+parsed.characters.length+' 名角色 · '+parsed.trophies.length+' 个称号 · '+collectionInfo+
+ const syncSummary='本次读取 '+parsed.scores.length+' 条成绩 · '+parsed.characters.length+' 名角色 · '+parsed.trophies.length+' 个称号 · '+collectionInfo+penguinSummaryPart+
   (parsed.incomplete.length?'。待核对 '+parsed.incomplete.join('、'):'。各类页面均已识别。');
  const sourceTag=parsed.region==='cn'?'cn_arcade':'other';
+ const finalPenguin=parsed.penguin?.detected
+  ?{outfit:parsed.penguin.outfit,matchedCount:parsed.penguin.matchedCount,customCount:parsed.penguin.customCount,rawNames:parsed.penguin.rawNames,layers:parsed.penguin.layers,readAt:now}
+  :(prevPayload?.penguin||null);
  const payload={
   player:mergedPlayer,
   scores:finalScores,
   characters:finalCharacters,
   collections,
+  ...(finalPenguin?{penguin:finalPenguin}:{}),
   meta:{
    syncSummary,
    directIncomplete:parsed.incomplete,
@@ -793,7 +978,8 @@ async function saveDirectSource224(user,parsed,env){
    charactersStatus:finalCharacters.length>1?'ready':(finalCharacters.length===1?'equipped_only':'empty'),
    charactersReadAt:parsed.characters.length?new Date(now).toISOString():prevPayload?.meta?.charactersReadAt||null,
    ownedCharacterCount:finalCharacters.length,
-   ownedTrophyCount:parsed.trophies.length||(Number(prevPayload?.meta?.ownedTrophyCount)||0)
+   ownedTrophyCount:parsed.trophies.length||(Number(prevPayload?.meta?.ownedTrophyCount)||0),
+   penguinSynced
   }
  };
 
@@ -831,6 +1017,25 @@ async function saveDirectSource224(user,parsed,env){
  }
 
  await applySyncedAvatarPreference(row.id,user,payload,env);
+ // v245: Sync CHUNITHM-NET penguin outfit into user's preferences_json when enabled (default ON)
+ let syncedPenguinOutfitObj=null;
+ if(penguinSynced){
+  try{
+   const uRow=await env.DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(user.id).first();
+   let uPrefs={};
+   try{uPrefs=JSON.parse(uRow?.preferences_json||'{}')||{};}catch{}
+   syncedPenguinOutfitObj={
+    ...parsed.penguin.outfit,
+    source:'direct',
+    syncedAt:now,
+    ...(parsed.penguin.rawNames&&Object.keys(parsed.penguin.rawNames).length?{rawNames:parsed.penguin.rawNames}:{})
+   };
+   uPrefs.penguinOutfit=syncedPenguinOutfitObj;
+   const nextJson=JSON.stringify(uPrefs);
+   await env.DB.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(nextJson,user.id).run();
+   if(user.preferences&&typeof user.preferences==='object')user.preferences.penguinOutfit=syncedPenguinOutfitObj;
+  }catch{}
+ }
  const prunedPrefs231=typeof pruneStaleScoreOverrides231==='function'?pruneStaleScoreOverrides231(row.preferences,finalScores):null;
  if(prunedPrefs231){
   await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=?').bind(prunedPrefs231,row.id,user.id).run().catch(()=>{});
@@ -865,6 +1070,9 @@ async function saveDirectSource224(user,parsed,env){
   updated,
   charactersCount:finalCharacters.length,
   trophiesCount:syncedTrophyCount,
+  penguinSynced,
+  penguinCustomCount:parsed.penguin?.customCount||0,
+  ...(syncedPenguinOutfitObj?{penguinOutfit:syncedPenguinOutfitObj}:{}),
   syncSummary,
   incomplete:parsed.incomplete,
   unmatchedCount:parsed.unmatched.length,
@@ -1222,6 +1430,8 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
    tokenRev:meta?.rev||0,
    createdAt:meta?.createdAt||null,
    lastUsedAt:meta?.lastUsedAt||null,
+   syncPenguinOutfit:user.preferences?.syncPenguinOutfit!==false,
+   penguinOutfit:user.preferences?.penguinOutfit||null,
    source:src?{
     id:src.id,
     friendCode:src.friend_code,
@@ -1316,7 +1526,8 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
   return directSyncJson224({
    ok:true,
    user:{id:verified.user.id,username:verified.user.username,displayName:verified.user.display_name},
-   tokenRev:verified.meta.rev
+   tokenRev:verified.meta.rev,
+   syncPenguinOutfit:verified.user.preferences?.syncPenguinOutfit!==false
   },200,request);
  }
  if(path==='/api/direct-sync/push'&&method==='POST'){
