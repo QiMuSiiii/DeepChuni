@@ -1,3 +1,7 @@
+# 开发进度 v248
+
+2026-12-08。基于 `v247`（`c9a2307`）将 `src/qqbot149.js` 中 Cloudflare Browser Run 保活时长 `QQ199_BROWSER_KEEP_ALIVE_MS` 由 `300_000`（5 分钟）调整为 `10_000`（10 秒）、复用窗口 `QQ199_BROWSER_REUSE_WINDOW_MS` 调整为 `9_000`（9 秒），并增加 `puppeteer.launch` 参数回退保护，减少无头浏览器空闲计费时长。已部署上线 Cloudflare 生产（Worker `503903d4-ad66-4a52-ad5b-ba0348a2e0f1`，回滚 v247 `7b400ca5-12a6-449c-a664-b7d5a23b721d`，三端 SHA-256 `d3b5ede1b4b3b463b6e8653b75ecdea74025fad0c67fa77a70eaed3ef34d9df8`，无 D1 迁移）并同步推送 GitHub `main`。详见 `docs/validation/v248/online-check.json` 与 [v248 更新日志](docs/archive/update-logs/UPDATE_LOG_v248.md)。
+
 # 开发进度 v247
 
 2026-12-08。基于 `v246`（`1132c2c`）彻底解决线上直连企鹅装扮未同步的 3 处叠加根因并完成三线更新（生产 Worker `7b400ca5-12a6-449c-a664-b7d5a23b721d`，回滚 v246 `797305cd-2248-404d-a53e-d2b9df7fbc51`，腾讯云代理 `129.204.76.64` 已编译重启，三端 SHA-256 `d1e0d22ff96e45a29dea748e4b980569efefa4ee1c771667b74b396d0a21cc1f`，无 D1 迁移）：(1) 新增异步 `ensurePenguinWardrobeLookup245(env, request)` 修复 Cloudflare 拆包后企鹅字典为空的问题（支持 R2 缓存 / `env.ASSETS.fetch('/_bundled/<assetKey>')` / R2 直读 / `b64` 四级加载）；(2) 修复云代理与 `collector.js` 企鹅页抓取路由（支持 `avatarCustomise` 且仅在 `Parts > 0` 时跳出兜底）并补齐国服 6 部位中文标题（`面孔`/`背部饰物`/`前面饰物`）与顺序兜底。新增直接测试 Cloudflare 拆包产物 `deploy/cloudflare/app.mjs` 的 `tests/v247-cf-split-penguin-sync.mjs`。详见 `docs/validation/v247/online-check.json` 与 [v247 更新日志](docs/archive/update-logs/UPDATE_LOG_v247.md)。

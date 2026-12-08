@@ -1,0 +1,19 @@
+{
+  "checkedAt": "2026-12-08T15:43:48.764Z",
+  "version": "v248",
+  "workerVersionId": "503903d4-ad66-4a52-ad5b-ba0348a2e0f1",
+  "runtimeSha256": "d3b5ede1b4b3b463b6e8653b75ecdea74025fad0c67fa77a70eaed3ef34d9df8",
+  "qqBrowserKeepAliveMs": 10000,
+  "domains": {
+    "https://deepchuni.xyz": {
+      "version": "v248",
+      "appRevision": "748e9a8e8283ce1a",
+      "cssRevision": "3f964fb9ebcb839d"
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v248",
+      "appRevision": "748e9a8e8283ce1a",
+      "cssRevision": "3f964fb9ebcb839d"
+    }
+  }
+}

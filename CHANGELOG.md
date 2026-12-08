@@ -1,3 +1,7 @@
+# v248 · QQ 机器人 Browser Run 无头浏览器保活时间由 5 分钟调整为 10 秒
+
+2026-12-08。将 `src/qqbot149.js` 中 `QQ199_BROWSER_KEEP_ALIVE_MS` 由 `300_000`（5 分钟）降至 `10_000`（10 秒）、热复用窗口 `QQ199_BROWSER_REUSE_WINDOW_MS` 调整为 `9_000`（9 秒），并为 `puppeteer.launch` 增加参数兼容回退兜底，显著减少分散出图后的云端无头浏览器空转计费时长。生产 Worker `503903d4-ad66-4a52-ad5b-ba0348a2e0f1`，三端 SHA-256 `d3b5ede1b4b3b463b6e8653b75ecdea74025fad0c67fa77a70eaed3ef34d9df8`，无 D1 迁移。详见 [v248 更新日志](docs/archive/update-logs/UPDATE_LOG_v248.md)。
+
 # v247 · 修复 Cloudflare 拆包生产环境企鹅字典为空、补齐国服 6 部位中文标题与 avatarCustomise 抓取路由
 
 2026-12-08。(1) **修复 Cloudflare 拆包生产环境企鹅装扮 0 匹配**（`src/direct-sync224.js`）：修正 `getR2RuntimeAsset223` 函数名并新增异步 `ensurePenguinWardrobeLookup245(env, request)`，按 `R2 运行时缓存 → env.ASSETS.fetch('/_bundled/<assetKey>') → R2 catalog-data/penguin-wardrobe244.json.gz → b64` 四级加载 823 件企鹅装扮与 8×8 视觉指纹，彻底解决生产拆包后 `b64` 被移除导致字典为空的问题。(2) **修复云代理与直连脚本企鹅页面抓取及国服 6 部位识别**（`tools/deepchuni-cloud-proxy/{parser.go,scraper.go}`、`tools/deepchuni-sync/collector.js`、`src/features.js`）：新增 `collection/avatarCustomise/` 路径探测并修正兜底循环仅在 `Parts > 0` 时跳出；补齐国服中文标题 **`面孔` / `背部饰物` / `前面饰物`** 与 6 项官方顺序兜底。已现场编译重启腾讯云代理服务器 `129.204.76.64` 生效。新增直接验证 Cloudflare 拆包产物 `deploy/cloudflare/app.mjs` 的回归测试 `tests/v247-cf-split-penguin-sync.mjs`。生产 Worker `7b400ca5-12a6-449c-a664-b7d5a23b721d`，三端 SHA-256 `d1e0d22ff96e45a29dea748e4b980569efefa4ee1c771667b74b396d0a21cc1f`，无 D1 迁移。详见 [v247 更新日志](docs/archive/update-logs/UPDATE_LOG_v247.md)。

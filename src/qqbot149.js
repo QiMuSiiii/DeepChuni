@@ -81,11 +81,11 @@ function qq149ImageResult(spec){
  return {__qq149Image:true,spec:{...spec,exp:Date.now()+300000}};
 }
 
-// v199 + v232: Browser Rendering concurrency gate (<=8) + 5-min CDP warm session & tab reuse + R2 caching
+// v199 + v232 + v248: Browser Rendering concurrency gate (<=8) + 10s CDP warm session & tab reuse + R2 caching
 const QQ199_MAX_BROWSER_CONCURRENCY=8;
 const QQ199_BROWSER_QUEUE_TIMEOUT_MS=20_000;
-const QQ199_BROWSER_KEEP_ALIVE_MS=300_000;
-const QQ199_BROWSER_REUSE_WINDOW_MS=260_000;
+const QQ199_BROWSER_KEEP_ALIVE_MS=10_000;
+const QQ199_BROWSER_REUSE_WINDOW_MS=9_000;
 const QQ199_MAX_WARM_SESSIONS=4;
 const QQ199_R2_RETENTION_MS=7*86400_000;
 const QQ199_R2_CLEANUP_LIMIT=400;
@@ -168,7 +168,11 @@ export async function qq199WithBrowserSession(env,fn,opts={}){
    }
   }
   if(!browser){
-   browser=await puppeteer.launch(env.BROWSER,{keep_alive:QQ199_BROWSER_KEEP_ALIVE_MS});
+   try{
+    browser=await puppeteer.launch(env.BROWSER,{keep_alive:QQ199_BROWSER_KEEP_ALIVE_MS});
+   }catch{
+    browser=await puppeteer.launch(env.BROWSER);
+   }
    qq199BrowserState.launches+=1;
   }
   const result=await fn(browser,{reused});

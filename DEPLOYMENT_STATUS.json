@@ -1,13 +1,21 @@
 {
-  "version": "v247",
+  "version": "v248",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "7b400ca5-12a6-449c-a664-b7d5a23b721d",
-  "previous_provider_version_id": "797305cd-2248-404d-a53e-d2b9df7fbc51",
+  "provider_version_id": "503903d4-ad66-4a52-ad5b-ba0348a2e0f1",
+  "previous_provider_version_id": "7b400ca5-12a6-449c-a664-b7d5a23b721d",
+  "featureUpdate248": {
+    "qqBrowserKeepAliveMs": 10000,
+    "qqBrowserReuseWindowMs": 9000,
+    "qqBrowserLaunchSafeFallback": true,
+    "runtimeSha256": "d3b5ede1b4b3b463b6e8653b75ecdea74025fad0c67fa77a70eaed3ef34d9df8",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v248/online-check.json"
+  },
   "featureUpdate247": {
     "cloudflareSplitBundleAsyncPenguinWardrobeLoader": true,
     "cn6SlotTitlesAndAvatarCustomiseScraperFixed": true,
