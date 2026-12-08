@@ -1,18 +1,17 @@
 # DeepChuni Persistent Chromium Render Service (linux/amd64)
-# Layer layout is explicitly ordered for 12 Mbps low-bandwidth incremental pulls:
-#   Layer 1 (base + Chromium + CJK/Serif/Emoji/Symbol fonts): changes only on browser/security updates
-#   Layer 2 (Node deps): changes only when package-lock.json changes
-#   Layer 3 (static theme art/fonts/icons): changes only when bundled visual assets change
-#   Layer 4 (render-node service scripts): ~40 KB
-#   Layer 5 (TOP - lean render-bundle.js + shell + fonts.css): ~750 KB raw (~200 KB compressed)
-# Normal template/theme-code edits invalidate ONLY Layer 5 (< 1 MB delta download).
+# Slim single-Chromium layered build optimized for 12 Mbps links & constrained VPS disks:
+#   - Uses node:22.14.0-bookworm-slim + Playwright chromium-headless-shell ONLY (no Firefox/WebKit bloat)
+#   - Layer 1 (base OS + Node 22 + CJK/Serif/Emoji/Symbol fonts + Chromium headless shell + uid 10001):
+#       changes only on explicit browser/security bumps
+#   - Layer 2 (playwright-core pinned dependency): changes only when package.json changes
+#   - Layer 3 (dist/render/static-assets: theme art/official fonts/rank icons ~13.5 MB)
+#   - Layer 4 (services/render-node/*.mjs + src/render-registry.js ~45 KB)
+#   - Layer 5 (TOP - dist/render/app: render-bundle.js + shell + fonts.css ~740 KB raw / ~230 KB gzip)
+# Ordinary template/theme-code edits invalidate ONLY Layer 5 (< 1 MB delta download).
 
-ARG NODE_BUILDER_IMAGE=node:22.14.0-bookworm-slim
-# Pin base Playwright runtime to the EXACT playwright-core version in services/render-node/package.json.
-# Security/browser updates bump BASE_IMAGE + playwright-core independently via dedicated update PR.
-ARG BASE_IMAGE=mcr.microsoft.com/playwright:v1.62.1-noble
+ARG NODE_IMAGE=node:22.14.0-bookworm-slim
 
-FROM --platform=linux/amd64 ${NODE_BUILDER_IMAGE} AS builder
+FROM ${NODE_IMAGE} AS builder
 WORKDIR /build
 COPY VERSION.json package.json ./
 COPY scripts/compose.mjs ./scripts/compose.mjs
@@ -20,10 +19,9 @@ COPY src ./src
 COPY services/render-node ./services/render-node
 RUN node scripts/compose.mjs
 
-FROM --platform=linux/amd64 ${BASE_IMAGE} AS runtime
+FROM ${NODE_IMAGE} AS runtime
 ARG RENDER_IMAGE_DIGEST=unknown
 ENV NODE_ENV=production \
-    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
     RENDER_HOST=0.0.0.0 \
     RENDER_PORT=18080 \
@@ -40,8 +38,8 @@ ENV NODE_ENV=production \
 
 # Layer 1: Pinned CJK Sans/Serif + Emoji + Symbol fonts & unprivileged user (uid 10001)
 RUN apt-get update && apt-get install -y --no-install-recommends \
+      fontconfig \
       fonts-noto-cjk \
-      fonts-noto-cjk-extra \
       fonts-noto-color-emoji \
       fonts-symbola \
       ca-certificates \
@@ -49,22 +47,26 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 deepchuni \
     && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin deepchuni \
-    && mkdir -p /app/service /app/src /app/render/app /app/render/static-assets /data/assets \
+    && mkdir -p /app/service /app/src /app/render/app /app/render/static-assets /data/assets /ms-playwright \
     && chown -R 10001:10001 /app /data/assets
 
-# Layer 2: Minimal Node runtime dependencies (reuses Playwright Chromium installed in base image)
+# Layer 2: Pinned playwright-core + ONLY chromium-headless-shell (zero Firefox/WebKit bloat)
 WORKDIR /app/service
 COPY services/render-node/package.json ./package.json
-RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
+RUN npm install --omit=dev --no-audit --no-fund \
+    && ./node_modules/.bin/playwright-core install --with-deps chromium-headless-shell \
+    && npm cache clean --force \
+    && rm -rf /var/lib/apt/lists/* /root/.npm /tmp/* \
+    && chmod -R a+rX /ms-playwright
 
-# Layer 3: Low-frequency bundled theme art, official fonts & rank/lamp icons
+# Layer 3: Low-frequency bundled theme art, official fonts & rank/lamp icons (~13.5 MB)
 COPY --from=builder --chown=10001:10001 /build/dist/render/static-assets /app/render/static-assets
 
-# Layer 4: Render service daemon scripts & SSOT registry (~40 KB)
+# Layer 4: Render service daemon scripts & SSOT registry (~45 KB)
 COPY --chown=10001:10001 src/render-registry.js /app/src/render-registry.js
 COPY --chown=10001:10001 services/render-node/*.mjs /app/service/
 
-# Layer 5 (TOP): High-frequency lean render bundle & shell (~200 KB compressed delta!)
+# Layer 5 (TOP): High-frequency lean render bundle & shell (~230 KB gzip delta!)
 COPY --from=builder --chown=10001:10001 /build/dist/render/app /app/render/app
 
 USER 10001:10001

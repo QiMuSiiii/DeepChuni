@@ -24,29 +24,31 @@
 
 ## 3. 12 Mbps 低带宽分层与发布契约
 
-1. **Docker 5 层从低频到高频排序**（`services/render-node/Dockerfile`）：
-   - Layer 1：固定版本 Playwright + Chromium + CJK Sans/Serif/Emoji/Symbol 字体 + 非 root 用户 `10001`（仅在独立安全/浏览器升级 PR 时变更）；
-   - Layer 2：`services/render-node/package.json` 依赖（`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`）；
-   - Layer 3：`dist/render/static-assets/`（主题底图、官字、评级/点灯图标，约 14 MB）；
-   - Layer 4：`services/render-node/*.mjs` 与 `src/render-registry.js`（约 40 KB）；
-   - Layer 5（最顶层）：`dist/render/app/`（`render-bundle.js` + `render-shell.html` + `render-fonts.css`，约 750 KB 原始 / ~200 KB 压缩）。
-   - 普通模板/绘图代码改动仅失效 Layer 5，增量下载控制在 **< 1 MB**。
+1. **Docker 5 层从低频到高频排序**（`services/render-node/Dockerfile`，基于 `node:22.14.0-bookworm-slim` + 仅安装 `chromium-headless-shell`，实测整包压缩 `397.8 MiB`、解压 `1.4 GB`）：
+   - Layer 1：`fontconfig` + `fonts-noto-cjk`（含 Sans/Serif CJK JP/SC）+ `fonts-noto-color-emoji` + `fonts-symbola` + 非 root 用户 `10001`（约 94 MB 压缩）；
+   - Layer 2：固定 `playwright-core@1.62.1` + 仅 `chromium-headless-shell`（约 231 MB 压缩，零 Firefox/WebKit 冗余）；
+   - Layer 3：`dist/render/static-assets/`（主题底图、官字、评级/点灯图标，约 13.7 MB 压缩）；
+   - Layer 4：`services/render-node/*.mjs` 与 `src/render-registry.js`（约 22 KB 压缩）；
+   - Layer 5（最顶层）：`dist/render/app/`（`render-bundle.js` + `render-shell.html` + `render-fonts.css`，实测仅 **232.8 KB 压缩**）。
+   - 普通模板/绘图代码改动仅失效 Layer 5（12/13 层 100% 复用），增量下载仅 **~233 KB**（12 Mbps 下 < 0.3 秒）。
 2. **签名发布清单与自适应超时**（`scripts/release-manifest.mjs`）：
    - 仅接受 HMAC-SHA256 验签通过且镜像引用为 `ghcr.io/qimusiiii/deepchuni-renderer@sha256:<64-hex>` 的不可变发布，严禁使用 `:latest`；
-   - 按变更层类别动态估算 12 Mbps（按 6 Mbps 保守占用预算）发布超时：模板增量 `180s`、静态资源 `~180s`、完整基础镜像 `~730s`（上限 `1800s`）。
-3. **香港单容器切换与回滚**（`ops/hk-renderer/updater.mjs`）：
+   - 按变更层类别动态估算 12 Mbps（按 6 Mbps 保守占用预算）发布超时：模板增量 `180s`、静态资源 `~180s`、完整基础镜像 `~746s`（上限 `1800s`）。
+3. **香港单容器切换与回滚**（`ops/hk-renderer/updater.py`，零外部依赖 Python 3.12+，无需宿主机安装 Node.js）：
    - 先拉取新镜像（旧容器持续服务不断图）→ `POST /internal/drain` 排空在途任务 → 停止旧容器 → 启动新容器 → `/readyz` + 合成出图自检 → 失败立即用 `previous` digest 拉回旧容器；
-   - **严禁执行宿主机全局 `docker system prune` / `docker image prune`**，仅精确删除本服务记录且不属于 `current`/`previous` 的历史镜像。
+   - **严禁执行宿主机全局 `docker system prune` / `docker image prune` / `docker buildx prune`**，仅精确删除本服务记录且不属于 `current`/`previous` 的历史镜像。
 
 ## 4. 安全边界与凭据最小权限
 
-- **R2 凭据分级**：
-  - GitHub Actions 仅授予 `releases/renderer/*` 读写权限；
-  - 香港渲染服务仅授予 `catalog-data/*`、`statistics/fitted-constants/*`、`public-assets/*`、`releases/renderer/*` 只读权限，不给写入/删除权限。
+- **R2 凭据与存储隔离（重要核验结论）**：
+  - Cloudflare R2 S3 API Token 仅支持 **Bucket 级**授权，不支持单桶内按前缀隔离；现有 `SOCIAL_IMAGES` 桶同时存放公共曲库/素材与用户私密上传图（`social100/*`）及个人成绩图（`qqbot/*`）。
+  - **禁止向香港渲染容器授予 `SOCIAL_IMAGES` 全桶读取凭据**。生产接入二选一：
+    1. **推荐（零 R2 凭据方案）**：由 Cloudflare Worker 提供严格白名单 + HMAC 鉴权的只读数据接口（仅限 `catalog-data/*`、`statistics/fitted-constants/latest.json.gz`、`releases/renderer/desired.json` 与既有公开素材路由），香港宿主机不持有任何 R2 密钥；
+    2. **备选（独立公有资源桶）**：新建仅存放公共曲库/拟合定数/发布清单的独立 R2 桶（如 `deepchuni-render-public`），向香港渲染器仅授予该独立桶只读 Token、向 CI 授予该桶写入 Token，与 `SOCIAL_IMAGES` 物理隔离。
 - **容器与网络隔离**：
   - 通过 Cloudflare Tunnel 出站接入，零公网入站端口；外层 Cloudflare Access Service Token + 应用层 HMAC-SHA256（支持双密钥平滑轮换）+ `±60s` 时间窗 + Nonce 防重放；
   - 容器非 root（`10001:10001`）、`--read-only`、`--cap-drop=ALL`、`--security-opt no-new-privileges:true`、不挂载 Docker Socket、独立隔离网段（禁止访问宿主机 NapCat/NoneBot 与其他本地端口）；
-  - 默认 `CHROMIUM_SANDBOX=1` 启用 Chromium 沙箱；仅当宿主机内核明确禁用非特权 userns 时，由宿主机所有者审阅后在 `/etc/deepchuni-renderer/container.env` 显式配置对应策略。
+  - 已在香港 Ubuntu 24.04（`6.8.0-49-generic` + Docker `29.9.2` cgroup v2）实测验证：**`CHROMIUM_SANDBOX=1` 在上述全套加固参数下可直接启动并稳定渲染，无需关闭沙箱**。
 - **个人图片隐私与删除语义**：
   - 个人成绩与 `profileCard` 仅随请求传入内存并在 `finally` 清空，绝不落盘或写入日志；
   - 公共图（`constants`/`help`/`version-songs`/`song`无账号/`song-chart`）允许长期 R2 + Edge Cache；个人图（`b50`/`combo`/`level`/`op`/`category`/`version-trophy`）使用不可枚举 256-bit 指纹键、`Cache-Control: private, max-age=300` 且 24 小时后由 Cron 硬删除。
@@ -60,4 +62,5 @@ node tests/render-release-manifest.mjs
 node tests/render-service.mjs
 node tests/render-compat.mjs
 node tests/render-visual.mjs
+node tests/qqbot149-render-browser.mjs
 ```

@@ -20,3 +20,4 @@ deploy/cloudflare/.dev.vars
 deploy/cloudflare/app.mjs
 deploy/standalone/app.mjs
 deploy/standalone/.env
+src/assets/jackets90
