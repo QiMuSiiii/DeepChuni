@@ -419,6 +419,20 @@ async function qq149Render(env,spec,ctx=null){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',12,rMeta223);
   return {bytes:qq149DecodeBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
  }
+ // Phase 3: Route directly to HK persistent Chromium service whenever RENDER_SERVICE_URL is configured (ZERO Browser Rendering fallback!)
+ if(typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env)){
+  const renderT0=Date.now();
+  try{
+   const preloadedData=await qq232BuildRenderData(env,spec);
+   const expectedAssetRev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+   const remoteOut=await renderViaRemoteService(env,preloadedData,{maxBytes:qq150MaxImageBytes,expectedAssetRev});
+   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Math.max(1,Date.now()-renderT0),rMeta223);
+   return {...remoteOut,constantFile:file,helpFile,versionFile,cachedImageFile};
+  }catch(err){
+   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('fail',Math.max(1,Date.now()-renderT0),rMeta223);
+   throw err;
+  }
+ }
  if(!env.BROWSER)throw new AppError('图片渲染暂不可用');
  const renderT0=Date.now();
  try{
@@ -561,6 +575,11 @@ async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
 }
 
 async function qq149Probe(env){
+ if(typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env)){
+  const status=await probeRemoteRenderer(env);
+  if(!status.ok)throw new AppError(status.reason||'远端渲染服务未就绪',503,'RENDER_NOT_READY');
+  return {engine:'hk-chromium',...status};
+ }
  if(!env.BROWSER)throw new AppError('BROWSER binding missing');
  const {default:puppeteer}=await import('@cloudflare/puppeteer');
  const browser=await puppeteer.launch(env.BROWSER);

@@ -78,11 +78,14 @@ export async function createRenderService(opts = {}) {
     allowUnsigned: Boolean(opts.allowUnsigned ?? (process.env.RENDER_ALLOW_UNSIGNED === '1'))
   });
 
+  const originBaseUrl = opts.originBaseUrl ?? process.env.RENDER_ORIGIN_BASE_URL ?? '';
   const assetSyncer = opts.assetSyncer || new AssetSyncer({
     dataDir: opts.dataDir || process.env.RENDER_DATA_DIR || path.join(repoRoot, '.work/render-data'),
     seedSrcDir,
     rateLimitKbps: opts.rateLimitKbps ?? process.env.ASSET_SYNC_RATE_LIMIT_KBPS ?? 512,
-    r2Fetcher: opts.r2Fetcher || null
+    r2Fetcher: opts.r2Fetcher || null,
+    originSyncBaseUrl: opts.originSyncBaseUrl ?? (process.env.RENDER_ASSET_SYNC_MODE === 'worker' || (!process.env.R2_ACCESS_KEY_ID && originBaseUrl && secrets[0]) ? originBaseUrl : ''),
+    sharedSecret: opts.syncSecret ?? secrets[0] ?? ''
   });
   await assetSyncer.init();
 
@@ -90,7 +93,7 @@ export async function createRenderService(opts = {}) {
     renderAppDir,
     renderStaticDir,
     assetSyncer,
-    originBaseUrl: opts.originBaseUrl ?? process.env.RENDER_ORIGIN_BASE_URL ?? '',
+    originBaseUrl,
     jacketsDir,
     jacketManifestPath
   });

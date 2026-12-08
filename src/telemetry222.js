@@ -1299,6 +1299,8 @@ export async function adminQQBotReport222(request,env,doProbe=false,nowOverride=
    partnerEndpoint:String(env?.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,'')+'/api/partner/v1/event',
    partnerStatusEndpoint:String(env?.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,'')+'/api/partner/v1/status',
    linksEnabled:String(env?.QQ_BOT_LINKS||'0')==='1',
+   renderEngine:(typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env))?'hk-chromium':(env?.BROWSER?'cf-browser':'none'),
+   renderServiceConfigured:typeof isRemoteRenderConfigured==='function'&&isRemoteRenderConfigured(env),
    browserRenderingBound:Boolean(env?.BROWSER)
   },
   partnerMonitor:{

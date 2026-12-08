@@ -226,7 +226,12 @@ def load_desired_manifest() -> dict:
     url = CFG["desired_url"]
     if url.startswith("file://"):
         return json.loads(Path(url[7:]).read_text("utf-8"))
-    _, _, raw = http_request(url, headers={"Cache-Control": "no-cache"}, timeout=10)
+    headers = {"Cache-Control": "no-cache", "User-Agent": "DeepChuni-HK-Updater/1"}
+    if CFG["shared_secret"] and "/api/internal/render-releases/" in url:
+        from urllib.parse import urlparse
+        parsed_path = urlparse(url).path
+        headers.update(sign_internal_req("GET", parsed_path, b""))
+    _, _, raw = http_request(url, headers=headers, timeout=10)
     return json.loads(raw.decode("utf-8"))
 
 

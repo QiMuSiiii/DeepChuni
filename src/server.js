@@ -2294,6 +2294,10 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }else if((path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/'))&&typeof ensureLiveCatalogData223==='function'){
   await ensureLiveCatalogData223(env);
  }
+ if(path.startsWith('/api/internal/render-')&&typeof handleRenderInternalRoutes==='function'){
+  const renderInternalRes=await handleRenderInternalRoutes(request,env,path,method);
+  if(renderInternalRes)return renderInternalRes;
+ }
  if(path==='/api/qq-bot/webhook'&&method==='POST')return await qq132Webhook(request,env,ctx,null);
  if(path==='/api/partner/v1/status'&&method==='POST')return await qq242PartnerStatus(request,env,ctx);
  if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env,ctx);

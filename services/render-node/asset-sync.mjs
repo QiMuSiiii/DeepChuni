@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { signRenderRequest } from './auth.mjs';
 
 const RENDER_DATASETS = [
   'catalog-24000',
@@ -81,6 +82,10 @@ export class AssetSyncer {
         }
       : null);
     this.r2Fetcher = opts.r2Fetcher || null; // Injectable for offline unit tests
+    // Scheme A (Zero R2 credentials on HK): pull allowlisted catalog/fitted via HMAC-signed Worker endpoints
+    this.workerSync = (opts.originSyncBaseUrl && opts.sharedSecret)
+      ? { baseUrl: String(opts.originSyncBaseUrl).replace(/\/$/, ''), secret: String(opts.sharedSecret).trim() }
+      : null;
     this.state = {
       current: null,
       previous: null,
@@ -94,7 +99,7 @@ export class AssetSyncer {
   }
 
   hasRemoteR2() {
-    return Boolean(this.r2Fetcher || this.r2);
+    return Boolean(this.r2Fetcher || this.workerSync || this.r2);
   }
 
   async init() {
@@ -198,6 +203,42 @@ export class AssetSyncer {
       const buf = Buffer.isBuffer(res) ? res : Buffer.from(res.body || res);
       await this.rateLimiter.consume(buf.byteLength);
       return { bytes: buf, etag: res.etag || sha256Hex(buf).slice(0, 16) };
+    }
+    if (this.workerSync) {
+      let apiPath = '';
+      if (key === CATALOG_MANIFEST_KEY) apiPath = '/api/internal/render-assets/manifest';
+      else if (key === FITTED_LATEST_KEY) apiPath = '/api/internal/render-assets/fitted';
+      else if (key.startsWith('catalog-data/')) {
+        const dsId = key.slice('catalog-data/'.length).replace(/\.json(?:\.gz)?$/, '');
+        apiPath = `/api/internal/render-assets/dataset/${encodeURIComponent(dsId)}`;
+      } else {
+        throw new Error(`Disallowed key under Scheme A worker sync: ${key}`);
+      }
+      const headers = {
+        'User-Agent': 'DeepChuni-Renderer-Sync/1',
+        ...signRenderRequest({ secret: this.workerSync.secret, method: 'GET', path: apiPath, body: '' })
+      };
+      const res = await fetch(`${this.workerSync.baseUrl}${apiPath}`, { method: 'GET', headers, signal });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`Worker asset GET ${apiPath} failed: HTTP ${res.status}`);
+      const chunks = [];
+      if (res.body && typeof res.body.getReader === 'function') {
+        const reader = res.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const buf = Buffer.from(value);
+          chunks.push(buf);
+          await this.rateLimiter.consume(buf.byteLength);
+        }
+      } else {
+        const buf = Buffer.from(await res.arrayBuffer());
+        chunks.push(buf);
+        await this.rateLimiter.consume(buf.byteLength);
+      }
+      const bytes = Buffer.concat(chunks);
+      const etag = String(res.headers.get('etag') || '').replace(/"/g, '') || sha256Hex(bytes).slice(0, 16);
+      return { bytes, etag };
     }
     if (!this.r2) return null;
     const { accountId, bucket, accessKeyId, secretAccessKey, endpoint } = this.r2;
