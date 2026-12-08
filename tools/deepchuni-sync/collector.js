@@ -18,15 +18,16 @@ function netReader225() {
   const blocked = node => Boolean(node.closest('.locked,.unowned,.not_owned,.not_get,.not_acquired,[data-owned="false"]'));
   const empty = () => ({player:{},scores:[],characters:[],trophies:[],collections:{},penguin:{parts:{},layers:{},fingerprints:{}},pages:[]});
   const penguinSlotNames = ['wear','head','face','skin','item','front','back'];
+  const penguinCN6Order = ['face','head','wear','item','back','front'];
   function detectPenguinSlot(hint) {
     const h = String(hint || '').toLowerCase();
     if (/avatar_title_wear|\/wear\b|\bwear\b|ウェア|服装|服饰|衣服/.test(h)) return 'wear';
     if (/avatar_title_head|\/head\b|\bhead\b|ヘッド|头饰|头部/.test(h)) return 'head';
-    if (/avatar_title_face|facecover|\/face\b|\bface\b|フェイス|脸部|面部/.test(h)) return 'face';
+    if (/avatar_title_face|facecover|\/face\b|\bface\b|フェイス|面孔|脸部|面部/.test(h)) return 'face';
     if (/avatar_title_skin|\/skin\b|\bskin\b|スキン|鞋套|肤色|身体/.test(h)) return 'skin';
     if (/avatar_title_item|\/item\b|\bitem\b|アイテム|手持|道具/.test(h)) return 'item';
-    if (/avatar_title_front|\/front\b|\bfront\b|フロント|前景/.test(h)) return 'front';
-    if (/avatar_title_back|\/back\b|\bback\b|バック|背景/.test(h)) return 'back';
+    if (/avatar_title_front|\/front\b|\bfront\b|フロント|前面饰物|前面|前景/.test(h)) return 'front';
+    if (/avatar_title_back|\/back\b|\bback\b|バック|背部饰物|背部|背景/.test(h)) return 'back';
     return '';
   }
   function penguinAvatar(doc, result, report) {
@@ -38,6 +39,7 @@ function netReader225() {
       const formEl = blk.closest('form') || blk.querySelector('form');
       const hint = [titleEl?.textContent || '', ...images(titleEl), formEl?.getAttribute('action') || ''].join(' ');
       let slot = detectPenguinSlot(hint);
+      if (!slot && blocks.length === 6) slot = penguinCN6Order[i] || '';
       if (!slot && blocks.length === 7) slot = penguinSlotNames[i] || '';
       if (!slot) continue;
       const name = text(blk.querySelector('.avatar_parts_name'));
@@ -341,11 +343,22 @@ function netReader225() {
     if(collection&&all(collection,'a[href]').some(a=>/\/collection\/systemVoice\/?$/i.test(a.getAttribute('href')))){
       await list('voices','collection/systemVoice/');
     }
-    const avatarLink=collection&&all(collection,'a[href]').map(a=>a.getAttribute('href')||'').find(h=>/\/collection\/(?:avatarCustom|avatarCustomize|avatar)\/?$/i.test(h));
-    const avatarPath=avatarLink?avatarLink.replace(/^.*?\/mobile\//,''):'collection/avatarCustom/';
-    await list('avatarCustom',avatarPath);
-    if(!Object.keys(result.penguin.parts||{}).length){
-      await list('customise','collection/customise/');
+    const avatarPaths=[];
+    if(collection){
+      for(const el of all(collection,'a[href],form[action]')){
+        const raw=el.getAttribute('href')||el.getAttribute('action')||'';
+        if(/avatar|customis|customiz/i.test(raw)&&raw.includes('/mobile/')){
+          const p=raw.replace(/^.*?\/mobile\//,'').replace(/^\//,'');
+          if(p&&!avatarPaths.includes(p))avatarPaths.push(p);
+        }
+      }
+    }
+    for(const fb of ['collection/avatarCustomise/','collection/avatarCustom/','collection/customise/','collection/avatar/']){
+      if(!avatarPaths.includes(fb))avatarPaths.push(fb);
+    }
+    for(const ap of avatarPaths){
+      await list('avatarCustom',ap);
+      if(Object.keys(result.penguin.parts||{}).length>0)break;
     }
     // Compute language-independent 8x8 Box-Average RGBA fingerprints for each detected avatar layer
     try{

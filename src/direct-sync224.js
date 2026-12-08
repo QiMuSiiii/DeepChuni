@@ -463,22 +463,10 @@ function parseChunithmTrophyListHtml224(html){
 
 const PENGUIN_DEFAULTS245={wear:1100001,head:1200001,face:1300001,skin:1400001,item:1500001,front:1600001,back:1700001};
 const PENGUIN_SLOTS245=['wear','head','face','skin','item','front','back'];
+const PENGUIN_CN6_ORDER247=['face','head','wear','item','back','front'];
 let penguinWardrobeLookupCache245=null;
 
-function buildPenguinWardrobeLookup245(){
- if(penguinWardrobeLookupCache245)return penguinWardrobeLookupCache245;
- let data=null;
- try{
-  if(typeof getR2RuntimeJson223==='function')data=getR2RuntimeJson223('penguin-wardrobe244');
- }catch{}
- if(!data&&typeof ASSETS!=='undefined'&&ASSETS['penguin-wardrobe244']?.b64){
-  try{
-   const bin=atob(ASSETS['penguin-wardrobe244'].b64);
-   const bytes=new Uint8Array(bin.length);
-   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-   data=JSON.parse(new TextDecoder().decode(bytes));
-  }catch{}
- }
+function indexPenguinWardrobeData247(data){
  const byId=new Map();
  const bySlotExact=new Map();
  const bySlotCompact=new Map();
@@ -509,6 +497,72 @@ function buildPenguinWardrobeLookup245(){
  }
  if(byId.size)penguinWardrobeLookupCache245={byId,bySlotExact,bySlotCompact,bySlotFp};
  return penguinWardrobeLookupCache245||{byId,bySlotExact,bySlotCompact,bySlotFp};
+}
+
+async function ensurePenguinWardrobeLookup245(env,request){
+ if(penguinWardrobeLookupCache245&&penguinWardrobeLookupCache245.byId.size>0)return penguinWardrobeLookupCache245;
+ let data=null;
+ // 1. R2 hot-loaded runtime asset cache (correct export name: getR2RuntimeAsset223)
+ try{
+  if(typeof getR2RuntimeAsset223==='function'){
+   const rt=getR2RuntimeAsset223('penguin-wardrobe244');
+   if(rt?.bytes)data=JSON.parse(new TextDecoder().decode(rt.bytes));
+  }
+ }catch{}
+ // 2. Cloudflare split static bundle via env.ASSETS.fetch('/_bundled/<assetKey>')
+ if(!data&&typeof ASSETS!=='undefined'&&ASSETS['penguin-wardrobe244']?.assetKey&&env?.ASSETS?.fetch){
+  try{
+   const baseUrl=request?.url||'https://deepchuni.xyz/';
+   const res=await env.ASSETS.fetch(new Request(new URL('/_bundled/'+ASSETS['penguin-wardrobe244'].assetKey,baseUrl)));
+   if(res&&res.ok)data=await res.json();
+  }catch{}
+ }
+ // 3. Direct R2 bucket fallback (catalog-data/penguin-wardrobe244.json.gz)
+ if(!data&&env?.SOCIAL_IMAGES&&typeof env.SOCIAL_IMAGES.get==='function'){
+  try{
+   const obj=await env.SOCIAL_IMAGES.get('catalog-data/penguin-wardrobe244.json.gz');
+   if(obj){
+    const rawBuf=typeof obj.arrayBuffer==='function'?await obj.arrayBuffer():await new Response(obj.body).arrayBuffer();
+    const u8=new Uint8Array(rawBuf);
+    if(u8.byteLength>=2&&u8[0]===0x1f&&u8[1]===0x8b){
+     const stream=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+     data=await new Response(stream).json();
+    }else if(u8.byteLength){
+     data=JSON.parse(new TextDecoder().decode(u8));
+    }
+   }
+  }catch{}
+ }
+ // 4. Unsplit worker/standalone inline b64 fallback
+ if(!data&&typeof ASSETS!=='undefined'&&ASSETS['penguin-wardrobe244']?.b64){
+  try{
+   const bin=atob(ASSETS['penguin-wardrobe244'].b64);
+   const bytes=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+   data=JSON.parse(new TextDecoder().decode(bytes));
+  }catch{}
+ }
+ return indexPenguinWardrobeData247(data);
+}
+
+function buildPenguinWardrobeLookup245(){
+ if(penguinWardrobeLookupCache245&&penguinWardrobeLookupCache245.byId.size>0)return penguinWardrobeLookupCache245;
+ let data=null;
+ try{
+  if(typeof getR2RuntimeAsset223==='function'){
+   const rt=getR2RuntimeAsset223('penguin-wardrobe244');
+   if(rt?.bytes)data=JSON.parse(new TextDecoder().decode(rt.bytes));
+  }
+ }catch{}
+ if(!data&&typeof ASSETS!=='undefined'&&ASSETS['penguin-wardrobe244']?.b64){
+  try{
+   const bin=atob(ASSETS['penguin-wardrobe244'].b64);
+   const bytes=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+   data=JSON.parse(new TextDecoder().decode(bytes));
+  }catch{}
+ }
+ return indexPenguinWardrobeData247(data);
 }
 
 function matchPenguinFingerprint245(lookup,slot,fpB64){
@@ -543,11 +597,11 @@ function detectPenguinSlotFromHint245(hint){
  if(!h)return '';
  if(/avatar_title_wear|\/wear\b|\bwear\b|ウェア|服装|服饰|衣服/.test(h))return 'wear';
  if(/avatar_title_head|\/head\b|\bhead\b|ヘッド|头饰|头部/.test(h))return 'head';
- if(/avatar_title_face|facecover|\/face\b|\bface\b|フェイス|脸部|面部/.test(h))return 'face';
+ if(/avatar_title_face|facecover|\/face\b|\bface\b|フェイス|面孔|脸部|面部/.test(h))return 'face';
  if(/avatar_title_skin|\/skin\b|\bskin\b|スキン|鞋套|肤色|身体/.test(h))return 'skin';
  if(/avatar_title_item|\/item\b|\bitem\b|アイテム|手持|道具/.test(h))return 'item';
- if(/avatar_title_front|\/front\b|\bfront\b|フロント|前景/.test(h))return 'front';
- if(/avatar_title_back|\/back\b|\bback\b|バック|背景/.test(h))return 'back';
+ if(/avatar_title_front|\/front\b|\bfront\b|フロント|前面饰物|前面|前景/.test(h))return 'front';
+ if(/avatar_title_back|\/back\b|\bback\b|バック|背部饰物|背部|背景/.test(h))return 'back';
  return '';
 }
 
@@ -556,7 +610,7 @@ function parseChunithmAvatarHtml245(html){
  if(!src)return {parts:{},layers:{}};
  const parts={};
  const layers={};
- // 1. Parse .avatar_parts_block entries from /mobile/collection/avatarCustom/
+ // 1. Parse .avatar_parts_block entries from /mobile/collection/avatarCustomise/ or /avatarCustom/
  const blocks=src.split(/(?=<div[^>]+class="[^"]*avatar_parts_block[^"]*")/i).slice(1);
  for(let i=0;i<blocks.length;i++){
   const chunk=blocks[i].slice(0,2200);
@@ -564,6 +618,7 @@ function parseChunithmAvatarHtml245(html){
   const formM=chunk.match(/<form[^>]+action="([^"]+)"/i);
   const titleHint=(titleM?titleM[1]:'')+' '+(formM?formM[1]:'');
   let slot=detectPenguinSlotFromHint245(titleHint);
+  if(!slot&&blocks.length===6)slot=PENGUIN_CN6_ORDER247[i]||'';
   if(!slot&&blocks.length===7)slot=PENGUIN_SLOTS245[i]||'';
   if(!slot)continue;
   const nameM=chunk.match(/class="[^"]*avatar_parts_name[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
@@ -1591,6 +1646,7 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
  }
  if(path==='/api/direct-sync/push'&&method==='POST'){
   await ensureLiveCatalogData223(env);
+  await ensurePenguinWardrobeLookup245(env,request);
   let user=null;
   const rawToken=extractDirectSyncTokenFromReq224(request);
   if(rawToken){

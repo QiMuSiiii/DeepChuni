@@ -989,23 +989,24 @@ func parseCollectionsDoc(doc *html.Node, kind string, dst map[string][]Collectio
 }
 
 var penguinSlotOrder = []string{"wear", "head", "face", "skin", "item", "front", "back"}
+var penguinCN6Order = []string{"face", "head", "wear", "item", "back", "front"}
 
 func detectPenguinSlotHint(hint string) string {
 	h := strings.ToLower(hint)
 	switch {
-	case strings.Contains(h, "avatar_title_wear") || strings.Contains(h, "/wear") || strings.Contains(h, "ウェア") || strings.Contains(h, "服装") || strings.Contains(h, "服饰"):
+	case strings.Contains(h, "avatar_title_wear") || strings.Contains(h, "/wear") || strings.Contains(h, "ウェア") || strings.Contains(h, "服装") || strings.Contains(h, "服饰") || strings.Contains(h, "衣服"):
 		return "wear"
 	case strings.Contains(h, "avatar_title_head") || strings.Contains(h, "/head") || strings.Contains(h, "ヘッド") || strings.Contains(h, "头饰") || strings.Contains(h, "头部"):
 		return "head"
-	case strings.Contains(h, "avatar_title_face") || strings.Contains(h, "facecover") || strings.Contains(h, "/face") || strings.Contains(h, "フェイス") || strings.Contains(h, "脸部") || strings.Contains(h, "面部"):
+	case strings.Contains(h, "avatar_title_face") || strings.Contains(h, "facecover") || strings.Contains(h, "/face") || strings.Contains(h, "フェイス") || strings.Contains(h, "面孔") || strings.Contains(h, "脸部") || strings.Contains(h, "面部"):
 		return "face"
 	case strings.Contains(h, "avatar_title_skin") || strings.Contains(h, "/skin") || strings.Contains(h, "スキン") || strings.Contains(h, "鞋套") || strings.Contains(h, "肤色"):
 		return "skin"
 	case strings.Contains(h, "avatar_title_item") || strings.Contains(h, "/item") || strings.Contains(h, "アイテム") || strings.Contains(h, "手持") || strings.Contains(h, "道具"):
 		return "item"
-	case strings.Contains(h, "avatar_title_front") || strings.Contains(h, "/front") || strings.Contains(h, "フロント") || strings.Contains(h, "前景"):
+	case strings.Contains(h, "avatar_title_front") || strings.Contains(h, "/front") || strings.Contains(h, "フロント") || strings.Contains(h, "前面饰物") || strings.Contains(h, "前面") || strings.Contains(h, "前景"):
 		return "front"
-	case strings.Contains(h, "avatar_title_back") || strings.Contains(h, "/back") || strings.Contains(h, "バック") || strings.Contains(h, "背景"):
+	case strings.Contains(h, "avatar_title_back") || strings.Contains(h, "/back") || strings.Contains(h, "バック") || strings.Contains(h, "背部饰物") || strings.Contains(h, "背部") || strings.Contains(h, "背景"):
 		return "back"
 	default:
 		return ""
@@ -1042,6 +1043,9 @@ func parsePenguinAvatarDoc(doc *html.Node, kind string, out **PenguinAvatar) Pag
 			hint += " " + attr(formEl, "action")
 		}
 		slot := detectPenguinSlotHint(hint)
+		if slot == "" && len(blocks) == 6 && i < len(penguinCN6Order) {
+			slot = penguinCN6Order[i]
+		}
 		if slot == "" && len(blocks) == 7 && i < len(penguinSlotOrder) {
 			slot = penguinSlotOrder[i]
 		}

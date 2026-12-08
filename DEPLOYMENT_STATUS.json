@@ -1,13 +1,22 @@
 {
-  "version": "v246",
+  "version": "v247",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "797305cd-2248-404d-a53e-d2b9df7fbc51",
-  "previous_provider_version_id": "9b2b0bde-cfe6-4c1f-a037-1cf9d14243b6",
+  "provider_version_id": "7b400ca5-12a6-449c-a664-b7d5a23b721d",
+  "previous_provider_version_id": "797305cd-2248-404d-a53e-d2b9df7fbc51",
+  "featureUpdate247": {
+    "cloudflareSplitBundleAsyncPenguinWardrobeLoader": true,
+    "cn6SlotTitlesAndAvatarCustomiseScraperFixed": true,
+    "cloudProxyUpdatedV247OnVps129_204_76_64": true,
+    "cfSplitRuntimeRegressionTest": "tests/v247-cf-split-penguin-sync.mjs",
+    "runtimeSha256": "d1e0d22ff96e45a29dea748e4b980569efefa4ee1c771667b74b396d0a21cc1f",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v247/online-check.json"
+  },
   "featureUpdate246": {
     "cloudProxyUpdatedOnVps129_204_76_64": true,
     "penguin8x8VisualFingerprintMatching": true,

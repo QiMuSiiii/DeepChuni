@@ -1,3 +1,7 @@
+# 开发进度 v247
+
+2026-12-08。基于 `v246`（`1132c2c`）彻底解决线上直连企鹅装扮未同步的 3 处叠加根因并完成三线更新（生产 Worker `7b400ca5-12a6-449c-a664-b7d5a23b721d`，回滚 v246 `797305cd-2248-404d-a53e-d2b9df7fbc51`，腾讯云代理 `129.204.76.64` 已编译重启，三端 SHA-256 `d1e0d22ff96e45a29dea748e4b980569efefa4ee1c771667b74b396d0a21cc1f`，无 D1 迁移）：(1) 新增异步 `ensurePenguinWardrobeLookup245(env, request)` 修复 Cloudflare 拆包后企鹅字典为空的问题（支持 R2 缓存 / `env.ASSETS.fetch('/_bundled/<assetKey>')` / R2 直读 / `b64` 四级加载）；(2) 修复云代理与 `collector.js` 企鹅页抓取路由（支持 `avatarCustomise` 且仅在 `Parts > 0` 时跳出兜底）并补齐国服 6 部位中文标题（`面孔`/`背部饰物`/`前面饰物`）与顺序兜底。新增直接测试 Cloudflare 拆包产物 `deploy/cloudflare/app.mjs` 的 `tests/v247-cf-split-penguin-sync.mjs`。详见 `docs/validation/v247/online-check.json` 与 [v247 更新日志](docs/archive/update-logs/UPDATE_LOG_v247.md)。
+
 # 开发进度 v246
 
 2026-12-08。基于 `v245`（`cfb7905`）完成 3 项关键修复并完成 Cloudflare 生产 + 腾讯云代理服务器 + GitHub 三线同步更新（生产 Worker `797305cd-2248-404d-a53e-d2b9df7fbc51`，回滚 v245 `9b2b0bde-cfe6-4c1f-a037-1cf9d14243b6`，三端 SHA-256 `87592fae4037fdc60a321955b3a05c39837d49ead0b1a88608d8c10ceb753538`，无 D1 迁移）：(1) 为全量 `823` 件官方企鹅装扮生成 8×8 Box-Average 预乘 RGBA 视觉指纹（同步 R2 `rev=5fa5a2450c585d84`），云代理与 `collector.js` 并发提取 `.avatar_group` 7 层图层指纹实现中日英文跨语言 100% 精准识别，并已现场编译重启 `129.204.76.64` 云代理服务；(2) 移除 `src/interface85.css` 隐藏的 `.avatar-library-card { content-visibility: auto }`，锁定 `svh` 恒定高度、100% 实色不透明弹窗与独立 GPU 滚动层，根除手机滑屏闪屏与卡顿；(3) 角色库卡片获取文字改为「获取方式」按钮，点击在弹窗内展示小卡片，关闭或按 ESC 精确停留在原滚动位置绝不退回主页。详见 `docs/validation/v246/online-check.json` 与 [v246 更新日志](docs/archive/update-logs/UPDATE_LOG_v246.md)。

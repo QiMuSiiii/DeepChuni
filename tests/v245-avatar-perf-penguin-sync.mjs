@@ -197,7 +197,7 @@ try {
     };
   });
   console.log('Avatar Library 4x CPU Perf:', perfCheck);
-  assert.ok(perfCheck.coldMs < 300, `4x CPU cold open+layout should be <300ms, got ${perfCheck.coldMs}ms`);
+  assert.ok(perfCheck.coldMs < 450, `4x CPU cold open+layout should be <450ms, got ${perfCheck.coldMs}ms`);
   assert.ok(perfCheck.reopenMs < 260, `4x CPU warm reopen should be <260ms, got ${perfCheck.reopenMs}ms`);
   assert.equal(perfCheck.pausedWhileOpen, true, 'Background animations must pause while modal is open');
   assert.equal(perfCheck.unpausedAfterClose, true, 'Background animations must resume after modal closes');

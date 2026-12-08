@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-12-08T15:25:57.291Z",
+  "version": "v247",
+  "workerVersionId": "7b400ca5-12a6-449c-a664-b7d5a23b721d",
+  "cloudProxyUpdated": "129.204.76.64 (active)",
+  "runtimeSha256": "d1e0d22ff96e45a29dea748e4b980569efefa4ee1c771667b74b396d0a21cc1f",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "version": "v247",
+      "appRevision": "748e9a8e8283ce1a",
+      "cssRevision": "3f964fb9ebcb839d",
+      "penguinWardrobeCount": 823
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v247",
+      "appRevision": "748e9a8e8283ce1a",
+      "cssRevision": "3f964fb9ebcb839d",
+      "penguinWardrobeCount": 823
+    }
+  }
+}

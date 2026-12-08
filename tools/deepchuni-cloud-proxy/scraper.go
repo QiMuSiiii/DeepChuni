@@ -280,33 +280,41 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 	}
 	if syncPenguin {
 		job.setProgress("正在读取企鹅装扮…", 94)
-		avatarPath := "collection/avatarCustom/"
+		var candidatePaths []string
+		seenPath := map[string]bool{}
+		addCand := func(p string) {
+			p = strings.TrimPrefix(strings.TrimSpace(p), "/")
+			if p != "" && !seenPath[p] {
+				seenPath[p] = true
+				candidatePaths = append(candidatePaths, p)
+			}
+		}
 		if collDoc != nil {
-			if link := findFirst(collDoc, func(n *html.Node) bool {
-				if n.Type != html.ElementNode || n.Data != "a" {
-					return false
+			for _, link := range findAll(collDoc, func(n *html.Node) bool {
+				return n.Type == html.ElementNode && (n.Data == "a" || n.Data == "form")
+			}) {
+				raw := attr(link, "href")
+				if raw == "" {
+					raw = attr(link, "action")
 				}
-				h := strings.ToLower(attr(n, "href"))
-				return strings.Contains(h, "/collection/avatarcustom") || strings.Contains(h, "/collection/avatarcustomize")
-			}); link != nil {
-				href := attr(link, "href")
-				if idx := strings.Index(href, "/mobile/"); idx >= 0 {
-					avatarPath = strings.TrimPrefix(href[idx+len("/mobile/"):], "/")
+				low := strings.ToLower(raw)
+				if strings.Contains(low, "avatar") || strings.Contains(low, "customis") || strings.Contains(low, "customiz") {
+					if idx := strings.Index(raw, "/mobile/"); idx >= 0 {
+						addCand(raw[idx+len("/mobile/"):])
+					}
 				}
 			}
 		}
-		time.Sleep(220 * time.Millisecond)
-		if avDoc, _, _, avSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/"+avatarPath, nil, "https://"+wahlapGameHost+"/mobile/collection/"); err == nil && avSt == 200 && avDoc != nil {
-			packet.Pages = append(packet.Pages, parsePenguinAvatarDoc(avDoc, "avatarCustom", &packet.Penguin))
-		}
-		if packet.Penguin == nil || len(packet.Penguin.Parts) == 0 {
-			for _, fallbackPath := range []string{"collection/customise/", "collection/avatar/"} {
-				time.Sleep(180 * time.Millisecond)
-				if cuDoc, _, _, cuSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/"+fallbackPath, nil, "https://"+wahlapGameHost+"/mobile/collection/"); err == nil && cuSt == 200 && cuDoc != nil {
-					packet.Pages = append(packet.Pages, parsePenguinAvatarDoc(cuDoc, "customise", &packet.Penguin))
-					if packet.Penguin != nil && (len(packet.Penguin.Parts) > 0 || len(packet.Penguin.Layers) > 0) {
-						break
-					}
+		addCand("collection/avatarCustomise/")
+		addCand("collection/avatarCustom/")
+		addCand("collection/customise/")
+		addCand("collection/avatar/")
+		for _, candPath := range candidatePaths {
+			time.Sleep(180 * time.Millisecond)
+			if avDoc, _, _, avSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/"+candPath, nil, "https://"+wahlapGameHost+"/mobile/collection/"); err == nil && avSt == 200 && avDoc != nil {
+				packet.Pages = append(packet.Pages, parsePenguinAvatarDoc(avDoc, "avatarCustom", &packet.Penguin))
+				if packet.Penguin != nil && len(packet.Penguin.Parts) > 0 {
+					break
 				}
 			}
 		}
