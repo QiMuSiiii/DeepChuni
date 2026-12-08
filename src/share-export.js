@@ -607,7 +607,7 @@ async function shareExportLoadAssets(model,onProgress=()=>{},signal){
  }else if(model.theme==='mate'){
   urls.push(['mateFloat','/theme/art-mate-float'],['mateBubbles','/theme/art-mate-bubbles']);
  }else if(model.theme==='mystery'){
-  urls.push(['mysteryBeasts','/theme/art-mystery-duel'],['mysteryCard','/theme/art-mystery-card']);
+  urls.push(['mysteryBeasts','/theme/art-mystery-duel'],['mysteryFourBeasts','/theme/art-mystery-fourbeasts'],['mysteryCard','/theme/art-mystery-card']);
  }else{
   urls.push(['layer1','/theme/art-'+model.theme+'-layer1'],['layer2','/theme/art-'+model.theme+'-layer2']);
  }
@@ -829,160 +829,505 @@ function shareCanvasScoreColor108(ctx,score,x,y,width,theme){
 }
 function mysteryGoldGradient232(ctx,x1,y1,x2,y2){
  const g=ctx.createLinearGradient(x1,y1,x2,y2);
- g.addColorStop(0,'#fff8c9');
- g.addColorStop(0.18,'#ffd84b');
- g.addColorStop(0.36,'#b86804');
- g.addColorStop(0.54,'#fff2a8');
- g.addColorStop(0.72,'#8d4600');
- g.addColorStop(0.88,'#ffd546');
- g.addColorStop(1,'#fff7c6');
+ g.addColorStop(0,'#ffffdf');
+ g.addColorStop(0.16,'#ffe142');
+ g.addColorStop(0.34,'#c26500');
+ g.addColorStop(0.52,'#fff7b8');
+ g.addColorStop(0.70,'#8f3d00');
+ g.addColorStop(0.86,'#ffda36');
+ g.addColorStop(1,'#ffffd4');
  return g;
 }
 function mysteryDrawStarSpark232(ctx,cx,cy,r=18,alpha=0.95){
  ctx.save();
  ctx.globalAlpha=alpha;
- const halo=ctx.createRadialGradient(cx,cy,0,cx,cy,r*0.92);
- halo.addColorStop(0,'rgba(255,255,244,0.95)');
- halo.addColorStop(0.28,'rgba(255,222,96,0.68)');
- halo.addColorStop(0.65,'rgba(255,154,28,0.20)');
- halo.addColorStop(1,'rgba(255,154,28,0)');
+ const halo=ctx.createRadialGradient(cx,cy,0,cx,cy,r*1.05);
+ halo.addColorStop(0,'rgba(255,255,250,0.98)');
+ halo.addColorStop(0.28,'rgba(255,230,96,0.78)');
+ halo.addColorStop(0.65,'rgba(255,130,16,0.28)');
+ halo.addColorStop(1,'rgba(255,110,0,0)');
  ctx.fillStyle=halo;
- ctx.beginPath();ctx.arc(cx,cy,r*0.92,0,Math.PI*2);ctx.fill();
- // Razor-sharp 4-point specular cross flare
+ ctx.beginPath();ctx.arc(cx,cy,r*1.05,0,Math.PI*2);ctx.fill();
  const drawArm=(len,wid,rot)=>{
   ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);
   ctx.beginPath();
   ctx.moveTo(0,-len);ctx.quadraticCurveTo(wid,0,0,len);
   ctx.quadraticCurveTo(-wid,0,0,-len);
-  ctx.fillStyle='rgba(255,254,242,0.96)';ctx.fill();
+  ctx.fillStyle='rgba(255,255,244,0.98)';ctx.fill();
   ctx.restore();
  };
- drawArm(r,Math.max(1.4,r*0.095),0);
- drawArm(r,Math.max(1.4,r*0.095),Math.PI/2);
- drawArm(r*0.52,Math.max(1,r*0.055),Math.PI/4);
- drawArm(r*0.52,Math.max(1,r*0.055),-Math.PI/4);
+ drawArm(r,Math.max(1.5,r*0.105),0);
+ drawArm(r,Math.max(1.5,r*0.105),Math.PI/2);
+ drawArm(r*0.58,Math.max(1.1,r*0.065),Math.PI/4);
+ drawArm(r*0.58,Math.max(1.1,r*0.065),-Math.PI/4);
  ctx.restore();
+}
+// v242: Four Sacred Beasts (青龙 / 白虎 / 朱雀 / 玄武) 2x2 High-Detail Atlas Renderer (ZERO text labels!)
+function mysteryHash242(a,b,c=0){
+ let h=((Math.round(a)*73856093)^(Math.round(b)*19349663)^(Math.round(c)*83492791))>>>0;
+ h=Math.imul(h^(h>>>16),0x45d9f3b)>>>0;
+ return (h^(h>>>16))>>>0;
+}
+function mysteryDrawFourBeast242(ctx,images,beastIdx,x,y,size,opacity=0.62){
+ const atlas=images?.get?.('mysteryFourBeasts');
+ if(!atlas?.naturalWidth||!atlas.naturalHeight)return false;
+ const idx=((beastIdx%4)+4)%4;
+ const halfW=Math.floor(atlas.naturalWidth/2),halfH=Math.floor(atlas.naturalHeight/2);
+ const sx=(idx%2)*halfW,sy=Math.floor(idx/2)*halfH;
+ const auraColors=['rgba(0,220,255,0.42)','rgba(180,225,255,0.44)','rgba(255,70,0,0.44)','rgba(0,110,255,0.44)'];
+ ctx.save();
+ // Soft elemental halo behind the beast so it glows grandly on the gold-enamel card
+ const cx=x+size*0.5,cy=y+size*0.5;
+ const aura=ctx.createRadialGradient(cx,cy,size*0.08,cx,cy,size*0.56);
+ aura.addColorStop(0,auraColors[idx]);
+ aura.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=aura;
+ ctx.beginPath();ctx.arc(cx,cy,size*0.56,0,Math.PI*2);ctx.fill();
+ ctx.globalAlpha*=opacity;
+ ctx.drawImage(atlas,sx,sy,halfW,halfH,x,y,size,size);
+ ctx.restore();
+ return true;
+}
+// v242: Translucent Additive Piercing Eye-Laser Pass (slices cleanly across the ENTIRE poster over cards!)
+function mysteryDrawPiercingEyeOverlay242(ctx){
+ const lasers=ctx?._mysteryEyeLasers242;
+ if(!Array.isArray(lasers)||!lasers.length)return;
+ ctx._mysteryEyeLasers242=null;
+ ctx.save();
+ for(const ray of lasers){
+  const dx=ray.x1-ray.x0,dy=ray.y1-ray.y0,len=Math.hypot(dx,dy);
+  if(len<20)continue;
+  const ang=Math.atan2(dy,dx),r=ray.r||11;
+  const [cDeep,cMid,cBright,cCore]=ray.palette;
+  ctx.save();
+  ctx.translate(ray.x0,ray.y0);
+  ctx.rotate(ang);
+  ctx.globalCompositeOperation='lighter';
+  // Wide atmospheric neon laser cone slicing across the entire image (sleek so score text stays 100% clear!)
+  ctx.globalAlpha=0.10;
+  const gOuter=ctx.createLinearGradient(0,-r*2.6,0,r*2.6);
+  gOuter.addColorStop(0,'rgba(0,0,0,0)');
+  gOuter.addColorStop(0.5,cMid);
+  gOuter.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=gOuter;
+  ctx.fillRect(0,-r*2.6,len,r*5.2);
+  // Crisp saturated laser beam body
+  ctx.globalAlpha=0.23;
+  const gMid=ctx.createLinearGradient(0,-r*0.88,0,r*0.88);
+  gMid.addColorStop(0,'rgba(0,0,0,0)');
+  gMid.addColorStop(0.28,cMid);
+  gMid.addColorStop(0.5,cBright);
+  gMid.addColorStop(0.72,cMid);
+  gMid.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=gMid;
+  ctx.fillRect(0,-r*0.88,len,r*1.76);
+  // Razor-sharp incandescent optical core (thin so underlying digits are never obscured!)
+  ctx.globalAlpha=0.38;
+  const gCore=ctx.createLinearGradient(0,-r*0.20,0,r*0.20);
+  gCore.addColorStop(0,'rgba(255,255,255,0)');
+  gCore.addColorStop(0.5,cCore);
+  gCore.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=gCore;
+  ctx.fillRect(0,-r*0.20,len,r*0.40);
+  // Crisp pinpoint eyeball laser flare (tight so Dragon & Tiger eyes/faces stay 100% visible!)
+  ctx.globalAlpha=0.88;
+  const flare=ctx.createRadialGradient(0,0,0,0,0,r*1.65);
+  flare.addColorStop(0,'#ffffff');
+  flare.addColorStop(0.35,cBright);
+  flare.addColorStop(0.72,cDeep);
+  flare.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=flare;
+  ctx.beginPath();ctx.arc(0,0,r*1.65,0,Math.PI*2);ctx.fill();
+  // Sleek horizontal anamorphic eye flare glint
+  ctx.globalAlpha=0.58;
+  const streak=ctx.createLinearGradient(-r*3.4,0,r*3.4,0);
+  streak.addColorStop(0,'rgba(255,255,255,0)');
+  streak.addColorStop(0.5,'#ffffff');
+  streak.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=streak;
+  ctx.fillRect(-r*3.4,-r*0.14,r*6.8,r*0.28);
+  ctx.restore();
+ }
+ ctx.restore();
+}
+// v242: Iconic Flaming +15 Dragon-Slayer Saber (屠龙宝刀)
+function mysteryDrawSword242(ctx,cx,cy,len=220,angle=-0.65,alpha=0.92){
+ ctx.save();
+ ctx.translate(cx,cy);
+ ctx.rotate(angle);
+ ctx.globalAlpha*=alpha;
+ const half=len*0.5;
+ // Outer +15 fiery neon aura around the blade
+ ctx.save();
+ ctx.shadowColor='#ff6600';ctx.shadowBlur=len*0.14;
+ ctx.fillStyle='rgba(255,140,0,0.42)';
+ ctx.beginPath();
+ ctx.moveTo(-half*0.45,-len*0.03);
+ ctx.lineTo(half*0.72,-len*0.09);
+ ctx.quadraticCurveTo(half*1.04,-len*0.04,half,len*0.06);
+ ctx.quadraticCurveTo(half*0.52,len*0.14,-half*0.45,len*0.05);
+ ctx.closePath();ctx.fill();
+ ctx.restore();
+ // Heavy broad cleaver blade (classic 屠龙刀 curved back + notch!)
+ const bladeGrad=ctx.createLinearGradient(-half*0.4,-len*0.09,half,len*0.11);
+ bladeGrad.addColorStop(0,'#522400');
+ bladeGrad.addColorStop(0.28,'#ffcf33');
+ bladeGrad.addColorStop(0.54,'#ffffff');
+ bladeGrad.addColorStop(0.76,'#ff8c00');
+ bladeGrad.addColorStop(1,'#fff29c');
+ ctx.beginPath();
+ ctx.moveTo(-half*0.45,-len*0.025);
+ ctx.lineTo(half*0.36,-len*0.055);
+ ctx.lineTo(half*0.44,-len*0.025); // iconic dorsal notch!
+ ctx.lineTo(half*0.52,-len*0.072);
+ ctx.quadraticCurveTo(half*0.92,-len*0.095,half,0);
+ ctx.quadraticCurveTo(half*0.94,len*0.095,half*0.52,len*0.105);
+ ctx.quadraticCurveTo(half*0.04,len*0.11,-half*0.45,len*0.045);
+ ctx.closePath();
+ ctx.fillStyle=bladeGrad;ctx.fill();
+ ctx.lineWidth=Math.max(2,len*0.013);ctx.strokeStyle='#4a1400';ctx.stroke();
+ // Glowing crimson-gold dragon rune spine down the blade
+ ctx.beginPath();
+ ctx.moveTo(-half*0.32,len*0.012);
+ ctx.quadraticCurveTo(half*0.32,len*0.018,half*0.82,-len*0.008);
+ ctx.strokeStyle='#ff2a00';ctx.lineWidth=Math.max(2.2,len*0.022);
+ ctx.shadowColor='#ff4400';ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;
+ // Ornate golden dragon crossguard + handle + ruby pommel
+ ctx.fillStyle=mysteryGoldGradient232(ctx,-half*0.52,-len*0.12,-half*0.36,len*0.12);
+ ctx.beginPath();
+ ctx.moveTo(-half*0.46,-len*0.115);ctx.lineTo(-half*0.36,-len*0.05);
+ ctx.lineTo(-half*0.36,len*0.065);ctx.lineTo(-half*0.46,len*0.125);
+ ctx.lineTo(-half*0.55,len*0.04);ctx.lineTo(-half*0.55,-len*0.04);ctx.closePath();
+ ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#4a1500';ctx.stroke();
+ // Grip
+ ctx.fillStyle='#780a08';
+ ctx.fillRect(-half*0.92,-len*0.024,half*0.40,len*0.048);
+ ctx.strokeStyle='#ffda47';ctx.lineWidth=1.6;
+ ctx.strokeRect(-half*0.92,-len*0.024,half*0.40,len*0.048);
+ // Pommel ruby
+ mysteryDrawRubyGem232(ctx,-half*0.95,0,Math.max(5,len*0.036));
+ mysteryDrawStarSpark232(ctx,half*0.86,-len*0.03,Math.max(14,len*0.12),0.95);
+ ctx.restore();
+}
+// v242: 3D Golden Yuanbao Ingot (大金元宝 — authentic pay-to-win sparkle!)
+function mysteryDrawIngot242(ctx,cx,cy,size=34,angle=0){
+ ctx.save();
+ ctx.translate(cx,cy);
+ ctx.rotate(angle);
+ const w=size,h=size*0.56;
+ ctx.shadowColor='rgba(70,12,0,0.55)';ctx.shadowBlur=8;ctx.shadowOffsetY=3;
+ // Center golden dome
+ const dome=ctx.createRadialGradient(-w*0.08,-h*0.42,1,0,-h*0.2,w*0.34);
+ dome.addColorStop(0,'#ffffff');dome.addColorStop(0.35,'#ffe854');dome.addColorStop(0.85,'#d47a00');dome.addColorStop(1,'#7a3300');
+ ctx.fillStyle=dome;
+ ctx.beginPath();ctx.ellipse(0,-h*0.20,w*0.26,h*0.38,0,Math.PI,0,false);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='#6e2b00';ctx.lineWidth=1.5;ctx.stroke();
+ // Boat body
+ const body=ctx.createLinearGradient(-w*0.5,-h*0.25,w*0.5,h*0.48);
+ body.addColorStop(0,'#fff5a8');body.addColorStop(0.28,'#ffd429');body.addColorStop(0.55,'#b85d00');body.addColorStop(0.82,'#ffe45e');body.addColorStop(1,'#8a3a00');
+ ctx.fillStyle=body;
+ ctx.beginPath();
+ ctx.moveTo(-w*0.54,-h*0.26);
+ ctx.quadraticCurveTo(0,h*0.08,w*0.54,-h*0.26);
+ ctx.quadraticCurveTo(w*0.46,h*0.46,w*0.24,h*0.50);
+ ctx.lineTo(-w*0.24,h*0.50);
+ ctx.quadraticCurveTo(-w*0.46,h*0.46,-w*0.54,-h*0.26);
+ ctx.closePath();ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.strokeStyle='#5c2000';ctx.lineWidth=1.6;ctx.stroke();
+ // Top golden lip rim
+ ctx.strokeStyle='#ffffcc';ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.moveTo(-w*0.46,-h*0.20);ctx.quadraticCurveTo(0,h*0.06,w*0.46,-h*0.20);ctx.stroke();
+ mysteryDrawStarSpark232(ctx,-w*0.18,-h*0.36,size*0.34,0.92);
+ ctx.restore();
+}
+// v242: Vertical Legendary Loot-Drop Light Pillar (满屏冲天掉宝光柱!)
+function mysteryDrawLootPillar242(ctx,x,yTop,yBot,w,color,alpha=0.52){
+ ctx.save();
+ ctx.globalCompositeOperation='screen';
+ ctx.globalAlpha=alpha;
+ const h=Math.max(40,yBot-yTop);
+ const g=ctx.createLinearGradient(x-w/2,0,x+w/2,0);
+ g.addColorStop(0,'rgba(0,0,0,0)');
+ g.addColorStop(0.26,color);
+ g.addColorStop(0.5,'#ffffff');
+ g.addColorStop(0.74,color);
+ g.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=g;
+ ctx.fillRect(x-w/2,yTop,w,h);
+ // Ground drop burst ellipse at base
+ const ring=ctx.createRadialGradient(x,yBot,2,x,yBot,w*1.1);
+ ring.addColorStop(0,'#ffffff');ring.addColorStop(0.35,color);ring.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=ring;
+ ctx.beginPath();ctx.ellipse(x,yBot,w*1.1,w*0.32,0,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+}
+// v242: Blazing Webgame Sunburst God Rays (贪玩蓝月同款放射圣光!)
+function mysteryDrawSunburst242(ctx,cx,cy,radius,rays=22,alpha=0.22){
+ ctx.save();
+ ctx.translate(cx,cy);
+ ctx.globalCompositeOperation='screen';
+ const g=ctx.createRadialGradient(0,0,10,0,0,radius);
+ g.addColorStop(0,`rgba(255,244,150,${alpha*1.65})`);
+ g.addColorStop(0.42,`rgba(255,172,28,${alpha})`);
+ g.addColorStop(1,'rgba(255,60,0,0)');
+ ctx.fillStyle=g;
+ const step=(Math.PI*2)/rays;
+ for(let i=0;i<rays;i++){
+  ctx.beginPath();
+  ctx.moveTo(0,0);
+  ctx.arc(0,0,radius,i*step,i*step+step*0.44);
+  ctx.closePath();
+  ctx.fill();
+ }
+ ctx.restore();
+}
+// v242: Roaring Bottom / Edge Fire Wall (熊熊烈焰火海)
+function mysteryDrawFlames242(ctx,x,y,w,h,alpha=0.72){
+ ctx.save();
+ ctx.globalCompositeOperation='screen';
+ ctx.globalAlpha=alpha;
+ const layers=[
+  {c0:'#ff1e00',c1:'rgba(255,30,0,0)',amp:h*0.95,freq:0.022,phase:0},
+  {c0:'#ff8800',c1:'rgba(255,136,0,0)',amp:h*0.72,freq:0.036,phase:1.7},
+  {c0:'#fff066',c1:'rgba(255,240,102,0)',amp:h*0.42,freq:0.055,phase:3.1}
+ ];
+ for(const ly of layers){
+  const fg=ctx.createLinearGradient(0,y+h,0,y+h-ly.amp);
+  fg.addColorStop(0,ly.c0);fg.addColorStop(1,ly.c1);
+  ctx.fillStyle=fg;
+  ctx.beginPath();
+  ctx.moveTo(x,y+h);
+  const steps=Math.max(24,Math.round(w/28));
+  for(let i=0;i<=steps;i++){
+   const px=x+(w*i)/steps;
+   const wave=Math.sin(i*ly.freq*26+ly.phase)*0.34+Math.cos(i*ly.freq*51+ly.phase*1.9)*0.24;
+   const py=y+h-ly.amp*(0.58+wave);
+   ctx.lineTo(px,py);
+  }
+  ctx.lineTo(x+w,y+h);
+  ctx.closePath();ctx.fill();
+ }
+ ctx.restore();
+}
+function mysteryDrawBlueGem242(ctx,cx,cy,r=11){
+ ctx.save();
+ ctx.shadowColor='rgba(0,40,255,0.85)';ctx.shadowBlur=12;ctx.shadowOffsetY=2;
+ ctx.fillStyle=mysteryGoldGradient232(ctx,cx-r*1.5,cy-r*1.5,cx+r*1.5,cy+r*1.5);
+ ctx.beginPath();ctx.arc(cx,cy,r*1.44,0,Math.PI*2);ctx.fill();
+ ctx.shadowColor='transparent';
+ ctx.strokeStyle='#001a66';ctx.lineWidth=1.4;ctx.stroke();
+ const rg=ctx.createRadialGradient(cx-r*0.32,cy-r*0.34,r*0.08,cx,cy,r);
+ rg.addColorStop(0,'#d4ffff');
+ rg.addColorStop(0.28,'#00d4ff');
+ rg.addColorStop(0.68,'#0038ff');
+ rg.addColorStop(1,'#000b5c');
+ ctx.fillStyle=rg;
+ ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='rgba(200,255,255,0.92)';ctx.lineWidth=1.1;ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,0.92)';
+ ctx.beginPath();ctx.ellipse(cx-r*0.32,cy-r*0.34,r*0.34,r*0.20,-0.55,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+ mysteryDrawStarSpark232(ctx,cx-r*0.42,cy-r*0.44,r*1.75,0.96);
 }
 function mysteryDrawRubyGem232(ctx,cx,cy,r=11){
  ctx.save();
- ctx.shadowColor='rgba(48,0,0,0.58)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;
- ctx.fillStyle=mysteryGoldGradient232(ctx,cx-r*1.45,cy-r*1.45,cx+r*1.45,cy+r*1.45);
- ctx.beginPath();ctx.arc(cx,cy,r*1.38,0,Math.PI*2);ctx.fill();
+ ctx.shadowColor='rgba(255,0,30,0.85)';ctx.shadowBlur=12;ctx.shadowOffsetY=2;
+ ctx.fillStyle=mysteryGoldGradient232(ctx,cx-r*1.5,cy-r*1.5,cx+r*1.5,cy+r*1.5);
+ ctx.beginPath();ctx.arc(cx,cy,r*1.44,0,Math.PI*2);ctx.fill();
  ctx.shadowColor='transparent';
- ctx.strokeStyle='#632b00';ctx.lineWidth=1.2;ctx.stroke();
+ ctx.strokeStyle='#520000';ctx.lineWidth=1.4;ctx.stroke();
  const rg=ctx.createRadialGradient(cx-r*0.32,cy-r*0.34,r*0.08,cx,cy,r);
- rg.addColorStop(0,'#ff94ad');
- rg.addColorStop(0.32,'#e11d48');
- rg.addColorStop(0.75,'#9f0424');
- rg.addColorStop(1,'#4a000d');
+ rg.addColorStop(0,'#ffd4e0');
+ rg.addColorStop(0.28,'#ff002b');
+ rg.addColorStop(0.70,'#b80000');
+ rg.addColorStop(1,'#450000');
  ctx.fillStyle=rg;
  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='rgba(255,244,196,0.72)';ctx.lineWidth=1;ctx.stroke();
- ctx.fillStyle='rgba(255,255,255,0.82)';
- ctx.beginPath();ctx.ellipse(cx-r*0.32,cy-r*0.34,r*0.32,r*0.18,-0.55,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='rgba(255,244,196,0.9)';ctx.lineWidth=1.1;ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,0.92)';
+ ctx.beginPath();ctx.ellipse(cx-r*0.32,cy-r*0.34,r*0.34,r*0.20,-0.55,0,Math.PI*2);ctx.fill();
  ctx.restore();
- mysteryDrawStarSpark232(ctx,cx-r*0.42,cy-r*0.44,r*1.45,0.88);
+ mysteryDrawStarSpark232(ctx,cx-r*0.42,cy-r*0.44,r*1.75,0.96);
 }
 function mysteryDrawGoldFrame232(ctx,x,y,w,h,r=14,opts={}){
- const lw=opts.lineWidth||3.8;
+ const lw=opts.lineWidth||4.2;
  ctx.save();
- // Outer dark bronze depth stroke
- ctx.strokeStyle='rgba(92, 36, 0, 0.78)';
- ctx.lineWidth=lw+2.2;
+ // Outer dark iron-crimson border
+ ctx.strokeStyle='rgba(72, 14, 0, 0.92)';
+ ctx.lineWidth=lw+3.0;
  shareCanvasRound(ctx,x,y,w,h,r);ctx.stroke();
- // Primary 24K mirror-electroplated gold bevel
+ // Heavy 24K bling gold bevel
  ctx.strokeStyle=mysteryGoldGradient232(ctx,x,y,x+w,y+h);
  ctx.lineWidth=lw;
  shareCanvasRound(ctx,x,y,w,h,r);ctx.stroke();
- // Crisp inner white-gold specular hairline
- ctx.strokeStyle='#ffefaa';
- ctx.lineWidth=1;
- shareCanvasRound(ctx,x+lw*0.75,y+lw*0.75,w-lw*1.5,h-lw*1.5,Math.max(4,r-2));ctx.stroke();
- // Optional ornate corner filigree brackets
+ // Inner blazing white-gold trim
+ ctx.strokeStyle='#fff7b2';
+ ctx.lineWidth=1.2;
+ shareCanvasRound(ctx,x+lw*0.72,y+lw*0.72,w-lw*1.44,h-lw*1.44,Math.max(4,r-2));ctx.stroke();
+ // Gaudy golden marquee studs along big frames
+ if(opts.studs&&w>=300){
+  const step=Math.max(42,Math.min(72,w/18));
+  for(let sx=x+r+18;sx<x+w-r-14;sx+=step){
+   ctx.fillStyle='#fff6a8';ctx.beginPath();ctx.arc(sx,y,2.8,0,Math.PI*2);ctx.fill();
+   ctx.beginPath();ctx.arc(sx,y+h,2.8,0,Math.PI*2);ctx.fill();
+  }
+ }
+ // Ornate corner dragon brackets + rivets
  if(opts.corners){
-  const cl=Math.min(18,w*0.08,h*0.2);
-  ctx.strokeStyle='#ffe787';ctx.lineWidth=2;
+  const cl=Math.min(20,w*0.09,h*0.22);
+  ctx.strokeStyle='#ffea70';ctx.lineWidth=2.5;
   const pts=[[x+5,y+5,1,1],[x+w-5,y+5,-1,1],[x+5,y+h-5,1,-1],[x+w-5,y+h-5,-1,-1]];
   for(const [px,py,dx,dy] of pts){
    ctx.beginPath();ctx.moveTo(px,py+dy*cl);ctx.lineTo(px,py);ctx.lineTo(px+dx*cl,py);ctx.stroke();
+   ctx.fillStyle='#ff2a00';ctx.beginPath();ctx.arc(px+dx*3,py+dy*3,2.6,0,Math.PI*2);ctx.fill();
   }
  }
  ctx.restore();
  if(opts.rubies){
-  const rr=opts.rubyRadius||7.5;
-  mysteryDrawRubyGem232(ctx,x+2,y+2,rr);
-  mysteryDrawRubyGem232(ctx,x+w-2,y+2,rr);
-  mysteryDrawRubyGem232(ctx,x+2,y+h-2,rr);
-  mysteryDrawRubyGem232(ctx,x+w-2,y+h-2,rr);
+  const rr=opts.rubyRadius||8.5;
+  mysteryDrawRubyGem232(ctx,x+3,y+3,rr);
+  mysteryDrawBlueGem242(ctx,x+w-3,y+3,rr);
+  mysteryDrawBlueGem242(ctx,x+3,y+h-3,rr);
+  mysteryDrawRubyGem232(ctx,x+w-3,y+h-3,rr);
  }
  if(opts.sparks){
-  mysteryDrawStarSpark232(ctx,x+w*0.18,y+1,opts.sparkSize||16,0.9);
-  mysteryDrawStarSpark232(ctx,x+w*0.84,y+h-1,opts.sparkSize||15,0.85);
+  mysteryDrawStarSpark232(ctx,x+w*0.16,y+1,opts.sparkSize||19,0.98);
+  mysteryDrawStarSpark232(ctx,x+w*0.86,y+h-1,opts.sparkSize||18,0.95);
  }
 }
 function mysteryDrawEnamelCard232(ctx,x,y,w,h,r=14,images=null,opts={}){
+ const hash=mysteryHash242(x,y,w*3+h);
+ const seed=hash%1000;
+ const isCompactCard=w<460&&h<240;
+ const blueSide=hash%2===1;
  ctx.save();
- ctx.shadowColor='rgba(44, 6, 0, 0.44)';ctx.shadowBlur=opts.shadowBlur||14;ctx.shadowOffsetY=4;
- const fill=ctx.createLinearGradient(x,y,x,y+h);
- fill.addColorStop(0,'#f6c046');
- fill.addColorStop(0.19,'#fff5cf');
- fill.addColorStop(0.70,'#ffe8a1');
- fill.addColorStop(1,'#efa62e');
+ ctx.shadowColor=blueSide?'rgba(0, 60, 255, 0.52)':'rgba(255, 20, 0, 0.56)';
+ ctx.shadowBlur=opts.shadowBlur||18;ctx.shadowOffsetY=4;
+ // Loud, high-saturation Red-Gold vs Electric-Blue-Gold clash cards (keeping bright center for 100% readable black text!)
+ const fill=ctx.createLinearGradient(x,y,x+w,y+h);
+ if(blueSide){
+  fill.addColorStop(0,'#00b4ff');
+  fill.addColorStop(0.11,'#fff9cc');
+  fill.addColorStop(0.55,'#ffe866');
+  fill.addColorStop(0.88,'#a8e8ff');
+  fill.addColorStop(1,'#0066ff');
+ }else{
+  fill.addColorStop(0,'#ff2600');
+  fill.addColorStop(0.11,'#fff9cc');
+  fill.addColorStop(0.55,'#ffe45e');
+  fill.addColorStop(0.88,'#ffb84d');
+  fill.addColorStop(1,'#ff1100');
+ }
  ctx.fillStyle=fill;
  shareCanvasRound(ctx,x,y,w,h,r);ctx.fill();
  ctx.restore();
 
- // Clipped subtle champagne auspicious-cloud enamel texture + diagonal glossy glass sheen
+ // Clipped loud clash-color webgame invasion + Random Four Sacred Beasts (青龙/白虎/朱雀/玄武) inside cards!
  ctx.save();
  shareCanvasRound(ctx,x,y,w,h,r);ctx.clip();
  const tex=images?.get?.('mysteryCard');
  if(tex&&tex.naturalWidth&&tex.naturalHeight){
-  ctx.globalAlpha=0.24;
+  ctx.globalAlpha=0.22;
   ctx.drawImage(tex,x,y,w,h);
   ctx.globalAlpha=1;
  }
- if(opts.beast){
-  const size=Math.min(w*0.47,h*1.5);
-  mysteryDrawBeast232(ctx,images,opts.beast,x+w*0.64-size*0.43,y-h*0.23,size,opts.beastOpacity??0.31);
+ // Loud vertical neon loot beam sweeping inside card (kept light so score digits stay razor-sharp!)
+ const beamColors=['#ff0026','#0066ff','#ff00ee','#00ff55','#ffbb00'];
+ mysteryDrawLootPillar242(ctx,x+w*(0.72+(seed%3)*0.07),y,y+h,Math.max(32,w*0.16),beamColors[seed%beamColors.length],0.22);
+ // Fiery red or electric blue energy edge invading bottom of card
+ if(blueSide){
+  const bglow=ctx.createLinearGradient(0,y+h,0,y+h*0.72);
+  bglow.addColorStop(0,'rgba(0,110,255,0.36)');bglow.addColorStop(1,'rgba(0,180,255,0)');
+  ctx.fillStyle=bglow;ctx.fillRect(x,y+h*0.72,w,h*0.28);
+ }else{
+  mysteryDrawFlames242(ctx,x,y+h*0.66,w,h*0.38,0.34);
  }
- mysteryDrawGoldTrail232(ctx,x-w*0.08,y+h*0.08,w*1.17,h*0.54,0.42);
- // Diagonal foil on the upper edge
- ctx.fillStyle='rgba(255, 255, 255, 0.34)';
+ // Randomly stamp majestic Four Sacred Beasts (青龙 / 白虎 / 朱雀 / 玄武) on score/OP/level/const cards — subtle & clean so score text stays 100% readable!
+ const hasFourAtlas=Boolean(images?.get?.('mysteryFourBeasts')?.naturalWidth);
+ const allowFour=opts.fourBeast!==false&&hasFourAtlas&&h>=78&&w>=120;
+ const showFour=allowFour&&(opts.beast||(hash%5!==4));
+ if(showFour){
+  const beastIdx=typeof opts.fourBeastIdx==='number'?opts.fourBeastIdx:((hash>>>2)%4);
+  if(w>780){
+   // Wide banner row (e.g. Const Table group): majestic beast on far right
+   const sz=Math.min(h*1.08,220);
+   mysteryDrawFourBeast242(ctx,images,beastIdx,x+w-sz*1.02,y+(h-sz)*0.5,sz,opts.beastOpacity??0.44);
+  }else if(w>=h*1.45){
+   // Horizontal score/OP card (B50 / OP report / Vertical B50): clean beast watermark tucked cleanly on bottom-right!
+   const sz=Math.min(w*0.42,h*0.92);
+   mysteryDrawFourBeast242(ctx,images,beastIdx,x+w-sz*0.84,y+h-sz*0.90,sz,opts.beastOpacity??0.28);
+  }else{
+   // Compact square/tall card (Level List 156x198): clean beast emblem behind bottom-right score zone
+   const sz=Math.min(w*0.72,h*0.50);
+   mysteryDrawFourBeast242(ctx,images,beastIdx,x+w-sz*0.86,y+h-sz*0.88,sz,opts.beastOpacity??0.26);
+  }
+ }else if(opts.beast){
+  const size=Math.min(w*0.54,h*1.65);
+  mysteryDrawBeast232(ctx,images,opts.beast,x+w*0.64-size*0.42,y-h*0.24,size,opts.beastOpacity??0.32);
+ }else if(isCompactCard&&(seed%3===0)){
+  mysteryDrawSword242(ctx,x+w*0.82,y+h*0.62,Math.min(w*0.40,h*0.82),-0.55,0.22);
+ }
+ mysteryDrawGoldTrail232(ctx,x-w*0.08,y+h*0.05,w*1.18,h*0.64,0.42);
+ // Diagonal mirror-foil bling flash
+ ctx.fillStyle='rgba(255, 255, 255, 0.42)';
  ctx.beginPath();
- ctx.moveTo(x+w*0.08,y);ctx.lineTo(x+w*0.30,y);
- ctx.lineTo(x+w*0.12,y+h);ctx.lineTo(x-w*0.08,y+h);
+ ctx.moveTo(x+w*0.06,y);ctx.lineTo(x+w*0.26,y);
+ ctx.lineTo(x+w*0.09,y+h);ctx.lineTo(x-w*0.09,y+h);
  ctx.closePath();ctx.fill();
- const topGlint=ctx.createLinearGradient(x,y,x,y+Math.min(28,h*0.26));
- topGlint.addColorStop(0,'rgba(255,255,255,0.58)');topGlint.addColorStop(1,'rgba(255,255,255,0)');
- ctx.fillStyle=topGlint;ctx.fillRect(x,y,w,Math.min(28,h*0.26));
+ const topGlint=ctx.createLinearGradient(x,y,x,y+Math.min(30,h*0.28));
+ topGlint.addColorStop(0,'rgba(255,255,245,0.72)');topGlint.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.fillStyle=topGlint;ctx.fillRect(x,y,w,Math.min(30,h*0.28));
  ctx.restore();
 
- mysteryDrawGoldFrame232(ctx,x,y,w,h,r,{lineWidth:opts.lineWidth||3.1,corners:opts.corners!==false,sparks:Boolean(opts.sparks),sparkSize:opts.sparkSize||13});
- if(opts.sparks&&w>=420&&h>=100)mysteryDrawRubyGem232(ctx,x+w-5,y+h-5,6);
+ // Double-clash outer neon rim + 24K gold frame!
+ ctx.save();
+ ctx.strokeStyle=blueSide?'#0044ff':'#ff001e';
+ ctx.lineWidth=(opts.lineWidth||3.6)+3.4;
+ shareCanvasRound(ctx,x,y,w,h,r);ctx.stroke();
+ ctx.restore();
+ mysteryDrawGoldFrame232(ctx,x,y,w,h,r,{
+  lineWidth:opts.lineWidth||3.4,
+  corners:opts.corners!==false,
+  rubies:Boolean(opts.rubies)||(opts.sparks&&w>=420&&h>=100),
+  rubyRadius:w>=420?7:5.5,
+  sparks:Boolean(opts.sparks)||(seed%2===0),
+  sparkSize:opts.sparkSize||15
+ });
+ if(!isCompactCard&&w>=500&&h>=95&&h<=220&&(seed%2===0)){
+  mysteryDrawIngot242(ctx,x+w-24,y+h-6,26,-0.16);
+ }
 }
 function mysteryDrawSectionPlaque232(ctx,x,y,w,h,r=14,images=null,beast='dragon'){
  ctx.save();
- ctx.shadowColor='rgba(40,4,0,0.48)';ctx.shadowBlur=14;ctx.shadowOffsetY=4;
- const g=ctx.createLinearGradient(x,y,x+w,y+h);
- g.addColorStop(0,'#4d0604');
- g.addColorStop(0.46,'#b12907');
- g.addColorStop(0.65,'#780b04');
- g.addColorStop(1,'#420303');
+ ctx.shadowColor='rgba(0,30,255,0.58)';ctx.shadowBlur=22;ctx.shadowOffsetY=4;
+ // Loud RED vs YELLOW vs ELECTRIC BLUE webgame banner!
+ const g=ctx.createLinearGradient(x,y,x+w,y);
+ g.addColorStop(0,'#b80000');
+ g.addColorStop(0.28,'#ff1500');
+ g.addColorStop(0.48,'#ff8800');
+ g.addColorStop(0.56,'#9900ff');
+ g.addColorStop(0.74,'#003cff');
+ g.addColorStop(1,'#001199');
  ctx.fillStyle=g;
  shareCanvasRound(ctx,x,y,w,h,r);ctx.fill();
  ctx.restore();
  ctx.save();
  shareCanvasRound(ctx,x,y,w,h,r);ctx.clip();
+ mysteryDrawSunburst242(ctx,x+w*0.58,y+h*0.5,w*0.42,18,0.42);
+ mysteryDrawFlames242(ctx,x,y+h*0.15,w*0.52,h*0.9,0.62);
  const sheen=ctx.createLinearGradient(x,y,x,y+h*0.52);
- sheen.addColorStop(0,'rgba(255,240,178,0.28)');sheen.addColorStop(1,'rgba(255,240,178,0)');
+ sheen.addColorStop(0,'rgba(255,255,200,0.42)');sheen.addColorStop(1,'rgba(255,255,200,0)');
  ctx.fillStyle=sheen;ctx.fillRect(x,y,w,h*0.52);
- mysteryDrawGoldTrail232(ctx,x+w*0.13,y,w*0.76,h,0.68);
+ mysteryDrawGoldTrail232(ctx,x+w*0.06,y,w*0.88,h,0.95);
  ctx.restore();
- mysteryDrawGoldFrame232(ctx,x,y,w,h,r,{lineWidth:3.6,corners:false,sparks:true,sparkSize:16});
+ mysteryDrawGoldFrame232(ctx,x,y,w,h,r,{lineWidth:4.4,corners:false,rubies:true,rubyRadius:7,studs:w>=700,sparks:true,sparkSize:20});
  if(images){
-  mysteryDrawBeast232(ctx,images,beast,x+w*0.56,y-h*0.65,h*2.25,0.94);
-  mysteryDrawStarSpark232(ctx,x+w*0.56+h*1.75,y+h*0.18,h*0.40);
-  mysteryDrawCoin232(ctx,x+w*0.55,y+h*0.86,h*0.24,'',-0.48);
+  mysteryDrawSword242(ctx,x+w*0.60,y+h*0.42,h*2.25,-0.48,0.96);
+  mysteryDrawSword242(ctx,x+w*0.65,y+h*0.42,h*2.25,-2.66,0.96);
+  mysteryDrawBeast232(ctx,images,beast,x+w*0.56,y-h*0.74,h*2.48,1);
+  mysteryDrawIngot242(ctx,x+w*0.54,y+h*0.84,h*0.72,-0.25);
+  mysteryDrawStarSpark232(ctx,x+w*0.56+h*1.95,y+h*0.12,h*0.52);
  }
 }
 function mysteryDrawBeast232(ctx,images,beast,x,y,size,opacity=1){
@@ -1002,20 +1347,20 @@ function mysteryDrawGoldTrail232(ctx,x,y,w,h,alpha=1){
  ctx.globalAlpha*=alpha;
  const fire=ctx.createLinearGradient(x,y,x+w,y);
  fire.addColorStop(0,'#ff931000');
- fire.addColorStop(0.28,'#ffad0f');
- fire.addColorStop(0.55,'#ffffd2');
- fire.addColorStop(0.75,'#ffbc2b');
- fire.addColorStop(1,'#ff411000');
+ fire.addColorStop(0.24,'#ff8c00');
+ fire.addColorStop(0.52,'#ffffd9');
+ fire.addColorStop(0.76,'#ffbe18');
+ fire.addColorStop(1,'#ff300000');
  ctx.beginPath();
- ctx.moveTo(x,y+h*0.82);
- ctx.bezierCurveTo(x+w*0.42,y+h*1.12,x+w*0.38,y-h*0.19,x+w,y+h*0.22);
+ ctx.moveTo(x,y+h*0.84);
+ ctx.bezierCurveTo(x+w*0.42,y+h*1.16,x+w*0.38,y-h*0.22,x+w,y+h*0.20);
  ctx.strokeStyle=fire;
- ctx.lineWidth=Math.max(3,h*0.12);
- ctx.shadowColor='#ff6a13';
- ctx.shadowBlur=16;
+ ctx.lineWidth=Math.max(3.6,h*0.14);
+ ctx.shadowColor='#ff4800';
+ ctx.shadowBlur=18;
  ctx.stroke();
  ctx.shadowBlur=0;
- ctx.lineWidth=Math.max(1.2,h*0.032);
+ ctx.lineWidth=Math.max(1.4,h*0.04);
  ctx.stroke();
  ctx.restore();
 }
@@ -1025,30 +1370,30 @@ function mysteryDrawCoin232(ctx,x,y,r,stamp='',angle=0){
  ctx.translate(x,y);
  ctx.rotate(angle);
  ctx.scale(stamp?1:0.66,1);
- ctx.fillStyle='#783401';
+ ctx.fillStyle='#6e2500';
  ctx.beginPath();
- ctx.arc(0,2,r+2,0,Math.PI*2);
+ ctx.arc(0,2.2,r+2.4,0,Math.PI*2);
  ctx.fill();
  ctx.fillStyle=mysteryGoldGradient232(ctx,-r,-r,r,r);
  ctx.beginPath();
  ctx.arc(0,0,r,0,Math.PI*2);
  ctx.fill();
- ctx.strokeStyle='#fff3a3';
- ctx.lineWidth=1.4;
+ ctx.strokeStyle='#ffffb8';
+ ctx.lineWidth=1.6;
  ctx.stroke();
- ctx.fillStyle=stamp?'#910d09':'#9b4a09';
+ ctx.fillStyle=stamp?'#b80500':'#9b4a09';
  ctx.beginPath();
- if(stamp)ctx.arc(0,0,r*0.76,0,Math.PI*2);
+ if(stamp)ctx.arc(0,0,r*0.78,0,Math.PI*2);
  else ctx.rect(-r*0.30,-r*0.30,r*0.60,r*0.60);
  ctx.fill();
- ctx.strokeStyle='#ffe398';
+ ctx.strokeStyle='#ffe898';
  ctx.stroke();
  if(stamp){
   ctx.textAlign='center';
   ctx.textBaseline='middle';
-  ctx.font=shareCanvasFont108(r*1.26,900);
-  ctx.lineWidth=2.6;
-  ctx.strokeStyle='#5e1700';
+  ctx.font=shareCanvasFont108(r*1.28,900);
+  ctx.lineWidth=2.8;
+  ctx.strokeStyle='#4d0e00';
   ctx.strokeText(stamp,0,1);
   ctx.fillStyle=mysteryGoldGradient232(ctx,0,-r,0,r);
   ctx.fillText(stamp,0,1);
@@ -1056,215 +1401,400 @@ function mysteryDrawCoin232(ctx,x,y,r,stamp='',angle=0){
  ctx.restore();
 }
 
-function mysteryDrawLaser232(ctx,x,y,hitX,hitY,r,palette){
+function mysteryDrawLaser232(ctx,x,y,hitX,hitY,r,palette,opts={}){
  ctx.save();
  ctx.translate(x,y);
  const length=Math.hypot(hitX-x,hitY-y);
+ if(length<2){ctx.restore();return;}
  ctx.rotate(Math.atan2(hitY-y,hitX-x));
  const [outer,hot,flare,white]=palette;
- const energy=ctx.createLinearGradient(0,-r,0,r);
- energy.addColorStop(0,outer);
- energy.addColorStop(0.27,hot);
- energy.addColorStop(0.5,flare);
- energy.addColorStop(0.73,hot);
- energy.addColorStop(1,outer);
- const cone=(width,fill,opacity)=>{
-  ctx.globalAlpha=opacity;
+ const slender=Boolean(opts.slender);
+ const noHelix=Boolean(opts.noHelix);
+
+ // 1. Tapered plasma beam silhouette (pinpoint start right at open jaws/eye so ZERO splash backward onto the face!)
+ const drawTaperBeam=(yHalfStart,yHalfEnd,fill,alpha=1,op='source-over')=>{
+  ctx.save();
+  ctx.globalCompositeOperation=op;
+  ctx.globalAlpha=alpha;
   ctx.fillStyle=fill;
   ctx.beginPath();
-  ctx.moveTo(0,-r*width*0.23);
-  ctx.bezierCurveTo(length*0.32,-r*width*0.53,length*0.74,-r*width*1.17,length,-r*width);
-  ctx.lineTo(length,r*width);
-  ctx.bezierCurveTo(length*0.72,r*width*1.15,length*0.23,r*width*0.50,0,r*width*0.23);
+  ctx.moveTo(0,-yHalfStart);
+  ctx.bezierCurveTo(length*0.26,-yHalfStart*1.08,length*0.72,-yHalfEnd*1.04,length,-yHalfEnd);
+  ctx.lineTo(length,yHalfEnd);
+  ctx.bezierCurveTo(length*0.72,yHalfEnd*1.04,length*0.26,yHalfStart*1.08,0,yHalfStart);
+  ctx.closePath();
   ctx.fill();
+  ctx.restore();
  };
- ctx.shadowColor=hot;
- ctx.shadowBlur=r*2.7;
- cone(2.1,hot,0.32);
- cone(1.14,outer,0.95);
- cone(0.96,energy,1);
- ctx.shadowBlur=0;
- cone(0.24,white,1);
 
- // Bright shards and forks break through the solid beam in the style of arcade spell portraits.
+ // Feathered outer atmospheric plasma bloom (slender mode stays tight & long-beam sharp!)
+ const bloomM=slender?2.15:3.5;
+ const outerBloom=ctx.createLinearGradient(0,-r*bloomM,0,r*bloomM);
+ outerBloom.addColorStop(0,'rgba(0,0,0,0)');
+ outerBloom.addColorStop(0.24,outer);
+ outerBloom.addColorStop(0.5,hot);
+ outerBloom.addColorStop(0.76,outer);
+ outerBloom.addColorStop(1,'rgba(0,0,0,0)');
+ drawTaperBeam(r*(slender?0.65:1.85),r*bloomM,outerBloom,slender?0.66:0.72,'source-over');
+
+ // Ultra-saturated dense laser plasma sheath
+ const sheathM=slender?1.24:1.72;
+ const bodyGrad=ctx.createLinearGradient(0,-r*sheathM,0,r*sheathM);
+ bodyGrad.addColorStop(0,'rgba(0,0,0,0)');
+ bodyGrad.addColorStop(0.14,outer);
+ bodyGrad.addColorStop(0.32,hot);
+ bodyGrad.addColorStop(0.5,flare);
+ bodyGrad.addColorStop(0.68,hot);
+ bodyGrad.addColorStop(0.86,outer);
+ bodyGrad.addColorStop(1,'rgba(0,0,0,0)');
+ drawTaperBeam(r*(slender?0.36:0.95),r*sheathM,bodyGrad,1,'source-over');
+
+ // Blazing white-hot optical laser core (razor-sharp luminous center!)
+ const coreGrad=ctx.createLinearGradient(0,-r*0.52,0,r*0.52);
+ coreGrad.addColorStop(0,'rgba(255,255,255,0)');
+ coreGrad.addColorStop(0.24,flare);
+ coreGrad.addColorStop(0.42,white);
+ coreGrad.addColorStop(0.58,white);
+ coreGrad.addColorStop(0.76,flare);
+ coreGrad.addColorStop(1,'rgba(255,255,255,0)');
+ drawTaperBeam(r*(slender?0.18:0.32),r*(slender?0.46:0.56),coreGrad,1,'lighter');
+ drawTaperBeam(r*(slender?0.09:0.14),r*(slender?0.20:0.24),'#ffffff',0.96,'lighter');
+
+ // 2. Twin glowing helical plasma energy ribbons coiling tightly along the beam!
+ ctx.save();
+ ctx.globalCompositeOperation='lighter';
  ctx.lineCap='round';
- for(const side of [-1,1]){
+ const hCount=noHelix?0:2;
+ for(let helix=0;helix<hCount;helix++){
+  const phase=helix*Math.PI;
   ctx.beginPath();
-  ctx.moveTo(length*0.04,side*r*0.12);
-  ctx.lineTo(length*0.24,side*r*1.07);
-  ctx.lineTo(length*0.41,side*r*0.71);
-  ctx.lineTo(length*0.55,side*r*1.54);
-  ctx.lineTo(length*0.71,side*r*1.05);
-  ctx.lineTo(length*0.85,side*r*1.92);
-  ctx.lineTo(length,side*r*0.72);
-  ctx.strokeStyle=outer;
-  ctx.lineWidth=r*0.34;
-  ctx.stroke();
-  ctx.strokeStyle=flare;
-  ctx.lineWidth=r*0.14;
-  ctx.stroke();
-  for(const [fraction,offset] of [[0.36,1.27],[0.58,1.7],[0.76,1.23],[0.89,1.9]]){
-   const sx=length*fraction,sy=side*r*offset;
-   ctx.strokeStyle=white;
-   ctx.lineWidth=r*0.08;
-   ctx.beginPath();
-   ctx.moveTo(sx-length*0.04,sy);
-   ctx.lineTo(sx+length*0.028,sy-side*r*0.41);
-   ctx.stroke();
+  const steps=44;
+  for(let i=0;i<=steps;i++){
+   const t=i/steps;
+   const env=Math.min(1,t*5.5); // starts at 0 at the muzzle so ZERO splash onto the beast's snout!
+   const amp=r*(slender?(0.26+t*0.76):(0.45+t*1.25))*env;
+   const px=t*length;
+   const py=Math.sin(t*Math.PI*(slender?6.5:5.5)+phase)*amp;
+   if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+  }
+  ctx.shadowColor=hot;ctx.shadowBlur=r*(slender?0.9:1.4);
+  ctx.strokeStyle=flare;ctx.lineWidth=Math.max(1.8,r*(slender?0.20:0.24));ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(0.9,r*0.085);ctx.stroke();
+ }
+
+ // 3. Thin high-frequency fractal lightning filaments hugging the beam!
+ const bCount=noHelix?1:3;
+ for(let f=0;f<bCount;f++){
+  const dir=f%2===0?1:-1;
+  ctx.beginPath();
+  const segs=22;
+  for(let i=0;i<=segs;i++){
+   const t=i/segs;
+   const env=Math.sin(t*Math.PI)*Math.min(1,t*5.5);
+   const jitter=Math.sin(i*7.3+f*4.1)*0.65+Math.cos(i*13.7+f*2.3)*0.45;
+   const px=t*length;
+   const py=dir*r*(slender?(0.30+t*0.86):(0.45+t*1.45))*env+jitter*r*(slender?0.52:0.95)*env;
+   if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+  }
+  ctx.shadowColor=flare;ctx.shadowBlur=r*(slender?0.8:1.1);
+  ctx.strokeStyle=flare;ctx.lineWidth=Math.max(1.3,r*0.13);ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(0.8,r*0.055);ctx.stroke();
+ }
+
+ // 4. Glowing Mach-disk / plasma charge rings pulsing along the beam!
+ if(!noHelix){
+  for(const frac of [0.16,0.38,0.62,0.84]){
+   const rx=r*(0.24+frac*0.20),ry=r*(slender?(0.55+frac*0.85):(0.85+frac*1.35));
+   ctx.strokeStyle=flare;ctx.lineWidth=Math.max(1.6,r*0.14);ctx.globalAlpha=0.70;
+   ctx.beginPath();ctx.ellipse(length*frac,0,rx,ry,0,0,Math.PI*2);ctx.stroke();
+   ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(0.8,r*0.055);ctx.globalAlpha=0.86;
+   ctx.beginPath();ctx.ellipse(length*frac,0,rx*0.86,ry*0.88,0,0,Math.PI*2);ctx.stroke();
   }
  }
- const mouth=ctx.createRadialGradient(0,0,0,0,0,r*1.26);
- mouth.addColorStop(0,white);
- mouth.addColorStop(0.39,flare);
- mouth.addColorStop(1,'transparent');
- ctx.fillStyle=mouth;
- ctx.fillRect(-r*1.26,-r*1.26,r*2.52,r*2.52);
+
+ // 5. High-speed plasma spark streaks flying along the beam trajectory!
+ const sCount=noHelix?6:14;
+ for(let s=0;s<sCount;s++){
+  const t=0.10+(s*0.173+0.07)%0.82;
+  const side=s%2===0?1:-1;
+  const sy=side*r*(0.42+(s%5)*0.30)*(0.45+t*0.75);
+  const sx=t*length;
+  const sl=r*(0.8+(s%3)*0.55);
+  ctx.globalAlpha=0.82;
+  ctx.strokeStyle=s%3===0?'#ffffff':flare;
+  ctx.lineWidth=Math.max(1.1,r*0.08);
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+sl,sy+side*r*0.14);ctx.stroke();
+ }
+
+ // 6. Compact pinpoint muzzle ignition flare (tight forward bias so ZERO splash over Dragon/Tiger nose or eyes!)
+ ctx.globalAlpha=0.95;
+ const fR=r*(slender?0.95:1.65);
+ const muzzle=ctx.createRadialGradient(fR*0.22,0,0,fR*0.22,0,fR);
+ muzzle.addColorStop(0,'#ffffff');
+ muzzle.addColorStop(0.28,flare);
+ muzzle.addColorStop(0.62,hot);
+ muzzle.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=muzzle;
+ ctx.beginPath();ctx.arc(fR*0.22,0,fR,0,Math.PI*2);ctx.fill();
+ ctx.restore();
+
  ctx.restore();
 }
 
 function mysteryDrawImpact232(ctx,x,y,r){
  ctx.save();
  ctx.translate(x,y);
- ctx.rotate(-0.11);
- const halo=ctx.createRadialGradient(0,0,0,0,0,r*1.28);
- halo.addColorStop(0,'#ffffcd');
- halo.addColorStop(0.24,'#ffde55dc');
- halo.addColorStop(0.62,'#ff932b4c');
- halo.addColorStop(1,'#ff500000');
- ctx.fillStyle=halo;
- ctx.fillRect(-r*1.28,-r*1.28,r*2.56,r*2.56);
+ ctx.globalCompositeOperation='lighter';
 
- const blast=ctx.createLinearGradient(-r,0,r,0);
- blast.addColorStop(0,'#ff381a');
- blast.addColorStop(0.44,'#fff5a6');
- blast.addColorStop(0.55,'#ffffff');
- blast.addColorStop(1,'#167fff');
- ctx.beginPath();
- for(let i=0;i<24;i++){
-  const angle=i*Math.PI/12;
-  const radius=r*(i%2?0.24:0.63+(i%3)*0.18);
-  const px=Math.cos(angle)*radius,py=Math.sin(angle)*radius;
-  if(i===0)ctx.moveTo(px,py);
-  else ctx.lineTo(px,py);
+ // 1. Blinding red-vs-blue colliding supernova atmospheric halo!
+ const redHalf=ctx.createRadialGradient(-r*0.35,0,2,-r*0.2,0,r*1.65);
+ redHalf.addColorStop(0,'rgba(255,255,255,0.95)');
+ redHalf.addColorStop(0.28,'rgba(255,40,0,0.85)');
+ redHalf.addColorStop(0.68,'rgba(255,0,40,0.28)');
+ redHalf.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=redHalf;
+ ctx.fillRect(-r*2,-r*1.8,r*4,r*3.6);
+
+ const blueHalf=ctx.createRadialGradient(r*0.25,0,2,r*0.12,0,r*1.35);
+ blueHalf.addColorStop(0,'rgba(255,255,255,0.92)');
+ blueHalf.addColorStop(0.28,'rgba(0,120,255,0.88)');
+ blueHalf.addColorStop(0.68,'rgba(0,30,255,0.32)');
+ blueHalf.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=blueHalf;
+ ctx.fillRect(-r*2,-r*1.8,r*4,r*3.6);
+
+ // 2. Massive Cinema Anamorphic Horizontal + Diagonal Laser Lens Flares!
+ const drawNeedle=(len,thick,rot,col)=>{
+  ctx.save();ctx.rotate(rot);
+  const ng=ctx.createLinearGradient(-len,0,len,0);
+  ng.addColorStop(0,'rgba(0,0,0,0)');
+  ng.addColorStop(0.35,col);
+  ng.addColorStop(0.5,'#ffffff');
+  ng.addColorStop(0.65,col);
+  ng.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=ng;
+  ctx.beginPath();
+  ctx.moveTo(-len,0);ctx.quadraticCurveTo(0,-thick,len,0);ctx.quadraticCurveTo(0,thick,-len,0);
+  ctx.fill();
+  ctx.restore();
+ };
+ drawNeedle(r*3.4,r*0.18,0,'#00e5ff');
+ drawNeedle(r*2.4,r*0.26,Math.PI/2,'#ffaa00');
+ drawNeedle(r*2.1,r*0.15,0.58,'#ff3300');
+ drawNeedle(r*2.1,r*0.15,-0.58,'#0088ff');
+ drawNeedle(r*1.6,r*0.12,1.12,'#ff00ff');
+ drawNeedle(r*1.6,r*0.12,-1.12,'#ffee00');
+
+ // 3. Triple Tilted Plasma Shockwave Rings + Radial Lightning Sparks!
+ const rings=[[r*0.95,r*0.42,0.18,'#ffea55'],[r*1.28,r*0.46,-0.22,'#00f0ff'],[r*1.52,r*0.32,0.48,'#ff3300']];
+ for(const [rx,ry,rot,col] of rings){
+  ctx.strokeStyle=col;ctx.lineWidth=3.2;ctx.shadowColor=col;ctx.shadowBlur=12;
+  ctx.beginPath();ctx.ellipse(0,0,rx,ry,rot,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#ffffff';ctx.lineWidth=1.2;ctx.shadowBlur=0;ctx.stroke();
  }
- ctx.closePath();
- ctx.fillStyle=blast;
- ctx.shadowColor='#ffb31b';
- ctx.shadowBlur=r*0.32;
- ctx.fill();
- ctx.shadowBlur=0;
- ctx.strokeStyle='#fff8bf';
- ctx.lineWidth=2.1;
- ctx.stroke();
- ctx.strokeStyle='#fffaccb0';
- ctx.lineWidth=1.8;
- ctx.beginPath();
- ctx.ellipse(0,0,r*0.72,r*0.38,0,0.12,2.25);
- ctx.moveTo(-r*0.54,-r*0.24);
- ctx.ellipse(0,0,r*0.72,r*0.38,0,3.72,6.05);
- ctx.stroke();
+
+ // Radial electric spark needles exploding outward
+ for(let i=0;i<24;i++){
+  const a=i*(Math.PI*2/24)+(i%2?0.05:-0.05);
+  const r0=r*0.28,r1=r*(0.92+(i%4)*0.32);
+  ctx.strokeStyle=i%2===0?'#ff6600':'#00eeff';
+  ctx.lineWidth=i%3===0?2.4:1.4;
+  ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke();
+ }
+
+ // Blinding white-hot center singularity
+ const core=ctx.createRadialGradient(0,0,0,0,0,r*0.72);
+ core.addColorStop(0,'#ffffff');
+ core.addColorStop(0.45,'rgba(255,255,230,0.92)');
+ core.addColorStop(1,'rgba(255,200,0,0)');
+ ctx.fillStyle=core;
+ ctx.beginPath();ctx.arc(0,0,r*0.72,0,Math.PI*2);ctx.fill();
  ctx.restore();
- mysteryDrawStarSpark232(ctx,x,y,r*0.76);
- mysteryDrawStarSpark232(ctx,x-r*1.16,y-r*0.30,r*0.27);
- mysteryDrawStarSpark232(ctx,x+r*1.06,y+r*0.42,r*0.31);
+
+ mysteryDrawStarSpark232(ctx,x-r*1.22,y-r*0.36,r*0.44);
+ mysteryDrawStarSpark232(ctx,x+r*1.18,y+r*0.38,r*0.46);
 }
 
 function mysteryDrawHeroInlay232(ctx,images,x,y,w,h,center=0.55){
  const mid=x+w*center;
- const span=Math.min(w*0.25,h*1.65,302);
- const separation=Math.min(w*0.21,w*(1-center)*0.52);
- mysteryDrawGoldTrail232(ctx,x+w*0.06,y-20,w*0.92,h+46,0.8);
- if(images?.get('mysteryBeasts')?.naturalWidth){
-  const mouthY=y+h*0.17;
-  const dragonMouth={x:mid-separation,y:mouthY};
-  const tigerMouth={x:mid+separation,y:mouthY};
-  // The alpha fades at the player details. The heads and beams cross the card rim.
-  const left=dragonMouth.x-span*0.735;
-  const top=mouthY-span*0.48;
+ const span=Math.min(w*0.185,h*1.54,252);
+ // Wide open dueling corridor between Dragon & Tiger roaring mouths so mouth breaths are LONG & SLENDER!
+ const fireHalf=Math.min(w*0.184,w*(1-center)*0.50);
+
+ // 1. Massive Sunburst + Twin Crossed +15 Dragon-Slayer Swords bursting behind the duel!
+ mysteryDrawSunburst242(ctx,mid,y+h*0.22,Math.min(w*0.50,450),24,0.30);
+ mysteryDrawSword242(ctx,mid-fireHalf*0.56,y+h*0.26,span*1.04,-0.58,0.82);
+ mysteryDrawSword242(ctx,mid+fireHalf*0.56,y+h*0.26,span*1.04,-2.56,0.82);
+ mysteryDrawGoldTrail232(ctx,x+w*0.04,y-22,w*0.94,h+46,0.85);
+
+ const atlas=images?.get('mysteryBeasts');
+ if(atlas?.naturalWidth&&atlas.naturalHeight){
+  const mouthY=y+h*0.215;
+  const dFireX=mid-fireHalf;
+  const tFireX=mid+fireHalf;
+  const split=Math.floor(atlas.naturalWidth/2);
+  const dW=span*1.02,dH=dW*atlas.naturalHeight/split;
+  const tW=span*1.02,tH=tW*atlas.naturalHeight/(atlas.naturalWidth-split);
+  // Anchor by exact OUTER lip/fangs (u=0.865 for Dragon, u=0.040 for Tiger) so BOTH roaring faces sit 100% UNOBSTRUCTED outside the breath beams!
+  const dX=dFireX-dW*0.865,dY=mouthY-dH*0.415;
+  const tX=tFireX-tW*0.040,tY=mouthY-tH*0.455;
+
+  // Draw crisp, full-opacity unobstructed Dragon & Tiger (only feathering very bottom claws so trophy plate stays readable)
+  const left=Math.floor(Math.min(dX,tX)-24);
+  const top=Math.floor(Math.min(dY,tY)-24);
+  const right=Math.ceil(Math.max(dX+dW,tX+tW)+24);
+  const bottom=Math.ceil(Math.max(y+h*0.92,Math.max(dY+dH,tY+tH)));
   const layer=document.createElement('canvas');
-  layer.width=Math.ceil(tigerMouth.x+span*0.88-left);
-  layer.height=Math.ceil(y+h*0.76-top);
+  layer.width=Math.max(4,right-left);
+  layer.height=Math.max(4,bottom-top);
   const art=layer.getContext('2d');
   art.translate(-left,-top);
-  mysteryDrawBeast232(art,images,'dragon',dragonMouth.x-span*0.72,mouthY-span*0.415,span);
-  mysteryDrawBeast232(art,images,'tiger',tigerMouth.x-span*0.145,mouthY-span*0.47,span);
+  art.shadowColor='#ff4400';art.shadowBlur=16;
+  mysteryDrawBeast232(art,images,'dragon',dX,dY,dW,1);
+  art.shadowColor='#00aaff';art.shadowBlur=16;
+  mysteryDrawBeast232(art,images,'tiger',tX,tY,tW,1);
+  art.shadowBlur=0;
   art.resetTransform();
   art.globalCompositeOperation='destination-in';
-  const sides=art.createLinearGradient(0,0,layer.width,0);
-  sides.addColorStop(0,'transparent');
-  sides.addColorStop(0.13,'black');
-  sides.addColorStop(0.90,'black');
-  sides.addColorStop(1,'#0005');
-  art.fillStyle=sides;
-  art.fillRect(0,0,layer.width,layer.height);
-  const lowerEdge=art.createLinearGradient(0,y-top+h*0.18,0,layer.height);
+  const lowerEdge=art.createLinearGradient(0,y-top+h*0.58,0,layer.height);
   lowerEdge.addColorStop(0,'black');
+  lowerEdge.addColorStop(0.72,'rgba(0,0,0,0.45)');
   lowerEdge.addColorStop(1,'transparent');
   art.fillStyle=lowerEdge;
   art.fillRect(0,0,layer.width,layer.height);
   ctx.drawImage(layer,left,top);
 
-  const beam=span*0.068;
-  mysteryDrawLaser232(ctx,dragonMouth.x,mouthY,mid,mouthY,beam,['#a20603','#ff1910','#ff8e26','#fff8c9']);
-  mysteryDrawLaser232(ctx,tigerMouth.x,mouthY,mid,mouthY,beam,['#1016a4','#174fff','#35e5ff','#eaffff']);
-  mysteryDrawImpact232(ctx,mid,mouthY,span*0.265);
+  // 2. LONG, SLENDER, UNMISTAKABLE ROARING MOUTH BREATH DUEL (erupts cleanly OUTSIDE fangs — ZERO face occlusion!)
+  const beam=Math.max(9.5,span*0.046);
+  mysteryDrawLaser232(ctx,dFireX,mouthY,mid,mouthY,beam,['#c80000','#ff0000','#ff5500','#ffffff'],{slender:true});
+  mysteryDrawLaser232(ctx,tFireX,mouthY,mid,mouthY,beam,['#0014d9','#0038ff','#1488ff','#e6ffff'],{slender:true});
+  mysteryDrawImpact232(ctx,mid,mouthY,span*0.145);
+
+  // 3. DUAL SLEEK PIERCING LASER EYES — shooting cleanly from exact Dragon & Tiger eyeballs straight across the ENTIRE image!
+  const tr=typeof ctx.getTransform==='function'?ctx.getTransform():{a:1,d:1};
+  const scaleX=Math.max(0.5,Math.abs(tr.a)||1),scaleY=Math.max(0.5,Math.abs(tr.d)||1);
+  const logW=(ctx.canvas?.width||w+x*2)/scaleX;
+  const logH=(ctx.canvas?.height||h*4)/scaleY;
+  const dEye1={x:dX+dW*0.635,y:dY+dH*0.252};
+  const dEye2={x:dX+dW*0.775,y:dY+dH*0.258};
+  const tEye1={x:tX+tW*0.205,y:tY+tH*0.268};
+  const tEye2={x:tX+tW*0.132,y:tY+tH*0.255};
+  const redPal=['#cc0000','#ff001e','#ff7700','#ffffff'];
+  const bluePal=['#0014e6','#0048ff','#00e5ff','#ffffff'];
+  const eyeR=Math.max(4.4,beam*0.42);
+  const eyeLasers=[
+   {x0:dEye1.x,y0:dEye1.y,x1:logW*0.80,y1:logH+60,r:eyeR,palette:redPal},
+   {x0:dEye2.x,y0:dEye2.y,x1:logW*0.92,y1:logH+60,r:eyeR*0.90,palette:redPal},
+   {x0:tEye1.x,y0:tEye1.y,x1:logW*0.20,y1:logH+60,r:eyeR,palette:bluePal},
+   {x0:tEye2.x,y0:tEye2.y,x1:logW*0.08,y1:logH+60,r:eyeR*0.90,palette:bluePal}
+  ];
+  // Pass 1: Sleek razor-sharp full-length laser eyes shooting straight from eyeballs to bottom edge (noHelix keeps faces 100% crisp!)
+  for(const ray of eyeLasers){
+   mysteryDrawLaser232(ctx,ray.x0,ray.y0,ray.x1,ray.y1,ray.r,ray.palette,{slender:true,noHelix:true});
+  }
+  ctx._mysteryEyeLasers242=eyeLasers;
  }
- const stamp=Math.max(19,Math.min(h*0.19,36));
- mysteryDrawCoin232(ctx,mid+span*0.06,y+h*0.88,stamp,'金',-0.15);
- mysteryDrawCoin232(ctx,mid+span*0.73,y+7,stamp*0.34,'',0.73);
- mysteryDrawCoin232(ctx,mid-span*0.81,y+h-6,stamp*0.41,'',-0.55);
- mysteryDrawStarSpark232(ctx,mid-stamp*0.77,y-stamp*0.38,stamp*0.57);
- mysteryDrawStarSpark232(ctx,mid+span*0.90,y+h*0.77,stamp*0.55);
+
+ // Raining 3D Golden Yuanbao Ingots & Star Sparks (ZERO useless text stickers!)
+ const stamp=Math.max(20,Math.min(h*0.19,34));
+ mysteryDrawIngot242(ctx,Math.max(mid-span*0.44,x+w*0.48),y+h*0.88,stamp*1.32,-0.22);
+ mysteryDrawIngot242(ctx,mid+span*0.48,y+h*0.88,stamp*1.30,0.24);
+ mysteryDrawStarSpark232(ctx,mid-stamp*0.84,y-stamp*0.32,stamp*0.60);
+ mysteryDrawStarSpark232(ctx,mid+span*0.84,y+h*0.76,stamp*0.58);
 }
 
 function mysteryDrawFooter232(ctx,width,height,pad,leftText,rightText){
  const y=height-53,w=width-2*pad;
  mysteryDrawSectionPlaque232(ctx,pad,y,w,37,11);
- shareCanvasText(ctx,leftText,pad+17,y+24,w*0.61,14.5,'#fff6d6',800);
+ shareCanvasText(ctx,leftText,pad+17,y+24,w*0.50,13.5,'#fff8d6',800);
  ctx.save();
  ctx.textAlign='right';
- shareCanvasText(ctx,rightText,width-pad-17,y+24,w*0.30,14.5,'#ffe579',850);
+ shareCanvasText(ctx,rightText,width-pad-17,y+24,w*0.34,13.5,'#ffe875',850);
  ctx.restore();
- mysteryDrawCoin232(ctx,pad+w*0.69,y+17,21,'金',0.18);
+ if(w>=720){
+  mysteryDrawIngot242(ctx,pad+w*0.54,y+19,26,-0.16);
+  mysteryDrawCoin232(ctx,pad+w*0.61,y+18,16,'',0.16);
+ }
+ // Pass 2: Piercing eye lasers visibly slice all the way over the score cards to the bottom edge!
+ mysteryDrawPiercingEyeOverlay242(ctx);
 }
 
 function mysteryDrawImperialBackdrop232(ctx,images,width,height){
- const bg=ctx.createLinearGradient(0,0,width*0.55,height);
- bg.addColorStop(0,'#2c0406');
- bg.addColorStop(0.19,'#931509');
- bg.addColorStop(0.62,'#490505');
- bg.addColorStop(1,'#320406');
+ // 1. MAXIMUM CLASHING RED-VS-BLUE LEGENDARY WEBGAME ICE-AND-FIRE ARENA!
+ const bg=ctx.createLinearGradient(0,0,width,height*0.22);
+ bg.addColorStop(0,'#cc0000');
+ bg.addColorStop(0.26,'#ff1500');
+ bg.addColorStop(0.46,'#8800cc');
+ bg.addColorStop(0.56,'#0033ff');
+ bg.addColorStop(0.78,'#0055ff');
+ bg.addColorStop(1,'#001299');
  ctx.fillStyle=bg;
  ctx.fillRect(0,0,width,height);
+
+ // Deep fiery red / electric blue vertical drama wash
+ const vWash=ctx.createLinearGradient(0,0,0,height);
+ vWash.addColorStop(0,'rgba(255,220,0,0.22)');
+ vWash.addColorStop(0.35,'rgba(0,0,0,0.18)');
+ vWash.addColorStop(0.75,'rgba(0,0,0,0.26)');
+ vWash.addColorStop(1,'rgba(255,30,0,0.28)');
+ ctx.fillStyle=vWash;
+ ctx.fillRect(0,0,width,height);
+
+ // 2. Massive 32-ray golden Sunburst God Rays blasting from top center across the entire poster!
+ mysteryDrawSunburst242(ctx,width*0.5,Math.min(260,height*0.18),Math.max(width,height)*0.98,32,0.38);
+
+ // 3. Loud Fluorescent Legendary Loot-Drop Light Pillars shooting vertically across the entire poster!
+ const pillarSpecs=[
+  [0.06,'#ff001e',0.62],[0.19,'#ffee00',0.54],[0.34,'#ff00ee',0.48],
+  [0.50,'#00ff44',0.38],[0.66,'#00ffff',0.52],[0.81,'#0044ff',0.62],[0.94,'#ff0033',0.62]
+ ];
+ for(const [fx,col,al] of pillarSpecs){
+  mysteryDrawLootPillar242(ctx,width*fx,0,height,Math.max(64,width*0.056),col,al);
+ }
 
  const band=Math.min(width*0.39,460);
  const banner=images.get('background')||images.get('bg');
  if(banner?.naturalWidth){
-  // Use the fireworks across the entire title and data area as a light texture.
   ctx.save();
   ctx.globalCompositeOperation='screen';
-  ctx.globalAlpha=0.22;
-  ctx.drawImage(banner,0,0,banner.naturalWidth,banner.naturalHeight*0.19,0,0,width,band*0.46);
+  ctx.globalAlpha=0.40;
+  ctx.drawImage(banner,0,0,banner.naturalWidth,banner.naturalHeight*0.24,0,0,width,band*0.58);
   ctx.restore();
  }
+
+ // 4. Grand imperial red/blue radial drama + crossed Dragon-Slayer swords + Yuanbao & Gold Coins (ZERO text watermarks!)
  ctx.save();
- for(let y=-band*0.16,i=0;y<height;y+=band*0.68,i++){
+ for(let y=-band*0.16,i=0;y<height;y+=band*0.64,i++){
   const flipped=i%2===1;
-  const x=width*(flipped?0.81:0.20);
-  const glow=ctx.createRadialGradient(x,y+band*0.48,0,x,y+band*0.48,band);
-  glow.addColorStop(0,'#ffae2575');
-  glow.addColorStop(0.54,'#ff520d2a');
-  glow.addColorStop(1,'#ff400000');
+  const x=width*(flipped?0.84:0.16);
+  const glow=ctx.createRadialGradient(x,y+band*0.48,0,x,y+band*0.48,band*1.12);
+  if(flipped){
+   glow.addColorStop(0,'rgba(0,220,255,0.58)');
+   glow.addColorStop(0.50,'rgba(0,68,255,0.28)');
+   glow.addColorStop(1,'rgba(0,20,180,0)');
+  }else{
+   glow.addColorStop(0,'rgba(255,210,0,0.62)');
+   glow.addColorStop(0.50,'rgba(255,20,0,0.32)');
+   glow.addColorStop(1,'rgba(180,0,0,0)');
+  }
   ctx.fillStyle=glow;
-  ctx.fillRect(0,y,width,band*1.48);
-  mysteryDrawGoldTrail232(ctx,-width*0.1,y,width*1.2,band*0.83,0.30);
-  mysteryDrawCoin232(ctx,width*(flipped?0.86:0.14),y+band*0.31,11+i%3*4,'',i*0.7);
-  mysteryDrawStarSpark232(ctx,width*(flipped?0.34:0.66),y+band*0.58,16+i%3*5,0.85);
-  mysteryDrawStarSpark232(ctx,width*(flipped?0.96:0.035),y+band*0.82,25,0.9);
+  ctx.fillRect(0,y,width,band*1.52);
+  mysteryDrawGoldTrail232(ctx,-width*0.1,y,width*1.2,band*0.85,0.55);
+  mysteryDrawSword242(ctx,width*(flipped?0.96:0.04),y+band*0.42,band*0.62,flipped?-2.3:-0.8,0.56);
+  mysteryDrawIngot242(ctx,width*(flipped?0.88:0.12),y+band*0.28,38+i%3*8,(flipped?1:-1)*0.28);
+  mysteryDrawCoin232(ctx,width*(flipped?0.06:0.94),y+band*0.64,15+i%3*4,'',i*0.6);
+  mysteryDrawStarSpark232(ctx,width*(flipped?0.34:0.66),y+band*0.58,22+i%3*6,0.96);
+  mysteryDrawStarSpark232(ctx,width*(flipped?0.97:0.03),y+band*0.82,30,0.98);
  }
+ // Roaring fire wall across the bottom!
+ mysteryDrawFlames242(ctx,0,height-Math.min(240,height*0.18),width,Math.min(240,height*0.18),0.78);
  ctx.restore();
+
+ // 6. Heavy studded 24K outer frame with massive RED & BLUE corner jewels!
  ctx.save();
- mysteryDrawGoldFrame232(ctx,5,5,width-10,height-10,16,{lineWidth:3.5});
+ mysteryDrawGoldFrame232(ctx,5,5,width-10,height-10,16,{lineWidth:5.2,rubies:true,rubyRadius:12,studs:true,sparks:true,sparkSize:26});
  ctx.restore();
 }
 
@@ -2077,7 +2607,7 @@ function shareCanvasCard(ctx,row,index,groupLabel,x,y,w,h,image,images,theme,ver
 
  // 1. Crisp Frosted Card Shell (or 24K Mirror-Gold Glossy Champagne Enamel for 'mystery')
  if(t.id==='mystery'){
-  mysteryDrawEnamelCard232(ctx,x,y,w,h,14,images,{corners:true,sparks:index%5===1,beast:index%5===1?'dragon':index%5===0?'tiger':null,beastOpacity:0.22});
+  mysteryDrawEnamelCard232(ctx,x,y,w,h,14,images,{corners:true,sparks:index%5===1});
  }else{
   ctx.save();
   ctx.shadowColor=t.cardShadow;ctx.shadowBlur=12;ctx.shadowOffsetY=4;
@@ -2222,8 +2752,15 @@ function shareCanvasCard(ctx,row,index,groupLabel,x,y,w,h,image,images,theme,ver
  // Row 1: Word-aware 2-line wrapped song title
  shareCanvasWrappedText108(ctx,row.title,tx,y+21,tw,16.5,2,14,t.ink,800);
 
- // Row 2: Hero Score
+ // Row 2: Hero Score (crisp cream halo on mystery cards so score digits stay 100% readable over Four Beasts!)
  const scoreStr=Number.isFinite(row.score)?row.score.toLocaleString('en-US'):'分数未知';
+ if(t.id==='mystery'){
+  ctx.save();
+  ctx.font=shareCanvasFont108(34,900);
+  ctx.lineJoin='round';ctx.lineWidth=4.6;ctx.strokeStyle='rgba(255,252,232,0.92)';
+  ctx.strokeText(scoreStr,tx,y+72,tw);
+  ctx.restore();
+ }
  shareCanvasText(ctx,scoreStr,tx,y+72,tw,34,shareCanvasScoreColor108(ctx,row.score,tx,y+44,tw,t),900);
 
  // Row 3 & 4: Native 1:1 SEGA Rank & Lamp Badges + Level/Status micro-tags
@@ -2279,6 +2816,11 @@ function shareCanvasCard(ctx,row,index,groupLabel,x,y,w,h,image,images,theme,ver
  shareCanvasText(ctx,'RATING',tx,y+166,70,13,t.inkMuted,800);
  ctx.save();
  ctx.textAlign='right';
+ if(t.id==='mystery'){
+  ctx.font=shareCanvasFont108(35,900);
+  ctx.lineJoin='round';ctx.lineWidth=4.4;ctx.strokeStyle='rgba(255,252,232,0.92)';
+  ctx.strokeText(rt,tx+tw,y+171,140);
+ }
  shareCanvasText(ctx,rt,tx+tw,y+171,140,35,shareCanvasRatingColor(ctx,row.rating,tx+tw-92,y+139,92,!!t.isDark,version),900);
  ctx.restore();
 }

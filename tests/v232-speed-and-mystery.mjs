@@ -135,10 +135,10 @@ async function testServerSpeedAndMystery() {
   // The updated mystery help uses its own cache key even while other themes use v232.
   const dummyJpg = new Uint8Array(2048);
   dummyJpg[0] = 0xff; dummyJpg[1] = 0xd8;
-  await r2.put('qqbot-help/v233/mystery-g.jpg', dummyJpg, { httpMetadata: { contentType: 'image/jpeg' } });
+  await r2.put('qqbot-help/v242/mystery-g.jpg', dummyJpg, { httpMetadata: { contentType: 'image/jpeg' } });
   const envNoBrowser = { ...envTestRender, QQ_BOT_TEST_RENDER: '0' }; // NO env.BROWSER!
   const helpHit = await sendBot('help 主题:神秘', envNoBrowser, true);
-  assert.ok(helpHit.reply?.some(x => x.type === 'image' && x.url.includes('/api/qq-bot/help-image/mystery-g.jpg?v=233')), `Expected the updated mystery help from R2, got: ${JSON.stringify(helpHit.reply)}`);
+  assert.ok(helpHit.reply?.some(x => x.type === 'image' && x.url.includes('/api/qq-bot/help-image/mystery-g.jpg?v=242')), `Expected the updated mystery help from R2, got: ${JSON.stringify(helpHit.reply)}`);
 
   // Verify /api/qq-bot/help-image/mystery-g.jpg route accepts 'mystery' in QQ152_HELP_FILE regex!
   const helpImgGet = await workerApp.fetch(new Request('https://deepchuni.xyz/api/qq-bot/help-image/mystery-g.jpg'), envNoBrowser, ctx);

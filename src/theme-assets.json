@@ -679,6 +679,10 @@
     "file": "theme45/art-mystery-beasts.webp",
     "type": "image/webp"
   },
+  "art-mystery-fourbeasts": {
+    "file": "theme45/art-mystery-fourbeasts.webp",
+    "type": "image/webp"
+  },
   "art-mystery-logo": {
     "file": "theme45/art-xvx-logo.webp",
     "type": "image/webp"

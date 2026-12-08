@@ -284,7 +284,7 @@ function cardRequiredAssetEntries236(design,baseTheme){
   if(dt==='xvx')entries.push(['card:xvxGlobe','/theme/art-xverse-rings']);
   else if(dt==='paradiselost')entries.push(['card:plInk','/theme/art-paradiselost-ink'],['card:plLines','/theme/art-paradiselost-lines']);
   else if(dt==='mate')entries.push(['card:mateFloat','/theme/art-mate-float'],['card:mateBubbles','/theme/art-mate-bubbles']);
-  else if(dt==='mystery')entries.push(['card:mysteryBeasts','/theme/art-mystery-duel'],['card:mysteryCard','/theme/art-mystery-card']);
+  else if(dt==='mystery')entries.push(['card:mysteryBeasts','/theme/art-mystery-duel'],['card:mysteryFourBeasts','/theme/art-mystery-fourbeasts'],['card:mysteryCard','/theme/art-mystery-card']);
   else entries.push(['card:layer1','/theme/art-'+dt+'-layer1'],['card:layer2','/theme/art-'+dt+'-layer2']);
  }
  for(const layer of (design.layers||[])){
@@ -296,7 +296,7 @@ function cardRequiredAssetEntries236(design,baseTheme){
 function cardThemeImagesView236(images,design,baseTheme){
  if(!images)return new Map();
  const view=new Map();
- for(const k of ['background','xvxGlobe','plInk','plLines','mateFloat','mateBubbles','mysteryBeasts','mysteryCard','layer1','layer2']){
+ for(const k of ['background','xvxGlobe','plInk','plLines','mateFloat','mateBubbles','mysteryBeasts','mysteryFourBeasts','mysteryCard','layer1','layer2']){
   const v=images.get('card:'+k);
   if(v)view.set(k,v);
  }

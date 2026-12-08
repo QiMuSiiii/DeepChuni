@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-12-08T08:28:12.889Z",
+  "version": "v242",
+  "workerVersionId": "3861c7e7-3525-4e2e-b16b-6c2cf16ec26d",
+  "rollbackVersionId": "2d67516f-8dfb-47fd-82d6-df31d7e1ad3e",
+  "sourceRuntimeSha256": "b323f2efe001eb25a11e518bddeef39f38ce026d94530b98b1a817d22f8de6bd",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "version": "v242",
+      "appRevision": "b554d1b1a269f67d",
+      "homeStatus": 200,
+      "fourBeastsStatus": 200,
+      "fourBeastsBytes": 272520,
+      "duelStatus": 200
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "version": "v242",
+      "appRevision": "b554d1b1a269f67d",
+      "homeStatus": 200,
+      "fourBeastsStatus": 200,
+      "fourBeastsBytes": 272520,
+      "duelStatus": 200
+    }
+  }
+}

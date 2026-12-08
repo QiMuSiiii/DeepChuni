@@ -1,8 +1,8 @@
 {
-  "version": "v241",
+  "version": "v242",
   "date": "2026-12-08",
-  "baseline": "v240",
-  "appRevision": "29c7d0c455d6e8ba",
+  "baseline": "v241",
+  "appRevision": "b554d1b1a269f67d",
   "cssRevision": "7782b7ce0a3bd699",
   "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
@@ -23,7 +23,7 @@
   },
   "chunkJsRevs": {
     "pinyin": "f6c637f35fe06e1f",
-    "qqbot-render": "b71bb7e3d15005ca",
+    "qqbot-render": "4a9b79c66f78303b",
     "arcade": "83751e06a510b0c2",
     "mp": "816b5e5146588378",
     "encyclopedia": "7f2c94b2ee285523",
@@ -55,5 +55,5 @@
     "maps": "c704b4aa95eba941",
     "jacket-index": "03a7f86f9d94a799"
   },
-  "interfaceRevision": "8131bc26b0624bef"
+  "interfaceRevision": "1abc69dc181ee4b2"
 }

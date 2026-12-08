@@ -5,7 +5,7 @@ const QQ209_FITTED_CONSTANT_PREFIX='qqbot-constants/fitted-v221/';
 const QQ150_CONSTANT_FILE=/^(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:10000|10500|11000|11500|12000|12500|13000|13500|14000|14500|15000|15500|20000|20500|21000|21500|22000|22500|23000|23026|24000|24500|24527|25000)-(?:[1-9]|1[0-6])p?-(?:all|[0-4](?:_[0-4]){0,4})\.jpg$/;
 const QQ209_FITTED_CONSTANT_FILE=/^fit-(?:hyb|site|ext)-(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:(?:[1-9]|1[0-6])p?|WE)-(?:all|we|[0-4](?:_[0-4]){0,4})\.jpg$/;
 const QQ152_HELP_PREFIX='qqbot-help/v232/';
-const QQ233_MYSTERY_HELP_PREFIX='qqbot-help/v233/';
+const QQ233_MYSTERY_HELP_PREFIX='qqbot-help/v242/';
 const QQ152_HELP_FILE=/^(?:xvx|mate|luminous|sun|new|paradiselost|crystal|amazon|star|air|origin|mystery)-(?:g|d)\.jpg$/;
 const QQ153_VERSION_PREFIX='qqbot-version/v156/';
 const QQ153_VERSION_PREFIX_MATE='qqbot-version/v162/';
@@ -38,7 +38,7 @@ function qq152HelpKey(name){
  return (name.startsWith('mystery-')?QQ233_MYSTERY_HELP_PREFIX:QQ152_HELP_PREFIX)+name;
 }
 function qq152HelpUrl(origin,name){
- return origin+'/api/qq-bot/help-image/'+name+(name.startsWith('mystery-')?'?v=233':'');
+ return origin+'/api/qq-bot/help-image/'+name+(name.startsWith('mystery-')?'?v=242':'');
 }
 function qq153VersionFile(spec){
  if(spec.kind!=='version-songs'||spec.theme)return null;
