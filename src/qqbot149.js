@@ -74,7 +74,8 @@ async function qq149Verify(env,token){
  if(!valid)throw new AppError('图片链接校验失败');
  let spec;try{spec=JSON.parse(qq149B64Decode(payload));}catch{throw new AppError('图片链接已损坏');}
  if(!(Number(spec.exp)>Date.now()))throw new AppError('图片链接已过期，请重新查询');
- if(!['level','constants','b50','combo','op','category','song','song-chart','version-songs','version-trophy','help','game-lens','game-chartle'].includes(spec.kind))throw new AppError('图片类型无效');
+ const validKind=typeof isValidRenderKind==='function'?isValidRenderKind(spec.kind):['level','constants','b50','combo','op','category','song','song-chart','version-songs','version-trophy','help','game-lens','game-chartle'].includes(spec.kind);
+ if(!validKind)throw new AppError('图片类型无效');
  return spec;
 }
 function qq149ImageResult(spec){
@@ -276,7 +277,8 @@ async function qq232BuildRenderData(env,spec){
   }
   account=effectiveAccount;
  }else{
-  if(!['constants','song','song-chart','version-songs','help','game-lens','game-chartle'].includes(spec.kind))throw new AppError('请先绑定并同步可用成绩');
+  const allowPublic=typeof isPublicRenderKind==='function'?isPublicRenderKind(spec.kind):['constants','song','song-chart','version-songs','help','game-lens','game-chartle'].includes(spec.kind);
+  if(!allowPublic)throw new AppError('请先绑定并同步可用成绩');
   account={key:'qq-public',player:{name:'DeepChuni',friend_code:''},scores:[],preferences:{},region:spec.region||'cn',empty:false,time:Date.now()};
  }
  let songInfo=null;
@@ -330,18 +332,25 @@ async function qq232BuildRenderData(env,spec){
 async function qq232CacheKey(env,spec){
  if(!env?.SOCIAL_IMAGES||env.QQ_BOT_TEST_RENDER==='1')return null;
  const kind=String(spec?.kind||'');
+ const kindSpec=typeof getRenderKindSpec==='function'?getRenderKindSpec(kind):null;
  // Never cache random/mutable mini-game snapshots unless revealed, skip game-lens/game-chartle
- if(kind==='game-lens'||kind==='game-chartle')return null;
- const rev=typeof BUILD_INFO!=='undefined'?`${BUILD_INFO.appRevision||''}:${BUILD_INFO.chunkJsRevs?.['qqbot-render']||''}:${BUILD_INFO.sdvxinRevision||''}:${BUILD_INFO.catalogDataHashes?.['catalog-24000']||''}`:'v232';
+ if(kindSpec?kindSpec.cacheClass==='none':(kind==='game-lens'||kind==='game-chartle'))return null;
+ const r2Rev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+ const fittedRev=typeof liveFittedConstants188==='object'&&liveFittedConstants188?.updatedAt?String(liveFittedConstants188.updatedAt):'';
+ const rev=typeof buildRenderCacheRevToken==='function'
+  ?buildRenderCacheRevToken(spec,typeof BUILD_INFO!=='undefined'?BUILD_INFO:null,{catalogManifestRev:r2Rev,fittedRev})
+  :(typeof BUILD_INFO!=='undefined'?`${BUILD_INFO.renderRevision||BUILD_INFO.appRevision||''}:${BUILD_INFO.chunkJsRevs?.['qqbot-render']||''}:${BUILD_INFO.sdvxinRevision||''}:${BUILD_INFO.catalogDataHashes?.['catalog-24000']||''}`:'v232');
  const cleanSpec={...spec};
  delete cleanSpec.exp;
  // Public songs/charts & custom-themed public constant/version tables (zero user data)
- if(!spec.sourceId&&['song','song-chart','constants','version-songs'].includes(kind)){
+ const isPubCache=kindSpec?(!spec.sourceId&&['public-static','public-hash','hybrid'].includes(kindSpec.cacheClass)):(!spec.sourceId&&['song','song-chart','constants','version-songs'].includes(kind));
+ if(isPubCache){
   const h=await hash('v232-pub|'+rev+'|'+JSON.stringify(cleanSpec));
   return h+'.jpg';
  }
- // Fingerprinted personal player images (auto-invalidated on sync, 传分, avatar/trophy/theme edit, or build update)
- if(spec.sourceId&&env.DB&&['b50','combo','level','op','category','version-trophy','song'].includes(kind)){
+ // Fingerprinted personal player images (auto-invalidated on sync, 传分, avatar/trophy/theme edit, or build/data update)
+ const isUserCache=kindSpec?(Boolean(spec.sourceId&&env.DB)&&['personal-fingerprint','hybrid'].includes(kindSpec.cacheClass)):(Boolean(spec.sourceId&&env.DB)&&['b50','combo','level','op','category','version-trophy','song'].includes(kind));
+ if(isUserCache){
   try{
    const row=await env.DB.prepare('SELECT s.user_id,s.synced_at,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(String(spec.sourceId)).first();
    if(!row)return null;
@@ -468,7 +477,7 @@ async function qq149Api(env,stage,path,body,tokenRef){
   return qq134Api(stage,path,body,{Authorization:'QQBot '+tokenRef.token});
  }
 }
-const QQ197_LONG_IMAGE_KINDS=new Set(['b50','combo','level','constants','op','category','version-songs','version-trophy','help']);
+const QQ197_LONG_IMAGE_KINDS=new Set(typeof RENDER_KIND_LIST!=='undefined'&&typeof isLongImageRenderKind==='function'?RENDER_KIND_LIST.filter(isLongImageRenderKind):['b50','combo','level','constants','op','category','version-songs','version-trophy','help']);
 function qq149Caption(spec){
  const levelTitle183=spec.constRange?('定数 '+spec.constRange.tag):spec.level;
  const fitTag209=spec.fittedMode?('（拟合·'+(typeof fittedModeLabel188==='function'?fittedModeLabel188(spec.fittedMode,true):spec.fittedMode)+'）'):'';

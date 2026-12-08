@@ -26,7 +26,7 @@ export async function composeInMemory(repoRoot = REPO_ROOT) {
     .replace(/import\s+\{[^}]+\}\s+from\s+['"]node:crypto['"];?/, '')
     .replace(/const\s+root\s*=\s*new\s+URL\(['"]\.\.\/['"],\s*import\.meta\.url\);?/, 'const root = __dxRootUrl;');
 
-  const captured = { worker: null, buildInfo: null };
+  const captured = { worker: null, buildInfo: null, renderFiles: {} };
   const customWriteFile = async (targetUrl, content) => {
     const filePath = targetUrl instanceof URL ? fileURLToPath(targetUrl) : String(targetUrl);
     const norm = filePath.replaceAll('\\', '/');
@@ -38,13 +38,18 @@ export async function composeInMemory(repoRoot = REPO_ROOT) {
       captured.buildInfo = JSON.parse(String(content));
       return;
     }
+    const renderIdx = norm.indexOf('/dist/render/');
+    if (renderIdx >= 0) {
+      captured.renderFiles[norm.slice(renderIdx + 1)] = content;
+      return;
+    }
     throw new Error(`Refusing unexpected write during composeInMemory: ${filePath}`);
   };
 
   const customMkdir = async () => {};
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-  const fn = new AsyncFunction('readFile', 'writeFile', 'mkdir', 'createHash', '__dxRootUrl', composeCode);
-  await fn(fs.readFile, customWriteFile, customMkdir, createHash, pathToFileURL(repoRoot + path.sep));
+  const fn = new AsyncFunction('readFile', 'writeFile', 'mkdir', 'readdir', 'createHash', '__dxRootUrl', composeCode);
+  await fn(fs.readFile, customWriteFile, customMkdir, fs.readdir, createHash, pathToFileURL(repoRoot + path.sep));
 
   if (!captured.worker || !captured.buildInfo) {
     throw new Error('composeInMemory did not capture worker/index.js or build-info.json output');

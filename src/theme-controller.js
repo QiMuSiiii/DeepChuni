@@ -61,4 +61,4 @@ function applyVisualTheme(){
  if(!document.body.dataset.themeControlsReady){document.body.dataset.themeControlsReady='1';document.addEventListener('change',event=>{if(!event.target.matches?.('[data-art-theme-control]'))return;const value=event.target.value;if(!ART_THEME_VALUES117.includes(value))return;try{localStorage.setItem('chuni-art-theme',value);}catch{}applyVisualTheme();});window.addEventListener('resize',updateThemeNavigation,{passive:true});}
  updateThemeNavigation();
 }
-if(typeof document!=='undefined'&&document.body&&globalThis.location?.pathname!=='/qq-bot/render'){applyVisualTheme();}
+if(typeof document!=='undefined'&&document.body&&globalThis.location?.pathname!=='/qq-bot/render'&&!globalThis.__dcLeanRenderShell){applyVisualTheme();}
