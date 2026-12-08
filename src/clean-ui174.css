@@ -1676,21 +1676,12 @@ body[data-ui-style="clean"] dialog :is(.toolbox-item, .todo-search-item164, .ac1
 }
 
 /* Footer */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .record-end {
-  background: transparent !important;
-  background-image: none !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin-top: 4px !important;
-}
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .footer {
   background: var(--cu-surface) !important;
   background-image: none !important;
   border: 1px solid var(--cu-border) !important;
   border-radius: 12px !important;
   padding: 14px 16px !important;
-  margin-top: 8px !important;
   box-shadow: var(--cu-shadow-sm) !important;
 }
 body[data-ui-style="clean"] .footer-actions {

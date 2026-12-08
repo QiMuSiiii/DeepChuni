@@ -2442,11 +2442,9 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-.footer-legal197 {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  opacity: 0.78;
+.footer-identity .footer-legal197 {
+  flex-basis: 100%;
+  color: var(--ds-ink-2) !important;
 }
 
 .copyright-safe-toggle197 {

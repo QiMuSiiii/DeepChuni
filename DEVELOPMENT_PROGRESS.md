@@ -1,3 +1,7 @@
+# 开发进度 v240
+
+2026-12-08。基于 GitHub main 的 v239 完成公共页脚优化。52 组 Chrome 布局、v239 极简皮肤与统计卡片回归、四项核心单测和三端构建校验均通过。尚未部署。详见 [v240 更新日志](docs/archive/update-logs/UPDATE_LOG_v240.md)。
+
 # 开发进度 v239
 
 2026-12-08。完成「极简清爽皮肤」开关排版修复、落雪（Mantine）风格极简皮肤重绘、站内外统计卡片样式统一（补齐外部数据 FC/AJ 数量与达成率、ChuniSupport S+ 完整 3×3、混合/rec 无 S+ 3 行对称排布及修复 ChuniSupport S 级截断），并落地 `docs/research/OP_POSSESSION_BENCHMARKS_AND_RECOMMENDATION.md` 调研考察报告（生产 Worker `cbe31520-4544-493c-8369-003ba9e5f3fd`，回滚 v238 `c8e7bb74-4c90-492f-9138-97c78cd49069`，三端 SHA-256 `cb067f6e813585ae3b5ff0750d62c5d39d89f20997c07048942b62c120a44ea5`，无 D1 迁移）。通过 `tests/v239-clean-skin-and-stats-cards.mjs`（含 1440px/390px 视觉截图验收）、`tests/v238-ux-compact-growth-annual.mjs`、`tests/v237-topbar-direct-card.mjs`、`tests/v227-perf-community-stories.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs`、`tests/v221-fitted-refresh.mjs`、`scripts/verify-release.mjs` 与 `scripts/dx-doctor.mjs --dry-compose` 全绿。详见 `docs/validation/v239/online-check.json`。
