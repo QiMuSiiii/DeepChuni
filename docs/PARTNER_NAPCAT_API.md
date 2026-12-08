@@ -276,6 +276,37 @@ User-Agent: DeepChuni-NoneBot/1.0
 
 > 业务错误（例如“请先绑定”“该谱面未游玩”）通常返回 `200` + `reply` 文本，按普通回复发送即可。
 
+### 5.8 状态心跳上报（可选：`POST /api/partner/v1/status`）
+
+合作方插件可按周期（推荐 `120` 秒）及状态变化时向轻量端点上报 NapCat QQ 登录状态，供管理后台「QQ 机器人」页展示在线状态与 24 小时历史；不接入不影响 `/api/partner/v1/event` 任何业务。
+
+```http
+POST https://deepchuni.xyz/api/partner/v1/status
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+```json
+{
+  "botId": "napcat",
+  "status": "online",
+  "reason": "ok",
+  "observedAt": 1765200000000,
+  "intervalSec": 120
+}
+```
+
+- `botId`（必填）：与 `/api/partner/v1/event` 相同。
+- `status`（必填）：仅允许 `online` | `offline` | `unknown`：
+  - `online`：OneBot `get_status` 明确返回 `online === true` 且 `good !== false`；
+  - `offline`：**仅**当 `get_status` 明确返回 `online === false`（QQ 明确未登录）时上报；
+  - `unknown`：`good === false`（且 `online !== false`）、`get_status` 超时/报错、OneBot 断连（建议 10 秒防抖）等无法确认 QQ 未登录的异常均上报 `unknown`，并通过 `reason` 区分原因；
+  - 服务端会在超时（默认 `5` 分钟，即 `max(300s, 2.5 × intervalSec)`）未收到心跳时独立判定「失联（`stale`）」。
+- `reason`（可选）：`ok` | `qq_offline` | `service_not_good` | `onebot_disconnected` | `probe_failed` | `other`。
+- `observedAt`（可选，Unix 毫秒时间戳）：用于服务端乱序保护，早于已保存最新状态的事件返回 `200` + `{"ok":true,"accepted":false,"ignored":"out_of_order"}` 且不会覆盖新状态。
+- `intervalSec`（可选，默认 `120`，范围 `30–600`）：预期心跳间隔秒数。
+- 限流与体积：单请求上限 `4 KiB`，单 `botId` 上限 `12 次/分钟`（独立于业务指令限流，不计入指令调用量）。
+
 ---
 
 ## 6. OneBot 事件字段映射

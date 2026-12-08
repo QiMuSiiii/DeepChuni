@@ -11,6 +11,9 @@ const opsState222={
  qqData:null,
  qqRevealedKey:null,
  qqKeyEditMode:null,
+ napcatBotId:null,
+ napcatActiveSlot:47,
+ napcatPinnedSlot:null,
  cfData:null,
  aliasTab:'songs',
  aliasSongQ:'',
@@ -217,6 +220,239 @@ async function trafficView222(ticket=++state.request,forceFresh=false){
  }
 }
 
+const NAPCAT_REASON_LABELS242={
+ ok:'QQ 已登录',
+ qq_offline:'QQ 未登录',
+ service_not_good:'NapCat 服务异常',
+ onebot_disconnected:'OneBot 断连',
+ probe_failed:'状态探测失败',
+ heartbeat_timeout:'心跳超时',
+ no_data:'未接入状态上报',
+ other:'其他异常'
+};
+
+function napcatStatusMeta242(status,reason){
+ const rLabel=NAPCAT_REASON_LABELS242[reason]||'状态未知';
+ if(status==='online')return {cls:'is-ok',label:'在线',detail:rLabel};
+ if(status==='offline')return {cls:'is-bad',label:'离线',detail:rLabel};
+ if(status==='stale')return {cls:'is-stale',label:'失联',detail:rLabel};
+ const isErr=Boolean(reason&&reason!=='no_data'&&reason!=='ok');
+ return {cls:isErr?'is-warn':'is-muted',label:'未知',detail:rLabel};
+}
+
+function napcatSlotMeta242(slot){
+ const st=slot?.status||'unknown';
+ if(st==='online')return {cls:'is-ok',label:'在线'};
+ if(st==='degraded')return {cls:'is-warn',label:'部分异常'};
+ if(st==='offline')return {cls:'is-bad',label:'离线'};
+ if(st==='stale')return {cls:'is-stale',label:'失联'};
+ const hasErrReason=Boolean((slot?.samples?.unk||0)>0||(slot?.pendingTick&&slot?.pendingReason&&slot.pendingReason!=='no_data'));
+ return {cls:hasErrReason?'is-warn':'is-muted',label:'未知'};
+}
+
+function fmtNapcatRange242(startAt,endAt,serverNow){
+ const s=new Date(Number(startAt)),e=new Date(Number(endAt)),now=new Date(Number(serverNow||Date.now()));
+ const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+ const sameDay=s.getFullYear()===now.getFullYear()&&s.getMonth()===now.getMonth()&&s.getDate()===now.getDate();
+ const prefix=sameDay?'':(String(s.getMonth()+1).padStart(2,'0')+'-'+String(s.getDate()).padStart(2,'0')+' ');
+ return prefix+hm(s)+'–'+hm(e);
+}
+
+function renderNapcatDetailHtml242(bot,slot,serverNow,isPinned){
+ if(!bot||!slot)return '<span class="note">悬停柱条或点击色块查看半小时明细</span>';
+ const rangeTxt=fmtNapcatRange242(slot.startAt,slot.endAt,serverNow);
+ const sm=napcatSlotMeta242(slot);
+ const callTxt=!slot.callHasData
+  ?'调用量：无数据（统计启用前）'
+  :'服务端执行指令 '+Number(slot.calls||0)+' 次'+(slot.callFails>0?'（异常 '+Number(slot.callFails)+'）':'')+(slot.callPartial?' · 本段启用':'');
+ const smp=slot.samples||{on:0,off:0,unk:0};
+ const total=(smp.on||0)+(smp.off||0)+(smp.unk||0);
+ let statusDetail='';
+ if(total===0){
+  if(slot.pendingTick){
+   const pm=napcatStatusMeta242(slot.status,slot.pendingReason);
+   statusDetail='当前时段尚无新采样，沿用最近状态（'+pm.detail+'）';
+  }else if(slot.status==='stale'){
+   statusDetail='已接入监控，该时段无心跳上报';
+  }else{
+   statusDetail='无状态上报数据';
+  }
+ }else{
+  const counts=[];
+  if(smp.on>0)counts.push('在线 '+smp.on);
+  if(smp.off>0)counts.push('离线 '+smp.off);
+  if(smp.unk>0)counts.push('未知 '+smp.unk);
+  const extras=[];
+  if(slot.hasStale)extras.push('期间曾心跳静默');
+  if(slot.onboardedInSlot)extras.push('本段首次接入');
+  const reasonKeys=Object.keys(slot.reasons||{}).filter(k=>k&&k!=='ok');
+  if(reasonKeys.length){
+   extras.push('原因：'+reasonKeys.map(k=>NAPCAT_REASON_LABELS242[k]||k).join('、'));
+  }
+  statusDetail='采样 '+total+' 次（'+counts.join(' / ')+'）'+(extras.length?' · '+extras.join(' · '):'');
+ }
+ return `<div class="napcat-detail-main242">
+  <span class="napcat-detail-time242">${esc(rangeTxt)}${slot.isCurrent?' <span class="napcat-tag-cur242">进行中</span>':''}${isPinned?' <span class="napcat-tag-pin242">已锁定</span>':''}</span>
+  <span class="napcat-detail-calls242">${esc(callTxt)}</span>
+  <span class="ops-pill222 ${sm.cls} napcat-detail-pill242">● ${esc(sm.label)}</span>
+  <span class="napcat-detail-status242">${esc(statusDetail)}</span>
+ </div>`;
+}
+
+function renderNapcatSvg242(bot,activeIdx,serverNow){
+ const slots=Array.isArray(bot?.slots)?bot.slots:[];
+ const W=920,H=186,PL=40,PR=12,PT=14,BAR_B=106,ST_T=126,ST_H=24;
+ const cw=W-PL-PR,ch=BAR_B-PT;
+ const n=slots.length||48;
+ const step=cw/n;
+ const colW=Math.max(8,Math.min(14,step*0.74));
+ const rawMax=slots.reduce((m,s)=>s.callHasData?Math.max(m,Number(s.calls)||0):m,0);
+ const maxVal=rawMax<=4?4:Math.ceil(rawMax/4)*4;
+ const yOf=v=>PT+ch-(Math.max(0,v)/maxVal)*ch;
+ const safeActive=Math.max(0,Math.min(n-1,Number(activeIdx)||0));
+ const hlX=PL+safeActive*step;
+
+ const defs=`<defs>
+  <pattern id="napcatStalePat242" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+   <rect width="6" height="6" fill="#e2e8f0"/>
+   <rect width="2.2" height="6" fill="#64748b"/>
+  </pattern>
+  <pattern id="napcatDegPat242" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+   <rect width="6" height="6" fill="#d97706"/>
+   <rect width="1.6" height="6" fill="#fef3c7"/>
+  </pattern>
+ </defs>`;
+
+ const grids=[0,0.5,1].map(f=>{
+  const val=Math.round(maxVal*f),y=yOf(val);
+  return `<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="#dce3f4" stroke-width="1" stroke-dasharray="3 3"/>`+
+   `<text x="${PL-6}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#79709a">${val}</text>`;
+ }).join('');
+
+ const divider=`<line x1="${PL}" y1="116" x2="${W-PR}" y2="116" stroke="#e2e8f4" stroke-width="1"/>`+
+  `<text x="${PL-6}" y="${(ST_T+ST_H/2+3.5).toFixed(1)}" text-anchor="end" font-size="10" fill="#79709a">状态</text>`;
+
+ const hlRect=`<rect id="napcatColHl242" class="napcat-col-hl242" x="${hlX.toFixed(2)}" y="8" width="${step.toFixed(2)}" height="148" rx="4"/>`;
+
+ let bars='',blocks='',hits='',labels='';
+ for(let i=0;i<slots.length;i++){
+  const s=slots[i];
+  const x=PL+i*step+(step-colW)/2;
+  const hx=PL+i*step;
+  if(!s.callHasData){
+   bars+=`<line x1="${x.toFixed(1)}" y1="${(BAR_B-1.5).toFixed(1)}" x2="${(x+colW).toFixed(1)}" y2="${(BAR_B-1.5).toFixed(1)}" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="2 2"/>`;
+  }else if((Number(s.calls)||0)===0){
+   bars+=`<rect x="${x.toFixed(1)}" y="${(BAR_B-1.5).toFixed(1)}" width="${colW.toFixed(1)}" height="1.5" rx="0.75" fill="#cbd5e1"/>`;
+  }else{
+   const hh=Math.max(3,(Number(s.calls)/maxVal)*ch);
+   const y=BAR_B-hh;
+   bars+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${colW.toFixed(1)}" height="${hh.toFixed(1)}" rx="2.5" fill="#5b4ef0"/>`;
+  }
+  const st=s.status||'unknown';
+  let fill='#eef2f7',stroke='#cbd5e1',sw='0.8',extra='';
+  if(st==='online'){
+   fill='#059669';stroke='#047857';sw='0.6';
+   if(s.pendingTick)extra=' fill-opacity="0.58" stroke-dasharray="2.5 1.5"';
+  }else if(st==='degraded'){
+   fill='url(#napcatDegPat242)';stroke='#b45309';sw='0.8';
+  }else if(st==='offline'){
+   fill='#be123c';stroke='#9f1239';sw='0.6';
+   if(s.pendingTick)extra=' fill-opacity="0.58" stroke-dasharray="2.5 1.5"';
+  }else if(st==='stale'){
+   fill='url(#napcatStalePat242)';stroke='#64748b';sw='0.8';
+  }else if((s.samples?.unk||0)>0||(s.pendingTick&&s.pendingReason&&s.pendingReason!=='no_data')){
+   fill='#cbd5e1';stroke='#b45309';sw='1.2';
+   if(s.pendingTick)extra=' stroke-dasharray="2.5 1.5"';
+  }
+  blocks+=`<rect x="${x.toFixed(1)}" y="${ST_T}" width="${colW.toFixed(1)}" height="${ST_H}" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${extra}/>`;
+  const rangeTxt=fmtNapcatRange242(s.startAt,s.endAt,serverNow);
+  const sm=napcatSlotMeta242(s);
+  const callAria=s.callHasData?(Number(s.calls||0)+'次指令'):'无调用数据';
+  hits+=`<rect class="napcat-hit242" data-napcat-slot="${i}" data-napcat-x="${hx.toFixed(2)}" x="${hx.toFixed(2)}" y="8" width="${step.toFixed(2)}" height="148" tabindex="0" role="button" aria-label="${esc(rangeTxt+'，'+callAria+'，状态'+sm.label)}"/>`;
+  if(i%6===0||i===slots.length-1){
+   const d=new Date(Number(s.startAt));
+   const txt=i===slots.length-1?'现在':(String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+   labels+=`<text x="${(hx+step/2).toFixed(1)}" y="${H-10}" text-anchor="middle" font-size="10" fill="#64748b">${txt}</text>`;
+  }
+ }
+ return `<svg class="napcat-svg242" viewBox="0 0 ${W} ${H}" role="img" aria-label="最近 24 小时 NapCat 指令调用量与在线状态联动图">${defs}${hlRect}${grids}${divider}${bars}${blocks}${labels}${hits}</svg>`;
+}
+
+function getActiveNapcatBot242(d){
+ const list=d?.partnerMonitor?.bots||[];
+ if(!list.length)return null;
+ const found=list.find(b=>b.botId===opsState222.napcatBotId);
+ if(found)return found;
+ const preferred=list.find(b=>b.current?.lastSeenAt)||list[0];
+ opsState222.napcatBotId=preferred.botId;
+ return preferred;
+}
+
+function updateNapcatSelection242(idx,pin=false){
+ const d=opsState222.qqData;
+ const bot=getActiveNapcatBot242(d);
+ if(!bot||!Array.isArray(bot.slots)||!bot.slots.length)return;
+ const safe=Math.max(0,Math.min(bot.slots.length-1,Number(idx)||0));
+ opsState222.napcatActiveSlot=safe;
+ if(pin)opsState222.napcatPinnedSlot=safe;
+ const detailEl=document.getElementById('napcatDetail242');
+ if(detailEl){
+  detailEl.innerHTML=renderNapcatDetailHtml242(bot,bot.slots[safe],d?.partnerMonitor?.serverNow||d?.serverNow,opsState222.napcatPinnedSlot===safe);
+ }
+ const hit=document.querySelector(`.napcat-hit242[data-napcat-slot="${safe}"]`);
+ const hl=document.getElementById('napcatColHl242');
+ if(hit&&hl&&hit.dataset.napcatX)hl.setAttribute('x',hit.dataset.napcatX);
+}
+
+function renderNapcatMonitorCard242(d){
+ const pm=d?.partnerMonitor;
+ const bots=Array.isArray(pm?.bots)?pm.bots:[];
+ if(!bots.length){
+  return `<section class="panel napcat-panel242"><div class="ops-chart-head222"><h3>NapCat 运行监控（近 24 小时）</h3></div><p class="empty">当前尚未配置合作方 NapCat Bot；在下方创建 API 密钥后即可在此查看在线状态与 24 小时调用趋势。</p></section>`;
+ }
+ const bot=getActiveNapcatBot242(d);
+ const cur=bot.current||{status:'unknown',reason:'no_data',lastSeenAt:null};
+ const cm=napcatStatusMeta242(cur.status,cur.reason);
+ const activeIdx=Math.max(0,Math.min((bot.slots?.length||1)-1,opsState222.napcatPinnedSlot??opsState222.napcatActiveSlot??((bot.slots?.length||1)-1)));
+ opsState222.napcatActiveSlot=activeIdx;
+ const selectorHtml=bots.length>1
+  ?`<div class="napcat-bot-tabs242" role="tablist" aria-label="选择合作方 Bot">${bots.map(b=>{
+    const bm=napcatStatusMeta242(b.current?.status,b.current?.reason);
+    const active=b.botId===bot.botId;
+    return `<button type="button" class="napcat-bot-tab242${active?' is-active':''}" data-napcat-bot="${esc(b.botId)}" role="tab" aria-selected="${active?'true':'false'}"><i class="napcat-dot242 ${bm.cls}"></i><span>${esc(b.botId)}</span></button>`;
+   }).join('')}</div>`
+  :`<span class="ops-pill222 ops-mono222">${esc(bot.botId)}${bot.label&&bot.label!==bot.botId?' · '+esc(bot.label):''}</span>`;
+ const updatedTxt=cur.lastSeenAt?'最近上报 '+fmtClock222(cur.lastSeenAt,true):'尚未收到状态上报';
+ const totalCallsTxt=bot.hasAnyCallData?'24h 指令 '+Number(bot.totalCalls24h||0).toLocaleString()+' 次':'24h 指令 无数据';
+ return `<section class="panel napcat-panel242" id="napcatMonitorPanel242">
+  <div class="napcat-head242">
+   <div class="napcat-head-left242">
+    <h3>NapCat 运行监控（近 24 小时 · 半小时）</h3>
+    ${selectorHtml}
+   </div>
+   <div class="napcat-head-right242">
+    <span class="ops-pill222 ${cm.cls}">● ${esc(cm.label)}${cm.detail&&cur.status!=='online'?' · '+esc(cm.detail):''}</span>
+    <span class="ops-pill222">${esc(totalCallsTxt)}</span>
+    <span class="napcat-updated242">${esc(updatedTxt)}</span>
+   </div>
+  </div>
+  <div class="napcat-detail242" id="napcatDetail242" aria-live="polite">${renderNapcatDetailHtml242(bot,bot.slots?.[activeIdx],pm.serverNow||d?.serverNow,opsState222.napcatPinnedSlot===activeIdx)}</div>
+  <p class="napcat-mobile-hint242">← 左右滑动查看完整 24 小时 · 点击任意柱列锁定详情</p>
+  <div class="napcat-chart-scroll242" id="napcatChartScroll242">${renderNapcatSvg242(bot,activeIdx,pm.serverNow||d?.serverNow)}</div>
+  <div class="napcat-foot242">
+   <div class="napcat-legend242">
+    <span class="napcat-leg242 is-calls"><i></i>指令调用量</span>
+    <span class="napcat-leg242 is-ok"><i></i>在线</span>
+    <span class="napcat-leg242 is-deg"><i></i>部分异常</span>
+    <span class="napcat-leg242 is-bad"><i></i>离线 (QQ未登录)</span>
+    <span class="napcat-leg242 is-stale"><i></i>失联 (心跳超时)</span>
+    <span class="napcat-leg242 is-unk"><i></i>未知 / 无数据</span>
+   </div>
+   <p class="note napcat-note242">调用量统计服务端实际进入业务执行的 DeepChuni 指令数（不含未匹配闲聊与重复消息，不代表 QQ 最终投递成功）；无调用不代表离线，无数据不代表正常。</p>
+  </div>
+ </section>`;
+}
+
 function renderQQBotPanel222(d){
  const bots=d?.bots||{official:[],partner:[]};
  const usage=d?.usage||{};
@@ -278,12 +514,13 @@ function renderQQBotPanel222(d){
  const partnerTable=bots.partner.length
   ?table(['Bot ID / 备注','来源','API 密钥','授权范围','状态 / 调用','操作'],bots.partner.map(b=>{
    const grpTxt=Array.isArray(b.allowGroups)&&b.allowGroups.length?b.allowGroups.join(', '):'不限群';
+   const lm=napcatStatusMeta242(b.liveStatus?.status||'unknown',b.liveStatus?.reason||'no_data');
    return `<tr>
     <td><b class="ops-mono222">${esc(b.botId)}</b><small>${esc(b.label||b.botId)}</small></td>
     <td><span class="ops-pill222 ${b.source==='env'?'is-warn':'is-ok'}">${b.source==='env'?'环境变量 (现有)':'后台创建'}</span>${b.hasOverride?'<small>已覆写规则</small>':''}</td>
     <td><div class="qq-key-box222"><code class="qq-key-code222">${esc(b.tokenMasked||'****')}</code><button type="button" data-qqkey-reveal="${esc(b.botId)}">👁 查看</button><button type="button" data-qqkey-copy="${esc(b.botId)}">📋 复制</button></div></td>
     <td><small>群白名单：<b>${esc(grpTxt)}</b></small><small>私聊：${b.allowPrivate!==false?'允许':'禁止'}</small></td>
-    <td><span class="ops-pill222 ${b.enabled?'is-ok':'is-bad'}">${b.enabled?'已启用':'已停用'}</span><small>本实例调用 ${Number(b.calls||0)} 次</small></td>
+    <td><div class="napcat-key-badges242"><span class="ops-pill222 ${b.enabled?'is-ok':'is-bad'}">${b.enabled?'已启用':'已停用'}</span><span class="ops-pill222 ${lm.cls}" title="${esc(lm.detail)}">● ${esc(lm.label)}</span></div><small>${b.liveStatus?.lastSeenAt?'上报 '+esc(fmtClock222(b.liveStatus.lastSeenAt,true))+' · ':''}本实例调用 ${Number(b.calls||0)} 次</small></td>
     <td class="alias-cell-actions222"><div class="row-actions">
      <button type="button" data-qqkey-edit="${esc(b.botId)}">编辑</button>
      <button type="button" data-qqkey-toggle="${esc(b.botId)}" data-next-en="${b.enabled?'0':'1'}">${b.enabled?'停用':'启用'}</button>
@@ -348,7 +585,12 @@ function renderQQBotPanel222(d){
   <td>${p.supported?(p.truncated?'<span class="badge">前 2000 采样</span>':'<span class="ops-pill222 is-ok">完整统计</span>'):'<span class="ops-pill222 is-warn">'+(esc(p.error||'R2 未绑定'))+'</span>'}</td>
  </tr>`),'QQ 机器人 R2 缓存分项');
 
- $('#content').innerHTML=`<div class="ops-stack222">${toolbar}${probesHtml}${kpis}<section class="panel"><h3>群聊调用次数与频率统计（已入群 ${Number(grp.totalGroups||0)} · 24h / 7d 跨实例持久化）</h3>${groupsTable}</section><section class="panel"><h3>全量指令调用统计与分布（24h / 7d 跨实例持久化）</h3>${cmdTable}</section>${partnerSection}<div class="two-columns"><section class="panel"><h3>长图渲染与耗时明细（7d · 均耗 ${Number(ren.avgMs||0)} ms · 峰值 ${Number(ren.maxMs||0)} ms）</h3>${renderKindTable}</section><section class="panel"><h3>R2 缓存与存储消耗明细</h3>${r2Table}</section></div><section class="panel"><h3>官方 QQ 机器人实例</h3>${officialTable}</section></div>`;
+ const napcatMonitorHtml=renderNapcatMonitorCard242(d);
+ $('#content').innerHTML=`<div class="ops-stack222">${toolbar}${probesHtml}${kpis}${napcatMonitorHtml}<section class="panel"><h3>群聊调用次数与频率统计（已入群 ${Number(grp.totalGroups||0)} · 24h / 7d 跨实例持久化）</h3>${groupsTable}</section><section class="panel"><h3>全量指令调用统计与分布（24h / 7d 跨实例持久化）</h3>${cmdTable}</section>${partnerSection}<div class="two-columns"><section class="panel"><h3>长图渲染与耗时明细（7d · 均耗 ${Number(ren.avgMs||0)} ms · 峰值 ${Number(ren.maxMs||0)} ms）</h3>${renderKindTable}</section><section class="panel"><h3>R2 缓存与存储消耗明细</h3>${r2Table}</section></div><section class="panel"><h3>官方 QQ 机器人实例</h3>${officialTable}</section></div>`;
+ const scroller=document.getElementById('napcatChartScroll242');
+ if(scroller&&scroller.scrollWidth>scroller.clientWidth){
+  scroller.scrollLeft=scroller.scrollWidth;
+ }
 }
 
 async function qqbotView222(ticket=++state.request,doProbe=false){
@@ -1185,8 +1427,61 @@ document.addEventListener('click',async e=>{
    });
    return;
   }
+  if(b.dataset.napcatBot){
+   opsState222.napcatBotId=b.dataset.napcatBot;
+   opsState222.napcatPinnedSlot=null;
+   opsState222.napcatActiveSlot=47;
+   if(opsState222.qqData)renderQQBotPanel222(opsState222.qqData);
+   return;
+  }
  }catch(err){
   status(err.message||'操作失败',true);
   b.disabled=false;
  }
+});
+
+// Delegated linked hover / tap / keyboard interaction for NapCat 24h dual chart
+document.addEventListener('pointerover',e=>{
+ if(e.pointerType==='touch')return;
+ const hit=e.target?.closest?.('.napcat-hit242');
+ if(!hit||hit.dataset.napcatSlot==null)return;
+ updateNapcatSelection242(Number(hit.dataset.napcatSlot),false);
+});
+document.addEventListener('focusin',e=>{
+ const hit=e.target?.closest?.('.napcat-hit242');
+ if(!hit||hit.dataset.napcatSlot==null)return;
+ updateNapcatSelection242(Number(hit.dataset.napcatSlot),false);
+});
+document.addEventListener('click',e=>{
+ const hit=e.target?.closest?.('.napcat-hit242');
+ if(!hit||hit.dataset.napcatSlot==null)return;
+ const idx=Number(hit.dataset.napcatSlot);
+ if(opsState222.napcatPinnedSlot===idx){
+  opsState222.napcatPinnedSlot=null;
+  updateNapcatSelection242(idx,false);
+ }else{
+  updateNapcatSelection242(idx,true);
+ }
+});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Enter'&&e.key!==' ')return;
+ const hit=e.target?.closest?.('.napcat-hit242');
+ if(!hit||hit.dataset.napcatSlot==null)return;
+ e.preventDefault();
+ const idx=Number(hit.dataset.napcatSlot);
+ if(opsState222.napcatPinnedSlot===idx){
+  opsState222.napcatPinnedSlot=null;
+  updateNapcatSelection242(idx,false);
+ }else{
+  updateNapcatSelection242(idx,true);
+ }
+});
+document.addEventListener('pointerout',e=>{
+ if(e.pointerType==='touch')return;
+ const svg=e.target?.closest?.('.napcat-svg242');
+ if(!svg)return;
+ if(e.relatedTarget&&svg.contains(e.relatedTarget))return;
+ const bot=getActiveNapcatBot242(opsState222.qqData);
+ const fallback=opsState222.napcatPinnedSlot??((bot?.slots?.length||1)-1);
+ updateNapcatSelection242(fallback,false);
 });

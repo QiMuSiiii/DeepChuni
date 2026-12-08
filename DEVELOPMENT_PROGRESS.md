@@ -1,3 +1,7 @@
+# 开发进度 v243
+
+2026-12-08。基于 GitHub `main` `v242`（`d297efc`）完成管理后台「QQ 机器人」页 NapCat 运行监控模块与合作方轻量状态上报端点 `POST /api/partner/v1/status`（零 D1 迁移）：支持按 Bot ID 区分的当前登录状态、48 个半小时共享时间轴指令调用柱状图与在线状态色块联动详情条、跨实例 CAS 并发与乱序/超前时间戳保护、跨槽静默与部分异常精确聚合、启用前无数据区分及过期遥测物理清理，兼容旧版合作方插件。通过 `tests/v243-partner-monitor.mjs`（API、边界聚合与 Playwright 1440px/390px 交互验收）、`tests/v220-partner-napcat.mjs`、`tests/qqbot132.mjs`、`tests/v221-qq-sync.mjs` 与三端构建校验。尚未合并与部署（等待插件侧接入验证及发布授权）。详见 [v243 更新日志](docs/archive/update-logs/UPDATE_LOG_v243.md)。
+
 # 开发进度 v242
 
 2026-12-08。完成导出限定「神秘」主题全面重绘并双线部署上线（生产 Worker `3861c7e7-3525-4e2e-b16b-6c2cf16ec26d`，回滚 v241 `2d67516f-8dfb-47fd-82d6-df31d7e1ad3e`，三端 SHA-256 `b323f2efe001eb25a11e518bddeef39f38ce026d94530b98b1a817d22f8de6bd`，无 D1 迁移）：高饱和红蓝金撞色与去多余文字标注、龙虎张大嘴完整露脸且细长明显红蓝吐息对波、四枚眼瞳发射不对波贯通全图的细长红蓝镭射眼激光、新增 CC0 高清四圣兽图集（青龙/白虎/朱雀/玄武，`/theme/art-mystery-fourbeasts`）在下方成绩卡片中随机出现且不遮挡分数文字，并为神秘 B50 分数/Rating 增加清晰轮廓描边，QQ 帮助图前缀升级至 `qqbot-help/v242/`。通过 `tests/v232-speed-and-mystery.mjs`（连续红蓝对波 `180/177` 列与多图实图目检）、`tests/v241-lxns-clean-skin.mjs`、`tests/v239-clean-skin-and-stats-cards.mjs`、`tests/v236-custom-card-export.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs` 与 `scripts/verify-release.mjs` 全绿，双域名线上验收通过。详见 `docs/validation/v242/online-check.json` 与 [v242 更新日志](docs/archive/update-logs/UPDATE_LOG_v242.md)。
