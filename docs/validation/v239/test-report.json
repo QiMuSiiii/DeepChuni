@@ -1,0 +1,223 @@
+{
+  "toolboxSwitch": {
+    "desktop": {
+      "rowW": 552,
+      "rowH": 66,
+      "copyRight": 927,
+      "swLeft": 939,
+      "swRight": 983,
+      "rowRight": 996,
+      "sliderW": 44,
+      "sliderH": 24,
+      "sameRow": true,
+      "overflowX": 0
+    },
+    "mobile": {
+      "rowW": 342,
+      "rowH": 79,
+      "copyRight": 301,
+      "swLeft": 311,
+      "swRight": 355,
+      "rowRight": 366,
+      "sliderW": 44,
+      "sliderH": 24,
+      "sameRow": true,
+      "overflowX": 0
+    }
+  },
+  "cleanSkin": {
+    "desktopLight": {
+      "bg": "rgb(248, 249, 250)",
+      "tabBorderBottom": "rgb(34, 139, 230)",
+      "whBg": "rgba(0, 0, 0, 0)",
+      "whHeight": 43,
+      "overflowX": 0
+    },
+    "desktopDark": {
+      "bg": "rgb(26, 27, 30)",
+      "overflowX": 0
+    },
+    "mobileLightOverflow": 0,
+    "mobileDarkOverflow": 0
+  },
+  "statsCards": {
+    "desktopExternalHeaders": [
+      "曲目",
+      "难度等级",
+      "玩家数 ▼",
+      "平均分",
+      "中位数",
+      "评级分布MAXSSS+SSSSS+SSAJFC",
+      "口径",
+      "AJ以上",
+      "FC以上"
+    ],
+    "externalMerged": {
+      "gridMode": "8",
+      "visibleCount": 8,
+      "rowCount": 3,
+      "grades": [
+        "max",
+        "sssp",
+        "sss",
+        "ssp",
+        "ss",
+        "s",
+        "aj",
+        "fc"
+      ],
+      "ajItem": {
+        "grade": "aj",
+        "label": "AJ以上",
+        "val": "3,34710.75%",
+        "w": 165,
+        "h": 41,
+        "top": 596,
+        "visible": true
+      },
+      "fcItem": {
+        "grade": "fc",
+        "label": "FC以上",
+        "val": "9,40230.21%",
+        "w": 165,
+        "h": 41,
+        "top": 596,
+        "visible": true
+      },
+      "hasSp": false,
+      "hasRanksBar": true,
+      "kpis": [
+        "玩家数",
+        "平均分",
+        "中位数"
+      ],
+      "overflowX": 0
+    },
+    "externalSupport": {
+      "gridMode": "9",
+      "visibleCount": 9,
+      "rowCount": 3,
+      "grades": [
+        "max",
+        "sssp",
+        "sss",
+        "ssp",
+        "ss",
+        "sp",
+        "s",
+        "aj",
+        "fc"
+      ],
+      "ajItem": {
+        "grade": "aj",
+        "label": "AJ以上",
+        "val": "80816.65%",
+        "w": 108,
+        "h": 41,
+        "top": 596,
+        "visible": true
+      },
+      "fcItem": {
+        "grade": "fc",
+        "label": "FC以上",
+        "val": "1,78836.85%",
+        "w": 108,
+        "h": 41,
+        "top": 596,
+        "visible": true
+      },
+      "hasSp": true,
+      "hasRanksBar": true,
+      "kpis": [
+        "玩家数",
+        "平均分",
+        "中位数"
+      ],
+      "overflowX": 0
+    },
+    "externalRec": {
+      "gridMode": "8",
+      "visibleCount": 8,
+      "rowCount": 3,
+      "grades": [
+        "max",
+        "sssp",
+        "sss",
+        "ssp",
+        "ss",
+        "s",
+        "aj",
+        "fc"
+      ],
+      "ajItem": {
+        "grade": "aj",
+        "label": "AJ以上",
+        "val": "2,5399.66%",
+        "w": 165,
+        "h": 41,
+        "top": 596,
+        "visible": true
+      },
+      "fcItem": {
+        "grade": "fc",
+        "label": "FC以上",
+        "val": "7,61428.98%",
+        "w": 165,
+        "h": 41,
+        "top": 596,
+        "visible": true
+      },
+      "hasSp": false,
+      "hasRanksBar": true,
+      "kpis": [
+        "玩家数",
+        "平均分",
+        "数据来源"
+      ],
+      "overflowX": 0
+    },
+    "local": {
+      "gridMode": "9",
+      "visibleCount": 9,
+      "rowCount": 3,
+      "grades": [
+        "max",
+        "sssp",
+        "sss",
+        "ssp",
+        "ss",
+        "sp",
+        "s",
+        "aj",
+        "fc"
+      ],
+      "ajItem": {
+        "grade": "aj",
+        "label": "AJ以上",
+        "val": "182.81%",
+        "w": 108,
+        "h": 41,
+        "top": 892,
+        "visible": true
+      },
+      "fcItem": {
+        "grade": "fc",
+        "label": "FC以上",
+        "val": "9915.49%",
+        "w": 108,
+        "h": 41,
+        "top": 892,
+        "visible": true
+      },
+      "hasSp": true,
+      "hasRanksBar": true,
+      "kpis": [
+        "已游玩样本",
+        "平均分",
+        "B50采用率"
+      ],
+      "overflowX": 0
+    }
+  },
+  "pageErrors": []
+}

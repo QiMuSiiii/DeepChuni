@@ -1,0 +1,39 @@
+{
+  "version": "v239",
+  "date": "2026-12-08",
+  "workerVersionId": "cbe31520-4544-493c-8369-003ba9e5f3fd",
+  "rollbackVersionId": "c8e7bb74-4c90-492f-9138-97c78cd49069",
+  "runtimeSha256": "cb067f6e813585ae3b5ff0750d62c5d39d89f20997c07048942b62c120a44ea5",
+  "databaseMigration": "none",
+  "endpoints": {
+    "deepchuni_xyz_healthz": 200,
+    "deepchuni_xyz_build": {
+      "status": 200,
+      "version": "v239",
+      "appRevision": "e32f23f6f805c459",
+      "cssRevision": "3698c938fc6efef4",
+      "cleanCssRevision": "b8e8b4fb9e78a473"
+    },
+    "workers_dev_healthz": 200,
+    "workers_dev_build": {
+      "status": 200,
+      "version": "v239",
+      "appRevision": "e32f23f6f805c459",
+      "cssRevision": "3698c938fc6efef4",
+      "cleanCssRevision": "b8e8b4fb9e78a473"
+    }
+  },
+  "verifiedTests": [
+    "tests/v239-clean-skin-and-stats-cards.mjs",
+    "tests/v238-ux-compact-growth-annual.mjs",
+    "tests/v237-topbar-direct-card.mjs",
+    "tests/v227-perf-community-stories.mjs",
+    "tests/qqbot132.mjs",
+    "tests/v220-partner-napcat.mjs",
+    "tests/v221-qq-sync.mjs",
+    "tests/v221-fitted-refresh.mjs",
+    "scripts/validate-artifact.mjs",
+    "scripts/verify-release.mjs",
+    "scripts/dx-doctor.mjs --dry-compose"
+  ]
+}

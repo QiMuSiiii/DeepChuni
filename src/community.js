@@ -67,7 +67,7 @@ async function ensureSupportBand108(band){
  chunisupportBandCache107.set(key,{data,expires:Date.now()+300000});
  return data;
 }
-const EXTERNAL_RATE_SORTS154=[['rate_max','MAX 率'],['rate_sssp','SSS+ 达成率'],['rate_sss','SSS 达成率'],['rate_ssp','SS+ 达成率'],['rate_ss','SS 达成率']];
+const EXTERNAL_RATE_SORTS154=[['rate_max','MAX 率'],['rate_sssp','SSS+ 达成率'],['rate_sss','SSS 达成率'],['rate_ssp','SS+ 达成率'],['rate_ss','SS 达成率'],['rate_aj','AJ 达成率'],['rate_fc','FC 达成率']];
 function setupExternalPanel108(){
  const el=$('#chunirecPanel');if(!el)return;
  if(externalBand108!=='all'&&!externalBandKeys108().includes(externalBand108))externalBand108='all';
@@ -157,9 +157,12 @@ function computeExternalRowMetrics127(r,mode=externalSource108,allBands=external
  const avg=isMerged
   ?(Number.isFinite(sup?.avg)?sup.avg:null)
   :(Number.isFinite(sup?.avg)?sup.avg:(Number.isFinite(rec?.avgScore)?rec.avgScore:null));
- const avgTip=sup&&Number.isFinite(sup.median)
-  ?`ChuniSupport 均分 · 中位数 ${Math.round(sup.median).toLocaleString()}`
+ const median=Number.isFinite(sup?.median)?sup.median:null;
+ const avgTip=sup&&median!=null
+  ?`ChuniSupport 均分 · 中位数 ${Math.round(median).toLocaleString()}`
   :(sup?'ChuniSupport 均分':(!isMerged&&avg!=null?'chunirec 同分段 BEST 均分':''));
+ // Only pure ChuniSupport mode has authoritative S+ (chunirec has no S+); merged & rec omit S+ and use symmetrical 8-cell 3-row layout.
+ const showSp=mode==='support'&&Boolean(sup);
  let dist=[];
  if(additiveBoth){
   dist=EXTERNAL_MERGED_GRADES127.flatMap(([id,label])=>{
@@ -168,8 +171,10 @@ function computeExternalRowMetrics127(r,mode=externalSource108,allBands=external
    if(sVal===null&&rVal===null)return [];
    return [[label,(sVal||0)+(rVal||0)]];
   });
+ }else if(showSp){
+  dist=LOCAL_SAMPLE_GRADES.flatMap(([id,label])=>Number.isFinite(supCum[id])?[[label,supCum[id]]]:[]);
  }else if(sup){
-  dist=LOCAL_SAMPLE_GRADES.slice(0,-1).flatMap(([id,label])=>Number.isFinite(supCum[id])?[[label,supCum[id]]]:[]);
+  dist=EXTERNAL_MERGED_GRADES127.flatMap(([id,label])=>Number.isFinite(supCum[id])?[[label,supCum[id]]]:[]);
  }else if(rec?.counts){
   dist=EXTERNAL_MERGED_GRADES127.flatMap(([id,label])=>Number.isFinite(rec.counts[id])?[[label,rec.counts[id]]]:[]);
  }
@@ -186,15 +191,28 @@ function computeExternalRowMetrics127(r,mode=externalSource108,allBands=external
  else if(supFc!==null)fc=supFc;
  else if(recFc!==null)fc=recFc;
  const counts={aj,fc};
- for(const [id] of EXTERNAL_MERGED_GRADES127){
+ for(const [id] of LOCAL_SAMPLE_GRADES){
   const sVal=Number.isFinite(supCum[id])?supCum[id]:null;
   const rVal=Number.isFinite(rec?.counts?.[id])?rec.counts[id]:null;
-  if(additiveBoth)counts[id]=(sVal!==null||rVal!==null)?((sVal||0)+(rVal||0)):null;
-  else if(sVal!==null)counts[id]=sVal;
-  else if(rVal!==null)counts[id]=rVal;
-  else counts[id]=null;
+  if(id==='sp'){
+   counts[id]=showSp?sVal:null;
+  }else if(additiveBoth){
+   counts[id]=(sVal!==null||rVal!==null)?((sVal||0)+(rVal||0)):null;
+  }else if(sVal!==null){
+   counts[id]=sVal;
+  }else if(rVal!==null){
+   counts[id]=rVal;
+  }else{
+   counts[id]=null;
+  }
  }
- return {players,avg,avgTip,dist,aj,fc,counts,hasSup,hasRec,additiveBoth};
+ const cSssp=counts.sssp||0;
+ const cSss=Math.max(0,(counts.sss||0)-cSssp);
+ const cSsp=Math.max(0,(counts.ssp||0)-(counts.sss||0));
+ const cSs=Math.max(0,(counts.ss||0)-(counts.ssp||0));
+ const rankSegments=[[cSssp,'#c496d5'],[cSss,'#e0ce9b'],[cSsp,'#d6ae57'],[cSs,'#a9c6da']];
+ const sourceLabel=additiveBoth?'ChuniSupport + chunirec':(hasSup?'ChuniSupport':(hasRec?'chunirec':'外部统计'));
+ return {players,avg,median,avgTip,dist,aj,fc,counts,hasSup,hasRec,additiveBoth,showSp,rankSegments,sourceLabel};
 }
 function joinedExternalRows(index){
  const rec=externalRecData108,sup=externalSupData108,band=externalBand108,mode=externalSource108,allBands=band==='all';
@@ -344,13 +362,29 @@ function renderExternalTable108(){
  const arrow=key=>externalSort108===key?(externalSortDir108===1?' ▲':' ▼'):'';
  const rowMarkup=r=>{
   const sup=r.sup;
-  const {players,avg,avgTip,dist,aj}=metricsOf(r);
+  const {players,avg,median,avgTip,dist,aj,fc,showSp,rankSegments,sourceLabel}=metricsOf(r);
   const chartTitle=Number.isInteger(r.id)&&view.snapshot.index.byId.has(r.id+':'+r.difficulty)
    ?`<button type="button" class="external-chart-detail" data-view-chart="${r.id}:${r.difficulty}">${esc(r.title)}</button>`
    :`<span title="本站曲库暂无此谱面">${esc(r.title)}</span>`;
-  return `<tr data-external-chart="${esc(r.key)}" data-diff="${r.difficulty}"><td class="sample-song">${chartTitle}</td><td class="sample-chart"><span class="stat-diff stat-diff-${r.difficulty}"><span class="sample-diff-full">${DIFF[r.difficulty]}</span><span class="sample-diff-short" aria-hidden="true">${['BAS','ADV','EXP','MAS','ULT'][r.difficulty]}</span> ${esc(r.level||'')}</span>${sup&&Number.isFinite(sup.constant)?`<small class="external-chart-constant109" title="${sup.constantSource==='deepchuni'?'DeepChuni':'ChuniSupport'} 定数">${sup.constant.toFixed(1)}</small>`:''}</td><td class="sample-value"><span class="community-cell-label">玩家数</span><b class="community-value">${players!=null?Number(players).toLocaleString()+(!sup&&!allBands?' <small class="muted">全段</small>':''):'—'}</b></td><td class="sample-value sample-avg126"${avgTip?` title="${esc(avgTip)}"`:''}><span class="community-cell-label">平均分</span><b class="community-value${avg!=null?' is-has-avg126':''}">${avg!=null?Math.round(avg).toLocaleString():'—'}</b></td><td class="sample-distribution">${!sup&&!allBands?'<small class="muted">全段</small>':''}<div class="sample-rank-grid sample-cumulative-grades">${dist.length?dist.map(([label,n])=>sampleGradeMarkup(label,n,players)).join(''):'<span class="muted">—</span>'}</div></td><td class="sample-lamp-desktop">${aj!=null?Number(aj).toLocaleString():'—'}</td></tr>`;
+  const ajRate=sampleGradeRate(aj,players),fcRate=sampleGradeRate(fc,players);
+  const gridMode=showSp?'9':'8';
+  const kpiThirdLabel=median!=null?'中位数':'数据来源';
+  const kpiThirdVal=median!=null?Math.round(median).toLocaleString():sourceLabel;
+  const constVal=sup&&Number.isFinite(sup.constant)?sup.constant:(Number.isFinite(r.constant)?r.constant:null);
+  const footNote=(!sup&&!allBands)?`${sourceLabel} · 全段参考`:`${sourceLabel}${externalBand108==='all'?' · 全分段':' · '+externalBand108+' 分段'}`;
+  return `<tr data-external-chart="${esc(r.key)}" data-diff="${r.difficulty}">
+   <td class="sample-song">${chartTitle}</td>
+   <td class="sample-chart"><span class="stat-diff stat-diff-${r.difficulty}"><span class="sample-diff-full">${DIFF[r.difficulty]}</span><span class="sample-diff-short" aria-hidden="true">${['BAS','ADV','EXP','MAS','ULT'][r.difficulty]}</span> ${esc(r.level||'')}</span>${constVal!=null?`<small class="external-chart-constant109" title="${sup?.constantSource==='deepchuni'?'DeepChuni':'ChuniSupport'} 定数">${constVal.toFixed(1)}</small>`:''}</td>
+   <td class="sample-value" data-stat="played"><span class="community-cell-label">玩家数</span><b class="community-value">${players!=null?Number(players).toLocaleString()+(!sup&&!allBands?' <small class="muted">全段</small>':''):'—'}</b></td>
+   <td class="sample-value sample-avg126" data-stat="average"${avgTip?` title="${esc(avgTip)}"`:''}><span class="community-cell-label">平均分</span><b class="community-value${avg!=null?' is-has-avg126':''}">${avg!=null?Math.round(avg).toLocaleString():'—'}</b></td>
+   <td class="sample-value sample-third-kpi239" data-stat="median"><span class="community-cell-label">${kpiThirdLabel}</span><span class="community-value">${esc(kpiThirdVal)}</span></td>
+   <td class="sample-distribution">${!sup&&!allBands?'<small class="muted">全段</small>':''}<div class="sample-rank-grid sample-cumulative-grades" data-grid-mode="${gridMode}" aria-label="累计评级与点灯达成率">${dist.length?dist.map(([label,n])=>sampleGradeMarkup(label,n,players)).join(''):'<span class="muted">—</span>'}${sampleGradeMarkup('AJ以上',aj,players,'community-mobile-extra','aj')}${sampleGradeMarkup('FC以上',fc,players,'community-mobile-extra','fc')}</div><div class="sample-ranks" aria-label="分档评级分布">${rankSegments.map(([n,c])=>`<i style="width:${players>0?Math.min(100,n/players*100):0}%;background:${c}"></i>`).join('')}</div></td>
+   <td class="sample-range"><span class="community-cell-label">数据口径</span><span class="community-value">${esc(footNote)}</span></td>
+   <td class="sample-lamp-desktop"><b>${aj!=null?Number(aj).toLocaleString():'—'}</b><small>${ajRate===null?'—':fixed(ajRate)+'%'}</small></td>
+   <td class="sample-lamp-desktop"><b>${fc!=null?Number(fc).toLocaleString():'—'}</b><small>${fcRate===null?'—':fixed(fcRate)+'%'}</small></td>
+  </tr>`;
  };
- wrap.innerHTML=`<div class="table-scroll community-stat-scroll"><table class="record-table community-responsive-table community-local-table" aria-label="外部数据谱面统计"><thead><tr><th><button class="stat-col-btn" data-external-sort="title">曲目${arrow('title')}</button></th><th><button class="stat-col-btn" data-external-sort="level">难度等级${arrow('level')}</button></th><th><button class="stat-col-btn" data-external-sort="players">玩家数${arrow('players')}</button></th><th><button class="stat-col-btn" data-external-sort="avg">平均分${arrow('avg')}</button></th><th><span>评级分布</span><div class="sample-grade-sorts">${EXTERNAL_RATE_SORTS154.map(([id,label])=>`<button type="button" class="stat-col-btn" data-external-sort="${id}" aria-label="按 ${label} 排序">${label.split(' ')[0]}${arrow(id)}</button>`).join('')}</div></th><th><button class="stat-col-btn" data-external-sort="aj">AJ以上${arrow('aj')}</button></th></tr></thead><tbody>${pageItems.map(rowMarkup).join('')||'<tr><td class="community-empty" colspan="6">没有符合筛选条件的谱面</td></tr>'}</tbody></table></div>${externalPageSize108!=='all'&&pages>1?`<div class="local-sample-pagination"><button id="externalPrev108" class="btn small" ${externalPage108===1?'disabled':''}>上一页</button><span>第 ${externalPage108} / ${pages} 页 · 共 ${filtered.length.toLocaleString()} 首</span><button id="externalNext108" class="btn small" ${externalPage108===pages?'disabled':''}>下一页</button></div>`:''}`;
+ wrap.innerHTML=`<div class="table-scroll community-stat-scroll"><table class="record-table community-responsive-table community-local-table" aria-label="外部数据谱面统计"><thead><tr><th><button class="stat-col-btn" data-external-sort="title">曲目${arrow('title')}</button></th><th><button class="stat-col-btn" data-external-sort="level">难度等级${arrow('level')}</button></th><th><button class="stat-col-btn" data-external-sort="players">玩家数${arrow('players')}</button></th><th><button class="stat-col-btn" data-external-sort="avg">平均分${arrow('avg')}</button></th><th class="sample-third-kpi239"><span>中位数</span></th><th><span>评级分布</span><div class="sample-grade-sorts">${EXTERNAL_RATE_SORTS154.map(([id,label])=>`<button type="button" class="stat-col-btn" data-external-sort="${id}" aria-label="按 ${label} 排序">${label.split(' ')[0]}${arrow(id)}</button>`).join('')}</div></th><th class="sample-range-th239"><span>口径</span></th><th><button class="stat-col-btn" data-external-sort="aj">AJ以上${arrow('aj')}</button></th><th><button class="stat-col-btn" data-external-sort="fc">FC以上${arrow('fc')}</button></th></tr></thead><tbody>${pageItems.map(rowMarkup).join('')||'<tr><td class="community-empty" colspan="9">没有符合筛选条件的谱面</td></tr>'}</tbody></table></div>${externalPageSize108!=='all'&&pages>1?`<div class="local-sample-pagination"><button id="externalPrev108" class="btn small" ${externalPage108===1?'disabled':''}>上一页</button><span>第 ${externalPage108} / ${pages} 页 · 共 ${filtered.length.toLocaleString()} 首</span><button id="externalNext108" class="btn small" ${externalPage108===pages?'disabled':''}>下一页</button></div>`:''}`;
  wrap.externalView=view;wrap.externalPage=externalPage108;wrap.externalSize=externalPageSize108;
  wrap.onclick=event=>{
   const button=event.target.closest('[data-view-chart]');

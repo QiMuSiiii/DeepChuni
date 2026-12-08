@@ -1,10 +1,10 @@
 {
-  "version": "v238",
+  "version": "v239",
   "date": "2026-12-08",
-  "baseline": "v237",
-  "appRevision": "2c0cd84a542f2292",
-  "cssRevision": "bbbbfab363568f9c",
-  "themeBootRevision": "2be3a493a3d6256a",
+  "baseline": "v238",
+  "appRevision": "e32f23f6f805c459",
+  "cssRevision": "3698c938fc6efef4",
+  "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
     "luminous": "068dfc0ed07149a0",
     "sun": "1cbd7718b3576f25",
@@ -14,7 +14,7 @@
     "star": "487491f7b3b43c6a",
     "air": "9acdfb8802bf372f",
     "origin": "a4dbce636af579fa",
-    "clean": "626e2befe53b0822",
+    "clean": "b8e8b4fb9e78a473",
     "arcade": "7decc41b92edfb65",
     "mp": "2529c434615b02bb",
     "encyclopedia": "f4921d53657497c2",
@@ -55,5 +55,5 @@
     "maps": "c704b4aa95eba941",
     "jacket-index": "03a7f86f9d94a799"
   },
-  "interfaceRevision": "b5304490c49f0bc9"
+  "interfaceRevision": "52c511400666bfe7"
 }

@@ -3859,6 +3859,331 @@ html:root body dialog#notificationsDialog100 .notice-tools111{
   margin:0 0 6px!important;
 }
 
+/* ============================================================================
+   v239-A: Toolbox & Appearance Clean Skin Toggle (Core CSS — ALWAYS loaded!)
+   Fixes unstyled checkbox wrapping on Classic themes (desktop + mobile 320px+)
+   ============================================================================ */
+.toolbox-exp-panel174{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px dashed var(--ds-border-2,rgba(100,116,139,.28));
+  display:block;
+}
+.toolbox-exp-row174{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:12px!important;
+  padding:10px 12px!important;
+  border-radius:10px!important;
+  background:var(--ds-l2-bg,rgba(100,116,139,.07))!important;
+  border:1px solid var(--ds-border-2,rgba(100,116,139,.2))!important;
+  box-sizing:border-box;
+}
+.toolbox-exp-copy174{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:3px!important;
+  min-width:0!important;
+  flex:1 1 auto!important;
+}
+.toolbox-exp-titleline239{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-items:center!important;
+  gap:4px 7px!important;
+  min-width:0!important;
+}
+.toolbox-exp-copy174 label{
+  display:inline!important;
+  width:auto!important;
+  margin:0!important;
+  padding:0!important;
+  cursor:pointer;
+}
+.toolbox-exp-copy174 strong{
+  font-size:13.5px!important;
+  font-weight:800!important;
+  line-height:1.3!important;
+  color:var(--ds-ink,#0f172a)!important;
+}
+.toolbox-exp-tag174{
+  display:inline-flex!important;
+  align-items:center!important;
+  padding:1px 6px!important;
+  border-radius:5px!important;
+  font-size:10.5px!important;
+  font-weight:700!important;
+  line-height:1.45!important;
+  white-space:nowrap!important;
+  color:var(--ds-accent,#228be6)!important;
+  background:var(--ds-accent-soft,rgba(34,139,230,.11))!important;
+  border:1px solid var(--ds-accent-ring,rgba(34,139,230,.24))!important;
+}
+.toolbox-exp-copy174 small{
+  font-size:11.5px!important;
+  line-height:1.4!important;
+  color:var(--ds-ink-muted,#64748b)!important;
+  display:block!important;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]):not([data-ui-style="clean"]) .toolbox-exp-row174{
+  background:rgba(30,41,59,.78)!important;
+  border-color:rgba(148,163,184,.26)!important;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]):not([data-ui-style="clean"]) .toolbox-exp-copy174 strong{
+  color:#f1f5f9!important;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]):not([data-ui-style="clean"]) .toolbox-exp-copy174 small{
+  color:#94a3b8!important;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]):not([data-ui-style="clean"]) .toolbox-exp-tag174{
+  color:#74c0fc!important;
+  background:rgba(34,139,230,.18)!important;
+  border-color:rgba(116,192,252,.34)!important;
+}
+.clean-switch-control174{
+  position:relative!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 auto!important;
+  width:44px!important;
+  height:24px!important;
+  margin:0!important;
+  padding:0!important;
+  cursor:pointer!important;
+}
+.clean-switch-control174.is-fallback input[type="checkbox"]{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  opacity:0!important;
+  margin:0!important;
+  padding:0!important;
+  cursor:pointer!important;
+  z-index:2!important;
+}
+.clean-switch-slider174{
+  display:block!important;
+  width:44px!important;
+  height:24px!important;
+  border-radius:999px!important;
+  background:rgba(100,116,139,.34)!important;
+  border:1px solid rgba(100,116,139,.28)!important;
+  position:relative!important;
+  transition:background-color 140ms ease,border-color 140ms ease;
+  box-sizing:border-box!important;
+}
+.clean-switch-slider174::after{
+  content:""!important;
+  position:absolute!important;
+  top:2px!important;
+  left:2px!important;
+  width:18px!important;
+  height:18px!important;
+  border-radius:50%!important;
+  background:#ffffff!important;
+  box-shadow:0 1px 3px rgba(15,23,42,.24)!important;
+  transition:transform 140ms ease;
+}
+.clean-switch-control174.is-fallback input:checked + .clean-switch-slider174{
+  background:#228be6!important;
+  border-color:#228be6!important;
+}
+.clean-switch-control174.is-fallback input:checked + .clean-switch-slider174::after{
+  transform:translateX(20px)!important;
+}
+.clean-switch-control174.is-fallback input:focus-visible + .clean-switch-slider174{
+  outline:2px solid #228be6!important;
+  outline-offset:2px!important;
+}
+@media (max-width:480px){
+  .toolbox-exp-row174{
+    padding:9px 10px!important;
+    gap:10px!important;
+  }
+  .toolbox-exp-copy174 strong{
+    font-size:13px!important;
+  }
+  .toolbox-exp-copy174 small{
+    font-size:11px!important;
+  }
+}
+
+/* ============================================================================
+   v239-B: Unified In-Site & External Community Stats Cards (3x3 + FC/AJ + S+)
+   ============================================================================ */
+html:root body #communityPage .sample-grade-rate[data-grade="aj"]::after{
+  background:linear-gradient(90deg,#f59e0b,#fde047)!important;
+}
+html:root body #communityPage .sample-grade-rate[data-grade="fc"]::after{
+  background:linear-gradient(90deg,#10b981,#34d399)!important;
+}
+html:root body #communityPage .sample-grade-rate[data-grade="aj"] > span{
+  color:#b45309!important;
+  font-weight:850!important;
+}
+html:root body #communityPage .sample-grade-rate[data-grade="fc"] > span{
+  color:#047857!important;
+  font-weight:850!important;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) #communityPage .sample-grade-rate[data-grade="aj"] > span,
+html[data-ui-style="clean"][data-clean-scheme="dark"] body #communityPage .sample-grade-rate[data-grade="aj"] > span{
+  color:#fbbf24!important;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) #communityPage .sample-grade-rate[data-grade="fc"] > span,
+html[data-ui-style="clean"][data-clean-scheme="dark"] body #communityPage .sample-grade-rate[data-grade="fc"] > span{
+  color:#34d399!important;
+}
+html:root body #communityPage .sample-lamp-desktop{
+  white-space:nowrap;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+html:root body #communityPage .sample-lamp-desktop > b{
+  display:block;
+  font-size:12.5px;
+  font-weight:800;
+  line-height:1.25;
+}
+html:root body #communityPage .sample-lamp-desktop > small{
+  display:block;
+  font-size:10.5px;
+  font-weight:600;
+  opacity:.78;
+}
+@media (min-width:1024px){
+  html:root body #communityPage #externalTableWrap .sample-range-th239,
+  html:root body #communityPage #externalTableWrap td.sample-range{
+    display:none!important;
+  }
+  html:root body #communityPage #externalTableWrap .sample-rank-grid.sample-cumulative-grades[data-grid-mode="9"]{
+    grid-template-columns:repeat(7,minmax(0,1fr))!important;
+    min-width:448px!important;
+  }
+  html:root body #communityPage #externalTableWrap .sample-rank-grid.sample-cumulative-grades[data-grid-mode="8"]{
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    min-width:396px!important;
+  }
+  html:root body #communityPage #communityResult .sample-rank-grid.sample-cumulative-grades{
+    display:grid!important;
+    grid-template-columns:repeat(7,minmax(0,1fr))!important;
+    gap:4px!important;
+    min-width:448px!important;
+  }
+  html:root body #communityPage #communityResult .sample-grade-rate{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-start!important;
+    gap:1px!important;
+    padding:4px 6px 6px!important;
+    font-size:11px!important;
+    line-height:1.25!important;
+  }
+  html:root body #communityPage #communityResult .sample-grade-rate > span{
+    font-size:10px!important;
+    letter-spacing:.02em;
+  }
+  html:root body #communityPage #communityResult .sample-grade-rate > b{
+    font-size:12px!important;
+    line-height:1.2!important;
+  }
+}
+@media (max-width:1023px){
+  /* Identical 3x3 card rhythm for BOTH in-site (#communityResult) & external (#externalTableWrap) */
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades{
+    display:grid!important;
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    gap:5px!important;
+    min-width:0!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades > .sample-rank-item{
+    grid-column:span 2!important;
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:4px!important;
+    padding:5px 7px 7px!important;
+    border-radius:8px!important;
+    min-width:0!important;
+  }
+  /* 8-cell mode (merged / chunirec without S+): Row 1 = MAX/SSS+/SSS, Row 2 = SS+/SS/S, Row 3 = symmetric AJ/FC */
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades[data-grid-mode="8"] > .sample-rank-item[data-grade="aj"],
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades[data-grid-mode="8"] > .sample-rank-item[data-grade="fc"]{
+    grid-column:span 3!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades > .sample-rank-item > span{
+    font-size:11px!important;
+    font-weight:800!important;
+    white-space:nowrap!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades > .sample-rank-item > b{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-end!important;
+    text-align:right!important;
+    font-size:12.5px!important;
+    font-weight:850!important;
+    line-height:1.18!important;
+    font-variant-numeric:tabular-nums!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades > .sample-rank-item > b > small{
+    display:block!important;
+    font-size:10px!important;
+    font-weight:700!important;
+    line-height:1.2!important;
+    opacity:.82!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-item.community-mobile-extra{
+    display:flex!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-ranks{
+    display:flex!important;
+    height:3.5px!important;
+    margin-top:6px!important;
+    border-radius:999px!important;
+    overflow:hidden!important;
+    background:rgba(148,163,184,.22)!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-song :is(b,button,span){
+    display:block!important;
+    font-size:14.5px!important;
+    font-weight:850!important;
+    line-height:1.35!important;
+    text-align:left!important;
+    padding:0!important;
+    border:0!important;
+    background:transparent!important;
+    color:var(--ds-ink,#0f172a)!important;
+    cursor:pointer;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-chart{
+    display:flex!important;
+    align-items:center!important;
+    justify-content:flex-end!important;
+    gap:4px!important;
+    flex-wrap:wrap!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .external-chart-constant109{
+    font-size:11px!important;
+    font-weight:800!important;
+    opacity:.78!important;
+    margin:0!important;
+  }
+  html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-range{
+    grid-column:span 12!important;
+    display:flex!important;
+    align-items:baseline!important;
+    gap:4px 8px!important;
+    flex-wrap:wrap!important;
+    padding-top:2px!important;
+  }
+}
+
 
 
 

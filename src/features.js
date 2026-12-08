@@ -257,21 +257,26 @@ async function init(){
 function downloadCSV(name,records){const text='\ufeff'+records.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@\t\r-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 let localSamplePage=1,localSamplePageSize=50,localSampleDiff='all',localSampleLevel='',localSampleGenre='',localSampleSearch='',localSampleSort='best_count',localSampleSortDir=-1;
 const LOCAL_SAMPLE_GRADES=[['max','MAX'],['sssp','SSS+'],['sss','SSS'],['ssp','SS+'],['ss','SS'],['sp','S+'],['s','S']];
-const LOCAL_SAMPLE_RATE_SORTS=LOCAL_SAMPLE_GRADES.slice(0,5).map(([id,label])=>['rate_'+id,id==='max'?'MAX 率':label+' 达成率']);
+const LOCAL_SAMPLE_RATE_SORTS=[...LOCAL_SAMPLE_GRADES.slice(0,5).map(([id,label])=>['rate_'+id,id==='max'?'MAX 率':label+' 达成率']),['rate_aj','AJ 达成率'],['rate_fc','FC 达成率']];
 function localSampleGradeTotals(sample){
  const sssp=Number(sample.sssp)||0;
  const sss=sssp+(Number(sample.sss)||0);
  const ssp=sss+(Number(sample.ssp)||0);
  const ss=ssp+(Number(sample.ss)||0);
  const sp=ss+(Number(sample.sp)||0);
- return {max:Number(sample.max_score)||0,sssp,sss,ssp,ss,sp,s:sp+(Number(sample.s)||0)};
+ const aj=(Number(sample.aj_only)||0)+(Number(sample.ajc)||0);
+ const fc=aj+(Number(sample.fc_only)||0);
+ return {max:Number(sample.max_score)||0,sssp,sss,ssp,ss,sp,s:sp+(Number(sample.s)||0),aj,fc};
 }
 function sampleGradeRate(count,played){return played>0&&Number.isFinite(count)?count/played*100:null;}
-function sampleGradeMarkup(label,count,played){
- const rate=sampleGradeRate(count,played);
+function sampleGradeMarkup(label,count,played,extraClass='',slugOverride=''){
+ const valid=count!=null&&Number.isFinite(Number(count));
+ const num=valid?Number(count):null;
+ const rate=valid?sampleGradeRate(num,played):null;
  const pct=rate===null?0:Math.max(0,Math.min(100,rate));
- const slug=String(label||'').toLowerCase().replace(/\+/g,'p');
- return `<span class="sample-rank-item sample-grade-rate" data-grade="${esc(slug)}" style="--grade-pct:${pct.toFixed(1)}%"><span>${label}</span><b>${count.toLocaleString()}<small>${rate===null?'—':fixed(rate)+'%'}</small></b></span>`;
+ const slug=slugOverride||String(label||'').toLowerCase().replace(/\+/g,'p');
+ const cls='sample-rank-item sample-grade-rate'+(extraClass?' '+extraClass:'');
+ return `<span class="${cls}" data-grade="${esc(slug)}" style="--grade-pct:${pct.toFixed(1)}%"><span>${label}</span><b>${valid?num.toLocaleString():'—'}<small>${rate===null?'—':fixed(rate)+'%'}</small></b></span>`;
 }
 function updateCommunitySourceStatus(){
   const box=$('#communityDataSourceNote'),hint=$('#communityFoldHint'),leaveBtn=$('#leaveCommunity'),restoreBtn=$('#restoreCommunity');
@@ -482,16 +487,18 @@ function showCommunity(){
  const sortArrow=key=>localSampleSort===key?(localSampleSortDir===1?' ▲':' ▼'):'';
  const rowMarkup=r=>{
   const s=r.sample;
+  const ajCnt=s.aj_only+s.ajc,fcCnt=s.fc_only+s.aj_only+s.ajc;
+  const ajRate=sampleGradeRate(ajCnt,s.played),fcRate=sampleGradeRate(fcCnt,s.played);
   return `<tr data-sample-chart="${key(r)}" data-diff="${r.level_index}">
    <td class="sample-song"><b>${esc(r.title)}</b></td>
-   <td class="sample-chart"><span class="stat-diff stat-diff-${r.level_index}" aria-label="${DIFF[r.level_index]} ${esc(r.level)}"><span class="sample-diff-full">${DIFF[r.level_index]}</span><span class="sample-diff-short" aria-hidden="true">${['BAS','ADV','EXP','MAS','ULT'][r.level_index]}</span> ${esc(r.level)}</span></td>
+   <td class="sample-chart"><span class="stat-diff stat-diff-${r.level_index}" aria-label="${DIFF[r.level_index]} ${esc(r.level)}"><span class="sample-diff-full">${DIFF[r.level_index]}</span><span class="sample-diff-short" aria-hidden="true">${['BAS','ADV','EXP','MAS','ULT'][r.level_index]}</span> ${esc(r.level)}</span>${Number.isFinite(r.constant)?`<small class="external-chart-constant109">${r.constant.toFixed(1)}</small>`:''}</td>
    <td class="sample-value" data-stat="played"><span class="community-cell-label">已游玩样本</span><span class="community-value">${s.played}/${d.sampleCount}</span></td>
-   <td class="sample-value" data-stat="average"><span class="community-cell-label">平均分</span><b class="community-value">${Math.round(s.average).toLocaleString()}</b></td>
+   <td class="sample-value sample-avg126" data-stat="average"><span class="community-cell-label">平均分</span><b class="community-value is-has-avg126">${Math.round(s.average).toLocaleString()}</b></td>
    <td class="sample-value" data-stat="best_count"><span class="community-cell-label">B50采用率</span><span class="community-value">${fixed(s.best_count/d.sampleCount*100)}%</span></td>
-   <td class="sample-distribution"><div class="sample-rank-grid sample-cumulative-grades" aria-label="累计评级达成率">${LOCAL_SAMPLE_GRADES.map(([id,label])=>sampleGradeMarkup(label,r.gradeTotals[id],s.played)).join('')}${[['AJ以上',s.aj_only+s.ajc],['FC以上',s.fc_only+s.aj_only+s.ajc]].map(([label,n])=>`<span class="sample-rank-item community-mobile-extra"><span>${label}</span> <b>${n}</b></span>`).join('')}</div><div class="sample-ranks" aria-label="分档评级分布">${[[s.sssp,"#c496d5"],[s.sss,"#e0ce9b"],[s.ssp,"#d6ae57"],[s.ss,"#a9c6da"]].map(([n,c])=>`<i style="width:${s.played?n/s.played*100:0}%;background:${c}"></i>`).join('')}</div></td>
+   <td class="sample-distribution"><div class="sample-rank-grid sample-cumulative-grades" data-grid-mode="9" aria-label="累计评级与点灯达成率">${LOCAL_SAMPLE_GRADES.map(([id,label])=>sampleGradeMarkup(label,r.gradeTotals[id],s.played)).join('')}${sampleGradeMarkup('AJ以上',ajCnt,s.played,'community-mobile-extra','aj')}${sampleGradeMarkup('FC以上',fcCnt,s.played,'community-mobile-extra','fc')}</div><div class="sample-ranks" aria-label="分档评级分布">${[[s.sssp,"#c496d5"],[s.sss,"#e0ce9b"],[s.ssp,"#d6ae57"],[s.ss,"#a9c6da"]].map(([n,c])=>`<i style="width:${s.played?n/s.played*100:0}%;background:${c}"></i>`).join('')}</div></td>
    <td class="sample-range"><span class="community-cell-label">最低～最高</span><span class="community-value">${s.low.toLocaleString()} ～ ${s.high.toLocaleString()}</span></td>
-   <td class="sample-lamp-desktop">${s.aj_only+s.ajc}</td>
-   <td class="sample-lamp-desktop">${s.fc_only+s.aj_only+s.ajc}</td>
+   <td class="sample-lamp-desktop"><b>${ajCnt.toLocaleString()}</b><small>${ajRate===null?'—':fixed(ajRate)+'%'}</small></td>
+   <td class="sample-lamp-desktop"><b>${fcCnt.toLocaleString()}</b><small>${fcRate===null?'—':fixed(fcRate)+'%'}</small></td>
   </tr>`;
  };
  root.innerHTML=`<div class="community-mobile-sort"><label>排序<select id="localSampleSort86">${[['best_count','B50采用率'],['average','平均分'],['played','已游玩样本'],...LOCAL_SAMPLE_RATE_SORTS,['aj','AJ以上'],['fc','FC以上'],['high','最高分'],['low','最低分'],['level','难度等级'],['title','曲名']].map(([id,label])=>`<option value="${id}"${localSampleSort===id?' selected':''}>${label}</option>`).join('')}</select></label><button type="button" class="btn small" id="localSampleDirection86" aria-label="切换样本排序方向">${localSampleSortDir===1?'↑ 升序':'↓ 降序'}</button></div>

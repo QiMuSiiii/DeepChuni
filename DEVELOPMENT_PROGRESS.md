@@ -1,3 +1,7 @@
+# 开发进度 v239
+
+2026-12-08。完成「极简清爽皮肤」开关排版修复、落雪（Mantine）风格极简皮肤重绘、站内外统计卡片样式统一（补齐外部数据 FC/AJ 数量与达成率、ChuniSupport S+ 完整 3×3、混合/rec 无 S+ 3 行对称排布及修复 ChuniSupport S 级截断），并落地 `docs/research/OP_POSSESSION_BENCHMARKS_AND_RECOMMENDATION.md` 调研考察报告（生产 Worker `cbe31520-4544-493c-8369-003ba9e5f3fd`，回滚 v238 `c8e7bb74-4c90-492f-9138-97c78cd49069`，三端 SHA-256 `cb067f6e813585ae3b5ff0750d62c5d39d89f20997c07048942b62c120a44ea5`，无 D1 迁移）。通过 `tests/v239-clean-skin-and-stats-cards.mjs`（含 1440px/390px 视觉截图验收）、`tests/v238-ux-compact-growth-annual.mjs`、`tests/v237-topbar-direct-card.mjs`、`tests/v227-perf-community-stories.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs`、`tests/v221-fitted-refresh.mjs`、`scripts/verify-release.mjs` 与 `scripts/dx-doctor.mjs --dry-compose` 全绿。详见 `docs/validation/v239/online-check.json`。
+
 # 开发进度 v238
 
 2026-12-08。完成首屏骨架屏防闪烁、编辑资料/角色库/待打清单/通知中心/成长记录/管理员卡全面紧凑无卡顿重构、解除数据源保留历史同步记录、年报补全多源同步与每日/无尽小游戏记录、默认筛选重置与工具箱「自定义分表」改造，并修复 Windows/Ubuntu 构建哈希偏差及 GitHub Actions 冒烟重试（生产 Worker `362265ff-9610-4686-8c28-597953f3ee58`，回滚 v237 `57f083f4-dc45-4b2b-9e93-840d5c6fcef7`，三端 SHA-256 `1b54f20f738d045be296deb5bab32add206b055e71868ebf154484e4aaaca748`，无 D1 迁移）。通过 `tests/v238-ux-compact-growth-annual.mjs`、`tests/v237-topbar-direct-card.mjs`、`tests/v236-custom-card-export.mjs`、`tests/v235-platinum-board.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs`、`tests/v221-fitted-refresh.mjs`、`scripts/verify-release.mjs` 与 `scripts/dx-doctor.mjs --dry-compose` 全绿。详见 `docs/validation/v238/online-check.json`。

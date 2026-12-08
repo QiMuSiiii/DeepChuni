@@ -91,7 +91,7 @@
   if(document.body)document.body.dataset.artTheme=cleanBaseTheme;
   document.getElementById('artThemeCss198')?.remove();
   const metaTheme=document.querySelector('meta[name="theme-color"]');
-  if(metaTheme)metaTheme.content=resolved==='dark'?'#0b1120':'#f8fafc';
+  if(metaTheme)metaTheme.content=resolved==='dark'?'#1a1b1e':'#ffffff';
   syncAllControls();
  }
 
@@ -164,7 +164,7 @@
   if(!active)return;
   bar.innerHTML=
    `<div class="skin-scheme-seg200" role="group" aria-label="极简皮肤色彩方案">${schemeButtonsHtml()}</div>`+
-   `<button type="button" class="btn small skin-exit-btn200" id="skinExitClean200">切回街机主题</button>`;
+   `<button type="button" class="btn small skin-exit-btn200" id="skinExitClean200" title="切回街机 11 主题">街机主题</button>`;
   wireSchemeButtons(bar);
   const exitBtn=bar.querySelector('#skinExitClean200');
   if(exitBtn)exitBtn.onclick=()=>applyStyle('classic',{persist:true,announce:true});
@@ -177,10 +177,10 @@
   const sysText=systemSchemeLabel();
   host.innerHTML=
    `<div class="skin-block200">`+
-    `<div class="skin-block-head200"><strong>界面皮肤</strong><span>即时切换风格，保留全部功能与数据</span></div>`+
+    `<div class="skin-block-head200"><strong>界面皮肤</strong><span>随时切换风格，功能与数据一致</span></div>`+
     `<div class="skin-mode-grid200" role="group" aria-label="界面皮肤切换">`+
-     `<button type="button" class="skin-mode-card200${!active?' is-active':''}" data-skin-style="classic" aria-pressed="${!active}"><b>街机 11 主题</b><small>历代 CHUNITHM 官方美术与动态场景</small></button>`+
-     `<button type="button" class="skin-mode-card200${active?' is-active':''}" data-skin-style="clean" aria-pressed="${active}"><b>极简清爽皮肤</b><small>零动效扁平高对比，专注数据阅读</small></button>`+
+     `<button type="button" class="skin-mode-card200${!active?' is-active':''}" data-skin-style="classic" aria-pressed="${!active}"><b>街机 11 主题</b><small>历代 CHUNITHM 官方美术与场景</small></button>`+
+     `<button type="button" class="skin-mode-card200${active?' is-active':''}" data-skin-style="clean" aria-pressed="${active}"><b>极简清爽皮肤</b><small>落雪同款扁平轻量，专注查分效率</small></button>`+
     `</div>`+
     `<div class="skin-scheme-row200"${active?'':' hidden'}>`+
      `<span class="skin-scheme-label200">色彩方案 <small>（系统：${sysText}）</small></span>`+
@@ -209,17 +209,15 @@
   const panel=document.createElement('section');
   panel.className='toolbox-exp-panel174';
   panel.setAttribute('aria-label','界面皮肤');
-  const useNative=supportsNativeSwitch();
   panel.innerHTML=
-   `<div class="toolbox-exp-head174"><span class="toolbox-exp-tag174">界面风格</span><span class="toolbox-exp-note174">随时切换，数据与功能 100% 一致</span></div>`+
    `<div class="toolbox-exp-row174">`+
     `<div class="toolbox-exp-copy174">`+
-     `<label for="cleanUiSwitch174"><strong>极简清爽皮肤（浅色 / 深色 / 自动）</strong></label>`+
-     `<small>零动效扁平高对比皮肤，随时可在此或「外观设置」切回街机 11 主题。</small>`+
+     `<div class="toolbox-exp-titleline239"><label for="cleanUiSwitch174"><strong>极简清爽皮肤</strong></label><span class="toolbox-exp-tag174">浅色 / 深色 / 自动</span></div>`+
+     `<small>落雪风格扁平轻量界面，随时可在此或「外观设置」切回街机 11 主题。</small>`+
     `</div>`+
-    `<label class="clean-switch-control174 ${useNative?'is-native':'is-fallback'}" aria-label="切换极简清爽皮肤">`+
-     `<input type="checkbox" id="cleanUiSwitch174" ${useNative?'switch':''} ${active?'checked':''}>`+
-     (useNative?'':'<span class="clean-switch-slider174" aria-hidden="true"></span>')+
+    `<label class="clean-switch-control174 is-fallback" aria-label="切换极简清爽皮肤">`+
+     `<input type="checkbox" id="cleanUiSwitch174" ${active?'checked':''}>`+
+     `<span class="clean-switch-slider174" aria-hidden="true"></span>`+
     `</label>`+
    `</div>`;
   body.append(panel);

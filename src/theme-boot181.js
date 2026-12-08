@@ -51,7 +51,7 @@
   else delete root.dataset.copyrightSafe;
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta){
-   meta.content=isClean?(resolvedScheme==='dark'?'#0b1120':'#f8fafc'):(COLORS[effectiveTheme]||'#fbc900');
+   meta.content=isClean?(resolvedScheme==='dark'?'#1a1b1e':'#ffffff'):(COLORS[effectiveTheme]||'#fbc900');
   }
   const csMeta=document.querySelector('meta[name="color-scheme"]');
   if(csMeta){
