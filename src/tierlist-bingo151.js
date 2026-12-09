@@ -1990,6 +1990,10 @@ function renderBingoTab151(host){
   }
  }
  host.querySelector('#bgApplyGen257')?.addEventListener('click',()=>{
+  if(window.innerWidth<960&&bingoUi257.filtersOpen){
+   bingoUi257.filtersOpen=false;
+   saveBingoUi257();
+  }
   regen(st.preset||'smart',n,{ignorePreserve:false});
   if(typeof toast==='function')toast('已按当前筛选条件生成新棋盘！');
  });

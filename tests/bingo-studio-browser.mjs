@@ -152,38 +152,78 @@ try {
   const slotCount = await page.locator('.bg257-slot-item').count();
   assert.equal(slotCount, 1, 'Saving current board should create 1 local slot');
 
-  // 7. Test Responsive Viewports (1280x720, 768x1024, 390x844, 320x640) & Dark/Clean Themes
+  // 7. Test Responsive Viewports & Strict Collision/Overlap Audits (incl. narrow portrait with filters OPEN + expanded mode!)
   await page.locator('#bgSizeSel151').selectOption('5');
+  await page.locator('#bgPresetSel151').selectOption('op');
+  // Toggle expanded mode ON before shrinking to narrow viewports to verify zero sidebar overflow onto KPI/board
+  await page.locator('#bgExpandBtn257').click();
+  await page.waitForTimeout(80);
   const viewports = [
-    { name: 'laptop-1280x720', width: 1280, height: 720, expectSideBySide: true },
-    { name: 'tablet-768x1024', width: 768, height: 1024, expectSideBySide: false },
-    { name: 'mobile-390x844', width: 390, height: 844, expectSideBySide: false },
-    { name: 'narrow-320x640', width: 320, height: 640, expectSideBySide: false },
+    { name: 'desktop-1440x900', width: 1440, height: 900, expectSideBySide: true, openFilters: false },
+    { name: 'short-laptop-1280x620', width: 1280, height: 620, expectSideBySide: true, openFilters: false },
+    { name: 'mobile-landscape-844x390', width: 844, height: 390, expectSideBySide: false, openFilters: true },
+    { name: 'tablet-768x1024', width: 768, height: 1024, expectSideBySide: false, openFilters: true },
+    { name: 'narrow-split-550x900', width: 550, height: 900, expectSideBySide: false, openFilters: true },
+    { name: 'mobile-390x844', width: 390, height: 844, expectSideBySide: false, openFilters: true },
+    { name: 'mini-320x568', width: 320, height: 568, expectSideBySide: false, openFilters: false },
   ];
   for (const vp of viewports) {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.waitForTimeout(100);
+    // Open or close filter drawer on <960px as configured
+    if (!vp.expectSideBySide) {
+      const isOpen = await page.locator('#bgFiltersPanel257').evaluate((el) => el.classList.contains('is-open'));
+      if (isOpen !== vp.openFilters) {
+        await page.locator('#bgToggleFilters257').click();
+        await page.waitForTimeout(80);
+      }
+    }
     const vpRes = await page.evaluate(() => {
       const dlg = document.getElementById('arcadeHubDialog151');
       const sidebar = dlg.querySelector('.bg257-sidebar');
       const stage = dlg.querySelector('.bg257-stage');
+      const kpi = dlg.querySelector('.bg151-kpi-bar');
       const grid = dlg.querySelector('#bgGrid151');
+      const pills = dlg.querySelector('.bg257-preset-pills');
+      const toggle = dlg.querySelector('label.bg257-toggle');
       const sR = sidebar.getBoundingClientRect();
       const stR = stage.getBoundingClientRect();
+      const kR = kpi.getBoundingClientRect();
       const gR = grid.getBoundingClientRect();
+      const pR = pills.getBoundingClientRect();
+      const cells = [...dlg.querySelectorAll('.bg151-cell')];
+      let maxCellOverlap = 0;
+      for (const cell of cells) {
+        const tR = cell.querySelector('.bg151-tag')?.getBoundingClientRect();
+        const bR = cell.querySelector('.bg151-cell-body')?.getBoundingClientRect();
+        if (tR && bR && tR.bottom > bR.top) {
+          maxCellOverlap = Math.max(maxCellOverlap, tR.bottom - bR.top);
+        }
+      }
+      // Check actual content bottom of sidebar vs kpi top (catches overflow:visible overlap!)
+      const lastSidebarChild = [...sidebar.querySelectorAll('.bg257-filters-panel.is-open .bg257-filter-actions, .bg257-preset-pills')].pop();
+      const lastChildBottom = lastSidebarChild ? lastSidebarChild.getBoundingClientRect().bottom : sR.bottom;
       return {
         dlgOverflow: dlg.scrollWidth > dlg.clientWidth + 2,
         docOverflow: document.documentElement.scrollWidth > window.innerWidth + 2,
         sideBySide: stR.left > sR.right - 2,
+        sidebarOverlapsKpi: !(stR.left > sR.right - 2) && (sR.bottom > kR.top + 2 || lastChildBottom > kR.top + 2),
+        pillsHeight: Math.round(pR.height),
+        toggleFontPx: toggle ? parseFloat(getComputedStyle(toggle).fontSize) : 11.5,
         gridRightOk: gR.right <= dlg.getBoundingClientRect().right + 2,
-        cellCount: dlg.querySelectorAll('.bg151-cell').length,
+        cellCount: cells.length,
+        maxCellOverlap: Math.round(maxCellOverlap),
       };
     });
     assert.equal(vpRes.dlgOverflow, false, `${vp.name}: dialog must have zero horizontal overflow`);
     assert.equal(vpRes.docOverflow, false, `${vp.name}: document must have zero horizontal overflow`);
     assert.equal(vpRes.sideBySide, vp.expectSideBySide, `${vp.name}: layout columns check`);
+    assert.equal(vpRes.sidebarOverlapsKpi, false, `${vp.name}: sidebar/filters must NEVER overlap KPI/board`);
+    assert.ok(vpRes.pillsHeight >= 24, `${vp.name}: preset pills must not be crushed vertically (got ${vpRes.pillsHeight}px)`);
+    assert.ok(vpRes.toggleFontPx <= 13, `${vp.name}: toggle label font must stay compact <=13px (got ${vpRes.toggleFontPx}px)`);
     assert.equal(vpRes.gridRightOk, true, `${vp.name}: grid must stay inside dialog`);
     assert.equal(vpRes.cellCount, 25, `${vp.name}: 5x5 grid must have 25 cells`);
+    assert.ok(vpRes.maxCellOverlap <= 1, `${vp.name}: cell tag must not overlap cell body text (overlap ${vpRes.maxCellOverlap}px)`);
   }
 
   // 8. Test Clean UI light mode text contrast on dark Bingo cells

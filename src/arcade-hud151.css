@@ -1211,6 +1211,10 @@ html:root body dialog.arcade-hub-dialog151[data-active-tab="bingo"].is-bingo-exp
  overscroll-behavior:contain;
  box-sizing:border-box;
 }
+.bg257-sidebar > *,
+.bg257-filters-panel > *{
+ flex-shrink:0;
+}
 dialog.is-bingo-expanded257 .bg257-sidebar{
  max-height:calc(100dvh - 280px);
 }
@@ -1450,20 +1454,22 @@ dialog.is-bingo-expanded257 .bg257-sidebar{
 .bg257-toggles{
  display:flex;
  flex-wrap:wrap;
- gap:5px 10px;
+ gap:6px 10px;
 }
-.bg257-toggle{
+html:root body dialog.arcade-dialog151 label.bg257-toggle{
  display:inline-flex;
  align-items:center;
  gap:5px;
  font-size:11.5px!important;
+ line-height:1.35!important;
  font-weight:700;
  cursor:pointer;
  color:var(--art-ink,#14213d);
 }
-.bg257-toggle input[type="checkbox"]{
+html:root body dialog.arcade-dialog151 label.bg257-toggle input[type="checkbox"]{
  width:14px!important;
  height:14px!important;
+ flex:0 0 auto;
  accent-color:var(--art-accent,#0284c7);
 }
 .bg257-center-row{
@@ -1596,24 +1602,24 @@ dialog.is-bingo-expanded257 .bg257-sidebar{
  display:grid;
  grid-template-columns:repeat(var(--bg-cols,5),minmax(0,1fr));
  gap:8px;
- width:min(100%,640px,calc(100dvh - 265px));
+ width:min(100%,max(420px,min(640px,calc(100dvh - 265px))));
  margin:0 auto;
 }
 .bg257-stage.has-inspector257 .bg151-grid{
- width:min(100%,520px,calc(100dvh - 395px));
+ width:min(100%,max(400px,min(520px,calc(100dvh - 395px))));
 }
 dialog.is-bingo-expanded257 .bg151-grid{
- width:min(100%,760px,calc(100dvh - 220px));
+ width:min(100%,max(440px,min(760px,calc(100dvh - 220px))));
 }
 dialog.is-bingo-expanded257 .bg257-stage.has-inspector257 .bg151-grid{
- width:min(100%,640px,calc(100dvh - 320px));
+ width:min(100%,max(420px,min(640px,calc(100dvh - 320px))));
 }
 .bg151-grid[style*="--bg-cols:3"]{
- width:min(100%,520px,calc(100dvh - 265px));
+ width:min(100%,max(340px,min(520px,calc(100dvh - 265px))));
  gap:10px;
 }
 .bg151-grid[style*="--bg-cols:4"]{
- width:min(100%,590px,calc(100dvh - 265px));
+ width:min(100%,max(380px,min(590px,calc(100dvh - 265px))));
  gap:9px;
 }
 .bg151-cell{
@@ -1937,7 +1943,7 @@ body[data-art-theme="paradiselost"] .bg257-seg-mini button.is-on{
  color:#052e2b!important;
 }
 body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .bg257-field-head,
-body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .bg257-toggle,
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) dialog.arcade-dialog151 label.bg257-toggle,
 body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .bg257-insp-stats b,
 body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .bg257-score-presets button{
  color:#f1f5f9!important;
@@ -1958,6 +1964,15 @@ html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .bg151-cell small
 html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .bg151-cell .bg151-tag{color:#fde047!important;}
 html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .bg257-diff-pill{color:#ffffff!important;}
 
+/* Short desktop/landscape screens: let dialog body scroll smoothly instead of cramping sidebar */
+@media(min-width:960px) and (max-height:680px){
+ dialog.arcade-hub-dialog151 .bg257-sidebar,
+ dialog.is-bingo-expanded257 .bg257-sidebar{
+  max-height:none!important;
+  overflow:visible!important;
+ }
+}
+
 /* Tablet & Narrow Desktop (< 960px): Single column with collapsible Filter Drawer so Board is immediately visible */
 @media(max-width:959px){
  .bg257-studio{
@@ -1968,9 +1983,10 @@ html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .bg257-diff-pill{
    "dock";
   gap:9px;
  }
- .bg257-sidebar{
-  max-height:none;
-  overflow:visible;
+ dialog.arcade-hub-dialog151 .bg257-sidebar,
+ dialog.is-bingo-expanded257 .bg257-sidebar{
+  max-height:none!important;
+  overflow:visible!important;
   padding:9px;
  }
  .bg257-dock{padding:9px;}
@@ -1992,11 +2008,12 @@ html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .bg257-diff-pill{
   height:32px!important;
   font-size:12px!important;
  }
- .bg151-grid,
+ dialog.arcade-hub-dialog151 .bg151-grid,
+ dialog.is-bingo-expanded257 .bg151-grid,
  .bg257-stage.has-inspector257 .bg151-grid,
  .bg151-grid[style*="--bg-cols:3"],
  .bg151-grid[style*="--bg-cols:4"]{
-  width:min(100%,580px);
+  width:min(100%,580px)!important;
  }
 }
 
@@ -2136,9 +2153,12 @@ body.lowmotion .tl151-tile{
  .bg257-preset-pills{
   flex-wrap:nowrap;
   overflow-x:auto;
+  overflow-y:hidden;
   scrollbar-width:none;
   -webkit-overflow-scrolling:touch;
-  padding-bottom:2px;
+  padding:2px 0;
+  min-height:28px;
+  align-items:center;
  }
  .bg257-preset-pills::-webkit-scrollbar{display:none;}
  .bg257-tools-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
@@ -2146,10 +2166,11 @@ body.lowmotion .tl151-tile{
  .bg257-two-col{grid-template-columns:1fr;}
  .bg151-kpi-bar{padding:7px 9px;font-size:11.5px;}
  .bg257-kpi-nums{gap:8px;}
- .bg151-grid,
+ dialog.arcade-hub-dialog151 .bg151-grid,
+ dialog.is-bingo-expanded257 .bg151-grid,
  .bg257-stage.has-inspector257 .bg151-grid,
  .bg151-grid[style*="--bg-cols:3"],
- .bg151-grid[style*="--bg-cols:4"]{width:100%;gap:4px;}
+ .bg151-grid[style*="--bg-cols:4"]{width:100%!important;gap:4px;}
  .bg151-cell{padding:4px 3.5px 3.5px;border-radius:8px;border-width:1.5px;}
  .bg257-diff-bar{height:3px;}
  .bg151-cell-body b{font-size:9px;line-height:1.15;-webkit-line-clamp:2;}
@@ -2168,6 +2189,14 @@ body.lowmotion .tl151-tile{
  .bg257-insp-actions .btn{flex:1 1 auto;justify-content:center;padding:0 7px!important;font-size:11.5px!important;height:29px!important;}
  .bg151-editor-grid{grid-template-columns:1fr;}
  .arcade-body151{padding:8px 11px 14px;}
+}
+@media(max-width:380px){
+ .bg151-grid.is-size-5 .bg151-cell{padding:3px 2.5px 2.5px;}
+ .bg151-grid.is-size-5 .bg151-tag{font-size:6.8px;padding:0.5px 2.5px;}
+ .bg151-grid.is-size-5 .bg151-cell-body b{font-size:8px;-webkit-line-clamp:1;}
+ .bg151-grid.is-size-5 .bg151-cell-body small{font-size:7px;}
+}
+@media(max-width:640px){
  .gs151-reveal,.cl151-reveal{padding:10px;gap:8px;}
  .gs151-reveal-head202{gap:9px;}
  .gs151-reveal img,.cl151-reveal-jacket{width:56px;height:56px;}
