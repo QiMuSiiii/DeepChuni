@@ -26,9 +26,11 @@ import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 DIGEST_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 HEX64_RE = re.compile(r"^[a-f0-9]{64}$")
+HEX128_RE = re.compile(r"^[a-f0-9]{128}$")
 
 
 def cfg_env(name: str, default: str = "") -> str:
@@ -37,7 +39,7 @@ def cfg_env(name: str, default: str = "") -> str:
 
 CFG = {
     "desired_url": cfg_env("RENDER_DESIRED_MANIFEST_URL"),
-    "signing_keys": [k for k in [cfg_env("RENDER_MANIFEST_SIGNING_KEY"), cfg_env("RENDER_MANIFEST_SIGNING_KEY_NEXT")] if k],
+    "public_keys": [k.lower() for k in [cfg_env("RENDER_MANIFEST_PUBLIC_KEY"), cfg_env("RENDER_MANIFEST_PUBLIC_KEY_NEXT")] if k],
     "allowed_repo": cfg_env("RENDER_ALLOWED_IMAGE_REPO", "ghcr.io/qimusiiii/deepchuni-renderer"),
     "container_name": cfg_env("RENDER_CONTAINER_NAME", "deepchuni-renderer"),
     "docker_network": cfg_env("RENDER_DOCKER_NETWORK", "deepchuni-render-net"),
@@ -76,15 +78,22 @@ def verify_manifest(manifest: dict):
     if manifest.get("imageRef") != expected_ref:
         raise RuntimeError(f"Untrusted imageRef: expected {expected_ref}")
     sig = str(manifest.get("signature") or "").strip().lower()
-    if not HEX64_RE.match(sig):
-        raise RuntimeError("Missing or malformed signature")
+    if not HEX128_RE.match(sig):
+        raise RuntimeError("Missing or malformed Ed25519 signature (expected 128-hex)")
     canonical = canonical_manifest(manifest).encode("utf-8")
-    matched = any(
-        hmac.compare_digest(sig, hmac.new(key.encode("utf-8"), canonical, hashlib.sha256).hexdigest())
-        for key in CFG["signing_keys"]
-    )
+    sig_bytes = bytes.fromhex(sig)
+    matched = False
+    for pub_hex in CFG["public_keys"]:
+        if not HEX64_RE.match(pub_hex):
+            continue
+        try:
+            Ed25519PublicKey.from_public_bytes(bytes.fromhex(pub_hex)).verify(sig_bytes, canonical)
+            matched = True
+            break
+        except Exception:
+            continue
     if not matched:
-        raise RuntimeError("Manifest HMAC verification failed")
+        raise RuntimeError("Manifest Ed25519 signature verification failed")
 
 
 def sign_internal_req(method: str, req_path: str, body: bytes = b"") -> dict:
@@ -237,8 +246,8 @@ def load_desired_manifest() -> dict:
 
 
 def main() -> int:
-    if not CFG["desired_url"] or not CFG["signing_keys"]:
-        raise RuntimeError("RENDER_DESIRED_MANIFEST_URL and RENDER_MANIFEST_SIGNING_KEY are required")
+    if not CFG["desired_url"] or not CFG["public_keys"]:
+        raise RuntimeError("RENDER_DESIRED_MANIFEST_URL and RENDER_MANIFEST_PUBLIC_KEY are required")
     state = read_state()
     desired = load_desired_manifest()
     verify_manifest(desired)

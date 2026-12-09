@@ -59,7 +59,8 @@ jobs:
           FORCE_RENDERER_BUILD: ${{ github.event.inputs.force_renderer_build || 'false' }}
           RENDER_SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
           RENDER_SHARED_SECRET: ${{ secrets.RENDER_SHARED_SECRET }}
-          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+          RENDER_CI_PUBLISH_TOKEN: ${{ secrets.RENDER_CI_PUBLISH_TOKEN }}
+          RENDER_MANIFEST_PRIVATE_KEY: ${{ secrets.RENDER_MANIFEST_PRIVATE_KEY }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.RENDER_CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.RENDER_CF_ACCESS_CLIENT_SECRET }}
         run: node scripts/deploy-renderer-coord.mjs check-needed
@@ -90,14 +91,15 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Publish signed release manifest (desired) via Worker Scheme A
+      - name: Publish Ed25519-signed release manifest (desired) via Worker Scheme A
         if: steps.coord.outputs.need_renderer == 'true'
         id: publish_manifest
         env:
           IMAGE_DIGEST: ${{ steps.docker_build.outputs.digest }}
           IMAGE_REPO: ghcr.io/qimusiiii/deepchuni-renderer
           FORCE_RENDERER_BUILD: ${{ github.event.inputs.force_renderer_build || 'false' }}
-          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+          RENDER_CI_PUBLISH_TOKEN: ${{ secrets.RENDER_CI_PUBLISH_TOKEN }}
+          RENDER_MANIFEST_PRIVATE_KEY: ${{ secrets.RENDER_MANIFEST_PRIVATE_KEY }}
         run: node scripts/deploy-renderer-coord.mjs publish-desired
 
       - name: Wait for HK renderer readiness gate (blocks Worker deploy on failure)
@@ -106,7 +108,7 @@ jobs:
           READY_TIMEOUT_SEC: ${{ steps.publish_manifest.outputs.ready_timeout_sec }}
           RENDER_SERVICE_URL: ${{ secrets.RENDER_SERVICE_URL }}
           RENDER_SHARED_SECRET: ${{ secrets.RENDER_SHARED_SECRET }}
-          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+          RENDER_CI_PUBLISH_TOKEN: ${{ secrets.RENDER_CI_PUBLISH_TOKEN }}
           CF_ACCESS_CLIENT_ID: ${{ secrets.RENDER_CF_ACCESS_CLIENT_ID }}
           CF_ACCESS_CLIENT_SECRET: ${{ secrets.RENDER_CF_ACCESS_CLIENT_SECRET }}
         run: node scripts/deploy-renderer-coord.mjs wait-ready
@@ -204,7 +206,7 @@ jobs:
       - name: Promote desired manifest to stable
         if: success() && steps.coord.outputs.need_renderer == 'true'
         env:
-          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+          RENDER_CI_PUBLISH_TOKEN: ${{ secrets.RENDER_CI_PUBLISH_TOKEN }}
         run: node scripts/deploy-renderer-coord.mjs promote-stable
 
       - name: Rollback Worker & Renderer on smoke failure
@@ -212,7 +214,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          RENDER_MANIFEST_SIGNING_KEY: ${{ secrets.RENDER_MANIFEST_SIGNING_KEY }}
+          RENDER_CI_PUBLISH_TOKEN: ${{ secrets.RENDER_CI_PUBLISH_TOKEN }}
         run: |
           npx --yes wrangler rollback --config deploy/cloudflare/wrangler.prod.jsonc --yes || true
           if [ "${{ steps.coord.outputs.need_renderer }}" = "true" ]; then

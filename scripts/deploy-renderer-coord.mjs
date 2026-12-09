@@ -14,7 +14,8 @@ import { buildReleaseManifest, DEFAULT_ALLOWED_IMAGE_REPO } from './release-mani
 const ORIGIN = String(process.env.DEEPCHUNI_ORIGIN || 'https://deepchuni.xyz').replace(/\/$/, '');
 const RENDER_URL = String(process.env.RENDER_SERVICE_URL || process.env.RENDER_HEALTH_URL || '').replace(/\/$/, '');
 const SHARED_SECRET = String(process.env.RENDER_SHARED_SECRET || '').trim();
-const MANIFEST_KEY = String(process.env.RENDER_MANIFEST_SIGNING_KEY || '').trim();
+const CI_PUBLISH_TOKEN = String(process.env.RENDER_CI_PUBLISH_TOKEN || '').trim();
+const MANIFEST_PRIVATE_KEY = String(process.env.RENDER_MANIFEST_PRIVATE_KEY || '').trim();
 const CF_ID = String(process.env.CF_ACCESS_CLIENT_ID || process.env.RENDER_CF_ACCESS_CLIENT_ID || '').trim();
 const CF_SEC = String(process.env.CF_ACCESS_CLIENT_SECRET || process.env.RENDER_CF_ACCESS_CLIENT_SECRET || '').trim();
 
@@ -56,7 +57,7 @@ async function fetchReadyz() {
 }
 
 async function fetchReleaseSlot(slot) {
-  const secret = MANIFEST_KEY || SHARED_SECRET;
+  const secret = CI_PUBLISH_TOKEN || SHARED_SECRET;
   if (!secret) return null;
   const p = `/api/internal/render-releases/${slot}`;
   const res = await fetch(`${ORIGIN}${p}`, {
@@ -69,12 +70,12 @@ async function fetchReleaseSlot(slot) {
 }
 
 async function putReleaseSlot(slot, manifestObj) {
-  if (!MANIFEST_KEY) throw new Error('Missing RENDER_MANIFEST_SIGNING_KEY');
+  if (!CI_PUBLISH_TOKEN) throw new Error('Missing RENDER_CI_PUBLISH_TOKEN');
   const p = `/api/internal/render-releases/${slot}`;
   const body = JSON.stringify(manifestObj, null, 2) + '\n';
   const res = await fetch(`${ORIGIN}${p}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...signHeaders(MANIFEST_KEY, 'PUT', p, body) },
+    headers: { 'Content-Type': 'application/json', ...signHeaders(CI_PUBLISH_TOKEN, 'PUT', p, body) },
     body,
     signal: AbortSignal.timeout(15_000)
   });
@@ -95,8 +96,8 @@ if (cmd === 'check-needed') {
   setOutput('target_protocol', targetProto);
   setOutput('target_version', buildInfo.version || 'dev');
 
-  if (!RENDER_URL || !MANIFEST_KEY) {
-    console.log('[coord] RENDER_SERVICE_URL or RENDER_MANIFEST_SIGNING_KEY not configured yet; skipping HK renderer rollout.');
+  if (!RENDER_URL || !CI_PUBLISH_TOKEN || !MANIFEST_PRIVATE_KEY) {
+    console.log('[coord] RENDER_SERVICE_URL, RENDER_CI_PUBLISH_TOKEN, or RENDER_MANIFEST_PRIVATE_KEY not configured yet; skipping HK renderer rollout.');
     setOutput('need_renderer', 'false');
     setOutput('renderer_configured', 'false');
     setOutput('bootstrap_worker_first', 'false');
@@ -149,7 +150,7 @@ if (cmd === 'check-needed') {
     assetRevision: '',
     previousManifest,
     baseImageChanged: baseChanged,
-    signingKey: MANIFEST_KEY
+    privateKeyHex: MANIFEST_PRIVATE_KEY
   });
   await fs.mkdir('.work', { recursive: true });
   await fs.writeFile('.work/desired-manifest.json', JSON.stringify(manifest, null, 2) + '\n');

@@ -14,10 +14,11 @@ import { gzipSync } from 'node:zlib';
 import { previewServer } from './preview-server.mjs';
 import { createRenderService } from '../services/render-node/server.mjs';
 import { signRenderRequest } from '../services/render-node/auth.mjs';
-import { buildReleaseManifest } from '../scripts/release-manifest.mjs';
+import { buildReleaseManifest, generateManifestKeyPair } from '../scripts/release-manifest.mjs';
 
 const SHARED_SECRET = 'e2e-phase3-render-shared-secret-01234567';
-const MANIFEST_KEY = 'e2e-phase3-manifest-signing-key-01234567';
+const CI_PUBLISH_TOKEN = 'e2e-phase3-ci-publish-token-0123456789ab';
+const MANIFEST_KP = generateManifestKeyPair();
 const PARTNER_TOKEN = 'dc_bot_e2e_partner_test_token_001';
 const DIAG_TOKEN = 'e2e-diag-token-001';
 const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'dc-worker-e2e-'));
@@ -28,7 +29,8 @@ const dynamicEnv = {
   RENDER_SERVICE_URL: '',
   RENDER_TRAFFIC_ENABLED: '0',
   RENDER_SHARED_SECRET: SHARED_SECRET,
-  RENDER_MANIFEST_SIGNING_KEY: MANIFEST_KEY,
+  RENDER_CI_PUBLISH_TOKEN: CI_PUBLISH_TOKEN,
+  RENDER_MANIFEST_PUBLIC_KEY: MANIFEST_KP.publicKeyHex,
   QQ_BOT_SECRET: 'e2e-qq-bot-secret',
   QQ_BOT_DIAG_TOKEN: DIAG_TOKEN,
   PARTNER_BOTS: JSON.stringify({ napcat_e2e: { token: PARTNER_TOKEN, allowPrivate: true } })
@@ -138,28 +140,37 @@ try {
   assert.equal(syncRes.status.currentRev, hotRev);
   assert.equal(syncRes.status.previousRev, prevRevBeforeSync, 'Previous snapshot must be preserved on Scheme A hot sync');
 
-  // 4. Signed release manifest PUT & GET via Worker (zero R2 keys needed in CI or HK!)
+  // 4. Ed25519-signed release manifest PUT & GET via Worker (least-privilege isolation!)
   const buildInfo = JSON.parse(await fsp.readFile('build-info.json', 'utf8'));
   const signedManifest = buildReleaseManifest({
     buildInfo,
     gitSha: 'dd5dcda1234567890abcdef1234567890abcdef1',
     imageDigest: 'sha256:' + 'c'.repeat(64),
     assetRevision: hotRev,
-    signingKey: MANIFEST_KEY
+    privateKeyHex: MANIFEST_KP.privateKeyHex
   });
   const relBody = JSON.stringify(signedManifest);
   const putPath = '/api/internal/render-releases/desired';
+  // HK host's RENDER_SHARED_SECRET MUST be rejected (401) on PUT — HK has ZERO manifest write privilege!
+  const hkPutAttempt = await fetch(`${preview.url}${putPath}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...signRenderRequest({ secret: SHARED_SECRET, method: 'PUT', path: putPath, body: relBody }) },
+    body: relBody
+  });
+  assert.equal(hkPutAttempt.status, 401, 'HK RENDER_SHARED_SECRET must NOT be authorized to PUT release manifests');
+
+  // CI's RENDER_CI_PUBLISH_TOKEN + Ed25519-signed manifest succeeds
   const putRes = await fetch(`${preview.url}${putPath}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...signRenderRequest({ secret: MANIFEST_KEY, method: 'PUT', path: putPath, body: relBody }) },
+    headers: { 'Content-Type': 'application/json', ...signRenderRequest({ secret: CI_PUBLISH_TOKEN, method: 'PUT', path: putPath, body: relBody }) },
     body: relBody
   });
   assert.equal(putRes.status, 200);
-  // Tampered manifest rejected
+  // Tampered manifest rejected by Worker Ed25519 public key verification
   const badBody = JSON.stringify({ ...signedManifest, renderRevision: '0000000000000000' });
   const badPut = await fetch(`${preview.url}${putPath}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...signRenderRequest({ secret: MANIFEST_KEY, method: 'PUT', path: putPath, body: badBody }) },
+    headers: { 'Content-Type': 'application/json', ...signRenderRequest({ secret: CI_PUBLISH_TOKEN, method: 'PUT', path: putPath, body: badBody }) },
     body: badBody
   });
   assert.equal(badPut.status, 400);

@@ -84,11 +84,11 @@
       "game-chartle"
     ]
   },
-  "bytes": 58290519,
+  "bytes": 58291599,
   "runtimes": {
-    "worker/index.js": "0f032f19c4f561cf96202e89587a8fdfbf06e2c32af50e9d14525540f2203053",
-    "dist/server/index.js": "0f032f19c4f561cf96202e89587a8fdfbf06e2c32af50e9d14525540f2203053",
-    "deploy/standalone/app.mjs": "0f032f19c4f561cf96202e89587a8fdfbf06e2c32af50e9d14525540f2203053"
+    "worker/index.js": "b6f79c18e92aa482d6405cef0a32b73f1db607e2517e647dea3711d9e50aa84c",
+    "dist/server/index.js": "b6f79c18e92aa482d6405cef0a32b73f1db607e2517e647dea3711d9e50aa84c",
+    "deploy/standalone/app.mjs": "b6f79c18e92aa482d6405cef0a32b73f1db607e2517e647dea3711d9e50aa84c"
   },
   "apiBuildMatches": true,
   "scriptRevisionMatches": true,
