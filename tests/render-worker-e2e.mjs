@@ -26,6 +26,7 @@ const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'dc-worker-e2e-'));
 const dynamicEnv = {
   PUBLIC_ORIGIN: '',
   RENDER_SERVICE_URL: '',
+  RENDER_TRAFFIC_ENABLED: '0',
   RENDER_SHARED_SECRET: SHARED_SECRET,
   RENDER_MANIFEST_SIGNING_KEY: MANIFEST_KEY,
   QQ_BOT_SECRET: 'e2e-qq-bot-secret',
@@ -49,20 +50,40 @@ const svc = await createRenderService({
 preview.env.RENDER_SERVICE_URL = svc.url;
 
 try {
-  // 1. /api/qq-bot/diag probe & synthetic render probe via HK Chromium (env.BROWSER is undefined!)
+  // 1. Pre-cutover check (RENDER_TRAFFIC_ENABLED='0'):
+  //    Explicit ?engine=hk diag probe & render MUST work BEFORE live user traffic switches,
+  //    while regular user traffic does NOT prematurely cut over!
   assert.equal(preview.env.BROWSER, undefined, 'env.BROWSER must not exist');
+  const preCutoverDiag = await (await fetch(`${preview.url}/api/qq-bot/diag?engine=hk`, {
+    headers: { 'X-Diag-Token': DIAG_TOKEN }
+  })).json();
+  assert.equal(preCutoverDiag.ok, true);
+  assert.equal(preCutoverDiag.engine, 'hk-chromium');
+  assert.equal(preCutoverDiag.trafficEnabled, false);
+  assert.equal(preCutoverDiag.browserAlive, true);
+
+  const preCutoverRender = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3&engine=hk`, {
+    headers: { 'X-Diag-Token': DIAG_TOKEN }
+  })).json();
+  assert.equal(preCutoverRender.ok, true, `Pre-cutover HK diag render failed: ${JSON.stringify(preCutoverRender)}`);
+  assert.ok(preCutoverRender.bytes > 10_000 && preCutoverRender.width > 1000);
+
+  // Regular traffic before RENDER_TRAFFIC_ENABLED='1' must NOT prematurely hit HK Chromium
+  const preUserRes = await (await fetch(`${preview.url}/api/partner/v1/event`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${PARTNER_TOKEN}` },
+    body: JSON.stringify({ botId: 'napcat_e2e', messageType: 'group', groupId: '999001', userId: '10001', atMe: true, messageId: 'm-pre-cutover', message: 'help 主题:air' })
+  })).json();
+  assert.match((preUserRes.reply || []).find(x => x.type === 'text')?.text || '', /长图生成失败/, 'Regular traffic must not cut over until RENDER_TRAFFIC_ENABLED=1');
+
+  // Now flip official production cutover switch!
+  preview.env.RENDER_TRAFFIC_ENABLED = '1';
   const diagProbe = await (await fetch(`${preview.url}/api/qq-bot/diag`, {
     headers: { 'X-Diag-Token': DIAG_TOKEN }
   })).json();
   assert.equal(diagProbe.ok, true);
   assert.equal(diagProbe.engine, 'hk-chromium');
-  assert.equal(diagProbe.browserAlive, true);
-
-  const diagRender = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3`, {
-    headers: { 'X-Diag-Token': DIAG_TOKEN }
-  })).json();
-  assert.equal(diagRender.ok, true, `Diag render failed: ${JSON.stringify(diagRender)}`);
-  assert.ok(diagRender.bytes > 10_000 && diagRender.width > 1000);
+  assert.equal(diagProbe.trafficEnabled, true);
 
   // 2. Partner NapCat/NoneBot gateway end-to-end (help + bound b50)
   const jpCat = await (await fetch(`${preview.url}/api/catalog/query?region=jp&constantVersion=25000`)).json();
