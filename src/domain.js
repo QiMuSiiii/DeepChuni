@@ -134,6 +134,10 @@ const CN_SCHEDULED_RELEASES180=[
   id:'cn-2026-12-10',
   date:'2026-12-10',
   effectiveAt:Date.parse('2026-12-09T00:00:00+08:00'),
+  // All CN Ver.CN1.40 content (15 songs + 10 ULTIMA charts, incl. pre-live charts) stays
+  // hard-locked for OP/Rating until the in-game 07:00 launch. At/after unlockAt the
+  // normally-unlocked items release automatically; map-gated songs keep defaultLocked.
+  unlockAt:Date.parse('2026-12-10T07:00:00+08:00'),
   addSongs:[
    {id:2870,defaultLocked:false},
    {id:2852,defaultLocked:false},
@@ -201,7 +205,12 @@ function isCnScheduledDateActive253(value,now){
  return activeCnScheduledReleases180(now).some(r=>r.date===d);
 }
 function cnCatalogScheduleEpoch180(now){
- return activeCnScheduledReleases180(now).map(r=>r.id).join('+');
+ const releases=activeCnScheduledReleases180(now);
+ const t=Number.isFinite(Number(now))?Number(now):Date.now();
+ const ids=releases.map(r=>r.id).join('+');
+ // The catalog is visible before launch but hard-locked; include the lock state so
+ // every cache (Worker / Edge / R2 / client) rebuilds exactly at the 07:00 unlock.
+ return ids+(releases.some(r=>cnReleaseLocked180(r,t))?'@locked':'');
 }
 function cnScheduledRemovedSongIds180(now){
  const out=new Set();
@@ -217,14 +226,21 @@ function cnScheduledUnblockedCharts180(now){
  }
  return out;
 }
+function cnReleaseLocked180(rel,now=Date.now()){
+ const t=Number.isFinite(Number(now))?Number(now):Date.now();
+ return Boolean(rel)&&Number.isFinite(rel.unlockAt)&&t<rel.unlockAt;
+}
 function cnDefaultLockedMeta180(now){
  const songs=new Map(),charts=new Map();
+ const t=Number.isFinite(Number(now))?Number(now):Date.now();
  for(const rel of activeCnScheduledReleases180(now)){
+  const releaseLocked=cnReleaseLocked180(rel,t);
+  const reason=releaseLocked?('国服 '+rel.date+' 07:00 更新上线'):'需在游戏内解禁';
   for(const s of rel.addSongs||[]){
-   if(s.defaultLocked)songs.set(Number(s.id),{date:rel.date,reason:s.lockReason||'需在游戏内解禁'});
+   if(releaseLocked||s.defaultLocked)songs.set(Number(s.id),{date:rel.date,reason:releaseLocked?reason:(s.lockReason||reason)});
   }
   for(const c of rel.addCharts||[]){
-   if(c.defaultLocked)charts.set(Number(c.id)+':'+Number(c.difficulty),{date:rel.date,reason:c.lockReason||'需在游戏内解禁'});
+   if(releaseLocked||c.defaultLocked)charts.set(Number(c.id)+':'+Number(c.difficulty),{date:rel.date,reason:releaseLocked?reason:(c.lockReason||reason)});
   }
  }
  return {songs,charts};

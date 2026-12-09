@@ -397,14 +397,26 @@ function withNationalAvailability(source,jpRef=null,now=Date.now()){
   nextSongs.push(s);
  }
  for(const rel of activeReleases){
+  const releaseLocked=typeof cnReleaseLocked180==='function'&&cnReleaseLocked180(rel,now);
+  const releaseReason='国服 '+rel.date+' 07:00 更新上线';
   for(const entry of rel.addSongs||[]){
    const sid=Number(entry.id);
    if(removedSet.has(sid))continue;
-   const lockTags=entry.defaultLocked?{defaultLocked:true,defaultLockScope:'song',defaultLockReason:entry.lockReason||'需在游戏内解禁'}:{};
+   const locked=releaseLocked||Boolean(entry.defaultLocked);
+   const lockTags=locked?{defaultLocked:true,defaultLockScope:'song',defaultLockReason:releaseLocked?releaseReason:(entry.lockReason||'需在游戏内解禁')}:{};
    if(byId.has(sid)){
-    if(entry.defaultLocked){
-     const idx=byId.get(sid),cur=nextSongs[idx];
+    const idx=byId.get(sid),cur=nextSongs[idx];
+    if(locked){
      nextSongs[idx]={...cur,...lockTags,difficulties:(cur.difficulties||[]).map(d=>d.difficulty>=0&&d.difficulty<5?{...d,...lockTags}:d)};
+    }else if(cur.defaultLockReason===releaseReason){
+     // 07:00 launch: drop the temporary hard lock left by an earlier merged catalog.
+     const cleared={...cur};
+     delete cleared.defaultLocked;delete cleared.defaultLockScope;delete cleared.defaultLockReason;
+     cleared.difficulties=(cur.difficulties||[]).map(d=>{
+      if(d.difficulty<0||d.difficulty>4||d.defaultLockReason!==releaseReason)return d;
+      const cd={...d};delete cd.defaultLocked;delete cd.defaultLockScope;delete cd.defaultLockReason;return cd;
+     });
+     nextSongs[idx]=cleared;
     }
     continue;
    }
@@ -428,11 +440,18 @@ function withNationalAvailability(source,jpRef=null,now=Date.now()){
    const sid=Number(entry.id),diff=Number(entry.difficulty);
    if(removedSet.has(sid)||!byId.has(sid))continue;
    const idx=byId.get(sid),cur=nextSongs[idx];
-   const lockTags=entry.defaultLocked?{defaultLocked:true,defaultLockScope:'chart',defaultLockReason:entry.lockReason||'需在游戏内解禁'}:{};
+   const locked=releaseLocked||Boolean(entry.defaultLocked);
+   const lockTags=locked?{defaultLocked:true,defaultLockScope:'chart',defaultLockReason:releaseLocked?releaseReason:(entry.lockReason||'需在游戏内解禁')}:{};
    const hasDiff=(cur.difficulties||[]).some(d=>Number(d.difficulty)===diff);
    if(hasDiff){
-    if(entry.defaultLocked){
+    if(locked){
      nextSongs[idx]={...cur,difficulties:cur.difficulties.map(d=>Number(d.difficulty)===diff?{...d,...lockTags}:d)};
+    }else{
+     const target=cur.difficulties.find(d=>Number(d.difficulty)===diff);
+     if(target&&target.defaultLockReason===releaseReason){
+      const cleared={...target};delete cleared.defaultLocked;delete cleared.defaultLockScope;delete cleared.defaultLockReason;
+      nextSongs[idx]={...cur,difficulties:cur.difficulties.map(d=>Number(d.difficulty)===diff?cleared:d)};
+     }
     }
     continue;
    }
@@ -1303,11 +1322,19 @@ async function updateLeaderboardPreferences(request,env,user){
 function normalizeBoard108(val){
  return normalizePossessionBoard108(val);
 }
-function resolveLeaderboardBoard108(prefBoard,metaPoss,cnOpPct,cnRating){
+function resolveLeaderboardBoard108(prefBoard,metaPoss,cnOpPct,cnRating,earnedBoard){
  const order=['none','silver','gold','platina','rainbow'];
  const unlocked=normalizePossessionBoard108(metaPoss);
  let idx=order.indexOf(unlocked);
  if(idx<0)idx=0;
+ // Verified board from the player's real MAS/ULT chart data (computed on sync/verify).
+ // A board may never exceed what the actual scores prove, even when the upstream
+ // rating_possession is stale after a catalog/season update.
+ const rawEarned=String(earnedBoard??'').trim();
+ if(rawEarned){
+  const earnedIdx=order.indexOf(normalizePossessionBoard108(rawEarned));
+  if(earnedIdx>=0)idx=Math.min(idx,earnedIdx);
+ }
  const pct=cnOpPct!=null&&Number.isFinite(Number(cnOpPct))?Math.trunc(Number(cnOpPct)*100+1e-7)/100:null;
  const rt=cnRating!=null&&Number.isFinite(Number(cnRating))?ratingFloor(Number(cnRating)):null;
  // Cap stale upstream rating_possession against current CN OP% & Rating thresholds
@@ -1476,7 +1503,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const cnOpMax=(liveMaxOp>0)?liveMaxOp:rawOpMax;
    const cnOpPct=(cnOp!=null&&cnOpMax>0)?(cnOp/cnOpMax)*100:pickMetric(meta?.cnOpPct,s.payload_cn_op_pct);
    const cnRating=pickMetric(meta?.cnRating,meta?.player?.rating,s.payload_cn_rating);
-   const board=resolveLeaderboardBoard108(pref?.board,meta?.player?.rating_possession,cnOpPct,cnRating);
+   const board=resolveLeaderboardBoard108(pref?.board,meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard);
    const item={
     sourceId:s.id,
     userId:s.user_id,
@@ -2924,7 +2951,7 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/sources'&&method==='POST'){const user=await session(request,env),b=await body(request);await rateAuth(request,env,'sync');const count=await env.DB.prepare("SELECT COUNT(*) n FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).first();if(count.n>=8)throw new AppError('每个账号最多保存8个数据源');return json(await saveSource(user,b,await syncData(b,env),env));}
  const chartScoreRoute=path.match(/^\/api\/sources\/([a-z0-9-]+)\/scores\/([0-9]+)\/([0-4])(?:\/(restore))?$/);
  if(chartScoreRoute&&((!chartScoreRoute[4]&&['PATCH','DELETE'].includes(method))||(chartScoreRoute[4]&&method==='POST')))return json(await mutateSourceScore(request,env,chartScoreRoute[1],chartScoreRoute[2],chartScoreRoute[3],!!chartScoreRoute[4]));
- const sourceRoute=path.match(/^\/api\/sources\/([a-z0-9-]+)(?:\/(sync|recents|sample|preferences|tag|trophies|characters))?$/);
+ const sourceRoute=path.match(/^\/api\/sources\/([a-z0-9-]+)(?:\/(sync|recents|sample|preferences|tag|trophies|characters|verify-board))?$/);
  if(sourceRoute){const user=await session(request,env),source=await ownedSource(sourceRoute[1],user,env),action=sourceRoute[2];if(source.provider==='manual')throw new AppError('没有找到该数据源',404);
   if(action==='trophies'&&(method==='GET'||method==='PUT'))return sourceTrophyInventory109(request,source,env);
   if(action==='characters'&&(method==='GET'||method==='POST'))return handleSourceCharacters137(request,source,user,env);
@@ -2939,8 +2966,23 @@ self.addEventListener('fetch',e=>{
    else await syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
    return json({ok:true,sourceTag:tag,sampleEligible:Boolean(elig)});
   }
-  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'];let maxBoard=normalizePossessionBoard108(payload?.player?.rating_possession);if(maxBoard==='none'&&source.provider==='fish'){try{const cm=await computeCnStandardMetrics107(payload.scores||[],sourcePreferenceData(source),env);if(cm?.earnedBoard&&cm.earnedBoard!=='none')maxBoard=cm.earnedBoard;}catch{}}const max=Math.max(0,boards.indexOf(maxBoard)),chosenBoard=normalizePossessionBoard108(pref.board);if(!boards.includes(pref.board)||!boards.slice(0,max+1).includes(chosenBoard))throw new AppError('该底板尚未解锁',403,'LOCKED_BOARD');const avatars=AVATAR_CATALOG.avatars.map(a=>a.id);if(!avatars.includes(pref.avatar))throw new AppError('头像选项无效');if(pref.avatarData&&(!/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(pref.avatarData)||pref.avatarData.length>130000))throw new AppError('头像格式或大小无效');const rawTrophyId=pref.trophyId!=null&&pref.trophyId!==''?Number(pref.trophyId):null,nextTrophyId=Number.isFinite(rawTrophyId)?rawTrophyId:null;const trophyDisplay=nextTrophyId==null?null:(await sourceOwnedTrophies109(source,payload,env)).find(t=>t.id===nextTrophyId);if(nextTrophyId!=null&&!trophyDisplay){const t=PROFILE_TROPHIES.trophies.find(t=>Number(t.id)===nextTrophyId),records=new Map(applyScoreOverrides(payload.scores,sourcePreferenceData(source)._scoreOverrides).map(r=>[r.id+':'+r.level_index,r])),ranks=['d','c','b','bb','bbb','a','aa','aaa','s','sp','ss','ssp','sss','sssp'],lampRank={fullcombo:1,alljustice:2,alljusticecritical:3},scoreRank=r=>[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000],['aa',925000],['a',900000],['bbb',800000],['bb',700000],['b',600000],['c',500000],['d',0]].find(x=>r.score>=x[1])?.[0]||r.rank,checkComplete=()=>t?.required?.length&&t.required.every(rule=>(rule.songs||[]).every(song=>(rule.difficulties||[]).every(d=>{const r=records.get(song.id+':'+d);return r&&(!rule.rank||ranks.indexOf(scoreRank(r))>=ranks.indexOf(rule.rank))&&(!rule.full_combo||(rule.full_combo==='alljustice'?['alljustice','alljusticecritical'].includes(r.full_combo):rule.full_combo==='fullcombo'?['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo):r.full_combo===rule.full_combo))})));let complete=checkComplete();if(!complete&&t?.required?.length){try{const otherRows=await env.DB.prepare("SELECT payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(user.id,source.id).all();for(const orow of (otherRows.results||[])){const opay=JSON.parse(orow.payload||'{}'),opref=JSON.parse(orow.preferences||'{}');for(const r of applyScoreOverrides(opay.scores||[],opref._scoreOverrides||{})){const k=r.id+':'+r.level_index,prev=records.get(k);if(!prev){records.set(k,{...r});}else{const bestScore=Math.max(Number(prev.score??-1),Number(r.score??-1));const bestLamp=(lampRank[r.full_combo]||0)>(lampRank[prev.full_combo]||0)?r.full_combo:prev.full_combo;records.set(k,{...prev,...(bestScore>=0?{score:bestScore}:{}),full_combo:bestLamp});}}}complete=checkComplete();}catch{}}if(!complete)throw new AppError('称号条件尚未全部完成',403,'LOCKED_TROPHY');}const previousPreferences=JSON.parse(source.preferences||'{}'),opExclusions=await validateOPExclusions(pref,previousPreferences);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:pref.avatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...pref.avatarData?{avatarData:pref.avatarData}:{},hideFriendCode:Boolean(Object.hasOwn(pref,'hideFriendCode')?pref.hideFriendCode:previousPreferences.hideFriendCode),autoSyncAvatar,...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);return json({preferences:savedPreferences,prefSig:prefSig108(savedPreferences)});}
-  if(action==='sample'&&method==='POST')return json(await updateSample(source,user,env,{explicit:true,makeActive:true}));
+  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'];let maxBoard=normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct'].includes(source.provider)&&!payload.partial){try{const cm=await computeCnStandardMetrics107(payload.scores||[],sourcePreferenceData(source),env);const earnedBoard=normalizePossessionBoard108(cm?.earnedBoard||'none');maxBoard=boards[Math.min(Math.max(0,boards.indexOf(maxBoard)),Math.max(0,boards.indexOf(earnedBoard)))]||'none';}catch{}}const max=Math.max(0,boards.indexOf(maxBoard)),chosenBoard=normalizePossessionBoard108(pref.board);if(!boards.includes(pref.board)||!boards.slice(0,max+1).includes(chosenBoard))throw new AppError('该底板尚未解锁',403,'LOCKED_BOARD');const avatars=AVATAR_CATALOG.avatars.map(a=>a.id);if(!avatars.includes(pref.avatar))throw new AppError('头像选项无效');if(pref.avatarData&&(!/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(pref.avatarData)||pref.avatarData.length>130000))throw new AppError('头像格式或大小无效');const rawTrophyId=pref.trophyId!=null&&pref.trophyId!==''?Number(pref.trophyId):null,nextTrophyId=Number.isFinite(rawTrophyId)?rawTrophyId:null;const trophyDisplay=nextTrophyId==null?null:(await sourceOwnedTrophies109(source,payload,env)).find(t=>t.id===nextTrophyId);if(nextTrophyId!=null&&!trophyDisplay){const t=PROFILE_TROPHIES.trophies.find(t=>Number(t.id)===nextTrophyId),records=new Map(applyScoreOverrides(payload.scores,sourcePreferenceData(source)._scoreOverrides).map(r=>[r.id+':'+r.level_index,r])),ranks=['d','c','b','bb','bbb','a','aa','aaa','s','sp','ss','ssp','sss','sssp'],lampRank={fullcombo:1,alljustice:2,alljusticecritical:3},scoreRank=r=>[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000],['aa',925000],['a',900000],['bbb',800000],['bb',700000],['b',600000],['c',500000],['d',0]].find(x=>r.score>=x[1])?.[0]||r.rank,checkComplete=()=>t?.required?.length&&t.required.every(rule=>(rule.songs||[]).every(song=>(rule.difficulties||[]).every(d=>{const r=records.get(song.id+':'+d);return r&&(!rule.rank||ranks.indexOf(scoreRank(r))>=ranks.indexOf(rule.rank))&&(!rule.full_combo||(rule.full_combo==='alljustice'?['alljustice','alljusticecritical'].includes(r.full_combo):rule.full_combo==='fullcombo'?['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo):r.full_combo===rule.full_combo))})));let complete=checkComplete();if(!complete&&t?.required?.length){try{const otherRows=await env.DB.prepare("SELECT payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(user.id,source.id).all();for(const orow of (otherRows.results||[])){const opay=JSON.parse(orow.payload||'{}'),opref=JSON.parse(orow.preferences||'{}');for(const r of applyScoreOverrides(opay.scores||[],opref._scoreOverrides||{})){const k=r.id+':'+r.level_index,prev=records.get(k);if(!prev){records.set(k,{...r});}else{const bestScore=Math.max(Number(prev.score??-1),Number(r.score??-1));const bestLamp=(lampRank[r.full_combo]||0)>(lampRank[prev.full_combo]||0)?r.full_combo:prev.full_combo;records.set(k,{...prev,...(bestScore>=0?{score:bestScore}:{}),full_combo:bestLamp});}}}complete=checkComplete();}catch{}}if(!complete)throw new AppError('称号条件尚未全部完成',403,'LOCKED_TROPHY');}const previousPreferences=JSON.parse(source.preferences||'{}'),opExclusions=await validateOPExclusions(pref,previousPreferences);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:pref.avatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...pref.avatarData?{avatarData:pref.avatarData}:{},hideFriendCode:Boolean(Object.hasOwn(pref,'hideFriendCode')?pref.hideFriendCode:previousPreferences.hideFriendCode),autoSyncAvatar,...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);return json({preferences:savedPreferences,prefSig:prefSig108(savedPreferences)});}
+  if(action==='verify-board'&&method==='POST'){
+    const boards=['none','silver','gold','platina','rainbow'];
+    let payload={};
+    try{payload=JSON.parse(source.payload||'{}');}catch{}
+    let earned='none';
+    try{const cm=await computeCnStandardMetrics107(payload.scores||[],sourcePreferenceData(source),env);earned=normalizePossessionBoard108(cm?.earnedBoard||'none');}catch{}
+    const cur=normalizePossessionBoard108(payload?.player?.rating_possession);
+    const verified=boards[Math.min(Math.max(0,boards.indexOf(cur)),Math.max(0,boards.indexOf(earned)))]||'none';
+    let summary={};try{summary=JSON.parse(source.summary_meta||'{}');}catch{}
+    if(summary.earnedBoard!==verified){
+     summary={...summary,earnedBoard:verified,boardVerifiedAt:Date.now()};
+     try{await env.DB.prepare('UPDATE sources SET summary_meta=? WHERE id=? AND user_id=?').bind(JSON.stringify(summary),source.id,user.id).run();}catch{}
+    }
+    return json({ok:true,board:verified,earned,unlocked:cur},200,{...security,'Cache-Control':'private, no-store'});
+   }
+   if(action==='sample'&&method==='POST')return json(await updateSample(source,user,env,{explicit:true,makeActive:true}));
   if(action==='sample'&&method==='DELETE'){await env.DB.batch([env.DB.prepare('UPDATE sources SET sample_opted_out=1 WHERE id=? AND user_id=?').bind(source.id,user.id),env.DB.prepare('DELETE FROM samples WHERE source_id=? AND user_id=?').bind(source.id,user.id)]);return json({ok:true,sampleOptedOut:true});}
   if(action==='sync'&&method==='POST')return json(await syncSource79(source,user,env,ctx,cnNow182));
  }

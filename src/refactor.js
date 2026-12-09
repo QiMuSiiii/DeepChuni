@@ -37,14 +37,44 @@ function profilePlayerName(a=current){
  const demoLabel=demoIdentity(a)?DEMO_HOME_LABELS[a.demoId]:null;
  return a?.preferences?.displayName||(demoLabel?'演示数据 · '+demoLabel:a?.player?.name)||'玩家';
 }
+let boardVerifyCache108={key:'',value:'none'};
 function effectiveUnlockedBoard108(account=current){
- const base=unlockedBoard(account?.player);
- if(base!=='none'||!account||account.empty||isDemo(account))return base;
- if(account.meta?.provider==='水鱼'&&typeof computeEarnedPossessionBoard108==='function'&&Array.isArray(rows)&&rows.length){
-  const op=calculateOP(rows,true),scope=ratingScope(libraryRegion,constantVersion),rt=profileRating(rows,scope.version,scope.newVersions)?.value;
-  return unlockedBoard(account.player,computeEarnedPossessionBoard108(rows,op?.pct,rt,scope.version));
+ const upstream=unlockedBoard(account?.player);
+ if(!account||account.empty||isDemo(account))return upstream;
+ if(typeof computeEarnedPossessionBoard108!=='function'||!Array.isArray(rows)||!rows.length)return upstream;
+ const pref=account.preferences||{};
+ const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,rows.length,
+  JSON.stringify(pref.opExcludedSongs||[]),JSON.stringify(pref.opExcludedCharts||[]),
+  JSON.stringify(pref.opUnlockedSongs||[]),JSON.stringify(pref.opUnlockedCharts||[])].join('|');
+ if(boardVerifyCache108.key===cacheKey)return boardVerifyCache108.value;
+ const scope=ratingScope(libraryRegion,constantVersion);
+ const op=calculateOP(rows,true);
+ const rt=profileRating(rows,scope.version,scope.newVersions)?.value;
+ const earned=computeEarnedPossessionBoard108(rows,op?.pct,rt,scope.version);
+ let result=upstream;
+ // Incomplete imports (CSV / developer tokens) cannot prove or revoke a board.
+ if(account.partial&&earned==='none')result=upstream;
+ else if(upstream==='none')result=earned;
+ else{
+  const u=BOARD_ORDER.indexOf(upstream),e=BOARD_ORDER.indexOf(earned);
+  if(e>=0)result=BOARD_ORDER[Math.min(u<0?0:u,e)]||'none';
  }
- return base;
+ boardVerifyCache108={key:cacheKey,value:result};
+ return result;
+}
+// Re-verify the persisted board on login so the leaderboard row stops advertising a
+// stale board after a catalog/season update (server recomputes from the raw payload).
+function verifyEarnedBoard259(account=current){
+ try{
+  if(!account||account.empty||isDemo(account)||!account.sourceId)return;
+  if(libraryRegion!=='cn')return;
+  const key='chuni-board-verify259:'+account.sourceId;
+  const last=Number(localStorage.getItem(key)||0);
+  if(Date.now()-last<18*60*1000)return;
+  localStorage.setItem(key,String(Date.now()));
+  fetch('/api/sources/'+encodeURIComponent(account.sourceId)+'/verify-board',{method:'POST',credentials:'same-origin'})
+   .then(res=>res.ok?res.json():null).then(res=>{if(res&&res.ok)boardVerifyCache108={key:'',value:'none'};}).catch(()=>{});
+ }catch{}
 }
 function preferences(){const cached=current.preferences||read('chuni-profile:'+current.key,{}),p=isDemo(current)?demoBoardPreferences(current,cached):cached,unlocked=effectiveUnlockedBoard108(current),preset=isDemo(current)?DEMO_PRESETS.find(d=>d.id===current.demoId):null,charaId=current?.player?.character?.id??current?.player?.character_id??current?.player?.chara_id,matchedAvatar=!p.avatar&&Number.isInteger(Number(charaId))?AVATARS.find(a=>a.gameId===Number(charaId))?.id:null,rawTid=p.trophyId!=null&&p.trophyId!==''?Number(p.trophyId):null;return {...p,board:validBoardChoice(p.board??unlocked,unlocked),avatar:p.avatar==='uni-chibi'?'uni-character':['avatar-blue-whale','avatar-starlight'].includes(p.avatar)?'avatar-blue-whale-reference':p.avatar||matchedAvatar||preset?.avatar||'avatar-blue-whale-reference',trophyId:Number.isFinite(rawTid)?rawTid:null,hideFriendCode:p.hideFriendCode!==false,autoSyncAvatar:p.autoSyncAvatar!==false};}
 function avatarURL(p){if(p.avatar==='custom-penguin-244'){const full=typeof window.getPenguinPreviewDataUrl244==='function'&&window.getPenguinPreviewDataUrl244();if(full)return full;}return p.avatarData||themeURL(p.avatar==='uni-chibi'?'uni-character':p.avatar||'penguin-regeneration')}
@@ -70,6 +100,7 @@ function activate(a){
  $('#modeLabel').textContent=[baseMode182,previewTag182].filter(Boolean).join(' · ');$('#syncTime').textContent=a.previewOnly?'只读预览（不入库）':demo?'演示数据':a.empty?'尚未绑定':safeDate(a.meta?.readAt||new Date(a.time).toISOString());$('#avatar').src=avatarHeadURL(preferences());syncPartnerFromProfile(preferences());applyAccessUI();
  if(prior!==a.key){goalKeys=null;rankingMode='official';syncMessage='';$('#communityPage').innerHTML='';delete $('#communityPage').dataset.ready;communityData=null;}
  const normalized=preferences();if(a.preferences?.board&&a.preferences.board!==normalized.board)toast('统计范围已变化，请重新选择可用底板');localPreferences(normalized);save();render();
+ if(typeof verifyEarnedBoard259==='function')verifyEarnedBoard259(a);
 }
 function switchCatalogForView(){const desired=['all','b50','records','op','versions'].includes(tab)?queryCatalog||baseCatalog:baseCatalog;if(desired&&desired!==catalog){const old=filterState();catalog=desired;makeCharts();setupFilters();for(const g of ['diff','level','version','genre'])$$(`[data-group="${g}"]`).forEach(i=>i.checked=old[g].includes(i.value));setRows();}}
 function bestRecordsView(){return tab==='b50'||tab==='records'&&recordsView==='b50'}

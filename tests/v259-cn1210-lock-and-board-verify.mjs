@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import worker from '../worker/index.js';
+import { localDB } from '../scripts/local-db.mjs';
+
+const DB = localDB(':memory:');
+const env = {
+  DB,
+  DATA_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+  PASSWORD_PEPPER: 'test-pepper-board259'
+};
+
+// Load pure helpers for unit assertions
+const src = fs.readFileSync('worker/index.js', 'utf8')
+  .replace(/\bexport\s+default\b/, 'const __d =')
+  .replace(/\bexport\s+async\s+function\b/g, 'async function')
+  .replace(/\bexport\s+function\b/g, 'function')
+  .replace(/\bexport\s+const\b/g, 'const');
+const sb = vm.createContext({
+  console, URL, URLSearchParams, Request, Response, Headers, TextEncoder, TextDecoder,
+  Blob, FormData, AbortController, AbortSignal, crypto, fetch, setTimeout, clearTimeout,
+  atob, btoa, structuredClone, CompressionStream, DecompressionStream
+});
+vm.runInContext(src + '\nglobalThis.__b259={computeEarnedPossessionBoard108,chartOPLocked,buildPlayedOPContext180,cnReleaseLocked180,CN_SCHEDULED_RELEASES180,fn:resolveLeaderboardBoard108};', sb);
+const t = sb.__b259;
+
+// 1. computeEarnedPossessionBoard108: rating condition on every MAS/ULT chart (not only OP%)
+{
+  const mk = (score, extra = {}) => ({ level_index: 3, constant: 15.0, played: true, score, ...extra });
+  const base = Array.from({ length: 10 }, () => mk(1010000));
+  // All charts 1010k + OP 100% => rainbow
+  assert.equal(t.computeEarnedPossessionBoard108(base, 100, 17.5, 24527), 'rainbow');
+  // Same OP%, but one purple chart only 995k (below SSS 1007.5k) => cannot be rainbow
+  const lowOne = base.map((r, i) => i === 0 ? mk(995000) : r);
+  assert.notEqual(t.computeEarnedPossessionBoard108(lowOne, 99.9, 17.5, 24527), 'rainbow', 'one low purple chart downgrades rainbow');
+  // Unplayed newly unlocked chart breaks the "all charts" condition -> none
+  const unplayed = [...base, { level_index: 4, constant: 15.0, played: false, score: null, opLocked: false }];
+  assert.equal(t.computeEarnedPossessionBoard108(unplayed, 99.9, 17.5, 24527), 'none', 'unplayed MAS/ULT chart revokes board');
+  // Locked chart is excluded from the requirement
+  const lockedExtra = [...base, { level_index: 4, constant: 15.0, played: false, score: null, opLocked: true }];
+  assert.equal(t.computeEarnedPossessionBoard108(lockedExtra, 100, 17.5, 24527), 'rainbow', 'locked chart is ignored');
+}
+
+// 2. Leaderboard board cap uses the verified earned board
+{
+  assert.equal(t.fn('rainbow', 'rainbow', 100, 17.5, 'none'), 'none', 'stale rainbow capped to verified none');
+  assert.equal(t.fn('gold', 'gold', 100, 17.5, 'silver'), 'silver', 'gold capped to verified silver');
+  assert.equal(t.fn('rainbow', 'rainbow', 100, 17.5, 'rainbow'), 'rainbow', 'verified rainbow kept');
+  assert.equal(t.fn('gold', 'gold', 97.4, 17.5, 'rainbow'), 'silver', 'OP% cap still applies without earned data');
+  assert.equal(t.fn('none', 'rainbow', 100, 17.5, 'rainbow'), 'none', 'manual lower preference respected');
+}
+
+// 3. Release lock helper boundaries
+{
+  const rel = t.CN_SCHEDULED_RELEASES180.find(r => r.id === 'cn-2026-12-10');
+  assert.ok(rel && rel.unlockAt === Date.parse('2026-12-10T07:00:00+08:00'), 'unlockAt is 2026-12-10 07:00 +08:00');
+  assert.equal(t.cnReleaseLocked180(rel, Date.parse('2026-12-09T12:00:00+08:00')), true, 'locked on 12-09');
+  assert.equal(t.cnReleaseLocked180(rel, Date.parse('2026-12-10T06:59:59+08:00')), true, 'locked at 06:59:59');
+  assert.equal(t.cnReleaseLocked180(rel, Date.parse('2026-12-10T07:00:00+08:00')), false, 'unlocked at 07:00');
+}
+
+// 4. HTTP: verify-board recomputes from raw payload and persists earnedBoard to summary_meta
+{
+  const now = Date.now();
+  await DB.prepare('INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at,active_source_id,preferences_json) VALUES(?,?,?,?,?,?,?,?)')
+    .bind('u-board259', 'board259', 'Board Tester', 'h', 's', now, 's-board259', '{}').run();
+  // One purple chart at 990k: upstream claims gold but real data only proves S+ tier at best.
+  const payload = {
+    player: { name: 'Board Tester', rating: 17.0, rating_possession: 'rainbow' },
+    scores: [103, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((id, i) => ({ id: 100 + i, level_index: 3, score: i === 0 ? 990000 : 1010000, full_combo: 'alljusticecritical' })),
+    meta: { provider: '落雪', readAt: new Date(now).toISOString() }
+  };
+  await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,synced_at) VALUES(?,?, 'lxns','oauth',?,'{}',?,?,?)")
+    .bind('s-board259', 'u-board259', '2590001', JSON.stringify(payload), JSON.stringify({ player: { name: 'Board Tester', rating: 17.0, rating_possession: 'rainbow' } }), now).run();
+  const tok = 'c'.repeat(64);
+  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok));
+  const tokHash = Array.from(new Uint8Array(hashBuf), b => b.toString(16).padStart(2, '0')).join('');
+  await DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(tokHash, 'u-board259', now + 3600000).run();
+  const res = await worker.fetch(new Request('https://deepchuni.xyz/api/sources/s-board259/verify-board', {
+    method: 'POST',
+    headers: { Cookie: 'chuni_session=' + tok, Origin: 'https://deepchuni.xyz' }
+  }), env);
+  assert.equal(res.status, 200, 'verify-board returns 200');
+  const data = await res.json();
+  assert.equal(data.ok, true);
+  assert.notEqual(data.board, 'rainbow', 'stale rainbow must not survive verification');
+  assert.ok(['none', 'silver', 'gold', 'platina'].includes(data.board), 'verified board is within data-proven tiers: ' + data.board);
+  const row = await DB.prepare('SELECT summary_meta FROM sources WHERE id=?').bind('s-board259').first();
+  const meta = JSON.parse(row.summary_meta);
+  assert.equal(meta.earnedBoard, data.board, 'earnedBoard persisted to summary_meta');
+}
+
+console.log('v259 CN 12.10 hard-lock / 07:00 auto-unlock + per-chart possession board verification PASSED');

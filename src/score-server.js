@@ -171,6 +171,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
   cnOp:cnOp??null,
   cnOpMax:cnOpMax??null,
   cnOpPct:cnOpPct??null,
+  ...(payload?.meta?.earnedBoard?{earnedBoard:String(payload.meta.earnedBoard)}:{}),
   ...(provider==='json'?{mateRatingChecked:true}:{}),
   ...(provider==='lxns'||provider==='fish'||provider==='direct'?{cnRatingChecked:true,cnOpChecked:cnOp!=null}:{}),
   scoreCount:Array.isArray(payload?.scores)?payload.scores.length:0,

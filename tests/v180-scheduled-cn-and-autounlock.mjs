@@ -87,8 +87,8 @@ const lunaBefore = cnBefore.songs.find(s => s.id === 76);
 assert.ok(!lunaBefore.difficulties.some(d => d.difficulty === 4), 'luna blu ULT hidden before effectiveAt');
 assert.ok(cnBefore.meta.unavailableCharts.some(x => x.id === 76 && x.level_index === 4), 'luna blu ULT in unavailableCharts before effectiveAt');
 
-// 2. At/after 2026-12-09 00:00+08:00 — Ver.CN1.40 active live in CN catalog
-assert.equal(t.cnCatalogScheduleEpoch180(T_AT), 'cn-2026-12-10', 'epoch active from 2026-12-09');
+// 2. At/after 2026-12-09 00:00+08:00 — Ver.CN1.40 content visible but hard-locked until 12.10 07:00
+assert.equal(t.cnCatalogScheduleEpoch180(T_AT), 'cn-2026-12-10@locked', 'epoch active and marked locked from 2026-12-09');
 const cnAfter = await t.withNationalAvailabilityAsync180(t.CATALOG, jp245, T_AT);
 assert.equal(cnAfter.songs.length, t.CATALOG.songs.length, 'CN catalog already embeds Ver.CN1.40 songs without duplication');
 assert.ok(!cnAfter.songs.some(s => s.id === REMOVED_ID), 'テトリス removed from active CN');
@@ -101,10 +101,9 @@ for (const id of ALL_NEW_IDS) {
   assert.ok(s, `new song ${id} present at 12.10`);
   assert.ok(allowedCnGenres.has(s.genre), `song ${id} mapped to valid CN genre (${s.genre})`);
   assert.equal(s.release_date, '2026-12-10');
-  const shouldLock = LOCKED_IDS.includes(id);
-  assert.equal(Boolean(s.defaultLocked), shouldLock, `song ${id} defaultLocked=${shouldLock}`);
+  assert.equal(Boolean(s.defaultLocked), true, `song ${id} hard-locked before 12.10 07:00`);
   for (const d of s.difficulties) {
-    assert.equal(Boolean(d.defaultLocked), shouldLock, `song ${id} diff ${d.difficulty} defaultLocked=${shouldLock}`);
+    assert.equal(Boolean(d.defaultLocked), true, `song ${id} diff ${d.difficulty} hard-locked before 12.10 07:00`);
   }
 }
 
@@ -114,9 +113,27 @@ for (const id of NEW_ULT_IDS) {
   const ult = s.difficulties.find(d => d.difficulty === 4);
   assert.ok(ult, `ULT chart ${id}:4 present at 12.10`);
   assert.ok(Number.isFinite(ult.level_value), `ULT chart ${id}:4 has finite constant`);
-  assert.equal(Boolean(ult.defaultLocked), false, `ULT chart ${id}:4 not defaultLocked`);
+  assert.equal(Boolean(ult.defaultLocked), true, `ULT chart ${id}:4 hard-locked before 12.10 07:00`);
 }
 assert.ok(!cnAfter.meta.unavailableCharts.some(x => x.id === 76 && x.level_index === 4), 'luna blu ULT unblocked from unavailableCharts at 12.10');
+
+// 2b. At 2026-12-10 07:00+08:00 — normally-unlocked new songs & ULT charts release automatically
+const T_UNLOCK = Date.parse('2026-12-10T07:00:00+08:00');
+assert.equal(t.cnCatalogScheduleEpoch180(T_UNLOCK), 'cn-2026-12-10', 'epoch drops @locked at 07:00');
+assert.equal(t.cnCatalogScheduleEpoch180(T_UNLOCK + 3600000), 'cn-2026-12-10', 'epoch stable after launch');
+const cnUnlocked = t.withNationalAvailability(t.CATALOG, jp245, T_UNLOCK);
+for (const id of DIRECT_IDS) {
+  const s = cnUnlocked.songs.find(x => x.id === id);
+  assert.equal(Boolean(s.defaultLocked), false, `direct song ${id} auto-unlocked at 07:00`);
+  for (const d of s.difficulties) assert.equal(Boolean(d.defaultLocked), false, `direct song ${id} diff ${d.difficulty} unlocked`);
+}
+for (const id of LOCKED_IDS) {
+  assert.equal(Boolean(cnUnlocked.songs.find(x => x.id === id).defaultLocked), true, `map-gated song ${id} stays locked until in-game unlock`);
+}
+for (const id of NEW_ULT_IDS) {
+  const ult = cnUnlocked.songs.find(x => x.id === id).difficulties.find(d => d.difficulty === 4);
+  assert.equal(Boolean(ult.defaultLocked), false, `ULT chart ${id}:4 auto-unlocked at 07:00`);
+}
 
 // 3. Idempotency when LXNS upstream already added OUTRAGE (2869) & Change Our MIRAI! ULT (145:4)
 const outrageRef = jp245.songs.find(s => s.id === 2869);

@@ -42,25 +42,30 @@ vm.runInContext(
 );
 const t = sandbox.__t258;
 const T_TODAY = Date.parse('2026-12-09T12:00:00+08:00');
+const T_UNLOCK = Date.parse('2026-12-10T07:00:00+08:00');
 assert.equal(t.eligibleCatalogRelease('2026-12-10', T_TODAY), true, '2026-12-10 CN release is immediately eligible on 2026-12-09');
 assert.equal(t.eligibleCatalogRelease('2026-12-25', T_TODAY), false, 'Future unrelated date stays ineligible');
 
 const jp245 = await t.archivedCatalog(24500);
 const jp250 = await t.archivedCatalog(25000);
 const cnLive = await t.withNationalAvailabilityAsync180(t.CATALOG, jp245, T_TODAY);
+const cnUnlocked = await t.withNationalAvailabilityAsync180(t.CATALOG, jp245, T_UNLOCK);
 const DIRECT_IDS = [2870, 2852, 2853, 2862, 2895];
 const LOCKED_IDS = [2866, 2867, 2868, 2869, 2871, 2872, 2873, 2874, 2875, 2894];
 const WE_IDS = [8308, 8309, 8310];
 for (const id of DIRECT_IDS) {
   const s = cnLive.songs.find(x => x.id === id);
   assert.ok(s, `direct song ${id} present`);
-  assert.equal(Boolean(s.defaultLocked), false, `direct song ${id} not locked`);
+  assert.equal(Boolean(s.defaultLocked), true, `direct song ${id} hard-locked until 12.10 07:00`);
   assert.equal(s.release_date, '2026-12-10');
+  const unlockedSong = cnUnlocked.songs.find(x => x.id === id);
+  assert.equal(Boolean(unlockedSong.defaultLocked), false, `direct song ${id} auto-unlocked at 12.10 07:00`);
 }
 for (const id of LOCKED_IDS) {
   const s = cnLive.songs.find(x => x.id === id);
   assert.ok(s, `locked song ${id} present`);
   assert.equal(Boolean(s.defaultLocked), true, `locked song ${id} defaultLocked=true`);
+  assert.equal(Boolean(cnUnlocked.songs.find(x => x.id === id).defaultLocked), true, `map-gated ${id} stays locked after 07:00`);
   assert.equal(s.release_date, '2026-12-10');
   const mas = s.difficulties.find(d => d.difficulty === 3);
   const c = { id, level_index: 3, defaultLocked: true, defaultLockScope: 'song' };

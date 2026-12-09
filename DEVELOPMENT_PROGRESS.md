@@ -1,3 +1,7 @@
+# 开发进度 v259
+
+2026-12-09。基于 `v258`（`850edad`）完成 2 项修复并完成 Cloudflare Workers（`769de8e6-fb5f-47fa-b80c-c2fdf1bdf937`）发布（无 D1 迁移，三端 SHA-256 `21fdcc57d4267bac30267887df433bcd20dfc1c6d2edc5c535c690787228b235`）：(1) 国服 Ver.CN1.40 全部内容锁定至 `2026-12-10 07:00 +08:00`：15 首新曲与 10 张新增 ULTIMA（含 `luna blu` 76:4）全部 `defaultLocked`，不进入 OP/Rating 与底板判定；到点自动解禁 5 首通常解禁曲与全部 ULT，10 首地图/连扉曲维持游戏内解禁；曲库缓存纪元带 `@locked`，整点自动失效重建；(2) 底板改为按真实紫/黑谱评级校验：新增 `POST /api/sources/:id/verify-board` 每次上线重算并落库 `earnedBoard`，排行榜以 `earnedBoard` 为上限，旧高底板偏好向下钳制，落雪/水鱼/直连统一校正滞后 `rating_possession`；排行榜快照已清空并即时重建。新增 `tests/v259-cn1210-lock-and-board-verify.mjs`，更新 `tests/v180-scheduled-cn-and-autounlock.mjs`、`tests/v258-cn140-dates-trophies-samples-card.mjs`。详见 [v259 更新日志](docs/archive/update-logs/UPDATE_LOG_v259.md) 与 [v259 交接](docs/archive/handovers/HANDOVER_v259.md)。
+
 # 开发进度 v258
 
 2026-12-09。基于 `v257`（`f948242`）完成 5 项内容与功能升级并完成 Cloudflare Workers（`ee073489-e620-4ee5-9641-13edd9c2e159`）+ R2（`rev=a54b69a385a0cb25`）+ GitHub 双线发布（无 D1 迁移）：(1) 国服 Ver.CN1.40（2026-12-10）立刻上线（+15 普通曲 / +3 WE / +10 ULT / 移除 `2823 テトリス` 入删曲，5 首直玩与 10 首默认未解禁 `>950,000` 自动解禁）；(2) 全曲库上线时间 100% 补齐（全 22 代 `history-snapshots` 补填 `11,137` 条 + `deleted-songs-jp` `282` 条，0 缺失日期）；(3) 替换全部 63 张 `608×74` 官方 HDD 版本称号贴图并在日服版本进度及 QQ 机器人开放 `X-VERSE-X`；(4) 放宽群体样本规则纳入全部 JSON 及非手动/非 CSV 数据源（仅拦截手动、CSV 与重复账号）并回填生产 11 个存量 JSON 源；(5) 去除「制作名片」50 配件数量限制（前后端同步解除，云端容量提至 `512 KB`）。新增 `tests/v258-cn140-dates-trophies-samples-card.mjs`。详见 [v258 更新日志](docs/archive/update-logs/UPDATE_LOG_v258.md)。

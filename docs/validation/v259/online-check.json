@@ -1,0 +1,123 @@
+{
+  "checkedAt": "2026-12-09T15:36:22.984Z",
+  "workerVersionId": "769de8e6-fb5f-47fa-b80c-c2fdf1bdf937",
+  "runtimeSha256": "21fdcc57d4267bac30267887df433bcd20dfc1c6d2edc5c535c690787228b235",
+  "epoch": "cn-2026-12-10@locked",
+  "checks": {
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "version": "v259"
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "version": "v259"
+    },
+    "catalog-12.10": {
+      "songs": 1428,
+      "epoch": "cn-2026-12-10@locked",
+      "direct2870": {
+        "locked": true,
+        "diffs": [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            3,
+            true
+          ]
+        ]
+      },
+      "map2869": {
+        "locked": true,
+        "diffs": [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            3,
+            true
+          ]
+        ]
+      },
+      "ult145": {
+        "locked": false,
+        "diffs": [
+          [
+            0,
+            false
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            false
+          ],
+          [
+            3,
+            false
+          ],
+          [
+            4,
+            true
+          ]
+        ]
+      },
+      "ult76": {
+        "locked": false,
+        "diffs": [
+          [
+            0,
+            false
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            false
+          ],
+          [
+            3,
+            false
+          ],
+          [
+            4,
+            true
+          ]
+        ]
+      }
+    },
+    "leaderboard-op": {
+      "rows": 100,
+      "refreshedAt": 1796830534655,
+      "boards": {
+        "rainbow": 10,
+        "platina": 11,
+        "none": 6,
+        "gold": 36,
+        "silver": 37
+      }
+    }
+  }
+}

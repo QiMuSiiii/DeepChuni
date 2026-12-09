@@ -1,13 +1,25 @@
 {
-  "version": "v251",
+  "version": "v259",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "5935d1de-3f21-4daf-a95a-481fbec86095",
-  "previous_provider_version_id": "af3296d3-bccf-4b6a-a17c-81465d47f21e",
+  "provider_version_id": "769de8e6-fb5f-47fa-b80c-c2fdf1bdf937",
+  "previous_provider_version_id": "ee073489-e620-4ee5-9641-13edd9c2e159",
+  "featureUpdate259": {
+    "cn1210ContentHardLockedUntil20261210_0700": true,
+    "cn1210AutoUnlockDirectSongsAndUltimaAt0700": true,
+    "catalogEpochIncludesLockedMarker": true,
+    "possessionBoardVerifiedByMasUltChartRatings": true,
+    "verifyBoardEndpointOnEveryLogin": true,
+    "leaderboardBoardCappedByEarnedBoard": true,
+    "leaderboardSnapshotsRebuilt": true,
+    "runtimeSha256": "21fdcc57d4267bac30267887df433bcd20dfc1c6d2edc5c535c690787228b235",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v259/online-check.json"
+  },
   "featureUpdate251": {
     "chunisupportCacheBustedWithRevAndBeijingDay": true,
     "chunirecCacheBustedWithRev": true,

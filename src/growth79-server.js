@@ -38,6 +38,7 @@ async function ensureCnStandardCatalog107(env){
  const cat=await queryCatalogFor('cn',24500,env),now=Date.now();
  if(cnStandardCatalogRef107===cat&&cnStandardChartsMap107&&now<cnStandardNextRelease108)return {chartMap:cnStandardChartsMap107,maxOp:cnStandardMaxOp107};
  let nextRel=Infinity;
+ const order=['none','silver','gold','platina','rainbow'];
  const eligible=date=>{
   if(!date)return true;
   if(typeof isCnScheduledDateActive253==='function'&&isCnScheduledDateActive253(date,now))return true;
@@ -53,7 +54,8 @@ async function ensureCnStandardCatalog107(env){
   for(const d of song.difficulties||[]){
    if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;
    const constant=d.level_value,maxOp=Number.isFinite(constant)?(constant+3)*5:null;
-   const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,unlocked:d.unlocked,is_locked:d.is_locked,maxOp,opLocked:Boolean(d.is_locked===true||d.unlocked===false),score:null,played:false,op:0};
+   const defaultLocked=Boolean(song.defaultLocked||d.defaultLocked);
+   const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked,opLocked:Boolean(d.is_locked===true||d.unlocked===false||defaultLocked),score:null,played:false,op:0};
    m.set(song.id+':'+d.difficulty,c);
    allRows.push(c);
   }
@@ -93,8 +95,11 @@ export async function computeCnStandardMetrics107(scores,preferences={},env={}){
  const cnOpPct=maxOp>0?(cnOp/maxOp)*100:null;
  const boardRows=[];
  for(const [k,c] of chartMap){
-  if(c.opLocked||(c.level_index!==3&&c.level_index!==4)||!Number.isFinite(c.constant))continue;
+  if((c.level_index!==3&&c.level_index!==4)||!Number.isFinite(c.constant))continue;
   const rec=dedup.get(k);
+  // Locked charts the player has not touched stay out of the board requirement;
+  // once played (auto-unlock by >950k or manual unlock) they must satisfy the rating threshold.
+  if(c.opLocked&&!rec)continue;
   boardRows.push({level_index:c.level_index,constant:c.constant,opLocked:false,played:!!rec,score:rec?rec.score:null});
  }
  const earnedBoard=computeEarnedPossessionBoard108(boardRows,cnOpPct,cnRating,24500);
@@ -103,13 +108,20 @@ export async function computeCnStandardMetrics107(scores,preferences={},env={}){
 async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,preferences={},env={}){
  if((provider==='lxns'||provider==='fish'||provider==='direct')&&payload&&typeof payload==='object'){
   const metrics=await computeCnStandardMetrics107(payload.scores||[],preferences,env);
+  const order=['none','silver','gold','platina','rainbow'];
+  const earned=normalizePossessionBoard108(metrics.earnedBoard||'none');
   if((provider==='fish'||provider==='direct')&&payload.player){
    const curBoard=normalizePossessionBoard108(payload.player.rating_possession);
-   const order=['none','silver','gold','platina','rainbow'];
-   const bestBoard=order[Math.max(order.indexOf(curBoard),order.indexOf(metrics.earnedBoard||'none'))]||'none';
+   const bestBoard=order[Math.max(order.indexOf(curBoard),order.indexOf(earned))]||'none';
    payload.player.rating_possession=bestBoard==='none'?'normal':bestBoard;
+  }else if(provider==='lxns'&&payload.player&&!payload.partial&&mode!=='developer'){
+   // Upstream rating_possession can lag behind the current season/catalog; verify it against
+   // the player's real chart data so a board can never be higher than what the scores prove.
+   const curBoard=normalizePossessionBoard108(payload.player.rating_possession);
+   const capped=order[Math.min(Math.max(0,order.indexOf(curBoard)),Math.max(0,order.indexOf(earned)))]||'none';
+   if(curBoard!=='none'&&capped!==curBoard)payload.player.rating_possession=capped==='none'?'normal':capped;
   }
-  payload.meta={...(payload.meta||{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpPct:metrics.cnOpPct}:{})};
+  payload.meta={...(payload.meta||{}),...(earned!=='none'||Array.isArray(payload.scores)&&payload.scores.length?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpPct:metrics.cnOpPct}:{})};
  }
  return sourceSummaryMetaJSON(provider,mode,friendCode,payload);
 }

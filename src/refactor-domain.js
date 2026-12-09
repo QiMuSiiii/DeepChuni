@@ -55,7 +55,14 @@ function unlockedBoard(player,earnedBoard='none'){
  return BOARD_ORDER[Math.max(BOARD_ORDER.indexOf(a),BOARD_ORDER.indexOf(b))]||'none';
 }
 function allowedBoards(unlocked){return BOARD_ORDER.slice(0,Math.max(0,BOARD_ORDER.indexOf(unlocked))+1)}
-function validBoardChoice(choice,unlocked){return allowedBoards(unlocked).includes(choice)?choice:'none'}
+function validBoardChoice(choice,unlocked){
+ const allowed=allowedBoards(unlocked);
+ const norm=v=>typeof normalizePossessionBoard108==='function'?normalizePossessionBoard108(v):(BOARD_ORDER.includes(String(v||'').trim().toLowerCase())?String(v).trim().toLowerCase():'none');
+ const c=norm(choice);
+ if(allowed.includes(c))return c;
+ // A previously equipped higher board is clamped to what the scores currently prove.
+ return unlocked||'none';
+}
 // Old demo preferences could cache `none` before the scoped scores were ready.
 // Equip the computed board by default, but respect an explicit choice in the editor.
 function demoBoardPreferences(account,p={}){if(!demoIdentity(account))return p;const unlocked=unlockedBoard(account.player);return {...p,board:p.demoBoardManual===true?validBoardChoice(p.board,unlocked):unlocked};}
