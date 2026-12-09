@@ -2,19 +2,22 @@
 // Endpoints:
 //   GET  /healthz              - Liveness check
 //   GET  /readyz               - Readiness + version/protocol/asset/queue/RSS metadata
-//   POST /v1/render            - Authenticated Canvas 2D JPEG render (protocolVersion negotiated)
+//   POST /v1/render            - Authenticated Canvas 2D JPEG render (binary or artifact-ref mode)
+//   GET  /v1/artifacts/:id     - RAM-only short-lived artifact fetch (loopback token or Worker HMAC)
 //   POST /internal/drain       - Authenticated graceful drain before single-container switchover
 //   POST /internal/sync-assets - Authenticated on-demand R2 snapshot sync trigger
 import http from 'node:http';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import {
   RENDER_PROTOCOL_VERSION,
   RENDER_SUPPORTED_PROTOCOLS,
   listRenderKinds,
   validateRenderSpec,
-  renderTimeoutBudgetMs
+  renderTimeoutBudgetMs,
+  resolveRenderPrivacy
 } from './registry.mjs';
 import { RequestAuthenticator } from './auth.mjs';
 import { AssetSyncer } from './asset-sync.mjs';
@@ -23,6 +26,108 @@ import { ChromiumRenderPool, RenderError } from './browser-pool.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAX_REQUEST_BODY_BYTES = 2 * 1024 * 1024; // 2 MiB hard cap
+const ARTIFACT_MAX_BYTES = 48 * 1024 * 1024; // 48 MiB RAM-only cap
+const ARTIFACT_MAX_ITEMS = 64;
+const ARTIFACT_TTL_MS = 90_000;
+const ARTIFACT_PERSONAL_TTL_MS = 60_000;
+
+function sanitizeTraceId(raw, fallback) {
+  const s = String(raw || '').trim();
+  return /^[a-zA-Z0-9_-]{6,64}$/.test(s) ? s : fallback;
+}
+
+function timingSafeHexEqual(a, b) {
+  const sa = String(a || '').trim().toLowerCase();
+  const sb = String(b || '').trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(sa) || !/^[a-f0-9]{64}$/.test(sb)) return false;
+  return crypto.timingSafeEqual(Buffer.from(sa, 'hex'), Buffer.from(sb, 'hex'));
+}
+
+function hasProxyForwardHeaders(headers) {
+  if (!headers) return false;
+  return Boolean(
+    headers['cf-connecting-ip'] ||
+    headers['cf-ray'] ||
+    headers['cf-worker'] ||
+    headers['x-forwarded-for'] ||
+    headers['x-forwarded-host'] ||
+    headers['forwarded']
+  );
+}
+
+// Memory-only short-lived rendered artifact store (zero disk persistence, wiped on drain/shutdown).
+class MemoryArtifactStore {
+  constructor({ maxBytes = ARTIFACT_MAX_BYTES, maxItems = ARTIFACT_MAX_ITEMS } = {}) {
+    this.maxBytes = maxBytes;
+    this.maxItems = maxItems;
+    this.items = new Map();
+    this.totalBytes = 0;
+    this.pruneTimer = setInterval(() => this.prune(), 15_000);
+    this.pruneTimer.unref?.();
+  }
+
+  prune(now = Date.now()) {
+    for (const [id, entry] of this.items) {
+      if (entry.expiresAt <= now) {
+        this.items.delete(id);
+        this.totalBytes = Math.max(0, this.totalBytes - entry.bytes.byteLength);
+      }
+    }
+  }
+
+  put({ bytes, contentType = 'image/jpeg', kind = '', privacy = 'personal', traceId = '' }) {
+    this.prune();
+    const id = crypto.randomBytes(16).toString('hex');
+    const token = crypto.randomBytes(32).toString('hex');
+    const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+    const ttlMs = privacy === 'public' ? ARTIFACT_TTL_MS : ARTIFACT_PERSONAL_TTL_MS;
+    const now = Date.now();
+    while (this.items.size >= this.maxItems || this.totalBytes + bytes.byteLength > this.maxBytes) {
+      const oldestId = this.items.keys().next().value;
+      if (oldestId === undefined) break;
+      const old = this.items.get(oldestId);
+      this.items.delete(oldestId);
+      if (old) this.totalBytes = Math.max(0, this.totalBytes - old.bytes.byteLength);
+    }
+    const entry = {
+      id,
+      token,
+      sha256,
+      bytes,
+      contentType,
+      kind,
+      privacy,
+      traceId,
+      createdAt: now,
+      expiresAt: now + ttlMs
+    };
+    this.items.set(id, entry);
+    this.totalBytes += bytes.byteLength;
+    return { id, token, sha256, bytes: bytes.byteLength, contentType, expiresAt: entry.expiresAt };
+  }
+
+  get(id) {
+    if (!id || !/^[a-f0-9]{32}$/.test(id)) return null;
+    const entry = this.items.get(id);
+    if (!entry) return null;
+    if (entry.expiresAt <= Date.now()) {
+      this.items.delete(id);
+      this.totalBytes = Math.max(0, this.totalBytes - entry.bytes.byteLength);
+      return null;
+    }
+    return entry;
+  }
+
+  clear() {
+    this.items.clear();
+    this.totalBytes = 0;
+  }
+
+  close() {
+    clearInterval(this.pruneTimer);
+    this.clear();
+  }
+}
 
 function defaultLogger(level, event, fields = {}) {
   if (process.env.RENDER_QUIET_LOGS === '1' && level === 'info') return;
@@ -107,23 +212,29 @@ export async function createRenderService(opts = {}) {
     chromiumChannel: opts.chromiumChannel ?? process.env.CHROMIUM_CHANNEL ?? '',
     executablePath: opts.executablePath ?? process.env.CHROMIUM_EXECUTABLE_PATH ?? '',
     enableSandbox: opts.enableSandbox ?? (process.env.CHROMIUM_SANDBOX !== '0'),
+    localAssets,
     logger
   });
+  const artifacts = new MemoryArtifactStore();
 
   if (opts.warmBrowser !== false) {
     await pool.ensurePageReady();
   }
   assetSyncer.startPolling();
+  if (opts.warmCommonAssets !== false && originBaseUrl) {
+    localAssets.warmCommonAssets().catch(() => {});
+  }
 
   const buildInfo = localAssets.buildInfo || {};
   const imageDigest = String(opts.imageDigest || process.env.RENDER_IMAGE_DIGEST || 'local-dev');
 
   const server = http.createServer(async (req, res) => {
     const reqId = String(req.headers['x-request-id'] || '').slice(0, 64) || crypto.randomBytes(6).toString('hex');
+    const traceId = sanitizeTraceId(req.headers['x-deepchuni-trace-id'], reqId);
     const u = new URL(req.url || '/', 'http://127.0.0.1');
     const p = u.pathname;
     const method = String(req.method || 'GET').toUpperCase();
-    const reqStartedAt = Date.now();
+    const reqStartedAt = performance.now();
     let reqLogMeta = null;
 
     try {
@@ -221,18 +332,81 @@ export async function createRenderService(opts = {}) {
         return;
       }
 
+      if (p.startsWith('/v1/artifacts/') && method === 'GET') {
+        const artifactId = p.slice('/v1/artifacts/'.length).trim();
+        const entry = artifacts.get(artifactId);
+        const tokenHdr = String(req.headers['x-artifact-token'] || '').trim();
+        let authorized = false;
+        let authMode = '';
+        if (tokenHdr) {
+          // Strict loopback-only check: reject any request arriving via Cloudflare Tunnel or reverse proxy!
+          if (hasProxyForwardHeaders(req.headers)) {
+            sendJson(res, 403, { ok: false, code: 'LOOPBACK_REQUIRED', error: 'Artifact token is restricted to direct loopback access' });
+            return;
+          }
+          if (entry && timingSafeHexEqual(tokenHdr, entry.token)) {
+            authorized = true;
+            authMode = 'loopback_token';
+          } else {
+            sendJson(res, entry ? 401 : 404, { ok: false, code: entry ? 'INVALID_ARTIFACT_TOKEN' : 'ARTIFACT_NOT_FOUND', error: entry ? 'Artifact token invalid' : 'Artifact not found or expired' });
+            return;
+          }
+        } else {
+          const v = auth.verify({ method, path: p, headers: req.headers, rawBody: '', requireProtocol: false });
+          if (!v.ok) {
+            sendJson(res, v.status, { ok: false, code: v.code, error: v.error });
+            return;
+          }
+          authorized = true;
+          authMode = 'worker_hmac';
+        }
+        if (!authorized || !entry) {
+          sendJson(res, 404, { ok: false, code: 'ARTIFACT_NOT_FOUND', error: 'Artifact not found or expired' });
+          return;
+        }
+        res.writeHead(200, {
+          'Content-Type': entry.contentType,
+          'Content-Length': String(entry.bytes.byteLength),
+          'Cache-Control': 'no-store',
+          'X-Artifact-Sha256': entry.sha256,
+          'X-DeepChuni-Trace-Id': entry.traceId || traceId
+        });
+        res.end(entry.bytes);
+        logger('info', 'artifact_served', {
+          traceId: entry.traceId || traceId,
+          kind: entry.kind,
+          authMode,
+          bytes: entry.bytes.byteLength,
+          ageMs: Date.now() - entry.createdAt
+        });
+        return;
+      }
+
       if (p === '/v1/render' && method === 'POST') {
-        const t0 = Date.now();
+        const t0Mono = performance.now();
+        const t0Wall = Date.now();
         const raw = await readBodyLimited(req, MAX_REQUEST_BODY_BYTES);
+        const bodyReadMs = Math.round(performance.now() - t0Mono);
         const v = auth.verify({ method, path: p, headers: req.headers, rawBody: raw, requireProtocol: true });
         if (!v.ok) {
           sendJson(res, v.status, { ok: false, code: v.code, error: v.error });
           return;
         }
 
+        let jsonBuf = raw;
+        const contentEncoding = String(req.headers['content-encoding'] || '').trim().toLowerCase();
+        if (contentEncoding === 'gzip') {
+          try {
+            jsonBuf = gunzipSync(raw, { maxOutputLength: MAX_REQUEST_BODY_BYTES });
+          } catch {
+            sendJson(res, 400, { ok: false, code: 'INVALID_GZIP', error: 'gzip 请求体解压失败或超过上限' });
+            return;
+          }
+        }
+
         let payload;
         try {
-          payload = JSON.parse(raw.toString('utf8'));
+          payload = JSON.parse(jsonBuf.toString('utf8'));
         } catch {
           sendJson(res, 400, { ok: false, code: 'INVALID_JSON', error: '请求体 JSON 无效' });
           return;
@@ -253,7 +427,10 @@ export async function createRenderService(opts = {}) {
 
         const requestedTimeout = req.headers['x-render-timeout-ms'] ?? payload?.timeoutMs;
         const budgetMs = renderTimeoutBudgetMs(spec, requestedTimeout);
-        const deadlineMs = t0 + budgetMs;
+        const deadlineMs = t0Wall + budgetMs;
+        const responseMode = String(req.headers['x-render-response-mode'] || '').trim().toLowerCase() === 'artifact-ref'
+          ? 'artifact-ref'
+          : 'binary';
 
         // Wire HTTP client disconnect to AbortController so cancelled requests stop wasting CPU/RAM
         const abortController = new AbortController();
@@ -264,10 +441,12 @@ export async function createRenderService(opts = {}) {
         res.on('close', onClose);
 
         try {
+          const tSnap0 = performance.now();
           const expectedAssetRev = String(req.headers['x-deepchuni-asset-rev'] || payload?.expectedAssetRev || '').trim();
           const snap = await assetSyncer.resolveSnapshot(expectedAssetRev, {
             timeoutMs: Math.min(4000, Math.max(500, deadlineMs - Date.now() - 2000))
           });
+          const snapshotMs = Math.round(performance.now() - tSnap0);
           if (!snap.ok) {
             sendJson(res, 409, { ok: false, code: snap.code, error: snap.error });
             return;
@@ -289,43 +468,85 @@ export async function createRenderService(opts = {}) {
             deadlineMs,
             signal: abortController.signal,
             requestId: reqId,
+            traceId,
             meta: reqLogMeta
           });
 
           if (res.writableEnded || abortController.signal.aborted) return;
 
-          const metaHeader = Buffer.from(JSON.stringify({
+          const totalMs = Math.round(performance.now() - t0Mono);
+          const fullTimings = {
+            bodyReadMs,
+            bodyBytes: raw.byteLength,
+            bodyGzipped: contentEncoding === 'gzip',
+            snapshotMs,
+            ...(meta.timings || {}),
+            totalMs
+          };
+          const fullMeta = {
             ...meta,
+            traceId,
+            deliveryMode: responseMode,
             renderRevision: buildInfo.renderRevision || '',
             protocolVersion: RENDER_PROTOCOL_VERSION,
             assetRevision: snap.rev,
             snapshotSlot: snap.slot,
-            totalMs: Date.now() - t0
-          })).toString('base64');
+            timings: fullTimings,
+            totalMs
+          };
 
-          res.writeHead(200, {
-            'Content-Type': meta.contentType || 'image/jpeg',
-            'Content-Length': String(bytes.byteLength),
-            'Cache-Control': 'no-store',
-            'X-Request-Id': reqId,
-            'X-Render-Protocol': String(RENDER_PROTOCOL_VERSION),
-            'X-DeepChuni-Render-Rev': buildInfo.renderRevision || '',
-            'X-DeepChuni-Asset-Rev': snap.rev,
-            'X-Render-Meta': metaHeader
-          });
-          res.end(bytes);
+          if (responseMode === 'artifact-ref') {
+            const privacy = resolveRenderPrivacy(spec);
+            const art = artifacts.put({
+              bytes,
+              contentType: meta.contentType || 'image/jpeg',
+              kind: spec.kind,
+              privacy,
+              traceId
+            });
+            sendJson(res, 200, {
+              ok: true,
+              traceId,
+              artifact: art,
+              meta: fullMeta
+            }, {
+              'X-Request-Id': reqId,
+              'X-DeepChuni-Trace-Id': traceId,
+              'X-Render-Protocol': String(RENDER_PROTOCOL_VERSION),
+              'X-DeepChuni-Render-Rev': buildInfo.renderRevision || '',
+              'X-DeepChuni-Asset-Rev': snap.rev
+            });
+          } else {
+            const metaHeader = Buffer.from(JSON.stringify(fullMeta)).toString('base64');
+            res.writeHead(200, {
+              'Content-Type': meta.contentType || 'image/jpeg',
+              'Content-Length': String(bytes.byteLength),
+              'Cache-Control': 'no-store',
+              'X-Request-Id': reqId,
+              'X-DeepChuni-Trace-Id': traceId,
+              'X-Render-Protocol': String(RENDER_PROTOCOL_VERSION),
+              'X-DeepChuni-Render-Rev': buildInfo.renderRevision || '',
+              'X-DeepChuni-Asset-Rev': snap.rev,
+              'X-Render-Meta': metaHeader
+            });
+            res.end(bytes);
+          }
 
           logger('info', 'render_ok', {
             reqId,
+            traceId,
             kind: spec.kind,
             theme: spec.theme || payload?.userTheme || 'auto',
+            deliveryMode: responseMode,
             bytes: bytes.byteLength,
             width: meta.width,
             height: meta.height,
             recovered: Boolean(meta.recovered),
+            bodyReadMs,
             queueMs: meta.queueMs,
             renderMs: meta.renderMs,
-            totalMs: Date.now() - t0,
+            totalMs,
+            timings: fullTimings,
             snapshotSlot: snap.slot,
             callerRenderRev: String(req.headers['x-deepchuni-render-rev'] || '').slice(0, 16)
           });
@@ -342,11 +563,12 @@ export async function createRenderService(opts = {}) {
       const code = err instanceof RenderError ? err.code : 'INTERNAL_ERROR';
       logger(status >= 500 ? 'error' : 'warn', 'render_error', {
         reqId,
+        traceId,
         path: p,
         ...(reqLogMeta ? { kind: reqLogMeta.kind, theme: reqLogMeta.theme } : {}),
         status,
         code,
-        elapsedMs: Date.now() - reqStartedAt,
+        elapsedMs: Math.round(performance.now() - reqStartedAt),
         message: String(err?.message || err).slice(0, 200)
       });
       if (!res.headersSent && !res.writableEnded) {
@@ -378,6 +600,7 @@ export async function createRenderService(opts = {}) {
     async close({ drainTimeoutMs = 10_000 } = {}) {
       assetSyncer.stopPolling();
       await pool.drain(drainTimeoutMs);
+      artifacts.close();
       await new Promise(resolve => server.close(() => resolve()));
       await localAssets.stop();
     }

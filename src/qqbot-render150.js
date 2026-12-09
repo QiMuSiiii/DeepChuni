@@ -105,11 +105,27 @@ async function qq209WeFittedSelection209(mode,region,opts={}){
   levelCounts:{total:rows.length,played:played.length,sssp:played.filter(r=>r.score>=1009000).length,sss:played.filter(r=>r.score>=1007500).length,aj:played.filter(r=>['alljustice','alljusticecritical'].includes(r.full_combo)).length,fc:played.filter(r=>['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)).length}};
 }
 async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500_000}){
+ const perfNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
+ const tStart=perfNow();
+ const rtTimings={catalogMs:0,prepareMs:0,drawMs:0,encodeMs:0,encodeAttempts:0,encodeQuality:null};
  const data=preloadedData||(token?await api('/api/qq-bot/render-data?t='+encodeURIComponent(token)):null);
  const spec=data?.spec||publicSpec;
  if(!spec||(!data&&spec.kind!=='constants'))throw Error('缺少导出参数');
  const region=spec.region||'cn',version=Number(spec.version)||24527;
  const publicAccount={key:'qq-public',player:{name:'DeepChuni'},scores:[],preferences:{}};
+ const finishEncode=(canvas,meta)=>{
+  const tEnc0=perfNow();
+  return qq150EncodeJpeg(canvas,meta,maxBytes).then(out=>{
+   rtTimings.encodeMs=Math.round(perfNow()-tEnc0);
+   if(out._encodeInfo){
+    rtTimings.encodeAttempts=out._encodeInfo.attempts;
+    rtTimings.encodeQuality=out._encodeInfo.quality;
+    delete out._encodeInfo;
+   }
+   rtTimings.totalMs=Math.round(perfNow()-tStart);
+   return {...out,_timings:rtTimings};
+  });
+ };
  try{
   current=data?.account||publicAccount;
   full=true;
@@ -118,25 +134,36 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
   document.documentElement.dataset.artTheme=theme;
   document.body.dataset.artTheme=theme;
   if(spec.kind==='help'){
+   const tDraw0=perfNow();
    const helpCard=await qq152BrowserHelpInfographic(spec,theme);
-   return qq150EncodeJpeg(helpCard.canvas,{total:1,label:helpCard.label},maxBytes);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(helpCard.canvas,{total:1,label:helpCard.label});
   }
   if(spec.kind==='game-lens'){
+   const tDraw0=perfNow();
    const card=await qq169BrowserGameLens(spec,theme);
-   return qq150EncodeJpeg(card.canvas,{total:1,label:card.label},maxBytes);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(card.canvas,{total:1,label:card.label});
   }
   if(spec.kind==='game-chartle'){
+   const tDraw0=perfNow();
    const card=await qq169BrowserGameChartle(spec,theme);
-   return qq150EncodeJpeg(card.canvas,{total:1,label:card.label},maxBytes);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(card.canvas,{total:1,label:card.label});
   }
   if(spec.kind==='song'){
+   const tDraw0=perfNow();
    const card=await qq152BrowserSongOverview(data,region,version,theme);
-   return qq150EncodeJpeg(card.canvas,{total:card.total,label:card.label},maxBytes);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(card.canvas,{total:card.total,label:card.label});
   }
   if(spec.kind==='song-chart'){
+   const tDraw0=perfNow();
    const sheet=await qq152BrowserSongChart(data,region,version,theme);
-   return qq150EncodeJpeg(sheet.canvas,{total:1,label:sheet.label},maxBytes);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(sheet.canvas,{total:1,label:sheet.label});
   }
+  const tCat0=perfNow();
   libraryRegion=region;
   constantVersion=version;
   // v232: Memoize queryCatalog + parsed charts in warm browser tab across renders (0ms repeat catalog load!)
@@ -162,19 +189,27 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
    }catch{}
   }
   rows=rowsForCharts(charts,effectiveScores(),preferences(),version);
+  rtTimings.catalogMs=Math.round(perfNow()-tCat0);
   if(spec.kind==='version-songs'){
+   const tDraw0=perfNow();
    const verSheet=await qq153BrowserVersionSongs(spec,region,version,theme);
-   return qq150EncodeJpeg(verSheet.canvas,{total:verSheet.total,label:verSheet.label},maxBytes);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(verSheet.canvas,{total:verSheet.total,label:verSheet.label});
   }
   if(spec.kind==='version-trophy'){
+   const tDraw0=perfNow();
    const vtSheet=await qq164BrowserVersionTrophy(spec,region,version,theme);
-   return qq150EncodeJpeg(vtSheet.canvas,{total:vtSheet.total,label:vtSheet.label},maxBytes);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(vtSheet.canvas,{total:vtSheet.total,label:vtSheet.label});
   }
   if(spec.kind==='op'||spec.kind==='category'){
+   const tDraw0=perfNow();
    const report=await qq150BrowserOpReport(spec,region,version,theme);
-   return qq150EncodeJpeg(report.canvas,{total:report.total,label:report.label},maxBytes);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(report.canvas,{total:report.total,label:report.label});
   }
 
+  const tPrep0=perfNow();
   const options={region,version,theme,catalog:queryCatalog,independent:true};
   const specDiffs=Array.isArray(spec.difficulties)&&spec.difficulties.length
    ?spec.difficulties.filter(d=>Number.isInteger(d)&&d>=0&&d<=4)
@@ -232,8 +267,11 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
   }
   if(!model.selectedCount)throw Error(spec.kind==='combo'?'没有符合分表条件的成绩':spec.kind==='level'&&spec.playedOnly?'当前等级暂无已游玩的谱面（去掉「已游玩」可查看等级下全部谱面）':'当前范围没有可导出的谱面');
   model.qqImage=true;
+  rtTimings.prepareMs=Math.round(perfNow()-tPrep0);
+  const tDraw0=perfNow();
   const canvas=await shareExportRender(model);
-  return qq150EncodeJpeg(canvas,{total:model.selectedCount,label:model.label,groups:model.groups.map(g=>[g.label,g.rows.length]),missingJackets:canvas.exportMissing103?.length||0},maxBytes);
+  rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+  return await finishEncode(canvas,{total:model.selectedCount,label:model.label,groups:model.groups.map(g=>[g.label,g.rows.length]),missingJackets:canvas.exportMissing103?.length||0});
  }finally{
   // Clear per-user state cleanly so reused warm tab never retains previous user's scores
   current=publicAccount;
@@ -255,15 +293,17 @@ function qq150ReleaseCanvas(cv){
 async function qq150EncodeJpeg(canvas,meta,maxBytes){
  // v232: Direct toDataURL with crisp 0.86/0.78/0.68 ladder — cuts output size ~45% and avoids Blob+FileReader double copy!
  let image=canvas;
+ let encodeAttempts=0;
  try{
   for(let attempt=0;attempt<5;attempt++){
    for(const quality of [0.86,0.78,0.68]){
+    encodeAttempts+=1;
     const dataUrl=image.toDataURL('image/jpeg',quality);
     const base64=dataUrl&&dataUrl.startsWith('data:image/jpeg;base64,')?dataUrl.slice(23):'';
     if(!base64)throw Error('浏览器未能编码长图');
     const estBytes=Math.floor(base64.length*0.75);
     if(estBytes>maxBytes)continue;
-    return {...meta,base64,width:image.width,height:image.height,contentType:'image/jpeg'};
+    return {...meta,base64,width:image.width,height:image.height,contentType:'image/jpeg',_encodeInfo:{attempts:encodeAttempts,quality}};
    }
    const smaller=document.createElement('canvas');
    smaller.width=Math.max(1,Math.floor(image.width*0.82));
@@ -502,7 +542,8 @@ function qq151GroupStats(pool,all,reps,fullMode){
 
 async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=null,onProgress=null,signal=null){
  const srcCatalog=catalogOverride||queryCatalog;
- const all=rowsForCharts(chartsForCatalog(srcCatalog),effectiveScores(),preferences(),version).filter(r=>!r.unmatched&&r.level_index>=0&&r.level_index<5);
+ const baseRows=(!catalogOverride&&Array.isArray(rows)&&rows.length)?rows:rowsForCharts(chartsForCatalog(srcCatalog),effectiveScores(),preferences(),version);
+ const all=baseRows.filter(r=>!r.unmatched&&r.level_index>=0&&r.level_index<5);
  const reps=new Map((typeof playerOPProgressRows==='function'?playerOPProgressRows(all):[]).map(r=>[String(r.id),r]));
  const rangeText=region==='cn'?'LV 10–15+':'LV 10–16';
  const rangedAll=all.filter(r=>qq151IsInCategoryRange(r,region));
@@ -986,14 +1027,16 @@ async function qq152BrowserSongOverview(data,region,version,resolvedTheme){
  const barsStartY=216;
  const H=Math.max(hasUlt?804:700,barsStartY+barsTotalH+44);
 
- // Load theme backdrop + jacket + X-VERSE-X & MATE official logos
+ // Load theme backdrop + jacket + X-VERSE-X & MATE official logos in parallel (v255: eliminate 3-step serial waterfall!)
  const jacketId=Number(song.jacket||song.id||0);
- const manifest=await shareExportJackets103().catch(()=>({}));
- const jacketUrl=manifest[jacketId]||`/jacket/${jacketId}?v=103`;
  const assetModel={theme,avatar:'',board:'none',groups:[],qqImage:true};
- const images=await shareExportLoadAssets(assetModel,()=>{});
- const [jacketImg,xverseLogo,xvxLogo,mateLogo]=await Promise.all([
-  shareExportImage(jacketUrl,4000).then(img=>img||shareExportImage(`/jacket/${jacketId}?v=90`,3000)),
+ const jacketPromise=shareExportJackets103()
+  .catch(()=>({}))
+  .then(manifest=>shareExportImage(manifest[jacketId]||`/jacket/${jacketId}?v=103`,4000))
+  .then(img=>img||shareExportImage(`/jacket/${jacketId}?v=90`,3000));
+ const [images,jacketImg,xverseLogo,xvxLogo,mateLogo]=await Promise.all([
+  shareExportLoadAssets(assetModel,()=>{}),
+  jacketPromise,
   shareExportImage('/theme/art-xverse-logo',3000),
   shareExportImage('/theme/art-xvx-logo',3000),
   shareExportImage('/theme/art-mate-logo',3000)
@@ -1242,9 +1285,17 @@ async function qq152BrowserSongChart(data,region,version,resolvedTheme){
  const diff=Number(spec.difficulty??3);
  const dObj=diff<5?(song.difficulties||[]).find(x=>Number(x.difficulty)===diff):null;
 
- // 1. Load locally-hosted / R2-mirrored composited WebP sheet first; fallback to edge-cached 3-layer proxy
+ // 1. Load pre-composited sheet AND jacket in parallel (v255: eliminate serial waterfall on song-chart!)
  const sheetUrl=`/api/chart-sheet/${sc.folder}/${sc.sid}/${sc.diffKey}.webp`;
- let sheetSource=await shareExportImage(sheetUrl,8000);
+ const jacketId=Number(song.jacket||song.id||0);
+ const jacketPromise=shareExportJackets103()
+  .catch(()=>({}))
+  .then(manifest=>shareExportImage(manifest[jacketId]||`/jacket/${jacketId}?v=103`,4000))
+  .then(img=>img||shareExportImage(`/jacket/${jacketId}?v=90`,3000));
+ let [sheetSource,jacketImg]=await Promise.all([
+  shareExportImage(sheetUrl,8000),
+  jacketPromise
+ ]);
  let tempSheetCanvas=null;
  if(!sheetSource){
   const [bg,obj,bar]=await Promise.all([
@@ -1265,10 +1316,6 @@ async function qq152BrowserSongChart(data,region,version,resolvedTheme){
  }
 
  try{
- const jacketId=Number(song.jacket||song.id||0);
- const manifest=await shareExportJackets103().catch(()=>({}));
- const jacketImg=await shareExportImage(manifest[jacketId]||`/jacket/${jacketId}?v=103`,4000)
-  .then(img=>img||shareExportImage(`/jacket/${jacketId}?v=90`,3000));
 
  const sw=sheetSource.naturalWidth||sheetSource.width;
  const sh=sheetSource.naturalHeight||sheetSource.height;
@@ -2399,11 +2446,14 @@ async function qq169BrowserGameChartle(spec,resolvedTheme){
  const t=shareExportThemeSpec108(themeKey);
  const isDark=Boolean(t.isDark);
  const visM=Math.max(2,Math.min(8,Number(spec.visibleMeasures)||2));
+ const cropsPromise=window.__dcChartleCropsCache
+  ?Promise.resolve(window.__dcChartleCropsCache)
+  :api('/asset/chartle-crops151').then(d=>{if(d)window.__dcChartleCropsCache=d;return d;}).catch(()=>null);
  const [bgImg,logoImg,sheetImg,cropsData,jacketImg]=await Promise.all([
   t.bgPath?shareExportImage(t.bgPath,3500):Promise.resolve(null),
   t.logoPath?shareExportImage(t.logoPath,2500):Promise.resolve(null),
   spec.sdvxToken?shareExportImage('/api/games/chartle/layer?t='+encodeURIComponent(spec.sdvxToken)+'&l=sheet',8000):Promise.resolve(null),
-  api('/asset/chartle-crops151').catch(()=>null),
+  cropsPromise,
   spec.reveal&&spec.songMeta?.jacket!=null?shareExportImage('/jacket/'+Number(spec.songMeta.jacket)+'?v=90',4500):Promise.resolve(null)
  ]);
  const cropEntry=spec.sdvxKey?cropsData?.charts?.[spec.sdvxKey]||null:null;

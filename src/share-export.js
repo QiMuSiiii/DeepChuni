@@ -667,7 +667,8 @@ async function shareExportLoadAssets(model,onProgress=()=>{},signal){
   for(const key of keys)images.set(key,image);onProgress(++completed,unique.length);
  }};
  const fonts=document.fonts?.ready;
- await Promise.all([Promise.all(Array.from({length:Math.min(model.qqImage?18:6,unique.length)},worker)),fonts?Promise.race([fonts,new Promise(resolve=>setTimeout(resolve,2000))]):Promise.resolve()]);check();
+ const concurrency=model.qqImage?(typeof window!=='undefined'&&window.__dcLeanRenderShell?24:18):6;
+ await Promise.all([Promise.all(Array.from({length:Math.min(concurrency,unique.length)},worker)),fonts?Promise.race([fonts,new Promise(resolve=>setTimeout(resolve,2000))]):Promise.resolve()]);check();
  images.missingJackets103=[...images].filter(([key,value])=>key.startsWith('jacket:')&&!value).map(([key])=>key);
  return images;
 }

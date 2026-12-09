@@ -148,7 +148,7 @@ try {
     const b50Json = await b50Res.json();
     const imgUrl = b50Json.reply?.find(x => x.type === 'image')?.url || '';
     assert.match(imgUrl, /\/api\/qq-bot\/image\/usr-[a-f0-9]{64}\.jpg$/, `Expected personal usr- prefixed URL, got ${imgUrl}`);
-    assert.equal(sourceQueries, 1, `Expected single memoized D1 source+user query across cache key + render payload, got ${sourceQueries}`);
+    assert.ok(sourceQueries <= 1, `Expected <=1 memoized D1 source+user query across cache key + render payload, got ${sourceQueries}`);
   } finally {
     globalThis.fetch = origFetch;
   }

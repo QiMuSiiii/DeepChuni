@@ -162,6 +162,48 @@ async function renderClientVerifyManifestSignature(manifest, publicKeys, allowed
  return { ok: false, error: 'Ed25519 清单签名验证失败' };
 }
 
+async function renderClientGzipBody(text) {
+ const raw = RENDER_CLIENT_ENC.encode(String(text || ''));
+ if (raw.byteLength <= 4096 || typeof CompressionStream !== 'function') {
+  return { bytes: raw, gzipped: false };
+ }
+ try {
+  const cs = new CompressionStream('gzip');
+  const writer = cs.writable.getWriter();
+  const writePromise = writer.write(raw).then(() => writer.close());
+  const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  await writePromise;
+  if (compressed.byteLength > 0 && compressed.byteLength < raw.byteLength) {
+   return { bytes: compressed, gzipped: true };
+  }
+ } catch {}
+ return { bytes: raw, gzipped: false };
+}
+
+async function fetchRemoteRenderArtifact(env, artifactId, opts = {}) {
+ const baseUrl = String(env?.RENDER_SERVICE_URL || '').trim().replace(/\/$/, '');
+ if (!baseUrl || !/^[a-f0-9]{32}$/.test(String(artifactId || ''))) return null;
+ const path = `/v1/artifacts/${artifactId}`;
+ const authHeaders = await renderClientSignHeaders(env, { method: 'GET', path, body: '', protocol: 1 });
+ const headers = {
+  ...authHeaders,
+  ...(opts.traceId ? { 'X-DeepChuni-Trace-Id': String(opts.traceId) } : {})
+ };
+ const res = await fetch(`${baseUrl}${path}`, {
+  method: 'GET',
+  headers,
+  signal: AbortSignal.timeout(Math.max(5000, Number(opts.timeoutMs) || 18_000))
+ });
+ if (!res.ok) return null;
+ const bytes = new Uint8Array(await res.arrayBuffer());
+ if (!bytes.byteLength) return null;
+ return {
+  bytes,
+  contentType: res.headers.get('Content-Type') || 'image/jpeg',
+  sha256: res.headers.get('X-Artifact-Sha256') || ''
+ };
+}
+
 async function renderViaRemoteService(env, preloadedData, opts = {}) {
  const baseUrl = String(env?.RENDER_SERVICE_URL || '').trim().replace(/\/$/, '');
  if (!baseUrl) throw new AppError('图片渲染服务未配置', 503, 'RENDER_NOT_CONFIGURED');
@@ -170,6 +212,8 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
  const budgetMs = typeof renderTimeoutBudgetMs === 'function' ? renderTimeoutBudgetMs(spec) : 25_000;
  const maxBytes = Number(opts.maxBytes) || 4_500_000;
  const expectedAssetRev = String(opts.expectedAssetRev || (typeof r2CatalogRev223 === 'function' ? r2CatalogRev223() : '') || '').trim();
+ const traceId = String(opts.traceId || '').trim();
+ const responseMode = opts.responseMode === 'artifact-ref' ? 'artifact-ref' : 'binary';
  const bodyObj = {
   spec,
   account: preloadedData?.account || null,
@@ -180,16 +224,20 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
   ...(expectedAssetRev ? { expectedAssetRev } : {})
  };
  const bodyStr = JSON.stringify(bodyObj);
+ const encodedBody = await renderClientGzipBody(bodyStr);
  const overallDeadline = Date.now() + budgetMs + 4000;
  let lastErr = null;
 
  for (let attempt = 0; attempt < 2; attempt++) {
   const remaining = overallDeadline - Date.now();
   if (remaining < 3000) break;
-  const authHeaders = await renderClientSignHeaders(env, { method: 'POST', path: '/v1/render', body: bodyStr, protocol });
+  const authHeaders = await renderClientSignHeaders(env, { method: 'POST', path: '/v1/render', body: encodedBody.bytes, protocol });
   const headers = {
    'Content-Type': 'application/json',
+   ...(encodedBody.gzipped ? { 'Content-Encoding': 'gzip' } : {}),
    'X-Render-Timeout-Ms': String(Math.min(budgetMs, Math.max(5000, remaining - 1500))),
+   ...(traceId ? { 'X-DeepChuni-Trace-Id': traceId, 'X-Request-Id': traceId } : {}),
+   ...(responseMode === 'artifact-ref' ? { 'X-Render-Response-Mode': 'artifact-ref' } : {}),
    ...(typeof BUILD_INFO === 'object' && BUILD_INFO?.renderRevision ? { 'X-DeepChuni-Render-Rev': String(BUILD_INFO.renderRevision) } : {}),
    ...(expectedAssetRev ? { 'X-DeepChuni-Asset-Rev': expectedAssetRev } : {}),
    ...authHeaders
@@ -199,7 +247,7 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
    res = await fetch(`${baseUrl}/v1/render`, {
     method: 'POST',
     headers,
-    body: bodyStr,
+    body: encodedBody.bytes,
     signal: AbortSignal.timeout(Math.max(4000, remaining))
    });
   } catch (err) {
@@ -211,6 +259,25 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
   }
 
   if (res.status === 200) {
+   const ctype = String(res.headers.get('Content-Type') || '').toLowerCase();
+   if (responseMode === 'artifact-ref' && ctype.includes('application/json')) {
+    let data = null;
+    try { data = await res.json(); } catch {}
+    if (!data?.ok || !data?.artifact?.id || !data?.artifact?.token || !data?.artifact?.sha256) {
+     throw new AppError('远端渲染器返回异常引用', 502, 'RENDER_BAD_ARTIFACT');
+    }
+    const meta = data.meta && typeof data.meta === 'object' ? data.meta : {};
+    return {
+     ...meta,
+     artifact: data.artifact,
+     bytes: null,
+     contentType: data.artifact.contentType || 'image/jpeg',
+     renderRevision: res.headers.get('X-DeepChuni-Render-Rev') || meta.renderRevision || '',
+     assetRevision: res.headers.get('X-DeepChuni-Asset-Rev') || meta.assetRevision || '',
+     deliveryMode: 'artifact-ref',
+     remote: true
+    };
+   }
    const bytes = new Uint8Array(await res.arrayBuffer());
    if (!bytes.byteLength || bytes.byteLength > maxBytes) {
     throw new AppError('完整长图编码失败', 502, 'RENDER_BAD_SIZE');
@@ -229,6 +296,7 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
     contentType: res.headers.get('Content-Type') || 'image/jpeg',
     renderRevision: res.headers.get('X-DeepChuni-Render-Rev') || meta.renderRevision || '',
     assetRevision: res.headers.get('X-DeepChuni-Asset-Rev') || meta.assetRevision || '',
+    deliveryMode: 'binary',
     remote: true
    };
   }
@@ -244,18 +312,33 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
    // Retry once without forcing a stale isolate rev if sync is still propagating
    if (attempt === 0 && expectedAssetRev) {
     const fallbackBody = JSON.stringify({ ...bodyObj, expectedAssetRev: undefined });
-    const fbAuth = await renderClientSignHeaders(env, { method: 'POST', path: '/v1/render', body: fallbackBody, protocol });
+    const fbEnc = await renderClientGzipBody(fallbackBody);
+    const fbAuth = await renderClientSignHeaders(env, { method: 'POST', path: '/v1/render', body: fbEnc.bytes, protocol });
     const fbRes = await fetch(`${baseUrl}/v1/render`, {
      method: 'POST',
-     headers: { 'Content-Type': 'application/json', 'X-Render-Timeout-Ms': String(budgetMs), ...fbAuth },
-     body: fallbackBody,
+     headers: {
+      'Content-Type': 'application/json',
+      ...(fbEnc.gzipped ? { 'Content-Encoding': 'gzip' } : {}),
+      'X-Render-Timeout-Ms': String(budgetMs),
+      ...(traceId ? { 'X-DeepChuni-Trace-Id': traceId, 'X-Request-Id': traceId } : {}),
+      ...(responseMode === 'artifact-ref' ? { 'X-Render-Response-Mode': 'artifact-ref' } : {}),
+      ...fbAuth
+     },
+     body: fbEnc.bytes,
      signal: AbortSignal.timeout(Math.max(4000, overallDeadline - Date.now()))
     }).catch(() => null);
     if (fbRes?.status === 200) {
+     const fbType = String(fbRes.headers.get('Content-Type') || '').toLowerCase();
+     if (responseMode === 'artifact-ref' && fbType.includes('application/json')) {
+      const fbData = await fbRes.json().catch(() => null);
+      if (fbData?.ok && fbData?.artifact?.id) {
+       return { ...(fbData.meta || {}), artifact: fbData.artifact, bytes: null, contentType: fbData.artifact.contentType || 'image/jpeg', deliveryMode: 'artifact-ref', remote: true };
+      }
+     }
      const bytes = new Uint8Array(await fbRes.arrayBuffer());
      let meta = {};
      try { meta = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(fbRes.headers.get('X-Render-Meta') || ''), c => c.charCodeAt(0)))); } catch {}
-     return { ...meta, bytes, contentType: fbRes.headers.get('Content-Type') || 'image/jpeg', remote: true };
+     return { ...meta, bytes, contentType: fbRes.headers.get('Content-Type') || 'image/jpeg', deliveryMode: 'binary', remote: true };
     }
    }
    throw new AppError('曲库资源同步中，请稍后重试', 503, 'RENDER_ASSET_SYNCING');
