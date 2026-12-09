@@ -1,3 +1,7 @@
+# 开发进度 v264
+
+2026-12-10。基于 `v259`（`f3b78ed`）开发、合并前变基到合作方 `v263`（`fc57b9f`），完成「待打清单」P0+P1 升级并经 PR 合并至 `main` 自动部署（无 D1 迁移）：P0 修复 FC/AJ 点灯判定、净 OP 去重汇总、批量上限 30、未完成 100/总计 200 上限、备注展示编辑、已完成战果回放与升级目标、清理已完成与删除撤销、曲库兜底；P1 新增收起式添加栏、清单搜索/难度筛选/7 种排序、置顶与标签、批量管理（`POST /api/todos/bulk`）、已达标一键核销、荐曲抽屉 5 场景、1 币 3 曲、看谱直达与工具栏（沙盒联动、打卡图、文本、JSON）。追加：子弹窗叠放与逐级返回（含工具箱 25 个入口与谱面查看来源）、清单内 Esc 逐层收起、难度多选按钮、320px / 手机横屏 / 首页长曲名适配修复，并把菜单层级与多比例适配写入 `AGENTS.md` 设计规范。验证：`tests/v264-todo-queue-upgrade.mjs`、`tests/v105_features.mjs`、`tests/v264-todo-dialog-stack-browser.mjs` 通过，本地 dx:dev 桌面与 375px 实机预览 0 溢出。未完成：QQ 机器人待打指令与独立宽屏 Studio（P2）。详见 `docs/archive/update-logs/UPDATE_LOG_v264.md`。
+
 # 开发进度 v263
 
 2026-12-10。修复「删除曲只减分母未减分子」并发布 Cloudflare Workers（`75b24cc8-67fc-419e-97ee-048917365f29`，无 D1 迁移，三端 SHA-256 `bff3abf68cf9aea7a3f1c0706adfd6354e3b114ef60c8312bfbe896c19ea98c8`）：`テトリス`（2823，紫谱 14.2）删除后分母减少 86.0，但删除前同步的 700 个数据源分子仍含该曲 OP；新增管理员接口 `POST /api/admin/console/op/repair` 按批重算 920 个数据源的 `cnOp/cnOpMax/cnOpPct/cnRating/earnedBoard`，删除曲同时从分子分母移除，并重建排行榜。Rayix 117,329.63→117,243.63（OP% 99.86%）、Koroyo 116,969.68→116,883.96（OP% 99.56%，虹底）、nyto21 115,981.27→115,895.77（OP% 98.72%，金底）、AOI 115,053.27 不变（金底）。扩展 `tests/v259-cn1210-lock-and-board-verify.mjs`，`tests/v180-...`、`tests/v258-...` 与 `verify-release.mjs` 通过。详见 [v263 更新日志](docs/archive/update-logs/UPDATE_LOG_v263.md) 与 [v263 交接](docs/archive/handovers/HANDOVER_v263.md)。

@@ -1437,3 +1437,6 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):no
 
 
 
+
+/* Long unbroken song titles (e.g. WARNING×WARNING×WARNING) must wrap inside goal cards instead of widening the page. */
+.insight-goal>b{max-width:100%;overflow-wrap:anywhere}

@@ -149,6 +149,21 @@ function renderHomeQuickBar(){
  if(openBtn)openBtn.onclick=openToolboxDialog;
  $('#editHomeShortcuts').onclick=()=>openToolboxDialog(true);
 }
+// Tools that leave the toolbox for a page/route close it; every other tool opens its own dialog stacked
+// on top, so closing that dialog lands back in the toolbox instead of dropping the user to the page.
+const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot']);
+function runToolboxTool(d,id){
+ if(TOOLBOX_NAV_TOOLS.has(id)){d.close();runHomeTool(id);return;}
+ const before=new Set(document.querySelectorAll('dialog[open]'));
+ const opened=()=>[...document.querySelectorAll('dialog[open]')].some(x=>x!==d&&!before.has(x));
+ runHomeTool(id);
+ if(opened())return;
+ // Lazy tools open once their chunk loads; if nothing opens at all, the tool acted on the page itself.
+ let timer=0;
+ const mo=new MutationObserver(()=>{if(opened()){mo.disconnect();clearTimeout(timer);}});
+ mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+ timer=setTimeout(()=>{mo.disconnect();if(!opened()&&d.open)d.close();},2500);
+}
 function openToolboxDialog(editShortcuts=false){
  const d=insightDialog('toolboxDialog','推分与工具箱'),body=d.querySelector('.insight-body');
  const paint=()=>{
@@ -166,11 +181,7 @@ function openToolboxDialog(editShortcuts=false){
     </div>
    </div>`;
   body.querySelectorAll('[data-toolbox-id]').forEach(btn=>{
-   btn.onclick=()=>{
-    const id=btn.dataset.toolboxId;
-    d.close();
-    runHomeTool(id);
-   };
+   btn.onclick=()=>runToolboxTool(d,btn.dataset.toolboxId);
   });
   body.querySelectorAll('.toolbox-slot-select').forEach(sel=>{
    sel.onchange=()=>{

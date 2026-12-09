@@ -150,9 +150,10 @@ try {
       await page.screenshot({ path: path.join(artifactDir, `v139_sandbox_xvx_${vp.name}.png`), fullPage: false });
     }
     await page.locator('#b50SandboxDialog105 .dialoghead button, #b50SandboxDialog105 [data-close]').first().click();
+    // v264 menu hierarchy: tools stack above the toolbox, so closing the sandbox returns to the toolbox.
+    await page.locator('#toolboxDialog[open]').waitFor({ state: 'visible' });
 
     // C. Open Story Archive from Toolbox -> verify 11 Worldviews, Character Reader & Encyclopedia
-    await page.locator('#openToolboxBtn').click();
     await page.locator('#toolboxDialog [data-toolbox-id="storyArchive"]').click();
     await page.locator('#storyArchiveDialog139[open] .story-wv-rail139').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#storyArchiveDialog139 [data-story-wv]').count(), 11);
@@ -171,6 +172,8 @@ try {
       await page.screenshot({ path: path.join(artifactDir, `v139_story_worldview_xvx_${vp.name}.png`), fullPage: false });
     }
     await page.locator('#storyArchiveDialog139 .dialoghead button').click();
+    // Closing the archive returns one level to the toolbox; close the toolbox too before switching pages.
+    await page.locator('#toolboxDialog[open] .dialoghead button').click();
 
     // D. Verify External Same-Band Comparison uses fittedRating + 0.1 band & hides formula/band numbers
     const requestedBands = [];
