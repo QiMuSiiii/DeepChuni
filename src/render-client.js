@@ -134,18 +134,32 @@ function renderClientCanonicalManifest(manifest) {
  return JSON.stringify(sort(rest));
 }
 
-async function renderClientVerifyManifestSignature(manifest, signingKeys, allowedRepo) {
+function renderClientHexToBytes(hex) {
+ const clean = String(hex || '').trim().toLowerCase();
+ if (!/^[a-f0-9]+$/.test(clean) || clean.length % 2 !== 0) return null;
+ const out = new Uint8Array(clean.length / 2);
+ for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+ return out;
+}
+
+async function renderClientVerifyManifestSignature(manifest, publicKeys, allowedRepo) {
  if (!manifest || typeof manifest !== 'object' || manifest.schema !== 1) return { ok: false, error: '无效的发布清单格式' };
  if (!RENDER_CLIENT_DIGEST_RE.test(String(manifest.imageDigest || ''))) return { ok: false, error: '镜像摘要必须为不可变 sha256' };
  if (manifest.imageRef !== `${allowedRepo}@${manifest.imageDigest}`) return { ok: false, error: '不受信任的镜像引用' };
  const sig = String(manifest.signature || '').trim().toLowerCase();
- if (!/^[a-f0-9]{64}$/.test(sig)) return { ok: false, error: '缺少清单签名' };
- const canon = renderClientCanonicalManifest(manifest);
- for (const key of signingKeys) {
-  const exp = await renderClientHmacHex(key, canon);
-  if (renderClientHexEqual(sig, exp)) return { ok: true };
+ if (!/^[a-f0-9]{128}$/.test(sig)) return { ok: false, error: '缺少或格式错误的 Ed25519 清单签名' };
+ const sigBytes = renderClientHexToBytes(sig);
+ const canonBytes = RENDER_CLIENT_ENC.encode(renderClientCanonicalManifest(manifest));
+ for (const pubHex of (publicKeys || [])) {
+  const pubBytes = renderClientHexToBytes(pubHex);
+  if (!pubBytes || pubBytes.byteLength !== 32) continue;
+  try {
+   const key = await crypto.subtle.importKey('raw', pubBytes, 'Ed25519', false, ['verify']);
+   const ok = await crypto.subtle.verify('Ed25519', key, sigBytes, canonBytes);
+   if (ok) return { ok: true };
+  } catch {}
  }
- return { ok: false, error: '清单签名验证失败' };
+ return { ok: false, error: 'Ed25519 清单签名验证失败' };
 }
 
 async function renderViaRemoteService(env, preloadedData, opts = {}) {
@@ -314,7 +328,8 @@ async function handleRenderInternalRoutes(request, env, path, method) {
  if (!path.startsWith('/api/internal/render-')) return null;
 
  const sharedSecrets = [env?.RENDER_SHARED_SECRET, env?.RENDER_SHARED_SECRET_NEXT].filter(Boolean);
- const manifestKeys = [env?.RENDER_MANIFEST_SIGNING_KEY, env?.RENDER_MANIFEST_SIGNING_KEY_NEXT].filter(Boolean);
+ const ciPublishTokens = [env?.RENDER_CI_PUBLISH_TOKEN, env?.RENDER_CI_PUBLISH_TOKEN_NEXT].filter(Boolean);
+ const manifestPubKeys = [env?.RENDER_MANIFEST_PUBLIC_KEY, env?.RENDER_MANIFEST_PUBLIC_KEY_NEXT].filter(Boolean);
 
  // 1. Strictly allowlisted read-only catalog/fitted endpoints for HK Chromium (ZERO R2 credentials on HK!)
  if (path === '/api/internal/render-assets/manifest' && method === 'GET') {
@@ -371,10 +386,13 @@ async function handleRenderInternalRoutes(request, env, path, method) {
   return json(fallback, 200, { 'Cache-Control': 'no-store', 'X-Asset-Source': 'bundled' });
  }
 
- // 2. Signed Release Manifest Storage (desired / stable) — zero R2 keys needed in CI or HK!
+ // 2. Signed Release Manifest Storage (desired / stable) — Strict Least Privilege:
+ //    - GET: allowed for HK updater (RENDER_SHARED_SECRET) or CI (RENDER_CI_PUBLISH_TOKEN)
+ //    - PUT: strictly restricted to CI (RENDER_CI_PUBLISH_TOKEN) + Ed25519 verification via RENDER_MANIFEST_PUBLIC_KEY.
+ //           HK server NEVER holds RENDER_CI_PUBLISH_TOKEN or RENDER_MANIFEST_PRIVATE_KEY!
  const relMatch = path.match(/^\/api\/internal\/render-releases\/(desired|stable)$/);
  if (relMatch && method === 'GET') {
-  const auth = await renderClientVerifyIncoming(request, '', [...sharedSecrets, ...manifestKeys]);
+  const auth = await renderClientVerifyIncoming(request, '', [...sharedSecrets, ...ciPublishTokens]);
   if (!auth.ok) return json({ ok: false, code: auth.code, error: auth.error }, auth.status, { 'Cache-Control': 'no-store' });
   if (!env?.SOCIAL_IMAGES) return json({ ok: false, code: 'STORAGE_UNAVAILABLE', error: 'R2 不可用' }, 503, { 'Cache-Control': 'no-store' });
   const obj = await env.SOCIAL_IMAGES.get(`releases/renderer/${relMatch[1]}.json`).catch(() => null);
@@ -385,7 +403,7 @@ async function handleRenderInternalRoutes(request, env, path, method) {
  if (relMatch && method === 'PUT') {
   const rawBuf = new Uint8Array(await request.arrayBuffer());
   if (rawBuf.byteLength > 32_768) return json({ ok: false, code: 'PAYLOAD_TOO_LARGE', error: '发布清单过大' }, 413, { 'Cache-Control': 'no-store' });
-  const auth = await renderClientVerifyIncoming(request, rawBuf, manifestKeys);
+  const auth = await renderClientVerifyIncoming(request, rawBuf, ciPublishTokens);
   if (!auth.ok) return json({ ok: false, code: auth.code, error: auth.error }, auth.status, { 'Cache-Control': 'no-store' });
   if (!env?.SOCIAL_IMAGES) return json({ ok: false, code: 'STORAGE_UNAVAILABLE', error: 'R2 不可用' }, 503, { 'Cache-Control': 'no-store' });
   let manifest;
@@ -393,7 +411,7 @@ async function handleRenderInternalRoutes(request, env, path, method) {
    return json({ ok: false, code: 'INVALID_JSON', error: '清单 JSON 无效' }, 400, { 'Cache-Control': 'no-store' });
   }
   const allowedRepo = String(env?.RENDER_ALLOWED_IMAGE_REPO || 'ghcr.io/qimusiiii/deepchuni-renderer').trim();
-  const verified = await renderClientVerifyManifestSignature(manifest, manifestKeys, allowedRepo);
+  const verified = await renderClientVerifyManifestSignature(manifest, manifestPubKeys, allowedRepo);
   if (!verified.ok) return json({ ok: false, code: 'INVALID_MANIFEST', error: verified.error }, 400, { 'Cache-Control': 'no-store' });
   const normalized = JSON.stringify(manifest, null, 2) + '\n';
   await env.SOCIAL_IMAGES.put(`releases/renderer/${relMatch[1]}.json`, normalized, { httpMetadata: { contentType: 'application/json; charset=utf-8' } });

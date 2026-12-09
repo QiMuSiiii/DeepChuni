@@ -31,9 +31,10 @@
    - Layer 4：`services/render-node/*.mjs` 与 `src/render-registry.js`（约 22 KB 压缩）；
    - Layer 5（最顶层）：`dist/render/app/`（`render-bundle.js` + `render-shell.html` + `render-fonts.css`，实测仅 **232.8 KB 压缩**）。
    - 普通模板/绘图代码改动仅失效 Layer 5（12/13 层 100% 复用），增量下载仅 **~233 KB**（12 Mbps 下 < 0.3 秒）。
-2. **签名发布清单与自适应超时**（`scripts/release-manifest.mjs`）：
-   - 仅接受 HMAC-SHA256 验签通过且镜像引用为 `ghcr.io/qimusiiii/deepchuni-renderer@sha256:<64-hex>` 的不可变发布，严禁使用 `:latest`；
-   - 按变更层类别动态估算 12 Mbps（按 6 Mbps 保守占用预算）发布超时：模板增量 `180s`、静态资源 `~180s`、完整基础镜像 `~746s`（上限 `1800s`）。
+2. **非对称 Ed25519 签名发布清单与自适应超时**（`scripts/release-manifest.mjs`）：
+   - **严格最小权限分离**：Ed25519 私钥（`RENDER_MANIFEST_PRIVATE_KEY`）仅存 GitHub Actions；发布写令牌（`RENDER_CI_PUBLISH_TOKEN`）仅存 GitHub Actions 与 Worker；香港宿主机与 Worker 仅持 **Ed25519 公钥（`RENDER_MANIFEST_PUBLIC_KEY`）** 只读验签，香港宿主机绝不持有清单写权限或私钥；
+   - 仅接受 Ed25519 验签通过且镜像引用为 `ghcr.io/qimusiiii/deepchuni-renderer@sha256:<64-hex>` 的不可变发布，严禁使用 `:latest`；
+   - 按变更层类别动态估算 12 Mbps（按 6 Mbps 保守占用预算）发布超时：模板增量 `180s`、静态资源 `~180s`、完整基础镜像 `~650s`（上限 `1800s`）。
 3. **香港单容器切换与回滚**（`ops/hk-renderer/updater.py`，零外部依赖 Python 3.12+，无需宿主机安装 Node.js）：
    - 先拉取新镜像（旧容器持续服务不断图）→ `POST /internal/drain` 排空在途任务 → 停止旧容器 → 启动新容器 → `/readyz` + 合成出图自检 → 失败立即用 `previous` digest 拉回旧容器；
    - **严禁执行宿主机全局 `docker system prune` / `docker image prune` / `docker buildx prune`**，仅精确删除本服务记录且不属于 `current`/`previous` 的历史镜像。

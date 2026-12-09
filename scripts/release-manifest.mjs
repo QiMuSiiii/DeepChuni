@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// DeepChuni Renderer Release Manifest Generator, Verifier & Convergence State Machine
-// Used by GitHub Actions (Phase 3) and HK host updater reference to guarantee
-// immutable digest pinning, signed releases, 12 Mbps adaptive timeouts, and deterministic rollback.
+// DeepChuni Renderer Release Manifest Generator, Asymmetric Ed25519 Verifier & Convergence State Machine.
+// Least-privilege separation:
+//   - Private key (RENDER_MANIFEST_PRIVATE_KEY, 64-hex 32B Ed25519 seed): GitHub Actions ONLY.
+//   - Public key  (RENDER_MANIFEST_PUBLIC_KEY,  64-hex 32B Ed25519 pub):  Worker & HK updater (verify-only, zero write privilege).
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -10,6 +11,42 @@ import { fileURLToPath } from 'node:url';
 export const RELEASE_MANIFEST_SCHEMA = 1;
 export const DEFAULT_ALLOWED_IMAGE_REPO = 'ghcr.io/qimusiiii/deepchuni-renderer';
 const DIGEST_RE = /^sha256:[a-f0-9]{64}$/;
+const HEX64_RE = /^[a-f0-9]{64}$/;
+const HEX128_RE = /^[a-f0-9]{128}$/;
+
+// ASN.1 DER prefixes for raw 32-byte Ed25519 keys (RFC 8410)
+const ED25519_PKCS8_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
+const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
+
+export function generateManifestKeyPair() {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+  const pkcs8 = privateKey.export({ format: 'der', type: 'pkcs8' });
+  const spki = publicKey.export({ format: 'der', type: 'spki' });
+  return {
+    privateKeyHex: pkcs8.subarray(pkcs8.length - 32).toString('hex'),
+    publicKeyHex: spki.subarray(spki.length - 32).toString('hex')
+  };
+}
+
+function importEd25519PrivateKey(rawHex) {
+  const s = String(rawHex || '').trim().toLowerCase();
+  if (!HEX64_RE.test(s)) throw new Error('RENDER_MANIFEST_PRIVATE_KEY must be a 64-hex (32-byte) Ed25519 private seed');
+  return crypto.createPrivateKey({
+    key: Buffer.concat([ED25519_PKCS8_PREFIX, Buffer.from(s, 'hex')]),
+    format: 'der',
+    type: 'pkcs8'
+  });
+}
+
+function importEd25519PublicKey(rawHex) {
+  const s = String(rawHex || '').trim().toLowerCase();
+  if (!HEX64_RE.test(s)) return null;
+  return crypto.createPublicKey({
+    key: Buffer.concat([ED25519_SPKI_PREFIX, Buffer.from(s, 'hex')]),
+    format: 'der',
+    type: 'spki'
+  });
+}
 
 export function canonicalManifestPayload(manifest) {
   const { signature: _sig, ...rest } = manifest || {};
@@ -25,17 +62,15 @@ export function canonicalManifestPayload(manifest) {
   return JSON.stringify(sortKeys(rest));
 }
 
-export function signReleaseManifest(manifest, signingKey) {
-  if (!signingKey || String(signingKey).trim().length < 16) {
-    throw new Error('Release manifest signing key must be at least 16 characters');
-  }
-  const canonical = canonicalManifestPayload(manifest);
-  const signature = crypto.createHmac('sha256', String(signingKey).trim()).update(canonical).digest('hex');
+export function signReleaseManifest(manifest, privateKeyHex) {
+  const keyObj = importEd25519PrivateKey(privateKeyHex);
+  const canonical = Buffer.from(canonicalManifestPayload(manifest), 'utf8');
+  const signature = crypto.sign(null, canonical, keyObj).toString('hex');
   return { ...manifest, signature };
 }
 
 export function verifyReleaseManifest(manifest, {
-  signingKeys = [],
+  publicKeys = [],
   allowedImageRepo = DEFAULT_ALLOWED_IMAGE_REPO
 } = {}) {
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) {
@@ -61,24 +96,20 @@ export function verifyReleaseManifest(manifest, {
     return { ok: false, code: 'INVALID_KINDS', error: 'supportedKinds must be a non-empty array' };
   }
   const sig = String(manifest.signature || '').trim().toLowerCase();
-  if (!/^[a-f0-9]{64}$/.test(sig)) {
-    return { ok: false, code: 'MISSING_SIGNATURE', error: 'Missing or malformed manifest signature' };
+  if (!HEX128_RE.test(sig)) {
+    return { ok: false, code: 'MISSING_SIGNATURE', error: 'Missing or malformed Ed25519 manifest signature (expected 128-hex)' };
   }
-  const keys = signingKeys.map(k => String(k || '').trim()).filter(Boolean);
-  if (!keys.length) {
-    return { ok: false, code: 'NO_SIGNING_KEY', error: 'No manifest verification key provided' };
+  const keyObjs = (publicKeys || []).map(importEd25519PublicKey).filter(Boolean);
+  if (!keyObjs.length) {
+    return { ok: false, code: 'NO_PUBLIC_KEY', error: 'No valid Ed25519 manifest public key provided' };
   }
-  const canonical = canonicalManifestPayload(manifest);
-  let matched = false;
-  for (const key of keys) {
-    const expected = crypto.createHmac('sha256', key).update(canonical).digest('hex');
-    if (crypto.timingSafeEqual(Buffer.from(sig, 'hex'), Buffer.from(expected, 'hex'))) {
-      matched = true;
-      break;
-    }
-  }
+  const canonical = Buffer.from(canonicalManifestPayload(manifest), 'utf8');
+  const sigBuf = Buffer.from(sig, 'hex');
+  const matched = keyObjs.some(pub => {
+    try { return crypto.verify(null, canonical, pub, sigBuf); } catch { return false; }
+  });
   if (!matched) {
-    return { ok: false, code: 'SIGNATURE_MISMATCH', error: 'Manifest HMAC signature verification failed' };
+    return { ok: false, code: 'SIGNATURE_MISMATCH', error: 'Manifest Ed25519 signature verification failed' };
   }
   return { ok: true };
 }
@@ -92,20 +123,19 @@ export function estimateRolloutTimeoutSec({
   baseImageChanged = false,
   effectivePullBytesPerSec = 750 * 1024
 } = {}) {
-  let estimatedDeltaBytes = 1 * 1024 * 1024; // Layer 5 (render-bundle + shell): ~200-500 KB compressed -> 1 MB safe floor
+  let estimatedDeltaBytes = 1 * 1024 * 1024;
   let layerClass = 'template-only';
   if (!previousManifest || baseImageChanged) {
-    estimatedDeltaBytes = 480 * 1024 * 1024; // Full Playwright/Chromium + OS fonts image
+    estimatedDeltaBytes = 410 * 1024 * 1024; // Measured slim chromium-headless-shell full compressed image: ~398 MiB
     layerClass = 'full-base';
   } else if (previousManifest.renderStaticRevision && renderStaticRevision && previousManifest.renderStaticRevision !== renderStaticRevision) {
-    estimatedDeltaBytes = 18 * 1024 * 1024; // Layer 3 (static theme art/fonts) + Layer 5
+    estimatedDeltaBytes = 18 * 1024 * 1024;
     layerClass = 'static-assets';
   } else if (previousManifest.renderServiceRevision && renderServiceRevision && previousManifest.renderServiceRevision !== renderServiceRevision) {
-    estimatedDeltaBytes = 3 * 1024 * 1024; // Layer 4 + Layer 5
+    estimatedDeltaBytes = 3 * 1024 * 1024;
     layerClass = 'service-code';
   }
   const pullSec = Math.ceil(estimatedDeltaBytes / Math.max(128 * 1024, effectivePullBytesPerSec));
-  // Add container drain + boot + self-check + poll interval headroom (90s)
   const recommendedReadyTimeoutSec = Math.max(180, Math.min(1800, pullSec + 90));
   return { layerClass, estimatedDeltaBytes, recommendedReadyTimeoutSec };
 }
@@ -118,7 +148,7 @@ export function buildReleaseManifest({
   assetRevision = '',
   previousManifest = null,
   baseImageChanged = false,
-  signingKey,
+  privateKeyHex,
   now = new Date()
 }) {
   if (!buildInfo?.renderRevision) throw new Error('buildInfo.renderRevision is required');
@@ -133,6 +163,7 @@ export function buildReleaseManifest({
   });
   const unsigned = {
     schema: RELEASE_MANIFEST_SCHEMA,
+    sigAlg: 'ed25519',
     releaseId: `${buildInfo.version || 'dev'}-${cleanSha.slice(0, 8)}-${now.getTime()}`,
     version: String(buildInfo.version || 'dev'),
     gitSha: cleanSha,
@@ -152,10 +183,9 @@ export function buildReleaseManifest({
     recommendedReadyTimeoutSec: timing.recommendedReadyTimeoutSec,
     publishedAt: now.toISOString()
   };
-  return signReleaseManifest(unsigned, signingKey);
+  return signReleaseManifest(unsigned, privateKeyHex);
 }
 
-// Deterministic convergence decision for HK single-container updater & CI transaction handling.
 export function decideRolloutAction({ desired, current = null, failedDigests = new Set() }) {
   if (!desired?.imageDigest) return { action: 'noop', reason: 'no_desired_manifest' };
   if (current?.imageDigest === desired.imageDigest) {
@@ -173,10 +203,12 @@ export function decideRolloutAction({ desired, current = null, failedDigests = n
   };
 }
 
-// CLI entrypoint
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
-  if (cmd === 'generate') {
+  if (cmd === 'keygen') {
+    const pair = generateManifestKeyPair();
+    console.log(JSON.stringify(pair, null, 2));
+  } else if (cmd === 'generate') {
     const getArg = (name) => {
       const idx = process.argv.indexOf('--' + name);
       return idx >= 0 ? process.argv[idx + 1] : '';
@@ -197,16 +229,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       assetRevision: getArg('asset-rev') || '',
       previousManifest,
       baseImageChanged: process.argv.includes('--base-changed'),
-      signingKey: process.env.RENDER_MANIFEST_SIGNING_KEY || ''
+      privateKeyHex: process.env.RENDER_MANIFEST_PRIVATE_KEY || ''
     });
     await fs.mkdir(path.dirname(outPath), { recursive: true });
     await fs.writeFile(outPath, JSON.stringify(manifest, null, 2) + '\n');
-    console.log(`Generated signed release manifest -> ${outPath} (layerClass=${manifest.layerClass}, timeout=${manifest.recommendedReadyTimeoutSec}s)`);
+    console.log(`Generated Ed25519-signed release manifest -> ${outPath} (layerClass=${manifest.layerClass}, timeout=${manifest.recommendedReadyTimeoutSec}s)`);
   } else if (cmd === 'verify') {
     const file = process.argv[3];
     const manifest = JSON.parse(await fs.readFile(file, 'utf8'));
     const res = verifyReleaseManifest(manifest, {
-      signingKeys: [process.env.RENDER_MANIFEST_SIGNING_KEY, process.env.RENDER_MANIFEST_SIGNING_KEY_NEXT].filter(Boolean)
+      publicKeys: [process.env.RENDER_MANIFEST_PUBLIC_KEY, process.env.RENDER_MANIFEST_PUBLIC_KEY_NEXT].filter(Boolean)
     });
     if (!res.ok) {
       console.error('Manifest verification FAILED:', res);
@@ -214,7 +246,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
     console.log('Manifest verification PASS:', manifest.releaseId, manifest.imageRef);
   } else {
-    console.error('Usage: node scripts/release-manifest.mjs <generate|verify> ...');
+    console.error('Usage: node scripts/release-manifest.mjs <keygen|generate|verify> ...');
     process.exit(2);
   }
 }
