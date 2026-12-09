@@ -393,7 +393,192 @@ try {
   const fullPayloadSelects = hitQueries.filter(s => s.includes('s.payload,s.preferences') || s.includes('SELECT payload FROM sources'));
   assert.equal(fullPayloadSelects.length, 0, 'b50 cache HIT must NEVER select full s.payload from D1: ' + JSON.stringify(hitQueries));
 
-  console.log('PASS v255-e2e-perf-trace-artifact (gzip + artifact-ref + loopback security + async R2 backfill + metaOnly D1 + traceId)');
+  // 2d. Direct CN arcade source AND merged direct+lxns CN arcade source must ALSO execute ZERO s.payload D1 reads on cache HIT!
+  const mergedDb = makeMockDb({
+    link: { user_id: 'u-dir', qq_id: 'napcat:10002', union_openid: 'napcat:10002' },
+    user: {
+      id: 'u-dir',
+      active_source_id: 'src-dir',
+      preferences_json: JSON.stringify({
+        artTheme: 'xvx',
+        qqBotSource: { mode: 'best', sourceId: 'src-dir', sourceIds: ['src-dir', 'src-lx'] }
+      })
+    },
+    sources: [
+      {
+        id: 'src-dir',
+        user_id: 'u-dir',
+        provider: 'direct',
+        mode: 'direct',
+        friend_code: '888001',
+        source_tag: 'cn_arcade',
+        summary_meta: JSON.stringify({ scoreCount: 1, player: { name: 'DirectUser' } }),
+        payload: JSON.stringify({ player: { name: 'DirectUser' }, scores: [{ id: 618, level_index: 3, score: 1009500, full_combo: 'alljustice' }] }),
+        preferences: '{}',
+        synced_at: 1765000001000
+      },
+      {
+        id: 'src-lx',
+        user_id: 'u-dir',
+        provider: 'lxns',
+        mode: 'oauth',
+        friend_code: '888001',
+        source_tag: 'cn_arcade',
+        summary_meta: JSON.stringify({ scoreCount: 1, player: { name: 'DirectUser' } }),
+        payload: JSON.stringify({ player: { name: 'DirectUser' }, scores: [{ id: 618, level_index: 3, score: 1008000, full_combo: 'fullcombo' }] }),
+        preferences: '{}',
+        synced_at: 1765000000500
+      }
+    ],
+    sourceRow: {
+      id: 'src-dir',
+      user_id: 'u-dir',
+      provider: 'direct',
+      source_tag: 'cn_arcade',
+      synced_at: 1765000001000,
+      preferences: '{}',
+      preferences_json: JSON.stringify({ artTheme: 'xvx' }),
+      payload: JSON.stringify({ player: { name: 'DirectUser' }, scores: [{ id: 618, level_index: 3, score: 1009500, full_combo: 'alljustice' }] })
+    }
+  });
+  const mergedEnv = { ...env, DB: mergedDb };
+  const mergedMissTasks = [];
+  const resMergedMiss = await worker.fetch(new Request('https://deepchuni.xyz/api/partner/v1/event', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer test-bot-tok',
+      'Content-Type': 'application/json',
+      'X-DeepChuni-Trace-Id': 'dc_merged_miss',
+      'X-DeepChuni-Perf': '1',
+      'X-DeepChuni-Local-Artifact': '1'
+    },
+    body: JSON.stringify({ botId: 'napcat', messageType: 'private', userId: '10002', messageId: 'm-merged-1', message: 'b50' })
+  }), mergedEnv, { waitUntil(p) { mergedMissTasks.push(Promise.resolve(p)); } });
+  assert.equal(resMergedMiss.status, 200);
+  await Promise.all(mergedMissTasks);
+
+  const mqStart = mergedDb.queries.length;
+  const resMergedHit = await worker.fetch(new Request('https://deepchuni.xyz/api/partner/v1/event', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer test-bot-tok',
+      'Content-Type': 'application/json',
+      'X-DeepChuni-Trace-Id': 'dc_merged_hit',
+      'X-DeepChuni-Perf': '1',
+      'X-DeepChuni-Local-Artifact': '1'
+    },
+    body: JSON.stringify({ botId: 'napcat', messageType: 'private', userId: '10002', messageId: 'm-merged-2', message: 'b50' })
+  }), mergedEnv, { waitUntil() {} });
+  assert.equal(resMergedHit.status, 200);
+  const jMergedHit = await resMergedHit.json();
+  assert.equal(jMergedHit.perf.cacheStatus, 'hit');
+  const mergedHitQueries = mergedDb.queries.slice(mqStart).map(q => q.sql);
+  const mergedFullSelects = mergedHitQueries.filter(s => s.includes('s.payload,s.preferences') || s.includes('SELECT payload FROM sources'));
+  assert.equal(mergedFullSelects.length, 0, 'direct+lxns merged b50 cache HIT must NEVER select full s.payload from D1: ' + JSON.stringify(mergedHitQueries));
+
+  // 2e. Untagged JSON source detectedJp189 cache invalidation on mergeStrategy / mergeSourceIds / _scoreRevision / synced_at!
+  const fittedData = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'src/fitted-constants188.json'), 'utf8'));
+  const cnCat = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'src/catalog-24000.json'), 'utf8'));
+  const delJp = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'src/deleted-songs-jp.json'), 'utf8'));
+  const regAvail = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'src/region-availability164.json'), 'utf8'));
+  const cnIds = new Set((cnCat.songs || []).map(s => Number(s.id)));
+  const delIds = new Set((delJp.songs || []).map(s => Number(s.id)));
+  const cnDelIds = new Set((regAvail.cnDeletedIds || []).map(Number));
+  const jpOnlyCharts = [];
+  for (const [k, srcMask] of Object.entries(fittedData.src || {})) {
+    // srcMask bit 1 = hasSite, bit 2 = hasExt -> extOnly is !(mask & 1) && (mask & 2)
+    const m = Number(srcMask);
+    if ((m & 1) !== 0 || (m & 2) === 0) continue;
+    const [sidStr, diffStr] = k.split(':');
+    const sid = Number(sidStr), diff = Number(diffStr);
+    if (sid > 0 && sid < 8000 && diff >= 0 && diff < 5 && !cnIds.has(sid) && !delIds.has(sid) && !cnDelIds.has(sid)) {
+      jpOnlyCharts.push({ id: sid, level_index: diff, score: 1007500, full_combo: 'fullcombo' });
+      if (jpOnlyCharts.length >= 4) break;
+    }
+  }
+  assert.ok(jpOnlyCharts.length >= 3, 'Need >=3 genuine JP-only extOnly charts for detectedJp189 invalidation test');
+
+  // Seed jp_25000 query cache for JP b50 renders
+  const qJpRes = await worker.fetch(new Request('https://deepchuni.xyz/api/catalog/query?region=jp&constantVersion=25000'), env, { waitUntil() {} });
+  assert.equal(qJpRes.status, 200);
+  await svc.assetSyncer.writeSnapshotQueryCache(svc.assetSyncer.state.current?.rev, 'jp_25000', Buffer.from(await qJpRes.arrayBuffer()));
+
+  const cnOnlyScores = [{ id: 618, level_index: 3, score: 1008500, full_combo: 'alljustice' }];
+  const dynFixture = {
+    link: { user_id: 'u-json', qq_id: 'napcat:10003', union_openid: 'napcat:10003' },
+    user: { id: 'u-json', active_source_id: 'src-j1', preferences_json: JSON.stringify({ artTheme: 'xvx' }) },
+    sources: [
+      {
+        id: 'src-j1', user_id: 'u-json', provider: 'json', mode: 'json', friend_code: 'j1', source_tag: 'other',
+        summary_meta: JSON.stringify({ scoreCount: 1, player: { name: 'JsonUser' } }),
+        payload: JSON.stringify({ player: { name: 'JsonUser' }, scores: cnOnlyScores }),
+        preferences: JSON.stringify({ _scoreRevision: 1 }),
+        synced_at: 1765000001000
+      },
+      {
+        id: 'src-j2', user_id: 'u-json', provider: 'json', mode: 'json', friend_code: 'j2', source_tag: 'other',
+        summary_meta: JSON.stringify({ scoreCount: 4, player: { name: 'JsonUser' } }),
+        payload: JSON.stringify({ player: { name: 'JsonUser' }, scores: jpOnlyCharts }),
+        preferences: JSON.stringify({ _scoreRevision: 1 }),
+        synced_at: 1765000001000
+      }
+    ],
+    get sourceRow() {
+      const p = this.sources[0];
+      return { ...p, preferences_json: this.user.preferences_json };
+    }
+  };
+  const dynDb = makeMockDb(dynFixture);
+  const dynEnv = { ...env, DB: dynDb };
+
+  const callJsonB50 = async (msgId) => {
+    const tasks = [];
+    const r = await worker.fetch(new Request('https://deepchuni.xyz/api/partner/v1/event', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer test-bot-tok', 'Content-Type': 'application/json', 'X-DeepChuni-Perf': '1', 'X-DeepChuni-Local-Artifact': '1' },
+      body: JSON.stringify({ botId: 'napcat', messageType: 'private', userId: '10003', messageId: msgId, message: 'b50' })
+    }), dynEnv, { waitUntil(p) { tasks.push(Promise.resolve(p)); } });
+    assert.equal(r.status, 200);
+    const body = await r.json();
+    await Promise.all(tasks);
+    return body;
+  };
+
+  // Step 1: Single CN-only json source -> detected as CN (caption contains '国服')
+  const jStep1 = await callJsonB50('m-dyn-1');
+  const txt1 = jStep1.reply.find(x => x.type === 'text')?.text || '';
+  assert.ok(txt1.includes('国服'), 'Initial CN-only JSON source must resolve to 国服, got: ' + txt1);
+
+  // Step 2: Unchanged repeat -> cache HIT with ZERO s.payload reads!
+  const dq0 = dynDb.queries.length;
+  const jStep2 = await callJsonB50('m-dyn-2');
+  assert.equal(jStep2.perf.cacheStatus, 'hit');
+  const step2Full = dynDb.queries.slice(dq0).map(q => q.sql).filter(s => s.includes('s.payload,s.preferences') || s.includes('SELECT payload FROM sources'));
+  assert.equal(step2Full.length, 0, 'Unchanged untagged JSON cache HIT must reuse detectedJp189 cache without reading s.payload');
+
+  // Step 3: Enable merge with src-j2 (which holds 4 JP-only charts) -> MUST invalidate detectedJp189 and switch to 日服!
+  dynFixture.user.preferences_json = JSON.stringify({
+    artTheme: 'xvx',
+    qqBotSource: { mode: 'best', sourceId: 'src-j1', sourceIds: ['src-j1', 'src-j2'] }
+  });
+  const jStep3 = await callJsonB50('m-dyn-3');
+  const txt3 = jStep3.reply.find(x => x.type === 'text')?.text || '';
+  assert.ok(txt3.includes('日服'), 'Enabling merge with JP JSON source must invalidate detectedJp189 and resolve to 日服, got: ' + txt3);
+
+  // Step 4: Revert to single src-j1, then bump _scoreRevision & inject JP score overrides -> MUST invalidate and detect 日服!
+  dynFixture.user.preferences_json = JSON.stringify({ artTheme: 'xvx' });
+  const ovObj = {};
+  for (const c of jpOnlyCharts) ovObj[`${c.id}:${c.level_index}`] = { score: c.score, full_combo: c.full_combo };
+  dynFixture.sources[0].preferences = JSON.stringify({ _scoreRevision: 2, _scoreOverrides: ovObj });
+  const jStep4 = await callJsonB50('m-dyn-4');
+  const txt4 = jStep4.reply.find(x => x.type === 'text')?.text || '';
+  assert.ok(txt4.includes('日服'), 'Score override bump (_scoreRevision) must invalidate detectedJp189 and resolve to 日服, got: ' + txt4);
+
+  // 2f. Verify AssetSyncer default cacheTtlMs stays 7d (non-immutable assets do NOT inherit 30d) while maxCacheBytes is 1.5 GiB!
+  assert.equal(svc.assetSyncer.maxCacheBytes, 1536 * 1024 * 1024, 'Default disk LRU cap should be 1536 MiB');
+  assert.equal(svc.assetSyncer.cacheTtlMs, 7 * 86400_000, 'Default AssetSyncer cacheTtlMs must stay 7d so non-immutable assets are not extended');
+
+  console.log('PASS v255-e2e-perf-trace-artifact (gzip + artifact-ref + loopback security + async R2 backfill + metaOnly D1 incl. direct/merged + detectedJp invalidation + 1.5GiB/7d-vs-30d TTL)');
 } finally {
   await svc.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

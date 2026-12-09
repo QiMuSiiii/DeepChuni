@@ -35,6 +35,15 @@ function isImmutableProxyPath(pathname) {
   );
 }
 
+// Strictly content-addressed or immutable sdvx sheet/layer paths eligible for 30-day disk LRU retention.
+function isLongTtlImmutablePath(pathname) {
+  return (
+    /^\/_jackets\/[a-f0-9]{64}\.webp$/.test(pathname) ||
+    /^\/api\/chart-sheet\//.test(pathname) ||
+    /^\/api\/chart-layer\//.test(pathname)
+  );
+}
+
 // Decode the deterministic opaque chartle token inside the trusted loopback render container
 // so repeated chartle rounds share the exact same immutable chart-sheet disk/RAM cache.
 function decodeChartleSheetCacheKey(searchParams) {
@@ -496,11 +505,12 @@ export class LocalAssetServer {
     if (isAllowedProxyPath(p) && this.originBaseUrl) {
       let cacheKey = `origin:${p}`;
       let fetchPath = `${p}${u.search}`;
-      let ttlMs = 7 * 86400_000;
+      let ttlMs = isLongTtlImmutablePath(p) ? 30 * 86400_000 : 7 * 86400_000;
       if (p === '/api/games/chartle/layer') {
         const decoded = decodeChartleSheetCacheKey(u.searchParams);
         if (decoded) {
           cacheKey = decoded.cacheKey;
+          ttlMs = 30 * 86400_000;
         } else {
           cacheKey = null;
         }
