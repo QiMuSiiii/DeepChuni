@@ -98,7 +98,10 @@ async function fetchQueryCatalog(region, version) {
   throw new Error('曲库与版本不一致');
  }
  data.meta.queryKey = region + ':' + version;
- if (queryCatalogCache.size >= 16) queryCatalogCache.clear();
+ if (queryCatalogCache.size >= 4) {
+  const oldestKey = queryCatalogCache.keys().next().value;
+  if (oldestKey !== undefined) queryCatalogCache.delete(oldestKey);
+ }
  queryCatalogCache.set(k, data);
  return data;
 }

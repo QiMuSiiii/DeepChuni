@@ -116,9 +116,10 @@ jobs:
       - name: Build runtimes & lean render bundle
         run: npm run build:cloudflare
 
-      - name: Run render service, 13-kind compat, visual regression & Worker E2E tests
+      - name: Run render service, crash recovery, 13-kind compat, visual regression & Worker E2E tests
         run: |
           node tests/render-service.mjs
+          node tests/render-crash-recovery.mjs
           node tests/render-compat.mjs
           node tests/render-visual.mjs
           node tests/render-worker-e2e.mjs

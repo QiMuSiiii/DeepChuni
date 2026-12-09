@@ -695,8 +695,13 @@ function drawCardCustomBackdrop236(ctx,design,images,x,y,w,h,radius=26,fallbackM
  }else{
   const tmp=document.createElement('canvas');
   tmp.width=Math.max(1,Math.round(w));tmp.height=Math.max(1,Math.round(h));
-  drawCardBackdrop(tmp,design,images,model);
-  ctx.drawImage(tmp,0,0,w,h);
+  try{
+   drawCardBackdrop(tmp,design,images,model);
+   ctx.drawImage(tmp,0,0,w,h);
+  }finally{
+   if(typeof releaseCanvasVram197==='function')releaseCanvasVram197(tmp);
+   else{tmp.width=0;tmp.height=0;}
+  }
  }
  // Subtle glossy diagonal crystal sheen + top glass rim so custom banners feel arcade-grade
  ctx.fillStyle=bs.isDark?'rgba(255,255,255,0.06)':'rgba(255,255,255,0.22)';
