@@ -418,5 +418,61 @@ async function handleRenderInternalRoutes(request, env, path, method) {
   return json({ ok: true, slot: relMatch[1], releaseId: manifest.releaseId, imageDigest: manifest.imageDigest, renderRevision: manifest.renderRevision }, 200, { 'Cache-Control': 'no-store' });
  }
 
+ // 3. One-Time End-to-End Encrypted Bootstrap Drop (AES-256-GCM opaque blob; Worker/R2 NEVER see plaintext tokens)
+ if (path === '/api/internal/render-bootstrap') {
+  if (!env?.SOCIAL_IMAGES) return json({ ok: false, code: 'STORAGE_UNAVAILABLE', error: 'R2 不可用' }, 503, { 'Cache-Control': 'no-store' });
+  const key = 'releases/renderer/bootstrap.enc';
+  if (method === 'PUT') {
+   const rawBuf = new Uint8Array(await request.arrayBuffer());
+   if (rawBuf.byteLength > 4096) return json({ ok: false, code: 'PAYLOAD_TOO_LARGE', error: '初始化载荷过大' }, 413, { 'Cache-Control': 'no-store' });
+   const auth = await renderClientVerifyIncoming(request, rawBuf, ciPublishTokens);
+   if (!auth.ok) return json({ ok: false, code: auth.code, error: auth.error }, auth.status, { 'Cache-Control': 'no-store' });
+   let blob;
+   try { blob = JSON.parse(new TextDecoder().decode(rawBuf)); } catch {
+    return json({ ok: false, code: 'INVALID_JSON', error: 'JSON 无效' }, 400, { 'Cache-Control': 'no-store' });
+   }
+   const now = Date.now();
+   const exp = Number(blob?.expiresAt || 0);
+   if (
+    blob?.version !== 1 ||
+    !Number.isFinite(exp) || exp <= now || exp > now + 72 * 3600_000 + 60_000 ||
+    !/^[a-f0-9]{24}$/i.test(String(blob?.iv || '')) ||
+    !/^[a-f0-9]{32}$/i.test(String(blob?.tag || '')) ||
+    !/^[a-f0-9]{32,4096}$/i.test(String(blob?.ciphertext || ''))
+   ) {
+    return json({ ok: false, code: 'INVALID_BOOTSTRAP_BLOB', error: '初始化加密载荷无效或已过期' }, 400, { 'Cache-Control': 'no-store' });
+   }
+   const safeBlob = JSON.stringify({
+    version: 1,
+    expiresAt: exp,
+    iv: String(blob.iv).toLowerCase(),
+    tag: String(blob.tag).toLowerCase(),
+    ciphertext: String(blob.ciphertext).toLowerCase()
+   });
+   await env.SOCIAL_IMAGES.put(key, safeBlob, { httpMetadata: { contentType: 'application/json; charset=utf-8' } });
+   return json({ ok: true, expiresAt: exp }, 200, { 'Cache-Control': 'no-store' });
+  }
+  if (method === 'GET') {
+   const auth = await renderClientVerifyIncoming(request, '', [...sharedSecrets, ...ciPublishTokens]);
+   if (!auth.ok) return json({ ok: false, code: auth.code, error: auth.error }, auth.status, { 'Cache-Control': 'no-store' });
+   const obj = await env.SOCIAL_IMAGES.get(key).catch(() => null);
+   if (!obj) return json({ ok: false, code: 'BOOTSTRAP_NOT_FOUND' }, 404, { 'Cache-Control': 'no-store' });
+   const text = new TextDecoder().decode(await obj.arrayBuffer());
+   let blob = null;
+   try { blob = JSON.parse(text); } catch {}
+   if (!blob || Number(blob.expiresAt || 0) <= Date.now()) {
+    if (typeof env.SOCIAL_IMAGES.delete === 'function') await env.SOCIAL_IMAGES.delete(key).catch(() => {});
+    return json({ ok: false, code: 'BOOTSTRAP_EXPIRED' }, 404, { 'Cache-Control': 'no-store' });
+   }
+   return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  }
+  if (method === 'DELETE') {
+   const auth = await renderClientVerifyIncoming(request, '', [...sharedSecrets, ...ciPublishTokens]);
+   if (!auth.ok) return json({ ok: false, code: auth.code, error: auth.error }, auth.status, { 'Cache-Control': 'no-store' });
+   if (typeof env.SOCIAL_IMAGES.delete === 'function') await env.SOCIAL_IMAGES.delete(key).catch(() => {});
+   return json({ ok: true, deleted: true }, 200, { 'Cache-Control': 'no-store' });
+  }
+ }
+
  return json({ ok: false, code: 'NOT_FOUND', error: '未知内部渲染接口' }, 404, { 'Cache-Control': 'no-store' });
 }

@@ -15,6 +15,7 @@ import { previewServer } from './preview-server.mjs';
 import { createRenderService } from '../services/render-node/server.mjs';
 import { signRenderRequest } from '../services/render-node/auth.mjs';
 import { buildReleaseManifest, generateManifestKeyPair } from '../scripts/release-manifest.mjs';
+import { encryptBootstrapPayload } from '../scripts/render-bootstrap-submit.mjs';
 
 const SHARED_SECRET = 'e2e-phase3-render-shared-secret-01234567';
 const CI_PUBLISH_TOKEN = 'e2e-phase3-ci-publish-token-0123456789ab';
@@ -201,6 +202,47 @@ try {
   assert.equal(getRes.status, 200);
   const fetchedManifest = await getRes.json();
   assert.equal(fetchedManifest.releaseId, signedManifest.releaseId);
+
+  // 4b. One-Time End-to-End Sealed Bootstrap Drop (AES-256-GCM + burn on DELETE + strict auth)
+  const bKeyHex = crypto.randomBytes(32).toString('hex');
+  const bPath = '/api/internal/render-bootstrap';
+  const bBlob = encryptBootstrapPayload({ ghcrUser: 'QiMuSiiii', ghcrReadToken: 'ghp_test_read_packages_1234', cfTunnelToken: 'eyJhIjoiY2Z0dW5uZWx0b2tlbiJ9' }, bKeyHex, 3600_000);
+  const bBody = JSON.stringify(bBlob);
+  // HK SHARED_SECRET must NOT be allowed to PUT bootstrap drop
+  const hkPutB = await fetch(`${preview.url}${bPath}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...signRenderRequest({ secret: SHARED_SECRET, method: 'PUT', path: bPath, body: bBody }) },
+    body: bBody
+  });
+  assert.equal(hkPutB.status, 401);
+  // CI_PUBLISH_TOKEN PUT succeeds
+  const ciPutB = await fetch(`${preview.url}${bPath}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...signRenderRequest({ secret: CI_PUBLISH_TOKEN, method: 'PUT', path: bPath, body: bBody }) },
+    body: bBody
+  });
+  assert.equal(ciPutB.status, 200);
+  // HK GET retrieves opaque ciphertext & decrypts locally
+  const hkGetB = await fetch(`${preview.url}${bPath}`, {
+    headers: signRenderRequest({ secret: SHARED_SECRET, method: 'GET', path: bPath, body: '' })
+  });
+  assert.equal(hkGetB.status, 200);
+  const fetchedB = await hkGetB.json();
+  const decipher = crypto.createDecipheriv('aes-256-gcm', Buffer.from(bKeyHex, 'hex'), Buffer.from(fetchedB.iv, 'hex'));
+  decipher.setAuthTag(Buffer.from(fetchedB.tag, 'hex'));
+  const plainB = JSON.parse(Buffer.concat([decipher.update(Buffer.from(fetchedB.ciphertext, 'hex')), decipher.final()]).toString('utf8'));
+  assert.equal(plainB.ghcrUser, 'QiMuSiiii');
+  assert.equal(plainB.cfTunnelToken, 'eyJhIjoiY2Z0dW5uZWx0b2tlbiJ9');
+  // HK DELETE burns drop; subsequent GET returns 404
+  const hkDelB = await fetch(`${preview.url}${bPath}`, {
+    method: 'DELETE',
+    headers: signRenderRequest({ secret: SHARED_SECRET, method: 'DELETE', path: bPath, body: '' })
+  });
+  assert.equal(hkDelB.status, 200);
+  const afterDelB = await fetch(`${preview.url}${bPath}`, {
+    headers: signRenderRequest({ secret: SHARED_SECRET, method: 'GET', path: bPath, body: '' })
+  });
+  assert.equal(afterDelB.status, 404);
 
   // 5. Stop HK renderer -> verify ZERO Browser Rendering fallback (clean error message)
   await svc.close();
