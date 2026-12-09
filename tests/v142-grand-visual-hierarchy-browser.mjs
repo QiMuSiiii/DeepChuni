@@ -1302,7 +1302,7 @@ try {
 
     await desktopPage.locator('#storyArchiveDialog139 .dialoghead button').click();
     await desktopPage.waitForFunction(() => !document.querySelector('#storyArchiveDialog139')?.open);
-    // v260 menu hierarchy: the archive was opened from the toolbox, so closing it returns to the toolbox.
+    // v264 menu hierarchy: the archive was opened from the toolbox, so closing it returns to the toolbox.
     if (await desktopPage.locator('#toolboxDialog[open]').count()) {
       await desktopPage.locator('#toolboxDialog[open] .dialoghead button').click();
       await desktopPage.waitForFunction(() => !document.querySelector('#toolboxDialog')?.open);

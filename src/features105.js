@@ -713,9 +713,9 @@ function updateTodoStatus105(id,status,resolvedScore=null){
   }
  });
 }
-const TODO_SORT_KEY260='chuni-todo-sort-260';
-const TODO_QUICK_TAGS260=['推分','补OP','补寸','出勤','课题','刷灯'];
-function parseTodoMeta260(note){
+const TODO_SORT_KEY264='chuni-todo-sort-264';
+const TODO_QUICK_TAGS264=['推分','补OP','补寸','出勤','课题','刷灯'];
+function parseTodoMeta264(note){
  const raw=String(note||'').trim();
  if(!raw)return {pinned:false,tags:[],sourceTag:'',text:'',raw:''};
  let rest=raw;
@@ -735,7 +735,7 @@ function parseTodoMeta260(note){
  }
  return {pinned,tags,sourceTag,text:cleaned,raw};
 }
-function serializeTodoMeta260({pinned=false,tags=[],text=''}={}){
+function serializeTodoMeta264({pinned=false,tags=[],text=''}={}){
  const parts=[];
  if(pinned)parts.push('[!]');
  const seen=new Set();
@@ -747,14 +747,14 @@ function serializeTodoMeta260({pinned=false,tags=[],text=''}={}){
  if(cleanText)parts.push(cleanText);
  return parts.join(' ').trim().slice(0,120);
 }
-function isTodoMetByRow260(todo,row){
+function isTodoMetByRow264(todo,row){
  if(!todo||!row||!row.played)return false;
  if(todo.targetType==='fc')return ['fullcombo','alljustice','alljusticecritical'].includes(row.full_combo);
  if(todo.targetType==='aj')return ['alljustice','alljusticecritical'].includes(row.full_combo);
  if(todo.targetType==='ajc')return row.score===1010000||row.full_combo==='alljusticecritical';
  return Number.isInteger(row.score)&&row.score>=Number(todo.targetValue||1007500);
 }
-function updateTodoNote260(id,note){
+function updateTodoNote264(id,note){
  const clean=String(note||'').trim().slice(0,120);
  const now=Date.now(),idStr=String(id);
  if(!siteUser){
@@ -779,7 +779,7 @@ function updateTodoNote260(id,note){
  return true;
 }
 // Next rung of the push ladder after a cleared target: SSS → SSS+ → AJ → AJC (null when nothing is left).
-function nextTodoTargetAfter260(score,combo){
+function nextTodoTargetAfter264(score,combo){
  const sc=Number.isInteger(score)?score:0,lamp=String(combo||'');
  if(sc<1007500)return {targetType:'score',targetValue:1007500,label:'SSS'};
  if(sc<1009000)return {targetType:'score',targetValue:1009000,label:'SSS+'};
@@ -788,7 +788,7 @@ function nextTodoTargetAfter260(score,combo){
  return null;
 }
 // Reopen a finished item with a harder target in one write, rebasing the baseline to the score it was cleared with.
-function upgradeTodo260(id,spec,baselineScore){
+function upgradeTodo264(id,spec,baselineScore){
  const tt=String(spec?.targetType||'score'),tv=Number(spec?.targetValue??1007500);
  if(!['score','fc','aj','ajc'].includes(tt)||!Number.isInteger(tv)||tv<0||tv>1010000)return false;
  const base=Number.isInteger(baselineScore)&&baselineScore>=0&&baselineScore<=1010000?baselineScore:null;
@@ -818,7 +818,7 @@ function upgradeTodo260(id,spec,baselineScore){
  return true;
 }
 // Restore removed items (undo). Pending items come back as-is; finished ones are re-marked done with their result.
-function restoreTodoItems260(items){
+function restoreTodoItems264(items){
  const list=(Array.isArray(items)?items:[]).filter(t=>t&&Number.isSafeInteger(Number(t.songId)));
  if(!list.length)return;
  const entries=list.map(t=>{
@@ -835,9 +835,9 @@ function restoreTodoItems260(items){
   doneIds.push(newId);
   if(Number.isInteger(t.resolvedScore))scores[newId]=t.resolvedScore;
  });
- if(doneIds.length)bulkTodoAction260({action:'status',status:'done',ids:doneIds,resolvedScores:scores});
+ if(doneIds.length)bulkTodoAction264({action:'status',status:'done',ids:doneIds,resolvedScores:scores});
 }
-function bulkTodoAction260(payload){
+function bulkTodoAction264(payload){
  const action=String(payload?.action||'');
  const now=Date.now();
  const idList=Array.isArray(payload?.ids)?payload.ids.map(x=>String(x)):[];
@@ -921,7 +921,7 @@ function bulkTodoAction260(payload){
  });
  return true;
 }
-function buildSongBestOpMap260(allRows){
+function buildSongBestOpMap264(allRows){
  const map=new Map();
  if(typeof selectPlayerOPCharts==='function'){
   try{
@@ -939,7 +939,7 @@ function buildSongBestOpMap260(allRows){
  }
  return map;
 }
-function computeSmartTodoPool260(mode,allRows,fastB50,songBestOpMap){
+function computeSmartTodoPool264(mode,allRows,fastB50,songBestOpMap){
  const inPending=new Set(todos105.filter(t=>t.status==='pending').map(t=>Number(t.songId)+':'+Number(t.difficulty)));
  const out=[];
  if(mode==='rating'){
@@ -1051,7 +1051,7 @@ function computeSmartTodoPool260(mode,allRows,fastB50,songBestOpMap){
  }
  return [];
 }
-async function exportTodoPosterPng260(entries,meta){
+async function exportTodoPosterPng264(entries,meta){
  if(!entries.length){toast('当前视图暂无可导出的待打曲目');return;}
  toast('正在生成出勤打卡清单图…');
  const maxCards=24;
@@ -1475,7 +1475,7 @@ async function openTodoQueue105(opts={}){
  // Difficulty filter is multi-select: empty set = all difficulties.
  const diffSet=new Set((Array.isArray(opts?.diffFilter)?opts.diffFilter:(opts?.diffFilter!=null&&opts.diffFilter!=='all'?[opts.diffFilter]:[])).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=4));
  let tagFilter=String(opts?.tagFilter||'all');
- let sortMode=String(opts?.sortMode||read(TODO_SORT_KEY260,'default')||'default');
+ let sortMode=String(opts?.sortMode||read(TODO_SORT_KEY264,'default')||'default');
  if(!['default','b50','op','gap','const_desc','const_asc','progress'].includes(sortMode))sortMode='default';
  let batchMode=false;
  const selectedIds=new Set();
@@ -1508,7 +1508,7 @@ async function openTodoQueue105(opts={}){
  const baseCourseRows=courseRowsForVersion105(regionKey);
  const allRows=(typeof rows!=='undefined'&&Array.isArray(rows)&&rows.length&&libraryRegion==='intl')?rows:baseCourseRows;
  const {songMap,chartMap,allUniqueSongs}=getTodoSongCatalog166(allRows);
- const songBestOpMap=buildSongBestOpMap260(allRows);
+ const songBestOpMap=buildSongBestOpMap264(allRows);
  const fastLookup=(sid,di)=>chartMap.get(Number(sid)+':'+Number(di))||rowByKey105(sid,di);
  const firstSong=allUniqueSongs[0]||null;
  if(firstSong){
@@ -1530,10 +1530,10 @@ async function openTodoQueue105(opts={}){
  // Static outer shell: picker & list update independently so clicking songs/diffs never rebuilds the list or recalculates B50!
  body.innerHTML=`
   <div id="todoSummaryHost166"></div>
-  <div id="todoReconcileHost260"></div>
-  <div id="todoToolsHost260"></div>
-  <div id="todoSmartDrawerHost260"></div>
-  <div id="todoCreditHost260"></div>
+  <div id="todoReconcileHost264"></div>
+  <div id="todoToolsHost264"></div>
+  <div id="todoSmartDrawerHost264"></div>
+  <div id="todoCreditHost264"></div>
   <div id="todoTabsHost166"></div>
   <div class="todo-add-bar107 todo-add-v164">
    <div class="todo-song-search-wrap164">
@@ -1542,23 +1542,23 @@ async function openTodoQueue105(opts={}){
    </div>
    <div id="todoPickerHost166"></div>
   </div>
-  <div id="todoFilterHost260"></div>
+  <div id="todoFilterHost264"></div>
   <div id="todoListHost166"></div>
-  <div id="todoUndoHost260" class="todo-undo-host260" aria-live="polite"></div>
-  <input id="todoJsonImportFile260" type="file" accept="application/json,.json" hidden>`;
+  <div id="todoUndoHost264" class="todo-undo-host264" aria-live="polite"></div>
+  <input id="todoJsonImportFile264" type="file" accept="application/json,.json" hidden>`;
 
  const summaryHost=$('#todoSummaryHost166');
- const reconcileHost=$('#todoReconcileHost260');
- const toolsHost=$('#todoToolsHost260');
- const smartDrawerHost=$('#todoSmartDrawerHost260');
- const creditHost=$('#todoCreditHost260');
+ const reconcileHost=$('#todoReconcileHost264');
+ const toolsHost=$('#todoToolsHost264');
+ const smartDrawerHost=$('#todoSmartDrawerHost264');
+ const creditHost=$('#todoCreditHost264');
  const tabsHost=$('#todoTabsHost166');
  const pickerHost=$('#todoPickerHost166');
- const filterHost=$('#todoFilterHost260');
+ const filterHost=$('#todoFilterHost264');
  const listHost=$('#todoListHost166');
  const searchInp=$('#todoSearchInput105');
  const resultsBox=$('#todoSearchResults164');
- const jsonFileInp=$('#todoJsonImportFile260');
+ const jsonFileInp=$('#todoJsonImportFile264');
 
  const getActiveSong=()=>{
   if(pickedSongId==null||!songMap.has(pickedSongId)){
@@ -1573,16 +1573,16 @@ async function openTodoQueue105(opts={}){
   return active;
  };
 
- const undoHost=$('#todoUndoHost260');
+ const undoHost=$('#todoUndoHost264');
  let undoTimer=null;
  const showUndo=(items,label)=>{
   if(!undoHost||!items.length)return;
   clearTimeout(undoTimer);
-  undoHost.innerHTML=`<div class="todo-undo-bar260" role="status"><span>${esc(label)}</span><button type="button" class="btn small gold" id="todoUndoBtn260">撤销</button></div>`;
-  $('#todoUndoBtn260').onclick=()=>{
+  undoHost.innerHTML=`<div class="todo-undo-bar264" role="status"><span>${esc(label)}</span><button type="button" class="btn small gold" id="todoUndoBtn264">撤销</button></div>`;
+  $('#todoUndoBtn264').onclick=()=>{
    clearTimeout(undoTimer);
    undoHost.innerHTML='';
-   restoreTodoItems260(items);
+   restoreTodoItems264(items);
    toast(`已撤销，恢复 ${items.length} 首待打曲目`);
    renderCardsOnly();
   };
@@ -1597,8 +1597,8 @@ async function openTodoQueue105(opts={}){
    if(editingTargetId!=null){editingTargetId=null;renderCardsOnly();return true;}
    if(resultsBox&&!resultsBox.hidden){resultsBox.hidden=true;return true;}
    if(pickerExpanded){pickerExpanded=false;addNoteOpen=false;renderPickerOnly();return true;}
-   if(smartDrawerOpen){$('#todoSmartClose260')?.click();return true;}
-   if(creditDrawerOpen){$('#todoCreditClose260')?.click();return true;}
+   if(smartDrawerOpen){$('#todoSmartClose264')?.click();return true;}
+   if(creditDrawerOpen){$('#todoCreditClose264')?.click();return true;}
    if(toolsOpen){toolsOpen=false;renderCardsOnly();return true;}
    if(batchMode){batchMode=false;selectedIds.clear();renderCardsOnly();return true;}
    return false;
@@ -1625,11 +1625,11 @@ async function openTodoQueue105(opts={}){
      <b>${esc(activeSong.title)}</b>
      <small>${activeSong.genreLabel?`<span class="todo-genre-pill164">${esc(activeSong.genreLabel)}</span> `:''}${esc(activeSong.artist||'')}</small>
     </div>
-    <div class="todo-picked-live260">
+    <div class="todo-picked-live264">
      <span>${curSc!=null?`<b>${curSc.toLocaleString()}</b>${curRk?` <em>${curRk}${curFc?'·'+curFc:''}</em>`:''}`:'<em>未游玩</em>'}</span>
-     ${alreadyPending?'<small class="todo-inlist-tag260">已在清单</small>':''}
+     ${alreadyPending?'<small class="todo-inlist-tag264">已在清单</small>':''}
     </div>
-    <button type="button" class="todo-picker-close260" id="todoPickerClose260" title="收起添加面板" aria-label="收起添加面板">✕</button>
+    <button type="button" class="todo-picker-close264" id="todoPickerClose264" title="收起添加面板" aria-label="收起添加面板">✕</button>
    </div>
    <div class="todo-diff-bar164" id="todoDiffPick164" role="group" aria-label="选择谱面难度">
     ${activeSong.charts.map(c=>`<button type="button" class="todo-diff-btn164 diff-${c.level_index}${c.level_index===pickedDiff?' is-active':''}" data-todo-pick-diff="${c.level_index}" aria-pressed="${c.level_index===pickedDiff}"><b>${diffShortNames[c.level_index]||DIFF[c.level_index]}</b><small>${c.constant!=null?c.constant.toFixed(1):esc(c.level||'')}</small></button>`).join('')}
@@ -1647,14 +1647,14 @@ async function openTodoQueue105(opts={}){
     </select>
     ${addTargetVal==='custom'?`<input id="todoCustomTargetInput164" type="number" inputmode="numeric" min="0" max="1010000" step="100" value="${esc(addCustomScore)}" placeholder="输入目标分 (如 1008500)" aria-label="自定义目标分数">`:''}
     ${isAddRtCustom?`<input id="todoCustomRtInput231" type="number" inputmode="decimal" min="1" max="18.5" step="0.01" value="${esc(addCustomRt)}" placeholder="目标单曲 RT (如 17.00)" aria-label="自定义单曲 Rating">`:''}
-    <button type="button" class="btn small todo-add-note-toggle260${addNoteOpen||addNoteDraft||addPinnedDraft?' is-active':''}" id="todoAddNoteToggle260" title="添加备注、标签或置顶">${addPinnedDraft?'★ ':''}备注${addNoteDraft?'✓':''}</button>
+    <button type="button" class="btn small todo-add-note-toggle264${addNoteOpen||addNoteDraft||addPinnedDraft?' is-active':''}" id="todoAddNoteToggle264" title="添加备注、标签或置顶">${addPinnedDraft?'★ ':''}备注${addNoteDraft?'✓':''}</button>
     <button type="button" class="btn gold small" id="todoQuickAddBtn105"${addDisabled?' disabled':''}>${alreadyPending?'更新目标':'＋ 加入清单'}</button>
    </div>
    ${addNoteOpen?`
-   <div class="todo-add-note-row260">
-    <input id="todoAddNoteInput260" type="text" maxlength="110" value="${esc(addNoteDraft)}" placeholder="可选备注或 #标签（如：#推分 尾杀注意换手）" aria-label="添加备注或标签">
-    <label class="todo-pin-check260"><input id="todoAddPinCheck260" type="checkbox"${addPinnedDraft?' checked':''}><span>置顶</span></label>
-    <div class="todo-quick-tag-strip260">${TODO_QUICK_TAGS260.map(tg=>`<button type="button" class="todo-tag-chip260" data-add-quick-tag="${esc(tg)}">#${esc(tg)}</button>`).join('')}</div>
+   <div class="todo-add-note-row264">
+    <input id="todoAddNoteInput264" type="text" maxlength="110" value="${esc(addNoteDraft)}" placeholder="可选备注或 #标签（如：#推分 尾杀注意换手）" aria-label="添加备注或标签">
+    <label class="todo-pin-check264"><input id="todoAddPinCheck264" type="checkbox"${addPinnedDraft?' checked':''}><span>置顶</span></label>
+    <div class="todo-quick-tag-strip264">${TODO_QUICK_TAGS264.map(tg=>`<button type="button" class="todo-tag-chip264" data-add-quick-tag="${esc(tg)}">#${esc(tg)}</button>`).join('')}</div>
    </div>`:''}
    ${addRtEval?`<div class="todo-rt-preview231${addRtEval.ok?'':' is-err'}" id="todoAddRtPreview231" role="status">${esc(addRtEval.msg)}</div>`:''}`;
 
@@ -1681,14 +1681,14 @@ async function openTodoQueue105(opts={}){
    if(btn)btn.disabled=!activeSong||!ev.ok;
   };
   pickerHost.hidden=!pickerExpanded;
-  pickerHost.classList.toggle('is-open260',pickerExpanded);
-  const pickerClose=$('#todoPickerClose260');
+  pickerHost.classList.toggle('is-open264',pickerExpanded);
+  const pickerClose=$('#todoPickerClose264');
   if(pickerClose)pickerClose.onclick=()=>{pickerExpanded=false;addNoteOpen=false;renderPickerOnly();};
-  const noteToggle=$('#todoAddNoteToggle260');
-  if(noteToggle)noteToggle.onclick=()=>{addNoteOpen=!addNoteOpen;renderPickerOnly();if(addNoteOpen)$('#todoAddNoteInput260')?.focus();};
-  const addNoteInp=$('#todoAddNoteInput260');
+  const noteToggle=$('#todoAddNoteToggle264');
+  if(noteToggle)noteToggle.onclick=()=>{addNoteOpen=!addNoteOpen;renderPickerOnly();if(addNoteOpen)$('#todoAddNoteInput264')?.focus();};
+  const addNoteInp=$('#todoAddNoteInput264');
   if(addNoteInp)addNoteInp.oninput=()=>{addNoteDraft=addNoteInp.value;};
-  const addPinChk=$('#todoAddPinCheck260');
+  const addPinChk=$('#todoAddPinCheck264');
   if(addPinChk)addPinChk.onchange=()=>{addPinnedDraft=addPinChk.checked;renderPickerOnly();};
   pickerHost.querySelectorAll('[data-add-quick-tag]').forEach(btn=>{
    btn.onclick=()=>{
@@ -1713,8 +1713,8 @@ async function openTodoQueue105(opts={}){
    }else{
     spec=parseTodoTargetKey164(addTargetVal);
    }
-   const parsedDraft=parseTodoMeta260(addNoteDraft);
-   const noteStr=serializeTodoMeta260({pinned:addPinnedDraft||parsedDraft.pinned,tags:parsedDraft.tags,text:parsedDraft.text});
+   const parsedDraft=parseTodoMeta264(addNoteDraft);
+   const noteStr=serializeTodoMeta264({pinned:addPinnedDraft||parsedDraft.pinned,tags:parsedDraft.tags,text:parsedDraft.text});
    addTodoItem105(r,spec,noteStr);
    addNoteDraft='';addPinnedDraft=false;addNoteOpen=false;pickerExpanded=false;
    renderPickerOnly();
@@ -1736,7 +1736,7 @@ async function openTodoQueue105(opts={}){
   const targetCombo=t.targetType==='ajc'||targetScore===1010000?'alljusticecritical':t.targetType==='aj'?'alljustice':t.targetType==='fc'?'fullcombo':r?.full_combo;
   const sim=r&&Number.isFinite(r.constant)?(fastB50?fastB50.deltaForChart(r,targetScore):(typeof simulateB50WhatIf==='function'?simulateB50WhatIf(allRows,[{id:r.id,level_index:r.level_index,score:targetScore}],libraryRegion,constantVersion):null)):null;
   const curScore=r?.played&&Number.isInteger(r.score)?r.score:null;
-  const metNow=t.status==='pending'&&isTodoMetByRow260(t,r);
+  const metNow=t.status==='pending'&&isTodoMetByRow264(t,r);
   const scoreGap=metNow?0:(curScore!=null?Math.max(0,estScore-curScore):estScore);
   const curRt=curScore!=null&&Number.isFinite(r?.constant)?rating(r.constant,curScore,constantVersion):null;
   const nextRt=Number.isFinite(r?.constant)?rating(r.constant,targetScore,constantVersion):null;
@@ -1755,7 +1755,7 @@ async function openTodoQueue105(opts={}){
   const basePct=(baseScore!=null&&curScore!=null&&curScore>baseScore)?Math.min(pct,Math.max(0,Math.round((baseScore-950000)/denom*100))):0;
   const pushedDelta=(baseScore!=null&&curScore!=null&&curScore>baseScore)?(curScore-baseScore):0;
   const genreTxt=r?.genre?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(r.genre):r.genre):'';
-  const meta=parseTodoMeta260(t.note);
+  const meta=parseTodoMeta264(t.note);
   const allTags=meta.tags.length?meta.tags:(meta.sourceTag?[meta.sourceTag]:[]);
   const isChoke=t.status==='pending'&&!metNow&&curScore!=null&&scoreGap>0&&scoreGap<=1500;
   // FC/AJ/AJC targets need the lamp, not just the score: a 1,008,500 without AJ is still "还差 AJ".
@@ -1766,13 +1766,13 @@ async function openTodoQueue105(opts={}){
   const resolvedScore=Number.isInteger(t.resolvedScore)?t.resolvedScore:(t.status==='done'?curScore:null);
   const doneDelta=t.status==='done'&&baseScore!=null&&resolvedScore!=null&&resolvedScore>baseScore?resolvedScore-baseScore:0;
   const doneDate=t.status==='done'&&t.resolvedAt?new Date(Number(t.resolvedAt)):null;
-  const nextUp=t.status==='done'?nextTodoTargetAfter260(Math.max(resolvedScore??0,curScore??0),r?.full_combo):null;
+  const nextUp=t.status==='done'?nextTodoTargetAfter264(Math.max(resolvedScore??0,curScore??0),r?.full_combo):null;
   return {t,r,dIdx,estScore,targetScore,targetCombo,sim,curScore,metNow,scoreGap,curRt,nextRt,curOp,nextOp,netOpGain,chartOpGain,b50Units,b50Gain,fcTxt,rkTxt,pct:shownPct,basePct,pushedDelta,genreTxt,meta,allTags,isChoke,lampMissing,gapLabel,baseScore,resolvedScore,doneDelta,doneDate,nextUp};
  };
 
  const renderSmartDrawer=()=>{
   if(!smartDrawerOpen){smartDrawerHost.innerHTML='';return;}
-  const pool=computeSmartTodoPool260(smartMode,allRows,fastB50,songBestOpMap);
+  const pool=computeSmartTodoPool264(smartMode,allRows,fastB50,songBestOpMap);
   const pageItems=pool.slice(smartOffset,smartOffset+6);
   if(!pageItems.length&&smartOffset>0){smartOffset=0;}
   const visible=pool.slice(smartOffset,smartOffset+6);
@@ -1784,41 +1784,41 @@ async function openTodoQueue105(opts={}){
    ['n20','N20 新曲']
   ];
   smartDrawerHost.innerHTML=`
-  <section class="todo-drawer260 todo-smart-drawer260" aria-label="智能荐曲">
-   <div class="todo-drawer-head260">
-    <div class="todo-mode-pills260" role="tablist">
-     ${modeTabs.map(([k,lbl])=>`<button type="button" class="todo-mode-pill260${smartMode===k?' is-active':''}" data-smart-mode="${k}" role="tab" aria-selected="${smartMode===k}">${lbl}</button>`).join('')}
+  <section class="todo-drawer264 todo-smart-drawer264" aria-label="智能荐曲">
+   <div class="todo-drawer-head264">
+    <div class="todo-mode-pills264" role="tablist">
+     ${modeTabs.map(([k,lbl])=>`<button type="button" class="todo-mode-pill264${smartMode===k?' is-active':''}" data-smart-mode="${k}" role="tab" aria-selected="${smartMode===k}">${lbl}</button>`).join('')}
     </div>
-    <div class="todo-drawer-actions260">
-     ${pool.length>6?`<button type="button" class="btn small" id="todoSmartReroll260">换一批</button>`:''}
-     ${visible.length?`<button type="button" class="btn gold small" id="todoSmartAddBatch260">一键加前 ${Math.min(5,visible.length)} 首</button>`:''}
-     <button type="button" class="btn small" id="todoSmartClose260">收起</button>
+    <div class="todo-drawer-actions264">
+     ${pool.length>6?`<button type="button" class="btn small" id="todoSmartReroll264">换一批</button>`:''}
+     ${visible.length?`<button type="button" class="btn gold small" id="todoSmartAddBatch264">一键加前 ${Math.min(5,visible.length)} 首</button>`:''}
+     <button type="button" class="btn small" id="todoSmartClose264">收起</button>
     </div>
    </div>
-   <div class="todo-smart-grid260">
+   <div class="todo-smart-grid264">
     ${visible.length?visible.map((c,i)=>`
-     <div class="todo-smart-card260">
+     <div class="todo-smart-card264">
       <img src="/jacket/${c.row.jacket??c.row.id}?v=90" width="38" height="38" loading="lazy" decoding="async" alt="">
-      <div class="todo-smart-copy260">
-       <div class="todo-smart-title260">
+      <div class="todo-smart-copy264">
+       <div class="todo-smart-title264">
         <span class="course-diff-pill107 diff-${c.row.level_index}">${diffShortNames[c.row.level_index]||DIFF[c.row.level_index]} ${c.row.constant!=null?c.row.constant.toFixed(1):''}</span>
         <b>${esc(c.row.title)}</b>
        </div>
        <small><span>${esc(c.reason)}</span><em class="todo-gain-pill107${smartMode==='op'?' is-op':''}">${esc(c.badge)}</em></small>
       </div>
       <button type="button" class="btn small gold" data-smart-add-idx="${i}">+ 加入</button>
-     </div>`).join(''):`<p class="todo-drawer-empty260">当前场景暂无更多未加入的推荐谱面（或请先同步成绩）。</p>`}
+     </div>`).join(''):`<p class="todo-drawer-empty264">当前场景暂无更多未加入的推荐谱面（或请先同步成绩）。</p>`}
    </div>
   </section>`;
 
   smartDrawerHost.querySelectorAll('[data-smart-mode]').forEach(btn=>{
    btn.onclick=()=>{smartMode=btn.dataset.smartMode;smartOffset=0;renderSmartDrawer();};
   });
-  const reroll=$('#todoSmartReroll260');
+  const reroll=$('#todoSmartReroll264');
   if(reroll)reroll.onclick=()=>{smartOffset=(smartOffset+6)%Math.max(1,pool.length);renderSmartDrawer();};
-  const closeBtn=$('#todoSmartClose260');
+  const closeBtn=$('#todoSmartClose264');
   if(closeBtn)closeBtn.onclick=()=>{smartDrawerOpen=false;renderSmartDrawer();renderCardsOnly();};
-  const addBatch=$('#todoSmartAddBatch260');
+  const addBatch=$('#todoSmartAddBatch264');
   if(addBatch)addBatch.onclick=()=>{
    const pick=visible.slice(0,5);
    if(!pick.length)return;
@@ -1854,38 +1854,38 @@ async function openTodoQueue105(opts={}){
   const byId=new Map(allEnriched.map(e=>[String(e.t.id),e]));
   const picked=creditIds.map(id=>byId.get(id)).filter(e=>e&&e.t.status==='pending');
   creditHost.innerHTML=`
-  <section class="todo-drawer260 todo-credit-drawer260" aria-label="1币3曲随机出勤抽签">
-   <div class="todo-drawer-head260">
-    <div class="todo-credit-heading260"><b>🎲 1 币 3 曲 · 本局推荐选曲</b><small>从待打列表随机抽取，免去机台前选择困难</small></div>
-    <div class="todo-drawer-actions260">
-     <button type="button" class="btn small gold" id="todoCreditReroll260">重抽 1 币</button>
-     <button type="button" class="btn small" id="todoCreditClose260">收起</button>
+  <section class="todo-drawer264 todo-credit-drawer264" aria-label="1币3曲随机出勤抽签">
+   <div class="todo-drawer-head264">
+    <div class="todo-credit-heading264"><b>🎲 1 币 3 曲 · 本局推荐选曲</b><small>从待打列表随机抽取，免去机台前选择困难</small></div>
+    <div class="todo-drawer-actions264">
+     <button type="button" class="btn small gold" id="todoCreditReroll264">重抽 1 币</button>
+     <button type="button" class="btn small" id="todoCreditClose264">收起</button>
     </div>
    </div>
-   <div class="todo-credit-grid260">
+   <div class="todo-credit-grid264">
     ${picked.length?picked.map((e,idx)=>`
-     <div class="todo-credit-card260">
-      <span class="todo-credit-slot260">TRACK ${idx+1}</span>
-      <div class="todo-credit-main260">
+     <div class="todo-credit-card264">
+      <span class="todo-credit-slot264">TRACK ${idx+1}</span>
+      <div class="todo-credit-main264">
        <img src="/jacket/${e.r?.jacket??e.t.songId}?v=90" width="42" height="42" loading="lazy" decoding="async" alt="">
-       <div class="todo-credit-copy260">
+       <div class="todo-credit-copy264">
         <b>${esc(e.r?.title||('曲目 #'+e.t.songId))}</b>
         <small><span class="course-diff-pill107 diff-${e.dIdx}">${diffShortNames[e.dIdx]||DIFF[e.dIdx]} ${e.r?.constant!=null?e.r.constant.toFixed(1):''}</span> ${esc(formatTodoTarget105(e.t))}</small>
-        <small class="todo-credit-gap260">${esc(e.gapLabel)}${e.b50Gain?` · B50 ${e.b50Gain}`:''}</small>
+        <small class="todo-credit-gap264">${esc(e.gapLabel)}${e.b50Gain?` · B50 ${e.b50Gain}`:''}</small>
        </div>
       </div>
-      <div class="todo-credit-btns260">
+      <div class="todo-credit-btns264">
        <button type="button" class="btn small" data-credit-swap="${idx}">换一首</button>
        ${e.r?`<button type="button" class="btn small" data-credit-chart="${e.t.songId}:${e.t.difficulty}">看谱</button>`:''}
        <button type="button" class="btn small gold" data-credit-done="${esc(e.t.id)}">已达成</button>
       </div>
-     </div>`).join(''):`<p class="todo-drawer-empty260">待打列表中暂无未完成谱面，先添加或推荐几首吧。</p>`}
+     </div>`).join(''):`<p class="todo-drawer-empty264">待打列表中暂无未完成谱面，先添加或推荐几首吧。</p>`}
    </div>
   </section>`;
 
-  const reroll=$('#todoCreditReroll260');
+  const reroll=$('#todoCreditReroll264');
   if(reroll)reroll.onclick=()=>{drawCreditPool(lastRenderedEntries);renderCreditDrawer(allEnriched);};
-  const closeBtn=$('#todoCreditClose260');
+  const closeBtn=$('#todoCreditClose264');
   if(closeBtn)closeBtn.onclick=()=>{creditDrawerOpen=false;renderCreditDrawer(allEnriched);renderCardsOnly();};
   creditHost.querySelectorAll('[data-credit-swap]').forEach(btn=>{
    btn.onclick=()=>{
@@ -1953,14 +1953,14 @@ async function openTodoQueue105(opts={}){
   const metPending=pendingEntries.filter(e=>e.metNow);
   if(metPending.length){
    reconcileHost.innerHTML=`
-   <div class="todo-reconcile-bar260" role="status">
+   <div class="todo-reconcile-bar264" role="status">
     <span>🎉 检测到 <b>${metPending.length}</b> 首待打谱面当前成绩已达目标（${esc(metPending.slice(0,2).map(e=>e.r?.title||('#'+e.t.songId)).join('、'))}${metPending.length>2?' 等':''}）</span>
-    <button type="button" class="btn small gold" id="todoAutoReconcileBtn260">一键全部标为已完成</button>
+    <button type="button" class="btn small gold" id="todoAutoReconcileBtn264">一键全部标为已完成</button>
    </div>`;
-   $('#todoAutoReconcileBtn260').onclick=()=>{
+   $('#todoAutoReconcileBtn264').onclick=()=>{
     const scores={};
     for(const e of metPending){if(Number.isInteger(e.curScore))scores[String(e.t.id)]=e.curScore;}
-    bulkTodoAction260({action:'status',status:'done',ids:metPending.map(e=>String(e.t.id)),resolvedScores:scores});
+    bulkTodoAction264({action:'status',status:'done',ids:metPending.map(e=>String(e.t.id)),resolvedScores:scores});
     toast(`已核销 ${metPending.length} 首达标待打曲目`);
     renderCardsOnly();
    };
@@ -1972,28 +1972,28 @@ async function openTodoQueue105(opts={}){
   summaryHost.innerHTML=`
   <div class="todo-summary-head107">
    <div class="todo-kpi-strip107">
-    <span>待打 <b>${pendingCount}</b> · 已成 <b>${doneCount}</b>${totalCount?` <em class="todo-rate-pill260">${completionPct}%</em>`:''}${doneRecent7d?` · 近7天 <b>+${doneRecent7d}</b>`:''}</span>
+    <span>待打 <b>${pendingCount}</b> · 已成 <b>${doneCount}</b>${totalCount?` <em class="todo-rate-pill264">${completionPct}%</em>`:''}${doneRecent7d?` · 近7天 <b>+${doneRecent7d}</b>`:''}</span>
     <span>全部达标预计：B50 <b class="is-up">${aggB50Str}</b> · 净 OP <b class="is-up">${aggOpStr}</b></span>
    </div>
    <div class="todo-smart-btns107">
-    <button type="button" class="btn small" id="todoSmartRtBtn107" title="自动将当前推 Rating 收益最高的前 3 首曲目加入清单">+ 推分<span class="todo-btn-suffix260">推荐</span></button>
-    <button type="button" class="btn small" id="todoSmartOpBtn107" title="自动将当前补 OP 空间最大的前 3 首曲目加入清单">+ 补OP<span class="todo-btn-suffix260">推荐</span></button>
-    <button type="button" class="btn small${smartDrawerOpen?' gold':''}" id="todoSmartPanelToggle260" title="按补寸/推分/补OP/N20 预览候选曲目">✨ 荐曲</button>
-    <button type="button" class="btn small${creditDrawerOpen?' gold':''}" id="todoCreditDrawBtn260" title="随机抽取 1 币 3 首待打曲目">🎲 抽1币</button>
-    <button type="button" class="btn small${toolsOpen?' gold':''}" id="todoToolsToggle260" title="沙盒联动、打卡图导出、JSON备份与整理">⚙ 工具</button>
+    <button type="button" class="btn small" id="todoSmartRtBtn107" title="自动将当前推 Rating 收益最高的前 3 首曲目加入清单">+ 推分<span class="todo-btn-suffix264">推荐</span></button>
+    <button type="button" class="btn small" id="todoSmartOpBtn107" title="自动将当前补 OP 空间最大的前 3 首曲目加入清单">+ 补OP<span class="todo-btn-suffix264">推荐</span></button>
+    <button type="button" class="btn small${smartDrawerOpen?' gold':''}" id="todoSmartPanelToggle264" title="按补寸/推分/补OP/N20 预览候选曲目">✨ 荐曲</button>
+    <button type="button" class="btn small${creditDrawerOpen?' gold':''}" id="todoCreditDrawBtn264" title="随机抽取 1 币 3 首待打曲目">🎲 抽1币</button>
+    <button type="button" class="btn small${toolsOpen?' gold':''}" id="todoToolsToggle264" title="沙盒联动、打卡图导出、JSON备份与整理">⚙ 工具</button>
    </div>
   </div>`;
 
   // Collapsible tools utility strip
   if(toolsOpen){
    toolsHost.innerHTML=`
-   <div class="todo-tools-strip260">
-    <button type="button" class="btn small" id="todoSendSandbox260" title="将前 5 首高 B50 收益待打谱面送入 B50 模拟沙盒">🚀 送入 B50 沙盒</button>
-    <button type="button" class="btn small" id="todoExportPng260" title="生成便携高清待打打卡清单 PNG">🖼 导出打卡图</button>
-    <button type="button" class="btn small" id="todoCopyText260" title="复制纯文本待打清单">📋 复制文本</button>
-    <button type="button" class="btn small" id="todoExportJson260" title="导出 JSON 备份文件">⬇ 导出 JSON</button>
-    <button type="button" class="btn small" id="todoImportJson260" title="从 JSON 备份导入待打曲目">⬆ 导入 JSON</button>
-    ${doneCount?`<button type="button" class="btn small todo-danger-btn260" id="todoClearDone260">🧹 清理已完成 (${doneCount})</button>`:''}
+   <div class="todo-tools-strip264">
+    <button type="button" class="btn small" id="todoSendSandbox264" title="将前 5 首高 B50 收益待打谱面送入 B50 模拟沙盒">🚀 送入 B50 沙盒</button>
+    <button type="button" class="btn small" id="todoExportPng264" title="生成便携高清待打打卡清单 PNG">🖼 导出打卡图</button>
+    <button type="button" class="btn small" id="todoCopyText264" title="复制纯文本待打清单">📋 复制文本</button>
+    <button type="button" class="btn small" id="todoExportJson264" title="导出 JSON 备份文件">⬇ 导出 JSON</button>
+    <button type="button" class="btn small" id="todoImportJson264" title="从 JSON 备份导入待打曲目">⬆ 导入 JSON</button>
+    ${doneCount?`<button type="button" class="btn small todo-danger-btn264" id="todoClearDone264">🧹 清理已完成 (${doneCount})</button>`:''}
    </div>`;
   }else{
    toolsHost.innerHTML='';
@@ -2074,35 +2074,35 @@ async function openTodoQueue105(opts={}){
   const diffCounts=[0,0,0,0,0];
   for(const e of statusSlice){const di=Number(e.dIdx);if(di>=0&&di<=4)diffCounts[di]++;}
   filterHost.innerHTML=`
-  <div class="todo-filter-bar260">
-   <input id="todoListFilterInput260" type="text" value="${esc(listSearch)}" placeholder="筛选清单歌名 / 备注 / #标签…" aria-label="筛选清单">
-   <div class="todo-diff-chips260" role="group" aria-label="按难度筛选（可多选，全不选为全部难度）">
-    ${diffShortNames.map((n,i)=>{const c=diffCounts[i]||0,on=diffSet.has(i);return `<button type="button" class="todo-diff-chip260 d${i}${on?' is-on':''}" data-todo-diff="${i}" aria-pressed="${on}" title="${n} · ${c} 张"${c||on?'':' disabled'}>${n}</button>`;}).join('')}
+  <div class="todo-filter-bar264">
+   <input id="todoListFilterInput264" type="text" value="${esc(listSearch)}" placeholder="筛选清单歌名 / 备注 / #标签…" aria-label="筛选清单">
+   <div class="todo-diff-chips264" role="group" aria-label="按难度筛选（可多选，全不选为全部难度）">
+    ${diffShortNames.map((n,i)=>{const c=diffCounts[i]||0,on=diffSet.has(i);return `<button type="button" class="todo-diff-chip264 d${i}${on?' is-on':''}" data-todo-diff="${i}" aria-pressed="${on}" title="${n} · ${c} 张"${c||on?'':' disabled'}>${n}</button>`;}).join('')}
    </div>
-   <select id="todoSortSelect260" aria-label="排序方式">
+   <select id="todoSortSelect264" aria-label="排序方式">
     ${Object.entries(sortLabels).map(([k,lbl])=>`<option value="${k}"${sortMode===k?' selected':''}>${lbl}</option>`).join('')}
    </select>
-   <button type="button" class="btn small${batchMode?' gold':''}" id="todoBatchToggle260">${batchMode?'退出批量':'批量管理'}</button>
+   <button type="button" class="btn small${batchMode?' gold':''}" id="todoBatchToggle264">${batchMode?'退出批量':'批量管理'}</button>
   </div>
   ${hasTagChips?`
-  <div class="todo-tag-filter-row260" role="group" aria-label="标签快捷筛选">
-   <button type="button" class="todo-tag-pill260${tagFilter==='all'?' is-active':''}" data-todo-tag-filter="all">全部 (${statusSlice.length})</button>
-   ${pinnedInSlice?`<button type="button" class="todo-tag-pill260 is-pin${tagFilter==='__pinned__'?' is-active':''}" data-todo-tag-filter="__pinned__">★ 置顶 (${pinnedInSlice})</button>`:''}
-   ${chokeInSlice?`<button type="button" class="todo-tag-pill260 is-choke${tagFilter==='__choke__'?' is-active':''}" data-todo-tag-filter="__choke__">🔥 差寸 (${chokeInSlice})</button>`:''}
-   ${[...tagCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([tg,cnt])=>`<button type="button" class="todo-tag-pill260${tagFilter===tg?' is-active':''}" data-todo-tag-filter="${esc(tg)}">#${esc(tg)} (${cnt})</button>`).join('')}
+  <div class="todo-tag-filter-row264" role="group" aria-label="标签快捷筛选">
+   <button type="button" class="todo-tag-pill264${tagFilter==='all'?' is-active':''}" data-todo-tag-filter="all">全部 (${statusSlice.length})</button>
+   ${pinnedInSlice?`<button type="button" class="todo-tag-pill264 is-pin${tagFilter==='__pinned__'?' is-active':''}" data-todo-tag-filter="__pinned__">★ 置顶 (${pinnedInSlice})</button>`:''}
+   ${chokeInSlice?`<button type="button" class="todo-tag-pill264 is-choke${tagFilter==='__choke__'?' is-active':''}" data-todo-tag-filter="__choke__">🔥 差寸 (${chokeInSlice})</button>`:''}
+   ${[...tagCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([tg,cnt])=>`<button type="button" class="todo-tag-pill264${tagFilter===tg?' is-active':''}" data-todo-tag-filter="${esc(tg)}">#${esc(tg)} (${cnt})</button>`).join('')}
   </div>`:''}
   ${batchMode?`
-  <div class="todo-batch-bar260">
-   <span class="todo-batch-count260">已选 <b>${selectedIds.size}</b> / ${filtered.length}</span>
-   <button type="button" class="btn small" id="todoBatchAll260">${selectedIds.size===filtered.length&&filtered.length?'取消全选':'全选当前'}</button>
-   <select id="todoBatchTargetSel260" aria-label="批量修改目标"${selectedIds.size?'':' disabled'}>
+  <div class="todo-batch-bar264">
+   <span class="todo-batch-count264">已选 <b>${selectedIds.size}</b> / ${filtered.length}</span>
+   <button type="button" class="btn small" id="todoBatchAll264">${selectedIds.size===filtered.length&&filtered.length?'取消全选':'全选当前'}</button>
+   <select id="todoBatchTargetSel264" aria-label="批量修改目标"${selectedIds.size?'':' disabled'}>
     <option value="">批量改目标…</option>
     ${TODO_TARGET_PRESETS164.map(([v,l])=>`<option value="${v}">设为 ${l}</option>`).join('')}
    </select>
-   <input id="todoBatchTagInp260" type="text" maxlength="16" value="${esc(batchTagDraft)}" placeholder="#标签" aria-label="批量添加标签"${selectedIds.size?'':' disabled'}>
-   <button type="button" class="btn small" id="todoBatchTagApply260"${selectedIds.size?'':' disabled'}>打标签</button>
-   <button type="button" class="btn small gold" id="todoBatchDone260"${selectedIds.size?'':' disabled'}>标已完成</button>
-   <button type="button" class="btn small todo-danger-btn260" id="todoBatchDel260"${selectedIds.size?'':' disabled'}>删除</button>
+   <input id="todoBatchTagInp264" type="text" maxlength="16" value="${esc(batchTagDraft)}" placeholder="#标签" aria-label="批量添加标签"${selectedIds.size?'':' disabled'}>
+   <button type="button" class="btn small" id="todoBatchTagApply264"${selectedIds.size?'':' disabled'}>打标签</button>
+   <button type="button" class="btn small gold" id="todoBatchDone264"${selectedIds.size?'':' disabled'}>标已完成</button>
+   <button type="button" class="btn small todo-danger-btn264" id="todoBatchDel264"${selectedIds.size?'':' disabled'}>删除</button>
   </div>`:''}`;
 
   // Cards list
@@ -2115,18 +2115,18 @@ async function openTodoQueue105(opts={}){
    const isEditingNote=String(editingNoteId)===String(t.id);
    const editRtEval=isEditingRt?resolveTodoRatingSpec231(r,editingCustomRt,constantVersion):null;
    const checked=selectedIds.has(String(t.id));
-   return `<article class="v105-row todo-card107 ${t.status==='done'?'is-done':''} ${meta.pinned?'is-pinned260':''} ${checked?'is-selected260':''}">
-    ${batchMode?`<label class="todo-batch-chk260"><input type="checkbox" data-todo-sel-id="${esc(t.id)}"${checked?' checked':''} aria-label="选择此曲目"></label>`:''}
-    <div class="todo-jacket-wrap260 diff-${dIdx}">
+   return `<article class="v105-row todo-card107 ${t.status==='done'?'is-done':''} ${meta.pinned?'is-pinned264':''} ${checked?'is-selected264':''}">
+    ${batchMode?`<label class="todo-batch-chk264"><input type="checkbox" data-todo-sel-id="${esc(t.id)}"${checked?' checked':''} aria-label="选择此曲目"></label>`:''}
+    <div class="todo-jacket-wrap264 diff-${dIdx}">
      <img class="todo-jacket107" src="/jacket/${r?.jacket??t.songId}?v=90" alt="" width="48" height="48" loading="lazy" decoding="async">
     </div>
     <div class="v105-row-meta todo-meta107">
      <div class="todo-title-line107">
       <span class="course-diff-pill107 diff-${dIdx}">${DIFF[dIdx]||'WE'} ${esc(r?.level||'')}${r?.constant!=null?' · '+r.constant.toFixed(1):''}</span>
       ${genreTxt?`<span class="todo-genre-pill164" title="乐曲分类">${esc(genreTxt)}</span>`:''}
-      ${meta.pinned?'<span class="todo-pin-badge260" title="置顶优先">★</span>':''}
+      ${meta.pinned?'<span class="todo-pin-badge264" title="置顶优先">★</span>':''}
       <b>${esc(r?.title||('曲目 #'+t.songId))}</b>
-      ${metNow?'<span class="todo-met-badge260">已达标</span>':(isChoke?'<span class="todo-choke-badge260">🔥 差寸</span>':'')}
+      ${metNow?'<span class="todo-met-badge264">已达标</span>':(isChoke?'<span class="todo-choke-badge264">🔥 差寸</span>':'')}
      </div>
      <div class="todo-target-line164">
       <label class="todo-inline-target-wrap164" aria-label="快速更改目标">
@@ -2144,16 +2144,16 @@ async function openTodoQueue105(opts={}){
       </label>
       ${isEditingCustom&&!isEditingRt?`<span class="todo-custom-edit164"><input type="number" inputmode="numeric" class="todo-custom-num164" data-todo-custom-num="${esc(t.id)}" min="0" max="1010000" step="100" value="${Number(t.targetValue||1007500)}" aria-label="自定义目标分"><button type="button" class="btn small gold" data-todo-custom-save="${esc(t.id)}">保存</button><button type="button" class="btn small" data-todo-custom-cancel="${esc(t.id)}">取消</button></span>`:''}
       ${isEditingRt?`<span class="todo-custom-edit164"><input type="number" inputmode="decimal" class="todo-custom-num164 todo-custom-rt231" data-todo-custom-rt="${esc(t.id)}" min="1" max="18.5" step="0.01" value="${esc(editingCustomRt)}" placeholder="如 17.00" aria-label="自定义单曲 Rating"><button type="button" class="btn small gold" data-todo-rt-save="${esc(t.id)}"${editRtEval&&!editRtEval.ok?' disabled':''}>保存</button><button type="button" class="btn small" data-todo-custom-cancel="${esc(t.id)}">取消</button></span>`:''}
-      ${!isEditingCustom&&allTags.length?allTags.map(tg=>`<button type="button" class="todo-card-tag260" data-todo-tag-click="${esc(tg)}" title="按此标签筛选">#${esc(tg)}</button>`).join(''):''}
-      ${!isEditingCustom&&!isEditingNote&&meta.text?`<span class="todo-note-text260" data-todo-edit-note="${esc(t.id)}" title="点击编辑备注">${esc(meta.text)}</span>`:''}
+      ${!isEditingCustom&&allTags.length?allTags.map(tg=>`<button type="button" class="todo-card-tag264" data-todo-tag-click="${esc(tg)}" title="按此标签筛选">#${esc(tg)}</button>`).join(''):''}
+      ${!isEditingCustom&&!isEditingNote&&meta.text?`<span class="todo-note-text264" data-todo-edit-note="${esc(t.id)}" title="点击编辑备注">${esc(meta.text)}</span>`:''}
      </div>
      ${editRtEval?`<div class="todo-rt-preview231${editRtEval.ok?'':' is-err'}" data-todo-rt-preview="${esc(t.id)}" role="status">${esc(editRtEval.msg)}</div>`:''}
      ${isEditingNote?`
-     <div class="todo-note-editor260">
-      <input type="text" maxlength="120" class="todo-note-input260" data-todo-note-inp="${esc(t.id)}" value="${esc(editingNoteDraft)}" placeholder="输入备注或 #标签（如：#推分 注意结尾交互）" aria-label="编辑备注">
-      <div class="todo-note-editor-bar260">
-       <div class="todo-quick-tag-strip260">${TODO_QUICK_TAGS260.map(tg=>`<button type="button" class="todo-tag-chip260" data-edit-quick-tag="${esc(tg)}">#${esc(tg)}</button>`).join('')}</div>
-       <div class="todo-note-editor-btns260">
+     <div class="todo-note-editor264">
+      <input type="text" maxlength="120" class="todo-note-input264" data-todo-note-inp="${esc(t.id)}" value="${esc(editingNoteDraft)}" placeholder="输入备注或 #标签（如：#推分 注意结尾交互）" aria-label="编辑备注">
+      <div class="todo-note-editor-bar264">
+       <div class="todo-quick-tag-strip264">${TODO_QUICK_TAGS264.map(tg=>`<button type="button" class="todo-tag-chip264" data-edit-quick-tag="${esc(tg)}">#${esc(tg)}</button>`).join('')}</div>
+       <div class="todo-note-editor-btns264">
         <button type="button" class="btn small gold" data-todo-note-save="${esc(t.id)}">保存</button>
         <button type="button" class="btn small" data-todo-note-cancel="${esc(t.id)}">取消</button>
        </div>
@@ -2161,17 +2161,17 @@ async function openTodoQueue105(opts={}){
      </div>`:''}
      <div class="todo-metrics-line107">
       <span>当前 <b>${curScore!=null?curScore.toLocaleString():'未游玩'}</b>${rkTxt?` (${rkTxt}${fcTxt?'·'+fcTxt:''})`:''}</span>
-      ${t.status==='done'?`<span class="todo-done-replay260" title="达成战果">✓ ${doneDate?`${String(doneDate.getMonth()+1).padStart(2,'0')}-${String(doneDate.getDate()).padStart(2,'0')} `:''}达成${baseScore!=null&&resolvedScore!=null?` · ${baseScore.toLocaleString()} → <b>${resolvedScore.toLocaleString()}</b>${doneDelta>0?` <em>(+${doneDelta.toLocaleString()})</em>`:''}`:(resolvedScore!=null?` · <b>${resolvedScore.toLocaleString()}</b>`:'')}</span>`:`<span class="${lampMissing?'todo-lamp-gap260':''}">${esc(gapLabel)}</span>`}
-      ${pushedDelta>0&&t.status==='pending'?`<span class="todo-pushed-pill260" title="加入清单后已提升">已推 +${pushedDelta.toLocaleString()}</span>`:''}
+      ${t.status==='done'?`<span class="todo-done-replay264" title="达成战果">✓ ${doneDate?`${String(doneDate.getMonth()+1).padStart(2,'0')}-${String(doneDate.getDate()).padStart(2,'0')} `:''}达成${baseScore!=null&&resolvedScore!=null?` · ${baseScore.toLocaleString()} → <b>${resolvedScore.toLocaleString()}</b>${doneDelta>0?` <em>(+${doneDelta.toLocaleString()})</em>`:''}`:(resolvedScore!=null?` · <b>${resolvedScore.toLocaleString()}</b>`:'')}</span>`:`<span class="${lampMissing?'todo-lamp-gap264':''}">${esc(gapLabel)}</span>`}
+      ${pushedDelta>0&&t.status==='pending'?`<span class="todo-pushed-pill264" title="加入清单后已提升">已推 +${pushedDelta.toLocaleString()}</span>`:''}
       ${nextRt!=null?`<span>RT ${curRt!=null?fixed(curRt):'0.00'} ➔ <b>${fixed(nextRt)}</b></span>`:''}
       ${b50Gain?`<span class="todo-gain-pill107">B50 ${b50Gain}</span>`:''}
       ${netOpGain>0.004?`<span class="todo-gain-pill107 is-op">净OP +${opFixed(netOpGain,2)}</span>`:(chartOpGain>0.004?`<span class="todo-gain-pill107 is-op-sub" title="同曲其他难度实际 OP 更高，单谱提升但不增加全曲 OP">单谱 +${opFixed(chartOpGain,2)}</span>`:'')}
      </div>
-     <div class="todo-prog-track107" title="目标进度 ${t.status==='done'?100:pct}%">${basePct>0&&t.status==='pending'?`<b class="todo-prog-base260" style="width:${basePct}%"></b>`:''}<i style="width:${t.status==='done'?100:pct}%"></i></div>
+     <div class="todo-prog-track107" title="目标进度 ${t.status==='done'?100:pct}%">${basePct>0&&t.status==='pending'?`<b class="todo-prog-base264" style="width:${basePct}%"></b>`:''}<i style="width:${t.status==='done'?100:pct}%"></i></div>
     </div>
     <div class="v105-row-actions todo-actions107">
-     <button type="button" class="btn small todo-icon-btn260${meta.pinned?' is-pinned':''}" data-todo-pin="${esc(t.id)}" title="${meta.pinned?'取消置顶':'置顶优先'}" aria-label="${meta.pinned?'取消置顶':'置顶优先'}">${meta.pinned?'★':'☆'}</button>
-     <button type="button" class="btn small todo-icon-btn260${isEditingNote||meta.text||meta.tags.length?' is-has-note':''}" data-todo-edit-note="${esc(t.id)}" title="编辑备注 / 标签" aria-label="编辑备注">✎</button>
+     <button type="button" class="btn small todo-icon-btn264${meta.pinned?' is-pinned':''}" data-todo-pin="${esc(t.id)}" title="${meta.pinned?'取消置顶':'置顶优先'}" aria-label="${meta.pinned?'取消置顶':'置顶优先'}">${meta.pinned?'★':'☆'}</button>
+     <button type="button" class="btn small todo-icon-btn264${isEditingNote||meta.text||meta.tags.length?' is-has-note':''}" data-todo-edit-note="${esc(t.id)}" title="编辑备注 / 标签" aria-label="编辑备注">✎</button>
      ${r?`<button type="button" class="btn small" data-todo-chart="${t.songId}:${t.difficulty}" title="查看高清本地谱面">看谱</button>`:''}
      ${r?`<button type="button" class="btn small" data-todo-detail="${t.songId}:${t.difficulty}">详情</button>`:''}
      ${nextUp?`<button type="button" class="btn small gold" data-todo-upgrade="${esc(t.id)}" title="以达成分为新基线，把目标升级为 ${nextUp.label} 并移回待打">升级 ${nextUp.label}</button>`:''}
@@ -2196,27 +2196,27 @@ async function openTodoQueue105(opts={}){
    addTodoBatch171(fresh.map(item=>({row:item,target:{targetType:'score',targetValue:item.targetScore||1009000},note:'#补OP'})));
    renderCardsOnly();
   };
-  if($('#todoSmartPanelToggle260'))$('#todoSmartPanelToggle260').onclick=()=>{
+  if($('#todoSmartPanelToggle264'))$('#todoSmartPanelToggle264').onclick=()=>{
    smartDrawerOpen=!smartDrawerOpen;
    if(smartDrawerOpen)creditDrawerOpen=false;
    renderSmartDrawer();
    renderCreditDrawer(allEnriched);
    renderCardsOnly();
   };
-  if($('#todoCreditDrawBtn260'))$('#todoCreditDrawBtn260').onclick=()=>{
+  if($('#todoCreditDrawBtn264'))$('#todoCreditDrawBtn264').onclick=()=>{
    creditDrawerOpen=!creditDrawerOpen;
    if(creditDrawerOpen){smartDrawerOpen=false;drawCreditPool(filtered);}
    renderSmartDrawer();
    renderCreditDrawer(allEnriched);
    renderCardsOnly();
   };
-  if($('#todoToolsToggle260'))$('#todoToolsToggle260').onclick=()=>{
+  if($('#todoToolsToggle264'))$('#todoToolsToggle264').onclick=()=>{
    toolsOpen=!toolsOpen;
    renderCardsOnly();
   };
 
   // Tools strip bindings
-  if($('#todoSendSandbox260'))$('#todoSendSandbox260').onclick=()=>{
+  if($('#todoSendSandbox264'))$('#todoSendSandbox264').onclick=()=>{
    const sourceList=(batchMode&&selectedIds.size)?filtered.filter(e=>selectedIds.has(String(e.t.id))):pendingEntries.slice().sort((a,b)=>b.b50Units-a.b50Units);
    const top5=sourceList.filter(e=>e.r&&Number.isFinite(e.r.constant)).slice(0,5);
    if(!top5.length){toast('没有可送入 B50 沙盒的待打谱面');return;}
@@ -2224,21 +2224,21 @@ async function openTodoQueue105(opts={}){
    openB50Sandbox105();
    toast(`已将 ${top5.length} 首待打曲目导入 B50 模拟沙盒`);
   };
-  if($('#todoExportPng260'))$('#todoExportPng260').onclick=()=>{
+  if($('#todoExportPng264'))$('#todoExportPng264').onclick=()=>{
    const filterParts=[];
    if(filterStatus!=='pending')filterParts.push(filterStatus==='done'?'已完成':'全部');
    if(diffSet.size)filterParts.push([...diffSet].sort((a,b)=>a-b).map(i=>diffShortNames[i]).join('+'));
    if(tagFilter==='__pinned__')filterParts.push('置顶');
    else if(tagFilter==='__choke__')filterParts.push('差寸');
    else if(tagFilter!=='all')filterParts.push('#'+tagFilter);
-   exportTodoPosterPng260(filtered,{
+   exportTodoPosterPng264(filtered,{
     ...lastMetaSnapshot,
     scopeLabel:libraryRegion==='cn'?'国服曲库':libraryRegion==='intl'?'国际服曲库':'日服曲库',
     sortLabel:sortLabels[sortMode]||'默认',
     filterSummary:filterParts.join(' · ')
    });
   };
-  if($('#todoCopyText260'))$('#todoCopyText260').onclick=async()=>{
+  if($('#todoCopyText264'))$('#todoCopyText264').onclick=async()=>{
    if(!filtered.length){toast('当前列表为空');return;}
    const lines=[
     `【DeepChuni 待打清单】待打 ${pendingCount} · 已成 ${doneCount} · 预计 B50 ${aggB50Str} / 净OP ${aggOpStr}`,
@@ -2258,7 +2258,7 @@ async function openTodoQueue105(opts={}){
     toast('浏览器阻止了剪贴板访问，请使用导出 JSON');
    }
   };
-  if($('#todoExportJson260'))$('#todoExportJson260').onclick=()=>{
+  if($('#todoExportJson264'))$('#todoExportJson264').onclick=()=>{
    const payload={
     schema:'deepchuni.todo.v1',
     exportedAt:new Date().toISOString(),
@@ -2272,17 +2272,17 @@ async function openTodoQueue105(opts={}){
    setTimeout(()=>URL.revokeObjectURL(url),4000);
    toast(`已导出 ${todos105.length} 条待打清单 JSON`);
   };
-  if($('#todoImportJson260'))$('#todoImportJson260').onclick=()=>{jsonFileInp?.click();};
-  if($('#todoClearDone260'))$('#todoClearDone260').onclick=()=>{
+  if($('#todoImportJson264'))$('#todoImportJson264').onclick=()=>{jsonFileInp?.click();};
+  if($('#todoClearDone264'))$('#todoClearDone264').onclick=()=>{
    if(!doneCount)return;
-   bulkTodoAction260({action:'clearDone'});
+   bulkTodoAction264({action:'clearDone'});
    toast(`已清理 ${doneCount} 条已完成待打项`);
    renderCardsOnly();
   };
 
   // Tabs & Filters bindings
   tabsHost.querySelectorAll('[data-todo-tab]').forEach(b=>b.onclick=()=>{filterStatus=b.dataset.todoTab;editingTargetId=null;editingNoteId=null;renderCardsOnly();});
-  const listFilterInp=$('#todoListFilterInput260');
+  const listFilterInp=$('#todoListFilterInput264');
   if(listFilterInp){
    let filterTimer=null;
    listFilterInp.oninput=()=>{
@@ -2291,7 +2291,7 @@ async function openTodoQueue105(opts={}){
     filterTimer=setTimeout(()=>{
      const pos=listFilterInp.selectionStart;
      renderCardsOnly();
-     const nextInp=$('#todoListFilterInput260');
+     const nextInp=$('#todoListFilterInput264');
      if(nextInp){nextInp.focus();if(pos!=null)try{nextInp.setSelectionRange(pos,pos);}catch{}}
     },90);
    };
@@ -2301,35 +2301,35 @@ async function openTodoQueue105(opts={}){
    if(diffSet.has(di))diffSet.delete(di);else diffSet.add(di);
    renderCardsOnly();
   });
-  const sortSel=$('#todoSortSelect260');
+  const sortSel=$('#todoSortSelect264');
   if(sortSel)sortSel.onchange=()=>{
    sortMode=sortSel.value;
-   try{localStorage.setItem(TODO_SORT_KEY260,JSON.stringify(sortMode));}catch{}
+   try{localStorage.setItem(TODO_SORT_KEY264,JSON.stringify(sortMode));}catch{}
    renderCardsOnly();
   };
-  const batchBtn=$('#todoBatchToggle260');
+  const batchBtn=$('#todoBatchToggle264');
   if(batchBtn)batchBtn.onclick=()=>{batchMode=!batchMode;if(!batchMode)selectedIds.clear();renderCardsOnly();};
   filterHost.querySelectorAll('[data-todo-tag-filter]').forEach(b=>b.onclick=()=>{tagFilter=b.dataset.todoTagFilter;renderCardsOnly();});
 
   // Batch bar bindings
   if(batchMode){
-   const allBtn=$('#todoBatchAll260');
+   const allBtn=$('#todoBatchAll264');
    if(allBtn)allBtn.onclick=()=>{
     if(selectedIds.size===filtered.length&&filtered.length)selectedIds.clear();
     else for(const e of filtered)selectedIds.add(String(e.t.id));
     renderCardsOnly();
    };
-   const bTarget=$('#todoBatchTargetSel260');
+   const bTarget=$('#todoBatchTargetSel264');
    if(bTarget)bTarget.onchange=()=>{
     if(!bTarget.value||!selectedIds.size)return;
     const spec=parseTodoTargetKey164(bTarget.value);
-    bulkTodoAction260({action:'target',ids:[...selectedIds],targetType:spec.targetType,targetValue:spec.targetValue});
+    bulkTodoAction264({action:'target',ids:[...selectedIds],targetType:spec.targetType,targetValue:spec.targetValue});
     toast(`已批量更新 ${selectedIds.size} 首待打目标`);
     renderCardsOnly();
    };
-   const bTagInp=$('#todoBatchTagInp260');
+   const bTagInp=$('#todoBatchTagInp264');
    if(bTagInp)bTagInp.oninput=()=>{batchTagDraft=bTagInp.value;};
-   const bTagApply=$('#todoBatchTagApply260');
+   const bTagApply=$('#todoBatchTagApply264');
    if(bTagApply)bTagApply.onclick=()=>{
     const cleanTag=String(batchTagDraft||'').replace(/^#+/,'').replace(/\s+/g,'').slice(0,14);
     if(!cleanTag){toast('请先输入标签名称（如 推分 / 出勤）');bTagInp?.focus();return;}
@@ -2337,31 +2337,31 @@ async function openTodoQueue105(opts={}){
     for(const e of filtered){
      if(!selectedIds.has(String(e.t.id)))continue;
      const nextTags=e.meta.tags.includes(cleanTag)?e.meta.tags:[...e.meta.tags,cleanTag];
-     updates.push({id:String(e.t.id),note:serializeTodoMeta260({pinned:e.meta.pinned,tags:nextTags,text:e.meta.text})});
+     updates.push({id:String(e.t.id),note:serializeTodoMeta264({pinned:e.meta.pinned,tags:nextTags,text:e.meta.text})});
     }
     if(updates.length){
-     bulkTodoAction260({action:'note',updates});
+     bulkTodoAction264({action:'note',updates});
      batchTagDraft='';
      toast(`已为 ${updates.length} 首曲目添加 #${cleanTag}`);
      renderCardsOnly();
     }
    };
-   const bDone=$('#todoBatchDone260');
+   const bDone=$('#todoBatchDone264');
    if(bDone)bDone.onclick=()=>{
     const ids=[...selectedIds];if(!ids.length)return;
     const scores={};
     for(const e of filtered){if(selectedIds.has(String(e.t.id))&&Number.isInteger(e.curScore))scores[String(e.t.id)]=e.curScore;}
-    bulkTodoAction260({action:'status',status:'done',ids,resolvedScores:scores});
+    bulkTodoAction264({action:'status',status:'done',ids,resolvedScores:scores});
     selectedIds.clear();
     toast(`已批量标记 ${ids.length} 首为已完成`);
     renderCardsOnly();
    };
-   const bDel=$('#todoBatchDel260');
+   const bDel=$('#todoBatchDel264');
    if(bDel)bDel.onclick=()=>{
     const ids=[...selectedIds];if(!ids.length)return;
     const idSet=new Set([...ids,...ids.map(resolveTodoServerId171)]);
     const removed=todos105.filter(x=>idSet.has(String(x.id))).map(x=>({...x}));
-    bulkTodoAction260({action:'delete',ids});
+    bulkTodoAction264({action:'delete',ids});
     selectedIds.clear();
     showUndo(removed,`已批量移除 ${ids.length} 首待打项`);
     renderCardsOnly();
@@ -2384,9 +2384,9 @@ async function openTodoQueue105(opts={}){
     const id=btn.dataset.todoPin;
     const item=todos105.find(x=>String(x.id)===String(id));
     if(!item)return;
-    const m=parseTodoMeta260(item.note);
-    const nextNote=serializeTodoMeta260({pinned:!m.pinned,tags:m.tags,text:m.text});
-    updateTodoNote260(id,nextNote);
+    const m=parseTodoMeta264(item.note);
+    const nextNote=serializeTodoMeta264({pinned:!m.pinned,tags:m.tags,text:m.text});
+    updateTodoNote264(id,nextNote);
     toast(!m.pinned?'已置顶该待打曲目':'已取消置顶');
     renderCardsOnly();
    };
@@ -2397,9 +2397,9 @@ async function openTodoQueue105(opts={}){
     if(String(editingNoteId)===String(id)){editingNoteId=null;renderCardsOnly();return;}
     const item=todos105.find(x=>String(x.id)===String(id));
     if(!item)return;
-    const m=parseTodoMeta260(item.note);
+    const m=parseTodoMeta264(item.note);
     editingNoteId=id;
-    editingNoteDraft=serializeTodoMeta260({pinned:false,tags:m.tags,text:m.text});
+    editingNoteDraft=serializeTodoMeta264({pinned:false,tags:m.tags,text:m.text});
     renderCardsOnly();
     const inp=listHost.querySelector(`[data-todo-note-inp="${CSS.escape(id)}"]`);
     if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
@@ -2426,10 +2426,10 @@ async function openTodoQueue105(opts={}){
     const id=btn.dataset.todoNoteSave;
     const item=todos105.find(x=>String(x.id)===String(id));
     if(!item)return;
-    const oldMeta=parseTodoMeta260(item.note);
-    const parsed=parseTodoMeta260(editingNoteDraft);
-    const nextNote=serializeTodoMeta260({pinned:oldMeta.pinned||parsed.pinned,tags:parsed.tags,text:parsed.text});
-    updateTodoNote260(id,nextNote);
+    const oldMeta=parseTodoMeta264(item.note);
+    const parsed=parseTodoMeta264(editingNoteDraft);
+    const nextNote=serializeTodoMeta264({pinned:oldMeta.pinned||parsed.pinned,tags:parsed.tags,text:parsed.text});
+    updateTodoNote264(id,nextNote);
     editingNoteId=null;
     toast('已保存备注与标签');
     renderCardsOnly();
@@ -2542,7 +2542,7 @@ async function openTodoQueue105(opts={}){
    const ent=allEnriched.find(x=>String(x.t.id)===id);
    if(!ent?.nextUp)return;
    const base=Math.max(ent.resolvedScore??0,ent.curScore??0)||null;
-   upgradeTodo260(id,ent.nextUp,base);
+   upgradeTodo264(id,ent.nextUp,base);
    toast(`已升级目标为 ${ent.nextUp.label}，移回待打`);
    renderCardsOnly();
   });

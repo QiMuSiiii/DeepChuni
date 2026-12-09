@@ -150,7 +150,7 @@ try {
       await page.screenshot({ path: path.join(artifactDir, `v139_sandbox_xvx_${vp.name}.png`), fullPage: false });
     }
     await page.locator('#b50SandboxDialog105 .dialoghead button, #b50SandboxDialog105 [data-close]').first().click();
-    // v260 menu hierarchy: tools stack above the toolbox, so closing the sandbox returns to the toolbox.
+    // v264 menu hierarchy: tools stack above the toolbox, so closing the sandbox returns to the toolbox.
     await page.locator('#toolboxDialog[open]').waitFor({ state: 'visible' });
 
     // C. Open Story Archive from Toolbox -> verify 11 Worldviews, Character Reader & Encyclopedia

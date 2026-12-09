@@ -18,29 +18,29 @@ const grab = name => {
 };
 const ctx = {};
 vm.createContext(ctx);
-vm.runInContext(['parseTodoMeta260', 'serializeTodoMeta260', 'isTodoMetByRow260', 'nextTodoTargetAfter260'].map(grab).join('\n'), ctx);
+vm.runInContext(['parseTodoMeta264', 'serializeTodoMeta264', 'isTodoMetByRow264', 'nextTodoTargetAfter264'].map(grab).join('\n'), ctx);
 
-const meta = ctx.parseTodoMeta260('[!] #推分 #出勤 尾杀换手');
+const meta = ctx.parseTodoMeta264('[!] #推分 #出勤 尾杀换手');
 assert.equal(meta.pinned, true);
 assert.deepEqual([...meta.tags], ['推分', '出勤']);
 assert.equal(meta.text, '尾杀换手');
-assert.equal(ctx.serializeTodoMeta260({ pinned: true, tags: ['推分', '推分', '#出勤'], text: ' 尾杀  换手 ' }), '[!] #推分 #出勤 尾杀 换手');
-assert.equal(ctx.parseTodoMeta260('宾果: 5×5 第 3 格').sourceTag, '宾果');
-assert.equal(ctx.parseTodoMeta260('劲敌复仇 vs foo').sourceTag, '劲敌');
-assert.equal(ctx.parseTodoMeta260('').pinned, false);
+assert.equal(ctx.serializeTodoMeta264({ pinned: true, tags: ['推分', '推分', '#出勤'], text: ' 尾杀  换手 ' }), '[!] #推分 #出勤 尾杀 换手');
+assert.equal(ctx.parseTodoMeta264('宾果: 5×5 第 3 格').sourceTag, '宾果');
+assert.equal(ctx.parseTodoMeta264('劲敌复仇 vs foo').sourceTag, '劲敌');
+assert.equal(ctx.parseTodoMeta264('').pinned, false);
 
 // AJ target: 1,008,500 without the AJ lamp is NOT met; FC requires a lamp too.
-assert.equal(ctx.isTodoMetByRow260({ targetType: 'aj' }, { played: true, score: 1008500, full_combo: 'fullcombo' }), false);
-assert.equal(ctx.isTodoMetByRow260({ targetType: 'aj' }, { played: true, score: 1008500, full_combo: 'alljustice' }), true);
-assert.equal(ctx.isTodoMetByRow260({ targetType: 'fc' }, { played: true, score: 1009000, full_combo: '' }), false);
-assert.equal(ctx.isTodoMetByRow260({ targetType: 'score', targetValue: 1007500 }, { played: true, score: 1007500 }), true);
-assert.equal(ctx.isTodoMetByRow260({ targetType: 'score', targetValue: 1007500 }, { played: false, score: 1009000 }), false);
+assert.equal(ctx.isTodoMetByRow264({ targetType: 'aj' }, { played: true, score: 1008500, full_combo: 'fullcombo' }), false);
+assert.equal(ctx.isTodoMetByRow264({ targetType: 'aj' }, { played: true, score: 1008500, full_combo: 'alljustice' }), true);
+assert.equal(ctx.isTodoMetByRow264({ targetType: 'fc' }, { played: true, score: 1009000, full_combo: '' }), false);
+assert.equal(ctx.isTodoMetByRow264({ targetType: 'score', targetValue: 1007500 }, { played: true, score: 1007500 }), true);
+assert.equal(ctx.isTodoMetByRow264({ targetType: 'score', targetValue: 1007500 }, { played: false, score: 1009000 }), false);
 
-assert.equal(ctx.nextTodoTargetAfter260(1006000, '').label, 'SSS');
-assert.equal(ctx.nextTodoTargetAfter260(1008000, '').label, 'SSS+');
-assert.equal(ctx.nextTodoTargetAfter260(1009300, 'fullcombo').label, 'AJ');
-assert.equal(ctx.nextTodoTargetAfter260(1009300, 'alljustice').label, 'AJC');
-assert.equal(ctx.nextTodoTargetAfter260(1010000, 'alljusticecritical'), null);
+assert.equal(ctx.nextTodoTargetAfter264(1006000, '').label, 'SSS');
+assert.equal(ctx.nextTodoTargetAfter264(1008000, '').label, 'SSS+');
+assert.equal(ctx.nextTodoTargetAfter264(1009300, 'fullcombo').label, 'AJ');
+assert.equal(ctx.nextTodoTargetAfter264(1009300, 'alljustice').label, 'AJC');
+assert.equal(ctx.nextTodoTargetAfter264(1010000, 'alljusticecritical'), null);
 
 // ---- 2. Server: batch add 25 (bingo 5×5), bulk ops, upgrade rebase, caps ----
 const DB = localDB();
@@ -49,13 +49,13 @@ for (const sql of fs.readFileSync('deploy/cloudflare/migrations/0008_v105.sql', 
   if (!q || q.startsWith('--')) continue;
   try { await DB.prepare(q).run(); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }
 }
-const env = { DB, DATA_KEY: '26'.repeat(32), ADMIN_TOKEN: 'secret-token-v260' };
-const base = 'https://v260.test';
+const env = { DB, DATA_KEY: '26'.repeat(32), ADMIN_TOKEN: 'secret-token-v264' };
+const base = 'https://v264.test';
 let seq = 0;
 async function call(path, method = 'GET', body = undefined, cookie = '') {
   const res = await app.fetch(new Request(base + path, {
     method,
-    headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/json', 'CF-Connecting-IP': 'v260-' + (++seq) },
+    headers: { Origin: base, Cookie: cookie, 'Content-Type': 'application/json', 'CF-Connecting-IP': 'v264-' + (++seq) },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {})
   }), env);
   const text = await res.text();
@@ -63,7 +63,7 @@ async function call(path, method = 'GET', body = undefined, cookie = '') {
   try { data = JSON.parse(text); } catch {}
   return { status: res.status, data, cookie: res.headers.get('Set-Cookie')?.split(';')[0] || '' };
 }
-const reg = await call('/api/auth/register', 'POST', { username: 'todo260', password: 'strong-password-260' });
+const reg = await call('/api/auth/register', 'POST', { username: 'todo264', password: 'strong-password-264' });
 assert.equal(reg.status, 201);
 const ck = reg.cookie;
 
@@ -118,8 +118,8 @@ await call('/api/todos/bulk', 'POST', { action: 'status', status: 'done', ids: l
 assert.equal((await call('/api/todos', 'POST', { songId: 5000, difficulty: 3 }, ck)).status, 201, 'finished items must not block new pending items');
 
 // Cross-user isolation on bulk ops.
-const other = await call('/api/auth/register', 'POST', { username: 'todo260b', password: 'strong-password-260' });
+const other = await call('/api/auth/register', 'POST', { username: 'todo264b', password: 'strong-password-264' });
 await call('/api/todos/bulk', 'POST', { action: 'delete', ids: list.map(t => t.id) }, other.cookie);
 assert.ok((await call('/api/todos', 'GET', undefined, ck)).data.todos.length > 90, 'bulk delete must not touch another user');
 
-console.log('PASS v260 todo queue: note meta/tags/pin, lamp-aware targets, upgrade ladder, 25-item batch, bulk target/note/status/delete/clearDone, upgrade rebase, pending/total caps, user isolation.');
+console.log('PASS v264 todo queue: note meta/tags/pin, lamp-aware targets, upgrade ladder, 25-item batch, bulk target/note/status/delete/clearDone, upgrade rebase, pending/total caps, user isolation.');

@@ -1,4 +1,4 @@
-// v260: sub-dialogs stack on top of their parent (closing returns one level), Esc peels inner layers first,
+// v264: sub-dialogs stack on top of their parent (closing returns one level), Esc peels inner layers first,
 // difficulty filter is multi-select, and the to-do dialog stays overflow-free from 320px phones to landscape.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
@@ -32,18 +32,18 @@ try {
   assert.deepEqual((await openIds(page)).sort(), ['todoQueueDialog105', 'toolboxDialog'], 'toolbox must stay open under the list');
 
   // --- Multi-select difficulty chips.
-  const cardDiffs = () => page.evaluate(() => [...document.querySelectorAll('#todoQueueDialog105 .todo-card107 .todo-jacket-wrap260')]
+  const cardDiffs = () => page.evaluate(() => [...document.querySelectorAll('#todoQueueDialog105 .todo-card107 .todo-jacket-wrap264')]
     .map(el => Number((el.className.match(/diff-(\d)/) || [])[1])));
   const all = await cardDiffs();
-  assert.equal(await page.locator('.todo-diff-chip260').count(), 5, 'BAS–ULT chips must all be present');
-  await page.locator('.todo-diff-chip260[data-todo-diff="3"]').click();
+  assert.equal(await page.locator('.todo-diff-chip264').count(), 5, 'BAS–ULT chips must all be present');
+  await page.locator('.todo-diff-chip264[data-todo-diff="3"]').click();
   assert.ok((await cardDiffs()).every(d => d === 3), 'MAS chip alone must show MAS only');
-  await page.locator('.todo-diff-chip260[data-todo-diff="2"]').click();
+  await page.locator('.todo-diff-chip264[data-todo-diff="2"]').click();
   const both = await cardDiffs();
   assert.ok(both.every(d => d === 2 || d === 3) && both.includes(2) && both.includes(3), 'EXP+MAS must combine: ' + both);
-  assert.equal(await page.locator('.todo-diff-chip260.is-on').count(), 2);
-  await page.locator('.todo-diff-chip260[data-todo-diff="2"]').click();
-  await page.locator('.todo-diff-chip260[data-todo-diff="3"]').click();
+  assert.equal(await page.locator('.todo-diff-chip264.is-on').count(), 2);
+  await page.locator('.todo-diff-chip264[data-todo-diff="2"]').click();
+  await page.locator('.todo-diff-chip264[data-todo-diff="3"]').click();
   assert.equal((await cardDiffs()).length, all.length, 'clearing all chips must show every difficulty again');
 
   // --- List -> detail -> chart viewer: each close goes back exactly one level.
@@ -69,18 +69,18 @@ try {
   assert.deepEqual((await openIds(page)).sort(), ['todoQueueDialog105', 'toolboxDialog']);
 
   // --- Esc peels inner layers (drawer) before the list itself, then the list returns to the toolbox.
-  await page.locator('#todoSmartPanelToggle260').click();
-  await page.locator('#todoSmartClose260').waitFor();
+  await page.locator('#todoSmartPanelToggle264').click();
+  await page.locator('#todoSmartClose264').waitFor();
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#todoSmartClose260').count(), 0, 'first Esc closes the drawer');
+  assert.equal(await page.locator('#todoSmartClose264').count(), 0, 'first Esc closes the drawer');
   assert.ok((await openIds(page)).includes('todoQueueDialog105'), 'first Esc must keep the list open');
   await page.locator('#todoQueueDialog105 .dialoghead button').click();
   assert.deepEqual(await openIds(page), ['toolboxDialog'], 'closing the list must land back in the toolbox');
 
   // --- Tools strip -> B50 sandbox stacks above the list.
   await page.locator('[data-toolbox-id="todo"]').click();
-  await page.locator('#todoToolsToggle260').click();
-  await page.locator('#todoSendSandbox260').click();
+  await page.locator('#todoToolsToggle264').click();
+  await page.locator('#todoSendSandbox264').click();
   await page.locator('#b50SandboxDialog105[open]').waitFor();
   await page.locator('#b50SandboxDialog105 .dialoghead button').click();
   assert.ok((await openIds(page)).includes('todoQueueDialog105'), 'closing the sandbox must return to the list');
@@ -94,7 +94,7 @@ try {
       const box = d.getBoundingClientRect();
       return {
         docOver: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-        over: [...d.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > box.right + 1 && !e.closest('.todo-tag-filter-row260'); }).length,
+        over: [...d.querySelectorAll('*')].filter(e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.right > box.right + 1 && !e.closest('.todo-tag-filter-row264'); }).length,
         clip: [...d.querySelectorAll('button,select')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).textOverflow !== 'ellipsis').map(e => e.id || e.textContent.trim())
       };
     });
@@ -102,7 +102,7 @@ try {
   }
 
   assert.deepEqual(pageErrors, [], 'no page errors: ' + pageErrors.join(' | '));
-  console.log('PASS v260 dialog stack: toolbox→list→detail→viewer one-level returns, layered Esc, sandbox stacking, multi-select difficulty chips, 5 viewport sizes overflow-free.');
+  console.log('PASS v264 dialog stack: toolbox→list→detail→viewer one-level returns, layered Esc, sandbox stacking, multi-select difficulty chips, 5 viewport sizes overflow-free.');
 } finally {
   await browser.close();
   await server.close();
