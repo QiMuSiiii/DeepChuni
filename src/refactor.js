@@ -1773,6 +1773,7 @@ function syncQueryCatalogEpoch180(){
  lastCnScheduleEpoch180=cur;
  for(const k of [...queryCatalogCache.keys()]){if(k.startsWith('cn'))queryCatalogCache.delete(k);}
  if(queryCatalog?.meta?.libraryRegion?.startsWith('cn'))queryCatalog=null;
+ if(typeof boardVerifyCache108==='object'&&boardVerifyCache108){boardVerifyCache108={key:'',value:'none'};}
  return cur;
 }
 function changeQueryCatalog(){try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}if(typeof applyVisualTheme==='function')applyVisualTheme();queryCatalog=null;queryBusy=false;queryError='';activeQueryKey='';queryRequestId++;goalKeys=null;page=1;render();}

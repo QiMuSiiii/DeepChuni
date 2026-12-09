@@ -73,6 +73,9 @@ const t = sb.__b259;
   };
   await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,synced_at) VALUES(?,?, 'lxns','oauth',?,'{}',?,?,?)")
     .bind('s-board259', 'u-board259', '2590001', JSON.stringify(payload), JSON.stringify({ player: { name: 'Board Tester', rating: 17.0, rating_possession: 'rainbow' } }), now).run();
+  // Simulate an already-owned title so re-equipping it does not re-run the ownership check.
+  await DB.prepare('UPDATE sources SET preferences=? WHERE id=?')
+    .bind(JSON.stringify({ board: 'rainbow', trophyId: 7694, trophyDisplay: { id: 7694, name: 'Tribute of AMAZON' } }), 's-board259').run();
   const tok = 'c'.repeat(64);
   const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok));
   const tokHash = Array.from(new Uint8Array(hashBuf), b => b.toString(16).padStart(2, '0')).join('');
@@ -89,6 +92,42 @@ const t = sb.__b259;
   const row = await DB.prepare('SELECT summary_meta FROM sources WHERE id=?').bind('s-board259').first();
   const meta = JSON.parse(row.summary_meta);
   assert.equal(meta.earnedBoard, data.board, 'earnedBoard persisted to summary_meta');
+
+  // 4b. Saving a title with a stale higher board must NOT be rejected ("该底板尚未解锁" regression)
+  const saveTrophy = await worker.fetch(new Request('https://deepchuni.xyz/api/sources/s-board259/preferences', {
+    method: 'PATCH',
+    headers: { Cookie: 'chuni_session=' + tok, Origin: 'https://deepchuni.xyz', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ board: 'rainbow', trophyId: 7694 })
+  }), env);
+  const saveTrophyBody = await saveTrophy.json().catch(() => ({}));
+  assert.equal(saveTrophy.status, 200, 'trophy save with stale rainbow board succeeds, got ' + saveTrophy.status + ' ' + JSON.stringify(saveTrophyBody).slice(0, 160));
+  assert.equal(saveTrophyBody.preferences?.trophyId, 7694, 'trophy persisted');
+  assert.notEqual(saveTrophyBody.preferences?.board, 'rainbow', 'stale board clamped instead of blocking the save');
+
+  // 4c. Partial payload without board (trophy-only) must also succeed
+  const saveOnlyTrophy = await worker.fetch(new Request('https://deepchuni.xyz/api/sources/s-board259/preferences', {
+    method: 'PATCH',
+    headers: { Cookie: 'chuni_session=' + tok, Origin: 'https://deepchuni.xyz', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trophyId: 7694 })
+  }), env);
+  assert.equal(saveOnlyTrophy.status, 200, 'trophy-only PATCH without board succeeds');
+
+  // 4d. Manual unlock of a Ver.CN1.40 song must be accepted (catalog validation includes scheduled releases)
+  const saveUnlock = await worker.fetch(new Request('https://deepchuni.xyz/api/sources/s-board259/preferences', {
+    method: 'PATCH',
+    headers: { Cookie: 'chuni_session=' + tok, Origin: 'https://deepchuni.xyz', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ opUnlockedSongs: [2870], board: 'none' })
+  }), env);
+  const saveUnlockBody = await saveUnlock.json().catch(() => ({}));
+  assert.equal(saveUnlock.status, 200, 'manual unlock of 12.10 song 2870 succeeds, got ' + saveUnlock.status + ' ' + JSON.stringify(saveUnlockBody).slice(0, 160));
+  assert.deepEqual(saveUnlockBody.preferences?.opUnlockedSongs, [2870], 'opUnlockedSongs persisted');
+  // And a genuinely unknown song id is still rejected
+  const badUnlock = await worker.fetch(new Request('https://deepchuni.xyz/api/sources/s-board259/preferences', {
+    method: 'PATCH',
+    headers: { Cookie: 'chuni_session=' + tok, Origin: 'https://deepchuni.xyz', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ opUnlockedSongs: [99999999], board: 'none' })
+  }), env);
+  assert.equal(badUnlock.status, 400, 'unknown song id still rejected');
 }
 
 console.log('v259 CN 12.10 hard-lock / 07:00 auto-unlock + per-chart possession board verification PASSED');

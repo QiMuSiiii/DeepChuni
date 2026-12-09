@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-12-09T16:22:07.106Z",
+  "workerVersionId": "57533def-8dd1-4ee7-aab3-246637de8fed",
+  "runtimeSha256": "67d04ba07bfb2e630ac42bb941eb197e6617ebbcea71419651c260475b7f258c",
+  "checks": {
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "version": "v260"
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "version": "v260"
+    },
+    "catalog": {
+      "epoch": "cn-2026-12-10@locked",
+      "songs": 1428,
+      "ult145Locked": true,
+      "direct2870Locked": true
+    }
+  }
+}

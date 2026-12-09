@@ -1,13 +1,22 @@
 {
-  "version": "v259",
+  "version": "v260",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "769de8e6-fb5f-47fa-b80c-c2fdf1bdf937",
-  "previous_provider_version_id": "ee073489-e620-4ee5-9641-13edd9c2e159",
+  "provider_version_id": "57533def-8dd1-4ee7-aab3-246637de8fed",
+  "previous_provider_version_id": "769de8e6-fb5f-47fa-b80c-c2fdf1bdf937",
+  "featureUpdate260": {
+    "preferencesBoardClampedInsteadOfRejected": true,
+    "partialPreferenceSavePreservesAvatarAvatarDataTrophy": true,
+    "unchangedTrophySkipsOwnershipRecheck": true,
+    "opValidationIncludesRuntimeCnCatalog": true,
+    "runtimeSha256": "67d04ba07bfb2e630ac42bb941eb197e6617ebbcea71419651c260475b7f258c",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v260/online-check.json"
+  },
   "featureUpdate259": {
     "cn1210ContentHardLockedUntil20261210_0700": true,
     "cn1210AutoUnlockDirectSongsAndUltimaAt0700": true,

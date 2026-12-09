@@ -1,3 +1,7 @@
+# 开发进度 v260
+
+2026-12-10。基于 `v259` 修复两个保存类缺陷并发布 Cloudflare Workers（`57533def-8dd1-4ee7-aab3-246637de8fed`，无 D1 迁移，三端 SHA-256 `67d04ba07bfb2e630ac42bb941eb197e6617ebbcea71419651c260475b7f258c`）：(1) `POST /api/sources/:id/preferences` 底板校验改为「缺失沿用、超高钳制、非法名才报错」，局部保存保留未提供的头像 / 自定义头像 / 称号并跳过未变称号的归属复检，修复切换 `Tribute of AMAZON` 等称号时误报「该底板尚未解锁」；(2) `validateOPExclusions` 曲库白名单并入运行时国服曲库（含 Ver.CN1.40 新曲与 ULT）并按曲库纪元失效缓存，修复手动勾选 `2870` 等新曲报「不在已收录曲库」；未知曲目仍拒绝；(3) 前端曲库纪元变更时同步清空底板校验缓存。扩展 `tests/v259-cn1210-lock-and-board-verify.mjs`，`tests/v180-...`、`tests/v258-...` 与 `verify-release.mjs` 全部通过。详见 [v260 更新日志](docs/archive/update-logs/UPDATE_LOG_v260.md) 与 [v260 交接](docs/archive/handovers/HANDOVER_v260.md)。
+
 # 开发进度 v259
 
 2026-12-09。基于 `v258`（`850edad`）完成 2 项修复并完成 Cloudflare Workers（`769de8e6-fb5f-47fa-b80c-c2fdf1bdf937`）发布（无 D1 迁移，三端 SHA-256 `21fdcc57d4267bac30267887df433bcd20dfc1c6d2edc5c535c690787228b235`）：(1) 国服 Ver.CN1.40 全部内容锁定至 `2026-12-10 07:00 +08:00`：15 首新曲与 10 张新增 ULTIMA（含 `luna blu` 76:4）全部 `defaultLocked`，不进入 OP/Rating 与底板判定；到点自动解禁 5 首通常解禁曲与全部 ULT，10 首地图/连扉曲维持游戏内解禁；曲库缓存纪元带 `@locked`，整点自动失效重建；(2) 底板改为按真实紫/黑谱评级校验：新增 `POST /api/sources/:id/verify-board` 每次上线重算并落库 `earnedBoard`，排行榜以 `earnedBoard` 为上限，旧高底板偏好向下钳制，落雪/水鱼/直连统一校正滞后 `rating_possession`；排行榜快照已清空并即时重建。新增 `tests/v259-cn1210-lock-and-board-verify.mjs`，更新 `tests/v180-scheduled-cn-and-autounlock.mjs`、`tests/v258-cn140-dates-trophies-samples-card.mjs`。详见 [v259 更新日志](docs/archive/update-logs/UPDATE_LOG_v259.md) 与 [v259 交接](docs/archive/handovers/HANDOVER_v259.md)。
