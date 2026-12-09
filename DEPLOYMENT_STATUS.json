@@ -1,13 +1,22 @@
 {
-  "version": "v260",
+  "version": "v261",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "57533def-8dd1-4ee7-aab3-246637de8fed",
-  "previous_provider_version_id": "769de8e6-fb5f-47fa-b80c-c2fdf1bdf937",
+  "provider_version_id": "2141caf6-3493-49ac-a531-1c22d160e65c",
+  "previous_provider_version_id": "57533def-8dd1-4ee7-aab3-246637de8fed",
+  "featureUpdate261": {
+    "boardVerifiedFromAllLinkedSources": true,
+    "verifyAndSaveUseSameBoardCap": true,
+    "clientTrustsVerifiedBoardAndRerenders": true,
+    "directAndLxnsBoardConsistency": true,
+    "runtimeSha256": "830e888c73e87dfb778b47599b2c02dc6c090a3d8e45b568bb76f95b16f43785",
+    "databaseMigration": "none",
+    "onlineCheck": "docs/validation/v261/online-check.json"
+  },
   "featureUpdate260": {
     "preferencesBoardClampedInsteadOfRejected": true,
     "partialPreferenceSavePreservesAvatarAvatarDataTrophy": true,

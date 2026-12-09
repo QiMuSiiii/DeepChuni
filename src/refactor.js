@@ -44,6 +44,7 @@ function effectiveUnlockedBoard108(account=current){
  if(typeof computeEarnedPossessionBoard108!=='function'||!Array.isArray(rows)||!rows.length)return upstream;
  const pref=account.preferences||{};
  const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,rows.length,
+  account.boardVerified259||'',
   JSON.stringify(pref.opExcludedSongs||[]),JSON.stringify(pref.opExcludedCharts||[]),
   JSON.stringify(pref.opUnlockedSongs||[]),JSON.stringify(pref.opUnlockedCharts||[])].join('|');
  if(boardVerifyCache108.key===cacheKey)return boardVerifyCache108.value;
@@ -59,6 +60,8 @@ function effectiveUnlockedBoard108(account=current){
   const u=BOARD_ORDER.indexOf(upstream),e=BOARD_ORDER.indexOf(earned);
   if(e>=0)result=BOARD_ORDER[Math.min(u<0?0:u,e)]||'none';
  }
+ // Server verified the board across ALL linked sources (union of scores); trust it when fresh.
+ if(typeof account.boardVerified259==='string'&&BOARD_ORDER.includes(account.boardVerified259))result=account.boardVerified259;
  boardVerifyCache108={key:cacheKey,value:result};
  return result;
 }
@@ -68,12 +71,17 @@ function verifyEarnedBoard259(account=current){
  try{
   if(!account||account.empty||isDemo(account)||!account.sourceId)return;
   if(libraryRegion!=='cn')return;
-  const key='chuni-board-verify259:'+account.sourceId;
+  const key='chuni-board-verify261:'+account.sourceId;
   const last=Number(localStorage.getItem(key)||0);
   if(Date.now()-last<18*60*1000)return;
   localStorage.setItem(key,String(Date.now()));
   fetch('/api/sources/'+encodeURIComponent(account.sourceId)+'/verify-board',{method:'POST',credentials:'same-origin'})
-   .then(res=>res.ok?res.json():null).then(res=>{if(res&&res.ok)boardVerifyCache108={key:'',value:'none'};}).catch(()=>{});
+   .then(res=>res.ok?res.json():null).then(res=>{
+    if(!res||!res.ok)return;
+    account.boardVerified259=res.board;
+    boardVerifyCache108={key:'',value:'none'};
+    if(typeof tab!=='undefined'&&tab==='profile'&&typeof renderHome==='function')renderHome();
+   }).catch(()=>{});
  }catch{}
 }
 function preferences(){const cached=current.preferences||read('chuni-profile:'+current.key,{}),p=isDemo(current)?demoBoardPreferences(current,cached):cached,unlocked=effectiveUnlockedBoard108(current),preset=isDemo(current)?DEMO_PRESETS.find(d=>d.id===current.demoId):null,charaId=current?.player?.character?.id??current?.player?.character_id??current?.player?.chara_id,matchedAvatar=!p.avatar&&Number.isInteger(Number(charaId))?AVATARS.find(a=>a.gameId===Number(charaId))?.id:null,rawTid=p.trophyId!=null&&p.trophyId!==''?Number(p.trophyId):null;return {...p,board:validBoardChoice(p.board??unlocked,unlocked),avatar:p.avatar==='uni-chibi'?'uni-character':['avatar-blue-whale','avatar-starlight'].includes(p.avatar)?'avatar-blue-whale-reference':p.avatar||matchedAvatar||preset?.avatar||'avatar-blue-whale-reference',trophyId:Number.isFinite(rawTid)?rawTid:null,hideFriendCode:p.hideFriendCode!==false,autoSyncAvatar:p.autoSyncAvatar!==false};}

@@ -1,3 +1,7 @@
+# 开发进度 v261
+
+2026-12-10。修复「底板可选但保存后被改回无底板」与「直连/落雪底板不一致」并发布 Cloudflare Workers（`2141caf6-3493-49ac-a531-1c22d160e65c`，无 D1 迁移，三端 SHA-256 `830e888c73e87dfb778b47599b2c02dc6c090a3d8e45b568bb76f95b16f43785`）：新增 `computeUserEarnedBoard259()` 合并账号全部数据源成绩做底板校验，`verify-board` 与 `preferences` PATCH 共用同一结果；前端登录校验后采用服务端认证底板并重绘，节流键升级为 `chuni-board-verify261:`；直连抓取不完整时不再单独撤销底板，两源显示一致。扩展 `tests/v259-cn1210-lock-and-board-verify.mjs`，`tests/v180-...`、`tests/v258-...` 与 `verify-release.mjs` 通过。详见 [v261 更新日志](docs/archive/update-logs/UPDATE_LOG_v261.md) 与 [v261 交接](docs/archive/handovers/HANDOVER_v261.md)。
+
 # 开发进度 v260
 
 2026-12-10。基于 `v259` 修复两个保存类缺陷并发布 Cloudflare Workers（`57533def-8dd1-4ee7-aab3-246637de8fed`，无 D1 迁移，三端 SHA-256 `67d04ba07bfb2e630ac42bb941eb197e6617ebbcea71419651c260475b7f258c`）：(1) `POST /api/sources/:id/preferences` 底板校验改为「缺失沿用、超高钳制、非法名才报错」，局部保存保留未提供的头像 / 自定义头像 / 称号并跳过未变称号的归属复检，修复切换 `Tribute of AMAZON` 等称号时误报「该底板尚未解锁」；(2) `validateOPExclusions` 曲库白名单并入运行时国服曲库（含 Ver.CN1.40 新曲与 ULT）并按曲库纪元失效缓存，修复手动勾选 `2870` 等新曲报「不在已收录曲库」；未知曲目仍拒绝；(3) 前端曲库纪元变更时同步清空底板校验缓存。扩展 `tests/v259-cn1210-lock-and-board-verify.mjs`，`tests/v180-...`、`tests/v258-...` 与 `verify-release.mjs` 全部通过。详见 [v260 更新日志](docs/archive/update-logs/UPDATE_LOG_v260.md) 与 [v260 交接](docs/archive/handovers/HANDOVER_v260.md)。

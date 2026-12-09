@@ -796,6 +796,28 @@ async function handleSourceCharacters137(request,source,user,env){
  });
 }
 let opValidationIndex105=null,opValidationEpoch105='';
+// Account-level board verification: union every linked source so an incomplete scrape
+// cannot revoke a board that another complete source proves. Shared by verify-board and
+// the preferences save so the editor can never offer a board the save would clamp away.
+async function computeUserEarnedBoard259(env,user,source,payload){
+ try{
+  const merged=new Map();
+  const put=(arr,pref)=>{
+   for(const r of applyScoreOverrides(Array.isArray(arr)?arr:[],pref?._scoreOverrides||{})){
+    if(!r||!Number.isInteger(r.id)||!Number.isInteger(r.level_index))continue;
+    const k=r.id+':'+r.level_index,prev=merged.get(k);
+    if(!prev||(Number(r.score)||0)>(Number(prev.score)||0))merged.set(k,r);
+   }
+  };
+  put(payload?.scores,sourcePreferenceData(source));
+  const others=(await env.DB.prepare("SELECT payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(user.id,source.id).all().catch(()=>({results:[]}))).results||[];
+  for(const o of others){try{put(JSON.parse(o.payload||'{}').scores,JSON.parse(o.preferences||'{}'));}catch{}}
+  const cm=await computeCnStandardMetrics107([...merged.values()],sourcePreferenceData(source),env);
+  return {earned:normalizePossessionBoard108(cm?.earnedBoard||'none'),cnOpPct:cm?.cnOpPct,cnRating:cm?.cnRating};
+ }catch{
+  return {earned:'none'};
+ }
+}
 async function getOPValidationIndex105(env){
  const epoch=typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180():'';
  if(opValidationIndex105&&opValidationEpoch105===epoch)return opValidationIndex105;
@@ -2971,7 +2993,7 @@ self.addEventListener('fetch',e=>{
    else await syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
    return json({ok:true,sourceTag:tag,sampleEligible:Boolean(elig)});
   }
-  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'];const previousPreferences=JSON.parse(source.preferences||'{}');let maxBoard=normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct'].includes(source.provider)&&!payload.partial){try{const cm=await computeCnStandardMetrics107(payload.scores||[],sourcePreferenceData(source),env);const earnedBoard=normalizePossessionBoard108(cm?.earnedBoard||'none');maxBoard=boards[Math.min(Math.max(0,boards.indexOf(maxBoard)),Math.max(0,boards.indexOf(earnedBoard)))]||'none';}catch{}}const max=Math.max(0,boards.indexOf(maxBoard));
+  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'];const previousPreferences=JSON.parse(source.preferences||'{}');let maxBoard=normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct'].includes(source.provider)&&!payload.partial){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);maxBoard=boards[Math.min(Math.max(0,boards.indexOf(maxBoard)),Math.max(0,boards.indexOf(boardCheck.earned)))]||'none';}const max=Math.max(0,boards.indexOf(maxBoard));
    // Never block a title/avatar/lock-list save because the client still holds a stale
    // (pre-07:00) catalog and sends a higher board than the data currently proves.
    // Missing board = keep the stored one; a board above the verified cap is clamped down.
@@ -2999,16 +3021,16 @@ self.addEventListener('fetch',e=>{
     const boards=['none','silver','gold','platina','rainbow'];
     let payload={};
     try{payload=JSON.parse(source.payload||'{}');}catch{}
-    let earned='none';
-    try{const cm=await computeCnStandardMetrics107(payload.scores||[],sourcePreferenceData(source),env);earned=normalizePossessionBoard108(cm?.earnedBoard||'none');}catch{}
+    const verified=await computeUserEarnedBoard259(env,user,source,payload);
+    const earned=verified.earned;
     const cur=normalizePossessionBoard108(payload?.player?.rating_possession);
-    const verified=boards[Math.min(Math.max(0,boards.indexOf(cur)),Math.max(0,boards.indexOf(earned)))]||'none';
+    const board=boards[Math.min(Math.max(0,boards.indexOf(cur)),Math.max(0,boards.indexOf(earned)))]||'none';
     let summary={};try{summary=JSON.parse(source.summary_meta||'{}');}catch{}
-    if(summary.earnedBoard!==verified){
-     summary={...summary,earnedBoard:verified,boardVerifiedAt:Date.now()};
+    if(summary.earnedBoard!==board){
+     summary={...summary,earnedBoard:board,boardVerifiedAt:Date.now()};
      try{await env.DB.prepare('UPDATE sources SET summary_meta=? WHERE id=? AND user_id=?').bind(JSON.stringify(summary),source.id,user.id).run();}catch{}
     }
-    return json({ok:true,board:verified,earned,unlocked:cur},200,{...security,'Cache-Control':'private, no-store'});
+    return json({ok:true,board,earned,unlocked:cur},200,{...security,'Cache-Control':'private, no-store'});
    }
    if(action==='sample'&&method==='POST')return json(await updateSample(source,user,env,{explicit:true,makeActive:true}));
   if(action==='sample'&&method==='DELETE'){await env.DB.batch([env.DB.prepare('UPDATE sources SET sample_opted_out=1 WHERE id=? AND user_id=?').bind(source.id,user.id),env.DB.prepare('DELETE FROM samples WHERE source_id=? AND user_id=?').bind(source.id,user.id)]);return json({ok:true,sampleOptedOut:true});}

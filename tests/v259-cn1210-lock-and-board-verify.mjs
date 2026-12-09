@@ -112,6 +112,16 @@ const t = sb.__b259;
   }), env);
   assert.equal(saveOnlyTrophy.status, 200, 'trophy-only PATCH without board succeeds');
 
+  // 4c2. The board returned by verify-board must be exactly what the save accepts (no silent revert)
+  const saveVerified = await worker.fetch(new Request('https://deepchuni.xyz/api/sources/s-board259/preferences', {
+    method: 'PATCH',
+    headers: { Cookie: 'chuni_session=' + tok, Origin: 'https://deepchuni.xyz', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ board: data.board, trophyId: 7694 })
+  }), env);
+  const saveVerifiedBody = await saveVerified.json().catch(() => ({}));
+  assert.equal(saveVerified.status, 200, 'PATCH with verify-board result succeeds');
+  assert.equal(saveVerifiedBody.preferences?.board, data.board, 'selected verified board is not reverted to none');
+
   // 4d. Manual unlock of a Ver.CN1.40 song must be accepted (catalog validation includes scheduled releases)
   const saveUnlock = await worker.fetch(new Request('https://deepchuni.xyz/api/sources/s-board259/preferences', {
     method: 'PATCH',

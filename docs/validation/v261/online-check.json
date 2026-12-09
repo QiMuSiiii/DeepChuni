@@ -1,0 +1,24 @@
+{
+  "checkedAt": "2026-12-09T16:36:50.617Z",
+  "workerVersionId": "2141caf6-3493-49ac-a531-1c22d160e65c",
+  "runtimeSha256": "830e888c73e87dfb778b47599b2c02dc6c090a3d8e45b568bb76f95b16f43785",
+  "checks": {
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "version": "v261"
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "version": "v261"
+    },
+    "appJs": {
+      "verify261Key": true,
+      "trustVerified": true
+    },
+    "catalog": {
+      "epoch": "cn-2026-12-10@locked",
+      "songs": 1428,
+      "ult145Locked": true
+    }
+  }
+}
