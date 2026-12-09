@@ -2834,13 +2834,14 @@ self.addEventListener('fetch',e=>{
   return json({todos:rows.map(r=>({id:r.id,songId:r.song_id,difficulty:r.difficulty,targetType:r.target_type,targetValue:r.target_value,note:r.note,status:r.status,baselineScore:r.baseline_score,baselineCombo:r.baseline_combo,resolvedScore:r.resolved_score,resolvedAt:r.resolved_at,createdAt:r.created_at,updatedAt:r.updated_at}))});
  }
  if(path==='/api/todos'&&method==='POST'){
-  const user=await session(request,env),b=await body(request,16384);
+  const user=await session(request,env),b=await body(request,32768);
   if(Array.isArray(b.items)){
-   const rawItems=b.items.slice(0,12);
+   const rawItems=b.items.slice(0,30);
    if(!rawItems.length)return json({ok:true,todos:[]},201);
-   const existingRows=(await env.DB.prepare('SELECT id,song_id,difficulty FROM user_todos WHERE user_id=?').bind(user.id).all()).results||[];
+   const existingRows=(await env.DB.prepare('SELECT id,song_id,difficulty,status FROM user_todos WHERE user_id=?').bind(user.id).all()).results||[];
    const existingMap=new Map(existingRows.map(r=>[Number(r.song_id)+':'+Number(r.difficulty),r.id]));
-   let totalCount=existingRows.length;
+   const existingStatus=new Map(existingRows.map(r=>[Number(r.song_id)+':'+Number(r.difficulty),r.status]));
+   let totalCount=existingRows.length,pendingCount=existingRows.filter(r=>r.status==='pending').length;
    const now=Date.now(),stmts=[],created=[];
    for(let idx=0;idx<rawItems.length;idx++){
     const it=rawItems[idx]||{};
@@ -2848,7 +2849,10 @@ self.addEventListener('fetch',e=>{
     if(!Number.isSafeInteger(songId)||songId<1||!Number.isInteger(diff)||diff<0||diff>4)throw new AppError('谱面参数无效');
     if(!['score','fc','aj','ajc'].includes(targetType)||!Number.isInteger(targetValue)||targetValue<0||targetValue>1010000)throw new AppError('目标值无效');
     const k=songId+':'+diff,existingId=existingMap.get(k);
-    if(!existingId&&totalCount>=100)throw new AppError('待打清单最多保存 100 张谱面，请先清理已完成项');
+    const wasPending=existingId&&existingStatus.get(k)==='pending';
+    if(!wasPending&&pendingCount>=100)throw new AppError('待打清单最多同时保留 100 张未完成谱面，请先完成或移除部分曲目');
+    if(!existingId&&totalCount>=200)throw new AppError('待打清单（含已完成）最多保存 200 张谱面，请先清理已完成项');
+    if(!wasPending){pendingCount++;existingStatus.set(k,'pending');}
     const id=existingId||crypto.randomUUID(),ts=now+idx,baseScore=Number.isInteger(it.baselineScore)?it.baselineScore:null,baseCombo=typeof it.baselineCombo==='string'?it.baselineCombo.slice(0,32):null;
     if(!existingId){existingMap.set(k,id);totalCount++;}
     stmts.push(env.DB.prepare("INSERT INTO user_todos(id,user_id,song_id,difficulty,target_type,target_value,note,status,baseline_score,baseline_combo,resolved_score,resolved_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',?,?,NULL,NULL,?,?) ON CONFLICT(user_id,song_id,difficulty) DO UPDATE SET target_type=excluded.target_type,target_value=excluded.target_value,note=excluded.note,status='pending',baseline_score=excluded.baseline_score,baseline_combo=excluded.baseline_combo,resolved_score=NULL,resolved_at=NULL,updated_at=excluded.updated_at").bind(id,user.id,songId,diff,targetType,targetValue,note,baseScore,baseCombo,ts,ts));
@@ -2860,11 +2864,61 @@ self.addEventListener('fetch',e=>{
   const songId=Number(b.songId),diff=Number(b.difficulty),targetType=String(b.targetType||'score'),targetValue=Number(b.targetValue??1007500),note=String(b.note||'').trim().slice(0,120);
   if(!Number.isSafeInteger(songId)||songId<1||!Number.isInteger(diff)||diff<0||diff>4)throw new AppError('谱面参数无效');
   if(!['score','fc','aj','ajc'].includes(targetType)||!Number.isInteger(targetValue)||targetValue<0||targetValue>1010000)throw new AppError('目标值无效');
-  const meta=await env.DB.prepare('SELECT COUNT(*) AS n, MAX(CASE WHEN song_id=? AND difficulty=? THEN id END) AS existing_id FROM user_todos WHERE user_id=?').bind(songId,diff,user.id).first();
-  if(!meta?.existing_id&&Number(meta?.n||0)>=100)throw new AppError('待打清单最多保存 100 张谱面，请先清理已完成项');
+  const meta=await env.DB.prepare("SELECT COUNT(*) AS n, SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END) AS pending_n, MAX(CASE WHEN song_id=? AND difficulty=? THEN id END) AS existing_id, MAX(CASE WHEN song_id=? AND difficulty=? THEN status END) AS existing_status FROM user_todos WHERE user_id=?").bind(songId,diff,songId,diff,user.id).first();
+  if(meta?.existing_status!=='pending'&&Number(meta?.pending_n||0)>=100)throw new AppError('待打清单最多同时保留 100 张未完成谱面，请先完成或移除部分曲目');
+  if(!meta?.existing_id&&Number(meta?.n||0)>=200)throw new AppError('待打清单（含已完成）最多保存 200 张谱面，请先清理已完成项');
   const now=Date.now(),id=meta?.existing_id||crypto.randomUUID(),baseScore=Number.isInteger(b.baselineScore)?b.baselineScore:null,baseCombo=typeof b.baselineCombo==='string'?b.baselineCombo.slice(0,32):null;
   await env.DB.prepare("INSERT INTO user_todos(id,user_id,song_id,difficulty,target_type,target_value,note,status,baseline_score,baseline_combo,resolved_score,resolved_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,'pending',?,?,NULL,NULL,?,?) ON CONFLICT(user_id,song_id,difficulty) DO UPDATE SET target_type=excluded.target_type,target_value=excluded.target_value,note=excluded.note,status='pending',baseline_score=excluded.baseline_score,baseline_combo=excluded.baseline_combo,resolved_score=NULL,resolved_at=NULL,updated_at=excluded.updated_at").bind(id,user.id,songId,diff,targetType,targetValue,note,baseScore,baseCombo,now,now).run();
   return json({ok:true,id,todo:{id,songId,difficulty:diff,targetType,targetValue,note,status:'pending',baselineScore:baseScore,baselineCombo:baseCombo,resolvedScore:null,resolvedAt:null,createdAt:now,updatedAt:now}},201);
+ }
+ if(path==='/api/todos/bulk'&&method==='POST'){
+  const user=await session(request,env),b=await body(request,32768),action=String(b.action||''),now=Date.now();
+  if(action==='clearDone'){
+   const res=await env.DB.prepare("DELETE FROM user_todos WHERE user_id=? AND status='done'").bind(user.id).run();
+   return json({ok:true,deleted:Number(res?.meta?.changes||0)});
+  }
+  const cleanIds=Array.isArray(b.ids)?[...new Set(b.ids.map(x=>String(x||'').trim()).filter(x=>/^[a-z0-9-]{8,64}$/.test(x)))].slice(0,100):[];
+  if(action==='delete'){
+   if(!cleanIds.length)return json({ok:true,deleted:0});
+   await env.DB.batch(cleanIds.map(id=>env.DB.prepare('DELETE FROM user_todos WHERE id=? AND user_id=?').bind(id,user.id)));
+   return json({ok:true,deleted:cleanIds.length});
+  }
+  if(action==='status'){
+   const st=String(b.status||'');
+   if(!['pending','done'].includes(st))throw new AppError('状态无效');
+   if(!cleanIds.length)return json({ok:true,updated:0});
+   const scoreMap=(b.resolvedScores&&typeof b.resolvedScores==='object')?b.resolvedScores:{};
+   const stmts=cleanIds.map(id=>{
+    if(st==='done'){
+     const rs=Number.isInteger(Number(scoreMap[id]))&&Number(scoreMap[id])>=0&&Number(scoreMap[id])<=1010000?Number(scoreMap[id]):null;
+     return rs!=null
+      ? env.DB.prepare("UPDATE user_todos SET status='done',resolved_score=?,resolved_at=?,updated_at=? WHERE id=? AND user_id=?").bind(rs,now,now,id,user.id)
+      : env.DB.prepare("UPDATE user_todos SET status='done',resolved_at=?,updated_at=? WHERE id=? AND user_id=?").bind(now,now,id,user.id);
+    }
+    return env.DB.prepare("UPDATE user_todos SET status='pending',resolved_score=NULL,resolved_at=NULL,updated_at=? WHERE id=? AND user_id=?").bind(now,id,user.id);
+   });
+   await env.DB.batch(stmts);
+   return json({ok:true,updated:cleanIds.length});
+  }
+  if(action==='target'){
+   const tt=String(b.targetType||'score'),tv=Number(b.targetValue??1007500);
+   if(!['score','fc','aj','ajc'].includes(tt)||!Number.isInteger(tv)||tv<0||tv>1010000)throw new AppError('目标值无效');
+   if(!cleanIds.length)return json({ok:true,updated:0});
+   await env.DB.batch(cleanIds.map(id=>env.DB.prepare('UPDATE user_todos SET target_type=?,target_value=?,updated_at=? WHERE id=? AND user_id=?').bind(tt,tv,now,id,user.id)));
+   return json({ok:true,updated:cleanIds.length});
+  }
+  if(action==='note'){
+   const updates=Array.isArray(b.updates)?b.updates.slice(0,100):[];
+   const stmts=[];
+   for(const u of updates){
+    const id=String(u?.id||'').trim();
+    if(!/^[a-z0-9-]{8,64}$/.test(id)||typeof u?.note!=='string')continue;
+    stmts.push(env.DB.prepare('UPDATE user_todos SET note=?,updated_at=? WHERE id=? AND user_id=?').bind(u.note.trim().slice(0,120),now,id,user.id));
+   }
+   if(stmts.length)await env.DB.batch(stmts);
+   return json({ok:true,updated:stmts.length});
+  }
+  throw new AppError('未知批量操作');
  }
  const todoItemRoute=path.match(/^\/api\/todos\/([a-z0-9-]{8,64})$/);
  if(todoItemRoute){
@@ -2873,15 +2927,38 @@ self.addEventListener('fetch',e=>{
   if(method==='PATCH'){
    const b=await body(request,2048),st=b.status!=null?String(b.status):null,now=Date.now();
    if(st&&!['pending','done'].includes(st))throw new AppError('状态无效');
+   const sets=[],vals=[];
    if(b.targetType!=null||b.targetValue!=null){
     const tt=String(b.targetType||'score'),tv=Number(b.targetValue??1007500);
     if(!['score','fc','aj','ajc'].includes(tt)||!Number.isInteger(tv)||tv<0||tv>1010000)throw new AppError('目标值无效');
-    if(st==='done')await env.DB.prepare("UPDATE user_todos SET target_type=?,target_value=?,status='done',resolved_at=?,updated_at=? WHERE id=? AND user_id=?").bind(tt,tv,now,now,id,user.id).run();
-    else if(st==='pending')await env.DB.prepare("UPDATE user_todos SET target_type=?,target_value=?,status='pending',resolved_score=NULL,resolved_at=NULL,updated_at=? WHERE id=? AND user_id=?").bind(tt,tv,now,id,user.id).run();
-    else await env.DB.prepare("UPDATE user_todos SET target_type=?,target_value=?,updated_at=? WHERE id=? AND user_id=?").bind(tt,tv,now,id,user.id).run();
-   }else if(st==='done')await env.DB.prepare("UPDATE user_todos SET status='done',resolved_at=?,updated_at=? WHERE id=? AND user_id=?").bind(now,now,id,user.id).run();
-   else if(st==='pending')await env.DB.prepare("UPDATE user_todos SET status='pending',resolved_score=NULL,resolved_at=NULL,updated_at=? WHERE id=? AND user_id=?").bind(now,id,user.id).run();
-   else if(typeof b.note==='string')await env.DB.prepare('UPDATE user_todos SET note=?,updated_at=? WHERE id=? AND user_id=?').bind(b.note.trim().slice(0,120),now,id,user.id).run();
+    sets.push('target_type=?','target_value=?');
+    vals.push(tt,tv);
+   }
+   if(st==='done'){
+    sets.push("status='done'",'resolved_at=?');
+    vals.push(now);
+    if(Number.isInteger(Number(b.resolvedScore))&&Number(b.resolvedScore)>=0&&Number(b.resolvedScore)<=1010000){
+     sets.push('resolved_score=?');
+     vals.push(Number(b.resolvedScore));
+    }
+   }else if(st==='pending'){
+    sets.push("status='pending'",'resolved_score=NULL','resolved_at=NULL');
+    if(b.baselineScore!==undefined){
+     const bs=b.baselineScore===null?null:Number(b.baselineScore);
+     if(bs!==null&&(!Number.isInteger(bs)||bs<0||bs>1010000))throw new AppError('基线分数无效');
+     sets.push('baseline_score=?');
+     vals.push(bs);
+    }
+   }
+   if(typeof b.note==='string'){
+    sets.push('note=?');
+    vals.push(b.note.trim().slice(0,120));
+   }
+   if(sets.length){
+    sets.push('updated_at=?');
+    vals.push(now,id,user.id);
+    await env.DB.prepare(`UPDATE user_todos SET ${sets.join(',')} WHERE id=? AND user_id=?`).bind(...vals).run();
+   }
    return json({ok:true});
   }
  }

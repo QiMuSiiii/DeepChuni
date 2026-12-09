@@ -617,8 +617,23 @@ function addTodoItem105(row,customTarget=null,note=''){
 function addTodoBatch171(entries){
  if(!Array.isArray(entries)||!entries.length)return [];
  if(!siteUser){
-  const out=[];
-  for(const e of entries)out.push(addTodoItem105(e.row,e.target,e.note||''));
+  const now=Date.now(),out=[];
+  for(let i=0;i<entries.length;i++){
+   const {row,target,note=''}=entries[i];
+   if(!row)continue;
+   const songId=Number(row.id),difficulty=Number(row.level_index??row.difficulty??3);
+   const def=target||defaultTodoTarget105(row);
+   const baseScore=Number.isInteger(row.score)?row.score:null,baseCombo=row.full_combo||null;
+   const idx=todos105.findIndex(t=>Number(t.songId)===songId&&Number(t.difficulty)===difficulty);
+   const item={id:idx>=0?todos105[idx].id:('g-'+(now+i)+'-'+songId+'-'+difficulty),songId,difficulty,targetType:def.targetType,targetValue:def.targetValue,note:note||'',status:'pending',baselineScore:baseScore,baselineCombo:baseCombo,resolvedScore:null,resolvedAt:null,createdAt:idx>=0?(todos105[idx].createdAt||now+i):(now+i),updatedAt:now+i};
+   if(idx>=0)todos105[idx]=item;else todos105.unshift(item);
+   syncTodoButtons105(songId,difficulty,true);
+   out.push(item);
+  }
+  sortTodosLocal171();
+  try{localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}catch{}
+  todosLoadedFor105='guest';
+  if(out.length)toast(`已一键加入 ${out.length} 首曲目至待打清单`);
   return out;
  }
  todoMutationEpoch171++;
@@ -642,18 +657,21 @@ function addTodoBatch171(entries){
  toast(`已一键加入 ${entries.length} 首曲目至待打清单`);
  enqueueTodoWrite171(async()=>{
   try{
-   const res=await api('/api/todos',{method:'POST',body:JSON.stringify({items:payloadItems})});
-   if(Array.isArray(res?.todos)){
-    for(const srv of res.todos){
-     const match=tempBindings.find(b=>b.songId===Number(srv.songId)&&b.difficulty===Number(srv.difficulty));
-     if(match&&String(srv.id)!==match.tempId){
-      todoIdMap171.set(match.tempId,String(srv.id));
-      const cur=todos105.find(x=>String(x.id)===match.tempId);
-      if(cur)cur.id=String(srv.id);
+   for(let off=0;off<payloadItems.length;off+=30){
+    const chunk=payloadItems.slice(off,off+30);
+    const res=await api('/api/todos',{method:'POST',body:JSON.stringify({items:chunk})});
+    if(Array.isArray(res?.todos)){
+     for(const srv of res.todos){
+      const match=tempBindings.find(b=>b.songId===Number(srv.songId)&&b.difficulty===Number(srv.difficulty));
+      if(match&&String(srv.id)!==match.tempId){
+       todoIdMap171.set(match.tempId,String(srv.id));
+       const cur=todos105.find(x=>String(x.id)===match.tempId);
+       if(cur)cur.id=String(srv.id);
+      }
      }
     }
-    notifyTodoRerender171();
    }
+   notifyTodoRerender171();
   }catch(err){
    todos105=snapshot;
    notifyTodoRerender171();
@@ -662,31 +680,559 @@ function addTodoBatch171(entries){
  });
  return tempBindings;
 }
-function updateTodoStatus105(id,status){
+function updateTodoStatus105(id,status,resolvedScore=null){
  const now=Date.now(),idStr=String(id);
+ const cleanScore=status==='done'&&Number.isInteger(resolvedScore)&&resolvedScore>=0&&resolvedScore<=1010000?resolvedScore:null;
  if(!siteUser){
   const t=todos105.find(x=>String(x.id)===idStr);
-  if(t){t.status=status;t.updatedAt=now;t.resolvedAt=status==='done'?now:null;sortTodosLocal171();localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}
+  if(t){
+   t.status=status;t.updatedAt=now;t.resolvedAt=status==='done'?now:null;t.resolvedScore=status==='done'?(cleanScore??t.resolvedScore??null):null;
+   sortTodosLocal171();
+   try{localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}catch{}
+   syncTodoButtons105(t.songId,t.difficulty,status==='pending');
+  }
   return;
  }
  todoMutationEpoch171++;
  const snapshot=todos105.map(x=>({...x}));
  const t=todos105.find(x=>String(x.id)===idStr||String(x.id)===resolveTodoServerId171(idStr));
  if(t){
-  t.status=status;t.updatedAt=now;t.resolvedAt=status==='done'?now:null;
+  t.status=status;t.updatedAt=now;t.resolvedAt=status==='done'?now:null;t.resolvedScore=status==='done'?(cleanScore??t.resolvedScore??null):null;
   sortTodosLocal171();
   syncTodoButtons105(t.songId,t.difficulty,status==='pending');
  }
  enqueueTodoWrite171(async()=>{
   try{
    const realId=resolveTodoServerId171(idStr);
-   await api('/api/todos/'+encodeURIComponent(realId),{method:'PATCH',body:JSON.stringify({status})});
+   const bodyPayload=cleanScore!=null?{status,resolvedScore:cleanScore}:{status};
+   await api('/api/todos/'+encodeURIComponent(realId),{method:'PATCH',body:JSON.stringify(bodyPayload)});
   }catch(err){
    todos105=snapshot;
    notifyTodoRerender171();
    toast(err?.message||'更新待打状态失败，已回滚');
   }
  });
+}
+const TODO_SORT_KEY260='chuni-todo-sort-260';
+const TODO_QUICK_TAGS260=['推分','补OP','补寸','出勤','课题','刷灯'];
+function parseTodoMeta260(note){
+ const raw=String(note||'').trim();
+ if(!raw)return {pinned:false,tags:[],sourceTag:'',text:'',raw:''};
+ let rest=raw;
+ let pinned=false;
+ if(/^\[!\]\s*/.test(rest)){pinned=true;rest=rest.replace(/^\[!\]\s*/,'');}
+ const tags=[],seen=new Set();
+ const cleaned=rest.replace(/(^|\s)#([^\s#]{1,14})/g,(m,sp,tag)=>{
+  const t=String(tag||'').trim();
+  if(t&&!seen.has(t)){seen.add(t);tags.push(t);}
+  return sp||'';
+ }).replace(/\s+/g,' ').trim();
+ let sourceTag='';
+ if(!tags.length){
+  if(/^宾果[:：]/.test(cleaned))sourceTag='宾果';
+  else if(/^劲敌复仇/.test(cleaned))sourceTag='劲敌';
+  else if(/B50\s*沙盒/.test(cleaned))sourceTag='沙盒';
+ }
+ return {pinned,tags,sourceTag,text:cleaned,raw};
+}
+function serializeTodoMeta260({pinned=false,tags=[],text=''}={}){
+ const parts=[];
+ if(pinned)parts.push('[!]');
+ const seen=new Set();
+ for(const rawTag of (Array.isArray(tags)?tags:[])){
+  const t=String(rawTag||'').replace(/^#+/,'').replace(/\s+/g,'').slice(0,14);
+  if(t&&!seen.has(t)){seen.add(t);parts.push('#'+t);}
+ }
+ const cleanText=String(text||'').replace(/\s+/g,' ').trim();
+ if(cleanText)parts.push(cleanText);
+ return parts.join(' ').trim().slice(0,120);
+}
+function isTodoMetByRow260(todo,row){
+ if(!todo||!row||!row.played)return false;
+ if(todo.targetType==='fc')return ['fullcombo','alljustice','alljusticecritical'].includes(row.full_combo);
+ if(todo.targetType==='aj')return ['alljustice','alljusticecritical'].includes(row.full_combo);
+ if(todo.targetType==='ajc')return row.score===1010000||row.full_combo==='alljusticecritical';
+ return Number.isInteger(row.score)&&row.score>=Number(todo.targetValue||1007500);
+}
+function updateTodoNote260(id,note){
+ const clean=String(note||'').trim().slice(0,120);
+ const now=Date.now(),idStr=String(id);
+ if(!siteUser){
+  const t=todos105.find(x=>String(x.id)===idStr);
+  if(t){t.note=clean;t.updatedAt=now;try{localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}catch{}}
+  return true;
+ }
+ todoMutationEpoch171++;
+ const snapshot=todos105.map(x=>({...x}));
+ const t=todos105.find(x=>String(x.id)===idStr||String(x.id)===resolveTodoServerId171(idStr));
+ if(t){t.note=clean;t.updatedAt=now;}
+ enqueueTodoWrite171(async()=>{
+  try{
+   const realId=resolveTodoServerId171(idStr);
+   await api('/api/todos/'+encodeURIComponent(realId),{method:'PATCH',body:JSON.stringify({note:clean})});
+  }catch(err){
+   todos105=snapshot;
+   notifyTodoRerender171();
+   toast(err?.message||'保存待打备注失败，已回滚');
+  }
+ });
+ return true;
+}
+// Next rung of the push ladder after a cleared target: SSS → SSS+ → AJ → AJC (null when nothing is left).
+function nextTodoTargetAfter260(score,combo){
+ const sc=Number.isInteger(score)?score:0,lamp=String(combo||'');
+ if(sc<1007500)return {targetType:'score',targetValue:1007500,label:'SSS'};
+ if(sc<1009000)return {targetType:'score',targetValue:1009000,label:'SSS+'};
+ if(!['alljustice','alljusticecritical'].includes(lamp)&&sc<1010000)return {targetType:'aj',targetValue:1000000,label:'AJ'};
+ if(sc<1010000&&lamp!=='alljusticecritical')return {targetType:'ajc',targetValue:1010000,label:'AJC'};
+ return null;
+}
+// Reopen a finished item with a harder target in one write, rebasing the baseline to the score it was cleared with.
+function upgradeTodo260(id,spec,baselineScore){
+ const tt=String(spec?.targetType||'score'),tv=Number(spec?.targetValue??1007500);
+ if(!['score','fc','aj','ajc'].includes(tt)||!Number.isInteger(tv)||tv<0||tv>1010000)return false;
+ const base=Number.isInteger(baselineScore)&&baselineScore>=0&&baselineScore<=1010000?baselineScore:null;
+ const now=Date.now(),idStr=String(id);
+ const apply=t=>{t.targetType=tt;t.targetValue=tv;t.status='pending';t.resolvedAt=null;t.resolvedScore=null;if(base!=null)t.baselineScore=base;t.updatedAt=now;};
+ if(!siteUser){
+  const t=todos105.find(x=>String(x.id)===idStr);
+  if(t){apply(t);sortTodosLocal171();try{localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}catch{}syncTodoButtons105(t.songId,t.difficulty,true);}
+  return true;
+ }
+ todoMutationEpoch171++;
+ const snapshot=todos105.map(x=>({...x}));
+ const t=todos105.find(x=>String(x.id)===idStr||String(x.id)===resolveTodoServerId171(idStr));
+ if(t){apply(t);sortTodosLocal171();syncTodoButtons105(t.songId,t.difficulty,true);}
+ enqueueTodoWrite171(async()=>{
+  try{
+   const realId=resolveTodoServerId171(idStr);
+   const payload={status:'pending',targetType:tt,targetValue:tv};
+   if(base!=null)payload.baselineScore=base;
+   await api('/api/todos/'+encodeURIComponent(realId),{method:'PATCH',body:JSON.stringify(payload)});
+  }catch(err){
+   todos105=snapshot;
+   notifyTodoRerender171();
+   toast(err?.message||'升级待打目标失败，已回滚');
+  }
+ });
+ return true;
+}
+// Restore removed items (undo). Pending items come back as-is; finished ones are re-marked done with their result.
+function restoreTodoItems260(items){
+ const list=(Array.isArray(items)?items:[]).filter(t=>t&&Number.isSafeInteger(Number(t.songId)));
+ if(!list.length)return;
+ const entries=list.map(t=>{
+  const base=rowByKey105(t.songId,t.difficulty)||{};
+  return {row:{...base,id:Number(t.songId),level_index:Number(t.difficulty),score:Number.isInteger(t.baselineScore)?t.baselineScore:null,full_combo:t.baselineCombo||null},target:{targetType:t.targetType||'score',targetValue:Number(t.targetValue??1007500)},note:t.note||''};
+ });
+ const added=addTodoBatch171(entries)||[];
+ const doneIds=[],scores={};
+ list.forEach((t,i)=>{
+  if(t.status!=='done')return;
+  const ref=added[i];
+  const newId=String(ref?.tempId??ref?.id??'');
+  if(!newId)return;
+  doneIds.push(newId);
+  if(Number.isInteger(t.resolvedScore))scores[newId]=t.resolvedScore;
+ });
+ if(doneIds.length)bulkTodoAction260({action:'status',status:'done',ids:doneIds,resolvedScores:scores});
+}
+function bulkTodoAction260(payload){
+ const action=String(payload?.action||'');
+ const now=Date.now();
+ const idList=Array.isArray(payload?.ids)?payload.ids.map(x=>String(x)):[];
+ const idSet=new Set(idList);
+ const snapshot=todos105.map(x=>({...x}));
+ const affected=[];
+ if(action==='clearDone'){
+  for(const t of todos105){if(t.status==='done')affected.push(t);}
+  todos105=todos105.filter(t=>t.status!=='done');
+ }else if(action==='delete'){
+  const resolvedSet=new Set([...idList,...idList.map(resolveTodoServerId171)]);
+  for(const t of todos105){if(resolvedSet.has(String(t.id)))affected.push(t);}
+  todos105=todos105.filter(t=>!resolvedSet.has(String(t.id)));
+  for(const t of affected)syncTodoButtons105(t.songId,t.difficulty,false);
+ }else if(action==='status'){
+  const st=payload.status==='done'?'done':'pending';
+  const scores=payload.resolvedScores||{};
+  const resolvedSet=new Set([...idList,...idList.map(resolveTodoServerId171)]);
+  for(const t of todos105){
+   if(!resolvedSet.has(String(t.id)))continue;
+   t.status=st;t.updatedAt=now;
+   if(st==='done'){
+    t.resolvedAt=now;
+    const rs=scores[String(t.id)];
+    if(Number.isInteger(rs))t.resolvedScore=rs;
+   }else{
+    t.resolvedAt=null;t.resolvedScore=null;
+   }
+   affected.push(t);
+   syncTodoButtons105(t.songId,t.difficulty,st==='pending');
+  }
+  sortTodosLocal171();
+ }else if(action==='target'){
+  const tt=String(payload.targetType||'score'),tv=Number(payload.targetValue??1007500);
+  if(!['score','fc','aj','ajc'].includes(tt)||!Number.isInteger(tv)||tv<0||tv>1010000)return false;
+  const resolvedSet=new Set([...idList,...idList.map(resolveTodoServerId171)]);
+  for(const t of todos105){
+   if(!resolvedSet.has(String(t.id)))continue;
+   t.targetType=tt;t.targetValue=tv;t.updatedAt=now;
+   affected.push(t);
+  }
+ }else if(action==='note'){
+  const updates=Array.isArray(payload.updates)?payload.updates:[];
+  const noteMap=new Map(updates.map(u=>[String(u.id),String(u.note||'').trim().slice(0,120)]));
+  for(const t of todos105){
+   const k=String(t.id);
+   if(noteMap.has(k)){t.note=noteMap.get(k);t.updatedAt=now;affected.push(t);}
+  }
+ }else{return false;}
+
+ if(!siteUser){
+  try{localStorage.setItem(GUEST_TODOS_KEY105,JSON.stringify(todos105));}catch{}
+  return true;
+ }
+ todoMutationEpoch171++;
+ enqueueTodoWrite171(async()=>{
+  try{
+   const bodyObj={action};
+   if(action==='delete'||action==='status'||action==='target'){
+    bodyObj.ids=[...new Set(idList.map(resolveTodoServerId171))];
+   }
+   if(action==='status'){
+    bodyObj.status=payload.status;
+    if(payload.resolvedScores){
+     const rs={};
+     for(const [k,v] of Object.entries(payload.resolvedScores))rs[resolveTodoServerId171(k)]=v;
+     bodyObj.resolvedScores=rs;
+    }
+   }
+   if(action==='target'){bodyObj.targetType=payload.targetType;bodyObj.targetValue=payload.targetValue;}
+   if(action==='note'){
+    bodyObj.updates=(payload.updates||[]).map(u=>({id:resolveTodoServerId171(u.id),note:String(u.note||'').trim().slice(0,120)}));
+   }
+   await api('/api/todos/bulk',{method:'POST',body:JSON.stringify(bodyObj)});
+  }catch(err){
+   todos105=snapshot;
+   for(const t of affected)syncTodoButtons105(t.songId,t.difficulty,snapshot.some(x=>Number(x.songId)===Number(t.songId)&&Number(x.difficulty)===Number(t.difficulty)&&x.status==='pending'));
+   notifyTodoRerender171();
+   toast(err?.message||'批量操作同步失败，已回滚');
+  }
+ });
+ return true;
+}
+function buildSongBestOpMap260(allRows){
+ const map=new Map();
+ if(typeof selectPlayerOPCharts==='function'){
+  try{
+   const {earned}=selectPlayerOPCharts(allRows);
+   for(const [sid,win] of earned){
+    map.set(Number(sid),Number.isFinite(win?.op)?win.op:0);
+   }
+   return map;
+  }catch{}
+ }
+ for(const r of allRows){
+  if(r.opLocked||r.level_index<0||r.level_index>4)continue;
+  const sid=Number(r.id),op=Number.isFinite(r.op)?r.op:0;
+  if(op>(map.get(sid)||0))map.set(sid,op);
+ }
+ return map;
+}
+function computeSmartTodoPool260(mode,allRows,fastB50,songBestOpMap){
+ const inPending=new Set(todos105.filter(t=>t.status==='pending').map(t=>Number(t.songId)+':'+Number(t.difficulty)));
+ const out=[];
+ if(mode==='rating'){
+  const recs=typeof ratingSongAdvice==='function'?ratingSongAdvice(allRows,{region:libraryRegion,version:constantVersion,lazyStats:true,onlyB50Eligible:true,perChart:true}):[];
+  for(const item of recs){
+   if(!item||!Number.isInteger(item.id)||item.level_index<0||item.level_index>4)continue;
+   if(inPending.has(item.id+':'+item.level_index))continue;
+   const targetScore=item.targetScore||1007500;
+   const sim=fastB50?fastB50.deltaForChart(item,targetScore):null;
+   const b50Units=sim?.deltaUnits||Math.round((item.gain||0)*10000);
+   if(b50Units<=0)continue;
+   out.push({
+    row:item,
+    target:{targetType:targetScore===1010000?'ajc':'score',targetValue:targetScore},
+    tag:'推分',
+    badge:`B50 +${sim?fmtB50Delta108(sim):(item.gain||0).toFixed(4)}`,
+    reason:`${item.group||'B30'} · 目标 ${targetScore.toLocaleString()}`,
+    scoreGap:Math.max(0,targetScore-(item.played&&Number.isInteger(item.score)?item.score:0))
+   });
+   if(out.length>=24)break;
+  }
+  return out;
+ }
+ if(mode==='op'){
+  const recs=typeof recommendOP==='function'?recommendOP(allRows,{limit:28,lazyStats:true}):[];
+  for(const item of recs){
+   if(!item||!Number.isInteger(item.id)||item.level_index<0||item.level_index>4)continue;
+   if(inPending.has(item.id+':'+item.level_index))continue;
+   const targetType=item.targetLamp==='alljusticecritical'?'ajc':item.targetLamp==='alljustice'&&item.type==='lamp'?'aj':item.targetLamp==='fullcombo'&&item.type==='lamp'?'fc':'score';
+   const targetValue=targetType==='ajc'?1010000:targetType==='aj'?1000000:targetType==='fc'?975000:(item.targetScore||1009000);
+   out.push({
+    row:item,
+    target:{targetType,targetValue},
+    tag:'补OP',
+    badge:`净 OP +${opFixed(item.gain||0,2)}`,
+    reason:item.label||`目标 ${targetValue.toLocaleString()}`,
+    scoreGap:Number.isFinite(item.scoreGap)?item.scoreGap:0
+   });
+   if(out.length>=24)break;
+  }
+  return out;
+ }
+ if(mode==='choke'){
+  for(const r of allRows){
+   if(r.opLocked||r.level_index<0||r.level_index>4||!r.played||!Number.isInteger(r.score)||!Number.isFinite(r.constant))continue;
+   if(inPending.has(r.id+':'+r.level_index))continue;
+   const sc=r.score,lamp=r.full_combo||'';
+   let spec=null,gap=0,reason='';
+   if(sc>=1005000&&sc<1007500){
+    gap=1007500-sc;spec={targetType:'score',targetValue:1007500};reason=`差 ${gap.toLocaleString()} 分冲 SSS`;
+   }else if(sc>=1007500&&sc<1009000){
+    gap=1009000-sc;spec={targetType:'score',targetValue:1009000};reason=`差 ${gap.toLocaleString()} 分冲 SSS+`;
+   }else if(sc>=1009200&&!['alljustice','alljusticecritical'].includes(lamp)){
+    gap=Math.max(100,1010000-sc);spec={targetType:'aj',targetValue:1000000};reason='高分未 AJ · 补红灯';
+   }
+   if(!spec)continue;
+   const targetOp=typeof power==='function'?power(r.constant,spec.targetType==='aj'?Math.max(sc,1009000):spec.targetValue,spec.targetType==='aj'?'alljustice':r.full_combo):0;
+   const netOp=Math.max(0,targetOp-(songBestOpMap.get(Number(r.id))||0));
+   const sim=fastB50?fastB50.deltaForChart(r,spec.targetType==='aj'?Math.max(sc,1009000):spec.targetValue):null;
+   const badge=sim&&sim.deltaUnits>0?`B50 +${fmtB50Delta108(sim)}`:(netOp>0.01?`OP +${opFixed(netOp,2)}`:`差 ${gap.toLocaleString()}`);
+   const priority=(gap/1000)-(r.constant*0.14)-(sim&&sim.deltaUnits>0?0.6:0);
+   out.push({row:r,target:spec,tag:'补寸',badge,reason,scoreGap:gap,priority});
+  }
+  out.sort((a,b)=>a.priority-b.priority||a.scoreGap-b.scoreGap||(b.row.constant||0)-(a.row.constant||0));
+  return out.slice(0,24);
+ }
+ if(mode==='lamp'){
+  // 差点点灯: high scores still missing FULL COMBO; FC adds lamp OP on the representative chart.
+  for(const r of allRows){
+   if(r.opLocked||r.level_index<0||r.level_index>4||!r.played||!Number.isInteger(r.score)||!Number.isFinite(r.constant))continue;
+   if(inPending.has(r.id+':'+r.level_index))continue;
+   if(r.score<1003000||['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo))continue;
+   const targetOp=typeof power==='function'?power(r.constant,r.score,'fullcombo'):0;
+   const netOp=Math.max(0,targetOp-(songBestOpMap.get(Number(r.id))||0));
+   out.push({row:r,target:{targetType:'fc',targetValue:975000},tag:'刷灯',badge:netOp>0.004?`净 OP +${opFixed(netOp,2)}`:'补 FC',reason:`${r.score.toLocaleString()} 未 FC`,scoreGap:0,netOp});
+  }
+  out.sort((a,b)=>b.netOp-a.netOp||(b.row.constant||0)-(a.row.constant||0)||b.row.score-a.row.score);
+  return out.slice(0,24);
+ }
+ if(mode==='n20'){
+  const scope=typeof ratingScope==='function'?ratingScope(libraryRegion,constantVersion):null;
+  const freshSet=new Set(scope?.newVersions||[]);
+  if(!freshSet.size)return [];
+  const capScore=typeof ratingCapScore120==='function'?ratingCapScore120(scope.version):1009000;
+  const n20Floor=fastB50?.n20FloorUnits?(fastB50.n20FloorUnits/100):0;
+  for(const r of allRows){
+   if(r.opLocked||r.level_index<0||r.level_index>4||!Number.isFinite(r.constant))continue;
+   if(inPending.has(r.id+':'+r.level_index))continue;
+   const poolVer=typeof ratingPoolVersion127==='function'?ratingPoolVersion127(r):(r.chartVersion??r.version);
+   if(!freshSet.has(poolVer))continue;
+   const curScore=r.played&&Number.isInteger(r.score)?r.score:0;
+   if(curScore>=capScore)continue;
+   const targetScore=curScore<1007500?1007500:capScore;
+   const sim=fastB50?fastB50.deltaForChart(r,targetScore):null;
+   const targetRt=rating(r.constant,targetScore,constantVersion);
+   if((!sim||sim.deltaUnits<=0)&&targetRt<=n20Floor)continue;
+   out.push({
+    row:r,
+    target:{targetType:'score',targetValue:targetScore},
+    tag:'N20',
+    badge:sim&&sim.deltaUnits>0?`B50 +${fmtB50Delta108(sim)}`:`单曲 ${targetRt.toFixed(2)}`,
+    reason:`${r.played?'当前 '+curScore.toLocaleString():'未游玩'} ➔ ${targetScore===1007500?'SSS':'SSS+'}`,
+    scoreGap:Math.max(0,targetScore-curScore),
+    gainUnits:sim?.deltaUnits||Math.round(Math.max(0,targetRt-n20Floor)*100)
+   });
+  }
+  out.sort((a,b)=>b.gainUnits-a.gainUnits||(b.row.constant||0)-(a.row.constant||0)||a.scoreGap-b.scoreGap);
+  return out.slice(0,24);
+ }
+ return [];
+}
+async function exportTodoPosterPng260(entries,meta){
+ if(!entries.length){toast('当前视图暂无可导出的待打曲目');return;}
+ toast('正在生成出勤打卡清单图…');
+ const maxCards=24;
+ const list=entries.slice(0,maxCards);
+ const overflow=Math.max(0,entries.length-list.length);
+ const W=960,padX=28,headerH=146,rowH=86,gapY=10,footerH=overflow?58:42;
+ const totalH=headerH+list.length*rowH+Math.max(0,list.length-1)*gapY+footerH+24;
+ const dpr=totalH*W*4<=14500000?2:1;
+ const cv=document.createElement('canvas');
+ cv.width=W*dpr;cv.height=totalH*dpr;
+ const ctx=cv.getContext('2d');
+ ctx.scale(dpr,dpr);
+ const diffColors=['#10b981','#f59e0b','#ef4444','#8b5cf6','#ff2e63'];
+ const diffNames=['BAS','ADV','EXP','MAS','ULT'];
+ const isDark=document.body.matches('[data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]')||document.documentElement.getAttribute('data-clean-scheme')==='dark';
+
+ const rr=(x,y,w,h,r)=>{
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+ };
+
+ // Background
+ const bg=ctx.createLinearGradient(0,0,W,totalH);
+ if(isDark){bg.addColorStop(0,'#0f1424');bg.addColorStop(0.5,'#151b30');bg.addColorStop(1,'#121629');}
+ else{bg.addColorStop(0,'#eef6ff');bg.addColorStop(0.5,'#f7f3ff');bg.addColorStop(1,'#f1f8ff');}
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,totalH);
+
+ // Header card
+ rr(padX,20,W-padX*2,110,16);
+ const hg=ctx.createLinearGradient(padX,20,W-padX,130);
+ if(isDark){hg.addColorStop(0,'#1b2542');hg.addColorStop(1,'#271e46');}
+ else{hg.addColorStop(0,'#ffffff');hg.addColorStop(1,'#f5f0ff');}
+ ctx.fillStyle=hg;ctx.fill();
+ ctx.strokeStyle=isDark?'rgba(148,163,184,0.26)':'rgba(124,58,237,0.22)';
+ ctx.lineWidth=1.5;ctx.stroke();
+
+ // Header top accent strip
+ ctx.save();rr(padX,20,W-padX*2,110,16);ctx.clip();
+ const acc=ctx.createLinearGradient(padX,20,W-padX,20);
+ acc.addColorStop(0,'#0ea5e9');acc.addColorStop(0.5,'#8b5cf6');acc.addColorStop(1,'#ec4899');
+ ctx.fillStyle=acc;ctx.fillRect(padX,20,W-padX*2,5);
+ ctx.restore();
+
+ const playerName=current?.player?.name||current?.name||'CHUNITHM 玩家';
+ const dateStr=new Date().toISOString().slice(0,10);
+ ctx.fillStyle=isDark?'#f8fafc':'#1e1b4b';
+ ctx.font='800 24px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText(`待打清单 · ${meta.scopeLabel||'出勤计划'}`,padX+20,58);
+ ctx.fillStyle=isDark?'#94a3b8':'#64748b';
+ ctx.font='600 13px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText(`${playerName}  ·  ${dateStr}  ·  DeepChuni`,padX+20,82);
+
+ // Right KPIs in header
+ ctx.textAlign='right';
+ ctx.fillStyle=isDark?'#34d399':'#059669';
+ ctx.font='800 18px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText(`B50 ${meta.aggB50Str}   ·   净 OP ${meta.aggOpStr}`,W-padX-20,60);
+ ctx.fillStyle=isDark?'#cbd5e1':'#475569';
+ ctx.font='700 13px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText(`待打 ${meta.pendingCount} 首 · 已达成 ${meta.doneCount} 首 · 导出 ${list.length} 首`,W-padX-20,84);
+ ctx.textAlign='left';
+
+ // Subtitle strip inside header
+ ctx.fillStyle=isDark?'#a5b4fc':'#5b21b6';
+ ctx.font='700 12px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.fillText(`排序：${meta.sortLabel||'默认'}   ${meta.filterSummary?`·   筛选：${meta.filterSummary}`:''}`,padX+20,112);
+
+ // Preload jackets safely in parallel
+ const loadImg=src=>new Promise(resolve=>{
+  const img=new Image();
+  img.crossOrigin='anonymous';
+  const timer=setTimeout(()=>resolve(null),1800);
+  img.onload=()=>{clearTimeout(timer);resolve(img);};
+  img.onerror=()=>{clearTimeout(timer);resolve(null);};
+  img.src=src;
+ });
+ const imgs=await Promise.all(list.map(e=>loadImg(`/jacket/${e.r?.jacket??e.t.songId}?v=90`)));
+
+ // Draw rows
+ list.forEach((e,idx)=>{
+  const y=headerH+idx*(rowH+gapY);
+  const dIdx=e.dIdx>=0&&e.dIdx<=4?e.dIdx:3;
+  const dc=diffColors[dIdx]||'#8b5cf6';
+  rr(padX,y,W-padX*2,rowH,12);
+  ctx.fillStyle=e.t.status==='done'?(isDark?'rgba(20,40,34,0.75)':'rgba(236,253,245,0.88)'):(isDark?'rgba(24,33,56,0.92)':'rgba(255,255,255,0.94)');
+  ctx.fill();
+  ctx.strokeStyle=e.meta.pinned?'#f59e0b':(isDark?'rgba(148,163,184,0.22)':'rgba(148,163,184,0.28)');
+  ctx.lineWidth=e.meta.pinned?2:1;ctx.stroke();
+
+  // Left color accent bar
+  ctx.save();rr(padX,y,W-padX*2,rowH,12);ctx.clip();
+  ctx.fillStyle=e.meta.pinned?'#f59e0b':dc;
+  ctx.fillRect(padX,y,5,rowH);
+  ctx.restore();
+
+  // Jacket
+  const jx=padX+15,jy=y+13,js=60;
+  ctx.save();rr(jx,jy,js,js,9);ctx.clip();
+  if(imgs[idx])ctx.drawImage(imgs[idx],jx,jy,js,js);
+  else{ctx.fillStyle=isDark?'#334155':'#e2e8f0';ctx.fillRect(jx,jy,js,js);}
+  ctx.restore();
+
+  // Diff pill + Title
+  const tx=jx+js+14;
+  const pillText=`${diffNames[dIdx]||'MAS'} ${e.r?.constant!=null?e.r.constant.toFixed(1):(e.r?.level||'')}`;
+  ctx.font='800 11.5px "Segoe UI","PingFang SC",sans-serif';
+  const pw=Math.max(66,ctx.measureText(pillText).width+14);
+  rr(tx,y+12,pw,20,6);ctx.fillStyle=dc;ctx.fill();
+  ctx.fillStyle='#ffffff';ctx.fillText(pillText,tx+7,y+26);
+
+  // Pin & title
+  let titleX=tx+pw+8;
+  const rawTitle=(e.meta.pinned?'★ ':'')+(e.r?.title||('曲目 #'+e.t.songId));
+  ctx.fillStyle=isDark?'#f8fafc':'#0f172a';
+  ctx.font='800 16px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  const maxTitleW=W-padX-215-titleX;
+  let dispTitle=rawTitle;
+  while(dispTitle.length>4&&ctx.measureText(dispTitle).width>maxTitleW)dispTitle=dispTitle.slice(0,-2)+'…';
+  ctx.fillText(dispTitle,titleX,y+28);
+
+  // Right target badge
+  const targetStr=formatTodoTarget105(e.t);
+  ctx.textAlign='right';
+  ctx.fillStyle=e.t.status==='done'?(isDark?'#34d399':'#059669'):(isDark?'#fbbf24':'#b45309');
+  ctx.font='800 13.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(e.t.status==='done'?`✓ ${targetStr}`:targetStr,W-padX-16,y+27);
+  ctx.textAlign='left';
+
+  // Second line: current score, gap, B50/OP gains
+  const curTxt=e.curScore!=null?e.curScore.toLocaleString():'未游玩';
+  const gapTxt=e.gapLabel||(e.t.status==='done'?'已达成':(e.scoreGap>0?`差 +${e.scoreGap.toLocaleString()}`:'已达目标'));
+  const gainParts=[];
+  if(e.b50Gain)gainParts.push(`B50 ${e.b50Gain}`);
+  if(e.netOpGain>0.004)gainParts.push(`OP +${opFixed(e.netOpGain,2)}`);
+  ctx.fillStyle=isDark?'#cbd5e1':'#475569';
+  ctx.font='600 12.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillText(`当前 ${curTxt}${e.rkTxt?` (${e.rkTxt}${e.fcTxt?'·'+e.fcTxt:''})`:''}   ·   ${gapTxt}${gainParts.length?'   ·   '+gainParts.join('  '):''}`,tx,y+52);
+
+  // Note / tags on right of second line if present
+  const tagNote=[...e.meta.tags.map(t=>'#'+t),e.meta.text].filter(Boolean).join(' ');
+  if(tagNote){
+   ctx.textAlign='right';
+   ctx.fillStyle=isDark?'#93c5fd':'#0369a1';
+   ctx.font='600 11.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+   let sn=tagNote;
+   while(sn.length>4&&ctx.measureText(sn).width>240)sn=sn.slice(0,-2)+'…';
+   ctx.fillText(sn,W-padX-16,y+52);
+   ctx.textAlign='left';
+  }
+
+  // Progress bar
+  const barX=tx,barY=y+66,barW=W-padX-16-barX,barH=6;
+  rr(barX,barY,barW,barH,3);
+  ctx.fillStyle=isDark?'rgba(148,163,184,0.2)':'rgba(148,163,184,0.22)';ctx.fill();
+  const fillW=Math.max(4,Math.round(barW*(e.t.status==='done'?100:e.pct)/100));
+  rr(barX,barY,fillW,barH,3);
+  const pg=ctx.createLinearGradient(barX,barY,barX+barW,barY);
+  pg.addColorStop(0,'#3b82f6');pg.addColorStop(0.55,'#8b5cf6');pg.addColorStop(1,'#10b981');
+  ctx.fillStyle=pg;ctx.fill();
+ });
+
+ // Footer
+ ctx.fillStyle=isDark?'#94a3b8':'#64748b';
+ ctx.font='600 12px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.textAlign='center';
+ ctx.fillText(overflow?`还有 ${overflow} 首待打曲目未展开 · DeepChuni CHUNITHM Overpower Console`:'DeepChuni CHUNITHM Overpower Console · 祝出勤推分顺利',W/2,totalH-16);
+ ctx.textAlign='left';
+
+ const fname=`DeepChuni_Todo_${dateStr}.png`;
+ if(window.DeepChuniArcade151?.downloadCanvasPng){
+  window.DeepChuniArcade151.downloadCanvasPng(cv,fname);
+ }else{
+  cv.toBlob(blob=>{
+   if(!blob){toast('导出图片失败');return;}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=fname;document.body.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),4000);
+   toast('已导出图片：'+fname);
+  },'image/png');
+ }
 }
 function updateTodoTarget164(id,spec){
  const targetType=String(spec?.targetType||'score');
@@ -925,19 +1471,43 @@ async function openTodoQueue105(opts={}){
  d.classList.add('v105-dialog');
  const body=d.querySelector('.insight-body');
  let filterStatus=(opts&&['pending','done','all'].includes(opts.filterStatus))?opts.filterStatus:'pending';
+ let listSearch=String(opts?.listSearch||'');
+ let diffFilter=opts?.diffFilter!=null?String(opts.diffFilter):'all';
+ let tagFilter=String(opts?.tagFilter||'all');
+ let sortMode=String(opts?.sortMode||read(TODO_SORT_KEY260,'default')||'default');
+ if(!['default','b50','op','gap','const_desc','const_asc','progress'].includes(sortMode))sortMode='default';
+ let batchMode=false;
+ const selectedIds=new Set();
+ let batchTagDraft='';
+ let toolsOpen=false;
+ let smartDrawerOpen=false;
+ let smartMode='choke';
+ let smartOffset=0;
+ let creditDrawerOpen=false;
+ let creditIds=[];
  let pickerQuery='';
  let pickedSongId=null;
  let pickedDiff=3;
  let addTargetVal='score:1007500';
  let addCustomScore='';
  let addCustomRt='17.00';
+ let addNoteDraft='';
+ let addPinnedDraft=false;
+ let addNoteOpen=false;
+ // Add panel stays a single search row until a song is chosen (frees the first screen for the list itself).
+ let pickerExpanded=false;
  let editingTargetId=null;
  let editingTargetMode='score';
  let editingCustomRt='';
+ let editingNoteId=null;
+ let editingNoteDraft='';
  const diffShortNames=['BAS','ADV','EXP','MAS','ULT'];
 
- const allRows=courseRowsForVersion105(libraryRegion==='cn'?'cn':'mate');
+ const regionKey=libraryRegion==='cn'?'cn':(libraryRegion==='jp_all'?'jp_all':'mate');
+ const baseCourseRows=courseRowsForVersion105(regionKey);
+ const allRows=(typeof rows!=='undefined'&&Array.isArray(rows)&&rows.length&&libraryRegion==='intl')?rows:baseCourseRows;
  const {songMap,chartMap,allUniqueSongs}=getTodoSongCatalog166(allRows);
+ const songBestOpMap=buildSongBestOpMap260(allRows);
  const fastLookup=(sid,di)=>chartMap.get(Number(sid)+':'+Number(di))||rowByKey105(sid,di);
  const firstSong=allUniqueSongs[0]||null;
  if(firstSong){
@@ -946,25 +1516,48 @@ async function openTodoQueue105(opts={}){
   pickedDiff=mas?mas.level_index:3;
  }
 
+ const sortLabels={
+  default:'置顶优先 · 最近更新',
+  b50:'B50 收益最高',
+  op:'净 OP 收益最高',
+  gap:'距目标最近（差寸优先）',
+  const_desc:'定数从高到低',
+  const_asc:'定数从低到高',
+  progress:'当前进度最高'
+ };
+
  // Static outer shell: picker & list update independently so clicking songs/diffs never rebuilds the list or recalculates B50!
  body.innerHTML=`
   <div id="todoSummaryHost166"></div>
+  <div id="todoReconcileHost260"></div>
+  <div id="todoToolsHost260"></div>
+  <div id="todoSmartDrawerHost260"></div>
+  <div id="todoCreditHost260"></div>
   <div id="todoTabsHost166"></div>
   <div class="todo-add-bar107 todo-add-v164">
    <div class="todo-song-search-wrap164">
-    <input id="todoSearchInput105" type="search" value="" placeholder="搜索歌名、别名或拼音（仅搜歌名，下方独立选难度）…" aria-label="搜索歌名" autocomplete="off">
+    <input id="todoSearchInput105" type="search" value="" placeholder="搜索歌名、别名或拼音添加至清单（下方独立选难度）…" aria-label="搜索歌名" autocomplete="off">
     <div id="todoSearchResults164" class="todo-search-results164" role="listbox" hidden></div>
    </div>
    <div id="todoPickerHost166"></div>
   </div>
-  <div id="todoListHost166"></div>`;
+  <div id="todoFilterHost260"></div>
+  <div id="todoListHost166"></div>
+  <div id="todoUndoHost260" class="todo-undo-host260" aria-live="polite"></div>
+  <input id="todoJsonImportFile260" type="file" accept="application/json,.json" hidden>`;
 
  const summaryHost=$('#todoSummaryHost166');
+ const reconcileHost=$('#todoReconcileHost260');
+ const toolsHost=$('#todoToolsHost260');
+ const smartDrawerHost=$('#todoSmartDrawerHost260');
+ const creditHost=$('#todoCreditHost260');
  const tabsHost=$('#todoTabsHost166');
  const pickerHost=$('#todoPickerHost166');
+ const filterHost=$('#todoFilterHost260');
  const listHost=$('#todoListHost166');
  const searchInp=$('#todoSearchInput105');
  const resultsBox=$('#todoSearchResults164');
+ const jsonFileInp=$('#todoJsonImportFile260');
 
  const getActiveSong=()=>{
   if(pickedSongId==null||!songMap.has(pickedSongId)){
@@ -979,6 +1572,26 @@ async function openTodoQueue105(opts={}){
   return active;
  };
 
+ const undoHost=$('#todoUndoHost260');
+ let undoTimer=null;
+ const showUndo=(items,label)=>{
+  if(!undoHost||!items.length)return;
+  clearTimeout(undoTimer);
+  undoHost.innerHTML=`<div class="todo-undo-bar260" role="status"><span>${esc(label)}</span><button type="button" class="btn small gold" id="todoUndoBtn260">撤销</button></div>`;
+  $('#todoUndoBtn260').onclick=()=>{
+   clearTimeout(undoTimer);
+   undoHost.innerHTML='';
+   restoreTodoItems260(items);
+   toast(`已撤销，恢复 ${items.length} 首待打曲目`);
+   renderCardsOnly();
+  };
+  undoTimer=setTimeout(()=>{undoHost.innerHTML='';},6000);
+ };
+
+ const makeReturnPayload=()=>({
+  filterStatus,listSearch,diffFilter,tagFilter,sortMode,scrollTop:body.scrollTop
+ });
+
  const renderPickerOnly=()=>{
   const activeSong=getActiveSong();
   const activeChart=activeSong?fastLookup(activeSong.id,pickedDiff):null;
@@ -986,6 +1599,10 @@ async function openTodoQueue105(opts={}){
   const isAddRtCustom=addTargetVal==='rt:custom';
   const addRtEval=isAddRtPreset?resolveTodoRatingSpec231(activeChart,addTargetVal.slice(3),constantVersion):isAddRtCustom?resolveTodoRatingSpec231(activeChart,addCustomRt,constantVersion):null;
   const addDisabled=!activeSong||(addRtEval&&!addRtEval.ok);
+  const curSc=activeChart?.played&&Number.isInteger(activeChart.score)?activeChart.score:null;
+  const curRk=curSc!=null?(RANKS.find(x=>curSc>=x[1])?.[2]||''):'';
+  const curFc=activeChart?.full_combo==='alljusticecritical'?'AJC':activeChart?.full_combo==='alljustice'?'AJ':activeChart?.full_combo==='fullcombo'?'FC':'';
+  const alreadyPending=activeChart?isInTodo105(activeChart.id,activeChart.level_index):false;
   pickerHost.innerHTML=`
    ${activeSong?`
    <div class="todo-picked-song-bar164" id="todoSelectedSong164">
@@ -994,6 +1611,11 @@ async function openTodoQueue105(opts={}){
      <b>${esc(activeSong.title)}</b>
      <small>${activeSong.genreLabel?`<span class="todo-genre-pill164">${esc(activeSong.genreLabel)}</span> `:''}${esc(activeSong.artist||'')}</small>
     </div>
+    <div class="todo-picked-live260">
+     <span>${curSc!=null?`<b>${curSc.toLocaleString()}</b>${curRk?` <em>${curRk}${curFc?'·'+curFc:''}</em>`:''}`:'<em>未游玩</em>'}</span>
+     ${alreadyPending?'<small class="todo-inlist-tag260">已在清单</small>':''}
+    </div>
+    <button type="button" class="todo-picker-close260" id="todoPickerClose260" title="收起添加面板" aria-label="收起添加面板">✕</button>
    </div>
    <div class="todo-diff-bar164" id="todoDiffPick164" role="group" aria-label="选择谱面难度">
     ${activeSong.charts.map(c=>`<button type="button" class="todo-diff-btn164 diff-${c.level_index}${c.level_index===pickedDiff?' is-active':''}" data-todo-pick-diff="${c.level_index}" aria-pressed="${c.level_index===pickedDiff}"><b>${diffShortNames[c.level_index]||DIFF[c.level_index]}</b><small>${c.constant!=null?c.constant.toFixed(1):esc(c.level||'')}</small></button>`).join('')}
@@ -1011,9 +1633,17 @@ async function openTodoQueue105(opts={}){
     </select>
     ${addTargetVal==='custom'?`<input id="todoCustomTargetInput164" type="number" inputmode="numeric" min="0" max="1010000" step="100" value="${esc(addCustomScore)}" placeholder="输入目标分 (如 1008500)" aria-label="自定义目标分数">`:''}
     ${isAddRtCustom?`<input id="todoCustomRtInput231" type="number" inputmode="decimal" min="1" max="18.5" step="0.01" value="${esc(addCustomRt)}" placeholder="目标单曲 RT (如 17.00)" aria-label="自定义单曲 Rating">`:''}
-    <button type="button" class="btn gold small" id="todoQuickAddBtn105"${addDisabled?' disabled':''}>＋ 加入清单</button>
+    <button type="button" class="btn small todo-add-note-toggle260${addNoteOpen||addNoteDraft||addPinnedDraft?' is-active':''}" id="todoAddNoteToggle260" title="添加备注、标签或置顶">${addPinnedDraft?'★ ':''}备注${addNoteDraft?'✓':''}</button>
+    <button type="button" class="btn gold small" id="todoQuickAddBtn105"${addDisabled?' disabled':''}>${alreadyPending?'更新目标':'＋ 加入清单'}</button>
    </div>
+   ${addNoteOpen?`
+   <div class="todo-add-note-row260">
+    <input id="todoAddNoteInput260" type="text" maxlength="110" value="${esc(addNoteDraft)}" placeholder="可选备注或 #标签（如：#推分 尾杀注意换手）" aria-label="添加备注或标签">
+    <label class="todo-pin-check260"><input id="todoAddPinCheck260" type="checkbox"${addPinnedDraft?' checked':''}><span>置顶</span></label>
+    <div class="todo-quick-tag-strip260">${TODO_QUICK_TAGS260.map(tg=>`<button type="button" class="todo-tag-chip260" data-add-quick-tag="${esc(tg)}">#${esc(tg)}</button>`).join('')}</div>
+   </div>`:''}
    ${addRtEval?`<div class="todo-rt-preview231${addRtEval.ok?'':' is-err'}" id="todoAddRtPreview231" role="status">${esc(addRtEval.msg)}</div>`:''}`;
+
   pickerHost.querySelectorAll('[data-todo-pick-diff]').forEach(btn=>{
    btn.onclick=()=>{pickedDiff=Number(btn.dataset.todoPickDiff);renderPickerOnly();};
   });
@@ -1036,6 +1666,23 @@ async function openTodoQueue105(opts={}){
    if(pv){pv.textContent=ev.msg;pv.classList.toggle('is-err',!ev.ok);}
    if(btn)btn.disabled=!activeSong||!ev.ok;
   };
+  pickerHost.hidden=!pickerExpanded;
+  pickerHost.classList.toggle('is-open260',pickerExpanded);
+  const pickerClose=$('#todoPickerClose260');
+  if(pickerClose)pickerClose.onclick=()=>{pickerExpanded=false;addNoteOpen=false;renderPickerOnly();};
+  const noteToggle=$('#todoAddNoteToggle260');
+  if(noteToggle)noteToggle.onclick=()=>{addNoteOpen=!addNoteOpen;renderPickerOnly();if(addNoteOpen)$('#todoAddNoteInput260')?.focus();};
+  const addNoteInp=$('#todoAddNoteInput260');
+  if(addNoteInp)addNoteInp.oninput=()=>{addNoteDraft=addNoteInp.value;};
+  const addPinChk=$('#todoAddPinCheck260');
+  if(addPinChk)addPinChk.onchange=()=>{addPinnedDraft=addPinChk.checked;renderPickerOnly();};
+  pickerHost.querySelectorAll('[data-add-quick-tag]').forEach(btn=>{
+   btn.onclick=()=>{
+    const tg='#'+btn.dataset.addQuickTag;
+    if(!addNoteDraft.includes(tg))addNoteDraft=(addNoteDraft.trim()?addNoteDraft.trim()+' ':'')+tg;
+    renderPickerOnly();
+   };
+  });
   $('#todoQuickAddBtn105').onclick=()=>{
    const cur=getActiveSong();if(!cur)return;
    const r=fastLookup(cur.id,pickedDiff);if(!r)return;
@@ -1052,85 +1699,421 @@ async function openTodoQueue105(opts={}){
    }else{
     spec=parseTodoTargetKey164(addTargetVal);
    }
-   addTodoItem105(r,spec);renderCardsOnly();
+   const parsedDraft=parseTodoMeta260(addNoteDraft);
+   const noteStr=serializeTodoMeta260({pinned:addPinnedDraft||parsedDraft.pinned,tags:parsedDraft.tags,text:parsedDraft.text});
+   addTodoItem105(r,spec,noteStr);
+   addNoteDraft='';addPinnedDraft=false;addNoteOpen=false;pickerExpanded=false;
+   renderPickerOnly();
+   renderCardsOnly();
   };
  };
 
  // Precompute & cache baseline B50 across dialog opens (O(1) delta per card, 0ms reopen!)
  const fastB50=getTodoFastB50171(allRows,libraryRegion,constantVersion);
 
- const renderCardsOnly=()=>{
-  const pendingItems=todos105.filter(t=>t.status==='pending');
-  const pendingCount=pendingItems.length;
-  const doneCount=todos105.filter(t=>t.status==='done').length;
-  const shown=todos105.filter(t=>filterStatus==='all'||t.status===filterStatus);
+ let lastRenderedEntries=[];
+ let lastMetaSnapshot={pendingCount:0,doneCount:0,aggB50Str:'+0.0000',aggOpStr:'+0.00'};
 
+ const buildEnrichedEntry=(t)=>{
+  const r=fastLookup(t.songId,t.difficulty);
+  const dIdx=r?.level_index??t.difficulty??3;
+  const estScore=t.targetType==='score'?Number(t.targetValue):t.targetType==='ajc'?1010000:t.targetType==='aj'?Math.max(1008000,r?.score||0):1007500;
+  const targetScore=Math.max(estScore,r?.score||0);
+  const targetCombo=t.targetType==='ajc'||targetScore===1010000?'alljusticecritical':t.targetType==='aj'?'alljustice':t.targetType==='fc'?'fullcombo':r?.full_combo;
+  const sim=r&&Number.isFinite(r.constant)?(fastB50?fastB50.deltaForChart(r,targetScore):(typeof simulateB50WhatIf==='function'?simulateB50WhatIf(allRows,[{id:r.id,level_index:r.level_index,score:targetScore}],libraryRegion,constantVersion):null)):null;
+  const curScore=r?.played&&Number.isInteger(r.score)?r.score:null;
+  const metNow=t.status==='pending'&&isTodoMetByRow260(t,r);
+  const scoreGap=metNow?0:(curScore!=null?Math.max(0,estScore-curScore):estScore);
+  const curRt=curScore!=null&&Number.isFinite(r?.constant)?rating(r.constant,curScore,constantVersion):null;
+  const nextRt=Number.isFinite(r?.constant)?rating(r.constant,targetScore,constantVersion):null;
+  const curOp=Number.isFinite(r?.op)?r.op:0;
+  const nextOp=Number.isFinite(r?.constant)&&typeof power==='function'?power(r.constant,targetScore,targetCombo):null;
+  const songCurBestOp=songBestOpMap.get(Number(t.songId))||0;
+  const netOpGain=(nextOp!=null&&nextOp>songCurBestOp)?(nextOp-songCurBestOp):0;
+  const chartOpGain=(nextOp!=null&&nextOp>curOp)?(nextOp-curOp):0;
+  const b50Units=sim&&sim.deltaUnits>0?sim.deltaUnits:0;
+  const b50Gain=b50Units>0?`+${fmtB50Delta108(sim)}`:'';
+  const fcTxt=r?.full_combo==='alljusticecritical'?'AJC':r?.full_combo==='alljustice'?'AJ':r?.full_combo==='fullcombo'?'FC':'';
+  const rkTxt=curScore!=null?(RANKS.find(x=>curScore>=x[1])?.[2]||''):'';
+  const denom=Math.max(1,estScore-950000);
+  const pct=metNow?100:(curScore!=null?Math.min(100,Math.max(6,Math.round((curScore-950000)/denom*100))):0);
+  const baseScore=Number.isInteger(t.baselineScore)?t.baselineScore:null;
+  const basePct=(baseScore!=null&&curScore!=null&&curScore>baseScore)?Math.min(pct,Math.max(0,Math.round((baseScore-950000)/denom*100))):0;
+  const pushedDelta=(baseScore!=null&&curScore!=null&&curScore>baseScore)?(curScore-baseScore):0;
+  const genreTxt=r?.genre?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(r.genre):r.genre):'';
+  const meta=parseTodoMeta260(t.note);
+  const allTags=meta.tags.length?meta.tags:(meta.sourceTag?[meta.sourceTag]:[]);
+  const isChoke=t.status==='pending'&&!metNow&&curScore!=null&&scoreGap>0&&scoreGap<=1500;
+  // FC/AJ/AJC targets need the lamp, not just the score: a 1,008,500 without AJ is still "还差 AJ".
+  const lampName=t.targetType==='fc'?'FC':t.targetType==='aj'?'AJ':t.targetType==='ajc'?'AJC':'';
+  const lampMissing=t.status==='pending'&&!metNow&&!!lampName&&curScore!=null&&scoreGap===0;
+  const shownPct=lampMissing?Math.min(pct,92):pct;
+  const gapLabel=t.status==='done'?'已达成':metNow?'已达目标':lampMissing?`还差 ${lampName} 点灯`:curScore==null?`目标 ${lampName||estScore.toLocaleString()}`:`还差 +${scoreGap.toLocaleString()} 分${lampName?' · '+lampName:''}`;
+  const resolvedScore=Number.isInteger(t.resolvedScore)?t.resolvedScore:(t.status==='done'?curScore:null);
+  const doneDelta=t.status==='done'&&baseScore!=null&&resolvedScore!=null&&resolvedScore>baseScore?resolvedScore-baseScore:0;
+  const doneDate=t.status==='done'&&t.resolvedAt?new Date(Number(t.resolvedAt)):null;
+  const nextUp=t.status==='done'?nextTodoTargetAfter260(Math.max(resolvedScore??0,curScore??0),r?.full_combo):null;
+  return {t,r,dIdx,estScore,targetScore,targetCombo,sim,curScore,metNow,scoreGap,curRt,nextRt,curOp,nextOp,netOpGain,chartOpGain,b50Units,b50Gain,fcTxt,rkTxt,pct:shownPct,basePct,pushedDelta,genreTxt,meta,allTags,isChoke,lampMissing,gapLabel,baseScore,resolvedScore,doneDelta,doneDate,nextUp};
+ };
+
+ const renderSmartDrawer=()=>{
+  if(!smartDrawerOpen){smartDrawerHost.innerHTML='';return;}
+  const pool=computeSmartTodoPool260(smartMode,allRows,fastB50,songBestOpMap);
+  const pageItems=pool.slice(smartOffset,smartOffset+6);
+  if(!pageItems.length&&smartOffset>0){smartOffset=0;}
+  const visible=pool.slice(smartOffset,smartOffset+6);
+  const modeTabs=[
+   ['choke','补寸攻坚'],
+   ['rating','推 Rating'],
+   ['op','补 OP'],
+   ['lamp','差点点灯'],
+   ['n20','N20 新曲']
+  ];
+  smartDrawerHost.innerHTML=`
+  <section class="todo-drawer260 todo-smart-drawer260" aria-label="智能荐曲">
+   <div class="todo-drawer-head260">
+    <div class="todo-mode-pills260" role="tablist">
+     ${modeTabs.map(([k,lbl])=>`<button type="button" class="todo-mode-pill260${smartMode===k?' is-active':''}" data-smart-mode="${k}" role="tab" aria-selected="${smartMode===k}">${lbl}</button>`).join('')}
+    </div>
+    <div class="todo-drawer-actions260">
+     ${pool.length>6?`<button type="button" class="btn small" id="todoSmartReroll260">换一批</button>`:''}
+     ${visible.length?`<button type="button" class="btn gold small" id="todoSmartAddBatch260">一键加前 ${Math.min(5,visible.length)} 首</button>`:''}
+     <button type="button" class="btn small" id="todoSmartClose260">收起</button>
+    </div>
+   </div>
+   <div class="todo-smart-grid260">
+    ${visible.length?visible.map((c,i)=>`
+     <div class="todo-smart-card260">
+      <img src="/jacket/${c.row.jacket??c.row.id}?v=90" width="38" height="38" loading="lazy" decoding="async" alt="">
+      <div class="todo-smart-copy260">
+       <div class="todo-smart-title260">
+        <span class="course-diff-pill107 diff-${c.row.level_index}">${diffShortNames[c.row.level_index]||DIFF[c.row.level_index]} ${c.row.constant!=null?c.row.constant.toFixed(1):''}</span>
+        <b>${esc(c.row.title)}</b>
+       </div>
+       <small><span>${esc(c.reason)}</span><em class="todo-gain-pill107${smartMode==='op'?' is-op':''}">${esc(c.badge)}</em></small>
+      </div>
+      <button type="button" class="btn small gold" data-smart-add-idx="${i}">+ 加入</button>
+     </div>`).join(''):`<p class="todo-drawer-empty260">当前场景暂无更多未加入的推荐谱面（或请先同步成绩）。</p>`}
+   </div>
+  </section>`;
+
+  smartDrawerHost.querySelectorAll('[data-smart-mode]').forEach(btn=>{
+   btn.onclick=()=>{smartMode=btn.dataset.smartMode;smartOffset=0;renderSmartDrawer();};
+  });
+  const reroll=$('#todoSmartReroll260');
+  if(reroll)reroll.onclick=()=>{smartOffset=(smartOffset+6)%Math.max(1,pool.length);renderSmartDrawer();};
+  const closeBtn=$('#todoSmartClose260');
+  if(closeBtn)closeBtn.onclick=()=>{smartDrawerOpen=false;renderSmartDrawer();renderCardsOnly();};
+  const addBatch=$('#todoSmartAddBatch260');
+  if(addBatch)addBatch.onclick=()=>{
+   const pick=visible.slice(0,5);
+   if(!pick.length)return;
+   addTodoBatch171(pick.map(c=>({row:c.row,target:c.target,note:`#${c.tag}`})));
+   renderSmartDrawer();
+   renderCardsOnly();
+  };
+  smartDrawerHost.querySelectorAll('[data-smart-add-idx]').forEach(btn=>{
+   btn.onclick=()=>{
+    const c=visible[Number(btn.dataset.smartAddIdx)];
+    if(!c)return;
+    addTodoItem105(c.row,c.target,`#${c.tag}`);
+    renderSmartDrawer();
+    renderCardsOnly();
+   };
+  });
+ };
+
+ const drawCreditPool=(entries)=>{
+  const pendingPool=entries.filter(e=>e.t.status==='pending');
+  const pool=pendingPool.length?pendingPool:todos105.filter(t=>t.status==='pending').map(buildEnrichedEntry);
+  if(!pool.length){creditIds=[];return;}
+  const shuffled=[...pool];
+  for(let i=shuffled.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  creditIds=shuffled.slice(0,3).map(e=>String(e.t.id));
+ };
+
+ const renderCreditDrawer=(allEnriched)=>{
+  if(!creditDrawerOpen){creditHost.innerHTML='';return;}
+  const byId=new Map(allEnriched.map(e=>[String(e.t.id),e]));
+  const picked=creditIds.map(id=>byId.get(id)).filter(e=>e&&e.t.status==='pending');
+  creditHost.innerHTML=`
+  <section class="todo-drawer260 todo-credit-drawer260" aria-label="1币3曲随机出勤抽签">
+   <div class="todo-drawer-head260">
+    <div class="todo-credit-heading260"><b>🎲 1 币 3 曲 · 本局推荐选曲</b><small>从待打列表随机抽取，免去机台前选择困难</small></div>
+    <div class="todo-drawer-actions260">
+     <button type="button" class="btn small gold" id="todoCreditReroll260">重抽 1 币</button>
+     <button type="button" class="btn small" id="todoCreditClose260">收起</button>
+    </div>
+   </div>
+   <div class="todo-credit-grid260">
+    ${picked.length?picked.map((e,idx)=>`
+     <div class="todo-credit-card260">
+      <span class="todo-credit-slot260">TRACK ${idx+1}</span>
+      <div class="todo-credit-main260">
+       <img src="/jacket/${e.r?.jacket??e.t.songId}?v=90" width="42" height="42" loading="lazy" decoding="async" alt="">
+       <div class="todo-credit-copy260">
+        <b>${esc(e.r?.title||('曲目 #'+e.t.songId))}</b>
+        <small><span class="course-diff-pill107 diff-${e.dIdx}">${diffShortNames[e.dIdx]||DIFF[e.dIdx]} ${e.r?.constant!=null?e.r.constant.toFixed(1):''}</span> ${esc(formatTodoTarget105(e.t))}</small>
+        <small class="todo-credit-gap260">${esc(e.gapLabel)}${e.b50Gain?` · B50 ${e.b50Gain}`:''}</small>
+       </div>
+      </div>
+      <div class="todo-credit-btns260">
+       <button type="button" class="btn small" data-credit-swap="${idx}">换一首</button>
+       ${e.r?`<button type="button" class="btn small" data-credit-chart="${e.t.songId}:${e.t.difficulty}">看谱</button>`:''}
+       <button type="button" class="btn small gold" data-credit-done="${esc(e.t.id)}">已达成</button>
+      </div>
+     </div>`).join(''):`<p class="todo-drawer-empty260">待打列表中暂无未完成谱面，先添加或推荐几首吧。</p>`}
+   </div>
+  </section>`;
+
+  const reroll=$('#todoCreditReroll260');
+  if(reroll)reroll.onclick=()=>{drawCreditPool(lastRenderedEntries);renderCreditDrawer(allEnriched);};
+  const closeBtn=$('#todoCreditClose260');
+  if(closeBtn)closeBtn.onclick=()=>{creditDrawerOpen=false;renderCreditDrawer(allEnriched);renderCardsOnly();};
+  creditHost.querySelectorAll('[data-credit-swap]').forEach(btn=>{
+   btn.onclick=()=>{
+    const slot=Number(btn.dataset.creditSwap);
+    const used=new Set(creditIds);
+    const pool=allEnriched.filter(e=>e.t.status==='pending'&&!used.has(String(e.t.id)));
+    if(!pool.length){toast('待打列表中没有更多可替换曲目');return;}
+    const pick=pool[Math.floor(Math.random()*pool.length)];
+    creditIds[slot]=String(pick.t.id);
+    renderCreditDrawer(allEnriched);
+   };
+  });
+  creditHost.querySelectorAll('[data-credit-chart]').forEach(btn=>{
+   btn.onclick=()=>{
+    const [sid,di]=btn.dataset.creditChart.split(':').map(Number),r=fastLookup(sid,di);
+    if(r&&window.DeepChuniArcade151?.openChartViewerForRow){
+     const retState=makeReturnPayload();
+     d.close();
+     window.DeepChuniArcade151.openChartViewerForRow(r,{label:'待打清单',reopen:()=>openTodoQueue105(retState)});
+    }
+   };
+  });
+  creditHost.querySelectorAll('[data-credit-done]').forEach(btn=>{
+   btn.onclick=()=>{
+    const id=btn.dataset.creditDone;
+    const ent=byId.get(id);
+    updateTodoStatus105(id,'done',ent?.curScore??null);
+    creditIds=creditIds.filter(x=>x!==id);
+    renderCardsOnly();
+   };
+  });
+ };
+
+ const renderCardsOnly=()=>{
+  const allEnriched=todos105.map(buildEnrichedEntry);
+  const pendingEntries=allEnriched.filter(e=>e.t.status==='pending');
+  const doneEntries=allEnriched.filter(e=>e.t.status==='done');
+  const pendingCount=pendingEntries.length;
+  const doneCount=doneEntries.length;
+  const totalCount=allEnriched.length;
+  const completionPct=totalCount?Math.round(doneCount/totalCount*100):0;
+  const sevenDaysAgo=Date.now()-7*86400000;
+  const doneRecent7d=doneEntries.filter(e=>Number(e.t.resolvedAt||0)>=sevenDaysAgo).length;
+
+  // Accurate aggregate gains: deduplicate same-song OP gain under CHUNITHM highest-chart-per-song rule!
   const pendingMods=[];
-  let totalOpGain=0;
-  for(const t of pendingItems){
-   const r=fastLookup(t.songId,t.difficulty);
-   if(!r||!Number.isFinite(r.constant))continue;
-   const estScore=t.targetType==='score'?Number(t.targetValue):t.targetType==='ajc'?1010000:t.targetType==='aj'?Math.max(1008000,r.score||0):1007500;
-   const targetScore=Math.max(estScore,r.score||0);
-   const targetCombo=t.targetType==='ajc'||targetScore===1010000?'alljusticecritical':t.targetType==='aj'?'alljustice':t.targetType==='fc'?'fullcombo':r.full_combo;
-   pendingMods.push({id:r.id,level_index:r.level_index,score:targetScore});
-   const curOp=Number.isFinite(r.op)?r.op:0;
-   const nextOp=typeof power==='function'?power(r.constant,targetScore,targetCombo):curOp;
-   if(Number.isFinite(nextOp)&&nextOp>curOp)totalOpGain+=(nextOp-curOp);
+  const bestTargetOpBySong=new Map();
+  for(const e of pendingEntries){
+   if(!e.r||!Number.isFinite(e.r.constant))continue;
+   pendingMods.push({id:e.r.id,level_index:e.r.level_index,score:e.targetScore});
+   if(Number.isFinite(e.nextOp)){
+    const sid=Number(e.t.songId);
+    if(e.nextOp>(bestTargetOpBySong.get(sid)||0))bestTargetOpBySong.set(sid,e.nextOp);
+   }
+  }
+  let totalNetOpGain=0;
+  for(const [sid,maxTargetOp] of bestTargetOpBySong){
+   const curBest=songBestOpMap.get(sid)||0;
+   if(maxTargetOp>curBest)totalNetOpGain+=(maxTargetOp-curBest);
   }
   const aggSim=pendingMods.length?(fastB50?fastB50.deltaForMods(pendingMods,fastLookup):(typeof simulateB50WhatIf==='function'?simulateB50WhatIf(allRows,pendingMods,libraryRegion,constantVersion):null)):null;
   const aggB50Str=aggSim&&aggSim.deltaUnits>0?`+${fmtB50Delta108(aggSim)}`:'+0.0000';
-  const aggOpStr=`+${opFixed(totalOpGain,2)}`;
+  const aggOpStr=`+${opFixed(totalNetOpGain,2)}`;
+  lastMetaSnapshot={pendingCount,doneCount,aggB50Str,aggOpStr};
 
+  // Detect met-but-still-pending items
+  const metPending=pendingEntries.filter(e=>e.metNow);
+  if(metPending.length){
+   reconcileHost.innerHTML=`
+   <div class="todo-reconcile-bar260" role="status">
+    <span>🎉 检测到 <b>${metPending.length}</b> 首待打谱面当前成绩已达目标（${esc(metPending.slice(0,2).map(e=>e.r?.title||('#'+e.t.songId)).join('、'))}${metPending.length>2?' 等':''}）</span>
+    <button type="button" class="btn small gold" id="todoAutoReconcileBtn260">一键全部标为已完成</button>
+   </div>`;
+   $('#todoAutoReconcileBtn260').onclick=()=>{
+    const scores={};
+    for(const e of metPending){if(Number.isInteger(e.curScore))scores[String(e.t.id)]=e.curScore;}
+    bulkTodoAction260({action:'status',status:'done',ids:metPending.map(e=>String(e.t.id)),resolvedScores:scores});
+    toast(`已核销 ${metPending.length} 首达标待打曲目`);
+    renderCardsOnly();
+   };
+  }else{
+   reconcileHost.innerHTML='';
+  }
+
+  // Summary head (preserves #todoSmartRtBtn107 & #todoSmartOpBtn107 exact IDs!)
   summaryHost.innerHTML=`
   <div class="todo-summary-head107">
    <div class="todo-kpi-strip107">
-    <span>待打 <b>${pendingCount}</b> · 已成 <b>${doneCount}</b></span>
-    <span>全部达标预计：B50 <b class="is-up">${aggB50Str}</b> · 单谱 OP <b class="is-up">${aggOpStr}</b></span>
+    <span>待打 <b>${pendingCount}</b> · 已成 <b>${doneCount}</b>${totalCount?` <em class="todo-rate-pill260">${completionPct}%</em>`:''}${doneRecent7d?` · 近7天 <b>+${doneRecent7d}</b>`:''}</span>
+    <span>全部达标预计：B50 <b class="is-up">${aggB50Str}</b> · 净 OP <b class="is-up">${aggOpStr}</b></span>
    </div>
    <div class="todo-smart-btns107">
     <button type="button" class="btn small" id="todoSmartRtBtn107" title="自动将当前推 Rating 收益最高的前 3 首曲目加入清单">+ 推分推荐</button>
     <button type="button" class="btn small" id="todoSmartOpBtn107" title="自动将当前补 OP 空间最大的前 3 首曲目加入清单">+ 补OP推荐</button>
+    <button type="button" class="btn small${smartDrawerOpen?' gold':''}" id="todoSmartPanelToggle260" title="按补寸/推分/补OP/N20 预览候选曲目">✨ 荐曲</button>
+    <button type="button" class="btn small${creditDrawerOpen?' gold':''}" id="todoCreditDrawBtn260" title="随机抽取 1 币 3 首待打曲目">🎲 抽1币</button>
+    <button type="button" class="btn small${toolsOpen?' gold':''}" id="todoToolsToggle260" title="沙盒联动、打卡图导出、JSON备份与整理">⚙ 工具</button>
    </div>
   </div>`;
+
+  // Collapsible tools utility strip
+  if(toolsOpen){
+   toolsHost.innerHTML=`
+   <div class="todo-tools-strip260">
+    <button type="button" class="btn small" id="todoSendSandbox260" title="将前 5 首高 B50 收益待打谱面送入 B50 模拟沙盒">🚀 送入 B50 沙盒</button>
+    <button type="button" class="btn small" id="todoExportPng260" title="生成便携高清待打打卡清单 PNG">🖼 导出打卡图</button>
+    <button type="button" class="btn small" id="todoCopyText260" title="复制纯文本待打清单">📋 复制文本</button>
+    <button type="button" class="btn small" id="todoExportJson260" title="导出 JSON 备份文件">⬇ 导出 JSON</button>
+    <button type="button" class="btn small" id="todoImportJson260" title="从 JSON 备份导入待打曲目">⬆ 导入 JSON</button>
+    ${doneCount?`<button type="button" class="btn small todo-danger-btn260" id="todoClearDone260">🧹 清理已完成 (${doneCount})</button>`:''}
+   </div>`;
+  }else{
+   toolsHost.innerHTML='';
+  }
+
+  // Status tabs
   tabsHost.innerHTML=`
   <div class="v105-subtabs todo-tabs107" role="group" aria-label="待打清单状态筛选">
    <button type="button" class="btn small ${filterStatus==='pending'?'gold':''}" data-todo-tab="pending" aria-pressed="${filterStatus==='pending'}">待打 (${pendingCount})</button>
    <button type="button" class="btn small ${filterStatus==='done'?'gold':''}" data-todo-tab="done" aria-pressed="${filterStatus==='done'}">已完成 (${doneCount})</button>
-   <button type="button" class="btn small ${filterStatus==='all'?'gold':''}" data-todo-tab="all" aria-pressed="${filterStatus==='all'}">全部 (${todos105.length})</button>
+   <button type="button" class="btn small ${filterStatus==='all'?'gold':''}" data-todo-tab="all" aria-pressed="${filterStatus==='all'}">全部 (${totalCount})</button>
   </div>`;
 
-  listHost.innerHTML=`<div class="v105-list todo-list107">${shown.map(t=>{
-   const r=fastLookup(t.songId,t.difficulty);
-   const dIdx=r?.level_index??t.difficulty??3;
-   const estScore=t.targetType==='score'?Number(t.targetValue):t.targetType==='ajc'?1010000:t.targetType==='aj'?Math.max(1008000,r?.score||0):1007500;
-   const targetScore=Math.max(estScore,r?.score||0);
-   const targetCombo=t.targetType==='ajc'||targetScore===1010000?'alljusticecritical':t.targetType==='aj'?'alljustice':t.targetType==='fc'?'fullcombo':r?.full_combo;
-   const sim=r&&Number.isFinite(r.constant)?(fastB50?fastB50.deltaForChart(r,targetScore):(typeof simulateB50WhatIf==='function'?simulateB50WhatIf(allRows,[{id:r.id,level_index:r.level_index,score:targetScore}],libraryRegion,constantVersion):null)):null;
-   const curScore=r?.played&&Number.isInteger(r.score)?r.score:null;
-   const scoreGap=curScore!=null?Math.max(0,estScore-curScore):estScore;
-   const curRt=curScore!=null&&Number.isFinite(r?.constant)?rating(r.constant,curScore,constantVersion):null;
-   const nextRt=Number.isFinite(r?.constant)?rating(r.constant,targetScore,constantVersion):null;
-   const curOp=Number.isFinite(r?.op)?r.op:0;
-   const nextOp=Number.isFinite(r?.constant)&&typeof power==='function'?power(r.constant,targetScore,targetCombo):null;
-   const opGain=(nextOp!=null&&nextOp>curOp)?(nextOp-curOp):0;
-   const b50Gain=sim&&sim.deltaUnits>0?`+${fmtB50Delta108(sim)}`:'';
-   const fcTxt=r?.full_combo==='alljusticecritical'?'AJC':r?.full_combo==='alljustice'?'AJ':r?.full_combo==='fullcombo'?'FC':'';
-   const rkTxt=curScore!=null?(RANKS.find(x=>curScore>=x[1])?.[2]||''):'';
-   const pct=curScore!=null?Math.min(100,Math.max(8,Math.round((curScore-950000)/Math.max(1,estScore-950000)*100))):0;
-   const genreTxt=r?.genre?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(r.genre):r.genre):'';
+  // Collect dynamic tag counts across current status slice
+  const statusSlice=allEnriched.filter(e=>filterStatus==='all'||e.t.status===filterStatus);
+  const tagCounts=new Map();
+  let pinnedInSlice=0,chokeInSlice=0;
+  for(const e of statusSlice){
+   if(e.meta.pinned)pinnedInSlice++;
+   if(e.isChoke)chokeInSlice++;
+   for(const tg of e.allTags)tagCounts.set(tg,(tagCounts.get(tg)||0)+1);
+  }
+  if(tagFilter!=='all'&&tagFilter!=='__pinned__'&&tagFilter!=='__choke__'&&!tagCounts.has(tagFilter))tagFilter='all';
+
+  // Apply list filters
+  const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
+  const lq=normFn(listSearch.trim());
+  const filtered=statusSlice.filter(e=>{
+   if(diffFilter!=='all'&&String(e.dIdx)!==diffFilter)return false;
+   if(tagFilter==='__pinned__'&&!e.meta.pinned)return false;
+   else if(tagFilter==='__choke__'&&!e.isChoke)return false;
+   else if(tagFilter!=='all'&&tagFilter!=='__pinned__'&&tagFilter!=='__choke__'&&!e.allTags.includes(tagFilter))return false;
+   if(lq){
+    const noteMatch=normFn(e.t.note||'').includes(lq);
+    const titleMatch=e.r?todoSongTitleMatches164(e.r,listSearch)>0:String(e.t.songId).includes(listSearch.trim());
+    if(!noteMatch&&!titleMatch)return false;
+   }
+   return true;
+  });
+
+  // Apply sort (pinned items float to top in default mode; in metric modes, pure metric order with pinned tie-break)
+  filtered.sort((a,b)=>{
+   if(sortMode==='default'){
+    const sa=a.t.status==='pending'?0:1,sb=b.t.status==='pending'?0:1;
+    if(sa!==sb)return sa-sb;
+    if(a.meta.pinned!==b.meta.pinned)return a.meta.pinned?-1:1;
+    return (Number(b.t.updatedAt??b.t.createdAt)||0)-(Number(a.t.updatedAt??a.t.createdAt)||0);
+   }
+   if(sortMode==='b50'){
+    return (b.b50Units-a.b50Units)||((b.r?.constant||0)-(a.r?.constant||0))||(a.scoreGap-b.scoreGap);
+   }
+   if(sortMode==='op'){
+    return (b.netOpGain-a.netOpGain)||(b.chartOpGain-a.chartOpGain)||((b.r?.constant||0)-(a.r?.constant||0));
+   }
+   if(sortMode==='gap'){
+    const ga=a.t.status==='done'?9e9:(a.curScore==null?5e8+a.scoreGap:a.scoreGap);
+    const gb=b.t.status==='done'?9e9:(b.curScore==null?5e8+b.scoreGap:b.scoreGap);
+    return (ga-gb)||((b.r?.constant||0)-(a.r?.constant||0));
+   }
+   if(sortMode==='const_desc'){
+    return ((b.r?.constant??-1)-(a.r?.constant??-1))||(b.dIdx-a.dIdx);
+   }
+   if(sortMode==='const_asc'){
+    return ((a.r?.constant??99)-(b.r?.constant??99))||(a.dIdx-b.dIdx);
+   }
+   if(sortMode==='progress'){
+    return (b.pct-a.pct)||(a.scoreGap-b.scoreGap);
+   }
+   return 0;
+  });
+
+  lastRenderedEntries=filtered;
+  const visibleIdSet=new Set(filtered.map(e=>String(e.t.id)));
+  for(const sid of [...selectedIds]){if(!visibleIdSet.has(sid))selectedIds.delete(sid);}
+
+  // Filter & sort bar (NOTE: uses type="text" intentionally so #todoSearchInput105 remains first input[type="search"]!)
+  const hasTagChips=pinnedInSlice>0||chokeInSlice>0||tagCounts.size>0;
+  filterHost.innerHTML=`
+  <div class="todo-filter-bar260">
+   <input id="todoListFilterInput260" type="text" value="${esc(listSearch)}" placeholder="筛选清单歌名 / 备注 / #标签…" aria-label="筛选清单">
+   <select id="todoDiffFilter260" aria-label="按难度筛选">
+    <option value="all"${diffFilter==='all'?' selected':''}>全难度</option>
+    ${diffShortNames.map((n,i)=>`<option value="${i}"${diffFilter===String(i)?' selected':''}>${n}</option>`).join('')}
+   </select>
+   <select id="todoSortSelect260" aria-label="排序方式">
+    ${Object.entries(sortLabels).map(([k,lbl])=>`<option value="${k}"${sortMode===k?' selected':''}>${lbl}</option>`).join('')}
+   </select>
+   <button type="button" class="btn small${batchMode?' gold':''}" id="todoBatchToggle260">${batchMode?'退出批量':'批量管理'}</button>
+  </div>
+  ${hasTagChips?`
+  <div class="todo-tag-filter-row260" role="group" aria-label="标签快捷筛选">
+   <button type="button" class="todo-tag-pill260${tagFilter==='all'?' is-active':''}" data-todo-tag-filter="all">全部 (${statusSlice.length})</button>
+   ${pinnedInSlice?`<button type="button" class="todo-tag-pill260 is-pin${tagFilter==='__pinned__'?' is-active':''}" data-todo-tag-filter="__pinned__">★ 置顶 (${pinnedInSlice})</button>`:''}
+   ${chokeInSlice?`<button type="button" class="todo-tag-pill260 is-choke${tagFilter==='__choke__'?' is-active':''}" data-todo-tag-filter="__choke__">🔥 差寸 (${chokeInSlice})</button>`:''}
+   ${[...tagCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([tg,cnt])=>`<button type="button" class="todo-tag-pill260${tagFilter===tg?' is-active':''}" data-todo-tag-filter="${esc(tg)}">#${esc(tg)} (${cnt})</button>`).join('')}
+  </div>`:''}
+  ${batchMode?`
+  <div class="todo-batch-bar260">
+   <span class="todo-batch-count260">已选 <b>${selectedIds.size}</b> / ${filtered.length}</span>
+   <button type="button" class="btn small" id="todoBatchAll260">${selectedIds.size===filtered.length&&filtered.length?'取消全选':'全选当前'}</button>
+   <select id="todoBatchTargetSel260" aria-label="批量修改目标"${selectedIds.size?'':' disabled'}>
+    <option value="">批量改目标…</option>
+    ${TODO_TARGET_PRESETS164.map(([v,l])=>`<option value="${v}">设为 ${l}</option>`).join('')}
+   </select>
+   <input id="todoBatchTagInp260" type="text" maxlength="16" value="${esc(batchTagDraft)}" placeholder="#标签" aria-label="批量添加标签"${selectedIds.size?'':' disabled'}>
+   <button type="button" class="btn small" id="todoBatchTagApply260"${selectedIds.size?'':' disabled'}>打标签</button>
+   <button type="button" class="btn small gold" id="todoBatchDone260"${selectedIds.size?'':' disabled'}>标已完成</button>
+   <button type="button" class="btn small todo-danger-btn260" id="todoBatchDel260"${selectedIds.size?'':' disabled'}>删除</button>
+  </div>`:''}`;
+
+  // Cards list
+  listHost.innerHTML=`<div class="v105-list todo-list107">${filtered.map(e=>{
+   const {t,r,dIdx,curScore,curRt,nextRt,netOpGain,chartOpGain,b50Gain,fcTxt,rkTxt,pct,basePct,pushedDelta,genreTxt,meta,allTags,isChoke,metNow,lampMissing,gapLabel,baseScore,resolvedScore,doneDelta,doneDate,nextUp}=e;
    const curTargetKey=todoTargetKey164(t);
    const hasPreset=TODO_TARGET_PRESETS164.some(([v])=>v===curTargetKey);
    const isEditingCustom=String(editingTargetId)===String(t.id);
    const isEditingRt=isEditingCustom&&editingTargetMode==='rt';
+   const isEditingNote=String(editingNoteId)===String(t.id);
    const editRtEval=isEditingRt?resolveTodoRatingSpec231(r,editingCustomRt,constantVersion):null;
-   return `<article class="v105-row todo-card107 ${t.status==='done'?'is-done':''}">
-    <img class="todo-jacket107" src="/jacket/${r?.jacket??t.songId}?v=90" alt="" width="48" height="48" loading="lazy" decoding="async">
+   const checked=selectedIds.has(String(t.id));
+   return `<article class="v105-row todo-card107 ${t.status==='done'?'is-done':''} ${meta.pinned?'is-pinned260':''} ${checked?'is-selected260':''}">
+    ${batchMode?`<label class="todo-batch-chk260"><input type="checkbox" data-todo-sel-id="${esc(t.id)}"${checked?' checked':''} aria-label="选择此曲目"></label>`:''}
+    <div class="todo-jacket-wrap260 diff-${dIdx}">
+     <img class="todo-jacket107" src="/jacket/${r?.jacket??t.songId}?v=90" alt="" width="48" height="48" loading="lazy" decoding="async">
+    </div>
     <div class="v105-row-meta todo-meta107">
      <div class="todo-title-line107">
       <span class="course-diff-pill107 diff-${dIdx}">${DIFF[dIdx]||'WE'} ${esc(r?.level||'')}${r?.constant!=null?' · '+r.constant.toFixed(1):''}</span>
       ${genreTxt?`<span class="todo-genre-pill164" title="乐曲分类">${esc(genreTxt)}</span>`:''}
+      ${meta.pinned?'<span class="todo-pin-badge260" title="置顶优先">★</span>':''}
       <b>${esc(r?.title||('曲目 #'+t.songId))}</b>
+      ${metNow?'<span class="todo-met-badge260">已达标</span>':(isChoke?'<span class="todo-choke-badge260">🔥 差寸</span>':'')}
      </div>
      <div class="todo-target-line164">
       <label class="todo-inline-target-wrap164" aria-label="快速更改目标">
@@ -1148,40 +2131,298 @@ async function openTodoQueue105(opts={}){
       </label>
       ${isEditingCustom&&!isEditingRt?`<span class="todo-custom-edit164"><input type="number" inputmode="numeric" class="todo-custom-num164" data-todo-custom-num="${esc(t.id)}" min="0" max="1010000" step="100" value="${Number(t.targetValue||1007500)}" aria-label="自定义目标分"><button type="button" class="btn small gold" data-todo-custom-save="${esc(t.id)}">保存</button><button type="button" class="btn small" data-todo-custom-cancel="${esc(t.id)}">取消</button></span>`:''}
       ${isEditingRt?`<span class="todo-custom-edit164"><input type="number" inputmode="decimal" class="todo-custom-num164 todo-custom-rt231" data-todo-custom-rt="${esc(t.id)}" min="1" max="18.5" step="0.01" value="${esc(editingCustomRt)}" placeholder="如 17.00" aria-label="自定义单曲 Rating"><button type="button" class="btn small gold" data-todo-rt-save="${esc(t.id)}"${editRtEval&&!editRtEval.ok?' disabled':''}>保存</button><button type="button" class="btn small" data-todo-custom-cancel="${esc(t.id)}">取消</button></span>`:''}
+      ${!isEditingCustom&&allTags.length?allTags.map(tg=>`<button type="button" class="todo-card-tag260" data-todo-tag-click="${esc(tg)}" title="按此标签筛选">#${esc(tg)}</button>`).join(''):''}
+      ${!isEditingCustom&&!isEditingNote&&meta.text?`<span class="todo-note-text260" data-todo-edit-note="${esc(t.id)}" title="点击编辑备注">${esc(meta.text)}</span>`:''}
      </div>
      ${editRtEval?`<div class="todo-rt-preview231${editRtEval.ok?'':' is-err'}" data-todo-rt-preview="${esc(t.id)}" role="status">${esc(editRtEval.msg)}</div>`:''}
+     ${isEditingNote?`
+     <div class="todo-note-editor260">
+      <input type="text" maxlength="120" class="todo-note-input260" data-todo-note-inp="${esc(t.id)}" value="${esc(editingNoteDraft)}" placeholder="输入备注或 #标签（如：#推分 注意结尾交互）" aria-label="编辑备注">
+      <div class="todo-note-editor-bar260">
+       <div class="todo-quick-tag-strip260">${TODO_QUICK_TAGS260.map(tg=>`<button type="button" class="todo-tag-chip260" data-edit-quick-tag="${esc(tg)}">#${esc(tg)}</button>`).join('')}</div>
+       <div class="todo-note-editor-btns260">
+        <button type="button" class="btn small gold" data-todo-note-save="${esc(t.id)}">保存</button>
+        <button type="button" class="btn small" data-todo-note-cancel="${esc(t.id)}">取消</button>
+       </div>
+      </div>
+     </div>`:''}
      <div class="todo-metrics-line107">
       <span>当前 <b>${curScore!=null?curScore.toLocaleString():'未游玩'}</b>${rkTxt?` (${rkTxt}${fcTxt?'·'+fcTxt:''})`:''}</span>
-      <span>${scoreGap>0&&t.status!=='done'?`还差 <b>+${scoreGap.toLocaleString()}</b> 分`:'<b>已达目标</b>'}</span>
-      ${nextRt!=null?`<span>单曲 RT ${curRt!=null?fixed(curRt):'0.00'} ➔ <b>${fixed(nextRt)}</b></span>`:''}
+      ${t.status==='done'?`<span class="todo-done-replay260" title="达成战果">✓ ${doneDate?`${String(doneDate.getMonth()+1).padStart(2,'0')}-${String(doneDate.getDate()).padStart(2,'0')} `:''}达成${baseScore!=null&&resolvedScore!=null?` · ${baseScore.toLocaleString()} → <b>${resolvedScore.toLocaleString()}</b>${doneDelta>0?` <em>(+${doneDelta.toLocaleString()})</em>`:''}`:(resolvedScore!=null?` · <b>${resolvedScore.toLocaleString()}</b>`:'')}</span>`:`<span class="${lampMissing?'todo-lamp-gap260':''}">${esc(gapLabel)}</span>`}
+      ${pushedDelta>0&&t.status==='pending'?`<span class="todo-pushed-pill260" title="加入清单后已提升">已推 +${pushedDelta.toLocaleString()}</span>`:''}
+      ${nextRt!=null?`<span>RT ${curRt!=null?fixed(curRt):'0.00'} ➔ <b>${fixed(nextRt)}</b></span>`:''}
       ${b50Gain?`<span class="todo-gain-pill107">B50 ${b50Gain}</span>`:''}
-      ${opGain>0.004?`<span class="todo-gain-pill107 is-op">OP +${opFixed(opGain,2)}</span>`:''}
+      ${netOpGain>0.004?`<span class="todo-gain-pill107 is-op">净OP +${opFixed(netOpGain,2)}</span>`:(chartOpGain>0.004?`<span class="todo-gain-pill107 is-op-sub" title="同曲其他难度实际 OP 更高，单谱提升但不增加全曲 OP">单谱 +${opFixed(chartOpGain,2)}</span>`:'')}
      </div>
-     <div class="todo-prog-track107"><i style="width:${t.status==='done'?100:pct}%"></i></div>
+     <div class="todo-prog-track107" title="目标进度 ${t.status==='done'?100:pct}%">${basePct>0&&t.status==='pending'?`<b class="todo-prog-base260" style="width:${basePct}%"></b>`:''}<i style="width:${t.status==='done'?100:pct}%"></i></div>
     </div>
     <div class="v105-row-actions todo-actions107">
+     <button type="button" class="btn small todo-icon-btn260${meta.pinned?' is-pinned':''}" data-todo-pin="${esc(t.id)}" title="${meta.pinned?'取消置顶':'置顶优先'}" aria-label="${meta.pinned?'取消置顶':'置顶优先'}">${meta.pinned?'★':'☆'}</button>
+     <button type="button" class="btn small todo-icon-btn260${isEditingNote||meta.text||meta.tags.length?' is-has-note':''}" data-todo-edit-note="${esc(t.id)}" title="编辑备注 / 标签" aria-label="编辑备注">✎</button>
+     ${r?`<button type="button" class="btn small" data-todo-chart="${t.songId}:${t.difficulty}" title="查看高清本地谱面">看谱</button>`:''}
      ${r?`<button type="button" class="btn small" data-todo-detail="${t.songId}:${t.difficulty}">详情</button>`:''}
+     ${nextUp?`<button type="button" class="btn small gold" data-todo-upgrade="${esc(t.id)}" title="以达成分为新基线，把目标升级为 ${nextUp.label} 并移回待打">升级 ${nextUp.label}</button>`:''}
      <button type="button" class="btn small ${t.status==='done'?'':'gold'}" data-todo-toggle="${t.id}" data-next="${t.status==='done'?'pending':'done'}">${t.status==='done'?'重开':'达成'}</button>
      <button type="button" class="btn small todo-del-btn107" data-todo-del="${t.id}" title="从清单移除">✕</button>
     </div>
    </article>`;
-  }).join('')||(coldLoading?'<p class="empty">正在同步云端待打清单…</p>':'<p class="empty">当前分类暂无待打曲目，可点上方「+ 推分推荐 / + 补OP推荐」一键导入，或在谱面点击「+ 待打」。</p>')}</div>`;
+  }).join('')||(coldLoading?'<p class="empty">正在同步云端待打清单…</p>':(statusSlice.length?'<p class="empty">当前筛选条件下没有匹配的待打曲目，可清空筛选词或切换标签。</p>':'<p class="empty">当前分类暂无待打曲目，可点上方「+ 推分推荐 / + 补OP推荐 / ✨ 荐曲」一键导入，或在谱面点击「+ 待打」。</p>'))}</div>`;
 
+  // Bind summary actions (preserve exact #todoSmartRtBtn107 & #todoSmartOpBtn107 instant behavior!)
   if($('#todoSmartRtBtn107'))$('#todoSmartRtBtn107').onclick=()=>{
    const recs=typeof ratingSongAdvice==='function'?ratingSongAdvice(allRows,{region:libraryRegion,version:constantVersion,lazyStats:true}):[];
    const fresh=recs.filter(x=>x&&Number.isInteger(x.id)&&!isInTodo105(x.id,x.level_index)).slice(0,3);
    if(!fresh.length){toast('前排推分推荐曲目已在待打清单中');return;}
-   addTodoBatch171(fresh.map(item=>({row:item,target:{targetType:'score',targetValue:item.targetScore||1007500}})));
+   addTodoBatch171(fresh.map(item=>({row:item,target:{targetType:'score',targetValue:item.targetScore||1007500},note:'#推分'})));
    renderCardsOnly();
   };
   if($('#todoSmartOpBtn107'))$('#todoSmartOpBtn107').onclick=()=>{
    const recs=typeof recommendOP==='function'?recommendOP(allRows,{limit:12,lazyStats:true}):[];
    const fresh=recs.filter(x=>x&&Number.isInteger(x.id)&&!isInTodo105(x.id,x.level_index)).slice(0,3);
    if(!fresh.length){toast('前排补 OP 推荐曲目已在待打清单中');return;}
-   addTodoBatch171(fresh.map(item=>({row:item,target:{targetType:'score',targetValue:item.targetScore||1009000}})));
+   addTodoBatch171(fresh.map(item=>({row:item,target:{targetType:'score',targetValue:item.targetScore||1009000},note:'#补OP'})));
    renderCardsOnly();
   };
-  tabsHost.querySelectorAll('[data-todo-tab]').forEach(b=>b.onclick=()=>{filterStatus=b.dataset.todoTab;editingTargetId=null;renderCardsOnly();});
+  if($('#todoSmartPanelToggle260'))$('#todoSmartPanelToggle260').onclick=()=>{
+   smartDrawerOpen=!smartDrawerOpen;
+   if(smartDrawerOpen)creditDrawerOpen=false;
+   renderSmartDrawer();
+   renderCreditDrawer(allEnriched);
+   renderCardsOnly();
+  };
+  if($('#todoCreditDrawBtn260'))$('#todoCreditDrawBtn260').onclick=()=>{
+   creditDrawerOpen=!creditDrawerOpen;
+   if(creditDrawerOpen){smartDrawerOpen=false;drawCreditPool(filtered);}
+   renderSmartDrawer();
+   renderCreditDrawer(allEnriched);
+   renderCardsOnly();
+  };
+  if($('#todoToolsToggle260'))$('#todoToolsToggle260').onclick=()=>{
+   toolsOpen=!toolsOpen;
+   renderCardsOnly();
+  };
+
+  // Tools strip bindings
+  if($('#todoSendSandbox260'))$('#todoSendSandbox260').onclick=()=>{
+   const sourceList=(batchMode&&selectedIds.size)?filtered.filter(e=>selectedIds.has(String(e.t.id))):pendingEntries.slice().sort((a,b)=>b.b50Units-a.b50Units);
+   const top5=sourceList.filter(e=>e.r&&Number.isFinite(e.r.constant)).slice(0,5);
+   if(!top5.length){toast('没有可送入 B50 沙盒的待打谱面');return;}
+   sandboxMods105=top5.map(e=>({id:Number(e.r.id),level_index:Number(e.r.level_index),score:e.targetScore}));
+   d.close();
+   openB50Sandbox105();
+   toast(`已将 ${top5.length} 首待打曲目导入 B50 模拟沙盒`);
+  };
+  if($('#todoExportPng260'))$('#todoExportPng260').onclick=()=>{
+   const filterParts=[];
+   if(filterStatus!=='pending')filterParts.push(filterStatus==='done'?'已完成':'全部');
+   if(diffFilter!=='all')filterParts.push(diffShortNames[Number(diffFilter)]||diffFilter);
+   if(tagFilter==='__pinned__')filterParts.push('置顶');
+   else if(tagFilter==='__choke__')filterParts.push('差寸');
+   else if(tagFilter!=='all')filterParts.push('#'+tagFilter);
+   exportTodoPosterPng260(filtered,{
+    ...lastMetaSnapshot,
+    scopeLabel:libraryRegion==='cn'?'国服曲库':libraryRegion==='intl'?'国际服曲库':'日服曲库',
+    sortLabel:sortLabels[sortMode]||'默认',
+    filterSummary:filterParts.join(' · ')
+   });
+  };
+  if($('#todoCopyText260'))$('#todoCopyText260').onclick=async()=>{
+   if(!filtered.length){toast('当前列表为空');return;}
+   const lines=[
+    `【DeepChuni 待打清单】待打 ${pendingCount} · 已成 ${doneCount} · 预计 B50 ${aggB50Str} / 净OP ${aggOpStr}`,
+    ...filtered.map((e,idx)=>{
+     const mark=e.t.status==='done'?'[✓]':(e.meta.pinned?'[★]':'[ ]');
+     const title=e.r?.title||('曲目 #'+e.t.songId);
+     const dStr=`${diffShortNames[e.dIdx]||DIFF[e.dIdx]}${e.r?.constant!=null?' '+e.r.constant.toFixed(1):''}`;
+     const cur=e.curScore!=null?e.curScore.toLocaleString():'未游玩';
+     const noteTxt=e.t.note?` | ${e.t.note}`:'';
+     return `${idx+1}. ${mark} ${title} [${dStr}] ${cur} -> ${formatTodoTarget105(e.t).replace(/^目标\s*/,'')}${e.b50Gain?` (B50 ${e.b50Gain})`:''}${noteTxt}`;
+    })
+   ];
+   try{
+    await navigator.clipboard.writeText(lines.join('\n'));
+    toast(`已复制 ${filtered.length} 条待打清单文本`);
+   }catch{
+    toast('浏览器阻止了剪贴板访问，请使用导出 JSON');
+   }
+  };
+  if($('#todoExportJson260'))$('#todoExportJson260').onclick=()=>{
+   const payload={
+    schema:'deepchuni.todo.v1',
+    exportedAt:new Date().toISOString(),
+    count:todos105.length,
+    todos:todos105.map(t=>({songId:t.songId,difficulty:t.difficulty,targetType:t.targetType,targetValue:t.targetValue,note:t.note||'',status:t.status}))
+   };
+   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=`DeepChuni_Todos_${new Date().toISOString().slice(0,10)}.json`;
+   document.body.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),4000);
+   toast(`已导出 ${todos105.length} 条待打清单 JSON`);
+  };
+  if($('#todoImportJson260'))$('#todoImportJson260').onclick=()=>{jsonFileInp?.click();};
+  if($('#todoClearDone260'))$('#todoClearDone260').onclick=()=>{
+   if(!doneCount)return;
+   bulkTodoAction260({action:'clearDone'});
+   toast(`已清理 ${doneCount} 条已完成待打项`);
+   renderCardsOnly();
+  };
+
+  // Tabs & Filters bindings
+  tabsHost.querySelectorAll('[data-todo-tab]').forEach(b=>b.onclick=()=>{filterStatus=b.dataset.todoTab;editingTargetId=null;editingNoteId=null;renderCardsOnly();});
+  const listFilterInp=$('#todoListFilterInput260');
+  if(listFilterInp){
+   let filterTimer=null;
+   listFilterInp.oninput=()=>{
+    listSearch=listFilterInp.value;
+    clearTimeout(filterTimer);
+    filterTimer=setTimeout(()=>{
+     const pos=listFilterInp.selectionStart;
+     renderCardsOnly();
+     const nextInp=$('#todoListFilterInput260');
+     if(nextInp){nextInp.focus();if(pos!=null)try{nextInp.setSelectionRange(pos,pos);}catch{}}
+    },90);
+   };
+  }
+  const diffFilterSel=$('#todoDiffFilter260');
+  if(diffFilterSel)diffFilterSel.onchange=()=>{diffFilter=diffFilterSel.value;renderCardsOnly();};
+  const sortSel=$('#todoSortSelect260');
+  if(sortSel)sortSel.onchange=()=>{
+   sortMode=sortSel.value;
+   try{localStorage.setItem(TODO_SORT_KEY260,JSON.stringify(sortMode));}catch{}
+   renderCardsOnly();
+  };
+  const batchBtn=$('#todoBatchToggle260');
+  if(batchBtn)batchBtn.onclick=()=>{batchMode=!batchMode;if(!batchMode)selectedIds.clear();renderCardsOnly();};
+  filterHost.querySelectorAll('[data-todo-tag-filter]').forEach(b=>b.onclick=()=>{tagFilter=b.dataset.todoTagFilter;renderCardsOnly();});
+
+  // Batch bar bindings
+  if(batchMode){
+   const allBtn=$('#todoBatchAll260');
+   if(allBtn)allBtn.onclick=()=>{
+    if(selectedIds.size===filtered.length&&filtered.length)selectedIds.clear();
+    else for(const e of filtered)selectedIds.add(String(e.t.id));
+    renderCardsOnly();
+   };
+   const bTarget=$('#todoBatchTargetSel260');
+   if(bTarget)bTarget.onchange=()=>{
+    if(!bTarget.value||!selectedIds.size)return;
+    const spec=parseTodoTargetKey164(bTarget.value);
+    bulkTodoAction260({action:'target',ids:[...selectedIds],targetType:spec.targetType,targetValue:spec.targetValue});
+    toast(`已批量更新 ${selectedIds.size} 首待打目标`);
+    renderCardsOnly();
+   };
+   const bTagInp=$('#todoBatchTagInp260');
+   if(bTagInp)bTagInp.oninput=()=>{batchTagDraft=bTagInp.value;};
+   const bTagApply=$('#todoBatchTagApply260');
+   if(bTagApply)bTagApply.onclick=()=>{
+    const cleanTag=String(batchTagDraft||'').replace(/^#+/,'').replace(/\s+/g,'').slice(0,14);
+    if(!cleanTag){toast('请先输入标签名称（如 推分 / 出勤）');bTagInp?.focus();return;}
+    const updates=[];
+    for(const e of filtered){
+     if(!selectedIds.has(String(e.t.id)))continue;
+     const nextTags=e.meta.tags.includes(cleanTag)?e.meta.tags:[...e.meta.tags,cleanTag];
+     updates.push({id:String(e.t.id),note:serializeTodoMeta260({pinned:e.meta.pinned,tags:nextTags,text:e.meta.text})});
+    }
+    if(updates.length){
+     bulkTodoAction260({action:'note',updates});
+     batchTagDraft='';
+     toast(`已为 ${updates.length} 首曲目添加 #${cleanTag}`);
+     renderCardsOnly();
+    }
+   };
+   const bDone=$('#todoBatchDone260');
+   if(bDone)bDone.onclick=()=>{
+    const ids=[...selectedIds];if(!ids.length)return;
+    const scores={};
+    for(const e of filtered){if(selectedIds.has(String(e.t.id))&&Number.isInteger(e.curScore))scores[String(e.t.id)]=e.curScore;}
+    bulkTodoAction260({action:'status',status:'done',ids,resolvedScores:scores});
+    selectedIds.clear();
+    toast(`已批量标记 ${ids.length} 首为已完成`);
+    renderCardsOnly();
+   };
+   const bDel=$('#todoBatchDel260');
+   if(bDel)bDel.onclick=()=>{
+    const ids=[...selectedIds];if(!ids.length)return;
+    const idSet=new Set([...ids,...ids.map(resolveTodoServerId171)]);
+    const removed=todos105.filter(x=>idSet.has(String(x.id))).map(x=>({...x}));
+    bulkTodoAction260({action:'delete',ids});
+    selectedIds.clear();
+    showUndo(removed,`已批量移除 ${ids.length} 首待打项`);
+    renderCardsOnly();
+   };
+  }
+
+  // Card-level interactions
+  listHost.querySelectorAll('[data-todo-sel-id]').forEach(chk=>{
+   chk.onchange=()=>{
+    const id=chk.dataset.todoSelId;
+    if(chk.checked)selectedIds.add(id);else selectedIds.delete(id);
+    renderCardsOnly();
+   };
+  });
+  listHost.querySelectorAll('[data-todo-tag-click]').forEach(btn=>{
+   btn.onclick=()=>{tagFilter=tagFilter===btn.dataset.todoTagClick?'all':btn.dataset.todoTagClick;renderCardsOnly();};
+  });
+  listHost.querySelectorAll('[data-todo-pin]').forEach(btn=>{
+   btn.onclick=()=>{
+    const id=btn.dataset.todoPin;
+    const item=todos105.find(x=>String(x.id)===String(id));
+    if(!item)return;
+    const m=parseTodoMeta260(item.note);
+    const nextNote=serializeTodoMeta260({pinned:!m.pinned,tags:m.tags,text:m.text});
+    updateTodoNote260(id,nextNote);
+    toast(!m.pinned?'已置顶该待打曲目':'已取消置顶');
+    renderCardsOnly();
+   };
+  });
+  listHost.querySelectorAll('[data-todo-edit-note]').forEach(btn=>{
+   btn.onclick=()=>{
+    const id=btn.dataset.todoEditNote;
+    if(String(editingNoteId)===String(id)){editingNoteId=null;renderCardsOnly();return;}
+    const item=todos105.find(x=>String(x.id)===String(id));
+    if(!item)return;
+    const m=parseTodoMeta260(item.note);
+    editingNoteId=id;
+    editingNoteDraft=serializeTodoMeta260({pinned:false,tags:m.tags,text:m.text});
+    renderCardsOnly();
+    const inp=listHost.querySelector(`[data-todo-note-inp="${CSS.escape(id)}"]`);
+    if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
+   };
+  });
+  listHost.querySelectorAll('[data-todo-note-inp]').forEach(inp=>{
+   const id=inp.dataset.todoNoteInp;
+   inp.oninput=()=>{editingNoteDraft=inp.value;};
+   inp.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();listHost.querySelector(`[data-todo-note-save="${CSS.escape(id)}"]`)?.click();}
+    else if(e.key==='Escape'){e.stopPropagation();editingNoteId=null;renderCardsOnly();}
+   };
+  });
+  listHost.querySelectorAll('[data-edit-quick-tag]').forEach(btn=>{
+   btn.onclick=()=>{
+    const tg='#'+btn.dataset.editQuickTag;
+    if(!editingNoteDraft.includes(tg))editingNoteDraft=(editingNoteDraft.trim()?editingNoteDraft.trim()+' ':'')+tg;
+    const inp=listHost.querySelector(`[data-todo-note-inp="${CSS.escape(String(editingNoteId))}"]`);
+    if(inp){inp.value=editingNoteDraft;inp.focus();}
+   };
+  });
+  listHost.querySelectorAll('[data-todo-note-save]').forEach(btn=>{
+   btn.onclick=()=>{
+    const id=btn.dataset.todoNoteSave;
+    const item=todos105.find(x=>String(x.id)===String(id));
+    if(!item)return;
+    const oldMeta=parseTodoMeta260(item.note);
+    const parsed=parseTodoMeta260(editingNoteDraft);
+    const nextNote=serializeTodoMeta260({pinned:oldMeta.pinned||parsed.pinned,tags:parsed.tags,text:parsed.text});
+    updateTodoNote260(id,nextNote);
+    editingNoteId=null;
+    toast('已保存备注与标签');
+    renderCardsOnly();
+   };
+  });
+  listHost.querySelectorAll('[data-todo-note-cancel]').forEach(btn=>{
+   btn.onclick=()=>{editingNoteId=null;renderCardsOnly();};
+  });
   listHost.querySelectorAll('[data-todo-target-sel]').forEach(sel=>{
    sel.onchange=()=>{
     const id=sel.dataset.todoTargetSel;
@@ -1267,22 +2508,85 @@ async function openTodoQueue105(opts={}){
     else if(e.key==='Escape'){e.stopPropagation();editingTargetId=null;renderCardsOnly();}
    };
   });
-  listHost.querySelectorAll('[data-todo-toggle]').forEach(b=>b.onclick=()=>{updateTodoStatus105(b.dataset.todoToggle,b.dataset.next);renderCardsOnly();});
-  listHost.querySelectorAll('[data-todo-del]').forEach(b=>b.onclick=()=>{deleteTodoItem105(b.dataset.todoDel);renderCardsOnly();});
+  listHost.querySelectorAll('[data-todo-toggle]').forEach(b=>b.onclick=()=>{
+   const id=b.dataset.todoToggle,nextSt=b.dataset.next;
+   const ent=allEnriched.find(x=>String(x.t.id)===String(id));
+   updateTodoStatus105(id,nextSt,nextSt==='done'?(ent?.curScore??null):null);
+   renderCardsOnly();
+  });
+  listHost.querySelectorAll('[data-todo-del]').forEach(b=>b.onclick=()=>{
+   const id=String(b.dataset.todoDel);
+   const removed=todos105.find(x=>String(x.id)===id||String(x.id)===resolveTodoServerId171(id));
+   deleteTodoItem105(id);
+   selectedIds.delete(id);
+   if(removed)showUndo([{...removed}],`已移除「${chartTitle105(removed.songId,removed.difficulty)}」`);
+   renderCardsOnly();
+  });
+  listHost.querySelectorAll('[data-todo-upgrade]').forEach(b=>b.onclick=()=>{
+   const id=String(b.dataset.todoUpgrade);
+   const ent=allEnriched.find(x=>String(x.t.id)===id);
+   if(!ent?.nextUp)return;
+   const base=Math.max(ent.resolvedScore??0,ent.curScore??0)||null;
+   upgradeTodo260(id,ent.nextUp,base);
+   toast(`已升级目标为 ${ent.nextUp.label}，移回待打`);
+   renderCardsOnly();
+  });
+  listHost.querySelectorAll('[data-todo-chart]').forEach(b=>b.onclick=()=>{
+   const [sid,di]=b.dataset.todoChart.split(':').map(Number),r=fastLookup(sid,di);
+   if(r&&window.DeepChuniArcade151?.openChartViewerForRow){
+    const retState=makeReturnPayload();
+    d.close();
+    window.DeepChuniArcade151.openChartViewerForRow(r,{label:'待打清单',reopen:()=>openTodoQueue105(retState)});
+   }else{
+    toast('当前谱面查看器尚未就绪');
+   }
+  });
   listHost.querySelectorAll('[data-todo-detail]').forEach(b=>b.onclick=()=>{
    const [sid,di]=b.dataset.todoDetail.split(':').map(Number),r=fastLookup(sid,di);
    if(r){
-    const keepFilter=filterStatus;
-    const keepScroll=body.scrollTop;
+    const retState=makeReturnPayload();
     window.__detailReturnTo164={
      label:'待打清单',
-     reopen:()=>openTodoQueue105({filterStatus:keepFilter,scrollTop:keepScroll})
+     reopen:()=>openTodoQueue105(retState)
     };
     d.close();
     detail(r);
    }
   });
+
+  if(smartDrawerOpen)renderSmartDrawer();
+  if(creditDrawerOpen)renderCreditDrawer(allEnriched);
  };
+
+ // JSON import handler
+ if(jsonFileInp){
+  jsonFileInp.onchange=async()=>{
+   const file=jsonFileInp.files?.[0];
+   jsonFileInp.value='';
+   if(!file)return;
+   try{
+    const text=await file.text();
+    const parsed=JSON.parse(text);
+    const rawArr=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.todos)?parsed.todos:[]);
+    if(!rawArr.length){toast('JSON 文件中没有有效的待打曲目');return;}
+    const entries=[];
+    for(const it of rawArr){
+     const sid=Number(it?.songId??it?.song_id),di=Number(it?.difficulty??it?.level_index??3);
+     if(!Number.isSafeInteger(sid)||sid<1||!Number.isInteger(di)||di<0||di>4)continue;
+     const r=fastLookup(sid,di)||{id:sid,level_index:di,score:null,full_combo:null};
+     const tt=['score','fc','aj','ajc'].includes(it?.targetType)?it.targetType:'score';
+     const tv=Number.isInteger(Number(it?.targetValue))?Math.max(0,Math.min(1010000,Number(it.targetValue))):1007500;
+     entries.push({row:r,target:{targetType:tt,targetValue:tv},note:String(it?.note||'').trim().slice(0,120)});
+     if(entries.length>=60)break;
+    }
+    if(!entries.length){toast('未解析到合法谱面条目');return;}
+    addTodoBatch171(entries);
+    renderCardsOnly();
+   }catch{
+    toast('导入失败：JSON 格式无效');
+   }
+  };
+ }
 
  const renderSearchResults=(openDropdown=true)=>{
   if(!resultsBox)return;
@@ -1330,6 +2634,7 @@ async function openTodoQueue105(opts={}){
     pickedSongId=sid;
     const mas=s.charts.find(c=>c.level_index===3)||s.charts[s.charts.length-1];
     pickedDiff=mas?mas.level_index:3;
+    pickerExpanded=true;
     pickerQuery='';
     if(searchInp)searchInp.value='';
     resultsBox.hidden=true;
@@ -1363,12 +2668,12 @@ async function openTodoQueue105(opts={}){
  }
  // Non-blocking background hydration/sync (0ms dialog open! Epoch-guarded so it never overwrites optimistic edits)
  if(siteUser){
-  const prevSig=JSON.stringify(todos105.map(t=>`${t.id}:${t.status}:${t.targetType}:${t.targetValue}:${t.updatedAt||0}`));
+  const prevSig=JSON.stringify(todos105.map(t=>`${t.id}:${t.status}:${t.targetType}:${t.targetValue}:${t.note||''}:${t.updatedAt||0}`));
   const startEpoch=todoMutationEpoch171;
   loadTodos105(true).then(()=>{
    coldLoading=false;
    if(!d.open||startEpoch!==todoMutationEpoch171)return;
-   const nextSig=JSON.stringify(todos105.map(t=>`${t.id}:${t.status}:${t.targetType}:${t.targetValue}:${t.updatedAt||0}`));
+   const nextSig=JSON.stringify(todos105.map(t=>`${t.id}:${t.status}:${t.targetType}:${t.targetValue}:${t.note||''}:${t.updatedAt||0}`));
    if(!hadCachedTodos||nextSig!==prevSig)renderCardsOnly();
   }).catch(()=>{coldLoading=false;if(d.open&&!hadCachedTodos)renderCardsOnly();});
  }
