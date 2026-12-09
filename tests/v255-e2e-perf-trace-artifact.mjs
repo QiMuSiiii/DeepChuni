@@ -165,7 +165,28 @@ try {
   assert.ok(typeof j1.meta.timings.chrome?.encodeMs === 'number');
   assert.equal(j1.meta.timings.chrome?.encodeAttempts, 1);
 
-  // 1b. GET /v1/artifacts/:id with loopback X-Artifact-Token succeeds and matches SHA-256
+  // 1b. Reject X-Artifact-Token when proxy/tunnel headers are present (CF-Ray / X-Forwarded-For / CF-Connecting-IP / CF-Visitor / X-Real-IP / Via)
+  for (const [hdrName, hdrVal] of [
+    ['CF-Ray', 'abc-HKG'],
+    ['CF-Connecting-IP', '1.2.3.4'],
+    ['CF-Visitor', '{"scheme":"https"}'],
+    ['X-Forwarded-For', '1.2.3.4'],
+    ['X-Real-IP', '1.2.3.4'],
+    ['Via', '1.1 cloudflare']
+  ]) {
+    const blocked = await fetch(`${svc.url}/v1/artifacts/${j1.artifact.id}`, {
+      headers: { 'X-Artifact-Token': j1.artifact.token, [hdrName]: hdrVal }
+    });
+    assert.equal(blocked.status, 403, `artifact token with ${hdrName} must be rejected 403`);
+  }
+
+  // 1c. Reject wrong token with 401
+  const wrongTok = await fetch(`${svc.url}/v1/artifacts/${j1.artifact.id}`, {
+    headers: { 'X-Artifact-Token': '0'.repeat(64) }
+  });
+  assert.equal(wrongTok.status, 401);
+
+  // 1d. GET /v1/artifacts/:id with loopback X-Artifact-Token succeeds ONCE and matches SHA-256
   const artRes = await fetch(`${svc.url}/v1/artifacts/${j1.artifact.id}`, {
     headers: { 'X-Artifact-Token': j1.artifact.token, 'X-DeepChuni-Trace-Id': traceId }
   });
@@ -176,19 +197,11 @@ try {
   assert.equal(artBytes[1], 0xd8);
   assert.equal(crypto.createHash('sha256').update(artBytes).digest('hex'), j1.artifact.sha256);
 
-  // 1c. Reject X-Artifact-Token when proxy/tunnel headers are present (CF-Ray / X-Forwarded-For / CF-Connecting-IP)
-  for (const [hdrName, hdrVal] of [['CF-Ray', 'abc-HKG'], ['CF-Connecting-IP', '1.2.3.4'], ['X-Forwarded-For', '1.2.3.4']]) {
-    const blocked = await fetch(`${svc.url}/v1/artifacts/${j1.artifact.id}`, {
-      headers: { 'X-Artifact-Token': j1.artifact.token, [hdrName]: hdrVal }
-    });
-    assert.equal(blocked.status, 403, `artifact token with ${hdrName} must be rejected 403`);
-  }
-
-  // 1d. Reject wrong token with 401
-  const wrongTok = await fetch(`${svc.url}/v1/artifacts/${j1.artifact.id}`, {
-    headers: { 'X-Artifact-Token': '0'.repeat(64) }
+  // 1d2. Single-use loopback token replay must be rejected 401!
+  const replayTok = await fetch(`${svc.url}/v1/artifacts/${j1.artifact.id}`, {
+    headers: { 'X-Artifact-Token': j1.artifact.token }
   });
-  assert.equal(wrongTok.status, 401);
+  assert.equal(replayTok.status, 401, 'replayed single-use X-Artifact-Token must be rejected 401');
 
   // 1e. Worker HMAC auth on GET /v1/artifacts/:id succeeds even with proxy headers (backfill through CF Tunnel)
   const artPath = `/v1/artifacts/${j1.artifact.id}`;
@@ -199,6 +212,11 @@ try {
   assert.equal(backfillRes.status, 200);
   const backfillBytes = Buffer.from(await backfillRes.arrayBuffer());
   assert.equal(backfillBytes.byteLength, j1.artifact.bytes);
+
+  // 1e2. After BOTH loopback + backfill consumed, RAM artifact is immediately wiped (404)!
+  const hmacHdrs2 = signRenderRequest({ secret, method: 'GET', path: artPath, body: '' });
+  const wipedRes = await fetch(`${svc.url}${artPath}`, { headers: hmacHdrs2 });
+  assert.equal(wipedRes.status, 404, 'artifact must be wiped from RAM once both loopback and R2 backfill complete');
 
   // 1f. Second render skips redundant __dcRenderSyncAssets (assetSyncMs === 0)
   const plain2 = Buffer.from(JSON.stringify({ spec: { kind: 'help', group: true, theme: 'xvx', region: 'cn', version: 24527 } }));

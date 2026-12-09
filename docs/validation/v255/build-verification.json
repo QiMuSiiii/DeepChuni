@@ -60,10 +60,10 @@
       "penguin-wardrobe244": "ce40bebf88bb5faf"
     },
     "interfaceRevision": "48f5c8470b670620",
-    "renderRevision": "f52ec0cfd9e3ddc0",
+    "renderRevision": "3e11e31c33d4bc6d",
     "renderBundleRevision": "5e9ce0eccbf056fe",
     "renderStaticRevision": "4da2db12e15ef921",
-    "renderServiceRevision": "fc4035dec81aaafa",
+    "renderServiceRevision": "7265cd8958bf7c93",
     "renderProtocolVersion": 1,
     "renderSupportedProtocols": [
       1
@@ -84,11 +84,11 @@
       "game-chartle"
     ]
   },
-  "bytes": 58314462,
+  "bytes": 58314702,
   "runtimes": {
-    "worker/index.js": "62b7006f919ad004dc59d141e963641064b2a1c254c3d3e694d4e4da238a1ef3",
-    "dist/server/index.js": "62b7006f919ad004dc59d141e963641064b2a1c254c3d3e694d4e4da238a1ef3",
-    "deploy/standalone/app.mjs": "62b7006f919ad004dc59d141e963641064b2a1c254c3d3e694d4e4da238a1ef3"
+    "worker/index.js": "f237bcf8bbe81cf10ad5ba73592414944f9deb804b26a145ffa8dfd390d97370",
+    "dist/server/index.js": "f237bcf8bbe81cf10ad5ba73592414944f9deb804b26a145ffa8dfd390d97370",
+    "deploy/standalone/app.mjs": "f237bcf8bbe81cf10ad5ba73592414944f9deb804b26a145ffa8dfd390d97370"
   },
   "apiBuildMatches": true,
   "scriptRevisionMatches": true,

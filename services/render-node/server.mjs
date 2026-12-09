@@ -49,10 +49,34 @@ function hasProxyForwardHeaders(headers) {
     headers['cf-connecting-ip'] ||
     headers['cf-ray'] ||
     headers['cf-worker'] ||
+    headers['cf-visitor'] ||
     headers['x-forwarded-for'] ||
     headers['x-forwarded-host'] ||
-    headers['forwarded']
+    headers['x-real-ip'] ||
+    headers['forwarded'] ||
+    headers['via']
   );
+}
+
+async function sendPacedBuffer(res, bytes, bytesPerSec) {
+  if (!bytesPerSec || bytes.byteLength <= 262_144) {
+    res.end(bytes);
+    return;
+  }
+  const chunkSize = 65_536;
+  const paceMs = Math.max(10, Math.round((chunkSize / bytesPerSec) * 1000));
+  for (let off = 0; off < bytes.byteLength; off += chunkSize) {
+    if (res.writableEnded || res.destroyed) return;
+    const end = Math.min(bytes.byteLength, off + chunkSize);
+    const ok = res.write(bytes.subarray(off, end));
+    if (!ok) {
+      await new Promise(resolve => res.once('drain', resolve));
+    }
+    if (end < bytes.byteLength) {
+      await new Promise(resolve => setTimeout(resolve, paceMs));
+    }
+  }
+  if (!res.writableEnded && !res.destroyed) res.end();
 }
 
 // Memory-only short-lived rendered artifact store (zero disk persistence, wiped on drain/shutdown).
@@ -98,12 +122,22 @@ class MemoryArtifactStore {
       kind,
       privacy,
       traceId,
+      loopbackConsumed: false,
+      backfilled: false,
       createdAt: now,
       expiresAt: now + ttlMs
     };
     this.items.set(id, entry);
     this.totalBytes += bytes.byteLength;
     return { id, token, sha256, bytes: bytes.byteLength, contentType, expiresAt: entry.expiresAt };
+  }
+
+  delete(id) {
+    const entry = this.items.get(id);
+    if (!entry) return false;
+    this.items.delete(id);
+    this.totalBytes = Math.max(0, this.totalBytes - entry.bytes.byteLength);
+    return true;
   }
 
   get(id) {
@@ -344,11 +378,14 @@ export async function createRenderService(opts = {}) {
             sendJson(res, 403, { ok: false, code: 'LOOPBACK_REQUIRED', error: 'Artifact token is restricted to direct loopback access' });
             return;
           }
-          if (entry && timingSafeHexEqual(tokenHdr, entry.token)) {
+          if (entry && !entry.loopbackConsumed && entry.token && timingSafeHexEqual(tokenHdr, entry.token)) {
             authorized = true;
             authMode = 'loopback_token';
+            // Single-use loopback token: burn token immediately to prevent replay
+            entry.loopbackConsumed = true;
+            entry.token = '';
           } else {
-            sendJson(res, entry ? 401 : 404, { ok: false, code: entry ? 'INVALID_ARTIFACT_TOKEN' : 'ARTIFACT_NOT_FOUND', error: entry ? 'Artifact token invalid' : 'Artifact not found or expired' });
+            sendJson(res, entry ? 401 : 404, { ok: false, code: entry ? 'INVALID_ARTIFACT_TOKEN' : 'ARTIFACT_NOT_FOUND', error: entry ? 'Artifact token invalid or already used' : 'Artifact not found or expired' });
             return;
           }
         } else {
@@ -364,20 +401,38 @@ export async function createRenderService(opts = {}) {
           sendJson(res, 404, { ok: false, code: 'ARTIFACT_NOT_FOUND', error: 'Artifact not found or expired' });
           return;
         }
+        const bytes = entry.bytes;
+        const ctype = entry.contentType;
+        const sha = entry.sha256;
+        const entryKind = entry.kind;
+        const entryTrace = entry.traceId || traceId;
+        const ageMs = Date.now() - entry.createdAt;
+        if (authMode === 'worker_hmac') {
+          entry.backfilled = true;
+        }
+        // Wipe RAM buffer immediately once both loopback delivery and R2 backfill have read it
+        if (entry.loopbackConsumed && entry.backfilled) {
+          artifacts.delete(artifactId);
+        }
         res.writeHead(200, {
-          'Content-Type': entry.contentType,
-          'Content-Length': String(entry.bytes.byteLength),
+          'Content-Type': ctype,
+          'Content-Length': String(bytes.byteLength),
           'Cache-Control': 'no-store',
-          'X-Artifact-Sha256': entry.sha256,
-          'X-DeepChuni-Trace-Id': entry.traceId || traceId
+          'X-Artifact-Sha256': sha,
+          'X-DeepChuni-Trace-Id': entryTrace
         });
-        res.end(entry.bytes);
+        if (authMode === 'worker_hmac') {
+          const paceKbps = Number(process.env.ARTIFACT_BACKFILL_KBPS || 640);
+          await sendPacedBuffer(res, bytes, paceKbps > 0 ? paceKbps * 1024 : 0);
+        } else {
+          res.end(bytes);
+        }
         logger('info', 'artifact_served', {
-          traceId: entry.traceId || traceId,
-          kind: entry.kind,
+          traceId: entryTrace,
+          kind: entryKind,
           authMode,
-          bytes: entry.bytes.byteLength,
-          ageMs: Date.now() - entry.createdAt
+          bytes: bytes.byteLength,
+          ageMs
         });
         return;
       }

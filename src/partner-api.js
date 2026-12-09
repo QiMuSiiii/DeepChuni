@@ -329,13 +329,16 @@ async function qq220ImageUrl(env,image,ctx=null,opts={}){
   }
   if(env.SOCIAL_IMAGES&&typeof fetchRemoteRenderArtifact==='function'&&ctx&&typeof ctx.waitUntil==='function'){
    const artId=image.artifact.id;
+   const artBytes=Number(image.artifact.bytes)||0;
    const ctype=image.contentType||'image/jpeg';
    const traceId=opts?.traceId||'';
-   const delayMs=Math.max(0,Number(opts?.backfillDelayMs??2200));
+   // Size-aware stagger so NapCat finishes QQ uplink before background R2 backfill starts on 12 Mbps link
+   const defaultDelay=artBytes>1_800_000?4200:artBytes>500_000?2800:1200;
+   const delayMs=Math.max(0,Number(opts?.backfillDelayMs??defaultDelay));
    ctx.waitUntil((async()=>{
     try{
      if(delayMs>0)await new Promise(r=>setTimeout(r,delayMs));
-     const fetched=await fetchRemoteRenderArtifact(env,artId,{traceId,timeoutMs:20000});
+     const fetched=await fetchRemoteRenderArtifact(env,artId,{traceId,timeoutMs:24000});
      if(fetched?.bytes?.byteLength){
       await env.SOCIAL_IMAGES.put(r2Key,fetched.bytes,{
        httpMetadata:{contentType:fetched.contentType||ctype},
