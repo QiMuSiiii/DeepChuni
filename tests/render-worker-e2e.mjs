@@ -53,40 +53,20 @@ const svc = await createRenderService({
 preview.env.RENDER_SERVICE_URL = svc.url;
 
 try {
-  // 1. Pre-cutover check (RENDER_TRAFFIC_ENABLED='0'):
-  //    Explicit ?engine=hk diag probe & render MUST work BEFORE live user traffic switches,
-  //    while regular user traffic does NOT prematurely cut over!
+  // 1. Phase 4: HK Chromium is the sole unconditional render engine (Browser Rendering retired)
   assert.equal(preview.env.BROWSER, undefined, 'env.BROWSER must not exist');
-  const preCutoverDiag = await (await fetch(`${preview.url}/api/qq-bot/diag?engine=hk`, {
-    headers: { 'X-Diag-Token': DIAG_TOKEN }
-  })).json();
-  assert.equal(preCutoverDiag.ok, true);
-  assert.equal(preCutoverDiag.engine, 'hk-chromium');
-  assert.equal(preCutoverDiag.trafficEnabled, false);
-  assert.equal(preCutoverDiag.browserAlive, true);
-
-  const preCutoverRender = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3&engine=hk`, {
-    headers: { 'X-Diag-Token': DIAG_TOKEN }
-  })).json();
-  assert.equal(preCutoverRender.ok, true, `Pre-cutover HK diag render failed: ${JSON.stringify(preCutoverRender)}`);
-  assert.ok(preCutoverRender.bytes > 10_000 && preCutoverRender.width > 1000);
-
-  // Regular traffic before RENDER_TRAFFIC_ENABLED='1' must NOT prematurely hit HK Chromium
-  const preUserRes = await (await fetch(`${preview.url}/api/partner/v1/event`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${PARTNER_TOKEN}` },
-    body: JSON.stringify({ botId: 'napcat_e2e', messageType: 'group', groupId: '999001', userId: '10001', atMe: true, messageId: 'm-pre-cutover', message: 'help 主题:air' })
-  })).json();
-  assert.match((preUserRes.reply || []).find(x => x.type === 'text')?.text || '', /长图生成失败/, 'Regular traffic must not cut over until RENDER_TRAFFIC_ENABLED=1');
-
-  // Now flip official production cutover switch!
-  preview.env.RENDER_TRAFFIC_ENABLED = '1';
-  const diagProbe = await (await fetch(`${preview.url}/api/qq-bot/diag`, {
+  const diagProbe = await (await fetch(`${preview.url}/api/qq-bot/diag?engine=hk`, {
     headers: { 'X-Diag-Token': DIAG_TOKEN }
   })).json();
   assert.equal(diagProbe.ok, true);
   assert.equal(diagProbe.engine, 'hk-chromium');
-  assert.equal(diagProbe.trafficEnabled, true);
+  assert.equal(diagProbe.browserAlive, true);
+
+  const diagRender = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3&engine=hk`, {
+    headers: { 'X-Diag-Token': DIAG_TOKEN }
+  })).json();
+  assert.equal(diagRender.ok, true, `HK diag render failed: ${JSON.stringify(diagRender)}`);
+  assert.ok(diagRender.bytes > 10_000 && diagRender.width > 1000);
 
   // 2. Partner NapCat/NoneBot gateway end-to-end (help + bound b50)
   const jpCat = await (await fetch(`${preview.url}/api/catalog/query?region=jp&constantVersion=25000`)).json();
@@ -249,6 +229,17 @@ try {
   const downReply = await sendPartner('b50 xvx', 'm-b50-down');
   const downText = (downReply.reply || []).find(x => x.type === 'text')?.text || '';
   assert.match(downText, /长图生成失败/);
+
+  // 6. Phase 4 guard: ZERO Cloudflare Browser Rendering / @cloudflare/puppeteer production references
+  const [workerCode, wranglerTpl, pkgRaw] = await Promise.all([
+    fsp.readFile('worker/index.js', 'utf8'),
+    fsp.readFile('deploy/cloudflare/wrangler.jsonc', 'utf8'),
+    fsp.readFile('package.json', 'utf8')
+  ]);
+  assert.ok(!workerCode.includes('@cloudflare/puppeteer'), 'worker/index.js must not import @cloudflare/puppeteer');
+  assert.ok(!workerCode.includes('env.BROWSER') && !workerCode.includes('env?.BROWSER'), 'worker/index.js must not reference env.BROWSER');
+  assert.ok(!wranglerTpl.includes('"BROWSER"'), 'wrangler.jsonc must not declare BROWSER binding');
+  assert.ok(!pkgRaw.includes('@cloudflare/puppeteer'), 'package.json must not depend on @cloudflare/puppeteer');
 
   console.log('PASS render-worker-e2e:', JSON.stringify({
     diagEngine: diagProbe.engine,
