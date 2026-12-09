@@ -99,9 +99,24 @@ if (cmd === 'check-needed') {
     console.log('[coord] RENDER_SERVICE_URL or RENDER_MANIFEST_SIGNING_KEY not configured yet; skipping HK renderer rollout.');
     setOutput('need_renderer', 'false');
     setOutput('renderer_configured', 'false');
+    setOutput('bootstrap_worker_first', 'false');
     process.exit(0);
   }
   setOutput('renderer_configured', 'true');
+
+  // Guard against first-deploy circular dependency: live Worker must already expose /api/internal/render-releases/*
+  let liveBuild = null;
+  try {
+    const bRes = await fetch(`${ORIGIN}/api/build?_cb=${Date.now()}`, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+    if (bRes.ok) liveBuild = await bRes.json();
+  } catch {}
+  if (!liveBuild || !Number.isInteger(liveBuild.renderProtocolVersion)) {
+    console.log('[coord] Live Worker does not yet expose /api/internal/render-releases/* (bootstrap deploy). Deploying Worker first without premature traffic cutover; trigger workflow_dispatch (force_renderer_build=true) right after to roll out the first HK container.');
+    setOutput('need_renderer', 'false');
+    setOutput('bootstrap_worker_first', 'true');
+    process.exit(0);
+  }
+  setOutput('bootstrap_worker_first', 'false');
 
   const stable = await fetchReleaseSlot('stable').catch(() => null);
   if (stable) {
@@ -113,9 +128,9 @@ if (cmd === 'check-needed') {
   const liveProto = Number(liveRes?.data?.protocolVersion || stable?.protocolVersion || 0);
   setOutput('live_render_rev', liveRev);
 
-  const needed = force || !liveRev || liveRev !== targetRev || liveProto !== targetProto;
+  const needed = force || !liveRev || liveRev !== targetRev || liveProto !== targetProto || !stable;
   setOutput('need_renderer', needed ? 'true' : 'false');
-  console.log(`[coord] renderRevision compare: target=${targetRev} live=${liveRev || 'none'} force=${force} => need_renderer=${needed}`);
+  console.log(`[coord] renderRevision compare: target=${targetRev} live=${liveRev || 'none'} stable=${stable?.renderRevision || 'none'} force=${force} => need_renderer=${needed}`);
 } else if (cmd === 'publish-desired') {
   const digest = String(process.env.IMAGE_DIGEST || '').trim();
   const gitSha = String(process.env.GITHUB_SHA || '').trim();

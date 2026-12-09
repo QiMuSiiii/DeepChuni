@@ -143,7 +143,7 @@ try {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer perf_tok_1' },
       body: JSON.stringify({ botId: 'perfbot', messageType: 'private', userId: '200', messageId: 'perf-b50-1', message: 'b50' })
-    }), { ...env, RENDER_SERVICE_URL: 'http://mock-hk.local', RENDER_SHARED_SECRET: 'mock-secret-0123456789' }, ctx);
+    }), { ...env, RENDER_SERVICE_URL: 'http://mock-hk.local', RENDER_TRAFFIC_ENABLED: '1', RENDER_SHARED_SECRET: 'mock-secret-0123456789' }, ctx);
     assert.equal(b50Res.status, 200);
     const b50Json = await b50Res.json();
     const imgUrl = b50Json.reply?.find(x => x.type === 'image')?.url || '';

@@ -181,7 +181,8 @@ def verify_candidate(entry: dict) -> dict:
     ready_json = None
     while time.time() < deadline:
         try:
-            status, _, raw = http_request(f"{base}/readyz", timeout=3)
+            headers = sign_internal_req("GET", "/readyz", b"") if CFG["shared_secret"] else {}
+            status, _, raw = http_request(f"{base}/readyz", headers=headers, timeout=3)
             if status == 200:
                 data = json.loads(raw.decode("utf-8"))
                 if data.get("ready") and data.get("browserAlive"):

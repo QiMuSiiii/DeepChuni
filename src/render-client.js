@@ -19,6 +19,10 @@ function isRemoteRenderConfigured(env) {
  return Boolean(String(env?.RENDER_SERVICE_URL || '').trim());
 }
 
+function isRemoteRenderTrafficEnabled(env) {
+ return Boolean(isRemoteRenderConfigured(env) && String(env?.RENDER_TRAFFIC_ENABLED || '').trim() === '1');
+}
+
 function renderClientHex(u8) {
  let out = '';
  for (let i = 0; i < u8.length; i++) out += u8[i].toString(16).padStart(2, '0');

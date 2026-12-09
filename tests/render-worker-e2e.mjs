@@ -26,6 +26,7 @@ const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'dc-worker-e2e-'));
 const dynamicEnv = {
   PUBLIC_ORIGIN: '',
   RENDER_SERVICE_URL: '',
+  RENDER_TRAFFIC_ENABLED: '0',
   RENDER_SHARED_SECRET: SHARED_SECRET,
   RENDER_MANIFEST_SIGNING_KEY: MANIFEST_KEY,
   QQ_BOT_SECRET: 'e2e-qq-bot-secret',
@@ -49,19 +50,19 @@ const svc = await createRenderService({
 preview.env.RENDER_SERVICE_URL = svc.url;
 
 try {
-  // 1. /api/qq-bot/diag probe & synthetic render probe via HK Chromium (env.BROWSER is undefined!)
+  // 1. Phase 4: HK Chromium is the sole unconditional render engine (Browser Rendering retired)
   assert.equal(preview.env.BROWSER, undefined, 'env.BROWSER must not exist');
-  const diagProbe = await (await fetch(`${preview.url}/api/qq-bot/diag`, {
+  const diagProbe = await (await fetch(`${preview.url}/api/qq-bot/diag?engine=hk`, {
     headers: { 'X-Diag-Token': DIAG_TOKEN }
   })).json();
   assert.equal(diagProbe.ok, true);
   assert.equal(diagProbe.engine, 'hk-chromium');
   assert.equal(diagProbe.browserAlive, true);
 
-  const diagRender = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3`, {
+  const diagRender = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3&engine=hk`, {
     headers: { 'X-Diag-Token': DIAG_TOKEN }
   })).json();
-  assert.equal(diagRender.ok, true, `Diag render failed: ${JSON.stringify(diagRender)}`);
+  assert.equal(diagRender.ok, true, `HK diag render failed: ${JSON.stringify(diagRender)}`);
   assert.ok(diagRender.bytes > 10_000 && diagRender.width > 1000);
 
   // 2. Partner NapCat/NoneBot gateway end-to-end (help + bound b50)
