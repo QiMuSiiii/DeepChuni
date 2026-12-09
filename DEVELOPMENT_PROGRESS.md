@@ -1,3 +1,7 @@
+# 开发进度 v262
+
+2026-12-10。定位并修复「全站底板被错误撤销」并发布 Cloudflare Workers（`8b079e69-0edc-4d0e-8685-53edba97bf1f`，无 D1 迁移，三端 SHA-256 `393eddab0710ce99419ab24033014abd5695b5da8a37a2862126b818742d147e`）：根因是 `ensureCnStandardCatalog107()` 未把 `maxOp` 写入谱面行，导致 `cnOpMax=0`、`cnOpPct=null`、所有实测底板被判 `none`。修复后 CN 理论总 OP 恢复；`earnedBoard` 仅在 `maxOp>0` 且数据完整时写入；`lxns` 上游 `rating_possession` 不再被覆盖；partial 数据不能证明也不能撤销底板；前端校验键升级为 `chuni-board-verify262:`。清理 11 个错误 `earnedBoard=none` 并重建排行榜，2759983778 恢复金底、Koroyo 恢复虹底。扩展 `tests/v259-cn1210-lock-and-board-verify.mjs`，`tests/v180-...`、`tests/v258-...` 与 `verify-release.mjs` 通过。详见 [v262 更新日志](docs/archive/update-logs/UPDATE_LOG_v262.md) 与 [v262 交接](docs/archive/handovers/HANDOVER_v262.md)。
+
 # 开发进度 v261
 
 2026-12-10。修复「底板可选但保存后被改回无底板」与「直连/落雪底板不一致」并发布 Cloudflare Workers（`2141caf6-3493-49ac-a531-1c22d160e65c`，无 D1 迁移，三端 SHA-256 `830e888c73e87dfb778b47599b2c02dc6c090a3d8e45b568bb76f95b16f43785`）：新增 `computeUserEarnedBoard259()` 合并账号全部数据源成绩做底板校验，`verify-board` 与 `preferences` PATCH 共用同一结果；前端登录校验后采用服务端认证底板并重绘，节流键升级为 `chuni-board-verify261:`；直连抓取不完整时不再单独撤销底板，两源显示一致。扩展 `tests/v259-cn1210-lock-and-board-verify.mjs`，`tests/v180-...`、`tests/v258-...` 与 `verify-release.mjs` 通过。详见 [v261 更新日志](docs/archive/update-logs/UPDATE_LOG_v261.md) 与 [v261 交接](docs/archive/handovers/HANDOVER_v261.md)。

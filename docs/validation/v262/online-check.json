@@ -1,0 +1,34 @@
+{
+  "checkedAt": "2026-12-09T17:06:14.090Z",
+  "workerVersionId": "8b079e69-0edc-4d0e-8685-53edba97bf1f",
+  "runtimeSha256": "393eddab0710ce99419ab24033014abd5695b5da8a37a2862126b818742d147e",
+  "checks": {
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "version": "v262"
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "version": "v262"
+    },
+    "appJs": {
+      "verify262Key": true,
+      "verify261Key": false
+    },
+    "catalog": {
+      "epoch": "cn-2026-12-10@locked",
+      "songs": 1428,
+      "ult145Locked": true
+    },
+    "leaderboardOp": {
+      "totalEligible": 883,
+      "rows": 100,
+      "refreshedAt": 1796835956353
+    },
+    "boardRepair": {
+      "user2759983778": "gold",
+      "koroyo": "rainbow",
+      "evidence": "D1 leaderboard_snapshots108 entries after repair"
+    }
+  }
+}

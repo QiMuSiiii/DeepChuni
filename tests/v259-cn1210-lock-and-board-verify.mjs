@@ -22,7 +22,7 @@ const sb = vm.createContext({
   Blob, FormData, AbortController, AbortSignal, crypto, fetch, setTimeout, clearTimeout,
   atob, btoa, structuredClone, CompressionStream, DecompressionStream
 });
-vm.runInContext(src + '\nglobalThis.__b259={computeEarnedPossessionBoard108,chartOPLocked,buildPlayedOPContext180,cnReleaseLocked180,CN_SCHEDULED_RELEASES180,fn:resolveLeaderboardBoard108};', sb);
+vm.runInContext(src + '\nglobalThis.__b259={computeEarnedPossessionBoard108,chartOPLocked,buildPlayedOPContext180,cnReleaseLocked180,CN_SCHEDULED_RELEASES180,fn:resolveLeaderboardBoard108,ensureCnStandardCatalog107,computeCnStandardMetrics107,sourceSummaryMetaWithRating108};', sb);
 const t = sb.__b259;
 
 // 1. computeEarnedPossessionBoard108: rating condition on every MAS/ULT chart (not only OP%)
@@ -49,6 +49,34 @@ const t = sb.__b259;
   assert.equal(t.fn('rainbow', 'rainbow', 100, 17.5, 'rainbow'), 'rainbow', 'verified rainbow kept');
   assert.equal(t.fn('gold', 'gold', 97.4, 17.5, 'rainbow'), 'silver', 'OP% cap still applies without earned data');
   assert.equal(t.fn('none', 'rainbow', 100, 17.5, 'rainbow'), 'none', 'manual lower preference respected');
+}
+
+// 2b. Regression: the CN chart map must carry maxOp, otherwise cnOpPct is null and every
+// verified board collapses to "none" (the v259/v260 mass board revocation).
+{
+  const { chartMap, maxOp } = await t.ensureCnStandardCatalog107(env);
+  assert.ok(maxOp > 0, 'CN theoretical max OP must be positive, got ' + maxOp);
+  const scores = [];
+  for (const c of chartMap.values()) {
+    if (c.opLocked) continue;
+    scores.push({ id: c.id, level_index: c.level_index, score: 1010000, full_combo: 'alljusticecritical' });
+  }
+  const metrics = await t.computeCnStandardMetrics107(scores, {}, env);
+  assert.ok(metrics.cnOpMax > 0, 'computeCnStandardMetrics107 cnOpMax > 0');
+  assert.ok(metrics.cnOpPct >= 99.5, 'full-score cnOpPct >= 99.5, got ' + metrics.cnOpPct);
+  assert.equal(metrics.earnedBoard, 'rainbow', 'complete 1010k dataset earns rainbow');
+}
+
+// 2c. A partial/incomplete source may not destroy the upstream board or persist earnedBoard.
+{
+  const payload = { player: { name: 'Partial', rating: 17.0, rating_possession: 'rainbow' }, scores: [], partial: true, meta: {} };
+  const metaStr = await t.sourceSummaryMetaWithRating108('direct', 'direct-cloud226', 'partial1', payload, {}, env);
+  const meta = JSON.parse(metaStr);
+  assert.equal(payload.player.rating_possession, 'rainbow', 'partial sync keeps upstream board');
+  assert.equal(meta.earnedBoard ?? null, null, 'partial sync does not persist earnedBoard=none');
+  const lxnsPayload = { player: { name: 'LXNS', rating: 17.0, rating_possession: 'rainbow' }, scores: [{ id: 2870, level_index: 3, score: 1010000 }], meta: {} };
+  await t.sourceSummaryMetaWithRating108('lxns', 'oauth', 'lxns1', lxnsPayload, {}, env);
+  assert.equal(lxnsPayload.player.rating_possession, 'rainbow', 'lxns upstream possession is never overwritten by local verification');
 }
 
 // 3. Release lock helper boundaries
@@ -138,6 +166,35 @@ const t = sb.__b259;
     body: JSON.stringify({ opUnlockedSongs: [99999999], board: 'none' })
   }), env);
   assert.equal(badUnlock.status, 400, 'unknown song id still rejected');
+}
+
+// 5. A partial-only account must keep its upstream board (incomplete data cannot revoke it)
+{
+  const now = Date.now();
+  await DB.prepare('INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at,active_source_id,preferences_json) VALUES(?,?,?,?,?,?,?,?)')
+    .bind('u-partial259', 'partial259', 'Partial Tester', 'h', 's', now, 's-partial259', '{}').run();
+  const payload = {
+    player: { name: 'Partial Tester', rating: 17.0, rating_possession: 'rainbow' },
+    scores: [{ id: 2870, level_index: 3, score: 1010000 }],
+    partial: true,
+    meta: { provider: '直连' }
+  };
+  await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,synced_at) VALUES(?,?, 'direct','direct-cloud226',?,'{}',?,?,?)")
+    .bind('s-partial259', 'u-partial259', 'partial1', JSON.stringify(payload), JSON.stringify({ player: { rating_possession: 'rainbow' } }), now).run();
+  const tok = 'd'.repeat(64);
+  const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(tok));
+  const tokHash = Array.from(new Uint8Array(hashBuf), b => b.toString(16).padStart(2, '0')).join('');
+  await DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(tokHash, 'u-partial259', now + 3600000).run();
+  const res = await worker.fetch(new Request('https://deepchuni.xyz/api/sources/s-partial259/verify-board', {
+    method: 'POST',
+    headers: { Cookie: 'chuni_session=' + tok, Origin: 'https://deepchuni.xyz' }
+  }), env);
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.board, 'rainbow', 'partial-only account keeps its upstream board');
+  assert.equal(data.earned, null, 'partial-only verification reports unknown, not none');
+  const row = await DB.prepare('SELECT summary_meta FROM sources WHERE id=?').bind('s-partial259').first();
+  assert.equal(JSON.parse(row.summary_meta).earnedBoard ?? null, null, 'partial verification does not persist earnedBoard=none');
 }
 
 console.log('v259 CN 12.10 hard-lock / 07:00 auto-unlock + per-chart possession board verification PASSED');

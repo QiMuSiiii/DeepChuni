@@ -55,7 +55,7 @@ async function ensureCnStandardCatalog107(env){
    if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;
    const constant=d.level_value,maxOp=Number.isFinite(constant)?(constant+3)*5:null;
    const defaultLocked=Boolean(song.defaultLocked||d.defaultLocked);
-   const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked,opLocked:Boolean(d.is_locked===true||d.unlocked===false||defaultLocked),score:null,played:false,op:0};
+   const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,maxOp,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked,opLocked:Boolean(d.is_locked===true||d.unlocked===false||defaultLocked),score:null,played:false,op:0};
    m.set(song.id+':'+d.difficulty,c);
    allRows.push(c);
   }
@@ -109,19 +109,19 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
  if((provider==='lxns'||provider==='fish'||provider==='direct')&&payload&&typeof payload==='object'){
   const metrics=await computeCnStandardMetrics107(payload.scores||[],preferences,env);
   const order=['none','silver','gold','platina','rainbow'];
-  const earned=normalizePossessionBoard108(metrics.earnedBoard||'none');
-  if((provider==='fish'||provider==='direct')&&payload.player){
+  // A partial import or a failed catalog pass (maxOp=0) cannot prove OR revoke a board.
+  // Only persist earnedBoard from a complete, internally consistent computation.
+  const metricsValid=!payload.partial&&Number.isFinite(metrics.cnOpMax)&&metrics.cnOpMax>0;
+  const earned=metricsValid?normalizePossessionBoard108(metrics.earnedBoard||'none'):null;
+  if((provider==='fish'||provider==='direct')&&payload.player&&earned){
    const curBoard=normalizePossessionBoard108(payload.player.rating_possession);
    const bestBoard=order[Math.max(order.indexOf(curBoard),order.indexOf(earned))]||'none';
    payload.player.rating_possession=bestBoard==='none'?'normal':bestBoard;
-  }else if(provider==='lxns'&&payload.player&&!payload.partial&&mode!=='developer'){
-   // Upstream rating_possession can lag behind the current season/catalog; verify it against
-   // the player's real chart data so a board can never be higher than what the scores prove.
-   const curBoard=normalizePossessionBoard108(payload.player.rating_possession);
-   const capped=order[Math.min(Math.max(0,order.indexOf(curBoard)),Math.max(0,order.indexOf(earned)))]||'none';
-   if(curBoard!=='none'&&capped!==curBoard)payload.player.rating_possession=capped==='none'?'normal':capped;
   }
-  payload.meta={...(payload.meta||{}),...(earned!=='none'||Array.isArray(payload.scores)&&payload.scores.length?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpPct:metrics.cnOpPct}:{})};
+  // lxns upstream possession is kept as-is: a wrong/empty local computation must never
+  // permanently destroy the player's stored board. Display/leaderboard cap dynamically
+  // against summary_meta.earnedBoard instead.
+  payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpPct:metrics.cnOpPct}:{})};
  }
  return sourceSummaryMetaJSON(provider,mode,friendCode,payload);
 }

@@ -71,7 +71,7 @@ function verifyEarnedBoard259(account=current){
  try{
   if(!account||account.empty||isDemo(account)||!account.sourceId)return;
   if(libraryRegion!=='cn')return;
-  const key='chuni-board-verify261:'+account.sourceId;
+  const key='chuni-board-verify262:'+account.sourceId;
   const last=Number(localStorage.getItem(key)||0);
   if(Date.now()-last<18*60*1000)return;
   localStorage.setItem(key,String(Date.now()));
