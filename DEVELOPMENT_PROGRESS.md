@@ -1,3 +1,7 @@
+# 开发进度 v257
+
+2026-12-09。基于 `v256`（`16e161d`）全面升级「出勤宾果」模块并完成多比例设备实机验收（无 D1 迁移）：(1) `src/tierlist-bingo151.js` 新增推鸟/推鸟加/推 AJ/推理论值/推 OP 值（4 种子侧重 + 同曲最高 OP 净增算法）/推 Rating/补寸攻坚共 12 种模式、多维难度/定数/游玩状态/乐曲种类/版本筛选与排除、持久化排除曲目黑名单、单格锁定防刷、格子详情操作栏（含一键拉黑/加待打/看谱/详情）、6 套本地盘位存取、JSON 导入与高清 PNG 海报升级；(2) `src/arcade-hud151.css` 实现桌面三区域 Studio 布局与窄屏/手机单栏可折叠抽屉，通过 7 组视口比例（`1440×900` / `1280×620` / `844×390` / `768×1024` / `550×900` / `390×844` / `320×568`）防碰撞零溢出与全主题对比度回归测试（`tests/bingo-studio-browser.mjs`）。详见 [v257 更新日志](docs/archive/update-logs/UPDATE_LOG_v257.md)。
+
 # 开发进度 v256
 
 2026-12-09。基于 `v255`（`2b7da8a`）生产 `traceId` 实测数据完成第二轮定向收尾优化（无 D1 迁移，继续暂缓合并 PR #4）：(1) `src/qqbot132.js` 修复 `direct` 直连及 `direct`/`lxns`/`fish` 合并国服源在个人图片缓存命中时仍触发 `detectedJp189` 回退读取完整 `s.payload` 的问题，并对非国服未标注 `json`/`csv` 源记忆化 `detectedJp189`；(2) 评估全量 `4,318` 张高清谱面约 `2.24 GiB` 与香港 `16 GiB` 空闲磁盘后，将 `AssetSyncer` 磁盘 LRU 上限升至 `1,536 MiB`、不可变素材 TTL 延至 `30` 天（兼顾命中率与零预同步带宽占用）；(3) 配套 `nonebot_plugin_deepchuni` `0.5.0` 已推送私有仓库 `b07f12f`（`v0.5.0`，`keepalive_expiry=60s`）并部署至香港生产。详见 [v256 更新日志](docs/archive/update-logs/UPDATE_LOG_v256.md)。

@@ -1192,6 +1192,7 @@ function renderArcadeActiveTab151(payload=null){
  const d=document.getElementById('arcadeHubDialog151');
  if(!d)return;
  d.dataset.activeTab=activeArcadeTab151;
+ if(activeArcadeTab151!=='bingo')d.classList.remove('is-bingo-expanded257');
  d.querySelectorAll('[data-arcade-tab]').forEach(btn=>{
   const on=btn.dataset.arcadeTab===activeArcadeTab151;
   btn.classList.toggle('is-active',on);
@@ -1242,7 +1243,7 @@ function registerToolboxEntries151(){
   {id:'chart-viewer',homeId:'homeChartViewer151',shortLabel:'谱面查看',label:'谱面查看',icon:'',desc:'EXP–WE 本地高清双指缩放',run:()=>openChartViewerDialog152()},
   {id:'guess-hub',homeId:'homeGuessHub151',shortLabel:'小游戏',label:'小游戏 · 猜歌大厅',icon:'',desc:'Wordle / 看谱 / 曲绘 / 开字母',run:()=>{document.getElementById('toolboxDialog')?.close();if(typeof goto==='function')goto('games');else openArcadeHub151('guess');}},
   {id:'tierlist',homeId:'homeTierList151',shortLabel:'梯度表',label:'梯度表',icon:'',desc:'自建 TierMaker 导图',run:()=>openArcadeHub151('tierlist')},
-  {id:'bingo',homeId:'homeBingo151',shortLabel:'出勤宾果',label:'出勤宾果',icon:'',desc:'可调格数 · 智能换一批',run:()=>openArcadeHub151('bingo')},
+  {id:'bingo',homeId:'homeBingo151',shortLabel:'出勤宾果',label:'出勤宾果',icon:'',desc:'推鸟/鸟加/AJ/OP专图 · 筛选排除',run:()=>openArcadeHub151('bingo')},
   {id:'cmd-guide',homeId:'homeCmdGuide151',shortLabel:'指令速查',label:'指令速查',icon:'',desc:'QQ 机器人与分表指令',run:()=>openCommandGuide151('qq')}
  ];
  const fbIdx=HOME_TOOL_LIST.findIndex(x=>x.id==='feedback');
