@@ -57,6 +57,7 @@ try {
   });
   assert.equal(linux256.mode, 'dev-shm');
   assert.equal(linux256.passDisableDevShmFlag, false, '256 MiB /dev/shm must NOT pass --disable-dev-shm-usage');
+  assert.deepEqual(linux256.ignoreDefaultArgs, ['--disable-dev-shm-usage'], 'Must strip Playwright default --disable-dev-shm-usage');
 
   const linux64 = decideSharedMemoryStrategy({
     platform: 'linux',
@@ -216,6 +217,11 @@ try {
     assert.equal(rzFinal.browserAlive, true);
     assert.equal(rzFinal.pageHealthy, true);
     assert.equal(rzFinal.pageCrashed, false);
+    if (rzFinal.shmMode === 'dev-shm') {
+      assert.equal(rzFinal.devShmActive, true, 'Linux dev-shm mode must strip Playwright default --disable-dev-shm-usage');
+      const spawnArgs = svc.pool.browser?.process?.()?.spawnargs || [];
+      assert.equal(spawnArgs.includes('--disable-dev-shm-usage'), false, 'Chromium argv must not include --disable-dev-shm-usage when dev-shm is active');
+    }
 
     console.log('PASS render-crash-recovery:', JSON.stringify({
       launches: rzFinal.metrics.launches,
@@ -224,6 +230,7 @@ try {
       recoveredRenders: rzFinal.metrics.recoveredRenders,
       completed: rzFinal.metrics.completed,
       shmMode: rzFinal.shmMode,
+      devShmActive: rzFinal.devShmActive,
       rssMb: rzFinal.rssMb
     }));
   } finally {

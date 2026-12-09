@@ -31,15 +31,22 @@ export function isFatalBrowserError(err) {
 
 export function decideSharedMemoryStrategy({ platform = process.platform, disableDevShmEnv = process.env.CHROMIUM_DISABLE_DEV_SHM, shmAccessOk = false, shmStats = null } = {}) {
   if (platform !== 'linux') {
-    return { useDevShm: false, passDisableDevShmFlag: false, mode: 'platform-default' };
+    return { useDevShm: false, passDisableDevShmFlag: false, ignoreDefaultArgs: [], mode: 'platform-default' };
   }
   if (String(disableDevShmEnv || '').trim() === '1') {
-    return { useDevShm: false, passDisableDevShmFlag: true, mode: 'tmp-forced' };
+    return { useDevShm: false, passDisableDevShmFlag: true, ignoreDefaultArgs: [], mode: 'tmp-forced' };
   }
   if (shmAccessOk && shmStats && Number(shmStats.totalMb) >= MIN_DEV_SHM_MB) {
-    return { useDevShm: true, passDisableDevShmFlag: false, mode: 'dev-shm' };
+    // Playwright injects '--disable-dev-shm-usage' in its default chromiumSwitches;
+    // it MUST be stripped via ignoreDefaultArgs so Chromium actually uses the 256 MiB /dev/shm mount.
+    return {
+      useDevShm: true,
+      passDisableDevShmFlag: false,
+      ignoreDefaultArgs: ['--disable-dev-shm-usage'],
+      mode: 'dev-shm'
+    };
   }
-  return { useDevShm: false, passDisableDevShmFlag: true, mode: 'tmp-fallback' };
+  return { useDevShm: false, passDisableDevShmFlag: true, ignoreDefaultArgs: [], mode: 'tmp-fallback' };
 }
 
 async function readMountUsageMb(mountPath) {
@@ -189,6 +196,7 @@ export class ChromiumRenderPool {
     this.pageCrashed = false;
     this.closingBrowser = false;
     this.shmMode = 'unknown';
+    this.devShmActive = false;
     this.launching = null;
     this.recovering = null;
     this.draining = false;
@@ -421,6 +429,7 @@ export class ChromiumRenderPool {
       const launchOpts = {
         headless: true,
         args,
+        ...(shmStrategy.ignoreDefaultArgs?.length ? { ignoreDefaultArgs: shmStrategy.ignoreDefaultArgs } : {}),
         handleSIGINT: false,
         handleSIGTERM: false,
         handleSIGHUP: false
@@ -432,6 +441,8 @@ export class ChromiumRenderPool {
       this.browser = browser;
       const proc = browser.process?.() || null;
       this.browserPid = proc?.pid || null;
+      const spawnArgs = Array.isArray(proc?.spawnargs) ? proc.spawnargs : [];
+      this.devShmActive = Boolean(shmStrategy.useDevShm && !spawnArgs.includes('--disable-dev-shm-usage'));
       this.browserAlive = true;
       this.stats.launches += 1;
       this.stats.rendersSinceRestart = 0;
@@ -500,6 +511,7 @@ export class ChromiumRenderPool {
       this.logger('info', 'chromium_ready', {
         launches: this.stats.launches,
         sandbox: this.enableSandbox,
+        devShmActive: this.devShmActive,
         ...diag
       });
       return page;
@@ -943,8 +955,8 @@ export class ChromiumRenderPool {
 
     const diag = await this.collectDiagnostics();
     const effectiveMemMb = Math.max(diag.rssMb || 0, diag.cgroupMemMb || 0);
-    const tmpHigh = diag.tmpTotalMb > 0 && (diag.tmpAvailMb < 32 || (diag.tmpUsedMb / diag.tmpTotalMb) >= 0.75);
-    const shmHigh = diag.shmMode === 'dev-shm' && diag.shmTotalMb > 0 && (diag.shmAvailMb < 48 || (diag.shmUsedMb / diag.shmTotalMb) >= 0.80);
+    const tmpHigh = diag.tmpTotalMb > 0 && (diag.tmpAvailMb < 40 || (diag.tmpUsedMb / diag.tmpTotalMb) >= 0.68);
+    const shmHigh = diag.shmMode === 'dev-shm' && diag.shmTotalMb > 0 && (diag.shmAvailMb < 80 || (diag.shmUsedMb / diag.shmTotalMb) >= 0.65);
 
     const idle = this.queue.length === 0;
     const countThreshold = idle ? this.maxRendersBeforeRecycle : Math.ceil(this.maxRendersBeforeRecycle * 1.5);
@@ -1001,6 +1013,7 @@ export class ChromiumRenderPool {
       pageHealthy: this.pageHealthy,
       pageCrashed: this.pageCrashed,
       shmMode: this.shmMode,
+      devShmActive: this.devShmActive,
       draining: this.draining,
       activeRenders: this.activeJob ? 1 : 0,
       queueDepth: this.queue.length,

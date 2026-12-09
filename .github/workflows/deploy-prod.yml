@@ -191,6 +191,7 @@ jobs:
                     console.log('Live HK probe before renders:', JSON.stringify({
                       renderRevision: probeBefore.renderRevision,
                       shmMode: probeBefore.shmMode,
+                      devShmActive: probeBefore.devShmActive,
                       rssMb: probeBefore.rssMb,
                       cgroupMemMb: probeBefore.cgroupMemMb,
                       tmpUsedMb: probeBefore.tmpUsedMb,
@@ -202,9 +203,13 @@ jobs:
 
                     const liveCases = [
                       { name: 'help-xvx', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&group=1&theme=xvx&engine=hk&nocache=1', minBytes: 50000, minHeight: 800 },
+                      { name: 'constants-13plus-xvx', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=13%2B&region=jp&version=25000&difficulty=3&theme=xvx&engine=hk&nocache=1', minBytes: 200000, minHeight: 4000 },
                       { name: 'constants-14plus-sun', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3&theme=sun&engine=hk&nocache=1', minBytes: 100000, minHeight: 2000 },
                       { name: 'version-songs-xvx-star', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=version-songs&songVersion=24500&songVersionName=X-VERSE-X&region=jp&version=25000&theme=star&engine=hk&nocache=1', minBytes: 100000, minHeight: 1500 },
-                      { name: 'help-mystery', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&group=1&theme=mystery&engine=hk&nocache=1', minBytes: 50000, minHeight: 800 }
+                      { name: 'constants-14-mate', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=14&region=jp&version=25000&difficulty=3&theme=mate&engine=hk&nocache=1', minBytes: 150000, minHeight: 2500 },
+                      { name: 'help-mystery', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&group=1&theme=mystery&engine=hk&nocache=1', minBytes: 50000, minHeight: 800 },
+                      { name: 'constants-15-luminous', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=15&region=jp&version=25000&difficulty=3&theme=luminous&engine=hk&nocache=1', minBytes: 100000, minHeight: 1200 },
+                      { name: 'version-songs-mate-mystery', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=version-songs&songVersion=25000&songVersionName=MATE&region=jp&version=25000&theme=mystery&engine=hk&nocache=1', minBytes: 100000, minHeight: 1200 }
                     ];
                     for (const tc of liveCases) {
                       const diagRes = await fetch(tc.url, { headers: diagHeaders, cache: 'no-store' });
@@ -220,9 +225,16 @@ jobs:
                     if (!probeAfterRes.ok || !probeAfter?.ok || !probeAfter?.browserAlive || probeAfter?.pageHealthy === false) {
                       throw new Error('Live HK post-burst health failed: ' + JSON.stringify(probeAfter));
                     }
+                    if (probeAfter.shmMode === 'dev-shm' && probeAfter.devShmActive !== true) {
+                      throw new Error('Expected devShmActive=true on HK Linux container: ' + JSON.stringify(probeAfter));
+                    }
+                    if (Number.isFinite(probeAfter.tmpUsedMb) && probeAfter.tmpUsedMb >= 64) {
+                      throw new Error('Unexpected /tmp growth after burst (' + probeAfter.tmpUsedMb + ' MiB): ' + JSON.stringify(probeAfter));
+                    }
                     console.log('Live HK probe after burst:', JSON.stringify({
                       renderRevision: probeAfter.renderRevision,
                       shmMode: probeAfter.shmMode,
+                      devShmActive: probeAfter.devShmActive,
                       rssMb: probeAfter.rssMb,
                       cgroupMemMb: probeAfter.cgroupMemMb,
                       tmpUsedMb: probeAfter.tmpUsedMb,

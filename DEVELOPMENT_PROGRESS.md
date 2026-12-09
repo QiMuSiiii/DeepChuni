@@ -1,3 +1,7 @@
+# 开发进度 v254
+
+2026-12-09。基于 `v253`（`73e55df`）生产实测遥测发现并根除 Playwright 隐式注入 `--disable-dev-shm-usage` 导致 `/tmp` 在 4 次渲染内由 `25 MiB` 暴涨至 `80/128 MiB` 且 `/dev/shm` 持续 `0/256 MiB` 的真正底层根因：在 `services/render-node/browser-pool.mjs` 传入 `ignoreDefaultArgs: ['--disable-dev-shm-usage']` 并基于 `spawnargs` 暴露 `devShmActive`、收紧 `/dev/shm` 与 `/tmp` 回收余量（分别预留 `80 MiB` / `40 MiB`），在 `tests/render-crash-recovery.mjs` 与 `deploy-prod.yml` 中增加 8 连发重型无缓存长图压测与 `devShmActive=true` / `tmpUsedMb < 64` 硬门禁。不提高任何宿主机容器限额，对 NapCat/NoneBot 零影响，暂缓合并 PR #4。无 D1 迁移，详见 [v254 更新日志](docs/archive/update-logs/UPDATE_LOG_v254.md)。
+
 # 开发进度 v253
 
 2026-12-09。基于 `v252`（`bfc0c3c`）完成香港常驻 Chromium 生产渲染稳定性故障的根因排查、修复、测试与发布验收（暂缓合并 PR #4 Phase 4）：(1) 定位首次 `Target crashed` 根因为 `browser-pool.mjs` 硬编码 `--disable-dev-shm-usage` 致 256 MiB `/dev/shm` 完全闲置且未禁磁盘缓存，将全部共享内存与 HTTP 缓存挤入 128 MiB `/tmp` tmpfs 引发 `SIGBUS`（无 cgroup OOM），以及部分临时画布未释放与 `song-chart` 缺像素上限；同时定位持续 HTTP 500 放大器为 `page.isClosed()` 在 `Target crashed` 后仍返回 `false`、缺失 `page.on('crash')` 监听及异常恢复正则遗漏 `Target crashed` 导致永久复用崩溃页；(2) 重构 `services/render-node/browser-pool.mjs` 与 `server.mjs`：动态启用 256 MiB `/dev/shm`、关闭 `/tmp` 冗余缓存与 crashpad 转储、接入全套崩溃/退出/stderr 脱敏诊断日志与 `/readyz` 遥测、落地完整浏览器重启 + 带 `SIGKILL` 兜底 + 预算内透明单次重试 + 空闲主动自愈 + 非致命异常存活探针；(3) 修复 `src/qqbot-render150.js`、`src/render-runtime-shim.js`、`src/share-export.js`、`src/profile-card-art.js` 中多处未释放临时画布与目录缓存上限；(4) 升级 `/api/qq-bot/diag` 支持 `nocache=1` 真渲染验收并强化 `deploy-prod.yml` 生产短/长图连发冒烟，新增 `tests/render-crash-recovery.mjs` 并接入 CI。无 D1 迁移，详见 [v253 更新日志](docs/archive/update-logs/UPDATE_LOG_v253.md)。
