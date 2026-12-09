@@ -1649,22 +1649,24 @@ function mysteryDrawHeroInlay232(ctx,images,x,y,w,h,center=0.55){
   const layer=document.createElement('canvas');
   layer.width=Math.max(4,right-left);
   layer.height=Math.max(4,bottom-top);
-  const art=layer.getContext('2d');
-  art.translate(-left,-top);
-  art.shadowColor='#ff4400';art.shadowBlur=16;
-  mysteryDrawBeast232(art,images,'dragon',dX,dY,dW,1);
-  art.shadowColor='#00aaff';art.shadowBlur=16;
-  mysteryDrawBeast232(art,images,'tiger',tX,tY,tW,1);
-  art.shadowBlur=0;
-  art.resetTransform();
-  art.globalCompositeOperation='destination-in';
-  const lowerEdge=art.createLinearGradient(0,y-top+h*0.58,0,layer.height);
-  lowerEdge.addColorStop(0,'black');
-  lowerEdge.addColorStop(0.72,'rgba(0,0,0,0.45)');
-  lowerEdge.addColorStop(1,'transparent');
-  art.fillStyle=lowerEdge;
-  art.fillRect(0,0,layer.width,layer.height);
-  ctx.drawImage(layer,left,top);
+  try{
+   const art=layer.getContext('2d');
+   art.translate(-left,-top);
+   art.shadowColor='#ff4400';art.shadowBlur=16;
+   mysteryDrawBeast232(art,images,'dragon',dX,dY,dW,1);
+   art.shadowColor='#00aaff';art.shadowBlur=16;
+   mysteryDrawBeast232(art,images,'tiger',tX,tY,tW,1);
+   art.shadowBlur=0;
+   art.resetTransform();
+   art.globalCompositeOperation='destination-in';
+   const lowerEdge=art.createLinearGradient(0,y-top+h*0.58,0,layer.height);
+   lowerEdge.addColorStop(0,'black');
+   lowerEdge.addColorStop(0.72,'rgba(0,0,0,0.45)');
+   lowerEdge.addColorStop(1,'transparent');
+   art.fillStyle=lowerEdge;
+   art.fillRect(0,0,layer.width,layer.height);
+   ctx.drawImage(layer,left,top);
+  }finally{releaseCanvasVram197(layer);}
 
   // 2. LONG, SLENDER, UNMISTAKABLE ROARING MOUTH BREATH DUEL (erupts cleanly OUTSIDE fangs — ZERO face occlusion!)
   const beam=Math.max(9.5,span*0.046);

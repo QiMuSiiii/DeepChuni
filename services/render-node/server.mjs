@@ -123,6 +123,8 @@ export async function createRenderService(opts = {}) {
     const u = new URL(req.url || '/', 'http://127.0.0.1');
     const p = u.pathname;
     const method = String(req.method || 'GET').toUpperCase();
+    const reqStartedAt = Date.now();
+    let reqLogMeta = null;
 
     try {
       if (p === '/healthz' && method === 'GET') {
@@ -157,20 +159,36 @@ export async function createRenderService(opts = {}) {
           fittedRevision: assetStatus.fittedRev,
           supportedKinds: listRenderKinds(),
           browserAlive: poolStatus.browserAlive,
+          pageHealthy: poolStatus.pageHealthy,
+          pageCrashed: poolStatus.pageCrashed,
+          shmMode: poolStatus.shmMode,
           draining: poolStatus.draining,
           queueDepth: poolStatus.queueDepth,
           activeRenders: poolStatus.activeRenders,
           rssMb: poolStatus.rssMb,
+          cgroupMemMb: poolStatus.cgroupMemMb,
+          tmpUsedMb: poolStatus.tmpUsedMb,
+          tmpTotalMb: poolStatus.tmpTotalMb,
+          shmUsedMb: poolStatus.shmUsedMb,
+          shmTotalMb: poolStatus.shmTotalMb,
           uptimeSec: Math.floor((Date.now() - startedAt) / 1000),
           metrics: {
             launches: poolStatus.launches,
             recycles: poolStatus.recycles,
             crashes: poolStatus.crashes,
+            pageCrashes: poolStatus.pageCrashes,
+            browserCrashes: poolStatus.browserCrashes,
+            recoveries: poolStatus.recoveries,
+            recoveredRenders: poolStatus.recoveredRenders,
             completed: poolStatus.completed,
             failed: poolStatus.failed,
             aborted: poolStatus.aborted,
             timeouts: poolStatus.timeouts,
-            queueRejected: poolStatus.queueRejected
+            queueRejected: poolStatus.queueRejected,
+            rendersSinceRestart: poolStatus.rendersSinceRestart,
+            lastCrashAt: poolStatus.lastCrashAt,
+            lastCrashKind: poolStatus.lastCrashKind,
+            lastCrashReason: poolStatus.lastCrashReason
           }
         });
         return;
@@ -225,6 +243,12 @@ export async function createRenderService(opts = {}) {
           sendJson(res, 400, { ok: false, code: specCheck.code, error: specCheck.error });
           return;
         }
+        reqLogMeta = {
+          kind: spec.kind,
+          theme: spec.theme || payload?.userTheme || 'auto',
+          region: spec.region || '',
+          sheetCount: spec.sheetCount ?? spec.customLimit ?? null
+        };
 
         const requestedTimeout = req.headers['x-render-timeout-ms'] ?? payload?.timeoutMs;
         const budgetMs = renderTimeoutBudgetMs(spec, requestedTimeout);
@@ -263,7 +287,8 @@ export async function createRenderService(opts = {}) {
             fittedRev: snap.fittedRev || assetSyncer.state.fittedRev || '',
             deadlineMs,
             signal: abortController.signal,
-            requestId: reqId
+            requestId: reqId,
+            meta: reqLogMeta
           });
 
           if (res.writableEnded || abortController.signal.aborted) return;
@@ -296,6 +321,7 @@ export async function createRenderService(opts = {}) {
             bytes: bytes.byteLength,
             width: meta.width,
             height: meta.height,
+            recovered: Boolean(meta.recovered),
             queueMs: meta.queueMs,
             renderMs: meta.renderMs,
             totalMs: Date.now() - t0,
@@ -316,8 +342,10 @@ export async function createRenderService(opts = {}) {
       logger(status >= 500 ? 'error' : 'warn', 'render_error', {
         reqId,
         path: p,
+        ...(reqLogMeta ? { kind: reqLogMeta.kind, theme: reqLogMeta.theme } : {}),
         status,
         code,
+        elapsedMs: Date.now() - reqStartedAt,
         message: String(err?.message || err).slice(0, 200)
       });
       if (!res.headersSent && !res.writableEnded) {

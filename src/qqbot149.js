@@ -396,19 +396,20 @@ async function qq232CacheKey(env,spec,reqMemo=null){
 
 async function qq149Render(env,spec,ctx=null){
  const rMeta223={env,ctx,kind:spec?.kind||'other'};
- const file=env.SOCIAL_IMAGES?qq150ConstantFile(spec):null;
+ const bypassCache=Boolean(spec?.bypassCache);
+ const file=!bypassCache&&env.SOCIAL_IMAGES?qq150ConstantFile(spec):null;
  const object=file?await env.SOCIAL_IMAGES.head(qq150ConstantKey(file)):null;
  if(object&&object.size>0&&object.size<=qq150MaxImageBytes){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {constantFile:file,contentType:'image/jpeg',label:spec.weOnly?"WORLD'S END · 拟合定数表":(spec.fittedMode?('LV '+spec.level+' · 拟合定数表'):('LV '+spec.level+' · 定数表')),total:Number(object.customMetadata?.total)||null};
  }
- const helpFile=env.SOCIAL_IMAGES?qq152HelpFile(spec):null;
+ const helpFile=!bypassCache&&env.SOCIAL_IMAGES?qq152HelpFile(spec):null;
  const helpObj=helpFile?await env.SOCIAL_IMAGES.head(qq152HelpKey(helpFile)):null;
  if(helpObj&&helpObj.size>0&&helpObj.size<=qq150MaxImageBytes){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {helpFile,contentType:'image/jpeg',label:'大肥鹅完整指令一图流',total:1};
  }
- const versionFile=env.SOCIAL_IMAGES?qq153VersionFile(spec):null;
+ const versionFile=!bypassCache&&env.SOCIAL_IMAGES?qq153VersionFile(spec):null;
  const versionObj=versionFile?await env.SOCIAL_IMAGES.head(qq153VersionKey(versionFile)):null;
  if(versionObj&&versionObj.size>0&&versionObj.size<=qq150MaxImageBytes){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
@@ -416,7 +417,7 @@ async function qq149Render(env,spec,ctx=null){
  }
  // v232: R2 cache for public song/chart cards & fingerprinted personal charts (b50/op/fs/category/version-trophy)
  const reqMemo=new Map();
- const cachedImageFile=(!file&&!helpFile&&!versionFile)?await qq232CacheKey(env,spec,reqMemo):null;
+ const cachedImageFile=(!bypassCache&&!file&&!helpFile&&!versionFile)?await qq232CacheKey(env,spec,reqMemo):null;
  const cachedImgObj=cachedImageFile?await env.SOCIAL_IMAGES.head('qqbot/'+cachedImageFile):null;
  if(cachedImgObj&&cachedImgObj.size>0&&cachedImgObj.size<=qq150MaxImageBytes){
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
@@ -607,9 +608,9 @@ async function qq149Probe(env,opts={}){
 async function qq149ProbeRender(env,spec){
  try{
   const result=await qq149Render(env,{...spec,sourceId:spec.sourceId||'',who:'probe'});
-  return {ok:true,bytes:result.bytes?.byteLength,width:result.width,height:result.height,total:result.total,label:result.label,cacheHit:!result.bytes};
+  return {ok:true,bytes:result.bytes?.byteLength,width:result.width,height:result.height,total:result.total,label:result.label,cacheHit:!result.bytes,renderRevision:result.renderRevision||'',assetRevision:result.assetRevision||'',renderMs:result.renderMs??null,queueMs:result.queueMs??null,recovered:Boolean(result.recovered)};
  }catch(error){
-  return {ok:false,stage:error instanceof QQ132ApiError?'api':'render',name:error?.name,message:String(error?.message||error),stack:String(error?.stack||'').split('\n').slice(0,4)};
+  return {ok:false,stage:error instanceof QQ132ApiError?'api':'render',name:error?.name,code:error?.code||'',message:String(error?.message||error),stack:String(error?.stack||'').split('\n').slice(0,4)};
  }
 }
 
@@ -622,7 +623,7 @@ function qq149ErrorHint(error){
  }
  const reason=String(error?.message||'').split('\n')[0].trim();
  if(/timeout|timed out/i.test(reason))return '生成长图超时，请重试';
- if(/Protocol error|Target closed|Session closed/i.test(reason))return '渲染会话中断，请重试';
+ if(/Protocol error|Target crashed|Page crashed|Target closed|Session closed/i.test(reason))return '渲染会话中断，请重试';
  if(reason&&reason.length<=28)return reason;
  return '请稍后重试';
 }

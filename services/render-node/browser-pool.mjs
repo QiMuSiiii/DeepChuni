@@ -1,7 +1,94 @@
 // Single persistent Chromium manager with bounded FIFO queue, unified timeout budget,
-// AbortSignal cancellation propagation, crash auto-recovery, RSS/count idle recycle, and graceful drain.
+// AbortSignal cancellation propagation, crash detection & full browser auto-recovery,
+// /dev/shm-aware launch args, RSS/cgroup/tmpfs idle recycle, structured diagnostics, and graceful drain.
+import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { createRequire } from 'node:module';
+
+const FATAL_BROWSER_ERROR_RE = /Target crashed|Page crashed|Target closed|Session closed|Protocol error|Execution context|Browser has been closed|Connection closed|Cannot find context|Inspected target|frame was detached|Navigation failed because page|WebSocket is not open|crashed/i;
+const MIN_DEV_SHM_MB = 128;
+const MAX_STDERR_TAIL = 12;
+const MAX_PAGE_ERROR_TAIL = 8;
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function sanitizeDiagnosticText(input, maxLen = 220) {
+  return String(input || '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/(?:authorization|cookie|token|secret|signature|password|x-render-[a-z-]+)\s*[:=]\s*[^\s,;]+/gi, '[REDACTED]')
+    .replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{24,}/gi, 'data:image/[REDACTED]')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function isFatalBrowserError(err) {
+  const msg = String(err?.message || err || '');
+  return FATAL_BROWSER_ERROR_RE.test(msg);
+}
+
+export function decideSharedMemoryStrategy({ platform = process.platform, disableDevShmEnv = process.env.CHROMIUM_DISABLE_DEV_SHM, shmAccessOk = false, shmStats = null } = {}) {
+  if (platform !== 'linux') {
+    return { useDevShm: false, passDisableDevShmFlag: false, mode: 'platform-default' };
+  }
+  if (String(disableDevShmEnv || '').trim() === '1') {
+    return { useDevShm: false, passDisableDevShmFlag: true, mode: 'tmp-forced' };
+  }
+  if (shmAccessOk && shmStats && Number(shmStats.totalMb) >= MIN_DEV_SHM_MB) {
+    return { useDevShm: true, passDisableDevShmFlag: false, mode: 'dev-shm' };
+  }
+  return { useDevShm: false, passDisableDevShmFlag: true, mode: 'tmp-fallback' };
+}
+
+async function readMountUsageMb(mountPath) {
+  if (process.platform !== 'linux' || typeof fsp.statfs !== 'function') return null;
+  try {
+    const st = await fsp.statfs(mountPath);
+    const bsize = Number(st.bsize) || 4096;
+    const totalBytes = Number(st.blocks) * bsize;
+    const availBytes = Number(st.bavail) * bsize;
+    if (!Number.isFinite(totalBytes) || totalBytes <= 0) return null;
+    const usedBytes = Math.max(0, totalBytes - Math.max(0, availBytes));
+    return {
+      totalMb: Math.round(totalBytes / (1024 * 1024)),
+      availMb: Math.round(Math.max(0, availBytes) / (1024 * 1024)),
+      usedMb: Math.round(usedBytes / (1024 * 1024))
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function readCgroupMemoryMb() {
+  if (process.platform !== 'linux') return null;
+  try {
+    const raw = (await fsp.readFile('/sys/fs/cgroup/memory.current', 'utf8')).trim();
+    const bytes = Number(raw);
+    if (Number.isFinite(bytes) && bytes > 0) return Math.round(bytes / (1024 * 1024));
+  } catch {}
+  return null;
+}
+
+async function detectSharedMemoryStrategy() {
+  if (process.platform !== 'linux') {
+    return { ...decideSharedMemoryStrategy({ platform: process.platform }), shm: null, tmp: null };
+  }
+  const [shm, tmp] = await Promise.all([readMountUsageMb('/dev/shm'), readMountUsageMb('/tmp')]);
+  let shmAccessOk = false;
+  try {
+    await fsp.access('/dev/shm', fs.constants.R_OK | fs.constants.W_OK | fs.constants.X_OK);
+    shmAccessOk = true;
+  } catch {}
+  const decision = decideSharedMemoryStrategy({
+    platform: process.platform,
+    disableDevShmEnv: process.env.CHROMIUM_DISABLE_DEV_SHM,
+    shmAccessOk,
+    shmStats: shm
+  });
+  return { ...decision, shm, tmp };
+}
 
 async function loadPlaywrightChromium() {
   try {
@@ -98,8 +185,17 @@ export class ChromiumRenderPool {
     this.page = null;
     this.browserPid = null;
     this.browserAlive = false;
+    this.pageHealthy = false;
+    this.pageCrashed = false;
+    this.closingBrowser = false;
+    this.shmMode = 'unknown';
     this.launching = null;
+    this.recovering = null;
     this.draining = false;
+    this.consecutiveResets = 0;
+
+    this.stderrTail = [];
+    this.pageErrorTail = [];
 
     this.activeJob = null;
     this.queue = [];
@@ -109,27 +205,206 @@ export class ChromiumRenderPool {
       launches: 0,
       recycles: 0,
       crashes: 0,
+      pageCrashes: 0,
+      browserCrashes: 0,
+      recoveries: 0,
+      recoveredRenders: 0,
       completed: 0,
       failed: 0,
       aborted: 0,
       timeouts: 0,
       queueRejected: 0,
       rendersSinceRestart: 0,
-      lastRssMb: 0
+      lastRssMb: 0,
+      lastCgroupMemMb: null,
+      lastTmpUsedMb: null,
+      lastTmpTotalMb: null,
+      lastShmUsedMb: null,
+      lastShmTotalMb: null,
+      lastCrashAt: null,
+      lastCrashKind: '',
+      lastCrashReason: ''
     };
   }
 
+  isPageUsable() {
+    return Boolean(
+      this.browser &&
+      this.context &&
+      this.page &&
+      this.browserAlive &&
+      this.pageHealthy &&
+      !this.pageCrashed &&
+      !this.page.isClosed()
+    );
+  }
+
+  pushRing(buf, limit, text) {
+    const clean = sanitizeDiagnosticText(text);
+    if (!clean) return;
+    buf.push(clean);
+    if (buf.length > limit) buf.splice(0, buf.length - limit);
+  }
+
+  async collectDiagnostics() {
+    const [rssMb, cgroupMemMb, tmp, shm] = await Promise.all([
+      readLinuxTreeRssMb(this.browserPid),
+      readCgroupMemoryMb(),
+      readMountUsageMb('/tmp'),
+      readMountUsageMb('/dev/shm')
+    ]);
+    this.stats.lastRssMb = rssMb;
+    this.stats.lastCgroupMemMb = cgroupMemMb;
+    this.stats.lastTmpUsedMb = tmp ? tmp.usedMb : null;
+    this.stats.lastTmpTotalMb = tmp ? tmp.totalMb : null;
+    this.stats.lastShmUsedMb = shm ? shm.usedMb : null;
+    this.stats.lastShmTotalMb = shm ? shm.totalMb : null;
+    return {
+      rssMb,
+      cgroupMemMb,
+      tmpUsedMb: tmp ? tmp.usedMb : null,
+      tmpAvailMb: tmp ? tmp.availMb : null,
+      tmpTotalMb: tmp ? tmp.totalMb : null,
+      shmUsedMb: shm ? shm.usedMb : null,
+      shmAvailMb: shm ? shm.availMb : null,
+      shmTotalMb: shm ? shm.totalMb : null,
+      shmMode: this.shmMode,
+      browserPid: this.browserPid,
+      rendersSinceRestart: this.stats.rendersSinceRestart
+    };
+  }
+
+  recordCrashMeta(kind, reason) {
+    this.stats.lastCrashAt = new Date().toISOString();
+    this.stats.lastCrashKind = String(kind || 'unknown').slice(0, 32);
+    this.stats.lastCrashReason = sanitizeDiagnosticText(reason, 160);
+  }
+
+  scheduleIdleRecovery(reason) {
+    if (this.draining || this.activeJob || this.recovering) return;
+    this.recoverBrowserInternal(reason).catch(err => {
+      this.logger('error', 'chromium_idle_recovery_failed', {
+        reason,
+        error: sanitizeDiagnosticText(err?.message || err, 180)
+      });
+    });
+  }
+
+  attachPageListeners(page) {
+    page.on('pageerror', err => {
+      const msg = sanitizeDiagnosticText(err?.message || err, 200);
+      this.pushRing(this.pageErrorTail, MAX_PAGE_ERROR_TAIL, msg);
+      this.logger('warn', 'render_page_error', {
+        reqId: this.activeJob?.requestId || '',
+        kind: this.activeJob?.meta?.kind || '',
+        message: msg
+      });
+    });
+
+    page.on('console', msg => {
+      if (msg.type() !== 'error') return;
+      const text = sanitizeDiagnosticText(msg.text(), 180);
+      if (!text) return;
+      this.pushRing(this.pageErrorTail, MAX_PAGE_ERROR_TAIL, `console.error: ${text}`);
+      this.logger('warn', 'render_page_console_error', {
+        reqId: this.activeJob?.requestId || '',
+        kind: this.activeJob?.meta?.kind || '',
+        message: text
+      });
+    });
+
+    page.on('crash', () => {
+      if (this.page !== page) return;
+      const wasAlreadyCrashed = this.pageCrashed;
+      this.pageCrashed = true;
+      this.pageHealthy = false;
+      if (!wasAlreadyCrashed && !this.closingBrowser && !this.draining) {
+        this.stats.pageCrashes += 1;
+        this.stats.crashes += 1;
+        this.recordCrashMeta(this.activeJob?.meta?.kind || 'idle', 'page_crash_event');
+        this.collectDiagnostics()
+          .then(diag => {
+            this.logger('error', 'chromium_page_crashed', {
+              reqId: this.activeJob?.requestId || '',
+              kind: this.activeJob?.meta?.kind || 'idle',
+              theme: this.activeJob?.meta?.theme || '',
+              pageCrashes: this.stats.pageCrashes,
+              crashes: this.stats.crashes,
+              ...diag,
+              stderrTail: this.stderrTail.slice(-6),
+              pageErrorTail: this.pageErrorTail.slice(-4)
+            });
+          })
+          .catch(() => {});
+        if (!this.activeJob) {
+          this.scheduleIdleRecovery('idle_page_crash');
+        }
+      }
+    });
+
+    page.on('close', () => {
+      if (this.page !== page) return;
+      this.pageHealthy = false;
+      if (!this.closingBrowser && !this.draining) {
+        this.page = null;
+        this.logger('warn', 'chromium_page_closed_unexpectedly', {
+          reqId: this.activeJob?.requestId || '',
+          kind: this.activeJob?.meta?.kind || ''
+        });
+        if (!this.activeJob) {
+          this.scheduleIdleRecovery('idle_page_closed');
+        }
+      }
+    });
+  }
+
+  async createReadyPage(context, timeoutMs = 20_000) {
+    const page = await context.newPage();
+    this.page = page;
+    this.pageCrashed = false;
+    this.pageHealthy = false;
+    this.attachPageListeners(page);
+    await page.goto(this.renderUrl, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
+    await page.waitForFunction(
+      () => window.__qq232RenderLoaded === true && typeof window.qq150BrowserRender === 'function',
+      { timeout: Math.min(15_000, timeoutMs) }
+    );
+    await page.evaluate(() => typeof window.__dcRenderWarmFonts === 'function' ? window.__dcRenderWarmFonts() : null).catch(() => {});
+    if (this.pageCrashed || page.isClosed()) {
+      throw new Error('Render page crashed during initialization');
+    }
+    this.pageHealthy = true;
+    return page;
+  }
+
   async ensurePageReady() {
-    if (this.browser && this.page && this.browserAlive && !this.page.isClosed()) {
+    if (this.isPageUsable()) {
       return this.page;
     }
     if (this.launching) return this.launching;
     this.launching = (async () => {
       await this.closeBrowserInternal();
+      this.stderrTail = [];
+      this.pageErrorTail = [];
+
       const chromium = await loadPlaywrightChromium();
+      const shmStrategy = await detectSharedMemoryStrategy();
+      this.shmMode = shmStrategy.mode;
+
       const args = [
         '--disable-gpu',
-        '--disable-dev-shm-usage',
+        ...(shmStrategy.passDisableDevShmFlag ? ['--disable-dev-shm-usage'] : []),
+        '--disk-cache-size=1',
+        '--media-cache-size=1',
+        '--disable-gpu-shader-disk-cache',
+        '--disable-breakpad',
+        '--disable-crash-reporter',
+        '--disable-component-update',
+        '--disable-domain-reliability',
+        '--disable-background-timer-throttling',
+        '--disable-renderer-backgrounding',
+        '--disable-ipc-flooding-protection',
+        '--disable-features=Translate,BackForwardCache,MediaRouter,OptimizationHints,PaintHolding',
         '--force-color-profile=srgb',
         '--font-render-hinting=none',
         '--disable-background-networking',
@@ -143,27 +418,73 @@ export class ChromiumRenderPool {
       if (!this.enableSandbox) {
         args.push('--no-sandbox', '--disable-setuid-sandbox');
       }
-      const launchOpts = { headless: true, args };
+      const launchOpts = {
+        headless: true,
+        args,
+        handleSIGINT: false,
+        handleSIGTERM: false,
+        handleSIGHUP: false
+      };
       if (this.executablePath) launchOpts.executablePath = this.executablePath;
       else if (this.chromiumChannel) launchOpts.channel = this.chromiumChannel;
 
       const browser = await chromium.launch(launchOpts);
       this.browser = browser;
-      this.browserPid = browser.process?.()?.pid || null;
+      const proc = browser.process?.() || null;
+      this.browserPid = proc?.pid || null;
       this.browserAlive = true;
       this.stats.launches += 1;
       this.stats.rendersSinceRestart = 0;
 
+      if (proc?.stderr) {
+        let carry = '';
+        proc.stderr.on('data', chunk => {
+          carry += String(chunk || '');
+          const parts = carry.split(/\r?\n/);
+          carry = parts.pop() || '';
+          for (const line of parts) {
+            if (line.trim()) this.pushRing(this.stderrTail, MAX_STDERR_TAIL, line);
+          }
+        });
+      }
+
+      if (proc) {
+        proc.once('exit', (code, signal) => {
+          if (!this.closingBrowser && !this.draining) {
+            this.logger('warn', 'chromium_process_exited', {
+              pid: proc.pid,
+              code,
+              signal,
+              rendersSinceRestart: this.stats.rendersSinceRestart,
+              stderrTail: this.stderrTail.slice(-6)
+            });
+          }
+        });
+      }
+
       browser.on('disconnected', () => {
         if (this.browser === browser) {
+          const unexpected = !this.closingBrowser && !this.draining;
           this.browserAlive = false;
+          this.pageHealthy = false;
           this.page = null;
           this.context = null;
           this.browser = null;
           this.browserPid = null;
-          if (!this.draining) {
+          if (unexpected) {
+            this.stats.browserCrashes += 1;
             this.stats.crashes += 1;
-            this.logger('warn', 'chromium_disconnected', { crashes: this.stats.crashes });
+            this.recordCrashMeta(this.activeJob?.meta?.kind || 'idle', 'browser_disconnected');
+            this.logger('error', 'chromium_disconnected', {
+              crashes: this.stats.crashes,
+              browserCrashes: this.stats.browserCrashes,
+              reqId: this.activeJob?.requestId || '',
+              kind: this.activeJob?.meta?.kind || 'idle',
+              stderrTail: this.stderrTail.slice(-6)
+            });
+            if (!this.activeJob) {
+              this.scheduleIdleRecovery('idle_browser_disconnected');
+            }
           }
         }
       });
@@ -173,20 +494,14 @@ export class ChromiumRenderPool {
         deviceScaleFactor: 1,
         locale: 'zh-CN'
       });
-      const page = await context.newPage();
-      page.on('pageerror', err => {
-        this.logger('warn', 'render_page_error', { message: String(err?.message || err).slice(0, 200) });
-      });
-      await page.goto(this.renderUrl, { waitUntil: 'domcontentloaded', timeout: 20_000 });
-      await page.waitForFunction(
-        () => window.__qq232RenderLoaded === true && typeof window.qq150BrowserRender === 'function',
-        { timeout: 15_000 }
-      );
-      await page.evaluate(() => typeof window.__dcRenderWarmFonts === 'function' ? window.__dcRenderWarmFonts() : null).catch(() => {});
-
       this.context = context;
-      this.page = page;
-      this.logger('info', 'chromium_ready', { pid: this.browserPid, launches: this.stats.launches });
+      const page = await this.createReadyPage(context, 20_000);
+      const diag = await this.collectDiagnostics();
+      this.logger('info', 'chromium_ready', {
+        launches: this.stats.launches,
+        sandbox: this.enableSandbox,
+        ...diag
+      });
       return page;
     })().finally(() => {
       this.launching = null;
@@ -194,44 +509,130 @@ export class ChromiumRenderPool {
     return this.launching;
   }
 
-  async closeBrowserInternal() {
+  async closeBrowserInternal({ forceTimeoutMs = 4000 } = {}) {
     const b = this.browser;
+    const pid = this.browserPid;
+    this.closingBrowser = true;
     this.browser = null;
     this.context = null;
     this.page = null;
     this.browserAlive = false;
+    this.pageHealthy = false;
+    this.pageCrashed = false;
     this.browserPid = null;
-    if (b) {
-      await b.close().catch(() => {});
+    try {
+      if (b) {
+        await Promise.race([b.close().catch(() => {}), sleep(forceTimeoutMs)]);
+      }
+      if (pid && pid !== process.pid) {
+        try {
+          process.kill(pid, 0);
+          process.kill(pid, 'SIGKILL');
+          this.logger('warn', 'chromium_force_killed', { pid });
+        } catch {}
+      }
+    } finally {
+      this.closingBrowser = false;
     }
   }
 
-  async resetPageInternal() {
+  async resetContextAndPageInternal(reason = 'reset') {
     const oldPage = this.page;
+    const oldContext = this.context;
     this.page = null;
-    if (oldPage && !oldPage.isClosed()) {
-      await oldPage.close().catch(() => {});
+    this.context = null;
+    this.pageHealthy = false;
+    this.consecutiveResets += 1;
+
+    this.closingBrowser = true;
+    try {
+      if (oldPage && !oldPage.isClosed()) {
+        await Promise.race([oldPage.close().catch(() => {}), sleep(2500)]);
+      }
+      if (oldContext) {
+        await Promise.race([oldContext.close().catch(() => {}), sleep(2500)]);
+      }
+    } finally {
+      this.closingBrowser = false;
     }
-    if (!this.browser || !this.browserAlive || !this.context) {
-      await this.closeBrowserInternal();
+
+    if (this.draining) return;
+
+    if (!this.browser || !this.browserAlive || this.pageCrashed || this.consecutiveResets >= 2) {
+      await this.recoverBrowserInternal(`escalated_${reason}`);
       return;
     }
+
     try {
-      const page = await this.context.newPage();
-      await page.goto(this.renderUrl, { waitUntil: 'domcontentloaded', timeout: 15_000 });
-      await page.waitForFunction(
-        () => window.__qq232RenderLoaded === true && typeof window.qq150BrowserRender === 'function',
-        { timeout: 10_000 }
-      );
-      await page.evaluate(() => typeof window.__dcRenderWarmFonts === 'function' ? window.__dcRenderWarmFonts() : null).catch(() => {});
-      this.page = page;
-    } catch {
+      const context = await this.browser.newContext({
+        viewport: { width: 1280, height: 720 },
+        deviceScaleFactor: 1,
+        locale: 'zh-CN'
+      });
+      this.context = context;
+      await this.createReadyPage(context, 15_000);
+      this.logger('info', 'chromium_context_reset', {
+        reason,
+        consecutiveResets: this.consecutiveResets,
+        pid: this.browserPid
+      });
+    } catch (err) {
+      this.logger('warn', 'chromium_context_reset_failed', {
+        reason,
+        error: sanitizeDiagnosticText(err?.message || err, 180)
+      });
+      await this.recoverBrowserInternal(`reset_failed_${reason}`);
+    }
+  }
+
+  async recoverBrowserInternal(reason = 'crash') {
+    if (this.recovering) return this.recovering;
+    this.recovering = (async () => {
+      const t0 = Date.now();
+      this.stats.recoveries += 1;
+      const diagBefore = await this.collectDiagnostics().catch(() => ({}));
+      this.logger('warn', 'chromium_recovery_start', {
+        reason,
+        recoveries: this.stats.recoveries,
+        ...diagBefore
+      });
       await this.closeBrowserInternal();
+      this.consecutiveResets = 0;
+      if (!this.draining) {
+        await this.ensurePageReady();
+      }
+      const diagAfter = await this.collectDiagnostics().catch(() => ({}));
+      this.logger('info', 'chromium_recovery_done', {
+        reason,
+        recoveries: this.stats.recoveries,
+        durationMs: Date.now() - t0,
+        ...diagAfter
+      });
+    })().finally(() => {
+      this.recovering = null;
+    });
+    return this.recovering;
+  }
+
+  async probePageHealthy(page, timeoutMs = 1500) {
+    if (!page || page !== this.page || page.isClosed() || this.pageCrashed || !this.browserAlive) {
+      return false;
+    }
+    try {
+      const ok = await Promise.race([
+        page.evaluate(() => window.__qq232RenderLoaded === true && typeof window.qq150BrowserRender === 'function').catch(() => false),
+        sleep(timeoutMs).then(() => false)
+      ]);
+      if (!ok) this.pageHealthy = false;
+      return Boolean(ok);
+    } catch {
+      this.pageHealthy = false;
+      return false;
     }
   }
 
   // Enqueue a single render job with unified deadlineMs and AbortSignal cancellation propagation.
-  enqueue({ preloadedData, maxBytes = 4_500_000, snapshotRev = '', fittedRev = '', deadlineMs, signal = null, requestId = '' }) {
+  enqueue({ preloadedData, maxBytes = 4_500_000, snapshotRev = '', fittedRev = '', deadlineMs, signal = null, requestId = '', meta = null }) {
     if (this.draining) {
       return Promise.reject(new RenderError('渲染服务正在切换版本，请稍后重试', 503, 'RENDER_DRAINING'));
     }
@@ -248,6 +649,15 @@ export class ChromiumRenderPool {
       return Promise.reject(new RenderError('当前出图排队人数较多，请稍后重试', 429, 'RENDER_QUEUE_FULL'));
     }
 
+    const safeMeta = {
+      kind: String(meta?.kind || preloadedData?.spec?.kind || 'unknown').slice(0, 32),
+      theme: String(meta?.theme || preloadedData?.spec?.theme || preloadedData?.userTheme || 'auto').slice(0, 32),
+      region: String(meta?.region || preloadedData?.spec?.region || '').slice(0, 16),
+      sheetCount: Number.isInteger(Number(meta?.sheetCount ?? preloadedData?.spec?.sheetCount ?? preloadedData?.spec?.customLimit))
+        ? Number(meta?.sheetCount ?? preloadedData?.spec?.sheetCount ?? preloadedData?.spec?.customLimit)
+        : null
+    };
+
     return new Promise((resolve, reject) => {
       const job = {
         preloadedData,
@@ -257,6 +667,7 @@ export class ChromiumRenderPool {
         deadlineMs,
         signal,
         requestId,
+        meta: safeMeta,
         enqueuedAt: Date.now(),
         startedAt: 0,
         settled: false,
@@ -349,95 +760,217 @@ export class ChromiumRenderPool {
       })
       .finally(async () => {
         this.activeJob = null;
-        await this.maybeRecycleWhenIdle().catch(() => {});
+        await this.maybeRecycleOrHeal().catch(() => {});
         this.pump();
       });
   }
 
   async runJob(job) {
     const remainingMs = () => Math.max(100, job.deadlineMs - Date.now());
-    let timedOut = false;
-    let aborted = false;
-    let timer = null;
-    let onAbort = null;
 
-    const raceAbort = new Promise((_, reject) => {
-      if (job.signal?.aborted) {
-        aborted = true;
-        reject(new RenderError('请求已取消', 499, 'CLIENT_ABORTED'));
-        return;
-      }
-      onAbort = () => {
-        aborted = true;
-        reject(new RenderError('请求已取消', 499, 'CLIENT_ABORTED'));
-      };
-      if (job.signal) job.signal.addEventListener('abort', onAbort, { once: true });
-      timer = setTimeout(() => {
-        timedOut = true;
-        reject(new RenderError('生成长图超时，请重试', 504, 'RENDER_TIMEOUT'));
-      }, remainingMs());
-    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let timedOut = false;
+      let aborted = false;
+      let timer = null;
+      let onAbort = null;
+      let stage = 'ensure_page';
+      const attemptT0 = Date.now();
 
-    try {
-      const work = (async () => {
-        const page = await this.ensurePageReady();
-        if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
-
-        await page.evaluate(
-          meta => typeof window.__dcRenderSyncAssets === 'function' ? window.__dcRenderSyncAssets(meta) : null,
-          { snapshotRev: job.snapshotRev, fittedRev: job.fittedRev }
-        );
-        if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
-
-        const result = await page.evaluate(
-          ({ data, maxBytes }) => window.qq150BrowserRender({ preloadedData: data, maxBytes }),
-          { data: job.preloadedData, maxBytes: job.maxBytes }
-        );
-        if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
-        if (!result || typeof result.base64 !== 'string' || !result.base64.length) {
-          throw new RenderError('完整长图编码失败', 502, 'RENDER_ENCODE_FAILED');
+      const raceAbort = new Promise((_, reject) => {
+        if (job.signal?.aborted) {
+          aborted = true;
+          reject(new RenderError('请求已取消', 499, 'CLIENT_ABORTED'));
+          return;
         }
-        const bytes = Buffer.from(result.base64, 'base64');
-        if (!bytes.byteLength || bytes.byteLength > job.maxBytes) {
-          throw new RenderError('完整长图超出大小上限', 502, 'RENDER_SIZE_EXCEEDED');
-        }
-        const { base64, ...meta } = result;
-        return {
-          bytes,
-          meta: {
-            ...meta,
-            queueMs: job.startedAt - job.enqueuedAt,
-            renderMs: Date.now() - job.startedAt
-          }
+        onAbort = () => {
+          aborted = true;
+          reject(new RenderError('请求已取消', 499, 'CLIENT_ABORTED'));
         };
-      })();
+        if (job.signal) job.signal.addEventListener('abort', onAbort, { once: true });
+        timer = setTimeout(() => {
+          timedOut = true;
+          reject(new RenderError('生成长图超时，请重试', 504, 'RENDER_TIMEOUT'));
+        }, remainingMs());
+      });
 
-      return await Promise.race([work, raceAbort]);
-    } catch (err) {
-      // Stop any in-flight zombie canvas work immediately on timeout, cancellation, or fatal crash.
-      if (timedOut || aborted || /Target closed|Session closed|Protocol error|Execution context/i.test(String(err?.message || ''))) {
-        await this.resetPageInternal().catch(() => {});
+      try {
+        const work = (async () => {
+          if (this.recovering) {
+            await this.recovering;
+          }
+          const page = await this.ensurePageReady();
+          if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
+
+          stage = 'sync_assets';
+          await page.evaluate(
+            meta => typeof window.__dcRenderSyncAssets === 'function' ? window.__dcRenderSyncAssets(meta) : null,
+            { snapshotRev: job.snapshotRev, fittedRev: job.fittedRev }
+          );
+          if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
+
+          stage = 'render';
+          const result = await page.evaluate(
+            ({ data, maxBytes }) => window.qq150BrowserRender({ preloadedData: data, maxBytes }),
+            { data: job.preloadedData, maxBytes: job.maxBytes }
+          );
+          if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
+
+          stage = 'encode_validate';
+          if (!result || typeof result.base64 !== 'string' || !result.base64.length) {
+            throw new RenderError('完整长图编码失败', 502, 'RENDER_ENCODE_FAILED');
+          }
+          const bytes = Buffer.from(result.base64, 'base64');
+          if (!bytes.byteLength || bytes.byteLength > job.maxBytes) {
+            throw new RenderError('完整长图超出大小上限', 502, 'RENDER_SIZE_EXCEEDED');
+          }
+          const { base64, ...meta } = result;
+          this.consecutiveResets = 0;
+          if (attempt > 0) this.stats.recoveredRenders += 1;
+          return {
+            bytes,
+            meta: {
+              ...meta,
+              recovered: attempt > 0,
+              queueMs: job.startedAt - job.enqueuedAt,
+              renderMs: Date.now() - job.startedAt
+            }
+          };
+        })();
+
+        // Prevent stray late rejections from work when raceAbort wins first
+        work.catch(() => {});
+        return await Promise.race([work, raceAbort]);
+      } catch (err) {
+        clearTimeout(timer);
+        if (onAbort && job.signal) job.signal.removeEventListener('abort', onAbort);
+        timer = null;
+        onAbort = null;
+
+        if (aborted) {
+          await this.resetContextAndPageInternal('client_abort').catch(() => {});
+          throw err instanceof RenderError ? err : new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
+        }
+
+        if (timedOut) {
+          const diag = await this.collectDiagnostics().catch(() => ({}));
+          this.logger('warn', 'render_timeout', {
+            reqId: job.requestId,
+            kind: job.meta.kind,
+            theme: job.meta.theme,
+            stage,
+            attempt,
+            elapsedMs: Date.now() - attemptT0,
+            ...diag
+          });
+          await this.resetContextAndPageInternal('timeout').catch(() => {});
+          throw err instanceof RenderError ? err : new RenderError('生成长图超时，请重试', 504, 'RENDER_TIMEOUT');
+        }
+
+        const crashedByFlag = this.pageCrashed || !this.browserAlive || !this.page || this.page.isClosed();
+        const crashedByMessage = isFatalBrowserError(err);
+        let fatal = crashedByFlag || crashedByMessage;
+        if (!fatal && !(err instanceof RenderError)) {
+          const healthy = await this.probePageHealthy(this.page);
+          if (!healthy) fatal = true;
+        }
+
+        if (fatal) {
+          if (!this.pageCrashed && this.browserAlive) {
+            this.stats.pageCrashes += 1;
+            this.stats.crashes += 1;
+          }
+          const errSummary = sanitizeDiagnosticText(err?.message || err, 200);
+          this.recordCrashMeta(job.meta.kind, errSummary);
+          const diag = await this.collectDiagnostics().catch(() => ({}));
+          this.logger('error', 'render_target_crashed', {
+            reqId: job.requestId,
+            kind: job.meta.kind,
+            theme: job.meta.theme,
+            region: job.meta.region,
+            sheetCount: job.meta.sheetCount,
+            stage,
+            attempt,
+            elapsedMs: Date.now() - attemptT0,
+            error: errSummary,
+            ...diag,
+            stderrTail: this.stderrTail.slice(-6),
+            pageErrorTail: this.pageErrorTail.slice(-4)
+          });
+
+          // Full browser restart guarantees clean /tmp profile & shmem cleanup so no poisoned page can persist.
+          await this.recoverBrowserInternal(`job_crash_${stage}`).catch(recErr => {
+            this.logger('error', 'chromium_recovery_error', {
+              reqId: job.requestId,
+              error: sanitizeDiagnosticText(recErr?.message || recErr, 180)
+            });
+          });
+
+          const timeLeft = job.deadlineMs - Date.now();
+          if (attempt === 0 && !this.draining && !job.signal?.aborted && timeLeft >= 4500 && this.isPageUsable()) {
+            this.logger('info', 'render_crash_retrying', {
+              reqId: job.requestId,
+              kind: job.meta.kind,
+              theme: job.meta.theme,
+              remainingMs: timeLeft
+            });
+            continue;
+          }
+
+          if (attempt === 0) {
+            throw new RenderError('渲染进程异常重启中，请稍后重试', 503, 'RENDER_TARGET_CRASHED');
+          }
+          throw new RenderError('图片渲染进程异常，请稍后重试', 500, 'RENDER_EXECUTION_FAILED');
+        }
+
+        if (err instanceof RenderError) throw err;
+        throw new RenderError(String(err?.message || '图片渲染失败'), 500, 'RENDER_EXECUTION_FAILED');
+      } finally {
+        clearTimeout(timer);
+        if (onAbort && job.signal) job.signal.removeEventListener('abort', onAbort);
       }
-      if (err instanceof RenderError) throw err;
-      throw new RenderError(String(err?.message || '图片渲染失败'), 500, 'RENDER_EXECUTION_FAILED');
-    } finally {
-      clearTimeout(timer);
-      if (onAbort && job.signal) job.signal.removeEventListener('abort', onAbort);
     }
+
+    throw new RenderError('图片渲染进程异常，请稍后重试', 500, 'RENDER_EXECUTION_FAILED');
   }
 
-  async maybeRecycleWhenIdle() {
-    if (this.activeJob || this.queue.length || !this.browser || !this.browserAlive || this.draining) return;
-    const rssMb = await readLinuxTreeRssMb(this.browserPid);
-    this.stats.lastRssMb = rssMb;
-    if (this.stats.rendersSinceRestart >= this.maxRendersBeforeRecycle || rssMb >= this.maxRssMb) {
-      this.logger('info', 'chromium_idle_recycle', {
+  async maybeRecycleOrHeal() {
+    if (this.activeJob || this.draining) return;
+    if (!this.isPageUsable() && (this.browser || this.page || this.pageCrashed)) {
+      await this.recoverBrowserInternal('post_job_unhealthy');
+      return;
+    }
+    if (!this.browser || !this.browserAlive) return;
+
+    const diag = await this.collectDiagnostics();
+    const effectiveMemMb = Math.max(diag.rssMb || 0, diag.cgroupMemMb || 0);
+    const tmpHigh = diag.tmpTotalMb > 0 && (diag.tmpAvailMb < 32 || (diag.tmpUsedMb / diag.tmpTotalMb) >= 0.75);
+    const shmHigh = diag.shmMode === 'dev-shm' && diag.shmTotalMb > 0 && (diag.shmAvailMb < 48 || (diag.shmUsedMb / diag.shmTotalMb) >= 0.80);
+
+    const idle = this.queue.length === 0;
+    const countThreshold = idle ? this.maxRendersBeforeRecycle : Math.ceil(this.maxRendersBeforeRecycle * 1.5);
+    const memThreshold = idle ? this.maxRssMb : Math.ceil(this.maxRssMb * 1.1);
+
+    if (this.stats.rendersSinceRestart >= countThreshold || effectiveMemMb >= memThreshold || tmpHigh || shmHigh) {
+      const reason = tmpHigh
+        ? 'tmp_pressure'
+        : shmHigh
+          ? 'shm_pressure'
+          : effectiveMemMb >= memThreshold
+            ? 'memory_pressure'
+            : 'render_count';
+      this.logger('info', 'chromium_recycle', {
+        reason,
+        idle,
         rendersSinceRestart: this.stats.rendersSinceRestart,
-        rssMb,
-        maxRssMb: this.maxRssMb
+        effectiveMemMb,
+        maxRssMb: this.maxRssMb,
+        ...diag
       });
       this.stats.recycles += 1;
       await this.closeBrowserInternal();
+      if (!this.draining && this.queue.length > 0) {
+        await this.ensurePageReady();
+      }
     }
   }
 
@@ -455,22 +988,29 @@ export class ChromiumRenderPool {
     if (this.activeJob) {
       await Promise.race([
         new Promise(resolve => this.drainWaiters.push(resolve)),
-        new Promise(resolve => setTimeout(resolve, timeoutMs))
+        sleep(timeoutMs)
       ]);
     }
     await this.closeBrowserInternal();
   }
 
   async getStatus() {
-    const rssMb = await readLinuxTreeRssMb(this.browserPid);
-    this.stats.lastRssMb = rssMb;
+    const diag = await this.collectDiagnostics();
     return {
-      browserAlive: Boolean(this.browserAlive && this.browser && this.page && !this.page.isClosed()),
+      browserAlive: this.isPageUsable(),
+      pageHealthy: this.pageHealthy,
+      pageCrashed: this.pageCrashed,
+      shmMode: this.shmMode,
       draining: this.draining,
       activeRenders: this.activeJob ? 1 : 0,
       queueDepth: this.queue.length,
       maxQueue: this.maxQueue,
-      rssMb,
+      rssMb: diag.rssMb,
+      cgroupMemMb: diag.cgroupMemMb,
+      tmpUsedMb: diag.tmpUsedMb,
+      tmpTotalMb: diag.tmpTotalMb,
+      shmUsedMb: diag.shmUsedMb,
+      shmTotalMb: diag.shmTotalMb,
       ...this.stats
     };
   }

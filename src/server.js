@@ -2345,7 +2345,20 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   if(!env.QQ_BOT_DIAG_TOKEN||request.headers.get('X-Diag-Token')!==env.QQ_BOT_DIAG_TOKEN)return json({ok:false},404,{'Cache-Control':'no-store'});
   const engine=String(u.searchParams.get('engine')||'').trim().toLowerCase();
   if(u.searchParams.get('render')){
-   const spec={kind:u.searchParams.get('kind')||'constants',level:u.searchParams.get('level')||'13',region:u.searchParams.get('region')||'jp',version:Number(u.searchParams.get('version'))||25000,difficulty:u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null,sourceId:u.searchParams.get('sourceId')||'',...(u.searchParams.get('theme')?{theme:u.searchParams.get('theme')}:{}),...(engine==='hk'?{forceEngine:'hk'}:{})};
+   const spec={
+    kind:u.searchParams.get('kind')||'constants',
+    level:u.searchParams.get('level')||'13',
+    region:u.searchParams.get('region')||'jp',
+    version:Number(u.searchParams.get('version'))||25000,
+    difficulty:u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null,
+    sourceId:u.searchParams.get('sourceId')||'',
+    ...(u.searchParams.get('theme')?{theme:u.searchParams.get('theme')}:{}),
+    ...(u.searchParams.get('group')==='1'?{group:true}:{}),
+    ...(u.searchParams.get('songId')?{songId:Number(u.searchParams.get('songId'))}:{}),
+    ...(u.searchParams.get('songVersion')?{songVersion:Number(u.searchParams.get('songVersion')),songVersionName:u.searchParams.get('songVersionName')||u.searchParams.get('songVersion')}:{}),
+    ...(u.searchParams.get('nocache')==='1'?{bypassCache:true}:{}),
+    ...(engine==='hk'?{forceEngine:'hk'}:{})
+   };
    return json(await qq149ProbeRender(env,spec),200,{'Cache-Control':'no-store'});
   }
   try{return json({ok:true,browserStats:typeof qq199BrowserStats==='function'?qq199BrowserStats():null,...await qq149Probe(env,{engine})},200,{'Cache-Control':'no-store'});}

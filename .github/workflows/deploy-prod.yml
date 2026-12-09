@@ -182,15 +182,55 @@ jobs:
                     }
                   }
                   if (process.env.QQ_BOT_DIAG_TOKEN && process.env.RENDERER_CONFIGURED === 'true' && process.env.BOOTSTRAP_WORKER_FIRST !== 'true') {
-                    const diagRes = await fetch('https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&theme=xvx&engine=hk', {
-                      headers: { 'X-Diag-Token': process.env.QQ_BOT_DIAG_TOKEN },
-                      cache: 'no-store'
-                    });
-                    const diag = await diagRes.json();
-                    if (!diagRes.ok || !diag?.ok) {
-                      throw new Error('Live HK render smoke failed: ' + JSON.stringify(diag));
+                    const diagHeaders = { 'X-Diag-Token': process.env.QQ_BOT_DIAG_TOKEN };
+                    const probeBeforeRes = await fetch('https://deepchuni.xyz/api/qq-bot/diag?engine=hk', { headers: diagHeaders, cache: 'no-store' });
+                    const probeBefore = await probeBeforeRes.json();
+                    if (!probeBeforeRes.ok || !probeBefore?.ok || !probeBefore?.browserAlive || probeBefore?.pageHealthy === false) {
+                      throw new Error('Live HK readiness probe failed: ' + JSON.stringify(probeBefore));
                     }
-                    console.log('Live HK render smoke PASS:', JSON.stringify(diag));
+                    console.log('Live HK probe before renders:', JSON.stringify({
+                      renderRevision: probeBefore.renderRevision,
+                      shmMode: probeBefore.shmMode,
+                      rssMb: probeBefore.rssMb,
+                      cgroupMemMb: probeBefore.cgroupMemMb,
+                      tmpUsedMb: probeBefore.tmpUsedMb,
+                      tmpTotalMb: probeBefore.tmpTotalMb,
+                      shmUsedMb: probeBefore.shmUsedMb,
+                      shmTotalMb: probeBefore.shmTotalMb,
+                      metrics: probeBefore.metrics
+                    }));
+
+                    const liveCases = [
+                      { name: 'help-xvx', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&group=1&theme=xvx&engine=hk&nocache=1', minBytes: 50000, minHeight: 800 },
+                      { name: 'constants-14plus-sun', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3&theme=sun&engine=hk&nocache=1', minBytes: 100000, minHeight: 2000 },
+                      { name: 'version-songs-xvx-star', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=version-songs&songVersion=24500&songVersionName=X-VERSE-X&region=jp&version=25000&theme=star&engine=hk&nocache=1', minBytes: 100000, minHeight: 1500 },
+                      { name: 'help-mystery', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&group=1&theme=mystery&engine=hk&nocache=1', minBytes: 50000, minHeight: 800 }
+                    ];
+                    for (const tc of liveCases) {
+                      const diagRes = await fetch(tc.url, { headers: diagHeaders, cache: 'no-store' });
+                      const diag = await diagRes.json();
+                      if (!diagRes.ok || !diag?.ok || diag.cacheHit || !(diag.bytes >= tc.minBytes) || !(diag.height >= tc.minHeight)) {
+                        throw new Error('Live HK uncached render smoke failed (' + tc.name + '): ' + JSON.stringify(diag));
+                      }
+                      console.log('Live HK render PASS [' + tc.name + ']:', JSON.stringify(diag));
+                    }
+
+                    const probeAfterRes = await fetch('https://deepchuni.xyz/api/qq-bot/diag?engine=hk', { headers: diagHeaders, cache: 'no-store' });
+                    const probeAfter = await probeAfterRes.json();
+                    if (!probeAfterRes.ok || !probeAfter?.ok || !probeAfter?.browserAlive || probeAfter?.pageHealthy === false) {
+                      throw new Error('Live HK post-burst health failed: ' + JSON.stringify(probeAfter));
+                    }
+                    console.log('Live HK probe after burst:', JSON.stringify({
+                      renderRevision: probeAfter.renderRevision,
+                      shmMode: probeAfter.shmMode,
+                      rssMb: probeAfter.rssMb,
+                      cgroupMemMb: probeAfter.cgroupMemMb,
+                      tmpUsedMb: probeAfter.tmpUsedMb,
+                      tmpTotalMb: probeAfter.tmpTotalMb,
+                      shmUsedMb: probeAfter.shmUsedMb,
+                      shmTotalMb: probeAfter.shmTotalMb,
+                      metrics: probeAfter.metrics
+                    }));
                   }
                   console.log('Smoke check passed on attempt ' + attempt + '.');
                   return;

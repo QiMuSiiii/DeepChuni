@@ -151,7 +151,7 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
    queryCatalog=await fetchQueryCatalog(region,version);
    catalog=queryCatalog;
    makeCharts();
-   if(catCache232.size>=8)catCache232.clear();
+   if(catCache232.size>=4){const oldest=catCache232.keys().next().value;if(oldest!==undefined)catCache232.delete(oldest);}
    catCache232.set(catCacheKey232,{catalog:queryCatalog,charts});
   }
   if(current?.preferences?.trophyId&&(!Array.isArray(trophyData)||!trophyData.length)){
@@ -238,7 +238,18 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
   // Clear per-user state cleanly so reused warm tab never retains previous user's scores
   current=publicAccount;
   rows=[];
+  if(typeof window!=='undefined'&&window.__dcLeanRenderShell){
+   queryCatalog=null;
+   catalog=null;
+   charts=[];
+  }
  }
+}
+
+function qq150ReleaseCanvas(cv){
+ if(!cv)return;
+ if(typeof releaseCanvasVram197==='function'){releaseCanvasVram197(cv);return;}
+ try{cv.width=0;cv.height=0;}catch{}
 }
 
 async function qq150EncodeJpeg(canvas,meta,maxBytes){
@@ -260,13 +271,13 @@ async function qq150EncodeJpeg(canvas,meta,maxBytes){
    const ctx=smaller.getContext('2d');
    ctx.imageSmoothingQuality='high';
    ctx.drawImage(image,0,0,smaller.width,smaller.height);
-   if(image!==canvas){image.width=1;image.height=1;}
+   if(image!==canvas)qq150ReleaseCanvas(image);
    image=smaller;
   }
   throw Error('无法压缩到长图发送大小');
  }finally{
-  if(image&&image!==canvas){image.width=1;image.height=1;}
-  if(canvas){canvas.width=1;canvas.height=1;}
+  if(image&&image!==canvas)qq150ReleaseCanvas(image);
+  if(canvas)qq150ReleaseCanvas(canvas);
  }
 }
 
@@ -1234,6 +1245,7 @@ async function qq152BrowserSongChart(data,region,version,resolvedTheme){
  // 1. Load locally-hosted / R2-mirrored composited WebP sheet first; fallback to edge-cached 3-layer proxy
  const sheetUrl=`/api/chart-sheet/${sc.folder}/${sc.sid}/${sc.diffKey}.webp`;
  let sheetSource=await shareExportImage(sheetUrl,8000);
+ let tempSheetCanvas=null;
  if(!sheetSource){
   const [bg,obj,bar]=await Promise.all([
    shareExportImage(`/api/chart-layer/${sc.folder}/bg/${sc.sid}bg.webp`,7000),
@@ -1249,8 +1261,10 @@ async function qq152BrowserSongChart(data,region,version,resolvedTheme){
   tctx.drawImage(obj,0,0,tmp.width,tmp.height);
   if(bar)tctx.drawImage(bar,0,0,tmp.width,tmp.height);
   sheetSource=tmp;
+  tempSheetCanvas=tmp;
  }
 
+ try{
  const jacketId=Number(song.jacket||song.id||0);
  const manifest=await shareExportJackets103().catch(()=>({}));
  const jacketImg=await shareExportImage(manifest[jacketId]||`/jacket/${jacketId}?v=103`,4000)
@@ -1262,9 +1276,12 @@ async function qq152BrowserSongChart(data,region,version,resolvedTheme){
  const W=Math.max(1140,sw+pad*2);
  const H=headH+pad+sh+pad+footH;
 
+ const fitChart=typeof fitCanvasPixels197==='function'?fitCanvasPixels197(W,H,W):{width:W,height:H,scale:1};
  const canvas=document.createElement('canvas');
- canvas.width=W;canvas.height=H;
+ canvas.width=fitChart.width;canvas.height=fitChart.height;
  const ctx=canvas.getContext('2d');
+ if(!ctx)throw Error('当前设备无法生成图片，请刷新重试');
+ if(canvas.width!==W||canvas.height!==H)ctx.scale(canvas.width/W,canvas.height/H);
 
  // Deep arcade canvas backdrop
  ctx.fillStyle='#070b14';
@@ -1349,6 +1366,9 @@ async function qq152BrowserSongChart(data,region,version,resolvedTheme){
  ctx.textAlign='left';
 
  return {canvas,label:`谱面 · ${song.title} · ${diffMeta.label}`};
+ }finally{
+  if(tempSheetCanvas)qq150ReleaseCanvas(tempSheetCanvas);
+ }
 }
 
 // ============================================================================
@@ -1588,11 +1608,16 @@ function qq164DrawVersionTrophyPlate(ctx,trophy,artImg,achieved,confirmed,x,y,w,
  const padX=8,padY=4;
  const drawW=w-padX*2,drawH=h-padY*2;
  if(artImg&&(artImg.naturalWidth||artImg.width)){
-  const srcImg=achieved?artImg:(qq164GrayscaleCanvas(artImg)||artImg);
-  ctx.save();
-  if(!achieved)ctx.globalAlpha=0.72;
-  shareCanvasImageContain108(ctx,srcImg,x+padX,y+padY,drawW,drawH,0.5,0.5);
-  ctx.restore();
+  const grayCv=achieved?null:qq164GrayscaleCanvas(artImg);
+  const srcImg=grayCv||artImg;
+  try{
+   ctx.save();
+   if(!achieved)ctx.globalAlpha=0.72;
+   shareCanvasImageContain108(ctx,srcImg,x+padX,y+padY,drawW,drawH,0.5,0.5);
+   ctx.restore();
+  }finally{
+   if(grayCv)qq150ReleaseCanvas(grayCv);
+  }
  }else{
   ctx.save();
   ctx.textAlign='center';
