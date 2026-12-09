@@ -65,6 +65,11 @@ const t = sb.__b259;
   assert.ok(metrics.cnOpMax > 0, 'computeCnStandardMetrics107 cnOpMax > 0');
   assert.ok(metrics.cnOpPct >= 99.5, 'full-score cnOpPct >= 99.5, got ' + metrics.cnOpPct);
   assert.equal(metrics.earnedBoard, 'rainbow', 'complete 1010k dataset earns rainbow');
+  // Deleted songs must be removed from BOTH the numerator and the denominator.
+  const withDeleted = scores.concat([{ id: 2823, level_index: 3, score: 1010000, full_combo: 'alljusticecritical' }]);
+  const deletedMetrics = await t.computeCnStandardMetrics107(withDeleted, {}, env);
+  assert.equal(deletedMetrics.cnOp, metrics.cnOp, 'deleted song does not add to OP numerator');
+  assert.equal(deletedMetrics.cnOpMax, metrics.cnOpMax, 'deleted song does not add to OP denominator');
 }
 
 // 2c. A partial/incomplete source may not destroy the upstream board or persist earnedBoard.

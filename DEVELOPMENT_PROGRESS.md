@@ -1,3 +1,7 @@
+# 开发进度 v263
+
+2026-12-10。修复「删除曲只减分母未减分子」并发布 Cloudflare Workers（`75b24cc8-67fc-419e-97ee-048917365f29`，无 D1 迁移，三端 SHA-256 `bff3abf68cf9aea7a3f1c0706adfd6354e3b114ef60c8312bfbe896c19ea98c8`）：`テトリス`（2823，紫谱 14.2）删除后分母减少 86.0，但删除前同步的 700 个数据源分子仍含该曲 OP；新增管理员接口 `POST /api/admin/console/op/repair` 按批重算 920 个数据源的 `cnOp/cnOpMax/cnOpPct/cnRating/earnedBoard`，删除曲同时从分子分母移除，并重建排行榜。Rayix 117,329.63→117,243.63（OP% 99.86%）、Koroyo 116,969.68→116,883.96（OP% 99.56%，虹底）、nyto21 115,981.27→115,895.77（OP% 98.72%，金底）、AOI 115,053.27 不变（金底）。扩展 `tests/v259-cn1210-lock-and-board-verify.mjs`，`tests/v180-...`、`tests/v258-...` 与 `verify-release.mjs` 通过。详见 [v263 更新日志](docs/archive/update-logs/UPDATE_LOG_v263.md) 与 [v263 交接](docs/archive/handovers/HANDOVER_v263.md)。
+
 # 开发进度 v262
 
 2026-12-10。定位并修复「全站底板被错误撤销」并发布 Cloudflare Workers（`8b079e69-0edc-4d0e-8685-53edba97bf1f`，无 D1 迁移，三端 SHA-256 `393eddab0710ce99419ab24033014abd5695b5da8a37a2862126b818742d147e`）：根因是 `ensureCnStandardCatalog107()` 未把 `maxOp` 写入谱面行，导致 `cnOpMax=0`、`cnOpPct=null`、所有实测底板被判 `none`。修复后 CN 理论总 OP 恢复；`earnedBoard` 仅在 `maxOp>0` 且数据完整时写入；`lxns` 上游 `rating_possession` 不再被覆盖；partial 数据不能证明也不能撤销底板；前端校验键升级为 `chuni-board-verify262:`。清理 11 个错误 `earnedBoard=none` 并重建排行榜，2759983778 恢复金底、Koroyo 恢复虹底。扩展 `tests/v259-cn1210-lock-and-board-verify.mjs`，`tests/v180-...`、`tests/v258-...` 与 `verify-release.mjs` 通过。详见 [v262 更新日志](docs/archive/update-logs/UPDATE_LOG_v262.md) 与 [v262 交接](docs/archive/handovers/HANDOVER_v262.md)。

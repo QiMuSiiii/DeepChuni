@@ -1,0 +1,70 @@
+{
+  "checkedAt": "2026-12-09T17:24:39.108Z",
+  "workerVersionId": "75b24cc8-67fc-419e-97ee-048917365f29",
+  "runtimeSha256": "bff3abf68cf9aea7a3f1c0706adfd6354e3b114ef60c8312bfbe896c19ea98c8",
+  "checks": {
+    "https://deepchuni.xyz/api/build": {
+      "status": 200,
+      "version": "v263"
+    },
+    "https://deepchuni.qimusi.workers.dev/api/build": {
+      "status": 200,
+      "version": "v263"
+    },
+    "leaderboardOp": {
+      "totalEligible": 883,
+      "rows": 100,
+      "top": [
+        {
+          "name": "Ｒａｙｉｘ",
+          "op": 117243.63,
+          "opPct": 99.86,
+          "board": "rainbow"
+        },
+        {
+          "name": "ＣＯＣＯＡ．",
+          "op": 117045.09,
+          "opPct": 99.7,
+          "board": "rainbow"
+        },
+        {
+          "name": "ＤＬａｃｔｏｓｅ",
+          "op": 116940.7,
+          "opPct": 99.61,
+          "board": "rainbow"
+        }
+      ]
+    },
+    "repairedSamples": {
+      "rayix": {
+        "op": 117243.63,
+        "opPct": 99.86
+      },
+      "koroyo": {
+        "op": 116883.96,
+        "opPct": 99.56,
+        "board": "rainbow"
+      },
+      "nyto21": {
+        "op": 115895.76,
+        "opPct": 98.72,
+        "board": "gold"
+      },
+      "aoi2759983778": {
+        "op": 115053.27,
+        "opPct": 98,
+        "board": "gold"
+      }
+    },
+    "catalog": {
+      "epoch": "cn-2026-12-10@locked",
+      "songs": 1428,
+      "ult145Locked": true
+    },
+    "opRepair": {
+      "sourcesProcessed": 920,
+      "deletedSongAlsoRemovedFromNumerator": true,
+      "numeratorDenominatorConsistent": true
+    }
+  }
+}
