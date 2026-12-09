@@ -282,6 +282,30 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #todoQueueDialog105 {
   box-sizing: border-box !important;
 }
 .todo-filter-bar260 > select { width: auto !important; max-width: 148px; }
+.todo-diff-chips260 { display: flex; gap: 3px; min-width: 0; }
+.todo-diff-chip260 {
+  --chip-c: #64748b;
+  min-width: 0;
+  height: var(--todo260-ctrl-h);
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--chip-c) 45%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--chip-c) 8%, transparent);
+  color: var(--chip-c);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.todo-diff-chip260.d0 { --chip-c: #10b981; }
+.todo-diff-chip260.d1 { --chip-c: #f59e0b; }
+.todo-diff-chip260.d2 { --chip-c: #ef4444; }
+.todo-diff-chip260.d3 { --chip-c: #8b5cf6; }
+.todo-diff-chip260.d4 { --chip-c: #ff2e63; }
+.todo-diff-chip260.is-on { background: var(--chip-c); border-color: var(--chip-c); color: #fff; }
+.todo-diff-chip260:disabled { opacity: 0.35; cursor: default; }
+.todo-diff-chip260:focus-visible { outline: 2px solid var(--todo260-accent); outline-offset: 1px; }
 .todo-tag-filter-row260 {
   display: flex;
   gap: 4px;
@@ -453,9 +477,13 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .todo-card-tag260 { color:
     white-space: nowrap !important;
     justify-content: center;
   }
-  .todo-filter-bar260 { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .todo-filter-bar260 > input { grid-column: 1 / -1; }
-  .todo-filter-bar260 > select { max-width: none; width: 100% !important; }
+  /* Row 1: search + batch toggle · Row 2: difficulty chips + sort */
+  .todo-filter-bar260 { grid-template-columns: minmax(0, 1fr) minmax(96px, 30%); }
+  .todo-filter-bar260 > input { grid-area: 1 / 1; }
+  .todo-filter-bar260 > #todoBatchToggle260 { grid-area: 1 / 2; width: 100%; }
+  .todo-filter-bar260 > .todo-diff-chips260 { grid-area: 2 / 1; }
+  .todo-filter-bar260 > select { grid-area: 2 / 2; width: 100% !important; max-width: none; min-width: 0 !important; padding-right: 22px !important; }
+  .todo-diff-chip260 { flex: 1 1 0; padding: 0 2px; font-size: 10.5px; }
   .todo-smart-grid260,
   .todo-credit-grid260 { grid-template-columns: minmax(0, 1fr); }
   #todoQueueDialog105 .todo-card107:has(> .todo-batch-chk260) { grid-template-columns: 18px 42px minmax(0, 1fr) !important; }
@@ -465,4 +493,23 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .todo-card-tag260 { color:
   .todo-note-editor-bar260 { flex-direction: column; align-items: stretch; }
   .todo-note-editor-btns260 { justify-content: flex-end; }
   .todo-reconcile-bar260 { flex-direction: column; align-items: stretch; }
+}
+
+/* Narrow phones (≤400px, e.g. 320/360/375 widths): keep every control on its row without clipping. */
+@media (max-width: 400px) {
+  .todo-btn-suffix260 { display: none; }
+  .todo-diff-chip260 { padding: 0 1px; font-size: 10px; letter-spacing: 0; }
+}
+
+
+/* Short landscape screens (phones turned sideways, ~360–430px tall): trim chrome so the list starts on the first screen. */
+@media (max-height: 500px) and (min-width: 560px) {
+  #todoQueueDialog105 { margin-block: 4px !important; max-height: calc(100dvh - 8px) !important; padding-bottom: 10px !important; }
+  #todoQueueDialog105 .dialoghead { padding-block: 6px 5px !important; margin-bottom: 6px !important; }
+  #todoQueueDialog105 .dialoghead h2 { font-size: 17px !important; }
+  #todoQueueDialog105 .dialoghead .btn { min-height: 28px !important; padding: 2px 12px !important; }
+  #todoQueueDialog105 .todo-summary-head107 { padding: 5px 8px !important; margin-bottom: 6px !important; gap: 4px !important; }
+  #todoQueueDialog105 .todo-tabs107 { padding: 2px !important; margin-bottom: 6px !important; }
+  #todoQueueDialog105 .todo-tabs107 .btn { min-height: 26px !important; padding-block: 1px !important; }
+  #todoQueueDialog105 .todo-add-bar107 { padding: 4px 8px !important; margin-bottom: 6px !important; }
 }

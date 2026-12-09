@@ -925,6 +925,16 @@ function openCommandGuide151(initialTab='qq'){
 // ============================================================================
 function captureChartViewerOrigin164(payload){
  if(payload?.returnTo&&typeof payload.returnTo.restore==='function')return payload.returnTo;
+ // The viewer stacks on top of whichever dialog opened it, so closing it (关闭 / Esc / 返回) reveals that
+ // dialog unchanged. restore() only re-opens the origin if something else closed it meanwhile.
+ const stacked=(dlg,label,reopen)=>({label,stacked:true,restore:()=>{if(!dlg.open){try{reopen();}catch{}}}});
+ const detailDlg=document.getElementById('detailDialog');
+ if(detailDlg?.open){
+  const savedRow=payload?.row||window.__detailCurrentRow164||null;
+  return stacked(detailDlg,'返回谱面详情',()=>{if(savedRow&&typeof detail==='function')detail(savedRow);else detailDlg.showModal();});
+ }
+ const encycDlg=document.getElementById('encyclopediaDialog158');
+ if(encycDlg?.open)return stacked(encycDlg,'返回乐曲情报',()=>encycDlg.showModal());
  const hub=document.getElementById('arcadeHubDialog151');
  if(hub?.open){
   const savedTab=activeArcadeTab151||'guess';
@@ -932,10 +942,13 @@ function captureChartViewerOrigin164(payload){
   const subLabels={wordle:'Wordle',chartle:'看谱猜歌',lens:'曲绘',letters:'开字母',hl:'高低擂台'};
   const tabLabels={guess:'猜歌大厅',tierlist:'梯度表',bingo:'出勤宾果'};
   const lbl=savedTab==='guess'?(subLabels[savedSub]||'猜歌大厅'):(tabLabels[savedTab]||'互动工坊');
-  return {
-   label:'返回'+lbl,
-   restore:()=>openArcadeHub151(savedTab,savedSub?{subGame:savedSub,preserveRound:true}:null)
-  };
+  return stacked(hub,'返回'+lbl,()=>openArcadeHub151(savedTab,savedSub?{subGame:savedSub,preserveRound:true}:null));
+ }
+ // Any other open modal (待打清单, 工具箱, B50 沙盒…): stay stacked above it.
+ const parent=[...document.querySelectorAll('dialog[open]')].filter(x=>x.id!=='chartViewerDialog152').pop();
+ if(parent){
+  const title=(parent.querySelector('.dialoghead h2')?.textContent||'').replace(/\s*To-Do$/,'').trim();
+  return stacked(parent,'返回'+(title||'上一层'),()=>parent.showModal());
  }
  if(typeof tab==='string'&&tab==='games'){
   const savedSub=window.__guessActiveSub164||'wordle';
@@ -943,34 +956,6 @@ function captureChartViewerOrigin164(payload){
   return {
    label:'返回'+(subLabels[savedSub]||'小游戏'),
    restore:()=>{if(typeof goto==='function'&&tab!=='games')goto('games');}
-  };
- }
- const detailDlg=document.getElementById('detailDialog');
- if(detailDlg?.open||payload?.fromDetail){
-  const savedRow=payload?.row||window.__detailCurrentRow164||null;
-  const savedRet=window.__detailReturnTo164||null;
-  if(savedRow&&typeof detail==='function'){
-   return {
-    label:'返回谱面详情',
-    restore:()=>{
-     window.__detailReturnTo164=savedRet;
-     detail(savedRow);
-    }
-   };
-  }
- }
- const encycDlg=document.getElementById('encyclopediaDialog158');
- if(encycDlg?.open){
-  return {
-   label:'返回乐曲情报',
-   restore:()=>{if(!encycDlg.open)encycDlg.showModal();}
-  };
- }
- const tbDlg=document.getElementById('toolboxDialog');
- if(tbDlg?.open){
-  return {
-   label:'返回工具箱',
-   restore:()=>{if(!tbDlg.open)tbDlg.showModal();}
   };
  }
  return null;
@@ -990,12 +975,6 @@ function updateChartViewerBackBtn164(d){
 
 function openChartViewerDialog152(payload=null){
  chartViewerOrigin164=captureChartViewerOrigin164(payload);
- const hub=document.getElementById('arcadeHubDialog151');
- if(hub?.open)hub.close();
- const encyc=document.getElementById('encyclopediaDialog158');
- if(encyc?.open)encyc.close();
- const tb=document.getElementById('toolboxDialog');
- if(tb?.open)tb.close();
  let d=document.getElementById('chartViewerDialog152');
  if(!d){
   d=document.createElement('dialog');
@@ -1306,14 +1285,8 @@ if(typeof detail==='function'){
    btn.textContent=isSupported?`查看 ${DIFF_SHORT151[difficulty]} 谱面`:'查看红/紫谱面';
    btn.title=isSupported?'查看 sdvx.in 风格高清谱面（支持镜像与缩放）':'谱面查看仅收录 EXP / MAS / ULT / WE，点击查看同曲高难谱面';
    btn.onclick=()=>{
-    const dlg=document.getElementById('detailDialog');
-    const savedReturn=window.__detailReturnTo164||null;
-    window.__detailSuppressReturn164=true;
-    if(dlg?.open)dlg.close();
-    openChartViewerForRow151(r,{
-     label:'返回谱面详情',
-     restore:()=>{window.__detailReturnTo164=savedReturn;detail(r);}
-    });
+    // Stack above the detail dialog; closing the viewer returns to it.
+    openChartViewerForRow151(r);
    };
   }catch{}
   return res;

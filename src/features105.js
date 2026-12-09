@@ -1472,7 +1472,8 @@ async function openTodoQueue105(opts={}){
  const body=d.querySelector('.insight-body');
  let filterStatus=(opts&&['pending','done','all'].includes(opts.filterStatus))?opts.filterStatus:'pending';
  let listSearch=String(opts?.listSearch||'');
- let diffFilter=opts?.diffFilter!=null?String(opts.diffFilter):'all';
+ // Difficulty filter is multi-select: empty set = all difficulties.
+ const diffSet=new Set((Array.isArray(opts?.diffFilter)?opts.diffFilter:(opts?.diffFilter!=null&&opts.diffFilter!=='all'?[opts.diffFilter]:[])).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=4));
  let tagFilter=String(opts?.tagFilter||'all');
  let sortMode=String(opts?.sortMode||read(TODO_SORT_KEY260,'default')||'default');
  if(!['default','b50','op','gap','const_desc','const_asc','progress'].includes(sortMode))sortMode='default';
@@ -1588,9 +1589,22 @@ async function openTodoQueue105(opts={}){
   undoTimer=setTimeout(()=>{undoHost.innerHTML='';},6000);
  };
 
- const makeReturnPayload=()=>({
-  filterStatus,listSearch,diffFilter,tagFilter,sortMode,scrollTop:body.scrollTop
- });
+ // Esc peels one layer at a time (inline editor → search results → add panel → drawers → tools → batch)
+ // and only closes the list itself once nothing inside it is open.
+ d.oncancel=e=>{
+  const layer=()=>{
+   if(editingNoteId!=null){editingNoteId=null;renderCardsOnly();return true;}
+   if(editingTargetId!=null){editingTargetId=null;renderCardsOnly();return true;}
+   if(resultsBox&&!resultsBox.hidden){resultsBox.hidden=true;return true;}
+   if(pickerExpanded){pickerExpanded=false;addNoteOpen=false;renderPickerOnly();return true;}
+   if(smartDrawerOpen){$('#todoSmartClose260')?.click();return true;}
+   if(creditDrawerOpen){$('#todoCreditClose260')?.click();return true;}
+   if(toolsOpen){toolsOpen=false;renderCardsOnly();return true;}
+   if(batchMode){batchMode=false;selectedIds.clear();renderCardsOnly();return true;}
+   return false;
+  };
+  if(layer())e.preventDefault();
+ };
 
  const renderPickerOnly=()=>{
   const activeSong=getActiveSong();
@@ -1888,9 +1902,7 @@ async function openTodoQueue105(opts={}){
    btn.onclick=()=>{
     const [sid,di]=btn.dataset.creditChart.split(':').map(Number),r=fastLookup(sid,di);
     if(r&&window.DeepChuniArcade151?.openChartViewerForRow){
-     const retState=makeReturnPayload();
-     d.close();
-     window.DeepChuniArcade151.openChartViewerForRow(r,{label:'待打清单',reopen:()=>openTodoQueue105(retState)});
+     window.DeepChuniArcade151.openChartViewerForRow(r);
     }
    };
   });
@@ -1964,8 +1976,8 @@ async function openTodoQueue105(opts={}){
     <span>全部达标预计：B50 <b class="is-up">${aggB50Str}</b> · 净 OP <b class="is-up">${aggOpStr}</b></span>
    </div>
    <div class="todo-smart-btns107">
-    <button type="button" class="btn small" id="todoSmartRtBtn107" title="自动将当前推 Rating 收益最高的前 3 首曲目加入清单">+ 推分推荐</button>
-    <button type="button" class="btn small" id="todoSmartOpBtn107" title="自动将当前补 OP 空间最大的前 3 首曲目加入清单">+ 补OP推荐</button>
+    <button type="button" class="btn small" id="todoSmartRtBtn107" title="自动将当前推 Rating 收益最高的前 3 首曲目加入清单">+ 推分<span class="todo-btn-suffix260">推荐</span></button>
+    <button type="button" class="btn small" id="todoSmartOpBtn107" title="自动将当前补 OP 空间最大的前 3 首曲目加入清单">+ 补OP<span class="todo-btn-suffix260">推荐</span></button>
     <button type="button" class="btn small${smartDrawerOpen?' gold':''}" id="todoSmartPanelToggle260" title="按补寸/推分/补OP/N20 预览候选曲目">✨ 荐曲</button>
     <button type="button" class="btn small${creditDrawerOpen?' gold':''}" id="todoCreditDrawBtn260" title="随机抽取 1 币 3 首待打曲目">🎲 抽1币</button>
     <button type="button" class="btn small${toolsOpen?' gold':''}" id="todoToolsToggle260" title="沙盒联动、打卡图导出、JSON备份与整理">⚙ 工具</button>
@@ -2010,7 +2022,7 @@ async function openTodoQueue105(opts={}){
   const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
   const lq=normFn(listSearch.trim());
   const filtered=statusSlice.filter(e=>{
-   if(diffFilter!=='all'&&String(e.dIdx)!==diffFilter)return false;
+   if(diffSet.size&&!diffSet.has(Number(e.dIdx)))return false;
    if(tagFilter==='__pinned__'&&!e.meta.pinned)return false;
    else if(tagFilter==='__choke__'&&!e.isChoke)return false;
    else if(tagFilter!=='all'&&tagFilter!=='__pinned__'&&tagFilter!=='__choke__'&&!e.allTags.includes(tagFilter))return false;
@@ -2059,13 +2071,14 @@ async function openTodoQueue105(opts={}){
 
   // Filter & sort bar (NOTE: uses type="text" intentionally so #todoSearchInput105 remains first input[type="search"]!)
   const hasTagChips=pinnedInSlice>0||chokeInSlice>0||tagCounts.size>0;
+  const diffCounts=[0,0,0,0,0];
+  for(const e of statusSlice){const di=Number(e.dIdx);if(di>=0&&di<=4)diffCounts[di]++;}
   filterHost.innerHTML=`
   <div class="todo-filter-bar260">
    <input id="todoListFilterInput260" type="text" value="${esc(listSearch)}" placeholder="筛选清单歌名 / 备注 / #标签…" aria-label="筛选清单">
-   <select id="todoDiffFilter260" aria-label="按难度筛选">
-    <option value="all"${diffFilter==='all'?' selected':''}>全难度</option>
-    ${diffShortNames.map((n,i)=>`<option value="${i}"${diffFilter===String(i)?' selected':''}>${n}</option>`).join('')}
-   </select>
+   <div class="todo-diff-chips260" role="group" aria-label="按难度筛选（可多选，全不选为全部难度）">
+    ${diffShortNames.map((n,i)=>{const c=diffCounts[i]||0,on=diffSet.has(i);return `<button type="button" class="todo-diff-chip260 d${i}${on?' is-on':''}" data-todo-diff="${i}" aria-pressed="${on}" title="${n} · ${c} 张"${c||on?'':' disabled'}>${n}</button>`;}).join('')}
+   </div>
    <select id="todoSortSelect260" aria-label="排序方式">
     ${Object.entries(sortLabels).map(([k,lbl])=>`<option value="${k}"${sortMode===k?' selected':''}>${lbl}</option>`).join('')}
    </select>
@@ -2208,14 +2221,13 @@ async function openTodoQueue105(opts={}){
    const top5=sourceList.filter(e=>e.r&&Number.isFinite(e.r.constant)).slice(0,5);
    if(!top5.length){toast('没有可送入 B50 沙盒的待打谱面');return;}
    sandboxMods105=top5.map(e=>({id:Number(e.r.id),level_index:Number(e.r.level_index),score:e.targetScore}));
-   d.close();
    openB50Sandbox105();
    toast(`已将 ${top5.length} 首待打曲目导入 B50 模拟沙盒`);
   };
   if($('#todoExportPng260'))$('#todoExportPng260').onclick=()=>{
    const filterParts=[];
    if(filterStatus!=='pending')filterParts.push(filterStatus==='done'?'已完成':'全部');
-   if(diffFilter!=='all')filterParts.push(diffShortNames[Number(diffFilter)]||diffFilter);
+   if(diffSet.size)filterParts.push([...diffSet].sort((a,b)=>a-b).map(i=>diffShortNames[i]).join('+'));
    if(tagFilter==='__pinned__')filterParts.push('置顶');
    else if(tagFilter==='__choke__')filterParts.push('差寸');
    else if(tagFilter!=='all')filterParts.push('#'+tagFilter);
@@ -2284,8 +2296,11 @@ async function openTodoQueue105(opts={}){
     },90);
    };
   }
-  const diffFilterSel=$('#todoDiffFilter260');
-  if(diffFilterSel)diffFilterSel.onchange=()=>{diffFilter=diffFilterSel.value;renderCardsOnly();};
+  filterHost.querySelectorAll('[data-todo-diff]').forEach(btn=>btn.onclick=()=>{
+   const di=Number(btn.dataset.todoDiff);
+   if(diffSet.has(di))diffSet.delete(di);else diffSet.add(di);
+   renderCardsOnly();
+  });
   const sortSel=$('#todoSortSelect260');
   if(sortSel)sortSel.onchange=()=>{
    sortMode=sortSel.value;
@@ -2395,7 +2410,7 @@ async function openTodoQueue105(opts={}){
    inp.oninput=()=>{editingNoteDraft=inp.value;};
    inp.onkeydown=e=>{
     if(e.key==='Enter'){e.preventDefault();listHost.querySelector(`[data-todo-note-save="${CSS.escape(id)}"]`)?.click();}
-    else if(e.key==='Escape'){e.stopPropagation();editingNoteId=null;renderCardsOnly();}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();editingNoteId=null;renderCardsOnly();}
    };
   });
   listHost.querySelectorAll('[data-edit-quick-tag]').forEach(btn=>{
@@ -2484,7 +2499,7 @@ async function openTodoQueue105(opts={}){
    };
    inp.onkeydown=e=>{
     if(e.key==='Enter'){e.preventDefault();listHost.querySelector(`[data-todo-rt-save="${CSS.escape(id)}"]`)?.click();}
-    else if(e.key==='Escape'){e.stopPropagation();editingTargetId=null;renderCardsOnly();}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();editingTargetId=null;renderCardsOnly();}
    };
   });
   listHost.querySelectorAll('[data-todo-rt-save]').forEach(btn=>{
@@ -2505,7 +2520,7 @@ async function openTodoQueue105(opts={}){
   listHost.querySelectorAll('[data-todo-custom-num]').forEach(inp=>{
    inp.onkeydown=e=>{
     if(e.key==='Enter'){e.preventDefault();listHost.querySelector(`[data-todo-custom-save="${CSS.escape(inp.dataset.todoCustomNum)}"]`)?.click();}
-    else if(e.key==='Escape'){e.stopPropagation();editingTargetId=null;renderCardsOnly();}
+    else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();editingTargetId=null;renderCardsOnly();}
    };
   });
   listHost.querySelectorAll('[data-todo-toggle]').forEach(b=>b.onclick=()=>{
@@ -2534,9 +2549,7 @@ async function openTodoQueue105(opts={}){
   listHost.querySelectorAll('[data-todo-chart]').forEach(b=>b.onclick=()=>{
    const [sid,di]=b.dataset.todoChart.split(':').map(Number),r=fastLookup(sid,di);
    if(r&&window.DeepChuniArcade151?.openChartViewerForRow){
-    const retState=makeReturnPayload();
-    d.close();
-    window.DeepChuniArcade151.openChartViewerForRow(r,{label:'待打清单',reopen:()=>openTodoQueue105(retState)});
+    window.DeepChuniArcade151.openChartViewerForRow(r);
    }else{
     toast('当前谱面查看器尚未就绪');
    }
@@ -2544,12 +2557,8 @@ async function openTodoQueue105(opts={}){
   listHost.querySelectorAll('[data-todo-detail]').forEach(b=>b.onclick=()=>{
    const [sid,di]=b.dataset.todoDetail.split(':').map(Number),r=fastLookup(sid,di);
    if(r){
-    const retState=makeReturnPayload();
-    window.__detailReturnTo164={
-     label:'待打清单',
-     reopen:()=>openTodoQueue105(retState)
-    };
-    d.close();
+    // Stack the detail dialog on top: closing it reveals this list unchanged.
+    window.__detailReturnTo164=null;
     detail(r);
    }
   });
@@ -2652,7 +2661,7 @@ async function openTodoQueue105(opts={}){
   };
   searchInp.onfocus=()=>{if(searchInp.value.trim())renderSearchResults(true);};
   searchInp.onkeydown=e=>{
-   if(e.key==='Escape'&&resultsBox&&!resultsBox.hidden){e.stopPropagation();resultsBox.hidden=true;}
+   if(e.key==='Escape'&&resultsBox&&!resultsBox.hidden){e.preventDefault();e.stopPropagation();resultsBox.hidden=true;}
    else if(e.key==='Enter'&&resultsBox&&!resultsBox.hidden){
     const first=resultsBox.querySelector('[data-todo-pick-song]');
     if(first){e.preventDefault();first.click();}
