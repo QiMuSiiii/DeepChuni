@@ -343,7 +343,7 @@ async function upstream(path,headers={},stage='读取成绩'){
 }
 const caches=new Map();
 function archivedCatalog(version){const saved=HISTORY_SNAPSHOTS[version];if(!saved)return null;return (async()=>{const compressed=Uint8Array.from(atob(saved.gzip),c=>c.charCodeAt(0)),body=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip')),snapshot=await new Response(body).json();return {...snapshot,meta:{provider:saved.provider||'落雪 LXNS 版本快照',region:saved.region||'国服',version,requestedVersion:version,source:'snapshot',retrievedAt:saved.retrievedAt,sourceURL:saved.source,reference:!!saved.reference,unknownConstants:saved.unknownConstants||0,...(saved.cutoffDate?{cutoffDate:saved.cutoffDate,constantEvidence:saved.constantEvidence}:{}),theme:'X-VERSE-X'}}})();}
-async function catalogFor(version,archive=false){if(archive&&HISTORY_SNAPSHOTS[version])return archivedCatalog(version);const cached=caches.get(version);if(cached&&Date.now()-cached.at<1800000)return {...cached.value,meta:{...cached.value.meta,source:'memory'}};try{const data=await upstream(`chunithm/song/list?version=${version}&notes=true`,{},'读取曲库');if(!Array.isArray(data.songs)||!data.songs.length)throw Error();const value={...data,meta:{provider:'落雪 LXNS',region:'国服',version,requestedVersion:version,source:'live',retrievedAt:new Date().toISOString(),theme:'X-VERSE-X'}};if(caches.size>=8)caches.delete(caches.keys().next().value);caches.set(version,{value,at:Date.now()});return value;}catch(error){if(cached)return {...cached.value,meta:{...cached.value.meta,source:'stale',error:error.message}};if(version!==CURRENT_VERSION&&HISTORY_SNAPSHOTS[version])return archivedCatalog(version);if(version!==CURRENT_VERSION)throw new AppError('该历史版本曲库暂时无法取得；未使用其他版本冒充',502,'VERSION_UNAVAILABLE');return {...CATALOG,meta:{provider:'内置曲库快照',region:'国服',version:CURRENT_VERSION,requestedVersion:version,source:'snapshot',retrievedAt:null,packagedAt:'2026-10-27',versionMismatch:false,theme:'X-VERSE-X'}};}}
+async function catalogFor(version,archive=false){if(archive&&HISTORY_SNAPSHOTS[version])return archivedCatalog(version);const cached=caches.get(version);if(cached&&Date.now()-cached.at<1800000)return {...cached.value,meta:{...cached.value.meta,source:'memory'}};try{const data=await upstream(`chunithm/song/list?version=${version}&notes=true`,{},'读取曲库');if(!Array.isArray(data.songs)||!data.songs.length)throw Error();const value={...data,meta:{provider:'落雪 LXNS',region:'国服',version,requestedVersion:version,source:'live',retrievedAt:new Date().toISOString(),theme:'X-VERSE-X'}};if(caches.size>=8)caches.delete(caches.keys().next().value);caches.set(version,{value,at:Date.now()});return value;}catch(error){if(cached)return {...cached.value,meta:{...cached.value.meta,source:'stale',error:error.message}};if(version!==CURRENT_VERSION&&HISTORY_SNAPSHOTS[version])return archivedCatalog(version);if(version!==CURRENT_VERSION)throw new AppError('该历史版本曲库暂时无法取得；未使用其他版本冒充',502,'VERSION_UNAVAILABLE');return {...CATALOG,meta:{provider:'内置曲库快照',region:'国服',version:CURRENT_VERSION,requestedVersion:version,source:'snapshot',retrievedAt:null,packagedAt:'2026-12-09',versionMismatch:false,theme:'X-VERSE-X'}};}}
 const JP_TO_CN_GENRE180={
  'POPS & ANIME':'流行 & 动漫',
  'niconico':'niconico',
@@ -592,7 +592,7 @@ function earlyHistoricalCatalog(archive,region,national,jpRef=null,now=Date.now(
   region:parsedReg.base==='cn'?(parsedReg.includeDeleted?'国服（含删除曲）· 历史定数':'国服曲库 · 日服历史定数'):parsedReg.base==='intl'?(parsedReg.includeDeleted?'国际服（含删除曲）· 历史在库':'国际服 · 历史档案'):(parsedReg.includeDeleted?'日服（含删除曲）· 历史在库':'日服历史档案'),
   constantVersion:version,availabilityVersion:version,unknownConstants}};
 }
-function eligibleCatalogRelease(value,now=Date.now()){const time=Date.parse(value+'T07:00:00+08:00');return !Number.isFinite(time)||time<=now;}
+function eligibleCatalogRelease(value,now=Date.now()){if(typeof isCnScheduledDateActive253==='function'&&isCnScheduledDateActive253(value,now))return true;const time=Date.parse(value+'T07:00:00+08:00');return !Number.isFinite(time)||time<=now;}
 async function queryCatalogFor(region,version,env,now=Date.now()){
  const baseVersion=typeof canonicalConstantVersion151==='function'?canonicalConstantVersion151(version):(version===24527?24500:version===23026?23000:version);
  if(!['cn','cn_all','jp','jp_all','intl','intl_all'].includes(region)||!Number.isInteger(version)||!Object.hasOwn(HISTORY_SNAPSHOTS,baseVersion))throw new AppError('曲库或定数版本无效');
@@ -687,7 +687,7 @@ async function syncFish(input,env){
  return normalizeFishRecords(data,env);
 }
 async function syncData(input,env){if(input.mode==='fish')return syncFish(input,env);return lxns79Read(input,env);}
-async function saveSource(user,credentials,payload,env){const id=crypto.randomUUID(),now=Date.now(),provider=['fish','fish-oauth'].includes(credentials.mode)?'fish':'lxns',identity=provider==='fish'?String(payload.meta.fishUser):String(payload.player.friend_code||'');const existingSrc=await env.DB.prepare('SELECT preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const existingPref=(()=>{try{return JSON.parse(existingSrc?.preferences||'{}');}catch{return {};}})();const prevScores180=(()=>{try{return JSON.parse(existingSrc?.payload||'{}')?.scores||[];}catch{return [];}})();if(provider==='json'&&!Array.isArray(payload?.characters)&&existingSrc?.payload){try{const prevPay=JSON.parse(existingSrc.payload);if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}const preMatched=matchAvatarByCharacterId(payload);if(payload&&typeof payload==='object')payload.meta={...(payload.meta||{}),characterAvatar:{characterId:extractPlayerCharacterId(payload),matched:Boolean(preMatched),avatarId:preMatched?.id||null,avatarName:preMatched?.name||null}};const summaryMeta=await sourceSummaryMetaWithRating108(provider,credentials.mode,identity,payload,existingPref,env),elig=sourceSampleEligible(provider,credentials.mode,payload,'cn_arcade');await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,'cn_arcade',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET mode=excluded.mode,credentials=excluded.credentials,payload=excluded.payload,summary_meta=excluded.summary_meta,sample_eligible=CASE WHEN sources.source_tag!='cn_arcade' THEN 0 ELSE excluded.sample_eligible END,synced_at=excluded.synced_at,bound_at=excluded.bound_at").bind(id,user.id,provider,credentials.mode,identity,await seal(credentials,env),JSON.stringify(payload),summaryMeta,elig,now,now).run();const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();await applySyncedAvatarPreference(row.id,user,payload,env);const unlockRes180=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores180,payload.scores,env);await source79Success(row.id,payload,env);await syncSourceLeaderboardCharts107(row.id,payload.scores,now,env).catch(()=>{});await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});const completedTodos=await reconcileTodosAfterSync(user,payload.scores,env);return {...payload,sourceId:row.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(await ownedSource(row.id,user,env))};}
+async function saveSource(user,credentials,payload,env){const id=crypto.randomUUID(),now=Date.now(),provider=['fish','fish-oauth'].includes(credentials.mode)?'fish':'lxns',identity=provider==='fish'?String(payload.meta.fishUser):String(payload.player.friend_code||'');const existingSrc=await env.DB.prepare('SELECT preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const existingPref=(()=>{try{return JSON.parse(existingSrc?.preferences||'{}');}catch{return {};}})();const prevScores180=(()=>{try{return JSON.parse(existingSrc?.payload||'{}')?.scores||[];}catch{return [];}})();if(provider==='json'&&!Array.isArray(payload?.characters)&&existingSrc?.payload){try{const prevPay=JSON.parse(existingSrc.payload);if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}const preMatched=matchAvatarByCharacterId(payload);if(payload&&typeof payload==='object')payload.meta={...(payload.meta||{}),characterAvatar:{characterId:extractPlayerCharacterId(payload),matched:Boolean(preMatched),avatarId:preMatched?.id||null,avatarName:preMatched?.name||null}};const summaryMeta=await sourceSummaryMetaWithRating108(provider,credentials.mode,identity,payload,existingPref,env),elig=sourceSampleEligible(provider,credentials.mode,payload,'cn_arcade');await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,'cn_arcade',?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET mode=excluded.mode,credentials=excluded.credentials,payload=excluded.payload,summary_meta=excluded.summary_meta,sample_eligible=excluded.sample_eligible,synced_at=excluded.synced_at,bound_at=excluded.bound_at").bind(id,user.id,provider,credentials.mode,identity,await seal(credentials,env),JSON.stringify(payload),summaryMeta,elig,now,now).run();const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();await applySyncedAvatarPreference(row.id,user,payload,env);const unlockRes180=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores180,payload.scores,env);await source79Success(row.id,payload,env);await syncSourceLeaderboardCharts107(row.id,payload.scores,now,env).catch(()=>{});await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});const completedTodos=await reconcileTodosAfterSync(user,payload.scores,env);return {...payload,sourceId:row.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(await ownedSource(row.id,user,env))};}
 async function ownedSource(id,user,env){const row=await env.DB.prepare('SELECT * FROM sources WHERE id=? AND user_id=?').bind(id,user.id).first();if(!row)throw new AppError('找不到该账号的数据源',404,'NOT_FOUND');return row;}
 function compactStoredCharacters137(entries,player){
  return normalizeOwnedCharacters137(entries,player).map(({equipped,...c})=>{
@@ -956,7 +956,7 @@ async function listSources(user,env,ctx=null){
    if(ctx?.waitUntil)ctx.waitUntil(q);
   }
   const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=charaId!=null?(avatarByGameId.get(Number(charaId))||null):matchAvatarByCharacterId(p);
-  const elig=r.sample_eligible!=null?Boolean(r.sample_eligible):Boolean(computedElig);
+  const elig=Boolean(computedElig);
   return {id:r.id,provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,partial:!!p.partial,syncable:!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
  });
 }
@@ -1037,7 +1037,7 @@ export async function updateSample(source,user,env,options={}){
  const p=JSON.parse(source.payload||'{}');
  const tag=source.source_tag||'cn_arcade',elig=sourceSampleEligible(source.provider,source.mode,p,tag);
  if(!elig){
-  if(explicit)throw new AppError('仅国服街机（或 JSON 导入）完整可用数据源可纳入本站样本；手台、其他归档、CSV 或开发者简化记录不纳入统计');
+  if(explicit)throw new AppError('仅除手动传分与 CSV 以外的数据源可纳入本站样本；手动传分与 CSV 不纳入统计');
   await env.DB.prepare('DELETE FROM samples WHERE source_id=? AND user_id=?').bind(source.id,user.id).run();
   return {ok:false,skipped:'ineligible'};
  }
@@ -1203,7 +1203,7 @@ export async function reconcileStaleDuplicateSamples153(env){
  // Low-read O(N) pass: ensure every verified player identity owns at most one community sample,
  // and that it always reflects the most recently synced eligible active source across accounts.
  const [sourcesRes,samplesRes]=await Promise.all([
-  env.DB.prepare("SELECT s.id,s.user_id,s.provider,s.mode,s.friend_code,s.synced_at,s.sample_eligible,COALESCE(s.sample_opted_out,0) AS opted_out,u.active_source_id FROM sources s JOIN users u ON u.id=s.user_id WHERE s.provider IN ('lxns','fish') AND TRIM(COALESCE(s.friend_code,''))!=''").all().catch(()=>({results:[]})),
+  env.DB.prepare("SELECT s.id,s.user_id,s.provider,s.mode,s.friend_code,s.synced_at,s.sample_eligible,COALESCE(s.sample_opted_out,0) AS opted_out,u.active_source_id FROM sources s JOIN users u ON u.id=s.user_id WHERE s.provider IN ('lxns','fish','direct') AND TRIM(COALESCE(s.friend_code,''))!=''").all().catch(()=>({results:[]})),
   env.DB.prepare('SELECT sample_key,user_id,source_id FROM samples').all().catch(()=>({results:[]}))
  ]);
  const srcById=new Map(),bestByIdent=new Map();
@@ -1212,7 +1212,7 @@ export async function reconcileStaleDuplicateSamples153(env){
   const ident=leaderboardPlayerIdentity153(s.provider,s.friend_code);
   if(!ident)continue;
   const isActive=!s.active_source_id||String(s.active_source_id)===String(s.id);
-  const eligible=isActive&&Number(s.sample_eligible)!==0&&Number(s.opted_out)===0&&s.mode!=='developer';
+  const eligible=isActive&&sourceSampleEligible(s.provider,s.mode,null,null)===1&&Number(s.opted_out)===0;
   if(!eligible)continue;
   const prev=bestByIdent.get(ident);
   if(!prev||compareSyncedSource153(s.synced_at,s.user_id,s.id,prev.synced_at,prev.user_id,prev.id)>0)bestByIdent.set(ident,s);
@@ -1236,6 +1236,28 @@ export async function reconcileStaleDuplicateSamples153(env){
    const fullSrc=await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(best.id).first();
    if(!fullSrc)continue;
    const res=await updateSample(fullSrc,{id:best.user_id},env,{explicit:false,legacyKeys:list.map(item=>item.smp.sample_key)});
+   if(res?.ok)reconciled++;
+  }catch{}
+ }
+ // Backfill eligible active non-opted-out sources (e.g. JSON/non-CSV) that don't yet have a sample row
+ const missingRes=await env.DB.prepare(`SELECT s.id,s.user_id FROM sources s JOIN users u ON u.id=s.user_id
+  WHERE s.provider NOT IN ('csv','manual') AND s.mode NOT IN ('csv','manual')
+   AND COALESCE(s.sample_opted_out,0)=0
+   AND (u.active_source_id=s.id OR u.active_source_id IS NULL)
+   AND NOT EXISTS(SELECT 1 FROM samples sp WHERE sp.user_id=s.user_id)
+  ORDER BY s.synced_at DESC LIMIT 25`).all().catch(()=>({results:[]}));
+ const seenUsers=new Set();
+ for(const row of missingRes.results||[]){
+  if(seenUsers.has(row.user_id))continue;
+  seenUsers.add(row.user_id);
+  try{
+   const fullSrc=await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(row.id).first();
+   if(!fullSrc)continue;
+   if(Number(fullSrc.sample_eligible)===0){
+    await env.DB.prepare('UPDATE sources SET sample_eligible=1 WHERE id=?').bind(fullSrc.id).run().catch(()=>{});
+    fullSrc.sample_eligible=1;
+   }
+   const res=await updateSample(fullSrc,{id:row.user_id},env,{explicit:false});
    if(res?.ok)reconciled++;
   }catch{}
  }
@@ -2218,7 +2240,7 @@ function sanitizeProfileCard236(raw){
   versionTrophy:Boolean(rawApply.versionTrophy),
   attendance:Boolean(rawApply.attendance)
  };
- const rawLayers=Array.isArray(raw.layers)?raw.layers.slice(0,50):[];
+ const rawLayers=Array.isArray(raw.layers)?raw.layers:[];
  const layers=[];
  for(const item of rawLayers){
   if(!item||!['text','character','part'].includes(item.kind))continue;
@@ -2257,7 +2279,7 @@ function sanitizeProfileCard236(raw){
   updatedAt:Date.now()
  };
  const serialized=JSON.stringify(card);
- if(encoder.encode(serialized).byteLength>24576)throw new AppError('名片配置超出大小限制',413);
+ if(encoder.encode(serialized).byteLength>524288)throw new AppError('名片配置超出大小限制',413);
  return card;
 }
 async function readUserProfileCard236(userId,env){
@@ -2636,7 +2658,7 @@ self.addEventListener('fetch',e=>{
   if(!Number.isInteger(version)||version<10000||version>versionOf(env)&&!Object.hasOwn(HISTORY_SNAPSHOTS,version))throw new AppError('版本编号不正确');
   if(u.searchParams.get('fast')==='1'&&version===versionOf(env)&&HISTORY_SNAPSHOTS[version]){
    const cached=caches.get(version);if(!cached||Date.now()-cached.at>1800000)ctx.waitUntil(catalogFor(version).catch(()=>{}));
-   const data=cached?{...cached.value,meta:{...cached.value.meta,source:'memory'}}:version===CURRENT_VERSION?{...CATALOG,meta:{provider:'内置国服曲库快照',region:'国服',version:CURRENT_VERSION,requestedVersion:version,source:'snapshot',retrievedAt:null,packagedAt:'2026-10-27',theme:'X-VERSE-X'}}:await archivedCatalog(version);
+   const data=cached?{...cached.value,meta:{...cached.value.meta,source:'memory'}}:version===CURRENT_VERSION?{...CATALOG,meta:{provider:'内置国服曲库快照',region:'国服',version:CURRENT_VERSION,requestedVersion:version,source:'snapshot',retrievedAt:null,packagedAt:'2026-12-09',theme:'X-VERSE-X'}}:await archivedCatalog(version);
    const outData=await withNationalAvailabilityAsync180(data,null,cnNow182);
    const schedEpoch=typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180(cnNow182):'';
    const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v139',etag=`"${rev}-fastcat-${version}-${outData.meta?.retrievedAt||outData.meta?.packagedAt||'snap'}${schedEpoch?'-'+schedEpoch:''}"`;
@@ -2701,7 +2723,7 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env);
   if(method==='GET')return json({ok:true,profileCard:await readUserProfileCard236(user.id,env)},200,{'Cache-Control':'no-store'});
   if(method==='PUT'){
-   const b=await body(request,32768);
+   const b=await body(request,600000);
    const card=sanitizeProfileCard236(b?.profileCard??b);
    const farFuture=Date.now()+365*86400000*10;
    await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
@@ -2907,7 +2929,7 @@ self.addEventListener('fetch',e=>{
   if(action==='trophies'&&(method==='GET'||method==='PUT'))return sourceTrophyInventory109(request,source,env);
   if(action==='characters'&&(method==='GET'||method==='POST'))return handleSourceCharacters137(request,source,user,env);
   if(method==='DELETE'&&!action){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id).run();const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
-  if(method==='GET'&&!action){const sv=sourceScoreView(source),pSig=prefSig108(source.preferences),etag=`"src-${source.id}-${source.synced_at}-${sv.scoreRevision||0}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});return json({...JSON.parse(source.payload),sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:source.sample_eligible!=null?Boolean(source.sample_eligible):true,sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
+  if(method==='GET'&&!action){const sv=sourceScoreView(source),pSig=prefSig108(source.preferences),etag=`"src-${source.id}-${source.synced_at}-${sv.scoreRevision||0}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});return json({...JSON.parse(source.payload),sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
   if(action==='tag'&&method==='PATCH'){
    if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('同步档案固定使用国服归属');
    const b=await body(request,1024),tag=String(b.sourceTag||'');if(!['cn_arcade','hand','other'].includes(tag))throw new AppError('数据源归属标签无效');

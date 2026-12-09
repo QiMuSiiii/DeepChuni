@@ -40,6 +40,7 @@ async function ensureCnStandardCatalog107(env){
  let nextRel=Infinity;
  const eligible=date=>{
   if(!date)return true;
+  if(typeof isCnScheduledDateActive253==='function'&&isCnScheduledDateActive253(date,now))return true;
   const ts=Date.parse(date+'T07:00:00+08:00');
   if(!Number.isFinite(ts))return true;
   if(ts<=now)return true;
@@ -170,7 +171,7 @@ async function source79Summary(payload,preferences,env,providerHint=null){
  const isJson=providerHint==='json'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入';
  const targetRegion=isJson?'jp':'cn',targetVersion=isJson?25000:24500,newVersions=isJson?[25000]:[24000,24500];
  const catalog=await queryCatalogFor(targetRegion,targetVersion,env),scores=applyScoreOverrides(payload.scores||[],preferences._scoreOverrides||{}),map=new Map(scores.map(r=>[chartKey(r),r])),playedCtx=typeof buildPlayedOPContext180==='function'?buildPlayedOPContext180(scores):null;
- const eligible=date=>!date||!Number.isFinite(Date.parse(date+'T07:00:00+08:00'))||Date.parse(date+'T07:00:00+08:00')<=Date.now(),rows=[];
+ const eligible=date=>!date||(typeof isCnScheduledDateActive253==='function'&&isCnScheduledDateActive253(date))||!Number.isFinite(Date.parse(date+'T07:00:00+08:00'))||Date.parse(date+'T07:00:00+08:00')<=Date.now(),rows=[];
  for(const song of catalog.songs||[]){if(song.disabled||song.deleted||!eligible(song.release_date))continue;for(const d of song.difficulties||[]){if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant:d.level_value,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked:Boolean(song.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||song.defaultLockScope||null,maxOp:Number.isFinite(d.level_value)?(d.level_value+3)*5:null},record=map.get(chartKey(c)),score=Number.isInteger(record?.score)?record.score:null;rows.push({...c,opLocked:chartOPLocked(c,record,preferences,playedCtx),score,played:!!record,op:score===null?(record?null:0):power(c.constant,score,record.full_combo),rating:score===null?null:rating(c.constant,score)});}}
  const selected=selectPlayerOPCharts(rows),op=sumOP([...selected.earned.values()].map(r=>r.op)),max=sumOP([...selected.maximum.values()].map(r=>r.maxOp)),computed=profileRating(rows,targetVersion,newVersions);
  return {scope:isJson?'日服 · Chuni-Net (MATE) 定数 · NEW 20 为 MATE':'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX',constantVersion:targetVersion,region:targetRegion,op,max,percent:max?op/max*100:null,rating:computed.value,reportedRating:Number.isFinite(payload.player?.rating)?payload.player.rating:null,played:rows.filter(r=>r.played).length,songs:selected.maximum.size,partial:!!payload.partial||selected.missing||selected.unknownConstants>0,localCorrections:Object.keys(preferences._scoreOverrides||{}).length>0,excludedCharts:selected.lockedCharts,unknownConstants:selected.unknownConstants};

@@ -133,7 +133,7 @@ const CN_SCHEDULED_RELEASES180=[
  {
   id:'cn-2026-12-10',
   date:'2026-12-10',
-  effectiveAt:Date.parse('2026-12-10T07:00:00+08:00'),
+  effectiveAt:Date.parse('2026-12-09T00:00:00+08:00'),
   addSongs:[
    {id:2870,defaultLocked:false},
    {id:2852,defaultLocked:false},
@@ -171,7 +171,7 @@ const MP_GAMES_PREVIEW_HOSTS189=new Set(['deepchuni.xyz','www.deepchuni.xyz','de
 function isMultiplayerGamesEnabled189(){
  return true;
 }
-const CN_PREVIEW_NOW182=Date.parse('2026-12-10T07:00:00+08:00');
+const CN_PREVIEW_NOW182=Date.parse('2026-12-09T00:00:00+08:00');
 function isCnSchedulePreviewHost182(host=''){
  if(Date.now()>=CN_PREVIEW_NOW182)return false;
  if(!host&&typeof document==='object'&&document?.documentElement){
@@ -194,6 +194,11 @@ function effectiveCnScheduleNow182(now,host=''){
 function activeCnScheduledReleases180(now){
  const t=effectiveCnScheduleNow182(now);
  return CN_SCHEDULED_RELEASES180.filter(r=>Number.isFinite(r.effectiveAt)&&t>=r.effectiveAt);
+}
+function isCnScheduledDateActive253(value,now){
+ if(!value||typeof value!=='string')return false;
+ const d=value.slice(0,10);
+ return activeCnScheduledReleases180(now).some(r=>r.date===d);
 }
 function cnCatalogScheduleEpoch180(now){
  return activeCnScheduledReleases180(now).map(r=>r.id).join('+');

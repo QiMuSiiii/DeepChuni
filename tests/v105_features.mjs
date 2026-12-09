@@ -257,7 +257,7 @@ const listA = await call('/api/sources', 'GET', undefined, regA.cookie);
 assert.ok(listA.data.sources.some(s => s.id === srcId && s.sampleEligible === true));
 const tagHand = await call('/api/sources/' + srcId + '/tag', 'PATCH', { sourceTag: 'hand' }, regA.cookie);
 assert.equal(tagHand.status, 200);
-assert.equal(tagHand.data.sampleEligible, false, 'Tagging hand excludes JSON source from samples');
+assert.equal(tagHand.data.sampleEligible, true, 'v258: all JSON sources remain sampleEligible=true regardless of sourceTag');
 const tagCn = await call('/api/sources/' + srcId + '/tag', 'PATCH', { sourceTag: 'cn_arcade' }, regA.cookie);
 assert.equal(tagCn.status, 200);
 assert.equal(tagCn.data.sampleEligible, true, 'Tagging back to cn_arcade restores JSON sample eligibility');

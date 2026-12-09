@@ -283,18 +283,18 @@ function updateCommunitySourceStatus(){
   if(!box)return;
   const meta=siteUser&&current?.sourceId?(cloudSources||[]).find(s=>String(s.id)===String(current.sourceId)):null;
   const tag=meta?.sourceTag||'cn_arcade';
-  const eligible=Boolean(siteUser&&current?.sourceId&&meta&&meta.sampleEligible!==false&&tag==='cn_arcade'&&!['csv','manual'].includes(meta.provider)&&meta.mode!=='developer'&&(meta.provider==='json'||!current.partial));
+  const eligible=Boolean(siteUser&&current?.sourceId&&meta&&meta.sampleEligible!==false&&!['csv','manual'].includes(meta.provider)&&meta.mode!=='csv'&&meta.mode!=='manual');
   const optedOut=Boolean(meta?.sampleOptedOut);
   if(leaveBtn)leaveBtn.hidden=true;
   if(restoreBtn)restoreBtn.hidden=true;
   if(!siteUser){
-    box.innerHTML=`<div class="community-status-pill status-warn"><span class="pill-copy">当前未登录站点账号。登录并选用个人数据源（落雪 / 水鱼 / JSON）后将自动纳入站内统计，可随时撤回。</span></div>`;
+    box.innerHTML=`<div class="community-status-pill status-warn"><span class="pill-copy">当前未登录站点账号。登录并选用个人数据源（落雪 / 水鱼 / 直连 / JSON 等）后将自动纳入站内统计，可随时撤回。</span></div>`;
     if(hint)hint.textContent='未登录 · 查看说明';
   }else if(!current||!current.sourceId){
     box.innerHTML=`<div class="community-status-pill status-warn"><span class="pill-copy">当前为演示档案。切换到账号内个人数据源后自动纳入站内统计。</span></div>`;
     if(hint)hint.textContent='演示模式 · 查看说明';
   }else if(!eligible){
-    box.innerHTML=`<div class="community-status-pill status-danger"><span class="pill-copy">当前数据源（${esc(current.player?.name||'')}）暂不计入站内统计（如 CSV、开发者简化记录，或归属标记为手台/其他归档）。<button type="button" class="textbtn" id="communityHelpBind" style="font-weight:800;text-decoration:underline;margin-left:6px;display:inline;">管理数据源</button></span></div>`;
+    box.innerHTML=`<div class="community-status-pill status-danger"><span class="pill-copy">当前数据源（${esc(current.player?.name||'')}）暂不计入站内统计（手动传分与 CSV 导入不纳入样本）。<button type="button" class="textbtn" id="communityHelpBind" style="font-weight:800;text-decoration:underline;margin-left:6px;display:inline;">管理数据源</button></span></div>`;
     const b=$('#communityHelpBind');if(b)b.onclick=()=>show('bindDialog');
     if(hint)hint.textContent='当前不计入 · 查看说明';
   }else if(optedOut){

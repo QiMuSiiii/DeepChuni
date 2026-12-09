@@ -58,7 +58,7 @@ function openProfileCardMaker(options={}){
      '</div>'+
      '<div class="cm-stage-right">'+
       '<span class="cm-sync-pill" data-card-sync-badge></span>'+
-      '<span class="cm-count-pill" data-card-count>0 / '+PROFILE_CARD_LIMIT+'</span>'+
+      '<span class="cm-count-pill" data-card-count>0 项</span>'+
      '</div>'+
     '</div>'+
     '<div class="cm-stage-frame">'+
@@ -213,7 +213,7 @@ function openProfileCardMaker(options={}){
  const themeButtons=all('[data-card-theme]'),settings=all('[data-card-setting]');
  const viewport=(x,y)=>({x:cardClamp(x,canvas.width/2,0,canvas.width),y:cardClamp(y,canvas.height/2,0,canvas.height)});
  const label=layer=>layer.kind==='character'?avatarLibraryName(layer.value):layer.kind==='part'?PROFILE_CARD_PARTS[layer.variant].label+' · '+layer.value:layer.value.replace(/\s+/g,' ').slice(0,28);
- const canAdd=()=>draft.layers.length<PROFILE_CARD_LIMIT;
+ const canAdd=()=>true;
  const store=()=>{
   if(!active())return false;
   draft.updatedAt=Date.now();
@@ -411,7 +411,7 @@ function openProfileCardMaker(options={}){
   const select=get('[data-card-layer-select]');
   select.innerHTML=draft.layers.map((layer,i)=>'<option value="'+i+'">'+(i+1)+' · '+(layer.depth==='back'?'[底纹] ':'')+esc(label(layer))+'</option>').join('');
   handleHost.innerHTML=draft.layers.map((layer,i)=>'<button type="button" class="card-maker-layer" data-card-index="'+i+'" data-card-layer="'+(layer.kind==='text'?'signature':layer.kind)+'" aria-label="移动 '+esc(label(layer))+'"></button>').join('');
-  get('[data-card-count]').textContent=draft.layers.length+' / '+PROFILE_CARD_LIMIT;
+  get('[data-card-count]').textContent=draft.layers.length+' 项';
   chooseLayer(index);
   ensureLayers();
  }

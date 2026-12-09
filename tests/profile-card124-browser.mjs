@@ -106,7 +106,7 @@ try{
  await page.locator('#mascotGallery [data-choose-avatar=avatar-blue-whale-reference]').click();
  await waitReady();
  assert.equal(await layer('character').count(),2);
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'8 / 50');
+ assert.equal(await dialog.locator('[data-card-count]').innerText(),'8 项');
 
  await tab('background');
  const themes=['xvx','mate','paradiselost'];
@@ -144,13 +144,13 @@ try{
 
  await dialog.locator('[data-card-reset]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'0 / 50');
+ assert.equal(await dialog.locator('[data-card-count]').innerText(),'0 项');
  await dialog.locator('[data-card-undo]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'8 / 50');
+ assert.equal(await dialog.locator('[data-card-count]').innerText(),'8 项');
  await dialog.locator('[data-card-redo]').click();
  await waitReady();
- assert.equal(await dialog.locator('[data-card-count]').innerText(),'0 / 50');
+ assert.equal(await dialog.locator('[data-card-count]').innerText(),'0 项');
  await dialog.locator('[data-card-undo]').click();
  await waitReady();
  await dialog.locator('[data-card-draft]').click();
@@ -176,10 +176,10 @@ try{
  }
  if(!production){
   await tab('text');
-  await signature.fill('图层上限校验');
+  await signature.fill('无限图层校验');
   await dialog.locator('[data-card-add-text]').evaluate(button=>{for(let i=0;i<51;i++)button.click();});
-  assert.equal(await dialog.locator('[data-card-count]').innerText(),'50 / 50');
-  assert.ok(await dialog.locator('[data-card-add-text]').isDisabled());
+  assert.equal(await dialog.locator('[data-card-count]').innerText(),'58 项');
+  assert.equal(await dialog.locator('[data-card-add-text]').isDisabled(),false);
   await dialog.locator('[data-card-standard]').click();
   await page.waitForFunction(()=>document.querySelector('#shareExportDialog[open] #shareExportDownload')?.disabled===false);
   await page.locator('#shareExportDialog .dialoghead button').click();
@@ -190,7 +190,7 @@ try{
    }));
   });
   await open();await waitReady();
-  assert.equal(await dialog.locator('[data-card-count]').innerText(),'2 / 50');
+  assert.equal(await dialog.locator('[data-card-count]').innerText(),'2 项');
   assert.equal(await layer('signature').first().getAttribute('aria-label'),'移动 旧版草稿');
   await close();
  }else await close();

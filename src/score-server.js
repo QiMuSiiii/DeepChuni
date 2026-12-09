@@ -154,7 +154,7 @@ function effectiveSourceTag109(provider,tag){
  return provider==='lxns'||provider==='fish'?'cn_arcade':tag||'cn_arcade';
 }
 function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
- return (!['csv','manual'].includes(provider)&&mode!=='developer'&&mode!=='csv'&&(provider==='json'||!payload?.partial)&&effectiveSourceTag109(provider,sourceTag)==='cn_arcade')?1:0;
+ return (!['csv','manual'].includes(provider)&&mode!=='csv'&&mode!=='manual')?1:0;
 }
 function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const p=payload?.player||{};

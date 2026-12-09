@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import worker from '../worker/index.js';
 
 const fields=new Map(['#versionPage','#trophyVersion','#versionRegion','#trophyProgress','#trophySongProgress','#trophyDifficulty','#trophySortDirection','#titlePrev','#titleNext'].map(k=>[k,{innerHTML:'',value:''}]));
-const context=vm.createContext({console,localStorage:{getItem:()=>null},document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener(){}},setTimeout,clearTimeout});
+const context=vm.createContext({console,window:{addEventListener(){}},localStorage:{getItem:()=>null},document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener(){}},setTimeout,clearTimeout});
 const app=await readFile('src/app.js','utf8');
 const files=['domain.js','features.js','refactor-domain.js','insights-domain.js','community.js','csv-import.js','json-import.js','import-review.js','refactor.js','theme-controller.js','share-export.js','evolution.js'];
 const source=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
@@ -17,15 +17,15 @@ const response=await worker.fetch(new Request('https://test.local/api/catalog/qu
 assert.equal(response.status,200);
 context.jp=await response.json();context.jp.meta.queryKey='jp:25000';
 run('baseCatalog=native;catalog=native;trophyData=trophies;queryCatalogCache.set("jp:25000",jp);');
-for(const [region,count] of [['cn',57],['jp',60]]){
+for(const [region,count] of [['cn',57],['jp',63]]){
  context.region=region;run('libraryRegion=region;');
  const all=run('activeVersionTrophies()');assert.equal(all.length,count);
  const names=new Set(all.map(t=>t.name.split(' of ')[1]));
- assert.equal(names.has('X-VERSE'),region==='jp');assert.equal(names.has('X-VERSE-X'),false);
+ assert.equal(names.has('X-VERSE'),region==='jp');assert.equal(names.has('X-VERSE-X'),region==='jp');
  assert.equal(names.has('VERSE'),true);assert.equal(names.has('MATE'),false);
 }
 run('libraryRegion="jp";');
-for(const version of [24000]){
+for(const version of [24000,24500]){
  context.version=version;
  const group=run('activeVersionTrophies().filter(t=>t.id.startsWith?.("jp-progress-"+version))');
  const expected=context.jp.songs.filter(s=>s.version===version&&!s.disabled);
@@ -53,10 +53,9 @@ run('constantVersion=22000;current=buildDemo(resolvePersonalDemoPreset("sample-r
 const latestRows=run('versionProgressRows()');
 assert.equal(latestRows.length,run('chartsForCatalog(jp).length'));
 assert.ok(latestRows.some(r=>r.version===24000&&r.played));assert.ok(latestRows.some(r=>r.version===24500&&r.played));
-run('trophyVersionName="X-VERSE";renderVersionPage();');
-assert.match(fields.get('#versionPage').innerHTML,/X-VERSE/);
-assert.doesNotMatch(fields.get('#versionPage').innerHTML,/X-VERSE-X/);
-assert.match(fields.get('#trophyProgress').innerHTML,/jp-progress-24000-legend/);
+run('trophyVersionName="X-VERSE-X";renderVersionPage();');
+assert.match(fields.get('#versionPage').innerHTML,/X-VERSE-X/);
+assert.match(fields.get('#trophyProgress').innerHTML,/jp-progress-24500-legend/);
 assert.doesNotMatch(fields.get('#trophyProgress').innerHTML,/\/game-art\/trophy\/NaN/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/BASIC–MASTER/);
 assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);

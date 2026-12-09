@@ -108,8 +108,8 @@ try{
  for(const [query,caption] of [
   ['查谱狂命',/谱面 · 狂命 · MASTER 15 \(15\.2\).*日服 · MATE/s],
   ['查歌 狂命 MAS',/谱面 · 狂命 · MASTER 15 \(15\.2\).*日服 · MATE/s],
-  ['查谱 outrage',/谱面 · OUTRAGE · MASTER 15 \(15\.4\).*日服 · MATE/s],
-  ['查谱面 OUTRAGE EXP',/谱面 · OUTRAGE · EXPERT.*日服 · MATE/s],
+  ['查谱 outrage',/谱面 · OUTRAGE · MASTER 15 \(15\.4\).*国服 · 中二节奏2027/s],
+  ['查谱面 OUTRAGE EXP',/谱面 · OUTRAGE · EXPERT.*国服 · 中二节奏2027/s],
   ['查谱 星界のプレアデス MAS',/谱面 · 星界のプレアデス · MASTER 13 \(13\.0\).*日服 · MATE/s]
  ]){
   assert.match(await command(query),caption);
@@ -124,7 +124,7 @@ try{
   ['查歌 panduola',/PANDORA PARADOXXX.*日服 · MATE/s],
   ['查歌 毁灭321',/DESTRUCTION 3,2,1.*日服 · MATE/s],
   ['查歌 豆荚',/DESTRUCTION 3,2,1.*日服 · MATE/s],
-  ['查歌 蜘蛛舞',/スパイダーダンス.*日服 · MATE/s],
+  ['查歌 蜘蛛舞',/スパイダーダンス.*国服 · 中二节奏2027/s],
   ['查歌 u3',/μ3.*日服 · MATE/s],
   ['查歌 千本樱',/千本桜.*日服 · MATE/s],
   ['查歌 星界昴宿',/星界のプレアデス.*日服 · MATE/s],
@@ -135,7 +135,7 @@ try{
   assert.match(await command(query),caption,query);
  }
  assert.match(await command('查谱 狂命 国服'),/找不到曲目/);
- assert.match(await command('查谱 outrage 国服'),/找不到曲目/);
+ assert.match(await command('查谱 outrage 国服'),/谱面 · OUTRAGE · MASTER 15 \(15\.4\).*国服 · 中二节奏2027/s);
  const beforeImage=replies.length;
  assert.match(await command('定数表 13+ 3页'),/定数表 13\+/);
  assert.equal(replies.length,beforeImage+1);

@@ -1,7 +1,7 @@
 const PROFILE_CARD_BANNER_SIZE={width:1600,height:360};
 const PROFILE_CARD_POSTER_SIZE={width:1280,height:720};
 const PROFILE_CARD_SIZE=PROFILE_CARD_BANNER_SIZE;
-const PROFILE_CARD_LIMIT=50;
+const PROFILE_CARD_LIMIT=Infinity;
 const PROFILE_CARD_THEME_IDS=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery'];
 const PROFILE_CARD_COLORS=[
  ['','默认'],['#171827','黑'],['#ffffff','白'],['#d42444','红'],
@@ -178,7 +178,7 @@ function readCardDesign(saved,theme){
    versionTrophy:Boolean(rawApply.versionTrophy),
    attendance:Boolean(rawApply.attendance)
   },
-  layers:rawLayers.slice(0,PROFILE_CARD_LIMIT).map(l=>normalizeCardLayer(l,layout)).filter(Boolean),
+  layers:rawLayers.map(l=>normalizeCardLayer(l,layout)).filter(Boolean),
   updatedAt:Number(saved?.updatedAt)||0
  };
 }

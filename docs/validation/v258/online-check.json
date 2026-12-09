@@ -1,0 +1,30 @@
+{
+  "version": "v258",
+  "checkedAt": "2026-12-09T14:35:04.287Z",
+  "appRevision": "61fdb1a7affa6a78",
+  "renderRevision": "752ce5442a286d4d",
+  "domains": {
+    "https://deepchuni.xyz": {
+      "ok": true,
+      "version": "v258",
+      "appRevision": "61fdb1a7affa6a78",
+      "cnSongs": 1428,
+      "cnAllSongs": 1494,
+      "jpAllSongs": 1993,
+      "cnMissDate": 0,
+      "jpAllMissDate": 0,
+      "trophyXvxLegendBytes": 30022
+    },
+    "https://deepchuni.qimusi.workers.dev": {
+      "ok": true,
+      "version": "v258",
+      "appRevision": "61fdb1a7affa6a78",
+      "cnSongs": 1428,
+      "cnAllSongs": 1494,
+      "jpAllSongs": 1993,
+      "cnMissDate": 0,
+      "jpAllMissDate": 0,
+      "trophyXvxLegendBytes": 30022
+    }
+  }
+}

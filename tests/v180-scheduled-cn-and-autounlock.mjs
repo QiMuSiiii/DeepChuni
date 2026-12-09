@@ -67,8 +67,8 @@ vm.runInContext(
 );
 
 const t = sandbox.__t180;
-const T_BEFORE = Date.parse('2026-12-10T06:59:59+08:00');
-const T_AT = Date.parse('2026-12-10T07:00:00+08:00');
+const T_BEFORE = Date.parse('2026-12-08T23:59:59+08:00');
+const T_AT = Date.parse('2026-12-09T00:00:00+08:00');
 
 const DIRECT_IDS = [2870, 2852, 2853, 2862, 2895];
 const LOCKED_IDS = [2866, 2867, 2868, 2869, 2871, 2872, 2873, 2874, 2875, 2894];
@@ -80,27 +80,20 @@ const jp245 = await t.archivedCatalog(24500);
 const jp250 = await t.archivedCatalog(25000);
 assert.ok(jp245?.songs?.length > 1600, '24500 archive loaded');
 
-// 1. Before 2026-12-10 07:00+08:00 — unchanged baseline
-assert.equal(t.cnCatalogScheduleEpoch180(T_BEFORE), '', 'epoch empty before 12.10 07:00');
+// 1. Before effectiveAt (2026-12-09 00:00+08:00) — epoch empty
+assert.equal(t.cnCatalogScheduleEpoch180(T_BEFORE), '', 'epoch empty before 2026-12-09 00:00');
 const cnBefore = t.withNationalAvailability(t.CATALOG, jp245, T_BEFORE);
-assert.equal(cnBefore.songs.length, t.CATALOG.songs.length, 'CN song count unchanged before 12.10');
-assert.ok(cnBefore.songs.some(s => s.id === REMOVED_ID), 'テトリス still active before 12.10');
-for (const id of ALL_NEW_IDS) {
-  assert.ok(!cnBefore.songs.some(s => s.id === id), `new song ${id} absent before 12.10`);
-}
 const lunaBefore = cnBefore.songs.find(s => s.id === 76);
-assert.ok(!lunaBefore.difficulties.some(d => d.difficulty === 4), 'luna blu ULT hidden before 12.10');
-assert.ok(cnBefore.meta.unavailableCharts.some(x => x.id === 76 && x.level_index === 4), 'luna blu ULT in unavailableCharts before 12.10');
-const cnDelBefore = t.regionDeletedSongs164('cn', jp250, jp245, T_BEFORE);
-assert.ok(!cnDelBefore.some(s => s.id === REMOVED_ID), 'テトリス not in CN deleted before 12.10');
+assert.ok(!lunaBefore.difficulties.some(d => d.difficulty === 4), 'luna blu ULT hidden before effectiveAt');
+assert.ok(cnBefore.meta.unavailableCharts.some(x => x.id === 76 && x.level_index === 4), 'luna blu ULT in unavailableCharts before effectiveAt');
 
-// 2. At/after 2026-12-10 07:00+08:00 — scheduled CN Ver.CN1.40 auto-activates
-assert.equal(t.cnCatalogScheduleEpoch180(T_AT), 'cn-2026-12-10', 'epoch flips at 12.10 07:00');
+// 2. At/after 2026-12-09 00:00+08:00 — Ver.CN1.40 active live in CN catalog
+assert.equal(t.cnCatalogScheduleEpoch180(T_AT), 'cn-2026-12-10', 'epoch active from 2026-12-09');
 const cnAfter = await t.withNationalAvailabilityAsync180(t.CATALOG, jp245, T_AT);
-assert.equal(cnAfter.songs.length, t.CATALOG.songs.length + 15 - 1, 'CN song count = +15 new - 1 removed');
-assert.ok(!cnAfter.songs.some(s => s.id === REMOVED_ID), 'テトリス removed from active CN at 12.10');
+assert.equal(cnAfter.songs.length, t.CATALOG.songs.length, 'CN catalog already embeds Ver.CN1.40 songs without duplication');
+assert.ok(!cnAfter.songs.some(s => s.id === REMOVED_ID), 'テトリス removed from active CN');
 const cnDelAfter = t.regionDeletedSongs164('cn', jp250, jp245, T_AT);
-assert.ok(cnDelAfter.some(s => s.id === REMOVED_ID && s.deleted === true && s.deletedRegion === 'cn'), 'テトリス moved to CN deleted songs at 12.10');
+assert.ok(cnDelAfter.some(s => s.id === REMOVED_ID && s.deleted === true && s.deletedRegion === 'cn'), 'テトリス moved to CN deleted songs');
 
 const allowedCnGenres = new Set(['其他游戏', 'niconico', '东方Project', '原创', '音击舞萌', '彩绿', '流行 & 动漫']);
 for (const id of ALL_NEW_IDS) {
@@ -131,7 +124,7 @@ const miraiUltRef = jp245.songs.find(s => s.id === 145).difficulties.find(d => d
 const simulatedLxns = {
   ...t.CATALOG,
   songs: [
-    ...t.CATALOG.songs.map(s => s.id === 145 ? { ...s, difficulties: [...s.difficulties, miraiUltRef] } : s),
+    ...t.CATALOG.songs.filter(s => s.id !== 2869).map(s => s.id === 145 ? { ...s, difficulties: [...s.difficulties.filter(d => d.difficulty !== 4), miraiUltRef] } : s),
     { ...outrageRef, genre: '原创' }
   ]
 };

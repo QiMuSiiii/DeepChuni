@@ -1,8 +1,8 @@
 {
-  "version": "v257",
+  "version": "v258",
   "date": "2026-12-09",
-  "baseline": "v256",
-  "appRevision": "202a605eaf745976",
+  "baseline": "v257",
+  "appRevision": "61fdb1a7affa6a78",
   "cssRevision": "3f964fb9ebcb839d",
   "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
@@ -39,10 +39,10 @@
   "songIntelRevision": "06fef34972da80fa",
   "penguinWardrobeRevision": "ce40bebf88bb5faf",
   "catalogDataHashes": {
-    "catalog-24000": "46d9de45a232ddda",
-    "deleted-songs-jp": "596444462e11a775",
-    "region-availability164": "bf885136259c8019",
-    "history-snapshots": "5078d25aa1d06ed4",
+    "catalog-24000": "c7570ac5e8fd83ff",
+    "deleted-songs-jp": "20197b63ee05612e",
+    "region-availability164": "1ad8404f6eb16a0a",
+    "history-snapshots": "4493dc198908a3ee",
     "aliases": "719f4582b34368fa",
     "pinyin": "3a5cd672882758c6",
     "song-intel158": "06fef34972da80fa",
@@ -57,10 +57,10 @@
     "jacket-index": "03a7f86f9d94a799",
     "penguin-wardrobe244": "ce40bebf88bb5faf"
   },
-  "interfaceRevision": "2b3f3783b220b14b",
-  "renderRevision": "572d38558965f8ff",
-  "renderBundleRevision": "5e9ce0eccbf056fe",
-  "renderStaticRevision": "4da2db12e15ef921",
+  "interfaceRevision": "03024f06c0d46716",
+  "renderRevision": "752ce5442a286d4d",
+  "renderBundleRevision": "03d0cc0ddd054f2b",
+  "renderStaticRevision": "558489c0064b7de3",
   "renderServiceRevision": "cf52c134dc6b46f7",
   "renderProtocolVersion": 1,
   "renderSupportedProtocols": [

@@ -3351,14 +3351,14 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(!parsed){
    return '用法 · 版本称号 <版本> [Legend/Tribute/Spirit] [紫/红/黄/绿/全难度] [国服/日服]\n例如：版本称号 origin ｜ 版本称号 verse tribute ｜ legend sun plus ｜ spirit 失乐园';
   }
-  if(parsed.ver.version>24000){
-   return `目前版本称号进度支持 ORIGIN ～ VERSE（国服）与 ORIGIN ～ X-VERSE（日服），暂不含 ${parsed.ver.label}。`;
+  if(parsed.ver.version>24500){
+   return `目前版本称号进度支持 ORIGIN ～ VERSE（国服）与 ORIGIN ～ X-VERSE-X（日服），暂不含 ${parsed.ver.label}。`;
   }
   const player=await qq132Player(env,event,parsed.sourceSpec,{metaOnly:true});
   const sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
   let targetRegion=parsed.region||(['jp','jp_all'].includes(sourceRegion)?'jp':'cn');
-  if(parsed.ver.version===24000&&targetRegion==='cn'){
-   if(parsed.region==='cn')return '国服版本称号进度目前仅开放至 VERSE；查询 X-VERSE 称号进度请改为日服（例如「版本称号 x-verse 日服」）。';
+  if(parsed.ver.version>=24000&&targetRegion==='cn'){
+   if(parsed.region==='cn')return `国服版本称号进度目前仅开放至 VERSE；查询 ${parsed.ver.label} 称号进度请改为日服（例如「版本称号 ${parsed.ver.label.toLowerCase()} 日服」）。`;
    targetRegion='jp';
   }
   const constVer=targetRegion==='cn'?24527:25000;

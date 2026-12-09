@@ -723,6 +723,30 @@
     "file": "trophy-xversex-tribute.webp",
     "type": "image/webp"
   },
+  "trophy-9715": {
+    "file": "trophy-xverse-spirit.webp",
+    "type": "image/webp"
+  },
+  "trophy-9716": {
+    "file": "trophy-xverse-tribute.webp",
+    "type": "image/webp"
+  },
+  "trophy-9717": {
+    "file": "trophy-xverse-legend.webp",
+    "type": "image/webp"
+  },
+  "trophy-10510": {
+    "file": "trophy-xversex-spirit.webp",
+    "type": "image/webp"
+  },
+  "trophy-10511": {
+    "file": "trophy-xversex-tribute.webp",
+    "type": "image/webp"
+  },
+  "trophy-10512": {
+    "file": "trophy-xversex-legend.webp",
+    "type": "image/webp"
+  },
   "class-emblem-base-1": {
     "file": "class-emblem/classemblem_base_01.png",
     "type": "image/png"

@@ -97,10 +97,10 @@ function resolvePersonalDemoPreset(id){
 }
 // Progress-only records use local IDs. They never claim an official trophy ID or unlock.
 function versionProgressTrophies(original,source,region){
- const base=original.filter(t=>!/^\w+ of X-VERSE-X$/.test(t.name)&&(region==='jp'||!/^\w+ of X-VERSE(?:-X)?$/.test(t.name)));
+ const base=original.filter(t=>region==='jp'||!/^\w+ of X-VERSE(?:-X)?$/.test(t.name));
  if(region!=='jp'||!source)return base;
  const tiers=[['Spirit',{rank:'s'}],['Tribute',{rank:'sss'}],['Legend',{full_combo:'alljustice'}]];
- return [...base,...[24000].flatMap(version=>{
+ return [...base,...[24000,24500].flatMap(version=>{
   const name=version===24000?'X-VERSE':'X-VERSE-X';
   const songs=(source.songs||[]).filter(s=>s.version===version&&!s.disabled).map(s=>({id:s.id,title:s.title}));
   return tiers.filter(([tier])=>!base.some(t=>t.name===tier+' of '+name)).map(([tier,condition])=>({

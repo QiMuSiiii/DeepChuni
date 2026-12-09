@@ -398,7 +398,7 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
   songInfo={
    song,
    versionTitle:verObj?.title||String(song.version||''),
-   releaseDate:song.release_date||jpSong?.release_date||'',
+   releaseDate:song.release_date||jpSong?.release_date||song.difficulties?.[0]?.release_date||'',
    recentVersions,
    recentConstants,
    sdvxChart:spec.sdvxId?{folder:spec.sdvxFolder||String(spec.sdvxId).slice(0,2),sid:String(spec.sdvxId),diffKey:String(spec.diffKey||'mst'),weId:spec.weId||null,weInfo:spec.weInfo||null}:null

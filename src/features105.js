@@ -2536,7 +2536,7 @@ if(typeof renderAccountCenter==='function'){
    const s=cloudSources.find(x=>String(x.id)===String(sid));
    if(!sid||!s||card.querySelector('.source105-tag-row'))return;
    const tag=s.sourceTag||'cn_arcade';
-   const eligible=s.sampleEligible!==false&&tag==='cn_arcade'&&!['csv','manual'].includes(s.provider)&&s.mode!=='developer';
+   const eligible=s.sampleEligible!==false&&!['csv','manual'].includes(s.provider)&&s.mode!=='csv'&&s.mode!=='manual';
    const optedOut=Boolean(s.sampleOptedOut);
    const isActive=String(sid)===String(activeId);
    let flagCls='is-off',flagText='不计入站内统计',actionHtml='';
@@ -2555,7 +2555,7 @@ if(typeof renderAccountCenter==='function'){
    }
    const row=document.createElement('div');
    row.className='source105-tag-row';
-   const tagEditor=['json','csv'].includes(s.provider)?`<label>档案归属 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服 / 默认 (可入样本)</option><option value="hand" ${tag==='hand'?'selected':''}>手台 / 跨区来源</option><option value="other" ${tag==='other'?'selected':''}>其他归档 (不入样本)</option></select></label>`:'';
+   const tagEditor=['json','csv'].includes(s.provider)?`<label>档案归属 <select data-source-tag105="${esc(sid)}"><option value="cn_arcade" ${tag==='cn_arcade'?'selected':''}>国服 / 默认</option><option value="hand" ${tag==='hand'?'selected':''}>手台 / 跨区来源</option><option value="other" ${tag==='other'?'selected':''}>其他归档</option></select></label>`:'';
    row.innerHTML=`${tagEditor}<span class="source105-sample-flag ${flagCls}">${flagText}</span>${actionHtml}`;
    const acts=card.querySelector('.source79-actions');
    if(acts)acts.before(row);else card.append(row);
