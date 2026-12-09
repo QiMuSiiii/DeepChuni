@@ -1,3 +1,7 @@
+# 开发进度 v252
+
+2026-12-09。基于 `v251`（`dd5dcda`）完成香港常驻 Chromium 独立渲染迁移 Phase 1–3 与 5 项 Worker 请求链路性能优化：(1) 落地 `src/render-registry.js` 唯一注册中心、精简渲染壳与自动 `renderRevision` 计算、`services/render-node/` 常驻 Chromium 渲染服务与 12 Mbps 5 层 `chromium-headless-shell` Dockerfile；(2) 在香港 2C/4GB 实机完成 `CHROMIUM_SANDBOX=1` 非 root 全加固实测（13/13 图片类型、12/12 主题、8/8 像素级 MAE=0、整包压缩 `397.84 MiB` / 模板增量 `232.8 KB`、自动切换 `5.1s` 与失败回滚 `8.99s`，NapCat/NoneBot 0 影响）并完成宿主机目录/隔离网络/`cloudflared`/`updater.py`/systemd 模板初始化；(3) 上线 `src/render-client.js` 与 Scheme A 零 R2 密钥白名单代理、全自动 CI/CD 编排及 5 项独立 Worker 性能优化（按需初始化、D1 去重、LXNS 别名异步解耦、近 3 代历史定数索引、公共图 Edge Cache 与 `usr-` 个人图隐私隔离）。全部 10 项测试与 `verify-release`/`dx:doctor` 全绿，无 D1 迁移。详见 `docs/RENDERER_OPERATIONS.md` 与 [v252 更新日志](docs/archive/update-logs/UPDATE_LOG_v252.md)。
+
 # 开发进度 v251
 
 2026-12-09。基于 `v250`（`74ac151`）根治 Cloudflare 区域默认 `max-age=14400`（4 小时）浏览器 HTTP 磁盘缓存在发版后污染新版 IndexedDB 外部统计缓存的问题：`src/community.js` 为 `/api/community/chunisupport` 请求附加 `&v=<appRevision>-<YYYY-MM-DD>`（发版即时失效 + 每日北京时间 00:00 自动接新 Workflow 数据）、为 `/api/community/chunirec` 附加 `?v=<appRevision>`，同步更新 `src/features105.js` 缓存键匹配与 `tests/v250-external-mate-search.mjs` 断言。完成三端构建、双域名线上与真机视口实测验收（生产 Worker `5935d1de-3f21-4daf-a95a-481fbec86095`，回滚 v250 `af3296d3-bccf-4b6a-a17c-81465d47f21e`，三端 SHA-256 `91f6a16f49870520b68988dd59583f6c393ea6d7740bb88dcf9123b0ad77fa3f`，无 D1 迁移）。详见 `docs/validation/v251/online-check.json` 与 [v251 更新日志](docs/archive/update-logs/UPDATE_LOG_v251.md)。

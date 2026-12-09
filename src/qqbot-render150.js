@@ -1,5 +1,5 @@
 // Render complete QQ studio charts with the exact 11+1 theme engine used on the site (including export-only 'mystery').
-const QQ151_VALID_THEMES=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery'];
+const QQ151_VALID_THEMES=typeof RENDER_VALID_THEMES!=='undefined'?RENDER_VALID_THEMES:['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery'];
 
 function qq151ResolveTheme(spec,version,userTheme){
  const explicit=String(spec?.theme||'').toLowerCase();
@@ -244,25 +244,30 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
 async function qq150EncodeJpeg(canvas,meta,maxBytes){
  // v232: Direct toDataURL with crisp 0.86/0.78/0.68 ladder — cuts output size ~45% and avoids Blob+FileReader double copy!
  let image=canvas;
- for(let attempt=0;attempt<5;attempt++){
-  for(const quality of [0.86,0.78,0.68]){
-   const dataUrl=image.toDataURL('image/jpeg',quality);
-   const base64=dataUrl&&dataUrl.startsWith('data:image/jpeg;base64,')?dataUrl.slice(23):'';
-   if(!base64)throw Error('浏览器未能编码长图');
-   const estBytes=Math.floor(base64.length*0.75);
-   if(estBytes>maxBytes)continue;
-   return {...meta,base64,width:image.width,height:image.height,contentType:'image/jpeg'};
+ try{
+  for(let attempt=0;attempt<5;attempt++){
+   for(const quality of [0.86,0.78,0.68]){
+    const dataUrl=image.toDataURL('image/jpeg',quality);
+    const base64=dataUrl&&dataUrl.startsWith('data:image/jpeg;base64,')?dataUrl.slice(23):'';
+    if(!base64)throw Error('浏览器未能编码长图');
+    const estBytes=Math.floor(base64.length*0.75);
+    if(estBytes>maxBytes)continue;
+    return {...meta,base64,width:image.width,height:image.height,contentType:'image/jpeg'};
+   }
+   const smaller=document.createElement('canvas');
+   smaller.width=Math.max(1,Math.floor(image.width*0.82));
+   smaller.height=Math.max(1,Math.floor(image.height*0.82));
+   const ctx=smaller.getContext('2d');
+   ctx.imageSmoothingQuality='high';
+   ctx.drawImage(image,0,0,smaller.width,smaller.height);
+   if(image!==canvas){image.width=1;image.height=1;}
+   image=smaller;
   }
-  const smaller=document.createElement('canvas');
-  smaller.width=Math.max(1,Math.floor(image.width*0.82));
-  smaller.height=Math.max(1,Math.floor(image.height*0.82));
-  const ctx=smaller.getContext('2d');
-  ctx.imageSmoothingQuality='high';
-  ctx.drawImage(image,0,0,smaller.width,smaller.height);
-  if(image!==canvas)image.width=1;
-  image=smaller;
+  throw Error('无法压缩到长图发送大小');
+ }finally{
+  if(image&&image!==canvas){image.width=1;image.height=1;}
+  if(canvas){canvas.width=1;canvas.height=1;}
  }
- throw Error('无法压缩到长图发送大小');
 }
 
 // Exact 6-tier prestige OP spectrum: 99.5+ 虹极 / 99.0+ 虹 / 97.5+ 白金 / 95.0+ 金 / 90.0+ 银 / <90 原有银灰

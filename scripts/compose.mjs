@@ -1,4 +1,4 @@
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const root=new URL('../',import.meta.url);
 const readSrc=name=>readFile(new URL('src/'+name,root),'utf8').then(s=>s.replace(/\r\n/g,'\n'));
@@ -39,8 +39,10 @@ for(const [name,file] of Object.entries(splitCssMap198)){
  splitCssBuilt198[name]=raw;
  themeCssRevs[name]=createHash('sha256').update(raw).digest('hex').slice(0,16);
 }
+const renderRegistrySrc=await readSrc('render-registry.js');
+const renderRegistryMeta=new Function(renderRegistrySrc+'\nreturn {protocolVersion:RENDER_PROTOCOL_VERSION,supportedProtocols:[...RENDER_SUPPORTED_PROTOCOLS],supportedKinds:[...RENDER_KIND_LIST]};')();
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+('const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js'))+'\n'+(await readSrc('csv-import.js'))+'\n'+(await readSrc('json-import.js'))+'\n'+(await readSrc('import-review.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('share-export.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+await readSrc('tools67.js')+'\n'+await readSrc('random68.js')+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+('const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js'))+'\n'+(await readSrc('csv-import.js'))+'\n'+(await readSrc('json-import.js'))+'\n'+(await readSrc('import-review.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('share-export.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+await readSrc('tools67.js')+'\n'+await readSrc('random68.js')+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');
@@ -155,6 +157,85 @@ const serverMath=mathSource.slice(mathSource.indexOf('function sumOP('),mathSour
 const trophies=JSON.parse(await readSrc('profile-trophies.json'));
 const snapshot=JSON.parse(await readSrc('catalog-24000.json'));
 const runtimeAssets=JSON.parse(await readSrc('runtime-assets.json'));
+// Build lean Chromium render bundle & auto-calculate deterministic renderRevision from actual outputs + render-node service files.
+const renderAppCore=mathSource.slice(0,mathSource.indexOf("$('#bindBtn').onclick="));
+const features107Src=await readSrc('features107.js');
+const features107Cut=features107Src.indexOf('function renderComboQueryPanel107()');
+const features107ShareStart=features107Src.indexOf("if(typeof shareExportSelection==='function'){");
+const features107ShareEnd=features107Src.indexOf('// PART 4: Map Rewards',features107ShareStart);
+if(features107Cut<=0||features107ShareStart<=0||features107ShareEnd<=features107ShareStart)throw new Error('Missing combo/shareExportSelection anchors in src/features107.js');
+const renderCombo107=features107Src.slice(0,features107Cut)+'\n'+features107Src.slice(features107ShareStart,features107ShareEnd)+'\nwindow.DeepChuni107={getDeletedRows:getDeletedRows107,parseComboCommand:parseComboCommand107,setComboLimit:n=>{const v=Number(n);if(Number.isInteger(v)&&v>=1&&v<=200)comboState107.limit=v;},computeComboB50Rows:computeComboB50Rows107,isComboActive:isComboActive107,comboSummaryLabel:comboSummaryLabel107,isOneJusticeAJ:isOneJusticeAJ108,resetCombo:resetComboState107};\n})();';
+const renderFontsCss=compactCss198(await readSrc('render-fonts.css'));
+const renderFontsRev=createHash('sha256').update(renderFontsCss).digest('hex').slice(0,16);
+const renderBundle=[
+ 'const FITTED_CONSTANTS188={v:221,m:{},src:{}};',
+ renderRegistrySrc,
+ await readSrc('domain.js'),
+ await readSrc('trophies109.js'),
+ await readSrc('performance-domain104.js'),
+ await readSrc('creator-search103.js'),
+ await readSrc('score-domain.js'),
+ renderAppCore,
+ await readSrc('refactor-domain.js'),
+ await readSrc('avatar-domain.js'),
+ await readSrc('theme-controller.js'),
+ await readSrc('render-runtime-shim.js'),
+ await readSrc('share-export.js'),
+ await readSrc('level-export99.js'),
+ await readSrc('profile-card-art.js'),
+ renderCombo107,
+ await readSrc('qqbot-render150.js')
+].join('\n');
+const renderBundleRev=createHash('sha256').update(renderBundle).digest('hex').slice(0,16);
+const renderShell=(await readSrc('render-shell.html'))
+ .replace('__RENDER_FONTS_REV__',renderFontsRev)
+ .replace('__RENDER_BUNDLE_REV__',renderBundleRev);
+const renderStaticAssets=new Map();
+const renderStaticManifest={theme:{},asset:{}};
+for(const [k,item] of Object.entries(theme)){
+ const buf=Buffer.from(item.b64,'base64');
+ const sha=createHash('sha256').update(buf).digest('hex');
+ renderStaticManifest.theme[k]={type:item.type,file:sha,bytes:buf.byteLength};
+ if(!renderStaticAssets.has(sha))renderStaticAssets.set(sha,buf);
+}
+for(const [k,item] of Object.entries(runtimeAssets)){
+ if(!item?.b64||String(item.type||'').startsWith('application/json')||String(item.type||'').startsWith('text/'))continue;
+ const buf=Buffer.from(item.b64,'base64');
+ const sha=createHash('sha256').update(buf).digest('hex');
+ renderStaticManifest.asset[k]={type:item.type,file:sha,bytes:buf.byteLength};
+ if(!renderStaticAssets.has(sha))renderStaticAssets.set(sha,buf);
+}
+const renderStaticManifestJson=JSON.stringify(renderStaticManifest,null,2)+'\n';
+const renderServiceHash=createHash('sha256');
+try{
+ const svcEntries=(await readdir(new URL('services/render-node/',root),{withFileTypes:true}))
+  .filter(e=>e.isFile()&&(/^(?:Dockerfile(?:\.[a-z0-9_-]+)?|package(?:-lock)?\.json)$/.test(e.name)||e.name.endsWith('.mjs')))
+  .map(e=>e.name)
+  .sort();
+ for(const name of svcEntries){
+  const raw=(await readFile(new URL('services/render-node/'+name,root),'utf8')).replace(/\r\n/g,'\n');
+  renderServiceHash.update(name+'\n'+raw+'\n');
+ }
+}catch{}
+const renderServiceRev=renderServiceHash.digest('hex').slice(0,16);
+const renderStaticRev=createHash('sha256').update(renderStaticManifestJson).digest('hex').slice(0,16);
+const renderRevision=createHash('sha256')
+ .update([
+  'bundle:'+renderBundleRev,
+  'shell:'+createHash('sha256').update(renderShell).digest('hex').slice(0,16),
+  'fonts:'+renderFontsRev,
+  'static:'+renderStaticRev,
+  'service:'+renderServiceRev
+ ].join('|'))
+ .digest('hex')
+ .slice(0,16);
+buildInfo.renderRevision=renderRevision;
+buildInfo.renderBundleRevision=renderBundleRev;
+buildInfo.renderStaticRevision=renderStaticRev;
+buildInfo.renderServiceRevision=renderServiceRev;
+buildInfo.renderProtocolVersion=renderRegistryMeta.protocolVersion;
+buildInfo.renderSupportedProtocols=renderRegistryMeta.supportedProtocols;
+buildInfo.renderSupportedKinds=renderRegistryMeta.supportedKinds;
 const storyBundle139=JSON.parse(storyRaw139);
 runtimeAssets['chunithm-story-index']={type:'application/json; charset=utf-8',b64:Buffer.from(JSON.stringify(storyBundle139.index)).toString('base64')};
 for(const [shardKey,shardObj] of Object.entries(storyBundle139.shards||{})){
@@ -183,7 +264,29 @@ const coursesData=JSON.parse(await readSrc('courses.json'));
 const deletedSongsJpData=JSON.parse(await readSrc('deleted-songs-jp.json'));
 const regionAvailability164=JSON.parse(await readSrc('region-availability164.json'));
 const mapsData=JSON.parse(await readSrc('maps.json'));
-const worker='const BUILD_INFO='+JSON.stringify(buildInfo)+';\nconst HTML='+JSON.stringify(page)+';\nconst APP='+JSON.stringify(app)+';\nconst CSS='+JSON.stringify(css)+';\nconst THEME_ASSETS='+JSON.stringify(theme)+';\nlet CATALOG='+JSON.stringify(snapshot)+';\nconst ASSETS='+JSON.stringify(runtimeAssets)+';\nlet COURSES_DATA='+JSON.stringify(coursesData)+';\nlet DELETED_SONGS_JP='+JSON.stringify(deletedSongsJpData)+';\nlet REGION_AVAILABILITY164='+JSON.stringify(regionAvailability164)+';\nlet MAPS_DATA='+JSON.stringify(mapsData)+';\nlet PROFILE_TROPHIES='+JSON.stringify(trophies)+';\nconst FITTED_CONSTANTS188='+fittedConstantsRaw188+';\nlet PINYIN='+pinyinRaw223+';\nlet BUILTIN_ALIASES='+aliasesRaw223+';\nconst CHUNIREC_SNAPSHOT='+await readSrc('chunirec-snapshot.json')+';\nlet HISTORY_SNAPSHOTS='+historySnapshotsRaw223+';\nlet JACKET_INDEX='+JSON.stringify(JSON.parse(jacketIndexRaw223))+';\nconst JACKET_THUMBS90='+JSON.stringify(jacketThumbs90)+';\nconst FISH_CHART_INDEX='+await readSrc('fish-chart-index.json')+';\nconst AVATAR_CATALOG='+await readSrc('avatar-catalog.json')+';\nlet OWNED_TROPHY_CATALOG109='+trophyCatalogRaw223+';\nconst CHUNISUPPORT_MAP='+await readSrc('chunisupport-map.json')+';\nconst CHUNISUPPORT_SNAPSHOT='+await readSrc('chunisupport-snapshot.json')+';\nconst CHUNISUPPORT_EXTRA221='+await readSrc('chunisupport-extra221.json')+';\nconst FITTED_DELETED_FROZEN221='+await readSrc('fitted-deleted-frozen221.json')+';\n'+await readSrc('r2-catalog223.js')+'\n'+await readSrc('avatar-server.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('score-server.js')+'\n'+await readSrc('fish-records77.js')+'\n'+await readSrc('fish-oauth77.js')+'\n'+await readSrc('wishes-server.js')+'\n'+serverMath+'\n'+await readSrc('domain.js')+'\n'+await readSrc('lxns79-server.js')+'\n'+await readSrc('growth79-server.js')+'\n'+await readSrc('read-cache99.js')+'\n'+await readSrc('social100-server.js')+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('trophy-server109.js')+'\n'+await readSrc('community-server109.js')+'\n'+await readSrc('chunisupport-refresh130.js')+'\n'+await readSrc('fitted-model221.js')+'\n'+await readSrc('fitted-refresh221.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('telemetry222.js')+'\n'+await readSrc('alias-audit222.js')+'\n'+await readSrc('qqbot132.js')+'\n'+await readSrc('qqbot-v231.js')+'\n'+await readSrc('qqbot149.js')+'\n'+await readSrc('partner-api.js')+'\n'+await readSrc('mp-rooms189-server.js')+'\n'+await readSrc('constant-history143-server.js')+'\n'+await readSrc('direct-sync224.js')+'\n'+await readSrc('annual231.js')+'\n'+await readSrc('open-api228.js')+'\n'+await readSrc('server.js');
+const worker='const BUILD_INFO='+JSON.stringify(buildInfo)+';\nconst HTML='+JSON.stringify(page)+';\nconst APP='+JSON.stringify(app)+';\nconst CSS='+JSON.stringify(css)+';\nconst THEME_ASSETS='+JSON.stringify(theme)+';\nlet CATALOG='+JSON.stringify(snapshot)+';\nconst ASSETS='+JSON.stringify(runtimeAssets)+';\nlet COURSES_DATA='+JSON.stringify(coursesData)+';\nlet DELETED_SONGS_JP='+JSON.stringify(deletedSongsJpData)+';\nlet REGION_AVAILABILITY164='+JSON.stringify(regionAvailability164)+';\nlet MAPS_DATA='+JSON.stringify(mapsData)+';\nlet PROFILE_TROPHIES='+JSON.stringify(trophies)+';\nconst FITTED_CONSTANTS188='+fittedConstantsRaw188+';\nlet PINYIN='+pinyinRaw223+';\nlet BUILTIN_ALIASES='+aliasesRaw223+';\nconst CHUNIREC_SNAPSHOT='+await readSrc('chunirec-snapshot.json')+';\nlet HISTORY_SNAPSHOTS='+historySnapshotsRaw223+';\nlet JACKET_INDEX='+JSON.stringify(JSON.parse(jacketIndexRaw223))+';\nconst JACKET_THUMBS90='+JSON.stringify(jacketThumbs90)+';\nconst FISH_CHART_INDEX='+await readSrc('fish-chart-index.json')+';\nconst AVATAR_CATALOG='+await readSrc('avatar-catalog.json')+';\nlet OWNED_TROPHY_CATALOG109='+trophyCatalogRaw223+';\nconst CHUNISUPPORT_MAP='+await readSrc('chunisupport-map.json')+';\nconst CHUNISUPPORT_SNAPSHOT='+await readSrc('chunisupport-snapshot.json')+';\nconst CHUNISUPPORT_EXTRA221='+await readSrc('chunisupport-extra221.json')+';\nconst FITTED_DELETED_FROZEN221='+await readSrc('fitted-deleted-frozen221.json')+';\n'+renderRegistrySrc+'\n'+await readSrc('render-client.js')+'\n'+await readSrc('r2-catalog223.js')+'\n'+await readSrc('avatar-server.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('score-server.js')+'\n'+await readSrc('fish-records77.js')+'\n'+await readSrc('fish-oauth77.js')+'\n'+await readSrc('wishes-server.js')+'\n'+serverMath+'\n'+await readSrc('domain.js')+'\n'+await readSrc('lxns79-server.js')+'\n'+await readSrc('growth79-server.js')+'\n'+await readSrc('read-cache99.js')+'\n'+await readSrc('social100-server.js')+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('trophy-server109.js')+'\n'+await readSrc('community-server109.js')+'\n'+await readSrc('chunisupport-refresh130.js')+'\n'+await readSrc('fitted-model221.js')+'\n'+await readSrc('fitted-refresh221.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('telemetry222.js')+'\n'+await readSrc('alias-audit222.js')+'\n'+await readSrc('qqbot132.js')+'\n'+await readSrc('qqbot-v231.js')+'\n'+await readSrc('qqbot149.js')+'\n'+await readSrc('partner-api.js')+'\n'+await readSrc('mp-rooms189-server.js')+'\n'+await readSrc('constant-history143-server.js')+'\n'+await readSrc('direct-sync224.js')+'\n'+await readSrc('annual231.js')+'\n'+await readSrc('open-api228.js')+'\n'+await readSrc('server.js');
 await mkdir(new URL('worker/',root),{recursive:true});
 await writeFile(new URL('worker/index.js',root),worker);
 await writeFile(new URL('build-info.json',root),JSON.stringify(buildInfo,null,2)+'\n');
+const renderBuildInfo={
+ version:release.version,
+ date:release.date,
+ renderRevision,
+ renderBundleRevision:renderBundleRev,
+ renderStaticRevision:renderStaticRev,
+ renderServiceRevision:renderServiceRev,
+ protocolVersion:renderRegistryMeta.protocolVersion,
+ supportedProtocols:renderRegistryMeta.supportedProtocols,
+ supportedKinds:renderRegistryMeta.supportedKinds,
+ staticAssetCount:renderStaticAssets.size
+};
+await mkdir(new URL('dist/render/app/',root),{recursive:true});
+await mkdir(new URL('dist/render/static-assets/',root),{recursive:true});
+await writeFile(new URL('dist/render/app/render-bundle.js',root),renderBundle);
+await writeFile(new URL('dist/render/app/render-shell.html',root),renderShell);
+await writeFile(new URL('dist/render/app/render-fonts.css',root),renderFontsCss);
+await writeFile(new URL('dist/render/app/static-manifest.json',root),renderStaticManifestJson);
+await writeFile(new URL('dist/render/app/render-build-info.json',root),JSON.stringify(renderBuildInfo,null,2)+'\n');
+for(const [sha,buf] of renderStaticAssets){
+ await writeFile(new URL('dist/render/static-assets/'+sha,root),buf);
+}

@@ -1,8 +1,8 @@
 {
-  "version": "v251",
+  "version": "v252",
   "date": "2026-12-09",
-  "baseline": "v250",
-  "appRevision": "b8a60d5ef003e357",
+  "baseline": "v251",
+  "appRevision": "244e52c38dc52ced",
   "cssRevision": "3f964fb9ebcb839d",
   "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
@@ -23,7 +23,7 @@
   },
   "chunkJsRevs": {
     "pinyin": "f6c637f35fe06e1f",
-    "qqbot-render": "4a9b79c66f78303b",
+    "qqbot-render": "9b17800bedaaeeef",
     "arcade": "83751e06a510b0c2",
     "mp": "816b5e5146588378",
     "encyclopedia": "7f2c94b2ee285523",
@@ -57,5 +57,28 @@
     "jacket-index": "03a7f86f9d94a799",
     "penguin-wardrobe244": "ce40bebf88bb5faf"
   },
-  "interfaceRevision": "210775c3c4d236f6"
+  "interfaceRevision": "c7bee58c82abddad",
+  "renderRevision": "fea7a317d1e7260b",
+  "renderBundleRevision": "ac4e7b4374050541",
+  "renderStaticRevision": "4da2db12e15ef921",
+  "renderServiceRevision": "f8455ac5eeee51aa",
+  "renderProtocolVersion": 1,
+  "renderSupportedProtocols": [
+    1
+  ],
+  "renderSupportedKinds": [
+    "b50",
+    "combo",
+    "level",
+    "constants",
+    "op",
+    "category",
+    "song",
+    "song-chart",
+    "version-songs",
+    "version-trophy",
+    "help",
+    "game-lens",
+    "game-chartle"
+  ]
 }

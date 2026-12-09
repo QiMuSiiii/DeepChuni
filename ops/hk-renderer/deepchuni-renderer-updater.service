@@ -1,0 +1,14 @@
+[Unit]
+Description=DeepChuni HK Chromium Renderer Signed Release Updater
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/deepchuni-renderer/updater.env
+ExecStart=/usr/bin/flock -n /run/deepchuni-renderer-updater.lock /usr/bin/python3 /usr/local/lib/deepchuni-updater/updater.py
+TimeoutStartSec=1800
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6

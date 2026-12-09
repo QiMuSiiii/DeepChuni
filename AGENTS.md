@@ -27,6 +27,14 @@
 - **多人 GitHub 无冲突协作约定**：仓库有多位协作者通过 PR 合并至 `main`。每次开工前与推送/部署前均须先 `git fetch origin main` 核查远端最新提交；若远端已有合作方新合入版本，先无冲突拉取并合并保留对方全部改动，将本次版本号顺延递增并重跑三端构建与校验后再推送，严禁 `--force` 强推或覆盖他人提交。
 - 历史逐版日志归档于 `docs/archive/update-logs/` 与 `docs/archive/handovers/`；新版本更新只需追加至归档目录并同步更新 `VERSION.json`、`VERSION.txt`、`CHANGELOG.md` 与 `DEVELOPMENT_PROGRESS.md`。
 
+## 独立 Chromium 渲染引擎规范（SSOT：`docs/RENDERER_OPERATIONS.md`）
+
+- 全部图片模板、主题与新增出图种类统一维护在现有 `src/` Canvas 2D 引擎与 `src/render-registry.js` 注册表，禁止维护第二套绘图实现。
+- 新增图片类型须同步完成：`src/render-registry.js` 注册（权限/缓存/隐私/超时/数据依赖）、`src/qqbot-render150.js` 绘制分发、`tests/render-compat.mjs` 与 `tests/render-visual.mjs` 测试覆盖。
+- `renderRevision` 由 `scripts/compose.mjs` 对实际渲染构建产物与 `services/render-node/` 自动计算，与 `protocolVersion` 严格解耦；协议不兼容变更须执行两步平滑迁移并具备回滚方案。
+- 渲染改动经 GitHub Actions 与签名清单自动发布，无需开发者手动登录服务器；严禁使用 `:latest` 标签或宿主机全局 `docker prune`，严禁将服务器 SSH 私钥/Tunnel Token/生产密钥提交入库。
+- 迁移至香港常驻 Chromium 并完成下线后，禁止重新引入 Cloudflare Browser Rendering（`env.BROWSER` / `@cloudflare/puppeteer`）作为生产渲染或自动回退路径。
+
 ## 开发管理
 
 - 每次项目更新都向用户提供更新日志，写明版本、变更前后的功能或修复、验证结果、部署状态及已知限制；同步维护 CHANGELOG.md 和 DEVELOPMENT_PROGRESS.md。用户要求详细介绍时，补充必要的游戏背景、规则和项目功能说明。
@@ -40,7 +48,8 @@
 
 ## 当前交接依据
 
-- 当前已上线基线：**v251**（2026-12-09，生产 Worker `5935d1de-3f21-4daf-a95a-481fbec86095`，回滚 v250 `af3296d3-bccf-4b6a-a17c-81465d47f21e`，三端 SHA-256 `91f6a16f49870520b68988dd59583f6c393ea6d7740bb88dcf9123b0ad77fa3f`，无 D1 迁移）。核心变更：修复 Cloudflare 默认 4 小时浏览器缓存（`max-age=14400`）在发版后将旧 512 谱外部统计写进新版 IndexedDB 导致仍搜不出 MATE 曲的问题，`src/community.js` 为 ChuniSupport 附加 `&v=<appRevision>-<YYYY-MM-DD>`、为 chunirec 附加 `?v=<appRevision>`，`src/features105.js` 同步兼容带 `?v=` 静态缓存键。详见 `docs/validation/v251/online-check.json` 与 `docs/archive/update-logs/UPDATE_LOG_v251.md`。
+- 当前已上线基线：**v252**（2026-12-09，基线 `v251` `dd5dcda`，无 D1 迁移）。核心变更：上线同仓独立香港常驻 Chromium 渲染体系（`src/render-registry.js`、`src/render-client.js`、`services/render-node/`、Scheme A 零 R2 密钥资源与签名清单代理、12 Mbps 5 层 Docker 与 Python 3.12 单容器自动更新/回滚、全自动 CI/CD 门禁），以及 5 项独立 Worker 请求链路性能优化（按需数据初始化、D1 源查询去重、LXNS 别名热路径异步解耦、近 3 代轻量历史定数索引、公共图 Edge Cache 与 `usr-` 个人图 `private` 缓存隔离）。详见 `docs/RENDERER_OPERATIONS.md` 与 `docs/archive/update-logs/UPDATE_LOG_v252.md`。
+- 前一版基线：**v251**（2026-12-09，生产 Worker `5935d1de-3f21-4daf-a95a-481fbec86095`，回滚 v250 `af3296d3-bccf-4b6a-a17c-81465d47f21e`，三端 SHA-256 `91f6a16f49870520b68988dd59583f6c393ea6d7740bb88dcf9123b0ad77fa3f`，无 D1 迁移）。核心变更：修复 Cloudflare 默认 4 小时浏览器缓存（`max-age=14400`）在发版后将旧 512 谱外部统计写进新版 IndexedDB 导致仍搜不出 MATE 曲的问题，`src/community.js` 为 ChuniSupport 附加 `&v=<appRevision>-<YYYY-MM-DD>`、为 chunirec 附加 `?v=<appRevision>`，`src/features105.js` 同步兼容带 `?v=` 静态缓存键。详见 `docs/validation/v251/online-check.json` 与 `docs/archive/update-logs/UPDATE_LOG_v251.md`。
 - 前一版基线：**v250**（2026-12-09，生产 Worker `af3296d3-bccf-4b6a-a17c-81465d47f21e`，回滚 v249 `d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5`，三端 SHA-256 `3d43b70920fb0fce14ba7ecfaabd825ffd4fbad3e728984370383c064f2ef814`，无 D1 迁移）。核心变更：修复外部统计（混合统计 / ChuniSupport）搜不出 CHUNITHM MATE 曲目问题：更新 `src/chunisupport-map.json` 至 `1,711` 首 / `6,958` 谱（补齐 `3078 星界のプレアデス` 等 9 首新 MATE 曲），在 `src/server.js` 将 `CHUNISUPPORT_EXTRA221` 并入 ChuniSupport 外部统计（`512 → 793` 张谱面，覆盖全 `82/82` 首 MATE 曲）并附带日服 `25000` 曲目元信息与新版 ETag，扩展每日自动刷新至 10 批，同时修复 `src/community.js` 国服曲库下 `searchMatch` 缺失 `id` 导致别名/拼音搜索失效并支持跨曲库点开详情。新增 `tests/v250-external-mate-search.mjs`。详见 `docs/validation/v250/online-check.json` 与 `docs/archive/update-logs/UPDATE_LOG_v250.md`。
 - 前一版基线：**v249**（2026-12-09，生产 Worker `d1a137ae-47d6-4cc8-bd1c-b4b80b1d2ce5`，回滚 v248 `503903d4-ad66-4a52-ad5b-ba0348a2e0f1`，三端 SHA-256 `874c1436cf2001c48f5f6e0f4e04b927a9dbdd70b5dd523edd0d26645166f0d6`，无 D1 迁移）。核心变更：修复 `src/penguin-dressup244.js`「保存装扮」与 `src/features.js`「同步企鹅装扮」复选框误以 3 参数调用前台 2 参数 `api(path, options)` 导致发出 `GET` 而非 `PUT`、无法保存云端并被旧偏好覆写的问题，补齐登录态刷新持久化端到端测试。详见 `docs/validation/v249/online-check.json` 与 `docs/archive/update-logs/UPDATE_LOG_v249.md`。
 - 前一版基线：**v248**（2026-12-08，生产 Worker `503903d4-ad66-4a52-ad5b-ba0348a2e0f1`，回滚 v247 `7b400ca5-12a6-449c-a664-b7d5a23b721d`，三端 SHA-256 `d3b5ede1b4b3b463b6e8653b75ecdea74025fad0c67fa77a70eaed3ef34d9df8`，无 D1 迁移）。核心变更：将 QQ 机器人 Cloudflare Browser Run 无头浏览器保活时长 `QQ199_BROWSER_KEEP_ALIVE_MS` 由 `300_000`（5 分钟）调整为 `10_000`（10 秒）、复用窗口 `QQ199_BROWSER_REUSE_WINDOW_MS` 调整为 `9_000`（9 秒），并增加 `puppeteer.launch` 参数兼容兜底，大幅降低分散出图闲置时长。详见 `docs/validation/v248/online-check.json` 与 `docs/archive/update-logs/UPDATE_LOG_v248.md`。

@@ -707,7 +707,7 @@ function fittedB50QualityStats189(fittedRows,officialPool,targetLimit=50,officia
  }
  return {total,dry,firm,std,soft,water,we,del,dryPct,firmPct,stdPct,softPct,waterPct,wePct,delPct,fitMean,officialMixedMean,netDiff};
 }
-if(typeof window!=='undefined'&&typeof document!=='undefined'){
+if(typeof window!=='undefined'&&typeof document!=='undefined'&&!globalThis.__dcLeanRenderShell){
  const bootFitted188=()=>{prefetchFittedConstants188();};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootFitted188,{once:true});
  else bootFitted188();

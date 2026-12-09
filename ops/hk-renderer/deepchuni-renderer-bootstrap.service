@@ -1,0 +1,13 @@
+[Unit]
+Description=DeepChuni HK Renderer One-Time Sealed Bootstrap Consumer
+After=network-online.target docker.service
+Requires=docker.service
+ConditionPathExists=/etc/deepchuni-renderer/bootstrap.env
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/deepchuni-renderer/bootstrap.env
+ExecStart=/usr/bin/flock -n /run/deepchuni-renderer-bootstrap.lock /usr/bin/python3 /usr/local/lib/deepchuni-updater/bootstrap.py
+TimeoutStartSec=90
+Nice=10

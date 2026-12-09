@@ -1180,25 +1180,43 @@ code.qb-confirm{display:block;margin:0 0 12px;padding:12px 16px;border-radius:10
 
 const qq132Norm=value=>typeof searchNorm173==='function'?searchNorm173(value):String(value??'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu,'');
 let songAliasesCache132;
-async function songAliases132(env=null){
- if(!songAliasesCache132||songAliasesCache132.expires<=Date.now()){
-  const data=(async()=>{
-   let live=[];
-   try{
-    const res=await upstream('chunithm/alias/list',{},'读取别名');
-    if(Array.isArray(res.aliases))live=res.aliases;
-   }catch{}
-   const result=new Map();
-   for(const row of [...BUILTIN_ALIASES.aliases,...live]){
-    const id=String(row.id||row.song_id),names=row.aliases||row.alias;
-    if(!Array.isArray(names))continue;
-    result.set(id,[...new Set([...(result.get(id)||[]),...names])]);
-   }
-   return result;
-  })();
-  songAliasesCache132={expires:Date.now()+1800000,data,effRev:'',effMap:null};
+let liveLxnsAliasesCache132={at:0,list:[],inflight:null};
+function buildSongAliasMap132(liveList=[]){
+ const result=new Map();
+ for(const row of [...(BUILTIN_ALIASES?.aliases||[]),...liveList]){
+  const id=String(row.id||row.song_id),names=row.aliases||row.alias;
+  if(!Array.isArray(names))continue;
+  result.set(id,[...new Set([...(result.get(id)||[]),...names])]);
  }
- const base=await songAliasesCache132.data;
+ return result;
+}
+function triggerLxnsAliasBgRefresh132(ctx=null){
+ const now=Date.now();
+ if(liveLxnsAliasesCache132.inflight||now-liveLxnsAliasesCache132.at<1800000)return;
+ const job=(async()=>{
+  try{
+   const res=await upstream('chunithm/alias/list',{},'读取别名');
+   if(Array.isArray(res?.aliases)){
+    liveLxnsAliasesCache132.list=res.aliases;
+    liveLxnsAliasesCache132.at=Date.now();
+    songAliasesCache132=null;
+   }
+  }catch{
+   liveLxnsAliasesCache132.at=Date.now()-1500000; // retry after 5 min on failure
+  }finally{
+   liveLxnsAliasesCache132.inflight=null;
+  }
+ })();
+ liveLxnsAliasesCache132.inflight=job;
+ if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(job);
+}
+async function songAliases132(env=null,ctx=null){
+ // Decoupled from hot path: return builtin + cached live aliases in 0ms; refresh LXNS asynchronously in background.
+ triggerLxnsAliasBgRefresh132(ctx);
+ if(!songAliasesCache132||songAliasesCache132.expires<=Date.now()){
+  songAliasesCache132={expires:Date.now()+1800000,map:buildSongAliasMap132(liveLxnsAliasesCache132.list),effRev:'',effMap:null};
+ }
+ const base=songAliasesCache132.map;
  if(!env||typeof loadAliasOverrides222!=='function'||typeof applySongAliasOverrides222!=='function')return base;
  const ov=await loadAliasOverrides222(env);
  if(!ov?.songs||!Object.keys(ov.songs).length)return base;
@@ -1789,9 +1807,15 @@ async function qq157HandleSourceCommand(env,event,{name,input}){
  const joined=(savedPref.sourceIds.length>=2?sources.filter(s=>savedPref.sourceIds.includes(s.id)):sources).map(idxLabel).join(' + ');
  return '已开启 QQ 查分多源合并（'+(savedPref.mode==='primary_fill'?'主源补全':'取最优')+'）：\n'+joined+'\n主源：'+idxLabel(pri)+'。';
 }
-async function qq132Player(env,event,sourceOverride=''){
+async function qq154LookupLinkMemo(db,event){
+ if(event&&Object.hasOwn(event,'_linkMemo'))return event._linkMemo;
  const ids=await qq132Identities(event);
- const linked=await qq154LookupLink(env.DB,ids);
+ const linked=await qq154LookupLink(db,ids);
+ if(event)event._linkMemo=linked||null;
+ return linked;
+}
+async function qq132Player(env,event,sourceOverride=''){
+ const linked=await qq154LookupLinkMemo(env.DB,event);
  if(!linked?.user_id)throw new AppError('尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或请先发送「绑定」并在 DeepChuni 导入成绩。');
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,true);
@@ -3202,7 +3226,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  if(event.group)await qq199TouchGroupMember(env,event).catch(()=>{});
  if(typeof annual231RecordQqCommand==='function'&&name&&!['help','status','page','upload_score'].includes(name)){
   const aJob=(async()=>{
-   const link=await qq154LookupLink(env.DB,qq132Identities(event)).catch(()=>null);
+   const link=await qq154LookupLinkMemo(env.DB,event).catch(()=>null);
    if(link?.user_id)await annual231RecordQqCommand(env,link.user_id,name);
   })().catch(()=>{});
   if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(aJob);

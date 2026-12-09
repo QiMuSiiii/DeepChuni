@@ -56,7 +56,11 @@ try{
   assert.doesNotMatch(result.label,/第.+页/);
   if(result.groups)assert.equal(result.groups.reduce((sum,[,count])=>sum+count,0),result.total);
   if(spec.kind==='level'||spec.kind==='constants'){
-   const expected=await page.evaluate(spec=>new Set(rows.filter(row=>String(row.level)===spec.level&&row.level_index>=0&&row.level_index<5&&(spec.difficulty==null||row.level_index===spec.difficulty)).map(chartKey)).size,spec);
+   const expected=await page.evaluate(async s=>{
+    const cat=await fetchQueryCatalog(s.region,s.version);
+    const all=rowsForCharts(chartsForCatalog(cat),[],{},s.version);
+    return new Set(all.filter(row=>String(row.level)===s.level&&row.level_index>=0&&row.level_index<5&&(s.difficulty==null||row.level_index===s.difficulty)).map(chartKey)).size;
+   },spec);
    assert.equal(result.total,expected,'all matching charts must be shown');
    if(!spec.difficulty)assert.ok(result.total>81&&result.groups.length>1,'fixture should exceed the old limit');
   }
