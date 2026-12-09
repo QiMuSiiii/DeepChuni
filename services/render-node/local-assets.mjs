@@ -25,6 +25,46 @@ function isAllowedProxyPath(pathname) {
   return ALLOWED_PROXY_PATTERNS.some(re => re.test(pathname));
 }
 
+function isImmutableProxyPath(pathname) {
+  return (
+    /^\/_jackets\/[a-f0-9]{64}\.webp$/.test(pathname) ||
+    /^\/api\/chart-sheet\//.test(pathname) ||
+    /^\/api\/chart-layer\//.test(pathname) ||
+    /^\/jacket\/\d{1,7}$/.test(pathname) ||
+    /^\/theme\//.test(pathname)
+  );
+}
+
+// Decode the deterministic opaque chartle token inside the trusted loopback render container
+// so repeated chartle rounds share the exact same immutable chart-sheet disk/RAM cache.
+function decodeChartleSheetCacheKey(searchParams) {
+  const tok = searchParams.get('t') || '';
+  const layer = searchParams.get('l') || 'sheet';
+  if (!tok || tok.length > 128 || layer !== 'sheet') return null;
+  try {
+    const pad = tok.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = Buffer.from(pad + '='.repeat((4 - (pad.length % 4)) % 4), 'base64').toString('latin1');
+    const mask = 'DC151CHARTLE';
+    let dec = '';
+    for (let i = 0; i < bin.length; i++) {
+      dec += String.fromCharCode(bin.charCodeAt(i) ^ mask.charCodeAt(i % mask.length));
+    }
+    const spec = JSON.parse(dec);
+    const folder = String(spec?.f || '');
+    const sid = String(spec?.i || '');
+    const diff = String(spec?.d || '');
+    if (!/^(?:\d{2}|end)$/.test(folder) || !/^[a-z0-9]{1,8}$/.test(sid) || !/^(?:exp|mst|ult|end)$/.test(diff)) {
+      return null;
+    }
+    return {
+      cacheKey: `origin:/api/chart-sheet/${folder}/${sid}/${diff}.webp`,
+      directPath: `/api/chart-sheet/${folder}/${sid}/${diff}.webp`
+    };
+  } catch {
+    return null;
+  }
+}
+
 export class LocalAssetServer {
   constructor({
     renderAppDir,
@@ -33,7 +73,8 @@ export class LocalAssetServer {
     originBaseUrl = '',
     jacketsDir = '',
     jacketManifestPath = '',
-    proxyTimeoutMs = 10_000
+    proxyTimeoutMs = 10_000,
+    maxMemProxyBytes = 64 * 1024 * 1024
   }) {
     this.renderAppDir = path.resolve(renderAppDir);
     this.renderStaticDir = path.resolve(renderStaticDir);
@@ -42,6 +83,7 @@ export class LocalAssetServer {
     this.jacketsDir = jacketsDir ? path.resolve(jacketsDir) : '';
     this.jacketManifestPath = jacketManifestPath ? path.resolve(jacketManifestPath) : '';
     this.proxyTimeoutMs = proxyTimeoutMs;
+    this.maxMemProxyBytes = Math.max(8 * 1024 * 1024, Number(maxMemProxyBytes) || 64 * 1024 * 1024);
 
     this.shellHtml = '';
     this.fontsCss = '';
@@ -50,8 +92,104 @@ export class LocalAssetServer {
     this.staticManifest = { theme: {}, asset: {} };
     this.localJacketManifest = null;
     this.memStatic = new Map();
+    this.memProxy = new Map(); // cacheKey -> { body: Buffer, contentType, expiresAt }
+    this.memProxyBytes = 0;
+    this.memQueryCache = new Map(); // `${snapRev}:${qKey}` -> Buffer
+    this.inflightProxy = new Map(); // key -> Promise
+    this.activeMetrics = null;
     this.server = null;
     this.port = 0;
+  }
+
+  beginRenderMetrics() {
+    this.activeMetrics = {
+      requests: 0,
+      staticHits: 0,
+      memHits: 0,
+      diskHits: 0,
+      originFetches: 0,
+      originMs: 0,
+      originBytes: 0
+    };
+    return this.activeMetrics;
+  }
+
+  endRenderMetrics() {
+    const out = this.activeMetrics ? { ...this.activeMetrics, originMs: Math.round(this.activeMetrics.originMs) } : null;
+    this.activeMetrics = null;
+    return out;
+  }
+
+  getMemProxy(cacheKey) {
+    if (!cacheKey) return null;
+    const hit = this.memProxy.get(cacheKey);
+    if (!hit) return null;
+    if (hit.expiresAt && hit.expiresAt < Date.now()) {
+      this.memProxy.delete(cacheKey);
+      this.memProxyBytes = Math.max(0, this.memProxyBytes - hit.body.byteLength);
+      return null;
+    }
+    // Refresh LRU order
+    this.memProxy.delete(cacheKey);
+    this.memProxy.set(cacheKey, hit);
+    return hit;
+  }
+
+  putMemProxy(cacheKey, body, contentType, ttlMs = 6 * 3600_000) {
+    if (!cacheKey || !body?.byteLength || body.byteLength > 4 * 1024 * 1024) return;
+    const existing = this.memProxy.get(cacheKey);
+    if (existing) {
+      this.memProxyBytes = Math.max(0, this.memProxyBytes - existing.body.byteLength);
+      this.memProxy.delete(cacheKey);
+    }
+    while (this.memProxy.size >= 2048 || this.memProxyBytes + body.byteLength > this.maxMemProxyBytes) {
+      const oldestKey = this.memProxy.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldest = this.memProxy.get(oldestKey);
+      this.memProxy.delete(oldestKey);
+      if (oldest) this.memProxyBytes = Math.max(0, this.memProxyBytes - oldest.body.byteLength);
+    }
+    this.memProxy.set(cacheKey, {
+      body,
+      contentType: contentType || 'application/octet-stream',
+      expiresAt: Date.now() + ttlMs
+    });
+    this.memProxyBytes += body.byteLength;
+  }
+
+  async warmCommonAssets() {
+    if (!this.originBaseUrl) return;
+    const snapRev = this.assetSyncer?.state?.current?.rev || 'default';
+    const tasks = [];
+    if (!this.localJacketManifest) {
+      tasks.push(this.proxyFromOrigin('/api/jackets/manifest?v=103', { cacheKey: 'origin:/api/jackets/manifest', ttlMs: 24 * 3600_000 }).catch(() => null));
+    }
+    for (const [region, cv] of [['cn', '24527'], ['jp', '25000']]) {
+      tasks.push((async () => {
+        const qKey = `${region}_${cv}`;
+        const memKey = `${snapRev}:${qKey}`;
+        if (this.memQueryCache.has(memKey)) return;
+        const disk = this.assetSyncer ? await this.assetSyncer.readSnapshotQueryCache(snapRev, qKey) : null;
+        if (disk) {
+          this.setMemQuery(memKey, disk);
+          return;
+        }
+        const proxied = await this.proxyFromOrigin(`/api/catalog/query?region=${encodeURIComponent(region)}&constantVersion=${encodeURIComponent(cv)}`).catch(() => null);
+        if (proxied && proxied.status === 200 && proxied.body.byteLength > 0) {
+          this.setMemQuery(memKey, proxied.body);
+          if (this.assetSyncer) await this.assetSyncer.writeSnapshotQueryCache(snapRev, qKey, proxied.body).catch(() => {});
+        }
+      })());
+    }
+    await Promise.allSettled(tasks);
+  }
+
+  setMemQuery(memKey, buf) {
+    if (this.memQueryCache.size >= 6) {
+      const oldest = this.memQueryCache.keys().next().value;
+      if (oldest !== undefined) this.memQueryCache.delete(oldest);
+    }
+    this.memQueryCache.set(memKey, buf);
   }
 
   async start() {
@@ -112,24 +250,61 @@ export class LocalAssetServer {
   }
 
   async proxyFromOrigin(reqUrl, { cacheKey = null, ttlMs = 7 * 86400_000 } = {}) {
-    if (cacheKey && this.assetSyncer) {
-      const hit = await this.assetSyncer.getCachedAsset(cacheKey);
-      if (hit) return { status: 200, contentType: hit.contentType, body: hit.bytes, fromCache: true };
+    if (cacheKey) {
+      const memHit = this.getMemProxy(cacheKey);
+      if (memHit) {
+        if (this.activeMetrics) this.activeMetrics.memHits += 1;
+        return { status: 200, contentType: memHit.contentType, body: memHit.body, fromCache: 'mem' };
+      }
+      if (this.assetSyncer) {
+        const hit = await this.assetSyncer.getCachedAsset(cacheKey);
+        if (hit) {
+          this.putMemProxy(cacheKey, hit.bytes, hit.contentType, Math.min(ttlMs, 6 * 3600_000));
+          if (this.activeMetrics) this.activeMetrics.diskHits += 1;
+          return { status: 200, contentType: hit.contentType, body: hit.bytes, fromCache: 'disk' };
+        }
+      }
     }
     if (!this.originBaseUrl) return null;
-    const target = this.originBaseUrl + reqUrl;
-    const res = await fetch(target, {
-      method: 'GET',
-      signal: AbortSignal.timeout(this.proxyTimeoutMs),
-      headers: { 'User-Agent': 'DeepChuni-Renderer/1' }
-    });
-    if (!res.ok) return { status: res.status, contentType: res.headers.get('content-type') || 'text/plain', body: Buffer.alloc(0) };
-    const body = Buffer.from(await res.arrayBuffer());
-    const contentType = res.headers.get('content-type') || 'application/octet-stream';
-    if (cacheKey && this.assetSyncer && body.byteLength > 0) {
-      await this.assetSyncer.putCachedAsset(cacheKey, body, contentType, ttlMs).catch(() => {});
+    const inflightKey = cacheKey || `url:${reqUrl}`;
+    if (this.inflightProxy.has(inflightKey)) {
+      return this.inflightProxy.get(inflightKey);
     }
-    return { status: 200, contentType, body, fromCache: false };
+    const task = (async () => {
+      const t0 = performance.now();
+      const target = this.originBaseUrl + reqUrl;
+      const res = await fetch(target, {
+        method: 'GET',
+        signal: AbortSignal.timeout(this.proxyTimeoutMs),
+        headers: { 'User-Agent': 'DeepChuni-Renderer/1' }
+      });
+      if (!res.ok) {
+        if (this.activeMetrics) {
+          this.activeMetrics.originFetches += 1;
+          this.activeMetrics.originMs += performance.now() - t0;
+        }
+        return { status: res.status, contentType: res.headers.get('content-type') || 'text/plain', body: Buffer.alloc(0) };
+      }
+      const body = Buffer.from(await res.arrayBuffer());
+      const contentType = res.headers.get('content-type') || 'application/octet-stream';
+      if (this.activeMetrics) {
+        this.activeMetrics.originFetches += 1;
+        this.activeMetrics.originMs += performance.now() - t0;
+        this.activeMetrics.originBytes += body.byteLength;
+      }
+      if (cacheKey && body.byteLength > 0) {
+        this.putMemProxy(cacheKey, body, contentType, Math.min(ttlMs, 6 * 3600_000));
+        if (this.assetSyncer) {
+          // Persist to disk asynchronously without blocking Chromium response
+          this.assetSyncer.putCachedAsset(cacheKey, body, contentType, ttlMs).catch(() => {});
+        }
+      }
+      return { status: 200, contentType, body, fromCache: false };
+    })().finally(() => {
+      this.inflightProxy.delete(inflightKey);
+    });
+    this.inflightProxy.set(inflightKey, task);
+    return task;
   }
 
   async handleRequest(req, res) {
@@ -140,6 +315,7 @@ export class LocalAssetServer {
       res.end();
       return;
     }
+    if (this.activeMetrics && p !== '/render') this.activeMetrics.requests += 1;
 
     if (p === '/render') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -253,8 +429,18 @@ export class LocalAssetServer {
       const cv = u.searchParams.get('constantVersion') || '24527';
       const snapRev = u.searchParams.get('snapshot') || this.assetSyncer?.state?.current?.rev || 'default';
       const qKey = `${region}_${cv}`;
+      const memKey = `${snapRev}:${qKey}`;
+      const memHit = this.memQueryCache.get(memKey);
+      if (memHit) {
+        if (this.activeMetrics) this.activeMetrics.memHits += 1;
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': String(memHit.byteLength) });
+        res.end(req.method === 'HEAD' ? undefined : memHit);
+        return;
+      }
       const cached = this.assetSyncer ? await this.assetSyncer.readSnapshotQueryCache(snapRev, qKey) : null;
       if (cached) {
+        this.setMemQuery(memKey, cached);
+        if (this.activeMetrics) this.activeMetrics.diskHits += 1;
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': String(cached.byteLength) });
         res.end(req.method === 'HEAD' ? undefined : cached);
         return;
@@ -263,8 +449,9 @@ export class LocalAssetServer {
         const originPath = `/api/catalog/query?region=${encodeURIComponent(region)}&constantVersion=${encodeURIComponent(cv)}`;
         const proxied = await this.proxyFromOrigin(originPath);
         if (proxied && proxied.status === 200 && proxied.body.byteLength > 0) {
+          this.setMemQuery(memKey, proxied.body);
           if (this.assetSyncer) {
-            await this.assetSyncer.writeSnapshotQueryCache(snapRev, qKey, proxied.body).catch(() => {});
+            this.assetSyncer.writeSnapshotQueryCache(snapRev, qKey, proxied.body).catch(() => {});
           }
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': String(proxied.body.byteLength) });
           res.end(req.method === 'HEAD' ? undefined : proxied.body);
@@ -305,13 +492,31 @@ export class LocalAssetServer {
       }
     }
 
-    // 5. Strict allowlisted origin proxy with disk LRU cache (ephemeral chartle token never cached)
+    // 5. Strict allowlisted origin proxy with RAM + disk LRU cache
     if (isAllowedProxyPath(p) && this.originBaseUrl) {
-      const isEphemeral = p === '/api/games/chartle/layer';
-      const cacheKey = isEphemeral ? null : `origin:${p}${p === '/api/jackets/manifest' ? '' : ''}`;
-      const proxied = await this.proxyFromOrigin(`${p}${u.search}`, { cacheKey }).catch(() => null);
+      let cacheKey = `origin:${p}`;
+      let fetchPath = `${p}${u.search}`;
+      let ttlMs = 7 * 86400_000;
+      if (p === '/api/games/chartle/layer') {
+        const decoded = decodeChartleSheetCacheKey(u.searchParams);
+        if (decoded) {
+          cacheKey = decoded.cacheKey;
+        } else {
+          cacheKey = null;
+        }
+      } else if (p === '/api/jackets/manifest') {
+        ttlMs = 24 * 3600_000;
+      }
+      const proxied = await this.proxyFromOrigin(fetchPath, { cacheKey, ttlMs }).catch(() => null);
       if (proxied && proxied.status === 200 && proxied.body.byteLength > 0) {
-        res.writeHead(200, { 'Content-Type': proxied.contentType, 'Content-Length': String(proxied.body.byteLength) });
+        const cacheCtl = isImmutableProxyPath(p)
+          ? 'public, max-age=31536000, immutable'
+          : (p === '/api/jackets/manifest' ? 'public, max-age=3600' : 'no-store');
+        res.writeHead(200, {
+          'Content-Type': proxied.contentType,
+          'Content-Length': String(proxied.body.byteLength),
+          'Cache-Control': cacheCtl
+        });
         res.end(req.method === 'HEAD' ? undefined : proxied.body);
         return;
       }

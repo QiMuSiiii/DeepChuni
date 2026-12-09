@@ -120,6 +120,7 @@ jobs:
         run: |
           node tests/render-service.mjs
           node tests/render-crash-recovery.mjs
+          node tests/v255-e2e-perf-trace-artifact.mjs
           node tests/render-compat.mjs
           node tests/render-visual.mjs
           node tests/render-worker-e2e.mjs

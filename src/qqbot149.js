@@ -78,8 +78,8 @@ async function qq149Verify(env,token){
  if(!validKind)throw new AppError('图片类型无效');
  return spec;
 }
-function qq149ImageResult(spec){
- return {__qq149Image:true,spec:{...spec,exp:Date.now()+300000}};
+function qq149ImageResult(spec,extra=null){
+ return {__qq149Image:true,spec:{...spec,exp:Date.now()+300000},...(extra&&typeof extra==='object'?{_extra:extra}:{})};
 }
 
 // v199 + v232 + v248: Browser Rendering concurrency gate (<=8) + 10s CDP warm session & tab reuse + R2 caching
@@ -247,9 +247,69 @@ export async function qq199CleanupOldR2Cache(env,nowMs=Date.now(),opts={}){
  return {ok:true,scanned,deleted,prefixes:['qqbot/','qqbot-help/','qqbot-version/']};
 }
 
+function qq255CompactScores(scores){
+ if(!Array.isArray(scores)||!scores.length)return [];
+ return scores.map(r=>{
+  if(!r||typeof r!=='object')return r;
+  const li=r.level_index??r.difficulty;
+  const base={
+   id:r.id,
+   level_index:li,
+   score:r.score,
+   ...(r.full_combo?{full_combo:r.full_combo}:{}),
+   ...(r.full_chain?{full_chain:r.full_chain}:{}),
+   ...(r.clear?{clear:r.clear}:{}),
+   ...(r.rank?{rank:r.rank}:{}),
+   ...(r.manual?{manual:true}:{}),
+   ...(r.corrected?{corrected:true}:{}),
+   ...(r.is_locked===true?{is_locked:true}:{}),
+   ...(r.unlocked===false?{unlocked:false}:{})
+  };
+  if(Number(li)===5){
+   if(r.level!=null)base.level=r.level;
+   if(r.kanji!=null)base.kanji=r.kanji;
+   if(r.we_kanji!=null)base.we_kanji=r.we_kanji;
+   if(r.star!=null)base.star=r.star;
+   if(r.we_star!=null)base.we_star=r.we_star;
+   if(r.title!=null)base.title=r.title;
+   if(r.song_name!=null)base.song_name=r.song_name;
+   if(r.artist!=null)base.artist=r.artist;
+   if(r.play_time!=null)base.play_time=r.play_time;
+  }
+  return base;
+ });
+}
+
+// v255: Metadata-only loader for cache-key fingerprinting (NEVER reads megabyte s.payload from D1 on cache hit!).
+async function qq232LoadSourceMeta(env,sourceId,reqMemo=null){
+ const metaKey='srcMeta:'+sourceId;
+ if(reqMemo?.has(metaKey))return reqMemo.get(metaKey);
+ const seeded=reqMemo?.get('playerMeta:'+sourceId)||null;
+ let row=seeded?.row||null;
+ if(!row){
+  row=await env.DB.prepare('SELECT s.id,s.user_id,s.provider,s.source_tag,s.synced_at,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(String(sourceId)).first();
+ }
+ const profileCard=row?.user_id&&typeof readUserProfileCard236==='function'?await readUserProfileCard236(row.user_id,env):null;
+ const bundle={row:row||null,profileCard,mergeSig:seeded?.mergeSig??null};
+ if(reqMemo)reqMemo.set(metaKey,bundle);
+ return bundle;
+}
+
 async function qq232LoadSourceBundle(env,sourceId,reqMemo=null){
  const key='src:'+sourceId;
  if(reqMemo?.has(key))return reqMemo.get(key);
+ const metaCached=reqMemo?.get('srcMeta:'+sourceId)||null;
+ if(metaCached?.row&&metaCached.row.payload){
+  if(reqMemo)reqMemo.set(key,metaCached);
+  return metaCached;
+ }
+ if(metaCached?.row){
+  const pRow=await env.DB.prepare('SELECT payload FROM sources WHERE id=?').bind(String(sourceId)).first();
+  const fullRow=pRow?{...metaCached.row,payload:pRow.payload}:null;
+  const bundle={row:fullRow,profileCard:metaCached.profileCard};
+  if(reqMemo)reqMemo.set(key,bundle);
+  return bundle;
+ }
  const row=await env.DB.prepare('SELECT s.id,s.user_id,s.provider,s.source_tag,s.synced_at,s.payload,s.preferences,u.preferences_json FROM sources s LEFT JOIN users u ON u.id=s.user_id WHERE s.id=?').bind(String(sourceId)).first();
  const profileCard=row?.user_id&&typeof readUserProfileCard236==='function'?await readUserProfileCard236(row.user_id,env):null;
  const bundle={row:row||null,profileCard};
@@ -284,7 +344,7 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
     effectiveAccount={...effectiveAccount,scores:qq157MergeScores(primaryEntry,secondaryEntries,spec.mergeStrategy),scoreOverrides:{}};
    }
   }
-  account=effectiveAccount;
+  account={...effectiveAccount,scores:qq255CompactScores(effectiveAccount.scores)};
  }else{
   const allowPublic=typeof isPublicRenderKind==='function'?isPublicRenderKind(spec.kind):['constants','song','song-chart','version-songs','help','game-lens','game-chartle'].includes(spec.kind);
   if(!allowPublic)throw new AppError('请先绑定并同步可用成绩');
@@ -295,8 +355,13 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
   const targetId=Number(spec.songId);
   const reg=spec.region||'cn',ver=Number(spec.version)||24527;
   const primaryCat=await queryCatalogFor(reg,ver,env);
-  const jpCat=await queryCatalogFor('jp',25000,env).catch(()=>null);
-  let song=primaryCat.songs.find(s=>Number(s.id)===targetId)||jpCat?.songs?.find(s=>Number(s.id)===targetId)||null;
+  let song=primaryCat.songs.find(s=>Number(s.id)===targetId)||null;
+  let jpCat=null;
+  // v255: song-chart does NOT use recentConstants or JP version titles when already found in primaryCat!
+  if(spec.kind==='song'||!song){
+   jpCat=await queryCatalogFor('jp',25000,env).catch(()=>null);
+   if(!song)song=jpCat?.songs?.find(s=>Number(s.id)===targetId)||null;
+  }
   if(!song){
    const jpAllCat=await queryCatalogFor('jp_all',25000,env).catch(()=>null);
    song=jpAllCat?.songs?.find(s=>Number(s.id)===targetId)||null;
@@ -304,28 +369,30 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
   const jpSong=jpCat?.songs?.find(s=>Number(s.id)===targetId)||song;
   if(!song)throw new AppError('未找到该曲目数据');
   const recentVersions=[24000,24500,25000];
-  const histIndex=typeof buildRecentConstantIndex143==='function'
-   ?await buildRecentConstantIndex143(recentVersions).catch(()=>null)
-   :await buildConstantHistoryIndex143().catch(()=>null);
   const recentConstants={};
-  for(let d=0;d<=4;d++){
-   const vm=histIndex?.charts?.get(`${targetId}:${d}`);
-   recentConstants[d]=recentVersions.map(v=>{
-    const rec=vm?.get(v);
-    if(rec&&typeof rec.constant==='number'&&Number.isFinite(rec.constant))return rec.constant;
-    if(v===25000){
-     const dObj=jpSong?.difficulties?.find(x=>Number(x.difficulty)===d);
-     if(dObj&&typeof dObj.level_value==='number'&&Number.isFinite(dObj.level_value))return Number(dObj.level_value.toFixed(1));
-     if(vm&&vm.size){
-      let bestVer=-1,bestConst=null;
-      for(const [hv,hrec] of vm.entries()){
-       if(hv>bestVer&&typeof hrec?.constant==='number'&&Number.isFinite(hrec.constant)){bestVer=hv;bestConst=hrec.constant;}
+  if(spec.kind==='song'){
+   const histIndex=typeof buildRecentConstantIndex143==='function'
+    ?await buildRecentConstantIndex143(recentVersions).catch(()=>null)
+    :await buildConstantHistoryIndex143().catch(()=>null);
+   for(let d=0;d<=4;d++){
+    const vm=histIndex?.charts?.get(`${targetId}:${d}`);
+    recentConstants[d]=recentVersions.map(v=>{
+     const rec=vm?.get(v);
+     if(rec&&typeof rec.constant==='number'&&Number.isFinite(rec.constant))return rec.constant;
+     if(v===25000){
+      const dObj=jpSong?.difficulties?.find(x=>Number(x.difficulty)===d);
+      if(dObj&&typeof dObj.level_value==='number'&&Number.isFinite(dObj.level_value))return Number(dObj.level_value.toFixed(1));
+      if(vm&&vm.size){
+       let bestVer=-1,bestConst=null;
+       for(const [hv,hrec] of vm.entries()){
+        if(hv>bestVer&&typeof hrec?.constant==='number'&&Number.isFinite(hrec.constant)){bestVer=hv;bestConst=hrec.constant;}
+       }
+       if(bestConst!==null)return bestConst;
       }
-      if(bestConst!==null)return bestConst;
      }
-    }
-    return null;
-   });
+     return null;
+    });
+   }
   }
   const verObj=(jpCat?.versions||primaryCat.versions||[]).find(v=>Number(v.version)===Number(song.version));
   songInfo={
@@ -363,14 +430,18 @@ async function qq232CacheKey(env,spec,reqMemo=null){
  const isUserCache=kindSpec?(Boolean(spec.sourceId&&env.DB)&&['personal-fingerprint','hybrid'].includes(kindSpec.cacheClass)):(Boolean(spec.sourceId&&env.DB)&&['b50','combo','level','op','category','version-trophy','song'].includes(kind));
  if(isUserCache){
   try{
-   const {row,profileCard:pc}=await qq232LoadSourceBundle(env,String(spec.sourceId),reqMemo);
+   const {row,profileCard:pc,mergeSig:seededMergeSig}=await qq232LoadSourceMeta(env,String(spec.sourceId),reqMemo);
    if(!row)return null;
    const pref=(()=>{try{return JSON.parse(row.preferences||'{}');}catch{return {};}})();
    const upref=(()=>{try{return JSON.parse(row.preferences_json||'{}');}catch{return {};}})();
    let mergeSig='';
    if(['best','primary_fill'].includes(spec.mergeStrategy)&&row.user_id){
-    const mRow=await env.DB.prepare("SELECT MAX(synced_at) AS ms, COUNT(*) AS cnt FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(row.user_id,String(spec.sourceId)).first();
-    mergeSig=`${mRow?.ms||0}:${mRow?.cnt||0}`;
+    if(seededMergeSig!=null){
+     mergeSig=seededMergeSig;
+    }else{
+     const mRow=await env.DB.prepare("SELECT MAX(synced_at) AS ms, COUNT(*) AS cnt FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(row.user_id,String(spec.sourceId)).first();
+     mergeSig=`${mRow?.ms||0}:${mRow?.cnt||0}`;
+    }
    }
    let cardSig='';
    if(pc)cardSig=String(pc.updatedAt||'')+':'+JSON.stringify(pc.applyTo||{});
@@ -394,34 +465,45 @@ async function qq232CacheKey(env,spec,reqMemo=null){
  return null;
 }
 
-async function qq149Render(env,spec,ctx=null){
+async function qq149Render(env,spec,ctx=null,opts={}){
+ const perfNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
+ const perf=opts?.perf||null;
  const rMeta223={env,ctx,kind:spec?.kind||'other'};
  const bypassCache=Boolean(spec?.bypassCache);
+ const tCache0=perfNow();
  const file=!bypassCache&&env.SOCIAL_IMAGES?qq150ConstantFile(spec):null;
  const object=file?await env.SOCIAL_IMAGES.head(qq150ConstantKey(file)):null;
  if(object&&object.size>0&&object.size<=qq150MaxImageBytes){
+  if(perf){perf.cacheCheckMs=Math.round(perfNow()-tCache0);perf.cacheStatus='hit';}
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {constantFile:file,contentType:'image/jpeg',label:spec.weOnly?"WORLD'S END · 拟合定数表":(spec.fittedMode?('LV '+spec.level+' · 拟合定数表'):('LV '+spec.level+' · 定数表')),total:Number(object.customMetadata?.total)||null};
  }
  const helpFile=!bypassCache&&env.SOCIAL_IMAGES?qq152HelpFile(spec):null;
  const helpObj=helpFile?await env.SOCIAL_IMAGES.head(qq152HelpKey(helpFile)):null;
  if(helpObj&&helpObj.size>0&&helpObj.size<=qq150MaxImageBytes){
+  if(perf){perf.cacheCheckMs=Math.round(perfNow()-tCache0);perf.cacheStatus='hit';}
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {helpFile,contentType:'image/jpeg',label:'大肥鹅完整指令一图流',total:1};
  }
  const versionFile=!bypassCache&&env.SOCIAL_IMAGES?qq153VersionFile(spec):null;
  const versionObj=versionFile?await env.SOCIAL_IMAGES.head(qq153VersionKey(versionFile)):null;
  if(versionObj&&versionObj.size>0&&versionObj.size<=qq150MaxImageBytes){
+  if(perf){perf.cacheCheckMs=Math.round(perfNow()-tCache0);perf.cacheStatus='hit';}
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {versionFile,contentType:'image/jpeg',label:(spec.songVersionName||'')+' 曲目一览',total:Number(versionObj.customMetadata?.total)||null};
  }
  // v232: R2 cache for public song/chart cards & fingerprinted personal charts (b50/op/fs/category/version-trophy)
- const reqMemo=new Map();
+ const reqMemo=opts?.reqMemo instanceof Map?opts.reqMemo:new Map();
  const cachedImageFile=(!bypassCache&&!file&&!helpFile&&!versionFile)?await qq232CacheKey(env,spec,reqMemo):null;
  const cachedImgObj=cachedImageFile?await env.SOCIAL_IMAGES.head('qqbot/'+cachedImageFile):null;
  if(cachedImgObj&&cachedImgObj.size>0&&cachedImgObj.size<=qq150MaxImageBytes){
+  if(perf){perf.cacheCheckMs=Math.round(perfNow()-tCache0);perf.cacheStatus='hit';}
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
   return {cachedImageFile,contentType:'image/jpeg',label:cachedImgObj.customMetadata?.label||spec.kind,total:Number(cachedImgObj.customMetadata?.total)||null};
+ }
+ if(perf){
+  perf.cacheCheckMs=Math.round(perfNow()-tCache0);
+  perf.cacheStatus=bypassCache?'bypass':(file||helpFile||versionFile||cachedImageFile)?'miss':'ephemeral';
  }
  if(typeof recordBrowserRenderTelemetry222==='function'&&(file||helpFile||versionFile||cachedImageFile))recordBrowserRenderTelemetry222('r2_miss',0,rMeta223);
  const qq149DecodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -436,9 +518,22 @@ async function qq149Render(env,spec,ctx=null){
  if(useRemoteHk){
   const renderT0=Date.now();
   try{
+   const tBuild0=perfNow();
    const preloadedData=await qq232BuildRenderData(env,spec,reqMemo);
+   if(perf)perf.buildDataMs=Math.round(perfNow()-tBuild0);
    const expectedAssetRev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
-   const remoteOut=await renderViaRemoteService(env,preloadedData,{maxBytes:qq150MaxImageBytes,expectedAssetRev});
+   const tRpc0=perfNow();
+   const remoteOut=await renderViaRemoteService(env,preloadedData,{
+    maxBytes:qq150MaxImageBytes,
+    expectedAssetRev,
+    traceId:opts?.traceId||'',
+    responseMode:opts?.responseMode==='artifact-ref'?'artifact-ref':'binary'
+   });
+   if(perf){
+    perf.renderRpcMs=Math.round(perfNow()-tRpc0);
+    perf.deliveryMode=remoteOut.deliveryMode||'binary';
+    if(remoteOut.timings)perf.hk=remoteOut.timings;
+   }
    if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Math.max(1,Date.now()-renderT0),rMeta223);
    return {...remoteOut,constantFile:file,helpFile,versionFile,cachedImageFile};
   }catch(err){
@@ -522,7 +617,7 @@ function qq149Caption(spec){
  return {title,content};
 }
 async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
- const spec=result.spec,image=await qq149Render(env,spec,ctx);
+ const spec=result.spec,image=await qq149Render(env,spec,ctx,{reqMemo:result?._extra?.reqMemo});
  const origin=qq132Origin(env);
  let url;
  if(image.constantFile){
@@ -607,8 +702,9 @@ async function qq149Probe(env,opts={}){
 
 async function qq149ProbeRender(env,spec){
  try{
-  const result=await qq149Render(env,{...spec,sourceId:spec.sourceId||'',who:'probe'});
-  return {ok:true,bytes:result.bytes?.byteLength,width:result.width,height:result.height,total:result.total,label:result.label,cacheHit:!result.bytes,renderRevision:result.renderRevision||'',assetRevision:result.assetRevision||'',renderMs:result.renderMs??null,queueMs:result.queueMs??null,recovered:Boolean(result.recovered)};
+  const perf={};
+  const result=await qq149Render(env,{...spec,sourceId:spec.sourceId||'',who:'probe'},null,{perf});
+  return {ok:true,bytes:result.bytes?.byteLength,width:result.width,height:result.height,total:result.total,label:result.label,cacheHit:!result.bytes&&!result.artifact,renderRevision:result.renderRevision||'',assetRevision:result.assetRevision||'',renderMs:result.renderMs??null,queueMs:result.queueMs??null,recovered:Boolean(result.recovered),timings:result.timings||null,perf};
  }catch(error){
   return {ok:false,stage:error instanceof QQ132ApiError?'api':'render',name:error?.name,code:error?.code||'',message:String(error?.message||error),stack:String(error?.stack||'').split('\n').slice(0,4)};
  }

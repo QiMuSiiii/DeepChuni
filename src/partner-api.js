@@ -80,7 +80,7 @@ async function qq222LoadDbKeys(env,force=false){
    }
   }catch{}
  }
- globalThis.__dcPartnerKeysCache222={data,expires:now+5000};
+ globalThis.__dcPartnerKeysCache222={data,expires:now+60000};
  return data;
 }
 async function qq222SaveDbKeys(env,data){
@@ -273,23 +273,91 @@ function qq220InternalEvent(body,botId){
   group,groupId,userId,message:rawMessage,atMe
  };
 }
-async function qq220ImageUrl(env,image){
+function qq255SanitizeTraceId(raw){
+ const s=String(raw||'').trim();
+ if(/^[a-zA-Z0-9_-]{6,64}$/.test(s))return s;
+ const arr=crypto.getRandomValues(new Uint8Array(8));
+ let hex='';for(const b of arr)hex+=b.toString(16).padStart(2,'0');
+ return 'dc_'+hex;
+}
+function qq255ResolveR2Target(env,image){
  const origin=qq132Origin(env);
  if(image.constantFile){
-  if(image.bytes)await env.SOCIAL_IMAGES.put(qq150ConstantKey(image.constantFile),image.bytes,{httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||'')}});
-  return origin+'/api/qq-bot/constant-image/'+image.constantFile;
+  return {
+   r2Key:qq150ConstantKey(image.constantFile),
+   url:origin+'/api/qq-bot/constant-image/'+image.constantFile,
+   customMetadata:{total:String(image.total||'')}
+  };
  }
  if(image.helpFile){
-  if(image.bytes)await env.SOCIAL_IMAGES.put(qq152HelpKey(image.helpFile),image.bytes,{httpMetadata:{contentType:image.contentType}});
-  return qq152HelpUrl(origin,image.helpFile);
+  return {
+   r2Key:qq152HelpKey(image.helpFile),
+   url:qq152HelpUrl(origin,image.helpFile),
+   customMetadata:undefined
+  };
  }
  if(image.versionFile){
-  if(image.bytes)await env.SOCIAL_IMAGES.put(qq153VersionKey(image.versionFile),image.bytes,{httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||'')}});
-  return origin+'/api/qq-bot/version-image/'+image.versionFile;
+  return {
+   r2Key:qq153VersionKey(image.versionFile),
+   url:origin+'/api/qq-bot/version-image/'+image.versionFile,
+   customMetadata:{total:String(image.total||'')}
+  };
  }
  if(image.cachedImageFile){
-  if(image.bytes)await env.SOCIAL_IMAGES.put('qqbot/'+image.cachedImageFile,image.bytes,{httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||''),label:String(image.label||'').slice(0,80)}});
-  return origin+'/api/qq-bot/image/'+image.cachedImageFile;
+  return {
+   r2Key:'qqbot/'+image.cachedImageFile,
+   url:origin+'/api/qq-bot/image/'+image.cachedImageFile,
+   customMetadata:{total:String(image.total||''),label:String(image.label||'').slice(0,80)}
+  };
+ }
+ return null;
+}
+async function qq220ImageUrl(env,image,ctx=null,opts={}){
+ const origin=qq132Origin(env);
+ const target=qq255ResolveR2Target(env,image);
+ // v255: Fast-path for co-located HK partner bot — skip blocking R2 upload on critical path
+ // and asynchronously backfill R2 after NapCat completes its QQ uplink transfer!
+ if(image.artifact&&!image.bytes){
+  let url='',r2Key='',customMetadata;
+  if(target){
+   url=target.url;r2Key=target.r2Key;customMetadata=target.customMetadata;
+  }else{
+   const ext=image.contentType==='image/png'?'.png':'.jpg';
+   const filename=String(image.artifact.sha256||image.artifact.id)+ext;
+   r2Key='qqbot/'+filename;
+   url=origin+'/api/qq-bot/image/'+filename;
+  }
+  if(env.SOCIAL_IMAGES&&typeof fetchRemoteRenderArtifact==='function'&&ctx&&typeof ctx.waitUntil==='function'){
+   const artId=image.artifact.id;
+   const artBytes=Number(image.artifact.bytes)||0;
+   const ctype=image.contentType||'image/jpeg';
+   const traceId=opts?.traceId||'';
+   // Size-aware stagger so NapCat finishes QQ uplink before background R2 backfill starts on 12 Mbps link
+   const defaultDelay=artBytes>1_800_000?4200:artBytes>500_000?2800:1200;
+   const delayMs=Math.max(0,Number(opts?.backfillDelayMs??defaultDelay));
+   ctx.waitUntil((async()=>{
+    try{
+     if(delayMs>0)await new Promise(r=>setTimeout(r,delayMs));
+     const fetched=await fetchRemoteRenderArtifact(env,artId,{traceId,timeoutMs:24000});
+     if(fetched?.bytes?.byteLength){
+      await env.SOCIAL_IMAGES.put(r2Key,fetched.bytes,{
+       httpMetadata:{contentType:fetched.contentType||ctype},
+       ...(customMetadata?{customMetadata}:{})
+      });
+     }
+    }catch{}
+   })());
+  }
+  return url;
+ }
+ if(target){
+  if(image.bytes){
+   await env.SOCIAL_IMAGES.put(target.r2Key,image.bytes,{
+    httpMetadata:{contentType:image.contentType},
+    ...(target.customMetadata?{customMetadata:target.customMetadata}:{})
+   });
+  }
+  return target.url;
  }
  if(!env.SOCIAL_IMAGES)throw new AppError('图片存储暂不可用',503,'PARTNER_STORAGE');
  if(!image.bytes?.byteLength)throw new AppError('图片渲染失败',502,'PARTNER_RENDER');
@@ -298,25 +366,32 @@ async function qq220ImageUrl(env,image){
  await env.SOCIAL_IMAGES.put('qqbot/'+filename,image.bytes,{httpMetadata:{contentType:image.contentType}});
  return origin+'/api/qq-bot/image/'+filename;
 }
-async function qq220PartnerEvent(request,env,ctx=null){
- if(!env?.DB)return json({error:'服务暂不可用'},503,{'Cache-Control':'no-store'});
+async function qq220PartnerEvent(request,env,ctx=null,initMs=0){
+ const perfNow=()=>typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
+ const tReq0=perfNow();
+ const rawTraceHdr=request.headers.get('X-DeepChuni-Trace-Id')||'';
+ const traceId=qq255SanitizeTraceId(rawTraceHdr);
+ const wantPerf=request.headers.get('X-DeepChuni-Perf')==='1'||Boolean(rawTraceHdr);
+ const wantLocalArtifact=request.headers.get('X-DeepChuni-Local-Artifact')==='1';
+ const respHeaders={'Cache-Control':'no-store',...(wantPerf?{'X-DeepChuni-Trace-Id':traceId}:{})};
+ if(!env?.DB)return json({error:'服务暂不可用'},503,respHeaders);
  const rawLength=Number(request.headers.get('Content-Length')||0);
- if(rawLength>32768)return json({error:'请求过大'},413,{'Cache-Control':'no-store'});
+ if(rawLength>32768)return json({error:'请求过大'},413,respHeaders);
  let body;
- try{body=await request.json();}catch{return json({error:'JSON 无效'},400,{'Cache-Control':'no-store'});}
+ try{body=await request.json();}catch{return json({error:'JSON 无效'},400,respHeaders);}
  const botId=String(body?.botId??body?.bot_id??'').trim();
- if(!/^[A-Za-z0-9_-]{1,64}$/.test(botId))return json({error:'botId 无效'},400,{'Cache-Control':'no-store'});
+ if(!/^[A-Za-z0-9_-]{1,64}$/.test(botId))return json({error:'botId 无效'},400,respHeaders);
  const cfg=await qq220Config(env,botId);
- if(!cfg)return json({error:'合作方机器人未配置或已停用'},401,{'Cache-Control':'no-store'});
+ if(!cfg)return json({error:'合作方机器人未配置或已停用'},401,respHeaders);
  const provided=String(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'').trim()||String(request.headers.get('X-Partner-Token')||'').trim();
- if(!qq220TokenOk(cfg.token,provided))return json({error:'合作方 token 无效'},401,{'Cache-Control':'no-store'});
+ if(!qq220TokenOk(cfg.token,provided))return json({error:'合作方 token 无效'},401,respHeaders);
  qq222RecordKeyUse(botId);
  let built;
- try{built=qq220InternalEvent(body,botId);}catch(error){return json({error:error.message},error.status||400,{'Cache-Control':'no-store'});}
+ try{built=qq220InternalEvent(body,botId);}catch(error){return json({error:error.message},error.status||400,respHeaders);}
  const {event,group,groupId,userId,message,atMe}=built;
- if(cfg.allowGroups&&group&&!cfg.allowGroups.includes(groupId))return json({error:'该群未授权'},403,{'Cache-Control':'no-store'});
- if(!group&&cfg.allowPrivate===false)return json({error:'暂不开放私聊'},403,{'Cache-Control':'no-store'});
- if(!qq220RateOk(botId,userId,groupId))return json({error:'请求过于频繁，请稍后再试'},429,{'Cache-Control':'no-store'});
+ if(cfg.allowGroups&&group&&!cfg.allowGroups.includes(groupId))return json({error:'该群未授权'},403,respHeaders);
+ if(!group&&cfg.allowPrivate===false)return json({error:'暂不开放私聊'},403,respHeaders);
+ if(!qq220RateOk(botId,userId,groupId))return json({error:'请求过于频繁，请稍后再试'},429,respHeaders);
  let command=null;
  if(group&&!atMe){
   const parsed=qq195ParseGroupFull(event,botId);
@@ -324,35 +399,79 @@ async function qq220PartnerEvent(request,env,ctx=null){
  }else{
   command=qq132Parse(message);
  }
- if(!command)return json({reply:[],botId},200,{'Cache-Control':'no-store'});
+ if(!command)return json({reply:[],botId},200,respHeaders);
  // Dedupe one reply per OneBot message id (D1-backed across isolates).
  try{
   const receipt=await env.DB.prepare('INSERT OR IGNORE INTO qq_bot_receipts132(id,expires_at) VALUES(?,?)')
    .bind(await hash('partner:'+botId+':'+(group?groupId:userId)+':'+event.messageId),Date.now()+600000).run();
-  if(!receipt.meta.changes)return json({reply:[],botId,cached:true},200,{'Cache-Control':'no-store'});
+  if(!receipt.meta.changes)return json({reply:[],botId,cached:true},200,respHeaders);
  }catch{}
+ const authDedupeMs=Math.round(perfNow()-tReq0);
  let result,cmdOk222=true;
  const cmdT0223=Date.now();
+ const tCmd0=perfNow();
  try{result=await qq132Command(env,event,command,ctx);}
  catch(error){
   cmdOk222=false;
   result=error instanceof AppError?error.message:'暂时无法查询，请稍后再试。';
   console.warn('Partner command failed','bot=*'+botId.slice(-4),command.name,error instanceof AppError?error.code:'error');
  }
+ const cmdMs=Math.round(perfNow()-tCmd0);
  if(typeof recordQQBotTelemetry222==='function')recordQQBotTelemetry222('partner',command?.name,cmdOk222,{env,ctx,groupId:group?groupId:'',botId,ms:Date.now()-cmdT0223});
- if(result==null||result==='')return json({reply:[],botId},200,{'Cache-Control':'no-store'});
+ if(result==null||result==='')return json({reply:[],botId},200,respHeaders);
  if(typeof result==='object'&&result.__qq149Image&&result.spec){
+  const renderPerf={
+   initMs:Math.round(Number(initMs)||0),
+   authDedupeMs,
+   cmdMs,
+   kind:String(result.spec.kind||''),
+   cacheStatus:'',
+   cacheCheckMs:0,
+   buildDataMs:0,
+   renderRpcMs:0,
+   r2PutMs:0,
+   deliveryMode:'cache-hit'
+  };
   try{
-   const image=await qq149Render(env,result.spec,ctx);
-   const url=await qq220ImageUrl(env,image);
+   const image=await qq149Render(env,result.spec,ctx,{
+    traceId,
+    responseMode:wantLocalArtifact?'artifact-ref':'binary',
+    reqMemo:result?._extra?.reqMemo,
+    perf:renderPerf
+   });
+   const tR20=perfNow();
+   const url=await qq220ImageUrl(env,image,ctx,{traceId});
+   renderPerf.r2PutMs=Math.round(perfNow()-tR20);
+   renderPerf.totalMs=Math.round((Number(initMs)||0)+(perfNow()-tReq0));
    const {content}=qq149Caption(result.spec);
-   return json({reply:[...(content?[{type:'text',text:content}]:[]),{type:'image',url}],botId},200,{'Cache-Control':'no-store'});
+   const imgSeg={
+    type:'image',
+    url,
+    ...(wantLocalArtifact&&image.artifact?{
+     localArtifact:{
+      id:image.artifact.id,
+      token:image.artifact.token,
+      sha256:image.artifact.sha256,
+      bytes:image.artifact.bytes,
+      contentType:image.artifact.contentType||'image/jpeg'
+     }
+    }:{})
+   };
+   return json({
+    reply:[...(content?[{type:'text',text:content}]:[]),imgSeg],
+    botId,
+    ...(wantPerf?{traceId,perf:renderPerf}:{})
+   },200,respHeaders);
   }catch(error){
-   console.warn('Partner render failed','bot=*'+botId.slice(-4),error instanceof AppError?error.code:qq134ErrorKind(error));
-   return json({reply:[{type:'text',text:'长图生成失败 · '+(error instanceof AppError?error.message:'请稍后重试')}],botId},200,{'Cache-Control':'no-store'});
+   console.warn('Partner render failed','bot=*'+botId.slice(-4),traceId,error instanceof AppError?error.code:qq134ErrorKind(error));
+   return json({
+    reply:[{type:'text',text:'长图生成失败 · '+(error instanceof AppError?error.message:'请稍后重试')}],
+    botId,
+    ...(wantPerf?{traceId,perf:{...renderPerf,totalMs:Math.round((Number(initMs)||0)+(perfNow()-tReq0))}}:{})
+   },200,respHeaders);
   }
  }
- return json({reply:[{type:'text',text:String(result)}],botId},200,{'Cache-Control':'no-store'});
+ return json({reply:[{type:'text',text:String(result)}],botId,...(wantPerf?{traceId,perf:{initMs:Math.round(Number(initMs)||0),authDedupeMs,cmdMs,totalMs:Math.round((Number(initMs)||0)+(perfNow()-tReq0))}}:{})},200,respHeaders);
 }
 
 function qq242StatusRateOk(botId){

@@ -121,6 +121,7 @@ globalThis.__dcRenderSyncAssets = async function syncLeanRenderAssets(meta = {})
   }
   if (typeof qq209WeBaseCatalogCache !== 'undefined') qq209WeBaseCatalogCache = null;
   if (typeof shareExportManifest103 !== 'undefined') shareExportManifest103 = null;
+  if (typeof window !== 'undefined') window.__dcChartleCropsCache = null;
  }
  if (nextFittedRev && nextFittedRev !== globalThis.__dcLastFittedRev) {
   try {

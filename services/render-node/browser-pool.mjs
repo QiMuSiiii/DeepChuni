@@ -237,6 +237,7 @@ export class ChromiumRenderPool {
     chromiumChannel = process.env.CHROMIUM_CHANNEL || '',
     executablePath = process.env.CHROMIUM_EXECUTABLE_PATH || '',
     enableSandbox = process.env.CHROMIUM_SANDBOX !== '0',
+    localAssets = null,
     logger = () => {}
   }) {
     this.renderUrl = renderUrl;
@@ -246,11 +247,13 @@ export class ChromiumRenderPool {
     this.chromiumChannel = chromiumChannel;
     this.executablePath = executablePath;
     this.enableSandbox = enableSandbox;
+    this.localAssets = localAssets;
     this.logger = logger;
 
     this.browser = null;
     this.context = null;
     this.page = null;
+    this.lastSyncedRevKey = '';
     this.browserPid = null;
     this.browserAlive = false;
     this.pageHealthy = false;
@@ -431,6 +434,7 @@ export class ChromiumRenderPool {
   async createReadyPage(context, timeoutMs = 20_000) {
     const page = await context.newPage();
     this.page = page;
+    this.lastSyncedRevKey = '';
     this.pageCrashed = false;
     this.pageHealthy = false;
     this.attachPageListeners(page);
@@ -592,6 +596,7 @@ export class ChromiumRenderPool {
     this.browser = null;
     this.context = null;
     this.page = null;
+    this.lastSyncedRevKey = '';
     this.browserAlive = false;
     this.pageHealthy = false;
     this.pageCrashed = false;
@@ -710,7 +715,7 @@ export class ChromiumRenderPool {
   }
 
   // Enqueue a single render job with unified deadlineMs and AbortSignal cancellation propagation.
-  enqueue({ preloadedData, maxBytes = 4_500_000, snapshotRev = '', fittedRev = '', deadlineMs, signal = null, requestId = '', meta = null }) {
+  enqueue({ preloadedData, maxBytes = 4_500_000, snapshotRev = '', fittedRev = '', deadlineMs, signal = null, requestId = '', traceId = '', meta = null }) {
     if (this.draining) {
       return Promise.reject(new RenderError('渲染服务正在切换版本，请稍后重试', 503, 'RENDER_DRAINING'));
     }
@@ -745,8 +750,9 @@ export class ChromiumRenderPool {
         deadlineMs,
         signal,
         requestId,
+        traceId: traceId || requestId,
         meta: safeMeta,
-        enqueuedAt: Date.now(),
+        enqueuedAt: performance.now(),
         startedAt: 0,
         settled: false,
         queueTimer: null,
@@ -817,7 +823,7 @@ export class ChromiumRenderPool {
     }
 
     this.activeJob = job;
-    job.startedAt = Date.now();
+    job.startedAt = performance.now();
     this.runJob(job)
       .then(res => {
         if (!job.settled) {
@@ -873,44 +879,75 @@ export class ChromiumRenderPool {
 
       try {
         const work = (async () => {
+          const tPage0 = performance.now();
           if (this.recovering) {
             await this.recovering;
           }
           const page = await this.ensurePageReady();
+          const pageReadyMs = Math.round(performance.now() - tPage0);
           if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
 
           stage = 'sync_assets';
-          await page.evaluate(
-            meta => typeof window.__dcRenderSyncAssets === 'function' ? window.__dcRenderSyncAssets(meta) : null,
-            { snapshotRev: job.snapshotRev, fittedRev: job.fittedRev }
-          );
+          const tSync0 = performance.now();
+          const revKey = `${job.snapshotRev}|${job.fittedRev}`;
+          if (this.lastSyncedRevKey !== revKey) {
+            await page.evaluate(
+              meta => typeof window.__dcRenderSyncAssets === 'function' ? window.__dcRenderSyncAssets(meta) : null,
+              { snapshotRev: job.snapshotRev, fittedRev: job.fittedRev }
+            );
+            this.lastSyncedRevKey = revKey;
+          }
+          const assetSyncMs = Math.round(performance.now() - tSync0);
           if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
 
           stage = 'render';
-          const result = await page.evaluate(
-            ({ data, maxBytes }) => window.qq150BrowserRender({ preloadedData: data, maxBytes }),
-            { data: job.preloadedData, maxBytes: job.maxBytes }
-          );
+          this.localAssets?.beginRenderMetrics?.();
+          const tRender0 = performance.now();
+          let result;
+          try {
+            result = await page.evaluate(
+              ({ data, maxBytes }) => window.qq150BrowserRender({ preloadedData: data, maxBytes }),
+              { data: job.preloadedData, maxBytes: job.maxBytes }
+            );
+          } finally {
+            // Capture asset stats even on error (endRenderMetrics resets activeMetrics)
+            job._lastAssetStats = this.localAssets?.endRenderMetrics?.() || null;
+          }
+          const chromiumRenderMs = Math.round(performance.now() - tRender0);
           if (job.signal?.aborted) throw new RenderError('请求已取消', 499, 'CLIENT_ABORTED');
 
           stage = 'encode_validate';
+          const tDec0 = performance.now();
           if (!result || typeof result.base64 !== 'string' || !result.base64.length) {
             throw new RenderError('完整长图编码失败', 502, 'RENDER_ENCODE_FAILED');
           }
           const bytes = Buffer.from(result.base64, 'base64');
+          const ipcDecodeMs = Math.round(performance.now() - tDec0);
           if (!bytes.byteLength || bytes.byteLength > job.maxBytes) {
             throw new RenderError('完整长图超出大小上限', 502, 'RENDER_SIZE_EXCEEDED');
           }
-          const { base64, ...meta } = result;
+          const { base64, _timings: chromeTimings, ...meta } = result;
           this.consecutiveResets = 0;
           if (attempt > 0) this.stats.recoveredRenders += 1;
+          const queueMs = Math.round(job.startedAt - job.enqueuedAt);
+          const renderMs = Math.round(performance.now() - job.startedAt);
           return {
             bytes,
             meta: {
               ...meta,
               recovered: attempt > 0,
-              queueMs: job.startedAt - job.enqueuedAt,
-              renderMs: Date.now() - job.startedAt
+              queueMs,
+              renderMs,
+              timings: {
+                queueMs,
+                pageReadyMs,
+                assetSyncMs,
+                chromiumRenderMs,
+                ipcDecodeMs,
+                renderMs,
+                ...(chromeTimings && typeof chromeTimings === 'object' ? { chrome: chromeTimings } : {}),
+                ...(job._lastAssetStats ? { assets: job._lastAssetStats } : {})
+              }
             }
           };
         })();
@@ -1046,8 +1083,18 @@ export class ChromiumRenderPool {
       });
       this.stats.recycles += 1;
       await this.closeBrowserInternal();
-      if (!this.draining && this.queue.length > 0) {
-        await this.ensurePageReady();
+      // Always re-warm Chromium after recycle (foreground if queued, background if idle)
+      // so the next user request never suffers a ~1.6s cold-launch stall.
+      if (!this.draining) {
+        if (this.queue.length > 0) {
+          await this.ensurePageReady();
+        } else {
+          this.ensurePageReady().catch(err => {
+            this.logger('warn', 'chromium_post_recycle_warm_failed', {
+              error: sanitizeDiagnosticText(err?.message || err, 180)
+            });
+          });
+        }
       }
     }
   }

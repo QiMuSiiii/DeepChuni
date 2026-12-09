@@ -2291,11 +2291,14 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   ||path.startsWith('/api/public/')
   ||path==='/api/v1'||path.startsWith('/api/v1/')
   ||path==='/'||path==='/index.html'||path.startsWith('/u/');
+ let initMs255=0;
  if(needsLiveFitted){
+  const tInit0=typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
   await Promise.all([
    ensureLiveFittedConstants188(env),
    typeof ensureLiveCatalogData223==='function'?ensureLiveCatalogData223(env):Promise.resolve()
   ]);
+  initMs255=Math.round((typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now())-tInit0);
  }else if((path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/')||path.startsWith('/jacket/')||path.startsWith('/api/internal/render-assets/'))&&typeof ensureLiveCatalogData223==='function'){
   await ensureLiveCatalogData223(env);
  }
@@ -2305,7 +2308,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  if(path==='/api/qq-bot/webhook'&&method==='POST')return await qq132Webhook(request,env,ctx,null);
  if(path==='/api/partner/v1/status'&&method==='POST')return await qq242PartnerStatus(request,env,ctx);
- if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env,ctx);
+ if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env,ctx,initMs255);
  if((path.startsWith('/api/direct-sync/')||path==='/docs/direct-sync'||path==='/docs/direct-sync/'||path==='/direct-sync-docs'||path==='/docs/direct-sync.js')&&typeof handleDirectSyncRoutes224==='function'){
   const directRes=await handleDirectSyncRoutes224(request,path,method,env,ctx);
   if(directRes)return directRes;

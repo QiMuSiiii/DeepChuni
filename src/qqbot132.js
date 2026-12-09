@@ -1814,11 +1814,12 @@ async function qq154LookupLinkMemo(db,event){
  if(event)event._linkMemo=linked||null;
  return linked;
 }
-async function qq132Player(env,event,sourceOverride=''){
+async function qq132Player(env,event,sourceOverride='',opts={}){
+ const metaOnly=Boolean(opts?.metaOnly);
  const linked=await qq154LookupLinkMemo(env.DB,event);
  if(!linked?.user_id)throw new AppError('尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或请先发送「绑定」并在 DeepChuni 导入成绩。');
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
- const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,true);
+ const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,!metaOnly);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步成绩。请先在 DeepChuni 绑定数据源并同步成绩。');
  const saved=prefs?.qqBotSource&&typeof prefs.qqBotSource==='object'?prefs.qqBotSource:{};
  const defaultPrimaryId=sources.some(s=>s.id===saved.sourceId)?saved.sourceId:sources[0].id;
@@ -1835,6 +1836,64 @@ async function qq132Player(env,event,sourceOverride=''){
   eff={mode:savedMode,sourceId:defaultPrimaryId,sourceIds:savedIds};
  }
  const primary=sources.find(s=>s.id===eff.sourceId)||sources[0];
+ const otherSources=sources.filter(s=>s.id!==primary.id);
+ const otherMaxSync=otherSources.reduce((mx,s)=>Math.max(mx,Number(s.synced_at)||0),0);
+ const mergeSig=`${otherMaxSync}:${otherSources.length}`;
+ const reqMemo=new Map();
+ reqMemo.set('playerMeta:'+primary.id,{
+  row:{
+   id:primary.id,
+   user_id:linked.user_id,
+   provider:primary.provider,
+   source_tag:primary.source_tag,
+   synced_at:primary.synced_at,
+   preferences:primary.preferences,
+   preferences_json:JSON.stringify(prefs||{}),
+   ...(primary.payload?{payload:primary.payload}:{})
+  },
+  mergeSig
+ });
+ const metaCatalogOf=src=>{
+  if(src.data?.jsonCatalog||src.data?.meta?.jsonCatalog)return src.data.jsonCatalog||src.data.meta?.jsonCatalog;
+  if(src.summary_meta){
+   try{
+    const sm=typeof src.summary_meta==='string'?JSON.parse(src.summary_meta):src.summary_meta;
+    return sm?.jsonCatalog||sm?.meta?.jsonCatalog||null;
+   }catch{}
+  }
+  return null;
+ };
+ if(metaOnly){
+  if(eff.mode!=='single'&&sources.length>=2){
+   const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
+   const secondaries=sources.filter(s=>s.id!==primary.id&&(!targetSet||targetSet.has(s.id)));
+   if(secondaries.length){
+    const mergeSourceIds=[primary.id,...secondaries.map(s=>s.id)];
+    const allMergedCats=[primary,...secondaries].map(metaCatalogOf).filter(Boolean);
+    const mergedJsonCatalog=allMergedCats.includes('jp_all')?'jp_all':allMergedCats.includes('jp')?'jp':allMergedCats.includes('intl_all')?'intl_all':allMergedCats.includes('intl')?'intl':(metaCatalogOf(primary)||null);
+    return {
+     ...primary,
+     data:{...(primary.data||{}),...(mergedJsonCatalog?{jsonCatalog:mergedJsonCatalog}:{})},
+     overridesApplied:false,
+     mergeStrategy:eff.mode,
+     mergeSourceIds,
+     sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
+     _reqMemo:reqMemo
+    };
+   }
+  }
+  const showSingleTag=isExplicitOverride||(saved.sourceId&&saved.sourceId===primary.id&&sources.length>=2&&primary.id!==sources[0].id);
+  const pCat=metaCatalogOf(primary);
+  return {
+   ...primary,
+   data:{...(primary.data||{}),...(pCat?{jsonCatalog:pCat}:{})},
+   overridesApplied:false,
+   mergeStrategy:'',
+   mergeSourceIds:null,
+   sourceNote:showSingleTag?primary.providerLabel:'',
+   _reqMemo:reqMemo
+  };
+ }
  const primaryScores=applyScoreOverrides(primary.data?.scores||[],primary.pref._scoreOverrides);
  if(eff.mode!=='single'&&sources.length>=2){
   const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
@@ -1854,7 +1913,8 @@ async function qq132Player(env,event,sourceOverride=''){
     overridesApplied:true,
     mergeStrategy:eff.mode,
     mergeSourceIds,
-    sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')'
+    sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
+    _reqMemo:reqMemo
    };
   }
  }
@@ -1865,7 +1925,8 @@ async function qq132Player(env,event,sourceOverride=''){
   overridesApplied:true,
   mergeStrategy:'',
   mergeSourceIds:null,
-  sourceNote:showSingleTag?primary.providerLabel:''
+  sourceNote:showSingleTag?primary.providerLabel:'',
+  _reqMemo:reqMemo
  };
 }
 function qq132PlayerRows(charts,player,version=24500){
@@ -3271,8 +3332,8 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(parsed.ver.version>24000){
    return `目前版本称号进度支持 ORIGIN ～ VERSE（国服）与 ORIGIN ～ X-VERSE（日服），暂不含 ${parsed.ver.label}。`;
   }
-  const player=await qq132Player(env,event,parsed.sourceSpec);
-  const sourceRegion=player?.data.jsonCatalog||player?.data.meta?.jsonCatalog;
+  const player=await qq132Player(env,event,parsed.sourceSpec,{metaOnly:true});
+  const sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
   let targetRegion=parsed.region||(['jp','jp_all'].includes(sourceRegion)?'jp':'cn');
   if(parsed.ver.version===24000&&targetRegion==='cn'){
    if(parsed.region==='cn')return '国服版本称号进度目前仅开放至 VERSE；查询 X-VERSE 称号进度请改为日服（例如「版本称号 x-verse 日服」）。';
@@ -3293,7 +3354,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds}:{}),
    note:`${regDisp} · ${diffTxt} · 按等级分类`+(player?.sourceNote?' · '+player.sourceNote:''),
    ...(parsed.theme?{theme:parsed.theme}:{})
-  });
+  },player?._reqMemo?{reqMemo:player._reqMemo}:null);
  }
  if(name==='song'||name==='version_songs'){
   const verHit=qq153MatchSongVersion(input,name==='version_songs');
@@ -3350,12 +3411,18 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const publicSong=name==='song'||name==='chart';
  const difficulty=options.difficulty??(name==='chart'?3:null);
  const personal=['op','category','scores','fitted_scores','score','b50','mixed_b50','fitted_b50','old30','combo'].includes(name);
- const player=personal?await qq132Player(env,event,options.sourceSpec):null;
- const sourceRegion=player?.data.jsonCatalog||player?.data.meta?.jsonCatalog;
+ const personalImageOnly=personal&&name!=='score';
+ let player=personal?await qq132Player(env,event,options.sourceSpec,{metaOnly:personalImageOnly}):null;
+ let sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
  // v209: Strictly prevent CN arcade players (lxns/fish) from ever drifting to JP because of CN-deleted songs still active in JP!
  // Only auto-detect JP catalog for non-CN-arcade (JSON/CSV) or merged sources with >=3 genuine active JP-only charts.
  let detectedJp189=false;
  const isPureCnArcade209=Boolean(player&&['lxns','fish'].includes(player.provider)&&!player.mergeStrategy);
+ if(personalImageOnly&&player&&!options.region&&!isPureCnArcade209&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&!Array.isArray(player.data?.scores)){
+  // Rare fallback: non-CN-arcade or merged source without explicit jsonCatalog needs scores for JP auto-detection
+  player=await qq132Player(env,event,options.sourceSpec,{metaOnly:false});
+  sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
+ }
  if(!options.region&&!isPureCnArcade209&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&player&&Array.isArray(player.data?.scores)&&player.data.scores.length){
   if(!globalThis.__qqCnSongIds189){
    globalThis.__qqCnSongIds189=new Set((CATALOG?.songs||[]).map(s=>Number(s.id)));
@@ -3413,8 +3480,9 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   return qq149ImageResult({...imageSpec,kind:'constants',level:cr183?'const-range':level,...(cr183?{constRange:cr183}:{}),...(fittedScopeMode209?{fittedMode:fittedScopeMode209}:{}),
    region:historical?'jp':region,note:baseNote+(diffTag?' · '+diffTag:'')});
  }
+ const imageExtra255=player?._reqMemo?{reqMemo:player._reqMemo}:null;
  if(name==='old30'){
-  return qq149ImageResult({...imageSpec,kind:'b50',mode:'old30',sheetCount:30});
+  return qq149ImageResult({...imageSpec,kind:'b50',mode:'old30',sheetCount:30},imageExtra255);
  }
  if(isFittedCmd){
   const cnt=sheetCount??50;
@@ -3425,7 +3493,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   const fitPrefix=hasExplicitEdition?'拟合 ':'拟合混合 ';
   const command=(fitPrefix+bodyWithEd).trim()+' b'+cnt;
   const fitRegion206=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(regParsed.base,true):(regParsed.base==='cn'?'cn_all':regParsed.base==='intl'?'intl_all':'jp_all');
-  return qq149ImageResult({...imageSpec,region:fitRegion206,kind:'combo',fittedB50:true,sheetCount:cnt,command});
+  return qq149ImageResult({...imageSpec,region:fitRegion206,kind:'combo',fittedB50:true,sheetCount:cnt,command},imageExtra255);
  }
  if(name==='b50'||isMixedCmd||name==='combo'){
   const wantMixed=isMixedCmd||(name==='b50'&&options.mixed);
@@ -3433,18 +3501,18 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    const cnt=sheetCount??50;
    const extra=[difficulties?.length?qq153DiffTag(difficulties):'',arg].filter(Boolean).join(' ').trim();
    if(!extra&&(cnt===50||cnt===30)){
-    return qq149ImageResult({...imageSpec,kind:'b50',mixed:true,sheetCount:cnt,mode:cnt===30?'mixed30':'mixed50'});
+    return qq149ImageResult({...imageSpec,kind:'b50',mixed:true,sheetCount:cnt,mode:cnt===30?'mixed30':'mixed50'},imageExtra255);
    }
    const command=extra?(extra+' b'+cnt):('b'+cnt);
-   return qq149ImageResult({...imageSpec,kind:'combo',mixed:true,sheetCount:cnt,command});
+   return qq149ImageResult({...imageSpec,kind:'combo',mixed:true,sheetCount:cnt,command},imageExtra255);
   }
   if(name==='b50'&&sheetCount!==null){
    const extra=[difficulties?.length?qq153DiffTag(difficulties):'',arg].filter(Boolean).join(' ').trim();
    if(!extra){
-    return qq149ImageResult({...imageSpec,kind:'combo',command:'b'+sheetCount,sheetCount,customLimit:sheetCount});
+    return qq149ImageResult({...imageSpec,kind:'combo',command:'b'+sheetCount,sheetCount,customLimit:sheetCount},imageExtra255);
    }
    const command=extra+' b'+sheetCount;
-   return qq149ImageResult({...imageSpec,kind:'combo',command,sheetCount,customLimit:sheetCount});
+   return qq149ImageResult({...imageSpec,kind:'combo',command,sheetCount,customLimit:sheetCount},imageExtra255);
   }
   const command=name==='combo'?comboBody209.replace(/(?:^|\s+)\d+页$/,'').trim():
    (difficulties?.length?qq153DiffTag(difficulties)+' '+arg:arg).trim();
@@ -3460,7 +3528,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   }
   const comboIsFitted209=name==='combo'&&/(?:拟合定数|拟合|nhb|fit)/i.test(command);
   const comboRegion209=comboIsFitted209?(typeof composeLibraryRegion164==='function'?composeLibraryRegion164(regParsed.base,true):(regParsed.base==='cn'?'cn_all':regParsed.base==='intl'?'intl_all':'jp_all')):region;
-  return qq149ImageResult({...imageSpec,region:comboRegion209,kind:command?'combo':'b50',command});
+  return qq149ImageResult({...imageSpec,region:comboRegion209,kind:command?'combo':'b50',command},imageExtra255);
  }
  if(name==='scores'||name==='fitted_scores'){
   const opContribOnly213=positional.some(w=>/^(?:仅?计入op|op构成|op谱面|op)$/i.test(w));
@@ -3472,7 +3540,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   const playedOnly=options.playedOnly===true;
   const fitLabel209=fittedScopeMode209?(typeof fittedModeLabel188==='function'?fittedModeLabel188(fittedScopeMode209,true):fittedScopeMode209):'';
   return qq149ImageResult({...imageSpec,kind:'level',level:cr183?'const-range':level213,...(cr183?{constRange:cr183}:{}),...(fittedScopeMode209?{fittedMode:fittedScopeMode209}:{}),...(opContribOnly213?{opContribOnly:true}:{}),ascending:options.ascending,playedOnly,
-   note:scope+(opContribOnly213?' · 仅计入 OP':'')+(fitLabel209?` · 拟合(${fitLabel209})`:'')+(diffTag?' · '+diffTag:'')+(playedOnly?' · 仅已游玩':'')});
+   note:scope+(opContribOnly213?' · 仅计入 OP':'')+(fitLabel209?` · 拟合(${fitLabel209})`:'')+(diffTag?' · '+diffTag:'')+(playedOnly?' · 仅已游玩':'')},imageExtra255);
  }
  if(name==='op'||name==='category'){
   const groupWords=['等级','乐曲种类','种类','分类','曲风','版本','定数','细定数','全定数'];
@@ -3482,7 +3550,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(opRange213?.error)return opRange213.error;
   if(opRange213){
    return qq149ImageResult({...imageSpec,kind:'op',level:'',constRange:opRange213,exactConst:true,full:options.full,
-    note:scope+(options.full?' · 全体全谱面':' · 玩家 OP 构成')});
+    note:scope+(options.full?' · 全体全谱面':' · 玩家 OP 构成')},imageExtra255);
   }
   const lvToken=positional.find(w=>qq132Level.test(w))||'';
   const extraTokens=positional.filter(w=>w!==lvToken&&w!==grpToken);
@@ -3493,17 +3561,17 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(lvToken){
    const exactConst=grpToken==='定数'||grpToken==='细定数';
    return qq149ImageResult({...imageSpec,kind:'op',level:lvToken,exactConst,full:options.full,
-    note:scope+(options.full?' · 全体全谱面':'')});
+    note:scope+(options.full?' · 全体全谱面':'')},imageExtra255);
   }
   // Explicit category grouping or bare "分类OP" (defaults to 等级, NEVER defaults to all-constants or full-chart)
   if(name==='category'||grpToken){
    const rawGrp=grpToken||'等级';
    const grouping=(rawGrp==='细定数'||rawGrp==='全定数')?'定数':(['曲风','种类','分类'].includes(rawGrp)?'乐曲种类':rawGrp);
    return qq149ImageResult({...imageSpec,kind:'category',grouping,full:options.full,
-    note:scope+(options.full?' · 全体全谱面':'')});
+    note:scope+(options.full?' · 全体全谱面':'')},imageExtra255);
   }
   return qq149ImageResult({...imageSpec,kind:'op',level:'',full:options.full,
-   note:scope+(options.full?' · 全体全谱面':'')});
+   note:scope+(options.full?' · 全体全谱面':'')},imageExtra255);
  }
  const cat=await queryCatalogFor(region,version,env);
  const allowDeleted=String(region||'').endsWith('_all');

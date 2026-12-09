@@ -94,8 +94,12 @@ export class AssetSyncer {
       lastError: ''
     };
     this.snapshotCache = new Map(); // rev -> { manifest, fitted, datasets: Map }
+    this.snapshotFileMem = new Map(); // `${rev}:${relName}` -> Buffer (bounded in-RAM hot cache)
     this.inflightSync = null;
     this.pollTimer = null;
+    this._writesSinceEvict = 0;
+    this._lastEvictAt = 0;
+    this._evictInflight = null;
   }
 
   hasRemoteR2() {
@@ -436,6 +440,9 @@ export class AssetSyncer {
     this.state.current = nextEntry;
     if (fittedRev) this.state.fittedRev = fittedRev;
     this.snapshotCache.delete(rev);
+    for (const k of [...this.snapshotFileMem.keys()]) {
+      if (k.startsWith(`${rev}:`)) this.snapshotFileMem.delete(k);
+    }
     await this.persistState();
     await this.pruneOldSnapshots();
   }
@@ -452,6 +459,10 @@ export class AssetSyncer {
     }
     for (const k of [...this.snapshotCache.keys()]) {
       if (!keep.has(safeRevSegment(k))) this.snapshotCache.delete(k);
+    }
+    for (const k of [...this.snapshotFileMem.keys()]) {
+      const revPart = k.split(':')[0];
+      if (!keep.has(safeRevSegment(revPart))) this.snapshotFileMem.delete(k);
     }
   }
 
@@ -489,9 +500,19 @@ export class AssetSyncer {
   async readSnapshotFile(rev, relName) {
     const targetRev = rev || this.state.current?.rev;
     if (!targetRev) return null;
+    const memKey = `${targetRev}:${relName}`;
+    if (this.snapshotFileMem.has(memKey)) return this.snapshotFileMem.get(memKey);
     const filePath = path.join(this.snapshotsDir, safeRevSegment(targetRev), relName);
     try {
-      return await fsp.readFile(filePath);
+      const buf = await fsp.readFile(filePath);
+      if (buf.byteLength <= 6 * 1024 * 1024) {
+        if (this.snapshotFileMem.size >= 16) {
+          const oldest = this.snapshotFileMem.keys().next().value;
+          if (oldest !== undefined) this.snapshotFileMem.delete(oldest);
+        }
+        this.snapshotFileMem.set(memKey, buf);
+      }
+      return buf;
     } catch {
       return null;
     }
@@ -533,12 +554,16 @@ export class AssetSyncer {
     try {
       const [metaRaw, bytes] = await Promise.all([fsp.readFile(metaPath, 'utf8'), fsp.readFile(dataPath)]);
       const meta = JSON.parse(metaRaw);
-      if (meta.expiresAt && meta.expiresAt < Date.now()) {
+      const nowMs = Date.now();
+      if (meta.expiresAt && meta.expiresAt < nowMs) {
         await Promise.all([fsp.rm(dataPath, { force: true }), fsp.rm(metaPath, { force: true })]).catch(() => {});
         return null;
       }
-      const now = new Date();
-      fsp.utimes(dataPath, now, now).catch(() => {});
+      // Avoid metadata write amplification on every hot hit; only refresh mtime occasionally.
+      if (!meta.touchedAt || nowMs - meta.touchedAt > 12 * 3600_000) {
+        const now = new Date(nowMs);
+        fsp.utimes(dataPath, now, now).catch(() => {});
+      }
       return { bytes, contentType: meta.contentType || 'application/octet-stream' };
     } catch {
       return null;
@@ -548,17 +573,32 @@ export class AssetSyncer {
   async putCachedAsset(cacheKey, bytes, contentType, ttlMs = this.cacheTtlMs) {
     if (!bytes?.byteLength || bytes.byteLength > 8 * 1024 * 1024) return;
     const { dataPath, metaPath } = this.cacheFilePaths(cacheKey);
-    const tmpData = `${dataPath}.tmp.${process.pid}.${Date.now()}`;
-    const tmpMeta = `${metaPath}.tmp.${process.pid}.${Date.now()}`;
+    const nowMs = Date.now();
+    const suffix = `${process.pid}.${nowMs}.${Math.random().toString(36).slice(2, 7)}`;
+    const tmpData = `${dataPath}.tmp.${suffix}`;
+    const tmpMeta = `${metaPath}.tmp.${suffix}`;
     await fsp.writeFile(tmpData, bytes);
     await fsp.writeFile(tmpMeta, JSON.stringify({
       contentType: contentType || 'application/octet-stream',
       bytes: bytes.byteLength,
-      expiresAt: Date.now() + ttlMs
+      touchedAt: nowMs,
+      expiresAt: nowMs + ttlMs
     }));
     await fsp.rename(tmpData, dataPath);
     await fsp.rename(tmpMeta, metaPath);
-    this.evictCacheIfNeeded().catch(() => {});
+    this._writesSinceEvict += 1;
+    this.scheduleEvictIfNeeded();
+  }
+
+  scheduleEvictIfNeeded() {
+    if (this._evictInflight) return;
+    const now = Date.now();
+    if (this._writesSinceEvict < 64 && now - this._lastEvictAt < 30_000) return;
+    this._writesSinceEvict = 0;
+    this._lastEvictAt = now;
+    this._evictInflight = this.evictCacheIfNeeded().catch(() => {}).finally(() => {
+      this._evictInflight = null;
+    });
   }
 
   async evictCacheIfNeeded() {

@@ -1,3 +1,7 @@
+# 开发进度 v255
+
+2026-12-09。基于 `v254`（`9ffdb3d`）在香港 2C4G 生产机建立覆盖全部 13 类图片指令的真实基线后，完成跨仓库（DeepChuni `v255` + `nonebot_plugin_deepchuni` `0.5.0`）全链路单图延迟系统性优化与统一 `traceId` 观测：(1) 落地 `X-DeepChuni-Trace-Id` 全链路单调时钟分段计时；(2) 新增纯内存 `MemoryArtifactStore` + `artifact-ref` + 仅限直连回环 `/v1/artifacts/:id` + `ctx.waitUntil` 错峰 R2 异步回填，配合 NoneBot `0.5.0` 回环直取与纯内存不可变 URL LRU 缓存，消除香港 ↔ Cloudflare/R2 成品图双程发夹传输与重复 Pillow 解码；(3) 个人指令 `metaOnly` + `qq232LoadSourceMeta` 根治缓存命中读取数 MB `sources.payload`，渲染请求体经 `qq255CompactScores` + `gzip` 压缩，跳过 `song-chart` 无用查询；(4) 修复 `AssetSyncer` $O(N^2)$ 淘汰风暴，新增 `LocalAssetServer` 64 MiB RAM LRU / 并发合并 / `immutable` 缓存头 / `chartle` 共享谱面缓存 / 启动预热，修复 `ChromiumRenderPool` 回收后未预热冷启问题并跳过冗余 `__dcRenderSyncAssets`，并行化 `song-chart`/`song` 素材加载并记忆化 `chartle-crops151`；(5) 香港容器经 1.0/1.5/2.0 核实测升级为 `--cpus 2.0 --cpu-shares 256`。暂缓合并 PR #4，无 D1 迁移，详见 [v255 更新日志](docs/archive/update-logs/UPDATE_LOG_v255.md)。
+
 # 开发进度 v254
 
 2026-12-09。基于 `v253`（`73e55df`）生产实测遥测发现并根除 Playwright 隐式注入 `--disable-dev-shm-usage` 导致 `/tmp` 在 4 次渲染内由 `25 MiB` 暴涨至 `80/128 MiB` 且 `/dev/shm` 持续 `0/256 MiB` 的真正底层根因：在 `services/render-node/browser-pool.mjs` 传入 `ignoreDefaultArgs: ['--disable-dev-shm-usage']` 并基于 `spawnargs` 暴露 `devShmActive`、收紧 `/dev/shm` 与 `/tmp` 回收余量（分别预留 `80 MiB` / `40 MiB`），在 `tests/render-crash-recovery.mjs` 与 `deploy-prod.yml` 中增加 8 连发重型无缓存长图压测与 `devShmActive=true` / `tmpUsedMb < 64` 硬门禁。不提高任何宿主机容器限额，对 NapCat/NoneBot 零影响，暂缓合并 PR #4。无 D1 迁移，详见 [v254 更新日志](docs/archive/update-logs/UPDATE_LOG_v254.md)。
