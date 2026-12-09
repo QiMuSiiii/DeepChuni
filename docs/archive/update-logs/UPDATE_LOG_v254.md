@@ -16,8 +16,8 @@
 
 - **`services/render-node/browser-pool.mjs` & `services/render-node/server.mjs`**：
   - 在 Linux `/dev/shm` 可写且 `>= 128 MiB` 时，通过 `ignoreDefaultArgs: ['--disable-dev-shm-usage']` 真正剥离 Playwright 默认注入的 `--disable-dev-shm-usage`，使 Chromium 实际使用容器既有的独立 `256 MiB /dev/shm`。
-  - 实测检查 `browser.process().spawnargs` 并在启动日志与 `/readyz` 暴露 `devShmActive`。
+  - 实测检查实际 Chromium 启动参数（优先 `browser.process().spawnargs`，不可用时在 Linux 下回退读取 `/proc/<pid>/cmdline` 或子进程 `/proc/*/cmdline`；若无法获取实际参数则严格判定 `devShmActive=false`，绝不误判为 `true`），并在启动日志与 `/readyz` 暴露 `devShmActive`。
   - 收紧 `maybeRecycleOrHeal()` 保护阈值：`/dev/shm` 低于 `80 MiB` 可用或超过 `65%`、`/tmp` 低于 `40 MiB` 可用或超过 `68%` 即触发安全回收，始终为最重长图保留充足余量，且不提高任何容器 CPU/内存/`/tmp`/`/dev/shm` 限额。
 - **`tests/render-crash-recovery.mjs` & `.github/workflows/deploy-prod.yml`**：
-  - 单元测试与 Linux CI 新增 `ignoreDefaultArgs`、`spawnargs` 与 `devShmActive=true` 断言。
-  - 生产发布冒烟升级为连续 8 次无缓存短/长图连发（含 `LV 13+` 388 谱、`LV 14+`、`LV 14`、`LV 15`、双版本曲目与神秘主题），并强制校验 `devShmActive=true`、`tmpUsedMb < 64` 与零崩溃。
+  - 单元测试与 Linux CI 新增 `ignoreDefaultArgs`、`verifyDevShmActive` 空参数防误判、Linux `/proc/<pid>/cmdline` 回退与压测前后崩溃/恢复/失败计数零增量断言。
+  - 生产发布冒烟升级为连续 8 次无缓存短/长图连发（含 `LV 13+` 388 谱、`LV 14+`、`LV 14`、`LV 15`、双版本曲目与神秘主题），严格门禁要求 `shmMode === 'dev-shm'`、`devShmActive === true`、完整非空资源遥测（`/tmp`、`/dev/shm`、`cgroupMemMb`、`rssMb`）、`tmpUsedMb < 64`、单次请求 `recovered === false` 以及压测前后 `pageCrashes`/`browserCrashes`/`crashes`/`recoveries`/`recoveredRenders`/`failed`/`timeouts` 增量为 `0`（失败立即阻断并自动回滚）。

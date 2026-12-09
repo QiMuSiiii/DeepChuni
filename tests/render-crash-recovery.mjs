@@ -7,7 +7,12 @@ import path from 'node:path';
 import { previewServer } from './preview-server.mjs';
 import { signRenderRequest } from '../services/render-node/auth.mjs';
 import { createRenderService } from '../services/render-node/server.mjs';
-import { isFatalBrowserError, decideSharedMemoryStrategy } from '../services/render-node/browser-pool.mjs';
+import {
+  isFatalBrowserError,
+  decideSharedMemoryStrategy,
+  verifyDevShmActive,
+  resolveChromiumLaunchArgs
+} from '../services/render-node/browser-pool.mjs';
 
 const SECRET = 'crash-recovery-test-secret-v253-01234567';
 const PII_NAME = 'SecretPlayerName_DO_NOT_LOG_987654';
@@ -76,6 +81,25 @@ try {
   });
   assert.equal(linuxForced.mode, 'tmp-forced');
   assert.equal(linuxForced.passDisableDevShmFlag, true);
+
+  // Strict devShmActive verification: unavailable/empty argv MUST return false (never false-positive true)
+  assert.equal(verifyDevShmActive({ shmStrategy: linux256, launchArgs: [] }), false, 'Empty spawnargs must never report devShmActive=true');
+  assert.equal(verifyDevShmActive({ shmStrategy: linux256, launchArgs: null }), false, 'Null spawnargs must never report devShmActive=true');
+  assert.equal(verifyDevShmActive({ shmStrategy: linux256, launchArgs: ['/ms-playwright/chrome-headless-shell', '--disable-dev-shm-usage'] }), false);
+  assert.equal(verifyDevShmActive({ shmStrategy: linux256, launchArgs: ['/ms-playwright/chrome-headless-shell', '--disable-gpu'] }), true);
+  assert.equal(verifyDevShmActive({ shmStrategy: linux64, launchArgs: ['/ms-playwright/chrome-headless-shell', '--disable-gpu'] }), false);
+
+  // Fallback to Linux /proc/<pid>/cmdline when browser.process().spawnargs is missing
+  const fromProc = await resolveChromiumLaunchArgs(
+    { pid: 4242, spawnargs: undefined },
+    { platform: 'linux', readProcCmdline: async (pid) => (pid === 4242 ? ['/ms-playwright/headless_shell', '--disable-gpu'] : []) }
+  );
+  assert.equal(fromProc.source, 'proc-cmdline');
+  assert.equal(verifyDevShmActive({ shmStrategy: linux256, launchArgs: fromProc.args }), true);
+
+  const fromMissing = await resolveChromiumLaunchArgs(null, { platform: 'linux', findChildCmdline: async () => [] });
+  assert.equal(fromMissing.source, 'unavailable');
+  assert.equal(verifyDevShmActive({ shmStrategy: linux256, launchArgs: fromMissing.args }), false);
 
   // 2. Live render service with structured log capture
   const logs = [];
@@ -190,7 +214,8 @@ try {
     assert.equal(svc.pool.stats.launches, launchesBeforeAppErr, 'Normal app validation error must NOT restart Chromium');
     assert.equal(svc.pool.isPageUsable(), true, 'Page must remain healthy after normal app error');
 
-    // 6. Test Case D: Post-recovery consecutive long-image burst (constants + version-songs + b50 mystery + help mystery)
+    // 6. Test Case D: Post-recovery consecutive long-image burst (zero crashes/recoveries/failures allowed!)
+    const rzBeforeBurst = await (await fetch(`${svc.url}/readyz`)).json();
     const burstCases = [
       { spec: { kind: 'constants', level: '14+', region: 'jp', version: 25000, difficulty: 3, theme: 'sun' } },
       { spec: { kind: 'version-songs', songVersion: 24500, songVersionName: 'X-VERSE-X', region: 'jp', version: 25000, difficulties: [3], theme: 'star' } },
@@ -201,8 +226,15 @@ try {
     for (const tc of burstCases) {
       const r = await postRender(svc.url, tc);
       assert.equal(r.ok, true, `Post-recovery burst failed for ${tc.spec.kind}: ${JSON.stringify(r)}`);
+      assert.equal(r.meta.recovered, false, `Burst render must not require crash recovery: ${tc.spec.kind}`);
       assert.ok(r.meta.width * r.meta.height <= 15_500_000, `Canvas pixels bounded for ${tc.spec.kind}`);
     }
+    const rzAfterBurst = await (await fetch(`${svc.url}/readyz`)).json();
+    assert.equal(rzAfterBurst.metrics.crashes - rzBeforeBurst.metrics.crashes, 0, 'Burst must produce zero crashes');
+    assert.equal(rzAfterBurst.metrics.pageCrashes - rzBeforeBurst.metrics.pageCrashes, 0, 'Burst must produce zero pageCrashes');
+    assert.equal(rzAfterBurst.metrics.recoveries - rzBeforeBurst.metrics.recoveries, 0, 'Burst must produce zero recoveries');
+    assert.equal(rzAfterBurst.metrics.recoveredRenders - rzBeforeBurst.metrics.recoveredRenders, 0, 'Burst must produce zero recoveredRenders');
+    assert.equal(rzAfterBurst.metrics.failed - rzBeforeBurst.metrics.failed, 0, 'Burst must produce zero failures');
 
     // 7. Test Case E: Worker /api/qq-bot/diag?render=1&nocache=1 bypasses R2 cache and verifies real HK render
     const diag1 = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=help&group=1&theme=xvx&engine=hk&nocache=1`, {
@@ -219,8 +251,9 @@ try {
     assert.equal(rzFinal.pageCrashed, false);
     if (rzFinal.shmMode === 'dev-shm') {
       assert.equal(rzFinal.devShmActive, true, 'Linux dev-shm mode must strip Playwright default --disable-dev-shm-usage');
-      const spawnArgs = svc.pool.browser?.process?.()?.spawnargs || [];
-      assert.equal(spawnArgs.includes('--disable-dev-shm-usage'), false, 'Chromium argv must not include --disable-dev-shm-usage when dev-shm is active');
+      const launchArgInfo = await resolveChromiumLaunchArgs(svc.pool.browser?.process?.() || null);
+      assert.ok(launchArgInfo.args.length > 0, `Expected non-empty Chromium argv (source=${launchArgInfo.source})`);
+      assert.equal(launchArgInfo.args.includes('--disable-dev-shm-usage'), false, 'Chromium argv must not include --disable-dev-shm-usage when dev-shm is active');
     }
 
     console.log('PASS render-crash-recovery:', JSON.stringify({

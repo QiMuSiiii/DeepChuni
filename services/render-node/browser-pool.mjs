@@ -49,6 +49,67 @@ export function decideSharedMemoryStrategy({ platform = process.platform, disabl
   return { useDevShm: false, passDisableDevShmFlag: true, ignoreDefaultArgs: [], mode: 'tmp-fallback' };
 }
 
+export function verifyDevShmActive({ shmStrategy, launchArgs } = {}) {
+  if (!shmStrategy?.useDevShm) return false;
+  if (!Array.isArray(launchArgs) || launchArgs.length === 0) return false;
+  return !launchArgs.includes('--disable-dev-shm-usage');
+}
+
+async function readLinuxProcCmdline(pid) {
+  if (!pid || !Number.isInteger(Number(pid))) return [];
+  try {
+    const raw = await fsp.readFile(`/proc/${Number(pid)}/cmdline`);
+    return raw
+      .toString('utf8')
+      .split('\0')
+      .map(s => s.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+async function findLinuxChildChromiumCmdline(parentPid = process.pid) {
+  if (process.platform !== 'linux') return [];
+  try {
+    const entries = await fsp.readdir('/proc');
+    for (const name of entries) {
+      if (!/^\d+$/.test(name)) continue;
+      const pid = Number(name);
+      if (pid === parentPid) continue;
+      try {
+        const st = await fsp.readFile(`/proc/${pid}/status`, 'utf8');
+        const pp = st.match(/^PPid:\s+(\d+)/m);
+        if (!pp || Number(pp[1]) !== parentPid) continue;
+        const cmdline = await readLinuxProcCmdline(pid);
+        if (cmdline.length && /chrom|headless_shell/i.test(cmdline[0])) {
+          return cmdline;
+        }
+      } catch {}
+    }
+  } catch {}
+  return [];
+}
+
+export async function resolveChromiumLaunchArgs(proc, { platform = process.platform, readProcCmdline = readLinuxProcCmdline, findChildCmdline = findLinuxChildChromiumCmdline } = {}) {
+  if (Array.isArray(proc?.spawnargs) && proc.spawnargs.length > 0) {
+    return { args: proc.spawnargs, source: 'spawnargs' };
+  }
+  if (platform === 'linux') {
+    if (proc?.pid) {
+      const cmdline = await readProcCmdline(proc.pid);
+      if (Array.isArray(cmdline) && cmdline.length > 0) {
+        return { args: cmdline, source: 'proc-cmdline' };
+      }
+    }
+    const childCmdline = await findChildCmdline(process.pid);
+    if (Array.isArray(childCmdline) && childCmdline.length > 0) {
+      return { args: childCmdline, source: 'proc-child-cmdline' };
+    }
+  }
+  return { args: [], source: 'unavailable' };
+}
+
 async function readMountUsageMb(mountPath) {
   if (process.platform !== 'linux' || typeof fsp.statfs !== 'function') return null;
   try {
@@ -197,6 +258,7 @@ export class ChromiumRenderPool {
     this.closingBrowser = false;
     this.shmMode = 'unknown';
     this.devShmActive = false;
+    this.devShmVerifySource = 'none';
     this.launching = null;
     this.recovering = null;
     this.draining = false;
@@ -441,8 +503,9 @@ export class ChromiumRenderPool {
       this.browser = browser;
       const proc = browser.process?.() || null;
       this.browserPid = proc?.pid || null;
-      const spawnArgs = Array.isArray(proc?.spawnargs) ? proc.spawnargs : [];
-      this.devShmActive = Boolean(shmStrategy.useDevShm && !spawnArgs.includes('--disable-dev-shm-usage'));
+      const launchArgInfo = await resolveChromiumLaunchArgs(proc);
+      this.devShmVerifySource = launchArgInfo.source;
+      this.devShmActive = verifyDevShmActive({ shmStrategy, launchArgs: launchArgInfo.args });
       this.browserAlive = true;
       this.stats.launches += 1;
       this.stats.rendersSinceRestart = 0;
@@ -512,6 +575,7 @@ export class ChromiumRenderPool {
         launches: this.stats.launches,
         sandbox: this.enableSandbox,
         devShmActive: this.devShmActive,
+        devShmVerifySource: this.devShmVerifySource,
         ...diag
       });
       return page;
@@ -531,6 +595,8 @@ export class ChromiumRenderPool {
     this.browserAlive = false;
     this.pageHealthy = false;
     this.pageCrashed = false;
+    this.devShmActive = false;
+    this.devShmVerifySource = 'none';
     this.browserPid = null;
     try {
       if (b) {

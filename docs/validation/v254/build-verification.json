@@ -60,10 +60,10 @@
       "penguin-wardrobe244": "ce40bebf88bb5faf"
     },
     "interfaceRevision": "b3f67ae0bd1bfb81",
-    "renderRevision": "3d2287de4a7c1a28",
+    "renderRevision": "0d8c5119315e5ab7",
     "renderBundleRevision": "562b5773f83cd11a",
     "renderStaticRevision": "4da2db12e15ef921",
-    "renderServiceRevision": "31d08f25ceb6c216",
+    "renderServiceRevision": "1b3ad470a701788d",
     "renderProtocolVersion": 1,
     "renderSupportedProtocols": [
       1
@@ -86,9 +86,9 @@
   },
   "bytes": 58297134,
   "runtimes": {
-    "worker/index.js": "f1689ce11c14b7c1f56a225a88b7405f23ae177329f8497608354b8503776268",
-    "dist/server/index.js": "f1689ce11c14b7c1f56a225a88b7405f23ae177329f8497608354b8503776268",
-    "deploy/standalone/app.mjs": "f1689ce11c14b7c1f56a225a88b7405f23ae177329f8497608354b8503776268"
+    "worker/index.js": "2974b696378997918c812c221d13119288b81ba0a2e3590a48224e13425f0068",
+    "dist/server/index.js": "2974b696378997918c812c221d13119288b81ba0a2e3590a48224e13425f0068",
+    "deploy/standalone/app.mjs": "2974b696378997918c812c221d13119288b81ba0a2e3590a48224e13425f0068"
   },
   "apiBuildMatches": true,
   "scriptRevisionMatches": true,
