@@ -69,7 +69,7 @@ export class AssetSyncer {
     this.stateFile = path.join(this.dataDir, 'snapshots-state.json');
     this.seedSrcDir = opts.seedSrcDir ? path.resolve(opts.seedSrcDir) : null;
     this.maxCacheBytes = Math.max(32 * 1024 * 1024, Number(opts.maxCacheBytes || process.env.RENDER_CACHE_MAX_BYTES || 1536 * 1024 * 1024));
-    this.cacheTtlMs = Math.max(3600_000, Number(opts.cacheTtlMs || 30 * 86400_000));
+    this.cacheTtlMs = Math.max(3600_000, Number(opts.cacheTtlMs || 7 * 86400_000));
     this.rateLimiter = new BandwidthLimiter(opts.rateLimitKbps ?? process.env.ASSET_SYNC_RATE_LIMIT_KBPS ?? 512);
     this.pollIntervalMs = Math.max(30_000, Number(opts.pollIntervalMs || process.env.ASSET_SYNC_POLL_MS || 300_000));
     this.r2 = opts.r2 || (process.env.R2_ACCOUNT_ID && process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY
