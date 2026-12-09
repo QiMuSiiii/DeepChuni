@@ -1,8 +1,8 @@
 {
   "jacketAssets": 1996,
-  "sourceRuntimeSha256": "c436b4871c513bde61bad3ef19259173084b73a97f76609616d39d8dd8d7f233",
+  "sourceRuntimeSha256": "2974b696378997918c812c221d13119288b81ba0a2e3590a48224e13425f0068",
   "workerBytes": 11920886,
-  "gzipBytes": 5069829,
+  "gzipBytes": 5069832,
   "assets": 366,
   "privateFilesInPublic": 0
 }

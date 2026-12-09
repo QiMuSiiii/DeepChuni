@@ -31,15 +31,83 @@ export function isFatalBrowserError(err) {
 
 export function decideSharedMemoryStrategy({ platform = process.platform, disableDevShmEnv = process.env.CHROMIUM_DISABLE_DEV_SHM, shmAccessOk = false, shmStats = null } = {}) {
   if (platform !== 'linux') {
-    return { useDevShm: false, passDisableDevShmFlag: false, mode: 'platform-default' };
+    return { useDevShm: false, passDisableDevShmFlag: false, ignoreDefaultArgs: [], mode: 'platform-default' };
   }
   if (String(disableDevShmEnv || '').trim() === '1') {
-    return { useDevShm: false, passDisableDevShmFlag: true, mode: 'tmp-forced' };
+    return { useDevShm: false, passDisableDevShmFlag: true, ignoreDefaultArgs: [], mode: 'tmp-forced' };
   }
   if (shmAccessOk && shmStats && Number(shmStats.totalMb) >= MIN_DEV_SHM_MB) {
-    return { useDevShm: true, passDisableDevShmFlag: false, mode: 'dev-shm' };
+    // Playwright injects '--disable-dev-shm-usage' in its default chromiumSwitches;
+    // it MUST be stripped via ignoreDefaultArgs so Chromium actually uses the 256 MiB /dev/shm mount.
+    return {
+      useDevShm: true,
+      passDisableDevShmFlag: false,
+      ignoreDefaultArgs: ['--disable-dev-shm-usage'],
+      mode: 'dev-shm'
+    };
   }
-  return { useDevShm: false, passDisableDevShmFlag: true, mode: 'tmp-fallback' };
+  return { useDevShm: false, passDisableDevShmFlag: true, ignoreDefaultArgs: [], mode: 'tmp-fallback' };
+}
+
+export function verifyDevShmActive({ shmStrategy, launchArgs } = {}) {
+  if (!shmStrategy?.useDevShm) return false;
+  if (!Array.isArray(launchArgs) || launchArgs.length === 0) return false;
+  return !launchArgs.includes('--disable-dev-shm-usage');
+}
+
+async function readLinuxProcCmdline(pid) {
+  if (!pid || !Number.isInteger(Number(pid))) return [];
+  try {
+    const raw = await fsp.readFile(`/proc/${Number(pid)}/cmdline`);
+    return raw
+      .toString('utf8')
+      .split('\0')
+      .map(s => s.trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+async function findLinuxChildChromiumCmdline(parentPid = process.pid) {
+  if (process.platform !== 'linux') return [];
+  try {
+    const entries = await fsp.readdir('/proc');
+    for (const name of entries) {
+      if (!/^\d+$/.test(name)) continue;
+      const pid = Number(name);
+      if (pid === parentPid) continue;
+      try {
+        const st = await fsp.readFile(`/proc/${pid}/status`, 'utf8');
+        const pp = st.match(/^PPid:\s+(\d+)/m);
+        if (!pp || Number(pp[1]) !== parentPid) continue;
+        const cmdline = await readLinuxProcCmdline(pid);
+        if (cmdline.length && /chrom|headless_shell/i.test(cmdline[0])) {
+          return cmdline;
+        }
+      } catch {}
+    }
+  } catch {}
+  return [];
+}
+
+export async function resolveChromiumLaunchArgs(proc, { platform = process.platform, readProcCmdline = readLinuxProcCmdline, findChildCmdline = findLinuxChildChromiumCmdline } = {}) {
+  if (Array.isArray(proc?.spawnargs) && proc.spawnargs.length > 0) {
+    return { args: proc.spawnargs, source: 'spawnargs' };
+  }
+  if (platform === 'linux') {
+    if (proc?.pid) {
+      const cmdline = await readProcCmdline(proc.pid);
+      if (Array.isArray(cmdline) && cmdline.length > 0) {
+        return { args: cmdline, source: 'proc-cmdline' };
+      }
+    }
+    const childCmdline = await findChildCmdline(process.pid);
+    if (Array.isArray(childCmdline) && childCmdline.length > 0) {
+      return { args: childCmdline, source: 'proc-child-cmdline' };
+    }
+  }
+  return { args: [], source: 'unavailable' };
 }
 
 async function readMountUsageMb(mountPath) {
@@ -189,6 +257,8 @@ export class ChromiumRenderPool {
     this.pageCrashed = false;
     this.closingBrowser = false;
     this.shmMode = 'unknown';
+    this.devShmActive = false;
+    this.devShmVerifySource = 'none';
     this.launching = null;
     this.recovering = null;
     this.draining = false;
@@ -421,6 +491,7 @@ export class ChromiumRenderPool {
       const launchOpts = {
         headless: true,
         args,
+        ...(shmStrategy.ignoreDefaultArgs?.length ? { ignoreDefaultArgs: shmStrategy.ignoreDefaultArgs } : {}),
         handleSIGINT: false,
         handleSIGTERM: false,
         handleSIGHUP: false
@@ -432,6 +503,9 @@ export class ChromiumRenderPool {
       this.browser = browser;
       const proc = browser.process?.() || null;
       this.browserPid = proc?.pid || null;
+      const launchArgInfo = await resolveChromiumLaunchArgs(proc);
+      this.devShmVerifySource = launchArgInfo.source;
+      this.devShmActive = verifyDevShmActive({ shmStrategy, launchArgs: launchArgInfo.args });
       this.browserAlive = true;
       this.stats.launches += 1;
       this.stats.rendersSinceRestart = 0;
@@ -500,6 +574,8 @@ export class ChromiumRenderPool {
       this.logger('info', 'chromium_ready', {
         launches: this.stats.launches,
         sandbox: this.enableSandbox,
+        devShmActive: this.devShmActive,
+        devShmVerifySource: this.devShmVerifySource,
         ...diag
       });
       return page;
@@ -519,6 +595,8 @@ export class ChromiumRenderPool {
     this.browserAlive = false;
     this.pageHealthy = false;
     this.pageCrashed = false;
+    this.devShmActive = false;
+    this.devShmVerifySource = 'none';
     this.browserPid = null;
     try {
       if (b) {
@@ -943,8 +1021,8 @@ export class ChromiumRenderPool {
 
     const diag = await this.collectDiagnostics();
     const effectiveMemMb = Math.max(diag.rssMb || 0, diag.cgroupMemMb || 0);
-    const tmpHigh = diag.tmpTotalMb > 0 && (diag.tmpAvailMb < 32 || (diag.tmpUsedMb / diag.tmpTotalMb) >= 0.75);
-    const shmHigh = diag.shmMode === 'dev-shm' && diag.shmTotalMb > 0 && (diag.shmAvailMb < 48 || (diag.shmUsedMb / diag.shmTotalMb) >= 0.80);
+    const tmpHigh = diag.tmpTotalMb > 0 && (diag.tmpAvailMb < 40 || (diag.tmpUsedMb / diag.tmpTotalMb) >= 0.68);
+    const shmHigh = diag.shmMode === 'dev-shm' && diag.shmTotalMb > 0 && (diag.shmAvailMb < 80 || (diag.shmUsedMb / diag.shmTotalMb) >= 0.65);
 
     const idle = this.queue.length === 0;
     const countThreshold = idle ? this.maxRendersBeforeRecycle : Math.ceil(this.maxRendersBeforeRecycle * 1.5);
@@ -1001,6 +1079,7 @@ export class ChromiumRenderPool {
       pageHealthy: this.pageHealthy,
       pageCrashed: this.pageCrashed,
       shmMode: this.shmMode,
+      devShmActive: this.devShmActive,
       draining: this.draining,
       activeRenders: this.activeJob ? 1 : 0,
       queueDepth: this.queue.length,

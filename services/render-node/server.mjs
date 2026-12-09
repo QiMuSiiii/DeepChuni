@@ -162,6 +162,7 @@ export async function createRenderService(opts = {}) {
           pageHealthy: poolStatus.pageHealthy,
           pageCrashed: poolStatus.pageCrashed,
           shmMode: poolStatus.shmMode,
+          devShmActive: poolStatus.devShmActive,
           draining: poolStatus.draining,
           queueDepth: poolStatus.queueDepth,
           activeRenders: poolStatus.activeRenders,

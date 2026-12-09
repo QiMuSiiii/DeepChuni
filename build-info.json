@@ -1,7 +1,7 @@
 {
-  "version": "v253",
+  "version": "v254",
   "date": "2026-12-09",
-  "baseline": "v252",
+  "baseline": "v253",
   "appRevision": "876efb59ccc4738b",
   "cssRevision": "3f964fb9ebcb839d",
   "themeBootRevision": "ecec6d6a6e62c76c",
@@ -58,10 +58,10 @@
     "penguin-wardrobe244": "ce40bebf88bb5faf"
   },
   "interfaceRevision": "b3f67ae0bd1bfb81",
-  "renderRevision": "fbe5b2c8ef414bfb",
+  "renderRevision": "0d8c5119315e5ab7",
   "renderBundleRevision": "562b5773f83cd11a",
   "renderStaticRevision": "4da2db12e15ef921",
-  "renderServiceRevision": "20b1af39f9deba5d",
+  "renderServiceRevision": "1b3ad470a701788d",
   "renderProtocolVersion": 1,
   "renderSupportedProtocols": [
     1

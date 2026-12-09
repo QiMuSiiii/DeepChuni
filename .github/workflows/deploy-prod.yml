@@ -183,14 +183,49 @@ jobs:
                   }
                   if (process.env.QQ_BOT_DIAG_TOKEN && process.env.RENDERER_CONFIGURED === 'true' && process.env.BOOTSTRAP_WORKER_FIRST !== 'true') {
                     const diagHeaders = { 'X-Diag-Token': process.env.QQ_BOT_DIAG_TOKEN };
+                    const assertHkTelemetry = (probe, label) => {
+                      if (!probe || !probe.ok || !probe.browserAlive || probe.pageHealthy !== true || probe.pageCrashed === true) {
+                        throw new Error('Live HK health check failed (' + label + '): ' + JSON.stringify(probe));
+                      }
+                      if (probe.shmMode !== 'dev-shm' || probe.devShmActive !== true) {
+                        const fatal = new Error('Strict HK /dev/shm gate failed (' + label + '): shmMode=' + probe.shmMode + ' devShmActive=' + probe.devShmActive + ' payload=' + JSON.stringify(probe));
+                        fatal.noRetry = true;
+                        throw fatal;
+                      }
+                      const reqFinite = ['tmpUsedMb', 'tmpTotalMb', 'shmUsedMb', 'shmTotalMb', 'cgroupMemMb', 'rssMb'];
+                      for (const k of reqFinite) {
+                        if (typeof probe[k] !== 'number' || !Number.isFinite(probe[k])) {
+                          const fatal = new Error('Missing required HK resource telemetry (' + label + '.' + k + '): ' + JSON.stringify(probe));
+                          fatal.noRetry = true;
+                          throw fatal;
+                        }
+                      }
+                      if (probe.tmpTotalMb <= 0 || probe.shmTotalMb < 128 || probe.cgroupMemMb <= 0 || probe.rssMb <= 0) {
+                        const fatal = new Error('Invalid HK resource telemetry bounds (' + label + '): ' + JSON.stringify(probe));
+                        fatal.noRetry = true;
+                        throw fatal;
+                      }
+                      const m = probe.metrics;
+                      const reqMetrics = ['crashes', 'pageCrashes', 'browserCrashes', 'recoveries', 'recoveredRenders', 'failed', 'timeouts', 'completed'];
+                      for (const k of reqMetrics) {
+                        if (!m || typeof m[k] !== 'number' || !Number.isFinite(m[k])) {
+                          const fatal = new Error('Missing required HK metric (' + label + '.metrics.' + k + '): ' + JSON.stringify(probe));
+                          fatal.noRetry = true;
+                          throw fatal;
+                        }
+                      }
+                    };
+
                     const probeBeforeRes = await fetch('https://deepchuni.xyz/api/qq-bot/diag?engine=hk', { headers: diagHeaders, cache: 'no-store' });
                     const probeBefore = await probeBeforeRes.json();
-                    if (!probeBeforeRes.ok || !probeBefore?.ok || !probeBefore?.browserAlive || probeBefore?.pageHealthy === false) {
-                      throw new Error('Live HK readiness probe failed: ' + JSON.stringify(probeBefore));
+                    if (!probeBeforeRes.ok) {
+                      throw new Error('Live HK readiness probe HTTP ' + probeBeforeRes.status + ': ' + JSON.stringify(probeBefore));
                     }
+                    assertHkTelemetry(probeBefore, 'before');
                     console.log('Live HK probe before renders:', JSON.stringify({
                       renderRevision: probeBefore.renderRevision,
                       shmMode: probeBefore.shmMode,
+                      devShmActive: probeBefore.devShmActive,
                       rssMb: probeBefore.rssMb,
                       cgroupMemMb: probeBefore.cgroupMemMb,
                       tmpUsedMb: probeBefore.tmpUsedMb,
@@ -202,40 +237,79 @@ jobs:
 
                     const liveCases = [
                       { name: 'help-xvx', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&group=1&theme=xvx&engine=hk&nocache=1', minBytes: 50000, minHeight: 800 },
+                      { name: 'constants-13plus-xvx', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=13%2B&region=jp&version=25000&difficulty=3&theme=xvx&engine=hk&nocache=1', minBytes: 200000, minHeight: 4000 },
                       { name: 'constants-14plus-sun', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3&theme=sun&engine=hk&nocache=1', minBytes: 100000, minHeight: 2000 },
                       { name: 'version-songs-xvx-star', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=version-songs&songVersion=24500&songVersionName=X-VERSE-X&region=jp&version=25000&theme=star&engine=hk&nocache=1', minBytes: 100000, minHeight: 1500 },
-                      { name: 'help-mystery', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&group=1&theme=mystery&engine=hk&nocache=1', minBytes: 50000, minHeight: 800 }
+                      { name: 'constants-14-mate', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=14&region=jp&version=25000&difficulty=3&theme=mate&engine=hk&nocache=1', minBytes: 150000, minHeight: 2500 },
+                      { name: 'help-mystery', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=help&group=1&theme=mystery&engine=hk&nocache=1', minBytes: 50000, minHeight: 800 },
+                      { name: 'constants-15-luminous', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=constants&level=15&region=jp&version=25000&difficulty=3&theme=luminous&engine=hk&nocache=1', minBytes: 100000, minHeight: 1200 },
+                      { name: 'version-songs-mate-mystery', url: 'https://deepchuni.xyz/api/qq-bot/diag?render=1&kind=version-songs&songVersion=25000&songVersionName=MATE&region=jp&version=25000&theme=mystery&engine=hk&nocache=1', minBytes: 100000, minHeight: 1200 }
                     ];
                     for (const tc of liveCases) {
                       const diagRes = await fetch(tc.url, { headers: diagHeaders, cache: 'no-store' });
                       const diag = await diagRes.json();
-                      if (!diagRes.ok || !diag?.ok || diag.cacheHit || !(diag.bytes >= tc.minBytes) || !(diag.height >= tc.minHeight)) {
-                        throw new Error('Live HK uncached render smoke failed (' + tc.name + '): ' + JSON.stringify(diag));
+                      if (!diagRes.ok || !diag?.ok || diag.cacheHit || diag.recovered !== false || !(diag.bytes >= tc.minBytes) || !(diag.height >= tc.minHeight)) {
+                        const fatal = new Error('Live HK uncached render smoke failed (' + tc.name + '): ' + JSON.stringify(diag));
+                        fatal.noRetry = true;
+                        throw fatal;
                       }
                       console.log('Live HK render PASS [' + tc.name + ']:', JSON.stringify(diag));
                     }
 
                     const probeAfterRes = await fetch('https://deepchuni.xyz/api/qq-bot/diag?engine=hk', { headers: diagHeaders, cache: 'no-store' });
                     const probeAfter = await probeAfterRes.json();
-                    if (!probeAfterRes.ok || !probeAfter?.ok || !probeAfter?.browserAlive || probeAfter?.pageHealthy === false) {
-                      throw new Error('Live HK post-burst health failed: ' + JSON.stringify(probeAfter));
+                    if (!probeAfterRes.ok) {
+                      throw new Error('Live HK post-burst probe HTTP ' + probeAfterRes.status + ': ' + JSON.stringify(probeAfter));
                     }
+                    assertHkTelemetry(probeAfter, 'after');
+                    const delta = {
+                      completed: probeAfter.metrics.completed - probeBefore.metrics.completed,
+                      crashes: probeAfter.metrics.crashes - probeBefore.metrics.crashes,
+                      pageCrashes: probeAfter.metrics.pageCrashes - probeBefore.metrics.pageCrashes,
+                      browserCrashes: probeAfter.metrics.browserCrashes - probeBefore.metrics.browserCrashes,
+                      recoveries: probeAfter.metrics.recoveries - probeBefore.metrics.recoveries,
+                      recoveredRenders: probeAfter.metrics.recoveredRenders - probeBefore.metrics.recoveredRenders,
+                      failed: probeAfter.metrics.failed - probeBefore.metrics.failed,
+                      timeouts: probeAfter.metrics.timeouts - probeBefore.metrics.timeouts
+                    };
                     console.log('Live HK probe after burst:', JSON.stringify({
                       renderRevision: probeAfter.renderRevision,
                       shmMode: probeAfter.shmMode,
+                      devShmActive: probeAfter.devShmActive,
                       rssMb: probeAfter.rssMb,
                       cgroupMemMb: probeAfter.cgroupMemMb,
                       tmpUsedMb: probeAfter.tmpUsedMb,
                       tmpTotalMb: probeAfter.tmpTotalMb,
                       shmUsedMb: probeAfter.shmUsedMb,
                       shmTotalMb: probeAfter.shmTotalMb,
-                      metrics: probeAfter.metrics
+                      metrics: probeAfter.metrics,
+                      delta
                     }));
+                    if (probeAfter.tmpUsedMb >= 64) {
+                      const fatal = new Error('Unexpected /tmp growth after burst (' + probeAfter.tmpUsedMb + '/' + probeAfter.tmpTotalMb + ' MiB)');
+                      fatal.noRetry = true;
+                      throw fatal;
+                    }
+                    if (
+                      delta.completed < liveCases.length ||
+                      delta.crashes !== 0 ||
+                      delta.pageCrashes !== 0 ||
+                      delta.browserCrashes !== 0 ||
+                      delta.recoveries !== 0 ||
+                      delta.recoveredRenders !== 0 ||
+                      delta.failed !== 0 ||
+                      delta.timeouts !== 0
+                    ) {
+                      const fatal = new Error('Live HK stability counter gate failed (auto-recovery/crash/failure detected during burst): ' + JSON.stringify(delta));
+                      fatal.noRetry = true;
+                      throw fatal;
+                    }
                   }
                   console.log('Smoke check passed on attempt ' + attempt + '.');
                   return;
                 } catch (err) {
                   lastErr = err;
+                  if (err?.noRetry) throw err;
                   console.warn('Smoke check attempt ' + attempt + ' pending:', err.message);
                 }
               }
