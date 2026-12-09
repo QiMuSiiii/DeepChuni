@@ -1,3 +1,7 @@
+# 开发进度 v256
+
+2026-12-09。基于 `v255`（`2b7da8a`）生产 `traceId` 实测数据完成第二轮定向收尾优化（无 D1 迁移，继续暂缓合并 PR #4）：(1) `src/qqbot132.js` 修复 `direct` 直连及 `direct`/`lxns`/`fish` 合并国服源在个人图片缓存命中时仍触发 `detectedJp189` 回退读取完整 `s.payload` 的问题，并对非国服未标注 `json`/`csv` 源记忆化 `detectedJp189`；(2) 评估全量 `4,318` 张高清谱面约 `2.24 GiB` 与香港 `16 GiB` 空闲磁盘后，将 `AssetSyncer` 磁盘 LRU 上限升至 `1,536 MiB`、不可变素材 TTL 延至 `30` 天（兼顾命中率与零预同步带宽占用）；(3) 配套 `nonebot_plugin_deepchuni` `0.5.0` 已推送私有仓库 `b07f12f`（`v0.5.0`，`keepalive_expiry=60s`）并部署至香港生产。详见 [v256 更新日志](docs/archive/update-logs/UPDATE_LOG_v256.md)。
+
 # 开发进度 v255
 
 2026-12-09。基于 `v254`（`9ffdb3d`）在香港 2C4G 生产机建立覆盖全部 13 类图片指令的真实基线后，完成跨仓库（DeepChuni `v255` + `nonebot_plugin_deepchuni` `0.5.0`）全链路单图延迟系统性优化与统一 `traceId` 观测：(1) 落地 `X-DeepChuni-Trace-Id` 全链路单调时钟分段计时；(2) 新增纯内存 `MemoryArtifactStore` + `artifact-ref` + 仅限直连回环 `/v1/artifacts/:id` + `ctx.waitUntil` 错峰 R2 异步回填，配合 NoneBot `0.5.0` 回环直取与纯内存不可变 URL LRU 缓存，消除香港 ↔ Cloudflare/R2 成品图双程发夹传输与重复 Pillow 解码；(3) 个人指令 `metaOnly` + `qq232LoadSourceMeta` 根治缓存命中读取数 MB `sources.payload`，渲染请求体经 `qq255CompactScores` + `gzip` 压缩，跳过 `song-chart` 无用查询；(4) 修复 `AssetSyncer` $O(N^2)$ 淘汰风暴，新增 `LocalAssetServer` 64 MiB RAM LRU / 并发合并 / `immutable` 缓存头 / `chartle` 共享谱面缓存 / 启动预热，修复 `ChromiumRenderPool` 回收后未预热冷启问题并跳过冗余 `__dcRenderSyncAssets`，并行化 `song-chart`/`song` 素材加载并记忆化 `chartle-crops151`；(5) 香港容器经 1.0/1.5/2.0 核实测升级为 `--cpus 2.0 --cpu-shares 256`。暂缓合并 PR #4，无 D1 迁移，详见 [v255 更新日志](docs/archive/update-logs/UPDATE_LOG_v255.md)。

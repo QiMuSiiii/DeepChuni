@@ -496,7 +496,7 @@ export class LocalAssetServer {
     if (isAllowedProxyPath(p) && this.originBaseUrl) {
       let cacheKey = `origin:${p}`;
       let fetchPath = `${p}${u.search}`;
-      let ttlMs = 7 * 86400_000;
+      let ttlMs = isImmutableProxyPath(p) ? 30 * 86400_000 : 7 * 86400_000;
       if (p === '/api/games/chartle/layer') {
         const decoded = decodeChartleSheetCacheKey(u.searchParams);
         if (decoded) {

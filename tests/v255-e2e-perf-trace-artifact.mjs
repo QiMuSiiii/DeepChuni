@@ -393,7 +393,90 @@ try {
   const fullPayloadSelects = hitQueries.filter(s => s.includes('s.payload,s.preferences') || s.includes('SELECT payload FROM sources'));
   assert.equal(fullPayloadSelects.length, 0, 'b50 cache HIT must NEVER select full s.payload from D1: ' + JSON.stringify(hitQueries));
 
-  console.log('PASS v255-e2e-perf-trace-artifact (gzip + artifact-ref + loopback security + async R2 backfill + metaOnly D1 + traceId)');
+  // 2d. Direct CN arcade source AND merged direct+lxns CN arcade source must ALSO execute ZERO s.payload D1 reads on cache HIT!
+  const mergedDb = makeMockDb({
+    link: { user_id: 'u-dir', qq_id: 'napcat:10002', union_openid: 'napcat:10002' },
+    user: {
+      id: 'u-dir',
+      active_source_id: 'src-dir',
+      preferences_json: JSON.stringify({
+        artTheme: 'xvx',
+        qqBotSource: { mode: 'best', sourceId: 'src-dir', sourceIds: ['src-dir', 'src-lx'] }
+      })
+    },
+    sources: [
+      {
+        id: 'src-dir',
+        user_id: 'u-dir',
+        provider: 'direct',
+        mode: 'direct',
+        friend_code: '888001',
+        source_tag: 'cn_arcade',
+        summary_meta: JSON.stringify({ scoreCount: 1, player: { name: 'DirectUser' } }),
+        payload: JSON.stringify({ player: { name: 'DirectUser' }, scores: [{ id: 618, level_index: 3, score: 1009500, full_combo: 'alljustice' }] }),
+        preferences: '{}',
+        synced_at: 1765000001000
+      },
+      {
+        id: 'src-lx',
+        user_id: 'u-dir',
+        provider: 'lxns',
+        mode: 'oauth',
+        friend_code: '888001',
+        source_tag: 'cn_arcade',
+        summary_meta: JSON.stringify({ scoreCount: 1, player: { name: 'DirectUser' } }),
+        payload: JSON.stringify({ player: { name: 'DirectUser' }, scores: [{ id: 618, level_index: 3, score: 1008000, full_combo: 'fullcombo' }] }),
+        preferences: '{}',
+        synced_at: 1765000000500
+      }
+    ],
+    sourceRow: {
+      id: 'src-dir',
+      user_id: 'u-dir',
+      provider: 'direct',
+      source_tag: 'cn_arcade',
+      synced_at: 1765000001000,
+      preferences: '{}',
+      preferences_json: JSON.stringify({ artTheme: 'xvx' }),
+      payload: JSON.stringify({ player: { name: 'DirectUser' }, scores: [{ id: 618, level_index: 3, score: 1009500, full_combo: 'alljustice' }] })
+    }
+  });
+  const mergedEnv = { ...env, DB: mergedDb };
+  const mergedMissTasks = [];
+  const resMergedMiss = await worker.fetch(new Request('https://deepchuni.xyz/api/partner/v1/event', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer test-bot-tok',
+      'Content-Type': 'application/json',
+      'X-DeepChuni-Trace-Id': 'dc_merged_miss',
+      'X-DeepChuni-Perf': '1',
+      'X-DeepChuni-Local-Artifact': '1'
+    },
+    body: JSON.stringify({ botId: 'napcat', messageType: 'private', userId: '10002', messageId: 'm-merged-1', message: 'b50' })
+  }), mergedEnv, { waitUntil(p) { mergedMissTasks.push(Promise.resolve(p)); } });
+  assert.equal(resMergedMiss.status, 200);
+  await Promise.all(mergedMissTasks);
+
+  const mqStart = mergedDb.queries.length;
+  const resMergedHit = await worker.fetch(new Request('https://deepchuni.xyz/api/partner/v1/event', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer test-bot-tok',
+      'Content-Type': 'application/json',
+      'X-DeepChuni-Trace-Id': 'dc_merged_hit',
+      'X-DeepChuni-Perf': '1',
+      'X-DeepChuni-Local-Artifact': '1'
+    },
+    body: JSON.stringify({ botId: 'napcat', messageType: 'private', userId: '10002', messageId: 'm-merged-2', message: 'b50' })
+  }), mergedEnv, { waitUntil() {} });
+  assert.equal(resMergedHit.status, 200);
+  const jMergedHit = await resMergedHit.json();
+  assert.equal(jMergedHit.perf.cacheStatus, 'hit');
+  const mergedHitQueries = mergedDb.queries.slice(mqStart).map(q => q.sql);
+  const mergedFullSelects = mergedHitQueries.filter(s => s.includes('s.payload,s.preferences') || s.includes('SELECT payload FROM sources'));
+  assert.equal(mergedFullSelects.length, 0, 'direct+lxns merged b50 cache HIT must NEVER select full s.payload from D1: ' + JSON.stringify(mergedHitQueries));
+
+  console.log('PASS v255-e2e-perf-trace-artifact (gzip + artifact-ref + loopback security + async R2 backfill + metaOnly D1 incl. direct/merged + traceId)');
 } finally {
   await svc.close();
   fs.rmSync(tmpDir, { recursive: true, force: true });

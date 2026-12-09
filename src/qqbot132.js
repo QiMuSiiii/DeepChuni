@@ -1863,6 +1863,12 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
   }
   return null;
  };
+ const isCnArcadeSrc=src=>{
+  if(!['lxns','fish','direct'].includes(src?.provider))return false;
+  if((src.sourceTag||src.source_tag||'cn_arcade')!=='cn_arcade')return false;
+  const cat=metaCatalogOf(src);
+  return !['jp','jp_all','intl','intl_all'].includes(cat);
+ };
  if(metaOnly){
   if(eff.mode!=='single'&&sources.length>=2){
    const targetSet=eff.sourceIds.length>=2?new Set(eff.sourceIds):null;
@@ -1871,6 +1877,7 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
     const mergeSourceIds=[primary.id,...secondaries.map(s=>s.id)];
     const allMergedCats=[primary,...secondaries].map(metaCatalogOf).filter(Boolean);
     const mergedJsonCatalog=allMergedCats.includes('jp_all')?'jp_all':allMergedCats.includes('jp')?'jp':allMergedCats.includes('intl_all')?'intl_all':allMergedCats.includes('intl')?'intl':(metaCatalogOf(primary)||null);
+    const allCnArcade=[primary,...secondaries].every(isCnArcadeSrc);
     return {
      ...primary,
      data:{...(primary.data||{}),...(mergedJsonCatalog?{jsonCatalog:mergedJsonCatalog}:{})},
@@ -1878,6 +1885,8 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
      mergeStrategy:eff.mode,
      mergeSourceIds,
      sourceNote:'合并'+mergeSourceIds.length+'源('+(eff.mode==='primary_fill'?'补全':'最优')+')',
+     _allCnArcade:allCnArcade,
+     _mergeSig:mergeSig,
      _reqMemo:reqMemo
     };
    }
@@ -1891,6 +1900,8 @@ async function qq132Player(env,event,sourceOverride='',opts={}){
    mergeStrategy:'',
    mergeSourceIds:null,
    sourceNote:showSingleTag?primary.providerLabel:'',
+   _allCnArcade:isCnArcadeSrc(primary),
+   _mergeSig:mergeSig,
    _reqMemo:reqMemo
   };
  }
@@ -3414,28 +3425,45 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const personalImageOnly=personal&&name!=='score';
  let player=personal?await qq132Player(env,event,options.sourceSpec,{metaOnly:personalImageOnly}):null;
  let sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
- // v209: Strictly prevent CN arcade players (lxns/fish) from ever drifting to JP because of CN-deleted songs still active in JP!
- // Only auto-detect JP catalog for non-CN-arcade (JSON/CSV) or merged sources with >=3 genuine active JP-only charts.
+ // v209 + v256: Strictly prevent CN arcade players (lxns/fish/direct, including merged CN arcade sources)
+ // from drifting to JP OR re-reading megabyte s.payload on personal image cache hits!
+ // For untagged JSON/CSV or mixed merged sources, memoize detectedJp189 per (sourceId, synced_at, mergeSig).
  let detectedJp189=false;
- const isPureCnArcade209=Boolean(player&&['lxns','fish'].includes(player.provider)&&!player.mergeStrategy);
- if(personalImageOnly&&player&&!options.region&&!isPureCnArcade209&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&!Array.isArray(player.data?.scores)){
-  // Rare fallback: non-CN-arcade or merged source without explicit jsonCatalog needs scores for JP auto-detection
-  player=await qq132Player(env,event,options.sourceSpec,{metaOnly:false});
-  sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
- }
- if(!options.region&&!isPureCnArcade209&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&player&&Array.isArray(player.data?.scores)&&player.data.scores.length){
-  if(!globalThis.__qqCnSongIds189){
-   globalThis.__qqCnSongIds189=new Set((CATALOG?.songs||[]).map(s=>Number(s.id)));
+ const isPureCnArcade209=Boolean(
+  player&&(
+   player._allCnArcade===true||
+   (['lxns','fish','direct'].includes(player.provider)&&(player.sourceTag||player.source_tag||'cn_arcade')==='cn_arcade'&&!player.mergeStrategy)
+  )
+ );
+ const jpDetectCache256=(globalThis.__qq256DetectedJpCache=globalThis.__qq256DetectedJpCache||new Map());
+ const jpDetectKey256=player?`${player.id}:${player.synced_at||0}:${player._mergeSig||''}`:'';
+ const needsJpDetect256=Boolean(!options.region&&!isPureCnArcade209&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&player);
+ if(needsJpDetect256&&jpDetectKey256&&jpDetectCache256.has(jpDetectKey256)){
+  detectedJp189=Boolean(jpDetectCache256.get(jpDetectKey256));
+ }else{
+  if(personalImageOnly&&needsJpDetect256&&!Array.isArray(player.data?.scores)){
+   // Rare fallback: untagged JSON/CSV or mixed merged source needs scores once per sync for JP auto-detection
+   player=await qq132Player(env,event,options.sourceSpec,{metaOnly:false});
+   sourceRegion=player?.data?.jsonCatalog||player?.data?.meta?.jsonCatalog;
   }
-  if(!globalThis.__qqDelSongIds206){
-   globalThis.__qqDelSongIds206=new Set((DELETED_SONGS_JP?.songs||[]).map(s=>Number(s.id)));
+  if(needsJpDetect256&&!['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)&&Array.isArray(player.data?.scores)&&player.data.scores.length){
+   if(!globalThis.__qqCnSongIds189){
+    globalThis.__qqCnSongIds189=new Set((CATALOG?.songs||[]).map(s=>Number(s.id)));
+   }
+   if(!globalThis.__qqDelSongIds206){
+    globalThis.__qqDelSongIds206=new Set((DELETED_SONGS_JP?.songs||[]).map(s=>Number(s.id)));
+   }
+   if(!globalThis.__qqCnDelSongIds209){
+    globalThis.__qqCnDelSongIds209=new Set((typeof REGION_AVAILABILITY164==='object'&&Array.isArray(REGION_AVAILABILITY164?.cnDeletedIds)?REGION_AVAILABILITY164.cnDeletedIds:[]).map(Number));
+   }
+   const cnSet=globalThis.__qqCnSongIds189,delSet206=globalThis.__qqDelSongIds206,cnDelSet209=globalThis.__qqCnDelSongIds209;
+   const jpHits=player.data.scores.filter(r=>r&&r.level_index>=0&&r.level_index<5&&r.id>0&&r.id<8000&&!cnSet.has(Number(r.id))&&!delSet206.has(Number(r.id))&&!cnDelSet209.has(Number(r.id))&&typeof fittedConstantEntry188==='function'&&fittedConstantEntry188(r.id,r.level_index)?.extOnly).length;
+   if(jpHits>=3)detectedJp189=true;
+   if(jpDetectKey256){
+    if(jpDetectCache256.size>=1024){const oldest=jpDetectCache256.keys().next().value;if(oldest!==undefined)jpDetectCache256.delete(oldest);}
+    jpDetectCache256.set(jpDetectKey256,detectedJp189);
+   }
   }
-  if(!globalThis.__qqCnDelSongIds209){
-   globalThis.__qqCnDelSongIds209=new Set((typeof REGION_AVAILABILITY164==='object'&&Array.isArray(REGION_AVAILABILITY164?.cnDeletedIds)?REGION_AVAILABILITY164.cnDeletedIds:[]).map(Number));
-  }
-  const cnSet=globalThis.__qqCnSongIds189,delSet206=globalThis.__qqDelSongIds206,cnDelSet209=globalThis.__qqCnDelSongIds209;
-  const jpHits=player.data.scores.filter(r=>r&&r.level_index>=0&&r.level_index<5&&r.id>0&&r.id<8000&&!cnSet.has(Number(r.id))&&!delSet206.has(Number(r.id))&&!cnDelSet209.has(Number(r.id))&&typeof fittedConstantEntry188==='function'&&fittedConstantEntry188(r.id,r.level_index)?.extOnly).length;
-  if(jpHits>=3)detectedJp189=true;
  }
  const explicitCnVer209=!options.region&&(options.version===24527||options.version===23026);
  const explicitMate189=isFittedCmd&&!options.region&&options.version===25000;
