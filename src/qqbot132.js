@@ -17,13 +17,7 @@ const QQ132_VERSIONS={
  'CHUNITHM PLUS':10500,'ORIGIN PLUS':10500,'ORI+':10500,'CHUNI+':10500,'无印+':10500,'無印+':10500,
  ORIGIN:10000,ORI:10000,'无印':10000,'無印':10000
 };
-const QQ132_VERSION_DISPLAY151={
- 24527:'中二节奏2027',23026:'中二节奏2026',25000:'MATE',24500:'X-VERSE-X',24000:'X-VERSE',23000:'VERSE',
- 22500:'LUMINOUS PLUS',22000:'LUMINOUS',21500:'SUN PLUS',21000:'SUN',20500:'NEW PLUS',20000:'NEW',
- 15500:'PARADISE LOST',15000:'PARADISE',14500:'CRYSTAL PLUS',14000:'CRYSTAL',
- 13500:'AMAZON PLUS',13000:'AMAZON',12500:'STAR PLUS',12000:'STAR',
- 11500:'AIR PLUS',11000:'AIR',10500:'CHUNITHM PLUS',10000:'ORIGIN'
-};
+const QQ132_VERSION_DISPLAY151=Object.fromEntries(CONSTANT_VERSIONS.map(v=>[v.version,v.label]));
 const QQ132_COMMANDS={
  帮助:'help',菜单:'help',指令:'help',help:'help','?':'help','？':'help',状态:'status',
  群设置:'group_config',大肥鹅群设置:'group_config',
@@ -90,30 +84,7 @@ const QQ153_RATE_METRICS={
  sp:{label:'S+',cmd:'sp'},
  s:{label:'S',cmd:'s'}
 };
-const QQ153_SONG_VERSIONS=[
- {version:10000,label:'ORIGIN',aliases:['origin','无印','無印','初代','chunithm','chuni']},
- {version:10500,label:'CHUNITHM PLUS',aliases:['plus','origin plus','origin+','originplus','chunithm plus','chunithm+','chunithmplus','无印+','無印+','无印plus','無印plus']},
- {version:11000,label:'AIR',aliases:['air']},
- {version:11500,label:'AIR PLUS',aliases:['air plus','air+','airplus']},
- {version:12000,label:'STAR',aliases:['star']},
- {version:12500,label:'STAR PLUS',aliases:['star plus','star+','starplus']},
- {version:13000,label:'AMAZON',aliases:['amazon','ama','amz']},
- {version:13500,label:'AMAZON PLUS',aliases:['amazon plus','amazon+','amazonplus','ama+','amz+','amap']},
- {version:14000,label:'CRYSTAL',aliases:['crystal','cry','crys','水晶']},
- {version:14500,label:'CRYSTAL PLUS',aliases:['crystal plus','crystal+','crystalplus','cry+','crys+','cryp','水晶+']},
- {version:15000,label:'PARADISE',aliases:['paradise','para','乐园']},
- {version:15500,label:'PARADISE LOST',aliases:['paradise lost','paradise+','paradiselost','pl','失乐园']},
- {version:20000,label:'NEW',aliases:['new']},
- {version:20500,label:'NEW PLUS',aliases:['new plus','new+','newplus']},
- {version:21000,label:'SUN',aliases:['sun']},
- {version:21500,label:'SUN PLUS',aliases:['sun plus','sun+','sunplus']},
- {version:22000,label:'LUMINOUS',aliases:['luminous','lmn']},
- {version:22500,label:'LUMINOUS PLUS',aliases:['luminous plus','luminous+','luminousplus','lmn+','lmnp']},
- {version:23000,label:'VERSE',aliases:['verse','vrs']},
- {version:24000,label:'X-VERSE',aliases:['x-verse','xverse','xv']},
- {version:24500,label:'X-VERSE-X',aliases:['x-verse-x','xversex','xvx']},
- {version:25000,label:'MATE',aliases:['mate']}
-];
+const QQ153_SONG_VERSIONS=CONSTANT_VERSIONS.filter(v=>!v.baseVersion).map(v=>({version:v.version,label:v.label,aliases:v.aliases}));
 const QQ153_SONG_VER_MAP=(()=>{
  const m=new Map();
  const keyOf=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\-_]+/g,'');
@@ -901,7 +872,7 @@ async function qq132Binding(env,event,{name,input}){
 }
 async function qqSyncMetrics(env,result,source){
  const region=String(result?.jsonCatalog||result?.meta?.jsonCatalog||(source.sourceTag==='jp'?'jp':'cn')).toLowerCase();
- const version=region.startsWith('jp')?25000:24527;
+ const version=defaultConstantVersion(region);
  const catalog=await queryCatalogFor(region,version,env);
  const charts=qq132Charts(catalog.songs||[],region.endsWith('_all'));
  const scope=ratingScope(region,version);
@@ -1559,7 +1530,7 @@ function qq132Options(input,parseOpts={}){
  return {region,version,versionName,theme,sourceSpec,mixed,fittedMode,difficulty,difficulties,full,ascending,playedOnly,source,sourceExplicit,rateScope,rateScopeExplicit,sameBand,ratingBandSpec,page:Math.max(1,Math.min(200,page)),positional};
 }
 function qq132Charts(songs,allowDeleted=false){
- return songs.flatMap(song=>song.difficulties.filter(d=>d.difficulty>=0&&d.difficulty<5&&!d.disabled&&(allowDeleted||!d.deleted)&&eligibleCatalogRelease(d.release_date)).map(d=>({
+ return songs.flatMap(song=>song.difficulties.filter(d=>d.difficulty>=0&&d.difficulty<5&&!d.disabled&&(allowDeleted||!d.deleted)&&releaseVisible(d.release_date,'cn')).map(d=>({
   id:song.id,title:song.title,genre:song.genre,songVersion:song.version,chartVersion:d.version||song.version,
   level_index:d.difficulty,level:String(d.level??''),constant:d.level_value,unlocked:d.unlocked,is_locked:d.is_locked,
   defaultLocked:Boolean(song.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||song.defaultLockScope||null,defaultLockReason:d.defaultLockReason||song.defaultLockReason||''
@@ -1577,7 +1548,7 @@ function qq132Page(title,list,page,format,example=''){
   current<pages&&example?('下一页：'+example+' '+(current+1)+'页'):''].filter(Boolean).join('\n');
 }
 const QQ157_COMBO_RANK={fullcombo:1,alljustice:2,alljusticecritical:3};
-const QQ157_CHAIN_RANK={fullchain2:1,fullchain:2};
+const QQ157_CHAIN_RANK=Object.fromEntries(FULL_CHAIN_ORDER.map(v=>[v,chainRank(v)]));
 function qq157ProviderLabel(provider){
  return provider==='lxns'?'落雪':provider==='fish'?'水鱼':provider==='json'?'JSON':provider==='csv'?'CSV':'数据源';
 }
@@ -1964,7 +1935,7 @@ function qq132PlayerRows(charts,player,version=24500){
   const lamp=score===1010000?'alljusticecritical':record?.full_combo;
   return {...chart,score,lamp,played:Boolean(record),opLocked:chartOPLocked(chart,record,player.pref,playedCtx),
    rating:record&&Number.isInteger(score)?rating(chart.constant,score,version):null,
-   op:record?power(chart.constant,score,lamp):0,maxOp:Number.isFinite(chart.constant)?(chart.constant+3)*5:null};
+   op:record?power(chart.constant,score,lamp):0,maxOp:chartMaxOp(chart.constant)};
  });
 }
 function qq199OpFmt(n,p=2){
@@ -2463,7 +2434,7 @@ function qq169ParseGamePool(input){
   region=region.endsWith('_all')?'jp_all':'jp';
  }
  const regBase=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region).base:(region==='cn'?'cn':'jp');
- const version=regBase==='cn'?24527:regBase==='intl'?24500:25000;
+ const version=defaultConstantVersion(regBase);
  const hasCustomFilter=Boolean(exactLevels.length||minConst!=null||maxConst!=null||genreDefs.length||songVerDef||diffFilter||explicitAll);
  const effMinConst=hasCustomFilter?minConst:13.0;
  const parts=[regBase==='cn'?'国服':regBase==='intl'?'国际服':'日服'];
@@ -2525,7 +2496,7 @@ function qq169BuildHlEntries(catalog,allowDeleted,track,difficulty,cfg=null){
  const gIds=Array.isArray(cfg?.genreIds)&&cfg.genreIds.length?cfg.genreIds:(cfg?.genreId?[cfg.genreId]:null);
  const out=[];
  for(const s of (catalog.songs||[])){
-  if(s.disabled||(!allowDeleted&&s.deleted)||!eligibleCatalogRelease(s.release_date))continue;
+  if(s.disabled||(!allowDeleted&&s.deleted)||!releaseVisible(s.release_date,'cn'))continue;
   if(cfg?.songVersion!=null&&Number(s.version)!==Number(cfg.songVersion))continue;
   if(gIds&&!gIds.some(gid=>qq172MatchGenre(s.genre,gid)))continue;
   if(songLevel&&cfg?.diffFilter==='ult'&&!(s.difficulties||[]).some(x=>Number(x.difficulty)===4))continue;
@@ -2633,7 +2604,7 @@ async function qq169HandleGameCommand(env,event,{name,input}){
   const cfg=qq169ParseGamePool(input);
   const catalog=await queryCatalogFor(cfg.region,cfg.version,env);
   const allowDeleted=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(cfg.region).includeDeleted:cfg.region==='jp_all';
-  const eligible=(catalog.songs||[]).filter(s=>!s.disabled&&(allowDeleted||!s.deleted)&&eligibleCatalogRelease(s.release_date)).map(s=>qq169SongMeta(s,catalog)).filter(m=>m.masConst!=null);
+  const eligible=(catalog.songs||[]).filter(s=>!s.disabled&&(allowDeleted||!s.deleted)&&releaseVisible(s.release_date,'cn')).map(s=>qq169SongMeta(s,catalog)).filter(m=>m.masConst!=null);
   let pool=qq172FilterGameMeta(eligible,cfg);
   if(!cfg.hasCustomFilter&&pool.length<6)pool=eligible;
   if(!pool.length)return `当前限定范围「${cfg.poolLabel}」下没有符合条件的曲目，请放宽等级/定数/版本/乐曲种类条件后重试。`;
@@ -3068,10 +3039,10 @@ async function qq199LoadPlayerByUserId(env,userId){
     secondaries.map(s=>({sourceId:s.id,scores:applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides)})),
     savedMode
    );
-   return {...primary,userId,data:{...primary.data,scores:mergedScores},overridesApplied:true};
+   return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:mergedScores},overridesApplied:true};
   }
  }
- return {...primary,userId,data:{...primary.data,scores:primaryScores},overridesApplied:true};
+ return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:primaryScores},overridesApplied:true};
 }
 async function qq199TouchGroupMember(env,event){
  if(!event?.group||!event?.recipient||!event?.sender||!env?.DB)return;
@@ -3138,23 +3109,30 @@ async function qq199HandleGroupOpt(env,event,mode){
 async function qq199HandleGroupRank(env,event,input,byOp=false){
  if(!event.group)return '「群榜 / 群op榜」仅适用于 QQ 群聊。';
  const opts=qq132Options(input);
- const region=opts.region||'cn',version=opts.version||(region==='jp'?25000:24527);
+ const region=opts.region||'cn',version=opts.version||defaultConstantVersion(region);
  const catalog=await queryCatalogFor(region,version,env);
  const charts=qq132Charts(catalog.songs||[]);
  const scope=ratingScope(region,version);
  const members=(await env.DB.prepare('SELECT qq_id,user_id,display_name FROM qq_group_members199 WHERE group_id=? AND opted_out=0 AND user_id IS NOT NULL ORDER BY last_seen_at DESC LIMIT 40').bind(event.recipient).all()).results||[];
  if(!members.length)return '本群暂无已登记的绑定成员。\n已绑定大肥鹅的群友在群内发送任意查分指令（如「b50」）即可自动录入本群榜单；发「退群榜」可随时隐藏。';
  const seenUsers=new Set(),entries=[];
+ let hidden=0,partial=0;
  for(const m of members){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
   const player=await qq199LoadPlayerByUserId(env,m.user_id).catch(()=>null);
   if(!player)continue;
+  // Same privacy and data-quality rules as the site leaderboard: hidden players stay
+  // out, anonymous players show no name, incomplete imports cannot rank.
+  if(player.lbPref?.mode==='off'){hidden++;continue;}
+  if(player.data?.partial){partial++;continue;}
   const pRows=qq132PlayerRows(charts,player,scope.version);
   const metrics=qq199ComputePlayerMetrics(pRows,scope);
+  const selfReported=!LEADERBOARD_VERIFIED_PROVIDERS.has(player.provider);
   entries.push({
    userId:m.user_id,
-   name:String(player.data?.player?.name||m.display_name||'玩家').slice(0,20),
+   name:(player.lbPref?.mode==='anonymous'?'匿名玩家':String(player.data?.player?.name||m.display_name||'玩家').slice(0,20))+(selfReported?'*':''),
+   selfReported,
    rating:metrics.rating,
    op:metrics.op,
    opPct:metrics.opPct
@@ -3167,13 +3145,15 @@ async function qq199HandleGroupRank(env,event,input,byOp=false){
  return [
   `🏆 本群${byOp?'玩家 OP 榜':'内战 Rating 榜'}（${region==='jp'?'日服 MATE':'国服 '+(scope.newLabel||'2027')} · ${entries.length} 人）`,
   ...lines,
+  ...(entries.some(e=>e.selfReported)?['* 成绩来自 CSV/JSON 等自行导入，未经落雪/水鱼/直连校验']:[]),
+  ...(hidden||partial?[`已跳过：${[hidden?`${hidden} 人关闭了排行榜展示`:'',partial?`${partial} 人成绩不完整`:''].filter(Boolean).join('，')}`]:[]),
   '提示：发「踩头 @群友」1v1 对比 ·「群单曲 曲名」比单曲 ·「退群榜」可隐藏'
  ].join('\n');
 }
 async function qq199HandleGroupSong(env,event,input){
  if(!event.group)return '「群单曲」仅适用于 QQ 群聊。';
  const opts=qq132Options(input);
- const region=opts.region||'cn',version=opts.version||(region==='jp'?25000:24527);
+ const region=opts.region||'cn',version=opts.version||defaultConstantVersion(region);
  const catalog=await queryCatalogFor(region,version,env);
  const index=await songAliases132(env);
  const rawPos=(opts.positional||[]).join(' ').trim();
@@ -3194,11 +3174,11 @@ async function qq199HandleGroupSong(env,event,input){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
   const player=await qq199LoadPlayerByUserId(env,m.user_id).catch(()=>null);
-  if(!player)continue;
+  if(!player||player.lbPref?.mode==='off')continue;
   const hit=(player.data?.scores||[]).find(s=>chartKey(s)===targetKey&&Number.isInteger(s.score));
   if(!hit)continue;
   const lamp=hit.score===1010000?'AJC':hit.full_combo==='alljustice'?'AJ':hit.full_combo==='fullcombo'?'FC':'';
-  entries.push({name:String(player.data?.player?.name||m.display_name||'玩家').slice(0,20),score:hit.score,lamp});
+  entries.push({name:player.lbPref?.mode==='anonymous'?'匿名玩家':String(player.data?.player?.name||m.display_name||'玩家').slice(0,20),score:hit.score,lamp});
  }
  if(!entries.length)return `本群已登记成员中暂无《${song.title}》[${QQ132_DIFFS[dIdx]}] 游玩记录。`;
  entries.sort((a,b)=>b.score-a.score);
@@ -3217,7 +3197,7 @@ async function qq199HandleGroupH2H(env,event,input){
  const filterLevel=lvMatch?lvMatch[1]:'';
  const targetQuery=rawClean.replace(/(?:^|\s)(?:1[0-5]|[1-9])(?:\+)?(?:\s|$)/g,' ').replace(/\b(?:cn|jp|国服|日服)\b/gi,'').trim();
  const region=/日服|\bjp\b/i.test(rawClean)?'jp':'cn';
- const version=region==='jp'?25000:24527;
+ const version=defaultConstantVersion(region);
 
  let rivalUserId=null,rivalName='';
  // 1. Resolve from @mention metadata
@@ -3361,7 +3341,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    if(parsed.region==='cn')return `国服版本称号进度目前仅开放至 VERSE；查询 ${parsed.ver.label} 称号进度请改为日服（例如「版本称号 ${parsed.ver.label.toLowerCase()} 日服」）。`;
    targetRegion='jp';
   }
-  const constVer=targetRegion==='cn'?24527:25000;
+  const constVer=defaultConstantVersion(targetRegion);
   const regDisp=targetRegion==='cn'?'国服':targetRegion==='intl'?'国际服':'日服';
   const diffTxt=parsed.viewDiff==='all'?'全难度':QQ132_DIFFS[Number(parsed.viewDiff)||3];
   return qq149ImageResult({
@@ -3450,7 +3430,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const jpDetectCache256=(globalThis.__qq256DetectedJpCache=globalThis.__qq256DetectedJpCache||new Map());
  const catRev256=(typeof r2CatalogRev223==='function'?r2CatalogRev223():'')||(typeof BUILD_INFO==='object'?BUILD_INFO?.catalogDataHashes?.['catalog-24000']:'')||'';
  const fitRev256=(typeof liveFittedConstants188==='object'&&liveFittedConstants188?.updatedAt)?String(liveFittedConstants188.updatedAt):(typeof BUILD_INFO==='object'?BUILD_INFO?.fittedRevision||'static':'static');
- const epoch256=typeof cnCatalogScheduleEpoch180==='function'?String(cnCatalogScheduleEpoch180()||''):'';
+ const epoch256=releaseEpoch('cn');
  const jpDetectKey256=player
   ?[
    player.id,
@@ -3493,7 +3473,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const explicitMate189=isFittedCmd&&!options.region&&options.version===25000;
  const region=options.region||(explicitCnVer209?'cn':explicitMate189?'jp':['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)?sourceRegion:detectedJp189?'jp':'cn');
  const regParsed=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:region==='cn'?'cn':'jp',includeDeleted:region==='jp_all',label:region==='cn'?'国服':'日服'};
- const version=options.version||(regParsed.base==='cn'?24527:regParsed.base==='intl'?24500:25000);
+ const version=options.version||defaultConstantVersion(regParsed.base);
  const regDisplay=regParsed.label;
  const scope=regDisplay+' · '+(options.versionName||QQ132_VERSION_DISPLAY151[version]||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'X-VERSE-X':'MATE'))+(player?.sourceNote?' · '+player.sourceNote:'');
  const arg=positional.join(' '),level=positional[0]||'';
@@ -3627,7 +3607,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  }
  const cat=await queryCatalogFor(region,version,env);
  const allowDeleted=String(region||'').endsWith('_all');
- const songs=cat.songs.filter(song=>!song.disabled&&(allowDeleted||!song.deleted)&&eligibleCatalogRelease(song.release_date));
+ const songs=cat.songs.filter(song=>!song.disabled&&(allowDeleted||!song.deleted)&&releaseVisible(song.release_date,'cn'));
  const charts=qq132Charts(songs,allowDeleted);
  const diffSet=difficulties?new Set(difficulties):null;
  const levelScope=charts.filter(chart=>(!level||chart.level===level)&&(!diffSet||diffSet.has(chart.level_index)));
@@ -3652,7 +3632,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(publicSong&&arg&&!options.region&&region==='cn'&&!qq132ExactMatch(found[0],arg,index)){
    const jpVersion=options.version||25000;
    const jpCatalog=await queryCatalogFor('jp',jpVersion,env);
-   const matches=qq132Search(jpCatalog.songs.filter(song=>!song.disabled&&!song.deleted&&eligibleCatalogRelease(song.release_date)),arg,index);
+   const matches=qq132Search(jpCatalog.songs.filter(song=>!song.disabled&&!song.deleted&&releaseVisible(song.release_date,'jp')),arg,index);
    if(matches.length&&(!found.length||qq132ExactMatch(matches[0],arg,index))){
     found=matches;
     lookupSpec={...imageSpec,region:'jp',version:jpVersion,note:'日服 · '+(QQ132_VERSION_DISPLAY151[jpVersion]||'MATE')};

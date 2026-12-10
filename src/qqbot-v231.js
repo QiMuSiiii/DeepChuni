@@ -325,7 +325,7 @@ async function qq231TryTraitSearch(rawInput,songs,env,lookupSpec,defaultRegion,d
   const ver=trait.region.startsWith('jp')?25000:defaultVersion;
   const cat=await queryCatalogFor(trait.region,ver,env);
   const allowDel=trait.region.endsWith('_all');
-  pool=(cat.songs||[]).filter(s=>!s.disabled&&(allowDel||!s.deleted)&&eligibleCatalogRelease(s.release_date));
+  pool=(cat.songs||[]).filter(s=>!s.disabled&&(allowDel||!s.deleted)&&releaseVisible(s.release_date,'cn'));
   scopeLabel=(trait.region.startsWith('jp')?'日服':'国服')+(allowDel?'(含删曲)':'');
  }
 
@@ -333,7 +333,7 @@ async function qq231TryTraitSearch(rawInput,songs,env,lookupSpec,defaultRegion,d
  // If CN has 0 hits and region wasn't explicitly locked to CN, try JP automatically
  if(!hits.length&&!trait.region&&defaultRegion==='cn'){
   const jpCat=await queryCatalogFor('jp',25000,env);
-  const jpPool=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&eligibleCatalogRelease(s.release_date));
+  const jpPool=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'jp'));
   const jpHits=qq231FindChartsByTraits(jpPool,trait,0);
   if(jpHits.length){
    hits=jpHits;
@@ -398,16 +398,19 @@ const QQ231_LAMP_MAP={
  fc:'fullcombo','全连':'fullcombo','全連':'fullcombo',
  clear:null,'通关':null,'通關':null,'无灯':null,'無燈':null,'无':null,nolamp:null
 };
+// FULL CHAIN words: 金 → fullchain2 (gold), 白金/铂金 → fullchain (platinum). A bare "fch" claims only
+// the lowest (gold) tier; raw LXNS ids map to themselves. 虹 FULL CHAIN exists only on JP Mate PLUS
+// (not CN / International), so it is not accepted here.
 const QQ231_FCH_MAP={
- '白金fch':'fullchain2','铂金fch':'fullchain2','鉑金fch':'fullchain2','白金chain':'fullchain2','铂金chain':'fullchain2','白金fc':'fullchain2','铂金fc':'fullchain2',
- '白金':'fullchain2','铂金':'fullchain2',fch2:'fullchain2',fullchain2:'fullchain2',fc2:'fullchain2',
- '金fch':'fullchain','黄金fch':'fullchain','黃金fch':'fullchain','金chain':'fullchain','金fc':'fullchain',
- fch:'fullchain',fch1:'fullchain',fullchain:'fullchain',
+ '白金fch':'fullchain','铂金fch':'fullchain','鉑金fch':'fullchain','白金chain':'fullchain','铂金chain':'fullchain','白金fc':'fullchain','铂金fc':'fullchain',
+ '白金':'fullchain','铂金':'fullchain','鉑金':'fullchain',fch2:'fullchain',fc2:'fullchain',fullchain:'fullchain',
+ '金fch':'fullchain2','黄金fch':'fullchain2','黃金fch':'fullchain2','金chain':'fullchain2','金fc':'fullchain2',
+ fch:'fullchain2',fch1:'fullchain2',fullchain2:'fullchain2',
  '无fch':null,'無fch':null,nofch:null
 };
 const QQ231_FORCE_SET=new Set(['覆盖','覆蓋','强制','強制','force','-f']);
 const QQ231_LAMP_RANK={'':0,fullcombo:1,alljustice:2,alljusticecritical:3};
-const QQ231_FCH_RANK={'':0,fullchain:1,fullchain2:2};
+const QQ231_FCH_RANK={'':0,...Object.fromEntries(FULL_CHAIN_ORDER.map(v=>[v,chainRank(v)]))};
 const QQ231_UPLOAD_RL=new Map();
 
 function qq231CheckUploadRate(userId){
@@ -475,8 +478,8 @@ function qq231FmtLampFch(score,lamp,fch){
  if(lamp==='alljusticecritical')tags.push('AJC');
  else if(lamp==='alljustice')tags.push('AJ');
  else if(lamp==='fullcombo')tags.push('FC');
- if(fch==='fullchain2')tags.push('白金FCH');
- else if(fch==='fullchain')tags.push('金FCH');
+ if(fch==='fullchain')tags.push('白金FCH');
+ else if(fch==='fullchain2')tags.push('金FCH');
  return tags.length?`(${tags.join(' · ')})`:'';
 }
 
@@ -525,12 +528,12 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  // 2. Resolve song across CN -> JP -> Deleted
  const index=await songAliases132(env);
  const cnCat=await queryCatalogFor('cn',24527,env);
- const cnSongs=(cnCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&eligibleCatalogRelease(s.release_date));
+ const cnSongs=(cnCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'cn'));
  let found=qq132Search(cnSongs,parsed.songQuery,index);
  let catSongs=cnSongs,verUsed=24527,regionUsed='cn';
  if(!found.length||!qq132ExactMatch(found[0],parsed.songQuery,index)){
   const jpCat=await queryCatalogFor('jp',25000,env);
-  const jpSongs=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&eligibleCatalogRelease(s.release_date));
+  const jpSongs=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'jp'));
   const jpHits=qq132Search(jpSongs,parsed.songQuery,index);
   if(jpHits.length&&(!found.length||qq132ExactMatch(jpHits[0],parsed.songQuery,index))){
    found=jpHits;catSongs=jpSongs;verUsed=25000;regionUsed='jp';
@@ -639,12 +642,14 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  let b50Line='';
  try{
   const calcReg=regionUsed==='cn'?'cn':'jp';
-  const calcVer=calcReg==='cn'?24527:25000;
+  const calcVer=defaultConstantVersion(calcReg);
   const calcCat=calcReg==='cn'?cnCat:await queryCatalogFor('jp',25000,env);
   const charts=qq132Charts(calcCat.songs||[],false);
   const scope=ratingScope(calcReg,calcVer);
-  const mOld=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedBefore},pref:{},overridesApplied:true},scope.version),scope);
-  const mNew=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedAfter},pref:{},overridesApplied:true},scope.version),scope);
+  // Keep the player's own OP lock/unlock choices; overrides are already merged in.
+  const {_scoreOverrides:_ignored,...lockPref}=pref||{};
+  const mOld=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedBefore},pref:lockPref,overridesApplied:true},scope.version),scope);
+  const mNew=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedAfter},pref:lockPref,overridesApplied:true},scope.version),scope);
   if(Number.isFinite(mOld?.rating)&&Number.isFinite(mNew?.rating)){
    const bd=mNew.rating-mOld.rating;
    b50Line=` ｜ B50：${fixed(mOld.rating)} → ${fixed(mNew.rating)} (${bd>=0?'+':''}${fixed(bd)})`;

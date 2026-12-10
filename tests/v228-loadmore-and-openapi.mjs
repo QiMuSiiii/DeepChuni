@@ -61,7 +61,8 @@ async function testOpenApiServer() {
     scores: [
       { id: 1045, level_index: 3, score: 1009500, full_combo: 'alljustice', clear: true },
       { id: 2001, level_index: 3, score: 1008200, full_combo: 'fullcombo', clear: true },
-      { id: 1045, level_index: 2, score: 1010000, full_combo: 'alljusticecritical', clear: true }
+      { id: 1045, level_index: 2, score: 1010000, full_combo: 'alljusticecritical', clear: true },
+      { id: 3, level_index: 3, score: 1008000, full_combo: 'fullcombo', full_chain: 'fullchain', clear: 'failed' }
     ],
     recents: [{ id: 1045, level_index: 3, score: 1009500, play_time: '2026-12-07 00:10:00' }],
     characters: [{ id: 11300, name: '七海 あおい', level: 55 }, { id: 10010, name: 'チュウニペンギン', level: 25 }]
@@ -191,6 +192,19 @@ async function testOpenApiServer() {
     assert.equal(j.ok, true);
     if (ep === '/api/v1/me/characters') assert.equal(j.characters.length, 2);
     if (ep === '/api/v1/me/trophies') assert.ok(j.trophies.length >= 1);
+    if (ep === '/api/v1/me/b50') {
+      const all = [...j.bests, ...j.newBests];
+      assert.ok(all.some(x => x.songId === 3 && x.difficulty === 3), `/me/b50 must list rated charts: ${JSON.stringify(j).slice(0, 300)}`);
+      assert.ok(Number.isFinite(j.rating) && j.rating > 0);
+    }
+    if (ep === '/api/v1/me/scores') {
+      const row = j.scores.find(x => x.songId === 3 && x.difficulty === 3);
+      assert.ok(row && typeof row.fittedConstant === 'number' && row.fittedConstant > 5 && row.fittedConstant < 20, `/me/scores must expose decimal fittedConstant: ${JSON.stringify(row)}`);
+      assert.equal(row.clear, 'failed');
+      assert.equal(row.cleared, false, 'LXNS clear "failed" is not a clear');
+      assert.equal(row.fullChain, 'fullchain');
+      assert.equal(j.scores.find(x => x.songId === 1045 && x.difficulty === 3)?.cleared, true);
+    }
   }
 
   // 6. Read-only key must be blocked from writing todos (403 INSUFFICIENT_SCOPE)

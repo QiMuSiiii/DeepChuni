@@ -1,0 +1,92 @@
+# CHUNITHM 计算规则（唯一说明）
+
+本文件是站内 Rating、OVER POWER、底板、FULL CHAIN 与区服版本规则的唯一说明。代码实现集中在 `src/domain.js`（单谱公式在 `src/app.js` 的 `rating()` / `power()`），回归测试见 `tests/v265-stats-ssot.mjs`。规则变更时同时更新本文件、`domain.js` 和测试。
+
+核验来源（2026-12-10）：wikiwiki「レーティング」「OVER POWER」；SEGA 公告 [7435](https://info-chunithm.sega.jp/7435/)（OP）、[13218](https://info-chunithm.sega.jp/13218/) / [13399](https://info-chunithm.sega.jp/13399/)（MATE PLUS / 虹 FULL CHAIN）、[1042](https://info-chunithm.sega.jp/1042/)（Rating 颜色）；chunithm.sega.com（国际服）；落雪查分器 API 文档（FullChainType）。
+
+## 评级
+
+| 评级 | 最低分 | 评级 | 最低分 |
+|---|---:|---|---:|
+| SSS+ | 1,009,000 | S | 975,000 |
+| SSS | 1,007,500 | AAA | 950,000 |
+| SS+ | 1,005,000 | AA | 925,000 |
+| SS | 1,000,000 | A | 900,000 |
+| S+ | 990,000 | BBB / BB / B / C / D | 800,000 / 700,000 / 600,000 / 500,000 / 0 |
+
+唯一实现：`GRADE_TABLE` / `gradeOf()` / `gradeLabel()`。理论值 1,010,000 = AJC。
+
+## 单谱 Rating（定数 c）
+
+- SSS+（1,009,000）及以上：c + 2.15（封顶）
+- SSS → SSS+：c + 2.00，每 100 分 +0.01
+- SS+ → SSS：c + 1.50，每 50 分 +0.01
+- SS → SS+：c + 1.00，每 100 分 +0.01
+- S → SS：c，线性（990,000 = c + 0.6）
+- A → S：900,000 = c − 5，线性到 S
+- 更低按 wiki 分段线性，500,000 为 0，结果不小于 0
+
+单谱值先向下截断到 0.01 再求和。
+
+## 玩家 Rating
+
+VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新增 ULTIMA 不进新曲框。各区服新曲框：
+
+| 区服 / 定数版本 | 定数 | NEW 20 |
+|---|---|---|
+| 国服 中二节奏2027（24527，默认） | X-VERSE-X | X-VERSE + X-VERSE-X |
+| 国服 中二节奏2026（23026） | VERSE | LUMINOUS PLUS + VERSE |
+| 国服 MATE / XVX / XV / VERSE 预览 | 对应版本 | 单版本（与日服一致） |
+| 国际服（默认 MATE 25000） | MATE | MATE |
+| 日服（MATE 25000；MATE PLUS 预留未启用） | MATE | MATE |
+
+未知历史定数不借用其他版本的值，缺失时标记为部分结果。
+
+## 单谱 OVER POWER
+
+- S 以下：Rating（截断到 0.01）× 5
+- S → SSS：Rating × 5 + 灯加成
+- SSS 及以上：(c + 2) × 5 + 灯加成 + (score − 1,007,500) × 0.0015
+- 灯加成不叠加：FC 0.5，AJ 1.0，AJC 1.25
+- 理论值：(c + 3) × 5（`chartMaxOp()`）
+
+每谱 OP 先按 0.005 向下量化，再选代表并求和；总值显示时截断到 0.01。不要先把单谱四舍五入到两位再求和。
+
+## 玩家 OP
+
+- 每首歌在普通难度 0–4 中只取实际 OP 最高的一张；理论上限独立取最高的一张（两者可以是不同谱面）。
+- 排除：WORLD'S END、删除曲、未上线谱面、锁定谱面、定数未知的谱面（分子和分母同时排除）。
+- 默认锁定（地图 / 连扉解禁）谱面：任一普通难度超过 950,000 视为已解禁，也可以在「未解禁谱面管理」中手动设置。服务器排行榜（`computeCnStandardMetrics107`）与主页使用同一判定。
+- 「OP 构成」：只让实际贡献玩家 OP 的代表谱面参与分类点灯、评级和进度；唯一判定 `isChartCountedInPlayerOP`。
+
+## OP% 颜色（官方）
+
+白 < 70% ≤ 银 < 80% ≤ 金 < 90% ≤ 铂 < 95% ≤ 虹。唯一实现：`opPctTier()`。
+
+## 底板（Rating 底板）
+
+都需要：Rating ≥ 16.00，且所有已解禁的 MASTER / ULTIMA 谱面都已游玩并达到对应评级。
+
+| 底板 | OP% | MATE 前（国服） | MATE 起（国际服 / 日服） |
+|---|---:|---|---|
+| 银 | — | 全谱 S | 全谱 S |
+| 金 | 97.5% | 全谱 S+ | 全谱 S |
+| 铂 | 99.0% | 全谱 SS | 全谱 S+ |
+| 虹 | 99.5% | 全谱 SSS | 全谱 SS |
+| 虹（極，MATE PLUS） | 未官方公布 | — | 仅预留 |
+
+唯一判定：`computeEarnedPossessionBoard108`（`src/domain.js`）；上游底板与本地核验取较低者。
+
+## FULL CHAIN
+
+落雪口径：`fullchain2` = 金，`fullchain` = 铂，`fullchainrainbow` = 虹。排序 金 < 铂 < 虹（`FULL_CHAIN_ORDER`）。虹 FULL CHAIN 自日服 MATE PLUS 起才有（自己 AJ 且同难度或更高难度的对手也 AJ），国服与国际服尚无。FULL CHAIN 不影响 Rating 与 OP。
+
+## 区服与上线时间
+
+区服配置唯一来源：`REGION_PROFILES`。国服在公告日 07:00（UTC+8）上线，国际服在公告日 07:00（JST）上线，日服在导入数据后立即生效。曲库更新流程见 `docs/CATALOG_UPDATE.md`。
+
+## 群体样本
+
+- 混合 B50 拟合按已填充的谱面取平均（站内指标，不是游戏 Rating）。
+- 社区分桶以 0.5 Rating 为一档。
+- 真实样本须同时满足 `source_tag = 'cn_arcade'`、`sample_eligible = 1`、非部分记录、非文件导入或手动来源；站内修正、删除墓碑、手台与跨区来源不进入公开统计。

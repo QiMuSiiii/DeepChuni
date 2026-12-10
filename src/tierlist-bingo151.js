@@ -633,19 +633,7 @@ function saveBingoSlots257(){
  try{localStorage.setItem(BINGO_SLOTS_KEY257,JSON.stringify(loadBingoSlots257().slice(0,6)));}catch{}
 }
 
-function bingoRankText257(score){
- if(!Number.isInteger(score))return '';
- if(score>=1009000)return 'SSS+';
- if(score>=1007500)return 'SSS';
- if(score>=1005000)return 'SS+';
- if(score>=1000000)return 'SS';
- if(score>=990000)return 'S+';
- if(score>=975000)return 'S';
- if(score>=950000)return 'AAA';
- if(score>=925000)return 'AA';
- if(score>=900000)return 'A';
- return 'B↓';
-}
+function bingoRankText257(score){return Number.isInteger(score)?gradeLabel(score,''):'';}
 function bingoLampShort257(lamp){
  if(lamp==='alljusticecritical')return 'AJC';
  if(lamp==='alljustice')return 'AJ';
@@ -713,7 +701,7 @@ function buildSongOpContext257(allRows){
  for(const r of list){
   if(!r||r.deleted||r.opLocked||r.level_index<0||r.level_index>4)continue;
   const sid=Number(r.id);
-  const cMax=Number.isFinite(r.maxOp)?r.maxOp:(Number.isFinite(r.constant)?(r.constant+3)*5:0);
+  const cMax=Number.isFinite(r.maxOp)?r.maxOp:(chartMaxOp(r.constant)??0);
   if(cMax>(maxOpBySong.get(sid)||0))maxOpBySong.set(sid,cMax);
   const cur=Number.isFinite(r.op)&&r.op>0?r.op:0;
   if(cur>(bestOpBySong.get(sid)||0))bestOpBySong.set(sid,cur);
@@ -727,7 +715,7 @@ function projectChartOp257(constant,targetType,targetScore,targetOp,liveRow){
  if(!Number.isFinite(constant)||typeof power!=='function')return null;
  const curScore=liveRow&&liveRow.played&&Number.isInteger(liveRow.score)?liveRow.score:0;
  const curLamp=liveRow?.full_combo||'';
- if(targetType==='op'&&Number.isFinite(Number(targetOp)))return Math.min((constant+3)*5,Number(targetOp));
+ if(targetType==='op'&&Number.isFinite(Number(targetOp)))return Math.min(chartMaxOp(constant),Number(targetOp));
  if(targetType==='ajc')return power(constant,1010000,'alljusticecritical');
  if(targetType==='99aj')return power(constant,Math.max(curScore,1009900),'alljustice');
  if(targetType==='aj')return power(constant,Math.max(curScore,Number(targetScore)||1007500),'alljustice');
@@ -873,7 +861,7 @@ function getBingoCandidatePool257(cfgRaw,preset='smart'){
 function buildOpTargetSpec257(r,opCtx,invMap){
  const sid=Number(r.id);
  const songBest=opCtx.bestOpBySong.get(sid)||0;
- const chartMax=Number.isFinite(r.maxOp)?r.maxOp:(Number.isFinite(r.constant)?(r.constant+3)*5:0);
+ const chartMax=Number.isFinite(r.maxOp)?r.maxOp:(chartMaxOp(r.constant)??0);
  if(!Number.isFinite(r.constant)||chartMax<=songBest+0.005)return null;
  const played=Boolean(r.played&&Number.isInteger(r.score));
  const sc=played?r.score:0;

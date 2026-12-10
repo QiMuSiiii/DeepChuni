@@ -56,7 +56,7 @@ try{
 }finally{DB.close();}
 
 const context=vm.createContext({TextDecoder,TextEncoder,console,document:{querySelector:()=>({close(){}})},siteUser:{id:'owner'},fetchQueryCatalog:async()=>({songs:[{id:1091,difficulties:[{difficulty:3}]}]}),eligible:()=>true,key:r=>r.id+':'+r.level_index,reviewed:[],reviewFileImport:p=>context.reviewed.push(p)});
-const csv=await fs.readFile(new URL('../src/csv-import.js',import.meta.url),'utf8'),json=await fs.readFile(new URL('../src/json-import.js',import.meta.url),'utf8');
+const csv=await fs.readFile(new URL('../src/domain.js',import.meta.url),'utf8')+'\n'+await fs.readFile(new URL('../src/csv-import.js',import.meta.url),'utf8'),json=await fs.readFile(new URL('../src/json-import.js',import.meta.url),'utf8');
 vm.runInContext(csv+'\n'+json,context);
 context.file={name:'raw.json',size:200,text:async()=>JSON.stringify({userData:{userName:'真正名字'},userMusicDetailList:[{musicId:1091,level:3,scoreMax:1009939,isAllJustice:true,fullChain:2}]})};
 await vm.runInContext('importScoreJSON(file)',context);

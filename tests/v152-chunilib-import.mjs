@@ -5,7 +5,7 @@ import { localDB } from '../scripts/local-db.mjs';
 import worker from '../worker/index.js';
 
 // 1. Client-side CHUNILIB / chuni-tools CSV & JSON parser tests
-const csvSrc = await fs.readFile(new URL('../src/csv-import.js', import.meta.url), 'utf8');
+const csvSrc = await fs.readFile(new URL('../src/domain.js', import.meta.url), 'utf8') + '\n' + await fs.readFile(new URL('../src/csv-import.js', import.meta.url), 'utf8');
 const jsonSrc = await fs.readFile(new URL('../src/json-import.js', import.meta.url), 'utf8');
 
 const cnCatalog = {

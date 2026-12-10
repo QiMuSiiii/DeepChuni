@@ -274,7 +274,7 @@ try{
  assert.match(await command('tribute sun+'),/Tribute of SUN PLUS 称号进度 · 国服 · MASTER · 按等级分类/);
  assert.match(await command('spirit 失乐园 全难度'),/Spirit of PARADISE LOST 称号进度 · 国服 · 全难度 · 按等级分类/);
  assert.match(await command('legend x-verse'),/Legend of X-VERSE 称号进度 · 日服 · MASTER · 按等级分类/);
- assert.match(await command('ds 14+ 国际服'),/定数表 14\+ · 国际服 · X-VERSE-X/);
+ assert.match(await command('ds 14+ 国际服'),/定数表 14\+ · 国际服 · MATE/);
  assert.equal(await command('help 主题:air'),undefined);
  assert.equal(replies.at(-1).msg_type,7);
  assert.equal(await command('help 主题:origin'),undefined);

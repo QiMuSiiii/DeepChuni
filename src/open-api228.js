@@ -194,13 +194,19 @@ async function resolveUserSourceRow228(user,sourceIdParam,env){
  return latest||null;
 }
 
-function buildOpenApiChartLookup228(cat,fittedMap=null){
+// Fitted constants are stored as hundredths under `m` ([site,ext,hyb] or a legacy scalar).
+function openApiFitted228(key){
+ const data=typeof fittedConstantsData188==='function'?fittedConstantsData188():null;
+ const raw=data?.m?.[key];
+ return raw==null?null:fittedConstantFromHundredths188(raw,data?.src?.[key]??null);
+}
+function buildOpenApiChartLookup228(cat){
  const byKey=new Map(),songById=new Map();
  for(const s of (cat?.songs||[])){
   songById.set(Number(s.id),s);
   for(const d of (s.difficulties||[])){
    const k=Number(s.id)+':'+Number(d.difficulty);
-   const fit=fittedMap?.[k]||null;
+   const fit=openApiFitted228(k);
    byKey.set(k,{
     id:Number(s.id),
     title:s.title,
@@ -209,7 +215,7 @@ function buildOpenApiChartLookup228(cat,fittedMap=null){
     difficulty:Number(d.difficulty),
     level:d.level||'',
     officialConstant:Number.isFinite(d.level_value)?d.level_value:null,
-    fittedConstant:Array.isArray(fit)?(fit[2]??fit[0]??fit[1]??null):null,
+    fittedConstant:fit?.hyb??fit?.site??fit?.ext??null,
     noteDesigner:d.note_designer||'',
     notes:d.notes||null,
     version:d.version||s.version||null,
@@ -222,24 +228,7 @@ function buildOpenApiChartLookup228(cat,fittedMap=null){
  return {byKey,songById};
 }
 
-function openApiGradeLabel228(score){
- const s=Number(score);
- if(!Number.isFinite(s))return null;
- if(s>=1009000)return 'SSS+';
- if(s>=1007500)return 'SSS';
- if(s>=1005000)return 'SS+';
- if(s>=1000000)return 'SS';
- if(s>=990000)return 'S+';
- if(s>=975000)return 'S';
- if(s>=950000)return 'AAA';
- if(s>=925000)return 'AA';
- if(s>=900000)return 'A';
- if(s>=800000)return 'BBB';
- if(s>=700000)return 'BB';
- if(s>=600000)return 'B';
- if(s>=500000)return 'C';
- return 'D';
-}
+function openApiGradeLabel228(score){return gradeOf(score)?.label??null;}
 
 function buildOpenApiSpec228(origin){
  const base=(origin||'https://deepchuni.xyz').replace(/\/$/,'');
@@ -823,9 +812,9 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
     const payload=JSON.parse(src.payload||'{}');
     const pref=sourcePreferenceData(src);
     const region=String(u.searchParams.get('region')||'cn');
-    const version=Number(u.searchParams.get('version')||24527);
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
-    const {byKey}=buildOpenApiChartLookup228(cat,typeof FITTED_CONSTANTS188==='object'?FITTED_CONSTANTS188.charts:null);
+    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
+    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
+    const {byKey}=buildOpenApiChartLookup228(cat);
     const effective=applyScoreOverrides(payload.scores||[],pref?._scoreOverrides||{});
     const diffFilter=u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null;
     const songFilter=u.searchParams.has('songId')?Number(u.searchParams.get('songId')):null;
@@ -857,7 +846,8 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
       grade:openApiGradeLabel228(sc),
       fullCombo:fc||null,
       fullChain:r.full_chain||null,
-      clear:Boolean(r.clear),
+      clear:typeof r.clear==='string'&&r.clear?r.clear:null,
+      cleared:typeof r.clear==='string'?(r.clear!==''&&r.clear!=='failed'):(r.clear===true?true:null),
       rating:sr!=null?ratingFloor(sr):null,
       ratingExact:sr!=null?Number(sr.toFixed(4)):null,
       op:opVal!=null?Number(opVal.toFixed(4)):null,
@@ -885,11 +875,10 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
     const payload=JSON.parse(src.payload||'{}');
     const pref=sourcePreferenceData(src);
     const region=String(u.searchParams.get('region')||'cn');
-    const version=Number(u.searchParams.get('version')||24527);
+    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
     const useFitted=u.searchParams.get('fitted')==='1';
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
-    const fittedCharts=typeof FITTED_CONSTANTS188==='object'?FITTED_CONSTANTS188.charts:null;
-    const {byKey}=buildOpenApiChartLookup228(cat,fittedCharts);
+    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
+    const {byKey}=buildOpenApiChartLookup228(cat);
     const scope=ratingScope(region,version);
     const effective=applyScoreOverrides(payload.scores||[],pref?._scoreOverrides||{});
     const dedup=new Map();
@@ -904,7 +893,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
      if(!chart||chart.deleted&&!useFitted)continue;
      const cVal=useFitted?(chart.fittedConstant??chart.officialConstant):chart.officialConstant;
      if(!Number.isFinite(cVal))continue;
-     const sr=rating(cVal,r.score,version);
+     const sr=rating(cVal,r.score,scope.version);
      if(!Number.isFinite(sr))continue;
      const fc=r.score===1010000?'alljusticecritical':(r.full_combo||null);
      ratedRows.push({
@@ -927,15 +916,16 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
       ratingFloor:ratingFloor(sr)
      });
     }
-    const result=profileRating(ratedRows,version,scope.newVersions);
+    const result=profileRating(ratedRows,scope.version,scope.newVersions);
+    const picked=bestSelection(ratedRows,null,scope.version,scope.newVersions);
     const mapEntry=r=>({
      songId:r.id,title:r.title,difficulty:r.level_index,level:r.level,constant:r.constant,
      officialConstant:r.officialConstant,fittedConstant:r.fittedConstant,
      score:r.score,grade:r.grade,fullCombo:r.fullCombo,fullChain:r.fullChain,
      rating:r.ratingFloor,ratingExact:Number(r.rating.toFixed(4))
     });
-    const bests=(result.bests||[]).map(mapEntry);
-    const newBests=(result.new_bests||[]).map(mapEntry);
+    const bests=picked.bests.map(mapEntry);
+    const newBests=picked.new_bests.map(mapEntry);
     const avgOf=arr=>arr.length?Number((arr.reduce((s,x)=>s+x.rating,0)/arr.length).toFixed(4)):null;
     return openApiJson228({
      ok:true,
@@ -961,8 +951,8 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
     const payload=JSON.parse(src.payload||'{}');
     const pref=sourcePreferenceData(src);
     const region=String(u.searchParams.get('region')||'cn');
-    const version=Number(u.searchParams.get('version')||24527);
-    if(region==='cn'&&(version===24500||version===24527)){
+    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
+    if(region==='cn'&&version===defaultConstantVersion('cn')){
      const m=await computeCnStandardMetrics107(payload.scores||[],pref,env);
      return openApiJson228({
       ok:true,
@@ -978,7 +968,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
       earnedBoard:m.earnedBoard||null
      },200,noStore);
     }
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
+    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
     const effective=applyScoreOverrides(payload.scores||[],pref?._scoreOverrides||{});
     const scoreMap=new Map();
     for(const r of effective){
@@ -986,7 +976,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
      const k=r.id+':'+r.level_index,prev=scoreMap.get(k);
      if(!prev||r.score>prev.score)scoreMap.set(k,r);
     }
-    const allRows=[];
+    const allRows=[],playedCtx=buildPlayedOPContext180([...scoreMap.values()]);
     for(const s of (cat.songs||[])){
      if(s.disabled||s.deleted)continue;
      for(const d of (s.difficulties||[])){
@@ -994,8 +984,9 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
       const rec=scoreMap.get(s.id+':'+d.difficulty);
       const fc=rec?(rec.score===1010000?'alljusticecritical':rec.full_combo):null;
       const opVal=rec?power(d.level_value,rec.score,fc):0;
-      const maxOp=(d.level_value+3)*5;
-      allRows.push({id:s.id,level_index:d.difficulty,constant:d.level_value,maxOp,op:opVal,played:Boolean(rec),score:rec?.score??null,opLocked:Boolean(d.is_locked===true||d.unlocked===false)});
+      const maxOp=chartMaxOp(d.level_value);
+      const chart={id:s.id,level_index:d.difficulty,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked:Boolean(s.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||s.defaultLockScope||null};
+      allRows.push({...chart,constant:d.level_value,maxOp,op:opVal,played:Boolean(rec),score:rec?.score??null,opLocked:chartOPLocked(chart,rec,pref||{},playedCtx)});
      }
     }
     const sel=selectPlayerOPCharts(allRows);
@@ -1171,14 +1162,14 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
 
   if(path==='/api/v1/songs'){
    const region=String(u.searchParams.get('region')||'cn');
-   const version=Number(u.searchParams.get('version')||24527);
+   const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
    const genre=String(u.searchParams.get('genre')||'').trim();
    const level=String(u.searchParams.get('level')||'').trim();
    const q=String(u.searchParams.get('q')||'').trim().toLowerCase();
    const includeCharts=u.searchParams.get('includeCharts')!=='0';
    const limit=Math.min(5000,Math.max(1,Number(u.searchParams.get('limit')||100)||100));
    const offset=Math.max(0,Number(u.searchParams.get('offset')||0)||0);
-   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
+   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
    let list=cat.songs||[];
    if(genre)list=list.filter(s=>String(s.genre||'').toLowerCase()===genre.toLowerCase());
    if(level)list=list.filter(s=>(s.difficulties||[]).some(d=>String(d.level||'')===level));
@@ -1204,16 +1195,15 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
   if(songDetailMatch){
    const songId=Number(songDetailMatch[1]);
    const region=String(u.searchParams.get('region')||'cn_all');
-   const version=Number(u.searchParams.get('version')||24527);
+   const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
    const includeIntel=u.searchParams.get('includeIntel')!=='0';
-   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
+   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
    let song=(cat.songs||[]).find(s=>Number(s.id)===songId)||(cat.deletedSongs||[]).find(s=>Number(s.id)===songId)||null;
    if(!song&&region!=='jp_all'){
     const jpCat=await queryCatalogFor('jp_all',25000,env);
     song=(jpCat.songs||[]).find(s=>Number(s.id)===songId)||(jpCat.deletedSongs||[]).find(s=>Number(s.id)===songId)||null;
    }
    if(!song)return openApiError228('找不到该曲目 ID',404,'SONG_NOT_FOUND',rl.headers);
-   const fittedCharts=typeof FITTED_CONSTANTS188==='object'?FITTED_CONSTANTS188.charts:{};
    const aliasMap=await songAliases132(env).catch(()=>new Map());
    const aliases=aliasMap.get(String(songId))||[];
    let intel=null;
@@ -1240,12 +1230,12 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
      aliases,
      difficulties:(song.difficulties||[]).map(d=>{
       const fk=song.id+':'+d.difficulty;
-      const f=fittedCharts?.[fk]||null;
+      const f=openApiFitted228(fk);
       return {
        difficulty:d.difficulty,
        level:d.level,
        constant:d.level_value??null,
-       fitted:Array.isArray(f)?{site:f[0]??null,ext:f[1]??null,hyb:f[2]??null,src:f[3]??null}:null,
+       fitted:f?{site:f.site,ext:f.ext,hyb:f.hyb,src:f.src}:null,
        notes:d.notes||null,
        noteDesigner:d.note_designer||'',
        version:d.version||song.version||null,

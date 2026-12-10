@@ -1,6 +1,6 @@
 import {DurableObject,WorkflowEntrypoint} from 'cloudflare:workers';
 import app from './entry.mjs';
-import {refreshScheduledLeaderboards136,runChunisupportRefresh130,qq199CleanupOldR2Cache,refreshDailyFittedConstants221,refreshCommunityBucketsScheduled227} from './app.mjs';
+import {refreshScheduledLeaderboards136,runChunisupportRefresh130,qq199CleanupOldR2Cache,refreshDailyFittedConstants221,refreshCommunityBucketsScheduled227,recomputeAfterRelease265} from './app.mjs';
 
 export default {
  fetch:app.fetch,
@@ -24,6 +24,14 @@ export default {
    return;
   }
   if(controller.cron!=='0 * * * *')return;
+  // Catalog releases go live on the hour (CN 23:00 UTC, International 22:00 UTC): recompute
+  // stored OP / board metrics before the leaderboards are rebuilt.
+  try{
+   const rec=await recomputeAfterRelease265(env,controller.scheduledTime);
+   if(!rec.skipped)console.info('Release recompute',rec);
+  }catch(error){
+   console.error('Release recompute failed',String(error?.stack||error));
+  }
   const snapshots=await refreshScheduledLeaderboards136(env,controller.scheduledTime);
   console.info('Scheduled leaderboards refreshed',snapshots);
   try{

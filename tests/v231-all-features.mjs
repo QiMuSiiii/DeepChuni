@@ -168,7 +168,7 @@ async function testServerFeatures() {
   const prefs1 = JSON.parse(srcAfter1.preferences);
   assert.equal(prefs1._scoreOverrides['1086:3'].score, 1010000);
   assert.equal(prefs1._scoreOverrides['1086:3'].full_combo, 'alljusticecritical');
-  assert.equal(prefs1._scoreOverrides['1086:3'].full_chain, 'fullchain2');
+  assert.equal(prefs1._scoreOverrides['1086:3'].full_chain, 'fullchain');
   assert.equal(srcAfter1.summary_meta, '{}', 'Manual QQ upload must not mutate leaderboard summary_meta');
   const todoRow = sqlite.prepare('SELECT status, resolved_score FROM user_todos WHERE id=?').get('todo-inori-1');
   assert.equal(todoRow.status, 'done');

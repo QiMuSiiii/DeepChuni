@@ -22,6 +22,7 @@ npm run dx:online
 - 扫描 `src/` 与 `scripts/` 中晚于 `worker/index.js` 修改的未编译文件及尚未接入 `compose.mjs` 的模块；
 - 校验 `src/app.js`、`src/server.js`、`src/admin.mjs` 的关键字符串切片锚点与语法；
 - 校验三套 SQL 迁移目录（`drizzle/`、`deploy/standalone/drizzle/`、`deploy/cloudflare/migrations/`）的连续编号、`_journal.json` 单调递增与纯 LF 换行；
+  - 两套迁移不能合并：`deploy/cloudflare/migrations/` 是生产 D1 已按文件名记录的迁移（`d1_migrations`），`drizzle/` 是本地与自托管 SQLite 的迁移（`_journal.json`），部分文件内容因数据库差异不同；`deploy/standalone/drizzle/` 由 `package:selfhost` 从 `drizzle/` 复制。新增表结构时两边各加一个文件，已应用的文件不能改名或修改。
 - 校验 `1,984` 张本地 WebP 曲绘与 `.env.example` 环境变量契约。
 
 ---

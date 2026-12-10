@@ -82,6 +82,10 @@ async function runDoctor() {
   if (versionJson?.version !== versionTxt) {
     fail(`VERSION.json (${versionJson?.version}) != VERSION.txt (${versionTxt})`);
   }
+  const expectedPkg = versionJson?.version ? String(versionJson.version).replace(/^v/, '') + '.0.0' : null;
+  if (expectedPkg && pkgJson?.version !== expectedPkg) {
+    fail(`package.json version (${pkgJson?.version}) != ${expectedPkg} from VERSION.json — use scripts/bump-version.mjs`);
+  }
   if (buildInfo?.version && versionJson?.version && buildInfo.version !== versionJson.version) {
     warn(`build-info.json (${buildInfo.version}) differs from VERSION.json (${versionJson.version}) — build needed`);
   }

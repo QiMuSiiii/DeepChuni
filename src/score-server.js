@@ -106,7 +106,7 @@ function sanitizeScoreRecord127(row,noteCount=null){
  else if(lamp==='alljusticecritical')lamp=row.score>=1000000?'alljustice':row.score>=500000?'fullcombo':null;
  else if(lamp==='alljustice'&&row.score<1000000)lamp=row.score>=500000?'fullcombo':null;
  else if(lamp==='fullcombo'&&row.score<500000)lamp=null;
- const chain=['fullchain','fullchain2'].includes(row.full_chain)?row.full_chain:null;
+ const chain=isFullChain(row.full_chain)?row.full_chain:null;
  return {...row,full_combo:lamp,full_chain:chain};
 }
 function validateScoreCorrection(input,noteCount=null){
@@ -170,6 +170,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
   cnRating:cnRating??null,
   cnOp:cnOp??null,
   cnOpMax:cnOpMax??null,
+  ...(Number.isFinite(payload?.meta?.cnOpMaxBase)&&cnOpMax!=null?{cnOpMaxBase:payload.meta.cnOpMaxBase}:{}),
   cnOpPct:cnOpPct??null,
   ...(payload?.meta?.earnedBoard?{earnedBoard:String(payload.meta.earnedBoard)}:{}),
   ...(provider==='json'?{mateRatingChecked:true}:{}),

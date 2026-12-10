@@ -1,6 +1,6 @@
 // Multi-source score merge, B50 What-If sandbox, Same-Rating gap radar, and Course Mode evaluator.
 const MERGE_COMBO_RANK={fullcombo:1,alljustice:2,alljusticecritical:3};
-const MERGE_CHAIN_RANK={fullchain2:1,fullchain:2};
+const MERGE_CHAIN_RANK=Object.fromEntries(FULL_CHAIN_ORDER.map(v=>[v,chainRank(v)]));
 const SOURCE_TAG_LABELS={cn_arcade:'国服街机',hand:'手台',other:'其他'};
 
 function sourceTagLabel(tag){return SOURCE_TAG_LABELS[tag]||'国服街机';}

@@ -344,7 +344,8 @@ function parseChunithmMusicListHtml224(html,fallbackDiff=null){
     if(u.includes('alljusticecritical')||u.includes('icon_ajc'))fullCombo='alljusticecritical';
     else if(u.includes('alljustice')&&fullCombo!=='alljusticecritical')fullCombo='alljustice';
     else if(u.includes('fullcombo')&&!fullCombo)fullCombo='fullcombo';
-    if(u.includes('fullchain2')||u.includes('fullchain_gold'))fullChain='fullchain2';
+    if(u.includes('fullchainrainbow')||u.includes('fullchain_rainbow'))fullChain='fullchainrainbow';
+    else if(u.includes('fullchain2')||u.includes('fullchain_gold'))fullChain='fullchain2';
     else if(u.includes('fullchain')&&!fullChain)fullChain='fullchain';
    }
   }
@@ -808,7 +809,7 @@ function normalizeDirectScores224(rawScores){
  const best=new Map();
  const unmatched=[];
  const lampRank={fullcombo:1,alljustice:2,alljusticecritical:3};
- const chainRank={fullchain:1,fullchain2:2};
+
  for(const item of (Array.isArray(rawScores)?rawScores:[]).slice(0,25000)){
   if(!item||typeof item!=='object')continue;
   const di=Number(item.level_index??item.difficulty??item.diff);
@@ -839,7 +840,7 @@ function normalizeDirectScores224(rawScores){
   const fcRaw=String(item.full_combo??item.fc??'').toLowerCase().trim();
   let fullCombo=score===1010000?'alljusticecritical':(['fullcombo','alljustice','alljusticecritical'].includes(fcRaw)?fcRaw:null);
   const fchRaw=String(item.full_chain??item.fullChain??'').toLowerCase().trim();
-  const fullChain=['fullchain','fullchain2'].includes(fchRaw)?fchRaw:null;
+  const fullChain=isFullChain(fchRaw)?fchRaw:null;
   const rank=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000],['aa',925000],['a',900000],['bbb',800000],['bb',700000],['b',600000],['c',500000],['d',0]].find(x=>score>=x[1])?.[0]||'d';
   const k=song.id+':'+di;
   const prev=best.get(k);
@@ -862,7 +863,7 @@ function normalizeDirectScores224(rawScores){
     score:Math.max(prev.score,rec.score),
     rank:rec.score>=prev.score?rec.rank:prev.rank,
     full_combo:(lampRank[rec.full_combo]||0)>(lampRank[prev.full_combo]||0)?rec.full_combo:prev.full_combo,
-    full_chain:(chainRank[rec.full_chain]||0)>(chainRank[prev.full_chain]||0)?rec.full_chain:prev.full_chain
+    full_chain:betterChain(prev.full_chain,rec.full_chain)
    });
   }
  }

@@ -1,8 +1,8 @@
 {
-  "version": "v264",
+  "version": "v265",
   "date": "2026-12-10",
-  "baseline": "v263",
-  "appRevision": "1f04c3a7c4d9b707",
+  "baseline": "v264",
+  "appRevision": "ba241e3367496c7b",
   "cssRevision": "6a228c1ad7eafcde",
   "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
@@ -23,10 +23,10 @@
   },
   "chunkJsRevs": {
     "pinyin": "f6c637f35fe06e1f",
-    "qqbot-render": "1945b2462657ba0d",
-    "arcade": "7d541f71ccee3796",
+    "qqbot-render": "323502af6ca50b18",
+    "arcade": "fa7407f164790f33",
     "mp": "816b5e5146588378",
-    "encyclopedia": "7f2c94b2ee285523",
+    "encyclopedia": "dc3cf01ec61f6366",
     "stories": "b72a01ea52c16270",
     "ch143": "6fe69a06942fd52d",
     "insights198": "412bece65683a57a"
@@ -57,9 +57,9 @@
     "jacket-index": "03a7f86f9d94a799",
     "penguin-wardrobe244": "ce40bebf88bb5faf"
   },
-  "interfaceRevision": "e8bf711f09f7ec37",
-  "renderRevision": "fcd47165863d91c2",
-  "renderBundleRevision": "a6d3477bc383cca0",
+  "interfaceRevision": "b9a72ed908f87367",
+  "renderRevision": "17d79d3f83e17273",
+  "renderBundleRevision": "526fc51dd0f5dfba",
   "renderStaticRevision": "558489c0064b7de3",
   "renderServiceRevision": "cf52c134dc6b46f7",
   "renderProtocolVersion": 1,

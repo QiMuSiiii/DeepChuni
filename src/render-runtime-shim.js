@@ -41,15 +41,13 @@ function profilePlayerName(a = current) {
 }
 
 function effectiveUnlockedBoard108(account = current) {
- const base = typeof unlockedBoard === 'function' ? unlockedBoard(account?.player) : 'none';
- if (base !== 'none' || !account || account.empty || isDemo(account)) return base;
- if (account.meta?.provider === '水鱼' && typeof computeEarnedPossessionBoard108 === 'function' && Array.isArray(rows) && rows.length) {
-  const op = calculateOP(rows, true);
-  const scope = ratingScope(libraryRegion, constantVersion);
-  const rt = profileRating(rows, scope.version, scope.newVersions)?.value;
-  return unlockedBoard(account.player, computeEarnedPossessionBoard108(rows, op?.pct, rt, scope.version));
- }
- return base;
+ const upstream = typeof unlockedBoard === 'function' ? unlockedBoard(account?.player) : 'none';
+ if (!account || account.empty || isDemo(account) || !Array.isArray(rows) || !rows.length) return upstream;
+ const op = calculateOP(rows, true);
+ const scope = ratingScope(libraryRegion, constantVersion);
+ const rt = profileRating(rows, scope.version, scope.newVersions)?.value;
+ const earned = computeEarnedPossessionBoard108(rows, op?.pct, rt, libraryRegion);
+ return resolveDisplayedBoard(upstream, earned, { partial: !!account.partial, verified: account.boardVerified259 });
 }
 
 function preferences() {

@@ -76,7 +76,7 @@ function openSongDetailById158(songId,fromDialog){
     pick={
      id:sid,title:sm.title,artist:sm.artist,genre:sm.genre,version:sm.version,bpm:sm.bpm,
      level_index:d.difficulty,level:d.level,constant:d.level_value,note_designer:d.note_designer,notes:d.notes,
-     score:null,played:false,rating:null,op:null,maxOp:Number.isFinite(d.level_value)?(d.level_value+3)*5:null,full_combo:null,full_chain:null
+     score:null,played:false,rating:null,op:null,maxOp:chartMaxOp(d.level_value),full_combo:null,full_chain:null
     };
    }
   }

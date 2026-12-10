@@ -1,7 +1,7 @@
 // CSV import accepts both chart bests and play-history exports.
 const CSV_COMBOS=['fullcombo','alljustice','alljusticecritical'];
-// LXNS names: fullchain2 is gold; fullchain is the stronger platinum chain.
-const CSV_CHAINS=['fullchain2','fullchain'];
+// LXNS names: fullchain2 is gold; fullchain is the stronger platinum chain (see FULL_CHAIN_ORDER).
+const CSV_CHAINS=FULL_CHAIN_ORDER;
 const MAX_SCORE_CSV_BYTES=12_000_000;
 
 function mergeImportedRecord(previous,item){

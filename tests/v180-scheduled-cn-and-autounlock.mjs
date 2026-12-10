@@ -58,8 +58,8 @@ vm.runInContext(
   '\nglobalThis.__t180 = {' +
   'CATALOG, archivedCatalog, withNationalAvailability, withNationalAvailabilityAsync180, ' +
   'regionDeletedSongs164, catalogWithConstants, queryCatalogFor, ' +
-  'AUTO_UNLOCK_MIN_SCORE180, CN_SCHEDULED_RELEASES180, activeCnScheduledReleases180, ' +
-  'cnCatalogScheduleEpoch180, cnScheduledRemovedSongIds180, cnScheduledUnblockedCharts180, ' +
+  'AUTO_UNLOCK_MIN_SCORE180, RELEASE_SCHEDULE, activeReleases, ' +
+  'releaseEpoch, releaseRemovedSongIds, releaseAddedCharts, ' +
   'buildPlayedOPContext180, reconcileOPLocksOnScores180, chartOPLocked, selectPlayerOPCharts, ' +
   'validateOPExclusions, QQ180_GAME_TTL_MS, qq169SaveGame, qq169LoadGame, qq169HandleGameCommand, qq180FormatPrevGameAnswer' +
   '};',
@@ -81,14 +81,14 @@ const jp250 = await t.archivedCatalog(25000);
 assert.ok(jp245?.songs?.length > 1600, '24500 archive loaded');
 
 // 1. Before effectiveAt (2026-12-09 00:00+08:00) — epoch empty
-assert.equal(t.cnCatalogScheduleEpoch180(T_BEFORE), '', 'epoch empty before 2026-12-09 00:00');
+assert.equal(t.releaseEpoch('cn',T_BEFORE), '', 'epoch empty before 2026-12-09 00:00');
 const cnBefore = t.withNationalAvailability(t.CATALOG, jp245, T_BEFORE);
 const lunaBefore = cnBefore.songs.find(s => s.id === 76);
 assert.ok(!lunaBefore.difficulties.some(d => d.difficulty === 4), 'luna blu ULT hidden before effectiveAt');
 assert.ok(cnBefore.meta.unavailableCharts.some(x => x.id === 76 && x.level_index === 4), 'luna blu ULT in unavailableCharts before effectiveAt');
 
 // 2. At/after 2026-12-09 00:00+08:00 — Ver.CN1.40 content visible but hard-locked until 12.10 07:00
-assert.equal(t.cnCatalogScheduleEpoch180(T_AT), 'cn-2026-12-10@locked', 'epoch active and marked locked from 2026-12-09');
+assert.equal(t.releaseEpoch('cn',T_AT), 'cn-2026-12-10@locked', 'epoch active and marked locked from 2026-12-09');
 const cnAfter = await t.withNationalAvailabilityAsync180(t.CATALOG, jp245, T_AT);
 assert.equal(cnAfter.songs.length, t.CATALOG.songs.length, 'CN catalog already embeds Ver.CN1.40 songs without duplication');
 assert.ok(!cnAfter.songs.some(s => s.id === REMOVED_ID), 'テトリス removed from active CN');
@@ -119,8 +119,8 @@ assert.ok(!cnAfter.meta.unavailableCharts.some(x => x.id === 76 && x.level_index
 
 // 2b. At 2026-12-10 07:00+08:00 — normally-unlocked new songs & ULT charts release automatically
 const T_UNLOCK = Date.parse('2026-12-10T07:00:00+08:00');
-assert.equal(t.cnCatalogScheduleEpoch180(T_UNLOCK), 'cn-2026-12-10', 'epoch drops @locked at 07:00');
-assert.equal(t.cnCatalogScheduleEpoch180(T_UNLOCK + 3600000), 'cn-2026-12-10', 'epoch stable after launch');
+assert.equal(t.releaseEpoch('cn',T_UNLOCK), 'cn-2026-12-10', 'epoch drops @locked at 07:00');
+assert.equal(t.releaseEpoch('cn',T_UNLOCK + 3600000), 'cn-2026-12-10', 'epoch stable after launch');
 const cnUnlocked = t.withNationalAvailability(t.CATALOG, jp245, T_UNLOCK);
 for (const id of DIRECT_IDS) {
   const s = cnUnlocked.songs.find(x => x.id === id);

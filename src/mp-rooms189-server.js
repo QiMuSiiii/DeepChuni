@@ -42,14 +42,7 @@ const MP189_POOLS=Object.freeze(['hot14','cn','jp','touhou','orig','nico']);
 const MP189_DRAW_POINTS=Object.freeze([120,95,75,60]);
 const MP189_LENS_POINTS=Object.freeze([150,120,95,75,55]);
 const MP189_CLUE_POINTS=Object.freeze([140,115,90,70,55]);
-const MP189_VERSION_NAMES=Object.freeze({
- 10000:'ORIGIN',10500:'ORIGIN PLUS',11000:'AIR',11500:'AIR PLUS',
- 12000:'STAR',12500:'STAR PLUS',13000:'AMAZON',13500:'AMAZON PLUS',
- 14000:'CRYSTAL',14500:'CRYSTAL PLUS',15000:'PARADISE',15500:'PARADISE LOST',
- 20000:'NEW',20500:'NEW PLUS',21000:'SUN',21500:'SUN PLUS',
- 22000:'LUMINOUS',22500:'LUMINOUS PLUS',23000:'VERSE',24000:'X-VERSE',
- 24500:'X-VERSE-X',25000:'MATE'
-});
+const MP189_VERSION_NAMES=Object.freeze(Object.fromEntries(CONSTANT_VERSIONS.filter(v=>!v.baseVersion).map(v=>[v.version,v.label])));
 let mp189AliasCache=null;
 let mp189LastPruneAt=0;
 let mp189LobbyCache={at:0,rooms:null};

@@ -1,0 +1,42 @@
+{
+  "comment": "Catalog release schedule. CN and International entries go live at 07:00 local time (UTC+8 / UTC+9) on `date`; until then they are visible from `visibleFrom` but hard-locked out of OP, Rating and boards. Japan entries take effect as soon as the data is imported. Edit with scripts/catalog-update.mjs; see docs/CATALOG_UPDATE.md.",
+  "releases": [
+    {
+      "region": "cn",
+      "id": "cn-2026-12-10",
+      "title": "Ver.CN1.40",
+      "date": "2026-12-10",
+      "visibleFrom": "2026-12-09T00:00:00+08:00",
+      "addSongs": [
+        {"id": 2870},
+        {"id": 2852},
+        {"id": 2853},
+        {"id": 2862},
+        {"id": 2895},
+        {"id": 2866, "defaultLocked": true, "lockReason": "VERSE ep. AMAZON 课题曲解禁"},
+        {"id": 2867, "defaultLocked": true, "lockReason": "VERSE ep. AMAZON 课题曲解禁"},
+        {"id": 2868, "defaultLocked": true, "lockReason": "VERSE ep. AMAZON 课题曲解禁"},
+        {"id": 2869, "defaultLocked": true, "lockReason": "连扉 AMAZON 挑战解禁"},
+        {"id": 2871, "defaultLocked": true, "lockReason": "东方Project 地图课题曲解禁"},
+        {"id": 2872, "defaultLocked": true, "lockReason": "东方Project 地图课题曲解禁"},
+        {"id": 2873, "defaultLocked": true, "lockReason": "东方Project 地图课题曲解禁"},
+        {"id": 2874, "defaultLocked": true, "lockReason": "剧场版世界计划 地图课题曲解禁"},
+        {"id": 2875, "defaultLocked": true, "lockReason": "剧场版世界计划 地图课题曲解禁"},
+        {"id": 2894, "defaultLocked": true, "lockReason": "なみぐる 地图课题曲解禁"}
+      ],
+      "addCharts": [
+        {"id": 145, "difficulty": 4},
+        {"id": 59, "difficulty": 4},
+        {"id": 53, "difficulty": 4},
+        {"id": 76, "difficulty": 4},
+        {"id": 73, "difficulty": 4},
+        {"id": 288, "difficulty": 4},
+        {"id": 230, "difficulty": 4},
+        {"id": 399, "difficulty": 4},
+        {"id": 438, "difficulty": 4},
+        {"id": 1101, "difficulty": 4}
+      ],
+      "removeSongs": [2823]
+    }
+  ]
+}
