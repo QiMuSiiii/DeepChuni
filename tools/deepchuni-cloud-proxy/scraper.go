@@ -106,6 +106,7 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 		return
 	}
 	if parsePlayerDoc(homeDoc, homeRaw, &packet.Player) {
+		packet.HTML = map[string]string{"home": homeHTMLForSite(homeRaw)}
 		if syncPenguin {
 			parsePenguinAvatarDoc(homeDoc, "home", &packet.Penguin)
 		}
@@ -115,6 +116,9 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 		time.Sleep(220 * time.Millisecond)
 		if d2, raw2, _, st2, err2 := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/home/", nil, finalURL.String()); err2 == nil && st2 == 200 && d2 != nil {
 			ok := parsePlayerDoc(d2, raw2, &packet.Player)
+			if ok {
+				packet.HTML = map[string]string{"home": homeHTMLForSite(raw2)}
+			}
 			if syncPenguin {
 				parsePenguinAvatarDoc(d2, "home", &packet.Penguin)
 			}
