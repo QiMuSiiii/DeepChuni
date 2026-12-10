@@ -538,9 +538,8 @@ function syncedPlayerStats(provider,player){
  }else if(provider==='direct'){
   const net=player.net;
   if(!net||typeof net!=='object')return null;
-  // v270: the CN NET board pattern is unverified (it read platina on a no-board account), so the stored
-  // NET board is ignored and the computed board is used.
-  board=null;op=net.op;opPct=normalizeSyncedOpPct(net.opPct);at=net.lastPlay||null;
+  // Only boards read from the profile-box background (v271) are trusted; v269/v270 stored a misread or null.
+  board=net.boardSource==='profile'?net.board:null;op=net.op;opPct=normalizeSyncedOpPct(net.opPct);at=net.lastPlay||null;
  }else return null;
  const opNum=Number(op);
  const out={board:board==null||board===''?null:normalizePossessionBoard108(board),op:Number.isFinite(opNum)&&opNum>0?opNum:null,opPct,at:at?String(at).slice(0,40):null};

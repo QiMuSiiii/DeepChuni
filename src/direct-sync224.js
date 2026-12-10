@@ -232,13 +232,6 @@ function parseChunithmColorFromClass224(cls){
  return 'normal';
 }
 
-function netHomeSample268(html){
- const src=String(html||'').replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi,'').replace(/<!--[\s\S]*?-->/g,'').replace(/\s+/g,' ');
- const anchors=[src.search(/player_name|player_data|player_rating|player_honor/i),src.search(/超越之力|OVER\s*POWER/i)].filter(i=>i>=0);
- if(!anchors.length)return null;
- const start=Math.max(0,Math.min(...anchors)-2500);
- return src.slice(start,start+12000);
-}
 function parseChunithmHomeHtml224(html){
  const src=String(html||'');
  if(!src)return {};
@@ -285,15 +278,14 @@ function parseChunithmHomeHtml224(html){
  if(ceBase||ceMedal){
   out.class_emblem={base:ceBase?Number(ceBase[1]):0,medal:ceMedal?Number(ceMedal[1]):0};
  }
- // Rating possession / nameplate board color
- const boardM=src.match(/player_data_right[\s\S]{0,400}?(rainbow|platina|platinum|gold|silver)/i)
-  ||src.match(/rating_(rainbow|platina|platinum|gold|silver)/i);
+ // Rating possession board: CHUNITHM-NET draws it as the background of the profile box,
+ // images/profile_<tier>.png (normal = no board). Confirmed on CN NET (profile_platina on a platina
+ // account, 2026-12-10); same file names on JP / international NET. Title backgrounds (honor_bg_*)
+ // and rating digits (rating_*) are not the board. An unknown file name leaves the board unknown.
+ const boardM=src.match(/\/images\/profile_(normal|silver|gold|platina|platinum|rainbow)\.png/i);
  if(boardM){
-  const b=boardM[1].toLowerCase()==='platinum'?'platina':boardM[1].toLowerCase();
-  out.rating_possession=b;
-  // v270 diagnostic: what the board pattern matched (it reported platina on a CN account that has no board).
-  const at=boardM.index+boardM[0].length;
-  out.boardMatch268=src.slice(Math.max(0,at-260),at+60).replace(/\s+/g,' ');
+  const b=boardM[1].toLowerCase();
+  out.rating_possession=b==='normal'?'none':b==='platinum'?'platina':b;
  }
  // OVER POWER as NET shows it, e.g. "16000.12 (95.30%)"; last in-game play date.
  const opTextM=src.match(/class="[^"]*player_overpower_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span|p)>/i);
@@ -990,11 +982,9 @@ function parseDirectSyncPayload224(input){
   friend_code:friendCode||'',
   ...(Number.isInteger(Number(rawPlayer.level??parsedHome.level))?{level:Number(rawPlayer.level??parsedHome.level)}:{}),
   ...(Number.isInteger(rebornNum)&&rebornNum>=0&&rebornNum<=99?{reborn_count:rebornNum,reincarnation:rebornNum}:{}),
-  ...(rawPlayer.rating_possession?{rating_possession:rawPlayer.rating_possession}:{}),
+  ...(parsedHome.rating_possession||rawPlayer.rating_possession?{rating_possession:parsedHome.rating_possession||rawPlayer.rating_possession}:{}),
   // NET values kept as-is: rating_possession is later raised to the site-verified board, net is not.
-  // v270: NET board kept unknown (null) until the CN board markup is verified: the pattern reported platina
-  // on an account whose NET home shows no board (2026-12-10). The leaderboard then uses the computed board.
-  ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:null,op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
+  ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:parsedHome.rating_possession||null,...(parsedHome.rating_possession?{boardSource:'profile'}:{}),op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
   ...(rawPlayer.class_emblem||parsedHome.class_emblem?{class_emblem:rawPlayer.class_emblem||parsedHome.class_emblem}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
   ...(equippedChar?{character:equippedChar}:{})
@@ -1038,11 +1028,7 @@ function parseDirectSyncPayload224(input){
  if(unmatched.length)incomplete.push(unmatched.length+' 条成绩未匹配曲库');
  if(scores.length+unmatched.length<rawScores.length)incomplete.push('重复或无效成绩');
  if(trophies.length<inventoryCount)incomplete.push('称号归并或未匹配');
- // Diagnostic (v270: always): the board pattern misreads CN NET (platina on an account with no board). Keep the player block
- // of the home page (scripts and styles removed, at most 12 KB) so the parser can be fitted to the real page.
- const netHomeSample=homeHtmlParts.length?netHomeSample268(homeHtmlParts[0]):null;
- const netBoardMatch=parsedHome.boardMatch268||null;
- return {region,mode,player,scores,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,incomplete,unmatched,netHomeSample,netBoardMatch};
+ return {region,mode,player,scores,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,incomplete,unmatched};
 }
 
 function mergeDirectCollections225(before,after){
@@ -1141,9 +1127,7 @@ async function saveDirectSource224(user,parsed,env){
    charactersReadAt:parsed.characters.length?new Date(now).toISOString():prevPayload?.meta?.charactersReadAt||null,
    ownedCharacterCount:finalCharacters.length,
    ownedTrophyCount:parsed.trophies.length||(Number(prevPayload?.meta?.ownedTrophyCount)||0),
-   penguinSynced,
-   ...(parsed.netHomeSample?{netHomeSample268:parsed.netHomeSample}:{}),
-   ...(parsed.netBoardMatch?{netBoardMatch270:parsed.netBoardMatch}:{})
+   penguinSynced
   }
  };
 

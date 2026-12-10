@@ -1,3 +1,18 @@
+# v271 · 国服 NET 底板按资料框背景识别
+
+2026-12-10。（无 D1 迁移；基于 v270 `6fa9e1e`。）
+
+- **修复：直连同步的 NET 底板**。v270 存下的 NET 主页样本显示，底板是玩家资料框 `box_playerprofile` 的背景图 `images/profile_<档位>.png`。v269 / v270 的旧正则匹配到的是称号背景 `honor_bg_platina`，那是称号稀有度，不是底板。
+  - 网站与云代理都改为只读资料框背景：`profile_normal` = 无底板，`profile_silver` / `profile_gold` / `profile_platina` / `profile_rainbow` 对应银 / 金 / 铂 / 虹。识别不出的文件名（如以后新增的档位）记为未知，主页与排行榜改用计算底板。
+  - 已核对：国服铂底（玩家 NET 主页 `profile_platina.png`，超越之力 117,984.84 / 99.37%）。其余档位按日服 / 国际服 NET 官方图片同名推断（见 `docs/possession54-reference/SOURCES.md`），尚未在国服账号上逐一核对。
+  - NET 底板重新用于同步值：`player.net.board` 带来源标记 `boardSource: 'profile'`，`syncedPlayerStats` 只采用带此标记的值，v269 / v270 期间误存的底板不会生效。
+- **移除诊断**：不再保存 `meta.netHomeSample268` 与 `meta.netBoardMatch270`；已存的旧字段在玩家下次直连同步时被覆盖。
+- 记录 v268–v270 的生产部署（见各版更新日志）。
+
+验证：`tests/v267-synced-op.mjs` 以真实国服 NET 主页结构断言五种背景图（含称号背景干扰）、未知底板、旧数据不被采用；代理新增 `TestBoardFromProfileBackground`。
+
+已知限制：代理不随 Cloudflare 自动部署；不重新部署代理也可以，网站会用代理转发的主页 HTML 自行识别底板。银 / 金 / 虹在国服的写法未逐一核对。
+
 # v270 · 国服 NET 底板误判：暂不采用 NET 底板，记录匹配位置
 
 2026-12-10。（无 D1 迁移；基于 v269 `c8a23af`。）
