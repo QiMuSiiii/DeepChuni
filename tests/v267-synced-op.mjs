@@ -15,7 +15,7 @@ const sb = vm.createContext({
   Blob, FormData, AbortController, AbortSignal, crypto, fetch, setTimeout, clearTimeout,
   atob, btoa, structuredClone, CompressionStream, DecompressionStream
 });
-vm.runInContext(src + '\nglobalThis.__t={syncedPlayerStats,normalizeSyncedOpPct,parseChunithmHomeHtml224,leaderboardDisplay267,leaderboardOpFields267,sourceSummaryMetaJSON,recomputeSourceSummaries265};', sb);
+vm.runInContext(src + '\nglobalThis.__t={netHomeSample268,syncedPlayerStats,normalizeSyncedOpPct,parseChunithmHomeHtml224,leaderboardDisplay267,leaderboardOpFields267,sourceSummaryMetaJSON,recomputeSourceSummaries265};', sb);
 const t = sb.__t;
 
 // 1. LXNS raw player fields; over_power_progress is a percentage (checked on a real account).
@@ -45,6 +45,21 @@ const t = sb.__t;
   assert.equal(out.over_power, 16000.12);
   assert.equal(out.over_power_pct, 95.3);
   assert.equal(out.last_play_date, '2026/12/10 15:30');
+}
+
+// 2b. CN NET home page: values only in labelled text, no JP class names.
+{
+  const html = '<div class="player_data"><div class="box_a"><span>显示评分</span><span>17.31</span></div>'
+    + '<div class="box_b"><span>显示超越之力</span><span>117266.96 (98.84%)</span></div>'
+    + '<div class="box_c"><span>最终游玩时间</span><span>2026/12/10 18:24</span></div></div>';
+  const out = t.parseChunithmHomeHtml224(html);
+  assert.equal(out.over_power, 117266.96);
+  assert.equal(out.over_power_pct, 98.84);
+  assert.equal(out.last_play_date, '2026/12/10 18:24');
+  assert.equal(out.rating_possession, undefined, 'no CN board class recognised yet');
+  const sample = t.netHomeSample268('<script>var token="x"</script><div class="head">menu</div>' + html);
+  assert.ok(sample.includes('显示超越之力') && !sample.includes('token'), 'diagnostic sample keeps the player block, drops scripts');
+  assert.ok(sample.length <= 12000);
 }
 
 // 3. Leaderboard display: synced board / OP / OP%; a lower equipped board is respected;
@@ -88,6 +103,12 @@ const t = sb.__t;
     assert.equal(after.synced.op, 200);
     assert.equal(after.synced.opPct, 99);
   }
+}
+
+{
+  const d = t.syncedPlayerStats('direct', { net: { board: null, op: 117266.96, opPct: 98.84 } });
+  assert.equal(d.board, null, 'an undetected NET board stays unknown');
+  assert.equal(t.leaderboardDisplay267('direct', { synced: d }, {}, { board: 'gold', cnOp: 1, cnOpPct: 1 }).board, 'gold', 'unknown synced board falls back to computed');
 }
 
 console.log('v267 synced board / OP PASSED');
