@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import {previewServer} from './preview-server.mjs';
 
 const {version}=JSON.parse(await fs.readFile(new URL('../VERSION.json',import.meta.url),'utf8'));
-const out='docs/validation/'+version;
+const out='.work/validation/'+version;
 await fs.mkdir(out,{recursive:true});
 const server=await previewServer();
 const browser=await chromium.launch({channel:'chrome',headless:true});

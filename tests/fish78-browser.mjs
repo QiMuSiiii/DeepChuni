@@ -27,7 +27,7 @@ const isolatedApp={async fetch(request,env,ctx){
 const preview=await previewServer({app:isolatedApp,overrides:{FISH_CLIENT_ID:fixture.clientId,FISH_CLIENT_SECRET:fixture.secret}});
 preview.env.PUBLIC_ORIGIN=preview.url;
 const browser=await chromium.launch({channel:'chrome',headless:true});
-const out='docs/validation/v78';
+const out='.work/validation/v78';
 await fs.mkdir(out,{recursive:true});
 const reproduce=process.argv.includes('--reproduce');
 const observedHeaders=[];let activePage;

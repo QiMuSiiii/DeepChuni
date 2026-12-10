@@ -18,7 +18,7 @@ const server = await previewServer({
   },
   overrides: { ADMIN_TOKEN: 'v106-browser-admin-token' }
 });
-for (const sql of (await fs.readFile('deploy/cloudflare/migrations/0001_admin_audit.sql', 'utf8')).split(';').filter(s => s.trim())) {
+for (const sql of (await fs.readFile('drizzle/d1-applied/0001_admin_audit.sql', 'utf8')).split(';').filter(s => s.trim())) {
   await server.DB.prepare(sql).run();
 }
 const browser = await chromium.launch({ channel: 'chrome', headless: true });

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import {chromium} from 'playwright';
 import {previewServer} from './preview-server.mjs';
 
-const out='docs/validation/v129';
+const out='.work/validation/v129';
 await fs.mkdir(out,{recursive:true});
 const server=await previewServer();
 const browser=await chromium.launch({channel:'chrome',headless:true});

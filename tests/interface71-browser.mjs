@@ -5,7 +5,7 @@ import {previewServer} from './preview-server.mjs';
 const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const preview=await previewServer(),browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'chrome',headless:true});
 const context=await browser.newContext({viewport:{width:390,height:900}}),page=await context.newPage(),errors=[],results={widths:[],pagination:{},editing:{},motion:[]};
-page.on('pageerror',e=>errors.push(e.message));const out='docs/validation/v71';await fs.mkdir(out,{recursive:true});
+page.on('pageerror',e=>errors.push(e.message));const out='.work/validation/v71';await fs.mkdir(out,{recursive:true});
 const ready=()=>page.waitForFunction(()=>typeof current!=='undefined'&&!!current&&!!queryCatalog&&!queryBusy&&current.demoScope);
 const cleanToast=()=>page.evaluate(()=>{clearTimeout(timer);document.querySelector('#toast').textContent='';});
 const shot=async(name,selector=null)=>{await cleanToast();if(selector)await page.locator(selector).screenshot({path:out+'/'+name+'.png'});else await page.screenshot({path:out+'/'+name+'.png',fullPage:false});};

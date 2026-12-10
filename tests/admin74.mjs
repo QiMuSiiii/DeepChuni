@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {createHash} from 'node:crypto';
 import {localDB} from '../scripts/local-db.mjs';import worker from '../deploy/cloudflare/entry.mjs';
 const DB=localDB(),env={DB,DATA_KEY:'74'.repeat(32),ADMIN_TOKEN:'admin74-test-emergency-key',ADMIN_USERNAME:'2759983778'},base='https://admin74.test';
-for(const sql of (await fs.readFile('deploy/cloudflare/migrations/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
+for(const sql of (await fs.readFile('drizzle/d1-applied/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
 async function call(path,method='GET',data,cookie='',origin=base){const r=await worker.fetch(new Request(base+path,{method,headers:{Cookie:cookie,...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})}),env);return {status:r.status,data:r.headers.get('Content-Type')?.includes('json')?await r.json():null,cookie:r.headers.get('Set-Cookie')?.split(';')[0]};}
 try{
  const registered=await call('/api/auth/register','POST',{username:'2759983778',password:'existing password 74'});assert.equal(registered.status,201);env.ADMIN_USER_ID=registered.data.user.id;

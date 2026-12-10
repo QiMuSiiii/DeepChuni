@@ -4,7 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 
-const OUT = 'docs/validation/v219';
+const OUT = '.work/validation/v219';
 fs.mkdirSync(OUT, { recursive: true });
 const server = await previewServer();
 

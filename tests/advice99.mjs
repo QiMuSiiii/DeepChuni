@@ -18,5 +18,5 @@ assert.ok(opHits[3]>opHits[0]&&opHits[0]>opHits[1]&&opHits[1]>opHits[2]&&opHits.
 ctx.rows=[{id:1,singleGain:.05,targetScore:1008000},{id:2,singleGain:.05,targetScore:1008000,stats:{players:0,sss:100}},{id:3,singleGain:0,targetScore:null}];
 assert.equal(run('ratingRecommendationWeight(rows[0])'),run('ratingRecommendationWeight(rows[1])'));assert.equal(run('randomizeRatingAdvice(rows,()=>.5).at(-1).id'),3);
 assert.equal(run('new Set(weightedAdviceOrder(op,opRecommendationWeight99,()=>.5).map(r=>r.id)).size'),4);
-await fs.mkdir('docs/validation/v99',{recursive:true});await fs.writeFile('docs/validation/v99/advice-weights.json',JSON.stringify({status:'PASS',opWeights:weights,opFirstCounts:opHits,ratingExamples:examples,missingStatsNeutral:true,positiveGainPartitionRetained:true},null,2)+'\n');
+await fs.mkdir('.work/validation/v99',{recursive:true});await fs.writeFile('.work/validation/v99/advice-weights.json',JSON.stringify({status:'PASS',opWeights:weights,opFirstCounts:opHits,ratingExamples:examples,missingStatsNeutral:true,positiveGainPartitionRetained:true},null,2)+'\n');
 console.log('PASS advice99: lamp/score probability priority, exact target-grade boundaries, sparse/missing data, weighted randomness and unique candidates.');

@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module';import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {previewServer} from './preview-server.mjs';
-const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),preview=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:390,height:900}}),errors=[],result={status:'RUNNING',widths:[]},out='docs/validation/v70';await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
+const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),preview=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:390,height:900}}),errors=[],result={status:'RUNNING',widths:[]},out='.work/validation/v70';await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
 const ready=()=>page.waitForFunction(()=>current&&queryCatalog&&!queryBusy&&current.demoScope);
 const ids=()=>page.locator('#adviceResults .advice-song>b').allTextContents();
 const close=()=>page.locator('#recommendDialog .dialoghead button').click();

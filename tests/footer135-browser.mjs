@@ -7,7 +7,7 @@ const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'
 const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true});
 const page=await browser.newPage({viewport:{width:390,height:850},isMobile:true,hasTouch:true});
 const {version}=JSON.parse(await readFile(new URL('../VERSION.json',import.meta.url),'utf8'));
-const out='docs/validation/'+version;
+const out='.work/validation/'+version;
 const results=[];
 try{
  await page.goto(server.url);

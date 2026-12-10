@@ -1,16 +1,37 @@
 {
-  "version": "v270",
+  "archived": "Frozen at v272. From v273 on, every production deploy writes its record in the Auto Deploy Production workflow run (job summary + deployment-record artifact); see docs/DEPLOYMENT_RECORDS.md.",
+  "version": "v272",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "9d21dc82-c0bc-4757-ac2d-9cd5c431d41b",
-  "previous_provider_version_id": "54ee2861-073a-4a57-b044-3921c4e5c9c2",
-  "deployedAt": "2026-12-10T12:29:57Z",
-  "commit": "6fa9e1e",
-  "deployedBy": "GitHub Actions Auto Deploy Production (workflow_dispatch run 48545745261)",
+  "provider_version_id": "8ddbcca4-7bfa-4879-be67-0ccdced2cf0b",
+  "previous_provider_version_id": "6e42744b-30c6-4e2f-bd25-2467739bde67",
+  "deployedAt": null,
+  "commit": "219a2e0",
+  "deployedBy": "GitHub Actions Auto Deploy Production (merge of PR #20; run id not recorded)",
+  "featureUpdate272": {
+    "provider_version_id": "8ddbcca4-7bfa-4879-be67-0ccdced2cf0b",
+    "previous_provider_version_id": "6e42744b-30c6-4e2f-bd25-2467739bde67",
+    "commit": "219a2e0",
+    "pr": 20,
+    "mergedAt": "2026-12-10T14:55:28Z",
+    "deployedAt": null,
+    "runId": null,
+    "note": "homepage 超越之力, unlock-free player OP, direct board = NET board. Deployed by GitHub Actions Auto Deploy Production after the PR merge; run id and exact deploy time were not recorded (backfilled in v273). mergedAt is the merge commit time."
+  },
+  "featureUpdate271": {
+    "provider_version_id": "6e42744b-30c6-4e2f-bd25-2467739bde67",
+    "previous_provider_version_id": "9d21dc82-c0bc-4757-ac2d-9cd5c431d41b",
+    "commit": "ab6d5e4",
+    "pr": 19,
+    "mergedAt": "2026-12-10T13:46:03Z",
+    "deployedAt": null,
+    "runId": null,
+    "note": "NET board read from the profile-box background; diagnostics dropped. Deployed by GitHub Actions Auto Deploy Production after the PR merge; run id and exact deploy time were not recorded (backfilled in v273). mergedAt is the merge commit time."
+  },
   "featureUpdate270": {
     "provider_version_id": "54ee2861-073a-4a57-b044-3921c4e5c9c2",
     "redeployed_version_id": "9d21dc82-c0bc-4757-ac2d-9cd5c431d41b",
@@ -2421,5 +2442,6 @@
       "allJusticeUltimaKeepsDarkJusticePlate": true,
       "darkTextAndJapaneseFontForced": true
     }
-  }
+  },
+  "mergedAt": "2026-12-10T14:55:28Z"
 }

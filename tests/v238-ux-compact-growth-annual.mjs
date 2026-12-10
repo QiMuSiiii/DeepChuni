@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
-const out='docs/validation/v238';
+const out='.work/validation/v238';
 await mkdir(out,{recursive:true});
 
 const server=await previewServer();

@@ -2,7 +2,7 @@ import {createRequire} from 'node:module';import fs from 'node:fs/promises';impo
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({channel:'chrome',headless:true}),context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
 await context.addInitScript(()=>localStorage.setItem('chuni-motion','false'));
-const page=await context.newPage(),out='docs/validation/v55',errors=[],motions=[],layouts=[];await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
+const page=await context.newPage(),out='.work/validation/v55',errors=[],motions=[],layouts=[];await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
 async function checkMotion(selector,name){
  const el=page.locator(selector).first();await el.scrollIntoViewIfNeeded();
  const info=await el.evaluate(e=>{

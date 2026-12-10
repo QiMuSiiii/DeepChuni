@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import worker from '../worker/index.js';import {localDB} from '../scripts/local-db.mjs';import {lxnsFixture79} from './lxns79-fixture.mjs';
-const DB=localDB(),fixture=await lxnsFixture79(),origin='https://auth93.test',env={DB,DATA_KEY:'93'.repeat(32),LXNS_CLIENT_ID:fixture.clientId,LXNS_CLIENT_SECRET:fixture.secret,PUBLIC_ORIGIN:origin},pending=[],out='docs/validation/v93';await fs.mkdir(out,{recursive:true});
+const DB=localDB(),fixture=await lxnsFixture79(),origin='https://auth93.test',env={DB,DATA_KEY:'93'.repeat(32),LXNS_CLIENT_ID:fixture.clientId,LXNS_CLIENT_SECRET:fixture.secret,PUBLIC_ORIGIN:origin},pending=[],out='.work/validation/v93';await fs.mkdir(out,{recursive:true});
 const fetchFixture=globalThis.fetch,oldCaches=globalThis.caches,store=new Map(),report={status:'RUNNING',fixtureOnly:true};let app=worker,seq=0,hold=false,release,failToken=false,tokenAttempts=0,userinfoRetry=false,userinfoAttempts=0;
 globalThis.caches={default:{match:async key=>store.get(key.url)?.clone(),put:async(key,response)=>store.set(key.url,response.clone())}};
 globalThis.fetch=async(input,init={})=>{

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {createRequire} from 'node:module';import {previewServer} from './preview-server.mjs';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='docs/validation/v99';await fs.mkdir(out,{recursive:true});
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='.work/validation/v99';await fs.mkdir(out,{recursive:true});
 const report={fixtureOnly:true,errors:[],widths:[],exports:[]};
 try{
  const context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true,acceptDownloads:true}),page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));

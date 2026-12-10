@@ -1,3 +1,4 @@
+import {mkdirSync as mkdirValidation} from 'node:fs';mkdirValidation('.work/validation/v72',{recursive:true});
 import {createRequire} from 'node:module';
 import {randomBytes} from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -16,8 +17,8 @@ try{
  await page.waitForFunction(id=>!document.querySelector('#siteAccountDialog').open&&siteUser&&current?.sourceId===id,sourceId);assert.equal(await page.evaluate(()=>isDemo(current)),false);
  await page.reload();await page.waitForFunction(id=>siteUser&&current?.sourceId===id,sourceId);
  const build=await page.evaluate(()=>fetch('/api/build').then(r=>r.json()));assert.equal(build.version,'v72');const script=await page.locator('script[src*="/app.js"]').getAttribute('src');assert.ok(script.includes(build.appRevision));
- await page.screenshot({path:'docs/validation/v72/production-mobile-login.png'});assert.deepEqual(errors,[]);
- await fs.writeFile('docs/validation/v72/production-login.json',JSON.stringify({status:'PASS',url:origin,build,httpUpgradedToHTTPS:true,certificateValidationEnabled:true,mobileTouchLogin:true,boundPlayerSelected:true,dialogClosed:true,reloadRetainsSession:true,temporaryAccountRemovedAfterTest:true,errors},null,2));console.log('PASS production: HTTP→HTTPS, real touch-phone login, bound profile, closed dialog and persisted session after reload.');
+ await page.screenshot({path:'.work/validation/v72/production-mobile-login.png'});assert.deepEqual(errors,[]);
+ await fs.writeFile('.work/validation/v72/production-login.json',JSON.stringify({status:'PASS',url:origin,build,httpUpgradedToHTTPS:true,certificateValidationEnabled:true,mobileTouchLogin:true,boundPlayerSelected:true,dialogClosed:true,reloadRetainsSession:true,temporaryAccountRemovedAfterTest:true,errors},null,2));console.log('PASS production: HTTP→HTTPS, real touch-phone login, bound profile, closed dialog and persisted session after reload.');
 }finally{
  await browser?.close();if(userId){const removed=await post('/api/admin/delete-user',{userId,confirmName:username},{Authorization:'Bearer '+secret.ADMIN_TOKEN});assert.equal(removed.status,200);console.log('Removed only the temporary production test account and its source.');}
 }

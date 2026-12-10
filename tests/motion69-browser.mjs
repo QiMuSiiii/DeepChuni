@@ -1,3 +1,4 @@
+import {mkdirSync as mkdirValidation} from 'node:fs';mkdirValidation('.work/validation/v69',{recursive:true});
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -14,5 +15,5 @@ try{
  assert.equal(await page.locator('#trophyVersion option').filter({hasText:/^X-VERSE-X$/}).count(),1);
  const sizes=[];for(const version of ['ORIGIN','VERSE','X-VERSE']){await page.selectOption('#trophyVersion',version);sizes.push({version,rects:await page.locator('#trophyProgress img').evaluateAll(xs=>xs.map(x=>({w:x.getBoundingClientRect().width,h:x.getBoundingClientRect().height,filter:getComputedStyle(x).filter,fit:getComputedStyle(x).objectFit})))});}
  console.log(JSON.stringify(sizes));for(const v of sizes){assert.equal(v.rects.length,3);assert.ok(Math.max(...v.rects.map(x=>x.w))-Math.min(...v.rects.map(x=>x.w))<1);assert.ok(v.rects.every(x=>x.h===24&&x.filter==='none'&&x.fit==='contain'));}
- assert.deepEqual(errors,[]);await fs.writeFile('docs/validation/v69/motion-results.json',JSON.stringify({status:'PASS',before,after,sizes,errors},null,2));console.log('PASS motion69: AJC rich/AJ pale/FC gold all flow at 1.8–2.3s, widths stay fixed, both motion-off controls stop them, and all remaining version art shares a 24px frame.');
+ assert.deepEqual(errors,[]);await fs.writeFile('.work/validation/v69/motion-results.json',JSON.stringify({status:'PASS',before,after,sizes,errors},null,2));console.log('PASS motion69: AJC rich/AJ pale/FC gold all flow at 1.8–2.3s, widths stay fixed, both motion-off controls stop them, and all remaining version art shares a 24px frame.');
 }finally{await browser.close();await server.close();}

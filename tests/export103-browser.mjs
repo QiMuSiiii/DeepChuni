@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
-const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='docs/validation/v103';await fs.mkdir(out,{recursive:true});
+const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='.work/validation/v103';await fs.mkdir(out,{recursive:true});
 const report={fixtureOnly:true,slowNetworkSimulated:true,errors:[]};
 try{
  const context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true,acceptDownloads:true}),page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));

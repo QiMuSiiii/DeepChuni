@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'chrome',headless:true});
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
-const page=await context.newPage(),errors=[],out='docs/validation/v49';await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
+const page=await context.newPage(),errors=[],out='.work/validation/v49';await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.goto(process.env.PREVIEW_URL||'http://127.0.0.1:5173',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>!!current?.demoScope&&!queryBusy);

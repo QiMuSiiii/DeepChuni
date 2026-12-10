@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {createRequire} from 'node:module';import {previewServer} from './preview-server.mjs';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='docs/validation/v87';await fs.mkdir(out,{recursive:true});const report={errors:[],widths:[],fixtureOnly:true};
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='.work/validation/v87';await fs.mkdir(out,{recursive:true});const report={errors:[],widths:[],fixtureOnly:true};
 try{
  const context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true}),page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));
  // Fixed game artwork is used only in UI tests, avoiding remote jacket latency.

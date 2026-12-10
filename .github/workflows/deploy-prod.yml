@@ -130,7 +130,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx --yes wrangler deploy --config deploy/cloudflare/wrangler.prod.jsonc --keep-vars
+        run: |
+          set -o pipefail
+          npx --yes wrangler deploy --config deploy/cloudflare/wrangler.prod.jsonc --keep-vars 2>&1 | tee "$RUNNER_TEMP/wrangler-deploy.log"
+          id=$(grep -oE 'Current Version ID: [0-9a-f-]{36}' "$RUNNER_TEMP/wrangler-deploy.log" | tail -n 1 | sed 's/.*: //')
+          [ -n "$id" ] || echo "::warning::Could not read the Worker version ID from wrangler output"
+          echo "worker_version_id=$id" >> "$GITHUB_OUTPUT"
+          rm -f "$RUNNER_TEMP/wrangler-deploy.log"
 
       - name: Post-deploy Smoke Check (/healthz, /api/build & optional live HK render probe)
         id: smoke
@@ -322,6 +328,47 @@ jobs:
         env:
           RENDER_CI_PUBLISH_TOKEN: ${{ secrets.RENDER_CI_PUBLISH_TOKEN }}
         run: node scripts/deploy-renderer-coord.mjs promote-stable
+
+      # The deployment record lives here (job summary + artifact), not in a tracked file,
+      # so parallel PRs never conflict over it. History up to v272: docs/archive/DEPLOYMENT_STATUS_v272.json.
+      - name: Write deployment record
+        if: success()
+        env:
+          WORKER_VERSION_ID: ${{ steps.deploy_worker.outputs.worker_version_id }}
+          NEED_RENDERER: ${{ steps.coord.outputs.need_renderer }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const v = JSON.parse(fs.readFileSync('VERSION.json', 'utf8'));
+            const b = JSON.parse(fs.readFileSync('build-info.json', 'utf8'));
+            const e = process.env;
+            const record = {
+              version: v.version,
+              commit: e.GITHUB_SHA,
+              workerVersionId: e.WORKER_VERSION_ID || null,
+              deployedAt: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+              runId: e.GITHUB_RUN_ID,
+              runAttempt: e.GITHUB_RUN_ATTEMPT,
+              runUrl: e.GITHUB_SERVER_URL + '/' + e.GITHUB_REPOSITORY + '/actions/runs/' + e.GITHUB_RUN_ID,
+              event: e.GITHUB_EVENT_NAME,
+              appRevision: b.appRevision,
+              cssRevision: b.cssRevision,
+              renderRevision: b.renderRevision,
+              rendererRolledOut: e.NEED_RENDERER === 'true'
+            };
+            fs.writeFileSync('deployment-record.json', JSON.stringify(record, null, 2) + '\n');
+            const rows = Object.entries(record).map(([k, val]) => '| ' + k + ' | ' + (val ?? '') + ' |');
+            fs.appendFileSync(e.GITHUB_STEP_SUMMARY, ['### Deployment record', '', '| field | value |', '|---|---|', ...rows, ''].join('\n'));
+            console.log(JSON.stringify(record));
+          "
+
+      - name: Upload deployment record
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-record-${{ github.run_id }}-${{ github.run_attempt }}
+          path: deployment-record.json
+          retention-days: 90
 
       - name: Rollback Worker & Renderer on smoke failure
         if: failure() && steps.deploy_worker.outcome == 'success'

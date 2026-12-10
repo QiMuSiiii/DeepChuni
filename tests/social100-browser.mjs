@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {previewServer} from './preview-server.mjs';import worker from '../worker/index.js';import {adminConsole} from '../deploy/cloudflare/admin-console.mjs';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),objects=new Map(),out='docs/validation/'+(await fs.readFile('VERSION.txt','utf8')).trim();
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),objects=new Map(),out='.work/validation/'+(await fs.readFile('VERSION.txt','utf8')).trim();
 const bucket={async put(k,v){objects.set(k,new Uint8Array(v));},async get(k){return objects.has(k)?{body:objects.get(k)}:null;},async delete(keys){for(const k of [keys].flat())objects.delete(k);}};
 const wrapped={async fetch(request,env,ctx){return new URL(request.url).pathname.startsWith('/admin')||new URL(request.url).pathname.startsWith('/api/admin/')?adminConsole(request,env,ctx):worker.fetch(request,env,ctx);}};
 const server=await previewServer({app:wrapped,overrides:{SOCIAL_IMAGES:bucket,ADMIN_TOKEN:'fixture-social100-admin'}});server.env.PUBLIC_ORIGIN=server.url;

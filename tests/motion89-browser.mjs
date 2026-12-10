@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {createRequire} from 'node:module';import {previewServer} from './preview-server.mjs';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='docs/validation/v89';await fs.mkdir(out,{recursive:true});const report={fixtureOnly:true,layouts:[],scores:[],rails:[],errors:[]};
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='.work/validation/v89';await fs.mkdir(out,{recursive:true});const report={fixtureOnly:true,layouts:[],scores:[],rails:[],errors:[]};
 const settle=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 const style=(e,p)=>{const s=getComputedStyle(e,p);return {name:s.animationName,duration:parseFloat(s.animationDuration),state:s.animationPlayState,position:s.backgroundPosition,transform:s.transform,background:s.backgroundImage,opacity:s.opacity,width:e.getBoundingClientRect().width};};
 try{

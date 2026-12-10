@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
-const out='docs/validation/v241';
+const out='.work/validation/v241';
 const shotDir='C:/Users/Cheems/AppData/Local/Temp/opencode/v241-shots';
 await mkdir(out,{recursive:true});
 await mkdir(shotDir,{recursive:true});

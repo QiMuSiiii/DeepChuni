@@ -56,13 +56,13 @@
 ## 当前交接依据
 
 - 当前版本以 `VERSION.json` 为准，它是唯一手改的版本来源。新版本用 `npm run version:bump -- "<标题>"` 开始：脚本对比 `origin/main` 顺延版本号，同步 `VERSION.txt`、`package.json`，并生成 CHANGELOG、开发进度与 `docs/archive/update-logs/UPDATE_LOG_vNNN.md` 模板。`build-info.json` 由构建生成，不手改。
-- 各版本说明见 `CHANGELOG.md` 与 `docs/archive/update-logs/`；v264 及以前的基线、生产 Worker ID 与回滚目标见 `docs/archive/BASELINES.md`，当前部署见 `DEPLOYMENT_STATUS.json`。
+- 各版本说明见 `CHANGELOG.md` 与 `docs/archive/update-logs/`；v264 及以前的基线、生产 Worker ID 与回滚目标见 `docs/archive/BASELINES.md`；v273 起每次部署的版本、提交、Worker 版本 ID、时间与 run id 由 Auto Deploy Production 工作流生成（见 `docs/DEPLOYMENT_RECORDS.md`），v272 及以前的部署历史见 `docs/archive/DEPLOYMENT_STATUS_v272.json`。
 - 游戏规则（Rating、OP、底板、FULL CHAIN、区服版本）的唯一说明：`docs/GAME_RULES.md`；代码实现集中在 `src/domain.js`。
 - 曲库更新（国服 / 国际服 / 日服）：`docs/CATALOG_UPDATE.md`，入口 `npm run catalog:update`，发布清单 `src/releases.json`。
 - 测试：`npm test` 自动运行 `tests/*.mjs`，排除项与原因记录在 `tests/suite.json`，新测试无需手动登记。
 - 工作区核查：接手后续开发或改动 `src/` 前，先运行 `npm run dx:doctor` 核查源码、版本文档与预编译产物的一致性；未经完整验证不随意覆盖 `worker/index.js`、`dist/server/index.js`、`deploy/standalone/app.mjs`。
 - 开发与调试工具链：见 `docs/DEV_TOOLKIT.md`（含 `dx:doctor`、`dx:dev` 热更新工作台与 `/__dx` 调试室、`dx:cli` 定数/算分/QQ机器人模拟器、`dx:test` 并行测试器、`dx:ui` 三主题多视口自动巡检，以及 `.opencode/` 专用子 Agent、斜杠指令与技能）。
-- 最新范围：`docs/requirements/CURRENT_REQUEST.md`。最新 OP 构成规则覆盖旧局部重选代表口径；R2 仍保持私有 `SOCIAL_IMAGES`，数据库备份不含图片对象。当前发布见 `DEPLOYMENT_STATUS.json`；旧站由用户自行发布。
+- 最新范围：`docs/requirements/CURRENT_REQUEST.md`。最新 OP 构成规则覆盖旧局部重选代表口径；R2 仍保持私有 `SOCIAL_IMAGES`，数据库备份不含图片对象。当前发布见 `docs/DEPLOYMENT_RECORDS.md`；旧站由用户自行发布。
 
 - 基线：`backups/v47/CHUNI_RECORD_v47_complete.zip`，原包保留，不覆盖。
 - 原始需求与评估：`docs/reference/`。

@@ -309,7 +309,7 @@ async function runBrowserChecks(combo) {
     }
   });
   preview.env.PUBLIC_ORIGIN = preview.url;
-  const out = 'docs/validation/v80';
+  const out = '.work/validation/v80';
   await fs.mkdir(out, { recursive: true });
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
 

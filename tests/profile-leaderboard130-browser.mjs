@@ -7,7 +7,7 @@ const server=await previewServer();
 const browser=await chromium.launch({channel:'chrome',headless:true});
 const headers={Origin:server.url};
 const {version}=JSON.parse(await fs.readFile('VERSION.json','utf8'));
-const out='docs/validation/'+version;
+const out='.work/validation/'+version;
 try{
  const owner=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const reply=await owner.request.post(server.url+'/api/auth/register',{headers,data:{username:'profile_v130',password:'local-fixture-130-password'}});

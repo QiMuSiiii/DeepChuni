@@ -44,7 +44,7 @@ assert.equal(ctx.nextTodoTargetAfter264(1010000, 'alljusticecritical'), null);
 
 // ---- 2. Server: batch add 25 (bingo 5×5), bulk ops, upgrade rebase, caps ----
 const DB = localDB();
-for (const sql of fs.readFileSync('deploy/cloudflare/migrations/0008_v105.sql', 'utf8').split(/;\s*(?:\r?\n|$)/)) {
+for (const sql of fs.readFileSync('drizzle/d1-applied/0008_v105.sql', 'utf8').split(/;\s*(?:\r?\n|$)/)) {
   const q = sql.trim();
   if (!q || q.startsWith('--')) continue;
   try { await DB.prepare(q).run(); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }

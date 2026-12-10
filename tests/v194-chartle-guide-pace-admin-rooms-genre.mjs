@@ -13,7 +13,7 @@ if (SHOT_DIR) await fsp.mkdir(SHOT_DIR, { recursive: true });
 
 const DB = localDB(':memory:');
 for (const mig of ['0001_admin_audit.sql', '0004_admin87.sql', '0010_v107_admin.sql']) {
-  const fp = path.resolve('deploy/cloudflare/migrations', mig);
+  const fp = path.resolve('drizzle/d1-applied', mig);
   if (fs.existsSync(fp)) {
     const sqls = fs.readFileSync(fp, 'utf8').split(';').map(s => s.trim()).filter(Boolean);
     for (const s of sqls) {

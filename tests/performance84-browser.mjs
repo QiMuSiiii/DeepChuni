@@ -20,8 +20,8 @@ try{for(let run=0;run<3;run++){
  const actions=await page.evaluate(async()=>{const result=[];for(const view of ['profile','records','op','profile','records','profile']){const t=performance.now();goto(view);result.push({view,ms:performance.now()-t});await new Promise(r=>setTimeout(r,200));}return result;});
  const {profile}=await cdp.send('Profiler.stop');
  const metrics=await page.evaluate(()=>({cost:cost84,tasks:longTasks84,dom:document.querySelectorAll('*').length,animations:document.getAnimations().length}));
- await fs.mkdir('docs/validation/v84',{recursive:true});await fs.writeFile(`docs/validation/v84/${tag}-cpu-${run}.json`,JSON.stringify(profile));
+ await fs.mkdir('.work/validation/v84',{recursive:true});await fs.writeFile(`.work/validation/v84/${tag}-cpu-${run}.json`,JSON.stringify(profile));
  results.push({load,actions,...metrics});await context.close();
 }}finally{await browser.close();await preview.close();}
-await fs.writeFile(`docs/validation/v84/${tag}-performance.json`,JSON.stringify({cpuSlowdown:4,viewport:'390x844',results},null,2));
+await fs.writeFile(`.work/validation/v84/${tag}-performance.json`,JSON.stringify({cpuSlowdown:4,viewport:'390x844',results},null,2));
 console.log(JSON.stringify(results.map(r=>({load:r.load,actions:r.actions,cost:r.cost,longTaskTotal:r.tasks.reduce((n,t)=>n+t.ms,0),longTaskMax:Math.max(...r.tasks.map(t=>t.ms)),dom:r.dom,animations:r.animations})),null,2));

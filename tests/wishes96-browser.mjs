@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {previewServer} from './preview-server.mjs';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),out='docs/validation/v96',realFetch=globalThis.fetch;server.env.PUBLIC_ORIGIN=server.url;
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),out='.work/validation/v96',realFetch=globalThis.fetch;server.env.PUBLIC_ORIGIN=server.url;
 globalThis.fetch=(input,init)=>{const u=new URL(typeof input==='string'?input:input.url);if(['chunithm.sega.jp','assets2.lxns.net'].includes(u.hostname))return Promise.resolve(new Response('Isolated image unavailable fixture',{status:502}));return realFetch(input,init);};
 const browser=await chromium.launch({channel:'chrome',headless:true}),report={status:'RUNNING',fixtureOnly:true,layouts:[],errors:[]};await fs.mkdir(out,{recursive:true});
 try{

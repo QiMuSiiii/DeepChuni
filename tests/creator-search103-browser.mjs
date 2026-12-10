@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true});
-const out='docs/validation/v103',report={fixtureOnly:true,queries:[],errors:[]};await fs.mkdir(out,{recursive:true});
+const out='.work/validation/v103',report={fixtureOnly:true,queries:[],errors:[]};await fs.mkdir(out,{recursive:true});
 try{
  const context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true}),page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));
  await page.goto(server.url);await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&queryCatalog&&!queryBusy);

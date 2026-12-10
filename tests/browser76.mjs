@@ -1,9 +1,10 @@
+import {mkdirSync as mkdirValidation} from 'node:fs';mkdirValidation('.work/validation/v76',{recursive:true});
 import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';import core from '../worker/index.js';import {adminConsole} from '../deploy/cloudflare/admin-console.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const preview=await previewServer({app:{fetch:(r,e,c)=>new URL(r.url).pathname.startsWith('/admin')||new URL(r.url).pathname.startsWith('/api/admin/')?adminConsole(r,e,c):core.fetch(r,e,c)},overrides:{ADMIN_TOKEN:'browser76-fixture'}});
-for(const sql of (await fs.readFile('deploy/cloudflare/migrations/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await preview.DB.prepare(sql).run();
-const browser=await chromium.launch({channel:'chrome',headless:true}),context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[],out='docs/validation/v76',results={widths:[],motion:{}};page.on('pageerror',e=>errors.push(e.message));
+for(const sql of (await fs.readFile('drizzle/d1-applied/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await preview.DB.prepare(sql).run();
+const browser=await chromium.launch({channel:'chrome',headless:true}),context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true}),page=await context.newPage(),errors=[],out='.work/validation/v76',results={widths:[],motion:{}};page.on('pageerror',e=>errors.push(e.message));
 const ready=()=>page.waitForFunction(()=>typeof current!=='undefined'&&current&&queryCatalog&&!queryBusy&&current.demoScope);
 const clean=()=>page.evaluate(()=>{clearTimeout(timer);$('#toast').textContent='';});
 try{

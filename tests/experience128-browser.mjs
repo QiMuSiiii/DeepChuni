@@ -7,7 +7,7 @@ import {chromium} from 'playwright';
 import {previewServer} from './preview-server.mjs';
 
 const baseline = process.argv.includes('--baseline');
-const out = 'docs/validation/v128';
+const out = '.work/validation/v128';
 await fs.mkdir(out, {recursive:true});
 if(process.argv.includes('--compare')){
   const results={v127:[],v128:[]};

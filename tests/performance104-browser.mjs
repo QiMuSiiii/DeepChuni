@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true});
-const report={fixtureOnly:true,realDeviceTested:false,checks:[],errors:[]},out='docs/validation/v104';await fs.mkdir(out,{recursive:true});
+const report={fixtureOnly:true,realDeviceTested:false,checks:[],errors:[]},out='.work/validation/v104';await fs.mkdir(out,{recursive:true});
 const settle=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 try{
  const context=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true}),page=await context.newPage();page.on('pageerror',e=>report.errors.push(e.message));
