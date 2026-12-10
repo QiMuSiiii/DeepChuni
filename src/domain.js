@@ -545,6 +545,19 @@ function syncedPlayerStats(provider,player){
  const out={board:board==null||board===''?null:normalizePossessionBoard108(board),op:Number.isFinite(opNum)&&opNum>0?opNum:null,opPct,at:at?String(at).slice(0,40):null};
  return out.board||out.op!=null?out:null;
 }
+// v272: board a direct-sync (NET) account shows on its homepage: the NET board read from the profile-box
+// background, as-is (not capped by the computed board). null when the account is not direct or NET gave none.
+function netSyncedBoard272(account){
+ const direct=account?.provider==='direct'||account?.meta?.provider==='DeepChuni 直连';
+ const net=account?.player?.net;
+ if(!direct||!net||net.boardSource!=='profile')return null;
+ const b=String(net.board||'').toLowerCase();
+ return POSSESSION_BOARD_ORDER127.includes(b)?b:null;
+}
+// v272: homepage 玩家 OP ignores unlock conditions and personal exclusions: every live chart counts.
+function opRowsIgnoringUnlock272(rows){
+ return (rows||[]).map(r=>r&&r.opLocked?{...r,opLocked:false}:r);
+}
 // Caps a claimed board (upstream rating_possession or a saved preference) by what the scores prove.
 function capPossessionBoard(claimed,earned){
  const order=POSSESSION_BOARD_ORDER127,a=order.indexOf(normalizePossessionBoard108(claimed)),b=order.indexOf(normalizePossessionBoard108(earned));

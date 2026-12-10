@@ -90,6 +90,7 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 ## 同步值与计算值
 
 - **同步值**：NET（直连同步）或落雪原样给出的底板、OP、OP%，只在玩家登录游戏游玩后才更新。落雪取 `rating_possession`、`over_power`、`over_power_progress`（百分比，已用真实账号核对）；直连从 NET 主页解析超越之力（国服为文字「显示超越之力 117266.96 (98.84%)」），存于 `player.net`；NET 底板取玩家资料框 `box_playerprofile` 的背景图 `images/profile_<档位>.png`（`normal` = 无底板，`silver` / `gold` / `platina` / `rainbow`；国服铂底已用真实账号核对，文件名与日服 / 国际服相同），称号背景 `honor_bg_*` 不是底板；识别不出的文件名记为未知，改用计算值。水鱼和文件导入没有同步值。唯一实现：`syncedPlayerStats`（`src/domain.js`），写入 `summary_meta.synced`。
+- **主页显示**（v272）：「玩家 OP」= 当前 OP / 国服全部已上线谱面的理论 OP，不考虑解禁条件和手动排除（`opRowsIgnoringUnlock272`）；其下一行「显示超越之力」为同步值原样（NET 主页的数字与百分比）。直连账号的主页底板直接采用 NET 底板（`netSyncedBoard272`），不受计算底板与个人底板偏好影响；NET 底板未知时按原规则。
 - **计算值**：本站按当前国服曲库重算的 OP、OP%、Rating 与底板（本文件上述规则）。
 - 主页在站内计算的「玩家 OP」下方另起一行显示同步值。
 

@@ -42,6 +42,10 @@ function profilePlayerName(a = current) {
 
 function effectiveUnlockedBoard108(account = current) {
  const upstream = typeof unlockedBoard === 'function' ? unlockedBoard(account?.player) : 'none';
+ if (account && !account.empty && !isDemo(account) && typeof netSyncedBoard272 === 'function') {
+  const netBoard = netSyncedBoard272(account);
+  if (netBoard) return netBoard;
+ }
  if (!account || account.empty || isDemo(account) || !Array.isArray(rows) || !rows.length) return upstream;
  const op = calculateOP(rows, true);
  const scope = ratingScope(libraryRegion, constantVersion);

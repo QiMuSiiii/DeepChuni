@@ -1440,4 +1440,5 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):no
 
 /* Long unbroken song titles (e.g. WARNING×WARNING×WARNING) must wrap inside goal cards instead of widening the page. */
 .insight-goal>b{max-width:100%;overflow-wrap:anywhere}
-.compact-op-synced267{margin-top:2px;font-size:12px;line-height:1.4;opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+/* v272: NET「显示超越之力」as a second line under 玩家 OP, same type (the .player-op-value rules apply to both) */
+.compact-op>.op-lines272{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1 1 auto}.compact-op>.op-lines272>.player-op-value{max-width:100%}.compact-op .net-op272>b{overflow:hidden;text-overflow:ellipsis}@media(min-width:361px){html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile .compact-op>.op-lines272>.player-op-value{flex-direction:row!important;align-items:baseline!important;gap:3px!important;white-space:nowrap!important}html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile .compact-op>.op-lines272 .op-colon198{display:inline!important}}
