@@ -1,6 +1,6 @@
 # v265 · 统计口径复核：规则单一来源、FULL CHAIN 三档、国际服 MATE、曲库定时发布
 
-2026-12-10。（无 D1 迁移；基于 v264 `7925fa4`。）统计与计算专项复核：按 wikiwiki 与 SEGA 公告核实规则（汇总于新的 `docs/GAME_RULES.md`），修复错误数字，把重复实现收敛到 `src/domain.js`。
+2026-12-10。（无 D1 迁移；基于 v264 `7925fa4`，PR #11 合并为 `9c6781a`，生产 Worker `a91bedab-7edd-46fd-a14f-1f2ec0e2ad5b`，回滚 v264 `8dc31b78-e186-4214-866d-36461b7d4246`。）统计与计算专项复核：按 wikiwiki 与 SEGA 公告核实规则（汇总于新的 `docs/GAME_RULES.md`），修复错误数字，把重复实现收敛到 `src/domain.js`。
 
 - **规则单一来源**：版本表、区服配置（`REGION_PROFILES`）、底板规则、OP% 分档、评级表（`GRADE_TABLE` / `gradeOf`）、理论 OP（`chartMaxOp`）各只保留一处定义，其余调用处改为引用。
 - **OP% 颜色**：改为官方 70 / 80 / 90 / 95 分档（白 / 银 / 金 / 铂 / 虹），原为自定义的 90 / 95 / 97.5 / 99 / 99.6。主页 OP% 数字仍按底板配色。
