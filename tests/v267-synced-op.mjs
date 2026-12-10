@@ -15,7 +15,7 @@ const sb = vm.createContext({
   Blob, FormData, AbortController, AbortSignal, crypto, fetch, setTimeout, clearTimeout,
   atob, btoa, structuredClone, CompressionStream, DecompressionStream
 });
-vm.runInContext(src + '\nglobalThis.__t={parseDirectSyncPayload224,netHomeSample268,syncedPlayerStats,normalizeSyncedOpPct,parseChunithmHomeHtml224,leaderboardDisplay267,leaderboardOpFields267,sourceSummaryMetaJSON,recomputeSourceSummaries265};', sb);
+vm.runInContext(src + '\nglobalThis.__t={parseDirectSyncPayload224,syncedPlayerStats,normalizeSyncedOpPct,parseChunithmHomeHtml224,leaderboardDisplay267,leaderboardOpFields267,sourceSummaryMetaJSON,recomputeSourceSummaries265};', sb);
 const t = sb.__t;
 
 // 1. LXNS raw player fields; over_power_progress is a percentage (checked on a real account).
@@ -30,8 +30,8 @@ const t = sb.__t;
   assert.equal(t.normalizeSyncedOpPct(150), null, 'out-of-range progress dropped');
   assert.equal(t.syncedPlayerStats('fish', { rating_possession: 'gold', over_power: 1 }), null, 'diving-fish has no synced state');
   assert.equal(t.syncedPlayerStats('direct', { rating_possession: 'rainbow' }), null, 'direct needs parsed NET values, not the site-raised board');
-  const d = t.syncedPlayerStats('direct', { rating_possession: 'rainbow', net: { board: 'silver', op: 16000.12, opPct: 95.3, lastPlay: '2026/12/10 15:30' } });
-  assert.equal(d.board, null, 'v270: stored NET board ignored until CN parsing is verified');
+  const d = t.syncedPlayerStats('direct', { rating_possession: 'rainbow', net: { board: 'silver', boardSource: 'profile', op: 16000.12, opPct: 95.3, lastPlay: '2026/12/10 15:30' } });
+  assert.equal(d.board, 'silver', 'NET board read from the profile background');
   assert.equal(d.op, 16000.12);
   assert.equal(d.opPct, 95.3);
 }
@@ -56,10 +56,7 @@ const t = sb.__t;
   assert.equal(out.over_power, 117266.96);
   assert.equal(out.over_power_pct, 98.84);
   assert.equal(out.last_play_date, '2026/12/10 18:24');
-  assert.equal(out.rating_possession, undefined, 'no CN board class recognised yet');
-  const sample = t.netHomeSample268('<script>var token="x"</script><div class="head">menu</div>' + html);
-  assert.ok(sample.includes('显示超越之力') && !sample.includes('token'), 'diagnostic sample keeps the player block, drops scripts');
-  assert.ok(sample.length <= 12000);
+  assert.equal(out.rating_possession, undefined, 'no profile background: board unknown');
 }
 
 // 2c. v269: the cloud proxy forwards the home page as html.home next to its own parsed player.
@@ -74,20 +71,33 @@ const t = sb.__t;
   assert.equal(parsed.player.name, 'ABC', 'proxy-parsed player wins');
   assert.equal(parsed.player.net.op, 117266.96);
   assert.equal(parsed.player.net.opPct, 98.84);
-  assert.equal(parsed.player.net.board, null, 'NET board not trusted until verified');
+  assert.equal(parsed.player.net.board, null, 'no profile background: board unknown');
   assert.equal(parsed.player.net.lastPlay, '2026/12/10 18:24');
-  assert.ok(parsed.netHomeSample.includes('显示超越之力'), 'board not recognised: sample kept');
+  assert.equal(parsed.netHomeSample, undefined, 'v271: diagnostic sample removed');
 }
 
-// 2d. v270: the board pattern misread a CN account; NET board is not trusted and the match is recorded.
+// 2d. v271: the board is the profile-box background images/profile_<tier>.png (real CN NET markup,
+//     2026-12-10). Title backgrounds (honor_bg_*) and rating digit images (rating_*) are not the board.
 {
-  const home = '<div class="player_data_right"><img src="/images/rating/rating_platina_1.png"></div>'
-    + '<div><span>显示超越之力</span><span>117779.40 (99.27%)</span></div>';
-  const parsed = t.parseDirectSyncPayload224({ mode: 'direct-cloud226', region: 'cn', player: { name: 'A' }, scores: [], characters: [], trophies: [], collections: {}, html: { home } });
-  assert.equal(parsed.player.net.board, null);
-  assert.equal(parsed.player.rating_possession, undefined, 'unverified parsed board not used');
-  assert.ok(parsed.netBoardMatch.includes('rating_platina'), 'board match recorded');
-  assert.ok(parsed.netHomeSample.includes('player_data_right'), 'sample kept even when a board matched');
+  const NET = 'https://chunithm.wahlap.com/mobile/';
+  const home = (tier) => '<div class="box_playerprofile .clearfix" style="background-image:url(' + NET + 'images/profile_' + tier + '.png)">'
+    + '<div class="player_data_right"><div class="player_honor_block"><div class="player_honor_short" style="background-image:url(' + NET + 'images/honor_bg_platina.png)"></div></div>'
+    + '<div class="player_rating_num_block"><img src="' + NET + 'images/rating/rating_kiwami_01.png" /></div>'
+    + '<div class="player_overpower"><div class="player_overpower_text">117984.84 (99.37%)</div></div>'
+    + '<div class="player_lastplaydate"><div class="player_lastplaydate_text">2026/12/10 20:34</div></div></div></div>';
+  for (const [tier, want] of [['platina', 'platina'], ['normal', 'none'], ['silver', 'silver'], ['gold', 'gold'], ['rainbow', 'rainbow']]) {
+    const parsed = t.parseDirectSyncPayload224({ mode: 'direct-cloud226', region: 'cn', player: { name: 'A' }, scores: [], characters: [], trophies: [], collections: {}, html: { home: home(tier) } });
+    assert.equal(parsed.player.net.board, want, 'profile_' + tier);
+    assert.equal(parsed.player.net.boardSource, 'profile');
+    assert.equal(parsed.player.rating_possession, want);
+    assert.equal(parsed.player.net.op, 117984.84);
+    assert.equal(t.syncedPlayerStats('direct', parsed.player).board, want, 'synced board from NET');
+  }
+  // Only a title background: board stays unknown (the v270 misread).
+  const titleOnly = '<div class="player_data_right"><div class="player_honor_short" style="background-image:url(' + NET + 'images/honor_bg_platina.png)"></div></div>';
+  assert.equal(t.parseChunithmHomeHtml224(titleOnly).rating_possession, undefined);
+  // A board stored by v269/v270 (no boardSource) is not trusted.
+  assert.equal(t.syncedPlayerStats('direct', { net: { board: 'platina', op: 117000, opPct: 99.1 } }).board, null);
 }
 
 // 3. Leaderboard display: synced board / OP / OP%; a lower equipped board is respected;

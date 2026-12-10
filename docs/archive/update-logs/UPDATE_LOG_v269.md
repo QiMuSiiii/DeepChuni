@@ -14,7 +14,7 @@
 
 ## 部署
 
-网站：合并后由 GitHub Actions 自动部署。代理：需在服务器手动部署。
+2026-12-10T11:36:00Z 经 PR 合并（`c8a23af`），GitHub Actions 自动部署成功（run 48536731846）：生产 Worker `f42dfef5-310a-4016-a7e1-1fb6ffa36a0b`，回滚目标 `d456e403-10d3-4ea4-ad27-d33b06ab22ed`。两个域名 `/healthz` 正常、`/api/build` 为 v269。代理由用户在服务器上手动重新编译并部署，之后直连同步取得 NET 超越之力。
 
 ## 已知限制
 

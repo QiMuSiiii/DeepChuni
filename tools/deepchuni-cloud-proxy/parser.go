@@ -126,7 +126,8 @@ var (
 	reFriendText  = regexp.MustCompile(`(?i)(?:好友(?:代码|码)|フレンドコード)[^\d]{0,16}(\d{10,20})`)
 	reCEBase      = regexp.MustCompile(`(?i)classemblem_base_0?([1-6])`)
 	reCEMedal     = regexp.MustCompile(`(?i)classemblem_(?:medal|top)_0?([1-6])`)
-	reBoardPoss   = regexp.MustCompile(`(?i)(?:possession|player_bg|frame_bg|rating_possession)_(rainbow|platina|platinum|gold|silver)`)
+	// Board = profile box background images/profile_<tier>.png (normal = no board); confirmed on CN NET.
+	reBoardPoss   = regexp.MustCompile(`(?i)/images/profile_(normal|silver|gold|platina|platinum|rainbow)\.png`)
 	reCharaImgID  = regexp.MustCompile(`(\d{3,6})`)
 	reBgDiff      = regexp.MustCompile(`(?i)bg_(basic|advanced|expert|master|ultima|worlds?_?end)`)
 	reClearLamp   = regexp.MustCompile(`(?i)(catastrophy|absolute|brave|hard|failed|clear)\.png`)
@@ -622,8 +623,11 @@ func parsePlayerDoc(doc *html.Node, rawHTML string, p *PlayerInfo) bool {
 	}
 	if m := reBoardPoss.FindStringSubmatch(allMeta); len(m) == 2 {
 		b := strings.ToLower(m[1])
-		if b == "platinum" {
+		switch b {
+		case "platinum":
 			b = "platina"
+		case "normal":
+			b = "none"
 		}
 		p.RatingPossession = b
 	}

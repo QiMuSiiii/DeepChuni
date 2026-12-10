@@ -1,16 +1,35 @@
 {
-  "version": "v267",
+  "version": "v270",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "87869bb4-df39-4e6b-8240-bc63b2631ad9",
-  "previous_provider_version_id": "b8e709c5-1d00-46d1-8f63-fb510222412f",
-  "deployedAt": "2026-12-10T10:02:58Z",
-  "commit": "2e6dad9",
-  "deployedBy": "GitHub Actions Auto Deploy Production (run 48520892007)",
+  "provider_version_id": "9d21dc82-c0bc-4757-ac2d-9cd5c431d41b",
+  "previous_provider_version_id": "54ee2861-073a-4a57-b044-3921c4e5c9c2",
+  "deployedAt": "2026-12-10T12:29:57Z",
+  "commit": "6fa9e1e",
+  "deployedBy": "GitHub Actions Auto Deploy Production (workflow_dispatch run 48545745261)",
+  "featureUpdate270": {
+    "provider_version_id": "54ee2861-073a-4a57-b044-3921c4e5c9c2",
+    "redeployed_version_id": "9d21dc82-c0bc-4757-ac2d-9cd5c431d41b",
+    "commit": "6fa9e1e",
+    "deployedAt": "2026-12-10T12:18:19Z",
+    "note": "NET board not trusted (misread title background); diagnostics recorded"
+  },
+  "featureUpdate269": {
+    "provider_version_id": "f42dfef5-310a-4016-a7e1-1fb6ffa36a0b",
+    "commit": "c8a23af",
+    "deployedAt": "2026-12-10T11:36:00Z",
+    "note": "cloud proxy forwards NET home HTML; proxy deployed manually by the owner"
+  },
+  "featureUpdate268": {
+    "provider_version_id": "d456e403-10d3-4ea4-ad27-d33b06ab22ed",
+    "commit": "1ea4e56",
+    "deployedAt": "2026-12-10T11:15:13Z",
+    "note": "CN NET home OVER POWER text parsing"
+  },
   "featureUpdate267": {
     "syncedBoardAndOp": "summary_meta.synced (LXNS + direct NET)",
     "leaderboard": "ranked by computed OP, shows synced board/OP/OP%",

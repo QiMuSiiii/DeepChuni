@@ -15,7 +15,7 @@
 
 ## 部署
 
-合并后由 GitHub Actions 自动部署；代理无改动。
+2026-12-10T12:18:19Z 经 PR 合并（`6fa9e1e`），GitHub Actions 自动部署成功（run 48543638452）：生产 Worker `54ee2861-073a-4a57-b044-3921c4e5c9c2`，回滚目标 `f42dfef5-310a-4016-a7e1-1fb6ffa36a0b`。两个域名 `/healthz` 正常、`/api/build` 为 v270。同一提交在 2026-12-10T12:29:57Z 又被手动触发部署一次（workflow_dispatch，run 48545745261），当前 Worker `9d21dc82-c0bc-4757-ac2d-9cd5c431d41b`。
 
 ## 已知限制
 

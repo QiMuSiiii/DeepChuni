@@ -107,3 +107,24 @@ func TestHomeHTMLForSite(t *testing.T) {
 		t.Fatalf("cap or UTF-8 broken: len=%d", len(big))
 	}
 }
+
+func TestBoardFromProfileBackground(t *testing.T) {
+	cases := map[string]string{"platina": "platina", "normal": "none", "rainbow": "rainbow", "gold": "gold", "silver": "silver"}
+	for file, want := range cases {
+		// The title background honor_bg_<color> sits next to the board and must not be read as the board.
+		htmlStr := `<div class="box_playerprofile .clearfix" style="background-image:url(https://chunithm.wahlap.com/mobile/images/profile_` + file + `.png)">` +
+			`<div class="player_data_right"><div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/images/honor_bg_gold.png)"></div>` +
+			`<div class="player_name"><div class="player_name_in">ABC</div></div></div></div>`
+		var p PlayerInfo
+		parsePlayerDoc(parseDoc(t, htmlStr), htmlStr, &p)
+		if p.RatingPossession != want {
+			t.Fatalf("profile_%s.png: got %q, want %q", file, p.RatingPossession, want)
+		}
+	}
+	htmlStr := `<div class="player_data_right"><div class="player_honor_short" style="background-image:url(/images/honor_bg_platina.png)"></div><div class="player_name_in">ABC</div></div>`
+	var p PlayerInfo
+	parsePlayerDoc(parseDoc(t, htmlStr), htmlStr, &p)
+	if p.RatingPossession != "" {
+		t.Fatalf("title background read as board: %q", p.RatingPossession)
+	}
+}
