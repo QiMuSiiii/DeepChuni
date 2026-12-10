@@ -87,7 +87,7 @@ function getDeletedRows107(){
     score,
     played:!!r,
     full_combo:score===1010000?'alljusticecritical':(r&&['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)?r.full_combo:null),
-    full_chain:r&&['fullchain','fullchain2'].includes(r.full_chain)?r.full_chain:null,
+    full_chain:r&&isFullChain(r.full_chain)?r.full_chain:null,
     rank:score!==null?(RANKS.find(x=>score>=x[1])?.[0]||'d'):(r?.rank||''),
     rating:(c!==null&&score!==null)?rating(c,score,typeof constantVersion!=='undefined'?constantVersion:24500):null
    });
@@ -540,7 +540,7 @@ function matchComboAch107(r,ach,exactScore,allPool){
   case 'aj':
    return aj(r);
   case 'fullchain':
-   return ['fullchain','fullchain2'].includes(r.full_chain);
+   return isFullChain(r.full_chain);
   default:
    return true;
  }

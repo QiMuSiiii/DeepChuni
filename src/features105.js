@@ -3411,7 +3411,7 @@ function courseRowsForVersion105(vk){
       const meta=typeof parseWELevelMeta142==='function'?parseWELevelMeta142((r.level&&r.level!=='0'&&r.level!=='WE')?r.level:(wm209?.level||''),r.kanji??r.we_kanji??wm209?.kanji,r.star??r.we_star??wm209?.star):{kanji:r.kanji||wm209?.kanji||null,star:r.star??wm209?.star??null,level:r.level||wm209?.level||'WE'};
       const cm=typeof window!=='undefined'?window.__coursesWeById142?.get(Number(r.id)):null;
       const origId=r.origin_id??wm209?.origin_id??null;
-      return {id:Number(r.id),level_index:5,title:r.song_name||r.title||cm?.title||wm209?.title||("WORLD'S END #"+r.id),level:meta.level,kanji:meta.kanji,star:meta.star,origin_id:origId,jacket:origId||Number(r.id),constant:null,maxOp:null,op:null,rating:null,opLocked:false,isWE:true,played:true,score,full_combo:score===1010000?'alljusticecritical':(['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)?r.full_combo:null),full_chain:['fullchain','fullchain2'].includes(r.full_chain)?r.full_chain:null};
+      return {id:Number(r.id),level_index:5,title:r.song_name||r.title||cm?.title||wm209?.title||("WORLD'S END #"+r.id),level:meta.level,kanji:meta.kanji,star:meta.star,origin_id:origId,jacket:origId||Number(r.id),constant:null,maxOp:null,op:null,rating:null,opLocked:false,isWE:true,played:true,score,full_combo:score===1010000?'alljusticecritical':(['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)?r.full_combo:null),full_chain:isFullChain(r.full_chain)?r.full_chain:null};
      });
    if(extra.length)list=[...list,...extra];
   }

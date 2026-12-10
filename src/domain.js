@@ -69,6 +69,15 @@ const GRADE_TABLE=[
  {id:'bbb',min:800000,label:'BBB'},{id:'bb',min:700000,label:'BB'},{id:'b',min:600000,label:'B'},
  {id:'c',min:500000,label:'C'},{id:'d',min:0,label:'D'}
 ];
+// FULL CHAIN tiers (no effect on Rating / OP). Identifiers follow LXNS and the CHUNITHM-NET icon
+// names (LXNS FullChainType: fullchain = 铂, fullchain2 = 金). 虹 rainbow exists only on JP Mate PLUS
+// (2026-12-10; own AJ while an equal/higher-difficulty partner also AJs), not on CN or International.
+// LXNS has no rainbow value yet: 'fullchainrainbow' is reserved and only kept when a source states it.
+const FULL_CHAIN_ORDER=['fullchain2','fullchain','fullchainrainbow'];
+const FULL_CHAIN_LABELS={fullchain2:'金',fullchain:'铂',fullchainrainbow:'虹'};
+function chainRank(value){return FULL_CHAIN_ORDER.indexOf(value)+1;}
+function isFullChain(value){return FULL_CHAIN_ORDER.includes(value);}
+function betterChain(a,b){return chainRank(b)>chainRank(a)?(b||null):(a||null);}
 function gradeOf(score){const s=Number(score);if(!Number.isFinite(s))return null;return GRADE_TABLE.find(g=>s>=g.min)||GRADE_TABLE[GRADE_TABLE.length-1];}
 function gradeLabel(score,fallback='—'){return gradeOf(score)?.label||fallback;}
 function isEarlyHistoricalConstant(version){return [10000,10500,11000,11500,12000,12500,13000,13500,14000,14500,15000,15500,20000,20500,21000,21500].includes(canonicalConstantVersion151(version));}
@@ -455,7 +464,7 @@ function opAuditEntries(cohort){
 function mergeManualScores(source,manual){
  const map=new Map(source.map(r=>[chartKey(r),r]));
  const lamp=r=>({fullcombo:1,alljustice:2,alljusticecritical:3}[r.full_combo]||0);
- const chain=r=>({fullchain2:1,fullchain:2}[r.full_chain]||0);
+ const chain=r=>chainRank(r.full_chain);
  for(const r of manual){
   const k=chartKey(r),old=map.get(k);
   if(!old||!Number.isFinite(old.score)||r.score>old.score||r.score===old.score&&lamp(r)>lamp(old)){

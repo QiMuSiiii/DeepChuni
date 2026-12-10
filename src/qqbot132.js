@@ -1548,7 +1548,7 @@ function qq132Page(title,list,page,format,example=''){
   current<pages&&example?('下一页：'+example+' '+(current+1)+'页'):''].filter(Boolean).join('\n');
 }
 const QQ157_COMBO_RANK={fullcombo:1,alljustice:2,alljusticecritical:3};
-const QQ157_CHAIN_RANK={fullchain2:1,fullchain:2};
+const QQ157_CHAIN_RANK=Object.fromEntries(FULL_CHAIN_ORDER.map(v=>[v,chainRank(v)]));
 function qq157ProviderLabel(provider){
  return provider==='lxns'?'落雪':provider==='fish'?'水鱼':provider==='json'?'JSON':provider==='csv'?'CSV':'数据源';
 }

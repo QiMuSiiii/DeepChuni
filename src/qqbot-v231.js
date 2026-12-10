@@ -398,16 +398,19 @@ const QQ231_LAMP_MAP={
  fc:'fullcombo','全连':'fullcombo','全連':'fullcombo',
  clear:null,'通关':null,'通關':null,'无灯':null,'無燈':null,'无':null,nolamp:null
 };
+// FULL CHAIN words: 金 → fullchain2 (gold), 白金/铂金 → fullchain (platinum). A bare "fch" claims only
+// the lowest (gold) tier; raw LXNS ids map to themselves. 虹 FULL CHAIN exists only on JP Mate PLUS
+// (not CN / International), so it is not accepted here.
 const QQ231_FCH_MAP={
- '白金fch':'fullchain2','铂金fch':'fullchain2','鉑金fch':'fullchain2','白金chain':'fullchain2','铂金chain':'fullchain2','白金fc':'fullchain2','铂金fc':'fullchain2',
- '白金':'fullchain2','铂金':'fullchain2',fch2:'fullchain2',fullchain2:'fullchain2',fc2:'fullchain2',
- '金fch':'fullchain','黄金fch':'fullchain','黃金fch':'fullchain','金chain':'fullchain','金fc':'fullchain',
- fch:'fullchain',fch1:'fullchain',fullchain:'fullchain',
+ '白金fch':'fullchain','铂金fch':'fullchain','鉑金fch':'fullchain','白金chain':'fullchain','铂金chain':'fullchain','白金fc':'fullchain','铂金fc':'fullchain',
+ '白金':'fullchain','铂金':'fullchain','鉑金':'fullchain',fch2:'fullchain',fc2:'fullchain',fullchain:'fullchain',
+ '金fch':'fullchain2','黄金fch':'fullchain2','黃金fch':'fullchain2','金chain':'fullchain2','金fc':'fullchain2',
+ fch:'fullchain2',fch1:'fullchain2',fullchain2:'fullchain2',
  '无fch':null,'無fch':null,nofch:null
 };
 const QQ231_FORCE_SET=new Set(['覆盖','覆蓋','强制','強制','force','-f']);
 const QQ231_LAMP_RANK={'':0,fullcombo:1,alljustice:2,alljusticecritical:3};
-const QQ231_FCH_RANK={'':0,fullchain:1,fullchain2:2};
+const QQ231_FCH_RANK={'':0,...Object.fromEntries(FULL_CHAIN_ORDER.map(v=>[v,chainRank(v)]))};
 const QQ231_UPLOAD_RL=new Map();
 
 function qq231CheckUploadRate(userId){
@@ -475,8 +478,8 @@ function qq231FmtLampFch(score,lamp,fch){
  if(lamp==='alljusticecritical')tags.push('AJC');
  else if(lamp==='alljustice')tags.push('AJ');
  else if(lamp==='fullcombo')tags.push('FC');
- if(fch==='fullchain2')tags.push('白金FCH');
- else if(fch==='fullchain')tags.push('金FCH');
+ if(fch==='fullchain')tags.push('白金FCH');
+ else if(fch==='fullchain2')tags.push('金FCH');
  return tags.length?`(${tags.join(' · ')})`:'';
 }
 

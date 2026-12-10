@@ -74,7 +74,7 @@ async function normalizeFishRecords(data,env){
    const weId=weEntry?weEntry.id:(Number.isSafeInteger(mid)&&mid>=0?mid:null);
    if(weId==null||(!weEntry&&!rawTitle)){summary.unmatched++;continue;}
    const finalMeta=fishParseWE142(r.level&&r.level!=='0'?r.level:(weEntry?.level||''),rawMeta.kanji||weEntry?.kanji,rawMeta.star??weEntry?.star);
-   const combo=String(r.fc||'').toLowerCase(),rawLamp=score===1010000?'alljusticecritical':['fullcombo','alljustice','alljusticecritical'].includes(combo)?combo:({fc:'fullcombo',aj:'alljustice',ajc:'alljusticecritical'}[combo]||null),chain=['fullchain','fullchain2'].includes(combo)?combo:null;
+   const combo=String(r.fc||'').toLowerCase(),rawLamp=score===1010000?'alljusticecritical':['fullcombo','alljustice','alljusticecritical'].includes(combo)?combo:({fc:'fullcombo',aj:'alljustice',ajc:'alljusticecritical'}[combo]||null),chain=isFullChain(combo)?combo:null;
    const clean=typeof sanitizeScoreRecord127==='function'?sanitizeScoreRecord127({id:weId,level_index:5,score,full_combo:rawLamp,full_chain:chain},weEntry?.notes??null):{id:weId,level_index:5,score,full_combo:rawLamp,full_chain:chain};
    if(!clean){summary.maskedOrInvalidScore++;continue;}
    const songName=weEntry?.title||cleanTitle||rawTitle;
@@ -94,7 +94,7 @@ async function normalizeFishRecords(data,env){
    }
   }
   if(!song){summary.unmatched++;continue;}
-  const combo=String(r.fc||'').toLowerCase(),rawLamp=score===1010000?'alljusticecritical':['fullcombo','alljustice','alljusticecritical'].includes(combo)?combo:({fc:'fullcombo',aj:'alljustice',ajc:'alljusticecritical'}[combo]||null),chain=['fullchain','fullchain2'].includes(combo)?combo:null;
+  const combo=String(r.fc||'').toLowerCase(),rawLamp=score===1010000?'alljusticecritical':['fullcombo','alljustice','alljusticecritical'].includes(combo)?combo:({fc:'fullcombo',aj:'alljustice',ajc:'alljusticecritical'}[combo]||null),chain=isFullChain(combo)?combo:null;
   const chartDef=song.difficulties?.find(d=>d.difficulty===diff),chartNotes=typeof chartDef?.notes==='number'?chartDef.notes:chartDef?.notes?.total;
   const clean=typeof sanitizeScoreRecord127==='function'?sanitizeScoreRecord127({id:Number(song.id),level_index:diff,score,full_combo:rawLamp,full_chain:chain},chartNotes??null):{id:Number(song.id),level_index:diff,score,full_combo:rawLamp,full_chain:chain};
   if(!clean){summary.maskedOrInvalidScore++;continue;}
