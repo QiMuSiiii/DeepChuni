@@ -2990,7 +2990,7 @@ async function shareExportRenderSocialVertical199(model,t,onProgress,signal){
 
     // Score + Rank + Lamp
     const scoreStr=Number.isInteger(row.score)?row.score.toLocaleString('en-US'):'—';
-    const rk=row.score>=1009000?'SSS+':row.score>=1007500?'SSS':row.score>=1005000?'SS+':row.score>=1000000?'SS':row.score>=990000?'S+':row.score>=975000?'S':'A+';
+    const rk=gradeLabel(row.score);
     const lamp=lampText(row.full_combo);
     shareCanvasText(ctx,scoreStr,rx,cy+84,215,32,t.ink,900);
     let badgeX=rx+rw;

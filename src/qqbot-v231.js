@@ -646,8 +646,10 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
   const calcCat=calcReg==='cn'?cnCat:await queryCatalogFor('jp',25000,env);
   const charts=qq132Charts(calcCat.songs||[],false);
   const scope=ratingScope(calcReg,calcVer);
-  const mOld=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedBefore},pref:{},overridesApplied:true},scope.version),scope);
-  const mNew=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedAfter},pref:{},overridesApplied:true},scope.version),scope);
+  // Keep the player's own OP lock/unlock choices; overrides are already merged in.
+  const {_scoreOverrides:_ignored,...lockPref}=pref||{};
+  const mOld=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedBefore},pref:lockPref,overridesApplied:true},scope.version),scope);
+  const mNew=qq199ComputePlayerMetrics(qq132PlayerRows(charts,{data:{scores:mergedAfter},pref:lockPref,overridesApplied:true},scope.version),scope);
   if(Number.isFinite(mOld?.rating)&&Number.isFinite(mNew?.rating)){
    const bd=mNew.rating-mOld.rating;
    b50Line=` ｜ B50：${fixed(mOld.rating)} → ${fixed(mNew.rating)} (${bd>=0?'+':''}${fixed(bd)})`;

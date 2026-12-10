@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {localDB} from '../scripts/local-db.mjs';
-const client=await readFile(new URL('../src/csv-import.js',import.meta.url),'utf8');
+const client=await readFile(new URL('../src/domain.js',import.meta.url),'utf8')+'\n'+await readFile(new URL('../src/csv-import.js',import.meta.url),'utf8');
 const parse=vm.runInNewContext(client+';parseScoreCSV');
 const data=parse('\ufeff曲目ID,曲名,难度,等级,定数,分数,评级,FC/AJ,FULL CHAIN\r\n3,"曲,名",MASTER,14,14.0,"1,009,500",SSS+,alljustice,fullchain\r\n4,未游玩,MASTER,14,14.0,,未游玩,,\r\n');assert.equal(data.scores.length,1);assert.equal(data.scores[0].score,1009500);assert.equal(data.scores[0].full_combo,'alljustice');assert.equal(data.skipped,1);
 const history=parse(`id,song_name,level_index,score,full_combo,full_chain

@@ -3039,10 +3039,10 @@ async function qq199LoadPlayerByUserId(env,userId){
     secondaries.map(s=>({sourceId:s.id,scores:applyScoreOverrides(s.data?.scores||[],s.pref._scoreOverrides)})),
     savedMode
    );
-   return {...primary,userId,data:{...primary.data,scores:mergedScores},overridesApplied:true};
+   return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:mergedScores},overridesApplied:true};
   }
  }
- return {...primary,userId,data:{...primary.data,scores:primaryScores},overridesApplied:true};
+ return {...primary,userId,lbPref:leaderboardPreferences(prefs),data:{...primary.data,scores:primaryScores},overridesApplied:true};
 }
 async function qq199TouchGroupMember(env,event){
  if(!event?.group||!event?.recipient||!event?.sender||!env?.DB)return;
@@ -3116,16 +3116,23 @@ async function qq199HandleGroupRank(env,event,input,byOp=false){
  const members=(await env.DB.prepare('SELECT qq_id,user_id,display_name FROM qq_group_members199 WHERE group_id=? AND opted_out=0 AND user_id IS NOT NULL ORDER BY last_seen_at DESC LIMIT 40').bind(event.recipient).all()).results||[];
  if(!members.length)return '本群暂无已登记的绑定成员。\n已绑定大肥鹅的群友在群内发送任意查分指令（如「b50」）即可自动录入本群榜单；发「退群榜」可随时隐藏。';
  const seenUsers=new Set(),entries=[];
+ let hidden=0,partial=0;
  for(const m of members){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
   const player=await qq199LoadPlayerByUserId(env,m.user_id).catch(()=>null);
   if(!player)continue;
+  // Same privacy and data-quality rules as the site leaderboard: hidden players stay
+  // out, anonymous players show no name, incomplete imports cannot rank.
+  if(player.lbPref?.mode==='off'){hidden++;continue;}
+  if(player.data?.partial){partial++;continue;}
   const pRows=qq132PlayerRows(charts,player,scope.version);
   const metrics=qq199ComputePlayerMetrics(pRows,scope);
+  const selfReported=!LEADERBOARD_VERIFIED_PROVIDERS.has(player.provider);
   entries.push({
    userId:m.user_id,
-   name:String(player.data?.player?.name||m.display_name||'玩家').slice(0,20),
+   name:(player.lbPref?.mode==='anonymous'?'匿名玩家':String(player.data?.player?.name||m.display_name||'玩家').slice(0,20))+(selfReported?'*':''),
+   selfReported,
    rating:metrics.rating,
    op:metrics.op,
    opPct:metrics.opPct
@@ -3138,6 +3145,8 @@ async function qq199HandleGroupRank(env,event,input,byOp=false){
  return [
   `🏆 本群${byOp?'玩家 OP 榜':'内战 Rating 榜'}（${region==='jp'?'日服 MATE':'国服 '+(scope.newLabel||'2027')} · ${entries.length} 人）`,
   ...lines,
+  ...(entries.some(e=>e.selfReported)?['* 成绩来自 CSV/JSON 等自行导入，未经落雪/水鱼/直连校验']:[]),
+  ...(hidden||partial?[`已跳过：${[hidden?`${hidden} 人关闭了排行榜展示`:'',partial?`${partial} 人成绩不完整`:''].filter(Boolean).join('，')}`]:[]),
   '提示：发「踩头 @群友」1v1 对比 ·「群单曲 曲名」比单曲 ·「退群榜」可隐藏'
  ].join('\n');
 }
@@ -3165,11 +3174,11 @@ async function qq199HandleGroupSong(env,event,input){
   if(seenUsers.has(m.user_id))continue;
   seenUsers.add(m.user_id);
   const player=await qq199LoadPlayerByUserId(env,m.user_id).catch(()=>null);
-  if(!player)continue;
+  if(!player||player.lbPref?.mode==='off')continue;
   const hit=(player.data?.scores||[]).find(s=>chartKey(s)===targetKey&&Number.isInteger(s.score));
   if(!hit)continue;
   const lamp=hit.score===1010000?'AJC':hit.full_combo==='alljustice'?'AJ':hit.full_combo==='fullcombo'?'FC':'';
-  entries.push({name:String(player.data?.player?.name||m.display_name||'玩家').slice(0,20),score:hit.score,lamp});
+  entries.push({name:player.lbPref?.mode==='anonymous'?'匿名玩家':String(player.data?.player?.name||m.display_name||'玩家').slice(0,20),score:hit.score,lamp});
  }
  if(!entries.length)return `本群已登记成员中暂无《${song.title}》[${QQ132_DIFFS[dIdx]}] 游玩记录。`;
  entries.sort((a,b)=>b.score-a.score);

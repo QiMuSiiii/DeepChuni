@@ -55,7 +55,7 @@ async function ensureCnStandardCatalog107(env){
    if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;
    const constant=d.level_value,maxOp=chartMaxOp(constant);
    const defaultLocked=Boolean(song.defaultLocked||d.defaultLocked);
-   const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,maxOp,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked,opLocked:Boolean(d.is_locked===true||d.unlocked===false||defaultLocked),score:null,played:false,op:0};
+   const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,maxOp,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked,defaultLockScope:d.defaultLockScope||song.defaultLockScope||null,opLocked:Boolean(d.is_locked===true||d.unlocked===false||defaultLocked),score:null,played:false,op:0};
    m.set(song.id+':'+d.difficulty,c);
    allRows.push(c);
   }
@@ -68,42 +68,42 @@ async function ensureCnStandardCatalog107(env){
  return {chartMap:m,maxOp:cnStandardMaxOp107};
 }
 export async function computeCnStandardMetrics107(scores,preferences={},env={}){
- const {chartMap,maxOp}=await ensureCnStandardCatalog107(env);
- // Leaderboard & CN standard metrics ALWAYS use raw synced scores (ignoring local _scoreOverrides)
+ const {chartMap,maxOp:baseMaxOp}=await ensureCnStandardCatalog107(env);
+ // Leaderboard metrics use raw synced scores: no local _scoreOverrides and no manual
+ // lock/unlock preferences. Default-locked content still auto-unlocks above 950,000,
+ // exactly as on the homepage (chartOPLocked + selectPlayerOPCharts).
  const effective=Array.isArray(scores)?scores:[],dedup=new Map();
  for(const r of effective){
   if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
   const k=r.id+':'+r.level_index,prev=dedup.get(k);
   if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
  }
- const ratedRows=[],earnedBySong=new Map();
- for(const r of dedup.values()){
-  const c=chartMap.get(r.id+':'+r.level_index);
-  if(!c||!Number.isFinite(c.constant))continue;
-  const fc=r.score===1010000?'alljusticecritical':r.full_combo;
-  const sr=rating(c.constant,r.score),opVal=power(c.constant,r.score,fc);
-  if(Number.isFinite(sr))ratedRows.push({...c,score:r.score,played:true,rating:sr});
-  if(!c.opLocked&&Number.isFinite(opVal)&&opVal>0){
-   const sid=String(c.id),prev=earnedBySong.get(sid);
-   if(!prev||opVal>prev.op+1e-7||(Math.abs(opVal-prev.op)<=1e-7&&((c.maxOp||0)>(prev.maxOp||0)||c.level_index>prev.level_index))){
-    earnedBySong.set(sid,{op:opVal,maxOp:c.maxOp,level_index:c.level_index});
-   }
-  }
- }
- const cnRating=ratedRows.length?profileRating(ratedRows,24500,[24000,24500]).value:null;
- const cnOp=sumOP([...earnedBySong.values()].map(x=>x.op));
- const cnOpPct=maxOp>0?(cnOp/maxOp)*100:null;
- const boardRows=[];
+ const playedCtx=buildPlayedOPContext180([...dedup.values()]);
+ const rows=[],ratedRows=[];
  for(const [k,c] of chartMap){
-  if((c.level_index!==3&&c.level_index!==4)||!Number.isFinite(c.constant))continue;
   const rec=dedup.get(k);
-  // Locked charts the player has not touched stay out of the board requirement;
-  // once played (auto-unlock by >950k or manual unlock) they must satisfy the rating threshold.
-  if(c.opLocked&&!rec)continue;
-  boardRows.push({level_index:c.level_index,constant:c.constant,opLocked:false,played:!!rec,score:rec?rec.score:null});
+  const opLocked=chartOPLocked(c,rec,{},playedCtx);
+  if(!rec){rows.push({...c,opLocked,played:false,score:null,op:0});continue;}
+  const fc=rec.score===1010000?'alljusticecritical':rec.full_combo;
+  const sr=Number.isFinite(c.constant)?rating(c.constant,rec.score):NaN;
+  const opVal=Number.isFinite(c.constant)?power(c.constant,rec.score,fc):null;
+  const row={...c,opLocked,played:true,score:rec.score,op:opVal,rating:Number.isFinite(sr)?sr:null};
+  rows.push(row);
+  if(Number.isFinite(sr))ratedRows.push(row);
  }
+ const scope=ratingScope('cn',defaultConstantVersion('cn'));
+ const cnRating=ratedRows.length?profileRating(ratedRows,scope.version,scope.newVersions).value:null;
+ const selected=selectPlayerOPCharts(rows);
+ const cnOp=sumOP([...selected.earned.values()].map(x=>x.op));
+ const maxOp=sumOP([...selected.maximum.values()].map(x=>x.maxOp));
+ const cnOpPct=maxOp>0?(cnOp/maxOp)*100:null;
+ // Board requirement: every unlocked MAS/ULT chart. Locked charts the player has not
+ // unlocked (by play above 950,000 or catalog state) are not required.
+ const boardRows=rows.filter(r=>(r.level_index===3||r.level_index===4)&&Number.isFinite(r.constant)&&!r.opLocked).map(r=>({level_index:r.level_index,constant:r.constant,opLocked:false,played:r.played,score:r.score}));
  const earnedBoard=computeEarnedPossessionBoard108(boardRows,cnOpPct,cnRating,'cn');
- return {cnRating,cnOp,cnOpMax:maxOp,cnOpPct,earnedBoard};
+ // cnOpMaxBase = catalog maximum without any default-locked content; the leaderboard adds
+ // this player's unlocked extra (cnOpMax - cnOpMaxBase) to the live catalog maximum.
+ return {cnRating,cnOp,cnOpMax:maxOp,cnOpMaxBase:baseMaxOp,cnOpPct,earnedBoard};
 }
 async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,preferences={},env={}){
  if((provider==='lxns'||provider==='fish'||provider==='direct')&&payload&&typeof payload==='object'){
@@ -121,7 +121,7 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
   // lxns upstream possession is kept as-is: a wrong/empty local computation must never
   // permanently destroy the player's stored board. Display/leaderboard cap dynamically
   // against summary_meta.earnedBoard instead.
-  payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpPct:metrics.cnOpPct}:{})};
+  payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpMaxBase:metrics.cnOpMaxBase,cnOpPct:metrics.cnOpPct}:{})};
  }
  return sourceSummaryMetaJSON(provider,mode,friendCode,payload);
 }

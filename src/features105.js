@@ -3100,7 +3100,7 @@ function effectiveRadarRating106(scopedCat=null){
   if(played.length){
    const picked=played.slice().sort((a,b)=>floorUnits105(b.rating)-floorUnits105(a.rating)||(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0)).slice(0,50);
    const totalUnits=picked.reduce((s,r)=>s+floorUnits105(r.rating),0);
-   return Math.floor(totalUnits/picked.length+1e-7)/100;
+   return Math.floor(totalUnits/50+1e-7)/100;
   }
  }
  return Number.isFinite(Number(current?.player?.rating))?Number(current.player.rating):16.5;

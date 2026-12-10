@@ -1016,8 +1016,9 @@ async function sampleCnCharts106(env){
  if(sampleCnCatalogRef106===cat&&sampleCnChartsMap106)return sampleCnChartsMap106;
  const m=new Map();
  for(const song of cat.songs||[]){
+  if(song.disabled||song.deleted)continue;
   for(const d of song.difficulties||[]){
-   if(d.difficulty>=0&&d.difficulty<5)m.set(song.id+':'+d.difficulty,{id:song.id,level_index:d.difficulty,chartVersion:d.version||song.version,constant:d.level_value});
+   if(d.difficulty>=0&&d.difficulty<5&&!d.deleted)m.set(song.id+':'+d.difficulty,{id:song.id,level_index:d.difficulty,chartVersion:d.version||song.version,constant:d.level_value});
   }
  }
  sampleCnCatalogRef106=cat;sampleCnChartsMap106=m;
@@ -1047,7 +1048,8 @@ async function computeMixedB50Sample(p,provider,env){
  let fittedRating=null;
  if(picked.length>0){
   const totalUnits=picked.reduce((sum,r)=>sum+r.units,0);
-  fittedRating=ratingFloor(totalUnits/(picked.length*100));
+  // Mixed B50 has 50 slots; empty slots count as 0, like the in-game rating.
+  fittedRating=ratingFloor(totalUnits/(50*100));
  }else if(Number.isFinite(p?.player?.rating)){
   fittedRating=ratingFloor(Number(p.player.rating));
  }
@@ -1531,7 +1533,9 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const pickMetric=(...vals)=>{for(const value of vals){if(value===null||value===undefined||value==='')continue;const n=Number(value);if(Number.isFinite(n))return n;}return null;};
    const cnOp=pickMetric(meta?.cnOp,s.payload_cn_op);
    const rawOpMax=pickMetric(meta?.cnOpMax,s.payload_cn_op_max);
-   const cnOpMax=(liveMaxOp>0)?liveMaxOp:rawOpMax;
+   // Live catalog maximum plus this player's own unlocked default-locked charts.
+   const opMaxBase=pickMetric(meta?.cnOpMaxBase);
+   const cnOpMax=(liveMaxOp>0)?(opMaxBase!=null&&rawOpMax!=null?liveMaxOp+Math.max(0,rawOpMax-opMaxBase):liveMaxOp):rawOpMax;
    const cnOpPct=(cnOp!=null&&cnOpMax>0)?(cnOp/cnOpMax)*100:pickMetric(meta?.cnOpPct,s.payload_cn_op_pct);
    const cnRating=pickMetric(meta?.cnRating,meta?.player?.rating,s.payload_cn_rating);
    const board=resolveLeaderboardBoard108(pref?.board,meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard);
@@ -1918,19 +1922,7 @@ function parsePinned199(raw){
   return out;
  }catch{return [];}
 }
-function scoreRankLabel199(score){
- if(!Number.isInteger(score))return '—';
- if(score>=1009000)return 'SSS+';
- if(score>=1007500)return 'SSS';
- if(score>=1005000)return 'SS+';
- if(score>=1000000)return 'SS';
- if(score>=990000)return 'S+';
- if(score>=975000)return 'S';
- if(score>=950000)return 'AAA';
- if(score>=925000)return 'AA';
- if(score>=900000)return 'A';
- return 'B';
-}
+function scoreRankLabel199(score){return Number.isInteger(score)?gradeLabel(score):'—';}
 async function handleShowcaseAndRivals199(request,env,u){
  const path=u.pathname,method=request.method;
  // 1. Public Read-Only SSR Showcase: GET /u/:handle

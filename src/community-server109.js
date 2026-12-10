@@ -43,8 +43,10 @@ function communityBucketsInflightMap227(r2){
 function resolveCommunityBucketRange227(min,max,band){
  if(min===null&&band===null)return {all:true,minB:-1e9,maxB:1e9};
  if(min===null&&band!==null){
-  if(!Number.isInteger(band))return null;
-  return {all:false,minB:band*20,maxB:band*20+19};
+  // samples.rating_band is floor(rating*2)/2, i.e. 0.5 wide; buckets are 0.05 wide.
+  if(!Number.isInteger(band*2))return null;
+  const lo=Math.round(band*20);
+  return {all:false,minB:lo,maxB:lo+9};
  }
  if(min!==null&&max!==null){
   const lo10=min*10,hi10=max*10;

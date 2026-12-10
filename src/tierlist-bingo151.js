@@ -633,19 +633,7 @@ function saveBingoSlots257(){
  try{localStorage.setItem(BINGO_SLOTS_KEY257,JSON.stringify(loadBingoSlots257().slice(0,6)));}catch{}
 }
 
-function bingoRankText257(score){
- if(!Number.isInteger(score))return '';
- if(score>=1009000)return 'SSS+';
- if(score>=1007500)return 'SSS';
- if(score>=1005000)return 'SS+';
- if(score>=1000000)return 'SS';
- if(score>=990000)return 'S+';
- if(score>=975000)return 'S';
- if(score>=950000)return 'AAA';
- if(score>=925000)return 'AA';
- if(score>=900000)return 'A';
- return 'B↓';
-}
+function bingoRankText257(score){return Number.isInteger(score)?gradeLabel(score,''):'';}
 function bingoLampShort257(lamp){
  if(lamp==='alljusticecritical')return 'AJC';
  if(lamp==='alljustice')return 'AJ';
