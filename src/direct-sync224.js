@@ -291,6 +291,9 @@ function parseChunithmHomeHtml224(html){
  if(boardM){
   const b=boardM[1].toLowerCase()==='platinum'?'platina':boardM[1].toLowerCase();
   out.rating_possession=b;
+  // v270 diagnostic: what the board pattern matched (it reported platina on a CN account that has no board).
+  const at=boardM.index+boardM[0].length;
+  out.boardMatch268=src.slice(Math.max(0,at-260),at+60).replace(/\s+/g,' ');
  }
  // OVER POWER as NET shows it, e.g. "16000.12 (95.30%)"; last in-game play date.
  const opTextM=src.match(/class="[^"]*player_overpower_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span|p)>/i);
@@ -987,10 +990,11 @@ function parseDirectSyncPayload224(input){
   friend_code:friendCode||'',
   ...(Number.isInteger(Number(rawPlayer.level??parsedHome.level))?{level:Number(rawPlayer.level??parsedHome.level)}:{}),
   ...(Number.isInteger(rebornNum)&&rebornNum>=0&&rebornNum<=99?{reborn_count:rebornNum,reincarnation:rebornNum}:{}),
-  ...(rawPlayer.rating_possession||parsedHome.rating_possession?{rating_possession:rawPlayer.rating_possession||parsedHome.rating_possession}:{}),
+  ...(rawPlayer.rating_possession?{rating_possession:rawPlayer.rating_possession}:{}),
   // NET values kept as-is: rating_possession is later raised to the site-verified board, net is not.
-  // CN NET shows no parseable board class, so an undetected board stays unknown (null), never 'none'.
-  ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:parsedHome.rating_possession||null,op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
+  // v270: NET board kept unknown (null) until the CN board markup is verified: the pattern reported platina
+  // on an account whose NET home shows no board (2026-12-10). The leaderboard then uses the computed board.
+  ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:null,op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
   ...(rawPlayer.class_emblem||parsedHome.class_emblem?{class_emblem:rawPlayer.class_emblem||parsedHome.class_emblem}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
   ...(equippedChar?{character:equippedChar}:{})
@@ -1034,10 +1038,11 @@ function parseDirectSyncPayload224(input){
  if(unmatched.length)incomplete.push(unmatched.length+' 条成绩未匹配曲库');
  if(scores.length+unmatched.length<rawScores.length)incomplete.push('重复或无效成绩');
  if(trophies.length<inventoryCount)incomplete.push('称号归并或未匹配');
- // Diagnostic: CN NET's board markup is not known yet. When no board was recognised, keep the player block
+ // Diagnostic (v270: always): the board pattern misreads CN NET (platina on an account with no board). Keep the player block
  // of the home page (scripts and styles removed, at most 12 KB) so the parser can be fitted to the real page.
- const netHomeSample=!parsedHome.rating_possession&&homeHtmlParts.length?netHomeSample268(homeHtmlParts[0]):null;
- return {region,mode,player,scores,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,incomplete,unmatched,netHomeSample};
+ const netHomeSample=homeHtmlParts.length?netHomeSample268(homeHtmlParts[0]):null;
+ const netBoardMatch=parsedHome.boardMatch268||null;
+ return {region,mode,player,scores,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,incomplete,unmatched,netHomeSample,netBoardMatch};
 }
 
 function mergeDirectCollections225(before,after){
@@ -1137,7 +1142,8 @@ async function saveDirectSource224(user,parsed,env){
    ownedCharacterCount:finalCharacters.length,
    ownedTrophyCount:parsed.trophies.length||(Number(prevPayload?.meta?.ownedTrophyCount)||0),
    penguinSynced,
-   ...(parsed.netHomeSample?{netHomeSample268:parsed.netHomeSample}:{})
+   ...(parsed.netHomeSample?{netHomeSample268:parsed.netHomeSample}:{}),
+   ...(parsed.netBoardMatch?{netBoardMatch270:parsed.netBoardMatch}:{})
   }
  };
 
