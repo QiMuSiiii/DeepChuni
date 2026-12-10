@@ -108,7 +108,10 @@ async function updateIntl() {
   const before = new Set(avail.intlActiveIds.map(Number));
   const after = new Set(rows.map(r => Number(r.id)).filter(Number.isSafeInteger));
   const added = [...after].filter(id => !before.has(id)), removed = [...before].filter(id => !after.has(id));
-  const latest = rows.map(r => r.date_intl_added || r.date_added || '').filter(Boolean).sort().at(-1) || null;
+  const isoDate = v => { const m = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(String(v || '')); return m ? `${m[1]}-${m[2]}-${m[3]}` : ''; };
+  const latest = rows.map(r => isoDate(r.date_intl_added || r.date_added)).filter(Boolean).sort().at(-1) || null;
+  const mateRows = rows.filter(r => /MATE/i.test(String(r.version || '')));
+  if (!mateRows.length) console.log('  note: upstream lists no MATE-version songs yet');
   console.log(`International: ${before.size} -> ${after.size} active songs; latest addition ${latest || 'unknown'}`);
   console.log(`  added (${added.length}): ${added.join(', ') || '-'}`);
   console.log(`  removed (${removed.length}): ${removed.join(', ') || '-'}`);

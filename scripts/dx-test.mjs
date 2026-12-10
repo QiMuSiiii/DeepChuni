@@ -9,16 +9,8 @@ import { REPO_ROOT } from './dx-runtime.mjs';
  * so `dx-test.mjs` never drifts from the official release gate.
  */
 async function loadOfficialTestList() {
-  const src = await fs.readFile(path.join(REPO_ROOT, 'scripts/test.mjs'), 'utf8');
-  const files = [];
-  const initMatch = src.match(/const\s+files\s*=\s*\[([\s\S]*?)\];/);
-  if (initMatch) {
-    for (const m of initMatch[1].matchAll(/['"]([^'"]+)['"]/g)) files.push(m[1]);
-  }
-  for (const pushMatch of src.matchAll(/files\.push\(([\s\S]*?)\);/g)) {
-    for (const m of pushMatch[1].matchAll(/['"]([^'"]+)['"]/g)) files.push(m[1]);
-  }
-  return files;
+  const { suiteNames } = await import('./test-suite.mjs');
+  return suiteNames();
 }
 
 function parseArgs(argv) {

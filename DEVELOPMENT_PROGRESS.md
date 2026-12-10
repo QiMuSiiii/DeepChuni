@@ -1,3 +1,11 @@
+# 开发进度 v265
+
+2026-12-10。基于 v264（`7925fa4`），分支 `feat/stats-ssot-v265`。完成统计复核计划的批 1–3c 与版本管理整理，详细内容见 CHANGELOG v265 与 `docs/archive/update-logs/UPDATE_LOG_v265.md`。
+
+- 已完成：规则单一来源、FULL CHAIN 三档、Open API 与排行榜口径修复、曲库定时发布与到点重算、版本管理与测试自动发现、`docs/GAME_RULES.md`、`docs/CATALOG_UPDATE.md`。
+- 测试：单元测试 73 / 101，失败项与 v264 基线相同；新增 v265-stats-ssot。浏览器测试在本机缺少 msedge，未运行。
+- 待办：国际服 MATE 曲目数据（上游未收录）；生产 D1 全量重算（需确认）；合并后在 main 打 `v265` tag；`DEPLOYMENT_STATUS.json` 在部署后更新。
+
 # 开发进度 v264
 
 2026-12-10。基于 `v259`（`f3b78ed`）开发、合并前变基到合作方 `v263`（`fc57b9f`），完成「待打清单」P0+P1 升级并经 PR 合并至 `main` 自动部署（无 D1 迁移）：P0 修复 FC/AJ 点灯判定、净 OP 去重汇总、批量上限 30、未完成 100/总计 200 上限、备注展示编辑、已完成战果回放与升级目标、清理已完成与删除撤销、曲库兜底；P1 新增收起式添加栏、清单搜索/难度筛选/7 种排序、置顶与标签、批量管理（`POST /api/todos/bulk`）、已达标一键核销、荐曲抽屉 5 场景、1 币 3 曲、看谱直达与工具栏（沙盒联动、打卡图、文本、JSON）。追加：子弹窗叠放与逐级返回（含工具箱 25 个入口与谱面查看来源）、清单内 Esc 逐层收起、难度多选按钮、320px / 手机横屏 / 首页长曲名适配修复，并把菜单层级与多比例适配写入 `AGENTS.md` 设计规范。验证：`tests/v264-todo-queue-upgrade.mjs`、`tests/v105_features.mjs`、`tests/v264-todo-dialog-stack-browser.mjs` 通过，本地 dx:dev 桌面与 375px 实机预览 0 溢出。未完成：QQ 机器人待打指令与独立宽屏 Studio（P2）。详见 `docs/archive/update-logs/UPDATE_LOG_v264.md`。
