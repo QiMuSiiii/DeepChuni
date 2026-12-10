@@ -232,6 +232,13 @@ function parseChunithmColorFromClass224(cls){
  return 'normal';
 }
 
+function netHomeSample268(html){
+ const src=String(html||'').replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi,'').replace(/<!--[\s\S]*?-->/g,'').replace(/\s+/g,' ');
+ const anchors=[src.search(/player_name|player_data|player_rating|player_honor/i),src.search(/超越之力|OVER\s*POWER/i)].filter(i=>i>=0);
+ if(!anchors.length)return null;
+ const start=Math.max(0,Math.min(...anchors)-2500);
+ return src.slice(start,start+12000);
+}
 function parseChunithmHomeHtml224(html){
  const src=String(html||'');
  if(!src)return {};
@@ -297,6 +304,23 @@ function parseChunithmHomeHtml224(html){
  }
  const lastPlayM=src.match(/class="[^"]*player_lastplaydate_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span|p)>/i);
  if(lastPlayM){const t=stripTags224(lastPlayM[1]).slice(0,40);if(t)out.last_play_date=t;}
+ // CN NET labels the same values in text ("显示超越之力 117266.96 (98.84%)", "最终游玩时间 2026/12/10 18:24"),
+ // so fall back to the visible text when the JP class names are absent.
+ if(!Number.isFinite(out.over_power)||!out.last_play_date){
+  const text=stripTags224(src.replace(/<(script|style)[\s\S]*?<\/\1>/gi,' '));
+  if(!Number.isFinite(out.over_power)){
+   const m=text.match(/(?:超越之力|OVER\s*POWER)\s*[:：]?\s*([\d,]+(?:\.\d+)?)\s*[（(]\s*([\d.]+)\s*%\s*[）)]/i);
+   if(m){
+    const op=Number(m[1].replace(/,/g,'')),pct=Number(m[2]);
+    if(Number.isFinite(op)&&op>0)out.over_power=op;
+    if(Number.isFinite(pct)&&pct>=0&&pct<=100)out.over_power_pct=pct;
+   }
+  }
+  if(!out.last_play_date){
+   const m=text.match(/(?:最终游玩时间|最終プレー日時|最終プレイ日時|LAST\s*PLAY(?:\s*DATE)?)\s*[:：]?\s*(\d{4}[\/.-]\d{1,2}[\/.-]\d{1,2}(?:\s+\d{1,2}:\d{2})?)/i);
+   if(m)out.last_play_date=m[1];
+  }
+ }
  // Equipped character from home page (optional fallback if characterList isn't uploaded)
  const charImgM=src.match(/class="[^"]*player_chara[^"]*"[^>]*>[\s\S]{0,600}?<img[^>]+src="([^"]+)"[^>]*>/i);
  if(charImgM){
@@ -965,7 +989,8 @@ function parseDirectSyncPayload224(input){
   ...(Number.isInteger(rebornNum)&&rebornNum>=0&&rebornNum<=99?{reborn_count:rebornNum,reincarnation:rebornNum}:{}),
   ...(rawPlayer.rating_possession||parsedHome.rating_possession?{rating_possession:rawPlayer.rating_possession||parsedHome.rating_possession}:{}),
   // NET values kept as-is: rating_possession is later raised to the site-verified board, net is not.
-  ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:parsedHome.rating_possession||(Number.isFinite(parsedHome.over_power)?'none':null),op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
+  // CN NET shows no parseable board class, so an undetected board stays unknown (null), never 'none'.
+  ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:parsedHome.rating_possession||null,op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
   ...(rawPlayer.class_emblem||parsedHome.class_emblem?{class_emblem:rawPlayer.class_emblem||parsedHome.class_emblem}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
   ...(equippedChar?{character:equippedChar}:{})
@@ -1009,7 +1034,10 @@ function parseDirectSyncPayload224(input){
  if(unmatched.length)incomplete.push(unmatched.length+' 条成绩未匹配曲库');
  if(scores.length+unmatched.length<rawScores.length)incomplete.push('重复或无效成绩');
  if(trophies.length<inventoryCount)incomplete.push('称号归并或未匹配');
- return {region,mode,player,scores,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,incomplete,unmatched};
+ // Diagnostic: CN NET's board markup is not known yet. When no board was recognised, keep the player block
+ // of the home page (scripts and styles removed, at most 12 KB) so the parser can be fitted to the real page.
+ const netHomeSample=!parsedHome.rating_possession&&homeHtmlParts.length?netHomeSample268(homeHtmlParts[0]):null;
+ return {region,mode,player,scores,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,incomplete,unmatched,netHomeSample};
 }
 
 function mergeDirectCollections225(before,after){
@@ -1108,7 +1136,8 @@ async function saveDirectSource224(user,parsed,env){
    charactersReadAt:parsed.characters.length?new Date(now).toISOString():prevPayload?.meta?.charactersReadAt||null,
    ownedCharacterCount:finalCharacters.length,
    ownedTrophyCount:parsed.trophies.length||(Number(prevPayload?.meta?.ownedTrophyCount)||0),
-   penguinSynced
+   penguinSynced,
+   ...(parsed.netHomeSample?{netHomeSample268:parsed.netHomeSample}:{})
   }
  };
 
