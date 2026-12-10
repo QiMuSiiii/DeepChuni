@@ -101,6 +101,21 @@ type SyncPacket struct {
 	Collections       map[string][]CollectionItem `json:"collections"`
 	Penguin           *PenguinAvatar              `json:"penguin,omitempty"`
 	Pages             []PageCount                 `json:"pages"`
+	// HTML forwards the NET home page so the site parses OVER POWER / board with its single parser
+	// (parseChunithmHomeHtml224) and can keep a diagnostic sample when the board is not recognised.
+	HTML map[string]string `json:"html,omitempty"`
+}
+
+var reHomeNoise = regexp.MustCompile(`(?is)<script\b.*?</script>|<style\b.*?</style>|<noscript\b.*?</noscript>|<!--.*?-->`)
+
+// homeHTMLForSite drops scripts, styles and comments and caps the page at 256 KiB.
+func homeHTMLForSite(raw string) string {
+	s := reHomeNoise.ReplaceAllString(raw, "")
+	const maxBytes = 256 * 1024
+	if len(s) > maxBytes {
+		s = s[:maxBytes]
+	}
+	return strings.ToValidUTF8(s, "")
 }
 
 var (

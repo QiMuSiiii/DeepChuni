@@ -1,3 +1,15 @@
+# v269 · 直连代理转发 NET 主页，取得 NET 超越之力与底板诊断
+
+2026-12-10。（无 D1 迁移；基于 v268 `1ea4e56`。）
+
+- **修复：微信直连（云代理）同步取不到 NET 超越之力**。v268 修了网站的主页解析器，但微信直连走的是独立的 Go 代理（`tools/deepchuni-cloud-proxy`，部署在 `proxy.deepchuni.xyz`）。它自己解析玩家信息，只把结果传给网站，不传主页 HTML，所以网站解析器根本没拿到页面，`player.net` 和诊断样本都是空的。
+  - 代理现在把 NET 主页（去掉脚本、样式和注释，最多 256 KiB）作为 `html.home` 一并传给网站。网站用同一套解析器（`parseChunithmHomeHtml224`）取超越之力、OP% 和最后游玩时间；底板识别不出时存下诊断样本（`meta.netHomeSample268`）。玩家名、等级等仍以代理解析结果为准。
+- **新增 CI**：`.github/workflows/cloud-proxy.yml` 在改动代理代码的 PR 上运行 `go vet`、`go test` 并编译 Linux 二进制。
+
+验证：代理新增 `TestHomeHTMLForSite`（去脚本、保留玩家块、256 KiB 上限、UTF-8 完整）；`tests/v267-synced-op.mjs` 新增代理格式载荷（`player` + `html.home`）解析出 `player.net` 的断言。
+
+已知限制：代理不随 Cloudflare 自动部署，需要在腾讯云服务器上重新编译、安装并重启 `deepchuni-cloud-proxy.service`（步骤见 `tools/deepchuni-cloud-proxy/README.md`）。部署后再次直连同步，才能拿到诊断样本、写准底板解析。电脑端同步工具 `tools/deepchuni-sync` 未改。
+
 # v268 · 国服 NET 主页超越之力解析，主页显示 NET 同步值
 
 2026-12-10。（无 D1 迁移；基于 v267 `00417db`。）

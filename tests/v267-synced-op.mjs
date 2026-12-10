@@ -15,7 +15,7 @@ const sb = vm.createContext({
   Blob, FormData, AbortController, AbortSignal, crypto, fetch, setTimeout, clearTimeout,
   atob, btoa, structuredClone, CompressionStream, DecompressionStream
 });
-vm.runInContext(src + '\nglobalThis.__t={netHomeSample268,syncedPlayerStats,normalizeSyncedOpPct,parseChunithmHomeHtml224,leaderboardDisplay267,leaderboardOpFields267,sourceSummaryMetaJSON,recomputeSourceSummaries265};', sb);
+vm.runInContext(src + '\nglobalThis.__t={parseDirectSyncPayload224,netHomeSample268,syncedPlayerStats,normalizeSyncedOpPct,parseChunithmHomeHtml224,leaderboardDisplay267,leaderboardOpFields267,sourceSummaryMetaJSON,recomputeSourceSummaries265};', sb);
 const t = sb.__t;
 
 // 1. LXNS raw player fields; over_power_progress is a percentage (checked on a real account).
@@ -60,6 +60,23 @@ const t = sb.__t;
   const sample = t.netHomeSample268('<script>var token="x"</script><div class="head">menu</div>' + html);
   assert.ok(sample.includes('显示超越之力') && !sample.includes('token'), 'diagnostic sample keeps the player block, drops scripts');
   assert.ok(sample.length <= 12000);
+}
+
+// 2c. v269: the cloud proxy forwards the home page as html.home next to its own parsed player.
+{
+  const home = '<div class="player_name_in">ABC</div><div><span>显示超越之力</span><span>117266.96 (98.84%)</span></div>'
+    + '<div><span>最终游玩时间</span><span>2026/12/10 18:24</span></div>';
+  const parsed = t.parseDirectSyncPayload224({
+    mode: 'direct-cloud226', region: 'cn',
+    player: { name: 'ABC', rating: 17.31, friend_code: '100360513525664' },
+    scores: [], characters: [], trophies: [], collections: {}, html: { home }
+  });
+  assert.equal(parsed.player.name, 'ABC', 'proxy-parsed player wins');
+  assert.equal(parsed.player.net.op, 117266.96);
+  assert.equal(parsed.player.net.opPct, 98.84);
+  assert.equal(parsed.player.net.board, null);
+  assert.equal(parsed.player.net.lastPlay, '2026/12/10 18:24');
+  assert.ok(parsed.netHomeSample.includes('显示超越之力'), 'board not recognised: sample kept');
 }
 
 // 3. Leaderboard display: synced board / OP / OP%; a lower equipped board is respected;

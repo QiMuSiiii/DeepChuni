@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 )
@@ -88,5 +89,21 @@ func TestPenguinAvatarParser(t *testing.T) {
 	}
 	if pg.Layers["wear"] != "https://chunithm.wahlap.com/mobile/img/wear_abc.png" {
 		t.Fatalf("unexpected layers: %+v", pg.Layers)
+	}
+}
+
+func TestHomeHTMLForSite(t *testing.T) {
+	raw := `<html><head><style>.a{}</style><script>var token="secret";</script></head><body><!-- c -->` +
+		`<div class="player_name_in">ABC</div><div><span>显示超越之力</span><span>117266.96 (98.84%)</span></div></body></html>`
+	got := homeHTMLForSite(raw)
+	if strings.Contains(got, "secret") || strings.Contains(got, ".a{}") || strings.Contains(got, "<!--") {
+		t.Fatalf("scripts, styles or comments kept: %q", got)
+	}
+	if !strings.Contains(got, "117266.96 (98.84%)") || !strings.Contains(got, "player_name_in") {
+		t.Fatalf("player block lost: %q", got)
+	}
+	big := homeHTMLForSite(strings.Repeat("超", 200*1024))
+	if len(big) > 256*1024 || !utf8.ValidString(big) {
+		t.Fatalf("cap or UTF-8 broken: len=%d", len(big))
 	}
 }
