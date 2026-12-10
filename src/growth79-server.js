@@ -483,6 +483,12 @@ export async function recomputeAfterRelease265(env,now=Date.now(),{budgetMs=2000
  let state={};
  try{const obj=await r2.get(RELEASE_RECOMPUTE_KEY265);if(obj)state=JSON.parse(await obj.text());}catch{}
  if(state.epoch===epoch&&state.done)return {ok:true,epoch,skipped:true};
+ // First run after deploy: remember the current epoch without touching stored data. A full
+ // recompute of existing data is a separate, explicitly approved admin operation (op/repair).
+ if(state.epoch==null){
+  await r2.put(RELEASE_RECOMPUTE_KEY265,JSON.stringify({epoch,offset:0,done:true,seededAt:now}),{httpMetadata:{contentType:'application/json'}});
+  return {ok:true,epoch,seeded:true};
+ }
  if(state.epoch!==epoch)state={epoch,offset:0,done:false,startedAt:now};
  const started=Date.now();let processed=0;
  while(!state.done&&Date.now()-started<budgetMs){

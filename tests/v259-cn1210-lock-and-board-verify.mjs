@@ -95,10 +95,13 @@ const t = sb.__b259;
   const store = new Map();
   const r2 = { async get(k) { return store.has(k) ? { text: async () => store.get(k) } : null; }, async put(k, v) { store.set(k, String(v)); } };
   const now = Date.parse('2026-12-10T07:00:00+08:00');
+  const seed = await t.recomputeAfterRelease265({ ...env, SOCIAL_IMAGES: r2 }, now - 86400000);
+  assert.equal(seed.seeded, true, 'first run only records the epoch');
   const first = await t.recomputeAfterRelease265({ ...env, SOCIAL_IMAGES: r2 }, now, { batch: 5 });
   assert.equal(first.ok, true);
-  assert.equal(first.done, true);
+  assert.equal(first.done, true, 'epoch change recomputes every source');
   assert.equal(first.epoch, t.releaseEpoch('cn', now));
+  assert.notEqual(seed.epoch, first.epoch, 'the 12.10 07:00 go-live changes the epoch');
   const again = await t.recomputeAfterRelease265({ ...env, SOCIAL_IMAGES: r2 }, now + 3600000);
   assert.equal(again.skipped, true, 'same epoch is not recomputed twice');
 }

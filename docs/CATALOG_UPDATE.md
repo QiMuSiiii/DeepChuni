@@ -46,7 +46,7 @@
    ```
    如果更新前还没有发布条目，加 `--date YYYY-MM-DD`，脚本会追加一条草稿，再手动补上 `title` 和解禁原因。
 4. 运行 `npm run build`、`npm test`，把数据同步到 R2（`node scripts/sync-r2-catalog223.mjs`），然后部署。
-5. 到点后的处理是自动的：每小时的定时任务（UTC 整点，国服 07:00 对应 23:00 UTC）检测到 `releaseEpoch` 变化后，分批重算所有已验证数据源的 `cnOp / cnOpMax / cnOpPct / cnRating / earnedBoard`（`recomputeAfterRelease265`），然后重建排行榜。进度记录在 R2 `ops/release-recompute265.json`。也可以用 `POST /api/admin/console/op/repair` 手动分批重算。
+5. 到点后的处理是自动的：每小时的定时任务（UTC 整点，国服 07:00 对应 23:00 UTC）检测到 `releaseEpoch` 变化后（部署后首次运行只记录当前纪元，不改数据），分批重算所有已验证数据源的 `cnOp / cnOpMax / cnOpPct / cnRating / earnedBoard`（`recomputeAfterRelease265`），然后重建排行榜。进度记录在 R2 `ops/release-recompute265.json`。也可以用 `POST /api/admin/console/op/repair` 手动分批重算。
 
 ## 国际服
 
