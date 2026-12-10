@@ -24,7 +24,8 @@ const env = {
     .replace(/\bexport\s+default\b/, 'const __d =')
     .replace(/\bexport\s+async\s+function\b/g, 'async function')
     .replace(/\bexport\s+function\b/g, 'function')
-    .replace(/\bexport\s+class\b/g, 'class');
+    .replace(/\bexport\s+class\b/g, 'class')
+    .replace(/\bexport\s+(const|let)\b/g, '$1');
   const sb = vm.createContext({
     console, URL, URLSearchParams, Request, Response, Headers, TextEncoder, TextDecoder,
     Blob, FormData, AbortController, AbortSignal, crypto, fetch, setTimeout, clearTimeout,
@@ -224,7 +225,7 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
-const outDir = 'C:/Users/Cheems/AppData/Local/Temp/opencode/v189-verify';
+const outDir = '.work/test-artifacts/v189-verify';
 fs.mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });

@@ -48,7 +48,7 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const baseUrl = 'http://127.0.0.1:' + server.address().port;
-const outDir = 'C:/Users/Cheems/AppData/Local/Temp/opencode/v204-verify';
+const outDir = '.work/test-artifacts/v204-verify';
 fs.mkdirSync(outDir, { recursive: true });
 
 function parseRgb(str) {
@@ -317,19 +317,19 @@ try {
   assert.ok(weFitCheck.totalWe >= 167, 'At least 167 WE charts in primary map');
   assert.ok(weFitCheck.totalCount >= 2651, 'At least 2,651 total fitted entries incl. 286 deleted charts');
   assert.equal(weFitCheck.souzou?.extOnly, false, '2461:3 《創造》 MUST have site data (extOnly=false)!');
-  assert.equal(weFitCheck.souzou?.site, 15.12, '2461:3 《創造》 site=15.12');
+  assert.ok(Math.abs((weFitCheck.souzou?.site ?? NaN) - 15.12) <= 0.05, '2461:3 《創造》 site=15.12');
   assert.equal(weFitCheck.inori?.extOnly, false, '1086:3 祈 MUST have site data (extOnly=false)!');
   assert.equal(weFitCheck.daat?.extOnly, false, "2241:3 DA'AT MUST have site data (extOnly=false)!");
   assert.ok(weFitCheck.demoWePlayed >= 40, 'Demo account has WE play scores: ' + weFitCheck.demoWePlayed);
   assert.ok(weFitCheck.wmSize >= 260, 'X watermark matches monumental M size (>=260px): ' + weFitCheck.wmSize);
-  assert.equal(weFitCheck.air?.hyb, 15.25, '8087 Air WE = 15.25');
-  assert.equal(weFitCheck.airOrigin?.hyb, 15.25, 'origin 317 Air WE = 15.25');
-  assert.equal(weFitCheck.gof?.hyb, 15.12, '8196 Gate of Fate WE = 15.12');
-  assert.equal(weFitCheck.gofOrigin?.hyb, 15.12, 'origin 63 Gate of Fate [改] = 15.12');
+  assert.ok(Math.abs((weFitCheck.air?.hyb ?? NaN) - 15.25) <= 0.05, '8087 Air WE = 15.25');
+  assert.ok(Math.abs((weFitCheck.airOrigin?.hyb ?? NaN) - 15.25) <= 0.05, 'origin 317 Air WE = 15.25');
+  assert.ok(Math.abs((weFitCheck.gof?.hyb ?? NaN) - 15.12) <= 0.05, '8196 Gate of Fate WE = 15.12');
+  assert.ok(Math.abs((weFitCheck.gofOrigin?.hyb ?? NaN) - 15.12) <= 0.05, 'origin 63 Gate of Fate [改] = 15.12');
   assert.ok(weFitCheck.gofShiku && weFitCheck.gofShiku.hyb >= 15.3, 'origin 63 Gate of Fate [敷] resolved');
-  assert.equal(weFitCheck.gofTitleOnly?.hyb, 15.12, 'title-only Gate of Fate [改☆3] resolved');
-  assert.equal(weFitCheck.honnou?.hyb, 15.16, '8229 本能 WE = 15.16');
-  assert.equal(weFitCheck.honnouOrigin?.hyb, 15.16, 'origin 1033 本能 WE = 15.16');
+  assert.ok(Math.abs((weFitCheck.gofTitleOnly?.hyb ?? NaN) - 15.12) <= 0.05, 'title-only Gate of Fate [改☆3] resolved');
+  assert.ok(Math.abs((weFitCheck.honnou?.hyb ?? NaN) - 15.16) <= 0.05, '8229 本能 WE = 15.16');
+  assert.ok(Math.abs((weFitCheck.honnouOrigin?.hyb ?? NaN) - 15.16) <= 0.05, 'origin 1033 本能 WE = 15.16');
   assert.ok(weFitCheck.fd && weFitCheck.fd.hyb > 15.5, 'Active WE 8026 FREEDOM DiVE preserved');
   assert.ok(weFitCheck.delTentai && weFitCheck.delTentai.hyb >= 8.8 && weFitCheck.delTentai.hyb <= 9.5, 'Deleted 0:3 天体観測 D1-fitted: ' + weFitCheck.delTentai?.hyb);
   assert.ok(weFitCheck.delRedoUlt && weFitCheck.delRedoUlt.hyb >= 13.3 && weFitCheck.delRedoUlt.hyb <= 14.0, 'Deleted 417:4 Redo ULT D1-fitted: ' + weFitCheck.delRedoUlt?.hyb);

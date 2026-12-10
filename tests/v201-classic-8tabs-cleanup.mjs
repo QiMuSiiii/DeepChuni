@@ -60,7 +60,7 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const baseUrl = 'http://127.0.0.1:' + server.address().port;
-const outDir = 'C:/Users/Cheems/AppData/Local/Temp/opencode/v201-verify';
+const outDir = '.work/test-artifacts/v201-verify';
 fs.mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -157,7 +157,7 @@ try {
   await page.click('#showcaseDialog199 .insight198-close');
 
   // 5. Open 劲敌 1v1 踩头 -> verify NO @handle code jargon or placeholder
-  await page.click('#openToolboxBtn');
+  // Dialog stack rule: closing the child dialog returns to the still-open Toolbox.
   await page.waitForSelector('#toolboxDialog[open]');
   await page.click('#toolboxDialog [data-toolbox-id="rivals199"]');
   await page.waitForSelector('#rivalDialog199[open] #rvTargetInput199', { timeout: 10000 });
@@ -171,6 +171,9 @@ try {
   assert.ok(!rvCheck.placeholder, 'Rival target input has no placeholder');
   assert.ok(!rvCheck.text.includes('@handle'), 'Rival dialog has no @handle code jargon');
   await page.click('#rivalDialog199 .insight198-close');
+  await page.waitForSelector('#toolboxDialog[open]');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#toolboxDialog')?.open);
 
   // 5b. Verify 小游戏 page BEFORE loading mp chunk: mode-switch styled (NOT browser grey!), 每日挑战 compact single-row with 3 horizontal cards!
   await page.click('nav.tabs .tab[data-tab="games"]');

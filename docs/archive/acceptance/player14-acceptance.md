@@ -15,6 +15,6 @@
 
 测试：`npm run build`、`npm test`、`npm run validate`。新增`tests/player14.mjs`，扩展账号接口与Rating边界测试。
 
-截图：`docs/player14/platinum-profile.jpg`、`mobile-gold.jpg`、`custom-badges.jpg`、`version-progress.jpg`，均只含退出登录后的演示档案。360px与390px浏览器视口无横向溢出；未测试手机真机FPS或大陆网络。系统减少动效与手动OFF均保留。
+截图：`docs/archive/acceptance/player14/platinum-profile.jpg`、`mobile-gold.jpg`、`custom-badges.jpg`、`version-progress.jpg`，均只含退出登录后的演示档案。360px与390px浏览器视口无横向溢出；未测试手机真机FPS或大陆网络。系统减少动效与手动OFF均保留。
 
 历史访客真实记录不会自动归属到新登录账号；离线JSON导入要求先登录，按当前账号标识隔离。QQ互联/落雪OAuth配置、真实授权同步的限制与上一版一致。

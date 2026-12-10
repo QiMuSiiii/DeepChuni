@@ -1,3 +1,14 @@
+# v274 · 仓库历史遗留清理：排除测试、docs 归档、旧脚本
+
+2026-12-11。（无 D1 迁移，不改 `src/` 与运行时行为；基于 v273 `dcf6f4c`。）
+
+- **排除测试逐个复核**：`tests/suite.json` 的 93 个排除项逐个单独运行。启用 30 个（20 个直接通过，10 个修正过时的路径、浏览器通道或断言后通过），删除 31 个（正式站一次性验收、依赖手动开发服务器的 v48–v55 截图验收、已被后续版本取代或断言已废弃规则的测试），保留 32 个并逐条写明理由（15 个需 Microsoft Edge，6 个由 CI `render-verify` 运行，11 个写明具体失败点）。`npm test` 由 149 组增至 179 组；`package.json` 删除指向已删测试的 4 个 `test:*-browser` 命令。
+- **docs 根目录归档**：77 → 41 项。一次性验收、升级说明与截图移入 `docs/archive/acceptance/`，`handoff/v66`、`handoff-v47` 移入 `docs/archive/handovers/`，v51/v143 报告移入 `docs/archive/reports/`，并更新所有引用。
+- **scripts 清理**：删除 32 个旧打包脚本 `package76.py`–`package126.py`、`package-release-v71.py`（现行为 `package-selfhost.mjs`），以及 4 个确认无引用、写死贡献者本机路径或已被取代的一次性脚本；其余带版本后缀的脚本仍被引用或是数据生成工具，保留。
+- 测试复核发现一处真实回归：SSR 的 theme-color 替换与 `src/page.html` 默认值不一致，主题色从未按 Cookie 生效（`v181` 保持排除并写明，待单独修复）。
+
+完整清单见 `docs/archive/update-logs/UPDATE_LOG_v274.md`。
+
 # v273 · 仓库版本管理收尾：部署记录、验收目录、迁移单一来源
 
 2026-12-10。（无 D1 迁移，未改动生产数据库；基于 v272 `219a2e0`。v265 计划「批 3b 仓库版本管理」收尾。）

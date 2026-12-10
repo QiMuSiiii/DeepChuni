@@ -52,4 +52,4 @@ X-VERSE-X背景、企鹅、UNI及评级/灯号图片复用原项目资源；游�
 
 ## 页面证据
 
-`docs/r17/desktop-profile.jpg`：桌面紧凑个人主页；`mobile-360.jpg`：360px手机视口；`progress-icons.jpg`：分类OP大图标。动效OFF时两个达成图标的计算动画名均为none。`b50-final.jpg`：最终B50口径、名次及移除综合条的页面。截图仅含演示数据。
+`docs/archive/acceptance/r17/desktop-profile.jpg`：桌面紧凑个人主页；`mobile-360.jpg`：360px手机视口；`progress-icons.jpg`：分类OP大图标。动效OFF时两个达成图标的计算动画名均为none。`b50-final.jpg`：最终B50口径、名次及移除综合条的页面。截图仅含演示数据。
