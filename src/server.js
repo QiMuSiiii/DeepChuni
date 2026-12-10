@@ -364,7 +364,37 @@ async function ensureCnScheduledRef180(now=Date.now()){
  return cnScheduledRefMap180;
 }
 // A CN release can differ from the source catalog and the Japanese charts.
+// CN ULTIMA charts need an in-game unlock: an unplayed (or <=950,000) ULTIMA without a manual
+// unlock counts toward neither OP nor the possession board. MASTER needs no unlock.
+const ULTIMA_UNLOCK_REASON266='ULTIMA 需在游戏内解禁';
+function withUltimaUnlock266(source){
+ if(!source||!Array.isArray(source.songs))return source;
+ let touched=false;
+ const songs=source.songs.map(s=>{
+  if(!(s.difficulties||[]).some(d=>Number(d.difficulty)===4&&!d.defaultLocked))return s;
+  touched=true;
+  return {...s,difficulties:s.difficulties.map(d=>Number(d.difficulty)===4&&!d.defaultLocked?{...d,defaultLocked:true,defaultLockScope:'chart',defaultLockReason:ULTIMA_UNLOCK_REASON266}:d)};
+ });
+ return touched?{...source,songs}:source;
+}
+// With conditional unlocks off, drop every unlock-type lock (catalog VERSE map songs, release
+// defaultLocked entries); only the pre-go-live lock stays.
+function withoutUnlockLocks266(source){
+ if(!source||!Array.isArray(source.songs))return source;
+ const strip=o=>{if(!o?.defaultLocked||isReleasePendingReason(o.defaultLockReason))return o;const c={...o};delete c.defaultLocked;delete c.defaultLockScope;delete c.defaultLockReason;return c;};
+ let touched=false;
+ const songs=source.songs.map(s=>{
+  const next=strip(s),diffs=(s.difficulties||[]).map(strip);
+  if(next===s&&diffs.every((d,i)=>d===s.difficulties[i]))return s;
+  touched=true;return {...next,difficulties:diffs};
+ });
+ return touched?{...source,songs}:source;
+}
 function withNationalAvailability(source,jpRef=null,now=Date.now()){
+ const base=withNationalReleases180(source,jpRef,now);
+ return CONDITIONAL_UNLOCK_ENABLED?withUltimaUnlock266(base):withoutUnlockLocks266(base);
+}
+function withNationalReleases180(source,jpRef=null,now=Date.now()){
  if(!source||!Array.isArray(source.songs))return source;
  const unblocked=releaseAddedCharts('cn',now);
  const cnReleases=activeReleases('cn',now);
@@ -398,11 +428,11 @@ function withNationalAvailability(source,jpRef=null,now=Date.now()){
  }
  for(const rel of cnReleases){
   const isLocked=releaseLocked(rel,now);
-  const releaseReason='国服 '+rel.date+' 07:00 更新上线';
+  const releaseReason=releasePendingReason(rel.date);
   for(const entry of rel.addSongs||[]){
    const sid=Number(entry.id);
    if(removedSet.has(sid))continue;
-   const locked=isLocked||Boolean(entry.defaultLocked);
+   const locked=isLocked||(CONDITIONAL_UNLOCK_ENABLED&&Boolean(entry.defaultLocked));
    const lockTags=locked?{defaultLocked:true,defaultLockScope:'song',defaultLockReason:isLocked?releaseReason:(entry.lockReason||'需在游戏内解禁')}:{};
    if(byId.has(sid)){
     const idx=byId.get(sid),cur=nextSongs[idx];
@@ -440,7 +470,7 @@ function withNationalAvailability(source,jpRef=null,now=Date.now()){
    const sid=Number(entry.id),diff=Number(entry.difficulty);
    if(removedSet.has(sid)||!byId.has(sid))continue;
    const idx=byId.get(sid),cur=nextSongs[idx];
-   const locked=isLocked||Boolean(entry.defaultLocked);
+   const locked=isLocked||(CONDITIONAL_UNLOCK_ENABLED&&Boolean(entry.defaultLocked));
    const lockTags=locked?{defaultLocked:true,defaultLockScope:'chart',defaultLockReason:isLocked?releaseReason:(entry.lockReason||'需在游戏内解禁')}:{};
    const hasDiff=(cur.difficulties||[]).some(d=>Number(d.difficulty)===diff);
    if(hasDiff){

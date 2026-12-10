@@ -1,8 +1,8 @@
 {
-  "version": "v265",
+  "version": "v266",
   "date": "2026-12-10",
-  "baseline": "v264",
-  "appRevision": "ba241e3367496c7b",
+  "baseline": "v265",
+  "appRevision": "e545148285a8a41a",
   "cssRevision": "6a228c1ad7eafcde",
   "themeBootRevision": "ecec6d6a6e62c76c",
   "themeCssRevs": {
@@ -57,9 +57,9 @@
     "jacket-index": "03a7f86f9d94a799",
     "penguin-wardrobe244": "ce40bebf88bb5faf"
   },
-  "interfaceRevision": "b9a72ed908f87367",
-  "renderRevision": "17d79d3f83e17273",
-  "renderBundleRevision": "526fc51dd0f5dfba",
+  "interfaceRevision": "48946c2bfae63113",
+  "renderRevision": "a4dd81b1e59b29f7",
+  "renderBundleRevision": "7e330cfec7d10764",
   "renderStaticRevision": "558489c0064b7de3",
   "renderServiceRevision": "cf52c134dc6b46f7",
   "renderProtocolVersion": 1,

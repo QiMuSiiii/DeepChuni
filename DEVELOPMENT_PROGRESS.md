@@ -1,3 +1,9 @@
+# 开发进度 v266
+
+2026-12-10。基于 v265（`9c6781a`），分支 `feat/ultima-unlock-v266`。暂不区分解禁，所有国服谱面计入统计；解禁规则改为 `CONDITIONAL_UNLOCK_ENABLED` 开关保留。详见 CHANGELOG v266。
+
+- 待办：部署后对全部数据源重算（v265 重算停在第 725 个）；解禁规则以后再定；国际服 MATE 曲目数据（上游未收录）。
+
 # 开发进度 v265
 
 2026-12-10。基于 v264（`7925fa4`），分支 `feat/stats-ssot-v265`。完成统计复核计划的批 1–3c 与版本管理整理，详细内容见 CHANGELOG v265 与 `docs/archive/update-logs/UPDATE_LOG_v265.md`。

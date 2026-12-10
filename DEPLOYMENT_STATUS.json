@@ -1,13 +1,32 @@
 {
-  "version": "v263",
+  "version": "v265",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "75b24cc8-67fc-419e-97ee-048917365f29",
-  "previous_provider_version_id": "8b079e69-0edc-4d0e-8685-53edba97bf1f",
+  "provider_version_id": "a91bedab-7edd-46fd-a14f-1f2ec0e2ad5b",
+  "previous_provider_version_id": "8dc31b78-e186-4214-866d-36461b7d4246",
+  "deployedAt": "2026-12-10T08:02:29Z",
+  "commit": "9c6781a",
+  "deployedBy": "GitHub Actions Auto Deploy Production (run 48500898940)",
+  "featureUpdate265": {
+    "statsSingleSourceOfTruth": true,
+    "fullChainTiers": "gold<platinum<rainbow",
+    "intlRules": "MATE 25000",
+    "opPctBands": [
+      70,
+      80,
+      90,
+      95
+    ],
+    "releaseSchedule": "src/releases.json",
+    "releaseRecomputeCron": "hourly; first run seeds epoch only",
+    "runtimeSha256": "4b66f42f818066195727d1bb50dafa4d8c4781b98366c0771fd00b402920ba37",
+    "databaseMigration": "none",
+    "productionFullRecompute": "pending (requires admin sign-in)"
+  },
   "featureUpdate263": {
     "deletedSongsRemovedFromBothOpNumeratorAndDenominator": true,
     "opRepairAdminEndpoint": "/api/admin/console/op/repair",
@@ -215,7 +234,11 @@
       "singleRow6Tabs": true,
       "mobileScrollableThemeRibbon": true,
       "compactApplyTargetPills": true,
-      "overflowZero": [320, 390, 1440]
+      "overflowZero": [
+        320,
+        390,
+        1440
+      ]
     },
     "runtimeSha256": "661f23458cf0dd2663e23f969180e7c245227f79e5c27c5e0c4b74f8617b37b0",
     "rollbackVersionId": "a95b2d1e-c047-4051-8905-8ebcf73e4355",
@@ -227,7 +250,13 @@
     "profileCardMakerPoster1280x720Switchable": true,
     "panoramicStageAndDualColumnStudioWorkbench": true,
     "layerFrontAndBackDepthCompositing": true,
-    "applyToTargets": ["b50", "level", "op", "versionTrophy", "attendance"],
+    "applyToTargets": [
+      "b50",
+      "level",
+      "op",
+      "versionTrophy",
+      "attendance"
+    ],
     "cloudPersistenceZeroMigration": "/api/account/profile-card",
     "qqBotRenderAndCacheFingerprintIntegrated": true,
     "webExportQuickToggleAndEditShortcut": true,
@@ -239,11 +268,26 @@
   "featureUpdate235": {
     "platinumExportBoardOfficialChampagne": true,
     "platinumBorder": "#d4b970",
-    "platinumStops": ["#ffffff", "#fffff7", "#fff5d8", "#ffe9b0", "#fff4d8", "#fffdf5"],
+    "platinumStops": [
+      "#ffffff",
+      "#fffff7",
+      "#fff5d8",
+      "#ffe9b0",
+      "#fff4d8",
+      "#fffdf5"
+    ],
     "removedIceBlueMoonWashFromPlatinum": true,
     "sharedByWebExportAndQQRender": true,
-    "canvasPlatinaAverageRgb": [253, 244, 217],
-    "canvasSilverAverageRgb": [205, 236, 251],
+    "canvasPlatinaAverageRgb": [
+      253,
+      244,
+      217
+    ],
+    "canvasSilverAverageRgb": [
+      205,
+      236,
+      251
+    ],
     "canvasColorDistance": 59.7,
     "runtimeSha256": "d069a5f51c8415ac7cecd7cbd98eeee8700256ab13c9b6c9c1bbbfc67c9e4ae0",
     "rollbackVersionId": "8b3c640b-071f-468d-b16a-914b8900291e",
@@ -273,7 +317,11 @@
     "todoInlineEditUnifiedControlHeights32px": true,
     "todoTargetBySingleChartRatingExactBinarySearch": true,
     "annualPlayerActivityAndGrowthLedgerZeroMigration": true,
-    "annualEndpoints": ["/api/annual/beacon", "/api/annual/summary", "/api/v1/me/annual"],
+    "annualEndpoints": [
+      "/api/annual/beacon",
+      "/api/annual/summary",
+      "/api/v1/me/annual"
+    ],
     "loadMoreScrollFlickerRootCauseFixedNoContentVisibilityAuto": true,
     "runtimeSha256": "c70a6d35826a95921ffc485fdbe683b403c4f9bd2bcc5f5b32a32eac5c9c4d96",
     "rollbackVersionId": "c3c7d5fb-d0ed-4405-85cb-4e65765b7f4e",

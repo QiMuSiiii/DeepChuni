@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+// Conditional unlock rules can be switched off in src/domain.js (v266); unlock-only expectations follow the switch.
+const UNLOCK_ON = /const CONDITIONAL_UNLOCK_ENABLED=true/.test(fs.readFileSync('src/domain.js', 'utf8'));
 import zlib from 'node:zlib';
 import vm from 'node:vm';
 import worker from '../worker/index.js';
@@ -65,7 +67,7 @@ for (const id of LOCKED_IDS) {
   const s = cnLive.songs.find(x => x.id === id);
   assert.ok(s, `locked song ${id} present`);
   assert.equal(Boolean(s.defaultLocked), true, `locked song ${id} defaultLocked=true`);
-  assert.equal(Boolean(cnUnlocked.songs.find(x => x.id === id).defaultLocked), true, `map-gated ${id} stays locked after 07:00`);
+  assert.equal(Boolean(cnUnlocked.songs.find(x => x.id === id).defaultLocked), UNLOCK_ON, `map-gated ${id} stays locked after 07:00`);
   assert.equal(s.release_date, '2026-12-10');
   const mas = s.difficulties.find(d => d.difficulty === 3);
   const c = { id, level_index: 3, defaultLocked: true, defaultLockScope: 'song' };

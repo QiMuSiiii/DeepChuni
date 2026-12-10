@@ -25,4 +25,6 @@
 
 ## 部署
 
-未部署。合并后由 GitHub Actions 部署 Cloudflare Workers；生产 D1 重算需另行确认。
+2026-12-10 经 PR #11 合并（`9c6781a`），GitHub Actions 自动部署成功：生产 Worker `a91bedab-7edd-46fd-a14f-1f2ec0e2ad5b`，回滚目标 v264 `8dc31b78-e186-4214-866d-36461b7d4246`，三端 SHA-256 `4b66f42f…`。`deepchuni.xyz` 与 `workers.dev` 的 `/healthz` 正常，`/api/build` 为 v265，app / css 修订与本地构建一致。无 D1 迁移。已打 tag `v265`。
+
+生产全量重算（`op/repair`）尚未执行，需管理员登录后台后进行；执行前记录 D1 Time Travel 时间点作为恢复点。
