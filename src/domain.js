@@ -254,17 +254,23 @@ function releaseAddedCharts(region='cn',now){
  for(const rel of activeReleases(region,now))for(const c of rel.addCharts||[])out.add(Number(c.id)+':'+Number(c.difficulty));
  return out;
 }
+// Conditional unlock rules (map / 连扉 songs, CN ULTIMA). Off for now by the owner's decision
+// (2026-12-10): every CN song and chart counts toward OP, OP% and the possession board; only
+// content that has not reached its go-live time stays out. Turn on to restore unlock handling.
+const CONDITIONAL_UNLOCK_ENABLED=false;
+function releasePendingReason(date){return '国服 '+date+' 07:00 更新上线';}
+function isReleasePendingReason(reason){return /^国服 \d{4}-\d{2}-\d{2} 07:00 更新上线$/.test(String(reason||''));}
 function cnDefaultLockedMeta180(now){
  const songs=new Map(),charts=new Map();
  const t=releaseNow(now);
  for(const rel of activeReleases('cn',t)){
   const isLocked=releaseLocked(rel,t);
-  const reason=isLocked?('国服 '+rel.date+' 07:00 更新上线'):'需在游戏内解禁';
+  const reason=isLocked?releasePendingReason(rel.date):'需在游戏内解禁';
   for(const s of rel.addSongs||[]){
-   if(isLocked||s.defaultLocked)songs.set(Number(s.id),{date:rel.date,reason:isLocked?reason:(s.lockReason||reason)});
+   if(isLocked||(CONDITIONAL_UNLOCK_ENABLED&&s.defaultLocked))songs.set(Number(s.id),{date:rel.date,reason:isLocked?reason:(s.lockReason||reason)});
   }
   for(const c of rel.addCharts||[]){
-   if(isLocked||c.defaultLocked)charts.set(Number(c.id)+':'+Number(c.difficulty),{date:rel.date,reason:isLocked?reason:(c.lockReason||reason)});
+   if(isLocked||(CONDITIONAL_UNLOCK_ENABLED&&c.defaultLocked))charts.set(Number(c.id)+':'+Number(c.difficulty),{date:rel.date,reason:isLocked?reason:(c.lockReason||reason)});
   }
  }
  return {songs,charts};

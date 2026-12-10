@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+// Conditional unlock rules can be switched off in src/domain.js (v266); unlock-only checks follow the switch.
+const UNLOCK_ON = /const CONDITIONAL_UNLOCK_ENABLED=true/.test(fs.readFileSync('src/domain.js', 'utf8'));
 import vm from 'node:vm';
 import worker from '../worker/index.js';
 import { localDB } from '../scripts/local-db.mjs';
@@ -74,6 +76,7 @@ const t = sb.__b259;
 
 // 2d. v265: default-locked content played above 950,000 counts in BOTH numerator and maximum
 // (same as the homepage); untouched locked content stays out; cnOpMaxBase is the catalog maximum.
+if (UNLOCK_ON)
 {
   const { chartMap, maxOp } = await t.ensureCnStandardCatalog107(env);
   const locked = [...chartMap.values()].find(c => c.defaultLocked && c.level_index === 3 && Number.isFinite(c.constant));

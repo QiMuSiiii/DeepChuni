@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const workerSrc = fs.readFileSync('worker/index.js', 'utf8');
+// Conditional unlock rules can be switched off in src/domain.js (v266); unlock-only expectations follow the switch.
+const UNLOCK_ON = /const CONDITIONAL_UNLOCK_ENABLED=true/.test(fs.readFileSync('src/domain.js', 'utf8'));
 const withoutExport = workerSrc
   .replace(/export default\s*\{[\s\S]*?\};\s*$/, '')
   .replace(/^export\s+(?=(?:async\s+)?function\b|const\b|let\b)/gm, '');
@@ -128,11 +130,13 @@ for (const id of DIRECT_IDS) {
   for (const d of s.difficulties) assert.equal(Boolean(d.defaultLocked), false, `direct song ${id} diff ${d.difficulty} unlocked`);
 }
 for (const id of LOCKED_IDS) {
-  assert.equal(Boolean(cnUnlocked.songs.find(x => x.id === id).defaultLocked), true, `map-gated song ${id} stays locked until in-game unlock`);
+  assert.equal(Boolean(cnUnlocked.songs.find(x => x.id === id).defaultLocked), UNLOCK_ON, `map-gated song ${id} stays locked until in-game unlock`);
 }
 for (const id of NEW_ULT_IDS) {
   const ult = cnUnlocked.songs.find(x => x.id === id).difficulties.find(d => d.difficulty === 4);
-  assert.equal(Boolean(ult.defaultLocked), false, `ULT chart ${id}:4 auto-unlocked at 07:00`);
+  // After 07:00 the release lock is gone; with unlock rules on every CN ULTIMA carries the in-game unlock lock instead.
+  assert.equal(Boolean(ult.defaultLocked), UNLOCK_ON, `ULT chart ${id}:4 release lock lifted at 07:00`);
+  assert.notEqual(ult.defaultLockReason || '', '国服 2026-12-10 07:00 更新上线', `ULT chart ${id}:4 no longer release-locked`);
 }
 
 // 3. Idempotency when LXNS upstream already added OUTRAGE (2869) & Change Our MIRAI! ULT (145:4)
