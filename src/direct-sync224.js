@@ -285,6 +285,18 @@ function parseChunithmHomeHtml224(html){
   const b=boardM[1].toLowerCase()==='platinum'?'platina':boardM[1].toLowerCase();
   out.rating_possession=b;
  }
+ // OVER POWER as NET shows it, e.g. "16000.12 (95.30%)"; last in-game play date.
+ const opTextM=src.match(/class="[^"]*player_overpower_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span|p)>/i);
+ if(opTextM){
+  const m=stripTags224(opTextM[1]).match(/([\d,]+(?:\.\d+)?)\s*[（(]\s*([\d.]+)\s*%\s*[）)]/);
+  if(m){
+   const op=Number(m[1].replace(/,/g,'')),pct=Number(m[2]);
+   if(Number.isFinite(op)&&op>0)out.over_power=op;
+   if(Number.isFinite(pct)&&pct>=0&&pct<=100)out.over_power_pct=pct;
+  }
+ }
+ const lastPlayM=src.match(/class="[^"]*player_lastplaydate_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span|p)>/i);
+ if(lastPlayM){const t=stripTags224(lastPlayM[1]).slice(0,40);if(t)out.last_play_date=t;}
  // Equipped character from home page (optional fallback if characterList isn't uploaded)
  const charImgM=src.match(/class="[^"]*player_chara[^"]*"[^>]*>[\s\S]{0,600}?<img[^>]+src="([^"]+)"[^>]*>/i);
  if(charImgM){
@@ -952,6 +964,8 @@ function parseDirectSyncPayload224(input){
   ...(Number.isInteger(Number(rawPlayer.level??parsedHome.level))?{level:Number(rawPlayer.level??parsedHome.level)}:{}),
   ...(Number.isInteger(rebornNum)&&rebornNum>=0&&rebornNum<=99?{reborn_count:rebornNum,reincarnation:rebornNum}:{}),
   ...(rawPlayer.rating_possession||parsedHome.rating_possession?{rating_possession:rawPlayer.rating_possession||parsedHome.rating_possession}:{}),
+  // NET values kept as-is: rating_possession is later raised to the site-verified board, net is not.
+  ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:parsedHome.rating_possession||(Number.isFinite(parsedHome.over_power)?'none':null),op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
   ...(rawPlayer.class_emblem||parsedHome.class_emblem?{class_emblem:rawPlayer.class_emblem||parsedHome.class_emblem}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
   ...(equippedChar?{character:equippedChar}:{})

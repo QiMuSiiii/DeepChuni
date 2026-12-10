@@ -170,6 +170,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
   cnRating:cnRating??null,
   cnOp:cnOp??null,
   cnOpMax:cnOpMax??null,
+  synced:syncedPlayerStats(provider,p),
   ...(Number.isFinite(payload?.meta?.cnOpMaxBase)&&cnOpMax!=null?{cnOpMaxBase:payload.meta.cnOpMaxBase}:{}),
   cnOpPct:cnOpPct??null,
   ...(payload?.meta?.earnedBoard?{earnedBoard:String(payload.meta.earnedBoard)}:{}),

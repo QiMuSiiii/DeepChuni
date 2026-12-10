@@ -1741,7 +1741,8 @@ function leaderboardMetric(row,type,mine){
  }
  const opText=row.op!=null?opFixed(row.op,2):'—';
  const percent=row.opPct!=null?opFixed(row.opPct,2)+'%':'—';
- return `<div class="${box}"><strong class="${valueClass}">${percent}</strong><small class="${metaCls}">${opText}<span class="lb-unit-op108"> OP</span></small></div>`;
+ const opTitle=row.opSource==='synced'?' title="NET / 落雪同步值；排名按本站计算的总 OP"':'';
+ return `<div class="${box}"${opTitle}><strong class="${valueClass}">${percent}</strong><small class="${metaCls}">${opText}<span class="lb-unit-op108"> OP</span></small></div>`;
 }
 
 function leaderboardCharacterAvatar131(row,size,extra=''){

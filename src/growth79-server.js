@@ -466,10 +466,12 @@ export async function recomputeSourceSummaries265(env,{offset=0,limit=10}={}){
   if(Number.isFinite(metrics.cnOpMaxBase))next.cnOpMaxBase=metrics.cnOpMaxBase;
   if(Number.isFinite(metrics.cnOpPct))next.cnOpPct=metrics.cnOpPct;else delete next.cnOpPct;
   if(Number.isFinite(metrics.cnRating))next.cnRating=metrics.cnRating;
+  const synced=syncedPlayerStats(row.provider,payload.player);
+  if(synced)next.synced=synced;else delete next.synced;
   if(valid){next.earnedBoard=metrics.earnedBoard||'none';next.boardVerifiedAt=Date.now();}
   const changed=JSON.stringify(next)!==JSON.stringify(summary);
   if(changed)await env.DB.prepare('UPDATE sources SET summary_meta=? WHERE id=? AND summary_meta=?').bind(JSON.stringify(next),row.id,row.summary_meta||'{}').run();
-  out.push({id:row.id,provider:row.provider,cnOp:next.cnOp,cnOpMax:next.cnOpMax,earnedBoard:next.earnedBoard,changed});
+  out.push({id:row.id,provider:row.provider,cnOp:next.cnOp,cnOpMax:next.cnOpMax,earnedBoard:next.earnedBoard,syncedBoard:next.synced?.board??null,syncedOp:next.synced?.op??null,syncedOpPct:next.synced?.opPct??null,changed});
  }
  return {offset,nextOffset:offset+out.length,done:out.length<limit,rows:out};
 }

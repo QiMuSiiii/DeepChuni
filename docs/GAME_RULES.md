@@ -85,13 +85,19 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 | 虹 | 99.5% | 全谱 SSS | 全谱 SS |
 | 虹（極，MATE PLUS） | 未官方公布 | — | 仅预留 |
 
-唯一判定：`computeEarnedPossessionBoard108`（`src/domain.js`）；上游底板与本地核验取较低者。
+唯一判定：`computeEarnedPossessionBoard108`（`src/domain.js`），即「计算值」的底板；排行榜显示的底板见下文「排行榜」。
+
+## 同步值与计算值
+
+- **同步值**：NET（直连同步）或落雪原样给出的底板、OP、OP%，只在玩家登录游戏游玩后才更新。落雪取 `rating_possession`、`over_power`、`over_power_progress`（百分比，已用真实账号核对）；直连从 NET 主页解析底板与 `.player_overpower_text`（如 `16000.12 (95.30%)`），存于 `player.net`。水鱼和文件导入没有同步值。唯一实现：`syncedPlayerStats`（`src/domain.js`），写入 `summary_meta.synced`。
+- **计算值**：本站按当前国服曲库重算的 OP、OP%、Rating 与底板（本文件上述规则）。
+- 主页在站内计算的「玩家 OP」下方另起一行显示同步值。
 
 ## 排行榜
 
-- 所有玩家统一按当前曲库计算 OP、OP%、Rating 与底板。游戏 NET 只在玩家登录游戏后才按新曲库更新，站内排行榜不跟随每个玩家的登录时间。
+- 排序：所有玩家统一按本站计算的总 OP（Rating 榜按计算 Rating）排序，按当前曲库计算，不跟随每个玩家的登录时间。
+- 显示：有同步值的玩家显示同步的底板、OP、OP%；玩家主动装备了更低的底板时显示更低的那个。没有同步值的数据源显示计算值。因此同步 OP% 较高的玩家可能排在较低的玩家后面。
 - 新内容上线（国服 07:00 UTC+8）后，每小时的定时任务统一分批重算全部已验证数据源，再重建排行榜。
-- 落雪等上游提供的底板与站内核验结果取较低者。
 
 ## FULL CHAIN
 
