@@ -15,7 +15,7 @@ const sb = vm.createContext({
   Blob, FormData, AbortController, AbortSignal, crypto, fetch, setTimeout, clearTimeout,
   atob, btoa, structuredClone, CompressionStream, DecompressionStream
 });
-vm.runInContext(src + '\nglobalThis.__t={parseDirectSyncPayload224,syncedPlayerStats,normalizeSyncedOpPct,parseChunithmHomeHtml224,leaderboardDisplay267,leaderboardOpFields267,sourceSummaryMetaJSON,recomputeSourceSummaries265};', sb);
+vm.runInContext(src + '\nglobalThis.__t={netSyncedBoard272,opRowsIgnoringUnlock272,selectPlayerOPCharts,parseDirectSyncPayload224,syncedPlayerStats,normalizeSyncedOpPct,parseChunithmHomeHtml224,leaderboardDisplay267,leaderboardOpFields267,sourceSummaryMetaJSON,recomputeSourceSummaries265};', sb);
 const t = sb.__t;
 
 // 1. LXNS raw player fields; over_power_progress is a percentage (checked on a real account).
@@ -98,6 +98,31 @@ const t = sb.__t;
   assert.equal(t.parseChunithmHomeHtml224(titleOnly).rating_possession, undefined);
   // A board stored by v269/v270 (no boardSource) is not trusted.
   assert.equal(t.syncedPlayerStats('direct', { net: { board: 'platina', op: 117000, opPct: 99.1 } }).board, null);
+}
+
+// 2e. v272: a direct account shows its NET board as-is; other providers / unknown NET boards fall back.
+{
+  const net = { board: 'platina', boardSource: 'profile', op: 117984.84, opPct: 99.37 };
+  assert.equal(t.netSyncedBoard272({ provider: 'direct', player: { net } }), 'platina');
+  assert.equal(t.netSyncedBoard272({ meta: { provider: 'DeepChuni 直连' }, player: { net: { ...net, board: 'none' } } }), 'none');
+  assert.equal(t.netSyncedBoard272({ provider: 'lxns', player: { net } }), null, 'only direct sync');
+  assert.equal(t.netSyncedBoard272({ provider: 'direct', player: { net: { ...net, boardSource: undefined } } }), null, 'v269/v270 value ignored');
+  assert.equal(t.netSyncedBoard272({ provider: 'direct', player: {} }), null);
+}
+
+// 2f. v272: homepage 玩家 OP ignores unlock locks and manual exclusions (every live chart counts).
+{
+  const rows = [
+    { id: 1, level_index: 3, op: 80, maxOp: 90, played: true },
+    { id: 2, level_index: 3, op: 70, maxOp: 85, played: true, opLocked: true },
+    { id: 3, level_index: 4, op: 0, maxOp: 92, played: false, opLocked: true },
+  ];
+  const kept = t.selectPlayerOPCharts(rows);
+  assert.equal(kept.maximum.size, 1, 'locks applied by default');
+  const all = t.selectPlayerOPCharts(t.opRowsIgnoringUnlock272(rows));
+  assert.equal(all.maximum.size, 3, 'every chart counts on the homepage');
+  assert.equal(all.lockedCharts, 0);
+  assert.equal(rows[1].opLocked, true, 'input rows untouched');
 }
 
 // 3. Leaderboard display: synced board / OP / OP%; a lower equipped board is respected;
