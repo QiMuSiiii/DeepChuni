@@ -6,6 +6,8 @@ const ANNUAL231_PREFIX='annual231:';
 const ANNUAL231_RETENTION_MS=5*365*86400*1000;
 const ANNUAL231_THROTTLE_MAP=new Map();
 
+// Hundredths, truncated toward zero like every Rating/OP display on the site.
+function annualUnits231(v){const n=Number(v);return Number.isFinite(n)?Math.trunc(n*100+Math.sign(n)*1e-7):0;}
 function annual231BjParts(tsMs=Date.now()){
  const d=new Date(tsMs+8*3600*1000);
  const year=d.getUTCFullYear();
@@ -296,7 +298,7 @@ async function annual231RecordSync(env,userId,{provider='lxns',summaryMeta=null,
  }
  const opPct=Number(sm?.cnOpPct);
  if(Number.isFinite(opPct)&&opPct>0){
-  const op100=Math.round(opPct*100);
+  const op100=annualUnits231(opPct);
   if(!doc.mile.opMax||op100>doc.mile.opMax[0])doc.mile.opMax=[op100,bj.sec];
  }
 
@@ -323,7 +325,7 @@ async function annual231RecordSync(env,userId,{provider='lxns',summaryMeta=null,
    const oldSc=prevMap.get(k);
    if(oldSc==null||r.score<=oldSc)continue;
    const cv=constMap.get(k);
-   const rtD=Number.isFinite(cv)&&typeof rating==='function'?Math.round((rating(cv,r.score,24527)-rating(cv,oldSc,24527))*100):0;
+   const rtD=Number.isFinite(cv)&&typeof rating==='function'?annualUnits231(rating(cv,r.score,24527)-rating(cv,oldSc,24527)):0;
    if(rtD>=10||r.score-oldSc>=5000){
     pushes.push([sid,d,oldSc,r.score,rtD,bj.sec]);
    }
@@ -346,9 +348,9 @@ async function annual231RecordSnapshot238(env,userId,{provider='lxns',op=null,op
  doc.u=bj.sec;
  doc.lastAt=bj.sec;
  const pKey=['lxns','fish','direct','manual'].includes(provider)?provider:'file';
- const op100=Number.isFinite(Number(op))?Math.round(Number(op)*100):0;
- const rt100=Number.isFinite(Number(rating))?Math.round(Number(rating)*100):0;
- const opDelta100=Number.isFinite(Number(opDelta))?Math.round(Number(opDelta)*100):0;
+ const op100=annualUnits231(op);
+ const rt100=annualUnits231(rating);
+ const opDelta100=annualUnits231(opDelta);
  const upd=Math.max(0,Math.trunc(Number(updatedCharts)||0));
  if(rt100>0){
   if(!doc.mile.rtStart)doc.mile.rtStart=[rt100,bj.sec];
@@ -357,7 +359,7 @@ async function annual231RecordSnapshot238(env,userId,{provider='lxns',op=null,op
   if(!doc.mile.rtM[bj.month]||rt100>doc.mile.rtM[bj.month])doc.mile.rtM[bj.month]=rt100;
  }
  if(Number.isFinite(Number(opPct))&&Number(opPct)>0){
-  const pct100=Math.round(Number(opPct)*100);
+  const pct100=annualUnits231(opPct);
   if(!doc.mile.opMax||pct100>doc.mile.opMax[0])doc.mile.opMax=[pct100,bj.sec];
  }
  const st=doc.mile.syncStats||{};

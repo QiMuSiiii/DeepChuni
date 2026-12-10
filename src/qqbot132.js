@@ -1530,7 +1530,7 @@ function qq132Options(input,parseOpts={}){
  return {region,version,versionName,theme,sourceSpec,mixed,fittedMode,difficulty,difficulties,full,ascending,playedOnly,source,sourceExplicit,rateScope,rateScopeExplicit,sameBand,ratingBandSpec,page:Math.max(1,Math.min(200,page)),positional};
 }
 function qq132Charts(songs,allowDeleted=false){
- return songs.flatMap(song=>song.difficulties.filter(d=>d.difficulty>=0&&d.difficulty<5&&!d.disabled&&(allowDeleted||!d.deleted)&&eligibleCatalogRelease(d.release_date)).map(d=>({
+ return songs.flatMap(song=>song.difficulties.filter(d=>d.difficulty>=0&&d.difficulty<5&&!d.disabled&&(allowDeleted||!d.deleted)&&releaseVisible(d.release_date,'cn')).map(d=>({
   id:song.id,title:song.title,genre:song.genre,songVersion:song.version,chartVersion:d.version||song.version,
   level_index:d.difficulty,level:String(d.level??''),constant:d.level_value,unlocked:d.unlocked,is_locked:d.is_locked,
   defaultLocked:Boolean(song.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||song.defaultLockScope||null,defaultLockReason:d.defaultLockReason||song.defaultLockReason||''
@@ -2496,7 +2496,7 @@ function qq169BuildHlEntries(catalog,allowDeleted,track,difficulty,cfg=null){
  const gIds=Array.isArray(cfg?.genreIds)&&cfg.genreIds.length?cfg.genreIds:(cfg?.genreId?[cfg.genreId]:null);
  const out=[];
  for(const s of (catalog.songs||[])){
-  if(s.disabled||(!allowDeleted&&s.deleted)||!eligibleCatalogRelease(s.release_date))continue;
+  if(s.disabled||(!allowDeleted&&s.deleted)||!releaseVisible(s.release_date,'cn'))continue;
   if(cfg?.songVersion!=null&&Number(s.version)!==Number(cfg.songVersion))continue;
   if(gIds&&!gIds.some(gid=>qq172MatchGenre(s.genre,gid)))continue;
   if(songLevel&&cfg?.diffFilter==='ult'&&!(s.difficulties||[]).some(x=>Number(x.difficulty)===4))continue;
@@ -2604,7 +2604,7 @@ async function qq169HandleGameCommand(env,event,{name,input}){
   const cfg=qq169ParseGamePool(input);
   const catalog=await queryCatalogFor(cfg.region,cfg.version,env);
   const allowDeleted=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(cfg.region).includeDeleted:cfg.region==='jp_all';
-  const eligible=(catalog.songs||[]).filter(s=>!s.disabled&&(allowDeleted||!s.deleted)&&eligibleCatalogRelease(s.release_date)).map(s=>qq169SongMeta(s,catalog)).filter(m=>m.masConst!=null);
+  const eligible=(catalog.songs||[]).filter(s=>!s.disabled&&(allowDeleted||!s.deleted)&&releaseVisible(s.release_date,'cn')).map(s=>qq169SongMeta(s,catalog)).filter(m=>m.masConst!=null);
   let pool=qq172FilterGameMeta(eligible,cfg);
   if(!cfg.hasCustomFilter&&pool.length<6)pool=eligible;
   if(!pool.length)return `当前限定范围「${cfg.poolLabel}」下没有符合条件的曲目，请放宽等级/定数/版本/乐曲种类条件后重试。`;
@@ -3430,7 +3430,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const jpDetectCache256=(globalThis.__qq256DetectedJpCache=globalThis.__qq256DetectedJpCache||new Map());
  const catRev256=(typeof r2CatalogRev223==='function'?r2CatalogRev223():'')||(typeof BUILD_INFO==='object'?BUILD_INFO?.catalogDataHashes?.['catalog-24000']:'')||'';
  const fitRev256=(typeof liveFittedConstants188==='object'&&liveFittedConstants188?.updatedAt)?String(liveFittedConstants188.updatedAt):(typeof BUILD_INFO==='object'?BUILD_INFO?.fittedRevision||'static':'static');
- const epoch256=typeof cnCatalogScheduleEpoch180==='function'?String(cnCatalogScheduleEpoch180()||''):'';
+ const epoch256=releaseEpoch('cn');
  const jpDetectKey256=player
   ?[
    player.id,
@@ -3607,7 +3607,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  }
  const cat=await queryCatalogFor(region,version,env);
  const allowDeleted=String(region||'').endsWith('_all');
- const songs=cat.songs.filter(song=>!song.disabled&&(allowDeleted||!song.deleted)&&eligibleCatalogRelease(song.release_date));
+ const songs=cat.songs.filter(song=>!song.disabled&&(allowDeleted||!song.deleted)&&releaseVisible(song.release_date,'cn'));
  const charts=qq132Charts(songs,allowDeleted);
  const diffSet=difficulties?new Set(difficulties):null;
  const levelScope=charts.filter(chart=>(!level||chart.level===level)&&(!diffSet||diffSet.has(chart.level_index)));
@@ -3632,7 +3632,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(publicSong&&arg&&!options.region&&region==='cn'&&!qq132ExactMatch(found[0],arg,index)){
    const jpVersion=options.version||25000;
    const jpCatalog=await queryCatalogFor('jp',jpVersion,env);
-   const matches=qq132Search(jpCatalog.songs.filter(song=>!song.disabled&&!song.deleted&&eligibleCatalogRelease(song.release_date)),arg,index);
+   const matches=qq132Search(jpCatalog.songs.filter(song=>!song.disabled&&!song.deleted&&releaseVisible(song.release_date,'jp')),arg,index);
    if(matches.length&&(!found.length||qq132ExactMatch(matches[0],arg,index))){
     found=matches;
     lookupSpec={...imageSpec,region:'jp',version:jpVersion,note:'日服 · '+(QQ132_VERSION_DISPLAY151[jpVersion]||'MATE')};

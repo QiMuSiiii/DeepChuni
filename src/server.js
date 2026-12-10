@@ -355,7 +355,7 @@ const JP_TO_CN_GENRE180={
 };
 let cnScheduledRefMap180=null;
 async function ensureCnScheduledRef180(now=Date.now()){
- if(typeof activeCnScheduledReleases180!=='function'||!activeCnScheduledReleases180(now).length)return null;
+ if(!activeReleases('cn',now).length)return null;
  if(cnScheduledRefMap180)return cnScheduledRefMap180;
  const refCat=await archivedCatalog(24500)||await archivedCatalog(25000);
  if(refCat?.songs?.length){
@@ -366,8 +366,8 @@ async function ensureCnScheduledRef180(now=Date.now()){
 // A CN release can differ from the source catalog and the Japanese charts.
 function withNationalAvailability(source,jpRef=null,now=Date.now()){
  if(!source||!Array.isArray(source.songs))return source;
- const unblocked=typeof cnScheduledUnblockedCharts180==='function'?cnScheduledUnblockedCharts180(now):new Set();
- const activeReleases=typeof activeCnScheduledReleases180==='function'?activeCnScheduledReleases180(now):[];
+ const unblocked=releaseAddedCharts('cn',now);
+ const cnReleases=activeReleases('cn',now);
  let songs=source.songs;
  let unavailableCharts=Array.isArray(source.meta?.unavailableCharts)?source.meta.unavailableCharts.slice():[];
  if(!unblocked.has('76:4')){
@@ -381,12 +381,12 @@ function withNationalAvailability(source,jpRef=null,now=Date.now()){
  }else{
   unavailableCharts=unavailableCharts.filter(x=>!(Number(x.id)===76&&Number(x.level_index)===4));
  }
- if(!activeReleases.length){
+ if(!cnReleases.length){
   return songs===source.songs&&unavailableCharts.length===(source.meta?.unavailableCharts?.length||0)
    ?source
    :{...source,songs,meta:{...source.meta,unavailableCharts}};
  }
- const removedSet=typeof cnScheduledRemovedSongIds180==='function'?cnScheduledRemovedSongIds180(now):new Set();
+ const removedSet=releaseRemovedSongIds('cn',now);
  const jpMap=jpRef instanceof Map?jpRef:(Array.isArray(jpRef?.songs)?new Map(jpRef.songs.map(s=>[Number(s.id),s])):cnScheduledRefMap180);
  const nextSongs=[];
  const byId=new Map();
@@ -396,14 +396,14 @@ function withNationalAvailability(source,jpRef=null,now=Date.now()){
   byId.set(sid,nextSongs.length);
   nextSongs.push(s);
  }
- for(const rel of activeReleases){
-  const releaseLocked=typeof cnReleaseLocked180==='function'&&cnReleaseLocked180(rel,now);
+ for(const rel of cnReleases){
+  const isLocked=releaseLocked(rel,now);
   const releaseReason='国服 '+rel.date+' 07:00 更新上线';
   for(const entry of rel.addSongs||[]){
    const sid=Number(entry.id);
    if(removedSet.has(sid))continue;
-   const locked=releaseLocked||Boolean(entry.defaultLocked);
-   const lockTags=locked?{defaultLocked:true,defaultLockScope:'song',defaultLockReason:releaseLocked?releaseReason:(entry.lockReason||'需在游戏内解禁')}:{};
+   const locked=isLocked||Boolean(entry.defaultLocked);
+   const lockTags=locked?{defaultLocked:true,defaultLockScope:'song',defaultLockReason:isLocked?releaseReason:(entry.lockReason||'需在游戏内解禁')}:{};
    if(byId.has(sid)){
     const idx=byId.get(sid),cur=nextSongs[idx];
     if(locked){
@@ -440,8 +440,8 @@ function withNationalAvailability(source,jpRef=null,now=Date.now()){
    const sid=Number(entry.id),diff=Number(entry.difficulty);
    if(removedSet.has(sid)||!byId.has(sid))continue;
    const idx=byId.get(sid),cur=nextSongs[idx];
-   const locked=releaseLocked||Boolean(entry.defaultLocked);
-   const lockTags=locked?{defaultLocked:true,defaultLockScope:'chart',defaultLockReason:releaseLocked?releaseReason:(entry.lockReason||'需在游戏内解禁')}:{};
+   const locked=isLocked||Boolean(entry.defaultLocked);
+   const lockTags=locked?{defaultLocked:true,defaultLockScope:'chart',defaultLockReason:isLocked?releaseReason:(entry.lockReason||'需在游戏内解禁')}:{};
    const hasDiff=(cur.difficulties||[]).some(d=>Number(d.difficulty)===diff);
    if(hasDiff){
     if(locked){
@@ -462,14 +462,14 @@ function withNationalAvailability(source,jpRef=null,now=Date.now()){
    nextSongs[idx]={...cur,difficulties:nextDiffs};
   }
  }
- const epoch=typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180(now):'';
+ const epoch=releaseEpoch('cn',now);
  return {
   ...source,
   songs:nextSongs,
   meta:{
    ...source.meta,
    unavailableCharts,
-   ...(epoch?{cnScheduleEpoch:epoch,scheduledReleases:activeReleases.map(r=>r.id)}:{})
+   ...(epoch?{cnScheduleEpoch:epoch,scheduledReleases:cnReleases.map(r=>r.id)}:{})
   }
  };
 }
@@ -508,7 +508,7 @@ function regionDeletedSongs164(baseRegion,jpLatest,constants,now=Date.now()){
  if(baseRegion==='jp')return delJp;
  const regAvail=typeof REGION_AVAILABILITY164==='object'&&REGION_AVAILABILITY164?REGION_AVAILABILITY164:null;
  const baseIds=baseRegion==='cn'?(regAvail?.cnDeletedIds||[]):(regAvail?.intlDeletedIds||[]);
- const extraCnIds=baseRegion==='cn'&&typeof cnScheduledRemovedSongIds180==='function'?[...cnScheduledRemovedSongIds180(now)]:[];
+ const extraCnIds=baseRegion==='cn'?[...releaseRemovedSongIds('cn',now)]:[];
  const idList=[...new Set([...(Array.isArray(baseIds)?baseIds:[]),...extraCnIds].map(Number))];
  if(!idList.length)return [];
  const delJpMap=new Map(delJp.map(s=>[Number(s.id),s]));
@@ -544,7 +544,7 @@ function regionDeletedSongs164(baseRegion,jpLatest,constants,now=Date.now()){
 function catalogWithConstants(availability,constants,region,version,introductory=null,regionDelSongs=null,now=Date.now()){
  const parsedReg=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:region==='cn'?'cn':'jp',includeDeleted:region==='jp_all',label:region==='cn'?'国服':region==='jp_all'?'日服（含删除曲）':'日服'};
  const byId=new Map(constants.songs.map(s=>[String(s.id),s])),introById=new Map((introductory?.songs||[]).map(s=>[String(s.id),s]));let unknownConstants=0,introductoryConstants=0,historicalReferenceConstants=0;
- const available=s=>!s.disabled&&eligibleCatalogRelease(s.release_date,now);
+ const available=s=>!s.disabled&&releaseVisible(s.release_date,parsedReg.base,now);
  const songs=availability.songs.filter(available).map(song=>{
   const match=byId.get(String(song.id));const ds=new Map((match?.difficulties||[]).map(d=>[d.difficulty,d]));
   return {...song,difficulties:song.difficulties.filter(d=>d.difficulty>=0&&d.difficulty<5&&available(d)).map(d=>{let value=ds.get(d.difficulty),sourceVersion=version;
@@ -583,10 +583,10 @@ function earlyHistoricalCatalog(archive,region,national,jpRef=null,now=Date.now(
  const availableDate=value=>!value||value<=cutoff;
  let supported=null;
  if(parsedReg.base==='cn'){
-  const extraCnDel=typeof cnScheduledRemovedSongIds180==='function'?[...cnScheduledRemovedSongIds180(now)]:[];
+  const extraCnDel=[...releaseRemovedSongIds('cn',now)];
   const cnDelIds=parsedReg.includeDeleted&&typeof REGION_AVAILABILITY164==='object'?new Set([...(REGION_AVAILABILITY164.cnDeletedIds||[]),...extraCnDel].map(Number)):null;
-  supported=new Set(withNationalAvailability(national,jpRef,now).songs.filter(s=>!s.disabled&&eligibleCatalogRelease(s.release_date,now)).flatMap(s=>
-   s.difficulties.filter(d=>!d.disabled&&eligibleCatalogRelease(d.release_date,now)).map(d=>`${s.id}:${d.difficulty}`)));
+  supported=new Set(withNationalAvailability(national,jpRef,now).songs.filter(s=>!s.disabled&&releaseVisible(s.release_date,'cn',now)).flatMap(s=>
+   s.difficulties.filter(d=>!d.disabled&&releaseVisible(d.release_date,'cn',now)).map(d=>`${s.id}:${d.difficulty}`)));
   if(cnDelIds){
    for(const s of archive.songs)if(cnDelIds.has(Number(s.id)))for(const d of s.difficulties||[])supported.add(`${s.id}:${d.difficulty}`);
   }
@@ -611,12 +611,11 @@ function earlyHistoricalCatalog(archive,region,national,jpRef=null,now=Date.now(
   region:parsedReg.base==='cn'?(parsedReg.includeDeleted?'国服（含删除曲）· 历史定数':'国服曲库 · 日服历史定数'):parsedReg.base==='intl'?(parsedReg.includeDeleted?'国际服（含删除曲）· 历史在库':'国际服 · 历史档案'):(parsedReg.includeDeleted?'日服（含删除曲）· 历史在库':'日服历史档案'),
   constantVersion:version,availabilityVersion:version,unknownConstants}};
 }
-function eligibleCatalogRelease(value,now=Date.now()){if(typeof isCnScheduledDateActive253==='function'&&isCnScheduledDateActive253(value,now))return true;const time=Date.parse(value+'T07:00:00+08:00');return !Number.isFinite(time)||time<=now;}
 async function queryCatalogFor(region,version,env,now=Date.now()){
  const baseVersion=typeof canonicalConstantVersion151==='function'?canonicalConstantVersion151(version):(version===24527?24500:version===23026?23000:version);
  if(!['cn','cn_all','jp','jp_all','intl','intl_all'].includes(region)||!Number.isInteger(version)||!Object.hasOwn(HISTORY_SNAPSHOTS,baseVersion))throw new AppError('曲库或定数版本无效');
  const parsedReg=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:region==='cn'?'cn':'jp',includeDeleted:region==='jp_all'};
- const schedEpoch=parsedReg.base==='cn'&&typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180(now):'';
+ const schedEpoch=parsedReg.base==='cn'?releaseEpoch('cn',now):'';
  const key=region+':'+version+':'+versionOf(env)+':'+(parsedReg.base==='cn'?(caches.get(versionOf(env))?.at||0)+':'+schedEpoch:0),cached=regionalCatalogs.get(key);if(cached&&Date.now()-cached.at<1800000)return cached.value;
  const constants=await archivedCatalog(baseVersion);if(!constants)throw new AppError('定数版本暂不可用',503);
  // The JP X-VERSE archive is a constant table; it must never replace CN availability.
@@ -822,7 +821,7 @@ async function computeUserEarnedBoard259(env,user,source,payload){
  }
 }
 async function getOPValidationIndex105(env){
- const epoch=typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180():'';
+ const epoch=releaseEpoch('cn');
  if(opValidationIndex105&&opValidationEpoch105===epoch)return opValidationIndex105;
  const knownSongs=new Set(),knownCharts=new Set();
  const add=cat=>{for(const s of cat?.songs||[]){knownSongs.add(s.id);for(const d of s.difficulties||[])if(d.difficulty>=0&&d.difficulty<5)knownCharts.add(s.id+':'+d.difficulty);}};
@@ -1048,8 +1047,9 @@ async function computeMixedB50Sample(p,provider,env){
  let fittedRating=null;
  if(picked.length>0){
   const totalUnits=picked.reduce((sum,r)=>sum+r.units,0);
-  // Mixed B50 has 50 slots; empty slots count as 0, like the in-game rating.
-  fittedRating=ratingFloor(totalUnits/(50*100));
+  // Sample banding averages the filled slots (site metric, not the in-game rating): a sparse
+  // export is banded by skill rather than by how many charts it happens to contain.
+  fittedRating=ratingFloor(totalUnits/(picked.length*100));
  }else if(Number.isFinite(p?.player?.rating)){
   fittedRating=ratingFloor(Number(p.player.rating));
  }
@@ -2539,22 +2539,23 @@ self.addEventListener('fetch',e=>{
   return new Response(method==='HEAD'?null:swSource,{headers:{...security,'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache','Service-Worker-Allowed':'/'}});
  }
  if(path.startsWith('/api/mp/')&&typeof handleMultiplayerRoute189==='function'){const mpRes=await handleMultiplayerRoute189(request,env,u,path,method);if(mpRes)return mpRes;}
- const isPreviewHost197=typeof isCnSchedulePreviewHost182==='function'&&isCnSchedulePreviewHost182(u.hostname);
- let previewAuthorized197=false;
- if(isPreviewHost197){
-  const adminTok197=request.headers.get('x-admin-token')||request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_admin=([^\s;]+)/)?.[1];
-  const expectedTok197=env.ADMIN_TOKEN||(typeof process!=='undefined'?process.env.ADMIN_TOKEN:'');
-  if(expectedTok197&&adminTok197&&equal(String(adminTok197),String(expectedTok197))){
-   previewAuthorized197=true;
-  }else if(env.DB&&listBoundAdmins222(env).length){
-   const pu197=await session(request,env,false).catch(()=>null);
-   if(isBoundAdmin222(pu197,env))previewAuthorized197=true;
+ // Admin-only release preview: ?asOf=<ISO time> evaluates the release schedule at that moment
+ // for read-only catalog endpoints. Never cached, never used for writes or leaderboards.
+ const asOfRaw=u.searchParams.get('asOf');
+ let releasePreview=false,cnNow182=Date.now();
+ if(asOfRaw&&Number.isFinite(Date.parse(asOfRaw))){
+  const adminTok=request.headers.get('x-admin-token')||request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_admin=([^\s;]+)/)?.[1];
+  const expectedTok=env.ADMIN_TOKEN||(typeof process!=='undefined'?process.env.ADMIN_TOKEN:'');
+  let authorized=Boolean(expectedTok&&adminTok&&equal(String(adminTok),String(expectedTok)));
+  if(!authorized&&env.DB&&listBoundAdmins222(env).length){
+   const pu=await session(request,env,false).catch(()=>null);
+   authorized=isBoundAdmin222(pu,env);
   }
+  if(authorized){releasePreview=true;cnNow182=Date.parse(asOfRaw);}
  }
- const cnNow182=previewAuthorized197&&typeof effectiveCnScheduleNow182==='function'?effectiveCnScheduleNow182(undefined,u.hostname):Date.now();
  if(path==='/api/chart/constant-history'&&method==='GET'){
   const chRes=await handleConstantHistory143(request,u,cnNow182);
-  if(isPreviewHost197&&chRes){const h=new Headers(chRes.headers);h.set('Cache-Control','private, no-store');h.set('Vary','Cookie');return new Response(chRes.body,{status:chRes.status,headers:h});}
+  if(releasePreview&&chRes){const h=new Headers(chRes.headers);h.set('Cache-Control','private, no-store');h.set('Vary','Cookie');return new Response(chRes.body,{status:chRes.status,headers:h});}
   return chRes;
  }
  // v152: Locally-hosted / R2-mirrored pre-composited sdvx.in chart sheets (1 single WebP, 0 hotlink dependency!)
@@ -2663,12 +2664,12 @@ self.addEventListener('fetch',e=>{
   const rawReg=u.searchParams.get('region')||'cn',incDel=u.searchParams.get('includeDeleted')==='1'||u.searchParams.get('includeDeleted')==='true';
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
-  const schedEpoch=typeof cnCatalogScheduleEpoch180==='function'&&reg.startsWith('cn')?cnCatalogScheduleEpoch180(cnNow182):'';
+  const schedEpoch=reg.startsWith('cn')?releaseEpoch('cn',cnNow182):'';
   const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
   const rev=(typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166')+(r2Rev223?'-'+r2Rev223:''),etag=`"${rev}-qcat-${reg}-${cv}${schedEpoch?'-'+schedEpoch:''}"`;
-  const cc=isPreviewHost197?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
-  if(!isPreviewHost197&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc}});
-  const edgeCache=isPreviewHost197?null:globalThis.caches?.default;
+  const cc=releasePreview?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
+  if(!releasePreview&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc}});
+  const edgeCache=releasePreview?null:globalThis.caches?.default;
   const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
   if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
   let cachedBody=serializedEtagCache139.get(etag);
@@ -2710,10 +2711,10 @@ self.addEventListener('fetch',e=>{
    const cached=caches.get(version);if(!cached||Date.now()-cached.at>1800000)ctx.waitUntil(catalogFor(version).catch(()=>{}));
    const data=cached?{...cached.value,meta:{...cached.value.meta,source:'memory'}}:version===CURRENT_VERSION?{...CATALOG,meta:{provider:'内置国服曲库快照',region:'国服',version:CURRENT_VERSION,requestedVersion:version,source:'snapshot',retrievedAt:null,packagedAt:'2026-12-09',theme:'X-VERSE-X'}}:await archivedCatalog(version);
    const outData=await withNationalAvailabilityAsync180(data,null,cnNow182);
-   const schedEpoch=typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180(cnNow182):'';
+   const schedEpoch=releaseEpoch('cn',cnNow182);
    const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v139',etag=`"${rev}-fastcat-${version}-${outData.meta?.retrievedAt||outData.meta?.packagedAt||'snap'}${schedEpoch?'-'+schedEpoch:''}"`;
-   const fastCatCc=isPreviewHost197?'private, no-store':'public, max-age=60, stale-while-revalidate=3600';
-   if(!isPreviewHost197&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':fastCatCc}});
+   const fastCatCc=releasePreview?'private, no-store':'public, max-age=60, stale-while-revalidate=3600';
+   if(!releasePreview&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':fastCatCc}});
    let cachedBody=serializedEtagCache139.get(etag);
    if(!cachedBody){cachedBody={ref:null,text:JSON.stringify(outData)};if(serializedEtagCache139.size>48)serializedEtagCache139.clear();serializedEtagCache139.set(etag,cachedBody);}
    return new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':fastCatCc,'ETag':etag}});
@@ -3112,7 +3113,7 @@ self.addEventListener('fetch',e=>{
    }
    if(action==='sample'&&method==='POST')return json(await updateSample(source,user,env,{explicit:true,makeActive:true}));
   if(action==='sample'&&method==='DELETE'){await env.DB.batch([env.DB.prepare('UPDATE sources SET sample_opted_out=1 WHERE id=? AND user_id=?').bind(source.id,user.id),env.DB.prepare('DELETE FROM samples WHERE source_id=? AND user_id=?').bind(source.id,user.id)]);return json({ok:true,sampleOptedOut:true});}
-  if(action==='sync'&&method==='POST')return json(await syncSource79(source,user,env,ctx,cnNow182));
+  if(action==='sync'&&method==='POST')return json(await syncSource79(source,user,env,ctx,Date.now()));
  }
  if(path==='/api/account/active-source'&&method==='POST'){
   const user=await session(request,env),b=await body(request,1024);
@@ -3266,10 +3267,10 @@ self.addEventListener('fetch',e=>{
   if(typeof BUILD_INFO!=='undefined'&&BUILD_INFO.appRevision)earlyHints198.push(`</app.js?v=${BUILD_INFO.appRevision}>; rel=preload; as=script`);
   const respHeaders198=new Headers(baseRes.headers);
   if(earlyHints198.length)respHeaders198.set('Link',earlyHints198.join(', '));
-  const needRewrite=wantClean||Boolean(effTheme&&effTheme!=='xvx')||cSafe||previewAuthorized197||Boolean(validRoomCode197)||Boolean(splitThemeRev198)||Boolean(cleanCssRev198);
+  const needRewrite=wantClean||Boolean(effTheme&&effTheme!=='xvx')||cSafe||Boolean(validRoomCode197)||Boolean(splitThemeRev198)||Boolean(cleanCssRev198);
   if(!needRewrite)return new Response(baseRes.body,{status:baseRes.status,headers:respHeaders198});
   let html=await baseRes.text();
-  const extraAttrs=(effTheme?` data-art-theme="${effTheme}"`:'')+(wantClean?` data-ui-style="clean"${cScheme?` data-clean-scheme="${cScheme}"`:''}`:'')+(cSafe?' data-copyright-safe="1"':'')+(previewAuthorized197?' data-cn-preview197="1"':'');
+  const extraAttrs=(effTheme?` data-art-theme="${effTheme}"`:'')+(wantClean?` data-ui-style="clean"${cScheme?` data-clean-scheme="${cScheme}"`:''}`:'')+(cSafe?' data-copyright-safe="1"':'');
   if(extraAttrs){
    html=html.replace('<html lang="zh-CN">','<html lang="zh-CN"'+extraAttrs+'>');
    html=html.replace('<body class="app-loading">','<body class="app-loading"'+extraAttrs+'>');

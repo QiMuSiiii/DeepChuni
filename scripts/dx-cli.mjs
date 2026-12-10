@@ -37,7 +37,8 @@ Usage:
 async function loadDomainVm() {
   const appSrc = await fs.readFile(path.join(REPO_ROOT, 'src/app.js'), 'utf8');
   const mathSlice = appSrc.slice(appSrc.indexOf('function opFixed('), appSrc.indexOf('const CLASS_EMBLEM_NAMES120='));
-  const domainSrc = await fs.readFile(path.join(REPO_ROOT, 'src/domain.js'), 'utf8');
+  const releasesJson = JSON.stringify(JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'src/releases.json'), 'utf8')));
+  const domainSrc = (await fs.readFile(path.join(REPO_ROOT, 'src/domain.js'), 'utf8')).replace('/*@releases.json*/{releases:[]}', releasesJson);
   const scoreDomainSrc = await fs.readFile(path.join(REPO_ROOT, 'src/score-domain.js'), 'utf8');
   const insightsDomainSrc = await fs.readFile(path.join(REPO_ROOT, 'src/insights-domain.js'), 'utf8');
   const tools67Src = await fs.readFile(path.join(REPO_ROOT, 'src/tools67.js'), 'utf8');

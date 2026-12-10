@@ -52,17 +52,6 @@
   };
  }
 
- if(typeof isChartCountedInPlayerOP==='function'){
-  isChartCountedInPlayerOP=function(r,allCharts){
-   if(!r||!isPlayerOPChart(r)||r.opLocked)return false;
-   if(typeof getRowsDerived104==='function'&&allCharts===rows)return getRowsDerived104(allCharts).countedKeys.has(chartKey(r));
-   const bucket=Array.isArray(allCharts)?(allCharts.length>24?getSongChartIndex85(allCharts).get(r.id)||[]:allCharts):[];
-   const candidates=bucket.filter(x=>x?.id===r.id&&isPlayerOPChart(x)&&!x.opLocked);
-   const chosen=playerOPProgressRows(candidates)[0];
-   return !!chosen&&chartKey(chosen)===chartKey(r);
-  };
- }
-
  if(typeof setRows==='function'){
   const setRowsBefore85=setRows;
   setRows=function(){

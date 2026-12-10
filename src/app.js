@@ -118,12 +118,14 @@ function rankOf(r){if(r.score==null)return r.rank||'';return RANKS.find(x=>r.sco
 function key(r){return `${r.id}:${r.level_index}`}
 function aj(r){return ['alljustice','alljusticecritical'].includes(r.full_combo)}function fc(r){return aj(r)||r.full_combo==='fullcombo'}
 const chartsMemo139=new WeakMap();
-function eligible(date){if(!date)return true;const now=typeof effectiveCnScheduleNow182==='function'?effectiveCnScheduleNow182():Date.now();if(typeof isCnScheduledDateActive253==='function'&&isCnScheduledDateActive253(date,now))return true;const n=Date.parse(date+'T07:00:00+08:00');return !Number.isFinite(n)||n<=now}
+// Catalog content dated `date` is shown for the library region (CN/intl 07:00 local, JP on import).
+function eligible(date,region='cn'){return releaseVisible(date,region);}
+function catalogBaseRegion(source){return source?.meta?.baseRegion||parseLibraryRegion164(source?.meta?.libraryRegion||'cn').base;}
 function chartsForCatalog(source){
  if(source&&typeof source==='object'){
   const bucket=Math.floor(Date.now()/300000),hit=chartsMemo139.get(source);
   if(hit&&hit.bucket===bucket)return hit.charts;
-  const built=source.songs.filter(s=>!s.disabled&&eligible(s.release_date)).flatMap(s=>s.difficulties.filter(d=>d.difficulty<5&&eligible(d.release_date)).map(d=>({id:s.id,title:s.title,artist:s.artist,genre:s.genre,songVersion:s.version,chartVersion:d.version||s.version,version:d.version||s.version,bpm:s.bpm,notes:d.notes,note_designer:d.note_designer,aliases:[],level_index:d.difficulty,level:d.level,constant:d.level_value,constantEvidenceType:d.constantEvidenceType||null,maxOp:chartMaxOp(d.level_value),unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked:Boolean(s.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||s.defaultLockScope||null,defaultLockReason:d.defaultLockReason||s.defaultLockReason||'',jacket:d.origin_id||s.id,deleted:Boolean(s.deleted||d.deleted),lastVersion:s.lastVersion||s.version,releaseVersion:s.releaseVersion||''})));
+  const reg=catalogBaseRegion(source),built=source.songs.filter(s=>!s.disabled&&eligible(s.release_date,reg)).flatMap(s=>s.difficulties.filter(d=>d.difficulty<5&&eligible(d.release_date,reg)).map(d=>({id:s.id,title:s.title,artist:s.artist,genre:s.genre,songVersion:s.version,chartVersion:d.version||s.version,version:d.version||s.version,bpm:s.bpm,notes:d.notes,note_designer:d.note_designer,aliases:[],level_index:d.difficulty,level:d.level,constant:d.level_value,constantEvidenceType:d.constantEvidenceType||null,maxOp:chartMaxOp(d.level_value),unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked:Boolean(s.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||s.defaultLockScope||null,defaultLockReason:d.defaultLockReason||s.defaultLockReason||'',jacket:d.origin_id||s.id,deleted:Boolean(s.deleted||d.deleted),lastVersion:s.lastVersion||s.version,releaseVersion:s.releaseVersion||''})));
   chartsMemo139.set(source,{bucket,charts:built});
   return built;
  }
@@ -155,8 +157,8 @@ function buildWERows142(regularCharts,scores,includeCatalogWE=true,source=catalo
  const weCatalogMap=new Map();
  const collectCatWE=(songs)=>{
   for(const s of songs||[]){
-   if(s.disabled||!eligible(s.release_date))continue;
-   const d=(s.difficulties||[]).find(x=>x.difficulty===5&&eligible(x.release_date));
+   if(s.disabled||!eligible(s.release_date,catalogBaseRegion(source)))continue;
+   const d=(s.difficulties||[]).find(x=>x.difficulty===5&&eligible(x.release_date,catalogBaseRegion(source)));
    if(!d||weCatalogMap.has(Number(s.id)))continue;
    const meta=parseAppWEMeta142(d.level,d.kanji,d.star);
    weCatalogMap.set(Number(s.id),{id:Number(s.id),title:s.title,artist:s.artist||'',genre:s.genre||'',songVersion:s.version??null,chartVersion:d.version??s.version??null,version:d.version??s.version??null,bpm:s.bpm??null,notes:d.notes??null,note_designer:d.note_designer||'',aliases:[],level_index:5,level:meta.level,kanji:meta.kanji,star:meta.star,origin_id:d.origin_id??null,constant:null,constantEvidenceType:null,maxOp:null,unlocked:d.unlocked,is_locked:d.is_locked,jacket:s.jacket||d.origin_id||Number(s.id),deleted:Boolean(s.deleted||d.deleted),lastVersion:s.lastVersion||s.version||null,releaseVersion:s.releaseVersion||'',isWE:true});

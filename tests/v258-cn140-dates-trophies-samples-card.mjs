@@ -37,14 +37,14 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
   withoutExport + '\n' + fs.readFileSync('src/refactor-domain.js', 'utf8') +
-  '\nglobalThis.__t258 = { CATALOG, archivedCatalog, withNationalAvailabilityAsync180, eligibleCatalogRelease, chartOPLocked, buildPlayedOPContext180, sourceSampleEligible, sanitizeProfileCard236, versionProgressTrophies, PROFILE_TROPHIES };',
+  '\nglobalThis.__t258 = { CATALOG, archivedCatalog, withNationalAvailabilityAsync180, releaseVisible, chartOPLocked, buildPlayedOPContext180, sourceSampleEligible, sanitizeProfileCard236, versionProgressTrophies, PROFILE_TROPHIES };',
   sandbox
 );
 const t = sandbox.__t258;
 const T_TODAY = Date.parse('2026-12-09T12:00:00+08:00');
 const T_UNLOCK = Date.parse('2026-12-10T07:00:00+08:00');
-assert.equal(t.eligibleCatalogRelease('2026-12-10', T_TODAY), true, '2026-12-10 CN release is immediately eligible on 2026-12-09');
-assert.equal(t.eligibleCatalogRelease('2026-12-25', T_TODAY), false, 'Future unrelated date stays ineligible');
+assert.equal(t.releaseVisible('2026-12-10','cn',T_TODAY), true, '2026-12-10 CN release is immediately eligible on 2026-12-09');
+assert.equal(t.releaseVisible('2026-12-25','cn',T_TODAY), false, 'Future unrelated date stays ineligible');
 
 const jp245 = await t.archivedCatalog(24500);
 const jp250 = await t.archivedCatalog(25000);

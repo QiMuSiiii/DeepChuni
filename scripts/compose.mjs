@@ -1,7 +1,16 @@
 import {mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 const root=new URL('../',import.meta.url);
-const readSrc=name=>readFile(new URL('src/'+name,root),'utf8').then(s=>s.replace(/\r\n/g,'\n'));
+const readSrcFile=name=>readFile(new URL('src/'+name,root),'utf8').then(s=>s.replace(/\r\n/g,'\n'));
+// src/domain.js carries the catalog release schedule from src/releases.json (single data source).
+const releasesJson=JSON.stringify(JSON.parse(await readSrcFile('releases.json')));
+const RELEASES_MARKER='/*@releases.json*/{releases:[]}';
+const readSrc=async name=>{
+ const text=await readSrcFile(name);
+ if(name!=='domain.js')return text;
+ if(!text.includes(RELEASES_MARKER))throw new Error('src/domain.js is missing the releases.json marker');
+ return text.replace(RELEASES_MARKER,releasesJson);
+};
 let page=await readSrc('page.html');
 const cssFiles=[
  'base.css','progress.css','xverse.css','pearl.css','record.css','footer.css','features.css','refactor.css',

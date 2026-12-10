@@ -40,11 +40,8 @@ async function ensureCnStandardCatalog107(env){
  let nextRel=Infinity;
  const order=['none','silver','gold','platina','rainbow'];
  const eligible=date=>{
-  if(!date)return true;
-  if(typeof isCnScheduledDateActive253==='function'&&isCnScheduledDateActive253(date,now))return true;
-  const ts=Date.parse(date+'T07:00:00+08:00');
-  if(!Number.isFinite(ts))return true;
-  if(ts<=now)return true;
+  if(releaseVisible(date,'cn',now))return true;
+  const ts=regionReleaseTime(date,'cn');
   if(ts<nextRel)nextRel=ts;
   return false;
  };
@@ -183,7 +180,7 @@ async function source79Summary(payload,preferences,env,providerHint=null){
  const isJson=providerHint==='json'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入';
  const targetRegion=isJson?'jp':'cn',targetVersion=isJson?25000:24500,newVersions=isJson?[25000]:[24000,24500];
  const catalog=await queryCatalogFor(targetRegion,targetVersion,env),scores=applyScoreOverrides(payload.scores||[],preferences._scoreOverrides||{}),map=new Map(scores.map(r=>[chartKey(r),r])),playedCtx=typeof buildPlayedOPContext180==='function'?buildPlayedOPContext180(scores):null;
- const eligible=date=>!date||(typeof isCnScheduledDateActive253==='function'&&isCnScheduledDateActive253(date))||!Number.isFinite(Date.parse(date+'T07:00:00+08:00'))||Date.parse(date+'T07:00:00+08:00')<=Date.now(),rows=[];
+ const eligible=date=>releaseVisible(date,targetRegion),rows=[];
  for(const song of catalog.songs||[]){if(song.disabled||song.deleted||!eligible(song.release_date))continue;for(const d of song.difficulties||[]){if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant:d.level_value,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked:Boolean(song.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||song.defaultLockScope||null,maxOp:chartMaxOp(d.level_value)},record=map.get(chartKey(c)),score=Number.isInteger(record?.score)?record.score:null;rows.push({...c,opLocked:chartOPLocked(c,record,preferences,playedCtx),score,played:!!record,op:score===null?(record?null:0):power(c.constant,score,record.full_combo),rating:score===null?null:rating(c.constant,score)});}}
  const selected=selectPlayerOPCharts(rows),op=sumOP([...selected.earned.values()].map(r=>r.op)),max=sumOP([...selected.maximum.values()].map(r=>r.maxOp)),computed=profileRating(rows,targetVersion,newVersions);
  return {scope:isJson?'日服 · Chuni-Net (MATE) 定数 · NEW 20 为 MATE':'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX',constantVersion:targetVersion,region:targetRegion,op,max,percent:max?op/max*100:null,rating:computed.value,reportedRating:Number.isFinite(payload.player?.rating)?payload.player.rating:null,played:rows.filter(r=>r.played).length,songs:selected.maximum.size,partial:!!payload.partial||selected.missing||selected.unknownConstants>0,localCorrections:Object.keys(preferences._scoreOverrides||{}).length>0,excludedCharts:selected.lockedCharts,unknownConstants:selected.unknownConstants};
@@ -448,4 +445,51 @@ async function account79Route(request,env,url){
   const salt=random();await env.DB.prepare('UPDATE users SET password_hash=?,password_salt=?,password_login_enabled=1 WHERE id=?').bind(await passwordHash(input.password,salt,env),salt,user.id).run();return json({ok:true});
  }
  return null;
+}
+
+// Recompute stored leaderboard metrics (cnOp/cnOpMax/cnOpMaxBase/cnOpPct/cnRating/earnedBoard)
+// for a batch of verified sources. Used by the admin repair endpoint and by the hourly cron
+// after a scheduled release goes live, so numerators and maxima always come from one catalog.
+export async function recomputeSourceSummaries265(env,{offset=0,limit=10}={}){
+ const rows=await env.DB.prepare("SELECT id,provider,payload,preferences,summary_meta FROM sources WHERE provider IN ('lxns','fish','direct') AND summary_meta IS NOT NULL ORDER BY id LIMIT ? OFFSET ?").bind(limit,offset).all();
+ const out=[];
+ for(const row of rows.results||[]){
+  let payload={},pref={},summary={};
+  try{payload=JSON.parse(row.payload||'{}');}catch{}
+  try{pref=JSON.parse(row.preferences||'{}');}catch{}
+  try{summary=JSON.parse(row.summary_meta||'{}');}catch{}
+  const metrics=await computeCnStandardMetrics107(payload.scores||[],pref,env);
+  const valid=!payload.partial&&Number.isFinite(metrics.cnOpMax)&&metrics.cnOpMax>0;
+  const next={...summary};
+  if(Number.isFinite(metrics.cnOp))next.cnOp=metrics.cnOp;
+  if(Number.isFinite(metrics.cnOpMax))next.cnOpMax=metrics.cnOpMax;
+  if(Number.isFinite(metrics.cnOpMaxBase))next.cnOpMaxBase=metrics.cnOpMaxBase;
+  if(Number.isFinite(metrics.cnOpPct))next.cnOpPct=metrics.cnOpPct;else delete next.cnOpPct;
+  if(Number.isFinite(metrics.cnRating))next.cnRating=metrics.cnRating;
+  if(valid){next.earnedBoard=metrics.earnedBoard||'none';next.boardVerifiedAt=Date.now();}
+  const changed=JSON.stringify(next)!==JSON.stringify(summary);
+  if(changed)await env.DB.prepare('UPDATE sources SET summary_meta=? WHERE id=? AND summary_meta=?').bind(JSON.stringify(next),row.id,row.summary_meta||'{}').run();
+  out.push({id:row.id,provider:row.provider,cnOp:next.cnOp,cnOpMax:next.cnOpMax,earnedBoard:next.earnedBoard,changed});
+ }
+ return {offset,nextOffset:offset+out.length,done:out.length<limit,rows:out};
+}
+const RELEASE_RECOMPUTE_KEY265='ops/release-recompute265.json';
+// Hourly cron: when the CN release epoch changes (content enters the catalog or goes live),
+// recompute every verified source in bounded batches; the cursor survives across runs.
+export async function recomputeAfterRelease265(env,now=Date.now(),{budgetMs=20000,batch=25}={}){
+ const r2=env?.SOCIAL_IMAGES;
+ if(!env?.DB||!r2||typeof r2.get!=='function')return {ok:false,reason:'missing_bindings'};
+ const epoch=releaseEpoch('cn',now);
+ let state={};
+ try{const obj=await r2.get(RELEASE_RECOMPUTE_KEY265);if(obj)state=JSON.parse(await obj.text());}catch{}
+ if(state.epoch===epoch&&state.done)return {ok:true,epoch,skipped:true};
+ if(state.epoch!==epoch)state={epoch,offset:0,done:false,startedAt:now};
+ const started=Date.now();let processed=0;
+ while(!state.done&&Date.now()-started<budgetMs){
+  const res=await recomputeSourceSummaries265(env,{offset:state.offset,limit:batch});
+  processed+=res.rows.length;state.offset=res.nextOffset;state.done=res.done;
+ }
+ if(state.done)state.finishedAt=Date.now();
+ await r2.put(RELEASE_RECOMPUTE_KEY265,JSON.stringify(state),{httpMetadata:{contentType:'application/json'}});
+ return {ok:true,epoch,processed,offset:state.offset,done:state.done};
 }

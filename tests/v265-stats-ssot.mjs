@@ -9,7 +9,10 @@ const mathSlice = appSrc.slice(appSrc.indexOf('function sumOP('), appSrc.indexOf
 const community = read('community-server109.js');
 const bucketFn = community.slice(community.indexOf('function resolveCommunityBucketRange227('), community.indexOf('async function readCommunityBucketsGzip227('));
 const ctx = vm.createContext({ console });
-vm.runInContext(read('domain.js') + '\n' + mathSlice + '\n' + bucketFn, ctx);
+// Same injection as scripts/compose.mjs.
+const domainSrc = read('domain.js').replace('/*@releases.json*/{releases:[]}', JSON.stringify(JSON.parse(read('releases.json'))));
+assert.notEqual(domainSrc, read('domain.js'), 'domain.js must carry the releases.json marker');
+vm.runInContext(domainSrc + '\n' + mathSlice + '\n' + bucketFn, ctx);
 const run = code => vm.runInContext(code, ctx);
 
 // Single-chart rating (wikiwiki レーティング): S 975k = c, S+ 990k = c+0.6, SS c+1, SS+ c+1.5, SSS c+2, SSS+ c+2.15.
@@ -59,4 +62,21 @@ assert.equal(run("resolveDisplayedBoard('rainbow','gold',{})"), 'gold', 'claimed
 assert.deepEqual(JSON.parse(run('JSON.stringify(resolveCommunityBucketRange227(null,null,16.5))')), { all: false, minB: 330, maxB: 339 });
 assert.equal(run('resolveCommunityBucketRange227(null,null,16.3)'), null);
 
-console.log('PASS v265-stats-ssot: rating/OP formulas, OP% bands, grades, FULL CHAIN order, region versions, boards and community bands share domain.js.');
+// Release timing: CN 07:00 UTC+8, International 07:00 UTC+9 (06:00 UTC+8), Japan on import.
+const at = iso => Date.parse(iso);
+const vis = (date, region, iso) => run(`releaseVisible('${date}','${region}',${at(iso)})`);
+assert.equal(vis('2027-01-01', 'cn', '2027-01-01T06:59:59+08:00'), false);
+assert.equal(vis('2027-01-01', 'cn', '2027-01-01T07:00:00+08:00'), true);
+assert.equal(vis('2027-01-01', 'intl', '2027-01-01T05:59:59+08:00'), false);
+assert.equal(vis('2027-01-01', 'intl', '2027-01-01T06:00:00+08:00'), true);
+assert.equal(vis('2027-01-01', 'jp', '2026-12-31T00:00:00+09:00'), true);
+assert.equal(vis('2027-01-01', 'cn_all', '2027-01-01T06:00:00+08:00'), false);
+// Scheduled CN release: in the catalog from visibleFrom, hard-locked until 07:00 on its date.
+assert.equal(run(`releaseEpoch('cn',${at('2026-12-08T23:59:59+08:00')})`), '');
+assert.equal(run(`releaseEpoch('cn',${at('2026-12-09T00:00:00+08:00')})`), 'cn-2026-12-10@locked');
+assert.equal(run(`releaseEpoch('cn',${at('2026-12-10T07:00:00+08:00')})`), 'cn-2026-12-10');
+assert.equal(vis('2026-12-10', 'cn', '2026-12-09T12:00:00+08:00'), true, 'scheduled content is visible (locked) before go-live');
+assert.equal(run(`releaseRemovedSongIds('cn',${at('2026-12-10T08:00:00+08:00')}).has(2823)`), true);
+assert.equal(run(`releaseEpoch('jp',${at('2026-12-10T08:00:00+08:00')})`), '', 'CN releases do not leak into other regions');
+
+console.log('PASS v265-stats-ssot: rating/OP formulas, OP% bands, grades, FULL CHAIN order, region versions, boards, community bands and release timing share domain.js.');

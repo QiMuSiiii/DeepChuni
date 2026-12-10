@@ -75,7 +75,7 @@ async function unpackConstantHistorySnapshot143(version,saved){
 const constantHistoryByEpoch182=new Map();
 const constantHistoryPromises182=new Map();
 function buildConstantHistoryIndex143(now=Date.now()){
- const curEpoch=typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180(now):'';
+ const curEpoch=releaseEpoch('cn',now);
  if(constantHistoryByEpoch182.has(curEpoch))return Promise.resolve(constantHistoryByEpoch182.get(curEpoch));
  if(constantHistoryPromises182.has(curEpoch))return constantHistoryPromises182.get(curEpoch);
  const task=(async()=>{
@@ -130,12 +130,12 @@ function buildConstantHistoryIndex143(now=Date.now()){
   if(catalogObj&&Array.isArray(catalogObj.songs)){
    for(const song of catalogObj.songs){
     if(!song||song.disabled||song.id==null||!Array.isArray(song.difficulties))continue;
-    if(typeof eligibleCatalogRelease==='function'&&!eligibleCatalogRelease(song.release_date,now))continue;
+    if(!releaseVisible(song.release_date,'cn',now))continue;
     const songId=Number(song.id);
     if(!Number.isInteger(songId)||songId<0)continue;
     for(const d of song.difficulties){
      if(!d||d.disabled)continue;
-     if(typeof eligibleCatalogRelease==='function'&&!eligibleCatalogRelease(d.release_date,now))continue;
+     if(!releaseVisible(d.release_date,'cn',now))continue;
      const diff=Number(d.difficulty);
      if(!Number.isInteger(diff)||diff<0||diff>4)continue;
      const constant=typeof d.level_value==='number'&&Number.isFinite(d.level_value)

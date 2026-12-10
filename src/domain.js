@@ -202,118 +202,69 @@ function compareScoreRows(a,b,field,direction='desc'){
 }
 
 const AUTO_UNLOCK_MIN_SCORE180=950000;
-const CN_SCHEDULED_RELEASES180=[
- {
-  id:'cn-2026-12-10',
-  date:'2026-12-10',
-  effectiveAt:Date.parse('2026-12-09T00:00:00+08:00'),
-  // All CN Ver.CN1.40 content (15 songs + 10 ULTIMA charts, incl. pre-live charts) stays
-  // hard-locked for OP/Rating until the in-game 07:00 launch. At/after unlockAt the
-  // normally-unlocked items release automatically; map-gated songs keep defaultLocked.
-  unlockAt:Date.parse('2026-12-10T07:00:00+08:00'),
-  addSongs:[
-   {id:2870,defaultLocked:false},
-   {id:2852,defaultLocked:false},
-   {id:2853,defaultLocked:false},
-   {id:2862,defaultLocked:false},
-   {id:2895,defaultLocked:false},
-   {id:2866,defaultLocked:true,lockReason:'VERSE ep. AMAZON 课题曲解禁'},
-   {id:2867,defaultLocked:true,lockReason:'VERSE ep. AMAZON 课题曲解禁'},
-   {id:2868,defaultLocked:true,lockReason:'VERSE ep. AMAZON 课题曲解禁'},
-   {id:2869,defaultLocked:true,lockReason:'连扉 AMAZON 挑战解禁'},
-   {id:2871,defaultLocked:true,lockReason:'东方Project 地图课题曲解禁'},
-   {id:2872,defaultLocked:true,lockReason:'东方Project 地图课题曲解禁'},
-   {id:2873,defaultLocked:true,lockReason:'东方Project 地图课题曲解禁'},
-   {id:2874,defaultLocked:true,lockReason:'剧场版世界计划 地图课题曲解禁'},
-   {id:2875,defaultLocked:true,lockReason:'剧场版世界计划 地图课题曲解禁'},
-   {id:2894,defaultLocked:true,lockReason:'なみぐる 地图课题曲解禁'}
-  ],
-  addCharts:[
-   {id:145,difficulty:4},
-   {id:59,difficulty:4},
-   {id:53,difficulty:4},
-   {id:76,difficulty:4},
-   {id:73,difficulty:4},
-   {id:288,difficulty:4},
-   {id:230,difficulty:4},
-   {id:399,difficulty:4},
-   {id:438,difficulty:4},
-   {id:1101,difficulty:4}
-  ],
-  removeSongs:[2823]
- }
-];
-const CN_PREVIEW_HOSTS182=new Set(['deepchuni.qimusi.workers.dev']);
+// Catalog release schedule: data lives in src/releases.json (scripts/compose.mjs injects it
+// here). CN / International releases go live at 07:00 local time on their date (REGION_PROFILES
+// release); before that they may be visible from `visibleFrom` but stay hard-locked out of
+// OP / Rating / boards. Japan has no fixed time: its data applies as soon as it is imported.
+const RELEASE_SCHEDULE_DATA=/*@releases.json*/{releases:[]};
 const MP_GAMES_PREVIEW_HOSTS189=new Set(['deepchuni.xyz','www.deepchuni.xyz','deepchuni.qimusi.workers.dev','127.0.0.1','localhost']);
 function isMultiplayerGamesEnabled189(){
  return true;
 }
-const CN_PREVIEW_NOW182=Date.parse('2026-12-09T00:00:00+08:00');
-function isCnSchedulePreviewHost182(host=''){
- if(Date.now()>=CN_PREVIEW_NOW182)return false;
- if(!host&&typeof document==='object'&&document?.documentElement){
-  return document.documentElement.dataset?.cnPreview197==='1';
- }
- const h=String(host||(typeof location==='object'&&location?.hostname)||'').toLowerCase();
- return CN_PREVIEW_HOSTS182.has(h);
+// Go-live time of a catalog date in a region (ms). -Infinity = already live / no fixed time.
+function regionReleaseTime(date,region='cn'){
+ if(!date||typeof date!=='string')return -Infinity;
+ const rel=regionProfile(region).release;
+ if(!rel)return -Infinity;
+ const t=Date.parse(date.slice(0,10)+'T'+rel.time+rel.offset);
+ return Number.isFinite(t)?t:-Infinity;
 }
-function effectiveCnScheduleNow182(now,host=''){
- if(Number.isFinite(now))return now;
- const realNow=Date.now();
- if(realNow>=CN_PREVIEW_NOW182)return realNow;
- if(!host&&typeof document==='object'&&document?.documentElement){
-  return document.documentElement.dataset?.cnPreview197==='1'?CN_PREVIEW_NOW182:realNow;
- }
- const h=String(host||(typeof location==='object'&&location?.hostname)||'').toLowerCase();
- if(CN_PREVIEW_HOSTS182.has(h))return CN_PREVIEW_NOW182;
- return realNow;
+const RELEASE_SCHEDULE=(RELEASE_SCHEDULE_DATA.releases||[]).map(r=>{
+ const region=r.region||'cn',unlockAt=regionReleaseTime(r.date,region);
+ const visible=r.visibleFrom?Date.parse(r.visibleFrom):NaN;
+ return {...r,region,unlockAt,visibleAt:Number.isFinite(visible)?Math.min(visible,unlockAt):unlockAt};
+});
+function releaseNow(now){const t=Number(now);return now!=null&&Number.isFinite(t)?t:Date.now();}
+// Releases whose content is in the catalog at `now` (possibly still before go-live).
+function activeReleases(region='cn',now){
+ const t=releaseNow(now),base=parseLibraryRegion164(region).base;
+ return RELEASE_SCHEDULE.filter(r=>r.region===base&&t>=r.visibleAt);
 }
-function activeCnScheduledReleases180(now){
- const t=effectiveCnScheduleNow182(now);
- return CN_SCHEDULED_RELEASES180.filter(r=>Number.isFinite(r.effectiveAt)&&t>=r.effectiveAt);
+function releaseLocked(rel,now){return Boolean(rel)&&Number.isFinite(rel.unlockAt)&&releaseNow(now)<rel.unlockAt;}
+// Whether catalog content dated `date` is shown at `now` (scheduled content shows from visibleFrom).
+function releaseVisible(date,region='cn',now){
+ if(!date||typeof date!=='string')return true;
+ const t=releaseNow(now),d=date.slice(0,10);
+ if(activeReleases(region,t).some(r=>r.date===d))return true;
+ return regionReleaseTime(d,region)<=t;
 }
-function isCnScheduledDateActive253(value,now){
- if(!value||typeof value!=='string')return false;
- const d=value.slice(0,10);
- return activeCnScheduledReleases180(now).some(r=>r.date===d);
+// Cache epoch: changes when a release enters the catalog and again when it goes live, so every
+// cache layer (Worker / Edge / R2 / client) rebuilds at those moments.
+function releaseEpoch(region='cn',now){
+ const t=releaseNow(now),releases=activeReleases(region,t);
+ return releases.map(r=>r.id).join('+')+(releases.some(r=>releaseLocked(r,t))?'@locked':'');
 }
-function cnCatalogScheduleEpoch180(now){
- const releases=activeCnScheduledReleases180(now);
- const t=Number.isFinite(Number(now))?Number(now):Date.now();
- const ids=releases.map(r=>r.id).join('+');
- // The catalog is visible before launch but hard-locked; include the lock state so
- // every cache (Worker / Edge / R2 / client) rebuilds exactly at the 07:00 unlock.
- return ids+(releases.some(r=>cnReleaseLocked180(r,t))?'@locked':'');
-}
-function cnScheduledRemovedSongIds180(now){
+function releaseRemovedSongIds(region='cn',now){
  const out=new Set();
- for(const rel of activeCnScheduledReleases180(now)){
-  for(const id of rel.removeSongs||[])out.add(Number(id));
- }
+ for(const rel of activeReleases(region,now))for(const id of rel.removeSongs||[])out.add(Number(id));
  return out;
 }
-function cnScheduledUnblockedCharts180(now){
+function releaseAddedCharts(region='cn',now){
  const out=new Set();
- for(const rel of activeCnScheduledReleases180(now)){
-  for(const c of rel.addCharts||[])out.add(Number(c.id)+':'+Number(c.difficulty));
- }
+ for(const rel of activeReleases(region,now))for(const c of rel.addCharts||[])out.add(Number(c.id)+':'+Number(c.difficulty));
  return out;
-}
-function cnReleaseLocked180(rel,now=Date.now()){
- const t=Number.isFinite(Number(now))?Number(now):Date.now();
- return Boolean(rel)&&Number.isFinite(rel.unlockAt)&&t<rel.unlockAt;
 }
 function cnDefaultLockedMeta180(now){
  const songs=new Map(),charts=new Map();
- const t=Number.isFinite(Number(now))?Number(now):Date.now();
- for(const rel of activeCnScheduledReleases180(now)){
-  const releaseLocked=cnReleaseLocked180(rel,t);
-  const reason=releaseLocked?('国服 '+rel.date+' 07:00 更新上线'):'需在游戏内解禁';
+ const t=releaseNow(now);
+ for(const rel of activeReleases('cn',t)){
+  const isLocked=releaseLocked(rel,t);
+  const reason=isLocked?('国服 '+rel.date+' 07:00 更新上线'):'需在游戏内解禁';
   for(const s of rel.addSongs||[]){
-   if(releaseLocked||s.defaultLocked)songs.set(Number(s.id),{date:rel.date,reason:releaseLocked?reason:(s.lockReason||reason)});
+   if(isLocked||s.defaultLocked)songs.set(Number(s.id),{date:rel.date,reason:isLocked?reason:(s.lockReason||reason)});
   }
   for(const c of rel.addCharts||[]){
-   if(releaseLocked||c.defaultLocked)charts.set(Number(c.id)+':'+Number(c.difficulty),{date:rel.date,reason:releaseLocked?reason:(c.lockReason||reason)});
+   if(isLocked||c.defaultLocked)charts.set(Number(c.id)+':'+Number(c.difficulty),{date:rel.date,reason:isLocked?reason:(c.lockReason||reason)});
   }
  }
  return {songs,charts};

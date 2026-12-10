@@ -3,7 +3,7 @@ import {adminHandler} from './admin.mjs';
 import {ADMIN_HTML,ADMIN_CSS,ADMIN_JS} from './admin-assets.mjs';
 import {applyScoreOverrides} from './admin-score-domain.mjs';
 import {ADMIN_SONG_NAMES} from './admin-song-names.mjs';
-import playerApp,{adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminReloadR2Catalog223,adminTrafficReport222,computeCnOfficialB50Rating107,computeCnStandardMetrics107,computeMateB50Rating107,getR2CatalogStatus223,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
+import playerApp,{recomputeSourceSummaries265,adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminReloadR2Catalog223,adminTrafficReport222,computeCnOfficialB50Rating107,computeCnStandardMetrics107,computeMateB50Rating107,getR2CatalogStatus223,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&timingSafeEqual(x,y);};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
@@ -968,25 +968,8 @@ export async function adminConsole(request,env,ctx=null){
    // bounded batch so the call stays inside the Worker CPU budget; repeat with nextOffset.
    const b=await input(request);
    const limit=integer(b.limit,1,30,10),offset=integer(b.offset,0,1000000,0);
-   const rows=await env.DB.prepare("SELECT id,provider,payload,preferences,summary_meta FROM sources WHERE provider IN ('lxns','fish','direct') AND summary_meta IS NOT NULL ORDER BY id LIMIT ? OFFSET ?").bind(limit,offset).all();
-   const out=[];
-   for(const row of rows.results||[]){
-    let payload={},pref={},summary={};
-    try{payload=JSON.parse(row.payload||'{}');}catch{}
-    try{pref=JSON.parse(row.preferences||'{}');}catch{}
-    try{summary=JSON.parse(row.summary_meta||'{}');}catch{}
-    const metrics=await computeCnStandardMetrics107(payload.scores||[],pref,env);
-    const valid=!payload.partial&&Number.isFinite(metrics.cnOpMax)&&metrics.cnOpMax>0;
-    const next={...summary};
-    if(Number.isFinite(metrics.cnOp))next.cnOp=metrics.cnOp;
-    if(Number.isFinite(metrics.cnOpMax))next.cnOpMax=metrics.cnOpMax;
-    if(Number.isFinite(metrics.cnOpPct))next.cnOpPct=metrics.cnOpPct;else delete next.cnOpPct;
-    if(Number.isFinite(metrics.cnRating))next.cnRating=metrics.cnRating;
-    if(valid){next.earnedBoard=metrics.earnedBoard||'none';next.boardVerifiedAt=Date.now();}
-    const changed=JSON.stringify(next)!==JSON.stringify(summary);
-    if(changed)await env.DB.prepare('UPDATE sources SET summary_meta=? WHERE id=? AND summary_meta=?').bind(JSON.stringify(next),row.id,row.summary_meta||'{}').run();
-    out.push({id:row.id,provider:row.provider,cnOp:next.cnOp,cnOpMax:next.cnOpMax,earnedBoard:next.earnedBoard,changed});
-   }
+   const res=await recomputeSourceSummaries265(env,{offset,limit});
+   const out=res.rows;
    await audit(env,'op.repair262','offset='+offset+' n='+out.length);
    return json({ok:true,offset,nextOffset:offset+out.length,limit,rows:out});
   }

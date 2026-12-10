@@ -325,7 +325,7 @@ async function qq231TryTraitSearch(rawInput,songs,env,lookupSpec,defaultRegion,d
   const ver=trait.region.startsWith('jp')?25000:defaultVersion;
   const cat=await queryCatalogFor(trait.region,ver,env);
   const allowDel=trait.region.endsWith('_all');
-  pool=(cat.songs||[]).filter(s=>!s.disabled&&(allowDel||!s.deleted)&&eligibleCatalogRelease(s.release_date));
+  pool=(cat.songs||[]).filter(s=>!s.disabled&&(allowDel||!s.deleted)&&releaseVisible(s.release_date,'cn'));
   scopeLabel=(trait.region.startsWith('jp')?'日服':'国服')+(allowDel?'(含删曲)':'');
  }
 
@@ -333,7 +333,7 @@ async function qq231TryTraitSearch(rawInput,songs,env,lookupSpec,defaultRegion,d
  // If CN has 0 hits and region wasn't explicitly locked to CN, try JP automatically
  if(!hits.length&&!trait.region&&defaultRegion==='cn'){
   const jpCat=await queryCatalogFor('jp',25000,env);
-  const jpPool=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&eligibleCatalogRelease(s.release_date));
+  const jpPool=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'jp'));
   const jpHits=qq231FindChartsByTraits(jpPool,trait,0);
   if(jpHits.length){
    hits=jpHits;
@@ -528,12 +528,12 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  // 2. Resolve song across CN -> JP -> Deleted
  const index=await songAliases132(env);
  const cnCat=await queryCatalogFor('cn',24527,env);
- const cnSongs=(cnCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&eligibleCatalogRelease(s.release_date));
+ const cnSongs=(cnCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'cn'));
  let found=qq132Search(cnSongs,parsed.songQuery,index);
  let catSongs=cnSongs,verUsed=24527,regionUsed='cn';
  if(!found.length||!qq132ExactMatch(found[0],parsed.songQuery,index)){
   const jpCat=await queryCatalogFor('jp',25000,env);
-  const jpSongs=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&eligibleCatalogRelease(s.release_date));
+  const jpSongs=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'jp'));
   const jpHits=qq132Search(jpSongs,parsed.songQuery,index);
   if(jpHits.length&&(!found.length||qq132ExactMatch(jpHits[0],parsed.songQuery,index))){
    found=jpHits;catSongs=jpSongs;verUsed=25000;regionUsed='jp';

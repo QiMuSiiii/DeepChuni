@@ -83,7 +83,7 @@ if(typeof api==='function'){
   const fetchOpts=forceFresh?Object.fromEntries(Object.entries(options).filter(([k])=>k!=='_fresh')):options;
   if(method==='GET'&&window.idbCache105){
    if(isStaticPath(path)){
-    const schedEpoch180=path.startsWith('/api/catalog')&&typeof cnCatalogScheduleEpoch180==='function'?cnCatalogScheduleEpoch180():'';
+    const schedEpoch180=path.startsWith('/api/catalog')?releaseEpoch('cn'):'';
     const cacheKey=`static:${buildRev105()}${schedEpoch180?':'+schedEpoch180:''}:${path}`;
     if(!forceFresh){
      const hit=await window.idbCache105.get(cacheKey);
@@ -1040,7 +1040,7 @@ function computeSmartTodoPool264(mode,allRows,fastB50,songBestOpMap){
     row:r,
     target:{targetType:'score',targetValue:targetScore},
     tag:'N20',
-    badge:sim&&sim.deltaUnits>0?`B50 +${fmtB50Delta108(sim)}`:`单曲 ${targetRt.toFixed(2)}`,
+    badge:sim&&sim.deltaUnits>0?`B50 +${fmtB50Delta108(sim)}`:`单曲 ${fmtRating2(targetRt)}`,
     reason:`${r.played?'当前 '+curScore.toLocaleString():'未游玩'} ➔ ${targetScore===1007500?'SSS':'SSS+'}`,
     scoreGap:Math.max(0,targetScore-curScore),
     gainUnits:sim?.deltaUnits||Math.round(Math.max(0,targetRt-n20Floor)*100)
@@ -2466,7 +2466,7 @@ async function openTodoQueue105(opts={}){
      const ev=resolveTodoRatingSpec231(chart,sel.value.slice(3),constantVersion);
      if(!ev.ok){toast(ev.msg);renderCardsOnly();return;}
      const ok=updateTodoTarget164(id,ev.spec);
-     if(ok){toast(`已按单曲 RT ${ev.achievedRt.toFixed(2)} 推算目标分：${ev.minScore.toLocaleString()}`);renderCardsOnly();}
+     if(ok){toast(`已按单曲 RT ${fmtRating2(ev.achievedRt)} 推算目标分：${ev.minScore.toLocaleString()}`);renderCardsOnly();}
      return;
     }
     editingTargetId=null;
@@ -2511,7 +2511,7 @@ async function openTodoQueue105(opts={}){
     const ev=resolveTodoRatingSpec231(chart,inp?.value,constantVersion);
     if(!ev.ok){toast(ev.msg);return;}
     const ok=updateTodoTarget164(id,ev.spec);
-    if(ok){editingTargetId=null;toast(`已按单曲 RT ${ev.achievedRt.toFixed(2)} 更新目标分：${ev.minScore.toLocaleString()}`);renderCardsOnly();}
+    if(ok){editingTargetId=null;toast(`已按单曲 RT ${fmtRating2(ev.achievedRt)} 更新目标分：${ev.minScore.toLocaleString()}`);renderCardsOnly();}
    };
   });
   listHost.querySelectorAll('[data-todo-custom-cancel]').forEach(btn=>{
@@ -3100,7 +3100,7 @@ function effectiveRadarRating106(scopedCat=null){
   if(played.length){
    const picked=played.slice().sort((a,b)=>floorUnits105(b.rating)-floorUnits105(a.rating)||(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0)).slice(0,50);
    const totalUnits=picked.reduce((s,r)=>s+floorUnits105(r.rating),0);
-   return Math.floor(totalUnits/50+1e-7)/100;
+   return Math.floor(totalUnits/picked.length+1e-7)/100;
   }
  }
  return Number.isFinite(Number(current?.player?.rating))?Number(current.player.rating):16.5;

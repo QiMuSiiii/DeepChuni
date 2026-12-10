@@ -22,7 +22,7 @@ const sb = vm.createContext({
   Blob, FormData, AbortController, AbortSignal, crypto, fetch, setTimeout, clearTimeout,
   atob, btoa, structuredClone, CompressionStream, DecompressionStream
 });
-vm.runInContext(src + '\nglobalThis.__b259={computeEarnedPossessionBoard108,chartOPLocked,buildPlayedOPContext180,cnReleaseLocked180,CN_SCHEDULED_RELEASES180,fn:resolveLeaderboardBoard108,ensureCnStandardCatalog107,computeCnStandardMetrics107,sourceSummaryMetaWithRating108};', sb);
+vm.runInContext(src + '\nglobalThis.__b259={computeEarnedPossessionBoard108,chartOPLocked,buildPlayedOPContext180,releaseLocked,RELEASE_SCHEDULE,fn:resolveLeaderboardBoard108,ensureCnStandardCatalog107,computeCnStandardMetrics107,sourceSummaryMetaWithRating108,recomputeAfterRelease265,releaseEpoch};', sb);
 const t = sb.__b259;
 
 // 1. computeEarnedPossessionBoard108: rating condition on every MAS/ULT chart (not only OP%)
@@ -72,6 +72,37 @@ const t = sb.__b259;
   assert.equal(deletedMetrics.cnOpMax, metrics.cnOpMax, 'deleted song does not add to OP denominator');
 }
 
+// 2d. v265: default-locked content played above 950,000 counts in BOTH numerator and maximum
+// (same as the homepage); untouched locked content stays out; cnOpMaxBase is the catalog maximum.
+{
+  const { chartMap, maxOp } = await t.ensureCnStandardCatalog107(env);
+  const locked = [...chartMap.values()].find(c => c.defaultLocked && c.level_index === 3 && Number.isFinite(c.constant));
+  assert.ok(locked, 'CN catalog has a default-locked MASTER chart');
+  const base = await t.computeCnStandardMetrics107([], {}, env);
+  assert.equal(base.cnOpMax, maxOp, 'no scores: maximum equals catalog maximum');
+  assert.equal(base.cnOpMaxBase, maxOp);
+  const played = await t.computeCnStandardMetrics107([{ id: locked.id, level_index: 3, score: 1007500, full_combo: 'fullcombo' }], {}, env);
+  assert.ok(played.cnOp > 0, 'auto-unlocked chart adds OP');
+  assert.ok(played.cnOpMax > maxOp, 'auto-unlocked song adds its maximum');
+  assert.equal(played.cnOpMaxBase, maxOp);
+  const low = await t.computeCnStandardMetrics107([{ id: locked.id, level_index: 3, score: 900000 }], {}, env);
+  assert.equal(low.cnOp, 0, 'locked chart at or below 950,000 stays out');
+  assert.equal(low.cnOpMax, maxOp);
+}
+
+// 2e. v265: hourly release recompute walks every verified source once per release epoch.
+{
+  const store = new Map();
+  const r2 = { async get(k) { return store.has(k) ? { text: async () => store.get(k) } : null; }, async put(k, v) { store.set(k, String(v)); } };
+  const now = Date.parse('2026-12-10T07:00:00+08:00');
+  const first = await t.recomputeAfterRelease265({ ...env, SOCIAL_IMAGES: r2 }, now, { batch: 5 });
+  assert.equal(first.ok, true);
+  assert.equal(first.done, true);
+  assert.equal(first.epoch, t.releaseEpoch('cn', now));
+  const again = await t.recomputeAfterRelease265({ ...env, SOCIAL_IMAGES: r2 }, now + 3600000);
+  assert.equal(again.skipped, true, 'same epoch is not recomputed twice');
+}
+
 // 2c. A partial/incomplete source may not destroy the upstream board or persist earnedBoard.
 {
   const payload = { player: { name: 'Partial', rating: 17.0, rating_possession: 'rainbow' }, scores: [], partial: true, meta: {} };
@@ -86,11 +117,11 @@ const t = sb.__b259;
 
 // 3. Release lock helper boundaries
 {
-  const rel = t.CN_SCHEDULED_RELEASES180.find(r => r.id === 'cn-2026-12-10');
+  const rel = t.RELEASE_SCHEDULE.find(r => r.id === 'cn-2026-12-10');
   assert.ok(rel && rel.unlockAt === Date.parse('2026-12-10T07:00:00+08:00'), 'unlockAt is 2026-12-10 07:00 +08:00');
-  assert.equal(t.cnReleaseLocked180(rel, Date.parse('2026-12-09T12:00:00+08:00')), true, 'locked on 12-09');
-  assert.equal(t.cnReleaseLocked180(rel, Date.parse('2026-12-10T06:59:59+08:00')), true, 'locked at 06:59:59');
-  assert.equal(t.cnReleaseLocked180(rel, Date.parse('2026-12-10T07:00:00+08:00')), false, 'unlocked at 07:00');
+  assert.equal(t.releaseLocked(rel, Date.parse('2026-12-09T12:00:00+08:00')), true, 'locked on 12-09');
+  assert.equal(t.releaseLocked(rel, Date.parse('2026-12-10T06:59:59+08:00')), true, 'locked at 06:59:59');
+  assert.equal(t.releaseLocked(rel, Date.parse('2026-12-10T07:00:00+08:00')), false, 'unlocked at 07:00');
 }
 
 // 4. HTTP: verify-board recomputes from raw payload and persists earnedBoard to summary_meta
