@@ -31,7 +31,7 @@ const t = sb.__t;
   assert.equal(t.syncedPlayerStats('fish', { rating_possession: 'gold', over_power: 1 }), null, 'diving-fish has no synced state');
   assert.equal(t.syncedPlayerStats('direct', { rating_possession: 'rainbow' }), null, 'direct needs parsed NET values, not the site-raised board');
   const d = t.syncedPlayerStats('direct', { rating_possession: 'rainbow', net: { board: 'silver', op: 16000.12, opPct: 95.3, lastPlay: '2026/12/10 15:30' } });
-  assert.equal(d.board, 'silver', 'direct uses the NET board as-is');
+  assert.equal(d.board, null, 'v270: stored NET board ignored until CN parsing is verified');
   assert.equal(d.op, 16000.12);
   assert.equal(d.opPct, 95.3);
 }
@@ -74,9 +74,20 @@ const t = sb.__t;
   assert.equal(parsed.player.name, 'ABC', 'proxy-parsed player wins');
   assert.equal(parsed.player.net.op, 117266.96);
   assert.equal(parsed.player.net.opPct, 98.84);
-  assert.equal(parsed.player.net.board, null);
+  assert.equal(parsed.player.net.board, null, 'NET board not trusted until verified');
   assert.equal(parsed.player.net.lastPlay, '2026/12/10 18:24');
   assert.ok(parsed.netHomeSample.includes('显示超越之力'), 'board not recognised: sample kept');
+}
+
+// 2d. v270: the board pattern misread a CN account; NET board is not trusted and the match is recorded.
+{
+  const home = '<div class="player_data_right"><img src="/images/rating/rating_platina_1.png"></div>'
+    + '<div><span>显示超越之力</span><span>117779.40 (99.27%)</span></div>';
+  const parsed = t.parseDirectSyncPayload224({ mode: 'direct-cloud226', region: 'cn', player: { name: 'A' }, scores: [], characters: [], trophies: [], collections: {}, html: { home } });
+  assert.equal(parsed.player.net.board, null);
+  assert.equal(parsed.player.rating_possession, undefined, 'unverified parsed board not used');
+  assert.ok(parsed.netBoardMatch.includes('rating_platina'), 'board match recorded');
+  assert.ok(parsed.netHomeSample.includes('player_data_right'), 'sample kept even when a board matched');
 }
 
 // 3. Leaderboard display: synced board / OP / OP%; a lower equipped board is respected;
