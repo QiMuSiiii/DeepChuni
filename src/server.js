@@ -61,7 +61,7 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
   if(type==='op')eligible.sort((a,b)=>(b.opUnits-a.opUnits)||(b.rtUnits-a.rtUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
   else eligible.sort((a,b)=>(b.rtUnits-a.rtUnits)||(b.opUnits-a.opUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
   const keyProp=type==='op'?'opUnits':'rtUnits';
-  const entries=eligible.map(e=>({userId:e.userId,rankKey:e[keyProp],name:e.name,avatar:e.avatar,board:e.board,sourceOrigin:e.provider,trophy:e.trophy,trophyColor:e.trophyColor,level:e.level,rebornCount:e.rebornCount,op:e.cnOp!=null?Math.trunc(e.cnOp*100+1e-7)/100:null,opPct:e.cnOpPct!=null?Math.trunc(e.cnOpPct*100+1e-7)/100:null,rating:e.cnRating!=null?ratingFloor(e.cnRating):null}));
+  const entries=eligible.map(e=>({userId:e.userId,rankKey:e[keyProp],name:e.name,avatar:e.avatar,board:e.board,sourceOrigin:e.provider,trophy:e.trophy,trophyColor:e.trophyColor,level:e.level,rebornCount:e.rebornCount,...leaderboardOpFields267(e),rating:e.cnRating!=null?ratingFloor(e.cnRating):null}));
   return {refreshedAt:Date.now(),entries,statusByUserId};
  },null);
  const snap=snapRes.data||{entries:[],refreshedAt:Date.now()};
@@ -102,6 +102,8 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
    level:entry.level??null,
    op:entry.op,
    opPct:entry.opPct,
+   opSource:entry.opSource||'computed',
+   computedOp:entry.computedOp??entry.op,
    rating:entry.rating
   });
  }
@@ -1413,6 +1415,35 @@ function resolveLeaderboardBoard108(prefBoard,metaPoss,cnOpPct,cnRating,earnedBo
  }
  return order[idx]||'none';
 }
+// v267: the OP leaderboard ranks by the site-computed total OP (one basis for everyone) but shows
+// each player's synced board / OP / OP% (NET or LXNS, as-is) when the source has them. A player's
+// intentionally lower equipped board is still respected. Sources without synced values (diving-fish)
+// keep the computed values.
+function leaderboardSyncedStats267(provider,meta){
+ if(meta?.synced&&typeof meta.synced==='object')return meta.synced;
+ // LXNS summaries written before v267 already carry the raw upstream board.
+ if(provider==='lxns'&&meta?.player?.rating_possession)return {board:normalizePossessionBoard108(meta.player.rating_possession),op:null,opPct:null,at:null};
+ return null;
+}
+// Snapshot OP fields: shown values (synced when available) plus the computed total used for ranking.
+// Rosters cached before v267 have no shown* fields and fall back to the computed values.
+function leaderboardOpFields267(e){
+ const t=v=>v!=null&&Number.isFinite(Number(v))?Math.trunc(Number(v)*100+1e-7)/100:null;
+ return {op:t(e.shownOp!==undefined?e.shownOp:e.cnOp),opPct:t(e.shownOpPct!==undefined?e.shownOpPct:e.cnOpPct),opSource:e.opSource||'computed',computedOp:t(e.cnOp)};
+}
+function leaderboardDisplay267(provider,meta,pref,computed){
+ const synced=leaderboardSyncedStats267(provider,meta);
+ let board=computed.board;
+ if(synced?.board){
+  const order=['none','silver','gold','platina','rainbow'];
+  let idx=order.indexOf(normalizePossessionBoard108(synced.board));
+  const prefIdx=pref?.board!=null&&String(pref.board).trim()!==''?order.indexOf(normalizePossessionBoard108(pref.board)):-1;
+  if(prefIdx>=0&&prefIdx<idx)idx=prefIdx;
+  board=order[Math.max(0,idx)];
+ }
+ const useSynced=synced?.op!=null;
+ return {board,shownOp:useSynced?synced.op:computed.cnOp,shownOpPct:useSynced?(synced.opPct??null):computed.cnOpPct,opSource:useSynced?'synced':'computed',boardSource:synced?.board?'synced':'computed'};
+}
 function leaderboardPeriod136(type,nowMs=Date.now()){
  const hourly=type!=='song';
  const duration=hourly?LEADERBOARD_HOUR_MS:LEADERBOARD_DAY_MS;
@@ -1568,7 +1599,8 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const cnOpMax=(liveMaxOp>0)?(opMaxBase!=null&&rawOpMax!=null?liveMaxOp+Math.max(0,rawOpMax-opMaxBase):liveMaxOp):rawOpMax;
    const cnOpPct=(cnOp!=null&&cnOpMax>0)?(cnOp/cnOpMax)*100:pickMetric(meta?.cnOpPct,s.payload_cn_op_pct);
    const cnRating=pickMetric(meta?.cnRating,meta?.player?.rating,s.payload_cn_rating);
-   const board=resolveLeaderboardBoard108(pref?.board,meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard);
+   const display=leaderboardDisplay267(s.provider,meta,pref,{board:resolveLeaderboardBoard108(pref?.board,meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard),cnOp,cnOpPct});
+   const board=display.board;
    const item={
     sourceId:s.id,
     userId:s.user_id,
@@ -1591,7 +1623,11 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     cnOp,
     cnOpMax,
     cnOpPct,
-    cnRating
+    cnRating,
+    shownOp:display.shownOp,
+    shownOpPct:display.shownOpPct,
+    opSource:display.opSource,
+    boardSource:display.boardSource
    };
    if(!sourcesByUser.has(s.user_id))sourcesByUser.set(s.user_id,[]);
    sourcesByUser.get(s.user_id).push(item);
@@ -1656,6 +1692,7 @@ function publishedLeaderboard(snap,type,user,privacy){
   else{
    row.op=entry.op;
    row.opPct=entry.opPct;
+   row.opSource=entry.opSource||'computed';
   }
   if(i<100)rows.push(row);
   if(isMe)myStatus={status:'ranked',rank,tied,inTop100:i<100,totalEligible:entries.length,entry:row};
@@ -1733,8 +1770,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
     trophyColor:e.trophyColor,
     level:e.level,
     rebornCount:e.rebornCount,
-    op:e.cnOp!=null?Math.trunc(e.cnOp*100+1e-7)/100:null,
-    opPct:e.cnOpPct!=null?Math.trunc(e.cnOpPct*100+1e-7)/100:null,
+    ...leaderboardOpFields267(e),
     rating:e.cnRating!=null?ratingFloor(e.cnRating):null
    }));
    return {refreshedAt:Date.now(),entries,statusByUserId};

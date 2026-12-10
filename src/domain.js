@@ -518,6 +518,32 @@ function computeEarnedPossessionBoard108(rows,opPct,ratingValue,rulesFor='cn'){
  if(min>=rules.silver)return 'silver';
  return 'none';
 }
+// Synced state: the board and OP exactly as CHUNITHM-NET (direct sync) or LXNS report them,
+// untouched by site verification. NET only updates these after the player plays in-game.
+// LXNS: rating_possession / over_power / over_power_progress / upload_time on the raw player.
+// Direct: player.net {board, op, opPct, lastPlay} parsed from the NET home page.
+// Other providers (diving-fish, file import) have no synced state and return null.
+function normalizeSyncedOpPct(value){
+ const n=Number(value);
+ if(!Number.isFinite(n)||n<0)return null;
+ // Both are percentages (0-100). LXNS over_power_progress was checked on a real account
+ // (2026-12-10: 99.39 next to over_power 116767.13), despite a 0.01-style docs example.
+ return n<=100?n:null;
+}
+function syncedPlayerStats(provider,player){
+ if(!player||typeof player!=='object')return null;
+ let board=null,op=null,opPct=null,at=null;
+ if(provider==='lxns'){
+  board=player.rating_possession;op=player.over_power;opPct=normalizeSyncedOpPct(player.over_power_progress);at=player.upload_time||null;
+ }else if(provider==='direct'){
+  const net=player.net;
+  if(!net||typeof net!=='object')return null;
+  board=net.board;op=net.op;opPct=normalizeSyncedOpPct(net.opPct);at=net.lastPlay||null;
+ }else return null;
+ const opNum=Number(op);
+ const out={board:board==null||board===''?null:normalizePossessionBoard108(board),op:Number.isFinite(opNum)&&opNum>0?opNum:null,opPct,at:at?String(at).slice(0,40):null};
+ return out.board||out.op!=null?out:null;
+}
 // Caps a claimed board (upstream rating_possession or a saved preference) by what the scores prove.
 function capPossessionBoard(claimed,earned){
  const order=POSSESSION_BOARD_ORDER127,a=order.indexOf(normalizePossessionBoard108(claimed)),b=order.indexOf(normalizePossessionBoard108(earned));
