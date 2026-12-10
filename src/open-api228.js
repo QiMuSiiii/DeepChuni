@@ -823,8 +823,8 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
     const payload=JSON.parse(src.payload||'{}');
     const pref=sourcePreferenceData(src);
     const region=String(u.searchParams.get('region')||'cn');
-    const version=Number(u.searchParams.get('version')||24527);
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
+    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
+    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
     const {byKey}=buildOpenApiChartLookup228(cat,typeof FITTED_CONSTANTS188==='object'?FITTED_CONSTANTS188.charts:null);
     const effective=applyScoreOverrides(payload.scores||[],pref?._scoreOverrides||{});
     const diffFilter=u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null;
@@ -885,9 +885,9 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
     const payload=JSON.parse(src.payload||'{}');
     const pref=sourcePreferenceData(src);
     const region=String(u.searchParams.get('region')||'cn');
-    const version=Number(u.searchParams.get('version')||24527);
+    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
     const useFitted=u.searchParams.get('fitted')==='1';
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
+    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
     const fittedCharts=typeof FITTED_CONSTANTS188==='object'?FITTED_CONSTANTS188.charts:null;
     const {byKey}=buildOpenApiChartLookup228(cat,fittedCharts);
     const scope=ratingScope(region,version);
@@ -961,7 +961,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
     const payload=JSON.parse(src.payload||'{}');
     const pref=sourcePreferenceData(src);
     const region=String(u.searchParams.get('region')||'cn');
-    const version=Number(u.searchParams.get('version')||24527);
+    const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
     if(region==='cn'&&(version===24500||version===24527)){
      const m=await computeCnStandardMetrics107(payload.scores||[],pref,env);
      return openApiJson228({
@@ -978,7 +978,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
       earnedBoard:m.earnedBoard||null
      },200,noStore);
     }
-    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
+    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
     const effective=applyScoreOverrides(payload.scores||[],pref?._scoreOverrides||{});
     const scoreMap=new Map();
     for(const r of effective){
@@ -994,7 +994,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
       const rec=scoreMap.get(s.id+':'+d.difficulty);
       const fc=rec?(rec.score===1010000?'alljusticecritical':rec.full_combo):null;
       const opVal=rec?power(d.level_value,rec.score,fc):0;
-      const maxOp=(d.level_value+3)*5;
+      const maxOp=chartMaxOp(d.level_value);
       allRows.push({id:s.id,level_index:d.difficulty,constant:d.level_value,maxOp,op:opVal,played:Boolean(rec),score:rec?.score??null,opLocked:Boolean(d.is_locked===true||d.unlocked===false)});
      }
     }
@@ -1171,14 +1171,14 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
 
   if(path==='/api/v1/songs'){
    const region=String(u.searchParams.get('region')||'cn');
-   const version=Number(u.searchParams.get('version')||24527);
+   const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
    const genre=String(u.searchParams.get('genre')||'').trim();
    const level=String(u.searchParams.get('level')||'').trim();
    const q=String(u.searchParams.get('q')||'').trim().toLowerCase();
    const includeCharts=u.searchParams.get('includeCharts')!=='0';
    const limit=Math.min(5000,Math.max(1,Number(u.searchParams.get('limit')||100)||100));
    const offset=Math.max(0,Number(u.searchParams.get('offset')||0)||0);
-   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
+   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
    let list=cat.songs||[];
    if(genre)list=list.filter(s=>String(s.genre||'').toLowerCase()===genre.toLowerCase());
    if(level)list=list.filter(s=>(s.difficulties||[]).some(d=>String(d.level||'')===level));
@@ -1204,9 +1204,9 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
   if(songDetailMatch){
    const songId=Number(songDetailMatch[1]);
    const region=String(u.searchParams.get('region')||'cn_all');
-   const version=Number(u.searchParams.get('version')||24527);
+   const version=(Number(u.searchParams.get('version'))||defaultConstantVersion(region));
    const includeIntel=u.searchParams.get('includeIntel')!=='0';
-   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:24527,env);
+   const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
    let song=(cat.songs||[]).find(s=>Number(s.id)===songId)||(cat.deletedSongs||[]).find(s=>Number(s.id)===songId)||null;
    if(!song&&region!=='jp_all'){
     const jpCat=await queryCatalogFor('jp_all',25000,env);

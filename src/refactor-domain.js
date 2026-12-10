@@ -1,30 +1,4 @@
 // Shared rules for presentation settings and custom lists. No game thresholds are inferred here.
-const CONSTANT_VERSIONS=[
- {version:10000,title:'CHUNITHM'},
- {version:10500,title:'CHUNITHM PLUS'},
- {version:11000,title:'CHUNITHM AIR'},
- {version:11500,title:'CHUNITHM AIR PLUS'},
- {version:12000,title:'CHUNITHM STAR'},
- {version:12500,title:'CHUNITHM STAR PLUS'},
- {version:13000,title:'CHUNITHM AMAZON'},
- {version:13500,title:'CHUNITHM AMAZON PLUS'},
- {version:14000,title:'CHUNITHM CRYSTAL'},
- {version:14500,title:'CHUNITHM CRYSTAL PLUS'},
- {version:15000,title:'CHUNITHM PARADISE'},
- {version:15500,title:'CHUNITHM PARADISE LOST'},
- {version:20000,title:'CHUNITHM NEW'},
- {version:20500,title:'CHUNITHM NEW PLUS'},
- {version:21000,title:'CHUNITHM SUN'},
- {version:21500,title:'CHUNITHM SUN PLUS'},
- {version:22000,title:'CHUNITHM LUMINOUS'},
- {version:22500,title:'CHUNITHM LUMINOUS PLUS'},
- {version:23000,title:'CHUNITHM VERSE'},
- {version:24000,title:'CHUNITHM X-VERSE'},
- {version:24500,title:'CHUNITHM X-VERSE-X'},
- {version:25000,title:'CHUNITHM MATE'},
- {version:23026,title:'中二节奏2026',baseVersion:23000},
- {version:24527,title:'中二节奏2027',baseVersion:24500}
-];
 const CONSTANT_VERSIONS_DESC=[...CONSTANT_VERSIONS].reverse();
 function constantVersionOptionsHtml216(selectedVersion=null,labelFn=null){
  const escFn=typeof esc==='function'?esc:s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,10 +91,7 @@ function versionProgressTrophies(original,source,region){
   }));
  })];
 }
-function demoBoardFor(records,op,ratingValue,version=24500){
- if(typeof computeEarnedPossessionBoard108==='function')return computeEarnedPossessionBoard108(records,op?.pct,ratingValue,version);
- const relevant=records.filter(r=>r.level_index===3||r.level_index===4);if(!relevant.length||!Number.isFinite(op?.pct)||!Number.isFinite(ratingValue)||ratingValue<16||relevant.some(r=>!r.played||!Number.isFinite(r.score)||!Number.isFinite(r.constant)))return 'none';const min=Math.min(...relevant.map(r=>r.score));const relaxed=Number(version)>=25000;if(op.pct>=99.5&&min>=(relaxed?1000000:1007500))return 'rainbow';if(op.pct>=99&&min>=(relaxed?990000:1000000))return 'platina';if(op.pct>=97.5&&min>=(relaxed?975000:990000))return 'gold';if(min>=975000)return 'silver';return 'none';
-}
+function demoBoardFor(records,op,ratingValue,version=24500){return computeEarnedPossessionBoard108(records,op?.pct,ratingValue,version);}
 // Stable chart seeds keep demos reproducible when sorting or adding songs.
 function demoChartSeed(chart){let n=(Number(chart.id)*2654435761+Number(chart.level_index)*2246822519)>>>0;n^=n>>>16;n=Math.imul(n,3266489917)>>>0;return (n^(n>>>13))>>>0;}
 function demoSamplePlayed(p,c){

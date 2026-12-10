@@ -639,7 +639,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  let b50Line='';
  try{
   const calcReg=regionUsed==='cn'?'cn':'jp';
-  const calcVer=calcReg==='cn'?24527:25000;
+  const calcVer=defaultConstantVersion(calcReg);
   const calcCat=calcReg==='cn'?cnCat:await queryCatalogFor('jp',25000,env);
   const charts=qq132Charts(calcCat.songs||[],false);
   const scope=ratingScope(calcReg,calcVer);

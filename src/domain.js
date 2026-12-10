@@ -6,6 +6,71 @@ function canonicalConstantVersion151(version){
  if(v===23026)return 23000;
  return v;
 }
+// ── Game versions & per-server rules: single source of truth (verified 2026-12-10) ──
+// label = short display name; code = compact tag; aliases = lower-case lookup keys.
+const CONSTANT_VERSIONS=[
+ {version:10000,title:'CHUNITHM',label:'ORIGIN',code:'ORI',aliases:['origin','ori','无印','無印','chunithm','初代','chuni']},
+ {version:10500,title:'CHUNITHM PLUS',label:'ORIGIN PLUS',code:'ORI+',aliases:['origin plus','origin+','ori+','chunithm plus','chuni+','无印+','無印+','chunithmplus','plus','originplus','chunithm+','无印plus','無印plus']},
+ {version:11000,title:'CHUNITHM AIR',label:'AIR',code:'AIR',aliases:['air']},
+ {version:11500,title:'CHUNITHM AIR PLUS',label:'AIR PLUS',code:'AIR+',aliases:['air plus','air+','airplus']},
+ {version:12000,title:'CHUNITHM STAR',label:'STAR',code:'STAR',aliases:['star']},
+ {version:12500,title:'CHUNITHM STAR PLUS',label:'STAR PLUS',code:'STAR+',aliases:['star plus','star+','starplus']},
+ {version:13000,title:'CHUNITHM AMAZON',label:'AMAZON',code:'AMZ',aliases:['amazon','amz','ama']},
+ {version:13500,title:'CHUNITHM AMAZON PLUS',label:'AMAZON PLUS',code:'AMZ+',aliases:['amazon plus','amazon+','amz+','ama+','amap','amazonplus']},
+ {version:14000,title:'CHUNITHM CRYSTAL',label:'CRYSTAL',code:'CRYS',aliases:['crystal','crys','cry','水晶']},
+ {version:14500,title:'CHUNITHM CRYSTAL PLUS',label:'CRYSTAL PLUS',code:'CRYS+',aliases:['crystal plus','crystal+','crys+','cry+','cryp','crystalplus','水晶+']},
+ {version:15000,title:'CHUNITHM PARADISE',label:'PARADISE',code:'PARA',aliases:['paradise','para','乐园']},
+ {version:15500,title:'CHUNITHM PARADISE LOST',label:'PARADISE LOST',code:'PL',aliases:['paradise lost','paradiselost','paradise+','pl','失乐园']},
+ {version:20000,title:'CHUNITHM NEW',label:'NEW',code:'NEW',aliases:['new']},
+ {version:20500,title:'CHUNITHM NEW PLUS',label:'NEW PLUS',code:'NEW+',aliases:['new plus','new+','newplus']},
+ {version:21000,title:'CHUNITHM SUN',label:'SUN',code:'SUN',aliases:['sun']},
+ {version:21500,title:'CHUNITHM SUN PLUS',label:'SUN PLUS',code:'SUN+',aliases:['sun plus','sun+','sunplus']},
+ {version:22000,title:'CHUNITHM LUMINOUS',label:'LUMINOUS',code:'LMN',aliases:['luminous','lmn']},
+ {version:22500,title:'CHUNITHM LUMINOUS PLUS',label:'LUMINOUS PLUS',code:'LMN+',aliases:['luminous plus','luminous+','luminousplus','lmn+','lmnp']},
+ {version:23000,title:'CHUNITHM VERSE',label:'VERSE',code:'VERSE',aliases:['verse','vrs']},
+ {version:24000,title:'CHUNITHM X-VERSE',label:'X-VERSE',code:'XV',aliases:['x-verse','xverse','xv']},
+ {version:24500,title:'CHUNITHM X-VERSE-X',label:'X-VERSE-X',code:'XVX',aliases:['x-verse-x','xversex','xvx']},
+ {version:25000,title:'CHUNITHM MATE',label:'MATE',code:'MATE',aliases:['mate']},
+ {version:23026,title:'中二节奏2026',label:'中二节奏2026',code:'CN2026',baseVersion:23000,aliases:['中二节奏2026','2026','cn2026']},
+ {version:24527,title:'中二节奏2027',label:'中二节奏2027',code:'CN2027',baseVersion:24500,aliases:['中二节奏2027','2027','cn2027']}
+];
+// JP CHUNITHM Mate PLUS launched 2026-12-10 (NEW 20 = Mate PLUS songs only). Reserved until its
+// song list and constant table are imported; not selectable and not a default anywhere.
+const RESERVED_GAME_VERSIONS=[{version:25500,title:'CHUNITHM MATE PLUS',label:'MATE PLUS',code:'MATE+',reserved:true}];
+const GAME_VERSION_BY_NUMBER=new Map(CONSTANT_VERSIONS.map(v=>[v.version,v]));
+function gameVersionInfo(version){return GAME_VERSION_BY_NUMBER.get(Number(version))||null;}
+function gameVersionLabel(version,fallback=''){const v=gameVersionInfo(version);return v?v.label:(fallback||String(version??''));}
+function gameVersionCode(version,fallback=''){const v=gameVersionInfo(version);return v?v.code:(fallback||String(version??''));}
+function findGameVersionByAlias(text){
+ const t=String(text||'').trim().toLowerCase();
+ if(!t)return null;
+ return CONSTANT_VERSIONS.find(v=>v.label.toLowerCase()===t||v.code.toLowerCase()===t||v.aliases.includes(t))?.version??null;
+}
+// Current game version and rules per server. Possession thresholds: CN keeps the pre-MATE
+// table (confirmed by the site owner); International runs CHUNITHM Mate (2026-10-22) and JP
+// runs Mate (PLUS), both using the relaxed MATE table. Release timing: CN 07:00 UTC+8,
+// International 07:00 JST; JP data cannot track the official rollout and applies on import.
+const REGION_PROFILES={
+ cn:{base:'cn',label:'国服',defaultVersion:24527,possessionRules:'pre-mate',release:{time:'07:00:00',offset:'+08:00'}},
+ intl:{base:'intl',label:'国际服',defaultVersion:25000,possessionRules:'mate',release:{time:'07:00:00',offset:'+09:00'}},
+ jp:{base:'jp',label:'日服',defaultVersion:25000,possessionRules:'mate',release:null}
+};
+function regionProfile(region){return REGION_PROFILES[parseLibraryRegion164(region).base]||REGION_PROFILES.cn;}
+function defaultConstantVersion(region){return regionProfile(region).defaultVersion;}
+// Theoretical OP of one chart: AJC (1,010,000) = (constant + 3) × 5.
+function chartMaxOp(constant){const c=Number(constant);return constant!=null&&Number.isFinite(c)?(c+3)*5:null;}
+// Official OVER POWER % colour bands (CHUNITHM-NET / in-game folders): 白 <70, 銀 70, 金 80, 鉑 90, 虹 95.
+function opPctTier(pct){if(!Number.isFinite(pct))return 'white';if(pct>=95)return 'rainbow';if(pct>=90)return 'platina';if(pct>=80)return 'gold';if(pct>=70)return 'silver';return 'white';}
+// Score rank thresholds (single table for every renderer).
+const GRADE_TABLE=[
+ {id:'sssp',min:1009000,label:'SSS+'},{id:'sss',min:1007500,label:'SSS'},{id:'ssp',min:1005000,label:'SS+'},
+ {id:'ss',min:1000000,label:'SS'},{id:'sp',min:990000,label:'S+'},{id:'s',min:975000,label:'S'},
+ {id:'aaa',min:950000,label:'AAA'},{id:'aa',min:925000,label:'AA'},{id:'a',min:900000,label:'A'},
+ {id:'bbb',min:800000,label:'BBB'},{id:'bb',min:700000,label:'BB'},{id:'b',min:600000,label:'B'},
+ {id:'c',min:500000,label:'C'},{id:'d',min:0,label:'D'}
+];
+function gradeOf(score){const s=Number(score);if(!Number.isFinite(s))return null;return GRADE_TABLE.find(g=>s>=g.min)||GRADE_TABLE[GRADE_TABLE.length-1];}
+function gradeLabel(score,fallback='—'){return gradeOf(score)?.label||fallback;}
 function isEarlyHistoricalConstant(version){return [10000,10500,11000,11500,12000,12500,13000,13500,14000,14500,15000,15500,20000,20500,21000,21500].includes(canonicalConstantVersion151(version));}
 // Constant table and NEW pool are separate:
 // - 中二节奏2027 (24527): XVX constants (24500), NEW 20 = XV + XVX ([24000, 24500]), others = OLD 30.
@@ -17,8 +82,7 @@ function ratingScope(region,version=24527){
  if(selected===23026)return {version:23000,selectedVersion:23026,newVersions:[22500,23000],legacy:false,newLabel:'LMNP＋VERSE'};
  const legacy=selected<23000;
  const newVersions=legacy?[]:[selected];
- const labelMap={25000:'MATE',24500:'XVX',24000:'XV',23000:'VERSE'};
- return {version:selected,selectedVersion:selected,newVersions,legacy,newLabel:legacy?'':(labelMap[selected]||'')};
+ return {version:selected,selectedVersion:selected,newVersions,legacy,newLabel:legacy?'':gameVersionCode(selected,'')};
 }
 // Old-song newly added ULTIMA charts follow the song's original version for B30/N20 pool membership.
 function ratingPoolVersion127(r){
@@ -462,23 +526,46 @@ function normalizePossessionBoard108(val){
  if(v==='platinum')return 'platina';
  return ['none','silver','gold','platina','rainbow'].includes(v)?v:'none';
 }
-// Cross-region possession board thresholds (future post-MATE tier slot reserved above 'rainbow').
+// Possession board (レーティングポゼッション) thresholds. Every tier needs Rating >= 16.00 and every
+// unlocked MASTER/ULTIMA chart played; OP% is truncated to 0.01 before comparison.
+// pre-mate: gold S+ / platina SS / rainbow SSS. mate (Mate onward): each lowered one rank.
+// Mate PLUS adds 虹(極) above rainbow; its official conditions are unpublished, so it stays reserved.
 const POSSESSION_BOARD_ORDER127=['none','silver','gold','platina','rainbow'];
-function computeEarnedPossessionBoard108(rows,opPct,ratingValue,version=24527){
+const POSSESSION_RULES={
+ 'pre-mate':{rating:16,silver:975000,gold:[97.5,990000],platina:[99,1000000],rainbow:[99.5,1007500]},
+ mate:{rating:16,silver:975000,gold:[97.5,975000],platina:[99,990000],rainbow:[99.5,1000000]}
+};
+// rulesFor: a region ('cn' / 'intl' / 'jp' / '*_all') selects that server's current rules;
+// a numeric constant version keeps the legacy behaviour (>= MATE uses the relaxed table).
+function possessionRulesFor(rulesFor){
+ if(typeof rulesFor==='string'&&!/^\d+$/.test(rulesFor))return POSSESSION_RULES[regionProfile(rulesFor).possessionRules]||POSSESSION_RULES['pre-mate'];
+ return canonicalConstantVersion151(rulesFor??24527)>=25000?POSSESSION_RULES.mate:POSSESSION_RULES['pre-mate'];
+}
+function computeEarnedPossessionBoard108(rows,opPct,ratingValue,rulesFor='cn'){
  const relevant=(rows||[]).filter(r=>!r.opLocked&&!r.deleted&&(r.level_index===3||r.level_index===4)&&Number.isFinite(r.constant));
  const pct=opPct!=null&&Number.isFinite(Number(opPct))?Math.trunc(Number(opPct)*100+1e-7)/100:null;
  const rt=ratingValue!=null&&Number.isFinite(Number(ratingValue))?(typeof ratingFloor==='function'?ratingFloor(Number(ratingValue)):Math.floor(Math.max(0,Number(ratingValue))*100+1e-7)/100):null;
- if(!relevant.length||pct==null||rt==null||rt<16||relevant.some(r=>!r.played||!Number.isInteger(r.score)))return 'none';
+ const rules=possessionRulesFor(rulesFor);
+ if(!relevant.length||pct==null||rt==null||rt<rules.rating||relevant.some(r=>!r.played||!Number.isInteger(r.score)))return 'none';
  const min=Math.min(...relevant.map(r=>r.score));
- const relaxedMate=canonicalConstantVersion151(version)>=25000;
- const minRainbow=relaxedMate?1000000:1007500;
- const minPlatina=relaxedMate?990000:1000000;
- const minGold=relaxedMate?975000:990000;
- if(pct>=99.5&&min>=minRainbow)return 'rainbow';
- if(pct>=99.0&&min>=minPlatina)return 'platina';
- if(pct>=97.5&&min>=minGold)return 'gold';
- if(min>=975000)return 'silver';
+ for(const tier of ['rainbow','platina','gold']){const [needPct,needScore]=rules[tier];if(pct>=needPct&&min>=needScore)return tier;}
+ if(min>=rules.silver)return 'silver';
  return 'none';
+}
+// Caps a claimed board (upstream rating_possession or a saved preference) by what the scores prove.
+function capPossessionBoard(claimed,earned){
+ const order=POSSESSION_BOARD_ORDER127,a=order.indexOf(normalizePossessionBoard108(claimed)),b=order.indexOf(normalizePossessionBoard108(earned));
+ return order[Math.max(0,Math.min(a<0?0:a,b<0?0:b))];
+}
+// Board shown for a player: upstream claim capped by what the scores prove. Partial data cannot
+// revoke a claim; with no upstream claim the earned board is used; a fresh server verification
+// across all linked sources wins. Shared by the web app and the render bundle.
+function resolveDisplayedBoard(upstream,earned,{partial=false,verified=null}={}){
+ if(typeof verified==='string'&&POSSESSION_BOARD_ORDER127.includes(verified))return verified;
+ const u=normalizePossessionBoard108(upstream),e=normalizePossessionBoard108(earned);
+ if(partial&&e==='none')return u;
+ if(u==='none')return e;
+ return capPossessionBoard(u,e);
 }
 function versionTrophyTier108(t){
  const name=typeof t==='string'?t:String(t?.name||'');

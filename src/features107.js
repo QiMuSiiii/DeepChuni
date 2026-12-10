@@ -140,30 +140,7 @@ function matchComboGenre107(r,genreId){
  return gObj.match.some(m=>rg===m||rg.includes(m));
 }
 
-const COMBO_VERSIONS107=[
- {version:10000,label:'ORIGIN (無印)',aliases:['origin','無印','无印','chunithm']},
- {version:10500,label:'PLUS',aliases:['chunithmplus']},
- {version:11000,label:'AIR',aliases:['air']},
- {version:11500,label:'AIR PLUS',aliases:['airplus','air+']},
- {version:12000,label:'STAR',aliases:['star']},
- {version:12500,label:'STAR PLUS',aliases:['starplus','star+','star plus']},
- {version:13000,label:'AMAZON',aliases:['amazon']},
- {version:13500,label:'AMAZON PLUS',aliases:['amazonplus','amazon+','amazon plus','ama+','amap']},
- {version:14000,label:'CRYSTAL',aliases:['crystal']},
- {version:14500,label:'CRYSTAL PLUS',aliases:['crystalplus','crystal+','crystal plus','cry+','cryp']},
- {version:15000,label:'PARADISE',aliases:['paradise']},
- {version:15500,label:'PARADISE LOST',aliases:['paradiselost','paradise+','paradise lost']},
- {version:20000,label:'NEW',aliases:['new']},
- {version:20500,label:'NEW PLUS',aliases:['newplus','new+']},
- {version:21000,label:'SUN',aliases:['sun']},
- {version:21500,label:'SUN PLUS',aliases:['sunplus','sun+']},
- {version:22000,label:'LUMINOUS',aliases:['luminous','lmn']},
- {version:22500,label:'LUMINOUS PLUS',aliases:['luminousplus','lmn+','lmnp']},
- {version:23000,label:'VERSE',aliases:['verse','vrs']},
- {version:24000,label:'X-VERSE',aliases:['x-verse','xverse','xv']},
- {version:24500,label:'X-VERSE-X',aliases:['x-verse-x','xversex','xvx']},
- {version:25000,label:'MATE',aliases:['mate']}
-];
+const COMBO_VERSIONS107=CONSTANT_VERSIONS.filter(v=>!v.baseVersion).map(v=>({version:v.version,label:v.label,aliases:v.aliases}));
 
 const COMBO_ACH_LIST107=[
  {id:'',label:'不限成绩'},

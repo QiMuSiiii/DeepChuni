@@ -1367,12 +1367,13 @@ function resolveLeaderboardBoard108(prefBoard,metaPoss,cnOpPct,cnRating,earnedBo
  }
  const pct=cnOpPct!=null&&Number.isFinite(Number(cnOpPct))?Math.trunc(Number(cnOpPct)*100+1e-7)/100:null;
  const rt=cnRating!=null&&Number.isFinite(Number(cnRating))?ratingFloor(Number(cnRating)):null;
- // Cap stale upstream rating_possession against current CN OP% & Rating thresholds
- // (Rainbow >= 99.50%, Platina >= 99.00%, Gold >= 97.50%, Silver+ requires Rating >= 16.00)
- if(idx>=4&&pct!=null&&pct<99.5)idx=3;
- if(idx>=3&&pct!=null&&pct<99.0)idx=2;
- if(idx>=2&&pct!=null&&pct<97.5)idx=1;
- if(idx>=1&&rt!=null&&rt<16.0)idx=0;
+ // Cap stale upstream rating_possession against current CN OP% & Rating thresholds.
+ // Leaderboard metrics are CN-standard, so the CN rule table applies.
+ const rules=possessionRulesFor('cn');
+ if(idx>=4&&pct!=null&&pct<rules.rainbow[0])idx=3;
+ if(idx>=3&&pct!=null&&pct<rules.platina[0])idx=2;
+ if(idx>=2&&pct!=null&&pct<rules.gold[0])idx=1;
+ if(idx>=1&&rt!=null&&rt<rules.rating)idx=0;
  // Respect player's intentional lower equipped board preference, never allowing escalation above capped unlock.
  if(prefBoard!=null&&String(prefBoard).trim()!==''){
   const prefIdx=order.indexOf(normalizePossessionBoard108(prefBoard));
@@ -2229,7 +2230,7 @@ footer a.cta{display:inline-flex;padding:9px 16px;border-radius:999px;background
   if(!mePlayer)throw new AppError('你尚未同步可用成绩，请先同步后再对比');
   if(!rvPlayer)throw new AppError('对方尚未同步可用成绩');
   const region=u.searchParams.get('region')==='jp'?'jp':'cn';
-  const version=Number(u.searchParams.get('version'))||(region==='jp'?25000:24527);
+  const version=Number(u.searchParams.get('version'))||defaultConstantVersion(region);
   const filterLevel=String(u.searchParams.get('level')||'').trim();
   const rawDiff=u.searchParams.get('diff');
   const filterDiff=rawDiff!==null&&rawDiff!==''&&/^[0-4]$/.test(rawDiff)?Number(rawDiff):null;

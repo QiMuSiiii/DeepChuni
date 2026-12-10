@@ -51,17 +51,8 @@ function effectiveUnlockedBoard108(account=current){
  const scope=ratingScope(libraryRegion,constantVersion);
  const op=calculateOP(rows,true);
  const rt=profileRating(rows,scope.version,scope.newVersions)?.value;
- const earned=computeEarnedPossessionBoard108(rows,op?.pct,rt,scope.version);
- let result=upstream;
- // Incomplete imports (CSV / developer tokens) cannot prove or revoke a board.
- if(account.partial&&earned==='none')result=upstream;
- else if(upstream==='none')result=earned;
- else{
-  const u=BOARD_ORDER.indexOf(upstream),e=BOARD_ORDER.indexOf(earned);
-  if(e>=0)result=BOARD_ORDER[Math.min(u<0?0:u,e)]||'none';
- }
- // Server verified the board across ALL linked sources (union of scores); trust it when fresh.
- if(typeof account.boardVerified259==='string'&&BOARD_ORDER.includes(account.boardVerified259))result=account.boardVerified259;
+ const earned=computeEarnedPossessionBoard108(rows,op?.pct,rt,libraryRegion);
+ const result=resolveDisplayedBoard(upstream,earned,{partial:!!account.partial,verified:account.boardVerified259});
  boardVerifyCache108={key:cacheKey,value:result};
  return result;
 }
@@ -97,7 +88,7 @@ function activate(a){
  if(queryCatalog?.meta?.queryKey!==wantQKey139)queryCatalog=queryCatalogCache.get(wantQKey139)||null;
  if(a.jsonCatalog||current?.jsonCatalog){
   const jc=a.jsonCatalog||current?.jsonCatalog;
-  libraryRegion=jc==='jp_all'?'jp_all':jc==='jp'?'jp':'cn';constantVersion=libraryRegion==='cn'?24527:25000;
+  libraryRegion=jc==='jp_all'?'jp_all':jc==='jp'?'jp':'cn';constantVersion=defaultConstantVersion(libraryRegion);
   queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;
   activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
  }
@@ -865,7 +856,7 @@ function captureSyncDiff198(prevTarget,nextAccount,sourceId){
   return diff;
  }catch{return null;}
 }
-window.getLatestSyncDiff198=loadStoredSyncDiff198;
+if(typeof window==="object")window.getLatestSyncDiff198=loadStoredSyncDiff198;
 
 function bindRulePopovers198(profilePage){
  if(!profilePage)return;
@@ -1356,7 +1347,7 @@ function renderVersionPage(){
  ensureVersionProgressSource();const names=[...new Set(activeVersionTrophies().map(t=>t.name.replace(/^(Spirit|Tribute|Legend) of /,'')))];if(!names.includes(trophyVersionName))trophyVersionName=names[names.length-1]||'';
  $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}<div class="version-trophy-controls120"><label>曲库 <select id="versionRegion" aria-label="收藏品进度曲库"><option value="cn" ${libraryRegion==='cn'?'selected':''}>国服</option><option value="jp" ${libraryRegion==='jp'?'selected':''}>日服</option></select></label><label>版本 <select id="trophyVersion" aria-label="称号版本">${names.map(n=>`<option ${n===trophyVersionName?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div></div><div id="trophyProgress" class="trophy-grid title-choices" aria-label="选择称号档位"></div><section id="trophySongProgress"></section><details class="title-help"><summary>称号判定说明</summary><p class="note">紫谱全部符合要求时标记「紫谱已确认」，称号仍为灰色；BASIC–MASTER 四个难度的全部要求谱面达成后才会点亮。本站进度不代表游戏内已领取。部分称号使用游戏截图，编号未确认时暂不支持装备。</p></details>`;
  $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
- $('#versionRegion').onchange=e=>{libraryRegion=e.target.value;constantVersion=libraryRegion==='cn'?24527:25000;trophyDetailId=null;trophyDifficulty='3';trophyPage=1;changeQueryCatalog();};
+ $('#versionRegion').onchange=e=>{libraryRegion=e.target.value;constantVersion=defaultConstantVersion(libraryRegion);trophyDetailId=null;trophyDifficulty='3';trophyPage=1;changeQueryCatalog();};
  if(libraryRegion==='jp'&&!versionProgressSource()){$('#trophyProgress').innerHTML=versionCatalogError?`<p role="status">${esc(versionCatalogError)} <button id="retryVersionCatalog" class="btn">重试</button></p>`:'<p role="status">正在读取日服收藏品进度…</p>';if($('#retryVersionCatalog'))$('#retryVersionCatalog').onclick=()=>{versionCatalogError='';renderVersionPage();};return;}
  if(!names.length){$('#trophyProgress').textContent='称号条件正在读取，暂不判定达成';return}$('#trophyVersion').onchange=e=>{trophyVersionName=e.target.value;trophyDetailId=null;trophyDifficulty='3';trophyPage=1;renderTrophies()};renderTrophies();
 }
@@ -1401,7 +1392,7 @@ function renderQueryTools(){
   const nextBase=e.target.value;
   const curDel=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).includeDeleted:false;
   libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(nextBase,curDel):nextBase;
-  constantVersion=nextBase==='cn'?24527:nextBase==='intl'?24500:25000;
+  constantVersion=defaultConstantVersion(nextBase);
   changeQueryCatalog();
  };
  $('#constantVersion').onchange=e=>{constantVersion=Number(e.target.value);changeQueryCatalog();};

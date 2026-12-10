@@ -321,24 +321,10 @@ async function qq150EncodeJpeg(canvas,meta,maxBytes){
  }
 }
 
-// Exact 6-tier prestige OP spectrum: 99.5+ 虹极 / 99.0+ 虹 / 97.5+ 白金 / 95.0+ 金 / 90.0+ 银 / <90 原有银灰
+// Official OP% colour bands (opPctTier in domain.js): 95+ 虹 / 90+ 白金 / 80+ 金 / 70+ 银 / <70 白
 function qq151OpTierVisual(pct,isDark){
- const p=Number.isFinite(pct)?pct:0;
- if(p>=99.5)return {
-  id:'extreme',badge:'虹极',
-  textStops:isDark
-   ?['#fb7185','#fbbf24','#2ef2b8','#38bdf8','#a855f7','#f472b6']
-   :['#be123c','#c2410c','#047857','#1d4ed8','#6d28d9','#9d174d'],
-  barStops:['#ff4b9f','#facc15','#2ef2b8','#38bdf8','#a855f7','#ec4899'],
-  accent:'#ec4899',
-  border:isDark?'rgba(244,114,182,0.58)':'rgba(190,24,93,0.42)',
-  glow:'rgba(236,72,153,0.48)',
-  badgeBg:isDark?'rgba(236,72,153,0.22)':'rgba(252,231,243,0.95)',
-  badgeInk:isDark?'#fbcfe8':'#9d174d',
-  shimmer:0.34,
-  tipColor:'#fff5fb'
- };
- if(p>=99.0)return {
+ const p=Number.isFinite(pct)?pct:0,tier=opPctTier(p);
+ if(tier==='rainbow')return {
   id:'rainbow',badge:'虹',
   textStops:isDark
    ?['#ff7eb6','#fde047','#2ef2b8','#38bdf8','#c084fc']
@@ -352,7 +338,7 @@ function qq151OpTierVisual(pct,isDark){
   shimmer:0.28,
   tipColor:'#e0f2fe'
  };
- if(p>=97.5)return {
+ if(tier==='platina')return {
   id:'platina',badge:'白金',
   textStops:isDark
    ?['#d7b26a','#f5e2b5','#fffdf4','#cbd5e1','#ebd194','#cfa458']
@@ -366,7 +352,7 @@ function qq151OpTierVisual(pct,isDark){
   shimmer:0.30,
   tipColor:'#fffdf2'
  };
- if(p>=95.0)return {
+ if(tier==='gold')return {
   id:'gold',badge:'金',
   textStops:isDark
    ?['#f59e0b','#fcd34d','#fffbeb','#fbbf24','#d97706']
@@ -380,7 +366,7 @@ function qq151OpTierVisual(pct,isDark){
   shimmer:0.22,
   tipColor:'#fef9c3'
  };
- if(p>=90.0)return {
+ if(tier==='silver')return {
   id:'silver',badge:'银',
   textStops:isDark
    ?['#94a3b8','#cbd5e1','#ffffff','#7dd3fc','#94a3b8']

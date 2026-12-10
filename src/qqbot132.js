@@ -17,13 +17,7 @@ const QQ132_VERSIONS={
  'CHUNITHM PLUS':10500,'ORIGIN PLUS':10500,'ORI+':10500,'CHUNI+':10500,'无印+':10500,'無印+':10500,
  ORIGIN:10000,ORI:10000,'无印':10000,'無印':10000
 };
-const QQ132_VERSION_DISPLAY151={
- 24527:'中二节奏2027',23026:'中二节奏2026',25000:'MATE',24500:'X-VERSE-X',24000:'X-VERSE',23000:'VERSE',
- 22500:'LUMINOUS PLUS',22000:'LUMINOUS',21500:'SUN PLUS',21000:'SUN',20500:'NEW PLUS',20000:'NEW',
- 15500:'PARADISE LOST',15000:'PARADISE',14500:'CRYSTAL PLUS',14000:'CRYSTAL',
- 13500:'AMAZON PLUS',13000:'AMAZON',12500:'STAR PLUS',12000:'STAR',
- 11500:'AIR PLUS',11000:'AIR',10500:'CHUNITHM PLUS',10000:'ORIGIN'
-};
+const QQ132_VERSION_DISPLAY151=Object.fromEntries(CONSTANT_VERSIONS.map(v=>[v.version,v.label]));
 const QQ132_COMMANDS={
  帮助:'help',菜单:'help',指令:'help',help:'help','?':'help','？':'help',状态:'status',
  群设置:'group_config',大肥鹅群设置:'group_config',
@@ -90,30 +84,7 @@ const QQ153_RATE_METRICS={
  sp:{label:'S+',cmd:'sp'},
  s:{label:'S',cmd:'s'}
 };
-const QQ153_SONG_VERSIONS=[
- {version:10000,label:'ORIGIN',aliases:['origin','无印','無印','初代','chunithm','chuni']},
- {version:10500,label:'CHUNITHM PLUS',aliases:['plus','origin plus','origin+','originplus','chunithm plus','chunithm+','chunithmplus','无印+','無印+','无印plus','無印plus']},
- {version:11000,label:'AIR',aliases:['air']},
- {version:11500,label:'AIR PLUS',aliases:['air plus','air+','airplus']},
- {version:12000,label:'STAR',aliases:['star']},
- {version:12500,label:'STAR PLUS',aliases:['star plus','star+','starplus']},
- {version:13000,label:'AMAZON',aliases:['amazon','ama','amz']},
- {version:13500,label:'AMAZON PLUS',aliases:['amazon plus','amazon+','amazonplus','ama+','amz+','amap']},
- {version:14000,label:'CRYSTAL',aliases:['crystal','cry','crys','水晶']},
- {version:14500,label:'CRYSTAL PLUS',aliases:['crystal plus','crystal+','crystalplus','cry+','crys+','cryp','水晶+']},
- {version:15000,label:'PARADISE',aliases:['paradise','para','乐园']},
- {version:15500,label:'PARADISE LOST',aliases:['paradise lost','paradise+','paradiselost','pl','失乐园']},
- {version:20000,label:'NEW',aliases:['new']},
- {version:20500,label:'NEW PLUS',aliases:['new plus','new+','newplus']},
- {version:21000,label:'SUN',aliases:['sun']},
- {version:21500,label:'SUN PLUS',aliases:['sun plus','sun+','sunplus']},
- {version:22000,label:'LUMINOUS',aliases:['luminous','lmn']},
- {version:22500,label:'LUMINOUS PLUS',aliases:['luminous plus','luminous+','luminousplus','lmn+','lmnp']},
- {version:23000,label:'VERSE',aliases:['verse','vrs']},
- {version:24000,label:'X-VERSE',aliases:['x-verse','xverse','xv']},
- {version:24500,label:'X-VERSE-X',aliases:['x-verse-x','xversex','xvx']},
- {version:25000,label:'MATE',aliases:['mate']}
-];
+const QQ153_SONG_VERSIONS=CONSTANT_VERSIONS.filter(v=>!v.baseVersion).map(v=>({version:v.version,label:v.label,aliases:v.aliases}));
 const QQ153_SONG_VER_MAP=(()=>{
  const m=new Map();
  const keyOf=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\-_]+/g,'');
@@ -901,7 +872,7 @@ async function qq132Binding(env,event,{name,input}){
 }
 async function qqSyncMetrics(env,result,source){
  const region=String(result?.jsonCatalog||result?.meta?.jsonCatalog||(source.sourceTag==='jp'?'jp':'cn')).toLowerCase();
- const version=region.startsWith('jp')?25000:24527;
+ const version=defaultConstantVersion(region);
  const catalog=await queryCatalogFor(region,version,env);
  const charts=qq132Charts(catalog.songs||[],region.endsWith('_all'));
  const scope=ratingScope(region,version);
@@ -1964,7 +1935,7 @@ function qq132PlayerRows(charts,player,version=24500){
   const lamp=score===1010000?'alljusticecritical':record?.full_combo;
   return {...chart,score,lamp,played:Boolean(record),opLocked:chartOPLocked(chart,record,player.pref,playedCtx),
    rating:record&&Number.isInteger(score)?rating(chart.constant,score,version):null,
-   op:record?power(chart.constant,score,lamp):0,maxOp:Number.isFinite(chart.constant)?(chart.constant+3)*5:null};
+   op:record?power(chart.constant,score,lamp):0,maxOp:chartMaxOp(chart.constant)};
  });
 }
 function qq199OpFmt(n,p=2){
@@ -2463,7 +2434,7 @@ function qq169ParseGamePool(input){
   region=region.endsWith('_all')?'jp_all':'jp';
  }
  const regBase=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region).base:(region==='cn'?'cn':'jp');
- const version=regBase==='cn'?24527:regBase==='intl'?24500:25000;
+ const version=defaultConstantVersion(regBase);
  const hasCustomFilter=Boolean(exactLevels.length||minConst!=null||maxConst!=null||genreDefs.length||songVerDef||diffFilter||explicitAll);
  const effMinConst=hasCustomFilter?minConst:13.0;
  const parts=[regBase==='cn'?'国服':regBase==='intl'?'国际服':'日服'];
@@ -3138,7 +3109,7 @@ async function qq199HandleGroupOpt(env,event,mode){
 async function qq199HandleGroupRank(env,event,input,byOp=false){
  if(!event.group)return '「群榜 / 群op榜」仅适用于 QQ 群聊。';
  const opts=qq132Options(input);
- const region=opts.region||'cn',version=opts.version||(region==='jp'?25000:24527);
+ const region=opts.region||'cn',version=opts.version||defaultConstantVersion(region);
  const catalog=await queryCatalogFor(region,version,env);
  const charts=qq132Charts(catalog.songs||[]);
  const scope=ratingScope(region,version);
@@ -3173,7 +3144,7 @@ async function qq199HandleGroupRank(env,event,input,byOp=false){
 async function qq199HandleGroupSong(env,event,input){
  if(!event.group)return '「群单曲」仅适用于 QQ 群聊。';
  const opts=qq132Options(input);
- const region=opts.region||'cn',version=opts.version||(region==='jp'?25000:24527);
+ const region=opts.region||'cn',version=opts.version||defaultConstantVersion(region);
  const catalog=await queryCatalogFor(region,version,env);
  const index=await songAliases132(env);
  const rawPos=(opts.positional||[]).join(' ').trim();
@@ -3217,7 +3188,7 @@ async function qq199HandleGroupH2H(env,event,input){
  const filterLevel=lvMatch?lvMatch[1]:'';
  const targetQuery=rawClean.replace(/(?:^|\s)(?:1[0-5]|[1-9])(?:\+)?(?:\s|$)/g,' ').replace(/\b(?:cn|jp|国服|日服)\b/gi,'').trim();
  const region=/日服|\bjp\b/i.test(rawClean)?'jp':'cn';
- const version=region==='jp'?25000:24527;
+ const version=defaultConstantVersion(region);
 
  let rivalUserId=null,rivalName='';
  // 1. Resolve from @mention metadata
@@ -3361,7 +3332,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    if(parsed.region==='cn')return `国服版本称号进度目前仅开放至 VERSE；查询 ${parsed.ver.label} 称号进度请改为日服（例如「版本称号 ${parsed.ver.label.toLowerCase()} 日服」）。`;
    targetRegion='jp';
   }
-  const constVer=targetRegion==='cn'?24527:25000;
+  const constVer=defaultConstantVersion(targetRegion);
   const regDisp=targetRegion==='cn'?'国服':targetRegion==='intl'?'国际服':'日服';
   const diffTxt=parsed.viewDiff==='all'?'全难度':QQ132_DIFFS[Number(parsed.viewDiff)||3];
   return qq149ImageResult({
@@ -3493,7 +3464,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const explicitMate189=isFittedCmd&&!options.region&&options.version===25000;
  const region=options.region||(explicitCnVer209?'cn':explicitMate189?'jp':['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)?sourceRegion:detectedJp189?'jp':'cn');
  const regParsed=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:region==='cn'?'cn':'jp',includeDeleted:region==='jp_all',label:region==='cn'?'国服':'日服'};
- const version=options.version||(regParsed.base==='cn'?24527:regParsed.base==='intl'?24500:25000);
+ const version=options.version||defaultConstantVersion(regParsed.base);
  const regDisplay=regParsed.label;
  const scope=regDisplay+' · '+(options.versionName||QQ132_VERSION_DISPLAY151[version]||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'X-VERSE-X':'MATE'))+(player?.sourceNote?' · '+player.sourceNote:'');
  const arg=positional.join(' '),level=positional[0]||'';

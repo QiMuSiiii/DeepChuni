@@ -138,7 +138,7 @@ function externalCatalogIndex108(){
    for(const d of song.difficulties||[]){
     const di=Number(d.difficulty);if(!Number.isInteger(di)||di<0||di>5)continue;
     const constant=Number.isFinite(d.level_value)?d.level_value:null;
-    addEntry({id:sid,title:song.title||'',level_index:di,level:d.level||'',constant,artist:song.artist||'',note_designer:d.note_designer||'',genre:song.genre,version:d.version||song.version,notes:d.notes,jacket:d.origin_id||sid,maxOp:constant===null?null:(constant+3)*5,deleted:Boolean(song.deleted||d.deleted)},false);
+    addEntry({id:sid,title:song.title||'',level_index:di,level:d.level||'',constant,artist:song.artist||'',note_designer:d.note_designer||'',genre:song.genre,version:d.version||song.version,notes:d.notes,jacket:d.origin_id||sid,maxOp:chartMaxOp(constant),deleted:Boolean(song.deleted||d.deleted)},false);
    }
   }
  }
@@ -416,7 +416,7 @@ function renderExternalTable108(){
     const d=song?.difficulties?.find(x=>Number(x.difficulty)===di);
     if(song&&d){
      const constant=Number.isFinite(d.level_value)?d.level_value:null;
-     const jpChart={id:sid,title:song.title||'',level_index:di,level:d.level||'',constant,artist:song.artist||'',note_designer:d.note_designer||'',genre:song.genre,version:d.version||song.version,notes:d.notes,jacket:d.origin_id||sid,maxOp:constant===null?null:(constant+3)*5,deleted:Boolean(song.deleted||d.deleted)};
+     const jpChart={id:sid,title:song.title||'',level_index:di,level:d.level||'',constant,artist:song.artist||'',note_designer:d.note_designer||'',genre:song.genre,version:d.version||song.version,notes:d.notes,jacket:d.origin_id||sid,maxOp:chartMaxOp(constant),deleted:Boolean(song.deleted||d.deleted)};
      detail(rowsForCharts([jpChart],effectiveScores(),preferences(),25000)[0]);
     }
    }catch{}
