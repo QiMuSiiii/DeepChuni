@@ -1,16 +1,43 @@
 {
-  "version": "v265",
+  "version": "v267",
   "status": "succeeded",
   "provider": "Cloudflare",
   "url": "https://deepchuni.xyz",
   "workers_dev_url": "https://deepchuni.qimusi.workers.dev",
   "admin_url": "https://deepchuni.xyz/admin",
   "worker": "deepchuni",
-  "provider_version_id": "a91bedab-7edd-46fd-a14f-1f2ec0e2ad5b",
-  "previous_provider_version_id": "8dc31b78-e186-4214-866d-36461b7d4246",
-  "deployedAt": "2026-12-10T08:02:29Z",
-  "commit": "9c6781a",
-  "deployedBy": "GitHub Actions Auto Deploy Production (run 48500898940)",
+  "provider_version_id": "87869bb4-df39-4e6b-8240-bc63b2631ad9",
+  "previous_provider_version_id": "b8e709c5-1d00-46d1-8f63-fb510222412f",
+  "deployedAt": "2026-12-10T10:02:58Z",
+  "commit": "2e6dad9",
+  "deployedBy": "GitHub Actions Auto Deploy Production (run 48520892007)",
+  "featureUpdate267": {
+    "syncedBoardAndOp": "summary_meta.synced (LXNS + direct NET)",
+    "leaderboard": "ranked by computed OP, shows synced board/OP/OP%",
+    "lxnsOverPowerProgressUnit": "percentage (verified)",
+    "runtimeSha256": "75660ba6e57e8ad91f9853e3b1358a16a4be9abf804e39451a60e048f8f614dc",
+    "databaseMigration": "none",
+    "productionRecompute": {
+      "sources": 931,
+      "errors": 0,
+      "restorePoint": "2026-12-10T10:06:34Z",
+      "syncedBoards": {
+        "gold": 34,
+        "platina": 13,
+        "rainbow": 12,
+        "silver": 36,
+        "none": 801,
+        "noSyncedState": 35
+      },
+      "leaderboardRebuiltAt": "2026-12-10T10:08:56Z"
+    }
+  },
+  "featureUpdate266": {
+    "provider_version_id": "b8e709c5-1d00-46d1-8f63-fb510222412f",
+    "commit": "1f4dab9",
+    "conditionalUnlockEnabled": false,
+    "note": "every live CN chart counts toward OP and boards"
+  },
   "featureUpdate265": {
     "statsSingleSourceOfTruth": true,
     "fullChainTiers": "gold<platinum<rainbow",
