@@ -1,3 +1,11 @@
+# v287 · 门禁与版本脚本的 git 读取错误处理
+
+2026-12-12。
+
+- 结构债务门禁 `scripts/debt-check.mjs`：只有基准提交中确实没有该文件时才跳过对比，其他 git 读取错误按配置错误报出（退出码 3），不再静默跳过“新增测试排除项”和“基线上调”检查；基准没有 `tests/suite.json` 时，当前所有排除项都按新增处理（#36）。
+- 版本脚本 `scripts/bump-version.mjs` 改用 `git cat-file blob` 读取 `origin/main:VERSION.json`；`origin/main` 存在但读不到时报错退出、不改任何文件，避免退回本地版本号而撞号（#39）。
+- 新增 `tests/bump-version.mjs`，`tests/debt-check.mjs` 增加 2 个场景。站点功能不变（构建只有版本号变化），无 D1 迁移。详见 [v287 更新日志](docs/archive/update-logs/UPDATE_LOG_v287.md)。
+
 # v286 · 构建产物指纹判定器
 
 2026-12-12。
