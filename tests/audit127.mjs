@@ -293,7 +293,7 @@ try {
  assert.equal(songLb.status, 200);
  assert.deepEqual(songLb.data.rows.map(row => row.name), ['CSV_PLAYER', 'AUDIT_LXNS']);
  assert.equal(songLb.data.rows[0].sourceLabel, undefined, 'Leaderboard rows must not expose source badges');
- assert.equal(songLb.data.rows[1].board, 'gold', 'resolveLeaderboardBoard108 must respect intentional lower prefBoard');
+ assert.equal(songLb.data.rows[1].board, 'rainbow', 'song leaderboard uses the upstream board despite a lower display preference');
  assert.equal(songLb.data.rows[1].sourceLabel, undefined, 'Verified source badges are hidden on all leaderboards (v164)');
  assert.ok(songLb.data.rows.every(row => !('provider' in row)), 'Raw provider key must never leak on leaderboard row');
  assert.equal(songLb.data.myStatus.status, 'ranked');

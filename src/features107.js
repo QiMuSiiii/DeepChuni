@@ -1747,7 +1747,7 @@ function leaderboardMetric(row,type,mine){
  const pctSynced=row.rankOpPct!=null&&row.rankOpPctSource==='synced';
  const opTitle=row.rankOpPct!=null
   ?(pctSynced?' title="NET / 落雪同步的「显示超越之力」OP%；排名按该百分比"':' title="无同步 OP% 时按本站计算的 OP% 排名"')
-  :row.opSource==='synced'?' title="NET / 落雪同步值；排名按本站计算的总 OP"':'';
+  :row.opSource==='synced'?' title="按 NET / 落雪同步总 OP 排名"':' title="按本站计算的总 OP 排名"';
  const secondary=row.rankOpPct!=null?(pctSynced?'同步 OP%':'计算 OP%'):`${opText}<span class="lb-unit-op108"> OP</span>`;
  return `<div class="${box}"${opTitle}><strong class="${valueClass}">${percent}</strong><small class="${metaCls}">${secondary}</small></div>`;
 }
@@ -1863,6 +1863,14 @@ function paintLeaderboardDOM107(){
   </div>
  </div>`:'';
 
+ const snapshotTime=d?.refreshedAt?new Date(Number(d.refreshedAt)+8*3600000).toISOString().slice(0,16).replace('T',' ').replaceAll('-','/'):'';
+ const refreshLabel=d?.refreshCadence==='hourly'?'每小时整点刷新':`每日 ${d?.refreshTime||'00:00'} 刷新`;
+ const snapshotLabel=snapshotTime?` · 快照 ${snapshotTime} UTC+8`:d?.dayKey?` · ${d.dayKey}`:'';
+ const opToolbar=t==='op'?`<div class="lb-op-toolbar281">
+  <span class="lb-refresh-tag108" title="${esc('每小时整点刷新'+snapshotLabel)}">整点刷新${snapshotTime?` · ${esc(snapshotTime.slice(5))}`:''}</span>
+  <select id="lbOpSort276" class="lb-op-sort276" aria-label="OP 榜排序"><option value="op"${lbState107.sort==='op'?' selected':''}>总 OP</option><option value="pct"${lbState107.sort==='pct'?' selected':''}>OP%</option></select>
+ </div>`:'';
+
  const bodyHTML=lbState107.loading
   ?`<div class="lb-loading107">正在读取排行榜数据…</div>`
   :lbState107.error
@@ -1870,7 +1878,7 @@ function paintLeaderboardDOM107(){
   :d?`${renderLbMyBanner107(d)}
    <div class="lb-list-head107">
     <span>公示前 100 名（当前共 <b>${Number(d.totalEligible||0).toLocaleString()}</b> 名符合条件玩家）</span>
-    <span class="lb-refresh-tag108">${d.refreshCadence==='hourly'?'每小时整点刷新':`每日 ${esc(d.refreshTime||'00:00')} 刷新`}${d.refreshedAt?` · 快照 ${new Date(Number(d.refreshedAt)+8*3600000).toISOString().slice(0,16).replace('T',' ').replaceAll('-','/')} UTC+8`:d.dayKey?` · ${esc(d.dayKey)}`:''}</span>
+    ${opToolbar||`<span class="lb-refresh-tag108">${esc(refreshLabel+snapshotLabel)}</span>`}
    </div>
    <div class="lb-list107">
     ${(d.rows&&d.rows.length)?d.rows.map(r=>renderLbRow107(r,d.type)).join(''):'<div class="lb-empty107">当前榜单暂无符合条件的玩家记录</div>'}
@@ -1891,8 +1899,8 @@ function paintLeaderboardDOM107(){
      <button type="button" class="btn ${t==='character'?'gold':''}" data-lb-type="character" role="tab" aria-label="角色等级排行榜" aria-selected="${t==='character'}">角色等级</button>
     </div>
    </div>
-  ${t==='op'?`<label class="lb-op-sort276">排序<select id="lbOpSort276"><option value="op"${lbState107.sort==='op'?' selected':''}>总 OP</option><option value="pct"${lbState107.sort==='pct'?' selected':''}>OP%</option></select></label>`:''}
    ${songPickerHTML}
+   ${!d?opToolbar:''}
    ${bodyHTML}
   </div>
  `;

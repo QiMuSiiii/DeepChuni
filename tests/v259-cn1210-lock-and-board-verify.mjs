@@ -44,13 +44,12 @@ const t = sb.__b259;
   assert.equal(t.computeEarnedPossessionBoard108(lockedExtra, 100, 17.5, 24527), 'rainbow', 'locked chart is ignored');
 }
 
-// 2. Leaderboard board cap uses the verified earned board
+// 2. The computed fallback uses the verified earned board when there is no synced board.
 {
-  assert.equal(t.fn('rainbow', 'rainbow', 100, 17.5, 'none'), 'none', 'stale rainbow capped to verified none');
-  assert.equal(t.fn('gold', 'gold', 100, 17.5, 'silver'), 'silver', 'gold capped to verified silver');
-  assert.equal(t.fn('rainbow', 'rainbow', 100, 17.5, 'rainbow'), 'rainbow', 'verified rainbow kept');
-  assert.equal(t.fn('gold', 'gold', 97.4, 17.5, 'rainbow'), 'silver', 'OP% cap still applies without earned data');
-  assert.equal(t.fn('none', 'rainbow', 100, 17.5, 'rainbow'), 'none', 'manual lower preference respected');
+  assert.equal(t.fn('rainbow', 100, 17.5, 'none'), 'none', 'stale rainbow capped to verified none');
+  assert.equal(t.fn('gold', 100, 17.5, 'silver'), 'silver', 'gold capped to verified silver');
+  assert.equal(t.fn('rainbow', 100, 17.5, 'rainbow'), 'rainbow', 'verified rainbow kept');
+  assert.equal(t.fn('gold', 97.4, 17.5, null), 'silver', 'OP% cap still applies without earned data');
 }
 
 // 2b. Regression: the CN chart map must carry maxOp, otherwise cnOpPct is null and every

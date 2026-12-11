@@ -524,6 +524,7 @@ function computeEarnedPossessionBoard108(rows,opPct,ratingValue,rulesFor='cn'){
 // Direct: player.net {board, op, opPct, lastPlay} parsed from the NET home page.
 // Other providers (diving-fish, file import) have no synced state and return null.
 function normalizeSyncedOpPct(value){
+ if(value==null||value==='')return null;
  const n=Number(value);
  if(!Number.isFinite(n)||n<0)return null;
  // Both are percentages (0-100). LXNS over_power_progress was checked on a real account

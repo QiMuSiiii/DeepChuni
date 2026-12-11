@@ -16,8 +16,9 @@ try{
  const sourceId='profile-v130-source';
  const player={name:'PLAYER DISPLAY NICKNAME',rating:17.51,rating_possession:'gold',class_emblem:{base:2,medal:4},character:{id:480,name:'EQUIPPED CHARACTER',level:107}};
  const scores=[{id:2652,level_index:3,score:1009900,full_combo:'alljustice'}];
- const payload={player,scores,meta:{version:24500}};
- const summary={player:{...player,characterId:480},cnOp:115000,cnOpMax:117483,cnRating:17.51,partial:false};
+ // A one-score fixture cannot prove the full-catalog board requirements.
+ const payload={player,scores,partial:true,meta:{version:24500}};
+ const summary={player:{...player,characterId:480},cnOp:115000,cnOpMax:117483,cnRating:17.51,partial:true};
  await server.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at) VALUES(?,?,'lxns','oauth',?,'',?,?,?,?)")
   .bind(sourceId,user.id,'13001',JSON.stringify(payload),JSON.stringify({board:'gold',avatar:'avatar-blue-whale-reference',classEmblem:{base:6,medal:6}}),JSON.stringify(summary),Date.now()).run();
  await server.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(sourceId,user.id).run();
@@ -43,7 +44,7 @@ try{
  assert.deepEqual(await page.evaluate(()=>playerClassEmblem120(current.player,preferences())),{base:2,medal:4});
 
  const characterBoard=await (await owner.request.get(server.url+'/api/leaderboard?type=character')).json();
- assert.deepEqual(characterBoard.rows,[{rank:1,tied:false,isMe:true,board:'silver',name:'PLAYER DISPLAY NICKNAME',characterName:'EQUIPPED CHARACTER',characterLevel:107,characterAvatar:'/theme/character-480'}]);
+ assert.deepEqual(characterBoard.rows,[{rank:1,tied:false,isMe:true,board:'gold',name:'PLAYER DISPLAY NICKNAME',characterName:'EQUIPPED CHARACTER',characterLevel:107,characterAvatar:'/theme/character-480?head=1'}]);
  await page.locator('[data-tab=leaderboard]').click();
  await page.locator('[data-lb-type=character]').click();
  const card=page.locator('.lb-character-row130').first();
@@ -54,8 +55,8 @@ try{
  assert.match(cardText,/EQUIPPED CHARACTER/);
  assert.match(cardText,/107/);
  assert.doesNotMatch(cardText,/profile_v130|OVER POWER|Rating/);
- assert.equal(await card.locator('img').getAttribute('src'),'/theme/character-480');
- assert.equal((await owner.request.get(server.url+'/theme/character-480')).status(),200);
+ assert.equal(await card.locator('img').getAttribute('src'),'/theme/character-480?head=1');
+ assert.equal((await owner.request.get(server.url+'/theme/character-480?head=1')).status(),200);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
 
  await page.locator('[data-tab=community]').click();
@@ -77,7 +78,8 @@ try{
  await setPrivacy('anonymous');
  const masked=(await readCharacterBoard()).rows[0];
  assert.equal(masked.name,'大肥鹅【匿名】');
- assert.equal(masked.characterAvatar,'/theme/character-480');
+ assert.equal(masked.board,'gold');
+ assert.equal(masked.characterAvatar,'/theme/character-480?head=1');
  assert.equal(masked.characterName,'EQUIPPED CHARACTER');
  await setPrivacy('off');
  assert.deepEqual((await readCharacterBoard()).rows,[]);

@@ -41,11 +41,11 @@ try{
   assert.equal(row.nextRefreshAt,cutoff+(row.type==='song'?24:1)*hour);
   assert.equal(row.refreshedAt,cutoff);
  }
- assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM leaderboard_snapshots108 WHERE cache_key LIKE 'lb:v12:hour:2026-11-23%'").first()).n,0);
- const cached=await db.prepare("SELECT cache_key,day_key FROM leaderboard_snapshots108 WHERE cache_key LIKE 'lb:v12:%'").all();
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM leaderboard_snapshots108 WHERE cache_key LIKE 'lb:v13:hour:2026-11-23%'").first()).n,0);
+ const cached=await db.prepare("SELECT cache_key,day_key FROM leaderboard_snapshots108 WHERE cache_key LIKE 'lb:v13:%'").all();
  assert.equal(cached.results.length,7); // +1 for the v276 OP% board
  assert.ok(cached.results.every(row=>row.day_key==='2026-11-24'));
- assert.ok(cached.results.some(row=>row.cache_key.startsWith('lb:v12:song:2652:3:')));
+ assert.ok(cached.results.some(row=>row.cache_key.startsWith('lb:v13:song:2652:3:')));
 
  Date.now=()=>cutoff+hour;
  assert.deepEqual((await refreshScheduledLeaderboards136(env)).map(row=>row.type),['op','op-pct','rating','character']);

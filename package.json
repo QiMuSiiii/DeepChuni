@@ -21,7 +21,7 @@
     "dx:cli": "node scripts/dx-cli.mjs",
     "dx:ui": "node scripts/dx-ui-audit.mjs"
   },
-  "version": "280.0.0",
+  "version": "281.0.0",
   "devDependencies": {
     "@cloudflare/puppeteer": "^2.0.1",
     "playwright": "1.62.1"
