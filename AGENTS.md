@@ -24,6 +24,7 @@
 
 ## 工程协作与高效率规则
 
+- 写代码前读 `docs/ENGINEERING.md`（代码结构、对外契约、验证与审查规则）；提交前运行 `node scripts/debt-check.mjs`。
 - 优先串行推进核心改动，减少无效全盘扫描；读大文件先用搜索定位再按行精读，任务失败先缩小范围或换方案，不整段原样重试。
 - 严格遵循安全边界：禁止将任何 `.env`、生产 `deploy/cloudflare/wrangler.prod.jsonc`、API Token、R2/OAuth/Bot 密钥、数据库文件或构建产物（`npm run build` / `build:cloudflare` / `package:selfhost` 生成的文件，清单以 `.gitignore`「Generated build artifacts」一节为准，CI 拒绝跟踪任何被忽略的文件）提交进 Git。
 - 公开仓库中的 `deploy/cloudflare/wrangler.jsonc` 为脱敏模板（保留全部绑定结构与 Strict JSON 以便测试与 CI 直接解析）；本地生产部署请复制为 gitignored `deploy/cloudflare/wrangler.prod.jsonc` 并使用 `npx wrangler deploy --config deploy/cloudflare/wrangler.prod.jsonc --keep-vars`。
