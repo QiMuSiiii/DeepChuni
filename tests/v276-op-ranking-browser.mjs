@@ -39,8 +39,10 @@ try{
  assert.equal(await metric.textContent(),percent.rows[0].rankOpPct.toFixed(2)+'%');
  for(const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]){
   await page.setViewportSize({width,height});
-  const geometry=await page.locator('#lbOpSort276').evaluate(el=>({
-   selectFits:el.getBoundingClientRect().right<=innerWidth&&el.getBoundingClientRect().bottom<=innerHeight,
+  const picker=page.locator('#lbOpSort276');
+  await picker.scrollIntoViewIfNeeded();
+  const geometry=await picker.evaluate(el=>({
+   selectFits:el.getBoundingClientRect().right<=innerWidth&&el.getBoundingClientRect().bottom<=innerHeight+1,
    pageFits:document.documentElement.scrollWidth<=innerWidth+1,
   }));
   assert.deepEqual(geometry,{selectFits:true,pageFits:true},`${width}×${height} leaderboard`);

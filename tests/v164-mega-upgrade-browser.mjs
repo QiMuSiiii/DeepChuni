@@ -160,8 +160,8 @@ try {
       cnAllHasId0: cnAll.songs.some(s => Number(s.id) === 0)
     };
   });
-  assert.equal(qqParseRes.intlCount, 1616);
-  assert.equal(qqParseRes.intlDel, 57);
+  assert.equal(qqParseRes.intlCount, 1591);
+  assert.equal(qqParseRes.intlDel, 111);
   // 65 genuine CN deletions + songs removed by live releases (src/releases.json, e.g. 2823 in CN1.40).
   assert.ok(qqParseRes.cnAllDelInSongs >= 65 && qqParseRes.cnAllDelInSongs <= 70, `cn_all must include only genuine CN deleted songs (got ${qqParseRes.cnAllDelInSongs})`);
   assert.equal(qqParseRes.cnAllHasId0, false, 'cn_all must NEVER include JP-only id:0');

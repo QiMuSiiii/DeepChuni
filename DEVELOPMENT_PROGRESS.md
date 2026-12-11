@@ -1,3 +1,15 @@
+# 开发进度 v281
+
+2026-12-11。基于 v280。
+
+完成 OP 同步排序、各榜单同步底板、后台与线上统一快照及 OP 榜排序栏对齐。详见 [v281 更新日志](docs/archive/update-logs/UPDATE_LOG_v281.md)。
+
+# 开发进度 v280
+
+2026-12-11。基于 v279。
+
+已核对 GitHub、Cloudflare 和本地 v279 基线。国际服切换至 SEGA 官方 MATE 在库快照，完成普通曲、ULTIMA、WORLD'S END 逐项比对。日服新增 MATE PLUS 空分类。无 D1 迁移。详见 [v280 更新日志](docs/archive/update-logs/UPDATE_LOG_v280.md)。
+
 # 开发进度 v279
 
 2026-12-11。基于合作方 v278（`09c5325`）。OP% 榜改为优先按落雪 / 直连同步的「显示超越之力」OP% 排名并显示，无同步值时回退站内计算 OP%；总 OP 榜、Rating 榜与底板规则不变。榜单缓存前缀升至 `lb:v12`。
