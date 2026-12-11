@@ -31,6 +31,12 @@ try {
   const build = await mpage.evaluate(() => fetch('/api/build').then(r => r.json()));
   assert.match(build.version, /^v\d+$/);assert.ok(Number(build.version.slice(1))>=83);
 
+  // v197 added a guest-only onboarding card above the quick bar; dismiss it the way a user would
+  // (logged-in players never see it) before checking the fold.
+  if (await mpage.locator('#onboardDismiss197').isVisible()) {
+    await mpage.click('#onboardDismiss197');
+    await mpage.waitForSelector('#homeNextGoals h3');
+  }
   const mobileProfile = await mpage.evaluate(() => {
     const bar = document.querySelector('#homeQuickBar');
     const btns = [...bar.querySelectorAll('button')];
@@ -72,18 +78,18 @@ try {
   await mpage.selectOption('#toolboxDialog [data-slot-index="1"]', 'growth');
   await mpage.selectOption('#toolboxDialog [data-slot-index="2"]', 'versions');
   const updatedLabels = await mpage.evaluate(() => [...document.querySelectorAll('#homeQuickBar [data-home-tool]')].map(b => b.textContent.trim()));
-  assert.deepEqual(updatedLabels, ['好友查分', '成长记录', '定数变化']);
+  assert.deepEqual(updatedLabels, ['好友查分', '成长战报', '定数变化']);
 
   // Check de-duplication swap when choosing already pinned option in another slot
   await mpage.selectOption('#toolboxDialog [data-slot-index="0"]', 'growth');
   const swappedLabels = await mpage.evaluate(() => [...document.querySelectorAll('#homeQuickBar [data-home-tool]')].map(b => b.textContent.trim()));
-  assert.deepEqual(swappedLabels, ['成长记录', '好友查分', '定数变化']);
+  assert.deepEqual(swappedLabels, ['成长战报', '好友查分', '定数变化']);
 
   // Reload to verify persistence in localStorage
   await mpage.reload({ waitUntil: 'domcontentloaded' });
   await mpage.waitForSelector('#homeQuickBar');
   const persistedLabels = await mpage.evaluate(() => [...document.querySelectorAll('#homeQuickBar [data-home-tool]')].map(b => b.textContent.trim()));
-  assert.deepEqual(persistedLabels, ['成长记录', '好友查分', '定数变化']);
+  assert.deepEqual(persistedLabels, ['成长战报', '好友查分', '定数变化']);
 
   // Restore default 3 slots
   await mpage.locator('#openToolboxBtn').click();
@@ -119,7 +125,7 @@ try {
   assert.notEqual(calcStats.pageBg, 'rgb(255, 255, 255)');
   assert.notEqual(calcStats.panelBg, 'rgb(255, 255, 255)');
   assert.notEqual(calcStats.footerBg, 'rgb(255, 255, 255)');
-  assert.ok(calcStats.footerText.includes('DeepChuni')&&!/非官方玩家工具|游戏素材 © SEGA|支持落雪与水鱼同步|不隶属于/.test(calcStats.footerText), 'footer keeps the site name and actions without the removed copy');
+  assert.ok(calcStats.footerText.includes('DeepChuni')&&calcStats.footerText.includes('© SEGA')&&!/游戏素材 © SEGA|支持落雪与水鱼同步|不隶属于/.test(calcStats.footerText), 'footer keeps the site name, the v197 legal line (footer-legal197) and actions without the removed copy');
   assert.deepEqual(calcStats.clippedButtons, [], `footer buttons clipped: ${calcStats.clippedButtons.join(', ')}`);
 
   await mpage.evaluate(() => document.querySelector('.footer')?.scrollIntoView({ block: 'end' }));

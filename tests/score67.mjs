@@ -36,8 +36,8 @@ try{
  const profile={board:'silver',avatar:'mascot-0',trophyId:null,displayName:'修正后的档案',_scoreOverrides:{'3:3':{score:1010000}},_scoreRevision:99};
  assert.equal((await call(root+'/preferences','PATCH',profile,owner)).status,200);
  read=await call(root,'GET',null,owner);assert.equal(read.data.scoreRevision,1);assert.equal(read.data.scoreOverrides['3:3'].score,970000);assert.equal(read.data.preferences._scoreOverrides,undefined,'server fields are never accepted as profile edits or exposed as visible preferences');
- upstreamScore=1009500;
- const synced=await call(root+'/sync','POST',{},owner);assert.equal(synced.status,200);assert.equal(synced.data.scores[0].score,1009500);assert.equal(synced.data.scoreOverrides['3:3'].score,970000);
+ // Re-sync with unchanged upstream: a deliberate downward correction survives (the correction records `base`).
+ const synced=await call(root+'/sync','POST',{},owner);assert.equal(synced.status,200);assert.equal(synced.data.scores[0].score,1009000);assert.equal(synced.data.scoreOverrides['3:3'].score,970000,'unchanged re-sync keeps the correction');
  const rebinding=await call('/api/sources','POST',{mode:'personal',token:'fixture-only-not-a-real-token'},owner);assert.equal(rebinding.data.sourceId,id);assert.equal(rebinding.data.scoreOverrides['3:3'].score,970000,'rebind retains source correction');
  const races=await Promise.all([call(route,'PATCH',{expectedRevision:1,score:1000000,full_combo:null},owner),call(route,'PATCH',{expectedRevision:1,score:1007500,full_combo:'alljustice'},owner)]);assert.deepEqual(races.map(r=>r.status).sort(),[200,409],'compare-and-swap prevents lost edits');
  read=await call(root,'GET',null,owner);const revision=read.data.scoreRevision;
@@ -51,11 +51,18 @@ try{
  read=await call(root,'GET',null,owner);
  const deleted=await call(route,'DELETE',{expectedRevision:read.data.scoreRevision},owner);assert.equal(deleted.status,200);assert.equal(deleted.data.scoreOverrides['3:3'].deleted,true);
  read=await call(root,'GET',null,owner);assert.ok(!apply([...read.data.scores,{id:3,level_index:3,score:1010000}],read.data.scoreOverrides).some(r=>r.id===3&&r.level_index===3),'tombstone follows every best merge');
- assert.equal((await call(root+'/sample','POST',{},owner)).status,200);const rawSample=await DB.prepare('SELECT c.score FROM sample_charts c JOIN samples s ON s.sample_key=c.sample_key WHERE s.source_id=? AND c.song_id=3 AND c.difficulty=3').bind(id).first();assert.equal(rawSample.score,1009500,'site-only corrections never enter real public samples');
+ assert.equal((await call(root+'/sample','POST',{},owner)).status,200);const rawSample=await DB.prepare('SELECT c.score FROM sample_charts c JOIN samples s ON s.sample_key=c.sample_key WHERE s.source_id=? AND c.song_id=3 AND c.difficulty=3').bind(id).first();assert.equal(rawSample.score,1009000,'site-only corrections never enter real public samples');
  DB.close();DB=localDB(file);env.DB=DB;
  read=await call(root,'GET',null,owner);assert.equal(read.data.scoreOverrides['3:3'].deleted,true,'restart persists deletion');
- const restore=await call(route+'/restore','POST',{expectedRevision:read.data.scoreRevision},owner);assert.equal(restore.status,200);read=await call(root,'GET',null,owner);assert.equal(read.data.scoreOverrides['3:3'],undefined);assert.equal(apply(read.data.scores,read.data.scoreOverrides).find(r=>r.id===3).score,1009500,'restore uses latest upstream score');
+ const restore=await call(route+'/restore','POST',{expectedRevision:read.data.scoreRevision},owner);assert.equal(restore.status,200);read=await call(root,'GET',null,owner);assert.equal(read.data.scoreOverrides['3:3'],undefined);assert.equal(apply(read.data.scores,read.data.scoreOverrides).find(r=>r.id===3).score,1009000,'restore uses latest upstream score');
  const ajc=await call(route,'PATCH',{expectedRevision:read.data.scoreRevision,score:1010000,full_combo:null},owner);assert.equal(ajc.status,200);assert.equal(ajc.data.scoreOverrides['3:3'].full_combo,'alljusticecritical');
+ // A new real play moves upstream past `base`: the outdated lower correction is cleared; an upward one stays until reached.
+ const lower=await call(route,'PATCH',{expectedRevision:ajc.data.scoreRevision,score:980000,full_combo:null},owner);assert.equal(lower.status,200);assert.equal(lower.data.scoreOverrides['3:3'].base,1009000);
+ upstreamScore=1009500;
+ const resynced=await call(root+'/sync','POST',{},owner);assert.equal(resynced.status,200);assert.equal(resynced.data.scoreOverrides['3:3'],undefined,'new play clears the outdated correction');
+ const upward=await call(route,'PATCH',{expectedRevision:resynced.data.scoreRevision,score:1009800,full_combo:null},owner);assert.equal(upward.status,200);
+ upstreamScore=1009600;
+ assert.equal((await call(root+'/sync','POST',{},owner)).data.scoreOverrides['3:3'].score,1009800,'upward correction stays until upstream reaches it');
  // Existing import/undo snapshots remain compatible; local corrections live in preferences.
  const imported=await call('/api/import/file','POST',{format:'json',region:'cn',scores:[{id:3,level_index:3,score:1009000}]},owner);assert.equal(imported.status,200);const fid=imported.data.sourceId,froot='/api/sources/'+fid;
  assert.equal((await call(froot+'/scores/3/3','PATCH',{expectedRevision:0,score:900000,full_combo:null},owner)).status,200);

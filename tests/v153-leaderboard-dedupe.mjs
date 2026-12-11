@@ -86,6 +86,11 @@ try{
 
  // Community sample: one per player, owned by the most recently synced source
  const src=async id=>db.prepare('SELECT * FROM sources WHERE id=?').bind(id).first();
+ // v258: partial / developer sources are sample-eligible, so the leaderboard backfill above already gave
+ // this player's single sample to the newest source (DupDevPartial). Opt it out to exercise the LXNS pair.
+ assert.equal((await db.prepare("SELECT source_id FROM samples WHERE user_id='u-dev'").first())?.source_id,'src-u-dev','v258: newest partial developer source owns the sample');
+ await db.prepare("UPDATE sources SET sample_opted_out=1 WHERE id='src-u-dev'").run();
+ await db.prepare("DELETE FROM samples WHERE source_id='src-u-dev'").run();
  const r1=await updateSample(await src('src-u-new'),{id:'u-new'},env,{explicit:false});
  assert.equal(r1.ok,true,'newest source creates the sample: '+JSON.stringify(r1));
  const r2=await updateSample(await src('src-u-old'),{id:'u-old'},env,{explicit:false});
@@ -95,6 +100,8 @@ try{
  assert.equal(samples.find(s=>s.source_id==='src-u-new')?.user_id,'u-new');
 
  // Fish case-variant sample dedupe: Takagi (older) created first, then takagi (newer) syncs -> collapses to 1 row owned by FishNew!
+ // The v258 leaderboard backfill already sampled the newest Fish source; start this scenario from an empty slot.
+ await db.prepare("DELETE FROM samples WHERE source_id LIKE 'src-u-fish-%'").run();
  const rfOld=await updateSample(await src('src-u-fish-old'),{id:'u-fish-old'},env,{explicit:false});
  assert.equal(rfOld.ok,true,'older fish sample inserted first');
  const rfNew=await updateSample(await src('src-u-fish-new'),{id:'u-fish-new'},env,{explicit:false});

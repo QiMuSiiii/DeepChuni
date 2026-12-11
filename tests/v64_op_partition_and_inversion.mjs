@@ -5,8 +5,9 @@ console.log('Testing v64 OP partition, inversion red highlight and excluded gray
 
 // 1. 验证 HTML 中新的单选按钮名称与默认文案
 const html = readFileSync('src/page.html', 'utf8');
-assert.ok(html.includes('【OP构成】'), 'page.html must include 【OP构成】');
-assert.ok(html.includes('【全谱面分数OP】'), 'page.html must include 【全谱面分数OP】');
+// Labels were later shortened to 「OP 构成」/「全谱面 OP」.
+assert.ok(html.includes('<span>OP 构成</span>'), 'page.html must include the OP 构成 mode');
+assert.ok(html.includes('<span>全谱面 OP</span>'), 'page.html must include the 全谱面 OP mode');
 assert.ok(html.includes('opModeAnnotation'), 'page.html must have opModeAnnotation');
 
 // 2. 验证 refactor.js 中的倒挂检测与标灰逻辑

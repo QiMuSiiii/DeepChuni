@@ -72,12 +72,12 @@ try {
     });
     assert.ok(m.overflow <= 1, `${label}: horizontal overflow ${m.overflow}`);
     assert.equal(m.headBgColor, 'rgba(0, 0, 0, 0)', `${label}: .head transparent`);
-    assert.match(m.headerBackdrop, /blur\(/, `${label}: header blur`);
+    assert.equal(m.headerBackdrop, 'none', `${label}: header blur`); // v101 (src/performance101.css) removed backdrop blur from header / filter strip / dialogs for performance.
     assert.match(m.headerBgImage, /linear-gradient/, `${label}: header gradient`);
     assert.ok(m.btnTopSpread <= 3, `${label}: header buttons wrapped (spread ${m.btnTopSpread}px)`);
     assert.equal(m.queryCount, 3, `${label}: expected 3 primary query controls (曲库/定数版本/美术)`);
     assert.ok(m.queryTopSpread <= 3, `${label}: 曲库/定数版本/美术 wrapped onto multiple rows (spread ${m.queryTopSpread}px)`);
-    assert.match(m.queryBackdrop, /blur\(/, `${label}: query strip frosted blur`);
+    assert.equal(m.queryBackdrop, 'none', `${label}: query strip frosted blur`); // v101 (src/performance101.css) removed backdrop blur from header / filter strip / dialogs for performance.
     assert.notEqual(m.tabsBgColor, 'rgb(255, 255, 255)', `${label}: tabs not flat white slab`);
     assert.notEqual(m.panelBgColor, 'rgb(255, 255, 255)', `${label}: panel not flat white slab`);
     return m;

@@ -152,7 +152,9 @@ const coursesData = JSON.parse(coursesRaw);
 
   // CSV & JSON import tests
   const impCtx = vm.createContext({ console, eligible: () => true });
-  vm.runInContext(scoreDomainJs + '\n' + csvJs + '\n' + jsonJs, impCtx);
+  // v265: imports rank FULL CHAIN tiers with FULL_CHAIN_ORDER from domain.js.
+  const fullChainOrder = (await fs.readFile('src/domain.js', 'utf8')).match(/^const FULL_CHAIN_ORDER=.*$/m)[0];
+  vm.runInContext(fullChainOrder + '\n' + scoreDomainJs + '\n' + csvJs + '\n' + jsonJs, impCtx);
   const csvOut = impCtx.parseScoreCSV('曲目ID,曲名,难度,等级,分数,FC/AJ\n8281,Parad\'ox,WORLD\'S END,狂☆5,1008900,AJ\n8997,Custom CSV WE,WE,招☆2,1002000,FC\n');
   assert.equal(csvOut.scores.length, 2);
   assert.equal(csvOut.scores[0].level_index, 5);
@@ -291,7 +293,8 @@ const coursesData = JSON.parse(coursesRaw);
   runUI('catalog = subsetCatalog; baseCatalog = subsetCatalog; makeCharts();');
 
   assert.equal(runUI('DIFF[5]'), "WORLD'S END");
-  assert.deepEqual(Array.from(runUI('defaultCategory().diff')), ['3', '4'], 'Default difficulty filter must NOT include WE');
+  // v238 made default filters empty; WE only joins a list when the difficulty filter names '5' (structural()).
+  assert.deepEqual(Array.from(runUI('defaultCategory().diff')), [], 'Default difficulty filter is empty and so excludes WE');
 
   const regularScores = regularSongs.slice(0, 40).map((s, i) => ({
     id: s.id,

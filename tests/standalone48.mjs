@@ -13,7 +13,7 @@ let child;
 async function start(){
  child=spawn(process.execPath,[resolve('deploy/standalone/server.mjs')],{cwd:fixture,env:{...process.env,PORT:String(port),PUBLIC_ORIGIN:origin,DATA_KEY:'',TRUST_PROXY:'',ADMIN_TOKEN:'standalone-fixture-token87'},stdio:['ignore','pipe','pipe']});
  await new Promise((accept,reject)=>{
-  const timer=setTimeout(()=>reject(Error('Standalone did not start')),10000);
+  const timer=setTimeout(()=>reject(Error('Standalone did not start')),30000); // 55 MB bundle: allow for parallel-suite load
   child.once('error',e=>{clearTimeout(timer);reject(e)});
   child.once('exit',code=>{clearTimeout(timer);reject(Error('Standalone exited: '+code))});
   child.stdout.on('data',data=>{if(String(data).includes('listening on')){clearTimeout(timer);accept()}});

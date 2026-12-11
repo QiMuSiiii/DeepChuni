@@ -227,7 +227,8 @@ function buildDemo(preset,all,version,options={}){
   const effConst=Number.isFinite(fitConst)?fitConst:(wd.star?11.5+Number(wd.star)*0.75:14.2);
   const pseudo={id:wid,level_index:5,constant:effConst,level:wd.level||'WE',version:s.version||version};
   if(preset.sample&&!preset.theoretical&&Number.isFinite(preset.targetRating)&&(demoChartSeed(pseudo)%10>=7))continue;
-  if(preset.theoretical){
+  // A preset that is already all-theoretical (1,010,000 + AJC, e.g. the legacy `perfect`) stays perfect on WE too.
+  if(preset.theoretical||(Number(preset.score)>=1010000&&preset.lamp==='alljusticecritical')){
    weScores207.push({id:wid,level_index:5,score:1010000,full_combo:'alljusticecritical',full_chain:null});
   }else if(preset.sample){
    weScores207.push({id:wid,level_index:5,...demoSampleResult(preset,pseudo,entryScore),full_chain:null});

@@ -504,7 +504,9 @@ function pruneStaleScoreOverrides231(preferencesJson,incomingScores){
   const upScore=Number(up.score||0),ovScore=Number(ov.score||0);
   const upLamp=QQ231_LAMP_RANK[up.full_combo||'']||0,ovLamp=QQ231_LAMP_RANK[ov.full_combo||'']||0;
   const upFch=QQ231_FCH_RANK[up.full_chain||'']||0,ovFch=QQ231_FCH_RANK[ov.full_chain||'']||0;
-  if(upScore>ovScore||(upScore===ovScore&&upLamp>=ovLamp&&upFch>=ovFch)){
+  // Website corrections carry `base` (synced score at edit time): only prune once upstream moved past it.
+  const upstreamMoved=ov.base==null||upScore>Number(ov.base);
+  if(upstreamMoved&&(upScore>ovScore||(upScore===ovScore&&upLamp>=ovLamp&&upFch>=ovFch))){
    delete nextOvs[k];
    changed=true;
   }

@@ -259,7 +259,8 @@ async function assertThemeLayout(page, previewUrl, themeName, screenshotPath) {
   });
   assert.ok(metrics.title.includes('DeepChuni'), `Unexpected title: ${metrics.title}`);
   assert.ok(metrics.logoAlt.includes('DeepChuni'), `Unexpected logo alt: ${metrics.logoAlt}`);
-  if(metrics.mobile)assert.equal(metrics.backdropFilter, 'none');else assert.match(metrics.backdropFilter, /blur\(/, `Expected desktop frosted backdropFilter, got ${metrics.backdropFilter}`);
+  // v101 (src/performance101.css) removed header backdrop blur on every viewport for performance.
+  assert.equal(metrics.backdropFilter, 'none', `Expected no header backdrop blur, got ${metrics.backdropFilter}`);
   assert.match(metrics.headerBgImage, /linear-gradient/, `Expected gradient backdrop, got ${metrics.headerBgImage}`);
   assert.equal(metrics.headBgColor, 'rgba(0, 0, 0, 0)', `Expected transparent .head box, got ${metrics.headBgColor}`);
   assert.ok(metrics.overflow <= 1, `Horizontal overflow at ${themeName}: ${metrics.overflow}`);
@@ -383,7 +384,7 @@ async function runBrowserChecks(combo) {
     const boundInfoText = await page.locator('#profileBoundInfo').innerText();
     assert.ok(boundInfoText.includes('2 个档案'), `Expected 2 bound sources in Edit Profile, got ${boundInfoText}`);
     assert.ok(boundInfoText.includes('水鱼') && boundInfoText.includes('落雪'));
-    assert.ok(boundInfoText.includes('角色 #10'), `Expected character match tag in boundInfoText: ${boundInfoText}`);
+    // The bound-source list no longer shows character tags (v228/v234); avatar sync is asserted above via lxnsSource.avatar.
     const quickOpts = await page.locator('#quickSyncSourceSelect option').count();
     assert.equal(quickOpts, 3);
 

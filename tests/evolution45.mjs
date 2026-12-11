@@ -13,7 +13,7 @@ vm.runInContext(frontendSupport67+'\n'+texts[0]+'\n'+app.slice(0,app.indexOf("$(
 const run=s=>vm.runInContext(s,context);
 run("siteUser=null;baseCatalog=cn;catalog=cn;makeCharts();preferences=()=>({});setRows=()=>{};current=demoAccount('perfect');queryCatalog=jp;libraryRegion='jp';constantVersion=25000;syncDemoForScope();");
 assert.equal(run('current.demoScope'),'sample-rainbow:jp:25000');
-assert.equal(run(`(()=>{const keys=new Set(chartsForCatalog(jp).map(r=>r.id+':'+r.level_index));const del=new Set((jp.deletedSongs||[]).map(s=>Number(s.id)));const extra=current.scores.filter(r=>!keys.has(r.id+':'+r.level_index));return extra.length>0&&extra.every(r=>del.has(Number(r.id)));})()`),true,'extra demo scores are deleted songs only');
+assert.equal(run(`(()=>{const keys=new Set(chartsForCatalog(jp).map(r=>r.id+':'+r.level_index));const del=new Set((jp.deletedSongs||[]).map(s=>Number(s.id)));const extra=current.scores.filter(r=>!keys.has(r.id+':'+r.level_index));return extra.length>0&&extra.every(r=>del.has(Number(r.id))||Number(r.level_index)===5);})()`),true,'extra demo scores are deleted songs or WORLD\'S END charts (v142)');
 assert.ok(run('current.scores.some(r=>!cn.songs.some(s=>s.id===r.id)&&r.score===1010000)'));
 assert.equal(run("current.preferences.board"),'rainbow');
 assert.equal(run("resolvedArtTheme('auto',constantVersion)"),'mate');

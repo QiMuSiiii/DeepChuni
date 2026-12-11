@@ -4,7 +4,8 @@ import worker,{adminLeaderboardSnapshot115,refreshScheduledLeaderboards136} from
 import {localDB} from '../scripts/local-db.mjs';
 
 const config=JSON.parse(readFileSync(new URL('../deploy/cloudflare/wrangler.jsonc',import.meta.url),'utf8'));
-assert.deepEqual(config.triggers.crons,['0 * * * *']);
+// Hourly leaderboard refresh plus the two daily jobs dispatched in deploy/cloudflare/workflow-entry.mjs.
+assert.deepEqual(config.triggers.crons,['0 * * * *','0 17 * * *','0 20 * * *']);
 assert.deepEqual(config.workflows.find(x=>x.binding==='CHUNISUPPORT_REFRESH').schedules,['0 16 * * *']);
 
 const db=localDB(),env={DB:db},realNow=Date.now;

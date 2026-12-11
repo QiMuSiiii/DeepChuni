@@ -318,6 +318,9 @@ try {
   batch(stmts) { return DB.batch(stmts); }
  };
  const srcRow = await DB.prepare('SELECT * FROM sources WHERE id=?').bind(lxnsId).first();
+ // v258 backfills samples during earlier leaderboard requests; clear this source's sample so s1 is a true first submission.
+ await DB.prepare('DELETE FROM sample_charts WHERE sample_key IN (SELECT sample_key FROM samples WHERE source_id=?)').bind(lxnsId).run();
+ await DB.prepare('DELETE FROM samples WHERE source_id=?').bind(lxnsId).run();
  sampleChartWrites = 0;
  const s1 = await updateSample(srcRow, mainUser, {...env, DB: countingDB}, {explicit: true});
  assert.equal(s1.ok, true);
@@ -363,7 +366,7 @@ try {
  assert.equal(delWrongPwd.status, 403);
  const delWrongUser = await call('/api/account', 'DELETE', {confirmUsername: 'someone_else', password: 'audit127-main-password'}, mainCookie);
  assert.equal(delWrongUser.status, 400);
- const delAdminBlocked = await call('/api/account', 'DELETE', {confirmUsername: 'audit127_main', password: 'audit127-main-password'}, mainCookie, {ADMIN_USER_ID: mainUser.id});
+ const delAdminBlocked = await call('/api/account', 'DELETE', {confirmUsername: 'audit127_main', password: 'audit127-main-password'}, mainCookie, {ADMIN_USER_ID: mainUser.id, ADMIN_USERNAME: 'audit127_main'}); // v222: admin binding needs id + username
  assert.equal(delAdminBlocked.status, 403, 'Bound admin account protected from self-delete');
  const delOk = await call('/api/account', 'DELETE', {confirmUsername: 'audit127_main', password: 'audit127-main-password'}, mainCookie);
  assert.equal(delOk.status, 200);
