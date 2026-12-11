@@ -311,14 +311,21 @@ img.mark-ajc {
 /* ==========================================================================
    移动端顶部导航横条视觉和谐与全屏防溢出优化
    ========================================================================== */
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  html:root {
+    overscroll-behavior-x: none;
+    overflow-x: hidden;
+  }
+  html:root,
+  html:root body {
+    max-inline-size: 100%;
+    overflow-x: clip;
+  }
+}
 @media (max-width: 760px) {
   .top {
     display: none !important;
     height: 0 !important;
-  }
-  html, body {
-    max-width: 100vw !important;
-    overflow-x: clip !important;
   }
   header {
     background: rgba(255, 255, 255, 0.82) !important;
