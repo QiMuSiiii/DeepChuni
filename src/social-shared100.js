@@ -37,7 +37,7 @@ window.DeepSocial100=(()=>{
   });
  }
  const STATUS_BADGE105={pending:'',planned:'<span class="social-status-badge status-planned">已排期</span>',done:'<span class="social-status-badge status-done">已实现</span>',declined:'<span class="social-status-badge status-declined">暂缓</span>'};
- function postMarkup(item,{admin=false,summary=false}={}){
+ function postMarkup(item,{admin=false,summary=false,preview=false}={}){
   const statusTag=item.kind==='announcement'?'':(STATUS_BADGE105[item.status]||'');
   const pinBadge=item.kind==='announcement'&&item.pinned?'<span class="social-pin-badge179">置顶</span>':'';
   const kindBadge=item.kind==='announcement'?'<span class="social-kind-badge107">官方公告</span>':'';
@@ -47,7 +47,27 @@ window.DeepSocial100=(()=>{
   const likersMarkup=admin?`<div class="social-admin-likers106"><span>点赞 (${item.likes||0})：</span>${(item.likers?.length?item.likers.map(u=>`<button type="button" class="textbtn social-realuser-btn" data-user="${E(u.id)}" title="查看点赞账号详情">${E(u.displayName||u.username)} (@${E(u.username)})</button>`).join(''):'<small>暂无点赞</small>')}</div>`:'';
   const privateTag=item.kind==='announcement'&&!item.isPublic?'<span class="social-private100">草稿</span>':!item.isPublic?'<span class="social-private100">仅我和管理员可见</span>':'';
   const headRight=privateTag?'<div class="social-post-head-right107">'+privateTag+'</div>':'';
-  return '<article class="wish-item social-post100'+(item.kind==='announcement'?' is-announcement-post107':'')+(item.pinned?' is-pinned179':'')+(item.kind!=='announcement'&&item.status&&item.status!=='pending'?' status-card-'+E(item.status):'')+'" data-wish-id="'+item.id+'"><div class="social-post-head100">'+avatarMarkup(item)+'<div class="social-post-author107"><div class="social-post-author-row107"><b>'+E(item.username)+'</b>'+badge(item)+kindBadge+pinBadge+statusTag+realUserTag+'</div><small>'+date(item.announcedAt||item.createdAt)+(item.isAnonymous&&item.kind!=='announcement'?' · 匿名发言':'')+'</small></div>'+headRight+'</div>'+(item.title?'<h3 class="social-post-title107">'+E(item.title)+'</h3>':'')+'<div class="social-text100">'+content(item)+'</div>'+(!summary?M.gallery(item.images):'')+'<div class="wish-actions social-actions100"><button type="button" class="btn small social-like-btn107" data-wish-like aria-pressed="'+!!item.liked+'"><i class="social-heart-ic107" aria-hidden="true">'+(item.liked?'♥':'♡')+'</i><b>'+(item.liked?'已点赞':'点赞')+'</b> <span>'+item.likes+'</span></button>'+commentsButton101(item)+statusSelect+((item.mine&&item.kind==='wish')||admin?'<button type="button" class="textbtn social-delete100" data-delete-wish>删除</button>':'')+pinBtn+(admin&&item.kind==='announcement'?'<button type="button" class="btn small" data-social-edit>编辑</button>':'')+'</div>'+likersMarkup+'<section class="wish-thread" hidden></section></article>';
+  const actions=preview?'':'<div class="wish-actions social-actions100"><button type="button" class="btn small social-like-btn107" data-wish-like aria-pressed="'+!!item.liked+'"><i class="social-heart-ic107" aria-hidden="true">'+(item.liked?'♥':'♡')+'</i><b>'+(item.liked?'已点赞':'点赞')+'</b> <span>'+item.likes+'</span></button>'+commentsButton101(item)+statusSelect+((item.mine&&item.kind==='wish')||admin?'<button type="button" class="textbtn social-delete100" data-delete-wish>删除</button>':'')+pinBtn+(admin&&item.kind==='announcement'?'<button type="button" class="btn small" data-social-edit>编辑</button>':'')+'</div>'+likersMarkup+'<section class="wish-thread" hidden></section>';
+  return '<article class="wish-item social-post100'+(item.kind==='announcement'?' is-announcement-post107':'')+(item.pinned?' is-pinned179':'')+(item.kind!=='announcement'&&item.status&&item.status!=='pending'?' status-card-'+E(item.status):'')+'"'+(preview?'':' data-wish-id="'+item.id+'"')+'><div class="social-post-head100">'+avatarMarkup(item)+'<div class="social-post-author107"><div class="social-post-author-row107"><b>'+E(item.username)+'</b>'+badge(item)+kindBadge+pinBadge+statusTag+realUserTag+'</div><small>'+date(item.announcedAt||item.createdAt)+(item.isAnonymous&&item.kind!=='announcement'?' · 匿名发言':'')+'</small></div>'+headRight+'</div>'+(item.title?'<h3 class="social-post-title107">'+E(item.title)+'</h3>':'')+'<div class="social-text100">'+content(item)+'</div>'+(!summary?M.gallery(item.images,{announcement:item.kind==='announcement'}):'')+actions+'</article>';
+ }
+ function previewPost(draft,composer,error){
+  const announcement=draft.kind==='announcement',title=draft.title?.trim()||'',text=draft.content.trim();
+  if(composer.busy){error.textContent='图片正在处理，请稍候';return;}
+  if(announcement&&!title){error.textContent='请填写公告标题';return;}
+  if(!text&&!composer.count){error.textContent='先写点内容或选择图片吧';return;}
+  error.textContent='';
+  const dialog=makeDialog('socialPostPreview282',announcement?'公告预览':'心愿预览');
+  dialog.classList.add('social-post-preview282');
+  dialog.querySelector('[data-social-close]').textContent='继续编辑';
+  const body=dialog.querySelector('.insight-body');
+  body.innerHTML=postMarkup({...draft,title,content:text,images:composer.previewImages},{preview:true});
+  fallback(body);
+  dialog.onclick=e=>{
+   if(e.target!==dialog)return;
+   const rect=dialog.getBoundingClientRect();
+   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();
+  };
+  dialog.onclose=()=>{if(!dialog.open)body.replaceChildren();};
  }
  function mountPost(article,item,{admin=false,user=()=>null,login=()=>{},refresh=()=>{},changed=()=>{},edit=()=>{},target=null,initialThread=null}={}){
   const request=M.request,path=(admin?'/api/admin/console/social/posts/':'/api/feedbacks/')+item.id,root=article.querySelector('.wish-thread');let composer=null,identityControl=null,replyTo=null,replyName='',renderTicket=0,currentPage=1;
@@ -76,5 +96,5 @@ window.DeepSocial100=(()=>{
   article.querySelector('[data-wish-comments]').onclick=()=>{if(root.hidden)comments();else{dispose();root.hidden=true;root.innerHTML='';expanded101(false);}};
   fallback(article);if(target)comments(1,target,initialThread);return {dispose,comments};
  }
- return {avatar,chooseAvatar,date,badge,content,avatarMarkup,makeDialog,pagination,identity,postMarkup,mountPost,fallback,confirm:confirmDialog};
+ return {avatar,chooseAvatar,date,badge,content,avatarMarkup,makeDialog,pagination,identity,postMarkup,previewPost,mountPost,fallback,confirm:confirmDialog};
 })();

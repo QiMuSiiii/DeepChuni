@@ -180,7 +180,7 @@ function socialBinaryImage100(base64,mime,max){
 async function socialUpload100(request,env,user){
  if(!env.SOCIAL_IMAGES)throw new AppError('图片存储暂未就绪，请稍后重试',503);
  const b=await body(request,3300000);if(!Number.isFinite(b.sourceSize)||b.sourceSize<1||b.sourceSize>10*1024*1024)throw new AppError('原始图片须小于10MB',413);
- const image=socialBinaryImage100(b.data,b.mime,2*1024*1024),thumb=socialBinaryImage100(b.thumbnail,b.thumbMime,128*1024);if(thumb.width>512||thumb.height>512)throw new AppError('缩略图尺寸无效');
+ const image=socialBinaryImage100(b.data,b.mime,2*1024*1024),thumb=socialBinaryImage100(b.thumbnail,b.thumbMime,128*1024);if(thumb.width>768||thumb.height>768)throw new AppError('缩略图尺寸无效');
  await wishRate(request,env,'image',user.id,60);await socialCleanup100(env).catch(()=>{});
  // Only abandon unattached drafts; attached pictures are never removed by expiry.
  await env.DB.prepare('DELETE FROM social_images100 WHERE owner_id=? AND feedback_id IS NULL AND created_at<? AND (claim_token IS NULL OR claimed_at<?)').bind(user.id,Date.now()-86400000,Date.now()-600000).run();
@@ -193,10 +193,13 @@ async function socialUpload100(request,env,user){
  return {id,width:image.width,height:image.height,bytes:size};
 }
 async function socialImageResponse100(request,env,id,url){
- const r=await env.DB.prepare('SELECT i.id,i.owner_id,i.mime,i.thumb_mime,i.ready,i.feedback_id,f.is_public,f.user_id FROM social_images100 i LEFT JOIN feedbacks f ON f.id=i.feedback_id WHERE i.id=?').bind(id).first();
+ const r=await env.DB.prepare('SELECT i.id,i.owner_id,i.mime,i.thumb_mime,i.bytes,i.ready,i.feedback_id,f.is_public,f.user_id,f.kind FROM social_images100 i LEFT JOIN feedbacks f ON f.id=i.feedback_id WHERE i.id=?').bind(id).first();
  if(!r?.ready||!env.SOCIAL_IMAGES)throw new AppError('图片不存在',404);
  if(!r.is_public){const user=await socialUser100(request,env,false,true);if(!user||!socialAdmin100(user,env)&&user.id!==(r.feedback_id?r.user_id:r.owner_id))throw new AppError('图片不存在或无权访问',404);}
- const thumb=url.searchParams.get('size')==='thumb',object=await env.SOCIAL_IMAGES.get(socialKeys100(id)[thumb?1:0]);if(!object)throw new AppError('图片不存在',404);
+ const size=url.searchParams.get('size');
+ // Small announcement images can use the compressed full image within this transfer budget.
+ const thumb=size==='thumb'||size==='preview'&&(r.kind!=='announcement'||r.bytes>384*1024);
+ const object=await env.SOCIAL_IMAGES.get(socialKeys100(id)[thumb?1:0]);if(!object)throw new AppError('图片不存在',404);
  return new Response(object.body,{headers:{...security,'Content-Type':thumb?r.thumb_mime:r.mime,'Content-Disposition':'inline','Content-Security-Policy':"default-src 'none'; sandbox",'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff'}});
 }
 const PUBLIC_ANNOUNCEMENTS100="f.kind='announcement' AND f.is_public=1";
