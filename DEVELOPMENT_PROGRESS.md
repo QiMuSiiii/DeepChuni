@@ -1,3 +1,9 @@
+# 开发进度 v284
+
+2026-12-11。基于 v283。
+
+GitHub `main` 与 Cloudflare 双域名核对为 v283。v284 修复同分段数据对比的等级下拉菜单混入 WORLD'S END 等级。详见 [v284 更新日志](docs/archive/update-logs/UPDATE_LOG_v284.md)。
+
 # 开发进度 v283
 
 2026-12-11。基于 v282。

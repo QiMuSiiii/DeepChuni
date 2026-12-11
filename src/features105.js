@@ -3161,7 +3161,7 @@ async function loadGapRadarLocal106(){
 }
 function radarLevelOptions106(sourceRows=rows){
  const order=lv=>{const s=String(lv||'');const m=/^(\d+)(\+)?$/.exec(s);return m?Number(m[1])*2+(m[2]?1:0):-1;};
- const uniq=[...new Set((sourceRows||[]).map(r=>r.level).filter(Boolean))].sort((a,b)=>order(b)-order(a));
+ const uniq=[...new Set((sourceRows||[]).filter(r=>r.level_index!==5).map(r=>r.level).filter(Boolean))].sort((a,b)=>order(b)-order(a));
  return '<option value="all">LV: 全部</option>'+uniq.map(lv=>`<option value="${esc(lv)}">LV ${esc(lv)}</option>`).join('');
 }
 async function renderGapRadarPanel105(){
