@@ -711,7 +711,13 @@ function openProfileCardMaker(options={}){
   ensureLayers();if(themeError)loadTheme();
  };
  get('[data-card-standard]').onclick=()=>{commit();dialog.close();openShareExport('profile',{theme:draft.theme});};
- const png=()=>new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('无法生成 PNG')),'image/png'));
+ const png=async()=>{
+  const dataUrl=canvas.toDataURL('image/png'),idx=dataUrl.indexOf(',');
+  if(idx<0)throw Error('无法生成 PNG');
+  const raw=atob(dataUrl.slice(idx+1)),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return new Blob([bytes],{type:'image/png'});
+ };
  const filename=()=>'DeepChuni_'+shareExportSafeFilename(draft.name.trim()||model.name)+'_名片.png';
  const output=async callback=>{
   if(!active()||save.disabled)return;

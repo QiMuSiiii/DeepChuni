@@ -1,11 +1,21 @@
+# 开发进度 v288
+
+2026-12-12。基于 v287。
+
+GitHub `main` 为 v287（协作者 PR，OP 锁定与界面修复），v286（#41，构建产物指纹判定器）已部署。v288 修复门禁与版本脚本在 git 读取失败时静默降级的问题（#36、#39）。详见 [v288 更新日志](docs/archive/update-logs/UPDATE_LOG_v288.md)。
+
+- 未决：#40 第 2 项（视觉与计算样式回归）、第 3 项（API 金样本）；#35 需在开启 `main` Ruleset 前处理；#37、#38 文档整理。
+- 交付状态：PR 待合并。
+
 # 开发进度 v287
 
 2026-12-12。基于 v286。
 
-GitHub `main` 与 Cloudflare 双域名核对为 v286（#41，构建产物指纹判定器）。v287 修复门禁与版本脚本在 git 读取失败时静默降级的问题（#36、#39）。详见 [v287 更新日志](docs/archive/update-logs/UPDATE_LOG_v287.md)。
+合入合作方 v286（`3632a7d` 构建产物指纹判定器 `dx:fingerprint`）后顺延为 v287。完成全量玩家未解禁谱面重置为全解禁、勾选未解禁时玩家 OP 与理论 OP 重算联动（落雪 / 直连排行榜保持同步状态，无同步值数据源重算榜单）、手动切换低档位底板生效修复、侧边栏两处冗余区重构、OP 排行榜总 OP / OP% 一键分段切换器及滑动闪屏卡顿治理。详见 [v287 更新日志](docs/archive/update-logs/UPDATE_LOG_v287.md)。
 
-- 未决：#40 第 2 项（视觉与计算样式回归）、第 3 项（API 金样本）；#35 需在开启 `main` Ruleset 前处理；#37、#38 文档整理。
-- 交付状态：PR 待合并。
+- 验证：`node scripts/debt-check.mjs` 通过（`versionedFiles` 335、`cssImportant` 19339↓、`cssNotIdHack` 11213↓、`testExclusions` 34、`frontendOverrides` 59）；`npm run dx:fingerprint` 逐段差异与本次改动一一对应；三端构建、`verify-release`、`dx:doctor`、`dx:ui` 通过；新增语义化回归测试 `tests/unlock-board-ui-browser.mjs` 及全量 184/184 单元与浏览器测试通过。
+- 未决：单元测试排除项 `legacy-constants119`、`v159-encyclopedia` 仍待可核实数据。
+- 交付状态：本地分支已就绪，待推送与生产部署确认。无 D1 迁移。
 
 # 开发进度 v286
 

@@ -546,6 +546,13 @@ function syncedPlayerStats(provider,player){
  const out={board:board==null||board===''?null:normalizePossessionBoard108(board),op:Number.isFinite(opNum)&&opNum>0?opNum:null,opPct,at:at?String(at).slice(0,40):null};
  return out.board||out.op!=null?out:null;
 }
+const OP_LOCKS_RESET_EPOCH=287;
+function normalizeStoredOpLocks(preferences){
+ if(!preferences||typeof preferences!=='object')return {};
+ if(preferences._opLocksEpoch===OP_LOCKS_RESET_EPOCH)return preferences;
+ const {opExcludedSongs,opExcludedCharts,opUnlockedSongs,opUnlockedCharts,...rest}=preferences;
+ return {...rest,_opLocksEpoch:OP_LOCKS_RESET_EPOCH,opExcludedSongs:[],opExcludedCharts:[]};
+}
 // v272: board a direct-sync (NET) account shows on its homepage: the NET board read from the profile-box
 // background, as-is (not capped by the computed board). null when the account is not direct or NET gave none.
 function netSyncedBoard272(account){
@@ -554,6 +561,14 @@ function netSyncedBoard272(account){
  if(!direct||!net||net.boardSource!=='profile')return null;
  const b=String(net.board||'').toLowerCase();
  return POSSESSION_BOARD_ORDER127.includes(b)?b:null;
+}
+function syncedAccountBoard(account){
+ const netBoard=netSyncedBoard272(account);
+ if(netBoard)return netBoard;
+ const isLxns=account?.provider==='lxns'||/落雪|LXNS/i.test(String(account?.meta?.provider||''));
+ if(!isLxns)return null;
+ const synced=syncedPlayerStats('lxns',account?.player);
+ return synced?.board&&(synced.op!=null||synced.opPct!=null)?synced.board:null;
 }
 // v272: homepage 玩家 OP ignores unlock conditions and personal exclusions: every live chart counts.
 function opRowsIgnoringUnlock272(rows){

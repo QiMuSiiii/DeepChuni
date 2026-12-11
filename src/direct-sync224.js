@@ -1054,7 +1054,7 @@ async function saveDirectSource224(user,parsed,env){
  const provider='direct';
  const identity=parsed.player.friend_code||('direct-'+String(user.id).slice(0,12));
  const existingSrc=await env.DB.prepare('SELECT id,preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();
- const existingPref=(()=>{try{return JSON.parse(existingSrc?.preferences||'{}');}catch{return {};}})();
+ const existingPref=sourcePreferenceData(existingSrc||{});
  const prevPayload=(()=>{try{return JSON.parse(existingSrc?.payload||'{}');}catch{return {};}})();
  const prevScores=Array.isArray(prevPayload?.scores)?prevPayload.scores:[];
 

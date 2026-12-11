@@ -784,7 +784,7 @@ body #filterPanel .chain-chip222.is-gold:has(input:checked){
 /* Long list rendering optimization (only below initial fold per defer-rendering-heavy-content) */
 .cards.is-long-list222 > .scorecard:nth-child(n+13){
   content-visibility:auto;
-  contain-intrinsic-size:auto none auto 168px;
+  contain-intrinsic-size:auto 168px;
 }
 @supports not (content-visibility: auto){
   .cards.is-long-list222 > .scorecard:nth-child(n+13){

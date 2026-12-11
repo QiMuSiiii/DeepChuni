@@ -486,6 +486,7 @@ function qq231FmtLampFch(score,lamp,fch){
 function pruneStaleScoreOverrides231(preferencesJson,incomingScores){
  let pref={};
  try{pref=typeof preferencesJson==='string'?JSON.parse(preferencesJson||'{}'):(preferencesJson||{});}catch{return null;}
+ pref=normalizeStoredOpLocks(pref);
  const ovs=pref._scoreOverrides;
  if(!ovs||typeof ovs!=='object'||!Object.keys(ovs).length)return null;
  const byKey=new Map();

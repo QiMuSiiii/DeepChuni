@@ -1695,6 +1695,19 @@ function observeLeaderboardFx108(root){
    return;
   }
   if(!lbFxObserver108){
+   const pendingLbMarqueeRows=new Set();
+   if(typeof window!=='undefined'&&!window.__lbMarqueeScrollHooked){
+    window.__lbMarqueeScrollHooked=true;
+    const prevSettled=window.__onScrollSettled227;
+    window.__onScrollSettled227=()=>{
+     if(typeof prevSettled==='function')prevSettled();
+     if(pendingLbMarqueeRows.size){
+      const batch=[...pendingLbMarqueeRows];
+      pendingLbMarqueeRows.clear();
+      updateTrophyMarquee108(batch);
+     }
+    };
+   }
    lbFxObserver108=new IntersectionObserver(entries=>{
     const paused=document.body.classList.contains('lowmotion')||(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches);
     const entered=[];
@@ -1703,7 +1716,10 @@ function observeLeaderboardFx108(root){
      if(on&&!entry.target.classList.contains('lb-fx-visible108'))entered.push(entry.target);
      entry.target.classList.toggle('lb-fx-visible108',on);
     }
-    if(entered.length)updateTrophyMarquee108(entered);
+    if(entered.length){
+     if(document.body.classList.contains('is-scrolling227'))for(const el of entered)pendingLbMarqueeRows.add(el);
+     else updateTrophyMarquee108(entered);
+    }
    },{root:null,rootMargin:'40px 0px',threshold:0});
   }
   lbFxObserver108.disconnect();
@@ -1866,9 +1882,14 @@ function paintLeaderboardDOM107(){
  const snapshotTime=d?.refreshedAt?new Date(Number(d.refreshedAt)+8*3600000).toISOString().slice(0,16).replace('T',' ').replaceAll('-','/'):'';
  const refreshLabel=d?.refreshCadence==='hourly'?'每小时整点刷新':`每日 ${d?.refreshTime||'00:00'} 刷新`;
  const snapshotLabel=snapshotTime?` · 快照 ${snapshotTime} UTC+8`:d?.dayKey?` · ${d.dayKey}`:'';
+ const isPctSort=lbState107.sort==='pct';
  const opToolbar=t==='op'?`<div class="lb-op-toolbar281">
   <span class="lb-refresh-tag108" title="${esc('每小时整点刷新'+snapshotLabel)}">整点刷新${snapshotTime?` · ${esc(snapshotTime.slice(5))}`:''}</span>
-  <select id="lbOpSort276" class="lb-op-sort276" aria-label="OP 榜排序"><option value="op"${lbState107.sort==='op'?' selected':''}>总 OP</option><option value="pct"${lbState107.sort==='pct'?' selected':''}>OP%</option></select>
+  <div class="lb-op-switch" role="group" aria-label="切换 OP 榜排序">
+   <button type="button" class="lb-op-seg${!isPctSort?' is-active':''}" data-lb-op-sort="op" aria-pressed="${!isPctSort}">总 OP</button>
+   <button type="button" class="lb-op-seg${isPctSort?' is-active':''}" data-lb-op-sort="pct" aria-pressed="${isPctSort}">OP%</button>
+  </div>
+  <select id="lbOpSort276" class="lb-op-sort276" aria-label="OP 榜排序" tabindex="-1"><option value="op"${!isPctSort?' selected':''}>总 OP</option><option value="pct"${isPctSort?' selected':''}>OP%</option></select>
  </div>`:'';
 
  const bodyHTML=lbState107.loading
@@ -1921,7 +1942,20 @@ function paintLeaderboardDOM107(){
   };
  });
  if($('#lbRetryBtn107'))$('#lbRetryBtn107').onclick=()=>fetchAndRenderLeaderboard107();
- if($('#lbOpSort276'))$('#lbOpSort276').onchange=e=>{lbState107.sort=e.target.value==='pct'?'pct':'op';fetchAndRenderLeaderboard107();};
+ const applyLbOpSort=nextSort=>{
+  const norm=nextSort==='pct'?'pct':'op';
+  if(lbState107.sort===norm&&lbState107.data)return;
+  lbState107.sort=norm;
+  const sel=$('#lbOpSort276');if(sel)sel.value=norm;
+  root.querySelectorAll('[data-lb-op-sort]').forEach(btn=>{
+   const on=btn.dataset.lbOpSort===norm;
+   btn.classList.toggle('is-active',on);
+   btn.setAttribute('aria-pressed',String(on));
+  });
+  fetchAndRenderLeaderboard107();
+ };
+ if($('#lbOpSort276'))$('#lbOpSort276').onchange=e=>applyLbOpSort(e.target.value);
+ root.querySelectorAll('[data-lb-op-sort]').forEach(btn=>{btn.onclick=()=>applyLbOpSort(btn.dataset.lbOpSort);});
  if($('#openLeaderboardSettings'))$('#openLeaderboardSettings').onclick=openLeaderboardSettings;
  if($('#lbSwitchToSongBtn107'))$('#lbSwitchToSongBtn107').onclick=()=>{lbState107.type='song';fetchAndRenderLeaderboard107();};
  if($('#lbGoLoginBtn107'))$('#lbGoLoginBtn107').onclick=()=>$('#siteAccountBtn')?.click();

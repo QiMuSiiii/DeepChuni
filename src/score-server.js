@@ -70,8 +70,12 @@ async function setQuickSyncPriority(user,sourceId,env){
  }
  return targetId;
 }
-function sourcePreferenceData(source){return JSON.parse(source.preferences||'{}');}
-function publicSourcePreferences(preferences){const {_scoreOverrides,_scoreRevision,_syncedBoard,...visible}=preferences||{};return visible;}
+function sourcePreferenceData(source){
+ let raw={};
+ try{raw=typeof source?.preferences==='string'?JSON.parse(source.preferences||'{}'):(source?.preferences||{});}catch{}
+ return normalizeStoredOpLocks(raw);
+}
+function publicSourcePreferences(preferences){const {_scoreOverrides,_scoreRevision,_syncedBoard,_opLocksEpoch,...visible}=preferences||{};return visible;}
 function sourceScoreView(source){const pref=sourcePreferenceData(source);return {preferences:publicSourcePreferences(pref),scoreOverrides:pref._scoreOverrides||{},scoreRevision:pref._scoreRevision||0};}
 let chartNotesIndex127=null;
 function lookupChartNoteCount127(songId,difficulty){
@@ -145,7 +149,7 @@ async function persistProfilePreferences(source,user,env,visible){
  // Preserve server-owned corrections even if profile and score editors overlap.
  for(let attempt=0;attempt<3;attempt++){
   const latest=attempt?await ownedSource(source.id,user,env):source,old=sourcePreferenceData(latest);
-  const next={...visible,...old._scoreOverrides?{_scoreOverrides:old._scoreOverrides}:{},...old._scoreRevision?{_scoreRevision:old._scoreRevision}:{},...old._syncedBoard?{_syncedBoard:old._syncedBoard}:{}};
+  const next={...visible,_opLocksEpoch:OP_LOCKS_RESET_EPOCH,...old._scoreOverrides?{_scoreOverrides:old._scoreOverrides}:{},...old._scoreRevision?{_scoreRevision:old._scoreRevision}:{},...old._syncedBoard?{_syncedBoard:old._syncedBoard}:{}};
   if(!Object.hasOwn(visible,'showCharacterLevel')&&old.showCharacterLevel===true)next.showCharacterLevel=true;
   const text=JSON.stringify(next);assertFileImportRowBudget(latest.payload,latest.credentials,text);
   const result=await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=? AND preferences=?').bind(text,source.id,user.id,latest.preferences||'{}').run();
