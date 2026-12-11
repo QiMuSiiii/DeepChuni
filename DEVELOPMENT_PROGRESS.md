@@ -1,3 +1,13 @@
+# 开发进度 v285
+
+2026-12-11。基于 v284。
+
+结构治理第一步：工程规则文档与结构债务门禁入库，只增不改站点代码。详见 [v285 更新日志](docs/archive/update-logs/UPDATE_LOG_v285.md)。
+
+- 验证：`node tests/debt-check.mjs` 12/12；`debt-check` 通过（五项与基线持平）；三端构建、`validate`、`verify-release`、`dx:doctor` 通过；`dx:test:unit`（`--jobs 3`）124/124。
+- 未决：`main` 的 Ruleset、CODEOWNERS 与 `debt-baseline-raise` 标签需所有者设置；在此之前 `debt-ratchet` 只起提示作用。
+- 交付状态：PR 待合并。
+
 # 开发进度 v284
 
 2026-12-11。基于 v283。
