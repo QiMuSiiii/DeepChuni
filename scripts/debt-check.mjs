@@ -153,14 +153,15 @@ function changeChecks(base, baseline) {
   const baseBaselineText = gitShow(base, BASELINE_REL);
   if (baseBaselineText !== null) {
     let before;
-    try { before = JSON.parse(baseBaselineText); } catch { throw new ConfigError(`${base} 中的 ${BASELINE_REL} 不是合法 JSON，无法检查基线是否被上调`); }
-    if (before && typeof before === 'object') {
-      const raised = Object.keys(before).filter((k) => !(k in baseline) || baseline[k] > before[k]);
-      if (raised.length) {
-        const msg = '基线被上调或删除：' + raised.map((k) => `${k} ${before[k]}→${k in baseline ? baseline[k] : '(删除)'}`).join(', ');
-        if (process.env.DEBT_BASELINE_RAISE_APPROVED === '1') warns.push(msg + '（已由 PR 标签批准）');
-        else fails.push(msg + '（需要所有者给 PR 加 debt-baseline-raise 标签）');
-      }
+    try { before = JSON.parse(baseBaselineText); } catch { before = undefined; }
+    if (!before || typeof before !== 'object' || Array.isArray(before)) {
+      throw new ConfigError(`${base} 中的 ${BASELINE_REL} 不是 JSON 对象，无法检查基线是否被上调`);
+    }
+    const raised = Object.keys(before).filter((k) => !(k in baseline) || baseline[k] > before[k]);
+    if (raised.length) {
+      const msg = '基线被上调或删除：' + raised.map((k) => `${k} ${before[k]}→${k in baseline ? baseline[k] : '(删除)'}`).join(', ');
+      if (process.env.DEBT_BASELINE_RAISE_APPROVED === '1') warns.push(msg + '（已由 PR 标签批准）');
+      else fails.push(msg + '（需要所有者给 PR 加 debt-baseline-raise 标签）');
     }
   }
 

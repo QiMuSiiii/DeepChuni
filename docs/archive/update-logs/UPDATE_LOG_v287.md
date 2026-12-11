@@ -5,9 +5,9 @@
 ## 变更
 
 - **#36 `scripts/debt-check.mjs`**：`gitShow` 原本把所有 git 错误都当作“基准提交中没有这个文件”，于是“按名字检查新增测试排除项”和“基线上调检查”会被静默跳过。现在先用 `git ls-tree` 确认路径是否存在：确实不存在才返回 `null`；路径存在却读不出来（对象损坏、ref 无效、挂载盘错误等）按配置错误报出，退出码 3。
-- 同一主题下的另外两处静默跳过：基准提交没有 `tests/suite.json` 时，排除项检查整体被跳过，现在视为基准没有任何排除项，当前所有排除项都按新增处理；基准提交中的基线不是合法 JSON 时，上调检查被跳过，现在按配置错误报出。
+- 同一主题下的另外两处静默跳过：基准提交没有 `tests/suite.json` 时，排除项检查整体被跳过，现在视为基准没有任何排除项，当前所有排除项都按新增处理；基准提交中的基线不是 JSON 对象（非法 JSON，或 `null`、数组、数字等）时，上调检查被跳过，现在按配置错误报出。
 - **#39 `scripts/bump-version.mjs`**：读取远端版本号从 `git show origin/main:VERSION.json` 改为 `git cat-file blob`（与 `debt-check` 一致）。原因是 `git show REF:路径` 会先把参数当作文件做 stat，在不允许文件名含 `:` 的挂载盘上报 EPERM。没有 `origin/main` 时照旧警告并只用本地版本号；解析 `origin/main` 时出现“不存在”以外的 git 错误（不在仓库中、目录归属不安全等），或 `VERSION.json` 读不出来时，报错退出（退出码 2），不改任何文件。原来的做法是退回本地版本号，可能与协作者已合入的版本撞号。
-- 新增 `tests/bump-version.mjs`（5 个场景：协作者版本更高、本地领先、没有 origin/main、其他 git 错误、远端文件读不出来；测试不继承 `GIT_*` 环境变量）。`tests/debt-check.mjs` 增加 3 个场景（基准文件读不出来、基准中的基线不是合法 JSON、基准没有 `suite.json`）。
+- 新增 `tests/bump-version.mjs`（5 个场景：协作者版本更高、本地领先、没有 origin/main、其他 git 错误、远端文件读不出来）。`tests/debt-check.mjs` 增加 3 个场景（基准文件读不出来、基准中的基线不是 JSON 对象、基准没有 `suite.json`）。两个测试都不继承 `GIT_*` 环境变量，以免在 git hook 等环境中波及真实仓库。
 - `docs/ENGINEERING.md` 第 5 节“配置错误”一行补上新增的情形。
 
 ## 验证

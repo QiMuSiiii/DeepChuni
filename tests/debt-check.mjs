@@ -9,14 +9,16 @@ import { fileURLToPath } from 'node:url';
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'debt-check.mjs');
 const BASELINE = { versionedFiles: 2, cssImportant: 2, cssNotIdHack: 1, testExclusions: 1, frontendOverrides: 1 };
 const temps = [];
+// Never inherit GIT_DIR & co. (git hooks, rebase --exec): every git call must stay in the temp repo.
+const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 
 function repo() {
   const top = mkdtempSync(path.join(tmpdir(), 'debt-check-'));
   temps.push(top);
   const remote = path.join(top, 'remote.git');
   const dir = path.join(top, 'work');
-  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote]);
+  const git = (...a) => execFileSync('git', a, { cwd: dir, env: ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', remote], { env: ENV });
   mkdirSync(path.join(dir, 'src'), { recursive: true });
   mkdirSync(path.join(dir, 'tests'), { recursive: true });
   mkdirSync(path.join(dir, 'scripts'), { recursive: true });
@@ -36,7 +38,7 @@ function repo() {
 
 function check(r, args = ['--fast'], env = {}) {
   const run = spawnSync(process.execPath, [SCRIPT, '--root', r.dir, ...args], {
-    encoding: 'utf8', env: { ...process.env, CI: '', DEBT_BASELINE_RAISE_APPROVED: '', ...env },
+    encoding: 'utf8', env: { ...ENV, CI: '', DEBT_BASELINE_RAISE_APPROVED: '', ...env },
   });
   return { code: run.status, out: run.stdout + run.stderr };
 }
@@ -101,7 +103,13 @@ const cases = {
     r.write('scripts/debt-baseline.json', '{broken'); r.git('commit', '-qam', 'broken baseline');
     const base = r.git('rev-parse', 'HEAD').trim();
     r.write('scripts/debt-baseline.json', JSON.stringify({ ...BASELINE, cssImportant: 9 })); // a raise
-    const res = check(r, ['--fast', '--base', base]); assert.equal(res.code, 3, res.out); assert.match(res.out, /不是合法 JSON/);
+    const res = check(r, ['--fast', '--base', base]); assert.equal(res.code, 3, res.out); assert.match(res.out, /不是 JSON 对象/);
+    for (const bad of ['null', '[1]', '7']) { // valid JSON, but not a baseline object
+      r.write('scripts/debt-baseline.json', bad); r.git('commit', '-qam', 'bad ' + bad);
+      const b = r.git('rev-parse', 'HEAD').trim();
+      r.write('scripts/debt-baseline.json', JSON.stringify(BASELINE));
+      assert.equal(check(r, ['--fast', '--base', b]).code, 3, bad);
+    }
   },
   'base without suite.json: every current exclusion is new'() {
     const r = repo();

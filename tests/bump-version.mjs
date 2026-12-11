@@ -70,7 +70,9 @@ const cases = {
   'git failure other than a missing ref stops instead of falling back to the local version'() {
     const r = repo({ local: 'v10', remote: 'v12' });
     rmSync(path.join(r.dir, '.git'), { recursive: true, force: true }); // rev-parse now exits 128, not 1
-    const res = bump(r); assert.equal(res.code, 2, res.out);
+    // Stop git from finding an enclosing repository (e.g. a dotfiles repo above the temp dir).
+    const run = spawnSync(process.execPath, [path.join(r.dir, 'scripts/bump-version.mjs'), 'title'], { cwd: r.dir, env: { ...ENV, GIT_CEILING_DIRECTORIES: path.dirname(r.dir) }, encoding: 'utf8' });
+    const res = { code: run.status, out: run.stdout + run.stderr }; assert.equal(res.code, 2, res.out);
     assert.match(res.out, /Cannot resolve origin\/main/);
     assert.equal(version(r).version, 'v10');
   },
