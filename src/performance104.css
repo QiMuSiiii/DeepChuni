@@ -75,3 +75,6 @@ body #communityResult tbody tr:nth-child(n+16){
 }
 /* v227: Release unnecessary permanent will-change on idle mascot */
 body #partnerArt{will-change:auto!important}
+
+/* v280: the rule above never beat interface89's OP-view reflection (lower specificity), so OP gauges ran two moving layers. Keep the single ::before wash. */
+html body[data-view=op] :is(.achievement-console,.composite-folder,.categorycard,#filteredProgress) .gem-bar>i:is(.rainbow,.vibrant-rainbow,.champagne,.soft-rainbow,.sssp,.sss,.gold,.silver,.bronze)::after{animation:none!important}

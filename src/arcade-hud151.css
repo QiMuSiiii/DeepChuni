@@ -2807,3 +2807,10 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
 }
 
 
+
+/* v280: daily Wordle / Chartle reveals add the v197 spoiler-free copy button. On phones give it its own
+   row so 查看谱面 and 再来一局 stay side by side instead of splitting 1 + 2. */
+@media(max-width:640px){
+ html:root body :is(dialog.arcade-dialog151, #gamesPage) :is(.gs151-reveal-btns,.cl151-reveal-actions) > .copy-wrap197{flex:1 0 100%;display:flex}
+ html:root body :is(dialog.arcade-dialog151, #gamesPage) :is(.gs151-reveal-btns,.cl151-reveal-actions) > .copy-wrap197 > .btn{flex:1 1 auto}
+}

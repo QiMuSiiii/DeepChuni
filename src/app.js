@@ -155,11 +155,14 @@ function buildWERows142(regularCharts,scores,includeCatalogWE=true,source=catalo
  const weScores=(scores||[]).filter(r=>r&&Number(r.level_index)===5);
  const jpWE=Array.isArray(source?.worldsEndSongs)?source.worldsEndSongs:null;
  const weCatalogMap=new Map();
+ const snapshotEdition=source?.meta?.source==='snapshot'?Number(source.meta.version)||null:null,laterWE=new Set();
  const collectCatWE=(songs)=>{
   for(const s of songs||[]){
    if(s.disabled||!eligible(s.release_date,catalogBaseRegion(source)))continue;
    const d=(s.difficulties||[]).find(x=>x.difficulty===5&&eligible(x.release_date,catalogBaseRegion(source)));
    if(!d||weCatalogMap.has(Number(s.id)))continue;
+   // A historical snapshot has no WE list of its own; never borrow later WE from the current catalog.
+   if(snapshotEdition&&Number(d.version??s.version??0)>snapshotEdition){laterWE.add(Number(s.id));continue;}
    const meta=parseAppWEMeta142(d.level,d.kanji,d.star);
    weCatalogMap.set(Number(s.id),{id:Number(s.id),title:s.title,artist:s.artist||'',genre:s.genre||'',songVersion:s.version??null,chartVersion:d.version??s.version??null,version:d.version??s.version??null,bpm:s.bpm??null,notes:d.notes??null,note_designer:d.note_designer||'',aliases:[],level_index:5,level:meta.level,kanji:meta.kanji,star:meta.star,origin_id:d.origin_id??null,constant:null,constantEvidenceType:null,maxOp:null,unlocked:d.unlocked,is_locked:d.is_locked,jacket:s.jacket||d.origin_id||Number(s.id),deleted:Boolean(s.deleted||d.deleted),lastVersion:s.lastVersion||s.version||null,releaseVersion:s.releaseVersion||'',isWE:true});
   }
@@ -218,6 +221,8 @@ function buildWERows142(regularCharts,scores,includeCatalogWE=true,source=catalo
   const baseMatch=normalByTitle.get(normT(title));
   const resolvedOriginId=r.origin_id||wMeta209?.origin_id||baseMatch?.id||null;
   const jacketId=r.origin_id||wMeta209?.origin_id||baseMatch?.jacket||baseMatch?.id||id;
+  // Historical snapshot: drop WE scores for charts released after that edition.
+  if(snapshotEdition&&(laterWE.has(id)||Number(baseMatch?.chartVersion??baseMatch?.version??0)>snapshotEdition))continue;
   out.push(attachScore({id,title,artist:r.artist||baseMatch?.artist||'',genre:r.genre||baseMatch?.genre||'',songVersion:baseMatch?.songVersion??baseMatch?.version??null,chartVersion:baseMatch?.chartVersion??baseMatch?.version??null,version:baseMatch?.version??null,bpm:baseMatch?.bpm??null,notes:null,note_designer:'',aliases:[],level_index:5,level:meta.level,kanji:meta.kanji,star:meta.star,origin_id:resolvedOriginId,constant:null,constantEvidenceType:null,maxOp:null,jacket:jacketId,deleted:false,lastVersion:null,releaseVersion:'',isWE:true},r));
   emitted.add(id);
  }

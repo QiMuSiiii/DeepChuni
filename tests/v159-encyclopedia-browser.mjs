@@ -38,6 +38,7 @@ try {
   assert.equal(await page.locator('a[href*="baobao-owo"]').count(), 0);
   assert.ok(!/fdshijing|曲目导览/i.test(await page.locator('body').innerText()));
   await inline.locator('[data-inline-detail158]').click();
+  await page.locator('#detailDialog[open] #dt223Tab_intel').click(); // v223 detail tabs: 情报与称号
   await page.locator('#detailDialog[open] #detailSongIntel158').getByText(/四部曲的终章/).waitFor();
   await page.locator('#detailDialog[open] .intel-related-trophies160').getByText(/需在 2024\/11\/14/).waitFor();
   assert.ok(!/\b(?:Spirit|Tribute|Legend)\s+of\s+/i.test(await page.locator('#detailDialog[open] .intel-related-trophies160').innerText()));

@@ -13,7 +13,7 @@ try{
  await page.setViewportSize({width:390,height:900});await page.evaluate(()=>render());
  await page.locator('#searchInput').fill('THIS SEARCH MATCHES NO CHART99');await page.waitForFunction(()=>list.length===0);
  await page.locator('#exportLevelSheet99').click();await page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:45000});
- await page.selectOption('#shareExportLevel','13+');await page.locator('#shareExportGenerate').click();await page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:45000});
+ await page.selectOption('#shareExportLevel','13+');/* level change regenerates by itself */await page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:45000});
  let image=page.locator('#shareExportPreview img');assert.ok(await image.evaluate(e=>e.complete&&e.naturalWidth>0&&e.naturalHeight>e.naturalWidth));
  const check=await page.evaluate(()=>{const model=shareExportModel('level',true,{level:'13+',catalog:queryCatalog,independent:true}),rows=analysisRows().filter(r=>r.level==='13+'&&r.level_index<5);return{count:model.selectedCount,expected:new Set(rows.map(chartKey)).size,groups:model.groups.map(g=>({label:g.label,count:g.rows.length})),played:model.levelCounts.played};});assert.equal(check.count,check.expected);assert.ok(check.count>100);report.exports.push(check);
  const pngDownload=page.waitForEvent('download');await page.locator('#shareExportDownload').click();const download=await pngDownload;assert.ok(download.suggestedFilename().includes('LEVEL_13+'));await download.saveAs(out+'/level13plus-demo.png');
@@ -21,7 +21,7 @@ try{
  assert.equal(await page.locator('#shareExportSize').count(),0,'size selector removed in v107.12');await page.locator('#shareExportGenerate').click();await page.waitForFunction(()=>!document.querySelector('#shareExportDownload')?.disabled,null,{timeout:45000});
  report.hdDimensions=await image.evaluate(e=>({width:e.naturalWidth,height:e.naturalHeight}));assert.ok(report.hdDimensions.height<=16384);assert.ok(report.hdDimensions.width*report.hdDimensions.height<16777216);
  await page.selectOption('#shareExportVersion','24000');await page.locator('#shareExportGenerate').click();await page.waitForFunction(()=>!document.querySelector('#shareExportDownload')?.disabled,null,{timeout:45000});report.otherVersion=true;
- await page.locator('#shareExportDialog .dialoghead button').click();
+ await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
  await page.evaluate(()=>openRecommendations('op'));await page.waitForFunction(()=>document.querySelectorAll('#adviceResults article').length>0);assert.match(await page.locator('#adviceStatus').innerText(),/未 FC/);await page.locator('#recommendDialog .dialoghead button').click();
  await page.evaluate(()=>openRecommendations('rating'));await page.waitForFunction(()=>document.querySelectorAll('#adviceResults article').length>0);assert.match(await page.locator('#adviceStatus').innerText(),/目标评级/);
  await page.locator('#recommendDialog .dialoghead button').click();await page.locator('[data-record-view=b50]').click();await page.locator('#exportScoreSheet87').click();await page.waitForFunction(()=>!document.querySelector('#shareExportDownload')?.disabled,null,{timeout:45000});assert.ok(await page.locator('#shareExportPreview img').evaluate(e=>e.complete&&e.naturalWidth===1920));report.b50Preserved=true;

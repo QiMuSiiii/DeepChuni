@@ -26,7 +26,8 @@ try{
  await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy&&queryCatalog);
  const originalAvatar=await page.locator('#editAvatar img').getAttribute('src');
  const open=async()=>{
-  await page.locator('#openToolboxBtn').click();
+  // v264 dialog stack: closing the card maker returns to the still-open toolbox.
+  if(!await page.locator('#toolboxDialog[open]').count())await page.locator('#openToolboxBtn').click();
   await page.locator('[data-toolbox-id=share]').click();
  };
  const dialog=page.locator('#profileCardMaker'),signature=dialog.locator('[data-card-signature]');
@@ -35,7 +36,11 @@ try{
  const layer=kind=>dialog.locator('[data-card-layer='+kind+']');
  const positions=kind=>layer(kind).first().evaluate(el=>({left:el.style.left,top:el.style.top,transform:el.style.transform}));
  const fingerprint=async()=>createHash('sha256').update(await canvas.evaluate(node=>node.toDataURL())).digest('hex');
- const close=()=>dialog.locator('.dialoghead button').click();
+ const close=async()=>{
+  await dialog.locator('.dialoghead button').click();
+  // Back on the toolbox (v264 dialog stack); close it too so the page is reachable.
+  if(await page.locator('#toolboxDialog[open]').count())await page.locator('#toolboxDialog .dialoghead button').click();
+ };
  const tab=kind=>dialog.locator('[data-card-tab='+kind+']').click();
  const setting=key=>dialog.locator('[data-card-setting='+key+']');
  const addText=async value=>{await signature.fill(value);await dialog.locator('[data-card-add-text]').click();};
@@ -136,7 +141,7 @@ try{
  await save.click();
  const download=await downloadPromise,png=await readFile(await download.path());
  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
- assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1280,720]);
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1600,360]); // v236: default banner layout (poster stays 1280x720)
  assert.match(download.suggestedFilename(),/名片\.png$/);
  assert.equal(createHash('sha256').update('data:image/png;base64,'+png.toString('base64')).digest('hex'),previewPNG,'PNG matches the preview');
  report.png={width:1280,height:720,bytes:png.length};
@@ -182,7 +187,7 @@ try{
   assert.equal(await dialog.locator('[data-card-add-text]').isDisabled(),false);
   await dialog.locator('[data-card-standard]').click();
   await page.waitForFunction(()=>document.querySelector('#shareExportDialog[open] #shareExportDownload')?.disabled===false);
-  await page.locator('#shareExportDialog .dialoghead button').click();
+  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
   await page.evaluate(()=>{
    localStorage.setItem('chuni-profile-card:guest:'+current.key,JSON.stringify({
     theme:'mate',signature:'旧版草稿',character:'penguin-regeneration',
@@ -221,12 +226,12 @@ try{
  for(const width of production?[390]:[320,360,390,1440]){
   await page.setViewportSize({width,height:844});
   const layout=await themeRow.evaluateAll(buttons=>buttons.map(button=>({x:button.offsetLeft,y:button.offsetTop,w:button.offsetWidth})));
-  assert.equal(layout.length,11);
+  assert.equal(layout.length,12); // v234 added the mystery theme
   assert.equal(new Set(layout.map(x=>x.y)).size,4,JSON.stringify(layout));
   assert.equal(new Set(layout.map(x=>x.x)).size,3,JSON.stringify(layout));
   report.exportWidths.push(width);
  }
- await page.locator('#shareExportDialog .dialoghead button').click();
+ await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
  if(!production){
   await page.locator('[data-tab=profile]').click();
   await page.evaluate(()=>{

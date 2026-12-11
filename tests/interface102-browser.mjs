@@ -84,7 +84,7 @@ try{
    const waiting=page.waitForEvent('download');await page.locator('#shareExportDownload').click();const download=await waiting;assert.match(download.suggestedFilename(),/LEVEL_13\+_/);await download.saveAs(out+'/level13plus-demo.png');
    await page.screenshot({path:out+'/390-fixed-13plus.png'});
   }
-  await page.locator('#shareExportDialog .dialoghead button').click();
+  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
  }
  // A previous mixed B50 selection must not make the generic level dialog fail.
  await page.evaluate(()=>{reset(false);rankingMode='mixed50';render();});
@@ -94,7 +94,9 @@ try{
  await page.locator('#toolboxDialog [data-toolbox-id="scores"]').click();
  await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:30000});
  assert.equal(await page.locator('#shareExportDialog h2').innerText(),'分数列表导出');assert.equal(await page.locator('#shareExportLevel').isDisabled(),false);
- await page.locator('#shareExportDialog .dialoghead button').click();
+ await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
+ // v264 dialog stack: closing the export returns to the toolbox, which keeps its state; close it as well.
+ await page.locator('#toolboxDialog[open]').waitFor();await page.locator('#toolboxDialog .dialoghead button').click();
  await page.locator('[data-tab=records]').click();await page.locator('[data-record-view=all]').click();
  await page.locator('#mobileFilterBtn').scrollIntoViewIfNeeded();const before=await page.locator('#mobileFilterBtn').boundingBox();
  await page.evaluate(()=>scrollBy(0,600));const after=await page.locator('#mobileFilterBtn').boundingBox();assert.ok(after.y<before.y-300,'filter must scroll with the toolbar');

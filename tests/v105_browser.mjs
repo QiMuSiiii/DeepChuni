@@ -105,6 +105,9 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => window.DeepChuni105.openTodoQueue());
   await page.locator('#todoQueueDialog105[open]').waitFor();
+  // v264: the add panel opens after a song is picked from the search results.
+  await page.locator('#todoSearchInput105').fill('a');
+  await page.locator('#todoQueueDialog105 [data-todo-pick-song]').first().click();
   await page.locator('#todoQuickAddBtn105').click();
   await page.waitForFunction(() => document.querySelectorAll('#todoQueueDialog105 .v105-row').length >= 1);
   await page.locator('#todoQueueDialog105 .dialoghead button').click();

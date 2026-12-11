@@ -71,7 +71,7 @@ try {
     });
     assert.equal(verAudit.defaultVer, 24527, 'default constantVersion must be 24527 (中二节奏2027)');
     assert.equal(verAudit.selectedVal, 24527);
-    assert.equal(verAudit.totalCount, 16);
+    assert.equal(verAudit.totalCount, 24); // v216: 2 current CN + 10 NEW–MATE + 12 ORIGIN–PL
     assert.deepEqual(verAudit.firstSix.map((x) => x[0]), [24527, 23026, 25000, 24500, 24000, 23000], 'order must be 2027, 2026, MATE, XVX, XV, VERSE');
     assert.equal(verAudit.firstSix[0][1], '中二节奏2027');
     assert.equal(verAudit.firstSix[1][1], '中二节奏2026');
@@ -341,7 +341,7 @@ try {
     }));
     assert.equal(check.overflow, 0, `${width}px must have 0px horizontal overflow`);
     assert.equal(check.navTabs, 8);
-    assert.equal(check.footerBtns, 4);
+    assert.equal(check.footerBtns, 5); // v228 开放 API 文档
     assert.equal(check.hasStrip, false);
     // Also verify Category OP tab & Records tab have 0px overflow + single-row uniform 3 export buttons + slim combo + folded selection + non-clipping command guide tabs
     for (const t of ['op', 'records']) {
@@ -634,7 +634,7 @@ try {
     // Entry 1: Toolbox "导出 OP 图" button opens 我的 OP 总览
     await page.locator('#openToolboxBtn').click();
     await page.locator('#toolboxDialog[open] [data-toolbox-id="op-report"]').click();
-    await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151');
+    await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151',{state:'attached'}); // v214: hidden input behind mode buttons
     await page.waitForFunction(() => document.querySelector('#shareExportDownload')?.disabled === false, {}, { timeout: 25000 });
     const myOpImg = await page.evaluate(() => {
       const img = document.querySelector('#shareExportPreview img');
@@ -654,7 +654,7 @@ try {
     assert.equal(myOpImg.levelHidden, true, 'Level selector hidden unless level-const');
 
     // Switch to 特定等级细定数 OP + MATE theme + explicit 全谱面 opt-in
-    await page.locator('#shareExportOpMode151').selectOption('level-const');
+    await page.locator('#shareExportDialog [data-op-mode214="level-const"]').click(); // v214 mode buttons
     await page.waitForFunction(() => document.querySelector('#shareExportOpLevelWrap151')?.hidden === false);
     await page.locator('#shareExportOpLevel151').selectOption('14+');
     await page.locator('#shareExportOpScope151').selectOption('full');
@@ -675,14 +675,16 @@ try {
     await page.locator('#shareExportDownload').click();
     const dl = await dlPromise;
     assert.match(dl.suggestedFilename(), /^CHUNI_OP_LV_14P_FULL_.*_mate\.png$/);
-    await page.locator('#shareExportDialog .dialoghead button').click();
+    await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
+    // v264 dialog stack: back on the toolbox; close it before switching tabs.
+    if (await page.locator('#toolboxDialog[open]').count()) await page.locator('#toolboxDialog .dialoghead button').click();
 
     // Entry 2: Category OP tab "导出 OP 图" maps active grouping cleanly
     await page.locator('nav.tabs [data-tab="op"]').click();
     await page.waitForSelector('#exportCategoryOpBtn151', { state: 'visible' });
     await page.locator('#categoryBy').selectOption('genre');
     await page.locator('#exportCategoryOpBtn151').click();
-    await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151');
+    await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151',{state:'attached'}); // v214: hidden input behind mode buttons
     await page.waitForFunction(() => document.querySelector('#shareExportDownload')?.disabled === false, {}, { timeout: 25000 });
     const catMode = await page.evaluate(() => ({
       mode: document.querySelector('#shareExportOpMode151')?.value,
@@ -692,7 +694,7 @@ try {
     assert.equal(catMode.mode, 'cat-genre', 'Category OP export must inherit active genre grouping');
     assert.equal(catMode.w, 1440);
     assert.match(catMode.status, /乐曲种类/);
-    await page.locator('#shareExportDialog .dialoghead button').click();
+    await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
 
     // Entry 3: Records tab "导出 OP 图" button exists & opens export
     await page.locator('nav.tabs [data-tab="records"]').click();
@@ -709,9 +711,9 @@ try {
     await page.goto(server.url + '/qq-bot/render', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof qq150BrowserRender === 'function' && typeof qq151OpTierVisual === 'function');
 
-    // Verify 6 distinct OP color tiers
-    const tiers = await page.evaluate(() => [85, 92, 96, 98.2, 99.3, 99.8].map((p) => qq151OpTierVisual(p, false).id));
-    assert.deepEqual(tiers, ['white', 'silver', 'gold', 'platina', 'rainbow', 'extreme']);
+    // v265: official OP% bands 白 < 70 ≤ 银 < 80 ≤ 金 < 90 ≤ 铂 < 95 ≤ 虹 (docs/GAME_RULES.md, opPctTier)
+    const tiers = await page.evaluate(() => [69.99, 70, 79.99, 80, 90, 94.99, 95, 99.8].map((p) => qq151OpTierVisual(p, false).id));
+    assert.deepEqual(tiers, ['white', 'silver', 'silver', 'gold', 'platina', 'platina', 'rainbow', 'rainbow']);
 
     const fixture = await page.evaluate(async () => {
       const jpCat = await fetchQueryCatalog('jp', 25000);

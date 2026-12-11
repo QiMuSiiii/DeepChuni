@@ -56,7 +56,9 @@ async function resumeLXNSRegistration84(){
  $('#lxnsRegisterExisting').onclick=async()=>{try{await api('/api/oauth/lxns/register',{method:'DELETE',body:JSON.stringify({ticket})});clear();dialog.close();authMode='login';renderAccountCenter();show('siteAccountDialog');}catch(error){$('#lxnsRegisterError').textContent=error.message;}};
 }
 const renderHome79Base=renderHome;
-renderHome=function(){renderHome79Base();if(typeof renderHomeQuickBar==='function')renderHomeQuickBar();};
+// v283: renderHome() rebuilds #profilePage; re-add 下一步目标 (it also renders the quick bar) so a lone
+// renderHome (onboarding dismiss, board re-verify) does not drop the section until the next full render().
+renderHome=function(){renderHome79Base();if(typeof renderHomeNextGoals==='function'&&typeof tab!=='undefined'&&tab==='profile')renderHomeNextGoals();else if(typeof renderHomeQuickBar==='function')renderHomeQuickBar();};
 function growthFmtAxisTime222(ms,spanMs){
  const d=new Date(Number(ms)||Date.now());
  const mm=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');
