@@ -4,6 +4,9 @@
 
 许愿箱和后台公告编辑器已接入统一的正文与附件预览。公告可显示更清晰的图像，新图缩略图在原有大小预算内提高分辨率。详见 [v282 更新日志](docs/archive/update-logs/UPDATE_LOG_v282.md)。
 
+- 验证：`dx:test:unit` 123/123；`tests/social100-browser.mjs` 8 个流程、6 种视口通过；三端构建、`validate`、`verify-release`、`dx:doctor` 通过。
+- 交付状态：已推送 GitHub `main`（`2c5eda9`），Auto Deploy Production #54 部署成功；双域名 v282。无 D1 迁移。
+
 # 开发进度 v281
 
 2026-12-11。基于 v280。

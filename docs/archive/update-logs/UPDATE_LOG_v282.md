@@ -11,11 +11,11 @@
 ## 验证
 
 - 浏览器回归覆盖六种视口，验证私密心愿与公开公告的预览、缩略图像素一致性、预览无写请求和大图逐层返回。
-- 三端构建、`validate`、`verify-release`、`dx:doctor`、社交接口回归及 123 项回归通过。
+- `dx:test:unit` 123/123；`tests/social100-browser.mjs` 覆盖 8 个流程、6 种视口。三端构建、`validate`、`verify-release`、`dx:doctor` 通过。
 
 ## 部署
 
-- GitHub `main` 与 Cloudflare 生产同步发布。部署状态以 Auto Deploy Production 的记录为准。无 D1 迁移。
+- 已推送 GitHub `main`（`2c5eda9`）；Auto Deploy Production #54 部署成功（2026-12-11，artifact `deployment-record-48749346683-1`）。双域名 v282。无 D1 迁移。
 
 ## 已知限制
 
