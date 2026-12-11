@@ -34,8 +34,8 @@ const CONSTANT_VERSIONS=[
  {version:23026,title:'中二节奏2026',label:'中二节奏2026',code:'CN2026',baseVersion:23000,aliases:['中二节奏2026','2026','cn2026']},
  {version:24527,title:'中二节奏2027',label:'中二节奏2027',code:'CN2027',baseVersion:24500,aliases:['中二节奏2027','2027','cn2027']}
 ];
-// JP CHUNITHM Mate PLUS launched 2026-12-10 (NEW 20 = Mate PLUS songs only). Reserved until its
-// song list and constant table are imported; not selectable and not a default anywhere.
+// JP CHUNITHM Mate PLUS launched 2026-12-10. The song release filter can list it before its
+// songs and constants are imported. It is not a usable constant table or calculation default.
 const RESERVED_GAME_VERSIONS=[{version:25500,title:'CHUNITHM MATE PLUS',label:'MATE PLUS',code:'MATE+',reserved:true}];
 const GAME_VERSION_BY_NUMBER=new Map(CONSTANT_VERSIONS.map(v=>[v.version,v]));
 function gameVersionInfo(version){return GAME_VERSION_BY_NUMBER.get(Number(version))||null;}
