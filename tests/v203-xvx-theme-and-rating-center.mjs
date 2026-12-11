@@ -48,7 +48,7 @@ const server = http.createServer(async (req, res) => {
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const baseUrl = 'http://127.0.0.1:' + server.address().port;
-const outDir = 'C:/Users/Cheems/AppData/Local/Temp/opencode/v203-verify';
+const outDir = '.work/test-artifacts/v203-verify';
 fs.mkdirSync(outDir, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });

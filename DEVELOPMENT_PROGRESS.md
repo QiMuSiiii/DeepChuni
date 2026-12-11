@@ -1,3 +1,9 @@
+# 开发进度 v274
+
+2026-12-11。基于 v273（`dcf6f4c`），分支 `claude/funny-curran-2319a9`。仓库历史遗留清理：排除测试复核（启用 30 / 删除 31 / 保留 32 并写明理由）、docs 根目录归档、删除旧打包脚本。详见 CHANGELOG v273 与 `docs/archive/update-logs/UPDATE_LOG_v273.md`。
+
+- 待办：修复 SSR theme-color 替换（`src/server.js` 仍匹配 `#fbc900`，`src/page.html` 为 `#eef4ff`），修好后启用 `v181`；核查手机端 `/?room=CODE` 邀请深链（`v190` / `v192`）；其余保留排除项按 `tests/suite.json` 理由逐个处理；`src/` 文件名去版本后缀另开一轮。
+
 # 开发进度 v273
 
 2026-12-10。基于 v272（`219a2e0`），分支 `claude/great-poitras-d5a89f`。完成 v265 计划「批 3b 仓库版本管理」剩余三项：部署记录由工作流生成、测试报告移出 `docs/validation/`、迁移只手写 `drizzle/`。详见 CHANGELOG v273。

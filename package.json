@@ -8,10 +8,6 @@
     "validate": "node scripts/validate-artifact.mjs",
     "test": "node scripts/test.mjs",
     "dev": "node scripts/dev.mjs",
-    "test:browser": "node tests/interface71-browser.mjs",
-    "test:avatars-browser": "node tests/avatar49-browser.mjs",
-    "test:motion-browser": "node tests/progress-motion50-browser.mjs",
-    "test:polish-browser": "node tests/polish51-browser.mjs",
     "package:selfhost": "node scripts/package-selfhost.mjs",
     "version:bump": "node scripts/bump-version.mjs",
     "catalog:update": "node scripts/catalog-update.mjs",
@@ -25,7 +21,7 @@
     "dx:cli": "node scripts/dx-cli.mjs",
     "dx:ui": "node scripts/dx-ui-audit.mjs"
   },
-  "version": "273.0.0",
+  "version": "274.0.0",
   "devDependencies": {
     "@cloudflare/puppeteer": "^2.0.1",
     "playwright": "1.62.1"

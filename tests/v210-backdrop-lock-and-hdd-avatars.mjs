@@ -52,7 +52,7 @@ const server = http.createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const baseUrl = 'http://127.0.0.1:' + server.address().port;
 
-const browser = await chromium.launch({ executablePath: CHROME_PATH || undefined, headless: true });
+const browser = await chromium.launch({ ...(CHROME_PATH ? { executablePath: CHROME_PATH } : { channel: 'chrome' }), headless: true });
 try {
   // 1. Verify /api/avatars?v=211 deduplication, official version series, SEGA MATE ep. V full-body, & headshot R2 persistence
   const avRes = await fetch(baseUrl + '/api/avatars?v=211');

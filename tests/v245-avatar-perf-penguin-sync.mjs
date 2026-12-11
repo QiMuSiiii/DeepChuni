@@ -5,8 +5,8 @@ import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 import app from '../worker/index.js';
 
-const STAGE_DIR = 'C:/Users/Cheems/AppData/Local/Temp/opencode/r2-v244-stage';
-const SHOT_DIR = 'C:/Users/Cheems/AppData/Local/Temp/opencode/v245-shots';
+const STAGE_DIR = '.work/test-artifacts/r2-v244-stage';
+const SHOT_DIR = '.work/test-artifacts/v245-shots';
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
 const mockR2 = {

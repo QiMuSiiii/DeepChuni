@@ -8,13 +8,13 @@ CHUNITHM／中二节奏成绩工具。前端为原生 JavaScript、HTML 与 CSS�
 - 日服 X-VERSE、X-VERSE-X 六枚称号图已补齐，使用公开游戏图像的裁切；图片与来源均随包保存，未捏造官方编号。
 - 删除 AI 版 Q 版 UNI；已有选择自动显示官方 UNI。
 - 原十位演示玩家保留，新增「企鹅神 · 全理论值」：全谱面 1,010,000 / AJC，使用 Verse X 原版曲绘与专属暗色金边资料卡。所有数值按现有公式计算，不计入真实群体样本。
-- 不修改数据库结构、玩家成绩和计算规则。详情见 docs/upgrade51.md。
+- 不修改数据库结构、玩家成绩和计算规则。详情见 docs/archive/acceptance/upgrade51.md。
 
 ### v50 继承修复
 
 - 进度条移除短促扫光回跳和缩放展开，改为缓慢、连续的色彩往返和柔和微光。
 - FC 金色、AJ 柔和彩色、AJC 虹彩分层保留；进度宽度稳定，关闭动效及系统减少动态效果正常生效。
-- 本次不修改计算规则、角色库、账号数据和数据库迁移。详情见 docs/upgrade50.md。
+- 本次不修改计算规则、角色库、账号数据和数据库迁移。详情见 docs/archive/acceptance/upgrade50.md。
 
 ### v49 继承功能
 
@@ -82,7 +82,7 @@ node scripts/package-selfhost.mjs
 
 新增两版版本进度以日服 MATE 曲库快照的曲目版本分组和公开 S／SSS／AJ 条件计算 BASIC–MASTER，不含 ULTIMA。上游目录尚未提供这六项的已核实官方称号 ID；v51 已加入公开游戏截图中裁出的六枚称号图，X-VERSE-X 照片素材的清晰度与原始贴图存在差别。本站不伪造官方编号或领取状态，这些记录暂不加入称号装备菜单。来源与提取记录见 docs/trophy51-sources.json。
 
-详见 docs/upgrade51.md、docs/validation/v51/TEST_REPORT.md、docs/upgrade49.md、docs/validation/v49/TEST_REPORT.md、docs/upgrade48.md、docs/validation/v48/TEST_REPORT.md、DEVELOPMENT_PROGRESS.md 和 CHANGELOG.md。历史 docs 文档属于各次验收记录；遇到口径冲突，以用户最新要求、AGENTS.md、当前源码和实际验证为准。
+详见 docs/archive/acceptance/upgrade51.md、docs/validation/v51/TEST_REPORT.md、docs/archive/acceptance/upgrade49.md、docs/validation/v49/TEST_REPORT.md、docs/archive/acceptance/upgrade48.md、docs/validation/v48/TEST_REPORT.md、DEVELOPMENT_PROGRESS.md 和 CHANGELOG.md。历史 docs 文档属于各次验收记录；遇到口径冲突，以用户最新要求、AGENTS.md、当前源码和实际验证为准。
 
 游戏素材 © SEGA；字体保留各自许可证。此项目为非官方玩家工具，不隶属于 SEGA、落雪或 chunirec。
 

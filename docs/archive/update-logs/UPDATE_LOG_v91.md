@@ -44,7 +44,7 @@
 - 切换手动物量或重新编辑曲目搜索时清除旧谱面选择，避免误用上一张谱面的物量。
 - 保留单曲Rating、单谱OP和个人Rating等原反查功能。
 
-例如物量1,000、目标1,009,000，结果为 **最多100赤J，或1Attack，或0Miss**，不是三类同时达到该数量。算法直接复用既有 `chartTolerance`，没有改写分数/OP/Rating模型。说明和整数边界验证见 `docs/target-score-v91.md`。
+例如物量1,000、目标1,009,000，结果为 **最多100赤J，或1Attack，或0Miss**，不是三类同时达到该数量。算法直接复用既有 `chartTolerance`，没有改写分数/OP/Rating模型。说明和整数边界验证见 `docs/archive/acceptance/target-score-v91.md`。
 
 ## 5. chunirec 支持别名、拼音和首字母
 
