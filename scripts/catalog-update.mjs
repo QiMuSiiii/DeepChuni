@@ -6,8 +6,8 @@
 //   node scripts/catalog-update.mjs --region cn --from <LXNS song list .json | URL> [--date YYYY-MM-DD] [--write]
 //       Diff the LXNS CN song list against src/catalog-24000.json. --write replaces the catalog
 //       with the upstream list and appends a draft release for --date to src/releases.json.
-//   node scripts/catalog-update.mjs --region intl --from <otoge-db music-ex-intl.json | URL> [--write]
-//       Diff the International active list against src/region-availability164.json.
+//   node scripts/catalog-update.mjs --region intl --from <SEGA music.json | URL> [--version N --date YYYY-MM-DD] [--write]
+//       Verify the current International song, ULTIMA and WORLD'S END lists against the archive.
 //   node scripts/catalog-update.mjs --region jp --from <dir with official-music.json, otoge-music.json, songs11.json>
 //       Runs the Japan MATE refresh (scripts/refresh-mate162.mjs) on that directory.
 //
@@ -102,24 +102,66 @@ async function updateCn() {
 }
 
 async function updateIntl() {
-  const upstream = await loadSource(opt('from'));
-  const rows = (Array.isArray(upstream) ? upstream : upstream.songs || []).filter(r => !r.we_kanji);
+  const source = opt('from');
+  const rows = await loadSource(source);
+  if (!Array.isArray(rows) || !rows.length) throw new Error('SEGA International music.json must be a nonempty array');
   const avail = await readJson('src/region-availability164.json');
+  const version = Number(opt('version') || avail.intlVersion.version);
+  if (version !== avail.intlVersion.version && !opt('date')) throw new Error('A new version requires its official release --date');
+  const latestAddition = opt('date') || avail.intlVersion.latestAddition;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(latestAddition) || !Number.isFinite(Date.parse(latestAddition))) {
+    throw new Error('Supply the official addition date as --date YYYY-MM-DD');
+  }
+  const jp = await archiveCatalog(version);
+  const title = jp?.versions.find(entry => entry.version === version)?.title;
+  if (!title) throw new Error(`Missing the ${version} constant archive`);
+  const deleted = await readJson('src/deleted-songs-jp.json');
+  const byId = new Map([...deleted.songs, ...jp.songs, ...(jp.worldsEndSongs || [])].map(song => [song.id, song]));
+  const after = new Set(), ultima = new Set(), worldsEnd = new Set();
+  for (const row of rows) {
+    const id = Number(row.id);
+    const song = byId.get(id);
+    if (!song || song.title !== row.title || song.disabled || after.has(id) || worldsEnd.has(id)) {
+      throw new Error(`Unmatched or duplicate International entry ${id}: ${row.title}`);
+    }
+    if (row.we_kanji) {
+      const chart = song.difficulties.find(d => d.difficulty === 5);
+      if (chart?.kanji !== row.we_kanji || chart.star !== (Number(row.we_star) + 1) / 2) {
+        throw new Error(`WORLD'S END label mismatch for ${id}: ${row.title}`);
+      }
+      worldsEnd.add(id);
+      continue;
+    }
+    for (const [difficulty, key] of ['lev_bas', 'lev_adv', 'lev_exp', 'lev_mas', 'lev_ult'].entries()) {
+      const level = row[key];
+      if (difficulty === 4 && level === '') continue;
+      const chart = song.difficulties.find(d => d.difficulty === difficulty);
+      if (!level || chart?.level !== level || chart.disabled) {
+        throw new Error(`Unmatched International chart ${id}:${difficulty}: ${row.title} Lv. ${level}`);
+      }
+    }
+    after.add(id);
+    if (row.lev_ult) ultima.add(id);
+  }
+  if (!after.size || !worldsEnd.size) throw new Error('Expected both ordinary and WORLD\'S END entries in the full catalog');
   const before = new Set(avail.intlActiveIds.map(Number));
-  const after = new Set(rows.map(r => Number(r.id)).filter(Number.isSafeInteger));
   const added = [...after].filter(id => !before.has(id)), removed = [...before].filter(id => !after.has(id));
-  const isoDate = v => { const m = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(String(v || '')); return m ? `${m[1]}-${m[2]}-${m[3]}` : ''; };
-  const latest = rows.map(r => isoDate(r.date_intl_added || r.date_added)).filter(Boolean).sort().at(-1) || null;
-  const mateRows = rows.filter(r => /MATE/i.test(String(r.version || '')));
-  if (!mateRows.length) console.log('  note: upstream lists no MATE-version songs yet');
-  console.log(`International: ${before.size} -> ${after.size} active songs; latest addition ${latest || 'unknown'}`);
+  console.log(`International ${title}: ${before.size} -> ${after.size} active songs, ${ultima.size} ULTIMA, ${worldsEnd.size} WORLD'S END; latest addition ${latestAddition}`);
   console.log(`  added (${added.length}): ${added.join(', ') || '-'}`);
   console.log(`  removed (${removed.length}): ${removed.join(', ') || '-'}`);
   if (!flag('write')) { console.log('Dry run. Re-run with --write to apply.'); return; }
-  avail.intlActiveIds = [...after].sort((a, b) => a - b);
-  avail.intlDeletedIds = [...new Set([...avail.intlDeletedIds.map(Number), ...removed])].sort((a, b) => a - b);
-  if (latest) avail.intlVersion = { ...avail.intlVersion, latestAddition: latest };
-  avail.verifiedAt = new Date().toISOString().slice(0, 10);
+  const sorted = set => [...set].sort((a, b) => a - b);
+  const verifiedAt = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
+  avail.intlVersion = { version, title, latestAddition, verifiedAt };
+  avail.intlActiveIds = sorted(after);
+  avail.intlUltimaIds = sorted(ultima);
+  avail.intlWorldsEndIds = sorted(worldsEnd);
+  avail.intlDeletedIds = sorted(new Set([...avail.intlDeletedIds.map(Number), ...removed].filter(id => !after.has(id))));
+  const url = /^https?:\/\//.test(source) ? source : 'https://chunithm.sega.com/assets/data/music.json';
+  avail.sources = [
+    { url, fetchedAt: verifiedAt, purpose: 'SEGA International active songs, ULTIMA and WORLD\'S END' },
+    ...avail.sources.filter(entry => entry.url !== url),
+  ];
   await writeJson('src/region-availability164.json', avail);
   console.log('Updated src/region-availability164.json.');
 }

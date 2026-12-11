@@ -63,9 +63,17 @@ function applyR2Dataset223(state,id,data,rev){
   case 'deleted-songs-jp':
    if(!Array.isArray(data.songs))return false;
    DELETED_SONGS_JP=data;return true;
-  case 'region-availability164':
+  case 'region-availability164': {
    if(!Array.isArray(data.intlActiveIds))return false;
-   REGION_AVAILABILITY164=data;return true;
+   const intl=REGION_AVAILABILITY164;
+   if((data.intlVersion?.verifiedAt||'')<(intl.intlVersion?.verifiedAt||'')){
+    // Retain the newer official INTL lists while still accepting a CN refresh.
+    REGION_AVAILABILITY164={...data,
+     intlVersion:intl.intlVersion,intlActiveIds:intl.intlActiveIds,intlDeletedIds:intl.intlDeletedIds,
+     intlUltimaIds:intl.intlUltimaIds,intlWorldsEndIds:intl.intlWorldsEndIds};
+   }else REGION_AVAILABILITY164=data;
+   return true;
+  }
   case 'history-snapshots':
    if(!Object.keys(data).length)return false;
    HISTORY_SNAPSHOTS=data;return true;

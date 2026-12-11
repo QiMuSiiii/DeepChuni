@@ -34,7 +34,7 @@ try {
   });
   assert.equal(comboHiddenOnAll, true, 'Custom B50 filter panel must stay hidden on All Records view');
 
-  // 1b. Verify INTL catalog ('intl'): 1,616 active INTL songs + 57 genuine INTL deleted songs
+  // 1b. Verify the SEGA International MATE catalog and archived songs.
   await page.locator('#libraryRegion').selectOption('intl');
   await page.waitForFunction(() => queryCatalog?.meta?.libraryRegion === 'intl' && !queryBusy);
   const intlMetrics = await page.evaluate(() => ({
@@ -42,8 +42,8 @@ try {
     delSongCount: (queryCatalog.deletedSongs || []).length,
     hasJpOnlyId0: (queryCatalog.deletedSongs || []).some(s => Number(s.id) === 0)
   }));
-  assert.equal(intlMetrics.activeSongCount, 1616, 'Active INTL catalog must have 1,616 songs');
-  assert.equal(intlMetrics.delSongCount, 57, 'INTL deleted songs must have strictly 57 genuine INTL removals');
+  assert.equal(intlMetrics.activeSongCount, 1591, 'Active INTL catalog must have 1,591 songs');
+  assert.equal(intlMetrics.delSongCount, 111, 'INTL deleted songs must have 111 archived removals');
   assert.equal(intlMetrics.hasJpOnlyId0, false, 'INTL deleted songs must NEVER include JP-only pre-2020 songs like id:0');
 
   // 2. Switch to JP catalog ('jp') -> verify latest 1,711 active JP songs & 282 deleted songs

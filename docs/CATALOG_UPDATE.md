@@ -51,11 +51,13 @@
 ## 国际服
 
 ```bash
-node scripts/catalog-update.mjs --region intl --from music-ex-intl.json
-node scripts/catalog-update.mjs --region intl --from music-ex-intl.json --write
+node scripts/catalog-update.mjs --region intl --from https://chunithm.sega.com/assets/data/music.json --version 25000 --date 2026-10-22
+node scripts/catalog-update.mjs --region intl --from https://chunithm.sega.com/assets/data/music.json --version 25000 --date 2026-10-22 --write
 ```
 
-数据源为 otoge-db `chunithm/data/music-ex-intl.json`，写入 `src/region-availability164.json`。需要提前录入的更新，在 `src/releases.json` 中添加 `"region": "intl"` 条目。
+以 SEGA 国际服官网的 `music.json` 为在库依据。命令核对游戏版本、常规谱面等级和 WORLD'S END 标签，将普通曲、ULTIMA 和 WORLD'S END 名单写入 `src/region-availability164.json`。遇到档案缺曲或等级不符时先核实谱面资料。定数仍来自已核实的同版档案。
+
+`--version` 使用对应的日版定数档案编号，`--date` 使用国际服公告的最近加歌日期。省略参数时沿用已记录的版本和日期。发布后，旧 R2 名单不能覆盖核验日期更新的内置国际服快照。
 
 ## 日服
 
@@ -64,6 +66,8 @@ node scripts/catalog-update.mjs --region jp --from .work/<dir>
 ```
 
 目录内放 `official-music.json`（SEGA 官方）、`otoge-music.json`（otoge-db）和 `songs11.json`。由 `scripts/refresh-mate162.mjs` 执行刷新。
+
+MATE PLUS（25500）暂留在日服的「收录版本」筛选中，曲目和定数档案待后续导入。
 
 ## 管理员预览
 

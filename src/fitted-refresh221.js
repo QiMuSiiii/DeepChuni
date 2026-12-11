@@ -289,8 +289,6 @@ export async function loadCatalogs221(env, opts = {}) {
       jpCat || queryCatalogFor('jp', 25000, env, now),
       intlCat || queryCatalogFor('intl', 25000, env, now),
     ]);
-    // The public INTL catalog currently inherits JP WE entries, with no independent INTL WE evidence.
-    if (!opts.intlCat) intlCat = { ...intlCat, worldsEndSongs: [] };
   }
   const catalog = opts.catalog || staticValue221('CATALOG', null);
   const cnWeSongs = opts.cnWeSongs || extractCnWeSongs221(catalog, cnCat);

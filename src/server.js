@@ -515,6 +515,8 @@ function buildIntlAvailability164(jpSource){
  const regAvail=typeof REGION_AVAILABILITY164==='object'&&REGION_AVAILABILITY164?REGION_AVAILABILITY164:null;
  const activeIds=new Set(Array.isArray(regAvail?.intlActiveIds)?regAvail.intlActiveIds.map(Number):[]);
  if(!activeIds.size||!jpSource)return jpSource;
+ const ultimaIds=Array.isArray(regAvail.intlUltimaIds)?new Set(regAvail.intlUltimaIds):null;
+ const weIds=Array.isArray(regAvail.intlWorldsEndIds)?new Set(regAvail.intlWorldsEndIds):null;
  const byId=new Map();
  for(const s of (jpSource.songs||[]))byId.set(Number(s.id),s);
  const delJp=(typeof DELETED_SONGS_JP!=='undefined'&&Array.isArray(DELETED_SONGS_JP.songs))?DELETED_SONGS_JP.songs:[];
@@ -527,12 +529,17 @@ function buildIntlAvailability164(jpSource){
  const songs=[];
  for(const id of activeIds){
   const s=byId.get(id);
-  if(s&&!s.disabled)songs.push({...s,deleted:false});
+  if(s&&!s.disabled)songs.push({
+   ...s,deleted:false,
+   difficulties:ultimaIds&&!ultimaIds.has(id)?s.difficulties.filter(d=>d.difficulty!==4):s.difficulties
+  });
  }
  return {
   ...jpSource,
   songs,
-  meta:{...(jpSource.meta||{}),version:regAvail?.intlVersion?.version||24500,region:'国际服'}
+  worldsEndSongs:weIds?(jpSource.worldsEndSongs||[]).filter(song=>weIds.has(song.id)):[],
+  meta:{...(jpSource.meta||{}),version:regAvail.intlVersion?.version||24500,region:'国际服',
+   intlAvailabilityVerifiedAt:regAvail.intlVersion?.verifiedAt||null}
  };
 }
 
@@ -607,7 +614,11 @@ function catalogWithConstants(availability,constants,region,version,introductory
  const regionLabel=parsedReg.label;
  const jpWorldsEnd=parsedReg.base!=='cn'&&Array.isArray(availability.worldsEndSongs)
   ?{worldsEndSongs:availability.worldsEndSongs.filter(available)}:{};
- return {songs, ...(delSongs.length?{deletedSongs:delSongs}:{deletedSongs:[]}), ...jpWorldsEnd, genres:availability.genres,versions:availability.versions,meta:{...constants.meta,version,libraryRegion:region,baseRegion:parsedReg.base,includeDeleted:parsedReg.includeDeleted,region:regionLabel,availabilityVersion:availability.meta?.version,unavailableCharts:availability.meta?.unavailableCharts||[],...(availability.meta?.cnScheduleEpoch?{cnScheduleEpoch:availability.meta.cnScheduleEpoch,scheduledReleases:availability.meta.scheduledReleases||[]}:{}),unknownConstants,constantVersion:version,introductoryConstants,historicalReferenceConstants}};
+ const versions=parsedReg.base==='jp'
+  ?[...availability.versions,...RESERVED_GAME_VERSIONS.filter(entry=>!availability.versions.some(v=>v.version===entry.version))]
+  :availability.versions;
+ const intlVerifiedAt=availability.meta?.intlAvailabilityVerifiedAt;
+ return {songs, ...(delSongs.length?{deletedSongs:delSongs}:{deletedSongs:[]}), ...jpWorldsEnd, genres:availability.genres,versions,meta:{...constants.meta,version,libraryRegion:region,baseRegion:parsedReg.base,includeDeleted:parsedReg.includeDeleted,region:regionLabel,availabilityVersion:availability.meta?.version,...(intlVerifiedAt?{intlAvailabilityVerifiedAt:intlVerifiedAt}:{}),unavailableCharts:availability.meta?.unavailableCharts||[],...(availability.meta?.cnScheduleEpoch?{cnScheduleEpoch:availability.meta.cnScheduleEpoch,scheduledReleases:availability.meta.scheduledReleases||[]}:{}),unknownConstants,constantVersion:version,introductoryConstants,historicalReferenceConstants}};
 }
 const regionalCatalogs=new Map();
 function earlyHistoricalCatalog(archive,region,national,jpRef=null,now=Date.now()){
@@ -2747,7 +2758,9 @@ self.addEventListener('fetch',e=>{
   const cv=Number(u.searchParams.get('constantVersion')||24527);
   const schedEpoch=reg.startsWith('cn')?releaseEpoch('cn',cnNow182):'';
   const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
-  const rev=(typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166')+(r2Rev223?'-'+r2Rev223:''),etag=`"${rev}-qcat-${reg}-${cv}${schedEpoch?'-'+schedEpoch:''}"`;
+  const buildRev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
+  const regionRev=typeof BUILD_INFO!=='undefined'&&reg.startsWith('intl')?BUILD_INFO.catalogDataHashes?.['region-availability164']:'';
+  const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-'),etag=`"${rev}-qcat-${reg}-${cv}${schedEpoch?'-'+schedEpoch:''}"`;
   const cc=releasePreview?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
   if(!releasePreview&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc}});
   const edgeCache=releasePreview?null:globalThis.caches?.default;
