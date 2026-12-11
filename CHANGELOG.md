@@ -1,3 +1,11 @@
+# v285 · 结构债务门禁与工程规则
+
+2026-12-11。
+
+- 新增 `docs/ENGINEERING.md`：架构事实、对外契约、写代码规则、验证命令与审查清单，人和各 AI 工具共用；`AGENTS.md` 增加一行指向它。
+- 新增结构债务门禁 `scripts/debt-check.mjs`、基线 `scripts/debt-baseline.json` 与自测 `tests/debt-check.mjs`，CI 增加 `debt-ratchet` job。基线 335 / 19366 / 11233 / 34 / 59。
+- 开发依赖新增 `eslint` 10.16.0（仅门禁使用）。站点功能不变（构建只有版本号变化），无 D1 迁移。详见 [v285 更新日志](docs/archive/update-logs/UPDATE_LOG_v285.md)。
+
 # v284 · 同分段等级筛选移除 WE 选项
 
 2026-12-11。

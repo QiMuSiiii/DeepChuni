@@ -132,3 +132,20 @@ jobs:
           node tests/render-visual.mjs
           node tests/render-worker-e2e.mjs
           node tests/qqbot149-render-browser.mjs
+
+  debt-ratchet:
+    name: Structural debt ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: node scripts/debt-check.mjs
+        env:
+          DEBT_BASELINE_RAISE_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'debt-baseline-raise') && '1' || '' }}
