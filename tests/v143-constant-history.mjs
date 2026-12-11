@@ -82,11 +82,17 @@ async function get(path) {
   assert.ok(recent.body.newEra.some((p) => p.constant === 15.2), 'Should contain X-VERSE 15.2 record');
 }
 
-// 5. luna blu ULTIMA (76:4) must NOT claim CN availability (latestCn === null)
+// 5. A JP-only difficulty must NOT claim CN availability (latestCn === null).
+//    (luna blu ULTIMA 76:4, the old fixture, has since been released in CN.)
 {
-  const lunaUlt = await get('/api/chart/constant-history?songId=76&difficulty=4');
-  assert.equal(lunaUlt.status, 200);
-  assert.equal(lunaUlt.body.summary.latestCn, null);
+  const [cnCat, jpCat] = await Promise.all([get('/api/catalog/query?region=cn&constantVersion=24500'), get('/api/catalog/query?region=jp&constantVersion=25000')]);
+  const cnCharts = new Set(cnCat.body.songs.flatMap((s) => s.difficulties.map((d) => s.id + ':' + d.difficulty)));
+  const cnIds = new Set(cnCat.body.songs.map((s) => s.id));
+  const jpOnly = jpCat.body.songs.filter((s) => cnIds.has(s.id)).flatMap((s) => s.difficulties.filter((d) => d.difficulty < 5).map((d) => [s.id, d.difficulty])).find(([id, d]) => !cnCharts.has(id + ':' + d));
+  assert.ok(jpOnly, 'fixture: a JP-only difficulty on a shared song exists');
+  const jpOnlyHistory = await get(`/api/chart/constant-history?songId=${jpOnly[0]}&difficulty=${jpOnly[1]}`);
+  assert.equal(jpOnlyHistory.status, 200);
+  assert.equal(jpOnlyHistory.body.summary.latestCn, null);
 }
 
 // 6. Frontend SVG & markup rendering tests (dual era, gaps/discontinuities, empty state, Y-axis ticks)

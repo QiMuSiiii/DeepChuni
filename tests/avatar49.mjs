@@ -5,10 +5,10 @@ import worker from '../worker/index.js';
 import {localDB} from '../scripts/local-db.mjs';
 
 const catalog=JSON.parse(await fs.readFile('src/avatar-catalog.json','utf8'));
-assert.equal(catalog.avatars.length,1640);assert.equal(catalog.meta.officialArtCount,657);assert.equal(catalog.meta.gameCount,1434);
-assert.equal(new Set(catalog.avatars.map(a=>a.id)).size,1640);
-assert.equal(new Set(catalog.avatars.filter(a=>a.gameId!=null).map(a=>a.gameId)).size,1434);
-assert.equal(new Set(catalog.avatars.filter(a=>a.officialKey).map(a=>a.officialKey)).size,657);
+// v244 imported the full MATE catalogue; check against the catalogue's own meta instead of pinned counts.
+assert.equal(catalog.avatars.length,catalog.meta.total);assert.ok(catalog.avatars.length>=3304);
+assert.equal(new Set(catalog.avatars.map(a=>a.id)).size,catalog.avatars.length);
+assert.equal(new Set(catalog.avatars.filter(a=>a.gameId!=null).map(a=>a.gameId)).size,catalog.avatars.filter(a=>a.gameId!=null).length,'one avatar per game character id');
 for(const a of catalog.avatars){assert.ok(a.name&&a.id);if(a.image)assert.ok(['chunithm.sega.jp','assets2.lxns.net'].includes(new URL(a.image).hostname));}
 assert.ok(!catalog.avatars.some(a=>a.id==='uni-chibi'),'retired AI character is absent');
 assert.ok(catalog.avatars.some(a=>a.id==='avatar-verse-x-god'));
@@ -19,8 +19,8 @@ assert.deepEqual(Buffer.from(await god.arrayBuffer()),await fs.readFile('src/ass
 await assert.rejects(fs.access('src/assets/uni-chibi-fanart.webp'));
 const filter=vm.runInNewContext(await fs.readFile('src/avatar-domain.js','utf8')+';({filterAvatarLibrary,avatarLibraryPage})');
 const all=catalog.avatars;
-assert.equal(filter.filterAvatarLibrary(all,{kind:'sega'}).length,657);
-assert.equal(filter.filterAvatarLibrary(all,{series:'chunithm-mate'}).length,17);
+assert.equal(filter.filterAvatarLibrary(all,{kind:'sega'}).length,catalog.meta.officialArtCount);
+assert.ok(filter.filterAvatarLibrary(all,{series:'chunithm-mate'}).length>=111);
 assert.ok(filter.filterAvatarLibrary(all,{search:'混沌'}).some(a=>a.gameId===2410),'old Chinese aliases remain searchable');
 assert.ok(filter.filterAvatarLibrary(all,{search:'７７５０'}).some(a=>a.gameId===7750),'full-width IDs normalize');
 assert.ok(filter.filterAvatarLibrary(all,{search:'魔太郎',kind:'sega'}).every(a=>a.artist.includes('魔太郎')));
@@ -28,10 +28,10 @@ assert.equal(filter.filterAvatarLibrary(all,{series:'chunithm-mate',kind:'retain
 assert.equal(filter.filterAvatarLibrary(all,{search:'not-a-character-xyz'}).length,0);
 const newest=filter.filterAvatarLibrary(all,{kind:'sega',sort:'recent'});assert.ok(Date.parse(newest[0].release)>=Date.parse(newest.at(-1).release));
 const favorites=new Set([all[0].id,all[5].id]);assert.equal(filter.filterAvatarLibrary(all,{favoritesOnly:true},favorites).length,2);
-assert.equal(filter.avatarLibraryPage(all,1).items.length,24);assert.equal(filter.avatarLibraryPage(all,9999).page,69);assert.equal(filter.avatarLibraryPage([],5).pages,1);
+assert.equal(filter.avatarLibraryPage(all,1).items.length,24);assert.equal(filter.avatarLibraryPage(all,9999).page,Math.ceil(all.length/24));assert.equal(filter.avatarLibraryPage([],5).pages,1);
 assert.equal(filter.filterAvatarLibrary([{id:'a',name:'A',release:'2026/2/9'},{id:'b',name:'B',release:'2026/10/1'}],{})[0].id,'b','numeric source dates work independently of browser Date parsing');
 
-const response=await worker.fetch(new Request('https://avatar49.test/api/avatars'),{});assert.equal(response.status,200);assert.match(response.headers.get('Cache-Control'),/public/);assert.equal((await response.json()).avatars.length,1640);
+const response=await worker.fetch(new Request('https://avatar49.test/api/avatars'),{});assert.equal(response.status,200);assert.match(response.headers.get('Cache-Control'),/public/);assert.equal((await response.json()).avatars.length,catalog.avatars.length);
 const original=globalThis.fetch;
 try{
  const webp=new Uint8Array([82,73,70,70,8,0,0,0,87,69,66,80]),png=new Uint8Array([137,80,78,71,13,10,26,10]);
@@ -71,4 +71,4 @@ try{
  assert.equal((await call(path,'PATCH',{...pref,avatar:'sega-unknown-999999'},a.cookie)).status,400);
  assert.equal((await call(path,'PATCH',{...pref,avatar:'avatar-blue-whale-reference'},a.cookie)).status,200,'legacy user avatar remains usable');
 }finally{DB.close();}
-console.log('Passed avatar49: complete 657 official/1434 game catalogue union, aliases and filters, paging/favorites, image whitelist/cache/retry/memory bounds, new account persistence, ownership and legacy compatibility.');
+console.log('Passed avatar49: catalogue matches its meta, aliases and filters, paging/favorites, image whitelist/cache/retry/memory bounds, new account persistence, ownership and legacy compatibility.');

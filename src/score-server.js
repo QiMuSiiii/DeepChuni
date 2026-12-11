@@ -131,7 +131,10 @@ async function mutateSourceScore(request,env,id,song,difficulty,restore=false){
  if(!local&&!known)throw new AppError('没有找到对应谱面',400,'UNKNOWN_CHART');
  const overrides={...(pref._scoreOverrides||{})};
  const chartNotes=lookupChartNoteCount127(songId,d);
- if(restore)delete overrides[key];else overrides[key]=request.method==='DELETE'?{deleted:true,updatedAt:Date.now()}:validateScoreCorrection(input,chartNotes);
+ // `base` = the synced score when the correction was made, so a later sync only clears it once the
+ // upstream data actually moves (pruneStaleScoreOverrides231); a deliberate downward correction survives re-syncs.
+ const upstreamBase=(JSON.parse(source.payload).scores||[]).filter(r=>r.id===songId&&r.level_index===d).reduce((m,r)=>Math.max(m,Number(r.score)||0),-1);
+ if(restore)delete overrides[key];else overrides[key]=request.method==='DELETE'?{deleted:true,updatedAt:Date.now()}:{...validateScoreCorrection(input,chartNotes),...(upstreamBase>=0?{base:upstreamBase}:{})};
  const next={...pref,_scoreOverrides:overrides,_scoreRevision:revision+1},text=JSON.stringify(next);
  assertFileImportRowBudget(source.payload,source.credentials,text);
  const result=await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=? AND preferences=?').bind(text,source.id,user.id,source.preferences||'{}').run();

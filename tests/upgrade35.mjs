@@ -110,10 +110,14 @@ const numAccounts=run('accounts.length');
 await run('importScoreJSON(file)');
 assert.equal(run('accounts.length'),numAccounts);
 assert.match(events.at(-1),/没有可导入的成绩/);
-ctx.file=exportFile([{...record,musicId:76,level:4}]);
+// A difficulty JP has and CN lacks on a song both regions share (luna blu ULTIMA, the old fixture, is now in CN too).
+const cnCharts=new Set(cn.songs.flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficulty)));
+const jpOnlyChart=jp.songs.filter(s=>cnIds.has(s.id)).flatMap(s=>s.difficulties.filter(d=>d.difficulty<5).map(d=>({id:s.id,d:d.difficulty}))).find(c=>!cnCharts.has(c.id+':'+c.d));
+assert.ok(jpOnlyChart,'fixture: a JP-only difficulty on a shared song exists');
+ctx.file=exportFile([{...record,musicId:jpOnlyChart.id,level:jpOnlyChart.d}]);
 await run('importScoreJSON(file)');
 assert.match(run('current.jsonCatalog'),/^jp(?:_all)?$/,'a JP-only difficulty also selects JP/MATE');
-assert.equal(run('current.scores[0].id+":"+current.scores[0].level_index'),'76:4');
+assert.equal(run('current.scores[0].id+":"+current.scores[0].level_index'),jpOnlyChart.id+':'+jpOnlyChart.d);
 ctx.file={name:'large.json',size:50_000_001,text:async()=>assert.fail('must reject before reading')};
 await assert.rejects(run('importScoreJSON(file)'),/50 MB/);
 

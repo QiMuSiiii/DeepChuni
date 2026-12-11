@@ -38,6 +38,8 @@
     "v243-partner-monitor": "Browser test: launches Playwright channel 'msedge' (Microsoft Edge), not available on Linux/CI runners; run manually on Windows.",
     "v244-avatars-trophies-penguin": "Needs locally staged R2 WebP assets in .work/test-artifacts/r2-v244-stage (not in the repo); /penguin-asset returns 404 without them.",
     "v245-avatar-perf-penguin-sync": "Needs the same staged R2 assets as v244 and asserts a CPU-throttled cold-open budget (<750 ms) that fails on loaded machines (887 ms).",
-    "v255-e2e-perf-trace-artifact": "Runs in CI job render-verify (.github/workflows/ci.yml); needs Playwright chromium-headless-shell (npx playwright install chromium-headless-shell) and CJK fonts."
+    "v255-e2e-perf-trace-artifact": "Runs in CI job render-verify (.github/workflows/ci.yml); needs Playwright chromium-headless-shell (npx playwright install chromium-headless-shell) and CJK fonts.",
+    "legacy-constants119": "Data gap (v276 triage): 23 deleted JP songs in history snapshots 20000-21500 (e.g. 2142 うまぴょい伝説, 2389 新時代) carry release_date values after their version's cutoff, written by the v258 backfill; also in src/deleted-songs-jp.json. Needs verified JP add dates before the test can pass.",
+    "v159-encyclopedia": "Data gap (v276 triage): song 723 'GO' (history snapshot 13500, since v221) has no entry in src/song-intel158.json; needs a sourced encyclopedia entry."
   }
 }

@@ -41,7 +41,7 @@ try{
  assert.equal(compact.charts[0][compact.columns.indexOf('score_total')],3029700);
  assert.ok(JSON.stringify(compact.charts).length<JSON.stringify(legacy.charts).length);
  await request('/api/community?version=24000&ratingMin=16.51&ratingMax=16.58&format=compact');
- assert.equal((await DB.prepare("SELECT COUNT(*) n FROM read_cache99 WHERE cache_key LIKE 'community112:%'").first()).n,1);
+ assert.equal((await DB.prepare("SELECT COUNT(*) n FROM read_cache99 WHERE cache_key LIKE 'community227:%'").first()).n,1);
  await DB.prepare("DELETE FROM samples WHERE sample_key='cohort109-0'").run();
  assert.deepEqual((await(await request(path)).json()).charts,[]);
 

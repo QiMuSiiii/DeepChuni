@@ -1449,3 +1449,6 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):no
 .insight-goal>b{max-width:100%;overflow-wrap:anywhere}
 /* v272: NET「显示超越之力」as a second line under 玩家 OP, same type (the .player-op-value rules apply to both) */
 .compact-op>.op-lines272{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1 1 auto}.compact-op>.op-lines272>.player-op-value{max-width:100%}.compact-op .net-op272>b{overflow:hidden;text-overflow:ellipsis}@media(min-width:361px){html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile .compact-op>.op-lines272>.player-op-value{flex-direction:row!important;align-items:baseline!important;gap:3px!important;white-space:nowrap!important}html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile .compact-op>.op-lines272 .op-colon198{display:inline!important}}
+
+/* v276: on narrow phones a signed-in heading (title + theme badge + 绑定数据源 + 同步成绩) is ~345px and overflowed 320–360px screens. Drop the decorative theme badge (the top logo already names the version) only when both buttons are showing. */
+@media(max-width:370px){html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) .workspace-heading:has(#quickBindTopBtn226:not([hidden])):has(#globalSync:not([hidden])) h1::after{display:none!important}}

@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const read=f=>fs.readFileSync('src/'+f,'utf8'),app=read('app.js');
 const make=cached=>{
- const fields={},groups={diff:[],level:[],version:[],genre:[]};
+ const fields={},groups={diff:[],level:[],version:[],genre:[],fc222:[],fch222:[]}; // v222 added combo / chain lamp filter groups
  for(const id of ['rankFilter','comboFilter','searchInput','minScore','maxScore','minOp','maxOp','minConstant','maxConstant'])fields['#'+id]={value:id==='rankFilter'?'0':''};
  fields['[name="playStatus"]:checked']={value:'all'};
  const ctx=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:s=>fields[s]||null,querySelectorAll:s=>{const m=s.match(/^\[data-group="(\w+)"\]:checked$/);return m?groups[m[1]].map(value=>({value})):[];},addEventListener(){}}});

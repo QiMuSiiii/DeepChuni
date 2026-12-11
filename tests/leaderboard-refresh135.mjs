@@ -4,7 +4,8 @@ import worker,{adminLeaderboardSnapshot115,refreshScheduledLeaderboards136} from
 import {localDB} from '../scripts/local-db.mjs';
 
 const config=JSON.parse(readFileSync(new URL('../deploy/cloudflare/wrangler.jsonc',import.meta.url),'utf8'));
-assert.deepEqual(config.triggers.crons,['0 * * * *']);
+// Hourly leaderboard refresh plus the two daily jobs dispatched in deploy/cloudflare/workflow-entry.mjs.
+assert.deepEqual(config.triggers.crons,['0 * * * *','0 17 * * *','0 20 * * *']);
 assert.deepEqual(config.workflows.find(x=>x.binding==='CHUNISUPPORT_REFRESH').schedules,['0 16 * * *']);
 
 const db=localDB(),env={DB:db},realNow=Date.now;
@@ -26,7 +27,7 @@ try{
  assert.equal(prior.refreshCadence,'daily');
  assert.equal(prior.song.id,2652);
  const priorHour=await refreshScheduledLeaderboards136(env);
- assert.deepEqual(priorHour.map(row=>row.type),['op','rating','character']);
+ assert.deepEqual(priorHour.map(row=>row.type),['op','op-pct','rating','character']); // v276 added the OP% board
 
  Date.now=()=>cutoff-1;
  assert.equal((await readBoard('song')).refreshedAt,prior.refreshedAt);
@@ -34,7 +35,7 @@ try{
 
  Date.now=()=>cutoff;
  const warmed=await refreshScheduledLeaderboards136(env);
- assert.deepEqual(warmed.map(row=>row.type),['op','rating','character','song']);
+ assert.deepEqual(warmed.map(row=>row.type),['op','op-pct','rating','character','song']);
  for(const row of warmed){
   assert.equal(row.dayKey,'2026-11-24');
   assert.equal(row.nextRefreshAt,cutoff+(row.type==='song'?24:1)*hour);
@@ -42,12 +43,12 @@ try{
  }
  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM leaderboard_snapshots108 WHERE cache_key LIKE 'lb:v11:hour:2026-11-23%'").first()).n,0);
  const cached=await db.prepare("SELECT cache_key,day_key FROM leaderboard_snapshots108 WHERE cache_key LIKE 'lb:v11:%'").all();
- assert.equal(cached.results.length,6);
+ assert.equal(cached.results.length,7); // +1 for the v276 OP% board
  assert.ok(cached.results.every(row=>row.day_key==='2026-11-24'));
  assert.ok(cached.results.some(row=>row.cache_key.startsWith('lb:v11:song:2652:3:')));
 
  Date.now=()=>cutoff+hour;
- assert.deepEqual((await refreshScheduledLeaderboards136(env)).map(row=>row.type),['op','rating','character']);
+ assert.deepEqual((await refreshScheduledLeaderboards136(env)).map(row=>row.type),['op','op-pct','rating','character']);
  Date.now=()=>cutoff+hour+60000;
  for(const type of ['op','rating','character']){
   const current=await readBoard(type);
@@ -65,7 +66,7 @@ try{
 
  // Former 04:00 hour must only refresh hourly main boards, keeping the 00:00 song snapshot intact.
  Date.now=()=>cutoff+4*hour;
- assert.deepEqual((await refreshScheduledLeaderboards136(env)).map(row=>row.type),['op','rating','character']);
+ assert.deepEqual((await refreshScheduledLeaderboards136(env)).map(row=>row.type),['op','op-pct','rating','character']);
  assert.equal((await readBoard('song')).refreshedAt,cutoff);
  console.log('Hourly main boards and 00:00 song boards refresh cleanly at midnight without duplicate 04:00 song refreshes.');
 }finally{

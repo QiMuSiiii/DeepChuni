@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 const files=await Promise.all(['domain.js','app.js','features.js','refactor-domain.js','trophies109.js','refactor.js'].map(f=>readFile('src/'+f,'utf8')));
-const fields=Object.fromEntries(['profilePage','editProfile','editAvatar','homeSync','playerRating','playerRatingTier','achievementConsole','overview'].map(id=>['#'+id,{innerHTML:'',dataset:{}}]));
-const c=vm.createContext({console,setTimeout,clearTimeout,localStorage:{getItem:k=>k==='chuni-op-mode'?'"net"':null},document:{querySelector:s=>fields[s]||null,querySelectorAll:()=>[],addEventListener:()=>{}}});
+// Minimal element for code paths that build nodes (v197 onboarding, v198 popovers); the test reads innerHTML only.
+function fakeElement(){const el={innerHTML:'',textContent:'',dataset:{},style:{},hidden:false,classList:{add(){},remove(){},toggle(){},contains:()=>false},setAttribute(){},getAttribute:()=>null,removeAttribute(){},appendChild:x=>x,append(){},prepend(){},remove(){},insertAdjacentHTML(){},insertAdjacentElement(){},querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},closest:()=>null};return el;}
+const fields=Object.fromEntries(['profilePage','editProfile','editAvatar','homeSync','playerRating','playerRatingTier','achievementConsole','overview'].map(id=>['#'+id,Object.assign(fakeElement(),{innerHTML:'',dataset:{}})]));
+const c=vm.createContext({console,setTimeout,clearTimeout,localStorage:{getItem:k=>k==='chuni-op-mode'?'"net"':null},document:{querySelector:s=>fields[s]||null,querySelectorAll:()=>[],addEventListener:()=>{},createElement:fakeElement}});
 vm.runInContext(frontendSupport67+'\n'+files[0]+'\n'+files[1].slice(0,files[1].indexOf("$('#bindBtn').onclick="))+'\n'+files.slice(2).join('\n').replace('\ninit();',''),c);
 const run=s=>vm.runInContext(s,c);
 assert.equal(run('opAggregation'),'player','legacy mode normalizes to the unified player mode');
@@ -26,9 +28,9 @@ assert.equal(run('audit[0].selectedOP'),false);assert.equal(run('audit[1].select
 assert.equal(run('audit[3].selectedOP'),true);assert.equal(run('audit[4].selectedMax'),true);
 assert.equal(run('sumOP(audit.filter(r=>r.selectedOP).map(r=>r.op))'),run('stats.op'));
 assert.equal(run('sumOP(audit.filter(r=>r.selectedMax).map(r=>r.maxOp))'),run('stats.max'));
-run(`current={key:'fixture',sourceId:'fixture',time:0,player:{name:'Fixture',rating:16,rating_possession:'normal',over_power:1234.56,over_power_progress:99.99},scores:[],meta:{provider:'Fixture',readAt:'2026-01-01T00:00:00Z'}};opAggregation='total';profileScopedMetrics=()=>({op:calculateOP(allPlayerOPRows(),true),rating:{value:16,oldCount:30,newCount:20}});renderHome()`);
+run(`siteUser={id:'fixture'};current={key:'fixture',sourceId:'fixture',time:0,player:{name:'Fixture',rating:16,rating_possession:'normal',over_power:1234.56,over_power_progress:99.99},scores:[],meta:{provider:'Fixture',readAt:'2026-01-01T00:00:00Z'}};opAggregation='total';profileScopedMetrics=()=>({op:calculateOP(allPlayerOPRows(),true),rating:{value:16,oldCount:30,newCount:20}});renderHome()`);
 let primary=fields['#profilePage'].innerHTML.match(/class="compact-op">([\s\S]*?)<\/div>/)[1];
-assert.match(primary,/2081\.25 \/ 2090\.00/);assert.match(primary,/玩家 OP：/);
+assert.match(primary,/2081\.25 \/ 2090\.00/);assert.match(primary.replace(/<[^>]+>/g,''),/玩家 OP\??：/); // v198 puts a help button between label and colon
 assert.doesNotMatch(primary,/1234\.56/,'profile computes from scores, not source counter');
 assert.doesNotMatch(fields['#profilePage'].innerHTML,/op-reconcile|OP 对账/,'profile audit removed');
 run(`

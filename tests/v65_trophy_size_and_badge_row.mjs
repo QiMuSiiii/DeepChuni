@@ -10,11 +10,12 @@ assert.ok(!html.includes('value="total" checked'), 'page.html must not check val
 
 // 2. 验证 app.js 和 refactor.js 默认 opAggregation 为 player
 const appJs = readFileSync('src/app.js', 'utf8');
-assert.ok(appJs.includes("read('chuni-op-mode','player')"), 'app.js must default to player');
+// The saved mode is no longer read at start-up: every page load starts in player mode.
+assert.ok(appJs.includes("let opAggregation='player'"), 'app.js must default to player');
 assert.ok(appJs.includes("opAggregation='player'"), 'app.js reset must set player');
 
 const refactorJs = readFileSync('src/refactor.js', 'utf8');
-assert.ok(refactorJs.includes("read('chuni-op-mode','player')"), 'refactor.js setupOPMode must read player');
+assert.ok(refactorJs.includes("function setupOPMode(){opAggregation='player'"), 'refactor.js setupOPMode must start in player');
 assert.ok(refactorJs.includes('scorecard-badge-row'), 'refactor.js must render scorecard-badge-row');
 assert.ok(refactorJs.includes('badges.push'), 'refactor.js must push badges into array to prevent overlap');
 

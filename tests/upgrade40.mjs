@@ -63,7 +63,8 @@ try{
  }
  const html=await (await call('/')).text();
  const dialog=html.match(/<dialog id="bindDialog"[\s\S]*?<\/dialog>/)?.[0];
- assert.equal([...dialog.matchAll(/type="file"/g)].length,1);
+ // One CSV/JSON import input; v224 added a separate CHUNITHM-NET HTML input (#directHtmlFiles224).
+ assert.equal([...dialog.matchAll(/type="file"/g)].filter(m=>!dialog.slice(m.index,m.index+80).includes('directHtmlFiles224')).length,1);
  assert.match(dialog,/文件导入/);assert.match(dialog,/导入 CSV \/ JSON/);assert.match(dialog,/<option value="fish">/);
  console.log('Passed: unified picker, format sniffing, owner-only import, literal quotes/commas, ambiguity protection, and existing JSON/CSV paths.');
 }finally{DB.close();}

@@ -52,7 +52,7 @@ ctx.legacy={board:'none',avatar:'avatar-blue-whale-reference'};
 assert.equal(run('demoBoardPreferences(account,legacy).board'),'rainbow','migrate stale unequipped demo cache');
 assert.equal(run('demoBoardPreferences(account,{board:"none",demoBoardManual:true}).board'),'none','manual no-board choice is preserved');
 assert.equal(run('demoBoardPreferences(account,{board:"gold",demoBoardManual:true}).board'),'gold');
-assert.equal(run('demoBoardPreferences({key:"demo-silver",player:{rating_possession:"silver"}},{board:"rainbow",demoBoardManual:true}).board'),'none','cannot exceed demo unlock');
+assert.equal(run('demoBoardPreferences({key:"demo-silver",player:{rating_possession:"silver"}},{board:"rainbow",demoBoardManual:true}).board'),'silver','cannot exceed demo unlock: clamped to the unlocked board');
 assert.equal(run('demoBoardPreferences({key:"member",player:{rating_possession:"rainbow"}},legacy)'),ctx.legacy,'real-player preferences are untouched');
 run('current={...account,preferences:legacy};siteUser=null;');
 assert.equal(run('preferences().board'),'rainbow','profile renderer uses migrated preferences');

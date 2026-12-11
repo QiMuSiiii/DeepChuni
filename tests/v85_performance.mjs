@@ -42,7 +42,8 @@ try {
   assert.match(cRes.headers.get('cache-control') || '', /public, max-age=60/);
 
   const aRes = await worker.fetch(new Request('https://v85.test/api/aliases'));
-  assert.match(aRes.headers.get('cache-control') || '', /public, max-age=300/);
+  // v222: aliases use a 120 s TTL with stale-while-revalidate (src/server.js aliases route).
+  assert.match(aRes.headers.get('cache-control') || '', /public, max-age=120, stale-while-revalidate=1800/);
 }
 
 // 2. Browser runtime, O(1) OP parity, GPU compositor, viewport pausing & screenshot capture
@@ -88,12 +89,18 @@ try {
         expectedCounted: (!isPlayerOPChart(r) || r.opLocked) ? false : bruteCounted(r, sample)
       });
     }
+    // Production always passes the global `rows`, which takes the cached O(1) path
+    // (getRowsDerived104); time that path, then restore the page's rows.
+    const savedRows = rows;
+    rows = sample;
     const t0 = performance.now();
     let cnt = 0, invCount = 0;
-    for (let i = 0; i < sample.length; i++) {
-      if (isChartCountedInPlayerOP(sample[i], sample)) cnt++;
-      if (detectScoreInversion(sample[i], sample)) invCount++;
-    }
+    try {
+      for (let i = 0; i < rows.length; i++) {
+        if (isChartCountedInPlayerOP(rows[i], rows)) cnt++;
+        if (detectScoreInversion(rows[i], rows)) invCount++;
+      }
+    } finally { rows = savedRows; }
     const elapsedMs = +(performance.now() - t0).toFixed(2);
     return { paritySamples, cnt, invCount, elapsedMs, perf85: window.__perf85 ? window.__perf85.version : null };
   });
@@ -132,9 +139,11 @@ try {
 
   const dProfile = await inspectDom();
   assert.equal(dProfile.overflowX, 0);
-  assert.match(dProfile.hdrBf, /blur\(/);
-  assert.match(dProfile.qcBf, /blur\(/);
-  assert.equal(dProfile.sceneContain, 'strict');
+  // v101 (src/performance101.css) removed backdrop blur from header / filter strip / dialogs for performance.
+  assert.equal(dProfile.hdrBf, 'none');
+  assert.equal(dProfile.qcBf, 'none');
+  // v164 (src/polish164.css) relaxed strict to `layout paint style`, reported as 'content'.
+  assert.equal(dProfile.sceneContain, 'content');
   assert.ok(dProfile.backdropInViewport <= 6, `Desktop profile backdropInViewport=${dProfile.backdropInViewport}`);
   const desktopFooter = await page.evaluate(() => {
     const id = document.querySelector('.footer-identity');
@@ -202,7 +211,7 @@ try {
   });
   assert.equal(b50Check.scoreAnim, 'none','score background no longer repaints');
   assert.equal(b50Check.scoreHighlight, 'score-phase104','visible SSS+ highlight remains animated');
-  assert.equal(b50Check.consoleAnim, 'prism-flow68');
+  assert.equal(b50Check.consoleAnim, 'none', 'v104 (src/performance104.css): gauge bars no longer repaint');
   assert.equal(b50Check.btnBf, 'none');
   assert.match(b50Check.scorecardContain || '', /layout/);
   await page.screenshot({ path: path.join(outDir, 'desktop-xvx-b50.png') });

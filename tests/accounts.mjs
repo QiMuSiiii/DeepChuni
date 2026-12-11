@@ -15,7 +15,9 @@ assert.equal((await call('/api/sync','POST',{mode:'personal',token:'guest-forbid
 const realFetch=globalThis.fetch;let fail=false;let friend=123456;
 globalThis.fetch=async url=>{if(fail)return new Response('{}',{status:503});const path=new URL(url).pathname;let data;if(path.endsWith('/bests'))data={bests:[{id:3,level_index:3,score:1009000,rating:14.65}],new_bests:[],selections:[]};else if(path.endsWith('/recents'))data=[];else if(path.endsWith('/scores'))data=[{id:3,level_index:3,score:1009000,full_combo:'alljustice'}];else data={name:'Test Player',friend_code:friend,rating:14.65,rating_possession:'silver',over_power_progress:99.5};return Response.json({success:true,data});};
 let source=await call('/api/sources','POST',{mode:'personal',token:'unit-test-only-not-real'},alice);assert.equal(source.status,200);assert.ok(source.data.sourceId);const id=source.data.sourceId;assert.ok(!JSON.stringify(source.data).includes('unit-test-only-not-real'));
-assert.equal((await call('/api/sources/'+id+'/preferences','PATCH',{board:'rainbow',avatar:'mascot-0'},alice)).status,403);
+// A board above the verified cap is clamped down instead of rejected (src/server.js preferences PATCH).
+assert.equal((await call('/api/sources/'+id+'/preferences','PATCH',{board:'rainbow',avatar:'mascot-0'},alice)).status,200);
+assert.notEqual((await call('/api/sources/'+id,'GET',null,alice)).data.preferences.board,'rainbow','unearned board is clamped');
 assert.equal((await call('/api/sources/'+id+'/preferences','PATCH',{board:'silver',avatar:'mascot-0',trophyId:null},alice)).status,200);
 assert.equal((await call('/api/sources/'+id,'GET',null,alice)).data.preferences.avatar,'mascot-0');
 const edit={board:'silver',avatar:'mascot-0',trophyId:null};
