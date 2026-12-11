@@ -44,7 +44,9 @@ try{
  }
  await page.locator('[data-tab=leaderboard]').click();
  await page.locator('.lb-refresh-tag108').waitFor();
- assert.match(await page.locator('.lb-refresh-tag108').innerText(),/每小时整点刷新/);
+ // v281 shortened the tag to 整点刷新; the full cadence stays in its title.
+ assert.match(await page.locator('.lb-refresh-tag108').innerText(),/整点刷新/);
+ assert.match(await page.locator('.lb-refresh-tag108').getAttribute('title'),/每小时整点刷新/);
  await page.getByRole('tab',{name:'单曲排行榜',exact:true}).click();
  await page.locator('.lb-refresh-tag108').waitFor();
  assert.match(await page.locator('.lb-refresh-tag108').innerText(),/每日 00:00 刷新/);
