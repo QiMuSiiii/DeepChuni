@@ -1,3 +1,10 @@
+# v286 · 构建产物指纹判定器
+
+2026-12-12。
+
+- 新增判定器 `npm run dx:fingerprint`（`scripts/build-fingerprint.mjs`）：组装基准提交与当前工作区（或另一提交）的构建产物，逐段比较并说明差异来源，供纯搬移、纯合并类重构使用（#40 第 1 项）。
+- `composeInMemory()` 额外返回渲染包文件。站点功能不变（构建只有版本号变化），无 D1 迁移。详见 [v286 更新日志](docs/archive/update-logs/UPDATE_LOG_v286.md)。
+
 # v285 · 结构债务门禁与工程规则
 
 2026-12-11。
