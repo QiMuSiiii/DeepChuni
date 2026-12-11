@@ -5,7 +5,7 @@
 //
 //   node scripts/build-fingerprint.mjs                     # base = merge-base(HEAD, origin/main), head = working tree
 //   node scripts/build-fingerprint.mjs --base origin/main --head HEAD
-//   node scripts/build-fingerprint.mjs --print             # only print the current fingerprint
+//   node scripts/build-fingerprint.mjs --print [--head <ref>]  # only print one fingerprint
 //
 // Exit codes: 0 identical, 1 differences found, 2 usage or build error.
 // VERSION.json fields (version/date/baseline) are excluded, so a version bump alone is not a difference.
@@ -108,7 +108,8 @@ export function diffText(before, after) {
   const removed = [], added = [];
   for (const [l, n] of ca) for (let i = n - (cb.get(l) || 0); i > 0; i--) removed.push(l);
   for (const [l, n] of cb) for (let i = n - (ca.get(l) || 0); i > 0; i--) added.push(l);
-  const norm = l => l.replace(/\s+/g, '');
+  // Only indentation / trailing whitespace counts: inner spacing can change behavior (`let a` vs `leta`, strings, CSS content).
+  const norm = l => l.trim();
   const wsOnly = removed.length > 0 && removed.map(norm).filter(Boolean).sort().join('\n') === added.map(norm).filter(Boolean).sort().join('\n');
   let verdict = 'content';
   if (!removed.length && !added.length) verdict = 'reorder';
@@ -156,7 +157,7 @@ function explainText(name, before, after, idx) {
   const d = diffText(before, after);
   const derivedOnly =
     (name === 'worker:HTML' && DERIVED_HTML(before) === DERIVED_HTML(after)) ||
-    (d.removed.concat(d.added).every(l => DERIVED_APP_HEAD.test(l)) && d.removed.length + d.added.length > 0);
+    (name === 'worker:APP' && d.removed.length + d.added.length > 0 && d.removed.concat(d.added).every(l => DERIVED_APP_HEAD.test(l)));
   return {
     verdict: derivedOnly ? 'derived' : d.verdict,
     beforeLines: d.beforeLines,
@@ -205,7 +206,7 @@ export function compareFingerprints(before, after, idx = {}) {
 
 const VERDICT_TEXT = {
   reorder: '仅行顺序变化（行集合相同；拼接构建中顺序可能改变覆盖结果，需确认）',
-  whitespace: '仅空白变化',
+  whitespace: '仅缩进或行尾空白变化',
   derived: '仅派生变化（资源版本号随其他段落变化）',
   content: '内容变化',
   added: '新增',
@@ -268,37 +269,43 @@ async function side(ref, parent) {
   return { label: `${ref} (${sha.slice(0, 9)})`, root: dir, composed: await composeInMemory(dir) };
 }
 
-function parseArgs(argv) {
-  const opts = { base: null, head: null, print: false, json: false };
+export function parseArgs(argv) {
+  const opts = { base: null, head: null, print: false, json: false, help: false };
+  const value = (i, flag) => {
+    const v = argv[i];
+    if (!v || v.startsWith('--')) throw new Error(flag + ' 需要一个 git ref');
+    return v;
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--base') opts.base = argv[++i];
-    else if (a === '--head') opts.head = argv[++i];
+    if (a === '--base') opts.base = value(++i, a);
+    else if (a === '--head') opts.head = value(++i, a);
     else if (a === '--print') opts.print = true;
     else if (a === '--json') opts.json = true;
     else if (a === '--help' || a === '-h') opts.help = true;
     else throw new Error('未知参数：' + a);
   }
+  if (opts.print && opts.base) throw new Error('--print 只输出一侧的指纹，用 --head 指定提交（默认工作区），不接受 --base');
   return opts;
 }
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log('用法：node scripts/build-fingerprint.mjs [--base <ref>] [--head <ref>] [--print] [--json]\n默认 base = merge-base(HEAD, origin/main)，head = 当前工作区。');
+    console.log('用法：node scripts/build-fingerprint.mjs [--base <ref>] [--head <ref>] [--json]\n      node scripts/build-fingerprint.mjs --print [--head <ref>]\n默认 base = merge-base(HEAD, origin/main)，head = 当前工作区。');
     return 0;
   }
-  if (opts.print) {
-    const cur = await side(opts.head, null);
-    const fp = fingerprint(cur.composed);
-    const out = { digest: digest(fp), workerSha256: cur.composed.sha256, parts: Object.fromEntries(Object.entries(fp.parts).map(([k, v]) => [k, v.hash])), buildInfo: fp.buildInfo };
-    console.log(JSON.stringify(out, null, 2));
-    return 0;
-  }
-  const baseRef = opts.base || git(['merge-base', 'HEAD', 'origin/main']).trim();
   mkdirSync(path.join(REPO_ROOT, '.work'), { recursive: true });
   const parent = mkdtempSync(path.join(REPO_ROOT, '.work', 'fingerprint-'));
   try {
+    if (opts.print) {
+      const cur = await side(opts.head, parent);
+      const fp = fingerprint(cur.composed);
+      const out = { digest: digest(fp), workerSha256: cur.composed.sha256, parts: Object.fromEntries(Object.entries(fp.parts).map(([k, v]) => [k, v.hash])), buildInfo: fp.buildInfo };
+      console.log(JSON.stringify(out, null, 2));
+      return 0;
+    }
+    const baseRef = opts.base || git(['merge-base', 'HEAD', 'origin/main']).trim();
     const before = await side(baseRef, parent);
     const after = await side(opts.head, parent);
     const report = compareFingerprints(fingerprint(before.composed), fingerprint(after.composed), {
@@ -314,5 +321,5 @@ async function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().then(code => { process.exitCode = code; }, err => { console.error('build-fingerprint: ' + (err?.stack || err)); process.exitCode = 2; });
+  main().then(code => { process.exitCode = code; }, err => { console.error('build-fingerprint: ' + (process.env.DEBUG ? err?.stack : err?.message || err)); process.exitCode = 2; });
 }

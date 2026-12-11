@@ -108,9 +108,9 @@ npm run dx:fingerprint
 
 # 对比两个提交，或只打印当前指纹
 node scripts/build-fingerprint.mjs --base origin/main --head HEAD
-node scripts/build-fingerprint.mjs --print
+node scripts/build-fingerprint.mjs --print [--head HEAD]
 ```
-纯搬移、纯合并类重构的判定器。用 `composeInMemory()` 分别组装基准与目标的构建产物（基准提交只解包 `VERSION.json`、`scripts/compose.mjs`、`src/`、`services/render-node/` 到临时 `.work/fingerprint-*`，用完删除），按段比较哈希：`HTML`、`APP`、`CSS`、各数据常量、`ASSETS`（懒加载 chunk 与主题 CSS 逐键解码）、服务端代码、渲染包与 `buildInfo` 各 revision。`VERSION.json` 的字段不参与比较，版本号变更本身不算差异。每个有差异的段给出判定（仅顺序变化 / 仅空白变化 / 仅派生变化 / 内容变化）、变动行区间，以及移出和新增的行分别来自哪个 `src/` 文件。退出码：0 一致，1 有差异，2 出错。单次约 10 秒加上解包时间。
+纯搬移、纯合并类重构的判定器。用 `composeInMemory()` 分别组装基准与目标的构建产物（基准提交只解包 `VERSION.json`、`scripts/compose.mjs`、`src/`、`services/render-node/` 到临时 `.work/fingerprint-*`，用完删除），按段比较哈希：`HTML`、`APP`、`CSS`、各数据常量、`ASSETS`（懒加载 chunk 与主题 CSS 逐键解码）、服务端代码、渲染包与 `buildInfo` 各 revision。`VERSION.json` 的字段不参与比较，版本号变更本身不算差异。每个有差异的段给出判定（仅顺序变化 / 仅缩进或行尾空白变化 / 仅派生变化 / 内容变化）、变动行区间，以及移出和新增的行分别来自哪个 `src/` 文件。退出码：0 一致，1 有差异，2 出错。单次约 10 秒加上解包时间。
 
 ---
 

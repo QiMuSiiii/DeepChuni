@@ -1,7 +1,7 @@
 // Tests for scripts/build-fingerprint.mjs: comparison logic on synthetic builds, plus one real compose.
 import assert from 'node:assert/strict';
 import { composeInMemory } from '../scripts/dx-runtime.mjs';
-import { compareFingerprints, diffText, digest, fingerprint, splitWorker } from '../scripts/build-fingerprint.mjs';
+import { compareFingerprints, diffText, digest, fingerprint, parseArgs, splitWorker } from '../scripts/build-fingerprint.mjs';
 
 const b64 = s => Buffer.from(s).toString('base64');
 function build({ version = 'v1', html = '<script src="/app.js?v=aaa"></script>', app = 'const CLIENT_ASSET_REVS141={"a":1};\nfunction a(){}\nfunction b(){}', css = '.a{x:1}', chunk = 'function c(){}\nfunction d(){}', server = '// server\nfunction s(){}\n', renderInfo = {} } = {}) {
@@ -20,7 +20,10 @@ assert.equal(seg.SERVER_CODE, '// server\nfunction s(){}\n');
 // diffText verdicts.
 assert.equal(diffText('a\nb\nc', 'a\nb\nc').verdict, 'reorder'); // no middle at all
 assert.equal(diffText('x\na\nb\ny', 'x\nb\na\ny').verdict, 'reorder');
-assert.equal(diffText('a {x:1}', 'a{ x:1 }').verdict, 'whitespace');
+assert.equal(diffText('a {x:1}', 'a{ x:1 }').verdict, 'content'); // inner spacing is not "whitespace only"
+assert.equal(diffText('x\n  a();\ny', 'x\na();\ny').verdict, 'whitespace'); // indentation only
+assert.equal(diffText('let a=1', 'leta=1').verdict, 'content'); // inner spacing changes meaning
+assert.equal(diffText("s='a b'", "s='ab'").verdict, 'content');
 const content = diffText('a\nb\nc', 'a\nB\nc');
 assert.equal(content.verdict, 'content');
 assert.deepEqual([content.removed, content.added, content.beforeLines], [['b'], ['B'], [2, 2]]);
@@ -38,6 +41,9 @@ assert.deepEqual(moved.parts.map(p => [p.name, p.verdict]), [['worker:APP', 'reo
 // Only the ?v= query changed in HTML: derived from another segment.
 const derived = cmp({}, { html: '<script src="/app.js?v=bbb"></script>' });
 assert.deepEqual(derived.parts.map(p => [p.name, p.verdict]), [['worker:HTML', 'derived']]);
+// The asset-revision header is derived only in APP; elsewhere the same line counts as content.
+assert.equal(diffText('const CLIENT_ASSET_REVS141={"a":1};', 'const CLIENT_ASSET_REVS141={"a":2};').verdict, 'content');
+assert.deepEqual(cmp({ css: 'const CLIENT_ASSET_REVS141={"a":1};' }, { css: 'const CLIENT_ASSET_REVS141={"a":2};' }).parts.map(p => [p.name, p.verdict]), [['worker:CSS', 'content']]);
 const revsOnly = cmp({}, { app: 'const CLIENT_ASSET_REVS141={"a":2};\nfunction a(){}\nfunction b(){}' });
 assert.equal(revsOnly.parts[0].verdict, 'derived');
 
@@ -52,6 +58,14 @@ assert.deepEqual(chunk.parts[0].textAssets[0].samples, { removed: ['function d()
 assert.equal(cmp({}, { server: '// server\nfunction t(){}\n' }).parts[0].verdict, 'content');
 const render = cmp({}, { renderInfo: { renderRevision: 'y' } });
 assert.deepEqual(render.parts.map(p => [p.name, p.verdict, p.keys]), [['dist/render/app/render-build-info.json', 'data', ['renderRevision']]]);
+
+// Argument parsing: missing values and --print with --base are errors, not silent defaults.
+assert.deepEqual(parseArgs(['--base', 'origin/main', '--head', 'HEAD']), { base: 'origin/main', head: 'HEAD', print: false, json: false, help: false });
+assert.throws(() => parseArgs(['--base']), /--base/);
+assert.throws(() => parseArgs(['--base', '--json']), /--base/);
+assert.throws(() => parseArgs(['--print', '--base', 'HEAD']), /--print/);
+assert.throws(() => parseArgs(['--bogus']), /未知参数/);
+assert.equal(parseArgs(['--print', '--head', 'HEAD']).head, 'HEAD');
 
 // Real build: segments are recognized and the fingerprint is stable across a version change.
 const real = await composeInMemory();
