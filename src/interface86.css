@@ -66,7 +66,7 @@
  body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-song{grid-column:span 8}
  body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-chart{grid-column:span 4;text-align:right;align-self:center}
  #communityPage .community-local-table .sample-value{padding-top:7px!important;border-top:1px solid #8b9dc330!important}
- #communityPage .community-local-table .sample-value .community-value{font-size:14px!important}
+ #communityPage .community-local-table .sample-value .community-value{font-size:13px}
  body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-distribution{grid-column:span 12}
  #communityPage .community-local-table .sample-rank-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
  #communityPage .community-local-table .sample-rank-item{

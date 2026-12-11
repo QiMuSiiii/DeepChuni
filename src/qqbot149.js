@@ -432,7 +432,7 @@ async function qq232CacheKey(env,spec,reqMemo=null){
   try{
    const {row,profileCard:pc,mergeSig:seededMergeSig}=await qq232LoadSourceMeta(env,String(spec.sourceId),reqMemo);
    if(!row)return null;
-   const pref=(()=>{try{return JSON.parse(row.preferences||'{}');}catch{return {};}})();
+   const pref=sourcePreferenceData(row);
    const upref=(()=>{try{return JSON.parse(row.preferences_json||'{}');}catch{return {};}})();
    let mergeSig='';
    if(['best','primary_fill'].includes(spec.mergeStrategy)&&row.user_id){

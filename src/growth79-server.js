@@ -66,9 +66,10 @@ async function ensureCnStandardCatalog107(env){
 }
 export async function computeCnStandardMetrics107(scores,preferences={},env={}){
  const {chartMap,maxOp:baseMaxOp}=await ensureCnStandardCatalog107(env);
- // Leaderboard metrics use raw synced scores: no local _scoreOverrides and no manual
- // lock/unlock preferences. Default-locked content still auto-unlocks above 950,000,
- // exactly as on the homepage (chartOPLocked + selectPlayerOPCharts).
+ // Leaderboard OP metrics use raw synced scores (no local _scoreOverrides) while honoring
+ // the player's current manual locked-chart exclusions for computed OP & theoretical OP
+ // (synced LXNS / Direct leaderboard entries keep their upstream synced OP / OP% untouched).
+ // Possession-board verification continues to ignore manual exclusions.
  const effective=Array.isArray(scores)?scores:[],dedup=new Map();
  for(const r of effective){
   if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
@@ -76,10 +77,15 @@ export async function computeCnStandardMetrics107(scores,preferences={},env={}){
   if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
  }
  const playedCtx=buildPlayedOPContext180([...dedup.values()]);
- const rows=[],ratedRows=[];
+ const lockPrefs=preferences&&typeof preferences==='object'?preferences:{};
+ const rows=[],ratedRows=[],boardRows=[];
  for(const [k,c] of chartMap){
   const rec=dedup.get(k);
-  const opLocked=chartOPLocked(c,rec,{},playedCtx);
+  const opLocked=chartOPLocked(c,rec,lockPrefs,playedCtx);
+  const boardLocked=chartOPLocked(c,rec,{},playedCtx);
+  if((c.level_index===3||c.level_index===4)&&Number.isFinite(c.constant)&&!boardLocked){
+   boardRows.push({level_index:c.level_index,constant:c.constant,opLocked:false,played:Boolean(rec),score:rec?rec.score:null});
+  }
   if(!rec){rows.push({...c,opLocked,played:false,score:null,op:0});continue;}
   const fc=rec.score===1010000?'alljusticecritical':rec.full_combo;
   const sr=Number.isFinite(c.constant)?rating(c.constant,rec.score):NaN;
@@ -94,10 +100,14 @@ export async function computeCnStandardMetrics107(scores,preferences={},env={}){
  const cnOp=sumOP([...selected.earned.values()].map(x=>x.op));
  const maxOp=sumOP([...selected.maximum.values()].map(x=>x.maxOp));
  const cnOpPct=maxOp>0?(cnOp/maxOp)*100:null;
- // Board requirement: every unlocked MAS/ULT chart. Locked charts the player has not
- // unlocked (by play above 950,000 or catalog state) are not required.
- const boardRows=rows.filter(r=>(r.level_index===3||r.level_index===4)&&Number.isFinite(r.constant)&&!r.opLocked).map(r=>({level_index:r.level_index,constant:r.constant,opLocked:false,played:r.played,score:r.score}));
- const earnedBoard=computeEarnedPossessionBoard108(boardRows,cnOpPct,cnRating,'cn');
+ let boardOpPct=cnOpPct;
+ if(lockPrefs.opExcludedSongs?.length||lockPrefs.opExcludedCharts?.length){
+  const fullSelected=selectPlayerOPCharts(rows.map(r=>({...r,opLocked:chartOPLocked(r,dedup.get(r.id+':'+r.level_index),{},playedCtx)})));
+  const fullOp=sumOP([...fullSelected.earned.values()].map(x=>x.op));
+  const fullMax=sumOP([...fullSelected.maximum.values()].map(x=>x.maxOp));
+  boardOpPct=fullMax>0?(fullOp/fullMax)*100:null;
+ }
+ const earnedBoard=computeEarnedPossessionBoard108(boardRows,boardOpPct,cnRating,'cn');
  // cnOpMaxBase = catalog maximum without any default-locked content; the leaderboard adds
  // this player's unlocked extra (cnOpMax - cnOpMaxBase) to the live catalog maximum.
  return {cnRating,cnOp,cnOpMax:maxOp,cnOpMaxBase:baseMaxOp,cnOpPct,earnedBoard};
@@ -274,7 +284,7 @@ async function readUserUnifiedSnapshots238(userId,env,includeChanges=false){
 }
 async function source79Snapshot(sourceId,payload,env){
  const source=await env.DB.prepare('SELECT user_id,provider,preferences FROM sources WHERE id=?').bind(sourceId).first();if(!source)return;
- const preferences=JSON.parse(source.preferences||'{}'),records=source79Compact(payload),summary=await source79Summary(payload,preferences,env,source.provider),fingerprint=await hash(JSON.stringify({records,summary})),last=await env.DB.prepare('SELECT id,fingerprint,records,summary FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
+ const preferences=sourcePreferenceData(source),records=source79Compact(payload),summary=await source79Summary(payload,preferences,env,source.provider),fingerprint=await hash(JSON.stringify({records,summary})),last=await env.DB.prepare('SELECT id,fingerprint,records,summary FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 1').bind(sourceId).first();
  if(last?.fingerprint===fingerprint)return;
  const changes=last?source79Changes(JSON.parse(last.records||'[]'),records):[];
  const ops=[
@@ -456,7 +466,7 @@ export async function recomputeSourceSummaries265(env,{offset=0,limit=10}={}){
  for(const row of rows.results||[]){
   let payload={},pref={},summary={};
   try{payload=JSON.parse(row.payload||'{}');}catch{}
-  try{pref=JSON.parse(row.preferences||'{}');}catch{}
+  pref=sourcePreferenceData(row);
   try{summary=JSON.parse(row.summary_meta||'{}');}catch{}
   const metrics=await computeCnStandardMetrics107(payload.scores||[],pref,env);
   const valid=!payload.partial&&Number.isFinite(metrics.cnOpMax)&&metrics.cnOpMax>0;

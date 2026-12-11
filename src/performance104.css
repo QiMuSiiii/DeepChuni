@@ -43,33 +43,23 @@ body.is-scrolling227 :is(
  .player-home::before,.player-home::after,.board-orbital-rim144::before,
  .gem-bar>i::before,.award-plaque::before,.award-plaque::after,
  .net-title-plate,.net-title-plate::before,.net-title-plate::after,.net-title-track108,
+ .lb-trophy-tag107::after,.lb-vfx-star108,
  .scorevalue.score-flow-active89::before,.scorevalue.score-flow-active89::after,
  #partnerArt,.ver-trophy-fx108,.ver-trophy-fx108 *,.ver-trophy-fx108 *::before,.ver-trophy-fx108 *::after
 ){
  animation-play-state:paused!important;
 }
-/* v227: Defer below-the-fold rendering of heavy lists with remembered auto intrinsic size (never above the fold) */
+/* v227: Defer below-the-fold rendering of heavy 1,000+ scorecard lists (avoid content-visibility flash on translucent folders/tables) */
 body .cards > .scorecard:nth-child(n+13){
  content-visibility:auto!important;
  contain-intrinsic-size:auto 168px!important;
 }
-body #categoryExplorer .composite-folder:nth-child(n+4){
- content-visibility:auto!important;
- contain-intrinsic-size:auto 320px!important;
-}
-body .categories > .categorycard:nth-child(n+7){
- content-visibility:auto!important;
- contain-intrinsic-size:auto 180px!important;
-}
-body #communityResult tbody tr:nth-child(n+16){
- content-visibility:auto;
- contain-intrinsic-size:auto 58px;
+body #categoryExplorer .composite-folder,
+body .categories > .categorycard{
+ contain:layout style paint;
 }
 @supports not (content-visibility: auto){
- body .cards > .scorecard:nth-child(n+13),
- body #categoryExplorer .composite-folder:nth-child(n+4),
- body .categories > .categorycard:nth-child(n+7),
- body #communityResult tbody tr:nth-child(n+16){
+ body .cards > .scorecard:nth-child(n+13){
   contain:layout style paint!important;
  }
 }

@@ -1786,9 +1786,9 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab:nth-child(n+5
   white-space: nowrap !important;
   overflow: visible !important;
   text-overflow: clip !important;
-  padding: 7px 14px !important;
-  min-height: 36px !important;
-  font-size: 13.5px !important;
+  padding: 7px clamp(7px, 1.05vw, 14px);
+  min-height: 36px;
+  font-size: clamp(12.2px, 1.05vw, 13.5px);
   line-height: 1.25 !important;
   scroll-snap-align: center;
 }

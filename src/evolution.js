@@ -250,10 +250,11 @@ function renderHomeNextGoals(){
  const upcoming=nextTitleGoal84(all);
  root.innerHTML=`<div class="insight-heading"><h3>下一步目标</h3><button class="btn small" id="homeRerollAdvice" type="button">换一批</button></div>
  <div class="insight-home-goals">${evolutionHomeAdvice.map(r=>{
+  const shortDiff=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA'][r.level_index]||DIFF[r.level_index];
   if(r.goalKind==='rating'){
-   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b>${esc(r.title)}</b><span>${DIFF[r.level_index]} ${esc(r.level)} · 目标 ${Number(r.targetScore).toLocaleString()}</span><strong class="home-goal-rating">Rating +${adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50),2)}</strong></button>`;
+   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">目标 ${Number(r.targetScore).toLocaleString()}</em></span><strong class="home-goal-rating">Rating +${adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50),2)}</strong></button>`;
   }else{
-   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b>${esc(r.title)}</b><span>${DIFF[r.level_index]} ${esc(r.level)} · 当前 OP ${chartOPText(r.currentOP)}</span><strong>差值 ${opFixed(r.opGap,3)} OP</strong></button>`;
+   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">当前 ${chartOPText(r.currentOP)}</em></span><strong>差值 ${opFixed(r.opGap,3)} OP</strong></button>`;
   }
  }).join('')}</div>
  ${(upcoming?'<p class="insight-title-goal">'+esc(upcoming.t.name)+' · 紫谱还差 '+(upcoming.p.purpleTotal-upcoming.p.purpleComplete)+' 张，全难度还差 '+(upcoming.p.total-upcoming.p.complete)+' 张</p>':'')}`;

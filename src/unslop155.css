@@ -232,7 +232,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs {
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab {
   border-radius: 10px !important;
-  padding: 8px 14px !important;
+  padding: 8px 14px;
   font-weight: 600 !important;
   letter-spacing: 0 !important;
   transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease) !important;
@@ -350,31 +350,106 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .mascot-panel {
   border: 1px solid var(--ds-border-1) !important;
   box-shadow: var(--ds-shadow-1) !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .panel .accountlink {
-  padding: 10px 14px !important;
-  min-height: 40px;
-  gap: 8px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
+html:root body .sidebar .panel .accountlink {
+  padding: 10px 11px;
+  min-height: 0;
+  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .panel .accountlink #syncTime {
-  font-size: 12px !important;
-  font-weight: 600 !important;
-  color: var(--ds-ink-2) !important;
+html:root body .sidebar .sidebar-quick-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .mascot-panel {
-  padding: 14px !important;
-  gap: 8px !important;
+html:root body .sidebar .sq-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 9px;
+  background: var(--ds-l2-bg, rgba(246, 248, 255, 0.9));
+  border: 1px solid var(--ds-border-2, rgba(148, 163, 214, 0.28));
+  min-width: 0;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .sidebar .mascot-heading b {
-  font-size: 14px !important;
-  font-weight: 700 !important;
+html:root body .sidebar .sq-stat small {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  color: var(--ds-ink-3, #6e7b99);
+  white-space: nowrap;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .partner-actions {
-  gap: 6px !important;
-  padding-top: 8px !important;
+html:root body .sidebar .sq-stat b {
+  font-size: 13.5px;
+  font-weight: 850;
+  line-height: 1.2;
+  color: var(--ds-ink, #1e293b);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html:root body .sidebar .sidebar-quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+html:root body .sidebar .sq-act-btn,
+html:root body .sidebar .partner-act-pill {
+  min-height: 31px;
+  height: 31px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 750;
+  border-radius: 9px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html:root body .sidebar .sq-act-btn.is-accent {
+  background: color-mix(in oklab, var(--ds-accent, #3b82f6) 13%, var(--ds-l2-bg, #f0f6ff));
+  border-color: color-mix(in oklab, var(--ds-accent, #3b82f6) 42%, var(--ds-border-ctrl, #b6c8f0));
+  color: var(--ds-accent, #1d4ed8);
+}
+html:root body .sidebar .mascot-panel {
+  padding: 13px 12px;
+  gap: 7px;
+}
+html:root body .sidebar .mascot-heading b {
+  font-size: 14px;
+  font-weight: 750;
+}
+html:root body .sidebar .partner-meta-chip {
+  margin: 2px auto 6px;
+  padding: 3px 10px;
+  max-width: 100%;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ds-accent, #5b4ef0) 9%, var(--ds-l2-bg, rgba(243, 246, 255, 0.88)));
+  border: 1px solid var(--ds-border-2, rgba(148, 163, 214, 0.3));
+  color: var(--ds-ink-2, #475569);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html:root body .sidebar .partner-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--ds-border-2);
+}
+@media (max-width: 760px) {
+  html:root body .sidebar .partner-meta-chip {
+    display: none;
+  }
 }
 
 /* --- 6. Desktop Query Controls & Scope Bar Polish (Eliminate Awkward Floating Pill Feel) --- */

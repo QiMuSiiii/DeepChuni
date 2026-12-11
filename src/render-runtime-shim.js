@@ -42,15 +42,17 @@ function profilePlayerName(a = current) {
 
 function effectiveUnlockedBoard108(account = current) {
  const upstream = typeof unlockedBoard === 'function' ? unlockedBoard(account?.player) : 'none';
- if (account && !account.empty && !isDemo(account) && typeof netSyncedBoard272 === 'function') {
-  const netBoard = netSyncedBoard272(account);
-  if (netBoard) return netBoard;
- }
- if (!account || account.empty || isDemo(account) || !Array.isArray(rows) || !rows.length) return upstream;
+ const syncedBoard = account && !account.empty && !isDemo(account) && typeof syncedAccountBoard === 'function'
+  ? syncedAccountBoard(account)
+  : null;
+ if (!account || account.empty || isDemo(account) || !Array.isArray(rows) || !rows.length) return syncedBoard || upstream;
  const op = calculateOP(rows, true);
  const scope = ratingScope(libraryRegion, constantVersion);
  const rt = profileRating(rows, scope.version, scope.newVersions)?.value;
  const earned = computeEarnedPossessionBoard108(rows, op?.pct, rt, libraryRegion);
+ if (syncedBoard) {
+  return POSSESSION_BOARD_ORDER127[Math.max(POSSESSION_BOARD_ORDER127.indexOf(syncedBoard), POSSESSION_BOARD_ORDER127.indexOf(earned))] || syncedBoard;
+ }
  return resolveDisplayedBoard(upstream, earned, { partial: !!account.partial, verified: account.boardVerified259 });
 }
 
@@ -64,9 +66,13 @@ function preferences() {
   ? AVATARS.find(a => a.gameId === Number(charaId))?.id
   : null;
  const rawTid = p.trophyId != null && p.trophyId !== '' ? Number(p.trophyId) : null;
+ const syncedBoard = !isDemo(current) && typeof syncedAccountBoard === 'function' ? syncedAccountBoard(current) : null;
+ const manualBoard = isDemo(current) ? p.demoBoardManual === true : (p.boardManual === true || (!current?.sourceId && p.board != null));
+ const choose = b => typeof validBoardChoice === 'function' ? validBoardChoice(b, unlocked) : (b || unlocked || 'none');
+ const resolvedBoard = manualBoard ? choose(p.board ?? unlocked) : (syncedBoard ? unlocked : choose(p.board ?? unlocked));
  return {
   ...p,
-  board: typeof validBoardChoice === 'function' ? validBoardChoice(p.board ?? unlocked, unlocked) : (p.board || unlocked || 'none'),
+  board: resolvedBoard,
   avatar: p.avatar === 'uni-chibi'
    ? 'uni-character'
    : ['avatar-blue-whale', 'avatar-starlight'].includes(p.avatar)

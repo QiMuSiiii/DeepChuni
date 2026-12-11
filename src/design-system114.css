@@ -207,7 +207,7 @@ body nav.tabs {
 }
 body nav.tabs .tab {
   border-radius: 12px !important;
-  padding: 9px 15px !important;
+  padding: 9px 15px;
   color: var(--ds-ink-2) !important;
   font-weight: 750 !important;
   letter-spacing: 0.01em;
@@ -437,7 +437,6 @@ body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([t
   body #constantTools {
     padding: 7px 9px !important;
     gap: 6px 8px !important;
-    flex-wrap: nowrap !important;
   }
   body #constantTools label,
   body #constantTools .art-theme-control {
@@ -448,9 +447,15 @@ body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([t
   }
   body #constantTools select {
     height: 32px !important;
-    padding: 0 16px 0 6px !important;
+    padding: 0 18px 0 7px;
     font-size: 11.5px !important;
-    max-width: 126px !important;
+    max-width: 136px;
+  }
+  body #constantTools #libraryRegion {
+    max-width: 82px;
+  }
+  body #constantTools #constantVersion {
+    max-width: 142px;
   }
 }
 @media (min-width: 761px) {
@@ -4406,8 +4411,6 @@ html:root body #communityPage > .section-title {
   background: linear-gradient(140deg, rgba(240, 247, 255, 0.78) 0%, rgba(235, 236, 255, 0.70) 100%) !important;
   border: 1px solid rgba(114, 128, 224, 0.30) !important;
   box-shadow: 0 8px 24px -10px rgba(42, 34, 96, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.84) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 html:root body #communityPage > .section-title h2 {
   margin: 0 !important;
@@ -4438,8 +4441,6 @@ html:root body #communityPage .community-tabs {
   background: linear-gradient(145deg, rgba(236, 245, 255, 0.74) 0%, rgba(232, 234, 255, 0.68) 100%) !important;
   border: 1px solid rgba(114, 128, 224, 0.32) !important;
   box-shadow: 0 8px 22px -10px rgba(36, 30, 92, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.80) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 html:root body #communityPage .community-tabs .btn {
   min-height: 38px !important;
@@ -4478,8 +4479,6 @@ html:root body #communityPage :is(
   border: 1px solid rgba(114, 128, 224, 0.30) !important;
   border-radius: 15px !important;
   box-shadow: 0 8px 24px -12px rgba(42, 34, 96, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 html:root body #communityPage .external-filters108,
 html:root body #communityPage .local-community-filters {
@@ -4533,8 +4532,6 @@ html:root body #communityPage .local-sample-pagination {
     border: 1px solid rgba(114, 128, 224, 0.30) !important;
     border-radius: 16px !important;
     box-shadow: 0 12px 30px -14px rgba(42, 34, 96, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     overflow-x: auto;
   }
   html:root body #communityPage .record-table {
@@ -4683,8 +4680,6 @@ html:root body #communityPage .sample-grade-rate small {
     border: 1px solid rgba(114, 128, 224, 0.30) !important;
     border-left: 4px solid #6366f1 !important;
     box-shadow: 0 8px 22px -10px rgba(42, 34, 96, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
   }
   html:root body #communityPage .community-responsive-table tbody tr[data-diff="0"] {
     border-left-color: #10b981 !important;
@@ -4726,8 +4721,6 @@ html:root body #communityPage .sample-grade-rate small {
     border-radius: 13px;
     background: linear-gradient(145deg, rgba(240, 247, 255, 0.78), rgba(235, 238, 255, 0.72));
     border: 1px solid rgba(114, 128, 224, 0.28);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
   }
 }
 
@@ -4749,8 +4742,6 @@ html:root body #gapRadarPanel105 .radar-ext-banner126 {
   color: var(--ds-ink-2);
   font-size: 12px;
   line-height: 1.45;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 html:root body #gapRadarPanel105 .radar-ext-pill126 {
   display: inline-flex;
@@ -4788,8 +4779,6 @@ html:root body #gapRadarPanel105 .radar-card108 {
   border-left: 4px solid #6366f1 !important;
   border-radius: 15px !important;
   box-shadow: 0 8px 22px -10px rgba(42, 34, 96, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 html:root body #gapRadarPanel105 .radar-card108.is-weak {
   border-left-color: #f43f5e !important;
@@ -6216,8 +6205,7 @@ html:root body #communityPage .external-more {
   }
   /* Mobile rows are independent grid cards. Reserve space until each card is measured. */
   html:root body[data-art-theme] #externalTableWrap .community-responsive-table tbody tr {
-    content-visibility: auto;
-    contain-intrinsic-block-size: auto 166px;
+    contain: layout style paint;
   }
 }
 /* ============================================================================
