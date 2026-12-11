@@ -10,7 +10,8 @@
     --field-magnifier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2352647c' stroke-width='1.55' stroke-linecap='round'%3E%3Ccircle cx='6.6' cy='6.6' r='4.35'/%3E%3Cpath d='m9.9 9.9 3.5 3.5'/%3E%3C/svg%3E");
   }
 
-  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"], [data-clean-scheme="dark"]) {
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"], [data-clean-scheme="dark"]),
+  html[data-clean-scheme="dark"] body {
     --field-fill: #192435;
     --field-border: #8599b4;
     --field-ink: #eef5ff;

@@ -1,3 +1,11 @@
+# v289 · 计算器紧凑化全新重构与暗色主题及顶栏绑定按钮对比度修复
+
+2026-12-12。
+
+- 全面重构计算器（`#calculatorPage`）工作台布局：新增顶部紧凑标题栏（实时显示当前定数表与 SSS+/SSS 封顶口径徽章，并将「谱面物量与容错」「补 OP 建议」「定数变化」快捷入口上移至顶栏右侧）、曲目检索与一键分数预设胶囊条（`AJC` / `SSS+` / `SSS` / `SS+` / `SS` / `S`），单谱 OP 与单曲 Rating 采用卡片头内联实时读数＋单行紧凑输入栅格，目标差分反查与目标角色等级压缩纵向空白并统一数值列右对齐排版，1440×900 首屏即可完整呈现检索、双核心计算器与目标容错矩阵，100% 保留原有功能与契约。
+- 彻底修复全暗色主题（`PARADISE LOST` / `STAR` / `ORIGIN` / `Clean UI Dark`）及移动端 / 低动效模式（`.mobile-render104` / `.lowmotion`）下计算器与顶栏【绑定数据源】（`#quickBindTopBtn226`）按钮可见性问题：清除 `#quickBindTopBtn226` 白色底配荧光薄荷绿字（约 1.4:1）的低对比度样式，移除 `.calc-search-panel` 继承 `.panel` 白底与 `performance104.css` 浅色渐变覆盖，统一建立五套明暗语义表面与文字色阶，补齐 `field-visibility.css` 顶层 `html[data-clean-scheme="dark"]` 覆盖及虹限企鹅像暗色高亮渐变。
+- 新增无版本号浏览器对比度与多视口回归测试 `tests/calculator-contrast-browser.mjs`（校验 6 套明暗主题下顶栏【绑定数据源】与计算器 25 项元素的 WCAG 对比度均 ≥ 4.5:1，及 6 组横竖屏视口零溢出）；结构债务进一步下降（`cssImportant` -87、`cssNotIdHack` -32），无 D1 迁移。详见 [v289 更新日志](docs/archive/update-logs/UPDATE_LOG_v289.md)。
+
 # v288 · 门禁与版本脚本的 git 读取错误处理
 
 2026-12-12。

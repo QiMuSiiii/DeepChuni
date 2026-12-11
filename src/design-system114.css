@@ -877,55 +877,11 @@ body #versionPage .title-song .jacket {
   border-radius: var(--ds-r-xs) !important;
 }
 
-/* --- 9. Calculator Page (#calculatorPage) — Mobile 7-Digit Fix + MATE De-Purpling --- */
-body #calculatorPage .calc-search-panel,
-body #calculatorPage .calcpanel {
-  background: var(--ds-l2-bg) !important;
-  border: 1px solid var(--ds-border-2) !important;
-  border-radius: var(--ds-r-md) !important;
-  box-shadow: var(--ds-shadow-2) !important;
-}
-body #calculatorPage .calcinputs label {
-  color: var(--ds-ink-2) !important;
-  font-weight: 700 !important;
-}
+/* --- 9. Calculator Page (#calculatorPage) — Delegated to unslop155.css Compact Workbench --- */
 body #calculatorPage .calcinputs input,
 body #calculatorPage .calcinputs select {
-  height: 38px !important;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-}
-body #calculatorPage .calcresult {
-  color: var(--ds-accent) !important;
-}
-body[data-art-theme="mate"] #calculatorPage .calcresult,
-body[data-art-theme="mate"] #calculatorPage #calcSongSelectedInfo,
-body[data-art-theme="mate"] #calculatorPage .fieldtitle,
-body[data-art-theme="mate"] #calculatorPage h2,
-body[data-art-theme="mate"] #calculatorPage h3 {
-  color: #b45309 !important;
-}
-body[data-art-theme="mate"] #calculatorPage .calcresult strong,
-body[data-art-theme="mate"] #calculatorPage .calcresult b {
-  color: #c2410c !important;
-}
-/* Mobile calculator: 2-column balanced input grid so 7-digit score (1009000) NEVER clips! */
-@media (max-width: 760px) {
-  body #calculatorPage .calcinputs {
-    display: grid !important;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr) !important;
-    gap: 10px !important;
-  }
-  body #calculatorPage .calcinputs > label {
-    min-width: 0 !important;
-  }
-  body #calculatorPage .calcinputs > label:nth-child(3) {
-    grid-column: 1 / -1 !important;
-  }
-  body #calculatorPage .calcinputs input {
-    padding: 0 10px !important;
-    font-size: 14px !important;
-  }
 }
 
 /* --- 10. Community / Statistics Page (#communityPage) — Clean Table & Mobile Select Fix --- */

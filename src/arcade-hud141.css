@@ -313,8 +313,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) #communityPage .community
   color: #ffffff !important;
   box-shadow: 0 4px 12px -3px rgba(0, 148, 168, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta),
-html:root body[data-art-theme="mate"]:not(#_):not(#__) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
+html:root body[data-art-theme="mate"]:not(#_):not(#__) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta) {
   color: #008294 !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle) {
@@ -3893,29 +3892,7 @@ html:root body:not(#_):not(#__) #comboQueryPanel107 :is(.combo-cmd-row107, .comb
   font-size: 12.5px !important;
 }
 
-/* 11C. Calculator Page Heading Margin, 38px Uniform Controls & No Stranded Right CTA */
-html:root body:not(#_):not(#__) #calculatorPage > h2 {
-  margin-bottom: 14px !important;
-}
-html:root body:not(#_):not(#__) #calculatorPage :is(.target-tools, #targetNotes91, .character-rank-fields) :is(input, select) {
-  min-height: 38px !important;
-  height: 38px !important;
-  font-size: 14px !important;
-}
-html:root body:not(#_):not(#__) #calculatorPage .target-tools .btn {
-  flex: 0 0 auto !important;
-  min-height: 38px !important;
-  height: 38px !important;
-  padding: 0 16px !important;
-}
-html:root body:not(#_):not(#__) #calculatorPage .character-rank-actions {
-  justify-content: flex-start !important;
-  gap: 14px !important;
-}
-html:root body:not(#_):not(#__) #calculatorPage .character-rank-actions .btn {
-  min-height: 38px !important;
-  height: 38px !important;
-}
+/* 11C. Calculator Page Controls (styled in unslop155.css compact workbench) */
 
 /* 11D. Desktop >= 761px Records Bar & List Header Height Parity (Zero Width Jump) */
 @media (min-width: 761px) {

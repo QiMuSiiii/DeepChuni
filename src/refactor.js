@@ -1818,7 +1818,7 @@ function ratingCalculator(){
  const isPL=typeof isParadiseLostRating120==='function'&&isParadiseLostRating120(constantVersion);
  const rawVal=isPL&&typeof ratingRawParadiseLost120==='function'?Math.max(0,ratingRawParadiseLost120(c,s)):rating(c,s,constantVersion);
  const floorVal=typeof ratingFloor==='function'?ratingFloor(rating(c,s,constantVersion)):Math.floor(Math.max(0,rawVal)*100+1e-7)/100;
- root.innerHTML=`计入 <strong>${fixed(floorVal,2)}</strong> <span class="calculator-result-detail">${isPL?'PARADISE LOST · SSS (1,007,500) 封顶 +2.00 · ':'单曲 0.01 向下取整 · '}理论 ${fixed(rawVal,4)}</span>`;
+ root.innerHTML=`计入 <strong>${fixed(floorVal,2)}</strong> <span class="calculator-result-detail">${isPL?'PL SSS+2.00 · ':'0.01 截断 · '}理论 ${fixed(rawVal,4)}</span>`;
 }
 
 function resetAllRecordsSort(){scoreSortDirection='desc';if($('#sortSelect'))$('#sortSelect').value='rating';}

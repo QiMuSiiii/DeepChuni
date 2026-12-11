@@ -36,7 +36,7 @@ function syncCalculatorNotes91(){
 function targetToleranceMarkup91(notes,target){
  const plan=targetTolerance91(notes,target);
  if(!plan.available)return '<p class="target-error91">'+esc(plan.error)+'</p>';
- return '<p>总物量 <b>'+notes.toLocaleString()+'</b> · 每列单独计算，其余音符全为 JUSTICE CRITICAL。三列不能直接相加。</p><div class="target-tolerance-wrap91"><table class="target-tolerance91"><thead><tr><th>目标 / 评级</th><th>最多赤 J</th><th>最多 Attack</th><th>最多 Miss</th></tr></thead><tbody>'+plan.targets.map(t=>'<tr'+(t.custom?' class="is-target91"':'')+'><th>'+esc(t.label)+'<small>'+t.target.toLocaleString()+' 分</small></th><td>'+t.maxJustice.toLocaleString()+'</td><td>'+t.maxAttack.toLocaleString()+'</td><td>'+t.maxMiss.toLocaleString()+'</td></tr>').join('')+'</tbody></table></div><small>赤 J 指 JUSTICE。结果表示达到目标分数的单类判定上限；实际键型和判定限制可能让部分组合无法出现。</small>';
+ return '<div class="calc-tol-meta"><span>总物量 <b>'+notes.toLocaleString()+'</b></span><span>单类判定上限（其余全 JC，三列不可直接相加）</span></div><div class="target-tolerance-wrap91"><table class="target-tolerance91"><thead><tr><th>目标 / 评级</th><th class="is-j">最多赤 J</th><th class="is-atk">最多 Attack</th><th class="is-miss">最多 Miss</th></tr></thead><tbody>'+plan.targets.map(t=>'<tr'+(t.custom?' class="is-target91"':'')+'><th>'+esc(t.label)+'<small>'+t.target.toLocaleString()+' 分</small></th><td>'+t.maxJustice.toLocaleString()+'</td><td>'+t.maxAttack.toLocaleString()+'</td><td>'+t.maxMiss.toLocaleString()+'</td></tr>').join('')+'</tbody></table></div>';
 }
 const targetCalculateBefore91=targetCalculate;
 targetCalculate=function(){
@@ -48,8 +48,8 @@ targetCalculate=function(){
 function installCharacterCalculator112(){
  let panel=$('#characterRankCalc112');
  if(!panel){
-  $('#calculatorPage .calculator-grid').insertAdjacentHTML('beforeend',`<section id="characterRankCalc112" class="panel calcpanel character-rank-calc">
-   <h3 class="fieldtitle">目标角色等级</h3>
+  $('#calculatorPage .calculator-grid').insertAdjacentHTML('beforeend',`<section id="characterRankCalc112" class="calcpanel character-rank-calc">
+   <div class="calc-card-head"><h3 class="fieldtitle">目标角色等级</h3><small class="calc-sync-badge" data-rank-sync></small></div>
    <form>
     <div class="character-rank-fields">
      <label>计算方式<select name="mode"><option value="target">按目标等级</option><option value="budget">按游玩量</option></select></label>
@@ -59,8 +59,8 @@ function installCharacterCalculator112(){
      <label data-rank-input="budget" hidden>游玩量<input name="amount" type="number" inputmode="numeric" min="0" max="1000000" step="1" disabled></label>
      <label data-rank-input="budget" hidden>单位<select name="unit" disabled><option value="songs">歌曲</option><option value="pc">PC</option></select></label>
      <label>每 PC 歌曲数<input name="songsPerPc" type="number" inputmode="numeric" min="1" max="10" step="1" value="3" required></label>
+     <div class="character-rank-actions"><button type="submit" class="btn gold">计算等级进度</button></div>
     </div>
-    <div class="character-rank-actions"><small data-rank-sync></small><button type="submit" class="btn gold">计算等级进度</button></div>
    </form>
    <div class="character-rank-result" aria-live="polite"></div>
   </section>`);
@@ -144,12 +144,30 @@ function installCharacterCalculator112(){
 function installCalculator91(){
  const type=$('#targetType');if(!type)return;
  if(!$('#targetNotes91')){
-  $('#targetResult').insertAdjacentHTML('beforebegin','<div id="targetNotes91"><label>总物量<input id="targetNoteCount" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="填写谱面总物量"></label><button id="targetClearChart" type="button" class="btn small" hidden>改用手动物量</button><small id="targetNotesHelp"></small></div>');
+  ($('#targetCalculate')||$('#targetResult')).insertAdjacentHTML('beforebegin','<div id="targetNotes91"><div class="target-notes-field"><label>总物量<input id="targetNoteCount" type="number" inputmode="numeric" min="1" max="10000000" step="1" placeholder="填写谱面总物量"></label><button id="targetClearChart" type="button" class="btn small" hidden>改用手动物量</button></div><small id="targetNotesHelp"></small></div>');
   $('#targetNoteCount').oninput=()=>{if(type.value==='score')targetCalculate();};
   $('#targetClearChart').onclick=()=>{clearCalculatorChart91();$('#calcSongSearch').value='';$('#targetResult').textContent='填写总物量后计算容错。';$('#targetNoteCount').focus();};
   const prior=type.onchange;type.onchange=e=>{prior?.call(type,e);syncCalculatorNotes91();$('#targetResult').textContent='';if(type.value==='score'&&$('#targetNoteCount').value)targetCalculate();};
   const value=$('#targetValue'),previous=value.oninput;value.oninput=e=>{previous?.call(value,e);if(type.value==='score'&&$('#targetNoteCount').value)targetCalculate();};
   $('#targetCalculate').onclick=targetCalculate;
+  $$('#calculatorPage [data-calc-preset]').forEach(btn=>{
+   btn.onclick=()=>{
+    const sc=btn.dataset.calcPreset||'',lamp=btn.dataset.calcLamp||'';
+    if($('#calcScore'))$('#calcScore').value=sc;
+    if($('#ratingScore'))$('#ratingScore').value=sc;
+    if($('#calcCombo'))$('#calcCombo').value=lamp;
+    $$('#calculatorPage [data-calc-preset]').forEach(x=>x.classList.toggle('is-active',x===btn));
+    if(typeof calculator==='function')calculator();
+    if(typeof ratingCalculator==='function')ratingCalculator();
+   };
+  });
+ }
+ const scopePill=$('#calcScopePill');
+ if(scopePill){
+  const isPL=typeof isParadiseLostRating120==='function'&&isParadiseLostRating120(constantVersion);
+  const vObj=typeof CONSTANT_VERSIONS!=='undefined'?CONSTANT_VERSIONS.find(v=>v.version===constantVersion):null;
+  const vName=vObj?(typeof versionLabel==='function'?versionLabel(vObj):vObj.title):'当前定数';
+  scopePill.textContent=isPL?`${vName} · SSS 封顶 +2.00`:`${vName} · SSS+ 封顶 +2.15`;
  }
  syncCalculatorNotes91();
  installCharacterCalculator112();

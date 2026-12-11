@@ -1,3 +1,13 @@
+# 开发进度 v289
+
+2026-12-12。基于 v288。
+
+无冲突合入合作方 v288（PR #42，`acf631b`，门禁与版本脚本的 git 读取错误处理 #36 / #39）后顺延为 v289。完成计算器（`#calculatorPage`）全量紧凑化工作台重构、全暗色主题（`PARADISE LOST` / `STAR` / `ORIGIN` / `Clean Dark`）及移动端低动效模式下计算器可见性治理，以及顶栏【绑定数据源】（`#quickBindTopBtn226`）暗色低对比度修复。详见 [v289 更新日志](docs/archive/update-logs/UPDATE_LOG_v289.md)。
+
+- 验证：`node scripts/debt-check.mjs` 通过（`versionedFiles` 335、`cssImportant` 19252↓ 较 v288 再降 87、`cssNotIdHack` 11181↓ 再降 32、`testExclusions` 34、`frontendOverrides` 59）；`node scripts/build-fingerprint.mjs` 逐段差异与本次改动一一对应；三端构建、`verify-release`、`dx:doctor`、`dx:ui`（60/60 状态 0 错误 0 警告）通过；126/126 单元测试与 `tests/calculator-contrast-browser.mjs` 等浏览器回归套件全部通过。
+- 未决：#40 第 2 项（视觉与计算样式回归）、第 3 项（API 金样本）；#35、`legacy-constants119` 与 `v159-encyclopedia` 同前。
+- 交付状态：双端同步部署（GitHub `main` + Cloudflare Workers `--keep-vars`）。无 D1 迁移。
+
 # 开发进度 v288
 
 2026-12-12。基于 v287。
