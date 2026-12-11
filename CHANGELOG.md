@@ -1,3 +1,15 @@
+# v275 · 构建生成文件不再纳入 Git
+
+2026-12-11。（无 D1 迁移，不改网站功能；基于 v274 `7d4cac0`。）
+
+- **停止跟踪构建生成的文件**（38 个）：根目录 `build-info.json`；`deploy/cloudflare/` 的 `admin.mjs`、`admin-assets.mjs`、`admin-score-domain.mjs`、`admin-song-names.mjs`、`build-report.json`；`deploy/standalone/` 由 `package:selfhost` 复制或生成的 `CHANGELOG.md`、`build-info.json`、`ART-SOURCES.md`、`admin*.mjs`、`db.mjs`、`drizzle/`、`social-bucket100.mjs`、`jacket-assets90.mjs`。以前每次构建都会改动这些文件，每个 PR 都带着它们，多人合并时容易冲突。
+- **`.gitignore` 是生成文件的唯一清单**：CI 新增检查，任何被跟踪的文件只要匹配 `.gitignore` 就失败（`git ls-files -ci --exclude-standard`）。AGENTS.md 的构建产物规则改为引用它。
+- **自托管打包不再依赖 `build:cloudflare`**：`package:selfhost` 自己生成后台资源（`prepare-admin73.mjs`），新克隆的仓库按 README 方式 B（`npm run build && npm run package:selfhost`）即可打包。`deploy/standalone/README.md` 改写为当前说明（原为 v150）。
+
+验证：在新克隆的仓库中按 README 方式 B 与 Cloudflare 构建分别打包，构建后 `git status` 无任何改动；`dx:doctor`、`verify-release` 通过；单元测试失败项与基线相同。
+
+已知限制：`deploy/cloudflare/` 下还有若干历史一次性验收文件（`*-verification.json`、`deployed-site.jpg`、`v73-preupdate-backup.json` 等），不是构建生成的，本次未动。
+
 # v274 · 仓库历史遗留清理：排除测试、docs 归档、旧脚本
 
 2026-12-11。（无 D1 迁移，不改 `src/` 与运行时行为；基于 v273 `dcf6f4c`。）

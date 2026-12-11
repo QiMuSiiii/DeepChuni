@@ -1,3 +1,9 @@
+# 开发进度 v275
+
+2026-12-11。基于 v274（`7d4cac0`），分支 `chore/untrack-generated-v275`。构建生成文件不再纳入 Git，`.gitignore` 为唯一清单并由 CI 检查。详见 CHANGELOG v275。
+
+- 待办：修复 SSR theme-color 替换后启用 `v181`；分块收敛 CSS 覆盖层；合并带版本后缀的 JS（先处理 13 个重复定义的函数）；`deploy/cloudflare/` 历史验收文件归档。
+
 # 开发进度 v274
 
 2026-12-11。基于 v273（`dcf6f4c`），分支 `claude/funny-curran-2319a9`。仓库历史遗留清理：排除测试复核（启用 30 / 删除 31 / 保留 32 并写明理由）、docs 根目录归档、删除旧打包脚本。详见 CHANGELOG v273 与 `docs/archive/update-logs/UPDATE_LOG_v273.md`。
