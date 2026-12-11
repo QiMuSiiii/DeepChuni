@@ -25,7 +25,7 @@
 ## 工程协作与高效率规则
 
 - 优先串行推进核心改动，减少无效全盘扫描；读大文件先用搜索定位再按行精读，任务失败先缩小范围或换方案，不整段原样重试。
-- 严格遵循安全边界：禁止将任何 `.env`、生产 `deploy/cloudflare/wrangler.prod.jsonc`、API Token、R2/OAuth/Bot 密钥、数据库文件或构建产物（`worker/`、`dist/`、`deploy/cloudflare/app.mjs`、`deploy/standalone/app.mjs`）提交进 Git。
+- 严格遵循安全边界：禁止将任何 `.env`、生产 `deploy/cloudflare/wrangler.prod.jsonc`、API Token、R2/OAuth/Bot 密钥、数据库文件或构建产物（`npm run build` / `build:cloudflare` / `package:selfhost` 生成的文件，清单以 `.gitignore`「Generated build artifacts」一节为准，CI 拒绝跟踪任何被忽略的文件）提交进 Git。
 - 公开仓库中的 `deploy/cloudflare/wrangler.jsonc` 为脱敏模板（保留全部绑定结构与 Strict JSON 以便测试与 CI 直接解析）；本地生产部署请复制为 gitignored `deploy/cloudflare/wrangler.prod.jsonc` 并使用 `npx wrangler deploy --config deploy/cloudflare/wrangler.prod.jsonc --keep-vars`。
 - **双线部署约定**：今后每次用户要求「部署上线」，均同步执行 **Cloudflare Workers 生产部署（`--keep-vars`）+ GitHub（`QiMuSiiii/DeepChuni` `main`）脱敏同步推送**，推送前严格核查绝不包含任何 D1/R2/Bot 密钥、生产配置或个人隐私数据。
 - **多人 GitHub 无冲突协作约定**：仓库有多位协作者通过 PR 合并至 `main`。每次开工前与推送/部署前均须先 `git fetch origin main` 核查远端最新提交；若远端已有合作方新合入版本，先无冲突拉取并合并保留对方全部改动，将本次版本号顺延递增并重跑三端构建与校验后再推送，严禁 `--force` 强推或覆盖他人提交。

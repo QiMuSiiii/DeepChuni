@@ -28,6 +28,9 @@ await copyFile(new URL('scripts/social-bucket100.mjs',root),new URL('deploy/stan
 await writeFile(new URL('deploy/standalone/db.mjs',root),(await readFile(new URL('scripts/local-db.mjs',root),'utf8')).replaceAll("../drizzle/","./drizzle/"));
 const {cp}=await import('node:fs/promises');await cp(new URL('drizzle/',root),new URL('deploy/standalone/drizzle/',root),{recursive:true,filter:src=>!/[\\/]d1-applied([\\/]|$)/.test(src)});
 
+// The admin bundles are generated (not tracked): build them here so `npm run build && npm run package:selfhost`
+// works on a fresh clone without build:cloudflare.
+await import('./prepare-admin73.mjs');
 for(const name of ['admin-console.mjs','admin-assets.mjs','admin-score-domain.mjs','admin-song-names.mjs'])await copyFile(new URL('deploy/cloudflare/'+name,root),new URL('deploy/standalone/'+name,root));
 
 await copyFile(new URL('scripts/jacket-assets90.mjs',root),new URL('deploy/standalone/jacket-assets90.mjs',root));

@@ -36,6 +36,25 @@ deploy/cloudflare/tooling/
 deploy/cloudflare/migrations/
 deploy/standalone/app.mjs
 deploy/standalone/public/
+# v275: everything else the three build commands write
+build-info.json
+deploy/cloudflare/admin.mjs
+deploy/cloudflare/admin-assets.mjs
+deploy/cloudflare/admin-score-domain.mjs
+deploy/cloudflare/admin-song-names.mjs
+deploy/cloudflare/build-report.json
+deploy/standalone/CHANGELOG.md
+deploy/standalone/build-info.json
+deploy/standalone/ART-SOURCES.md
+deploy/standalone/admin.mjs
+deploy/standalone/admin-console.mjs
+deploy/standalone/admin-assets.mjs
+deploy/standalone/admin-score-domain.mjs
+deploy/standalone/admin-song-names.mjs
+deploy/standalone/db.mjs
+deploy/standalone/drizzle/
+deploy/standalone/social-bucket100.mjs
+deploy/standalone/jacket-assets90.mjs
 deploy/standalone/data/
 deploy/standalone/UPDATE_LOG_*.md
 deploy/standalone/HANDOVER_*.md
