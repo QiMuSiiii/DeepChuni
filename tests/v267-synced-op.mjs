@@ -1,5 +1,5 @@
 // v267: synced (NET / LXNS, as-is) board and OP next to the site-computed values.
-// The OP leaderboard ranks by the computed total OP but shows the synced board / OP / OP%.
+// The OP leaderboard ranks and displays the synced totals when available.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -25,6 +25,8 @@ const t = sb.__t;
   assert.equal(s.op, 115000.5);
   assert.equal(s.opPct, 97.53);
   assert.equal(t.normalizeSyncedOpPct(0.4), 0.4, 'a tiny OP% is not mistaken for a fraction');
+  assert.equal(t.normalizeSyncedOpPct(0), 0, 'explicit zero is a valid percentage');
+  assert.equal(t.normalizeSyncedOpPct(null), null, 'a missing percentage falls back to the computed value');
   assert.equal(t.syncedPlayerStats('lxns', { rating_possession: 'platina', over_power: 1, over_power_progress: 99.12 }).opPct, 99.12, 'percentage progress kept');
   assert.equal(t.syncedPlayerStats('lxns', { rating_possession: 'normal' }).board, 'none', 'LXNS normal = no board');
   assert.equal(t.normalizeSyncedOpPct(150), null, 'out-of-range progress dropped');
@@ -125,29 +127,32 @@ const t = sb.__t;
   assert.equal(rows[1].opLocked, true, 'input rows untouched');
 }
 
-// 3. Leaderboard display: synced board / OP / OP%; a lower equipped board is respected;
-//    computed values when there is no synced state. Total OP ranking stays on the computed cnOp;
-//    the OP% board's synced ranking is covered by tests/v279-op-pct-synced-browser.mjs.
+// 3. Leaderboard display: each metric falls back separately when the source did not provide it.
+// The preference and ranking paths are covered by tests/v279-op-pct-synced-browser.mjs.
 {
   const computed = { board: 'none', cnOp: 110000, cnOpPct: 93.1 };
   const meta = { synced: { board: 'gold', op: 115000.5, opPct: 97.53 } };
-  const shown = t.leaderboardDisplay267('lxns', meta, {}, computed);
+  const shown = t.leaderboardDisplay267('lxns', meta, computed);
   assert.equal(shown.board, 'gold');
   assert.equal(shown.shownOp, 115000.5);
   assert.equal(shown.shownOpPct, 97.53);
-  assert.equal(shown.syncedOpPct, 97.53);
+  assert.equal(shown.opPctSource, 'synced');
   assert.equal(shown.opSource, 'synced');
-  assert.equal(t.leaderboardDisplay267('lxns', meta, { board: 'silver' }, computed).board, 'silver', 'lower equipped board respected');
-  assert.equal(t.leaderboardDisplay267('lxns', meta, { board: 'rainbow' }, computed).board, 'gold', 'preference never raises the board');
-  const legacy = t.leaderboardDisplay267('lxns', { player: { rating_possession: 'platina' } }, {}, computed);
+  const legacy = t.leaderboardDisplay267('lxns', { player: { rating_possession: 'platina' } }, computed);
   assert.equal(legacy.board, 'platina', 'pre-v267 LXNS summary still shows the upstream board');
   assert.equal(legacy.opSource, 'computed');
-  const fish = t.leaderboardDisplay267('fish', { player: { rating_possession: 'gold' } }, {}, computed);
+  const fish = t.leaderboardDisplay267('fish', { player: { rating_possession: 'gold' } }, computed);
   assert.equal(fish.board, 'none');
   assert.equal(fish.shownOp, 110000);
-  const pctOnly = t.leaderboardDisplay267('lxns', { synced: { board: null, op: null, opPct: 88.8 } }, {}, computed);
-  assert.equal(pctOnly.syncedOpPct, 88.8, 'synced OP% is exposed even when total OP is missing');
+  const pctOnly = t.leaderboardDisplay267('lxns', { synced: { board: null, op: null, opPct: 88.8 } }, computed);
+  assert.equal(pctOnly.shownOpPct, 88.8, 'synced OP% is displayed even when total OP is missing');
+  assert.equal(pctOnly.opPctSource, 'synced');
   assert.equal(pctOnly.opSource, 'computed');
+  const opOnly = t.leaderboardDisplay267('direct', { synced: { board: 'none', op: 94000, opPct: null } }, { ...computed, board: 'gold' });
+  assert.equal(opOnly.board, 'none', 'an explicitly synced normal board is authoritative');
+  assert.equal(opOnly.shownOp, 94000);
+  assert.equal(opOnly.shownOpPct, computed.cnOpPct);
+  assert.equal(opOnly.opPctSource, 'computed');
   const f = t.leaderboardOpFields267({ cnOp: 110000.129, cnOpPct: 93.123, shownOp: 115000.567, shownOpPct: 97.539, opSource: 'synced' });
   assert.deepEqual({ ...f }, { op: 115000.56, opPct: 97.53, opSource: 'synced', computedOp: 110000.12 });
   const old = t.leaderboardOpFields267({ cnOp: 1.234, cnOpPct: 5.678 });
@@ -176,7 +181,7 @@ const t = sb.__t;
 {
   const d = t.syncedPlayerStats('direct', { net: { board: null, op: 117266.96, opPct: 98.84 } });
   assert.equal(d.board, null, 'an undetected NET board stays unknown');
-  assert.equal(t.leaderboardDisplay267('direct', { synced: d }, {}, { board: 'gold', cnOp: 1, cnOpPct: 1 }).board, 'gold', 'unknown synced board falls back to computed');
+  assert.equal(t.leaderboardDisplay267('direct', { synced: d }, { board: 'gold', cnOp: 1, cnOpPct: 1 }).board, 'gold', 'unknown synced board falls back to computed');
 }
 
 console.log('v267 synced board / OP PASSED');

@@ -1,6 +1,5 @@
 let chunirecSnapshotCache;
-// v279: the OP% board ranks by the synced "显示超越之力" percentage when present.
-const LEADERBOARD_SNAPSHOT_PREFIX='lb:v12';
+const LEADERBOARD_SNAPSHOT_PREFIX='lb:v13';
 const HOURLY_LEADERBOARD_PREFIX=LEADERBOARD_SNAPSHOT_PREFIX+':hour:';
 const LEADERBOARD_VERIFIED_PROVIDERS=new Set(['lxns','fish','direct']);
 const LEADERBOARD_HOUR_MS=3600000;
@@ -43,28 +42,7 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
   env.DB.prepare('SELECT id,username,display_name FROM users').all().catch(()=>({results:[]}))
  ]);
  const userById=new Map((usersRes.results||[]).map(u=>[u.id,u]));
- const snapRes=await getLeaderboardCache136(env,period,type,async()=>{
-  const roster=await getLeaderboardRoster136(env,period);
-  const eligible=[],statusByUserId={};
-  for(const uid of roster.unboundUserIds||[])statusByUserId[uid]={status:'unbound'};
-  for(const uid of roster.duplicateUserIds||[])statusByUserId[uid]={status:'duplicate_source'};
-  for(const entry of roster.activeList||[]){
-   if(!LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)){statusByUserId[entry.userId]={status:'ineligible_provider'};continue;}
-   if(entry.partial){statusByUserId[entry.userId]={status:'ineligible_partial'};continue;}
-   if(type==='op'){
-    if(!Number.isFinite(entry.cnOp)||entry.cnOp<=0){statusByUserId[entry.userId]={status:'unranked'};continue;}
-    eligible.push({...entry,opUnits:Math.round(entry.cnOp*200),rtUnits:ratingUnits(entry.cnRating||0)});
-   }else{
-    if(!Number.isFinite(entry.cnRating)||entry.cnRating<=0){statusByUserId[entry.userId]={status:'unranked'};continue;}
-    eligible.push({...entry,rtUnits:ratingUnits(entry.cnRating),opUnits:Math.round((entry.cnOp||0)*200)});
-   }
-  }
-  if(type==='op')eligible.sort((a,b)=>(b.opUnits-a.opUnits)||(b.rtUnits-a.rtUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
-  else eligible.sort((a,b)=>(b.rtUnits-a.rtUnits)||(b.opUnits-a.opUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
-  const keyProp=type==='op'?'opUnits':'rtUnits';
-  const entries=eligible.map(e=>({userId:e.userId,rankKey:e[keyProp],name:e.name,avatar:e.avatar,board:e.board,sourceOrigin:e.provider,trophy:e.trophy,trophyColor:e.trophyColor,level:e.level,rebornCount:e.rebornCount,...leaderboardOpFields267(e),rating:e.cnRating!=null?ratingFloor(e.cnRating):null}));
-  return {refreshedAt:Date.now(),entries,statusByUserId};
- },null);
+ const snapRes=await getPlayerLeaderboardSnapshot281(env,period,type,'op');
  const snap=snapRes.data||{entries:[],refreshedAt:Date.now()};
  const rankedEntries=[],optedOut=[];
  for(const entry of snap.entries||[]){
@@ -1398,7 +1376,7 @@ async function updateLeaderboardPreferences(request,env,user){
 function normalizeBoard108(val){
  return normalizePossessionBoard108(val);
 }
-function resolveLeaderboardBoard108(prefBoard,metaPoss,cnOpPct,cnRating,earnedBoard){
+function resolveLeaderboardBoard108(metaPoss,cnOpPct,cnRating,earnedBoard){
  const order=['none','silver','gold','platina','rainbow'];
  const unlocked=normalizePossessionBoard108(metaPoss);
  let idx=order.indexOf(unlocked);
@@ -1420,44 +1398,32 @@ function resolveLeaderboardBoard108(prefBoard,metaPoss,cnOpPct,cnRating,earnedBo
  if(idx>=3&&pct!=null&&pct<rules.platina[0])idx=2;
  if(idx>=2&&pct!=null&&pct<rules.gold[0])idx=1;
  if(idx>=1&&rt!=null&&rt<rules.rating)idx=0;
- // Respect player's intentional lower equipped board preference, never allowing escalation above capped unlock.
- if(prefBoard!=null&&String(prefBoard).trim()!==''){
-  const prefIdx=order.indexOf(normalizePossessionBoard108(prefBoard));
-  if(prefIdx>=0&&prefIdx<idx)idx=prefIdx;
- }
  return order[idx]||'none';
 }
-// v267: the OP leaderboard ranks by the site-computed total OP (one basis for everyone) but shows
-// each player's synced board / OP / OP% (NET or LXNS, as-is) when the source has them. A player's
-// intentionally lower equipped board is still respected. Sources without synced values (diving-fish)
-// keep the computed values.
-// v279: the percentage board ranks by the synced OP% (LXNS / direct "显示超越之力") when present,
-// falling back to the computed OP% for sources without a synced percentage.
 function leaderboardSyncedStats267(provider,meta){
- if(meta?.synced&&typeof meta.synced==='object')return meta.synced;
- // LXNS summaries written before v267 already carry the raw upstream board.
- if(provider==='lxns'&&meta?.player?.rating_possession)return {board:normalizePossessionBoard108(meta.player.rating_possession),op:null,opPct:null,at:null};
- return null;
+ if(provider!=='lxns'&&provider!=='direct')return null;
+ const stored=meta?.synced;
+ // Older LXNS summaries contain the upstream rating_possession on the player.
+ const raw=syncedPlayerStats(provider,meta?.player);
+ return {board:stored?.board||raw?.board,op:stored?.op??raw?.op,opPct:stored?.opPct??raw?.opPct};
 }
-// Snapshot OP fields: shown values (synced when available) plus the computed total used for ranking.
-// Rosters cached before v267 have no shown* fields and fall back to the computed values.
+// Also retain the computed total for the admin comparison.
 function leaderboardOpFields267(e){
  const t=v=>v!=null&&Number.isFinite(Number(v))?Math.trunc(Number(v)*100+1e-7)/100:null;
  return {op:t(e.shownOp!==undefined?e.shownOp:e.cnOp),opPct:t(e.shownOpPct!==undefined?e.shownOpPct:e.cnOpPct),opSource:e.opSource||'computed',computedOp:t(e.cnOp)};
 }
-function leaderboardDisplay267(provider,meta,pref,computed){
+function leaderboardDisplay267(provider,meta,computed){
  const synced=leaderboardSyncedStats267(provider,meta);
- let board=computed.board;
- if(synced?.board){
-  const order=['none','silver','gold','platina','rainbow'];
-  let idx=order.indexOf(normalizePossessionBoard108(synced.board));
-  const prefIdx=pref?.board!=null&&String(pref.board).trim()!==''?order.indexOf(normalizePossessionBoard108(pref.board)):-1;
-  if(prefIdx>=0&&prefIdx<idx)idx=prefIdx;
-  board=order[Math.max(0,idx)];
- }
- const useSynced=synced?.op!=null;
- const syncedOpPct=synced?.opPct!=null&&Number.isFinite(Number(synced.opPct))?Math.trunc(Number(synced.opPct)*100+1e-7)/100:null;
- return {board,shownOp:useSynced?synced.op:computed.cnOp,shownOpPct:useSynced?(synced.opPct??null):computed.cnOpPct,syncedOpPct,opSource:useSynced?'synced':'computed',boardSource:synced?.board?'synced':'computed'};
+ const syncedOp=Number(synced?.op);
+ const useSyncedOp=synced?.op!=null&&synced.op!==''&&Number.isFinite(syncedOp)&&syncedOp>=0;
+ const syncedPct=synced?.opPct!=null&&synced.opPct!==''?normalizeSyncedOpPct(synced.opPct):null;
+ return {
+  board:synced?.board?normalizePossessionBoard108(synced.board):computed.board,
+  shownOp:useSyncedOp?syncedOp:computed.cnOp,
+  shownOpPct:syncedPct??computed.cnOpPct,
+  opSource:useSyncedOp?'synced':'computed',
+  opPctSource:syncedPct!=null?'synced':'computed'
+ };
 }
 function leaderboardPeriod136(type,nowMs=Date.now()){
  const hourly=type!=='song';
@@ -1586,7 +1552,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     CASE WHEN json_extract(summary_meta,'$.cnOpPct') IS NULL THEN json_extract(payload,'$.meta.cnOpPct') END AS payload_cn_op_pct,
     CASE WHEN json_extract(summary_meta,'$.cnRating') IS NULL THEN json_extract(payload,'$.meta.cnRating') END AS payload_cn_rating,
     json_object('avatar',json_extract(preferences,'$.avatar'),'displayName',json_extract(preferences,'$.displayName'),
-      'board',json_extract(preferences,'$.board'),'trophyId',json_extract(preferences,'$.trophyId'),
+      'trophyId',json_extract(preferences,'$.trophyId'),
       'trophyDisplay',json_extract(preferences,'$.trophyDisplay'),'quickSyncPriority',json_extract(preferences,'$.quickSyncPriority')) preferences,
     CASE WHEN json_extract(preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
     CASE WHEN provider IN ('lxns','direct') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterId') ELSE COALESCE(json_extract(summary_meta,'$.player.characterId'),json_extract(payload,'$.player.character.id')) END END AS equipped_character_id,
@@ -1614,7 +1580,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const cnOpMax=(liveMaxOp>0)?(opMaxBase!=null&&rawOpMax!=null?liveMaxOp+Math.max(0,rawOpMax-opMaxBase):liveMaxOp):rawOpMax;
    const cnOpPct=(cnOp!=null&&cnOpMax>0)?(cnOp/cnOpMax)*100:pickMetric(meta?.cnOpPct,s.payload_cn_op_pct);
    const cnRating=pickMetric(meta?.cnRating,meta?.player?.rating,s.payload_cn_rating);
-   const display=leaderboardDisplay267(s.provider,meta,pref,{board:resolveLeaderboardBoard108(pref?.board,meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard),cnOp,cnOpPct});
+   const display=leaderboardDisplay267(s.provider,meta,{board:resolveLeaderboardBoard108(meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard),cnOp,cnOpPct});
    const board=display.board;
    const item={
     sourceId:s.id,
@@ -1641,9 +1607,8 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     cnRating,
     shownOp:display.shownOp,
     shownOpPct:display.shownOpPct,
-    syncedOpPct:display.syncedOpPct,
     opSource:display.opSource,
-    boardSource:display.boardSource
+    opPctSource:display.opPctSource
    };
    if(!sourcesByUser.has(s.user_id))sourcesByUser.set(s.user_id,[]);
    sourcesByUser.get(s.user_id).push(item);
@@ -1724,6 +1689,66 @@ async function characterLeaderboard130(env,period,ctx){
   .map(({userId,board,name,characterName,characterLevel,characterAvatar})=>({userId,board,name,characterName,characterLevel,characterAvatar,rankKey:characterLevel}));
  return {entries,refreshedAt:Date.now(),duplicateUserIds:roster.duplicateUserIds||[]};
 }
+function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){
+ return getLeaderboardCache136(env,period,sort==='pct'?'op-pct':type,async()=>{
+  const roster=await getLeaderboardRoster136(env,period,false,ctx);
+  const eligible=[],statusByUserId={};
+  for(const uid of roster.unboundUserIds||[])statusByUserId[uid]={status:'unbound'};
+  for(const uid of roster.duplicateUserIds||[])statusByUserId[uid]={status:'duplicate_source'};
+  for(const entry of roster.activeList||[]){
+   if(!LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)){
+    statusByUserId[entry.userId]={status:'ineligible_provider'};
+    continue;
+   }
+   if(entry.partial){
+    statusByUserId[entry.userId]={status:'ineligible_partial'};
+    continue;
+   }
+   if(type==='op'){
+    const hasOp=Number.isFinite(entry.shownOp)&&entry.shownOp>0;
+    const pctValue=entry.shownOpPct;
+    const hasPct=Number.isFinite(pctValue);
+    if(sort==='pct'?(!hasPct||(!hasOp&&pctValue<=0)):!hasOp){
+     statusByUserId[entry.userId]={status:'unranked'};
+     continue;
+    }
+    eligible.push({...entry,opUnits:hasOp?Math.round(entry.shownOp*10000):0,
+     pctUnits:hasPct?Math.trunc(pctValue*100+1e-7):null,rtUnits:ratingUnits(entry.cnRating||0)});
+   }else{
+    if(!Number.isFinite(entry.cnRating)||entry.cnRating<=0){
+     statusByUserId[entry.userId]={status:'unranked'};
+     continue;
+    }
+    eligible.push({...entry,rtUnits:ratingUnits(entry.cnRating),opUnits:Math.round((entry.cnOp||0)*200)});
+   }
+  }
+  if(sort==='pct'){
+   eligible.sort((a,b)=>b.pctUnits-a.pctUnits||b.opUnits-a.opUnits||b.rtUnits-a.rtUnits||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)));
+  }else if(type==='op'){
+   eligible.sort((a,b)=>(b.opUnits-a.opUnits)||(b.rtUnits-a.rtUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
+  }else{
+   eligible.sort((a,b)=>(b.rtUnits-a.rtUnits)||(b.opUnits-a.opUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
+  }
+  const keyProp=sort==='pct'?'pctUnits':type==='op'?'opUnits':'rtUnits';
+  const entries=eligible.map(e=>({
+   userId:e.userId,
+   rankKey:e[keyProp],
+   name:e.name,
+   avatar:e.avatar,
+   board:e.board,
+   sourceOrigin:e.provider,
+   trophy:e.trophy,
+   trophyColor:e.trophyColor,
+   level:e.level,
+   rebornCount:e.rebornCount,
+   ...leaderboardOpFields267(e),
+   ...(sort==='pct'?{rankOpPct:e.pctUnits/100,rankOpPctSource:e.opPctSource}:{}),
+   rating:e.cnRating!=null?ratingFloor(e.cnRating):null
+  }));
+  return {refreshedAt:Date.now(),entries,statusByUserId};
+ },ctx);
+}
+
 async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
  requireDB(env);
  const type=['op','rating','song','character'].includes(u.searchParams.get('type'))?u.searchParams.get('type'):'op';
@@ -1743,62 +1768,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
 
  if(type==='op'||type==='rating'){
   const sort=type==='op'&&u.searchParams.get('sort')==='pct'?'pct':'op';
-  const snapRes=await getLeaderboardCache136(env,period,sort==='pct'?'op-pct':type,async()=>{
-   const roster=await getLeaderboardRoster136(env,period,false,ctx);
-   const eligible=[],statusByUserId={};
-   for(const uid of roster.unboundUserIds||[])statusByUserId[uid]={status:'unbound'};
-   for(const uid of roster.duplicateUserIds||[])statusByUserId[uid]={status:'duplicate_source'};
-   for(const entry of roster.activeList||[]){
-    if(!LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)){
-     statusByUserId[entry.userId]={status:'ineligible_provider'};
-     continue;
-    }
-    if(entry.partial){
-     statusByUserId[entry.userId]={status:'ineligible_partial'};
-     continue;
-    }
-    if(type==='op'){
-     // v279: use the synced "显示超越之力" OP% for the percentage board; computed fallback for older sources.
-     const syncedPct=Number.isFinite(entry.syncedOpPct)?entry.syncedOpPct:null;
-     const pctValue=syncedPct!=null?syncedPct:entry.cnOpPct;
-     if(!Number.isFinite(entry.cnOp)||entry.cnOp<=0||(sort==='pct'&&!Number.isFinite(pctValue))){
-      statusByUserId[entry.userId]={status:'unranked'};
-      continue;
-     }
-     eligible.push({...entry,opUnits:Math.round(entry.cnOp*200),pctUnits:Number.isFinite(pctValue)?Math.trunc(pctValue*100+1e-7):null,pctSource:sort==='pct'&&syncedPct!=null?'synced':'computed',rtUnits:ratingUnits(entry.cnRating||0)});
-    }else{
-     if(!Number.isFinite(entry.cnRating)||entry.cnRating<=0){
-      statusByUserId[entry.userId]={status:'unranked'};
-      continue;
-     }
-     eligible.push({...entry,rtUnits:ratingUnits(entry.cnRating),opUnits:Math.round((entry.cnOp||0)*200)});
-    }
-   }
-   if(sort==='pct'){
-    eligible.sort((a,b)=>b.pctUnits-a.pctUnits||b.opUnits-a.opUnits||b.rtUnits-a.rtUnits||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)));
-   }else if(type==='op'){
-    eligible.sort((a,b)=>(b.opUnits-a.opUnits)||(b.rtUnits-a.rtUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
-   }else{
-    eligible.sort((a,b)=>(b.rtUnits-a.rtUnits)||(b.opUnits-a.opUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
-   }
-   const keyProp=sort==='pct'?'pctUnits':type==='op'?'opUnits':'rtUnits';
-   const entries=eligible.map(e=>({
-    userId:e.userId,
-    rankKey:e[keyProp],
-    name:e.name,
-    avatar:e.avatar,
-    board:e.board,
-    sourceOrigin:e.provider,
-    trophy:e.trophy,
-    trophyColor:e.trophyColor,
-    level:e.level,
-    rebornCount:e.rebornCount,
-    ...leaderboardOpFields267(e),
-    ...(sort==='pct'?{rankOpPct:e.pctUnits/100,rankOpPctSource:e.pctSource}:{}),
-    rating:e.cnRating!=null?ratingFloor(e.cnRating):null
-   }));
-   return {refreshedAt:Date.now(),entries,statusByUserId};
-  },ctx);
+  const snapRes=await getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx);
   const snap=snapRes.data;
   const board=publishedLeaderboard(snap,type,currentUser,privacy);
   let {myStatus}=board;
