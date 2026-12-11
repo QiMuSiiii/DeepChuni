@@ -6,6 +6,7 @@
 
 - 验证：完整 `dx-test` 181/181（footer135 合并 v281 后单独复跑通过）。
 - 未决：单元测试排除项 `legacy-constants119`、`v159-encyclopedia` 仍待可核实数据。
+- 交付状态：已合并 GitHub `main`（`0082513`，PR #30），Auto Deploy Production #55 部署成功；双域名 v283。无 D1 迁移。
 
 # 开发进度 v282
 
