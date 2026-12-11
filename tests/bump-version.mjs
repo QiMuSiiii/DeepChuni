@@ -1,0 +1,91 @@
+// Tests for scripts/bump-version.mjs: each case copies the script into a throwaway git repo with a fake remote.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'bump-version.mjs');
+const temps = [];
+
+// Local main at `local`; when `remote` is given, origin/main is one commit ahead at that version.
+function repo({ local = 'v10', remote = null, withOrigin = true } = {}) {
+  const top = mkdtempSync(path.join(tmpdir(), 'bump-version-'));
+  temps.push(top);
+  const dir = path.join(top, 'work');
+  const bare = path.join(top, 'remote.git');
+  mkdirSync(path.join(dir, 'scripts'), { recursive: true });
+  mkdirSync(path.join(dir, 'docs/archive/update-logs'), { recursive: true });
+  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const setVersion = (v) => {
+    writeFileSync(path.join(dir, 'VERSION.json'), JSON.stringify({ version: v, date: '2026-01-01', baseline: 'v1' }) + '\n');
+    writeFileSync(path.join(dir, 'VERSION.txt'), v + '\n');
+    writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 't', version: v.slice(1) + '.0.0' }, null, 2) + '\n');
+  };
+  copyFileSync(SCRIPT, path.join(dir, 'scripts/bump-version.mjs'));
+  writeFileSync(path.join(dir, 'CHANGELOG.md'), '# old\n');
+  writeFileSync(path.join(dir, 'DEVELOPMENT_PROGRESS.md'), '# old\n');
+  writeFileSync(path.join(dir, 'docs/archive/update-logs/.keep'), '');
+  setVersion(local);
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
+  git('add', '-A'); git('commit', '-qm', 'base');
+  if (withOrigin) {
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare]);
+    git('remote', 'add', 'origin', bare);
+    if (remote) {
+      setVersion(remote); git('commit', '-qam', 'collaborator release');
+      git('push', '-q', 'origin', 'main');
+      git('reset', '-q', '--hard', 'HEAD~1');
+    } else git('push', '-q', 'origin', 'main');
+    git('fetch', '-q', 'origin');
+  }
+  return { dir, git };
+}
+
+function bump(r) {
+  const run = spawnSync(process.execPath, [path.join(r.dir, 'scripts/bump-version.mjs'), 'title'], { cwd: r.dir, encoding: 'utf8' });
+  return { code: run.status, out: run.stdout + run.stderr };
+}
+const version = (r) => JSON.parse(readFileSync(path.join(r.dir, 'VERSION.json'), 'utf8'));
+
+const cases = {
+  'next number follows a collaborator release on origin/main'() {
+    const r = repo({ local: 'v10', remote: 'v12' });
+    const res = bump(r); assert.equal(res.code, 0, res.out);
+    assert.deepEqual([version(r).version, version(r).baseline], ['v13', 'v12']);
+    assert.equal(readFileSync(path.join(r.dir, 'VERSION.txt'), 'utf8'), 'v13\n');
+    assert.match(readFileSync(path.join(r.dir, 'package.json'), 'utf8'), /"version": "13.0.0"/);
+    assert.ok(existsSync(path.join(r.dir, 'docs/archive/update-logs/UPDATE_LOG_v13.md')));
+  },
+  'local ahead of origin/main keeps counting from local'() {
+    const r = repo({ local: 'v10' });
+    const res = bump(r); assert.equal(res.code, 0, res.out);
+    assert.equal(version(r).version, 'v11');
+  },
+  'no origin/main warns and uses the local version'() {
+    const r = repo({ local: 'v10', withOrigin: false });
+    const res = bump(r); assert.equal(res.code, 0, res.out);
+    assert.match(res.out, /origin\/main not found/);
+    assert.equal(version(r).version, 'v11');
+  },
+  'unreadable origin/main VERSION.json stops without changing anything'() {
+    const r = repo({ local: 'v10', remote: 'v12' });
+    const blob = r.git('rev-parse', 'origin/main:VERSION.json').trim();
+    rmSync(path.join(r.dir, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+    const res = bump(r); assert.equal(res.code, 2, res.out);
+    assert.match(res.out, /Cannot read origin\/main:VERSION\.json/);
+    assert.equal(version(r).version, 'v10');
+    assert.equal(readFileSync(path.join(r.dir, 'CHANGELOG.md'), 'utf8'), '# old\n');
+    assert.ok(!existsSync(path.join(r.dir, 'docs/archive/update-logs/UPDATE_LOG_v11.md')));
+  },
+};
+
+let failed = 0;
+for (const [name, fn] of Object.entries(cases)) {
+  try { fn(); console.log('ok   ' + name); }
+  catch (e) { failed++; console.log('FAIL ' + name + '\n' + (e.message || e)); }
+}
+for (const t of temps) { try { rmSync(t, { recursive: true, force: true }); } catch {} }
+if (failed) { console.log(failed + ' failed'); process.exitCode = 1; }

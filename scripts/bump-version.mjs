@@ -20,9 +20,22 @@ const title = process.argv.slice(2).join(' ').trim();
 if (!title) { console.error('Usage: node scripts/bump-version.mjs "<one-line title>"'); process.exit(2); }
 const num = v => Number(String(v || '').replace(/^v/, '')) || 0;
 const local = JSON.parse(await fs.readFile(path.join(root, 'VERSION.json'), 'utf8'));
+// Without origin/main only the local version is known (warn). If origin/main exists, its VERSION.json must
+// be read: falling back to the local number could reuse a collaborator's released version.
+// cat-file, not show: `git show REF:path` stats the argument as a file first, which fails with EPERM on
+// mounts that reject ':' in names (Windows drives over sshfs).
+const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 let remote = null;
-try { remote = JSON.parse(execFileSync('git', ['show', 'origin/main:VERSION.json'], { cwd: root, encoding: 'utf8' })); }
-catch { console.warn('origin/main:VERSION.json not readable; run `git fetch origin main` first. Using local version only.'); }
+let hasRemote = true;
+try { git('rev-parse', '--verify', '--quiet', 'origin/main^{commit}'); } catch { hasRemote = false; }
+if (!hasRemote) console.warn('origin/main not found; run `git fetch origin main` first. Using local version only.');
+else {
+  try { remote = JSON.parse(git('cat-file', 'blob', 'origin/main:VERSION.json')); }
+  catch (e) {
+    console.error('Cannot read origin/main:VERSION.json (' + String(e?.stderr || e?.message || e).trim().split('\n')[0] + '); nothing changed.');
+    process.exit(2);
+  }
+}
 const base = Math.max(num(local.version), num(remote?.version));
 const next = base + 1, version = 'v' + next;
 const date = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
