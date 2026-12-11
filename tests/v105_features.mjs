@@ -183,7 +183,7 @@ assert.ok(ovStrong.some(x => x.id === 1002) && !ovWeak.some(x => x.id === 1002),
 // 6. Backend API + Security + R2 / Standalone / D1 migration parity tests
 const DB = localDB();
 // Apply D1 0008_v105 schema additions cleanly over fresh localDB if needed
-for (const sql of fs.readFileSync('deploy/cloudflare/migrations/0008_v105.sql', 'utf8').split(/;\s*(?:\r?\n|$)/)) {
+for (const sql of fs.readFileSync('drizzle/d1-applied/0008_v105.sql', 'utf8').split(/;\s*(?:\r?\n|$)/)) {
   const q = sql.trim();
   if (!q || q.startsWith('--')) continue;
   try { await DB.prepare(q).run(); } catch (e) { if (!/duplicate column/i.test(e.message)) throw e; }

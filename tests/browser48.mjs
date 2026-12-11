@@ -7,7 +7,7 @@ const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'ch
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
 const page=await context.newPage();
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
-const out='docs/validation/v48';await fs.mkdir(out,{recursive:true});
+const out='.work/validation/v48';await fs.mkdir(out,{recursive:true});
 const results=[];
 try{
  await page.goto(process.env.PREVIEW_URL||'http://127.0.0.1:5173',{waitUntil:'domcontentloaded'});

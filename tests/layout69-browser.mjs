@@ -1,5 +1,6 @@
+import {mkdirSync as mkdirValidation} from 'node:fs';mkdirValidation('.work/validation/v69',{recursive:true});
 import {createRequire} from 'node:module';import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {previewServer} from './preview-server.mjs';
-const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:390,height:900}}),errors=[],out='docs/validation/v69',result={status:'PASS',profiles:[],folders:[],constantSwitches:[]};
+const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:390,height:900}}),errors=[],out='.work/validation/v69',result={status:'PASS',profiles:[],folders:[],constantSwitches:[]};
 page.on('pageerror',e=>errors.push(e.message));const ready=()=>page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&queryCatalog&&!queryBusy&&queryCatalog.meta.queryKey===libraryRegion+':'+constantVersion);
 const switchVersion=async v=>{await page.selectOption('#constantVersion',String(v));await ready();};
 try{await page.goto(server.url);await ready();for(const width of [320,390,430,768,1440]){

@@ -60,7 +60,7 @@ Options:
   --list             Print matching test suites without running
   --timeout <ms>     Per-suite timeout in ms (default: 90000)
   --json             Output structured JSON summary
-  --write-report     Also update docs/validation/<version>/test-results.json`);
+  --write-report     Also update .work/validation/<version>/test-results.json`);
       process.exit(0);
     } else if (!a.startsWith('-')) {
       opts.filters.push(a);
@@ -184,7 +184,7 @@ const totalMs = Math.round(performance.now() - tStart);
 if (opts.writeReport && !aborted) {
   const version = JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'VERSION.json'), 'utf8')).version;
   const build = JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'build-info.json'), 'utf8'));
-  const outDir = path.join(REPO_ROOT, 'docs/validation', version);
+  const outDir = path.join(REPO_ROOT, '.work/validation', version);
   await fs.mkdir(outDir, { recursive: true });
   await fs.writeFile(
     path.join(outDir, 'test-results.json'),

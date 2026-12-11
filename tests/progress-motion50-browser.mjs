@@ -5,7 +5,7 @@ const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'
 const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'chrome',headless:true});
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'no-preference'});
 await context.addInitScript(()=>localStorage.setItem('chuni-motion','false'));
-const page=await context.newPage(),errors=[],out='docs/validation/v51';await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
+const page=await context.newPage(),errors=[],out='.work/validation/v51';await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
 const loops=[];
 async function checkMotion(selector){
  const data=await page.locator(selector).first().evaluate(el=>{

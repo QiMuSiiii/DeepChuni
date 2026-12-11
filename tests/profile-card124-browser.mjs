@@ -8,7 +8,7 @@ const production=process.env.DEEPCHUNI_VALIDATION_URL;
 const server=production?null:await previewServer();
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({channel:'chrome',headless:true});
-const out='docs/validation/v124';
+const out='.work/validation/v124';
 const report={origin:production?'production':'local',themes:[],layouts:[],masks:[],pageErrors:[]};
 await mkdir(out,{recursive:true});
 try{

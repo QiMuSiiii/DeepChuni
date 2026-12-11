@@ -417,7 +417,7 @@ console.log(`Total across 22 versions: ${totalChartsAll} charts, ${totalKnownAll
 
 if (SHOULD_WRITE) {
   fs.writeFileSync(histPath, JSON.stringify(finalOrdered), 'utf8');
-  const outAudit = path.join(ROOT, 'docs/validation/v216/constants-import-audit.json');
+  const outAudit = path.join(ROOT, '.work/validation/v216/constants-import-audit.json');
   fs.mkdirSync(path.dirname(outAudit), { recursive: true });
   fs.writeFileSync(outAudit, JSON.stringify({
     generatedAt: nowIso,

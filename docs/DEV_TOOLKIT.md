@@ -17,12 +17,12 @@ npm run dx:doctor
 npm run dx:online
 ```
 自动检查：
-- `VERSION.json` / `VERSION.txt` / `build-info.json` / `DEPLOYMENT_STATUS.json` / `CHANGELOG.md` / `AGENTS.md` 版本对齐；
+- `VERSION.json` / `VERSION.txt` / `build-info.json` / `CHANGELOG.md` / `AGENTS.md` 版本对齐（部署记录见 `docs/DEPLOYMENT_RECORDS.md`）；
 - 三端运行时（`worker/index.js`、`dist/server/index.js`、`deploy/standalone/app.mjs`）SHA-256 一致性；
 - 扫描 `src/` 与 `scripts/` 中晚于 `worker/index.js` 修改的未编译文件及尚未接入 `compose.mjs` 的模块；
 - 校验 `src/app.js`、`src/server.js`、`src/admin.mjs` 的关键字符串切片锚点与语法；
-- 校验三套 SQL 迁移目录（`drizzle/`、`deploy/standalone/drizzle/`、`deploy/cloudflare/migrations/`）的连续编号、`_journal.json` 单调递增与纯 LF 换行；
-  - 两套迁移不能合并：`deploy/cloudflare/migrations/` 是生产 D1 已按文件名记录的迁移（`d1_migrations`），`drizzle/` 是本地与自托管 SQLite 的迁移（`_journal.json`），部分文件内容因数据库差异不同；`deploy/standalone/drizzle/` 由 `package:selfhost` 从 `drizzle/` 复制。新增表结构时两边各加一个文件，已应用的文件不能改名或修改。
+- 校验迁移目录（`drizzle/`、`drizzle/d1-applied/`、`deploy/standalone/drizzle/`、生成的 `deploy/cloudflare/migrations/`）的连续编号、`_journal.json` 单调递增与纯 LF 换行；
+  - 只有 `drizzle/` 手写。生产 D1 按文件名记录已执行的迁移（`d1_migrations`），历史上 D1 版本与 drizzle 版本内容有差异，因此原样冻结在 `drizzle/d1-applied/`；`npm run build:cloudflare` 把它们和之后的 drizzle 迁移一起生成到 `deploy/cloudflare/migrations/`（见 `scripts/d1-migrations.mjs`），`deploy/standalone/drizzle/` 由 `package:selfhost` 复制。已执行的文件不能改名或修改。
 - 校验 `1,984` 张本地 WebP 曲绘与 `.env.example` 环境变量契约。
 
 ---
@@ -72,7 +72,7 @@ node scripts/dx-cli.mjs db --sql "SELECT id, username, display_name FROM users L
 ---
 
 ### 4. 高速并行与可筛选回归测试运行器：`npm run dx:test`
-始终自动同步 `scripts/test.mjs` 的官方测试清单，默认不改写 `docs/validation/<version>/test-results.json`：
+始终自动同步 `scripts/test.mjs` 的官方测试清单。测试与 `verify-release` 的报告都写入已忽略的 `.work/validation/`（`--write-report` 写 `.work/validation/<version>/test-results.json`）；`docs/validation/` 只保存冻结的历史验收记录，测试不再改写：
 ```powershell
 # 按关键词筛选运行（支持多个正则/子串）
 node scripts/dx-test.mjs radar 138

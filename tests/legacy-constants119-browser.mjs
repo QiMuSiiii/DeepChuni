@@ -71,7 +71,7 @@ try{
  await mobile.close();
 }catch(error){report.status='FAIL';report.error=error.message;throw error;}
 finally{
- const out='docs/validation/v119';
+ const out='.work/validation/v119';
  await mkdir(out,{recursive:true});
  await writeFile(`${out}/historical-${report.source}-browser.json`,JSON.stringify(report,null,2)+'\n');
  await browser.close();

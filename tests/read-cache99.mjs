@@ -57,6 +57,6 @@ try{
  const unauth=await entry.fetch(new Request(origin+'/api/admin/samples'),env);assert.equal(unauth.status,401);
  const bad=await app.fetch(new Request(origin+'/api/community?ratingMin=20&ratingMax=10'),env);assert.equal(bad.status,400);
  const result={status:'PASS',fixtureOnly:true,chartsInFixture:1800,warmRequests:25,warmDatabaseQueries:warmQueries,warmChartScans:0,adminRepeatedChartScans:0,concurrentCoalesced:15,invalidations:['chart insert','chart update','chart delete','source rating','sample update','source cascade'],staleInFlightNotStored:true,cacheRowLimit:24,extraWritesFor1000InsertedCharts:extraWrites,privacyThresholdRetained:true};
- await fs.mkdir('docs/validation/v99',{recursive:true});await fs.writeFile('docs/validation/v99/read-cache.json',JSON.stringify(result,null,2)+'\n');
+ await fs.mkdir('.work/validation/v99',{recursive:true});await fs.writeFile('.work/validation/v99/read-cache.json',JSON.stringify(result,null,2)+'\n');
  console.log('PASS read-cache99: persistent warm reads, shared admin counts, bounded cache, write/cascade invalidation, coalescing, race protection and privacy.');
 }finally{raw.close();}

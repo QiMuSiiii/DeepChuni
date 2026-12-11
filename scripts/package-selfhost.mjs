@@ -26,7 +26,7 @@ console.log('Standalone Node/HTTPS deployment directory prepared.');
 await copyFile(new URL('scripts/social-bucket100.mjs',root),new URL('deploy/standalone/social-bucket100.mjs',root));
 
 await writeFile(new URL('deploy/standalone/db.mjs',root),(await readFile(new URL('scripts/local-db.mjs',root),'utf8')).replaceAll("../drizzle/","./drizzle/"));
-const {cp}=await import('node:fs/promises');await cp(new URL('drizzle/',root),new URL('deploy/standalone/drizzle/',root),{recursive:true});
+const {cp}=await import('node:fs/promises');await cp(new URL('drizzle/',root),new URL('deploy/standalone/drizzle/',root),{recursive:true,filter:src=>!/[\\/]d1-applied([\\/]|$)/.test(src)});
 
 for(const name of ['admin-console.mjs','admin-assets.mjs','admin-score-domain.mjs','admin-song-names.mjs'])await copyFile(new URL('deploy/cloudflare/'+name,root),new URL('deploy/standalone/'+name,root));
 

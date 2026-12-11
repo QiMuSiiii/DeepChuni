@@ -68,8 +68,8 @@ for(const order of ['asc','desc']){
  }
 }
 
-await mkdir('docs/validation/v129',{recursive:true});
-await writeFile('docs/validation/v129/radar-regression.json',JSON.stringify({
+await mkdir('.work/validation/v129',{recursive:true});
+await writeFile('.work/validation/v129/radar-regression.json',JSON.stringify({
  screenshotReproduced:{median:zeg.median,oldDisplayedSssRate:40},
  corrected:{mean:row.peerAvg,sssRate:row.sssRate,ssspRate:row.ssspRate,difference:row.scoreDelta},
  bestOnlyRatesUnavailable:true,weakThresholdBothSources:975000,exportOrders:['asc','desc'],allChartsAcrossImages:true

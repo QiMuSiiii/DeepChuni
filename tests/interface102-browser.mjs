@@ -5,7 +5,7 @@ import {previewServer} from './preview-server.mjs';
 
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true});
-const out='docs/validation/v102',report={fixtureOnly:true,layouts:[],exports:[],errors:[]};
+const out='.work/validation/v102',report={fixtureOnly:true,layouts:[],exports:[],errors:[]};
 await fs.mkdir(out,{recursive:true});
 let page;
 try{

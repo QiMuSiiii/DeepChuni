@@ -35,7 +35,7 @@ for (const origin of ['https://deepchuni.xyz','https://deepchuni.qimusi.workers.
   }
   result.domains[origin]=hashes;
 }
-const out=new URL('../docs/validation/'+build.version+'/',import.meta.url);
+const out=new URL('../.work/validation/'+build.version+'/',import.meta.url);
 await mkdir(out,{recursive:true});
 await writeFile(new URL('online-check.json',out),JSON.stringify({...result,verifiedAt:new Date().toISOString()},null,2)+'\n');
 console.log('Verified both production builds and all 22 encyclopedia assets against local data.');

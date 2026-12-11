@@ -1,3 +1,11 @@
+# v273 · 仓库版本管理收尾：部署记录、验收目录、迁移单一来源
+
+2026-12-10。（无 D1 迁移，未改动生产数据库；基于 v272 `219a2e0`。v265 计划「批 3b 仓库版本管理」收尾。）
+
+- **部署记录由工作流生成**：Auto Deploy Production 在冒烟检查通过后生成部署记录（版本、提交、Worker 版本 ID、时间、run id 与各修订号），写进运行的 Summary 并上传 artifact `deployment-record-<run id>-<attempt>`（保留 90 天）。`DEPLOYMENT_STATUS.json` 移出仓库根目录、冻结为 `docs/archive/DEPLOYMENT_STATUS_v272.json`，并补记 v271（Worker `6e42744b-30c6-4e2f-bd25-2467739bde67`）与 v272（Worker `8ddbcca4-7bfa-4879-be67-0ccdced2cf0b`）。查看方法见 `docs/DEPLOYMENT_RECORDS.md`。之前每次部署都要改同一个跟踪文件，并行 PR 会冲突。
+- **测试不再改写 `docs/validation/`**：89 个测试与脚本（含 `npm test`、`dx-test --write-report`、`verify-release`）的报告改写到已忽略的 `.work/validation/`。`docs/validation/` 的 683 个历史验收记录原地保留、不再被改写，因此不需要移动，也不用改写 256 个文档里的链接。
+- **迁移只手写 `drizzle/` 一套**：生产 D1 用的是 `deploy/cloudflare/migrations/`（wrangler 默认目录，`d1_migrations` 按文件名记录；部署工作流不执行迁移）。其中 `0001_admin_audit` 没有对应的 drizzle 文件，`0010_v107_admin` 的 D1 版去掉了重复的 `ADD COLUMN`，另有 4 个只差注释与格式，所以已执行的 17 个文件不从 drizzle 重新生成，而是原样移到 `drizzle/d1-applied/` 冻结。`npm run build:cloudflare` 通过 `scripts/d1-migrations.mjs` 把它们和之后新增的 drizzle 迁移（顺延 D1 编号、去掉分隔行）生成到 `deploy/cloudflare/migrations/`，该目录改为已忽略。今后新增表结构只写一个 drizzle 文件。
+
 # v272 · 主页显示超越之力与直连 NET 底板
 
 2026-12-10。（无 D1 迁移；基于 v271 `ab6d5e4`。）

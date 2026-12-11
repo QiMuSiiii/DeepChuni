@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {previewServer} from './preview-server.mjs';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='docs/validation/v91';await fs.mkdir(out,{recursive:true});
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='.work/validation/v91';await fs.mkdir(out,{recursive:true});
 const report={status:'RUNNING',fixtureOnly:true,sorts:[],layouts:[],errors:[]};
 try{
  const ctx=await browser.newContext({viewport:{width:390,height:900},isMobile:true,hasTouch:true}),page=await ctx.newPage();page.on('pageerror',e=>report.errors.push(e.message));await page.goto(server.url);await page.waitForFunction(()=>typeof current!=='undefined'&&!!current?.demoScope&&!queryBusy);await page.locator('#guestDemoPreset').selectOption('sample-gold');await page.waitForFunction(()=>current?.demoId==='sample-gold'&&!queryBusy);

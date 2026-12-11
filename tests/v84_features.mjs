@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';
 import {lxnsFixture79} from './lxns79-fixture.mjs';
 import worker from '../worker/index.js';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),fixture=await lxnsFixture79(),out='docs/validation/v84';await fs.mkdir(out,{recursive:true});
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),fixture=await lxnsFixture79(),out='.work/validation/v84';await fs.mkdir(out,{recursive:true});
 const app={async fetch(request,env,ctx){const url=new URL(request.url);if(url.pathname==='/__approve84'){fixture.auth=url.searchParams;return new Response('<meta charset="utf-8"><a id="approve84" href="'+(fixture.auth.get('redirect_uri')+'?'+new URLSearchParams({code:'fixture84',state:fixture.auth.get('state')})).replaceAll('&','&amp;')+'">同意隔离测试授权</a>',{headers:{'Content-Type':'text/html; charset=utf-8'}});}const response=await worker.fetch(request,env,ctx);if(url.pathname==='/api/oauth/lxns/start'&&response.status===302){const headers=new Headers(response.headers);headers.set('Location',url.origin+'/__approve84'+new URL(response.headers.get('Location')).search);return new Response(null,{status:302,headers});}return response;}};
 const preview=await previewServer({app,overrides:{LXNS_CLIENT_ID:fixture.clientId,LXNS_CLIENT_SECRET:fixture.secret}});preview.env.PUBLIC_ORIGIN=preview.url;
 const browser=await chromium.launch({channel:'chrome',headless:true}),report={widths:[],errors:[],fixtureOnly:true};

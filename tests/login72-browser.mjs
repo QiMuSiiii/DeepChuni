@@ -5,7 +5,7 @@ import {previewServer} from './preview-server.mjs';
 import cf from '../deploy/cloudflare/entry.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const preview=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true});
-const out='docs/validation/v72';await fs.mkdir(out,{recursive:true});const results=[],errors=[];
+const out='.work/validation/v72';await fs.mkdir(out,{recursive:true});const results=[],errors=[];
 async function setup(name,bound){await preview.DB.prepare('DELETE FROM auth_attempts').run();const password='mobile login test 72';const r=await fetch(preview.url+'/api/auth/register',{method:'POST',headers:{Origin:preview.url,'Content-Type':'application/json'},body:JSON.stringify({username:name,password})});assert.equal(r.status,201);const cookie=r.headers.get('Set-Cookie').split(';')[0];let sourceId=null;
  if(bound){const data=await fetch(preview.url+'/api/import/file',{method:'POST',headers:{Origin:preview.url,'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify({format:'json',region:'cn',name:'手机登录验证档案 · 非真实玩家',scores:[{id:3,level_index:3,score:1009000,full_combo:'alljustice'}]})});assert.equal(data.status,200);sourceId=(await data.json()).sourceId;}return {name,password,sourceId};}
 async function fill(page,user){await page.locator('#siteAccountBtn').click();await page.locator('#siteUsername').fill(user.name);await page.locator('#sitePassword').fill(user.password);await page.locator('#authSubmit').click();}

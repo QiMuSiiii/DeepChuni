@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {previewServer} from './preview-server.mjs';
-const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),preview=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:390,height:900}}),out='docs/validation/v71',errors=[],result={status:'RUNNING',widths:[]};await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
+const require=createRequire(import.meta.url),{chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),preview=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:390,height:900}}),out='.work/validation/v71',errors=[],result={status:'RUNNING',widths:[]};await fs.mkdir(out,{recursive:true});page.on('pageerror',e=>errors.push(e.message));
 const ready=()=>page.waitForFunction(()=>current&&queryCatalog&&!queryBusy&&current.demoScope);
 try{
  await page.goto(preview.url,{waitUntil:'domcontentloaded'});await ready();await page.selectOption('#guestDemoPreset','theory-versex');await ready();

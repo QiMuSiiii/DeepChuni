@@ -3,7 +3,7 @@ import worker from '../deploy/cloudflare/entry.mjs';import {localDB} from '../sc
 const DB=localDB(),origin='https://admin87.test',env={DB,DATA_KEY:'87'.repeat(32),ADMIN_TOKEN:'isolated-admin-token87'};let cookie;
 async function call(path,method='GET',data=null,authorized=true){const r=await worker.fetch(new Request(origin+path,{method,headers:{...(authorized?{Cookie:cookie}:{}),Origin:origin,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})}),env);return {status:r.status,headers:r.headers,data:await r.json()};}
 try{
- for(const sql of (await fs.readFile('deploy/cloudflare/migrations/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
+ for(const sql of (await fs.readFile('drizzle/d1-applied/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
  const auth=await call('/api/admin/console/login','POST',{token:env.ADMIN_TOKEN},false);cookie=auth.headers.get('Set-Cookie').split(';')[0];
  await call('/api/admin/users');const cat=JSON.parse(await fs.readFile('src/catalog-24000.json','utf8')),song=cat.songs.find(s=>s.difficulties.some(d=>d.difficulty===3));
  for(let i=0;i<7;i++){

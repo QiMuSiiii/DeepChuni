@@ -1,3 +1,10 @@
+# 开发进度 v273
+
+2026-12-10。基于 v272（`219a2e0`），分支 `claude/great-poitras-d5a89f`。完成 v265 计划「批 3b 仓库版本管理」剩余三项：部署记录由工作流生成、测试报告移出 `docs/validation/`、迁移只手写 `drizzle/`。详见 CHANGELOG v273。
+
+- 批 3b 已全部完成（版本单一来源、`version:bump`、测试自动发现、基线归档、部署记录、验收目录、迁移目录）。
+- 待办：合并后第一次自动部署时核对 Summary 的部署记录与 artifact，确认 `workerVersionId` 能从 wrangler 输出读到；生产 D1 下次执行迁移前先 `npm run build:cloudflare` 生成迁移目录；国际服 MATE 曲目数据（上游未收录）。
+
 # 开发进度 v272
 
 2026-12-10。基于 v271（`ab6d5e4`），分支 `feat/home-net-op-v272`。主页「显示超越之力」、玩家 OP 不计解禁条件、直连主页底板采用 NET 底板。详见 CHANGELOG v272。

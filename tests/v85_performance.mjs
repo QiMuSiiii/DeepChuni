@@ -46,7 +46,7 @@ try {
 }
 
 // 2. Browser runtime, O(1) OP parity, GPU compositor, viewport pausing & screenshot capture
-const outDir = path.resolve('docs/validation/'+JSON.parse(await fs.readFile('VERSION.json','utf8')).version+'/compatibility/v85');
+const outDir = path.resolve('.work/validation/'+JSON.parse(await fs.readFile('VERSION.json','utf8')).version+'/compatibility/v85');
 await fs.mkdir(outDir, { recursive: true });
 
 const server = await previewServer();

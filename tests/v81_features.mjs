@@ -17,7 +17,7 @@ function loadPlaywright() {
 }
 
 const { chromium } = loadPlaywright();
-const out = 'docs/validation/v81';
+const out = '.work/validation/v81';
 await fs.mkdir(out, { recursive: true });
 
 const preview = await previewServer();

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import {localDB} from '../scripts/local-db.mjs';
 import worker from '../deploy/cloudflare/entry.mjs';
 const DB=localDB(),env={DB,DATA_KEY:'73'.repeat(32),ADMIN_TOKEN:'test-admin73-not-a-production-token'};
-for(const sql of (await fs.readFile('deploy/cloudflare/migrations/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
+for(const sql of (await fs.readFile('drizzle/d1-applied/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
 const base='https://admin73.test';let cookie='';
 async function call(path,method='GET',data,authorized=true,origin=base){const r=await worker.fetch(new Request(base+path,{method,headers:{...(authorized?{Cookie:cookie}:{}),...(method!=='GET'?{Origin:origin,'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})}),env);const text=await r.text();return {status:r.status,data:r.headers.get('Content-Type')?.includes('json')?JSON.parse(text):text,headers:r.headers};}
 try{

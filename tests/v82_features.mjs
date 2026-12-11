@@ -6,7 +6,7 @@ import { previewServer } from './preview-server.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
-const out = 'docs/validation/v82';
+const out = '.work/validation/v82';
 await fs.mkdir(out, { recursive: true });
 
 const preview = await previewServer();

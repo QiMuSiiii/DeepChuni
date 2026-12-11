@@ -1,7 +1,7 @@
 import {createRequire} from 'node:module';import fs from 'node:fs/promises';import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch({channel:'chrome',headless:true});
-const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],out='docs/validation/v55';page.on('pageerror',e=>errors.push(e.message));
+const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],out='.work/validation/v55';page.on('pageerror',e=>errors.push(e.message));
 await fs.mkdir(out,{recursive:true});const results=[];
 try{
  await page.goto(process.env.PREVIEW_URL||'http://127.0.0.1:5173',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!current?.demoScope&&!queryBusy);

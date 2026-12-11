@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {previewServer} from './preview-server.mjs';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),out='docs/validation/v86';await fs.mkdir(out,{recursive:true});
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),out='.work/validation/v86';await fs.mkdir(out,{recursive:true});
 const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),report={status:'RUNNING',fixtureOnly:true,cases:[],errors:[]};
 async function geometry(page,root){return page.locator(root).evaluate(table=>{
  const row=table.querySelector('tbody tr'),box=row.getBoundingClientRect(),cells=[...row.children].filter(e=>getComputedStyle(e).display!=='none'),rects=cells.map(e=>({name:e.className,rect:e.getBoundingClientRect().toJSON()}));

@@ -19,7 +19,8 @@ deploy/standalone/.env
 *.sqlite
 *.sqlite-*
 
-# Local AI / IDE / personal scratch workspaces
+# Local AI / IDE / personal scratch workspaces; .work/validation/ holds test and
+# verify-release reports (docs/validation/ keeps the frozen historical records)
 .work/
 .openai/
 .opencode/
@@ -32,6 +33,7 @@ deploy/cloudflare/app.mjs
 deploy/cloudflare/public/
 deploy/cloudflare/.work/
 deploy/cloudflare/tooling/
+deploy/cloudflare/migrations/
 deploy/standalone/app.mjs
 deploy/standalone/public/
 deploy/standalone/data/

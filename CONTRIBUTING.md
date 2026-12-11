@@ -51,10 +51,9 @@ npm run dx:dev
 
 ### 2.4 数据库迁移规范（若修改表结构）
 - 只允许**增量无损迁移**，严禁破坏既有用户数据、成绩源或 QQ 绑定关系。
-- 必须三目录同步新增并保持 **4 位连续编号 + 纯 LF（`\n`）换行**：
-  1. `drizzle/00XX_*.sql`（同时更新 `drizzle/meta/_journal.json`，确保 `idx` 连续、`when` 严格单调递增）
-  2. `deploy/standalone/drizzle/00XX_*.sql`
-  3. `deploy/cloudflare/migrations/00XX_*.sql`
+- 只在 `drizzle/` 手写一份迁移：新增 `drizzle/00XX_*.sql`（**4 位连续编号 + 纯 LF（`\n`）换行**，语句之间用 `--> statement-breakpoint` 分隔），并更新 `drizzle/meta/_journal.json`（`idx` 连续、`when` 严格单调递增）。
+- `deploy/standalone/drizzle/` 由 `npm run package:selfhost` 复制，`deploy/cloudflare/migrations/`（生产 D1，已忽略）由 `npm run build:cloudflare` 生成：`drizzle/d1-applied/` 是生产 D1 已执行的原文件，之后的 drizzle 迁移顺延 D1 编号并去掉分隔行（`scripts/d1-migrations.mjs`）。
+- D1 按文件名记录已执行的迁移：已执行的文件（含 `drizzle/d1-applied/` 与已上线的 drizzle 文件）不得改名或修改。生产 D1 执行迁移须经所有者批准。
 
 ### 2.5 视觉与多端响应式验收
 - 官方分层视觉素材（背景、角色立绘、称号框、难度徽章、Rank/AJ/FC 印章）必须保持原始长宽比，避免无意义的 AI 渐变/发光噪点或冗长营销文案。

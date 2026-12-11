@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {previewServer} from './preview-server.mjs';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='docs/validation/v101',report={status:'RUNNING',fixtureOnly:true,layouts:[],errors:[]};await fs.mkdir(out,{recursive:true});
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true}),out='.work/validation/v101',report={status:'RUNNING',fixtureOnly:true,layouts:[],errors:[]};await fs.mkdir(out,{recursive:true});
 try{
  const context=await browser.newContext({viewport:{width:390,height:844}}),headers={Origin:server.url},r=await context.request.post(server.url+'/api/auth/register',{headers,data:{username:'community101_fixture',password:'fixture-comment101-password'}}),u=(await r.json()).user;assert.equal(r.status(),201);const now=new Date().toISOString();
  for(const content of ['有评论的心愿','还没有评论的心愿'])await server.DB.prepare('INSERT INTO feedbacks(user_id,username,content,is_public,is_anonymous,created_at) VALUES(?,?,?,?,?,?)').bind(u.id,'community101_fixture',content,1,0,now).run();

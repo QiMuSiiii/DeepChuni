@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import fs from 'node:fs/promises';import {createHash} from 'node:crypto';import worker from '../deploy/cloudflare/entry.mjs';import {localDB} from '../scripts/local-db.mjs';
 const DB=localDB(),env={DB,DATA_KEY:'95'.repeat(32),ADMIN_TOKEN:'isolated-admin95-token'},base='https://admin95.test',adminCookie='chuni_admin='+createHash('sha256').update(env.ADMIN_TOKEN).digest('hex');
-for(const sql of (await fs.readFile('deploy/cloudflare/migrations/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
+for(const sql of (await fs.readFile('drizzle/d1-applied/0001_admin_audit.sql','utf8')).split(';').filter(s=>s.trim()))await DB.prepare(sql).run();
 async function call(path,method='GET',data,cookie=adminCookie){const r=await worker.fetch(new Request(base+path,{method,headers:{Origin:base,Cookie:cookie,'CF-Connecting-IP':'fixture95-'+cookie.slice(-8),'Content-Type':'application/json'},...(data?{body:JSON.stringify(data)}:{})}),env);return {status:r.status,data:await r.json(),cookie:r.headers.get('Set-Cookie')?.split(';')[0]};}
 try{
  assert.equal((await call('/api/admin/samples','GET',null,'')).status,401);
@@ -15,6 +15,6 @@ try{
  assert.doesNotMatch(JSON.stringify(list.data),/PRIVATE-ADMIN95|credentials|password|friend_code|payload|DATA_KEY/);assert.equal(await snapshot(),before);assert.equal((await call('/api/admin/samples','POST',{})).status,405);assert.equal(await snapshot(),before);
  await DB.prepare('INSERT INTO sample_charts(sample_key,song_id,difficulty,score,rank,lamp,in_best) VALUES(?,?,?,?,?,?,?)').bind('sample95-owner',4,3,1009000,'sssp','alljustice',0).run();assert.equal((await call('/api/admin/samples')).data.samples[1].chartCount,3);
  const withdrawn=await call('/api/admin/console/withdraw-sample','POST',{sampleKey:'sample95-owner',confirmName:'sample95_owner'});assert.equal(withdrawn.status,200);assert.equal((await call('/api/admin/samples')).data.total,1);assert.ok(await DB.prepare('SELECT id FROM sources WHERE id=?').bind('source95-owner').first());assert.equal((await DB.prepare('SELECT COUNT(*) n FROM sample_charts WHERE sample_key=?').bind('sample95-owner').first()).n,0);
- await fs.mkdir('docs/validation/v95',{recursive:true});await fs.writeFile('docs/validation/v95/admin-samples.json',JSON.stringify({status:'PASS',fixtureOnly:true,guestAndUserDenied:true,emptyList:true,countsAndOrdering:true,readOnly:true,privateFieldsAbsent:true,withdrawalPreservesProfile:true},null,2)+'\n');
+ await fs.mkdir('.work/validation/v95',{recursive:true});await fs.writeFile('.work/validation/v95/admin-samples.json',JSON.stringify({status:'PASS',fixtureOnly:true,guestAndUserDenied:true,emptyList:true,countsAndOrdering:true,readOnly:true,privateFieldsAbsent:true,withdrawalPreservesProfile:true},null,2)+'\n');
 }finally{DB.close();}
 console.log('PASS admin95: protected sample list, empty state, stable latest ordering, exact chart counts, safe fields, read-only GET/405 and existing withdrawal without deleting player data.');

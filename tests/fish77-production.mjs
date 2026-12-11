@@ -1,5 +1,6 @@
+import {mkdirSync as mkdirValidation} from 'node:fs';mkdirValidation('.work/validation/v77',{recursive:true});
 import fs from 'node:fs/promises';import assert from 'node:assert/strict';import {randomBytes,createHash} from 'node:crypto';import {createRequire} from 'node:module';
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),origin='https://deepchuni.xyz',out='docs/validation/v77',secret=JSON.parse(await fs.readFile('.work/cloudflare-private/secrets.json','utf8')),username='qa77_'+randomBytes(5).toString('hex');let browser,userId;
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright'),origin='https://deepchuni.xyz',out='.work/validation/v77',secret=JSON.parse(await fs.readFile('.work/cloudflare-private/secrets.json','utf8')),username='qa77_'+randomBytes(5).toString('hex');let browser,userId;
 const admin={Authorization:'Bearer '+secret.ADMIN_TOKEN,Origin:origin,'Content-Type':'application/json'};
 const report={status:'RUNNING',url:origin,realUserAuthorization:'pending account-owner consent; not claimed by this test'};
 async function adminCall(path,method='GET',data){const r=await fetch(origin+path,{method,headers:admin,...(data?{body:JSON.stringify(data)}:{})});return {status:r.status,data:await r.json()};}
