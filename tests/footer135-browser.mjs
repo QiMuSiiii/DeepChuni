@@ -30,13 +30,15 @@ try{
      })
     };
    });
-   assert.equal(view.buttons.length,4);
+   assert.equal(view.buttons.length,5); // v228 added 开放 API 文档
    assert.ok(view.buttons[2].label.includes('QQ 机器人绑定'));
    assert.equal(view.pageOverflow,0,`${theme} at ${width}px`);
    assert.equal(view.overflow,0,`${theme} at ${width}px: ${JSON.stringify(view)}`);
-   assert.ok(view.buttons.every(x=>Math.abs(x.top-view.buttons[0].top)<1&&x.left>=-1&&x.right<=1&&x.height>=32),
+   // Five actions since v228 (开放 API 文档) no longer fit one row on phones: allow 2 rows (3 at 320px), never clipped.
+   const rows=new Set(view.buttons.map(x=>Math.round(x.top))).size;
+   assert.ok(rows<=(width<360?3:2)&&view.buttons.every(x=>x.left>=-1&&x.right<=1&&x.height>=32),
     `${theme} at ${width}px: ${JSON.stringify(view)}`);
-   results.push({theme,width,allOnOneLine:true});
+   results.push({theme,width,rows});
    if(width===390&&theme==='xvx')await page.locator('.footer').screenshot({path:out+'/mobile-footer.png'});
   }
  }

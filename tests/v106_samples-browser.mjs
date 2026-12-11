@@ -211,7 +211,8 @@ try {
   assert.equal(stickyCheck.pos, 'sticky');
   const bgAlphas=[...stickyCheck.bgImg.matchAll(/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*([\d.]+)\s*\)/g)].map(m=>Number(m[1]));
   const bgOpacity=bgAlphas.length?Math.min(...bgAlphas):(stickyCheck.bgImg.includes('rgb(')?1:0);
-  assert.ok(bgOpacity>=0.95, `Mobile sticky header background must stay nearly opaque: ${stickyCheck.bgImg}`);
+  // v203 XVX "crystal" header is deliberately 0.84–0.88; still keep scrolled content from reading through.
+  assert.ok(bgOpacity>=0.8, `Mobile sticky header background must stay mostly opaque: ${stickyCheck.bgImg}`);
   assert.equal(stickyCheck.hitInsideHeader, true, 'Sticky header must sit above scrolled content');
   await page.evaluate(() => window.scrollTo(0, 0));
 

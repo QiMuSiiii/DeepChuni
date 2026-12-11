@@ -55,7 +55,7 @@ try{
  assert.equal(mineReads,beforeMine,'reopening a warm inbox sends no duplicate list request');
  await inbox.locator('.dialoghead button').click();
  report.checks.push('detail renders while read write is held, one bundled target GET, warm interaction list reused');
- await adminPage.locator('[data-view=announcements]').click();await adminPage.locator('[data-create-announcement]').click();await adminPage.locator('#announcementTitle100').fill('本地公告测试');await adminPage.locator('#announcementBody100').fill('公告图片与评论');await adminPage.locator('#announcementEditor100 input[type=file]').setInputFiles('src/assets/avatar-blue-whale-reference.webp');await adminPage.locator('#announcementEditor100 .social-upload-previews100 img').waitFor();
+ await adminPage.locator('[data-view=announcements]').click();await adminPage.locator('[data-create-announcement]').click();await adminPage.locator('#announcementTitle100').fill('本地公告测试');await adminPage.locator('#announcementBody100').fill('公告图片与评论');await adminPage.locator('#announcementEditor100 input[type=file][multiple]') /* v222 added the custom avatar input */.setInputFiles('src/assets/avatar-blue-whale-reference.webp');await adminPage.locator('#announcementEditor100 .social-upload-previews100 img').waitFor();
  await page.bringToFront();
  await page.waitForFunction(()=>document.visibilityState==='visible'&&document.querySelector('.social-bell-dot100')?.hidden);
  const previousNavigation=await page.evaluate(()=>performance.timeOrigin),publishedAt=Date.now();

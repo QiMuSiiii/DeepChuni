@@ -29,6 +29,9 @@ try {
 
   browser = await chromium.launch({channel:'chrome',headless:true});
   const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  // v198: stitched sheets live in private R2, which the local preview lacks; serve a stand-in so the
+  // viewer takes its 本站高速谱面 path instead of the sdvx.in layer fallback.
+  if (!production) await page.route('**/api/chart-sheet/11/11077/*.webp', route => route.fulfill({path:'src/assets/avatar-blue-whale-reference.webp',contentType:'image/webp'}));
   await page.goto(origin, {waitUntil:'domcontentloaded'});
   await page.waitForFunction(() => window.DeepChuniArcade151 && current && typeof fetchQueryCatalog === 'function');
   const weRows = await page.evaluate(async () => {
@@ -75,6 +78,8 @@ try {
       ...(process.argv.includes('--r2-fixtures') ? [{songId:3069,sdvxId:'11073'},{songId:2869,sdvxId:'10156'}] : [])
     ];
     const render = await browser.newPage();
+    // Same stand-in as above: keep the local run off the network-dependent sdvx.in layer fallback.
+    await render.route('**/api/chart-sheet/11/11077/mst.webp', route => route.fulfill({path:'src/assets/avatar-blue-whale-reference.webp',contentType:'image/webp'}));
     for (const {sdvxId} of chartRoutes.slice(1)) {
       await render.route(`**/api/chart-sheet/${sdvxId.slice(0,2)}/${sdvxId}/mst.webp`, route =>
         route.fulfill({path:`.work/v162/${sdvxId}_mst.webp`,contentType:'image/webp'}));

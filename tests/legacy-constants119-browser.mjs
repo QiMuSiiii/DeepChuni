@@ -53,8 +53,10 @@ try{
  const category=await page.evaluate(()=>{
   const level=rows.find(r=>r.id===982&&r.level_index===3).level;
   const exported=levelExportSelection99(analysisRows(),level).groups.flatMap(g=>g.rows);
-  return {count:rows.length,ultima:rows.some(r=>r.level_index===4),metaverse:exported.find(r=>r.id===982&&r.level_index===3)?.constant,
-   future:exported.some(r=>r.chartVersion>15500),historicalScope:analysisRows().length};
+  // Since v142 WORLD'S END rows join the list; count regular charts separately and keep WE inside the edition.
+  const regular=rows.filter(r=>r.level_index!==5),we=rows.filter(r=>r.level_index===5);
+  return {count:regular.length,ultima:rows.some(r=>r.level_index===4),metaverse:exported.find(r=>r.id===982&&r.level_index===3)?.constant,
+   future:exported.some(r=>r.chartVersion>15500)||we.some(r=>Number(r.chartVersion)>15500),historicalScope:analysisRows().filter(r=>r.level_index!==5).length};
  });
  assert.deepEqual(category,{count:3572,ultima:false,metaverse:14.1,future:false,historicalScope:3572});
  report.category=category;

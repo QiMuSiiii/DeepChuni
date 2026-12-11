@@ -183,6 +183,10 @@ try {
     });
     await page.locator('[data-tab="community"]').click();
     await page.locator('#communityPage [data-community-mode="radar"]').click();
+    // With >=3 local samples (earlier passes add some) the radar compares on-site first; check the external band explicitly.
+    const netSrc = page.locator('#gapRadarPanel105 [data-radar-src="net"]');
+    await netSrc.waitFor();
+    if ((await netSrc.getAttribute('aria-pressed')) !== 'true') await netSrc.click();
     await page.locator('#gapRadarPanel105 .radar-card108').first().waitFor({ state: 'visible' });
     assert.ok(requestedBands.some(b => /^\d+\.\d$/.test(b || '')), `Expected automatic ChuniSupport band request, got ${JSON.stringify(requestedBands)}`);
     assert.equal(await page.locator('#radarExtBandSel138').count(), 0);

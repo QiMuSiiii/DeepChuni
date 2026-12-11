@@ -88,6 +88,8 @@ try{
  assert.equal(await page.getByRole('button',{name:'导入已获得称号'}).count(),0);
  assert.equal(await page.locator('#profileEditor input[accept*=".html"]').count(),0);
  const importedTitle=page.locator('#equippedTrophy optgroup[label="全正义【ULT】"] option');
+ // v238: owned titles load when the 更换称号 drawer opens.
+ await page.locator('#toggleTrophyPicker238').click();
  await importedTitle.waitFor({state:'attached'});
  await page.locator('#equippedTrophy').selectOption(await importedTitle.getAttribute('value'));
  await page.locator('#profileHideLevel').check();
@@ -104,7 +106,7 @@ try{
  assert.doesNotMatch(await page.locator('.lb-row-metric107').first().innerText(),/\bRT\b/);
  assert.doesNotMatch(await page.locator('.lb-my-metric107').innerText(),/\bRT\b/);
  await page.locator('#openLeaderboardSettings').click();
- await page.locator('#leaderboardSettings input[value=anonymous]').check();
+ await page.locator('#leaderboardSettings label:has(input[value=anonymous])').click();/* v164 segmented control */
  for(const theme of ['xvx','mate']){
   await page.evaluate(theme=>{document.body.dataset.artTheme=theme;},theme);
   for(const width of [320,390,1440]){
@@ -125,7 +127,7 @@ try{
  await page.locator('[data-pick-rank-avatar]').click();
  await page.locator('#avatarLibrarySearch').fill('大肥鹅');
  await page.locator('[data-choose-avatar="avatar-blue-whale-reference"]').click();
- await page.getByRole('button',{name:'保存上榜设置'}).click();
+ await page.locator('#leaderboardSettings button[type=submit]').click();
  await page.waitForFunction(()=>!document.getElementById('leaderboardSettings').open);
 
  for(const type of ['op','rating','song']){
@@ -142,8 +144,8 @@ try{
  assert.equal((await spectator.request.get(server.url+oldAvatar)).status(),404);
 
  await page.locator('#openLeaderboardSettings').click();
- await page.locator('#leaderboardSettings input[value=off]').check();
- await page.getByRole('button',{name:'保存上榜设置'}).click();
+ await page.locator('#leaderboardSettings label:has(input[value=off])').click();
+ await page.locator('#leaderboardSettings button[type=submit]').click();
  await page.waitForFunction(()=>!document.getElementById('leaderboardSettings').open);
  for(const type of ['op','rating','song']){
   const board=await readBoard(owner,type);

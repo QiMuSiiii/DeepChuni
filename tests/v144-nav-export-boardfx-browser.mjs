@@ -101,26 +101,25 @@ try {
         assert.notEqual(t0.rTr, t1.rTr, `${demoId} orbital rim must spin`);
       }
 
-      // Verify v216 compact 22-version constant history UI (milestones + segmented tabs + 22 matrix cells)
+      // Verify the 22-version constant history UI (v223 unified track)
       await page.evaluate(() => {
         const wv = rows.find((r) => r.id === 982 && r.level_index === 3);
         if (wv) detail(wv);
       });
+      // v223 detail tabs: constant history lives in the 历史 tab.
+      await page.locator('#detailDialog[open] #dt223Tab_history').click();
       await page.waitForSelector('#constantHistory143 .ch143-svg', { timeout: 10000 });
       const histUi = await page.evaluate(() => {
         const sec = document.querySelector('#constantHistory143');
         return {
-          tabs: sec ? sec.querySelectorAll('.ch216-tab').length : 0,
+          unified: sec ? sec.querySelectorAll('.ch143-era-card.ch143-era-all').length : 0,
           medals: sec ? sec.querySelectorAll('.ch143-ver-medal').length : 0,
-          matrixCells: sec ? sec.querySelectorAll('.ch216-cell').length : 0,
-          milestones: sec ? sec.querySelectorAll('.ch216-span-chip').length : 0,
           text: sec?.textContent || ''
         };
       });
-      assert.equal(histUi.tabs, 3, 'Veteran chart must show 3 view tabs (New / Old / 22-ver Matrix)');
-      assert.equal(histUi.medals, 22, 'Era SVGs must cover all 22 versions');
-      assert.equal(histUi.matrixCells, 22, 'Compact matrix must cover all 22 versions');
-      assert.ok(histUi.milestones >= 2, 'Milestone strip must summarize constant epochs');
+      // v223 replaced the v216 tabs / matrix / milestone strip with one unified 22-version track.
+      assert.equal(histUi.unified, 1, 'Veteran chart must show the unified all-version track');
+      assert.equal(histUi.medals, 22, 'Unified track must cover all 22 versions');
       await page.evaluate(() => document.querySelector('#detailDialog')?.close());
 
       // Low-motion must yield 0 running animations on .player-home
