@@ -22,7 +22,7 @@ try{
  assert.equal((await call('/api/admin/users?sort=last_bound&q=user87_2')).data.total,1);
  assert.equal((await call('/api/admin/users?sort=DROP%20TABLE%20users')).data.sort,'last_visit');
  await DB.prepare('UPDATE sources SET synced_at=? WHERE id=?').bind(Date.now(),'s87-6').run();assert.equal((await DB.prepare('SELECT bound_at FROM sources WHERE id=?').bind('s87-6').first()).bound_at,null,'sync is not a historical binding');
- const card=await call('/api/admin/console/profile-card?sourceId=s87-0');assert.equal(card.status,200);assert.equal(card.data.name,'资料卡测试 · 非真实玩家');assert.ok(card.data.op>0&&card.data.max>0);assert.equal(card.data.board,'gold');assert.equal(card.data.avatar,'/theme/avatar-blue-whale-reference');assert.ok(!/DO-NOT-EXPOSE|password_hash|password_salt|credentials/.test(JSON.stringify(card.data)));
+ const card=await call('/api/admin/console/profile-card?sourceId=s87-0');assert.equal(card.status,200);assert.equal(card.data.name,'资料卡测试 · 非真实玩家');assert.ok(card.data.op>0&&card.data.max>0);assert.equal(card.data.board,'gold');assert.equal(card.data.avatar,'/theme/avatar-blue-whale-reference?head=1');assert.ok(!/DO-NOT-EXPOSE|password_hash|password_salt|credentials/.test(JSON.stringify(card.data)));
  assert.equal((await call('/api/admin/console/profile-card?sourceId=not-found')).status,404);assert.equal((await call('/api/admin/console/profile-card?sourceId=s87-0','GET',null,false)).status,401);
  assert.ok(!/password_hash|password_salt|DO-NOT-EXPOSE/.test(JSON.stringify(bound.data)));
  console.log('PASS admin87: independent global sorting, nulls/ties/pagination/search, immutable binding timestamps, real formula profile cards, auth and credential privacy');

@@ -16,7 +16,7 @@ export default {
   }
   if(controller.cron==='0 17 * * *'){
    try{
-    const result=await refreshDailyFittedConstants221(env);
+    const result=await refreshDailyFittedConstants221(env,{now:controller.scheduledTime});
     console.info('Daily fitted constants refreshed',result.summary);
    }catch(error){
     console.error('Daily fitted constants refresh failed',String(error?.stack||error));

@@ -252,6 +252,59 @@ export async function adminAliasSongsList222(env,url){
  };
 }
 
+export async function adminScoreSongSearch222(env,query,records){
+ const tokens=String(query).trim().split(/\s+/).map(normAuditText222).filter(Boolean);
+ if(!tokens.length)return new Set();
+ await ensureLiveCatalogData223(env);
+ const [overrides,cn,jp]=await Promise.all([
+  loadAliasOverrides222(env),queryCatalogFor('cn_all',24527,env),queryCatalogFor('jp_all',25000,env)
+ ]);
+ const songs=new Map();
+ const chartCredits=new Map();
+ for(const catalog of [cn,jp]){
+  for(const song of [...catalog.songs,...(catalog.worldsEndSongs||[])]){
+   if(!songs.has(song.id))songs.set(song.id,song);
+   for(const diff of song.difficulties||[]){
+    const k=`${song.id}:${diff.difficulty}`;
+    if(diff.note_designer&&!chartCredits.has(k))chartCredits.set(k,diff.note_designer);
+   }
+  }
+ }
+ const aliases=new Map();
+ for(const row of BUILTIN_ALIASES?.aliases||[]){
+  const id=String(row.id||row.song_id);
+  aliases.set(id,[...(aliases.get(id)||[]),...(row.aliases||[])]);
+ }
+ applySongAliasOverrides222(aliases,overrides.songs);
+ const creators=buildBuiltinCreatorsCatalog222().byId;
+ const custom=overrides.creators?.items||{};
+ const groups=[];
+ for(const id of new Set([...creators.keys(),...Object.keys(custom)])){
+  const group={...creators.get(id),...custom[id]};
+  if(group.deleted)continue;
+  const identities=(group.identities||[]).map(normAuditText222).filter(Boolean);
+  const terms=[...identities,...[group.name,...(group.aliases||[])].map(normAuditText222)].filter(Boolean);
+  const hits=tokens.filter(t=>terms.some(term=>term.includes(t)));
+  if(hits.length&&identities.length)groups.push({role:group.role,identities,hits});
+ }
+ const creditMatches=(credit,ids)=>ids.some(id=>credit===id||(!(id.length<=3&&/^[a-z0-9]+$/.test(id))&&credit.includes(id)));
+ const matched=new Set();
+ for(const row of records){
+  const id=Number(row.id),k=`${id}:${row.level_index}`,song=songs.get(id);
+  const artist=normAuditText222(song?.artist||row.artist);
+  const designer=normAuditText222(chartCredits.get(k)||row.note_designer);
+  const fields=[id,song?.title,row.song_name,row.title,artist,designer,...(PINYIN?.[id]||[]),...(aliases.get(String(id))||[])].map(normAuditText222);
+  const creditHits=new Set();
+  for(const g of groups){
+   if((g.role!=='designer'&&creditMatches(artist,g.identities))||(g.role!=='artist'&&creditMatches(designer,g.identities))){
+    for(const t of g.hits)creditHits.add(t);
+   }
+  }
+  if(tokens.every(t=>creditHits.has(t)||fields.some(field=>field.includes(t))))matched.add(k);
+ }
+ return matched;
+}
+
 export async function adminAliasSongMutate222(env,body){
  const songId=Number(body?.songId);
  const action=String(body?.action||'').trim();

@@ -17,6 +17,20 @@ try{
  await DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at,preferences) VALUES(?,?,?,?,?,?,?,?,?)').bind('source73',uid,'json','file','fixture','DO-NOT-EXPOSE-THIS-CREDENTIAL',raw,Date.now(),'{}').run();
  const userData=await call('/api/admin/users');assert.equal(userData.status,200);assert.equal(JSON.stringify(userData.data).includes('password_hash'),false);assert.equal((await call('/api/admin/users?q=admin73_owner')).data.total,1);
  let scores=(await call('/api/admin/console/scores?sourceId=source73')).data;assert.equal(scores.total,105);assert.equal(scores.rows.length,50);assert.equal(scores.revision,0);assert.equal(JSON.stringify(scores).includes('DO-NOT-EXPOSE'),false);assert.equal((await call('/api/admin/console/scores?sourceId=source73&page=3')).data.rows.length,5);
+ const pinyin=await call('/api/admin/console/scores?sourceId=source73&q=hanbaowang');
+ assert.equal(pinyin.status,200);
+ assert.ok(pinyin.data.rows.some(r=>r.id===3),'score search uses song pinyin');
+ assert.equal((await call('/api/admin/console/aliases/song','POST',{songId:3,action:'add',alias:'新增測試別名'})).status,200);
+ const alias=await call('/api/admin/console/scores?sourceId=source73&q='+encodeURIComponent('新增測試別名'));
+ assert.deepEqual(alias.data.rows.map(r=>r.id),[3]);
+ const national=await call('/api/catalog/query?region=cn_all&constantVersion=24527');
+ const fixtureSong=national.data.songs.find(s=>s.id===3);
+ const fixtureChart=fixtureSong.difficulties.find(d=>d.difficulty===3);
+ for(const credit of [fixtureSong.artist,fixtureChart.note_designer]){
+  assert.ok(credit);
+  const found=await call('/api/admin/console/scores?sourceId=source73&q='+encodeURIComponent(credit));
+  assert.ok(found.data.rows.some(r=>r.id===3&&r.difficulty===3),`title-independent creator search for ${credit}: ${found.data.total} matches`);
+ }
  const payload={sourceId:'source73',songId:3,difficulty:3,expectedRevision:0,score:999000,full_combo:'fullcombo',full_chain:'fullchain2'};
  assert.equal((await call('/api/admin/console/score','PATCH',payload,true,'https://evil.test')).status,403);
  assert.equal((await call('/api/admin/console/score','PATCH',{...payload,full_combo:'alljusticecritical'})).status,400);

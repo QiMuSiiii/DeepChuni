@@ -62,7 +62,7 @@ export function chunisupportSnapshotToBands(snapshot) {
   return out;
 }
 
-export function computeFittedV188({ cnCat, jpCat, cnWeSongs = [], siteRows = [], csBands = {}, csExtra = {}, recLive = [], logger = null }) {
+export function computeFittedV188({ cnCat, jpCat, intlCat, cnWeSongs = [], siteRows = [], csBands = {}, csExtra = {}, recLive = [], logger = null }) {
   const d1Rows = siteRows;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const logit = p => { const q = clamp(p, 1e-5, 1 - 1e-5); return Math.log(q / (1 - q)); };
@@ -75,31 +75,46 @@ const median = arr => {
 };
 
 // 1. Build Unified Target Chart List & Calibration Anchors
-const cnMap = new Map();
-for (const s of cnCat.songs || []) {
-  for (const d of s.difficulties || []) cnMap.set(`${s.id}:${d.difficulty}`, d.level_value);
+const regionalCharts = new Map();
+// Keep JP constants as the shared modelling reference. A CN- or INTL-only chart
+// uses its own release's confirmed constant. The bitmask records live availability.
+for (const [region, list, we] of [
+  [2, jpCat.songs, jpCat.worldsEndSongs],
+  [1, cnCat.songs, cnWeSongs],
+  [4, intlCat?.songs, intlCat?.worldsEndSongs],
+]) {
+  for (const song of [...(list || []), ...(we || [])]) {
+    if (song.deleted || song.disabled || song.defaultLocked) continue;
+    for (const diff of song.difficulties || []) {
+      if (diff.deleted || diff.disabled || diff.defaultLocked) continue;
+      const key = `${song.id}:${diff.difficulty}`;
+      let entry = regionalCharts.get(key);
+      if (!entry) {
+        entry = { song, diff, regions: 0, official: null, cnOfficial: null };
+        regionalCharts.set(key, entry);
+      }
+      entry.regions |= region;
+      if (Number.isFinite(diff.level_value)) {
+        entry.official ??= diff.level_value;
+        if (region === 1) entry.cnOfficial = diff.level_value;
+      }
+    }
+  }
 }
-for (const s of cnWeSongs || []) cnMap.set(`${s.id}:5`, null);
-
-const jpWeIds = new Set((jpCat.worldsEndSongs || []).map(s => s.id));
-const cnOnlyWe = (cnWeSongs || []).filter(s => !jpWeIds.has(s.id));
 
 const charts = [];
 const allRegularAnchors = [];
 const masConstBySongId = new Map();
-for (const s of jpCat.songs || []) {
-  const m = (s.difficulties || []).find(d => d.difficulty === 3);
-  if (m && Number.isFinite(m.level_value)) masConstBySongId.set(s.id, Number(m.level_value));
-  for (const d of s.difficulties || []) {
+for (const [key, { song: s, diff: d, regions, official, cnOfficial }] of regionalCharts) {
+    if (d.difficulty === 3 && official !== null) masConstBySongId.set(s.id, official);
     if (![2, 3, 4].includes(d.difficulty)) continue;
-    const key = `${s.id}:${d.difficulty}`;
-    const official = Number(d.level_value);
+    if (!Number.isFinite(official) || official <= 0) continue;
+    const inCn = Boolean(regions & 1);
     const ver = Number(d.version || s.version || 20000);
-    if (Number.isFinite(official) && official >= 9.5) {
-      allRegularAnchors.push({ key, id: s.id, title: s.title, difficulty: d.difficulty, official, version: ver, inCn: cnMap.has(key) });
+    if (official >= 9.5) {
+      allRegularAnchors.push({ key, id: s.id, title: s.title, difficulty: d.difficulty, official, version: ver, inCn });
     }
     if (d.difficulty === 2 && official < 12.0) continue;
-    const inCn = cnMap.has(key);
     charts.push({
       key,
       id: s.id,
@@ -108,22 +123,17 @@ for (const s of jpCat.songs || []) {
       diffName: ['BAS', 'ADV', 'EXP', 'MAS', 'ULT', 'WE'][d.difficulty],
       level: d.level,
       official,
-      cnOfficial: inCn ? Number(cnMap.get(key)) : null,
+      cnOfficial,
       inCn,
+      regions,
       genre: s.genre,
       version: ver,
       notes: d.notes?.total || null
     });
-  }
 }
 
-const allWeMap = new Map();
-for (const s of [...(jpCat.worldsEndSongs || []), ...(cnOnlyWe || [])]) {
-  if (!allWeMap.has(s.id)) allWeMap.set(s.id, s);
-}
-for (const s of allWeMap.values()) {
-  const d = (s.difficulties || [])[0] || {};
-  const key = `${s.id}:5`;
+for (const [key, { song: s, diff: d, regions }] of regionalCharts) {
+  if (d.difficulty !== 5) continue;
   const weLabel = d.kanji ? `${d.kanji}${d.star ? '☆' + d.star : ''}` : (d.level && d.level !== '0' ? d.level : 'WE');
   charts.push({
     key,
@@ -136,8 +146,9 @@ for (const s of allWeMap.values()) {
     star: Number(d.star) || 3,
     official: null,
     cnOfficial: null,
-    inCn: cnMap.has(key),
-    jpDeletedWe: !jpWeIds.has(s.id),
+    inCn: Boolean(regions & 1),
+    regions,
+    jpDeletedWe: !(regions & 2),
     originId: d.origin_id || null,
     originMas: d.origin_id ? (masConstBySongId.get(d.origin_id) || null) : null,
     version: Number(d.version || s.version || 20000),
@@ -697,8 +708,8 @@ const results = charts.map(c => {
     siteSrcTag = '站外(' + extSrcTag + ')';
   } else {
     sitePost = shrinkEstimate(c, dSite, siteRel);
-    sitePlayers = sN;
-    siteSrcTag = sN > 0 ? '站内' : '官方基准';
+    sitePlayers = siteRel > 0 ? sN : 0;
+    siteSrcTag = sitePlayers > 0 ? '站内' : '官方基准';
   }
 
   // Edition 3: Hybrid Statistics — STRICT CONVEX PRECISION-WEIGHTED COMBINATION of sitePost.fit & extPost.fit!

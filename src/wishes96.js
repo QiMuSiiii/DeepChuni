@@ -1,10 +1,10 @@
 let wishBoardPage=1,wishMinePage96=1,wishRenderTicket=0,wishDraftOwner96=null;
 let wishDraft={content:'',public:false,anonymous:true,avatar:''};
 function wishAvatarPreference96(){const id=read('chuni-wish-avatar96:'+(siteUser?.id||'guest'),'');return typeof id==='string'?id:'';}
-function wishAvatarMarkup(item){return `<img class="wish-avatar" src="${themeURL(item.avatar||'avatar-blue-whale-reference')}" width="42" height="42" alt="" loading="lazy" decoding="async">`;}
+function wishAvatarMarkup(item){return `<img class="wish-avatar" src="${themeHeadURL(item.avatar||'avatar-blue-whale-reference')}" width="42" height="42" alt="" loading="lazy" decoding="async">`;}
 function wishPagination(page,pages,scope){return `<div class="wish-pagination"><button type="button" class="btn small" data-wish-page="${page-1}" data-scope="${scope}" ${page<=1?'disabled':''}>上一页</button><span>${page} / ${pages}</span><button type="button" class="btn small" data-wish-page="${page+1}" data-scope="${scope}" ${page>=pages?'disabled':''}>下一页</button></div>`;}
 function wishLogin(){const d=$('#feedbackDialog');if(d?.open)d.close();$('#siteAccountBtn').click();}
-function wishImageFallback(root){root.querySelectorAll('.wish-avatar').forEach(img=>img.onerror=()=>{img.onerror=null;img.src=themeURL('avatar-blue-whale-reference');});}
+function wishImageFallback(root){root.querySelectorAll('.wish-avatar').forEach(img=>img.onerror=()=>{img.onerror=null;img.src=themeHeadURL('avatar-blue-whale-reference');});}
 function wishIdentityPreview96(id){return `${id?wishAvatarMarkup({avatar:id}):'<span class="wish-random-icon96" aria-hidden="true">RND</span>'}<div><b>${id?esc(avatarLibraryName(id)):'随机 Avatar'}</b><small>${id?'匿名发言固定使用这个角色':'每次发布时从全部 Avatar 随机选择'}</small></div>`;}
 function wishAvatarPicker96(id){return `<section class="wish-avatar-choice96" data-avatar-id="${esc(id)}" aria-label="匿名角色"><div class="wish-identity-preview96">${wishIdentityPreview96(id)}</div><div class="wish-identity-buttons96"><button type="button" class="btn small" data-wish-avatar>选择角色</button><button type="button" class="btn small" data-wish-random ${id?'':'hidden'}>恢复随机</button></div></section>`;}
 async function openFeedbackDialog(){

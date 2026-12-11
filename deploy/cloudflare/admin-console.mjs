@@ -3,7 +3,7 @@ import {adminHandler} from './admin.mjs';
 import {ADMIN_HTML,ADMIN_CSS,ADMIN_JS} from './admin-assets.mjs';
 import {applyScoreOverrides} from './admin-score-domain.mjs';
 import {ADMIN_SONG_NAMES} from './admin-song-names.mjs';
-import playerApp,{recomputeSourceSummaries265,adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminReloadR2Catalog223,adminTrafficReport222,computeCnOfficialB50Rating107,computeCnStandardMetrics107,computeMateB50Rating107,getR2CatalogStatus223,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
+import playerApp,{recomputeSourceSummaries265,adminAliasCreatorMutate222,adminAliasCreatorsList222,adminAliasSongMutate222,adminAliasSongsList222,adminScoreSongSearch222,adminBuildVersion115,adminCloudflareMonitor222,adminLeaderboardPrivacy115,adminLeaderboardSnapshot115,adminProfileCard87,adminQQBotKeyMutate222,adminQQBotReport222,adminReloadR2Catalog223,adminTrafficReport222,computeCnOfficialB50Rating107,computeCnStandardMetrics107,computeMateB50Rating107,getR2CatalogStatus223,refreshDailyFittedConstants221,sampleChartCounts99,socialAdminAPI100,socialCleanup100,updateSample} from './app.mjs';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const same=(a,b)=>{const x=Buffer.from(String(a||'')),y=Buffer.from(String(b||''));return x.length===y.length&&timingSafeEqual(x,y);};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
@@ -898,9 +898,10 @@ export async function adminConsole(request,env,ctx=null){
    const row=await source(env,url.searchParams.get('sourceId')),p=JSON.parse(row.payload||'{}'),pref=JSON.parse(row.preferences||'{}'),raw=p.scores||Object.entries(p.records||{}).map(([k,v])=>({...v,id:Number(k.split(':')[0]),level_index:Number(k.split(':')[1])})),overrides=pref._scoreOverrides||{},rawMap=new Map(raw.map(r=>[r.id+':'+r.level_index,r]));
    const effective=applyScoreOverrides(raw,overrides),liveKeys=new Set(effective.map(r=>r.id+':'+r.level_index));for(const [key,value]of Object.entries(overrides))if(value.deleted&&!liveKeys.has(key)){const [id,level_index]=key.split(':').map(Number);effective.push({...rawMap.get(key),id,level_index,deleted:true,corrected:true});}
    const q=String(url.searchParams.get('q')||'').trim().toLowerCase(),diff=url.searchParams.get('difficulty'),statusFilter=String(url.searchParams.get('status')||'all').trim(),sortBy=String(url.searchParams.get('sort')||'id').trim(),page=integer(url.searchParams.get('page'),1,100000,1),size=50;
+   const matches=q?await adminScoreSongSearch222(env,q,effective):null;
    const rows=effective.filter(r=>{
     const isCorr=!!overrides[r.id+':'+r.level_index];
-    if(q&&!String(r.id).includes(q)&&!String(r.song_name||r.title||ADMIN_SONG_NAMES[r.id]||'').toLowerCase().includes(q))return false;
+    if(q&&!matches.has(r.id+':'+r.level_index)&&!String(r.id).includes(q)&&!String(r.song_name||r.title||ADMIN_SONG_NAMES[r.id]||'').toLowerCase().includes(q))return false;
     if(diff&&String(r.level_index)!==diff)return false;
     if(statusFilter==='corrected'&&!isCorr)return false;
     if(statusFilter==='deleted'&&!r.deleted)return false;
@@ -962,6 +963,11 @@ export async function adminConsole(request,env,ctx=null){
    const res=await adminReloadR2Catalog223(env);
    await audit(env,'catalog.r2_reload',String(res?.revision||'builtin'));
    return json(res);
+  }
+  if(path==='/api/admin/console/statistics/fitted/refresh'&&method==='POST'){
+   const result=await refreshDailyFittedConstants221(env);
+   await audit(env,'statistics.fitted_refresh',result.table.date+' charts='+result.table.count);
+   return json(result.summary);
   }
   if(path==='/api/admin/console/op/repair'&&method==='POST'){
    // One-off / maintenance recompute after catalog or deleted-song changes. Processes a
