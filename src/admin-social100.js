@@ -64,7 +64,7 @@
    <textarea id="announcementBody100" maxlength="10000" placeholder="写下更新内容，也可以只发图片"></textarea>
    <label class="social-pin-opt179"><input type="checkbox" id="announcementPinned179"><span>置顶到公告栏置顶位（仅保留 1 条置顶，发布时生效）</span></label>
    <div class="social-announcement-media100"></div>
-   <div class="social-editor-actions100"><button type="button" data-save-draft>保存草稿 / 撤回</button><button type="submit" class="primary">${item?.isPublic?'保存公告':'发布公告'}</button></div>
+   <div class="social-editor-actions100"><button type="button" data-save-draft>${item?.isPublic?'撤回为草稿':'保存草稿'}</button><button type="button" data-preview-announcement>预览</button><button type="submit" class="primary">${item?.isPublic?'保存公告':'发布公告'}</button></div>
    <p class="social-error100" role="alert"></p>
   </form>`;
 
@@ -128,22 +128,33 @@
   body.querySelector('#announcementTitle100').value=item?.title||'';
   body.querySelector('#announcementBody100').value=item?.content==='[图片]'?'':item?.content||'';
   body.querySelector('#announcementPinned179').checked=!!item?.pinned;
-  const uploader=M.composer(body.querySelector('.social-announcement-media100'),{admin:true,existing:item?.images||[]});
+  const uploader=M.composer(body.querySelector('.social-announcement-media100'),{admin:true,announcement:true,existing:item?.images||[]});
+  const error=body.querySelector('form > [role=alert]');
+  const readDraft=()=>({
+   title:body.querySelector('#announcementTitle100').value,
+   content:body.querySelector('#announcementBody100').value,
+   pinned:body.querySelector('#announcementPinned179').checked,
+   authorMode:persona.mode,
+   authorName:persona.mode==='default'?'大肥鹅':persona.mode==='self'?me.displayName:(nameInput.value.trim().replace(/[\p{Cc}]/gu,'')||me.displayName),
+   authorAvatar:persona.mode==='default'?'avatar-blue-whale-reference':persona.mode==='self'?me.avatar:persona.avatar
+  });
+  body.querySelector('[data-preview-announcement]').onclick=()=>{
+   const draft=readDraft();
+   S.previewPost({...draft,kind:'announcement',username:draft.authorName,avatar:draft.authorAvatar,
+    isPublic:true,isAdmin:true,createdAt:item?.createdAt||Date.now(),announcedAt:item?.announcedAt},uploader,error);
+  };
   dialog.addEventListener('close',()=>uploader.dispose(),{once:true});
   async function save(published){
    const buttons=[...body.querySelectorAll('.social-editor-actions100 button')];
    if(buttons.some(b=>b.disabled))return;
    buttons.forEach(b=>b.disabled=true);
-   const error=body.querySelector('[role=alert]');error.textContent='';
+   error.textContent='';
+   const draft=readDraft(),pinned=published&&draft.pinned;
    try{
-    const imageIds=await uploader.upload(),pinned=published&&!!body.querySelector('#announcementPinned179').checked;
+    const imageIds=await uploader.upload();
     const data={
-     title:body.querySelector('#announcementTitle100').value,
-     content:body.querySelector('#announcementBody100').value,
+     ...draft,
      published,pinned,imageIds,
-     authorMode:persona.mode,
-     authorName:persona.mode==='default'?'大肥鹅':persona.mode==='self'?me.displayName:(nameInput.value.trim()||me.displayName),
-     authorAvatar:persona.mode==='default'?'avatar-blue-whale-reference':persona.mode==='self'?me.avatar:persona.avatar,
      ...(item?{keepImageIds:uploader.keepImageIds}:{})
     };
     await M.request(item?'/api/admin/console/social/posts/'+item.id:'/api/admin/console/social/announcements',item?'PATCH':'POST',data,true);

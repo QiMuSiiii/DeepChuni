@@ -10,6 +10,9 @@
  const currentNoticeState=state=>state===noticeState&&state.owner===noticeOwner();
  function closeSocialDialogs(){
   inboxView=null;
+  const preview=document.querySelector('#socialPostPreview282[open]');
+  preview?.querySelector('.social-zoom100[open]')?.close();
+  preview?.close();
   document.querySelectorAll('#feedbackDialog[open],#notificationsDialog100[open],#socialDetailDialog100[open]').forEach(dialog=>dialog.close());
  }
  function login(){toast('请先注册或登录后再操作');closeSocialDialogs();document.getElementById('siteAccountBtn')?.click();}
@@ -208,8 +211,39 @@
    for(const [id,next]of [['fbTabBoard','board'],['fbTabSubmit','submit'],['fbTabMine96','mine']])body.querySelector('#'+id).onclick=()=>{feedbackActiveTab=next;render();};const panel=body.querySelector('.social-board-body100');
    if((tab==='submit'||tab==='mine')&&!user()){panel.innerHTML=loginMarkup();bindLogin(panel);return;}
    if(tab==='submit'){
-    if(!form){form=document.createElement('form');form.id='wishForm';form.className='social-wish-form100';form.innerHTML='<div class="social-form-card107"><label for="fbContent" class="fieldtitle">想让 DeepChuni 增加或改进什么？</label><textarea id="fbContent" rows="5" maxlength="2000" placeholder="写下新功能想法、曲库/定数修正建议或使用中遇到的问题（支持上传截图）…"></textarea><div class="social-wish-media100"></div></div><div class="social-form-settings107"><div class="social-form-setting-block107"><label class="social-form-option100"><input id="fbIsPublic" type="checkbox"><span><b>公开到「大家的心愿」</b><small>勾选后全站玩家可见并可点赞、评论；未勾选时仅你与管理员可见。</small></span></label></div><div class="social-wish-identity100"></div></div><div class="social-form-submit100"><p class="social-error100" role="alert"></p><button type="submit" id="fbSubmitBtn" class="btn gold">送出心愿</button></div>';form.querySelector('textarea').value=wishDraft.content;form.querySelector('#fbIsPublic').checked=wishDraft.public;}
-    panel.append(form);if(!identity){identity=S.identity(form.querySelector('.social-wish-identity100'),{selected:wishDraft.avatar,anonymous:wishDraft.anonymous,owner});form.querySelector('.wish-comment-anonymous96').id='fbIsAnon';composer=M.composer(form.querySelector('.social-wish-media100'),{canUpload:()=>!!user()});form.onsubmit=async e=>{e.preventDefault();if(!active()||!user()){login();return;}const button=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');if(button.disabled)return;button.disabled=true;error.textContent='';remember();try{const imageIds=await composer.upload(),data=await M.request('/api/feedback','POST',{content:wishDraft.content,is_public:wishDraft.public,...identity.value,imageIds});composer.commit();wishDraft.content='';form.querySelector('textarea').value='';toast(data.message);feedbackActiveTab='mine';await render();refreshStatus(true);}catch(ex){error.textContent=ex.message;}finally{button.disabled=false;}};}
+    if(!form){form=document.createElement('form');form.id='wishForm';form.className='social-wish-form100';form.innerHTML='<div class="social-form-card107"><label for="fbContent" class="fieldtitle">想让 DeepChuni 增加或改进什么？</label><textarea id="fbContent" rows="5" maxlength="2000" placeholder="写下新功能想法、曲库/定数修正建议或使用中遇到的问题（支持上传截图）…"></textarea><div class="social-wish-media100"></div></div><div class="social-form-settings107"><div class="social-form-setting-block107"><label class="social-form-option100"><input id="fbIsPublic" type="checkbox"><span><b>公开到「大家的心愿」</b><small>勾选后全站玩家可见并可点赞、评论；未勾选时仅你与管理员可见。</small></span></label></div><div class="social-wish-identity100"></div></div><div class="social-form-submit100"><p class="social-error100" role="alert"></p><button type="button" id="fbPreviewBtn282" class="btn small">预览</button><button type="submit" id="fbSubmitBtn" class="btn gold">送出心愿</button></div>';form.querySelector('textarea').value=wishDraft.content;form.querySelector('#fbIsPublic').checked=wishDraft.public;}
+    panel.append(form);
+    if(!identity){
+     identity=S.identity(form.querySelector('.social-wish-identity100'),{selected:wishDraft.avatar,anonymous:wishDraft.anonymous,owner});
+     form.querySelector('.wish-comment-anonymous96').id='fbIsAnon';
+     composer=M.composer(form.querySelector('.social-wish-media100'),{canUpload:()=>!!user()});
+     const submit=form.querySelector('#fbSubmitBtn'),preview=form.querySelector('#fbPreviewBtn282');
+     const error=form.querySelector('.social-form-submit100 .social-error100');
+     preview.onclick=()=>{
+      if(!active()||!user()){login();return;}
+      remember();
+      const avatarId=wishDraft.anonymous?wishDraft.avatar:'';
+      const chosen=avatarId&&typeof AVATARS!=='undefined'?AVATARS.find(a=>a.id===avatarId):null;
+      const name=wishDraft.anonymous?(chosen?.name||(avatarId?'匿名玩家':'随机 Avatar')):(user().display_name||user().username);
+      S.previewPost({kind:'wish',content:wishDraft.content,username:name,avatar:avatarId,
+       isPublic:wishDraft.public,isAnonymous:wishDraft.anonymous,isAdmin:user().admin_access,createdAt:Date.now()},composer,error);
+     };
+     form.onsubmit=async e=>{
+      e.preventDefault();
+      if(!active()||!user()){login();return;}
+      if(submit.disabled)return;
+      submit.disabled=preview.disabled=true;
+      error.textContent='';
+      remember();
+      const post={content:wishDraft.content,is_public:wishDraft.public,...identity.value};
+      try{
+       const imageIds=await composer.upload(),data=await M.request('/api/feedback','POST',{...post,imageIds});
+       composer.commit();wishDraft.content='';form.querySelector('textarea').value='';
+       toast(data.message);feedbackActiveTab='mine';await render();refreshStatus(true);
+      }catch(ex){error.textContent=ex.message;}
+      finally{submit.disabled=preview.disabled=false;}
+     };
+    }
     return;
    }
    panel.innerHTML='<p role="status" class="note">正在读取心愿…</p>';try{const mine=tab==='mine',page=mine?wishMinePage96:wishBoardPage,d=await M.request('/api/feedbacks?page='+page+(mine?'&mine=1':''));if(current!==ticket||!active())return;panel.innerHTML='<div id="fbBoardList"></div>'+S.pagination(d.page,d.pages,'wishes');mountItems(panel.querySelector('#fbBoardList'),d.feedbacks,{mine,refresh:render});panel.querySelectorAll('[data-social-page]').forEach(b=>b.onclick=()=>{if(mine)wishMinePage96=Number(b.dataset.socialPage);else wishBoardPage=Number(b.dataset.socialPage);render();});}catch(e){if(current===ticket&&active())panel.innerHTML='<p class="social-error100">'+E(e.message)+'</p>';}

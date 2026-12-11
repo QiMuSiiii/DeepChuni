@@ -5,20 +5,62 @@ const wrapped={async fetch(request,env,ctx){return new URL(request.url).pathname
 const server=await previewServer({app:wrapped,overrides:{SOCIAL_IMAGES:bucket,ADMIN_TOKEN:'fixture-social100-admin'}});server.env.PUBLIC_ORIGIN=server.url;
 await server.DB.prepare('CREATE TABLE IF NOT EXISTS admin_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,action TEXT,subject TEXT,created_at INTEGER)').run();
 const browser=await chromium.launch({channel:'chrome',headless:true}),report={fixtureOnly:true,status:'RUNNING',layouts:[],inboxLayouts:[],errors:[],checks:[]};await fs.mkdir(out,{recursive:true});
+async function readImage(locator){
+ return locator.first().evaluate(async image=>{
+  await image.decode();
+  const canvas=document.createElement('canvas');
+  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;
+  const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+  const bytes=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)));
+  return {width:image.naturalWidth,height:image.naturalHeight,digest};
+ });
+}
+async function checkPreviewLayout(page,preview){
+ for(const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]){
+  await page.setViewportSize({width,height});
+  const layout=await preview.evaluate(dialog=>{
+   const rect=dialog.getBoundingClientRect(),button=dialog.querySelector('[data-social-close]');
+   return {fits:rect.left>=0&&rect.right<=innerWidth+1&&rect.height<=innerHeight+1,
+    noOverflow:dialog.scrollWidth<=dialog.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,
+    closeFits:button.scrollWidth<=button.clientWidth+1};
+  });
+  assert.deepEqual(layout,{fits:true,noOverflow:true,closeFits:true},width+'×'+height+' '+await preview.locator('h2').textContent());
+ }
+}
 try{
  const owner=await browser.newContext({viewport:{width:390,height:900}}),admin=await browser.newContext(),guest=await browser.newContext({viewport:{width:320,height:800}}),headers={Origin:server.url},password='fixture-social100-browser';
  const userRes=await owner.request.post(server.url+'/api/auth/register',{headers,data:{username:'owner100_browser',password}}),adminRes=await admin.request.post(server.url+'/api/auth/register',{headers,data:{username:'admin100_browser',password}});assert.equal(userRes.status(),201);assert.equal(adminRes.status(),201);server.env.ADMIN_USER_ID=(await adminRes.json()).user.id;server.env.ADMIN_USERNAME='admin100_browser';
- const page=await owner.newPage();page.on('pageerror',e=>report.errors.push(e.message));let commentRequests=0,mineReads=0,summaryReads=0,targetReads=0;
+ const page=await owner.newPage();page.on('pageerror',e=>report.errors.push(e.message));let commentRequests=0,mineReads=0,summaryReads=0,targetReads=0,wishWrites=0;
  const signal=await owner.request.get(server.url+'/api/announcements/revision');
  assert.equal(signal.status(),200);
  assert.match(signal.headers()['cache-control'],/no-store/);
  page.on('request',r=>{
   const url=new URL(r.url());
+  if(r.method()==='POST'&&['/api/feedback','/api/social/images'].includes(url.pathname))wishWrites++;
   if(/\/comments\?/.test(r.url()))commentRequests++;
   if(url.pathname==='/api/notifications')mineReads++;
   if(url.pathname==='/api/announcements'&&url.searchParams.get('format')==='summary')summaryReads++;
   if(/^\/api\/feedbacks\/\d+$/.test(url.pathname)&&url.searchParams.has('target'))targetReads++;
- });await page.goto(server.url);await page.waitForFunction(()=>!!siteUser&&!!current&&!queryBusy);await page.locator('#notificationBell100').waitFor();await page.locator('#siteFeedbackBtn').click();await page.locator('#fbTabSubmit').click();await page.locator('#fbContent').fill('手机图片测试 <script>window.socialXss100=true</script>');await page.locator('#wishForm input[type=file]').setInputFiles('src/assets/avatar-blue-whale-reference.webp');await page.locator('.social-upload-previews100 img').waitFor();const postRes=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/feedback'&&r.request().method()==='POST');await page.locator('#fbSubmitBtn').click();const wishId=(await(await postRes).json()).id;assert.ok(wishId);const item=page.locator('[data-wish-id="'+wishId+'"]');await item.waitFor();assert.match(await item.innerText(),/仅我和管理员可见/);assert.equal(commentRequests,0);assert.ok(await item.locator('.social-gallery100 img').isVisible());assert.equal(await page.evaluate(()=>window.socialXss100),undefined);report.checks.push('compressed private upload; comments remain unloaded; escaped text');
+ });await page.goto(server.url);await page.waitForFunction(()=>!!siteUser&&!!current&&!queryBusy);await page.locator('#notificationBell100').waitFor();await page.locator('#siteFeedbackBtn').click();await page.locator('#fbTabSubmit').click();await page.locator('#fbContent').fill('手机图片测试 <script>window.socialXss100=true</script>');await page.locator('#wishForm input[type=file]').setInputFiles('src/assets/avatar-blue-whale-reference.webp');await page.locator('.social-upload-previews100 img').waitFor();
+ const wishEditor=page.locator('#feedbackDialog'),wishPreview=page.locator('#socialPostPreview282');
+ await page.locator('#fbPreviewBtn282').click();
+ await wishPreview.waitFor();
+ assert.ok(await wishEditor.evaluate(dialog=>dialog.open));
+ const wishText=await page.locator('#fbContent').inputValue(),wishImage=await readImage(wishPreview.locator('.social-gallery100 img'));
+ assert.equal(await wishPreview.locator('.social-text100').textContent(),wishText);
+ assert.match(await wishPreview.innerText(),/仅我和管理员可见/);
+ assert.equal(wishWrites,0);
+ await checkPreviewLayout(page,wishPreview);
+ await page.setViewportSize({width:390,height:900});
+ await wishPreview.locator('[data-social-image]').click();
+ await wishPreview.locator('.social-zoom100[open] img').evaluate(image=>image.decode());
+ await page.keyboard.press('Escape');
+ await wishPreview.locator('.social-zoom100').waitFor({state:'hidden'});
+ assert.ok(await wishPreview.isVisible());
+ await wishPreview.getByRole('button',{name:'继续编辑'}).click();
+ assert.equal(await page.locator('#fbContent').inputValue(),wishText);
+ const postRes=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/feedback'&&r.request().method()==='POST');await page.locator('#fbSubmitBtn').click();const wishId=(await(await postRes).json()).id;assert.ok(wishId);const item=page.locator('[data-wish-id="'+wishId+'"]');await item.waitFor();assert.match(await item.innerText(),/仅我和管理员可见/);assert.equal(commentRequests,0);assert.deepEqual(await readImage(item.locator('.social-gallery100 img')),wishImage);assert.equal(await page.evaluate(()=>window.socialXss100),undefined);report.checks.push('private wish preview matches uploaded pixels, preserves editor and sends no writes; escaped text');
  const im=await item.locator('[data-social-image]').getAttribute('data-social-image');assert.equal((await guest.request.get(server.url+'/api/social/images/'+im)).status(),404);await item.locator('[data-social-image]').click();await page.locator('.social-zoom100 img').waitFor();await page.locator('.social-zoom100 .social-zoom-close100').click();
  const adminPage=await admin.newPage();adminPage.on('pageerror',e=>report.errors.push(e.message));await adminPage.goto(server.url+'/admin');await adminPage.locator('[data-view=feedback]').click();const adminItem=adminPage.locator('[data-wish-id="'+wishId+'"]');await adminItem.waitFor();await adminItem.locator('[data-wish-comments]').click();await adminItem.locator('textarea').fill('已收到，管理员匿名回复');await adminItem.locator('button[type=submit]').click();await adminItem.locator('.social-comment100 .social-admin100').waitFor();assert.doesNotMatch(await adminItem.locator('.social-comment100').innerText(),/admin100_browser/);report.checks.push('private admin anonymous reply with server role badge');
  await page.locator('#feedbackDialog .dialoghead button').click();
@@ -55,7 +97,33 @@ try{
  assert.equal(mineReads,beforeMine,'reopening a warm inbox sends no duplicate list request');
  await inbox.locator('.dialoghead button').click();
  report.checks.push('detail renders while read write is held, one bundled target GET, warm interaction list reused');
- await adminPage.locator('[data-view=announcements]').click();await adminPage.locator('[data-create-announcement]').click();await adminPage.locator('#announcementTitle100').fill('本地公告测试');await adminPage.locator('#announcementBody100').fill('公告图片与评论');await adminPage.locator('#announcementEditor100 input[type=file]').setInputFiles('src/assets/avatar-blue-whale-reference.webp');await adminPage.locator('#announcementEditor100 .social-upload-previews100 img').waitFor();
+ await adminPage.locator('[data-view=announcements]').click();await adminPage.locator('[data-create-announcement]').click();await adminPage.locator('#announcementTitle100').fill('本地公告测试');await adminPage.locator('#announcementBody100').fill('公告图片与评论\n第二行公告正文');
+ const announcedImage=await adminPage.evaluate(()=>{
+  const canvas=document.createElement('canvas');
+  canvas.width=1440;canvas.height=960;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#eef4ff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#132e43';ctx.font='28px monospace';
+  for(let row=0;row<18;row++)ctx.fillText('DeepChuni / Preview 123456789 '+row,35,50+row*48);
+  return canvas.toDataURL('image/png').split(',')[1];
+ });
+ let announcementWrites=0;
+ adminPage.on('request',r=>{if(r.method()==='POST'&&['/api/social/images','/api/admin/console/social/announcements'].includes(new URL(r.url()).pathname))announcementWrites++;});
+ const announcementEditor=adminPage.locator('#announcementEditor100'),announcementPreview=adminPage.locator('#socialPostPreview282');
+ await announcementEditor.locator('.social-announcement-media100 input[type=file]').setInputFiles({name:'announcement.png',mimeType:'image/png',buffer:Buffer.from(announcedImage,'base64')});
+ await announcementEditor.locator('.social-upload-previews100 img').waitFor();
+ await announcementEditor.locator('[data-preview-announcement]').click();
+ await announcementPreview.waitFor();
+ const announcementImage=await readImage(announcementPreview.locator('.social-gallery100 img'));
+ assert.ok(announcementImage.width>384);
+ assert.match(await announcementPreview.locator('h3').textContent(),/本地公告测试/);
+ assert.equal(await announcementPreview.locator('.social-text100').textContent(),'公告图片与评论\n第二行公告正文');
+ assert.equal(announcementWrites,0);
+ await checkPreviewLayout(adminPage,announcementPreview);
+ await announcementPreview.getByRole('button',{name:'继续编辑'}).click();
+ assert.ok(await announcementEditor.isVisible());
+ assert.equal(await announcementEditor.locator('.social-upload-previews100 img').count(),1);
+ assert.match(await announcementEditor.locator('#announcementBody100').inputValue(),/第二行公告正文/);
  await page.bringToFront();
  await page.waitForFunction(()=>document.visibilityState==='visible'&&document.querySelector('.social-bell-dot100')?.hidden);
  const previousNavigation=await page.evaluate(()=>performance.timeOrigin),publishedAt=Date.now();
@@ -102,6 +170,8 @@ try{
  await row.click();
  const announcement=page.locator('#socialDetailDialog100');
  await announcement.locator('.social-gallery100 img').waitFor();
+ assert.match(await announcement.locator('.social-gallery100 img').getAttribute('src'),/\?size=preview$/);
+ assert.deepEqual(await readImage(announcement.locator('.social-gallery100 img')),announcementImage);
  assert.match(await announcement.innerText(),/大肥鹅/);
  assert.match(await announcement.innerText(),/公告图片与评论/);
  await row.locator('.social-unread-label100').waitFor({state:'hidden'});

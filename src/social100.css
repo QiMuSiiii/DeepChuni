@@ -1,4 +1,10 @@
 /* Compact glass surfaces for community discussions and notifications. */
+.social-post-preview282 .social-post100{margin-bottom:0}
+body .social-post-preview282 .dialoghead>[data-social-close]{flex:none;width:auto;white-space:nowrap}
+.social-wish-form100 .social-form-submit100{justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.social-wish-form100 .social-form-submit100 .social-error100{flex-basis:100%;margin:0}
+.social-wish-form100 .social-form-submit100 .social-error100:empty{display:none}
+#announcementEditor100 .social-editor-actions100 button{white-space:nowrap}
 .social-dialog100{width:min(880px,calc(100vw - 24px));max-width:calc(100vw - 24px);padding:20px;border:1px solid #c6c4e0;border-radius:24px;background:linear-gradient(135deg,#f7fdffff,#f3efffff);color:#40334f;box-shadow:0 24px 90px #27204255;max-height:90dvh;overflow:auto;box-sizing:border-box}
 .social-dialog100::backdrop,.social-zoom100::backdrop{background:#171a3d8c;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);}
 .social-dialog100 .dialoghead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 15px;margin-bottom:15px;border-bottom:1px solid #c7bbd8;position:relative}.social-dialog100 h2{font-size:23px;margin:0}.social-dialog100 .insight-body{padding:0;overflow:visible}.social-dialog100 button,.social-upload100 label.btn{cursor:pointer}.social-dialog100 textarea,.social-dialog100 input[type=search],.social-dialog100 input[type=text]{box-sizing:border-box;width:100%;padding:12px;border:1px solid #c9bfdb;background:#ffffffb8;border-radius:13px;font:inherit;color:inherit;min-width:0}.social-dialog100 textarea{resize:vertical}
