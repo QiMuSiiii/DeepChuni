@@ -14,10 +14,11 @@
 - 新增 `tests/v279-op-pct-synced-browser.mjs`：构造「高重算、低同步」与「低重算、高同步」两名玩家，确认 OP% 榜按同步值排序并显示；无同步值时回退计算值并标注；覆盖 6 个视口。
 - `tests/v267-synced-op.mjs`、`tests/v276-op-ranking-browser.mjs`、`tests/v277-mobile-scroll-browser.mjs`、`tests/score67.mjs`、`tests/leaderboard-refresh135.mjs`、`tests/v80_features.mjs`、`v81_features.mjs`、`v83_features.mjs`、`v84_features.mjs`、`v85_performance.mjs` 通过。
 - 三端构建、`npm run validate`、`node scripts/verify-release.mjs`、`npm run dx:doctor`、leaderboard 多视口 UI 巡检通过。
+- 完整单元测试 `dx:test:unit`：123/123 通过。生产双域名 v279，OP% 榜首 99.86%（同步值）；375×812 / 812×375 页面无横向溢出。
 
 ## 部署
 
-- 合并后由 GitHub Actions 自动部署；无 D1 迁移。
+- 已推送 GitHub `main`（`2e6b1b4`）；Auto Deploy Production #51 部署成功（2026-12-11，artifact `deployment-record-48718507402-1`）。无 D1 迁移。
 
 ## 已知限制
 

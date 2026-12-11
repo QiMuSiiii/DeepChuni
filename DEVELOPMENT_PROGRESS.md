@@ -2,8 +2,8 @@
 
 2026-12-11。基于合作方 v278（`09c5325`）。OP% 榜改为优先按落雪 / 直连同步的「显示超越之力」OP% 排名并显示，无同步值时回退站内计算 OP%；总 OP 榜、Rating 榜与底板规则不变。榜单缓存前缀升至 `lb:v12`。
 
-- 验证：`tests/v279-op-pct-synced-browser.mjs`、`v267-synced-op.mjs`、`v276-op-ranking-browser.mjs`、`v277-mobile-scroll-browser.mjs`、`score67.mjs`、`leaderboard-refresh135.mjs`、v80/v81/v83/v84/v85 通过；三端构建、`validate`、`verify-release`、`dx:doctor`、leaderboard UI 巡检通过。
-- 交付状态：本地 v279 已就绪，未推送、未部署；合作方 v278 已于 2026-12-11 上线。无 D1 迁移。
+- 验证：`dx:test:unit` 123/123；`tests/v279-op-pct-synced-browser.mjs`、`v267-synced-op.mjs`、`v276-op-ranking-browser.mjs`、`v277-mobile-scroll-browser.mjs`、`score67.mjs`、`leaderboard-refresh135.mjs`、v80/v81/v83/v84/v85 通过；三端构建、`validate`、`verify-release`、`dx:doctor`、leaderboard UI 24 状态巡检通过。
+- 交付状态：已推送 GitHub `main`（`2e6b1b4`），Auto Deploy Production #51 部署成功；双域名 v279，OP% 榜首 99.86%（同步值），375×812 / 812×375 无横向溢出。无 D1 迁移。
 
 # 开发进度 v278
 
