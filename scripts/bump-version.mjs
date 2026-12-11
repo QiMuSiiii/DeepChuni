@@ -27,7 +27,16 @@ const local = JSON.parse(await fs.readFile(path.join(root, 'VERSION.json'), 'utf
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 let remote = null;
 let hasRemote = true;
-try { git('rev-parse', '--verify', '--quiet', 'origin/main^{commit}'); } catch { hasRemote = false; }
+try { git('rev-parse', '--verify', '--quiet', 'origin/main^{commit}'); }
+catch (e) {
+  // --quiet --verify exits 1 only when the ref does not exist; anything else (not a repo, unsafe
+  // ownership, broken ref) must not fall back to the local number.
+  if (e?.status !== 1) {
+    console.error('Cannot resolve origin/main (' + String(e?.stderr || e?.message || e).trim().split('\n')[0] + '); nothing changed.');
+    process.exit(2);
+  }
+  hasRemote = false;
+}
 if (!hasRemote) console.warn('origin/main not found; run `git fetch origin main` first. Using local version only.');
 else {
   try { remote = JSON.parse(git('cat-file', 'blob', 'origin/main:VERSION.json')); }

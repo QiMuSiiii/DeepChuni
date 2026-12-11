@@ -144,18 +144,17 @@ function changeChecks(base, baseline) {
   // 2. newly excluded tests, by name (restoring one test must not hide excluding another)
   // A base without tests/suite.json had no exclusions, so every current one is new.
   const baseSuite = gitShow(base, 'tests/suite.json');
-  const suitePath = path.join(ROOT, 'tests/suite.json');
-  const before = baseSuite === null ? {} : readSuite(baseSuite);
-  const now = existsSync(suitePath) ? readSuite(readFileSync(suitePath, 'utf8')) : {};
-  const newly = Object.keys(now).filter((k) => !(k in before));
+  const excludedBefore = baseSuite === null ? {} : readSuite(baseSuite);
+  const excludedNow = readSuite(readFileSync(path.join(ROOT, 'tests/suite.json'), 'utf8'));
+  const newly = Object.keys(excludedNow).filter((k) => !(k in excludedBefore));
   if (newly.length) fails.push('新增了测试排除项：' + newly.join(', ') + '（能修就修；确需排除时由所有者批准）');
 
   // 3. baseline raised or entries removed relative to the base
   const baseBaselineText = gitShow(base, BASELINE_REL);
   if (baseBaselineText !== null) {
     let before;
-    try { before = JSON.parse(baseBaselineText); } catch { before = null; }
-    if (before) {
+    try { before = JSON.parse(baseBaselineText); } catch { throw new ConfigError(`${base} 中的 ${BASELINE_REL} 不是合法 JSON，无法检查基线是否被上调`); }
+    if (before && typeof before === 'object') {
       const raised = Object.keys(before).filter((k) => !(k in baseline) || baseline[k] > before[k]);
       if (raised.length) {
         const msg = '基线被上调或删除：' + raised.map((k) => `${k} ${before[k]}→${k in baseline ? baseline[k] : '(删除)'}`).join(', ');

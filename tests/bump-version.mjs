@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'bump-version.mjs');
 const temps = [];
+// Never inherit GIT_DIR & co. (git hooks, rebase --exec): `reset --hard` below must only touch the temp repo.
+const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 
 // Local main at `local`; when `remote` is given, origin/main is one commit ahead at that version.
 function repo({ local = 'v10', remote = null, withOrigin = true } = {}) {
@@ -17,7 +19,7 @@ function repo({ local = 'v10', remote = null, withOrigin = true } = {}) {
   const bare = path.join(top, 'remote.git');
   mkdirSync(path.join(dir, 'scripts'), { recursive: true });
   mkdirSync(path.join(dir, 'docs/archive/update-logs'), { recursive: true });
-  const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const git = (...a) => execFileSync('git', a, { cwd: dir, env: ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const setVersion = (v) => {
     writeFileSync(path.join(dir, 'VERSION.json'), JSON.stringify({ version: v, date: '2026-01-01', baseline: 'v1' }) + '\n');
     writeFileSync(path.join(dir, 'VERSION.txt'), v + '\n');
@@ -32,7 +34,7 @@ function repo({ local = 'v10', remote = null, withOrigin = true } = {}) {
   git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
   git('add', '-A'); git('commit', '-qm', 'base');
   if (withOrigin) {
-    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare]);
+    execFileSync('git', ['init', '-q', '--bare', '-b', 'main', bare], { env: ENV });
     git('remote', 'add', 'origin', bare);
     if (remote) {
       setVersion(remote); git('commit', '-qam', 'collaborator release');
@@ -45,7 +47,7 @@ function repo({ local = 'v10', remote = null, withOrigin = true } = {}) {
 }
 
 function bump(r) {
-  const run = spawnSync(process.execPath, [path.join(r.dir, 'scripts/bump-version.mjs'), 'title'], { cwd: r.dir, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [path.join(r.dir, 'scripts/bump-version.mjs'), 'title'], { cwd: r.dir, env: ENV, encoding: 'utf8' });
   return { code: run.status, out: run.stdout + run.stderr };
 }
 const version = (r) => JSON.parse(readFileSync(path.join(r.dir, 'VERSION.json'), 'utf8'));
@@ -61,8 +63,16 @@ const cases = {
   },
   'local ahead of origin/main keeps counting from local'() {
     const r = repo({ local: 'v10' });
+    writeFileSync(path.join(r.dir, 'VERSION.json'), JSON.stringify({ version: 'v12', date: '2026-01-01', baseline: 'v11' }) + '\n');
     const res = bump(r); assert.equal(res.code, 0, res.out);
-    assert.equal(version(r).version, 'v11');
+    assert.deepEqual([version(r).version, version(r).baseline], ['v13', 'v12']);
+  },
+  'git failure other than a missing ref stops instead of falling back to the local version'() {
+    const r = repo({ local: 'v10', remote: 'v12' });
+    rmSync(path.join(r.dir, '.git'), { recursive: true, force: true }); // rev-parse now exits 128, not 1
+    const res = bump(r); assert.equal(res.code, 2, res.out);
+    assert.match(res.out, /Cannot resolve origin\/main/);
+    assert.equal(version(r).version, 'v10');
   },
   'no origin/main warns and uses the local version'() {
     const r = repo({ local: 'v10', withOrigin: false });

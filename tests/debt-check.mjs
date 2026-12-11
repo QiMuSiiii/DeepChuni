@@ -96,6 +96,13 @@ const cases = {
     rmSync(path.join(r.dir, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
     const res = check(r); assert.equal(res.code, 3, res.out); assert.match(res.out, /debt-baseline\.json 失败/);
   },
+  'invalid baseline JSON in the base is a config error, not a skipped check'() {
+    const r = repo();
+    r.write('scripts/debt-baseline.json', '{broken'); r.git('commit', '-qam', 'broken baseline');
+    const base = r.git('rev-parse', 'HEAD').trim();
+    r.write('scripts/debt-baseline.json', JSON.stringify({ ...BASELINE, cssImportant: 9 })); // a raise
+    const res = check(r, ['--fast', '--base', base]); assert.equal(res.code, 3, res.out); assert.match(res.out, /不是合法 JSON/);
+  },
   'base without suite.json: every current exclusion is new'() {
     const r = repo();
     r.git('rm', '-q', 'tests/suite.json'); r.git('commit', '-qm', 'drop suite');
