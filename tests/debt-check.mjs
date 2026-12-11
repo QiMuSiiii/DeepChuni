@@ -89,6 +89,20 @@ const cases = {
     writeFileSync(ext, '{}');
     assert.equal(check(r, ['--fast', '--baseline', ext]).code, 3);
   },
+  'unreadable base file is a config error, not a skipped check'() {
+    const r = repo();
+    // The base copy of the baseline exists but cannot be read: previously treated as absent, skipping the raise check.
+    const blob = r.git('rev-parse', 'origin/main:scripts/debt-baseline.json').trim();
+    rmSync(path.join(r.dir, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+    const res = check(r); assert.equal(res.code, 3, res.out); assert.match(res.out, /debt-baseline\.json 失败/);
+  },
+  'base without suite.json: every current exclusion is new'() {
+    const r = repo();
+    r.git('rm', '-q', 'tests/suite.json'); r.git('commit', '-qm', 'drop suite');
+    const base = r.git('rev-parse', 'HEAD').trim();
+    r.write('tests/suite.json', JSON.stringify({ exclude: { 'v300-skip': 'reason' } }));
+    const res = check(r, ['--fast', '--base', base]); assert.equal(res.code, 1, res.out); assert.match(res.out, /v300-skip/);
+  },
   'update lowers but never raises'() {
     const r = repo(); r.write('src/base.css', '');
     assert.equal(check(r, ['--fast', '--update']).code, 0);

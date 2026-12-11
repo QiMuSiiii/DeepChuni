@@ -30,9 +30,19 @@ const FAST_METRICS = METRICS.filter((k) => k !== 'frontendOverrides');
 
 class ConfigError extends Error {}
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+const gitErr = (e) => String(e?.stderr || e?.message || e).trim().split('\n')[0];
+// A file as it was at `ref`; null only when the path does not exist there. Any other git failure
+// (unreadable object, bad ref, mount errors) is a config error, so the checks below never skip silently.
 // cat-file, not show: `git show REF:path` stats the argument as a file first, which fails with EPERM on
-// mounts that reject ':' in names (Windows drives over sshfs), silently skipping the checks below.
-const gitShow = (ref, file) => { try { return git('cat-file', 'blob', `${ref}:${file}`); } catch { return null; } };
+// mounts that reject ':' in names (Windows drives over sshfs).
+const gitShow = (ref, file) => {
+  let listed;
+  try { listed = git('ls-tree', '--name-only', ref, '--', file).trim(); }
+  catch (e) { throw new ConfigError(`读取 ${ref} 的文件列表失败（${file}）：${gitErr(e)}`); }
+  if (listed !== file) return null;
+  try { return git('cat-file', 'blob', `${ref}:${file}`); }
+  catch (e) { throw new ConfigError(`读取 ${ref}:${file} 失败：${gitErr(e)}`); }
+};
 
 // A "versioned" name carries a release number: features105.js, theme-xvx203.css, v276-op.mjs, v62_b50.mjs.
 const VERSIONED = /(^v\d+[-_])|([a-z]\d{1,4}([-_][a-z0-9-]+)?\.(m?js|css|html)$)/i;
@@ -132,13 +142,13 @@ function changeChecks(base, baseline) {
   if (newVersioned.length) fails.push('本次新增了带版本号的文件（应修改原文件，测试按功能命名）：' + newVersioned.join(', '));
 
   // 2. newly excluded tests, by name (restoring one test must not hide excluding another)
+  // A base without tests/suite.json had no exclusions, so every current one is new.
   const baseSuite = gitShow(base, 'tests/suite.json');
-  if (baseSuite !== null) {
-    const before = readSuite(baseSuite);
-    const now = readSuite(readFileSync(path.join(ROOT, 'tests/suite.json'), 'utf8'));
-    const newly = Object.keys(now).filter((k) => !(k in before));
-    if (newly.length) fails.push('新增了测试排除项：' + newly.join(', ') + '（能修就修；确需排除时由所有者批准）');
-  }
+  const suitePath = path.join(ROOT, 'tests/suite.json');
+  const before = baseSuite === null ? {} : readSuite(baseSuite);
+  const now = existsSync(suitePath) ? readSuite(readFileSync(suitePath, 'utf8')) : {};
+  const newly = Object.keys(now).filter((k) => !(k in before));
+  if (newly.length) fails.push('新增了测试排除项：' + newly.join(', ') + '（能修就修；确需排除时由所有者批准）');
 
   // 3. baseline raised or entries removed relative to the base
   const baseBaselineText = gitShow(base, BASELINE_REL);
