@@ -1744,8 +1744,11 @@ function leaderboardMetric(row,type,mine){
  const opText=row.op!=null?opFixed(row.op,2):'—';
  const percentValue=row.rankOpPct??row.opPct;
  const percent=percentValue!=null?opFixed(percentValue,2)+'%':'—';
- const opTitle=row.rankOpPct!=null?' title="按本站计算的 OP% 排名"':row.opSource==='synced'?' title="NET / 落雪同步值；排名按本站计算的总 OP"':'';
- const secondary=row.rankOpPct!=null?'计算 OP%':`${opText}<span class="lb-unit-op108"> OP</span>`;
+ const pctSynced=row.rankOpPct!=null&&row.rankOpPctSource==='synced';
+ const opTitle=row.rankOpPct!=null
+  ?(pctSynced?' title="NET / 落雪同步的「显示超越之力」OP%；排名按该百分比"':' title="无同步 OP% 时按本站计算的 OP% 排名"')
+  :row.opSource==='synced'?' title="NET / 落雪同步值；排名按本站计算的总 OP"':'';
+ const secondary=row.rankOpPct!=null?(pctSynced?'同步 OP%':'计算 OP%'):`${opText}<span class="lb-unit-op108"> OP</span>`;
  return `<div class="${box}"${opTitle}><strong class="${valueClass}">${percent}</strong><small class="${metaCls}">${secondary}</small></div>`;
 }
 

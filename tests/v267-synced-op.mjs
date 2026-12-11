@@ -126,7 +126,8 @@ const t = sb.__t;
 }
 
 // 3. Leaderboard display: synced board / OP / OP%; a lower equipped board is respected;
-//    computed values when there is no synced state. Ranking stays on the computed cnOp.
+//    computed values when there is no synced state. Total OP ranking stays on the computed cnOp;
+//    the OP% board's synced ranking is covered by tests/v279-op-pct-synced-browser.mjs.
 {
   const computed = { board: 'none', cnOp: 110000, cnOpPct: 93.1 };
   const meta = { synced: { board: 'gold', op: 115000.5, opPct: 97.53 } };
@@ -134,6 +135,7 @@ const t = sb.__t;
   assert.equal(shown.board, 'gold');
   assert.equal(shown.shownOp, 115000.5);
   assert.equal(shown.shownOpPct, 97.53);
+  assert.equal(shown.syncedOpPct, 97.53);
   assert.equal(shown.opSource, 'synced');
   assert.equal(t.leaderboardDisplay267('lxns', meta, { board: 'silver' }, computed).board, 'silver', 'lower equipped board respected');
   assert.equal(t.leaderboardDisplay267('lxns', meta, { board: 'rainbow' }, computed).board, 'gold', 'preference never raises the board');
@@ -143,6 +145,9 @@ const t = sb.__t;
   const fish = t.leaderboardDisplay267('fish', { player: { rating_possession: 'gold' } }, {}, computed);
   assert.equal(fish.board, 'none');
   assert.equal(fish.shownOp, 110000);
+  const pctOnly = t.leaderboardDisplay267('lxns', { synced: { board: null, op: null, opPct: 88.8 } }, {}, computed);
+  assert.equal(pctOnly.syncedOpPct, 88.8, 'synced OP% is exposed even when total OP is missing');
+  assert.equal(pctOnly.opSource, 'computed');
   const f = t.leaderboardOpFields267({ cnOp: 110000.129, cnOpPct: 93.123, shownOp: 115000.567, shownOpPct: 97.539, opSource: 'synced' });
   assert.deepEqual({ ...f }, { op: 115000.56, opPct: 97.53, opSource: 'synced', computedOp: 110000.12 });
   const old = t.leaderboardOpFields267({ cnOp: 1.234, cnOpPct: 5.678 });

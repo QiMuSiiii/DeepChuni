@@ -1,5 +1,6 @@
 let chunirecSnapshotCache;
-const LEADERBOARD_SNAPSHOT_PREFIX='lb:v11';
+// v279: the OP% board ranks by the synced "显示超越之力" percentage when present.
+const LEADERBOARD_SNAPSHOT_PREFIX='lb:v12';
 const HOURLY_LEADERBOARD_PREFIX=LEADERBOARD_SNAPSHOT_PREFIX+':hour:';
 const LEADERBOARD_VERIFIED_PROVIDERS=new Set(['lxns','fish','direct']);
 const LEADERBOARD_HOUR_MS=3600000;
@@ -1419,6 +1420,8 @@ function resolveLeaderboardBoard108(prefBoard,metaPoss,cnOpPct,cnRating,earnedBo
 // each player's synced board / OP / OP% (NET or LXNS, as-is) when the source has them. A player's
 // intentionally lower equipped board is still respected. Sources without synced values (diving-fish)
 // keep the computed values.
+// v279: the percentage board ranks by the synced OP% (LXNS / direct "显示超越之力") when present,
+// falling back to the computed OP% for sources without a synced percentage.
 function leaderboardSyncedStats267(provider,meta){
  if(meta?.synced&&typeof meta.synced==='object')return meta.synced;
  // LXNS summaries written before v267 already carry the raw upstream board.
@@ -1442,7 +1445,8 @@ function leaderboardDisplay267(provider,meta,pref,computed){
   board=order[Math.max(0,idx)];
  }
  const useSynced=synced?.op!=null;
- return {board,shownOp:useSynced?synced.op:computed.cnOp,shownOpPct:useSynced?(synced.opPct??null):computed.cnOpPct,opSource:useSynced?'synced':'computed',boardSource:synced?.board?'synced':'computed'};
+ const syncedOpPct=synced?.opPct!=null&&Number.isFinite(Number(synced.opPct))?Math.trunc(Number(synced.opPct)*100+1e-7)/100:null;
+ return {board,shownOp:useSynced?synced.op:computed.cnOp,shownOpPct:useSynced?(synced.opPct??null):computed.cnOpPct,syncedOpPct,opSource:useSynced?'synced':'computed',boardSource:synced?.board?'synced':'computed'};
 }
 function leaderboardPeriod136(type,nowMs=Date.now()){
  const hourly=type!=='song';
@@ -1626,6 +1630,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     cnRating,
     shownOp:display.shownOp,
     shownOpPct:display.shownOpPct,
+    syncedOpPct:display.syncedOpPct,
     opSource:display.opSource,
     boardSource:display.boardSource
    };
@@ -1693,7 +1698,7 @@ function publishedLeaderboard(snap,type,user,privacy){
    row.op=entry.op;
    row.opPct=entry.opPct;
    row.opSource=entry.opSource||'computed';
-   if(entry.rankOpPct!=null)row.rankOpPct=entry.rankOpPct;
+   if(entry.rankOpPct!=null){row.rankOpPct=entry.rankOpPct;row.rankOpPctSource=entry.rankOpPctSource||'computed';}
   }
   if(i<100)rows.push(row);
   if(isMe)myStatus={status:'ranked',rank,tied,inTop100:i<100,totalEligible:entries.length,entry:row};
@@ -1742,11 +1747,14 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
      continue;
     }
     if(type==='op'){
-     if(!Number.isFinite(entry.cnOp)||entry.cnOp<=0||(sort==='pct'&&!Number.isFinite(entry.cnOpPct))){
+     // v279: use the synced "显示超越之力" OP% for the percentage board; computed fallback for older sources.
+     const syncedPct=Number.isFinite(entry.syncedOpPct)?entry.syncedOpPct:null;
+     const pctValue=syncedPct!=null?syncedPct:entry.cnOpPct;
+     if(!Number.isFinite(entry.cnOp)||entry.cnOp<=0||(sort==='pct'&&!Number.isFinite(pctValue))){
       statusByUserId[entry.userId]={status:'unranked'};
       continue;
      }
-     eligible.push({...entry,opUnits:Math.round(entry.cnOp*200),pctUnits:Math.trunc(entry.cnOpPct*100+1e-7),rtUnits:ratingUnits(entry.cnRating||0)});
+     eligible.push({...entry,opUnits:Math.round(entry.cnOp*200),pctUnits:Number.isFinite(pctValue)?Math.trunc(pctValue*100+1e-7):null,pctSource:sort==='pct'&&syncedPct!=null?'synced':'computed',rtUnits:ratingUnits(entry.cnRating||0)});
     }else{
      if(!Number.isFinite(entry.cnRating)||entry.cnRating<=0){
       statusByUserId[entry.userId]={status:'unranked'};
@@ -1775,7 +1783,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
     level:e.level,
     rebornCount:e.rebornCount,
     ...leaderboardOpFields267(e),
-    ...(sort==='pct'?{rankOpPct:e.pctUnits/100}:{}),
+    ...(sort==='pct'?{rankOpPct:e.pctUnits/100,rankOpPctSource:e.pctSource}:{}),
     rating:e.cnRating!=null?ratingFloor(e.cnRating):null
    }));
    return {refreshedAt:Date.now(),entries,statusByUserId};

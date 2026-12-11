@@ -1,3 +1,14 @@
+# v279 · OP% 榜按同步显示超越之力百分比排名
+
+2026-12-11。（无 D1 迁移；基于合作方 v278 `09c5325`。）
+
+- **OP% 榜改用同步百分比**：按 OP% 排序时，优先使用落雪 / 直连同步的「显示超越之力」OP%（`summary_meta.synced.opPct`）排序并显示，不再使用站内重算百分比排名。高重算百分比但低同步百分比的玩家会按同步值重新排序。
+- **无同步值时回退计算值**：水鱼、文件导入或旧摘要没有同步 OP% 时，继续使用站内计算 OP%，并在榜上标注「计算 OP%」；有同步值的标注「同步 OP%」，悬停说明来源。
+- **总 OP 榜不变**：仍按站内计算的总 OP 排序，显示同步底板与 OP / OP%。
+- **缓存失效**：榜单缓存前缀升到 `lb:v12`，发布后旧快照自动失效重建；同步更新 `leaderboard-refresh135` 的缓存键断言。无 D1 迁移。
+
+验证：新增 `tests/v279-op-pct-synced-browser.mjs`（同步百分比排序、无同步回退、6 视口 UI）；`v267-synced-op.mjs`、`v276-op-ranking-browser.mjs`、`v277-mobile-scroll-browser.mjs`、`score67.mjs`、`leaderboard-refresh135.mjs`、v80/v81/v83/v84/v85 通过；三端构建、`validate`、`verify-release`、`dx:doctor`、leaderboard UI 巡检通过。
+
 # v278 · 过时测试排查：26 项更新、3 处真问题修复
 
 2026-12-11。（无 D1 迁移；基于 v277 `9695330`，合并了协作者的 v276/v277。）
