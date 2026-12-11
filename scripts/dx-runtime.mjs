@@ -59,6 +59,7 @@ export async function composeInMemory(repoRoot = REPO_ROOT) {
   return {
     workerCode: captured.worker,
     buildInfo: captured.buildInfo,
+    renderFiles: captured.renderFiles,
     sha256: sha256Hex(captured.worker),
     bytes,
     gzipBytes,
