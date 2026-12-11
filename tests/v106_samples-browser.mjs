@@ -1,10 +1,23 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { previewServer } from './preview-server.mjs';
 import worker from '../worker/index.js';
 import { adminConsole } from '../deploy/cloudflare/admin-console.mjs';
+
+const radarSource = await fs.readFile('src/features105.js', 'utf8');
+const renderOptions = vm.runInNewContext(
+  radarSource.slice(radarSource.indexOf('function radarLevelOptions106('), radarSource.indexOf('async function renderGapRadarPanel105(')) +
+  '\nradarLevelOptions106',
+  {esc:String}
+);
+const mixedLevels = renderOptions([
+  {level_index:3,level:'14'}, {level_index:4,level:'14+'},
+  {level_index:3,level:'14+'}, {level_index:5,level:'止☆1'}, {level_index:5,level:'狂☆5'}
+]);
+assert.deepEqual(Array.from(mixedLevels.matchAll(/<option value="([^"]+)"/g), match => match[1]), ['all','14+','14']);
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const server = await previewServer({
@@ -95,6 +108,14 @@ try {
   page.on('request', r => { if (r.url().includes('/api/community?')) radarQueries.push(r.url()); });
   await page.locator('[data-community-mode=radar]').click();
   await page.waitForSelector('#gapRadarPanel105 [data-radar-src=local]');
+  const radarLevel = page.locator('#radarLevelSel106');
+  for (const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]) {
+    await page.setViewportSize({width,height});
+    const options = await radarLevel.locator('option').evaluateAll(els => els.map(option => option.value));
+    assert.ok(options.length > 1 && options.every(level => level === 'all' || /^\d+\+?$/.test(level)));
+    const box = await radarLevel.boundingBox();
+    assert.ok(box && box.x >= 0 && box.x + box.width <= width + 1, `Radar level fits ${width}×${height}`);
+  }
   const localRadarBtn = page.locator('#gapRadarPanel105 [data-radar-src=local]');
   assert.equal(await localRadarBtn.isDisabled(), false, '本站同分段 Gap Radar button must unlock with 3 fitted samples');
   const localRadarLabel = await localRadarBtn.innerText();
@@ -122,6 +143,8 @@ try {
   assert.equal(weakLocalKeys.filter(k => strongLocalKeys.includes(k)).length, 0, 'Local weak & strong must not contain duplicate charts');
   await page.locator('[data-radar-src=net]').click();
   await page.waitForSelector('#gapRadarPanel105 [data-radar-src=net].gold');
+  const externalLevels = await radarLevel.locator('option').evaluateAll(els => els.map(option => option.value));
+  assert.ok(externalLevels.length > 1 && externalLevels.every(level => level === 'all' || /^\d+\+?$/.test(level)));
   assert.ok((await page.locator('#gapRadarPanel105 [data-radar-src=net]').innerText()).includes('外部数据同分段对比'));
   const netListText = await page.locator('#gapRadarPanel105 .radar-list105').innerText();
   assert.ok(/同段中位数|BEST 入选均分|同段均分/.test(netListText), 'chunirec gap radar must include same-band peer data');
