@@ -30,7 +30,7 @@ try{
  await page.waitForSelector('#externalTableWrap tr[data-external-chart]');
  assert.deepEqual(await page.locator('#externalSource108 option').allTextContents(),['混合统计','ChuniSupport','chunirec']);
  assert.equal(await page.locator('#externalSummary, #chunirecPanel .public-stat-intro, #externalTableWrap .external-src108').count(),0);
- assert.equal(await page.locator('#externalTableWrap th').count(),6);
+ assert.equal(await page.locator('#externalTableWrap th').count(),9);
 
  await page.locator('#externalSource108').selectOption('support');
  await page.locator('#externalTableWrap .sample-song [data-view-chart]').first().waitFor();
@@ -55,7 +55,13 @@ try{
  assert.match(await grade('MAX').innerText(),/1\s+33\.33%/);
  assert.match(await grade('SSS+').innerText(),/2\s+66\.66%/);
  assert.match(await grade('SSS').innerText(),/3\s+100\.00%/);
- assert.equal(await firstChart.locator('.sample-grade-rate').count(),7);
+ assert.equal(await firstChart.locator('.sample-grade-rate').count(),9);
+ const localTitle=firstChart.locator('[data-view-local-chart]');
+ const localName=await localTitle.textContent();
+ await localTitle.click();
+ await page.locator('#detailDialog[open]').waitFor();
+ assert.equal(await page.locator('#detailTitle').textContent(),localName);
+ await page.evaluate(()=>document.querySelector('#detailDialog').close());
  assert.equal(await firstChart.getByText('AAA',{exact:true}).count(),0);
  await page.locator('#localSampleSort86').selectOption('rate_sssp');
  assert.equal(await page.locator('#communityResult [data-sample-chart]').first().getAttribute('data-sample-chart'),'3:3');
@@ -79,8 +85,8 @@ try{
  assert.equal(await page.evaluate(()=>externalSort108),'rate_max');
  await page.locator('[data-community-mode=local]').click();
  await page.waitForSelector('#communityResult [data-sample-chart="3:3"]');
- for(const width of [320,360,390,1440]){
-  await page.setViewportSize({width,height:900});
+ for(const [width,height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]){
+  await page.setViewportSize({width,height});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),width+'px page overflow');
   if(width<1024){
    const cells=await firstChart.locator('.sample-cumulative-grades').evaluate(grid=>{

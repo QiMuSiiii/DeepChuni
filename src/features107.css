@@ -1987,6 +1987,21 @@ body[data-art-theme="mate"]:is(.mobile-render104, .webview-render101, .lowmotion
   line-height: 1.45;
   color: #6a5882;
 }
+.lb-op-sort276 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  font-size: .875rem;
+  margin-block: .5rem;
+  white-space: nowrap;
+}
+.lb-op-sort276 select {
+  width: auto;
+  min-inline-size: 6rem;
+  min-block-size: 2.25rem;
+}
+
 .lb-list-head107 small {
   font-size: 11.5px;
   line-height: 1.45;

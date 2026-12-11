@@ -1479,6 +1479,7 @@ if(typeof render==='function'){
 // ============================================================================
 let lbState107={
  type:'op',
+ sort:'op',
  songId:2652,
  difficulty:3,
  searchQuery:'',
@@ -1600,6 +1601,7 @@ try{
 async function fetchAndRenderLeaderboard107(forceNetwork=false){
  if(!$('#leaderboardPage')||tab!=='leaderboard')return;
  const ownerKey=lbOwnerKey108(),qs=new URLSearchParams({type:lbState107.type});
+ if(lbState107.type==='op'&&lbState107.sort==='pct')qs.set('sort','pct');
  if(lbState107.type==='song'){
   qs.set('songId',String(lbState107.songId));
   qs.set('difficulty',String(lbState107.difficulty));
@@ -1740,9 +1742,11 @@ function leaderboardMetric(row,type,mine){
   return `<div class="${box}"><strong class="${valueClass} rating-tone rating-${ratingTier(row.rating,24500).id}">${ratingText}</strong><small class="${metaCls}">RATING</small></div>`;
  }
  const opText=row.op!=null?opFixed(row.op,2):'—';
- const percent=row.opPct!=null?opFixed(row.opPct,2)+'%':'—';
- const opTitle=row.opSource==='synced'?' title="NET / 落雪同步值；排名按本站计算的总 OP"':'';
- return `<div class="${box}"${opTitle}><strong class="${valueClass}">${percent}</strong><small class="${metaCls}">${opText}<span class="lb-unit-op108"> OP</span></small></div>`;
+ const percentValue=row.rankOpPct??row.opPct;
+ const percent=percentValue!=null?opFixed(percentValue,2)+'%':'—';
+ const opTitle=row.rankOpPct!=null?' title="按本站计算的 OP% 排名"':row.opSource==='synced'?' title="NET / 落雪同步值；排名按本站计算的总 OP"':'';
+ const secondary=row.rankOpPct!=null?'计算 OP%':`${opText}<span class="lb-unit-op108"> OP</span>`;
+ return `<div class="${box}"${opTitle}><strong class="${valueClass}">${percent}</strong><small class="${metaCls}">${secondary}</small></div>`;
 }
 
 function leaderboardCharacterAvatar131(row,size,extra=''){
@@ -1884,6 +1888,7 @@ function paintLeaderboardDOM107(){
      <button type="button" class="btn ${t==='character'?'gold':''}" data-lb-type="character" role="tab" aria-label="角色等级排行榜" aria-selected="${t==='character'}">角色等级</button>
     </div>
    </div>
+  ${t==='op'?`<label class="lb-op-sort276">排序<select id="lbOpSort276"><option value="op"${lbState107.sort==='op'?' selected':''}>总 OP</option><option value="pct"${lbState107.sort==='pct'?' selected':''}>OP%</option></select></label>`:''}
    ${songPickerHTML}
    ${bodyHTML}
   </div>
@@ -1905,6 +1910,7 @@ function paintLeaderboardDOM107(){
   };
  });
  if($('#lbRetryBtn107'))$('#lbRetryBtn107').onclick=()=>fetchAndRenderLeaderboard107();
+ if($('#lbOpSort276'))$('#lbOpSort276').onchange=e=>{lbState107.sort=e.target.value==='pct'?'pct':'op';fetchAndRenderLeaderboard107();};
  if($('#openLeaderboardSettings'))$('#openLeaderboardSettings').onclick=openLeaderboardSettings;
  if($('#lbSwitchToSongBtn107'))$('#lbSwitchToSongBtn107').onclick=()=>{lbState107.type='song';fetchAndRenderLeaderboard107();};
  if($('#lbGoLoginBtn107'))$('#lbGoLoginBtn107').onclick=()=>$('#siteAccountBtn')?.click();

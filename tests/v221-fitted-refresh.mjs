@@ -36,6 +36,35 @@ const chunisupportSnapshot = read(root + '/src/chunisupport-snapshot.json');
 const chunisupportExtra = read(root + '/src/chunisupport-extra221.json');
 const chunirecSnapshot = read(root + '/src/chunirec-snapshot.json');
 
+// A new local ULTIMA joins the active fit only after its CN release. JP and INTL
+// membership is independent, and their presence cannot fabricate site samples.
+{
+  const makeSong = (id, difficulty, level_value, flags = {}) => ({
+    id, title: `Fixture ${id}`, difficulties: [{ difficulty, level_value, ...flags }],
+  });
+  const chartId = 30000;
+  const cn = makeSong(chartId, 4, 15.3);
+  const jp = makeSong(chartId, 4, 15.4);
+  const intl = makeSong(chartId + 1, 3, 14.8);
+  const sample = { sid: chartId, d: 4, b: 169, n: 32, sssp: 6, sss: 15, ssp: 22, ss: 27, s_cnt: 31, aj: 2 };
+  const anchors = Array.from({length:16}, (_,i)=>makeSong(chartId+i+2, 3, 14+i/10));
+  const rows = [sample, ...anchors.map(song=>({...sample,sid:song.id,d:3}))];
+  const before = computeFittedV188({
+    cnCat: { songs: [makeSong(chartId, 4, 15.3, { defaultLocked: true }), ...anchors] },
+    jpCat: { songs: [jp, ...anchors] }, intlCat: { songs: [intl] }, siteRows: rows,
+  });
+  assert.equal(before[0].regions, 2);
+  assert.equal(sourceMaskForResult(before[0]) & 1, 0);
+  assert.equal(before.find(row=>row.id===intl.id).regions, 4);
+  const after = computeFittedV188({ cnCat: { songs: [cn, ...anchors] }, jpCat: { songs: [jp, ...anchors] }, siteRows: rows });
+  assert.equal(after[0].regions, 3);
+  assert.equal(sourceMaskForResult(after[0]) & 1, 1, 'newly released CN chart uses real site samples');
+  const cnOnly = computeFittedV188({ cnCat: { songs: [cn] }, jpCat: { songs: [] } });
+  assert.equal(cnOnly[0].official, 15.3);
+  assert.equal(cnOnly[0].regions, 1);
+  assert.equal(sourceMaskForResult(cnOnly[0]), 4, 'official fallback never claims site samples');
+}
+
 const dailySqlFile = fs.readFileSync(root + '/scripts/d1-v188-aggregate221.sql', 'utf8').replace(/--.*$/gm, '').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+/g, ' ').trim();
 assert.equal(FITTED_DAILY_SQL221.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/\s+/g, ' ').trim(), dailySqlFile, 'embedded daily SQL matches file');
 
@@ -109,7 +138,7 @@ if (hasAuditFixtures) {
   globalThis.CATALOG = realCatalog;
   globalThis.queryCatalogFor = async region => region === 'cn' ? catalogs.cnCat : catalogs.jpCat;
   const loadedCatalogs = await loadCatalogs221(null, {});
-  assert.equal(loadedCatalogs.cnWeSongs.length, 52, 'production cnWeSongs');
+  assert.ok(loadedCatalogs.cnWeSongs.length >= 52, 'new releases can add CN WE charts');
   assert.ok(loadedCatalogs.cnWeSongs.some(song => Number(song.id) === 8098), 'CN-only WE retained');
   const noOptsActive = computeFittedV188({
     ...base,

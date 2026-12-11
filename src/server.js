@@ -30,7 +30,7 @@ export function adminLeaderboardPrivacy115(preferencesRaw){
   anonAvatarId:avatarId,
   anonAvatarName:avatarName,
   anonDisplayName:avatarName+'【匿名】',
-  anonAvatarUrl:'/theme/'+encodeURIComponent(avatarId)
+  anonAvatarUrl:'/theme/'+encodeURIComponent(avatarId)+'?head=1'
  };
 }
 export async function adminLeaderboardSnapshot115(typeInput,env){
@@ -91,7 +91,7 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
   rows.push({
    rank,tied,mode,hideLevel:!!settings?.hideLevel,
    publicName:isAnon?((character?.name||'大肥鹅')+'【匿名】'):entry.name,
-   publicAvatar:isAnon?('/theme/'+encodeURIComponent(character?.id||DEFAULT_AVATAR_ID)):entry.avatar,
+   publicAvatar:isAnon?('/theme/'+encodeURIComponent(character?.id||DEFAULT_AVATAR_ID)+'?head=1'):entry.avatar,
    userId:entry.userId,
    username:u?.username||'',
    displayName:u?.display_name||entry.name,
@@ -116,7 +116,7 @@ export async function adminProfileCard87(source,env){
  const trophy=selectedTrophy109(PROFILE_TROPHIES.trophies,pref,p);
  const isImage=trophy&&(trophy.art||trophy.color==='image'||/^(?:Spirit|Tribute|Legend)\s+of\s+/i.test(trophy.name||''));
  const art=trophy?.art?'/theme/'+encodeURIComponent(trophy.art):(isImage&&trophy?.id?'/game-art/trophy/'+Number(trophy.id):null);
- return {sourceId:source.id,provider:source.provider,region:summary.region,name:pref.displayName||p.name||'未命名玩家',avatar:pref.avatarData||'/theme/'+encodeURIComponent(avatarId),board:pref.board||p.rating_possession||'none',trophy:trophy?.name||'未佩戴称号',trophyMeta:{id:trophy?.id??null,name:trophy?.name||'未佩戴称号',color:trophy?.color||(isImage?'image':'normal'),art,description:trophy?.description||''},level:p.level??null,rebornCount:p.reborn_count??null,sourceTag:source.source_tag||'cn_arcade',rating:summary.rating,fittedRating:sample?.fittedRating??null,op:summary.op,max:summary.max,percent:summary.percent,played:summary.played,songs:summary.songs,partial:summary.partial,scope:summary.scope};
+ return {sourceId:source.id,provider:source.provider,region:summary.region,name:pref.displayName||p.name||'未命名玩家',avatar:pref.avatarData||('/theme/'+encodeURIComponent(avatarId)+'?head=1'),board:pref.board||p.rating_possession||'none',trophy:trophy?.name||'未佩戴称号',trophyMeta:{id:trophy?.id??null,name:trophy?.name||'未佩戴称号',color:trophy?.color||(isImage?'image':'normal'),art,description:trophy?.description||''},level:p.level??null,rebornCount:p.reborn_count??null,sourceTag:source.source_tag||'cn_arcade',rating:summary.rating,fittedRating:sample?.fittedRating??null,op:summary.op,max:summary.max,percent:summary.percent,played:summary.played,songs:summary.songs,partial:summary.partial,scope:summary.scope};
 }
 async function publicChunirec(){if(!chunirecSnapshotCache){const data=Uint8Array.from(atob(CHUNIREC_SNAPSHOT.gzip),c=>c.charCodeAt(0));chunirecSnapshotCache=new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).json();}return chunirecSnapshotCache;}
 const CHUNISUPPORT_DIFFS=['basic','advanced','expert','master','ultima'],CHUNISUPPORT_TTL_MS=3600000,chunisupportStatsCache=new Map();
@@ -647,8 +647,8 @@ async function queryCatalogFor(region,version,env,now=Date.now()){
  const baseVersion=typeof canonicalConstantVersion151==='function'?canonicalConstantVersion151(version):(version===24527?24500:version===23026?23000:version);
  if(!['cn','cn_all','jp','jp_all','intl','intl_all'].includes(region)||!Number.isInteger(version)||!Object.hasOwn(HISTORY_SNAPSHOTS,baseVersion))throw new AppError('曲库或定数版本无效');
  const parsedReg=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:region==='cn'?'cn':'jp',includeDeleted:region==='jp_all'};
- const schedEpoch=parsedReg.base==='cn'?releaseEpoch('cn',now):'';
- const key=region+':'+version+':'+versionOf(env)+':'+(parsedReg.base==='cn'?(caches.get(versionOf(env))?.at||0)+':'+schedEpoch:0),cached=regionalCatalogs.get(key);if(cached&&Date.now()-cached.at<1800000)return cached.value;
+ const schedEpoch=releaseEpoch(parsedReg.base,now);
+ const key=region+':'+version+':'+versionOf(env)+':'+(parsedReg.base==='cn'?(caches.get(versionOf(env))?.at||0):0)+':'+schedEpoch,cached=regionalCatalogs.get(key);if(cached&&Date.now()-cached.at<1800000)return cached.value;
  const constants=await archivedCatalog(baseVersion);if(!constants)throw new AppError('定数版本暂不可用',503);
  // The JP X-VERSE archive is a constant table; it must never replace CN availability.
  const national=caches.get(versionOf(env))?.value||(versionOf(env)===CURRENT_VERSION?CATALOG:await archivedCatalog(versionOf(env)))||CATALOG;
@@ -1589,7 +1589,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const equippedAvatar=equippedId==null?null:avatarByGameId.get(Number(equippedId));
    const equippedName=(typeof s.character_name==='string'&&s.character_name.trim().slice(0,100))||equippedAvatar?.name||null;
    const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID);
-   const avatarUrl=s.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId));
+   const avatarUrl=s.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId)+'?head=1');
    const trophyObj=selectedTrophy109(PROFILE_TROPHIES.trophies,pref,meta?.player);
    const pickMetric=(...vals)=>{for(const value of vals){if(value===null||value===undefined||value==='')continue;const n=Number(value);if(Number.isFinite(n))return n;}return null;};
    const cnOp=pickMetric(meta?.cnOp,s.payload_cn_op);
@@ -1618,7 +1618,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     rebornCount:meta?.player?.reborn_count??null,
     characterName:equippedName,
     characterLevel:equippedCharacterLevel({character:{level:s.character_level}}),
-    characterAvatar:equippedAvatar?'/theme/'+encodeURIComponent(equippedAvatar.id):null,
+    characterAvatar:equippedAvatar?('/theme/'+encodeURIComponent(equippedAvatar.id)+'?head=1'):null,
     partial:Boolean(meta?.partial||s.mode==='developer'),
     cnOp,
     cnOpMax,
@@ -1680,7 +1680,7 @@ function publishedLeaderboard(snap,type,user,privacy){
    continue;
   }
   if(anonymous){
-   row.avatar='/theme/'+encodeURIComponent(character?.id||DEFAULT_AVATAR_ID);
+   row.avatar='/theme/'+encodeURIComponent(character?.id||DEFAULT_AVATAR_ID)+'?head=1';
   }else{
    row.avatar=entry.avatar;
    row.trophy=entry.trophy;
@@ -1693,6 +1693,7 @@ function publishedLeaderboard(snap,type,user,privacy){
    row.op=entry.op;
    row.opPct=entry.opPct;
    row.opSource=entry.opSource||'computed';
+   if(entry.rankOpPct!=null)row.rankOpPct=entry.rankOpPct;
   }
   if(i<100)rows.push(row);
   if(isMe)myStatus={status:'ranked',rank,tied,inTop100:i<100,totalEligible:entries.length,entry:row};
@@ -1725,7 +1726,8 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
  }
 
  if(type==='op'||type==='rating'){
-  const snapRes=await getLeaderboardCache136(env,period,type,async()=>{
+  const sort=type==='op'&&u.searchParams.get('sort')==='pct'?'pct':'op';
+  const snapRes=await getLeaderboardCache136(env,period,sort==='pct'?'op-pct':type,async()=>{
    const roster=await getLeaderboardRoster136(env,period,false,ctx);
    const eligible=[],statusByUserId={};
    for(const uid of roster.unboundUserIds||[])statusByUserId[uid]={status:'unbound'};
@@ -1740,11 +1742,11 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
      continue;
     }
     if(type==='op'){
-     if(!Number.isFinite(entry.cnOp)||entry.cnOp<=0){
+     if(!Number.isFinite(entry.cnOp)||entry.cnOp<=0||(sort==='pct'&&!Number.isFinite(entry.cnOpPct))){
       statusByUserId[entry.userId]={status:'unranked'};
       continue;
      }
-     eligible.push({...entry,opUnits:Math.round(entry.cnOp*200),rtUnits:ratingUnits(entry.cnRating||0)});
+     eligible.push({...entry,opUnits:Math.round(entry.cnOp*200),pctUnits:Math.trunc(entry.cnOpPct*100+1e-7),rtUnits:ratingUnits(entry.cnRating||0)});
     }else{
      if(!Number.isFinite(entry.cnRating)||entry.cnRating<=0){
       statusByUserId[entry.userId]={status:'unranked'};
@@ -1753,12 +1755,14 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
      eligible.push({...entry,rtUnits:ratingUnits(entry.cnRating),opUnits:Math.round((entry.cnOp||0)*200)});
     }
    }
-   if(type==='op'){
+   if(sort==='pct'){
+    eligible.sort((a,b)=>b.pctUnits-a.pctUnits||b.opUnits-a.opUnits||b.rtUnits-a.rtUnits||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)));
+   }else if(type==='op'){
     eligible.sort((a,b)=>(b.opUnits-a.opUnits)||(b.rtUnits-a.rtUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
    }else{
     eligible.sort((a,b)=>(b.rtUnits-a.rtUnits)||(b.opUnits-a.opUnits)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
    }
-   const keyProp=type==='op'?'opUnits':'rtUnits';
+   const keyProp=sort==='pct'?'pctUnits':type==='op'?'opUnits':'rtUnits';
    const entries=eligible.map(e=>({
     userId:e.userId,
     rankKey:e[keyProp],
@@ -1771,6 +1775,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
     level:e.level,
     rebornCount:e.rebornCount,
     ...leaderboardOpFields267(e),
+    ...(sort==='pct'?{rankOpPct:e.pctUnits/100}:{}),
     rating:e.cnRating!=null?ratingFloor(e.cnRating):null
    }));
    return {refreshedAt:Date.now(),entries,statusByUserId};
@@ -1798,6 +1803,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
   }
   return json({
    type,
+   ...(type==='op'?{sort}:{}),
    scope:'',
    ...schedule,
    refreshedAt:snap.refreshedAt,
@@ -1893,11 +1899,12 @@ export async function refreshScheduledLeaderboards136(env,scheduledAt=Date.now()
  await reconcileStaleDuplicateSamples153(env).catch(()=>{});
  const results=[];
  const url=new URL('https://leaderboard.internal/api/leaderboard');
- const boards=['op','rating','character'];
+ const boards=['op','op-pct','rating','character'];
  const scheduledSong=leaderboardPeriod136('song',scheduledAt);
  if(scheduledAt-scheduledSong.startAt<LEADERBOARD_HOUR_MS&&scheduledSong.periodKey===leaderboardPeriod136('song',nowMs).periodKey)boards.push('song');
  for(const type of boards){
-  url.searchParams.set('type',type);
+  url.searchParams.set('type',type==='op-pct'?'op':type);
+  if(type==='op-pct')url.searchParams.set('sort','pct');else url.searchParams.delete('sort');
   // Await snapshot persistence so the next request can use the warmed cache.
   const response=await handleLeaderboardAPI107(new Request(url),env,url,null,nowMs);
   const {dayKey,refreshedAt,nextRefreshAt}=await response.json();

@@ -412,9 +412,9 @@ async function renderAttendanceCanvas198(model,themeId=null){
   try{
    const pref=typeof preferences==='function'?preferences():null;
    if(pref?.avatarData)return pref.avatarData;
-   if(pref?.avatar&&typeof themeURL==='function')return themeURL(pref.avatar);
+   if(pref?.avatar&&typeof themeHeadURL==='function')return themeHeadURL(pref.avatar);
   }catch{}
-  return '/theme/avatar-blue-whale-reference';
+  return '/theme/avatar-blue-whale-reference?head=1';
  })();
  const logoUrl=safeMode?'':(th.id==='mate'?'/theme/mate-logo':th.id==='xvx'?'/theme/xvx-logo?v=xvx56':'');
 

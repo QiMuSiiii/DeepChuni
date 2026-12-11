@@ -535,7 +535,7 @@ async function userDetail(id){
  if(ticket!==state.userRequest)return;
  state.user=d.user;
  $('#detailTitle').textContent=d.user.display_name+' · @'+d.user.username;
- const lp=d.user.leaderboardPrivacy||{mode:'public',hideLevel:false,anonDisplayName:'大肥鹅【匿名】',anonAvatarUrl:'/theme/avatar-blue-whale-reference'};
+ const lp=d.user.leaderboardPrivacy||{mode:'public',hideLevel:false,anonDisplayName:'大肥鹅【匿名】',anonAvatarUrl:'/theme/avatar-blue-whale-reference?head=1'};
  const isAnon=lp.mode==='anonymous';
  const privacyCardHtml=`<section class="admin-privacy-card115 ${lp.mode==='public'?'is-public':''}">
   <div class="admin-privacy-left115">
