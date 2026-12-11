@@ -133,7 +133,7 @@ try{
   checkOnlyScore(board);
   const row=board.rows[0];
   assert.equal(row.name,'大肥鹅【匿名】');
-  assert.equal(row.avatar,'/theme/avatar-blue-whale-reference');
+  assert.equal(row.avatar,'/theme/avatar-blue-whale-reference?head=1');
   assert.equal(row.board,'silver');
   assert.ok(!('level' in row)&&!('rebornCount' in row)&&!('trophy' in row)&&!('userId' in row));
   assert.equal((await readBoard(owner,type)).myStatus.entry.name,'大肥鹅【匿名】');

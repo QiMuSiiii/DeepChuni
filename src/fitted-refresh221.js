@@ -143,7 +143,7 @@ export function buildFittedTable221({ activeResults, frozen, date, helpers } = {
   const toEntry = helpers?.resultToFittedEntry || (typeof resultToFittedEntry === 'function' ? resultToFittedEntry : null);
   const toSrc = helpers?.sourceMaskForResult || (typeof sourceMaskForResult === 'function' ? sourceMaskForResult : null);
   if (!toEntry || !toSrc) throw new Error('fitted helpers missing');
-  const out = { v: 'v221', date: date || new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10), count: 0, m: {}, src: {}, wo: frozen?.wo || {}, wt: frozen?.wt || {}, wm: frozen?.wm || {} };
+  const out = { v: 'v221', date: date || new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10), count: 0, m: {}, src: {}, regions: {}, wo: frozen?.wo || {}, wt: frozen?.wt || {}, wm: frozen?.wm || {} };
   const activeKeys = new Set();
   for (const result of activeResults || []) {
     if (!result?.key) continue;
@@ -151,6 +151,7 @@ export function buildFittedTable221({ activeResults, frozen, date, helpers } = {
     activeKeys.add(result.key);
     out.m[result.key] = toEntry(result);
     out.src[result.key] = toSrc(result);
+    if (result.regions) out.regions[result.key] = result.regions;
   }
   for (const [key, entry] of Object.entries(frozen?.m || {})) {
     if (activeKeys.has(key)) throw new Error('active/frozen overlap: ' + key);
@@ -278,16 +279,22 @@ export function extractCnWeSongs221(...sources) {
 export async function loadCatalogs221(env, opts = {}) {
   let cnCat = opts.cnCat;
   let jpCat = opts.jpCat;
+  let intlCat = opts.intlCat;
   if (!cnCat || !jpCat) {
     if (typeof queryCatalogFor !== 'function') throw new Error('catalog loader missing');
-    [cnCat, jpCat] = await Promise.all([
-      cnCat || queryCatalogFor('cn', 24500, env),
-      jpCat || queryCatalogFor('jp', 25000, env),
+    if (typeof ensureLiveCatalogData223 === 'function') await ensureLiveCatalogData223(env);
+    const now = opts.now ?? Date.now();
+    [cnCat, jpCat, intlCat] = await Promise.all([
+      cnCat || queryCatalogFor('cn', 24500, env, now),
+      jpCat || queryCatalogFor('jp', 25000, env, now),
+      intlCat || queryCatalogFor('intl', 25000, env, now),
     ]);
+    // The public INTL catalog currently inherits JP WE entries, with no independent INTL WE evidence.
+    if (!opts.intlCat) intlCat = { ...intlCat, worldsEndSongs: [] };
   }
   const catalog = opts.catalog || staticValue221('CATALOG', null);
   const cnWeSongs = opts.cnWeSongs || extractCnWeSongs221(catalog, cnCat);
-  return { cnCat, jpCat, cnWeSongs };
+  return { cnCat, jpCat, intlCat, cnWeSongs };
 }
 
 function applyExtFallback221(results, baseline) {
@@ -349,6 +356,7 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
   const results = compute({
     cnCat: catalogs.cnCat,
     jpCat: catalogs.jpCat,
+    intlCat: catalogs.intlCat,
     cnWeSongs: catalogs.cnWeSongs,
     siteRows: rows,
     csBands: cs.bands,
@@ -364,8 +372,11 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
     if (!previous) previous = staticFitted;
     extFallback = applyExtFallback221(results, previous);
   }
-  const table = buildFittedTable221({ activeResults: results, frozen, date: opts.date, helpers: opts.helpers });
-  const stats = assertFittedTable221(table, { frozen, baselineActiveCount });
+  // Re-added charts use their live fit. Keep the historical snapshot intact on disk.
+  const revived = new Set(results.filter(row => row.regions && frozenKeys.has(row.key)).map(row => row.key));
+  const remainingFrozen = { ...frozen, m: Object.fromEntries(Object.entries(frozen.m).filter(([key]) => !revived.has(key))) };
+  const table = buildFittedTable221({ activeResults: results, frozen: remainingFrozen, date: opts.date, helpers: opts.helpers });
+  const stats = assertFittedTable221(table, { frozen: remainingFrozen, baselineActiveCount });
   const summary = {
     ok: true,
     ...stats,

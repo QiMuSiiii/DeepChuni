@@ -2,7 +2,7 @@ window.DeepSocial100=(()=>{
  const M=window.SocialMedia100,E=M.escape;let catalogPromise,threadSerial101=0;
  const chevron101='<svg class="social-chevron101" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.5 5 5 5-5"/></svg>';
  function commentsButton101(item){return '<button type="button" class="btn small social-comments-toggle101" data-wish-comments aria-expanded="false"><svg class="social-comment-symbol101" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 14.5 2.5 17V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2Z"/><path d="M6 7h8M6 10.5h5"/></svg><b class="social-comment-label101">评论</b><span class="social-comment-count101">'+item.comments+'</span>'+chevron101+'</button>';}
- const avatar=id=>{const s=String(id||'');if(s.startsWith('ann-avatar:'))return '/api/announcements/avatar/'+encodeURIComponent(s.slice(11));return '/theme/'+encodeURIComponent(s||'avatar-blue-whale-reference');};
+ const avatar=id=>{const s=String(id||'');if(s.startsWith('ann-avatar:'))return '/api/announcements/avatar/'+encodeURIComponent(s.slice(11));return '/theme/'+encodeURIComponent(s||'avatar-blue-whale-reference')+'?head=1';};
  const date=value=>new Date(typeof value==='string'?value:Number(value)).toLocaleString('zh-CN',{hour12:false});
  const badge=item=>item.isAdmin?'<span class="social-admin100">管理员</span>':'';
  const content=item=>item.content==='[图片]'&&item.images?.length?'':E(item.content);

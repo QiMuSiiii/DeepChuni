@@ -394,6 +394,36 @@ function continueCommunityRows(root,rows,shown,markup){
   root.communityObserver.observe(more);
  }
 }
+async function fillCommunityCatalog276(view,samples,filterBox){
+ const missing=new Map(samples);
+ for(const row of view.fullCohort)missing.delete(key(row));
+ if(!missing.size)return;
+ const stacks=[];
+ for(const [region,version] of [['cn_all',24527],['jp_all',25000],['intl_all',25000]]){
+  if(!missing.size||communityView112!==view)break;
+  try{
+   const library=await fetchQueryCatalog(region,version);
+   for(const chart of chartsForCatalog(library)){
+    const k=key(chart),sample=missing.get(k);
+    if(!sample)continue;
+    const genre=chart.genre||'';
+    stacks.push({...chart,genre,category:genre,sample,gradeTotals:localSampleGradeTotals(sample),detailVersion:version});
+    missing.delete(k);
+   }
+  }catch{}
+ }
+ if(communityView112!==view||!stacks.length)return;
+ view.fullCohort=view.fullCohort.concat(stacks);
+ view.availLevels=[...new Set(view.fullCohort.map(row=>row.level).filter(Boolean))].sort((a,b)=>parseFloat(b)+(b.includes('+')?.5:0)-parseFloat(a)-(a.includes('+')?.5:0));
+ view.availGenres=[...new Set(view.fullCohort.map(row=>row.genre).filter(Boolean))];
+ view.filtered=null;
+ if(filterBox){
+  const level=filterBox.querySelector('#localSampleLevel'),genre=filterBox.querySelector('#localSampleGenre');
+  if(level){level.innerHTML='<option value="">全部等级</option>'+view.availLevels.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');level.value=localSampleLevel;}
+  if(genre){genre.innerHTML='<option value="">全部分类</option>'+view.availGenres.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');genre.value=localSampleGenre;}
+ }
+ if(tab==='community'&&communityMode==='local')showCommunity();
+}
 function showCommunity(){
  const d=communityData,root=$('#communityResult'),filterBox=$('#communityFilterBox');if(!root||!d)return;
  if(d.sampleCount<d.minimum){
@@ -416,6 +446,7 @@ function showCommunity(){
   const availLevels=[...new Set(fullCohort.map(r=>r.level).filter(Boolean))].sort((a,b)=>(parseFloat(b)+(b.includes('+')?.5:0))-(parseFloat(a)+(a.includes('+')?.5:0)));
   const availGenres=[...new Set(fullCohort.map(r=>r.genre).filter(Boolean))];
   communityView112={data:d,baseRows,fullCohort,availLevels,availGenres};
+  void fillCommunityCatalog276(communityView112,samples,filterBox);
  }
  const {fullCohort,availLevels,availGenres}=communityView112;
  if(filterBox&&!filterBox.dataset.ready){
@@ -490,7 +521,7 @@ function showCommunity(){
   const ajCnt=s.aj_only+s.ajc,fcCnt=s.fc_only+s.aj_only+s.ajc;
   const ajRate=sampleGradeRate(ajCnt,s.played),fcRate=sampleGradeRate(fcCnt,s.played);
   return `<tr data-sample-chart="${key(r)}" data-diff="${r.level_index}">
-   <td class="sample-song"><b>${esc(r.title)}</b></td>
+   <td class="sample-song"><button type="button" class="external-chart-detail" data-view-local-chart="${key(r)}">${esc(r.title)}</button></td>
    <td class="sample-chart"><span class="stat-diff stat-diff-${r.level_index}" aria-label="${DIFF[r.level_index]} ${esc(r.level)}"><span class="sample-diff-full">${DIFF[r.level_index]}</span><span class="sample-diff-short" aria-hidden="true">${['BAS','ADV','EXP','MAS','ULT'][r.level_index]}</span> ${esc(r.level)}</span>${Number.isFinite(r.constant)?`<small class="external-chart-constant109">${r.constant.toFixed(1)}</small>`:''}</td>
    <td class="sample-value" data-stat="played"><span class="community-cell-label">已游玩样本</span><span class="community-value">${s.played}/${d.sampleCount}</span></td>
    <td class="sample-value sample-avg126" data-stat="average"><span class="community-cell-label">平均分</span><b class="community-value is-has-avg126">${Math.round(s.average).toLocaleString()}</b></td>
@@ -515,6 +546,12 @@ function showCommunity(){
  </tr></thead><tbody>${pageItems.map(rowMarkup).join('')||'<tr><td class="community-empty" colspan="9">没有符合筛选条件的样本谱面</td></tr>'}</tbody></table></div>
  ${localSamplePageSize!=='all'&&totalPages>1?`<div class="local-sample-pagination"><button id="localSamplePrev" class="btn small" ${localSamplePage===1?'disabled':''}>上一页</button><span>第 ${localSamplePage} / ${totalPages} 页 · 共 ${filtered.length.toLocaleString()} 张谱面</span><button id="localSampleNext" class="btn small" ${localSamplePage===totalPages?'disabled':''}>下一页</button></div>`:''}`;
  root.sampleRows=filtered;root.samplePage=localSamplePage;root.sampleSize=localSamplePageSize;
+ root.onclick=event=>{
+  const button=event.target.closest('[data-view-local-chart]');
+  if(!button)return;
+  const row=communityView112?.fullCohort.find(chart=>key(chart)===button.dataset.viewLocalChart);
+  if(row)detail(row.detailVersion?rowsForCharts([row],effectiveScores(),preferences(),row.detailVersion)[0]:row);
+ };
  if(localSamplePageSize==='all')continueCommunityRows(root,filtered,pageItems.length,rowMarkup);
  if($('#localSamplePrev'))$('#localSamplePrev').onclick=()=>{localSamplePage--;showCommunity();};
  if($('#localSampleNext'))$('#localSampleNext').onclick=()=>{localSamplePage++;showCommunity();};

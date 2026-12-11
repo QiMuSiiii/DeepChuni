@@ -1,3 +1,7 @@
+# 开发进度 v276
+
+2026-12-11。基于 GitHub `main` v275（`7d31043`）。完成 OP% 榜、站内谱面详情、按区服实时曲库筛选每日拟合、后台多字段成绩搜索和身份大头头像。无数据库迁移。详见 [v276 更新日志](docs/archive/update-logs/UPDATE_LOG_v276.md)。
+
 # 开发进度 v275
 
 2026-12-11。基于 v274（`7d4cac0`），分支 `chore/untrack-generated-v275`。构建生成文件不再纳入 Git，`.gitignore` 为唯一清单并由 CI 检查。详见 CHANGELOG v275。
