@@ -1,3 +1,23 @@
+# v298 · 直连自动同步三称号、虚拟形象舞台升级、文字称号紧凑比例与浓厚金底调色
+
+2026-12-12，基于 v297。
+
+- 变更：
+  - **DeepChuni 直连自动同步全部三称号**（`tools/deepchuni-cloud-proxy/parser.go`、`parser_test.go`、`src/direct-sync224.js`）：
+    - 云端微信直连代理（Go）与服务端 HTML 解析器均升级为按 DOM 顺序完整提取 CHUNITHM-NET 最多 3 个已装备称号（主称号 `trophy` + 副称号 1 `trophySub1` + 副称号 2 `trophySub2`），并在读取称号库存页时同步按 `ImgKey` 补全 3 个槽位里的图片版称号。
+  - **主页「你的虚拟形象」企鹅展台视觉升级**（`src/penguin-dressup244.css`）：
+    - 去除原淡米黄色背景，升级为贴合 DeepChuni 三主题的通透光晕舞台（XVX 冰蓝柔紫微光 + 细腻点阵与脚底投影圈；MATE 清爽天青柔白；PARADISE LOST / 暗色模式星海极光聚光）。
+  - **文字称号精巧化与金底浓厚金属质感重调**（`src/features107.css`、`src/penguin-dressup244.css`、`src/possession.css`、`src/design-system114.css`、`src/arcade-hud141.css`、`src/clean-ui174.css`）：
+    - 对照官方 CHUNITHM-NET 比例，保持版本图片称号完整视觉规格不变，将按颜色区分的文字称号收紧为更协调的扁平精致条状（桌面端主槽 `34px` / 副槽 `30px`、移动端主槽 `30px` / 副槽 `26px`，堆叠间距 `3px`），修复移动端 `@media` 规则覆盖副槽变量的问题。
+    - 加深加浓金底底板（`.possession-gold`）金属鎏金渐变与描边（常规、低动效及 Clean 主题同步更新），更贴合官方 CHUNITHM-NET 金底质感。
+- 验证：
+  - Go 云代理 `go vet` + 7/7 `go test`（含新增 `TestEquippedThreeTrophies`）通过并上线腾讯云 `129.204.76.64:8080`。
+  - `tests/triple-trophy-home-penguin-browser.mjs`（含新增直连三称号自动解析验收）、`tests/priority95-browser.mjs`、`tests/recent-plays-lxns-writeback-browser.mjs`、`tests/api-golden.mjs`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 腾讯云云代理已更新重启运行；已完成三端构建一致核验、GitHub `main` 脱敏推送与 Cloudflare Workers `--keep-vars` 生产部署，双域名核验一致。
+- 已知限制：
+  - 无 D1 迁移，无新增限制。
+
 # v297 · 三称号自适应装备、主页你的虚拟形象企鹅展台与最近游玩界面精简
 
 2026-12-12，基于 v296。

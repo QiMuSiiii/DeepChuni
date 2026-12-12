@@ -141,18 +141,18 @@
   animation: none !important;
 }
 
-/* Tier: Gold (方案 D · 明媚蜂蜜鎏金) */
+/* Tier: Gold (CHUNITHM-NET 浓厚金属鎏金) */
 :is(.player-home.compact-profile, .board-preview).possession-gold:not(.theoretical-profile) {
-  --board-edge: #e4a914;
-  --board-ink: #4a2d03;
-  --board-muted: #70490c;
-  --board-accent: #b45309;
-  --board-fill: linear-gradient(128deg, #fffee8 0%, #ffe46e 26%, #fff9c8 50%, #ffd038 78%, #fff4ac 100%);
-  --cut-dark: rgba(217, 152, 12, 0.08);
-  --cut-line: rgba(254, 240, 138, 0.88);
-  --cut-line-core: #ffffff;
-  --cut-bright: rgba(255, 255, 255, 0.42);
-  box-shadow: inset 0 1px 0 #ffffff, 0 12px 28px -6px rgba(224, 152, 12, 0.30), 0 0 20px rgba(254, 240, 138, 0.50) !important;
+  --board-edge: #c78604;
+  --board-ink: #3d2200;
+  --board-muted: #5e3804;
+  --board-accent: #9a4704;
+  --board-fill: linear-gradient(126deg, #e7a908 0%, #ffdf36 22%, #f4b806 46%, #ffea54 68%, #d99704 88%, #f8c616 100%);
+  --cut-dark: rgba(168, 102, 0, 0.14);
+  --cut-line: rgba(255, 236, 128, 0.85);
+  --cut-line-core: #fffbe0;
+  --cut-bright: rgba(255, 248, 196, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 188, 0.92), 0 12px 28px -6px rgba(186, 120, 0, 0.36), 0 0 20px rgba(245, 184, 6, 0.42) !important;
   animation: none !important;
 }
 

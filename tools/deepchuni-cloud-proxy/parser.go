@@ -51,7 +51,10 @@ type PlayerInfo struct {
 	RatingPossession      string       `json:"rating_possession,omitempty"`
 	ClassEmblem           *ClassEmblem `json:"class_emblem,omitempty"`
 	Trophy                *TrophyItem  `json:"trophy,omitempty"`
+	TrophySub1            *TrophyItem  `json:"trophySub1,omitempty"`
+	TrophySub2            *TrophyItem  `json:"trophySub2,omitempty"`
 	EquippedTrophyImgKey  string       `json:"-"`
+	EquippedTrophyImgKeys [3]string    `json:"-"`
 	Character             *CharItem    `json:"character,omitempty"`
 	EquippedCharacterHint *CharHint    `json:"equippedCharacterHint,omitempty"`
 }
@@ -951,6 +954,34 @@ func parseCharactersDoc(doc *html.Node, kind string, p *PlayerInfo, out *[]CharI
 	return rep
 }
 
+func setPlayerTrophySlot(p *PlayerInfo, slot int, t *TrophyItem) {
+	if p == nil || t == nil || slot < 0 || slot > 2 {
+		return
+	}
+	if t.ImgKey != "" && p.EquippedTrophyImgKeys[slot] == "" {
+		p.EquippedTrophyImgKeys[slot] = t.ImgKey
+		if slot == 0 && p.EquippedTrophyImgKey == "" {
+			p.EquippedTrophyImgKey = t.ImgKey
+		}
+	}
+	if t.Name == "" && t.ID == nil {
+		return
+	}
+	var dst **TrophyItem
+	switch slot {
+	case 0:
+		dst = &p.Trophy
+	case 1:
+		dst = &p.TrophySub1
+	case 2:
+		dst = &p.TrophySub2
+	}
+	if *dst == nil || ((*dst).Name == "" && t.Name != "") || ((*dst).ID == nil && t.ID != nil) {
+		cp := *t
+		*dst = &cp
+	}
+}
+
 func extractEquippedTrophyFromDoc(doc *html.Node, p *PlayerInfo) {
 	if doc == nil || p == nil {
 		return
@@ -965,43 +996,49 @@ func extractEquippedTrophyFromDoc(doc *html.Node, p *PlayerInfo) {
 			hasClassSubstring(n, "honor_block_")
 	}
 	nodes := findAll(doc, isHonorHolder)
+	slot := 0
 	for _, honor := range nodes {
-		if isBlockedNode(honor) {
+		if slot >= 3 {
+			break
+		}
+		if isBlockedNode(honor) || closest(honor.Parent, isHonorHolder) != nil {
 			continue
 		}
 		t := parseTrophyNode(honor)
 		if t == nil {
 			continue
 		}
-		if t.ImgKey != "" && p.EquippedTrophyImgKey == "" {
-			p.EquippedTrophyImgKey = t.ImgKey
+		if t.ImgKey == "" && t.Name == "" && t.ID == nil {
+			continue
 		}
-		if t.Name != "" || t.ID != nil {
-			if p.Trophy == nil || (p.Trophy.Name == "" && t.Name != "") || (p.Trophy.ID == nil && t.ID != nil) {
-				cp := *t
-				p.Trophy = &cp
-			}
-			if p.Trophy != nil && p.Trophy.Name != "" {
-				return
-			}
-		}
+		setPlayerTrophySlot(p, slot, t)
+		slot++
 	}
 	// Fallback: direct .player_honor_text / .player_honor_text_view even without standard outer class
-	if p.Trophy == nil {
-		if lbl := findFirst(doc, func(n *html.Node) bool {
-			return hasAnyClass(n, "player_honor_text", "player_honor_text_view") || hasClassSubstring(n, "player_honor_text")
-		}); lbl != nil {
-			cand := nodeText(lbl)
-			if !isTrophyNoiseLabel(cand) {
-				frameStr := collectStylesAndClasses(lbl)
-				if lbl.Parent != nil {
-					frameStr += " " + collectStylesAndClasses(lbl.Parent)
-					if lbl.Parent.Parent != nil {
-						frameStr += " " + attr(lbl.Parent.Parent, "class") + " " + attr(lbl.Parent.Parent, "style")
-					}
-				}
-				p.Trophy = &TrophyItem{Name: cand, Color: colorFromFrame(frameStr)}
+	if slot == 0 {
+		isHonorText := func(n *html.Node) bool {
+			return n != nil && n.Type == html.ElementNode && (hasAnyClass(n, "player_honor_text", "player_honor_text_view") || hasClassSubstring(n, "player_honor_text"))
+		}
+		for _, lbl := range findAll(doc, isHonorText) {
+			if slot >= 3 {
+				break
 			}
+			if isBlockedNode(lbl) || closest(lbl.Parent, isHonorText) != nil {
+				continue
+			}
+			cand := nodeText(lbl)
+			if isTrophyNoiseLabel(cand) {
+				continue
+			}
+			frameStr := collectStylesAndClasses(lbl)
+			if lbl.Parent != nil {
+				frameStr += " " + collectStylesAndClasses(lbl.Parent)
+				if lbl.Parent.Parent != nil {
+					frameStr += " " + attr(lbl.Parent.Parent, "class") + " " + attr(lbl.Parent.Parent, "style")
+				}
+			}
+			setPlayerTrophySlot(p, slot, &TrophyItem{Name: cand, Color: colorFromFrame(frameStr)})
+			slot++
 		}
 	}
 }
@@ -1063,6 +1100,7 @@ func parseTrophiesDoc(doc *html.Node, p *PlayerInfo, out *[]TrophyItem) PageCoun
 			hasClassSubstring(n, "honor_get_block")
 	}
 	nodes := findAll(doc, isTrophyNode)
+	eqSlot := 0
 	for _, node := range nodes {
 		if isBlockedNode(node) || closest(node.Parent, isTrophyNode) != nil {
 			continue
@@ -1070,11 +1108,25 @@ func parseTrophiesDoc(doc *html.Node, p *PlayerInfo, out *[]TrophyItem) PageCoun
 		rep.Rows++
 		if item := parseTrophyNode(node); item != nil {
 			if p != nil && (item.Name != "" || item.ID != nil) {
-				matchedImg := item.ImgKey != "" && p.EquippedTrophyImgKey != "" && item.ImgKey == p.EquippedTrophyImgKey
-				isEq := matchedImg || hasClass(node, "player_honor_short") || isEquippedTrophyCard(node)
-				if isEq && (p.Trophy == nil || p.Trophy.Name == "" || (p.Trophy.ID == nil && item.ID != nil)) {
-					cp := *item
-					p.Trophy = &cp
+				matchedSlot := -1
+				if item.ImgKey != "" {
+					for sIdx := 0; sIdx < 3; sIdx++ {
+						if p.EquippedTrophyImgKeys[sIdx] != "" && item.ImgKey == p.EquippedTrophyImgKeys[sIdx] {
+							matchedSlot = sIdx
+							break
+						}
+					}
+					if matchedSlot < 0 && p.EquippedTrophyImgKey != "" && item.ImgKey == p.EquippedTrophyImgKey {
+						matchedSlot = 0
+					}
+				}
+				if matchedSlot >= 0 {
+					setPlayerTrophySlot(p, matchedSlot, item)
+				} else if hasClass(node, "player_honor_short") || isEquippedTrophyCard(node) {
+					if eqSlot < 3 {
+						setPlayerTrophySlot(p, eqSlot, item)
+						eqSlot++
+					}
 				}
 			}
 			if item.Name != "" || item.ID != nil {

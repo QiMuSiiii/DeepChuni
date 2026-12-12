@@ -264,15 +264,32 @@ function parseChunithmHomeHtml224(html){
   const rb=Number(stripTags224(rebM[1]).replace(/[^0-9]/g,''));
   if(Number.isInteger(rb)&&rb>=0&&rb<=99){out.reborn_count=rb;out.reincarnation=rb;}
  }
- // Equipped trophy (honor) — inspect class, style background-image, and inner img
- const honorWrap=src.match(/<div[^>]+class="([^"]*player_honor_short[^"]*)"([^>]*)>([\s\S]*?)<\/div>\s*<\/div>/i)
-  ||src.match(/<div[^>]+class="([^"]*honor_block[^"]*)"([^>]*)>([\s\S]*?)<\/div>/i);
- const honorTextM=src.match(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
- if(honorTextM){
-  const hName=stripTags224(honorTextM[1]).slice(0,160);
-  const hColor=parseChunithmColorFromClass224((honorWrap?.[1]||'')+' '+(honorWrap?.[2]||'')+' '+(honorWrap?.[3]?.slice(0,260)||''));
-  if(hName)out.trophy={name:hName,color:hColor};
+ // Equipped trophies (up to 3 slots: main + sub1 + sub2, CHUNITHM-NET order)
+ const parsedHonors=[];
+ const honorBlockRe=/<div[^>]+class="([^"]*(?:player_honor_short|honor_block)[^"]*)"([^>]*)>([\s\S]*?)<\/div>(?:\s*<\/div>)?/gi;
+ for(const m of src.matchAll(honorBlockRe)){
+  if(parsedHonors.length>=3)break;
+  const cls=m[1]||'',attrs=m[2]||'',inner=m[3]||'';
+  const txtM=inner.match(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
+  const hName=stripTags224(txtM?txtM[1]:inner).slice(0,160);
+  const frameStr=cls+' '+attrs+' '+inner.slice(0,320);
+  const hColor=parseChunithmColorFromClass224(frameStr);
+  const imgIdM=frameStr.match(/honor_image_(\d+)/i);
+  const hId=imgIdM?Number(imgIdM[1]):null;
+  if(hName||(Number.isInteger(hId)&&hId>0)){
+   parsedHonors.push({...(Number.isInteger(hId)&&hId>0?{id:hId}:{}),...(hName?{name:hName}:{}),color:hColor});
+  }
  }
+ if(!parsedHonors.length){
+  for(const m of src.matchAll(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/gi)){
+   if(parsedHonors.length>=3)break;
+   const hName=stripTags224(m[1]).slice(0,160);
+   if(hName)parsedHonors.push({name:hName,color:'normal'});
+  }
+ }
+ if(parsedHonors[0])out.trophy=parsedHonors[0];
+ if(parsedHonors[1])out.trophySub1=parsedHonors[1];
+ if(parsedHonors[2])out.trophySub2=parsedHonors[2];
  // Class emblem (base & medal 1..6)
  const ceBase=src.match(/classemblem_base_0?([1-6])/i);
  const ceMedal=src.match(/classemblem_medal_0?([1-6])/i);
@@ -1118,15 +1135,19 @@ function parseDirectSyncPayload224(input){
  ];
  for(const th of trophyHtmlParts)rawTrophies.push(...parseChunithmTrophyListHtml224(th));
  const inventoryCount=rawTrophies.length;
- if(parsedHome.trophy)rawTrophies.push(parsedHome.trophy);
- if(input.player?.trophy)rawTrophies.push(input.player.trophy);
- const trophies=normalizeOwnedTrophies109(rawTrophies,ownedTrophyCatalog109());
-
  const rawPlayer=input.player&&typeof input.player==='object'?input.player:{};
+ for(const extraT of [parsedHome.trophy,parsedHome.trophySub1,parsedHome.trophySub2,rawPlayer.trophy,rawPlayer.trophySub1,rawPlayer.trophySub2]){
+  if(extraT)rawTrophies.push(extraT);
+ }
+ const trophyCat=ownedTrophyCatalog109();
+ const trophies=normalizeOwnedTrophies109(rawTrophies,trophyCat);
+
  const playerName=String(rawPlayer.name||parsedHome.name||'CHUNITHM 玩家').replace(/[\p{Cc}]/gu,'').trim().slice(0,48)||'CHUNITHM 玩家';
  const rating=Number.isFinite(Number(rawPlayer.rating))?Number(rawPlayer.rating):(Number.isFinite(parsedHome.rating)?parsedHome.rating:0);
- const equippedTrophyRaw=rawPlayer.trophy||parsedHome.trophy||null;
- const equippedTrophy=equippedTrophyRaw?(normalizeOwnedTrophies109([equippedTrophyRaw],ownedTrophyCatalog109())[0]||null):null;
+ const resolveEqTrophy=rawVal=>rawVal?(normalizeOwnedTrophies109([rawVal],trophyCat)[0]||null):null;
+ const equippedTrophy=resolveEqTrophy(rawPlayer.trophy||parsedHome.trophy||null);
+ const equippedTrophySub1=resolveEqTrophy(rawPlayer.trophySub1||parsedHome.trophySub1||null);
+ const equippedTrophySub2=resolveEqTrophy(rawPlayer.trophySub2||parsedHome.trophySub2||null);
 
  const rebornRaw=rawPlayer.reborn_count??rawPlayer.reincarnation??parsedHome.reborn_count??parsedHome.reincarnation;
  const rebornNum=rebornRaw==null?NaN:Number(rebornRaw);
@@ -1141,6 +1162,8 @@ function parseDirectSyncPayload224(input){
   ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:parsedHome.rating_possession||null,...(parsedHome.rating_possession?{boardSource:'profile'}:{}),op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
   ...(rawPlayer.class_emblem||parsedHome.class_emblem?{class_emblem:rawPlayer.class_emblem||parsedHome.class_emblem}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
+  ...(equippedTrophySub1?{trophySub1:equippedTrophySub1}:{}),
+  ...(equippedTrophySub2?{trophySub2:equippedTrophySub2}:{}),
   ...(equippedChar?{character:equippedChar}:{})
  };
 

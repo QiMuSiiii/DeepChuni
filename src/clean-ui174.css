@@ -78,8 +78,8 @@ body[data-ui-style="clean"] {
   --cu-board-none-bd: #e9ecef;
   --cu-board-silver-bg: linear-gradient(130deg, #f0f9ff 0%, #d0ebff 48%, #e7f5ff 100%);
   --cu-board-silver-bd: #74c0fc;
-  --cu-board-gold-bg: linear-gradient(130deg, #fff9db 0%, #ffe066 50%, #fff3bf 100%);
-  --cu-board-gold-bd: #fab005;
+  --cu-board-gold-bg: linear-gradient(128deg, #edb009 0%, #ffe247 48%, #dfa004 100%);
+  --cu-board-gold-bd: #c78604;
   --cu-board-platina-bg: linear-gradient(130deg, #fffdf5 0%, #f3e6c2 44%, #e7f5ff 78%, #faf3dc 100%);
   --cu-board-platina-bd: #cbb26a;
   --cu-board-rainbow-bg: linear-gradient(126deg, #ffdeeb 0%, #e5dbff 24%, #d0ebff 48%, #c3fae8 72%, #fff3bf 100%);

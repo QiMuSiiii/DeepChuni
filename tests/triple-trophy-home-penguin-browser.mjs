@@ -238,6 +238,41 @@ try {
   assert.equal(restoredPref.trophySub2Id, 3);
   assert.equal(restoredPref.showHomePenguin, true);
 
+  // 10. Test Direct Sync HTML automatically extracts all 3 trophies (main + sub1 + sub2)!
+  const tokRes = await fetch(`${server.url}/api/direct-sync/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie, origin: server.url },
+    body: JSON.stringify({ rotate: true }),
+  });
+  assert.equal(tokRes.status, 200);
+  const directToken = (await tokRes.json()).token;
+  const directHomeHtml = `<!doctype html><html><body>
+    <div class="player_name_in">直连三称号测试</div>
+    <div class="player_lv">66</div>
+    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_rainbow.png)"><div class="player_honor_text"><span>直连主称号</span></div></div>
+    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_platina.png)"><div class="player_honor_text"><span>直连副称号一</span></div></div>
+    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_gold.png)"><div class="player_honor_text"><span>直连副称号二</span></div></div>
+  </body></html>`;
+  const directPushRes = await fetch(`${server.url}/api/direct-sync/push`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${directToken}` },
+    body: JSON.stringify({
+      region: 'cn',
+      html: {
+        home: directHomeHtml,
+        friendCode: '<div class="user_data_friend_code">998877665544332</div>',
+      },
+      scores: [{ id: 2059, level_index: 3, score: 1009000, full_combo: 'alljustice' }],
+    }),
+  });
+  assert.equal(directPushRes.status, 200, 'direct sync push with 3 trophies must succeed');
+  const directPushData = await directPushRes.json();
+  const directSrcRes = await fetch(`${server.url}/api/sources/${directPushData.sourceId}`, { headers: { Cookie: cookie } });
+  const directSrc = await directSrcRes.json();
+  assert.equal(directSrc.player?.trophy?.name, '直连主称号');
+  assert.equal(directSrc.player?.trophySub1?.name, '直连副称号一');
+  assert.equal(directSrc.player?.trophySub2?.name, '直连副称号二');
+
   await context.close();
   console.log(`PASS triple-trophy-home-penguin-browser: adaptive heights (3:${Math.round(state3.cardH)}px > 2:${Math.round(h2)}px > 1:${Math.round(h1)}px > 0:${Math.round(state0.cardH)}px), home penguin toggle & jump, 6 viewports x 3 themes & clean recents verified!`);
 } finally {
