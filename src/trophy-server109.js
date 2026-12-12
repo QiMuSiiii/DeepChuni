@@ -1,3 +1,24 @@
+let trophyCatalogByIdCache299={ref:null,profRef:null,map:null};
+function ownedTrophyCatalogById299(){
+ const ref=typeof OWNED_TROPHY_CATALOG109==='undefined'?null:OWNED_TROPHY_CATALOG109;
+ const profRef=typeof PROFILE_TROPHIES==='undefined'?null:PROFILE_TROPHIES?.trophies;
+ if(!trophyCatalogByIdCache299.map||trophyCatalogByIdCache299.ref!==ref||trophyCatalogByIdCache299.profRef!==profRef){
+  const m=new Map();
+  for(const t of ownedTrophyCatalog109())if(t&&Number.isSafeInteger(Number(t.id)))m.set(Number(t.id),t);
+  trophyCatalogByIdCache299={ref,profRef,map:m};
+ }
+ return trophyCatalogByIdCache299.map;
+}
+function reconcileTrophyWithCatalog299(t){
+ if(!t||typeof t!=='object')return t;
+ const id=Number(t.id);
+ if(!Number.isSafeInteger(id)||id<=0)return t;
+ const cat=ownedTrophyCatalogById299().get(id);
+ if(!cat)return t;
+ const color=cat.color||t.color||'normal';
+ const group=cat.group||trophyGroup109({...cat,name:cat.name||t.name,color});
+ return {...t,name:cat.name||t.name,color,group,...(cat.art?{art:cat.art}:{})};
+}
 function ownedTrophyCatalog109(){
  return [...(typeof OWNED_TROPHY_CATALOG109==='undefined'?[]:OWNED_TROPHY_CATALOG109),...(PROFILE_TROPHIES.trophies||[])];
 }

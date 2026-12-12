@@ -146,12 +146,9 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .pg245-parts-head b{color:
 
 /* DeepChuni v297 · CHUNITHM-NET 3-Trophy Adaptive Stack & Home Virtual Avatar ("你的虚拟形象") */
 .player-home.compact-profile.has-no-trophy297 .compact-player{margin-top:4px}
-.trophy-stack297{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%}
+.trophy-stack297{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-width:0;max-width:100%;overflow:hidden}
 .trophy-stack297.is-count-1{gap:0}
-.trophy-slot297{display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
-.trophy-slot297.is-sub{--trophy-plate-min-h:30px;--trophy-plate-pad:3px 16px;--trophy-plate-fs:13.5px;--trophy-plate-rad:7px;--trophy-fx-w:min(82%,440px)}
-.trophy-preview-stage108 .trophy-slot297.is-sub{--trophy-plate-min-h:27px;--trophy-plate-pad:2px 14px;--trophy-plate-fs:12.5px;--trophy-fx-w:min(84%,340px)}
-.trophy-slot297.is-sub > .trophy-img{height:34px;max-height:36px;width:auto;max-width:min(82%,440px);object-fit:contain;display:block;margin:0 auto}
+.trophy-slot297{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;max-width:100%;overflow:hidden}
 .trophy-empty-note297{font-size:12px;color:var(--card-muted93,#64748b);text-align:center;padding:8px 10px}
 .trophy-slot-tabs297{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .trophy-slot-tab297{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:5px 6px;border:1.5px solid var(--card-line93,#d8cde5);border-radius:10px;background:linear-gradient(125deg,#ffffffec,#f3f6ffde);color:var(--card-ink93,#2b2139);font:inherit;min-width:0;transition:border-color .15s,background .15s,box-shadow .15s}
@@ -196,8 +193,6 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme=
 html[data-ui-style="clean"][data-clean-scheme="dark"] .home-penguin-stage-btn297::after{background:radial-gradient(ellipse at center,rgba(56,189,248,0.26) 0%,rgba(56,189,248,0.06) 58%,transparent 76%)}
 
 @media(max-width:760px){
- .trophy-slot297.is-sub{--trophy-plate-min-h:26px;--trophy-plate-pad:2px 12px;--trophy-plate-fs:12.5px;--trophy-plate-rad:6px;--trophy-fx-w:min(86%,320px)}
- .trophy-slot297.is-sub > .trophy-img{height:28px;max-height:30px}
  .home-penguin-card297{margin-top:10px;padding:10px 11px 11px;border-radius:14px}
  .home-penguin-head297{margin-bottom:8px}
  .home-penguin-head297 h3{font-size:14px}

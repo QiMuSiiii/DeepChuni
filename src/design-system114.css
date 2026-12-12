@@ -5036,34 +5036,9 @@ body:not([data-art-theme="paradiselost"]) .achievement-banner.banner-champagne {
 .net-title-plate.is-scrolling108:hover .net-title-track108,
 .net-title-plate.is-scrolling108:focus .net-title-track108,
 .net-title-plate.is-scrolling108:focus-within .net-title-track108,
-.net-title-plate.is-scrolling108.is-marquee-paused127 .net-title-track108,
 .lb-trophy-tag107.is-scrolling108:hover .net-title-track108,
 .lb-trophy-tag107.is-scrolling108:focus-within .net-title-track108 {
   animation-play-state: paused !important;
-}
-.trophy-marquee-pause127 {
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 4;
-  min-width: 24px;
-  min-height: 24px;
-  padding: 0 5px;
-  border-radius: 999px;
-  border: 1px solid rgba(30, 24, 56, 0.28);
-  background: rgba(255, 255, 255, 0.88);
-  color: #1e1838;
-  font-size: 10px;
-  font-weight: 900;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.net-title-plate.is-scrolling108 .net-title-text {
-  padding-right: 32px !important;
 }
 
 /* 6. Offscreen Version Trophy Pause (IntersectionObserver) */

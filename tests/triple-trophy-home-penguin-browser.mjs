@@ -38,8 +38,8 @@ const bridgeServer = http.createServer(async (req, res) => {
       characterId: 9740,
       charaIllustId: 9741,
       trophyId: 1,
-      trophyIdSub1: 2,
-      trophyIdSub2: 3,
+      trophyIdSub1: 9704,
+      trophyIdSub2: 9581,
       avatarWear: 3103401,
       avatarHead: 3203401,
       avatarFace: 3303401,
@@ -57,7 +57,7 @@ const bridgeServer = http.createServer(async (req, res) => {
     characters: [
       { id: 9740, level: 50, playCount: 80, assignIllust: 9741, exMaxLv: 50 },
     ],
-    trophyIds: [1, 2, 3, 4, 5],
+    trophyIds: [1, 2, 3, 4, 5, 9581, 9704],
     recents: [
       { musicId: 2059, level: 3, score: 1009500 },
     ],
@@ -112,12 +112,18 @@ try {
   const state3 = await page.evaluate(() => {
     const card = document.querySelector('.player-home');
     const stack = document.querySelector('.player-home .trophy-stack297');
+    const slotBoxes = [...(stack?.querySelectorAll('.trophy-slot297') || [])].map(s => {
+      const plate = s.firstElementChild || s;
+      const r = plate.getBoundingClientRect();
+      return { w: r.width, h: r.height };
+    });
     const penguin = document.querySelector('#homeVirtualAvatar297');
     const goals = document.querySelector('#homeNextGoals');
     return {
       cardH: card?.getBoundingClientRect().height || 0,
       stackH: stack?.getBoundingClientRect().height || 0,
-      slots: stack?.querySelectorAll('.trophy-slot297').length || 0,
+      slots: slotBoxes.length,
+      slotBoxes,
       hasPenguin: !!penguin,
       penguinTop: penguin?.getBoundingClientRect().top || 0,
       cardBottom: card?.getBoundingClientRect().bottom || 0,
@@ -126,6 +132,8 @@ try {
     };
   });
   assert.equal(state3.slots, 3, 'Must render 3 trophy slots');
+  assert.ok(Math.abs(state3.slotBoxes[0].w - state3.slotBoxes[1].w) <= 1.5 && Math.abs(state3.slotBoxes[1].w - state3.slotBoxes[2].w) <= 1.5, `All 3 trophy plates must have identical width: ${JSON.stringify(state3.slotBoxes)}`);
+  assert.ok(Math.abs(state3.slotBoxes[0].h - state3.slotBoxes[1].h) <= 1.5 && Math.abs(state3.slotBoxes[1].h - state3.slotBoxes[2].h) <= 1.5, `All 3 trophy plates must have identical height: ${JSON.stringify(state3.slotBoxes)}`);
   assert.equal(state3.hasPenguin, true, 'Home virtual avatar card must render by default');
   assert.equal(state3.hasStage, true, 'Penguin 14-layer stage must render inside virtual avatar card');
   assert.ok(state3.penguinTop >= state3.cardBottom - 2, 'Virtual avatar card must appear below profile card');
@@ -145,12 +153,50 @@ try {
           const sw = sel === '.player-home' ? 0 : (el.scrollWidth - el.clientWidth);
           return (r.right > window.innerWidth + 1 || sw > 2) ? { sel, right: Math.round(r.right), iw: window.innerWidth, sw } : null;
         }).filter(Boolean);
-        return { bad, docOv: document.documentElement.scrollWidth - window.innerWidth };
+        return {
+          bad,
+          docOv: document.documentElement.scrollWidth - window.innerWidth,
+          pauseBtns: document.querySelectorAll('.trophy-marquee-pause127').length,
+        };
       });
       assert.equal(ovInfo.bad.length, 0, `Profile/trophy/penguin overflow at ${theme} ${w}x${h}: ${JSON.stringify(ovInfo.bad)}`);
+      assert.equal(ovInfo.pauseBtns, 0, `Must NOT render marquee play/pause button at ${theme} ${w}x${h}`);
     }
   }
   await page.evaluate(() => { localStorage.setItem('chuni-art-theme', 'xvx'); applyVisualTheme(); });
+
+  // 2b. Verify #profileEditor with extra-long trophy has ZERO horizontal scroll & ZERO pause button on mobile 375x812 & 320x568
+  for (const [w, h] of [[375, 812], [320, 568]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.click('#editProfile');
+    await page.waitForSelector('#profileEditor[open]', { timeout: 10000 });
+    await page.waitForTimeout(160);
+    const edCheck = await page.evaluate(() => {
+      const dlg = document.querySelector('#profileEditor');
+      const wrap = document.querySelector('#profileEditor .pe238-wrap');
+      const prev = document.querySelector('#profileEditor .pe238-trophy-prev');
+      const slots = [...document.querySelectorAll('#profileEditor .pe238-trophy-prev .trophy-slot297 .net-title-plate')].map(el => {
+        const r = el.getBoundingClientRect();
+        return { w: r.width, h: r.height };
+      });
+      return {
+        dlgOv: dlg ? dlg.scrollWidth - dlg.clientWidth : 0,
+        wrapOv: wrap ? wrap.scrollWidth - wrap.clientWidth : 0,
+        prevOv: prev ? prev.scrollWidth - prev.clientWidth : 0,
+        pauseBtns: document.querySelectorAll('.trophy-marquee-pause127').length,
+        slots,
+      };
+    });
+    assert.ok(edCheck.dlgOv <= 1, `#profileEditor must not scroll horizontally at ${w}x${h}: ${JSON.stringify(edCheck)}`);
+    assert.ok(edCheck.wrapOv <= 1, `.pe238-wrap must not scroll horizontally at ${w}x${h}: ${JSON.stringify(edCheck)}`);
+    assert.ok(edCheck.prevOv <= 1, `.pe238-trophy-prev must not overflow at ${w}x${h}: ${JSON.stringify(edCheck)}`);
+    assert.equal(edCheck.pauseBtns, 0, `#profileEditor must not render play/pause buttons at ${w}x${h}`);
+    if (edCheck.slots.length === 3) {
+      assert.ok(Math.abs(edCheck.slots[0].w - edCheck.slots[1].w) <= 1.5 && Math.abs(edCheck.slots[1].w - edCheck.slots[2].w) <= 1.5, `All 3 preview plates must have equal width at ${w}x${h}: ${JSON.stringify(edCheck.slots)}`);
+    }
+    await page.click('#profileEditor .close');
+    await page.waitForFunction(() => !document.querySelector('#profileEditor')?.open, { timeout: 10000 });
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
 
   // 3. Test clicking the home penguin card jumps to 收藏品进度 -> 我的角色 -> 我的企鹅

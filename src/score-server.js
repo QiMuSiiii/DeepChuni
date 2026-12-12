@@ -73,7 +73,13 @@ async function setQuickSyncPriority(user,sourceId,env){
 function sourcePreferenceData(source){
  let raw={};
  try{raw=typeof source?.preferences==='string'?JSON.parse(source.preferences||'{}'):(source?.preferences||{});}catch{}
- return normalizeStoredOpLocks(raw);
+ const out=normalizeStoredOpLocks(raw);
+ if(typeof reconcileTrophyWithCatalog299==='function'){
+  if(out.trophyDisplay)out.trophyDisplay=reconcileTrophyWithCatalog299(out.trophyDisplay);
+  if(out.trophySub1Display)out.trophySub1Display=reconcileTrophyWithCatalog299(out.trophySub1Display);
+  if(out.trophySub2Display)out.trophySub2Display=reconcileTrophyWithCatalog299(out.trophySub2Display);
+ }
+ return out;
 }
 function publicSourcePreferences(preferences){const {_scoreOverrides,_scoreRevision,_syncedBoard,_opLocksEpoch,...visible}=preferences||{};return visible;}
 function sourceScoreView(source){const pref=sourcePreferenceData(source);return {preferences:publicSourcePreferences(pref),scoreOverrides:pref._scoreOverrides||{},scoreRevision:pref._scoreRevision||0};}

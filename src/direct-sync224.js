@@ -225,11 +225,26 @@ function normCompactKey224(s){
 
 function parseChunithmColorFromClass224(cls){
  const c=String(cls||'').toLowerCase();
- if(/rainbow|虹/.test(c))return 'rainbow';
- if(/platina|platinum|白金/.test(c))return 'platina';
- if(/gold|金/.test(c))return 'gold';
- if(/silver|银|銀/.test(c))return 'silver';
- if(/ultima|kop|staff|geki|ongeki|maimai|image/.test(c))return /ultima/.test(c)?'ultima':'gold';
+ const bgM=c.match(/(?:honor|trophy)_bg_([a-z0-9]+)/);
+ if(bgM){
+  const b=bgM[1];
+  if(b==='rainbow'||b==='kop'||b==='staff')return 'rainbow';
+  if(b==='platina'||b==='platinum'||b==='ongeki'||b==='maimai'||b==='pjsk'||b==='geki')return 'platina';
+  if(b==='gold')return 'gold';
+  if(b==='silver')return 'silver';
+  if(b==='copper'||b==='bronze')return 'copper';
+  if(b==='ultima')return 'ultima';
+  if(b==='normal')return 'normal';
+ }
+ if(/honor_image_/.test(c))return 'image';
+ if(/rainbow/.test(c))return 'rainbow';
+ if(/platina|platinum/.test(c))return 'platina';
+ if(/gold/.test(c))return 'gold';
+ if(/silver/.test(c))return 'silver';
+ if(/copper|bronze/.test(c))return 'copper';
+ if(/ultima/.test(c))return 'ultima';
+ if(/ongeki|maimai|pjsk|geki/.test(c))return 'platina';
+ if(/kop|staff/.test(c))return 'rainbow';
  return 'normal';
 }
 
@@ -1259,6 +1274,7 @@ async function saveDirectSource224(user,parsed,env){
  const finalCharacters=[...characterMap.values()];
  const collections=mergeDirectCollections225(prevPayload.collections,parsed.collections);
  const prevPlayer=prevPayload?.player&&typeof prevPayload.player==='object'?prevPayload.player:{};
+ const hasFreshTrophies=Boolean(parsed.player.trophy||parsed.player.trophySub1||parsed.player.trophySub2);
  const mergedPlayer={
   ...prevPlayer,
   ...parsed.player,
@@ -1266,8 +1282,14 @@ async function saveDirectSource224(user,parsed,env){
   name:parsed.player.name&&parsed.player.name!=='CHUNITHM 玩家'?parsed.player.name:(prevPlayer.name||parsed.player.name),
   friend_code:parsed.player.friend_code||prevPlayer.friend_code||identity,
   ...(parsed.player.character?{character:parsed.player.character}:(prevPlayer.character?{character:prevPlayer.character}:{})),
-  ...(parsed.player.trophy?{trophy:parsed.player.trophy}:(prevPlayer.trophy?{trophy:prevPlayer.trophy}:{}))
+  ...(hasFreshTrophies
+   ?{...(parsed.player.trophy?{trophy:parsed.player.trophy}:{}),...(parsed.player.trophySub1?{trophySub1:parsed.player.trophySub1}:{}),...(parsed.player.trophySub2?{trophySub2:parsed.player.trophySub2}:{})}
+   :{...(prevPlayer.trophy?{trophy:prevPlayer.trophy}:{}),...(prevPlayer.trophySub1?{trophySub1:prevPlayer.trophySub1}:{}),...(prevPlayer.trophySub2?{trophySub2:prevPlayer.trophySub2}:{})})
  };
+ if(hasFreshTrophies){
+  if(!parsed.player.trophySub1)delete mergedPlayer.trophySub1;
+  if(!parsed.player.trophySub2)delete mergedPlayer.trophySub2;
+ }
 
  if(mergedPlayer.character)mergedPlayer.character=characterMap.get(mergedPlayer.character.id)||mergedPlayer.character;
  const automatic=['direct-proxy','direct-net225','direct-cloud226','direct-bookmarklet'].includes(parsed.mode);

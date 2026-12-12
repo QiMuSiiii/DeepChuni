@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const root = path.resolve(import.meta.dirname, '..');
+const cat = JSON.parse(fs.readFileSync(path.join(root, 'src/trophy-catalog109.json'), 'utf8'));
+const guide = JSON.parse(fs.readFileSync(path.join(root, 'src/trophy-guide158.json'), 'utf8'));
+const byId = new Map(cat.map(t => [t.id, t]));
+
+// 1. Authoritative rare_type mapping spot checks (all previously broken in v244 off-by-one import)
+const mustMatch = [
+  [9400, 'gold', 'aj-exp'],
+  [9401, 'platina', 'aj-mas'],
+  [9402, 'gold', 'aj-exp'],
+  [9403, 'platina', 'aj-mas'],
+  [9404, 'gold', 'aj-exp'],
+  [9405, 'platina', 'aj-mas'],
+  [9581, 'platina', undefined], // 完全調和（パーフェクト・ハーモニー）
+  [9704, 'platina', undefined], // 月の魔法でその目に映るのなら灰になってしまってもいい
+  [9701, 'silver', undefined],  // はじまりの未知と―終わらない未知で―
+  [9702, 'platina', undefined], // 歌う 未来の歌を 今 ありのまま
+  [5010, 'rainbow', undefined], // CHUNITHM NEW ログイン300日達成！
+  [9618, 'platina', undefined], // キャラ Lv.150 (was wrongly ultima)
+  [9673, 'rainbow', undefined], // キャラ Lv.200 (was wrongly ultima)
+  [10128, 'ultima', 'aj-ult'],  // ULTIMA AJ (was wrongly image)
+  [10571, 'platina', undefined] // Jade - 200days of Mate
+];
+for (const [id, wantColor, wantGroup] of mustMatch) {
+  const hit = byId.get(id);
+  assert.ok(hit, `Catalog must include trophy #${id}`);
+  assert.equal(hit.color, wantColor, `Trophy #${id} (${hit.name}) color must be ${wantColor}, got ${hit.color}`);
+  if (wantGroup) assert.equal(hit.group, wantGroup, `Trophy #${id} (${hit.name}) group must be ${wantGroup}, got ${hit.group}`);
+}
+
+// 2. Global invariants on trophy-catalog109.json
+for (const t of cat) {
+  if (t.group === 'aj-exp') assert.equal(t.color, 'gold', `EXPERT AJ trophy #${t.id} (${t.name}) must be gold`);
+  if (t.group === 'aj-mas') assert.equal(t.color, 'platina', `MASTER AJ trophy #${t.id} (${t.name}) must be platina`);
+  if (t.group === 'aj-ult') assert.equal(t.color, 'ultima', `ULTIMA AJ trophy #${t.id} (${t.name}) must be ultima`);
+}
+const guideFixed = new Map(guide.items.map(it => [it.n, it.r]));
+for (const [nm, want] of [['タコピーの原罪', 'silver'], ['しな×スパ', 'gold'], ['いつだって救われたいので…', 'platina'], ['Indigo - 300days of Mate', 'platina']]) {
+  assert.equal(guideFixed.get(nm), want, `trophy-guide158 ${nm} rarity must be ${want}`);
+}
+
+// 3. Zero undecoded HTML entities across ALL src/*.json data files
+const ENTITY_RE = /&(?:#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos|nbsp|mdash|ndash|hellip|hearts|clubs|spades|diams|copy|reg|trade);/g;
+for (const f of fs.readdirSync(path.join(root, 'src')).filter(x => x.endsWith('.json'))) {
+  const txt = fs.readFileSync(path.join(root, 'src', f), 'utf8');
+  const m = txt.match(ENTITY_RE);
+  assert.equal(m, null, `Undecoded HTML entities found in src/${f}: ${(m || []).slice(0, 5).join(', ')}`);
+}
+
+// 4. normalizeOwnedTrophies109 never cross-color matches, never collapses multi-color same-name trophies,
+//    and self-heals stale catalog-ID entries
+const sandbox = { console };
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/domain.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/trophies109.js'), 'utf8'), sandbox);
+
+const normalized = sandbox.normalizeOwnedTrophies109([
+  // Same-name multi-color song trophies scraped from NET without ID
+  { name: 'Worlders', color: 'gold' },
+  { name: 'Worlders', color: 'platina' },
+  // Stale DB row with positive catalog ID and old corrupted color -> must self-heal from catalog
+  { id: 9704, name: '月の魔法でその目に映るのなら灰になってしまってもいい', color: 'rainbow' },
+  // Brand-new NET trophy whose name collides with a rainbow trophy, but NET says silver -> must NOT cross-color match!
+  { name: 'CHUNITHM NEW ログイン300日達成！', color: 'silver' }
+], cat);
+
+const worlders = normalized.filter(t => t.name === 'Worlders');
+assert.equal(worlders.length, 2, 'Same-name gold + platina trophies must not collapse into 1');
+assert.deepEqual([...worlders.map(t => t.color)].sort(), ['gold', 'platina'], 'Worlders must keep both gold and platina');
+
+const healed = normalized.find(t => t.id === 9704);
+assert.equal(healed?.color, 'platina', 'Stale DB row with positive catalog ID must self-heal to platina');
+
+const silverNoCross = normalized.find(t => t.name === 'CHUNITHM NEW ログイン300日達成！');
+assert.equal(silverNoCross?.color, 'silver', 'Explicit source color must NEVER be overwritten by cross-color catalog fallback');
+
+// 5. resolveTrophyColor108 must not misclassify ordinary song/quote names containing 神/虹/極 as rainbow
+assert.notEqual(sandbox.resolveTrophyColor108({ name: 'ゲスの極み', color: '' }), 'rainbow');
+assert.notEqual(sandbox.resolveTrophyColor108({ name: '神っぽいな', color: '' }), 'rainbow');
+assert.equal(sandbox.resolveTrophyColor108({ name: 'CHUNITHM NEW ログイン300日達成！', color: '' }), 'rainbow');
+
+console.log('trophy-color-integrity: PASS');

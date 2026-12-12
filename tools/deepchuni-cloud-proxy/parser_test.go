@@ -210,15 +210,23 @@ func TestRinBridgeSignature(t *testing.T) {
 }
 
 func TestEquippedThreeTrophies(t *testing.T) {
-	homeDoc := parseDoc(t, `<div class="player_data_right">
-		<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_image_8773.png)"><div class="player_honor_text_view"><div class="player_honor_text"><span></span></div></div></div>
+	// Realistic CHUNITHM-NET DOM: outer .player_honor_box wrapping 3 .player_honor_short plates,
+	// with slot 0 being a hashed image-only honor resolved from /mobile/collection/trophy/ (and NOT overwritten by NEW COMER!)
+	homeDoc := parseDoc(t, `<div class="player_data_right"><div class="player_honor_box">
+		<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/tribute_amazon_hash.png)"><div class="player_honor_text_view"><div class="player_honor_text"><span></span></div></div></div>
 		<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_platina.png)"><div class="player_honor_text_view"><div class="player_honor_text"><span>七海 あおい／夢の合わさる場所で</span></div></div></div>
 		<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_gold.png)"><div class="player_honor_text_view"><div class="player_honor_text"><span>Just You</span></div></div></div>
+	</div></div>`)
+	collDoc := parseDoc(t, `<div>
+		<div class="player_honor_short" style="background-image:url(/mobile/img/honor_bg_normal.png)"><div class="player_honor_text"><span>NEW COMER</span></div></div>
+		<div class="honor_block" style="background-image:url(https://chunithm.wahlap.com/mobile/img/tribute_amazon_hash.png)"><div class="honor_text">TRIBUTE of AMAZON</div></div>
 	</div>`)
 	var p PlayerInfo
 	extractEquippedTrophyFromDoc(homeDoc, &p)
-	if p.Trophy == nil || p.Trophy.ID == nil || *p.Trophy.ID != 8773 {
-		t.Fatalf("slot 0 mismatch: %+v", p.Trophy)
+	var list []TrophyItem
+	parseTrophiesDoc(collDoc, &p, &list)
+	if p.Trophy == nil || p.Trophy.Name != "TRIBUTE of AMAZON" {
+		t.Fatalf("slot 0 mismatch (must resolve image honor, not NEW COMER): %+v", p.Trophy)
 	}
 	if p.TrophySub1 == nil || p.TrophySub1.Name != "七海 あおい／夢の合わさる場所で" || p.TrophySub1.Color != "platina" {
 		t.Fatalf("slot 1 mismatch: %+v", p.TrophySub1)

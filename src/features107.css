@@ -5351,10 +5351,10 @@ body .compact-profile .equipped-trophy.top-trophy {
 /* 1. Official Version Image Trophy (.trophy-img & .ver-trophy-fx108.ver-fx-plate)
    Width-driven with height:auto so aspect ratio stays 100% faithful while filling nameplate width generously! */
 body .player-home.compact-profile .top-trophy > .trophy-img,
-body .player-home.compact-profile .top-trophy .trophy-slot297.is-primary > .trophy-img,
+body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
 body .player-home.compact-profile .top-trophy > img:not(.avatar),
 body .trophy-preview-stage108 > .trophy-img,
-body .trophy-preview-stage108 .trophy-slot297.is-primary > .trophy-img {
+body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
   height: 54px !important;
   max-height: 62px !important;
   width: auto !important;
@@ -5405,8 +5405,9 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   justify-content: center !important;
   position: relative !important;
   isolation: isolate !important;
-  min-width: min(84%, 440px) !important;
-  max-width: min(92%, 520px) !important;
+  width: min(90%, 480px) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   min-height: var(--trophy-plate-min-h, 34px) !important;
   padding: var(--trophy-plate-pad, 4px 18px) !important;
   border-radius: var(--trophy-plate-rad, 8px) !important;
@@ -5419,8 +5420,9 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   overflow: hidden !important;
 }
 body .trophy-preview-stage108 .net-title-plate {
-  min-width: min(90%, 350px) !important;
-  max-width: 96% !important;
+  width: min(96%, 400px) !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   min-height: var(--trophy-plate-min-h, 32px) !important;
   font-size: var(--trophy-plate-fs, 14px) !important;
 }
@@ -5713,6 +5715,10 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   align-items: center !important;
   justify-content: center !important;
   min-height: 56px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  overflow: hidden !important;
   box-sizing: border-box !important;
 }
 body[data-art-theme="mate"] .trophy-preview-stage108 {
@@ -5730,10 +5736,10 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     padding: 2px 0 !important;
   }
   body .player-home.compact-profile .top-trophy > .trophy-img,
-  body .player-home.compact-profile .top-trophy .trophy-slot297.is-primary > .trophy-img,
+  body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
   body .player-home.compact-profile .top-trophy > img:not(.avatar),
   body .trophy-preview-stage108 > .trophy-img,
-  body .trophy-preview-stage108 .trophy-slot297.is-primary > .trophy-img {
+  body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
     height: 44px !important;
     max-height: 48px !important;
     width: auto !important;
@@ -5746,8 +5752,9 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     width: var(--trophy-fx-w, min(98%, 340px)) !important;
   }
   body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate {
-    min-width: min(92%, 326px) !important;
-    max-width: 97% !important;
+    width: min(96%, 340px) !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
     min-height: var(--trophy-plate-min-h, 30px) !important;
     padding: var(--trophy-plate-pad, 3px 14px) !important;
     font-size: var(--trophy-plate-fs, 13px) !important;
@@ -5757,8 +5764,10 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
 
 @media (max-width: 370px) {
   body .player-home.compact-profile .top-trophy > .trophy-img,
+  body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
   body .player-home.compact-profile .top-trophy > img:not(.avatar),
-  body .trophy-preview-stage108 > .trophy-img {
+  body .trophy-preview-stage108 > .trophy-img,
+  body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
     height: 40px !important;
     max-height: 44px !important;
     max-width: 99% !important;
@@ -5767,8 +5776,9 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     width: var(--trophy-fx-w, 99%) !important;
   }
   body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate {
-    min-width: 92% !important;
-    max-width: 97% !important;
+    width: 98% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
     min-height: var(--trophy-plate-min-h, 28px) !important;
     font-size: var(--trophy-plate-fs, 12.5px) !important;
   }
@@ -7102,11 +7112,11 @@ body #leaderboardSettings .leaderboard-settings-close{
 @media(max-width:390px){
  body .lb-header107 .leaderboard-settings-button{min-height:30px;padding:4px 7px;font-size:11px}
 }
-.trophy-inventory109{display:grid;gap:6px}
+.trophy-inventory109{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;max-width:100%}
 .trophy-inventory109 :is(input[type=search],select){width:100%;min-width:0}
 .trophy-inventory109 small{font-size:12px;color:var(--muted,#65566e)}
 .trophy-select-hidden226{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-.trophy-picker-box226{display:grid;gap:7px;padding:9px;border-radius:12px;border:1px solid var(--card-line93,rgba(148,163,184,.35));background:color-mix(in oklab,var(--card-bg,#ffffff) 92%,transparent)}
+.trophy-picker-box226{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;max-width:100%;box-sizing:border-box;padding:9px;border-radius:12px;border:1px solid var(--card-line93,rgba(148,163,184,.35));background:color-mix(in oklab,var(--card-bg,#ffffff) 92%,transparent)}
 .tp226-search-bar{display:flex;align-items:center;gap:6px;min-width:0}
 .tp226-search-slot{flex:1 1 auto;min-width:0;display:flex}
 .tp226-search-slot input{width:100%;min-width:0;margin:0}

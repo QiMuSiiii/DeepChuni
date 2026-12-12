@@ -4892,14 +4892,15 @@ html:root body.is-scrolling227:not(#_):not(#__):not(#___):not(#____) .board-orbi
     margin: 0 auto !important;
   }
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy > .trophy-img,
-  html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy .trophy-slot297.is-primary > .trophy-img,
+  html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy .trophy-slot297 > .trophy-img,
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy > img:not(.avatar) {
     max-width: min(100%, 520px) !important;
     margin: 0 auto !important;
   }
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy .net-title-plate {
-    min-width: min(86%, 440px) !important;
-    max-width: min(100%, 520px) !important;
+    width: min(90%, 480px) !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
     margin: 0 auto !important;
   }
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile.theoretical-profile > .top-trophy .theory-seal.theory-seal-sovereign143 {

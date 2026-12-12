@@ -552,26 +552,6 @@ function updateTrophyMarquee108(root=document){
     it.viewport.style.setProperty('--trophy-scroll-dist',`-${overflowPx}px`);
     it.viewport.style.setProperty('--trophy-scroll-duration',`${durationSec.toFixed(2)}s`);
     it.plate.classList.add('is-scrolling108');
-    if(it.paused)it.plate.classList.add('is-marquee-paused127');
-    // WCAG 2.2.2: provide explicit pause/resume control on standalone scrolling trophy plates (never inside 53px leaderboard rows).
-    if(it.plate.classList.contains('net-title-plate')&&!it.plate.closest('.lb-row107')){
-     if(!it.plate.hasAttribute('tabindex'))it.plate.setAttribute('tabindex','0');
-     const btn=document.createElement('button');
-     btn.type='button';
-     btn.className='trophy-marquee-pause127';
-     btn.setAttribute('aria-label',it.paused?'继续称号滚动':'暂停称号滚动');
-     btn.setAttribute('aria-pressed',String(it.paused));
-     btn.title='暂停 / 继续称号滚动';
-     btn.textContent=it.paused?'▶':'❚❚';
-     btn.onclick=e=>{
-      e.stopPropagation();
-      const paused=it.plate.classList.toggle('is-marquee-paused127');
-      btn.setAttribute('aria-pressed',String(paused));
-      btn.setAttribute('aria-label',paused?'继续称号滚动':'暂停称号滚动');
-      btn.textContent=paused?'▶':'❚❚';
-     };
-     it.plate.append(btn);
-    }
    }
   }
  };

@@ -1,3 +1,27 @@
+# v299 · 称号颜色体系全量修正、HTML 实体清理、直连三称号解析修复与编辑资料防溢出
+
+2026-12-12，基于 v298。
+
+- 变更：
+  - **根治全站称号颜色误判（全量 2,416 条目录修复 + 同步与读取自愈 + 防呆机制）**（`src/trophy-catalog109.json`、`src/trophy-guide158.json`、`src/trophies109.js`、`src/trophy-server109.js`、`src/score-server.js`、`src/server.js`、`src/domain.js`、`src/direct-sync224.js`、`tools/deepchuni-cloud-proxy/parser.go`）：
+    - 经与落雪官方称号表（5,669 条 100% 匹配，0 差异）及 MATE HDD `Trophy.xml` 原始 `rare_type` 逐条核验，定位并彻底修复 v244 导入时的 `rare_type` 错位缺陷（`2=silver` 错标为 `gold`、`3=gold` 错标为 `platina`、`4=EXPERT AJ gold` / `5=platina` / `6=MASTER AJ platina` 错标为 `rainbow`、`13=角色150级 platina` / `14=角色200级 rainbow` 错标为 `ultima`、`8=ULTIMA AJ` 部分错标为 `image`）：全量修正 `src/trophy-catalog109.json` 中 **2,416 条颜色与 1,035 条 AJ 分组**，并同步修复 `src/trophy-guide158.json` 中 12 条同源错位稀有度。
+    - 修复 `normalizeOwnedTrophies109` 跨颜色兜底覆盖源站真实色与同名多色塌缩合并问题；新增 `reconcileTrophyWithCatalog299` 在读取已存偏好与主页档案时按权威目录 ID 自动自愈历史脏色（无需重新同步即刻生效）；收紧 `resolveTrophyColor108` 缺失颜色时的兜底正则（不再因曲名/台词含「神/虹/極」误判为虹）；云代理与服务端优先精确解析官方 `honor_bg_*` 背景图名。
+  - **全量清理 JSON 数据集未解码 HTML 实体**（`src/trophy-guide158.json`、`src/song-intel158.json`、`src/chunithm-stories139.json`、`src/avatar-catalog.json`）：
+    - 彻底解码全部 137 处残留 HTML 实体（如 `FREQ&#8212;&#8212;フリケンシーバースト` → `FREQ——フリケンシーバースト`、`&#9825;`/`&#9829;`、`&#91;`/`&#93;`、`&nbsp;`、`&quot;` 等，并清除不可见 bidi 控制符），新增全局回归测试确保所有 `src/*.json` 永久零残留。
+  - **修复直连自动同步三称号**（`tools/deepchuni-cloud-proxy/parser.go`、`scraper.go`、`parser_test.go`、`src/direct-sync224.js`）：
+    - 修复云代理原选择器命中外层 `.player_honor_box` 导致仅提取 1 个称号、以及 `/mobile/collection/trophy/` 库存项覆盖主页三称号的缺陷；完善 `saveDirectSource224` 合并逻辑，刷新主页三槽时不残留已卸下的副称号。
+  - **三称号严格等宽等高、移除跑马灯播放/暂停按钮与修复编辑资料横向滑动**（`src/refactor.js`、`src/design-system114.css`、`src/features107.css`、`src/arcade-hud141.css`、`src/penguin-dressup244.css`、`src/core-polish198.css`）：
+    - 取消副槽缩小样式，统一三枚称号的宽度、高度与字号（无论文案长短均严格等大）。
+    - 移除过长称号滚动条右侧的 `▶`/`❚❚` 播放暂停按钮及多余右侧留白，恢复居中对称的平滑跑马灯。
+    - 为 `#profileEditor`（`.pe238-wrap`、`.pe238-card`、`.pe238-trophy-prev`、`.trophy-preview-stage108`、`.trophy-stack297`、`.trophy-inventory109`）全链条补齐 `minmax(0,1fr)`、`min-width:0` 与 `overflow:hidden`，彻底根治编辑资料选超长称号时页面左右滑动的问题。
+- 验证：
+  - 新增 `tests/trophy-color-integrity.mjs`（校验目录颜色/AJ 分组、全量 JSON 零 HTML 实体、`normalizeOwnedTrophies109` 不跨色不塌缩且支持历史 ID 自愈、`resolveTrophyColor108` 不误判）。
+  - 腾讯云 Go 云代理 `go vet` + 7/7 `go test` 通过并上线运行；`tests/triple-trophy-home-penguin-browser.mjs`（含超长称号三槽等大、零暂停按钮、375×812 & 320×568 编辑资料弹窗零横向溢出）、`tests/priority95-browser.mjs`、`tests/api-golden.mjs`、`npm run dx:test -- --unit`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 腾讯云云代理已热更新运行；已通过 `scripts/sync-r2-catalog223.mjs` 同步更新 R2 `catalog-data/`（`trophy-catalog109`、`trophy-guide158`、`song-intel158`）；已完成三端构建、GitHub `main` 脱敏推送与 Cloudflare Workers `--keep-vars` 生产部署，双域名核验一致。
+- 已知限制：
+  - 无 D1 迁移，无新增限制。
+
 # v298 · 直连自动同步三称号、虚拟形象舞台升级、文字称号紧凑比例与浓厚金底调色
 
 2026-12-12，基于 v297。
