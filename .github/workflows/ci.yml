@@ -89,6 +89,65 @@ jobs:
           node tests/render-release-manifest.mjs
           node tests/render-perf-optimizations.mjs
 
+      # The judges' own tests (#48): these check that dx:fingerprint, debt-check, version:bump and
+      # api-golden still work; the judges themselves are not run against the repo here.
+      - name: Run judge self-tests
+        run: |
+          node tests/build-fingerprint.mjs
+          node tests/debt-check.mjs
+          node tests/bump-version.mjs
+          node tests/api-golden.mjs
+
+  # The whole `npm test` suite (#48). Not blocking yet: it reports which tests fail on main. Once
+  # they are fixed or excluded with a reason in tests/suite.json, the suite moves into verify.
+  full-suite:
+    name: Full npm test (non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium & CJK fonts
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fonts-symbola
+          npx playwright install --with-deps chromium
+
+      - name: Build runtimes
+        run: |
+          npm run build:cloudflare
+          npm run package:selfhost
+
+      - name: npm test
+        run: npm test
+
+      - name: List failed tests
+        if: always()
+        run: |
+          node -e "
+            const fs = require('node:fs'), v = JSON.parse(fs.readFileSync('VERSION.json', 'utf8')).version;
+            const r = JSON.parse(fs.readFileSync('.work/validation/' + v + '/test-results.json', 'utf8'));
+            const failed = r.results.filter(x => !x.passed).map(x => '- ' + x.file);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### npm test: ' + r.passed + '/' + r.total + ' passed\n' + failed.join('\n') + '\n');
+          "
+
   render-verify:
     name: Chromium Render Compatibility, Visual & E2E Tests
     runs-on: ubuntu-latest
