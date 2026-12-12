@@ -363,8 +363,8 @@ async function chooseLibraryAvatar(id,button){
  if(!current||current.key!==avatarLibraryOwner){toast('玩家档案已切换，请重新打开角色库');return;}
  if(!avatarCatalogue.avatars.some(a=>a.id===id))return;
  if(avatarLibraryMode==='draft'){
-  settingsDraft.avatar=id;delete settingsDraft.avatarData;$('#avatarPreview').src=avatarHeadURL(settingsDraft);$('#avatarCrop').hidden=true;editorImage?.close();editorImage=null;$('#mascotGallery').close();return;
+  settingsDraft.avatar=id;settingsDraft.avatarData=null;$('#avatarPreview').src=avatarHeadURL(settingsDraft);$('#avatarCrop').hidden=true;editorImage?.close();editorImage=null;$('#mascotGallery').close();return;
  }
  button.disabled=true;
- try{const p={...preferences(),avatar:id};delete p.avatarData;await persistPreferences(p);$('#mascotGallery').close();toast('头像已更新');}catch(error){toast('保存失败：'+error.message);}finally{button.disabled=false;}
+ try{const p={...preferences(),avatar:id,avatarData:null};await persistPreferences(p);$('#mascotGallery').close();toast('头像已更新');}catch(error){toast('保存失败：'+error.message);}finally{button.disabled=false;}
 }

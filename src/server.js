@@ -3183,14 +3183,19 @@ self.addEventListener('fetch',e=>{
    const rawBoard=(pref.board==null||pref.board==='')?srcPref.board:pref.board;
    if(rawBoard!=null&&rawBoard!==''&&!boards.includes(String(rawBoard)))throw new AppError('底板参数无效',400,'INVALID_BOARD');
    let chosenBoard=normalizePossessionBoard108(rawBoard??maxBoard);
-   if(boards.indexOf(chosenBoard)>max)chosenBoard=boards[max];const avatars=AVATAR_CATALOG.avatars.map(a=>a.id);
+   if(boards.indexOf(chosenBoard)>max)chosenBoard=boards[max];
+   const isValidSourceAvatar304=aid=>aid==='custom-penguin-244'||avatarById.has(aid);
    // Partial payloads (trophy-only / board-only / unlock-only saves) must not wipe or
    // invalidate the stored avatar; only an explicitly provided bad avatar is rejected.
    const nextAvatar=(pref.avatar==null||pref.avatar==='')
-    ?(avatars.includes(previousPreferences.avatar)?previousPreferences.avatar:DEFAULT_AVATAR_ID)
+    ?(isValidSourceAvatar304(previousPreferences.avatar)?previousPreferences.avatar:DEFAULT_AVATAR_ID)
     :String(pref.avatar);
-   if(!avatars.includes(nextAvatar))throw new AppError('头像选项无效');
-   const nextAvatarData=Object.hasOwn(pref,'avatarData')?pref.avatarData:previousPreferences.avatarData;
+   if(!isValidSourceAvatar304(nextAvatar))throw new AppError('头像选项无效');
+   const explicitClearAvatarData=Object.hasOwn(pref,'avatarData')&&(pref.avatarData===null||pref.avatarData==='');
+   const switchedToCatalogAvatar=pref.avatar!=null&&pref.avatar!==''&&nextAvatar!=='custom-penguin-244'&&!Object.hasOwn(pref,'avatarData')&&Boolean(previousPreferences.avatarData);
+   const nextAvatarData=(explicitClearAvatarData||switchedToCatalogAvatar)
+    ?null
+    :(Object.hasOwn(pref,'avatarData')?pref.avatarData:previousPreferences.avatarData);
    if(nextAvatarData&&(!/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(nextAvatarData)||nextAvatarData.length>130000))throw new AppError('头像格式或大小无效');
    let ownedTrophiesCache297=null,otherRecordsLoaded297=false,trophyRecords297=null;
    const ensureOwnedTrophies297=async()=>{if(!ownedTrophiesCache297)ownedTrophiesCache297=await sourceOwnedTrophies109(source,payload,env);return ownedTrophiesCache297;};
@@ -3245,6 +3250,10 @@ self.addEventListener('fetch',e=>{
       await env.DB.prepare('DELETE FROM leaderboard_snapshots108 WHERE cache_key LIKE ?').bind(HOURLY_LEADERBOARD_PREFIX+'%').run().catch(()=>{});
      }
     }catch{}
+   }
+   if(nextAvatar!==previousPreferences.avatar||Boolean(nextAvatarData)!==Boolean(previousPreferences.avatarData)||(pref.displayName!==undefined&&(displayName||'')!==(previousPreferences.displayName||''))){
+    lbMemoryCache108.clear();
+    await env.DB.prepare('DELETE FROM leaderboard_snapshots108 WHERE cache_key LIKE ?').bind(HOURLY_LEADERBOARD_PREFIX+'%').run().catch(()=>{});
    }
    return json({preferences:savedPreferences,prefSig:prefSig108(savedPreferences)});}
   if(action==='verify-board'&&method==='POST'){

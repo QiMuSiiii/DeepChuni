@@ -273,7 +273,179 @@ function rinnetDecodeChunked(buf){
  return merged;
 }
 
-async function rinnetPostOverSocket(bridgeUrl,ts,sig,bodyText){
+const RIN_AIME_KEY_BYTES304=new TextEncoder().encode('Copyright(C)SEGA');
+const RIN_ZERO_IV304=new Uint8Array(16);
+let rinPowerOnMemo304={key:'',serverURI:'',tcpHost:'',expiresAt:0};
+
+async function rinAesEcbEncrypt304(plain){
+ const key=await crypto.subtle.importKey('raw',RIN_AIME_KEY_BYTES304,{name:'AES-CBC'},false,['encrypt']);
+ const padLen=plain.length%16===0?0:(16-(plain.length%16));
+ const padded=new Uint8Array(plain.length+padLen);
+ padded.set(plain);
+ const out=new Uint8Array(padded.length);
+ for(let i=0;i<padded.length;i+=16){
+  const enc=new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv:RIN_ZERO_IV304},key,padded.subarray(i,i+16)));
+  out.set(enc.subarray(0,16),i);
+ }
+ return out;
+}
+
+async function rinAesEcbDecrypt304(cipher){
+ if(!cipher.length||cipher.length%16!==0)throw new Error('invalid aes block size');
+ const key=await crypto.subtle.importKey('raw',RIN_AIME_KEY_BYTES304,{name:'AES-CBC'},false,['encrypt','decrypt']);
+ const out=new Uint8Array(cipher.length);
+ const two=new Uint8Array(32);
+ const xblk=new Uint8Array(16);
+ for(let i=0;i<cipher.length;i+=16){
+  const c=cipher.subarray(i,i+16);
+  for(let j=0;j<16;j++)xblk[j]=c[j]^16;
+  const cPad=new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv:RIN_ZERO_IV304},key,xblk)).subarray(0,16);
+  two.set(c,0);two.set(cPad,16);
+  const dec=new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC',iv:RIN_ZERO_IV304},key,two));
+  out.set(dec,i);
+ }
+ return out;
+}
+
+async function rinZlibCompress304(bytes){
+ const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function rinZlibDecompress304(bytes){
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function rinGzipDecompress304(bytes){
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+ return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function rinResolveDirectServerURI304(rinHost,keychip){
+ const cacheKey=rinHost+'|'+keychip;
+ if(rinPowerOnMemo304.key===cacheKey&&rinPowerOnMemo304.serverURI&&Date.now()<rinPowerOnMemo304.expiresAt){
+  return {serverURI:rinPowerOnMemo304.serverURI,tcpHost:rinPowerOnMemo304.tcpHost};
+ }
+ const rawBody=new TextEncoder().encode(`game_id=SDHD&ver=2.20&serial=${keychip}`);
+ const comp=await rinZlibCompress304(rawBody);
+ let bin='';for(let i=0;i<comp.length;i++)bin+=String.fromCharCode(comp[i]);
+ const baseUrl=rinHost.includes('://')?rinHost:('http://'+rinHost);
+ const res=await fetch(baseUrl.replace(/\/+$/,'')+'/sys/servlet/PowerOn',{
+  method:'POST',
+  headers:{'Content-Type':'text/plain'},
+  body:btoa(bin),
+  signal:AbortSignal.timeout(8000)
+ });
+ if(!res.ok)throw new Error('PowerOn HTTP '+res.status);
+ const txt=(await res.text()).trim();
+ const params=new URLSearchParams(txt);
+ const uriStr=String(params.get('uri')||'').trim();
+ const parsed=new URL(uriStr);
+ if((parsed.protocol!=='http:'&&parsed.protocol!=='https:')||!parsed.hostname)throw new Error('invalid PowerOn uri');
+ const serverURI=uriStr.replace(/\/+$/,'')+'/';
+ const tcpHost=parsed.hostname;
+ rinPowerOnMemo304={key:cacheKey,serverURI,tcpHost,expiresAt:Date.now()+600000};
+ return {serverURI,tcpHost};
+}
+
+async function rinDirectLookupUid304(tcpHost,keychip,accessCode){
+ const cleanKC=keychip.replace(/-/g,'');
+ let kcHex='';
+ for(let i=0;i<cleanKC.length;i++)kcHex+=cleanKC.charCodeAt(i).toString(16).padStart(2,'0');
+ if(kcHex.length<30)kcHex='0'.repeat(30-kcHex.length)+kcHex;
+ const reqHex='3ea1ab150f003000000153444844000005'+kcHex+accessCode+'000000000000';
+ const padded=new Uint8Array(48);
+ for(let i=0;i<reqHex.length&&i<96;i+=2)padded[i>>1]=parseInt(reqHex.slice(i,i+2),16);
+ const enc=await rinAesEcbEncrypt304(padded);
+ const sock=globalThis.__dcTcpConnect({hostname:tcpHost,port:22345});
+ let timer=null;
+ try{
+  const ioPromise=(async()=>{
+   const writer=sock.writable.getWriter();
+   await writer.write(enc);
+   writer.releaseLock();
+   const reader=sock.readable.getReader();
+   const chunks=[];let total=0;
+   while(total<48){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(value&&value.length){chunks.push(value);total+=value.length;if(total>=48)break;}
+   }
+   if(total<48)throw new Error('short AimeDB response '+total);
+   const respBytes=new Uint8Array(Math.floor(total/16)*16);
+   let off=0;
+   for(const c of chunks){
+    const take=Math.min(c.length,respBytes.length-off);
+    if(take>0){respBytes.set(c.subarray(0,take),off);off+=take;}
+   }
+   const dec=await rinAesEcbDecrypt304(respBytes);
+   const dv=new DataView(dec.buffer,dec.byteOffset,dec.byteLength);
+   const uid32=dv.getUint32(32,true);
+   if(uid32===0||uid32===0xffffffff){
+    throw new AppError('RinNET 未找到该 20 位卡号，请确认卡号正确且已在 RinNET 游玩过',404,'RINNET_NOT_FOUND');
+   }
+   return String(uid32);
+  })();
+  const toPromise=new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error('AimeDB socket timeout')),8000);});
+  return await Promise.race([ioPromise,toPromise]);
+ }finally{
+  if(timer)clearTimeout(timer);
+  try{sock.close();}catch{}
+ }
+}
+
+async function rinDirectPostServlet304(serverURI,endpoint,payload){
+ const res=await fetch(serverURI+'ChuniServlet/'+endpoint,{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(payload),
+  signal:AbortSignal.timeout(12000)
+ });
+ if(!res.ok)throw new Error(`${endpoint} HTTP ${res.status}`);
+ let raw=new Uint8Array(await res.arrayBuffer());
+ if(raw.length>=2&&raw[0]===0x78&&(raw[1]===0x01||raw[1]===0x5e||raw[1]===0x9c||raw[1]===0xda)){
+  raw=await rinZlibDecompress304(raw);
+ }
+ return JSON.parse(new TextDecoder().decode(raw));
+}
+
+async function rinDirectRead304(accessCode,env){
+ const keychip=String(env?.RINNET_KEYCHIP||'').trim();
+ const rinHost=String(env?.RINNET_HOST||'ea.naominet.live').trim()||'ea.naominet.live';
+ const {serverURI,tcpHost}=await rinResolveDirectServerURI304(rinHost,keychip);
+ const uidStr=await rinDirectLookupUid304(tcpHost,keychip,accessCode);
+ const [udRes,musicRes,charRes,trophyRes,recentRes]=await Promise.all([
+  rinDirectPostServlet304(serverURI,'GetUserDataApi',{userId:uidStr}),
+  rinDirectPostServlet304(serverURI,'GetUserMusicApi',{userId:uidStr,nextIndex:'0',maxCount:'2147483647'}),
+  rinDirectPostServlet304(serverURI,'GetUserCharacterApi',{userId:uidStr,nextIndex:'0',maxCount:'2147483647'}).catch(()=>null),
+  rinDirectPostServlet304(serverURI,'GetUserItemApi',{userId:uidStr,nextIndex:'30000000000',maxCount:'2147483647'}).catch(()=>null),
+  rinDirectPostServlet304(serverURI,'GetUserRecentRatingApi',{userId:uidStr}).catch(()=>null)
+ ]);
+ const userData=udRes?.userData&&typeof udRes.userData==='object'?{...udRes.userData}:null;
+ if(!userData)throw new Error('RinNET 未返回玩家资料');
+ delete userData.accessCode;
+ const scores=[];
+ for(const m of (Array.isArray(musicRes?.userMusicList)?musicRes.userMusicList:[])){
+  for(const d of (Array.isArray(m?.userMusicDetailList)?m.userMusicDetailList:[])){
+   scores.push(d);
+  }
+ }
+ const characters=Array.isArray(charRes?.userCharacterList)?charRes.userCharacterList.map(c=>({
+  id:Number(c?.characterId)||0,
+  level:Number(c?.level)||1,
+  playCount:Number(c?.playCount)||0,
+  assignIllust:Number(c?.assignIllust)||0
+ })):[];
+ const trophyIds=[];
+ for(const it of (Array.isArray(trophyRes?.userItemList)?trophyRes.userItemList:[])){
+  if(it&&(it.isValid===true||it.isValid==='true'||Number(it.isValid)===1))trophyIds.push(Number(it.itemId)||0);
+ }
+ const recents=Array.isArray(recentRes?.userRecentRatingList)?recentRes.userRecentRatingList:[];
+ return {ok:true,userId:uidStr,userData,scores,characters,trophyIds,recents};
+}
+
+async function rinnetPostOverSocketOnce(bridgeUrl,ts,sig,bodyText,timeoutMs=16000){
  const u=new URL(bridgeUrl);
  const hostname=u.hostname;
  const port=Number(u.port||(u.protocol==='https:'?443:80));
@@ -283,6 +455,7 @@ async function rinnetPostOverSocket(bridgeUrl,ts,sig,bodyText){
   `POST ${path} HTTP/1.1`,
   'Host: localhost',
   'Content-Type: application/json',
+  'Accept-Encoding: gzip',
   `Content-Length: ${bodyBytes.length}`,
   `X-DeepChuni-Timestamp: ${ts}`,
   `X-DeepChuni-Signature: ${sig}`,
@@ -327,10 +500,11 @@ async function rinnetPostOverSocket(bridgeUrl,ts,sig,bodyText){
    const status=statusMatch?Number(statusMatch[1]):502;
    let payloadBytes=raw.subarray(sep+4);
    if(/transfer-encoding:\s*chunked/i.test(headText))payloadBytes=rinnetDecodeChunked(payloadBytes);
+   if(/content-encoding:\s*gzip/i.test(headText))payloadBytes=await rinGzipDecompress304(payloadBytes);
    const data=JSON.parse(new TextDecoder().decode(payloadBytes));
    return {ok:status>=200&&status<300,status,data};
   })();
-  const timeoutPromise=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('bridge socket timeout')),28000);});
+  const timeoutPromise=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('bridge socket timeout')),timeoutMs);});
   return await Promise.race([readPromise,timeoutPromise]);
  }finally{
   if(timer)clearTimeout(timer);
@@ -338,21 +512,49 @@ async function rinnetPostOverSocket(bridgeUrl,ts,sig,bodyText){
  }
 }
 
+async function rinnetPostOverSocket(bridgeUrl,bridgeSecret,accessCode,bodyText){
+ let lastErr=null;
+ for(let attempt=0;attempt<2;attempt++){
+  try{
+   const ts=String(Date.now());
+   const sig=await rinnetBridgeSignature(bridgeSecret,ts,accessCode);
+   return await rinnetPostOverSocketOnce(bridgeUrl,ts,sig,bodyText,attempt===0?15000:18000);
+  }catch(err){
+   lastErr=err;
+  }
+ }
+ throw lastErr||new Error('bridge socket failed');
+}
+
 async function syncRinnet(input,env){
  const raw=String(input?.token||'').replace(/[-\s]+/g,'');
  if(!/^\d{20}$/.test(raw))throw new AppError('请输入有效的 20 位 RinNET Aime 卡号（纯数字，可含短横线）',400,'RINNET_CARD_INVALID');
+ const directKeychip=String(env?.RINNET_KEYCHIP||'').trim();
  const bridgeUrl=String(env?.RINNET_BRIDGE_URL||'').trim();
  const bridgeSecret=String(env?.RINNET_BRIDGE_SECRET||'').trim();
- if(!bridgeUrl||!bridgeSecret)throw new AppError('RinNET 查分中转服务尚未配置，请联系管理员',503,'RINNET_CONFIG');
- const ts=String(Date.now());
- const sig=await rinnetBridgeSignature(bridgeSecret,ts,raw);
+ if(!directKeychip&&(!bridgeUrl||!bridgeSecret))throw new AppError('RinNET 查分中转服务尚未配置，请联系管理员',503,'RINNET_CONFIG');
+
+ // Fast overseas direct path (Cloudflare Edge -> ea.naominet.live, ~0.4-0.8s, zero GFW traversal)
+ if(directKeychip&&typeof globalThis.__dcTcpConnect==='function'){
+  try{
+   const directData=await rinDirectRead304(raw,env);
+   return normalizeRinnetPayload(directData,env);
+  }catch(directErr){
+   if(directErr instanceof AppError&&directErr.status===404)throw directErr;
+   console.warn('rinnet.direct_fallback',String(directErr?.message||directErr));
+   if(!bridgeUrl||!bridgeSecret)throw new AppError('连接 RinNET 服务超时或失败，请稍后重试',502,'RINNET_NETWORK');
+  }
+ }
+
  const bodyText=JSON.stringify({accessCode:raw});
  let ok=false,status=502,data=null;
  try{
   if(typeof globalThis.__dcTcpConnect==='function'&&bridgeUrl.startsWith('http://')){
-   const res=await rinnetPostOverSocket(bridgeUrl,ts,sig,bodyText);
+   const res=await rinnetPostOverSocket(bridgeUrl,bridgeSecret,raw,bodyText);
    ok=res.ok;status=res.status;data=res.data;
   }else{
+   const ts=String(Date.now());
+   const sig=await rinnetBridgeSignature(bridgeSecret,ts,raw);
    const response=await fetch(bridgeUrl,{
     method:'POST',
     headers:{
@@ -361,7 +563,7 @@ async function syncRinnet(input,env){
      'X-DeepChuni-Signature':sig
     },
     body:bodyText,
-    signal:AbortSignal.timeout(30000)
+    signal:AbortSignal.timeout(25000)
    });
    ok=response.ok;status=response.status;
    data=await response.json();
