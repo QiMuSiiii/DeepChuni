@@ -1,7 +1,7 @@
 // Tests for scripts/bump-version.mjs: each case copies the script into a throwaway git repo with a fake remote.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,17 +18,14 @@ function repo({ local = 'v10', remote = null, withOrigin = true } = {}) {
   const dir = path.join(top, 'work');
   const bare = path.join(top, 'remote.git');
   mkdirSync(path.join(dir, 'scripts'), { recursive: true });
-  mkdirSync(path.join(dir, 'docs/archive/update-logs'), { recursive: true });
   const git = (...a) => execFileSync('git', a, { cwd: dir, env: ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const setVersion = (v) => {
     writeFileSync(path.join(dir, 'VERSION.json'), JSON.stringify({ version: v, date: '2026-01-01', baseline: 'v1' }) + '\n');
-    writeFileSync(path.join(dir, 'VERSION.txt'), v + '\n');
     writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 't', version: v.slice(1) + '.0.0' }, null, 2) + '\n');
   };
   copyFileSync(SCRIPT, path.join(dir, 'scripts/bump-version.mjs'));
   writeFileSync(path.join(dir, 'CHANGELOG.md'), '# old\n');
-  writeFileSync(path.join(dir, 'DEVELOPMENT_PROGRESS.md'), '# old\n');
-  writeFileSync(path.join(dir, 'docs/archive/update-logs/.keep'), '');
+  writeFileSync(path.join(dir, 'DEVELOPMENT_PROGRESS.md'), '# status\n');
   setVersion(local);
   git('init', '-q', '-b', 'main');
   git('config', 'user.email', 't@example.com'); git('config', 'user.name', 't'); git('config', 'core.autocrlf', 'false');
@@ -57,9 +54,15 @@ const cases = {
     const r = repo({ local: 'v10', remote: 'v12' });
     const res = bump(r); assert.equal(res.code, 0, res.out);
     assert.deepEqual([version(r).version, version(r).baseline], ['v13', 'v12']);
-    assert.equal(readFileSync(path.join(r.dir, 'VERSION.txt'), 'utf8'), 'v13\n');
     assert.match(readFileSync(path.join(r.dir, 'package.json'), 'utf8'), /"version": "13.0.0"/);
-    assert.ok(existsSync(path.join(r.dir, 'docs/archive/update-logs/UPDATE_LOG_v13.md')));
+  },
+  'release notes go to CHANGELOG.md only'() {
+    const r = repo({ local: 'v10' });
+    const res = bump(r); assert.equal(res.code, 0, res.out);
+    const notes = readFileSync(path.join(r.dir, 'CHANGELOG.md'), 'utf8');
+    assert.match(notes, /^# v11 · title\n\n\d{4}-\d{2}-\d{2}，基于 v10。\n\n- 变更：\n- 验证：\n- 部署：\n- 已知限制：\n\n# old\n$/);
+    assert.equal(readFileSync(path.join(r.dir, 'DEVELOPMENT_PROGRESS.md'), 'utf8'), '# status\n');
+    assert.deepEqual(r.git('status', '--porcelain', '--untracked-files=all').split('\n').filter(Boolean).map((l) => l.slice(3)).sort(), ['CHANGELOG.md', 'VERSION.json', 'package.json']);
   },
   'local ahead of origin/main keeps counting from local'() {
     const r = repo({ local: 'v10' });
@@ -90,7 +93,6 @@ const cases = {
     assert.match(res.out, /Cannot read origin\/main:VERSION\.json/);
     assert.equal(version(r).version, 'v10');
     assert.equal(readFileSync(path.join(r.dir, 'CHANGELOG.md'), 'utf8'), '# old\n');
-    assert.ok(!existsSync(path.join(r.dir, 'docs/archive/update-logs/UPDATE_LOG_v11.md')));
   },
 };
 

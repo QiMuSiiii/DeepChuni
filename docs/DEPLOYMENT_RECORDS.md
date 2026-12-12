@@ -28,4 +28,4 @@ gh run download <run id> --name deployment-record-<run id>-1
 
 - artifact 保留 90 天。更早的 Worker 版本 ID 与部署时间在 Cloudflare 控制台 Workers → deepchuni → Deployments 中查看；回滚用 `npx wrangler rollback <版本 ID> --config deploy/cloudflare/wrangler.prod.jsonc`，需事先获得授权。
 - v272 及以前的部署历史冻结在 `docs/archive/DEPLOYMENT_STATUS_v272.json`（v271、v272 已补记；这两次的运行 ID 和精确部署时间当时未记录）。更早的基线和回滚目标见 `docs/archive/BASELINES.md`。
-- 在工作流之外手动部署时，把 Worker 版本 ID 写进该版更新日志的「部署」一节。
+- 在工作流之外手动部署时，把 Worker 版本 ID 写进 `CHANGELOG.md` 该版本条目的「部署」一项。

@@ -17,7 +17,7 @@ npm run dx:doctor
 npm run dx:online
 ```
 自动检查：
-- `VERSION.json` / `VERSION.txt` / `build-info.json` / `CHANGELOG.md` / `AGENTS.md` 版本对齐（部署记录见 `docs/DEPLOYMENT_RECORDS.md`）；
+- `VERSION.json` 与 `package.json`（不一致报错）、`build-info.json`、`CHANGELOG.md` 首条与 `AGENTS.md` 交接版本（不一致告警）版本对齐（部署记录见 `docs/DEPLOYMENT_RECORDS.md`）；
 - 三端运行时（`worker/index.js`、`dist/server/index.js`、`deploy/standalone/app.mjs`）SHA-256 一致性；
 - 扫描 `src/` 与 `scripts/` 中晚于 `worker/index.js` 修改的未编译文件及尚未接入 `compose.mjs` 的模块；
 - 校验 `src/app.js`、`src/server.js`、`src/admin.mjs` 的关键字符串切片锚点与语法；

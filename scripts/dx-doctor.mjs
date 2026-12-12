@@ -53,13 +53,9 @@ async function runDoctor() {
 
   // 1. Version & documentation alignment
   const versionJson = await readJsonSafe('VERSION.json');
-  const versionTxt = existsSync(path.join(REPO_ROOT, 'VERSION.txt'))
-    ? (await fs.readFile(path.join(REPO_ROOT, 'VERSION.txt'), 'utf8')).trim()
-    : null;
   const buildInfo = await readJsonSafe('build-info.json');
   const pkgJson = await readJsonSafe('package.json');
   const curReqVer = await readFirstHeadingVersion('docs/requirements/CURRENT_REQUEST.md');
-  const devProgVer = await readFirstHeadingVersion('DEVELOPMENT_PROGRESS.md');
   const changelogVer = await readFirstHeadingVersion('CHANGELOG.md');
   const agentsText = existsSync(path.join(REPO_ROOT, 'AGENTS.md'))
     ? await fs.readFile(path.join(REPO_ROOT, 'AGENTS.md'), 'utf8')
@@ -68,21 +64,19 @@ async function runDoctor() {
 
   report.versions = {
     'VERSION.json': versionJson?.version || null,
-    'VERSION.txt': versionTxt,
     'build-info.json': buildInfo?.version || null,
     'CURRENT_REQUEST.md': curReqVer,
-    'DEVELOPMENT_PROGRESS.md': devProgVer,
     'CHANGELOG.md': changelogVer,
     'AGENTS.md(handover)': agentsHandoverVer,
     'package.json': pkgJson?.version || null,
   };
 
-  if (versionJson?.version !== versionTxt) {
-    fail(`VERSION.json (${versionJson?.version}) != VERSION.txt (${versionTxt})`);
-  }
   const expectedPkg = versionJson?.version ? String(versionJson.version).replace(/^v/, '') + '.0.0' : null;
   if (expectedPkg && pkgJson?.version !== expectedPkg) {
     fail(`package.json version (${pkgJson?.version}) != ${expectedPkg} from VERSION.json — use scripts/bump-version.mjs`);
+  }
+  if (changelogVer && versionJson?.version && changelogVer !== versionJson.version) {
+    warn(`CHANGELOG.md first entry (${changelogVer}) differs from VERSION.json (${versionJson.version}) — add the release notes`);
   }
   if (buildInfo?.version && versionJson?.version && buildInfo.version !== versionJson.version) {
     warn(`build-info.json (${buildInfo.version}) differs from VERSION.json (${versionJson.version}) — build needed`);

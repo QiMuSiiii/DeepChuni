@@ -71,12 +71,13 @@ npm run package:selfhost # 构建独立 Node.js / Docker 部署包（deploy/stan
 │   ├── DEV_TOOLKIT.md        # dx:* 本地开发、调试室与巡检工具说明
 │   ├── art-sources.md        # 视觉素材来源与版权说明
 │   ├── validation/           # 各版本构建与验收 JSON 报告
-│   └── archive/              # 历史版本更新日志（update-logs/）与交接文档（handovers/）
+│   └── archive/              # v294 及以前的更新日志（update-logs/）、交接文档（handovers/）与开发进度历史
 ├── .github/                  # GitHub Actions CI 工作流、PR 与 Issue 模板
 ├── AGENTS.md                 # 项目永久工程规范与版本基线记录
 ├── CONTRIBUTING.md           # 协作者上手指南、PR 规范与核心铁律
 ├── VERSION.json              # 当前版本元数据
-├── CHANGELOG.md              # 累计版本变更记录
+├── CHANGELOG.md              # 各版本发布说明（唯一一处）
+├── DEVELOPMENT_PROGRESS.md   # 当前状态：未决事项与已知问题
 ├── LICENSE                   # MIT License（纯标准 MIT，自动触发 GitHub 协议识别）
 └── THIRD_PARTY_NOTICES.md    # 第三方游戏素材（© SEGA）与社区数据版权声明
 ```
@@ -144,7 +145,7 @@ cd deploy/standalone && docker compose up -d --build
 - NapCat / NoneBot 合作方接入：[docs/PARTNER_NAPCAT_API.md](docs/PARTNER_NAPCAT_API.md)
 - 本地开发调试工具箱：[docs/DEV_TOOLKIT.md](docs/DEV_TOOLKIT.md)
 - 项目永久规范与版本基线：[AGENTS.md](AGENTS.md)
-- 历史归档日志：[docs/archive/update-logs/](docs/archive/update-logs/) · [docs/archive/handovers/](docs/archive/handovers/)
+- 历史归档日志：[docs/archive/update-logs/](docs/archive/update-logs/) · [docs/archive/handovers/](docs/archive/handovers/) · [开发进度历史](docs/archive/DEVELOPMENT_PROGRESS_HISTORY.md)
 
 ---
 
