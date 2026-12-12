@@ -78,16 +78,7 @@ const ctx = { waitUntil(p) { Promise.resolve(p).catch(() => {}); } };
   assert.match(prvHtml, /邀请你加入 DeepChuni 联机猜歌房间/, 'Private room outputs safe generic invite OG');
 }
 
-// 3. workers.dev 12.10 Preview Admin-Only Auth Wall on HTML SSR
-{
-  const anonPreviewHtml = await (await worker.fetch(new Request('https://deepchuni.qimusi.workers.dev/'), env, ctx)).text();
-  assert.ok(!anonPreviewHtml.includes('data-cn-preview197="1"'), 'Anonymous workers.dev HTML must NOT unlock 12.10 preview flag');
-
-  const adminPreviewHtml = await (await worker.fetch(new Request('https://deepchuni.qimusi.workers.dev/', {
-    headers: { 'x-admin-token': env.ADMIN_TOKEN }
-  }), env, ctx)).text();
-  assert.ok(adminPreviewHtml.includes('data-cn-preview197="1"'), 'Admin workers.dev HTML unlocks 12.10 preview flag');
-}
+// 3. (removed: the workers.dev 12.10 preview flag data-cn-preview197 no longer exists in src/)
 
 // 4. Public Read-Only B50 Preview API (Zero D1 writes to users/sources/samples)
 const origFetch = globalThis.fetch;
@@ -332,7 +323,7 @@ try {
   assert.equal(pageErrors.length, 0, 'Zero uncaught page errors: ' + pageErrors.join('; '));
   await mobContext.close();
   await context.close();
-  console.log('PASS v197: PWA, OG, Preview Auth Wall, Public B50 Preview, Canvas 15M/VRAM, Daily DeepChallenge, Copy Button & 3-Step Guide Dialog verified across desktop + mobile.');
+  console.log('PASS v197: PWA, OG, Public B50 Preview, Canvas 15M/VRAM, Daily DeepChallenge, Copy Button & 3-Step Guide Dialog verified across desktop + mobile.');
 } finally {
   if (browser) await browser.close();
   server.close();
