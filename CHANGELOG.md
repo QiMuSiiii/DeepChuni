@@ -2,7 +2,7 @@
 
 2026-12-12。
 
-- 新增判定器 `npm run dx:api-golden`（`scripts/api-golden.mjs`，请求脚本 `scripts/api-golden-scenario.mjs`）：对基准提交与工作区的 Worker，各在全新内存数据库上依次发送同一组约 100 个请求（公开接口、页面、鉴权、注册登录、落雪数据源、成绩、待打、反馈、排行榜、`/api/v1`），逐字段比较状态码、响应头、响应体和对外请求。时间冻结、随机数按种子生成、不出网，同一份代码两次运行完全一致。后端路由拆分前必须先有它（#40 第 3 项）。站点功能不变，无 D1 迁移。详见 [v293 更新日志](docs/archive/update-logs/UPDATE_LOG_v293.md)。
+- 新增判定器 `npm run dx:api-golden`（`scripts/api-golden.mjs`，请求脚本 `scripts/api-golden-scenario.mjs`）：对基准提交与工作区的 Worker，各在全新内存数据库上依次发送同一组 96 个请求（公开接口、页面、鉴权、注册登录、落雪数据源、成绩、待打、反馈、排行榜、`/api/v1`），逐字段比较状态码、全部响应头、响应体和对外请求；每一步写明预期状态码，测试要求全部吻合。时间冻结、随机数按种子生成、不出网，同一份代码两次运行完全一致。后端路由拆分前必须先有它（#40 第 3 项）。站点功能不变，无 D1 迁移。详见 [v293 更新日志](docs/archive/update-logs/UPDATE_LOG_v293.md)。
 
 # v292 · 乐曲成绩高密度横向甲板紧凑卡片重构
 

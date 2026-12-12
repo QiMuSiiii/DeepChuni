@@ -24,6 +24,8 @@ const ORIGIN = 'https://golden.test';
 const FIXED_TIME = Date.UTC(2030, 0, 1, 0, 0, 0);
 const INLINE_TEXT_LIMIT = 4000;
 const MAX_DIFFS_PER_STEP = 12;
+// Documentation-range addresses (RFC 5737), one per user, so rate limits and IP parsing see real IPs.
+const CLIENT_IPS = { '': '192.0.2.1', alice: '192.0.2.11', bob: '192.0.2.12' };
 let runCounter = 0;
 
 // ---------- determinism ----------
@@ -94,20 +96,21 @@ function maskRelease(value, release) {
 
 async function record(response, release) {
   const type = response.headers.get('Content-Type') || '';
+  // Every response header (security headers, Vary, ETag and CORS included); repeated ones keep their order.
   const headers = {};
-  for (const h of ['content-type', 'cache-control', 'location', 'set-cookie', 'content-disposition', 'access-control-allow-origin', 'x-robots-tag']) {
-    const v = response.headers.get(h);
-    if (v !== null) headers[h] = v;
-  }
+  for (const [k, v] of response.headers) headers[k] = k in headers ? headers[k] + '\n' + v : v;
   const buf = Buffer.from(await response.arrayBuffer());
   let body;
   let json;
   if (/json/.test(type)) {
-    try { json = JSON.parse(buf.toString('utf8')); body = { json: maskRelease(json, release) }; } catch { body = { text: buf.toString('utf8').slice(0, INLINE_TEXT_LIMIT) }; }
-  } else if (/^text\/|javascript|xml|yaml/.test(type) && buf.length <= INLINE_TEXT_LIMIT) {
+    try { json = JSON.parse(buf.toString('utf8')); } catch {}
+  }
+  if (json !== undefined) {
+    body = { json: maskRelease(json, release) };
+  } else if (/^text\/|javascript|xml|yaml|json/.test(type) && buf.length <= INLINE_TEXT_LIMIT) {
     body = { text: maskRelease(buf.toString('utf8'), release) };
   } else {
-    const text = /^text\/|javascript/.test(type) ? maskRelease(buf.toString('utf8'), release) : buf;
+    const text = /^text\/|javascript|xml|yaml|json/.test(type) ? maskRelease(buf.toString('utf8'), release) : buf;
     body = { bytes: buf.length, sha256: sha256Hex(text) };
   }
   return { rec: { status: response.status, headers: maskRelease(headers, release), body }, json };
@@ -164,7 +167,8 @@ export async function runScenario(side, { scenario = SCENARIO, seed = 1 } = {}) 
     for (const step of scenario) {
       const p = typeof step.path === 'function' ? step.path(ctx) : step.path;
       const method = (step.method || 'GET').toUpperCase();
-      const headers = { 'CF-Connecting-IP': step.as || step.session || 'anonymous', ...(step.headers || {}) };
+      const who = step.as || step.session || '';
+      const headers = { 'CF-Connecting-IP': CLIENT_IPS[who] || CLIENT_IPS[''], ...(step.headers || {}) };
       if (step.as && sessions[step.as]) headers.Cookie = sessions[step.as];
       let body;
       if (method !== 'GET' && method !== 'HEAD') {
@@ -173,16 +177,20 @@ export async function runScenario(side, { scenario = SCENARIO, seed = 1 } = {}) 
       }
       outbound.length = 0;
       const pending = [];
+      const background = [];
+      const waitUntil = (pr) => pending.push(Promise.resolve(pr).catch((e) => { background.push(String(e?.message || e)); }));
       let rec;
       let json;
       try {
-        const response = await worker.fetch(new Request(ORIGIN + p, { method, headers, body }), env, { waitUntil: (pr) => pending.push(Promise.resolve(pr).catch(() => {})), passThroughOnException() {} });
+        const response = await worker.fetch(new Request(ORIGIN + p, { method, headers, body }), env, { waitUntil, passThroughOnException() {} });
         ({ rec, json } = await record(response, side.release));
       } catch (e) {
         rec = { threw: String(e?.message || e) };
       }
-      await Promise.all(pending);
+      // Background work can register more background work; wait until none is left.
+      for (let done = 0; done < pending.length; done = pending.length) await Promise.all(pending.slice(done));
       rec.outbound = [...outbound];
+      if (background.length) rec.backgroundErrors = background;
       const cookie = rec.headers?.['set-cookie'];
       if (step.session && cookie) sessions[step.session] = cookie.split(';')[0];
       if (step.after) step.after({ ...rec, json }, ctx);
@@ -202,7 +210,6 @@ export async function runScenario(side, { scenario = SCENARIO, seed = 1 } = {}) 
 // ---------- comparison ----------
 
 function diffValues(a, b, at = '', out = []) {
-  if (out.length >= MAX_DIFFS_PER_STEP) return out;
   if (a === b) return out;
   const ta = Array.isArray(a) ? 'array' : typeof a, tb = Array.isArray(b) ? 'array' : typeof b;
   if (ta !== tb || ta !== 'object' && ta !== 'array' || a === null || b === null) {
@@ -215,7 +222,6 @@ function diffValues(a, b, at = '', out = []) {
     if (!(k in a)) out.push({ at: sub, before: '∅', after: short(b[k]) });
     else if (!(k in b)) out.push({ at: sub, before: short(a[k]), after: '∅' });
     else diffValues(a[k], b[k], sub, out);
-    if (out.length >= MAX_DIFFS_PER_STEP) break;
   }
   return out;
 }
@@ -225,24 +231,36 @@ function short(v) {
   return s.length > 120 ? s.slice(0, 117) + '...' : s;
 }
 
+// Key order inside JSON objects is not a difference (clients cannot see it); array order is.
 export function compareTranscripts(before, after) {
   const report = { identical: true, steps: before.length, diffs: [] };
   const n = Math.max(before.length, after.length);
   for (let i = 0; i < n; i++) {
     const a = before[i], b = after[i];
-    if (JSON.stringify(a) === JSON.stringify(b)) continue;
-    report.diffs.push({ name: (a || b).name, request: (b || a).request, changes: diffValues(a, b) });
+    const changes = diffValues(a, b);
+    if (!changes.length) continue;
+    report.diffs.push({ name: (a || b).name, request: (b || a).request, total: changes.length, changes: changes.slice(0, MAX_DIFFS_PER_STEP) });
   }
   report.identical = report.diffs.length === 0;
   return report;
 }
 
+// Steps whose status is not the one the scenario expects: the step no longer reaches what it was
+// written for (wrong path, lost session), so its "identical" proves less than it seems.
+export function statusDrift(transcript, scenario = SCENARIO) {
+  return transcript.flatMap((rec, i) => (rec.status === scenario[i]?.expect ? [] : [{ name: rec.name, expect: scenario[i]?.expect, got: rec.status ?? 'threw' }]));
+}
+
 export function printReport(report, labels) {
   console.log(`API 金样本对比：${labels.before} → ${labels.after}（${report.steps} 个请求）`);
+  for (const [side, drift] of Object.entries(report.drift || {})) {
+    for (const d of drift) console.log(`注意：${labels[side]} 上 [${d.name}] 返回 ${d.got}，请求脚本预期 ${d.expect}；该请求可能没有走到原定的路由，需更新 scripts/api-golden-scenario.mjs`);
+  }
   if (report.identical) { console.log('结果：全部响应一致（状态码、响应头、响应体与对外请求；VERSION.json 字段已屏蔽）'); return; }
   for (const d of report.diffs) {
     console.log(`\n[${d.name}] ${d.request}`);
     for (const c of d.changes) console.log(`  ${c.at}: ${c.before} → ${c.after}`);
+    if (d.total > d.changes.length) console.log(`  …另有 ${d.total - d.changes.length} 处`);
   }
   console.log(`\n结果：${report.diffs.length} 个请求的响应不同。每一处都必须能对应到本次改动，否则判定失败。`);
 }
@@ -291,7 +309,10 @@ async function main() {
     }
     const before = await side(opts.base || mergeBase(), parent, 'base');
     const after = await side(opts.head, parent, 'head');
-    const report = compareTranscripts(await runScenario(before.side), await runScenario(after.side));
+    const baseRun = await runScenario(before.side);
+    const headRun = await runScenario(after.side);
+    const report = compareTranscripts(baseRun, headRun);
+    report.drift = { before: statusDrift(baseRun), after: statusDrift(headRun) };
     if (opts.json) console.log(JSON.stringify(report, null, 2));
     else printReport(report, { before: before.label, after: after.label });
     return report.identical ? 0 : 1;

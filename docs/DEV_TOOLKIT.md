@@ -121,9 +121,9 @@ npm run dx:api-golden
 node scripts/api-golden.mjs --base origin/main --head HEAD
 node scripts/api-golden.mjs --print [--head HEAD]
 ```
-后端路由重构的判定器。分别组装基准与目标的 Worker（基准提交另外解包 `drizzle/`、`scripts/local-db.mjs`、`scripts/jacket-assets90.mjs`，保证迁移与数据库层取自同一提交），各用一个全新的内存 SQLite，按 `scripts/api-golden-scenario.mjs` 的请求脚本依次发送约 100 个请求：公开接口、页面、鉴权与跨站拦截、注册登录、落雪数据源（落雪 API 用固定样本代答）、手动成绩、待打清单、反馈、排行榜、`/api/v1` 开放接口与登出。逐个比较状态码、主要响应头、响应体（JSON 逐字段，大文本与二进制比较哈希）以及 Worker 发出的对外请求。运行期间冻结时间（2030-01-01）、`Math.random` 与 `crypto` 随机数按种子生成、对外请求一律不出网，所以同一份代码两次运行完全一致；`VERSION.json` 的字段被屏蔽，版本号变更不算差异。有差异时按请求列出字段路径与前后值。退出码：0 一致，1 有差异，2 出错。单次约 1–2 分钟。
+后端路由重构的判定器。分别组装基准与目标的 Worker（基准提交另外解包 `drizzle/`、`scripts/local-db.mjs`、`scripts/jacket-assets90.mjs`，保证迁移与数据库层取自同一提交），各用一个全新的内存 SQLite，按 `scripts/api-golden-scenario.mjs` 的请求脚本依次发送 96 个请求：公开接口、页面、鉴权与跨站拦截、注册登录、落雪数据源（落雪 API 用固定样本代答）、手动成绩、待打清单、反馈、排行榜（含已同步玩家）、`/api/v1` 开放接口与登出。逐个比较状态码、全部响应头（含 CSP、`Vary`、`ETag`、CORS、限流头）、响应体（JSON 逐字段且不计键顺序，大文本与二进制比较哈希）、Worker 发出的对外请求，以及 `waitUntil` 后台任务的报错。运行期间冻结时间（2030-01-01）、`Math.random` 与 `crypto` 随机数按种子生成、对外请求一律不出网，所以同一份代码两次运行完全一致；`VERSION.json` 的字段被屏蔽，版本号变更不算差异。有差异时按请求列出字段路径与前后值。退出码：0 一致，1 有差异，2 出错。单次约 1–2 分钟。
 
-请求脚本只保护它走到的路由：新增或重构某个路由时，先在 `scripts/api-golden-scenario.mjs` 补上对应请求，在改动前的代码上确认它返回预期结果，再动手。
+请求脚本的每一步都写明预期状态码（`expect`）。返回其他状态码的步骤在报告开头提示，`tests/api-golden.mjs` 要求当前代码上全部吻合，防止某一步因路径写错或会话丢失而悄悄失去覆盖。请求脚本只保护它走到的路由：新增或重构某个路由时，先在 `scripts/api-golden-scenario.mjs` 补上对应请求，在改动前的代码上确认它返回预期结果，再动手。`/healthz` 由 `deploy/cloudflare/entry.mjs` 在 Worker 之前应答，不在覆盖范围内。
 
 ---
 

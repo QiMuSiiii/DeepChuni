@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT, composeInMemory } from '../scripts/dx-runtime.mjs';
-import { compareTranscripts, installDeterminism, parseArgs, runScenario } from '../scripts/api-golden.mjs';
+import { compareTranscripts, installDeterminism, parseArgs, runScenario, statusDrift } from '../scripts/api-golden.mjs';
 import { SCENARIO } from '../scripts/api-golden-scenario.mjs';
 import { localDB } from '../scripts/local-db.mjs';
 import { jacketAssets90 } from '../scripts/jacket-assets90.mjs';
@@ -17,6 +17,16 @@ assert.deepEqual(changed.diffs[0].changes.map((c) => c.at), ['.body.json.x', '.b
 assert.deepEqual(compareTranscripts(t(200, {}), t(404, {})).diffs[0].changes, [{ at: '.status', before: '200', after: '404' }]);
 assert.equal(compareTranscripts(t(200, {}, ['GET https://a']), t(200, {}, ['GET https://b'])).diffs.length, 1, 'outbound calls are compared');
 assert.equal(compareTranscripts(t(200, {}), []).diffs.length, 1, 'a missing step is a difference');
+assert.equal(compareTranscripts(t(200, { a: 1, b: 2 }), t(200, { b: 2, a: 1 })).identical, true, 'JSON key order is not a difference');
+assert.equal(compareTranscripts(t(200, [1, 2]), t(200, [2, 1])).identical, false, 'array order is');
+const many = compareTranscripts(t(200, Object.fromEntries([...Array(30).keys()].map((k) => [k, k]))), t(200, {}));
+assert.equal(many.diffs[0].total, 30, 'every change is counted');
+assert.equal(many.diffs[0].changes.length, 12, 'only the first ones are listed');
+
+// statusDrift: a step that returns something other than its expected status is reported.
+assert.deepEqual(statusDrift([{ name: 'a', status: 404 }], [{ name: 'a', expect: 200 }]), [{ name: 'a', expect: 200, got: 404 }]);
+assert.deepEqual(statusDrift([{ name: 'a', status: 200 }], [{ name: 'a', expect: 200 }]), []);
+assert.ok(SCENARIO.every((s) => Number.isInteger(s.expect)), 'every step states its expected status');
 
 // installDeterminism: frozen time and seeded randomness, fully restored afterwards.
 {
@@ -58,11 +68,14 @@ try {
   const again = await runScenario(a);
   assert.equal(compareTranscripts(first, again).identical, true, 'two runs of the same build are identical');
   assert.equal(first.length, SCENARIO.length);
+  // Every step still reaches what it was written for: statuses match, ids and sessions carried over.
+  assert.deepEqual(statusDrift(first), [], 'statuses match scripts/api-golden-scenario.mjs');
   const byName = Object.fromEntries(first.map((s) => [s.name, s]));
-  assert.equal(byName['register alice'].status, 201, 'accounts work in the harness');
-  assert.equal(byName['add lxns source'].status, 200, 'the LXNS stub feeds a source');
+  assert.ok(!first.some((s) => s.request.includes('missing-source')), 'the source id from "add lxns source" is used by later steps');
   assert.ok(byName['add lxns source'].outbound.length > 0, 'outbound calls are recorded');
-  assert.equal(byName['session after logout'].status, 200);
+  assert.ok(byName['leaderboard'].body.json.rows.length > 0, 'the leaderboard has the synced player');
+  assert.ok(byName['page /'].headers['content-security-policy'], 'security headers are recorded');
+  assert.ok(!first.some((s) => s.backgroundErrors), 'no background task failed');
 
   const changedCode = composed.workerCode.replaceAll('请先登录账号', '请先登录（改动）');
   assert.notEqual(changedCode, composed.workerCode);
