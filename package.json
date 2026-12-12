@@ -20,7 +20,8 @@
     "dx:test:recent": "node scripts/dx-test.mjs --recent 15",
     "dx:cli": "node scripts/dx-cli.mjs",
     "dx:ui": "node scripts/dx-ui-audit.mjs",
-    "dx:fingerprint": "node scripts/build-fingerprint.mjs"
+    "dx:fingerprint": "node scripts/build-fingerprint.mjs",
+    "dx:api-golden": "node scripts/api-golden.mjs"
   },
   "version": "292.0.0",
   "devDependencies": {
