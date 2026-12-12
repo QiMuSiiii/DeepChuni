@@ -89,13 +89,18 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
  return {type,...period.schedule,refreshedAt:snap.refreshedAt,totalEligible:rankedEntries.length,anonymousInTop100,totalAnonymousRanked,optedOutCount:optedOut.length,rows,optedOut:optedOut.slice(0,200)};
 }
 export async function adminProfileCard87(source,env){
- const payload=JSON.parse(source.payload||'{}'),pref=sourcePreferenceData(source),p=payload.player||{};
+ const payload=JSON.parse(source.payload||'{}'),pref=sourcePreferenceData(source,payload?.scores),rawP=payload.player||{};
+ const p=typeof reconcileTrophyWithCatalog299==='function'
+  ?{...rawP,...(rawP.trophy?{trophy:reconcileTrophyWithCatalog299(rawP.trophy,payload?.scores)}:{}),...(rawP.trophySub1?{trophySub1:reconcileTrophyWithCatalog299(rawP.trophySub1,payload?.scores)}:{}),...(rawP.trophySub2?{trophySub2:reconcileTrophyWithCatalog299(rawP.trophySub2,payload?.scores)}:{})}
+  :rawP;
  const [summary,sample]=await Promise.all([source79Summary(payload,pref,env,source.provider),computeMixedB50Sample(payload,source.provider,env).catch(()=>null)]);
  const avatarId=avatarById.has(pref.avatar)?pref.avatar:DEFAULT_AVATAR_ID;
- const trophy=selectedTrophy109(PROFILE_TROPHIES.trophies,pref,p);
+ const fullTrophyCat=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():PROFILE_TROPHIES.trophies;
+ const trophy=selectedTrophy109(fullTrophyCat,pref,p);
  const isImage=trophy&&(trophy.art||trophy.color==='image'||/^(?:Spirit|Tribute|Legend)\s+of\s+/i.test(trophy.name||''));
  const art=trophy?.art?'/theme/'+encodeURIComponent(trophy.art):(isImage&&trophy?.id?'/game-art/trophy/'+Number(trophy.id):null);
- return {sourceId:source.id,provider:source.provider,region:summary.region,name:pref.displayName||p.name||'未命名玩家',avatar:pref.avatarData||('/theme/'+encodeURIComponent(avatarId)+'?head=1'),board:pref.board||p.rating_possession||'none',trophy:trophy?.name||'未佩戴称号',trophyMeta:{id:trophy?.id??null,name:trophy?.name||'未佩戴称号',color:trophy?.color||(isImage?'image':'normal'),art,description:trophy?.description||''},level:p.level??null,rebornCount:p.reborn_count??null,sourceTag:source.source_tag||'cn_arcade',rating:summary.rating,fittedRating:sample?.fittedRating??null,op:summary.op,max:summary.max,percent:summary.percent,played:summary.played,songs:summary.songs,partial:summary.partial,scope:summary.scope};
+ const resolvedColor=isImage?'image':(trophy?(trophyGroup109(trophy)==='aj-ult'?'ultima':resolveTrophyColor108(trophy)):'normal');
+ return {sourceId:source.id,provider:source.provider,region:summary.region,name:pref.displayName||p.name||'未命名玩家',avatar:pref.avatarData||('/theme/'+encodeURIComponent(avatarId)+'?head=1'),board:pref.board||p.rating_possession||'none',trophy:trophy?.name||'未佩戴称号',trophyMeta:{id:trophy?.id??null,name:trophy?.name||'未佩戴称号',color:resolvedColor,art,description:trophy?.description||''},level:p.level??null,rebornCount:p.reborn_count??null,sourceTag:source.source_tag||'cn_arcade',rating:summary.rating,fittedRating:sample?.fittedRating??null,op:summary.op,max:summary.max,percent:summary.percent,played:summary.played,songs:summary.songs,partial:summary.partial,scope:summary.scope};
 }
 async function publicChunirec(){if(!chunirecSnapshotCache){const data=Uint8Array.from(atob(CHUNIREC_SNAPSHOT.gzip),c=>c.charCodeAt(0));chunirecSnapshotCache=new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).json();}return chunirecSnapshotCache;}
 const CHUNISUPPORT_DIFFS=['basic','advanced','expert','master','ultima'],CHUNISUPPORT_TTL_MS=3600000,chunisupportStatsCache=new Map();
@@ -1026,6 +1031,7 @@ async function listSources(user,env,ctx=null){
    if(ctx?.waitUntil)ctx.waitUntil(q);
   }
   const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=charaId!=null?(avatarByGameId.get(Number(charaId))||null):matchAvatarByCharacterId(p);
+  if(p?.player?.trophy&&typeof reconcileTrophyWithCatalog299==='function')p.player={...p.player,trophy:reconcileTrophyWithCatalog299(p.player.trophy,p.scores)};
   const elig=Boolean(computedElig);
   return {id:r.id,provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,partial:!!p.partial,syncable:!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
  });
@@ -1603,7 +1609,12 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const equippedName=(typeof s.character_name==='string'&&s.character_name.trim().slice(0,100))||equippedAvatar?.name||null;
    const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID);
    const avatarUrl=s.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId)+'?head=1');
-   const trophyObj=selectedTrophy109(PROFILE_TROPHIES.trophies,pref,meta?.player);
+   if(typeof reconcileTrophyWithCatalog299==='function'){
+    if(pref?.trophyDisplay)pref.trophyDisplay=reconcileTrophyWithCatalog299(pref.trophyDisplay);
+    if(meta?.player?.trophy)meta.player.trophy=reconcileTrophyWithCatalog299(meta.player.trophy);
+   }
+   const fullLbTrophyCat=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():PROFILE_TROPHIES.trophies;
+   const trophyObj=selectedTrophy109(fullLbTrophyCat,pref,meta?.player);
    const pickMetric=(...vals)=>{for(const value of vals){if(value===null||value===undefined||value==='')continue;const n=Number(value);if(Number.isFinite(n))return n;}return null;};
    const cnOp=pickMetric(meta?.cnOp,s.payload_cn_op);
    const rawOpMax=pickMetric(meta?.cnOpMax,s.payload_cn_op_max);

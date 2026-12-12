@@ -359,11 +359,40 @@ try {
   assert.equal(directSrc.preferences?.trophySub2Id ?? null, null, 'autoSyncTrophy must reset stale trophySub2Id:0 override');
 
   // Verify mobile upward-scroll GPU guard: .player-home must NOT use contain:paint (prevents top-tile white eviction)
-  const containStyle = await page.evaluate(() => {
+  // AND mobile version trophy special effects (.ver-fx-sweep108, .ver-fx-sparks108, .ver-fx-aura108) remain active even in a 3-trophy stack!
+  await page.setViewportSize({ width: 375, height: 812 });
+  const fxAndPenguinCheck = await page.evaluate(() => {
     const card = document.querySelector('.player-home.compact-profile');
-    return card ? getComputedStyle(card).contain : '';
+    const dummy = document.createElement('div');
+    dummy.className = 'equipped-trophy top-trophy trophy-stack297 is-count-3';
+    dummy.innerHTML = `<div class="trophy-slot297 is-primary">${renderTrophyPlate({ id: 8773, name: 'Tribute of AMAZON', color: 'image', art: 'trophy-8773' }, false)}</div>`;
+    card.appendChild(dummy);
+    const sweep = dummy.querySelector('.ver-fx-sweep108');
+    const sparks = dummy.querySelector('.ver-fx-sparks108');
+    const aura = dummy.querySelector('.ver-fx-aura108');
+    const sweepDisp = sweep ? getComputedStyle(sweep).display : 'none';
+    const sparksDisp = sparks ? getComputedStyle(sparks).display : 'none';
+    const auraFilter = aura ? getComputedStyle(aura).filter : 'none';
+    dummy.remove();
+    const wigHtml = window.buildPenguinStageHtml244({ head: 3203401, wear: 3103401 });
+    const defHtml = window.buildPenguinStageHtml244({ head: 1200001, wear: 1100001 });
+    return {
+      contain: card ? getComputedStyle(card).contain : '',
+      sweepDisp,
+      sparksDisp,
+      auraFilter,
+      wigHasDefaultHair: wigHtml.includes('pg244-hair'),
+      defHasDefaultHair: defHtml.includes('pg244-hair'),
+      faceUsesV301: wigHtml.includes('/penguin-asset/base/face?v=301')
+    };
   });
-  assert.ok(!containStyle.includes('paint'), `.player-home must not use contain:paint (got "${containStyle}")`);
+  assert.ok(!fxAndPenguinCheck.contain.includes('paint'), `.player-home must not use contain:paint (got "${fxAndPenguinCheck.contain}")`);
+  assert.notEqual(fxAndPenguinCheck.sweepDisp, 'none', 'Mobile 3-trophy stack must keep .ver-fx-sweep108 visible');
+  assert.notEqual(fxAndPenguinCheck.sparksDisp, 'none', 'Mobile 3-trophy stack must keep .ver-fx-sparks108 visible');
+  assert.ok(fxAndPenguinCheck.auraFilter.includes('blur'), 'Mobile Tribute trophy must keep glowing aura blur');
+  assert.equal(fxAndPenguinCheck.wigHasDefaultHair, false, 'Custom wig head (3203401) must hide default penguin Mohawk crest');
+  assert.equal(fxAndPenguinCheck.defHasDefaultHair, true, 'Default head (1200001) must show default penguin crest');
+  assert.equal(fxAndPenguinCheck.faceUsesV301, true, 'Penguin stage must use calibrated v=301 face texture');
 
   await context.close();
   console.log(`PASS triple-trophy-home-penguin-browser: adaptive heights (3:${Math.round(state3.cardH)}px > 2:${Math.round(h2)}px > 1:${Math.round(h1)}px > 0:${Math.round(state0.cardH)}px), home penguin toggle & jump, 6 viewports x 3 themes & clean recents verified!`);

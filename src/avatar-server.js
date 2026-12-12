@@ -96,7 +96,8 @@ async function penguinAssetResponse244(request,kind,assetId,ctx,security,env={})
  if(!['icon','tex','base'].includes(kind)||!/^[A-Za-z0-9_-]{1,48}$/.test(assetId))return new Response('Not found',{status:404});
  const r2Key='public-assets/penguin-v244/'+kind+'/'+assetId;
  const cache=globalThis.caches?.default;
- const cacheKey=new Request(new URL('/penguin-asset/'+kind+'/'+assetId+'?v=244',request.url));
+ const reqVer=(new URL(request.url).searchParams.get('v')||(kind==='base'?'301':'244')).slice(0,16);
+ const cacheKey=new Request(new URL('/penguin-asset/'+kind+'/'+assetId+'?v='+encodeURIComponent(reqVer),request.url));
  if(cache){try{const hit=await cache.match(cacheKey);if(hit)return hit;}catch{}}
  if(env?.SOCIAL_IMAGES){
   try{

@@ -140,4 +140,25 @@ assert.equal(healedJustYou.id, 3576, 'Legacy normal Just You must self-heal to #
 assert.equal(healedJustYou.color, 'platina', 'Legacy normal Just You with MASTER AJ must self-heal to platina');
 assert.equal(healedJustYou.group, 'aj-mas');
 
+// 7. RinNET trophy ID resolution & client resolveTrophySlot109 stale-cache self-healing
+sandbox.DELETED_SONGS_JP = { songs: [] };
+sandbox.AVATAR_CATALOG = { avatars: [] };
+sandbox.AppError = Error;
+vm.runInContext(fs.readFileSync(path.join(root, 'src/rinnet-server.js'), 'utf8'), sandbox);
+const rinOut = JSON.parse(JSON.stringify(sandbox.normalizeRinnetPayload({
+  userId: '123456',
+  userData: { userName: 'RinTest', trophyId: 10567, trophyIdSub1: 10508, trophyIdSub2: 10351 },
+  scores: [],
+  trophyIds: [10567, 10508, 10351, 10114]
+})));
+assert.equal(rinOut.player.trophy.color, 'platina', '#10567 CHUNITHM Mate must be platina');
+assert.equal(rinOut.player.trophySub1.color, 'platina', '#10508 Over the Rainbow †Mate† must be platina');
+assert.equal(rinOut.player.trophySub2.color, 'gold', '#10351 英雄の証 must be gold');
+assert.equal(rinOut.player.trophySub2.group, 'aj-exp', '#10351 英雄の証 must keep aj-exp group');
+
+const healedClientFallback = JSON.parse(JSON.stringify(
+  sandbox.selectedTrophy109(cat, { trophyId: null }, { trophy: { id: 10567, name: 'CHUNITHM Mate', color: 'rainbow' } })
+));
+assert.equal(healedClientFallback.color, 'platina', 'Client resolveTrophySlot109 must heal stale cached fallback color from catalog');
+
 console.log('trophy-color-integrity: PASS');

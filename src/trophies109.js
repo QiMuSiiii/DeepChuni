@@ -16,13 +16,27 @@ function trophyGroup109(trophy){
  return color==='ultima'?'aj-ult':TROPHY_GROUPS109.some(([id])=>id===color)?color:'normal';
 }
 
+function reconcileSlotTrophy301(byId,t){
+ if(!t||typeof t!=='object')return t||null;
+ const tid=Number(t.id);
+ if(t.id!==null&&t.id!==undefined&&t.id!==''&&Number.isSafeInteger(tid)&&tid>=0){
+  const hit=byId.get(tid);
+  if(hit){
+   const color=hit.color||t.color||'normal';
+   return {...t,name:hit.name||t.name,color,group:hit.group||trophyGroup109({...hit,name:hit.name||t.name,color}),...(hit.art?{art:hit.art}:{})};
+  }
+ }
+ return t;
+}
+
 function resolveTrophySlot109(catalog,id,display,fallback){
  if(id===0)return null;
+ const {byId}=getTrophyCatalogIndex300(catalog);
  if(id!=null){
-  return (catalog.find(t=>Number(t.id)===Number(id))||
-   (Number(display?.id)===Number(id)?display:null))||fallback||null;
+  const hit=byId.get(Number(id))||(Number(display?.id)===Number(id)?reconcileSlotTrophy301(byId,display):null);
+  return hit||reconcileSlotTrophy301(byId,fallback)||null;
  }
- return fallback||null;
+ return reconcileSlotTrophy301(byId,fallback)||null;
 }
 
 function selectedTrophy109(catalog,preferences,player){
