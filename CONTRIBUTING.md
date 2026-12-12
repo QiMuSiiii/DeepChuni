@@ -91,6 +91,9 @@ npm run dx:doctor
 
 # 4. 运行受影响模块的单元测试
 npm run dx:test:unit
+
+# 5. 结构债务门禁（与 CI 的 debt-ratchet 相同，规则见 docs/ENGINEERING.md 第 5 节）
+node scripts/debt-check.mjs
 ```
 
 ### 分支与提交约定

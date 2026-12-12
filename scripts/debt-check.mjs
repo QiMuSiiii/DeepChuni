@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Structural-debt gate for DeepChuni. One script for CI, local hooks and any agent.
+// Structural-debt gate for DeepChuni. One script for CI, local runs and any agent.
 //
 //   node scripts/debt-check.mjs                 full check (composes the front-end bundle in memory)
 //   node scripts/debt-check.mjs --worker worker/index.js   reuse a bundle built by `npm run build`
-//   node scripts/debt-check.mjs --fast          skip the bundle lint (<1 s; used by local hooks)
+//   node scripts/debt-check.mjs --fast          skip the bundle lint (<1 s; quick local check)
 //   node scripts/debt-check.mjs --update        lower the baseline to the current counts (never raises)
 //   node scripts/debt-check.mjs --init          write the baseline if it does not exist yet
 //   --base <ref>  diff base for change checks (default: merge-base with origin/main; required in CI)
