@@ -6,6 +6,11 @@ const server = await previewServer();
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const headers = { Origin: server.url };
 
+// Leaderboard rounds follow the clock; the server runs in this process, so shifting Date.now moves it to the next round.
+const realDateNow = Date.now;
+let clockShift = 0;
+Date.now = () => realDateNow() + clockShift;
+const advanceHour = () => { clockShift += 3600000; };
 try {
   const now = Date.now();
 
@@ -198,12 +203,13 @@ try {
   const fishBeforeRow = lbBeforeFish.rows.find(r => r.name === 'FISH PLAYER');
   assert.ok(fishBeforeRow, 'Fish player on OP leaderboard');
 
-  // Now Fish (non-synced) player locks played song 2866 -> leaderboard OP & OP% MUST recalculate!
+  // Now Fish (non-synced) player locks played song 2866 -> leaderboard OP & OP% recalculate at the next hourly round.
   // First trigger a baseline lock-free save so fish summary_meta reflects exact catalog numbers
   await fishCtx.request.patch(server.url + '/api/sources/' + fishSourceId + '/preferences', {
     headers,
     data: { opExcludedSongs: [] }
   });
+  advanceHour();
   const fishBaseLb = await (await fishCtx.request.get(server.url + '/api/leaderboard?type=op')).json();
   const fishBasePctLb = await (await fishCtx.request.get(server.url + '/api/leaderboard?type=op&sort=pct')).json();
   const fishBaseOp = fishBaseLb.rows.find(r => r.name === 'FISH PLAYER').op;
@@ -218,6 +224,13 @@ try {
   assert.ok(fishAfterMeta.cnOp < fishBaseMeta.cnOp, 'Fish cnOp recalculated on manual lock');
   assert.ok(fishAfterMeta.cnOpMax < fishBaseMeta.cnOpMax, 'Fish cnOpMax (theoretical OP) recalculated on manual lock');
 
+  // Within the hour the published snapshot must stay as it was: leaderboards only change on the hour.
+  const fishSameHourLb = await (await fishCtx.request.get(server.url + '/api/leaderboard?type=op')).json();
+  assert.equal(fishSameHourLb.refreshedAt, fishBaseLb.refreshedAt, 'Snapshot not rebuilt mid-hour by a profile save');
+  assert.equal(fishSameHourLb.rows.find(r => r.name === 'FISH PLAYER').op, fishBaseOp, 'Leaderboard OP waits for the next hourly round');
+  assert.equal(fishSameHourLb.refreshedAt % 3600000, 0, 'Snapshot time is the top of the hour');
+
+  advanceHour();
   const fishAfterLb = await (await fishCtx.request.get(server.url + '/api/leaderboard?type=op')).json();
   const fishAfterPctLb = await (await fishCtx.request.get(server.url + '/api/leaderboard?type=op&sort=pct')).json();
   const fishAfterOp = fishAfterLb.rows.find(r => r.name === 'FISH PLAYER').op;
@@ -294,6 +307,7 @@ try {
 
   console.log('PASS unlock-board-ui-browser: global lock reset, OP/MaxOP & non-synced leaderboard recalc, Gold->Silver board switching, sidebar/leaderboard UI, and 6 viewports.');
 } finally {
+  Date.now = realDateNow;
   await browser.close();
   await server.close();
 }
