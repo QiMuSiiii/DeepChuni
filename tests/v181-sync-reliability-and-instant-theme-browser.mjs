@@ -33,6 +33,11 @@ const env = {
   assert.ok(htmlPl.includes('/theme/art-paradiselost-logo'), 'SSR swaps xvx logo to paradiselost logo');
   assert.ok(!htmlPl.includes('/theme/xvx-logo?v=xvx56'), 'SSR removes xvx-logo from HTML');
   assert.ok(htmlPl.includes('content="#0f1024"'), 'SSR updates theme-color meta');
+  // Every rewritten colour must match the page script's (theme-boot181.js), or the browser bar flashes.
+  for (const [cookie, color] of [['chuni_art_theme=xvx', '#eef4ff'], ['chuni_ui_style=clean; chuni_clean_scheme=dark', '#1a1b1e'], ['chuni_ui_style=clean; chuni_clean_scheme=light', '#ffffff']]) {
+    const html = await (await worker.fetch(new Request('http://127.0.0.1/', { headers: { Cookie: cookie } }), env)).text();
+    assert.ok(html.includes('<meta name="theme-color" content="' + color + '">'), cookie + ' -> theme-color ' + color);
+  }
 
   const resClean = await worker.fetch(new Request('http://127.0.0.1/', {
     headers: { Cookie: 'chuni_ui_style=clean; chuni_clean_scheme=dark' }
