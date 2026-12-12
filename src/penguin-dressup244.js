@@ -1,10 +1,11 @@
 // DeepChuni v244 · CHUNITHM-NET Faithful Penguin Dress-Up Studio (7 Slots, 14 Official Layers)
 (()=>{
  const LS_OUTFIT_KEY='chuni-penguin-outfit244';
- const LS_RENDER_KEY='chuni-penguin-render301';
+ const LS_RENDER_KEY='chuni-penguin-render303';
+ const LS_AVDATA_SIG_KEY='chuni-penguin-avsig303';
  const DEFAULTS={wear:1100001,head:1200001,face:1300001,skin:1400001,item:1500001,front:1600001,back:1700001};
- const DEFAULT_HAIR_HEAD_IDS301=new Set([1200001,3200101,3200201]);
- const showDefaultPenguinHair301=headId=>!headId||DEFAULT_HAIR_HEAD_IDS301.has(Number(headId));
+ // All 218 non-default HEAD items either hide default hair or bake their own crest (3200101 silver, 3200201 gold, 2200013 ribbon, 2200017 headphones) directly into tex/<id>.
+ const showDefaultPenguinHair301=headId=>!headId||Number(headId)===DEFAULTS.head;
  const SLOTS=[
   {key:'wear',label:'服装',en:'WEAR'},
   {key:'head',label:'头饰',en:'HEAD'},
@@ -32,7 +33,11 @@
  function loadSavedOutfitMeta245(){
   const cloud=typeof siteUser!=='undefined'&&siteUser?.preferences?.penguinOutfit;
   const curSrcOutfit=typeof current!=='undefined'&&current?.penguin?.outfit&&typeof current.penguin.outfit==='object'?current.penguin.outfit:null;
-  const srcObj=(cloud&&typeof cloud==='object')?cloud:(curSrcOutfit?{...curSrcOutfit,source:current?.meta?.authMethod==='rinnet'?'rinnet':'direct',syncedAt:current?.penguin?.readAt||0}:null);
+  const cloudObj=(cloud&&typeof cloud==='object')?cloud:null;
+  const curObj=curSrcOutfit?{...curSrcOutfit,source:current?.meta?.authMethod==='rinnet'?'rinnet':'direct',syncedAt:Number(current?.penguin?.readAt||0)||0,rawNames:current?.penguin?.rawNames||null}:null;
+  const cloudAt=Number(cloudObj?.syncedAt||0)||0;
+  const curAt=Number(curObj?.syncedAt||0)||0;
+  const srcObj=(cloudObj&&curObj)?(curAt>cloudAt?curObj:cloudObj):(cloudObj||curObj);
   if(srcObj){
    const norm=normalizeOutfit(srcObj);
    const sig=SLOTS.map(s=>norm[s.key]).join(',');
@@ -119,7 +124,7 @@
 
  const texUrl=id=>`/penguin-asset/tex/${encodeURIComponent(id)}?v=244`;
  const iconUrl=id=>`/penguin-asset/icon/${encodeURIComponent(id)}?v=244`;
- const baseUrl=name=>`/penguin-asset/base/${encodeURIComponent(name)}?v=301`;
+ const baseUrl=name=>`/penguin-asset/base/${encodeURIComponent(name)}?v=303`;
 
  function loadImageCrossOrigin(url){
   return new Promise(resolve=>{
@@ -200,14 +205,26 @@
    ctx.drawImage(im.item,half,0,iw-half,ih,-100,-272,200,544);
    ctx.restore();
   }
-  // z111: front (520x400 centered at y=60)
-  if(im.front){
-   const fw=im.front.naturalWidth||520,fh=im.front.naturalHeight||400;
-   const scale=Math.min(544/fw,588/fh,1);
-   const dw=Math.round(fw*scale),dh=Math.round(fh*scale);
-   ctx.drawImage(im.front,Math.round((544-dw)/2),60,dw,dh);
-  }
+  // z111: front (544x588 at 0,60 -> exact 2x of official 272x294 at left:0, top:30)
+  if(im.front)ctx.drawImage(im.front,0,60,544,588);
   return cv;
+ }
+
+ function makeSquarePenguinAvatar302(sourceCanvas){
+  const sq=document.createElement('canvas');
+  sq.width=256;sq.height=256;
+  const sctx=sq.getContext('2d');
+  if(sctx){
+   sctx.fillStyle='#f0f7ff';
+   sctx.fillRect(0,0,256,256);
+   const scale=Math.min(248/544,248/660);
+   const dw=Math.round(544*scale),dh=Math.round(660*scale);
+   sctx.drawImage(sourceCanvas,Math.round((256-dw)/2),Math.round((256-dh)/2),dw,dh);
+  }
+  let sqUrl='';
+  try{sqUrl=sq.toDataURL('image/webp',0.88);}catch{}
+  if(!sqUrl||!sqUrl.startsWith('data:image/webp'))sqUrl=sq.toDataURL('image/png');
+  return sqUrl;
  }
 
  async function cacheRenderedPenguin244(outfit){
@@ -232,31 +249,27 @@
    if(res?.preferences)siteUser.preferences=res.preferences;
    else siteUser.preferences={...(siteUser.preferences||{}),penguinOutfit:payloadObj};
   }
-  // If user currently equipped custom penguin as partner, live-refresh sidebar art!
-  if(localStorage.getItem('chuni-partner')==='custom-penguin-244'||(typeof preferences==='function'&&preferences().avatar==='custom-penguin-244')){
+  // If user currently equipped custom penguin as partner, live-refresh sidebar art & square avatarData!
+  const isEquippedAvatar=typeof preferences==='function'&&preferences()?.avatar==='custom-penguin-244';
+  if(isEquippedAvatar&&typeof current!=='undefined'&&current&&typeof persistPreferences==='function'){
+   const sqUrl=makeSquarePenguinAvatar302(rendered.canvas);
+   try{localStorage.setItem(LS_AVDATA_SIG_KEY,SLOTS.map(s=>clean[s.key]).join(','));}catch{}
+   await persistPreferences({...preferences(),avatar:'custom-penguin-244',avatarData:sqUrl});
+  }
+  if(localStorage.getItem('chuni-partner')==='custom-penguin-244'||isEquippedAvatar){
    if(typeof selectPartner==='function')selectPartner('custom-penguin-244');
   }
   const pgHost=document.getElementById('myPenguinStageHost245');
   if(pgHost)renderMyPenguinStage245(pgHost);
+  const homeStage=document.querySelector('#homeVirtualAvatar297 .home-penguin-stage297');
+  if(homeStage)homeStage.innerHTML=buildStageLayersHtml(clean);
   return {outfit:clean,dataUrl:rendered.dataUrl,canvas:rendered.canvas};
  }
 
  async function equipCustomPenguinAsAvatar244(isDraft=false){
   const saved=await savePenguinOutfit244(draftOutfit||loadSavedOutfit());
-  // Also create a clean square 256x256 portrait dataURL for profile/leaderboard avatarData
-  const sq=document.createElement('canvas');
-  sq.width=256;sq.height=256;
-  const sctx=sq.getContext('2d');
-  if(sctx){
-   sctx.fillStyle='#f0f7ff';
-   sctx.fillRect(0,0,256,256);
-   const scale=Math.min(248/544,248/660);
-   const dw=Math.round(544*scale),dh=Math.round(660*scale);
-   sctx.drawImage(saved.canvas,Math.round((256-dw)/2),Math.round((256-dh)/2),dw,dh);
-  }
-  let sqUrl='';
-  try{sqUrl=sq.toDataURL('image/webp',0.88);}catch{}
-  if(!sqUrl||!sqUrl.startsWith('data:image/webp'))sqUrl=sq.toDataURL('image/png');
+  const sqUrl=makeSquarePenguinAvatar302(saved.canvas);
+  try{localStorage.setItem(LS_AVDATA_SIG_KEY,SLOTS.map(s=>saved.outfit[s.key]).join(','));}catch{}
   if(isDraft&&typeof settingsDraft!=='undefined'&&settingsDraft){
    settingsDraft.avatar='custom-penguin-244';
    settingsDraft.avatarData=sqUrl;
@@ -499,10 +512,18 @@
  window.addEventListener('load',()=>{
   setTimeout(()=>{
    const saved=loadSavedOutfit();
+   const sig=SLOTS.map(s=>saved[s.key]).join(',');
    const hasAny=SLOTS.some(s=>saved[s.key]!==DEFAULTS[s.key]);
-   if(hasAny&&!getPenguinPreviewDataUrl244()){
-    cacheRenderedPenguin244(saved).then(()=>{
+   const equippedAv=typeof preferences==='function'&&preferences()?.avatar==='custom-penguin-244';
+   const needSqRefresh=equippedAv&&localStorage.getItem(LS_AVDATA_SIG_KEY)!==sig;
+   if((hasAny&&!getPenguinPreviewDataUrl244())||needSqRefresh){
+    cacheRenderedPenguin244(saved).then(async rendered=>{
      if(localStorage.getItem('chuni-partner')==='custom-penguin-244'&&typeof selectPartner==='function')selectPartner('custom-penguin-244');
+     if(needSqRefresh&&rendered?.canvas&&typeof current!=='undefined'&&current&&typeof persistPreferences==='function'){
+      const sqUrl=makeSquarePenguinAvatar302(rendered.canvas);
+      try{localStorage.setItem(LS_AVDATA_SIG_KEY,sig);}catch{}
+      await persistPreferences({...preferences(),avatar:'custom-penguin-244',avatarData:sqUrl});
+     }
     }).catch(()=>{});
    }
   },800);

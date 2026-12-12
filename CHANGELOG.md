@@ -1,3 +1,21 @@
+# v303 · 全面校准全 823 件企鹅装扮贴图、冠羽显隐与主页展台联动
+
+2026-12-12，基于 v302。
+
+- 变更：
+  - **全量巡检并亚像素级校准企鹅素体与全 7 大部位 823 件装扮图层**（`src/penguin-dressup244.js`、`src/penguin-dressup244.css`、`src/avatar-server.js`、`src/direct-sync224.js`、R2 `public-assets/penguin-v244/base/{hair,hand_r,hand_l}`）：
+    - 逐项比对国服/国际服/日服 CHUNITHM-NET 官方 `contents.css` 14 层坐标与全 823 件 HDD 原图及选装图标：从 `CHU_UI_Common_Avatar_body_00.png` 亚像素校准重切无损 WebP 素体 `base/hair`（`92×156`，几何中心误差降至 `0.05px`）、`base/hand_r` 与 `base/hand_l`（`72×144`，误差 `0.21px`）并上传 R2，统一刷新素体缓存版本 `?v=303` 与本地合成缓存键 `chuni-penguin-render303`。
+    - 修正 `3200101 ノーマル(シルバー)` 与 `3200201 ノーマル(ゴールド)` 的冠羽叠加问题：核实全部 219 件 `HEAD` 贴图后确认仅 `1200001 ノーマル` 使用独立 `.pg244-hair` 层（`3200101` / `3200201` / `2200013` / `2200017` 均在头饰贴图内自带专属银色/金色/橙色冠羽，其余 214 件头饰隐藏冠羽），彻底消除银色默认头饰背后透出橙色重影冠羽的问题。
+    - 加固前景层 `.pg244-front` 与 Canvas `z111` 双端尺寸一致性：显式锁定 DOM `272×294`（`top:30px;left:0`）与 `2x` Canvas `544×588`（`0,60`），消除弹性盒自适应缩放歧义；直连名称匹配补充国服 `T恤「…」` → `Tシャツ「…」` 精确归一化。
+  - **主页「你的虚拟形象」与换装保存/头像缓存实时联动**（`src/refactor.js`、`src/penguin-dressup244.js`）：
+    - 修复主页 `#homeVirtualAvatar297` 固定传入 `current?.penguin?.outfit` 导致已直连账号在「企鹅换装」手动保存新穿搭后主页展台不更新的问题：改为按 `syncedAt` / `readAt` 时间戳自动选取最新穿搭（手动保存或最新直连同步），并在点击「保存装扮」时即时热刷新主页「你的虚拟形象」舞台与已装备的 `256×256` 企鹅方形头像（旧缓存访问时自动自愈重绘）。
+- 验证：
+  - 全 7 部位（`HEAD 219` / `FACE 61` / `FRONT 15` / `BACK 60` / `SKIN 4` / `WEAR` / `ITEM`）合成图集与官方选装图标逐项比对一致，8 套跨部位穿搭 DOM 舞台与 `2x` Canvas 导出像素级一致；`tests/triple-trophy-home-penguin-browser.mjs`、`tests/v247-cf-split-penguin-sync.mjs`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 已上传校准后的 `hair` / `hand_r` / `hand_l` 无损 WebP 至 Cloudflare R2 `public-assets/penguin-v244/base/`（`?v=303` 已在线生效），同步推送 GitHub `main` 并完成 Cloudflare Workers `--keep-vars` 生产部署，双域名核验一致。
+- 已知限制：
+  - 无 D1 表结构迁移，无新增限制。
+
 # v302 · 修复窗口在手机与桌面宽度间切换后查询工具丢失、页面报错
 
 2026-12-12，基于 v301。
