@@ -204,6 +204,8 @@ try {
 
     // Open Profile Editor -> test categorized + searchable trophy picker & Platina vs Gold distinction!
     await page.click('#editProfile');
+    // Since v238 the picker sits in a collapsed drawer.
+    await page.click('#toggleTrophyPicker238');
     await page.waitForSelector('#trophyColorBar226', { timeout: 8000 });
     await page.waitForSelector('#trophyList226 .tp226-row', { timeout: 8000 });
 

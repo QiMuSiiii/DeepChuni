@@ -540,7 +540,7 @@ try {
   await page.evaluate(() => openToolboxDialog());
   await page.waitForSelector('#toolboxDialog[open]');
   const tbText = await page.textContent('#toolboxDialog');
-  assert.match(tbText || '', /出勤战报/);
+  assert.match(tbText || '', /成长记录与战报/);
   assert.doesNotMatch(tbText || '', /一念之差|血压榜/);
   assert.match(tbText || '', /劲敌 1v1 踩头/);
   assert.match(tbText || '', /公开个人展柜/);
@@ -612,6 +612,8 @@ try {
   await page.evaluate(() => document.getElementById('shareExportDialog')?.close());
 
   // 7F. Multiplayer Room topbar with #mp199WsBadge transport pill
+  // Dialogs stack (the toolbox opened in 7A stays under the ones it opened); close them before switching pages.
+  await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
   await page.evaluate(() => {
     if (typeof goto === 'function') goto('games');
   });

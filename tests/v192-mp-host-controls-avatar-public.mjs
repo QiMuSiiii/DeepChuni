@@ -205,7 +205,7 @@ try {
   const guestMob = await browser.newPage({ viewport: { width: 360, height: 780 } });
   guestMob.on('pageerror', e => errors.push(String(e)));
   await guestMob.goto(baseUrl + '/?room=' + code, { waitUntil: 'networkidle' });
-  await guestMob.waitForSelector('#mp189InviteJoinBtn', { timeout: 8000 });
+  await guestMob.waitForSelector('#mp189InviteJoinBtn', { timeout: 15000 }); // same delayed invite tab switch as v190
   assert.equal(await guestMob.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'Mobile 360px lobby 0 overflow');
   await guestMob.screenshot({ path: path.join(outDir, 'v192-mobile-lobby.png') });
   await guestMob.fill('#mp189NickInput', '手机小萌新');

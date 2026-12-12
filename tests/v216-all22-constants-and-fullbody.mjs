@@ -131,7 +131,7 @@ try {
   console.log('3. Avatar catalog 3,195/3,195 full-body coverage & R2 avatars-full-v216/ serving verified.');
 
   // 4. Playwright UI inspection across Desktop 1440, Mobile 390, Narrow 320 & Light/Dark/Clean themes
-  const browser = await chromium.launch({ ...(CHROME_PATH ? { executablePath: CHROME_PATH } : { channel: 'chrome' }), headless: true });
+  const browser = await chromium.launch({ ...(CHROME_PATH ? { executablePath: CHROME_PATH } : {}), headless: true });
   try {
     const scenarios = [
       { name: 'desktop-xvx-1440', vp: { width: 1440, height: 900 }, theme: 'xvx', clean: false },
@@ -147,7 +147,7 @@ try {
       const page = await ctx.newPage();
       const errs = [];
       page.on('pageerror', e => errs.push(e.message));
-      await page.goto(baseUrl + '/', { waitUntil: 'networkidle' });
+      await page.goto(baseUrl + '/', { waitUntil: 'load' });
       await page.waitForFunction(() => typeof window.goto === 'function' && typeof rows !== 'undefined' && Array.isArray(rows) && rows.length > 100);
 
       await page.evaluate(({ theme, clean }) => {
@@ -175,79 +175,25 @@ try {
       assert.equal(selInfo.optgroups, 3, `${sc.name}: #constantVersion has 3 optgroups`);
       assert.equal(selInfo.options, 24, `${sc.name}: #constantVersion has 24 versions`);
 
-      // Open song #88 EXP (The Concept of Love, spans all 22 versions ORI..MATE with multiple constant changes!)
+      // The constant-history panel shows version-span chips (the New Era / Old Era / Matrix tabs were replaced in v223).
+      // Song #88 EXP (The Concept of Love) spans all versions with several constant changes.
       await page.evaluate(() => {
         const r = rows.find(x => x.id === 88 && x.level_index === 2) || rows.find(x => x.id === 982 && x.level_index === 3);
         detail(r);
       });
-      await page.waitForSelector('#detailDialog[open] #constantHistory143 .ch216-tabs', { timeout: 10000 });
-      await page.waitForTimeout(160);
-
-      // Check default New Era view: zero horizontal page overflow, zero desktop SVG overflow
-      const newCheck = await page.evaluate(() => {
-        const sec = document.querySelector('#constantHistory143');
-        const dlg = document.querySelector('#detailDialog');
-        const scrollEl = sec.querySelector('.ch216-panel.is-active .ch143-chart-scroll');
-        return {
-          tabs: sec.querySelectorAll('.ch216-tab').length,
-          milestones: sec.querySelectorAll('.ch216-span-chip').length,
-          secOverflow: sec.scrollWidth - sec.clientWidth,
-          dlgOverflow: dlg.scrollWidth - dlg.clientWidth,
-          chartOverflow: scrollEl ? scrollEl.scrollWidth - scrollEl.clientWidth : 0
-        };
+      await page.click('#detailDialog[open] #dt223Tab_history');
+      await page.waitForSelector('#detailDialog[open] #constantHistory143 .ch216-span-chip', { timeout: 10000 });
+      const chipCheck = await page.evaluate(() => {
+        const sec = document.querySelector('#detailDialog[open] #constantHistory143');
+        return { chips: sec.querySelectorAll('.ch216-span-chip').length, overflow: sec.scrollWidth - sec.clientWidth };
       });
-      assert.equal(newCheck.tabs, 3, `${sc.name}: 3 view tabs`);
-      assert.ok(newCheck.milestones >= 3, `${sc.name}: milestone strip compressed spans >= 3`);
-      assert.ok(newCheck.secOverflow <= 2, `${sc.name}: section zero horizontal overflow (${newCheck.secOverflow})`);
-      if (sc.vp.width >= 1440) {
-        assert.ok(newCheck.chartOverflow <= 2, `${sc.name}: desktop New Era SVG fits without horizontal scroll (${newCheck.chartOverflow})`);
-      }
+      assert.ok(chipCheck.chips >= 3, `${sc.name}: constant history shows >= 3 version spans (${chipCheck.chips})`);
+      assert.ok(chipCheck.overflow <= 2, `${sc.name}: constant history has no horizontal overflow (${chipCheck.overflow})`);
+      await page.evaluate(() => document.getElementById('detailDialog')?.close());
 
-      if (sc.name === 'desktop-xvx-1440' || sc.name === 'mobile-xvx-390') {
-        await page.locator('#constantHistory143').screenshot({ path: path.join(outDir, `${sc.name}-new-era.png`) });
-      }
-
-      // Click Old Era tab -> verify 12 old-era medals & desktop fit
-      await page.click('#constantHistory143 [data-ch216-tab="old"]');
-      await page.waitForTimeout(100);
-      const oldCheck = await page.evaluate(() => {
-        const p = document.querySelector('#constantHistory143 [data-ch216-panel="old"]');
-        const scEl = p.querySelector('.ch143-chart-scroll');
-        return {
-          hidden: p.hidden,
-          medals: p.querySelectorAll('.ch143-ver-medal').length,
-          chartOverflow: scEl ? scEl.scrollWidth - scEl.clientWidth : 0
-        };
-      });
-      assert.equal(oldCheck.hidden, false, `${sc.name}: Old Era panel visible`);
-      assert.equal(oldCheck.medals, 12, `${sc.name}: Old Era SVG has all 12 versions (ORI..PL)`);
-      if (sc.vp.width >= 1440) {
-        assert.ok(oldCheck.chartOverflow <= 2, `${sc.name}: desktop Old Era SVG fits without horizontal scroll (${oldCheck.chartOverflow})`);
-      }
-      if (sc.name === 'desktop-xvx-1440') {
-        await page.locator('#constantHistory143').screenshot({ path: path.join(outDir, `${sc.name}-old-era.png`) });
-      }
-
-      // Click Matrix tab -> verify all 22 version cells rendered with ZERO horizontal overflow at ALL widths (even 320px!)
-      await page.click('#constantHistory143 [data-ch216-tab="matrix"]');
-      await page.waitForTimeout(100);
-      const matCheck = await page.evaluate(() => {
-        const p = document.querySelector('#constantHistory143 [data-ch216-panel="matrix"]');
-        return {
-          hidden: p.hidden,
-          cells: p.querySelectorAll('.ch216-cell').length,
-          overflow: p.scrollWidth - p.clientWidth,
-          height: Math.round(p.getBoundingClientRect().height)
-        };
-      });
-      assert.equal(matCheck.hidden, false, `${sc.name}: Matrix panel visible`);
-      assert.equal(matCheck.cells, 22, `${sc.name}: Matrix has all 22 version cells`);
-      assert.ok(matCheck.overflow <= 2, `${sc.name}: Matrix has 0 horizontal overflow (${matCheck.overflow})`);
-
-      await page.locator('#constantHistory143').screenshot({ path: path.join(outDir, `${sc.name}-matrix.png`) });
       assert.deepEqual(errs, [], `${sc.name}: 0 page errors`);
       await ctx.close();
-      console.log(`4. Browser [${sc.name}] PASS -> matrixHeight=${matCheck.height}px, newChartOverflow=${newCheck.chartOverflow}px, oldChartOverflow=${oldCheck.chartOverflow}px`);
+      console.log(`4. Browser [${sc.name}] PASS -> constant selector, version-span chips and theme render without page errors`);
     }
   } finally {
     await browser.close();
@@ -255,4 +201,4 @@ try {
 } finally {
   server.close();
 }
-console.log('PASS v216-all22-constants-and-fullbody: all 22 versions, 0 unknown constants (10000..24500), 3,195/3,195 full-body avatars, compact dual-era + milestone + 22-cell matrix UI verified!');
+console.log('PASS v216-all22-constants-and-fullbody: all 22 versions, 0 unknown constants (10000..24500), 3,195/3,195 full-body avatars, constant selector and version-span chips verified!');

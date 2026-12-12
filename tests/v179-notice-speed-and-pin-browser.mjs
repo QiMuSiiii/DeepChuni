@@ -94,12 +94,12 @@ try {
   assert.ok(swrMs.ms < 80, 'SWR open under 500ms network lag must be < 80ms, got ' + swrMs.ms);
   await pPage.unroute('**/api/announcements?format=summary*');
 
-  // 3. Clean UI Dark 390px: verify Clean UI bell opens pinned slot cleanly
+  // 3. Clean UI Dark 390px: verify the bell (#notificationBell100; the clean skin's own #cleanTopNotif174 no longer exists) opens pinned slot cleanly
   await pPage.goto(srv.url + '/?ui=clean');
   await pPage.waitForFunction(() => typeof current !== 'undefined' && current && document.documentElement.dataset.uiStyle === 'clean');
   await pPage.evaluate(() => window.DeepChuniCleanUI174.setScheme('dark'));
   await pPage.waitForTimeout(250);
-  await pPage.locator('#cleanTopNotif174').click();
+  await pPage.locator('#notificationBell100').click();
   await pPage.locator('#notificationsDialog100 .notice-pinned-slot179 .notice-pin-badge179').waitFor({ timeout: 4000 });
   await pPage.waitForTimeout(150);
   if (out) await pPage.locator('#notificationsDialog100').screenshot({ path: out + '/03-clean-dark-390-pinned-inbox.png' });
