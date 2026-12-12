@@ -1,3 +1,9 @@
+# v291 · debt-ratchet 运行时读取 PR 标签
+
+2026-12-12。
+
+- CI 的 `debt-ratchet` job 改为在运行时通过 API 读取 PR 当前的标签（新增 `pull-requests: read` 权限），不再读取事件载荷中的标签。给 PR 加上或去掉 `debt-baseline-raise` 后，在 Actions 中重跑该 job 即可生效；标签查询失败时 job 失败（#35）。站点功能不变，无 D1 迁移。详见 [v291 更新日志](docs/archive/update-logs/UPDATE_LOG_v291.md)。
+
 # v290 · 文档与门禁实现同步
 
 2026-12-12。
