@@ -7,13 +7,6 @@ const release=JSON.parse(await readFile(new URL('VERSION.json',root),'utf8'));
 for(const name of ['CHANGELOG.md','build-info.json']){
   if(existsSync(new URL(name,root)))await copyFile(new URL(name,root),new URL('deploy/standalone/'+name,root));
 }
-for(const [name,archiveSub] of [
-  ['UPDATE_LOG_'+release.version+'.md','docs/archive/update-logs/'],
-  ['HANDOVER_'+release.version+'.md','docs/archive/handovers/']
-]){
-  const src=existsSync(new URL(name,root))?new URL(name,root):new URL(archiveSub+name,root);
-  if(existsSync(src))await copyFile(src,new URL('deploy/standalone/'+name,root));
-}
 for(const name of ['STANDALONE_'+release.version+'.md','WORKBUDDY_UPDATE_'+release.version+'.md']){
   if(existsSync(new URL('docs/deployment/'+name,root)))await copyFile(new URL('docs/deployment/'+name,root),new URL('deploy/standalone/'+name,root));
 }

@@ -100,3 +100,4 @@ node scripts/debt-check.mjs
 - 建议分支命名：`feat/<topic>`、`fix/<topic>`、`data/<topic>`、`docs/<topic>`
 - 提交信息建议使用 Conventional Commits：`feat:`、`fix:`、`perf:`、`data:`、`docs:`、`chore:`
 - 每个 PR 尽量聚焦单一主题；涉及视觉改动请在 PR 描述中附上桌面端与移动端前后对比截图。
+- 改变线上站点的 PR 运行 `npm run version:bump -- "<标题>"`，发布说明只写在 `CHANGELOG.md` 该版本的条目里；只动文档、测试、CI 或开发工具的 PR 不升版本号。细则见 `AGENTS.md`「开发管理」。

@@ -5,7 +5,7 @@
 ## 接手顺序
 
 1. 阅读 `docs/requirements/CURRENT_REQUEST.md` 和最新需求资料。用户本次及之后明确要求优先于历史文档，附件中的“从零重建”不是继续开发的指令。
-2. 阅读 `DEVELOPMENT_PROGRESS.md`、`CHANGELOG.md`，核对当前源码与实际测试。
+2. 阅读 `DEVELOPMENT_PROGRESS.md`（当前状态）和 `CHANGELOG.md`（各版本说明），核对当前源码与实际测试。
 3. 不假设历史聊天中的功能已经实现，不假设旧 Work 临时文件或运行状态继承，不重复实现已验证功能。
 
 ## 数据规则
@@ -30,7 +30,7 @@
 - 公开仓库中的 `deploy/cloudflare/wrangler.jsonc` 为脱敏模板（保留全部绑定结构与 Strict JSON 以便测试与 CI 直接解析）；本地生产部署请复制为 gitignored `deploy/cloudflare/wrangler.prod.jsonc` 并使用 `npx wrangler deploy --config deploy/cloudflare/wrangler.prod.jsonc --keep-vars`。
 - **双线部署约定**：今后每次用户要求「部署上线」，均同步执行 **Cloudflare Workers 生产部署（`--keep-vars`）+ GitHub（`QiMuSiiii/DeepChuni` `main`）脱敏同步推送**，推送前严格核查绝不包含任何 D1/R2/Bot 密钥、生产配置或个人隐私数据。
 - **多人 GitHub 无冲突协作约定**：仓库有多位协作者通过 PR 合并至 `main`。每次开工前与推送/部署前均须先 `git fetch origin main` 核查远端最新提交；若远端已有合作方新合入版本，先无冲突拉取并合并保留对方全部改动，将本次版本号顺延递增并重跑三端构建与校验后再推送，严禁 `--force` 强推或覆盖他人提交。
-- 历史逐版日志归档于 `docs/archive/update-logs/` 与 `docs/archive/handovers/`；新版本用 `npm run version:bump` 生成版本号与日志模板，再补全 `CHANGELOG.md`、`DEVELOPMENT_PROGRESS.md` 与更新日志。
+- v294 及以前的逐版更新日志、交接文档与开发进度归档于 `docs/archive/update-logs/`、`docs/archive/handovers/` 与 `docs/archive/DEVELOPMENT_PROGRESS_HISTORY.md`，不再新增。
 
 ## 独立 Chromium 渲染引擎规范（SSOT：`docs/RENDERER_OPERATIONS.md`）
 
@@ -42,8 +42,9 @@
 
 ## 开发管理
 
-- 每次项目更新都向用户提供更新日志，写明版本、变更前后的功能或修复、验证结果、部署状态及已知限制；同步维护 CHANGELOG.md 和 DEVELOPMENT_PROGRESS.md。用户要求详细介绍时，补充必要的游戏背景、规则和项目功能说明。
-- 每批修改更新进度记录，重要阶段保存源码版本；记录未完成事项、已知问题、测试结果与范围。
+- 每次项目更新都向用户提供更新日志，写明版本、变更前后的功能或修复、验证结果、部署状态及已知限制。用户要求详细介绍时，补充必要的游戏背景、规则和项目功能说明。
+- 发布说明只写在 `CHANGELOG.md` 该版本的条目里（变更、验证、部署、已知限制）。`DEVELOPMENT_PROGRESS.md` 是一页当前状态（未决事项、已知问题），原地更新，不按版本追加。
+- 不改变线上站点的改动（只动文档、测试、CI 或开发工具，且 `npm run dx:fingerprint` 报告构建产物一致）不升版本号，也不写 CHANGELOG 条目，说明写在 PR 里。
 - 不未经核验覆盖最新版本；数据库修改考虑兼容和备份，发行包不包含账号库、密钥和令牌。
 - 保留可运行源码、必要资源、测试和独立部署文档；开发与交付包保持同一构建版本。
 
@@ -56,8 +57,8 @@
 
 ## 当前交接依据
 
-- 当前版本以 `VERSION.json` 为准，它是唯一手改的版本来源。新版本用 `npm run version:bump -- "<标题>"` 开始：脚本对比 `origin/main` 顺延版本号，同步 `VERSION.txt`、`package.json`，并生成 CHANGELOG、开发进度与 `docs/archive/update-logs/UPDATE_LOG_vNNN.md` 模板。`build-info.json` 由构建生成，不手改。
-- 各版本说明见 `CHANGELOG.md` 与 `docs/archive/update-logs/`；v264 及以前的基线、生产 Worker ID 与回滚目标见 `docs/archive/BASELINES.md`；v273 起每次部署的版本、提交、Worker 版本 ID、时间与 run id 由 Auto Deploy Production 工作流生成（见 `docs/DEPLOYMENT_RECORDS.md`），v272 及以前的部署历史见 `docs/archive/DEPLOYMENT_STATUS_v272.json`。
+- 当前版本以 `VERSION.json` 为准，它是唯一手改的版本来源。新版本用 `npm run version:bump -- "<标题>"` 开始：脚本对比 `origin/main` 顺延版本号，同步 `package.json`，并在 `CHANGELOG.md` 顶部生成该版本的条目模板。`build-info.json` 由构建生成，不手改。
+- 各版本说明见 `CHANGELOG.md`；v264 及以前的基线、生产 Worker ID 与回滚目标见 `docs/archive/BASELINES.md`；v273 起每次部署的版本、提交、Worker 版本 ID、时间与 run id 由 Auto Deploy Production 工作流生成（见 `docs/DEPLOYMENT_RECORDS.md`），v272 及以前的部署历史见 `docs/archive/DEPLOYMENT_STATUS_v272.json`。
 - 游戏规则（Rating、OP、底板、FULL CHAIN、区服版本）的唯一说明：`docs/GAME_RULES.md`；代码实现集中在 `src/domain.js`。
 - 曲库更新（国服 / 国际服 / 日服）：`docs/CATALOG_UPDATE.md`，入口 `npm run catalog:update`，发布清单 `src/releases.json`。
 - 测试：`npm test` 自动运行 `tests/*.mjs`，排除项与原因记录在 `tests/suite.json`，新测试无需手动登记。
