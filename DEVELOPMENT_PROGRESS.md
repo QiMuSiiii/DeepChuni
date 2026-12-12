@@ -1,3 +1,13 @@
+# 开发进度 v292
+
+2026-12-12。基于 v291。
+
+无冲突基于已合入的合作方 v290（PR #44，`267a3b8`）与 v291（PR #45，`7bd9b32`）顺延为 v292。完成「乐曲成绩 / B50 / 最近游玩」（`#cards .scorecard`）街机横向甲板高密度紧凑卡片重构，完整保留炫彩流光分数/Rating 动效与官方 `S–SSS+`、`FC / AJ / AJC`、`FULL CHAIN` 原生比例贴图，并确保带 `FULL CHAIN` 时在全视口下保持单行对齐零跳高。详见 [v292 更新日志](docs/archive/update-logs/UPDATE_LOG_v292.md)。
+
+- 验证：`node scripts/debt-check.mjs` 通过（`versionedFiles` 335、`cssImportant` 19141↓ 较 v291 再降 111、`cssNotIdHack` 11169↓ 再降 12、`testExclusions` 34、`frontendOverrides` 59）；`node scripts/build-fingerprint.mjs` 仅 `[worker:CSS]` 及派生 HTML 哈希变化，`[worker:APP]`、服务端与渲染包 100% 不变；三端构建、`verify-release`、`dx:doctor`、`dx:ui`（60/60 状态 0 错误 0 警告）通过；126/126 单元测试及新增 `tests/scorecard-compact-browser.mjs` 等全部浏览器回归套件通过。
+- 未决：#43、`main` Ruleset / CODEOWNERS、#38、#40 第 2/3 项及 `legacy-constants119`、`v159-encyclopedia` 同前。
+- 交付状态：双端同步部署（GitHub `main` + Cloudflare Workers `--keep-vars`）。无 D1 迁移。
+
 # 开发进度 v291
 
 2026-12-12。基于 v290。
@@ -5,7 +15,7 @@
 CI `debt-ratchet` 改为运行时读取 PR 标签（#35），为开启 `main` Ruleset 扫清障碍。详见 [v291 更新日志](docs/archive/update-logs/UPDATE_LOG_v291.md)。
 
 - 未决：#43（新增测试排除项能否用标签批准，需所有者决定）；`main` 的 Ruleset 与 CODEOWNERS 需所有者设置；#38；#40 第 2、3 项。
-- 交付状态：PR 待合并。
+- 交付状态：已由所有者合并 GitHub `main`（PR #45，合并提交 `7bd9b32`）。
 
 # 开发进度 v290
 

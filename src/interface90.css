@@ -1,6 +1,6 @@
 /* Keep the exclusion badge opaque; only the score content is de-emphasized. */
 body .scorecard.op-not-counted{opacity:1!important;filter:none!important;border-color:#aa91bc!important}
-body .scorecard.op-not-counted>:is(.cardmain,.scoreline,.cardbottom){opacity:.74;filter:none}
+body .scorecard.op-not-counted :is(.jacket,.songtitle,.songmeta,.diffline,.scoreline,.cardbottom){opacity:.74;filter:none}
 body .scorecard.op-not-counted>.scorecard-badge-row{opacity:1!important;filter:none!important}
-body .scorecard-badge-row .op-not-counted-tag{opacity:1!important;filter:none!important;color:#fff!important;background:#60406f!important;border:1px solid #bd9ad3!important;border-radius:6px;padding:4px 9px!important;font-size:11px!important;font-weight:800;line-height:1.4;letter-spacing:0;max-width:100%;box-shadow:0 1px 3px #3b214d24;white-space:normal}
+body .scorecard-badge-row .op-not-counted-tag{opacity:1!important;filter:none!important;color:#fff!important;background:#60406f!important;border:1px solid #bd9ad3!important;border-radius:5px;padding:1px 6px!important;font-size:10px!important;font-weight:800;line-height:1.3;letter-spacing:0;max-width:100%;box-shadow:0 1px 3px #3b214d24;white-space:normal}
 body[data-art-theme=mate] .scorecard-badge-row .op-not-counted-tag{background:#665124!important;border-color:#c6aa67!important;color:#fff!important}

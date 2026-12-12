@@ -766,39 +766,29 @@ body .scorecard:hover {
   box-shadow: var(--ds-shadow-hover) !important;
   transform: translateY(-2px);
 }
-body .scorecard .cardtop {
-  height: 3.5px !important;
-}
 body .scorecard .jacket {
-  border-radius: var(--ds-r-xs) !important;
-  border: 1px solid var(--ds-border-2) !important;
+  border-radius: var(--ds-r-xs);
+  border: 1px solid var(--ds-border-2);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 body .scorecard .songtitle {
-  color: var(--ds-ink) !important;
+  color: var(--ds-ink);
 }
 body .scorecard .songmeta {
-  color: var(--ds-ink-muted) !important;
+  color: var(--ds-ink-muted);
 }
 body .scorecard .cardbottom {
-  background: transparent !important;
-  border-top: 1px solid var(--ds-border-2) !important;
-  color: var(--ds-ink-2) !important;
+  background: transparent;
+  color: var(--ds-ink-2);
 }
-/* CRITICAL FIX: Restore exact 132:24 (5.5:1) native aspect ratio for SEGA rank badges (was squished by interface67.css object-fit:fill!) */
+/* CRITICAL FIX: Exact 132:24 (5.5:1) native aspect ratio for SEGA rank badges */
 body .scoreline .rankimg {
-  width: auto !important;
-  height: 17px !important;
-  max-width: 96px !important;
-  object-fit: contain !important;
+  width: auto;
+  height: 15.5px;
+  max-width: 92px;
+  object-fit: contain;
   aspect-ratio: 132 / 24;
-  flex-shrink: 0 !important;
-}
-@media (max-width: 760px) {
-  body .scoreline .rankimg {
-    height: 15px !important;
-    max-width: 86px !important;
-  }
+  flex-shrink: 0;
 }
 /* Clean B50 stat summary pill + historical constant version cutoff badge */
 body .view-note:not([hidden]) {
