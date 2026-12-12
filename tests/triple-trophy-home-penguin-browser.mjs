@@ -375,15 +375,21 @@ try {
     const auraFilter = aura ? getComputedStyle(aura).filter : 'none';
     dummy.remove();
     const wigHtml = window.buildPenguinStageHtml244({ head: 3203401, wear: 3103401 });
-    const defHtml = window.buildPenguinStageHtml244({ head: 1200001, wear: 1100001 });
+    const silverHeadHtml = window.buildPenguinStageHtml244({ head: 3200101, wear: 1100001 });
+    const goldHeadHtml = window.buildPenguinStageHtml244({ head: 3200201, wear: 1100001 });
+    const tiaraHtml = window.buildPenguinStageHtml244({ head: 3200401, wear: 1100001 });
+    const defHtml = window.buildPenguinStageHtml244({ head: 1200001, wear: 1100001, front: 4605201 });
     return {
       contain: card ? getComputedStyle(card).contain : '',
       sweepDisp,
       sparksDisp,
       auraFilter,
       wigHasDefaultHair: wigHtml.includes('pg244-hair'),
+      silverHasDefaultHair: silverHeadHtml.includes('pg244-hair'),
+      goldHasDefaultHair: goldHeadHtml.includes('pg244-hair'),
+      tiaraHasDefaultHair: tiaraHtml.includes('pg244-hair'),
       defHasDefaultHair: defHtml.includes('pg244-hair'),
-      faceUsesV301: wigHtml.includes('/penguin-asset/base/face?v=301')
+      baseUsesV303: defHtml.includes('/penguin-asset/base/face?v=303') && defHtml.includes('/penguin-asset/base/hair?v=303') && defHtml.includes('/penguin-asset/base/hand_r?v=303') && defHtml.includes('/penguin-asset/base/hand_l?v=303')
     };
   });
   assert.ok(!fxAndPenguinCheck.contain.includes('paint'), `.player-home must not use contain:paint (got "${fxAndPenguinCheck.contain}")`);
@@ -391,8 +397,11 @@ try {
   assert.notEqual(fxAndPenguinCheck.sparksDisp, 'none', 'Mobile 3-trophy stack must keep .ver-fx-sparks108 visible');
   assert.ok(fxAndPenguinCheck.auraFilter.includes('blur'), 'Mobile Tribute trophy must keep glowing aura blur');
   assert.equal(fxAndPenguinCheck.wigHasDefaultHair, false, 'Custom wig head (3203401) must hide default penguin Mohawk crest');
+  assert.equal(fxAndPenguinCheck.silverHasDefaultHair, false, 'Silver normal head (3200101) has baked silver crest and must hide orange base/hair');
+  assert.equal(fxAndPenguinCheck.goldHasDefaultHair, false, 'Gold normal head (3200201) has baked gold crest and must hide orange base/hair');
+  assert.equal(fxAndPenguinCheck.tiaraHasDefaultHair, false, 'Tiara head (3200401) must hide default penguin crest per official SEGA rig');
   assert.equal(fxAndPenguinCheck.defHasDefaultHair, true, 'Default head (1200001) must show default penguin crest');
-  assert.equal(fxAndPenguinCheck.faceUsesV301, true, 'Penguin stage must use calibrated v=301 face texture');
+  assert.equal(fxAndPenguinCheck.baseUsesV303, true, 'Penguin stage must use sub-pixel calibrated v=303 base textures (face/hair/hand_r/hand_l)');
 
   await context.close();
   console.log(`PASS triple-trophy-home-penguin-browser: adaptive heights (3:${Math.round(state3.cardH)}px > 2:${Math.round(h2)}px > 1:${Math.round(h1)}px > 0:${Math.round(state0.cardH)}px), home penguin toggle & jump, 6 viewports x 3 themes & clean recents verified!`);

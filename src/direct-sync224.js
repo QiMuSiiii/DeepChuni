@@ -834,9 +834,10 @@ function resolveDirectPenguin245(raw){
    matchedCount++;
    return;
   }
-  const exact=lookup.bySlotExact.get(slot+'|'+normMatchKey224(rawName));
+  const nameNorm=rawName.replace(/^T恤(?=[「『(（\s])/i,'Tシャツ');
+  const exact=lookup.bySlotExact.get(slot+'|'+normMatchKey224(nameNorm))||lookup.bySlotExact.get(slot+'|'+normMatchKey224(rawName));
   if(exact){outfit[slot]=exact;matchedSlots.add(slot);matchedCount++;return;}
-  const compact=lookup.bySlotCompact.get(slot+'|'+normCompactKey224(rawName));
+  const compact=lookup.bySlotCompact.get(slot+'|'+normCompactKey224(nameNorm))||lookup.bySlotCompact.get(slot+'|'+normCompactKey224(rawName));
   if(compact){outfit[slot]=compact;matchedSlots.add(slot);matchedCount++;return;}
  };
 
