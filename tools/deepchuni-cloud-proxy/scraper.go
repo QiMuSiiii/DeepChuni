@@ -426,7 +426,7 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 		pgLayers = len(packet.Penguin.Layers)
 		pgFps = len(packet.Penguin.Fingerprints)
 	}
-	log.Printf("[cloud-proxy] sync success user=%q scores=%d chars=%d trophies=%d penguinParts=%d penguinLayers=%d penguinFps=%d equippedTrophy=%s", job.DisplayName, len(packet.Scores), len(packet.Characters), len(packet.Trophies), pgParts, pgLayers, pgFps, eqTrophyLog)
+	log.Printf("[cloud-proxy] sync success user=%q scores=%d recents=%d chars=%d trophies=%d penguinParts=%d penguinLayers=%d penguinFps=%d equippedTrophy=%s", job.DisplayName, len(packet.Scores), len(packet.Recents), len(packet.Characters), len(packet.Trophies), pgParts, pgLayers, pgFps, eqTrophyLog)
 	job.finishOK(summary, packet.Pages)
 }
 

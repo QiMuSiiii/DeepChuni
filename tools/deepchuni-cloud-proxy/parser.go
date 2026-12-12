@@ -826,6 +826,16 @@ func parsePlaylogDoc(doc *html.Node, out *[]RecentItem) PageCount {
 			}
 		}
 		if idx < 0 {
+			if m := reBgDiff.FindStringSubmatch(collectStylesAndClasses(card)); len(m) == 2 {
+				d := strings.ToLower(m[1])
+				if strings.HasPrefix(d, "world") {
+					idx = 5
+				} else {
+					idx = diffIndexFromKind(d)
+				}
+			}
+		}
+		if idx < 0 {
 			rep.Errors++
 			continue
 		}

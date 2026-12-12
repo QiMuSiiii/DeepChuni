@@ -128,3 +128,57 @@ func TestBoardFromProfileBackground(t *testing.T) {
 		t.Fatalf("title background read as board: %q", p.RatingPossession)
 	}
 }
+
+func TestPlaylogParserDuplicates(t *testing.T) {
+	htmlStr := `
+<div class="frame02 w400">
+  <div class="play_datalist_date">2026/12/12 15:02</div>
+  <div class="play_track_block">
+    <div class="play_track_text">TRACK 2</div>
+    <div class="play_track_result"><img src="https://chunithm.wahlap.com/mobile/images/musiclevel_master.png"></div>
+  </div>
+  <div class="play_musicdata_block">
+    <div class="play_musicdata_title">B.B.K.K.B.K.K.</div>
+    <div class="play_musicdata_score_text">1,009,400</div>
+    <div class="play_musicdata_icon"><img src="icon_clear.png"><img src="icon_alljustice.png"><img src="icon_fullchain2.png"></div>
+  </div>
+</div>
+<div class="frame02 w400">
+  <div class="play_datalist_date">2026/12/12 14:58</div>
+  <div class="play_track_block">
+    <div class="play_track_text">TRACK 1</div>
+    <div class="play_track_result"><img src="https://chunithm.wahlap.com/mobile/images/musiclevel_master.png"></div>
+  </div>
+  <div class="play_musicdata_block">
+    <div class="play_musicdata_title">B.B.K.K.B.K.K.</div>
+    <div class="play_musicdata_score_text">1,007,600</div>
+    <div class="play_musicdata_icon"><img src="icon_clear.png"><img src="icon_fullcombo.png"></div>
+  </div>
+</div>
+<div class="frame02 w400">
+  <div class="play_datalist_date">2026/12/12 14:52</div>
+  <div class="play_track_block">
+    <div class="play_track_text">TRACK 3</div>
+    <div class="play_track_result"><img src="https://chunithm.wahlap.com/mobile/images/musiclevel_ultimate.png"></div>
+  </div>
+  <div class="play_musicdata_block">
+    <div class="play_musicdata_title">Test Ultima</div>
+    <div class="play_musicdata_score_text">1,010,000</div>
+    <div class="play_musicdata_icon"><img src="icon_catastrophy.png"></div>
+  </div>
+</div>`
+	var out []RecentItem
+	rep := parsePlaylogDoc(parseDoc(t, htmlStr), &out)
+	if rep.Read != 3 || rep.Errors != 0 || len(out) != 3 {
+		t.Fatalf("unexpected playlog report/count: rep=%+v len=%d", rep, len(out))
+	}
+	if out[0].Title != "B.B.K.K.B.K.K." || out[0].Score != 1009400 || out[0].LevelIndex != 3 || out[0].FullCombo != "alljustice" || out[0].FullChain != "fullchain2" || out[0].PlayTime != "2026/12/12 15:02" {
+		t.Fatalf("entry 0 mismatch: %+v", out[0])
+	}
+	if out[1].Title != "B.B.K.K.B.K.K." || out[1].Score != 1007600 || out[1].LevelIndex != 3 || out[1].FullCombo != "fullcombo" {
+		t.Fatalf("entry 1 mismatch: %+v", out[1])
+	}
+	if out[2].LevelIndex != 4 || out[2].FullCombo != "alljusticecritical" || out[2].Clear != "catastrophy" {
+		t.Fatalf("entry 2 mismatch: %+v", out[2])
+	}
+}
