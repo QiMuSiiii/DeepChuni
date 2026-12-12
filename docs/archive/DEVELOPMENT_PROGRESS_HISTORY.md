@@ -20,7 +20,7 @@
 
 - 验证：`node tests/api-golden.mjs`、`node tests/build-fingerprint.mjs` 通过；`node scripts/debt-check.mjs` 通过，各项指标与 v292 相同。
 - 未决：#43、`main` Ruleset / CODEOWNERS、#38、#40 第 2 项（视觉与计算样式回归）。
-- 交付状态：已合并 GitHub `main`（PR #47，合并提交 `fff4b84`），Auto Deploy Production 部署。无 D1 迁移。
+- 交付状态：已合并 GitHub `main`（PR #47，合并提交 `fff4b84`），Auto Deploy Production 部署成功（run 48942941159）。无 D1 迁移。
 
 # 开发进度 v292
 
@@ -729,7 +729,7 @@ GitHub `main` 与 Cloudflare 双域名核对为 v283。v284 修复同分段数�
 
 # 开发进度 v135
 
-2026-11-24。修改排行榜刷新时段，新增 Cloudflare 定时预生成，并切换日榜缓存版本。移动端页脚紧凑排为一行。发布状态、在线榜单快照和定时配置见 [部署状态](DEPLOYMENT_STATUS.json) 与 [更新日志](update-logs/UPDATE_LOG_v135.md)。
+2026-11-24。修改排行榜刷新时段，新增 Cloudflare 定时预生成，并切换日榜缓存版本。移动端页脚紧凑排为一行。发布状态、在线榜单快照和定时配置见 [部署状态](DEPLOYMENT_STATUS_v272.json) 与 [更新日志](update-logs/UPDATE_LOG_v135.md)。
 
 # 开发进度 v134
 

@@ -75,6 +75,9 @@ async function runDoctor() {
   if (expectedPkg && pkgJson?.version !== expectedPkg) {
     fail(`package.json version (${pkgJson?.version}) != ${expectedPkg} from VERSION.json — use scripts/bump-version.mjs`);
   }
+  if (changelogVer && versionJson?.version && changelogVer !== versionJson.version) {
+    warn(`CHANGELOG.md first entry (${changelogVer}) differs from VERSION.json (${versionJson.version}) — add the release notes`);
+  }
   if (buildInfo?.version && versionJson?.version && buildInfo.version !== versionJson.version) {
     warn(`build-info.json (${buildInfo.version}) differs from VERSION.json (${versionJson.version}) — build needed`);
   }
