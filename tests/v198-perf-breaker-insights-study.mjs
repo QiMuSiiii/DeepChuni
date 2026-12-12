@@ -52,12 +52,14 @@ assert.ok(Object.keys(buildInfo.chunkJsRevs || {}).length >= 8, 'Expected 8 lazy
   const cssRes = await worker.fetch(new Request(`https://deepchuni.xyz/app.css?v=${buildInfo.cssRevision}`), env, ctx);
   const cssBuf = Buffer.from(await cssRes.arrayBuffer());
   const cssGz = gzipSync(cssBuf).length;
-  // (The v198 size budgets, 250 KB css gzip and 1650 KB js, were dropped: the bundle has outgrown them since and no one owned them.)
-  assert.ok(cssGz > 0, 'Core app.css served');
+  console.log('SIZE css gzip KB', (cssGz / 1024).toFixed(1));
+  // Ceilings against sudden growth (an inlined image, a duplicated bundle), about 10% above the v303 size; raise them on purpose when the site grows.
+  assert.ok(cssGz < 285 * 1024, `Core app.css gzip should stay below 285KB, got ${(cssGz / 1024).toFixed(1)}KB`);
 
   const jsRes = await worker.fetch(new Request(`https://deepchuni.xyz/app.js?v=${buildInfo.appRevision}`), env, ctx);
   const jsBuf = Buffer.from(await jsRes.arrayBuffer());
-  assert.ok(jsBuf.length > 0, 'Core app.js served');
+  console.log('SIZE js KB', (jsBuf.length / 1024).toFixed(1));
+  assert.ok(jsBuf.length < 2200 * 1024, `Core app.js raw should stay below 2200KB, got ${(jsBuf.length / 1024).toFixed(1)}KB`);
 
   const homeDefault = await worker.fetch(new Request('https://deepchuni.xyz/'), env, ctx);
   const linkDefault = homeDefault.headers.get('Link') || '';

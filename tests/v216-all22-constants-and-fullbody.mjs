@@ -175,11 +175,25 @@ try {
       assert.equal(selInfo.optgroups, 3, `${sc.name}: #constantVersion has 3 optgroups`);
       assert.equal(selInfo.options, 24, `${sc.name}: #constantVersion has 24 versions`);
 
-      // (removed: the New Era / Old Era / Matrix tabs of the constant-history panel were replaced by version-span chips in v223.)
+      // The constant-history panel shows version-span chips (the New Era / Old Era / Matrix tabs were replaced in v223).
+      // Song #88 EXP (The Concept of Love) spans all versions with several constant changes.
+      await page.evaluate(() => {
+        const r = rows.find(x => x.id === 88 && x.level_index === 2) || rows.find(x => x.id === 982 && x.level_index === 3);
+        detail(r);
+      });
+      await page.click('#detailDialog[open] #dt223Tab_history');
+      await page.waitForSelector('#detailDialog[open] #constantHistory143 .ch216-span-chip', { timeout: 10000 });
+      const chipCheck = await page.evaluate(() => {
+        const sec = document.querySelector('#detailDialog[open] #constantHistory143');
+        return { chips: sec.querySelectorAll('.ch216-span-chip').length, overflow: sec.scrollWidth - sec.clientWidth };
+      });
+      assert.ok(chipCheck.chips >= 3, `${sc.name}: constant history shows >= 3 version spans (${chipCheck.chips})`);
+      assert.ok(chipCheck.overflow <= 2, `${sc.name}: constant history has no horizontal overflow (${chipCheck.overflow})`);
+      await page.evaluate(() => document.getElementById('detailDialog')?.close());
 
       assert.deepEqual(errs, [], `${sc.name}: 0 page errors`);
       await ctx.close();
-      console.log(`4. Browser [${sc.name}] PASS -> constant selector and theme render without page errors`);
+      console.log(`4. Browser [${sc.name}] PASS -> constant selector, version-span chips and theme render without page errors`);
     }
   } finally {
     await browser.close();
@@ -187,4 +201,4 @@ try {
 } finally {
   server.close();
 }
-console.log('PASS v216-all22-constants-and-fullbody: all 22 versions, 0 unknown constants (10000..24500), 3,195/3,195 full-body avatars, constant selector UI verified!');
+console.log('PASS v216-all22-constants-and-fullbody: all 22 versions, 0 unknown constants (10000..24500), 3,195/3,195 full-body avatars, constant selector and version-span chips verified!');
