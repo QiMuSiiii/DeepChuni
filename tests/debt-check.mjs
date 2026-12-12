@@ -63,6 +63,10 @@ const cases = {
     const r = repo(); r.write('tests/suite.json', JSON.stringify({ exclude: { 'v200-other': 'reason' } }));
     const res = check(r); assert.equal(res.code, 1, res.out); assert.match(res.out, /v200-other/);
   },
+  'a new test exclusion passes with approval'() {
+    const r = repo(); r.write('tests/suite.json', JSON.stringify({ exclude: { 'v200-other': 'reason' } }));
+    const res = check(r, ['--fast'], { DEBT_BASELINE_RAISE_APPROVED: '1' }); assert.equal(res.code, 0, res.out); assert.match(res.out, /v200-other/);
+  },
   'new versioned file fails even when it offsets a removed one'() {
     const r = repo(); r.git('mv', 'src/interface87.css', 'src/interface.css'); r.write('tests/v300-new.mjs', '');
     const res = check(r); assert.equal(res.code, 1, res.out); assert.match(res.out, /v300-new/);
