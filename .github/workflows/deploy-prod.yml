@@ -3,9 +3,30 @@ name: Auto Deploy Production
 on:
   push:
     branches: [main]
+    # Changes that cannot alter the deployed site do not redeploy (#46). A push that also touches
+    # any other path still deploys. Never list a file that reaches production (Worker, static assets,
+    # renderer image, renderRevision). Listed: docs, tests, tools/ (Go clients, shipped outside this
+    # workflow), other workflows and dev-only scripts. The gate checks this job runs (dx:doctor and
+    # tests) are listed on purpose: CI runs them on every PR and push. If a deploy failed at a gate
+    # and the fix only touches listed paths, rerun this workflow by hand (workflow_dispatch).
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
+      - 'tests/**'
+      - 'tools/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/cloud-proxy.yml'
+      - '.github/workflows/build-direct-sync.yml'
+      - 'scripts/dx-*.mjs'
+      - 'scripts/debt-check.mjs'
+      - 'scripts/debt-baseline.json'
+      - 'scripts/bump-version.mjs'
+      - 'scripts/build-fingerprint.mjs'
+      - 'scripts/api-golden*.mjs'
+      - 'scripts/test.mjs'
+      - 'scripts/test-suite.mjs'
+      - 'scripts/dev.mjs'
   workflow_dispatch:
     inputs:
       force_renderer_build:
