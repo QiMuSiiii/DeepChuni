@@ -3437,7 +3437,7 @@ self.addEventListener('fetch',e=>{
    html=html.replace(/(<link rel="stylesheet" href="\/app\.css\?v=[^"]+">)/,'$1'+extraCssLinks198);
   }
   const tc=wantClean?(cScheme==='dark'?'#0b1120':'#f8fafc'):(themeColors[effTheme]||'');
-  if(tc)html=html.replace('<meta name="theme-color" content="#fbc900">','<meta name="theme-color" content="'+tc+'">');
+  if(tc)html=html.replace(/<meta name="theme-color" content="[^"]*">/,'<meta name="theme-color" content="'+tc+'">');
   if(wantClean&&(cScheme==='light'||cScheme==='dark')){
    html=html.replace('<meta name="color-scheme" content="light dark">','<meta name="color-scheme" content="'+cScheme+'">');
   }
