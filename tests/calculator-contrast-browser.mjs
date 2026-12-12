@@ -165,6 +165,9 @@ try {
   await page.locator('#characterRankCalc112 .statue-tile120').first().waitFor();
 
   // Audit all dark & light themes on mobile 390x844
+  // Measure the settled colours: chips fade over 120 ms after a theme switch, and a hovered chip is not its resting state.
+  await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
+  await page.mouse.move(0, 0);
   for (const theme of ['paradiselost', 'star', 'origin', 'xvx', 'mate']) {
     await page.evaluate(async (t) => {
       localStorage.setItem('chuni-art-theme', t);
