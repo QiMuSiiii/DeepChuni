@@ -11,8 +11,9 @@
 //   --baseline <file>  baseline outside the repository (local mode, before the governance PR is merged)
 //
 // Exit 0 pass, 1 debt increased / gate weakened, 3 tool or configuration error.
-// Raising or deleting a baseline entry fails unless DEBT_BASELINE_RAISE_APPROVED=1
-// (CI sets it only when the PR carries the `debt-baseline-raise` label).
+// Raising or deleting a baseline entry, or excluding a test that was not excluded before, fails
+// unless DEBT_BASELINE_RAISE_APPROVED=1 (CI sets it only when the PR carries the
+// `debt-baseline-raise` label).
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -147,7 +148,11 @@ function changeChecks(base, baseline) {
   const excludedBefore = baseSuite === null ? {} : readSuite(baseSuite);
   const excludedNow = readSuite(readFileSync(path.join(ROOT, 'tests/suite.json'), 'utf8'));
   const newly = Object.keys(excludedNow).filter((k) => !(k in excludedBefore));
-  if (newly.length) fails.push('新增了测试排除项：' + newly.join(', ') + '（能修就修；确需排除时由所有者批准）');
+  if (newly.length) {
+    const msg = '新增了测试排除项：' + newly.join(', ');
+    if (process.env.DEBT_BASELINE_RAISE_APPROVED === '1') warns.push(msg + '（已由 PR 标签批准）');
+    else fails.push(msg + '（能修就修；确需排除时由所有者给 PR 加 debt-baseline-raise 标签）');
+  }
 
   // 3. baseline raised or entries removed relative to the base
   const baseBaselineText = gitShow(base, BASELINE_REL);
