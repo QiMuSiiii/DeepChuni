@@ -256,7 +256,7 @@ function normalizeRinnetPayload(raw,env){
    charactersReadAt:nowIso,
    ownedCharacterCount:characters.length,
    ownedTrophyCount:ownedTrophies.length,
-   warnings:['RinNET 私服数据不参与国服机台排行榜，成绩将按日服 MATE 定数纳入站内统计。']
+   warnings:['RinNET 私服数据可参与单曲排行榜，不计入国服总 OP / Rating 榜，成绩按日服 MATE 定数纳入站内统计。']
   }
  };
 }

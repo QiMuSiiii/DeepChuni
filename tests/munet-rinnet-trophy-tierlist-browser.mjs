@@ -137,11 +137,13 @@ globalThis.__dcTcpConnect = ({ port }) => {
   return { readable, writable, close() {} };
 };
 
+const ADMIN_TOK = 'test-admin-token-307';
 const server = await previewServer({
   app: playerApp,
   overrides: {
     RINNET_HOST: `http://127.0.0.1:${mockPort}`,
-    RINNET_KEYCHIP: DIRECT_KEYCHIP
+    RINNET_KEYCHIP: DIRECT_KEYCHIP,
+    ADMIN_TOKEN: ADMIN_TOK
   }
 });
 
@@ -181,7 +183,7 @@ try {
     });
     const syncData = await syncRes.json();
     const trophiesRes = await (await fetch('/api/sources/' + encodeURIComponent(bindData.sourceId) + '/trophies')).json();
-    return { bindStatus: bindRes.status, syncStatus: syncRes.status, scores: syncData.scores, recents: syncData.recents, player: syncData.player, trophies: trophiesRes.trophies };
+    return { bindStatus: bindRes.status, syncStatus: syncRes.status, sourceId: bindData.sourceId, scores: syncData.scores, recents: syncData.recents, player: syncData.player, trophies: trophiesRes.trophies };
   }, { card: RIN_CARD });
 
   assert.equal(rinResult.bindStatus, 200);
@@ -203,6 +205,76 @@ try {
   assert.equal(rinResult.player?.trophy?.art, 'trophy-8774', 'Legend of AMAZON (8774) must carry bundled trophy-8774 art');
   assert.equal(rinResult.trophies.some(t => t.id === 8773), false, 'isValid:"false" trophy must not be imported');
   assert.equal(rinResult.trophies.some(t => t.id === 8774), true, 'isValid:"true" trophy must be imported');
+
+  // ==========================================================================
+  // 1b. RinNET Single-Song Leaderboard Inclusion + CN Overall Board Isolation + Batch Resync
+  // ==========================================================================
+  // Corrupt the stored RinNET score & wipe leaderboard_charts107 to verify batch resync heals & re-indexes it!
+  await server.DB.prepare("UPDATE sources SET payload = json_set(payload, '$.scores[0].full_combo', 'alljustice') WHERE id = ?").bind(rinResult.sourceId).run();
+  await server.DB.prepare('DELETE FROM leaderboard_charts107 WHERE source_id = ?').bind(rinResult.sourceId).run();
+
+  const maintRes = await fetch(`${server.url}/api/admin/console/resync-rinnet`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': ADMIN_TOK, Origin: new URL(server.url).origin },
+    body: '{}'
+  });
+  assert.equal(maintRes.status, 200);
+  const maintJson = await maintRes.json();
+  assert.equal(maintJson.ok, true);
+  assert.equal(maintJson.succeeded, 1, 'Batch RinNET resync must re-sync bound RinNET source');
+
+  const healedRow = await server.DB.prepare('SELECT payload FROM sources WHERE id = ?').bind(rinResult.sourceId).first();
+  const healed317 = JSON.parse(healedRow.payload).scores.find(s => s.id === 317);
+  assert.equal(healed317?.full_combo, null, 'Batch RinNET resync must heal false-positive ALL JUSTICE back to null');
+
+  const lbCheck = await page.evaluate(async () => {
+    const songLb = await (await fetch('/api/leaderboard?type=song&songId=317&difficulty=3')).json();
+    const opLb = await (await fetch('/api/leaderboard?type=op')).json();
+    const pctLb = await (await fetch('/api/leaderboard?type=op&sort=pct')).json();
+    const rtLb = await (await fetch('/api/leaderboard?type=rating')).json();
+    const chLb = await (await fetch('/api/leaderboard?type=character')).json();
+    return { songLb, opLb, pctLb, rtLb, chLb };
+  });
+  assert.ok(lbCheck.songLb.rows.some(r => r.name === 'RinStringBoolFix' && r.score === 1007772), 'RinNET player must enter Single-Song Leaderboard');
+  assert.equal(lbCheck.songLb.myStatus?.status, 'ranked', 'RinNET player must see ranked myStatus on Single-Song Leaderboard');
+  assert.equal(lbCheck.opLb.rows.some(r => r.name === 'RinStringBoolFix'), false, 'RinNET-only player must not enter CN Total OP board');
+  assert.equal(lbCheck.pctLb.rows.some(r => r.name === 'RinStringBoolFix'), false, 'RinNET-only player must not enter CN OP% board');
+  assert.equal(lbCheck.rtLb.rows.some(r => r.name === 'RinStringBoolFix'), false, 'RinNET-only player must not enter CN Rating board');
+  assert.equal(lbCheck.chLb.rows.some(r => r.name === 'RinStringBoolFix'), false, 'RinNET-only player must not enter CN Character board');
+
+  // Multi-source coexistence: add a verified CN LXNS source to the SAME user while active_source_id stays on RinNET!
+  const rinUserRow = await server.DB.prepare('SELECT user_id FROM sources WHERE id = ?').bind(rinResult.sourceId).first();
+  const lxnsCoSrcId = 'lxns-coexist-307';
+  const nowCo = Date.now();
+  await server.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at,sample_eligible,source_tag) VALUES(?,?,'lxns','personal','998877665544','',?,?,?,?,'1','cn_arcade')")
+    .bind(
+      lxnsCoSrcId,
+      rinUserRow.user_id,
+      JSON.stringify({ player: { name: 'CnMainPlayer', rating: 16.85 }, scores: [{ id: 63, level_index: 3, score: 1008100, full_combo: null }] }),
+      '{}',
+      JSON.stringify({ player: { name: 'CnMainPlayer', rating: 16.85, rating_possession: 'gold' }, partial: false, cnOp: 98500, cnOpMax: 140000, cnOpPct: 70.35, cnRating: 16.85, earnedBoard: 'gold' }),
+      nowCo
+    ).run();
+  await server.DB.prepare("INSERT INTO leaderboard_charts107(source_id,song_id,difficulty,score,lamp) VALUES(?,63,3,1008100,'')").bind(lxnsCoSrcId).run();
+  await server.DB.prepare('INSERT INTO leaderboard_indexed107(source_id,synced_at) VALUES(?,?)').bind(lxnsCoSrcId, nowCo).run();
+  // Flush snapshot cache so roster rebuilds with both sources (active_source_id is still rinResult.sourceId!)
+  await fetch(`${server.url}/api/admin/console/resync-rinnet`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-token': ADMIN_TOK, Origin: new URL(server.url).origin },
+    body: '{}'
+  });
+  const coexistLb = await page.evaluate(async () => {
+    const opLb = await (await fetch('/api/leaderboard?type=op')).json();
+    const rtLb = await (await fetch('/api/leaderboard?type=rating')).json();
+    const song317 = await (await fetch('/api/leaderboard?type=song&songId=317&difficulty=3')).json();
+    return { opRows: opLb.rows, rtRows: rtLb.rows, songRows: song317.rows };
+  });
+  assert.ok(coexistLb.opRows.some(r => r.name === 'CnMainPlayer'), 'Multi-source user with active RinNET tab must STILL stay ranked on CN OP board via their CN source');
+  assert.ok(coexistLb.rtRows.some(r => r.name === 'CnMainPlayer'), 'Multi-source user with active RinNET tab must STILL stay ranked on CN Rating board via their CN source');
+  assert.ok(coexistLb.songRows.some(r => r.name === 'RinStringBoolFix' && r.score === 1007772), 'Multi-source user with active RinNET tab must rank on Single-Song Leaderboard with their RinNET score');
+  // Clean up test CN source before proceeding to section 2
+  await server.DB.prepare('DELETE FROM leaderboard_charts107 WHERE source_id = ?').bind(lxnsCoSrcId).run();
+  await server.DB.prepare('DELETE FROM sources WHERE id = ?').bind(lxnsCoSrcId).run();
 
   // ==========================================================================
   // 2. ALL 63 Version Trophies Borderless Contour-Only VFX Verification

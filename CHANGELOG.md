@@ -1,3 +1,19 @@
+# v307 · 支持 RinNET 玩家参与单曲排行榜并自动重同步修复存量 RinNET 玩家数据与刷新排行榜
+
+2026-12-13，基于 v306。
+
+- 变更：
+  - **允许 RinNET 卡号绑定玩家参与单曲排行榜（保持国服总榜隔离与多源账号共存）**（`src/server.js`、`src/growth79-server.js`、`src/rinnet-server.js`、`src/app.js`）：
+    - 绑定或同步 RinNET 卡号时同步写入 `leaderboard_charts107` 与 `leaderboard_indexed107`，`getLeaderboardRoster136` 将 `rinnet` 纳入单曲排行榜候选池（支持 `rinnet:rin-<uid>` 同卡号去重及装备角色立绘/等级提取），使 RinNET 玩家在全部国服及日服曲目的「单曲排行榜」中正常展示排名、分数、称号与底板。
+    - 国服总 OP 榜、百分比榜、Rating 榜与角色等级榜继续严格通过 `LEADERBOARD_VERIFIED_PROVIDERS`（落雪 / 水鱼 / 直连）隔离；同时对同一账号下同时绑定了国服数据源与 RinNET 的玩家做了多源保护——当主页当前切换在 RinNET 标签时，单曲榜优先展示其 RinNET 成绩，而国服总 OP / Rating 榜仍自动保留其国服数据源排名不被挤下榜（反之一键切回国服标签时，仅在 RinNET 游玩的日服独占曲单曲榜仍可回退展示其 RinNET 成绩）。
+  - **存量 RinNET 绑定玩家全量自动重同步清洗与排行榜即时刷新**（`src/server.js`）：
+    - 新增幂等维护任务 `runRinnetBatchResyncAndRefreshLb307`（D1 锁 `maint:rinnet-resync-v307`）及管理端接口 `POST /api/admin/console/resync-rinnet`：上线后自动对库内全部已绑定 RinNET 的玩家重新拉取最新成绩，一键清除此前 `"false"` 字符串布尔值导致的误判 `ALL JUSTICE` 与未游玩 0 分占位记录，重建 `leaderboard_charts107` 索引，并立即清空 `leaderboard_snapshots108` 缓存重算刷新全部排行榜快照。
+- 验证：
+  - `npm run build`、`npm run build:cloudflare`、`npm run package:selfhost`、`npm run dx:doctor` 三端 SHA-256 一致性校验与 `node scripts/debt-check.mjs` 全部通过。
+  - `tests/munet-rinnet-trophy-tierlist-browser.mjs`、`tests/v153-leaderboard-dedupe.mjs`、`tests/audit127.mjs`、`tests/leaderboard-refresh135.mjs`、`tests/leaderboard108-browser.mjs`、`tests/rinnet-bind-and-sync-browser.mjs`、`tests/penguin-avatar-tierlist-rinnet-browser.mjs` 全部通过。
+- 部署：Cloudflare Workers 生产环境（`--keep-vars`）与 GitHub `main` 同步发布，并触发线上全部存量 RinNET 玩家重同步与全榜即时刷新。
+- 已知限制：无数据库结构变更。
+
 # v306 · 修复 RinNET 同步全曲 AJ 异常与提速、版本称号无框贴边特效、梯度表删除与日服 16 级筛选及 MuNET JSON 全量导入兼容
 
 2026-12-13，基于 v305。

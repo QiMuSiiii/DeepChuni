@@ -405,7 +405,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
      env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(source.id,syncedNow,syncedNow)
     ]);
     const snapJob=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
-    const lbJob=()=>source.provider==='rinnet'?Promise.resolve():syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
+    const lbJob=()=>syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
     const sampleJob=()=>source.provider==='rinnet'&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
     let completedTodos=[];
     if(isEdgeCtx){
