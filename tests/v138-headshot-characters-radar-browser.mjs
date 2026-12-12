@@ -15,8 +15,9 @@ const lxns = await lxnsFixture79();
 const upstreamPng = await fs.readFile(new URL('../src/assets/class-emblem/classemblem_medal_01.png', import.meta.url));
 const fixtureFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
-  const url = new URL(typeof input === 'string' ? input : input.url);
-  if (['chunithm.sega.jp', 'assets2.lxns.net', 'static.wikitide.net'].includes(url.hostname)) {
+  let host = '';
+  try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch {}
+  if (['chunithm.sega.jp', 'assets2.lxns.net', 'static.wikitide.net'].includes(host)) {
     return new Response(upstreamPng, { headers: { 'Content-Type': 'image/png', 'Content-Length': String(upstreamPng.length) } });
   }
   return fixtureFetch(input, init);
