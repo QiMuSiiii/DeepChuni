@@ -98,13 +98,18 @@ jobs:
           node tests/bump-version.mjs
           node tests/api-golden.mjs
 
-  # The whole `npm test` suite (#48). Not blocking yet: it reports which tests fail on main. Once
-  # they are fixed or excluded with a reason in tests/suite.json, the suite moves into verify.
+  # The whole `npm test` suite (#48), split into 6 parallel shards. Not blocking yet: it reports which
+  # tests fail on main. Once they are fixed or excluded with a reason in tests/suite.json, it becomes
+  # a required check.
   full-suite:
-    name: Full npm test (non-blocking)
+    name: Full npm test (non-blocking, ${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
 
     steps:
       - name: Checkout repository
@@ -136,25 +141,25 @@ jobs:
           npm run package:selfhost
 
       - name: npm test
-        run: npm test
+        run: npm test -- --shard ${{ matrix.shard }}/6
 
       - name: List failed tests
         if: always()
         run: |
           node -e "
             const fs = require('node:fs'), v = JSON.parse(fs.readFileSync('VERSION.json', 'utf8')).version;
-            const r = JSON.parse(fs.readFileSync('.work/validation/' + v + '/test-results.json', 'utf8'));
+            const r = JSON.parse(fs.readFileSync('.work/validation/' + v + '/test-results-${{ matrix.shard }}of6.json', 'utf8'));
             const failed = r.results.filter(x => !x.passed).map(x => '- ' + x.file);
             const slow = [...r.results].sort((a, b) => b.ms - a.ms).slice(0, 15).map(x => '- ' + x.file + ' ' + (x.ms / 1000).toFixed(1) + 's');
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### npm test: ' + r.passed + '/' + r.total + ' passed\n' + failed.join('\n') + '\n\n### Slowest\n' + slow.join('\n') + '\n');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### npm test shard ${{ matrix.shard }}/6: ' + r.passed + '/' + r.total + ' passed\n' + failed.join('\n') + '\n\n### Slowest\n' + slow.join('\n') + '\n');
           "
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: npm-test-results
-          path: .work/validation/*/test-results.json
+          name: npm-test-results-${{ matrix.shard }}
+          path: .work/validation/*/test-results-*.json
           retention-days: 30
 
   render-verify:
