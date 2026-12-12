@@ -52,6 +52,7 @@ const providerBadge107=p=>({
  lxns:'<span class="admin-prov-badge107 prov-lxns">落雪</span>',
  fish:'<span class="admin-prov-badge107 prov-fish">水鱼</span>',
  direct:'<span class="admin-prov-badge107 prov-direct">直连</span>',
+ rinnet:'<span class="admin-prov-badge107 prov-rinnet">RinNET</span>',
  json:'<span class="admin-prov-badge107 prov-json">JSON · MATE</span>',
  csv:'<span class="admin-prov-badge107 prov-csv">CSV</span>'
 }[p]||'<span class="admin-prov-badge107 prov-none">未绑定</span>');

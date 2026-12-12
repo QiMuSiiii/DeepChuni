@@ -7,6 +7,7 @@ Wants=network-online.target
 Type=simple
 User=ubuntu
 WorkingDirectory=/opt/deepchuni-cloud-proxy
+EnvironmentFile=-/etc/deepchuni-cloud-proxy.env
 ExecStart=/opt/deepchuni-cloud-proxy/deepchuni-cloud-proxy -addr :8080 -endpoint https://deepchuni.xyz -max-jobs 12
 Restart=always
 RestartSec=3

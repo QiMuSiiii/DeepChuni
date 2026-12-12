@@ -158,14 +158,15 @@ async function persistProfilePreferences(source,user,env,visible){
  throw new AppError('档案正在被另一操作修改，请重试',409,'SCORE_CONFLICT');
 }
 function effectiveSourceTag109(provider,tag){
+ if(provider==='rinnet')return 'other';
  return provider==='lxns'||provider==='fish'?'cn_arcade':tag||'cn_arcade';
 }
 function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
- return (!['csv','manual'].includes(provider)&&mode!=='csv'&&mode!=='manual')?1:0;
+ return (!['csv','manual','rinnet'].includes(provider)&&!['csv','manual','rinnet'].includes(mode))?1:0;
 }
 function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const p=payload?.player||{};
- const mateRating=payload?.meta?.mateRating??(provider==='json'?p.rating??null:null);
+ const mateRating=payload?.meta?.mateRating??(provider==='json'||provider==='rinnet'?p.rating??null:null);
  const cnRating=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnRating??null):null;
  const cnOp=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOp??null):null;
  const cnOpMax=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOpMax??null):null;

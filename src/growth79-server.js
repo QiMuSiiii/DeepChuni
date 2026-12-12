@@ -129,6 +129,42 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
   // permanently destroy the player's stored board. Display/leaderboard cap dynamically
   // against summary_meta.earnedBoard instead.
   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpMaxBase:metrics.cnOpMaxBase,cnOpPct:metrics.cnOpPct}:{})};
+ }else if(provider==='rinnet'&&payload&&typeof payload==='object'){
+  try{
+   const jpCat=await queryCatalogFor('jp',25000,env);
+   const dedup=new Map();
+   for(const r of payload.scores||[]){
+    if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
+    const k=r.id+':'+r.level_index,prev=dedup.get(k);
+    if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
+   }
+   const rows=[],ratedRows=[],boardRows=[];
+   for(const song of jpCat?.songs||[]){
+    if(song.disabled||song.deleted)continue;
+    for(const d of song.difficulties||[]){
+     if(d.difficulty<0||d.difficulty>4||d.deleted)continue;
+     const constant=d.level_value,maxOp=chartMaxOp(constant),rec=dedup.get(song.id+':'+d.difficulty);
+     const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,maxOp,opLocked:false,score:rec?rec.score:null,played:Boolean(rec),op:0};
+     if((d.difficulty===3||d.difficulty===4)&&Number.isFinite(constant))boardRows.push({level_index:d.difficulty,constant,opLocked:false,played:Boolean(rec),score:rec?rec.score:null});
+     if(!rec){rows.push(c);continue;}
+     const fc=rec.score===1010000?'alljusticecritical':rec.full_combo;
+     const sr=Number.isFinite(constant)?rating(constant,rec.score):NaN;
+     const opVal=Number.isFinite(constant)?power(constant,rec.score,fc):null;
+     const row={...c,op:opVal,rating:Number.isFinite(sr)?sr:null};
+     rows.push(row);
+     if(Number.isFinite(sr))ratedRows.push(row);
+    }
+   }
+   const scope=ratingScope('jp',25000);
+   const mateRating=ratedRows.length?profileRating(ratedRows,scope.version,scope.newVersions).value:null;
+   const selected=selectPlayerOPCharts(rows);
+   const jpOp=sumOP([...selected.earned.values()].map(x=>x.op));
+   const jpMaxOp=sumOP([...selected.maximum.values()].map(x=>x.maxOp));
+   const jpOpPct=jpMaxOp>0?(jpOp/jpMaxOp)*100:null;
+   const earned=jpMaxOp>0?normalizePossessionBoard108(computeEarnedPossessionBoard108(boardRows,jpOpPct,mateRating,'jp')||'none'):null;
+   if(payload.player&&earned)payload.player.rating_possession=earned==='none'?'normal':earned;
+   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(mateRating)?{mateRating}:{})};
+  }catch{}
  }
  return sourceSummaryMetaJSON(provider,mode,friendCode,payload);
 }
@@ -335,10 +371,13 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
   try{
    const run=async(credentials,latest)=>{
     await rateAuth(requestForFishRate(user),env,'source79-sync');const payload=await syncData(credentials,env);
+    const rinTrophies=source.provider==='rinnet'&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;
+    if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;
     if(['unavailable','third_party_disabled'].includes(payload.meta.recentsStatus)){const previous=JSON.parse(latest.payload);if(previous.recents?.length){payload.recents=previous.recents;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
     if(!Array.isArray(payload.characters)){try{const prevPay=JSON.parse(latest.payload||'{}');if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}
     if(source.provider==='lxns'&&String(payload.player.friend_code)!==source.friend_code)throw new AppError('落雪玩家归属发生变化，请重新授权',409,'LXNS_IDENTITY');
     const prevScores180=(()=>{try{return JSON.parse(latest.payload||'{}')?.scores||[];}catch{return [];}})();
+    if(source.provider==='rinnet'&&typeof persistRinnetExtras==='function'){await persistRinnetExtras(source.id,user,{...payload,_rinnetTrophies:rinTrophies},env);}
     await applySyncedAvatarPreference(source.id,user,payload,env);
     const unlockRes180=typeof applyAutoUnlockLocksAfterSync180==='function'?await applyAutoUnlockLocksAfterSync180(source.id,user,prevScores180,payload.scores,env,cnNow):{autoUnlockedSongs:[],autoUnlockedCharts:[]};
     const updatedSource=await ownedSource(source.id,user,env);
@@ -356,7 +395,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     ]);
     const [,,,completedTodos]=await Promise.all([
      source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');}),
-     syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{}),
+     source.provider==='rinnet'?Promise.resolve():syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{}),
      syncSampleAfterSourceChange(source.id,user,env).catch(()=>{}),
      reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[])
     ]);
