@@ -85,7 +85,7 @@ function preferences() {
 }
 
 function avatarHeadURL(p) {
- return p?.avatarData || themeHeadURL(p?.avatar === 'uni-chibi' ? 'uni-character' : (p?.avatar || 'penguin-regeneration'));
+ return p?.avatarData || themeHeadURL(p?.avatar === 'uni-chibi' ? 'uni-character' : (p?.avatar === 'custom-penguin-244' ? 'mascot-0' : (p?.avatar || 'penguin-regeneration')));
 }
 
 function effectiveScores(baseScores = current?.scores || [], account = current) {

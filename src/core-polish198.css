@@ -3656,8 +3656,13 @@ html:root body dialog#profileEditor[open]{
 }
 .pe238-av-btns{
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+  grid-template-columns:repeat(4,minmax(0,1fr));
   gap:5px;
+}
+@media(max-width:440px){
+  .pe238-av-btns{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
 }
 #profileEditor .pe238-av-btns .btn{
   width:100%!important;

@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"compress/zlib"
 	"context"
 	"crypto/aes"
@@ -34,6 +35,19 @@ var (
 	rinPowerOnHost    string
 	rinPowerOnKey     string
 	rinPowerOnExpires time.Time
+
+	rinHTTPClient = &http.Client{
+		Timeout: 16 * time.Second,
+		Transport: &http.Transport{
+			Proxy:                 http.ProxyFromEnvironment,
+			DialContext:           (&net.Dialer{Timeout: 8 * time.Second, KeepAlive: 45 * time.Second}).DialContext,
+			MaxIdleConns:          32,
+			MaxIdleConnsPerHost:   16,
+			IdleConnTimeout:       90 * time.Second,
+			TLSHandshakeTimeout:   8 * time.Second,
+			ExpectContinueTimeout: 1 * time.Second,
+		},
+	}
 )
 
 type rinReadRequest struct {
@@ -171,8 +185,7 @@ func rinResolveServerURI(ctx context.Context, host, keychip string) (string, str
 		return "", "", err
 	}
 	req.Header.Set("Content-Type", "text/plain")
-	cl := &http.Client{Timeout: 12 * time.Second}
-	resp, err := cl.Do(req)
+	resp, err := rinHTTPClient.Do(req)
 	if err != nil {
 		return "", "", fmt.Errorf("RinNET PowerOn 连接失败: %w", err)
 	}
@@ -305,18 +318,31 @@ func verifyRinBridgeSignature(secret, tsHeader, sigHeader, accessCode string) bo
 	return hmac.Equal([]byte(strings.ToLower(strings.TrimSpace(sigHeader))), []byte(expected))
 }
 
-func writeRinJSON(w http.ResponseWriter, status int, data rinReadResponse) {
+func writeRinJSON(w http.ResponseWriter, r *http.Request, status int, data rinReadResponse) {
 	b, _ := json.Marshal(data)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	if len(b) > 1024 && r != nil && strings.Contains(strings.ToLower(r.Header.Get("Accept-Encoding")), "gzip") {
+		var gb bytes.Buffer
+		gw, _ := gzip.NewWriterLevel(&gb, gzip.BestSpeed)
+		_, _ = gw.Write(b)
+		_ = gw.Close()
+		out := gb.Bytes()
+		w.Header().Set("Content-Encoding", "gzip")
+		w.Header().Set("Content-Length", strconv.Itoa(len(out)))
+		w.WriteHeader(status)
+		_, _ = w.Write(out)
+		return
+	}
 	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 	w.WriteHeader(status)
 	_, _ = w.Write(b)
 }
 
 func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Request) {
+	started := time.Now()
 	if r.Method != http.MethodPost {
-		writeRinJSON(w, http.StatusMethodNotAllowed, rinReadResponse{OK: false, Error: "method not allowed"})
+		writeRinJSON(w, r, http.StatusMethodNotAllowed, rinReadResponse{OK: false, Error: "method not allowed"})
 		return
 	}
 	keychip := strings.TrimSpace(os.Getenv("RINNET_KEYCHIP"))
@@ -326,22 +352,22 @@ func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Reque
 		rinHost = "ea.naominet.live"
 	}
 	if keychip == "" || bridgeSecret == "" {
-		writeRinJSON(w, http.StatusServiceUnavailable, rinReadResponse{OK: false, Error: "RinNET 中转服务尚未配置"})
+		writeRinJSON(w, r, http.StatusServiceUnavailable, rinReadResponse{OK: false, Error: "RinNET 中转服务尚未配置"})
 		return
 	}
 
 	var reqBody rinReadRequest
 	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&reqBody); err != nil {
-		writeRinJSON(w, http.StatusBadRequest, rinReadResponse{OK: false, Error: "请求格式无效"})
+		writeRinJSON(w, r, http.StatusBadRequest, rinReadResponse{OK: false, Error: "请求格式无效"})
 		return
 	}
 	code := reDigitsOnly.ReplaceAllString(strings.TrimSpace(reqBody.AccessCode), "")
 	if len(code) != 20 {
-		writeRinJSON(w, http.StatusBadRequest, rinReadResponse{OK: false, Error: "请填写有效的 20 位 RinNET 卡号"})
+		writeRinJSON(w, r, http.StatusBadRequest, rinReadResponse{OK: false, Error: "请填写有效的 20 位 RinNET 卡号"})
 		return
 	}
 	if !verifyRinBridgeSignature(bridgeSecret, r.Header.Get("X-DeepChuni-Timestamp"), r.Header.Get("X-DeepChuni-Signature"), code) {
-		writeRinJSON(w, http.StatusUnauthorized, rinReadResponse{OK: false, Error: "签名校验失败"})
+		writeRinJSON(w, r, http.StatusUnauthorized, rinReadResponse{OK: false, Error: "签名校验失败"})
 		return
 	}
 
@@ -349,17 +375,17 @@ func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Reque
 	case s.sem <- struct{}{}:
 		defer func() { <-s.sem }()
 	case <-time.After(8 * time.Second):
-		writeRinJSON(w, http.StatusTooManyRequests, rinReadResponse{OK: false, Error: "RinNET 同步队列繁忙，请稍后重试"})
+		writeRinJSON(w, r, http.StatusTooManyRequests, rinReadResponse{OK: false, Error: "RinNET 同步队列繁忙，请稍后重试"})
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), 28*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 24*time.Second)
 	defer cancel()
 
 	serverURI, tcpHost, err := rinResolveServerURI(ctx, rinHost, keychip)
 	if err != nil {
-		log.Printf("[rinnet-bridge] PowerOn failed: %v", err)
-		writeRinJSON(w, http.StatusBadGateway, rinReadResponse{OK: false, Error: err.Error()})
+		log.Printf("[rinnet-bridge] PowerOn failed (%dms): %v", time.Since(started).Milliseconds(), err)
+		writeRinJSON(w, r, http.StatusBadGateway, rinReadResponse{OK: false, Error: err.Error()})
 		return
 	}
 	uid, err := rinLookupUserID(ctx, tcpHost, keychip, code)
@@ -367,12 +393,14 @@ func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Reque
 		status := http.StatusBadGateway
 		if strings.Contains(err.Error(), "未找到该卡号") {
 			status = http.StatusNotFound
+		} else {
+			log.Printf("[rinnet-bridge] AimeDB failed (%dms): %v", time.Since(started).Milliseconds(), err)
 		}
-		writeRinJSON(w, status, rinReadResponse{OK: false, Error: err.Error()})
+		writeRinJSON(w, r, status, rinReadResponse{OK: false, Error: err.Error()})
 		return
 	}
 	uidStr := strconv.FormatUint(uid, 10)
-	cl := &http.Client{Timeout: 18 * time.Second}
+	cl := rinHTTPClient
 
 	var (
 		wg       sync.WaitGroup
@@ -383,11 +411,7 @@ func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Reque
 		scores   []rinCompactScore
 		chars    []rinCompactChar
 		trophies []int
-		plates   []int
-		icons    []int
-		voices   []int
 		recents  []rinCompactRecent
-		courses  []map[string]any
 	)
 
 	wg.Add(1)
@@ -518,11 +542,8 @@ func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Reque
 		*dst = ids
 		mu.Unlock()
 	}
-	wg.Add(4)
+	wg.Add(1)
 	go fetchItemIDs(3, &trophies)
-	go fetchItemIDs(1, &plates)
-	go fetchItemIDs(8, &icons)
-	go fetchItemIDs(9, &voices)
 
 	wg.Add(1)
 	go func() {
@@ -554,52 +575,27 @@ func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Reque
 		mu.Unlock()
 	}()
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		res, _, err := rinPostChuniAPI(ctx, cl, serverURI, "GetUserCourseApi", map[string]any{
-			"userId":    uidStr,
-			"nextIndex": "0",
-			"maxCount":  "2147483647",
-		})
-		if err != nil {
-			return
-		}
-		rawList, _ := res["userCourseList"].([]any)
-		local := make([]map[string]any, 0, len(rawList))
-		for _, item := range rawList {
-			if m, ok := item.(map[string]any); ok {
-				local = append(local, m)
-			}
-		}
-		mu.Lock()
-		courses = local
-		mu.Unlock()
-	}()
-
 	wg.Wait()
 
 	if udErr != nil {
-		writeRinJSON(w, http.StatusBadGateway, rinReadResponse{OK: false, Error: "读取 RinNET 玩家资料失败：" + udErr.Error()})
+		log.Printf("[rinnet-bridge] GetUserDataApi failed userId=%s (%dms): %v", uidStr, time.Since(started).Milliseconds(), udErr)
+		writeRinJSON(w, r, http.StatusBadGateway, rinReadResponse{OK: false, Error: "读取 RinNET 玩家资料失败：" + udErr.Error()})
 		return
 	}
 	if musicErr != nil {
-		writeRinJSON(w, http.StatusBadGateway, rinReadResponse{OK: false, Error: "读取 RinNET 成绩失败：" + musicErr.Error()})
+		log.Printf("[rinnet-bridge] GetUserMusicApi failed userId=%s (%dms): %v", uidStr, time.Since(started).Milliseconds(), musicErr)
+		writeRinJSON(w, r, http.StatusBadGateway, rinReadResponse{OK: false, Error: "读取 RinNET 成绩失败：" + musicErr.Error()})
 		return
 	}
 
-	log.Printf("[rinnet-bridge] read ok userId=%s scores=%d chars=%d trophies=%d recents=%d", uidStr, len(scores), len(chars), len(trophies), len(recents))
-	writeRinJSON(w, http.StatusOK, rinReadResponse{
-		OK:           true,
-		UserID:       uidStr,
-		UserData:     udMap,
-		Scores:       scores,
-		Characters:   chars,
-		TrophyIDs:    trophies,
-		NameplateIDs: plates,
-		MapIconIDs:   icons,
-		VoiceIDs:     voices,
-		Recents:      recents,
-		Courses:      courses,
+	log.Printf("[rinnet-bridge] read ok userId=%s scores=%d chars=%d trophies=%d recents=%d (%dms)", uidStr, len(scores), len(chars), len(trophies), len(recents), time.Since(started).Milliseconds())
+	writeRinJSON(w, r, http.StatusOK, rinReadResponse{
+		OK:         true,
+		UserID:     uidStr,
+		UserData:   udMap,
+		Scores:     scores,
+		Characters: chars,
+		TrophyIDs:  trophies,
+		Recents:    recents,
 	})
 }

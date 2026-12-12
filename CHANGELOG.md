@@ -1,3 +1,24 @@
+# v304 · 修复换装企鹅设为玩家头像、梯度表国服/日服与等级/难度快捷导入及 RinNET 海外边缘直连提速
+
+2026-12-12，基于 v303。
+
+- 变更：
+  - **修复换装企鹅无法真正设为玩家头像的问题并优化半身头像取景**（`src/server.js`、`src/avatar-server.js`、`src/penguin-dressup244.js`、`src/refactor.js`、`src/avatars.js`、`src/app.js`、`src/render-runtime-shim.js`、`src/core-polish198.css`）：
+    - 修复服务端 `PATCH /api/sources/:id/preferences` 仅按静态角色表 `AVATAR_CATALOG` 校验 `avatar` 导致保存 `custom-penguin-244` 时抛出 `400 头像选项无效` 的根因；同步修复切回常规角色时服务端未清空旧 `avatarData` 的问题，并在切换头像时即时刷新排行榜快照缓存。
+    - 升级 `makeSquarePenguinAvatar304` `256×256` 企鹅头像合成：自动检测头饰/冠羽顶边做半身特写取景（配柔和天蓝径向背景），并在不支持 WebP 编码的 iOS Safari / WebKit 浏览器自动回退高画质 JPEG（`< 20 KB`）确保绝不超限；将企鹅设为头像时自动关闭 `autoSyncAvatar` 防止下次同步成绩被角色头像覆盖。
+    - 在「编辑资料」弹窗新增一键「企鹅头像」按钮（窄屏自适应 `2×2` 栅格零溢出），与「企鹅换装 → 设为头像与看板」「我的企鹅 → 设为头像与看板」「角色库 → 我的换装企鹅」四处入口全面打通。
+  - **梯度表「快捷导入歌曲」新增国服/日服曲库切换及独立难度、等级筛选**（`src/tierlist-bingo151.js`、`src/arcade-hud151.css`）：
+    - 在梯度表候补曲池顶部新增独立的「国服曲库 / 日服曲库」切换、「难度筛选」（`MASTER` / `ULTIMA` / `MAS + ULT` / `EXPERT` / `ADVANCED` / `BASIC` / `全部难度`）与「等级筛选」（`15+` 至 `1` 全等级及 `全部等级`，实时显示当前区服与难度下的谱面数量），支持一键导入全部匹配谱面（取消旧版固定 60 张截断与锁死 `MAS/ULT` 的限制）；下方单曲搜索联想同步跟随所选国服/日服曲库，开启「叠加个人成绩」时支持跨档案解析日服曲目分数。
+  - **彻底解决 RinNET 卡号同步慢与晚高峰高失败率问题**（`src/rinnet-server.js`、`src/features.js`、`tools/deepchuni-cloud-proxy/rinnet.go`）：
+    - 根因定位：RinNET 服务器（`ea.naominet.live`）位于海外且单接口响应仅 `0.1–0.5s`，旧链路从海外 Cloudflare Workers 绕行国内腾讯云 `8080` 端口再出境访问 RinNET 并回传 `~550 KB` 未压缩 JSON，晚高峰跨境 TCP 丢包与限速导致频繁触发 `28s` 超时失败。
+    - 新增 Cloudflare Workers 海外边缘直连引擎（`PowerOn` 10 分钟内存缓存 + `cloudflare:sockets` 直连 AimeDB `22345` 硬件加速 `AES-128-ECB` + 5 路精简 `ChuniServlet` 并发拉取，剔除姓名框/地图图标/语音/段位 4 路未用请求），海外同区直连总耗时降至 **`0.4–0.9s`**；同时保留并升级腾讯云中转回退链路（新增 `gzip` 压缩将回传体积缩小 13 倍至 `~40 KB`、复用 Keep-Alive 连接池并支持套接字自动重试），双链路互备大幅提升成功率。
+- 验证：
+  - 新增 `tests/penguin-avatar-tierlist-rinnet-browser.mjs`（覆盖绑定档案下四处入口将换装企鹅设为玩家头像、刷新持久化、切回常规角色清空 `avatarData`、梯度表国服/日服切换与独立难度/等级筛选导入、320px–1440px 零横向溢出及 RinNET 直连与 gzip 中转回退双链路校验），连同 `tests/triple-trophy-home-penguin-browser.mjs`、`tests/rinnet-bind-and-sync-browser.mjs`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 已更新腾讯云云端代理（`129.204.76.64:8080`）gzip/连接池二进制、配置 Cloudflare Workers 加密密钥 `RINNET_KEYCHIP` 并执行 `--keep-vars` 生产部署，核验 `origin/main` 无冲突后推送 GitHub `main`，双域名线上验收一致。
+- 已知限制：
+  - 无 D1 表结构迁移，无新增限制。
+
 # v303 · 全面校准全 823 件企鹅装扮贴图、冠羽显隐与主页展台联动
 
 2026-12-12，基于 v302。

@@ -2,7 +2,8 @@
 (()=>{
  const LS_OUTFIT_KEY='chuni-penguin-outfit244';
  const LS_RENDER_KEY='chuni-penguin-render303';
- const LS_AVDATA_SIG_KEY='chuni-penguin-avsig303';
+ const LS_SQ_RENDER_KEY='chuni-penguin-sq304';
+ const LS_AVDATA_SIG_KEY='chuni-penguin-avsig304';
  const DEFAULTS={wear:1100001,head:1200001,face:1300001,skin:1400001,item:1500001,front:1600001,back:1700001};
  // All 218 non-default HEAD items either hide default hair or bake their own crest (3200101 silver, 3200201 gold, 2200013 ribbon, 2200017 headphones) directly into tex/<id>.
  const showDefaultPenguinHair301=headId=>!headId||Number(headId)===DEFAULTS.head;
@@ -82,6 +83,14 @@
    if(cached&&cached.startsWith('data:image/'))return cached;
   }catch{}
   return '';
+ }
+
+ function getPenguinAvatarHeadDataUrl304(){
+  try{
+   const cached=localStorage.getItem(LS_SQ_RENDER_KEY);
+   if(cached&&cached.startsWith('data:image/'))return cached;
+  }catch{}
+  return getPenguinPreviewDataUrl244();
  }
 
  function itemNameById(id){
@@ -210,20 +219,44 @@
   return cv;
  }
 
- function makeSquarePenguinAvatar302(sourceCanvas){
+ function makeSquarePenguinAvatar304(sourceCanvas){
   const sq=document.createElement('canvas');
   sq.width=256;sq.height=256;
   const sctx=sq.getContext('2d');
   if(sctx){
-   sctx.fillStyle='#f0f7ff';
+   const sw=sourceCanvas.width||544,sh=sourceCanvas.height||660;
+   // Frame an upper-body bust portrait (hat/crest + face/glasses + collar/chest/hands) so 44-68px avatars stay crisp
+   let topY=56;
+   try{
+    const s2=sourceCanvas.getContext('2d');
+    const px=s2?s2.getImageData(0,0,sw,Math.min(sh,340)).data:null;
+    if(px){
+     let found=-1;
+     for(let y=0;y<Math.min(sh,340)&&found<0;y++){
+      const ro=y*sw*4;
+      for(let x=40;x<sw-40;x++){if(px[ro+x*4+3]>18){found=y;break;}}
+     }
+     if(found>=0)topY=found;
+    }
+   }catch{}
+   const cy0=Math.max(0,topY-16);
+   const cy1=Math.min(sh,Math.max(cy0+360,468));
+   const side=Math.min(sw,Math.max(320,cy1-cy0));
+   const sx=Math.max(0,Math.min(sw-side,Math.round(sw/2-side/2)));
+   const sy=Math.max(0,Math.min(sh-side,cy0));
+   const grad=sctx.createRadialGradient(128,108,18,128,128,176);
+   grad.addColorStop(0,'#ffffff');
+   grad.addColorStop(0.62,'#e8f3ff');
+   grad.addColorStop(1,'#d5e6fb');
+   sctx.fillStyle=grad;
    sctx.fillRect(0,0,256,256);
-   const scale=Math.min(248/544,248/660);
-   const dw=Math.round(544*scale),dh=Math.round(660*scale);
-   sctx.drawImage(sourceCanvas,Math.round((256-dw)/2),Math.round((256-dh)/2),dw,dh);
+   sctx.drawImage(sourceCanvas,sx,sy,side,side,0,0,256,256);
   }
   let sqUrl='';
   try{sqUrl=sq.toDataURL('image/webp',0.88);}catch{}
-  if(!sqUrl||!sqUrl.startsWith('data:image/webp'))sqUrl=sq.toDataURL('image/png');
+  // WebKit / iOS Safari returns data:image/png for image/webp; use JPEG fallback (<20KB) so it never exceeds 130KB server cap!
+  if(!sqUrl||!sqUrl.startsWith('data:image/webp'))sqUrl=sq.toDataURL('image/jpeg',0.90);
+  try{localStorage.setItem(LS_SQ_RENDER_KEY,sqUrl);}catch{}
   return sqUrl;
  }
 
@@ -233,7 +266,8 @@
   try{dataUrl=cv.toDataURL('image/webp',0.88);}catch{}
   if(!dataUrl||!dataUrl.startsWith('data:image/webp'))dataUrl=cv.toDataURL('image/png');
   try{localStorage.setItem(LS_RENDER_KEY,dataUrl);}catch{}
-  return {canvas:cv,dataUrl};
+  const sqUrl=makeSquarePenguinAvatar304(cv);
+  return {canvas:cv,dataUrl,sqUrl};
  }
 
  async function savePenguinOutfit244(outfit){
@@ -252,9 +286,9 @@
   // If user currently equipped custom penguin as partner, live-refresh sidebar art & square avatarData!
   const isEquippedAvatar=typeof current!=='undefined'&&!!current&&typeof preferences==='function'&&preferences()?.avatar==='custom-penguin-244';
   if(isEquippedAvatar&&typeof current!=='undefined'&&current&&typeof persistPreferences==='function'){
-   const sqUrl=makeSquarePenguinAvatar302(rendered.canvas);
+   const sqUrl=rendered.sqUrl||makeSquarePenguinAvatar304(rendered.canvas);
    try{localStorage.setItem(LS_AVDATA_SIG_KEY,SLOTS.map(s=>clean[s.key]).join(','));}catch{}
-   await persistPreferences({...preferences(),avatar:'custom-penguin-244',avatarData:sqUrl});
+   await persistPreferences({...preferences(),avatar:'custom-penguin-244',avatarData:sqUrl,autoSyncAvatar:false});
   }
   if(localStorage.getItem('chuni-partner')==='custom-penguin-244'||isEquippedAvatar){
    if(typeof selectPartner==='function')selectPartner('custom-penguin-244');
@@ -263,26 +297,31 @@
   if(pgHost)renderMyPenguinStage245(pgHost);
   const homeStage=document.querySelector('#homeVirtualAvatar297 .home-penguin-stage297');
   if(homeStage)homeStage.innerHTML=buildStageLayersHtml(clean);
-  return {outfit:clean,dataUrl:rendered.dataUrl,canvas:rendered.canvas};
+  return {outfit:clean,dataUrl:rendered.dataUrl,sqUrl:rendered.sqUrl,canvas:rendered.canvas};
  }
 
  async function equipCustomPenguinAsAvatar244(isDraft=false){
   const saved=await savePenguinOutfit244(draftOutfit||loadSavedOutfit());
-  const sqUrl=makeSquarePenguinAvatar302(saved.canvas);
+  const sqUrl=saved.sqUrl||makeSquarePenguinAvatar304(saved.canvas);
   try{localStorage.setItem(LS_AVDATA_SIG_KEY,SLOTS.map(s=>saved.outfit[s.key]).join(','));}catch{}
   if(isDraft&&typeof settingsDraft!=='undefined'&&settingsDraft){
    settingsDraft.avatar='custom-penguin-244';
    settingsDraft.avatarData=sqUrl;
-   const prev=$('#avatarPreview');if(prev)prev.src=sqUrl;
-   toast('已选定换装企鹅，点击“保存资料卡”即可生效');
+   settingsDraft.autoSyncAvatar=false;
+   const chk=$('#profileAutoSyncAvatar107');if(chk)chk.checked=false;
+   const crop=$('#avatarCrop');if(crop)crop.hidden=true;
+   if(typeof editorImage!=='undefined'&&editorImage){try{editorImage.close();}catch{}editorImage=null;}
+   const prev=$('#avatarPreview');
+   if(prev){prev.src=sqUrl;if(typeof frameAvatarHead138==='function')frameAvatarHead138(prev);}
+   toast('已选定换装企鹅头像，点击“保存资料卡”即可生效');
    return saved;
   }
   if(typeof current!=='undefined'&&current&&typeof persistPreferences==='function'){
-   const p={...preferences(),avatar:'custom-penguin-244',avatarData:sqUrl};
+   const p={...preferences(),avatar:'custom-penguin-244',avatarData:sqUrl,autoSyncAvatar:false};
    await persistPreferences(p);
   }
   if(typeof selectPartner==='function')selectPartner('custom-penguin-244');
-  toast('已将你的换装企鹅装备为主页看板与头像');
+  toast('已将你的换装企鹅设为玩家头像与主页看板');
   return saved;
  }
 
@@ -407,7 +446,7 @@
       <div class="pg244-eq-bar" id="pg244EquippedBar"></div>
       <div class="pg244-actions">
        <button type="button" class="btn primary small" id="pg244SaveBtn">保存装扮</button>
-       <button type="button" class="btn gold small" id="pg244EquipBtn">装备到我的角色</button>
+       <button type="button" class="btn gold small" id="pg244EquipBtn">设为头像与看板</button>
        <button type="button" class="btn small" id="pg244RandomBtn">随机搭配</button>
        <button type="button" class="btn small" id="pg244ResetBtn">还原默认</button>
        <button type="button" class="btn small" id="pg244DownloadBtn">下载 PNG</button>
@@ -486,7 +525,7 @@
      const charaHost=document.getElementById('versionCharacterHost137');
      if(charaHost&&window.DeepChuni107?.renderMyCharactersSection)window.DeepChuni107.renderMyCharactersSection(charaHost,false);
     }catch(err){toast('装备失败：'+(err?.message||err));}
-    finally{b.disabled=false;b.textContent='装备到我的角色';}
+    finally{b.disabled=false;b.textContent='设为头像与看板';}
    };
    body.querySelector('#pg244DownloadBtn').onclick=async e=>{
     const b=e.currentTarget;b.disabled=true;
@@ -521,9 +560,9 @@
     cacheRenderedPenguin244(saved).then(async rendered=>{
      if(localStorage.getItem('chuni-partner')==='custom-penguin-244'&&typeof selectPartner==='function')selectPartner('custom-penguin-244');
      if(needSqRefresh&&rendered?.canvas&&typeof current!=='undefined'&&current&&typeof persistPreferences==='function'){
-      const sqUrl=makeSquarePenguinAvatar302(rendered.canvas);
+      const sqUrl=rendered.sqUrl||makeSquarePenguinAvatar304(rendered.canvas);
       try{localStorage.setItem(LS_AVDATA_SIG_KEY,sig);}catch{}
-      await persistPreferences({...preferences(),avatar:'custom-penguin-244',avatarData:sqUrl});
+      await persistPreferences({...preferences(),avatar:'custom-penguin-244',avatarData:sqUrl,autoSyncAvatar:false});
      }
     }).catch(()=>{});
    }
@@ -585,7 +624,7 @@
      </div>
      <div class="net-chara-actions137 pg245-top-actions">
       <button type="button" class="btn small primary" id="myPenguinDressBtn245">去换装</button>
-      <button type="button" class="btn small gold" id="myPenguinEquipBtn245">设为主页看板</button>
+      <button type="button" class="btn small gold" id="myPenguinEquipBtn245">设为头像与看板</button>
       <button type="button" class="btn small" id="myPenguinDownloadBtn245">下载 PNG</button>
      </div>
     </div>
@@ -610,7 +649,7 @@
    const b=e.currentTarget;b.disabled=true;b.textContent='装备中…';
    try{await equipCustomPenguinAsAvatar244(false);}
    catch(err){toast('装备失败：'+(err?.message||err));}
-   finally{b.disabled=false;b.textContent='设为主页看板';}
+   finally{b.disabled=false;b.textContent='设为头像与看板';}
   });
   host.querySelector('#myPenguinDownloadBtn245')?.addEventListener('click',async e=>{
    const b=e.currentTarget;b.disabled=true;
@@ -635,6 +674,7 @@
  window.openPenguinDressup244=openPenguinDressup244;
  window.hasCustomPenguinOutfit244=hasCustomPenguinOutfit244;
  window.getPenguinPreviewDataUrl244=getPenguinPreviewDataUrl244;
+ window.getPenguinAvatarHeadDataUrl304=getPenguinAvatarHeadDataUrl304;
  window.getPenguinOutfitSummary244=getPenguinOutfitSummary244;
  window.getPenguinOutfitLines244=getPenguinOutfitLines244;
  window.equipCustomPenguinAsAvatar244=equipCustomPenguinAsAvatar244;
