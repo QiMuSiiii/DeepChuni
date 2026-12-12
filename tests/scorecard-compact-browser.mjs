@@ -112,7 +112,9 @@ try {
       fchSingleRow: markRects.every(r => Math.abs(r.top - rtRect.top) <= 10),
       hasShimmerGradients: [ajcScore, ssspScore, sssScore].every(el => el && getComputedStyle(el).backgroundImage.includes('gradient')),
       hasAjcPulse: Boolean(ajcMark && getComputedStyle(ajcMark).animationName !== 'none'),
-      notCountedSeparated: Boolean(tagRect && diffRect && tagRect.bottom <= diffRect.top + 3)
+      notCountedSeparated: Boolean(tagRect && diffRect && tagRect.bottom <= diffRect.top + 3),
+      // The card content is dimmed, but the badge itself must stay fully opaque and unfiltered.
+      notCountedOpaque: (() => { const out = []; for (let e = notCountedCard?.querySelector('.op-not-counted-tag'); e && e !== notCountedCard.parentElement; e = e.parentElement) { const cs = getComputedStyle(e); out.push(Number(cs.opacity) === 1 && cs.filter === 'none'); } return out.length > 0 && out.every(Boolean); })()
     };
   });
 
@@ -132,6 +134,7 @@ try {
   assert.equal(mobileDeck.hasShimmerGradients, true, 'AJC / SSS+ / SSS colorful score gradients preserved');
   assert.equal(mobileDeck.hasAjcPulse, true, 'AJC mark pulse animation preserved');
   assert.equal(mobileDeck.notCountedSeparated, true, 'long op-not-counted badge splits cleanly above diffline');
+  assert.equal(mobileDeck.notCountedOpaque, true, 'op-not-counted badge and its ancestors are not faded or filtered');
 
   // 2. Contrast audit on scorecard text across dark & light themes
   const auditCardContrast = async () => page.evaluate(() => {
@@ -165,7 +168,7 @@ try {
       return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
     };
     const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-    return ['#cards .scorecard .songtitle', '#cards .scorecard .record-place', '#cards .scorecard .level'].map(sel => {
+    return ['#cards .scorecard .songtitle', '#cards .scorecard .record-place', '#cards .scorecard .level', '#cards .scorecard .op-not-counted-tag'].map(sel => {
       const el = document.querySelector(sel);
       const bg = effectiveBg(el);
       const fg = blend(parseRgba(getComputedStyle(el).color) || [0, 0, 0, 1], bg);
