@@ -3251,7 +3251,9 @@ self.addEventListener('fetch',e=>{
      }
     }catch{}
    }
-   if(nextAvatar!==previousPreferences.avatar||Boolean(nextAvatarData)!==Boolean(previousPreferences.avatarData)||(pref.displayName!==undefined&&(displayName||'')!==(previousPreferences.displayName||''))){
+   // A source that never chose an avatar shows the default one, so that is not a change.
+   const prevEffectiveAvatar=isValidSourceAvatar304(previousPreferences.avatar)?previousPreferences.avatar:DEFAULT_AVATAR_ID;
+   if(nextAvatar!==prevEffectiveAvatar||Boolean(nextAvatarData)!==Boolean(previousPreferences.avatarData)||(pref.displayName!==undefined&&(displayName||'')!==(previousPreferences.displayName||''))){
     lbMemoryCache108.clear();
     await env.DB.prepare('DELETE FROM leaderboard_snapshots108 WHERE cache_key LIKE ?').bind(HOURLY_LEADERBOARD_PREFIX+'%').run().catch(()=>{});
    }
@@ -3419,7 +3421,8 @@ self.addEventListener('fetch',e=>{
   const cScheme=rawCookie.match(/(?:^|;\s*)chuni_clean_scheme=(light|dark)/)?.[1]||'';
   const cSafe=rawCookie.match(/(?:^|;\s*)chuni_copyright_safe=(1|0)/)?.[1]==='1';
   const validThemes=new Set(['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin']);
-  const themeColors={xvx:'#fbc900',mate:'#fff7ed',luminous:'#f0f9ff',sun:'#fef9c3',new:'#e0f2fe',paradiselost:'#0f1024',crystal:'#ecfeff',amazon:'#dcfce7',star:'#0b1224',air:'#e0f2fe',origin:'#161214'};
+  // Same colours as src/theme-boot181.js and src/theme-controller.js, so first paint matches what the page script sets.
+  const themeColors={xvx:'#eef4ff',mate:'#fff7ed',luminous:'#f0f9ff',sun:'#fef9c3',new:'#e0f2fe',paradiselost:'#0f1024',crystal:'#ecfeff',amazon:'#dcfce7',star:'#0b1224',air:'#e0f2fe',origin:'#161214'};
   const wantClean=cUi==='clean';
   const effTheme=wantClean?(cScheme==='dark'?'paradiselost':'xvx'):(validThemes.has(cTheme)?cTheme:'');
   const roomParam197=String(u.searchParams.get('room')||'').trim().toUpperCase();
@@ -3445,8 +3448,8 @@ self.addEventListener('fetch',e=>{
   if(extraCssLinks198){
    html=html.replace(/(<link rel="stylesheet" href="\/app\.css\?v=[^"]+">)/,'$1'+extraCssLinks198);
   }
-  const tc=wantClean?(cScheme==='dark'?'#0b1120':'#f8fafc'):(themeColors[effTheme]||'');
-  if(tc)html=html.replace('<meta name="theme-color" content="#fbc900">','<meta name="theme-color" content="'+tc+'">');
+  const tc=wantClean?(cScheme==='dark'?'#1a1b1e':'#ffffff'):(themeColors[effTheme]||'');
+  if(tc)html=html.replace(/<meta name="theme-color" content="[^"]*">/,'<meta name="theme-color" content="'+tc+'">');
   if(wantClean&&(cScheme==='light'||cScheme==='dark')){
    html=html.replace('<meta name="color-scheme" content="light dark">','<meta name="color-scheme" content="'+cScheme+'">');
   }

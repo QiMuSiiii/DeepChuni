@@ -1,3 +1,18 @@
+# v305 · 修复首屏浏览器栏颜色、慢加载时企鹅装扮报错与保存资料时排行榜被误刷新
+
+2026-12-13，基于 v304。
+
+- 变更：
+  - **首屏浏览器栏颜色**（`src/server.js`）：服务端首屏按主题替换 `<meta name="theme-color">` 时仍在找旧默认值 `#fbc900`，而 `page.html` 已改为 `#eef4ff`，替换从未生效，首屏地址栏颜色要等脚本加载后才变对。现在不论默认值是什么都会替换；服务端色表里 X-VERSE-X 的旧值 `#fbc900`、简洁皮肤的 `#0b1120`/`#f8fafc` 一并改成与页面脚本（`theme-boot181.js`）一致的 `#eef4ff`、`#1a1b1e`/`#ffffff`，否则替换生效后首屏会先闪一下旧颜色。
+  - **慢加载时企鹅装扮报错**（`src/penguin-dressup244.js`，v303 引入）：页面加载 800 ms 后会检查是否佩戴了企鹅头像，此时若玩家档案还没载入（`current` 为空），`preferences()` 会抛出 `Cannot read properties of null (reading 'preferences')`，企鹅头像缓存也就不会刷新。现在先确认档案已载入。保存企鹅装扮时同样加了这道判断。
+  - **保存资料时排行榜被误刷新**（`src/server.js`，v304 引入）：v304 在头像或昵称变化时清空排行榜快照，但判断“变化”时拿的是存储值。从没选过头像的档案存储值为空，于是每次保存资料都会清空快照、重算整张榜。现在与实际显示的头像（默认头像）比较。
+- 验证：
+  - 测试改动：恢复运行 `v181`（首屏主题色，新增 X-VERSE-X 与简洁皮肤深浅两色的首屏颜色断言）与 `v244`（企鹅装扮）；`trophy-color-integrity` 的 vm 沙箱补上 Worker 全局对象（v304 起 `src/rinnet-server.js` 加载时就会用到 `TextEncoder`）。
+  - `v181`、`v244`（连跑 3 次）、`leaderboard108`、`visits97`、`v137`、`trophy-color-integrity` 本地全部通过。其中 `leaderboard108`、`trophy-color-integrity` 在 v304 的 CI 全量测试中失败，`visits97` 曾因上面的企鹅报错失败过。
+  - `node scripts/debt-check.mjs` 通过；`npm test` 的排除项从 11 降到 9。
+- 部署：合并后由 Auto Deploy Production 自动部署。
+- 已知限制：无数据库改动。`legacy-constants119`、`v159` 仍因曲库数据缺口排除（#60），`v145` 等所有者处理 #56。
+
 # v304 · 修复换装企鹅设为玩家头像、梯度表国服/日服与等级/难度快捷导入及 RinNET 海外边缘直连提速
 
 2026-12-12，基于 v303。

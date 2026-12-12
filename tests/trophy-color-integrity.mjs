@@ -54,7 +54,8 @@ for (const f of fs.readdirSync(path.join(root, 'src')).filter(x => x.endsWith('.
 
 // 4. normalizeOwnedTrophies109 never cross-color matches, never collapses multi-color same-name trophies,
 //    and self-heals stale catalog-ID entries
-const sandbox = { console };
+// The Worker globals the src files use at load time (rinnet-server.js builds a TextEncoder key since v304).
+const sandbox = { console, TextEncoder, TextDecoder, URL, crypto: globalThis.crypto, btoa, atob };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'src/domain.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'src/trophies109.js'), 'utf8'), sandbox);

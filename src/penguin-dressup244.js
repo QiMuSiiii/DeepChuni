@@ -284,7 +284,7 @@
    else siteUser.preferences={...(siteUser.preferences||{}),penguinOutfit:payloadObj};
   }
   // If user currently equipped custom penguin as partner, live-refresh sidebar art & square avatarData!
-  const isEquippedAvatar=typeof preferences==='function'&&preferences()?.avatar==='custom-penguin-244';
+  const isEquippedAvatar=typeof current!=='undefined'&&!!current&&typeof preferences==='function'&&preferences()?.avatar==='custom-penguin-244';
   if(isEquippedAvatar&&typeof current!=='undefined'&&current&&typeof persistPreferences==='function'){
    const sqUrl=rendered.sqUrl||makeSquarePenguinAvatar304(rendered.canvas);
    try{localStorage.setItem(LS_AVDATA_SIG_KEY,SLOTS.map(s=>clean[s.key]).join(','));}catch{}
@@ -553,7 +553,8 @@
    const saved=loadSavedOutfit();
    const sig=SLOTS.map(s=>saved[s.key]).join(',');
    const hasAny=SLOTS.some(s=>saved[s.key]!==DEFAULTS[s.key]);
-   const equippedAv=typeof preferences==='function'&&preferences()?.avatar==='custom-penguin-244';
+   // current is still null on a slow load; preferences() reads current.preferences.
+   const equippedAv=typeof current!=='undefined'&&!!current&&typeof preferences==='function'&&preferences()?.avatar==='custom-penguin-244';
    const needSqRefresh=equippedAv&&localStorage.getItem(LS_AVDATA_SIG_KEY)!==sig;
    if((hasAny&&!getPenguinPreviewDataUrl244())||needSqRefresh){
     cacheRenderedPenguin244(saved).then(async rendered=>{
