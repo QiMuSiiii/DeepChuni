@@ -1053,8 +1053,8 @@ async function computeMixedB50Sample(p,provider,env){
   if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
  }
  const rawScores=[...dedup.values()],rawCatalog=p?.jsonCatalog||p?.meta?.jsonCatalog||null;
- const jpCharts=provider==='json'?await sampleJpMateCharts107(env):null;
- const isJpJson=provider==='json'&&(rawCatalog==='jp'||rawCatalog==='jp_all'||(rawCatalog!=='cn'&&rawScores.some(r=>{const k=r.id+':'+r.level_index;return !cnCharts.has(k)&&jpCharts?.has(k);})));
+ const jpCharts=(provider==='json'||provider==='rinnet')?await sampleJpMateCharts107(env):null;
+ const isJpJson=provider==='rinnet'||(provider==='json'&&(rawCatalog==='jp'||rawCatalog==='jp_all'||(rawCatalog!=='cn'&&rawScores.some(r=>{const k=r.id+':'+r.level_index;return !cnCharts.has(k)&&jpCharts?.has(k);}))));
  const chartMap=isJpJson?jpCharts:cnCharts;
  const ratedRows=[];
  for(const r of rawScores){
@@ -1063,7 +1063,7 @@ async function computeMixedB50Sample(p,provider,env){
   const sr=rating(chart.constant,r.score);
   if(Number.isFinite(sr))ratedRows.push({...chart,score:r.score,played:true,rating:sr,units:ratingUnits(sr)});
  }
- // Unified All-Song Mixed B50 (no B30/N20 split): CN uses XVX 24500, JP JSON uses MATE 25000.
+ // Unified All-Song Mixed B50 (no B30/N20 split): CN uses XVX 24500, JP JSON & RinNET use MATE 25000.
  ratedRows.sort((a,b)=>b.units-a.units||b.rating-a.rating||b.score-a.score||a.id-b.id||a.level_index-b.level_index);
  const picked=ratedRows.slice(0,50);
  let fittedRating=null;
@@ -1081,7 +1081,7 @@ async function computeMixedB50Sample(p,provider,env){
  for(const r of rawScores){
   if(r.score<950000||r.score>1010000)continue;
   const k=r.id+':'+r.level_index;
-  if(provider==='json'&&!chartMap.has(k))continue;
+  if((provider==='json'||provider==='rinnet')&&!chartMap.has(k))continue;
   normalized.push({id:r.id,d:r.level_index,s:r.score,r:ranks.find(x=>r.score>=x[1])[0],l:r.full_combo||'',b:bestKeys.has(k)?1:0});
  }
  return {fittedRating,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,normalized};
@@ -1090,9 +1090,10 @@ async function sampleKeyForSource(source,p,env){
  const identity=leaderboardPlayerIdentity153(source.provider,source.friend_code);
  if(source.provider==='fish'&&identity)return hash(env.DATA_KEY+':player:'+identity);
  if(source.provider==='lxns'&&identity)return hash(env.DATA_KEY+':player:'+identity.slice(5));
+ if(source.provider==='rinnet')return hash(env.DATA_KEY+':rinnet:'+String(source.friend_code||source.id));
  if(source.provider!=='json')return hash(env.DATA_KEY+':player:'+source.friend_code);
  const fc=String(p?.player?.friend_code||'');
- return hash(env.DATA_KEY+(/^\d{5,20}$/.test(fc)?':player:'+fc:':user-json:'+source.user_id));
+ return hash(env.DATA_KEY+(/^\d{5,20}$/.test(fc)?':player:'+fc:':json-src:'+source.id));
 }
 async function resolveUserActiveSourceId(userId,env){
  const u=await env.DB.prepare('SELECT active_source_id FROM users WHERE id=?').bind(userId).first();
@@ -1154,8 +1155,15 @@ export async function updateSample(source,user,env,options={}){
   if(!old||old.s!==item.s||old.r!==String(item.r||'')||old.l!==String(item.l||'')||old.b!==Number(item.b||0))toUpsert.push(item);
  }
  for(const [ck,old] of prevCharts){if(!nextKeys.has(ck))toDelete.push(old);}
- const targetVersion=p.meta?.version||versionOf(env);
- const otherSample=await env.DB.prepare('SELECT 1 FROM samples WHERE user_id=? AND sample_key!=? LIMIT 1').bind(user.id,key).first().catch(()=>null);
+ const isIndependentSample=source.provider==='rinnet'||source.provider==='json';
+ if(isIndependentSample&&computed.normalized.length===0){
+  if(explicit)throw new AppError('当前档案没有 ≥ 950,000 分的有效成绩，暂时无法纳入站内统计');
+  return {ok:false,skipped:'no_scores'};
+ }
+ const targetVersion=isIndependentSample?versionOf(env):(p.meta?.version||versionOf(env));
+ const otherSample=isIndependentSample
+  ?null
+  :await env.DB.prepare("SELECT 1 FROM samples WHERE user_id=? AND sample_key!=? AND source_id NOT IN (SELECT id FROM sources WHERE user_id=? AND provider IN ('rinnet','json')) LIMIT 1").bind(user.id,key,user.id).first().catch(()=>null);
  const sampleUnchanged=Boolean(
   exists&&!otherSample&&staleSiblings.length===0&&toUpsert.length===0&&toDelete.length===0
   &&String(exists.source_id)===String(source.id)
@@ -1179,7 +1187,7 @@ export async function updateSample(source,user,env,options={}){
  if(explicit)batch.push(env.DB.prepare(`UPDATE sources SET sample_opted_out=0,sample_eligible=? WHERE id=? AND user_id=? AND ${ownsClaim}`).bind(elig,source.id,user.id,...claimArgs));
  if(staleSiblings.length)batch.push(env.DB.prepare(`DELETE FROM samples WHERE sample_key IN (SELECT value FROM json_each(?)) AND ${ownsClaim}`)
   .bind(JSON.stringify(staleSiblings.map(sample=>sample.sample_key)),...claimArgs));
- if(otherSample)batch.push(env.DB.prepare(`DELETE FROM samples WHERE user_id=? AND sample_key!=? AND ${ownsClaim}`).bind(user.id,key,...claimArgs));
+ if(otherSample)batch.push(env.DB.prepare(`DELETE FROM samples WHERE user_id=? AND sample_key!=? AND source_id NOT IN (SELECT id FROM sources WHERE user_id=? AND provider IN ('rinnet','json')) AND ${ownsClaim}`).bind(user.id,key,user.id,...claimArgs));
  for(let i=0;i<toDelete.length;i+=40){
   const chunk=toDelete.slice(i,i+40);
   const cond=chunk.map(()=>'(song_id=? AND difficulty=?)').join(' OR ');
@@ -1210,17 +1218,23 @@ async function setActiveSourceAndSyncSample(user,sourceId,env){
  }
  const source=await ownedSource(id,user,env);
  if(source.provider==='manual')throw new AppError('没有找到该数据源',404);
- await env.DB.batch([
-  env.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(source.id,user.id),
-  env.DB.prepare('DELETE FROM samples WHERE user_id=? AND source_id!=?').bind(user.id,source.id)
- ]);
+ const isIndep=source.provider==='rinnet'||source.provider==='json';
+ await env.DB.batch(isIndep
+  ?[env.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(source.id,user.id)]
+  :[
+   env.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(source.id,user.id),
+   env.DB.prepare("DELETE FROM samples WHERE user_id=? AND source_id!=? AND source_id NOT IN (SELECT id FROM sources WHERE user_id=? AND provider IN ('rinnet','json'))").bind(user.id,source.id,user.id)
+  ]);
  const sampleResult=await updateSample(source,user,env,{explicit:false,makeActive:true});
  return {ok:true,activeSourceId:source.id,sampleResult};
 }
 async function syncSampleAfterSourceChange(sourceId,user,env){
+ const source=await ownedSource(sourceId,user,env);
+ if(source.provider==='rinnet'||source.provider==='json'){
+  return updateSample(source,user,env,{explicit:false});
+ }
  const activeId=await resolveUserActiveSourceId(user.id,env);
  if(!activeId||String(sourceId)!==String(activeId))return {ok:false,skipped:'inactive'};
- const source=await ownedSource(sourceId,user,env);
  return updateSample(source,user,env,{explicit:false});
 }
 let lbSongCatalogCache107=null;
@@ -1312,12 +1326,30 @@ export async function reconcileStaleDuplicateSamples153(env){
    if(res?.ok)reconciled++;
   }catch{}
  }
- // Backfill eligible active non-opted-out sources (e.g. JSON/non-CSV) that don't yet have a sample row
+ // Backfill ALL non-opted-out RinNET & JSON sources into community samples regardless of active_source_id
+ const missingMultiRes=await env.DB.prepare(`SELECT s.id,s.user_id FROM sources s
+  WHERE s.provider IN ('rinnet','json')
+   AND COALESCE(s.sample_opted_out,0)=0
+   AND NOT EXISTS(SELECT 1 FROM samples sp WHERE sp.source_id=s.id)
+  ORDER BY s.synced_at DESC LIMIT 100`).all().catch(()=>({results:[]}));
+ for(const row of missingMultiRes.results||[]){
+  try{
+   const fullSrc=await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(row.id).first();
+   if(!fullSrc)continue;
+   if(Number(fullSrc.sample_eligible)===0){
+    await env.DB.prepare('UPDATE sources SET sample_eligible=1 WHERE id=?').bind(fullSrc.id).run().catch(()=>{});
+    fullSrc.sample_eligible=1;
+   }
+   const res=await updateSample(fullSrc,{id:row.user_id},env,{explicit:false});
+   if(res?.ok)reconciled++;
+  }catch{}
+ }
+ // Backfill eligible active non-opted-out sources (other providers) that don't yet have a sample row
  const missingRes=await env.DB.prepare(`SELECT s.id,s.user_id FROM sources s JOIN users u ON u.id=s.user_id
-  WHERE s.provider NOT IN ('csv','manual') AND s.mode NOT IN ('csv','manual')
+  WHERE s.provider NOT IN ('csv','manual','rinnet','json') AND s.mode NOT IN ('csv','manual')
    AND COALESCE(s.sample_opted_out,0)=0
    AND (u.active_source_id=s.id OR u.active_source_id IS NULL)
-   AND NOT EXISTS(SELECT 1 FROM samples sp WHERE sp.user_id=s.user_id)
+   AND NOT EXISTS(SELECT 1 FROM samples sp WHERE sp.user_id=s.user_id AND sp.source_id=s.id)
   ORDER BY s.synced_at DESC LIMIT 25`).all().catch(()=>({results:[]}));
  const seenUsers=new Set();
  for(const row of missingRes.results||[]){
@@ -3482,6 +3514,7 @@ self.addEventListener('fetch',e=>{
  return json({error:'没有这个页面'},404);
  }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'落雪读取超时，请稍后重试':'服务暂时不可用，请稍后重试',code:e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}
 export async function refreshCommunityBucketsScheduled227(env,version=null){
+ await reconcileStaleDuplicateSamples153(env).catch(()=>{});
  return refreshCommunityBuckets227(env,version);
 }
 export default {async fetch(request,env={},ctx={waitUntil:()=>{}}){const t0=Date.now();const res=await handleFetch222(request,env,ctx);if(typeof recordRequestTelemetry222==='function')recordRequestTelemetry222(request,res?.status||500,Date.now()-t0,env,ctx);return res;}};

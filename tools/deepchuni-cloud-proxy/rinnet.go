@@ -306,10 +306,12 @@ func verifyRinBridgeSignature(secret, tsHeader, sigHeader, accessCode string) bo
 }
 
 func writeRinJSON(w http.ResponseWriter, status int, data rinReadResponse) {
+	b, _ := json.Marshal(data)
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(data)
+	_, _ = w.Write(b)
 }
 
 func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Request) {

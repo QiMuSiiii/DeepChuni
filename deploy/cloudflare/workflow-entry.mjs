@@ -1,6 +1,9 @@
 import {DurableObject,WorkflowEntrypoint} from 'cloudflare:workers';
+import {connect as cfTcpConnect} from 'cloudflare:sockets';
 import app from './entry.mjs';
 import {refreshScheduledLeaderboards136,runChunisupportRefresh130,qq199CleanupOldR2Cache,refreshDailyFittedConstants221,refreshCommunityBucketsScheduled227,recomputeAfterRelease265} from './app.mjs';
+
+globalThis.__dcTcpConnect=cfTcpConnect;
 
 export default {
  fetch:app.fetch,

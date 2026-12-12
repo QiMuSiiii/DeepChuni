@@ -264,7 +264,7 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   if(s.provider==='manual')continue;
   let meta={};
   try{meta=JSON.parse(s.summary_meta||'{}');}catch{}
-  let rating=s.provider==='json'?(meta.mateRating??meta.player?.rating??null):(meta.cnRating??meta.player?.rating??sampleBySource.get(s.id)??null);
+  let rating=(s.provider==='json'||s.provider==='rinnet')?(meta.mateRating??meta.player?.rating??null):(meta.cnRating??meta.player?.rating??sampleBySource.get(s.id)??null);
   if(rating!=null)rating=Number(rating);
   if(!Number.isFinite(rating)||rating<=0)rating=null;
   const fitted=sampleBySource.get(s.id)??meta.fittedRating??null;
@@ -284,13 +284,13 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
    level:meta.player?.level??null,
    rating,
    fittedRating:(fitted!=null&&Number.isFinite(Number(fitted))&&Number(fitted)>0)?Number(fitted):null,
-   ratingScopeLabel:s.provider==='json'?'MATE B50':'国服 B50'
+   ratingScopeLabel:(s.provider==='json'||s.provider==='rinnet')?'MATE B50':'国服 B50'
   };
   if(!sourcesByUser.has(s.user_id))sourcesByUser.set(s.user_id,[]);
   sourcesByUser.get(s.user_id).push(enriched);
  }
  const now=Date.now();
- const providerCounts={all:0,lxns:0,fish:0,direct:0,json:0,csv:0,unbound:0};
+ const providerCounts={all:0,lxns:0,fish:0,direct:0,rinnet:0,json:0,csv:0,unbound:0};
  const privacyCounts={all:0,public:0,anonymous:0,off:0,hideLevel:0};
  const boardCounts={all:0,rainbow:0,platina:0,gold:0,silver:0,none:0};
  const sampleStatusCounts={all:0,enrolled:0,withdrawn:0,unjoinable:0};
@@ -527,6 +527,7 @@ export async function adminConsole(request,env,ctx=null){
     lxns_users:dataset.providerCounts.lxns,
     fish_users:dataset.providerCounts.fish,
     direct_users:dataset.providerCounts.direct,
+    rinnet_users:dataset.providerCounts.rinnet,
     json_users:dataset.providerCounts.json,
     samples:dataset.samplesCount,
     unjoinable_samples:dataset.nonSample.unjoinable.length,
@@ -581,8 +582,8 @@ export async function adminConsole(request,env,ctx=null){
    const projected=[];
    for(const u of dataset.allUsers){
     if(providerFilter==='unbound'&&u.sourcesList.length>0)continue;
-    if(['lxns','fish','direct','json','csv'].includes(providerFilter)&&!u.providers.includes(providerFilter))continue;
-    const chosenSource=['lxns','fish','direct','json','csv'].includes(providerFilter)
+    if(['lxns','fish','direct','rinnet','json','csv'].includes(providerFilter)&&!u.providers.includes(providerFilter))continue;
+    const chosenSource=['lxns','fish','direct','rinnet','json','csv'].includes(providerFilter)
      ?u.sourcesList.find(s=>s.provider===providerFilter)
      :(u.sourcesList[0]||null);
     const rating=chosenSource?(chosenSource.rating??(chosenSource.provider!=='json'?u.fallbackSampleRating:null)):null;
@@ -625,12 +626,13 @@ export async function adminConsole(request,env,ctx=null){
    const bandMap=new Map();
    for(const row of projected){
     const key=row.ratingBand;
-    if(!bandMap.has(key))bandMap.set(key,{band:key,label:row.ratingBandLabel,min:row.ratingBandMin,count:0,lxns:0,fish:0,direct:0,json:0});
+    if(!bandMap.has(key))bandMap.set(key,{band:key,label:row.ratingBandLabel,min:row.ratingBandMin,count:0,lxns:0,fish:0,direct:0,rinnet:0,json:0});
     const entry=bandMap.get(key);
     entry.count++;
     if(row.activeProvider==='lxns')entry.lxns++;
     else if(row.activeProvider==='fish')entry.fish++;
     else if(row.activeProvider==='direct')entry.direct++;
+    else if(row.activeProvider==='rinnet')entry.rinnet++;
     else if(row.activeProvider==='json')entry.json++;
    }
    const ratingBands=[...bandMap.values()].sort((a,b)=>{
@@ -826,7 +828,8 @@ export async function adminConsole(request,env,ctx=null){
    invalidateAdminCaches166(env);
    const b=await input(request),offset=integer(b.offset,0,1000000,0),limit=integer(b.limit,1,25,10),resetInvalid=b.resetInvalid!==false;
    if(offset===0&&resetInvalid){
-    await env.DB.prepare("DELETE FROM samples WHERE sample_key IN (SELECT s.sample_key FROM samples s LEFT JOIN sources src ON src.id=s.source_id LEFT JOIN users u ON u.id=s.user_id WHERE src.id IS NULL OR src.provider IN ('csv','manual') OR src.mode IN ('developer','csv','manual') OR COALESCE(src.sample_opted_out,0)=1 OR COALESCE(src.sample_eligible,1)=0 OR COALESCE(src.source_tag,'cn_arcade')!='cn_arcade' OR (u.active_source_id IS NOT NULL AND s.source_id!=u.active_source_id))").run().catch(()=>{});
+    await env.DB.prepare("UPDATE sources SET sample_eligible=1 WHERE provider IN ('rinnet','json') AND COALESCE(sample_eligible,0)=0").run().catch(()=>{});
+    await env.DB.prepare("DELETE FROM samples WHERE sample_key IN (SELECT s.sample_key FROM samples s LEFT JOIN sources src ON src.id=s.source_id LEFT JOIN users u ON u.id=s.user_id WHERE src.id IS NULL OR src.provider IN ('csv','manual') OR src.mode IN ('csv','manual') OR COALESCE(src.sample_opted_out,0)=1 OR COALESCE(src.sample_eligible,1)=0 OR (src.provider NOT IN ('rinnet','json') AND u.active_source_id IS NOT NULL AND s.source_id!=u.active_source_id))").run().catch(()=>{});
     await env.DB.prepare('DELETE FROM sample_charts WHERE score < 950000').run().catch(()=>{});
    }
    const totalRow=(await env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS n FROM sources WHERE provider!='manual'").first())||{n:0};
@@ -838,9 +841,16 @@ export async function adminConsole(request,env,ctx=null){
      if(!u)continue;
      let src=u.active_source_id?await env.DB.prepare("SELECT * FROM sources WHERE id=? AND user_id=? AND provider!='manual'").bind(u.active_source_id,u.id).first():null;
      if(!src)src=await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider!='manual' ORDER BY COALESCE(json_extract(preferences,'$.quickSyncPriority'),0) DESC, synced_at DESC LIMIT 1").bind(u.id).first();
-     if(!src){skipped++;continue;}
-     const res=await updateSample(src,{id:u.id},env,{explicit:false,makeActive:!u.active_source_id});
-     if(res?.ok)enrolled++;else skipped++;
+     const extraSources=(await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider IN ('rinnet','json') AND COALESCE(sample_opted_out,0)=0").bind(u.id).all()).results||[];
+     const targets=[];
+     const seenIds=new Set();
+     if(src){targets.push({src,makeActive:!u.active_source_id});seenIds.add(src.id);}
+     for(const ex of extraSources){if(!seenIds.has(ex.id)){targets.push({src:ex,makeActive:false});seenIds.add(ex.id);}}
+     if(!targets.length){skipped++;continue;}
+     for(const item of targets){
+      const res=await updateSample(item.src,{id:u.id},env,{explicit:false,makeActive:item.makeActive});
+      if(res?.ok)enrolled++;else skipped++;
+     }
     }catch{failed++;}
    }
    const nextOffset=offset+userIds.length,done=userIds.length<limit||nextOffset>=totalRow.n;

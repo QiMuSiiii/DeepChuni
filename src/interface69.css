@@ -20,13 +20,13 @@ body .player-home.compact-profile .compact-player{min-height:0!important;flex-wr
 body .player-home.compact-profile .avatar-edit{width:72px!important;height:72px!important;padding:3px;flex-shrink:0}
 body .player-home.compact-profile .compact-name h2{font-size:21px!important;line-height:1.2!important;margin:0 0 4px!important}
 body .player-home.compact-profile .friend-code{font-size:11px!important;line-height:1.4}.compact-profile .profile-level{margin-top:3px;line-height:1.1}
-body .player-home.compact-profile .profile-bottom{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:5px 14px!important;margin-top:8px!important;padding-top:8px!important;align-items:center!important}
+body .player-home.compact-profile .profile-bottom{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(428px,58%,468px)!important;gap:5px 14px!important;margin-top:8px!important;padding-top:8px!important;align-items:center!important}
 body .player-home.compact-profile .compact-op{display:flex!important;grid-column:1/-1;min-width:0;margin:0!important;padding:0!important;border:0!important;gap:10px!important;align-items:center!important}
 body .player-home.compact-profile .player-op-value{gap:1px!important;font-size:10px!important}.player-home.compact-profile .player-op-value>b{font-size:13px!important}
 body .player-home.compact-profile .compact-op>strong{font-size:34px!important;line-height:1.1!important}.player-home.compact-profile .compact-op>strong small{font-size:13px!important}
-body .player-home.compact-profile .profile-op-next{min-width:0;border:0!important;padding:0!important;margin:0!important;grid-column:1}
-body .player-home.compact-profile .profile-actions{grid-column:2;display:flex!important;flex-wrap:nowrap!important;gap:7px!important;margin:0!important;padding:0!important;width:auto!important}
-body .player-home.compact-profile .profile-actions .btn{width:auto!important;flex:1;min-height:42px!important;padding:7px 12px!important;font-size:12px!important;white-space:nowrap}
+body .player-home.compact-profile .profile-op-next{min-width:0;overflow:hidden;border:0!important;padding:0!important;margin:0!important;grid-column:1}
+body .player-home.compact-profile .profile-actions{grid-column:2;display:flex!important;flex-wrap:nowrap!important;gap:7px!important;margin:0!important;padding:0!important;width:100%!important}
+body .player-home.compact-profile .profile-actions .btn{width:100%!important;flex:1;min-height:42px!important;padding:7px 12px!important;font-size:12px!important;white-space:nowrap}
 body .player-home.compact-profile .sync-status{font-size:10px!important;line-height:1.5!important;margin:0!important}
 @media(max-width:760px){
  .composite-folder{padding:16px!important}.composite-folder .folder-op strong{font-size:32px!important}.composite-folder .folder-op>span{font-size:11px;line-height:1.5}.folder-head h3{font-size:18px!important}

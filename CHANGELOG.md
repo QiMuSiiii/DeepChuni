@@ -1,3 +1,25 @@
+# v296 · 修复桌面端主页按钮重叠与不等宽问题、RinNET 云中转 TCP 直连及全部 RinNET/JSON 数据源纳入站内统计
+
+2026-12-12，基于 v295。
+
+- 变更：
+  - **修复桌面端个人主页卡片底栏按钮重叠与尺寸不一致**（`src/interface95.css`、`src/interface69.css`、`src/design-system114.css`）：
+    - 移除原 `.profile-actions` 第一列 `minmax(185px, max-content)` 导致长状态文案（如 `B30 30/30 · N20 20/20（MATE） · 3 张谱面缺少定数，未计入 OP`）撑宽「编辑资料」按钮并向左覆盖「下一档 / 还需 OP」文字的问题；
+    - 全视口统一将 `.profile-actions` 改为等宽两列 `repeat(2, minmax(0, 1fr))` 且按钮满宽（`width: 100%`），确保「编辑资料」与「同步成绩」在桌面与移动端尺寸完全一致；
+    - 宽屏（`>=1081px`）`.profile-bottom` 采用 `minmax(0, 1fr) clamp(350px, 50%, 440px)` 隔离左右两列，中等屏（`761px–1080px`）自动上下分行，彻底杜绝按钮与左侧文字重叠。
+  - **全部 RinNET 与 JSON 数据源纳入站内统计**（`src/score-server.js`、`src/server.js`、`deploy/cloudflare/admin-console.mjs`、`src/rinnet-server.js`、`src/app.js`、`src/features.js`）：
+    - `sourceSampleEligible` 纳入 `rinnet`（与 `json` 一致返回 `1`）；`computeMixedB50Sample` 为 `rinnet` 使用日服 MATE 25000 定数拟合 Rating 分段并过滤有效谱面（`>= 950,000`），写入与主站一致的 `samples.version` 队列。
+    - `rinnet`（按卡号对应 ID 独立键 `:rinnet:<friend_code>`）与 `json`（无冲突好友码按档案 ID 独立键 `:json-src:<id>`）均作为独立样本长期保留，不再在用户切换活动数据源或同步落雪/水鱼时被删除；`reconcileStaleDuplicateSamples153`、定时刷新 `refreshCommunityBucketsScheduled227` 与后台 `backfill-samples` 均自动回填全库未撤回的 RinNET 与 JSON 数据源。RinNET 仍严格不参与国服机台排行榜。
+  - **管理后台新增 RinNET 分类筛选、统计与徽章样式**（`src/admin73.js`、`src/admin73.css`、`deploy/cloudflare/admin-console.mjs`）：用户管理筛选栏新增「RinNET」独立分类标签与人数统计，Rating 分段拆解与概览绑定统计同步计入 RinNET（`MATE B50` 口径），补齐 `.admin-prov-badge107.prov-rinnet` 胶囊徽章样式。
+  - **Cloudflare Workers → 腾讯云 RinNET 中转改用 `cloudflare:sockets` TCP 直连**（`deploy/cloudflare/workflow-entry.mjs`、`src/rinnet-server.js`、`tools/deepchuni-cloud-proxy/rinnet.go`）：绕过 Workers `fetch()` 禁裸 IP 与腾讯云 HTTP Host 备案拦截，直接经 `proxy.deepchuni.xyz:8080` 以 `Host: localhost` 稳定拉取 RinNET 数据（Cloudflare Worker Secret `RINNET_BRIDGE_URL` 同步切至 `http://proxy.deepchuni.xyz:8080/internal/rinnet/read`）。
+- 验证：
+  - `tests/rinnet-bind-and-sync-browser.mjs`：PASS（新增 6 视口 `1440×900` / `1280×800` / `1024×768` / `768×1024` / `375×812` / `320×568` 主页按钮等宽等高与零重叠断言，以及 RinNET + JSON 多源同时保留站内统计断言）。
+  - `tests/priority95-browser.mjs`、`tests/v106_samples.mjs`、`tests/v153-leaderboard-dedupe.mjs`、`tests/v258-cn140-dates-trophies-samples-card.mjs`、`tests/api-golden.mjs`、`npm run dx:test -- --unit`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 腾讯云云端代理（`129.204.76.64:8080`）已上线定长响应 `writeRinJSON`；Cloudflare Workers 已更新 `RINNET_BRIDGE_URL` 并 `--keep-vars` 部署上线，同步推送 GitHub `main` 并触发站内样本回填。
+- 已知限制：
+  - 无新增限制，无 D1 迁移。
+
 # v295 · RinNET 卡号只读同步与绑定方式按钮化改造
 
 2026-12-12，基于 v294。

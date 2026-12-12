@@ -131,7 +131,7 @@ try {
   const u = new URL(server.url);
   await context.addCookies([{ name: 'chuni_session', value: sessTok, domain: u.hostname, path: '/' }]);
   const page = await context.newPage();
-  await page.goto(server.url, { waitUntil: 'networkidle' });
+  await page.goto(server.url, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('body:not(.app-loading)', { timeout: 15000 });
 
   // Open bind dialog via visible #emptyBind or #globalSync button (just like a logged-in user)
@@ -214,14 +214,63 @@ try {
   await page.waitForFunction(() => document.querySelector('#playerName')?.textContent?.includes('RIN TESTER'), { timeout: 15000 });
   assert.equal(bridgeCallCount, 1, 'initial bind must call RinNET bridge once');
 
-  // Verify saved source & DB isolation & characters & trophies
+  // Verify saved source & community sample inclusion & characters & trophies & CN leaderboard isolation
   const sessRes = await fetch(`${server.url}/api/session`, { headers: { Cookie: cookie } });
   const sess = await sessRes.json();
   const rinSrc = (sess.sources || []).find((s) => s.provider === 'rinnet');
   assert.ok(rinSrc, 'RinNET source must be saved in user account');
   assert.equal(rinSrc.syncable, true, 'RinNET source must be syncable');
-  assert.equal(rinSrc.sampleEligible, false, 'RinNET source must NOT be sample-eligible');
+  assert.equal(rinSrc.sampleEligible, true, 'RinNET source must be enrolled in community statistics');
   assert.equal(rinSrc.sourceTag, 'other', 'RinNET source must be tagged other');
+
+  // Verify RinNET sample is written into samples & sample_charts under live community version
+  const rinSampleRow = await server.DB.prepare('SELECT sample_key, source_id, version, rating FROM samples WHERE source_id=?').bind(rinSrc.id).first();
+  assert.ok(rinSampleRow, 'RinNET source must automatically enroll into samples table');
+  const rinChartCnt = (await server.DB.prepare('SELECT COUNT(*) AS n FROM sample_charts WHERE sample_key=?').bind(rinSampleRow.sample_key).first())?.n || 0;
+  assert.ok(rinChartCnt >= 2, `RinNET sample_charts must include >= 2 charts, got ${rinChartCnt}`);
+
+  // Also import a JSON source under the same user and verify BOTH RinNET and JSON samples coexist!
+  const jsonImpRes = await fetch(`${server.url}/api/import/file`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie, origin: server.url },
+    body: JSON.stringify({
+      format: 'json',
+      region: 'jp',
+      name: 'JSON Companion',
+      player: { name: 'JSON Companion', rating: 17.0 },
+      scores: [{ id: 2059, level_index: 3, score: 1009100, full_combo: 'alljustice' }],
+    }),
+  });
+  assert.equal(jsonImpRes.status, 200, 'JSON import must succeed');
+  const jsonSrcId = (await jsonImpRes.json()).sourceId;
+  const bothSamples = (await server.DB.prepare('SELECT source_id FROM samples WHERE source_id IN (?,?)').bind(rinSrc.id, jsonSrcId).all()).results;
+  assert.equal(bothSamples.length, 2, 'Both RinNET and JSON sources must simultaneously stay enrolled in community statistics');
+
+  // Switch active source back to RinNET and verify profile-card desktop/mobile button parity & zero overlap
+  await page.evaluate(async (sid) => { await loadCloud(sid); }, rinSrc.id);
+  await page.waitForFunction(() => document.querySelector('#playerName')?.textContent?.includes('RIN TESTER'), { timeout: 15000 });
+  for (const [w, h] of [[1440, 900], [1280, 800], [1024, 768], [768, 1024], [375, 812], [320, 568]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const g = await page.evaluate(() => {
+      const next = document.querySelector('.player-home .profile-op-next')?.getBoundingClientRect();
+      const acts = document.querySelector('.player-home .profile-actions')?.getBoundingClientRect();
+      const edit = document.querySelector('#editProfile')?.getBoundingClientRect();
+      const sync = document.querySelector('#homeSync')?.getBoundingClientRect();
+      return {
+        next: next ? { x: next.x, y: next.y, w: next.width, h: next.height, r: next.right, b: next.bottom } : null,
+        acts: acts ? { x: acts.x, y: acts.y, w: acts.width, h: acts.height, r: acts.right, b: acts.bottom } : null,
+        edit: edit ? { x: edit.x, y: edit.y, w: edit.width, h: edit.height, r: edit.right, b: edit.bottom } : null,
+        sync: sync ? { x: sync.x, y: sync.y, w: sync.width, h: sync.height, r: sync.right, b: sync.bottom } : null,
+      };
+    });
+    assert.ok(g.edit && g.sync && g.next && g.acts, `profile card bottom elements must exist at ${w}x${h}`);
+    assert.ok(Math.abs(g.edit.w - g.sync.w) <= 1.5, `Buttons must have identical width at ${w}x${h}: edit=${g.edit.w} sync=${g.sync.w}`);
+    assert.ok(Math.abs(g.edit.h - g.sync.h) <= 1.5, `Buttons must have identical height at ${w}x${h}: edit=${g.edit.h} sync=${g.sync.h}`);
+    const separatedX = g.next.r <= g.acts.x + 1;
+    const separatedY = g.next.b <= g.acts.y + 1;
+    assert.ok(separatedX || separatedY, `profile-op-next must NEVER overlap profile-actions at ${w}x${h}: next=${JSON.stringify(g.next)} acts=${JSON.stringify(g.acts)}`);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Verify characters endpoint preserves all 3 characters with real levels (not stripped)
   const charsRes = await fetch(`${server.url}/api/sources/${rinSrc.id}/characters`, { headers: { Cookie: cookie } });

@@ -4094,7 +4094,7 @@ html:root body[data-art-theme="paradiselost"] .player-home.compact-profile.posse
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-@media (min-width: 761px) and (max-width: 960px) {
+@media (min-width: 761px) and (max-width: 1080px) {
   html:root body .player-home.compact-profile {
     padding: 10px 14px !important;
   }
@@ -4119,7 +4119,7 @@ html:root body[data-art-theme="paradiselost"] .player-home.compact-profile.posse
     width: 100% !important;
   }
   html:root body .player-home.compact-profile .profile-actions {
-    grid-template-columns: minmax(0, 1fr) minmax(min(100%, 162px), 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
   html:root body .player-home.compact-profile .op-next-goal {
     width: 100% !important;

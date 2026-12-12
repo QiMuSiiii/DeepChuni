@@ -131,22 +131,29 @@ try {
   const srcJson = jsonImp.data.sourceId;
   const userAId = (await call('/api/session', 'GET', null, regA.cookie)).data.user.id;
   const userASamples = (await DB.prepare('SELECT sample_key, source_id, rating FROM samples WHERE user_id=?').bind(userAId).all()).results;
-  assert.equal(userASamples.length, 1, 'Only 1 active source per user may contribute to samples');
-  assert.equal(userASamples[0].source_id, srcJson, 'Importing JSON makes it active source & auto-enrolls fitted MATE sample');
-  assert.ok(userASamples[0].rating >= 16.0 && userASamples[0].rating <= 17.8, `JP JSON fitted mixed rating should use MATE constants (~16.6+), got ${userASamples[0].rating}`);
-  assert.equal((await DB.prepare('SELECT score FROM sample_charts WHERE sample_key=? AND song_id=? AND difficulty=?').bind(userASamples[0].sample_key, jpChart.id, jpChart.level_index).first())?.score, 1009000, 'Valid JP MATE chart >= 950000 must be included in JP JSON sample_charts');
+  const jsonSample = userASamples.find(s => s.source_id === srcJson);
+  assert.ok(jsonSample, 'Importing JSON must enroll its fitted MATE sample');
+  assert.equal(userASamples.length, 2, 'JSON source coexists with LXNS source so all JSON sources contribute to community samples');
+  assert.ok(jsonSample.rating >= 16.0 && jsonSample.rating <= 17.8, `JP JSON fitted mixed rating should use MATE constants (~16.6+), got ${jsonSample.rating}`);
+  assert.equal((await DB.prepare('SELECT score FROM sample_charts WHERE sample_key=? AND song_id=? AND difficulty=?').bind(jsonSample.sample_key, jpChart.id, jpChart.level_index).first())?.score, 1009000, 'Valid JP MATE chart >= 950000 must be included in JP JSON sample_charts');
   if (deletedJpSong && !cnSongIds.has(deletedJpSong.id)) {
-    assert.equal(await DB.prepare('SELECT 1 FROM sample_charts WHERE sample_key=? AND song_id=?').bind(userASamples[0].sample_key, deletedJpSong.id).first(), null, 'Deleted JP song must be excluded from JP JSON sample_charts');
+    assert.equal(await DB.prepare('SELECT 1 FROM sample_charts WHERE sample_key=? AND song_id=?').bind(jsonSample.sample_key, deletedJpSong.id).first(), null, 'Deleted JP song must be excluded from JP JSON sample_charts');
   }
-  assert.equal(await DB.prepare('SELECT 1 FROM sample_charts WHERE sample_key=? AND song_id=3').bind(userASamples[0].sample_key).first(), null, 'JSON score < 950000 must be excluded');
-  assert.equal((await DB.prepare('SELECT score FROM sample_charts WHERE sample_key=? AND song_id=6').bind(userASamples[0].sample_key).first())?.score, 995000);
+  assert.equal(await DB.prepare('SELECT 1 FROM sample_charts WHERE sample_key=? AND song_id=3').bind(jsonSample.sample_key).first(), null, 'JSON score < 950000 must be excluded');
+  assert.equal((await DB.prepare('SELECT score FROM sample_charts WHERE sample_key=? AND song_id=6').bind(jsonSample.sample_key).first())?.score, 995000);
 
-  // Switch active source back to LXNS -> samples switches back to LXNS!
+  // Switch active source back to LXNS -> LXNS stays enrolled AND JSON sample is preserved!
   const swA = await call('/api/account/active-source', 'POST', { sourceId: srcA }, regA.cookie, '1');
   assert.equal(swA.status, 200);
   const afterSwitch = (await DB.prepare('SELECT source_id FROM samples WHERE user_id=?').bind(userAId).all()).results;
-  assert.equal(afterSwitch.length, 1);
-  assert.equal(afterSwitch[0].source_id, srcA);
+  assert.equal(afterSwitch.length, 2);
+  assert.ok(afterSwitch.some(s => s.source_id === srcA));
+  assert.ok(afterSwitch.some(s => s.source_id === srcJson));
+
+  // Withdraw JSON source separately so the rest of the cohort test focuses on srcA
+  const wdJson = await call(`/api/sources/${srcJson}/sample`, 'DELETE', null, regA.cookie, '1');
+  assert.equal(wdJson.status, 200);
+  assert.equal((await DB.prepare('SELECT COUNT(*) n FROM samples WHERE user_id=?').bind(userAId).first()).n, 1);
 
   // 4. Withdrawal sets sample_opted_out=1 and persists across sync until explicit restore
   const wd = await call(`/api/sources/${srcA}/sample`, 'DELETE', null, regA.cookie, '1');
