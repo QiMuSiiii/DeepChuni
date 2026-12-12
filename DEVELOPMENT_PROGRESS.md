@@ -1,3 +1,12 @@
+# 开发进度 v291
+
+2026-12-12。基于 v290。
+
+CI `debt-ratchet` 改为运行时读取 PR 标签（#35），为开启 `main` Ruleset 扫清障碍。详见 [v291 更新日志](docs/archive/update-logs/UPDATE_LOG_v291.md)。
+
+- 未决：#43（新增测试排除项能否用标签批准，需所有者决定）；`main` 的 Ruleset 与 CODEOWNERS 需所有者设置；#38；#40 第 2、3 项。
+- 交付状态：PR 待合并。
+
 # 开发进度 v290
 
 2026-12-12。基于 v289。
@@ -5,7 +14,7 @@
 文档与门禁实现同步（#37），只改文档和注释，站点代码不变。详见 [v290 更新日志](docs/archive/update-logs/UPDATE_LOG_v290.md)。
 
 - 未决：#43（新增测试排除项能否用标签批准，需所有者决定）；#35 需在开启 `main` Ruleset 前处理；#38；#40 第 2、3 项。
-- 交付状态：PR 待合并。
+- 交付状态：已合并 GitHub `main`（`267a3b8`，PR #44），Auto Deploy Production 部署成功；双域名 v290。无 D1 迁移。
 
 # 开发进度 v289
 

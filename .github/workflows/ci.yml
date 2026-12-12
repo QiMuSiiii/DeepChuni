@@ -137,6 +137,9 @@ jobs:
     name: Structural debt ratchet
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v5
         with:
@@ -146,6 +149,22 @@ jobs:
           node-version: "22"
           cache: "npm"
       - run: npm ci
+      # Read the PR's labels now, not from the event payload: a re-run reuses the original payload,
+      # so a label added afterwards would never be seen. A failed lookup fails the job (fail closed).
+      - name: Read current PR labels
+        id: labels
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          labels=$(gh api "repos/$REPO/pulls/$PR" --jq '.labels[].name')
+          approved=
+          if printf '%s\n' "$labels" | grep -qx 'debt-baseline-raise'; then approved=1; fi
+          echo "approved=$approved" >> "$GITHUB_OUTPUT"
+          echo "debt-baseline-raise approved: ${approved:-no}"
       - run: node scripts/debt-check.mjs
         env:
-          DEBT_BASELINE_RAISE_APPROVED: ${{ contains(github.event.pull_request.labels.*.name, 'debt-baseline-raise') && '1' || '' }}
+          DEBT_BASELINE_RAISE_APPROVED: ${{ steps.labels.outputs.approved }}
