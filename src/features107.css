@@ -5364,10 +5364,10 @@ body .trophy-preview-stage108 > .trophy-img {
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.16)) !important;
 }
 body .player-home.compact-profile .top-trophy .ver-trophy-fx108.ver-fx-plate {
-  width: min(94%, 560px) !important;
+  width: var(--trophy-fx-w, min(94%, 560px)) !important;
 }
 body .trophy-preview-stage108 .ver-trophy-fx108.ver-fx-plate {
-  width: min(96%, 440px) !important;
+  width: var(--trophy-fx-w, min(96%, 440px)) !important;
 }
 body .player-home.compact-profile .top-trophy .ver-trophy-fx108.ver-fx-plate .ver-fx-body108,
 body .trophy-preview-stage108 .ver-trophy-fx108.ver-fx-plate .ver-fx-body108 {
@@ -5405,11 +5405,11 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   isolation: isolate !important;
   min-width: min(84%, 460px) !important;
   max-width: min(94%, 560px) !important;
-  min-height: 48px !important;
-  padding: 8px 24px !important;
-  border-radius: 12px !important;
+  min-height: var(--trophy-plate-min-h, 48px) !important;
+  padding: var(--trophy-plate-pad, 8px 24px) !important;
+  border-radius: var(--trophy-plate-rad, 12px) !important;
   font-family: "Segoe UI", "Noto Sans SC", "Noto Sans JP", -apple-system, sans-serif !important;
-  font-size: 16.5px !important;
+  font-size: var(--trophy-plate-fs, 16.5px) !important;
   font-weight: 900 !important;
   letter-spacing: 0.45px !important;
   box-sizing: border-box !important;
@@ -5419,8 +5419,8 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
 body .trophy-preview-stage108 .net-title-plate {
   min-width: min(90%, 350px) !important;
   max-width: 96% !important;
-  min-height: 44px !important;
-  font-size: 15.5px !important;
+  min-height: var(--trophy-plate-min-h, 44px) !important;
+  font-size: var(--trophy-plate-fs, 15.5px) !important;
 }
 
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate::before {

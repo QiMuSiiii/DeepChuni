@@ -16,10 +16,29 @@ function trophyGroup109(trophy){
  return color==='ultima'?'aj-ult':TROPHY_GROUPS109.some(([id])=>id===color)?color:'normal';
 }
 
+function resolveTrophySlot109(catalog,id,display,fallback){
+ if(id===0)return null;
+ if(id!=null){
+  return (catalog.find(t=>Number(t.id)===Number(id))||
+   (Number(display?.id)===Number(id)?display:null))||fallback||null;
+ }
+ return fallback||null;
+}
+
 function selectedTrophy109(catalog,preferences,player){
- const id=preferences?.trophyId;
- return (id!=null&&(catalog.find(t=>Number(t.id)===Number(id))||
-   (Number(preferences.trophyDisplay?.id)===Number(id)?preferences.trophyDisplay:null)))||player?.trophy||null;
+ return resolveTrophySlot109(catalog,preferences?.trophyId,preferences?.trophyDisplay,player?.trophy);
+}
+
+function selectedTrophySlots297(catalog,preferences,player){
+ return [
+  resolveTrophySlot109(catalog,preferences?.trophyId,preferences?.trophyDisplay,player?.trophy),
+  resolveTrophySlot109(catalog,preferences?.trophySub1Id,preferences?.trophySub1Display,player?.trophySub1),
+  resolveTrophySlot109(catalog,preferences?.trophySub2Id,preferences?.trophySub2Display,player?.trophySub2)
+ ];
+}
+
+function selectedTrophies297(catalog,preferences,player){
+ return selectedTrophySlots297(catalog,preferences,player).filter(t=>t&&t.name);
 }
 
 function titleList109(document){

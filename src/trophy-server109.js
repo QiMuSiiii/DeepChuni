@@ -5,7 +5,8 @@ async function sourceOwnedTrophies109(source,payload,env){
  const inventory=await env.DB.prepare('SELECT trophy FROM source_trophies109 WHERE source_id=?').bind(source.id).all();
  const p=payload.player||{};
  return normalizeOwnedTrophies109([
-  ...titleList109(payload),...titleList109(p),p.trophy,sourcePreferenceData(source).trophyDisplay,
+  ...titleList109(payload),...titleList109(p),p.trophy,p.trophySub1,p.trophySub2,
+  sourcePreferenceData(source).trophyDisplay,sourcePreferenceData(source).trophySub1Display,sourcePreferenceData(source).trophySub2Display,
   ...inventory.results.map(row=>JSON.parse(row.trophy))
  ],ownedTrophyCatalog109());
 }

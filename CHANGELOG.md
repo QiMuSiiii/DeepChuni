@@ -1,3 +1,24 @@
+# v297 · 三称号自适应装备、主页你的虚拟形象企鹅展台与最近游玩界面精简
+
+2026-12-12，基于 v296。
+
+- 变更：
+  - **模仿 CHUNITHM-NET 新增三称号装备与 0/1/2/3 自适应高度**（`src/trophies109.js`、`src/trophy-server109.js`、`src/server.js`、`src/rinnet-server.js`、`src/refactor.js`、`src/trophy-picker109.js`、`src/features107.css`、`src/penguin-dressup244.css`）：
+    - 后端偏好与校验新增 `trophySub1Id`/`trophySub1Display`、`trophySub2Id`/`trophySub2Display`，支持与主称号一致的已拥有/达成校验及显式清空（`0` = 不佩戴，`null` = 沿用源站）；RinNET 同步自动解析 `trophyIdSub1`/`trophyIdSub2` 副称号。
+    - 主页名片 `.top-trophy` 升级为自适应堆叠（`.trophy-stack297`）：**0 称号**自动收起称号区（无多余空白）、**1 称号**保持原版紧凑单行高度、**2/3 称号**采用主称号 + 紧凑副称号纵向堆叠，按实际佩戴数量平滑伸缩高度。
+    - 「编辑资料」新增 **主称号 / 副称号 1 / 副称号 2** 三槽快速切换栏、实时多称号堆叠预览与「清空此槽 / 沿用源站」按钮。
+  - **个人主页新增「你的虚拟形象」企鹅展台与显示开关**（`src/penguin-dressup244.js`、`src/refactor.js`、`src/server.js`、`src/penguin-dressup244.css`）：
+    - 在个人主页名片下方、「下一步目标」上方新增「你的虚拟形象」卡片（`#homeVirtualAvatar297`），直接展示当前已装备的 CHUNITHM-NET 14 图层企鹅形象；点击企鹅或卡片标题自动跳转至 **收藏品进度 → 我的角色 → 我的企鹅**。
+    - 在「编辑资料 → 目标 OP 与隐私显示」新增「主页显示虚拟形象」开关（`preferences.showHomePenguin`，默认开启）；关闭并保存后主页不再渲染虚拟形象卡片，名片下方直接展示「下一步目标」，与原布局完全一致。
+  - **精简「最近游玩」界面**（`src/refactor-domain.js`）：移除「最近游玩」列表上方的 `DeepChuni 直连游玩记录，按实际游玩时间倒序……` 等标注文字，该区域不显示任何冗余提示。
+- 验证：
+  - 新增 Playwright 浏览器回归测试 `tests/triple-trophy-home-penguin-browser.mjs`：PASS（实测 3/2/1/0 称号自适应高度 `395px > 360px > 327px > 265px`、3 槽切换/清空/持久化、主页虚拟形象开关/跳转「我的企鹅」、3 主题 × 6 视口零溢出及「最近游玩」无标注）。
+  - `tests/priority95-browser.mjs`、`tests/recent-plays-lxns-writeback-browser.mjs`、`tests/rinnet-bind-and-sync-browser.mjs`、`tests/api-golden.mjs`、`npm run dx:test -- --unit`（127/127）、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 已完成三端构建一致核验、GitHub `main` 脱敏同步推送与 Cloudflare Workers `--keep-vars` 生产部署，双域名核验一致。
+- 已知限制：
+  - 无 D1 迁移；旧档案首次开启未设置副称号时保持 1 称号紧凑显示，可在「编辑资料」随时追加或清空。
+
 # v296 · 修复桌面端主页按钮重叠与不等宽问题、RinNET 云中转 TCP 直连及全部 RinNET/JSON 数据源纳入站内统计
 
 2026-12-12，基于 v295。

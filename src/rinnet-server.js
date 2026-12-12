@@ -132,11 +132,15 @@ function normalizeRinnetPayload(raw,env){
   equippedChar={id:eqCharaId,name:av?.name||('角色 #'+eqCharaId),level:1};
  }
 
- const trophyIdNum=Number(ud.trophyId);
- const eqTrophyMeta=Number.isInteger(trophyIdNum)&&trophyIdNum>0?trophyById.get(trophyIdNum):null;
- const equippedTrophy=eqTrophyMeta
-  ?{id:eqTrophyMeta.id,name:eqTrophyMeta.name,color:eqTrophyMeta.color||'normal'}
-  :(Number.isInteger(trophyIdNum)&&trophyIdNum>0?{id:trophyIdNum,name:'称号 #'+trophyIdNum,color:'normal'}:null);
+ const resolveRinTrophy=rawId=>{
+  const tid=Number(rawId);
+  if(!Number.isInteger(tid)||tid<=0)return null;
+  const meta=trophyById.get(tid);
+  return meta?{id:meta.id,name:meta.name,color:meta.color||'normal'}:{id:tid,name:'称号 #'+tid,color:'normal'};
+ };
+ const equippedTrophy=resolveRinTrophy(ud.trophyId);
+ const equippedTrophySub1=resolveRinTrophy(ud.trophyIdSub1);
+ const equippedTrophySub2=resolveRinTrophy(ud.trophyIdSub2);
 
  const rawTrophyIds=Array.isArray(raw.trophyIds)?raw.trophyIds:[];
  const ownedTrophies=[];
@@ -149,8 +153,8 @@ function normalizeRinnetPayload(raw,env){
   seenTrophies.add(tid);
   ownedTrophies.push({id:meta.id,name:meta.name,color:meta.color||'normal'});
  }
- if(equippedTrophy&&!seenTrophies.has(equippedTrophy.id)){
-  ownedTrophies.push(equippedTrophy);
+ for(const eqT of [equippedTrophy,equippedTrophySub1,equippedTrophySub2]){
+  if(eqT&&!seenTrophies.has(eqT.id)){seenTrophies.add(eqT.id);ownedTrophies.push(eqT);}
  }
 
  const ratingRaw=Number(ud.playerRating);
@@ -184,6 +188,8 @@ function normalizeRinnetPayload(raw,env){
   ...(Number.isInteger(Number(ud.playCount))&&Number(ud.playCount)>=0?{total_play_count:Number(ud.playCount)}:{}),
   ...(ceBase>0||ceMedal>0?{class_emblem:{base:ceBase,medal:ceMedal}}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
+  ...(equippedTrophySub1?{trophySub1:equippedTrophySub1}:{}),
+  ...(equippedTrophySub2?{trophySub2:equippedTrophySub2}:{}),
   ...(equippedChar?{character:equippedChar}:{}),
   ...(opVal!=null||ud.lastPlayDate?{net:{board:null,op:opVal,opPct:opPctVal,lastPlay:ud.lastPlayDate||null}}:{})
  };
