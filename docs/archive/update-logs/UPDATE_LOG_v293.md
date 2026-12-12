@@ -6,7 +6,7 @@
 
 - 新增 `scripts/api-golden.mjs` 与 npm 脚本 `dx:api-golden`（#40 第 3 项）。默认比较 `merge-base(HEAD, origin/main)` 与当前工作区，也可用 `--base` / `--head` 指定两个提交，`--print` 输出单侧的完整响应记录。退出码：0 一致，1 有差异，2 出错。
 - 基准提交通过 `git archive` 解包到临时目录 `.work/api-golden-*`，除构建输入外还解包 `drizzle/`、`scripts/local-db.mjs`、`scripts/jacket-assets90.mjs`，使迁移与数据库层与代码取自同一提交；用完删除。
-- 每一侧使用全新的内存 SQLite，按 `scripts/api-golden-scenario.mjs` 依次发送 100 个请求：公开数据接口与页面、未登录与跨站拦截、注册 / 重名 / 错误密码 / 登录、落雪数据源的添加、详情、越权访问、偏好、重新同步，手动成绩、待打清单、反馈、排行榜、`/api/v1` 开放接口、登出。后面的请求可以使用前面请求得到的会话与数据源 ID。
+- 每一侧使用全新的内存 SQLite，按 `scripts/api-golden-scenario.mjs` 依次发送 99 个请求：公开数据接口与页面、未登录与跨站拦截、注册 / 重名 / 错误密码 / 登录、落雪数据源的添加、详情、越权访问、偏好、重新同步，手动成绩、待打清单、反馈、排行榜、`/api/v1` 开放接口、登出。后面的请求可以使用前面请求得到的会话与数据源 ID。
 - 比较内容：状态码；`Content-Type`、`Cache-Control`、`Location`、`Set-Cookie` 等响应头；JSON 响应体逐字段比较，大文本与二进制比较长度和哈希；Worker 发出的对外请求列表。
 - 确定性：运行期间时间冻结在 2030-01-01，`Math.random`、`crypto.getRandomValues`、`crypto.randomUUID` 按种子生成；对外请求一律不出网，落雪 API 用固定样本代答，其他返回 503。每次运行重新加载 Worker 模块，并清除 Worker 挂在 `globalThis` 上的缓存，避免基准侧的缓存影响目标侧。`VERSION.json` 的字段被屏蔽，版本号变更本身不算差异。
 - `scripts/build-fingerprint.mjs` 导出 `extractRef`（可附加解包路径）和 `mergeBase`，供两个判定器共用。行为不变。
@@ -14,7 +14,7 @@
 
 ## 验证
 
-- 同一份代码在同一进程中运行两次，100 个响应完全一致；分两个进程运行，输出逐字节相同。
+- 同一份代码在同一进程中运行两次，99 个响应完全一致；分两个进程运行，输出逐字节相同。
 - 能发现改动：把一条出错提示改掉，并同时修改 `VERSION.json`，报告列出 3 个受影响的请求和字段，版本号不报差异，退出码 1；把一个路由判断移到另一处（行为不变），报告一致，退出码 0。
 - 用真实历史提交 `a938f7c`（OP 排除设置相关改动）验证：报告列出偏好字段 `opExcludedCharts` / `opExcludedSongs` / `boardManual` 的变化，以及 `/api/build` 各 revision 与首页哈希的变化，与该提交的内容一致。
 - `node tests/api-golden.mjs`（比较逻辑、确定性的安装与还原、参数解析、真实运行与改动检出）、`node tests/build-fingerprint.mjs` 通过；`node scripts/debt-check.mjs` 通过，指标与 v292 相同（`versionedFiles` 335、`cssImportant` 19141、`cssNotIdHack` 11169、`testExclusions` 34、`frontendOverrides` 59）。
