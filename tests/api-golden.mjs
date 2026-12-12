@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT, composeInMemory } from '../scripts/dx-runtime.mjs';
-import { compareTranscripts, installDeterminism, parseArgs, runScenario, statusDrift } from '../scripts/api-golden.mjs';
+import { compareTranscripts, installDeterminism, maskRelease, parseArgs, releaseMasks, runScenario, statusDrift } from '../scripts/api-golden.mjs';
 import { SCENARIO } from '../scripts/api-golden-scenario.mjs';
 import { localDB } from '../scripts/local-db.mjs';
 import { jacketAssets90 } from '../scripts/jacket-assets90.mjs';
@@ -22,6 +22,16 @@ assert.equal(compareTranscripts(t(200, [1, 2]), t(200, [2, 1])).identical, false
 const many = compareTranscripts(t(200, Object.fromEntries([...Array(30).keys()].map((k) => [k, k]))), t(200, {}));
 assert.equal(many.diffs[0].total, 30, 'every change is counted');
 assert.equal(many.diffs[0].changes.length, 12, 'only the first ones are listed');
+
+// releaseMasks: version and build hashes masked anywhere, date only as a whole string.
+{
+  const masks = releaseMasks({ version: 'v7', date: '2030-01-01' }, { appRevision: '0123456789abcdef', chunkJsRevs: { mp: 'fedcba9876543210' }, renderProtocolVersion: 1, note: 'not-a-hash' });
+  assert.deepEqual(masks.map((m) => m.label), ['version', 'date', 'appRevision', 'chunkJsRevs.mp']);
+  assert.deepEqual(
+    maskRelease({ etag: '"0123456789abcdef-x"', url: '/mp.js?v=fedcba9876543210', v: 'build v7', d: '2030-01-01', since: 'on 2030-01-01', n: [1] }, masks),
+    { etag: '"<appRevision>-x"', url: '/mp.js?v=<chunkJsRevs.mp>', v: 'build <version>', d: '<date>', since: 'on 2030-01-01', n: [1] },
+  );
+}
 
 // statusDrift: a step that returns something other than its expected status is reported.
 assert.deepEqual(statusDrift([{ name: 'a', status: 404 }], [{ name: 'a', expect: 200 }]), [{ name: 'a', expect: 200, got: 404 }]);
@@ -62,7 +72,7 @@ const tmp = mkdtempSync(path.join(REPO_ROOT, '.work', 'api-golden-test-'));
 try {
   const composed = await composeInMemory();
   const write = (name, code) => { const dir = path.join(tmp, name); mkdirSync(dir, { recursive: true }); const f = path.join(dir, 'app.mjs'); writeFileSync(f, code); return f; };
-  const side = (appFile) => ({ appFile, release: { version: composed.buildInfo.version, date: composed.buildInfo.date, baseline: composed.buildInfo.baseline }, localDB, jacketAssets90, root: REPO_ROOT });
+  const side = (appFile) => ({ appFile, release: releaseMasks({ version: composed.buildInfo.version, date: composed.buildInfo.date, baseline: composed.buildInfo.baseline }, composed.buildInfo), localDB, jacketAssets90, root: REPO_ROOT });
   const a = side(write('a', composed.workerCode));
   const first = await runScenario(a);
   const again = await runScenario(a);

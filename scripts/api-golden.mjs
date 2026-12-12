@@ -9,7 +9,8 @@
 //   node scripts/api-golden.mjs --print [--head <ref>] # print one transcript
 //
 // Both runs are deterministic: time is frozen, Math.random / crypto random values are seeded, and
-// outbound fetch is answered by fixtures (LXNS) or 503, and recorded. VERSION.json values are masked.
+// outbound fetch is answered by fixtures (LXNS) or 503, and recorded. VERSION.json values and build
+// revisions are masked (see releaseMasks).
 // Exit codes: 0 identical, 1 differences found, 2 usage or build error.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -79,12 +80,26 @@ export function installDeterminism(seed = 1) {
 
 // ---------- one run ----------
 
-function maskRelease(value, release) {
-  const masks = Object.entries(release).filter(([, v]) => typeof v === 'string' && v);
+// Values that change with every release or every front-end edit, so they are not differences here:
+// VERSION.json fields, and the build revisions in buildInfo (16-hex content hashes that end up in
+// /api/build, ETags and asset URLs). Revisions are judged by npm run dx:fingerprint instead.
+// The version and the hashes are replaced wherever they occur; date and baseline only as whole strings.
+export function releaseMasks(versionJson, buildInfo = {}) {
+  const masks = [];
+  for (const [k, v] of Object.entries(versionJson)) if (typeof v === 'string' && v) masks.push({ label: k, value: v, anywhere: k === 'version' });
+  const walk = (v, at) => {
+    if (typeof v === 'string' && /^[0-9a-f]{16}$/.test(v)) masks.push({ label: at, value: v, anywhere: true });
+    else if (v && typeof v === 'object' && !Array.isArray(v)) for (const [k, x] of Object.entries(v)) walk(x, at ? `${at}.${k}` : k);
+  };
+  walk(buildInfo, '');
+  return masks;
+}
+
+export function maskRelease(value, masks) {
   const walk = (v) => {
     if (typeof v === 'string') {
       let s = v;
-      for (const [k, r] of masks) if (k === 'version' || s === r) s = s.split(r).join(`<${k}>`);
+      for (const m of masks) if (m.anywhere ? s.includes(m.value) : s === m.value) s = s.split(m.value).join(`<${m.label}>`);
       return s;
     }
     if (Array.isArray(v)) return v.map(walk);
@@ -139,7 +154,7 @@ async function loadSide(root, dir) {
   mkdirSync(dir, { recursive: true });
   const appFile = path.join(dir, 'app.mjs');
   writeFileSync(appFile, composed.workerCode);
-  const release = JSON.parse(readFileSync(path.join(root, 'VERSION.json'), 'utf8'));
+  const release = releaseMasks(JSON.parse(readFileSync(path.join(root, 'VERSION.json'), 'utf8')), composed.buildInfo);
   const { localDB } = await import(pathToFileURL(path.join(root, 'scripts/local-db.mjs')).href);
   const { jacketAssets90 } = await import(pathToFileURL(path.join(root, 'scripts/jacket-assets90.mjs')).href);
   return { appFile, release, localDB, jacketAssets90, root };
@@ -256,7 +271,7 @@ export function printReport(report, labels) {
   for (const [side, drift] of Object.entries(report.drift || {})) {
     for (const d of drift) console.log(`注意：${labels[side]} 上 [${d.name}] 返回 ${d.got}，请求脚本预期 ${d.expect}；该请求可能没有走到原定的路由，需更新 scripts/api-golden-scenario.mjs`);
   }
-  if (report.identical) { console.log('结果：全部响应一致（状态码、响应头、响应体与对外请求；VERSION.json 字段已屏蔽）'); return; }
+  if (report.identical) { console.log('结果：全部响应一致（状态码、响应头、响应体与对外请求；版本号与构建 revision 已屏蔽）'); return; }
   for (const d of report.diffs) {
     console.log(`\n[${d.name}] ${d.request}`);
     for (const c of d.changes) console.log(`  ${c.at}: ${c.before} → ${c.after}`);
