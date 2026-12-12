@@ -251,6 +251,7 @@ try {
   await page.locator('.lb-op-switch .lb-op-seg[data-lb-op-sort="pct"]').waitFor({ state: 'visible' });
   await page.locator('.lb-op-switch .lb-op-seg[data-lb-op-sort="pct"]').click();
   await page.waitForFunction(() => document.querySelector('#lbOpSort276')?.value === 'pct' && document.querySelector('.lb-op-seg[data-lb-op-sort="pct"]')?.classList.contains('is-active'));
+  await page.locator('.lb-row107').first().waitFor({ state: 'attached' });
   const lbCv = await page.evaluate(() => getComputedStyle(document.querySelector('.lb-row107')).contentVisibility);
   assert.notEqual(lbCv, 'auto', 'Leaderboard rows must not use content-visibility:auto (prevents scroll flash)');
 

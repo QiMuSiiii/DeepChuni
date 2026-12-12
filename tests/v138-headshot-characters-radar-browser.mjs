@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import app from '../worker/index.js';
 import { previewServer } from './preview-server.mjs';
@@ -9,6 +10,18 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODUL
 const artifactDir = process.env.V138_SCREENSHOT_DIR || '';
 
 const lxns = await lxnsFixture79();
+// Character images come from chunithm.sega.jp / assets2.lxns.net / static.wikitide.net, which the
+// server only passes through. Serve a local PNG for them so the test does not depend on those sites.
+const upstreamPng = await fs.readFile(new URL('../src/assets/class-emblem/classemblem_medal_01.png', import.meta.url));
+const fixtureFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+  let host = '';
+  try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch {}
+  if (['chunithm.sega.jp', 'assets2.lxns.net', 'static.wikitide.net'].includes(host)) {
+    return new Response(upstreamPng, { headers: { 'Content-Type': 'image/png', 'Content-Length': String(upstreamPng.length) } });
+  }
+  return fixtureFetch(input, init);
+};
 const server = await previewServer({
   app,
   overrides: {
@@ -49,7 +62,7 @@ try {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
 
-    await page.goto(server.url, { waitUntil: 'networkidle' });
+    await page.goto(server.url, { waitUntil: 'load' });
     await page.waitForFunction(() => typeof current !== 'undefined' && Boolean(current && catalog && !queryBusy));
 
     // A. Verify official big-head portrait (character-480) on Profile Home card
@@ -181,7 +194,7 @@ try {
 
   // Verify clean focused single-card FULL-BODY UI in My Characters + FULL-BODY Avatar Library for LXNS user
   const authPage = await authCtx.newPage();
-  await authPage.goto(server.url, { waitUntil: 'networkidle' });
+  await authPage.goto(server.url, { waitUntil: 'load' });
   await authPage.waitForFunction(() => typeof current !== 'undefined' && Boolean(current?.sourceId && !queryBusy));
   await authPage.locator('[data-tab="versions"]').click();
   await authPage.locator('#versionPage [data-ver-subtab="characters"]').click();

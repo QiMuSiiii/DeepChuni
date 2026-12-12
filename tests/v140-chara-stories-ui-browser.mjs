@@ -179,6 +179,7 @@ try {
 
   await page.locator('#myCharaLoreBox139 [data-open-lore-target]').click();
   await page.locator('#storyArchiveDialog139[open] .story-ep-article139').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.querySelector('#storyArchiveDialog139 [data-story-wv].is-active')?.dataset?.storyWv === 'other', null, { timeout: 10000 }).catch(() => {});
   const whalpenState = await page.evaluate(() => {
     const dlg = document.querySelector('#storyArchiveDialog139');
     const modeSwitch = dlg.querySelector('.story-mode-switch139');
