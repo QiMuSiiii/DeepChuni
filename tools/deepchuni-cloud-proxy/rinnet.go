@@ -460,19 +460,24 @@ func (s *cloudProxyServer) handleRinnetRead(w http.ResponseWriter, r *http.Reque
 				}
 				sc := rinAnyInt(d["scoreMax"])
 				lv := rinAnyInt(d["level"])
+				pc := rinAnyInt(d["playCount"])
+				succ := rinAnyInt(d["isSuccess"])
 				if lv < 0 || lv > 5 || sc < 0 || sc > 1010000 {
+					continue
+				}
+				if sc == 0 && pc <= 0 && succ <= 0 {
 					continue
 				}
 				local = append(local, rinCompactScore{
 					MusicID:       rinAnyInt(d["musicId"]),
 					Level:         lv,
 					ScoreMax:      sc,
-					PlayCount:     rinAnyInt(d["playCount"]),
+					PlayCount:     pc,
 					MissCount:     rinAnyInt(d["missCount"]),
 					MaxComboCount: rinAnyInt(d["maxComboCount"]),
-					IsFullCombo:   rinAnyBool(d["isFullCombo"]),
-					IsAllJustice:  rinAnyBool(d["isAllJustice"]),
-					IsSuccess:     rinAnyInt(d["isSuccess"]),
+					IsFullCombo:   rinAnyBool(d["isFullCombo"]) && sc > 0,
+					IsAllJustice:  rinAnyBool(d["isAllJustice"]) && sc >= 1000000,
+					IsSuccess:     succ,
 					FullChain:     rinAnyInt(d["fullChain"]),
 					TheoryCount:   rinAnyInt(d["theoryCount"]),
 					ScoreRank:     rinAnyInt(d["scoreRank"]),

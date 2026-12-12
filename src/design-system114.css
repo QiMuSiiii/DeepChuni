@@ -836,7 +836,7 @@ html:root body #versionPage .title-choices .trophy-card.selected span,
 html:root body #versionPage .trophy-card.selected .tier-name,
 html:root body #versionPage .trophy-card.selected .tier-count,
 html:root body #versionPage .trophy-card.selected .title-state88,
-html:root body #versionPage .trophy-card.selected :is(.ver-trophy-fx108, .ver-fx-body108, .ver-fx-sweep108, .ver-fx-sparks108, .ver-fx-pulse108, .ver-fx-chroma108, .ver-fx-orbit108, .ver-fx-dust108) {
+html:root body #versionPage .trophy-card.selected :is(.ver-trophy-fx108, .ver-fx-aura108, .ver-fx-body108, .ver-fx-sweep108, .ver-fx-sparks108, .ver-fx-pulse108, .ver-fx-chroma108, .ver-fx-orbit108, .ver-fx-dust108) {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -1299,20 +1299,13 @@ html:root body.lowmotion .ver-trophy-fx108 .ver-fx-chroma108 {
 html:root body.lowmotion .ver-trophy-fx108 .ver-fx-body108 {
   transform: none !important;
 }
-html:root body.lowmotion .ver-trophy-fx108.ver-fx-spirit .ver-fx-aura108 {
-  opacity: 0.42 !important;
-  transform: none !important;
-  filter: blur(7px) !important;
-}
-html:root body.lowmotion .ver-trophy-fx108.ver-fx-tribute .ver-fx-aura108 {
-  opacity: 0.48 !important;
-  transform: none !important;
-  filter: blur(8px) !important;
-}
+html:root body.lowmotion .ver-trophy-fx108.ver-fx-spirit .ver-fx-aura108,
+html:root body.lowmotion .ver-trophy-fx108.ver-fx-tribute .ver-fx-aura108,
 html:root body.lowmotion .ver-trophy-fx108.ver-fx-legend .ver-fx-aura108 {
-  opacity: 0.56 !important;
+  opacity: 0 !important;
+  background: none !important;
   transform: none !important;
-  filter: blur(10px) !important;
+  filter: blur(6px) !important;
 }
 
 /* 13.4 CHUNITHM-NET Text Title Plates — Balanced Full-Spectrum Static Gradients & Clean Ellipsis */
@@ -5068,13 +5061,26 @@ body:not([data-art-theme="paradiselost"]) .achievement-banner.banner-champagne {
     animation: none !important;
   }
   .ver-trophy-fx108.ver-fx-legend .ver-fx-aura108 {
+    opacity: 0 !important;
+    background: none !important;
     filter: blur(6px) !important;
     animation: none !important;
     will-change: auto !important;
   }
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-body108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-img108 {
-    filter: drop-shadow(0 2px 6px rgba(124, 58, 237, 0.35)) !important;
+  .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+    will-change: auto !important;
+  }
+  body .player-home.compact-profile .top-trophy .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img,
+  body .trophy-preview-stage108 .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img,
+  body .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img {
+    animation: none !important;
+    filter:
+      drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.96))
+      drop-shadow(0 0 4.5px rgba(236, 72, 153, 0.78))
+      drop-shadow(0 0 8px rgba(56, 189, 248, 0.58)) !important;
     will-change: auto !important;
   }
   .panel, .calcpanel, .scorecard, .composite-folder, .categorycard, .insight-card, .filterpanel, #communityPage .community-tabs {

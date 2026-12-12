@@ -370,44 +370,60 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
   const until=source.provider==='lxns'?null:await fishSourceLock(source,user,env);
   try{
    const run=async(credentials,latest)=>{
-    await rateAuth(requestForFishRate(user),env,'source79-sync');const payload=await syncData(credentials,env);
+    await rateAuth(requestForFishRate(user),env,'source79-sync');
+    const knownRinUid=source.provider==='rinnet'&&/^rin-(\d+)$/.test(String(source.friend_code||''))?String(source.friend_code).slice(4):'';
+    const payload=await syncData(credentials,env,{knownUserId:knownRinUid,sourceId:source.id,ctx});
     const rinTrophies=source.provider==='rinnet'&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;
     if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;
-    if(['unavailable','third_party_disabled'].includes(payload.meta.recentsStatus)){const previous=JSON.parse(latest.payload);if(previous.recents?.length){payload.recents=previous.recents;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
-    if(!Array.isArray(payload.characters)){try{const prevPay=JSON.parse(latest.payload||'{}');if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}
+    let prevPayObj=null;
+    const getPrevPay=()=>{if(prevPayObj===null){try{prevPayObj=JSON.parse(latest.payload||'{}')||{};}catch{prevPayObj={};}}return prevPayObj;};
+    if(['unavailable','third_party_disabled'].includes(payload.meta.recentsStatus)){const previous=getPrevPay();if(previous.recents?.length){payload.recents=previous.recents;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
+    if(!Array.isArray(payload.characters)){const prevPay=getPrevPay();if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}
     if(source.provider==='lxns'&&String(payload.player.friend_code)!==source.friend_code)throw new AppError('落雪玩家归属发生变化，请重新授权',409,'LXNS_IDENTITY');
-    const prevScores180=(()=>{try{return JSON.parse(latest.payload||'{}')?.scores||[];}catch{return [];}})();
-    if(source.provider==='rinnet'&&typeof persistRinnetExtras==='function'){await persistRinnetExtras(source.id,user,{...payload,_rinnetTrophies:rinTrophies},env);}
+    const prevScores180=Array.isArray(getPrevPay().scores)?getPrevPay().scores:[];
+    const isEdgeCtx=Boolean(ctx&&typeof ctx.waitUntil==='function'&&typeof ctx.passThroughOnException==='function');
+    if(source.provider==='rinnet'&&typeof persistRinnetExtras==='function'){
+     const pJob=persistRinnetExtras(source.id,user,{...payload,_rinnetTrophies:rinTrophies},env).catch(()=>{});
+     if(isEdgeCtx)ctx.waitUntil(pJob);
+     else await pJob;
+    }
     await applySyncedAvatarPreference(source.id,user,payload,env);
     const unlockRes180=typeof applyAutoUnlockLocksAfterSync180==='function'?await applyAutoUnlockLocksAfterSync180(source.id,user,prevScores180,payload.scores,env,cnNow):{autoUnlockedSongs:[],autoUnlockedCharts:[]};
-    const updatedSource=await ownedSource(source.id,user,env);
+    const updatedSource=await env.DB.prepare('SELECT id,preferences,source_tag FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id).first();
+    if(!updatedSource)throw new AppError('找不到该账号的数据源',404,'NOT_FOUND');
     const prunedPrefs231=typeof pruneStaleScoreOverrides231==='function'?pruneStaleScoreOverrides231(updatedSource.preferences,payload.scores):null;
     const effPrefsStr231=prunedPrefs231||updatedSource.preferences||'{}';
-    const sealed=await seal(credentials,env);assertFileImportRowBudget(JSON.stringify(payload),sealed,effPrefsStr231);
+    const payloadStr=JSON.stringify(payload);
+    const sealed=await seal(credentials,env);assertFileImportRowBudget(payloadStr,sealed,effPrefsStr231);
     const summaryMeta=await sourceSummaryMetaWithRating108(source.provider,source.mode,source.friend_code,payload,JSON.parse(effPrefsStr231),env),elig=sourceSampleEligible(source.provider,source.mode,payload,updatedSource.source_tag);
     const syncedNow=Date.now();
     // Atomically persist new payload, mark source_health ready, and release refreshing_until lock BEFORE post-sync analytics jobs.
     await env.DB.batch([
      prunedPrefs231
-      ?env.DB.prepare('UPDATE sources SET payload=?,preferences=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),prunedPrefs231,summaryMeta,elig,syncedNow,source.id,user.id)
-      :env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),summaryMeta,elig,syncedNow,source.id,user.id),
+      ?env.DB.prepare('UPDATE sources SET payload=?,preferences=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(payloadStr,prunedPrefs231,summaryMeta,elig,syncedNow,source.id,user.id)
+      :env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(payloadStr,summaryMeta,elig,syncedNow,source.id,user.id),
      env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(source.id,syncedNow,syncedNow)
     ]);
-    const [,,,completedTodos]=await Promise.all([
-     source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');}),
-     source.provider==='rinnet'?Promise.resolve():syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{}),
-     syncSampleAfterSourceChange(source.id,user,env).catch(()=>{}),
-     reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[])
-    ]);
+    const snapJob=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
+    const lbJob=()=>source.provider==='rinnet'?Promise.resolve():syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
+    const sampleJob=()=>source.provider==='rinnet'&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
+    let completedTodos=[];
+    if(isEdgeCtx){
+     ctx.waitUntil(Promise.all([snapJob(),lbJob(),sampleJob()]));
+     completedTodos=await reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[]);
+    }else{
+     [,,,completedTodos]=await Promise.all([snapJob(),lbJob(),sampleJob(),reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[])]);
+    }
     if(typeof annual231RecordSync==='function'){
      const aJob=annual231RecordSync(env,user.id,{provider:source.provider,summaryMeta,prevScores:prevScores180,nextScores:payload.scores,todosDone:completedTodos.length}).catch(()=>{});
-     if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(aJob);
+     if(isEdgeCtx)ctx.waitUntil(aJob);
     }
     if(prunedPrefs231)updatedSource.preferences=prunedPrefs231;
-    return {...payload,sourceId:source.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(updatedSource)};
+    return {...payload,sourceId:source.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(updatedSource,payload.scores)};
    };
    if(source.provider==='lxns')return await lxns79Authorized(source,user,env,run);
-   const latest=await ownedSource(source.id,user,env);return await run(await unseal(latest.credentials,env),latest);
+   const latest=(source&&typeof source.credentials==='string'&&typeof source.payload==='string')?source:await ownedSource(source.id,user,env);
+   return await run(await unseal(latest.credentials,env),latest);
   }finally{if(until)await fishRelease(source.id,until,env).catch(()=>{});}
  }catch(error){await source79Failure(source.id,error,env);throw error;}
 }

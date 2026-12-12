@@ -731,8 +731,8 @@ async function syncFish(input,env){
  const response=await fetch('https://www.diving-fish.com/api/chunithmprober/player/records',{headers:{'Import-Token':input.token.trim()},signal:AbortSignal.timeout(20000)});let data;try{data=await response.json()}catch{throw new AppError('水鱼未返回有效数据',502,'FISH_RESPONSE')}if(!response.ok)throw new AppError(response.status===401||response.status===403?'水鱼 Import-Token 无效或没有读取权限':'水鱼读取失败，请稍后重试',502,'FISH_UPSTREAM');
  return normalizeFishRecords(data,env);
 }
-async function syncData(input,env){if(input.mode==='fish')return syncFish(input,env);if(input.mode==='rinnet')return syncRinnet(input,env);return lxns79Read(input,env);}
-async function saveSource(user,credentials,payload,env){const id=crypto.randomUUID(),now=Date.now(),provider=['fish','fish-oauth'].includes(credentials.mode)?'fish':credentials.mode==='rinnet'?'rinnet':'lxns',identity=provider==='fish'?String(payload.meta.fishUser):String(payload.player.friend_code||''),sourceTag=provider==='rinnet'?'other':'cn_arcade';const cleanCreds=provider==='rinnet'?{mode:'rinnet',provider:'rinnet',token:String(credentials.token||'').replace(/\D+/g,'')}:credentials;const rinTrophies=provider==='rinnet'&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;const existingSrc=await env.DB.prepare('SELECT preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const existingPref=sourcePreferenceData(existingSrc||{});const prevScores180=(()=>{try{return JSON.parse(existingSrc?.payload||'{}')?.scores||[];}catch{return [];}})();if(provider==='json'&&!Array.isArray(payload?.characters)&&existingSrc?.payload){try{const prevPay=JSON.parse(existingSrc.payload);if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}const preMatched=matchAvatarByCharacterId(payload);if(payload&&typeof payload==='object')payload.meta={...(payload.meta||{}),characterAvatar:{characterId:extractPlayerCharacterId(payload),matched:Boolean(preMatched),avatarId:preMatched?.id||null,avatarName:preMatched?.name||null}};const summaryMeta=await sourceSummaryMetaWithRating108(provider,cleanCreds.mode,identity,payload,existingPref,env),elig=sourceSampleEligible(provider,cleanCreds.mode,payload,sourceTag);await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET mode=excluded.mode,credentials=excluded.credentials,payload=excluded.payload,summary_meta=excluded.summary_meta,source_tag=excluded.source_tag,sample_eligible=excluded.sample_eligible,synced_at=excluded.synced_at,bound_at=excluded.bound_at").bind(id,user.id,provider,cleanCreds.mode,identity,await seal(cleanCreds,env),JSON.stringify(payload),summaryMeta,sourceTag,elig,now,now).run();const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();if(provider==='rinnet'&&typeof persistRinnetExtras==='function'){await persistRinnetExtras(row.id,user,{...payload,_rinnetTrophies:rinTrophies},env);}await applySyncedAvatarPreference(row.id,user,payload,env);const unlockRes180=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores180,payload.scores,env);await source79Success(row.id,payload,env);if(provider!=='rinnet'){await syncSourceLeaderboardCharts107(row.id,payload.scores,now,env).catch(()=>{});}await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});const completedTodos=await reconcileTodosAfterSync(user,payload.scores,env);return {...payload,sourceId:row.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(await ownedSource(row.id,user,env))};}
+async function syncData(input,env,opts={}){if(input.mode==='fish')return syncFish(input,env);if(input.mode==='rinnet')return syncRinnet(input,env,opts);return lxns79Read(input,env);}
+async function saveSource(user,credentials,payload,env,ctx=null){const id=crypto.randomUUID(),now=Date.now(),provider=['fish','fish-oauth'].includes(credentials.mode)?'fish':credentials.mode==='rinnet'?'rinnet':'lxns',identity=provider==='fish'?String(payload.meta.fishUser):String(payload.player.friend_code||''),sourceTag=provider==='rinnet'?'other':'cn_arcade';const cleanCreds=provider==='rinnet'?{mode:'rinnet',provider:'rinnet',token:String(credentials.token||'').replace(/\D+/g,'')}:credentials;const rinTrophies=provider==='rinnet'&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;const existingSrc=await env.DB.prepare('SELECT preferences,payload FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const existingPref=sourcePreferenceData(existingSrc||{});const prevScores180=(()=>{try{return JSON.parse(existingSrc?.payload||'{}')?.scores||[];}catch{return [];}})();if(provider==='json'&&!Array.isArray(payload?.characters)&&existingSrc?.payload){try{const prevPay=JSON.parse(existingSrc.payload);if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}const preMatched=matchAvatarByCharacterId(payload);if(payload&&typeof payload==='object')payload.meta={...(payload.meta||{}),characterAvatar:{characterId:extractPlayerCharacterId(payload),matched:Boolean(preMatched),avatarId:preMatched?.id||null,avatarName:preMatched?.name||null}};const summaryMeta=await sourceSummaryMetaWithRating108(provider,cleanCreds.mode,identity,payload,existingPref,env),elig=sourceSampleEligible(provider,cleanCreds.mode,payload,sourceTag);await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,bound_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id,provider,friend_code) DO UPDATE SET mode=excluded.mode,credentials=excluded.credentials,payload=excluded.payload,summary_meta=excluded.summary_meta,source_tag=excluded.source_tag,sample_eligible=excluded.sample_eligible,synced_at=excluded.synced_at,bound_at=excluded.bound_at").bind(id,user.id,provider,cleanCreds.mode,identity,await seal(cleanCreds,env),JSON.stringify(payload),summaryMeta,sourceTag,elig,now,now).run();const row=await env.DB.prepare('SELECT id,preferences FROM sources WHERE user_id=? AND provider=? AND friend_code=?').bind(user.id,provider,identity).first();const isEdgeCtx=Boolean(ctx&&typeof ctx.waitUntil==='function'&&typeof ctx.passThroughOnException==='function');if(provider==='rinnet'&&typeof persistRinnetExtras==='function'){const pJob=persistRinnetExtras(row.id,user,{...payload,_rinnetTrophies:rinTrophies},env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(pJob);else await pJob;}await applySyncedAvatarPreference(row.id,user,payload,env);const unlockRes180=await applyAutoUnlockLocksAfterSync180(row.id,user,prevScores180,payload.scores,env);if(isEdgeCtx){await env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(row.id,now,now).run();ctx.waitUntil(source79Snapshot(row.id,payload,env).catch(()=>{}));}else{await source79Success(row.id,payload,env);}if(provider!=='rinnet'){const lbJob=syncSourceLeaderboardCharts107(row.id,payload.scores,now,env).catch(()=>{});if(isEdgeCtx)ctx.waitUntil(lbJob);else await lbJob;}await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});const completedTodos=await reconcileTodosAfterSync(user,payload.scores,env);const freshPrefRow=await env.DB.prepare('SELECT preferences FROM sources WHERE id=? AND user_id=?').bind(row.id,user.id).first();return {...payload,sourceId:row.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(freshPrefRow||row,payload.scores)};}
 async function ownedSource(id,user,env){const row=await env.DB.prepare('SELECT * FROM sources WHERE id=? AND user_id=?').bind(id,user.id).first();if(!row)throw new AppError('找不到该账号的数据源',404,'NOT_FOUND');return row;}
 function compactStoredCharacters137(entries,player){
  return normalizeOwnedCharacters137(entries,player).map(({equipped,...c})=>{
@@ -935,11 +935,71 @@ function mergeFileScores(before,after){
  }
  return [...rows.values()];
 }
+function resolveImportedTrophy305(rawObj,rawId,trophyById){
+ if(rawObj&&typeof rawObj==='object'&&typeof rawObj.name==='string'&&rawObj.name.trim()){
+  const tid=Number(rawObj.id);
+  const meta=Number.isInteger(tid)&&tid>0?trophyById.get(tid):null;
+  return {
+   ...(Number.isInteger(tid)&&tid>0?{id:tid}:{}),
+   name:rawObj.name.replace(/[\p{Cc}]/gu,'').trim().slice(0,120),
+   color:String(rawObj.color||meta?.color||'normal').slice(0,24),
+   ...((rawObj.group||meta?.group)?{group:String(rawObj.group||meta.group).slice(0,32)}:{}),
+   ...((rawObj.art||meta?.art)?{art:String(rawObj.art||meta.art).slice(0,64)}:{})
+  };
+ }
+ const tid=Number(rawId);
+ if(!Number.isInteger(tid)||tid<=0)return null;
+ const meta=trophyById.get(tid);
+ if(!meta)return {id:tid,name:'称号 #'+tid,color:'normal'};
+ return {id:meta.id,name:meta.name,color:meta.color||'normal',...(meta.group?{group:meta.group}:{}),...(meta.art?{art:meta.art}:{})};
+}
+
+function cleanImportRecents305(input,songById,validKeys){
+ if(!Array.isArray(input)||!input.length)return [];
+ const out=[];
+ const validClears=['failed','clear','hard','brave','absolute','catastrophy'];
+ for(const r of input.slice(0,50)){
+  if(!r||!Number.isSafeInteger(r.id)||r.id<0||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
+  if(validKeys){
+   const isWE=r.level_index===5&&(validKeys.has(r.id+':5')||(r.id>=8000&&r.id<99999));
+   if(!validKeys.has(r.id+':'+r.level_index)&&!isWE)continue;
+  }
+  const song=songById?.get(r.id)||null;
+  const diffMeta=(song?.difficulties||[]).find(d=>Number(d.difficulty)===r.level_index)||null;
+  const fc=r.score===1010000?'alljusticecritical':(['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)&&(r.full_combo!=='alljustice'||r.score>=1000000)?r.full_combo:null);
+  const fch=isFullChain(r.full_chain)?r.full_chain:null;
+  const clr=validClears.includes(r.clear)?r.clear:(r.score>=800000?'clear':'failed');
+  const dt=typeof r.user_play_date==='string'&&r.user_play_date.trim()&&!/[\p{Cc}]/u.test(r.user_play_date)?r.user_play_date.trim().slice(0,40):null;
+  out.push({
+   id:r.id,
+   song_name:(typeof r.song_name==='string'&&r.song_name.trim()?r.song_name.trim().slice(0,160):null)||song?.title||('曲目 #'+r.id),
+   level:diffMeta?.level||(r.level_index===5?'WE':''),
+   level_index:r.level_index,
+   score:r.score,
+   rank:typeof rinnetRankOf==='function'?rinnetRankOf(r.score):'d',
+   full_combo:fc,
+   full_chain:fch,
+   clear:clr,
+   ...(dt?{user_play_date:dt}:{}),
+   ...(r.is_new_record===true?{is_new_record:true}:{}),
+   ...(Number.isInteger(r.track)&&r.track>=1&&r.track<=10?{track:r.track}:{})
+  });
+ }
+ return out;
+}
+
 function importedPlayer(raw,name){
  const player={name,rating:null,rating_possession:'normal'};
  if(raw&&typeof raw==='object'){
   if(Number.isFinite(raw.rating)&&raw.rating>=0&&raw.rating<=30)player.rating=raw.rating;
   for(const k of ['level','reborn_count'])if(Number.isInteger(raw[k])&&raw[k]>=0&&raw[k]<1000000)player[k]=raw[k];
+  if(Number.isInteger(raw.total_play_count)&&raw.total_play_count>0&&raw.total_play_count<10000000)player.total_play_count=raw.total_play_count;
+  if(Number.isFinite(raw.over_power)&&raw.over_power>=0&&raw.over_power<=500000)player.over_power=Number(Number(raw.over_power).toFixed(2));
+  if(Number.isFinite(raw.over_power_progress)&&raw.over_power_progress>=0&&raw.over_power_progress<=105)player.over_power_progress=Number(Number(raw.over_power_progress).toFixed(2));
+  const lastPlay=typeof raw.last_play_date==='string'&&raw.last_play_date.trim()&&!/[\p{Cc}]/u.test(raw.last_play_date)?raw.last_play_date.trim().slice(0,40):null;
+  if(player.over_power!=null||lastPlay){
+   player.net={board:null,op:player.over_power??null,opPct:player.over_power_progress??null,lastPlay};
+  }
   if(/^[0-9]{5,20}$/.test(String(raw.friend_code||'')))player.friend_code=String(raw.friend_code);
   const rawChara=raw.character?.id??raw.character_id??raw.chara_id??(Number.isInteger(raw.character)?raw.character:null);
   if(rawChara!==null&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0&&Number(rawChara)<10000000){
@@ -950,13 +1010,36 @@ function importedPlayer(raw,name){
   const ceBase=Number.isInteger(Number(rawCe?.base))&&Number(rawCe.base)>=1&&Number(rawCe.base)<=6?Number(rawCe.base):0;
   const ceMedal=Number.isInteger(Number(rawCe?.medal))&&Number(rawCe.medal)>=1&&Number(rawCe.medal)<=6?Number(rawCe.medal):0;
   if(ceBase||ceMedal)player.class_emblem={base:ceBase,medal:ceMedal};
+  const trophyMap=typeof buildRinnetTrophyMap305==='function'?buildRinnetTrophyMap305():new Map();
+  const t0=resolveImportedTrophy305(raw.trophy,raw.trophy_id,trophyMap);
+  const t1=resolveImportedTrophy305(raw.trophySub1,raw.trophy_sub1_id,trophyMap);
+  const t2=resolveImportedTrophy305(raw.trophySub2,raw.trophy_sub2_id,trophyMap);
+  if(t0)player.trophy=t0;
+  if(t1)player.trophySub1=t1;
+  if(t2)player.trophySub2=t2;
  }
  return player;
 }
 async function importFileData(request,env){
  const user=await session(request,env),b=await body(request,2200000),format=['json','chunilib-json','fish-csv','chunilib-csv','csv'].includes(b.format)?b.format:'csv',provider=(format==='json'||format==='chunilib-json')?'json':'csv',region=b.region==='jp_all'?'jp_all':b.region==='jp'?'jp':'cn';
- let scores=cleanImportScores(b.scores),skipped=0;
- if(provider==='json'){const catalog=await queryCatalogFor(region==='cn'?'cn':'jp',region==='cn'?24500:25000,env),keys=new Set([...catalog.songs,...(catalog.deletedSongs||[]),...(DELETED_SONGS_JP?.songs||[])].flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficulty)));scores=scores.filter(r=>{const isWE=r.level_index===5&&(keys.has(r.id+':5')||(r.id>=8000&&r.id<99999)||(typeof r.song_name==='string'&&r.song_name.trim()));if((keys.has(r.id+':'+r.level_index)&&r.level_index<5)||isWE)return true;skipped++;return false;});if(!scores.length)throw new AppError('没有可匹配的成绩');}
+ let scores=cleanImportScores(b.scores),skipped=0,songById305=null,validKeys305=null;
+ if(provider==='json'){
+  const catalog=await queryCatalogFor(region==='cn'?'cn':'jp',region==='cn'?24500:25000,env);
+  const allSongs=[...catalog.songs,...(catalog.deletedSongs||[]),...(DELETED_SONGS_JP?.songs||[])];
+  songById305=new Map();
+  for(const s of allSongs)if(Number.isInteger(Number(s?.id))&&!songById305.has(Number(s.id)))songById305.set(Number(s.id),s);
+  const keys=new Set(allSongs.flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficulty)));
+  validKeys305=keys;
+  scores=scores.filter(r=>{
+   const isWE=r.level_index===5&&(keys.has(r.id+':5')||(r.id>=8000&&r.id<99999)||(typeof r.song_name==='string'&&r.song_name.trim()));
+   if((keys.has(r.id+':'+r.level_index)&&r.level_index<5)||isWE){
+    if(r.level_index===5&&!r.song_name&&songById305.has(r.id))r.song_name=songById305.get(r.id).title;
+    return true;
+   }
+   skipped++;return false;
+  });
+  if(!scores.length)throw new AppError('没有可匹配的成绩');
+ }
  const source=b.sourceId?await ownedSource(String(b.sourceId),user,env):null;
  if(source&&!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('只能更新文件导入的档案');
  const previous=source?JSON.parse(source.payload):null;
@@ -968,7 +1051,10 @@ async function importFileData(request,env){
  if(merged.length>20000)throw new AppError('合并后的谱面超过 20000 张');
  const nextPlayer=importedPlayer({...previous?.player,...b.player},name);
  const mergedChars=mergeOwnedCharacters137(previous?.characters,b.characters,nextPlayer).map(({equipped,...c})=>{const cat=avatarByGameId.get(c.id);if(cat&&c.name===cat.name)delete c.name;return c;});
- const payload={player:nextPlayer,scores:merged,recents:[],...(mergedChars.length?{characters:mergedChars}:{}),partial:true,jsonCatalog:region,meta:{provider:provider==='json'?'JSON 导入':'CSV 导入',fileImport:true,importFormat:format,jsonCatalog:region,version:versionOf(env),readAt:new Date(now).toISOString(),...(mergedChars.length?{charactersStatus:'ready',charactersReadAt:new Date(now).toISOString()}:{}),importRevision:revision,importedCount:scores.length,skipped,previousCount:previous?.scores?.length||0,warnings:[]}};
+ const incomingRecents=cleanImportRecents305(b.recents,songById305||(typeof buildRinnetSongMap==='function'?buildRinnetSongMap():null),validKeys305);
+ const nextRecents=incomingRecents.length?incomingRecents:(Array.isArray(previous?.recents)?previous.recents:[]);
+ const nowIso=new Date(now).toISOString();
+ const payload={player:nextPlayer,scores:merged,recents:nextRecents,...(mergedChars.length?{characters:mergedChars}:{}),partial:true,jsonCatalog:region,meta:{provider:provider==='json'?'JSON 导入':'CSV 导入',fileImport:true,importFormat:format,jsonCatalog:region,version:versionOf(env),readAt:nowIso,...(nextPlayer.net?.lastPlay?{playerUploadedAt:nextPlayer.net.lastPlay}:{}),...(nextRecents.length?{recentsStatus:'ready',recentsReadAt:incomingRecents.length?nowIso:(previous?.meta?.recentsReadAt||nowIso)}:{}),...(mergedChars.length?{charactersStatus:'ready',charactersReadAt:nowIso}:{}),importRevision:revision,importedCount:scores.length,skipped,previousCount:previous?.scores?.length||0,warnings:[]}};
  const preMatched=matchAvatarByCharacterId(payload);
  if(preMatched)payload.meta.characterAvatar={characterId:extractPlayerCharacterId(payload),matched:true,avatarId:preMatched.id,avatarName:preMatched.name};
  const initialPreferences=source?(source.preferences||'{}'):(preMatched?JSON.stringify({avatar:preMatched.id}):'{}');
@@ -991,11 +1077,27 @@ async function importFileData(request,env){
   const defaultElig=sourceSampleEligible(provider,provider,payload,defaultTag);
   await env.DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at,preferences) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,user.id,provider,provider,id,credentials,serialized,summaryMeta,defaultTag,defaultElig,now,initialPreferences).run();
  }
+ if(typeof persistRinnetExtras==='function'){
+  const impTrophies=typeof resolveTrophyListFromIds305==='function'
+   ?resolveTrophyListFromIds305(b.trophyIds,[nextPlayer.trophy,nextPlayer.trophySub1,nextPlayer.trophySub2])
+   :[];
+  const impOutfit={};
+  if(b.penguinOutfit&&typeof b.penguinOutfit==='object'){
+   for(const s of ['wear','head','face','skin','item','front','back']){
+    const v=Number(b.penguinOutfit[s]);
+    if(Number.isInteger(v)&&v>0&&v<99999999)impOutfit[s]=v;
+   }
+  }
+  if(impTrophies.length||Object.keys(impOutfit).length){
+   await persistRinnetExtras(id,user,{_rinnetTrophies:impTrophies,...(Object.keys(impOutfit).length?{penguin:{outfit:impOutfit,source:'json'}}:{})},env).catch(()=>{});
+  }
+ }
  await syncSourceLeaderboardCharts107(id,merged,now,env).catch(()=>{});
  await setActiveSourceAndSyncSample(user,id,env).catch(()=>{});
  const unlockRes180=await applyAutoUnlockLocksAfterSync180(id,user,previous?.scores||[],merged,env);
  const completedTodos=await reconcileTodosAfterSync(user,merged,env);
- return {...payload,sourceId:id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(await ownedSource(id,user,env)),undoAvailable:true};
+ const freshPrefRow=await env.DB.prepare('SELECT preferences FROM sources WHERE id=? AND user_id=?').bind(id,user.id).first();
+ return {...payload,sourceId:id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(freshPrefRow||{preferences:initialPreferences},merged),undoAvailable:true};
 }
 async function undoFileImport(request,env,id){
  const user=await session(request,env),source=await ownedSource(id,user,env),b=await body(request),payload=JSON.parse(source.payload);
@@ -3157,7 +3259,7 @@ self.addEventListener('fetch',e=>{
   await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at) VALUES(?,?,?,?,?,?,?,?,'other',0,?)").bind(id,user.id,'csv','csv',id,await seal({mode:'csv'},env),JSON.stringify(payload),sourceSummaryMetaJSON('csv','csv',id,payload),now).run();await setActiveSourceAndSyncSample(user,id,env).catch(()=>{});return json({...payload,sourceId:id,preferences:{}});
  }
  if(path==='/api/sources'&&method==='GET'){const user=await session(request,env);return json({sources:await listSources(user,env,ctx)});}
- if(path==='/api/sources'&&method==='POST'){const user=await session(request,env),b=await body(request);await rateAuth(request,env,'sync');const count=await env.DB.prepare("SELECT COUNT(*) n FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).first();if(count.n>=8)throw new AppError('每个账号最多保存8个数据源');return json(await saveSource(user,b,await syncData(b,env),env));}
+ if(path==='/api/sources'&&method==='POST'){const user=await session(request,env),b=await body(request);await rateAuth(request,env,'sync');const count=await env.DB.prepare("SELECT COUNT(*) n FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).first();if(count.n>=8)throw new AppError('每个账号最多保存8个数据源');return json(await saveSource(user,b,await syncData(b,env,{ctx}),env,ctx));}
  const chartScoreRoute=path.match(/^\/api\/sources\/([a-z0-9-]+)\/scores\/([0-9]+)\/([0-4])(?:\/(restore))?$/);
  if(chartScoreRoute&&((!chartScoreRoute[4]&&['PATCH','DELETE'].includes(method))||(chartScoreRoute[4]&&method==='POST')))return json(await mutateSourceScore(request,env,chartScoreRoute[1],chartScoreRoute[2],chartScoreRoute[3],!!chartScoreRoute[4]));
  const sourceRoute=path.match(/^\/api\/sources\/([a-z0-9-]+)(?:\/(sync|recents|sample|preferences|tag|trophies|characters|verify-board))?$/);

@@ -44,7 +44,7 @@ const TIER_PRESETS151={
 let tierState151=null;
 let tierSelectedKey151=null; // Tap-to-assign selection for mobile & desktop
 let tierJpFetchTask304=null,tierCnFetchTask304=null;
-const TIER_LEVEL_ORDER304=['15+','15','14+','14','13+','13','12+','12','11+','11','10+','10','9+','9','8+','8','7+','7','6','5','4','3','2','1'];
+const TIER_LEVEL_ORDER304=['16+','16','15+','15','14+','14','13+','13','12+','12','11+','11','10+','10','9+','9','8+','8','7+','7','6','5','4','3','2','1'];
 const TIER_DIFF_OPTIONS304=[
  {val:'3',label:'MASTER'},
  {val:'4',label:'ULTIMA'},
@@ -54,6 +54,11 @@ const TIER_DIFF_OPTIONS304=[
  {val:'0',label:'BASIC'},
  {val:'all',label:'全部难度'}
 ];
+
+function tierLevelSortScore305(lv){
+ const m=String(lv||'').trim().match(/^(\d{1,2})(\+)?$/);
+ return m?Number(m[1])*10+(m[2]?5:0):-1;
+}
 
 function defaultTierImportRegion304(){
  try{
@@ -67,7 +72,8 @@ function defaultTierImportRegion304(){
 function normalizeTierImportFilters304(raw){
  const reg=raw?.importRegion==='jp'?'jp':(raw?.importRegion==='cn'?'cn':defaultTierImportRegion304());
  const diff=TIER_DIFF_OPTIONS304.some(o=>o.val===String(raw?.importDiff))?String(raw.importDiff):'3';
- const lv=(raw?.importLevel==='all'||TIER_LEVEL_ORDER304.includes(String(raw?.importLevel)))?String(raw.importLevel):'15';
+ const rawLv=String(raw?.importLevel??'');
+ const lv=(rawLv==='all'||TIER_LEVEL_ORDER304.includes(rawLv)||/^\d{1,2}\+?$/.test(rawLv))?rawLv:'15';
  return {importRegion:reg,importDiff:diff,importLevel:lv};
 }
 
@@ -150,12 +156,29 @@ function getTierRegionSongPool304(cat,region){
  return list;
 }
 
+function tierItemKey305(it){
+ if(it&&typeof it.key==='string'&&it.key)return it.key;
+ if(it&&it.key!=null&&String(it.key))return String(it.key);
+ const sid=it?.songId??it?.id;
+ const df=it?.diff??3;
+ return sid!=null?`${sid}:${df}`:'';
+}
+
+function normalizeTierItems305(arr){
+ if(!Array.isArray(arr))return [];
+ return arr.filter(x=>x&&typeof x==='object').map(x=>{
+  const k=tierItemKey305(x);
+  return x.key===k?x:{...x,key:k};
+ }).filter(x=>Boolean(x.key));
+}
+
 function loadTierState151(){
  if(tierState151)return tierState151;
  try{
   const saved=JSON.parse(localStorage.getItem(TIER_STORE_KEY151)||'null');
   if(saved&&Array.isArray(saved.tiers)&&saved.tiers.length){
-   tierState151={title:saved.title||'我的 CHUNITHM 梯度表',tiers:saved.tiers,dock:Array.isArray(saved.dock)?saved.dock:[],showConst:saved.showConst!==false,showScore:Boolean(saved.showScore),showTitle:saved.showTitle!==false,...normalizeTierImportFilters304(saved)};
+   const normTiers=saved.tiers.map(t=>({...t,items:normalizeTierItems305(t?.items)}));
+   tierState151={title:saved.title||'我的 CHUNITHM 梯度表',tiers:normTiers,dock:normalizeTierItems305(saved.dock),showConst:saved.showConst!==false,showScore:Boolean(saved.showScore),showTitle:saved.showTitle!==false,...normalizeTierImportFilters304(saved)};
    return tierState151;
   }
  }catch{}
@@ -190,24 +213,38 @@ function makeTierItem151(song,diff=3){
 
 function tierAllKeys151(st){
  const set=new Set();
- for(const t of st.tiers)for(const it of t.items)set.add(it.key);
- for(const it of st.dock)set.add(it.key);
+ for(const t of st.tiers)for(const it of t.items)set.add(tierItemKey305(it));
+ for(const it of st.dock)set.add(tierItemKey305(it));
  return set;
 }
 
 function moveTierItem151(st,itemKey,targetTierId){
+ const targetKey=String(itemKey??'');
+ if(!targetKey)return;
+ if(targetTierId==='__remove__'){
+  let removed=false;
+  for(const t of st.tiers){
+   const before=t.items.length;
+   t.items=t.items.filter(x=>tierItemKey305(x)!==targetKey);
+   if(t.items.length!==before)removed=true;
+  }
+  const beforeDock=st.dock.length;
+  st.dock=st.dock.filter(x=>tierItemKey305(x)!==targetKey);
+  if(st.dock.length!==beforeDock)removed=true;
+  if(removed)saveTierState151();
+  return;
+ }
  let found=null;
  for(const t of st.tiers){
-  const idx=t.items.findIndex(x=>x.key===itemKey);
+  const idx=t.items.findIndex(x=>tierItemKey305(x)===targetKey);
   if(idx>=0){found=t.items.splice(idx,1)[0];break;}
  }
  if(!found){
-  const idx=st.dock.findIndex(x=>x.key===itemKey);
+  const idx=st.dock.findIndex(x=>tierItemKey305(x)===targetKey);
   if(idx>=0)found=st.dock.splice(idx,1)[0];
  }
  if(!found)return;
  if(targetTierId==='dock'){st.dock.push(found);}
- else if(targetTierId==='__remove__'){/* removed */}
  else{
   const dest=st.tiers.find(t=>t.id===targetTierId);
   if(dest)dest.items.push(found);
@@ -323,28 +360,39 @@ function renderTierListTab151(host){
  const {cat:impCat,loading:impLoading}=getTierImportCatalog304(st.importRegion,host);
  const regionCharts=getTierRegionCharts304(impCat,st.importRegion);
  const diffCharts=regionCharts.filter(c=>tierDiffMatches304(c.level_index,st.importDiff));
+ const regionLvCounts306=new Map();
+ const regionLvDiffs306=new Map();
+ for(const c of regionCharts){
+  if(!c.level)continue;
+  regionLvCounts306.set(c.level,(regionLvCounts306.get(c.level)||0)+1);
+  if(!regionLvDiffs306.has(c.level))regionLvDiffs306.set(c.level,new Set());
+  regionLvDiffs306.get(c.level).add(c.level_index);
+ }
  const lvCounts=new Map();
  for(const c of diffCharts){
   if(c.level)lvCounts.set(c.level,(lvCounts.get(c.level)||0)+1);
  }
+ const orderedLevels305=[...new Set([...TIER_LEVEL_ORDER304,...regionLvCounts306.keys(),...lvCounts.keys()])]
+  .sort((a,b)=>tierLevelSortScore305(b)-tierLevelSortScore305(a));
  if(st.importLevel!=='all'&&diffCharts.length>0&&!lvCounts.get(st.importLevel)){
-  const firstAvail=TIER_LEVEL_ORDER304.find(lv=>lvCounts.get(lv)>0);
+  const firstAvail=orderedLevels305.find(lv=>lvCounts.get(lv)>0);
   if(firstAvail){st.importLevel=firstAvail;saveTierState151();}
  }
  const matchedImportCharts=st.importLevel==='all'?diffCharts:diffCharts.filter(c=>c.level===st.importLevel);
  const rowLookup=new Map((Array.isArray(rows)?rows:[]).map(r=>[`${r.id}:${r.level_index}`,r]));
 
  const tileHtml=(it,inDock)=>{
-  const live=rowLookup.get(it.key)||(st.showScore&&typeof core.resolvePlayerChartScore==='function'?core.resolvePlayerChartScore(it.songId,it.diff):null);
+  const itKey=tierItemKey305(it);
+  const live=rowLookup.get(itKey)||(st.showScore&&typeof core.resolvePlayerChartScore==='function'?core.resolvePlayerChartScore(it.songId,it.diff):null);
   const scoreTxt=st.showScore&&live?.played&&Number.isInteger(live.score)?live.score.toLocaleString():'';
   const dCol=(typeof COLORS!=='undefined'&&COLORS[it.diff])||'#a855f7';
-  const sel=tierSelectedKey151===it.key;
-  return `<div class="tl151-tile${sel?' is-selected':''}" draggable="true" data-tl-item="${esc(it.key)}" style="--dc:${dCol}" title="${esc(it.title)} (${core.DIFF_SHORT[it.diff]||'MAS'} ${it.constant!=null?it.constant.toFixed(1):''})">
-   <img src="/jacket/${Number(it.jacket||it.songId)}?v=90" width="66" height="66" loading="lazy" decoding="async" alt="">
+  const sel=tierSelectedKey151===itKey;
+  return `<div class="tl151-tile${sel?' is-selected':''}" draggable="true" data-tl-item="${esc(itKey)}" style="--dc:${dCol}" title="${esc(it.title)} (${core.DIFF_SHORT[it.diff]||'MAS'} ${it.constant!=null?Number(it.constant).toFixed(1):''})">
+   <img src="/jacket/${Number(it.jacket||it.songId)}?v=90" width="66" height="66" loading="lazy" decoding="async" draggable="false" alt="">
    ${st.showConst&&it.constant!=null?`<span class="tl151-const">${Number(it.constant).toFixed(1)}</span>`:''}
    ${st.showTitle?`<span class="tl151-name">${esc(it.title)}</span>`:''}
    ${scoreTxt?`<span class="tl151-score">${esc(scoreTxt)}</span>`:''}
-   <button type="button" class="tl151-del" data-tl-rm="${esc(it.key)}" aria-label="移除 ${esc(it.title)}">×</button>
+   <button type="button" class="tl151-del" draggable="false" data-tl-rm="${esc(itKey)}" aria-label="移除 ${esc(it.title)}">×</button>
   </div>`;
  };
 
@@ -393,32 +441,46 @@ function renderTierListTab151(host){
 
    <section class="tl151-dock-panel">
     <div class="tl151-dock-head">
-     <strong>候补曲池（${st.dock.length} 张）</strong>
-     <div class="tl151-batch-btns tl304-import-bar" role="group" aria-label="快捷导入歌曲筛选">
-      <select id="tlImportRegion304" aria-label="曲库区服">
-       <option value="cn"${st.importRegion==='cn'?' selected':''}>国服曲库</option>
-       <option value="jp"${st.importRegion==='jp'?' selected':''}>日服曲库</option>
-      </select>
-      <select id="tlImportDiff304" aria-label="按难度筛选">
-       ${TIER_DIFF_OPTIONS304.map(o=>`<option value="${o.val}"${st.importDiff===o.val?' selected':''}>难度：${esc(o.label)}</option>`).join('')}
-      </select>
-      <select id="tlImportLvSel151" aria-label="按等级筛选"${impLoading?' disabled':''}>
-       ${impLoading?'<option value="">读取曲库中…</option>':[
-        ...TIER_LEVEL_ORDER304.filter(lv=>lvCounts.has(lv)||lv===st.importLevel).map(lv=>`<option value="${lv}"${st.importLevel===lv?' selected':''}>等级：${lv} (${lvCounts.get(lv)||0})</option>`),
-        `<option value="all"${st.importLevel==='all'?' selected':''}>全部等级 (${diffCharts.length})</option>`
-       ].join('')}
-      </select>
-      <button type="button" class="btn primary small" id="tlImportBatchBtn304"${impLoading||!matchedImportCharts.length?' disabled':''}>${impLoading?'读取曲库…':`快捷导入 (${matchedImportCharts.length})`}</button>
-      <button type="button" class="btn small" id="tlImportB50_151">导入我的 B50</button>
-      <button type="button" class="btn small" id="tlClearDock151">清空候补池</button>
+     <div class="tl305-dock-title">
+      <strong>候补曲池</strong>
+      <span class="tl305-dock-badge">${st.dock.length} 张</span>
      </div>
+     <div class="tl305-dock-actions">
+      <button type="button" class="btn small tl305-ctrl-btn" id="tlImportB50_151">导入我的 B50</button>
+      <button type="button" class="btn small tl305-ctrl-btn is-muted-danger" id="tlClearDock151"${st.dock.length?'':' disabled'}>清空候补池</button>
+     </div>
+    </div>
+    <div class="tl151-batch-btns tl304-import-bar" role="group" aria-label="快捷导入歌曲筛选">
+     <select id="tlImportRegion304" class="tl305-select" aria-label="曲库区服">
+      <option value="cn"${st.importRegion==='cn'?' selected':''}>国服曲库</option>
+      <option value="jp"${st.importRegion==='jp'?' selected':''}>日服曲库</option>
+     </select>
+     <select id="tlImportDiff304" class="tl305-select" aria-label="按难度筛选">
+      ${TIER_DIFF_OPTIONS304.map(o=>`<option value="${o.val}"${st.importDiff===o.val?' selected':''}>难度 · ${esc(o.label)}</option>`).join('')}
+     </select>
+     <select id="tlImportLvSel151" class="tl305-select" aria-label="按等级筛选"${impLoading?' disabled':''}>
+      ${impLoading?'<option value="">读取曲库中…</option>':[
+       ...orderedLevels305.filter(lv=>lvCounts.has(lv)||regionLvCounts306.has(lv)||lv===st.importLevel).map(lv=>{
+        const curCnt=lvCounts.get(lv)||0;
+        const regCnt=regionLvCounts306.get(lv)||0;
+        let suffix=`(${curCnt})`;
+        if(!curCnt&&regCnt>0){
+         const ds=[...(regionLvDiffs306.get(lv)||[])].sort((a,b)=>b-a).map(d=>core.DIFF_SHORT[d]||d).join('/');
+         suffix=`(${ds?ds+' · ':''}${regCnt})`;
+        }
+        return `<option value="${lv}"${st.importLevel===lv?' selected':''}>等级 · ${lv} ${suffix}</option>`;
+       }),
+       `<option value="all"${st.importLevel==='all'?' selected':''}>全部等级 (${diffCharts.length})</option>`
+      ].join('')}
+     </select>
+     <button type="button" class="btn gold small tl305-import-cta" id="tlImportBatchBtn304"${impLoading||!matchedImportCharts.length?' disabled':''}>${impLoading?'读取曲库…':`＋ 快捷导入 (${matchedImportCharts.length})`}</button>
     </div>
     <div class="tl151-add-row">
      <div class="cl151-ac-wrap">
       <input type="search" id="tlSearchInput151" placeholder="在${st.importRegion==='jp'?'日服':'国服'}曲库搜索曲名 / 别名 / 拼音 添加到候补池…" autocomplete="off">
       <div class="ac151-list" id="tlSearchList151" hidden role="listbox"></div>
      </div>
-     <select id="tlAddDiffSel151" aria-label="单曲添加难度">
+     <select id="tlAddDiffSel151" class="tl305-select" aria-label="单曲添加难度">
       <option value="3">MAS</option><option value="4">ULT</option><option value="2">EXP</option><option value="1">ADV</option><option value="0">BAS</option>
      </select>
     </div>
@@ -487,8 +549,15 @@ function renderTierListTab151(host){
   renderTierListTab151(host);
  };
  host.querySelector('#tlImportLvSel151').onchange=e=>{
-  if(!e.target.value)return;
-  st.importLevel=e.target.value;
+  const nextLv=e.target.value;
+  if(!nextLv)return;
+  if(nextLv!=='all'&&!(lvCounts.get(nextLv)>0)&&(regionLvCounts306.get(nextLv)>0)){
+   const ds=regionLvDiffs306.get(nextLv)||new Set();
+   if(ds.size===1)st.importDiff=String([...ds][0]);
+   else if(ds.size===2&&ds.has(3)&&ds.has(4))st.importDiff='3_4';
+   else st.importDiff='all';
+  }
+  st.importLevel=nextLv;
   saveTierState151();
   renderTierListTab151(host);
  };
@@ -541,22 +610,46 @@ function renderTierListTab151(host){
   try{
    const parsed=JSON.parse(raw);
    if(!Array.isArray(parsed.tiers)||!parsed.tiers.length)throw Error('invalid');
-   tierState151={title:parsed.title||'导入的梯度表',tiers:parsed.tiers,dock:Array.isArray(parsed.dock)?parsed.dock:[],showConst:parsed.showConst!==false,showScore:Boolean(parsed.showScore),showTitle:parsed.showTitle!==false,...normalizeTierImportFilters304(parsed)};
+   tierState151={title:parsed.title||'导入的梯度表',tiers:parsed.tiers.map(t=>({...t,items:normalizeTierItems305(t?.items)})),dock:normalizeTierItems305(parsed.dock),showConst:parsed.showConst!==false,showScore:Boolean(parsed.showScore),showTitle:parsed.showTitle!==false,...normalizeTierImportFilters304(parsed)};
    saveTierState151();renderTierListTab151(host);
    if(typeof toast==='function')toast('梯度表模板已导入');
   }catch{if(typeof toast==='function')toast('JSON 格式无效');}
  };
 
  // Drag-and-drop + universal tap-to-assign bindings
- host.querySelectorAll('[data-tl-rm]').forEach(b=>b.onclick=e=>{
-  e.stopPropagation();
-  const k=b.dataset.tlRm;
-  if(tierSelectedKey151===k)tierSelectedKey151=null;
-  moveTierItem151(st,k,'__remove__');
-  renderTierListTab151(host);
+ host.querySelectorAll('[data-tl-rm]').forEach(b=>{
+  const restoreTileDrag=()=>{
+   const tile=b.closest('.tl151-tile');
+   if(tile)tile.draggable=true;
+  };
+  b.addEventListener('pointerdown',e=>{
+   e.stopPropagation();
+   const tile=b.closest('.tl151-tile');
+   if(tile)tile.draggable=false;
+  });
+  b.addEventListener('mousedown',e=>{
+   e.stopPropagation();
+   const tile=b.closest('.tl151-tile');
+   if(tile)tile.draggable=false;
+  });
+  b.addEventListener('pointerup',restoreTileDrag);
+  b.addEventListener('pointercancel',restoreTileDrag);
+  b.addEventListener('mouseleave',restoreTileDrag);
+  b.onclick=e=>{
+   e.preventDefault();
+   e.stopPropagation();
+   const k=b.dataset.tlRm;
+   if(tierSelectedKey151===k)tierSelectedKey151=null;
+   moveTierItem151(st,k,'__remove__');
+   renderTierListTab151(host);
+  };
  });
  host.querySelectorAll('[data-tl-item]').forEach(el=>{
   el.addEventListener('dragstart',e=>{
+   if(e.target?.closest?.('.tl151-del')){
+    e.preventDefault();
+    return;
+   }
    e.dataTransfer.setData('text/plain',el.dataset.tlItem);
    el.classList.add('is-dragging');
   });

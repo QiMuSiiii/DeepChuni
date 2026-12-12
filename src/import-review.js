@@ -1,8 +1,20 @@
 // Shared production import review. The raw 50 MB export stays on this device.
 let lastFileImport=null;
 function isFileSource(value){return !!value&&(value.meta?.fileImport===true||['CSV 导入','JSON 导入'].includes(value.meta?.provider)||['csv','json'].includes(value.provider));}
-function compactFileImportPlayer(player={}){const value={};for(const k of ['name','rating','level','reborn_count','friend_code','class_emblem'])if(player[k]!=null)value[k]=player[k];if(player.character&&typeof player.character==='object')value.character=player.character;return value;}
+function compactFileImportPlayer(player={}){
+ const value={};
+ for(const k of ['name','rating','level','reborn_count','friend_code','class_emblem','over_power','over_power_progress','total_play_count','last_play_date','trophy_id','trophy_sub1_id','trophy_sub2_id','trophy','trophySub1','trophySub2']){
+  if(player[k]!=null)value[k]=player[k];
+ }
+ if(player.character&&typeof player.character==='object')value.character=player.character;
+ return value;
+}
 function compactFileImportCharacters137(list){if(!Array.isArray(list)||!list.length)return undefined;return list.slice(0,4000).map(c=>({id:c.id,level:c.level,...(c.name?{name:c.name}:{}),...(c.fav?{fav:1}:{})}));}
+function compactFileImportRecents305(list){
+ if(!Array.isArray(list)||!list.length)return undefined;
+ const fields=['id','level_index','score','full_combo','full_chain','clear','song_name','user_play_date','is_new_record','track'];
+ return list.slice(0,50).map(r=>Object.fromEntries(fields.filter(k=>Object.hasOwn(r,k)&&r[k]!=null).map(k=>[k,r[k]])));
+}
 function compactFileImportScores(scores){const fields=['id','level_index','score','full_combo','full_chain','song_name','level','kanji','star','is_locked','unlocked','isLock','native_full_chain'];return scores.map(r=>Object.fromEntries(fields.filter(k=>Object.hasOwn(r,k)).map(k=>[k,r[k]])));}
 async function reviewFileImport(prepared){
  if(!siteUser)throw Error('请先登录账号');
@@ -29,7 +41,7 @@ async function reviewFileImport(prepared){
    const sourceId=$('#importTarget').value,name=$('#importDisplayName').value.trim();if(!name)throw Error('请输入玩家名称');
    const previous=sourceId?targetSnapshot:null;if(sourceId&&previous?.sourceId!==sourceId)throw Error('请等待档案读取完成');
    if(siteUser?.id!==owner)throw Error('账号已切换，请重新导入');
-   const selected=sources.find(s=>s.id===sourceId),compactChars=compactFileImportCharacters137(prepared.characters),payload={format:prepared.format,name,region:prepared.region,scores:compactFileImportScores(prepared.scores),player:compactFileImportPlayer(prepared.player),...(compactChars?{characters:compactChars}:{}),...(sourceId?{sourceId,expectedRevision:previous.meta?.importRevision||selected.syncedAt}:{})};
+   const selected=sources.find(s=>s.id===sourceId),compactChars=compactFileImportCharacters137(prepared.characters),compactRecents=compactFileImportRecents305(prepared.recents),compactTrophyIds=Array.isArray(prepared.trophyIds)&&prepared.trophyIds.length?prepared.trophyIds.slice(0,12000).filter(x=>Number.isInteger(x)&&x>0):undefined,compactPenguin=prepared.penguinOutfit&&typeof prepared.penguinOutfit==='object'&&Object.keys(prepared.penguinOutfit).length?prepared.penguinOutfit:undefined,payload={format:prepared.format,name,region:prepared.region,scores:compactFileImportScores(prepared.scores),player:compactFileImportPlayer(prepared.player),...(compactChars?{characters:compactChars}:{}),...(compactRecents?{recents:compactRecents}:{}),...(compactTrophyIds?.length?{trophyIds:compactTrophyIds}:{}),...(compactPenguin?{penguinOutfit:compactPenguin}:{}),...(sourceId?{sourceId,expectedRevision:previous.meta?.importRevision||selected.syncedAt}:{})};
    const body=JSON.stringify(payload);if(new TextEncoder().encode(body).byteLength>2200000)throw Error('归一化后的成绩超过 2.2 MB，请拆分文件后导入');
    const data=await api('/api/import/file',{method:'POST',body});
    if(siteUser?.id!==owner){dialog.close();return;}

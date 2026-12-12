@@ -53,19 +53,23 @@ function resolveSyncedAvatarPreferences(payload,old={}){
 }
 async function applySyncedAvatarPreference(sourceId,user,payload,env){
  for(let attempt=0;attempt<3;attempt++){
-  const row=await ownedSource(sourceId,user,env),old=sourcePreferenceData(row);
+  const row=await env.DB.prepare('SELECT id,preferences,LENGTH(CAST(payload AS BLOB)) AS p_bytes,LENGTH(CAST(credentials AS BLOB)) AS c_bytes FROM sources WHERE id=? AND user_id=?').bind(sourceId,user.id).first();
+  if(!row)throw new AppError('找不到该账号的数据源',404,'NOT_FOUND');
+  const old=sourcePreferenceData(row);
   const {next,changed,matched,characterId}=resolveSyncedAvatarPreferences(payload,old);
   if(payload&&typeof payload==='object'){
    payload.meta={...(payload.meta||{}),characterAvatar:{characterId,matched:Boolean(matched),avatarId:matched?.id||null,avatarName:matched?.name||null}};
   }
   if(!changed)return {preferences:publicSourcePreferences(old),matched,characterId};
   const text=JSON.stringify(next);
-  try{assertFileImportRowBudget(row.payload,row.credentials,text);}catch{return {preferences:publicSourcePreferences(old),matched,characterId};}
+  if((Number(row.p_bytes)||0)+(Number(row.c_bytes)||0)+encoder.encode(text).byteLength+2048>FILE_IMPORT_ROW_BUDGET){
+   return {preferences:publicSourcePreferences(old),matched,characterId};
+  }
   const result=await env.DB.prepare('UPDATE sources SET preferences=? WHERE id=? AND user_id=? AND preferences=?').bind(text,row.id,user.id,row.preferences||'{}').run();
   if(result.meta.changes)return {preferences:publicSourcePreferences(next),matched,characterId};
  }
- const latest=await ownedSource(sourceId,user,env);
- return {preferences:publicSourcePreferences(sourcePreferenceData(latest)),matched:matchAvatarByCharacterId(payload),characterId:extractPlayerCharacterId(payload)};
+ const latest=await env.DB.prepare('SELECT preferences FROM sources WHERE id=? AND user_id=?').bind(sourceId,user.id).first();
+ return {preferences:publicSourcePreferences(sourcePreferenceData(latest||{})),matched:matchAvatarByCharacterId(payload),characterId:extractPlayerCharacterId(payload)};
 }
 async function setQuickSyncPriority(user,sourceId,env){
  const targetId=sourceId?String(sourceId):null;

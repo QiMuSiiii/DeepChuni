@@ -7,6 +7,13 @@ async function rinnetBridgeSignature(secret, ts, accessCode){
  return [...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 
+function rinBool305(v){
+ if(typeof v==='boolean')return v;
+ if(typeof v==='number')return v!==0;
+ if(typeof v==='string'){const s=v.trim().toLowerCase();return s==='true'||s==='1';}
+ return false;
+}
+
 function rinnetClearFromSuccess(v,score){
  const map={0:'failed',1:'clear',2:'hard',3:'brave',4:'absolute',5:'catastrophy',6:'catastrophy'};
  if(Object.hasOwn(map,Number(v)))return map[Number(v)];
@@ -32,15 +39,46 @@ function buildRinnetSongMap(){
  return byId;
 }
 
+function buildRinnetTrophyMap305(){
+ const trophyCat=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():[];
+ const trophyById=new Map();
+ for(const t of trophyCat)if(Number.isInteger(Number(t?.id)))trophyById.set(Number(t.id),t);
+ if(typeof PROFILE_TROPHIES!=='undefined'&&Array.isArray(PROFILE_TROPHIES)){
+  for(const pt of PROFILE_TROPHIES){
+   const tid=Number(pt?.id);
+   if(!Number.isInteger(tid)||tid<=0)continue;
+   const prev=trophyById.get(tid);
+   if(!prev)trophyById.set(tid,{id:tid,name:pt.name,color:pt.color||'image',...(pt.art?{art:pt.art}:{})});
+   else if(pt.art&&!prev.art)trophyById.set(tid,{...prev,art:pt.art});
+  }
+ }
+ return trophyById;
+}
+
+function resolveTrophyListFromIds305(rawTrophyIds,extraEquipped=[],trophyById=null){
+ const map=trophyById||buildRinnetTrophyMap305();
+ const ownedTrophies=[],seenTrophies=new Set();
+ for(const tidRaw of (Array.isArray(rawTrophyIds)?rawTrophyIds:[]).slice(0,15000)){
+  const tid=Number(tidRaw);
+  if(!Number.isInteger(tid)||tid<=0||seenTrophies.has(tid))continue;
+  const meta=map.get(tid);
+  if(!meta)continue;
+  seenTrophies.add(tid);
+  ownedTrophies.push({id:meta.id,name:meta.name,color:meta.color||'normal',...(meta.group?{group:meta.group}:{}),...(meta.art?{art:meta.art}:{})});
+ }
+ for(const eqT of extraEquipped){
+  if(eqT&&Number.isInteger(eqT.id)&&eqT.id>0&&!seenTrophies.has(eqT.id)){seenTrophies.add(eqT.id);ownedTrophies.push(eqT);}
+ }
+ return ownedTrophies;
+}
+
 function normalizeRinnetPayload(raw,env){
  const ud=raw?.userData&&typeof raw.userData==='object'?raw.userData:{};
  const userId=String(raw?.userId||'').replace(/\D+/g,'');
  if(!userId)throw new AppError('RinNET 未返回有效的玩家标识',502,'RINNET_INCOMPLETE');
  const songById=buildRinnetSongMap();
  const avatarLookup=typeof buildAvatarLookup224==='function'?buildAvatarLookup224():{byGameId:new Map()};
- const trophyCat=typeof ownedTrophyCatalog109==='function'?ownedTrophyCatalog109():[];
- const trophyById=new Map();
- for(const t of trophyCat)if(Number.isInteger(Number(t?.id)))trophyById.set(Number(t.id),t);
+ const trophyById=buildRinnetTrophyMap305();
 
  const rawScores=Array.isArray(raw.scores)?raw.scores:[];
  const scoreMap=new Map();
@@ -51,12 +89,18 @@ function normalizeRinnetPayload(raw,env){
   const sc=Number(item?.scoreMax??item?.score);
   if(!Number.isInteger(id)||!Number.isInteger(lv)||lv<0||lv>5||!Number.isFinite(sc)||sc<0||sc>1010000)continue;
   const score=Math.round(sc);
+  const playCnt=Number(item?.playCount);
+  const succCnt=Number(item?.isSuccess);
+  // Skip unplayed 0-score unlock placeholders returned by ARTEMiS GetUserMusicApi
+  if(score===0&&!(Number.isFinite(playCnt)&&playCnt>0)&&!(Number.isFinite(succCnt)&&succCnt>0))continue;
   const song=songById.get(id)||null;
   const diffMeta=(song?.difficulties||[]).find(d=>Number(d.difficulty)===lv)||null;
-  const isAJC=score===1010000||Number(item.theoryCount)>0;
-  const fullCombo=isAJC?'alljusticecritical':item.isAllJustice?'alljustice':item.isFullCombo?'fullcombo':null;
-  const fullChain=rinnetFullChain(item.fullChain);
-  const clear=rinnetClearFromSuccess(item.isSuccess,score);
+  const isAJC=score===1010000;
+  const isAJ=!isAJC&&rinBool305(item?.isAllJustice)&&score>=1000000;
+  const isFC=!isAJC&&!isAJ&&rinBool305(item?.isFullCombo)&&score>0;
+  const fullCombo=isAJC?'alljusticecritical':isAJ?'alljustice':isFC?'fullcombo':null;
+  const fullChain=rinnetFullChain(item?.fullChain);
+  const clear=rinnetClearFromSuccess(item?.isSuccess,score);
   const rec={
    id,
    song_name:song?.title||('曲目 #'+id),
@@ -67,7 +111,7 @@ function normalizeRinnetPayload(raw,env){
    full_combo:fullCombo,
    full_chain:fullChain,
    clear,
-   ...(Number.isInteger(Number(item.playCount))&&Number(item.playCount)>0?{play_count:Number(item.playCount)}:{}),
+   ...(Number.isInteger(playCnt)&&playCnt>0?{play_count:playCnt}:{}),
    ...(lv===5&&diffMeta?.kanji?{kanji:diffMeta.kanji}:{}),
    ...(lv===5&&diffMeta?.star!=null?{star:diffMeta.star}:{}),
    ...(lv===5&&diffMeta?.origin_id!=null?{origin_id:diffMeta.origin_id}:{})
@@ -94,6 +138,9 @@ function normalizeRinnetPayload(raw,env){
   const score=Math.round(sc);
   const song=songById.get(id)||null;
   const diffMeta=(song?.difficulties||[]).find(d=>Number(d.difficulty)===lv)||null;
+  const rAJC=score===1010000;
+  const rAJ=!rAJC&&rinBool305(item?.isAllJustice)&&score>=1000000;
+  const rFC=!rAJC&&!rAJ&&rinBool305(item?.isFullCombo)&&score>0;
   recents.push({
    id,
    song_name:song?.title||('曲目 #'+id),
@@ -101,9 +148,9 @@ function normalizeRinnetPayload(raw,env){
    level_index:lv,
    score,
    rank:rinnetRankOf(score),
-   full_combo:score===1010000?'alljusticecritical':null,
-   full_chain:null,
-   clear:score>=800000?'clear':'failed'
+   full_combo:rAJC?'alljusticecritical':rAJ?'alljustice':rFC?'fullcombo':null,
+   full_chain:rinnetFullChain(item?.fullChain??item?.fullChainKind),
+   clear:item?.isClear!=null?(rinBool305(item.isClear)?'clear':'failed'):(score>=800000?'clear':'failed')
   });
  }
 
@@ -117,7 +164,7 @@ function normalizeRinnetPayload(raw,env){
   const lv=Number(c?.level);
   const level=Number.isInteger(lv)&&lv>=1&&lv<=200?lv:1;
   const av=avatarLookup.byGameId.get(cid)||avatarLookup.byGameId.get(baseId)||null;
-  const entry={id:cid,name:av?.name||('角色 #'+cid),level};
+  const entry=av?{id:cid,level}:{id:cid,name:'角色 #'+cid,level};
   const prev=charById.get(cid);
   if(!prev||entry.level>prev.level)charById.set(cid,entry);
  }
@@ -126,18 +173,18 @@ function normalizeRinnetPayload(raw,env){
  const eqCharaIllust=Number(ud.charaIllustId)||0;
  const eqCharaBase=Number(ud.characterId)||0;
  const eqCharaId=eqCharaIllust>0?eqCharaIllust:eqCharaBase;
- let equippedChar=charById.get(eqCharaId)||charById.get(eqCharaBase)||null;
- if(!equippedChar&&eqCharaId>=0){
-  const av=avatarLookup.byGameId.get(eqCharaId)||avatarLookup.byGameId.get(eqCharaBase)||null;
-  equippedChar={id:eqCharaId,name:av?.name||('角色 #'+eqCharaId),level:1};
- }
+ const eqAv=avatarLookup.byGameId.get(eqCharaId)||avatarLookup.byGameId.get(eqCharaBase)||null;
+ const matchedChar=charById.get(eqCharaId)||charById.get(eqCharaBase)||null;
+ const equippedChar=matchedChar
+  ?{id:matchedChar.id,name:eqAv?.name||matchedChar.name||('角色 #'+matchedChar.id),level:matchedChar.level}
+  :(eqCharaId>=0?{id:eqCharaId,name:eqAv?.name||('角色 #'+eqCharaId),level:1}:null);
 
  const resolveRinTrophy=rawId=>{
   if(rawId===null||rawId===undefined||rawId==='')return null;
   const tid=Number(rawId);
-  if(!Number.isInteger(tid)||tid<0)return null;
+  if(!Number.isInteger(tid)||tid<=0)return null;
   const meta=trophyById.get(tid);
-  if(!meta)return tid>0?{id:tid,name:'称号 #'+tid,color:'normal'}:null;
+  if(!meta)return {id:tid,name:'称号 #'+tid,color:'normal'};
   const color=meta.color||'normal';
   return {id:meta.id,name:meta.name,color,...(meta.group?{group:meta.group}:{}),...(meta.art?{art:meta.art}:{})};
  };
@@ -145,20 +192,7 @@ function normalizeRinnetPayload(raw,env){
  const equippedTrophySub1=resolveRinTrophy(ud.trophyIdSub1);
  const equippedTrophySub2=resolveRinTrophy(ud.trophyIdSub2);
 
- const rawTrophyIds=Array.isArray(raw.trophyIds)?raw.trophyIds:[];
- const ownedTrophies=[];
- const seenTrophies=new Set();
- for(const tidRaw of rawTrophyIds.slice(0,12000)){
-  const tid=Number(tidRaw);
-  if(!Number.isInteger(tid)||tid<0||seenTrophies.has(tid))continue;
-  const meta=trophyById.get(tid);
-  if(!meta)continue;
-  seenTrophies.add(tid);
-  ownedTrophies.push({id:meta.id,name:meta.name,color:meta.color||'normal',...(meta.group?{group:meta.group}:{}),...(meta.art?{art:meta.art}:{})});
- }
- for(const eqT of [equippedTrophy,equippedTrophySub1,equippedTrophySub2]){
-  if(eqT&&!seenTrophies.has(eqT.id)){seenTrophies.add(eqT.id);ownedTrophies.push(eqT);}
- }
+ const ownedTrophies=resolveTrophyListFromIds305(raw.trophyIds,[equippedTrophy,equippedTrophySub1,equippedTrophySub2],trophyById);
 
  const ratingRaw=Number(ud.playerRating);
  const ratingVal=Number.isFinite(ratingRaw)&&ratingRaw>0?Number((ratingRaw/100).toFixed(2)):0;
@@ -231,21 +265,30 @@ async function persistRinnetExtras(sourceId,user,payload,env){
  if(!env?.DB||!sourceId||!payload)return;
  const trophies=Array.isArray(payload._rinnetTrophies)?payload._rinnetTrophies:[];
  if(trophies.length){
-  const batchSize=1000,stmts=[];
-  for(let i=0;i<trophies.length;i+=batchSize){
-   const slice=trophies.slice(i,i+batchSize);
-   stmts.push(env.DB.prepare(`INSERT INTO source_trophies109(source_id,trophy_id,trophy)
-    SELECT ?,json_extract(value,'$.id'),value FROM json_each(?) WHERE 1
-    ON CONFLICT(source_id,trophy_id) DO UPDATE SET trophy=excluded.trophy`)
-    .bind(sourceId,JSON.stringify(slice)));
+  let existingIds=new Set();
+  try{
+   const ex=await env.DB.prepare('SELECT trophy_id FROM source_trophies109 WHERE source_id=?').bind(sourceId).all();
+   for(const r of (ex?.results||[]))existingIds.add(Number(r.trophy_id));
+  }catch{}
+  const missing=existingIds.size?trophies.filter(t=>!existingIds.has(Number(t.id))):trophies;
+  if(missing.length){
+   const batchSize=1000,stmts=[];
+   for(let i=0;i<missing.length;i+=batchSize){
+    const slice=missing.slice(i,i+batchSize);
+    stmts.push(env.DB.prepare(`INSERT INTO source_trophies109(source_id,trophy_id,trophy)
+     SELECT ?,json_extract(value,'$.id'),value FROM json_each(?) WHERE 1
+     ON CONFLICT(source_id,trophy_id) DO NOTHING`)
+     .bind(sourceId,JSON.stringify(slice)));
+   }
+   if(stmts.length)await env.DB.batch(stmts).catch(()=>{});
   }
-  if(stmts.length)await env.DB.batch(stmts).catch(()=>{});
  }
  if(payload.penguin?.outfit&&Object.keys(payload.penguin.outfit).length&&user?.id&&user.preferences?.syncPenguinOutfit!==false){
   try{
    const uRow=await env.DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(user.id).first();
    let uPrefs={};try{uPrefs=JSON.parse(uRow?.preferences_json||'{}')||{};}catch{}
-   uPrefs.penguinOutfit={...payload.penguin.outfit,source:'rinnet',syncedAt:Date.now()};
+   const srcTag=payload.penguin.source||'rinnet';
+   uPrefs.penguinOutfit={...payload.penguin.outfit,source:srcTag,syncedAt:Date.now()};
    await env.DB.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify(uPrefs),user.id).run();
   }catch{}
  }
@@ -398,36 +441,51 @@ async function rinDirectLookupUid304(tcpHost,keychip,accessCode){
 async function rinDirectPostServlet304(serverURI,endpoint,payload){
  const res=await fetch(serverURI+'ChuniServlet/'+endpoint,{
   method:'POST',
-  headers:{'Content-Type':'application/json'},
+  headers:{'Content-Type':'application/json','Accept-Encoding':'gzip, deflate'},
   body:JSON.stringify(payload),
   signal:AbortSignal.timeout(12000)
  });
  if(!res.ok)throw new Error(`${endpoint} HTTP ${res.status}`);
  let raw=new Uint8Array(await res.arrayBuffer());
- if(raw.length>=2&&raw[0]===0x78&&(raw[1]===0x01||raw[1]===0x5e||raw[1]===0x9c||raw[1]===0xda)){
+ if(raw.length>=2&&raw[0]===0x1f&&raw[1]===0x8b){
+  raw=await rinGzipDecompress304(raw);
+ }else if(raw.length>=2&&raw[0]===0x78&&(raw[1]===0x01||raw[1]===0x5e||raw[1]===0x9c||raw[1]===0xda)){
   raw=await rinZlibDecompress304(raw);
  }
  return JSON.parse(new TextDecoder().decode(raw));
 }
 
-async function rinDirectRead304(accessCode,env){
+async function rinDirectRead304(accessCode,env,opts={}){
  const keychip=String(env?.RINNET_KEYCHIP||'').trim();
  const rinHost=String(env?.RINNET_HOST||'ea.naominet.live').trim()||'ea.naominet.live';
  const {serverURI,tcpHost}=await rinResolveDirectServerURI304(rinHost,keychip);
- const uidStr=await rinDirectLookupUid304(tcpHost,keychip,accessCode);
- const [udRes,musicRes,charRes,trophyRes,recentRes]=await Promise.all([
+ const knownUid=/^\d+$/.test(String(opts?.knownUserId||''))?String(opts.knownUserId):'';
+ let uidStr=knownUid||await rinDirectLookupUid304(tcpHost,keychip,accessCode);
+ const deferTrophies=Boolean(knownUid&&opts?.sourceId&&opts?.ctx&&typeof opts.ctx.waitUntil==='function'&&typeof opts.ctx.passThroughOnException==='function');
+ let [udRes,musicRes,charRes,trophyRes,recentRes]=await Promise.all([
   rinDirectPostServlet304(serverURI,'GetUserDataApi',{userId:uidStr}),
   rinDirectPostServlet304(serverURI,'GetUserMusicApi',{userId:uidStr,nextIndex:'0',maxCount:'2147483647'}),
   rinDirectPostServlet304(serverURI,'GetUserCharacterApi',{userId:uidStr,nextIndex:'0',maxCount:'2147483647'}).catch(()=>null),
-  rinDirectPostServlet304(serverURI,'GetUserItemApi',{userId:uidStr,nextIndex:'30000000000',maxCount:'2147483647'}).catch(()=>null),
+  deferTrophies?Promise.resolve(null):rinDirectPostServlet304(serverURI,'GetUserItemApi',{userId:uidStr,nextIndex:'30000000000',maxCount:'2147483647'}).catch(()=>null),
   rinDirectPostServlet304(serverURI,'GetUserRecentRatingApi',{userId:uidStr}).catch(()=>null)
  ]);
+ if(knownUid&&(!udRes?.userData||typeof udRes.userData!=='object')){
+  uidStr=await rinDirectLookupUid304(tcpHost,keychip,accessCode);
+  [udRes,musicRes,charRes,recentRes]=await Promise.all([
+   rinDirectPostServlet304(serverURI,'GetUserDataApi',{userId:uidStr}),
+   rinDirectPostServlet304(serverURI,'GetUserMusicApi',{userId:uidStr,nextIndex:'0',maxCount:'2147483647'}),
+   rinDirectPostServlet304(serverURI,'GetUserCharacterApi',{userId:uidStr,nextIndex:'0',maxCount:'2147483647'}).catch(()=>null),
+   rinDirectPostServlet304(serverURI,'GetUserRecentRatingApi',{userId:uidStr}).catch(()=>null)
+  ]);
+ }
  const userData=udRes?.userData&&typeof udRes.userData==='object'?{...udRes.userData}:null;
  if(!userData)throw new Error('RinNET 未返回玩家资料');
  delete userData.accessCode;
  const scores=[];
  for(const m of (Array.isArray(musicRes?.userMusicList)?musicRes.userMusicList:[])){
   for(const d of (Array.isArray(m?.userMusicDetailList)?m.userMusicDetailList:[])){
+   const sc=Number(d?.scoreMax);
+   if(sc===0&&!(Number(d?.playCount)>0)&&!(Number(d?.isSuccess)>0))continue;
    scores.push(d);
   }
  }
@@ -438,8 +496,24 @@ async function rinDirectRead304(accessCode,env){
   assignIllust:Number(c?.assignIllust)||0
  })):[];
  const trophyIds=[];
- for(const it of (Array.isArray(trophyRes?.userItemList)?trophyRes.userItemList:[])){
-  if(it&&(it.isValid===true||it.isValid==='true'||Number(it.isValid)===1))trophyIds.push(Number(it.itemId)||0);
+ if(deferTrophies){
+  opts.ctx.waitUntil((async()=>{
+   try{
+    const bgRes=await rinDirectPostServlet304(serverURI,'GetUserItemApi',{userId:uidStr,nextIndex:'30000000000',maxCount:'2147483647'});
+    const bgIds=[];
+    for(const it of (Array.isArray(bgRes?.userItemList)?bgRes.userItemList:[])){
+     if(it&&rinBool305(it.isValid))bgIds.push(Number(it.itemId)||0);
+    }
+    if(bgIds.length){
+     const bgTrophies=resolveTrophyListFromIds305(bgIds,[]);
+     await persistRinnetExtras(opts.sourceId,null,{_rinnetTrophies:bgTrophies},env);
+    }
+   }catch{}
+  })());
+ }else{
+  for(const it of (Array.isArray(trophyRes?.userItemList)?trophyRes.userItemList:[])){
+   if(it&&rinBool305(it.isValid))trophyIds.push(Number(it.itemId)||0);
+  }
  }
  const recents=Array.isArray(recentRes?.userRecentRatingList)?recentRes.userRecentRatingList:[];
  return {ok:true,userId:uidStr,userData,scores,characters,trophyIds,recents};
@@ -526,7 +600,7 @@ async function rinnetPostOverSocket(bridgeUrl,bridgeSecret,accessCode,bodyText){
  throw lastErr||new Error('bridge socket failed');
 }
 
-async function syncRinnet(input,env){
+async function syncRinnet(input,env,opts={}){
  const raw=String(input?.token||'').replace(/[-\s]+/g,'');
  if(!/^\d{20}$/.test(raw))throw new AppError('请输入有效的 20 位 RinNET Aime 卡号（纯数字，可含短横线）',400,'RINNET_CARD_INVALID');
  const directKeychip=String(env?.RINNET_KEYCHIP||'').trim();
@@ -537,7 +611,7 @@ async function syncRinnet(input,env){
  // Fast overseas direct path (Cloudflare Edge -> ea.naominet.live, ~0.4-0.8s, zero GFW traversal)
  if(directKeychip&&typeof globalThis.__dcTcpConnect==='function'){
   try{
-   const directData=await rinDirectRead304(raw,env);
+   const directData=await rinDirectRead304(raw,env,opts);
    return normalizeRinnetPayload(directData,env);
   }catch(directErr){
    if(directErr instanceof AppError&&directErr.status===404)throw directErr;

@@ -306,9 +306,9 @@ function csvImportSummary(scores){
  return {worldEnd,unmatched,matched:scores.length-worldEnd-unmatched};
 }
 
-function csvImportStatus(scores){
+function csvImportStatus(scores,label='CSV 成绩'){
  const {matched,unmatched,worldEnd}=csvImportSummary(scores),archived=unmatched+worldEnd;
- return 'CSV 成绩：'+matched+' 张计入当前曲库'+(archived?' · '+archived+' 张已保存、未计入统计':'');
+ return label+'：'+matched+' 张计入当前曲库'+(archived?' · '+archived+' 张已保存、未计入统计':'');
 }
 
 async function importScoreCSV(file,text,encoding='utf-8'){

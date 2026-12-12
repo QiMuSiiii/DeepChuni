@@ -581,19 +581,16 @@ function wrapVersionTrophyFx108(imgHtml, tier, variant = 'plate', srcUrl = '') {
   const maskStyle = srcUrl ? ` style="--ver-mask:url(&quot;${esc(srcUrl)}&quot;)"` : '';
   if (isLegend) {
     return `<span class="ver-trophy-fx108 ver-fx-legend ver-fx-${variant}" data-ver-tier="legend">` +
-      `<span class="ver-fx-aura108" aria-hidden="true"></span>` +
-      `<span class="ver-fx-pulse108" aria-hidden="true"${maskStyle}></span>` +
+      `<span class="ver-fx-aura108" aria-hidden="true"${maskStyle}></span>` +
       `<span class="ver-fx-chroma108" aria-hidden="true"${maskStyle}></span>` +
-      `<span class="ver-fx-orbit108" aria-hidden="true"><i></i><i></i></span>` +
-      `<span class="ver-fx-body108">${imgHtml}</span>` +
-      `<span class="ver-fx-dust108" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` +
+      `<span class="ver-fx-body108">${imgHtml}<span class="ver-fx-sweep108" aria-hidden="true"${maskStyle}></span></span>` +
       `<span class="ver-fx-sparks108" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` +
       `</span>`;
   }
   const sparks = isTribute
     ? '<span class="ver-fx-sparks108" aria-hidden="true"><i></i><i></i><i></i></span>'
     : '';
-  return `<span class="ver-trophy-fx108 ver-fx-${tier} ver-fx-${variant}" data-ver-tier="${tier}"><span class="ver-fx-aura108" aria-hidden="true"></span><span class="ver-fx-body108">${imgHtml}<span class="ver-fx-sweep108" aria-hidden="true"${maskStyle}></span></span>${sparks}</span>`;
+  return `<span class="ver-trophy-fx108 ver-fx-${tier} ver-fx-${variant}" data-ver-tier="${tier}"><span class="ver-fx-aura108" aria-hidden="true"${maskStyle}></span><span class="ver-fx-body108">${imgHtml}<span class="ver-fx-sweep108" aria-hidden="true"${maskStyle}></span></span>${sparks}</span>`;
 }
 function renderTrophyPlate(t, theoretical) {
   if (theoretical) return '<div class="theory-seal theory-seal-sovereign143" role="img" aria-label="終焉・全譜面理論制覇 OMNIPOTENT 1,010,000"><span class="theory-seal-wings143 is-left" aria-hidden="true">❖</span><span class="theory-seal-core143"><b class="theory-seal-main143">終焉・全譜面理論制覇</b><small class="theory-seal-sub143">OMNIPOTENT 1,010,000 · ALL JUSTICE CRITICAL</small></span><span class="theory-seal-wings143 is-right" aria-hidden="true">❖</span></div>';
@@ -712,7 +709,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  const quickSource=quickTarget?.source;
  const syncTitle=quickSource?'一键同步将优先更新：'+sourceProviderLabel(quickSource)+' · '+(quickSource.player?.name||quickSource.friend_code):'';
  const quickPriorityChip=quickTarget?.mode==='priority'?`<span class="quick-sync-priority-chip" title="${esc(syncTitle)}"><span class="quick-sync-priority-label">优先源：</span><span class="quick-sync-priority-provider">${esc(sourceProviderLabel(quickSource).split(' · ')[0])}</span><span class="quick-sync-priority-account"> · ${esc(quickSource.player?.name||quickSource.friend_code)}</span></span>`:'';
- const homeReadStatus95=syncMessage||(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?csvImportStatus(current.scores):!demo?'上次读取 '+safeDate(current.meta?.readAt||new Date(current.time).toISOString()):'演示数据按统一公式计算');
+ const homeReadStatus95=syncMessage||(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?csvImportStatus(current.scores,current.meta?.provider==='JSON 导入'?'JSON 成绩':'CSV 成绩'):!demo?'上次读取 '+safeDate(current.meta?.readAt||new Date(current.time).toISOString()):'演示数据按统一公式计算');
  const ratingCount=recalculated?`B30 ${recalculated.oldCount}/30${recalculated.legacy?'':` · N20 ${recalculated.newCount}/20`}`:'';
  const newRatingScope=recalculated&&!recalculated.legacy?ratingScope(libraryRegion,constantVersion).newLabel:'';
  const ratingContext=(recalculated?.legacy?' · 缺少旧版 R10，仅供参考':newRatingScope?`（${newRatingScope}）`:'')+
@@ -762,9 +759,9 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
   </details>
  </div>`;
  // v267: synced state (NET / LXNS / RinNET values as-is) shown under the site-computed 玩家 OP.
- const syncedProvider267=(current?.provider==='lxns'||/落雪|LXNS/i.test(String(current?.meta?.provider||'')))?'lxns':(current?.provider==='direct'||current?.meta?.provider==='DeepChuni 直连')?'direct':(current?.provider==='rinnet'||current?.meta?.authMethod==='rinnet')?'rinnet':null;
+ const syncedProvider267=(current?.provider==='lxns'||/落雪|LXNS/i.test(String(current?.meta?.provider||'')))?'lxns':(current?.provider==='direct'||current?.meta?.provider==='DeepChuni 直连')?'direct':(current?.provider==='rinnet'||current?.meta?.authMethod==='rinnet')?'rinnet':(current?.provider==='json'||current?.meta?.provider==='JSON 导入')?'json':null;
  const synced267=syncedProvider267&&!theoretical&&typeof syncedPlayerStats==='function'?syncedPlayerStats(syncedProvider267,current?.player):null;
- const syncedOpHTML267=synced267&&synced267.op!=null?`<span class="player-op-value net-op272" title="${syncedProvider267==='lxns'?'落雪':syncedProvider267==='rinnet'?'RinNET':'NET'} 同步：游戏内游玩后才会更新${synced267.at?' · 最终游玩 '+esc(synced267.at):''}"><span class="op-label198">显示超越之力<span class="op-colon198">：</span></span><b>${opFixed(synced267.op)}${synced267.opPct!=null?` (${opFixed(synced267.opPct)}%)`:''}</b></span>`:'';
+ const syncedOpHTML267=synced267&&synced267.op!=null?`<span class="player-op-value net-op272" title="${syncedProvider267==='lxns'?'落雪':syncedProvider267==='rinnet'?'RinNET':syncedProvider267==='json'?'导出存档':'NET'} 同步：游戏内游玩后才会更新${synced267.at?' · 最终游玩 '+esc(synced267.at):''}"><span class="op-label198">显示超越之力<span class="op-colon198">：</span></span><b>${opFixed(synced267.op)}${synced267.opPct!=null?` (${opFixed(synced267.opPct)}%)`:''}</b></span>`:'';
  const equippedTrophies297=theoretical?[]:(typeof selectedTrophies297==='function'?selectedTrophies297(trophyData,pref,p):(t?[t]:[]));
  const homeTrophyMarkup297=renderTrophyStack297(equippedTrophies297,theoretical);
  const homePenguinMarkup297=(siteUser&&!demo&&!isPreview197&&!theoretical&&pref.showHomePenguin!==false&&typeof window!=='undefined'&&typeof window.buildPenguinStageHtml244==='function')

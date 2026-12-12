@@ -1,3 +1,24 @@
+# v306 · 修复 RinNET 同步全曲 AJ 异常与提速、版本称号无框贴边特效、梯度表删除与日服 16 级筛选及 MuNET JSON 全量导入兼容
+
+2026-12-13，基于 v305。
+
+- 变更：
+  - **修复 RinNET 直连同步将全部已玩曲误判为 ALL JUSTICE 及 0 分解禁占位膨胀，并大幅加速二次同步**（`src/rinnet-server.js`、`src/growth79-server.js`、`src/score-server.js`、`src/server.js`、`tools/deepchuni-cloud-proxy/rinnet.go`）：
+    - ARTEMiS `GetUserMusicApi` 返回的 `isAllJustice`、`isFullCombo`、`isValid` 等字段可能为字符串 `"false"` / `"true"`，此前 JS 直接取真值导致 `"false"` 被当成 `true`（所有曲目被标为 `ALL JUSTICE`），且未游玩的 `scoreMax=0` 全解禁占位记录（约 5,000+ 条）一并写入档案；现统一通过 `rinBool305` 严格解析布尔值并增加 `score >= 1,000,000` 的 AJ 物理下界校验，同时过滤 `scoreMax=0` 且 `playCount=0`、`isSuccess=0` 的未游玩占位记录（既有受影响用户点击一次「同步成绩」即可自动清洗恢复真实 FC / AJ / AJC 统计）。
+    - 二次点击「同步成绩」时直接复用已绑定 `rin-<uid>` 跳过 `AimeDB (:22345)` TCP 查卡往返，请求携带 `Accept-Encoding: gzip, deflate`，`source_trophies109` 改为增量差集 `ON CONFLICT DO NOTHING`（无新增称号时零行写入）并在边缘环境将 `GetUserItemApi`、成长快照与样本刷新移入 `ctx.waitUntil` 后台执行，同时消除同步链路中重复的 `SELECT * FROM sources` 大字段读取与角色目录冗余名称字段。
+  - **去除全部 63 款版本图片称号周围的矩形方框底晕，改为纯透明切边轮廓贴边特效**（`src/refactor.js`、`src/features107.css`、`src/design-system114.css`、`src/penguin-dressup244.css`、`src/polish164.css`）：
+    - 移除 `.ver-fx-aura108` 的矩形/椭圆渐变背景层与 `.trophy-stack297` / `.trophy-slot297` / `.encyc-trophy-img-wrap167` 的 `overflow: hidden` 矩形裁切（此前移动端与多称号槽位会将模糊底晕硬裁成紫色/金色方框），覆盖从 `ORIGIN` 到 `VERSE` / `X-VERSE` / `X-VERSE-X` 的全部 63 张 `Spirit` / `Tribute` / `Legend` 版本称号，特效仅通过 PNG 透明通道 `drop-shadow` 贴合锯齿切边描边与 `mask-image` 内掩膜流光呈现。
+  - **修复梯度表谱面左上角 `×` 无法可靠删除的问题，补齐日服 `16` 级筛选并重做快捷导入栏样式**（`src/tierlist-bingo151.js`、`src/arcade-hud151.css`）：
+    - 梯度表卡片设置 `draggable="true"` 时，点击左上角 `.tl151-del`（`×`）若伴随数像素鼠标微移会触发 HTML5 拖拽并吞掉 `click` 事件（甚至将谱面落回原行）；现于按下 `×` 时临时锁定父卡片拖拽、拦截 `dragstart` 并归一化旧草稿 `key`，确保无论精确点击或微移点击均可立即移除谱面。
+    - 等级列表新增 `16` / `16+` 及按曲库实际等级的动态降序排列；切换至「日服曲库」时即使当前停留在默认 `MASTER` 难度，下拉框顶部也会直接列出 `等级 · 16 (ULT · 1)`，选中后自动联动切至 `ULTIMA` 一键导入 `Melodiniq` `16.0`。统一重构候补曲池头部与快捷导入筛选栏的选择器、按钮高度、圆角与主操作按钮视觉层级。
+  - **完整兼容 MuNET 存档导出 JSON（`SDHD` 格式）并 100% 保留原有 JSON 格式解析**（`src/json-import.js`、`src/import-review.js`、`src/server.js`、`src/domain.js`、`src/csv-import.js`）：
+    - 在完全保留原有 DeepChuni / 落雪 / 原生数组 / CHUNILIB JSON 解析契约的前提下，补齐 MuNET `FullDataTransfer/ExportJson`（`gameId: "SDHD"`）中 `userData`（`playerRating`、`overPowerPoint` / `overPowerRate` 同步超越之力、`playCount`、`lastPlayDate`、`charaIllustId`、`trophyId` / `Sub1` / `Sub2` 三槽称号、`classEmblemBase/Medal`、企鹅换装部件）、`userItemList` 拥有称号、`userCharacterList` 角色等级、`userPlaylogList` 最近游玩记录（按时间倒序取最新 50 条）及 `>=8000` WORLD'S END 成绩的一体化导入。
+- 验证：
+  - `npm run build`、`npm run build:cloudflare`、`npm run package:selfhost`、`npm run dx:doctor` 三端运行时 SHA-256 一致性校验与 `node scripts/debt-check.mjs` 全部通过（`!important` 总数较基线进一步下降）。
+  - `tests/munet-rinnet-trophy-tierlist-browser.mjs`、`tests/penguin-avatar-tierlist-rinnet-browser.mjs`、`tests/rinnet-bind-and-sync-browser.mjs`、`tests/triple-trophy-home-penguin-browser.mjs`、`tests/v181-sync-reliability-and-instant-theme-browser.mjs`、`tests/v244-avatars-trophies-penguin.mjs`、`tests/import45.mjs`、`tests/upgrade35.mjs`、`tests/v105_features.mjs`、`tests/v106_samples.mjs`、`tests/v142-worlds-end.mjs`、`tests/v152-chunilib-import.mjs`、`tests/trophy-color-integrity.mjs` 全部通过，覆盖 320×568、375×812、812×375、768×1024、1024×768、1440×900 多视口零溢出校验。
+- 部署：Cloudflare Workers 生产环境（`--keep-vars`）与 GitHub `main` 同步发布；腾讯云 `deepchuni-cloud-proxy` 同步更新 0 分占位过滤。
+- 已知限制：MuNET 私服机台 KeyChip 采用账号白名单隔离且 Portal `/api/v3` 需玩家登录态或开发者 OAuth/ApiKey 鉴权，无法像 RinNET 一样仅凭 20 位卡号裸查他人数据，现阶段通过 MuNET Portal 导出 JSON 一键全量导入。
+
 # v305 · 修复首屏浏览器栏颜色、慢加载时企鹅装扮报错与保存资料时排行榜被误刷新
 
 2026-12-13，基于 v304。
