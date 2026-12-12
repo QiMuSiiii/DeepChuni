@@ -3251,7 +3251,9 @@ self.addEventListener('fetch',e=>{
      }
     }catch{}
    }
-   if(nextAvatar!==previousPreferences.avatar||Boolean(nextAvatarData)!==Boolean(previousPreferences.avatarData)||(pref.displayName!==undefined&&(displayName||'')!==(previousPreferences.displayName||''))){
+   // A source that never chose an avatar shows the default one, so that is not a change.
+   const prevEffectiveAvatar=isValidSourceAvatar304(previousPreferences.avatar)?previousPreferences.avatar:DEFAULT_AVATAR_ID;
+   if(nextAvatar!==prevEffectiveAvatar||Boolean(nextAvatarData)!==Boolean(previousPreferences.avatarData)||(pref.displayName!==undefined&&(displayName||'')!==(previousPreferences.displayName||''))){
     lbMemoryCache108.clear();
     await env.DB.prepare('DELETE FROM leaderboard_snapshots108 WHERE cache_key LIKE ?').bind(HOURLY_LEADERBOARD_PREFIX+'%').run().catch(()=>{});
    }
