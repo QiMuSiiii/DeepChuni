@@ -1,3 +1,23 @@
+# v295 · RinNET 卡号只读同步与绑定方式按钮化改造
+
+2026-12-12，基于 v294。
+
+- 变更：
+  - **新增 RinNET 私服 20 位 Aime 卡号只读导入与一键刷新**：
+    - 在腾讯云云端代理（`tools/deepchuni-cloud-proxy/rinnet.go`、`proxy.go`、`deepchuni-cloud-proxy.service`）新增 HMAC-SHA256 鉴权的只读接口 `/internal/rinnet/read`，通过 `PowerOn` + AimeDB TCP `22345` + 并发 `ChuniServlet` 只读接口（支持 zlib 自动解压）一次性拉取 6 难度成绩（含 WE）、全部已拥有称号、全部角色真实等级、立绘头像、7 部位企鹅装扮、玩家等级/转生、OP/OP%、Rating、段位与最近 30 条记录；Keychip 与桥接密钥仅保存在服务器 `/etc/deepchuni-cloud-proxy.env`（`0600`）与 Cloudflare Workers Secrets（`RINNET_BRIDGE_URL`、`RINNET_BRIDGE_SECRET`），零密钥入库。
+    - 新增 `src/rinnet-server.js` 并接入 `src/server.js`、`src/growth79-server.js`、`src/score-server.js`、`src/domain.js`：20 位卡号加密保存至用户账号的 `sources.credentials`，选择 RinNET 档案或将其设为快捷同步优先源后，点击顶部/主页「同步成绩」或档案「同步」即可直接一键刷新，无需再次输入卡号；同步时自动落库全量称号（`source_trophies109`）、全角色真实等级、企鹅穿搭、同步 OP/OP% 与日服 MATE 自动计算底板。
+    - **严格隔离**：RinNET 数据源标记 `source_tag = 'other'`、`sample_eligible = 0`，不写入 `leaderboard_charts107`，不参与国服排行榜、跨源底板校验与群体样本统计。
+  - **绑定弹窗「密钥 / 卡号导入」按钮化改造**（`src/page.html`、`src/app.js`、`src/features.js`、`src/lxns79.js`、`src/refactor.js`、`src/interface93.css`、`src/core-polish198.css`）：
+    - 移除 `<select id="authMode">` 下拉框以及「已有落雪 OAuth Access Token」「落雪开发者 API 密钥」两种导入入口（含 `#friendFields`），改为 3 枚可直点的分段按钮，顺序固定为 **落雪个人 API → RinNET 卡号 → 水鱼 Token**。
+    - 切至「RinNET 卡号」时输入框自动切换为可见明文与数字键盘，支持带短横线粘贴，并覆盖 XVX / MATE / PARADISE LOST 三主题与 6 组横竖屏视口适配。
+- 验证：
+  - Go 云代理 `go vet` + 6/6 `go test` 通过，并已上线腾讯云实测真卡 1.2s 返回全量数据（1,635 谱 / 2,461 角色 / 8,560 称号 / 30 最近游玩）。
+  - 新增 Playwright 端到端测试 `tests/rinnet-bind-and-sync-browser.mjs` 通过（覆盖按钮顺序、下拉框与废弃方式移除、6 视口零溢出、RinNET 绑定、已保存卡号一键同步、全角色/称号落库与国服榜隔离）；更新 `tests/upgrade40.mjs` 适配按钮结构并通过；`npm run dx:test -- --unit` 全量单元测试、`tests/recent-plays-lxns-writeback-browser.mjs`、`tests/api-golden.mjs`、`node scripts/debt-check.mjs` 与 `npm run dx:doctor` 全部通过。
+- 部署：
+  - 腾讯云云端代理（`129.204.76.64:8080`）已上线含 `/internal/rinnet/read` 的新二进制并配置环境密钥；Cloudflare Workers 已配置 `RINNET_BRIDGE_URL` / `RINNET_BRIDGE_SECRET` 并执行 `--keep-vars` 生产部署，同步推送 GitHub `main`。
+- 已知限制：
+  - RinNET 上游 `GetUserPlaylogApi` 返回 404，因此「最近游玩」使用 `GetUserRecentRatingApi` 提供的最近 30 条记录（不含游玩时间戳与连击灯）；RinNET 个人底板由全曲成绩按日服 MATE 口径自动计算。无 D1 迁移。
+
 # v294 · 乐曲成绩最近游玩（支持同谱面重复记录）、落雪与直连游玩记录读取及直连写回落雪查分器
 
 2026-12-12。

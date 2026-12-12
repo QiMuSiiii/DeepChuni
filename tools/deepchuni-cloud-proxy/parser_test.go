@@ -1,8 +1,13 @@
 package main
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"golang.org/x/net/html"
@@ -180,5 +185,26 @@ func TestPlaylogParserDuplicates(t *testing.T) {
 	}
 	if out[2].LevelIndex != 4 || out[2].FullCombo != "alljusticecritical" || out[2].Clear != "catastrophy" {
 		t.Fatalf("entry 2 mismatch: %+v", out[2])
+	}
+}
+
+func TestRinBridgeSignature(t *testing.T) {
+	secret := "test-bridge-secret"
+	code := "12345678901234567890"
+	ts := strconv.FormatInt(time.Now().UnixMilli(), 10)
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write([]byte(ts + "." + code))
+	sig := hex.EncodeToString(mac.Sum(nil))
+	if !verifyRinBridgeSignature(secret, ts, sig, code) {
+		t.Fatalf("expected valid signature to pass")
+	}
+	if verifyRinBridgeSignature(secret, ts, "deadbeef", code) {
+		t.Fatalf("expected bad signature to fail")
+	}
+	oldTs := strconv.FormatInt(time.Now().Add(-5*time.Minute).UnixMilli(), 10)
+	macOld := hmac.New(sha256.New, []byte(secret))
+	macOld.Write([]byte(oldTs + "." + code))
+	if verifyRinBridgeSignature(secret, oldTs, hex.EncodeToString(macOld.Sum(nil)), code) {
+		t.Fatalf("expected expired timestamp to fail")
 	}
 }

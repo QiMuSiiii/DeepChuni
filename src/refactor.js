@@ -635,7 +635,7 @@ function homePrivacyMask(label){
  return `<span class="home-private-mask"><span class="home-private-label">${label}</span><span class="home-private-dots" aria-hidden="true">••••••</span></span>`;
 }
 function homeSourceBarHTML226(){
- const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'直连':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
+ const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'直连':s?.provider==='rinnet'?'RinNET':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
  if(!siteUser){
   return `<div class="home-source-bar226 is-guest226" id="homeSourceBar226"><span class="hsb-label226">演示档案</span><div class="hsb-actions226"><button type="button" class="btn small gold hsb-bind226" id="homeQuickBindBtn226">＋ 绑定我的数据源</button></div></div>`;
  }

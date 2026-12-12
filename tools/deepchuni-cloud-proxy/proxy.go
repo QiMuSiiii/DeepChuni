@@ -244,6 +244,9 @@ func (s *cloudProxyServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// 2. Direct non-proxy requests to proxy.deepchuni.xyz:8080 (healthz, rules, landing page)
 	if !r.URL.IsAbs() || reqHost == "proxy.deepchuni.xyz" || reqHost == "127.0.0.1" || reqHost == "localhost" || net.ParseIP(reqHost) != nil {
 		switch r.URL.Path {
+		case "/internal/rinnet/read":
+			s.handleRinnetRead(w, r)
+			return
 		case "/healthz":
 			s.mu.Lock()
 			active := len(s.jobs)
