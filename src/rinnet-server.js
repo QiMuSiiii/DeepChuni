@@ -133,10 +133,13 @@ function normalizeRinnetPayload(raw,env){
  }
 
  const resolveRinTrophy=rawId=>{
+  if(rawId===null||rawId===undefined||rawId==='')return null;
   const tid=Number(rawId);
-  if(!Number.isInteger(tid)||tid<=0)return null;
+  if(!Number.isInteger(tid)||tid<0)return null;
   const meta=trophyById.get(tid);
-  return meta?{id:meta.id,name:meta.name,color:meta.color||'normal'}:{id:tid,name:'称号 #'+tid,color:'normal'};
+  if(!meta)return tid>0?{id:tid,name:'称号 #'+tid,color:'normal'}:null;
+  const color=meta.color||'normal';
+  return {id:meta.id,name:meta.name,color,...(meta.group?{group:meta.group}:{}),...(meta.art?{art:meta.art}:{})};
  };
  const equippedTrophy=resolveRinTrophy(ud.trophyId);
  const equippedTrophySub1=resolveRinTrophy(ud.trophyIdSub1);
@@ -147,11 +150,11 @@ function normalizeRinnetPayload(raw,env){
  const seenTrophies=new Set();
  for(const tidRaw of rawTrophyIds.slice(0,12000)){
   const tid=Number(tidRaw);
-  if(!Number.isInteger(tid)||tid<=0||seenTrophies.has(tid))continue;
+  if(!Number.isInteger(tid)||tid<0||seenTrophies.has(tid))continue;
   const meta=trophyById.get(tid);
   if(!meta)continue;
   seenTrophies.add(tid);
-  ownedTrophies.push({id:meta.id,name:meta.name,color:meta.color||'normal'});
+  ownedTrophies.push({id:meta.id,name:meta.name,color:meta.color||'normal',...(meta.group?{group:meta.group}:{}),...(meta.art?{art:meta.art}:{})});
  }
  for(const eqT of [equippedTrophy,equippedTrophySub1,equippedTrophySub2]){
   if(eqT&&!seenTrophies.has(eqT.id)){seenTrophies.add(eqT.id);ownedTrophies.push(eqT);}

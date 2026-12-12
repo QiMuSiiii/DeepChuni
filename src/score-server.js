@@ -193,7 +193,7 @@ function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const cnOpPct=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOpPct??null):null;
  const effectiveRating=(provider==='lxns'||provider==='fish'||provider==='direct')?(cnRating??p.rating??null):(mateRating??p.rating??null);
  return JSON.stringify({
-  player:{name:p.name||null,rating:effectiveRating,rating_possession:p.rating_possession||'none',friend_code:p.friend_code||friendCode||null,level:p.level??null,reborn_count:p.reborn_count??null,trophy:p.trophy||null,characterId:extractPlayerCharacterId(payload),characterLevel:equippedCharacterLevel(p),characterName:typeof p.character?.name==='string'?p.character.name.trim().slice(0,100)||null:null,class_emblem:p.class_emblem||null},
+  player:{name:p.name||null,rating:effectiveRating,rating_possession:p.rating_possession||'none',friend_code:p.friend_code||friendCode||null,level:p.level??null,reborn_count:p.reborn_count??null,trophy:(p.trophy&&typeof reconcileTrophyWithCatalog299==='function'?reconcileTrophyWithCatalog299(p.trophy,payload?.scores):(p.trophy||null)),characterId:extractPlayerCharacterId(payload),characterLevel:equippedCharacterLevel(p),characterName:typeof p.character?.name==='string'?p.character.name.trim().slice(0,100)||null:null,class_emblem:p.class_emblem||null},
   mateRating:mateRating??null,
   cnRating:cnRating??null,
   cnOp:cnOp??null,

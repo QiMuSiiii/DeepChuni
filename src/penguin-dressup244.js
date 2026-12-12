@@ -1,8 +1,10 @@
 // DeepChuni v244 · CHUNITHM-NET Faithful Penguin Dress-Up Studio (7 Slots, 14 Official Layers)
 (()=>{
  const LS_OUTFIT_KEY='chuni-penguin-outfit244';
- const LS_RENDER_KEY='chuni-penguin-render245';
+ const LS_RENDER_KEY='chuni-penguin-render301';
  const DEFAULTS={wear:1100001,head:1200001,face:1300001,skin:1400001,item:1500001,front:1600001,back:1700001};
+ const DEFAULT_HAIR_HEAD_IDS301=new Set([1200001,3200101,3200201]);
+ const showDefaultPenguinHair301=headId=>!headId||DEFAULT_HAIR_HEAD_IDS301.has(Number(headId));
  const SLOTS=[
   {key:'wear',label:'服装',en:'WEAR'},
   {key:'head',label:'头饰',en:'HEAD'},
@@ -117,7 +119,7 @@
 
  const texUrl=id=>`/penguin-asset/tex/${encodeURIComponent(id)}?v=244`;
  const iconUrl=id=>`/penguin-asset/icon/${encodeURIComponent(id)}?v=244`;
- const baseUrl=name=>`/penguin-asset/base/${encodeURIComponent(name)}?v=244`;
+ const baseUrl=name=>`/penguin-asset/base/${encodeURIComponent(name)}?v=301`;
 
  function loadImageCrossOrigin(url){
   return new Promise(resolve=>{
@@ -132,8 +134,9 @@
  // Exact 2x official CHUNITHM-NET 14-layer Canvas compositor (544 x 660)
  async function renderPenguinCanvas244(outfit){
   const o=normalizeOutfit(outfit||loadSavedOutfit());
+  const useHair=showDefaultPenguinHair301(o.head);
   const urls={
-   hair:baseUrl('hair'),
+   hair:useHair?baseUrl('hair'):null,
    face:baseUrl('face'),
    handR:baseUrl('hand_r'),
    handL:baseUrl('hand_l'),
@@ -271,12 +274,13 @@
  }
 
  function buildStageLayersHtml(o){
+  const useHair=showDefaultPenguinHair301(o.head);
   return `
    <div class="pg244-stage-inner">
     ${o.back!==DEFAULTS.back?`<div class="pg244-layer pg244-back"><img src="${texUrl(o.back)}" alt=""></div>`:''}
     <div class="pg244-layer pg244-foot-r"><img src="${texUrl(o.skin)}" alt=""></div>
     <div class="pg244-layer pg244-foot-l"><img src="${texUrl(o.skin)}" alt=""></div>
-    <div class="pg244-layer pg244-hair"><img src="${baseUrl('hair')}" alt=""></div>
+    ${useHair?`<div class="pg244-layer pg244-hair"><img src="${baseUrl('hair')}" alt=""></div>`:''}
     <div class="pg244-layer pg244-skin"><img src="${texUrl(o.skin)}" alt=""></div>
     ${o.wear?`<div class="pg244-layer pg244-wear"><img src="${texUrl(o.wear)}" alt=""></div>`:''}
     <div class="pg244-layer pg244-face"><img src="${baseUrl('face')}" alt=""></div>

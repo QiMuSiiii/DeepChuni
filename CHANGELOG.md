@@ -1,3 +1,23 @@
+# v301 · 恢复移动端版本称号流光特效、校准企鹅装扮像素对齐与修复 RinNET 称号颜色
+
+2026-12-12，基于 v300。
+
+- 变更：
+  - **恢复手机端版本图片称号完整特殊特效**（`src/design-system114.css`）：
+    - 恢复移动端主页与版本进度页中 `Spirit of ...`、`Tribute of ...` 与 `Legend of ...` 版本图片称号的完整流光扫光（`.ver-fx-sweep108`）、星芒（`.ver-fx-sparks108`）、呼吸光晕（`.ver-fx-aura108`）与金色/冰晶发光轮廓（包括三称号并列装备场景），仅在「编辑资料」弹窗内保持静态轻量预览，兼顾完整视觉特效与上滑不丢底、换称号零卡顿。
+  - **像素级校准企鹅装扮贴图对齐与默认冠羽显隐规则**（`src/penguin-dressup244.js`、`src/avatar-server.js`、R2 `public-assets/penguin-v244/base/face`）：
+    - 对照官方 CHUNITHM-NET 真实素体层 `CHU_UI_Avatar_Tex_Face.png`（`58×64`）与机台实机画面，从 HDD 高清原图重建 `2x`（`116×128`）`base/face` 贴图并更新至 R2（补齐额头金饰并精确修正眼睛与鸟喙 10–12px 纵向偏移，使地雷系妆容下唇色与鸟喙严丝合缝重合），刷新缓存版本号 `?v=301` 与本地渲染缓存键。
+    - 修正默认橙色三羽冠毛（`.pg244-hair`）显隐逻辑：仅在佩戴默认头饰（`1200001 ノーマル` / `3200101 ノーマル(シルバー)` / `3200201 ノーマル(ゴールド)`）时显示，佩戴假发、王冠、帽子等自定义头饰时自动隐藏，与街机实机完全一致。
+  - **全量核查并修复 RinNET 同步玩家的称号颜色与全视图目录自愈**（`src/rinnet-server.js`、`src/server.js`、`src/score-server.js`、`src/trophies109.js`、生产 D1 数据修复）：
+    - 全盘扫描生产 D1 全部 912 条有正目录 ID 称号的数据源，定位出 `v299` 目录修正前同步入库的 3 条 RinNET 档案（`#10567 CHUNITHM Mate` → `platina`、`#10508 Over the Rainbow †Mate†` → `platina`、`#10351 英雄の証` → `gold` `aj-exp` 曾被旧目录错存为 `rainbow`），已完成 D1 `payload` 与 `summary_meta` 原地订正并刷新排行榜小时快照缓存。
+    - 同步加固 `adminProfileCard87`（管理后台资料卡改用全量 9,600+ 称号目录并自动自愈）、`listSources`（账号数据源列表）、`handleLeaderboardAPI107`（排行榜）、`sourceSummaryMetaJSON`、`normalizeRinnetPayload`（补齐 `group` / `art` 字段与 `id=0` 支持）及前端 `resolveTrophySlot109`（即时自愈浏览器本地缓存旧色）。
+- 验证：
+  - `tests/trophy-color-integrity.mjs`（含 RinNET `#10567` / `#10508` / `#10351` 与前端本地缓存自愈单测）、`tests/triple-trophy-home-penguin-browser.mjs`（含移动端三称号下 Tribute 流光/星芒/光晕开启断言及企鹅假发隐藏默认冠羽、`v=301` 面部贴图断言）、`tests/admin87.mjs`、`tests/admin87-browser.mjs`、`tests/leaderboard108-browser.mjs`、`tests/v277-mobile-scroll-browser.mjs`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 已上传校准后的 `116×128` 企鹅面部素体至 Cloudflare R2 `public-assets/penguin-v244/base/face` 并订正 D1 中 3 条历史 RinNET 称号颜色记录；核验 `origin/main` 无冲突后推送 GitHub `main` 并完成 Cloudflare Workers `--keep-vars` 部署，双域名核验一致。
+- 已知限制：
+  - 无 D1 表结构迁移，无新增限制。
+
 # v300 · 直连三称号与乐曲AJ颜色精准提取、自动装备、上滑白底修复及流畅度优化
 
 2026-12-12，基于 v299。
