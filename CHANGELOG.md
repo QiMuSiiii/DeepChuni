@@ -1,3 +1,9 @@
+# v290 · 文档与门禁实现同步
+
+2026-12-12。
+
+- `docs/ENGINEERING.md` 第 5 节补上前端覆盖层计数实际使用的 `no-class-assign`；`CONTRIBUTING.md` 的提交前自检清单增加 `node scripts/debt-check.mjs`；`scripts/debt-check.mjs` 头注释去掉仓库中并不存在的 “local hooks”（#37）。只改文档和注释，站点功能不变，无 D1 迁移。详见 [v290 更新日志](docs/archive/update-logs/UPDATE_LOG_v290.md)。
+
 # v289 · 计算器紧凑化全新重构与暗色主题及顶栏绑定按钮对比度修复
 
 2026-12-12。
