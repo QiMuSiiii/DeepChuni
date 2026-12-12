@@ -6,7 +6,7 @@ import { previewServer } from './preview-server.mjs';
 import playerApp from '../worker/index.js';
 import { adminConsole } from '../deploy/cloudflare/admin-console.mjs';
 
-const outDir = 'C:/Users/Cheems/.gemini/antigravity/brain/5a08d48e-911b-4f08-8e24-89ab9271cb80/v226_verify';
+const outDir = '.work/validation/v226_verify';
 fs.mkdirSync(outDir, { recursive: true });
 
 // 1. Test Plan B cloud-ticket -> single-use cloud-redeem -> direct-cloud226 push + reborn_count + Admin direct badge + duplicate-source 950k reason
@@ -165,7 +165,7 @@ try {
   console.log('PASS Backend API (cloud-ticket/redeem/push, admin direct badge, dup reason):', dupRow.reason);
 
   // 2. Playwright Visual & Interactive Verification (Desktop 1440x900 + Mobile 390x844)
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const browser = await chromium.launch({ headless: true });
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     await ctx.addCookies([{ name: 'chuni_session', value: cookieA, url: srv.url }]);

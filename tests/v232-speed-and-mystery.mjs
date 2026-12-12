@@ -158,7 +158,7 @@ async function testServerSpeedAndMystery() {
 // ---------------------------------------------------------------------------
 async function testBrowserMysteryExports() {
   const srv = await previewServer();
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const browser = await chromium.launch({ headless: true });
   try {
     if (ARTIFACT_DIR) await fs.mkdir(ARTIFACT_DIR, { recursive: true });
 

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 
-const outDir = 'C:/Users/Cheems/.gemini/antigravity/brain/5a08d48e-911b-4f08-8e24-89ab9271cb80/v226_verify';
+const outDir = '.work/validation/v226_verify';
 const srv = await previewServer();
 try {
   const reg = await fetch(srv.url + '/api/auth/register', {
@@ -29,7 +29,7 @@ try {
   seedSrc('src-direct-2', 'direct', 'direct-cloud226', 'AOI☆R7KU', '100629995159334', 17.13);
   seedSrc('src-fish-3', 'fish', 'fish-oauth', 'Cheems~☆', '2759983778', 15.68);
 
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const browser = await chromium.launch({ headless: true });
   try {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.addCookies([{ name: 'chuni_session', value: cookie, url: srv.url }]);

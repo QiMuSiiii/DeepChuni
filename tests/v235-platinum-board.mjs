@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 
 const srv = await previewServer();
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   await page.goto(srv.url, { waitUntil: 'domcontentloaded' });

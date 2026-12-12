@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import worker from '../worker/index.js';
 import { localDB } from '../scripts/local-db.mjs';
 
-const ARTIFACT_DIR = 'C:/Users/Cheems/.gemini/antigravity/brain/5a08d48e-911b-4f08-8e24-89ab9271cb80/v197_verify';
+const ARTIFACT_DIR = '.work/validation/v197_verify';
 fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
 
 const DB = localDB(':memory:');
@@ -203,7 +203,7 @@ try {
   try {
     browser = await chromium.launch({ channel: 'chrome', headless: true });
   } catch {
-    browser = await chromium.launch({ channel: 'msedge', headless: true });
+    browser = await chromium.launch({ headless: true });
   }
   const pageErrors = [];
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });

@@ -191,7 +191,7 @@ async function main() {
     //    - Home Profile displays charB's REAL rank (RANK 135) & equipped custom trophy
     //    - #bindDialog displays DeepChuni Direct Sync card & status
     //    - #trophyGuideDialog158 shows 3-state Owned / Unowned comparison bar + one-click equip!
-    const browser = await chromium.launch({ channel: 'msedge', headless: true });
+    const browser = await chromium.launch({ headless: true });
     try {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
       await ctx.addCookies([{ name: 'chuni_session', value: sessTok, url: server.url }]);
