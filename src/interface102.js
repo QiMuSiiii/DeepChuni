@@ -9,6 +9,8 @@ function unwrapOpTopControls108(){
  if(settings&&wrap.contains(settings))wrap.before(settings);
  const panel=document.getElementById('filterPanel');
  if(panel&&mobileFilter102&&wrap.contains(mobileFilter102))panel.before(mobileFilter102);
+ // Other code can move controls into the wrap (e.g. #constantTools); keep them in the page.
+ wrap.before(...wrap.childNodes);
  wrap.remove();
 }
 function restoreFilter102(){
