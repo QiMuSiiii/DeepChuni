@@ -133,6 +133,24 @@ try {
   assert.equal(mobileDeck.hasAjcPulse, true, 'AJC mark pulse animation preserved');
   assert.equal(mobileDeck.notCountedSeparated, true, 'long op-not-counted badge splits cleanly above diffline');
 
+  // The card of a chart that does not count toward OP is dimmed, but its badge must stay opaque, unfiltered and inside the card.
+  const checkNotCountedBadge = async (label) => {
+    const st = await page.evaluate(() => {
+      const card = [...document.querySelectorAll('#cards .scorecard')].find(c => c.querySelector('.op-not-counted-tag'));
+      const tag = card?.querySelector('.op-not-counted-tag');
+      if (!tag) return null;
+      const chain = [];
+      for (let e = tag; e && e !== card.parentElement; e = e.parentElement) { const cs = getComputedStyle(e); chain.push(Number(cs.opacity) === 1 && cs.filter === 'none'); }
+      const t = tag.getBoundingClientRect(), c = card.getBoundingClientRect();
+      return { opaque: chain.every(Boolean), fits: t.right <= c.right + 1 && t.left >= c.left - 1, dimmed: Number(getComputedStyle(card.querySelector('.scoreline')).opacity) < 1 };
+    });
+    assert.ok(st, `${label}: op-not-counted card present`);
+    assert.equal(st.opaque, true, `${label}: op-not-counted badge and its ancestors are not faded or filtered`);
+    assert.equal(st.fits, true, `${label}: op-not-counted badge stays inside its card`);
+    assert.equal(st.dimmed, true, `${label}: op-not-counted card content is dimmed`);
+  };
+  await checkNotCountedBadge('390x844');
+
   // 2. Contrast audit on scorecard text across dark & light themes
   const auditCardContrast = async () => page.evaluate(() => {
     const parseRgba = (s) => {
@@ -165,7 +183,7 @@ try {
       return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
     };
     const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-    return ['#cards .scorecard .songtitle', '#cards .scorecard .record-place', '#cards .scorecard .level'].map(sel => {
+    return ['#cards .scorecard .songtitle', '#cards .scorecard .record-place', '#cards .scorecard .level', '#cards .scorecard .op-not-counted-tag'].map(sel => {
       const el = document.querySelector(sel);
       const bg = effectiveBg(el);
       const fg = blend(parseRgba(getComputedStyle(el).color) || [0, 0, 0, 1], bg);
@@ -180,6 +198,7 @@ try {
     for (const item of await auditCardContrast()) {
       assert.ok(item.contrast >= 4.5, `${theme}: low contrast on ${item.sel}: ${item.contrast}:1`);
     }
+    await checkNotCountedBadge(theme);
   }
 
   await page.evaluate(() => {
@@ -225,6 +244,7 @@ try {
     assert.equal(vpState.noOverflow, true, `no horizontal overflow at ${vpKey}`);
     assert.equal(vpState.gridCols, expectedCols.get(vpKey), `expected ${expectedCols.get(vpKey)} column(s) at ${vpKey}, got ${vpState.gridCols}`);
     assert.equal(vpState.fchSingleRow, true, `FCH + Lamp + Rating stays on 1 row at ${vpKey}`);
+    await checkNotCountedBadge(vpKey);
   }
 
   assert.deepEqual(pageErrors, []);
