@@ -19,13 +19,11 @@
   position: relative !important;
   overflow: hidden !important;
   isolation: isolate !important;
-  contain: paint !important;
   border: 1.5px solid var(--board-edge) !important;
   border-radius: 14px !important;
   background: var(--board-fill) !important;
   color: var(--board-ink);
   box-shadow: inset 0 1px 0 #ffffffb3, 0 8px 24px rgba(49, 66, 94, 0.12) !important;
-  transform: translateZ(0);
 }
 
 /* Ensure contents stay on top of background & diagonal cut */

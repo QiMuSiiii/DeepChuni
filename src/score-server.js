@@ -35,7 +35,21 @@ function resolveSyncedAvatarPreferences(payload,old={}){
  }else if(Object.hasOwn(next,'_syncedBoard')){
   delete next._syncedBoard;changed=true;
  }
- return {next,changed,matched,characterId:extractPlayerCharacterId(payload),autoSyncAvatar:autoSync};
+ const autoSyncTrophy=old?.autoSyncTrophy!==false;
+ const p=payload?.player;
+ if(autoSyncTrophy&&p&&typeof p==='object'){
+  const is3SlotNet=payload?.meta?.provider==='DeepChuni 直连'||payload?.meta?.provider==='RinNET'||payload?.meta?.authMethod==='rinnet'||Object.hasOwn(p,'trophySub1')||Object.hasOwn(p,'trophySub2');
+  if(is3SlotNet&&Boolean(p.trophy||p.trophySub1||p.trophySub2)){
+   if(next.trophyId!=null){next.trophyId=null;changed=true;}
+   for(const k of ['trophyDisplay','trophySub1Id','trophySub1Display','trophySub2Id','trophySub2Display']){
+    if(Object.hasOwn(next,k)){delete next[k];changed=true;}
+   }
+  }else if(!is3SlotNet&&p.trophy){
+   if(next.trophyId!=null){next.trophyId=null;changed=true;}
+   if(Object.hasOwn(next,'trophyDisplay')){delete next.trophyDisplay;changed=true;}
+  }
+ }
+ return {next,changed,matched,characterId:extractPlayerCharacterId(payload),autoSyncAvatar:autoSync,autoSyncTrophy};
 }
 async function applySyncedAvatarPreference(sourceId,user,payload,env){
  for(let attempt=0;attempt<3;attempt++){
@@ -70,19 +84,19 @@ async function setQuickSyncPriority(user,sourceId,env){
  }
  return targetId;
 }
-function sourcePreferenceData(source){
+function sourcePreferenceData(source,scores=null){
  let raw={};
  try{raw=typeof source?.preferences==='string'?JSON.parse(source.preferences||'{}'):(source?.preferences||{});}catch{}
  const out=normalizeStoredOpLocks(raw);
  if(typeof reconcileTrophyWithCatalog299==='function'){
-  if(out.trophyDisplay)out.trophyDisplay=reconcileTrophyWithCatalog299(out.trophyDisplay);
-  if(out.trophySub1Display)out.trophySub1Display=reconcileTrophyWithCatalog299(out.trophySub1Display);
-  if(out.trophySub2Display)out.trophySub2Display=reconcileTrophyWithCatalog299(out.trophySub2Display);
+  if(out.trophyDisplay)out.trophyDisplay=reconcileTrophyWithCatalog299(out.trophyDisplay,scores);
+  if(out.trophySub1Display)out.trophySub1Display=reconcileTrophyWithCatalog299(out.trophySub1Display,scores);
+  if(out.trophySub2Display)out.trophySub2Display=reconcileTrophyWithCatalog299(out.trophySub2Display,scores);
  }
  return out;
 }
 function publicSourcePreferences(preferences){const {_scoreOverrides,_scoreRevision,_syncedBoard,_opLocksEpoch,...visible}=preferences||{};return visible;}
-function sourceScoreView(source){const pref=sourcePreferenceData(source);return {preferences:publicSourcePreferences(pref),scoreOverrides:pref._scoreOverrides||{},scoreRevision:pref._scoreRevision||0};}
+function sourceScoreView(source,scores=null){const pref=sourcePreferenceData(source,scores);return {preferences:publicSourcePreferences(pref),scoreOverrides:pref._scoreOverrides||{},scoreRevision:pref._scoreRevision||0};}
 let chartNotesIndex127=null;
 function lookupChartNoteCount127(songId,difficulty){
  if(!chartNotesIndex127){

@@ -5047,24 +5047,40 @@ body:not([data-art-theme="paradiselost"]) .achievement-banner.banner-champagne {
   animation-play-state: paused !important;
 }
 
-/* 7. Mobile GPU Layer Cap (<=2 layers for Legend Trophies) & Blur Budget (<=8px) */
+/* 7. Mobile & Profile-Editor GPU Layer Cap for ALL Version Image Trophies (Spirit / Tribute / Legend) */
+#profileEditor .pe238-trophy-prev .ver-trophy-fx108 :is(.ver-fx-sparks108, .ver-fx-dust108, .ver-fx-orbit108, .ver-fx-chroma108, .ver-fx-pulse108, .ver-fx-sweep108) {
+  display: none !important;
+  animation: none !important;
+}
+#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-aura108 {
+  filter: none !important;
+  animation: none !important;
+  will-change: auto !important;
+}
+#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-body108,
+#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-body108 img {
+  filter: none !important;
+  animation: none !important;
+  will-change: auto !important;
+}
 @media (max-width: 760px) {
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-sparks108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-dust108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-orbit108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-chroma108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-pulse108 {
+  .ver-trophy-fx108 :is(.ver-fx-sparks108, .ver-fx-dust108, .ver-fx-orbit108, .ver-fx-chroma108, .ver-fx-pulse108),
+  .ver-trophy-fx108 .ver-fx-sweep108::after,
+  .trophy-stack297:not(.is-count-1) .ver-trophy-fx108 .ver-fx-sweep108 {
     display: none !important;
     animation: none !important;
   }
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-aura108 {
-    filter: blur(6px) !important;
+  .ver-trophy-fx108 .ver-fx-aura108 {
+    filter: none !important;
     animation: none !important;
     will-change: auto !important;
   }
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-body108,
+  body .player-home.compact-profile .top-trophy .ver-trophy-fx108 .ver-fx-body108 img,
+  body .ver-trophy-fx108 .ver-fx-body108,
+  body .ver-trophy-fx108 .ver-fx-body108 img,
   .ver-trophy-fx108.ver-fx-legend .ver-fx-img108 {
-    filter: drop-shadow(0 2px 6px rgba(124, 58, 237, 0.35)) !important;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.22)) !important;
+    animation: none !important;
     will-change: auto !important;
   }
   .panel, .calcpanel, .scorecard, .composite-folder, .categorycard, .insight-card, .filterpanel, #communityPage .community-tabs {

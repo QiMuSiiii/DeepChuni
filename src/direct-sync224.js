@@ -225,26 +225,26 @@ function normCompactKey224(s){
 
 function parseChunithmColorFromClass224(cls){
  const c=String(cls||'').toLowerCase();
- const bgM=c.match(/(?:honor|trophy)_bg_([a-z0-9]+)/);
- if(bgM){
+ for(const bgM of c.matchAll(/(?:honor_bg|trophy_bg|honor_block|exchange_trophy)_([a-z0-9_]+)/g)){
   const b=bgM[1];
-  if(b==='rainbow'||b==='kop'||b==='staff')return 'rainbow';
-  if(b==='platina'||b==='platinum'||b==='ongeki'||b==='maimai'||b==='pjsk'||b==='geki')return 'platina';
-  if(b==='gold')return 'gold';
+  if(b==='rainbow'||b==='kop'||b==='staff'||b==='maimai'||b==='phoenix_r')return 'rainbow';
+  if(b==='platina'||b==='platinum'||b==='master'||b==='ongeki'||b==='pjsk'||b==='geki'||b==='phoenix_p')return 'platina';
+  if(b==='gold'||b==='expert'||b==='phoenix_g')return 'gold';
   if(b==='silver')return 'silver';
   if(b==='copper'||b==='bronze')return 'copper';
   if(b==='ultima')return 'ultima';
+  if(b==='sp'||b==='img')return 'image';
   if(b==='normal')return 'normal';
  }
- if(/honor_image_/.test(c))return 'image';
- if(/rainbow/.test(c))return 'rainbow';
- if(/platina|platinum/.test(c))return 'platina';
- if(/gold/.test(c))return 'gold';
+ if(/honor_image_|honor_block_sp/.test(c))return 'image';
+ if(/rainbow|phoenix_r/.test(c))return 'rainbow';
+ if(/platina|platinum|phoenix_p/.test(c))return 'platina';
+ if(/gold|phoenix_g/.test(c))return 'gold';
  if(/silver/.test(c))return 'silver';
  if(/copper|bronze/.test(c))return 'copper';
  if(/ultima/.test(c))return 'ultima';
- if(/ongeki|maimai|pjsk|geki/.test(c))return 'platina';
- if(/kop|staff/.test(c))return 'rainbow';
+ if(/ongeki|pjsk|geki/.test(c))return 'platina';
+ if(/maimai|kop|staff/.test(c))return 'rainbow';
  return 'normal';
 }
 
@@ -279,27 +279,35 @@ function parseChunithmHomeHtml224(html){
   const rb=Number(stripTags224(rebM[1]).replace(/[^0-9]/g,''));
   if(Number.isInteger(rb)&&rb>=0&&rb<=99){out.reborn_count=rb;out.reincarnation=rb;}
  }
- // Equipped trophies (up to 3 slots: main + sub1 + sub2, CHUNITHM-NET order)
- const parsedHonors=[];
+ // Equipped trophies (up to 3 slots: main + sub1 + sub2, CHUNITHM-NET order; preserve slot positions even when an image trophy has empty text)
+ const parsedHonors=[null,null,null];
+ let honorSlotIdx=0;
  const honorBlockRe=/<div[^>]+class="([^"]*(?:player_honor_short|honor_block)[^"]*)"([^>]*)>([\s\S]*?)<\/div>(?:\s*<\/div>)?/gi;
  for(const m of src.matchAll(honorBlockRe)){
-  if(parsedHonors.length>=3)break;
+  if(honorSlotIdx>=3)break;
   const cls=m[1]||'',attrs=m[2]||'',inner=m[3]||'';
+  if(/\bhonor_get_block\b|\bhonor_block_none\b/i.test(cls))continue;
   const txtM=inner.match(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
   const hName=stripTags224(txtM?txtM[1]:inner).slice(0,160);
   const frameStr=cls+' '+attrs+' '+inner.slice(0,320);
   const hColor=parseChunithmColorFromClass224(frameStr);
   const imgIdM=frameStr.match(/honor_image_(\d+)/i);
   const hId=imgIdM?Number(imgIdM[1]):null;
+  const hasImgBg=/url\([^)]*\/(?:img|images)\/(?!honor_bg_|trophy_bg_|profile_|rating_|classemblem_|icon_|btn_)/i.test(frameStr);
   if(hName||(Number.isInteger(hId)&&hId>0)){
-   parsedHonors.push({...(Number.isInteger(hId)&&hId>0?{id:hId}:{}),...(hName?{name:hName}:{}),color:hColor});
+   parsedHonors[honorSlotIdx]={...(Number.isInteger(hId)&&hId>0?{id:hId}:{}),...(hName?{name:hName}:{}),color:hColor};
+   honorSlotIdx++;
+  }else if(hasImgBg||/\bplayer_honor_short\b/i.test(cls)){
+   // Reserve slot index so a hashed image trophy in Slot 0 never shifts Sub1/Sub2 into Slot 0/1!
+   honorSlotIdx++;
   }
  }
- if(!parsedHonors.length){
+ if(honorSlotIdx===0){
   for(const m of src.matchAll(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/gi)){
-   if(parsedHonors.length>=3)break;
+   if(honorSlotIdx>=3)break;
    const hName=stripTags224(m[1]).slice(0,160);
-   if(hName)parsedHonors.push({name:hName,color:'normal'});
+   if(hName)parsedHonors[honorSlotIdx]={name:hName,color:'normal'};
+   honorSlotIdx++;
   }
  }
  if(parsedHonors[0])out.trophy=parsedHonors[0];
@@ -577,22 +585,23 @@ function parseChunithmCharacterListHtml224(html){
 function parseChunithmTrophyListHtml224(html){
  const src=String(html||'');
  if(!src)return [];
- const splitter=/(?=<div[^>]+class="[^"]*(?:honor_block|trophy_block|collection_trophy_block|trophy_list_box|honor_list_box)[^"]*")/i;
+ const splitter=/(?=<div[^>]+class="[^"]*(?:honor_block(?!(?:_none)\b)(?:_[a-z0-9_]+)?|trophy_block|collection_trophy_block|trophy_list_box|honor_list_box)\b[^"]*")/i;
  const parts=src.split(splitter).slice(1);
  const out=[];
  const seen=new Set();
  for(const raw of parts){
-  const chunk=raw.slice(0,1800);
-  const openTagM=chunk.match(/^<div[^>]+class="([^"]+)"/i);
+  const chunk=raw.slice(0,2200);
+  const openTagM=chunk.match(/^<div[^>]+class="([^"]+)"([^>]*)>/i);
+  if(openTagM&&/\bhonor_get_block\b|\bhonor_block_none\b/i.test(openTagM[1]))continue;
   const textM=chunk.match(/class="[^"]*(?:honor_text|trophy_text|trophy_name|honor_name)[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
   const name=textM?stripTags224(textM[1]).slice(0,160):'';
-  if(!name)continue;
-  const clsStr=(openTagM?.[1]||'')+' '+((chunk.match(/class="[^"]*(?:honor_bg|trophy_bg|honor_short|trophy_frame)[^"]*"/gi)||[]).join(' '));
+  const clsStr=(openTagM?.[1]||'')+' '+(openTagM?.[2]||'')+' '+((chunk.match(/class="[^"]*(?:honor_bg|trophy_bg|honor_block_[a-z0-9_]+|honor_short|trophy_frame)[^"]*"/gi)||[]).join(' '));
   const color=parseChunithmColorFromClass224(clsStr);
   const idxM=chunk.match(/name=["'](?:trophy|honor|idx)["'][^>]*value=["'](\d+)["']/i)
    ||chunk.match(/value=["'](\d+)["'][^>]*name=["'](?:trophy|honor|idx)["']/i);
   const rawId=idxM?Number(idxM[1]):null;
-  const key=normMatchKey224(name)+'|'+color;
+  if(!name&&!Number.isInteger(rawId))continue;
+  const key=(Number.isInteger(rawId)?'id:'+rawId:normMatchKey224(name))+'|'+color;
   if(seen.has(key))continue;
   seen.add(key);
   out.push({
@@ -1159,7 +1168,11 @@ function parseDirectSyncPayload224(input){
 
  const playerName=String(rawPlayer.name||parsedHome.name||'CHUNITHM 玩家').replace(/[\p{Cc}]/gu,'').trim().slice(0,48)||'CHUNITHM 玩家';
  const rating=Number.isFinite(Number(rawPlayer.rating))?Number(rawPlayer.rating):(Number.isFinite(parsedHome.rating)?parsedHome.rating:0);
- const resolveEqTrophy=rawVal=>rawVal?(normalizeOwnedTrophies109([rawVal],trophyCat)[0]||null):null;
+ const resolveEqTrophy=rawVal=>{
+  if(!rawVal)return null;
+  const normT=normalizeOwnedTrophies109([rawVal],trophyCat)[0]||null;
+  return normT&&typeof reconcileTrophyWithCatalog299==='function'?reconcileTrophyWithCatalog299(normT,scores):normT;
+ };
  const equippedTrophy=resolveEqTrophy(rawPlayer.trophy||parsedHome.trophy||null);
  const equippedTrophySub1=resolveEqTrophy(rawPlayer.trophySub1||parsedHome.trophySub1||null);
  const equippedTrophySub2=resolveEqTrophy(rawPlayer.trophySub2||parsedHome.trophySub2||null);

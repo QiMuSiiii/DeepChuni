@@ -284,7 +284,8 @@ try {
   assert.equal(restoredPref.trophySub2Id, 3);
   assert.equal(restoredPref.showHomePenguin, true);
 
-  // 10. Test Direct Sync HTML automatically extracts all 3 trophies (main + sub1 + sub2)!
+  // 10. Test Direct Sync HTML automatically extracts & auto-equips all 3 trophies (incl. image trophy + honor_bg_master AJ platina)
+  //     EVEN WHEN user previously saved manual overrides (trophyId: 1, trophySub1Id: 0, trophySub2Id: 0), without tapping「沿用源站」!
   const tokRes = await fetch(`${server.url}/api/direct-sync/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Cookie: cookie, origin: server.url },
@@ -295,9 +296,9 @@ try {
   const directHomeHtml = `<!doctype html><html><body>
     <div class="player_name_in">直连三称号测试</div>
     <div class="player_lv">66</div>
-    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_rainbow.png)"><div class="player_honor_text"><span>直连主称号</span></div></div>
-    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_platina.png)"><div class="player_honor_text"><span>直连副称号一</span></div></div>
-    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/honor_bg_gold.png)"><div class="player_honor_text"><span>直连副称号二</span></div></div>
+    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/images/honor_bg_rainbow.png)"><div class="player_honor_text"><span>直连主称号</span></div></div>
+    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/images/honor_bg_platina.png)"><div class="player_honor_text"><span>直连副称号一</span></div></div>
+    <div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/images/honor_bg_master.png)"><div class="player_honor_text"><span>Just You</span></div></div>
   </body></html>`;
   const directPushRes = await fetch(`${server.url}/api/direct-sync/push`, {
     method: 'POST',
@@ -309,15 +310,60 @@ try {
         friendCode: '<div class="user_data_friend_code">998877665544332</div>',
       },
       scores: [{ id: 2059, level_index: 3, score: 1009000, full_combo: 'alljustice' }],
+      trophies: [{ id: 8773, color: 'image' }],
     }),
   });
   assert.equal(directPushRes.status, 200, 'direct sync push with 3 trophies must succeed');
   const directPushData = await directPushRes.json();
+
+  // Pre-seed stale manual overrides (simulating old trophySub1Id:0, trophySub2Id:0) then re-push updated 3 trophies
+  const pinRes = await fetch(`${server.url}/api/sources/${directPushData.sourceId}/preferences`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie, origin: server.url },
+    body: JSON.stringify({ trophyId: 8773, trophySub1Id: 0, trophySub2Id: 0 }),
+  });
+  assert.equal(pinRes.status, 200);
+
+  const directPushRes2 = await fetch(`${server.url}/api/direct-sync/push`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${directToken}` },
+    body: JSON.stringify({
+      region: 'cn',
+      player: {
+        name: '直连三称号测试',
+        friend_code: '998877665544332',
+        trophy: { id: 8773, color: 'image' },
+        trophySub1: { name: '七海 あおい／夢の合わさる場所で', color: 'platina' },
+        trophySub2: { name: 'Just You', color: 'platina' }
+      },
+      html: {
+        home: directHomeHtml,
+        friendCode: '<div class="user_data_friend_code">998877665544332</div>',
+      },
+      scores: [{ id: 2059, level_index: 3, score: 1009000, full_combo: 'alljustice' }],
+      trophies: [{ id: 8773, color: 'image' }],
+    }),
+  });
+  assert.equal(directPushRes2.status, 200);
+
   const directSrcRes = await fetch(`${server.url}/api/sources/${directPushData.sourceId}`, { headers: { Cookie: cookie } });
   const directSrc = await directSrcRes.json();
-  assert.equal(directSrc.player?.trophy?.name, '直连主称号');
-  assert.equal(directSrc.player?.trophySub1?.name, '直连副称号一');
-  assert.equal(directSrc.player?.trophySub2?.name, '直连副称号二');
+  assert.equal(directSrc.player?.trophy?.id, 8773);
+  assert.equal(directSrc.player?.trophy?.name, 'Tribute of AMAZON');
+  assert.equal(directSrc.player?.trophySub1?.name, '七海 あおい／夢の合わさる場所で');
+  assert.equal(directSrc.player?.trophySub1?.color, 'platina');
+  assert.equal(directSrc.player?.trophySub2?.name, 'Just You');
+  assert.equal(directSrc.player?.trophySub2?.color, 'platina', 'MASTER AJ honor_bg_master must stay platina');
+  assert.equal(directSrc.preferences?.trophyId ?? null, null, 'autoSyncTrophy must reset stale trophyId override');
+  assert.equal(directSrc.preferences?.trophySub1Id ?? null, null, 'autoSyncTrophy must reset stale trophySub1Id:0 override');
+  assert.equal(directSrc.preferences?.trophySub2Id ?? null, null, 'autoSyncTrophy must reset stale trophySub2Id:0 override');
+
+  // Verify mobile upward-scroll GPU guard: .player-home must NOT use contain:paint (prevents top-tile white eviction)
+  const containStyle = await page.evaluate(() => {
+    const card = document.querySelector('.player-home.compact-profile');
+    return card ? getComputedStyle(card).contain : '';
+  });
+  assert.ok(!containStyle.includes('paint'), `.player-home must not use contain:paint (got "${containStyle}")`);
 
   await context.close();
   console.log(`PASS triple-trophy-home-penguin-browser: adaptive heights (3:${Math.round(state3.cardH)}px > 2:${Math.round(h2)}px > 1:${Math.round(h1)}px > 0:${Math.round(state0.cardH)}px), home penguin toggle & jump, 6 viewports x 3 themes & clean recents verified!`);

@@ -384,17 +384,20 @@ func isBlockedNode(n *html.Node) bool {
 	}) != nil
 }
 
-var reHonorBgColor = regexp.MustCompile(`(?i)(?:honor|trophy)_bg_([a-z0-9]+)`)
+var reHonorBgColor = regexp.MustCompile(`(?i)(?:honor_bg|trophy_bg|honor_block|exchange_trophy)_([a-z0-9_]+)`)
 
 func colorFromFrame(frame string) string {
 	low := strings.ToLower(frame)
-	if m := reHonorBgColor.FindStringSubmatch(low); len(m) == 2 {
+	for _, m := range reHonorBgColor.FindAllStringSubmatch(low, -1) {
+		if len(m) != 2 {
+			continue
+		}
 		switch m[1] {
-		case "rainbow", "kop", "staff":
+		case "rainbow", "kop", "staff", "maimai", "phoenix_r":
 			return "rainbow"
-		case "platina", "platinum", "ongeki", "maimai", "pjsk", "geki":
+		case "platina", "platinum", "master", "ongeki", "pjsk", "geki", "phoenix_p":
 			return "platina"
-		case "gold":
+		case "gold", "expert", "phoenix_g":
 			return "gold"
 		case "silver":
 			return "silver"
@@ -402,18 +405,20 @@ func colorFromFrame(frame string) string {
 			return "copper"
 		case "ultima":
 			return "ultima"
+		case "sp", "img":
+			return "image"
 		case "normal":
 			return "normal"
 		}
 	}
 	switch {
-	case strings.Contains(low, "honor_image"):
+	case strings.Contains(low, "honor_image") || strings.Contains(low, "honor_block_sp"):
 		return "image"
-	case strings.Contains(low, "rainbow"):
+	case strings.Contains(low, "rainbow") || strings.Contains(low, "phoenix_r"):
 		return "rainbow"
-	case strings.Contains(low, "platina") || strings.Contains(low, "platinum"):
+	case strings.Contains(low, "platina") || strings.Contains(low, "platinum") || strings.Contains(low, "phoenix_p"):
 		return "platina"
-	case strings.Contains(low, "gold"):
+	case strings.Contains(low, "gold") || strings.Contains(low, "phoenix_g"):
 		return "gold"
 	case strings.Contains(low, "silver"):
 		return "silver"
@@ -421,9 +426,9 @@ func colorFromFrame(frame string) string {
 		return "copper"
 	case strings.Contains(low, "ultima"):
 		return "ultima"
-	case strings.Contains(low, "ongeki") || strings.Contains(low, "maimai") || strings.Contains(low, "pjsk"):
+	case strings.Contains(low, "ongeki") || strings.Contains(low, "pjsk"):
 		return "platina"
-	case strings.Contains(low, "kop") || strings.Contains(low, "staff"):
+	case strings.Contains(low, "maimai") || strings.Contains(low, "kop") || strings.Contains(low, "staff"):
 		return "rainbow"
 	default:
 		return "normal"
@@ -475,11 +480,18 @@ func extractTrophyImgInfo(node *html.Node) (string, *int) {
 		}
 		// Skip generic color plate backgrounds and UI icons; keep unique image-trophy files.
 		isGeneric := strings.HasPrefix(low, "honor_bg_") ||
+			strings.HasPrefix(low, "trophy_bg_") ||
+			strings.HasPrefix(low, "profile_") ||
+			strings.HasPrefix(low, "rating_") ||
+			strings.HasPrefix(low, "classemblem_") ||
+			strings.HasPrefix(low, "musiclevel_") ||
+			strings.HasPrefix(low, "bg_") ||
 			strings.HasPrefix(low, "icon_") ||
 			strings.HasPrefix(low, "btn_") ||
 			strings.Contains(low, "arrow") ||
 			strings.Contains(low, "frame_")
-		if !isGeneric && (strings.Contains(low, "honor") || strings.Contains(low, "trophy") || strings.Contains(strings.ToLower(clean), "/img/")) {
+		lowClean := strings.ToLower(clean)
+		if !isGeneric && (strings.Contains(low, "honor") || strings.Contains(low, "trophy") || strings.Contains(lowClean, "/img/") || strings.Contains(lowClean, "/images/")) {
 			bestKey = low
 		}
 	}
@@ -499,10 +511,15 @@ func isTrophyNoiseLabel(s string) bool {
 }
 
 func parseTrophyNode(node *html.Node) *TrophyItem {
+	// Primary title text selectors (NEVER match honor_get_text here unless standalone fallback:
+	// on CHUNITHM-NET /mobile/collection/trophy/, .honor_get_text is the unlock condition text).
 	label := findFirst(node, func(n *html.Node) bool {
-		return hasAnyClass(n, "player_honor_text_view", "player_honor_text", "honor_text", "honor_get_text", "trophy_text", "trophy_name", "honor_name", "honor_block_text", "trophy_block_text") ||
-			hasClassSubstring(n, "honor_text") || hasClassSubstring(n, "trophy_text") || hasClassSubstring(n, "trophy_name")
+		return hasAnyClass(n, "player_honor_text_view", "player_honor_text", "honor_now_text_view", "honor_now_text", "honor_text_view", "honor_text", "trophy_text", "trophy_name", "honor_name", "honor_block_text", "trophy_block_text") ||
+			hasClassSubstring(n, "player_honor_text") || hasClassSubstring(n, "trophy_text") || hasClassSubstring(n, "trophy_name")
 	})
+	if label == nil && !hasClass(node, "honor_block_sp") {
+		label = findFirst(node, func(n *html.Node) bool { return hasClass(n, "honor_get_text") })
+	}
 	name := ""
 	if label != nil {
 		name = nodeText(label)
@@ -528,8 +545,8 @@ func parseTrophyNode(node *html.Node) *TrophyItem {
 			name = t
 		}
 	}
-	if name == "" && (hasClassSubstring(node, "honor") || hasClassSubstring(node, "trophy")) {
-		cand := nodeTextExcluding(node, "btn", "button", "honor_set_btn", "trophy_set_btn", "honor_explain", "trophy_explain")
+	if name == "" && !hasClass(node, "honor_block_sp") && (hasClassSubstring(node, "honor") || hasClassSubstring(node, "trophy")) {
+		cand := nodeTextExcluding(node, "btn", "button", "honor_set_btn", "trophy_set_btn", "honor_explain", "trophy_explain", "honor_get_block", "honor_get_text")
 		if len([]rune(cand)) <= 80 && !isTrophyNoiseLabel(cand) {
 			name = cand
 		}
@@ -1142,21 +1159,77 @@ func isEquippedTrophyCard(node *html.Node) bool {
 		strings.Contains(meta, "メイン設定中")
 }
 
+func hasHonorBlockBannerClass(n *html.Node) bool {
+	if n == nil || n.Type != html.ElementNode {
+		return false
+	}
+	for _, c := range strings.Fields(attr(n, "class")) {
+		if c == "honor_block" {
+			return true
+		}
+		if strings.HasPrefix(c, "honor_block_") && c != "honor_block_none" {
+			return true
+		}
+	}
+	return false
+}
+
+func nextElementSibling(n *html.Node) *html.Node {
+	for cur := n; cur != nil; {
+		cur = cur.NextSibling
+		if cur != nil && cur.Type == html.ElementNode {
+			return cur
+		}
+	}
+	return nil
+}
+
 func parseTrophiesDoc(doc *html.Node, p *PlayerInfo, out *[]TrophyItem) PageCount {
 	rep := PageCount{Kind: "trophies", Status: 200}
 	isTrophyNode := func(n *html.Node) bool {
-		return hasAnyClass(n, "player_honor_short", "honor_block", "trophy_block", "collection_trophy_block", "trophy_list_box", "honor_list_box") ||
+		return hasHonorBlockBannerClass(n) ||
+			hasAnyClass(n, "player_honor_short", "trophy_block", "collection_trophy_block", "trophy_list_box", "honor_list_box") ||
 			hasClassSubstring(n, "honor_get_block")
 	}
 	nodes := findAll(doc, isTrophyNode)
+	pairedGetBlocks := map[*html.Node]bool{}
 	hasAnyHomeHonor := p != nil && (p.Trophy != nil || p.TrophySub1 != nil || p.TrophySub2 != nil || p.EquippedTrophyImgKey != "" || p.EquippedTrophyImgKeys[0] != "" || p.EquippedTrophyImgKeys[1] != "" || p.EquippedTrophyImgKeys[2] != "")
 	eqSlot := 0
 	for _, node := range nodes {
-		if isBlockedNode(node) || closest(node.Parent, isTrophyNode) != nil {
+		if pairedGetBlocks[node] || isBlockedNode(node) || closest(node.Parent, isTrophyNode) != nil {
 			continue
 		}
+		var pairedGet *html.Node
+		if hasHonorBlockBannerClass(node) {
+			if sib := nextElementSibling(node); sib != nil && hasClassSubstring(sib, "honor_get_block") {
+				pairedGet = sib
+				pairedGetBlocks[sib] = true
+			}
+		}
 		rep.Rows++
-		if item := parseTrophyNode(node); item != nil {
+		item := parseTrophyNode(node)
+		if pairedGet != nil {
+			if item == nil {
+				item = &TrophyItem{Color: colorFromFrame(collectStylesAndClasses(node))}
+			}
+			if item.ID == nil {
+				item.ID = inputInt(pairedGet, "trophy", "honor", "idx", "trophyId")
+			}
+			if item.ImgKey == "" {
+				if k, id2 := extractTrophyImgInfo(pairedGet); k != "" || id2 != nil {
+					if item.ImgKey == "" {
+						item.ImgKey = k
+					}
+					if item.ID == nil {
+						item.ID = id2
+					}
+				}
+			}
+			if item.Color == "normal" && item.ImgKey != "" {
+				item.Color = "image"
+			}
+		}
+		if item != nil && (item.Name != "" || item.ID != nil || item.ImgKey != "") {
 			if p != nil && (item.Name != "" || item.ID != nil) {
 				matchedAny := false
 				if item.ImgKey != "" {
@@ -1171,9 +1244,10 @@ func parseTrophiesDoc(doc *html.Node, p *PlayerInfo, out *[]TrophyItem) PageCoun
 						matchedAny = true
 					}
 				}
+				equippedHere := isEquippedTrophyCard(node) || (pairedGet != nil && isEquippedTrophyCard(pairedGet))
 				// Only fall back to explicit equipped markers if home page yielded no honors at all;
 				// never let generic inventory cards (like "NEW COMER") overwrite home honors!
-				if !matchedAny && !hasAnyHomeHonor && isEquippedTrophyCard(node) && eqSlot < 3 {
+				if !matchedAny && !hasAnyHomeHonor && equippedHere && eqSlot < 3 {
 					setPlayerTrophySlot(p, eqSlot, item)
 					eqSlot++
 				}

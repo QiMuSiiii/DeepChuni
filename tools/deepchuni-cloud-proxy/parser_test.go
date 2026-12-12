@@ -61,6 +61,69 @@ func TestEquippedTrophyAllFormats(t *testing.T) {
 	if p4.Trophy == nil || p4.Trophy.Name != "Forever and…" || p4.Trophy.Color != "platina" {
 		t.Fatalf("case 4 equipped badge failed: %+v", p4.Trophy)
 	}
+
+	// 5. Real CHUNITHM-NET 3-slot home (image trophy Slot 0 + platina Slot 1 + MASTER AJ honor_bg_master Slot 2)
+	//    cross-matched against real /mobile/collection/trophy/ accordion sibling pairs (.honor_block_* + .honor_get_block)
+	p5 := PlayerInfo{}
+	d5Home := parseDoc(t, `
+	<div class="player_honor_block">
+		<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/img/9f8e7d6c5b4a.png)">
+			<div class="player_honor_text_view"><div class="player_honor_text"><span></span></div></div>
+		</div>
+		<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/images/honor_bg_platina.png)">
+			<div class="player_honor_text_view"><div class="player_honor_text"><span>七海 あおい／夢の合わさる場所で</span></div></div>
+		</div>
+		<div class="player_honor_short" style="background-image:url(https://chunithm.wahlap.com/mobile/images/honor_bg_master.png)">
+			<div class="player_honor_text_view"><div class="player_honor_text"><span>Just You</span></div></div>
+		</div>
+	</div>`)
+	parsePlayerDoc(d5Home, "", &p5)
+	if p5.EquippedTrophyImgKeys[0] != "9f8e7d6c5b4a.png" {
+		t.Fatalf("case 5 slot0 imgKey mismatch: %+v", p5.EquippedTrophyImgKeys)
+	}
+	if p5.TrophySub1 == nil || p5.TrophySub1.Name != "七海 あおい／夢の合わさる場所で" || p5.TrophySub1.Color != "platina" {
+		t.Fatalf("case 5 slot1 mismatch: %+v", p5.TrophySub1)
+	}
+	if p5.TrophySub2 == nil || p5.TrophySub2.Name != "Just You" || p5.TrophySub2.Color != "platina" {
+		t.Fatalf("case 5 slot2 MASTER AJ platina mismatch: %+v", p5.TrophySub2)
+	}
+
+	d5Coll := parseDoc(t, `
+	<div class="honor_now" style="background-image:url(https://chunithm.wahlap.com/mobile/img/9f8e7d6c5b4a.png)"></div>
+	<div class="honor_block_normal"><div class="honor_text_view"><div class="honor_text"><span>NEW COMER</span></div></div></div>
+	<div class="honor_get_block"><div class="honor_get_text">デフォルト称号 セットすると、称号を付け替えられます</div><form><input type="hidden" name="idx" value="0"></form></div>
+	<div class="honor_block_expert"><div class="honor_text_view"><div class="honor_text"><span>Just You</span></div></div></div>
+	<div class="honor_get_block"><div class="honor_get_text">Just You/EXPERT/ALL JUSTICE達成</div><form><input type="hidden" name="idx" value="3575"></form></div>
+	<div class="honor_block_master"><div class="honor_text_view"><div class="honor_text"><span>Just You</span></div></div></div>
+	<div class="honor_get_block"><div class="honor_get_text">Just You/MASTER/ALL JUSTICE達成</div><form><input type="hidden" name="idx" value="3576"></form></div>
+	<div class="honor_block_sp" style="background-image:url(https://chunithm.wahlap.com/mobile/img/9f8e7d6c5b4a.png)"></div>
+	<div class="honor_get_block"><div class="honor_get_text">CHUNITHM AMAZONの全ての譜面でRANK SSSを達成した証です。</div><form><input type="hidden" name="idx" value="8773"></form></div>
+	<div class="honor_block_phoenix_g"><div class="honor_text_view"><div class="honor_text"><span>明坂 芹菜</span></div></div></div>
+	<div class="honor_get_block"><div class="honor_get_text">キャラクタークエスト 50%</div><form><input type="hidden" name="idx" value="9001"></form></div>
+	<div class="honor_block_phoenix_p"><div class="honor_text_view"><div class="honor_text"><span>明坂 芹菜</span></div></div></div>
+	<div class="honor_get_block"><div class="honor_get_text">キャラクタークエスト 75%</div><form><input type="hidden" name="idx" value="9002"></form></div>
+	<div class="honor_block_phoenix_r"><div class="honor_text_view"><div class="honor_text"><span>明坂 芹菜</span></div></div></div>
+	<div class="honor_get_block"><div class="honor_get_text">キャラクタークエスト Rank50</div><form><input type="hidden" name="idx" value="9003"></form></div>
+	<div class="honor_block_maimai"><div class="honor_text_view"><div class="honor_text"><span>KOP maimai</span></div></div></div>
+	<div class="honor_get_block"><div class="honor_get_text">KOP</div><form><input type="hidden" name="idx" value="9004"></form></div>
+	`)
+	var list5 []TrophyItem
+	rep5 := parseTrophiesDoc(d5Coll, &p5, &list5)
+	if rep5.Read != 8 || len(list5) != 8 {
+		t.Fatalf("case 5 expected 8 trophies read, got rep=%+v len=%d", rep5, len(list5))
+	}
+	if p5.Trophy == nil || p5.Trophy.ID == nil || *p5.Trophy.ID != 8773 || p5.Trophy.Color != "image" {
+		t.Fatalf("case 5 slot0 Tribute of AMAZON (#8773) resolution failed: %+v", p5.Trophy)
+	}
+	if list5[0].Name != "NEW COMER" || list5[0].ID == nil || *list5[0].ID != 0 || list5[0].Color != "normal" {
+		t.Fatalf("case 5 NEW COMER polluted by explain_text: %+v", list5[0])
+	}
+	if list5[1].Color != "gold" || list5[2].Color != "platina" || list5[3].Color != "image" {
+		t.Fatalf("case 5 AJ/image colors wrong: exp=%s mas=%s sp=%s", list5[1].Color, list5[2].Color, list5[3].Color)
+	}
+	if list5[4].Color != "gold" || list5[5].Color != "platina" || list5[6].Color != "rainbow" || list5[7].Color != "rainbow" {
+		t.Fatalf("case 5 phoenix/maimai colors wrong: %s %s %s %s", list5[4].Color, list5[5].Color, list5[6].Color, list5[7].Color)
+	}
 }
 
 func TestPenguinAvatarParser(t *testing.T) {

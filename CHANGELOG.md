@@ -1,3 +1,24 @@
+# v300 · 直连三称号与乐曲AJ颜色精准提取、自动装备、上滑白底修复及流畅度优化
+
+2026-12-12，基于 v299。
+
+- 变更：
+  - **补齐 CHUNITHM-NET 全量 15 类称号背景映射并根治乐曲 AJ 白金/金称号变白**（`tools/deepchuni-cloud-proxy/parser.go`、`src/direct-sync224.js`、`src/trophies109.js`、`src/trophy-server109.js`、`src/score-server.js`、`src/server.js`）：
+    - 经核验国服/国际服/日服 CHUNITHM-NET 官方 `contents.css`，补齐 `honor_bg_master` / `honor_block_master` → `platina`（全量 1,973 条 MASTER AJ 乐曲称号，如 `Just You`）、`honor_bg_expert` / `honor_block_expert` → `gold`（全量 1,973 条 EXPERT AJ 乐曲称号）、`honor_bg_phoenix_g/p/r` → `gold/platina/rainbow`、`honor_bg_maimai` → `rainbow` 与 `honor_block_sp` → `image`。
+    - 升级 `reconcileTrophyWithCatalog299`，结合玩家自身乐曲 AJ 成绩自动修复历史已入库的负 ID `normal` 乐曲 AJ 称号，并自动过滤历史误入库存的说明文字与负 ID 重复项。
+  - **修复直连图片称号跨页匹配、消除 `NEW COMER` 覆盖主槽并默认自动装备三称号**（`tools/deepchuni-cloud-proxy/parser.go`、`scraper.go`、`src/score-server.js`、`src/server.js`、`src/refactor.js`）：
+    - 修复 `/mobile/collection/trophy/` 手风琴结构（相邻 `.honor_block_*` 横幅与 `.honor_get_block` 表单兄弟节点）配对解析：从 `.honor_block_*` 提取真实标题、底色与哈希图片 `ImgKey`，从相邻 `.honor_get_block` 提取真实 `idx`（如 `#8773 Tribute of AMAZON`），不再将解锁条件 `.honor_get_text` 误识为称号名；移除 `collection/` 与 `setMain/` 对主页槽位的二次提取，彻底杜绝库存首项 `NEW COMER`（`idx=0`）覆盖主称号槽。
+    - 新增 `autoSyncTrophy`（默认开启，可在「编辑资料」按需关闭）：直连/源站同步出佩戴称号时自动清理旧手动槽位覆盖并即刻装备全部 3 个同步称号，无需手动点击「沿用源站」。
+  - **修复手机端从下往上滑时主页名牌卡上半截金底丢失变白及消除个人主页/称号选择卡顿**（`src/possession.css`、`src/arcade-hud141.css`、`src/design-system114.css`、`src/performance85.js`、`src/features107.css`、`src/trophy-picker109.js`、`src/trophies109.js`、`src/refactor.js`）：
+    - 移除 `.player-home.compact-profile` 的 `contain: paint` + `transform: translateZ(0)` 强制离屏瓦片隔离，避免 `.player-home` 在上滑重入视口时被 `IntersectionObserver` 中途改写类名，收紧移动端底板流光伪元素尺寸与金底白光不透明度，并为移动端与编辑资料预览补齐全部版本图片称号（Spirit / Tribute / Legend）的 GPU 模糊/多重阴影/遮罩层预算，彻底修复移动端从下往上滑时名牌卡顶部 256px 合成瓦片变白丢底的问题。
+    - 为 `normalizeOwnedTrophies109` 增加 `WeakMap` 目录索引缓存，在编辑资料未展开称号抽屉时跳过预渲染千级隐藏 `<option>`，为 `setupTrophyPicker109` 增加 `enrichedList` 记忆化、按需同步 `<select>`、已拥有称号请求缓存与列表 `content-visibility: auto`，彻底消除打开编辑资料及点击切换称号时的主线程卡顿。
+- 验证：
+  - Go 云代理 `go vet` + `go test -v`（含真实三槽 `Tribute of AMAZON` + `honor_bg_platina` + `honor_bg_master` `Just You` 与手风琴兄弟节点交叉解析单测）全部通过；`tests/trophy-color-integrity.mjs`、`tests/triple-trophy-home-penguin-browser.mjs`、`tests/v277-mobile-scroll-browser.mjs`、`tests/priority95-browser.mjs`、`npm run dx:ui`（60 视图状态 × 三主题 0 错误 0 警告）、`npm run dx:test -- --unit`（128/128）、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 腾讯云云代理（`129.204.76.64:8080`）重新编译热更新并验证 `active`；三端构建一致，核查 `origin/main` 无冲突后推送 GitHub `main` 并完成 Cloudflare Workers `--keep-vars` 生产部署，双域名 `/api/build` 核验一致。
+- 已知限制：
+  - 无 D1 数据库迁移；此前已同步入库但主称号槽曾被旧版代理写为 `NEW COMER` 的直连档案，重新执行一次直连同步即可自动识别并装备完整三称号（历史 `Just You` 等乐曲 AJ 称号刷新即自动恢复白金/金色）。
+
 # v299 · 称号颜色体系全量修正、HTML 实体清理、直连三称号解析修复与编辑资料防溢出
 
 2026-12-12，基于 v298。
