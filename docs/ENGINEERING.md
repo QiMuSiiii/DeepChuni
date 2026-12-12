@@ -5,7 +5,7 @@
 ## 1. 必须先知道的架构事实
 
 - **前后端都是拼接构建。** `scripts/compose.mjs` 把 `src/` 下的文件按手写顺序拼成一个全局作用域：前端为 `APP`，服务端为 Worker 代码。后加载的文件可以重新赋值，覆盖前面同名的函数。这是历史债务的主要来源。
-- **合并进 `main` 就会自动部署生产环境**（`.github/workflows/deploy-prod.yml`，只改 `docs/**`、`*.md` 的提交除外）。所以对 `main` 的任何改动都等同上线。
+- **合并进 `main` 就会自动部署生产环境**（`.github/workflows/deploy-prod.yml`）。只改文档、测试、`tools/`、其他工作流或开发工具脚本的提交不部署，清单见该文件的 `paths-ignore`；构建或部署会读取的文件不得加入清单。所以对 `main` 的任何改动都等同上线。
 - 构建产物（`worker/`、`dist/`、`deploy/*/app.mjs` 等）不入库，清单以 `.gitignore` 为准。
 
 ## 2. 对外契约（不得改名或改变语义）

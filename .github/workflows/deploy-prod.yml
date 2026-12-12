@@ -3,9 +3,27 @@ name: Auto Deploy Production
 on:
   push:
     branches: [main]
+    # Changes that cannot alter the deployed site do not redeploy (#46). A push that also touches
+    # any other path still deploys. Nothing the build or deploy reads may be listed here: only
+    # docs, tests, the Go tools (built by their own workflows), other workflows and dev-only scripts.
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
+      - 'tests/**'
+      - 'tools/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/cloud-proxy.yml'
+      - '.github/workflows/build-direct-sync.yml'
+      - 'scripts/dx-*.mjs'
+      - 'scripts/debt-check.mjs'
+      - 'scripts/debt-baseline.json'
+      - 'scripts/bump-version.mjs'
+      - 'scripts/build-fingerprint.mjs'
+      - 'scripts/api-golden*.mjs'
+      - 'scripts/test.mjs'
+      - 'scripts/test-suite.mjs'
+      - 'scripts/dev.mjs'
   workflow_dispatch:
     inputs:
       force_renderer_build:
