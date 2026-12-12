@@ -62,7 +62,9 @@
  }
 
  // Viewport Animation Controller: keep visible effects live while pausing off-screen items.
- const ANIM_SELECTORS85='.composite-folder,.categorycard,.achievement-console,.player-home,.insight-home,.ver-trophy-fx108,.gem-bar,.award-plaque';
+ // Note: .player-home (and its inner .ver-trophy-fx108) is intentionally excluded so IntersectionObserver never
+ // mutates .player-home classes mid-scroll when scrolling back up into #profilePage (avoids Android Chromium raster tile blanking).
+ const ANIM_SELECTORS85='.composite-folder,.categorycard,.achievement-console,.insight-home,#versionPage .ver-trophy-fx108,.gem-bar,.award-plaque';
  const reduceMotionMql85=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion:reduce)'):null;
  const observed85=new Set();
  const pendingOffscreen85=new Map();

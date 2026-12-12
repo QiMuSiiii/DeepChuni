@@ -261,9 +261,6 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 	// Step 5: Equipped Character, Full Character List (real per-character ranks), Full Trophies & Collections
 	job.setProgress("正在读取全部角色真实等级…", 78)
 	collDoc := fetchPaginated("equipped", "collection/", func(doc *html.Node) PageCount {
-		if packet.Player.Trophy == nil || packet.Player.Trophy.Name == "" {
-			extractEquippedTrophyFromDoc(doc, &packet.Player)
-		}
 		return parseCharactersDoc(doc, "equipped", &packet.Player, &packet.Characters)
 	})
 	fetchPaginated("characters", "collection/characterList/", func(doc *html.Node) PageCount {
@@ -274,13 +271,6 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 	fetchPaginated("trophies", "collection/trophy/", func(doc *html.Node) PageCount {
 		return parseTrophiesDoc(doc, &packet.Player, &packet.Trophies)
 	})
-	// Read-only fallback: if equipped trophy is still missing (e.g. image trophy with hashed filename), inspect setMain page header (GET only, never POST).
-	if packet.Player.Trophy == nil || packet.Player.Trophy.Name == "" {
-		time.Sleep(220 * time.Millisecond)
-		if smDoc, _, _, smSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/collection/trophy/setMain/", nil, "https://"+wahlapGameHost+"/mobile/collection/trophy/"); err == nil && smSt == 200 && smDoc != nil {
-			extractEquippedTrophyFromDoc(smDoc, &packet.Player)
-		}
-	}
 
 	job.setProgress("正在读取名牌版与地图头像…", 91)
 	fetchPaginated("plates", "collection/nameplate/", func(doc *html.Node) PageCount {
@@ -416,6 +406,9 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 	fmtT := func(t *TrophyItem) string {
 		if t == nil {
 			return "none"
+		}
+		if t.ID != nil {
+			return fmt.Sprintf("#%d:%q(%s)", *t.ID, t.Name, t.Color)
 		}
 		return fmt.Sprintf("%q(%s)", t.Name, t.Color)
 	}

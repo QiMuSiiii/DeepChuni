@@ -84,4 +84,60 @@ assert.notEqual(sandbox.resolveTrophyColor108({ name: 'ゲスの極み', color: 
 assert.notEqual(sandbox.resolveTrophyColor108({ name: '神っぽいな', color: '' }), 'rainbow');
 assert.equal(sandbox.resolveTrophyColor108({ name: 'CHUNITHM NEW ログイン300日達成！', color: '' }), 'rainbow');
 
+// 6. All 15 official CHUNITHM-NET honor_bg_* / honor_block_* classes & legacy AJ self-healing
+const songCatalog = JSON.parse(fs.readFileSync(path.join(root, 'src/catalog-24000.json'), 'utf8'));
+sandbox.OWNED_TROPHY_CATALOG109 = cat;
+sandbox.PROFILE_TROPHIES = { trophies: [] };
+sandbox.CATALOG = songCatalog;
+vm.runInContext(fs.readFileSync(path.join(root, 'src/trophy-server109.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'src/direct-sync224.js'), 'utf8'), sandbox);
+
+const expectedFrames = [
+  ['honor_bg_normal.png', 'normal'],
+  ['honor_bg_copper.png', 'copper'],
+  ['honor_bg_silver.png', 'silver'],
+  ['honor_bg_gold.png', 'gold'],
+  ['honor_bg_expert.png', 'gold'],
+  ['honor_bg_phoenix_g.png', 'gold'],
+  ['honor_bg_platina.png', 'platina'],
+  ['honor_bg_master.png', 'platina'],
+  ['honor_bg_phoenix_p.png', 'platina'],
+  ['honor_bg_ongeki.png', 'platina'],
+  ['honor_bg_rainbow.png', 'rainbow'],
+  ['honor_bg_staff.png', 'rainbow'],
+  ['honor_bg_maimai.png', 'rainbow'],
+  ['honor_bg_phoenix_r.png', 'rainbow'],
+  ['honor_bg_ultima.png', 'ultima'],
+  ['honor_block_sp', 'image'],
+  ['honor_block_master', 'platina'],
+  ['honor_block_expert', 'gold']
+];
+for (const [frame, want] of expectedFrames) {
+  assert.equal(sandbox.parseChunithmColorFromClass224(frame), want, `Frame ${frame} must map to ${want}`);
+}
+
+const parsedList = sandbox.parseChunithmTrophyListHtml224(`
+  <div class="honor_block_normal"><div class="honor_text_view"><div class="honor_text"><span>NEW COMER</span></div></div></div>
+  <div class="honor_get_block"><div class="honor_get_text">デフォルト称号 セットすると、称号を付け替えられます</div><form><input type="hidden" name="idx" value="0"></form></div>
+  <div class="honor_block_master"><div class="honor_text_view"><div class="honor_text"><span>Just You</span></div></div></div>
+  <div class="honor_get_block"><div class="honor_get_text">Just You/MASTER/ALL JUSTICE達成</div><form><input type="hidden" name="idx" value="3576"></form></div>
+  <div class="honor_block_sp" style="background-image:url(https://chunithm.wahlap.com/mobile/img/9f8e7d6c.png)"></div>
+  <div class="honor_get_block"><div class="honor_get_text">CHUNITHM AMAZONの全ての譜面でRANK SSSを達成した証です。</div><form><input type="hidden" name="idx" value="8773"></form></div>
+`);
+const plainList = JSON.parse(JSON.stringify(parsedList));
+assert.equal(plainList.length, 3);
+assert.deepEqual(plainList[0], { id: 0, name: 'NEW COMER', color: 'normal' });
+assert.deepEqual(plainList[1], { id: 3576, name: 'Just You', color: 'platina' });
+assert.deepEqual(plainList[2], { id: 8773, name: '', color: 'image' });
+
+const justYouSong = songCatalog.songs.find(s => s.title === 'Just You');
+assert.ok(justYouSong, 'Just You must exist in catalog-24000');
+const healedJustYou = sandbox.reconcileTrophyWithCatalog299(
+  { id: -1483226730, name: 'Just You', color: 'normal', group: 'normal' },
+  [{ id: justYouSong.id, level_index: 3, score: 1009850, full_combo: 'alljustice' }]
+);
+assert.equal(healedJustYou.id, 3576, 'Legacy normal Just You must self-heal to #3576');
+assert.equal(healedJustYou.color, 'platina', 'Legacy normal Just You with MASTER AJ must self-heal to platina');
+assert.equal(healedJustYou.group, 'aj-mas');
+
 console.log('trophy-color-integrity: PASS');

@@ -166,7 +166,10 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
   }
  };
 
+ let availableRev=1,enrichedCache=null,enrichedCacheKey='',lastSelectKey='';
  const enrichedList=()=>{
+  const ck=availableRev+'|'+(state.guide?'1':'0');
+  if(enrichedCache&&enrichedCacheKey===ck)return enrichedCache;
   const arr=[];
   for(const t of available.values()){
    const color=normalizeTrophyPickerColor226(t);
@@ -175,7 +178,28 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
    const hay=norm([t.name,gHit?.cz||'',gHit?.cj||'',...(gHit?.sn||[])].join(' '));
    arr.push({t,color,cat,hay,gHit});
   }
+  enrichedCache=arr;
+  enrichedCacheKey=ck;
   return arr;
+ };
+
+ const syncHiddenSelect300=queryMatches=>{
+  const selVal=settingsDraft.trophyId!=null&&settingsDraft.trophyId!==0?String(settingsDraft.trophyId):'';
+  const sk=availableRev+'|'+state.q;
+  if(lastSelectKey!==sk){
+   lastSelectKey=sk;
+   const selectMap=new Map(queryMatches.map(x=>[Number(x.t.id),x.t]));
+   if(selVal&&available.has(Number(selVal)))selectMap.set(Number(selVal),available.get(Number(selVal)));
+   select.innerHTML=trophyOptions109(selectMap,settingsDraft.trophyId);
+   return;
+  }
+  if(selVal&&!Array.from(select.options).some(o=>o.value===selVal)&&available.has(Number(selVal))){
+   const opt=document.createElement('option');
+   opt.value=selVal;
+   opt.textContent=available.get(Number(selVal)).name;
+   select.append(opt);
+  }
+  if(select.value!==selVal)select.value=selVal;
  };
 
  const renderPicker=()=>{
@@ -184,10 +208,8 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
   const terms=norm(state.q).trim().split(/\s+/).filter(Boolean);
   const queryMatches=terms.length?allItems.filter(x=>terms.every(term=>x.hay.includes(term))):allItems;
 
-  // Sync hidden <select> with Slot 0 for full backward compatibility
-  const selectMap=new Map(queryMatches.map(x=>[Number(x.t.id),x.t]));
-  if(settingsDraft.trophyId!=null&&settingsDraft.trophyId!==0&&available.has(Number(settingsDraft.trophyId)))selectMap.set(Number(settingsDraft.trophyId),available.get(Number(settingsDraft.trophyId)));
-  select.innerHTML=trophyOptions109(selectMap,settingsDraft.trophyId);
+  // Sync hidden <select> with Slot 0 without rebuilding 1,000+ <option> nodes on every click
+  syncHiddenSelect300(queryMatches);
 
   // 1. Color pills (with counts)
   const colorCounts=new Map([['all',queryMatches.length]]);
@@ -213,10 +235,13 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
     .join('');
   }
 
-  const filtered=state.cat==='all'?byColor:byColor.filter(x=>x.cat===state.cat);
+  const filtered=(state.cat==='all'?byColor:byColor.filter(x=>x.cat===state.cat)).slice();
   const rawSlotId=settingsDraft[slot.idKey];
   const selId=rawSlotId!=null&&rawSlotId!==0?Number(rawSlotId):null;
-  filtered.sort((a,b)=>(Number(a.t.id)===selId?-1:Number(b.t.id)===selId?1:0));
+  if(selId!=null){
+   const hitIdx=filtered.findIndex(x=>Number(x.t.id)===selId);
+   if(hitIdx>0){const [picked]=filtered.splice(hitIdx,1);filtered.unshift(picked);}
+  }
 
   if(hitEl)hitEl.textContent=`[${slot.label}] 命中 ${filtered.length.toLocaleString()} / ${allItems.length.toLocaleString()} 个称号`;
   if(clearBtn)clearBtn.classList.toggle('is-active',rawSlotId===0);
@@ -326,10 +351,25 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
  };
 
  if(!account.sourceId)return ctrl;
+ const cacheSig300=[account.sourceId,account.time,account.scoreRevision||0,account.prefSig||''].join(':');
+ if(account._ownedTrophiesSig300===cacheSig300&&Array.isArray(account._ownedTrophiesCache300)){
+  let added=false;
+  for(const trophy of account._ownedTrophiesCache300){
+   const k=Number(trophy.id);
+   if(!available.has(k)){available.set(k,trophy);added=true;}
+  }
+  if(added){availableRev++;renderPicker();}
+  if(status)status.textContent=available.size.toLocaleString()+' 个可佩戴称号（已按颜色与分类整理）';
+  return ctrl;
+ }
  const url='/api/sources/'+encodeURIComponent(account.sourceId)+'/trophies';
  api(url).then(data=>{
+  const list=Array.isArray(data?.trophies)?data.trophies:[];
+  account._ownedTrophiesSig300=cacheSig300;
+  account._ownedTrophiesCache300=list;
   if(!isCurrent())return;
-  for(const trophy of (data.trophies||[]))available.set(Number(trophy.id),trophy);
+  for(const trophy of list)available.set(Number(trophy.id),trophy);
+  availableRev++;
   renderPicker();
   if(status)status.textContent=available.size.toLocaleString()+' 个可佩戴称号（已按颜色与分类整理）';
  }).catch(()=>{if(isCurrent()&&status)status.textContent='已拥有清单暂时无法读取';});
