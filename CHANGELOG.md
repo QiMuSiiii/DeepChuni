@@ -1,3 +1,17 @@
+# v302 · 修复窗口在手机与桌面宽度间切换后查询工具丢失、页面报错
+
+2026-12-12，基于 v301。
+
+- 变更：
+  - 修复成绩页和 OP 页在窗口宽度跨过手机 / 桌面分界后（平板旋转、桌面窗口拉窄再拉宽），曲库、定数版本等查询工具（`#constantTools`）被一起删掉的问题（`src/interface102.js` 的 `unwrapOpTopControls108`）。
+    - 以前：手机宽度时这些控件会被别的代码移进顶部工具条 `#opTopControls108`；切回桌面宽度时拆掉工具条，只把设置折叠区和筛选按钮移回原处，其余控件随工具条一起被删。之后再切换页面，`render()` 读取 `#constantTools.hidden` 报 `TypeError`，页面不再刷新。
+    - 现在：拆工具条前把里面剩下的控件全部放回原位置。
+- 验证：
+  - `tests/v147-filter-drawer-browser.mjs` 与 `tests/interface102-browser.mjs` 原本在 CI 上一直失败，修复后本地通过。两者都会在手机与桌面宽度之间切换后再操作页面。
+  - `npm run dx:fingerprint`：只有 `src/interface102.js` 新增的两行，以及随之变化的资源版本号；`renderRevision` 不变。
+- 部署：合并进 `main` 后由 Auto Deploy Production 自动部署；渲染器不变，不会重新发布。
+- 已知限制：无。
+
 # v301 · 恢复移动端版本称号流光特效、校准企鹅装扮像素对齐与修复 RinNET 称号颜色
 
 2026-12-12，基于 v300。
