@@ -1,3 +1,13 @@
+# 开发进度 v293
+
+2026-12-12。基于 v292。
+
+新增 API 金样本判定器 `npm run dx:api-golden`（#40 第 3 项），后端路由拆分从此有判定器可用。详见 [v293 更新日志](docs/archive/update-logs/UPDATE_LOG_v293.md)。
+
+- 验证：`node tests/api-golden.mjs`、`node tests/build-fingerprint.mjs` 通过；`node scripts/debt-check.mjs` 通过，各项指标与 v292 相同。
+- 未决：#43、`main` Ruleset / CODEOWNERS、#38、#40 第 2 项（视觉与计算样式回归）。
+- 交付状态：待合并。
+
 # 开发进度 v292
 
 2026-12-12。基于 v291。

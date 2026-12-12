@@ -23,7 +23,7 @@
     "dx:fingerprint": "node scripts/build-fingerprint.mjs",
     "dx:api-golden": "node scripts/api-golden.mjs"
   },
-  "version": "292.0.0",
+  "version": "293.0.0",
   "devDependencies": {
     "@cloudflare/puppeteer": "^2.0.1",
     "eslint": "10.16.0",
