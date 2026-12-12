@@ -1,3 +1,90 @@
+# v299 · 称号颜色体系全量修正、HTML 实体清理、直连三称号解析修复与编辑资料防溢出
+
+2026-12-12，基于 v298。
+
+- 变更：
+  - **根治全站称号颜色误判（全量 2,416 条目录修复 + 同步与读取自愈 + 防呆机制）**（`src/trophy-catalog109.json`、`src/trophy-guide158.json`、`src/trophies109.js`、`src/trophy-server109.js`、`src/score-server.js`、`src/server.js`、`src/domain.js`、`src/direct-sync224.js`、`tools/deepchuni-cloud-proxy/parser.go`）：
+    - 经与落雪官方称号表（5,669 条 100% 匹配，0 差异）及 MATE HDD `Trophy.xml` 原始 `rare_type` 逐条核验，定位并彻底修复 v244 导入时的 `rare_type` 错位缺陷（`2=silver` 错标为 `gold`、`3=gold` 错标为 `platina`、`4=EXPERT AJ gold` / `5=platina` / `6=MASTER AJ platina` 错标为 `rainbow`、`13=角色150级 platina` / `14=角色200级 rainbow` 错标为 `ultima`、`8=ULTIMA AJ` 部分错标为 `image`）：全量修正 `src/trophy-catalog109.json` 中 **2,416 条颜色与 1,035 条 AJ 分组**，并同步修复 `src/trophy-guide158.json` 中 12 条同源错位稀有度。
+    - 修复 `normalizeOwnedTrophies109` 跨颜色兜底覆盖源站真实色与同名多色塌缩合并问题；新增 `reconcileTrophyWithCatalog299` 在读取已存偏好与主页档案时按权威目录 ID 自动自愈历史脏色（无需重新同步即刻生效）；收紧 `resolveTrophyColor108` 缺失颜色时的兜底正则（不再因曲名/台词含「神/虹/極」误判为虹）；云代理与服务端优先精确解析官方 `honor_bg_*` 背景图名。
+  - **全量清理 JSON 数据集未解码 HTML 实体**（`src/trophy-guide158.json`、`src/song-intel158.json`、`src/chunithm-stories139.json`、`src/avatar-catalog.json`）：
+    - 彻底解码全部 137 处残留 HTML 实体（如 `FREQ&#8212;&#8212;フリケンシーバースト` → `FREQ——フリケンシーバースト`、`&#9825;`/`&#9829;`、`&#91;`/`&#93;`、`&nbsp;`、`&quot;` 等，并清除不可见 bidi 控制符），新增全局回归测试确保所有 `src/*.json` 永久零残留。
+  - **修复直连自动同步三称号**（`tools/deepchuni-cloud-proxy/parser.go`、`scraper.go`、`parser_test.go`、`src/direct-sync224.js`）：
+    - 修复云代理原选择器命中外层 `.player_honor_box` 导致仅提取 1 个称号、以及 `/mobile/collection/trophy/` 库存项覆盖主页三称号的缺陷；完善 `saveDirectSource224` 合并逻辑，刷新主页三槽时不残留已卸下的副称号。
+  - **三称号严格等宽等高、移除跑马灯播放/暂停按钮与修复编辑资料横向滑动**（`src/refactor.js`、`src/design-system114.css`、`src/features107.css`、`src/arcade-hud141.css`、`src/penguin-dressup244.css`、`src/core-polish198.css`）：
+    - 取消副槽缩小样式，统一三枚称号的宽度、高度与字号（无论文案长短均严格等大）。
+    - 移除过长称号滚动条右侧的 `▶`/`❚❚` 播放暂停按钮及多余右侧留白，恢复居中对称的平滑跑马灯。
+    - 为 `#profileEditor`（`.pe238-wrap`、`.pe238-card`、`.pe238-trophy-prev`、`.trophy-preview-stage108`、`.trophy-stack297`、`.trophy-inventory109`）全链条补齐 `minmax(0,1fr)`、`min-width:0` 与 `overflow:hidden`，彻底根治编辑资料选超长称号时页面左右滑动的问题。
+- 验证：
+  - 新增 `tests/trophy-color-integrity.mjs`（校验目录颜色/AJ 分组、全量 JSON 零 HTML 实体、`normalizeOwnedTrophies109` 不跨色不塌缩且支持历史 ID 自愈、`resolveTrophyColor108` 不误判）。
+  - 腾讯云 Go 云代理 `go vet` + 7/7 `go test` 通过并上线运行；`tests/triple-trophy-home-penguin-browser.mjs`（含超长称号三槽等大、零暂停按钮、375×812 & 320×568 编辑资料弹窗零横向溢出）、`tests/priority95-browser.mjs`、`tests/api-golden.mjs`、`npm run dx:test -- --unit`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 腾讯云云代理已热更新运行；已通过 `scripts/sync-r2-catalog223.mjs` 同步更新 R2 `catalog-data/`（`trophy-catalog109`、`trophy-guide158`、`song-intel158`）；已完成三端构建、GitHub `main` 脱敏推送与 Cloudflare Workers `--keep-vars` 生产部署，双域名核验一致。
+- 已知限制：
+  - 无 D1 迁移，无新增限制。
+
+# v298 · 直连自动同步三称号、虚拟形象舞台升级、文字称号紧凑比例与浓厚金底调色
+
+2026-12-12，基于 v297。
+
+- 变更：
+  - **DeepChuni 直连自动同步全部三称号**（`tools/deepchuni-cloud-proxy/parser.go`、`parser_test.go`、`src/direct-sync224.js`）：
+    - 云端微信直连代理（Go）与服务端 HTML 解析器均升级为按 DOM 顺序完整提取 CHUNITHM-NET 最多 3 个已装备称号（主称号 `trophy` + 副称号 1 `trophySub1` + 副称号 2 `trophySub2`），并在读取称号库存页时同步按 `ImgKey` 补全 3 个槽位里的图片版称号。
+  - **主页「你的虚拟形象」企鹅展台视觉升级**（`src/penguin-dressup244.css`）：
+    - 去除原淡米黄色背景，升级为贴合 DeepChuni 三主题的通透光晕舞台（XVX 冰蓝柔紫微光 + 细腻点阵与脚底投影圈；MATE 清爽天青柔白；PARADISE LOST / 暗色模式星海极光聚光）。
+  - **文字称号精巧化与金底浓厚金属质感重调**（`src/features107.css`、`src/penguin-dressup244.css`、`src/possession.css`、`src/design-system114.css`、`src/arcade-hud141.css`、`src/clean-ui174.css`）：
+    - 对照官方 CHUNITHM-NET 比例，保持版本图片称号完整视觉规格不变，将按颜色区分的文字称号收紧为更协调的扁平精致条状（桌面端主槽 `34px` / 副槽 `30px`、移动端主槽 `30px` / 副槽 `26px`，堆叠间距 `3px`），修复移动端 `@media` 规则覆盖副槽变量的问题。
+    - 加深加浓金底底板（`.possession-gold`）金属鎏金渐变与描边（常规、低动效及 Clean 主题同步更新），更贴合官方 CHUNITHM-NET 金底质感。
+- 验证：
+  - Go 云代理 `go vet` + 7/7 `go test`（含新增 `TestEquippedThreeTrophies`）通过并上线腾讯云 `129.204.76.64:8080`。
+  - `tests/triple-trophy-home-penguin-browser.mjs`（含新增直连三称号自动解析验收）、`tests/priority95-browser.mjs`、`tests/recent-plays-lxns-writeback-browser.mjs`、`tests/api-golden.mjs`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 腾讯云云代理已更新重启运行；已完成三端构建一致核验、GitHub `main` 脱敏推送与 Cloudflare Workers `--keep-vars` 生产部署，双域名核验一致。
+- 已知限制：
+  - 无 D1 迁移，无新增限制。
+
+# v297 · 三称号自适应装备、主页你的虚拟形象企鹅展台与最近游玩界面精简
+
+2026-12-12，基于 v296。
+
+- 变更：
+  - **模仿 CHUNITHM-NET 新增三称号装备与 0/1/2/3 自适应高度**（`src/trophies109.js`、`src/trophy-server109.js`、`src/server.js`、`src/rinnet-server.js`、`src/refactor.js`、`src/trophy-picker109.js`、`src/features107.css`、`src/penguin-dressup244.css`）：
+    - 后端偏好与校验新增 `trophySub1Id`/`trophySub1Display`、`trophySub2Id`/`trophySub2Display`，支持与主称号一致的已拥有/达成校验及显式清空（`0` = 不佩戴，`null` = 沿用源站）；RinNET 同步自动解析 `trophyIdSub1`/`trophyIdSub2` 副称号。
+    - 主页名片 `.top-trophy` 升级为自适应堆叠（`.trophy-stack297`）：**0 称号**自动收起称号区（无多余空白）、**1 称号**保持原版紧凑单行高度、**2/3 称号**采用主称号 + 紧凑副称号纵向堆叠，按实际佩戴数量平滑伸缩高度。
+    - 「编辑资料」新增 **主称号 / 副称号 1 / 副称号 2** 三槽快速切换栏、实时多称号堆叠预览与「清空此槽 / 沿用源站」按钮。
+  - **个人主页新增「你的虚拟形象」企鹅展台与显示开关**（`src/penguin-dressup244.js`、`src/refactor.js`、`src/server.js`、`src/penguin-dressup244.css`）：
+    - 在个人主页名片下方、「下一步目标」上方新增「你的虚拟形象」卡片（`#homeVirtualAvatar297`），直接展示当前已装备的 CHUNITHM-NET 14 图层企鹅形象；点击企鹅或卡片标题自动跳转至 **收藏品进度 → 我的角色 → 我的企鹅**。
+    - 在「编辑资料 → 目标 OP 与隐私显示」新增「主页显示虚拟形象」开关（`preferences.showHomePenguin`，默认开启）；关闭并保存后主页不再渲染虚拟形象卡片，名片下方直接展示「下一步目标」，与原布局完全一致。
+  - **精简「最近游玩」界面**（`src/refactor-domain.js`）：移除「最近游玩」列表上方的 `DeepChuni 直连游玩记录，按实际游玩时间倒序……` 等标注文字，该区域不显示任何冗余提示。
+- 验证：
+  - 新增 Playwright 浏览器回归测试 `tests/triple-trophy-home-penguin-browser.mjs`：PASS（实测 3/2/1/0 称号自适应高度 `395px > 360px > 327px > 265px`、3 槽切换/清空/持久化、主页虚拟形象开关/跳转「我的企鹅」、3 主题 × 6 视口零溢出及「最近游玩」无标注）。
+  - `tests/priority95-browser.mjs`、`tests/recent-plays-lxns-writeback-browser.mjs`、`tests/rinnet-bind-and-sync-browser.mjs`、`tests/api-golden.mjs`、`npm run dx:test -- --unit`（127/127）、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 已完成三端构建一致核验、GitHub `main` 脱敏同步推送与 Cloudflare Workers `--keep-vars` 生产部署，双域名核验一致。
+- 已知限制：
+  - 无 D1 迁移；旧档案首次开启未设置副称号时保持 1 称号紧凑显示，可在「编辑资料」随时追加或清空。
+
+# v296 · 修复桌面端主页按钮重叠与不等宽问题、RinNET 云中转 TCP 直连及全部 RinNET/JSON 数据源纳入站内统计
+
+2026-12-12，基于 v295。
+
+- 变更：
+  - **修复桌面端个人主页卡片底栏按钮重叠与尺寸不一致**（`src/interface95.css`、`src/interface69.css`、`src/design-system114.css`）：
+    - 移除原 `.profile-actions` 第一列 `minmax(185px, max-content)` 导致长状态文案（如 `B30 30/30 · N20 20/20（MATE） · 3 张谱面缺少定数，未计入 OP`）撑宽「编辑资料」按钮并向左覆盖「下一档 / 还需 OP」文字的问题；
+    - 全视口统一将 `.profile-actions` 改为等宽两列 `repeat(2, minmax(0, 1fr))` 且按钮满宽（`width: 100%`），确保「编辑资料」与「同步成绩」在桌面与移动端尺寸完全一致；
+    - 宽屏（`>=1081px`）`.profile-bottom` 采用 `minmax(0, 1fr) clamp(350px, 50%, 440px)` 隔离左右两列，中等屏（`761px–1080px`）自动上下分行，彻底杜绝按钮与左侧文字重叠。
+  - **全部 RinNET 与 JSON 数据源纳入站内统计**（`src/score-server.js`、`src/server.js`、`deploy/cloudflare/admin-console.mjs`、`src/rinnet-server.js`、`src/app.js`、`src/features.js`）：
+    - `sourceSampleEligible` 纳入 `rinnet`（与 `json` 一致返回 `1`）；`computeMixedB50Sample` 为 `rinnet` 使用日服 MATE 25000 定数拟合 Rating 分段并过滤有效谱面（`>= 950,000`），写入与主站一致的 `samples.version` 队列。
+    - `rinnet`（按卡号对应 ID 独立键 `:rinnet:<friend_code>`）与 `json`（无冲突好友码按档案 ID 独立键 `:json-src:<id>`）均作为独立样本长期保留，不再在用户切换活动数据源或同步落雪/水鱼时被删除；`reconcileStaleDuplicateSamples153`、定时刷新 `refreshCommunityBucketsScheduled227` 与后台 `backfill-samples` 均自动回填全库未撤回的 RinNET 与 JSON 数据源。RinNET 仍严格不参与国服机台排行榜。
+  - **管理后台新增 RinNET 分类筛选、统计与徽章样式**（`src/admin73.js`、`src/admin73.css`、`deploy/cloudflare/admin-console.mjs`）：用户管理筛选栏新增「RinNET」独立分类标签与人数统计，Rating 分段拆解与概览绑定统计同步计入 RinNET（`MATE B50` 口径），补齐 `.admin-prov-badge107.prov-rinnet` 胶囊徽章样式。
+  - **Cloudflare Workers → 腾讯云 RinNET 中转改用 `cloudflare:sockets` TCP 直连**（`deploy/cloudflare/workflow-entry.mjs`、`src/rinnet-server.js`、`tools/deepchuni-cloud-proxy/rinnet.go`）：绕过 Workers `fetch()` 禁裸 IP 与腾讯云 HTTP Host 备案拦截，直接经 `proxy.deepchuni.xyz:8080` 以 `Host: localhost` 稳定拉取 RinNET 数据（Cloudflare Worker Secret `RINNET_BRIDGE_URL` 同步切至 `http://proxy.deepchuni.xyz:8080/internal/rinnet/read`）。
+- 验证：
+  - `tests/rinnet-bind-and-sync-browser.mjs`：PASS（新增 6 视口 `1440×900` / `1280×800` / `1024×768` / `768×1024` / `375×812` / `320×568` 主页按钮等宽等高与零重叠断言，以及 RinNET + JSON 多源同时保留站内统计断言）。
+  - `tests/priority95-browser.mjs`、`tests/v106_samples.mjs`、`tests/v153-leaderboard-dedupe.mjs`、`tests/v258-cn140-dates-trophies-samples-card.mjs`、`tests/api-golden.mjs`、`npm run dx:test -- --unit`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs` 全部通过。
+- 部署：
+  - 腾讯云云端代理（`129.204.76.64:8080`）已上线定长响应 `writeRinJSON`；Cloudflare Workers 已更新 `RINNET_BRIDGE_URL` 并 `--keep-vars` 部署上线，同步推送 GitHub `main` 并触发站内样本回填。
+- 已知限制：
+  - 无新增限制，无 D1 迁移。
+
 # v295 · RinNET 卡号只读同步与绑定方式按钮化改造
 
 2026-12-12，基于 v294。

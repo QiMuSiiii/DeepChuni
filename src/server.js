@@ -1053,8 +1053,8 @@ async function computeMixedB50Sample(p,provider,env){
   if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
  }
  const rawScores=[...dedup.values()],rawCatalog=p?.jsonCatalog||p?.meta?.jsonCatalog||null;
- const jpCharts=provider==='json'?await sampleJpMateCharts107(env):null;
- const isJpJson=provider==='json'&&(rawCatalog==='jp'||rawCatalog==='jp_all'||(rawCatalog!=='cn'&&rawScores.some(r=>{const k=r.id+':'+r.level_index;return !cnCharts.has(k)&&jpCharts?.has(k);})));
+ const jpCharts=(provider==='json'||provider==='rinnet')?await sampleJpMateCharts107(env):null;
+ const isJpJson=provider==='rinnet'||(provider==='json'&&(rawCatalog==='jp'||rawCatalog==='jp_all'||(rawCatalog!=='cn'&&rawScores.some(r=>{const k=r.id+':'+r.level_index;return !cnCharts.has(k)&&jpCharts?.has(k);}))));
  const chartMap=isJpJson?jpCharts:cnCharts;
  const ratedRows=[];
  for(const r of rawScores){
@@ -1063,7 +1063,7 @@ async function computeMixedB50Sample(p,provider,env){
   const sr=rating(chart.constant,r.score);
   if(Number.isFinite(sr))ratedRows.push({...chart,score:r.score,played:true,rating:sr,units:ratingUnits(sr)});
  }
- // Unified All-Song Mixed B50 (no B30/N20 split): CN uses XVX 24500, JP JSON uses MATE 25000.
+ // Unified All-Song Mixed B50 (no B30/N20 split): CN uses XVX 24500, JP JSON & RinNET use MATE 25000.
  ratedRows.sort((a,b)=>b.units-a.units||b.rating-a.rating||b.score-a.score||a.id-b.id||a.level_index-b.level_index);
  const picked=ratedRows.slice(0,50);
  let fittedRating=null;
@@ -1081,7 +1081,7 @@ async function computeMixedB50Sample(p,provider,env){
  for(const r of rawScores){
   if(r.score<950000||r.score>1010000)continue;
   const k=r.id+':'+r.level_index;
-  if(provider==='json'&&!chartMap.has(k))continue;
+  if((provider==='json'||provider==='rinnet')&&!chartMap.has(k))continue;
   normalized.push({id:r.id,d:r.level_index,s:r.score,r:ranks.find(x=>r.score>=x[1])[0],l:r.full_combo||'',b:bestKeys.has(k)?1:0});
  }
  return {fittedRating,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,normalized};
@@ -1090,9 +1090,10 @@ async function sampleKeyForSource(source,p,env){
  const identity=leaderboardPlayerIdentity153(source.provider,source.friend_code);
  if(source.provider==='fish'&&identity)return hash(env.DATA_KEY+':player:'+identity);
  if(source.provider==='lxns'&&identity)return hash(env.DATA_KEY+':player:'+identity.slice(5));
+ if(source.provider==='rinnet')return hash(env.DATA_KEY+':rinnet:'+String(source.friend_code||source.id));
  if(source.provider!=='json')return hash(env.DATA_KEY+':player:'+source.friend_code);
  const fc=String(p?.player?.friend_code||'');
- return hash(env.DATA_KEY+(/^\d{5,20}$/.test(fc)?':player:'+fc:':user-json:'+source.user_id));
+ return hash(env.DATA_KEY+(/^\d{5,20}$/.test(fc)?':player:'+fc:':json-src:'+source.id));
 }
 async function resolveUserActiveSourceId(userId,env){
  const u=await env.DB.prepare('SELECT active_source_id FROM users WHERE id=?').bind(userId).first();
@@ -1154,8 +1155,15 @@ export async function updateSample(source,user,env,options={}){
   if(!old||old.s!==item.s||old.r!==String(item.r||'')||old.l!==String(item.l||'')||old.b!==Number(item.b||0))toUpsert.push(item);
  }
  for(const [ck,old] of prevCharts){if(!nextKeys.has(ck))toDelete.push(old);}
- const targetVersion=p.meta?.version||versionOf(env);
- const otherSample=await env.DB.prepare('SELECT 1 FROM samples WHERE user_id=? AND sample_key!=? LIMIT 1').bind(user.id,key).first().catch(()=>null);
+ const isIndependentSample=source.provider==='rinnet'||source.provider==='json';
+ if(isIndependentSample&&computed.normalized.length===0){
+  if(explicit)throw new AppError('当前档案没有 ≥ 950,000 分的有效成绩，暂时无法纳入站内统计');
+  return {ok:false,skipped:'no_scores'};
+ }
+ const targetVersion=isIndependentSample?versionOf(env):(p.meta?.version||versionOf(env));
+ const otherSample=isIndependentSample
+  ?null
+  :await env.DB.prepare("SELECT 1 FROM samples WHERE user_id=? AND sample_key!=? AND source_id NOT IN (SELECT id FROM sources WHERE user_id=? AND provider IN ('rinnet','json')) LIMIT 1").bind(user.id,key,user.id).first().catch(()=>null);
  const sampleUnchanged=Boolean(
   exists&&!otherSample&&staleSiblings.length===0&&toUpsert.length===0&&toDelete.length===0
   &&String(exists.source_id)===String(source.id)
@@ -1179,7 +1187,7 @@ export async function updateSample(source,user,env,options={}){
  if(explicit)batch.push(env.DB.prepare(`UPDATE sources SET sample_opted_out=0,sample_eligible=? WHERE id=? AND user_id=? AND ${ownsClaim}`).bind(elig,source.id,user.id,...claimArgs));
  if(staleSiblings.length)batch.push(env.DB.prepare(`DELETE FROM samples WHERE sample_key IN (SELECT value FROM json_each(?)) AND ${ownsClaim}`)
   .bind(JSON.stringify(staleSiblings.map(sample=>sample.sample_key)),...claimArgs));
- if(otherSample)batch.push(env.DB.prepare(`DELETE FROM samples WHERE user_id=? AND sample_key!=? AND ${ownsClaim}`).bind(user.id,key,...claimArgs));
+ if(otherSample)batch.push(env.DB.prepare(`DELETE FROM samples WHERE user_id=? AND sample_key!=? AND source_id NOT IN (SELECT id FROM sources WHERE user_id=? AND provider IN ('rinnet','json')) AND ${ownsClaim}`).bind(user.id,key,user.id,...claimArgs));
  for(let i=0;i<toDelete.length;i+=40){
   const chunk=toDelete.slice(i,i+40);
   const cond=chunk.map(()=>'(song_id=? AND difficulty=?)').join(' OR ');
@@ -1210,17 +1218,23 @@ async function setActiveSourceAndSyncSample(user,sourceId,env){
  }
  const source=await ownedSource(id,user,env);
  if(source.provider==='manual')throw new AppError('没有找到该数据源',404);
- await env.DB.batch([
-  env.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(source.id,user.id),
-  env.DB.prepare('DELETE FROM samples WHERE user_id=? AND source_id!=?').bind(user.id,source.id)
- ]);
+ const isIndep=source.provider==='rinnet'||source.provider==='json';
+ await env.DB.batch(isIndep
+  ?[env.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(source.id,user.id)]
+  :[
+   env.DB.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(source.id,user.id),
+   env.DB.prepare("DELETE FROM samples WHERE user_id=? AND source_id!=? AND source_id NOT IN (SELECT id FROM sources WHERE user_id=? AND provider IN ('rinnet','json'))").bind(user.id,source.id,user.id)
+  ]);
  const sampleResult=await updateSample(source,user,env,{explicit:false,makeActive:true});
  return {ok:true,activeSourceId:source.id,sampleResult};
 }
 async function syncSampleAfterSourceChange(sourceId,user,env){
+ const source=await ownedSource(sourceId,user,env);
+ if(source.provider==='rinnet'||source.provider==='json'){
+  return updateSample(source,user,env,{explicit:false});
+ }
  const activeId=await resolveUserActiveSourceId(user.id,env);
  if(!activeId||String(sourceId)!==String(activeId))return {ok:false,skipped:'inactive'};
- const source=await ownedSource(sourceId,user,env);
  return updateSample(source,user,env,{explicit:false});
 }
 let lbSongCatalogCache107=null;
@@ -1312,12 +1326,30 @@ export async function reconcileStaleDuplicateSamples153(env){
    if(res?.ok)reconciled++;
   }catch{}
  }
- // Backfill eligible active non-opted-out sources (e.g. JSON/non-CSV) that don't yet have a sample row
+ // Backfill ALL non-opted-out RinNET & JSON sources into community samples regardless of active_source_id
+ const missingMultiRes=await env.DB.prepare(`SELECT s.id,s.user_id FROM sources s
+  WHERE s.provider IN ('rinnet','json')
+   AND COALESCE(s.sample_opted_out,0)=0
+   AND NOT EXISTS(SELECT 1 FROM samples sp WHERE sp.source_id=s.id)
+  ORDER BY s.synced_at DESC LIMIT 100`).all().catch(()=>({results:[]}));
+ for(const row of missingMultiRes.results||[]){
+  try{
+   const fullSrc=await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(row.id).first();
+   if(!fullSrc)continue;
+   if(Number(fullSrc.sample_eligible)===0){
+    await env.DB.prepare('UPDATE sources SET sample_eligible=1 WHERE id=?').bind(fullSrc.id).run().catch(()=>{});
+    fullSrc.sample_eligible=1;
+   }
+   const res=await updateSample(fullSrc,{id:row.user_id},env,{explicit:false});
+   if(res?.ok)reconciled++;
+  }catch{}
+ }
+ // Backfill eligible active non-opted-out sources (other providers) that don't yet have a sample row
  const missingRes=await env.DB.prepare(`SELECT s.id,s.user_id FROM sources s JOIN users u ON u.id=s.user_id
-  WHERE s.provider NOT IN ('csv','manual') AND s.mode NOT IN ('csv','manual')
+  WHERE s.provider NOT IN ('csv','manual','rinnet','json') AND s.mode NOT IN ('csv','manual')
    AND COALESCE(s.sample_opted_out,0)=0
    AND (u.active_source_id=s.id OR u.active_source_id IS NULL)
-   AND NOT EXISTS(SELECT 1 FROM samples sp WHERE sp.user_id=s.user_id)
+   AND NOT EXISTS(SELECT 1 FROM samples sp WHERE sp.user_id=s.user_id AND sp.source_id=s.id)
   ORDER BY s.synced_at DESC LIMIT 25`).all().catch(()=>({results:[]}));
  const seenUsers=new Set();
  for(const row of missingRes.results||[]){
@@ -3122,7 +3154,7 @@ self.addEventListener('fetch',e=>{
   if(action==='trophies'&&(method==='GET'||method==='PUT'))return sourceTrophyInventory109(request,source,env);
   if(action==='characters'&&(method==='GET'||method==='POST'))return handleSourceCharacters137(request,source,user,env);
   if(method==='DELETE'&&!action){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id).run();const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
-  if(method==='GET'&&!action){const sv=sourceScoreView(source),pSig=prefSig108(source.preferences),etag=`"src-${source.id}-${source.synced_at}-${sv.scoreRevision||0}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});return json({...JSON.parse(source.payload),sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
+  if(method==='GET'&&!action){const sv=sourceScoreView(source),pSig=prefSig108(source.preferences),etag=`"src-${source.id}-${source.synced_at}-${sv.scoreRevision||0}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}-t299"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});const rawPay=JSON.parse(source.payload);if(rawPay?.player&&typeof reconcileTrophyWithCatalog299==='function'){if(rawPay.player.trophy)rawPay.player.trophy=reconcileTrophyWithCatalog299(rawPay.player.trophy);if(rawPay.player.trophySub1)rawPay.player.trophySub1=reconcileTrophyWithCatalog299(rawPay.player.trophySub1);if(rawPay.player.trophySub2)rawPay.player.trophySub2=reconcileTrophyWithCatalog299(rawPay.player.trophySub2);}return json({...rawPay,sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
   if(action==='tag'&&method==='PATCH'){
    if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('同步档案固定使用国服归属');
    const b=await body(request,1024),tag=String(b.sourceTag||'');if(!['cn_arcade','hand','other'].includes(tag))throw new AppError('数据源归属标签无效');
@@ -3149,13 +3181,38 @@ self.addEventListener('fetch',e=>{
    if(!avatars.includes(nextAvatar))throw new AppError('头像选项无效');
    const nextAvatarData=Object.hasOwn(pref,'avatarData')?pref.avatarData:previousPreferences.avatarData;
    if(nextAvatarData&&(!/^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(nextAvatarData)||nextAvatarData.length>130000))throw new AppError('头像格式或大小无效');
-   const rawTrophyId=Object.hasOwn(pref,'trophyId')
-    ?(pref.trophyId!=null&&pref.trophyId!==''?Number(pref.trophyId):null)
-    :(previousPreferences.trophyId??null),
-    nextTrophyId=Number.isFinite(rawTrophyId)?rawTrophyId:null;
-   const trophyUnchanged=nextTrophyId!=null&&Number(previousPreferences.trophyId)===nextTrophyId;
-   const trophyDisplay=nextTrophyId==null?null:(trophyUnchanged?(previousPreferences.trophyDisplay||null):(await sourceOwnedTrophies109(source,payload,env)).find(t=>t.id===nextTrophyId));
-   if(nextTrophyId!=null&&!trophyUnchanged&&!trophyDisplay){const t=PROFILE_TROPHIES.trophies.find(t=>Number(t.id)===nextTrophyId),records=new Map(applyScoreOverrides(payload.scores,sourcePreferenceData(source)._scoreOverrides).map(r=>[r.id+':'+r.level_index,r])),ranks=['d','c','b','bb','bbb','a','aa','aaa','s','sp','ss','ssp','sss','sssp'],lampRank={fullcombo:1,alljustice:2,alljusticecritical:3},scoreRank=r=>[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000],['aa',925000],['a',900000],['bbb',800000],['bb',700000],['b',600000],['c',500000],['d',0]].find(x=>r.score>=x[1])?.[0]||r.rank,checkComplete=()=>t?.required?.length&&t.required.every(rule=>(rule.songs||[]).every(song=>(rule.difficulties||[]).every(d=>{const r=records.get(song.id+':'+d);return r&&(!rule.rank||ranks.indexOf(scoreRank(r))>=ranks.indexOf(rule.rank))&&(!rule.full_combo||(rule.full_combo==='alljustice'?['alljustice','alljusticecritical'].includes(r.full_combo):rule.full_combo==='fullcombo'?['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo):r.full_combo===rule.full_combo))})));let complete=checkComplete();if(!complete&&t?.required?.length){try{const otherRows=await env.DB.prepare("SELECT payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(user.id,source.id).all();for(const orow of (otherRows.results||[])){const opay=JSON.parse(orow.payload||'{}'),opref=sourcePreferenceData(orow);for(const r of applyScoreOverrides(opay.scores||[],opref._scoreOverrides||{})){const k=r.id+':'+r.level_index,prev=records.get(k);if(!prev){records.set(k,{...r});}else{const bestScore=Math.max(Number(prev.score??-1),Number(r.score??-1));const bestLamp=(lampRank[r.full_combo]||0)>(lampRank[prev.full_combo]||0)?r.full_combo:prev.full_combo;records.set(k,{...prev,...(bestScore>=0?{score:bestScore}:{}),full_combo:bestLamp});}}}complete=checkComplete();}catch{}}if(!complete)throw new AppError('称号条件尚未全部完成',403,'LOCKED_TROPHY');}const opExclusions=await validateOPExclusions(pref,previousPreferences,env);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:nextAvatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...nextAvatarData?{avatarData:nextAvatarData}:{},hideFriendCode:Boolean(Object.hasOwn(pref,'hideFriendCode')?pref.hideFriendCode:previousPreferences.hideFriendCode),autoSyncAvatar,...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);
+   let ownedTrophiesCache297=null,otherRecordsLoaded297=false,trophyRecords297=null;
+   const ensureOwnedTrophies297=async()=>{if(!ownedTrophiesCache297)ownedTrophiesCache297=await sourceOwnedTrophies109(source,payload,env);return ownedTrophiesCache297;};
+   const validateAchievedTrophy297=async tid=>{
+    const t=PROFILE_TROPHIES.trophies.find(item=>Number(item.id)===tid);
+    if(!t?.required?.length)throw new AppError('称号条件尚未全部完成',403,'LOCKED_TROPHY');
+    if(!trophyRecords297)trophyRecords297=new Map(applyScoreOverrides(payload.scores,sourcePreferenceData(source)._scoreOverrides).map(r=>[r.id+':'+r.level_index,r]));
+    const ranks=['d','c','b','bb','bbb','a','aa','aaa','s','sp','ss','ssp','sss','sssp'],lampRank={fullcombo:1,alljustice:2,alljusticecritical:3},scoreRank=r=>[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000],['aa',925000],['a',900000],['bbb',800000],['bb',700000],['b',600000],['c',500000],['d',0]].find(x=>r.score>=x[1])?.[0]||r.rank;
+    const checkComplete=()=>t.required.every(rule=>(rule.songs||[]).every(song=>(rule.difficulties||[]).every(d=>{const r=trophyRecords297.get(song.id+':'+d);return r&&(!rule.rank||ranks.indexOf(scoreRank(r))>=ranks.indexOf(rule.rank))&&(!rule.full_combo||(rule.full_combo==='alljustice'?['alljustice','alljusticecritical'].includes(r.full_combo):rule.full_combo==='fullcombo'?['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo):r.full_combo===rule.full_combo))})));
+    let complete=checkComplete();
+    if(!complete&&!otherRecordsLoaded297){
+     otherRecordsLoaded297=true;
+     try{const otherRows=await env.DB.prepare("SELECT payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(user.id,source.id).all();for(const orow of (otherRows.results||[])){const opay=JSON.parse(orow.payload||'{}'),opref=sourcePreferenceData(orow);for(const r of applyScoreOverrides(opay.scores||[],opref._scoreOverrides||{})){const k=r.id+':'+r.level_index,prev=trophyRecords297.get(k);if(!prev){trophyRecords297.set(k,{...r});}else{const bestScore=Math.max(Number(prev.score??-1),Number(r.score??-1));const bestLamp=(lampRank[r.full_combo]||0)>(lampRank[prev.full_combo]||0)?r.full_combo:prev.full_combo;trophyRecords297.set(k,{...prev,...(bestScore>=0?{score:bestScore}:{}),full_combo:bestLamp});}}}}catch{}
+     complete=checkComplete();
+    }
+    if(!complete)throw new AppError('称号条件尚未全部完成',403,'LOCKED_TROPHY');
+   };
+   const resolveTrophySlotPref297=async(idKey,dispKey)=>{
+    const rawId=Object.hasOwn(pref,idKey)?(pref[idKey]!==null&&pref[idKey]!==''?Number(pref[idKey]):null):(previousPreferences[idKey]??null);
+    const nextId=Number.isFinite(rawId)?rawId:null;
+    if(nextId===null||nextId===0)return {id:nextId,display:null};
+    const unchanged=previousPreferences[idKey]!=null&&Number(previousPreferences[idKey])===nextId;
+    if(unchanged){const prevDisp=previousPreferences[dispKey]||null;return {id:nextId,display:prevDisp&&typeof reconcileTrophyWithCatalog299==='function'?reconcileTrophyWithCatalog299(prevDisp):prevDisp};}
+    const owned=(await ensureOwnedTrophies297()).find(t=>Number(t.id)===nextId)||null;
+    if(owned)return {id:nextId,display:owned};
+    await validateAchievedTrophy297(nextId);
+    return {id:nextId,display:null};
+   };
+   const slot0Trophy297=await resolveTrophySlotPref297('trophyId','trophyDisplay');
+   const slot1Trophy297=await resolveTrophySlotPref297('trophySub1Id','trophySub1Display');
+   const slot2Trophy297=await resolveTrophySlotPref297('trophySub2Id','trophySub2Display');
+   const nextTrophyId=slot0Trophy297.id,trophyDisplay=slot0Trophy297.display;
+   const opExclusions=await validateOPExclusions(pref,previousPreferences,env);const rawDisplayName=Object.hasOwn(pref,'displayName')?pref.displayName:previousPreferences.displayName??'';if(typeof rawDisplayName!=='string'||rawDisplayName.trim().length>64||/[\p{Cc}]/u.test(rawDisplayName.trim()))throw new AppError('显示名称须为 64 字以内的单行文字');const displayName=rawDisplayName.trim();const parsePct=raw=>{if(raw==null||raw==='')return null;const tn=Number(raw);if(!Number.isFinite(tn)||tn<=0||tn>100)throw new AppError('目标 OP 百分比须在 0.01～100 之间');return Number(tn.toFixed(2));};const targetOpPct=parsePct(Object.hasOwn(pref,'targetOpPct')?pref.targetOpPct:null);const categoryTargetOpPct=parsePct(Object.hasOwn(pref,'categoryTargetOpPct')?pref.categoryTargetOpPct:null);const autoSyncAvatar=Object.hasOwn(pref,'autoSyncAvatar')?Boolean(pref.autoSyncAvatar):previousPreferences.autoSyncAvatar!==false;const cleanClassEmblem=raw=>{if(!raw||typeof raw!=='object')return null;const parseField=v=>{if(v===undefined||v===null||v===''||v==='auto')return null;const n=Number(v);if(!Number.isInteger(n)||n<0||n>6)throw new AppError('段位标识参数无效');return n;};const b=parseField(raw.base),m=parseField(raw.medal);return b===null&&m===null?null:{...(b!==null?{base:b}:{}),...(m!==null?{medal:m}:{})};};const classEmblem=Object.hasOwn(pref,'classEmblem')?cleanClassEmblem(pref.classEmblem):cleanClassEmblem(previousPreferences.classEmblem);const boardManual=boards.indexOf(chosenBoard)<max;const preferences={...displayName?{displayName}:{},...opExclusions,board:chosenBoard,...boardManual?{boardManual:true}:{},avatar:nextAvatar,trophyId:nextTrophyId,...trophyDisplay?{trophyDisplay}:{},...(slot1Trophy297.id!==null?{trophySub1Id:slot1Trophy297.id}:{}),...(slot1Trophy297.display?{trophySub1Display:slot1Trophy297.display}:{}),...(slot2Trophy297.id!==null?{trophySub2Id:slot2Trophy297.id}:{}),...(slot2Trophy297.display?{trophySub2Display:slot2Trophy297.display}:{}),...nextAvatarData?{avatarData:nextAvatarData}:{},hideFriendCode:Boolean(Object.hasOwn(pref,'hideFriendCode')?pref.hideFriendCode:previousPreferences.hideFriendCode),autoSyncAvatar,...classEmblem?{classEmblem}:{},...Object.hasOwn(pref,'showCharacterLevel')?{showCharacterLevel:pref.showCharacterLevel===true}:{},...(Object.hasOwn(pref,'showHomePenguin')?{showHomePenguin:pref.showHomePenguin!==false}:(previousPreferences.showHomePenguin===false?{showHomePenguin:false}:{})),...targetOpPct!=null?{targetOpPct}:{},...categoryTargetOpPct!=null?{categoryTargetOpPct}:{},...previousPreferences.quickSyncPriority?{quickSyncPriority:true}:{}};if(FILE_IMPORT_PROVIDERS.includes(source.provider))assertFileImportRowBudget(source.payload,source.credentials,JSON.stringify(preferences));const savedPreferences=await persistProfilePreferences(source,user,env,preferences);
    let rawStoredPref={};try{rawStoredPref=JSON.parse(source.preferences||'{}');}catch{}
    const hadLegacyLocks=rawStoredPref._opLocksEpoch!==OP_LOCKS_RESET_EPOCH&&Boolean(rawStoredPref.opExcludedSongs?.length||rawStoredPref.opExcludedCharts?.length||rawStoredPref.opUnlockedSongs?.length||rawStoredPref.opUnlockedCharts?.length);
    const prevLocks={opExcludedSongs:previousPreferences.opExcludedSongs||[],opExcludedCharts:previousPreferences.opExcludedCharts||[],...(previousPreferences.opUnlockedSongs?.length?{opUnlockedSongs:previousPreferences.opUnlockedSongs}:{}),...(previousPreferences.opUnlockedCharts?.length?{opUnlockedCharts:previousPreferences.opUnlockedCharts}:{})};
@@ -3482,6 +3539,7 @@ self.addEventListener('fetch',e=>{
  return json({error:'没有这个页面'},404);
  }catch(e){if(new URL(request.url).pathname.startsWith('/oauth/'))return Response.redirect(new URL('/?authError='+encodeURIComponent(e instanceof AppError?e.message:'授权失败，请重新尝试')+'#profile',request.url).href,303);return json({error:e instanceof AppError?e.message:e.name==='TimeoutError'?'落雪读取超时，请稍后重试':'服务暂时不可用，请稍后重试',code:e.code||'SERVER_ERROR',stage:e.stage||''},e.status||502);}}
 export async function refreshCommunityBucketsScheduled227(env,version=null){
+ await reconcileStaleDuplicateSamples153(env).catch(()=>{});
  return refreshCommunityBuckets227(env,version);
 }
 export default {async fetch(request,env={},ctx={waitUntil:()=>{}}){const t0=Date.now();const res=await handleFetch222(request,env,ctx);if(typeof recordRequestTelemetry222==='function')recordRequestTelemetry222(request,res?.status||500,Date.now()-t0,env,ctx);return res;}};

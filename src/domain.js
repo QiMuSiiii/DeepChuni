@@ -617,7 +617,7 @@ function resolveTrophyColor108(t){
  if(/100日/.test(name))return 'gold';
  if(/50日/.test(name))return 'silver';
  if(/30日/.test(name))return 'copper';
- if(/神|虹|極|理論値|AJC|神推し/.test(name))return 'rainbow';
+ if(/(?:理論値|\bAJC\b|神推し|虹レート|天下統一|一騎当千|全国[总総]?冠[军軍]|全曲.*ALL\s*JUSTICE)/i.test(name))return 'rainbow';
  if(/ALL JUSTICE|MASTER|SSS\+|Pop|What's up|Earth - 150days|Gratitude - 150days|Phecda - 150days|Emerald - 150days/.test(name))return 'platina';
  if(/SSS|RANK SSS|强者/.test(name))return 'gold';
  if(/SS|RANK SS|▽/.test(name))return 'silver';

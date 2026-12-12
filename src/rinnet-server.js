@@ -132,11 +132,15 @@ function normalizeRinnetPayload(raw,env){
   equippedChar={id:eqCharaId,name:av?.name||('角色 #'+eqCharaId),level:1};
  }
 
- const trophyIdNum=Number(ud.trophyId);
- const eqTrophyMeta=Number.isInteger(trophyIdNum)&&trophyIdNum>0?trophyById.get(trophyIdNum):null;
- const equippedTrophy=eqTrophyMeta
-  ?{id:eqTrophyMeta.id,name:eqTrophyMeta.name,color:eqTrophyMeta.color||'normal'}
-  :(Number.isInteger(trophyIdNum)&&trophyIdNum>0?{id:trophyIdNum,name:'称号 #'+trophyIdNum,color:'normal'}:null);
+ const resolveRinTrophy=rawId=>{
+  const tid=Number(rawId);
+  if(!Number.isInteger(tid)||tid<=0)return null;
+  const meta=trophyById.get(tid);
+  return meta?{id:meta.id,name:meta.name,color:meta.color||'normal'}:{id:tid,name:'称号 #'+tid,color:'normal'};
+ };
+ const equippedTrophy=resolveRinTrophy(ud.trophyId);
+ const equippedTrophySub1=resolveRinTrophy(ud.trophyIdSub1);
+ const equippedTrophySub2=resolveRinTrophy(ud.trophyIdSub2);
 
  const rawTrophyIds=Array.isArray(raw.trophyIds)?raw.trophyIds:[];
  const ownedTrophies=[];
@@ -149,8 +153,8 @@ function normalizeRinnetPayload(raw,env){
   seenTrophies.add(tid);
   ownedTrophies.push({id:meta.id,name:meta.name,color:meta.color||'normal'});
  }
- if(equippedTrophy&&!seenTrophies.has(equippedTrophy.id)){
-  ownedTrophies.push(equippedTrophy);
+ for(const eqT of [equippedTrophy,equippedTrophySub1,equippedTrophySub2]){
+  if(eqT&&!seenTrophies.has(eqT.id)){seenTrophies.add(eqT.id);ownedTrophies.push(eqT);}
  }
 
  const ratingRaw=Number(ud.playerRating);
@@ -184,6 +188,8 @@ function normalizeRinnetPayload(raw,env){
   ...(Number.isInteger(Number(ud.playCount))&&Number(ud.playCount)>=0?{total_play_count:Number(ud.playCount)}:{}),
   ...(ceBase>0||ceMedal>0?{class_emblem:{base:ceBase,medal:ceMedal}}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
+  ...(equippedTrophySub1?{trophySub1:equippedTrophySub1}:{}),
+  ...(equippedTrophySub2?{trophySub2:equippedTrophySub2}:{}),
   ...(equippedChar?{character:equippedChar}:{}),
   ...(opVal!=null||ud.lastPlayDate?{net:{board:null,op:opVal,opPct:opPctVal,lastPlay:ud.lastPlayDate||null}}:{})
  };
@@ -213,7 +219,7 @@ function normalizeRinnetPayload(raw,env){
    charactersReadAt:nowIso,
    ownedCharacterCount:characters.length,
    ownedTrophyCount:ownedTrophies.length,
-   warnings:['RinNET 私服数据独立统计，不参与国服机台排行榜与群体样本。']
+   warnings:['RinNET 私服数据不参与国服机台排行榜，成绩将按日服 MATE 定数纳入站内统计。']
   }
  };
 }
@@ -242,6 +248,93 @@ async function persistRinnetExtras(sourceId,user,payload,env){
  }
 }
 
+function rinnetDecodeChunked(buf){
+ const out=[];
+ let i=0;
+ while(i<buf.length){
+  let lineEnd=-1;
+  for(let j=i;j<buf.length-1;j++){if(buf[j]===13&&buf[j+1]===10){lineEnd=j;break;}}
+  if(lineEnd<0)break;
+  const sizeHex=new TextDecoder().decode(buf.subarray(i,lineEnd)).split(';')[0].trim();
+  const size=parseInt(sizeHex,16);
+  if(!Number.isFinite(size)||size<=0)break;
+  const start=lineEnd+2,end=start+size;
+  if(end>buf.length)break;
+  out.push(buf.subarray(start,end));
+  i=end+2;
+ }
+ const total=out.reduce((s,a)=>s+a.length,0);
+ const merged=new Uint8Array(total);
+ let off=0;
+ for(const a of out){merged.set(a,off);off+=a.length;}
+ return merged;
+}
+
+async function rinnetPostOverSocket(bridgeUrl,ts,sig,bodyText){
+ const u=new URL(bridgeUrl);
+ const hostname=u.hostname;
+ const port=Number(u.port||(u.protocol==='https:'?443:80));
+ const path=(u.pathname||'/')+(u.search||'');
+ const bodyBytes=new TextEncoder().encode(bodyText);
+ const reqHead=[
+  `POST ${path} HTTP/1.1`,
+  'Host: localhost',
+  'Content-Type: application/json',
+  `Content-Length: ${bodyBytes.length}`,
+  `X-DeepChuni-Timestamp: ${ts}`,
+  `X-DeepChuni-Signature: ${sig}`,
+  'Connection: close',
+  '',
+  ''
+ ].join('\r\n');
+ const reqHeadBytes=new TextEncoder().encode(reqHead);
+ const reqAll=new Uint8Array(reqHeadBytes.length+bodyBytes.length);
+ reqAll.set(reqHeadBytes,0);
+ reqAll.set(bodyBytes,reqHeadBytes.length);
+
+ const sock=globalThis.__dcTcpConnect({hostname,port});
+ let timer=null;
+ try{
+  const readPromise=(async()=>{
+   const writer=sock.writable.getWriter();
+   await writer.write(reqAll);
+   writer.releaseLock();
+   const reader=sock.readable.getReader();
+   const chunks=[];
+   let total=0;
+   while(true){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(value&&value.length){
+     total+=value.length;
+     if(total>24*1024*1024)throw new Error('response too large');
+     chunks.push(value);
+    }
+   }
+   const raw=new Uint8Array(total);
+   let off=0;
+   for(const c of chunks){raw.set(c,off);off+=c.length;}
+   let sep=-1;
+   for(let j=0;j<raw.length-3;j++){
+    if(raw[j]===13&&raw[j+1]===10&&raw[j+2]===13&&raw[j+3]===10){sep=j;break;}
+   }
+   if(sep<0)throw new Error('invalid http response');
+   const headText=new TextDecoder().decode(raw.subarray(0,sep));
+   const statusMatch=headText.match(/^HTTP\/\d\.\d\s+(\d{3})/);
+   const status=statusMatch?Number(statusMatch[1]):502;
+   let payloadBytes=raw.subarray(sep+4);
+   if(/transfer-encoding:\s*chunked/i.test(headText))payloadBytes=rinnetDecodeChunked(payloadBytes);
+   const data=JSON.parse(new TextDecoder().decode(payloadBytes));
+   return {ok:status>=200&&status<300,status,data};
+  })();
+  const timeoutPromise=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('bridge socket timeout')),28000);});
+  return await Promise.race([readPromise,timeoutPromise]);
+ }finally{
+  if(timer)clearTimeout(timer);
+  try{sock.close();}catch{}
+ }
+}
+
 async function syncRinnet(input,env){
  const raw=String(input?.token||'').replace(/[-\s]+/g,'');
  if(!/^\d{20}$/.test(raw))throw new AppError('请输入有效的 20 位 RinNET Aime 卡号（纯数字，可含短横线）',400,'RINNET_CARD_INVALID');
@@ -250,25 +343,33 @@ async function syncRinnet(input,env){
  if(!bridgeUrl||!bridgeSecret)throw new AppError('RinNET 查分中转服务尚未配置，请联系管理员',503,'RINNET_CONFIG');
  const ts=String(Date.now());
  const sig=await rinnetBridgeSignature(bridgeSecret,ts,raw);
- let response,data;
+ const bodyText=JSON.stringify({accessCode:raw});
+ let ok=false,status=502,data=null;
  try{
-  response=await fetch(bridgeUrl,{
-   method:'POST',
-   headers:{
-    'Content-Type':'application/json',
-    'X-DeepChuni-Timestamp':ts,
-    'X-DeepChuni-Signature':sig
-   },
-   body:JSON.stringify({accessCode:raw}),
-   signal:AbortSignal.timeout(30000)
-  });
-  data=await response.json();
+  if(typeof globalThis.__dcTcpConnect==='function'&&bridgeUrl.startsWith('http://')){
+   const res=await rinnetPostOverSocket(bridgeUrl,ts,sig,bodyText);
+   ok=res.ok;status=res.status;data=res.data;
+  }else{
+   const response=await fetch(bridgeUrl,{
+    method:'POST',
+    headers:{
+     'Content-Type':'application/json',
+     'X-DeepChuni-Timestamp':ts,
+     'X-DeepChuni-Signature':sig
+    },
+    body:bodyText,
+    signal:AbortSignal.timeout(30000)
+   });
+   ok=response.ok;status=response.status;
+   data=await response.json();
+  }
  }catch(error){
+  console.warn('rinnet.bridge_error',String(error?.message||error));
   throw new AppError('连接 RinNET 中转服务超时或失败，请稍后重试',502,'RINNET_NETWORK');
  }
- if(!response.ok||!data?.ok){
-  const msg=data?.error||(response.status===404?'RinNET 未找到该 20 位卡号，请确认卡号正确且已在 RinNET 游玩过':'RinNET 成绩读取失败，请稍后重试');
-  throw new AppError(msg,response.status===404?404:response.status===429?429:502,'RINNET_UPSTREAM');
+ if(!ok||!data?.ok){
+  const msg=data?.error||(status===404?'RinNET 未找到该 20 位卡号，请确认卡号正确且已在 RinNET 游玩过':'RinNET 成绩读取失败，请稍后重试');
+  throw new AppError(msg,status===404?404:status===429?429:502,'RINNET_UPSTREAM');
  }
  return normalizeRinnetPayload(data,env);
 }

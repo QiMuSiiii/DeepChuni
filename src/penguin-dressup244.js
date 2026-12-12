@@ -29,7 +29,8 @@
 
  function loadSavedOutfitMeta245(){
   const cloud=typeof siteUser!=='undefined'&&siteUser?.preferences?.penguinOutfit;
-  const srcObj=(cloud&&typeof cloud==='object')?cloud:null;
+  const curSrcOutfit=typeof current!=='undefined'&&current?.penguin?.outfit&&typeof current.penguin.outfit==='object'?current.penguin.outfit:null;
+  const srcObj=(cloud&&typeof cloud==='object')?cloud:(curSrcOutfit?{...curSrcOutfit,source:current?.meta?.authMethod==='rinnet'?'rinnet':'direct',syncedAt:current?.penguin?.readAt||0}:null);
   if(srcObj){
    const norm=normalizeOutfit(srcObj);
    const sig=SLOTS.map(s=>norm[s.key]).join(',');
@@ -614,4 +615,5 @@
  window.savePenguinOutfit244=savePenguinOutfit244;
  window.renderMyPenguinStage245=renderMyPenguinStage245;
  window.loadSavedPenguinMeta245=loadSavedOutfitMeta245;
+ window.buildPenguinStageHtml244=outfit=>buildStageLayersHtml(normalizeOutfit(outfit||loadSavedOutfit()));
 })();

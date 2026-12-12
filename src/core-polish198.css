@@ -3585,21 +3585,30 @@ html:root body dialog#profileEditor[open]{
 .pe238-wrap{
   flex:1 1 auto;
   min-height:0;
+  min-width:0;
+  max-width:100%;
   overflow-y:auto;
+  overflow-x:hidden;
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   gap:8px;
   padding:10px 12px 12px;
+  box-sizing:border-box;
 }
 .pe238-card{
   display:grid;
+  grid-template-columns:minmax(0,1fr);
   gap:7px;
+  min-width:0;
+  max-width:100%;
   padding:9px 10px;
   border-radius:12px;
   border:1px solid var(--ds-border-2,rgba(148,163,184,.26));
   background:var(--ds-l2-bg,rgba(248,250,252,.92));
   contain:layout style;
+  box-sizing:border-box;
 }
 .pe238-hero{
   display:grid;
@@ -3815,6 +3824,10 @@ html:root body dialog#profileEditor[open]{
   margin:0!important;
   padding:6px 8px!important;
   min-height:42px!important;
+  min-width:0!important;
+  max-width:100%!important;
+  width:100%!important;
+  overflow:hidden!important;
 }
 .pe238-trophy-drawer{
   margin-top:2px;

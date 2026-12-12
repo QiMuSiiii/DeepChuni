@@ -73,7 +73,13 @@ async function setQuickSyncPriority(user,sourceId,env){
 function sourcePreferenceData(source){
  let raw={};
  try{raw=typeof source?.preferences==='string'?JSON.parse(source.preferences||'{}'):(source?.preferences||{});}catch{}
- return normalizeStoredOpLocks(raw);
+ const out=normalizeStoredOpLocks(raw);
+ if(typeof reconcileTrophyWithCatalog299==='function'){
+  if(out.trophyDisplay)out.trophyDisplay=reconcileTrophyWithCatalog299(out.trophyDisplay);
+  if(out.trophySub1Display)out.trophySub1Display=reconcileTrophyWithCatalog299(out.trophySub1Display);
+  if(out.trophySub2Display)out.trophySub2Display=reconcileTrophyWithCatalog299(out.trophySub2Display);
+ }
+ return out;
 }
 function publicSourcePreferences(preferences){const {_scoreOverrides,_scoreRevision,_syncedBoard,_opLocksEpoch,...visible}=preferences||{};return visible;}
 function sourceScoreView(source){const pref=sourcePreferenceData(source);return {preferences:publicSourcePreferences(pref),scoreOverrides:pref._scoreOverrides||{},scoreRevision:pref._scoreRevision||0};}
@@ -162,7 +168,7 @@ function effectiveSourceTag109(provider,tag){
  return provider==='lxns'||provider==='fish'?'cn_arcade':tag||'cn_arcade';
 }
 function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
- return (!['csv','manual','rinnet'].includes(provider)&&!['csv','manual','rinnet'].includes(mode))?1:0;
+ return (!['csv','manual'].includes(provider)&&mode!=='csv'&&mode!=='manual')?1:0;
 }
 function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const p=payload?.player||{};

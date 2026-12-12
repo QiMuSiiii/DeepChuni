@@ -413,12 +413,16 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 		job.finishErr("推送到 DeepChuni 失败："+err.Error(), packet.Pages)
 		return
 	}
-	eqTrophyLog := "none"
-	if packet.Player.Trophy != nil {
-		eqTrophyLog = fmt.Sprintf("%q(%s)", packet.Player.Trophy.Name, packet.Player.Trophy.Color)
-	} else {
-		log.Printf("[cloud-proxy] diag missing equipped trophy user=%q imgKey=%q homeHonorClasses=[%s] collHonorClasses=[%s]",
-			job.DisplayName, packet.Player.EquippedTrophyImgKey, diagHonorClasses(homeDoc), diagHonorClasses(collDoc))
+	fmtT := func(t *TrophyItem) string {
+		if t == nil {
+			return "none"
+		}
+		return fmt.Sprintf("%q(%s)", t.Name, t.Color)
+	}
+	eqTrophyLog := fmt.Sprintf("[%s, %s, %s]", fmtT(packet.Player.Trophy), fmtT(packet.Player.TrophySub1), fmtT(packet.Player.TrophySub2))
+	if packet.Player.Trophy == nil || packet.Player.TrophySub1 == nil {
+		log.Printf("[cloud-proxy] diag honor classes user=%q imgKeys=%v homeHonorClasses=[%s] collHonorClasses=[%s]",
+			job.DisplayName, packet.Player.EquippedTrophyImgKeys, diagHonorClasses(homeDoc), diagHonorClasses(collDoc))
 	}
 	pgParts, pgLayers, pgFps := 0, 0, 0
 	if packet.Penguin != nil {

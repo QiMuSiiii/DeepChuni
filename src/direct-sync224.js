@@ -225,11 +225,26 @@ function normCompactKey224(s){
 
 function parseChunithmColorFromClass224(cls){
  const c=String(cls||'').toLowerCase();
- if(/rainbow|虹/.test(c))return 'rainbow';
- if(/platina|platinum|白金/.test(c))return 'platina';
- if(/gold|金/.test(c))return 'gold';
- if(/silver|银|銀/.test(c))return 'silver';
- if(/ultima|kop|staff|geki|ongeki|maimai|image/.test(c))return /ultima/.test(c)?'ultima':'gold';
+ const bgM=c.match(/(?:honor|trophy)_bg_([a-z0-9]+)/);
+ if(bgM){
+  const b=bgM[1];
+  if(b==='rainbow'||b==='kop'||b==='staff')return 'rainbow';
+  if(b==='platina'||b==='platinum'||b==='ongeki'||b==='maimai'||b==='pjsk'||b==='geki')return 'platina';
+  if(b==='gold')return 'gold';
+  if(b==='silver')return 'silver';
+  if(b==='copper'||b==='bronze')return 'copper';
+  if(b==='ultima')return 'ultima';
+  if(b==='normal')return 'normal';
+ }
+ if(/honor_image_/.test(c))return 'image';
+ if(/rainbow/.test(c))return 'rainbow';
+ if(/platina|platinum/.test(c))return 'platina';
+ if(/gold/.test(c))return 'gold';
+ if(/silver/.test(c))return 'silver';
+ if(/copper|bronze/.test(c))return 'copper';
+ if(/ultima/.test(c))return 'ultima';
+ if(/ongeki|maimai|pjsk|geki/.test(c))return 'platina';
+ if(/kop|staff/.test(c))return 'rainbow';
  return 'normal';
 }
 
@@ -264,15 +279,32 @@ function parseChunithmHomeHtml224(html){
   const rb=Number(stripTags224(rebM[1]).replace(/[^0-9]/g,''));
   if(Number.isInteger(rb)&&rb>=0&&rb<=99){out.reborn_count=rb;out.reincarnation=rb;}
  }
- // Equipped trophy (honor) — inspect class, style background-image, and inner img
- const honorWrap=src.match(/<div[^>]+class="([^"]*player_honor_short[^"]*)"([^>]*)>([\s\S]*?)<\/div>\s*<\/div>/i)
-  ||src.match(/<div[^>]+class="([^"]*honor_block[^"]*)"([^>]*)>([\s\S]*?)<\/div>/i);
- const honorTextM=src.match(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
- if(honorTextM){
-  const hName=stripTags224(honorTextM[1]).slice(0,160);
-  const hColor=parseChunithmColorFromClass224((honorWrap?.[1]||'')+' '+(honorWrap?.[2]||'')+' '+(honorWrap?.[3]?.slice(0,260)||''));
-  if(hName)out.trophy={name:hName,color:hColor};
+ // Equipped trophies (up to 3 slots: main + sub1 + sub2, CHUNITHM-NET order)
+ const parsedHonors=[];
+ const honorBlockRe=/<div[^>]+class="([^"]*(?:player_honor_short|honor_block)[^"]*)"([^>]*)>([\s\S]*?)<\/div>(?:\s*<\/div>)?/gi;
+ for(const m of src.matchAll(honorBlockRe)){
+  if(parsedHonors.length>=3)break;
+  const cls=m[1]||'',attrs=m[2]||'',inner=m[3]||'';
+  const txtM=inner.match(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
+  const hName=stripTags224(txtM?txtM[1]:inner).slice(0,160);
+  const frameStr=cls+' '+attrs+' '+inner.slice(0,320);
+  const hColor=parseChunithmColorFromClass224(frameStr);
+  const imgIdM=frameStr.match(/honor_image_(\d+)/i);
+  const hId=imgIdM?Number(imgIdM[1]):null;
+  if(hName||(Number.isInteger(hId)&&hId>0)){
+   parsedHonors.push({...(Number.isInteger(hId)&&hId>0?{id:hId}:{}),...(hName?{name:hName}:{}),color:hColor});
+  }
  }
+ if(!parsedHonors.length){
+  for(const m of src.matchAll(/class="[^"]*player_honor_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/gi)){
+   if(parsedHonors.length>=3)break;
+   const hName=stripTags224(m[1]).slice(0,160);
+   if(hName)parsedHonors.push({name:hName,color:'normal'});
+  }
+ }
+ if(parsedHonors[0])out.trophy=parsedHonors[0];
+ if(parsedHonors[1])out.trophySub1=parsedHonors[1];
+ if(parsedHonors[2])out.trophySub2=parsedHonors[2];
  // Class emblem (base & medal 1..6)
  const ceBase=src.match(/classemblem_base_0?([1-6])/i);
  const ceMedal=src.match(/classemblem_medal_0?([1-6])/i);
@@ -1118,15 +1150,19 @@ function parseDirectSyncPayload224(input){
  ];
  for(const th of trophyHtmlParts)rawTrophies.push(...parseChunithmTrophyListHtml224(th));
  const inventoryCount=rawTrophies.length;
- if(parsedHome.trophy)rawTrophies.push(parsedHome.trophy);
- if(input.player?.trophy)rawTrophies.push(input.player.trophy);
- const trophies=normalizeOwnedTrophies109(rawTrophies,ownedTrophyCatalog109());
-
  const rawPlayer=input.player&&typeof input.player==='object'?input.player:{};
+ for(const extraT of [parsedHome.trophy,parsedHome.trophySub1,parsedHome.trophySub2,rawPlayer.trophy,rawPlayer.trophySub1,rawPlayer.trophySub2]){
+  if(extraT)rawTrophies.push(extraT);
+ }
+ const trophyCat=ownedTrophyCatalog109();
+ const trophies=normalizeOwnedTrophies109(rawTrophies,trophyCat);
+
  const playerName=String(rawPlayer.name||parsedHome.name||'CHUNITHM 玩家').replace(/[\p{Cc}]/gu,'').trim().slice(0,48)||'CHUNITHM 玩家';
  const rating=Number.isFinite(Number(rawPlayer.rating))?Number(rawPlayer.rating):(Number.isFinite(parsedHome.rating)?parsedHome.rating:0);
- const equippedTrophyRaw=rawPlayer.trophy||parsedHome.trophy||null;
- const equippedTrophy=equippedTrophyRaw?(normalizeOwnedTrophies109([equippedTrophyRaw],ownedTrophyCatalog109())[0]||null):null;
+ const resolveEqTrophy=rawVal=>rawVal?(normalizeOwnedTrophies109([rawVal],trophyCat)[0]||null):null;
+ const equippedTrophy=resolveEqTrophy(rawPlayer.trophy||parsedHome.trophy||null);
+ const equippedTrophySub1=resolveEqTrophy(rawPlayer.trophySub1||parsedHome.trophySub1||null);
+ const equippedTrophySub2=resolveEqTrophy(rawPlayer.trophySub2||parsedHome.trophySub2||null);
 
  const rebornRaw=rawPlayer.reborn_count??rawPlayer.reincarnation??parsedHome.reborn_count??parsedHome.reincarnation;
  const rebornNum=rebornRaw==null?NaN:Number(rebornRaw);
@@ -1141,6 +1177,8 @@ function parseDirectSyncPayload224(input){
   ...(parsedHome.rating_possession||Number.isFinite(parsedHome.over_power)?{net:{board:parsedHome.rating_possession||null,...(parsedHome.rating_possession?{boardSource:'profile'}:{}),op:Number.isFinite(parsedHome.over_power)?parsedHome.over_power:null,opPct:Number.isFinite(parsedHome.over_power_pct)?parsedHome.over_power_pct:null,lastPlay:parsedHome.last_play_date||null}}:{}),
   ...(rawPlayer.class_emblem||parsedHome.class_emblem?{class_emblem:rawPlayer.class_emblem||parsedHome.class_emblem}:{}),
   ...(equippedTrophy?{trophy:equippedTrophy}:{}),
+  ...(equippedTrophySub1?{trophySub1:equippedTrophySub1}:{}),
+  ...(equippedTrophySub2?{trophySub2:equippedTrophySub2}:{}),
   ...(equippedChar?{character:equippedChar}:{})
  };
 
@@ -1236,6 +1274,7 @@ async function saveDirectSource224(user,parsed,env){
  const finalCharacters=[...characterMap.values()];
  const collections=mergeDirectCollections225(prevPayload.collections,parsed.collections);
  const prevPlayer=prevPayload?.player&&typeof prevPayload.player==='object'?prevPayload.player:{};
+ const hasFreshTrophies=Boolean(parsed.player.trophy||parsed.player.trophySub1||parsed.player.trophySub2);
  const mergedPlayer={
   ...prevPlayer,
   ...parsed.player,
@@ -1243,8 +1282,14 @@ async function saveDirectSource224(user,parsed,env){
   name:parsed.player.name&&parsed.player.name!=='CHUNITHM 玩家'?parsed.player.name:(prevPlayer.name||parsed.player.name),
   friend_code:parsed.player.friend_code||prevPlayer.friend_code||identity,
   ...(parsed.player.character?{character:parsed.player.character}:(prevPlayer.character?{character:prevPlayer.character}:{})),
-  ...(parsed.player.trophy?{trophy:parsed.player.trophy}:(prevPlayer.trophy?{trophy:prevPlayer.trophy}:{}))
+  ...(hasFreshTrophies
+   ?{...(parsed.player.trophy?{trophy:parsed.player.trophy}:{}),...(parsed.player.trophySub1?{trophySub1:parsed.player.trophySub1}:{}),...(parsed.player.trophySub2?{trophySub2:parsed.player.trophySub2}:{})}
+   :{...(prevPlayer.trophy?{trophy:prevPlayer.trophy}:{}),...(prevPlayer.trophySub1?{trophySub1:prevPlayer.trophySub1}:{}),...(prevPlayer.trophySub2?{trophySub2:prevPlayer.trophySub2}:{})})
  };
+ if(hasFreshTrophies){
+  if(!parsed.player.trophySub1)delete mergedPlayer.trophySub1;
+  if(!parsed.player.trophySub2)delete mergedPlayer.trophySub2;
+ }
 
  if(mergedPlayer.character)mergedPlayer.character=characterMap.get(mergedPlayer.character.id)||mergedPlayer.character;
  const automatic=['direct-proxy','direct-net225','direct-cloud226','direct-bookmarklet'].includes(parsed.mode);
