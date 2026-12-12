@@ -19,7 +19,7 @@ try{
  // 1. Boot skeleton & zero fragment leak check during body.app-loading
  await page.route('**/api/catalog*',async route=>{
   await new Promise(r=>setTimeout(r,350));
-  await route.continue();
+  await route.continue().catch(()=>{}); // unroute below may already have let it through
  });
  await page.goto(server.url,{waitUntil:'domcontentloaded'});
  const bootState=await page.evaluate(()=>{
@@ -175,7 +175,8 @@ try{
  // Test pageSize change & jump
  await mg.locator('#avatarLibraryPageSize').selectOption('48');
  await page.waitForTimeout(120);
- assert.equal(await mg.locator('#mascotGalleryGrid .avatar-library-card').count(),48,'Changing pageSize to 48 should render 48 cards');
+ // The v244 penguin dress-up card is pinned in front of every page; it is not one of the 48.
+ assert.equal(await mg.locator('#mascotGalleryGrid .avatar-library-card:not(.av244-penguin-card)').count(),48,'Changing pageSize to 48 should render 48 cards');
  await mg.locator('#avatarLibraryJump').fill('3');
  await mg.locator('#avatarLibraryJump').press('Enter');
  await page.waitForTimeout(120);
@@ -184,7 +185,9 @@ try{
  await mg.locator('#closeAvatarLibrary').click();
 
  // 7. 通知中心 (#notificationsDialog100): tight top spacing
- await page.locator('#notificationsBtn100, #notifBtn100, button[aria-label*="通知"]').first().click();
+ // Dialogs stack: the toolbox opened earlier stays open under the library; close it before using the top bar.
+ await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
+ await page.locator('#notificationBell100').click();
  const nd=page.locator('#notificationsDialog100');
  await nd.waitFor({state:'visible'});
  await page.waitForTimeout(200);

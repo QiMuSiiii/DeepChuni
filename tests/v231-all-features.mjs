@@ -286,13 +286,27 @@ async function testBrowserUI() {
 
       // Open Todo Queue, test difficulty spacing, add by Rating target (rt:17.00), then edit custom score & verify unified heights!
       await page.evaluate(() => window.DeepChuni105.openTodoQueue());
+      // Since v264 the add panel opens only after a song is picked from search; pick the highest-constant one so rt:17.00 is reachable.
+      const topSong = await page.evaluate(() => { const r = rows.filter(x => Number.isFinite(Number(x.constant))).sort((a, b) => b.constant - a.constant)[0]; return { id: r.id, title: r.title }; });
+      await page.fill('#todoSearchInput105', topSong.title);
+      await page.click(`#todoSearchResults164 [data-todo-pick-song="${topSong.id}"]`);
       await page.waitForSelector('#todoDiffPick164', { timeout: 10000 });
       await page.selectOption('#todoTargetSelect105', 'rt:17.00');
       await page.waitForSelector('#todoAddRtPreview231', { timeout: 5000 });
       const addPreview = await page.textContent('#todoAddRtPreview231');
       assert.ok(addPreview.includes('定数'), `Missing Rating preview: ${addPreview}`);
 
-      // Click add (first song has highest constant >= 15.0 so rt:17.00 is reachable!)
+      // Measure the add panel's spacing now: since v264 it collapses after adding.
+      const pickGap = await page.evaluate(() => {
+        const songBar = document.querySelector('#todoSelectedSong164')?.getBoundingClientRect();
+        const diffBar = document.querySelector('#todoDiffPick164')?.getBoundingClientRect();
+        const targetRow = document.querySelector('.todo-add-target-row164')?.getBoundingClientRect();
+        return {
+          gapAbove: diffBar && songBar ? Math.round(diffBar.top - songBar.bottom) : 0,
+          gapBelow: targetRow && diffBar ? Math.round(targetRow.top - diffBar.bottom) : 0
+        };
+      });
+      // Click add (the picked song has the highest constant, so rt:17.00 is reachable)
       await page.click('#todoQuickAddBtn105');
       await page.waitForSelector('[data-todo-target-sel]', { timeout: 8000 });
 
@@ -317,8 +331,8 @@ async function testBrowserUI() {
           heightSpread: heights.length ? Math.round(Math.max(...heights) - Math.min(...heights)) : 99
         };
       });
-      assert.ok(todoGeom.gapAbove >= 7, `Todo diff bar too tight above on ${vp.name}: ${todoGeom.gapAbove}px`);
-      assert.ok(todoGeom.gapBelow >= 7, `Todo diff bar too tight below on ${vp.name}: ${todoGeom.gapBelow}px`);
+      assert.ok(pickGap.gapAbove >= 7, `Todo diff bar too tight above on ${vp.name}: ${pickGap.gapAbove}px`);
+      assert.ok(pickGap.gapBelow >= 7, `Todo diff bar too tight below on ${vp.name}: ${pickGap.gapBelow}px`);
       assert.ok(todoGeom.heightSpread <= 1, `Todo inline edit controls mismatched heights on ${vp.name}: ${JSON.stringify(todoGeom.heights)}`);
 
       if (ARTIFACT_DIR) {

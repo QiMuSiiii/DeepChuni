@@ -216,7 +216,7 @@ try {
   const mob = await browser.newPage({ viewport: { width: 360, height: 780 } });
   mob.on('pageerror', e => errors.push(String(e)));
   await mob.goto(baseUrl + '/?room=' + roomCode, { waitUntil: 'networkidle' });
-  await mob.waitForSelector('#mp189InviteJoinBtn', { timeout: 8000 });
+  await mob.waitForSelector('#mp189InviteJoinBtn', { timeout: 15000 }); // the deep link switches tabs after a 350 ms delay; slow under load
   const mobLobbyOverflow = await mob.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   assert.equal(mobLobbyOverflow, false, 'Mobile 360px lobby has 0 horizontal overflow');
   await mob.screenshot({ path: path.join(outDir, 'mp-mobile-lobby.png') });

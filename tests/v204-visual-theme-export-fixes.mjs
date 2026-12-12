@@ -60,7 +60,7 @@ function luminance(c) {
   return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
 }
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ headless: true });
 try {
   const errors = [];
 
@@ -334,7 +334,8 @@ try {
   assert.ok(weFitCheck.delTentai && weFitCheck.delTentai.hyb >= 8.8 && weFitCheck.delTentai.hyb <= 9.5, 'Deleted 0:3 天体観測 D1-fitted: ' + weFitCheck.delTentai?.hyb);
   assert.ok(weFitCheck.delRedoUlt && weFitCheck.delRedoUlt.hyb >= 13.3 && weFitCheck.delRedoUlt.hyb <= 14.0, 'Deleted 417:4 Redo ULT D1-fitted: ' + weFitCheck.delRedoUlt?.hyb);
   assert.ok(weFitCheck.delGodKnows && weFitCheck.delGodKnows.hyb >= 12.1 && weFitCheck.delGodKnows.hyb <= 12.8, 'Deleted 908:3 God knows... D1-fitted: ' + weFitCheck.delGodKnows?.hyb);
-  assert.ok(weFitCheck.delKenshi && weFitCheck.delKenshi.hyb >= 14.8 && weFitCheck.delKenshi.hyb <= 15.2, 'Deleted 2391:3 刃渡り2億センチ D1-fitted (~15.03): ' + weFitCheck.delKenshi?.hyb);
+  // Frozen in src/fitted-deleted-frozen221.json since v221 (hyb 1478).
+  assert.ok(Math.abs((weFitCheck.delKenshi?.hyb ?? NaN) - 14.78) <= 0.05, 'Deleted 2391:3 刃渡り2億センチ D1-fitted (frozen 14.78): ' + weFitCheck.delKenshi?.hyb);
   assert.equal(weFitCheck.qWe?.we, 1, 'WE separated into dedicated 终末 bucket');
   assert.equal(weFitCheck.qWe?.del, 1, 'Deleted song separated into dedicated 删曲 bucket (no dry/water)');
   assert.equal(weFitCheck.qWe?.dry, 1, 'Only non-WE non-deleted regular chart counted in dry');

@@ -105,8 +105,9 @@ async function testCommunityBucketsExactness() {
   ];
   const insS = sqlite.prepare('INSERT INTO samples(sample_key,source_id,version,rating,rating_band,submitted_at) VALUES (?,?,24000,?,?,?)');
   const insC = sqlite.prepare('INSERT INTO sample_charts(sample_key,song_id,difficulty,score,rank,lamp,in_best) VALUES (?,?,?,?,?,?,?)');
-  for (const [k, r, band, ts] of players) {
-    insS.run(k, k, r, band, ts);
+  // rating_band is floor(rating*2)/2 since v265 (0.5 wide); derive it instead of the old 1.0-wide value.
+  for (const [k, r, , ts] of players) {
+    insS.run(k, k, r, Math.floor(r * 2) / 2, ts);
     // Song 101 diff 3: played by everyone with varied scores/lamps
     const sc = k === 'p10' ? 1010000 : k === 'p2' ? 1009100 : k === 'p5' ? 1007800 : 1004000;
     const rank = sc >= 1009000 ? 'sssp' : sc >= 1007500 ? 'sss' : 'ssp';
@@ -138,7 +139,7 @@ async function testCommunityBucketsExactness() {
     { qs: 'version=24000&ratingMin=16.5&ratingMax=17.7&format=compact', compact: true, expectR2: true, expectSamples: 9, expectSongs: 2 },
     { qs: 'version=24000&ratingMin=16.5&ratingMax=17.7', compact: false, expectR2: true, expectSamples: 9, expectSongs: 2 },
     { qs: 'version=24000&ratingMin=16.5&ratingMax=16.5&format=compact', compact: true, expectR2: true, expectSamples: 3, expectSongs: 1 },
-    { qs: 'version=24000&band=16&format=compact', compact: true, expectR2: true, expectSamples: 7, expectSongs: 1 },
+    { qs: 'version=24000&band=16.5&format=compact', compact: true, expectR2: true, expectSamples: 6, expectSongs: 1 },
     { qs: 'version=24000&format=compact', compact: true, expectR2: true, expectSamples: 11, expectSongs: 2 },
     { qs: 'version=24527&ratingMin=16.5&ratingMax=17.7&format=compact', compact: true, expectR2: true, expectSamples: 9, expectSongs: 2 },
     { qs: 'version=24000&ratingMin=16.51&ratingMax=17.70&format=compact', compact: true, expectR2: false, expectSamples: 6, expectSongs: 1 }
