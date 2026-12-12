@@ -44,18 +44,18 @@ function chartOPText(n){return opFixed(n,Number.isFinite(n)&&Math.abs(n*100-Math
 function renderEvolutionCardMetrics(){
  const cardsRoot=$('#cards');
  if(!cardsRoot)return;
- const op=cardMetric==='op',rowMap=cardsRoot.__rowMap85;
+ const op=cardMetric==='op',rowMap=cardsRoot.__rowMap85,sliceRows=cardsRoot.__sliceRows;
  const order=$('#sortSelect')?.value||'',isSampleSort=order.startsWith('sample_'),metric=isSampleSort?order.slice(7):'';
  $$('#cards .scorecard').forEach(el=>{
-  const k=el.dataset.key;
+  const k=el.dataset.key,idx=Number(el.dataset.rowIndex);
   if(!k)return;
-  const r=(rowMap&&rowMap.get(k))||(typeof list!=='undefined'&&list.find(x=>key(x)===k))||(typeof rows!=='undefined'&&rows.find(x=>key(x)===k))||(typeof analysisRows==='function'&&analysisRows().find(x=>key(x)===k));
+  const r=(Number.isInteger(idx)&&sliceRows?.[idx])||(rowMap&&rowMap.get(k))||(typeof list!=='undefined'&&list.find(x=>key(x)===k))||(typeof rows!=='undefined'&&rows.find(x=>key(x)===k))||(typeof analysisRows==='function'&&analysisRows().find(x=>key(x)===k));
   if(!r)return;
   const cell=el.querySelector('.cardbottom>span');
-  if(cell){
+  if(cell&&r.level_index!==5){
    if(op){
     cell.innerHTML='<span class="card-op-metric">OP <b>'+chartOPText(r.op)+'</b> / '+opFixed(r.maxOp)+'<small>'+((Number.isFinite(r.op)&&r.maxOp>0)?opFixed(r.op/r.maxOp*100)+'% · 差 '+chartOPText(Math.max(0,r.maxOp-r.op)):'资料不足')+'</small></span>';
-   }else if(tab!=='recents'&&tab!=='op'){
+   }else if(tab!=='op'){
     cell.innerHTML=(r.fittedMode?'拟合 RT ':'RATING ')+ratingMarkup(r.rating);
    }
   }

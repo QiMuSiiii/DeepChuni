@@ -1,3 +1,13 @@
+# v294 · 乐曲成绩最近游玩（支持同谱面重复记录）、落雪与直连游玩记录读取及直连写回落雪查分器
+
+2026-12-12。
+
+- **「乐曲成绩」新增固定入口「最近游玩」（位于「删除曲目」右侧）**：分段栏顺序固定为 `全部成绩 | B50 | 删除曲目 | 最近游玩`，不再因当前档案暂无缓存而隐藏入口；切入「最近游玩」自动收起冗余的 OP / 删除曲筛选面板，首屏直接展示按游玩时间倒序排列的最近 50 次游玩与搜索栏。全面修复旧版卡片按 `id:level_index` 查表导致同曲同谱面重复游玩时被后者覆盖的问题（改由渲染行索引 `data-row-index` + `__sliceRows` 精确绑定），允许同一曲目同一谱面多次出现并准确展示各次游玩分数、游玩时间/Track 徽章与独立详情弹窗。
+- **落雪 `recent` 读取补强**：针对落雪个人 / OAuth 接口未提供 `/api/v0/user/chunithm/player/recents` 的实际情况，在 `src/lxns79-server.js` 中补齐自动回退至开发者接口 `GET /api/v0/chunithm/player/{friend_code}/recents`（附带更宽裕的超时与 `allow_third_party_fetch_scores` 关闭提示），完整保留同曲同谱面重复记录、`WORLD'S END` 信息与 `AJC` 判定。
+- **DeepChuni 直连新增游玩记录（`playlog`）解析**：在服务端 `src/direct-sync224.js`、前端书签脚本 `src/features.js`、云端代理 `tools/deepchuni-cloud-proxy/`（`parser.go`/`scraper.go`）及本机同步器 `tools/deepchuni-sync/collector.js` 中同步接入 `/mobile/record/playlog/` 抓取与解析，按国服 `+08:00` / 日·国际服 `+09:00` 规范化 `play_time` 与 Track 序号并完整保存至直连档案 `recents`。
+- **直连成绩写回落雪查分器（含开关与安全校验）**：在「绑定数据源 → DeepChuni 直连」中新增「同步到落雪查分器」选项开关（云端持久化至用户偏好 `syncWriteLxns`）；支持落雪个人 API 密钥直接写回，并为 OAuth 用户新增增量 `write_player` 授权流程（`/api/oauth/lxns/start` `write: true`，老用户只读授权零影响、按需一键补授权）。写回时严格校验「仅国服 + 好友码一致」防串号，自动推回最佳成绩（`POST /api/v0/user/chunithm/player/scores`）及可用的 `playerData` / `playlog` 原始页面（`POST /api/v0/user/chunithm/player/html`），失败不阻塞直连入库。
+- 新增无版本号端到端回归测试 `tests/recent-plays-lxns-writeback-browser.mjs`，无 D1 迁移。详见 [v294 更新日志](docs/archive/update-logs/UPDATE_LOG_v294.md)。
+
 # v293 · API 金样本判定器
 
 2026-12-12。

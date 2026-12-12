@@ -133,6 +133,7 @@ async function redeemDirectCloudTicket226(rawTicket,env){
   pushToken:DIRECT_CLOUD_TOKEN_PREFIX226+payloadB64+'.'+sig,
   expiresAt:exp,
   syncPenguinOutfit:userPrefs.syncPenguinOutfit!==false,
+  syncWriteLxns:Boolean(userPrefs.syncWriteLxns),
   user:{id:userRow.id,username:userRow.username,displayName:userRow.display_name||userRow.username}
  };
 }
@@ -381,16 +382,94 @@ function parseChunithmMusicListHtml224(html,fallbackDiff=null){
    }
   }
   if(score===1010000)fullCombo='alljusticecritical';
+   out.push({
+    ...(Number.isInteger(songId)?{id:songId}:{}),
+    title,
+    level_index:levelIndex,
+    score,
+    full_combo:fullCombo,
+    full_chain:fullChain
+   });
+  }
+  return out;
+ }
+
+function parseDirectPlayTime224(raw,region='cn'){
+ const s=String(raw||'').trim();
+ if(!s)return null;
+ // ISO timestamp already containing timezone offset or Z
+ if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)){
+  const ms=Date.parse(s);
+  return Number.isFinite(ms)?new Date(ms).toISOString():null;
+ }
+ // CHUNITHM-NET playlog format: YYYY/MM/DD HH:mm(:ss)?
+ const m=s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+ if(m){
+  const tzOffset=region==='cn'?'+08:00':'+09:00';
+  const iso=`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}T${m[4].padStart(2,'0')}:${m[5].padStart(2,'0')}:${(m[6]||'00').padStart(2,'0')}${tzOffset}`;
+  const ms=Date.parse(iso);
+  return Number.isFinite(ms)?new Date(ms).toISOString():null;
+ }
+ const ms=Date.parse(s);
+ return Number.isFinite(ms)?new Date(ms).toISOString():null;
+}
+
+function parseChunithmPlaylogHtml224(html,region='cn'){
+ const src=String(html||'');
+ if(!src)return [];
+ const DIFF_MAP={basic:0,advanced:1,expert:2,master:3,ultima:4,ultimate:4,worldsend:5,worlds_end:5};
+ const blocks=src.split(/(?=<div[^>]+class="[^"]*\bframe02\b[^"]*")/i).slice(1);
+ const out=[];
+ for(const blk of blocks.slice(0,80)){
+  const chunk=blk.slice(0,4200);
+  const titleM=chunk.match(/class="[^"]*play_musicdata_title[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
+  const title=titleM?stripTags224(titleM[1]):'';
+  const scoreM=chunk.match(/class="[^"]*play_musicdata_score_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
+  if(!title||!scoreM)continue;
+  const score=Number(stripTags224(scoreM[1]).replace(/[^0-9]/g,''));
+  if(!Number.isFinite(score)||score<0||score>1010000)continue;
+  const diffImgM=chunk.match(/musiclevel_(basic|advanced|expert|master|ultima|ultimate|worldsend|worlds_end)\.(?:png|webp)/i)
+   ||chunk.match(/\bbg_(basic|advanced|expert|master|ultima|ultimate|worldsend|worlds_end)\b/i);
+  const levelIndex=diffImgM?DIFF_MAP[diffImgM[1].toLowerCase()]:null;
+  if(levelIndex===null||levelIndex<0||levelIndex>5)continue;
+  const dateM=chunk.match(/class="[^"]*play_datalist_date[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
+  const playTime=dateM?parseDirectPlayTime224(stripTags224(dateM[1]),region):null;
+  const trackM=chunk.match(/class="[^"]*play_track_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
+  const trackNum=trackM?Number(stripTags224(trackM[1]).replace(/[^0-9]/g,'')):null;
+  const idxM=chunk.match(/name=["']idx["'][^>]*value=["'](\d+)["']/i)||chunk.match(/value=["'](\d+)["'][^>]*name=["']idx["']/i);
+  const songId=idxM?Number(idxM[1]):null;
+  const iconMatches=[...chunk.matchAll(/class="[^"]*play_musicdata_icon[^"]*"[^>]*>([\s\S]*?)<\/div>/gi)];
+  const iconUrls=iconMatches.flatMap(m=>[...m[1].matchAll(/src="([^"]+)"/gi)].map(x=>x[1].toLowerCase()));
+  let fullCombo=null,fullChain=null,clear=null;
+  for(const u of iconUrls){
+   if(u.includes('alljusticecritical')||u.includes('icon_ajc'))fullCombo='alljusticecritical';
+   else if(u.includes('alljustice')&&fullCombo!=='alljusticecritical')fullCombo='alljustice';
+   else if(u.includes('fullcombo')&&!fullCombo)fullCombo='fullcombo';
+   if(u.includes('fullchainrainbow')||u.includes('fullchain_rainbow'))fullChain='fullchainrainbow';
+   else if(u.includes('fullchain2')||u.includes('fullchain_gold'))fullChain='fullchain2';
+   else if(u.includes('fullchain')&&!fullChain)fullChain='fullchain';
+   if(u.includes('catastrophy'))clear='catastrophy';
+   else if(u.includes('absolute'))clear='absolute';
+   else if(u.includes('brave'))clear='brave';
+   else if(u.includes('hard'))clear='hard';
+   else if(u.includes('clear')&&!clear)clear='clear';
+   else if(u.includes('failed')&&!clear)clear='failed';
+  }
+  if(score===1010000)fullCombo='alljusticecritical';
+  if(!clear)clear=score>=800000?'clear':'failed';
   out.push({
    ...(Number.isInteger(songId)?{id:songId}:{}),
    title,
    level_index:levelIndex,
    score,
+   clear,
    full_combo:fullCombo,
-   full_chain:fullChain
+   full_chain:fullChain,
+   ...(playTime?{play_time:playTime}:{}),
+   ...(Number.isInteger(trackNum)&&trackNum>0&&trackNum<=20?{track:trackNum}:{})
   });
  }
- return out;
+ return out.slice(0,50);
 }
 
 function buildAvatarLookup224(){
@@ -901,6 +980,61 @@ function normalizeDirectScores224(rawScores){
  return {scores:[...best.values()],unmatched};
 }
 
+function normalizeDirectRecents224(rawRecents,region='cn'){
+ const lookup=buildDirectSongLookup224();
+ const out=[];
+ for(const item of (Array.isArray(rawRecents)?rawRecents:[]).slice(0,80)){
+  if(!item||typeof item!=='object')continue;
+  const di=Number(item.level_index??item.difficulty??item.diff);
+  if(!Number.isInteger(di)||di<0||di>5)continue;
+  const sc=Number(item.score);
+  if(!Number.isFinite(sc)||sc<0||sc>1010000)continue;
+  const score=Math.round(sc);
+  const isWe=di===5;
+  let song=null;
+  const rawId=Number(item.id??item.song_id??item.songId);
+  const title=String(item.title||item.song_name||'').trim();
+  if(Number.isInteger(rawId)&&lookup.byId.has(rawId)){
+   const cand=lookup.byId.get(rawId);
+   const titleFits=!title||normCompactKey224(cand.title)===normCompactKey224(title);
+   if(titleFits&&(!isWe||cand.id>=8000||(cand.difficulties||[]).some(d=>Number(d.difficulty)===5)))song=cand;
+  }
+  if(!song&&title){
+   const k1=normMatchKey224(title),k2=normCompactKey224(title);
+   song=isWe
+    ?(lookup.byTitleWe.get(k1)||lookup.byCompactWe.get(k2)||lookup.byTitleStd.get(k1)||lookup.byCompactStd.get(k2)||null)
+    :(lookup.byTitleStd.get(k1)||lookup.byCompactStd.get(k2)||null);
+  }
+  if(!song)continue;
+  const diffMeta=(song.difficulties||[]).find(d=>Number(d.difficulty)===di)||null;
+  const fcRaw=String(item.full_combo??item.fc??'').toLowerCase().trim();
+  const fullCombo=score===1010000?'alljusticecritical':(['fullcombo','alljustice','alljusticecritical'].includes(fcRaw)?fcRaw:null);
+  const fchRaw=String(item.full_chain??item.fullChain??'').toLowerCase().trim();
+  const fullChain=isFullChain(fchRaw)?fchRaw:null;
+  const rank=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000],['aa',925000],['a',900000],['bbb',800000],['bb',700000],['b',600000],['c',500000],['d',0]].find(x=>score>=x[1])?.[0]||'d';
+  const playTime=parseDirectPlayTime224(item.play_time||item.playTime||item.timestamp||'',region);
+  const trackNum=Number(item.track);
+  out.push({
+   id:song.id,
+   song_name:song.title,
+   level:diffMeta?.level||item.level||(isWe?'WE':''),
+   level_index:di,
+   score,
+   rank,
+   full_combo:fullCombo,
+   full_chain:fullChain,
+   clear:['clear','hard','brave','absolute','catastrophy','failed'].includes(item.clear)?item.clear:score>=800000?'clear':'failed',
+   ...(playTime?{play_time:playTime}:{}),
+   ...(Number.isInteger(trackNum)&&trackNum>0&&trackNum<=20?{track:trackNum}:{}),
+   ...(isWe&&diffMeta?.kanji?{kanji:diffMeta.kanji}:{}),
+   ...(isWe&&diffMeta?.star!=null?{star:diffMeta.star}:{}),
+   ...(isWe&&diffMeta?.origin_id!=null?{origin_id:diffMeta.origin_id}:{})
+  });
+  if(out.length>=50)break;
+ }
+ return out;
+}
+
 function parseDirectSyncPayload224(input){
  if(!input||typeof input!=='object')throw new AppError('请提交有效的 JSON 或 CHUNITHM-NET HTML 同步数据',400,'INVALID_PAYLOAD');
  const region=['cn','jp','intl'].includes(String(input.region||'').toLowerCase())?String(input.region).toLowerCase():'cn';
@@ -910,15 +1044,23 @@ function parseDirectSyncPayload224(input){
 
  // Auto-classify uploaded HTML files when coming from multi-file HTML drag-and-drop import
  const homeHtmlParts=[];
+ const playerDataHtmlParts=[];
  const friendHtmlParts=[];
  const charHtmlParts=[];
  const trophyHtmlParts=[];
  const scoreHtmlParts=[];
+ const playlogHtmlParts=[];
  const avatarHtmlParts=[];
  if(htmlObj.home)homeHtmlParts.push(String(htmlObj.home));
+ if(htmlObj.playerData||htmlObj.player_data){
+  const pd=String(htmlObj.playerData||htmlObj.player_data);
+  homeHtmlParts.push(pd);
+  playerDataHtmlParts.push(pd);
+ }
  if(htmlObj.friendCode||htmlObj.friend_code)friendHtmlParts.push(String(htmlObj.friendCode||htmlObj.friend_code));
  if(htmlObj.characters||htmlObj.characterList)charHtmlParts.push(String(htmlObj.characters||htmlObj.characterList));
  if(htmlObj.trophies||htmlObj.trophy||htmlObj.honor)trophyHtmlParts.push(String(htmlObj.trophies||htmlObj.trophy||htmlObj.honor));
+ if(htmlObj.playlog||htmlObj.playLog||htmlObj.recents)playlogHtmlParts.push(String(htmlObj.playlog||htmlObj.playLog||htmlObj.recents));
  if(htmlObj.avatarCustom||htmlObj.avatar||htmlObj.customise||htmlObj.penguin)avatarHtmlParts.push(String(htmlObj.avatarCustom||htmlObj.avatar||htmlObj.customise||htmlObj.penguin));
  const diffKeys=[['basic',0],['advanced',1],['expert',2],['master',3],['ultima',4],['worldsEnd',5],['worlds_end',5]];
  for(const [dk,di] of diffKeys){
@@ -930,10 +1072,12 @@ function parseDirectSyncPayload224(input){
   const fname=String(hf?.name||'').toLowerCase();
   if(!text)continue;
   if(/player_name_in|player_rating_num_block/i.test(text))homeHtmlParts.push(text);
+  if(/user_data_play_count|player_lastplaydate_text/i.test(text)||fname.includes('playerdata'))playerDataHtmlParts.push(text);
   if(/user_data_friend_code|フレンドコード|好友码/i.test(text))friendHtmlParts.push(text);
   if(/character_list_box|character_name_block|character_list_rank_num|characterlist/i.test(text)||fname.includes('chara'))charHtmlParts.push(text);
   if(/honor_block|trophy_block|collection_trophy|trophy_text|honor_text/i.test(text)||fname.includes('trophy')||fname.includes('honor'))trophyHtmlParts.push(text);
   if(/avatar_parts_block|avatar_customise_group|avatar_group|avatar_wear|avatar_head/i.test(text)||fname.includes('avatar')||fname.includes('penguin'))avatarHtmlParts.push(text);
+  if(/play_musicdata_title|play_datalist_date/i.test(text)||fname.includes('playlog')||fname.includes('recent'))playlogHtmlParts.push(text);
   if(/musiclist_box/i.test(text))scoreHtmlParts.push({html:text,diff:null});
  }
 
@@ -951,6 +1095,16 @@ function parseDirectSyncPayload224(input){
   rawScores.push(...parseChunithmMusicListHtml224(sp.html,sp.diff));
  }
  const {scores,unmatched}=normalizeDirectScores224(rawScores);
+
+ const rawRecents=[...(Array.isArray(input.recents)?input.recents:Array.isArray(input.playlog)?input.playlog:[])];
+ for(const ph of playlogHtmlParts){
+  rawRecents.push(...parseChunithmPlaylogHtml224(ph,region));
+ }
+ const recents=normalizeDirectRecents224(rawRecents,region);
+ const lxnsHtml={
+  playerData:playerDataHtmlParts[0]||'',
+  playlog:playlogHtmlParts[0]||''
+ };
 
  const rawChars=[...(Array.isArray(input.characters)?input.characters:[])];
  for(const ch of charHtmlParts)rawChars.push(...parseChunithmCharacterListHtml224(ch));
@@ -1005,6 +1159,7 @@ function parseDirectSyncPayload224(input){
  }
  const penguin=resolveDirectPenguin245(rawPenguinMerged);
  const syncPenguinOutfit=typeof input.syncPenguinOutfit==='boolean'?input.syncPenguinOutfit:null;
+ const syncWriteLxns=typeof input.syncWriteLxns==='boolean'?input.syncWriteLxns:null;
 
  if(rawScores.length>25000||rawChars.length>4000||rawTrophies.length>8000)throw new AppError('记录数超过直连导入上限',413,'DIRECT_LIMIT');
  const collections=mergeDirectCollections225({},input.collections);
@@ -1012,7 +1167,7 @@ function parseDirectSyncPayload224(input){
  const required=['basic','advanced','expert','master','ultima','worldsEnd','characters','trophies'];
  const labels=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA','WE','角色列表','称号'];
  const requiredRows=new Set(['characters','trophies']);
- const optional=['plates','icons','voices'];
+ const optional=['plates','icons','voices','playlog'];
  const incomplete=[];
  for(const [i,key] of required.entries()){
   const parts=pages.filter(p=>p?.kind===key);
@@ -1020,7 +1175,7 @@ function parseDirectSyncPayload224(input){
  }
  for(const key of optional){
   const parts=pages.filter(p=>p?.kind===key);
-  if(parts.some(p=>p.status!==200||p.errors))incomplete.push({plates:'名牌版',icons:'地图头像',voices:'系统语音'}[key]);
+  if(parts.some(p=>p.status!==200||p.errors))incomplete.push({plates:'名牌版',icons:'地图头像',voices:'系统语音',playlog:'游玩记录'}[key]);
  }
  if(!player.friend_code||!player.rating||(!player.character&&!characters.length))incomplete.push('个人资料');
  const unknownRanks=characters.filter(c=>c.level==null).length;
@@ -1028,7 +1183,7 @@ function parseDirectSyncPayload224(input){
  if(unmatched.length)incomplete.push(unmatched.length+' 条成绩未匹配曲库');
  if(scores.length+unmatched.length<rawScores.length)incomplete.push('重复或无效成绩');
  if(trophies.length<inventoryCount)incomplete.push('称号归并或未匹配');
- return {region,mode,player,scores,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,incomplete,unmatched};
+ return {region,mode,player,scores,recents,lxnsHtml,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,syncWriteLxns,incomplete,unmatched};
 }
 
 function mergeDirectCollections225(before,after){
@@ -1096,15 +1251,19 @@ async function saveDirectSource224(user,parsed,env){
  if(automatic&&!parsed.scores.length){
   throw new AppError('本次未识别到可入库成绩（未匹配 '+parsed.unmatched.length+' 条）。已停止同步，请检查各难度读取结果。',400,'EMPTY_DIRECT_SYNC');
  }
- if(!parsed.scores.length&&!parsed.characters.length&&!(parsed.inventoryCount&&parsed.trophies.length)&&!Object.values(parsed.collections).some(arr=>arr.length)&&!parsed.penguin?.detected){
-  throw new AppError('未能从上传内容中解析出有效成绩、角色、称号或企鹅装扮，请确认包含 CHUNITHM-NET 网页内容',400,'EMPTY_DIRECT_SYNC');
+ if(!parsed.scores.length&&!parsed.recents?.length&&!parsed.characters.length&&!(parsed.inventoryCount&&parsed.trophies.length)&&!Object.values(parsed.collections).some(arr=>arr.length)&&!parsed.penguin?.detected){
+  throw new AppError('未能从上传内容中解析出有效成绩、游玩记录、角色、称号或企鹅装扮，请确认包含 CHUNITHM-NET 网页内容',400,'EMPTY_DIRECT_SYNC');
  }
 
+ const prevRecents=Array.isArray(prevPayload?.recents)?prevPayload.recents:[];
+ const finalRecents=(Array.isArray(parsed.recents)&&parsed.recents.length)?parsed.recents:prevRecents;
+ const recentsReadNow=Boolean(Array.isArray(parsed.recents)&&parsed.recents.length);
  const shouldSyncPenguin=parsed.syncPenguinOutfit!==null?parsed.syncPenguinOutfit:(user.preferences?.syncPenguinOutfit!==false);
  const penguinSynced=Boolean(shouldSyncPenguin&&parsed.penguin?.detected);
  const penguinSummaryPart=penguinSynced?` · 企鹅装扮已同步（${parsed.penguin.customCount} 件自定义）`:(parsed.penguin?.detected&&!shouldSyncPenguin?' · 企鹅装扮已跳过（未勾选同步）':'');
+ const recentsSummaryPart=recentsReadNow?` · ${parsed.recents.length} 条最近游玩`:'';
  const collectionInfo=Object.entries({plates:'名牌版',icons:'地图头像',voices:'系统语音'}).map(([k,n])=>n+' '+parsed.collections[k].length).join(' · ');
- const syncSummary='本次读取 '+parsed.scores.length+' 条成绩 · '+parsed.characters.length+' 名角色 · '+parsed.trophies.length+' 个称号 · '+collectionInfo+penguinSummaryPart+
+ const syncSummary='本次读取 '+parsed.scores.length+' 条成绩'+recentsSummaryPart+' · '+parsed.characters.length+' 名角色 · '+parsed.trophies.length+' 个称号 · '+collectionInfo+penguinSummaryPart+
   (parsed.incomplete.length?'。待核对 '+parsed.incomplete.join('、'):'。各类页面均已识别。');
  const sourceTag=parsed.region==='cn'?'cn_arcade':'other';
  const finalPenguin=parsed.penguin?.detected
@@ -1113,6 +1272,7 @@ async function saveDirectSource224(user,parsed,env){
  const payload={
   player:mergedPlayer,
   scores:finalScores,
+  recents:finalRecents,
   characters:finalCharacters,
   collections,
   ...(finalPenguin?{penguin:finalPenguin}:{}),
@@ -1123,6 +1283,9 @@ async function saveDirectSource224(user,parsed,env){
    mode:parsed.mode,
    region:parsed.region,
    readAt:new Date(now).toISOString(),
+   recentsStatus:recentsReadNow?'ready':(finalRecents.length?(prevPayload?.meta?.recentsStatus||'ready'):'empty'),
+   recentsReadAt:recentsReadNow?new Date(now).toISOString():(prevPayload?.meta?.recentsReadAt||null),
+   recentsCount:finalRecents.length,
    charactersStatus:finalCharacters.length>1?'ready':(finalCharacters.length===1?'equipped_only':'empty'),
    charactersReadAt:parsed.characters.length?new Date(now).toISOString():prevPayload?.meta?.charactersReadAt||null,
    ownedCharacterCount:finalCharacters.length,
@@ -1206,6 +1369,18 @@ async function saveDirectSource224(user,parsed,env){
   await env.DB.prepare('UPDATE qq_bot_contexts149 SET spec=? WHERE qq_id=?').bind(JSON.stringify(tokMeta),DIRECT_SYNC_CTX_PREFIX224+user.id).run().catch(()=>{});
  }
 
+ // Optional write-back to LXNS when enabled in Direct Sync settings
+ const shouldWriteLxns=parsed.syncWriteLxns!==null?parsed.syncWriteLxns:Boolean(user.preferences?.syncWriteLxns);
+ let lxnsWriteBack=null;
+ if(shouldWriteLxns&&typeof lxnsWriteBackDirectSync==='function'){
+  try{
+   lxnsWriteBack=await lxnsWriteBackDirectSync(user,parsed,finalScores,env);
+  }catch(err){
+   lxnsWriteBack={attempted:true,ok:false,status:'LXNS_WRITE_ERROR',message:'写回落雪异常：'+(err?.message||'请稍后重试')};
+  }
+ }
+ const finalSyncSummary=lxnsWriteBack?.message?(syncSummary+' · '+lxnsWriteBack.message):syncSummary;
+
  const owned=await ownedSource(row.id,user,env);
  return {
   ok:true,
@@ -1214,6 +1389,7 @@ async function saveDirectSource224(user,parsed,env){
   playerName:mergedPlayer.name,
   rating:mergedPlayer.rating,
   totalCharts:finalScores.length,
+  recentsCount:finalRecents.length,
   created,
   updated,
   charactersCount:finalCharacters.length,
@@ -1221,7 +1397,8 @@ async function saveDirectSource224(user,parsed,env){
   penguinSynced,
   penguinCustomCount:parsed.penguin?.customCount||0,
   ...(syncedPenguinOutfitObj?{penguinOutfit:syncedPenguinOutfitObj}:{}),
-  syncSummary,
+  ...(lxnsWriteBack?{lxnsWriteBack}:{}),
+  syncSummary:finalSyncSummary,
   incomplete:parsed.incomplete,
   unmatchedCount:parsed.unmatched.length,
   unmatchedTitles:parsed.unmatched.slice(0,10),
@@ -1572,6 +1749,7 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
   const src=await env.DB.prepare("SELECT id,friend_code,synced_at,summary_meta,json_extract(payload,'$.meta.syncSummary') AS direct_summary FROM sources WHERE user_id=? AND provider='direct' ORDER BY synced_at DESC LIMIT 1").bind(user.id).first();
   const sm=(()=>{try{return JSON.parse(src?.summary_meta||'{}');}catch{return {};}})();
   const trophyCntRow=src?await env.DB.prepare('SELECT COUNT(*) AS n FROM source_trophies109 WHERE source_id=?').bind(src.id).first().catch(()=>null):null;
+  const lxnsWriteBack=typeof lxnsWriteBackStatusForUser==='function'?await lxnsWriteBackStatusForUser(user.id,env).catch(()=>null):null;
   return directSyncJson224({
    hasToken:Boolean(meta?.rev),
    tokenMask:meta?.mask||null,
@@ -1579,6 +1757,8 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
    createdAt:meta?.createdAt||null,
    lastUsedAt:meta?.lastUsedAt||null,
    syncPenguinOutfit:user.preferences?.syncPenguinOutfit!==false,
+   syncWriteLxns:Boolean(user.preferences?.syncWriteLxns),
+   lxnsWriteBack,
    penguinOutfit:user.preferences?.penguinOutfit||null,
    source:src?{
     id:src.id,
@@ -1675,7 +1855,8 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
    ok:true,
    user:{id:verified.user.id,username:verified.user.username,displayName:verified.user.display_name},
    tokenRev:verified.meta.rev,
-   syncPenguinOutfit:verified.user.preferences?.syncPenguinOutfit!==false
+   syncPenguinOutfit:verified.user.preferences?.syncPenguinOutfit!==false,
+   syncWriteLxns:Boolean(verified.user.preferences?.syncWriteLxns)
   },200,request);
  }
  if(path==='/api/direct-sync/push'&&method==='POST'){

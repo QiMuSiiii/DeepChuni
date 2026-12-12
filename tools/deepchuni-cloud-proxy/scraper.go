@@ -135,6 +135,10 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 	time.Sleep(220 * time.Millisecond)
 	if pdDoc, pdRaw, _, pdSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/home/playerData/", nil, "https://"+wahlapGameHost+"/mobile/home/"); err == nil && pdSt == 200 && pdDoc != nil {
 		ok := parsePlayerDoc(pdDoc, pdRaw, &packet.Player)
+		if packet.HTML == nil {
+			packet.HTML = map[string]string{}
+		}
+		packet.HTML["playerData"] = homeHTMLForSite(pdRaw)
 		rd := 0
 		if ok {
 			rd = 1
@@ -206,6 +210,19 @@ func (s *cloudProxyServer) runCloudSyncJob(job *syncJob, callbackRawQuery, pushT
 		packet.Pages = append(packet.Pages, parseScoresDoc(weDoc, "worldsEnd", &packet.Scores))
 	} else {
 		packet.Pages = append(packet.Pages, PageCount{Kind: "worldsEnd", Status: weSt, Errors: 1})
+	}
+
+	// Step 4.5: Recent Playlog (up to 50 recent plays, preserving duplicate charts)
+	job.setProgress("正在读取最近游玩记录…", 74)
+	time.Sleep(220 * time.Millisecond)
+	if plDoc, plRaw, _, plSt, err := doFetch(http.MethodGet, "https://"+wahlapGameHost+"/mobile/record/playlog/", nil, "https://"+wahlapGameHost+"/mobile/record/"); err == nil && plSt == 200 && plDoc != nil {
+		packet.Pages = append(packet.Pages, parsePlaylogDoc(plDoc, &packet.Recents))
+		if packet.HTML == nil {
+			packet.HTML = map[string]string{}
+		}
+		packet.HTML["playlog"] = homeHTMLForSite(plRaw)
+	} else {
+		packet.Pages = append(packet.Pages, PageCount{Kind: "playlog", Status: plSt, Errors: 1})
 	}
 
 	// Helper to read paginated collection lists safely (up to 100 pages)

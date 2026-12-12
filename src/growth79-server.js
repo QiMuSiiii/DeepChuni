@@ -335,7 +335,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
   try{
    const run=async(credentials,latest)=>{
     await rateAuth(requestForFishRate(user),env,'source79-sync');const payload=await syncData(credentials,env);
-    if(payload.meta.recentsStatus==='unavailable'){const previous=JSON.parse(latest.payload);if(previous.recents?.length){payload.recents=previous.recents;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
+    if(['unavailable','third_party_disabled'].includes(payload.meta.recentsStatus)){const previous=JSON.parse(latest.payload);if(previous.recents?.length){payload.recents=previous.recents;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
     if(!Array.isArray(payload.characters)){try{const prevPay=JSON.parse(latest.payload||'{}');if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}catch{}}
     if(source.provider==='lxns'&&String(payload.player.friend_code)!==source.friend_code)throw new AppError('落雪玩家归属发生变化，请重新授权',409,'LXNS_IDENTITY');
     const prevScores180=(()=>{try{return JSON.parse(latest.payload||'{}')?.scores||[];}catch{return [];}})();

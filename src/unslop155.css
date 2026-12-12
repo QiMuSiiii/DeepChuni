@@ -1467,18 +1467,38 @@ html:root body #cards .scorecard:not(.has-badge-row) .diffline {
   grid-column: 2 / 4;
   justify-self: start;
 }
-/* When long warning/inversion/deleted tags appear, give badge row full right width above diffline */
-html:root body #cards .scorecard:has(.op-inversion-badge, .op-not-counted-tag, .deleted-song-tag107, .provenance-badge105) .scorecard-badge-row {
+/* When long warning/inversion/deleted/recent-time tags appear, give badge row full right width above diffline */
+html:root body #cards .scorecard:has(.op-inversion-badge, .op-not-counted-tag, .deleted-song-tag107, .provenance-badge105, .recent-time-badge) .scorecard-badge-row {
   grid-column: 2 / 4;
   grid-row: 1;
 }
-html:root body #cards .scorecard:has(.op-inversion-badge, .op-not-counted-tag, .deleted-song-tag107, .provenance-badge105) .diffline {
+html:root body #cards .scorecard:has(.op-inversion-badge, .op-not-counted-tag, .deleted-song-tag107, .provenance-badge105, .recent-time-badge) .diffline {
   grid-column: 2 / 4;
   grid-row: 2;
   justify-self: start;
 }
-html:root body #cards .scorecard:has(.op-inversion-badge, .op-not-counted-tag, .deleted-song-tag107, .provenance-badge105) .jacket {
+html:root body #cards .scorecard:has(.op-inversion-badge, .op-not-counted-tag, .deleted-song-tag107, .provenance-badge105, .recent-time-badge) .jacket {
   grid-row: 1 / 6;
+}
+html:root body #cards .scorecard .recent-time-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-2, #475569);
+  background: color-mix(in srgb, var(--ds-accent, #0284c7) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ds-accent, #0284c7) 24%, transparent);
+  white-space: nowrap;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #cards .scorecard .recent-time-badge,
+html[data-ui-style="clean"][data-clean-scheme="dark"] body #cards .scorecard .recent-time-badge {
+  color: #cbd5e1;
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.30);
 }
 
 html:root body #cards .scorecard .diffname {

@@ -171,7 +171,7 @@ function syncPrimaryNavTabs201(requested){
  if(typeof window.DeepChuniCleanUI174?.syncView==='function')window.DeepChuniCleanUI174.syncView(activeTab);
 }
 function render(){
- if(!current||!catalog)return;if(recordsView==='recents'&&!hasRecentView(current))recordsView='all';if(!baseCatalog)baseCatalog=catalog;if(!current.empty)ensureQueryCatalog();if(typeof syncDemoForScope==='function')syncDemoForScope();switchCatalogForView();if(typeof renderGenreFilterChips108==='function')renderGenreFilterChips108(true);if(tab==='studio')tab='profile';const requested=tab,viewChanged=document.body.dataset.view!==requested;if(viewChanged)document.body.dataset.view=requested;
+ if(!current||!catalog)return;if(!baseCatalog)baseCatalog=catalog;if(!current.empty)ensureQueryCatalog();if(typeof syncDemoForScope==='function')syncDemoForScope();switchCatalogForView();if(typeof renderGenreFilterChips108==='function')renderGenreFilterChips108(true);if(tab==='studio')tab='profile';const requested=tab,viewChanged=document.body.dataset.view!==requested;if(viewChanged)document.body.dataset.view=requested;
  syncPrimaryNavTabs201(requested);
  const activeNavBtn127=document.querySelector('nav.tabs .tab.active');
  const navBar127=document.querySelector('nav.tabs');
@@ -194,10 +194,11 @@ function render(){
  if(!['profile','versions','community','calculator','op','leaderboard','games'].includes(requested)){tab=mapped;renderBase(true,true,requested==='records'&&recordsView!=='all');tab=requested;syncPrimaryNavTabs201(requested);}
  const waitingForHistorical=isEarlyHistoricalConstant(constantVersion)&&!queryCatalog;
  const standalone=['profile','versions','community','calculator','leaderboard','games'].includes(requested),showProgress=!waitingForHistorical&&(requested==='op'||requested==='records'&&recordsView==='all'),bestView=bestRecordsView();
- $('#dataHealth').hidden=true;$('#profilePage').hidden=requested!=='profile';$('#versionPage').hidden=requested!=='versions';$('#communityPage').hidden=requested!=='community';if($('#leaderboardPage'))$('#leaderboardPage').hidden=requested!=='leaderboard';if($('#gamesPage'))$('#gamesPage').hidden=requested!=='games';$('#achievementConsole').hidden=!showProgress;$('#stats').hidden=true;$('#scopeNote').hidden=true;$('#filterSummary').hidden=true;$('#calculatorPage').hidden=requested!=='calculator';$('#filterPanel').hidden=standalone||bestView&&!b50Filtered;$('#mobileFilterBtn').hidden=standalone||bestView&&!b50Filtered;
+ const isRecentsView=requested==='records'&&recordsView==='recents';
+ $('#dataHealth').hidden=true;$('#profilePage').hidden=requested!=='profile';$('#versionPage').hidden=requested!=='versions';$('#communityPage').hidden=requested!=='community';if($('#leaderboardPage'))$('#leaderboardPage').hidden=requested!=='leaderboard';if($('#gamesPage'))$('#gamesPage').hidden=requested!=='games';$('#achievementConsole').hidden=!showProgress;$('#stats').hidden=true;$('#scopeNote').hidden=true;$('#filterSummary').hidden=true;$('#calculatorPage').hidden=requested!=='calculator';$('#filterPanel').hidden=standalone||isRecentsView||bestView&&!b50Filtered;$('#mobileFilterBtn').hidden=standalone||isRecentsView||bestView&&!b50Filtered;
  $('#categoryExplorer').hidden=requested!=='op'||waitingForHistorical;$('#recordsTools').hidden=requested!=='records';$('#constantTools').hidden=!['records','profile','op'].includes(requested);$('#opTools').hidden=requested!=='calculator';$('#viewNote').hidden=true;$('#b50Detail')?.remove();
  if(requested==='calculator'){calculator();ratingCalculator();}if(requested==='profile'){renderQueryTools();renderHome();}if(requested==='versions')renderVersionPage();if(requested==='op'){renderQueryTools();if(!waitingForHistorical){renderGroups();renderFilteredProgress();}}if(requested==='community')renderCommunityPage();if(requested==='leaderboard'&&typeof renderLeaderboardPage107==='function')renderLeaderboardPage107();if(requested==='games'&&typeof window.DeepChuniArcade151?.renderGamesTab==='function')window.DeepChuniArcade151.renderGamesTab();
- if(requested==='records'){renderRecordTools();renderQueryTools();if(queryCatalog)renderRankingList();$('#searchRow').hidden=bestView&&!b50Filtered;$('#sortSelect').hidden=bestView;$('#sortDirection').hidden=bestView||recordsView==='recents';$('#sortDirection').textContent=scoreSortDirection==='asc'?'↑ 升序':'↓ 降序';$('#selectedFilters').hidden=bestView&&!b50Filtered;if(recordsView==='all'&&queryCatalog)renderFilteredProgress();if(queryBusy||!queryCatalog){for(const id of ['achievementConsole','listHeader','searchRow','viewNote','selectedFilters','cards','pagination'])$('#'+id).hidden=true;}}
+ if(requested==='records'){renderRecordTools();renderQueryTools();if(queryCatalog)renderRankingList();$('#searchRow').hidden=bestView&&!b50Filtered;$('#sortSelect').hidden=bestView||recordsView==='recents';$('#sortDirection').hidden=bestView||recordsView==='recents';$('#sortDirection').textContent=scoreSortDirection==='asc'?'↑ 升序':'↓ 降序';$('#selectedFilters').hidden=recordsView==='recents'||(bestView&&!b50Filtered);if(recordsView==='all'&&queryCatalog)renderFilteredProgress();if(queryBusy||!queryCatalog){for(const id of ['achievementConsole','listHeader','searchRow','viewNote','selectedFilters','cards','pagination'])$('#'+id).hidden=true;}}
  if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter).sort((a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection));$('#listTitle').innerHTML='称号条件谱面 <small>'+list.length+' 张</small>';renderCards();}
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
  const isDirectCurrent237=typeof isCurrentDirectSource237==='function'?isCurrentDirectSource237():(current?.meta?.provider==='DeepChuni 直连'||current?.provider==='direct');
@@ -1468,12 +1469,12 @@ function renderQueryTools(){
 
 function renderRecordTools(){
  ensureQueryCatalog();if(Number(constantVersion)<=22500&&rankingMode==='new20')rankingMode='official';
- const tools=$('#recordsTools'),recent=hasRecentView(current),signature=String(recent);
+ const tools=$('#recordsTools'),signature='always-recents';
  if(tools.dataset.segments104!==signature){
   const filter=$('#mobileFilterBtn');if(filter&&tools.contains(filter))$('#filterPanel').before(filter);
   const rank=$('#rankingMode');if(rank&&tools.contains(rank))$('#constantTools').append(rank.closest('label'));
   const manual=$('#manualScoreButton');if(manual&&tools.contains(manual))manual.remove();
-  tools.innerHTML='<div class="record-segments" role="group" aria-label="乐曲成绩类型">'+[['all','全部成绩'],['b50','B50'],['recents','最近游玩']].filter(([id])=>id!=='recents'||recent).map(([id,name])=>'<button class="btn" data-record-view="'+id+'">'+name+'</button>').join('')+'</div>';
+  tools.innerHTML='<div class="record-segments" role="group" aria-label="乐曲成绩类型">'+[['all','全部成绩'],['b50','B50'],['recents','最近游玩']].map(([id,name])=>'<button class="btn" data-record-view="'+id+'">'+name+'</button>').join('')+'</div>';
   tools.dataset.segments104=signature;
   let entry=manual||$('#manualScoreButton');if(!entry){entry=document.createElement('button');entry.id='manualScoreButton';entry.className='btn manual-entry-button';entry.textContent='手动录入成绩';entry.onclick=()=>manualScoreEditor();}if(!entry.isConnected)tools.append(entry);
   tools.querySelectorAll('[data-record-view]').forEach(b=>b.onclick=()=>{recordsView=b.dataset.recordView;if(recordsView==='all')resetAllRecordsSort();goalKeys=null;page=1;render();});
@@ -1483,7 +1484,7 @@ function renderRecordTools(){
 }
 function renderRankingList(){const cohort=b50Filtered?structural().filter(listFilter):rows,meanRating=arr=>arr.length?opFixed(arr.reduce((s,r)=>s+ratingUnits(r.rating),0)/(arr.length*100),4):'—';let note='',title='',cutoffBadge='';if(tab==='records'&&recordsView==='all'){title='全部乐曲成绩';}else if(tab==='records'&&recordsView==='recents'){list=recentRows().slice(0,50).sort((a,b)=>(Date.parse(b.play_time)||0)-(Date.parse(a.play_time)||0)||a.recentIndex-b.recentIndex);title='最近游玩';note=recentStatusNote(current);}else if(tab==='records'&&(recordsView==='selection'||(recordsView==='b50'&&rankingMode==='selection'))){list=selectionRows();title='候补曲';note='Selection 10 · 潜力列表，不计入B50。';}else{const mode=rankingMode,isLegacyConstant=Number(constantVersion)<=22500,activeScope=ratingScope(libraryRegion==='cn'?'cn':'jp',constantVersion),verMeta=CONSTANT_VERSIONS.find(v=>v.version===Number(constantVersion)),verTag=verMeta?versionLabel(verMeta):'',latestVer=libraryRegion==='cn'?24500:25000,canonVer=typeof canonicalConstantVersion151==='function'?canonicalConstantVersion151(constantVersion):Number(constantVersion);if(canonVer<latestVer&&verTag)cutoffBadge=`<span class="b50-cutoff-tag114">截至 ${esc(verTag)}</span>`;if(mode==='mixed30'||mode==='mixed50'){list=customBest(cohort,mode==='mixed30'?30:50,activeScope.version);title='全曲混合 '+(mode==='mixed30'?'B30':'B50');note=`均分：${meanRating(list)}`;}else{if(!b50Selection)setRows();let sourceRows=[];if(isLegacyConstant||mode==='old30'){sourceRows=(b50Selection?.bests||[]).slice();}else if(mode==='new20'){sourceRows=(b50Selection?.new_bests||[]).slice();}else{sourceRows=[...(b50Selection?.bests||[]),...(b50Selection?.new_bests||[])].sort((a,b)=>ratingUnits(b.rating)-ratingUnits(a.rating)||b.rating-a.rating||b.score-a.score);}if(b50Filtered){const f=filterState();list=sourceRows.filter(r=>matchesCategory(r,f)&&listFilter(r));}else{list=sourceRows;}title=isLegacyConstant?'旧版 B30':mode==='new20'?'NEW 20 · 新曲最佳':mode==='old30'?'OLD 30 · 旧曲最佳':'官方 B50';if(isLegacyConstant){note=`均分：${meanRating(list)}`;}else{const oldRows=b50Filtered?list.filter(r=>bestKeys.get(key(r))==='B30'):(b50Selection?.bests||[]),newRows=b50Filtered?list.filter(r=>bestKeys.get(key(r))==='N20'):(b50Selection?.new_bests||[]),o30Avg=meanRating(oldRows),n20Avg=meanRating(newRows),listAvg=meanRating(list);if(mode==='new20'){const fullAvg=meanRating([...(b50Selection?.bests||[]),...(b50Selection?.new_bests||[])]);note=`均分：${listAvg}（New 20 · B50 ${fullAvg}：Old ${o30Avg} + New ${n20Avg}）`;}else if(mode==='old30'){const fullAvg=meanRating([...(b50Selection?.bests||[]),...(b50Selection?.new_bests||[])]);note=`均分：${listAvg}（Old 30 · B50 ${fullAvg}：Old ${o30Avg} + New ${n20Avg}）`;}else{note=`均分：${listAvg}（Old ${o30Avg} + New ${n20Avg}）`;}}}}$('#listTitle').innerHTML=esc(title)+`<small>${list.length} 条</small>`;const isMixedView157=bestRecordsView()&&rankingMode!=='selection'&&(rankingMode==='mixed50'||rankingMode==='mixed30');const mixedToggleHtml157=bestRecordsView()&&rankingMode!=='selection'?`<button type="button" class="btn small b50-mixed-toggle157" id="b50MixedToggleBtn157">${isMixedView157?'返回官方 B50':'查全曲混合 B50'}</button>`:'';const vn=$('#viewNote');vn.innerHTML=note?`<div class="b50-stat-summary">${esc(note)}${mixedToggleHtml157}</div>${cutoffBadge}`:'';vn.hidden=!note;const mixBtn157=$('#b50MixedToggleBtn157');if(mixBtn157)mixBtn157.onclick=()=>{if(typeof window.DeepChuni107?.resetCombo==='function')window.DeepChuni107.resetCombo();rankingMode=isMixedView157?'official':'mixed50';if($('#rankingMode'))$('#rankingMode').value=rankingMode;page=1;render();};for(const id of ['listHeader','searchRow','selectedFilters','cards','pagination'])$('#'+id).hidden=false;if(!(tab==='records'&&recordsView==='all'&&String($('#sortSelect')?.value||'').startsWith('sample_')))renderCards();
 }
-const recentOriginal=recentRows;recentRows=function(){return recentOriginal().map(r=>({...r,rating:Number.isFinite(r.score)?rating(r.constant,r.score):null,op:Number.isFinite(r.score)?power(r.constant,r.score,r.score===1010000?'alljusticecritical':r.full_combo):null}))};
+const recentOriginal=recentRows;recentRows=function(){return recentOriginal().map(r=>({...r,rating:(r.level_index!==5&&Number.isFinite(r.score)&&Number.isFinite(r.constant))?rating(r.constant,r.score,typeof constantVersion!=='undefined'?constantVersion:undefined):null,op:(r.level_index!==5&&Number.isFinite(r.score)&&Number.isFinite(r.constant))?power(r.constant,r.score,r.score===1010000?'alljusticecritical':r.full_combo):null}))};
 // A chart counts toward player OP when it is its song's representative (playerOPProgressRows).
 function isChartCountedInPlayerOP(r,allCharts){
   if(!r||!isPlayerOPChart(r)||r.opLocked)return false;
@@ -1573,13 +1574,26 @@ function detectScoreInversion(r,allCharts){
 }
 const renderCardsPrevious=renderCards;renderCards=function(){
   renderCardsPrevious();
- const isB50=bestRecordsView(),isLegacyConstant=Number(constantVersion)<=22500,visibleRows=$('#cards').__rowMap85;
+ const cardsRoot=$('#cards'),isB50=bestRecordsView(),isRecents=tab==='recents'||(tab==='records'&&recordsView==='recents'),isLegacyConstant=Number(constantVersion)<=22500,visibleRows=cardsRoot?.__rowMap85,sliceRows=cardsRoot?.__sliceRows;
+  const pageSize=isB50?50:(typeof recordPageSize222!=='undefined'&&recordPageSize222==='all'?Math.max(1,list.length):(Number(typeof recordPageSize222!=='undefined'?recordPageSize222:24)||24));
+  const formatRecentTime=ts=>{
+    if(!ts)return '游玩时间未知';
+    const d=new Date(ts);
+    if(Number.isNaN(d.getTime()))return String(ts).slice(0,16);
+    const pad=n=>String(n).padStart(2,'0');
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
   $$('#cards .scorecard').forEach((el,i)=>{
-    const k=el.dataset.key,r=(recordsView!=='recents'&&visibleRows?.get(k))||list.find(x=>key(x)===k)||rows.find(x=>key(x)===k);
+    const k=el.dataset.key,idx=Number(el.dataset.rowIndex);
+    const r=(Number.isInteger(idx)&&sliceRows?.[idx])||(!isRecents&&visibleRows?.get(k))||list.find(x=>key(x)===k)||rows.find(x=>key(x)===k);
     const badges=[];
-    if(['b50','records'].includes(tab)){
-      const placeNum=isB50?(i+1):((page-1)*24+i+1);
+    if(['b50','records','recents'].includes(tab)){
+      const placeNum=isB50?(i+1):((page-1)*pageSize+i+1);
       badges.push(`<b class="record-place">#${placeNum}</b>`);
+      if(isRecents&&r){
+        const trLabel=Number.isInteger(Number(r.track))&&Number(r.track)>0?` · T${Number(r.track)}`:'';
+        badges.push(`<span class="recent-time-badge" title="游玩时间">${esc(formatRecentTime(r.play_time))}${trLabel}</span>`);
+      }
       if(isB50&&(rankingMode==='official'||rankingMode==='old30'||rankingMode==='new20')){
         if(!isLegacyConstant){
           const grp=bestKeys.get(k)||(rankingMode==='new20'?'NEW 20':rankingMode==='old30'?'OLD 30':'');
@@ -1593,7 +1607,7 @@ const renderCardsPrevious=renderCards;renderCards=function(){
     if(r){
       if(r.level_index===5){
         el.classList.add('is-we-card142');
-      }else{
+      }else if(!isRecents){
         const inversion=detectScoreInversion(r,rows);
         if(inversion){
           el.classList.add('op-score-inversion');

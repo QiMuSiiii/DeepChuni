@@ -26,11 +26,55 @@ function searchMatch(r,q){
 function selectionRows(){const raw=b50Selection?.selections||[],ver=typeof constantVersion!=='undefined'?constantVersion:undefined;return raw.map(r=>{const c=rows.find(x=>key(x)===key(r));if(!c)return null;const fcVal=r.score===1010000?'alljusticecritical':r.full_combo;return {...c,...r,title:c.title,full_combo:fcVal,rating:Number.isFinite(r.score)?rating(c.constant,r.score,ver):c.rating,op:power(c.constant,r.score,fcVal)};}).filter(Boolean).filter(listFilter);}
 function recentRows(){
  const historical=typeof constantVersion!=='undefined'&&isEarlyHistoricalConstant(constantVersion);
+ const chartByKey=new Map(charts.map(c=>[key(c),c]));
+ const rowByKey=typeof rows!=='undefined'&&Array.isArray(rows)?new Map(rows.map(c=>[key(c),c])):new Map();
+ const deletedList=typeof getDeletedRows107==='function'?getDeletedRows107():[];
+ const deletedByKey=new Map(deletedList.map(c=>[key(c),c]));
  return (current?.recents||[]).map((r,i)=>{
-  const chart=charts.find(c=>key(c)===key(r));if(!chart)return null;
-  return {...chart,...r,...(historical?{constant:chart.constant,level:chart.level,songVersion:chart.songVersion,chartVersion:chart.chartVersion,version:chart.version}:{}),played:true,
-   rating:!historical&&Number.isFinite(r.rating)?r.rating:rating(chart.constant,r.score),op:power(chart.constant,r.score,r.full_combo),recentIndex:i};
- }).filter(Boolean).filter(listFilter);
+  if(!r||!Number.isInteger(Number(r.id))||!Number.isInteger(Number(r.level_index)))return null;
+  const k=Number(r.id)+':'+Number(r.level_index);
+  const base=chartByKey.get(k)||rowByKey.get(k)||deletedByKey.get(k)||{
+   id:Number(r.id),
+   jacket:Number(r.origin_id||r.id),
+   title:String(r.song_name||r.title||('曲目 #'+r.id)),
+   artist:String(r.artist||''),
+   genre:String(r.genre||''),
+   level_index:Number(r.level_index),
+   level:String(r.level||(Number(r.level_index)===5?'WE':'—')),
+   constant:null,
+   maxOp:null,
+   version:null,
+   songVersion:null,
+   chartVersion:null,
+   unmatched:true
+  };
+  const sc=Number.isFinite(Number(r.score))?Math.round(Number(r.score)):null;
+  const fcVal=sc===1010000?'alljusticecritical':(r.full_combo||null);
+  const isWE=Number(base.level_index)===5;
+  const effConst=Number.isFinite(base.constant)?base.constant:null;
+  const rt=(isWE||sc===null||effConst===null)?null:rating(effConst,sc,typeof constantVersion!=='undefined'?constantVersion:undefined);
+  const opVal=(isWE||sc===null||effConst===null)?null:power(effConst,sc,fcVal);
+  return {
+   ...base,
+   ...r,
+   id:base.id,
+   level_index:base.level_index,
+   title:base.title||r.song_name||r.title||('曲目 #'+base.id),
+   artist:base.artist||r.artist||'',
+   ...(historical?{constant:base.constant,level:base.level,songVersion:base.songVersion,chartVersion:base.chartVersion,version:base.version}:{constant:base.constant,level:base.level||r.level,maxOp:base.maxOp}),
+   score:sc,
+   full_combo:fcVal,
+   full_chain:r.full_chain||null,
+   clear:r.clear||null,
+   play_time:r.play_time||null,
+   played:true,
+   manual:false,
+   corrected:false,
+   rating:rt,
+   op:opVal,
+   recentIndex:i
+  };
+ }).filter(Boolean).filter(r=>{const q=$('#searchInput')?.value?.trim();return !q||matchesSearch(r,q);});
 }
 const baseCategoryMatches=matchesCategory;
 matchesCategory=function(r,f){const min=$('#minConstant')?.value,max=$('#maxConstant')?.value;return baseCategoryMatches(r,f)&&(!(min||max)||Number.isFinite(r.constant))&&(!min||r.constant>=Number(min))&&(!max||r.constant<=Number(max));};
@@ -251,7 +295,7 @@ async function init(){
   }
   api('/api/pinyin').then(p=>{pinyinData=p||{};aliasVersion173++;searchIndex.clear();if(typeof songDirCache152!=='undefined')songDirCache152={key:'',list:null};if(typeof todoSongCatalogCache166!=='undefined')todoSongCatalogCache166=null;if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();if($('#searchInput')?.value?.trim())render();}).catch(()=>{});
   api('/api/aliases?fast=1').then(d=>{aliasIndex.clear();for(const a of d.aliases||[]){const sid=Number(a.id||a.song_id),incoming=a.aliases||a.alias||[];if(!Number.isFinite(sid)||!incoming.length)continue;aliasIndex.set(sid,[...new Set(incoming)]);}if(d.creatorOverrides&&typeof applyCreatorAliasOverrides222==='function')applyCreatorAliasOverrides222(d.creatorOverrides);aliasVersion173++;searchIndex.clear();if(typeof songDirCache152!=='undefined')songDirCache152={key:'',list:null};if(typeof todoSongCatalogCache166!=='undefined')todoSongCatalogCache166=null;if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();if($('#searchInput')?.value?.trim())render();}).catch(()=>{});
-  await resumeLXNSRegistration84();const url=new URL(location.href);if(url.searchParams.has('authPending'))toast('账号授权正在完成，请稍后刷新查看成绩');if(url.searchParams.has('authError'))toast(url.searchParams.get('authError'));if(!(typeof resumeLXNSLogin93==='function'&&resumeLXNSLogin93(url))&&url.searchParams.has('linked'))toast(url.searchParams.get('linked')==='qq'?'QQ身份已验证并关联':url.searchParams.get('linked')==='fish'?'水鱼成绩已绑定，可以开始查分啦':'落雪数据源已绑定');if(url.searchParams.has('linked')||url.searchParams.has('authError')||url.searchParams.has('authPending'))history.replaceState(null,'','/'+location.hash);
+  await resumeLXNSRegistration84();const url=new URL(location.href);if(url.searchParams.has('authPending'))toast('账号授权正在完成，请稍后刷新查看成绩');if(url.searchParams.has('authError'))toast(url.searchParams.get('authError'));if(url.searchParams.get('lxnsWriteReady')==='1'){try{localStorage.setItem('chuni-direct-sync-lxns',JSON.stringify(true));}catch{}toast('已获得落雪写入权限，并自动开启「直连同步写回落雪」');}else if(!(typeof resumeLXNSLogin93==='function'&&resumeLXNSLogin93(url))&&url.searchParams.has('linked'))toast(url.searchParams.get('linked')==='qq'?'QQ身份已验证并关联':url.searchParams.get('linked')==='fish'?'水鱼成绩已绑定，可以开始查分啦':'落雪数据源已绑定');if(url.searchParams.has('linked')||url.searchParams.has('authError')||url.searchParams.has('authPending')||url.searchParams.has('lxnsWriteReady'))history.replaceState(null,'','/'+location.hash);
  }catch(e){document.body.classList.remove('app-loading');$('#profilePage').hidden=false;$('#profilePage').innerHTML='<div class="empty"><b>暂时无法核实账号或读取曲库</b><button class="btn" id="retryInit">重试</button></div>';$('#retryInit').onclick=()=>init();toast(e.message);}
 }
 function downloadCSV(name,records){const text='\ufeff'+records.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@\t\r-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
@@ -589,15 +633,54 @@ function installFeatureControls(){
  const oldReset=$('#resetBtn').onclick;$('#resetBtn').onclick=()=>{goalKeys=null;$('#minConstant').value='';$('#maxConstant').value='';oldReset();};
 
 // DeepChuni v224: Native Direct Sync UI (Token gen/copy + CHUNITHM-NET HTML multi-file upload + JP/Intl same-origin script)
-let directSyncLastToken224='';
+let directSyncLastToken224='',directSyncLxnsStatusCache=null;
+function renderDirectLxnsHint(enabled,info){
+ const hint=$('#directSyncLxnsHint');
+ if(!hint)return;
+ if(!siteUser||(!enabled&&!info?.ready&&!info?.needsWriteAuth)){hint.hidden=true;hint.innerHTML='';return;}
+ if(!enabled){hint.hidden=true;hint.innerHTML='';return;}
+ hint.hidden=false;
+ if(info?.ready){
+  const via=info.mode==='personal'?'落雪个人密钥':'落雪 OAuth 写入授权';
+  const who=info.playerName?`「${esc(info.playerName)}」`:'';
+  hint.className='direct-lxns-hint is-ready';
+  hint.innerHTML=`<span>✓ 已就绪（将通过${via}写回${who} · 仅国服且好友码一致时生效）</span>`;
+  return;
+ }
+ hint.className='direct-lxns-hint is-warn';
+ const msg=info?.needsWriteAuth
+  ?'当前落雪 OAuth 仅含读取权限，需补授权「写入玩家数据」才可写回落雪。'
+  :'尚未绑定落雪账号：点击右侧一键授权（含写入权限），或在下方填写落雪个人 API 密钥。';
+ const btnLabel=info?.needsWriteAuth?'授权落雪写入权限 →':'一键授权落雪（含写入）→';
+ hint.innerHTML=`<span>${msg}</span><button type="button" class="btn small gold direct-lxns-auth-btn" id="directLxnsAuthBtn">${btnLabel}</button>`;
+ const authBtn=$('#directLxnsAuthBtn');
+ if(authBtn){
+  authBtn.onclick=async()=>{
+   authBtn.disabled=true;
+   authBtn.textContent='正在连接落雪…';
+   try{
+    const res=await api('/api/oauth/lxns/start',{method:'POST',headers:{Accept:'application/json'},body:JSON.stringify({intent:'link',write:true}),signal:AbortSignal.timeout(10000)});
+    const target=new URL(res.authorizationUrl);
+    if(target.origin!=='https://maimai.lxns.net'||target.pathname!=='/oauth/authorize'||target.username||target.password)throw Error('授权地址暂不可用，请重试');
+    location.assign(target.href);
+   }catch(err){
+    toast(err?.message||'落雪授权发起失败，请重试');
+    authBtn.disabled=false;
+    authBtn.textContent=btnLabel;
+   }
+  };
+ }
+}
 async function refreshDirectSyncUI224(){
- const st=$('#directSyncStatus224'),inp=$('#directSyncTokenInput224'),copyBtn=$('#directCopyTokenBtn224'),pgChk=$('#directSyncPenguinToggle245');
+ const st=$('#directSyncStatus224'),inp=$('#directSyncTokenInput224'),copyBtn=$('#directCopyTokenBtn224'),pgChk=$('#directSyncPenguinToggle245'),lxnsChk=$('#directSyncLxnsToggle');
  if(!st)return;
  if(!siteUser){
   st.textContent='请先登录 DeepChuni 账号后再生成直连密钥或上传 CHUNITHM-NET 网页。';
   if(inp)inp.value='';
   if(copyBtn)copyBtn.hidden=true;
   if(pgChk)pgChk.checked=read('chuni-direct-sync-penguin245',true)!==false;
+  if(lxnsChk)lxnsChk.checked=read('chuni-direct-sync-lxns',false)===true;
+  renderDirectLxnsHint(false,null);
   return;
  }
  try{
@@ -609,18 +692,27 @@ async function refreshDirectSyncUI224(){
    pgChk.checked=on;
    try{localStorage.setItem('chuni-direct-sync-penguin245',JSON.stringify(on));}catch{}
   }
+  directSyncLxnsStatusCache=d.lxnsWriteBack||null;
+  if(lxnsChk){
+   const lxOn=Boolean(d.syncWriteLxns);
+   lxnsChk.checked=lxOn;
+   try{localStorage.setItem('chuni-direct-sync-lxns',JSON.stringify(lxOn));}catch{}
+   renderDirectLxnsHint(lxOn,directSyncLxnsStatusCache);
+  }
   if(directSyncLastToken224&&inp){inp.value=directSyncLastToken224;if(copyBtn)copyBtn.hidden=false;}
  }catch(err){st.textContent=err?.message||'直连状态读取失败';}
 }
 function buildDirectBookmarkletScript224(token){
  const endpoint=location.origin+'/api/direct-sync/push';
  const syncPg=$('#directSyncPenguinToggle245')?Boolean($('#directSyncPenguinToggle245').checked):(read('chuni-direct-sync-penguin245',true)!==false);
- return `(async()=>{const T=${JSON.stringify(token||'在此填入你的dc_sync密钥')},E=${JSON.stringify(endpoint)},SP=${syncPg};const g=async u=>(await fetch(u,{credentials:'include'})).text();const p=async(u,b)=>(await fetch(u,{method:'POST',credentials:'include',headers:{'content-type':'application/x-www-form-urlencoded'},body:b})).text();const ck=(document.cookie.match(/(?:^|; )_t=([^;]+)/)||[])[1]||'';const home=await g('/mobile/home/');const friendCode=await g('/mobile/friend/userFriendCode/').catch(()=>'');const html={home,friendCode};for(const [k,sp,gp] of [['basic','sendBasic','basic'],['advanced','sendAdvanced','advanced'],['expert','sendExpert','expert'],['master','sendMaster','master'],['ultima','sendUltima','ultima']]){await p('/mobile/record/musicGenre/'+sp,'genre=99&token='+encodeURIComponent(ck));html[k]=await g('/mobile/record/musicGenre/'+gp);}html.worldsEnd=await g('/mobile/record/worldsEndList/').catch(()=>'');html.characters=await g('/mobile/collection/characterList/').catch(()=>'');html.trophies=await g('/mobile/collection/trophy/').catch(()=>'');if(SP){for(const u of ['/mobile/collection/avatarCustomise/','/mobile/collection/avatarCustom/','/mobile/collection/customise/','/mobile/collection/avatar/']){const t=await g(u).catch(()=>'');if(t&&t.includes('avatar_parts_block')){html.avatarCustom=t;break;}}}const r=await fetch(E,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+T},body:JSON.stringify({mode:'direct-bookmarklet',region:location.host.includes('wahlap')?'cn':location.host.includes('eng')?'intl':'jp',syncPenguinOutfit:SP,html})});const d=await r.json();alert(r.ok?'DeepChuni 直连同步成功：'+d.totalCharts+' 谱 / '+d.charactersCount+' 角色 / '+d.trophiesCount+' 称号'+(d.penguinSynced?' / 企鹅装扮已同步':''):'同步失败：'+(d.error||r.status));})();`;
+ const syncLx=$('#directSyncLxnsToggle')?Boolean($('#directSyncLxnsToggle').checked):(read('chuni-direct-sync-lxns',false)===true);
+ return `(async()=>{const T=${JSON.stringify(token||'在此填入你的dc_sync密钥')},E=${JSON.stringify(endpoint)},SP=${syncPg},SL=${syncLx};const g=async u=>(await fetch(u,{credentials:'include'})).text();const p=async(u,b)=>(await fetch(u,{method:'POST',credentials:'include',headers:{'content-type':'application/x-www-form-urlencoded'},body:b})).text();const ck=(document.cookie.match(/(?:^|; )_t=([^;]+)/)||[])[1]||'';const home=await g('/mobile/home/');const playerData=await g('/mobile/home/playerData/').catch(()=>'');const friendCode=await g('/mobile/friend/userFriendCode/').catch(()=>'');const html={home,playerData,friendCode};for(const [k,sp,gp] of [['basic','sendBasic','basic'],['advanced','sendAdvanced','advanced'],['expert','sendExpert','expert'],['master','sendMaster','master'],['ultima','sendUltima','ultima']]){await p('/mobile/record/musicGenre/'+sp,'genre=99&token='+encodeURIComponent(ck));html[k]=await g('/mobile/record/musicGenre/'+gp);}html.worldsEnd=await g('/mobile/record/worldsEndList/').catch(()=>'');html.playlog=await g('/mobile/record/playlog/').catch(()=>'');html.characters=await g('/mobile/collection/characterList/').catch(()=>'');html.trophies=await g('/mobile/collection/trophy/').catch(()=>'');if(SP){for(const u of ['/mobile/collection/avatarCustomise/','/mobile/collection/avatarCustom/','/mobile/collection/customise/','/mobile/collection/avatar/']){const t=await g(u).catch(()=>'');if(t&&t.includes('avatar_parts_block')){html.avatarCustom=t;break;}}}const r=await fetch(E,{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+T},body:JSON.stringify({mode:'direct-bookmarklet',region:location.host.includes('wahlap')?'cn':location.host.includes('eng')?'intl':'jp',syncPenguinOutfit:SP,syncWriteLxns:SL,html})});const d=await r.json();alert(r.ok?'DeepChuni 直连同步成功：'+d.totalCharts+' 谱 / '+(d.recentsCount||0)+' 条最近游玩 / '+d.charactersCount+' 角色 / '+d.trophiesCount+' 称号'+(d.penguinSynced?' / 企鹅装扮已同步':'')+(d.lxnsWriteBack?.message?' / '+d.lxnsWriteBack.message:''):'同步失败：'+(d.error||r.status));})();`;
 }
 (function wireDirectSyncUI224(){
  const genBtn=$('#directGenTokenBtn224'),copyBtn=$('#directCopyTokenBtn224'),htmlBtn=$('#directHtmlBtn224'),fileInp=$('#directHtmlFiles224'),scriptBtn=$('#directCopyScriptBtn224'),resEl=$('#directSyncResult224');
  const cloudGenBtn=$('#directGenCloudBtn226'),cloudCopyBtn=$('#directCopyCloudBtn226'),cloudInp=$('#directCloudUrlInput226'),proxyCopyBtn=$('#directCopyProxyBtn226'),clashCopyBtn=$('#directCopyClashBtn226'),srCopyBtn=$('#directCopySrBtn226');
  const pgToggle=$('#directSyncPenguinToggle245');
+ const lxnsToggle=$('#directSyncLxnsToggle');
  const topBindBtn226=$('#quickBindTopBtn226');
  if(topBindBtn226&&!topBindBtn226.dataset.wired226){
   topBindBtn226.dataset.wired226='1';
@@ -628,6 +720,23 @@ function buildDirectBookmarkletScript224(token){
  }
  if(!genBtn||genBtn.dataset.wired224)return;
  genBtn.dataset.wired224='1';
+ if(lxnsToggle){
+  lxnsToggle.checked=read('chuni-direct-sync-lxns',false)===true;
+  lxnsToggle.onchange=async()=>{
+   const on=Boolean(lxnsToggle.checked);
+   try{localStorage.setItem('chuni-direct-sync-lxns',JSON.stringify(on));}catch{}
+   renderDirectLxnsHint(on,directSyncLxnsStatusCache);
+   if(siteUser){
+    try{
+     const r=await api('/api/account/preferences',{method:'PUT',body:JSON.stringify({syncWriteLxns:on})});
+     if(r?.preferences)siteUser.preferences=r.preferences;
+     toast(on?(directSyncLxnsStatusCache?.ready?'已开启直连自动写回落雪查分器':'已开启写回选项，请确认下方落雪写入授权'):'已关闭直连自动写回落雪查分器');
+    }catch(err){toast(err?.message||'落雪写回选项保存失败');}
+   }else{
+    toast(on?'已开启直连写回落雪（登录后生效）':'已关闭直连写回落雪');
+   }
+  };
+ }
  if(pgToggle){
   pgToggle.checked=read('chuni-direct-sync-penguin245',true)!==false;
   pgToggle.onchange=async()=>{
@@ -711,7 +820,8 @@ function buildDirectBookmarkletScript224(token){
     const htmlFiles=await Promise.all(files.slice(0,24).map(async f=>({name:f.name,content:await f.text()})));
     const reg=typeof libraryRegion==='string'&&libraryRegion.startsWith('jp')?'jp':'cn';
     const syncPg=pgToggle?Boolean(pgToggle.checked):true;
-    const data=await api('/api/direct-sync/push',{method:'POST',body:JSON.stringify({mode:'direct-html',region:reg,syncPenguinOutfit:syncPg,htmlFiles})});
+    const syncLx=lxnsToggle?Boolean(lxnsToggle.checked):false;
+    const data=await api('/api/direct-sync/push',{method:'POST',body:JSON.stringify({mode:'direct-html',region:reg,syncPenguinOutfit:syncPg,syncWriteLxns:syncLx,htmlFiles})});
     if(typeof window.clearOwnedTrophyCache168==='function')window.clearOwnedTrophyCache168();
     if(typeof myCharaState137==='object'&&myCharaState137?.cache)myCharaState137.cache.clear();
     const a={...data,key:data.sourceId?'cloud-'+data.sourceId:'direct',time:Date.now()};
@@ -722,7 +832,7 @@ function buildDirectBookmarkletScript224(token){
     await refreshDirectSyncUI224();
     const pgHost=document.getElementById('myPenguinStageHost245');
     if(pgHost&&typeof window.renderMyPenguinStage245==='function')window.renderMyPenguinStage245(pgHost);
-    const summary=`直连同步成功：${data.totalCharts} 条成绩（+${data.created} / 改${data.updated}）· ${data.charactersCount} 名角色 · ${data.trophiesCount} 个称号${data.penguinSynced?' · 企鹅装扮已同步':''}`;
+    const summary=`直连同步成功：${data.totalCharts} 条成绩（+${data.created} / 改${data.updated}）${data.recentsCount?` · ${data.recentsCount} 条最近游玩`:''} · ${data.charactersCount} 名角色 · ${data.trophiesCount} 个称号${data.penguinSynced?' · 企鹅装扮已同步':''}${data.lxnsWriteBack?.message?' · '+data.lxnsWriteBack.message:''}`;
     if(resEl){resEl.hidden=false;resEl.textContent=summary;}
     toast(summary);
    }catch(err){

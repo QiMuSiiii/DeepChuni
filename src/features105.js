@@ -3809,18 +3809,17 @@ if(typeof renderCards==='function'){
  const renderCardsBase105=renderCards;
  renderCards=function(){
   renderCardsBase105();
-  const cardsRoot=$('#cards'),rowMap=cardsRoot?.__rowMap85;
+  const cardsRoot=$('#cards'),rowMap=cardsRoot?.__rowMap85,sliceRows=cardsRoot?.__sliceRows;
   $$('#cards .scorecard').forEach(el=>{
-   const k=el.dataset.key;
-   const r=(rowMap&&rowMap.get(k))||(typeof list!=='undefined'&&list.find(x=>key(x)===k))||(typeof rows!=='undefined'&&rows.find(x=>key(x)===k));
+   const k=el.dataset.key,idx=Number(el.dataset.rowIndex);
+   const r=(Number.isInteger(idx)&&sliceRows?.[idx])||(rowMap&&rowMap.get(k))||(typeof list!=='undefined'&&list.find(x=>key(x)===k))||(typeof rows!=='undefined'&&rows.find(x=>key(x)===k));
    if(r&&r.level_index===5){
     el.classList.add('is-we-card142');
     el.classList.remove('op-not-counted');
     el.querySelector('.op-not-counted-tag')?.remove();
     const cell=el.querySelector('.cardbottom>span');
     if(cell){
-     const recPrefix=tab==='recents'&&r.play_time?esc(formatTime(r.play_time))+' · ':'';
-     cell.innerHTML=`<span class="we-card-meta142">${recPrefix}WORLD'S END · 不计 OP</span>`;
+     cell.innerHTML=`<span class="we-card-meta142">WORLD'S END · 不计 OP</span>`;
     }
    }
    const p=provenanceMap105.get(k);

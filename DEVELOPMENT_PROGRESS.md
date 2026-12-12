@@ -1,3 +1,13 @@
+# 开发进度 v294
+
+2026-12-12。基于 v293。
+
+无冲突合入合作方已推送的 v293（PR #47，`fff4b84`，API 金样本判定器 `npm run dx:api-golden`）并顺延版本号为 v294。完成「乐曲成绩」删除曲目右侧固定「最近游玩」标签与同曲同谱面重复游玩精准渲染、落雪 Recent 50 开发者接口回退读取、直连同步（服务端 HTML / 书签脚本 / 云代理 / 本机同步器）游玩记录解析，以及直连成绩写回落雪查分器（含设置开关、增量 `write_player` OAuth 授权与国服同好友码防串号校验）。详见 [v294 更新日志](docs/archive/update-logs/UPDATE_LOG_v294.md)。
+
+- 验证：`node scripts/debt-check.mjs` 通过（`versionedFiles` 335、`cssImportant` 19141、`cssNotIdHack` 11169、`testExclusions` 34、`frontendOverrides` 59，零新增债务）；三端构建、`verify-release`（SHA-256 `8e35f2b93c33f010…`）、`dx:doctor`、`tests/api-golden.mjs`、126/126 单元测试及 `tests/recent-plays-lxns-writeback-browser.mjs`、`tests/scorecard-compact-browser.mjs` 全部通过。
+- 未决：云端代理服务器（`proxy.deepchuni.xyz`）与本机同步器客户端需重新编译发布新版 Go 二进制，才能在手机微信直连时额外抓取 `playlog` 与 `playerData` HTML；未更新代理前，手机直连仍可通过服务端 JSON 接口正常将全部最佳成绩写回落雪。其余仓库治理项（#38/#40/#43/#46/#48）同前。
+- 交付状态：双端同步部署（GitHub `main` + Cloudflare Workers `--keep-vars`）。无 D1 迁移。
+
 # 开发进度 v293
 
 2026-12-12。基于 v292。

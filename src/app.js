@@ -398,8 +398,8 @@ function scorecardMarkup(r,i,prefix=''){
   ?(isFit188?`<small class="chart-constant">${r.constant.toFixed(2)}</small>${fitDeltaHtml188}`:esc(r.level||'WE'))
   :`${esc(r.level)} <small class="chart-constant">${isFit188?r.constant.toFixed(2):(r.constant?.toFixed(1)??'—')}</small>${fitDeltaHtml188}`;
  const bottomMetric=isWE&&!isFit188
-  ?`<span class="we-card-meta142">${prefix||(tab==='recents'&&r.play_time?esc(formatTime(r.play_time))+' · ':'')}WORLD'S END · 不计 OP</span>`
-  :`${prefix||(tab==='recents'?esc(formatTime(r.play_time)||'游玩时间未知')+' · ':tab==='op'?'OP ':isFit188?'拟合 RT ':'RATING ')}${tab==='op'?`<b>${r.op===null?'未知':fixed(r.op/r.maxOp*100)+'%'}</b>`:ratingMarkup(r.rating)}`;
+  ?`<span class="we-card-meta142">${prefix}WORLD'S END · 不计 OP</span>`
+  :`${prefix||(tab==='op'?'OP ':isFit188?'拟合 RT ':'RATING ')}${tab==='op'?`<b>${r.op===null?'未知':fixed(r.op/r.maxOp*100)+'%'}</b>`:ratingMarkup(r.rating)}`;
  return `<article class="scorecard${isWE?' is-we-card142':''}" style="--d:${COLORS[r.level_index]||COLORS[5]}" data-key="${key(r)}" data-row-index="${i}" tabindex="0" role="button" aria-label="${esc(r.title)} 详情"><div class="cardtop"></div><div class="cardmain"><img class="jacket" width="72" height="72" loading="${i<3?'eager':'lazy'}" fetchpriority="${i<3?'high':'auto'}" decoding="async" src="/jacket/${r.jacket||r.id}?v=90" alt=""><div class="songinfo"><h4 class="songtitle"${songTitleLangAttr200(r.title)} title="${esc(r.title)}">${esc(r.title)}</h4><div class="songmeta"${songTitleLangAttr200(r.artist)}>${esc(r.artist)}</div><div class="diffline"><span class="diffname">${DIFF[r.level_index]||"WORLD'S END"}</span><span class="level">${levelMarkup}</span></div></div></div><div class="scoreline"><strong class="scorevalue ${scoreTone(r)} ${r.score===1010000?'score-ajc':''}">${r.score!==null?r.score.toLocaleString('en-US'):r.played?'分数未知':'未游玩'}</strong>${r.played&&rankOf(r)?asset('music_rank',rankOf(r),'rankimg',rankOf(r).toUpperCase().replace('P','+')):''}</div><div class="cardbottom"><div class="marks">${r.corrected?'<span class="manual-score-mark">本站修正</span>':r.manual?'<span class="manual-score-mark">手动</span>':''}${r.full_combo?asset('music_icon',r.full_combo,'markimg'+(r.full_combo==='alljusticecritical'?' mark-ajc':'')):''}${r.full_chain?asset('music_icon',r.full_chain,'markimg','FULL CHAIN'):''}</div><span>${bottomMetric}</span></div></article>`;
 }
 let recordPageSize222=(()=>{const saved=read('chuni-record-page-size222',24);return [24,48,96,200,'all'].includes(saved)?saved:24;})();
@@ -414,10 +414,14 @@ function renderCards(){
  const sliceRows=list.slice(startIdx,startIdx+size);
  const cardsRoot=$('#cards');
  const batchToken=++renderCardsToken222;
+ cardsRoot.__sliceRows=sliceRows;
  cardsRoot.__rowMap85=new Map(sliceRows.map(r=>[key(r),r]));
  cardsRoot.classList.toggle('is-long-list222',sliceRows.length>48);
+ const isRecentsEmpty=tab==='recents'||(tab==='records'&&typeof recordsView!=='undefined'&&recordsView==='recents');
  if(!sliceRows.length){
-  cardsRoot.innerHTML='<div class="empty"><b>没有符合条件的谱面</b>调整筛选条件，或重置后重新查询。</div>';
+  cardsRoot.innerHTML=isRecentsEmpty
+   ?'<div class="empty"><b>暂无最近游玩记录</b>使用落雪同步或 DeepChuni 直连同步后，这里将按时间倒序展示最近 50 次游玩（允许同曲同谱面重复出现）。</div>'
+   :'<div class="empty"><b>没有符合条件的谱面</b>调整筛选条件，或重置后重新查询。</div>';
  }else if(sliceRows.length<=96){
   cardsRoot.innerHTML=sliceRows.map((r,i)=>scorecardMarkup(r,i)).join('');
  }else{
@@ -497,7 +501,7 @@ function renderCards(){
    };
   }
  }
- if(!cardsRoot.dataset.delegated85){cardsRoot.dataset.delegated85='1';cardsRoot.addEventListener('click',e=>{const card=e.target?.closest?.('.scorecard');if(!card)return;const r=cardsRoot.__rowMap85?.get(card.dataset.key)||(typeof list!=='undefined'&&list.find(x=>key(x)===card.dataset.key))||rows.find(x=>key(x)===card.dataset.key);if(r)detail(r);});cardsRoot.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const card=e.target?.closest?.('.scorecard');if(card)card.click();});}
+ if(!cardsRoot.dataset.delegated85){cardsRoot.dataset.delegated85='1';cardsRoot.addEventListener('click',e=>{const card=e.target?.closest?.('.scorecard');if(!card)return;const idx=Number(card.dataset.rowIndex);const r=(Number.isInteger(idx)&&cardsRoot.__sliceRows?.[idx])||cardsRoot.__rowMap85?.get(card.dataset.key)||(typeof list!=='undefined'&&list.find(x=>key(x)===card.dataset.key))||rows.find(x=>key(x)===card.dataset.key);if(r)detail(r);});cardsRoot.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const card=e.target?.closest?.('.scorecard');if(card)card.click();});}
 }
 function reset(renderNow=true){opAggregation='player';try{localStorage.setItem('chuni-op-mode',JSON.stringify('player'));}catch{}$$('[data-group]').forEach(e=>e.checked=false);setDefaultDifficulties();$('#rankFilter').value='0';$('#comboFilter').value='';if($('#fullChainOnly127'))$('#fullChainOnly127').checked=false;if($('#opInversionOnly146'))$('#opInversionOnly146').checked=false;savedDiffsBeforeOpInv146=null;for(const id of ['minScore','maxScore','minOp','maxOp','searchInput','minConstant','maxConstant'])$('#'+id).value='';$('[name="playStatus"][value="all"]').checked=true;if(typeof applyOPModeUI==='function')applyOPModeUI();syncOpInversionUI146();page=1;if(renderNow)render()}
 function show(id){if(id==='bindDialog'&&!siteUser){renderAccountCenter();$('#siteAccountDialog').showModal();toast('请先登录账号，再绑定数据源');return}if(id==='bindDialog'&&typeof updateAuthModeUI==='function')updateAuthModeUI();$('#'+id).showModal()}

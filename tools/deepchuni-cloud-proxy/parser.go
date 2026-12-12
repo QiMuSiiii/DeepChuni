@@ -66,6 +66,18 @@ type ScoreItem struct {
 	Clear      string `json:"clear,omitempty"`
 }
 
+type RecentItem struct {
+	ID         *int   `json:"id,omitempty"`
+	Title      string `json:"title"`
+	Score      int    `json:"score"`
+	LevelIndex int    `json:"level_index"`
+	FullCombo  string `json:"full_combo,omitempty"`
+	FullChain  string `json:"full_chain,omitempty"`
+	Clear      string `json:"clear,omitempty"`
+	PlayTime   string `json:"play_time,omitempty"`
+	Track      *int   `json:"track,omitempty"`
+}
+
 type CharItem struct {
 	ID       *int   `json:"id,omitempty"`
 	Name     string `json:"name"`
@@ -96,6 +108,7 @@ type SyncPacket struct {
 	SyncPenguinOutfit *bool                       `json:"syncPenguinOutfit,omitempty"`
 	Player            PlayerInfo                  `json:"player"`
 	Scores            []ScoreItem                 `json:"scores"`
+	Recents           []RecentItem                `json:"recents,omitempty"`
 	Characters        []CharItem                  `json:"characters"`
 	Trophies          []TrophyItem                `json:"trophies"`
 	Collections       map[string][]CollectionItem `json:"collections"`
@@ -130,6 +143,7 @@ var (
 	reBoardPoss   = regexp.MustCompile(`(?i)/images/profile_(normal|silver|gold|platina|platinum|rainbow)\.png`)
 	reCharaImgID  = regexp.MustCompile(`(\d{3,6})`)
 	reBgDiff      = regexp.MustCompile(`(?i)bg_(basic|advanced|expert|master|ultima|worlds?_?end)`)
+	reMusicLevel  = regexp.MustCompile(`(?i)musiclevel_(basic|advanced|expert|master|ultima|ultimate|worlds?_?end)\.(?:png|webp)`)
 	reClearLamp   = regexp.MustCompile(`(?i)(catastrophy|absolute|brave|hard|failed|clear)\.png`)
 	reRankText    = regexp.MustCompile(`(?i)(?:RANK|Lv\.?|等级)\s*[:：]?\s*(\d{1,3})`)
 	reDigitsOnly  = regexp.MustCompile(`\D+`)
@@ -767,6 +781,92 @@ func parseScoresDoc(doc *html.Node, kind string, out *[]ScoreItem) PageCount {
 			FullCombo:  fc,
 			FullChain:  fch,
 			Clear:      clear,
+		})
+		rep.Read++
+	}
+	return rep
+}
+
+func parsePlaylogDoc(doc *html.Node, out *[]RecentItem) PageCount {
+	rep := PageCount{Kind: "playlog", Status: 200}
+	cards := findAll(doc, func(n *html.Node) bool {
+		return hasClass(n, "frame02") && findFirst(n, func(c *html.Node) bool { return hasClass(c, "play_musicdata_title") }) != nil
+	})
+	for _, card := range cards {
+		if len(*out) >= 50 {
+			break
+		}
+		rep.Rows++
+		titleEl := findFirst(card, func(n *html.Node) bool { return hasClass(n, "play_musicdata_title") })
+		scoreEl := findFirst(card, func(n *html.Node) bool { return hasClass(n, "play_musicdata_score_text") })
+		title := nodeText(titleEl)
+		scoreStr := reDigitsOnly.ReplaceAllString(numericText(scoreEl), "")
+		if title == "" || scoreStr == "" {
+			rep.Errors++
+			continue
+		}
+		score, err := strconv.Atoi(scoreStr)
+		if err != nil || score < 0 || score > 1010000 {
+			rep.Errors++
+			continue
+		}
+		idx := -1
+		for _, src := range collectImgSrcs(card) {
+			if m := reMusicLevel.FindStringSubmatch(src); len(m) == 2 {
+				d := strings.ToLower(m[1])
+				switch {
+				case strings.HasPrefix(d, "world"):
+					idx = 5
+				case d == "ultimate":
+					idx = 4
+				default:
+					idx = diffIndexFromKind(d)
+				}
+				break
+			}
+		}
+		if idx < 0 {
+			rep.Errors++
+			continue
+		}
+		playTime := nodeText(findFirst(card, func(n *html.Node) bool { return hasClass(n, "play_datalist_date") }))
+		var trackPtr *int
+		if trEl := findFirst(card, func(n *html.Node) bool { return hasClass(n, "play_track_text") }); trEl != nil {
+			if trStr := reDigitsOnly.ReplaceAllString(nodeText(trEl), ""); trStr != "" {
+				if v, err := strconv.Atoi(trStr); err == nil && v > 0 && v <= 20 {
+					trackPtr = &v
+				}
+			}
+		}
+		icons := strings.ToLower(strings.Join(collectImgSrcs(card), " "))
+		fc := ""
+		if score == 1010000 || strings.Contains(icons, "alljusticecritical") || strings.Contains(icons, "icon_ajc") {
+			fc = "alljusticecritical"
+		} else if strings.Contains(icons, "alljustice") {
+			fc = "alljustice"
+		} else if strings.Contains(icons, "fullcombo") {
+			fc = "fullcombo"
+		}
+		fch := ""
+		if strings.Contains(icons, "fullchain2") || strings.Contains(icons, "fullchain3") || strings.Contains(icons, "fullchain_gold") {
+			fch = "fullchain2"
+		} else if strings.Contains(icons, "fullchain") {
+			fch = "fullchain"
+		}
+		clear := ""
+		if m := reClearLamp.FindStringSubmatch(icons); len(m) == 2 {
+			clear = strings.ToLower(m[1])
+		}
+		*out = append(*out, RecentItem{
+			ID:         inputInt(card, "idx"),
+			Title:      title,
+			Score:      score,
+			LevelIndex: idx,
+			FullCombo:  fc,
+			FullChain:  fch,
+			Clear:      clear,
+			PlayTime:   playTime,
+			Track:      trackPtr,
 		})
 		rep.Read++
 	}

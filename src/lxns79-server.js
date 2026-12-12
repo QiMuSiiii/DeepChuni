@@ -1,5 +1,5 @@
-// LXNS read-only authorization and OIDC. Provider secrets never leave the server.
-const LXNS79_ISSUER='https://maimai.lxns.net',LXNS79_SCOPES='openid profile read_player';
+// LXNS authorization, OIDC, read and optional direct-sync write-back. Provider secrets never leave the server.
+const LXNS79_ISSUER='https://maimai.lxns.net',LXNS79_SCOPES='openid profile read_player',LXNS79_WRITE_SCOPES='openid profile read_player write_player';
 let lxns79KeysCache=null,lxns93KeysTask=null;
 // Verified against the issuer's public discovery document on 2026-11-14.
 const LXNS93_ENDPOINTS=Object.freeze({issuer:LXNS79_ISSUER,authorization_endpoint:LXNS79_ISSUER+'/oauth/authorize',token_endpoint:LXNS79_ISSUER+'/api/v0/oauth/token',userinfo_endpoint:LXNS79_ISSUER+'/api/v0/oauth/userinfo',jwks_uri:LXNS79_ISSUER+'/.well-known/jwks.json'});
@@ -63,9 +63,9 @@ async function lxns79Token(fields,env){
  const {response,data}=await lxns79JSON(config.token_endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(params)},env,'落雪授权');
  if(!response.ok){if(data?.error==='invalid_client'||data?.error==='invalid_scope')throw new AppError('落雪应用配置需要管理员检查',503,'LXNS_CONFIG');if(response.status===429||response.status>=500)throw new AppError('落雪授权服务暂时繁忙，请稍后重试',response.status===429?429:502,'LXNS_TRANSIENT_REFRESH');throw new AppError('落雪授权已失效，请重新授权',409,'LXNS_REAUTHORIZE');}return data;
 }
-function lxns79Tokens(data,previous={}){
+function lxns79Tokens(data,previous={},requiredScopes=LXNS79_SCOPES){
  const token=data?.access_token,refresh=data?.refresh_token,scope=data?.scope??previous.scope,seconds=Number(data?.expires_in);
- if(data?.token_type?.toLowerCase()!=='bearer'||typeof token!=='string'||!token||token.length>16000||/[\r\n]/.test(token)||typeof refresh!=='string'||!refresh||refresh.length>16000||/[\r\n]/.test(refresh)||!Number.isFinite(seconds)||seconds<=0||seconds>86400||typeof scope!=='string'||!LXNS79_SCOPES.split(' ').every(s=>scope.split(' ').includes(s)))throw new AppError('落雪返回的授权信息不完整，请重新授权',409,'LXNS_REAUTHORIZE');
+ if(data?.token_type?.toLowerCase()!=='bearer'||typeof token!=='string'||!token||token.length>16000||/[\r\n]/.test(token)||typeof refresh!=='string'||!refresh||refresh.length>16000||/[\r\n]/.test(refresh)||!Number.isFinite(seconds)||seconds<=0||seconds>86400||typeof scope!=='string'||!requiredScopes.split(' ').every(s=>scope.split(' ').includes(s)))throw new AppError('落雪返回的授权信息不完整，请重新授权',409,'LXNS_REAUTHORIZE');
  return {token,refresh_token:refresh,scope,expiresAt:Date.now()+seconds*1000};
 }
 async function lxns79IDToken(token,nonce,env){
@@ -84,6 +84,111 @@ async function lxns79API(path,headers,env,stage='读取落雪数据',policy={}){
  const {response,data}=await lxns79JSON(LXNS79_ISSUER+'/api/v0/'+path,{headers},env,stage,policy);
  if(!response.ok||data?.success===false){const status=response.status===200?Number(data.code)||502:response.status;const messages={401:'落雪授权已失效，请重新授权',403:'落雪未开放这项读取权限，请检查授权范围和第三方设置',404:'落雪没有这项数据，请先在落雪同步成绩',429:'落雪请求较多，请稍后重试'};throw new AppError(messages[status]||stage+'暂时失败，已保留原有数据',status===401?409:status===429?429:status===403?403:502,status===401?'LXNS_REAUTHORIZE':'LXNS_'+status,stage);}return data.data??data;
 }
+async function lxns79PostAPI(path,headers,bodyVal,contentType,env,stage='写回落雪数据',policy={}){
+ const {response,data}=await lxns79JSON(LXNS79_ISSUER+'/api/v0/'+path,{method:'POST',headers:{...headers,'Content-Type':contentType},body:bodyVal},env,stage,{attempts:1,totalMs:20000,timeoutMs:18000,...policy});
+ if(!response.ok||data?.success===false){const status=response.status===200?Number(data.code)||502:response.status;const messages={401:'落雪授权已失效，请重新授权',403:'落雪未授予写入权限，请重新授权写入权限或检查落雪设置',404:'落雪查分器未找到对应玩家档案，请先在落雪同步一次基础资料',429:'落雪请求较多，请稍后重试'};throw new AppError(messages[status]||data?.message||stage+'暂时失败',status===401?409:status===429?429:status===403?403:502,status===401?'LXNS_REAUTHORIZE':'LXNS_'+status,stage);}
+ return data?.data??data;
+}
+function lxnsHasWriteScope(cred){
+ if(!cred||typeof cred!=='object')return false;
+ if(cred.mode==='personal')return Boolean(cred.token);
+ if(cred.mode==='oauth'){
+  if(cred.needsReauthorize)return false;
+  return String(cred.scope||'').split(/\s+/).includes('write_player');
+ }
+ return false;
+}
+async function lxnsWriteBackStatusForUser(userId,env){
+ if(!env?.DB||!userId)return {bound:false,ready:false,needsWriteAuth:false,mode:null,friendCode:null,playerName:null};
+ const rows=(await env.DB.prepare("SELECT id,mode,friend_code,credentials,summary_meta FROM sources WHERE user_id=? AND provider='lxns' AND mode IN ('oauth','personal') ORDER BY synced_at DESC").bind(userId).all()).results||[];
+ if(!rows.length)return {bound:false,ready:false,needsWriteAuth:false,mode:null,friendCode:null,playerName:null};
+ let fallback=null;
+ for(const row of rows){
+  let cred=null,sm={};
+  try{cred=await unseal(row.credentials,env);}catch{continue;}
+  try{sm=JSON.parse(row.summary_meta||'{}');}catch{}
+  const item={bound:true,ready:lxnsHasWriteScope(cred),needsWriteAuth:!lxnsHasWriteScope(cred),mode:row.mode,friendCode:row.friend_code||null,playerName:sm?.player?.name||null};
+  if(item.ready)return item;
+  if(!fallback)fallback=item;
+ }
+ return fallback||{bound:true,ready:false,needsWriteAuth:true,mode:rows[0].mode,friendCode:rows[0].friend_code||null,playerName:null};
+}
+async function lxnsWriteBackDirectSync(user,parsed,finalScores,env){
+ if(parsed?.region!=='cn')return {attempted:false,ok:false,status:'skipped_region',message:'非国服直连成绩，已跳过写回落雪'};
+ if(!env?.DB||!user?.id)return {attempted:false,ok:false,status:'unavailable',message:'数据库未就绪，跳过写回落雪'};
+ const rows=(await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider='lxns' AND mode IN ('oauth','personal') ORDER BY synced_at DESC").bind(user.id).all()).results||[];
+ if(!rows.length)return {attempted:false,ok:false,status:'not_bound',message:'未绑定落雪账号，跳过写回落雪'};
+ const directFc=/^\d{5,20}$/.test(String(parsed?.player?.friend_code||''))?String(parsed.player.friend_code):'';
+ let target=null,mismatchFound=false;
+ if(directFc){
+  target=rows.find(r=>String(r.friend_code||'')===directFc)||null;
+  if(!target&&rows.some(r=>/^\d{5,20}$/.test(String(r.friend_code||''))))mismatchFound=true;
+ }
+ if(mismatchFound)return {attempted:false,ok:false,status:'friend_code_mismatch',message:'直连好友码与已绑定的落雪账号不一致，为防串号已跳过写回'};
+ if(!target)target=rows[0];
+ let initialCred=null;
+ try{initialCred=await unseal(target.credentials,env);}catch{}
+ if(!lxnsHasWriteScope(initialCred)){
+  return {attempted:false,ok:false,status:'needs_write_scope',message:'已绑定落雪但尚未授予写入权限，请在直连设置中点击「授权落雪写入权限」'};
+ }
+ const validClears=new Set(['catastrophy','absolute','brave','hard','clear','failed']);
+ const validCombos=new Set(['alljusticecritical','alljustice','fullcombo']);
+ const scoreSource=(Array.isArray(parsed?.scores)&&parsed.scores.length)?parsed.scores:(Array.isArray(finalScores)?finalScores:[]);
+ const lxnsScores=scoreSource
+  .filter(s=>s&&Number.isInteger(Number(s.id))&&Number.isInteger(Number(s.level_index))&&Number(s.level_index)>=0&&Number(s.level_index)<=5&&Number.isInteger(Number(s.score))&&Number(s.score)>=0&&Number(s.score)<=1010000)
+  .map(s=>({
+   id:Number(s.id),
+   level_index:Number(s.level_index),
+   score:Number(s.score),
+   clear:validClears.has(s.clear)?s.clear:(Number(s.score)>=800000?'clear':'failed'),
+   full_combo:Number(s.score)===1010000?'alljusticecritical':(validCombos.has(s.full_combo)?s.full_combo:null),
+   full_chain:(s.full_chain==='fullchain'||s.full_chain==='fullchain2')?s.full_chain:(s.full_chain==='fullchainrainbow'?'fullchain':null)
+  }));
+ if(!lxnsScores.length&&!parsed?.lxnsHtml?.playlog&&!parsed?.lxnsHtml?.playerData){
+  return {attempted:false,ok:false,status:'empty',message:'本次无成绩可写回落雪'};
+ }
+ try{
+  const outcome=await lxns79Authorized(target,user,env,async cred=>{
+   if(!lxnsHasWriteScope(cred))throw new AppError('落雪 OAuth 未授予写入权限，请重新授权',403,'LXNS_NO_WRITE_SCOPE');
+   const hdrs=cred.mode==='personal'?{'X-User-Token':cred.token}:{Authorization:'Bearer '+cred.token};
+   let uploadedPlayerData=false,uploadedPlaylog=false,uploadedScores=0;
+   if(parsed?.lxnsHtml?.playerData){
+    try{
+     await lxns79PostAPI('user/chunithm/player/html',hdrs,String(parsed.lxnsHtml.playerData),'text/plain; charset=utf-8',env,'写回落雪玩家资料');
+     uploadedPlayerData=true;
+    }catch{}
+   }
+   const chunkSize=2000;
+   for(let i=0;i<lxnsScores.length;i+=chunkSize){
+    const slice=lxnsScores.slice(i,i+chunkSize);
+    await lxns79PostAPI('user/chunithm/player/scores',hdrs,JSON.stringify({scores:slice}),'application/json',env,'写回落雪成绩');
+    uploadedScores+=slice.length;
+   }
+   if(parsed?.lxnsHtml?.playlog){
+    try{
+     await lxns79PostAPI('user/chunithm/player/html',hdrs,String(parsed.lxnsHtml.playlog),'text/plain; charset=utf-8',env,'写回落雪最近游玩');
+     uploadedPlaylog=true;
+    }catch{}
+   }
+   return {uploadedScores,uploadedPlayerData,uploadedPlaylog};
+  });
+  const extras=[outcome.uploadedPlaylog?'含最近游玩':'',outcome.uploadedPlayerData?'含玩家资料':''].filter(Boolean).join('、');
+  return {
+   attempted:true,
+   ok:true,
+   status:'synced',
+   ...outcome,
+   message:`已写回落雪 ${outcome.uploadedScores} 条成绩${extras?'（'+extras+'）':''}`
+  };
+ }catch(error){
+  return {
+   attempted:true,
+   ok:false,
+   status:error?.code||'LXNS_WRITE_FAILED',
+   message:'写回落雪失败：'+(error instanceof AppError?error.message:'落雪服务暂不可用（DeepChuni 本地已保存成功）')
+  };
+ }
+}
 async function lxns79Read(input,env){
  if(!['personal','oauth','developer'].includes(input.mode)||typeof input.token!=='string'||!input.token.trim()||input.token.length>16000||/[\r\n]/.test(input.token))throw new AppError('请选择数据源并填写有效密钥');
  const headers=input.mode==='personal'?{'X-User-Token':input.token}:{Authorization:input.mode==='oauth'?'Bearer '+input.token:input.token};let base='user/chunithm/player';
@@ -93,10 +198,20 @@ async function lxns79Read(input,env){
  const player=core[0].value,raw=core[1].value,records=Array.isArray(raw)?raw:raw?.scores;
  if(!player?.name||!/^\d{5,20}$/.test(String(player.friend_code)))throw new AppError('落雪玩家资料不完整，请先在落雪同步',502,'LXNS_INCOMPLETE');
  if(!Array.isArray(records))throw new AppError('落雪未返回成绩列表，已保留上次成绩',502,'LXNS_INCOMPLETE');
- let bests=null,recents=[],recentsStatus='unavailable';const warnings=[],optional={attempts:1,totalMs:3000,timeoutMs:2500,queueMs:1000};
+ let bests=null,rawRecents=null,recentsStatus='unavailable';const warnings=[],optional={attempts:1,totalMs:6000,timeoutMs:5000,queueMs:2000};
  const extra=await Promise.allSettled([lxns79API(base+'/bests?version='+versionOf(env),headers,env,'读取 B50',optional),lxns79API(base+'/recents',headers,env,'读取最近游玩',optional)]);
  if(extra[0].status==='fulfilled'&&Array.isArray(extra[0].value?.bests)&&Array.isArray(extra[0].value?.new_bests))bests=extra[0].value;else warnings.push('B50 暂不可用，本站按明确标注的规则重算。');
- if(extra[1].status==='fulfilled'&&Array.isArray(extra[1].value)){recents=extra[1].value.filter(r=>Number.isInteger(r.id)&&Number.isInteger(r.level_index)&&Number.isInteger(r.score)).sort((a,b)=>(Date.parse(b.play_time)||0)-(Date.parse(a.play_time)||0)).slice(0,50);recentsStatus=recents.length?'ready':'empty';}
+ if(extra[1].status==='fulfilled'&&Array.isArray(extra[1].value)){rawRecents=extra[1].value;}
+ else if(input.mode!=='developer'&&env?.LXNS_DEVELOPER_TOKEN&&/^\d{5,20}$/.test(String(player.friend_code))){
+  try{
+   const devRec=await lxns79API('chunithm/player/'+player.friend_code+'/recents',{Authorization:env.LXNS_DEVELOPER_TOKEN},env,'读取最近游玩',optional);
+   if(Array.isArray(devRec))rawRecents=devRec;
+  }catch(err){
+   if(err?.status===403||err?.code==='LXNS_403')recentsStatus='third_party_disabled';
+  }
+ }else if(extra[1].status==='rejected'&&(extra[1].reason?.status===403||extra[1].reason?.code==='LXNS_403')){
+  recentsStatus='third_party_disabled';
+ }
  let lxnsWeCatalog142=null;
  function lxnsWeLookup142(id){
   if(!lxnsWeCatalog142){
@@ -137,7 +252,9 @@ async function lxns79Read(input,env){
  }
  const map=new Map(records.map(r=>[r.id+':'+r.level_index,r]));if(input.mode==='developer'&&bests)for(const r of [...bests.bests,...bests.new_bests,...bests.selections||[]])map.set(r.id+':'+r.level_index,r);
  const scores=[...map.values()].filter(r=>Number.isInteger(r.id)&&Number.isInteger(r.level_index)&&r.level_index>=0&&r.level_index<=5).map(r=>enrichLxnsWORLDSEND142({...r,...Number.isInteger(r.score)&&r.score===1010000?{full_combo:'alljusticecritical'}:{}}));
- return {player,scores,bests,recents,partial:input.mode==='developer',meta:{provider:'落雪 LXNS',authMethod:input.mode,region:'国服',version:versionOf(env),readAt:new Date().toISOString(),playerUploadedAt:player.upload_time||null,recentsStatus,recentsReadAt:recentsStatus==='unavailable'?null:new Date().toISOString(),known:scores.filter(r=>Number.isInteger(r.score)).length,unknown:scores.filter(r=>!Number.isInteger(r.score)).length,warnings}};
+ const recents=Array.isArray(rawRecents)?rawRecents.filter(r=>Number.isInteger(r.id)&&Number.isInteger(r.level_index)&&r.level_index>=0&&r.level_index<=5&&Number.isInteger(r.score)).map(r=>enrichLxnsWORLDSEND142({...r,...r.score===1010000?{full_combo:'alljusticecritical'}:{}})).sort((a,b)=>(Date.parse(b.play_time)||0)-(Date.parse(a.play_time)||0)).slice(0,50):[];
+ if(Array.isArray(rawRecents))recentsStatus=recents.length?'ready':'empty';
+ return {player,scores,bests,recents,partial:input.mode==='developer',meta:{provider:'落雪 LXNS',authMethod:input.mode,region:'国服',version:versionOf(env),readAt:new Date().toISOString(),playerUploadedAt:player.upload_time||null,recentsStatus,recentsReadAt:recentsStatus==='unavailable'||recentsStatus==='third_party_disabled'?null:new Date().toISOString(),known:scores.filter(r=>Number.isInteger(r.score)).length,unknown:scores.filter(r=>!Number.isInteger(r.score)).length,warnings}};
 }
 async function lxns79Refresh(source,credentials,env){
  const pendingStale=Boolean(credentials.refreshPending&&!credentials.needsReauthorize&&Number.isFinite(credentials.refreshPendingAt)&&Date.now()-credentials.refreshPendingAt>60000);
@@ -245,12 +362,13 @@ async function lxns79OAuthRoute(request,env,url,ctx={}){
  if(url.pathname==='/api/oauth/lxns/start'){
   const user=await session(request,env,false);if(!lxns79Ready(env))throw new AppError('落雪账号授权尚未开放，可先使用个人密钥',503,'OAUTH_CONFIG');
   if(request.method==='GET')return lxns79Landing(request,env,user);if(request.method!=='POST')return json({error:'请使用授权按钮'},405);
-  const type=request.headers.get('Content-Type')||'',input=type.includes('application/json')?await body(request):Object.fromEntries(new URLSearchParams(await request.text())),intent=input.intent==='login'?'login':'link';
+  const type=request.headers.get('Content-Type')||'',input=type.includes('application/json')?await body(request):Object.fromEntries(new URLSearchParams(await request.text())),intent=input.intent==='login'?'login':'link',wantWrite=input.write===true||input.write==='true'||input.write==='1';
   if(intent==='link'&&!user)throw new AppError('请先登录本站账号',401,'LOGIN');if(intent==='login'&&user)throw new AppError('请先退出当前账号，或选择绑定落雪成绩',409,'LXNS_STATE');
   await rateAuth(request,env,'lxns-authorize');const config=await lxns79Discovery(env),state=random(),flow=random(),verifier=random(),nonce=random(),challenge=b64url(await crypto.subtle.digest('SHA-256',encoder.encode(verifier)));
-  const saved={provider:'lxns',intent,userId:user?.id||null,sessionHash:await hash(lxns79CookieValue(request,'chuni_session')),flowHash:await hash(flow),clientId:env.LXNS_CLIENT_ID,redirect:lxns79Callback(request,env),verifier,nonce};
+  const requestedScope=wantWrite?LXNS79_WRITE_SCOPES:LXNS79_SCOPES;
+  const saved={provider:'lxns',intent,write:wantWrite,userId:user?.id||null,sessionHash:await hash(lxns79CookieValue(request,'chuni_session')),flowHash:await hash(flow),clientId:env.LXNS_CLIENT_ID,redirect:lxns79Callback(request,env),verifier,nonce};
   await env.DB.prepare('DELETE FROM external_auth_states WHERE expires_at<?').bind(Date.now()).run();await env.DB.prepare('INSERT INTO external_auth_states(state_hash,user_id,verifier,expires_at) VALUES(?,?,?,?)').bind(await hash(state),user?.id||null,await seal(saved,env),Date.now()+600000).run();
-  const auth=new URL(config.authorization_endpoint);for(const [k,v]of Object.entries({response_type:'code',client_id:env.LXNS_CLIENT_ID,redirect_uri:saved.redirect,scope:LXNS79_SCOPES,state,nonce,code_challenge:challenge,code_challenge_method:'S256'}))auth.searchParams.set(k,v);
+  const auth=new URL(config.authorization_endpoint);for(const [k,v]of Object.entries({response_type:'code',client_id:env.LXNS_CLIENT_ID,redirect_uri:saved.redirect,scope:requestedScope,state,nonce,code_challenge:challenge,code_challenge_method:'S256'}))auth.searchParams.set(k,v);
   if(request.headers.get('Accept')?.includes('application/json'))return json({authorizationUrl:auth.href},200,{'Set-Cookie':lxns79FlowCookie(flow)});
   return new Response(null,{status:302,headers:{Location:auth.href,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','Set-Cookie':lxns79FlowCookie(flow)}});
  }
@@ -268,7 +386,7 @@ async function lxns79OAuthRoute(request,env,url,ctx={}){
   const code=url.searchParams.get('code');if(!code||code.length>4096)throw new AppError('未收到有效授权码，请重新发起');
   const claimed=await env.DB.prepare('UPDATE external_auth_states SET verifier=? WHERE state_hash=? AND verifier=?').bind(await seal({...saved,status:'pending'},env),stateHash,row.verifier).run();if(!claimed.meta.changes)return lxns79Redirect(request,env,{authPending:'lxns'});
   try{
-   const token=await lxns79Token({grant_type:'authorization_code',code,redirect_uri:saved.redirect,code_verifier:saved.verifier},env),valid=lxns79Tokens(token),config=await lxns79Discovery(env);
+   const token=await lxns79Token({grant_type:'authorization_code',code,redirect_uri:saved.redirect,code_verifier:saved.verifier},env),valid=lxns79Tokens(token,{},saved.write?LXNS79_WRITE_SCOPES:LXNS79_SCOPES),config=await lxns79Discovery(env);
    const identity=await Promise.allSettled([lxns79IDToken(token.id_token,saved.nonce,env),lxns79JSON(config.userinfo_endpoint,{headers:{Authorization:'Bearer '+valid.token}},env,'落雪身份信息')]);
    if(identity[0].status==='rejected')throw identity[0].reason;if(identity[1].status==='rejected')throw identity[1].reason;
    const claims=identity[0].value,{response,data:info}=identity[1].value;if(!response.ok||info.sub!==claims.sub)throw new AppError('落雪授权身份不一致',409,'LXNS_IDENTITY');
@@ -288,8 +406,16 @@ async function lxns79OAuthRoute(request,env,url,ctx={}){
     }
    }
    const payload=await lxns79Read(credentials,env),source=await lxns79Save(owner,credentials,payload,env);
+   if(saved.write){
+    try{
+     const uRow=await env.DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(owner.id).first();
+     let uPrefs={};try{uPrefs=JSON.parse(uRow?.preferences_json||'{}')||{};}catch{}
+     uPrefs.syncWriteLxns=true;
+     await env.DB.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify(uPrefs),owner.id).run();
+    }catch{}
+   }
    await env.DB.prepare('UPDATE external_auth_states SET verifier=? WHERE state_hash=?').bind(await seal({...saved,status:'complete',resultUserId:owner.id,sourceId:source.sourceId,verifier:undefined,nonce:undefined},env),stateHash).run();
-   return lxns79Redirect(request,env,{linked:'lxns',source:source.sourceId,...(saved.intent==='login'?{signedIn:'lxns'}:{})},saved.intent==='login'?await issueSession(owner,env):null);
+   return lxns79Redirect(request,env,{linked:'lxns',source:source.sourceId,...(saved.intent==='login'?{signedIn:'lxns'}:{}),...(saved.write?{lxnsWriteReady:'1'}:{})},saved.intent==='login'?await issueSession(owner,env):null);
   }catch(error){await env.DB.prepare('DELETE FROM external_auth_states WHERE state_hash=?').bind(stateHash).run();throw error;}
  }catch(error){return lxns79Redirect(request,env,{authError:error instanceof AppError?error.message:'落雪授权暂未完成，请重新尝试'});}
 }

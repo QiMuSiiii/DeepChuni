@@ -2856,9 +2856,10 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});
   if(method==='PUT'){
-   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','constantVersion','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit'],next={...(user.preferences||{})};
+   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','constantVersion','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns'],next={...(user.preferences||{})};
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
    if(Object.hasOwn(b,'syncPenguinOutfit'))next.syncPenguinOutfit=Boolean(b.syncPenguinOutfit);
+   if(Object.hasOwn(b,'syncWriteLxns'))next.syncWriteLxns=Boolean(b.syncWriteLxns);
    if(next.penguinOutfit&&typeof next.penguinOutfit==='object'&&!Array.isArray(next.penguinOutfit)){
     const cleanOut={};
     for(const sk of ['wear','head','face','skin','item','front','back']){

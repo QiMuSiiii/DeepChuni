@@ -2643,6 +2643,47 @@ dialog#detailDialog.detail-dialog223 #constantHistory143.ch143-section{
   flex:0 0 16px;
   accent-color:var(--ds-accent,#0284c7);
 }
+.direct-lxns-wrap{
+  margin:0 0 8px;
+}
+.direct-lxns-wrap .direct-opt-toggle245{
+  margin-bottom:0;
+}
+.direct-lxns-hint{
+  margin-top:6px;
+  padding:7px 10px;
+  border-radius:9px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px 10px;
+  font-size:11.5px;
+  font-weight:650;
+  line-height:1.4;
+}
+.direct-lxns-hint.is-ready{
+  background:color-mix(in srgb,#10b981 12%,transparent);
+  border:1px solid color-mix(in srgb,#10b981 30%,transparent);
+  color:#047857;
+}
+.direct-lxns-hint.is-warn{
+  background:color-mix(in srgb,#f59e0b 12%,transparent);
+  border:1px solid color-mix(in srgb,#f59e0b 32%,transparent);
+  color:#92400e;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .direct-lxns-hint.is-ready,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .direct-lxns-hint.is-ready{
+  color:#6ee7b7;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .direct-lxns-hint.is-warn,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .direct-lxns-hint.is-warn{
+  color:#fde68a;
+}
+.direct-lxns-auth-btn{
+  flex:0 0 auto;
+  white-space:nowrap;
+}
 .direct-token-row224{
   display:flex;
   flex-wrap:wrap;

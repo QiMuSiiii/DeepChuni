@@ -946,6 +946,7 @@ if(typeof renderRecordTools==='function'){
   const seg=$('#recordsTools .record-segments');
   if(seg){
    let delBtn=seg.querySelector('[data-record-view="deleted"]');
+   const recBtn=seg.querySelector('[data-record-view="recents"]');
    if(hasDel164){
     if(!delBtn){
      delBtn=document.createElement('button');
@@ -953,7 +954,10 @@ if(typeof renderRecordTools==='function'){
      delBtn.dataset.recordView='deleted';
      delBtn.textContent='删除曲目';
      delBtn.onclick=()=>{recordsView='deleted';deletedPlayedOnly107=false;goalKeys=null;page=1;render();};
-     seg.append(delBtn);
+     if(recBtn)seg.insertBefore(delBtn,recBtn);
+     else seg.append(delBtn);
+    }else if(recBtn&&delBtn.nextElementSibling!==recBtn){
+     seg.insertBefore(delBtn,recBtn);
     }
     const active=recordsView==='deleted'&&!deletedPlayedOnly107;
     delBtn.classList.toggle('gold',active);
@@ -1091,8 +1095,8 @@ if(typeof renderCards==='function'){
   const cardsRoot=$('#cards');
   if(!cardsRoot)return;
   $$('#cards .scorecard').forEach(el=>{
-   const k=el.dataset.key;
-   const r=cardsRoot.__rowMap85?.get(k)||(typeof list!=='undefined'&&list.find(x=>key(x)===k));
+   const k=el.dataset.key,idx=Number(el.dataset.rowIndex);
+   const r=(Number.isInteger(idx)&&cardsRoot.__sliceRows?.[idx])||cardsRoot.__rowMap85?.get(k)||(typeof list!=='undefined'&&list.find(x=>key(x)===k));
    if(!r)return;
    if(r.deleted){
     const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{includeDeleted:libraryRegion==='jp_all'};

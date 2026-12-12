@@ -16,7 +16,7 @@ function netReader225() {
   }
   const numericText = node => imageDigits(node) || text(node).replace(/[^\d.]/g,'');
   const blocked = node => Boolean(node.closest('.locked,.unowned,.not_owned,.not_get,.not_acquired,[data-owned="false"]'));
-  const empty = () => ({player:{},scores:[],characters:[],trophies:[],collections:{},penguin:{parts:{},layers:{},fingerprints:{}},pages:[]});
+  const empty = () => ({player:{},scores:[],recents:[],characters:[],trophies:[],collections:{},penguin:{parts:{},layers:{},fingerprints:{}},html:{},pages:[]});
   const penguinSlotNames = ['wear','head','face','skin','item','front','back'];
   const penguinCN6Order = ['face','head','wear','item','back','front'];
   function detectPenguinSlot(hint) {
@@ -219,6 +219,31 @@ function netReader225() {
       report.rows=report.read;
     }else if(kind==='avatarCustom'||kind==='customise'){
       penguinAvatar(doc,result,report);
+    }else if(kind==='playlog'){
+      const cards=all(doc,'.frame02').filter(c=>c.querySelector('.play_musicdata_title'));
+      const diffMap={basic:0,advanced:1,expert:2,master:3,ultima:4,ultimate:4,worldsend:5,worlds_end:5};
+      for(const card of cards){
+        if(result.recents.length>=50)break;
+        report.rows++;
+        const title=text(card.querySelector('.play_musicdata_title'));
+        const scoreEl=card.querySelector('.play_musicdata_score_text');
+        const scoreStr=scoreEl?numericText(scoreEl).replace(/[^\d]/g,''):'';
+        const score=scoreStr?Number(scoreStr):NaN;
+        const diffSrc=images(card).find(s=>/musiclevel_/i.test(s))||'';
+        const diffM=/musiclevel_(basic|advanced|expert|master|ultima|ultimate|worlds?_?end)\.(?:png|webp)/i.exec(diffSrc);
+        const index=diffM?diffMap[diffM[1].toLowerCase().replace('_','')]:-1;
+        if(!title||!Number.isFinite(score)||score<0||score>1010000||index<0){report.errors++;continue;}
+        const play_time=text(card.querySelector('.play_datalist_date'))||null;
+        const trackStr=text(card.querySelector('.play_track_text')).replace(/[^\d]/g,'');
+        const track=trackStr?Number(trackStr):null;
+        const icons=images(card).join(' ').toLowerCase();
+        const full_combo=score===1010000||/alljusticecritical|icon_ajc/.test(icons)?'alljusticecritical':
+          /alljustice/.test(icons)?'alljustice':/fullcombo/.test(icons)?'fullcombo':null;
+        const full_chain=/fullchain[23]|fullchain_gold/.test(icons)?'fullchain2':/fullchain/.test(icons)?'fullchain':null;
+        const clear=/(catastrophy|absolute|brave|hard|failed|clear)\.png/i.exec(icons)?.[1]||null;
+        result.recents.push({id:identifier(card,'input[name=idx]'),title,score,level_index:index,full_combo,full_chain,clear,play_time,...(track?{track}:{})});
+        report.read++;
+      }
     }else if(kinds.includes(kind)||kind==='music')scores(doc,result,kind,report);
     else if(kind==='characters'||kind==='equipped')characters(doc,result,report);
     else if(kind==='trophies'){
@@ -314,7 +339,10 @@ function netReader225() {
       return first;
     }
     await list('home','home/');
-    await list('player','home/playerData/');
+    const pdDoc=await list('player','home/playerData/');
+    if(pdDoc?.documentElement?.outerHTML){
+      result.html.playerData=pdDoc.documentElement.outerHTML.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi,'').slice(0,262144);
+    }
     if(!result.player.friend_code)await list('friend','friend/userFriendCode/');
     const genre=await page('music',target('record/musicGenre/'));
     let forms=genre.doc;
@@ -335,6 +363,10 @@ function netReader225() {
       if(doc?.querySelector('input[name=token]'))forms=doc;
     }
     await list('worldsEnd','record/worldsEndList/');
+    const playlogDoc=await list('playlog','record/playlog/');
+    if(playlogDoc?.documentElement?.outerHTML){
+      result.html.playlog=playlogDoc.documentElement.outerHTML.replace(/<(script|style|noscript)[\s\S]*?<\/\1>/gi,'').slice(0,262144);
+    }
     const collection=await list('equipped','collection/');
     await list('characters','collection/characterList/');
     await list('trophies','collection/trophy/');
