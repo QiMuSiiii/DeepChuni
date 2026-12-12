@@ -8,7 +8,7 @@ const ARTIFACT_DIR = process.env.V230_SCREENSHOT_DIR || '';
 
 async function main() {
   const srv = await previewServer();
-  const browser = await chromium.launch({ channel: 'msedge', headless: true });
+  const browser = await chromium.launch({ headless: true });
   try {
     if (ARTIFACT_DIR) await fs.mkdir(ARTIFACT_DIR, { recursive: true });
 

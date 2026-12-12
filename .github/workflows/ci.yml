@@ -145,8 +145,17 @@ jobs:
             const fs = require('node:fs'), v = JSON.parse(fs.readFileSync('VERSION.json', 'utf8')).version;
             const r = JSON.parse(fs.readFileSync('.work/validation/' + v + '/test-results.json', 'utf8'));
             const failed = r.results.filter(x => !x.passed).map(x => '- ' + x.file);
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### npm test: ' + r.passed + '/' + r.total + ' passed\n' + failed.join('\n') + '\n');
+            const slow = [...r.results].sort((a, b) => b.ms - a.ms).slice(0, 15).map(x => '- ' + x.file + ' ' + (x.ms / 1000).toFixed(1) + 's');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### npm test: ' + r.passed + '/' + r.total + ' passed\n' + failed.join('\n') + '\n\n### Slowest\n' + slow.join('\n') + '\n');
           "
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-test-results
+          path: .work/validation/*/test-results.json
+          retention-days: 30
 
   render-verify:
     name: Chromium Render Compatibility, Visual & E2E Tests
