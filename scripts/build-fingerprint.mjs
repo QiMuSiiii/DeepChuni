@@ -250,12 +250,14 @@ function git(args, opts = {}) {
   return execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'], ...opts });
 }
 
-// Extracts the compose inputs of a ref into a fresh directory under .work/fingerprint/.
-function extractRef(ref, parent) {
+export const mergeBase = () => git(['merge-base', 'HEAD', 'origin/main']).trim();
+
+// Extracts the compose inputs of a ref (plus `extra` paths) into a fresh directory under `parent`.
+export function extractRef(ref, parent, extra = []) {
   const sha = git(['rev-parse', '--verify', ref + '^{commit}']).trim();
   const dir = path.join(parent, sha.slice(0, 12));
   mkdirSync(dir, { recursive: true });
-  const present = COMPOSE_INPUTS.filter(p => {
+  const present = [...COMPOSE_INPUTS, ...extra].filter(p => {
     try { git(['cat-file', '-e', `${sha}:${p}`]); return true; } catch { return false; }
   });
   const tar = execFileSync('git', ['archive', '--format=tar', sha, '--', ...present], { cwd: REPO_ROOT, maxBuffer: 1 << 30 });
@@ -305,7 +307,7 @@ async function main() {
       console.log(JSON.stringify(out, null, 2));
       return 0;
     }
-    const baseRef = opts.base || git(['merge-base', 'HEAD', 'origin/main']).trim();
+    const baseRef = opts.base || mergeBase();
     const before = await side(baseRef, parent);
     const after = await side(opts.head, parent);
     const report = compareFingerprints(fingerprint(before.composed), fingerprint(after.composed), {
