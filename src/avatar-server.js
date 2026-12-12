@@ -31,6 +31,7 @@ function avatarHeadUrls138(id,item){
  return [...new Set(urls)];
 }
 async function avatarImageResponse(request,id,ctx,security,env={},opts={}){
+ if(id==='custom-penguin-244')id='mascot-0';
  const head=Boolean(opts?.head);
  const mid=Boolean(!head&&opts?.mid);
  const item=avatarById.get(id);

@@ -1170,8 +1170,17 @@ html:root body dialog.arcade-dialog151 .tl151-color{width:20px!important;height:
 .tl151-tile:hover .tl151-del,.tl151-tile.is-selected .tl151-del{opacity:1;}
 .tl151-dock-panel{padding:12px;border-radius:14px;border:1.2px solid color-mix(in srgb,var(--art-line,rgba(99,102,241,.22)) 100%,transparent);}
 .tl151-dock-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
-.tl151-batch-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
-.tl151-add-row{display:flex;gap:8px;margin-bottom:8px;}
+.tl151-batch-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0;max-width:100%;}
+html:root body dialog.arcade-dialog151 .tl304-import-bar select{width:auto;min-width:0;max-width:100%;flex:0 1 auto;}
+html:root body dialog.arcade-dialog151 .tl304-import-bar .btn{width:auto;flex:0 0 auto;white-space:nowrap;}
+.tl151-add-row{display:flex;gap:8px;margin-bottom:8px;min-width:0;}
+.tl151-add-row .cl151-ac-wrap{flex:1 1 auto;min-width:0;}
+html:root body dialog.arcade-dialog151 .tl151-add-row select{width:auto;flex:0 0 auto;}
+@media(max-width:560px){
+ .tl304-import-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:5px;}
+ html:root body dialog.arcade-dialog151 .tl304-import-bar select,
+ html:root body dialog.arcade-dialog151 .tl304-import-bar .btn{width:100%;min-width:0;}
+}
 
 /* 10. Smart Chuni Bingo Studio (Configurable 3×3 / 4×4 / 5×5 · Rich Presets & Filters · Multi-Aspect Responsive) */
 html:root body dialog.arcade-hub-dialog151[data-active-tab="bingo"]{
