@@ -1,6 +1,5 @@
 /* v51: vivid, faster colour washes with fixed geometry and continuous reversals. */
 /* The legacy tier shadows were drawn around the entire unrounded OP container. */
-#overview.op-main{border:0;box-shadow:none}
 .gem-bar>i{
  transform:translateZ(0);transform-origin:center;opacity:1;animation:none;
  contain:paint;will-change:transform;

@@ -15,9 +15,7 @@
 @keyframes score-platinum89{from{background-position:0% 50%}to{background-position:100% 50%}}
 @keyframes score-rainbow89{from{background-position:0% 50%}to{background-position:100% 50%}}
 body .scorevalue.score-sss{
- background-image:linear-gradient(110deg,#817858 0%,#d0c299 14%,#fff8de 26%,#96a5bc 40%,#e6e7e6 52%,#b6a275 65%,#fff6df 79%,#8896aa 92%,#817858 100%)!important;
  background-size:280% 100%!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;
- -webkit-text-stroke:.25px #70664d88;text-shadow:0 1px 2px #514a5d22;
  animation:score-platinum89 2.4s ease-in-out infinite alternate paused!important;
 }
 body .scorevalue.score-sssp{

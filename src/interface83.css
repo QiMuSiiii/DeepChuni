@@ -369,30 +369,19 @@ body[data-art-theme="mate"] #communityPage .feature-controls {
 }
 
 body #communityPage .community-tabs {
- background: var(--glass-card, rgba(244, 249, 255, .46)) !important;
- border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .24)) !important;
- border-radius: 13px !important;
- padding: 4px !important;
  margin-bottom: 8px !important;
 }
 
 body #communityPage .community-tabs .btn {
- background: transparent !important;
- border: 1px solid transparent !important;
- box-shadow: none !important;
  min-height: 36px !important;
 }
 
 body #communityPage .community-tabs .btn.gold {
- background: var(--glass-pill-active, rgba(255, 255, 255, .82)) !important;
  border-color: rgba(118, 152, 214, .34) !important;
- color: #1b3668 !important;
 }
 
 body[data-art-theme="mate"] #communityPage .community-tabs .btn.gold {
- background: linear-gradient(135deg, rgba(255, 214, 84, .54), rgba(255, 192, 72, .42)) !important;
  border-color: rgba(206, 146, 26, .45) !important;
- color: #4a3106 !important;
 }
 
 /* Data tables: frosted glass instead of solid #fff */
@@ -413,11 +402,6 @@ body[data-art-theme="mate"] .insight-dialog .table-scroll {
  border-color: rgba(226, 174, 62, .28) !important;
 }
 
-body #communityPage .record-table,
-body .feature-page .record-table,
-body .insight-dialog .record-table {
- background: transparent !important;
-}
 
 body #communityPage .record-table th,
 body .feature-page .record-table th,
@@ -439,7 +423,6 @@ body #communityPage .record-table td,
 body .feature-page .record-table td,
 body .insight-dialog .record-table td {
  background: transparent !important;
- border-bottom: 1px solid rgba(118, 152, 214, .16) !important;
 }
 
 body #communityPage .record-table tbody tr:hover td,

@@ -290,7 +290,7 @@ dialog .v105-list{max-height:54vh;overflow-y:auto}
 
 #versionPage,#courseModePanel105{min-width:0;max-width:100%;overflow-x:clip;box-sizing:border-box}
 .course-grid105{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;margin-top:12px;width:100%;min-width:0}
-.course-card105{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--glass-card);display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}
+.course-card105{border:1px solid var(--line);background:var(--glass-card);display:flex;flex-direction:column;min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}
 .course-head105{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:6px 8px;min-width:0}
 .course-head105>div:first-child{min-width:0;flex:1 1 160px}
 .course-head105 h4{margin:0;font-size:.98rem;line-height:1.35;overflow-wrap:anywhere}
@@ -298,7 +298,7 @@ dialog .v105-list{max-height:54vh;overflow-y:auto}
 .course-head-right105{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;max-width:100%;min-width:0;flex:0 1 auto}
 .course-roll-btn105{white-space:nowrap;flex:0 0 auto}
 .course-tracks105{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%}
-.course-track105{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.46);font-size:.8rem;min-width:0;max-width:100%;box-sizing:border-box}
+.course-track105{justify-content:space-between;font-size:.8rem;min-width:0;max-width:100%;box-sizing:border-box}
 body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
 .course-track105.is-weak{border-left:3px solid #d17c22}
 .course-track105-title{min-width:0;flex:1 1 0;max-width:100%}
