@@ -73,6 +73,26 @@ try{
  ].map(r=>({...r,version:10000,unmatched:false}));
   DeepChuni107.parseComboCommand('倒挂');const ids=DeepChuni107.computeComboB50Rows(synth).map(r=>r.id+':'+r.level_index).sort();DeepChuni107.resetCombo();return ids;});
  assert.deepEqual(preset,['1002:3','1003:2','1004:1'],'op_inversion preset keeps only the lower-difficulty chart of each inversion');
+ // The web OP poster opens on the player's OP composition (OP 构成), like the rest of the site (moved from v151).
+ await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();openShareExport('op-report',{opMode:'overview'});}); // what the toolbox 导出 OP 图 entry runs (src/arcade-core151.js)
+ await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151',{state:'attached'});
+ assert.deepEqual(await page.evaluate(()=>[document.querySelector('#shareExportOpMode151')?.value,document.querySelector('#shareExportOpScope151')?.value]),['overview','player'],'OP poster defaults to the overview of 玩家 OP 构成');
+ // 单等级细定数 OP, all charts, MATE theme: the download is named by level, scope and theme.
+ await page.evaluate(()=>document.querySelector('#shareExportDialog [data-op-mode214="level-const"]').click());
+ await page.waitForFunction(()=>document.querySelector('#shareExportOpLevelWrap151')?.hidden===false);
+ await page.locator('#shareExportOpLevel151').selectOption('14+');await page.locator('#shareExportOpScope151').selectOption('full');
+ await page.evaluate(()=>document.querySelector('#shareExportThemeGroup108 [data-export-theme="mate"]').click());
+ await page.waitForFunction(()=>{const st=document.querySelector('#shareExportStatus')?.textContent||'';return document.querySelector('#shareExportDownload')?.disabled===false&&st.includes('MATE')&&st.includes('LV 14+');},null,{timeout:25000});
+ const opDownload=page.waitForEvent('download');await page.evaluate(()=>document.querySelector('#shareExportDownload').click());
+ assert.match((await opDownload).suggestedFilename(),/^CHUNI_OP_LV_14P_FULL_.*_mate\.png$/);
+ await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
+ // The category tab's 导出 OP 图 keeps the active grouping (乐曲种类).
+ await page.evaluate(()=>{goto('op');const by=document.getElementById('categoryBy');by.value='genre';by.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('exportCategoryOpBtn151').click();});
+ await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151',{state:'attached'});
+ await page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:25000});
+ const catMode=await page.evaluate(()=>[document.querySelector('#shareExportOpMode151')?.value,document.querySelector('#shareExportStatus')?.textContent||'']);
+ assert.equal(catMode[0],'cat-genre','category OP export inherits the genre grouping');assert.match(catMode[1],/乐曲种类/);
+ await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
  assert.deepEqual(report.errors,[]);report.status='PASS';await context.close();
 }catch(error){report.status='FAIL';report.error=error.stack;throw error;}finally{await fs.writeFile(out+'/export-browser.json',JSON.stringify(report,null,2)+'\n');await browser.close();await server.close();}
 console.log('PASS export103 browser: FC/AJ/AJC pixels, >20-second complete batch, transient retry, accurate missing count, recovery, PNG and cancellation.');

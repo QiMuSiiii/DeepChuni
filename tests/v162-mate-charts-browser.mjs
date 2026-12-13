@@ -57,6 +57,13 @@ try {
   await dialog.locator('#cvSearchInput151').fill(title);
   await page.waitForFunction(() => document.getElementById('cvSearchList151').hidden);
   assert.equal(await dialog.locator('#cvSearchList151').getByText(title,{exact:true}).count(),0);
+  // The viewer only offers EXPERT, MASTER, ULTIMA and WORLD'S END (moved from v151).
+  const viewerDiffs = await page.evaluate(() => {
+    const dlg = document.getElementById('chartViewerDialog152');
+    return { filters: [...dlg.querySelectorAll('#cvFilterSelect152 option')].map(o => o.textContent.trim()), tabs: [...dlg.querySelectorAll('.cv151-diff-tabs button')].map(b => b.textContent.trim()) };
+  });
+  assert.ok(viewerDiffs.filters.length === 5 && viewerDiffs.filters.every(t => !/BAS|ADV/i.test(t)), 'viewer filters: ' + JSON.stringify(viewerDiffs));
+  assert.ok(viewerDiffs.tabs.length > 0 && viewerDiffs.tabs.every(t => !/BASIC|ADVANCED/i.test(t)), 'viewer tabs: ' + JSON.stringify(viewerDiffs));
   await dialog.getByRole('button',{name:'关闭谱面查看',exact:true}).click();
 
   await page.evaluate(() => detail(analysisRows(queryCatalog).find(row => row.id===3078 && row.level_index===4)));
