@@ -88,6 +88,15 @@ try {
   const fb = await call(base({ userId: '10001', message: 'fb 1j200', messageId: 'b4' }));
   assert.ok((fb.json.reply || []).length > 0, 'fb 1j200 must return a reply: ' + JSON.stringify(fb.json));
   assert.doesNotMatch(fb.json.reply?.find(x => x.type === 'text')?.text || '', /^(?:b\d+|分表|定数表)/i, 'partner combo reply must not start with cross-bot trigger');
+  for (const [mid, txt] of [['b5', 'fb sskr30'], ['b6', 'fb 100号30'], ['b7', 'fbsskr30']]) {
+    const r = await call(base({ groupId: '20001', userId: '10001', messageType: 'group', atMe: false, message: txt, messageId: mid }));
+    assert.ok(r.json.reply?.some(x => x.type === 'image'), 'partner passive group ' + txt + ' must return image: ' + JSON.stringify(r.json));
+  }
+  const delOn = await call(base({ userId: '10001', message: '默认含删除曲 开', messageId: 'b8' }));
+  assert.match(delOn.json.reply?.[0]?.text || '', /已开启「默认包含删除曲」/);
+  const b50Del = await call(base({ userId: '10001', message: 'b50', messageId: 'b9' }));
+  assert.equal(b50Del.json.reply?.find(x => x.type === 'text')?.text, '国服（含删除曲） · 中二节奏2027');
+  await call(base({ userId: '10001', message: '默认含删除曲 关', messageId: 'b10' }));
 
   // Group settings reuse the official role gates.
   const cfg = await call(base({ groupId: '20001', userId: '10002', messageType: 'group', atMe: true, role: 'owner', message: '群设置 猜歌 关', messageId: 'c1' }));

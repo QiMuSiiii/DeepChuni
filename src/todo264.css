@@ -26,9 +26,19 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #todoQueueDialog105 {
 }
 
 /* ---- Collapsible add bar: one search row until a song is chosen ---- */
+#todoQueueDialog105 .insight-body { min-width: 0; overflow-x: clip; }
+#todoQueueDialog105 .todo-add-bar107 { min-width: 0; max-width: 100%; box-sizing: border-box; }
+#todoQueueDialog105 .todo-song-search-wrap164 { min-width: 0; max-width: 100%; }
+#todoQueueDialog105 #todoPickerHost166 { grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 100%; }
 #todoQueueDialog105 #todoPickerHost166[hidden] { display: none !important; }
 #todoQueueDialog105 .todo-add-bar107:has(#todoPickerHost166[hidden]) { padding: 6px 8px !important; gap: 0 !important; }
-.todo-picked-song-bar164 { position: relative; }
+.todo-picked-song-bar164 { position: relative; min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+#todoQueueDialog105 .todo-picked-meta164 { min-width: 0; overflow: hidden; }
+#todoQueueDialog105 .todo-diff-bar164,
+#todoQueueDialog105 .todo-add-target-row164,
+#todoQueueDialog105 .todo-add-note-row264 { min-width: 0; max-width: 100%; box-sizing: border-box; }
+#todoQueueDialog105 .todo-add-target-row164 select,
+#todoQueueDialog105 .todo-add-target-row164 input { min-width: 0; max-width: 100%; }
 .todo-picked-live264 {
   display: flex;
   flex-direction: column;
@@ -486,10 +496,15 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .todo-card-tag264 { color:
   .todo-diff-chip264 { flex: 1 1 0; padding: 0 2px; font-size: 10.5px; }
   .todo-smart-grid264,
   .todo-credit-grid264 { grid-template-columns: minmax(0, 1fr); }
+  #todoQueueDialog105 .todo-card107 { max-width: 100%; min-width: 0; box-sizing: border-box; }
   #todoQueueDialog105 .todo-card107:has(> .todo-batch-chk264) { grid-template-columns: 18px 42px minmax(0, 1fr) !important; }
   .todo-jacket-wrap264 { width: 42px; height: 42px; }
   .todo-picked-live264 { display: none; }
-  .todo-add-target-row164 .todo-add-note-toggle264 { order: 2; }
+  #todoQueueDialog105 .todo-add-target-row164 select,
+  #todoQueueDialog105 .todo-add-target-row164 #todoCustomTargetInput164,
+  #todoQueueDialog105 .todo-add-target-row164 #todoCustomRtInput231 { flex: 1 1 100%; width: 100%; max-width: 100%; }
+  #todoQueueDialog105 .todo-add-target-row164 .todo-add-note-toggle264 { flex: 0 0 auto; width: auto; }
+  #todoQueueDialog105 .todo-add-target-row164 #todoQuickAddBtn105 { flex: 1 1 0; width: auto; min-width: 0; }
   .todo-note-editor-bar264 { flex-direction: column; align-items: stretch; }
   .todo-note-editor-btns264 { justify-content: flex-end; }
   .todo-reconcile-bar264 { flex-direction: column; align-items: stretch; }

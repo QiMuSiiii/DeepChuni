@@ -146,7 +146,10 @@ function activate(a){
  if(queryCatalog?.meta?.queryKey!==wantQKey139)queryCatalog=queryCatalogCache.get(wantQKey139)||null;
  if(a.jsonCatalog||current?.jsonCatalog){
   const jc=a.jsonCatalog||current?.jsonCatalog;
-  libraryRegion=jc==='jp_all'?'jp_all':jc==='jp'?'jp':'cn';constantVersion=defaultConstantVersion(libraryRegion);
+  const parsedJc=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(jc):{base:jc==='jp'||jc==='jp_all'?'jp':'cn',includeDeleted:jc==='jp_all'||jc==='cn_all'||jc==='intl_all'};
+  const wantDel=Boolean(parsedJc.includeDeleted||(typeof window!=='undefined'&&window.readDefaultIncludeDeleted313?.()));
+  libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(parsedJc.base,wantDel):(wantDel?parsedJc.base+'_all':parsedJc.base);
+  constantVersion=defaultConstantVersion(parsedJc.base);
   queryCatalog=queryCatalogCache.get(libraryRegion+':'+constantVersion)||null;
   activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
  }

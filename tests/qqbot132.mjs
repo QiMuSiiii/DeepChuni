@@ -161,35 +161,72 @@ try{
  assert.ok(replies.some(r=>r.msg_type===7));
  assert.match(await command('定数查歌 14.8'),/^国服 · 中二节奏2027 · 14\.8.*14\.8 MASTER/s);
  assert.equal(await command('定数表 13 日服 PARADISE LOST'),'日服 · PARADISE LOST');
- assert.match(await command('鸟率 15'),/^国服 · 中二节奏2027 · 15 全难度 SSS率 · chunirec.*[0-9.]+%/s);
+ assert.match(await command('鸟率 15'),/^国服 · 中二节奏2027 · 15 全难度 SSS率 · rec\+support.*[0-9.]+%/s);
+ assert.match(await command('鸟率 15 cr'),/^国服 · 中二节奏2027 · 15 全难度 SSS率 · chunirec.*[0-9.]+%/s);
  assert.match(await command('鸟加率 15 ChuniSupport'),/^国服 · 中二节奏2027 · 15 全难度 SSS\+率 · ChuniSupport.*[0-9.]+%/s);
  assert.match(await command('AJC率 15 ChuniSupport'),/^国服 · 中二节奏2027 · 15 全难度 AJC率 · ChuniSupport.*[0-9.]+%/s);
  // v184: Rate rankings default to ALL difficulties (BAS–ULT); user can optionally filter by difficulty (e.g. mas, ult, exp, mas+ult)
- assert.match(await command('sssp 14.9'),/14\.9 全难度 SSS\+率 · chunirec.*\[(?:EXP|MAS|ULT)\].*[0-9.]+%/s);
- assert.match(await command('sssp14.9'),/14\.9 全难度 SSS\+率 · chunirec.*[0-9.]+%/s);
- assert.match(await command('sssp 14.9 mas'),/14\.9 MASTER SSS\+率 · chunirec.*[0-9.]+%/s);
- assert.match(await command('aj 14.8'),/14\.8 全难度 AJ率 · chunirec.*[0-9.]+%/s);
+ assert.match(await command('sssp 14.9'),/14\.9 全难度 SSS\+率 · rec\+support.*\[(?:EXP|MAS|ULT)\].*[0-9.]+%/s);
+ assert.match(await command('sssp14.9'),/14\.9 全难度 SSS\+率 · rec\+support.*[0-9.]+%/s);
+ assert.match(await command('sssp 14.9 mas'),/14\.9 MASTER SSS\+率 · rec\+support.*[0-9.]+%/s);
+ assert.match(await command('aj 14.8'),/14\.8 全难度 AJ率 · rec\+support.*[0-9.]+%/s);
  assert.match(await command('AJ率 14.8 cs asc'),/14\.8 全难度 AJ率\(升序\) · ChuniSupport.*[0-9.]+%/s);
- assert.match(await command('fc 14.5'),/14\.5 全难度 FC率 · chunirec.*[0-9.]+%/s);
- assert.match(await command('sss 14.5-14.9 mas+ult'),/14\.5-14\.9 MAS\+ULT SSS率 · chunirec.*\[(?:MAS|ULT) 14\.[5-9]\].*[0-9.]+%/s);
+ assert.match(await command('fc 14.5'),/14\.5 全难度 FC率 · rec\+support.*[0-9.]+%/s);
+ assert.match(await command('sss 14.5-14.9 mas+ult'),/14\.5-14\.9 MAS\+ULT SSS率 · rec\+support.*\[(?:MAS|ULT) 14\.[5-9]\].*[0-9.]+%/s);
  assert.match(await command('sp 14.9'),/14\.9 全难度 S\+率 · ChuniSupport.*[0-9.]+%/s);
- assert.match(await command('sssp 15 ult'),/15 ULTIMA SSS\+率 · chunirec.*[0-9.]+%/s);
+ assert.match(await command('sssp 15 ult'),/15 ULTIMA SSS\+率 · rec\+support.*[0-9.]+%/s);
  // v156: Rate rankings default to CN catalog + CN constants; JP catalog keywords switch to JP catalog + JP constants
  const cnRate155=await command('sssp 15.5');
  const cnRate155Explicit=await command('sssp 15.5 国服曲库');
  const jpRate155=await command('sssp 15.5 日服曲库');
  const jpRate155Lead=await command('sssp 日服曲库 15.5');
  const jpRate155Glued=await command('sssp15.5日服');
- assert.match(cnRate155,/^国服 · 中二节奏2027 · 15\.5 全难度 SSS\+率 · chunirec/);
+ assert.match(cnRate155,/^国服 · 中二节奏2027 · 15\.5 全难度 SSS\+率 · rec\+support/);
  assert.equal(cnRate155Explicit.split('\n')[0],cnRate155.split('\n')[0],'国服曲库 must match default CN catalog & CN constants');
- assert.match(jpRate155,/^日服 · MATE · 15\.5 全难度 SSS\+率 · chunirec/);
+ assert.match(jpRate155,/^日服 · MATE · 15\.5 全难度 SSS\+率 · rec\+support/);
  assert.equal(jpRate155Lead.split('\n')[0],jpRate155.split('\n')[0],'日服曲库 before constant must parse cleanly');
  assert.equal(jpRate155Glued.split('\n')[0],jpRate155.split('\n')[0],'glued 15.5日服 must parse cleanly');
  const cnCnt155=Number(cnRate155.match(/· (\d+) 项/)?.[1]||0);
  const jpCnt155=Number(jpRate155.match(/· (\d+) 项/)?.[1]||0);
  assert.ok(jpCnt155>cnCnt155,`JP MATE 15.5 (${jpCnt155}) should include JP-exclusive/MATE charts beyond CN 2027 (${cnCnt155})`);
  assert.match(await command('aj 15 日服曲库 cs'),/^日服 · MATE · 15 全难度 AJ率 · ChuniSupport/);
- assert.match(await command('ajc 15 日服 xvx'),/^日服 · X-VERSE-X · 15 全难度 AJC率 · chunirec/);
+ assert.match(await command('ajc 15 日服 xvx'),/^日服 · X-VERSE-X · 15 全难度 AJC率 · rec\+support/);
+ // v313: Default merged rate stats combine site + chunirec + ChuniSupport (post-chunirec MATE charts like Re:Still get ChuniSupport samples!)
+ const jpSss150All=await command('sss 15.0 日服 1页');
+ assert.match(jpSss150All,/^日服 · MATE · 15\.0 全难度 SSS率 · rec\+support · 58 项/);
+ const jpSss150Ext=await command('sss 15.0 日服 仅站外');
+ assert.match(jpSss150Ext,/^日服 · MATE · 15\.0 全难度 SSS率 · 仅站外·rec\+support · 58 项/);
+ const jpSss150Rec=await command('sss 15.0 日服 rec');
+ assert.match(jpSss150Rec,/^日服 · MATE · 15\.0 全难度 SSS率 · chunirec · 53 项/);
+ const jpSss150Sup=await command('sss 15.0 日服 support');
+ assert.match(jpSss150Sup,/^日服 · MATE · 15\.0 全难度 SSS率 · ChuniSupport · 58 项/);
+ assert.ok(jpSss150All.includes('Re:Still [MAS]')&&/Re:Still \[MAS\] \d+\.\d+%（2874\/4353人）/.test(jpSss150All),'Re:Still [MAS] must receive ChuniSupport samples in default rec+support mode');
+ // Seed local site samples for Re:Still (2988:3) & Aiolos (2432:3) and verify 3-way 站内+rec+support sum!
+ const sampleNow313=Date.now();
+ for(let i=0;i<5;i++){
+  const uid='u313-rate-'+i,sid='s313-rate-'+i,skey='k313-rate-'+i;
+  await db.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,'','',?)").bind(uid,uid,uid,sampleNow313).run();
+  await db.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'lxns','lxns',?,'','{}',?)").bind(sid,uid,sid,sampleNow313).run();
+  await db.prepare('INSERT INTO samples(sample_key,user_id,source_id,version,rating_band,submitted_at,rating) VALUES(?,?,?,?,?,?,?)').bind(skey,uid,sid,24000,16.5,sampleNow313,16.5).run();
+  await db.prepare('INSERT INTO sample_charts(sample_key,song_id,difficulty,score,rank,lamp,in_best) VALUES(?,?,?,?,?,?,0)')
+   .bind(skey,2988,3,i<3?1008000:1005000,i<3?'sss':'ssp','').run();
+  await db.prepare('INSERT INTO sample_charts(sample_key,song_id,difficulty,score,rank,lamp,in_best) VALUES(?,?,?,?,?,?,0)')
+   .bind(skey,2432,3,i<4?1008000:1005000,i<4?'sss':'ssp','').run();
+ }
+ const jpSss150Merged3=await command('sss 15.0 日服');
+ assert.match(jpSss150Merged3,/^日服 · MATE · 15\.0 全难度 SSS率 · 站内\+rec\+support · 58 项/);
+ assert.ok(/Re:Still \[MAS\] \d+\.\d+%（2877\/4358人）/.test(jpSss150Merged3),'Re:Still [MAS] must sum site (3/5) + ChuniSupport (2874/4353) = 2877/4358');
+ let aiolosLine313='';
+ for(let pg=1;pg<=8;pg++){
+  const txt=await command('sss 15.0 日服 '+pg+'页');
+  const hit=txt.split('\n').find(l=>l.includes('Aiolos [MAS]'));
+  if(hit){aiolosLine313=hit;break;}
+ }
+ assert.ok(/Aiolos \[MAS\] \d+\.\d+%（9965\/16216人）/.test(aiolosLine313),'Aiolos [MAS] must sum site (4/5) + chunirec (7285/12361) + ChuniSupport (2676/3850) = 9965/16216, got: '+aiolosLine313);
+ assert.match(await command('sss 15.0 日服 cr'),/^日服 · MATE · 15\.0 全难度 SSS率 · 站内\+chunirec/);
+ assert.match(await command('sss 15.0 日服 cs'),/^日服 · MATE · 15\.0 全难度 SSS率 · 站内\+ChuniSupport/);
+ assert.match(await command('sss 15.0 日服 仅站内'),/^日服 · MATE · 15\.0 全难度 SSS率 · 仅站内 · 2 项/);
+ await db.prepare("DELETE FROM users WHERE id LIKE 'u313-rate-%'").run();
  // v153: Version song list image (查歌 origin / 查歌 crystal plus -> XVX constants & levels)
  assert.equal(await command('查歌 origin'),'日服 · ORIGIN');
  assert.equal(env.__lastRenderSpec?.kind,'version-songs');
@@ -707,6 +744,7 @@ try{
  assert.ok(gameHint&&/Wordle 目标提示/.test(String(gameHint.content||'')),'猜歌局中免@发「提示」应生效');
  const gameGuess=await sendFull('猜 Daphnis','member-a',undefined,{groupId:'group-b'});
  assert.ok(gameGuess,'猜歌局中免@发「猜 曲名」应生效');
+ assert.match(String(gameGuess.content||''),/版本 .*(?:✅|EARLY\(早了·目标更晚\)|LATE\(晚了·目标更早\))/,'Wordle 版本线索必须使用清晰的 EARLY/LATE 提示而非裸箭头');
  const gameEnd=await sendFull('放弃','member-a',undefined,{groupId:'group-b'});
  assert.ok(gameEnd,'猜歌局中免@发「放弃」应揭晓');
  assert.equal(await sendFull('放弃','member-a',undefined,{groupId:'group-b'}),null,'猜歌局结束后免@发「放弃」恢复静默');
@@ -828,6 +866,35 @@ try{
   assert.match(String((await extraCommand(extraMsg('我的OP')))?.content||''),/请先发送「绑定」/,'extra bot must not see primary binding');
   assert.equal(await command('我的OP','member-a'),'国服 · 中二节奏2027','primary legacy binding still works');
   assert.equal(env.__lastRenderSpec?.kind,'op');
+  // Bare passive group fb creator/designer commands (spaced, glued & negative sign)
+  for(const [fbTxt,expectedCmd] of [
+   ['fb sskr30','sskr30'],
+   ['fb 100号30','100号30'],
+   ['fbsskr30','sskr30'],
+   ['fb100号30','100号30'],
+   ['fb -100号30','-100号30'],
+   ['fb 不死鸟30','不死鸟30']
+  ]){
+   const fbRes=await sendFull(fbTxt,'member-a',undefined,{groupId:'group-a'});
+   assert.ok(fbRes&&fbRes.msg_type===7,'免@自定义分表指令必须正常出图: '+fbTxt);
+   assert.equal(env.__lastRenderSpec?.kind,'combo');
+   assert.equal(env.__lastRenderSpec?.command,expectedCmd,'combo command parsed cleanly for '+fbTxt);
+  }
+  // Per-command 含删除曲 keeps CN player on cn_all (not jp_all), and 默认含删除曲 开/关 syncs default preference!
+  assert.equal(await command('b50 含删除曲','member-a'),'国服（含删除曲） · 中二节奏2027','单次 b50 含删除曲保留国服区服 cn_all');
+  assert.equal(env.__lastRenderSpec?.region,'cn_all');
+  const delOn=await sendFull('默认含删除曲 开','member-a',undefined,{groupId:'group-a'});
+  assert.match(String(delOn?.content||''),/已开启「默认包含删除曲」/,'免@默认含删除曲 开应生效');
+  assert.equal(await command('b50','member-a'),'国服（含删除曲） · 中二节奏2027','开启默认含删除曲后 b50 自动包含删除曲');
+  assert.equal(env.__lastRenderSpec?.region,'cn_all');
+  assert.equal(await command('fb sskr30','member-a'),'国服（含删除曲） · 中二节奏2027','开启默认含删除曲后 fb 自动包含删除曲');
+  assert.equal(env.__lastRenderSpec?.region,'cn_all');
+  assert.equal(await command('b50 不含删除曲','member-a'),'国服 · 中二节奏2027','单次不含删除曲可临时覆盖默认设置');
+  assert.equal(env.__lastRenderSpec?.region,'cn');
+  const delOff=await sendFull('默认含删除曲 关','member-a',undefined,{groupId:'group-a'});
+  assert.match(String(delOff?.content||''),/已关闭「默认包含删除曲」/,'免@默认含删除曲 关应生效');
+  assert.equal(await command('b50','member-a'),'国服 · 中二节奏2027','关闭默认含删除曲后恢复仅统计现行收录曲');
+  assert.equal(env.__lastRenderSpec?.region,'cn');
   await db.prepare('DELETE FROM qq_bot_links132 WHERE qq_id=?').bind(primaryLegacyHash).run();
 
   const exOff=await extraCommand(extraMsg('群设置 猜歌 关','member-a',undefined,{role:'owner'}));

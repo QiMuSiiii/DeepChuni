@@ -3126,7 +3126,7 @@ async function openShareExport(kind='b50',preset={}){
  let selectedTheme=SHARE_EXPORT_THEME_ORDER142.includes(preset.theme)?preset.theme:(SHARE_EXPORT_THEME_ORDER142.includes(document.body.dataset.artTheme)?document.body.dataset.artTheme:'xvx');
  dialog.dataset.exportTheme108=selectedTheme;
 
- const initialRegion=['cn','jp','jp_all'].includes(preset.region)?preset.region:libraryRegion;
+ const initialRegion=['cn','cn_all','jp','jp_all','intl','intl_all'].includes(preset.region)?preset.region:libraryRegion;
  const initialVersion=CONSTANT_VERSIONS_DESC.some(v=>v.version===preset.version)?preset.version:constantVersion;
  const validOpModes151=['overview','cat-level','cat-const','cat-genre','cat-version','level-const','const-range'];
  const initialOpMode151=isOpReport?(validOpModes151.includes(preset.opMode)?preset.opMode:(kind==='category-op'?'cat-level':'overview')):'overview';
@@ -3155,7 +3155,7 @@ async function openShareExport(kind='b50',preset={}){
   {idx:4,short:'ULT',name:'ULTIMA',cls:'is-ult'}
  ];
  const initRegInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(initialRegion):{base:initialRegion==='cn'?'cn':'jp',includeDeleted:initialRegion==='jp_all'};
- const regionControl=(isConstTable||isOpReport)?'<div class="export-field108 export-region-field164"><span>曲库</span><div class="export-region-inline164"><select id="shareExportRegion126" aria-label="导出曲库"><option value="cn"'+(initRegInfo164.base==='cn'?' selected':'')+'>国服</option><option value="jp"'+(initRegInfo164.base==='jp'?' selected':'')+'>日服</option><option value="intl"'+(initRegInfo164.base==='intl'?' selected':'')+'>国际服</option></select><label class="export-del-inline164" for="shareExportIncludeDeleted164"><input id="shareExportIncludeDeleted164" type="checkbox"'+(initRegInfo164.includeDeleted?' checked':'')+'><span>含删除曲</span></label></div></div>':'';
+ const regionControl=kind!=='profile'?'<div class="export-field108 export-region-field164"><span>曲库</span><div class="export-region-inline164"><select id="shareExportRegion126" aria-label="导出曲库"><option value="cn"'+(initRegInfo164.base==='cn'?' selected':'')+'>国服</option><option value="jp"'+(initRegInfo164.base==='jp'?' selected':'')+'>日服</option><option value="intl"'+(initRegInfo164.base==='intl'?' selected':'')+'>国际服</option></select><label class="export-del-inline164" for="shareExportIncludeDeleted164"><input id="shareExportIncludeDeleted164" type="checkbox"'+(initRegInfo164.includeDeleted?' checked':'')+'><span>含删除曲</span></label></div></div>':'';
  const versionControl=kind==='profile'?'':'<label class="export-field108" id="shareExportVersionField209"><span>定数版本</span><select id="shareExportVersion">'+(typeof constantVersionOptionsHtml216==='function'?constantVersionOptionsHtml216(initialVersion):CONSTANT_VERSIONS_DESC.map(v=>'<option value="'+v.version+'"'+(v.version===initialVersion?' selected':'')+'>'+esc(versionLabel(v))+'</option>').join(''))+'</select></label>';
  const modeOptions=(comboActive?'<option value="combo" selected>当前自定义：'+esc(comboTitle)+'</option>':'')+'<option value="official">OLD 30 + NEW 20（旧版为 B30）</option><option value="mixed30">全曲混合 B30</option><option value="mixed50">全曲混合 B50</option>';
  const selectionLevels=isConstTable?levels.slice().reverse():levels;
@@ -3360,7 +3360,7 @@ async function openShareExport(kind='b50',preset={}){
    const rawMode=dialog.querySelector('#shareExportMode')?.value||'official';
    const exportMode=rawMode==='combo'?'official':rawMode;
    const ignoreCombo=comboActive&&rawMode!=='combo';
-   const region=(isConstTable||isOpReport)
+   const region=kind!=='profile'
     ?(typeof composeLibraryRegion164==='function'
       ?composeLibraryRegion164(dialog.querySelector('#shareExportRegion126')?.value||initRegInfo164.base,Boolean(dialog.querySelector('#shareExportIncludeDeleted164')?.checked))
       :(dialog.querySelector('#shareExportRegion126')?.value||initialRegion))
@@ -3460,7 +3460,6 @@ async function openShareExport(kind='b50',preset={}){
     download.textContent=inAppSaveMode127?'全屏长按保存 PNG':'下载 PNG';
     return;
    }
-   if(!isConstTable&&libraryRegion!==region)throw Error('曲库已切换，请重新生成');
    // Refresh available levels when switching constant version/region (e.g. PARADISE LOST caps at 14)
    if(levelSel&&!levelSel.disabled){
     const catLevels=levelExportLevels99(chartsForCatalog(exportCatalog));
@@ -3616,7 +3615,7 @@ async function openShareExport(kind='b50',preset={}){
     if(minEl)minEl.value='';
     if(maxEl)maxEl.value='';
    }
-   if(sheetPageSel&&['shareExportVersion','shareExportLevel','shareExportPlayed143','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213'].includes(id))sheetPageSel.value='1';
+   if(sheetPageSel&&['shareExportRegion126','shareExportIncludeDeleted164','shareExportVersion','shareExportLevel','shareExportPlayed143','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213'].includes(id))sheetPageSel.value='1';
    regenerate();
   };
  }

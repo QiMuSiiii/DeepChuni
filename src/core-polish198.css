@@ -4298,6 +4298,45 @@ html:root body #communityPage .sample-lamp-desktop > small{
   }
 }
 
+.combo-del-toggle313{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  min-height:28px;
+  padding:2px 9px;
+  border-radius:999px;
+  border:1px solid var(--ds-border-ctrl,rgba(148,163,184,.4));
+  background:var(--ds-l3-bg,rgba(255,255,255,.72));
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.combo-del-toggle313 input{
+  width:14px;
+  height:14px;
+  margin:0;
+}
+.account-pref-del313{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:10px 0 6px;
+  padding:9px 12px;
+  border-radius:12px;
+  border:1px solid var(--ds-border-ctrl,rgba(148,163,184,.35));
+  background:var(--ds-l2-bg,rgba(248,250,252,.78));
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+}
+.account-pref-del313 input{
+  width:16px;
+  height:16px;
+  margin:0;
+  flex:0 0 auto;
+}
+
 
 
 
