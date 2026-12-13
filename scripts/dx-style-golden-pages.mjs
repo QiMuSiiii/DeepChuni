@@ -134,3 +134,9 @@ export function plan({ themes, viewports, states, full = false } = {}) {
 // Subtrees whose content is not a function of the build (live clocks, animated canvases) are left
 // out of the style comparison and blacked out in screenshots.
 export const MASK = ['canvas', 'video', 'iframe'];
+
+// Text that page timers rewrite (the daily countdown ticks every second): when it was rendered
+// depends on which clock step a lazy chunk landed in, so its digits differ between runs, and with
+// them the width of its box and its parents. Before each capture, every digit in these elements is
+// replaced by 0 on both sides; the element itself is still compared.
+export const FREEZE_TEXT = ['#dailyCountdown197 b'];
