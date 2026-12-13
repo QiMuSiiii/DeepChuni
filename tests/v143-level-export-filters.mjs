@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 
+const domainSrc = await fs.readFile('src/domain.js', 'utf8');
 const levelExportSrc = await fs.readFile('src/level-export99.js', 'utf8');
 const shareExportSrc = await fs.readFile('src/share-export.js', 'utf8');
 
@@ -47,7 +48,7 @@ const ctx = vm.createContext({
  }
 });
 
-vm.runInContext(shareExportSrc + '\n' + levelExportSrc, ctx);
+vm.runInContext(domainSrc + '\n' + shareExportSrc + '\n' + levelExportSrc, ctx);
 const run = expr => vm.runInContext(expr, ctx);
 
 // Fixture covering all 5 ordinary difficulties (0..4) + WE (5) + played & unplayed + duplicate + multiple levels
@@ -164,4 +165,25 @@ for (const [caseName, modelExpr, expectedMsg] of [
 // 8. Input array is never mutated
 assert.equal(JSON.stringify(rows), snapshot, 'input rows must never be mutated');
 
-console.log('PASS v143-level-export-filters: default compatibility, playedOnly, multi-select MAS+ULT, combined EXP+MAS+playedOnly, empty difficulties, all-score ordering, and 0-chart canvas render safety.');
+// 9. v316: Multi-select Song Genre & Song Version filtering for BOTH Score List & Constant Table
+ctx.gvRows = [
+ { id: 301, level_index: 3, level: '15', constant: 15.2, score: 1008500, played: true, full_combo: 'fullcombo', title: 'Orig XVX', genre: 'ORIGINAL', songVersion: 24500, version: 24500 },
+ { id: 302, level_index: 3, level: '15', constant: 15.1, score: 1007600, played: true, full_combo: null, title: 'Gekimai VERSE', genre: 'ゲキマイ', songVersion: 23000, version: 23000 },
+ { id: 303, level_index: 4, level: '15', constant: 15.3, score: null, played: false, full_combo: null, title: 'Touhou STAR ULT-in-XV', genre: '東方Project', songVersion: 12000, chartVersion: 24000, version: 24000 },
+ { id: 304, level_index: 3, level: '15', constant: 15.0, score: 1009100, played: true, full_combo: 'alljustice', title: 'Pops LUMINOUS', genre: 'POPS & ANIME', songVersion: 22000, version: 22000 },
+ { id: 305, level_index: 3, level: '15', constant: 15.4, score: null, played: false, full_combo: null, title: 'Orig MATE', genre: '原创', songVersion: 25000, version: 25000 }
+];
+const lvMultiGenre = run('levelExportSelection99(gvRows, "15", { genres: ["original", "gekimai"] })');
+assert.deepEqual(Array.from(lvMultiGenre.groups.flatMap(g => g.rows), r => r.id).sort((a, b) => a - b), [301, 302, 305], 'Score List multi-select genre must match both EN/CN canonical aliases');
+const ctMultiVer = run('constTableSelection126(gvRows, "15", { songVersions: [24500, 12000] })');
+assert.deepEqual(Array.from(ctMultiVer.groups.flatMap(g => g.rows), r => r.id).sort((a, b) => a - b), [301, 303], 'Constant Table multi-select songVersion matches song debut version including ULT charts');
+const ctCombinedGV = run('constTableSelection126(gvRows, "15", { genres: ["original", "touhou"], songVersions: [25000, 12000] })');
+assert.deepEqual(Array.from(ctCombinedGV.groups.flatMap(g => g.rows), r => r.id).sort((a, b) => a - b), [303, 305], 'Constant Table combines multi-select genre AND multi-select songVersion');
+const lvAll7Genres = run('levelExportSelection99(gvRows, "15", { genres: ["pops_anime","niconico","touhou","variety","irodorimidori","gekimai","original"] })');
+assert.deepEqual(Array.from(lvAll7Genres.genres), [], 'Selecting all 7 canonical genres normalizes cleanly to unfiltered []');
+assert.equal(lvAll7Genres.levelCounts.total, 5);
+const ctZeroGV = run('constTableSelection126(gvRows, "15", { genres: ["irodorimidori"], songVersions: [24500] })');
+assert.equal(ctZeroGV.groups.length, 0);
+assert.equal(ctZeroGV.levelCounts.total, 0);
+
+console.log('PASS v143-level-export-filters: default compatibility, playedOnly, multi-select MAS+ULT, combined EXP+MAS+playedOnly, empty difficulties, all-score ordering, 0-chart canvas render safety, and v316 multi-select genre/version filtering.');

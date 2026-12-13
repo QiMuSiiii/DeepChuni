@@ -131,7 +131,7 @@ try {
     };
   });
   assert.ok(ctDesktopUI.sameFooterRow, 'Constant Table desktop footer toggles + actions stay on ONE single row: ' + JSON.stringify(ctDesktopUI));
-  assert.ok(!ctDesktopUI.overflow && ctDesktopUI.ctrlH <= 130, 'Constant Table desktop controls ultra-compact & 0 overflow: ' + JSON.stringify(ctDesktopUI));
+  assert.ok(!ctDesktopUI.overflow && ctDesktopUI.ctrlH <= 170, 'Constant Table desktop controls ultra-compact & 0 overflow: ' + JSON.stringify(ctDesktopUI));
   assert.ok(ctDesktopUI.pill.includes('拟合'), 'Constant Table pill shows fitted mode: ' + ctDesktopUI.pill);
   console.log('3a. Constant Table Desktop UI + PNG PASS:', ctDesktopUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());

@@ -24,7 +24,7 @@
     "dx:api-golden": "node scripts/api-golden.mjs",
     "dx:style-golden": "node scripts/dx-style-golden.mjs"
   },
-  "version": "315.0.0",
+  "version": "316.0.0",
   "devDependencies": {
     "@cloudflare/puppeteer": "^2.0.1",
     "eslint": "10.16.0",

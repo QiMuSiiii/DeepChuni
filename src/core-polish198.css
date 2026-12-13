@@ -4377,6 +4377,443 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountDialog #siteAc
   accent-color:#38bdf8;
 }
 
+/* v316: Multi-select Genre & Song Version popover filters for Score List & Constant Table export */
+#shareExportDialog .export-filter-row316{
+  grid-column:1 / -1;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px 8px;
+  align-items:center;
+  min-inline-size:0;
+}
+#shareExportDialog .export-filter-row316.is-level316{
+  grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,0.85fr);
+}
+#shareExportDialog .export-filter-row316.is-level316:has(#shareExportPageField:not([hidden])){
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,0.82fr) minmax(0,0.82fr);
+}
+#shareExportDialog .export-multi-wrap316{
+  position:relative;
+  display:flex;
+  align-items:center;
+  min-inline-size:0;
+  inline-size:100%;
+  block-size:32px;
+  border-radius:10px;
+  border:1.5px solid rgba(132,118,174,.34);
+  background:var(--ds-l3-bg,rgba(255,255,255,.92));
+  color:var(--ds-ink,#1e1838);
+  box-sizing:border-box;
+  transition:border-color .14s,box-shadow .14s,background-color .14s;
+}
+#shareExportDialog .export-multi-wrap316:hover{
+  border-color:var(--ds-accent,#7c3aed);
+}
+#shareExportDialog .export-multi-wrap316.is-active316{
+  border-color:var(--ds-accent,#0284c7);
+  background:rgba(14,165,233,.08);
+  box-shadow:0 0 0 2px rgba(14,165,233,.12);
+}
+#shareExportDialog .export-multi-btn316{
+  appearance:none;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:1 1 auto;
+  min-inline-size:0;
+  inline-size:100%;
+  block-size:100%;
+  margin:0;
+  padding:0 9px;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:inherit;
+  font-size:12.5px;
+  font-weight:750;
+  line-height:1;
+  text-align:start;
+  cursor:pointer;
+}
+#shareExportDialog .export-multi-btn316:focus-visible,
+#shareExportDialog .export-multi-clr316:focus-visible,
+#shareExportDialog .export-multi-act316:focus-visible,
+#shareExportDialog .export-multi-done316:focus-visible{
+  outline:2px solid var(--ds-accent,#0284c7);
+  outline-offset:1px;
+}
+#shareExportDialog .export-multi-btn316.is-genre316{
+  anchor-name:--dc-exp-genre-anchor316;
+}
+#shareExportDialog .export-multi-btn316.is-ver316{
+  anchor-name:--dc-exp-ver-anchor316;
+}
+#shareExportDialog .export-multi-k316{
+  flex:0 0 auto;
+  font-size:11px;
+  font-weight:800;
+  color:var(--ds-ink-muted,#64748b);
+  padding-inline-end:6px;
+  border-inline-end:1px solid rgba(132,118,174,.24);
+  white-space:nowrap;
+}
+#shareExportDialog .export-multi-wrap316.is-active316 .export-multi-k316{
+  color:var(--ds-accent,#0284c7);
+}
+#shareExportDialog .export-multi-v316{
+  flex:1 1 auto;
+  min-inline-size:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:12px;
+  font-weight:800;
+  line-height:1.35;
+  padding-block:1px;
+}
+#shareExportDialog .export-multi-caret316{
+  flex:0 0 auto;
+  font-size:11px;
+  color:var(--ds-ink-muted,#64748b);
+  transition:transform .14s;
+}
+#shareExportDialog .export-multi-btn316.is-open316 .export-multi-caret316{
+  transform:rotate(180deg);
+}
+#shareExportDialog .export-multi-clr316{
+  appearance:none;
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  inline-size:24px;
+  block-size:24px;
+  margin-inline-end:3px;
+  padding:0;
+  border:0;
+  border-radius:7px;
+  background:rgba(148,163,184,.18);
+  color:var(--ds-ink,#1e1838);
+  font-size:14px;
+  font-weight:800;
+  line-height:1;
+  cursor:pointer;
+}
+#shareExportDialog .export-multi-clr316:hover{
+  background:rgba(239,68,68,.18);
+  color:#dc2626;
+}
+#shareExportDialog .export-multi-clr316[hidden]{
+  display:none;
+}
+body #shareExportDialog .share-export-controls label.export-inline-select316{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:6px;
+  min-inline-size:0;
+  inline-size:100%;
+  block-size:32px;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--ds-ink,#1e1838);
+  box-sizing:border-box;
+}
+body #shareExportDialog .share-export-controls label.export-inline-select316[hidden]{
+  display:none;
+}
+body #shareExportDialog .share-export-controls label.export-inline-select316 > span{
+  flex:0 0 auto;
+  font-size:11px;
+  font-weight:800;
+  line-height:1;
+  color:var(--ds-ink-muted,#64748b);
+  white-space:nowrap;
+}
+body #shareExportDialog .share-export-controls label.export-inline-select316 select{
+  flex:1 1 auto;
+  min-inline-size:0;
+  inline-size:100%;
+  block-size:32px;
+  min-block-size:32px;
+  height:32px;
+  min-height:32px;
+  margin:0;
+  padding:3px 22px 3px 9px;
+  border-radius:10px;
+  font-size:12px;
+  font-weight:800;
+  line-height:1.25;
+  text-overflow:ellipsis;
+}
+#shareExportDialog .export-multi-pop316{
+  margin:auto;
+  padding:0;
+  inline-size:min(380px,92dvw);
+  max-inline-size:92dvw;
+  max-block-size:min(380px,62dvh);
+  overflow-y:auto;
+  scrollbar-gutter:stable;
+  overscroll-behavior:contain;
+  border-radius:14px;
+  border:1px solid var(--ds-border-ctrl,rgba(148,163,184,.42));
+  background:var(--ds-l1-bg,#ffffff);
+  color:var(--ds-ink,#1e1838);
+  box-shadow:0 16px 40px rgba(15,23,42,.22),0 2px 10px rgba(15,23,42,.10);
+  box-sizing:border-box;
+}
+#shareExportDialog .export-multi-pop316.is-ver316{
+  inline-size:min(548px,94dvw);
+}
+#shareExportDialog .export-multi-pop316::backdrop{
+  background:rgba(15,23,42,.16);
+}
+@supports not selector(:popover-open){
+  #shareExportDialog .export-multi-pop316:not(.is-open-fallback316){
+    display:none;
+  }
+  #shareExportDialog .export-multi-pop316.is-open-fallback316{
+    position:fixed;
+    inset:0;
+    margin:auto;
+    z-index:1200;
+    display:block;
+    block-size:fit-content;
+  }
+}
+@supports (position-area: block-end){
+  @media (min-width:641px){
+    #shareExportDialog .export-multi-pop316{
+      inset:auto;
+      margin:6px 0 0;
+      position-area:block-end span-inline-end;
+      position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;
+    }
+    #shareExportDialog .export-multi-pop316.is-genre316{
+      position-anchor:--dc-exp-genre-anchor316;
+    }
+    #shareExportDialog .export-multi-pop316.is-ver316{
+      position-anchor:--dc-exp-ver-anchor316;
+    }
+    #shareExportDialog .export-multi-pop316::backdrop{
+      background:transparent;
+    }
+  }
+}
+#shareExportDialog .export-multi-pop-hd316{
+  position:sticky;
+  top:0;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px 11px;
+  border-bottom:1px solid rgba(148,163,184,.24);
+  background:inherit;
+}
+#shareExportDialog .export-multi-pop-title316{
+  font-size:13px;
+  font-weight:850;
+  display:inline-flex;
+  align-items:baseline;
+  gap:6px;
+  white-space:nowrap;
+}
+#shareExportDialog .export-multi-pop-title316 small{
+  font-size:11px;
+  font-weight:700;
+  color:var(--ds-ink-muted,#64748b);
+}
+#shareExportDialog .export-multi-pop-acts316{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  flex-wrap:nowrap;
+}
+#shareExportDialog .export-multi-act316{
+  appearance:none;
+  border:1px solid rgba(148,163,184,.36);
+  background:rgba(148,163,184,.10);
+  color:inherit;
+  border-radius:7px;
+  block-size:26px;
+  padding:0 7px;
+  font-size:11.5px;
+  font-weight:750;
+  white-space:nowrap;
+  cursor:pointer;
+}
+#shareExportDialog .export-multi-act316:hover{
+  border-color:var(--ds-accent,#0284c7);
+}
+#shareExportDialog .export-multi-done316{
+  appearance:none;
+  border:0;
+  background:var(--ds-accent,#0284c7);
+  color:#ffffff;
+  border-radius:7px;
+  block-size:26px;
+  padding:0 10px;
+  font-size:11.5px;
+  font-weight:800;
+  white-space:nowrap;
+  cursor:pointer;
+}
+#shareExportDialog .export-multi-grid316{
+  display:grid;
+  gap:6px;
+  padding:10px 11px 12px;
+}
+#shareExportDialog .export-multi-grid316.is-genre316{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#shareExportDialog .export-multi-grid316.is-ver316{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+body #shareExportDialog .share-export-controls .export-multi-grid316.is-ver316 label.export-multi-chip316{
+  font-size:11.5px;
+  letter-spacing:-.01em;
+}
+body #shareExportDialog .share-export-controls label.export-multi-chip316{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:6px;
+  min-inline-size:0;
+  min-block-size:32px;
+  margin:0;
+  padding:4px 8px;
+  border-radius:9px;
+  border:1.5px solid rgba(148,163,184,.32);
+  background:var(--ds-l2-bg,rgba(248,250,252,.86));
+  color:inherit;
+  font-size:12px;
+  font-weight:750;
+  line-height:1.25;
+  cursor:pointer;
+  box-sizing:border-box;
+  transition:border-color .12s,background-color .12s,color .12s;
+}
+body #shareExportDialog .share-export-controls label.export-multi-chip316:hover{
+  border-color:var(--ds-accent,#0284c7);
+}
+body #shareExportDialog .share-export-controls label.export-multi-chip316.is-checked,
+body #shareExportDialog .share-export-controls label.export-multi-chip316:has(input:checked){
+  border-color:var(--ds-accent,#0284c7);
+  background:rgba(14,165,233,.14);
+  color:var(--ds-accent-ink,#0369a1);
+}
+body #shareExportDialog .share-export-controls label.export-multi-chip316 input[type="checkbox"]{
+  inline-size:14px;
+  block-size:14px;
+  width:14px;
+  height:14px;
+  margin:0;
+  padding:0;
+  flex:0 0 auto;
+  accent-color:var(--ds-accent,#0284c7);
+  cursor:pointer;
+}
+body #shareExportDialog .share-export-controls label.export-multi-chip316 > span{
+  min-inline-size:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #shareExportDialog .share-export-controls .export-multi-wrap316,
+html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .share-export-controls .export-multi-wrap316{
+  background:rgba(20,26,40,.92);
+  border-color:rgba(148,163,184,.34);
+  color:#f1f5f9;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #shareExportDialog .share-export-controls label.export-inline-select316 > span,
+html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .share-export-controls label.export-inline-select316 > span{
+  color:#cbd5e1;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #shareExportDialog .export-multi-wrap316.is-active316,
+html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .export-multi-wrap316.is-active316{
+  border-color:#38bdf8;
+  background:rgba(56,189,248,.16);
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #shareExportDialog .export-multi-pop316,
+html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .export-multi-pop316{
+  background:#0f172a;
+  border-color:rgba(148,163,184,.34);
+  color:#f1f5f9;
+  color-scheme:dark;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #shareExportDialog .share-export-controls label.export-multi-chip316,
+html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .share-export-controls label.export-multi-chip316{
+  background:rgba(30,41,59,.88);
+  border-color:rgba(148,163,184,.28);
+  color:#e2e8f0;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #shareExportDialog .share-export-controls label.export-multi-chip316.is-checked,
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #shareExportDialog .share-export-controls label.export-multi-chip316:has(input:checked),
+html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .share-export-controls label.export-multi-chip316.is-checked,
+html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .share-export-controls label.export-multi-chip316:has(input:checked){
+  border-color:#38bdf8;
+  background:rgba(56,189,248,.22);
+  color:#e0f2fe;
+}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"]) #shareExportDialog .share-export-controls label.export-multi-chip316 input[type="checkbox"],
+html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .share-export-controls label.export-multi-chip316 input[type="checkbox"]{
+  accent-color:#38bdf8;
+}
+@media (max-width:760px){
+  #shareExportDialog .export-filter-row316.is-level316,
+  #shareExportDialog .export-filter-row316.is-const316{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:6px 7px;
+  }
+  #shareExportDialog .export-filter-row316.is-level316 #shareExportPlayedWrap316{
+    grid-column:1 / -1;
+  }
+  #shareExportDialog .export-filter-row316.is-level316:has(#shareExportPageField:not([hidden])) #shareExportPlayedWrap316{
+    grid-column:auto;
+  }
+  #shareExportDialog .export-multi-btn316{
+    padding:0 7px;
+    gap:5px;
+  }
+  #shareExportDialog .export-multi-k316{
+    font-size:10.5px;
+    padding-inline-end:5px;
+  }
+  #shareExportDialog .export-multi-v316{
+    font-size:11.5px;
+  }
+}
+@media (max-width:640px){
+  #shareExportDialog .export-multi-pop316,
+  #shareExportDialog .export-multi-pop316.is-ver316{
+    position:fixed;
+    inset:auto 0 0 0;
+    margin:0;
+    inline-size:100%;
+    max-inline-size:100%;
+    max-block-size:72dvh;
+    border-radius:18px 18px 0 0;
+    border-inline:0;
+    border-bottom:0;
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  #shareExportDialog .export-multi-pop316::backdrop{
+    background:rgba(15,23,42,.42);
+  }
+  #shareExportDialog .export-multi-grid316.is-ver316{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  body #shareExportDialog .share-export-controls label.export-multi-chip316{
+    min-block-size:38px;
+    font-size:12.5px;
+    padding:5px 10px;
+  }
+}
+
 
 
 

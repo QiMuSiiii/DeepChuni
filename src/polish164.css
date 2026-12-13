@@ -660,7 +660,7 @@ body #shareExportDialog .share-export-controls.export-controls-grid108 {
   padding: 9px 11px !important;
 }
 body #shareExportDialog .export-field108.export-region-field164 {
-  grid-column: 1 / -1 !important;
+  grid-column: 1 / -1;
 }
 body #shareExportDialog .export-region-inline164 {
   display: grid !important;
@@ -778,13 +778,9 @@ body #shareExportDialog .export-const-inputs182 input[type="number"]::-webkit-in
   margin: 0;
 }
 /* v187 + v209: Ultra-compact Constant Table & Score List export controls (Desktop: 4-col single row + inline footer; Mobile: 2x2 grid + inline footer; ZERO ugly wrapping!) */
-body #shareExportDialog .share-export-controls.export-controls-grid108.is-const-table187 {
-  grid-template-columns: minmax(175px, 1.32fr) minmax(145px, 1.15fr) minmax(96px, 0.78fr) minmax(132px, 0.95fr) !important;
-  gap: 7px 8px !important;
-  padding: 8px 10px !important;
-}
+body #shareExportDialog .share-export-controls.export-controls-grid108.is-const-table187,
 body #shareExportDialog .share-export-controls.export-controls-grid108.is-level-export209 {
-  grid-template-columns: minmax(140px, 1.15fr) minmax(98px, 0.85fr) minmax(98px, 0.85fr) minmax(132px, 1fr) !important;
+  grid-template-columns: minmax(175px, 1.32fr) minmax(145px, 1.15fr) minmax(96px, 0.78fr) minmax(132px, 0.95fr) !important;
   gap: 7px 8px !important;
   padding: 8px 10px !important;
 }
@@ -864,7 +860,7 @@ body #shareExportDialog .is-op-report151 .export-op-sub214 select {
   flex: 0 0 auto !important;
 }
 body #shareExportDialog .is-op-report151 .export-field108.export-region-field164 {
-  grid-column: auto !important;
+  grid-column: auto;
 }
 body #shareExportDialog .is-op-report151 .export-field108 {
   gap: 3px !important;
@@ -908,10 +904,10 @@ body #shareExportDialog .export-op-hint213 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-body #shareExportDialog .is-const-table187 .export-field108.export-region-field164 {
-  grid-column: auto !important;
+body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108.export-region-field164 {
+  grid-column: auto;
 }
-body #shareExportDialog .is-const-table187 .export-region-inline164 {
+body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-region-inline164 {
   gap: 5px !important;
 }
 body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108 {
@@ -956,12 +952,12 @@ body #shareExportDialog .is-level-export209 .export-diff-chip143 {
   font-size: 11.5px !important;
   white-space: nowrap !important;
 }
-body #shareExportDialog .is-const-table187 .export-del-inline164 {
+body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164 {
   padding: 0 8px !important;
   gap: 4px !important;
   font-size: 12px !important;
 }
-body #shareExportDialog .is-const-table187 .export-del-inline164 > span {
+body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164 > span {
   font-size: 12px !important;
 }
 body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 {
@@ -1019,15 +1015,19 @@ body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-con
   font-size: 12px !important;
 }
 body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 {
-  grid-column: auto !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 7px !important;
-  margin-left: auto !important;
-  flex: 0 0 auto !important;
+  grid-column: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+@media (min-width: 761px) {
+  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 .btn {
+    width: auto !important;
+  }
 }
 body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 .btn {
-  width: auto !important;
   min-height: 32px !important;
   height: 32px !important;
   padding: 0 13px !important;
@@ -1303,7 +1303,7 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   body #shareExportDialog .is-op-report151 .export-const-footer187 .export-actions-row108 .btn {
     width: 100% !important;
   }
-  body #shareExportDialog .is-const-table187 .export-region-inline164 {
+  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-region-inline164 {
     gap: 4px !important;
   }
   body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108 select {
@@ -1330,14 +1330,14 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
     padding: 0 4px !important;
     font-size: 11px !important;
   }
-  body #shareExportDialog .is-const-table187 .export-del-inline164 {
+  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164 {
     height: 32px !important;
     min-height: 32px !important;
     padding: 0 6px !important;
     gap: 3px !important;
     font-size: 11px !important;
   }
-  body #shareExportDialog .is-const-table187 .export-del-inline164 > span {
+  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164 > span {
     font-size: 11px !important;
   }
   body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 {
@@ -1360,7 +1360,10 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
     padding: 1px 18px 1px 6px !important;
   }
   body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 {
-    gap: 6px !important;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 6px;
   }
   body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 .btn {
     height: 32px !important;
@@ -1373,17 +1376,9 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   }
 }
 @media (max-width: 355px) {
-  body #shareExportDialog .is-const-table187 .export-field108.export-region-field164,
-  body #shareExportDialog .is-const-table187 .export-field108.export-const-range182 {
-    grid-column: 1 / -1 !important;
-  }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 {
-    width: 100% !important;
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) !important;
-  }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 .btn {
-    width: 100% !important;
+  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108.export-region-field164,
+  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108.export-const-range182 {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 340px) {

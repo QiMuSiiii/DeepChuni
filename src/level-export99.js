@@ -54,6 +54,53 @@ function fittedPillAccent209(row){
  }
  return {border:'rgba(255,255,255,0.62)',bg:'rgba(15,23,42,0.86)',fg:'#ffffff'};
 }
+function exportNormalizeGenres316(raw){
+ if(!Array.isArray(raw)||!raw.length)return [];
+ const seen=new Set(),out=[];
+ for(const item of raw){
+  const key=typeof normalizeGenreKey108==='function'?normalizeGenreKey108(item):String(item||'').trim();
+  if(key&&!seen.has(key)){seen.add(key);out.push(key);}
+ }
+ if(typeof CANONICAL_GENRES108!=='undefined'&&Array.isArray(CANONICAL_GENRES108)&&out.length>=CANONICAL_GENRES108.length&&CANONICAL_GENRES108.every(g=>seen.has(g.id)))return [];
+ return out;
+}
+function exportNormalizeSongVersions316(raw){
+ if(!Array.isArray(raw)||!raw.length)return [];
+ const seen=new Set(),out=[];
+ for(const item of raw){
+  const n=Number(item);
+  if(Number.isFinite(n)&&n>0&&!seen.has(n)){seen.add(n);out.push(n);}
+ }
+ return out.sort((a,b)=>b-a);
+}
+function exportRowMatchesSongVersions316(row,verSet){
+ if(!verSet||!verSet.size)return true;
+ const sv=Number(row?.songVersion??row?.version);
+ return Number.isFinite(sv)&&verSet.has(sv);
+}
+function exportSongVersionName316(ver){
+ const n=Number(ver);
+ const def=typeof CONSTANT_VERSIONS!=='undefined'&&Array.isArray(CONSTANT_VERSIONS)?CONSTANT_VERSIONS.find(v=>Number(v.version)===n):null;
+ if(def&&typeof versionLabel==='function')return versionLabel(def);
+ if(def)return def.version===10000?'ORIGIN':String(def.title||n).replace(/^CHUNITHM\s+/i,'');
+ if(typeof RESERVED_GAME_VERSIONS!=='undefined'&&Array.isArray(RESERVED_GAME_VERSIONS)){
+  const rv=RESERVED_GAME_VERSIONS.find(v=>Number(v.version)===n);
+  if(rv)return String(rv.short||rv.title||n).replace(/^CHUNITHM\s+/i,'');
+ }
+ return String(ver);
+}
+function exportFilterSummary316(genres,songVersions,region){
+ const parts=[];
+ if(Array.isArray(genres)&&genres.length){
+  const names=genres.map(g=>typeof genreDisplayLabel108==='function'?genreDisplayLabel108(g,region):String(g));
+  parts.push('种类:'+(names.length<=2?names.join('+'):(names[0]+'等'+names.length+'类')));
+ }
+ if(Array.isArray(songVersions)&&songVersions.length){
+  const names=songVersions.map(exportSongVersionName316);
+  parts.push('版本:'+(names.length<=2?names.join('+'):(names[0]+'等'+names.length+'版')));
+ }
+ return parts.join(' · ');
+}
 function levelExportSelection99(all,level,opts={}){
  const scoreOrder=level==='all-score-desc'?'desc':level==='all-score-asc'?'asc':null;
  const isConstRange=level==='const-range';
@@ -65,6 +112,9 @@ function levelExportSelection99(all,level,opts={}){
  const fittedBounds=fittedMode&&!scoreOrder&&!isConstRange?fittedLevelBounds209(level):null;
  const playedOnly=Boolean(options.playedOnly);
  const difficulties=levelExportNormalizeDiffs143(options.difficulties);
+ const genres=exportNormalizeGenres316(options.genres);
+ const songVersions=exportNormalizeSongVersions316(options.songVersions);
+ const songVerSet=songVersions.length?new Set(songVersions):null;
  const diffSet=new Set(difficulties);
  const isAllDiffs=difficulties.length===5;
  const diffTag=!isAllDiffs&&difficulties.length?difficulties.map(i=>LEVEL_EXPORT_DIFF_LABELS143[i]).join('+'):'';
@@ -76,6 +126,8 @@ function levelExportSelection99(all,level,opts={}){
  const charts=new Map();
  for(const row of all||[]){
   if(!Number.isInteger(row.level_index)||row.level_index<0||row.level_index>4||!diffSet.has(row.level_index))continue;
+  if(genres.length&&(typeof matchesGenreFilter108==='function'?!matchesGenreFilter108(row.genre,genres):!genres.includes(row.genre)))continue;
+  if(songVerSet&&!exportRowMatchesSongVersions316(row,songVerSet))continue;
   let item=row;
   if(fittedMode){
    const fv=typeof fittedConstantValue188==='function'?fittedConstantValue188(row.id,row.level_index,fittedMode,row):null;
@@ -132,7 +184,7 @@ function levelExportSelection99(all,level,opts={}){
  const labelParts=scoreOrder
   ?['全部等级',...(opContribOnly?['计入 OP']:[]),...(fittedMode?[`拟合(${fitShort})`]:[]),...(diffTag?[diffTag]:[]),orderLabel,...(playedOnly?['仅已游玩']:[])]
   :[isConstRange?((fittedMode?'拟合定数 ':'定数 ')+constRange.tag):('LEVEL '+level),...(opContribOnly?['计入 OP']:[]),...(diffTag?[diffTag]:[]),fittedMode?(playedOnly?`拟合(${fitShort})·仅已游玩`:`拟合分数列表 (${fitShort})`):(opContribOnly?(playedOnly?'OP 谱面·仅已游玩':'OP 谱面列表'):(playedOnly?'仅已游玩':'分数列表'))];
- return {custom:true,fittedMode,opContribOnly,opSummary,isConstRange,constRange,label:labelParts.join(' · '),level:scoreOrder?'all':(isConstRange?constRange.tag:String(level)),scoreOrder,playedOnly,difficulties,groups,levelCounts:{total:rows.length,played:played.length,sssp:played.filter(r=>r.score>=1009000).length,sss:played.filter(r=>r.score>=1007500).length,aj:played.filter(r=>['alljustice','alljusticecritical'].includes(r.full_combo)).length,fc:played.filter(r=>['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)).length}};
+ return {custom:true,fittedMode,opContribOnly,opSummary,isConstRange,constRange,label:labelParts.join(' · '),level:scoreOrder?'all':(isConstRange?constRange.tag:String(level)),scoreOrder,playedOnly,difficulties,genres,songVersions,groups,levelCounts:{total:rows.length,played:played.length,sssp:played.filter(r=>r.score>=1009000).length,sss:played.filter(r=>r.score>=1007500).length,aj:played.filter(r=>['alljustice','alljusticecritical'].includes(r.full_combo)).length,fc:played.filter(r=>['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)).length}};
 }
 function levelExportImagePage(model,page){
  if(!model.scoreOrder)return model;
@@ -149,9 +201,14 @@ function constTableSelection126(all,level,opts={}){
  if(!isConstRange&&!/^\d{1,2}\+?$/.test(String(level||'')))throw Error('请选择乐曲等级');
  const fittedMode=fittedModeNormalize209(opts?.fittedMode);
  const fittedBounds=fittedMode&&!isConstRange?fittedLevelBounds209(level):null;
+ const genres=exportNormalizeGenres316(opts?.genres);
+ const songVersions=exportNormalizeSongVersions316(opts?.songVersions);
+ const songVerSet=songVersions.length?new Set(songVersions):null;
  const charts=new Map();
  for(const row of all||[]){
   if(row.level_index<0||row.level_index>4)continue;
+  if(genres.length&&(typeof matchesGenreFilter108==='function'?!matchesGenreFilter108(row.genre,genres):!genres.includes(row.genre)))continue;
+  if(songVerSet&&!exportRowMatchesSongVersions316(row,songVerSet))continue;
   let item=row;
   if(fittedMode){
    const fv=typeof fittedConstantValue188==='function'?fittedConstantValue188(row.id,row.level_index,fittedMode,row):null;
@@ -206,6 +263,8 @@ function constTableSelection126(all,level,opts={}){
    ?(isConstRange?(`拟合定数 ${constRange.tag} · 定数表 (${fitShort})`):(`LV ${level} · 拟合定数表 (${fitShort})`))
    :(isConstRange?('定数 '+constRange.tag+' · 定数表'):('LV '+level+' · 定数表')),
   level:isConstRange?constRange.tag:String(level),
+  genres,
+  songVersions,
   groups,
   diffCounts,
   minConst,
@@ -506,7 +565,8 @@ async function levelExportRender99(model,layout,onProgress,signal){
  shareCanvasText(ctx,headLabel143,titleX,brandY+38,maxHeadW,31,t.headerInk||t.ink,900);
  const footDiffTag143=Array.isArray(model.difficulties)&&model.difficulties.length>0&&model.difficulties.length<5?model.difficulties.map(i=>LEVEL_EXPORT_DIFF_LABELS143[i]).filter(Boolean).join('+'):'全难度';
  const fitModeShort209=model.fittedMode?(typeof fittedModeLabel188==='function'?fittedModeLabel188(model.fittedMode,true):model.fittedMode):'';
- const subHeadLine=`DeepChuni  ·  ${footDiffTag143}${model.opContribOnly?' · 仅计入 OP 谱面':''}${model.playedOnly?' · 仅已游玩':''}${model.fittedMode?` · 拟合(${fitModeShort209}) 按0.1分组/次位降序`:(model.scoreOrder?' · 分数排序':' · 按定数分层')}${model.demo?' · 演示档案':''}`;
+ const filterNote316=exportFilterSummary316(model.genres,model.songVersions,model.region);
+ const subHeadLine=`DeepChuni  ·  ${footDiffTag143}${model.opContribOnly?' · 仅计入 OP 谱面':''}${model.playedOnly?' · 仅已游玩':''}${filterNote316?' · '+filterNote316:''}${model.fittedMode?` · 拟合(${fitModeShort209}) 按0.1分组/次位降序`:(model.scoreOrder?' · 分数排序':' · 按定数分层')}${model.demo?' · 演示档案':''}`;
  shareCanvasText(ctx,subHeadLine,titleX,brandY+66,maxHeadW,15.5,t.headerSub||t.inkSub,800);
 
  // 2. Flagship Equipped Possession Board or Custom Profile Card Header
@@ -624,7 +684,7 @@ async function levelExportRender99(model,layout,onProgress,signal){
  let y=boardY+headH+26;
  if(!model.groups.length){
   const emptyDiffs143=Array.isArray(model.difficulties)&&model.difficulties.length===0;
-  const hasFilter143=Boolean(model.playedOnly)||(Array.isArray(model.difficulties)&&model.difficulties.length<5);
+  const hasFilter143=Boolean(model.playedOnly)||(Array.isArray(model.difficulties)&&model.difficulties.length<5)||(Array.isArray(model.genres)&&model.genres.length>0)||(Array.isArray(model.songVersions)&&model.songVersions.length>0);
   const emptyMsg143=emptyDiffs143?'请至少勾选一个难度':hasFilter143?'当前筛选条件下没有可导出的谱面':model.scoreOrder?'当前曲库没有可导出的谱面':'当前曲库没有这个等级的谱面';
   ctx.save();
   ctx.fillStyle=t.sectionBg;
@@ -914,7 +974,8 @@ async function constTableExportRender126(model,layout,onProgress,signal){
  const p2=shareCanvasPill108(ctx,regTxt,p1.x+p1.w+10,hy+64,{height:32,size:15.5,weight:800,padX:14,bg:t.pillBg,border:t.pillBorder,color:t.inkSub});
  const p3=shareCanvasPill108(ctx,(model.fittedMode?'拟合 ':'定数 ')+rangeTxt,p2.x+p2.w+10,hy+64,{height:32,size:15.5,weight:800,padX:14,bg:t.pillBg,border:t.pillBorder,color:t.sectionAccent});
  const diffParts=[[5,'WE'],[4,'ULT'],[3,'MAS'],[2,'EXP'],[1,'ADV'],[0,'BAS']].filter(([i])=>(model.diffCounts?.[i]||0)>0).map(([i,lbl])=>lbl+' '+model.diffCounts[i]);
- const countNote='共 '+model.selectedCount+' 张谱面'+(diffParts.length?'  ·  '+diffParts.join(' / '):'')+(model.fittedMode?'  ·  左→右按次位降序':'')+(model.overlayScores?'  ·  已叠加 '+model.name+' 个人点灯':'');
+ const ctFilterNote316=exportFilterSummary316(model.genres,model.songVersions,model.region);
+ const countNote='共 '+model.selectedCount+' 张谱面'+(diffParts.length?'  ·  '+diffParts.join(' / '):'')+(ctFilterNote316?'  ·  '+ctFilterNote316:'')+(model.fittedMode?'  ·  左→右按次位降序':'')+(model.overlayScores?'  ·  已叠加 '+model.name+' 个人点灯':'');
  const countMaxW=Math.max(180,(width-pad-312)-(p3.x+p3.w+16));
  shareCanvasText(ctx,countNote,p3.x+p3.w+16,hy+86,countMaxW,17,t.inkSub,800);
 
@@ -929,7 +990,8 @@ async function constTableExportRender126(model,layout,onProgress,signal){
  // Left-Pillar Horizontal Constant Bands
  let y=topPad+headH+22;
  if(!model.groups.length){
-  shareCanvasText(ctx,ctWe209?'所选版本与曲库中暂无 WORLD\'S END 谱面':'所选版本与曲库中暂无 '+(model.isConstRange?'定数 ':'LV ')+model.level+' 谱面',pad+20,y+70,width-pad*2,28,t.ink,800);
+  const ctEmptyMsg=ctWe209?'所选版本与曲库中暂无 WORLD\'S END 谱面':ctFilterNote316?('当前筛选条件下暂无 '+(model.isConstRange?'定数 ':'LV ')+model.level+' 谱面（'+ctFilterNote316+'）'):('所选版本与曲库中暂无 '+(model.isConstRange?'定数 ':'LV ')+model.level+' 谱面');
+  shareCanvasText(ctx,ctEmptyMsg,pad+20,y+70,width-pad*2,28,t.ink,800);
  }
  model.groups.forEach((group,gi)=>{
   const gh=groupHeights[gi];
