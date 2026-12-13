@@ -125,6 +125,33 @@ node scripts/api-golden.mjs --print [--head HEAD]
 
 请求脚本的每一步都写明预期状态码（`expect`）。返回其他状态码的步骤在报告开头提示，`tests/api-golden.mjs` 要求当前代码上全部吻合，防止某一步因路径写错或会话丢失而悄悄失去覆盖。请求脚本只保护它走到的路由：新增或重构某个路由时，先在 `scripts/api-golden-scenario.mjs` 补上对应请求，在改动前的代码上确认它返回预期结果，再动手。`/healthz` 由 `deploy/cloudflare/entry.mjs` 在 Worker 之前应答，不在覆盖范围内。
 
+### 8. 计算样式与截图对比：`npm run dx:style-golden`
+```powershell
+# 默认：merge-base(HEAD, origin/main) 对比当前工作区（含未提交改动），冒烟范围 84 个页面状态
+npm run dx:style-golden
+
+# 对比两个提交；只跑部分主题 / 视口 / 状态；加截图对比；只列出计划
+node scripts/dx-style-golden.mjs --base origin/main --head HEAD
+node scripts/dx-style-golden.mjs --themes xvx,clean-dark --viewports 375x812,1440x900 --states home,tab-records
+node scripts/dx-style-golden.mjs --screenshots
+node scripts/dx-style-golden.mjs --list
+```
+CSS 收敛、合并、搬移与前端覆盖链折叠的判定器。分别组装基准与目标的前端（基准提交的解包方式同 `dx:api-golden`），用独立的服务进程（内存数据库、冻结时间与种子随机数、不出网）提供，在 Chromium 中用全新的浏览器档案（未登录，即内置演示玩家）打开，按 `scripts/dx-style-golden-pages.mjs` 的页面清单逐个截取：13 个主题（11 个经典主题与简洁版浅色 / 暗色）× AGENTS.md 规定的 6 个视口 × 19 个页面状态（主页、7 个主标签页、帮助 / 外观 / 账号 / 登录 / 工具箱 / 反馈 / 剧情档案 / 谱面详情弹窗、低动效、两套演示档案）。
+
+两种范围：
+- **冒烟范围**（默认，本地跑）：X-VERSE-X、PARADISE LOST、简洁版浅色 / 暗色 × 375×812、812×375、1440×900 × 布局最复杂的 7 个状态（主页、成绩、OP、版本、金牌演示档案、谱面详情、工具箱），共 84 个状态，约 4–8 分钟；运行中进程树（本进程、服务进程与 Chromium）通常约 1.2 GiB，峰值约 1.45 GiB。
+- **完整范围**（`--full`，约 230 个状态，在 CI 上跑）：每个主题、视口与状态至少出现一次；X-VERSE-X 与简洁版浅色覆盖 375×812 与 1440×900 的全部状态和其余视口的布局状态，MATE、PARADISE LOST、简洁版暗色覆盖 1440×900 的全部状态，其余主题覆盖主页与 OP。PR 改动 `src/` 下的 CSS 时，CI 的 `style-golden` 作业（不阻塞）跑完整范围并带截图，报告与差异图作为构件上传；不改 CSS 的前端重构（如折叠覆盖链）在 Actions 中对该分支手动运行 CI。开发机不要跑 `--full`。
+
+内存：两侧严格先后执行，同一时刻只有一个服务进程、一个 Chromium 与一个页面。基准的解包与组装在短命子进程中完成；每次页面加载（一个主题 × 视口的全部状态）完成后把结果写入 NDJSON 文件（失败的一次加载整体重跑一次），两侧都完成后再逐状态读文件比较；一次页面加载最多截取 7 个状态，每 6 次页面加载重启一次 Chromium。`tests/style-golden.mjs` 测量整棵进程树的峰值内存，超过 1.5 GiB 时警告，超过 2 GiB 时失败；它也在 `npm test` 中，会启动 Chromium（约 1.1 GiB，2 分钟左右）。
+
+每个状态比较两样东西：
+- **计算样式**（主判定）：页面上每个渲染出来的元素以及它的 `::before` / `::after`（打开的弹窗另含 `::backdrop`），约 170 项计算属性（盒模型与布局、排版、颜色与绘制、SVG 填充与描边、可见性、动画与过渡的定义，完整清单见脚本中的 `PROPS`）和布局框（位置与尺寸）。元素用只含唯一 `id` 与 `:nth-of-type` 的路径定位，不受 class 改名影响；class 变化本身单独列出。资源链接中的服务地址被去掉，CSS revision 变化不算差异。
+- **截图**（辅助信号，`--screenshots` 开启）：每个状态的视口截图逐像素比较（单通道容差 8，变化超过 0.05% 的像素算不同），截图与差异图写入 `.work/style-golden/<时间>/shots/`。完整报告总在同目录的 `report.json`。
+
+确定性：页面时钟固定在 2030-01-01 并暂停，由脚本按固定步长推进（每步之后等网络静止和两个真实渲染帧），所以定时器、轮询与延迟出现的内容在两侧总在同一时刻出现，与机器快慢无关；`Math.random` 按种子生成；截取前结束所有有限动画、把无限动画停在起点；`canvas`、`video`、`iframe` 被屏蔽（只比较布局框，截图中涂成品红）。同一份代码两次运行完全一致，`tests/style-golden.mjs` 验证这一点，并验证无副作用的 CSS 改写（插入注释与换行、重复最后一个块）结果一致、改动一条规则能定位到对应元素与属性并改变截图。报告按"元素 + 属性变化"分组并列出出现在哪些状态；只有布局框变化的元素单独计数，它们通常是样式变化的连带结果。两侧页面脚本错误不同、或页面清单中的状态在某一侧没能打开，都会提示；在两侧都没能打开的状态使退出码为 2。悬停、焦点等交互状态不在比较范围内。退出码：0 一致，1 有差异，2 出错或有状态没能打开。
+
+页面清单只保护它走到的界面：被改动的页面或弹窗不在清单中时，先在 `scripts/dx-style-golden-pages.mjs` 补上（`open` 是在页面中执行的打开动作，`ready` 是打开后必须存在的选择器，`close` 撤销它），在改动前的代码上确认它能打开，再动手；需要更大范围时用 `--themes` / `--viewports` / `--states` 在本地补跑，或在 CI 上跑完整范围。登录后才有的界面暂不在范围内。
+
 ---
 
 ## 二、 OpenCode 专用子 Agent、斜杠指令与技能（`.opencode/`）

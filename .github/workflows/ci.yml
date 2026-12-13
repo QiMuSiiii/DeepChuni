@@ -162,6 +162,72 @@ jobs:
           path: .work/validation/*/test-results-*.json
           retention-days: 30
 
+  # Visual and computed-style judge (#40), full plan: base = merge-base with main, head = this PR.
+  # Runs on pull requests that change stylesheets, and on demand (for front-end refactors outside the
+  # stylesheets, such as folding override chains, start it by hand). Not blocking: every difference it
+  # reports has to be explained by the change; the report and diff images are uploaded. The full
+  # plan needs more memory and time than a developer machine should spend (docs/DEV_TOOLKIT.md).
+  style-golden:
+    name: Style golden (non-blocking, full plan)
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Did stylesheets change?
+        id: css
+        run: |
+          git fetch --no-tags origin main
+          if [ "${{ github.event_name }}" = workflow_dispatch ] || [ -n "$(git diff --name-only origin/main...HEAD -- ':(glob)src/**/*.css')" ]; then
+            echo "run=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "No stylesheet changes; skipped."
+          fi
+
+      - name: Setup Node.js 22
+        if: steps.css.outputs.run
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        if: steps.css.outputs.run
+        run: npm ci
+
+      - name: Cache Playwright chromium-headless-shell
+        if: steps.css.outputs.run
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-headless-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium headless shell & CJK fonts
+        if: steps.css.outputs.run
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fonts-symbola
+          npx playwright install --with-deps chromium-headless-shell
+
+      - name: Compare computed styles and screenshots
+        if: steps.css.outputs.run
+        run: node scripts/dx-style-golden.mjs --full --screenshots --base origin/main
+
+      - name: Upload report
+        if: always() && steps.css.outputs.run
+        uses: actions/upload-artifact@v4
+        with:
+          name: style-golden
+          path: |
+            .work/style-golden/*/report.json
+            .work/style-golden/*/shots/diff/
+          retention-days: 14
+
   render-verify:
     name: Chromium Render Compatibility, Visual & E2E Tests
     runs-on: ubuntu-latest
