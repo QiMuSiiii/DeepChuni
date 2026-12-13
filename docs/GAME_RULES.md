@@ -1,6 +1,6 @@
 # CHUNITHM 计算规则（唯一说明）
 
-本文件是站内 Rating、OVER POWER、底板、FULL CHAIN 与区服版本规则的唯一说明。代码实现集中在 `src/domain.js`（单谱公式在 `src/app.js` 的 `rating()` / `power()`），回归测试见 `tests/v265-stats-ssot.mjs`。规则变更时同时更新本文件、`domain.js` 和测试。
+本文件是站内 Rating、OVER POWER、解禁、底板、同步值、排行榜、FULL CHAIN、区服版本与群体样本规则的唯一说明。Rating 与 OP 是两套计算体系：OP 以单谱 Rating 为基础，另加灯加成与 SSS 以上的分数加成。代码实现集中在 `src/domain.js`（单谱公式在 `src/app.js` 的 `rating()` / `power()`），回归测试见 `tests/v265-stats-ssot.mjs`。规则变更时同时更新本文件、`domain.js` 和测试。
 
 核验来源（2026-12-10）：wikiwiki「レーティング」「OVER POWER」；SEGA 公告 [7435](https://info-chunithm.sega.jp/7435/)（OP）、[13218](https://info-chunithm.sega.jp/13218/) / [13399](https://info-chunithm.sega.jp/13399/)（MATE PLUS / 虹 FULL CHAIN）、[1042](https://info-chunithm.sega.jp/1042/)（Rating 颜色）；chunithm.sega.com（国际服）；落雪查分器 API 文档（FullChainType）。
 
@@ -40,7 +40,9 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 | 国际服（默认 MATE 25000） | MATE | MATE |
 | 日服（MATE 25000；MATE PLUS 预留未启用） | MATE | MATE |
 
-未知历史定数不借用其他版本的值，缺失时标记为部分结果。
+未知历史定数不借用其他版本的值，缺失时标记为部分结果。曲库可用性与定数表分开维护。
+
+定数来源区分档案确认与历史参考。唯一的历史参考是群青シグナル EXPERT 10.1（v71），保留谱面标记，不能称为 X-VERSE 直接确认。
 
 ## 单谱 OVER POWER
 
@@ -56,7 +58,11 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 
 - 每首歌在普通难度 0–4 中只取实际 OP 最高的一张；理论上限独立取最高的一张（两者可以是不同谱面）。
 - 排除：WORLD'S END、删除曲、未上线谱面、未解禁谱面、定数未知的谱面（分子和分母同时排除）。
-- 「OP 构成」：只让实际贡献玩家 OP 的代表谱面参与分类点灯、评级和进度；唯一判定 `isChartCountedInPlayerOP`。
+- 「OP 构成」（分类 OP 的默认口径）：只让全曲普通难度中实际贡献玩家 OP 的代表谱面参与范围内的点灯、评级和进度；唯一判定 `isChartCountedInPlayerOP`。
+  - 非贡献谱面保留在查看列表末尾。
+  - MASTER 的实际 OP 高于 ULTIMA 时，代表谱面仍是 MASTER；平分时按理论上限 / 难度规则选出单一代表。
+  - 理论上限仍在当前范围内独立取最高。
+  - 「全谱面」模式仍按所选范围累加。
 
 ## 解禁
 
@@ -110,8 +116,11 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 
 区服配置唯一来源：`REGION_PROFILES`。国服在公告日 07:00（UTC+8）上线，国际服在公告日 07:00（JST）上线，日服在导入数据后立即生效。曲库更新流程见 `docs/CATALOG_UPDATE.md`。
 
+版本进度：国服只到 VERSE；日服另含 X-VERSE 与 X-VERSE-X。历史六版的定数选择维持不变。
+
 ## 群体样本
 
+- 不用虚构数据冒充真实玩家；演示档案明确标注，不进入真实群体样本。
 - 混合 B50 拟合按已填充的谱面取平均（站内指标，不是游戏 Rating）。
 - 社区分桶以 0.5 Rating 为一档。
 - 样本资格（v258 起）：除手动传分（`manual`）与 CSV 导入外，所有数据源都纳入，包括部分记录、开发者模式和任意归属标签的 JSON 导入（日服 JSON 按日服 MATE 谱面计算）；用户可撤回自己的样本（`sample_opted_out`）。同一玩家（好友码；水鱼用户名不区分大小写）只保留最近一次同步的数据源，已验证身份的来源不会被 JSON 导入顶替（`src/server.js` `updateSample`）。
