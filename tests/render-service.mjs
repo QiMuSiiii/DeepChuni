@@ -44,9 +44,12 @@ try {
   const revToken2 = buildRenderCacheRevToken({ kind: 'b50' }, buildB, { catalogManifestRev: 'm1', fittedRev: 'f1' });
   const revToken3 = buildRenderCacheRevToken({ kind: 'b50' }, buildA, { catalogManifestRev: 'm2', fittedRev: 'f1' });
   const revToken4 = buildRenderCacheRevToken({ kind: 'b50' }, buildA, { catalogManifestRev: 'm1', fittedRev: 'f2' });
+  const revToken5 = buildRenderCacheRevToken({ kind: 'constants' }, buildA, { catalogManifestRev: 'm1', fittedRev: 'f1', scheduleEpoch: 'cn-2026-12-10@locked' });
+  const revToken6 = buildRenderCacheRevToken({ kind: 'constants' }, buildA, { catalogManifestRev: 'm1', fittedRev: 'f1', scheduleEpoch: 'cn-2026-12-10' });
   assert.notEqual(revToken1, revToken2, 'Cache key must change when renderRevision changes');
   assert.notEqual(revToken1, revToken3, 'Cache key must change when catalog manifest changes');
   assert.notEqual(revToken1, revToken4, 'Cache key must change when fitted constants change');
+  assert.notEqual(revToken5, revToken6, 'Cache key must change when scheduled release epoch transitions');
 
   // 2. Auth, dual-secret rotation, replay guard, protocol vs renderRevision separation
   const secret1 = 'test-render-secret-primary-0001';

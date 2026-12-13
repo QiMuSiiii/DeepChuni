@@ -6,11 +6,13 @@ import vm from 'node:vm';
 const workerCode = fs.readFileSync('dist/server/index.js', 'utf8');
 // Extract & run targeted parse/options/cache checks via lightweight sandbox on src/qqbot132.js & src/qqbot149.js
 const srcDomain = fs.readFileSync('src/domain.js', 'utf8');
+const srcReg = fs.readFileSync('src/render-registry.js', 'utf8');
 const srcQq132 = fs.readFileSync('src/qqbot132.js', 'utf8');
 const srcQq149 = fs.readFileSync('src/qqbot149.js', 'utf8').replace(/\bexport\s+/g, '');
+const srcPartner = fs.readFileSync('src/partner-api.js', 'utf8').replace(/\bexport\s+/g, '');
 
 const ctx = {
-  console, URL, URLSearchParams, TextEncoder, TextDecoder, crypto: globalThis.crypto, btoa, atob, Date, Math, Number, String, Array, Object, Set, Map, RegExp, Error, Promise, JSON,
+  console, URL, URLSearchParams, TextEncoder, TextDecoder, crypto: globalThis.crypto, btoa, atob, Date, Math, Number, String, Array, Object, Set, Map, RegExp, Error, Promise, JSON, Uint8Array,
   FITTED_CONSTANTS188: JSON.parse(fs.readFileSync('src/fitted-constants188.json', 'utf8')),
   CATALOG: JSON.parse(fs.readFileSync('src/catalog-24000.json', 'utf8')),
   DELETED_SONGS_JP: JSON.parse(fs.readFileSync('src/deleted-songs-jp.json', 'utf8')),
@@ -22,7 +24,7 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-vm.runInContext(srcDomain + '\n' + srcQq149 + '\n' + srcQq132, ctx);
+vm.runInContext(srcDomain + '\n' + srcReg + '\n' + srcQq149 + '\n' + srcQq132 + '\n' + srcPartner, ctx);
 
 // 1. Test parsing of fitted constant table & fitted score list commands
 const cases = [
@@ -158,3 +160,44 @@ assert.equal(rFitB50.spec.region, 'cn_all', 'CN Fish player 拟合b50 WE stays c
 assert.equal(rFitB50.spec.version, 24527);
 
 console.log('5. All QQ bot drift-resistance & fitted ds/fs end-to-end command checks PASS!');
+
+// 6. v315: Public constant/fitted R2 cache revision tagging & auto-invalidation on fitted/epoch updates
+const fit15Spec = { kind: 'constants', region: 'cn', version: 24527, level: '15', fittedMode: 'hyb' };
+ctx.applyFittedConstants188({ v: 221, date: '2026-12-06', count: 2640, m: { '100:3': [1500, 1500, 1500] }, src: {} });
+const revDay1 = await ctx.qq150PublicRevTag(fit15Spec);
+assert.match(revDay1, /^[a-f0-9]{12}$/, 'qq150PublicRevTag must return 12-hex revision tag');
+ctx.applyFittedConstants188({ v: 221, date: '2026-12-12', count: 2651, m: { '2869:3': [1534, 1519, 1524] }, src: {} });
+const revDay2 = await ctx.qq150PublicRevTag(fit15Spec);
+assert.notEqual(revDay1, revDay2, 'Fitted constant table rev tag MUST change when daily fitted table refreshes');
+
+const r2HitEnv = {
+  PUBLIC_ORIGIN: 'https://deepchuni.test',
+  QQ_BOT_TEST_RENDER: '1',
+  SOCIAL_IMAGES: {
+    async head(key) {
+      if (key === 'qqbot-constants/fitted-v221/fit-hyb-cn-15-all.jpg') {
+        return { size: 12345, customMetadata: { total: '30', rev: revDay1 } };
+      }
+      return null;
+    }
+  }
+};
+const staleRes = await ctx.qq149Render(r2HitEnv, fit15Spec);
+assert.ok(staleRes.bytes, 'Stale R2 object with old revDay1 MUST miss cache and re-render under revDay2');
+
+r2HitEnv.SOCIAL_IMAGES = {
+  async head(key) {
+    if (key === 'qqbot-constants/fitted-v221/fit-hyb-cn-15-all.jpg') {
+      return { size: 12345, customMetadata: { total: '31', rev: revDay2 } };
+    }
+    return null;
+  }
+};
+const freshHit = await ctx.qq149Render(r2HitEnv, fit15Spec);
+assert.equal(freshHit.bytes, undefined, 'Fresh R2 object with matching revDay2 MUST hit cache');
+assert.equal(freshHit.constantFile, 'fit-hyb-cn-15-all.jpg');
+assert.equal(freshHit.constantRev, revDay2);
+const r2Target = ctx.qq255ResolveR2Target(r2HitEnv, freshHit);
+assert.equal(r2Target.url, `https://deepchuni.test/api/qq-bot/constant-image/fit-hyb-cn-15-all.jpg?v=${revDay2}`);
+assert.equal(r2Target.customMetadata.rev, revDay2);
+console.log('6. v315 fitted constant cache rev invalidation & ?v= busting PASS:', revDay1, '->', revDay2);

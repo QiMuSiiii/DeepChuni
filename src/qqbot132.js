@@ -3493,7 +3493,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  );
  const jpDetectCache256=(globalThis.__qq256DetectedJpCache=globalThis.__qq256DetectedJpCache||new Map());
  const catRev256=(typeof r2CatalogRev223==='function'?r2CatalogRev223():'')||(typeof BUILD_INFO==='object'?BUILD_INFO?.catalogDataHashes?.['catalog-24000']:'')||'';
- const fitRev256=(typeof liveFittedConstants188==='object'&&liveFittedConstants188?.updatedAt)?String(liveFittedConstants188.updatedAt):(typeof BUILD_INFO==='object'?BUILD_INFO?.fittedRevision||'static':'static');
+ const fitRev256=(typeof fittedConstantsRevToken188==='function'?fittedConstantsRevToken188():'')||(typeof BUILD_INFO==='object'?BUILD_INFO?.fittedRevision||'static':'static');
  const epoch256=releaseEpoch('cn');
  const jpDetectKey256=player
   ?[

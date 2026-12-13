@@ -320,7 +320,7 @@ export class AssetSyncer {
           const decoded = decodeAutoJson(fittedObj.bytes);
           if (decoded.json && typeof decoded.json.m === 'object') {
             fittedBuf = decoded.plain;
-            fittedRev = String(decoded.json.updatedAt || fittedObj.etag || sha256Hex(decoded.plain).slice(0, 16));
+            fittedRev = [decoded.json.updatedAt || decoded.json.date || '', sha256Hex(decoded.plain).slice(0, 12)].filter(Boolean).join(':');
           }
         }
 

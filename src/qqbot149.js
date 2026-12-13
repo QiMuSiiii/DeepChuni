@@ -407,6 +407,28 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
  return {spec,account,userTheme,...(songInfo?{songInfo}:{})};
 }
 
+function qq149LiveFittedRev(){
+ const live=typeof fittedConstantsRevToken188==='function'?fittedConstantsRevToken188():'';
+ if(live)return live;
+ return typeof BUILD_INFO==='object'&&BUILD_INFO?.fittedRevision?String(BUILD_INFO.fittedRevision):'';
+}
+function qq149ScheduleEpoch(spec){
+ return typeof releaseEpoch==='function'?String(releaseEpoch(spec?.region||'cn')||''):'';
+}
+async function qq150PublicRevTag(spec){
+ const r2Rev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+ const fittedRev=qq149LiveFittedRev();
+ const scheduleEpoch=qq149ScheduleEpoch(spec);
+ const token=typeof buildRenderCacheRevToken==='function'
+  ?buildRenderCacheRevToken(spec,typeof BUILD_INFO!=='undefined'?BUILD_INFO:null,{catalogManifestRev:r2Rev,fittedRev,scheduleEpoch})
+  :[typeof BUILD_INFO!=='undefined'?BUILD_INFO.renderRevision||BUILD_INFO.appRevision||'':'v315',r2Rev,scheduleEpoch,fittedRev].filter(Boolean).join('|');
+ const raw='v315-pubrev|'+token;
+ const digest=typeof hash==='function'
+  ?await hash(raw)
+  :qq132Hex(new Uint8Array(await crypto.subtle.digest('SHA-256',qq132Encoder.encode(raw))));
+ return digest.slice(0,12);
+}
+
 async function qq232CacheKey(env,spec,reqMemo=null){
  if(!env?.SOCIAL_IMAGES||env.QQ_BOT_TEST_RENDER==='1')return null;
  const kind=String(spec?.kind||'');
@@ -414,10 +436,11 @@ async function qq232CacheKey(env,spec,reqMemo=null){
  // Never cache random/mutable mini-game snapshots unless revealed, skip game-lens/game-chartle
  if(kindSpec?kindSpec.cacheClass==='none':(kind==='game-lens'||kind==='game-chartle'))return null;
  const r2Rev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
- const fittedRev=typeof liveFittedConstants188==='object'&&liveFittedConstants188?.updatedAt?String(liveFittedConstants188.updatedAt):'';
+ const fittedRev=qq149LiveFittedRev();
+ const scheduleEpoch=qq149ScheduleEpoch(spec);
  const rev=typeof buildRenderCacheRevToken==='function'
-  ?buildRenderCacheRevToken(spec,typeof BUILD_INFO!=='undefined'?BUILD_INFO:null,{catalogManifestRev:r2Rev,fittedRev})
-  :(typeof BUILD_INFO!=='undefined'?`${BUILD_INFO.renderRevision||BUILD_INFO.appRevision||''}:${BUILD_INFO.chunkJsRevs?.['qqbot-render']||''}:${BUILD_INFO.sdvxinRevision||''}:${BUILD_INFO.catalogDataHashes?.['catalog-24000']||''}`:'v232');
+  ?buildRenderCacheRevToken(spec,typeof BUILD_INFO!=='undefined'?BUILD_INFO:null,{catalogManifestRev:r2Rev,fittedRev,scheduleEpoch})
+  :(typeof BUILD_INFO!=='undefined'?`${BUILD_INFO.renderRevision||BUILD_INFO.appRevision||''}:${BUILD_INFO.chunkJsRevs?.['qqbot-render']||''}:${BUILD_INFO.sdvxinRevision||''}:${BUILD_INFO.catalogDataHashes?.['catalog-24000']||''}:${scheduleEpoch}:${fittedRev}`:'v232');
  const cleanSpec={...spec};
  delete cleanSpec.exp;
  // Public songs/charts & custom-themed public constant/version tables (zero user data)
@@ -472,11 +495,12 @@ async function qq149Render(env,spec,ctx=null,opts={}){
  const bypassCache=Boolean(spec?.bypassCache);
  const tCache0=perfNow();
  const file=!bypassCache&&env.SOCIAL_IMAGES?qq150ConstantFile(spec):null;
+ const constRev=file?await qq150PublicRevTag(spec):'';
  const object=file?await env.SOCIAL_IMAGES.head(qq150ConstantKey(file)):null;
- if(object&&object.size>0&&object.size<=qq150MaxImageBytes){
+ if(object&&object.size>0&&object.size<=qq150MaxImageBytes&&object.customMetadata?.rev===constRev){
   if(perf){perf.cacheCheckMs=Math.round(perfNow()-tCache0);perf.cacheStatus='hit';}
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
-  return {constantFile:file,contentType:'image/jpeg',label:spec.weOnly?"WORLD'S END · 拟合定数表":(spec.fittedMode?('LV '+spec.level+' · 拟合定数表'):('LV '+spec.level+' · 定数表')),total:Number(object.customMetadata?.total)||null};
+  return {constantFile:file,constantRev:constRev,contentType:'image/jpeg',label:spec.weOnly?"WORLD'S END · 拟合定数表":(spec.fittedMode?('LV '+spec.level+' · 拟合定数表'):('LV '+spec.level+' · 定数表')),total:Number(object.customMetadata?.total)||null};
  }
  const helpFile=!bypassCache&&env.SOCIAL_IMAGES?qq152HelpFile(spec):null;
  const helpObj=helpFile?await env.SOCIAL_IMAGES.head(qq152HelpKey(helpFile)):null;
@@ -486,11 +510,12 @@ async function qq149Render(env,spec,ctx=null,opts={}){
   return {helpFile,contentType:'image/jpeg',label:'大肥鹅完整指令一图流',total:1};
  }
  const versionFile=!bypassCache&&env.SOCIAL_IMAGES?qq153VersionFile(spec):null;
+ const verRev=versionFile?await qq150PublicRevTag(spec):'';
  const versionObj=versionFile?await env.SOCIAL_IMAGES.head(qq153VersionKey(versionFile)):null;
- if(versionObj&&versionObj.size>0&&versionObj.size<=qq150MaxImageBytes){
+ if(versionObj&&versionObj.size>0&&versionObj.size<=qq150MaxImageBytes&&versionObj.customMetadata?.rev===verRev){
   if(perf){perf.cacheCheckMs=Math.round(perfNow()-tCache0);perf.cacheStatus='hit';}
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('r2_hit',0,rMeta223);
-  return {versionFile,contentType:'image/jpeg',label:(spec.songVersionName||'')+' 曲目一览',total:Number(versionObj.customMetadata?.total)||null};
+  return {versionFile,versionRev:verRev,contentType:'image/jpeg',label:(spec.songVersionName||'')+' 曲目一览',total:Number(versionObj.customMetadata?.total)||null};
  }
  // v232: R2 cache for public song/chart cards & fingerprinted personal charts (b50/op/fs/category/version-trophy)
  const reqMemo=opts?.reqMemo instanceof Map?opts.reqMemo:new Map();
@@ -536,7 +561,7 @@ async function qq149Render(env,spec,ctx=null,opts={}){
     if(remoteOut.timings)perf.hk=remoteOut.timings;
    }
    if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',Math.max(1,Date.now()-renderT0),rMeta223);
-   return {...remoteOut,constantFile:file,helpFile,versionFile,cachedImageFile};
+   return {...remoteOut,constantFile:file,constantRev:constRev,helpFile,versionFile,versionRev:verRev,cachedImageFile};
   }catch(err){
    if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('fail',Math.max(1,Date.now()-renderT0),rMeta223);
    throw err;
@@ -575,7 +600,7 @@ async function qq149Render(env,spec,ctx=null,opts={}){
     const {base64,...meta}=result;
     const bytes=qq149DecodeBase64(base64);
     if(!bytes.length||bytes.length>qq150MaxImageBytes)throw new AppError('完整长图编码失败');
-    return {...meta,bytes,constantFile:file,helpFile,versionFile,cachedImageFile};
+    return {...meta,bytes,constantFile:file,constantRev:constRev,helpFile,versionFile,versionRev:verRev,cachedImageFile};
    }catch(err){
     // Close broken tab so it is never reused
     if(page)await page.close().catch(()=>{});
@@ -647,20 +672,22 @@ async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
  const origin=qq132Origin(env);
  let url;
  if(image.constantFile){
+  const rev=String(image.constantRev||'').trim();
   if(image.bytes)await env.SOCIAL_IMAGES.put(qq150ConstantKey(image.constantFile),image.bytes,{
-   httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total)}
+   httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||''),...(rev?{rev}:{})}
   });
-  url=origin+'/api/qq-bot/constant-image/'+image.constantFile;
+  url=origin+'/api/qq-bot/constant-image/'+image.constantFile+(rev?'?v='+encodeURIComponent(rev):'');
  }else if(image.helpFile){
   if(image.bytes)await env.SOCIAL_IMAGES.put(qq152HelpKey(image.helpFile),image.bytes,{
    httpMetadata:{contentType:image.contentType}
   });
   url=qq152HelpUrl(origin,image.helpFile);
  }else if(image.versionFile){
+  const rev=String(image.versionRev||'').trim();
   if(image.bytes)await env.SOCIAL_IMAGES.put(qq153VersionKey(image.versionFile),image.bytes,{
-   httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||'')}
+   httpMetadata:{contentType:image.contentType},customMetadata:{total:String(image.total||''),...(rev?{rev}:{})}
   });
-  url=origin+'/api/qq-bot/version-image/'+image.versionFile;
+  url=origin+'/api/qq-bot/version-image/'+image.versionFile+(rev?'?v='+encodeURIComponent(rev):'');
  }else if(image.cachedImageFile){
   if(image.bytes){
    if(!env.SOCIAL_IMAGES)throw new AppError('图片存储暂不可用');

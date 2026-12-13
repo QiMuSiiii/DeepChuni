@@ -1,6 +1,7 @@
 // Loopback-only internal HTTP server for Chromium inside the render container.
 // Serves lean render shell, bundled theme/font/icon static assets, snapshot-consistent data,
 // and disk-LRU-cached dynamic assets from allowlisted origin only.
+import crypto from 'node:crypto';
 import http from 'node:http';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -437,7 +438,9 @@ export class LocalAssetServer {
       const region = u.searchParams.get('region') || 'cn';
       const cv = u.searchParams.get('constantVersion') || '24527';
       const snapRev = u.searchParams.get('snapshot') || this.assetSyncer?.state?.current?.rev || 'default';
-      const qKey = `${region}_${cv}`;
+      const epRaw = String(u.searchParams.get('ep') || '').trim();
+      const epHash = epRaw ? crypto.createHash('sha256').update(epRaw).digest('hex').slice(0, 12) : '';
+      const qKey = epHash ? `${region}_${cv}_${epHash}` : `${region}_${cv}`;
       const memKey = `${snapRev}:${qKey}`;
       const memHit = this.memQueryCache.get(memKey);
       if (memHit) {

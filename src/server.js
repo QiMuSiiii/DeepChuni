@@ -2791,7 +2791,8 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  }
  const servePublicEdgeR2=async(r2Key,cacheCtl)=>{
   const edgeCache=method==='GET'?globalThis.caches?.default:null;
-  const edgeKey=edgeCache?new Request(new URL(`${path}?r2k=${encodeURIComponent(r2Key)}`,u.origin).href):null;
+  const vParam=u.searchParams.get('v')||'';
+  const edgeKey=edgeCache?new Request(new URL(`${path}?r2k=${encodeURIComponent(r2Key)}${vParam?'&v='+encodeURIComponent(vParam):''}`,u.origin).href):null;
   if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
   const object=r2Key&&env.SOCIAL_IMAGES?await (method==='HEAD'?env.SOCIAL_IMAGES.head(r2Key):env.SOCIAL_IMAGES.get(r2Key)):null;
   if(!object)return json({error:'图片不存在'},404,{'Cache-Control':'no-store'});

@@ -166,8 +166,9 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
   const tCat0=perfNow();
   libraryRegion=region;
   constantVersion=version;
-  // v232: Memoize queryCatalog + parsed charts in warm browser tab across renders (0ms repeat catalog load!)
-  const catCacheKey232=`${region}:${version}`;
+  // v232 + v315: Memoize queryCatalog + parsed charts in warm browser tab across renders (scoped to releaseEpoch!)
+  const catEpoch232=typeof releaseEpoch==='function'?releaseEpoch(region):'';
+  const catCacheKey232=`${region}:${version}:${catEpoch232}`;
   const catCache232=(window.__qq232CatalogCache=window.__qq232CatalogCache||new Map());
   const cachedCat232=catCache232.get(catCacheKey232);
   if(cachedCat232){

@@ -637,6 +637,12 @@ function fittedConstantsData188(){
  if(FITTED_CONSTANTS_LIVE188?.m)return FITTED_CONSTANTS_LIVE188;
  return typeof FITTED_CONSTANTS188==='object'&&FITTED_CONSTANTS188?FITTED_CONSTANTS188:null;
 }
+function fittedConstantsRevToken188(){
+ const d=fittedConstantsData188();
+ if(!d||typeof d!=='object')return '';
+ const count=Number.isFinite(Number(d.count))?String(d.count):(d.m&&typeof d.m==='object'?String(Object.keys(d.m).length):'');
+ return [d.updatedAt,d.date,d.v,count].filter(Boolean).join(':');
+}
 function applyFittedConstants188(payload){
  if(!payload?.m||!payload?.src||typeof payload.m!=='object'||typeof payload.src!=='object')return false;
  FITTED_CONSTANTS_LIVE188=payload;

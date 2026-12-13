@@ -283,10 +283,11 @@ function qq255SanitizeTraceId(raw){
 function qq255ResolveR2Target(env,image){
  const origin=qq132Origin(env);
  if(image.constantFile){
+  const rev=String(image.constantRev||'').trim();
   return {
    r2Key:qq150ConstantKey(image.constantFile),
-   url:origin+'/api/qq-bot/constant-image/'+image.constantFile,
-   customMetadata:{total:String(image.total||'')}
+   url:origin+'/api/qq-bot/constant-image/'+image.constantFile+(rev?'?v='+encodeURIComponent(rev):''),
+   customMetadata:{total:String(image.total||''),...(rev?{rev}:{})}
   };
  }
  if(image.helpFile){
@@ -297,10 +298,11 @@ function qq255ResolveR2Target(env,image){
   };
  }
  if(image.versionFile){
+  const rev=String(image.versionRev||'').trim();
   return {
    r2Key:qq153VersionKey(image.versionFile),
-   url:origin+'/api/qq-bot/version-image/'+image.versionFile,
-   customMetadata:{total:String(image.total||'')}
+   url:origin+'/api/qq-bot/version-image/'+image.versionFile+(rev?'?v='+encodeURIComponent(rev):''),
+   customMetadata:{total:String(image.total||''),...(rev?{rev}:{})}
   };
  }
  if(image.cachedImageFile){

@@ -281,7 +281,8 @@ function buildRenderCacheRevToken(spec, buildInfo = null, runtimeRevs = null) {
   }
  }
  const catalogRev = runtimeRevs?.catalogManifestRev ? ('cat:' + String(runtimeRevs.catalogManifestRev)) : '';
- return ['r:' + renderRev, catalogRev, ...depParts].filter(Boolean).join('|');
+ const scheduleRev = runtimeRevs?.scheduleEpoch ? ('ep:' + String(runtimeRevs.scheduleEpoch)) : '';
+ return ['r:' + renderRev, catalogRev, scheduleRev, ...depParts].filter(Boolean).join('|');
 }
 
 if (typeof globalThis !== 'undefined') {

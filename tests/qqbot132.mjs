@@ -38,7 +38,7 @@ globalThis.fetch=async(url,options)=>{
  if(url.endsWith('/files')){
   assert.equal(data.file_type,1);
   assert.equal(data.srv_send_msg,false);
-  assert.match(data.url,/^https:\/\/deepchuni\.test\/api\/qq-bot\/(?:image\/[a-f0-9]{64}\.(?:png|jpg)|constant-image\/jp-25000-14p-all\.jpg|help-image\/[a-z]+-[gd]\.jpg|version-image\/[a-z0-9_-]+\.jpg)$/);
+  assert.match(data.url,/^https:\/\/deepchuni\.test\/api\/qq-bot\/(?:image\/[a-f0-9]{64}\.(?:png|jpg)|constant-image\/jp-25000-14p-all\.jpg(?:\?v=[a-f0-9]+)?|help-image\/[a-z]+-[gd]\.jpg|version-image\/[a-z0-9_-]+\.jpg(?:\?v=[a-f0-9]+)?)$/);
   return Response.json({file_info:'test-file-info'});
  }
  assert.ok([0,7].includes(data.msg_type));
@@ -650,13 +650,15 @@ try{
   async head(key){cachedReads.push(key);return key===cacheKey?{size:jpeg.length,customMetadata:{total:'244'}}:null;},
   async get(key){cachedReads.push(key);return key===cacheKey?{size:jpeg.length,body:jpeg}:null;},
  };
+ env.__lastRenderSpec=null;
  assert.equal(await command('定数表 14+ 日服 MATE'),'日服 · MATE');
  assert.equal(replies.at(-1).msg_type,7);
+ assert.equal(env.__lastRenderSpec?.kind,'constants','stale R2 constant image without matching customMetadata.rev must miss and re-render');
  cachedReads.length=0;
- const cached=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/qq-bot/constant-image/jp-25000-14p-all.jpg'),env);
+ const cached=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/qq-bot/constant-image/jp-25000-14p-all.jpg?v=abcdef123456'),env);
  assert.equal(cached.headers.get('Content-Type'),'image/jpeg');
  assert.deepEqual(new Uint8Array(await cached.arrayBuffer()),jpeg);
- const info=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/qq-bot/constant-image/jp-25000-14p-all.jpg',{method:'HEAD'}),env);
+ const info=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/qq-bot/constant-image/jp-25000-14p-all.jpg?v=abcdef123456',{method:'HEAD'}),env);
  assert.equal(info.status,200);
  assert.equal(info.headers.get('Content-Length'),String(jpeg.length));
  assert.ok(cachedReads.length>0&&cachedReads.every(key=>key===cacheKey));

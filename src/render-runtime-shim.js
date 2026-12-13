@@ -97,8 +97,10 @@ function effectiveScores(baseScores = current?.scores || [], account = current) 
 let activeAssetSnapshotRev = '';
 
 async function fetchQueryCatalog(region, version) {
- const snapParam = activeAssetSnapshotRev ? '&snapshot=' + encodeURIComponent(activeAssetSnapshotRev) : '';
- const k = `${activeAssetSnapshotRev}|${region}:${version}`;
+ const ep = typeof releaseEpoch === 'function' ? releaseEpoch(region) : '';
+ const snapParam = (activeAssetSnapshotRev ? '&snapshot=' + encodeURIComponent(activeAssetSnapshotRev) : '')
+  + (ep ? '&ep=' + encodeURIComponent(ep) : '');
+ const k = `${activeAssetSnapshotRev}|${region}:${version}|${ep}`;
  const cached = queryCatalogCache.get(k);
  if (cached) return cached;
  const data = await api('/api/catalog/query?region=' + encodeURIComponent(region) + '&constantVersion=' + encodeURIComponent(version) + snapParam);

@@ -1,3 +1,26 @@
+# v315 · v315
+
+2026-12-13，基于 v314。
+
+- 变更：
+- 验证：
+- 部署：
+- 已知限制：
+
+# v315 · 修复 QQ 机器人拟合定数表缓存未随 12.10 更新刷新与账号中心删除曲勾选框错位
+
+2026-12-13，基于 v314。
+
+- 变更：
+  - **修复 QQ 机器人拟合定数表 / 定数表 / 版本曲目表旧图永不失效导致缺失 12.10 新曲（如 `OUTRAGE`）**（`src/domain.js`、`src/render-registry.js`、`src/qqbot149.js`、`src/partner-api.js`、`src/server.js`、`src/qqbot132.js`、`src/qqbot-render150.js`、`src/render-runtime-shim.js`、`services/render-node/local-assets.mjs`、`services/render-node/asset-sync.mjs`）：
+    - 线上 `fit-hyb-cn-15-all.jpg` 自 `2026/12/6` 首次渲染入 R2 后，`qq149Render()` 对定数表与版本曲目表仅查 `head()` 未校验数据版本，叠加 `servePublicEdgeR2()` 忽略 `?v=` 参数（7 天 Edge 缓存）、`liveFittedConstants188` 变量名拼写错误导致 `fittedRev` 恒为空、以及 `buildRenderCacheRevToken` 与香港渲染端 `/api/catalog/query` 缓存缺少定时解锁周期 `releaseEpoch`，造成 `2026-12-10` 解锁新曲与每日拟合定数刷新后仍持续返回旧图。
+    - 新增 `fittedConstantsRevToken188()` 与 `qq150PublicRevTag(spec)`，将 `renderRevision`、R2 曲库 manifest、`releaseEpoch(region)` 与实时拟合定数版本一并写入 R2 `customMetadata.rev` 及图片链接 `?v=<rev>`；`servePublicEdgeR2` 按 `?v=` 隔离 Cloudflare Edge Cache；香港渲染端 `local-assets.mjs`、`render-runtime-shim.js`、`qqbot-render150.js` 与 `asset-sync.mjs` 同步按 `releaseEpoch` 与拟合内容哈希隔离缓存。
+  - **修复账号中心「默认包含删除曲（网页 & QQ 机器人同步）」复选框错位**（`src/core-polish198.css`）：
+    - 将规则作用域提升为 `#siteAccountDialog #siteAccountBody label.account-pref-del313`（零新增 `!important`），覆盖 `#siteAccountBody label/input` 通用全宽样式，保持 44px 触控行高、原生 `accent-color`、键盘 `:focus-visible` 与深色主题一致。
+- 验证：
+  - 扩充 `tests/qqbot132.mjs`、`tests/v209-qq-fitted-and-drift.mjs`、`tests/render-service.mjs` 校验旧 `rev` 缓存失效、`?v=` 链接与 `scheduleEpoch` 切换。
+  - 三端构建产物 SHA-256 一致、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（0 新增 `!important`）与本地 Playwright 视觉验收通过。
+
 # v314 · 删除 app.css 中被同选择器后置规则完全覆盖的 1,438 条死声明
 
 2026-12-13，基于 v313。#72 CSS 收敛第一批，页面最终样式不变。
