@@ -64,6 +64,15 @@ try{
  assert.ok(Math.abs(rating.mixed30[0]-rating.mixed30[1])<1e-9,'mixed B30 Rating is its selected mean');assert.equal(rating.mixed30[2],'混合分表 RATING');
  assert.equal(rating.profile,rating.official[0],'profile export keeps the homepage Rating');assert.match(rating.official[1],/主页 RATING/);
  report.customTableRating=rating;
+ // The 低难度 OP 更高 preset keeps only the lower-difficulty chart of each inverted pair (src/features107.js matchComboAch107).
+ const preset=await page.evaluate(()=>{const synth=[
+  {id:1001,level_index:0,op:20,maxOp:25,played:true,score:1000000,constant:3},{id:1001,level_index:3,op:86.5,maxOp:87.5,played:true,score:1009500,constant:14.5},
+  {id:1002,level_index:3,op:85.63,maxOp:87,played:true,score:1009587,constant:14.4},{id:1002,level_index:4,op:85.255,maxOp:90,played:true,score:1009006,constant:15},
+  {id:1003,level_index:2,op:65.5,maxOp:67.5,played:true,score:1009200,constant:11.5},{id:1003,level_index:3,op:0,maxOp:88,played:false,score:null,constant:14.6},
+  {id:1004,level_index:1,op:42.5,maxOp:45,played:true,score:1009000,constant:7},{id:1004,level_index:3,op:30,maxOp:85,played:true,score:975000,constant:14}
+ ].map(r=>({...r,version:10000,unmatched:false}));
+  DeepChuni107.parseComboCommand('倒挂');const ids=DeepChuni107.computeComboB50Rows(synth).map(r=>r.id+':'+r.level_index).sort();DeepChuni107.resetCombo();return ids;});
+ assert.deepEqual(preset,['1002:3','1003:2','1004:1'],'op_inversion preset keeps only the lower-difficulty chart of each inversion');
  assert.deepEqual(report.errors,[]);report.status='PASS';await context.close();
 }catch(error){report.status='FAIL';report.error=error.stack;throw error;}finally{await fs.writeFile(out+'/export-browser.json',JSON.stringify(report,null,2)+'\n');await browser.close();await server.close();}
 console.log('PASS export103 browser: FC/AJ/AJC pixels, >20-second complete batch, transient retry, accurate missing count, recovery, PNG and cancellation.');

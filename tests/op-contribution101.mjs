@@ -30,6 +30,7 @@ const opRuleContext=fast=>{
 const opRuleResults=[];
 for(const fast of [false,true]){
  const r=opRuleContext(fast),label=fast?'with performance85':'refactor.js only';
+ assert.equal(r('String(detectScoreInversion).includes("getSongChartIndex85")'),fast,label+': performance85 override is '+(fast?'active':'absent'));
  const sweep=JSON.parse(r(`(()=>{
   const sample=[];
   for(let sid=1;sid<=1000;sid++){
