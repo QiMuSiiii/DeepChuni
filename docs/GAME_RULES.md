@@ -1,6 +1,6 @@
 # CHUNITHM 计算规则（唯一说明）
 
-本文件是站内 Rating、OVER POWER、底板、FULL CHAIN 与区服版本规则的唯一说明。代码实现集中在 `src/domain.js`（单谱公式在 `src/app.js` 的 `rating()` / `power()`），回归测试见 `tests/v265-stats-ssot.mjs`。规则变更时同时更新本文件、`domain.js` 和测试。
+本文件是站内 Rating、OVER POWER、解禁、底板、同步值、排行榜、FULL CHAIN、区服版本与群体样本规则的唯一说明。Rating 与 OP 是两套计算体系：OP 以单谱 Rating 为基础，另加灯加成与 SSS 以上的分数加成。代码实现集中在 `src/domain.js`（单谱公式在 `src/app.js` 的 `rating()` / `power()`），回归测试见 `tests/v265-stats-ssot.mjs`。规则变更时同时更新本文件、`domain.js` 和测试。
 
 核验来源（2026-12-10）：wikiwiki「レーティング」「OVER POWER」；SEGA 公告 [7435](https://info-chunithm.sega.jp/7435/)（OP）、[13218](https://info-chunithm.sega.jp/13218/) / [13399](https://info-chunithm.sega.jp/13399/)（MATE PLUS / 虹 FULL CHAIN）、[1042](https://info-chunithm.sega.jp/1042/)（Rating 颜色）；chunithm.sega.com（国际服）；落雪查分器 API 文档（FullChainType）。
 
@@ -62,7 +62,7 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
   - 非贡献谱面保留在查看列表末尾。
   - MASTER 的实际 OP 高于 ULTIMA 时，代表谱面仍是 MASTER；平分时按理论上限 / 难度规则选出单一代表。
   - 理论上限仍在当前范围内独立取最高。
-  - 「全谱面」模式按所选范围累加，不选代表。
+  - 「全谱面」模式仍按所选范围累加。
 
 ## 解禁
 

@@ -17,7 +17,7 @@ Rating、OP（含分类 OP 与「OP 构成」）、解禁、底板、同步值�
 - 写代码前读 `docs/ENGINEERING.md`（代码结构、对外契约、验证与审查规则）；提交前运行 `node scripts/debt-check.mjs`。
 - 优先串行推进核心改动，减少无效全盘扫描；读大文件先用搜索定位再按行精读，任务失败先缩小范围或换方案，不整段原样重试。
 - 严格遵循安全边界：禁止将任何 `.env`、生产 `deploy/cloudflare/wrangler.prod.jsonc`、API Token、R2/OAuth/Bot 密钥、数据库文件或构建产物（`npm run build` / `build:cloudflare` / `package:selfhost` 生成的文件，清单以 `.gitignore`「Generated build artifacts」一节为准，CI 拒绝跟踪任何被忽略的文件）提交进 Git。
-- **部署**：生产部署由 PR 合并进 `main` 后的 Auto Deploy Production 工作流（`.github/workflows/deploy-prod.yml`）自动完成；用户要求「部署上线」即指开 PR、CI 通过后合并，再核对线上 `/healthz` 与 `/api/build`。不要在本地手动运行 `wrangler deploy`。只改文档、测试或开发工具的合并不会部署（`paths-ignore`，见 `docs/ENGINEERING.md` 第 1 节）。推送前核查不含任何 D1/R2/Bot 密钥、生产配置或个人隐私数据。
+- **部署**：生产部署由 PR 合并进 `main` 后的 Auto Deploy Production 工作流（`.github/workflows/deploy-prod.yml`）自动完成；用户要求「部署上线」即指开 PR、CI 通过后合并，再核对线上 `/healthz` 与 `/api/build`。不要在本地对生产手动运行 `wrangler deploy`（自建实例除外，见 `README.md`）。只改文档、测试或开发工具的合并不会部署（`paths-ignore`，见 `docs/ENGINEERING.md` 第 1 节）。推送前核查不含任何 D1/R2/Bot 密钥、生产配置或个人隐私数据。
 - 公开仓库中的 `deploy/cloudflare/wrangler.jsonc` 是脱敏模板（保留全部绑定结构与 Strict JSON，测试与 CI 直接解析）。生产配置 `wrangler.prod.jsonc` 由部署工作流从 Secret 还原，不入库；自建部署见 `README.md`，回滚见 `docs/DEPLOYMENT_RECORDS.md`。
 - **多人 GitHub 无冲突协作约定**：仓库有多位协作者通过 PR 合并至 `main`。每次开工前与推送前均须先 `git fetch origin main` 核查远端最新提交；若远端已有合作方新合入版本，先无冲突拉取并合并保留对方全部改动；本次改动升了版本号时，重跑 `npm run version:bump` 顺延版本号（把原条目内容移入新条目并删去旧标题），并重跑三端构建与校验后再推送，严禁 `--force` 强推或覆盖他人提交。
 - v294 及以前的逐版更新日志、交接文档与开发进度归档于 `docs/archive/update-logs/`、`docs/archive/handovers/` 与 `docs/archive/DEVELOPMENT_PROGRESS_HISTORY.md`，不再新增。
