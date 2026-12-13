@@ -21,7 +21,8 @@
     "dx:cli": "node scripts/dx-cli.mjs",
     "dx:ui": "node scripts/dx-ui-audit.mjs",
     "dx:fingerprint": "node scripts/build-fingerprint.mjs",
-    "dx:api-golden": "node scripts/api-golden.mjs"
+    "dx:api-golden": "node scripts/api-golden.mjs",
+    "dx:style-golden": "node scripts/dx-style-golden.mjs"
   },
   "version": "312.0.0",
   "devDependencies": {
