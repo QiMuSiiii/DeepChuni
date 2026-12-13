@@ -50,6 +50,29 @@ try{
  await page.waitForTimeout(delay+150);assert.equal(requests,atClose,'closed export must stop scheduling queued artwork');
  slow=false;await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});assert.equal(await page.locator('#shareExportLevel').inputValue(),'15+');assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);report.cancelAndNextGrade=true;
  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
+ // The custom table's Rating (moved from v146): with a custom filter on, B50 export reports the custom table's own mean,
+ // labelled 自定义分表 RATING; the official, mixed B30 and profile exports keep their own Rating and label.
+ await page.evaluate(()=>{demoChoice('sample-gold');goto('records');});await page.waitForFunction(()=>current&&queryCatalog&&!queryBusy);
+ await page.locator('[data-record-view="b50"]').click();await page.locator('#comboToggleBtn107').click();await page.locator('#comboDiff107').selectOption('2');await page.waitForTimeout(150);
+ const rating=await page.evaluate(()=>{const opt=extra=>shareExportModel(extra.kind||'b50',true,{catalog:queryCatalog,independent:true,...extra});
+  const official=opt({mode:'official',ignoreCombo:true}),combo=opt({mode:'official',ignoreCombo:false}),mixed30=opt({mode:'mixed30',ignoreCombo:true}),profile=opt({kind:'profile'});
+  return{official:[official.rating,official.profileRatingLabel],combo:[combo.rating,combo.selectedMean,combo.profileRating,combo.profileRatingLabel,combo.selectedCount],mixed30:[mixed30.rating,mixed30.selectedMean,mixed30.profileRatingLabel],profile:profile.rating};});
+ assert.ok(rating.combo[4]>0,'EXP custom table has charts');
+ assert.ok(Math.abs(rating.combo[0]-rating.combo[1])<1e-9,'custom table Rating is its selected mean');
+ assert.notEqual(Math.floor(rating.combo[0]*100),Math.floor(rating.official[0]*100),'EXP custom table Rating differs from the official B50');
+ assert.equal(rating.combo[3],'自定义分表 RATING');assert.equal(rating.combo[2],rating.official[0],'custom export keeps the homepage Rating as profileRating');
+ assert.ok(Math.abs(rating.mixed30[0]-rating.mixed30[1])<1e-9,'mixed B30 Rating is its selected mean');assert.equal(rating.mixed30[2],'混合分表 RATING');
+ assert.equal(rating.profile,rating.official[0],'profile export keeps the homepage Rating');assert.match(rating.official[1],/主页 RATING/);
+ report.customTableRating=rating;
+ // The 低难度 OP 更高 preset keeps only the lower-difficulty chart of each inverted pair (src/features107.js matchComboAch107).
+ const preset=await page.evaluate(()=>{const synth=[
+  {id:1001,level_index:0,op:20,maxOp:25,played:true,score:1000000,constant:3},{id:1001,level_index:3,op:86.5,maxOp:87.5,played:true,score:1009500,constant:14.5},
+  {id:1002,level_index:3,op:85.63,maxOp:87,played:true,score:1009587,constant:14.4},{id:1002,level_index:4,op:85.255,maxOp:90,played:true,score:1009006,constant:15},
+  {id:1003,level_index:2,op:65.5,maxOp:67.5,played:true,score:1009200,constant:11.5},{id:1003,level_index:3,op:0,maxOp:88,played:false,score:null,constant:14.6},
+  {id:1004,level_index:1,op:42.5,maxOp:45,played:true,score:1009000,constant:7},{id:1004,level_index:3,op:30,maxOp:85,played:true,score:975000,constant:14}
+ ].map(r=>({...r,version:10000,unmatched:false}));
+  DeepChuni107.parseComboCommand('倒挂');const ids=DeepChuni107.computeComboB50Rows(synth).map(r=>r.id+':'+r.level_index).sort();DeepChuni107.resetCombo();return ids;});
+ assert.deepEqual(preset,['1002:3','1003:2','1004:1'],'op_inversion preset keeps only the lower-difficulty chart of each inversion');
  assert.deepEqual(report.errors,[]);report.status='PASS';await context.close();
 }catch(error){report.status='FAIL';report.error=error.stack;throw error;}finally{await fs.writeFile(out+'/export-browser.json',JSON.stringify(report,null,2)+'\n');await browser.close();await server.close();}
 console.log('PASS export103 browser: FC/AJ/AJC pixels, >20-second complete batch, transient retry, accurate missing count, recovery, PNG and cancellation.');
