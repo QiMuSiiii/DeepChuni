@@ -1725,7 +1725,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .lb-drop-empt
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .lb-drop-item107:hover {
   background: rgba(250, 204, 21, 0.14) !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.lb-rank-chip107, .lb-prov-pill107, .lb-refresh-tag108) {
+html:root body[data-art-theme="origin"] :is(.lb-rank-chip107, .lb-refresh-tag108) {
   background: rgba(29, 10, 15, 0.90) !important;
   border: 1px solid rgba(250, 204, 21, 0.34) !important;
   color: #fef3c7 !important;

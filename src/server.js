@@ -50,7 +50,7 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
   const mode=settings?.mode||'public';
   const u=userById.get(entry.userId);
   if(mode==='off'){
-   optedOut.push({userId:entry.userId,username:u?.username||'',displayName:u?.display_name||entry.name,playerName:entry.name,board:entry.board||'none',op:entry.op,opPct:entry.opPct,rating:entry.rating});
+   optedOut.push({userId:entry.userId,username:u?.username||'',displayName:u?.display_name||entry.name,playerName:entry.name,board:entry.board||'none',sourceOrigin:entry.sourceOrigin||null,op:entry.op,opPct:entry.opPct,rating:entry.rating});
   }else{
    rankedEntries.push({entry,settings,mode,u});
   }
@@ -77,6 +77,7 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
    playerName:entry.name,
    realAvatar:entry.avatar,
    board:entry.board||'none',
+   sourceOrigin:entry.sourceOrigin||null,
    trophy:entry.trophy||'',
    level:entry.level??null,
    op:entry.op,
@@ -1828,7 +1829,7 @@ function publishedLeaderboard(snap,type,user,privacy){
   const settings=privacy.get(entry.userId),anonymous=settings?.mode==='anonymous';
   const character=anonymous?(avatarById.get(settings.avatarId)||avatarById.get(DEFAULT_AVATAR_ID)):null;
   const tied=sameAsPrevious||entry.rankKey===entries[i+1]?.rankKey;
-  const row={rank,tied,isMe,board:entry.board,name:anonymous?(character?.name||'大肥鹅')+'【匿名】':entry.name};
+  const row={rank,tied,isMe,board:entry.board,name:anonymous?(character?.name||'大肥鹅')+'【匿名】':entry.name,...(entry.sourceOrigin?{sourceOrigin:entry.sourceOrigin}:{})};
   if(type==='character'){
    row.characterName=entry.characterName;
    row.characterLevel=entry.characterLevel;
@@ -1863,7 +1864,7 @@ async function characterLeaderboard130(env,period,ctx){
  const roster=await getLeaderboardRoster136(env,period,false,ctx);
  const entries=roster.activeList.filter(entry=>LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&entry.characterName&&entry.characterLevel!==null)
   .sort((a,b)=>b.characterLevel-a.characterLevel||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)))
-  .map(({userId,board,name,characterName,characterLevel,characterAvatar})=>({userId,board,name,characterName,characterLevel,characterAvatar,rankKey:characterLevel}));
+  .map(({userId,board,provider,name,characterName,characterLevel,characterAvatar})=>({userId,board,sourceOrigin:provider,name,characterName,characterLevel,characterAvatar,rankKey:characterLevel}));
  return {entries,refreshedAt:period.startAt,duplicateUserIds:roster.duplicateUserIds||[]};
 }
 function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){

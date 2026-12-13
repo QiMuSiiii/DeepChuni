@@ -2756,7 +2756,7 @@ html:root body[data-art-theme="paradiselost"] .lb-drop-empty107 {
 html:root body[data-art-theme="paradiselost"] .lb-drop-item107:hover {
   background: rgba(52, 245, 181, 0.14) !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.lb-rank-chip107, .lb-prov-pill107) {
+html:root body[data-art-theme="paradiselost"] .lb-rank-chip107 {
   background: rgba(14, 20, 30, 0.88) !important;
   border-color: rgba(84, 198, 172, 0.34) !important;
   color: #cde8e4 !important;

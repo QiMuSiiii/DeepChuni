@@ -44,7 +44,7 @@ try{
  assert.deepEqual(await page.evaluate(()=>playerClassEmblem120(current.player,preferences())),{base:2,medal:4});
 
  const characterBoard=await (await owner.request.get(server.url+'/api/leaderboard?type=character')).json();
- assert.deepEqual(characterBoard.rows,[{rank:1,tied:false,isMe:true,board:'gold',name:'PLAYER DISPLAY NICKNAME',characterName:'EQUIPPED CHARACTER',characterLevel:107,characterAvatar:'/theme/character-480?head=1'}]);
+ assert.deepEqual(characterBoard.rows,[{rank:1,tied:false,isMe:true,board:'gold',name:'PLAYER DISPLAY NICKNAME',sourceOrigin:'lxns',characterName:'EQUIPPED CHARACTER',characterLevel:107,characterAvatar:'/theme/character-480?head=1'}]);
  await page.locator('[data-tab=leaderboard]').click();
  await page.locator('[data-lb-type=character]').click();
  const card=page.locator('.lb-character-row130').first();

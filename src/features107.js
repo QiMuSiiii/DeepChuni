@@ -1787,12 +1787,29 @@ function leaderboardPlayerAvatar138(url,size,extra=''){
  return `<span class="lb-avatar-wrap138 ${extra}"><span class="avatar-clip138"><img class="lb-avatar107 avatar-head138 ${extra}" src="${esc(headSrc)}" width="${size}" height="${size}" loading="lazy" decoding="async" alt=""></span></span>`;
 }
 
+const LB_SOURCE_META={
+ lxns:{label:'落雪',title:'数据来源：落雪查分器'},
+ fish:{label:'水鱼',title:'数据来源：水鱼查分器'},
+ direct:{label:'直连',title:'数据来源：DeepChuni 直连'},
+ rinnet:{label:'RinNET',title:'数据来源：RinNET 私服卡号'},
+ shironet:{label:'ShiroNet',title:'数据来源：ShiroNet 私服卡号'},
+ json:{label:'JSON',title:'数据来源：JSON 导入'},
+ csv:{label:'CSV',title:'数据来源：CSV 导入'}
+};
+function lbSourceBadgeMarkup(origin){
+ const key=String(origin||'').trim().toLowerCase();
+ const meta=LB_SOURCE_META[key];
+ if(!meta)return '';
+ return `<span class="lb-prov-pill107 prov-${esc(key)}" data-lb-source="${esc(key)}" title="${esc(meta.title)}">${esc(meta.label)}</span>`;
+}
+
 function renderLbMyBanner107(d){
  const ms=d?.myStatus;
  if(!ms)return '';
  if(ms.status==='ranked'&&ms.entry){
   const e=ms.entry;
   const charTierAttr=d.type==='character'&&typeof characterRankTier137==='function'?` data-char-tier="${characterRankTier137(e.characterLevel)}"`:'';
+  const sourcePill=lbSourceBadgeMarkup(e.sourceOrigin);
   return `<section class="lb-my-banner107 is-ranked board-${esc(e.board||'none')}"${charTierAttr} aria-label="我的排名">
    <div class="lb-my-head107">
     <div class="lb-my-rank-pill107">
@@ -1803,6 +1820,7 @@ function renderLbMyBanner107(d){
     <div class="lb-my-ident107">
      <div class="lb-my-name-line107">
       <b title="${esc(e.name)}">${esc(e.name)}</b>
+      ${sourcePill}
      </div>
      ${d.type==='character'?`<div class="lb-player-sub-row107"><small class="lb-character-name131" title="${esc(e.characterName)}">${esc(e.characterName)}</small></div>`:''}
      <small class="lb-my-sub107">共 ${ms.totalEligible} 人${ms.inTop100?' · 前 100':' · 百名外'}</small>
@@ -1821,13 +1839,14 @@ function renderLbMyBanner107(d){
 }
 
 function renderLbRow107(row,type){
+ const sourcePill=lbSourceBadgeMarkup(row.sourceOrigin);
  if(type==='character'){
   const charTier=typeof characterRankTier137==='function'?characterRankTier137(row.characterLevel):'normal';
   return `<article class="lb-row107 lb-character-row130 board-${esc(row.board||'none')} ${row.isMe?'is-me107':''}" data-char-tier="${charTier}">
    ${lbRankBadgeMarkup107(row.rank,row.tied)}
    ${leaderboardCharacterAvatar131(row,44)}
    <div class="lb-player-info107">
-    <div class="lb-player-name-row107"><b title="${esc(row.name)}">${esc(row.name)}</b>${row.isMe?'<span class="lb-me-pill107">我</span>':''}</div>
+    <div class="lb-player-name-row107"><b title="${esc(row.name)}">${esc(row.name)}</b>${row.isMe?'<span class="lb-me-pill107">我</span>':''}${sourcePill}</div>
     <div class="lb-player-sub-row107"><small class="lb-character-name131" title="${esc(row.characterName)}">${esc(row.characterName)}</small></div>
    </div>
    ${leaderboardMetric(row,type,false)}
@@ -1846,6 +1865,7 @@ function renderLbRow107(row,type){
    <div class="lb-player-name-row107">
     <b title="${esc(row.name)}">${esc(row.name)}</b>
     ${row.isMe?'<span class="lb-me-pill107">我</span>':''}
+    ${sourcePill}
     ${level}
    </div>
    ${trophyTxt?`<div class="lb-player-sub-row107">${trophyTxt}</div>`:''}

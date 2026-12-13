@@ -1,3 +1,20 @@
+# v310 · 排行榜玩家展示数据来源标记，并移除绑定页 ShiroNet 外链
+
+2026-12-13，基于 v309。
+
+- 变更：
+  - **全站排行榜与管理后台展示玩家数据来源标记**（`src/server.js`、`src/features107.js`、`src/features107.css`、`src/design-system114.css`、`src/theme-origin164.css`、`src/theme-star142.css`、`src/admin73.js`）：
+    - `publishedLeaderboard` 对全部 5 个榜单（总 OP、OP%、Rating、角色等级、单曲）及 `myStatus.entry` 透出 `sourceOrigin`，`characterLeaderboard130` 补齐快照 `sourceOrigin`，管理后台榜单透视与不参与排名列表同步显示来源徽章；匿名玩家仅保留来源种类标记，不泄露任何个人身份信息。
+    - 前端复现并扩展 `.lb-prov-pill107` 样式体系，清晰区隔 `落雪` / `水鱼` / `直连` / `RinNET` / `ShiroNet` / `JSON` / `CSV` 七类数据来源，适配亮色主题、暗色主题（PARADISE LOST / ORIGIN / STAR 暗色无底板行与金属底板行分离配色）及简洁版暗色模式；移除既有规则中的 1 处 `!important` 与 6 处 `:not(#` hack，360px 以下超窄屏优雅换行防裁剪。
+  - **移除绑定弹窗底部「打开 ShiroNet」外链**（`src/page.html`）：
+    - 在「密钥 / 卡号导入」底部快捷链接栏中保留落雪查分器与水鱼查分器链接，移除 ShiroNet 外链。
+- 验证：
+  - 新增 `tests/leaderboard-source-badges-browser.mjs`，完整验证 5 个榜单 API 与前端 DOM、全部 7 种数据源标签、匿名行隐私边界、3 套明暗主题配色、6 组视口（320×568 至 1440×900）零溢出零裁剪以及绑定弹窗无 ShiroNet 外链。
+  - 通过 `tests/leaderboard-source-badges-browser.mjs`、`tests/leaderboard108-browser.mjs`、`tests/v153-leaderboard-dedupe.mjs`、`tests/leaderboard-refresh135.mjs`、`tests/unlock-board-ui-browser.mjs`、`tests/shironet-private-card-browser.mjs`、`tests/rinnet-bind-and-sync-browser.mjs` 及 6 个 CI 核心纯 Node 单测。
+  - 三端构建（`build` / `build:cloudflare` / `package:selfhost`）、`verify-release.mjs`、`dx:doctor` 与 `debt-check.mjs`（结构债务净下降，0 警告）全部通过；桌面 1440×900（亮色 / PARADISE LOST / 简洁暗色）与手机 375px / 320px 截图人工核验无误。
+- 部署：推送至 `main` 由 Auto Deploy Production 自动部署并核验双域名 `/api/build` 与 `/healthz`。
+- 已知限制：无数据库结构变更。线上存量 OP / OP% / Rating / 单曲榜快照已内置 `sourceOrigin` 可立即展示来源标记；角色等级榜快照将在下一个整点自动刷新后完整展示来源标记。
+
 # v309 · 新增私服卡号直连统一入口（RinNET / ShiroNet）、后台私服卡号分类与单曲榜纳入
 
 2026-12-13，基于 v308。
