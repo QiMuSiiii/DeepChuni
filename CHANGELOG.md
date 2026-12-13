@@ -1,3 +1,18 @@
+# v313 · 删除 app.css 中被同选择器后置规则完全覆盖的 1,441 条死声明
+
+2026-12-13，基于 v312。#72 CSS 收敛第一批，页面最终样式不变。
+
+- 变更：
+  - 删除 36 个核心 CSS 文件中的 1,441 条死声明，其中 319 个规则块因此变空，整块删除。判定条件：同一产物（`app.css`）内，后面有选择器文本完全相同、`@media` / `@supports` 上下文相同、属性相同的声明，且其优先级不低于前者（后者带 `!important`，或两者都不带）。
+  - 保守处理：同一规则块内的重复属性（如 `100vh` / `100dvh` 回退写法）不删；后者的值用到前缀写法或较新特性（`-webkit-`、`dvh`、`color-mix()`、`env()` 等）时保留前者（22 处）；`social100.css` / `social101.css` 也被管理后台加载，只按这两个文件内部的后置规则判定。14 个按需加载的主题 CSS 内部没有此类死声明，未改动。
+  - `app.css`：1,678,614 → 1,638,911 字节（−39.7 KB），gzip −9 后 263,184 → 256,393 字节（−6.8 KB）。`cssImportant` 19,138 → 18,925，`cssNotIdHack` 11,192 → 11,182。
+- 验证：
+  - `npm run dx:style-golden`（本地冒烟，84 个状态、65,103 个元素）全部一致；CI `style-golden` 完整档结果见 PR。
+  - 在 Chromium 中用 `CSSStyleSheet.replaceSync` 解析改动前后的 `app.css` 与后台 CSS，逐个（上下文、选择器、展开后的属性）比较最终生效的声明，全部一致。
+  - `npm run dx:fingerprint`：只有 `worker:CSS` 变化，以及随之变化的 HTML 资源版本号（`cssRevision`、`interfaceRevision`）。`node scripts/debt-check.mjs` 通过。
+- 部署：合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz` 与 `/api/build`。
+- 已知限制：判定器在 Chromium 中运行，测不出其他浏览器的回退效果，所以带前缀或新特性的后置声明一律保留了前者。`debt-check` 报告「新写了 195 处 `!important`」是按行统计的假象：这些行只是删掉了其中的死声明，行内原有的 `!important` 没有新增。
+
 # v312 · 精简 QQ 机器人查分与定数表附文仅输出曲库与版本，全面避免群内机器人互触
 
 2026-12-13，基于 v311。
