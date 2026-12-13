@@ -1,5 +1,19 @@
-// RinNET read-only score & collection sync via authenticated bridge.
-// Keychip and bridge secret stay strictly in server environment secrets.
+// Private-server read-only score & collection sync (RinNET / ShiroNet).
+// Keychips and bridge secrets stay strictly in server environment secrets.
+
+const PRIVATE_SERVER_SPECS={
+ rinnet:{key:'rinnet',label:'RinNET',providerLabel:'RinNET 私服',regionLabel:'日服 (RinNET)',fcPrefix:'rin-',defaultName:'RinNET 玩家'},
+ shironet:{key:'shironet',label:'ShiroNet',providerLabel:'ShiroNet 私服',regionLabel:'日服 (ShiroNet)',fcPrefix:'shiro-',defaultName:'ShiroNet 玩家'}
+};
+function isPrivateCardProvider(provider){
+ return provider==='rinnet'||provider==='shironet';
+}
+function privateCardUidFromFriendCode(provider,friendCode){
+ const fc=String(friendCode||'');
+ if(provider==='rinnet'&&/^rin-(\d+)$/.test(fc))return fc.slice(4);
+ if(provider==='shironet'&&/^shiro-(\d+)$/.test(fc))return fc.slice(6);
+ return '';
+}
 
 async function rinnetBridgeSignature(secret, ts, accessCode){
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(String(secret)),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -72,10 +86,11 @@ function resolveTrophyListFromIds305(rawTrophyIds,extraEquipped=[],trophyById=nu
  return ownedTrophies;
 }
 
-function normalizeRinnetPayload(raw,env){
+function normalizeRinnetPayload(raw,env,serverKey='rinnet'){
+ const spec=PRIVATE_SERVER_SPECS[serverKey]||PRIVATE_SERVER_SPECS.rinnet;
  const ud=raw?.userData&&typeof raw.userData==='object'?raw.userData:{};
  const userId=String(raw?.userId||'').replace(/\D+/g,'');
- if(!userId)throw new AppError('RinNET 未返回有效的玩家标识',502,'RINNET_INCOMPLETE');
+ if(!userId)throw new AppError(`${spec.label} 未返回有效的玩家标识`,502,'RINNET_INCOMPLETE');
  const songById=buildRinnetSongMap();
  const avatarLookup=typeof buildAvatarLookup224==='function'?buildAvatarLookup224():{byGameId:new Map()};
  const trophyById=buildRinnetTrophyMap305();
@@ -214,8 +229,8 @@ function normalizeRinnetPayload(raw,env){
 
  const nowIso=new Date().toISOString();
  const player={
-  name:String(ud.userName||'RinNET 玩家').replace(/[\p{Cc}]/gu,'').trim().slice(0,48)||'RinNET 玩家',
-  friend_code:'rin-'+userId,
+  name:String(ud.userName||spec.defaultName).replace(/[\p{Cc}]/gu,'').trim().slice(0,48)||spec.defaultName,
+  friend_code:spec.fcPrefix+userId,
   rating:ratingVal,
   rating_possession:'normal',
   ...(Number.isInteger(lvNum)&&lvNum>=1&&lvNum<=999?{level:lvNum}:{}),
@@ -237,13 +252,15 @@ function normalizeRinnetPayload(raw,env){
   bests:null,
   recents,
   characters,
-  ...(Object.keys(penguinOutfit).length?{penguin:{outfit:penguinOutfit,readAt:Date.now()}}:{}),
+  ...(Object.keys(penguinOutfit).length?{penguin:{outfit:penguinOutfit,source:spec.key,readAt:Date.now()}}:{}),
   _rinnetTrophies:ownedTrophies,
   jsonCatalog:'jp',
   meta:{
-   provider:'RinNET 私服',
-   authMethod:'rinnet',
-   region:'日服 (RinNET)',
+   provider:spec.providerLabel,
+   authMethod:spec.key,
+   sourceCategory:'private_card',
+   privateServer:spec.key,
+   region:spec.regionLabel,
    jsonCatalog:'jp',
    version:25000,
    romVersion:ud.lastRomVersion||null,
@@ -256,7 +273,7 @@ function normalizeRinnetPayload(raw,env){
    charactersReadAt:nowIso,
    ownedCharacterCount:characters.length,
    ownedTrophyCount:ownedTrophies.length,
-   warnings:['RinNET 私服数据可参与单曲排行榜，不计入国服总 OP / Rating 榜，成绩按日服 MATE 定数纳入站内统计。']
+   warnings:[`${spec.label} 私服卡号数据可参与单曲排行榜，不计入国服总 OP / Rating 榜，成绩按日服 MATE 定数纳入站内统计。`]
   }
  };
 }
@@ -650,5 +667,315 @@ async function syncRinnet(input,env,opts={}){
   const msg=data?.error||(status===404?'RinNET 未找到该 20 位卡号，请确认卡号正确且已在 RinNET 游玩过':'RinNET 成绩读取失败，请稍后重试');
   throw new AppError(msg,status===404?404:status===429?429:502,'RINNET_UPSTREAM');
  }
- return normalizeRinnetPayload(data,env);
+  return normalizeRinnetPayload(data,env,'rinnet');
+}
+
+// --- ShiroNet (standard ARTEMiS All.Net DFI + AimeDB + deflate ChuniServlet) ---
+let shiroPowerOnMemo={key:'',sdhdBaseURI:'',resolvedVer:'255',tcpHost:'',expiresAt:0};
+
+async function privateCardRawHttpPost(urlStr,headersObj,bodyBytes,timeoutMs=12000){
+ const u=new URL(urlStr);
+ const hostname=u.hostname;
+ const port=Number(u.port||(u.protocol==='https:'?443:80));
+ const hostHeader=u.port?`${hostname}:${u.port}`:hostname;
+ const path=(u.pathname||'/')+(u.search||'');
+ const payload=bodyBytes instanceof Uint8Array?bodyBytes:new TextEncoder().encode(String(bodyBytes||''));
+ const headLines=[`POST ${path} HTTP/1.1`,`Host: ${hostHeader}`];
+ for(const [k,v] of Object.entries(headersObj||{}))headLines.push(`${k}: ${v}`);
+ headLines.push(`Content-Length: ${payload.length}`,'Connection: close','','');
+ const headBytes=new TextEncoder().encode(headLines.join('\r\n'));
+ const reqAll=new Uint8Array(headBytes.length+payload.length);
+ reqAll.set(headBytes,0);
+ reqAll.set(payload,headBytes.length);
+
+ const sock=globalThis.__dcTcpConnect({hostname,port});
+ let timer=null;
+ try{
+  const readPromise=(async()=>{
+   const writer=sock.writable.getWriter();
+   await writer.write(reqAll);
+   writer.releaseLock();
+   const reader=sock.readable.getReader();
+   const chunks=[];
+   let total=0;
+   while(true){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(value&&value.length){
+     total+=value.length;
+     if(total>24*1024*1024)throw new Error('response too large');
+     chunks.push(value);
+    }
+   }
+   const raw=new Uint8Array(total);
+   let off=0;
+   for(const c of chunks){raw.set(c,off);off+=c.length;}
+   let sep=-1;
+   for(let j=0;j<raw.length-3;j++){
+    if(raw[j]===13&&raw[j+1]===10&&raw[j+2]===13&&raw[j+3]===10){sep=j;break;}
+   }
+   if(sep<0)throw new Error('invalid http response');
+   const headText=new TextDecoder().decode(raw.subarray(0,sep));
+   const lines=headText.split('\r\n');
+   const statusMatch=lines[0].match(/^HTTP\/\d\.\d\s+(\d{3})/);
+   const status=statusMatch?Number(statusMatch[1]):502;
+   const headers={};
+   for(let k=1;k<lines.length;k++){
+    const idx=lines[k].indexOf(':');
+    if(idx>0)headers[lines[k].slice(0,idx).trim().toLowerCase()]=lines[k].slice(idx+1).trim();
+   }
+   let respBody=raw.subarray(sep+4);
+   if(/chunked/i.test(headers['transfer-encoding']||''))respBody=rinnetDecodeChunked(respBody);
+   return {ok:status>=200&&status<300,status,headers,bodyBytes:respBody};
+  })();
+  const timeoutPromise=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('raw http socket timeout')),timeoutMs);});
+  return await Promise.race([readPromise,timeoutPromise]);
+ }finally{
+  if(timer)clearTimeout(timer);
+  try{sock.close();}catch{}
+ }
+}
+
+async function shiroResolveDirectServerURI(host,keychip){
+ const cacheKey=host+'|'+keychip;
+ if(shiroPowerOnMemo.key===cacheKey&&shiroPowerOnMemo.sdhdBaseURI&&Date.now()<shiroPowerOnMemo.expiresAt){
+  return {sdhdBaseURI:shiroPowerOnMemo.sdhdBaseURI,resolvedVer:shiroPowerOnMemo.resolvedVer,tcpHost:shiroPowerOnMemo.tcpHost};
+ }
+ const rawBody=new TextEncoder().encode(`game_id=SDHD&ver=2.55&serial=${keychip}&encode=UTF-8&format_ver=3&hops=1&ip=127.0.0.1&firm_ver=0&boot_ver=0&token=0`);
+ const comp=await rinZlibCompress304(rawBody);
+ let bin='';for(let i=0;i<comp.length;i++)bin+=String.fromCharCode(comp[i]);
+ const b64Body=btoa(bin);
+ const baseUrl=host.includes('://')?host:('http://'+host);
+ const powerOnUrl=baseUrl.replace(/\/+$/,'')+'/sys/servlet/PowerOn';
+ const poHeaders={'Content-Type':'application/x-www-form-urlencoded','Pragma':'DFI','User-Agent':'ALL.Net'};
+
+ let respBytes=null,respPragma='';
+ if(typeof globalThis.__dcTcpConnect==='function'&&powerOnUrl.startsWith('http://')){
+  const r=await privateCardRawHttpPost(powerOnUrl,poHeaders,b64Body,8000);
+  if(!r.ok)throw new Error('ShiroNet PowerOn HTTP '+r.status);
+  respBytes=r.bodyBytes;
+  respPragma=String(r.headers['pragma']||'');
+ }else{
+  const res=await fetch(powerOnUrl,{method:'POST',headers:poHeaders,body:b64Body,signal:AbortSignal.timeout(8000)});
+  if(!res.ok)throw new Error('ShiroNet PowerOn HTTP '+res.status);
+  respBytes=new Uint8Array(await res.arrayBuffer());
+  respPragma=String(res.headers.get('pragma')||'');
+ }
+ let txt=new TextDecoder().decode(respBytes).trim();
+ if(respBytes.length>=2&&respBytes[0]===0x78){
+  txt=new TextDecoder().decode(await rinZlibDecompress304(respBytes)).trim();
+ }else if(txt&&(respPragma.toUpperCase()==='DFI'||!txt.includes('='))){
+  try{
+   const rawBin=atob(txt.replace(/\s+/g,''));
+   const decodedBytes=new Uint8Array(rawBin.length);
+   for(let i=0;i<rawBin.length;i++)decodedBytes[i]=rawBin.charCodeAt(i);
+   txt=new TextDecoder().decode(await rinZlibDecompress304(decodedBytes)).trim();
+  }catch{}
+ }
+ const params=new URLSearchParams(txt);
+ const uriStr=String(params.get('uri')||'').trim();
+ if(!uriStr)throw new Error('ShiroNet PowerOn returned empty uri');
+ const parsed=new URL(uriStr);
+ if((parsed.protocol!=='http:'&&parsed.protocol!=='https:')||!parsed.hostname)throw new Error('invalid ShiroNet PowerOn uri');
+ const normalizedUri=uriStr.replace(/\/+$/,'')+'/';
+ const verMatch=normalizedUri.match(/\/(\d{3})\/$/);
+ const resolvedVer=verMatch?verMatch[1]:'255';
+ const sdhdBaseURI=verMatch?normalizedUri.slice(0,-verMatch[0].length+1):normalizedUri;
+ const tcpHost=String(params.get('host')||'').trim()||parsed.hostname;
+ shiroPowerOnMemo={key:cacheKey,sdhdBaseURI,resolvedVer,tcpHost,expiresAt:Date.now()+600000};
+ return {sdhdBaseURI,resolvedVer,tcpHost};
+}
+
+async function shiroAimePacketOnce(tcpHost,keychip,accessCode,cmdHex){
+ const cleanKC=keychip.replace(/-/g,'').slice(0,11).padEnd(11,'0');
+ let kcHex='';
+ for(let i=0;i<cleanKC.length;i++)kcHex+=cleanKC.charCodeAt(i).toString(16).padStart(2,'0');
+ // Standard SEGA/ARTEMiS 32-byte AimeDB header + 10-byte BCD access code + 6-byte pad = 48 bytes
+ const reqHex='3ea18730'+cmdHex+'3000000053444844000001000000'+kcHex+'00'+accessCode+'000000000000';
+ const padded=new Uint8Array(48);
+ for(let i=0;i<reqHex.length&&i<96;i+=2)padded[i>>1]=parseInt(reqHex.slice(i,i+2),16);
+ const enc=await rinAesEcbEncrypt304(padded);
+ const sock=globalThis.__dcTcpConnect({hostname:tcpHost,port:22345});
+ let timer=null;
+ try{
+  const ioPromise=(async()=>{
+   const writer=sock.writable.getWriter();
+   await writer.write(enc);
+   writer.releaseLock();
+   const reader=sock.readable.getReader();
+   const chunks=[];let total=0;
+   while(total<48){
+    const {value,done}=await reader.read();
+    if(done)break;
+    if(value&&value.length){chunks.push(value);total+=value.length;if(total>=48)break;}
+   }
+   if(total<32)throw new Error('short ShiroNet AimeDB response '+total);
+   const respBytes=new Uint8Array(Math.floor(total/16)*16);
+   let off=0;
+   for(const c of chunks){
+    const take=Math.min(c.length,respBytes.length-off);
+    if(take>0){respBytes.set(c.subarray(0,take),off);off+=take;}
+   }
+   const dec=await rinAesEcbDecrypt304(respBytes);
+   const dv=new DataView(dec.buffer,dec.byteOffset,dec.byteLength);
+   const respCmd=dv.getUint16(4,true);
+   const status=dv.getUint16(8,true);
+   const uid32=dec.length>=36?dv.getUint32(32,true):0xffffffff;
+   return {respCmd,status,uid32};
+  })();
+  const toPromise=new Promise((_,rej)=>{timer=setTimeout(()=>rej(new Error('ShiroNet AimeDB socket timeout')),8000);});
+  return await Promise.race([ioPromise,toPromise]);
+ }finally{
+  if(timer)clearTimeout(timer);
+  try{sock.close();}catch{}
+ }
+}
+
+async function shiroDirectLookupUid(tcpHost,keychip,accessCode){
+ let res=await shiroAimePacketOnce(tcpHost,keychip,accessCode,'0f00');
+ if(res.respCmd===0||res.status!==1){
+  res=await shiroAimePacketOnce(tcpHost,keychip,accessCode,'0400');
+ }
+ if(!res||res.status!==1||res.uid32===0||res.uid32===0xffffffff){
+  throw new AppError('ShiroNet 未找到该 20 位卡号，请确认卡号正确且已在 ShiroNet 游玩过',404,'SHIRONET_NOT_FOUND');
+ }
+ return String(res.uid32);
+}
+
+async function shiroDirectPostServlet(sdhdBaseURI,ver,endpoint,uidStr,payload){
+ const url=sdhdBaseURI+ver+'/ChuniServlet/'+endpoint;
+ const jsonBytes=new TextEncoder().encode(JSON.stringify(payload));
+ const compBody=await rinZlibCompress304(jsonBytes);
+ const headers={
+  'Content-Type':'application/json',
+  'Content-Encoding':'deflate',
+  'Accept-Encoding':'gzip, deflate',
+  'User-Agent':`${endpoint}#${uidStr}`
+ };
+ let raw=null;
+ if(typeof globalThis.__dcTcpConnect==='function'&&url.startsWith('http://')){
+  const r=await privateCardRawHttpPost(url,headers,compBody,12000);
+  if(!r.ok)throw new Error(`ShiroNet ${endpoint} HTTP ${r.status}`);
+  raw=r.bodyBytes;
+ }else{
+  const res=await fetch(url,{method:'POST',headers,body:compBody,signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw new Error(`ShiroNet ${endpoint} HTTP ${res.status}`);
+  raw=new Uint8Array(await res.arrayBuffer());
+ }
+ if(raw.length>=2&&raw[0]===0x1f&&raw[1]===0x8b){
+  raw=await rinGzipDecompress304(raw);
+ }else if(raw.length>=2&&raw[0]===0x78&&(raw[1]===0x01||raw[1]===0x5e||raw[1]===0x9c||raw[1]===0xda)){
+  raw=await rinZlibDecompress304(raw);
+ }
+ return JSON.parse(new TextDecoder().decode(raw));
+}
+
+async function shiroDirectRead(accessCode,env,opts={}){
+ const keychip=String(env?.SHIRONET_KEYCHIP||'').trim();
+ const host=String(env?.SHIRONET_HOST||'aime.shiroaura.top').trim()||'aime.shiroaura.top';
+ const {sdhdBaseURI,resolvedVer,tcpHost}=await shiroResolveDirectServerURI(host,keychip);
+ const knownUid=/^\d+$/.test(String(opts?.knownUserId||''))?String(opts.knownUserId):'';
+ let uidStr=knownUid||await shiroDirectLookupUid(tcpHost,keychip,accessCode);
+ const versionOrder=[...new Set([resolvedVer||'255','255','250','245','240'])];
+ const primaryVer=versionOrder[0];
+ const deferTrophies=Boolean(knownUid&&opts?.sourceId&&opts?.ctx&&typeof opts.ctx.waitUntil==='function'&&typeof opts.ctx.passThroughOnException==='function');
+
+ const queryBundle=async(ver,uid,skipTrophies)=>Promise.all([
+  shiroDirectPostServlet(sdhdBaseURI,ver,'GetUserDataApi',uid,{userId:uid}).catch(()=>null),
+  shiroDirectPostServlet(sdhdBaseURI,ver,'GetUserMusicApi',uid,{userId:uid,nextIndex:'0',maxCount:'2147483647'}).catch(()=>null),
+  shiroDirectPostServlet(sdhdBaseURI,ver,'GetUserCharacterApi',uid,{userId:uid,nextIndex:'0',maxCount:'2147483647'}).catch(()=>null),
+  skipTrophies?Promise.resolve(null):shiroDirectPostServlet(sdhdBaseURI,ver,'GetUserItemApi',uid,{userId:uid,nextIndex:'30000000000',maxCount:'2147483647'}).catch(()=>null),
+  shiroDirectPostServlet(sdhdBaseURI,ver,'GetUserRecentRatingApi',uid,{userId:uid}).catch(()=>null)
+ ]);
+
+ let activeVer=primaryVer;
+ let [udRes,musicRes,charRes,trophyRes,recentRes]=await queryBundle(activeVer,uidStr,deferTrophies);
+ // Per ShiroNet server admin recommendation, prefer highest SDHD version first; only fall back if empty.
+ if(!udRes?.userData||typeof udRes.userData!=='object'){
+  for(const fallbackVer of versionOrder.slice(1)){
+   const cand=await shiroDirectPostServlet(sdhdBaseURI,fallbackVer,'GetUserDataApi',uidStr,{userId:uidStr}).catch(()=>null);
+   if(cand?.userData&&typeof cand.userData==='object'){
+    udRes=cand;
+    activeVer=fallbackVer;
+    break;
+   }
+  }
+ }
+ if(knownUid&&(!udRes?.userData||typeof udRes.userData!=='object')){
+  uidStr=await shiroDirectLookupUid(tcpHost,keychip,accessCode);
+  activeVer=primaryVer;
+  [udRes,musicRes,charRes,trophyRes,recentRes]=await queryBundle(activeVer,uidStr,false);
+  if(!udRes?.userData||typeof udRes.userData!=='object'){
+   for(const fallbackVer of versionOrder.slice(1)){
+    const cand=await shiroDirectPostServlet(sdhdBaseURI,fallbackVer,'GetUserDataApi',uidStr,{userId:uidStr}).catch(()=>null);
+    if(cand?.userData&&typeof cand.userData==='object'){udRes=cand;activeVer=fallbackVer;break;}
+   }
+  }
+ }
+ const userData=udRes?.userData&&typeof udRes.userData==='object'?{...udRes.userData}:null;
+ if(!userData)throw new Error('ShiroNet 未返回玩家资料');
+ delete userData.accessCode;
+
+ if(activeVer!==primaryVer){
+  const refills=[];
+  if(!Array.isArray(musicRes?.userMusicList)||!musicRes.userMusicList.length)refills.push(shiroDirectPostServlet(sdhdBaseURI,activeVer,'GetUserMusicApi',uidStr,{userId:uidStr,nextIndex:'0',maxCount:'2147483647'}).then(r=>{if(r?.userMusicList)musicRes=r;}).catch(()=>{}));
+  if(!Array.isArray(charRes?.userCharacterList)||!charRes.userCharacterList.length)refills.push(shiroDirectPostServlet(sdhdBaseURI,activeVer,'GetUserCharacterApi',uidStr,{userId:uidStr,nextIndex:'0',maxCount:'2147483647'}).then(r=>{if(r?.userCharacterList)charRes=r;}).catch(()=>{}));
+  if(!deferTrophies&&(!Array.isArray(trophyRes?.userItemList)||!trophyRes.userItemList.length))refills.push(shiroDirectPostServlet(sdhdBaseURI,activeVer,'GetUserItemApi',uidStr,{userId:uidStr,nextIndex:'30000000000',maxCount:'2147483647'}).then(r=>{if(r?.userItemList)trophyRes=r;}).catch(()=>{}));
+  if(!Array.isArray(recentRes?.userRecentRatingList)||!recentRes.userRecentRatingList.length)refills.push(shiroDirectPostServlet(sdhdBaseURI,activeVer,'GetUserRecentRatingApi',uidStr,{userId:uidStr}).then(r=>{if(r?.userRecentRatingList)recentRes=r;}).catch(()=>{}));
+  if(refills.length)await Promise.all(refills);
+ }
+
+ const scores=[];
+ for(const m of (Array.isArray(musicRes?.userMusicList)?musicRes.userMusicList:[])){
+  for(const d of (Array.isArray(m?.userMusicDetailList)?m.userMusicDetailList:[])){
+   const sc=Number(d?.scoreMax);
+   if(sc===0&&!(Number(d?.playCount)>0)&&!(Number(d?.isSuccess)>0))continue;
+   scores.push(d);
+  }
+ }
+ const characters=Array.isArray(charRes?.userCharacterList)?charRes.userCharacterList.map(c=>({
+  id:Number(c?.characterId)||0,
+  level:Number(c?.level)||1,
+  playCount:Number(c?.playCount)||0,
+  assignIllust:Number(c?.assignIllust)||0
+ })):[];
+ const trophyIds=[];
+ if(deferTrophies){
+  const bgVer=activeVer;
+  opts.ctx.waitUntil((async()=>{
+   try{
+    const bgRes=await shiroDirectPostServlet(sdhdBaseURI,bgVer,'GetUserItemApi',uidStr,{userId:uidStr,nextIndex:'30000000000',maxCount:'2147483647'});
+    const bgIds=[];
+    for(const it of (Array.isArray(bgRes?.userItemList)?bgRes.userItemList:[])){
+     if(it&&rinBool305(it.isValid))bgIds.push(Number(it.itemId)||0);
+    }
+    if(bgIds.length){
+     const bgTrophies=resolveTrophyListFromIds305(bgIds,[]);
+     await persistRinnetExtras(opts.sourceId,null,{_rinnetTrophies:bgTrophies},env);
+    }
+   }catch{}
+  })());
+ }else{
+  for(const it of (Array.isArray(trophyRes?.userItemList)?trophyRes.userItemList:[])){
+   if(it&&rinBool305(it.isValid))trophyIds.push(Number(it.itemId)||0);
+  }
+ }
+ const recents=Array.isArray(recentRes?.userRecentRatingList)?recentRes.userRecentRatingList:[];
+ return {ok:true,userId:uidStr,userData,scores,characters,trophyIds,recents};
+}
+
+async function syncShiroNet(input,env,opts={}){
+ const raw=String(input?.token||'').replace(/[-\s]+/g,'');
+ if(!/^\d{20}$/.test(raw))throw new AppError('请输入有效的 20 位 ShiroNet Aime 卡号（纯数字，可含短横线）',400,'SHIRONET_CARD_INVALID');
+ const keychip=String(env?.SHIRONET_KEYCHIP||'').trim();
+ if(!keychip)throw new AppError('ShiroNet 卡号直连尚未配置，请联系管理员',503,'SHIRONET_CONFIG');
+ if(typeof globalThis.__dcTcpConnect!=='function')throw new AppError('当前运行环境不支持 ShiroNet TCP 直连，请联系管理员',503,'SHIRONET_CONFIG');
+ try{
+  const directData=await shiroDirectRead(raw,env,opts);
+  return normalizeRinnetPayload(directData,env,'shironet');
+ }catch(err){
+  if(err instanceof AppError)throw err;
+  console.warn('shironet.direct_error',String(err?.message||err));
+  throw new AppError('连接 ShiroNet 服务超时或失败，请稍后重试',502,'SHIRONET_NETWORK');
+ }
 }

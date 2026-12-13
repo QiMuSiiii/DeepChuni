@@ -72,6 +72,18 @@ body[data-art-theme=paradiselost] #bindDialog .bind-mode-btn small{color:#9abac2
 body[data-art-theme=paradiselost] #bindDialog .bind-mode-btn.is-active{border-color:#54c6ac;background:linear-gradient(125deg,rgba(45,114,102,.88),rgba(31,74,80,.92));box-shadow:0 3px 12px rgba(84,198,172,.22)}
 html:root body[data-art-theme=paradiselost] #bindDialog .bind-mode-btn.is-active b{color:#ffffff}
 html:root body[data-art-theme=paradiselost] #bindDialog .bind-mode-btn.is-active small{color:#d2f6ee}
+#bindDialog .private-server-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border:1px solid var(--card-line93);border-radius:10px;background:rgba(255,255,255,.72)}
+#bindDialog .private-server-label{font-size:11.5px;font-weight:700;color:var(--card-muted93);white-space:nowrap}
+#bindDialog .private-server-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;max-width:260px}
+#bindDialog .private-server-pill{appearance:none;cursor:pointer;min-height:30px;padding:4px 10px;border:1.5px solid var(--card-line93);border-radius:8px;background:rgba(255,255,255,.88);color:var(--card-ink93);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:border-color .15s,background .15s,color .15s}
+#bindDialog .private-server-pill:hover{border-color:#9e86cc;background:#fff}
+#bindDialog .private-server-pill.is-active{border-color:#9333ea;background:linear-gradient(120deg,#f3e8ff,#e9d5ff);color:#581c87}
+#bindDialog .private-server-pill[data-private-server=shironet].is-active{border-color:#0284c7;background:linear-gradient(120deg,#e0f2fe,#bae6fd);color:#0c4a6e}
+body[data-art-theme=paradiselost] #bindDialog .private-server-row,html[data-ui-style=clean][data-clean-scheme=dark] #bindDialog .private-server-row{background:rgba(20,29,42,.88);border-color:rgba(84,198,172,.28)}
+body[data-art-theme=paradiselost] #bindDialog .private-server-label,html[data-ui-style=clean][data-clean-scheme=dark] #bindDialog .private-server-label{color:#9abac2}
+body[data-art-theme=paradiselost] #bindDialog .private-server-pill,html[data-ui-style=clean][data-clean-scheme=dark] #bindDialog .private-server-pill{background:rgba(28,39,56,.92);border-color:rgba(84,198,172,.32);color:#e6f5f2}
+body[data-art-theme=paradiselost] #bindDialog .private-server-pill.is-active,html[data-ui-style=clean][data-clean-scheme=dark] #bindDialog .private-server-pill.is-active{border-color:#c084fc;background:rgba(107,33,168,.55);color:#ffffff}
+body[data-art-theme=paradiselost] #bindDialog .private-server-pill[data-private-server=shironet].is-active,html[data-ui-style=clean][data-clean-scheme=dark] #bindDialog .private-server-pill[data-private-server=shironet].is-active{border-color:#38bdf8;background:rgba(3,105,161,.55);color:#ffffff}
 body #bindDialog form{margin:0}body #bindDialog #bindForm>label,body #bindDialog #bindForm>.btn{margin:0}
 #bindDialog #oauthBind>.note{font-size:11px;line-height:1.65;margin:9px 0 0}#bindDialog .auth-source-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}#bindDialog .auth-source-options form{min-width:0}#bindDialog .auth-source-options button{width:100%;font-size:13px}
 #bindDialog .note{font-size:11px;line-height:1.65;color:var(--card-muted93)}#bindDialog .import-options{display:grid;gap:9px;margin:0}#bindDialog #fileImportHelp{margin:0}
@@ -99,7 +111,7 @@ body[data-art-theme=mate] :is(#siteAccountBody .source79-card,#siteAccountBody #
  body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog){width:calc(100% - 16px);padding:15px;border-radius:18px;max-height:94dvh}
  body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog) .dialoghead h2{font-size:18px}
  #bindDialog .bind-method93{padding:12px}#bindDialog .auth-source-options{grid-template-columns:1fr}
- #bindDialog .bind-mode-btns{gap:6px}#bindDialog .bind-mode-btn{min-height:44px;padding:6px 4px}#bindDialog .bind-mode-btn b{font-size:11.5px}#bindDialog .bind-mode-btn small{font-size:9.5px}
+ #bindDialog .bind-mode-btns{gap:6px}#bindDialog .bind-mode-btn{min-height:44px;padding:6px 4px}#bindDialog .bind-mode-btn b{font-size:11.5px}#bindDialog .bind-mode-btn small{font-size:9.5px}#bindDialog .private-server-row{padding:5px 7px;gap:6px}#bindDialog .private-server-pill{min-height:28px;padding:3px 6px;font-size:11.5px}
  #siteAccountBody #accountSettings,#siteAccountBody .account-password-card{padding:12px}
  #recommendDialog .advice-result{padding:11px;gap:4px 9px}#recommendDialog .advice-song b{font-size:15px}
  #recommendDialog .insight-gain{font-size:23px}

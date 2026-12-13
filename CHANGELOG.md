@@ -1,3 +1,24 @@
+# v309 · 新增私服卡号直连统一入口（RinNET / ShiroNet）、后台私服卡号分类与单曲榜纳入
+
+2026-12-13，基于 v308。
+
+- 变更：
+  - **统一绑定入口「私服卡号直连」（可选 RinNET / ShiroNet）**（`src/page.html`、`src/app.js`、`src/features.js`、`src/interface93.css`、`src/lxns79.js`、`src/refactor.js`、`src/core-polish198.css`、`src/penguin-dressup244.js`）：
+    - 将原绑定弹窗第二项按钮升级为「私服卡号直连（RinNET / ShiroNet）」，选中后在下方紧凑展开 `RinNET / ShiroNet` 二选一目标私服切换条（支持 X-VERSE-X / MATE / PARADISE LOST 与简洁版明暗双模式，320px–1440px 6 组视口零溢出，不新增 `!important` 或 `:not(#_)`）。
+    - 前端档案卡片、账号中心、站内统计说明与显示超越之力标签统一标识为「私服卡号 · RinNET」与「私服卡号 · ShiroNet」，并新增 `prov-shironet` 徽章样式。
+  - **接入 ShiroNet 标准 ARTEMiS 只读卡号直连同步**（`src/rinnet-server.js`、`src/server.js`、`src/growth79-server.js`、`src/domain.js`、`src/score-server.js`、`.env.example`、`deploy/standalone/.env.example`）：
+    - 实现纯只读 `PowerOn`（`Pragma: DFI` + Base64/zlib）、标准 SEGA/ARTEMiS `AimeDB`（TCP `22345` + 11 字节 Keychip + AES-128-ECB）与 `ChuniServlet`（`Content-Encoding: deflate` + `User-Agent: <Endpoint>#<uid>`）边缘 TCP 直连（绕开 Workers `fetch` 直连 IP 限制与非标 DFI 响应头冲突）；Keychip 严格从 `SHIRONET_KEYCHIP` 环境变量读取不入库。
+    - 遵循 ShiroNet 服主建议，默认按最高支持版本顺序（`255 → 250 → 245 → 240`）读取玩家资料与全量成绩、称号、角色与企鹅 7 部位装扮，高版本为空时平滑回退旧版；二次一键同步复用 `knownUserId`（`shiro-<uid>`）跳过 AimeDB 往返，过滤未游玩 0 分占位并严格解析布尔灯。
+  - **统一「私服卡号」种类标记与单曲排行榜 / 后台统计打通**（`src/server.js`、`deploy/cloudflare/admin-console.mjs`、`src/admin73.js`、`src/admin73.css`）：
+    - RinNET 与 ShiroNet 均归类为「私服卡号」种类：两者均可直接纳入「单曲排行榜」（支持同卡号去重及与国服源多源共存）并按日服 MATE 25000 口径独立纳入站内统计样本，同时严格隔离于国服总 OP / OP% / Rating / 角色等级榜之外。
+    - 管理后台概览、用户筛选标签、分段统计与用户列表徽章统一提供「私服卡号」分类（`provider=private_card` 一键筛选全部 RinNET + ShiroNet 玩家，并展示 `私服卡号 · RinNET` / `私服卡号 · ShiroNet` 标识，同时修正 `nonSampleReason108` 对私服卡号与 JSON 档案的归属误报）。
+- 验证：
+  - 新增 `tests/shironet-private-card-browser.mjs` 覆盖 ShiroNet DFI/AimeDB/deflate、`255 → 240` 回退、404 快速失败、6 视口 × 3 主题零溢出、单曲排行榜纳入与国服总榜隔离、二次同步跳过 AimeDB 及后台 `private_card` 聚合筛选；同步更新并增强 `tests/rinnet-bind-and-sync-browser.mjs`。
+  - 通过 `tests/shironet-private-card-browser.mjs`、`tests/rinnet-bind-and-sync-browser.mjs`、`tests/munet-rinnet-trophy-tierlist-browser.mjs`、`tests/penguin-avatar-tierlist-rinnet-browser.mjs`、`tests/v153-leaderboard-dedupe.mjs`、`tests/leaderboard-refresh135.mjs`、`tests/v265-stats-ssot.mjs`、`tests/audit127.mjs`、`tests/leaderboard108-browser.mjs`、`tests/unlock-board-ui-browser.mjs`、6 个 CI 核心纯 Node 单测与 4 个判定器自测。
+  - 三端构建（`build` / `build:cloudflare` / `package:selfhost`）、`verify-release.mjs`、`dx:doctor` 与 `debt-check.mjs`（零新增结构债务）全部通过；桌面 1440×900（亮/暗主题）与手机 390×844 截图人工核验无溢出截断。
+- 部署：已配置 Cloudflare Worker 生产 Secret `SHIRONET_KEYCHIP` / `SHIRONET_HOST`，推送至 `main` 由 Auto Deploy Production 自动部署并核验双域名 `/api/build` 与 `/healthz`。
+- 已知限制：无数据库结构变更。ShiroNet 生产同步依赖 Cloudflare Worker Secret `SHIRONET_KEYCHIP`（可选 `SHIRONET_HOST`，默认 `aime.shiroaura.top`）。
+
 # v308 · 排行榜严格按整点 / 0 点刷新，保存资料不再中途重建快照
 
 2026-12-13，基于 v307。

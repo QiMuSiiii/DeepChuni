@@ -35,7 +35,7 @@
   const cloud=typeof siteUser!=='undefined'&&siteUser?.preferences?.penguinOutfit;
   const curSrcOutfit=typeof current!=='undefined'&&current?.penguin?.outfit&&typeof current.penguin.outfit==='object'?current.penguin.outfit:null;
   const cloudObj=(cloud&&typeof cloud==='object')?cloud:null;
-  const curObj=curSrcOutfit?{...curSrcOutfit,source:current?.meta?.authMethod==='rinnet'?'rinnet':'direct',syncedAt:Number(current?.penguin?.readAt||0)||0,rawNames:current?.penguin?.rawNames||null}:null;
+  const curObj=curSrcOutfit?{...curSrcOutfit,source:(current?.meta?.authMethod==='rinnet'||current?.meta?.authMethod==='shironet')?current.meta.authMethod:'direct',syncedAt:Number(current?.penguin?.readAt||0)||0,rawNames:current?.penguin?.rawNames||null}:null;
   const cloudAt=Number(cloudObj?.syncedAt||0)||0;
   const curAt=Number(curObj?.syncedAt||0)||0;
   const srcObj=(cloudObj&&curObj)?(curAt>cloudAt?curObj:cloudObj):(cloudObj||curObj);

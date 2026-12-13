@@ -38,7 +38,7 @@ function resolveSyncedAvatarPreferences(payload,old={}){
  const autoSyncTrophy=old?.autoSyncTrophy!==false;
  const p=payload?.player;
  if(autoSyncTrophy&&p&&typeof p==='object'){
-  const is3SlotNet=payload?.meta?.provider==='DeepChuni 直连'||payload?.meta?.provider==='RinNET'||payload?.meta?.authMethod==='rinnet'||Object.hasOwn(p,'trophySub1')||Object.hasOwn(p,'trophySub2');
+  const is3SlotNet=payload?.meta?.provider==='DeepChuni 直连'||payload?.meta?.provider==='RinNET'||payload?.meta?.provider==='RinNET 私服'||payload?.meta?.provider==='ShiroNet 私服'||payload?.meta?.authMethod==='rinnet'||payload?.meta?.authMethod==='shironet'||Object.hasOwn(p,'trophySub1')||Object.hasOwn(p,'trophySub2');
   if(is3SlotNet&&Boolean(p.trophy||p.trophySub1||p.trophySub2)){
    if(next.trophyId!=null){next.trophyId=null;changed=true;}
    for(const k of ['trophyDisplay','trophySub1Id','trophySub1Display','trophySub2Id','trophySub2Display']){
@@ -182,7 +182,7 @@ async function persistProfilePreferences(source,user,env,visible){
  throw new AppError('档案正在被另一操作修改，请重试',409,'SCORE_CONFLICT');
 }
 function effectiveSourceTag109(provider,tag){
- if(provider==='rinnet')return 'other';
+ if(provider==='rinnet'||provider==='shironet')return 'other';
  return provider==='lxns'||provider==='fish'?'cn_arcade':tag||'cn_arcade';
 }
 function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
@@ -190,7 +190,7 @@ function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
 }
 function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const p=payload?.player||{};
- const mateRating=payload?.meta?.mateRating??(provider==='json'||provider==='rinnet'?p.rating??null:null);
+ const mateRating=payload?.meta?.mateRating??(provider==='json'||provider==='rinnet'||provider==='shironet'?p.rating??null:null);
  const cnRating=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnRating??null):null;
  const cnOp=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOp??null):null;
  const cnOpMax=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOpMax??null):null;

@@ -541,7 +541,7 @@ function syncedPlayerStats(provider,player){
   if(!net||typeof net!=='object')return null;
   // Only boards read from the profile-box background (v271) are trusted; v269/v270 stored a misread or null.
   board=net.boardSource==='profile'?net.board:null;op=net.op;opPct=normalizeSyncedOpPct(net.opPct);at=net.lastPlay||null;
- }else if(provider==='rinnet'||provider==='json'){
+ }else if(provider==='rinnet'||provider==='shironet'||provider==='json'){
   const net=player.net;
   op=net?.op??player.over_power;opPct=normalizeSyncedOpPct(net?.opPct??player.over_power_progress);at=net?.lastPlay||null;
  }else return null;

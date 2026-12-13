@@ -52,6 +52,7 @@ function sampleIdentityKeys226(provider,friendCode,summaryMeta){
  const keys=[];
  const fc=String(friendCode||'').trim();
  if(provider==='fish'&&fc)keys.push('fish:'+fc.normalize('NFKC').toLowerCase());
+ if((provider==='rinnet'||provider==='shironet')&&fc)keys.push(provider+':'+fc);
  if(/^\d{5,20}$/.test(fc))keys.push('fc:'+fc);
  let metaFc='';
  try{metaFc=String(JSON.parse(summaryMeta||'{}')?.player?.friend_code||'').trim();}catch{}
@@ -67,7 +68,7 @@ function nonSampleReason108(r,sampleOwnersByKey=null){
  if(Number(r.sample_opted_out)===1)return {kind:'withdrawn',reason:'用户或管理员主动撤回'};
  if(r.provider==='csv')return {kind:'unjoinable',reason:'CSV 导入暂不纳入样本'};
  if(r.mode==='developer')return {kind:'unjoinable',reason:'开发者查分数据不完整'};
- if(tag!=='cn_arcade')return {kind:'unjoinable',reason:`归属标签 (${tag}) 非国服街机`};
+ if(tag!=='cn_arcade'&&!['json','rinnet','shironet'].includes(r.provider))return {kind:'unjoinable',reason:`归属标签 (${tag}) 非国服街机`};
  if(Number(r.sample_eligible)===0||(partial&&r.provider!=='json'))return {kind:'unjoinable',reason:'部分残缺或禁止入池数据'};
  if(sampleOwnersByKey&&sampleOwnersByKey.size){
   const keys=sampleIdentityKeys226(r.provider,r.friend_code,r.summary_meta);
@@ -264,7 +265,8 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   if(s.provider==='manual')continue;
   let meta={};
   try{meta=JSON.parse(s.summary_meta||'{}');}catch{}
-  let rating=(s.provider==='json'||s.provider==='rinnet')?(meta.mateRating??meta.player?.rating??null):(meta.cnRating??meta.player?.rating??sampleBySource.get(s.id)??null);
+  const isPrivCard=s.provider==='rinnet'||s.provider==='shironet';
+  let rating=(s.provider==='json'||isPrivCard)?(meta.mateRating??meta.player?.rating??null):(meta.cnRating??meta.player?.rating??sampleBySource.get(s.id)??null);
   if(rating!=null)rating=Number(rating);
   if(!Number.isFinite(rating)||rating<=0)rating=null;
   const fitted=sampleBySource.get(s.id)??meta.fittedRating??null;
@@ -284,13 +286,13 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
    level:meta.player?.level??null,
    rating,
    fittedRating:(fitted!=null&&Number.isFinite(Number(fitted))&&Number(fitted)>0)?Number(fitted):null,
-   ratingScopeLabel:(s.provider==='json'||s.provider==='rinnet')?'MATE B50':'国服 B50'
+   ratingScopeLabel:(s.provider==='json'||isPrivCard)?'MATE B50':'国服 B50'
   };
   if(!sourcesByUser.has(s.user_id))sourcesByUser.set(s.user_id,[]);
   sourcesByUser.get(s.user_id).push(enriched);
  }
  const now=Date.now();
- const providerCounts={all:0,lxns:0,fish:0,direct:0,rinnet:0,json:0,csv:0,unbound:0};
+ const providerCounts={all:0,lxns:0,fish:0,direct:0,private_card:0,rinnet:0,shironet:0,json:0,csv:0,unbound:0};
  const privacyCounts={all:0,public:0,anonymous:0,off:0,hideLevel:0};
  const boardCounts={all:0,rainbow:0,platina:0,gold:0,silver:0,none:0};
  const sampleStatusCounts={all:0,enrolled:0,withdrawn:0,unjoinable:0};
@@ -305,6 +307,7 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   const sampleStatus=sampleUserIds.has(u.id)?'enrolled':withdrawnUserIds.has(u.id)?'withdrawn':'unjoinable';
   providerCounts.all++;
   if(!list.length)providerCounts.unbound++;
+  if(providers.some(p=>p==='rinnet'||p==='shironet'))providerCounts.private_card++;
   for(const p of providers)if(Object.hasOwn(providerCounts,p))providerCounts[p]++;
   privacyCounts.all++;
   if(privacy.mode==='anonymous')privacyCounts.anonymous++;
@@ -527,7 +530,9 @@ export async function adminConsole(request,env,ctx=null){
     lxns_users:dataset.providerCounts.lxns,
     fish_users:dataset.providerCounts.fish,
     direct_users:dataset.providerCounts.direct,
+    private_card_users:dataset.providerCounts.private_card,
     rinnet_users:dataset.providerCounts.rinnet,
+    shironet_users:dataset.providerCounts.shironet,
     json_users:dataset.providerCounts.json,
     samples:dataset.samplesCount,
     unjoinable_samples:dataset.nonSample.unjoinable.length,
@@ -582,8 +587,11 @@ export async function adminConsole(request,env,ctx=null){
    const projected=[];
    for(const u of dataset.allUsers){
     if(providerFilter==='unbound'&&u.sourcesList.length>0)continue;
-    if(['lxns','fish','direct','rinnet','json','csv'].includes(providerFilter)&&!u.providers.includes(providerFilter))continue;
-    const chosenSource=['lxns','fish','direct','rinnet','json','csv'].includes(providerFilter)
+    if(providerFilter==='private_card'&&!u.providers.some(p=>p==='rinnet'||p==='shironet'))continue;
+    if(['lxns','fish','direct','rinnet','shironet','json','csv'].includes(providerFilter)&&!u.providers.includes(providerFilter))continue;
+    const chosenSource=providerFilter==='private_card'
+     ?u.sourcesList.find(s=>s.provider==='rinnet'||s.provider==='shironet')
+     :['lxns','fish','direct','rinnet','shironet','json','csv'].includes(providerFilter)
      ?u.sourcesList.find(s=>s.provider===providerFilter)
      :(u.sourcesList[0]||null);
     const rating=chosenSource?(chosenSource.rating??(chosenSource.provider!=='json'?u.fallbackSampleRating:null)):null;
@@ -626,13 +634,14 @@ export async function adminConsole(request,env,ctx=null){
    const bandMap=new Map();
    for(const row of projected){
     const key=row.ratingBand;
-    if(!bandMap.has(key))bandMap.set(key,{band:key,label:row.ratingBandLabel,min:row.ratingBandMin,count:0,lxns:0,fish:0,direct:0,rinnet:0,json:0});
+    if(!bandMap.has(key))bandMap.set(key,{band:key,label:row.ratingBandLabel,min:row.ratingBandMin,count:0,lxns:0,fish:0,direct:0,private_card:0,rinnet:0,shironet:0,json:0});
     const entry=bandMap.get(key);
     entry.count++;
     if(row.activeProvider==='lxns')entry.lxns++;
     else if(row.activeProvider==='fish')entry.fish++;
     else if(row.activeProvider==='direct')entry.direct++;
-    else if(row.activeProvider==='rinnet')entry.rinnet++;
+    else if(row.activeProvider==='rinnet'){entry.rinnet++;entry.private_card++;}
+    else if(row.activeProvider==='shironet'){entry.shironet++;entry.private_card++;}
     else if(row.activeProvider==='json')entry.json++;
    }
    const ratingBands=[...bandMap.values()].sort((a,b)=>{

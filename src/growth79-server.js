@@ -129,7 +129,7 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
   // permanently destroy the player's stored board. Display/leaderboard cap dynamically
   // against summary_meta.earnedBoard instead.
   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpMaxBase:metrics.cnOpMaxBase,cnOpPct:metrics.cnOpPct}:{})};
- }else if(provider==='rinnet'&&payload&&typeof payload==='object'){
+ }else if((provider==='rinnet'||provider==='shironet')&&payload&&typeof payload==='object'){
   try{
    const jpCat=await queryCatalogFor('jp',25000,env);
    const dedup=new Map();
@@ -371,9 +371,10 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
   try{
    const run=async(credentials,latest)=>{
     await rateAuth(requestForFishRate(user),env,'source79-sync');
-    const knownRinUid=source.provider==='rinnet'&&/^rin-(\d+)$/.test(String(source.friend_code||''))?String(source.friend_code).slice(4):'';
+    const isPrivCard=source.provider==='rinnet'||source.provider==='shironet';
+    const knownRinUid=typeof privateCardUidFromFriendCode==='function'?privateCardUidFromFriendCode(source.provider,source.friend_code):(source.provider==='rinnet'&&/^rin-(\d+)$/.test(String(source.friend_code||''))?String(source.friend_code).slice(4):'');
     const payload=await syncData(credentials,env,{knownUserId:knownRinUid,sourceId:source.id,ctx});
-    const rinTrophies=source.provider==='rinnet'&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;
+    const rinTrophies=isPrivCard&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;
     if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;
     let prevPayObj=null;
     const getPrevPay=()=>{if(prevPayObj===null){try{prevPayObj=JSON.parse(latest.payload||'{}')||{};}catch{prevPayObj={};}}return prevPayObj;};
@@ -382,7 +383,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     if(source.provider==='lxns'&&String(payload.player.friend_code)!==source.friend_code)throw new AppError('落雪玩家归属发生变化，请重新授权',409,'LXNS_IDENTITY');
     const prevScores180=Array.isArray(getPrevPay().scores)?getPrevPay().scores:[];
     const isEdgeCtx=Boolean(ctx&&typeof ctx.waitUntil==='function'&&typeof ctx.passThroughOnException==='function');
-    if(source.provider==='rinnet'&&typeof persistRinnetExtras==='function'){
+    if(isPrivCard&&typeof persistRinnetExtras==='function'){
      const pJob=persistRinnetExtras(source.id,user,{...payload,_rinnetTrophies:rinTrophies},env).catch(()=>{});
      if(isEdgeCtx)ctx.waitUntil(pJob);
      else await pJob;
@@ -406,7 +407,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     ]);
     const snapJob=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
     const lbJob=()=>syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
-    const sampleJob=()=>source.provider==='rinnet'&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
+    const sampleJob=()=>isPrivCard&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
     let completedTodos=[];
     if(isEdgeCtx){
      ctx.waitUntil(Promise.all([snapJob(),lbJob(),sampleJob()]));

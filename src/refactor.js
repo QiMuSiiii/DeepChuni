@@ -630,7 +630,7 @@ function homePrivacyMask(label){
  return `<span class="home-private-mask"><span class="home-private-label">${label}</span><span class="home-private-dots" aria-hidden="true">••••••</span></span>`;
 }
 function homeSourceBarHTML226(){
- const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'直连':s?.provider==='rinnet'?'RinNET':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
+ const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'直连':s?.provider==='rinnet'?'RinNET':s?.provider==='shironet'?'ShiroNet':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
  if(!siteUser){
   return `<div class="home-source-bar226 is-guest226" id="homeSourceBar226"><span class="hsb-label226">演示档案</span><div class="hsb-actions226"><button type="button" class="btn small gold hsb-bind226" id="homeQuickBindBtn226">＋ 绑定我的数据源</button></div></div>`;
  }
@@ -758,10 +758,10 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
    <p>S (975,000) 起按「定数 × 5 + 分数段插值 + 连击加分」计算，单曲按 0.005 向下取整后累加，总百分比截断显示 2 位小数。进入「分类 OP」页面则按单张谱面全难度累加统计。</p>
   </details>
  </div>`;
- // v267: synced state (NET / LXNS / RinNET values as-is) shown under the site-computed 玩家 OP.
- const syncedProvider267=(current?.provider==='lxns'||/落雪|LXNS/i.test(String(current?.meta?.provider||'')))?'lxns':(current?.provider==='direct'||current?.meta?.provider==='DeepChuni 直连')?'direct':(current?.provider==='rinnet'||current?.meta?.authMethod==='rinnet')?'rinnet':(current?.provider==='json'||current?.meta?.provider==='JSON 导入')?'json':null;
+ // v267: synced state (NET / LXNS / Private Card values as-is) shown under the site-computed 玩家 OP.
+ const syncedProvider267=(current?.provider==='lxns'||/落雪|LXNS/i.test(String(current?.meta?.provider||'')))?'lxns':(current?.provider==='direct'||current?.meta?.provider==='DeepChuni 直连')?'direct':(current?.provider==='rinnet'||current?.meta?.authMethod==='rinnet')?'rinnet':(current?.provider==='shironet'||current?.meta?.authMethod==='shironet')?'shironet':(current?.provider==='json'||current?.meta?.provider==='JSON 导入')?'json':null;
  const synced267=syncedProvider267&&!theoretical&&typeof syncedPlayerStats==='function'?syncedPlayerStats(syncedProvider267,current?.player):null;
- const syncedOpHTML267=synced267&&synced267.op!=null?`<span class="player-op-value net-op272" title="${syncedProvider267==='lxns'?'落雪':syncedProvider267==='rinnet'?'RinNET':syncedProvider267==='json'?'导出存档':'NET'} 同步：游戏内游玩后才会更新${synced267.at?' · 最终游玩 '+esc(synced267.at):''}"><span class="op-label198">显示超越之力<span class="op-colon198">：</span></span><b>${opFixed(synced267.op)}${synced267.opPct!=null?` (${opFixed(synced267.opPct)}%)`:''}</b></span>`:'';
+ const syncedOpHTML267=synced267&&synced267.op!=null?`<span class="player-op-value net-op272" title="${syncedProvider267==='lxns'?'落雪':syncedProvider267==='rinnet'?'RinNET':syncedProvider267==='shironet'?'ShiroNet':syncedProvider267==='json'?'导出存档':'NET'} 同步：游戏内游玩后才会更新${synced267.at?' · 最终游玩 '+esc(synced267.at):''}"><span class="op-label198">显示超越之力<span class="op-colon198">：</span></span><b>${opFixed(synced267.op)}${synced267.opPct!=null?` (${opFixed(synced267.opPct)}%)`:''}</b></span>`:'';
  const equippedTrophies297=theoretical?[]:(typeof selectedTrophies297==='function'?selectedTrophies297(trophyData,pref,p):(t?[t]:[]));
  const homeTrophyMarkup297=renderTrophyStack297(equippedTrophies297,theoretical);
  const homePenguinMarkup297=(siteUser&&!demo&&!isPreview197&&!theoretical&&pref.showHomePenguin!==false&&typeof window!=='undefined'&&typeof window.buildPenguinStageHtml244==='function')

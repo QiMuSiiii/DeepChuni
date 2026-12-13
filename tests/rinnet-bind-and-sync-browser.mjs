@@ -155,15 +155,17 @@ try {
   assert.equal(uiCheck.hasFriendFields, false, '#friendFields must be removed');
   assert.deepEqual(
     uiCheck.btns.map((b) => b.mode),
-    ['personal', 'rinnet', 'fish'],
-    'Buttons must be in order: 落雪个人API (1st), RinNET卡号 (2nd), 水鱼Token (3rd)'
+    ['personal', 'private', 'fish'],
+    'Buttons must be in order: 落雪个人API (1st), 私服卡号直连 (2nd), 水鱼Token (3rd)'
   );
   assert.deepEqual(
     uiCheck.btns.map((b) => b.title),
-    ['落雪个人 API', 'RinNET 卡号', '水鱼 Token'],
+    ['落雪个人 API', '私服卡号直连', '水鱼 Token'],
     'Button titles must match requested order'
   );
   assert.equal(uiCheck.btns[0].active, true, 'personal must be selected by default');
+  const privHiddenInit = await page.evaluate(() => Boolean(document.querySelector('#privateServerRow')?.hidden));
+  assert.equal(privHiddenInit, true, '#privateServerRow must stay hidden until 私服卡号直连 is selected');
 
   // Verify 6 required viewports have zero horizontal overflow inside #bindDialog
   const viewports = [
@@ -192,16 +194,26 @@ try {
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // Click RinNET button (2nd button) directly
-  await page.click('#bindModeBtns [data-bind-mode="rinnet"]');
+  // Click 私服卡号直连 button (2nd button) directly — RinNET is default private server
+  await page.click('#bindModeBtns [data-bind-mode="private"]');
   const rinModeState = await page.evaluate(() => ({
     mode: document.querySelector('#authMode').value,
+    privRowHidden: Boolean(document.querySelector('#privateServerRow')?.hidden),
+    pills: [...document.querySelectorAll('#privateServerRow [data-private-server]')].map((p) => ({
+      srv: p.dataset.privateServer,
+      active: p.classList.contains('is-active'),
+    })),
     inputType: document.querySelector('#tokenInput').type,
     inputMode: document.querySelector('#tokenInput').inputMode,
     btnText: document.querySelector('#connectBtn').textContent.trim(),
     labelText: document.querySelector('#tokenInputLabel').textContent.trim(),
   }));
   assert.equal(rinModeState.mode, 'rinnet');
+  assert.equal(rinModeState.privRowHidden, false, '#privateServerRow must be visible when 私服卡号直连 is selected');
+  assert.deepEqual(rinModeState.pills, [
+    { srv: 'rinnet', active: true },
+    { srv: 'shironet', active: false },
+  ]);
   assert.equal(rinModeState.inputType, 'text', 'RinNET card input must be visible text, not password dots');
   assert.equal(rinModeState.inputMode, 'numeric');
   assert.equal(rinModeState.btnText, '导入 RinNET 数据');
