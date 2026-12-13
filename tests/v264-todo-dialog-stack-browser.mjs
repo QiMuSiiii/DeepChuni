@@ -101,6 +101,19 @@ try {
     assert.ok(!r.docOver && r.over === 0 && r.clip.length === 0, `${width}x${height} layout: ` + JSON.stringify(r));
   }
 
+  // In 推 Rating / 补 OP, the quick 待打 button adds the chart and a second click removes it again (moved from v151).
+  await page.evaluate(() => { for (const d of [...document.querySelectorAll('dialog[open]')].reverse()) d.close(); openRecommendations('op'); });
+  await page.waitForSelector('#adviceResults [data-quick-todo105]', { timeout: 10000 });
+  const todoState = () => page.evaluate(() => { const b = document.querySelector('#adviceResults [data-quick-todo105]'); return [b.classList.contains('is-added'), b.textContent.replace(/\s+/g, '')]; });
+  const [wasAdded] = await todoState();
+  for (const expected of [!wasAdded, wasAdded]) {
+    await page.evaluate(() => document.querySelector('#adviceResults [data-quick-todo105]').click());
+    await page.waitForFunction(want => document.querySelector('#adviceResults [data-quick-todo105]')?.classList.contains('is-added') === want, expected);
+    const [added, text] = await todoState();
+    assert.match(text, added ? /已待打/ : /\+待打/, 'quick to-do label follows its state');
+  }
+  await page.evaluate(() => { for (const d of [...document.querySelectorAll('dialog[open]')].reverse()) d.close(); });
+
   assert.deepEqual(pageErrors, [], 'no page errors: ' + pageErrors.join(' | '));
   console.log('PASS v264 dialog stack: toolbox→list→detail→viewer one-level returns, layered Esc, sandbox stacking, multi-select difficulty chips, 5 viewport sizes overflow-free.');
 } finally {

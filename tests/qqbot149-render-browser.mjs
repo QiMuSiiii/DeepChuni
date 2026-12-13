@@ -82,6 +82,10 @@ try{
  assert.ok(verOrigin.total>=90,'ORIGIN song list: '+verOrigin.total);assert.match(verOrigin.label,/ORIGIN.*X-VERSE-X/);
  const verCryP=await render({kind:'version-songs',songVersion:14500,songVersionName:'CRYSTAL PLUS',region:'jp',version:24500,difficulties:null,sourceId:''});
  assert.ok(verCryP.total>=60,'CRYSTAL PLUS song list: '+verCryP.total);assert.match(verCryP.label,/CRYSTAL PLUS.*X-VERSE-X/);
+ // OP% colours map the official 70/80/90/95 bands (opPctTier) onto the render palette.
+ assert.deepEqual(await page.evaluate(()=>[69.99,70,79.99,80,90,94.99,95,99.8].map(p=>qq151OpTierVisual(p,false).id)),['white','silver','silver','gold','platina','platina','rainbow','rainbow']);
+ const help=await render({kind:'help',group:true,region:'cn',version:24527,theme:'xvx',sourceId:''});
+ assert.deepEqual([help.width,help.height],[1440,1696],'help infographic size (8+8 rows)');assert.match(help.label,/一图流/);
  await assert.rejects(page.evaluate(token=>qq150BrowserRender({token}),sign({kind:'b50',region:'jp',version:25000})),/请先绑定/);
  assert.deepEqual(errors,[]);
  console.log('PASS QQ full single-image rendering '+JSON.stringify(results));
