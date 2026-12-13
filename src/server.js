@@ -43,7 +43,7 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
  ]);
  const userById=new Map((usersRes.results||[]).map(u=>[u.id,u]));
  const snapRes=await getPlayerLeaderboardSnapshot281(env,period,type,'op');
- const snap=snapRes.data||{entries:[],refreshedAt:Date.now()};
+ const snap=snapRes.data||{entries:[],refreshedAt:period.startAt};
  const rankedEntries=[],optedOut=[];
  for(const entry of snap.entries||[]){
   const settings=privacy.get(entry.userId);
@@ -1806,7 +1806,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    if(valid.length)songCandidates.push(valid);
    else songDuplicateUserIds.push(grp.userId);
   }
-  return {refreshedAt:Date.now(),activeList:dedupedList,songCandidates,songDuplicateUserIds,unboundUserIds,duplicateUserIds};
+  return {refreshedAt:period.startAt,activeList:dedupedList,songCandidates,songDuplicateUserIds,unboundUserIds,duplicateUserIds};
  },ctx);
  return res.data;
 }
@@ -1858,7 +1858,7 @@ async function characterLeaderboard130(env,period,ctx){
  const entries=roster.activeList.filter(entry=>LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&entry.characterName&&entry.characterLevel!==null)
   .sort((a,b)=>b.characterLevel-a.characterLevel||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)))
   .map(({userId,board,name,characterName,characterLevel,characterAvatar})=>({userId,board,name,characterName,characterLevel,characterAvatar,rankKey:characterLevel}));
- return {entries,refreshedAt:Date.now(),duplicateUserIds:roster.duplicateUserIds||[]};
+ return {entries,refreshedAt:period.startAt,duplicateUserIds:roster.duplicateUserIds||[]};
 }
 function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){
  return getLeaderboardCache136(env,period,sort==='pct'?'op-pct':type,async()=>{
@@ -1916,7 +1916,7 @@ function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){
    ...(sort==='pct'?{rankOpPct:e.pctUnits/100,rankOpPctSource:e.opPctSource}:{}),
    rating:e.cnRating!=null?ratingFloor(e.cnRating):null
   }));
-  return {refreshedAt:Date.now(),entries,statusByUserId};
+  return {refreshedAt:period.startAt,entries,statusByUserId};
  },ctx);
 }
 
@@ -2133,7 +2133,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
   }));
   const songBoundUserIds=songGroups.map(cands=>cands[0]?.userId).filter(Boolean);
   const songDupUserIds=Array.isArray(roster.songDuplicateUserIds)?roster.songDuplicateUserIds:roster.duplicateUserIds;
-  return {refreshedAt:Date.now(),entries:ranked,duplicateUserIds:songDupUserIds,unboundUserIds:roster.unboundUserIds,boundUserIds:songBoundUserIds};
+  return {refreshedAt:period.startAt,entries:ranked,duplicateUserIds:songDupUserIds,unboundUserIds:roster.unboundUserIds,boundUserIds:songBoundUserIds};
  },ctx);
  const snap=snapRes.data;
  const board=publishedLeaderboard(snap,type,currentUser,privacy);
@@ -3475,21 +3475,9 @@ self.addEventListener('fetch',e=>{
      if(Number.isFinite(metrics.cnOpMaxBase))nextSummary.cnOpMaxBase=metrics.cnOpMaxBase;
      if(Number.isFinite(metrics.cnOpPct))nextSummary.cnOpPct=metrics.cnOpPct;else delete nextSummary.cnOpPct;
      await env.DB.prepare('UPDATE sources SET summary_meta=? WHERE id=? AND user_id=?').bind(JSON.stringify(nextSummary),source.id,user.id).run();
-     const synced=leaderboardSyncedStats267(source.provider,nextSummary);
-     const hasSyncedOp=synced?.op!=null&&synced.op!==''&&Number.isFinite(Number(synced.op))&&Number(synced.op)>=0;
-     const hasSyncedPct=synced?.opPct!=null&&synced.opPct!==''&&normalizeSyncedOpPct(synced.opPct)!=null;
-     if(!hasSyncedOp||!hasSyncedPct){
-      lbMemoryCache108.clear();
-      await env.DB.prepare('DELETE FROM leaderboard_snapshots108 WHERE cache_key LIKE ?').bind(HOURLY_LEADERBOARD_PREFIX+'%').run().catch(()=>{});
-     }
     }catch{}
    }
-   // A source that never chose an avatar shows the default one, so that is not a change.
-   const prevEffectiveAvatar=isValidSourceAvatar304(previousPreferences.avatar)?previousPreferences.avatar:DEFAULT_AVATAR_ID;
-   if(nextAvatar!==prevEffectiveAvatar||Boolean(nextAvatarData)!==Boolean(previousPreferences.avatarData)||(pref.displayName!==undefined&&(displayName||'')!==(previousPreferences.displayName||''))){
-    lbMemoryCache108.clear();
-    await env.DB.prepare('DELETE FROM leaderboard_snapshots108 WHERE cache_key LIKE ?').bind(HOURLY_LEADERBOARD_PREFIX+'%').run().catch(()=>{});
-   }
+   // Leaderboards only change at their scheduled refresh; profile edits show up in the next round.
    return json({preferences:savedPreferences,prefSig:prefSig108(savedPreferences)});}
   if(action==='verify-board'&&method==='POST'){
     const boards=['none','silver','gold','platina','rainbow'];
