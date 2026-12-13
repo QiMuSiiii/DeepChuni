@@ -2636,9 +2636,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-highlight
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-highlight-chip105 small {
   color: #fb7185 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-error100 {
-  color: #fda4af !important;
-}
 
 /* PARADISE LOST Glowing Dark Status, Admin, Private & Kind Badges */
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-admin100 {
@@ -2694,22 +2691,11 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #notificationsDia
   border-color: rgba(46, 242, 184, 0.28) !important;
   color: #f0faf8 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #notificationsDialog100 .notice-row111:hover {
-  background: rgba(24, 38, 56, 0.96) !important;
-  border-color: #2ef2b8 !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #notificationsDialog100 .notice-row111.unread {
-  background: linear-gradient(130deg, rgba(46, 22, 48, 0.94) 0%, rgba(20, 28, 46, 0.94) 100%) !important;
   border-color: rgba(244, 114, 182, 0.56) !important;
-  border-inline-start-color: #f43f5e !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #notificationsDialog100 .notice-row111 img.wish-avatar {
   background: rgba(14, 21, 34, 0.95) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #notificationsDialog100 .notice-empty111 {
-  background: rgba(12, 19, 32, 0.72) !important;
-  border-color: rgba(46, 242, 184, 0.28) !important;
-  color: #a8c7d4 !important;
 }
 
 /* 8D. PARADISE LOST Site-Wide Residual Dark-Purple Ink & Pale-Purple Slab Eradication */
@@ -2815,14 +2801,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .detail-score-edi
   background: rgba(16, 48, 56, 0.92) !important;
   border-color: rgba(46, 242, 184, 0.48) !important;
   color: #7bfce0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .score-delete-area {
-  border-top-color: rgba(98, 152, 178, 0.24) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .insight-dialog .btn.danger {
-  background: rgba(96, 22, 46, 0.86) !important;
-  border-color: rgba(244, 114, 182, 0.52) !important;
-  color: #fecdd3 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .bill-filter-bar .btn.active {
   background: linear-gradient(135deg, rgba(16, 56, 62, 0.94), rgba(44, 28, 76, 0.94)) !important;
@@ -2956,10 +2934,8 @@ html:root body:not(#_):not(#__) #versionPage #trophySongProgress .title-song-hea
   /* 9C. Leaderboard (#leaderboardPage .lb-header107) — Title Left, Tabs Right, Settings Anchored Far-Right */
   html:root body:not(#_):not(#__) #leaderboardPage .lb-header107 {
     display: flex !important;
-    align-items: center !important;
     justify-content: flex-start !important;
     flex-wrap: wrap !important;
-    gap: 10px 12px !important;
     padding-bottom: 14px !important;
     margin-bottom: 14px !important;
   }
@@ -3169,11 +3145,7 @@ html:root body:not(#_):not(#__) #versionCharacterHost137 .net-chara-top137 {
   min-width: 0 !important;
 }
 html:root body:not(#_):not(#__) #versionCharacterHost137 .net-chara-actions137 {
-  display: inline-flex !important;
-  align-items: center !important;
   justify-content: flex-end !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
   margin-left: auto !important;
 }
 html:root body:not(#_):not(#__) #versionCharacterHost137 :is(.net-chara-console137, .net-chara-toolbar137) :is(.btn, button.btn) {

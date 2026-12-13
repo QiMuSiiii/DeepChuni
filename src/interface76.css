@@ -1,6 +1,6 @@
 /* Shared clear copy, neutral-board motion and the player wish board. */
-.head .brand>span{white-space:nowrap;letter-spacing:.3px;font-family:'Segoe UI','Microsoft YaHei',sans-serif;font-size:16px}
-@media(max-width:760px){.head .brand>span{display:block!important;font-size:12px;padding-left:8px}.head .brand{gap:7px}.head .brand>img{width:70px;height:36px}.head{flex-wrap:wrap;gap:7px}.head .headright{max-width:100%;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}}
+.head .brand>span{font-family:'Segoe UI','Microsoft YaHei',sans-serif}
+@media(max-width:760px){.head .brand>span{font-size:12px;padding-left:8px}.head{flex-wrap:wrap;gap:7px}.head .headright{margin-left:auto;justify-content:flex-end}}
 :is(.player-home.compact-profile,.board-preview).possession-none:not(.theoretical-profile)::before{opacity:.88;transform:translate3d(-34%,0,0);animation:net-diagonal-travel 3.8s cubic-bezier(.25,1,.35,1) infinite!important}
 :is(.player-home.compact-profile,.board-preview).possession-none:not(.theoretical-profile)::after{display:block!important;animation:net-sparkle-twinkle 2.4s ease-in-out infinite alternate!important}
 body.lowmotion :is(.player-home.compact-profile,.board-preview).possession-none:not(.theoretical-profile)::before,body.lowmotion :is(.player-home.compact-profile,.board-preview).possession-none:not(.theoretical-profile)::after{animation:none!important;transform:none!important}

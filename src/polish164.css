@@ -675,8 +675,6 @@ body #shareExportDialog .export-del-inline164 {
   align-items: center !important;
   justify-content: center !important;
   gap: 5px !important;
-  height: 36px !important;
-  min-height: 36px !important;
   padding: 0 11px !important;
   margin: 0 !important;
   border-radius: 10px !important;
@@ -2435,7 +2433,6 @@ dialog:modal {
   overscroll-behavior: contain;
 }
 dialog::backdrop {
-  overflow: hidden;
   overscroll-behavior: contain;
 }
 
