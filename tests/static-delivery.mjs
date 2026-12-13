@@ -25,4 +25,16 @@ assert.match(await cacheControl('/api/catalog?fast=1'), /public, max-age=60/);
 // Aliases use a 120 s TTL with stale-while-revalidate (src/server.js aliases route).
 assert.match(await cacheControl('/api/aliases'), /public, max-age=120, stale-while-revalidate=1800/);
 
-console.log('PASS static-delivery: immutable revisioned app.js, no-store for unversioned or stale revisions, and catalog/alias cache lifetimes.');
+// Chart asset routes only serve allow-listed paths (moved from v151-arcade-charts-commands-browser).
+for (const path of ['/api/chart-layer/..%2F..%2Fetc/obj/passwd', '/api/chart-layer/12/badsub/12345mst.png', '/api/chart-sheet/..%2Fetc/00001/mst.webp']) {
+  assert.ok([400, 404].includes((await get(path)).status), path + ' must be rejected');
+}
+assert.equal((await get('/api/games/chartle/layer?t=not-valid-token&l=obj')).status, 400, 'invalid chartle token');
+assert.equal((await get('/api/games/chartle/layer?t=abc&l=evil')).status, 400, 'invalid chartle layer name');
+const assetJson = async path => { const res = await get(path); assert.equal(res.status, 200, path); return res.json(); };
+assert.ok(Object.keys((await assetJson('/asset/sdvxin-charts151')).bySong || {}).length >= 1900, 'sdvxin index maps 1900+ songs');
+const slices = await assetJson('/asset/chartle-slices151');
+assert.ok(Array.isArray(slices.slices) && slices.slices.length >= 25, 'chartle vector slices');
+assert.equal(typeof (await assetJson('/asset/chartle-crops151')).charts, 'object', 'chartle crops index');
+
+console.log('PASS static-delivery: immutable revisioned app.js, no-store for unversioned or stale revisions, catalog/alias cache lifetimes, and allow-listed chart asset routes.');

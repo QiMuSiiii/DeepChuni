@@ -73,6 +73,11 @@ try{
  ].map(r=>({...r,version:10000,unmatched:false}));
   DeepChuni107.parseComboCommand('倒挂');const ids=DeepChuni107.computeComboB50Rows(synth).map(r=>r.id+':'+r.level_index).sort();DeepChuni107.resetCombo();return ids;});
  assert.deepEqual(preset,['1002:3','1003:2','1004:1'],'op_inversion preset keeps only the lower-difficulty chart of each inversion');
+ // The web OP poster opens on the player's OP composition (OP 构成), like the rest of the site (moved from v151).
+ await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();openShareExport('op-report',{opMode:'overview'});}); // what the toolbox 导出 OP 图 entry runs (src/arcade-core151.js)
+ await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151',{state:'attached'});
+ assert.deepEqual(await page.evaluate(()=>[document.querySelector('#shareExportOpMode151')?.value,document.querySelector('#shareExportOpScope151')?.value]),['overview','player'],'OP poster defaults to the overview of 玩家 OP 构成');
+ await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
  assert.deepEqual(report.errors,[]);report.status='PASS';await context.close();
 }catch(error){report.status='FAIL';report.error=error.stack;throw error;}finally{await fs.writeFile(out+'/export-browser.json',JSON.stringify(report,null,2)+'\n');await browser.close();await server.close();}
 console.log('PASS export103 browser: FC/AJ/AJC pixels, >20-second complete batch, transient retry, accurate missing count, recovery, PNG and cancellation.');
