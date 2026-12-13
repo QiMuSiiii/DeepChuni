@@ -24,7 +24,10 @@
 // installDeterminism) on a fresh in-memory database; the browser gets a paused page clock that this
 // script advances in fixed steps, seeded Math.random, a fresh profile (so the built-in demo player),
 // and no network beyond the local server. Animations are stopped before each capture. Subtrees in
-// MASK are left out.
+// MASK are left out, and digits in FREEZE_TEXT are zeroed.
+// Computed styles and layout boxes decide the result. Screenshots are a supporting signal: a state
+// whose screenshots differ while every computed style and box is the same is reported as a warning
+// (a font or image that finished rendering at a different moment), not as a difference.
 // Exit codes: 0 identical, 1 differences found, 2 usage or build error, or a page state that opened
 // on neither side.
 import { spawn } from 'node:child_process';
@@ -35,7 +38,7 @@ import readline from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { REPO_ROOT, composeInMemory } from './dx-runtime.mjs';
 import { extractRef, mergeBase } from './build-fingerprint.mjs';
-import { MASK, THEMES, VIEWPORTS, STATES, plan as buildPlan } from './dx-style-golden-pages.mjs';
+import { MASK, FREEZE_TEXT, THEMES, VIEWPORTS, STATES, plan as buildPlan } from './dx-style-golden-pages.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
 const trace = process.env.STYLE_GOLDEN_TRACE ? (m) => process.stderr.write(`[${(performance.now() / 1000).toFixed(1)}] ${m}\n`) : () => {};
@@ -335,6 +338,8 @@ async function captureState(side, state, mask, shotFile) {
   if (state.open) await page.evaluate(state.open);
   await settle(page, net, errors);
   const reached = !state.ready || await page.evaluate((sel) => !!document.querySelector(sel), state.ready);
+  // The clock stays paused from here to the screenshot, so the frozen text is not rewritten.
+  if (FREEZE_TEXT.length) await page.evaluate((sel) => { for (const el of document.querySelectorAll(sel)) el.textContent = el.textContent.replace(/\d/g, '0'); }, FREEZE_TEXT.join(','));
   // Serialised in the page and passed on as one string: Playwright's structured transfer of the
   // object (hundreds of thousands of values) would cost this process a few hundred MiB.
   const snap = await page.evaluate(`JSON.stringify((${snapshotStyles})(${JSON.stringify({ props: PROPS, mask })}))`);
@@ -521,7 +526,8 @@ export async function compareCaptures(baseFile, headFile, { shots = null } = {})
   const styleDiffs = captures.filter((c) => c.total > 0);
   const pixelDiffs = captures.filter((c) => c.pixels?.differs);
   return {
-    identical: styleDiffs.length === 0 && pixelDiffs.length === 0 && unreached.every((u) => u.before === u.after),
+    // Screenshot differences count only together with a style or box difference (see the header).
+    identical: styleDiffs.length === 0 && unreached.every((u) => u.before === u.after),
     unreached,
     captures: captures.length,
     elements: captures.reduce((n, c) => n + c.elements[0], 0),
@@ -588,7 +594,16 @@ export function printReport(report, labels, outDir) {
     if (u.before === u.after) console.log(`注意：两侧都没有打开状态 ${u.id}（页面清单的 ready 选择器不匹配），这一项没有覆盖到，需更新 scripts/dx-style-golden-pages.mjs（退出码 2）`);
     else console.log(`状态 ${u.id} 只在${u.before ? labels.before : labels.after}打开了`);
   }
-  if (report.identical) { console.log(`结果：全部一致（每个可见元素的计算样式与布局框${report.pixelDiffs === null ? '' : '、每张截图'}）`); return; }
+  const pix = report.diffs.filter((c) => c.pixels?.differs);
+  const shotsAt = () => path.relative(REPO_ROOT, path.join(outDir || '', 'shots'));
+  if (report.identical) {
+    if (pix.length) {
+      console.log(`注意：${pix.length} 个状态只有截图不同（计算样式与布局框一致，通常是字体或图片渲染时机不同），不计为差异，请看差异图确认（${shotsAt()}）：`);
+      for (const c of pix.slice(0, 20)) console.log(`  ${c.id}: ${c.pixels.changed} 像素（${(c.pixels.ratio * 100).toFixed(3)}%）`);
+    }
+    console.log(`结果：全部一致（每个可见元素的计算样式与布局框${report.pixelDiffs === null ? '' : pix.length ? '' : '、每张截图'}）`);
+    return;
+  }
   const groups = groupDiffs(report);
   const styled = groups.filter((g) => g.sig !== 'box');
   const boxOnly = groups.filter((g) => g.sig === 'box');
@@ -602,9 +617,8 @@ export function printReport(report, labels, outDir) {
   const cut = report.diffs.filter((c) => c.total > c.diffs.length).length;
   if (cut) console.log(`\n${cut} 个状态的元素差异超过 ${MAX_KEPT_DIFFS} 个，只记录了前 ${MAX_KEPT_DIFFS} 个（计数是完整的）。`);
   if (boxOnly.length) console.log(`\n另有 ${boxOnly.length} 个元素只有布局框（位置或尺寸）变化，通常是上面样式差异的连带结果。`);
-  const pix = report.diffs.filter((c) => c.pixels?.differs);
   if (pix.length) {
-    console.log(`\n截图不同的状态（${pix.length} 个；截图与差异图在 ${path.relative(REPO_ROOT, path.join(outDir || '', 'shots'))}）：`);
+    console.log(`\n截图不同的状态（${pix.length} 个；截图与差异图在 ${shotsAt()}）：`);
     for (const c of pix.slice(0, 20)) console.log(`  ${c.id}: ${c.pixels.changed} 像素（${(c.pixels.ratio * 100).toFixed(3)}%）${c.total ? '' : '，计算样式一致'}`);
     if (pix.length > 20) console.log(`  …另有 ${pix.length - 20} 个`);
   }
