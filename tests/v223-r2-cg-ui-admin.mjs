@@ -140,7 +140,7 @@ try {
     });
     assert.equal(r1.status, 200);
     assert.ok(r1.body.reply.some(seg => seg.type === 'image'), 'bare group "混沌是什么歌" must return song overview image');
-    assert.ok(r1.body.reply.some(seg => seg.type === 'text' && /混沌|Chaotic|CHAOS|查歌/i.test(seg.text)), 'reply should contain song caption');
+    assert.ok(r1.body.reply.some(seg => seg.type === 'text' && /^(?:国服|日服|国际服) · /.test(seg.text) && !/^查歌/.test(seg.text)), 'reply should use safe catalog·version caption without 查歌 trigger');
 
     // 2b. Deleted song lookup via `cg` (pick first deleted song from src/deleted-songs-jp.json)
     const delData = JSON.parse(fs.readFileSync('src/deleted-songs-jp.json', 'utf8'));

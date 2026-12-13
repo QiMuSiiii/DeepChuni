@@ -1,3 +1,19 @@
+# v312 · 精简 QQ 机器人查分与定数表附文仅输出曲库与版本，全面避免群内机器人互触
+
+2026-12-13，基于 v311。
+
+- 变更：
+  - **统一净化 QQ 机器人发图附文（官方 Bot 与 NapCat 合作方网关共用）**（`src/qqbot149.js`、`src/qqbot132.js`）：
+    - 重写 `qq149Caption` 并新增 `qq149ScopeCaption`：B50 / B30 / 混合分表 / 自定义分表 / 定数表 / 拟合定数表 / 分数列表 / OP / 分类 OP / 查歌 / 谱面 / 版本曲目 / 版本称号进度等发图回复的附带文案均仅输出「曲库 · 版本」（如 `日服 · MATE`、`国服 · 中二节奏2027`、`日服 · ORIGIN`、`已删除曲 · 历史档案`），不再带 `B50`、`分表`、`定数表`、`分数列表`、`我的 OP`、`查歌`、`谱面` 等容易触发群内其他音游/查分机器人的关键词；长图私聊模式群内短提示同步移除内嵌指令词。
+    - 猜歌小游戏（曲绘猜歌 / 看谱猜歌）发图附文开头改为 `视野 xx%` / `实谱 x 小节`，去掉 `曲绘猜歌` / `看谱猜歌` 前缀，避免触发其他猜歌插件。
+  - **全面净化文字类回复开头关键词**（`src/qqbot132.js`、`src/qqbot-v231.js`）：
+    - 定数查歌（`ds 14.8`）、随机抽曲（`随机 14`）、达成率排行（`sssp` / `aj` / `fc`）、多曲匹配列表及查分文字兜底全部统一改为「曲库 · 版本」开头；账号绑定结果与传分错误提示加上 `✅` / `⚠️` 前缀，避免触发群内其他机器人的 `绑定` / `随机` / `定数表` / `传分` 指令。
+- 验证：
+  - 更新 `tests/qqbot132.mjs` 与 `tests/v220-partner-napcat.mjs`：在保留并增强所有指令解析与 `spec` 路由断言的基础上，新增全局防互触守卫断言（校验全量 150+ 条 QQ 回复均不以跨机器人触发词开头）。
+  - 通过 `tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v209-qq-fitted-and-drift.mjs`、`tests/v221-qq-sync.mjs`、`tests/v221-fitted-refresh.mjs`、`tests/v223-r2-cg-ui-admin.mjs`、`tests/render-release-manifest.mjs`、`tests/render-perf-optimizations.mjs` 及三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（0 警告）。
+- 部署：推送至 `main` 由 Auto Deploy Production 自动部署并核验双域名 `/api/build` 与 `/healthz`。
+- 已知限制：无数据库结构变更，无 Canvas 模板变更（无需重建香港渲染镜像）。
+
 # v311 · 管理后台别名审计曲库切换为日服全曲库（含 X-VERSE-X / MATE、WE 与日服删曲）
 
 2026-12-13，基于 v310。

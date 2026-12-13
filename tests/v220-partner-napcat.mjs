@@ -81,10 +81,13 @@ try {
 
   const b50 = await call(base({ userId: '10001', message: 'b50', messageId: 'b3' }));
   assert.equal(b50.status, 200);
+  const b50Text = b50.json.reply?.find(x => x.type === 'text')?.text || '';
+  assert.equal(b50Text, '国服 · 中二节奏2027', 'partner b50 caption must only output catalog & version to avoid cross-bot triggers');
   const b50Image = b50.json.reply?.find(x => x.type === 'image');
   assert.ok(b50Image?.url, 'bound b50 must return image: ' + JSON.stringify(b50.json));
   const fb = await call(base({ userId: '10001', message: 'fb 1j200', messageId: 'b4' }));
   assert.ok((fb.json.reply || []).length > 0, 'fb 1j200 must return a reply: ' + JSON.stringify(fb.json));
+  assert.doesNotMatch(fb.json.reply?.find(x => x.type === 'text')?.text || '', /^(?:b\d+|分表|定数表)/i, 'partner combo reply must not start with cross-bot trigger');
 
   // Group settings reuse the official role gates.
   const cfg = await call(base({ groupId: '20001', userId: '10002', messageType: 'group', atMe: true, role: 'owner', message: '群设置 猜歌 关', messageId: 'c1' }));

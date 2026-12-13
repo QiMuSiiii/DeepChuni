@@ -526,7 +526,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  if(!link?.user_id)return '你还没有绑定 DeepChuni 账号。请登录 deepchuni.xyz/qq-bot 复制「绑定 <8位码>」发送完成绑定后再传分。';
  const user=await env.DB.prepare('SELECT id,username,display_name,active_source_id,preferences_json FROM users WHERE id=?').bind(link.user_id).first();
  if(!user)return '未找到对应的 DeepChuni 账号，请重新绑定。';
- if(!qq231CheckUploadRate(user.id))return '传分操作过于频繁（每小时上限 30 次），请稍后再试。';
+ if(!qq231CheckUploadRate(user.id))return '⚠️ 传分操作过于频繁（每小时上限 30 次），请稍后再试。';
 
  // 2. Resolve song across CN -> JP -> Deleted
  const index=await songAliases132(env);
@@ -617,7 +617,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  try{
   validated=validateScoreCorrection({score:parsed.score,full_combo:nextLamp,full_chain:nextFch},noteCount);
  }catch(err){
-  return '传分校验未通过：'+(err?.message||'分数或达成标记不合法');
+  return '⚠️ 传分校验未通过：'+(err?.message||'分数或达成标记不合法');
  }
 
  // Anti-downgrade guard unless `覆盖` / `force`

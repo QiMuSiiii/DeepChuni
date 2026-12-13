@@ -835,19 +835,19 @@ async function qq132Binding(env,event,{name,input}){
     const consumed=await db.prepare("DELETE FROM qq_bot_challenges132 WHERE code_hash=? AND confirm_hash='web1step' AND qq_id LIKE 'web:%' AND expires_at>? RETURNING user_id")
      .bind(await hash('webbind:'+compactCode),now).first();
     if(!consumed?.user_id){
-     return '绑定码无效、已过期或已被使用。请打开 '+entry+' 复制最新的 8 位绑定指令后再发送。';
+     return '⚠️ 当前绑定码无效、已过期或已被使用。请打开 '+entry+' 复制最新的 8 位绑定指令后再发送。';
     }
     await db.batch(ids.writeKeys.map(k=>
      db.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?) ON CONFLICT(qq_id) DO UPDATE SET user_id=excluded.user_id,linked_at=excluded.linked_at')
       .bind(k,consumed.user_id,now)
     ));
-    return '绑定成功！已一步关联你的 DeepChuni 账号'+(ids.unionKey?'（已启用跨群/私聊互通）':'')+'。试试「b」「我的OP」或「分数列表 13+」。'+
+    return '✅ 账号绑定成功！已一步关联你的 DeepChuni 账号'+(ids.unionKey?'（已启用跨群/私聊互通）':'')+'。试试发送「b」「我的OP」或「分数列表 13+」。'+
      (event.group?'群聊个人查分结果对群成员可见。':'');
    }
    if(qq132CodePattern.test(rawInput.toLowerCase())){
     confirmCandidate=rawInput.toLowerCase();
    }else{
-    return '绑定码格式不正确（网页一步绑定码为 8 位字母数字）。请打开 '+entry+' 一键复制完整指令「绑定 XXXXXXXX」后发送。';
+    return '⚠️ 绑定码格式不正确（网页一步绑定码为 8 位字母数字）。请打开 '+entry+' 一键复制完整指令「绑定 XXXXXXXX」后发送。';
    }
   }else{
    const code=qq132Code();
@@ -868,7 +868,7 @@ async function qq132Binding(env,event,{name,input}){
   db.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?) ON CONFLICT(qq_id) DO UPDATE SET user_id=excluded.user_id,linked_at=excluded.linked_at')
    .bind(k,matched.user_id,now)
  ));
- return '绑定成功。试试「b」「我的OP」或「分数列表 13+」。';
+ return '✅ 账号绑定成功。试试发送「b」「我的OP」或「分数列表 13+」。';
 }
 async function qqSyncMetrics(env,result,source){
  const region=String(result?.jsonCatalog||result?.meta?.jsonCatalog||(source.sourceTag==='jp'?'jp':'cn')).toLowerCase();
@@ -3480,6 +3480,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const diffTag=qq153DiffTag(difficulties);
  const imageSpec={
   region,version,difficulty,difficulties,
+  ...(options.versionName?{versionName:options.versionName}:{}),
   sourceId:String(player?.id||''),
   ...(player?.mergeStrategy?{mergeStrategy:player.mergeStrategy,mergeSourceIds:player.mergeSourceIds}:{}),
   note:scope,
@@ -3659,7 +3660,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   }
   if(!found.length)return arg?'找不到曲目。可尝试全名、别名、拼音、曲目编号，或查版本如「查歌 origin」。':'用法：'+(publicSong?'查歌 曲名，或查谱 曲名 EXP/MAS/ULT/WE':'查分 曲名 MAS');
   if(found.length>1&&!qq132ExactMatch(found[0],arg,index)){
-   return qq132Page('匹配曲目 · '+lookupSpec.note,found,page,song=>song.title+(song.deleted?' [已删除曲]':'')+'（编号 '+song.id+'）');
+   return qq132Page(lookupSpec.note+' · 匹配结果',found,page,song=>song.title+(song.deleted?' [已删除曲]':'')+'（编号 '+song.id+'）');
   }
   const song=found[0];
   const isDeletedSong=Boolean(song.deleted||foundFromDeleted223);
@@ -3710,7 +3711,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   const chosenPool=isDeletedSong?qq132Charts([song],true):charts;
   const chosen=chosenPool.filter(chart=>chart.id===song.id&&(!diffSet||diffSet.has(chart.level_index)));
   const details=player?qq132PlayerRows(chosen,player):chosen;
-  return [song.title+(isDeletedSong?' [已删除曲]':'')+' · '+(isDeletedSong?'已删除曲 · 历史档案':scope),'曲目编号 '+song.id,...details.map(chart=>{
+  return [(isDeletedSong?'已删除曲 · 历史档案':scope)+' · 《'+song.title+'》'+(isDeletedSong?' [已删除曲]':''),'曲目编号 '+song.id,...details.map(chart=>{
    const fc188=typeof fittedConstantEntry188==='function'?fittedConstantEntry188(Number(chart.weId||chart.id||song.id),chart.level_index,chart):null;
    const fitLbl188=fc188&&typeof fittedSourceLabel188==='function'?fittedSourceLabel188(fc188,true):'';
     const fitNote=fc188?(' · 拟合 '+fc188.hyb.toFixed(2)+' '+fitLbl188+(fc188.hasSite&&fc188.hasExt?('（站内'+fc188.site.toFixed(2)+'/站外'+fc188.ext.toFixed(2)+'）'):'')):'';
@@ -3722,14 +3723,14 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   const pool=levelScope.filter(chart=>!chartOPLocked(chart,null,{ignoreDefaultLock:true}));
   if(!pool.length)return '当前范围暂无可抽取谱面。';
   const chart=pool[Math.floor(Math.random()*pool.length)];
-  return '随机抽曲 · '+scope+'\n'+chart.title+' · '+qq132DiffLabel(chart)+' '+chart.level+' · '+qq132Const(chart);
+  return scope+' · 抽选结果\n'+chart.title+' · '+qq132DiffLabel(chart)+' '+chart.level+' · '+qq132Const(chart);
  }
  if(name==='constant'){
   const query=Number(level);
   if(!/^(?:[1-9]|1[0-6])\.\d$/.test(level))return '用法 · 定数查歌 14.8（支持 mas+ult 多难度）';
   const table=charts.filter(chart=>chart.constant===query&&(!diffSet||diffSet.has(chart.level_index)))
    .sort((a,b)=>(b.constant??-1)-(a.constant??-1)||b.level_index-a.level_index||a.title.localeCompare(b.title,'ja'));
-  return qq132Page('定数表 '+level+(diffTag?' '+diffTag:'')+' · '+scope,table,page,chart=>qq132Const(chart)+' '+qq132DiffLabel(chart)+' '+chart.title,
+  return qq132Page(scope+' · '+level+(diffTag?' '+diffTag:''),table,page,chart=>qq132Const(chart)+' '+qq132DiffLabel(chart)+' '+chart.title,
    '定数查歌 '+input.replace(/\s+\d+页$/,''));
  }
  if(Object.hasOwn(QQ153_RATE_METRICS,name)){
@@ -3776,7 +3777,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   const rateDiffLabel=options.full||!difficulties?'全难度':(difficulties.length>1?qq153DiffTag(difficulties):QQ132_DIFFS[difficulty]);
   const shortDiff=['BAS','ADV','EXP','MAS','ULT'];
   const titlePrefix=[level||'全部',rateDiffLabel,meta.label+'率'].filter(Boolean).join(' ');
-  return qq132Page(titlePrefix+(options.ascending?'(升序)':'')+' · '+vendor+' · '+scope,ranked,page,
+  return qq132Page(scope+' · '+titlePrefix+(options.ascending?'(升序)':'')+' · '+vendor,ranked,page,
    chart=>{
     const badgeParts=[];
     if(isMultiDiff)badgeParts.push(shortDiff[chart.level_index]);

@@ -97,56 +97,73 @@ try{
  await command('/help',undefined,undefined,true);
  assert.equal(replies.at(-1).msg_type,7);
  assert.equal(replies.at(-1).content,undefined);
- assert.match(await command('<@!12345678> /定数表13+'),/定数表 13\+/);
- assert.match(await command('/查歌Daphnis',undefined,undefined,true),/Daphnis/);
- assert.match(await command('/鸟率15'),/SSS率.*[0-9.]+%/s);
- assert.match(await command('/鸟加率14+'),/SSS\+率.*[0-9.]+%/s);
- assert.match(await command('/AJC率15'),/AJC率.*[0-9.]+%/s);
- assert.match(await command('/随机14'),/随机抽曲.* 14 /s);
- assert.match(await command('查歌 外神 MAS'),/MASTER.*[0-9]/);
- assert.match(await command('查歌 测试外号 MAS'),/Daphnis/);
- for(const [query,caption] of [
-  ['查谱狂命',/谱面 · 狂命 · MASTER 15 \(15\.2\).*日服 · MATE/s],
-  ['查歌 狂命 MAS',/谱面 · 狂命 · MASTER 15 \(15\.2\).*日服 · MATE/s],
-  ['查谱 outrage',/谱面 · OUTRAGE · MASTER 15 \(15\.4\).*国服 · 中二节奏2027/s],
-  ['查谱面 OUTRAGE EXP',/谱面 · OUTRAGE · EXPERT.*国服 · 中二节奏2027/s],
-  ['查谱 星界のプレアデス MAS',/谱面 · 星界のプレアデス · MASTER 13 \(13\.0\).*日服 · MATE/s]
+ assert.equal(await command('<@!12345678> /定数表13+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'constants');
+ assert.equal(env.__lastRenderSpec?.level,'13+');
+ assert.equal(await command('/查歌Daphnis',undefined,undefined,true),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'song');
+ assert.match(String(env.__lastRenderSpec?.songTitle||''),/Daphnis/);
+ assert.match(await command('/鸟率15'),/^国服 · 中二节奏2027 · 15 全难度 SSS率.*[0-9.]+%/s);
+ assert.match(await command('/鸟加率14+'),/^国服 · 中二节奏2027 · 14\+ 全难度 SSS\+率.*[0-9.]+%/s);
+ assert.match(await command('/AJC率15'),/^国服 · 中二节奏2027 · 15 全难度 AJC率.*[0-9.]+%/s);
+ assert.match(await command('/随机14'),/^国服 · 中二节奏2027 · 抽选结果.* 14 /s);
+ assert.equal(await command('查歌 外神 MAS'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.diffLabel,'MASTER');
+ assert.equal(await command('查歌 测试外号 MAS'),'国服 · 中二节奏2027');
+ assert.match(String(env.__lastRenderSpec?.songTitle||''),/Daphnis/);
+ for(const [query,expectedCaption,songRe,diffLabel,level,constStr] of [
+  ['查谱狂命','日服 · MATE',/狂命/,'MASTER','15','15.2'],
+  ['查歌 狂命 MAS','日服 · MATE',/狂命/,'MASTER','15','15.2'],
+  ['查谱 outrage','国服 · 中二节奏2027',/OUTRAGE/,'MASTER','15','15.4'],
+  ['查谱面 OUTRAGE EXP','国服 · 中二节奏2027',/OUTRAGE/,'EXPERT',null,null],
+  ['查谱 星界のプレアデス MAS','日服 · MATE',/星界のプレアデス/,'MASTER','13','13.0']
  ]){
-  assert.match(await command(query),caption);
+  assert.equal(await command(query),expectedCaption,query);
   assert.equal(replies.at(-1).msg_type,7,query);
+  assert.equal(env.__lastRenderSpec?.kind,'song-chart',query);
+  assert.match(String(env.__lastRenderSpec?.songTitle||''),songRe,query);
+  assert.equal(env.__lastRenderSpec?.diffLabel,diffLabel,query);
+  if(level)assert.equal(env.__lastRenderSpec?.level,level,query);
+  if(constStr)assert.equal(env.__lastRenderSpec?.constStr,constStr,query);
  }
  // v173: maimai DX crossover aliases, JP-only curated aliases, alias pinyin & Kanji simplification
- for(const [query,caption] of [
-  ['查歌 汉堡王',/B\.B\.K\.K\.B\.K\.K\./],
-  ['查歌 阿泰尔',/Altale/],
-  ['查歌 芭蕾舞者',/バレリーコ/],
-  ['查歌 潘多拉',/PANDORA PARADOXXX.*日服 · MATE/s],
-  ['查歌 panduola',/PANDORA PARADOXXX.*日服 · MATE/s],
-  ['查歌 毁灭321',/DESTRUCTION 3,2,1.*日服 · MATE/s],
-  ['查歌 豆荚',/DESTRUCTION 3,2,1.*日服 · MATE/s],
-  ['查歌 蜘蛛舞',/スパイダーダンス.*国服 · 中二节奏2027/s],
-  ['查歌 u3',/μ3.*日服 · MATE/s],
-  ['查歌 千本樱',/千本桜.*日服 · MATE/s],
-  ['查歌 星界昴宿',/星界のプレアデス.*日服 · MATE/s],
-  ['查歌 waishen',/Tru'nembra/i],
-  ['查歌 guzheguang',/Fracture Ray/],
-  ['查歌 山茶花 元宇宙',/Metaverse Do Be Like This.*日服 · MATE/s]
+ for(const [query,titleRe,expectedCaption] of [
+  ['查歌 汉堡王',/B\.B\.K\.K\.B\.K\.K\./,'国服 · 中二节奏2027'],
+  ['查歌 阿泰尔',/Altale/,'国服 · 中二节奏2027'],
+  ['查歌 芭蕾舞者',/バレリーコ/,'国服 · 中二节奏2027'],
+  ['查歌 潘多拉',/PANDORA PARADOXXX/,'日服 · MATE'],
+  ['查歌 panduola',/PANDORA PARADOXXX/,'日服 · MATE'],
+  ['查歌 毁灭321',/DESTRUCTION 3,2,1/,'日服 · MATE'],
+  ['查歌 豆荚',/DESTRUCTION 3,2,1/,'日服 · MATE'],
+  ['查歌 蜘蛛舞',/スパイダーダンス/,'国服 · 中二节奏2027'],
+  ['查歌 u3',/μ3/,'日服 · MATE'],
+  ['查歌 千本樱',/千本桜/,'日服 · MATE'],
+  ['查歌 星界昴宿',/星界のプレアデス/,'日服 · MATE'],
+  ['查歌 waishen',/Tru'nembra/i,'国服 · 中二节奏2027'],
+  ['查歌 guzheguang',/Fracture Ray/,'国服 · 中二节奏2027'],
+  ['查歌 山茶花 元宇宙',/Metaverse Do Be Like This/,'日服 · MATE']
  ]){
-  assert.match(await command(query),caption,query);
+  assert.equal(await command(query),expectedCaption,query);
+  assert.match(String(env.__lastRenderSpec?.songTitle||''),titleRe,query);
  }
  assert.match(await command('查谱 狂命 国服'),/找不到曲目/);
- assert.match(await command('查谱 outrage 国服'),/谱面 · OUTRAGE · MASTER 15 \(15\.4\).*国服 · 中二节奏2027/s);
+ assert.equal(await command('查谱 outrage 国服'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'song-chart');
+ assert.match(String(env.__lastRenderSpec?.songTitle||''),/OUTRAGE/);
+ assert.equal(env.__lastRenderSpec?.constStr,'15.4');
  const beforeImage=replies.length;
- assert.match(await command('定数表 13+ 3页'),/定数表 13\+/);
+ assert.equal(await command('定数表 13+ 3页'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'constants');
+ assert.equal(env.__lastRenderSpec?.level,'13+');
  assert.equal(replies.length,beforeImage+1);
  assert.equal(replies.at(-1).msg_type,7);
  assert.doesNotMatch(replies.at(-1).content,/第.*页/);
  assert.ok(replies.some(r=>r.msg_type===7));
- assert.match(await command('定数查歌 14.8'),/14\.8 MASTER/);
- assert.match(await command('定数表 13 日服 PARADISE LOST'),/日服 · PARADISE LOST/);
- assert.match(await command('鸟率 15'),/SSS率 · chunirec.*[0-9.]+%/s);
- assert.match(await command('鸟加率 15 ChuniSupport'),/SSS\+率 · ChuniSupport.*[0-9.]+%/s);
- assert.match(await command('AJC率 15 ChuniSupport'),/AJC率 · ChuniSupport.*[0-9.]+%/s);
+ assert.match(await command('定数查歌 14.8'),/^国服 · 中二节奏2027 · 14\.8.*14\.8 MASTER/s);
+ assert.equal(await command('定数表 13 日服 PARADISE LOST'),'日服 · PARADISE LOST');
+ assert.match(await command('鸟率 15'),/^国服 · 中二节奏2027 · 15 全难度 SSS率 · chunirec.*[0-9.]+%/s);
+ assert.match(await command('鸟加率 15 ChuniSupport'),/^国服 · 中二节奏2027 · 15 全难度 SSS\+率 · ChuniSupport.*[0-9.]+%/s);
+ assert.match(await command('AJC率 15 ChuniSupport'),/^国服 · 中二节奏2027 · 15 全难度 AJC率 · ChuniSupport.*[0-9.]+%/s);
  // v184: Rate rankings default to ALL difficulties (BAS–ULT); user can optionally filter by difficulty (e.g. mas, ult, exp, mas+ult)
  assert.match(await command('sssp 14.9'),/14\.9 全难度 SSS\+率 · chunirec.*\[(?:EXP|MAS|ULT)\].*[0-9.]+%/s);
  assert.match(await command('sssp14.9'),/14\.9 全难度 SSS\+率 · chunirec.*[0-9.]+%/s);
@@ -163,23 +180,27 @@ try{
  const jpRate155=await command('sssp 15.5 日服曲库');
  const jpRate155Lead=await command('sssp 日服曲库 15.5');
  const jpRate155Glued=await command('sssp15.5日服');
- assert.match(cnRate155,/15\.5 全难度 SSS\+率 · chunirec · 国服 · 中二节奏2027/);
+ assert.match(cnRate155,/^国服 · 中二节奏2027 · 15\.5 全难度 SSS\+率 · chunirec/);
  assert.equal(cnRate155Explicit.split('\n')[0],cnRate155.split('\n')[0],'国服曲库 must match default CN catalog & CN constants');
- assert.match(jpRate155,/15\.5 全难度 SSS\+率 · chunirec · 日服 · MATE/);
+ assert.match(jpRate155,/^日服 · MATE · 15\.5 全难度 SSS\+率 · chunirec/);
  assert.equal(jpRate155Lead.split('\n')[0],jpRate155.split('\n')[0],'日服曲库 before constant must parse cleanly');
  assert.equal(jpRate155Glued.split('\n')[0],jpRate155.split('\n')[0],'glued 15.5日服 must parse cleanly');
  const cnCnt155=Number(cnRate155.match(/· (\d+) 项/)?.[1]||0);
  const jpCnt155=Number(jpRate155.match(/· (\d+) 项/)?.[1]||0);
  assert.ok(jpCnt155>cnCnt155,`JP MATE 15.5 (${jpCnt155}) should include JP-exclusive/MATE charts beyond CN 2027 (${cnCnt155})`);
- assert.match(await command('aj 15 日服曲库 cs'),/15 全难度 AJ率 · ChuniSupport · 日服 · MATE/);
- assert.match(await command('ajc 15 日服 xvx'),/15 全难度 AJC率 · chunirec · 日服 · X-VERSE-X/);
+ assert.match(await command('aj 15 日服曲库 cs'),/^日服 · MATE · 15 全难度 AJ率 · ChuniSupport/);
+ assert.match(await command('ajc 15 日服 xvx'),/^日服 · X-VERSE-X · 15 全难度 AJC率 · chunirec/);
  // v153: Version song list image (查歌 origin / 查歌 crystal plus -> XVX constants & levels)
- assert.match(await command('查歌 origin'),/版本曲目 · ORIGIN · 日服全曲 · X-VERSE-X 定数\/等级/);
+ assert.equal(await command('查歌 origin'),'日服 · ORIGIN');
+ assert.equal(env.__lastRenderSpec?.kind,'version-songs');
+ assert.equal(env.__lastRenderSpec?.songVersionName,'ORIGIN');
  assert.equal(replies.at(-1).msg_type,7);
- assert.match(await command('查歌 crystal plus'),/版本曲目 · CRYSTAL PLUS · 日服全曲 · X-VERSE-X 定数\/等级/);
+ assert.equal(await command('查歌 crystal plus'),'日服 · CRYSTAL PLUS');
+ assert.equal(env.__lastRenderSpec?.songVersionName,'CRYSTAL PLUS');
  assert.equal(replies.at(-1).msg_type,7);
- assert.match(await command('查歌 origin 紫黑 国服'),/版本曲目 · ORIGIN · 国服 · X-VERSE-X 定数\/等级 · MAS\+ULT/);
- assert.match(await command('查歌 Air MAS'),/查歌|谱面.*Air.*MASTER/i);
+ assert.equal(await command('查歌 origin 紫黑 国服'),'国服 · ORIGIN');
+ assert.deepEqual(env.__lastRenderSpec?.difficulties,[3,4]);
+ assert.match(await command('查歌 Air MAS'),/用法：查歌|国服 · 中二节奏2027/);
  assert.match(await command('随机 14 MAS'),/MASTER 14/);
  const count=replies.length;
  await command('帮助','member-a','duplicate-1');
@@ -206,16 +227,27 @@ try{
  const confirm=(await started.text()).match(/确认绑定 [a-f0-9]{12}/)[0];
  assert.match(await command(confirm,'member-b'),/不匹配/);
  assert.match(await command(confirm),/绑定成功/);
- assert.match(await command('我的OP'),/我的 OP/);
- assert.match(await command('等级OP 13+'),/等级 OP · LV 13\+/);
- assert.match(await command('分类OP 定数'),/分类 OP · 定数/);
- assert.match(await command('分数列表 13+'),/分数列表 13\+/);
- assert.match(await command('/分数列表13+'),/分数列表 13\+/);
- assert.match(await command('/我的OP'),/我的 OP/);
- assert.match(await command('/分类OP'),/分类 OP · 等级/);
+ assert.equal(await command('我的OP'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'op');
+ assert.equal(await command('等级OP 13+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'op');
+ assert.equal(env.__lastRenderSpec?.level,'13+');
+ assert.equal(await command('分类OP 定数'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'category');
+ assert.equal(env.__lastRenderSpec?.grouping,'定数');
+ assert.equal(await command('分数列表 13+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'level');
+ assert.equal(env.__lastRenderSpec?.level,'13+');
+ assert.equal(await command('/分数列表13+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.level,'13+');
+ assert.equal(await command('/我的OP'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'op');
+ assert.equal(await command('/分类OP'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.grouping,'等级');
  env.QQ_BOT_LINKS='0';
  const textList=await command('分数列表 13+');
- assert.match(textList,/分数列表 13\+/);
+ assert.equal(textList,'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'level');
  assert.doesNotMatch(textList,/https?:/);
  const bindText=await command('绑定','member-b');
  assert.match(bindText,/QQ 机器人绑定/);
@@ -224,77 +256,137 @@ try{
  assert.ok(replies.every(reply=>!String(reply.content||'').includes('PRIVATE-TEST-NAME')));
  assert.match(await command('我的OP','member-b'),/请先发送「绑定」/);
  assert.match(await command('我的OP',undefined,undefined,true),/请先发送「绑定」/);
- assert.match(await command('B50'),/B30 \+ N20|B50/);
- assert.match(await command('分表 AJ50'),/AJ50/);
- assert.match(await command('/B50'),/B50/);
- assert.match(await command('/定数表14+'),/定数表 14\+/);
- assert.match(await command('/分表AJ50'),/AJ50/);
+ assert.equal(await command('B50'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'b50');
+ assert.equal(await command('分表 AJ50'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'combo');
+ assert.match(String(env.__lastRenderSpec?.command||''),/AJ50/);
+ assert.equal(await command('/B50'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'b50');
+ assert.equal(await command('/定数表14+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'constants');
+ assert.equal(env.__lastRenderSpec?.level,'14+');
+ assert.equal(await command('/分表AJ50'),'国服 · 中二节奏2027');
+ assert.match(String(env.__lastRenderSpec?.command||''),/AJ50/);
  assert.equal(replies.at(-1).msg_type,7);
- assert.match(await command('B50 日服 MATE'),/^B50 分表/);
- assert.match(await command('/分表低难度OP更高'),/低难度OP更高/);
+ assert.equal(await command('B50 日服 MATE'),'日服 · MATE');
+ assert.equal(env.__lastRenderSpec?.kind,'b50');
+ assert.equal(await command('/分表低难度OP更高'),'国服 · 中二节奏2027');
+ assert.match(String(env.__lastRenderSpec?.command||''),/低难度OP更高/);
  // v151 streamlined commands, 2027/2026 constants, theme flag & score list playedOnly/all filters
- assert.match(await command('ds 14+'),/定数表 14\+/);
- assert.match(await command('ds14+'),/定数表 14\+/);
- assert.match(await command('ds 14.8'),/定数表 14\.8/);
- assert.match(await command('fs 13+ 已游玩'),/分数列表 13\+（仅已游玩）/);
- assert.match(await command('@大肥鹅 fs12+ 已游玩 mas+ult'),/分数列表 12\+（仅已游玩）.*MAS\+ULT/);
- assert.match(await command('fs 12+ 紫黑 已游玩'),/分数列表 12\+（仅已游玩）.*MAS\+ULT/);
- assert.match(await command('fs 12+ 已游玩 mas ult'),/分数列表 12\+（仅已游玩）.*MAS\+ULT/);
- assert.match(await command('ds 14+ mas+ult'),/定数表 14\+.*MAS\+ULT/);
- assert.match(await command('fs 13+ 全部'),/分数列表 13\+ · 国服 · 中二节奏2027/);
- assert.match(await command('fb 倒挂'),/分表 倒挂/);
- assert.match(await command('b 2026'),/B50 分表 · 国服 · 中二节奏2026/);
+ assert.equal(await command('ds 14+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'constants');
+ assert.equal(env.__lastRenderSpec?.level,'14+');
+ assert.equal(await command('ds14+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.level,'14+');
+ assert.match(await command('ds 14.8'),/^国服 · 中二节奏2027 · 14\.8/);
+ assert.equal(await command('fs 13+ 已游玩'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'level');
+ assert.equal(env.__lastRenderSpec?.level,'13+');
+ assert.equal(env.__lastRenderSpec?.playedOnly,true);
+ assert.equal(await command('@大肥鹅 fs12+ 已游玩 mas+ult'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.level,'12+');
+ assert.equal(env.__lastRenderSpec?.playedOnly,true);
+ assert.deepEqual(env.__lastRenderSpec?.difficulties,[3,4]);
+ assert.equal(await command('fs 12+ 紫黑 已游玩'),'国服 · 中二节奏2027');
+ assert.deepEqual(env.__lastRenderSpec?.difficulties,[3,4]);
+ assert.equal(await command('fs 12+ 已游玩 mas ult'),'国服 · 中二节奏2027');
+ assert.deepEqual(env.__lastRenderSpec?.difficulties,[3,4]);
+ assert.equal(await command('ds 14+ mas+ult'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'constants');
+ assert.deepEqual(env.__lastRenderSpec?.difficulties,[3,4]);
+ assert.equal(await command('fs 13+ 全部'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.playedOnly,false);
+ assert.equal(await command('fb 倒挂'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.command,'倒挂');
+ assert.equal(await command('b 2026'),'国服 · 中二节奏2026');
+ assert.equal(env.__lastRenderSpec?.kind,'b50');
  // v156: Custom B<N> sheet count (b20 / b30 / b40 / b200, max b200, while b2026/b50 stay official B50)
- assert.match(await command('b2026'),/B50 分表 · 国服 · 中二节奏2026/);
- assert.match(await command('b40'),/^B40 分表 · 国服 · 中二节奏2027/);
+ assert.equal(await command('b2026'),'国服 · 中二节奏2026');
+ assert.equal(env.__lastRenderSpec?.kind,'b50');
+ assert.equal(await command('b40'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.sheetCount,40);
  assert.equal(replies.at(-1).msg_type,7);
- assert.match(await command('b30 2026'),/^B30 分表 · 国服 · 中二节奏2026/);
- assert.match(await command('b20'),/^B20 分表 · 国服 · 中二节奏2027/);
- assert.match(await command('B200 jp mate'),/^B200 分表 · 日服 · MATE/);
- assert.match(await command('b 40 日服曲库'),/^B40 分表 · 日服 · MATE/);
- assert.match(await command('b40 MAS'),/分表 MAS b40/);
- assert.match(await command('fb AJ200'),/分表 AJ200/);
+ assert.equal(await command('b30 2026'),'国服 · 中二节奏2026');
+ assert.equal(env.__lastRenderSpec?.sheetCount,30);
+ assert.equal(await command('b20'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.sheetCount,20);
+ assert.equal(await command('B200 jp mate'),'日服 · MATE');
+ assert.equal(env.__lastRenderSpec?.sheetCount,200);
+ assert.equal(await command('b 40 日服曲库'),'日服 · MATE');
+ assert.equal(env.__lastRenderSpec?.sheetCount,40);
+ assert.equal(await command('b40 MAS'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.command,'MAS b40');
+ assert.equal(await command('fb AJ200'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.command,'AJ200');
  assert.match(await command('b201'),/最高支持 B200/);
  assert.equal(replies.at(-1).msg_type,0);
  assert.match(await command('b0'),/最高支持 B200/);
  assert.match(await command('b 300'),/最高支持 B200/);
  assert.match(await command('fb AJ250'),/最高支持 B200/);
  // v157: Mixed B50 commands (CN + MATE & custom counts)
- assert.match(await command('混合b50 mate'),/混合 B50 分表 · 国服 · MATE/);
- assert.match(await command('b 混合 mate'),/混合 B50 分表 · 国服 · MATE/);
- assert.match(await command('b50 混合 mate'),/混合 B50 分表 · 国服 · MATE/);
- assert.match(await command('b50混合 mate'),/混合 B50 分表 · 国服 · MATE/);
- assert.match(await command('m50 mate'),/混合 B50 分表 · 国服 · MATE/);
- assert.match(await command('混合b30 mate'),/混合 B30 分表 · 国服 · MATE/);
- assert.match(await command('混合b40 mate'),/混合 B40 分表 · 国服 · MATE/);
+ assert.equal(await command('混合b50 mate'),'国服 · MATE');
+ assert.equal(env.__lastRenderSpec?.mixed,true);
+ assert.equal(env.__lastRenderSpec?.sheetCount,50);
+ assert.equal(await command('b 混合 mate'),'国服 · MATE');
+ assert.equal(env.__lastRenderSpec?.mixed,true);
+ assert.equal(await command('b50 混合 mate'),'国服 · MATE');
+ assert.equal(env.__lastRenderSpec?.mixed,true);
+ assert.equal(await command('b50混合 mate'),'国服 · MATE');
+ assert.equal(env.__lastRenderSpec?.mixed,true);
+ assert.equal(await command('m50 mate'),'国服 · MATE');
+ assert.equal(env.__lastRenderSpec?.mixed,true);
+ assert.equal(await command('混合b30 mate'),'国服 · MATE');
+ assert.equal(env.__lastRenderSpec?.mixed,true);
+ assert.equal(env.__lastRenderSpec?.sheetCount,30);
+ assert.equal(await command('混合b40 mate'),'国服 · MATE');
+ assert.equal(env.__lastRenderSpec?.mixed,true);
+ assert.equal(env.__lastRenderSpec?.sheetCount,40);
  assert.match(await command('混合b201'),/最高支持 B200/);
  // v164: Version trophy progress commands (grouped by level, lit/gray trophy plate) & INTL/AIR/ORIGIN support
- assert.match(await command('版本称号 origin'),/Legend of ORIGIN 称号进度 · 国服 · MASTER · 按等级分类/);
+ assert.equal(await command('版本称号 origin'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'version-trophy');
+ assert.equal(env.__lastRenderSpec?.trophyTier,'Legend');
+ assert.equal(env.__lastRenderSpec?.trophyVersionName,'ORIGIN');
  assert.equal(replies.at(-1).msg_type,7);
- assert.match(await command('tribute sun+'),/Tribute of SUN PLUS 称号进度 · 国服 · MASTER · 按等级分类/);
- assert.match(await command('spirit 失乐园 全难度'),/Spirit of PARADISE LOST 称号进度 · 国服 · 全难度 · 按等级分类/);
- assert.match(await command('legend x-verse'),/Legend of X-VERSE 称号进度 · 日服 · MASTER · 按等级分类/);
- assert.match(await command('ds 14+ 国际服'),/定数表 14\+ · 国际服 · MATE/);
+ assert.equal(await command('tribute sun+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.trophyTier,'Tribute');
+ assert.equal(env.__lastRenderSpec?.trophyVersionName,'SUN PLUS');
+ assert.equal(await command('spirit 失乐园 全难度'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.trophyTier,'Spirit');
+ assert.equal(env.__lastRenderSpec?.trophyVersionName,'PARADISE LOST');
+ assert.equal(env.__lastRenderSpec?.viewDiff,'all');
+ assert.equal(await command('legend x-verse'),'日服 · MATE');
+ assert.equal(env.__lastRenderSpec?.trophyVersionName,'X-VERSE');
+ assert.equal(await command('ds 14+ 国际服'),'国际服 · MATE');
+ assert.equal(env.__lastRenderSpec?.kind,'constants');
  assert.equal(await command('help 主题:air'),undefined);
  assert.equal(replies.at(-1).msg_type,7);
  assert.equal(await command('help 主题:origin'),undefined);
  assert.equal(replies.at(-1).msg_type,7);
  // v167: Ensure b30 & glued/spaced/old30/MAS variants strictly return 30-chart B30 (never B50!)
- assert.match(await command('b30'),/^B30 分表 · 国服 · 中二节奏2027$/);
- assert.match(await command('/b30'),/^B30 分表 · 国服 · 中二节奏2027$/);
- assert.match(await command('b30日服'),/^B30 分表 · 日服 · MATE$/);
- assert.match(await command('b30mate'),/^B30 分表 · 国服 · MATE$/);
- assert.match(await command('b302026'),/^B30 分表 · 国服 · 中二节奏2026$/);
- assert.match(await command('b30 MAS'),/^分表 MAS b30 · 国服 · 中二节奏2027$/);
- assert.match(await command('old30'),/^OLD B30 分表 · 国服 · 中二节奏2027$/);
+ assert.equal(await command('b30'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.sheetCount,30);
+ assert.equal(await command('/b30'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.sheetCount,30);
+ assert.equal(await command('b30日服'),'日服 · MATE');
+ assert.equal(env.__lastRenderSpec?.sheetCount,30);
+ assert.equal(await command('b30mate'),'国服 · MATE');
+ assert.equal(env.__lastRenderSpec?.sheetCount,30);
+ assert.equal(await command('b302026'),'国服 · 中二节奏2026');
+ assert.equal(env.__lastRenderSpec?.sheetCount,30);
+ assert.equal(await command('b30 MAS'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.command,'MAS b30');
+ assert.equal(await command('old30'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.mode,'old30');
  // v169 + v172: QQ Bot interactive song games (scope filters, unified `cg` song reveal card, blind Higher/Lower!)
  const readActiveGame=async()=>{
   const row=await db.prepare('SELECT spec FROM qq_bot_contexts149 WHERE qq_id=?').bind('game:g:group-a').first();
   return row?JSON.parse(row.spec):null;
  };
- assert.match(await command('猜歌 14+','member-c'),/曲绘猜歌 · 视野 28% · 国服 · LV 14\+/);
+ assert.match(await command('猜歌 14+','member-c'),/^视野 28% · 国服 · LV 14\+/);
  assert.equal(replies.at(-1).msg_type,7);
- assert.match(await command('提示','member-a'),/曲绘猜歌 · 视野 46%/);
+ assert.match(await command('提示','member-a'),/^视野 46%/);
  assert.equal(replies.at(-1).msg_type,7);
  assert.match(await command('放弃','member-c'),/曲绘猜歌答案揭晓/);
  assert.equal(replies.at(-1).msg_type,7);
@@ -311,10 +403,10 @@ try{
  assert.match(await command('猜歌 mate','member-c'),/日服 · MATE/);
  await command('放弃','member-c');
  // Chartle: scope filter + win unified reveal card
- assert.match(await command('看谱猜歌 东方 14.0-14.9','member-c'),/看谱猜歌 · (?:ULTIMA )?2 小节 sdvx\.in 实谱 · 国服 · 东方Project · 14\.0–14\.9/);
+ assert.match(await command('看谱猜歌 东方 14.0-14.9','member-c'),/^(?:ULTIMA )?实谱 2 小节 · 国服 · 东方Project · 14\.0–14\.9/);
  assert.equal(replies.at(-1).msg_type,7);
- assert.match(await command('提示','member-c'),/看谱猜歌 · (?:ULTIMA )?4 小节 sdvx\.in 实谱/);
- assert.match(await command('换一段','member-c'),/看谱猜歌 · (?:ULTIMA )?2 小节 sdvx\.in 实谱/);
+ assert.match(await command('提示','member-c'),/^(?:ULTIMA )?实谱 4 小节/);
+ assert.match(await command('换一段','member-c'),/^(?:ULTIMA )?实谱 2 小节/);
  const chTarget=(await readActiveGame())?.target;
  assert.ok(chTarget,'Chartle state must exist');
  assert.match(await command('猜 '+chTarget.title,'member-a'),/🎉 看谱猜歌猜中！/);
@@ -379,7 +471,8 @@ try{
  const fishScoreMsg=await command('cf '+testSongId+' MAS');
  assert.match(fishScoreMsg,/1,009,876/);
  assert.match(fishScoreMsg,/水鱼/);
- assert.match(await command('b mate'),/国服 · MATE · 水鱼/);
+ assert.equal(await command('b mate'),'国服 · MATE');
+ assert.match(String(env.__lastRenderSpec?.note||''),/国服 · MATE · 水鱼/);
  // Switch by index & tag
  assert.match(await command('选择数据源 手台'),/已切换 QQ 查分数据源为.*JSON · HandPlayer/);
  assert.match(await command('cf '+testSongId+' MAS'),/1,006,500/);
@@ -389,10 +482,12 @@ try{
  const mergedCf=await command('cf '+testSongId+' MAS');
  assert.match(mergedCf,/1,009,876/);
  assert.match(mergedCf,/合并3源\(最优\)/);
- assert.match(await command('混合b50 mate'),/混合 B50 分表 · 国服 · MATE · 合并3源\(最优\)/);
+ assert.equal(await command('混合b50 mate'),'国服 · MATE');
+ assert.match(String(env.__lastRenderSpec?.note||''),/合并3源\(最优\)/);
  // Merge specific subset (1+2)
  assert.match(await command('合并数据源 1+2'),/已开启 QQ 查分多源合并（取最优）/);
- assert.match(await command('混合b50 mate'),/合并2源\(最优\)/);
+ assert.equal(await command('混合b50 mate'),'国服 · MATE');
+ assert.match(String(env.__lastRenderSpec?.note||''),/合并2源\(最优\)/);
  // Merge with primary_fill (primary source #1 wins on testSongId with 1,007,600 instead of fish's 1,009,876, while filling missing id 51 from fish)
  assert.match(await command('合并数据源 补全 1+2'),/主源补全/);
  const fillCf=await command('cf '+testSongId+' MAS');
@@ -430,12 +525,25 @@ try{
  await db.prepare('UPDATE sources SET payload=? WHERE id=?').bind(JSON.stringify({scores:[],player:{name:'PRIVATE-TEST-NAME'}}),'source-a').run();
  await db.prepare("DELETE FROM sources WHERE id IN ('qq-src-fish','qq-src-hand','other-tenant-s')").run();
  await db.prepare("DELETE FROM users WHERE id='other-tenant-u'").run();
- assert.match(await command('op 定数 主题:luminous'),/分类 OP · 定数/);
- assert.match(await command('op 14+ 细定数'),/等级 OP · LV 14\+ 细定数/);
- assert.match(await command('op 定数 13+'),/等级 OP · LV 13\+ 细定数/);
- assert.match(await command('分类OP 定数 14+'),/等级 OP · LV 14\+ 细定数/);
- assert.match(await command('op 定数 全谱'),/分类 OP · 定数（全谱面）/);
- assert.doesNotMatch(await command('op 14+'),/全谱面/);
+ assert.equal(await command('op 定数 主题:luminous'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'category');
+ assert.equal(env.__lastRenderSpec?.grouping,'定数');
+ assert.equal(env.__lastRenderSpec?.theme,'luminous');
+ assert.equal(await command('op 14+ 细定数'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'op');
+ assert.equal(env.__lastRenderSpec?.level,'14+');
+ assert.equal(env.__lastRenderSpec?.exactConst,true);
+ assert.equal(await command('op 定数 13+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.level,'13+');
+ assert.equal(env.__lastRenderSpec?.exactConst,true);
+ assert.equal(await command('分类OP 定数 14+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.level,'14+');
+ assert.equal(env.__lastRenderSpec?.exactConst,true);
+ assert.equal(await command('op 定数 全谱'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.grouping,'定数');
+ assert.equal(env.__lastRenderSpec?.full,true);
+ assert.equal(await command('op 14+'),'国服 · 中二节奏2027');
+ assert.ok(!env.__lastRenderSpec?.full);
  const before=replies.length;
  assert.match(await command('3页'),/一张完整长图/);
  assert.equal(replies.length,before+1);
@@ -463,18 +571,22 @@ try{
  // Replay protection: another member cannot reuse the consumed code
  assert.match(await command('绑定 '+code2,'member-b',undefined,false,{unionOpenid:'union-u2'}),/无效、已过期或已被使用/);
  // Cross-group + direct C2C work automatically via union_openid with ZERO extra binds!
- assert.match(await command('我的OP','member-a',undefined,false,{groupId:'group-b',unionOpenid:'union-u1'}),/我的 OP/);
- assert.match(await command('我的OP','member-a',undefined,true,{unionOpenid:'union-u1'}),/我的 OP/);
+ assert.equal(await command('我的OP','member-a',undefined,false,{groupId:'group-b',unionOpenid:'union-u1'}),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'op');
+ assert.equal(await command('我的OP','member-a',undefined,true,{unionOpenid:'union-u1'}),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'op');
  assert.match(await command('绑定状态','member-a',undefined,false,{groupId:'group-b',unionOpenid:'union-u1'}),/已绑定.*跨群\/私聊互通/);
  // Account isolation: different union_openid remains unbound
  assert.match(await command('我的OP','member-b',undefined,false,{groupId:'group-b',unionOpenid:'union-u2'}),/请先发送「绑定」/);
  // Existing legacy binding preservation: pre-existing group-scoped row MUST keep working without rebinding AND auto-upgrade!
  const legacyHash=createHash('sha256').update('group:group-a:legacy-member').digest('hex');
  await db.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?)').bind(legacyHash,account,Date.now()-86400000).run();
- assert.match(await command('我的OP','legacy-member',undefined,false,{groupId:'group-a'}),/我的 OP/);
+ assert.equal(await command('我的OP','legacy-member',undefined,false,{groupId:'group-a'}),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'op');
  assert.match(await command('绑定状态','legacy-member',undefined,false,{groupId:'group-a',unionOpenid:'union-legacy-1'}),/已绑定.*跨群\/私聊互通/);
  // After auto-promotion on first union_openid contact, legacy user also works in group-b!
- assert.match(await command('我的OP','legacy-member',undefined,false,{groupId:'group-b',unionOpenid:'union-legacy-1'}),/我的 OP/);
+ assert.equal(await command('我的OP','legacy-member',undefined,false,{groupId:'group-b',unionOpenid:'union-legacy-1'}),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'op');
  await page('action=clear');
  assert.match(await command('绑定状态','member-a',undefined,false,{groupId:'group-b',unionOpenid:'union-u1'}),/尚未绑定/);
  assert.match(await command('绑定状态','legacy-member',undefined,false,{groupId:'group-a'}),/尚未绑定/);
@@ -501,7 +613,7 @@ try{
   async head(key){cachedReads.push(key);return key===cacheKey?{size:jpeg.length,customMetadata:{total:'244'}}:null;},
   async get(key){cachedReads.push(key);return key===cacheKey?{size:jpeg.length,body:jpeg}:null;},
  };
- assert.match(await command('定数表 14+ 日服 MATE'),/定数表 14\+/);
+ assert.equal(await command('定数表 14+ 日服 MATE'),'日服 · MATE');
  assert.equal(replies.at(-1).msg_type,7);
  cachedReads.length=0;
  const cached=await worker.fetch(new Request(env.PUBLIC_ORIGIN+'/api/qq-bot/constant-image/jp-25000-14p-all.jpg'),env);
@@ -536,18 +648,18 @@ try{
  const prefHelp=await sendFull('/帮助');
  assert.ok(prefHelp,'/帮助 必须触发回复');
  const prefSong=await sendFull('.cg Daphnis');
- assert.ok(prefSong&&/查歌/.test(String(prefSong.content||'')),'.cg 必须触发查歌');
+ assert.ok(prefSong&&prefSong.msg_type===7&&prefSong.content==='国服 · 中二节奏2027'&&env.__lastRenderSpec?.kind==='song','.cg 必须触发查歌且仅输出曲库版本');
  const prefConst=await sendFull('!ds 14.8');
- assert.ok(prefConst&&/定数表 14\.8/.test(String(prefConst.content||'')),'!ds 14.8 必须触发定数查歌');
+ assert.ok(prefConst&&/^国服 · 中二节奏2027 · 14\.8/.test(String(prefConst.content||'')),'!ds 14.8 必须触发定数查歌');
  const prefFullWidth=await sendFull('。b50');
  assert.ok(prefFullWidth,'。b50 必须触发');
  // 2. 无前缀高置信常用指令直接触发
  const bareSong=await sendFull('cg Daphnis');
- assert.ok(bareSong&&/查歌/.test(String(bareSong.content||'')),'无前缀 cg Daphnis 必须触发');
+ assert.ok(bareSong&&bareSong.msg_type===7&&bareSong.content==='国服 · 中二节奏2027'&&env.__lastRenderSpec?.kind==='song','无前缀 cg Daphnis 必须触发');
  const bareChart=await sendFull('查歌 Daphnis');
- assert.ok(bareChart&&/查歌/.test(String(bareChart.content||'')),'无前缀 查歌 Daphnis 必须触发');
+ assert.ok(bareChart&&bareChart.msg_type===7&&bareChart.content==='国服 · 中二节奏2027'&&env.__lastRenderSpec?.kind==='song','无前缀 查歌 Daphnis 必须触发');
  const bareConst=await sendFull('ds 14.8');
- assert.ok(bareConst&&/定数表 14\.8/.test(String(bareConst.content||'')),'无前缀 ds 14.8 必须触发');
+ assert.ok(bareConst&&/^国服 · 中二节奏2027 · 14\.8/.test(String(bareConst.content||'')),'无前缀 ds 14.8 必须触发');
  const bareRate=await sendFull('sssp 15');
  assert.ok(bareRate&&/SSS\+/.test(String(bareRate.content||'')),'无前缀 sssp 15 必须触发');
  const bareB50=await sendFull('b50');
@@ -561,15 +673,15 @@ try{
  const bareHelp=await sendFull('help');
  assert.ok(bareHelp,'无前缀 help 必须触发');
  const bareConstCn=await sendFull('定数 14.8');
- assert.ok(bareConstCn&&/定数表 14\.8/.test(String(bareConstCn.content||'')),'无前缀 定数 14.8 必须触发');
+ assert.ok(bareConstCn&&/^国服 · 中二节奏2027 · 14\.8/.test(String(bareConstCn.content||'')),'无前缀 定数 14.8 必须触发');
  const bareCgNoSpace=await sendFull('cg狂命');
- assert.ok(bareCgNoSpace&&/查歌/.test(String(bareCgNoSpace.content||'')),'无前缀 cg狂命 必须触发');
+ assert.ok(bareCgNoSpace&&bareCgNoSpace.msg_type===7&&bareCgNoSpace.content==='日服 · MATE'&&env.__lastRenderSpec?.kind==='song','无前缀 cg狂命 必须触发');
  const elemOnlyRes=await callback({op:0,t:'GROUP_MESSAGE_CREATE',d:{
   id:String(++seq),group_openid:'group-a',author:{id:'member-a'},content:'',msg_elements:[{type:1,text_element:{content:'ds 14.8'}}]
  }});
  assert.equal(elemOnlyRes.status,200);
  await Promise.all(tasks.splice(0));
- assert.match(String(replies.at(-1)?.content||''),/定数表 14\.8/,'支持 author.id 与 msg_elements 文本兜底');
+ assert.match(String(replies.at(-1)?.content||''),/^国服 · 中二节奏2027 · 14\.8/,'支持 author.id 与 msg_elements 文本兜底');
  const isYouRes=await callback({op:0,t:'GROUP_MESSAGE_CREATE',d:{
   id:String(++seq),group_openid:'group-a',author:{member_openid:'member-a'},content:'<@bot-open> 状态',mentions:[{member_openid:'bot-open',is_you:true}]
  }});
@@ -714,7 +826,8 @@ try{
   const primaryLegacyHash=createHash('sha256').update('group:group-a:member-a').digest('hex');
   await db.prepare('INSERT OR REPLACE INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?)').bind(primaryLegacyHash,account,Date.now()).run();
   assert.match(String((await extraCommand(extraMsg('我的OP')))?.content||''),/请先发送「绑定」/,'extra bot must not see primary binding');
-  assert.match(await command('我的OP','member-a'),/我的 OP/,'primary legacy binding still works');
+  assert.equal(await command('我的OP','member-a'),'国服 · 中二节奏2027','primary legacy binding still works');
+  assert.equal(env.__lastRenderSpec?.kind,'op');
   await db.prepare('DELETE FROM qq_bot_links132 WHERE qq_id=?').bind(primaryLegacyHash).run();
 
   const exOff=await extraCommand(extraMsg('群设置 猜歌 关','member-a',undefined,{role:'owner'}));
@@ -739,6 +852,14 @@ try{
   assert.equal((await extraCallback({op:13,d:{plain_token:'extra-restored',event_ts:timestamp}})).status,200);
   delete env.QQ_BOT_EXTRA_APPS;
   assert.equal((await extraCallback({op:13,d:{plain_token:'extra-after-removal',event_ts:timestamp}})).status,401,'removed extra app must be rejected');
+ }
+
+ // Cross-bot anti-trigger guard: NO emitted QQ bot reply may start with common bot command triggers!
+ const CROSS_BOT_TRIGGER_RE=/^(?:b\d+|old\s*b\d+|混合\s*b\d+|分表|定数表|拟合定数表|拟合分数列表|分数列表|我的\s*op|等级\s*op|分类\s*op|定数\s*op|查歌|查谱|谱面|版本曲目|曲绘猜歌|看谱猜歌|随机抽曲|绑定成功|绑定码|传分)/i;
+ for(const r of replies){
+  const c=String(r.content||'').trim();
+  if(!c)continue;
+  assert.doesNotMatch(c,CROSS_BOT_TRIGGER_RE,'QQ bot reply must never start with cross-bot trigger keyword: '+c);
  }
 
 console.log('QQ callback, single image replies, legacy page guidance, replay handling, binding, account isolation and v195/v197 GROUP_MESSAGE_CREATE passed.');

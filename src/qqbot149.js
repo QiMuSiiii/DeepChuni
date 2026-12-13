@@ -508,6 +508,7 @@ async function qq149Render(env,spec,ctx=null,opts={}){
  if(typeof recordBrowserRenderTelemetry222==='function'&&(file||helpFile||versionFile||cachedImageFile))recordBrowserRenderTelemetry222('r2_miss',0,rMeta223);
  const qq149DecodeBase64=s=>typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(s):Uint8Array.from(atob(s),c=>c.charCodeAt(0));
  if(env.QQ_BOT_TEST_RENDER==='1'){
+  env.__lastRenderSpec=spec;
   if(typeof recordBrowserRenderTelemetry222==='function')recordBrowserRenderTelemetry222('ok',12,rMeta223);
   return {bytes:qq149DecodeBase64(QQ149_TINY_PNG),total:1,label:spec.kind==='help'?'大肥鹅完整指令一图流':'测试图片',contentType:'image/png',helpFile:null,versionFile:null};
  }
@@ -600,21 +601,46 @@ async function qq149Api(env,stage,path,body,tokenRef){
  }
 }
 const QQ197_LONG_IMAGE_KINDS=new Set(typeof RENDER_KIND_LIST!=='undefined'&&typeof isLongImageRenderKind==='function'?RENDER_KIND_LIST.filter(isLongImageRenderKind):['b50','combo','level','constants','op','category','version-songs','version-trophy','help']);
+function qq149ScopeCaption(spec){
+ if(spec.isDeletedSong)return '已删除曲 · 历史档案';
+ const regParsed=typeof parseLibraryRegion164==='function'
+  ?parseLibraryRegion164(spec.region||'cn')
+  :{base:spec.region==='cn'?'cn':'jp',label:spec.region==='cn'?'国服':'日服'};
+ const regLabel=regParsed.label||'国服';
+ if(spec.kind==='version-songs'&&spec.songVersionName){
+  return regLabel+' · '+spec.songVersionName;
+ }
+ const verDisplay=spec.versionName
+  ||(typeof QQ132_VERSION_DISPLAY151==='object'&&QQ132_VERSION_DISPLAY151[spec.version])
+  ||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'X-VERSE-X':'MATE');
+ return regLabel+' · '+verDisplay;
+}
 function qq149Caption(spec){
- const levelTitle183=spec.constRange?('定数 '+spec.constRange.tag):spec.level;
- const fitTag209=spec.fittedMode?('（拟合·'+(typeof fittedModeLabel188==='function'?fittedModeLabel188(spec.fittedMode,true):spec.fittedMode)+'）'):'';
- const title=spec.kind==='help'?'':spec.kind==='level'?(spec.fittedMode?'拟合分数列表 ':'分数列表 ')+levelTitle183+fitTag209+(spec.playedOnly?'（仅已游玩）':''):spec.kind==='constants'?(spec.fittedMode?'拟合定数表 ':'定数表 ')+(spec.weOnly?"WORLD'S END":levelTitle183)+fitTag209:
-  spec.kind==='version-songs'?'版本曲目 · '+(spec.songVersionName||''):
-  spec.kind==='version-trophy'?((spec.trophyTier||'Legend')+' of '+(spec.trophyVersionName||'')+' 称号进度'):
-  spec.kind==='game-lens'?(spec.reveal?(spec.won?`✦ 猜中了！《${spec.songTitle||''}》`:`答案揭晓 · 《${spec.songTitle||''}》`):`曲绘猜歌 · 视野 ${spec.zoomPct||28}%`):
-  spec.kind==='game-chartle'?(spec.reveal?(spec.won?`✦ 猜中了！《${spec.songTitle||''}》`:`答案揭晓 · 《${spec.songTitle||''}》`):`看谱猜歌 · ${spec.chartDiff==='ult'?'ULTIMA ':''}${spec.visibleMeasures||2} 小节 sdvx.in 实谱`):
-  spec.kind==='song'?(spec.gameTitle?spec.gameTitle:('查歌 · '+(spec.songTitle||'')+(spec.diffLabel?' · '+spec.diffLabel+(spec.level?' '+spec.level:''):''))):
-  spec.kind==='song-chart'?'谱面 · '+(spec.songTitle||'')+' · '+(spec.diffLabel||'MASTER')+(spec.level?' '+spec.level:'')+(spec.constStr&&spec.constStr!=='WE'?' ('+spec.constStr+')':''):
-  spec.kind==='combo'?(spec.sheetCount&&spec.command==='b'+spec.sheetCount?((spec.mixed?'混合 ':'')+'B'+spec.sheetCount+' 分表'):((spec.mixed?'混合 ':'')+'分表 '+spec.command)):spec.kind==='category'?'分类 OP · '+spec.grouping+(spec.full?'（全谱面）':''):
-  spec.kind==='op'?(spec.constRange?('定数 OP · '+spec.constRange.tag+(spec.full?'（全谱面）':'')):spec.level?'等级 OP · LV '+spec.level+(spec.exactConst?' 细定数':'')+(spec.full?'（全谱面）':''):'我的 OP'+(spec.full?'（全谱面）':'')):
-  (spec.mode==='old30'?'OLD B30 分表':spec.mixed?('混合 B'+(spec.sheetCount||50)+' 分表'):spec.sheetCount&&spec.sheetCount!==50?('B'+spec.sheetCount+' 分表'):'B50 分表');
- const content=spec.kind==='help'?'':(spec.contentOverride||[title,spec.note].filter(Boolean).join(' · '));
- return {title,content};
+ if(spec.kind==='help')return {title:'',content:''};
+ const scopeCaption=qq149ScopeCaption(spec);
+ if(spec.kind==='game-lens'){
+  if(spec.reveal){
+   const revealText=spec.won?`🎉 猜中！《${spec.songTitle||''}》`:`🏳️ 答案揭晓 · 《${spec.songTitle||''}》`;
+   return {title:revealText,content:spec.contentOverride||revealText};
+  }
+  const lensText=`视野 ${spec.zoomPct||28}%`+(spec.note?' · '+spec.note:'');
+  return {title:`视野 ${spec.zoomPct||28}%`,content:spec.contentOverride||lensText};
+ }
+ if(spec.kind==='game-chartle'){
+  if(spec.reveal){
+   const revealText=spec.won?`🎉 猜中！《${spec.songTitle||''}》`:`🏳️ 答案揭晓 · 《${spec.songTitle||''}》`;
+   return {title:revealText,content:spec.contentOverride||revealText};
+  }
+  const chartleText=`${spec.chartDiff==='ult'?'ULTIMA ':''}实谱 ${spec.visibleMeasures||2} 小节`+(spec.note?' · '+spec.note:'');
+  return {title:`实谱 ${spec.visibleMeasures||2} 小节`,content:spec.contentOverride||chartleText};
+ }
+ if(spec.kind==='song'&&spec.gameTitle){
+  return {title:spec.gameTitle,content:spec.contentOverride||[spec.gameTitle,spec.note].filter(Boolean).join(' · ')};
+ }
+ // Score sheets, constant tables, OP reports, song/chart cards & version boards only emit "曲库 · 版本"
+ // so other QQ rhythm-game bots in the group are never cross-triggered by keywords like B50 / 定数表 / 查歌 / OP.
+ const content=spec.contentOverride||scopeCaption;
+ return {title:scopeCaption,content};
 }
 async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
  const spec=result.spec,image=await qq149Render(env,spec,ctx,{reqMemo:result?._extra?.reqMemo});
@@ -664,7 +690,7 @@ async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
     if(typeof dmUpload?.file_info==='string'&&dmUpload.file_info){
      const dmReply=await qq149Api(env,'reply',dmRoute,{msg_type:7,...(content?{content}:{}),media:{file_info:dmUpload.file_info},msg_id:event.messageId,msg_seq:1},tokenRef);
      if(typeof dmReply?.id==='string'&&dmReply.id){
-      await qq149Api(env,'reply',route,{msg_type:0,content:`📩 已私聊发送${title?'「'+title+'」':'长图'}，请查收（本群已开启防刷屏长图私聊模式）。`,msg_id:event.messageId,msg_seq:2},tokenRef).catch(()=>{});
+      await qq149Api(env,'reply',route,{msg_type:0,content:'📩 已私聊发送长图，请查收（本群已开启防刷屏长图私聊模式）。',msg_id:event.messageId,msg_seq:2},tokenRef).catch(()=>{});
       return image;
      }
     }
