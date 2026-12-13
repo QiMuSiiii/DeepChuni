@@ -16,8 +16,9 @@
 // Memory: the sides run strictly one after the other, and only one of each thing is alive at a time:
 // a short-lived child process extracts the ref and composes the worker (about 450 MiB), then one
 // server child (about 400 MiB) and one Chromium with one page capture every state, writing each
-// state to an NDJSON file as it goes; the files are compared afterwards, one state at a time. The smoke plan runs near
-// 1.2 GiB in all, with peaks near 1.45 GiB (tests/style-golden.mjs keeps it under 1.5 GiB).
+// page load's states to an NDJSON file; the files are compared afterwards, one state at a time.
+// The smoke plan runs near 1.2 GiB in all, with peaks near 1.45 GiB (tests/style-golden.mjs warns
+// above 1.5 GiB and fails above 2 GiB).
 //
 // Determinism: the server child runs with frozen time and seeded randomness (api-golden's
 // installDeterminism) on a fresh in-memory database; the browser gets a paused page clock that this

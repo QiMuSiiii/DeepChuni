@@ -10,7 +10,11 @@ import { REPO_ROOT } from '../scripts/dx-runtime.mjs';
 import { PROPS, captureSide, compareCaptures, diffStyles, expandSnapshot, launchBrowser, memorySampler, parseArgs, prepareSide, snapshotStyles } from '../scripts/dx-style-golden.mjs';
 import { STATES, THEMES, VIEWPORTS, plan } from '../scripts/dx-style-golden-pages.mjs';
 
-const MEMORY_BUDGET = 1.5 * 2 ** 30;
+// The judge is built to stay near 1.5 GiB (summed RSS of the process tree, which counts Chromium's
+// shared pages more than once). Above that it warns; above 2 GiB it fails, leaving room for a busy
+// machine without false alarms.
+const MEMORY_TARGET = 1.5 * 2 ** 30;
+const MEMORY_LIMIT = 2 * 2 ** 30;
 
 // diffStyles: added, removed, changed property, changed box, class change.
 {
@@ -150,6 +154,7 @@ try {
 // Checked after the run, so that a failure above is not hidden by this one.
 if (peak !== null) {
   console.log(`style-golden: peak memory ${(peak / 2 ** 20).toFixed(0)} MiB`);
-  assert.ok(peak < MEMORY_BUDGET, `peak memory ${(peak / 2 ** 20).toFixed(0)} MiB is within the 1.5 GiB budget`);
+  if (peak >= MEMORY_TARGET) console.warn(`style-golden: warning: peak memory is above the 1.5 GiB target`);
+  assert.ok(peak < MEMORY_LIMIT, `peak memory ${(peak / 2 ** 20).toFixed(0)} MiB is within the 2 GiB limit`);
 }
 console.log('style-golden ok');
