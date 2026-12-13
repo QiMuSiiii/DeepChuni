@@ -1,17 +1,11 @@
-# v316 · CSS 收敛第二批：把 upgrade16/17/18/22 中可证明安全的 33 条覆盖声明折回原规则
+# v316 · v316
 
 2026-12-13，基于 v315。
 
 - 变更：
-  - #72 CSS 收敛第二批第一组：把 `upgrade16.css`、`upgrade17.css`、`upgrade18.css`、`upgrade22.css` 中 33 条覆盖声明折回最早出现同一选择器的原规则（目标在 `base.css`、`xverse.css`、`refactor.css`、`player-polish.css`、`upgrade16.css`、`upgrade22.css`），删掉因此变空的 11 个后置规则块，以及原规则里被折回声明完全覆盖的 3 条死声明。页面最终样式不变。
-  - 只移动能证明不改变层叠结果的声明：选择器与 `@media` / `@supports` 条件按 Chromium 解析后的文本匹配；对每条被移动的声明，凡是设置了重叠展开属性、重要性相同、可能命中同一元素且特异性相同（含伪元素）的其他声明，它们的先后顺序在移动前后保持一致。不满足的 113 条候选留在原处。不改变任何声明的重要性，也不改动 `:not(#_)`。
-  - `app.css`：1,643,510 → 1,643,202 字节（−308），gzip −9 后 256,987 → 256,957 字节；`cssImportant`、`cssNotIdHack` 不变（18,923 / 11,182）。
 - 验证：
-  - 层叠顺序核对：Chromium 解析改动前后的 `app.css`，按（展开属性、重要性、层、伪元素、特异性）分组，去掉总被同条件同选择器后续声明覆盖的条目后逐组比较，13,819 组全部一致。强行移动全部 146 条候选时有 177 组不同，说明该核对能发现顺序问题。
-  - `npm run dx:style-golden`（本地冒烟，84 个状态）全部一致；CI `style-golden` 完整档结果见 PR。
-  - `npm run dx:fingerprint`：只有 `worker:CSS` 与随之变化的 HTML 资源版本号。`node scripts/debt-check.mjs` 通过。
-- 部署：合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz` 与 `/api/build`。
-- 已知限制：后置层大多用提高特异性的不同选择器覆盖（`body …`、`html:root …`、`:not(#_)`），这类覆盖不在本批范围内，同选择器折叠的收益因此很小。`debt-check` 报告「新写了 44 处 `!important`」是按行统计的假象：折回的声明保留原有重要性，`!important` 总数不变。
+- 部署：
+- 已知限制：
 
 # v315 · v315
 
@@ -21,6 +15,21 @@
 - 验证：
 - 部署：
 - 已知限制：
+
+# v316 · 分数列表与定数表新增乐曲种类/乐曲版本复选筛选，并重构手机与电脑端紧凑布局
+
+2026-12-13，基于 v315。
+
+- 变更：
+  - **分数列表与定数表新增「乐曲种类」「乐曲版本」多选筛选**（`src/level-export99.js`、`src/share-export.js`、`src/core-polish198.css`）：
+    - `levelExportSelection99()`、`constTableSelection126()` 与 `shareExportModel()` 支持 `genres`（7 种规范曲种，兼容中/日服标签）与 `songVersions`（按曲库实际收录版本倒序多选，含 ULT 归属乐曲收录版本）复选联合过滤，并自动将当前筛选摘要同步到预览徽章、导出 PNG 副标题、空结果提示与文件名。
+    - 采用原生 Top-Layer `[popover="auto"]` 复选浮层（含全选 / 反选 / 清空 / 完成与一键清空 `×`）：桌面端在支持 CSS Anchor Positioning 时贴合按钮展开并自动边缘翻转，移动端自动切换为触控友好的底部抽屉（`72dvh`），兼容无原生 `popover` 浏览器回退与深色主题。
+  - **重构手机端与电脑端分数列表、定数表控件排版**（`src/polish164.css`、`src/core-polish198.css`、`src/share-export.js`）：
+    - 统一桌面端首行 4 列基础范围（修复分数列表「曲库 + 含删除曲」此前独占整行的问题），第 2 行以等高行内条承接「种类」「版本」（分数列表并列「谱面范围」与按需显示的「页码」），底部开关与操作按钮保持单行紧凑且总高度更精简；零新增 `!important`（并顺带消减 6 处冗余 `!important`）。
+    - 移动端（`<= 760px`）采用完全对称的 2 列控件网格（首行「曲库+含删除曲 | 定数版本」、次行「乐曲等级 | 按定数范围」、第 3 行「种类 | 版本」复选触发条、底栏开关与 2 列全宽操作按钮），彻底消除孤项、异常换行与水平溢出。
+- 验证：
+  - 扩充 `tests/v143-level-export-filters.mjs` 覆盖分数列表与定数表的乐曲种类/版本多选与联合筛选；更新 `tests/v209-fitted-sheets-we-meta-qq-drift.mjs` 定数表桌面控件高度上限。
+  - 三端构建产物 SHA-256 一致、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（`cssImportant` 净下降）及 Playwright 桌面端（浅/深色）+ 移动端（`390×844`）交互与视觉验收通过。
 
 # v315 · 修复 QQ 机器人拟合定数表缓存未随 12.10 更新刷新与账号中心删除曲勾选框错位
 

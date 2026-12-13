@@ -494,8 +494,8 @@ function shareExportModel(kind,hideCode=true,options={}){
  const pref={...(typeof preferences==='function'?preferences():{})},merged=current&&!current.empty?effectiveScores():[],all=rowsForCharts(chartsForCatalog(source),merged,pref,version);
  const active=!options.independent&&typeof bestRecordsView==='function'&&bestRecordsView()&&tab==='records';
  const fittedMode209=typeof fittedModeNormalize209==='function'?fittedModeNormalize209(options.fittedMode):'';
- const levelExportOpts143=kind==='level'?{playedOnly:Boolean(options.playedOnly),difficulties:Array.isArray(options.difficulties)?options.difficulties:null,constRange:options.constRange||null,fittedMode:fittedMode209,opContribOnly:Boolean(options.opContribOnly)}:null;
- const selected=isConstTable?constTableSelection126(all,options.level,{overlayScores:Boolean(options.overlayScores),constRange:options.constRange||null,fittedMode:fittedMode209}):kind==='level'?levelExportSelection99(all,options.level,levelExportOpts143):shareExportSelection(all,{active,mode,activeList:active?list:[],version,region,customLimit:options.customLimit??null,ignoreCombo:!!options.ignoreCombo});
+ const levelExportOpts143=kind==='level'?{playedOnly:Boolean(options.playedOnly),difficulties:Array.isArray(options.difficulties)?options.difficulties:null,constRange:options.constRange||null,fittedMode:fittedMode209,opContribOnly:Boolean(options.opContribOnly),genres:Array.isArray(options.genres)?options.genres:null,songVersions:Array.isArray(options.songVersions)?options.songVersions:null}:null;
+ const selected=isConstTable?constTableSelection126(all,options.level,{overlayScores:Boolean(options.overlayScores),constRange:options.constRange||null,fittedMode:fittedMode209,genres:Array.isArray(options.genres)?options.genres:null,songVersions:Array.isArray(options.songVersions)?options.songVersions:null}):kind==='level'?levelExportSelection99(all,options.level,levelExportOpts143):shareExportSelection(all,{active,mode,activeList:active?list:[],version,region,customLimit:options.customLimit??null,ignoreCombo:!!options.ignoreCombo});
  const scope=ratingScope(region,version),computed=profileRating(all,scope.version,scope.newVersions),metrics={rating:computed},op=calculateOP(all,true),value=computed.value;
  const totalSelected=selected.groups.flatMap(g=>g.rows);
  const meanDenom=selected.custom?(selected.targetLimit||Math.max(1,totalSelected.length)):(version<23000||(active&&mode==='old30')?30:50);
@@ -3199,8 +3199,59 @@ async function openShareExport(kind='b50',preset={}){
  const selectionControl=(kind==='profile'||isOpReport)?'':(kind==='level'||isConstTable)
   ?'<label class="export-field108" id="shareExportLevelField183"><span>乐曲等级</span><select id="shareExportLevel"'+(preset.lockLevel?' disabled data-fixed-level102="true"':'')+'>'+levelOptions(selectionLevels)+'</select></label>'
   :'<label class="export-field108"><span>分表方式</span><select id="shareExportMode">'+modeOptions+'</select></label>';
- const playedControl143=kind==='level'
-  ?'<label class="export-field108"><span>谱面范围</span><select id="shareExportPlayed143" aria-label="分数列表谱面范围"><option value="all"'+(initialPlayedOnly143?'':' selected')+'>全部歌曲</option><option value="played"'+(initialPlayedOnly143?' selected':'')+'>仅已游玩</option></select></label>'
+ const hasGenreVersionFilter316=kind==='level'||isConstTable;
+ const selectedGenres316=new Set(hasGenreVersionFilter316&&typeof exportNormalizeGenres316==='function'?exportNormalizeGenres316(preset.genres):[]);
+ const selectedSongVersions316=new Set(hasGenreVersionFilter316&&typeof exportNormalizeSongVersions316==='function'?exportNormalizeSongVersions316(preset.songVersions):[]);
+ const playedInline316=kind==='level'
+  ?'<label class="export-inline-select316" id="shareExportPlayedWrap316"><span>谱面</span><select id="shareExportPlayed143" aria-label="分数列表谱面范围"><option value="all"'+(initialPlayedOnly143?'':' selected')+'>全部歌曲</option><option value="played"'+(initialPlayedOnly143?' selected':'')+'>仅已游玩</option></select></label>'
+  :'';
+ const pageInline316=allScoreOptions
+  ?'<label class="export-inline-select316" id="shareExportPageField" hidden><span>页码</span><select id="shareExportPage" aria-label="分数列表图片页码"></select></label>'
+  :'';
+ const multiFilterRow316=hasGenreVersionFilter316
+  ?'<div class="export-filter-row316 '+(kind==='level'?'is-level316':'is-const316')+'" id="shareExportMultiRow316">'+
+    '<div class="export-multi-wrap316" id="shareExportGenreWrap316">'+
+     '<button type="button" class="export-multi-btn316 is-genre316" id="shareExportGenreBtn316" popovertarget="shareExportGenrePop316" aria-expanded="false">'+
+      '<span class="export-multi-k316">种类</span>'+
+      '<span class="export-multi-v316" id="shareExportGenreVal316">全部种类</span>'+
+      '<span class="export-multi-caret316" aria-hidden="true">▾</span>'+
+     '</button>'+
+     '<button type="button" class="export-multi-clr316" id="shareExportGenreClr316" aria-label="清空乐曲种类筛选" hidden>×</button>'+
+     '<div id="shareExportGenrePop316" popover="auto" class="export-multi-pop316 is-genre316" aria-label="选择乐曲种类（可多选）">'+
+      '<div class="export-multi-pop-hd316">'+
+       '<strong class="export-multi-pop-title316">乐曲种类 <small id="shareExportGenreCount316">全部</small></strong>'+
+       '<div class="export-multi-pop-acts316">'+
+        '<button type="button" class="export-multi-act316" data-multi-act316="all" data-multi-target316="genre">全选</button>'+
+        '<button type="button" class="export-multi-act316" data-multi-act316="invert" data-multi-target316="genre">反选</button>'+
+        '<button type="button" class="export-multi-act316" data-multi-act316="clear" data-multi-target316="genre">清空</button>'+
+        '<button type="button" class="export-multi-done316" data-multi-done316="shareExportGenrePop316">完成</button>'+
+       '</div>'+
+      '</div>'+
+      '<div class="export-multi-grid316 is-genre316" id="shareExportGenreList316"></div>'+
+     '</div>'+
+    '</div>'+
+    '<div class="export-multi-wrap316" id="shareExportVerWrap316">'+
+     '<button type="button" class="export-multi-btn316 is-ver316" id="shareExportVerBtn316" popovertarget="shareExportVerPop316" aria-expanded="false">'+
+      '<span class="export-multi-k316">版本</span>'+
+      '<span class="export-multi-v316" id="shareExportVerVal316">全部版本</span>'+
+      '<span class="export-multi-caret316" aria-hidden="true">▾</span>'+
+     '</button>'+
+     '<button type="button" class="export-multi-clr316" id="shareExportVerClr316" aria-label="清空乐曲版本筛选" hidden>×</button>'+
+     '<div id="shareExportVerPop316" popover="auto" class="export-multi-pop316 is-ver316" aria-label="选择乐曲版本（可多选）">'+
+      '<div class="export-multi-pop-hd316">'+
+       '<strong class="export-multi-pop-title316">乐曲版本 <small id="shareExportVerCount316">全部</small></strong>'+
+       '<div class="export-multi-pop-acts316">'+
+        '<button type="button" class="export-multi-act316" data-multi-act316="all" data-multi-target316="ver">全选</button>'+
+        '<button type="button" class="export-multi-act316" data-multi-act316="invert" data-multi-target316="ver">反选</button>'+
+        '<button type="button" class="export-multi-act316" data-multi-act316="clear" data-multi-target316="ver">清空</button>'+
+        '<button type="button" class="export-multi-done316" data-multi-done316="shareExportVerPop316">完成</button>'+
+       '</div>'+
+      '</div>'+
+      '<div class="export-multi-grid316 is-ver316" id="shareExportVerList316"></div>'+
+     '</div>'+
+    '</div>'+
+    playedInline316+pageInline316+
+   '</div>'
   :'';
  const initConstMin183=preset.constMin!=null?String(preset.constMin):'';
  const initConstMax183=preset.constMax!=null?String(preset.constMax):'';
@@ -3276,8 +3327,8 @@ async function openShareExport(kind='b50',preset={}){
     '</div>'+
    '</div>'+
    '<div class="share-export-controls export-controls-grid108'+(kind==='profile'?' is-profile':'')+(isOpReport?' is-op-report151':'')+(isConstTable?' is-const-table187':'')+(kind==='level'?' is-level-export209':'')+'">'+
-    (isOpReport?(opReportControls151.split('</div>')[0]+'</div>'+regionControl+versionControl+opReportControls151.slice(opReportControls151.indexOf('</div>')+6)):(regionControl+versionControl+selectionControl+opReportControls151))+playedControl143+constRangeControl183+
-    (allScoreOptions?'<label class="export-field108" id="shareExportPageField" hidden><span>分页页码</span><select id="shareExportPage" aria-label="分数列表图片页码"></select></label>':'')+
+    (isOpReport?(opReportControls151.split('</div>')[0]+'</div>'+regionControl+versionControl+opReportControls151.slice(opReportControls151.indexOf('</div>')+6)):(regionControl+versionControl+selectionControl+opReportControls151))+constRangeControl183+
+    multiFilterRow316+
     diffFilterControl143+
     ((isConstTable||kind==='level')
      ?'<div class="export-const-footer187"><div class="export-footer-toggles209">'+fittedControl209+opContribControl213+hideCodeControl+'</div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
@@ -3333,7 +3384,143 @@ async function openShareExport(kind='b50',preset={}){
   });
  };
  syncDiffUi143();
+ let multiFilterTimer316=null;
+ let multiFilterDirty316=false;
+ let availableSongVersions316=[];
+ let activePickerRegion316=initialRegion;
+ const supportsNativePopover316=typeof HTMLElement!=='undefined'&&Object.hasOwn(HTMLElement.prototype,'popover');
+ const getCatalogSongVersions316=cat=>{
+  const present=new Set();
+  for(const s of cat?.songs||[]){
+   if(!s||s.disabled)continue;
+   const v=Number(s.version);
+   if(Number.isFinite(v)&&v>0)present.add(v);
+  }
+  const ordered=[];
+  const defs=typeof CONSTANT_VERSIONS!=='undefined'&&Array.isArray(CONSTANT_VERSIONS)?CONSTANT_VERSIONS.filter(v=>!v.baseVersion):[];
+  for(let i=defs.length-1;i>=0;i--){
+   const v=Number(defs[i].version);
+   if(!present.size||present.has(v))ordered.push(v);
+  }
+  for(const v of [...present].sort((a,b)=>b-a)){
+   if(!ordered.includes(v))ordered.push(v);
+  }
+  return ordered;
+ };
+ const syncMultiTriggerLabels316=()=>{
+  if(!hasGenreVersionFilter316)return;
+  const gWrap=dialog.querySelector('#shareExportGenreWrap316');
+  const gVal=dialog.querySelector('#shareExportGenreVal316');
+  const gClr=dialog.querySelector('#shareExportGenreClr316');
+  const gCnt=dialog.querySelector('#shareExportGenreCount316');
+  const allGenres=typeof CANONICAL_GENRES108!=='undefined'&&Array.isArray(CANONICAL_GENRES108)?CANONICAL_GENRES108:[];
+  const gArr=allGenres.filter(g=>selectedGenres316.has(g.id)).map(g=>g.id);
+  const gActive=gArr.length>0&&gArr.length<allGenres.length;
+  if(gVal){
+   if(!gActive)gVal.textContent='全部种类';
+   else{
+    const names=gArr.map(id=>typeof genreDisplayLabel108==='function'?genreDisplayLabel108(id,activePickerRegion316):id);
+    gVal.textContent=names.length===1?names[0]:names.length===2?names.join(' + '):`${names[0]} 等${names.length}类`;
+   }
+  }
+  if(gCnt)gCnt.textContent=gActive?`已选 ${gArr.length}/${allGenres.length}`:'全部';
+  if(gClr)gClr.hidden=!gActive;
+  if(gWrap)gWrap.classList.toggle('is-active316',gActive);
+
+  const vWrap=dialog.querySelector('#shareExportVerWrap316');
+  const vVal=dialog.querySelector('#shareExportVerVal316');
+  const vClr=dialog.querySelector('#shareExportVerClr316');
+  const vCnt=dialog.querySelector('#shareExportVerCount316');
+  const vArr=availableSongVersions316.filter(v=>selectedSongVersions316.has(v));
+  const vActive=vArr.length>0&&vArr.length<availableSongVersions316.length;
+  if(vVal){
+   if(!vActive)vVal.textContent='全部版本';
+   else{
+    const names=vArr.map(v=>typeof exportSongVersionName316==='function'?exportSongVersionName316(v):String(v));
+    vVal.textContent=names.length===1?names[0]:names.length===2?names.join(' + '):`${names[0]} 等${names.length}版`;
+   }
+  }
+  if(vCnt)vCnt.textContent=vActive?`已选 ${vArr.length}/${availableSongVersions316.length}`:'全部';
+  if(vClr)vClr.hidden=!vActive;
+  if(vWrap)vWrap.classList.toggle('is-active316',vActive);
+ };
+ const scheduleMultiRegenerate316=(immediate=false)=>{
+  if(sheetPageSel)sheetPageSel.value='1';
+  clearTimeout(multiFilterTimer316);
+  if(immediate){
+   multiFilterDirty316=false;
+   regenerate();
+   return;
+  }
+  multiFilterDirty316=true;
+  multiFilterTimer316=setTimeout(()=>{
+   if(!dialog.open)return;
+   multiFilterDirty316=false;
+   regenerate();
+  },280);
+ };
+ const renderMultiPickerLists316=(cat,reg)=>{
+  if(!hasGenreVersionFilter316)return;
+  activePickerRegion316=reg||initialRegion;
+  const gList=dialog.querySelector('#shareExportGenreList316');
+  const allGenres=typeof CANONICAL_GENRES108!=='undefined'&&Array.isArray(CANONICAL_GENRES108)?CANONICAL_GENRES108:[];
+  const regBase=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(activePickerRegion316).base:(activePickerRegion316==='cn'?'cn':'jp');
+  if(gList&&gList.dataset.region316!==regBase){
+   gList.dataset.region316=regBase;
+   gList.innerHTML=allGenres.map(g=>{
+    const on=selectedGenres316.has(g.id);
+    const lbl=regBase==='cn'?g.cn:g.jp;
+    return '<label class="export-multi-chip316'+(on?' is-checked':'')+'"><input type="checkbox" data-export-genre316="'+esc(g.id)+'" value="'+esc(g.id)+'"'+(on?' checked':'')+'><span>'+esc(lbl)+'</span></label>';
+   }).join('');
+   gList.querySelectorAll('input[data-export-genre316]').forEach(box=>{
+    box.onchange=()=>{
+     if(box.checked)selectedGenres316.add(box.value);else selectedGenres316.delete(box.value);
+     box.closest('.export-multi-chip316')?.classList.toggle('is-checked',box.checked);
+     syncMultiTriggerLabels316();
+     scheduleMultiRegenerate316(false);
+    };
+   });
+  }else if(gList){
+   gList.querySelectorAll('input[data-export-genre316]').forEach(box=>{
+    const on=selectedGenres316.has(box.value);
+    box.checked=on;
+    box.closest('.export-multi-chip316')?.classList.toggle('is-checked',on);
+   });
+  }
+  const nextVers=getCatalogSongVersions316(cat);
+  const nextSig=nextVers.join(',');
+  const vList=dialog.querySelector('#shareExportVerList316');
+  availableSongVersions316=nextVers;
+  for(const v of [...selectedSongVersions316])if(nextVers.length&&!nextVers.includes(v))selectedSongVersions316.delete(v);
+  if(vList&&vList.dataset.verSig316!==nextSig){
+   vList.dataset.verSig316=nextSig;
+   vList.innerHTML=nextVers.map(v=>{
+    const on=selectedSongVersions316.has(v);
+    const lbl=typeof exportSongVersionName316==='function'?exportSongVersionName316(v):String(v);
+    return '<label class="export-multi-chip316'+(on?' is-checked':'')+'"><input type="checkbox" data-export-ver316="'+v+'" value="'+v+'"'+(on?' checked':'')+'><span>'+esc(lbl)+'</span></label>';
+   }).join('');
+   vList.querySelectorAll('input[data-export-ver316]').forEach(box=>{
+    box.onchange=()=>{
+     const n=Number(box.value);
+     if(box.checked)selectedSongVersions316.add(n);else selectedSongVersions316.delete(n);
+     box.closest('.export-multi-chip316')?.classList.toggle('is-checked',box.checked);
+     syncMultiTriggerLabels316();
+     scheduleMultiRegenerate316(false);
+    };
+   });
+  }else if(vList){
+   vList.querySelectorAll('input[data-export-ver316]').forEach(box=>{
+    const on=selectedSongVersions316.has(Number(box.value));
+    box.checked=on;
+    box.closest('.export-multi-chip316')?.classList.toggle('is-checked',on);
+   });
+  }
+  syncMultiTriggerLabels316();
+ };
+ renderMultiPickerLists316(queryCatalog,initialRegion);
  const regenerate=async()=>{
+  clearTimeout(multiFilterTimer316);
+  multiFilterDirty316=false;
   const selectedDiffs143=getSelectedDiffs143();
   const playedOnly143=kind==='level'&&dialog.querySelector('#shareExportPlayed143')?.value==='played';
   if(kind==='level'&&Array.isArray(selectedDiffs143)&&selectedDiffs143.length===0){
@@ -3472,6 +3659,7 @@ async function openShareExport(kind='b50',preset={}){
      levelSel.value=nextLv;
     }
    }
+   if(hasGenreVersionFilter316)renderMultiPickerLists316(exportCatalog,region);
    const minRaw183=String(dialog.querySelector('#shareExportConstMin182')?.value||'').trim();
    const maxRaw183=String(dialog.querySelector('#shareExportConstMax182')?.value||'').trim();
    const useConstRange182=Boolean(hasConstRangeControl183&&(minRaw183!==''||maxRaw183!==''));
@@ -3497,7 +3685,9 @@ async function openShareExport(kind='b50',preset={}){
    const ccToggle236=dialog.querySelector('#shareExportCustomCard236');
    if(ccToggle236)ccToggle236.closest('.export-card-toggle236')?.classList.toggle('is-on',ccToggle236.checked);
    const exportCustomCard236=ccToggle236?(ccToggle236.checked?(savedCard236||true):null):undefined;
-   const fullModel=shareExportModel(kind,dialog.querySelector('#shareExportHideCode')?.checked!==false,{region,version:exportVersion,mode:exportMode,level:effectiveLevel183,constRange:constRange182,catalog:exportCatalog,independent:true,theme:selectedTheme,ignoreCombo,overlayScores,playedOnly:playedOnly143,difficulties:selectedDiffs143,fittedMode:fittedMode209,opContribOnly:opContribOnly213,customCard:exportCustomCard236});
+   const activeGenres316=hasGenreVersionFilter316?[...selectedGenres316]:null;
+   const activeSongVers316=hasGenreVersionFilter316&&selectedSongVersions316.size<availableSongVersions316.length?[...selectedSongVersions316]:null;
+   const fullModel=shareExportModel(kind,dialog.querySelector('#shareExportHideCode')?.checked!==false,{region,version:exportVersion,mode:exportMode,level:effectiveLevel183,constRange:constRange182,catalog:exportCatalog,independent:true,theme:selectedTheme,ignoreCombo,overlayScores,playedOnly:playedOnly143,difficulties:selectedDiffs143,fittedMode:fittedMode209,opContribOnly:opContribOnly213,genres:activeGenres316,songVersions:activeSongVers316,customCard:exportCustomCard236});
    const model=levelExportImagePage(fullModel,Number(sheetPageSel?.value)||1);
    const pageInfo=model.scoreOrder?'第 '+model.page+' / '+model.pageCount+' 张':'';
    if(sheetPageSel){
@@ -3514,7 +3704,8 @@ async function openShareExport(kind='b50',preset={}){
    const activeDiffPill143=model.kind==='level'&&Array.isArray(model.difficulties)&&model.difficulties.length>0&&model.difficulties.length<5?model.difficulties.map(i=>diffShortNames143[i]).filter(Boolean).join('+'):'';
    const fitPill209=model.fittedMode?('拟合·'+(typeof fittedModeLabel188==='function'?fittedModeLabel188(model.fittedMode,true):model.fittedMode)):'';
    const opPill213=model.opContribOnly?'计入 OP':'';
-   const activeLevelPill143=(model.kind==='level'||isConstTable)&&!model.scoreOrder?[...(opPill213?[opPill213]:[]),...(fitPill209?[fitPill209]:[]),...(activeDiffPill143?[activeDiffPill143]:[]),...(model.playedOnly?['仅已游玩']:[])].join(' · '):'';
+   const filterPill316=typeof exportFilterSummary316==='function'?exportFilterSummary316(model.genres,model.songVersions,model.region):'';
+   const activeLevelPill143=(model.kind==='level'||isConstTable)&&!model.scoreOrder?[...(opPill213?[opPill213]:[]),...(fitPill209?[fitPill209]:[]),...(activeDiffPill143?[activeDiffPill143]:[]),...(model.playedOnly?['仅已游玩']:[]),...(filterPill316?[filterPill316]:[])].join(' · '):'';
    const exportLayout199='hd';
    dialog.querySelector('.export-spec-pill108').textContent=model.scoreOrder?model.label:(activeLevelPill143||(exportLayout199==='social-vertical'?'2 曲 / 行 · 抗压缩':headPill));
    status.textContent='加载素材…';
@@ -3552,7 +3743,8 @@ async function openShareExport(kind='b50',preset={}){
     ?((Array.isArray(model.difficulties)&&model.difficulties.length>0&&model.difficulties.length<5?'_'+model.difficulties.map(i=>diffShortNames143[i]).filter(Boolean).join('-'):'')+(model.playedOnly?'_PLAYED':''))
     :'';
    const fileLevelTag182=model.isConstRange?(model.constRange?.fileTag||String(model.level).replace(/[–—]/g,'-')):('LV'+model.level);
-   const fitFileSuffix209=(model.opContribOnly?'_OP':'')+(model.fittedMode?('_FIT_'+String(model.fittedMode).toUpperCase()):'');
+   const multiFileSuffix316=(Array.isArray(model.genres)&&model.genres.length?'_G'+model.genres.length:'')+(Array.isArray(model.songVersions)&&model.songVersions.length?'_V'+model.songVersions.length:'');
+   const fitFileSuffix209=(model.opContribOnly?'_OP':'')+(model.fittedMode?('_FIT_'+String(model.fittedMode).toUpperCase()):'')+multiFileSuffix316;
    currentFilename=isConstTable
     ?('CHUNI_CONST_TABLE_'+fileLevelTag182+fitFileSuffix209+'_'+model.region+'_'+model.version+'_'+model.theme+'.png')
     :('CHUNI_'+(model.scoreOrder?'ALL_LEVELS_SCORE_'+model.scoreOrder.toUpperCase()+'_'+String(model.page).padStart(2,'0')+'-of-'+model.pageCount:model.kind==='level'?(model.isConstRange?'CONST_'+fileLevelTag182:'LEVEL_'+model.level):model.kind==='b50'?(exportLayout199==='social-vertical'?'SOCIAL_VERTICAL_1080':'SCORE_SHEET'):'PROFILE')+fitFileSuffix209+levelFilterSuffix143+'_'+shareExportSafeFilename(model.name)+'_'+model.region+'_'+model.version+'_'+model.theme+'.png');
@@ -3667,6 +3859,78 @@ async function openShareExport(kind='b50',preset={}){
     syncDiffUi143();
     if(sheetPageSel)sheetPageSel.value='1';
     regenerate();
+   };
+  });
+ }
+ if(hasGenreVersionFilter316){
+  const closePop316=pop=>{
+   if(!pop)return;
+   if(supportsNativePopover316&&typeof pop.hidePopover==='function'){try{if(pop.matches(':popover-open'))pop.hidePopover();}catch{}}
+   else{pop.classList.remove('is-open-fallback316');}
+  };
+  const wirePop316=(btnId,popId,clrId,onClear)=>{
+   const btn=dialog.querySelector('#'+btnId),pop=dialog.querySelector('#'+popId),clr=dialog.querySelector('#'+clrId);
+   if(pop&&btn){
+    if(supportsNativePopover316){
+     pop.addEventListener('toggle',e=>{
+      const open=e.newState==='open';
+      btn.setAttribute('aria-expanded',String(open));
+      btn.classList.toggle('is-open316',open);
+      if(!open&&multiFilterDirty316)scheduleMultiRegenerate316(true);
+     });
+    }else{
+     btn.onclick=()=>{
+      const next=!pop.classList.contains('is-open-fallback316');
+      dialog.querySelectorAll('.export-multi-pop316').forEach(p=>p.classList.remove('is-open-fallback316'));
+      pop.classList.toggle('is-open-fallback316',next);
+      btn.setAttribute('aria-expanded',String(next));
+      btn.classList.toggle('is-open316',next);
+      if(!next&&multiFilterDirty316)scheduleMultiRegenerate316(true);
+     };
+    }
+   }
+   if(clr){
+    clr.onclick=()=>{
+     onClear();
+     syncMultiTriggerLabels316();
+     closePop316(pop);
+     scheduleMultiRegenerate316(true);
+    };
+   }
+  };
+  wirePop316('shareExportGenreBtn316','shareExportGenrePop316','shareExportGenreClr316',()=>{
+   selectedGenres316.clear();
+   dialog.querySelectorAll('#shareExportGenreList316 input[data-export-genre316]').forEach(b=>{b.checked=false;b.closest('.export-multi-chip316')?.classList.remove('is-checked');});
+  });
+  wirePop316('shareExportVerBtn316','shareExportVerPop316','shareExportVerClr316',()=>{
+   selectedSongVersions316.clear();
+   dialog.querySelectorAll('#shareExportVerList316 input[data-export-ver316]').forEach(b=>{b.checked=false;b.closest('.export-multi-chip316')?.classList.remove('is-checked');});
+  });
+  dialog.querySelectorAll('[data-multi-act316]').forEach(actBtn=>{
+   actBtn.onclick=()=>{
+    const kindAct=actBtn.dataset.multiAct316;
+    const target=actBtn.dataset.multiTarget316;
+    if(target==='genre'){
+     const allGenres=typeof CANONICAL_GENRES108!=='undefined'&&Array.isArray(CANONICAL_GENRES108)?CANONICAL_GENRES108:[];
+     if(kindAct==='clear')selectedGenres316.clear();
+     else if(kindAct==='all'){selectedGenres316.clear();allGenres.forEach(g=>selectedGenres316.add(g.id));}
+     else if(kindAct==='invert'){allGenres.forEach(g=>{if(selectedGenres316.has(g.id))selectedGenres316.delete(g.id);else selectedGenres316.add(g.id);});}
+     dialog.querySelectorAll('#shareExportGenreList316 input[data-export-genre316]').forEach(b=>{const on=selectedGenres316.has(b.value);b.checked=on;b.closest('.export-multi-chip316')?.classList.toggle('is-checked',on);});
+    }else if(target==='ver'){
+     if(kindAct==='clear')selectedSongVersions316.clear();
+     else if(kindAct==='all'){selectedSongVersions316.clear();availableSongVersions316.forEach(v=>selectedSongVersions316.add(v));}
+     else if(kindAct==='invert'){availableSongVersions316.forEach(v=>{if(selectedSongVersions316.has(v))selectedSongVersions316.delete(v);else selectedSongVersions316.add(v);});}
+     dialog.querySelectorAll('#shareExportVerList316 input[data-export-ver316]').forEach(b=>{const on=selectedSongVersions316.has(Number(b.value));b.checked=on;b.closest('.export-multi-chip316')?.classList.toggle('is-checked',on);});
+    }
+    syncMultiTriggerLabels316();
+    scheduleMultiRegenerate316(false);
+   };
+  });
+  dialog.querySelectorAll('[data-multi-done316]').forEach(doneBtn=>{
+   doneBtn.onclick=()=>{
+    const pop=dialog.querySelector('#'+doneBtn.dataset.multiDone316);
+    closePop316(pop);
+    if(!supportsNativePopover316&&multiFilterDirty316)scheduleMultiRegenerate316(true);
    };
   });
  }
