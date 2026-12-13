@@ -42,6 +42,7 @@ function invalidateDerivedCatalogCaches223(){
  try{if(typeof constantHistoryByEpoch182!=='undefined'&&constantHistoryByEpoch182?.clear)constantHistoryByEpoch182.clear();}catch{}
  try{if(typeof constantHistoryPromises182!=='undefined'&&constantHistoryPromises182?.clear)constantHistoryPromises182.clear();}catch{}
  try{if(typeof songAliasesCache132!=='undefined')songAliasesCache132=null;}catch{}
+ try{if(typeof invalidateAuditCatalogCache222==='function')invalidateAuditCatalogCache222();}catch{}
  try{if(typeof segaFirstJackets!=='undefined'&&typeof JACKET_INDEX==='object'&&Array.isArray(JACKET_INDEX?.segaFirst)){segaFirstJackets.clear();for(const id of JACKET_INDEX.segaFirst)segaFirstJackets.add(id);}}catch{}
 }
 

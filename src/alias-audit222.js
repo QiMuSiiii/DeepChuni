@@ -94,12 +94,41 @@ export function applySongAliasOverrides222(aliasMap,songOverrides){
  return aliasMap;
 }
 
+export function invalidateAuditCatalogCache222(){
+ cachedAuditSongsIndex222=null;
+ cachedBuiltinCreators222=null;
+}
+
 let cachedAuditSongsIndex222=null;
-function buildAuditSongsCatalog222(){
- if(cachedAuditSongsIndex222)return cachedAuditSongsIndex222;
+async function buildAuditSongsCatalog222(env){
+ if(typeof ensureLiveCatalogData223==='function'&&env)await ensureLiveCatalogData223(env);
+ const r2Rev=typeof getR2CatalogState223==='function'?String(getR2CatalogState223()?.manifestRev||''):'';
+ const jpEpoch=typeof releaseEpoch==='function'?String(releaseEpoch('jp')):'';
+ const latestJpVersion=(()=>{
+  if(typeof HISTORY_SNAPSHOTS==='object'&&HISTORY_SNAPSHOTS){
+   const nums=Object.keys(HISTORY_SNAPSHOTS).map(Number).filter(v=>Number.isInteger(v)&&v>=25000);
+   if(nums.length)return Math.max(...nums);
+  }
+  return 25000;
+ })();
+ const cacheKey=`jp_all:${latestJpVersion}:${r2Rev}:${jpEpoch}`;
+ if(cachedAuditSongsIndex222&&cachedAuditSongsIndex222.cacheKey===cacheKey)return cachedAuditSongsIndex222;
+ const jpCatalog=typeof queryCatalogFor==='function'?await queryCatalogFor('jp_all',latestJpVersion,env):null;
+ const sourceCatalog=jpCatalog||CATALOG;
  const byId=new Map();
  const verTitles=new Map();
  for(const v of (CATALOG?.versions||[]))verTitles.set(Number(v.version),String(v.title||v.version).replace(/^CHUNITHM\s+/i,''));
+ for(const v of (sourceCatalog?.versions||[]))verTitles.set(Number(v.version),String(v.title||v.version).replace(/^CHUNITHM\s+/i,''));
+ const JP_GENRE_NORM222={
+  '原创':'ORIGINAL',
+  '流行 & 动漫':'POPS & ANIME',
+  '流行&动漫':'POPS & ANIME',
+  '其他游戏':'VARIETY',
+  '东方Project':'東方Project',
+  '彩绿':'イロドリミドリ',
+  '音击舞萌':'ゲキマイ'
+ };
+ const normGenre=g=>{const raw=String(g||'').trim();return JP_GENRE_NORM222[raw]||raw;};
  const addSong=(s,extra={})=>{
   const id=Number(s?.id);
   if(!Number.isFinite(id))return;
@@ -119,7 +148,7 @@ function buildAuditSongsCatalog222(){
    levels.add('WE');
   }
   const ver=Number(s?.version)||existing?.version||0;
-  const genre=String(s?.genre||existing?.genre||(extra.isWE?"WORLD'S END":'ORIGINAL')).trim();
+  const genre=normGenre(s?.genre||existing?.genre||(extra.isWE?"WORLD'S END":'ORIGINAL'));
   byId.set(id,{
    id,
    title:String(s?.title||s?.name||existing?.title||('曲目 #'+id)),
@@ -130,11 +159,11 @@ function buildAuditSongsCatalog222(){
    designers:[...designers],
    levels:[...levels],
    isWE:Boolean(existing?.isWE||extra.isWE||id>=8000),
-   isDeleted:Boolean(extra.isDeleted&&!existing)
+   isDeleted:Boolean(existing?existing.isDeleted:extra.isDeleted)
   });
  };
- for(const s of (CATALOG?.songs||[]))addSong(s,{isWE:false,isDeleted:false});
- for(const s of (CATALOG?.worldsEndSongs||[]))addSong(s,{isWE:true,isDeleted:false});
+ for(const s of (sourceCatalog?.songs||[]))addSong(s,{isWE:Number(s?.id)>=8000,isDeleted:Boolean(s?.deleted)});
+ for(const s of (sourceCatalog?.worldsEndSongs||[]))addSong(s,{isWE:true,isDeleted:Boolean(s?.deleted)});
  for(const s of (typeof DELETED_SONGS_JP!=='undefined'&&Array.isArray(DELETED_SONGS_JP?.songs)?DELETED_SONGS_JP.songs:[])){
   addSong(s,{isWE:Number(s?.id)>=8000,isDeleted:true});
  }
@@ -178,7 +207,7 @@ function buildAuditSongsCatalog222(){
 
  const levelsSet=new Set(),genresSet=new Set(),versionsMap=new Map();
  for(const s of list){
-  for(const lv of s.levels)levelsSet.add(lv);
+  for(const lv of s.levels){if(lv==='WE'||/^\d+\+?$/.test(lv))levelsSet.add(lv);}
   if(s.genre)genresSet.add(s.genre);
   if(s.version)versionsMap.set(s.version,s.versionLabel);
  }
@@ -189,12 +218,13 @@ function buildAuditSongsCatalog222(){
  const genres=[...genresSet].sort();
  const versions=[...versionsMap.entries()].sort((a,b)=>b[0]-a[0]).map(([v,label])=>({version:v,label}));
 
- cachedAuditSongsIndex222={list,byId:new Map(list.map(s=>[s.id,s])),facets:{levels,genres,versions}};
+ cachedAuditSongsIndex222={cacheKey,catalogRegion:'jp',list,byId:new Map(list.map(s=>[s.id,s])),facets:{levels,genres,versions}};
+ cachedBuiltinCreators222=null;
  return cachedAuditSongsIndex222;
 }
 
 export async function adminAliasSongsList222(env,url){
- const idx=buildAuditSongsCatalog222();
+ const idx=await buildAuditSongsCatalog222(env);
  const ov=await loadAliasOverrides222(env);
  const songOvs=ov.songs||{};
  const qRaw=String(url.searchParams.get('q')||'').trim();
@@ -247,6 +277,7 @@ export async function adminAliasSongsList222(env,url){
  const rows=matched.slice((curPage-1)*size,curPage*size);
 
  return {
+  catalogRegion:idx.catalogRegion||'jp',
   total,totalSongs:idx.list.length,withAliasTotal,modifiedSongs:modifiedTotal,
   page:curPage,size,pages,facets:idx.facets,rows
  };
@@ -276,7 +307,7 @@ export async function adminScoreSongSearch222(env,query,records){
   aliases.set(id,[...(aliases.get(id)||[]),...(row.aliases||[])]);
  }
  applySongAliasOverrides222(aliases,overrides.songs);
- const creators=buildBuiltinCreatorsCatalog222().byId;
+ const creators=(await buildBuiltinCreatorsCatalog222(env)).byId;
  const custom=overrides.creators?.items||{};
  const groups=[];
  for(const id of new Set([...creators.keys(),...Object.keys(custom)])){
@@ -309,7 +340,7 @@ export async function adminAliasSongMutate222(env,body){
  const songId=Number(body?.songId);
  const action=String(body?.action||'').trim();
  if(!Number.isInteger(songId)||songId<0)throw Object.assign(Error('曲目 ID 无效'),{status:400});
- const idx=buildAuditSongsCatalog222();
+ const idx=await buildAuditSongsCatalog222(env);
  const song=idx.byId.get(songId);
  if(!song)throw Object.assign(Error('找不到该曲目'),{status:404});
  const ov=await loadAliasOverrides222(env,true);
@@ -363,9 +394,9 @@ export async function adminAliasSongMutate222(env,body){
 }
 
 let cachedBuiltinCreators222=null;
-function buildBuiltinCreatorsCatalog222(){
- if(cachedBuiltinCreators222)return cachedBuiltinCreators222;
- const idx=buildAuditSongsCatalog222();
+async function buildBuiltinCreatorsCatalog222(env){
+ const idx=await buildAuditSongsCatalog222(env);
+ if(cachedBuiltinCreators222&&cachedBuiltinCreators222.cacheKey===idx.cacheKey)return cachedBuiltinCreators222;
  const items=[];
  const countSongs=(role,identities)=>{
   const norms=identities.map(normAuditText222).filter(Boolean);
@@ -435,12 +466,12 @@ function buildBuiltinCreatorsCatalog222(){
   });
  }
 
- cachedBuiltinCreators222={items,byId:new Map(items.map(x=>[x.id,x]))};
+ cachedBuiltinCreators222={cacheKey:idx.cacheKey,items,byId:new Map(items.map(x=>[x.id,x]))};
  return cachedBuiltinCreators222;
 }
 
 export async function adminAliasCreatorsList222(env,url){
- const base=buildBuiltinCreatorsCatalog222();
+ const base=await buildBuiltinCreatorsCatalog222(env);
  const ov=await loadAliasOverrides222(env);
  const customMap=ov.creators?.items||{};
  const qRaw=String(url.searchParams.get('q')||'').trim();
@@ -519,7 +550,7 @@ export async function adminAliasCreatorMutate222(env,body){
  const action=String(body?.action||'').trim();
  const ov=await loadAliasOverrides222(env,true);
  const items={...(ov.creators?.items||{})};
- const base=buildBuiltinCreatorsCatalog222();
+ const base=await buildBuiltinCreatorsCatalog222(env);
 
  if(action==='create'){
   const role=['artist','designer','penname'].includes(body?.role)?body.role:'penname';

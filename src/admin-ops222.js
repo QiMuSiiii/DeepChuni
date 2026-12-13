@@ -817,7 +817,7 @@ function renderAliasSongsHtml222(d){
  const facets=d.facets||opsState222.aliasFacets||{levels:[],genres:[],versions:[]};
  opsState222.aliasFacets=facets;
  const kpis=`<div class="stats-grid">
-  <article class="stat"><span>曲库总曲目（含 WE / 删曲）</span><b>${Number(d.totalSongs||0).toLocaleString()}</b><small class="stat-sub107">当前筛选命中 ${Number(d.total||0).toLocaleString()} 首</small></article>
+  <article class="stat"><span>日服曲库总曲目（含 WE / 删曲）</span><b>${Number(d.totalSongs||0).toLocaleString()}</b><small class="stat-sub107">当前筛选命中 ${Number(d.total||0).toLocaleString()} 首</small></article>
   <article class="stat accent-cyan"><span>已配置别名曲目</span><b>${Number(d.withAliasTotal||0).toLocaleString()}</b><small class="stat-sub107">占比 ${d.totalSongs?((d.withAliasTotal/d.totalSongs)*100).toFixed(1):'0.0'}%</small></article>
   <article class="stat accent-emerald"><span>后台人工修订曲目</span><b>${Number(d.modifiedSongs||0).toLocaleString()}</b><small class="stat-sub107">改动即时同步至 /api/aliases、网站搜索与 QQ 机器人</small></article>
  </div>`;

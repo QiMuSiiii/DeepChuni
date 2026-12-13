@@ -1,3 +1,19 @@
+# v311 · 管理后台别名审计曲库切换为日服全曲库（含 X-VERSE-X / MATE、WE 与日服删曲）
+
+2026-12-13，基于 v310。
+
+- 变更：
+  - **管理后台「别名审计」全面切换为日服全曲库**（`src/alias-audit222.js`、`src/r2-catalog223.js`、`src/admin-ops222.js`）：
+    - `buildAuditSongsCatalog222` 改为异步加载日服全量曲库（`queryCatalogFor('jp_all', latestJpVersion, env)`，自动跟随 `HISTORY_SNAPSHOTS` 中最高日服版本如 `25000 MATE` 并联动 `ensureLiveCatalogData223` / `releaseEpoch('jp')`），覆盖 2,064 首日服曲目（含 X-VERSE-X / MATE 新曲、WORLD'S END 与日服删曲），取代原 1,765 首停留在 X-VERSE 的国服静态曲库。
+    - 乐曲别名列表/增删改、曲师/谱师/马甲关联曲数统计均按日服全曲库口径计算；归并日服删曲中的中文曲风别名至日服标准曲风名，精简等级筛选为标准等级（`16–1`）与 `WE`，并在 R2 曲库热更新时自动清空审计索引缓存。
+    - 后台别名审计页首张 KPI 标题明确标注为「日服曲库总曲目（含 WE / 删曲）」。
+- 验证：
+  - 新增 `tests/admin-alias-audit-jp-catalog.mjs`，验证 `catalogRegion === 'jp'`、日服曲库 `2064` 首、版本筛选含 `25000 MATE` / `24500 X-VERSE-X`、曲风归并去重、等级筛选精简、对日服独占 MATE 曲目 `#3088` 新增别名并实时同步 `/api/aliases`、删曲标记准确以及管理后台浏览器 UI 渲染与筛选无错。
+  - 通过 `tests/admin-alias-audit-jp-catalog.mjs`、`tests/v222-filters-growth-admin-aliases.mjs`、`tests/v223-r2-cg-ui-admin.mjs` 及全部 6 个 CI 核心纯 Node 单测。
+  - 三端构建（`build` / `build:cloudflare` / `package:selfhost`）、`verify-release.mjs`、`dx:doctor` 与 `debt-check.mjs`（零新增结构债务）全部通过。
+- 部署：推送至 `main` 由 Auto Deploy Production 自动部署并核验双域名 `/api/build` 与 `/healthz`。
+- 已知限制：无数据库结构变更。
+
 # v310 · 排行榜玩家展示数据来源标记，并移除绑定页 ShiroNet 外链
 
 2026-12-13，基于 v309。
