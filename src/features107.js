@@ -173,7 +173,7 @@ const EXTRA_DESIGNER_ALIASES107={
  '柠檬':['じゃこレモン','lem nemesis','lemon','レモン','monster','柠檬','檸檬','jakolemon'],
  '企鹅':['ロシェ','ペンギン','チュウニペンギン','企鹅','企鵝'],
  '桃子猫':['ぴちネコ','ぴちねこ','桃子猫','桃子貓'],
- '谱面-100号':['譜面-100号','谱面-100号','100号'],
+ '谱面-100号':['譜面-100号','谱面-100号','100号','-100号','负100号'],
  '哈皮':['はっぴー','happy','哈皮'],
  '小鸟游':['小鳥遊','小鸟游'],
  '红牛':['tj.hangneil','天津红牛','红牛'],
@@ -324,7 +324,7 @@ function parseComboCommand107(raw){
 
  // 4. Extract chart count (e.g. b20, b30, b 30, b40, b100, b200, 40首, trailing 20..200 such as AJ200 / 寸40) before constant/level
  let explicitCount108=false;
- const bTokenMatch=cmd.match(/(?:^|[\s\u4e00-\u9fff])b\s*(\d{1,3})(?=$|\s)/i);
+ const bTokenMatch=cmd.match(/(?:^|[\s\u4e00-\u9fff])b\s*(\d{1,3})(?=$|\s)/i)||cmd.match(/(?<=\S)b(\d{1,3})(?=$|\s)/i);
  if(bTokenMatch){
   const parsedB=Number(bTokenMatch[1]);
   if(Number.isInteger(parsedB)&&parsedB>=1&&parsedB<=200){
@@ -451,6 +451,19 @@ function parseComboCommand107(raw){
   }
  }
 
+ // 10b. Trailing chart count uncovered after stripping diff/version/genre/ach (e.g. "sskr30 紫", "100号30 mas")
+ if(!explicitCount108){
+  const postTailMatch=cmd.trim().match(/(?<![\d.])(\d{2,3})\s*$/);
+  if(postTailMatch){
+   const parsedPT=Number(postTailMatch[1]);
+   if(Number.isInteger(parsedPT)&&parsedPT>=20&&parsedPT<=200){
+    comboState107.limit=parsedPT;explicitCount108=true;
+    const trimmed=cmd.trim();
+    cmd=trimmed.slice(0,postTailMatch.index)+' ';
+   }
+  }
+ }
+
  // 11. Remaining token -> Designer / Artist query
  const rem=cmd.replace(/\b(?:全|50|30|b\d{1,3})\b/g,'').trim();
  if(rem){
@@ -546,13 +559,15 @@ function matchComboAch107(r,ach,exactScore,allPool){
  }
 }
 
-function computeComboB50Rows107(sourcePool){
+function computeComboB50Rows107(sourcePool,opts={}){
  const s=comboState107,targetLimit=comboLimit107();
- const regInfo189=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:libraryRegion==='cn'?'cn':'jp',includeDeleted:libraryRegion==='jp_all'};
+ const effRegion=opts?.region||libraryRegion;
+ const effVersion=Number(opts?.version||constantVersion)||24500;
+ const regInfo189=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(effRegion):{base:effRegion==='cn'?'cn':'jp',includeDeleted:effRegion==='jp_all'||effRegion==='cn_all'||effRegion==='intl_all'};
  const allowDeleted=Boolean(regInfo189.includeDeleted||s.fittedMode);
- const activeScope=typeof ratingScope==='function'?ratingScope(regInfo189.base==='cn'?'cn':'jp',constantVersion):{version:Number(constantVersion)||24500};
+ const activeScope=typeof ratingScope==='function'?ratingScope(regInfo189.base==='cn'?'cn':'jp',effVersion):{version:effVersion};
  // In Fitted B50 mode on JP/INTL catalogs, never clip 25000 MATE songs even if constantVersion was 24527!
- const versionCutoff=s.fittedMode&&regInfo189.base!=='cn'?Math.max(25000,Number(activeScope.version||constantVersion||25000)):Number(activeScope.version||constantVersion||25000);
+ const versionCutoff=s.fittedMode&&regInfo189.base!=='cn'?Math.max(25000,Number(activeScope.version||effVersion||25000)):Number(activeScope.version||effVersion||25000);
  const allowWE=Boolean(s.fittedMode&&(s.diff===''||s.diff==='5'));
  const rawPool206=(sourcePool||rows||[]).slice();
  if(s.fittedMode&&typeof getDeletedRows107==='function'){
@@ -693,6 +708,7 @@ function renderComboQueryPanel107(){
     ${missingNotes1J127>0?`<span class="combo-hint114" title="缺少有效总物量（1–19,999）的 AJ 谱面不参与 1J 精确反推">${missingNotes1J127} 张 AJ 缺物量已跳过</span>`:''}
    </div>
    <div class="combo-head-actions114">
+    <label class="checkbox-row combo-del-toggle313" title="快速切换当前分表是否包含所选区服删除曲（与全局默认含删除曲偏好同步）"><input type="checkbox" id="comboIncludeDeletedToggle313"${regInfo164.includeDeleted?' checked':''}><span>含删除曲</span></label>
     <button type="button" class="btn small" id="comboCmdGuideBtn151" title="查看自定义分表与 QQ 机器人精简指令示范">指令示范</button>
     ${active?`<button type="button" class="btn small" id="comboResetTop107">重置</button>`:''}
     <button type="button" class="btn small ${s.open?'gold':''}" id="comboToggleBtn107" aria-expanded="${s.open}">${s.open?'收起组合筛选':'展开组合筛选'}</button>
@@ -816,6 +832,20 @@ function renderComboQueryPanel107(){
    page=1;render();
   };
  });
+ const comboDelChk313=$('#comboIncludeDeletedToggle313');
+ if(comboDelChk313){
+  comboDelChk313.onchange=e=>{
+   const on=Boolean(e.target.checked);
+   if(typeof window.setDefaultIncludeDeleted313==='function'){
+    window.setDefaultIncludeDeleted313(on,{notify:false});
+   }else{
+    const curBase=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).base:'cn';
+    libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(curBase,on):(on?curBase+'_all':curBase);
+    if(typeof changeQueryCatalog==='function')changeQueryCatalog();
+    else render();
+   }
+  };
+ }
  if($('#comboCmdGuideBtn151')){
   $('#comboCmdGuideBtn151').onclick=()=>{
    if(typeof window.DeepChuniArcade151?.openCommandGuide==='function')window.DeepChuniArcade151.openCommandGuide('combo');
@@ -871,6 +901,7 @@ function renderComboQueryPanel107(){
 // PART 3: Hook Record Tools, Ranking List, Cards, Detail & Share Export
 // ============================================================================
 let deletedFilterMode223='exclude';
+let lastSyncedRegionDel313=null;
 
 function renderDeletedFilterControl108(){
  const panel=$('#filterPanel');
@@ -900,9 +931,10 @@ function renderDeletedFilterControl108(){
  // Sync active mode with recordsView & global region includeDeleted flag
  if(tab==='records'&&recordsView==='deleted'){
   deletedFilterMode223='only';
- }else if(deletedFilterMode223==='only'){
+ }else if(deletedFilterMode223==='only'||lastSyncedRegionDel313!==Boolean(regInfo.includeDeleted)){
   deletedFilterMode223=regInfo.includeDeleted?'include':'exclude';
  }
+ lastSyncedRegionDel313=Boolean(regInfo.includeDeleted);
  const radios=[...group.querySelectorAll('input[name="deletedFilterMode223"]')];
  radios.forEach(rad=>{
   rad.checked=rad.value===deletedFilterMode223;
@@ -1147,14 +1179,16 @@ if(typeof shareExportSelection==='function'){
  shareExportSelection=function(all,opts={}){
   if(!opts?.ignoreCombo&&isComboActive107()&&opts?.mode!=='level'){
    const targetLimit=comboLimit107();
-   const comboRows=computeComboB50Rows107(all);
+   const effRegion=opts?.region||libraryRegion;
+   const effVersion=Number(opts?.version||constantVersion)||24500;
+   const comboRows=computeComboB50Rows107(all,{region:effRegion,version:effVersion});
    const s=comboState107;
    const pureCount=!s.genre&&!s.version&&s.diff===''&&!s.level&&!s.constant&&!s.designer&&!s.ach&&!s.exactScore&&!s.fittedMode&&!s.song50Key;
    const pureFitted=Boolean(s.fittedMode)&&!s.genre&&!s.version&&s.diff===''&&!s.level&&!s.constant&&!s.designer&&!s.ach&&!s.exactScore&&!s.song50Key;
    const label=pureCount?(s.poolMode==='withNew'?('自定义 B'+targetLimit+' (含NEW)'):('全曲 B'+targetLimit)):pureFitted?comboSummaryLabel107():('自定义分表 · '+comboSummaryLabel107());
    const groupLabel=pureCount?(s.poolMode==='withNew'?('CUSTOM B'+targetLimit+' (OLD + NEW)'):('BEST '+targetLimit)):label;
-   const regInfoExp=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:libraryRegion==='cn'?'cn':'jp',includeDeleted:libraryRegion==='jp_all'};
-   const offCutoffExp=regInfoExp.base!=='cn'?25000:Number(typeof ratingScope==='function'?ratingScope('cn',constantVersion).version:constantVersion)||24500;
+   const regInfoExp=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(effRegion):{base:effRegion==='cn'?'cn':'jp',includeDeleted:effRegion==='jp_all'||effRegion==='cn_all'||effRegion==='intl_all'};
+   const offCutoffExp=regInfoExp.base!=='cn'?25000:Number(typeof ratingScope==='function'?ratingScope('cn',effVersion).version:effVersion)||24500;
    const slicedRows=comboRows.slice(0,targetLimit);
    const fittedQuality=s.fittedMode&&typeof fittedB50QualityStats189==='function'
     ?fittedB50QualityStats189(slicedRows,(all||[]).filter(r=>regInfoExp.includeDeleted||!r.deleted),targetLimit,offCutoffExp)

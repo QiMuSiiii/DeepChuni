@@ -17,9 +17,10 @@ window.SocialMedia100=(()=>{
   return '<div class="social-gallery100" data-count="'+images.length+'">'+pictures+'</div>';
  }
  function bindGallery(root){root.querySelectorAll('[data-social-image]').forEach(b=>b.onclick=()=>{
-  const dialog=document.createElement('dialog');dialog.className='social-zoom100';dialog.innerHTML='<button type="button" class="btn social-zoom-close100" aria-label="关闭大图">关闭 ×</button><img alt="用户上传大图"><p class="social-error100" role="alert" hidden>图片已移除或当前账号无权查看</p>';
-  const img=dialog.querySelector('img');img.onerror=()=>dialog.querySelector('p').hidden=false;img.src=b.dataset.socialFull;
-  (root.closest('.social-post-preview282')||document.body).append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close();};dialog.onclose=()=>dialog.remove();dialog.showModal();
+  const dialog=document.createElement('dialog');dialog.className='social-zoom100';dialog.setAttribute('aria-label','查看大图');dialog.setAttribute('closedby','any');
+  dialog.innerHTML='<div class="social-zoom-bar100"><button type="button" class="social-zoom-close100" aria-label="关闭大图">关闭 ×</button></div><div class="social-zoom-stage100"><img alt="用户上传大图"><p class="social-error100" role="alert" hidden>图片已移除或当前账号无权查看</p></div>';
+  const img=dialog.querySelector('img'),stage=dialog.querySelector('.social-zoom-stage100');img.onerror=()=>dialog.querySelector('p').hidden=false;img.src=b.dataset.socialFull;
+  (root.closest('.social-post-preview282')||document.body).append(dialog);dialog.querySelector('.social-zoom-close100').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog||e.target===stage)dialog.close();};dialog.onclose=()=>dialog.remove();dialog.showModal();
  });}
  const base64=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(Error('无法读取图片'));r.readAsDataURL(blob);});
  const encode=(canvas,quality)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('图片压缩失败')),'image/webp',quality));

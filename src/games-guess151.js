@@ -60,11 +60,21 @@ function initWordle151(){
 }
 
 function evalWordleGuess151(g,t){
- const numCmp=(a,b,tol)=>a===b?{st:'exact',ar:''}:Math.abs(a-b)<=tol?{st:'close',ar:a<b?'↑':'↓'}:{st:'miss',ar:a<b?'↑':'↓'};
+ const numCmp=(a,b,tol)=>a===b?{st:'exact',ar:'',hint:'完全一致'}:Math.abs(a-b)<=tol?{st:'close',ar:a<b?'↑':'↓',hint:a<b?'目标更高':'目标更低'}:{st:'miss',ar:a<b?'↑':'↓',hint:a<b?'目标更高':'目标更低'};
+ const verCmp=(a,b,tol)=>{
+  if(a===b)return {st:'exact',ar:'',arKind:'',hint:'版本完全一致'};
+  const isEarly=a<b;
+  return {
+   st:Math.abs(a-b)<=tol?'close':'miss',
+   ar:isEarly?'早·EARLY':'晚·LATE',
+   arKind:isEarly?'early':'late',
+   hint:isEarly?'猜早了（目标版本更晚）':'猜晚了（目标版本更早）'
+  };
+ };
  return {
   song:g,
   exact:g.id===t.id,
-  ver:{val:g.versionName||'—',...numCmp(g.version,t.version,1000)},
+  ver:{val:g.versionName||'—',...verCmp(g.version,t.version,1000)},
   genre:{val:g.genreLabel||'—',st:g.genreLabel===t.genreLabel?'exact':'miss',ar:''},
   artist:{val:g.artist||'—',st:g.artist===t.artist?'exact':(g.artist&&t.artist&&(g.artist.includes(t.artist.slice(0,4))||t.artist.includes(g.artist.slice(0,4)))?'close':'miss'),ar:''},
   designer:{val:g.masDesigner||'—',st:g.masDesigner&&g.masDesigner===t.masDesigner?'exact':'miss',ar:''},
@@ -102,7 +112,11 @@ function renderWordle151(panel){
  if(!s.target)initWordle151();
  const t=s.target;
  const maxTry=8;
- const cell=(c)=>`<td class="wd151-cell is-${c.st}" title="${esc(c.val)}${c.ar?' '+c.ar:''}"><span class="wd151-pill"><em class="wd151-val">${esc(c.val)}</em>${c.ar?`<b class="wd151-ar" aria-label="${c.ar==='↑'?'目标更高':'目标更低'}">${c.ar}</b>`:''}</span></td>`;
+ const cell=(c)=>{
+  const arHint=c.hint||(c.ar==='↑'?'目标更高':c.ar==='↓'?'目标更低':'');
+  const arCls='wd151-ar'+(c.arKind?' is-'+c.arKind:'');
+  return `<td class="wd151-cell is-${c.st}" title="${esc(c.val)}${arHint?' · '+esc(arHint):''}"><span class="wd151-pill"><em class="wd151-val">${esc(c.val)}</em>${c.ar?`<b class="${arCls}" aria-label="${esc(arHint||c.ar)}">${esc(c.ar)}</b>`:''}</span></td>`;
+ };
 
  const rowsHtml=s.guesses.map(r=>`
   <tr class="${r.exact?'is-win':''}">
@@ -147,10 +161,11 @@ function renderWordle151(panel){
    <button type="button" class="btn small" id="wdGiveUp151">放弃揭晓</button>
   </div>`:''}
   ${revealHtml}
+  <p class="wd151-legend313">版本：<b class="wd151-ar is-early">早·EARLY</b> 猜早了（目标更晚） · <b class="wd151-ar is-late">晚·LATE</b> 猜晚了（目标更早） · 数值 <b>↑↓</b> 目标更高 / 更低</p>
   <div class="wd151-table-wrap">
    <table class="wd151-table">
     <thead><tr><th>曲目</th><th>版本</th><th>乐曲种类</th><th>曲师</th><th>MAS谱师</th><th>BPM</th><th>MAS定数</th><th>MAS物量</th></tr></thead>
-    <tbody>${rowsHtml||'<tr><td colspan="8" class="wd151-empty">绿色=完全一致 · 琥珀色=接近（BPM ±15 / 定数 ±0.3 / 物量 ±150）· ↑↓ 表示目标更高或更低</td></tr>'}</tbody>
+    <tbody>${rowsHtml||'<tr><td colspan="8" class="wd151-empty">绿色=完全一致 · 琥珀色=接近（版本相差≤1代 / BPM ±15 / 定数 ±0.3 / 物量 ±150）· 版本标 早·EARLY（猜早了，目标更晚）/ 晚·LATE（猜晚了，目标更早）</td></tr>'}</tbody>
    </table>
   </div>`;
 

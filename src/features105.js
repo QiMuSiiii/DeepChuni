@@ -5,12 +5,45 @@
 const MERGE_KEY105='chuni-merge-strategy-105';
 const PRIMARY_KEY105='chuni-merge-primary-105';
 const PURE_CN_KEY105='chuni-pure-cn-105';
+const DEFAULT_INCLUDE_DELETED_KEY313='chuni-default-include-deleted-313';
 const GUEST_TODOS_KEY105='chuni-todos-guest-105';
 
 let mergeStrategy105=read(MERGE_KEY105,'single');
 if(!['single','best','primary_fill'].includes(mergeStrategy105))mergeStrategy105='single';
 let mergePrimaryId105=read(PRIMARY_KEY105,'');
 let pureCnOnly105=Boolean(read(PURE_CN_KEY105,false));
+let defaultIncludeDeleted313=Boolean(read(DEFAULT_INCLUDE_DELETED_KEY313,false));
+if(defaultIncludeDeleted313&&typeof libraryRegion==='string'&&typeof parseLibraryRegion164==='function'&&typeof composeLibraryRegion164==='function'){
+ libraryRegion=composeLibraryRegion164(parseLibraryRegion164(libraryRegion).base,true);
+}
+function readDefaultIncludeDeleted313(){
+ return Boolean(defaultIncludeDeleted313);
+}
+function setDefaultIncludeDeleted313(on,{notify=true,syncCloud=true}={}){
+ const flag=Boolean(on);
+ defaultIncludeDeleted313=flag;
+ try{localStorage.setItem(DEFAULT_INCLUDE_DELETED_KEY313,JSON.stringify(flag));}catch{}
+ if(siteUser){
+  siteUser.preferences={...(siteUser.preferences||{}),defaultIncludeDeleted:flag};
+ }
+ const curBase=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).base:'cn';
+ const nextRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(curBase,flag):(flag?curBase+'_all':curBase);
+ const regionChanged=libraryRegion!==nextRegion;
+ libraryRegion=nextRegion;
+ if($('#includeDeletedToggle164'))$('#includeDeletedToggle164').checked=flag;
+ if($('#comboIncludeDeletedToggle313'))$('#comboIncludeDeletedToggle313').checked=flag;
+ if($('#accountDefaultIncludeDeleted313'))$('#accountDefaultIncludeDeleted313').checked=flag;
+ if(syncCloud)saveCloudPreferences105({defaultIncludeDeleted:flag,libraryRegion:nextRegion});
+ if(regionChanged&&typeof changeQueryCatalog==='function')changeQueryCatalog();
+ else if(typeof render==='function')render();
+ if(notify&&typeof toast==='function'){
+  toast(flag?'已默认包含删除曲（网页与 QQ 机器人同步生效）':'已恢复默认不含删除曲（网页与 QQ 机器人同步生效）');
+ }
+}
+if(typeof window!=='undefined'){
+ window.readDefaultIncludeDeleted313=readDefaultIncludeDeleted313;
+ window.setDefaultIncludeDeleted313=setDefaultIncludeDeleted313;
+}
 let todos105=[];
 let todosLoadedFor105=null;
 let secondarySources105=new Map();
@@ -156,6 +189,7 @@ function collectCloudPrefs105(){
   artTheme:typeof readArtThemePreference==='function'?readArtThemePreference():'auto',
   lowMotion:read('chuni-low-motion',null),
   libraryRegion:typeof libraryRegion==='string'?libraryRegion:'cn',
+  defaultIncludeDeleted:Boolean(defaultIncludeDeleted313||(typeof parseLibraryRegion164==='function'&&parseLibraryRegion164(libraryRegion).includeDeleted)),
   constantVersion:Number(typeof constantVersion!=='undefined'?constantVersion:24527)||24527,
   mergeStrategy:mergeStrategy105,
   mergePrimaryId:mergePrimaryId105||'',
@@ -211,6 +245,22 @@ function applyCloudPreferences105(prefs){
   if(typeof prefs.pureCnOnly==='boolean'){
    pureCnOnly105=prefs.pureCnOnly;
    localStorage.setItem(PURE_CN_KEY105,JSON.stringify(pureCnOnly105));
+  }
+  const hasRemoteDel313=typeof prefs.defaultIncludeDeleted==='boolean'||(typeof prefs.libraryRegion==='string'&&typeof parseLibraryRegion164==='function');
+  if(hasRemoteDel313){
+   const remoteDel=typeof prefs.defaultIncludeDeleted==='boolean'
+    ?prefs.defaultIncludeDeleted
+    :Boolean(parseLibraryRegion164(prefs.libraryRegion).includeDeleted);
+   defaultIncludeDeleted313=remoteDel;
+   localStorage.setItem(DEFAULT_INCLUDE_DELETED_KEY313,JSON.stringify(remoteDel));
+   if(typeof parseLibraryRegion164==='function'&&typeof composeLibraryRegion164==='function'){
+    const baseReg=parseLibraryRegion164(libraryRegion).base;
+    const nextReg=composeLibraryRegion164(baseReg,remoteDel);
+    if(nextReg!==libraryRegion){
+     libraryRegion=nextReg;
+     if(typeof changeQueryCatalog==='function')changeQueryCatalog();
+    }
+   }
   }
   if(prefs.hideFriendCode!==undefined&&typeof preferences==='function'&&current&&!current.empty){
    const curPref=preferences();
@@ -355,11 +405,7 @@ function renderConstantTools105(){
   delWrap.title='勾选后把当前所选区服历史已删除曲目纳入统计（仅含该服实际曾收录过的删除曲）';
   delWrap.innerHTML='<input id="includeDeletedToggle164" type="checkbox"><span>含删除曲</span>';
   delWrap.querySelector('input').onchange=e=>{
-   const curBase=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).base:'cn';
-   libraryRegion=typeof composeLibraryRegion164==='function'?composeLibraryRegion164(curBase,e.target.checked):(e.target.checked?curBase+'_all':curBase);
-   saveCloudPreferences105();
-   if(typeof changeQueryCatalog==='function')changeQueryCatalog();
-   else if(typeof render==='function')render();
+   setDefaultIncludeDeleted313(Boolean(e.target.checked),{notify:true,syncCloud:true});
   };
  }
  if(delWrap.parentElement!==bar)bar.prepend(delWrap);

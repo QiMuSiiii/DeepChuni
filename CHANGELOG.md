@@ -1,3 +1,27 @@
+# v313 · 修复 fb 曲师/谱师分表、达成率三源混合、手机端待打清单与许愿箱大图布局、Wordle EARLY/LATE 提示及双端默认含删除曲
+
+2026-12-13，基于 v312。
+
+- 变更：
+  - **修复 `fb` 曲师/谱师自定义分表解析与合作方转发正则**（`src/qqbot132.js`、`src/features107.js`、`docs/PARTNER_NAPCAT_API.md`）：
+    - 补齐无空格连写与带负号分表命令解析（`fbsskr30`、`fb100号30`、`fb -100号30`、`fb 不死鸟30`），放宽 `combo` 免 `@` 闲聊误拦并支持 `sskrb30` 与 `sskr30 紫` / `100号30 mas` 尾部曲数提取；同步补齐 `docs/PARTNER_NAPCAT_API.md` 中 NoneBot 插件 `BARE_HINT` 缺失的 `fb` / `分表` / `自定义分表` / `默认含删除曲` / `传分` / `同步` 转发规则。
+  - **修复手机端待打清单溢出与许愿箱大图预览关闭按钮错位**（`src/todo264.css`、`src/social-media100.js`、`src/social100.css`）：
+    - 为 `#todoPickerHost166` 指定 `grid-template-columns: minmax(0, 1fr)` 并约束添加面板与卡片子项 `min-width: 0`，彻底修复超长曲师名撑破 `390px` 视口并将 `MAS`/`ULT` 挤出屏幕的问题；手机端「备注」与「＋ 加入清单」按 DOM 顺序并排对齐（移除 `order` 重排）。
+    - 重构许愿箱大图预览弹窗 `dialog.social-zoom100`：改为独立顶部操作栏 `.social-zoom-bar100` + `.social-zoom-stage100`，取消关闭按钮的通用 `.btn` 类与 `position: fixed`，避免手机端被全局 `dialog .btn` 拉伸至全宽并偏移遮挡大图，同时增加 `closedby="any"` 与 `overscroll-behavior: contain`。
+  - **优化 Wordle 版本早/晚方向提示**（`src/games-guess151.js`、`src/arcade-hud151.css`、`src/qqbot132.js`）：
+    - 网页 ChuniWordle 版本列改为醒目的 `早·EARLY`（猜早了，目标更晚）/ `晚·LATE`（猜晚了，目标更早）色块徽章并在表格上方常驻图例；QQ 机器人 Wordle 与曲绘/看谱猜歌同步改为 `EARLY(早了·目标更晚)` / `LATE(晚了·目标更早)`。
+  - **新增网页与 QQ 机器人同步的「默认包含删除曲」偏好及导出快捷勾选**（`src/server.js`、`src/features105.js`、`src/refactor.js`、`src/features.js`、`src/features107.js`、`src/share-export.js`、`src/core-polish198.css`、`src/qqbot132.js`）：
+    - `PUT /api/account/preferences` 支持 `defaultIncludeDeleted`，网页端范围栏「含删除曲」、自定义分表顶部快捷「含删除曲」及账号中心「默认包含删除曲（网页 & QQ 机器人同步）」全部联动并跨刷新持久化。
+    - 导出弹窗（`src/share-export.js`）为**分数列表（`level`）**与**分表/自定义分表（`b50`）**补齐与定数表/OP 相同的「曲库 + 含删除曲」快捷勾选项，并让 `computeComboB50Rows107` 遵守导出弹窗独立曲库参数。
+    - QQ 机器人新增 `默认含删除曲 开/关`（别名 `含删除曲 开/关`）云端同步命令，单次查分可用 `含删除曲`（自动保留当前区服而非硬切 `jp_all`）或 `不含删除曲` 临时覆盖。
+  - **修复 QQ 机器人达成率榜默认混合遗漏 ChuniSupport**（`src/qqbot132.js`）：
+    - `sss / sssp / aj / ajc / fc / ssp / ss / s` 达成率榜默认从「站内 + chunirec」升级为三源合算 **`站内+rec+support`**（站内 + chunirec + ChuniSupport），与网页端混合统计和拟合定数口径保持一致，避免 `E.V.E`、`Dark Falchion`、`Re:Still` 等 chunirec 停更后的新曲仅剩几十个站内样本；保留 `cs`/`support`、`cr`/`rec`、`仅站内`、`仅站外` 单源指定及 `sp`/同分段 ChuniSupport 专属逻辑。
+- 验证：
+  - 新增/扩充 `tests/qqbot132.mjs` 与 `tests/v220-partner-napcat.mjs` 回归用例（覆盖 `fb sskr30`/`fb 100号30`/`fbsskr30`、Wordle `EARLY/LATE`、`默认含删除曲 开/关`、`b50 含删除曲` 保区服与全局防机器人互触守卫）。
+  - Playwright 实机浏览器（`390×844` 移动 + `1440×900` 桌面）实测并截图验收：待打清单 `scrollOverflow=0`、4 难度按钮无溢出、许愿箱大图关闭按钮 74px 贴右上且零重叠、Wordle 显示 `早·EARLY`/`晚·LATE`、分数列表/自定义分表导出与主面板均具备快捷「含删除曲」勾选且刷新持久化；通过三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（0 警告）及全部核心单测。
+- 部署：推送至 `main` 由 Auto Deploy Production 自动部署（含香港渲染包同步，因 `src/features107.js` 与 `src/share-export.js` 变更）并核验双域名 `/api/build` 与 `/healthz`。
+- 已知限制：无数据库结构变更；若合作方 NapCat/NoneBot 插件开启 `DEEPCHUNI_FORWARD_ALL_GROUP=false`，需按最新 `docs/PARTNER_NAPCAT_API.md` 更新插件本地 `BARE_HINT` 放行 `fb`/`分表` 免 `@` 转发。
+
 # v312 · 精简 QQ 机器人查分与定数表附文仅输出曲库与版本，全面避免群内机器人互触
 
 2026-12-13，基于 v311。
