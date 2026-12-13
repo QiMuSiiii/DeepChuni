@@ -449,7 +449,11 @@ export class LocalAssetServer {
         res.end(req.method === 'HEAD' ? undefined : memHit);
         return;
       }
-      const cached = this.assetSyncer ? await this.assetSyncer.readSnapshotQueryCache(snapRev, qKey) : null;
+      const baseKey = `${region}_${cv}`;
+      const cached = this.assetSyncer
+        ? (await this.assetSyncer.readSnapshotQueryCache(snapRev, qKey)
+          || (!this.originBaseUrl && epHash ? await this.assetSyncer.readSnapshotQueryCache(snapRev, baseKey) : null))
+        : null;
       if (cached) {
         this.setMemQuery(memKey, cached);
         if (this.activeMetrics) this.activeMetrics.diskHits += 1;

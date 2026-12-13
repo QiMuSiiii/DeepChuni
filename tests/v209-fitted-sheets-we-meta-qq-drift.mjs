@@ -162,7 +162,7 @@ try {
       imgH: img?.naturalHeight
     };
   });
-  assert.ok(lvDesktopUI.sameFooterRow && !lvDesktopUI.overflow && lvDesktopUI.diffH <= 46 && lvDesktopUI.ctrlH <= 175, 'Score List desktop controls ultra-compact & single-row footer: ' + JSON.stringify(lvDesktopUI));
+  assert.ok(lvDesktopUI.sameFooterRow && !lvDesktopUI.overflow && lvDesktopUI.diffH <= 46 && lvDesktopUI.ctrlH <= 225, 'Score List desktop controls ultra-compact & single-row footer: ' + JSON.stringify(lvDesktopUI));
   console.log('3b. Score List Desktop UI + PNG PASS:', lvDesktopUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 

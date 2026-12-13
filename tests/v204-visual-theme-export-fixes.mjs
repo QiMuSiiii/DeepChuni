@@ -158,7 +158,7 @@ try {
   console.log('B50 Export Dialog check:', JSON.stringify({ ...b50Dlg, imgSrc: b50Dlg.imgSrc.slice(0, 40) }));
   assert.equal(b50Dlg.hasLayoutSelect, false, '版式模板 dropdown removed');
   assert.equal(b50Dlg.hasHideCode, false, '多余 checkbox removed from B50 dialog');
-  assert.deepEqual(b50Dlg.fields, ['定数版本', '分表方式'], 'B50 dialog settings strictly 定数版本 + 分表方式 (+ top theme cards)');
+  assert.deepEqual(b50Dlg.fields, ['曲库', '定数版本', '分表方式'], 'B50 dialog settings strictly 曲库 + 定数版本 + 分表方式 (+ top theme cards)');
   assert.equal(b50Dlg.imgW, 1920, 'B50 PNG strictly 1920px wide');
   await page.screenshot({ path: path.join(outDir, '05_b50_export_dialog.png') });
   // Save raw B50 PNG to inspect 4-tier badges & X-VERSE export backdrop
