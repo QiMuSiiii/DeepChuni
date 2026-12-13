@@ -1,3 +1,18 @@
+# v317 · CSS 收敛第二批：把 upgrade16/17/18/22 中可证明安全的 33 条覆盖声明折回原规则
+
+2026-12-13，基于 v316。
+
+- 变更：
+  - #72 CSS 收敛第二批第一组：把 `upgrade16.css`、`upgrade17.css`、`upgrade18.css`、`upgrade22.css` 中 33 条覆盖声明折回最早出现同一选择器的原规则（目标在 `base.css`、`xverse.css`、`refactor.css`、`player-polish.css`、`upgrade16.css`、`upgrade22.css`），删掉因此变空的 11 个后置规则块，以及原规则里被折回声明完全覆盖的 3 条死声明。页面最终样式不变。
+  - 只移动能证明不改变层叠结果的声明：选择器与 `@media` / `@supports` 条件按 Chromium 解析后的文本匹配；对每条被移动的声明，凡是设置了重叠展开属性、重要性相同、可能命中同一元素且特异性相同（含伪元素）的其他声明，它们的先后顺序在移动前后保持一致。不满足的 113 条候选留在原处。不改变任何声明的重要性，也不改动 `:not(#_)`。
+  - `app.css`：1,655,964 → 1,655,656 字节（−308），gzip −9 后 258,627 → 258,597 字节；`cssImportant`、`cssNotIdHack` 不变（18,905 / 11,182）。
+- 验证：
+  - 层叠顺序核对：Chromium 解析改动前后的 `app.css`，按（展开属性、重要性、层、伪元素、特异性）分组，去掉总被同条件同选择器后续声明覆盖的条目后逐组比较，13,957 组全部一致。强行移动全部 146 条候选时有 177 组不同，说明该核对能发现顺序问题。
+  - `npm run dx:style-golden`（本地冒烟，84 个状态）全部一致；CI `style-golden` 完整档结果见 PR。
+  - `npm run dx:fingerprint`：只有 `worker:CSS` 与随之变化的 HTML 资源版本号。`node scripts/debt-check.mjs` 通过。
+- 部署：合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz` 与 `/api/build`。
+- 已知限制：后置层大多用提高特异性的不同选择器覆盖（`body …`、`html:root …`、`:not(#_)`），这类覆盖不在本批范围内，同选择器折叠的收益因此很小。`debt-check` 报告「新写了 44 处 `!important`」是按行统计的假象：折回的声明保留原有重要性，`!important` 总数不变。
+
 # v316 · v316
 
 2026-12-13，基于 v315。
