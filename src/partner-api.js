@@ -50,7 +50,7 @@ function qq222ListEnvBots(env){
     botId,
     label:String(item.label||item.name||botId).trim().slice(0,60),
     token,
-    allowGroups:grp?grp.map(String):null,
+    allowGroups:grp&&grp.length?grp.map(String):null,
     allowPrivate:item.allowPrivate!==false,
     enabled:item.enabled!==false,
     source:'env'
@@ -391,7 +391,7 @@ async function qq220PartnerEvent(request,env,ctx=null,initMs=0){
  let built;
  try{built=qq220InternalEvent(body,botId);}catch(error){return json({error:error.message},error.status||400,respHeaders);}
  const {event,group,groupId,userId,message,atMe}=built;
- if(cfg.allowGroups&&group&&!cfg.allowGroups.includes(groupId))return json({error:'该群未授权'},403,respHeaders);
+ if(Array.isArray(cfg.allowGroups)&&cfg.allowGroups.length&&group&&!cfg.allowGroups.includes(groupId))return json({error:'该群未授权'},403,respHeaders);
  if(!group&&cfg.allowPrivate===false)return json({error:'暂不开放私聊'},403,respHeaders);
  if(!qq220RateOk(botId,userId,groupId))return json({error:'请求过于频繁，请稍后再试'},429,respHeaders);
  let command=null;
@@ -401,12 +401,12 @@ async function qq220PartnerEvent(request,env,ctx=null,initMs=0){
  }else{
   command=qq132Parse(message);
  }
- if(!command)return json({reply:[],botId},200,respHeaders);
+ if(!command)return json({reply:[],botId,reason:'ignored'},200,respHeaders);
  // Dedupe one reply per OneBot message id (D1-backed across isolates).
  try{
   const receipt=await env.DB.prepare('INSERT OR IGNORE INTO qq_bot_receipts132(id,expires_at) VALUES(?,?)')
    .bind(await hash('partner:'+botId+':'+(group?groupId:userId)+':'+event.messageId),Date.now()+600000).run();
-  if(!receipt.meta.changes)return json({reply:[],botId,cached:true},200,respHeaders);
+  if(!receipt.meta.changes)return json({reply:[],botId,cached:true,reason:'deduped'},200,respHeaders);
  }catch{}
  const authDedupeMs=Math.round(perfNow()-tReq0);
  let result,cmdOk222=true;
@@ -420,7 +420,7 @@ async function qq220PartnerEvent(request,env,ctx=null,initMs=0){
  }
  const cmdMs=Math.round(perfNow()-tCmd0);
  if(typeof recordQQBotTelemetry222==='function')recordQQBotTelemetry222('partner',command?.name,cmdOk222,{env,ctx,groupId:group?groupId:'',botId,ms:Date.now()-cmdT0223});
- if(result==null||result==='')return json({reply:[],botId},200,respHeaders);
+ if(result==null||result==='')return json({reply:[],botId,reason:'empty_result'},200,respHeaders);
  if(typeof result==='object'&&result.__qq149Image&&result.spec){
   const renderPerf={
    initMs:Math.round(Number(initMs)||0),

@@ -432,8 +432,7 @@ async function qq132Webhook(request,env,ctx,pathAppId=null){
  for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
  let envelope;
  try{envelope=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));}
- catch{await qq217TraceWebhook(env,request,cleanPathId,receivedAppId,null);return json({ok:false},400);}
- await qq217TraceWebhook(env,request,cleanPathId,receivedAppId,envelope);
+ catch{return json({ok:false},400);}
  const event=envelope?.d;
  if(envelope?.op===13){
   // Callback URL validation: platform routes by URL/header, we sign the challenge with this bot's secret.
@@ -445,6 +444,7 @@ async function qq132Webhook(request,env,ctx,pathAppId=null){
    console.warn('QQ bot callback rejected','bot=*'+(appId.slice(-4)||'----'),'token='+(tokenOk?'ok':'bad'),'ts='+(qq217FreshTs(timestamp)?'ok':'stale'),'hdr='+(hasHeaderId?'yes':'no'));
    return json({ok:false},400);
   }
+  await qq217TraceWebhook(env,request,cleanPathId,receivedAppId,envelope);
   const {privateKey}=await qq132Keys(secret);
   const signature=await crypto.subtle.sign('Ed25519',privateKey,qq132Encoder.encode(String(timestamp)+token));
   console.info('QQ bot callback verified','bot=*'+(appId.slice(-4)||'----'));
@@ -457,6 +457,7 @@ async function qq132Webhook(request,env,ctx,pathAppId=null){
  signed.set(raw,timestamp.length);
  const {publicKey}=await qq132Keys(secret);
  if(!await crypto.subtle.verify('Ed25519',publicKey,qq132Bytes(signature),signed))return json({ok:false},401);
+ await qq217TraceWebhook(env,request,cleanPathId,receivedAppId,envelope);
  if(envelope.op===0){
   const groupAt=envelope.t==='GROUP_AT_MESSAGE_CREATE';
   const groupFull=envelope.t==='GROUP_MESSAGE_CREATE';
@@ -783,7 +784,7 @@ async function qq154IssueWebBindCode(db,userId,now=Date.now()){
    await db.prepare(`INSERT INTO qq_bot_challenges132(qq_id,code_hash,user_id,confirm_hash,expires_at)
     VALUES(?,?,?,'web1step',?)
     ON CONFLICT(qq_id) DO UPDATE SET code_hash=excluded.code_hash,user_id=excluded.user_id,confirm_hash='web1step',expires_at=excluded.expires_at`)
-    .bind('web:'+userId,await hash('webbind:'+code),userId,now+600000).run();
+    .bind('web:'+userId,await hash('webbind:'+code),userId,now+300000).run();
    return code;
   }catch(err){if(i===4)throw err;}
  }
@@ -1152,7 +1153,7 @@ code.qb-confirm{display:block;margin:0 0 12px;padding:12px 16px;border-radius:10
   ${QQ150_COMMAND_SECTIONS.map(({title,examples})=>`<h3>${qqEsc(title)}</h3><div class="qb-cmd-grid">${examples.map(([cmd,hint])=>`<div class="qb-cmd"><b>${qqEsc(cmd)}</b><span>${qqEsc(hint)}</span></div>`).join('')}</div>`).join('')}
  </section>
 </div>
-<footer class="qb-foot"><span>绑定码有效期 10 分钟 · 可随时在此解绑</span><a href="/">返回 DeepChuni</a></footer>
+<footer class="qb-foot"><span>绑定码有效期 5 分钟 · 可随时在此解绑</span><a href="/">返回 DeepChuni</a></footer>
 </main><script src="/qq-bot/client.js" defer></script></body></html>`;
  return new Response(html,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
 }

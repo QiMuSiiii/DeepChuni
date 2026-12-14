@@ -179,6 +179,7 @@ func isAllowedConnectHost(host string) bool {
 	exact := map[string]bool{
 		"open.weixin.qq.com":    true,
 		"weixin.qq.com":         true,
+		"res.wx.qq.com":         true,
 		"deepchuni.xyz":         true,
 		"tgk-wcaime.wahlap.com": true,
 		"chunithm.wahlap.com":   true,
@@ -188,8 +189,6 @@ func isAllowedConnectHost(host string) bool {
 	}
 	suffixes := []string{
 		".weixin.qq.com",
-		".wechat.com",
-		".qq.com",
 		".qlogo.cn",
 		".gtimg.cn",
 		".deepchuni.xyz",

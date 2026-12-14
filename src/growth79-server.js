@@ -168,19 +168,8 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
  }
  return sourceSummaryMetaJSON(provider,mode,friendCode,payload);
 }
-let lbTablesReady107=false;
-async function ensureLeaderboardTables107(env){
- if(lbTablesReady107||!env?.DB)return;
- await env.DB.batch([
-  env.DB.prepare('CREATE TABLE IF NOT EXISTS leaderboard_charts107(source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,song_id INTEGER NOT NULL,difficulty INTEGER NOT NULL,score INTEGER NOT NULL,lamp TEXT NOT NULL DEFAULT \'\',PRIMARY KEY(source_id,song_id,difficulty))'),
-  env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_lb_charts139 ON leaderboard_charts107(song_id,difficulty,score DESC,lamp,source_id)'),
-  env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_sources_provider139 ON sources(provider,user_id)'),
-  env.DB.prepare('CREATE TABLE IF NOT EXISTS leaderboard_indexed107(source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,synced_at INTEGER NOT NULL)'),
-  env.DB.prepare('CREATE TABLE IF NOT EXISTS leaderboard_snapshots108(cache_key TEXT PRIMARY KEY,day_key TEXT NOT NULL,payload TEXT NOT NULL,updated_at INTEGER NOT NULL)'),
-  env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_lb_snapshots108_day ON leaderboard_snapshots108(day_key)')
- ]).catch(()=>{});
- lbTablesReady107=true;
-}
+// Leaderboard tables and hot-path indexes are managed solely by Drizzle/D1 migrations (0012, 0013, 0021).
+async function ensureLeaderboardTables107(){}
 async function syncSourceLeaderboardCharts107(sourceId,scores,syncedAt,env){
  if(!sourceId||!env?.DB)return;
  await ensureLeaderboardTables107(env);
