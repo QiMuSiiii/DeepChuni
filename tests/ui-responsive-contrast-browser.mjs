@@ -1,0 +1,148 @@
+// Browser regression tests for U-6 (short landscape + scrollable mobile tab hint),
+// U-8 (WCAG AA contrast & >=11px stat captions), and U-9 (dark-theme onboarding & player-home).
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { previewServer } from './preview-server.mjs';
+
+const server = await previewServer();
+const browser = await chromium.launch({
+  channel: process.env.CHROMIUM_CHANNEL || (process.platform === 'win32' ? 'chrome' : undefined),
+  headless: true
+});
+
+function parseRgb(str) {
+  const m = String(str || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+function relLum([r, g, b]) {
+  const f = v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.7152 * 0 + 0.0722 * f(b);
+}
+function contrast(c1, c2) {
+  const l1 = relLum(c1), l2 = relLum(c2);
+  return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
+}
+
+try {
+  const ctx = await browser.newContext({ viewport: { width: 812, height: 375 } });
+  const page = await ctx.newPage();
+  const pageErrors = [];
+  page.on('pageerror', e => pageErrors.push(e.message));
+
+  await page.goto(server.url);
+  await page.waitForFunction(() => typeof current !== 'undefined' && current && queryCatalog && !queryBusy, { timeout: 15000 });
+
+  // U-6a: 812x375 phone landscape surfaces player card above the fold with zero horizontal overflow
+  const land = await page.evaluate(() => {
+    const ph = document.querySelector('.player-home');
+    const sb = document.getElementById('sidebar');
+    return {
+      playerHomeTop: ph ? Math.round(ph.getBoundingClientRect().top) : 9999,
+      sidebarDisp: sb ? getComputedStyle(sb).display : null,
+      overflowX: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
+    };
+  });
+  assert.equal(land.sidebarDisp, 'none', 'Sidebar must collapse on short landscape (812x375)');
+  assert.ok(land.playerHomeTop < 280, `Player card must be visible above the fold at 812x375 (got top=${land.playerHomeTop}px)`);
+  assert.equal(land.overflowX, false, 'No horizontal overflow at 812x375');
+
+  // Verify zero horizontal overflow across all 6 standard viewports
+  for (const [width, height] of [[320, 568], [375, 812], [812, 375], [768, 1024], [1024, 768], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(40);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    assert.equal(over, false, `Horizontal overflow at ${width}x${height}`);
+  }
+
+  // U-6b: 375x812 scrollable tab bar shows fade hint until scrolled to end
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForTimeout(80);
+  const navStart = await page.evaluate(() => {
+    const nav = document.querySelector('nav.tabs');
+    return {
+      isScrollable: nav.classList.contains('is-scrollable'),
+      atEnd: nav.classList.contains('at-end'),
+      mask: getComputedStyle(nav).maskImage || getComputedStyle(nav).webkitMaskImage
+    };
+  });
+  assert.equal(navStart.isScrollable, true);
+  assert.equal(navStart.atEnd, false);
+  assert.match(navStart.mask, /linear-gradient/);
+  await page.evaluate(() => {
+    const nav = document.querySelector('nav.tabs');
+    nav.scrollLeft = nav.scrollWidth;
+    nav.dispatchEvent(new Event('scroll'));
+  });
+  const navEnd = await page.evaluate(() => {
+    const nav = document.querySelector('nav.tabs');
+    return {
+      atEnd: nav.classList.contains('at-end'),
+      mask: getComputedStyle(nav).maskImage || getComputedStyle(nav).webkitMaskImage
+    };
+  });
+  assert.equal(navEnd.atEnd, true);
+  assert.equal(navEnd.mask, 'none');
+
+  // U-9: Dark themes (paradiselost, star, origin) render dark onboarding card & dark rainbow player-home
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const theme of ['paradiselost', 'star', 'origin']) {
+    await page.evaluate(async t => {
+      window.DeepChuniCleanUI174.setStyle('classic');
+      document.body.dataset.artTheme = t;
+      await ensureThemeCss198(t);
+    }, theme);
+    await page.waitForTimeout(100);
+    const darkInfo = await page.evaluate(() => {
+      const ph = document.querySelector('.player-home');
+      const ob = document.getElementById('onboardingCard197');
+      return {
+        phBgImg: ph ? getComputedStyle(ph).backgroundImage : '',
+        phInk: ph ? getComputedStyle(ph).color : '',
+        obBgImg: ob ? getComputedStyle(ob).backgroundImage : '',
+        obInk: ob ? getComputedStyle(ob).color : ''
+      };
+    });
+    assert.ok(!darkInfo.phBgImg.includes('rgb(255, 222, 249)'), `${theme} .player-home must not use light pastel rainbow: ${darkInfo.phBgImg}`);
+    assert.ok(darkInfo.obBgImg.includes('linear-gradient'), `${theme} #onboardingCard197 must use dark surface gradient: ${darkInfo.obBgImg}`);
+    const obInkRgb = parseRgb(darkInfo.obInk);
+    assert.ok(obInkRgb && relLum(obInkRgb) > 0.7, `${theme} #onboardingCard197 ink must be light on dark surface: ${darkInfo.obInk}`);
+  }
+
+  // U-8: Clean Light muted tokens & XVX community stats captions / MASTER badge meet WCAG AA >= 4.5:1
+  await page.evaluate(async () => {
+    window.DeepChuniCleanUI174.setStyle('clean');
+    window.DeepChuniCleanUI174.setScheme('light');
+    await ensureCss198('clean', 'cleanUiCss198');
+  });
+  await page.waitForTimeout(100);
+  const cleanMuted = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--cu-ink-3').trim());
+  assert.equal(cleanMuted.toLowerCase(), '#5c6670', 'Clean light muted ink must be darkened to #5c6670 (>=5.7:1)');
+
+  await page.evaluate(() => {
+    window.DeepChuniCleanUI174.setStyle('classic');
+    document.body.dataset.artTheme = 'xvx';
+    document.querySelector('.tab[data-tab="community"]').click();
+  });
+  await page.waitForSelector('#externalTableWrap tbody tr', { timeout: 15000 });
+  const commContrast = await page.evaluate(() => {
+    const sm = document.querySelector('#externalTableWrap .sample-grade-rate small');
+    const d3 = document.querySelector('#externalTableWrap .stat-diff-3');
+    return {
+      smSize: sm ? parseFloat(getComputedStyle(sm).fontSize) : 0,
+      smColor: sm ? getComputedStyle(sm).color : '',
+      d3Color: d3 ? getComputedStyle(d3).color : '',
+      d3Bg: d3 ? getComputedStyle(d3).backgroundColor : ''
+    };
+  });
+  assert.ok(commContrast.smSize >= 11, `Stat caption must be >= 11px, got ${commContrast.smSize}`);
+  const d3Ratio = contrast(parseRgb(commContrast.d3Color), parseRgb(commContrast.d3Bg));
+  assert.ok(d3Ratio >= 4.5, `.stat-diff-3 contrast must be >= 4.5:1, got ${d3Ratio} (${commContrast.d3Color} on ${commContrast.d3Bg})`);
+  const smRatio = contrast(parseRgb(commContrast.smColor), [255, 255, 255]);
+  assert.ok(smRatio >= 4.5, `Stat caption contrast on light surface must be >= 4.5:1, got ${smRatio} (${commContrast.smColor})`);
+
+  assert.deepEqual(pageErrors, [], 'Zero page errors: ' + pageErrors.join('; '));
+  console.log('PASS ui-responsive-contrast-browser:', { land, d3Ratio, smRatio, cleanMuted });
+} finally {
+  await browser.close();
+  await server.close();
+}
