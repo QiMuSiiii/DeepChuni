@@ -1,6 +1,6 @@
-# v327 · 前端字体修复：数字字体 Hind 与简体中文字形
+# v328 · 前端字体修复：数字字体 Hind 与简体中文字形
 
-2026-12-15，基于 v326。修复网站前端两处字体问题：数字字体 `Hind` 从未在网站加载，以及 Windows / macOS 上简体中文混用日文字形。
+2026-12-15，基于 v327。修复网站前端两处字体问题：数字字体 `Hind` 从未在网站加载，以及 Windows / macOS 上简体中文混用日文字形。
 
 - 变更：
   - **补上 `Hind` 字体声明**（`src/xverse.css`）：网站 CSS 大量使用 `Hind`（`--number-font`、OP、百分比、标题等），此前只有出图用的 `render-fonts.css` 声明了它，网站上这些数字一直退回 Arial。现复用已有的 `/theme/hind-bold`、`/theme/hind-medium`，与 `XVerse` 共用同一字体文件。两个文件只含拉丁字符，声明 `unicode-range`（起点 U+0021，不含空格）：纯中文文本（如演示档案的好友码位「演示玩家」）不会下载它，也不会从它取行高，首屏体积保持不变。
@@ -10,6 +10,28 @@
   - 本地 `dx:dev` 浏览器核对：`Hind` 两个字重均已加载，首页可见文字不再有以日文字体打头的字体栈；320×568、375×812、812×375、768×1024、1024×768、1440×900 下无横向溢出、按钮文字无截断。
 - 部署：合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 与线上字体加载。
 - 已知限制：分享图导出（`src/share-export.js` 的 Canvas 字体栈）未改动，仍以 `Noto Sans JP` 优先，仅在本机装有该字体时影响导出图中的中文字形。
+
+# v327 · Phase 4 正式下线 Cloudflare Browser Rendering、@cloudflare/puppeteer 与回退路径
+
+2026-12-15，基于 v326。香港常驻 Chromium 渲染服务稳定运行一周后，正式执行 Phase 4 下线清理，彻底移除 Cloudflare Browser Rendering 绑定、依赖与自动回退路径（替代已过期草稿 PR #4）。
+
+- 变更：
+  - **彻底移除 Cloudflare Browser Rendering 与回退链路**（`src/qqbot149.js`、`src/render-client.js`、`src/server.js`、`src/telemetry222.js`、`src/admin-ops222.js`）：
+    - 删除 `qq199WithBrowserSession`、`qq199BrowserStats`、CDP 会话热复用池、`isRemoteRenderTrafficEnabled`（`RENDER_TRAFFIC_ENABLED` 切流开关）及 `env.BROWSER` 回退分支；保留 `qq199CleanupOldR2Cache`（7 天 R2 缓存清理）与 v255/v315 渲染性能优化（`traceId`、`perf`、`artifact-ref`、`constantRev`/`versionRev`）。
+    - `qq149Render` 与 `qq149Probe` 无条件路由至 HK 常驻 Chromium 服务；未配置 `RENDER_SERVICE_URL` 时直接返回 `503 RENDER_NOT_CONFIGURED`，绝不回退。
+    - `/api/qq-bot/diag` 移除已废弃的 `browserStats` 与 `engine` 分流参数；管理后台 QQ 机器人运维面板与遥测接口（`src/telemetry222.js`、`src/admin-ops222.js`）移除 `browserBound` / `browserRenderingBound` / `renderTrafficEnabled`，仅展示 `HK Chromium (常驻)` / `未配置`。
+  - **配置与依赖清理**（`deploy/cloudflare/wrangler.jsonc`、`package.json`、`package-lock.json`）：
+    - 从 `deploy/cloudflare/wrangler.jsonc` 移除 `"browser": {"binding": "BROWSER"}`；从 `package.json` 与 `package-lock.json` 移除 `@cloudflare/puppeteer`。
+  - **永久回归防线与测试同步**（`tests/render-worker-e2e.mjs`、`tests/v199-do-qqgroup-rival-showcase-vertical.mjs`、`tests/render-perf-optimizations.mjs`、`tests/render-crash-recovery.mjs`、`tests/v255-e2e-perf-trace-artifact.mjs`）：
+    - 在 `tests/render-worker-e2e.mjs` 新增永久回归断言，禁止 `worker/index.js`、`deploy/cloudflare/wrangler.jsonc` 与 `package.json` 重新引入 `env.BROWSER`、`@cloudflare/puppeteer`、`qq199WithBrowserSession`、`qq199BrowserStats` 或 `isRemoteRenderTrafficEnabled`；
+    - 移除测试中已废弃的 `RENDER_TRAFFIC_ENABLED` 配置与 `qq199WithBrowserSession` 并发测试段，保留全部 R2 7 天清理与端到端渲染测试。
+- 验证：
+  - `npm run build:cloudflare`、`npm run package:selfhost`、`npm run validate`、`node scripts/verify-release.mjs`、`npm run dx:doctor`、`node scripts/debt-check.mjs` 全部通过；
+  - `tests/render-worker-e2e.mjs`、`tests/render-perf-optimizations.mjs`、`tests/render-crash-recovery.mjs`、`tests/v255-e2e-perf-trace-artifact.mjs`、`tests/v199-do-qqgroup-rival-showcase-vertical.mjs`、`tests/v222-filters-growth-admin-aliases.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/render-release-manifest.mjs` 全部通过（`tests/v232-speed-and-mystery.mjs` Part 1 通过，完整浏览器套由 CI 验证）。
+- 部署：
+  - 合并进 `main` 后由 Auto Deploy Production 自动部署，随后核验 `/healthz`、`/api/build` 与线上 HK 渲染探针。
+- 已知限制：
+  - 生产 GitHub Secret `WRANGLER_PROD_JSONC_B64` 需由仓库所有者同步移除 `"browser": {"binding": "BROWSER"}` 以彻底解绑线上 Worker 的 Browser Rendering 绑定；云端多余环境变量 `RENDER_TRAFFIC_ENABLED` 可在上线后按需清理。
 
 # v326 · 页面密度、长列表渲染稳定与信息层级优化（审计 U-7）
 

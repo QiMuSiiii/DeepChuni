@@ -110,8 +110,7 @@ try {
   const preview = await previewServer({
     overrides: {
       QQ_BOT_DIAG_TOKEN: 'diag-token-v253',
-      RENDER_SHARED_SECRET: SECRET,
-      RENDER_TRAFFIC_ENABLED: '1'
+      RENDER_SHARED_SECRET: SECRET
     }
   });
   preview.env.PUBLIC_ORIGIN = preview.url;
