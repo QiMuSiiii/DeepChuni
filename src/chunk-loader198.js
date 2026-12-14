@@ -146,25 +146,27 @@ if(typeof openProfileCardMaker==='function'){
  };
 }
 
-// Lazy pinyin-pro fallback: warm on idle or first search input focus (saves 231 KB on first paint!)
+// Lazy pinyin-pro & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
 let pinyinWarmStarted198=false;
 function warmPinyin198(){
+ if(typeof window.ensurePinyinData==='function')window.ensurePinyinData().catch(()=>{});
  if(pinyinWarmStarted198||globalThis.pinyinPro?.pinyin)return;
  pinyinWarmStarted198=true;
  ensureChunk198('pinyin').then(()=>{
   if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
   if(typeof aliasVersion173==='number')aliasVersion173++;
+  if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
+  if(typeof $==='function'&&$('#searchInput')?.value?.trim()&&typeof render==='function')render();
  }).catch(()=>{pinyinWarmStarted198=false;});
 }
 window.warmPinyin198=warmPinyin198;
-document.addEventListener('focusin',e=>{
- const id=e.target?.id||'';
- if(id==='searchInput'||id==='calcSongSearch'||id==='cvSearchInput151'||id==='wdInput151')warmPinyin198();
-},{passive:true});
-if(globalThis.location?.pathname!=='/qq-bot/render'){
- const idle=window.requestIdleCallback||(fn=>setTimeout(fn,2800));
- idle(()=>warmPinyin198(),{timeout:4500});
-}
+const maybeWarmPinyin198=e=>{
+ const el=e.target;
+ if(!el||el.tagName!=='INPUT')return;
+ if(el.type==='search'||el.id==='searchInput'||el.id==='calcSongSearch'||el.id==='cvSearchInput151'||el.id==='wdInput151')warmPinyin198();
+};
+document.addEventListener('focusin',maybeWarmPinyin198,{passive:true});
+document.addEventListener('input',maybeWarmPinyin198,{passive:true});
 
 // Transparent async stubs for lazily-split modules (replaced in-place once chunk executes)
 function makeLazyDialogStub198(chunkName,globalKey){

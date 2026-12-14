@@ -238,8 +238,3 @@ async function openRecommendations(kind='op'){
  }
  try{await ensureInsightStats();if(!hadStats&&insightStatsIndex&&d.open&&body===d.querySelector('.insight-body')){cacheKey='';draw();}}catch{if(d.open&&body===d.querySelector('.insight-body'))$('#adviceStatus').textContent+=' · 公开样本暂不可用';}
 }
-if(typeof window!=='undefined'&&typeof document!=='undefined'){
- const warm67=()=>{if(typeof ensureInsightStats==='function'&&!insightStatsIndex&&document.visibilityState!=='hidden')ensureInsightStats().then(()=>{if(tab==='profile'&&current&&!current.empty&&document.querySelector('#profilePage'))renderHomeNextGoals();}).catch(()=>{});};
- if(typeof requestIdleCallback==='function')setTimeout(()=>requestIdleCallback(warm67,{timeout:2000}),1200);
- else setTimeout(warm67,1800);
-}

@@ -1,3 +1,20 @@
+# v322 · 首屏网络与启动链路瘦身（U-5 PR-A）
+
+2026-12-14，基于 v321。处理审计报告 U-5（合并 W-P1）第一阶段：首屏网络请求与启动链路去重。
+
+- 变更：
+  - **首屏预算判定器**（`tests/first-load-budget.mjs`）：新增冷启动 + 3.5s 空闲窗口的网络请求与体积预算判定器，同时校验按需加载 `pinyin`、`chunirec`（唯一请求且带 `?v=`）与单曲库启动后的 WORLD'S END 完整性。
+  - **移除 `chunirec` 首屏空闲偷跑并统一缓存键**（`src/tools67.js`、`src/evolution.js`）：删除首页 1.2s 空闲预热 `warm67`，改为进入统计页、打开推分建议、曲目详情或按公开样本排序时按需加载；`ensureInsightStats()` 统一复用 `ensureChunirec108()`（带 `?v=<rev>` 与并发去重），消除双缓存键二次下载（首屏直降 2,199 KB raw / 294 KB br）。
+  - **默认国服首屏曲库去重**（`src/server.js`、`src/refactor.js`、`src/features.js`、`src/app.js`、`src/refactor-domain.js`）：`/api/catalog/query` 新增可选参数 `withWe=1`，对国服返回附带 55 首 `worldsEndSongs`（默认不带参数时响应保持字节级兼容，`/api/catalog?fast=1` 契约原样保留）；默认国服启动（`cn:24527`）仅请求一份 `/api/catalog/query?...&withWe=1` 并复用为 `baseCatalog` 与 `queryCatalog`（首屏直降 1,401 KB raw / 160 KB br，减少 1 次大 JSON 解析）。
+  - **拼音分包与索引纯搜索聚焦按需加载**（`src/chunk-loader198.js`、`src/features.js`）：移除首屏 `requestIdleCallback` 预热 `/chunks/pinyin.js` 与 `init()` 立即请求 `/api/pinyin`，改为在任意 `<input type="search">` 首次聚焦或输入时并发加载并自动刷新当前搜索结果（首屏直降 431 KB raw / 178 KB br）。
+- 验证：
+  - 冷启动首屏总负载从 28 请求 / 10,391.6 KB raw / 2,282.2 KB br（q=5）降至 **24 请求 / 6,360.0 KB raw（-38.8%）/ 1,649.9 KB br（-27.7%）**。
+  - 三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`、`tests/first-load-budget.mjs`、`tests/ui-audit-fixes-browser.mjs`、`tests/performance104-browser.mjs`、`tests/tools91-browser.mjs`、`tests/v209-fitted-sheets-we-meta-qq-drift.mjs`、`tests/render-visual.mjs` 及全量单测全部通过。
+- 部署：
+  - 合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 及线上首屏行为。
+- 已知限制：
+  - `/app.js` 按需分包（U-5 PR-B）与阻塞渲染 `/app.css` 拆分（U-5 PR-C）按分阶段治理计划后续单独提交；自托管 `deploy/standalone/Caddyfile` 保持 `encode zstd gzip`（官方 Caddy 镜像不含 `br` 模块，Cloudflare 边缘已自动启用 Brotli）。
+
 # v321 · 前端字体修复与交互及错误态加固（审计 U-1～U-4）
 
 2026-12-14，基于 v320。处理审计报告 U-1、U-2、U-3、U-4。

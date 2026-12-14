@@ -154,7 +154,7 @@ try {
   const bootErrors = [];
   bootPage.on('pageerror', e => bootErrors.push(e.message));
   let failCatalog = true;
-  await bootPage.route('**/api/catalog?fast=1', route => {
+  await bootPage.route('**/api/catalog**', route => {
     if (failCatalog) return route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
     return route.continue();
   });

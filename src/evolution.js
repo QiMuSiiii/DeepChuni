@@ -26,7 +26,7 @@ function syncDemoForScope(){
 }
 async function ensureInsightStats(){
  if(insightStatsIndex)return insightStatsIndex;
- if(!insightStatsTask)insightStatsTask=(async()=>{if(!chunirecData)chunirecData=await api('/api/community/chunirec');insightStatsIndex=buildChunirecIndex(chunirecData);return insightStatsIndex;})().catch(e=>{insightStatsTask=null;throw e;});
+ if(!insightStatsTask)insightStatsTask=(async()=>{if(!chunirecData)chunirecData=typeof ensureChunirec108==='function'?await ensureChunirec108():await api('/api/community/chunirec');insightStatsIndex=buildChunirecIndex(chunirecData);return insightStatsIndex;})().catch(e=>{insightStatsTask=null;throw e;});
  return insightStatsTask;
 }
 function insightDialog(id,title){
