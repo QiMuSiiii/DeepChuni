@@ -8,16 +8,17 @@ import { previewServer } from './preview-server.mjs';
 
 // Budgets (tightened as U-5 PR-A / PR-B / PR-C land)
 const BUDGET = {
-  maxRequests: 28,
-  maxTotalRawKB: 6600,
-  maxTotalBrKB: 1700,
+  maxRequests: 26,
+  maxTotalRawKB: 6500,
+  maxTotalBrKB: 1680,
   maxAppJsRawKB: 2100,
   maxAppJsBrKB: 540,
   forbidOnBoot: [
     /^\/api\/community\/chunirec/,
     /^\/api\/catalog\?fast=1/,
     /^\/chunks\/pinyin\.js/,
-    /^\/api\/pinyin/
+    /^\/api\/pinyin/,
+    /^\/api\/fitted-constants/
   ]
 };
 
@@ -32,30 +33,35 @@ try {
   const page = await ctx.newPage();
   const pageErrors = [];
   const entries = [];
+  const pendingReads = [];
   page.on('pageerror', e => pageErrors.push(e.message));
-  page.on('response', async res => {
-    try {
-      const url = new URL(res.url());
-      if (url.origin !== server.url) return;
-      const body = await res.body().catch(() => Buffer.alloc(0));
-      const rawBytes = body.length;
-      const brBytes = rawBytes > 0 ? zlib.brotliCompressSync(body, {
-        params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 }
-      }).length : 0;
-      entries.push({
-        path: url.pathname + url.search,
-        pathname: url.pathname,
-        status: res.status(),
-        rawKB: Number((rawBytes / 1024).toFixed(1)),
-        brKB: Number((brBytes / 1024).toFixed(1))
-      });
-    } catch {}
+  page.on('response', res => {
+    const task = (async () => {
+      try {
+        const url = new URL(res.url());
+        if (url.origin !== server.url) return;
+        const body = await res.body().catch(() => Buffer.alloc(0));
+        const rawBytes = body.length;
+        const brBytes = rawBytes > 0 ? zlib.brotliCompressSync(body, {
+          params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 }
+        }).length : 0;
+        entries.push({
+          path: url.pathname + url.search,
+          pathname: url.pathname,
+          status: res.status(),
+          rawKB: Number((rawBytes / 1024).toFixed(1)),
+          brKB: Number((brBytes / 1024).toFixed(1))
+        });
+      } catch {}
+    })();
+    pendingReads.push(task);
   });
 
   await page.goto(server.url, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => typeof current !== 'undefined' && current && queryCatalog && !queryBusy, { timeout: 15000 });
   // Wait through idle window so requestIdleCallback / setTimeout preloads are observed
   await page.waitForTimeout(3500);
+  await Promise.all(pendingReads);
 
   assert.deepEqual(pageErrors, [], 'No page errors on first load: ' + pageErrors.join('; '));
 

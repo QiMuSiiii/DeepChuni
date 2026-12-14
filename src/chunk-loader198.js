@@ -4,6 +4,7 @@
 if(typeof window==='undefined'||typeof document==='undefined')return;
 
 const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','star','air','origin']);
+const SCRIPT_CHUNKS198=new Set(['export','community','tools']);
 const CHUNK_CSS_MAP198={
  arcade:'arcade',
  mp:'mp',
@@ -83,13 +84,26 @@ function ensureThemeCss198(theme){
  return Promise.resolve(true);
 }
 
+function loadClassicScript198(url){
+ return new Promise((resolve,reject)=>{
+  const s=document.createElement('script');
+  s.src=url;
+  s.async=false;
+  s.onload=()=>resolve(true);
+  s.onerror=()=>{s.remove();reject(new Error('Chunk script load failed: '+url));};
+  document.head.appendChild(s);
+ });
+}
+
 function ensureChunk198(name){
  if(!name||!assetRevs198().chunks?.[name])return Promise.resolve(false);
  if(loadedChunks198.has(name))return Promise.resolve(true);
  if(chunkPromises198.has(name))return chunkPromises198.get(name);
  const cssName=CHUNK_CSS_MAP198[name];
  const cssTask=cssName?ensureCss198(cssName):Promise.resolve(true);
- const jsTask=import(chunkHref198(name)).then(()=>{
+ const url=chunkHref198(name);
+ const loader=SCRIPT_CHUNKS198.has(name)?loadClassicScript198(url):import(url);
+ const jsTask=loader.then(()=>{
   loadedChunks198.add(name);
   return true;
  }).catch(err=>{
