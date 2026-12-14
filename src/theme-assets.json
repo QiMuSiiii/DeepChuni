@@ -64,12 +64,12 @@
     "type": "image/webp"
   },
   "hind-bold": {
-    "file": "hind-bold-latin.ttf",
-    "type": "font/ttf"
+    "file": "hind-bold-latin.woff2",
+    "type": "font/woff2"
   },
   "hind-medium": {
-    "file": "hind-medium-latin.ttf",
-    "type": "font/ttf"
+    "file": "hind-medium-latin.woff2",
+    "type": "font/woff2"
   },
   "mascots-bundle": {
     "file": "mascots.zip",
@@ -686,14 +686,6 @@
   "art-mystery-logo": {
     "file": "theme45/art-xvx-logo.webp",
     "type": "image/webp"
-  },
-  "art-font-jp-400": {
-    "file": "theme45/noto-jp-400.woff",
-    "type": "font/woff"
-  },
-  "art-font-jp-900": {
-    "file": "theme45/noto-jp-900.woff",
-    "type": "font/woff"
   },
   "avatar-verse-x-god": {
     "file": "verse-x-jacket.png",

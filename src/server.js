@@ -3713,7 +3713,8 @@ self.addEventListener('fetch',e=>{
  if(path==='/qq-bot/render'){
   // v232: Dedicated lightweight render shell — strips unused site CSS, preloads qqbot-render chunk in parallel with app.js, and enables browser HTTP caching.
   const qrRev=typeof BUILD_INFO!=='undefined'&&BUILD_INFO.chunkJsRevs?.['qqbot-render']?BUILD_INFO.chunkJsRevs['qqbot-render']:'';
-  let renderHtml=(await readAppDocument(request,env)).replace(/<link[^>]+href="\/app\.css[^"]*"[^>]*>/i,'');
+  const fontsTag=typeof RENDER_FONTS_CSS==='string'&&RENDER_FONTS_CSS?`<style>${RENDER_FONTS_CSS}</style>`:'';
+  let renderHtml=(await readAppDocument(request,env)).replace(/<link[^>]+href="\/app\.css[^"]*"[^>]*>/i,fontsTag);
   if(qrRev){
    renderHtml=renderHtml.replace(/(<script[^>]+src="\/app\.js[^"]*"[^>]*><\/script>)/i,`$1<script src="/chunks/qqbot-render.js?v=${qrRev}" defer></script>`);
   }

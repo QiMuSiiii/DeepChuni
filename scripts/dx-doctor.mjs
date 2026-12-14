@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { REPO_ROOT, composeInMemory, sha256Hex } from './dx-runtime.mjs';
+import { checkFonts } from './check-fonts.mjs';
 
 const args = new Set(process.argv.slice(2));
 const wantJson = args.has('--json');
@@ -247,6 +248,13 @@ async function runDoctor() {
     if (missingEnv[envFile].length > 0) fail(`${envFile} missing keys: ${missingEnv[envFile].join(', ')}`);
   }
   report.envContract = missingEnv;
+
+  // 5b. Bundled web font binary integrity
+  const fontCheck = checkFonts(REPO_ROOT);
+  report.fonts = fontCheck;
+  if (!fontCheck.ok) {
+    for (const err of fontCheck.errors) fail(err);
+  }
 
   // 6. Optional in-memory dry compose (zero disk writes!)
   if (wantDryCompose) {

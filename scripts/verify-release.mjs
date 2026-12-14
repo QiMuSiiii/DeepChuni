@@ -3,6 +3,7 @@ import {readFile,writeFile,mkdir,readdir,access} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import worker from '../worker/index.js';
+import {checkFonts} from './check-fonts.mjs';
 const names=['worker/index.js','dist/server/index.js','deploy/standalone/app.mjs'],files=await Promise.all(names.map(name=>readFile(name))),hashes=files.map(b=>createHash('sha256').update(b).digest('hex'));
 assert.equal(new Set(hashes).size,1,'source, hosted and standalone runtime must be identical');
 const info=JSON.parse(await readFile('build-info.json','utf8')),release=JSON.parse(await readFile('VERSION.json','utf8'));
@@ -70,5 +71,10 @@ for(const envFile of ['.env.example','deploy/standalone/.env.example']){
  for(const key of requiredEnvKeys)assert.ok(new RegExp('^'+key+'=','m').test(text),`${envFile} missing key ${key}`);
 }
 
-const result={status:'PASS',build:info,bytes:files[0].byteLength,runtimes:Object.fromEntries(names.map((name,i)=>[name,hashes[i]])),apiBuildMatches:true,scriptRevisionMatches:true,cloudflareRenderShellVerified:true,migrationsVerified:true,jacketParityCount:jacketFiles.length,envContractVerified:true};
-await mkdir('.work/validation/'+release.version,{recursive:true});await writeFile('.work/validation/'+release.version+'/build-verification.json',JSON.stringify(result,null,2)+'\n');console.log('PASS release: three identical runtime files, /api/build metadata, LF unique migrations, jacket parity ('+jacketFiles.length+'), and .env.example contract. SHA256 '+hashes[0]);
+// Gate 4: Web font binary integrity (prevents CRLF / truncated font regressions)
+const fontGate=checkFonts();
+assert.equal(fontGate.ok,true,`Font integrity check failed: ${fontGate.errors.join('; ')}`);
+assert.ok(fontGate.checked.length>=2,'Expected at least 2 bundled font assets');
+
+const result={status:'PASS',build:info,bytes:files[0].byteLength,runtimes:Object.fromEntries(names.map((name,i)=>[name,hashes[i]])),apiBuildMatches:true,scriptRevisionMatches:true,cloudflareRenderShellVerified:true,migrationsVerified:true,jacketParityCount:jacketFiles.length,envContractVerified:true,fontsVerified:fontGate.checked.length};
+await mkdir('.work/validation/'+release.version,{recursive:true});await writeFile('.work/validation/'+release.version+'/build-verification.json',JSON.stringify(result,null,2)+'\n');console.log('PASS release: three identical runtime files, /api/build metadata, LF unique migrations, jacket parity ('+jacketFiles.length+'), fonts ('+fontGate.checked.length+'), and .env.example contract. SHA256 '+hashes[0]);

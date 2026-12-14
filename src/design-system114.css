@@ -3356,7 +3356,7 @@ html:root body .compact-profile .home-level-cluster120 .player-level-number {
   align-items: center;
   vertical-align: middle;
   gap: 5px;
-  font: 500 12px/1 ChuniJP, system-ui, sans-serif;
+  font: 500 12px/1 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', system-ui, sans-serif;
   white-space: nowrap;
 }
 html:root body .compact-profile #homeFriendCodeBox {

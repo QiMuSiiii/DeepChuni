@@ -676,7 +676,7 @@ function shareCanvasRound(ctx,x,y,w,h,r=18){
  ctx.beginPath();if(typeof ctx.roundRect==='function')ctx.roundRect(x,y,w,h,r);else{const k=Math.min(r,w/2,h/2);ctx.moveTo(x+k,y);ctx.arcTo(x+w,y,x+w,y+h,k);ctx.arcTo(x+w,y+h,x,y+h,k);ctx.arcTo(x,y+h,x,y,k);ctx.arcTo(x,y,x+w,y,k);ctx.closePath();}
 }
 function shareCanvasFont108(size=24,weight=600){
- return weight+' '+size+'px ChuniJP,Hind,"Noto Sans JP","Noto Sans CJK JP","PingFang SC","Microsoft YaHei",sans-serif';
+ return weight+' '+size+'px Hind,"Noto Sans JP","Noto Sans CJK JP","Hiragino Sans","PingFang SC","Microsoft YaHei",sans-serif';
 }
 function shareCanvasText(ctx,value,x,y,maxWidth,size=24,color='#302b47',weight=600){
  ctx.font=shareCanvasFont108(size,weight);ctx.fillStyle=color;
