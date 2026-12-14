@@ -4344,6 +4344,62 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
   }
 }
 
+/* U-9: Dark-theme harmonization for #onboardingCard197, .preview197-banner & .player-home possession boards */
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.onboard197-card, .preview197-banner) {
+  background: linear-gradient(135deg, rgba(16, 24, 38, 0.94), rgba(26, 22, 46, 0.94));
+  color: #eef3fb;
+  border-color: rgba(148, 163, 184, 0.36);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.onboard197-card, .preview197-banner) {
+  background: linear-gradient(135deg, rgba(28, 16, 26, 0.94), rgba(38, 20, 28, 0.94));
+  color: #fff6e8;
+  border-color: rgba(251, 191, 36, 0.38);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .onboard197-input-wrap input {
+  background: rgba(10, 14, 24, 0.88);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.42);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .onboard197-input-wrap input::placeholder {
+  color: #cbd5e1;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.player-home.compact-profile, .board-preview).possession-rainbow:not(.theoretical-profile) {
+  --board-edge: #a78bfa;
+  --board-ink: #f4f7ff;
+  --board-muted: #c8d2ea;
+  --board-accent: #7ce8ff;
+  --board-fill: linear-gradient(126deg, #3b1c47 0%, #24214d 26%, #14394e 52%, #134237 76%, #453717 100%);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.player-home.compact-profile, .board-preview).possession-silver:not(.theoretical-profile) {
+  --board-edge: #7dd3fc;
+  --board-ink: #eef6ff;
+  --board-muted: #b8cde3;
+  --board-accent: #7dd3fc;
+  --board-fill: linear-gradient(130deg, #162436 0%, #1e3a54 50%, #172a3e 100%);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.player-home.compact-profile, .board-preview).possession-gold:not(.theoretical-profile) {
+  --board-edge: #facc15;
+  --board-ink: #fff7e0;
+  --board-muted: #e6cfa0;
+  --board-accent: #fde047;
+  --board-fill: linear-gradient(128deg, #2d220e 0%, #4d3812 50%, #34260f 100%);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.player-home.compact-profile, .board-preview).possession-platina:not(.theoretical-profile) {
+  --board-edge: #e2c98d;
+  --board-ink: #f8f5ec;
+  --board-muted: #d4cab4;
+  --board-accent: #fde68a;
+  --board-fill: linear-gradient(130deg, #26231d 0%, #3d3629 45%, #1e3144 80%, #2b2720 100%);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) :is(.profile-top, .profile-top span, .friend-code, .home-character-rank, .sync-status, .profile-level, .player-name, .profile-sub, .compact-op small, .compact-op span) {
+  color: var(--board-ink);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .profile-bottom {
+  background: rgba(8, 12, 22, 0.44);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
 /* U-6: Scrollable mobile tab bar fade hint & scroll-snap */
 html:root body nav.tabs.is-scrollable {
   scroll-snap-type: x proximity;
