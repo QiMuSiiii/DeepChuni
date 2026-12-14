@@ -75,7 +75,7 @@ function openApiB64urlDecode228(str){
 }
 
 async function openApiSign228(payloadB64,env){
- const secret=String(env.SESSION_SECRET||env.TOKEN_SECRET||'deepchuni-local-dev-secret-228');
+ const secret=tokenSigningSecret(env);
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode('dc-open-api-v1:'+secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payloadB64));
  return openApiB64urlEncode228(new Uint8Array(sig));

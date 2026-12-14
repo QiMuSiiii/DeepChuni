@@ -77,7 +77,7 @@ async function testOpenApiServer() {
   sqlite.prepare('INSERT INTO user_showcase199(user_id,handle,showcase_enabled,rival_enabled,bio,pinned_json,updated_at) VALUES(?,?,1,1,?,?,?)')
     .run(userId, 'apitester', 'Hello Open API!', '[]', now);
 
-  const env = { DB: makeD1(sqlite), SESSION_SECRET: 'test-secret-228', PUBLIC_ORIGIN: 'https://deepchuni.xyz' };
+  const env = { DB: makeD1(sqlite), SESSION_SECRET: 'test-secret-228-at-least-32-characters', PUBLIC_ORIGIN: 'https://deepchuni.xyz' };
   const ctx = { waitUntil() {} };
   const cookieHeaders = { Cookie: 'chuni_session=' + sessionToken };
 

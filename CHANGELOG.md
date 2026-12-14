@@ -1,3 +1,20 @@
+# v318 · 账号与令牌安全加固
+
+2026-12-14，基于 v317。处理审计报告 W-S1（含 S3、S4）、W-S2、W-S5。
+
+- 变更：
+  - 找回密码（`POST /api/auth/reset-password`）：之前把好友码、资料里自填的 QQ 号或 QQ 绑定 subject 也当作身份凭据，手动录分写入的好友码 `manual` 就能重置任意用过手动录分的账号并自动登录。现在只接受原密码；用户不存在与凭据错误返回同一 401 文案，不再能据此枚举用户名；成功后仍清空该用户全部会话。重置表单的「验证信息」改为「原密码」，并说明忘记原密码时用落雪登录或联系管理员重置。
+  - 个人 API 密钥（`dc_api_`）与直连同步密钥（`dc_sync_`）的签名：之前在没有 `SESSION_SECRET` / `TOKEN_SECRET` 时回退到源码里公开的固定字符串，任何人都能为已知用户伪造。现在优先使用 32 位以上的 `SESSION_SECRET` / `TOKEN_SECRET`，否则从必须配置的 `DATA_KEY` 派生，两者都没有时返回 503，不再回退。`SESSION_SECRET` 写入两份 `.env.example`，由 `verify-release` 与 `dx:doctor` 校验键存在，自建实例与 `dx` 运行时会传入它。
+  - 主文档及所有带通用安全头的响应加上 `X-Frame-Options: DENY` 与 CSP `frame-ancestors 'none'`，不能再被其他站点嵌入。
+- 验证：
+  - 新增 `tests/auth-hardening.mjs`：`manual`、自填 QQ、QQ subject 与旧字段 `friendCode`/`qq` 均不能重置；未知用户与错误凭据响应一致；重置后旧会话失效；用旧公开字符串伪造的 `dc_api_`、`dc_sync_` 被拒；`SESSION_SECRET` 轮换使旧密钥失效、过短时回退 `DATA_KEY`；无任何密钥时返回 503；主文档带 `X-Frame-Options: DENY` 与 `frame-ancestors 'none'`。
+  - `tests/admin74.mjs` 中两条断言原本锁定的是漏洞行为（QQ 号可重置普通账号返回 200、管理员返回 403），改为两者都返回 401。`tests/v228-loadmore-and-openapi.mjs` 的测试密钥加长到 32 位以上。
+  - 三端构建与 `verify-release` 通过；`dx:test --unit` 140 项通过，并行负载下超时的 5 项单独重跑通过；`account93-browser`、`api-golden` 单独运行通过；`debt-check` 通过。重置表单在 320×568、375×812、812×375、768×1024、1024×768、1440×900 下无横向溢出、说明两行。
+- 部署：合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz` 与 `/api/build`。
+- 已知限制：
+  - 生产此前若没有配置 `SESSION_SECRET` / `TOKEN_SECRET`，已签发的 API 密钥与直连同步密钥会全部失效（它们是用公开字符串签的，必须作废），用户需在账号中心重新生成。
+  - 忘记原密码且未绑定落雪的用户只能联系管理员重置；落雪登录后仍需原密码才能修改密码。完整的「忘记密码」通道（重新完成一次 OAuth 再放行改密）未做。
+
 # v317 · CSS 收敛第二批：把 upgrade16/17/18/22 中可证明安全的 33 条覆盖声明折回原规则
 
 2026-12-13，基于 v316。

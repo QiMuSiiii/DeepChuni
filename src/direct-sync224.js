@@ -54,7 +54,7 @@ function b64urlDecode224(str){
 }
 
 async function directSyncSign224(payloadB64,env){
- const secret=String(env.SESSION_SECRET||env.TOKEN_SECRET||'deepchuni-local-dev-secret-224');
+ const secret=tokenSigningSecret(env);
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode('dc-direct-sync-v1:'+secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
  const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payloadB64));
  return b64urlEncode224(new Uint8Array(sig));
