@@ -148,6 +148,13 @@
       "when": 1797240000000,
       "tag": "0020_samples_rating_b30",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797283200000,
+      "tag": "0021_lb_hotpath_indexes",
+      "breakpoints": true
     }
   ]
 }

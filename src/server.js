@@ -295,12 +295,7 @@ async function recordVisit97(user,env,isPageLoad=false){
   const gap=1800000;
   await env.DB.prepare('UPDATE users SET visit_count=COALESCE(visit_count,0)+(CASE WHEN last_visit_at IS NULL OR last_visit_at<? THEN 1 ELSE 0 END),last_visit_at=? WHERE id=? AND (last_visit_at IS NULL OR last_visit_at<?)').bind(now-gap,now,user.id,now-55000).run();
  }catch{
-  try{
-   await env.DB.prepare('ALTER TABLE users ADD COLUMN visit_count INTEGER NOT NULL DEFAULT 0').run();
-   await env.DB.prepare('UPDATE users SET visit_count=COALESCE(visit_count,0)+1,last_visit_at=? WHERE id=?').bind(now,user.id).run();
-  }catch{
-   await env.DB.prepare('UPDATE users SET last_visit_at=? WHERE id=? AND (last_visit_at IS NULL OR last_visit_at<?)').bind(now,user.id,now-55000).run().catch(()=>{});
-  }
+  await env.DB.prepare('UPDATE users SET last_visit_at=? WHERE id=? AND (last_visit_at IS NULL OR last_visit_at<?)').bind(now,user.id,now-55000).run().catch(()=>{});
  }
 }
 let authPruneCounter127=0;
