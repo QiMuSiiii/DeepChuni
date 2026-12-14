@@ -2268,7 +2268,7 @@ export async function refreshScheduledLeaderboards136(env,scheduledAt=Date.now()
  return results;
 }
 // Native form POSTs need a non-opaque Origin; external destinations receive no referrer.
-const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' wss:; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
+const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' wss://deepchuni.xyz wss://*.workers.dev; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
 // Public artwork only: share concurrent loads and keep successful images at the edge.
 // SEGA's list supplies hashed filenames for the JP catalog, including MATE.
 const jacketLoads=new Map();
@@ -2845,7 +2845,8 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   }
  }
  if(path==='/api/qq-bot/diag'&&method==='GET'){
-  if(!env.QQ_BOT_DIAG_TOKEN||request.headers.get('X-Diag-Token')!==env.QQ_BOT_DIAG_TOKEN)return json({ok:false},404,{'Cache-Control':'no-store'});
+  const providedDiag=String(request.headers.get('X-Diag-Token')||'');
+  if(!env.QQ_BOT_DIAG_TOKEN||!providedDiag||!equal(providedDiag,String(env.QQ_BOT_DIAG_TOKEN)))return json({ok:false},404,{'Cache-Control':'no-store'});
   const engine=String(u.searchParams.get('engine')||'').trim().toLowerCase();
   if(u.searchParams.get('render')){
    const spec={
@@ -3663,9 +3664,9 @@ self.addEventListener('fetch',e=>{
  const showcaseRes199=await handleShowcaseAndRivals199(request,env,u);if(showcaseRes199)return showcaseRes199;
  if(path==='/api/admin/console/resync-rinnet'&&method==='POST'){
   requireDB(env);
-  const adminToken=request.headers.get('x-admin-token')||request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_admin=([^\s;]+)/)?.[1];
+  const adminToken=String(request.headers.get('x-admin-token')||'');
   const expected=env.ADMIN_TOKEN||(typeof process!=='undefined'?process.env.ADMIN_TOKEN:'');
-  let authorized=Boolean(expected&&adminToken&&equal(String(adminToken),String(expected)));
+  let authorized=Boolean(expected&&adminToken&&equal(adminToken,String(expected)));
   if(!authorized&&listBoundAdmins222(env).length){
    const pu=await session(request,env,false).catch(()=>null);
    authorized=isBoundAdmin222(pu,env);
@@ -3676,9 +3677,9 @@ self.addEventListener('fetch',e=>{
  }
  if(path==='/api/admin/feedbacks'&&method==='GET'){
   if(!env.DB)return json({feedbacks:[]});
-  const adminToken=request.headers.get('x-admin-token')||request.headers.get('Cookie')?.match(/(?:^|;\s*)chuni_admin=([^\s;]+)/)?.[1];
+  const adminToken=String(request.headers.get('x-admin-token')||'');
   const expected=env.ADMIN_TOKEN||(typeof process!=='undefined'?process.env.ADMIN_TOKEN:'');
-  if(!expected||!adminToken||!equal(String(adminToken),String(expected)))return json({error:'未授权'},401);
+  if(!expected||!adminToken||!equal(adminToken,String(expected)))return json({error:'未授权'},401);
   await env.DB.prepare("UPDATE feedbacks SET anon_avatar_id = 'irodori-sd-04' WHERE anon_avatar_id = 'irodori-sd-02'").run().catch(()=>{});
   const rows=await env.DB.prepare("SELECT f.*,u.id AS real_user_id,u.username AS real_username,u.display_name AS real_display_name FROM feedbacks f LEFT JOIN users u ON u.id=f.user_id WHERE COALESCE(f.kind,'wish')='wish' ORDER BY f.id DESC LIMIT 300").all();
   return json({feedbacks:rows.results||[]});

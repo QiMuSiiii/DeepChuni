@@ -432,8 +432,7 @@ async function qq132Webhook(request,env,ctx,pathAppId=null){
  for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
  let envelope;
  try{envelope=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw));}
- catch{await qq217TraceWebhook(env,request,cleanPathId,receivedAppId,null);return json({ok:false},400);}
- await qq217TraceWebhook(env,request,cleanPathId,receivedAppId,envelope);
+ catch{return json({ok:false},400);}
  const event=envelope?.d;
  if(envelope?.op===13){
   // Callback URL validation: platform routes by URL/header, we sign the challenge with this bot's secret.
@@ -445,6 +444,7 @@ async function qq132Webhook(request,env,ctx,pathAppId=null){
    console.warn('QQ bot callback rejected','bot=*'+(appId.slice(-4)||'----'),'token='+(tokenOk?'ok':'bad'),'ts='+(qq217FreshTs(timestamp)?'ok':'stale'),'hdr='+(hasHeaderId?'yes':'no'));
    return json({ok:false},400);
   }
+  await qq217TraceWebhook(env,request,cleanPathId,receivedAppId,envelope);
   const {privateKey}=await qq132Keys(secret);
   const signature=await crypto.subtle.sign('Ed25519',privateKey,qq132Encoder.encode(String(timestamp)+token));
   console.info('QQ bot callback verified','bot=*'+(appId.slice(-4)||'----'));
@@ -457,6 +457,7 @@ async function qq132Webhook(request,env,ctx,pathAppId=null){
  signed.set(raw,timestamp.length);
  const {publicKey}=await qq132Keys(secret);
  if(!await crypto.subtle.verify('Ed25519',publicKey,qq132Bytes(signature),signed))return json({ok:false},401);
+ await qq217TraceWebhook(env,request,cleanPathId,receivedAppId,envelope);
  if(envelope.op===0){
   const groupAt=envelope.t==='GROUP_AT_MESSAGE_CREATE';
   const groupFull=envelope.t==='GROUP_MESSAGE_CREATE';
