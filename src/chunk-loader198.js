@@ -4,7 +4,7 @@
 if(typeof window==='undefined'||typeof document==='undefined')return;
 
 const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','star','air','origin']);
-const SCRIPT_CHUNKS198=new Set(['export','community','tools']);
+const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search']);
 const CHUNK_CSS_MAP198={
  arcade:'arcade',
  mp:'mp',
@@ -124,6 +124,9 @@ function ensureChunk198(name){
   }
   if(name==='community'&&typeof window.__dcHookCommunity105==='function'){
    window.__dcHookCommunity105();
+  }
+  if(name==='creator-search'&&window.__dcPendingCreatorOverrides222&&typeof window.applyCreatorAliasOverrides222==='function'){
+   window.applyCreatorAliasOverrides222(window.__dcPendingCreatorOverrides222);
   }
   return true;
  }).catch(err=>{
@@ -260,10 +263,21 @@ if(typeof window.renderCommunityPage!=='function'){
  window.renderCommunityPage=communityStub198;
 }
 
-// Lazy pinyin-pro & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
+// Lazy pinyin-pro, creator-search & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
 let pinyinWarmStarted198=false;
+let creatorSearchWarmStarted198=false;
 function warmPinyin198(){
  if(typeof window.ensurePinyinData==='function')window.ensurePinyinData().catch(()=>{});
+ if(!creatorSearchWarmStarted198&&typeof window.creatorSearchMatch103!=='function'&&assetRevs198().chunks?.['creator-search']){
+  creatorSearchWarmStarted198=true;
+  ensureChunk198('creator-search').then(()=>{
+   if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
+   if(typeof musicQueries104!=='undefined'&&musicQueries104 instanceof Map)musicQueries104.clear();
+   if(typeof aliasVersion173==='number')aliasVersion173++;
+   if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
+   if(typeof $==='function'&&$('#searchInput')?.value?.trim()&&typeof render==='function')render();
+  }).catch(()=>{creatorSearchWarmStarted198=false;});
+ }
  if(pinyinWarmStarted198||globalThis.pinyinPro?.pinyin)return;
  pinyinWarmStarted198=true;
  ensureChunk198('pinyin').then(()=>{

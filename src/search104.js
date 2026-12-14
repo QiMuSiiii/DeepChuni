@@ -6,7 +6,7 @@ function prepareMusicQuery104(raw){
  const m=text.match(/^\s*(曲师|曲師|artist|composer|谱师|譜師|charter|designer)\s*[:：]\s*(.*?)\s*$/i),value=m?m[2]:text;
  const plain=typeof searchNorm173==='function'?searchNorm173(text):normalizedAliasText(text);
  const tokens=typeof searchTokens173==='function'?searchTokens173(text):(plain?[plain]:[]);
- q={raw:text,plain,tokens,credit:creatorName103(value),latin:/[a-z]/i.test(value),scoped:m?{role:/^(曲师|曲師|artist|composer)$/i.test(m[1])?'artist':'designer',value}:null};
+ q={raw:text,plain,tokens,credit:typeof creatorName103==='function'?creatorName103(value):String(value||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,''),latin:/[a-z]/i.test(value),scoped:m?{role:/^(曲师|曲師|artist|composer)$/i.test(m[1])?'artist':'designer',value}:null};
  if(musicQueries104.size>256)musicQueries104.clear();musicQueries104.set(text,q);return q;
 }
 function romanMusicText104(value){
@@ -33,9 +33,9 @@ function musicRowIndex104(row){
 }
 function musicSearchMatch104(row,raw){
  const q=prepareMusicQuery104(raw);if(!q.plain)return true;
- if(q.scoped)return creatorSearchMatch103(row,q.scoped.value,q.scoped.role,q);
+ if(q.scoped)return typeof creatorSearchMatch103==='function'?creatorSearchMatch103(row,q.scoped.value,q.scoped.role,q):normalizedAliasText(q.scoped.role==='artist'?row.artist:row.note_designer).includes(q.credit);
  const entry=musicRowIndex104(row);
- if(entry.plainCompact.includes(q.plain)||creatorSearchMatch103(row,raw,'all',q))return true;
+ if(entry.plainCompact.includes(q.plain)||(typeof creatorSearchMatch103==='function'&&creatorSearchMatch103(row,raw,'all',q)))return true;
  if(q.tokens.length>1&&q.tokens.every(tok=>entry.plainCompact.includes(tok)))return true;
  if(!q.latin)return false;
  if(entry.roman===null)entry.roman=entry.fallback.map(romanMusicText104).join('\u0000');
@@ -54,7 +54,7 @@ function scheduleSearchWarm104(force=false){
  const schedule=()=>{musicWarmHandle104=typeof requestIdleCallback==='function'?requestIdleCallback(step,{timeout:2000}):setTimeout(()=>step(null),40);};
  const step=deadline=>{musicWarmHandle104=0;const task=musicWarm104;if(!task||task.rows!==rows||document.hidden)return;const start=performance.now();
   while(task.position<task.rows.length&&performance.now()-start<4&&(!deadline||deadline.didTimeout||deadline.timeRemaining()>1)){
-   const row=task.rows[task.position++],entry=musicRowIndex104(row);if(entry.roman===null)entry.roman=entry.fallback.map(romanMusicText104).join('');creatorSearchTerms103(row);
+   const row=task.rows[task.position++],entry=musicRowIndex104(row);if(entry.roman===null)entry.roman=entry.fallback.map(romanMusicText104).join('');if(typeof creatorSearchTerms103==='function')creatorSearchTerms103(row);
   }
   if(task.position<task.rows.length)schedule();
  };

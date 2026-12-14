@@ -62,7 +62,7 @@ if(levelCanvasStart<=0)throw new Error('Missing levelCanvasGeometry99 anchor in 
 const levelExportSel=levelExportSrc.slice(0,levelCanvasStart);
 const levelExportChunk=levelExportSrc.slice(levelCanvasStart);
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+(await readSrc('csv-import.js'))+'\n'+(await readSrc('json-import.js'))+'\n'+(await readSrc('import-review.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+shareExportSel+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+await readSrc('tools67.js')+'\n'+await readSrc('random68.js')+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+(await readSrc('csv-import.js'))+'\n'+(await readSrc('json-import.js'))+'\n'+(await readSrc('import-review.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+shareExportSel+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+await readSrc('tools67.js')+'\n'+await readSrc('random68.js')+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');
@@ -90,6 +90,7 @@ app+='\n'+await readSrc('chunk-loader198.js');
 app+='\n'+await readSrc('clean-ui174.js');
 const chunkJsDefs198={
  pinyin:['vendor/pinyin-pro-3.27.0.js'],
+ 'creator-search':['creator-search103.js'],
  'qqbot-render':['qqbot-render150.js'],
  arcade:['chart-viewer151.js','games-chartle151.js','games-guess151.js','tierlist-bingo151.js'],
  mp:['mp-rooms189.js'],
