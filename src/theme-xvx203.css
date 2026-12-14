@@ -37,14 +37,14 @@ html:root body:not([data-art-theme]):not([data-ui-style="clean"]):not(#_):not(#_
   /* High-Contrast Deep Azure-Navy Typography */
   --ds-ink: #0f203d;
   --ds-ink-2: #2d4c78;
-  --ds-ink-muted: #56739c;
+  --ds-ink-muted: #465f82;
   --ink: #0f203d;
-  --muted: #56739c;
+  --muted: #465f82;
   --ui-ink: #0f203d;
-  --ui-muted: #56739c;
+  --ui-muted: #465f82;
   --art-deep: #0f203d;
   --card-ink93: #0f203d;
-  --card-muted93: #56739c;
+  --card-muted93: #465f82;
 
   /* Official X-VERSE-X Crystal Sky Palette: Electric Sky (#0284c7) x Aurora Mint (#10b981) x Prism Cyan (#06b6d4) */
   --ds-accent: #0284c7;

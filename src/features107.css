@@ -6945,7 +6945,7 @@ body .lb-row-metric107 small {
 #communityPage .sample-cumulative-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #communityPage .sample-grade-rate{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;padding:4px 5px;border-radius:5px;background:#819acd12;font-size:11px;font-variant-numeric:tabular-nums}
 #communityPage .sample-grade-rate>b{display:grid;text-align:right;line-height:1.15}
-#communityPage .sample-grade-rate small{font-size:10px;font-weight:600;color:var(--muted,#586479);white-space:nowrap}
+#communityPage .sample-grade-rate small{font-size:11px;font-weight:600;color:var(--muted,#4a5f80);white-space:nowrap}
 @media(max-width:1023px){
  #communityPage .community-local-table .sample-cumulative-grades{grid-template-columns:repeat(3,minmax(0,1fr))}
  #communityResult .sample-cumulative-grades{grid-auto-rows:1fr}

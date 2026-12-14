@@ -57,7 +57,7 @@ body[data-ui-style="clean"] {
   --cu-border-strong: #dee2e6;
   --cu-ink: #212529;
   --cu-ink-2: #495057;
-  --cu-ink-3: #868e96;
+  --cu-ink-3: #5c6670;
   --cu-accent: #1971c2;
   --cu-accent-text: #1864ab;
   --cu-accent-hover: #1864ab;
@@ -89,7 +89,7 @@ body[data-ui-style="clean"] {
   /* Override ALL shared app design-system tokens so sub-views & dialogs inherit Mantine Light */
   --ds-ink: #212529;
   --ds-ink-2: #495057;
-  --ds-ink-muted: #868e96;
+  --ds-ink-muted: #5c6670;
   --ds-accent: #1971c2;
   --ds-accent-2: #1864ab;
   --ds-accent-soft: #e7f5ff;
@@ -118,12 +118,12 @@ body[data-ui-style="clean"] {
   --art-soft: #e7f5ff;
   --art-line: #e9ecef;
   --ink: #212529;
-  --muted: #868e96;
+  --muted: #5c6670;
   --panel: #ffffff;
   --line: #e9ecef;
   --soft: #f1f3f5;
   --ui-ink: #212529;
-  --ui-muted: #868e96;
+  --ui-muted: #5c6670;
   --ui-line: #e9ecef;
   --ui-soft: #f1f3f5;
   --ui-surface: #ffffff;
@@ -138,7 +138,7 @@ body[data-ui-style="clean"] {
   --glass-gold: #1971c2;
   --card-line93: #e9ecef;
   --card-ink93: #212529;
-  --card-muted93: #868e96;
+  --card-muted93: #5c6670;
   --notice-ink: #212529;
   --notice-muted: #495057;
   --notice-accent: #1971c2;

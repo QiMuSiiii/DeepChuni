@@ -4576,9 +4576,9 @@ html:root body #communityPage .sample-grade-rate > b {
 }
 html:root body #communityPage .sample-grade-rate small {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  opacity: 0.85;
+  opacity: 1;
 }
 
 /* 17.7 Mobile Elevated Frosted Telemetry Cards (<= 1023px) — Zero Nested White Slabs */
