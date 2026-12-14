@@ -25,7 +25,6 @@
     }
   ],
   "compatibility_date": "2026-11-10",
-  "browser": {"binding": "BROWSER"},
   "compatibility_flags": [
     "nodejs_compat"
   ],
