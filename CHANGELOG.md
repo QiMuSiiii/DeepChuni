@@ -1,3 +1,16 @@
+# v320 · 站内R2分桶刷新内存隔离与0成绩样本兜底
+
+2026-12-14，基于 v319。
+
+- 变更：
+  - `refreshCommunityBuckets227()` 不再在同一次 Worker 调用内联运行 `backfillSamplesRatingB30()`，避免加载完整国服曲库与 80 桶 R2 Gzip 快照叠加触发 Cloudflare Worker 128 MB 内存峰值；存量回填已全量完成（1,025/1,025），后续增量仅在对账定时任务中执行。
+  - `computeMixedB50Sample()` 对 `scores` 为空（0 谱面）的样本沿用 `player.rating` 兜底写入 `rating_b30`，`backfillSamplesRatingB30()` 跳过 0 成绩样本，防止空档案重复触发曲库扫描。
+- 验证：
+  - 三端构建、`validate`、`dx:doctor`、`verify-release`、`debt-check`、`community-mixed-best`、`stats-trophies109`、`qqbot132` 全部通过。
+- 部署：
+  - 合并进 `main` 后由 Auto Deploy Production 自动部署，核验双域名 `/healthz`、`/api/build` 与 `/api/community`（`X-Community-Source: r2-buckets`）。
+- 已知限制：无。
+
 # v319 · 站内统计、同分段对比与QQ同分段改用国服统一混合B30（方案A）
 
 2026-12-14，基于 v318。

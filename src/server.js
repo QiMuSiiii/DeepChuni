@@ -1223,6 +1223,8 @@ async function computeMixedB50Sample(p,provider,env){
  if(pickedB30.length>0){
   const totalB30Units=pickedB30.reduce((sum,r)=>sum+r.units,0);
   fittedRatingB30=ratingFloor(totalB30Units/(pickedB30.length*100));
+ }else if(rawScores.length===0&&Number.isFinite(p?.player?.rating)){
+  fittedRatingB30=ratingFloor(Number(p.player.rating));
  }
  const bestKeys=new Set(picked.map(r=>r.id+':'+r.level_index));
  const ranks=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000]];
@@ -1446,7 +1448,7 @@ export async function backfillSamplesRatingB30(env,{batchSize=25,maxBatches=12}=
  for(let b=0;b<maxBatches;b++){
   const res=await env.DB.prepare(`SELECT s.sample_key,src.provider,src.payload FROM samples s
    JOIN sources src ON src.id=s.source_id
-   WHERE s.rating_b30 IS NULL AND s.sample_key>?
+   WHERE s.rating_b30 IS NULL AND COALESCE(json_array_length(src.payload,'$.scores'),0)>0 AND s.sample_key>?
    ORDER BY s.sample_key ASC LIMIT ?`).bind(cursor,batchSize).all().catch(()=>({results:[]}));
   const rows=res?.results||[];
   if(!rows.length)break;

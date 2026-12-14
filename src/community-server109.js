@@ -161,12 +161,6 @@ async function refreshCommunityBuckets227(env,requestedVersion=null){
  const task=(async()=>{
   const t0=Date.now();
   if(typeof ensureSamplesRatingB30Column==='function')await ensureSamplesRatingB30Column(db);
-  if(typeof backfillSamplesRatingB30==='function'){
-   const bf=await backfillSamplesRatingB30(env,{batchSize:20,maxBatches:10}).catch(()=>null);
-   if(bf?.hasMore&&bf.updated>0){
-    return {ok:false,reason:'backfilling',backfill:bf,elapsedMs:Date.now()-t0};
-   }
-  }
   const nullRow=await db.prepare(`SELECT COUNT(*) c FROM samples s WHERE s.version=? AND ${COMMUNITY_RATING_EXPR} IS NULL`).bind(version).first();
   const nullRatings=Number(nullRow?.c)||0;
   const metaRes=await db.prepare(`SELECT ${COMMUNITY_BUCKET_EXPR227} bucket,COUNT(*) sample_count,MAX(s.submitted_at) updated_at FROM samples s WHERE s.version=? AND ${COMMUNITY_RATING_EXPR} IS NOT NULL GROUP BY bucket ORDER BY bucket`).bind(version).all();
