@@ -1,3 +1,29 @@
+# v324 · 后端安全加固、热路径去 DDL 与合作方网关协议对齐（W-S6 / W-C1 / X-1 / B-SEC-2）
+
+2026-12-14，基于 v323。处理审计报告 P1 后端安全（W-S6）、热路径 DDL（W-C1）以及合作方网关与网页绑定码主站侧加固（X-1、B-SEC-2）。
+
+- 变更：
+  - **W-S6 安全加固**（`src/server.js`、`src/qqbot132.js`、`tools/deepchuni-cloud-proxy/proxy.go`）：
+    - `/api/qq-bot/diag` 改用常量时间 `equal()` 比对 `X-Diag-Token`；
+    - `qq217TraceWebhook()` 移至 Ed25519 验签（及 `op=13` 身份校验）通过之后，杜绝未认证伪造请求写入 D1；
+    - 主文档 CSP `connect-src` 由通配 `wss:` 收紧为 `'self' wss://deepchuni.xyz wss://*.workers.dev`；
+    - 移除 `/api/admin/console/resync-rinnet` 与 `/api/admin/feedbacks` 上永远不命中的 `chuni_admin` Cookie 明文比对死逻辑；
+    - 收紧云端代理 `isAllowedConnectHost()` 白名单，移除过宽的 `.qq.com` 与 `.wechat.com` 后缀。
+  - **W-C1 消除热路径运行期 DDL**（`drizzle/0021_lb_hotpath_indexes.sql`、`drizzle/meta/_journal.json`、`src/server.js`、`src/growth79-server.js`）：
+    - 将排行榜两枚热路径索引（`idx_lb_charts139`、`idx_sources_provider139`）固化入 Drizzle 迁移 `0021_lb_hotpath_indexes.sql`（LF 格式，构建时自动同步生成 D1 迁移）；
+    - 移除 `recordVisit97()` catch 内的 `ALTER TABLE users ADD COLUMN visit_count` 与 `ensureLeaderboardTables107()` 6 条运行期 `CREATE TABLE/INDEX IF NOT EXISTS`。
+  - **X-1 与 B-SEC-2 主站侧修复**（`src/partner-api.js`、`src/qqbot132.js`、`docs/PARTNER_NAPCAT_API.md`）：
+    - 统一合作方网关 `allowGroups: []` 与 `null` 语义为「不限制群」（修复此前 `PARTNER_BOTS` 传空数组反而拒绝所有群的口径不一致）；
+    - 合作方网关空回复 `reply: []` 补充 `reason` 字段（`ignored` / `deduped` / `empty_result`）并同步更新协议文档；
+    - 网页一次性 QQ 绑定码有效期由 10 分钟缩短至 **5 分钟**（降低群内被抢用窗口）。
+- 验证：
+  - 新增 `tests/backend-security-hardening.mjs` 全面覆盖上述全部项；
+  - 三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`、`tests/api-golden.mjs`、`tests/qqbot132.mjs`、`tests/v220-partner-napcat.mjs`、`tests/v221-qq-sync.mjs`、`tests/v243-partner-monitor.mjs`、`tests/visits97.mjs`、`tests/leaderboard-refresh135.mjs`、`tests/auth-hardening.mjs` 全部通过。
+- 部署：
+  - 合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 及线上 CSP 响应头与 `/qq-bot` 页面。
+- 已知限制：
+  - 会话 Cookie 沿用既有对外契约键名 `chuni_session`（`docs/ENGINEERING.md` 第 2 节），未更名为 `__Host-` 以避免全站强制登出及破坏本地 HTTP 测试环境；D1 新迁移 `0019_lb_hotpath_indexes.sql` 需由管理员择机执行 `wrangler d1 migrations apply --remote`（两枚索引在生产历史库上通常已存在，`IF NOT EXISTS` 幂等安全）；`B-SEC-2` 撤回消息与 `X-1` 本地副本删除需在独立仓库 `nonebot_plugin_deepchuni` 侧另行同步。
+
 # v323 · 前端 JS 按需分包与拟合定数首屏去重（U-5 PR-B）
 
 2026-12-14，基于 v322。处理审计报告 U-5（合并 W-P1）第二阶段：消除首屏拟合定数重复下载，并将 5 组非首屏前端模块拆入 `/chunks/*.js` 按需加载。
