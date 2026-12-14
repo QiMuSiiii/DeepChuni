@@ -268,8 +268,7 @@ try {
     APP_ORIGIN: 'https://deepchuni.xyz',
     PARTNER_BOTS: JSON.stringify({ napcat: { token: 'test-bot-tok', allowPrivate: true } }),
     RENDER_SERVICE_URL: svc.url,
-    RENDER_SHARED_SECRET: secret,
-    RENDER_TRAFFIC_ENABLED: '1'
+    RENDER_SHARED_SECRET: secret
   };
 
   // 2a. Cache MISS with X-DeepChuni-Local-Artifact: 1 returns localArtifact + perf + schedules R2 backfill

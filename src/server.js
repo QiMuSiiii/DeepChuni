@@ -2842,7 +2842,6 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  if(path==='/api/qq-bot/diag'&&method==='GET'){
   const providedDiag=String(request.headers.get('X-Diag-Token')||'');
   if(!env.QQ_BOT_DIAG_TOKEN||!providedDiag||!equal(providedDiag,String(env.QQ_BOT_DIAG_TOKEN)))return json({ok:false},404,{'Cache-Control':'no-store'});
-  const engine=String(u.searchParams.get('engine')||'').trim().toLowerCase();
   if(u.searchParams.get('render')){
    const spec={
     kind:u.searchParams.get('kind')||'constants',
@@ -2855,12 +2854,11 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
     ...(u.searchParams.get('group')==='1'?{group:true}:{}),
     ...(u.searchParams.get('songId')?{songId:Number(u.searchParams.get('songId'))}:{}),
     ...(u.searchParams.get('songVersion')?{songVersion:Number(u.searchParams.get('songVersion')),songVersionName:u.searchParams.get('songVersionName')||u.searchParams.get('songVersion')}:{}),
-    ...(u.searchParams.get('nocache')==='1'?{bypassCache:true}:{}),
-    ...(engine==='hk'?{forceEngine:'hk'}:{})
+    ...(u.searchParams.get('nocache')==='1'?{bypassCache:true}:{})
    };
    return json(await qq149ProbeRender(env,spec),200,{'Cache-Control':'no-store'});
   }
-  try{return json({ok:true,browserStats:typeof qq199BrowserStats==='function'?qq199BrowserStats():null,...await qq149Probe(env,{engine})},200,{'Cache-Control':'no-store'});}
+  try{return json({ok:true,...await qq149Probe(env)},200,{'Cache-Control':'no-store'});}
   catch(error){return json({ok:false,reason:String(error?.message||error)},502,{'Cache-Control':'no-store'});}
  }
  if(path==='/api/qq-bot/render-data'&&method==='GET'){

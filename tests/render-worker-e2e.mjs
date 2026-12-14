@@ -1,10 +1,11 @@
-// Phase 3 End-to-End Integration Test: Cloudflare Worker <-> HK Persistent Chromium Render Service
-// Verifies with env.BROWSER = undefined:
-//   1. Partner NapCat/NoneBot gateway (/api/partner/v1/event) -> Worker -> HMAC -> Chromium -> R2 -> JPEG URL
-//   2. /api/qq-bot/diag?render=1 & /api/qq-bot/diag probe -> HK Chromium /readyz
+// Phase 4 End-to-End Integration Test: Cloudflare Worker <-> HK Persistent Chromium Render Service
+// Verifies with env.BROWSER = undefined and zero Browser Rendering / @cloudflare/puppeteer references:
+//   1. Unconditional HK Chromium routing (/api/qq-bot/diag & /api/qq-bot/diag?render=1) without RENDER_TRAFFIC_ENABLED
+//   2. Partner NapCat/NoneBot gateway (/api/partner/v1/event) -> Worker -> HMAC -> Chromium -> R2 -> JPEG URL
 //   3. Scheme A Zero-R2-Secret asset hot-sync (/api/internal/render-assets/*) + strict 403 isolation from social100
 //   4. Signed release manifest PUT/GET (/api/internal/render-releases/desired)
 //   5. Zero fallback to Browser Rendering when HK renderer is unavailable
+//   6. Permanent regression guard against re-introducing env.BROWSER or @cloudflare/puppeteer
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
@@ -28,7 +29,6 @@ const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'dc-worker-e2e-'));
 const dynamicEnv = {
   PUBLIC_ORIGIN: '',
   RENDER_SERVICE_URL: '',
-  RENDER_TRAFFIC_ENABLED: '0',
   RENDER_SHARED_SECRET: SHARED_SECRET,
   RENDER_CI_PUBLISH_TOKEN: CI_PUBLISH_TOKEN,
   RENDER_MANIFEST_PUBLIC_KEY: MANIFEST_KP.publicKeyHex,
@@ -53,40 +53,21 @@ const svc = await createRenderService({
 preview.env.RENDER_SERVICE_URL = svc.url;
 
 try {
-  // 1. Pre-cutover check (RENDER_TRAFFIC_ENABLED='0'):
-  //    Explicit ?engine=hk diag probe & render MUST work BEFORE live user traffic switches,
-  //    while regular user traffic does NOT prematurely cut over!
+  // 1. Phase 4: HK Chromium is the sole unconditional render engine (Browser Rendering retired)
   assert.equal(preview.env.BROWSER, undefined, 'env.BROWSER must not exist');
-  const preCutoverDiag = await (await fetch(`${preview.url}/api/qq-bot/diag?engine=hk`, {
-    headers: { 'X-Diag-Token': DIAG_TOKEN }
-  })).json();
-  assert.equal(preCutoverDiag.ok, true);
-  assert.equal(preCutoverDiag.engine, 'hk-chromium');
-  assert.equal(preCutoverDiag.trafficEnabled, false);
-  assert.equal(preCutoverDiag.browserAlive, true);
-
-  const preCutoverRender = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3&engine=hk`, {
-    headers: { 'X-Diag-Token': DIAG_TOKEN }
-  })).json();
-  assert.equal(preCutoverRender.ok, true, `Pre-cutover HK diag render failed: ${JSON.stringify(preCutoverRender)}`);
-  assert.ok(preCutoverRender.bytes > 10_000 && preCutoverRender.width > 1000);
-
-  // Regular traffic before RENDER_TRAFFIC_ENABLED='1' must NOT prematurely hit HK Chromium
-  const preUserRes = await (await fetch(`${preview.url}/api/partner/v1/event`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${PARTNER_TOKEN}` },
-    body: JSON.stringify({ botId: 'napcat_e2e', messageType: 'group', groupId: '999001', userId: '10001', atMe: true, messageId: 'm-pre-cutover', message: 'help 主题:air' })
-  })).json();
-  assert.match((preUserRes.reply || []).find(x => x.type === 'text')?.text || '', /长图生成失败/, 'Regular traffic must not cut over until RENDER_TRAFFIC_ENABLED=1');
-
-  // Now flip official production cutover switch!
-  preview.env.RENDER_TRAFFIC_ENABLED = '1';
   const diagProbe = await (await fetch(`${preview.url}/api/qq-bot/diag`, {
     headers: { 'X-Diag-Token': DIAG_TOKEN }
   })).json();
   assert.equal(diagProbe.ok, true);
   assert.equal(diagProbe.engine, 'hk-chromium');
-  assert.equal(diagProbe.trafficEnabled, true);
+  assert.equal(diagProbe.browserAlive, true);
+  assert.equal(diagProbe.browserStats, undefined, 'retired browserStats must not be returned');
+
+  const diagRender = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=constants&level=14%2B&region=jp&version=25000&difficulty=3`, {
+    headers: { 'X-Diag-Token': DIAG_TOKEN }
+  })).json();
+  assert.equal(diagRender.ok, true, `HK diag render failed: ${JSON.stringify(diagRender)}`);
+  assert.ok(diagRender.bytes > 10_000 && diagRender.width > 1000);
 
   // 2. Partner NapCat/NoneBot gateway end-to-end (help + bound b50)
   const jpCat = await (await fetch(`${preview.url}/api/catalog/query?region=jp&constantVersion=25000`)).json();
@@ -249,6 +230,19 @@ try {
   const downReply = await sendPartner('b50 xvx', 'm-b50-down');
   const downText = (downReply.reply || []).find(x => x.type === 'text')?.text || '';
   assert.match(downText, /长图生成失败/);
+
+  // 6. Phase 4 permanent regression guard: zero Cloudflare Browser Rendering / @cloudflare/puppeteer references
+  const [workerCode, wranglerTpl, pkgRaw] = await Promise.all([
+    fsp.readFile('worker/index.js', 'utf8'),
+    fsp.readFile('deploy/cloudflare/wrangler.jsonc', 'utf8'),
+    fsp.readFile('package.json', 'utf8')
+  ]);
+  assert.ok(!workerCode.includes('@cloudflare/puppeteer'), 'worker/index.js must not import @cloudflare/puppeteer');
+  assert.ok(!workerCode.includes('env.BROWSER') && !workerCode.includes('env?.BROWSER'), 'worker/index.js must not reference env.BROWSER');
+  assert.ok(!workerCode.includes('qq199WithBrowserSession') && !workerCode.includes('qq199BrowserStats'), 'worker/index.js must not keep retired Browser Rendering helpers');
+  assert.ok(!workerCode.includes('isRemoteRenderTrafficEnabled'), 'worker/index.js must not keep retired RENDER_TRAFFIC_ENABLED gate');
+  assert.ok(!wranglerTpl.includes('"BROWSER"'), 'wrangler.jsonc must not declare BROWSER binding');
+  assert.ok(!pkgRaw.includes('@cloudflare/puppeteer'), 'package.json must not depend on @cloudflare/puppeteer');
 
   console.log('PASS render-worker-e2e:', JSON.stringify({
     diagEngine: diagProbe.engine,

@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { createPrivateKey, createHash, sign } from 'node:crypto';
 import { chromium } from 'playwright';
-import worker, { qq199WithBrowserSession, qq199CleanupOldR2Cache, qq199BrowserStats } from '../worker/index.js';
+import worker, { qq199CleanupOldR2Cache } from '../worker/index.js';
 import { localDB } from '../scripts/local-db.mjs';
 
 const ARTIFACT_DIR = '.work/validation/v199_verify';
@@ -320,53 +320,9 @@ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,crede
 }
 
 // ============================================================================
-// 5. P1-9: Browser Rendering Concurrency Gate (<=8), CDP Session Reuse & R2 7-Day Cleanup
+// 5. P1-9: R2 7-Day Cache Cleanup (Cloudflare Browser Rendering retired in Phase 4)
 // ============================================================================
 {
-  let active = 0, maxActive = 0, launches = 0, connects = 0, disconnects = 0, closes = 0;
-  const mockPuppeteer = {
-    async launch() {
-      launches += 1;
-      const sid = 'sess-' + launches;
-      return {
-        sessionId: () => sid,
-        async disconnect() { disconnects += 1; },
-        async close() { closes += 1; }
-      };
-    },
-    async connect(_binding, sid) {
-      connects += 1;
-      return {
-        sessionId: () => sid,
-        async disconnect() { disconnects += 1; },
-        async close() { closes += 1; }
-      };
-    }
-  };
-  // Fire 14 simultaneous renders with limit 8
-  await Promise.all(Array.from({ length: 14 }, (_, idx) => qq199WithBrowserSession(env, async () => {
-    active += 1;
-    if (active > maxActive) maxActive = active;
-    await new Promise(r => setTimeout(r, 25));
-    active -= 1;
-    return idx;
-  }, { puppeteer: mockPuppeteer, limit: 8, timeoutMs: 5000 })));
-
-  assert.ok(maxActive <= 8, `Browser concurrency must be capped <= 8, observed ${maxActive}`);
-  assert.ok(connects >= 6, `Subsequent renders should reuse warm sessions via connect(), got ${connects}`);
-  assert.ok(disconnects >= 14, `Healthy renders should disconnect() not close(), got ${disconnects}`);
-  assert.equal(closes, 0, 'Healthy renders should not close reusable sessions');
-
-  // Failed render must call browser.close() instead of recycling a broken session
-  let threw = false;
-  try {
-    await qq199WithBrowserSession(env, async () => { throw new Error('protocol crash'); }, { puppeteer: mockPuppeteer, limit: 8 });
-  } catch { threw = true; }
-  assert.ok(threw && closes === 1, 'Broken session must be closed rather than recycled');
-  const stats = qq199BrowserStats();
-  assert.equal(stats.active, 0);
-  assert.equal(stats.maxConcurrency, 8);
-
   // R2 7-day cache cleanup verification
   const oldDate = new Date(Date.now() - 10 * 86400_000);
   const freshDate = new Date(Date.now() - 2 * 86400_000);
