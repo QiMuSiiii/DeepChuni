@@ -10,5 +10,5 @@
 
 ## 已知问题
 
-- CI 不运行完整的 `npm test`（#48）。上次本地完整运行时有 5 个浏览器测试失败，是否在 `main` 上同样失败尚未确认。
+- 全部纯 Node 测试（108 项）已通过 CI 的 `Pure-Node Tests (1/2, 2/2)` 升级为阻塞门禁；完整 6 分片浏览器测试（`Full npm test`）因偶发 Chromium runner 耗时波动暂保持非阻塞（#48）。
 - 开放 API 鉴权 `authenticateOpenApi228` 查询 `users.qq_verified`，但没有任何迁移创建这一列，真实 D1 上持有效 `dc_api_` 的请求可能一律 502（`tests/auth-hardening.mjs` 临时补列绕过）。尚未在线上核实。
