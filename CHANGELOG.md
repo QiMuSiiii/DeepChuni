@@ -10,7 +10,7 @@
   - **推分/随机弹窗与文件导入分包 `/chunks/tools.js`、`/chunks/import.js`**（`src/features105.js`、`src/chunk-loader198.js`、`scripts/compose.mjs`）：将 `openRecommendations`、`openRandomSet` 弹窗体迁入 `/chunks/tools.js`（兼容 U-4 Esc 取消与 `+ 待打` 挂载），将 `csv-import.js`、`json-import.js` 与 `import-review.js` 导入流程迁入 `/chunks/import.js`；`/app.js` 再降 77.7 KB raw / 19.0 KB br。
   - **收紧首屏预算判定器**（`tests/first-load-budget.mjs`）：修复响应体异步读取竞争，将 `forbidOnBoot` 扩展至 `/chunks/{export,community,creator-search,tools,import}.js` 与 `/api/fitted-constants`，预算阈值同步收紧至 `maxAppJsRawKB: 1475` / `maxAppJsBrKB: 380`。
 - 验证：
-  - `/app.js` 从 v321/v322 的 **2,009 KB raw / 523 KB br** 降至 **1,446.5 KB raw（-28.0%）/ 371.1 KB br（-29.0%）**；冷启动首屏总负载累计从 v321 基线 **28 请求 / 10,391.6 KB raw / 2,282.2 KB br** 降至 **23 请求 / 5,872.3 KB raw（-43.5%）/ 1,488.8 KB br（-34.8%）**。
+  - `/app.js` 从 v321/v322 的 **2,009 KB raw / 523 KB br** 降至 **1,456.2 KB raw（-27.5%）/ 373.5 KB br（-28.6%）**；冷启动首屏总负载累计从 v321 基线 **28 请求 / 10,391.6 KB raw / 2,282.2 KB br** 降至 **23 请求 / 5,882.0 KB raw（-43.4%）/ 1,491.2 KB br（-34.7%）**。
   - 三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（`frontendOverrides` 由 59 降至 55）、`tests/render-visual.mjs`（8/8 用例 MAE 均为 0）、`tests/first-load-budget.mjs`、`tests/ui-audit-fixes-browser.mjs`、`tests/v209-fitted-sheets-we-meta-qq-drift.mjs`、`tests/v213-const-range-op-export.mjs`、`tests/v236-custom-card-export.mjs`、`tests/v198-perf-breaker-insights-study.mjs`、`tests/v264-todo-dialog-stack-browser.mjs` 及全量单测全部通过。
 - 部署：
   - 合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 及线上首屏与按需分包行为。

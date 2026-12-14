@@ -51,11 +51,25 @@ for(const [name,file] of Object.entries(splitCssMap198)){
 const renderRegistrySrc=await readSrc('render-registry.js');
 const renderRegistryMeta=new Function(renderRegistrySrc+'\nreturn {protocolVersion:RENDER_PROTOCOL_VERSION,supportedProtocols:[...RENDER_SUPPORTED_PROTOCOLS],supportedKinds:[...RENDER_KIND_LIST]};')();
 const shareExportSrc=await readSrc('share-export.js');
-const shareSelStart=shareExportSrc.indexOf('function shareExportSelection(');
-const shareSelEnd=shareExportSrc.indexOf('function shareExportModel(',shareSelStart);
-if(shareSelStart<=0||shareSelEnd<=shareSelStart)throw new Error('Missing shareExportSelection anchors in src/share-export.js');
-const shareExportSel=shareExportSrc.slice(shareSelStart,shareSelEnd);
-const shareExportChunk=shareExportSrc.slice(0,shareSelStart)+shareExportSrc.slice(shareSelEnd);
+const shareThemeOrderStart=shareExportSrc.indexOf('const SHARE_EXPORT_THEME_ORDER142=');
+const shareThemeOrderEnd=shareExportSrc.indexOf('\n',shareThemeOrderStart)+1;
+const shareModelStart=shareExportSrc.indexOf('function shareExportRegionLabel108(');
+const shareModelEnd=shareExportSrc.indexOf('function shareExportAssetURL(',shareModelStart);
+const shareUtilStart=shareExportSrc.indexOf('const SHARE_CANVAS_MAX_PIXELS197=');
+const shareUtilEnd=shareExportSrc.indexOf('function shareCanvasImage(',shareUtilStart);
+if(shareThemeOrderStart<=0||shareThemeOrderEnd<=shareThemeOrderStart||shareModelStart<=0||shareModelEnd<=shareModelStart||shareUtilStart<=0||shareUtilEnd<=shareUtilStart){
+ throw new Error('Missing share-export split anchors in src/share-export.js');
+}
+const shareExportSel=[
+ shareExportSrc.slice(shareThemeOrderStart,shareThemeOrderEnd),
+ shareExportSrc.slice(shareModelStart,shareModelEnd),
+ shareExportSrc.slice(shareUtilStart,shareUtilEnd)
+].join('\n');
+const shareExportChunk=
+ shareExportSrc.slice(0,shareThemeOrderStart)+
+ shareExportSrc.slice(shareThemeOrderEnd,shareModelStart)+
+ shareExportSrc.slice(shareModelEnd,shareUtilStart)+
+ shareExportSrc.slice(shareUtilEnd);
 const levelExportSrc=await readSrc('level-export99.js');
 const levelCanvasStart=levelExportSrc.indexOf('function levelCanvasGeometry99(');
 if(levelCanvasStart<=0)throw new Error('Missing levelCanvasGeometry99 anchor in src/level-export99.js');
@@ -71,13 +85,19 @@ const random68DlgStart=random68Src.indexOf('function openRandomSet(');
 if(random68DlgStart<=0)throw new Error('Missing openRandomSet anchor in src/random68.js');
 const random68Domain=random68Src.slice(0,random68DlgStart);
 const random68Chunk=random68Src.slice(random68DlgStart);
+const csvImportSrc=await readSrc('csv-import.js');
+const csvStatusStart=csvImportSrc.indexOf('function csvImportSummary(');
+const csvStatusEnd=csvImportSrc.indexOf('async function importScoreCSV(',csvStatusStart);
+if(csvStatusStart<=0||csvStatusEnd<=csvStatusStart)throw new Error('Missing csvImportSummary anchors in src/csv-import.js');
+const csvStatusSel=csvImportSrc.slice(csvStatusStart,csvStatusEnd);
+const csvImportChunk=csvImportSrc.slice(0,csvStatusStart)+csvImportSrc.slice(csvStatusEnd);
 const importReviewSrc=await readSrc('import-review.js');
 const importReviewBodyStart=importReviewSrc.indexOf('function compactFileImportPlayer(');
 if(importReviewBodyStart<=0)throw new Error('Missing compactFileImportPlayer anchor in src/import-review.js');
 const importReviewHead=importReviewSrc.slice(0,importReviewBodyStart);
 const importReviewChunk=importReviewSrc.slice(importReviewBodyStart);
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+importReviewHead+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+shareExportSel+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+shareExportSel+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');
@@ -122,7 +142,7 @@ chunkJsBuilt198.community='const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-s
 chunkJsRevs.community=createHash('sha256').update(chunkJsBuilt198.community).digest('hex').slice(0,16);
 chunkJsBuilt198.tools=[tools67Chunk,random68Chunk].join('\n');
 chunkJsRevs.tools=createHash('sha256').update(chunkJsBuilt198.tools).digest('hex').slice(0,16);
-chunkJsBuilt198.import=[await readSrc('csv-import.js'),await readSrc('json-import.js'),importReviewChunk].join('\n');
+chunkJsBuilt198.import=[csvImportChunk,await readSrc('json-import.js'),importReviewChunk].join('\n');
 chunkJsRevs.import=createHash('sha256').update(chunkJsBuilt198.import).digest('hex').slice(0,16);
 for(const [name,files] of Object.entries(chunkJsDefs198)){
  const code=(await Promise.all(files.map(readSrc))).join('\n');

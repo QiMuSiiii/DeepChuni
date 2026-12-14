@@ -191,6 +191,17 @@ if(typeof window.isWeChatOrQQBrowser127!=='function'){
   return /MicroMessenger|QQ\/|MQQBrowser/i.test(String(navigator.userAgent||''));
  };
 }
+for(const fnName of ['shareExportRender','levelExportRender99','constTableExportRender126']){
+ if(typeof window[fnName]!=='function'){
+  const renderStub198=async function(...args){
+   await ensureChunk198('export');
+   if(typeof window[fnName]==='function'&&window[fnName]!==renderStub198){
+    return window[fnName](...args);
+   }
+  };
+  window[fnName]=renderStub198;
+ }
+}
 if(typeof window.openWeChatLongPressOverlay127!=='function'){
  const wcOverlayStub198=async function(...args){
   await ensureChunk198('export');
