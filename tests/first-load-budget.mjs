@@ -111,6 +111,7 @@ try {
   await page.locator('#searchInput').waitFor({ state: 'visible', timeout: 8000 });
   await page.locator('#searchInput').focus();
   await page.waitForFunction(() => Boolean(globalThis.pinyinPro?.pinyin) && Object.keys(pinyinData || {}).length > 0, { timeout: 10000 });
+  await Promise.all(pendingReads);
   assert.ok(entries.some(e => e.pathname === '/chunks/pinyin.js'), 'Focusing #searchInput must load /chunks/pinyin.js on demand');
   assert.ok(entries.some(e => e.pathname === '/api/pinyin'), 'Focusing #searchInput must load /api/pinyin on demand');
 

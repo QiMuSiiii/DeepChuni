@@ -49,14 +49,14 @@ try {
   // Verify zero horizontal overflow across all 6 standard viewports
   for (const [width, height] of [[320, 568], [375, 812], [812, 375], [768, 1024], [1024, 768], [1440, 900]]) {
     await page.setViewportSize({ width, height });
-    await page.waitForTimeout(40);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     const over = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     assert.equal(over, false, `Horizontal overflow at ${width}x${height}`);
   }
 
   // U-6b: 375x812 scrollable tab bar shows fade hint until scrolled to end
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.waitForTimeout(80);
+  await page.waitForFunction(() => document.querySelector('nav.tabs')?.classList.contains('is-scrollable'), { timeout: 5000 });
   const navStart = await page.evaluate(() => {
     const nav = document.querySelector('nav.tabs');
     return {
@@ -140,8 +140,36 @@ try {
   const smRatio = contrast(parseRgb(commContrast.smColor), [255, 255, 255]);
   assert.ok(smRatio >= 4.5, `Stat caption contrast on light surface must be >= 4.5:1, got ${smRatio} (${commContrast.smColor})`);
 
+  // U-7 checks: 20/page option on stats, Category OP zero-cell collapsing, responsive contain-intrinsic-size, quiet demo #editProfile
+  const u7Stats = await page.evaluate(() => ({
+    hasExt20: Boolean(document.querySelector('#externalPageSize108 option[value="20"]')),
+    hasDemoQuiet: Boolean(document.querySelector('#editProfile.demo-quiet-action'))
+  }));
+  assert.equal(u7Stats.hasExt20, true, 'External stats page size must offer 20/page option');
+
+  await page.evaluate(() => document.querySelector('.tab[data-tab="profile"]').click());
+  await page.waitForSelector('#editProfile');
+  assert.equal(await page.evaluate(() => document.getElementById('editProfile')?.classList.contains('demo-quiet-action')), true, 'Demo #editProfile must be de-emphasized with .demo-quiet-action');
+
+  await page.evaluate(() => document.querySelector('.tab[data-tab="op"]').click());
+  await page.waitForSelector('.composite-folder .rail-legend');
+  const opZeroCheck = await page.evaluate(() => {
+    const zSpans = [...document.querySelectorAll('.composite-folder .rail-legend > span[data-zero="1"]')];
+    return { count: zSpans.length, allMuted: zSpans.every(el => parseFloat(getComputedStyle(el).opacity) <= 0.5) };
+  });
+  assert.ok(opZeroCheck.count > 0 && opZeroCheck.allMuted, 'Category OP zero-count legend cells must be visually muted: ' + JSON.stringify(opZeroCheck));
+
+  await page.evaluate(() => document.querySelector('.tab[data-tab="records"]').click());
+  await page.waitForSelector('#cards .scorecard:nth-child(13)');
+  const deskCis = await page.evaluate(() => getComputedStyle(document.querySelector('#cards .scorecard:nth-child(13)')).containIntrinsicBlockSize);
+  assert.equal(deskCis, 'auto 168px', 'Desktop scorecard intrinsic size must be auto 168px');
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.waitForTimeout(60);
+  const mobCis = await page.evaluate(() => getComputedStyle(document.querySelector('#cards .scorecard:nth-child(13)')).containIntrinsicBlockSize);
+  assert.equal(mobCis, 'auto 130px', 'Mobile scorecard intrinsic size must be auto 130px');
+
   assert.deepEqual(pageErrors, [], 'Zero page errors: ' + pageErrors.join('; '));
-  console.log('PASS ui-responsive-contrast-browser:', { land, d3Ratio, smRatio, cleanMuted });
+  console.log('PASS ui-responsive-contrast-browser:', { land, d3Ratio, smRatio, cleanMuted, opZeroCheck, deskCis, mobCis });
 } finally {
   await browser.close();
   await server.close();
