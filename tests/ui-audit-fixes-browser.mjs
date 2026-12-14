@@ -134,8 +134,111 @@ try {
     assert.notEqual(segAudit.resetBg, 'rgb(25, 113, 194)', `Clean ${scheme} #resetBtn must stay secondary: ${segAudit.resetBg}`);
   }
 
+  // Switch back to classic before testing U-4 offline leaderboard
+  await page.evaluate(() => window.DeepChuniCleanUI174.setStyle('classic'));
+
+  // U-4b: Network failure on leaderboard shows friendly Chinese error, never English "Failed to fetch"
+  await page.route('**/api/leaderboard*', route => route.abort('failed'));
+  await page.evaluate(() => document.querySelector('.tab[data-tab="leaderboard"]').click());
+  await page.waitForFunction(() => {
+    const el = document.getElementById('leaderboardPage');
+    return el && !el.hidden && /网络连接失败/.test(el.textContent || '');
+  }, { timeout: 8000 });
+  const lbText = await page.locator('#leaderboardPage').innerText();
+  assert.ok(!/Failed to fetch|NetworkError|Load failed/i.test(lbText), 'Leaderboard must not show English fetch error: ' + lbText);
+  await page.unroute('**/api/leaderboard*');
+
+  // U-4a: Catalog 503 boot failure hides all data-dependent chrome, shows friendly error, and recovers on retry
+  const bootCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const bootPage = await bootCtx.newPage();
+  const bootErrors = [];
+  bootPage.on('pageerror', e => bootErrors.push(e.message));
+  let failCatalog = true;
+  await bootPage.route('**/api/catalog?fast=1', route => {
+    if (failCatalog) return route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' });
+    return route.continue();
+  });
+  await bootPage.goto(server.url);
+  await bootPage.waitForSelector('#retryInit', { timeout: 8000 });
+  const bootState = await bootPage.evaluate(() => {
+    const ids = ['achievementConsole', 'mobileFilterBtn', 'filterPanel', 'listHeader', 'searchRow', 'pagination', 'globalSync'];
+    return {
+      hasBootFailed: document.body.classList.contains('boot-failed'),
+      profileText: document.getElementById('profilePage')?.innerText || '',
+      hiddenMap: Object.fromEntries(ids.map(id => [id, getComputedStyle(document.getElementById(id)).display]))
+    };
+  });
+  assert.equal(bootState.hasBootFailed, true, 'body must have .boot-failed on catalog failure');
+  assert.match(bootState.profileText, /服务器暂时不可用/, 'Boot failure must display friendly Chinese 5xx message: ' + bootState.profileText);
+  assert.ok(!/Failed to fetch|Service Unavailable/i.test(bootState.profileText));
+  for (const [id, disp] of Object.entries(bootState.hiddenMap)) {
+    assert.equal(disp, 'none', `#${id} must be hidden during boot-failed (got ${disp})`);
+  }
+  // Check boot-failed layout across 6 standard viewports (no horizontal overflow)
+  for (const [width, height] of [[320, 568], [375, 812], [812, 375], [768, 1024], [1024, 768], [1440, 900]]) {
+    await bootPage.setViewportSize({ width, height });
+    const over = await bootPage.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+    assert.equal(over, false, `boot-failed overflow at ${width}x${height}`);
+  }
+  // Retry recovers cleanly
+  failCatalog = false;
+  await bootPage.locator('#retryInit').click();
+  await bootPage.waitForFunction(() => !document.body.classList.contains('boot-failed') && !document.body.classList.contains('app-loading') && typeof current !== 'undefined' && current, { timeout: 10000 });
+  assert.deepEqual(bootErrors, [], 'No page errors in boot-failed recovery: ' + bootErrors.join('; '));
+  await bootCtx.close();
+
+  // U-4c: Lazy toolbox tool shows aria-busy while chunk loads, Esc cancels pending load without
+  // closing the toolbox and prevents ghost dialog when the chunk later resolves.
+  const lazyCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const lazyPage = await lazyCtx.newPage();
+  const lazyErrors = [];
+  lazyPage.on('pageerror', e => lazyErrors.push(e.message));
+  let releaseChunk;
+  const chunkPaused = new Promise(resolve => { releaseChunk = resolve; });
+  let chunkIntercepted = false;
+  await lazyPage.route('**/chunks/encyclopedia.js*', async route => {
+    if (!chunkIntercepted) {
+      chunkIntercepted = true;
+      await chunkPaused;
+    }
+    await route.continue();
+  });
+  await lazyPage.goto(server.url);
+  await lazyPage.waitForFunction(() => typeof current !== 'undefined' && current && queryCatalog && !queryBusy);
+  await lazyPage.locator('#openToolboxBtn').click();
+  await lazyPage.locator('#toolboxDialog[open]').waitFor();
+
+  const trophyBtn = lazyPage.locator('[data-toolbox-id="trophyGuide158"]');
+  await trophyBtn.click();
+  await lazyPage.waitForFunction(() => document.querySelector('[data-toolbox-id="trophyGuide158"]')?.getAttribute('aria-busy') === 'true');
+  const busyInfo = await lazyPage.evaluate(() => {
+    const b = document.querySelector('[data-toolbox-id="trophyGuide158"]');
+    return { busy: b.getAttribute('aria-busy'), disabled: b.disabled, text: b.innerText };
+  });
+  assert.equal(busyInfo.busy, 'true');
+  assert.equal(busyInfo.disabled, true);
+  assert.match(busyInfo.text, /加载中/);
+
+  // Press Esc during lazy load: cancels load, keeps toolbox open, restores button
+  await lazyPage.keyboard.press('Escape');
+  await lazyPage.waitForFunction(() => document.querySelector('[data-toolbox-id="trophyGuide158"]')?.getAttribute('aria-busy') !== 'true');
+  assert.equal(await lazyPage.evaluate(() => Boolean(document.getElementById('toolboxDialog')?.open)), true, 'First Esc during lazy load must keep toolbox open');
+
+  // Now let the chunk finish loading — ghost dialog must NOT appear
+  releaseChunk();
+  await lazyPage.waitForTimeout(300);
+  const ghostOpened = await lazyPage.evaluate(() => Boolean(document.getElementById('trophyGuideDialog158')?.open));
+  assert.equal(ghostOpened, false, 'Cancelled lazy tool must not open a ghost dialog after chunk finishes');
+
+  // Clicking again now opens cleanly stacked above toolbox
+  await trophyBtn.click();
+  await lazyPage.locator('#trophyGuideDialog158[open]').waitFor({ timeout: 8000 });
+  assert.equal(await lazyPage.evaluate(() => Boolean(document.getElementById('toolboxDialog')?.open)), true, 'Toolbox stays stacked under opened lazy dialog');
+  assert.deepEqual(lazyErrors, [], 'No page errors in lazy cancel test: ' + lazyErrors.join('; '));
+  await lazyCtx.close();
+
   assert.deepEqual(pageErrors, [], 'No page errors: ' + pageErrors.join('; '));
-  console.log('PASS ui-audit-fixes-browser (U-1 fonts + U-2 toolbox + U-3 clean segmented controls).');
+  console.log('PASS ui-audit-fixes-browser (U-1 fonts + U-2 toolbox + U-3 clean segmented controls + U-4 error/offline/lazy-cancel).');
 } finally {
   await browser.close();
   await server.close();

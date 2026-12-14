@@ -118,7 +118,7 @@ function setHomeShortcuts(ids){
 }
 function runHomeTool(id){
  const item=HOME_TOOL_LIST.find(t=>t.id===id);
- if(item)item.run();
+ return item?item.run():undefined;
 }
 function renderHomeQuickBar(){
  const profile=$('#profilePage');
@@ -143,7 +143,17 @@ function renderHomeQuickBar(){
   profile.insertBefore(bar,goals);
  }
  bar.querySelectorAll('[data-home-tool]').forEach(btn=>{
-  btn.onclick=()=>runHomeTool(btn.dataset.homeTool);
+  btn.onclick=()=>{
+   if(btn.getAttribute('aria-busy')==='true')return;
+   const ret=runHomeTool(btn.dataset.homeTool);
+   if(ret&&typeof ret.then==='function'){
+    btn.disabled=true;btn.setAttribute('aria-busy','true');
+    ret.catch(err=>{
+     const msg=typeof friendlyErrorMessage==='function'?friendlyErrorMessage(err,'模块加载失败，请检查网络后重试'):'模块加载失败，请检查网络后重试';
+     toast(msg);
+    }).finally(()=>{btn.disabled=false;btn.removeAttribute('aria-busy');});
+   }
+  };
  });
  const openBtn=$('#openToolboxBtn');
  if(openBtn)openBtn.onclick=()=>openToolboxDialog(false);
@@ -152,13 +162,60 @@ function renderHomeQuickBar(){
 // Tools that leave the toolbox for a page/route close it; every other tool opens its own dialog stacked
 // on top, so closing that dialog lands back in the toolbox instead of dropping the user to the page.
 const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot']);
-function runToolboxTool(d,id){
- if(TOOLBOX_NAV_TOOLS.has(id)){d.close();runHomeTool(id);return;}
+function bindToolboxPendingGuards(d){
+ if(!d||d.dataset.toolboxGuardBound)return;
+ d.dataset.toolboxGuardBound='1';
+ d.addEventListener('cancel',e=>{
+  if(typeof d.__pendingToolCancel==='function'){
+   e.preventDefault();
+   d.__pendingToolCancel();
+  }
+ });
+ d.addEventListener('close',()=>{
+  if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();
+ });
+}
+function runToolboxTool(d,id,btn){
+ if(TOOLBOX_NAV_TOOLS.has(id)){if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();d.close();runHomeTool(id);return;}
+ if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();
  const before=new Set(document.querySelectorAll('dialog[open]'));
  const opened=()=>[...document.querySelectorAll('dialog[open]')].some(x=>x!==d&&!before.has(x));
- runHomeTool(id);
+ const guard={cancelled:false};
+ window.__dcLazyToolGuard198=guard;
+ let ret;
+ try{ret=runHomeTool(id);}finally{window.__dcLazyToolGuard198=null;}
  if(opened())return;
- // Lazy tools open once their chunk loads; if nothing opens at all, the tool acted on the page itself.
+ if(ret&&typeof ret.then==='function'){
+  let done=false,badge=null;
+  if(btn){
+   btn.disabled=true;
+   btn.setAttribute('aria-busy','true');
+   const head=btn.querySelector('.toolbox-item-head');
+   if(head){badge=document.createElement('span');badge.className='toolbox-loading-badge';badge.textContent='加载中…';head.append(badge);}
+  }
+  const finish=()=>{
+   if(done)return;
+   done=true;
+   if(d.__pendingToolCancel===cancelPending)d.__pendingToolCancel=null;
+   if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
+   if(badge)badge.remove();
+  };
+  const cancelPending=()=>{
+   guard.cancelled=true;
+   finish();
+  };
+  d.__pendingToolCancel=cancelPending;
+  ret.then(()=>{finish();},err=>{
+   const wasCancelled=guard.cancelled;
+   finish();
+   if(!wasCancelled){
+    const msg=typeof friendlyErrorMessage==='function'?friendlyErrorMessage(err,'工具模块加载失败，请检查网络后重试'):'工具模块加载失败，请检查网络后重试';
+    toast(msg);
+   }
+  });
+  return;
+ }
+ // Non-promise lazy tools open once ready; if nothing opens at all, the tool acted on the page itself.
  let timer=0;
  const mo=new MutationObserver(()=>{if(opened()){mo.disconnect();clearTimeout(timer);}});
  mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
@@ -167,6 +224,8 @@ function runToolboxTool(d,id){
 function openToolboxDialog(editShortcuts=false){
  const wantEditShortcuts=editShortcuts===true;
  const d=insightDialog('toolboxDialog','推分与工具箱'),body=d.querySelector('.insight-body');
+ bindToolboxPendingGuards(d);
+ if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();
  const paint=()=>{
   const pinned=getHomeShortcuts(),pinnedSet=new Set(pinned);
   const slotOptions=(selectedId)=>HOME_TOOL_LIST.map(t=>`<option value="${t.id}"${t.id===selectedId?' selected':''}>${esc(t.shortLabel)}</option>`).join('');
@@ -182,7 +241,7 @@ function openToolboxDialog(editShortcuts=false){
     </div>
    </div>`;
   body.querySelectorAll('[data-toolbox-id]').forEach(btn=>{
-   btn.onclick=()=>runToolboxTool(d,btn.dataset.toolboxId);
+   btn.onclick=()=>runToolboxTool(d,btn.dataset.toolboxId,btn);
   });
   body.querySelectorAll('.toolbox-slot-select').forEach(sel=>{
    sel.onchange=()=>{
