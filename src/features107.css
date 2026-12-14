@@ -2576,7 +2576,7 @@ body[data-art-theme="mate"] .lb-diff-btn107.active b,
    v107.8: Unified #globalSync position across tabs + chunirec 1-row transparent tabs
    ============================================================================ */
 body .workspace-heading {
-  display: flex !important;
+  display: flex;
   align-items: center !important;
   flex-wrap: nowrap !important;
 }

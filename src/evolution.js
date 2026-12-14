@@ -614,6 +614,20 @@ function applyEvolution(){
  if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP 建议</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
  if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=openVersionImpact;}
  if($('#siteFeedbackBtn')&&!$('#siteFeedbackBtn').dataset.bound){$('#siteFeedbackBtn').dataset.bound='1';$('#siteFeedbackBtn').onclick=openFeedbackDialog;}
+ const tabsNav=document.querySelector('nav.tabs');
+ if(tabsNav){
+  const updateTabScrollHint=()=>{
+   const scrollable=tabsNav.scrollWidth>tabsNav.clientWidth+2;
+   tabsNav.classList.toggle('is-scrollable',scrollable);
+   tabsNav.classList.toggle('at-end',!scrollable||tabsNav.scrollLeft+tabsNav.clientWidth>=tabsNav.scrollWidth-2);
+  };
+  if(!tabsNav.dataset.scrollHintBound){
+   tabsNav.dataset.scrollHintBound='1';
+   tabsNav.addEventListener('scroll',updateTabScrollHint,{passive:true});
+   window.addEventListener('resize',updateTabScrollHint,{passive:true});
+  }
+  updateTabScrollHint();
+ }
 
 }
 const evolutionRenderBase=render;

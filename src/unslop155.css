@@ -161,8 +161,8 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .wrap {
 }
 
 /* Quiet single-row workspace status ribbon instead of repeating giant DeepChuni H1 */
-html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading {
-  display: flex !important;
+html:root body .workspace-heading {
+  display: flex;
   align-items: center !important;
   gap: 8px !important;
   margin-bottom: 12px !important;

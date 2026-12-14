@@ -4343,3 +4343,69 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
     font-size: 11.5px;
   }
 }
+
+/* U-6: Scrollable mobile tab bar fade hint & scroll-snap */
+html:root body nav.tabs.is-scrollable {
+  scroll-snap-type: x proximity;
+}
+html:root body nav.tabs.is-scrollable .tab {
+  scroll-snap-align: start;
+}
+html:root body nav.tabs.is-scrollable:not(.at-end) {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+html:root body nav.tabs.at-end {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* U-6: Short landscape viewports (e.g. 812x375 phone landscape) — keep main player card above the fold */
+@media (max-height: 500px) and (orientation: landscape) {
+  html:root body header .head {
+    padding-block: 4px;
+    min-height: 36px;
+  }
+  html:root body main.wrap {
+    padding-top: 4px;
+  }
+  html:root body .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  html:root body aside#sidebar:not(:has(nav.tabs)) {
+    display: none;
+  }
+  html:root body .workspace-heading {
+    display: none;
+  }
+  html:root body .tabs-shell,
+  html:root body nav.tabs {
+    margin-bottom: 4px;
+  }
+  html:root body #guestDemoTools.guest-demo-tools {
+    display: none;
+  }
+  html:root body #v105ScopeBar.is-single-source114 {
+    display: none;
+  }
+  html:root body #constantTools.query-controls {
+    padding: 3px 8px;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  html:root body #profilePage:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+  }
+  html:root body #profilePage > #homeSourceBar226 {
+    order: 2;
+    margin-top: 6px;
+  }
+  html:root body #profilePage > #onboardingCard197 {
+    order: 3;
+    padding: 8px 10px;
+    margin: 6px auto;
+    gap: 6px;
+  }
+}
