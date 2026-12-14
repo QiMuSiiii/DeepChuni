@@ -73,7 +73,7 @@
   display:flex;align-items:baseline;justify-content:space-between;gap:3px;min-width:0;
   border-radius:5px;background:#819acd12;padding:3px 5px;white-space:normal;overflow-wrap:anywhere;
  }
- #communityPage .community-local-table .sample-rank-item>span{min-width:0;font:600 10px/1.3 system-ui,sans-serif;color:#65758e}
+ #communityPage .community-local-table .sample-rank-item>span{min-width:0;font:600 11px/1.3 system-ui,sans-serif;color:#4a5f80}
  #communityPage .community-local-table .sample-rank-item>b{min-width:0;font-size:13px!important;letter-spacing:0}
  #communityPage .community-local-table .sample-ranks{height:3px;margin-top:5px}
  body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-range{

@@ -4236,7 +4236,7 @@ html:root body #communityPage .sample-lamp-desktop > small{
     align-items:center!important;
     justify-content:space-between!important;
     gap:4px!important;
-    padding:5px 7px 7px!important;
+    padding:4px 7px 5px;
     border-radius:8px!important;
     min-width:0!important;
   }
@@ -4261,11 +4261,11 @@ html:root body #communityPage .sample-lamp-desktop > small{
     font-variant-numeric:tabular-nums!important;
   }
   html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-grid.sample-cumulative-grades > .sample-rank-item > b > small{
-    display:block!important;
-    font-size:10px!important;
-    font-weight:700!important;
-    line-height:1.2!important;
-    opacity:.82!important;
+    display:block;
+    font-size:11px;
+    font-weight:700;
+    line-height:1.2;
+    opacity:1;
   }
   html:root body #communityPage :is(#communityResult,#externalTableWrap) .community-local-table .sample-rank-item.community-mobile-extra{
     display:flex!important;
