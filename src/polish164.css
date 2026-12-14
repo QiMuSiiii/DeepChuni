@@ -2061,7 +2061,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .net-title-plate.encyc-titl
     linear-gradient(180deg, #ffffff 0%, #fffef8 58%, #f7eac0 84%, #ead492 100%) !important;
   border: 2px solid #2b242e !important;
   color: #14121b !important;
-  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "PingFang SC", "Noto Sans SC", "Noto Sans JP", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif !important;
+  font-family: var(--ui-font) !important;
   font-weight: 800 !important;
   font-synthesis: weight !important;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 1px rgba(20, 18, 27, 0.22) !important;

@@ -55,7 +55,12 @@ try {
   assert.equal(await dialog.locator('[data-cv-diff="4"]').count(),0);
   await dialog.locator('#cvFilterSelect152').selectOption('ult');
   await dialog.locator('#cvSearchInput151').fill(title);
-  await page.waitForFunction(() => document.getElementById('cvSearchList151').hidden);
+  // Wait until the autocomplete has settled: either it rendered for this query (a list or the
+  // .ac151-empty message), or a viewer repaint replaced the input and cleared the query.
+  await page.waitForFunction(() => {
+    const list = document.getElementById('cvSearchList151'), input = document.getElementById('cvSearchInput151');
+    return !list.hidden || !input.value;
+  });
   assert.equal(await dialog.locator('#cvSearchList151').getByText(title,{exact:true}).count(),0);
   // The viewer only offers EXPERT, MASTER, ULTIMA and WORLD'S END (moved from v151).
   const viewerDiffs = await page.evaluate(() => {

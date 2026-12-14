@@ -1,3 +1,16 @@
+# v328 · 前端字体修复：数字字体 Hind 与简体中文字形
+
+2026-12-15，基于 v327。修复网站前端两处字体问题：数字字体 `Hind` 从未在网站加载，以及 Windows / macOS 上简体中文混用日文字形。
+
+- 变更：
+  - **补上 `Hind` 字体声明**（`src/xverse.css`）：网站 CSS 大量使用 `Hind`（`--number-font`、OP、百分比、标题等），此前只有出图用的 `render-fonts.css` 声明了它，网站上这些数字一直退回 Arial。现复用已有的 `/theme/hind-bold`、`/theme/hind-medium`，与 `XVerse` 共用同一字体文件。两个文件只含拉丁字符，声明 `unicode-range`（起点 U+0021，不含空格）：纯中文文本（如演示档案的好友码位「演示玩家」）不会下载它，也不会从它取行高，首屏体积保持不变。
+  - **中文字体优先于日文字体**：此前正文字体栈为 `Hiragino Sans, Yu Gothic, Noto Sans JP, PingFang SC, Microsoft YaHei…`，Windows 上由 Yu Gothic、macOS 上由 Hiragino Sans 渲染中文，常用汉字显示为日文字形，「这、还、张」等缺字再逐字回退到微软雅黑，同一行粗细字形不一。现在 `src/base.css` 的 `:root` 统一定义 `--cjk-font`（苹方 / 冬青黑 / 微软雅黑 / 思源黑体 SC）与 `--ui-font`（`Segoe UI`、系统字体，再接中文字体），正文、私密遮罩、称号牌（含 ULTIMA 称号）改为引用 `var(--ui-font)`；删去 `evolution.css` 中重复覆写的 `body` 字体。日文曲名中的假名与汉字由中文字体覆盖显示。
+- 验证：
+  - 三端构建与 `verify-release.mjs` 通过；本地单跑 `tests/first-load-budget.mjs`、`tests/font-integrity.mjs` 通过，完整 `npm test` 由 CI 分片执行；`debt-check.mjs` 通过（9 处 `!important` 警告为原声明仅改取值，未新增）；`tests/first-load-budget.mjs` 首屏 br 体积 1491KB（预算 1500KB），未放宽预算。
+  - 本地 `dx:dev` 浏览器核对：`Hind` 两个字重均已加载，首页可见文字不再有以日文字体打头的字体栈；320×568、375×812、812×375、768×1024、1024×768、1440×900 下无横向溢出、按钮文字无截断。
+- 部署：合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 与线上字体加载。
+- 已知限制：分享图导出（`src/share-export.js` 的 Canvas 字体栈）未改动，仍以 `Noto Sans JP` 优先，仅在本机装有该字体时影响导出图中的中文字形。
+
 # v327 · Phase 4 正式下线 Cloudflare Browser Rendering、@cloudflare/puppeteer 与回退路径
 
 2026-12-15，基于 v326。香港常驻 Chromium 渲染服务稳定运行一周后，正式执行 Phase 4 下线清理，彻底移除 Cloudflare Browser Rendering 绑定、依赖与自动回退路径（替代已过期草稿 PR #4）。
