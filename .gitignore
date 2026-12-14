@@ -43,6 +43,10 @@ deploy/cloudflare/admin-assets.mjs
 deploy/cloudflare/admin-score-domain.mjs
 deploy/cloudflare/admin-song-names.mjs
 deploy/cloudflare/build-report.json
+deploy/cloudflare/*-verification.json
+deploy/cloudflare/*-backup.json
+deploy/cloudflare/online-initial.json
+deploy/cloudflare/deployed-site.*
 deploy/standalone/CHANGELOG.md
 deploy/standalone/build-info.json
 deploy/standalone/ART-SOURCES.md

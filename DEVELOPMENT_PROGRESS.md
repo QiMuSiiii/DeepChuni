@@ -4,7 +4,7 @@
 
 ## 未决事项
 
-- 本机同步器（`tools/deepchuni-sync`）可按需重新打包发布以同步 `v294` 的 `playlog` 抓取（云端代理 `129.204.76.64:8080` 已于 `v294/v295` 重新编译上线，支持 `playlog`、`playerData` 与 RinNET 只读中转）。
+- 本机同步器（`tools/deepchuni-sync`）可按需重新打包发布以同步 `v294` 的 `playlog` 抓取（云端代理已于 `v294/v295` 重新编译上线，支持 `playlog`、`playerData` 与 RinNET 只读中转）。
 - 单元测试排除项 `legacy-constants119`、`v159-encyclopedia` 仍待可核实数据。
 - 仓库治理项以 GitHub 上标签为 `tech-debt` 的 issue 为准。需要所有者决定的：#38、`main` 的 Ruleset 与 CODEOWNERS。
 
