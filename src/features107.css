@@ -2322,7 +2322,7 @@ body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-
     linear-gradient(180deg, #ffffff 0%, #fffdf6 62%, #f8edd2 100%);
   border-color: #2b242e;
   color: #14121b;
-  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "PingFang SC", "Noto Sans SC", "Noto Sans JP", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif;
+  font-family: var(--ui-font);
   font-weight: 800;
   font-synthesis: weight;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
@@ -5410,7 +5410,7 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   min-height: var(--trophy-plate-min-h, 34px) !important;
   padding: var(--trophy-plate-pad, 4px 18px) !important;
   border-radius: var(--trophy-plate-rad, 8px) !important;
-  font-family: "Segoe UI", "Noto Sans SC", "Noto Sans JP", -apple-system, sans-serif !important;
+  font-family: var(--ui-font) !important;
   font-size: var(--trophy-plate-fs, 14.5px) !important;
   font-weight: 850 !important;
   letter-spacing: 0.35px !important;
@@ -5664,12 +5664,12 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 100%) !important;
 }
 /* Official ULTIMA titles use a clean champagne center with bold black CJK/JP typography.
-   Allow weight synthesis so Android/Windows without Noto Sans JP 900 never degrade to thin 400 weight. */
+   Allow weight synthesis so fonts without a 900 weight never degrade to thin 400 weight. */
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima:not(.title-justice-ult109),
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate.title-color-ultima:not(.title-justice-ult109) :is(.net-title-text, .net-title-track108) {
   color: #14121b !important;
   -webkit-text-fill-color: #14121b !important;
-  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "PingFang SC", "Noto Sans SC", "Noto Sans JP", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif !important;
+  font-family: var(--ui-font) !important;
   font-weight: 800 !important;
   font-synthesis: weight !important;
   letter-spacing: 0.35px !important;

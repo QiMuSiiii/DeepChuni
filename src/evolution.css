@@ -1,6 +1,6 @@
 /* v45: official complete scenes, readable controls and a compact mobile workspace. */
 :root{--art-accent:#71509d;--art-deep:#3f315e;--art-soft:#eae1f9;--art-line:#cfc2e0;--art-label:'X-VERSE-X'}
-body{font-family:'Hiragino Sans','Yu Gothic','Noto Sans JP','PingFang SC','Microsoft YaHei','Segoe UI',sans-serif;font-size:15px;line-height:1.6;background:#daf6fb}
+body{font-size:15px;line-height:1.6;background:#daf6fb}
 body[data-art-theme=mate]{--art-accent:#966100;--art-deep:#58400b;--art-soft:#fff0b0;--art-line:#e5ce7b;--art-label:'MATE';background:#fff4b5}
 body[data-art-theme=paradiselost]{--art-accent:#0d9488;--art-deep:#132028;--art-soft:#d9f9ee;--art-line:#5ec7a8;--art-label:'PARADISE LOST';background:#2b2f35}
 body:before,body:after{display:none!important}
@@ -155,7 +155,7 @@ img.mark-ajc {
   line-height: 1.2 !important;
   padding: 3px 12px !important;
   border-radius: 4px !important;
-  font-family: "Segoe UI", "Noto Sans JP", -apple-system, sans-serif !important;
+  font-family: var(--ui-font) !important;
   font-size: 12.5px !important;
   font-weight: 800 !important;
   letter-spacing: 0.3px !important;
