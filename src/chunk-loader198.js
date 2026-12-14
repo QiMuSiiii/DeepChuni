@@ -4,6 +4,7 @@
 if(typeof window==='undefined'||typeof document==='undefined')return;
 
 const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','star','air','origin']);
+const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import']);
 const CHUNK_CSS_MAP198={
  arcade:'arcade',
  mp:'mp',
@@ -83,14 +84,53 @@ function ensureThemeCss198(theme){
  return Promise.resolve(true);
 }
 
+function loadClassicScript198(url){
+ return new Promise((resolve,reject)=>{
+  const s=document.createElement('script');
+  s.src=url;
+  s.async=false;
+  s.onload=()=>resolve(true);
+  s.onerror=()=>{s.remove();reject(new Error('Chunk script load failed: '+url));};
+  document.head.appendChild(s);
+ });
+}
+
 function ensureChunk198(name){
  if(!name||!assetRevs198().chunks?.[name])return Promise.resolve(false);
  if(loadedChunks198.has(name))return Promise.resolve(true);
  if(chunkPromises198.has(name))return chunkPromises198.get(name);
  const cssName=CHUNK_CSS_MAP198[name];
  const cssTask=cssName?ensureCss198(cssName):Promise.resolve(true);
- const jsTask=import(chunkHref198(name)).then(()=>{
+ const depTask=(name==='qqbot-render'||name==='insights198')&&assetRevs198().chunks?.export
+  ?ensureChunk198('export')
+  :Promise.resolve(true);
+ const url=chunkHref198(name);
+ const jsTask=depTask.then(()=>{
+  const loader=SCRIPT_CHUNKS198.has(name)?loadClassicScript198(url):import(url);
+  return loader;
+ }).then(()=>{
   loadedChunks198.add(name);
+  if(name==='export'&&typeof window.openProfileCardMaker==='function'&&!window.openProfileCardMaker.__dcPcmWrapped){
+   const realPcm=window.openProfileCardMaker;
+   const wrapped=function(...args){
+    const guard=window.__dcLazyToolGuard198||null;
+    return ensureCss198('pcm','pcmCss198').then(()=>{
+     if(guard?.cancelled)return;
+     return realPcm.apply(this,args);
+    });
+   };
+   wrapped.__dcPcmWrapped=true;
+   window.openProfileCardMaker=wrapped;
+  }
+  if(name==='community'&&typeof window.__dcHookCommunity105==='function'){
+   window.__dcHookCommunity105();
+  }
+  if(name==='tools'&&typeof window.__dcHookTools105==='function'){
+   window.__dcHookTools105();
+  }
+  if(name==='creator-search'&&window.__dcPendingCreatorOverrides222&&typeof window.applyCreatorAliasOverrides222==='function'){
+   window.applyCreatorAliasOverrides222(window.__dcPendingCreatorOverrides222);
+  }
   return true;
  }).catch(err=>{
   chunkPromises198.delete(name);
@@ -133,10 +173,57 @@ if(globalThis.location?.pathname==='/qq-bot/render'&&!document.querySelector('sc
  ensureChunk198('qqbot-render').catch(err=>console.error('qqbot-render chunk load failed',err));
 }
 
-// Wrap Profile Card Maker to pull its stylesheet on demand
-if(typeof openProfileCardMaker==='function'){
- const origPcm198=openProfileCardMaker;
- window.openProfileCardMaker=openProfileCardMaker=function(){
+// Lazy stubs for Canvas Export & Profile Card Maker (chunks/export.js)
+if(typeof window.openShareExport!=='function'){
+ const shareExportStub198=async function(...args){
+  const guard=window.__dcLazyToolGuard198||null;
+  if(typeof window.ensureLiveFittedConstantsClient188==='function')window.ensureLiveFittedConstantsClient188().catch(()=>{});
+  await ensureChunk198('export');
+  if(guard?.cancelled)return;
+  if(typeof window.openShareExport==='function'&&window.openShareExport!==shareExportStub198){
+   return window.openShareExport(...args);
+  }
+ };
+ window.openShareExport=shareExportStub198;
+}
+if(typeof window.isWeChatOrQQBrowser127!=='function'){
+ window.isWeChatOrQQBrowser127=function(){
+  return /MicroMessenger|QQ\/|MQQBrowser/i.test(String(navigator.userAgent||''));
+ };
+}
+for(const fnName of ['shareExportRender','levelExportRender99','constTableExportRender126']){
+ if(typeof window[fnName]!=='function'){
+  const renderStub198=async function(...args){
+   await ensureChunk198('export');
+   if(typeof window[fnName]==='function'&&window[fnName]!==renderStub198){
+    return window[fnName](...args);
+   }
+  };
+  window[fnName]=renderStub198;
+ }
+}
+if(typeof window.openWeChatLongPressOverlay127!=='function'){
+ const wcOverlayStub198=async function(...args){
+  await ensureChunk198('export');
+  if(typeof window.openWeChatLongPressOverlay127==='function'&&window.openWeChatLongPressOverlay127!==wcOverlayStub198){
+   return window.openWeChatLongPressOverlay127(...args);
+  }
+ };
+ window.openWeChatLongPressOverlay127=wcOverlayStub198;
+}
+if(typeof window.openProfileCardMaker!=='function'){
+ const pcmStub198=async function(...args){
+  const guard=window.__dcLazyToolGuard198||null;
+  await Promise.all([ensureCss198('pcm','pcmCss198'),ensureChunk198('export')]);
+  if(guard?.cancelled)return;
+  if(typeof window.openProfileCardMaker==='function'&&window.openProfileCardMaker!==pcmStub198){
+   return window.openProfileCardMaker(...args);
+  }
+ };
+ window.openProfileCardMaker=pcmStub198;
+}else if(!window.openProfileCardMaker.__dcPcmWrapped){
+ const origPcm198=window.openProfileCardMaker;
+ const wrappedPcm198=function(){
   const args=arguments;
   const guard=window.__dcLazyToolGuard198||null;
   return ensureCss198('pcm','pcmCss198').then(()=>{
@@ -144,12 +231,97 @@ if(typeof openProfileCardMaker==='function'){
    return origPcm198.apply(this,args);
   });
  };
+ wrappedPcm198.__dcPcmWrapped=true;
+ window.openProfileCardMaker=wrappedPcm198;
 }
 
-// Lazy pinyin-pro & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
+// Lazy stubs for Community / External Stats (chunks/community.js)
+if(typeof window.ensureChunirec108!=='function'){
+ const recStub198=async function(...args){
+  await ensureChunk198('community');
+  if(typeof window.ensureChunirec108==='function'&&window.ensureChunirec108!==recStub198){
+   return window.ensureChunirec108(...args);
+  }
+ };
+ window.ensureChunirec108=recStub198;
+}
+if(typeof window.ensureSupportBand108!=='function'){
+ const supStub198=async function(...args){
+  await ensureChunk198('community');
+  if(typeof window.ensureSupportBand108==='function'&&window.ensureSupportBand108!==supStub198){
+   return window.ensureSupportBand108(...args);
+  }
+ };
+ window.ensureSupportBand108=supStub198;
+}
+if(typeof window.resetChunirecSearch91!=='function'){
+ window.resetChunirecSearch91=function(){};
+}
+if(typeof window.renderCommunityPage!=='function'){
+ const communityStub198=function(){
+  if(typeof window.ensureLiveFittedConstantsClient188==='function')window.ensureLiveFittedConstantsClient188().catch(()=>{});
+  const panel=document.getElementById('chunirecPanel');
+  if(panel&&!panel.innerHTML.trim())panel.innerHTML='<div class="empty">正在加载统计模块…</div>';
+  return ensureChunk198('community').then(()=>{
+   if(typeof window.renderCommunityPage==='function'&&window.renderCommunityPage!==communityStub198){
+    if(typeof tab==='undefined'||tab==='community')return window.renderCommunityPage();
+   }
+  }).catch(err=>{
+   if(panel){
+    const msg=typeof window.friendlyErrorMessage==='function'?window.friendlyErrorMessage(err,'统计模块加载失败，请重试'):'统计模块加载失败，请重试';
+    panel.innerHTML='<div class="empty" role="alert">'+msg+'</div>';
+   }
+  });
+ };
+ communityStub198.__dcLazyStub198=true;
+ window.renderCommunityPage=communityStub198;
+}
+
+// Lazy stubs for Recommendation / Random Set Dialogs (chunks/tools.js)
+for(const fnName of ['openRecommendations','openRandomSet']){
+ if(typeof window[fnName]!=='function'){
+  const toolStub198=async function(...args){
+   const guard=window.__dcLazyToolGuard198||null;
+   await ensureChunk198('tools');
+   if(guard?.cancelled)return;
+   if(typeof window[fnName]==='function'&&window[fnName]!==toolStub198){
+    return window[fnName](...args);
+   }
+  };
+  toolStub198.__dcLazyStub198=true;
+  window[fnName]=toolStub198;
+ }
+}
+
+// Lazy stubs for CSV / JSON Score Import & Review (chunks/import.js)
+for(const fnName of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFileImport','undoLastFileImport','saveLocalFileToAccount']){
+ if(typeof window[fnName]!=='function'){
+  const impStub198=async function(...args){
+   await ensureChunk198('import');
+   if(typeof window[fnName]==='function'&&window[fnName]!==impStub198){
+    return window[fnName](...args);
+   }
+  };
+  impStub198.__dcLazyStub198=true;
+  window[fnName]=impStub198;
+ }
+}
+
+// Lazy pinyin-pro, creator-search & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
 let pinyinWarmStarted198=false;
+let creatorSearchWarmStarted198=false;
 function warmPinyin198(){
  if(typeof window.ensurePinyinData==='function')window.ensurePinyinData().catch(()=>{});
+ if(!creatorSearchWarmStarted198&&typeof window.creatorSearchMatch103!=='function'&&assetRevs198().chunks?.['creator-search']){
+  creatorSearchWarmStarted198=true;
+  ensureChunk198('creator-search').then(()=>{
+   if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
+   if(typeof musicQueries104!=='undefined'&&musicQueries104 instanceof Map)musicQueries104.clear();
+   if(typeof aliasVersion173==='number')aliasVersion173++;
+   if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
+   if(typeof $==='function'&&$('#searchInput')?.value?.trim()&&typeof render==='function')render();
+  }).catch(()=>{creatorSearchWarmStarted198=false;});
+ }
  if(pinyinWarmStarted198||globalThis.pinyinPro?.pinyin)return;
  pinyinWarmStarted198=true;
  ensureChunk198('pinyin').then(()=>{
