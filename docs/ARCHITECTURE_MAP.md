@@ -45,8 +45,13 @@ deploy/cloudflare/           deploy/standalone/
 2. **14 份按需 CSS（`/theme-css/<name>.css`）**：
    - 主题样式：`luminous`、`sun`、`new`、`crystal`、`amazon`、`star`、`air`、`origin`、`clean`（简洁皮肤）
    - 功能样式：`arcade`、`mp`（联机房）、`encyclopedia`（曲库/称号百科）、`pcm`（名片工坊）、`ch143`（定数变迁图）
-3. **8 份按需原生 JS 分包（`/chunks/<name>.js`，由 `src/chunk-loader198.js` 调度）**：
-   - `pinyin`：中文拼音检索（`src/vendor/pinyin-pro-3.27.0.js`）
+3. **13 份按需原生 JS 分包（`/chunks/<name>.js`，由 `src/chunk-loader198.js` 调度）**：
+   - `pinyin`：中文拼音检索（`src/vendor/pinyin-pro-3.27.0.js`，搜索聚焦按需加载）
+   - `creator-search`：曲师/谱师别名词典（`src/creator-search103.js`，搜索聚焦按需加载）
+   - `export`：Canvas 2D 导图与名片工坊（`share-export.js` 绘图与弹窗、`level-export99.js` 绘图、`profile-card-art.js`、`profile-card-maker.js`）
+   - `community`：外部统计与 `CHUNIREC_SONG_IDS91` 检索索引（`src/community.js`、`src/chunirec-search91.json`）
+   - `tools`：推分建议与随机抽曲弹窗（`src/tools67.js`、`src/random68.js` 弹窗部分）
+   - `import`：CSV/JSON 成绩导入与复核流程（`src/csv-import.js`、`src/json-import.js`、`src/import-review.js`）
    - `qqbot-render`：OP 进度与机器人风格长图浏览器渲染（`src/qqbot-render150.js`）
    - `arcade`：谱面预览、DeepChartle 看谱猜歌、猜歌与 Bingo（`chart-viewer151.js`, `games-chartle151.js`, `games-guess151.js`, `tierlist-bingo151.js`）
    - `mp`：多人联机房间客户端（`src/mp-rooms189.js`）
@@ -79,7 +84,7 @@ deploy/cloudflare/           deploy/standalone/
 - `src/community-server109.js` / `src/read-cache99.js` / `src/chunisupport-refresh130.js`：排行榜快照、站内群体统计、ChuniSupport 定时刷新
 - `src/avatar-server.js` / `src/trophy-server109.js` / `src/social100-server.js`：R2 头像/称号/社区图读写代理
 - `src/mp-rooms189-server.js` + `deploy/cloudflare/workflow-entry.mjs`：多人联机房 API 与 `MpRoomDurableObject199`（WebSocket Hibernation + HTTP 降级）
-- `src/qqbot132.js` / `src/qqbot149.js` / `src/partner-api.js`：官方 QQ 机器人（多 AppID、Ed25519 验签、Browser Run 渲染与 R2 缓存）及 NapCat/NoneBot 合作方网关
+- `src/qqbot132.js` / `src/qqbot149.js` / `src/partner-api.js`：官方 QQ 机器人（多 AppID、Ed25519 验签、香港常驻 Chromium 渲染客户端与 R2 缓存）及 NapCat/NoneBot 合作方网关
 - `src/admin.mjs` / `src/admin73.*`：独立管理后台（`/admin`）
 
 ### D. 嵌入式核心数据（`src/*.json`）
@@ -100,6 +105,6 @@ deploy/cloudflare/           deploy/standalone/
 | `SOCIAL_IMAGES` | R2 Bucket | 社区用户图（`social100/`）、公共头像与曲绘镜像（`public-assets/`）、`sdvx.in` 谱面懒缓存（`sdvxin-charts/`）、QQ 长图与定数表缓存（`qqbot/`、`qqbot-constants/`）、ChuniSupport / chunirec / 拟合定数每日快照（`statistics/`） |
 | `MP_ROOMS_DO` | Durable Object (`MpRoomDurableObject199`) | 多人联机房实时状态与 WebSocket Hibernation 广播 |
 | `CHUNISUPPORT_REFRESH` | Cloudflare Workflow (`ChunisupportRefresh130`) | 每日抓取并压缩外部统计快照写入 R2 |
-| `BROWSER` | Browser Rendering | QQ 机器人复杂长图服务端渲染（并发门控 + CDP 复用） |
+| `RENDER_SERVICE_URL` + 签名清单 | 香港常驻 Chromium 渲染节点（`services/render-node/`） | QQ 机器人复杂长图服务端渲染（常驻页面池 + 本地静态资产 + HMAC 鉴权 + Cloudflare Tunnel，详见 `docs/RENDERER_OPERATIONS.md`；已彻底下线 Cloudflare Browser Rendering） |
 | `ASSETS` | Workers Static Assets | 托管 `deploy/cloudflare/public/` 下的静态 JS/CSS/曲绘/贴图 |
 | `triggers.crons` | `0 * * * *`, `0 17 * * *`, `0 20 * * *` | 每小时刷新主排行榜；每日 01:00/04:00 (UTC+8) 刷新拟合定数并清理 24h QQ 动态图 |
