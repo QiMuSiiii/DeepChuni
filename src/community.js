@@ -1,5 +1,6 @@
 // Public source statistics stay separate from the opt-in, version-isolated site sample.
-let chunirecData=null,chunirecLoading=null,communityMode='chunirec',chunirecPage=1,chunirecSort='players',chunirecDirection=-1,chunirecSubView108='records',chunirecBestBand108='';
+var chunirecData=globalThis.chunirecData??null,communityMode=globalThis.communityMode||'chunirec';
+let chunirecLoading=null,chunirecPage=1,chunirecSort='players',chunirecDirection=-1,chunirecSubView108='records',chunirecBestBand108='';
 let externalSource108='merged',externalBand108='all',externalDiff108='all',externalLevel108='',externalSearch108='',externalPage108=1,externalPageSize108=50,externalSort108='players',externalSortDir108=-1;
 const chunisupportBandCache107=new Map();
 const CHUNIREC_METRICS=[['s','S'],['ss','SS'],['ssp','SS+'],['sss','SSS'],['sssp','SSS+'],['aj','AJ'],['fc','FC'],['max','MAX']];
@@ -39,11 +40,6 @@ function chunirecSearchMatch91(row,query){
 }
 function chunirecFilter(all,{difficulty='3',level='',search=''}={}){return all.filter(r=>(difficulty==='all'||String(r.difficulty)===difficulty)&&(!level||r.level===level)&&(!search.trim()||chunirecSearchMatch91(r,search)));}
 function chunirecSorted(all,metric,direction){return [...all].sort((a,b)=>{if(metric==='title')return a.title.localeCompare(b.title,'ja')*direction;const av=metric==='players'?a.players:chunirecRate(a,metric),bv=metric==='players'?b.players:chunirecRate(b,metric);return av==null?bv==null?0:1:bv==null?-1:(av-bv)*direction||a.title.localeCompare(b.title,'ja');});}
-function demoChoice(id){if(siteUser||!personalDemoPresets().some(d=>d.id===id))return;activate(demoAccount(id));toast('演示档案：'+resolvePersonalDemoPreset(id).name);}
-function renderDemoControls(){let root=$('#guestDemoTools');if(!root){$('.tabs')?.insertAdjacentHTML('afterend','<div id="guestDemoTools" class="guest-demo-tools" hidden></div>');root=$('#guestDemoTools')}if(!root)return;root.hidden=!!siteUser;if(siteUser)return;const selected=resolvePersonalDemoPreset(current?.demoId);
- const control=$('#guestDemoPreset');
- if(control&&root.selectedDemoId===selected.id){if(control.value!==selected.id)control.value=selected.id;return;}
- root.selectedDemoId=selected.id;root.innerHTML=`<label for="guestDemoPreset">演示玩家<select id="guestDemoPreset">${personalDemoPresets().map(d=>`<option value="${d.id}" ${selected.id===d.id?'selected':''}>${esc(demoPresetLabel(d))}</option>`).join('')}</select></label><span>演示档案 · 非真实玩家<br>${esc(selected.description)}</span>`;$('#guestDemoPreset').onchange=e=>demoChoice(e.target.value);}
 function csBandDefault107(){
  const rating=Number(current?.player?.rating);
  if(!Number.isFinite(rating))return '16.0';

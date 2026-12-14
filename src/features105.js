@@ -3336,11 +3336,12 @@ async function renderGapRadarPanel105(){
  panel.querySelectorAll('[data-radar-detail]').forEach(b=>b.onclick=()=>{const [sid,di]=b.dataset.radarDetail.split(':').map(Number),r=itemMap.get(b.dataset.radarDetail)||rowByKey105(sid,di);if(r)detail(r);});
  panel.querySelectorAll('[data-radar-todo]').forEach(b=>b.onclick=async()=>{const [sid,di]=b.dataset.radarTodo.split(':').map(Number),r=itemMap.get(b.dataset.radarTodo)||rowByKey105(sid,di);if(r)await toggleTodoItem105(r);});
 }
-if(typeof renderCommunityPage==='function'){
- const renderCommunityBase105=renderCommunityPage;
- renderCommunityPage=function(){
+function wrapCommunityPage105(){
+ const base=typeof window!=='undefined'?window.renderCommunityPage:(typeof renderCommunityPage==='function'?renderCommunityPage:null);
+ if(typeof base!=='function'||base.__dcWrapped105||base.__dcLazyStub198)return;
+ const wrapped=function(){
   const wantRadar=communityMode==='radar';
-  renderCommunityBase105();
+  base();
   const tabs=$('#communityPage .community-tabs');
   if(tabs&&!tabs.querySelector('[data-community-mode="radar"]')){
    tabs.insertAdjacentHTML('beforeend','<button class="btn" data-community-mode="radar">同分段数据对比</button>');
@@ -3357,7 +3358,11 @@ if(typeof renderCommunityPage==='function'){
   });
   renderGapRadarPanel105();
  };
+ wrapped.__dcWrapped105=true;
+ if(typeof window!=='undefined')window.renderCommunityPage=wrapped;
 }
+if(typeof window!=='undefined')window.__dcHookCommunity105=wrapCommunityPage105;
+wrapCommunityPage105();
 
 // 8. Course Mode inside Toolbox Dialog (#courseModeDialog105)
 function indexCourseWETracks142(data){

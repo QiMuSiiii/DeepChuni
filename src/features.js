@@ -1,5 +1,6 @@
 // Account, profile and score tools. Composed after the original console.
 let session79={},demoFieldPreview='normal',pinyinData={},qqReady=false,siteUser=null,cloudSources=[],oauthReady=false,fishReady=false,aliasIndex=new Map(),aliasVersion173=0,searchIndex=new Map(),b50Selection=null,b50Filtered=false,categoryTable=true,trophyData=[],trophyVersionName='',goalKeys=null,comparison=[],communityData=null,registerMode=false;
+var chunirecData=null,communityMode='chunirec';
 let pinyinDataTask=null;
 function ensurePinyinData(){
  if(pinyinData&&Object.keys(pinyinData).length)return Promise.resolve(pinyinData);

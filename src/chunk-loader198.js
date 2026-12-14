@@ -122,6 +122,9 @@ function ensureChunk198(name){
    wrapped.__dcPcmWrapped=true;
    window.openProfileCardMaker=wrapped;
   }
+  if(name==='community'&&typeof window.__dcHookCommunity105==='function'){
+   window.__dcHookCommunity105();
+  }
   return true;
  }).catch(err=>{
   chunkPromises198.delete(name);
@@ -213,6 +216,48 @@ if(typeof window.openProfileCardMaker!=='function'){
  };
  wrappedPcm198.__dcPcmWrapped=true;
  window.openProfileCardMaker=wrappedPcm198;
+}
+
+// Lazy stubs for Community / External Stats (chunks/community.js)
+if(typeof window.ensureChunirec108!=='function'){
+ const recStub198=async function(...args){
+  await ensureChunk198('community');
+  if(typeof window.ensureChunirec108==='function'&&window.ensureChunirec108!==recStub198){
+   return window.ensureChunirec108(...args);
+  }
+ };
+ window.ensureChunirec108=recStub198;
+}
+if(typeof window.ensureSupportBand108!=='function'){
+ const supStub198=async function(...args){
+  await ensureChunk198('community');
+  if(typeof window.ensureSupportBand108==='function'&&window.ensureSupportBand108!==supStub198){
+   return window.ensureSupportBand108(...args);
+  }
+ };
+ window.ensureSupportBand108=supStub198;
+}
+if(typeof window.resetChunirecSearch91!=='function'){
+ window.resetChunirecSearch91=function(){};
+}
+if(typeof window.renderCommunityPage!=='function'){
+ const communityStub198=function(){
+  if(typeof window.ensureLiveFittedConstantsClient188==='function')window.ensureLiveFittedConstantsClient188().catch(()=>{});
+  const panel=document.getElementById('chunirecPanel');
+  if(panel&&!panel.innerHTML.trim())panel.innerHTML='<div class="empty">正在加载统计模块…</div>';
+  return ensureChunk198('community').then(()=>{
+   if(typeof window.renderCommunityPage==='function'&&window.renderCommunityPage!==communityStub198){
+    if(typeof tab==='undefined'||tab==='community')return window.renderCommunityPage();
+   }
+  }).catch(err=>{
+   if(panel){
+    const msg=typeof window.friendlyErrorMessage==='function'?window.friendlyErrorMessage(err,'统计模块加载失败，请重试'):'统计模块加载失败，请重试';
+    panel.innerHTML='<div class="empty" role="alert">'+msg+'</div>';
+   }
+  });
+ };
+ communityStub198.__dcLazyStub198=true;
+ window.renderCommunityPage=communityStub198;
 }
 
 // Lazy pinyin-pro & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
