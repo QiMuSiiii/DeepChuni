@@ -1403,8 +1403,8 @@ body #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .st
 body #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .statechoices) label:has(input:checked) span{
   color:#ffffff!important;
 }
-body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .statechoices) label:has(input:checked),
-body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .statechoices) label:has(input:checked) span{
+body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .statechoices) label:has(input:checked),
+body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .statechoices) label:has(input:checked) span{
   color:#07131c!important;
 }
 /* LXNS FULL COMBO & FULL CHAIN dual grid */

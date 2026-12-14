@@ -76,8 +76,66 @@ try {
   assert.equal(reopenedNormal.activeInCustom, false);
   await page.keyboard.press('Escape');
 
+  // U-3: Clean skin (light & dark) segmented controls in #filterPanel have high-contrast active state (>= 4.5:1)
+  // and #resetBtn remains styled as a secondary control.
+  await page.evaluate(() => {
+    document.querySelector('.tab[data-tab="records"]').click();
+  });
+  await page.waitForFunction(() => document.querySelector('#filterPanel')?.offsetParent !== null);
+
+  for (const scheme of ['light', 'dark']) {
+    await page.evaluate(async (sc) => {
+      window.DeepChuniCleanUI174.setStyle('clean');
+      window.DeepChuniCleanUI174.setScheme(sc);
+      if (typeof window.ensureCss198 === 'function') await window.ensureCss198('clean', 'cleanUiCss198');
+      // Reveal deleted filter group so all three segmented controls can be checked
+      const delGrp = document.getElementById('deletedFilterGroup108');
+      if (delGrp) delGrp.hidden = false;
+    }, scheme);
+    await page.waitForTimeout(100);
+
+    const segAudit = await page.evaluate(() => {
+      const parseRgb = (s) => {
+        const m = String(s).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+        return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+      };
+      const lum = ([r, g, b]) => {
+        const f = v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const contrast = (c1, c2) => {
+        const l1 = lum(c1), l2 = lum(c2);
+        return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
+      };
+      const groups = [
+        ['play', '#playFilters label:has(input:checked)'],
+        ['deleted', '#deletedModeFilters223 label:has(input:checked)'],
+        ['opMode', '.op-mode-group .statechoices label:has(input:checked)']
+      ];
+      const out = {};
+      for (const [name, sel] of groups) {
+        const lbl = document.querySelector(sel);
+        const span = lbl?.querySelector('span') || lbl;
+        const bg = getComputedStyle(lbl).backgroundColor;
+        const fg = getComputedStyle(span).color;
+        const rgbBg = parseRgb(bg), rgbFg = parseRgb(fg);
+        out[name] = { bg, fg, ratio: rgbBg && rgbFg ? contrast(rgbBg, rgbFg) : 0 };
+      }
+      const resetStyle = getComputedStyle(document.getElementById('resetBtn'));
+      out.resetBg = resetStyle.backgroundColor;
+      return out;
+    });
+
+    for (const name of ['play', 'deleted', 'opMode']) {
+      assert.equal(segAudit[name].bg, 'rgb(25, 113, 194)', `Clean ${scheme} ${name} active bg must be #1971c2: ${JSON.stringify(segAudit[name])}`);
+      assert.equal(segAudit[name].fg, 'rgb(255, 255, 255)', `Clean ${scheme} ${name} active fg must be #ffffff: ${JSON.stringify(segAudit[name])}`);
+      assert.ok(segAudit[name].ratio >= 4.5, `Clean ${scheme} ${name} contrast must be >= 4.5:1: ${JSON.stringify(segAudit[name])}`);
+    }
+    assert.notEqual(segAudit.resetBg, 'rgb(25, 113, 194)', `Clean ${scheme} #resetBtn must stay secondary: ${segAudit.resetBg}`);
+  }
+
   assert.deepEqual(pageErrors, [], 'No page errors: ' + pageErrors.join('; '));
-  console.log('PASS ui-audit-fixes-browser (U-1 fonts + U-2 toolbox scroll).');
+  console.log('PASS ui-audit-fixes-browser (U-1 fonts + U-2 toolbox + U-3 clean segmented controls).');
 } finally {
   await browser.close();
   await server.close();
