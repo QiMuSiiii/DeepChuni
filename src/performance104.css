@@ -52,7 +52,12 @@ body.is-scrolling227 :is(
 /* v227: Defer below-the-fold rendering of heavy 1,000+ scorecard lists (avoid content-visibility flash on translucent folders/tables) */
 body .cards > .scorecard:nth-child(n+13){
  content-visibility:auto!important;
- contain-intrinsic-size:auto 168px!important;
+ contain-intrinsic-size:auto 168px;
+}
+@media(max-width:760px){
+ body .cards > .scorecard:nth-child(n+13){
+  contain-intrinsic-size:auto 130px;
+ }
 }
 body #categoryExplorer .composite-folder,
 body .categories > .categorycard{

@@ -564,7 +564,7 @@ function showCommunity(){
    <label>等级<select id="localSampleLevel"><option value="">全部等级</option>${availLevels.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></label>
    <label>分类<select id="localSampleGenre"><option value="">全部分类</option>${availGenres.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></label>
    <label style="flex:1 1 180px">搜索曲目 / 曲师 / 谱师<input id="localSampleSearch" type="search" placeholder="曲名 / 曲师 / 谱师 / 别名 / 拼音" autocomplete="off"></label>
-   <label>每页条数<select id="localSamplePageSize"><option value="25">25 条/页</option><option value="50" selected>50 条/页</option><option value="100">100 条/页</option><option value="all">显示全部</option></select></label>
+   <label>每页条数<select id="localSamplePageSize"><option value="20">20 条/页</option><option value="25">25 条/页</option><option value="50" selected>50 条/页</option><option value="100">100 条/页</option><option value="all">显示全部</option></select></label>
    <button class="btn small" id="localSampleExport">导出样本 CSV</button>
   </div>`;
   $('#localSampleDiff').onchange=e=>{localSampleDiff=e.target.value;localSamplePage=1;showCommunity();};

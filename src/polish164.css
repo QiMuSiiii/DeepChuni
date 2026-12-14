@@ -4344,6 +4344,30 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
   }
 }
 
+/* U-7: Information architecture, vertical density & lazy offscreen stat rows */
+html:root body #communityPage .community-responsive-table tbody tr:nth-child(n+11) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+html:root body .composite-folder {
+  padding-block: 10px;
+}
+html:root body .composite-folder .rail-legend > span[data-zero="1"] {
+  opacity: 0.45;
+}
+html:root body #profilePage .profile-actions .btn.demo-quiet-action {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 6px;
+  font-weight: 600;
+  opacity: 0.78;
+}
+html:root body #profilePage .profile-actions .btn.demo-quiet-action:hover {
+  opacity: 1;
+  text-decoration: underline;
+}
+
 /* U-9: Dark-theme harmonization for #onboardingCard197, .preview197-banner & .player-home possession boards */
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.onboard197-card, .preview197-banner) {
   background: linear-gradient(135deg, rgba(16, 24, 38, 0.94), rgba(26, 22, 46, 0.94));
