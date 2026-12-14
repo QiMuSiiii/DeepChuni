@@ -146,7 +146,7 @@ function renderHomeQuickBar(){
   btn.onclick=()=>runHomeTool(btn.dataset.homeTool);
  });
  const openBtn=$('#openToolboxBtn');
- if(openBtn)openBtn.onclick=openToolboxDialog;
+ if(openBtn)openBtn.onclick=()=>openToolboxDialog(false);
  $('#editHomeShortcuts').onclick=()=>openToolboxDialog(true);
 }
 // Tools that leave the toolbox for a page/route close it; every other tool opens its own dialog stacked
@@ -165,6 +165,7 @@ function runToolboxTool(d,id){
  timer=setTimeout(()=>{mo.disconnect();if(!opened()&&d.open)d.close();},2500);
 }
 function openToolboxDialog(editShortcuts=false){
+ const wantEditShortcuts=editShortcuts===true;
  const d=insightDialog('toolboxDialog','推分与工具箱'),body=d.querySelector('.insight-body');
  const paint=()=>{
   const pinned=getHomeShortcuts(),pinnedSet=new Set(pinned);
@@ -198,7 +199,8 @@ function openToolboxDialog(editShortcuts=false){
   if(typeof window.DeepChuniCleanUI174?.mountToolbox==='function')window.DeepChuniCleanUI174.mountToolbox(body,d);
  };
  paint();
- if(editShortcuts){const panel=body.querySelector('.toolbox-custom-panel');panel.scrollIntoView({block:'nearest'});panel.querySelector('select').focus({preventScroll:true});}
+ if(wantEditShortcuts){const panel=body.querySelector('.toolbox-custom-panel');panel.scrollIntoView({block:'nearest'});panel.querySelector('select').focus({preventScroll:true});}
+ else{d.scrollTop=0;const closeBtn=d.querySelector('.dialoghead button');if(closeBtn)closeBtn.focus({preventScroll:true});}
 }
 let nextTitleCache84=null;
 function nextTitleGoal84(all){
