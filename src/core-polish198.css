@@ -4236,7 +4236,7 @@ html:root body #communityPage .sample-lamp-desktop > small{
     align-items:center!important;
     justify-content:space-between!important;
     gap:4px!important;
-    padding:5px 7px 7px!important;
+    padding:4px 7px 5px;
     border-radius:8px!important;
     min-width:0!important;
   }

@@ -4433,11 +4433,20 @@ html:root body nav.tabs.at-end {
     display: none;
   }
   html:root body .workspace-heading {
+    min-height: 28px;
+    padding: 0 2px;
+    margin-bottom: 4px;
+    gap: 6px;
+  }
+  html:root body .workspace-heading :is(#modeLabel, h1) {
     display: none;
   }
   html:root body .tabs-shell,
   html:root body nav.tabs {
     margin-bottom: 4px;
+  }
+  html:root body nav.tabs .tab {
+    padding-block: 5px;
   }
   html:root body #guestDemoTools.guest-demo-tools {
     display: none;

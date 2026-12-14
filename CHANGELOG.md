@@ -4,7 +4,7 @@
 
 - 变更：
   - **U-6 横屏矮屏与手机标签栏滑动提示**（`src/polish164.css`、`src/evolution.js`、`src/features107.css`、`src/unslop155.css`）：
-    - 在 `@media (max-height: 500px) and (orientation: landscape)` 下隐藏侧栏（保留简洁皮肤含导航的侧栏）、标题栏、演示切换与单源重复条，并将首页快速引导卡排在资料卡之后，`812×375` 手机横屏下资料卡顶部由 448px 提至 **247px**（首屏直接可见）；
+    - 在 `@media (max-height: 500px) and (orientation: landscape)` 下隐藏侧栏（保留简洁皮肤含导航的侧栏）、标题文案、演示切换与单源重复条，保留顶栏「绑定数据源」按钮并将首页快速引导卡排在资料卡之后，`812×375` 手机横屏下资料卡顶部由 448px 提至 **291px**（首屏直接可见）；
     - 为横向溢出的 `nav.tabs` 增加 `.is-scrollable` / `.at-end` 滚动监听、`scroll-snap-type: x proximity` 与右侧渐隐提示遮罩；顺手清理触碰到的 `.workspace-heading` 上 2 处 `!important` 与 4 处 `:not(#_)`。
   - **U-8 对比度与 10px 小字修复**（`src/upgrade16.css`、`src/clean-ui174.css`、`src/theme-xvx203.css`、`src/design-system114.css`、`src/features107.css`、`src/core-polish198.css`、`src/interface86.css`）：
     - 统计页 5 个浅色难度徽标（`.stat-diff-0..3`、`.stat-diff-5`）文字色全面加深至 WCAG AA ≥ 6.2:1（MASTER 达 **6.77:1**）；

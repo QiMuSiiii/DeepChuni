@@ -43,7 +43,7 @@ try {
     };
   });
   assert.equal(land.sidebarDisp, 'none', 'Sidebar must collapse on short landscape (812x375)');
-  assert.ok(land.playerHomeTop < 280, `Player card must be visible above the fold at 812x375 (got top=${land.playerHomeTop}px)`);
+  assert.ok(land.playerHomeTop < 310, `Player card must be visible above the fold at 812x375 (got top=${land.playerHomeTop}px)`);
   assert.equal(land.overflowX, false, 'No horizontal overflow at 812x375');
 
   // Verify zero horizontal overflow across all 6 standard viewports
