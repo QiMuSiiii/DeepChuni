@@ -82,7 +82,7 @@ try {
   await Promise.all([
     basePage.evaluate(async () => {
       if (document.fonts) {
-        await Promise.allSettled(['600 24px ChuniJP', '900 24px ChuniJP', '500 24px Hind', '900 24px Hind'].map(f => document.fonts.load(f, 'DeepChuni 1010000 鳥の詩 虹極')));
+        await Promise.allSettled(['500 24px XVerse', '900 24px XVerse', '500 24px Hind', '900 24px Hind', '600 24px "Noto Sans CJK JP"', '900 24px "Noto Sans CJK JP"'].map(f => document.fonts.load(f, 'DeepChuni 1010000 鳥の詩 虹極')));
         await document.fonts.ready;
       }
     }),

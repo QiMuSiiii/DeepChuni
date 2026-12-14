@@ -1,3 +1,26 @@
+# v321 · 前端字体修复与交互及错误态加固（审计 U-1～U-4）
+
+2026-12-14，基于 v320。处理审计报告 U-1、U-2、U-3、U-4。
+
+- 变更：
+  - **U-1 网页字体修复与门禁**（`src/assets/hind-*-latin.woff2`、`src/theme-assets.json`、`src/xverse.css`、`src/evolution.css`、`src/design-system114.css`、`src/render-fonts.css`、`src/render-runtime-shim.js`、`src/share-export.js`、`scripts/compose.mjs`、`src/server.js`、`scripts/check-fonts.mjs`、`scripts/verify-release.mjs`、`scripts/dx-doctor.mjs`）：
+    - `hind-bold-latin.ttf` / `hind-medium-latin.ttf` 各补回因历史文本换行转换丢失的 1 字节 `\r`（整文件 sfnt `checkSumAdjustment` 还原为 `0xb1b0afba`），无损转为 WOFF2（合计 30,036 B），保持 `/theme/hind-bold` 与 `/theme/hind-medium` 路径不变并升级查询串 `?v=xvx321` 击穿旧缓存。
+    - 移除 2 个损坏且全站从未加载成功的 620 KB 日文 WOFF（`noto-jp-400.woff` / `noto-jp-900.woff`），改用系统日文字体栈（`'Hiragino Sans','Yu Gothic','Noto Sans JP',…`），渲染节点与 Canvas 导图继续使用系统预装 `fonts-noto-cjk` 与修复后的 `Hind`；`/qq-bot/render` 同步注入 `RENDER_FONTS_CSS`，与香港渲染壳字体一致。
+    - 新增零依赖字体二进制完整性校验脚本 `scripts/check-fonts.mjs`（校验 sfnt 表校验和、WOFF zlib 流与 WOFF2 Brotli 流），并接入 `verify-release.mjs`（Gate 4）与 `dx:doctor`。
+  - **U-2 工具箱打开滚到底部修复**（`src/evolution.js`）：`#openToolboxBtn` 改为 `()=>openToolboxDialog(false)`，不再把点击事件对象当作 `editShortcuts` 传入；`openToolboxDialog` 内部改为严格判断 `editShortcuts===true`，非编辑模式下重置滚动到顶部。
+  - **U-3 简洁皮肤分段控件选中态与对比度修复**（`src/clean-ui174.css`、`src/core-polish198.css`）：将 `#resetBtn` 拆出 `:is()` 选择器避免抬高特异性盖过选中态，补齐 `.del-seg223` 与 `span` 选中文字色；隔离 `core-polish198.css` 街机暗色主题规则对深色简洁皮肤的串扰；简洁皮肤白字强调色由 `#228be6`（3.55:1）调整为 `#1971c2`（4.90:1），深色文字强调改用 `--cu-accent-text`（零净增 `!important`）。
+  - **U-4 接口失败、断网提示与懒加载取消**（`src/features.js`、`src/social-media100.js`、`src/page.html`、`src/core-polish198.css`、`src/chunk-loader198.js`、`src/evolution.js`）：
+    - 启动曲库失败时切入 `boot-failed` 状态，共用原有隐藏规则收起依赖数据的进度条、筛选、列表、分页与同步按钮（零新增 `!important`），刷新侧栏占位文案，提供友好中文提示与「重试」恢复。
+    - 新增统一 `friendlyErrorMessage()` 并在 `api()` 与 `SocialMedia100.request()` 中捕获网络/5xx/429 异常转为中文提示（保留 `AbortError` 与服务端已有中文业务错误），消除排行榜等页面直接展示 `Failed to fetch`。
+    - 为工具箱与首页快捷栏的异步懒加载工具增加 `aria-busy="true"`、`disabled` 与「加载中…」标识，支持加载期间按 `Esc` 优先取消加载而不关工具箱、关闭工具箱同步取消挂起打开以杜绝幽灵弹窗，加载失败时给出中文提示。
+- 验证：
+  - 新增 `tests/font-integrity.mjs` 与 `tests/ui-audit-fixes-browser.mjs`（覆盖 WOFF2 完整性、浏览器零 OTS 报错、工具箱顶/底打开、简洁浅/深色 3 组分段控件 >= 4.5:1 对比度、曲库 503 隐藏与 6 视口无溢出重试恢复、断网排行榜中文提示、懒加载 `aria-busy` 与 `Esc` 取消无幽灵弹窗）。
+  - 三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（`cssImportant` / `cssNotIdHack` / `frontendOverrides` 净增量均为 0）全部通过；全部核心单测、判定器自测、`v264-todo-dialog-stack-browser` 及 7 项 Chromium 渲染验证（`render-visual` 8 用例 MAE 均为 0、`render-compat` 13 种图片全通过）全部通过。
+- 部署：
+  - 合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 及线上 `/theme/hind-bold` WOFF2 响应。
+- 已知限制：
+  - 历史文档中的 `art-font-jp-400` / `art-font-jp-900` 已停用并移除，全站日文字形统一由设备或渲染节点系统字体（`Hiragino Sans` / `Yu Gothic` / `Noto Sans CJK JP`）承担。
+
 # v320 · 站内R2分桶刷新内存隔离与0成绩样本兜底
 
 2026-12-14，基于 v319。

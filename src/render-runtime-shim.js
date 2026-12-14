@@ -149,10 +149,12 @@ globalThis.__dcRenderSyncAssets = async function syncLeanRenderAssets(meta = {})
 globalThis.__dcRenderWarmFonts = async function warmLeanRenderFonts() {
  if (!document.fonts) return { loaded: 0 };
  const samples = [
-  '600 24px ChuniJP',
-  '900 24px ChuniJP',
+  '500 24px XVerse',
+  '900 24px XVerse',
   '500 24px Hind',
   '900 24px Hind',
+  '600 24px "Noto Sans CJK JP"',
+  '900 24px "Noto Sans CJK JP"',
   '800 24px "Noto Serif CJK SC"'
  ];
  await Promise.allSettled(samples.map(f => document.fonts.load(f, 'DeepChuni 1010000 鳥の詩 虹極')));

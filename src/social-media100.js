@@ -2,8 +2,20 @@
 window.SocialMedia100=(()=>{
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  async function request(path,method='GET',data,admin=false){
-  const response=await fetch(path,{method,credentials:'same-origin',cache:'no-store',headers:{...(data!==undefined?{'Content-Type':'application/json'}:{}),...(admin?{'X-Admin-Social':'1'}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})});
-  const result=await response.json();if(!response.ok)throw Object.assign(Error(result.error||'操作失败，请重试'),{status:response.status});return result;
+  const fmt=(err,fb='操作失败，请重试')=>typeof window.friendlyErrorMessage==='function'?window.friendlyErrorMessage(err,fb):(err?.message||fb);
+  let response;
+  try{
+   response=await fetch(path,{method,credentials:'same-origin',cache:'no-store',headers:{...(data!==undefined?{'Content-Type':'application/json'}:{}),...(admin?{'X-Admin-Social':'1'}:{})},...(data!==undefined?{body:JSON.stringify(data)}:{})});
+  }catch(e){
+   if(e?.name==='AbortError')throw e;
+   throw Object.assign(Error(fmt(e,'网络连接失败，请检查网络后重试')),{code:'NETWORK'});
+  }
+  let result;
+  try{result=await response.json();}catch{
+   throw Object.assign(Error(fmt({status:response.status,message:'服务未返回有效数据，请稍后重试'})),{status:response.status});
+  }
+  if(!response.ok)throw Object.assign(Error(fmt({status:response.status,message:result?.error||'操作失败，请重试'},'操作失败，请重试')),{status:response.status});
+  return result;
  }
  const announcementPreviewMax=384*1024;
  const url=(id,thumb=false)=>'/api/social/images/'+encodeURIComponent(id)+(thumb?'?size='+(thumb==='preview'?'preview':'thumb'):'');

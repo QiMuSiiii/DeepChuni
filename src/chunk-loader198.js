@@ -138,7 +138,11 @@ if(typeof openProfileCardMaker==='function'){
  const origPcm198=openProfileCardMaker;
  window.openProfileCardMaker=openProfileCardMaker=function(){
   const args=arguments;
-  ensureCss198('pcm','pcmCss198').then(()=>origPcm198.apply(this,args));
+  const guard=window.__dcLazyToolGuard198||null;
+  return ensureCss198('pcm','pcmCss198').then(()=>{
+   if(guard?.cancelled)return;
+   return origPcm198.apply(this,args);
+  });
  };
 }
 
@@ -163,44 +167,49 @@ if(globalThis.location?.pathname!=='/qq-bot/render'){
 }
 
 // Transparent async stubs for lazily-split modules (replaced in-place once chunk executes)
-if(typeof window.openTrophyGuide158!=='function'){
- window.openTrophyGuide158=async function(...args){
-  await ensureChunk198('encyclopedia');
-  if(typeof window.openTrophyGuide158==='function')return window.openTrophyGuide158(...args);
+function makeLazyDialogStub198(chunkName,globalKey){
+ const stub=async function(...args){
+  const guard=window.__dcLazyToolGuard198||null;
+  await ensureChunk198(chunkName);
+  if(guard?.cancelled)return;
+  if(typeof window[globalKey]==='function'&&window[globalKey]!==stub){
+   return window[globalKey](...args);
+  }
  };
+ return stub;
+}
+if(typeof window.openTrophyGuide158!=='function'){
+ window.openTrophyGuide158=makeLazyDialogStub198('encyclopedia','openTrophyGuide158');
 }
 if(typeof window.openSongIntelExplorer158!=='function'){
- window.openSongIntelExplorer158=async function(...args){
-  await ensureChunk198('encyclopedia');
-  if(typeof window.openSongIntelExplorer158==='function')return window.openSongIntelExplorer158(...args);
- };
+ window.openSongIntelExplorer158=makeLazyDialogStub198('encyclopedia','openSongIntelExplorer158');
 }
 if(typeof window.fetchSongIntelById158!=='function'){
- window.fetchSongIntelById158=async function(...args){
+ const fetchIntelStub=async function(...args){
   await ensureChunk198('encyclopedia');
-  if(typeof window.fetchSongIntelById158==='function')return window.fetchSongIntelById158(...args);
+  if(typeof window.fetchSongIntelById158==='function'&&window.fetchSongIntelById158!==fetchIntelStub)return window.fetchSongIntelById158(...args);
   return null;
  };
+ window.fetchSongIntelById158=fetchIntelStub;
 }
 if(typeof window.ensureStoryIndex139!=='function'){
- window.ensureStoryIndex139=async function(...args){
+ const ensureStoryStub=async function(...args){
   await ensureChunk198('stories');
-  if(typeof window.ensureStoryIndex139==='function')return window.ensureStoryIndex139(...args);
+  if(typeof window.ensureStoryIndex139==='function'&&window.ensureStoryIndex139!==ensureStoryStub)return window.ensureStoryIndex139(...args);
   return null;
  };
+ window.ensureStoryIndex139=ensureStoryStub;
 }
 if(typeof window.openStoryArchive139!=='function'){
- window.openStoryArchive139=async function(...args){
-  await ensureChunk198('stories');
-  if(typeof window.openStoryArchive139==='function')return window.openStoryArchive139(...args);
- };
+ window.openStoryArchive139=makeLazyDialogStub198('stories','openStoryArchive139');
 }
 if(typeof window.resolveSongStoryEntries157!=='function'){
- window.resolveSongStoryEntries157=async function(...args){
+ const resolveStoryStub=async function(...args){
   await ensureChunk198('stories');
-  if(typeof window.resolveSongStoryEntries157==='function')return window.resolveSongStoryEntries157(...args);
+  if(typeof window.resolveSongStoryEntries157==='function'&&window.resolveSongStoryEntries157!==resolveStoryStub)return window.resolveSongStoryEntries157(...args);
   return [];
  };
+ window.resolveSongStoryEntries157=resolveStoryStub;
 }
 if(typeof window.isOriginalSong157!=='function'){
  window.isOriginalSong157=function(song){
@@ -210,10 +219,11 @@ if(typeof window.isOriginalSong157!=='function'){
  };
 }
 if(typeof window.mountConstantHistoryChart143!=='function'){
- window.mountConstantHistoryChart143=async function(container,row){
+ const mountChStub=async function(container,row){
   await ensureChunk198('ch143');
-  if(typeof window.mountConstantHistoryChart143==='function')return window.mountConstantHistoryChart143(container,row);
+  if(typeof window.mountConstantHistoryChart143==='function'&&window.mountConstantHistoryChart143!==mountChStub)return window.mountConstantHistoryChart143(container,row);
  };
+ window.mountConstantHistoryChart143=mountChStub;
 }
 if(!window.DeepChuniMP189){
  const mpStubMount198=function(host,code){
@@ -232,15 +242,21 @@ if(!window.DeepChuniMP189){
  };
 }
 window.openAttendanceReport198=async function(...args){
+ const guard=window.__dcLazyToolGuard198||null;
  await ensureChunk198('insights198');
+ if(guard?.cancelled)return;
  return window.DeepChuniInsights198?.openAttendanceReport?.(...args);
 };
 window.openRivalCompare199=async function(...args){
+ const guard=window.__dcLazyToolGuard198||null;
  await ensureChunk198('insights198');
+ if(guard?.cancelled)return;
  return window.DeepChuniInsights198?.openRivalCompare?.(...args);
 };
 window.openShowcaseSettings199=async function(...args){
+ const guard=window.__dcLazyToolGuard198||null;
  await ensureChunk198('insights198');
+ if(guard?.cancelled)return;
  return window.DeepChuniInsights198?.openShowcaseSettings?.(...args);
 };
 

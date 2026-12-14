@@ -4,7 +4,39 @@ const BUILTIN_JP_ALIASES=[{"id":2843,"aliases":["NO LIGHTS","nolights","no light
 
 const safeDate=value=>value&&Number.isFinite(Date.parse(value))?new Date(value).toLocaleString('zh-CN',{hour12:false}):'未提供';
 const pretty=value=>Number.isFinite(value)?fixed(value):'—';
-async function api(path,options={}){const response=await fetch(path,{credentials:'same-origin',...(path==='/api/session'?{cache:'no-store'}:{}),...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});let data;try{data=await response.json()}catch{const err=Error('服务未返回有效数据，请稍后重试');err.status=response.status;err.code='INVALID_JSON';throw err;}if(response.status===401&&!path.startsWith('/api/auth/'))handleSignedOut();if(!response.ok){const err=Error([data.stage,data.error].filter(Boolean).join('：')||'读取失败');err.status=response.status;err.code=data.code||'';throw err;}return data;}
+function friendlyErrorMessage(err,fallback='加载失败，请稍后重试'){
+ if(err?.name==='AbortError')return err.message||'请求已取消';
+ const raw=String(err?.message??err??'').trim();
+ const status=Number(err?.status)||0;
+ const offline=typeof navigator!=='undefined'&&navigator.onLine===false;
+ if(offline||/Failed to fetch|NetworkError|Load failed|ERR_NETWORK|fetch failed|dynamically imported module|Importing a module script failed|ChunkLoadError/i.test(raw))return '网络连接失败，请检查网络后重试';
+ if(status===429)return /[一-鿿]/.test(raw)&&raw!=='读取失败'?raw:'请求太频繁，请稍等几秒再试';
+ if(status>=500)return /[一-鿿]/.test(raw)&&raw!=='读取失败'&&raw!=='服务未返回有效数据，请稍后重试'?raw:'服务器暂时不可用，请稍后重试';
+ if(!raw||/^https?:\/\//i.test(raw)||(/^[A-Za-z0-9_:\s.,()/-]+$/.test(raw)&&!/\d{3}/.test(raw)))return fallback;
+ return raw;
+}
+if(typeof window!=='undefined')window.friendlyErrorMessage=friendlyErrorMessage;
+async function api(path,options={}){
+ let response;
+ try{
+  response=await fetch(path,{credentials:'same-origin',...(path==='/api/session'?{cache:'no-store'}:{}),...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});
+ }catch(e){
+  if(e?.name==='AbortError')throw e;
+  const err=Error(friendlyErrorMessage(e));err.code='NETWORK';err.cause=e;throw err;
+ }
+ let data;
+ try{data=await response.json()}catch{
+  const err=Error(friendlyErrorMessage({status:response.status,message:'服务未返回有效数据，请稍后重试'}));
+  err.status=response.status;err.code='INVALID_JSON';throw err;
+ }
+ if(response.status===401&&!path.startsWith('/api/auth/'))handleSignedOut();
+ if(!response.ok){
+  const rawMsg=[data.stage,data.error].filter(Boolean).join('：');
+  const err=Error(friendlyErrorMessage({status:response.status,message:rawMsg||'读取失败'},'读取失败，请稍后重试'));
+  err.status=response.status;err.code=data.code||'';throw err;
+ }
+ return data;
+}
 function goto(view){if(view==='studio'){tab='profile';page=1;render();if(typeof openToolboxDialog==='function')openToolboxDialog();return;}if(view==='categories')view='op';if(view==='records'||view==='all')resetAllRecordsSort();if(view==='records')recordsView='all';if(view==='all'||view==='b50'){recordsView=view;view='records'}tab=view;page=1;render();document.querySelector('.tabs')?.scrollIntoView({block:'start',behavior:low?'auto':'smooth'});}
 function setRows(){setRowsBase();b50Selection=bestSelection(rows,current?.bests,current?.meta?.version||catalog?.meta?.version||24000);officialBests=b50Selection.official?b50Selection:null;bestKeys=new Map();for(const [group,label]of [['bests','B30'],['new_bests','N20']])for(const r of b50Selection[group]){bestKeys.set(key(r),label);const i=rows.findIndex(x=>key(x)===key(r));if(i>=0&&Number.isFinite(r.score)&&!Number.isFinite(rows[i].score)){const chart=rows[i];rows[i]={...chart,...r,title:chart.title,constant:chart.constant,score:r.score,played:true,rating:rating(chart.constant,r.score),op:power(chart.constant,r.score,r.score===1010000?'alljusticecritical':r.full_combo),full_combo:r.score===1010000?'alljusticecritical':r.full_combo};}else if(i<0)rows.push({id:r.id,title:r.song_name||'曲目 #'+r.id,artist:'曲库未找到对应曲目',genre:'未找到对应曲目',version:null,level_index:r.level_index,level:r.level||'?',constant:null,jacket:r.id,maxOp:0,score:r.score??null,played:true,rating:r.rating??null,op:r.over_power??null,full_combo:r.full_combo,unmatched:true});}}
 
@@ -280,13 +312,15 @@ function wireOpenApiKeyCard228(){
 async function bind(e){e.preventDefault();if(!siteUser){$('#bindDialog').close();show('bindDialog');return}const mode=$('#authMode')?.value||'personal',isPriv=mode==='rinnet'||mode==='shironet',privLabel=mode==='shironet'?'ShiroNet':'RinNET',button=$('#connectBtn');button.disabled=true;button.textContent=isPriv?`正在从 ${privLabel} 读取玩家与成绩…`:'正在读取玩家与成绩…';$('#bindError').textContent='';try{const input={mode,token:$('#tokenInput').value.trim(),lookup:$('#lookupMode')?.value||'friend',friend:$('#friendInput')?.value?.trim()||''};const data=await api('/api/sources',{method:'POST',body:JSON.stringify(input)});const a={...data,key:data.sourceId?'cloud-'+data.sourceId:String(data.player.friend_code||data.player.name),time:Date.now()};accounts=accounts.filter(x=>x.key!==a.key);accounts.push(a);$('#tokenInput').value='';await refreshSession();activate(a);$('#bindDialog').close();goto('profile');toast('已绑定 '+data.player.name+' · 已保存到账号');}catch(err){const em=String(err?.message||'绑定失败');const suffix=isPriv?((/卡号|超时|中转|繁忙|未配置/.test(em))?'。':`。请确认 20 位卡号正确且已在 ${privLabel} 游玩过。`):'。请检查所选数据源和密钥是否匹配。';$('#bindError').textContent=em.replace(/[。.]$/,'')+suffix;}finally{button.disabled=false;button.textContent=(typeof BIND_BTN_LABELS!=='undefined'&&BIND_BTN_LABELS[mode])||'绑定并同步';}}
 async function init(){
  if(globalThis.location?.pathname==='/qq-bot/render')return;
+ document.body.classList.remove('boot-failed');
+ document.body.classList.add('app-loading');
  try{
   await Promise.resolve();
   const preloadQuery=typeof fetchQueryCatalog==='function'?fetchQueryCatalog(libraryRegion,constantVersion).catch(()=>null):Promise.resolve(null);
   const [data,,trophiesRes,qData]=await Promise.all([api('/api/catalog?fast=1'),refreshSession(),api('/api/profile-trophies').catch(()=>null),preloadQuery]);
   catalog=data;if(trophiesRes?.trophies)trophyData=trophiesRes.trophies;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
   makeCharts();setupFilters();tab='profile';calculator();if(!document.body.dataset.controlsReady){installFeatureControls();document.body.dataset.controlsReady='1';}
-  const callbackSource=['fish','lxns'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'));document.body.classList.remove('app-loading');
+  const callbackSource=['fish','lxns'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'));document.body.classList.remove('app-loading','boot-failed');
   const qqExport=new URL(location.href).searchParams,qqKind=qqExport.get('qqExport'),qqLevel=qqExport.get('level');
   if(['constants','scores'].includes(qqKind)&&/^\d{1,2}\+?$/.test(qqLevel||'')){
    if(qqKind==='scores'&&(!siteUser||current?.empty))toast('登录并选择已同步的档案后，即可导出分数列表。');
@@ -297,7 +331,18 @@ async function init(){
   api('/api/pinyin').then(p=>{pinyinData=p||{};aliasVersion173++;searchIndex.clear();if(typeof songDirCache152!=='undefined')songDirCache152={key:'',list:null};if(typeof todoSongCatalogCache166!=='undefined')todoSongCatalogCache166=null;if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();if($('#searchInput')?.value?.trim())render();}).catch(()=>{});
   api('/api/aliases?fast=1').then(d=>{aliasIndex.clear();for(const a of d.aliases||[]){const sid=Number(a.id||a.song_id),incoming=a.aliases||a.alias||[];if(!Number.isFinite(sid)||!incoming.length)continue;aliasIndex.set(sid,[...new Set(incoming)]);}if(d.creatorOverrides&&typeof applyCreatorAliasOverrides222==='function')applyCreatorAliasOverrides222(d.creatorOverrides);aliasVersion173++;searchIndex.clear();if(typeof songDirCache152!=='undefined')songDirCache152={key:'',list:null};if(typeof todoSongCatalogCache166!=='undefined')todoSongCatalogCache166=null;if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();if($('#searchInput')?.value?.trim())render();}).catch(()=>{});
   await resumeLXNSRegistration84();const url=new URL(location.href);if(url.searchParams.has('authPending'))toast('账号授权正在完成，请稍后刷新查看成绩');if(url.searchParams.has('authError'))toast(url.searchParams.get('authError'));if(url.searchParams.get('lxnsWriteReady')==='1'){try{localStorage.setItem('chuni-direct-sync-lxns',JSON.stringify(true));}catch{}toast('已获得落雪写入权限，并自动开启「直连同步写回落雪」');}else if(!(typeof resumeLXNSLogin93==='function'&&resumeLXNSLogin93(url))&&url.searchParams.has('linked'))toast(url.searchParams.get('linked')==='qq'?'QQ身份已验证并关联':url.searchParams.get('linked')==='fish'?'水鱼成绩已绑定，可以开始查分啦':'落雪数据源已绑定');if(url.searchParams.has('linked')||url.searchParams.has('authError')||url.searchParams.has('authPending')||url.searchParams.has('lxnsWriteReady'))history.replaceState(null,'','/'+location.hash);
- }catch(e){document.body.classList.remove('app-loading');$('#profilePage').hidden=false;$('#profilePage').innerHTML='<div class="empty"><b>暂时无法核实账号或读取曲库</b><button class="btn" id="retryInit">重试</button></div>';$('#retryInit').onclick=()=>init();toast(e.message);}
+ }catch(e){
+  const msg=friendlyErrorMessage(e,'暂时无法核实账号或读取曲库');
+  document.body.classList.remove('app-loading');
+  document.body.classList.add('boot-failed');
+  if($('#playerName'))$('#playerName').textContent='暂无法读取';
+  if($('#playerCode'))$('#playerCode').textContent='连接失败，请点击重试';
+  if($('#playerRatingTier'))$('#playerRatingTier').textContent='—';
+  $('#profilePage').hidden=false;
+  $('#profilePage').innerHTML=`<div class="empty" role="alert"><b>暂时无法核实账号或读取曲库</b><p class="note">${esc(msg)}</p><button type="button" class="btn" id="retryInit">重试</button></div>`;
+  $('#retryInit').onclick=ev=>{const b=ev.currentTarget;if(b){b.disabled=true;b.setAttribute('aria-busy','true');b.textContent='正在重试…';}init();};
+  toast(msg);
+ }
 }
 function downloadCSV(name,records){const text='\ufeff'+records.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@\t\r-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 let localSamplePage=1,localSamplePageSize=50,localSampleDiff='all',localSampleLevel='',localSampleGenre='',localSampleSearch='',localSampleSort='best_count',localSampleSortDir=-1;
