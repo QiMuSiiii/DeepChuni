@@ -8,12 +8,17 @@ import { previewServer } from './preview-server.mjs';
 
 // Budgets (tightened as U-5 PR-A / PR-B / PR-C land)
 const BUDGET = {
-  maxRequests: 32,
-  maxTotalRawKB: 7200,
-  maxTotalBrKB: 1900,
+  maxRequests: 28,
+  maxTotalRawKB: 6600,
+  maxTotalBrKB: 1700,
   maxAppJsRawKB: 2100,
   maxAppJsBrKB: 540,
-  forbidOnBoot: [/^\/api\/community\/chunirec/, /^\/api\/catalog\?fast=1/]
+  forbidOnBoot: [
+    /^\/api\/community\/chunirec/,
+    /^\/api\/catalog\?fast=1/,
+    /^\/chunks\/pinyin\.js/,
+    /^\/api\/pinyin/
+  ]
 };
 
 const server = await previewServer();
@@ -82,6 +87,34 @@ try {
     assert.equal(hit, undefined, `Forbidden first-load request matched ${rx}: ${hit?.path}`);
   }
 
+  // Verify single-catalog CN boot preserved WORLD'S END catalog & demo WE scores
+  const weInfo = await page.evaluate(() => ({
+    hasWeList: Array.isArray(queryCatalog?.worldsEndSongs) && queryCatalog.worldsEndSongs.length >= 50,
+    demoWeScores: (current?.scores || []).filter(s => s.level_index === 5).length
+  }));
+  assert.equal(weInfo.hasWeList, true, 'Default CN boot must retain worldsEndSongs: ' + JSON.stringify(weInfo));
+  assert.ok(weInfo.demoWeScores > 0, 'Demo account must retain WE scores on single-catalog boot: ' + JSON.stringify(weInfo));
+
+  // Verify on-demand pinyin loading when focusing search input
+  await page.evaluate(() => document.querySelector('.tab[data-tab="records"]')?.click());
+  await page.locator('#searchInput').waitFor({ state: 'visible', timeout: 8000 });
+  await page.locator('#searchInput').focus();
+  await page.waitForFunction(() => Boolean(globalThis.pinyinPro?.pinyin) && Object.keys(pinyinData || {}).length > 0, { timeout: 10000 });
+  assert.ok(entries.some(e => e.pathname === '/chunks/pinyin.js'), 'Focusing #searchInput must load /chunks/pinyin.js on demand');
+  assert.ok(entries.some(e => e.pathname === '/api/pinyin'), 'Focusing #searchInput must load /api/pinyin on demand');
+
+  // Verify on-demand chunirec loading & single unified request across community tab + insight advice
+  const chunirecBefore = entries.filter(e => e.pathname === '/api/community/chunirec').length;
+  assert.equal(chunirecBefore, 0, 'chunirec must not be loaded before opening stats/advice');
+  await page.evaluate(() => document.querySelector('.tab[data-tab="community"]')?.click());
+  await page.waitForFunction(() => Boolean(chunirecData), { timeout: 10000 });
+  await page.evaluate(() => openRecommendations('op'));
+  await page.waitForFunction(() => Boolean(insightStatsIndex), { timeout: 10000 });
+  const chunirecHits = entries.filter(e => e.pathname === '/api/community/chunirec');
+  assert.equal(chunirecHits.length, 1, 'chunirec must be fetched only once across community + insightStats: ' + JSON.stringify(chunirecHits));
+  assert.match(chunirecHits[0].path, /\?v=/, 'chunirec request must use versioned ?v= URL');
+
+  assert.deepEqual(pageErrors, [], 'No page errors during on-demand checks: ' + pageErrors.join('; '));
   console.log('PASS first-load-budget:', JSON.stringify(summary, null, 2));
 } finally {
   await browser.close();
