@@ -1,3 +1,25 @@
+# v325 · 横屏矮屏首屏适配、对比度加固与深色主题一致性（审计 U-6 / U-8 / U-9）
+
+2026-12-14，基于 v324。处理审计报告 P1 界面适配与视觉一致性项（U-6、U-8、U-9），严格遵循按触碰范围渐进清债规则（`cssImportant` -7、`cssNotIdHack` -4）。
+
+- 变更：
+  - **U-6 横屏矮屏与手机标签栏滑动提示**（`src/polish164.css`、`src/evolution.js`、`src/features107.css`、`src/unslop155.css`）：
+    - 在 `@media (max-height: 500px) and (orientation: landscape)` 下隐藏侧栏（保留简洁皮肤含导航的侧栏）、标题栏、演示切换与单源重复条，并将首页快速引导卡排在资料卡之后，`812×375` 手机横屏下资料卡顶部由 448px 提至 **247px**（首屏直接可见）；
+    - 为横向溢出的 `nav.tabs` 增加 `.is-scrollable` / `.at-end` 滚动监听、`scroll-snap-type: x proximity` 与右侧渐隐提示遮罩；顺手清理触碰到的 `.workspace-heading` 上 2 处 `!important` 与 4 处 `:not(#_)`。
+  - **U-8 对比度与 10px 小字修复**（`src/upgrade16.css`、`src/clean-ui174.css`、`src/theme-xvx203.css`、`src/design-system114.css`、`src/features107.css`、`src/core-polish198.css`、`src/interface86.css`）：
+    - 统计页 5 个浅色难度徽标（`.stat-diff-0..3`、`.stat-diff-5`）文字色全面加深至 WCAG AA ≥ 6.2:1（MASTER 达 **6.77:1**）；
+    - 统计页小字百分比由 `10px` 提至 `11px` 且去除降透明（`opacity: 1`），XVX 与简洁浅色次级灰字加深至 `#465f82` / `#5c6670`（**≥ 5.7:1**）；顺手清除 `core-polish198.css` 触碰区块的 5 处 `!important`。
+  - **U-9 深色主题资料卡与极速体验面板一致性**（`src/polish164.css`）：
+    - 修复 `paradiselost`、`star`、`origin` 三套暗色主题下「15 秒极速体验」面板（`#onboardingCard197`）此前白底白字不可读的问题，改为深色暗调卡面配高对比亮字与暗色输入框；
+    - 为三套暗色主题的 `.player-home` 虹/银/金/白金底板提供深色极光/金属渐变与暗色内层底栏（通过既有 CSS 变量 `--board-fill` / `--board-ink` 实现，零新增 `!important`）。
+- 验证：
+  - 新增 `tests/ui-responsive-contrast-browser.mjs`（覆盖 6 视口零溢出、`812×375` 资料卡首屏可见、`375×812` 标签栏渐隐提示、三套暗色主题卡片、简洁浅色与统计页 WCAG AA 对比度）；
+  - 三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（`cssImportant` 18905 → 18898、`cssNotIdHack` 11182 → 11178）及 `tests/ui-audit-fixes-browser.mjs` 全部通过。
+- 部署：
+  - 合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 及线上横屏/暗色/对比度表现。
+- 已知限制：
+  - U-7（信息架构与页面长度优化）将作为独立批次 PR 紧随推进。
+
 # v324 · 后端安全加固、热路径去 DDL 与合作方网关协议对齐（W-S6 / W-C1 / X-1 / B-SEC-2）
 
 2026-12-14，基于 v323。处理审计报告 P1 后端安全（W-S6）、热路径 DDL（W-C1）以及合作方网关与网页绑定码主站侧加固（X-1、B-SEC-2）。
