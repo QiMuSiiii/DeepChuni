@@ -784,7 +784,7 @@ async function qq154IssueWebBindCode(db,userId,now=Date.now()){
    await db.prepare(`INSERT INTO qq_bot_challenges132(qq_id,code_hash,user_id,confirm_hash,expires_at)
     VALUES(?,?,?,'web1step',?)
     ON CONFLICT(qq_id) DO UPDATE SET code_hash=excluded.code_hash,user_id=excluded.user_id,confirm_hash='web1step',expires_at=excluded.expires_at`)
-    .bind('web:'+userId,await hash('webbind:'+code),userId,now+600000).run();
+    .bind('web:'+userId,await hash('webbind:'+code),userId,now+300000).run();
    return code;
   }catch(err){if(i===4)throw err;}
  }
@@ -1153,7 +1153,7 @@ code.qb-confirm{display:block;margin:0 0 12px;padding:12px 16px;border-radius:10
   ${QQ150_COMMAND_SECTIONS.map(({title,examples})=>`<h3>${qqEsc(title)}</h3><div class="qb-cmd-grid">${examples.map(([cmd,hint])=>`<div class="qb-cmd"><b>${qqEsc(cmd)}</b><span>${qqEsc(hint)}</span></div>`).join('')}</div>`).join('')}
  </section>
 </div>
-<footer class="qb-foot"><span>绑定码有效期 10 分钟 · 可随时在此解绑</span><a href="/">返回 DeepChuni</a></footer>
+<footer class="qb-foot"><span>绑定码有效期 5 分钟 · 可随时在此解绑</span><a href="/">返回 DeepChuni</a></footer>
 </main><script src="/qq-bot/client.js" defer></script></body></html>`;
  return new Response(html,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
 }
