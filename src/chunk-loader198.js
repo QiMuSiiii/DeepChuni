@@ -4,7 +4,7 @@
 if(typeof window==='undefined'||typeof document==='undefined')return;
 
 const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','star','air','origin']);
-const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search']);
+const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import']);
 const CHUNK_CSS_MAP198={
  arcade:'arcade',
  mp:'mp',
@@ -124,6 +124,9 @@ function ensureChunk198(name){
   }
   if(name==='community'&&typeof window.__dcHookCommunity105==='function'){
    window.__dcHookCommunity105();
+  }
+  if(name==='tools'&&typeof window.__dcHookTools105==='function'){
+   window.__dcHookTools105();
   }
   if(name==='creator-search'&&window.__dcPendingCreatorOverrides222&&typeof window.applyCreatorAliasOverrides222==='function'){
    window.applyCreatorAliasOverrides222(window.__dcPendingCreatorOverrides222);
@@ -261,6 +264,36 @@ if(typeof window.renderCommunityPage!=='function'){
  };
  communityStub198.__dcLazyStub198=true;
  window.renderCommunityPage=communityStub198;
+}
+
+// Lazy stubs for Recommendation / Random Set Dialogs (chunks/tools.js)
+for(const fnName of ['openRecommendations','openRandomSet']){
+ if(typeof window[fnName]!=='function'){
+  const toolStub198=async function(...args){
+   const guard=window.__dcLazyToolGuard198||null;
+   await ensureChunk198('tools');
+   if(guard?.cancelled)return;
+   if(typeof window[fnName]==='function'&&window[fnName]!==toolStub198){
+    return window[fnName](...args);
+   }
+  };
+  toolStub198.__dcLazyStub198=true;
+  window[fnName]=toolStub198;
+ }
+}
+
+// Lazy stubs for CSV / JSON Score Import & Review (chunks/import.js)
+for(const fnName of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFileImport','undoLastFileImport','saveLocalFileToAccount']){
+ if(typeof window[fnName]!=='function'){
+  const impStub198=async function(...args){
+   await ensureChunk198('import');
+   if(typeof window[fnName]==='function'&&window[fnName]!==impStub198){
+    return window[fnName](...args);
+   }
+  };
+  impStub198.__dcLazyStub198=true;
+  window[fnName]=impStub198;
+ }
 }
 
 // Lazy pinyin-pro, creator-search & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)

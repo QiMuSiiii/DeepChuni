@@ -3838,34 +3838,42 @@ function observeQuickTodo105(selector){
  const obs=new MutationObserver(()=>attachQuickTodoButtons(el));
  obs.observe(el,{childList:true});
 }
-if(typeof openRecommendations==='function'){
- const recBase105=openRecommendations;
- openRecommendations=async function(kind){
-  const res=await recBase105(kind);
-  observeQuickTodo105('#adviceResults');
-  observeQuickTodo105('#insightResults');
-  return res;
- };
+function wrapTools105(){
+ const recBase=typeof window!=='undefined'?window.openRecommendations:(typeof openRecommendations==='function'?openRecommendations:null);
+ if(typeof recBase==='function'&&!recBase.__dcWrapped105&&!recBase.__dcLazyStub198){
+  const wrappedRec=async function(kind){
+   const res=await recBase(kind);
+   observeQuickTodo105('#adviceResults');
+   observeQuickTodo105('#insightResults');
+   return res;
+  };
+  wrappedRec.__dcWrapped105=true;
+  if(typeof window!=='undefined')window.openRecommendations=wrappedRec;
+ }
+ const rndBase=typeof window!=='undefined'?window.openRandomSet:(typeof openRandomSet==='function'?openRandomSet:null);
+ if(typeof rndBase==='function'&&!rndBase.__dcWrapped105&&!rndBase.__dcLazyStub198){
+  const wrappedRnd=function(n){
+   const res=rndBase(n);
+   observeQuickTodo105('#randomSetResults');
+   const dlg=$('#randomSetDialog');
+   const controls=dlg?.querySelector('.random-primary-controls');
+   if(controls&&!$('#rndCoursePoolJump105')){
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.id='rndCoursePoolJump105';
+    btn.className='btn small';
+    btn.textContent='段位随机曲目';
+    btn.onclick=()=>{dlg.close();openCourseRandomDialog105();};
+    controls.append(btn);
+   }
+   return res;
+  };
+  wrappedRnd.__dcWrapped105=true;
+  if(typeof window!=='undefined')window.openRandomSet=wrappedRnd;
+ }
 }
-if(typeof openRandomSet==='function'){
- const rndBase105=openRandomSet;
- openRandomSet=function(n){
-  const res=rndBase105(n);
-  observeQuickTodo105('#randomSetResults');
-  const dlg=$('#randomSetDialog');
-  const controls=dlg?.querySelector('.random-primary-controls');
-  if(controls&&!$('#rndCoursePoolJump105')){
-   const btn=document.createElement('button');
-   btn.type='button';
-   btn.id='rndCoursePoolJump105';
-   btn.className='btn small';
-   btn.textContent='段位随机曲目';
-   btn.onclick=()=>{dlg.close();openCourseRandomDialog105();};
-   controls.append(btn);
-  }
-  return res;
- };
-}
+if(typeof window!=='undefined')window.__dcHookTools105=wrapTools105;
+wrapTools105();
 
 if(typeof renderCards==='function'){
  const renderCardsBase105=renderCards;
