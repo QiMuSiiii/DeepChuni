@@ -1157,6 +1157,22 @@ async function sampleCnCharts106(env){
  sampleCnCatalogRef106=cat;sampleCnChartsMap106=m;
  return m;
 }
+const samplesRatingB30Ready=new WeakSet();
+async function ensureSamplesRatingB30Column(db){
+ if(!db||samplesRatingB30Ready.has(db))return;
+ try{
+  await db.prepare('SELECT rating_b30 FROM samples LIMIT 1').bind().first();
+ }catch(error){
+  if(/no such column/i.test(String(error?.message||''))){
+   try{await db.prepare('ALTER TABLE samples ADD COLUMN rating_b30 REAL').bind().run();}catch(altErr){
+    if(!/duplicate column/i.test(String(altErr?.message||'')))throw altErr;
+   }
+  }else if(!/no such table/i.test(String(error?.message||''))){
+   throw error;
+  }
+ }
+ samplesRatingB30Ready.add(db);
+}
 async function computeMixedB50Sample(p,provider,env){
  const cnCharts=await sampleCnCharts106(env),dedup=new Map();
  for(const r of p?.scores||[]){
@@ -1177,6 +1193,7 @@ async function computeMixedB50Sample(p,provider,env){
   if(Number.isFinite(sr))ratedRows.push({...chart,score:r.score,played:true,rating:sr,units:ratingUnits(sr)});
  }
  // Unified All-Song Mixed B50 (no B30/N20 split): CN uses XVX 24500, JP JSON & Private Card (RinNET/ShiroNet) use MATE 25000.
+ // Kept untouched on samples.rating for daily fitted-constants (FITTED_DAILY_SQL221) and Plan-A external ChuniSupport alignment.
  ratedRows.sort((a,b)=>b.units-a.units||b.rating-a.rating||b.score-a.score||a.id-b.id||a.level_index-b.level_index);
  const picked=ratedRows.slice(0,50);
  let fittedRating=null;
@@ -1188,6 +1205,25 @@ async function computeMixedB50Sample(p,provider,env){
  }else if(Number.isFinite(p?.player?.rating)){
   fittedRating=ratingFloor(Number(p.player.rating));
  }
+ // Fair cross-region Mixed B30: ALWAYS evaluated on CN XVX (24500) catalog & CN constants for EVERY player
+ // (CN/JP/RinNET/ShiroNet/JSON), used exclusively for site stats, same-tier comparison, and QQ same-tier rates.
+ let cnRatedRows=ratedRows;
+ if(isJpJson){
+  cnRatedRows=[];
+  for(const r of rawScores){
+   const chart=cnCharts.get(r.id+':'+r.level_index);
+   if(!chart||!Number.isFinite(chart.constant))continue;
+   const sr=rating(chart.constant,r.score);
+   if(Number.isFinite(sr))cnRatedRows.push({...chart,score:r.score,played:true,rating:sr,units:ratingUnits(sr)});
+  }
+  cnRatedRows.sort((a,b)=>b.units-a.units||b.rating-a.rating||b.score-a.score||a.id-b.id||a.level_index-b.level_index);
+ }
+ const pickedB30=cnRatedRows.slice(0,30);
+ let fittedRatingB30=null;
+ if(pickedB30.length>0){
+  const totalB30Units=pickedB30.reduce((sum,r)=>sum+r.units,0);
+  fittedRatingB30=ratingFloor(totalB30Units/(pickedB30.length*100));
+ }
  const bestKeys=new Set(picked.map(r=>r.id+':'+r.level_index));
  const ranks=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000]];
  const normalized=[];
@@ -1197,7 +1233,7 @@ async function computeMixedB50Sample(p,provider,env){
   if((provider==='json'||isPrivCard)&&!chartMap.has(k))continue;
   normalized.push({id:r.id,d:r.level_index,s:r.score,r:ranks.find(x=>r.score>=x[1])[0],l:r.full_combo||'',b:bestKeys.has(k)?1:0});
  }
- return {fittedRating,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,normalized};
+ return {fittedRating,fittedRatingB30,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,filledB30Slots:pickedB30.length,normalized};
 }
 async function sampleKeyForSource(source,p,env){
  const identity=leaderboardPlayerIdentity153(source.provider,source.friend_code);
@@ -1232,6 +1268,7 @@ export async function updateSample(source,user,env,options={}){
   await env.DB.prepare('DELETE FROM samples WHERE source_id=? AND user_id=?').bind(source.id,user.id).run();
   return {ok:false,skipped:'opted_out'};
  }
+ await ensureSamplesRatingB30Column(env.DB);
  const identity=leaderboardPlayerIdentity153(source.provider,source.friend_code);
  const key=await sampleKeyForSource(source,p,env);
  const candidates=(await env.DB.prepare(`SELECT s.*,src.provider,src.mode,src.synced_at,src.friend_code
@@ -1277,25 +1314,28 @@ export async function updateSample(source,user,env,options={}){
  const otherSample=isIndependentSample
   ?null
   :await env.DB.prepare("SELECT 1 FROM samples WHERE user_id=? AND sample_key!=? AND source_id NOT IN (SELECT id FROM sources WHERE user_id=? AND provider IN ('rinnet','shironet','json')) LIMIT 1").bind(user.id,key,user.id).first().catch(()=>null);
+ const sameB30=(exists?.rating_b30==null&&computed.fittedRatingB30==null)
+  ||(exists?.rating_b30!=null&&computed.fittedRatingB30!=null&&Math.abs(Number(exists.rating_b30)-Number(computed.fittedRatingB30))<1e-9);
  const sampleUnchanged=Boolean(
   exists&&!otherSample&&staleSiblings.length===0&&toUpsert.length===0&&toDelete.length===0
   &&String(exists.source_id)===String(source.id)
   &&Number(exists.version)===Number(targetVersion)
   &&Number(exists.rating_band)===Number(computed.ratingBand)
   &&exists.rating!==null&&Math.abs(Number(exists.rating)-Number(computed.fittedRating))<1e-9
+  &&sameB30
  );
- const result={ok:true,charts:computed.normalized.length,rating:computed.fittedRating,ratingBand:computed.ratingBand,filledSlots:computed.filledSlots,unchanged:sampleUnchanged};
+ const result={ok:true,charts:computed.normalized.length,rating:computed.fittedRating,ratingB30:computed.fittedRatingB30,ratingBand:computed.ratingBand,filledSlots:computed.filledSlots,unchanged:sampleUnchanged};
  if(sampleUnchanged&&!explicit&&!makeActive)return result;
  // Claim the sample against the row read above. A slower concurrent sync cannot apply its chart diff after losing the claim.
  const submittedAt=Math.max(Date.now(),Number(exists?.submitted_at||0)+1);
  const ownsClaim='EXISTS(SELECT 1 FROM samples WHERE sample_key=? AND source_id=? AND submitted_at=?)';
  const claimArgs=[key,source.id,submittedAt];
- const batch=[env.DB.prepare(`INSERT INTO samples(sample_key,user_id,source_id,version,rating_band,rating,submitted_at)
-  SELECT ?,user_id,id,?,?,?,? FROM sources WHERE id=? AND user_id=? AND synced_at=? AND (? OR COALESCE(sample_opted_out,0)=0)
+ const batch=[env.DB.prepare(`INSERT INTO samples(sample_key,user_id,source_id,version,rating_band,rating,rating_b30,submitted_at)
+  SELECT ?,user_id,id,?,?,?,?,? FROM sources WHERE id=? AND user_id=? AND synced_at=? AND (? OR COALESCE(sample_opted_out,0)=0)
    AND (SELECT submitted_at FROM samples WHERE sample_key=?) IS ?
   ON CONFLICT(sample_key) DO UPDATE SET user_id=excluded.user_id,source_id=excluded.source_id,version=excluded.version,
-   rating_band=excluded.rating_band,rating=excluded.rating,submitted_at=excluded.submitted_at`)
-  .bind(key,targetVersion,computed.ratingBand,computed.fittedRating,submittedAt,source.id,user.id,sourceSyncedAt,Number(explicit),key,exists?.submitted_at??null)];
+   rating_band=excluded.rating_band,rating=excluded.rating,rating_b30=excluded.rating_b30,submitted_at=excluded.submitted_at`)
+  .bind(key,targetVersion,computed.ratingBand,computed.fittedRating,computed.fittedRatingB30,submittedAt,source.id,user.id,sourceSyncedAt,Number(explicit),key,exists?.submitted_at??null)];
  if(explicit||makeActive)batch.push(env.DB.prepare(`UPDATE users SET active_source_id=? WHERE id=? AND ${ownsClaim}`).bind(source.id,user.id,...claimArgs));
  if(explicit)batch.push(env.DB.prepare(`UPDATE sources SET sample_opted_out=0,sample_eligible=? WHERE id=? AND user_id=? AND ${ownsClaim}`).bind(elig,source.id,user.id,...claimArgs));
  if(staleSiblings.length)batch.push(env.DB.prepare(`DELETE FROM samples WHERE sample_key IN (SELECT value FROM json_each(?)) AND ${ownsClaim}`)
@@ -1399,6 +1439,41 @@ async function ensureLeaderboardDataBackfill107(env,needSongIndex=false){
  }
  await reconcileStaleDuplicateSamples153(env).catch(()=>{});
 }
+export async function backfillSamplesRatingB30(env,{batchSize=25,maxBatches=12}={}){
+ if(!env?.DB)return {updated:0,scanned:0,skippedNoCn:0,hasMore:false};
+ await ensureSamplesRatingB30Column(env.DB);
+ let cursor='',updated=0,scanned=0,skippedNoCn=0,hasMore=false;
+ for(let b=0;b<maxBatches;b++){
+  const res=await env.DB.prepare(`SELECT s.sample_key,src.provider,src.payload FROM samples s
+   JOIN sources src ON src.id=s.source_id
+   WHERE s.rating_b30 IS NULL AND s.sample_key>?
+   ORDER BY s.sample_key ASC LIMIT ?`).bind(cursor,batchSize).all().catch(()=>({results:[]}));
+  const rows=res?.results||[];
+  if(!rows.length)break;
+  const stmts=[];
+  for(const row of rows){
+   cursor=row.sample_key;
+   scanned++;
+   try{
+    const p=JSON.parse(row.payload||'{}');
+    const computed=await computeMixedB50Sample(p,row.provider,env);
+    if(computed.fittedRatingB30!==null){
+     stmts.push(env.DB.prepare('UPDATE samples SET rating_b30=? WHERE sample_key=? AND rating_b30 IS NULL').bind(computed.fittedRatingB30,row.sample_key));
+    }else{
+     skippedNoCn++;
+    }
+   }catch{}
+  }
+  if(stmts.length){
+   if(typeof env.DB.batch==='function')await env.DB.batch(stmts);
+   else for(const st of stmts)await st.run();
+   updated+=stmts.length;
+  }
+  if(rows.length<batchSize)break;
+  if(b===maxBatches-1)hasMore=true;
+ }
+ return {updated,scanned,skippedNoCn,hasMore};
+}
 export async function reconcileStaleDuplicateSamples153(env){
  // Low-read O(N) pass: ensure every verified player identity owns at most one community sample,
  // and that it always reflects the most recently synced eligible active source across accounts.
@@ -1479,7 +1554,8 @@ export async function reconcileStaleDuplicateSamples153(env){
    if(res?.ok)reconciled++;
   }catch{}
  }
- return reconciled;
+ const b30Backfill=await backfillSamplesRatingB30(env,{batchSize:20,maxBatches:15}).catch(()=>({updated:0}));
+ return reconciled+(b30Backfill?.updated||0);
 }
 const lbMemoryCache108=new Map();
 const leaderboardFlights109=new WeakMap();
@@ -3558,7 +3634,7 @@ self.addEventListener('fetch',e=>{
   const edgeCache=globalThis.caches?.default;
   const bypassEdge=/no-cache|no-store/i.test(request.headers.get('Cache-Control')||'')||u.searchParams.get('fresh')==='1';
   const normMin=min===null?'':String(min),normMax=max===null?'':String(max),normBand=band===null?'':String(band);
-  const edgeKey=edgeCache?new Request(new URL(`/api/community?version=${version}&ratingMin=${normMin}&ratingMax=${normMax}&band=${normBand}&compact=${compact?1:0}`,u.origin).href):null;
+  const edgeKey=edgeCache?new Request(new URL(`/api/community?version=${version}&ratingMin=${normMin}&ratingMax=${normMax}&band=${normBand}&compact=${compact?1:0}&scale=cn_b30`,u.origin).href):null;
   const cc='public, max-age=120, s-maxage=300, stale-while-revalidate=1800';
   if(edgeCache&&edgeKey&&!bypassEdge){
    try{

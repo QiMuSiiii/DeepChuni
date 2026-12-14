@@ -3139,12 +3139,12 @@ function computeChunirecGapRadar105(allRows,diffFilter,mode,opts={}){
  radarSortItems106(out,sortBy,'gapScore');
  return out.slice(0,limit);
 }
-function effectiveRadarRating106(scopedCat=null){
+function effectiveRadarRating106(scopedCat=null,slotLimit=50){
  const poolRows=scopedCat&&typeof analysisRows==='function'?analysisRows(scopedCat):(typeof analysisRows==='function'?analysisRows():rows);
  if(Array.isArray(poolRows)&&poolRows.length){
   const played=poolRows.filter(r=>!r.deleted&&!r.unmatched&&r.level_index>=0&&r.level_index<5&&r.played&&Number.isInteger(r.score)&&Number.isFinite(r.rating));
   if(played.length){
-   const picked=played.slice().sort((a,b)=>floorUnits105(b.rating)-floorUnits105(a.rating)||(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0)).slice(0,50);
+   const picked=played.slice().sort((a,b)=>floorUnits105(b.rating)-floorUnits105(a.rating)||(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0)).slice(0,slotLimit);
    const totalUnits=picked.reduce((s,r)=>s+floorUnits105(r.rating),0);
    return Math.floor(totalUnits/picked.length+1e-7)/100;
   }
@@ -3176,13 +3176,23 @@ async function radarTargetCatalog108(){
  }
  return {targetRegion,targetVersion,targetKey,scopedCat};
 }
+async function radarCnCatalog108(){
+ const cnKey='cn:24500';
+ let cnCat=(typeof queryCatalogCache!=='undefined'&&queryCatalogCache.get(cnKey))||null;
+ if(!cnCat&&typeof fetchQueryCatalog==='function'){
+  try{cnCat=await fetchQueryCatalog('cn',24500);}catch{}
+ }
+ return cnCat||(typeof baseCatalog!=='undefined'&&baseCatalog)||catalog||null;
+}
 async function loadGapRadarLocal106(){
  const v=catalog?.meta?.version||current?.meta?.version||24000;
  const {targetRegion,targetVersion,targetKey,scopedCat}=await radarTargetCatalog108();
  const scopedRows=scopedCat&&typeof analysisRows==='function'?analysisRows(scopedCat):null;
- const r=effectiveRadarRating106(scopedCat);
+ // Fair cross-region local same-tier: ALWAYS evaluate player band on CN XVX (24500) catalog & CN constants Mixed B30.
+ const cnCat=targetKey==='cn:24500'&&scopedCat?scopedCat:await radarCnCatalog108();
+ const r=effectiveRadarRating106(cnCat,30);
  const strictSpec=radarBandSpec106(r,5);
- const key=`${v}:${targetKey}:mixed50:${strictSpec.centerLabel}:${current?.key||''}`;
+ const key=`${v}:${targetKey}:cn-mixed30:${strictSpec.centerLabel}:${current?.key||''}`;
  if(localSample105&&localSample105._radarKey106===key)return localSample105;
  const unpackCompact139=raw=>{
   if(raw&&Array.isArray(raw.columns)&&Array.isArray(raw.charts)){
@@ -3223,7 +3233,8 @@ async function renderGapRadarPanel105(){
  let extBandKey='16.6';
  try{
   const {scopedCat}=await radarTargetCatalog108();
-  const fittedVal=effectiveRadarRating106(scopedCat);
+  // Plan A: external ChuniSupport/chunirec alignment keeps Mixed B50 + 0.10 unchanged.
+  const fittedVal=effectiveRadarRating106(scopedCat,50);
   extTargetRating=Number(((Number.isFinite(fittedVal)?fittedVal:16.5)+0.1).toFixed(2));
   extBandKey=resolveSupportBandKey126(extTargetRating);
   const recPromise=chunirecData?Promise.resolve(chunirecData):(typeof ensureChunirec108==='function'?ensureChunirec108():api('/api/community/chunirec').then(d=>chunirecData=d));
@@ -3244,7 +3255,7 @@ async function renderGapRadarPanel105(){
  const usingLocal=radarTabView105==='local'&&hasLocal;
  const items=usingLocal?localItems:netItems;
  const itemMap=new Map(items.map(r=>[`${r.id}:${r.level_index}`,r]));
- const localBandTip=hasLocal?`本站同分段样本（共 ${localSample105?.sampleCount||0} 人）`:'本站同分段样本满 3 人后自动解锁';
+ const localBandTip=hasLocal?`本站同分段样本（国服混合 B30，共 ${localSample105?.sampleCount||0} 人）`:'本站同分段样本满 3 人后自动解锁';
  const renderRadarCard108=r=>{
   const kind=r.radarKind||(radarMode105==='strong'?'strong':'weak');
   const badge=r.radarBadge||r.advantageReason||(kind==='strong'?'同段优势谱面':'同段待补强');

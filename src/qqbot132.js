@@ -1398,14 +1398,14 @@ const QQ151_THEME_MAP={
  origin:'origin',ori:'origin',无印:'origin',無印:'origin',初代:'origin',
  mystery:'mystery',神秘:'mystery',神秘金榜:'mystery',金榜:'mystery',鎏金:'mystery',土豪金:'mystery',vip:'mystery'
 };
-function qq185BuildRatingBand(minRaw,maxRaw=minRaw,{isCenter=true,playerRating=null,radiusUnits=5}={}){
+function qq185BuildRatingBand(minRaw,maxRaw=minRaw,{isCenter=true,playerRating=null,csBaseRating=null,radiusUnits=5}={}){
  const a=Number(minRaw),b=Number(maxRaw);
  if(!Number.isFinite(a)||!Number.isFinite(b)||a<0||b<0||a>20||b>20)return null;
  const fmt2=u=>(u/100).toFixed(2);
- let min,max,label,csBands=[],centerUnits=null;
+ let min,max,label,csBands=[],centerUnits=null,csBaseUnits=null;
  const isPersonal=Number.isFinite(playerRating);
  if(isCenter&&Math.abs(a-b)<1e-6){
-  // Exact same fitted-B50 ±0.05 window as website 同分段数据对比 (radarBandSpec106)
+  // Exact same CN XVX Mixed B30 ±0.05 window as website 同分段数据对比 (loadGapRadarLocal106)
   centerUnits=Math.max(0,Math.min(3000,Math.floor(a*100+1e-7)));
   const loUnits=Math.max(0,centerUnits-radiusUnits);
   const hiUnits=Math.min(3000,centerUnits+radiusUnits);
@@ -1413,10 +1413,12 @@ function qq185BuildRatingBand(minRaw,maxRaw=minRaw,{isCenter=true,playerRating=n
   max=Number(fmt2(hiUnits));
   const rangeTxt=`${fmt2(loUnits)}–${fmt2(hiUnits)}`;
   const widenNote=radiusUnits>5?`扩±${(radiusUnits/100).toFixed(2)}:`:'';
-  label=isPersonal?`拟合${fmt2(centerUnits)}(${widenNote}${rangeTxt})`:(widenNote?`${rangeTxt}(${widenNote.slice(0,-1)})`:rangeTxt);
-  // Personal 同分段 external ChuniSupport matches website 同分段数据对比 calibration (fitted B50 + 0.1 -> resolveSupportBandKey126);
+  label=isPersonal?`混合B30 ${fmt2(centerUnits)}(${widenNote}${rangeTxt})`:(widenNote?`${rangeTxt}(${widenNote.slice(0,-1)})`:rangeTxt);
+  // Plan A: Personal 同分段 external ChuniSupport keeps calibrated Mixed B50 + 0.10 alignment (identical to website);
   // manual 分段X.XX maps directly to floor(X.XX*10)/10.
-  const csTarget=isPersonal?(centerUnits+10)/100:(centerUnits/100);
+  const csBaseVal=isPersonal&&Number.isFinite(csBaseRating)?Number(csBaseRating):centerUnits/100;
+  csBaseUnits=Math.max(0,Math.min(3000,Math.floor(csBaseVal*100+1e-7)));
+  const csTarget=isPersonal?(csBaseUnits+10)/100:(centerUnits/100);
   if(csTarget>=15.0-1e-7){
    csBands=[(Math.floor(Math.max(15,Math.min(17.7,csTarget))*10+1e-7)/10).toFixed(1)];
   }
@@ -1434,7 +1436,7 @@ function qq185BuildRatingBand(minRaw,maxRaw=minRaw,{isCenter=true,playerRating=n
    }
   }
  }
- return {min,max,lo:min,hi:max,isCenter:Boolean(isCenter&&Math.abs(a-b)<1e-6),center:centerUnits!==null?centerUnits/100:null,centerUnits,radiusUnits,isPersonal,csBands,label,playerRating:isPersonal?playerRating:null};
+ return {min,max,lo:min,hi:max,isCenter:Boolean(isCenter&&Math.abs(a-b)<1e-6),center:centerUnits!==null?centerUnits/100:null,centerUnits,csBaseUnits,csBaseRating:Number.isFinite(csBaseRating)?Number(csBaseRating):null,radiusUnits,isPersonal,csBands,label,playerRating:isPersonal?playerRating:null};
 }
 function qq185ParseRatingBandToken(raw){
  const s=String(raw||'').trim();
@@ -2055,7 +2057,7 @@ async function qq182LocalRateMap(env,ratingBand=null){
   // Mirror website loadGapRadarLocal106(): strict ±0.05 first; only auto-widen to ±0.15 / ±0.50 if cohort sampleCount < 3.
   if(ratingBand?.isCenter&&Number(data?.sampleCount||0)<3&&Number.isFinite(ratingBand.center)){
    for(const radiusUnits of [15,50]){
-    const wider=qq185BuildRatingBand(ratingBand.center,ratingBand.center,{isCenter:true,playerRating:ratingBand.playerRating,radiusUnits});
+    const wider=qq185BuildRatingBand(ratingBand.center,ratingBand.center,{isCenter:true,playerRating:ratingBand.playerRating,csBaseRating:ratingBand.csBaseRating,radiusUnits});
     if(!wider)continue;
     const wideData=await communityStats109(env,versionOf(env),wider.min,wider.max,null,true).catch(()=>null);
     if(wideData&&Number(wideData.sampleCount||0)>=3){
@@ -2117,29 +2119,36 @@ async function qq185ResolvePlayerBand(env,event,options){
  let player=null;
  try{player=await qq132Player(env,event,options.sourceSpec);}catch{player=null;}
  if(!player){
-  return {error:'查询个人「同分段」需先绑定账号（也可直接指定拟合B50分段，如「sssp 14.9 分段17.20」或「sssp 14.9 r17.15-17.25」）。'};
+  return {error:'查询个人「同分段」需先绑定账号（也可直接指定国服混合B30分段，如「sssp 14.9 分段17.20」或「sssp 14.9 r17.15-17.25」）。'};
  }
- // Strictly compute live Fitted Mixed B50 Rating (identical to website 同分段数据对比), then ±0.05!
- let ratingVal=null;
+ // Strictly compute live unified CN XVX Mixed B30 (identical to website 本站同分段) for local ±0.05 banding,
+ // while keeping Mixed B50 (fittedRating) for Plan-A external ChuniSupport +0.10 alignment!
+ let ratingVal=null,csBaseVal=null;
  if(Array.isArray(player.data?.scores)&&player.data.scores.length&&typeof computeMixedB50Sample==='function'){
   try{
    const fitted=await computeMixedB50Sample(player.data,player.provider||'lxns',env);
-   if(Number.isFinite(fitted?.fittedRating))ratingVal=fitted.fittedRating;
+   if(Number.isFinite(fitted?.fittedRatingB30))ratingVal=fitted.fittedRatingB30;
+   if(Number.isFinite(fitted?.fittedRating))csBaseVal=fitted.fittedRating;
   }catch{}
  }
- if(!Number.isFinite(ratingVal)&&env?.DB&&player.id){
+ if((!Number.isFinite(ratingVal)||!Number.isFinite(csBaseVal))&&env?.DB&&player.id){
   try{
-   const sRow=await env.DB.prepare('SELECT rating FROM samples WHERE source_id=? AND rating IS NOT NULL LIMIT 1').bind(player.id).first();
-   if(Number.isFinite(Number(sRow?.rating)))ratingVal=Number(sRow.rating);
+   if(typeof ensureSamplesRatingB30Column==='function')await ensureSamplesRatingB30Column(env.DB);
+   const sRow=await env.DB.prepare('SELECT rating_b30,rating FROM samples WHERE source_id=? LIMIT 1').bind(player.id).first();
+   if(!Number.isFinite(ratingVal)&&sRow?.rating_b30!=null&&Number.isFinite(Number(sRow.rating_b30)))ratingVal=Number(sRow.rating_b30);
+   if(!Number.isFinite(csBaseVal)&&sRow?.rating!=null&&Number.isFinite(Number(sRow.rating)))csBaseVal=Number(sRow.rating);
+   if(!Number.isFinite(ratingVal)&&sRow?.rating!=null&&Number.isFinite(Number(sRow.rating)))ratingVal=Number(sRow.rating);
   }catch{}
  }
+ if(!Number.isFinite(ratingVal)&&Number.isFinite(csBaseVal))ratingVal=csBaseVal;
  if(!Number.isFinite(ratingVal)&&Number.isFinite(Number(player.data?.player?.rating))){
   ratingVal=Number(player.data.player.rating);
  }
+ if(!Number.isFinite(csBaseVal))csBaseVal=ratingVal;
  if(!Number.isFinite(ratingVal)||ratingVal<=0){
-  return {error:'暂未能计算你的拟合 B50 分段，请先同步成绩或直接指定分段（如「sssp 14.9 分段17.20」）。'};
+  return {error:'暂未能计算你的国服混合 B30 分段，请先同步成绩或直接指定分段（如「sssp 14.9 分段17.20」）。'};
  }
- return {band:qq185BuildRatingBand(ratingVal,ratingVal,{isCenter:true,playerRating:ratingVal})};
+ return {band:qq185BuildRatingBand(ratingVal,ratingVal,{isCenter:true,playerRating:ratingVal,csBaseRating:csBaseVal})};
 }
 async function qq132Rates(env,charts,metric,options,ratingBand=null,effectiveRateScope=null){
  const hasExplicitDiffs=Array.isArray(options.difficulties)&&options.difficulties.length>0;
@@ -2195,7 +2204,7 @@ const QQ150_COMMAND_SECTIONS=[
   ['定数查歌','简写 ds + 小数定数 · 按细定数找谱（支持 mas+ult 等多难度）'],
   ['随机','简写 sj · 从选定等级或难度抽一首'],
   ['互动猜歌小游戏','支持「猜歌」「看谱猜歌」「开字母」「wordle」「高低擂台」，可叠加限定等级/定数/乐曲种类/版本/区服/黑谱；猜中或揭晓统一发查歌乐曲总览图（无需绑定，发「小游戏」看示例）'],
-  ['达成率榜','支持 sss / sssp / aj / ajc / fc / ssp / ss / sp，默认全难度与站内+rec+support 混合统计（可加 cs/cr/仅站内/仅站外）；加「同分段」查拟合B50 ±0.05 站内同分段（加合并/日服可切）']
+  ['达成率榜','支持 sss / sssp / aj / ajc / fc / ssp / ss / sp，默认全难度与站内+rec+support 混合统计（可加 cs/cr/仅站内/仅站外）；加「同分段」查国服混合B30 ±0.05 站内同分段（加合并/日服可切）']
  ]},
  {title:'绑定后查个人成绩（支持简写）',examples:[
   ['B50 / 混合B50 / 拟合B50','简写 b（官方 B30+N20）；混合b50 不分新旧曲；拟合b50 / nhb50（支持 站内/站外/混合，最高 B200）'],
@@ -3803,7 +3812,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  }
  if(Object.hasOwn(QQ153_RATE_METRICS,name)){
   if(level&&!qq132Level.test(level)&&!QQ153_CONST_SINGLE.test(level)&&!QQ153_CONST_RANGE.test(level)){
-   return '用法 · sssp 14.9 / aj 14.8 同分段 / sssp 15 同分段 合并 / sssp 15 分段17.20 日服（默认合并站内+rec+support，可加 cs/cr/仅站内/仅站外；同分段按拟合B50 ±0.05，默认仅站内，加「合并」合算站内+日服CS，加「日服 / 仅站外 / cs」查日服CS同分段；全难度默认，可选 mas/ult/exp/mas+ult）';
+   return '用法 · sssp 14.9 / aj 14.8 同分段 / sssp 15 同分段 合并 / sssp 15 分段17.20 日服（默认合并站内+rec+support，可加 cs/cr/仅站内/仅站外；同分段按国服混合B30 ±0.05，默认仅站内，加「合并」合算站内+日服CS，加「日服 / 仅站外 / cs」查日服CS同分段；全难度默认，可选 mas/ult/exp/mas+ult）';
   }
   const wantBand=Boolean(options.sameBand||options.ratingBandSpec);
   let ratingBand=null;
@@ -3836,7 +3845,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    ?(bandPrefix+'仅站内')
    :rateScope==='external'
     ?(ratingBand
-      ?(ratingBand.isPersonal?`拟合${(ratingBand.centerUnits/100).toFixed(2)}→${extVendor}${csTag}`:`${bandPrefix}${extVendor}${csTag}`)
+      ?(ratingBand.isPersonal?`拟合B50 ${((ratingBand.csBaseUnits??ratingBand.centerUnits)/100).toFixed(2)}→${extVendor}${csTag}`:`${bandPrefix}${extVendor}${csTag}`)
       :('仅站外·'+extVendor))
     :(ratingBand
       ?(ratingBand.csBands.length?`${bandPrefix}站内+${extVendor}${csTag}`:`${bandPrefix}仅站内(CS仅15.0+)`)

@@ -1,3 +1,20 @@
+# v319 · 站内统计、同分段对比与QQ同分段改用国服统一混合B30（方案A）
+
+2026-12-14，基于 v318。
+
+- 变更：
+  - 数据模型与迁移：新增 `drizzle/0020_samples_rating_b30.sql`（及 `samples_version_rating_b30` 索引），在 `samples` 表无损新增 `rating_b30` 列；保留 `samples.rating`（混合 B50）与 `sample_charts.in_best` 原封不动，每日站内拟合定数算法（`FITTED_DAILY_SQL221`、`SITE_BANDS`、`frontierR`）零改动。
+  - 统一国服混合 B30：`computeMixedB50Sample()` 与 `updateSample()` 对全部玩家（国服落雪 / 水鱼 / 直连、日服 JSON、RinNET / ShiroNet 私服卡号）统一使用国服 X-VERSE-X（`cn:24500`）曲库与国服定数计算前 30 首均值写入 `samples.rating_b30`，拉开高端局区分度并保证跨服同分段公平；新增 `backfillSamplesRatingB30()` 无损回填存量样本并在定时/对账流程自动补齐。
+  - 站内统计（`/api/community`、`/api/v1/community` 与 R2 预聚合桶）：`src/community-server109.js` 按 `COALESCE(s.rating_b30, s.rating)` 分桶与筛选，R2 快照写入 `scale: 'cn_b30'` 自动隔离旧 B50 桶，`read_cache99` 与 Edge Cache 键同步隔离；前端站内统计页与 `/api-docs` 明确标注「国服混合 B30」。
+  - 网页「同分段数据对比」与 QQ 机器人同分段各种率（方案 A）：本站同分段（`loadGapRadarLocal106` / `qq185ResolvePlayerBand`）无论玩家来源统一按国服混合 B30 `±0.05`（不足 3 人自动放宽 `±0.15 / ±0.50`）排布；站外 ChuniSupport / chunirec 对齐继续沿用原校准公式（混合 B50 + 0.10），保持零漂移。
+- 验证：
+  - 新增 `tests/community-mixed-best.mjs`：覆盖国服 LXNS / 日服 JSON / ShiroNet 私服卡号统一国服混合 B30 一致性、`samples.rating`（混合 B50）不变、无损回填、旧 B50 R2 桶拒绝与新 `cn_b30` R2/D1 全口径等价、QQ 机器人 `同分段` / `同分段 日服` / `同分段 合并` 方案 A 校验，以及前端 `loadGapRadarLocal106` VM 实测。
+  - 三端构建（`build:cloudflare` + `package:selfhost`）、`validate`、`dx:doctor`、`verify-release`、`debt-check` 全部通过；`dx:test:unit` 全部 136 项纯 Node 单元测试（含 `community-mixed-best`、`api-golden`、`v106_samples`、`stats-trophies109`、`v221-fitted-refresh`、`qqbot132`、`v220-partner-napcat`、`v221-qq-sync`、`v153-leaderboard-dedupe`、`v265-stats-ssot`、`auth-hardening`、`read-cache99` 等）及 `v227` Part 1（R2/SQL 100% 一致性）全部通过。
+- 部署：
+  - 线上 D1（`deepchuni-v71`）无损执行 `0020_samples_rating_b30` 加列与建索引；推送 `main` 由 Auto Deploy Production 自动发布；随后对存量样本执行全量 `rating_b30` 回填并刷新 R2 预聚合桶，核验双域名 `/healthz`、`/api/build` 与 `/api/community`。
+- 已知限制：
+  - 极少数仅游玩过纯日服独占曲且国服曲库 0 游玩记录的私服/JSON 样本，`rating_b30` 为 `NULL` 时将回退至 `samples.rating`。
+
 # v318 · 账号与令牌安全加固
 
 2026-12-14，基于 v317。处理审计报告 W-S1（含 S3、S4）、W-S2、W-S5。
