@@ -24,9 +24,9 @@ try{
  const saved=env.ADMIN_USER_ID;env.ADMIN_USER_ID='different-immutable-id';assert.equal((await call('/api/admin/users','GET',null,registered.cookie)).status,403);env.ADMIN_USER_ID=saved;
  const emergency=await call('/api/admin/console/login','POST',{token:env.ADMIN_TOKEN});assert.equal(emergency.status,200);assert.equal((await call('/api/admin/users','GET',null,emergency.cookie)).status,200);
  await DB.prepare('UPDATE users SET qq=? WHERE id=?').bind('123456789',env.ADMIN_USER_ID).run();
- assert.equal((await call('/api/auth/reset-password','POST',{username:'2759983778',credential:'123456789',password:'changed admin password 74'})).status,403,'public QQ cannot reset administrator password');
+ assert.equal((await call('/api/auth/reset-password','POST',{username:'2759983778',credential:'123456789',password:'changed admin password 74'})).status,401,'public QQ cannot reset administrator password');
  assert.equal((await call('/api/auth/reset-password','POST',{username:'2759983778',credential:'existing password 74',password:'changed admin password 74'})).status,200);
  assert.equal((await call('/api/admin/console/account-login','POST',{username:'2759983778',password:'changed admin password 74'})).status,200);
- await DB.prepare('UPDATE users SET qq=? WHERE id=?').bind('987654321',normal.data.user.id).run();assert.equal((await call('/api/auth/reset-password','POST',{username:'ordinary74',credential:'987654321',password:'changed ordinary password 74'})).status,200,'normal-account recovery remains compatible');
+ await DB.prepare('UPDATE users SET qq=? WHERE id=?').bind('987654321',normal.data.user.id).run();assert.equal((await call('/api/auth/reset-password','POST',{username:'ordinary74',credential:'987654321',password:'changed ordinary password 74'})).status,401,'self-declared QQ cannot reset a normal account password either');
  console.log('PASS admin74: existing-account password login, player SSO, strict ID/name binding, normal/expired/mismatched access denial, same-origin checks, protected admin deletion, logout and emergency compatibility.');
 }finally{DB.close();}

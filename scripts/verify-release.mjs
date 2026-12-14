@@ -64,7 +64,7 @@ for(const dir of deployJacketDirs){
 }
 
 // Gate 3: .env.example key contract coverage
-const requiredEnvKeys=['DATA_KEY','PASSWORD_PEPPER','ADMIN_TOKEN','ADMIN_USER_ID','ADMIN_USERNAME','LXNS_CATALOG_VERSION','LXNS_CLIENT_ID','LXNS_CLIENT_SECRET','LXNS_DEVELOPER_TOKEN','FISH_CLIENT_ID','FISH_CLIENT_SECRET','QQ_CLIENT_ID','QQ_CLIENT_SECRET','CHUNISUPPORT_TOKEN','SOCIAL_IMAGE_STORAGE_LIMIT_BYTES'];
+const requiredEnvKeys=['DATA_KEY','PASSWORD_PEPPER','SESSION_SECRET','ADMIN_TOKEN','ADMIN_USER_ID','ADMIN_USERNAME','LXNS_CATALOG_VERSION','LXNS_CLIENT_ID','LXNS_CLIENT_SECRET','LXNS_DEVELOPER_TOKEN','FISH_CLIENT_ID','FISH_CLIENT_SECRET','QQ_CLIENT_ID','QQ_CLIENT_SECRET','CHUNISUPPORT_TOKEN','SOCIAL_IMAGE_STORAGE_LIMIT_BYTES'];
 for(const envFile of ['.env.example','deploy/standalone/.env.example']){
  const text=await readFile(envFile,'utf8');
  for(const key of requiredEnvKeys)assert.ok(new RegExp('^'+key+'=','m').test(text),`${envFile} missing key ${key}`);

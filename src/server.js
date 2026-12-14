@@ -254,6 +254,9 @@ async function verifyPassword127(password,salt,storedHash,env=null){
 function equal(a,b){let n=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)n|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return n===0;}
 async function seal(value,env){if(!/^[a-f0-9]{64}$/i.test(env.DATA_KEY||''))throw new AppError('数据源加密配置未就绪',503,'CONFIG');const iv=crypto.getRandomValues(new Uint8Array(12)),key=await crypto.subtle.importKey('raw',bytes(env.DATA_KEY),'AES-GCM',false,['encrypt']);const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,encoder.encode(JSON.stringify(value)));return hex(iv)+':'+hex(data);}
 async function unseal(value,env){try{const [iv,data]=value.split(':'),key=await crypto.subtle.importKey('raw',bytes(env.DATA_KEY),'AES-GCM',false,['decrypt']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},key,bytes(data))));}catch{throw new AppError('数据源授权需要重新绑定',409,'REAUTHORIZE');}}
+// HMAC secret for stateless dc_api_ / dc_sync_ tokens. An explicit SESSION_SECRET or TOKEN_SECRET (32+ chars) wins, so it can be rotated on its own;
+// otherwise it is derived from the already-required DATA_KEY. Never fall back to a constant: tokens would be forgeable from the public source.
+function tokenSigningSecret(env){const explicit=String(env?.SESSION_SECRET||env?.TOKEN_SECRET||'').trim();if(explicit.length>=32)return 'secret:'+explicit;if(/^[a-f0-9]{64}$/i.test(env?.DATA_KEY||''))return 'data-key:'+env.DATA_KEY.toLowerCase();throw new AppError('令牌签名密钥未配置',503,'CONFIG');}
 function requireDB(env){if(!env.DB)throw new AppError('账号数据库暂未就绪，请稍后重试',503,'DATABASE');return env.DB;}
 function originGuard(request){const origin=request.headers.get('Origin');if(origin!==new URL(request.url).origin)throw new AppError('请在本站页面提交操作',403,'ORIGIN');if(request.headers.get('Sec-Fetch-Site')==='cross-site')throw new AppError('不允许跨站操作',403,'ORIGIN');}
 async function readBoundedText127(request,max){
@@ -2185,7 +2188,7 @@ export async function refreshScheduledLeaderboards136(env,scheduledAt=Date.now()
  return results;
 }
 // Native form POSTs need a non-opaque Origin; external destinations receive no referrer.
-const security={'X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' wss:; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'"};
+const security={'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'same-origin','Permissions-Policy':'camera=(),microphone=(),geolocation=()','Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self' wss:; base-uri 'self'; form-action 'self' https://auth.diving-fish.com https://maimai.lxns.net; object-src 'none'; frame-ancestors 'none'"};
 // Public artwork only: share concurrent loads and keep successful images at the edge.
 // SEGA's list supplies hashed filenames for the JP catalog, including MATE.
 const jacketLoads=new Map();
@@ -3315,32 +3318,14 @@ self.addEventListener('fetch',e=>{
   const b=await body(request),name=String(b.username||'').trim().toLowerCase();
   await rateAuth(request,env,'auth');await rateAuth(request,env,name);
   if(!name)throw new AppError('请输入用户名',400);
-  const row=await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(name).first();
-  if(!row)throw new AppError('该用户不存在',404);
   const newPwd=b.newPassword||b.password;
   if(!validPassword(newPwd))throw new AppError('新密码须至少10位',400);
   if(b.confirmPassword&&b.confirmPassword!==newPwd)throw new AppError('两次输入的新密码不一致',400);
-  let verified=false;
-  const credential=String(b.credential||b.oldPassword||b.friendCode||b.qq||'').trim();
-  if(credential){
-   const pwdCheck=await verifyPassword127(credential,row.password_salt||'00'.repeat(32),row.password_hash||'',env);
-   if(pwdCheck.ok)verified=true;
-   if(!verified&&(isBoundAdmin222(row,env)||(await env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(row.id).first())))throw new AppError('该账号重置密码需要验证原密码，不能使用QQ号或好友码',403);
-   if(!verified){
-    const sources=await env.DB.prepare('SELECT friend_code,payload FROM sources WHERE user_id=?').bind(row.id).all();
-    for(const s of (sources?.results||sources||[])){
-     const p=JSON.parse(s.payload||'{}');
-     const fc1=String(s.friend_code||''),fc2=String(p.player?.friend_code||'');
-     if((fc1&&fc1===credential)||(fc2&&fc2===credential)){verified=true;break;}
-    }
-   }
-   if(!verified&&row.qq&&String(row.qq)===credential)verified=true;
-   if(!verified){
-    const idRow=await env.DB.prepare("SELECT 1 FROM identities WHERE user_id=? AND (provider='qq' AND subject=?)").bind(row.id,credential).first();
-    if(idRow)verified=true;
-   }
-  }
-  if(!verified)throw new AppError('身份凭据不匹配（请提供原密码、该账号已绑定的15位落雪好友码或关联QQ）',403);
+  // The original password is the only self-service credential: friend codes, the self-declared QQ number and QQ subjects are public or unverified.
+  // Unknown users still run the hash check and get the same answer, so the response does not reveal whether a username exists.
+  const row=await env.DB.prepare('SELECT * FROM users WHERE username=?').bind(name).first();
+  const check=await verifyPassword127(String(b.credential||b.oldPassword||''),row?.password_salt||'00'.repeat(32),row?.password_hash||'',env);
+  if(!row||row.password_login_enabled===0||!check.ok)throw new AppError('用户名或原密码不正确。忘记原密码：已绑定落雪的账号请用落雪登录，其他账号请联系管理员重置',401,'CREDENTIALS');
   const salt=random();
   await env.DB.batch([
    env.DB.prepare('UPDATE users SET password_hash=?,password_salt=? WHERE id=?').bind(await passwordHash(newPwd,salt,env),salt,row.id),

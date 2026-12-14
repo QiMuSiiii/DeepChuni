@@ -320,6 +320,7 @@ export function createDxEnv(options = {}) {
     SOCIAL_IMAGES: createDxR2Bucket(r2Dir),
     DATA_KEY: dataKey,
     PASSWORD_PEPPER: process.env.PASSWORD_PEPPER || '',
+    SESSION_SECRET: process.env.SESSION_SECRET || '',
     ADMIN_TOKEN: adminToken,
     ADMIN_USER_ID: adminUserId,
     ADMIN_USERNAME: adminUsername,
