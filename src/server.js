@@ -568,7 +568,7 @@ function regionDeletedSongs164(baseRegion,jpLatest,constants,now=Date.now()){
 }
 
 // Availability is independent of the selected constant table.
-function catalogWithConstants(availability,constants,region,version,introductory=null,regionDelSongs=null,now=Date.now()){
+function catalogWithConstants(availability,constants,region,version,introductory=null,regionDelSongs=null,now=Date.now(),includeCnWe=false){
  const parsedReg=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:region==='cn'?'cn':'jp',includeDeleted:region==='jp_all',label:region==='cn'?'国服':region==='jp_all'?'日服（含删除曲）':'日服'};
  const byId=new Map(constants.songs.map(s=>[String(s.id),s])),introById=new Map((introductory?.songs||[]).map(s=>[String(s.id),s]));let unknownConstants=0,introductoryConstants=0,historicalReferenceConstants=0;
  const available=s=>!s.disabled&&releaseVisible(s.release_date,parsedReg.base,now);
@@ -599,13 +599,15 @@ function catalogWithConstants(availability,constants,region,version,introductory
   }
  }
  const regionLabel=parsedReg.label;
+ const cnWorldsEnd=includeCnWe&&parsedReg.base==='cn'
+  ?{worldsEndSongs:(availability.songs||[]).filter(s=>available(s)&&(Number(s.id)>=8000||(s.difficulties||[]).some(d=>d.difficulty===5&&available(d))))}:{};
  const jpWorldsEnd=parsedReg.base!=='cn'&&Array.isArray(availability.worldsEndSongs)
   ?{worldsEndSongs:availability.worldsEndSongs.filter(available)}:{};
  const versions=parsedReg.base==='jp'
   ?[...availability.versions,...RESERVED_GAME_VERSIONS.filter(entry=>!availability.versions.some(v=>v.version===entry.version))]
   :availability.versions;
  const intlVerifiedAt=availability.meta?.intlAvailabilityVerifiedAt;
- return {songs, ...(delSongs.length?{deletedSongs:delSongs}:{deletedSongs:[]}), ...jpWorldsEnd, genres:availability.genres,versions,meta:{...constants.meta,version,libraryRegion:region,baseRegion:parsedReg.base,includeDeleted:parsedReg.includeDeleted,region:regionLabel,availabilityVersion:availability.meta?.version,...(intlVerifiedAt?{intlAvailabilityVerifiedAt:intlVerifiedAt}:{}),unavailableCharts:availability.meta?.unavailableCharts||[],...(availability.meta?.cnScheduleEpoch?{cnScheduleEpoch:availability.meta.cnScheduleEpoch,scheduledReleases:availability.meta.scheduledReleases||[]}:{}),unknownConstants,constantVersion:version,introductoryConstants,historicalReferenceConstants}};
+ return {songs, ...(delSongs.length?{deletedSongs:delSongs}:{deletedSongs:[]}), ...cnWorldsEnd, ...jpWorldsEnd, genres:availability.genres,versions,meta:{...constants.meta,version,libraryRegion:region,baseRegion:parsedReg.base,includeDeleted:parsedReg.includeDeleted,region:regionLabel,availabilityVersion:availability.meta?.version,...(intlVerifiedAt?{intlAvailabilityVerifiedAt:intlVerifiedAt}:{}),unavailableCharts:availability.meta?.unavailableCharts||[],...(availability.meta?.cnScheduleEpoch?{cnScheduleEpoch:availability.meta.cnScheduleEpoch,scheduledReleases:availability.meta.scheduledReleases||[]}:{}),unknownConstants,constantVersion:version,introductoryConstants,historicalReferenceConstants}};
 }
 const regionalCatalogs=new Map();
 function earlyHistoricalCatalog(archive,region,national,jpRef=null,now=Date.now()){
@@ -642,12 +644,12 @@ function earlyHistoricalCatalog(archive,region,national,jpRef=null,now=Date.now(
   region:parsedReg.base==='cn'?(parsedReg.includeDeleted?'国服（含删除曲）· 历史定数':'国服曲库 · 日服历史定数'):parsedReg.base==='intl'?(parsedReg.includeDeleted?'国际服（含删除曲）· 历史在库':'国际服 · 历史档案'):(parsedReg.includeDeleted?'日服（含删除曲）· 历史在库':'日服历史档案'),
   constantVersion:version,availabilityVersion:version,unknownConstants}};
 }
-async function queryCatalogFor(region,version,env,now=Date.now()){
+async function queryCatalogFor(region,version,env,now=Date.now(),includeCnWe=false){
  const baseVersion=typeof canonicalConstantVersion151==='function'?canonicalConstantVersion151(version):(version===24527?24500:version===23026?23000:version);
  if(!['cn','cn_all','jp','jp_all','intl','intl_all'].includes(region)||!Number.isInteger(version)||!Object.hasOwn(HISTORY_SNAPSHOTS,baseVersion))throw new AppError('曲库或定数版本无效');
  const parsedReg=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:region==='cn'?'cn':'jp',includeDeleted:region==='jp_all'};
  const schedEpoch=releaseEpoch(parsedReg.base,now);
- const key=region+':'+version+':'+versionOf(env)+':'+(parsedReg.base==='cn'?(caches.get(versionOf(env))?.at||0):0)+':'+schedEpoch,cached=regionalCatalogs.get(key);if(cached&&Date.now()-cached.at<1800000)return cached.value;
+ const key=region+':'+version+':'+versionOf(env)+':'+(parsedReg.base==='cn'?(caches.get(versionOf(env))?.at||0):0)+':'+schedEpoch+(includeCnWe?':we':''),cached=regionalCatalogs.get(key);if(cached&&Date.now()-cached.at<1800000)return cached.value;
  const constants=await archivedCatalog(baseVersion);if(!constants)throw new AppError('定数版本暂不可用',503);
  // The JP X-VERSE archive is a constant table; it must never replace CN availability.
  const national=caches.get(versionOf(env))?.value||(versionOf(env)===CURRENT_VERSION?CATALOG:await archivedCatalog(versionOf(env)))||CATALOG;
@@ -660,7 +662,7 @@ async function queryCatalogFor(region,version,env,now=Date.now()){
   const availability=parsedReg.base==='cn'?await withNationalAvailabilityAsync180(national,baseVersion===24500?constants:null,now):parsedReg.base==='intl'?buildIntlAvailability164(jpLatest||constants):(jpLatest||constants);
   const introductory=parsedReg.base!=='cn'&&baseVersion!==25000?jpLatest:null;
   const delForRegion=regionDeletedSongs164(parsedReg.base,jpLatest||constants,constants,now);
-  value=catalogWithConstants(availability,constants,region,version,introductory,delForRegion,now);
+  value=catalogWithConstants(availability,constants,region,version,introductory,delForRegion,now,includeCnWe);
   if(value?.meta)value.meta.baseConstantVersion=baseVersion;
  }
  if(regionalCatalogs.size>=24)regionalCatalogs.delete(regionalCatalogs.keys().next().value);
@@ -3089,21 +3091,22 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/catalog/fish-charts'&&method==='GET')return json(FISH_CHART_INDEX,200,{'Cache-Control':'public,max-age=86400'});
  if(path==='/api/catalog/query'&&method==='GET'){
   const rawReg=u.searchParams.get('region')||'cn',incDel=u.searchParams.get('includeDeleted')==='1'||u.searchParams.get('includeDeleted')==='true';
+  const withWe=u.searchParams.get('withWe')==='1';
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
   const schedEpoch=reg.startsWith('cn')?releaseEpoch('cn',cnNow182):'';
   const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
   const buildRev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const regionRev=typeof BUILD_INFO!=='undefined'&&reg.startsWith('intl')?BUILD_INFO.catalogDataHashes?.['region-availability164']:'';
-  const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-'),etag=`"${rev}-qcat-${reg}-${cv}${schedEpoch?'-'+schedEpoch:''}"`;
+  const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-'),etag=`"${rev}-qcat-${reg}-${cv}${withWe?'-we':''}${schedEpoch?'-'+schedEpoch:''}"`;
   const cc=releasePreview?'private, no-store':'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600';
   if(!releasePreview&&(request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc}});
   const edgeCache=releasePreview?null:globalThis.caches?.default;
-  const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
+  const edgeKey=edgeCache?new Request(new URL(`/api/catalog/query?region=${encodeURIComponent(reg)}&constantVersion=${cv}${withWe?'&withWe=1':''}&v=${rev}${schedEpoch?'&e='+encodeURIComponent(schedEpoch):''}`,u.origin).href):null;
   if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return hit;}catch{}}
   let cachedBody=serializedEtagCache139.get(etag);
   if(!cachedBody){
-   const qData=await queryCatalogFor(reg,cv,env,cnNow182);
+   const qData=await queryCatalogFor(reg,cv,env,cnNow182,withWe);
    cachedBody={ref:qData,text:JSON.stringify(qData)};
    if(serializedEtagCache139.size>96)serializedEtagCache139.clear();
    serializedEtagCache139.set(etag,cachedBody);

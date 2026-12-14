@@ -171,7 +171,7 @@ function buildWERows142(regularCharts,scores,includeCatalogWE=true,source=catalo
   if(jpWE)collectCatWE(jpWE);
   else{
    collectCatWE(source?.songs);
-   if(typeof baseCatalog==='object'&&baseCatalog!==source)collectCatWE(baseCatalog?.songs);
+   if(typeof baseCatalog==='object'&&baseCatalog!==source){collectCatWE(baseCatalog?.worldsEndSongs);collectCatWE(baseCatalog?.songs);}
   }
  }
  if(!weScores.length&&!weCatalogMap.size)return [];

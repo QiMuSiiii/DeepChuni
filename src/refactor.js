@@ -1899,7 +1899,8 @@ async function fetchQueryCatalog(region,version){
  const rev=region.startsWith('cn')&&sched180?baseRev+'-'+sched180:baseRev;
  const k=region+':'+version,cached=queryCatalogCache.get(k);
  if(cached)return cached;
- const data=await api('/api/catalog/query?region='+region+'&constantVersion='+version+'&rev='+encodeURIComponent(rev));
+ const weParam=region.startsWith('cn')?'&withWe=1':'';
+ const data=await api('/api/catalog/query?region='+region+'&constantVersion='+version+weParam+'&rev='+encodeURIComponent(rev));
  if(data?.meta?.version!==version||data.meta.libraryRegion!==region||!Array.isArray(data.songs))throw Error('曲库与版本不一致');
  data.meta.queryKey=k;queryCatalogCache.set(k,data);return data;
 }

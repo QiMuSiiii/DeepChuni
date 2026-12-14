@@ -316,9 +316,11 @@ async function init(){
  document.body.classList.add('app-loading');
  try{
   await Promise.resolve();
-  const preloadQuery=typeof fetchQueryCatalog==='function'?fetchQueryCatalog(libraryRegion,constantVersion).catch(()=>null):Promise.resolve(null);
-  const [data,,trophiesRes,qData]=await Promise.all([api('/api/catalog?fast=1'),refreshSession(),api('/api/profile-trophies').catch(()=>null),preloadQuery]);
-  catalog=data;if(trophiesRes?.trophies)trophyData=trophiesRes.trophies;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
+  const useSingleCnBoot=libraryRegion==='cn'&&Number(constantVersion)===24527&&typeof fetchQueryCatalog==='function';
+  const preloadQuery=typeof fetchQueryCatalog==='function'?fetchQueryCatalog(libraryRegion,constantVersion).catch(err=>{if(useSingleCnBoot)throw err;return null;}):Promise.resolve(null);
+  const fastCatTask=useSingleCnBoot?Promise.resolve(null):api('/api/catalog?fast=1');
+  const [data,,trophiesRes,qData]=await Promise.all([fastCatTask,refreshSession(),api('/api/profile-trophies').catch(()=>null),preloadQuery]);
+  catalog=useSingleCnBoot?qData:data;if(useSingleCnBoot&&qData&&typeof baseCatalog!=='undefined')baseCatalog=qData;if(trophiesRes?.trophies)trophyData=trophiesRes.trophies;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
   makeCharts();setupFilters();tab='profile';calculator();if(!document.body.dataset.controlsReady){installFeatureControls();document.body.dataset.controlsReady='1';}
   const callbackSource=['fish','lxns'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'));document.body.classList.remove('app-loading','boot-failed');
   const qqExport=new URL(location.href).searchParams,qqKind=qqExport.get('qqExport'),qqLevel=qqExport.get('level');

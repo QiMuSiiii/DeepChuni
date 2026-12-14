@@ -214,7 +214,7 @@ function buildDemo(preset,all,version,options={}){
  const isWeSong207=s=>s&&!s.disabled&&(Number(s.id)>=8000||(s.difficulties||[]).some(d=>d.difficulty===5));
  const weSongList207=(Array.isArray(weSource207?.worldsEndSongs)&&weSource207.worldsEndSongs.length)
   ?weSource207.worldsEndSongs
-  :[...((weSource207?.songs||[]).filter(isWeSong207)),...((typeof baseCatalog==='object'&&baseCatalog!==weSource207?(baseCatalog?.songs||[]):[]).filter(isWeSong207))];
+  :[...((weSource207?.songs||[]).filter(isWeSong207)),...(typeof baseCatalog==='object'&&baseCatalog!==weSource207&&Array.isArray(baseCatalog?.worldsEndSongs)?baseCatalog.worldsEndSongs:[]),...((typeof baseCatalog==='object'&&baseCatalog!==weSource207?(baseCatalog?.songs||[]):[]).filter(isWeSong207))];
  const weScores207=[];
  const seenWe207=new Set();
  for(const s of weSongList207){
