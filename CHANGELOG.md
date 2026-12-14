@@ -1,3 +1,22 @@
+# v323 · 前端 JS 按需分包与拟合定数首屏去重（U-5 PR-B）
+
+2026-12-14，基于 v322。处理审计报告 U-5（合并 W-P1）第二阶段：消除首屏拟合定数重复下载，并将 5 组非首屏前端模块拆入 `/chunks/*.js` 按需加载。
+
+- 变更：
+  - **消除 `/api/fitted-constants` 首屏重复请求并新增经典脚本分包加载器**（`src/domain.js`、`src/chunk-loader198.js`）：停止 `DOMContentLoaded` 在已有内联 `FITTED_CONSTANTS188` 时无条件拉取 `/api/fitted-constants`（省 112.4 KB raw / 31.9 KB br），改为进入导图导出或统计页时幂等刷新一次；`ensureChunk198()` 新增经典 `<script>` 加载通道支持全局作用域分包，兼顾懒加载与既有全局接口。
+  - **导图与名片制作分包 `/chunks/export.js`**（`scripts/compose.mjs`、`src/server.js`、`src/chunk-loader198.js`）：将 `share-export.js` 与 `level-export99.js` 的 Canvas 2D 渲染和导出弹窗逻辑以及 `profile-card-art.js`、`profile-card-maker.js` 迁入 `/chunks/export.js`，仅在 `/app.js` 保留纯数据筛选辅助函数；香港常驻渲染壳 `render-bundle.js` 保持独立装配，`/qq-bot/render` 并行预加载 `export.js` 与 `qqbot-render.js`；`/app.js` 直降 319.7 KB raw / 76.3 KB br。
+  - **统计与外部样本分包 `/chunks/community.js`**（`src/community.js`、`src/features.js`、`src/refactor.js`、`src/features105.js`、`src/chunk-loader198.js`、`scripts/compose.mjs`）：将首页游客演示切换（`demoChoice` / `renderDemoControls`）迁入 `src/refactor.js`，将 `CHUNIREC_SONG_IDS91` 与 `src/community.js` 迁入 `/chunks/community.js`，进入统计页或调用 `ensureChunirec108` / `ensureSupportBand108` 时按需加载并自动挂载同分段雷达增强；`/app.js` 再降 92.7 KB raw / 31.4 KB br。
+  - **曲师/谱师搜索词典分包 `/chunks/creator-search.js`**（`src/search104.js`、`src/features.js`、`src/chunk-loader198.js`、`scripts/compose.mjs`）：将 `src/creator-search103.js` 迁入 `/chunks/creator-search.js`，在搜索框首次聚焦或输入时与 `pinyin.js` 并行加载并自动应用覆盖表；`/app.js` 再降 73.4 KB raw / 25.6 KB br。
+  - **推分/随机弹窗与文件导入分包 `/chunks/tools.js`、`/chunks/import.js`**（`src/features105.js`、`src/chunk-loader198.js`、`scripts/compose.mjs`）：将 `openRecommendations`、`openRandomSet` 弹窗体迁入 `/chunks/tools.js`（兼容 U-4 Esc 取消与 `+ 待打` 挂载），将 `csv-import.js`、`json-import.js` 与 `import-review.js` 导入流程迁入 `/chunks/import.js`；`/app.js` 再降 77.7 KB raw / 19.0 KB br。
+  - **收紧首屏预算判定器**（`tests/first-load-budget.mjs`）：修复响应体异步读取竞争，将 `forbidOnBoot` 扩展至 `/chunks/{export,community,creator-search,tools,import}.js` 与 `/api/fitted-constants`，预算阈值同步收紧至 `maxAppJsRawKB: 1475` / `maxAppJsBrKB: 380`。
+- 验证：
+  - `/app.js` 从 v321/v322 的 **2,009 KB raw / 523 KB br** 降至 **1,446.5 KB raw（-28.0%）/ 371.1 KB br（-29.0%）**；冷启动首屏总负载累计从 v321 基线 **28 请求 / 10,391.6 KB raw / 2,282.2 KB br** 降至 **23 请求 / 5,872.3 KB raw（-43.5%）/ 1,488.8 KB br（-34.8%）**。
+  - 三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（`frontendOverrides` 由 59 降至 55）、`tests/render-visual.mjs`（8/8 用例 MAE 均为 0）、`tests/first-load-budget.mjs`、`tests/ui-audit-fixes-browser.mjs`、`tests/v209-fitted-sheets-we-meta-qq-drift.mjs`、`tests/v213-const-range-op-export.mjs`、`tests/v236-custom-card-export.mjs`、`tests/v198-perf-breaker-insights-study.mjs`、`tests/v264-todo-dialog-stack-browser.mjs` 及全量单测全部通过。
+- 部署：
+  - 合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 及线上首屏与按需分包行为。
+- 已知限制：
+  - 阻塞渲染的 `/app.css`（1.62 MB raw / 220 KB br）拆分与层叠治理（U-5 PR-C）属高风险视觉改动，按治理计划在独立 worktree 中单独推进并配合 `dx:style-golden --full` 验收。
+
 # v322 · 首屏网络与启动链路瘦身（U-5 PR-A）
 
 2026-12-14，基于 v321。处理审计报告 U-5（合并 W-P1）第一阶段：首屏网络请求与启动链路去重。
