@@ -786,6 +786,11 @@ body #filterPanel .chain-chip222.is-gold:has(input:checked){
   content-visibility:auto;
   contain-intrinsic-size:auto 168px;
 }
+@media (max-width: 760px){
+  .cards.is-long-list222 > .scorecard:nth-child(n+13){
+    contain-intrinsic-size:auto 130px;
+  }
+}
 @supports not (content-visibility: auto){
   .cards.is-long-list222 > .scorecard:nth-child(n+13){
     contain:layout style paint;

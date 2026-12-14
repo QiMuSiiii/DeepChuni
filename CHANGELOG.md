@@ -1,3 +1,26 @@
+# v326 · 页面密度、长列表渲染稳定与信息层级优化（审计 U-7）
+
+2026-12-15，基于 v325。处理审计报告 P1 信息架构与页面密度项（U-7），同时严格保持 `v142-grand-visual-hierarchy-browser` 与 `community86-browser` 等既有视觉与交互契约。
+
+- 变更：
+  - **成绩页与统计页长列表渲染优化**（`src/performance104.css`、`src/core-polish198.css`、`src/polish164.css`）：
+    - 为 `#cards .scorecard:nth-child(n+13)` 按断点设置响应式 `contain-intrinsic-size`（桌面 `auto 168px`、≤760px 手机 `auto 130px`），消除移动端滚动条跳动，顺手移除 1 处 `!important`；
+    - 为统计页表格 `#communityPage .community-responsive-table tbody tr:nth-child(n+11)` 启用 `content-visibility: auto; contain-intrinsic-size: auto 240px`，降低长统计列表的布局重排开销。
+  - **分类 OP 页信息降噪与紧凑度**（`src/app.js`、`src/polish164.css`）：
+    - 在 `progressPlates()` 中为零计数图例项标记 `data-zero="1"`，在分类 OP 卡片（`.composite-folder`）内以弱化态（`opacity: 0.45`）降噪展示并收紧卡片纵向内边距，既突出非零达成项又完整保留 6 列/3 列对称栅格与总览区全量槽位。
+  - **首页演示态操作层级与统计页每页条数**（`src/refactor.js`、`src/features.js`、`src/community.js`、`src/polish164.css`）：
+    - 演示档案下将 `#editProfile` 降级为静默次级操作（`.demo-quiet-action`），突出「同步/绑定」主按钮，减少首屏按钮竞争；
+    - 站内与站外统计页每页条数选择器新增 `20 条/页` 选项（保留默认 `50` 兼容既有布局预期）。
+  - **测试稳定性加固**（`tests/ui-responsive-contrast-browser.mjs`、`tests/first-load-budget.mjs`）：
+    - 补充 U-7 断言（响应式 `contain-intrinsic-size`、分类 OP 零值项弱化、演示态静默按钮、`20/页` 选项），并消除 `first-load-budget.mjs` 异步响应体读取与断言间的竞态。
+- 验证：
+  - 三端构建、`verify-release.mjs`、`dx:doctor`、`debt-check.mjs`（`cssImportant` 18897 → 18896，零告警）全部通过；
+  - `tests/ui-responsive-contrast-browser.mjs`、`tests/first-load-budget.mjs`、`tests/community86-browser.mjs`、`tests/v142-grand-visual-hierarchy-browser.mjs` 全部通过。
+- 部署：
+  - 合并进 `main` 后由 Auto Deploy Production 自动部署，核验 `/healthz`、`/api/build` 及线上页面渲染与交互。
+- 已知限制：
+  - 分类 OP 卡片在 1440px 桌面端沿用单列宽栏与 6 格评级图例（锁定于 `tests/v142-grand-visual-hierarchy-browser.mjs`），统计页默认保持 `50 条/页`（锁定于 `tests/community86-browser.mjs`），未做破坏既有契约的强制改列或强制截断。
+
 # v325 · 横屏矮屏首屏适配、对比度加固与深色主题一致性（审计 U-6 / U-8 / U-9）
 
 2026-12-14，基于 v324。处理审计报告 P1 界面适配与视觉一致性项（U-6、U-8、U-9），严格遵循按触碰范围渐进清债规则（`cssImportant` -7、`cssNotIdHack` -4）。

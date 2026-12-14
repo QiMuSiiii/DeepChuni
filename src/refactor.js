@@ -723,7 +723,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  const ratingContext=(recalculated?.legacy?' · 缺少旧版 R10，仅供参考':newRatingScope?`（${newRatingScope}）`:'')+
   (recalculated&&localOP?.unknownConstants?` · ${localOP.unknownConstants} 张谱面缺少定数，未计入 OP`:'');
  const homeActions=`<div class="profile-actions">
-  <button class="btn" id="editProfile">编辑资料</button>
+  <button class="btn${demo?' demo-quiet-action':''}" id="editProfile">编辑资料</button>
   <button class="btn gold" id="homeSync" ${syncBusy?'disabled':''} title="${esc(syncTitle)}">${homeSyncLabel}</button>
   <p class="sync-status profile-rating-count95" title="${esc(ratingCount+ratingContext)}">${esc(ratingCount)}${ratingContext?`<span class="profile-rating-context">${esc(ratingContext)}</span>`:''}</p>
   <div class="profile-read-line95">${quickPriorityChip}<p class="sync-status profile-read-time95" role="status" title="${esc(homeReadStatus95)}">${esc(homeReadStatus95)}</p></div>
@@ -1717,7 +1717,7 @@ function renderGroups(){
  });
 }
 const oldProgressPlates=progressPlates;
-progressPlates=function(s){const marks=completionMarks(s),names={fullcombo:['ALL FC','FULL COMBO','gold'],alljustice:['ALL AJ','ALL JUSTICE','platinum'],alljusticecritical:['ALL AJC','ALL JUSTICE CRITICAL','burst'],sssp:['ALL SSS+','PERFECT RANK','rainbow'],sss:['ALL SSS','SUPERIOR RANK','platinum'],ssp:['ALL SS+','SUPER RANK','gold'],ss:['ALL SS','HIGH RANK','silver'],sp:['ALL S+','RANK COMPLETE','plain'],s:['ALL S','RANK COMPLETE','plain']};let index=0;return oldProgressPlates(s).replace(/<strong class="achievement-banner[\s\S]*?<\/strong>/g,()=>{const mark=index++===0&&marks.combo?marks.combo:marks.rank;if(!mark)return '';const [label,caption,effect]=names[mark];return `<strong class="achievement-banner award-plaque award-${effect}" aria-label="${label}"><i aria-hidden="true">✦</i><span>${label}<small>${caption}</small></span><i aria-hidden="true">✦</i></strong>`});};
+progressPlates=function(s,opts){const marks=completionMarks(s),names={fullcombo:['ALL FC','FULL COMBO','gold'],alljustice:['ALL AJ','ALL JUSTICE','platinum'],alljusticecritical:['ALL AJC','ALL JUSTICE CRITICAL','burst'],sssp:['ALL SSS+','PERFECT RANK','rainbow'],sss:['ALL SSS','SUPERIOR RANK','platinum'],ssp:['ALL SS+','SUPER RANK','gold'],ss:['ALL SS','HIGH RANK','silver'],sp:['ALL S+','RANK COMPLETE','plain'],s:['ALL S','RANK COMPLETE','plain']};let index=0;return oldProgressPlates(s,opts).replace(/<strong class="achievement-banner[\s\S]*?<\/strong>/g,()=>{const mark=index++===0&&marks.combo?marks.combo:marks.rank;if(!mark)return '';const [label,caption,effect]=names[mark];return `<strong class="achievement-banner award-plaque award-${effect}" aria-label="${label}"><i aria-hidden="true">✦</i><span>${label}<small>${caption}</small></span><i aria-hidden="true">✦</i></strong>`});};
 const TAB_DIALOGUES={"profile": ["欢迎回来，今天想挑战哪首歌？", "先看看新成绩，再选个小目标吧。", "打歌累了记得休息，喝口水再继续。"], "records": ["点开谱面可以查看详情，也能修改已记录的成绩。", "想找某首歌？曲名、曲师、谱师、别名和拼音都可以搜。"], "op": ["切换等级或难度，看看哪一部分还可以补。", "试试补 OP，找找还没完成的目标。"], "versions": ["选个版本，看看还差哪些谱面。", "版本称号的完成条件可以展开查看。"], "leaderboard": ["看看高手们的成绩分布，也看看自己现在的排位吧。"], "community": ["这里可以参考公开样本的成绩分布。", "有想交流的事，来许愿箱聊聊吧。"], "calculator": ["输入定数和分数，算算单谱收益。", "先选一首歌，也能直接带入定数。"], "games": ["每日 DeepChallenge 已备好，来测测你的中二节奏功底吧！"]};
 const ACTIVE_TAB_DIALOGUES=TAB_DIALOGUES;
 const ACTIVE_TAP_DIALOGUES=["我在，今天打歌顺利吗？", "要不要试试随机抽曲？", "有想要的功能，可以写进许愿箱。", "别忘了同步刚打出的新成绩。", "大肥鹅 陪你一起记下进步。", "打歌累了，记得放松一下手腕。", "慢慢来，先选个适合今天的小目标。", "先休息一下，等会儿再挑战也来得及。"];
