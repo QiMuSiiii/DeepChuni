@@ -101,10 +101,27 @@ function ensureChunk198(name){
  if(chunkPromises198.has(name))return chunkPromises198.get(name);
  const cssName=CHUNK_CSS_MAP198[name];
  const cssTask=cssName?ensureCss198(cssName):Promise.resolve(true);
+ const depTask=(name==='qqbot-render'||name==='insights198')&&assetRevs198().chunks?.export
+  ?ensureChunk198('export')
+  :Promise.resolve(true);
  const url=chunkHref198(name);
- const loader=SCRIPT_CHUNKS198.has(name)?loadClassicScript198(url):import(url);
- const jsTask=loader.then(()=>{
+ const jsTask=depTask.then(()=>{
+  const loader=SCRIPT_CHUNKS198.has(name)?loadClassicScript198(url):import(url);
+  return loader;
+ }).then(()=>{
   loadedChunks198.add(name);
+  if(name==='export'&&typeof window.openProfileCardMaker==='function'&&!window.openProfileCardMaker.__dcPcmWrapped){
+   const realPcm=window.openProfileCardMaker;
+   const wrapped=function(...args){
+    const guard=window.__dcLazyToolGuard198||null;
+    return ensureCss198('pcm','pcmCss198').then(()=>{
+     if(guard?.cancelled)return;
+     return realPcm.apply(this,args);
+    });
+   };
+   wrapped.__dcPcmWrapped=true;
+   window.openProfileCardMaker=wrapped;
+  }
   return true;
  }).catch(err=>{
   chunkPromises198.delete(name);
@@ -147,10 +164,46 @@ if(globalThis.location?.pathname==='/qq-bot/render'&&!document.querySelector('sc
  ensureChunk198('qqbot-render').catch(err=>console.error('qqbot-render chunk load failed',err));
 }
 
-// Wrap Profile Card Maker to pull its stylesheet on demand
-if(typeof openProfileCardMaker==='function'){
- const origPcm198=openProfileCardMaker;
- window.openProfileCardMaker=openProfileCardMaker=function(){
+// Lazy stubs for Canvas Export & Profile Card Maker (chunks/export.js)
+if(typeof window.openShareExport!=='function'){
+ const shareExportStub198=async function(...args){
+  const guard=window.__dcLazyToolGuard198||null;
+  if(typeof window.ensureLiveFittedConstantsClient188==='function')window.ensureLiveFittedConstantsClient188().catch(()=>{});
+  await ensureChunk198('export');
+  if(guard?.cancelled)return;
+  if(typeof window.openShareExport==='function'&&window.openShareExport!==shareExportStub198){
+   return window.openShareExport(...args);
+  }
+ };
+ window.openShareExport=shareExportStub198;
+}
+if(typeof window.isWeChatOrQQBrowser127!=='function'){
+ window.isWeChatOrQQBrowser127=function(){
+  return /MicroMessenger|QQ\/|MQQBrowser/i.test(String(navigator.userAgent||''));
+ };
+}
+if(typeof window.openWeChatLongPressOverlay127!=='function'){
+ const wcOverlayStub198=async function(...args){
+  await ensureChunk198('export');
+  if(typeof window.openWeChatLongPressOverlay127==='function'&&window.openWeChatLongPressOverlay127!==wcOverlayStub198){
+   return window.openWeChatLongPressOverlay127(...args);
+  }
+ };
+ window.openWeChatLongPressOverlay127=wcOverlayStub198;
+}
+if(typeof window.openProfileCardMaker!=='function'){
+ const pcmStub198=async function(...args){
+  const guard=window.__dcLazyToolGuard198||null;
+  await Promise.all([ensureCss198('pcm','pcmCss198'),ensureChunk198('export')]);
+  if(guard?.cancelled)return;
+  if(typeof window.openProfileCardMaker==='function'&&window.openProfileCardMaker!==pcmStub198){
+   return window.openProfileCardMaker(...args);
+  }
+ };
+ window.openProfileCardMaker=pcmStub198;
+}else if(!window.openProfileCardMaker.__dcPcmWrapped){
+ const origPcm198=window.openProfileCardMaker;
+ const wrappedPcm198=function(){
   const args=arguments;
   const guard=window.__dcLazyToolGuard198||null;
   return ensureCss198('pcm','pcmCss198').then(()=>{
@@ -158,6 +211,8 @@ if(typeof openProfileCardMaker==='function'){
    return origPcm198.apply(this,args);
   });
  };
+ wrappedPcm198.__dcPcmWrapped=true;
+ window.openProfileCardMaker=wrappedPcm198;
 }
 
 // Lazy pinyin-pro & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)

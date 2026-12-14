@@ -3714,12 +3714,14 @@ self.addEventListener('fetch',e=>{
   }
  }
  if(path==='/qq-bot/render'){
-  // v232: Dedicated lightweight render shell — strips unused site CSS, preloads qqbot-render chunk in parallel with app.js, and enables browser HTTP caching.
+  // v232: Dedicated lightweight render shell — strips unused site CSS, preloads export + qqbot-render chunks in parallel with app.js, and enables browser HTTP caching.
+  const expRev=typeof BUILD_INFO!=='undefined'&&BUILD_INFO.chunkJsRevs?.export?BUILD_INFO.chunkJsRevs.export:'';
   const qrRev=typeof BUILD_INFO!=='undefined'&&BUILD_INFO.chunkJsRevs?.['qqbot-render']?BUILD_INFO.chunkJsRevs['qqbot-render']:'';
   const fontsTag=typeof RENDER_FONTS_CSS==='string'&&RENDER_FONTS_CSS?`<style>${RENDER_FONTS_CSS}</style>`:'';
   let renderHtml=(await readAppDocument(request,env)).replace(/<link[^>]+href="\/app\.css[^"]*"[^>]*>/i,fontsTag);
-  if(qrRev){
-   renderHtml=renderHtml.replace(/(<script[^>]+src="\/app\.js[^"]*"[^>]*><\/script>)/i,`$1<script src="/chunks/qqbot-render.js?v=${qrRev}" defer></script>`);
+  const extraScripts=(expRev?`<script src="/chunks/export.js?v=${expRev}" defer></script>`:'')+(qrRev?`<script src="/chunks/qqbot-render.js?v=${qrRev}" defer></script>`:'');
+  if(extraScripts){
+   renderHtml=renderHtml.replace(/(<script[^>]+src="\/app\.js[^"]*"[^>]*><\/script>)/i,`$1${extraScripts}`);
   }
   return new Response(renderHtml,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=300'}});
  }

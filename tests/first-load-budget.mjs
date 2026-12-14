@@ -9,14 +9,15 @@ import { previewServer } from './preview-server.mjs';
 // Budgets (tightened as U-5 PR-A / PR-B / PR-C land)
 const BUDGET = {
   maxRequests: 26,
-  maxTotalRawKB: 6500,
-  maxTotalBrKB: 1680,
-  maxAppJsRawKB: 2100,
-  maxAppJsBrKB: 540,
+  maxTotalRawKB: 6200,
+  maxTotalBrKB: 1580,
+  maxAppJsRawKB: 1750,
+  maxAppJsBrKB: 460,
   forbidOnBoot: [
     /^\/api\/community\/chunirec/,
     /^\/api\/catalog\?fast=1/,
     /^\/chunks\/pinyin\.js/,
+    /^\/chunks\/export\.js/,
     /^\/api\/pinyin/,
     /^\/api\/fitted-constants/
   ]

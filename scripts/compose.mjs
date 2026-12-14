@@ -50,15 +50,26 @@ for(const [name,file] of Object.entries(splitCssMap198)){
 }
 const renderRegistrySrc=await readSrc('render-registry.js');
 const renderRegistryMeta=new Function(renderRegistrySrc+'\nreturn {protocolVersion:RENDER_PROTOCOL_VERSION,supportedProtocols:[...RENDER_SUPPORTED_PROTOCOLS],supportedKinds:[...RENDER_KIND_LIST]};')();
+const shareExportSrc=await readSrc('share-export.js');
+const shareSelStart=shareExportSrc.indexOf('function shareExportSelection(');
+const shareSelEnd=shareExportSrc.indexOf('function shareExportModel(',shareSelStart);
+if(shareSelStart<=0||shareSelEnd<=shareSelStart)throw new Error('Missing shareExportSelection anchors in src/share-export.js');
+const shareExportSel=shareExportSrc.slice(shareSelStart,shareSelEnd);
+const shareExportChunk=shareExportSrc.slice(0,shareSelStart)+shareExportSrc.slice(shareSelEnd);
+const levelExportSrc=await readSrc('level-export99.js');
+const levelCanvasStart=levelExportSrc.indexOf('function levelCanvasGeometry99(');
+if(levelCanvasStart<=0)throw new Error('Missing levelCanvasGeometry99 anchor in src/level-export99.js');
+const levelExportSel=levelExportSrc.slice(0,levelCanvasStart);
+const levelExportChunk=levelExportSrc.slice(levelCanvasStart);
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+('const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js'))+'\n'+(await readSrc('csv-import.js'))+'\n'+(await readSrc('json-import.js'))+'\n'+(await readSrc('import-review.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('share-export.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+await readSrc('tools67.js')+'\n'+await readSrc('random68.js')+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('creator-search103.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+('const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js'))+'\n'+(await readSrc('csv-import.js'))+'\n'+(await readSrc('json-import.js'))+'\n'+(await readSrc('import-review.js'))+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+shareExportSel+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+await readSrc('tools67.js')+'\n'+await readSrc('random68.js')+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');
 app+='\n'+await readSrc('lxns79.js');
 app+='\n'+await readSrc('performance84.js');
 app+='\n'+await readSrc('performance85.js');
-app+='\n'+await readSrc('level-export99.js');
+app+='\n'+levelExportSel;
 app+='\n'+await readSrc('interface87.js');
 app+='\n'+await readSrc('motion89.js');
 app+='\n'+await readSrc('character-rank112.js');
@@ -73,8 +84,6 @@ app+='\n'+await readSrc('interface102.js');
 app+='\n'+await readSrc('perf-cache105.js');
 app+='\n'+await readSrc('features105.js');
 app+='\n'+await readSrc('features107.js');
-app+='\n'+await readSrc('profile-card-art.js');
-app+='\n'+await readSrc('profile-card-maker.js');
 app+='\n'+await readSrc('arcade-core151.js');
 app+='\n'+await readSrc('penguin-dressup244.js');
 app+='\n'+await readSrc('chunk-loader198.js');
@@ -91,6 +100,8 @@ const chunkJsDefs198={
 };
 const chunkJsBuilt198={};
 const chunkJsRevs={};
+chunkJsBuilt198.export=[shareExportChunk,levelExportChunk,await readSrc('profile-card-art.js'),await readSrc('profile-card-maker.js')].join('\n');
+chunkJsRevs.export=createHash('sha256').update(chunkJsBuilt198.export).digest('hex').slice(0,16);
 for(const [name,files] of Object.entries(chunkJsDefs198)){
  const code=(await Promise.all(files.map(readSrc))).join('\n');
  chunkJsBuilt198[name]=code;
