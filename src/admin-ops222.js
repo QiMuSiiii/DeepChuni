@@ -1071,6 +1071,7 @@ document.addEventListener('submit',async e=>{
   $('#aliasEditError222').textContent='';
   try{
    await ctx.onSave(val);
+   try{localStorage.setItem('dc-alias-rev222',String(Date.now()));}catch{}
    $('#aliasEditDialog222').close();
    status(ctx.doneText||'已保存并同步生效');
    await aliasesView222(++state.request);
@@ -1091,6 +1092,7 @@ document.addEventListener('submit',async e=>{
    const identities=$('#creatorCreateIdentities222').value.trim();
    const aliases=$('#creatorCreateAliases222').value.trim();
    await api('/api/admin/console/aliases/creator','POST',{action:'create',role,name,identities,aliases});
+   try{localStorage.setItem('dc-alias-rev222',String(Date.now()));}catch{}
    $('#creatorCreateDialog222').close();
    $('#creatorCreateForm222').reset();
    status('已新建曲师/谱师/马甲条目并立即生效');
@@ -1249,6 +1251,7 @@ document.addEventListener('click',async e=>{
    const id=b.dataset.cid,value=b.dataset.val||'';
    b.disabled=true;
    await api('/api/admin/console/aliases/creator','POST',{action:'delete_alias',id,value});
+   try{localStorage.setItem('dc-alias-rev222',String(Date.now()));}catch{}
    status(`已移除别名「${value}」`);
    await aliasesView222(++state.request);
    return;
@@ -1269,6 +1272,7 @@ document.addEventListener('click',async e=>{
    const id=b.dataset.cid,cname=b.dataset.cname||'';
    b.disabled=true;
    await api('/api/admin/console/aliases/creator','POST',{action:'reset',id});
+   try{localStorage.setItem('dc-alias-rev222',String(Date.now()));}catch{}
    status(`已将「${cname}」还原为默认内置配置`);
    await aliasesView222(++state.request);
    return;
@@ -1277,6 +1281,7 @@ document.addEventListener('click',async e=>{
    const id=b.dataset.cid,cname=b.dataset.cname||'';
    confirmAction('删除曲师/谱师/马甲条目',`将删除「${cname}」的别名映射组（内置条目日后仍可通过接口恢复）。`,cname,async()=>{
     await api('/api/admin/console/aliases/creator','POST',{action:'delete_group',id});
+    try{localStorage.setItem('dc-alias-rev222',String(Date.now()));}catch{}
     await aliasesView222(++state.request);
    });
    return;

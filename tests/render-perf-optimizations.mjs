@@ -16,7 +16,7 @@ const pubHash = 'pub-' + 'a'.repeat(64) + '.jpg';
 const usrHash = 'usr-' + 'b'.repeat(64) + '.jpg';
 
 const mockObjects = new Map([
-  ['qqbot-help/v232/xvx-g.jpg', { body: mockJpeg, size: mockJpeg.byteLength, httpMetadata: { contentType: 'image/jpeg' } }],
+  ['qqbot-help/v329/xvx-g.jpg', { body: mockJpeg, size: mockJpeg.byteLength, httpMetadata: { contentType: 'image/jpeg' } }],
   ['qqbot/' + pubHash, { body: mockJpeg, size: mockJpeg.byteLength, httpMetadata: { contentType: 'image/jpeg' } }],
   ['qqbot/' + usrHash, { body: mockJpeg, size: mockJpeg.byteLength, httpMetadata: { contentType: 'image/jpeg' } }]
 ]);

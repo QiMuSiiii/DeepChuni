@@ -191,6 +191,20 @@ const RENDER_IMAGE_REGISTRY = Object.freeze({
   defaultTimeoutMs: 20000,
   maxTimeoutMs: 28000,
   cacheDeps: Object.freeze(['chartle-crops151'])
+ }),
+ 'random-penguin': Object.freeze({
+  kind: 'random-penguin',
+  label: '随机企鹅装扮',
+  requiresSource: false,
+  isLongImage: false,
+  needsCatalog: false,
+  needsTrophies: false,
+  cacheClass: 'none',
+  privacy: 'ephemeral',
+  retentionHours: 24,
+  defaultTimeoutMs: 18000,
+  maxTimeoutMs: 26000,
+  cacheDeps: Object.freeze([])
  })
 });
 

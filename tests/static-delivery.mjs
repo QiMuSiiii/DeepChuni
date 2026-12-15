@@ -22,8 +22,8 @@ assert.match(await cacheControl('/app.js?v=stale'), /no-store/, 'a stale revisio
 assert.match(await cacheControl('/api/catalog/query?region=jp&version=XVX'), /public, max-age=300|no-cache/);
 assert.match(await cacheControl('/api/catalog/query?region=jp&version=XVX&rev=1'), /public, max-age=300/);
 assert.match(await cacheControl('/api/catalog?fast=1'), /public, max-age=60/);
-// Aliases use a 120 s TTL with stale-while-revalidate (src/server.js aliases route).
-assert.match(await cacheControl('/api/aliases'), /public, max-age=120, stale-while-revalidate=1800/);
+// Aliases always revalidate against ETag so admin alias audit edits take effect immediately (src/server.js aliases route).
+assert.match(await cacheControl('/api/aliases'), /public, max-age=0, must-revalidate/);
 
 // Chart asset routes only serve allow-listed paths (moved from v151-arcade-charts-commands-browser).
 for (const path of ['/api/chart-layer/..%2F..%2Fetc/obj/passwd', '/api/chart-layer/12/badsub/12345mst.png', '/api/chart-sheet/..%2Fetc/00001/mst.webp']) {

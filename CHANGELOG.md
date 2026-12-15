@@ -1,3 +1,22 @@
+# v329 · 护眼分表卡片 + fb 谱师与升序/后台实时别名修复 + QQ 随机企鹅 + 待打置顶修复
+
+2026-12-15，基于 v328。
+
+- 变更：
+  - **浅色主题导出分表卡片护眼优化**（`src/share-export.js`、`src/level-export99.js`）：柔和化 8 套浅色主题（`xvx` / `mate` / `luminous` / `sun` / `new` / `crystal` / `amazon` / `air`）的曲目卡片、分区头与胶囊底色（去除刺眼纯白 `rgba(255,255,255,0.93~0.99)` 炫光，改用主题协调柔和釉面雾感色调并叠加极淡难度色光洗与柔和封面描边），同步应用于 B50 / 自定义分表 / 竖版分享卡 / 分数列表与定数表；暗色与神秘主题保持不变。
+  - **修复 `fb` 谱师查询、`升序` 遗漏谱面与后台别名审计即时生效**（`src/features107.js`、`src/creator-search103.js`、`src/qqbot149.js`、`src/qqbot-render150.js`、`src/qqbot132.js`、`src/render-client.js`、`src/server.js`、`src/features.js`、`src/admin-ops222.js`、`src/alias-audit222.js`）：
+    - 修正 `323` / `三二三` 谱师别名指向 `ミニミライト`（修复原误配 `みすみ`）并支持 `32320` 连写曲数。
+    - `parseComboCommand107` 优先解析并剥离 `升序` / `asc` / `降序` / `desc`（并在 `computeComboB50Rows107` 实现真升序排序），彻底修复 `fb 小鳥遊さん20 升序` / `fb 小鳥遊さん50 升序` 因 `升序` 污染谱师关键词导致 `Phoenix` 等马甲谱面全部漏匹配、仅显示 18–19 首的问题。
+    - 在解析成就/难度/版本/流派关键字前保护所有活跃谱师与曲师别名（含静态内置与后台实时审计新增），修复 `fb 小鸟游20` 被单字 `鸟` 截断、`红牛`/`黑魔`/`紫罗兰`/`masaki`/`plight` 等误命中单字或英文难度/版本词的问题。
+    - `/api/aliases` 改为直读 D1（`force=true`）+ `Cache-Control: public, max-age=0, must-revalidate` + 跨标签页即时刷新；QQ 机器人 `combo` 渲染将最新 `creatorOverrides` 实时注入 `preloadedData` 并在 `qq150BrowserRender` 执行前即时应用、同步纳入 `qq232CacheKey` 指纹防旧缓存命中；`qq132Search` 同步支持最新谱师/曲师别名查询。
+    - 修复 `src/render-client.js` 在 `409 ASSET_REV_MISMATCH` 重试后若远端返回业务错误（如 `500 没有符合分表条件的成绩`）被误报为 `曲库资源同步中，请稍后重试` 的问题。
+  - **QQ 机器人新增【随机企鹅】功能**（`src/render-registry.js`、`services/render-node/local-assets.mjs`、`src/qqbot132.js`、`src/qqbot149.js`、`src/qqbot-render150.js`）：新增 `随机企鹅` / `随企鹅` / `企鹅换装` / `随机换装` 指令（支持全量群免 @ 与可选主题如 `随机企鹅 神秘`），全 7 部位随机搭配官方中二企鹅，按 14 层官方 544×660 图层合成并输出含 7 部位清单的展示卡，无需绑定。
+  - **修复待打清单刚添加曲目无法置顶**（`src/features105.js`）：`addTodoItem105` 服务端 UUID 回填时同步刷新全部 `data-todo-*` DOM 属性（含 `data-todo-pin`），并在所有卡片按钮点击处理中统一通过 `resolveTodoServerId171` 解析临时 ID。
+- 验证：
+  - `npm run build:cloudflare`、`npm run package:selfhost`、`npm run validate`、`npm run dx:doctor`、`node scripts/verify-release.mjs`、`node scripts/debt-check.mjs`、`node tests/first-load-budget.mjs`、`node tests/font-integrity.mjs`、`node tests/render-worker-e2e.mjs`、`node tests/render-service.mjs`、`node tests/render-compat.mjs`、`node tests/combo-penguin-todo-polish.mjs` 与 `npm test -- --node-only` 全部通过。
+- 部署：推送 `main` 后由 Auto Deploy Production 自动构建新版香港 Chromium 渲染镜像并发布 Worker，核验双域名 `/healthz` 与 `/api/build`。
+- 已知限制：无新增。
+
 # v328 · 前端字体修复：数字字体 Hind 与简体中文字形
 
 2026-12-15，基于 v327。修复网站前端两处字体问题：数字字体 `Hind` 从未在网站加载，以及 Windows / macOS 上简体中文混用日文字形。

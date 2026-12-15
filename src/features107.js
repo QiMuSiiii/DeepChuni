@@ -169,7 +169,7 @@ const COMBO_ACH_LIST107=[
 ];
 
 const EXTRA_DESIGNER_ALIASES107={
- '323':['みすみ','323'],
+ '323':['ミニミライト','ミニミ','minimi','twinrook','323','三二三'],
  '柠檬':['じゃこレモン','lem nemesis','lemon','レモン','monster','柠檬','檸檬','jakolemon'],
  '企鹅':['ロシェ','ペンギン','チュウニペンギン','企鹅','企鵝'],
  '桃子猫':['ぴちネコ','ぴちねこ','桃子猫','桃子貓'],
@@ -194,6 +194,7 @@ let comboState107={
  fittedMode:'',
  poolMode:'all50',
  limit:50,
+ sortAsc:false,
  song50Key:''
 };
 
@@ -204,7 +205,7 @@ function comboLimit107(){
 
 function isComboActive107(){
  const s=comboState107;
- return Boolean(s.genre||s.version||s.diff!==''||s.level||s.constant||s.designer||s.ach||s.exactScore||s.fittedMode||s.song50Key||comboLimit107()!==50);
+ return Boolean(s.genre||s.version||s.diff!==''||s.level||s.constant||s.designer||s.ach||s.exactScore||s.fittedMode||s.song50Key||s.sortAsc||comboLimit107()!==50);
 }
 
 function resetComboState107(keepLimit=false){
@@ -223,6 +224,7 @@ function resetComboState107(keepLimit=false){
   fittedMode:'',
   poolMode:'all50',
   limit:nextLimit,
+  sortAsc:false,
   song50Key:''
  };
 }
@@ -236,7 +238,7 @@ function comboSummaryLabel107(){
  }
  if(s.fittedMode){
   const fmLabel=typeof fittedModeLabel188==='function'?fittedModeLabel188(s.fittedMode,true):s.fittedMode;
-  const pureFitted=!s.song50Key&&!s.genre&&!s.version&&s.diff===''&&!s.level&&!s.constant&&!s.designer&&!s.ach&&!s.exactScore;
+  const pureFitted=!s.song50Key&&!s.genre&&!s.version&&s.diff===''&&!s.level&&!s.constant&&!s.designer&&!s.ach&&!s.exactScore&&!s.sortAsc;
   if(pureFitted)return s.poolMode==='withNew'?`拟合 B${cnt} (${fmLabel}·含NEW)`:`拟合 B${cnt} (${fmLabel})`;
   parts.push(`拟合(${fmLabel})`);
  }
@@ -248,6 +250,7 @@ function comboSummaryLabel107(){
  if(s.designer)parts.push('谱师/曲师: '+s.designer);
  if(s.ach)parts.push(COMBO_ACH_LIST107.find(a=>a.id===s.ach)?.label.replace(/^[^\s]+\s/,'')||s.ach);
  if(s.exactScore)parts.push('精确分 '+Number(s.exactScore).toLocaleString());
+ if(s.sortAsc)parts.push('升序');
  if(!parts.length&&!s.song50Key&&isComboActive107())return s.poolMode==='withNew'?`自定义 B${cnt} (含NEW)`:`全曲 B${cnt}`;
  if(!s.song50Key&&isComboActive107())parts.push(s.poolMode==='withNew'?`含NEW分池 (${cnt}首)`:`完整 ${cnt} 首`);
  return parts.join(' · ')||`官方标准 B${cnt}`;
@@ -315,11 +318,37 @@ function parseComboCommand107(raw){
   cmd=cmd.replace(/完整/g,' ');
  }
 
+ // 2b. Sort direction modifiers (MUST strip before count/designer so e.g. "小鳥遊さん20 升序" keeps full pen-name search & extracts 20!)
+ const ascRe=/(?:升序|正序|从低到高|由低到高|倒数|底分)|(?:^|[\s\u4e00-\u9fff])(?:ascending|asc)(?=$|[\s\u4e00-\u9fff\d])/gi;
+ const descRe=/(?:降序|从高到低|由高到低)|(?:^|[\s\u4e00-\u9fff])(?:descending|desc)(?=$|[\s\u4e00-\u9fff\d])/gi;
+ if(ascRe.test(cmd)){
+  comboState107.sortAsc=true;
+  cmd=cmd.replace(ascRe,m=>/^[a-z]/i.test(m)||/^(?:升序|正序|从低到高|由低到高|倒数|底分)$/.test(m)?' ':m[0]+' ');
+ }else if(descRe.test(cmd)){
+  comboState107.sortAsc=false;
+  cmd=cmd.replace(descRe,m=>/^[a-z]/i.test(m)||/^(?:降序|从高到低|由高到低)$/.test(m)?' ':m[0]+' ');
+ }
+
  // 3. Exact 6~7 digit score (900000..1010000)
  const scoreMatch=cmd.match(/(?<!\d)(9\d{5}|100\d{4}|1010000)(?!\d)/);
  if(scoreMatch){
   comboState107.exactScore=scoreMatch[1];
   cmd=cmd.replace(scoreMatch[1],' ');
+ }
+
+ // 3b. Split glued numeric creator alias + chart count (e.g. "32320" -> "323 20")
+ const numCreatorAliases=new Set(['323',...(typeof getCreatorNumericAliases222==='function'?getCreatorNumericAliases222():[])]);
+ {
+  const tr=cmd.trim();
+  for(const na of numCreatorAliases){
+   if(tr.length>na.length&&tr.startsWith(na)&&/^\d{2,3}$/.test(tr.slice(na.length))){
+    const tailN=Number(tr.slice(na.length));
+    if(Number.isInteger(tailN)&&tailN>=20&&tailN<=200){
+     cmd=na+' '+tailN;
+     break;
+    }
+   }
+  }
  }
 
  // 4. Extract chart count (e.g. b20, b30, b 30, b40, b100, b200, 40首, trailing 20..200 such as AJ200 / 寸40) before constant/level
@@ -346,7 +375,8 @@ function parseComboCommand107(raw){
   const tailNumMatch=cmd.match(/(?<![\d.])(\d{2,3})\s*$/);
   if(tailNumMatch){
    const parsedT=Number(tailNumMatch[1]);
-   if(Number.isInteger(parsedT)&&parsedT>=20&&parsedT<=200){
+   const isSoleNumericCreator=cmd.trim()===tailNumMatch[1]&&numCreatorAliases.has(tailNumMatch[1]);
+   if(!isSoleNumericCreator&&Number.isInteger(parsedT)&&parsedT>=20&&parsedT<=200){
     comboState107.limit=parsedT;explicitCount108=true;
     cmd=cmd.slice(0,tailNumMatch.index)+' ';
    }
@@ -366,6 +396,42 @@ function parseComboCommand107(raw){
  if(lvMatch){
   comboState107.level=lvMatch[1].replace('级','');
   cmd=cmd.replace(lvMatch[0],' ');
+ }
+
+ // 6b. Protect active creator aliases/pen-names (static + live admin audit overrides) from single-char ach/diff/ver traps (e.g. 小鸟游/红牛/黑魔/紫罗兰/绿化/323/admin-added aliases)!
+ const protectedCreators=[];
+ {
+  const reservedComboWords=new Set([
+   '1justice','一justice','1正义','1小','1j','低难度op更高','低难度更高','op倒挂','倒挂','紫超黑','红超紫','inv',
+   '纯sss','仅sss','纯鸟','仅鸟','纯ss+','仅ss+','纯ssp','仅ssp','纯ss','仅ss','纯s+','仅s+','纯sp','仅sp',
+   '纯s','仅s','纯aaa','仅aaa','鸟加','sss+','sssp','理论','ajc','fullchain','锁血','名刀','血压','通关','clear','全连','fc','aj','ap','sss','ss+','ssp','ss','s+','sp','aaa',
+   '黑谱','紫谱','红谱','黄谱','绿谱','ultima','ult','master','mas','expert','exp','advanced','adv','basic','bas','we',"world's end",'worlds end'
+  ]);
+  for(const g of COMBO_GENRES107)for(const a of g.aliases)reservedComboWords.add(a.toLowerCase());
+  for(const v of COMBO_VERSIONS107)for(const a of v.aliases)reservedComboWords.add(a.toLowerCase());
+  const candSet=new Set();
+  for(const [k,list] of Object.entries(EXTRA_DESIGNER_ALIASES107)){
+   if(k.length>=2)candSet.add(k.toLowerCase());
+   for(const a of list){const n=String(a||'').normalize('NFKC').trim().toLowerCase();if(n.length>=2)candSet.add(n);}
+  }
+  if(typeof getCreatorProtectTerms222==='function'){
+   for(const t of getCreatorProtectTerms222())candSet.add(t);
+  }
+  const candidates=[...candSet].filter(t=>t.length>=2&&!reservedComboWords.has(t)).sort((a,b)=>b.length-a.length);
+  for(const term of candidates){
+   if(!cmd.includes(term))continue;
+   const isAscii=/^[a-z0-9_+.-]+$/i.test(term);
+   const idx=cmd.indexOf(term);
+   if(idx<0)continue;
+   if(isAscii){
+    const before=idx>0?cmd[idx-1]:'';
+    const after=idx+term.length<cmd.length?cmd[idx+term.length]:'';
+    if(/[a-z0-9]/i.test(before)||/[a-z]/i.test(after))continue;
+   }
+   const ph='\x01c'+protectedCreators.length+'\x01';
+   protectedCreators.push(cmd.slice(idx,idx+term.length));
+   cmd=cmd.slice(0,idx)+ph+cmd.slice(idx+term.length);
+  }
  }
 
  // 7. Achievement keywords
@@ -396,11 +462,20 @@ function parseComboCommand107(raw){
  const matchAchWord167=(src,w)=>{
   if(/^[a-z0-9+]+$/i.test(w)){
    const escW=w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-   const re=new RegExp('(?:^|[\\s\\u4e00-\\u9fff])('+escW+')(?=$|[\\s\\u4e00-\\u9fff\\d])','i');
+   const re=new RegExp('(?:^|[\\s\\u4e00-\\u9fff\\x01])('+escW+')(?=$|[\\s\\u4e00-\\u9fff\\d\\x01])','i');
    const m=src.match(re);
    return m?{matched:m[0],lead:m[0].slice(0,m[0].length-m[1].length)}:null;
   }
   return src.includes(w)?{matched:w,lead:''}:null;
+ };
+ const matchTokenBoundary222=(src,w)=>{
+  if(/^[a-z0-9+&'\s-]+$/i.test(w)&&/[a-z]/i.test(w)){
+   const escW=w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+   const re=new RegExp('(?<![a-z])('+escW+')(?![a-z])','i');
+   const m=src.match(re);
+   return m?m[0]:null;
+  }
+  return src.includes(w)?w:null;
  };
  for(const [words,achId] of achRules){
   let hitObj=null;
@@ -415,7 +490,8 @@ function parseComboCommand107(raw){
 
  // 8. Genre keywords
  for(const g of COMBO_GENRES107){
-  const hit=g.aliases.find(a=>cmd.includes(a));
+  let hit=null;
+  for(const a of g.aliases){hit=matchTokenBoundary222(cmd,a);if(hit)break;}
   if(hit){
    comboState107.genre=g.id;
    cmd=cmd.replace(hit,' ');
@@ -426,7 +502,8 @@ function parseComboCommand107(raw){
  // 9. Version keywords
  const sortedVers=[...COMBO_VERSIONS107].sort((a,b)=>b.label.length-a.label.length);
  for(const v of sortedVers){
-  const hit=v.aliases.find(a=>cmd.includes(a));
+  let hit=null;
+  for(const a of v.aliases){hit=matchTokenBoundary222(cmd,a);if(hit)break;}
   if(hit){
    comboState107.version=String(v.version);
    cmd=cmd.replace(hit,' ');
@@ -443,7 +520,11 @@ function parseComboCommand107(raw){
   [['黄谱','黄','advanced','adv'],'1'],
   [['绿谱','绿','basic','bas'],'0']
  ]){
-  const hit=words.find(w=>w==='we'?/(?:^|\s)we(?=$|\s|\d)/i.test(cmd):cmd.includes(w));
+  let hit=null;
+  for(const w of words){
+   if(w==='we'){if(/(?:^|\s)we(?=$|\s|\d)/i.test(cmd)){hit='we';break;}}
+   else{const m=matchTokenBoundary222(cmd,w);if(m){hit=m;break;}}
+  }
   if(hit){
    comboState107.diff=dIdx;
    cmd=hit==='we'?cmd.replace(/(?:^|\s)we(?=$|\s|\d)/i,' '):cmd.replace(hit,' ');
@@ -451,12 +532,18 @@ function parseComboCommand107(raw){
   }
  }
 
- // 10b. Trailing chart count uncovered after stripping diff/version/genre/ach (e.g. "sskr30 紫", "100号30 mas")
+ // Restore protected creator spans before post-strip count extraction & designer assignment
+ if(protectedCreators.length){
+  cmd=cmd.replace(/\x01c(\d+)\x01/g,(_,i)=>protectedCreators[Number(i)]||'');
+ }
+
+ // 10b. Trailing chart count uncovered after stripping diff/version/genre/ach (e.g. "sskr30 紫", "100号30 mas", "小鸟游20 紫")
  if(!explicitCount108){
   const postTailMatch=cmd.trim().match(/(?<![\d.])(\d{2,3})\s*$/);
   if(postTailMatch){
    const parsedPT=Number(postTailMatch[1]);
-   if(Number.isInteger(parsedPT)&&parsedPT>=20&&parsedPT<=200){
+   const isSoleNumericCreator=cmd.trim()===postTailMatch[1]&&numCreatorAliases.has(postTailMatch[1]);
+   if(!isSoleNumericCreator&&Number.isInteger(parsedPT)&&parsedPT>=20&&parsedPT<=200){
     comboState107.limit=parsedPT;explicitCount108=true;
     const trimmed=cmd.trim();
     cmd=trimmed.slice(0,postTailMatch.index)+' ';
@@ -478,7 +565,7 @@ function matchDesigner107(r,query){
  const art=normalizedAliasText(r.artist||'');
  if(nd.includes(q)||art.includes(q))return true;
  for(const [key,aliases] of Object.entries(EXTRA_DESIGNER_ALIASES107)){
-  if(aliases.some(a=>normalizedAliasText(a)===q||q.includes(normalizedAliasText(a)))){
+  if(aliases.some(a=>normalizedAliasText(a)===q)){
    if(aliases.some(a=>nd.includes(normalizedAliasText(a))||art.includes(normalizedAliasText(a))))return true;
   }
  }
@@ -623,8 +710,12 @@ function computeComboB50Rows107(sourcePool,opts={}){
  }
  const floorU=v=>typeof ratingUnits==='function'?ratingUnits(v):Math.floor(Math.max(0,v||0)*100+1e-7);
 
- // 3. Strictly sort ALL custom tables by single-chart Rating descending (then score descending)
- pool.sort((a,b)=>floorU(b.rating)-floorU(a.rating)||(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0));
+ // 3. Sort custom tables by single-chart Rating (descending by default, ascending when 升序/asc requested)
+ if(s.sortAsc){
+  pool.sort((a,b)=>floorU(a.rating)-floorU(b.rating)||(a.rating||0)-(b.rating||0)||(a.score||0)-(b.score||0));
+ }else{
+  pool.sort((a,b)=>floorU(b.rating)-floorU(a.rating)||(b.rating||0)-(a.rating||0)||(b.score||0)-(a.score||0));
+ }
 
  // 4. Apply pool limit (全 N 首 vs 含 NEW 分池)
  if(s.poolMode==='withNew'){
@@ -856,17 +947,31 @@ function renderComboQueryPanel107(){
  }
  $('#comboToggleBtn107').onclick=()=>{
   comboState107.open=!comboState107.open;
+  if(comboState107.open&&typeof creatorSearchMatch103!=='function'&&typeof window.ensureChunk198==='function'){
+   window.ensureChunk198('creator-search').then(()=>{if(comboState107.command)parseComboCommand107(comboState107.command);if(comboState107.designer)render();}).catch(()=>{});
+  }
   renderComboQueryPanel107();
  };
  const headLeft=panel.querySelector('.combo-head-left107');
  if(headLeft){
   headLeft.style.cursor='pointer';
-  headLeft.onclick=()=>{comboState107.open=!comboState107.open;renderComboQueryPanel107();};
+  headLeft.onclick=()=>{
+   comboState107.open=!comboState107.open;
+   if(comboState107.open&&typeof creatorSearchMatch103!=='function'&&typeof window.ensureChunk198==='function'){
+    window.ensureChunk198('creator-search').then(()=>{if(comboState107.command)parseComboCommand107(comboState107.command);if(comboState107.designer)render();}).catch(()=>{});
+   }
+   renderComboQueryPanel107();
+  };
  }
  if(s.open){
   $('#comboCmdForm107').onsubmit=e=>{
    e.preventDefault();
-   parseComboCommand107($('#comboCmdInput107').value);
+   const rawCmd=$('#comboCmdInput107').value;
+   if(typeof creatorSearchMatch103!=='function'&&typeof window.ensureChunk198==='function'){
+    window.ensureChunk198('creator-search').then(()=>{parseComboCommand107(rawCmd);page=1;render();}).catch(()=>{parseComboCommand107(rawCmd);page=1;render();});
+    return;
+   }
+   parseComboCommand107(rawCmd);
    page=1;render();
   };
   $('#comboClearBtn107').onclick=()=>{resetComboState107(false);page=1;render();};
@@ -1183,8 +1288,8 @@ if(typeof shareExportSelection==='function'){
    const effVersion=Number(opts?.version||constantVersion)||24500;
    const comboRows=computeComboB50Rows107(all,{region:effRegion,version:effVersion});
    const s=comboState107;
-   const pureCount=!s.genre&&!s.version&&s.diff===''&&!s.level&&!s.constant&&!s.designer&&!s.ach&&!s.exactScore&&!s.fittedMode&&!s.song50Key;
-   const pureFitted=Boolean(s.fittedMode)&&!s.genre&&!s.version&&s.diff===''&&!s.level&&!s.constant&&!s.designer&&!s.ach&&!s.exactScore&&!s.song50Key;
+   const pureCount=!s.genre&&!s.version&&s.diff===''&&!s.level&&!s.constant&&!s.designer&&!s.ach&&!s.exactScore&&!s.fittedMode&&!s.song50Key&&!s.sortAsc;
+   const pureFitted=Boolean(s.fittedMode)&&!s.genre&&!s.version&&s.diff===''&&!s.level&&!s.constant&&!s.designer&&!s.ach&&!s.exactScore&&!s.song50Key&&!s.sortAsc;
    const label=pureCount?(s.poolMode==='withNew'?('自定义 B'+targetLimit+' (含NEW)'):('全曲 B'+targetLimit)):pureFitted?comboSummaryLabel107():('自定义分表 · '+comboSummaryLabel107());
    const groupLabel=pureCount?(s.poolMode==='withNew'?('CUSTOM B'+targetLimit+' (OLD + NEW)'):('BEST '+targetLimit)):label;
    const regInfoExp=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(effRegion):{base:effRegion==='cn'?'cn':'jp',includeDeleted:effRegion==='jp_all'||effRegion==='cn_all'||effRegion==='intl_all'};

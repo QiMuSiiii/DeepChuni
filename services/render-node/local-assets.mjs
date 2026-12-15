@@ -12,6 +12,7 @@ const ALLOWED_PROXY_PATTERNS = [
   /^\/jacket\/\d{1,7}$/,
   /^\/_jackets\/[a-f0-9]{64}\.webp$/,
   /^\/game-art\/(?:character|trophy|plate|icon)\/\d{1,7}$/,
+  /^\/penguin-asset\/(?:icon|tex|base)\/[a-zA-Z0-9_.-]{1,64}$/,
   /^\/api\/chart-sheet\/[a-z0-9_-]{1,24}\/[a-z0-9_-]{1,32}\/[a-z0-9_-]{1,16}\.webp$/i,
   /^\/api\/chart-layer\/[a-z0-9_-]{1,24}\/(?:bg|obj)\/[a-z0-9_.-]{1,64}\.webp$/i,
   /^\/api\/games\/chartle\/layer$/,
@@ -32,6 +33,7 @@ function isImmutableProxyPath(pathname) {
     /^\/api\/chart-sheet\//.test(pathname) ||
     /^\/api\/chart-layer\//.test(pathname) ||
     /^\/jacket\/\d{1,7}$/.test(pathname) ||
+    /^\/penguin-asset\/(?:icon|tex|base)\//.test(pathname) ||
     /^\/theme\//.test(pathname)
   );
 }
@@ -40,6 +42,7 @@ function isImmutableProxyPath(pathname) {
 function isLongTtlImmutablePath(pathname) {
   return (
     /^\/_jackets\/[a-f0-9]{64}\.webp$/.test(pathname) ||
+    /^\/penguin-asset\/(?:icon|tex|base)\//.test(pathname) ||
     /^\/api\/chart-sheet\//.test(pathname) ||
     /^\/api\/chart-layer\//.test(pathname)
   );

@@ -466,7 +466,7 @@ async function buildBuiltinCreatorsCatalog222(env){
   });
  }
 
- cachedBuiltinCreators222={cacheKey:idx.cacheKey,items,byId:new Map(items.map(x=>[x.id,x]))};
+ cachedBuiltinCreators222={cacheKey:idx.cacheKey,items,byId:new Map(items.map(x=>[x.id,x])),idxList:idx.list};
  return cachedBuiltinCreators222;
 }
 
@@ -503,13 +503,27 @@ export async function adminAliasCreatorsList222(env,url){
   if(seenIds.has(id)||custom?.deleted)continue;
   const identities=cleanAliasList222(custom.identities||[]);
   const aliases=cleanAliasList222(custom.aliases||[]);
+  const role=custom.role||'penname';
+  let songCount=0;
+  const norms=identities.map(normAuditText222).filter(Boolean);
+  if(norms.length&&base.idxList){
+   for(const s of base.idxList){
+    if(role==='designer'||role==='penname'){
+     if(s.designers.some(d=>{const dn=normAuditText222(d);return norms.some(k=>k.length>=2?dn.includes(k):dn===k);})){songCount++;continue;}
+    }
+    if(role==='artist'||role==='penname'){
+     const an=normAuditText222(s.artist);
+     if(norms.some(k=>k.length>=2?an.includes(k):an===k))songCount++;
+    }
+   }
+  }
   merged.push({
    id,
-   role:custom.role||'penname',
+   role,
    name:String(custom.name||identities[0]||aliases[0]||id),
    identities,aliases,
-   hasPenNames:identities.length>1||custom.role==='penname',
-   songCount:0,
+   hasPenNames:identities.length>1||role==='penname',
+   songCount,
    builtin:false,
    modified:true,
    custom:true

@@ -643,13 +643,17 @@ function addTodoItem105(row,customTarget=null,note=''){
     todoIdMap171.set(tempId,String(res.id));
     const cur=todos105.find(x=>String(x.id)===tempId);
     if(cur)cur.id=String(res.id);
-    // Sync data-todo-* attributes in place if card is currently rendered (zero full re-render flicker)
-    document.querySelectorAll(`[data-todo-target-sel="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoTargetSel=String(res.id);});
-    document.querySelectorAll(`[data-todo-toggle="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoToggle=String(res.id);});
-    document.querySelectorAll(`[data-todo-del="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoDel=String(res.id);});
-    document.querySelectorAll(`[data-todo-custom-num="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoCustomNum=String(res.id);});
-    document.querySelectorAll(`[data-todo-custom-save="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoCustomSave=String(res.id);});
-    document.querySelectorAll(`[data-todo-custom-cancel="${CSS.escape(tempId)}"]`).forEach(el=>{el.dataset.todoCustomCancel=String(res.id);});
+    // Sync all data-todo-* attributes in place if card is currently rendered (zero full re-render flicker)
+    const nextId=String(res.id),escOld=CSS.escape(tempId);
+    for(const [attr,prop] of [
+     ['todo-target-sel','todoTargetSel'],['todo-toggle','todoToggle'],['todo-del','todoDel'],
+     ['todo-custom-num','todoCustomNum'],['todo-custom-save','todoCustomSave'],['todo-custom-cancel','todoCustomCancel'],
+     ['todo-pin','todoPin'],['todo-edit-note','todoEditNote'],['todo-note-inp','todoNoteInp'],
+     ['todo-note-save','todoNoteSave'],['todo-note-cancel','todoNoteCancel'],['todo-sel-id','todoSelId'],
+     ['todo-upgrade','todoUpgrade'],['todo-custom-rt','todoCustomRt'],['todo-rt-save','todoRtSave'],['todo-rt-preview','todoRtPreview']
+    ]){
+     document.querySelectorAll(`[data-${attr}="${escOld}"]`).forEach(el=>{el.dataset[prop]=nextId;});
+    }
    }
   }catch(err){
    todos105=snapshot;
@@ -2417,7 +2421,7 @@ async function openTodoQueue105(opts={}){
   // Card-level interactions
   listHost.querySelectorAll('[data-todo-sel-id]').forEach(chk=>{
    chk.onchange=()=>{
-    const id=chk.dataset.todoSelId;
+    const id=resolveTodoServerId171(chk.dataset.todoSelId);
     if(chk.checked)selectedIds.add(id);else selectedIds.delete(id);
     renderCardsOnly();
    };
@@ -2427,7 +2431,7 @@ async function openTodoQueue105(opts={}){
   });
   listHost.querySelectorAll('[data-todo-pin]').forEach(btn=>{
    btn.onclick=()=>{
-    const id=btn.dataset.todoPin;
+    const id=resolveTodoServerId171(btn.dataset.todoPin);
     const item=todos105.find(x=>String(x.id)===String(id));
     if(!item)return;
     const m=parseTodoMeta264(item.note);
@@ -2439,7 +2443,7 @@ async function openTodoQueue105(opts={}){
   });
   listHost.querySelectorAll('[data-todo-edit-note]').forEach(btn=>{
    btn.onclick=()=>{
-    const id=btn.dataset.todoEditNote;
+    const id=resolveTodoServerId171(btn.dataset.todoEditNote);
     if(String(editingNoteId)===String(id)){editingNoteId=null;renderCardsOnly();return;}
     const item=todos105.find(x=>String(x.id)===String(id));
     if(!item)return;
@@ -2469,7 +2473,7 @@ async function openTodoQueue105(opts={}){
   });
   listHost.querySelectorAll('[data-todo-note-save]').forEach(btn=>{
    btn.onclick=()=>{
-    const id=btn.dataset.todoNoteSave;
+    const id=resolveTodoServerId171(btn.dataset.todoNoteSave);
     const item=todos105.find(x=>String(x.id)===String(id));
     if(!item)return;
     const oldMeta=parseTodoMeta264(item.note);
@@ -2486,7 +2490,7 @@ async function openTodoQueue105(opts={}){
   });
   listHost.querySelectorAll('[data-todo-target-sel]').forEach(sel=>{
    sel.onchange=()=>{
-    const id=sel.dataset.todoTargetSel;
+    const id=resolveTodoServerId171(sel.dataset.todoTargetSel);
     const item=todos105.find(x=>String(x.id)===String(id));
     const chart=item?fastLookup(item.songId,item.difficulty):null;
     if(sel.value==='custom'){
@@ -2522,8 +2526,8 @@ async function openTodoQueue105(opts={}){
   });
   listHost.querySelectorAll('[data-todo-custom-save]').forEach(btn=>{
    btn.onclick=()=>{
-    const id=btn.dataset.todoCustomSave;
-    const inp=listHost.querySelector(`[data-todo-custom-num="${CSS.escape(id)}"]`);
+    const rawId=btn.dataset.todoCustomSave,id=resolveTodoServerId171(rawId);
+    const inp=listHost.querySelector(`[data-todo-custom-num="${CSS.escape(rawId)}"]`)||listHost.querySelector(`[data-todo-custom-num="${CSS.escape(id)}"]`);
     const val=Math.round(Number(inp?.value));
     if(!Number.isInteger(val)||val<0||val>1010000){toast('请输入 0 ～ 1,010,000 之间的目标分数');return;}
     const spec={targetType:val===1010000?'ajc':'score',targetValue:val};
@@ -2532,28 +2536,28 @@ async function openTodoQueue105(opts={}){
    };
   });
   listHost.querySelectorAll('[data-todo-custom-rt]').forEach(inp=>{
-   const id=inp.dataset.todoCustomRt;
+   const rawId=inp.dataset.todoCustomRt,id=resolveTodoServerId171(rawId);
    const item=todos105.find(x=>String(x.id)===String(id));
    const chart=item?fastLookup(item.songId,item.difficulty):null;
    inp.oninput=()=>{
     editingCustomRt=inp.value;
     const ev=resolveTodoRatingSpec231(chart,editingCustomRt,constantVersion);
-    const pv=listHost.querySelector(`[data-todo-rt-preview="${CSS.escape(id)}"]`);
-    const saveBtn=listHost.querySelector(`[data-todo-rt-save="${CSS.escape(id)}"]`);
+    const pv=listHost.querySelector(`[data-todo-rt-preview="${CSS.escape(rawId)}"]`)||listHost.querySelector(`[data-todo-rt-preview="${CSS.escape(id)}"]`);
+    const saveBtn=listHost.querySelector(`[data-todo-rt-save="${CSS.escape(rawId)}"]`)||listHost.querySelector(`[data-todo-rt-save="${CSS.escape(id)}"]`);
     if(pv){pv.textContent=ev.msg;pv.classList.toggle('is-err',!ev.ok);}
     if(saveBtn)saveBtn.disabled=!ev.ok;
    };
    inp.onkeydown=e=>{
-    if(e.key==='Enter'){e.preventDefault();listHost.querySelector(`[data-todo-rt-save="${CSS.escape(id)}"]`)?.click();}
+    if(e.key==='Enter'){e.preventDefault();(listHost.querySelector(`[data-todo-rt-save="${CSS.escape(rawId)}"]`)||listHost.querySelector(`[data-todo-rt-save="${CSS.escape(id)}"]`))?.click();}
     else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();editingTargetId=null;renderCardsOnly();}
    };
   });
   listHost.querySelectorAll('[data-todo-rt-save]').forEach(btn=>{
    btn.onclick=()=>{
-    const id=btn.dataset.todoRtSave;
+    const rawId=btn.dataset.todoRtSave,id=resolveTodoServerId171(rawId);
     const item=todos105.find(x=>String(x.id)===String(id));
     const chart=item?fastLookup(item.songId,item.difficulty):null;
-    const inp=listHost.querySelector(`[data-todo-custom-rt="${CSS.escape(id)}"]`);
+    const inp=listHost.querySelector(`[data-todo-custom-rt="${CSS.escape(rawId)}"]`)||listHost.querySelector(`[data-todo-custom-rt="${CSS.escape(id)}"]`);
     const ev=resolveTodoRatingSpec231(chart,inp?.value,constantVersion);
     if(!ev.ok){toast(ev.msg);return;}
     const ok=updateTodoTarget164(id,ev.spec);
@@ -2570,22 +2574,22 @@ async function openTodoQueue105(opts={}){
    };
   });
   listHost.querySelectorAll('[data-todo-toggle]').forEach(b=>b.onclick=()=>{
-   const id=b.dataset.todoToggle,nextSt=b.dataset.next;
+   const id=resolveTodoServerId171(b.dataset.todoToggle),nextSt=b.dataset.next;
    const ent=allEnriched.find(x=>String(x.t.id)===String(id));
    updateTodoStatus105(id,nextSt,nextSt==='done'?(ent?.curScore??null):null);
    renderCardsOnly();
   });
   listHost.querySelectorAll('[data-todo-del]').forEach(b=>b.onclick=()=>{
-   const id=String(b.dataset.todoDel);
-   const removed=todos105.find(x=>String(x.id)===id||String(x.id)===resolveTodoServerId171(id));
+   const rawId=String(b.dataset.todoDel),id=resolveTodoServerId171(rawId);
+   const removed=todos105.find(x=>String(x.id)===rawId||String(x.id)===id);
    deleteTodoItem105(id);
-   selectedIds.delete(id);
+   selectedIds.delete(rawId);selectedIds.delete(id);
    if(removed)showUndo([{...removed}],`已移除「${chartTitle105(removed.songId,removed.difficulty)}」`);
    renderCardsOnly();
   });
   listHost.querySelectorAll('[data-todo-upgrade]').forEach(b=>b.onclick=()=>{
-   const id=String(b.dataset.todoUpgrade);
-   const ent=allEnriched.find(x=>String(x.t.id)===id);
+   const id=resolveTodoServerId171(String(b.dataset.todoUpgrade));
+   const ent=allEnriched.find(x=>String(x.t.id)===String(id));
    if(!ent?.nextUp)return;
    const base=Math.max(ent.resolvedScore??0,ent.curScore??0)||null;
    upgradeTodo264(id,ent.nextUp,base);

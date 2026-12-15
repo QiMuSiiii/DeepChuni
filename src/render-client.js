@@ -336,6 +336,18 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
      try { meta = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(fbRes.headers.get('X-Render-Meta') || ''), c => c.charCodeAt(0)))); } catch {}
      return { ...meta, bytes, contentType: fbRes.headers.get('Content-Type') || 'image/jpeg', deliveryMode: 'binary', remote: true };
     }
+    if (fbRes && fbRes.status !== 409) {
+     let fbErr = null;
+     try { fbErr = await fbRes.json(); } catch {}
+     const fbCode = String(fbErr?.code || '');
+     const fbMsg = String(fbErr?.error || '');
+     if (fbRes.status === 429) throw new AppError('当前出图排队人数较多，请稍后重试', 429, 'RENDER_QUEUE_FULL');
+     if (fbRes.status === 504) throw new AppError('生成长图超时，请重试', 504, 'RENDER_TIMEOUT');
+     if (fbRes.status >= 500) {
+      throw new AppError(fbMsg && fbMsg.length <= 28 ? fbMsg : '出图服务维护中，请稍后重试', fbRes.status, fbCode || 'RENDER_REMOTE_ERROR');
+     }
+     throw new AppError(fbMsg || '图片渲染失败', fbRes.status, fbCode || 'RENDER_CLIENT_ERROR');
+    }
    }
    throw new AppError('曲库资源同步中，请稍后重试', 503, 'RENDER_ASSET_SYNCING');
   }

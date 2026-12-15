@@ -3156,7 +3156,7 @@ self.addEventListener('fetch',e=>{
   return new Response(cachedBody.text,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'ETag':etag}});
  };
  if(path==='/api/aliases'){
-  const ov222=typeof loadAliasOverrides222==='function'?await loadAliasOverrides222(env):{songs:{},creators:{items:{}},rev:'0-0'};
+  const ov222=typeof loadAliasOverrides222==='function'?await loadAliasOverrides222(env,true):{songs:{},creators:{items:{}},rev:'0-0'};
   if(u.searchParams.get('fast')==='1'&&(!songAliasesCache132||songAliasesCache132.expires<=Date.now())){
    ctx.waitUntil(songAliases132(env).catch(()=>{}));
    const fastMap=new Map();
@@ -3165,10 +3165,10 @@ self.addEventListener('fetch',e=>{
     if(Array.isArray(names))fastMap.set(id,[...new Set([...(fastMap.get(id)||[]),...names])]);
    }
    if(typeof applySongAliasOverrides222==='function')applySongAliasOverrides222(fastMap,ov222.songs);
-   return etagJSON({aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=60, stale-while-revalidate=600','aliases-builtin-'+ov222.rev);
+   return etagJSON({aliases:[...fastMap].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-builtin-'+ov222.rev);
   }
   const index=await songAliases132(env);
-  return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=120, stale-while-revalidate=1800','aliases-'+ov222.rev);
+  return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-'+ov222.rev);
  }
  if(path==='/api/fitted-constants'&&method==='GET')return await publicFittedConstantsApi221(request,env);
  if(path==='/api/courses')return etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
@@ -3710,10 +3710,11 @@ self.addEventListener('fetch',e=>{
  if(path==='/qq-bot/render'){
   // v232: Dedicated lightweight render shell — strips unused site CSS, preloads export + qqbot-render chunks in parallel with app.js, and enables browser HTTP caching.
   const expRev=typeof BUILD_INFO!=='undefined'&&BUILD_INFO.chunkJsRevs?.export?BUILD_INFO.chunkJsRevs.export:'';
+  const csRev=typeof BUILD_INFO!=='undefined'&&BUILD_INFO.chunkJsRevs?.['creator-search']?BUILD_INFO.chunkJsRevs['creator-search']:'';
   const qrRev=typeof BUILD_INFO!=='undefined'&&BUILD_INFO.chunkJsRevs?.['qqbot-render']?BUILD_INFO.chunkJsRevs['qqbot-render']:'';
   const fontsTag=typeof RENDER_FONTS_CSS==='string'&&RENDER_FONTS_CSS?`<style>${RENDER_FONTS_CSS}</style>`:'';
   let renderHtml=(await readAppDocument(request,env)).replace(/<link[^>]+href="\/app\.css[^"]*"[^>]*>/i,fontsTag);
-  const extraScripts=(expRev?`<script src="/chunks/export.js?v=${expRev}" defer></script>`:'')+(qrRev?`<script src="/chunks/qqbot-render.js?v=${qrRev}" defer></script>`:'');
+  const extraScripts=(csRev?`<script src="/chunks/creator-search.js?v=${csRev}" defer></script>`:'')+(expRev?`<script src="/chunks/export.js?v=${expRev}" defer></script>`:'')+(qrRev?`<script src="/chunks/qqbot-render.js?v=${qrRev}" defer></script>`:'');
   if(extraScripts){
    renderHtml=renderHtml.replace(/(<script[^>]+src="\/app\.js[^"]*"[^>]*><\/script>)/i,`$1${extraScripts}`);
   }

@@ -29,6 +29,7 @@ const QQ132_COMMANDS={
  定数表:'constants',定数查歌:'constant',定数:'const_auto',ds:'const_auto',DS:'const_auto',
  拟合定数表:'fitted_constants',拟合ds:'fitted_constants',拟合DS:'fitted_constants',nhds:'fitted_constants',NHDS:'fitted_constants',fitds:'fitted_constants',FITDS:'fitted_constants',
  随机:'random',sj:'random',SJ:'random',
+ 随机企鹅:'random_penguin',随企鹅:'random_penguin',企鹅换装:'random_penguin',随机换装:'random_penguin',randompenguin:'random_penguin',RANDOMPENGUIN:'random_penguin',
  鸟率:'sss',sss:'sss',SSS:'sss','SSS率':'sss','sss率':'sss',
  鸟加率:'sssp','鸟+':'sssp','鸟+率':'sssp',sssp:'sssp',SSSP:'sssp','SSS+':'sssp','sss+':'sssp','SSS+率':'sssp','sss+率':'sssp','sssp率':'sssp','SSSP率':'sssp',
  'AJC率':'ajc','ajc率':'ajc',理论值率:'ajc',理论率:'ajc',AJC:'ajc',ajc:'ajc','MAX率':'ajc','max率':'ajc',
@@ -304,6 +305,9 @@ function qq195AllowBareGroup(cleaned,cmd){
  }
  if(n==='random'){
   return /^(?:随机|sj)\s*(?:[1-9]|1[0-6])(?:\+|\.\d)?(?:\s|$)/i.test(norm)?cmd:null;
+ }
+ if(n==='random_penguin'){
+  return /^(?:随机企鹅|随企鹅|企鹅换装|随机换装|randompenguin)(?:\s|$)/i.test(norm)?cmd:null;
  }
  if(n==='bind'){
   return (qq154WebCodePattern.test(inp.toUpperCase())||qq132CodePattern.test(inp.toLowerCase()))?cmd:null;
@@ -1190,6 +1194,7 @@ function triggerLxnsAliasBgRefresh132(ctx=null){
  liveLxnsAliasesCache132.inflight=job;
  if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(job);
 }
+let workerCreatorOvRev222='';
 async function songAliases132(env=null,ctx=null){
  // Decoupled from hot path: return builtin + cached live aliases in 0ms; refresh LXNS asynchronously in background.
  triggerLxnsAliasBgRefresh132(ctx);
@@ -1198,7 +1203,11 @@ async function songAliases132(env=null,ctx=null){
  }
  const base=songAliasesCache132.map;
  if(!env||typeof loadAliasOverrides222!=='function'||typeof applySongAliasOverrides222!=='function')return base;
- const ov=await loadAliasOverrides222(env);
+ const ov=await loadAliasOverrides222(env,true);
+ if(typeof applyCreatorAliasOverrides222==='function'&&workerCreatorOvRev222!==ov.rev){
+  applyCreatorAliasOverrides222(ov.creators||null);
+  workerCreatorOvRev222=ov.rev;
+ }
  if(!ov?.songs||!Object.keys(ov.songs).length)return base;
  if(songAliasesCache132.effRev===ov.rev&&songAliasesCache132.effMap)return songAliasesCache132.effMap;
  const merged=new Map();
@@ -1210,11 +1219,32 @@ async function songAliases132(env=null,ctx=null){
 }
 function qq132Search(songs,search,index){
  const raw=String(search??'').trim();
- const query=qq132Norm(raw),id=/^\d+$/.test(raw)?raw:null;
+ const scopedCreator=typeof creatorQuery103==='function'?creatorQuery103(raw):null;
+ const query=qq132Norm(scopedCreator?scopedCreator.value:raw),id=/^\d+$/.test(raw)?raw:null;
  if(!query)return [];
  const tokens=typeof searchTokens173==='function'?searchTokens173(raw):[query];
+ const hasCreatorMatch=typeof creatorSearchMatch103==='function';
+ const matchSongCreator=(song,qStr,role)=>{
+  if(!hasCreatorMatch||!qStr)return false;
+  if(role!=='designer'&&creatorSearchMatch103(song,qStr,'artist'))return true;
+  if(role!=='artist'){
+   for(const d of (song.difficulties||[])){
+    if(creatorSearchMatch103({id:song.id,level_index:d.difficulty,artist:song.artist,note_designer:d.note_designer},qStr,'designer'))return true;
+   }
+  }
+  return false;
+ };
  const matched=[];
  for(const song of songs){
+  if(scopedCreator){
+   if(matchSongCreator(song,scopedCreator.value,scopedCreator.role)){
+    const diffs=song.difficulties||[];
+    const mas=diffs.find(d=>Number(d.difficulty)===3)||diffs.find(d=>Number(d.difficulty)===4)||diffs[diffs.length-1];
+    const mc=Number.isFinite(mas?.level_value)?mas.level_value:-1;
+    matched.push({song,rank:2,mc});
+   }
+   continue;
+  }
   if(id===String(song.id)){matched.push({song,rank:0,mc:99});continue;}
   const title=qq132Norm(song.title);
   const aliases=(index.get(String(song.id))||[]).map(qq132Norm).filter(Boolean);
@@ -1235,6 +1265,9 @@ function qq132Search(songs,search,index){
   }else if(query.length>=2){
    const artist=qq132Norm(song.artist);
    if(artist&&artist.includes(query))rank=10;
+  }
+  if(rank===99&&hasCreatorMatch&&query.length>=2&&matchSongCreator(song,raw,'all')){
+   rank=11;
   }
   if(rank<99){
    const diffs=song.difficulties||[];
@@ -3358,6 +3391,58 @@ async function qq199HandleGroupGuessRank(env,event){
  ].join('\n');
 }
 
+let qq244PenguinWardrobeCache=null;
+const QQ244_PENGUIN_SLOTS=[
+ {key:'wear',label:'服装',en:'WEAR',def:1100001},
+ {key:'head',label:'头饰',en:'HEAD',def:1200001},
+ {key:'face',label:'脸部',en:'FACE',def:1300001},
+ {key:'skin',label:'鞋套',en:'SKIN',def:1400001},
+ {key:'item',label:'手持',en:'ITEM',def:1500001},
+ {key:'front',label:'前景',en:'FRONT',def:1600001},
+ {key:'back',label:'背景',en:'BACK',def:1700001}
+];
+async function qq244LoadPenguinWardrobe(env){
+ if(qq244PenguinWardrobeCache)return qq244PenguinWardrobeCache;
+ try{
+  const r2=typeof getR2RuntimeAsset223==='function'?getR2RuntimeAsset223('penguin-wardrobe244'):null;
+  if(r2?.bytes){
+   qq244PenguinWardrobeCache=JSON.parse(new TextDecoder().decode(r2.bytes));
+   return qq244PenguinWardrobeCache;
+  }
+  const asset=typeof ASSETS==='object'&&ASSETS?ASSETS['penguin-wardrobe244']:null;
+  if(asset?.assetKey&&env?.ASSETS){
+   const res=await env.ASSETS.fetch(new Request(qq132Origin(env)+'/_bundled/'+asset.assetKey));
+   if(res.ok){qq244PenguinWardrobeCache=await res.json();return qq244PenguinWardrobeCache;}
+  }
+  if(asset?.b64){
+   const bin=atob(asset.b64);
+   const bytes=new Uint8Array(bin.length);
+   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+   qq244PenguinWardrobeCache=JSON.parse(new TextDecoder().decode(bytes));
+   return qq244PenguinWardrobeCache;
+  }
+ }catch{}
+ return null;
+}
+function qq244PickRandomPenguin(wardrobe){
+ const items=Array.isArray(wardrobe?.items)?wardrobe.items:[];
+ const defaults=wardrobe?.defaults||{};
+ const rand=new Uint32Array(QQ244_PENGUIN_SLOTS.length);
+ crypto.getRandomValues(rand);
+ const outfit={},parts=[];
+ QQ244_PENGUIN_SLOTS.forEach((slot,idx)=>{
+  const defId=Number(defaults[slot.key]||slot.def);
+  const allInSlot=items.filter(it=>it&&it.slot===slot.key&&Number.isFinite(Number(it.id)));
+  const nonDef=allInSlot.filter(it=>Number(it.id)!==defId&&!it.def);
+  const pool=nonDef.length?nonDef:allInSlot;
+  const picked=pool.length?pool[rand[idx]%pool.length]:{id:defId,name:'ノーマル'};
+  const id=Number(picked.id)||defId;
+  outfit[slot.key]=id;
+  parts.push({key:slot.key,label:slot.label,en:slot.en,id,name:String(picked.name||('#'+id))});
+ });
+ return {outfit,parts};
+}
+
 async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  if(event.group)await qq199TouchGroupMember(env,event).catch(()=>{});
  if(typeof annual231RecordQqCommand==='function'&&name&&!['help','status','page','upload_score'].includes(name)){
@@ -3379,6 +3464,29 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  if(name==='help'){
   const opts=qq132Options(input);
   return qq149ImageResult({kind:'help',group:Boolean(event.group),region:opts.region||'cn',version:opts.version||24527,...(opts.theme?{theme:opts.theme}:{})});
+ }
+ if(name==='random_penguin'){
+  const opts=qq132Options(input);
+  let theme=opts.theme||'';
+  if(!theme&&input&&typeof QQ151_THEME_MAP==='object'){
+   for(const tok of String(input).trim().split(/\s+/)){
+    const k=tok.toLowerCase();
+    if(Object.hasOwn(QQ151_THEME_MAP,k)){theme=QQ151_THEME_MAP[k];break;}
+   }
+  }
+  const wardrobe=await qq244LoadPenguinWardrobe(env);
+  if(!wardrobe||!Array.isArray(wardrobe.items)||!wardrobe.items.length){
+   return '企鹅换装目录暂未就绪，请稍后再试。';
+  }
+  const {outfit,parts}=qq244PickRandomPenguin(wardrobe);
+  return qq149ImageResult({
+   kind:'random-penguin',
+   outfit,
+   parts,
+   region:opts.region||'cn',
+   version:opts.version||24527,
+   ...(theme?{theme}:{})
+  });
  }
  if(name==='status')return '大肥鹅已连接 DeepChuni · '+BUILD_INFO.version;
  if(name.startsWith('game_')){

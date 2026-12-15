@@ -323,7 +323,7 @@ function levelCanvasCard99(ctx,row,x,y,w,h,image,theme,showLevel=false,opts=null
   ctx.shadowBlur=isAjc?16:isSssp?14:11;
   ctx.shadowOffsetY=4;
   const cardGrad=ctx.createLinearGradient(x,y,x,y+h);
-  cardGrad.addColorStop(0,t.cardBgTop);cardGrad.addColorStop(1,t.cardBgBot||t.cardBgTop);
+  cardGrad.addColorStop(0,t.cardBgTop);cardGrad.addColorStop(1,t.cardBgBot||t.cardBg||t.cardBgTop);
   ctx.fillStyle=cardGrad;
   shareCanvasRound(ctx,x,y,w,h,16);ctx.fill();
   ctx.restore();
@@ -798,7 +798,7 @@ function drawConstTableTile126(ctx,row,x,y,w,h,image,theme,overlayScores){
 
  ctx.save();
  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=8;ctx.shadowOffsetY=3;
- ctx.fillStyle=isDark?(overlayScores?'rgba(20,28,42,0.94)':'rgb(20,28,42)'):(overlayScores?'rgba(255,255,255,0.95)':'#ffffff');
+ ctx.fillStyle=isDark?(overlayScores?'rgba(20,28,42,0.94)':'rgb(20,28,42)'):(overlayScores?(t.cardBgTop||'rgba(239,242,252,0.91)'):(typeof shareExportSolidColor108==='function'?shareExportSolidColor108(t.cardBgTop||'rgba(239,242,252,0.91)'):'rgb(239,242,252)'));
  shareCanvasRound(ctx,x,y,w,h,12);ctx.fill();
  ctx.restore();
 

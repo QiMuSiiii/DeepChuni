@@ -144,7 +144,7 @@ try {
     sdvxChart: sampleSdvxChart
   };
 
-  // 1. Test ALL 13 image kinds + diverse themes
+  // 1. Test ALL 14 image kinds + diverse themes
   const kindCases = [
     { name: 'b50-xvx', payload: { spec: { kind: 'b50', region: 'jp', version: 25000, theme: 'xvx' }, account } },
     { name: 'b50-mystery-customcard', payload: { spec: { kind: 'b50', mixed: true, mode: 'mixed50', sheetCount: 50, region: 'jp', version: 25000, theme: 'mystery' }, account } },
@@ -161,7 +161,8 @@ try {
     { name: 'help-origin', payload: { spec: { kind: 'help', group: true, region: 'cn', version: 24527, theme: 'origin' } } },
     { name: 'help-mystery', payload: { spec: { kind: 'help', group: true, region: 'cn', version: 24527, theme: 'mystery' } } },
     { name: 'game-lens-new', payload: { spec: { kind: 'game-lens', jacket: complexSong.id, zoomPct: 30, cx: 0.5, cy: 0.5, clues: ['BPM 200', 'ORIGINAL'], theme: 'new' } } },
-    { name: 'game-chartle-reveal', payload: { spec: { kind: 'game-chartle', reveal: true, won: true, attempts: 2, visibleMeasures: 4, songTitle: complexSong.title, songMeta: { title: complexSong.title, artist: complexSong.artist, jacket: complexSong.id, genre: complexSong.genre, versionName: 'X-VERSE-X', masLevel: '15', masConst: 15.0, bpm: complexSong.bpm || 200, masNotes: 2500, designer: 'Test' }, theme: 'xvx' } } }
+    { name: 'game-chartle-reveal', payload: { spec: { kind: 'game-chartle', reveal: true, won: true, attempts: 2, visibleMeasures: 4, songTitle: complexSong.title, songMeta: { title: complexSong.title, artist: complexSong.artist, jacket: complexSong.id, genre: complexSong.genre, versionName: 'X-VERSE-X', masLevel: '15', masConst: 15.0, bpm: complexSong.bpm || 200, masNotes: 2500, designer: 'Test' }, theme: 'xvx' } } },
+    { name: 'random-penguin-xvx', expectedTotal: 7, payload: { spec: { kind: 'random-penguin', outfit: { wear: 2100001, head: 1200001, face: 1300001, skin: 1400001, item: 1500001, front: 1600001, back: 1700001 }, parts: [{ key: 'wear', label: '服装', en: 'WEAR', id: 2100001, name: 'Tシャツ「CHUNITHM」' }, { key: 'head', label: '头饰', en: 'HEAD', id: 1200001, name: 'ノーマル' }, { key: 'face', label: '脸部', en: 'FACE', id: 1300001, name: 'ノーマル' }, { key: 'skin', label: '鞋套', en: 'SKIN', id: 1400001, name: 'ノーマル' }, { key: 'item', label: '手持', en: 'ITEM', id: 1500001, name: 'ノーマル' }, { key: 'front', label: '前景', en: 'FRONT', id: 1600001, name: 'ノーマル' }, { key: 'back', label: '背景', en: 'BACK', id: 1700001, name: 'ノーマル' }], theme: 'xvx' } } }
   ];
 
   const coveredKinds = new Set();

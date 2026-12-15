@@ -151,6 +151,12 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
    rtTimings.drawMs=Math.round(perfNow()-tDraw0);
    return await finishEncode(card.canvas,{total:1,label:card.label});
   }
+  if(spec.kind==='random-penguin'){
+   const tDraw0=perfNow();
+   const card=await qqBrowserRandomPenguin(spec,theme);
+   rtTimings.drawMs=Math.round(perfNow()-tDraw0);
+   return await finishEncode(card.canvas,{total:7,label:card.label});
+  }
   if(spec.kind==='song'){
    const tDraw0=perfNow();
    const card=await qq152BrowserSongOverview(data,region,version,theme);
@@ -252,6 +258,9 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
    combo.resetCombo();
    const explicitCount=Number.isInteger(Number(spec.sheetCount??spec.customLimit))&&Number(spec.sheetCount??spec.customLimit)>=1&&Number(spec.sheetCount??spec.customLimit)<=200?Number(spec.sheetCount??spec.customLimit):null;
    if(spec.kind==='combo'){
+    if(typeof applyCreatorAliasOverrides222==='function'){
+     applyCreatorAliasOverrides222(data?.creatorOverrides||null);
+    }
     combo.parseComboCommand(spec.command);
     if(explicitCount&&typeof combo.setComboLimit==='function')combo.setComboLimit(explicitCount);
     if(!combo.isComboActive())throw Error('未识别分表条件，请试试「分表 AJ50」');
@@ -2098,9 +2107,9 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
   {cmd:'aj 14.8',alias:'AJ率 / AJC率 / FC率',tag:'全档达成率',tagCol:'#eab308',
    desc:'查 AJ / AJC / FC / SS+ / SS / S+ 达成率，支持日服/国际服与 asc 升序查最难',
    ex:'aj 14.8  ｜  aj 15.5 日服  ｜  ajc 15.2 jp  ｜  aj 14.8 cs asc 2页'},
-  {cmd:'sj 14',alias:'随机 14 MAS',tag:'随机抽曲',tagCol:'#f59e0b',
-   desc:'按等级与单/多难度随机抽一首谱面（不填参数全库随机）',
-   ex:'sj 14+  ｜  sj 14 mas+ult  ｜  随机 13+ jp  ｜  随机 14 国际服'},
+  {cmd:'sj 14 / 随机企鹅',alias:'随机抽曲 / 随企鹅 / 企鹅换装',tag:'随机抽曲 & 换装',tagCol:'#f59e0b',
+   desc:'sj 按等级/难度随机抽曲；发送「随机企鹅」7 部位全随机装扮官方中二企鹅并出图',
+   ex:'sj 14+  ｜  sj 14 mas+ult  ｜  随机企鹅  ｜  随机企鹅 主题:神秘'},
   {cmd:'猜歌 / 看谱猜歌 / 小游戏',alias:'支持限定范围 · 统一查歌卡揭晓',tag:'UP · 互动小游戏',tagCol:'#ec4899',
    desc:'曲绘/实谱/开字母/Wordle/高低擂台，可限定等级/定数/乐曲种类/版本/区服/黑谱（猜中发查歌图）',
    ex:'猜歌 原创 14+  ｜  看谱猜歌 东方 14.0-14.9  ｜  开字母 luminous 日服  ｜  高低擂台 偏难'}
@@ -2111,8 +2120,8 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
    desc:'b 为官方 B30+N20；混合b50 / b 混合 mate 不分新旧曲；b20–b200 自定义曲数',
    ex:'b  ｜  混合b50 mate  ｜  b 混合  ｜  b40  ｜  b200 jp mate'},
   {cmd:'fb AJ50',alias:'分表 / 自定义分表',tag:'自定义分表',tagCol:'#ec4899',
-   desc:'按任意筛选条件生成自定义分表长图（支持 寸/名刀/1J/倒挂 与最高 200 首）',
-   ex:'fb AJ50  ｜  fb AJ200  ｜  fb 纯鸟  ｜  fb 倒挂  ｜  fb 14+ AJ'},
+   desc:'按谱师/条件生成自定义分表长图（支持 寸/名刀/1J/倒挂/升序 与最高 200 首）',
+   ex:'fb AJ50  ｜  fb 小鸟游20 升序  ｜  fb 323  ｜  fb 纯鸟  ｜  fb 倒挂'},
   {cmd:'fs 12+ / 拟合fs 14+',alias:'分数列表 / 拟合分数列表',tag:'支持拟合排序',tagCol:'#0284c7',
    desc:'按等级/定数范围查成绩长图，加「拟合」或发「拟合fs 14+」每 0.1 一组从左到右按次位排',
    ex:'fs 12+ 已游玩  ｜  拟合fs 14+  ｜  fs 15.0-15.2 拟合  ｜  拟合fs 15 站内 已游玩'},
@@ -2651,6 +2660,247 @@ async function qq169BrowserGameChartle(spec,resolvedTheme){
  shareCanvasText(ctx,t.name+'  ·  DEEPCHUNI.XYZ',W-pad-16,footY+22,300,14.5,t.sectionAccent,900);
  ctx.restore();
  return {canvas,label:'看谱猜歌'};
+}
+
+// ============================================================================
+// Random Penguin Showcase Card (14-Layer Official CHUNITHM-NET Compositor)
+// ============================================================================
+async function qqBrowserRandomPenguin(spec,resolvedTheme){
+ const themeKey=QQ151_VALID_THEMES.includes(resolvedTheme)?resolvedTheme:'xvx';
+ const t=shareExportThemeSpec108(themeKey);
+ const isDark=Boolean(t.isDark);
+ const isMystery=themeKey==='mystery';
+ const DEFAULTS={wear:1100001,head:1200001,face:1300001,skin:1400001,item:1500001,front:1600001,back:1700001};
+ const SLOTS=[
+  {key:'wear',label:'服装',en:'WEAR',accent:'#3b82f6'},
+  {key:'head',label:'头饰',en:'HEAD',accent:'#ec4899'},
+  {key:'face',label:'脸部',en:'FACE',accent:'#f59e0b'},
+  {key:'skin',label:'鞋套',en:'SKIN',accent:'#10b981'},
+  {key:'item',label:'手持',en:'ITEM',accent:'#8b5cf6'},
+  {key:'front',label:'前景',en:'FRONT',accent:'#06b6d4'},
+  {key:'back',label:'背景',en:'BACK',accent:'#6366f1'}
+ ];
+ const rawOutfit=spec?.outfit&&typeof spec.outfit==='object'?spec.outfit:{};
+ const o={};
+ for(const s of SLOTS){
+  const v=Math.floor(Number(rawOutfit[s.key]));
+  o[s.key]=Number.isFinite(v)&&v>0?v:DEFAULTS[s.key];
+ }
+ const partMap=new Map();
+ for(const p of (Array.isArray(spec?.parts)?spec.parts:[])){
+  if(p?.key)partMap.set(String(p.key),p);
+ }
+
+ const loadImg=url=>new Promise(resolve=>{
+  if(!url){resolve(null);return;}
+  const img=new Image();
+  img.crossOrigin='anonymous';
+  img.onload=()=>resolve(img.naturalWidth>0?img:null);
+  img.onerror=()=>resolve(null);
+  img.src=url;
+ });
+ const texUrl=id=>`/penguin-asset/tex/${encodeURIComponent(id)}?v=244`;
+ const iconUrl=id=>`/penguin-asset/icon/${encodeURIComponent(id)}?v=244`;
+ const baseUrl=name=>`/penguin-asset/base/${encodeURIComponent(name)}?v=303`;
+
+ const useHair=!o.head||Number(o.head)===DEFAULTS.head;
+ const texSpecs={
+  hair:useHair?baseUrl('hair'):null,
+  face:baseUrl('face'),
+  handR:baseUrl('hand_r'),
+  handL:baseUrl('hand_l'),
+  skin:texUrl(o.skin),
+  wear:o.wear?texUrl(o.wear):null,
+  head:o.head?texUrl(o.head):null,
+  faceCover:o.face!==DEFAULTS.face?texUrl(o.face):null,
+  item:o.item!==DEFAULTS.item?texUrl(o.item):null,
+  front:o.front!==DEFAULTS.front?texUrl(o.front):null,
+  back:o.back!==DEFAULTS.back?texUrl(o.back):null
+ };
+ const texKeys=Object.keys(texSpecs);
+ const [texLoaded,iconLoaded,bgImg,mysteryArt]=await Promise.all([
+  Promise.all(texKeys.map(k=>loadImg(texSpecs[k]))),
+  Promise.all(SLOTS.map(s=>loadImg(iconUrl(o[s.key])))),
+  t.bgPath?shareExportImage(t.bgPath,3500):Promise.resolve(null),
+  isMystery?shareExportLoadAssets({kind:'help',theme:themeKey}).catch(()=>null):Promise.resolve(null)
+ ]);
+ const im={};
+ texKeys.forEach((k,i)=>{im[k]=texLoaded[i];});
+ const icons={};
+ SLOTS.forEach((s,i)=>{icons[s.key]=iconLoaded[i];});
+ const bgImgs=new Map();
+ if(bgImg)bgImgs.set('bg',bgImg);
+ if(mysteryArt instanceof Map)for(const [mk,mv] of mysteryArt)bgImgs.set(mk,mv);
+
+ // Exact 14-layer official CHUNITHM-NET 544x660 compositor (matches src/penguin-dressup244.js)
+ const pCv=document.createElement('canvas');
+ pCv.width=544;pCv.height=660;
+ const pCtx=pCv.getContext('2d');
+ if(pCtx){
+  if(im.back)pCtx.drawImage(im.back,0,50,544,588);
+  if(im.skin){
+   const sw=im.skin.naturalWidth||256,sh=im.skin.naturalHeight||512;
+   const fy=Math.round(sh*408/512),fh=sh-fy,fw=Math.round(sw*84/256);
+   pCtx.drawImage(im.skin,0,fy,fw,fh,168,560,84,104);
+   pCtx.drawImage(im.skin,fw,fy,fw,fh,294,560,84,104);
+  }
+  if(im.hair)pCtx.drawImage(im.hair,220,42,92,156);
+  if(im.skin){
+   const sw=im.skin.naturalWidth||256,sh=im.skin.naturalHeight||512;
+   const bh=Math.round(sh*408/512);
+   pCtx.drawImage(im.skin,0,0,sw,bh,144,186,256,408);
+  }
+  if(im.wear)pCtx.drawImage(im.wear,14,212,516,436);
+  if(im.face)pCtx.drawImage(im.face,214,200,116,128);
+  if(im.faceCover)pCtx.drawImage(im.faceCover,156,192,232,208);
+  if(im.head)pCtx.drawImage(im.head,74,56,400,300);
+  if(im.handR)pCtx.drawImage(im.handR,104,356,72,144);
+  if(im.handL)pCtx.drawImage(im.handL,368,356,72,144);
+  if(im.item){
+   const iw=im.item.naturalWidth||400,ih=im.item.naturalHeight||544,half=Math.floor(iw/2);
+   pCtx.save();pCtx.translate(18+100,100+272);pCtx.rotate(-5*Math.PI/180);pCtx.drawImage(im.item,0,0,half,ih,-100,-272,200,544);pCtx.restore();
+   pCtx.save();pCtx.translate(326+100,100+272);pCtx.rotate(5*Math.PI/180);pCtx.drawImage(im.item,half,0,iw-half,ih,-100,-272,200,544);pCtx.restore();
+  }
+  if(im.front)pCtx.drawImage(im.front,0,60,544,588);
+ }
+
+ const W=960,H=706,pad=26;
+ const canvas=document.createElement('canvas');
+ canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext('2d');
+ try{
+  shareCanvasThemeBackdrop108(ctx,themeKey,bgImgs,W,H);
+
+  // Header
+  const headY=22;
+  const hInk=t.headerInk||t.ink,hSub=t.headerSub||t.inkSub;
+  shareCanvasPill108(ctx,'DEEPCHUNI · PENGUIN STUDIO',pad,headY,{size:12.5,weight:900,height:26,padX:12,radius:8,bg:t.pillBg,border:t.pillBorder,color:t.sectionAccent});
+  ctx.save();
+  if(isMystery){ctx.shadowColor='rgba(46,6,0,0.88)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;}
+  shareCanvasText(ctx,'随机企鹅换装',pad,headY+58,420,30,hInk,900);
+  shareCanvasText(ctx,'7 部位官方素材全随机组合 · 发送「随机企鹅」再来一套',pad+198,headY+56,470,14.5,hSub,700);
+  ctx.restore();
+  shareCanvasPill108(ctx,t.badge||t.name,W-pad,headY+16,{align:'right',size:13.5,weight:900,height:30,padX:14,radius:10,bg:t.pillBg,border:t.pillBorder,color:t.pillText});
+
+  // Main two-column layout
+  const mainY=96,mainH=548;
+  const leftW=444,gap=18,rightX=pad+leftW+gap,rightW=W-pad-rightX;
+
+  // Left Stage Panel (Penguin Showcase)
+  if(isMystery&&typeof mysteryDrawEnamelCard232==='function'){
+   mysteryDrawEnamelCard232(ctx,pad,mainY,leftW,mainH,18,mysteryArt,{lineWidth:2.4,corners:true,sparks:true,sparkSize:14});
+  }else{
+   ctx.save();
+   ctx.shadowColor=t.cardShadow;ctx.shadowBlur=18;ctx.shadowOffsetY=6;
+   const sg=ctx.createLinearGradient(pad,mainY,pad,mainY+mainH);
+   sg.addColorStop(0,t.cardBgTop);sg.addColorStop(1,t.cardBg);
+   ctx.fillStyle=sg;
+   shareCanvasRound(ctx,pad,mainY,leftW,mainH,18);ctx.fill();
+   ctx.shadowColor='transparent';
+   ctx.strokeStyle=t.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
+   ctx.restore();
+  }
+
+  // Soft stage spotlight & pedestal shadow behind penguin
+  ctx.save();
+  shareCanvasRound(ctx,pad,mainY,leftW,mainH,18);ctx.clip();
+  const cx=pad+leftW/2,cy=mainY+mainH*0.48;
+  const spot=ctx.createRadialGradient(cx,cy-20,24,cx,cy,230);
+  spot.addColorStop(0,isDark?'rgba(255,255,255,0.12)':'rgba(255,255,255,0.52)');
+  spot.addColorStop(0.65,isDark?'rgba(56,189,248,0.05)':'rgba(255,255,255,0.12)');
+  spot.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=spot;ctx.fillRect(pad,mainY,leftW,mainH);
+  // Subtle pedestal shadow under penguin feet
+  ctx.fillStyle=isDark?'rgba(0,0,0,0.42)':'rgba(30,41,59,0.14)';
+  ctx.beginPath();ctx.ellipse(cx,mainY+mainH-42,118,16,0,0,Math.PI*2);ctx.fill();
+  // Draw composited 544x660 penguin crisp & centered
+  const drawH=506,drawW=Math.round(drawH*544/660);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  ctx.drawImage(pCv,Math.round(cx-drawW/2),mainY+Math.round((mainH-drawH)/2)-4,drawW,drawH);
+  ctx.restore();
+
+  // Right Outfit List Panel
+  if(isMystery&&typeof mysteryDrawEnamelCard232==='function'){
+   mysteryDrawEnamelCard232(ctx,rightX,mainY,rightW,mainH,18,mysteryArt,{lineWidth:2.4,corners:true,sparks:false});
+  }else{
+   ctx.save();
+   ctx.shadowColor=t.cardShadow;ctx.shadowBlur=18;ctx.shadowOffsetY=6;
+   const rg=ctx.createLinearGradient(rightX,mainY,rightX,mainY+mainH);
+   rg.addColorStop(0,t.cardBgTop);rg.addColorStop(1,t.cardBg);
+   ctx.fillStyle=rg;
+   shareCanvasRound(ctx,rightX,mainY,rightW,mainH,18);ctx.fill();
+   ctx.shadowColor='transparent';
+   ctx.strokeStyle=t.cardBorder;ctx.lineWidth=1.5;ctx.stroke();
+   ctx.restore();
+  }
+
+  // Right panel header
+  shareCanvasText(ctx,'✦  本次随机装扮清单（7 部位）',rightX+18,mainY+34,rightW-36,18,t.ink,900);
+  ctx.save();
+  ctx.strokeStyle=t.cardDivider;ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(rightX+16,mainY+48);ctx.lineTo(rightX+rightW-16,mainY+48);ctx.stroke();
+  ctx.restore();
+
+  // 7 Slot Rows
+  const rowX=rightX+16,rowW=rightW-32,rowH=62,rowGap=8,rowsStartY=mainY+58;
+  SLOTS.forEach((slot,idx)=>{
+   const ry=rowsStartY+idx*(rowH+rowGap);
+   const part=partMap.get(slot.key);
+   const itemId=o[slot.key];
+   const itemName=part?.name||('#'+itemId);
+
+   // Row card shell
+   ctx.save();
+   ctx.fillStyle=isDark?'rgba(255,255,255,0.06)':isMystery?'rgba(255,250,232,0.88)':'rgba(255,255,255,0.58)';
+   shareCanvasRound(ctx,rowX,ry,rowW,rowH,12);ctx.fill();
+   ctx.strokeStyle=t.cardDivider;ctx.lineWidth=1;ctx.stroke();
+   // Left slot color bar
+   ctx.fillStyle=slot.accent;
+   shareCanvasRound(ctx,rowX,ry,5,rowH,3);ctx.fill();
+   ctx.restore();
+
+   // Mini icon (46x46)
+   const ix=rowX+13,iy=ry+8,iSize=46;
+   ctx.save();
+   ctx.fillStyle=isDark?'rgba(15,23,42,0.75)':'rgba(255,255,255,0.78)';
+   shareCanvasRound(ctx,ix,iy,iSize,iSize,9);ctx.fill();
+   ctx.strokeStyle=t.cardBorder;ctx.lineWidth=1;ctx.stroke();
+   const ic=icons[slot.key];
+   if(ic&&ic.naturalWidth>0){
+    shareCanvasRound(ctx,ix+1,iy+1,iSize-2,iSize-2,8);ctx.clip();
+    const scale=Math.min((iSize-4)/ic.naturalWidth,(iSize-4)/ic.naturalHeight);
+    const dw=ic.naturalWidth*scale,dh=ic.naturalHeight*scale;
+    ctx.drawImage(ic,ix+(iSize-dw)/2,iy+(iSize-dh)/2,dw,dh);
+   }else{
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    shareCanvasText(ctx,slot.en,ix+iSize/2,iy+iSize/2,iSize-6,11,slot.accent,900);
+   }
+   ctx.restore();
+
+   // Slot badge + ID + Item Name
+   const tx=ix+iSize+12,tw=rowX+rowW-tx-12;
+   shareCanvasPill108(ctx,slot.label+' · '+slot.en,tx,ry+7,{size:11,weight:900,height:20,padX:8,radius:6,bg:isDark?'rgba(255,255,255,0.10)':t.pillBg,border:slot.accent,color:isDark?'#f8fafc':slot.accent});
+   ctx.save();
+   ctx.textAlign='right';
+   shareCanvasText(ctx,'#'+itemId,rowX+rowW-12,ry+21,92,11.5,t.inkMuted,700);
+   ctx.restore();
+   shareCanvasText(ctx,itemName,tx,ry+49,tw,16.5,t.ink,800);
+  });
+
+  // Footer
+  const footY=H-48;
+  ctx.save();
+  ctx.fillStyle=t.pillBg;shareCanvasRound(ctx,pad,footY,W-pad*2,30,9);ctx.fill();
+  ctx.strokeStyle=t.pillBorder;ctx.lineWidth=1.1;ctx.stroke();
+  shareCanvasText(ctx,'DeepChuni · 随机企鹅换装（支持加主题如「随机企鹅 mate」/「随机企鹅 神秘」）',pad+14,footY+20,680,13.5,t.footerInk,800);
+  ctx.textAlign='right';
+  shareCanvasText(ctx,t.name+'  ·  DEEPCHUNI.XYZ',W-pad-14,footY+20,240,13.5,t.sectionAccent,900);
+  ctx.restore();
+  if(isMystery&&typeof mysteryDrawPiercingEyeOverlay242==='function')mysteryDrawPiercingEyeOverlay242(ctx);
+ }finally{
+  qq150ReleaseCanvas(pCv);
+ }
+ return {canvas,label:'随机企鹅换装'};
 }
 
 if(typeof globalThis!=='undefined'){
