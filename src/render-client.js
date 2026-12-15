@@ -215,6 +215,7 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
   account: preloadedData?.account || null,
   userTheme: preloadedData?.userTheme || '',
   ...(preloadedData?.songInfo ? { songInfo: preloadedData.songInfo } : {}),
+  ...(preloadedData?.creatorOverrides ? { creatorOverrides: preloadedData.creatorOverrides } : {}),
   maxBytes,
   timeoutMs: budgetMs,
   ...(expectedAssetRev ? { expectedAssetRev } : {})
@@ -300,7 +301,13 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
   let errJson = null;
   try { errJson = await res.json(); } catch {}
   const errCode = String(errJson?.code || '');
-  const errMsg = String(errJson?.error || '');
+  const cleanRemoteErr = raw => {
+   const first = String(raw || '').split(/\r?\n/)[0].replace(/^page\.evaluate:\s*/i, '').replace(/^(?:Error|TypeError|RangeError):\s*/i, '').trim();
+   if (!first) return '';
+   if (first.length <= 60 && /[\u4e00-\u9fff]/.test(first) && !/\b(?:ReferenceError|TypeError|SyntaxError|Cannot read|is not defined|is not a function)\b/i.test(first)) return first;
+   return first.length <= 28 ? first : '';
+  };
+  const errMsg = cleanRemoteErr(errJson?.error || '');
 
   if (res.status === 429) throw new AppError('当前出图排队人数较多，请稍后重试', 429, 'RENDER_QUEUE_FULL');
   if (res.status === 504) throw new AppError('生成长图超时，请重试', 504, 'RENDER_TIMEOUT');
@@ -340,11 +347,11 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
      let fbErr = null;
      try { fbErr = await fbRes.json(); } catch {}
      const fbCode = String(fbErr?.code || '');
-     const fbMsg = String(fbErr?.error || '');
+     const fbMsg = cleanRemoteErr(fbErr?.error || '');
      if (fbRes.status === 429) throw new AppError('当前出图排队人数较多，请稍后重试', 429, 'RENDER_QUEUE_FULL');
      if (fbRes.status === 504) throw new AppError('生成长图超时，请重试', 504, 'RENDER_TIMEOUT');
      if (fbRes.status >= 500) {
-      throw new AppError(fbMsg && fbMsg.length <= 28 ? fbMsg : '出图服务维护中，请稍后重试', fbRes.status, fbCode || 'RENDER_REMOTE_ERROR');
+      throw new AppError(fbMsg || '出图服务维护中，请稍后重试', fbRes.status, fbCode || 'RENDER_REMOTE_ERROR');
      }
      throw new AppError(fbMsg || '图片渲染失败', fbRes.status, fbCode || 'RENDER_CLIENT_ERROR');
     }
@@ -357,7 +364,7 @@ async function renderViaRemoteService(env, preloadedData, opts = {}) {
    continue;
   }
   if (res.status >= 500) {
-   throw new AppError(errMsg && errMsg.length <= 28 ? errMsg : '出图服务维护中，请稍后重试', res.status, errCode || 'RENDER_REMOTE_ERROR');
+   throw new AppError(errMsg || '出图服务维护中，请稍后重试', res.status, errCode || 'RENDER_REMOTE_ERROR');
   }
   throw new AppError(errMsg || '图片渲染失败', res.status, errCode || 'RENDER_CLIENT_ERROR');
  }

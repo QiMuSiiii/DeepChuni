@@ -1038,7 +1038,9 @@ export class ChromiumRenderPool {
         }
 
         if (err instanceof RenderError) throw err;
-        throw new RenderError(String(err?.message || '图片渲染失败'), 500, 'RENDER_EXECUTION_FAILED');
+        const rawErrMsg = String(err?.message || '图片渲染失败');
+        const cleanErrMsg = rawErrMsg.split(/\r?\n/)[0].replace(/^page\.evaluate:\s*/i, '').replace(/^Error:\s*/i, '').trim() || '图片渲染失败';
+        throw new RenderError(cleanErrMsg, 500, 'RENDER_EXECUTION_FAILED');
       } finally {
         clearTimeout(timer);
         if (onAbort && job.signal) job.signal.removeEventListener('abort', onAbort);

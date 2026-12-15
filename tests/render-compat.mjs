@@ -144,11 +144,24 @@ try {
     sdvxChart: sampleSdvxChart
   };
 
-  // 1. Test ALL 14 image kinds + diverse themes
+  const liveOverrideDesigner = oldCharts.find(x => x.d.note_designer && x.d.note_designer !== '-')?.d.note_designer || '小鳥遊さん';
+  const liveCreatorOverrides = {
+    items: {
+      'custom:designer:compat-live': {
+        role: 'designer',
+        name: liveOverrideDesigner,
+        identities: [liveOverrideDesigner],
+        aliases: ['哈八基米测试']
+      }
+    }
+  };
+
+  // 1. Test ALL 14 image kinds + diverse themes + live creatorOverrides forwarding
   const kindCases = [
     { name: 'b50-xvx', payload: { spec: { kind: 'b50', region: 'jp', version: 25000, theme: 'xvx' }, account } },
     { name: 'b50-mystery-customcard', payload: { spec: { kind: 'b50', mixed: true, mode: 'mixed50', sheetCount: 50, region: 'jp', version: 25000, theme: 'mystery' }, account } },
     { name: 'combo-b200-mystery', expectedTotal: 200, payload: { spec: { kind: 'combo', command: 'b200', sheetCount: 200, customLimit: 200, region: 'jp', version: 25000, theme: 'mystery' }, account } },
+    { name: 'combo-live-admin-alias', payload: { spec: { kind: 'combo', command: '哈八基米测试30 升序', region: 'jp', version: 25000, theme: 'xvx' }, account, creatorOverrides: liveCreatorOverrides } },
     { name: 'level-luminous', payload: { spec: { kind: 'level', level: '13+', region: 'jp', version: 25000, difficulty: 3, theme: 'luminous' }, account } },
     { name: 'constants-sun', payload: { spec: { kind: 'constants', level: '14+', region: 'jp', version: 25000, difficulty: 3, theme: 'sun' } } },
     { name: 'constants-we-fitted', payload: { spec: { kind: 'constants', level: 'WE', weOnly: true, fittedMode: 'hyb', region: 'cn', version: 24527, theme: 'mate' } } },

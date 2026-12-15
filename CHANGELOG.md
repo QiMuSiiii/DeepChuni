@@ -1,3 +1,15 @@
+# v330 · 修复远端渲染链路透传后台实时谱师别名与业务报错解包
+
+2026-12-15，基于 v329。
+
+- 变更：
+  - **打通 Worker → 香港常驻 Chromium 渲染服务 `creatorOverrides` 透传**（`src/render-client.js`、`services/render-node/server.mjs`）：此前 `renderViaRemoteService` 与香港渲染端 `/v1/render` 仅显式转发 `spec / account / userTheme / songInfo`，漏掉了 `creatorOverrides`，导致后台别名审计新加的谱师别名（如 `哈八基米`）在 QQ 机器人 `fb` 查图时未到达渲染页。现两端均完整透传 `creatorOverrides`，后台保存别名后 QQ 机器人 `fb` 立即命中。
+  - **解包 Playwright 业务报错提示**（`services/render-node/browser-pool.mjs`、`src/render-client.js`）：剥离 `page.evaluate: Error:` 前缀与堆栈尾行，避免如 `没有符合分表条件的成绩` 等明确业务提示被误吞为「出图服务维护中，请稍后重试」。
+- 验证：
+  - 新增端到端用例（`tests/render-compat.mjs` `combo-live-admin-alias` 与 `tests/combo-penguin-todo-polish.mjs` 透传+报错解包断言），本地与三端构建校验全部通过。
+- 部署：推送 `main` 后由 Auto Deploy Production 自动滚动更新香港 Chromium 渲染镜像并发布 Worker，核验双域名 `/healthz` 与 `/api/build`。
+- 已知限制：无新增。
+
 # v329 · 护眼分表卡片 + fb 谱师与升序/后台实时别名修复 + QQ 随机企鹅 + 待打置顶修复
 
 2026-12-15，基于 v328。

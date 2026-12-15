@@ -512,7 +512,8 @@ export async function createRenderService(opts = {}) {
             spec,
             account: payload?.account || null,
             userTheme: payload?.userTheme || '',
-            ...(payload?.songInfo ? { songInfo: payload.songInfo } : {})
+            ...(payload?.songInfo ? { songInfo: payload.songInfo } : {}),
+            ...(payload?.creatorOverrides ? { creatorOverrides: payload.creatorOverrides } : {})
           };
 
           const { bytes, meta } = await pool.enqueue({

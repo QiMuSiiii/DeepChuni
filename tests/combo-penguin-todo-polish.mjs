@@ -165,12 +165,20 @@ const read = p => fs.readFile(path.join(root, p), 'utf8');
     constructor(msg, status = 400, code = '') { super(msg); this.status = status; this.code = code; }
   }
   let callCount = 0;
-  const fakeFetch = async () => {
+  let capturedBody = null;
+  const fakeFetch = async (_url, opts) => {
     callCount++;
+    if (opts?.body) {
+      const raw = Buffer.from(opts.body);
+      const text = opts.headers?.['Content-Encoding'] === 'gzip'
+        ? (await import('node:zlib')).gunzipSync(raw).toString('utf8')
+        : raw.toString('utf8');
+      capturedBody = JSON.parse(text);
+    }
     if (callCount === 1) {
       return new Response(JSON.stringify({ code: 'ASSET_REV_MISMATCH', error: 'mismatch' }), { status: 409, headers: { 'Content-Type': 'application/json' } });
     }
-    return new Response(JSON.stringify({ code: 'RENDER_EXEC_ERROR', error: '没有符合分表条件的成绩' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ code: 'RENDER_EXECUTION_FAILED', error: 'page.evaluate: Error: 没有符合分表条件的成绩\n    at qq150BrowserRender (http://127.0.0.1/render-bundle.js:1:1)' }), { status: 500, headers: { 'Content-Type': 'application/json' } });
   };
   const ctx = vm.createContext({
     Math, Number, String, Boolean, Array, Object, Set, Map, Date, JSON, Promise, Uint8Array, TextEncoder, TextDecoder,
@@ -181,15 +189,17 @@ const read = p => fs.readFile(path.join(root, p), 'utf8');
     BUILD_INFO: { renderRevision: 'testrev1234567890' }
   });
   vm.runInContext(regSrc + '\n' + rcSrc, ctx);
+  const sampleOv = { items: { 'designer:3': { role: 'designer', name: 'アミノハバキリ', identities: ['アミノハバキリ'], aliases: ['哈八基米'] } } };
   await assert.rejects(
     () => ctx.renderViaRemoteService(
       { RENDER_SERVICE_URL: 'https://render.example', RENDER_SHARED_SECRET: 'secret123' },
-      { spec: { kind: 'combo', command: '不存在的谱师' }, account: { scores: [] } },
+      { spec: { kind: 'combo', command: '哈八基米30 升序' }, account: { scores: [] }, creatorOverrides: sampleOv },
       { expectedAssetRev: 'rev-old' }
     ),
     err => err.message === '没有符合分表条件的成绩' && err.status === 500
   );
-  assert.equal(callCount, 2, 'Should have retried once without expectedAssetRev and propagated real 500 message');
+  assert.equal(callCount, 2, 'Should have retried once without expectedAssetRev and unwrapped Playwright error message');
+  assert.deepEqual(capturedBody?.creatorOverrides, sampleOv, 'renderViaRemoteService MUST forward creatorOverrides to HK render-node');
 }
 
 // ============================================================================
