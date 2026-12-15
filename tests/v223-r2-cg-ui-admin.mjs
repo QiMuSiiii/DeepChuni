@@ -157,7 +157,7 @@ try {
     });
     assert.equal(r2.status, 200);
     assert.ok(r2.body.reply.some(seg => seg.type === 'image'), 'cg <deleted song> must find deleted song and return image');
-    assert.ok(r2.body.reply.some(seg => seg.type === 'text' && seg.text.includes('已删除曲')), 'deleted song caption must clearly indicate [已删除曲]');
+    assert.ok(r2.body.reply.some(seg => seg.type === 'text' && seg.text.includes('削除曲 · 历史信息')), 'deleted song caption must clearly indicate 削除曲 · 历史信息');
 
     // 2c. Deleted song via `xxxx是什么歌` in another group `888002`
     const r3 = await partnerPost({

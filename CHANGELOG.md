@@ -1,3 +1,17 @@
+# v331 · QQ 机器人回复文案精简优化
+
+2026-12-15，基于 v330。
+
+- 变更：
+  - **精简并统一 QQ 机器人回复文案**（`src/qqbot132.js`、`src/qqbot149.js`、`src/qqbot-v231.js`）：
+    - `状态`、`下一页`、削除曲附文（`削除曲 · 历史信息`）与群聊长图私聊防刷屏回执文案改为更简洁表述。
+    - 精简账号绑定全流程回复（`绑定`、`绑定状态`、`解绑`、`确认绑定`、未绑定查询/同步/传分提示等），`绑定` 直接引导网页 1 步 8 位绑定码，不再附带冗长旧版临时码说明；`传分` 未绑定提示同步遵循 `QQ_BOT_LINKS` 链接开关。
+    - 精简 `默认含删除曲 开/关` 切换成功提示为单行。
+- 验证：
+  - 更新 `tests/qqbot132.mjs` 与 `tests/v223-r2-cg-ui-admin.mjs` 断言并保留旧版 12 位 challenge 兼容路径覆盖；运行三端构建（`build:cloudflare`、`package:selfhost`）、`verify-release`、`debt-check`、`dx:doctor` 与 QQ 机器人相关测试套件全部通过。
+- 部署：PR 合并进 `main` 后由 Auto Deploy Production 自动发布生产 Worker，并核验 `/healthz` 与 `/api/build`。
+- 已知限制：无新增。
+
 # v330 · 修复远端渲染链路透传后台实时谱师别名与业务报错解包
 
 2026-12-15，基于 v329。

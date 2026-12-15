@@ -523,7 +523,8 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  // 1. Resolve bound user
  const ids=await qq132Identities(event);
  const link=await qq154LookupLink(env.DB,ids);
- if(!link?.user_id)return '你还没有绑定 DeepChuni 账号。请登录 deepchuni.xyz/qq-bot 复制「绑定 <8位码>」发送完成绑定后再传分。';
+ const entry=env.QQ_BOT_LINKS==='1'?qq132Origin(env)+'/qq-bot':'DeepChuni 页脚的「QQ 机器人绑定」';
+ if(!link?.user_id)return '你还没有绑定 DeepChuni 账号。打开 '+entry+' 一键复制绑定码并发送「绑定 <8位码>」即可一步绑定。';
  const user=await env.DB.prepare('SELECT id,username,display_name,active_source_id,preferences_json FROM users WHERE id=?').bind(link.user_id).first();
  if(!user)return '未找到对应的 DeepChuni 账号，请重新绑定。';
  if(!qq231CheckUploadRate(user.id))return '⚠️ 传分操作过于频繁（每小时上限 30 次），请稍后再试。';

@@ -490,7 +490,7 @@ async function qq149Api(env,stage,path,body,tokenRef){
 }
 const QQ197_LONG_IMAGE_KINDS=new Set(typeof RENDER_KIND_LIST!=='undefined'&&typeof isLongImageRenderKind==='function'?RENDER_KIND_LIST.filter(isLongImageRenderKind):['b50','combo','level','constants','op','category','version-songs','version-trophy','help']);
 function qq149ScopeCaption(spec){
- if(spec.isDeletedSong)return '已删除曲 · 历史档案';
+ if(spec.isDeletedSong)return '削除曲 · 历史信息';
  const regParsed=typeof parseLibraryRegion164==='function'
   ?parseLibraryRegion164(spec.region||'cn')
   :{base:spec.region==='cn'?'cn':'jp',label:spec.region==='cn'?'国服':'日服'};
@@ -580,7 +580,7 @@ async function qq149Deliver(env,event,result,route,tokenRef,ctx=null){
     if(typeof dmUpload?.file_info==='string'&&dmUpload.file_info){
      const dmReply=await qq149Api(env,'reply',dmRoute,{msg_type:7,...(content?{content}:{}),media:{file_info:dmUpload.file_info},msg_id:event.messageId,msg_seq:1},tokenRef);
      if(typeof dmReply?.id==='string'&&dmReply.id){
-      await qq149Api(env,'reply',route,{msg_type:0,content:'📩 已私聊发送长图，请查收（本群已开启防刷屏长图私聊模式）。',msg_id:event.messageId,msg_seq:2},tokenRef).catch(()=>{});
+      await qq149Api(env,'reply',route,{msg_type:0,content:'📩 已私聊发送，请查收（本群已禁止长图刷屏）。',msg_id:event.messageId,msg_seq:2},tokenRef).catch(()=>{});
       return image;
      }
     }
