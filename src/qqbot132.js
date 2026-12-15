@@ -830,14 +830,14 @@ async function qq132Binding(env,event,{name,input}){
  if(name==='link'){
   const linked=await qq154LookupLink(db,ids);
   return linked
-   ?'当前会话已绑定'+(linked.viaUnion?'（支持跨群/私聊互通）':'')+'。个人查分结果会发在当前会话里。'
-   :'当前会话尚未绑定。打开 '+entry+' 一键复制绑定码并发送「绑定 <8位码>」即可一步绑定，或发送「绑定」查看指引。';
+   ?(linked.viaUnion?'账号已绑定（支持跨群/私聊互通）。':'账号已绑定。个人查分结果会发在当前会话里。')
+   :'尚未绑定。打开 '+entry+' 一键复制绑定码并发送「绑定 <8位码>」即可一步绑定。';
  }
  if(name==='unbind'){
   const deletes=ids.writeKeys.map(k=>db.prepare('DELETE FROM qq_bot_links132 WHERE qq_id=?').bind(k));
   deletes.push(db.prepare('DELETE FROM qq_bot_challenges132 WHERE qq_id=?').bind(who));
   await db.batch(deletes);
-  return '已清除当前会话的绑定和待确认请求。';
+  return '已清除绑定。';
  }
  let confirmCandidate='';
  if(name==='bind'){
@@ -848,31 +848,26 @@ async function qq132Binding(env,event,{name,input}){
     const consumed=await db.prepare("DELETE FROM qq_bot_challenges132 WHERE code_hash=? AND confirm_hash='web1step' AND qq_id LIKE 'web:%' AND expires_at>? RETURNING user_id")
      .bind(await hash('webbind:'+compactCode),now).first();
     if(!consumed?.user_id){
-     return '⚠️ 当前绑定码无效、已过期或已被使用。请打开 '+entry+' 复制最新的 8 位绑定指令后再发送。';
+     return '当前绑定码无效、已过期或已被使用。请打开 '+entry+' 复制最新的 8 位绑定指令后再发送。';
     }
     await db.batch(ids.writeKeys.map(k=>
      db.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?) ON CONFLICT(qq_id) DO UPDATE SET user_id=excluded.user_id,linked_at=excluded.linked_at')
       .bind(k,consumed.user_id,now)
     ));
-    return '✅ 账号绑定成功！已一步关联你的 DeepChuni 账号'+(ids.unionKey?'（已启用跨群/私聊互通）':'')+'。试试发送「b」「我的OP」或「分数列表 13+」。'+
+    return '✅ 账号绑定成功！已关联你的 DeepChuni 账号'+(ids.unionKey?'（已启用跨群/私聊互通）':'')+'。试试发送「b」「我的OP」或「分数列表 13+」。'+
      (event.group?'群聊个人查分结果对群成员可见。':'');
    }
    if(qq132CodePattern.test(rawInput.toLowerCase())){
     confirmCandidate=rawInput.toLowerCase();
    }else{
-    return '⚠️ 绑定码格式不正确（网页一步绑定码为 8 位字母数字）。请打开 '+entry+' 一键复制完整指令「绑定 XXXXXXXX」后发送。';
+    return '⚠️ 绑定码格式不正确（8 位字母数字）。请打开 '+entry+' 一键复制完整指令「绑定 XXXXXXXX」后发送。';
    }
   }else{
-   const code=qq132Code();
-   await db.prepare('INSERT INTO qq_bot_challenges132(qq_id,code_hash,expires_at) VALUES(?,?,?) ON CONFLICT(qq_id) DO UPDATE SET code_hash=excluded.code_hash,expires_at=excluded.expires_at,user_id=NULL,confirm_hash=NULL')
-    .bind(who,await hash(code),now+600000).run();
-   return '【推荐 1 步绑定】登录 DeepChuni 打开 '+entry+'，一键复制 8 位指令「绑定 XXXXXXXX」发给我即可直接绑定！\n'+
-    '（旧版流程：在网页底部输入临时码 '+code+'，10 分钟有效）'+
-    (event.group?'\n个人查询的回复在群里可见。':'');
+   return '登录 DeepChuni 打开 '+entry+'，一键复制 8 位指令「绑定 XXXXXXXX」发给我即可直接绑定！';
   }
  }
  const code=(confirmCandidate||String(input||'').trim().toLowerCase());
- if(!qq132CodePattern.test(code))return '请发送网页显示的完整「确认绑定」指令，或打开 '+entry+' 使用新版 1 步绑定。';
+ if(!qq132CodePattern.test(code))return '请发送网页显示的完整「确认绑定」指令，或打开 '+entry+' 使用 1 步绑定。';
  const confirm=await hash(code);
  const matched=await db.prepare('DELETE FROM qq_bot_challenges132 WHERE qq_id=? AND confirm_hash=? AND expires_at>? AND user_id IS NOT NULL RETURNING user_id')
   .bind(who,confirm,now).first();
@@ -901,7 +896,7 @@ function qqSyncError(error){
 async function qqSyncHandle(env,event,input,ctx=null){
  const ids=await qq132Identities(event);
  const linked=await qq154LookupLink(env.DB,ids);
- if(!linked?.user_id)return '尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或先发送「绑定」查看指引。';
+ if(!linked?.user_id)return '尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送。';
  const user={id:linked.user_id};
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,user.id);
  const sources=await qq157ListUserSources(env.DB,user.id,activeSourceId,true);
@@ -1690,11 +1685,11 @@ async function qq313HandleDeletedPrefCommand(env,event,input){
  }
  if(/^(?:开|开启|启用|包含|是|on|1|true)$/i.test(raw)){
   await qq313SaveDeletedPref(env.DB,linked.user_id,true);
-  return '✅ 已开启「默认包含删除曲」（网页与 QQ 机器人同步生效）。\n后续个人查分、分表、分数列表与 OP 默认包含对应区服删除曲；单次可加「不含删除曲」临时排除。';
+  return '✅ 已开启「默认包含删除曲」（网页与 QQ 机器人同步生效）。单次可加「不含删除曲」临时排除。';
  }
  if(/^(?:关|关闭|停用|不含|排除|否|off|0|false)$/i.test(raw)){
   await qq313SaveDeletedPref(env.DB,linked.user_id,false);
-  return '✅ 已关闭「默认包含删除曲」（网页与 QQ 机器人同步生效）。\n后续个人查询默认仅统计现行收录曲；单次可加「含删除曲」临时包含。';
+  return '✅ 已关闭「默认包含删除曲」（网页与 QQ 机器人同步生效）。单次可加「含删除曲」临时包含。';
  }
  return '用法 · 默认含删除曲 开 ｜ 默认含删除曲 关 ｜ 默认含删除曲（查看当前状态）';
 }
@@ -1799,7 +1794,7 @@ function qq157ParseSourceSpec(sources,rawSpec,fallbackPrimaryId,defaultMerge=fal
 async function qq157HandleSourceCommand(env,event,{name,input}){
  const ids=await qq132Identities(event);
  const linked=await qq154LookupLink(env.DB,ids);
- if(!linked?.user_id)throw new AppError('尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或请先发送「绑定」并在 DeepChuni 导入成绩。');
+ if(!linked?.user_id)throw new AppError('尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令绑定。');
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,false);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步任何成绩源。请先在 DeepChuni 绑定数据源。');
@@ -1876,7 +1871,7 @@ async function qq154LookupLinkMemo(db,event){
 async function qq132Player(env,event,sourceOverride='',opts={}){
  const metaOnly=Boolean(opts?.metaOnly);
  const linked=await qq154LookupLinkMemo(env.DB,event);
- if(!linked?.user_id)throw new AppError('尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令发送，或请先发送「绑定」并在 DeepChuni 导入成绩。');
+ if(!linked?.user_id)throw new AppError('尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令绑定。');
  const {activeSourceId,prefs}=await qq157ReadUserMeta(env.DB,linked.user_id);
  const sources=await qq157ListUserSources(env.DB,linked.user_id,activeSourceId,!metaOnly);
  if(!sources.length)throw new AppError('已绑定账号，但尚未导入或同步成绩。请先在 DeepChuni 绑定数据源并同步成绩。');
@@ -3488,7 +3483,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    ...(theme?{theme}:{})
   });
  }
- if(name==='status')return '大肥鹅已连接 DeepChuni · '+BUILD_INFO.version;
+ if(name==='status')return '大肥鹅已连接 · '+BUILD_INFO.version;
  if(name.startsWith('game_')){
   if(groupCfg197?.gamesDisabled){
    if(event.passiveGroup)return null;
@@ -3501,7 +3496,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  if(name==='pref_deleted')return qq313HandleDeletedPrefCommand(env,event,input);
  if(name==='sync')return qqSyncHandle(env,event,input,ctx);
  if(name==='upload_score'||name==='undo_score')return qq231HandleScoreUpload(env,event,input,name==='undo_score',ctx);
- if(name==='page')return '每次图片查询已返回一张完整长图。查看文字榜下一页，请发送完整指令，例如「鸟率 15 2页」。';
+ if(name==='page')return '请发送完整指令如「鸟率 15 2页」。';
  if((name==='b50'||name==='mixed_b50'||name==='fitted_b50')&&sheetCount!==null){
   if(!Number.isInteger(sheetCount)||sheetCount<1||sheetCount>200){
    return '自定义分表数量支持 B1–B200（例如 b20 / b30 / b40 / b100 / b200 / 混合b50 / 拟合b50），最高支持 B200。';

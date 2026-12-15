@@ -92,7 +92,7 @@ try{
  await command('@大肥鹅 /帮助');
  assert.equal(replies.at(-1).msg_type,7);
  assert.equal(replies.at(-1).content,undefined);
- assert.ok((await command('状态',undefined,undefined,true)).includes(buildVersion));
+ assert.equal(await command('状态',undefined,undefined,true),'大肥鹅已连接 · '+buildVersion);
  assert.equal(failFirstReply,false);
  await command('/help',undefined,undefined,true);
  assert.equal(replies.at(-1).msg_type,7);
@@ -243,7 +243,7 @@ try{
  await command('帮助','member-a','duplicate-1');
  await command('帮助','member-a','duplicate-1');
  assert.equal(replies.length,count+1);
- assert.match(await command('我的OP'),/请先发送「绑定」/);
+ assert.match(await command('我的OP'),/尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令绑定。/);
 
  const account='test-user',sessionToken='a'.repeat(64);
  await db.prepare("INSERT INTO users(id,username,display_name,password_hash,password_salt,created_at) VALUES(?,?,?,'','',?)").bind(account,account,'测试玩家',Date.now()).run();
@@ -251,7 +251,13 @@ try{
   .bind(createHash('sha256').update(sessionToken).digest('hex'),account,Date.now()+60000).run();
  await db.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,'csv','csv','test','',?,?)")
   .bind('source-a',account,JSON.stringify({scores:[],player:{name:'PRIVATE-TEST-NAME'}}),Date.now()).run();
- const bindCode=(await command('绑定')).match(/\b[a-f0-9]{12}\b/)[0];
+ const bindGuide=await command('绑定');
+ assert.equal(bindGuide,'登录 DeepChuni 打开 '+bindingPage+'，一键复制 8 位指令「绑定 XXXXXXXX」发给我即可直接绑定！');
+ // Legacy 12-char challenge compatibility path (submitted via /qq-bot fold & confirmed via 确认绑定)
+ const bindCode='a1b2c3d4e5f6';
+ const memberAWho=createHash('sha256').update('group:group-a:member-a').digest('hex');
+ await db.prepare('INSERT OR REPLACE INTO qq_bot_challenges132(qq_id,code_hash,expires_at) VALUES(?,?,?)')
+  .bind(memberAWho,createHash('sha256').update(bindCode).digest('hex'),Date.now()+600000).run();
  const page=(value,origin=env.PUBLIC_ORIGIN)=>worker.fetch(new Request(bindingPage,{method:'POST',body:value,headers:{
   'Content-Type':'application/x-www-form-urlencoded','Content-Length':String(value.length),Origin:origin,Cookie:'chuni_session='+sessionToken
  }}),env);
@@ -291,8 +297,8 @@ try{
  assert.doesNotMatch(bindText,/https?:/);
  assert.match(await command('查分 Daphnis MAS'),/未游玩/);
  assert.ok(replies.every(reply=>!String(reply.content||'').includes('PRIVATE-TEST-NAME')));
- assert.match(await command('我的OP','member-b'),/请先发送「绑定」/);
- assert.match(await command('我的OP',undefined,undefined,true),/请先发送「绑定」/);
+ assert.match(await command('我的OP','member-b'),/尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令绑定。/);
+ assert.match(await command('我的OP',undefined,undefined,true),/尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令绑定。/);
  assert.equal(await command('B50'),'国服 · 中二节奏2027');
  assert.equal(env.__lastRenderSpec?.kind,'b50');
  assert.equal(await command('分表 AJ50'),'国服 · 中二节奏2027');
@@ -582,7 +588,7 @@ try{
  assert.equal(await command('op 14+'),'国服 · 中二节奏2027');
  assert.ok(!env.__lastRenderSpec?.full);
  const before=replies.length;
- assert.match(await command('3页'),/一张完整长图/);
+ assert.equal(await command('3页'),'请发送完整指令如「鸟率 15 2页」。');
  assert.equal(replies.length,before+1);
  assert.equal(replies.at(-1).msg_type,0);
  await page('action=clear');
@@ -614,7 +620,7 @@ try{
  assert.equal(env.__lastRenderSpec?.kind,'op');
  assert.match(await command('绑定状态','member-a',undefined,false,{groupId:'group-b',unionOpenid:'union-u1'}),/已绑定.*跨群\/私聊互通/);
  // Account isolation: different union_openid remains unbound
- assert.match(await command('我的OP','member-b',undefined,false,{groupId:'group-b',unionOpenid:'union-u2'}),/请先发送「绑定」/);
+ assert.match(await command('我的OP','member-b',undefined,false,{groupId:'group-b',unionOpenid:'union-u2'}),/尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令绑定。/);
  // Existing legacy binding preservation: pre-existing group-scoped row MUST keep working without rebinding AND auto-upgrade!
  const legacyHash=createHash('sha256').update('group:group-a:legacy-member').digest('hex');
  await db.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?)').bind(legacyHash,account,Date.now()-86400000).run();
@@ -726,7 +732,7 @@ try{
  }});
  assert.equal(isYouRes.status,200);
  await Promise.all(tasks.splice(0));
- assert.match(String(replies.at(-1)?.content||''),/DeepChuni/,'支持 mentions.is_you 判定 @ 机器人');
+ assert.match(String(replies.at(-1)?.content||''),/^大肥鹅已连接 · v\d+/,'支持 mentions.is_you 判定 @ 机器人');
  // 3. 日常闲聊、单字符、空消息、@他人、机器人自身发言必须 100% 静默忽略
  for(const noise of [
   '','   ','/','...','。。。','!!!','b','op','s','g','?','帮助','状态','随机抽一个',
@@ -865,7 +871,7 @@ try{
 
   const primaryLegacyHash=createHash('sha256').update('group:group-a:member-a').digest('hex');
   await db.prepare('INSERT OR REPLACE INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?)').bind(primaryLegacyHash,account,Date.now()).run();
-  assert.match(String((await extraCommand(extraMsg('我的OP')))?.content||''),/请先发送「绑定」/,'extra bot must not see primary binding');
+  assert.match(String((await extraCommand(extraMsg('我的OP')))?.content||''),/尚未绑定账号。请打开 DeepChuni「QQ 机器人绑定」页复制 8 位指令绑定。/,'extra bot must not see primary binding');
   assert.equal(await command('我的OP','member-a'),'国服 · 中二节奏2027','primary legacy binding still works');
   assert.equal(env.__lastRenderSpec?.kind,'op');
   // Bare passive group fb creator/designer commands (spaced, glued & negative sign)
