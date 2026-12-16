@@ -26,7 +26,12 @@ async function postRender(svcUrl, payload, timeoutMs = 25_000) {
     'X-Render-Timeout-Ms': String(timeoutMs),
     ...signRenderRequest({ secret: SECRET, method: 'POST', path: '/v1/render', body })
   };
-  const res = await fetch(`${svcUrl}/v1/render`, { method: 'POST', headers, body });
+  const res = await fetch(`${svcUrl}/v1/render`, {
+    method: 'POST',
+    headers,
+    body,
+    signal: AbortSignal.timeout(timeoutMs + 15_000)
+  });
   if (!res.ok) {
     return { ok: false, status: res.status, json: await res.json().catch(() => null) };
   }
@@ -35,6 +40,14 @@ async function postRender(svcUrl, payload, timeoutMs = 25_000) {
   assert.ok(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9, 'Valid JPEG');
   const meta = JSON.parse(Buffer.from(res.headers.get('x-render-meta'), 'base64').toString('utf8'));
   return { ok: true, status: 200, bytes: bytes.byteLength, meta };
+}
+
+async function triggerPageCrash(cdp) {
+  // Page.crash terminates the renderer before it can reply; bound the wait so a stalled CDP response cannot hang the test.
+  await Promise.race([
+    cdp.send('Page.crash').catch(() => {}),
+    new Promise(r => setTimeout(r, 3000))
+  ]);
 }
 
 try {
@@ -136,7 +149,7 @@ try {
     // 3. Test Case A: Idle renderer page crash (real CDP Page.crash -> page.on('crash') -> background self-heal)
     const launchesBeforeIdleCrash = svc.pool.stats.launches;
     const cdpIdle = await svc.pool.context.newCDPSession(svc.pool.page);
-    await cdpIdle.send('Page.crash').catch(() => {});
+    await triggerPageCrash(cdpIdle);
 
     // Wait for background idle recovery to bring up a healthy page automatically
     const idleDeadline = Date.now() + 15_000;
@@ -186,7 +199,7 @@ try {
       account: piiAccount
     });
     await new Promise(r => setTimeout(r, 120));
-    await cdpMid.send('Page.crash').catch(() => {});
+    await triggerPageCrash(cdpMid);
 
     const midCrashRes = await midCrashPromise;
     assert.equal(midCrashRes.ok, true, `Mid-request Target crashed must transparently recover and succeed: ${JSON.stringify(midCrashRes)}`);
@@ -237,7 +250,8 @@ try {
 
     // 7. Test Case E: Worker /api/qq-bot/diag?render=1&nocache=1 bypasses R2 cache and verifies real HK render
     const diag1 = await (await fetch(`${preview.url}/api/qq-bot/diag?render=1&kind=help&group=1&theme=xvx&engine=hk&nocache=1`, {
-      headers: { 'X-Diag-Token': 'diag-token-v253' }
+      headers: { 'X-Diag-Token': 'diag-token-v253' },
+      signal: AbortSignal.timeout(40_000)
     })).json();
     assert.equal(diag1.ok, true, `diag nocache=1 failed: ${JSON.stringify(diag1)}`);
     assert.equal(diag1.cacheHit, false, 'nocache=1 must bypass R2 cache and hit live Chromium');
@@ -265,9 +279,12 @@ try {
       devShmActive: rzFinal.devShmActive,
       rssMb: rzFinal.rssMb
     }));
+  } catch (err) {
+    console.error('render-crash-recovery failure tail:', logs.slice(-12).map(l => l.line).join('\n'));
+    throw err;
   } finally {
-    await svc.close();
-    await preview.close();
+    await Promise.race([svc.close().catch(() => {}), new Promise(r => setTimeout(r, 15_000))]);
+    await Promise.race([preview.close().catch(() => {}), new Promise(r => setTimeout(r, 5_000))]);
   }
 } finally {
   await fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
