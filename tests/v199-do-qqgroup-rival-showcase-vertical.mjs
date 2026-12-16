@@ -324,12 +324,16 @@ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,crede
 // ============================================================================
 {
   // R2 7-day cache cleanup verification
+  const qqbot149Src = fs.readFileSync('src/qqbot149.js', 'utf8');
+  const currentHelpPrefix = qqbot149Src.match(/const QQ152_HELP_PREFIX='([^']+)';/)?.[1];
+  assert.match(String(currentHelpPrefix || ''), /^qqbot-help\/v\d+\/$/, 'Active QQ152_HELP_PREFIX must exist in src/qqbot149.js');
+  const currentHelpKey = `${currentHelpPrefix}xvx-g.jpg`;
   const oldDate = new Date(Date.now() - 10 * 86400_000);
   const freshDate = new Date(Date.now() - 2 * 86400_000);
   await mockR2.put('qqbot/expired-10d.jpg', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
   await mockR2.put('qqbot/fresh-2d.jpg', new Uint8Array([1, 2, 3]), { uploaded: freshDate });
   await mockR2.put('qqbot-help/v195/xvx-g.jpg', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
-  await mockR2.put('qqbot-help/v232/xvx-g.jpg', new Uint8Array([1, 2, 3]), { uploaded: freshDate });
+  await mockR2.put(currentHelpKey, new Uint8Array([1, 2, 3]), { uploaded: freshDate });
   await mockR2.put('sdvxin-charts/01/protect_mst.webp', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
   await mockR2.put('public-assets/jackets-id/100', new Uint8Array([1, 2, 3]), { uploaded: oldDate });
 
@@ -339,7 +343,7 @@ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,crede
   assert.ok(!r2Store.has('qqbot/expired-10d.jpg'), 'Old qqbot/ image >7d deleted');
   assert.ok(!r2Store.has('qqbot-help/v195/xvx-g.jpg'), 'Superseded help cache deleted');
   assert.ok(r2Store.has('qqbot/fresh-2d.jpg'), 'Fresh qqbot/ image <7d preserved');
-  assert.ok(r2Store.has('qqbot-help/v232/xvx-g.jpg'), 'Current v232 help cache preserved');
+  assert.ok(r2Store.has(currentHelpKey), `Current ${currentHelpPrefix} help cache preserved`);
   assert.ok(r2Store.has('sdvxin-charts/01/protect_mst.webp'), 'sdvxin-charts protected');
   assert.ok(r2Store.has('public-assets/jackets-id/100'), 'public-assets protected');
 }

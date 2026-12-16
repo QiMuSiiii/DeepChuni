@@ -132,13 +132,18 @@ async function testServerSpeedAndMystery() {
   }
 
   // 1D. Verify R2 Cache Hit skips Browser Rendering completely (even when env.BROWSER is undefined & QQ_BOT_TEST_RENDER='0'!)
-  // The updated mystery help uses its own cache key even while other themes use v232.
+  // Derive the active mystery help prefix and URL query version from src/qqbot149.js so future cache bumps stay aligned.
+  const qqbot149Src = await fs.readFile('src/qqbot149.js', 'utf8');
+  const mysteryHelpPrefix = qqbot149Src.match(/const QQ233_MYSTERY_HELP_PREFIX='([^']+)';/)?.[1];
+  const helpUrlVer = qqbot149Src.match(/\/api\/qq-bot\/help-image\/'\+name\+'\?v=(\d+)'/)?.[1];
+  assert.match(String(mysteryHelpPrefix || ''), /^qqbot-help\/v\d+m\/$/, 'Active QQ233_MYSTERY_HELP_PREFIX must exist in src/qqbot149.js');
+  assert.match(String(helpUrlVer || ''), /^\d+$/, 'Active qq152HelpUrl query version must exist in src/qqbot149.js');
   const dummyJpg = new Uint8Array(2048);
   dummyJpg[0] = 0xff; dummyJpg[1] = 0xd8;
-  await r2.put('qqbot-help/v329m/mystery-g.jpg', dummyJpg, { httpMetadata: { contentType: 'image/jpeg' } });
+  await r2.put(`${mysteryHelpPrefix}mystery-g.jpg`, dummyJpg, { httpMetadata: { contentType: 'image/jpeg' } });
   const envNoBrowser = { ...envTestRender, QQ_BOT_TEST_RENDER: '0' }; // NO env.BROWSER!
   const helpHit = await sendBot('help 主题:神秘', envNoBrowser, true);
-  assert.ok(helpHit.reply?.some(x => x.type === 'image' && x.url.includes('/api/qq-bot/help-image/mystery-g.jpg?v=329')), `Expected the updated mystery help from R2, got: ${JSON.stringify(helpHit.reply)}`);
+  assert.ok(helpHit.reply?.some(x => x.type === 'image' && x.url.includes(`/api/qq-bot/help-image/mystery-g.jpg?v=${helpUrlVer}`)), `Expected the updated mystery help from R2, got: ${JSON.stringify(helpHit.reply)}`);
 
   // Verify /api/qq-bot/help-image/mystery-g.jpg route accepts 'mystery' in QQ152_HELP_FILE regex!
   const helpImgGet = await workerApp.fetch(new Request('https://deepchuni.xyz/api/qq-bot/help-image/mystery-g.jpg'), envNoBrowser, ctx);

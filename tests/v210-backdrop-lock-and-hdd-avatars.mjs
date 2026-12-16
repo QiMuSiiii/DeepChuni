@@ -151,8 +151,17 @@ try {
     if (vpName === 'desktop') {
       await page.evaluate(() => openAvatarLibrary('live'));
       await page.waitForSelector('#avatarLibrarySearch');
+      await page.waitForSelector('#mascotGalleryGrid .avatar-library-card');
+      const initialSummary = await page.locator('#avatarLibrarySummary').textContent();
       await page.fill('#avatarLibrarySearch', '神尾观铃');
-      await page.waitForTimeout(260);
+      await page.waitForFunction(
+        prev => {
+          const summary = document.querySelector('#avatarLibrarySummary')?.textContent || '';
+          return Boolean(summary) && summary !== prev;
+        },
+        initialSummary,
+        { timeout: 5000 }
+      );
       const found = await page.evaluate(() => {
         const cards = [...document.querySelectorAll('#mascotGalleryGrid .avatar-library-card')];
         return cards.map(c => ({ title: c.querySelector('b')?.textContent, id: c.querySelector('[data-choose-avatar]')?.dataset.chooseAvatar }));
