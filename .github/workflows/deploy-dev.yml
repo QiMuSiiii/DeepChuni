@@ -1,0 +1,102 @@
+name: Deploy Dev
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deepchuni-dev-deploy
+  cancel-in-progress: false
+
+env:
+  WRANGLER_SEND_METRICS: 'false'
+  WRANGLER_HIDE_BANNER: 'true'
+  WRANGLER_VERSION: '4.173.1'
+
+jobs:
+  build:
+    if: github.repository == 'QiMuSiiii/DeepChuni' && github.ref == 'refs/heads/dev' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Build without deployment credentials
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run build:cloudflare
+          dir="$RUNNER_TEMP/dev-build"
+          node .github/dev/config.mjs prepare "$dir"
+          npx --yes "wrangler@$WRANGLER_VERSION" deploy --dry-run --config "$dir/bundle.json" --outdir "$RUNNER_TEMP/compiled"
+          cp "$RUNNER_TEMP/compiled/entry.js" "$dir/worker.mjs"
+          node --check "$dir/worker.mjs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev-build-${{ github.run_id }}
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/dev-build/worker.mjs
+            ${{ runner.temp }}/dev-build/migrations/*.sql
+            ${{ runner.temp }}/dev-build/public/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: development
+      url: https://dev.deepchuni.xyz
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout: /.github/dev/
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install pinned release tool outside the payload
+        run: npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund "wrangler@$WRANGLER_VERSION"
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev-build-${{ github.run_id }}
+          path: ${{ runner.temp }}/artifact
+      - name: Check dev tip and stage only deployable files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/dev" --jq .commit.sha)" = "$GITHUB_SHA"
+          cd "$RUNNER_TEMP/artifact"
+          test -z "$(find . -type l -print -quit)"
+          test -s worker.mjs && test -s public/index.html && test -s migrations/0000_accounts.sql
+          mkdir -p "$RUNNER_TEMP/release/migrations" "$RUNNER_TEMP/release/module"
+          cp worker.mjs "$RUNNER_TEMP/release/module/"
+          cp -r public "$RUNNER_TEMP/release/"
+          cp migrations/*.sql "$RUNNER_TEMP/release/migrations/"
+      - name: Resolve dedicated bindings from main and deploy only deepchuni-dev
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DEV_DATA_KEY: ${{ secrets.DEV_DATA_KEY }}
+        run: |
+          set -euo pipefail
+          node .github/dev/config.mjs configure "$RUNNER_TEMP/release"
+          unset DEV_DATA_KEY
+          cd "$RUNNER_TEMP/release"
+          wrangler="$RUNNER_TEMP/tools/node_modules/.bin/wrangler"
+          "$wrangler" d1 migrations apply deepchuni-dev-db --remote --config wrangler.json
+          "$wrangler" deploy --no-bundle --name deepchuni-dev --config wrangler.json --secrets-file ../dev-secrets.json
+      - name: Verify https, exact commit, empty session and blocked production integrations
+        run: node .github/dev/smoke.mjs
