@@ -1,6 +1,6 @@
 function openProfileCardMaker(options={}){
  if(!current||current.empty){toast('请先选择玩家档案');return;}
- if($('#profileCardMaker')?.open)return;
+ if($('#profileCardMaker')?.open){if(typeof DialogStack!=='undefined')DialogStack.open($('#profileCardMaker'));return;}
  const owner=current.key,user=siteUser?.id||'guest',version=constantVersion,region=libraryRegion;
  const draftKey='chuni-profile-card:'+user+':'+owner;
  const defaultTheme=shareExportThemeSpec108(document.body.dataset.artTheme).id;
@@ -710,7 +710,7 @@ function openProfileCardMaker(options={}){
   for(const [key,image] of images)if(image===null)images.delete(key);
   ensureLayers();if(themeError)loadTheme();
  };
- get('[data-card-standard]').onclick=()=>{commit();dialog.close();openShareExport('profile',{theme:draft.theme});};
+ get('[data-card-standard]').onclick=()=>{commit();openShareExport('profile',{theme:draft.theme});};
  const png=async()=>{
   const dataUrl=canvas.toDataURL('image/png'),idx=dataUrl.indexOf(',');
   if(idx<0)throw Error('无法生成 PNG');
@@ -743,6 +743,17 @@ function openProfileCardMaker(options={}){
   const panel=get('#profileCardShare');panel.hidden=!panel.hidden;
   share.setAttribute('aria-expanded',String(!panel.hidden));
  };
+ if(typeof DialogStack!=='undefined'){
+  DialogStack.registerLayer(dialog,()=>{
+   const panel=get('#profileCardShare');
+   if(panel&&!panel.hidden){
+    panel.hidden=true;
+    share.setAttribute('aria-expanded','false');
+    return true;
+   }
+   return false;
+  });
+ }
  const native=get('[data-card-native]'),copy=get('[data-card-copy]');
  native.hidden=typeof navigator.share!=='function';
  copy.hidden=typeof navigator.clipboard?.write!=='function'||typeof ClipboardItem!=='function';
@@ -755,11 +766,16 @@ function openProfileCardMaker(options={}){
  copy.onclick=()=>output(async()=>{
   await navigator.clipboard.write([new ClipboardItem({'image/png':png()})]);toast('名片图片已复制');
  });
- dialog.addEventListener('close',()=>{
+ const onMakerClose=()=>{
+  if(dialog.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog))){
+   dialog.addEventListener('close',onMakerClose,{once:true});
+   return;
+  }
   lifetime.abort();themeAbort?.abort();
   if(frame)cancelAnimationFrame(frame);
   if(typeof releaseCanvasVram197==='function'){releaseCanvasVram197(backdropCanvas);releaseCanvasVram197(overlayCanvas);}
   else{backdropCanvas.width=0;backdropCanvas.height=0;overlayCanvas.width=0;overlayCanvas.height=0;}
- },{once:true});
+ };
+ dialog.addEventListener('close',onMakerClose,{once:true});
  refreshSettings();refreshLayers(draft.layers.length-1);updateHistory();loadTheme();
 }

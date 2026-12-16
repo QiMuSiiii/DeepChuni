@@ -50,7 +50,7 @@ body[data-art-theme=mate] select option{
  border:1px solid var(--glass-border-accent)!important;
  box-shadow:0 2px 8px rgba(62,44,108,.06),inset 0 1px 0 rgba(255,255,255,.72)!important;
  color:#35274c!important;
- border-radius:10px!important;
+ border-radius:var(--ds-r-sm,8px);
 }
 body[data-art-theme=mate] .btn:not(.gold),body[data-art-theme=mate] .insight-tool-menu>summary,body[data-art-theme=mate] .sort-direction,body[data-art-theme=mate] #mobileFilterBtn{
  color:#533b0a!important;
@@ -62,14 +62,14 @@ body[data-art-theme=mate] .btn:not(.gold),body[data-art-theme=mate] .insight-too
  border:1px solid rgba(196,154,36,.44)!important;
  box-shadow:0 3px 10px rgba(154,116,20,.14),inset 0 1px 0 rgba(255,255,255,.84)!important;
  color:#463309!important;
- border-radius:10px!important;
+ border-radius:var(--ds-r-sm,8px);
 }
 .workspace-heading #globalSync{
- border-radius:999px!important;
- min-height:34px!important;
- height:34px!important;
- padding:0 13px!important;
- font-size:12.5px!important;
+ border-radius:var(--ds-r-sm,8px);
+ min-height:34px;
+ height:34px;
+ padding:0 12px;
+ font-size:13px;
 }
 
 /* Additional panels/cards frosted glass consistency */
@@ -101,14 +101,14 @@ body[data-art-theme=mate] .btn:not(.gold),body[data-art-theme=mate] .insight-too
 body[data-art-theme=mate] .insight-tool-menu>div,body[data-art-theme=mate] .filter-open .filterpanel{
  background:rgba(255,251,234,.90)!important;
 }
-dialog,.insight-dialog,.source79-dialog,.import-review-dialog,.share-export-dialog{
+dialog:not(.wechat-save-overlay127),.insight-dialog,.source79-dialog,.import-review-dialog,.share-export-dialog{
  background:rgba(246,251,255,.86)!important;
  backdrop-filter:blur(22px) saturate(1.35)!important;
  -webkit-backdrop-filter:blur(22px) saturate(1.35)!important;
  border:1px solid var(--glass-border)!important;
  box-shadow:0 20px 54px rgba(42,28,74,.22),inset 0 1px 0 rgba(255,255,255,.86)!important;
 }
-body[data-art-theme=mate] dialog,body[data-art-theme=mate] .insight-dialog,body[data-art-theme=mate] .source79-dialog,body[data-art-theme=mate] .import-review-dialog,body[data-art-theme=mate] .share-export-dialog{
+body[data-art-theme=mate] dialog:not(.wechat-save-overlay127),body[data-art-theme=mate] .insight-dialog,body[data-art-theme=mate] .source79-dialog,body[data-art-theme=mate] .import-review-dialog,body[data-art-theme=mate] .share-export-dialog{
  background:rgba(255,252,238,.88)!important;
 }
 .insight-dialog .dialoghead,.dialoghead{
@@ -150,67 +150,67 @@ body[data-art-theme=mate] .compact-profile .profile-actions .btn:not(.gold){
  margin:6px 0 8px!important;
 }
 .record-segments{
- padding:3px!important;
- gap:3px!important;
- border-radius:12px!important;
+ padding:3px;
+ gap:3px;
+ border-radius:12px;
 }
 .record-segments .btn{
- min-height:35px!important;
- padding:5px 10px!important;
- font-size:13px!important;
- border-radius:9px!important;
- border:1px solid transparent!important;
- box-shadow:none!important;
+ min-height:35px;
+ padding:5px 10px;
+ font-size:13px;
+ border-radius:9px;
+ border:1px solid transparent;
+ box-shadow:none;
 }
 .record-segments .btn:not(.gold){
- background:transparent!important;
- -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ background:transparent;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 .record-segments .btn.gold{
- background:var(--glass-pill-active)!important;
- border-color:var(--glass-border-accent)!important;
- box-shadow:0 2px 8px rgba(72,54,116,.10),inset 0 1px 0 rgba(255,255,255,.85)!important;
+ background:var(--glass-pill-active);
+ border-color:var(--glass-border-accent);
+ box-shadow:0 2px 8px rgba(72,54,116,.10),inset 0 1px 0 rgba(255,255,255,.85);
 }
 .b50-scope-filter:not([hidden]){
- display:flex!important;
- gap:5px!important;
- margin:0!important;
+ display:flex;
+ gap:5px;
+ margin:0;
 }
 .b50-scope-filter .btn{
- min-height:32px!important;
- height:32px!important;
- padding:0 11px!important;
- font-size:12px!important;
- border-radius:9px!important;
+ min-height:32px;
+ height:32px;
+ padding:0 11px;
+ font-size:12px;
+ border-radius:9px;
 }
 #evolutionRecordTools:not([hidden]){
- display:flex!important;
- flex-wrap:nowrap!important;
- align-items:center!important;
- gap:6px!important;
+ display:flex;
+ flex-wrap:nowrap;
+ align-items:center;
+ gap:6px;
 }
 #cardMetric{
- min-height:32px!important;
- height:32px!important;
- font-size:12.5px!important;
- padding:2px 8px!important;
+ min-height:32px;
+ height:32px;
+ font-size:12px;
+ padding:2px 8px;
 }
 .insight-tool-menu>summary{
- min-height:32px!important;
- height:32px!important;
- display:inline-flex!important;
- align-items:center!important;
- padding:0 11px!important;
- font-size:12.5px!important;
- white-space:nowrap!important;
+ min-height:32px;
+ height:32px;
+ display:inline-flex;
+ align-items:center;
+ padding:0 11px;
+ font-size:12px;
+ white-space:nowrap;
 }
 #manualScoreButton{
- min-height:32px!important;
- height:32px!important;
- padding:0 11px!important;
- font-size:12.5px!important;
- margin:0!important;
- white-space:nowrap!important;
+ min-height:32px;
+ height:32px;
+ padding:0 11px;
+ font-size:12px;
+ margin:0;
+ white-space:nowrap;
 }
 .listheader:not([hidden]){
  display:flex!important;
@@ -242,12 +242,12 @@ body[data-art-theme=mate] .compact-profile .profile-actions .btn:not(.gold){
  gap:6px!important;
 }
 #exportBtn{
- min-height:31px!important;
- height:31px!important;
- padding:0 11px!important;
- font-size:12px!important;
- border-radius:999px!important;
- white-space:nowrap!important;
+ min-height:34px;
+ height:34px;
+ padding:0 12px;
+ font-size:13px;
+ border-radius:var(--ds-r-sm,8px);
+ white-space:nowrap;
 }
 #viewNote{
  background:transparent!important;

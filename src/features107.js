@@ -892,7 +892,7 @@ function renderComboQueryPanel107(){
     <label class="combo-field107">单曲×${cnt}模拟 (单曲重复 ${cnt} 次)
      <select id="comboSong50Sel107">
       <option value="">不启用单曲重复</option>
-      ${playedSongs.map(r=>`<option value="${r.id}:${r.level_index}" ${s.song50Key===`${r.id}:${r.level_index}`?'selected':''}>${esc(r.title)} (${DIFF[r.level_index]} · ${r.score.toLocaleString()})</option>`).join('')}
+      ${playedSongs.map(r=>`<option value="${r.id}:${r.level_index}"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''} ${s.song50Key===`${r.id}:${r.level_index}`?'selected':''}>${esc(r.title)} (${DIFF[r.level_index]} · ${r.score.toLocaleString()})</option>`).join('')}
      </select>
     </label>
    </div>
@@ -1522,8 +1522,6 @@ function renderMapExplorerInto107(container,opts={}){
    const [sid,di]=btn.dataset.mapDetail.split(':').map(Number);
    const r=[...(rows||[]),...getDeletedRows107()].find(x=>Number(x.id)===sid&&Number(x.level_index)===di);
    if(r){
-    const dlg=btn.closest('dialog');
-    if(dlg?.open)dlg.close();
     detail(r);
    }
   };
@@ -1704,7 +1702,7 @@ function openLeaderboardSettings(){
   finally{save.disabled=false;}
  };
  paint();
- dialog.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else if(!dialog.open)dialog.showModal();
  if(!AVATARS.some(avatar=>avatar.id===draft.avatarId))ensureAvatarCatalogue().then(()=>{if(dialog.open)paint();}).catch(showError);
 }
 
@@ -1996,7 +1994,7 @@ function renderLbRow107(row,type){
  const verTier=typeof versionTrophyTier108==='function'?versionTrophyTier108(row.trophy):'';
  const verCls=verTier?` ver-fx-${verTier}`:'';
  const legendSparks=verTier==='legend'?'<i class="lb-vfx-star108 s1" aria-hidden="true"></i><i class="lb-vfx-star108 s2" aria-hidden="true"></i>':'';
- const trophyTxt=row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108">${esc(row.trophy)}</span></span>${legendSparks}</span>`:'';
+ const trophyTxt=row.trophy?`<span class="lb-trophy-tag107 color-${esc(resolvedColor)}${verCls}" title="${esc(row.trophy)}"><span class="lb-trophy-text108"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(row.trophy):''}>${esc(row.trophy)}</span></span>${legendSparks}</span>`:'';
  return `<article class="lb-row107 board-${esc(row.board||'none')} ${row.isMe?'is-me107':''}">
   ${lbRankBadgeMarkup107(row.rank,row.tied)}
   ${leaderboardPlayerAvatar138(row.avatar,38)}
@@ -2140,7 +2138,7 @@ function paintLeaderboardDOM107(){
     drop.hidden=false;
     return;
    }
-   drop.innerHTML=matches.map(s=>`<button type="button" class="lb-drop-item107" data-lb-pick-song="${s.id}"><img src="/jacket/${s.id}?v=90" width="36" height="36" alt=""><div><b>${esc(s.title)}</b><small>${esc(s.artist||'')} · #${s.id}</small></div></button>`).join('');
+   drop.innerHTML=matches.map(s=>`<button type="button" class="lb-drop-item107" data-lb-pick-song="${s.id}"><img src="/jacket/${s.id}?v=90" width="36" height="36" alt=""><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.title):''}>${esc(s.title)}</b><small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.artist):''}>${esc(s.artist||'')}</span> · #${s.id}</small></div></button>`).join('');
    drop.hidden=false;
    drop.querySelectorAll('[data-lb-pick-song]').forEach(item=>{
     item.onclick=()=>{
@@ -2846,7 +2844,7 @@ function paintMyCharactersDOM137(host,data,cacheKey){
        ${!c.previewOnly&&c.level>=200?'<em class="net-rank-max137">MAX</em>':''}
       </div>
       <div class="net-chara-plate137">
-       <b class="net-chara-name137" title="${esc(c.name)}">${esc(c.name)}</b>
+       <b class="net-chara-name137"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.name):''} title="${esc(c.name)}">${esc(c.name)}</b>
        <div class="net-chara-foot137">
         <small class="net-chara-sub137" title="${esc(c.obtain||c.seriesName||(c.id!=null?'ID #'+c.id:'DeepChuni'))}">${esc(c.seriesName||(c.id!=null?'ID #'+c.id:'DeepChuni'))}</small>
         <div class="net-chara-card-btns139">

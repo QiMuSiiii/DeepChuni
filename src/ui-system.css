@@ -1,0 +1,891 @@
+/* ============================================================================
+   DeepChuni Stage 2 UI System (SSOT Implementation)
+   - Strictly layered inside @layer tokens, base, components, themes, utilities
+   - Zero important-flag hacks, zero id-negation hacks, 100% --ds-* token-driven
+     across all 11 classic art themes + Clean Light / Clean Dark
+   ============================================================================ */
+
+@layer tokens {
+  :root {
+    --ui-font: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    --ja-font: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", var(--ui-font);
+    --mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+    --ds-r-lg: 16px;
+    --ds-r-md: 12px;
+    --ds-r-sm: 8px;
+    --ds-r-xs: 6px;
+    --ds-r-pill: 999px;
+
+    --ds-space-1: 4px;
+    --ds-space-2: 8px;
+    --ds-space-3: 12px;
+    --ds-space-4: 16px;
+    --ds-space-5: 20px;
+    --ds-space-6: 24px;
+
+    --ds-h-sm: 28px;
+    --ds-h-md: 34px;
+    --ds-h-lg: 40px;
+
+    --ds-on-accent: #ffffff;
+    --ds-accent-text: var(--ds-accent, #0284c7);
+    --ds-subrail-bg: rgba(15, 23, 42, 0.035);
+  }
+}
+
+@layer base {
+  html {
+    font-synthesis: none;
+    text-autospace: normal;
+  }
+
+  body {
+    font-family: var(--ui-font);
+  }
+
+  [lang="ja"] {
+    font-family: var(--ja-font);
+  }
+
+  code,
+  pre,
+  kbd,
+  .mono {
+    font-family: var(--mono-font);
+  }
+}
+
+@layer components {
+  /* --------------------------------------------------------------------------
+     1. Workspace Heading & Primary Navigation Tabs
+     -------------------------------------------------------------------------- */
+  .workspace-heading {
+    gap: var(--ds-space-2);
+  }
+
+  .workspace-heading :is(#appearanceBtn, #quickBindTopBtn226, #globalSync) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+    padding: 0 var(--ds-space-3);
+    font-size: 13px;
+  }
+
+  .workspace-heading #skinQuickBar200 {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    padding: 2px;
+    border-radius: var(--ds-r-sm);
+    gap: 2px;
+  }
+
+  .workspace-heading #skinQuickBar200 .skin-seg-btn200 {
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    border-radius: var(--ds-r-xs);
+  }
+
+  @media (min-width: 901px) {
+    .workspace-heading #appearanceBtn {
+      margin-left: auto;
+    }
+    .workspace-heading #globalSync {
+      margin-left: 0;
+    }
+  }
+
+  nav.tabs {
+    border-radius: var(--ds-r-lg);
+    padding: var(--ds-space-1);
+    gap: var(--ds-space-1);
+  }
+
+  nav.tabs .tab:not(.active):not([aria-current="page"]) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    nav.tabs .tab:not(.active):not([aria-current="page"]):hover {
+      background: var(--ds-accent-soft);
+      color: var(--ds-ink);
+    }
+  }
+
+  nav.tabs .tab:is(.active, [aria-current="page"]) {
+    font-weight: 700;
+  }
+
+  nav.tabs .tab:is(.active, [aria-current="page"])::after {
+    height: 2px;
+    bottom: 2px;
+    left: 12px;
+    right: 12px;
+    border-radius: var(--ds-r-pill);
+    background: var(--ds-accent);
+  }
+
+  /* --------------------------------------------------------------------------
+     2. Records Toolbar, Search Row, Category Toolbar & Scope Controls
+     -------------------------------------------------------------------------- */
+  #recordsTools {
+    gap: var(--ds-space-2);
+  }
+
+  #recordsTools .record-segments {
+    box-sizing: border-box;
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    align-items: center;
+    padding: 2px;
+    gap: 2px;
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-accent-soft);
+    border: 1px solid var(--ds-border-2);
+  }
+
+  #recordsTools .record-segments .btn {
+    box-sizing: border-box;
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    padding: 0 var(--ds-space-3);
+    border-radius: var(--ds-r-xs);
+    font-size: 13px;
+  }
+
+  #recordsTools :is(#cardMetric, .insight-tool-menu > summary, #manualScoreButton, #exportScoreSheet87),
+  #recordsTools .records-grade-actions99 > .btn,
+  #recordsTools .b50-scope-filter .btn,
+  .records-actions88 :is(.records-scope88, .records-ver114) select {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #recordsTools .records-grade-actions99 {
+    gap: var(--ds-space-2);
+  }
+
+  #recordsTools .insight-tool-menu .btn {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+    font-size: 13px;
+  }
+
+  /* Tokenized scorecard text & clean hover elevation (zero dark-on-dark regressions) */
+  #cards .scorecard {
+    background: var(--ds-l2-bg);
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-md);
+    box-shadow: var(--ds-shadow-2);
+  }
+
+  #cards .scorecard .songtitle {
+    color: var(--ds-ink);
+  }
+
+  #cards .scorecard .songmeta {
+    color: var(--ds-ink-muted);
+  }
+
+  #cards .scorecard .cardbottom,
+  #cards .scorecard .cardbottom > span {
+    background: transparent;
+    color: var(--ds-ink-2);
+  }
+
+  #searchRow {
+    gap: var(--ds-space-2);
+    align-items: center;
+  }
+
+  #searchRow #searchInput {
+    min-height: 36px;
+    height: 36px;
+    border-radius: var(--ds-r-sm);
+  }
+
+  #searchRow #quickOpInversionBtn146.quick-op-inv-btn146 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 var(--ds-space-3);
+    border-radius: var(--ds-r-sm);
+    border: 1px solid var(--ds-border-ctrl);
+    background: var(--ds-l3-bg);
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: none;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  @media (hover: hover) {
+    #searchRow #quickOpInversionBtn146.quick-op-inv-btn146:hover {
+      border-color: var(--ds-accent);
+      background: var(--ds-l3-hover);
+      color: var(--ds-ink);
+    }
+  }
+
+  #searchRow #quickOpInversionBtn146.quick-op-inv-btn146:is(.is-active146, [aria-pressed="true"]) {
+    background: var(--ds-accent-soft);
+    border-color: var(--ds-accent);
+    color: var(--ds-accent-text);
+    box-shadow: none;
+  }
+
+  #quickOpInversionBtn146 .op-inv-ico151 {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+    color: currentColor;
+  }
+
+  #quickOpInversionBtn146 .op-inv-count151 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--ds-r-pill);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #quickOpInversionBtn146:is(.is-active146, [aria-pressed="true"]) .op-inv-count151 {
+    background: var(--ds-accent);
+    color: var(--ds-on-accent, #ffffff);
+  }
+
+  #quickOpInversionBtn146 .op-inv-kbd151 {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: var(--ds-r-xs);
+    border: 1px solid var(--ds-border-2);
+    background: var(--ds-l2-bg);
+    font: 600 11px/1.3 var(--mono-font);
+    color: var(--ds-ink-muted);
+  }
+
+  @media (max-width: 640px) {
+    #quickOpInversionBtn146 .op-inv-kbd151 {
+      display: none;
+    }
+  }
+
+  #categoryExplorer .categorytoolbar {
+    gap: var(--ds-space-2);
+    border-radius: var(--ds-r-md);
+  }
+
+  #categoryExplorer .categorytoolbar :is(select#categoryBy, #categorySortDirection, #exportCategoryOpBtn151) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #constantTools {
+    gap: var(--ds-space-2) var(--ds-space-3);
+    border-radius: var(--ds-r-md);
+  }
+
+  #constantTools select {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  @media (min-width: 761px) and (max-width: 980px) {
+    #constantTools {
+      padding: 6px 10px;
+      gap: 6px 8px;
+    }
+
+    #constantTools select {
+      max-width: 136px;
+      font-size: 12px;
+    }
+
+    #constantTools #libraryRegion {
+      max-width: 82px;
+    }
+
+    #constantTools #constantVersion {
+      max-width: 142px;
+    }
+  }
+
+  @media (min-width: 761px) {
+    #v105ScopeBar {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0 2px;
+      margin: 0 0 8px;
+      gap: var(--ds-space-2);
+    }
+
+    #v105ScopeBar.is-single-source114 #mergeControlWrap105 {
+      display: none;
+    }
+
+    #v105ScopeBar .merge-control105 {
+      width: auto;
+      flex: 0 0 auto;
+    }
+
+    #v105ScopeBar :is(.pure-cn-btn105, .merge-control105 select, .mobile-appear-btn105) {
+      min-height: var(--ds-h-sm);
+      height: var(--ds-h-sm);
+      border-radius: var(--ds-r-sm);
+    }
+  }
+
+  @media (max-width: 760px) {
+    #recordsOptions88 #v105ScopeBar .merge-control105,
+    #recordsOptions88 #v105ScopeBar .merge-control105 select {
+      width: 100%;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     3. Anti-Over-Cardification: List Header, Sidebar, Achievement Subrails, Filter
+     -------------------------------------------------------------------------- */
+  #listHeader:not([hidden]) {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    box-shadow: none;
+    padding: var(--ds-space-1) 2px 10px;
+  }
+
+  #listHeader:not([hidden]) .listtools {
+    gap: var(--ds-space-2);
+  }
+
+  #listHeader:not([hidden]) .listtools :is(#sortSelect, #sortDirection, #exportBtn) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  .sidebar .sidebar-quick-stats {
+    gap: 0;
+    padding: 4px 0;
+  }
+
+  .sidebar .sidebar-quick-stats .sq-stat {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 6px;
+  }
+
+  .sidebar .sidebar-quick-stats .sq-stat + .sq-stat {
+    border-left: 1px solid var(--ds-border-2);
+  }
+
+  .sidebar #partnerMetaChip.partner-meta-chip {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0 4px;
+    color: var(--ds-ink-muted);
+    font-weight: 500;
+    font-size: 12px;
+  }
+
+  :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail {
+    border: 0;
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-subrail-bg, rgba(15, 23, 42, 0.035));
+    box-shadow: none;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+
+  #filterPanel.filterpanel223 .filterheading :is(#resetBtn, #closeFilters) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #filterPanel.filterpanel223 .filter-fold-stack223 {
+    gap: 0;
+  }
+
+  #filterPanel.filterpanel223 details.filter-fold223 {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  #filterPanel.filterpanel223 #filterSummary {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 10px 2px 2px;
+  }
+
+  #filterPanel.filterpanel223 :is(.chip, .lamp-chip222, .chain-chip222) {
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    border-radius: var(--ds-r-xs);
+  }
+
+  #filterPanel.filterpanel223 #diffFilters .chip.diff {
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    border-radius: var(--ds-r-xs);
+  }
+
+  @media (max-width: 760px) {
+    body.filter-open #filterPanel {
+      inset: 6vh 0 0;
+      border-radius: var(--ds-r-lg) var(--ds-r-lg) 0 0;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     4. Calculator Page: Flatten Outer Shell, Segmented Presets, Alignment
+     -------------------------------------------------------------------------- */
+  #calculatorPage.calculator-page {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  #calculatorPage :is(.calcpanel, .calc-search-panel) {
+    border-radius: var(--ds-r-md);
+    padding: 14px 16px;
+  }
+
+  #calculatorPage #calcSongSearch {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #calculatorPage .calc-preset-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border: 1px solid var(--ds-border-ctrl);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l2-bg);
+    overflow: hidden;
+  }
+
+  #calculatorPage .calc-preset-chip {
+    min-height: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0 10px;
+    font-weight: 700;
+  }
+
+  #calculatorPage .calc-preset-chip + .calc-preset-chip {
+    border-left: 1px solid var(--ds-border-2);
+  }
+
+  #calculatorPage .calc-preset-chip.is-active {
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent);
+  }
+
+  #calculatorPage .calcresult {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    text-align: right;
+  }
+
+  #calculatorPage #characterRankCalc112 .calc-sync-badge {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  #calculatorPage :is(.calcinputs, .feature-controls, #targetNotes91, .character-rank-fields) :is(input, select) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #calculatorPage #targetClearChart,
+  #calculatorPage .calc-target-submit,
+  #calculatorPage .character-rank-actions .btn {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #calculatorPage .target-tools .feature-controls > label,
+  #calculatorPage .target-notes-field > label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    margin: 0;
+  }
+
+  @media (min-width: 641px) {
+    #calculatorPage .calc-target-bar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.25fr) minmax(200px, 1fr) auto;
+      align-items: start;
+      gap: 6px 8px;
+    }
+
+    #calculatorPage .calc-target-bar .calc-target-submit {
+      margin-top: 20px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    #calculatorPage .calc-target-bar .calc-target-submit {
+      margin-top: 0;
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     5. #bindDialog, #siteAccountDialog, #profileEditor & #detailDialog Craft
+     -------------------------------------------------------------------------- */
+  #bindDialog .bind-method93 {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: var(--ds-space-4) 0 var(--ds-space-1);
+    margin: 0;
+  }
+
+  #bindDialog .bind-method93:first-of-type {
+    border-top: 0;
+    padding-top: var(--ds-space-1);
+  }
+
+  #bindDialog .direct-opt-toggle245 {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 2px;
+    margin: 0 0 6px;
+  }
+
+  #bindDialog .private-server-row {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 0;
+  }
+
+  #bindDialog .private-server-pills {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    border: 1px solid var(--ds-border-ctrl);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l2-bg);
+    overflow: hidden;
+  }
+
+  #bindDialog .private-server-pill {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    min-height: 30px;
+  }
+
+  #bindDialog .private-server-pill + .private-server-pill {
+    border-left: 1px solid var(--ds-border-2);
+  }
+
+  #bindDialog .direct-cloud-box226 {
+    background: var(--ds-l2-bg);
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-md);
+    padding: 12px 14px;
+  }
+
+  #bindDialog .direct-token-row224 :is(input, .btn) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #bindDialog .direct-manual-link231,
+  #siteAccountDialog .openapi-doc-link228 {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ds-accent-text);
+    padding: 2px 4px;
+    min-height: var(--ds-h-sm);
+    border-radius: var(--ds-r-xs);
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    #bindDialog .direct-manual-link231:hover,
+    #siteAccountDialog .openapi-doc-link228:hover {
+      text-decoration: underline;
+      background: var(--ds-accent-soft);
+    }
+  }
+
+  #siteAccountBody .account-identity,
+  #siteAccountBody #accountSettings {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: var(--ds-space-3) 0;
+  }
+
+  #siteAccountBody .account-identity:first-child {
+    border-top: 0;
+    padding-top: var(--ds-space-1);
+  }
+
+  #profileEditor .pe238-card {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: var(--ds-space-3) 0 var(--ds-space-1);
+  }
+
+  #profileEditor .pe238-card:first-child {
+    border-top: 0;
+    padding-top: var(--ds-space-1);
+  }
+
+  dialog#detailDialog.detail-dialog223 .dt223-rank-grid {
+    gap: 0;
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-md);
+    background: var(--ds-l2-bg);
+    overflow: hidden;
+  }
+
+  dialog#detailDialog.detail-dialog223 .dt223-rank-tile {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  dialog#detailDialog.detail-dialog223 .dt223-rank-tile + .dt223-rank-tile {
+    border-left: 1px solid var(--ds-border-2);
+  }
+
+  dialog#detailDialog.detail-dialog223 .dt223-rank-tile.is-next {
+    background: var(--ds-accent-soft);
+    box-shadow: inset 0 2px 0 var(--ds-accent);
+  }
+
+  dialog#detailDialog.detail-dialog223 .detail-fitted-strip188 {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-bottom: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 8px 2px;
+  }
+
+  /* --------------------------------------------------------------------------
+     6. Footer External Links Demotion
+     -------------------------------------------------------------------------- */
+  footer.footer .footer-actions :is(a, button, .textbtn) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 4px 6px;
+    border-radius: var(--ds-r-xs);
+    min-height: var(--ds-h-sm);
+    color: var(--ds-ink-2);
+    font-weight: 500;
+  }
+
+  @media (hover: hover) {
+    footer.footer .footer-actions :is(a, button, .textbtn):hover {
+      background: var(--ds-accent-soft);
+      color: var(--ds-accent-text);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     7. Unified <dialog> Chrome
+     -------------------------------------------------------------------------- */
+  dialog {
+    border-radius: var(--ds-r-lg);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  dialog#wechatSaveOverlay127.wechat-save-overlay127 {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(12, 16, 28, 0.94);
+    box-shadow: none;
+    color: #f8fafc;
+  }
+
+  .insight-body,
+  .export-studio-body108,
+  .oplock-body108,
+  .pg244-wardrobe-scroll,
+  .mp189-handoff-list192 {
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+  }
+
+  dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead :is(h1, h2, h3) {
+    margin: 0;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  dialog:not(.detail-dialog223) > .dialoghead > :is(.close, .textbtn.close, button.close) {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: max-content;
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    padding: 0 var(--ds-space-3);
+    margin: 0;
+    border-radius: var(--ds-r-sm);
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Short landscape viewports (e.g. 812x375): preserve above-the-fold player card */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .workspace-heading {
+      gap: 6px;
+      min-height: 26px;
+      margin-bottom: 4px;
+    }
+
+    .workspace-heading :is(#appearanceBtn, #quickBindTopBtn226, #globalSync) {
+      min-height: 26px;
+      height: 26px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    nav.tabs {
+      padding: 2px;
+      margin-bottom: 4px;
+    }
+
+    #constantTools {
+      padding: 3px 8px;
+      margin-bottom: 4px;
+      gap: 4px 8px;
+    }
+
+    #constantTools select {
+      min-height: 26px;
+      height: 26px;
+      font-size: 12px;
+    }
+
+    #v105ScopeBar.is-single-source114 {
+      display: none;
+    }
+
+    #v105ScopeBar :is(.pure-cn-btn105, .merge-control105 select, .mobile-appear-btn105) {
+      min-height: 24px;
+      height: 24px;
+    }
+  }
+}
+
+@layer themes {
+  body[data-art-theme="paradiselost"] {
+    --ds-on-accent: #071a16;
+    --ds-subrail-bg: rgba(148, 224, 212, 0.055);
+  }
+
+  body:is([data-art-theme="star"], [data-art-theme="origin"]) {
+    --ds-on-accent: #1c0c04;
+    --ds-subrail-bg: rgba(251, 191, 36, 0.055);
+  }
+
+  html[data-ui-style="clean"] body[data-ui-style="clean"] {
+    --ds-on-accent: #ffffff;
+  }
+
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] {
+    --ds-accent-text: #74c0fc;
+    --ds-subrail-bg: rgba(255, 255, 255, 0.045);
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -131,8 +131,8 @@ function renderWordle151(panel){
     <img src="/jacket/${Number(t.jacket||t.id)}?v=90" width="68" height="68" alt="">
     <div class="gs151-reveal-meta202">
      <b>${s.won?`✦ 第 ${s.guesses.length} 次猜中！`:'答案揭晓'}</b>
-     <h4>${esc(t.title)}</h4>
-     <small>${esc(t.artist)} · ${esc(t.versionName)} · MAS ${esc(t.masLevel)} (${t.masConst?.toFixed(1)??'—'}) · BPM ${t.bpm} · 物量 ${t.masNotes||'—'}</small>
+     <h4${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.title):''}>${esc(t.title)}</h4>
+     <small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.artist):''}>${esc(t.artist)}</span> · ${esc(t.versionName)} · MAS ${esc(t.masLevel)} (${t.masConst?.toFixed(1)??'—'}) · BPM ${t.bpm} · 物量 ${t.masNotes||'—'}</small>
      <p class="cl151-reveal-myscore">${guessMyScoreLine164(t.id,3)}</p>
     </div>
    </div>
@@ -320,8 +320,8 @@ function renderLens151(panel){
     <div class="gs151-reveal${s.won?' is-won':' is-lost'}">
      <div>
       <b>${s.won?`✦ 第 ${s.guesses.length} 次认出曲绘！`:'答案揭晓'}</b>
-      <h4>${esc(t.title)}</h4>
-      <small>${esc(t.artist)} · ${esc(t.versionName)} · MAS ${esc(t.masLevel)} (${t.masConst?.toFixed(1)??'—'})</small>
+      <h4${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.title):''}>${esc(t.title)}</h4>
+      <small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.artist):''}>${esc(t.artist)}</span> · ${esc(t.versionName)} · MAS ${esc(t.masLevel)} (${t.masConst?.toFixed(1)??'—'})</small>
       <p class="cl151-reveal-myscore">${guessMyScoreLine164(t.id,3)}</p>
       ${lensShareTxt197?`<pre class="daily197-share-grid" id="lensDailySharePre197">${esc(lensShareTxt197)}</pre>`:''}
       <div class="gs151-reveal-btns">
@@ -470,7 +470,7 @@ function renderLetters151(panel){
      ${done?`<img src="/jacket/${Number(song.jacket||song.id)}?v=90" width="40" height="40" alt="">`:'<span class="lt151-q">?</span>'}
      <div class="lt151-text">
       <code class="lt151-mask">${esc(masked)}</code>
-      <small>${done?`${esc(song.artist)} · MAS ${esc(song.masLevel)} (${song.masConst?.toFixed(1)??'—'})`:`${esc(song.genreLabel)} · ${esc(song.versionName)} · MAS ${esc(song.masLevel)}`}</small>
+      <small>${done?`<span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(song.artist):''}>${esc(song.artist)}</span> · MAS ${esc(song.masLevel)} (${song.masConst?.toFixed(1)??'—'})`:`${esc(song.genreLabel)} · ${esc(song.versionName)} · MAS ${esc(song.masLevel)}`}</small>
      </div>
     </div>`;
    }).join('')}

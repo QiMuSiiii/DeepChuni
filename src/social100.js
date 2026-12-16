@@ -15,7 +15,7 @@
   preview?.close();
   document.querySelectorAll('#feedbackDialog[open],#notificationsDialog100[open],#socialDetailDialog100[open]').forEach(dialog=>dialog.close());
  }
- function login(){toast('请先注册或登录后再操作');closeSocialDialogs();document.getElementById('siteAccountBtn')?.click();}
+ function login(){toast('请先注册或登录后再操作');document.getElementById('siteAccountBtn')?.click();}
  function loginMarkup(){return '<div class="social-login100"><p>注册或登录后，即可发布、回复和点赞。</p><button type="button" class="btn gold" data-social-login>注册 / 登录</button></div>';}
  function bindLogin(root){root.querySelectorAll('[data-social-login]').forEach(b=>b.onclick=login);}
  function preferredAvatar(){try{return JSON.parse(localStorage.getItem('chuni-wish-avatar96:'+(user()?.id||'guest'))||'""');}catch{return '';}}
@@ -203,7 +203,8 @@
   if(wishDraftOwner96!==owner){wishDraftOwner96=owner;wishDraft={content:'',public:false,anonymous:true,avatar:preferredAvatar()};}
   function remember(){if(form)wishDraft={content:form.querySelector('textarea').value,public:form.querySelector('#fbIsPublic').checked,anonymous:identity.value.is_anonymous,avatar:identity.value.anon_avatar_id};}
   function dispose(){ticket++;remember();composer?.dispose();for(const c of boardControllers)c.dispose();boardControllers=[];}
-  dialog.addEventListener('close',dispose,{once:true});
+  function onFeedbackClose(){if(dialog.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog))){dialog.addEventListener('close',onFeedbackClose,{once:true});return;}dispose();}
+  dialog.addEventListener('close',onFeedbackClose,{once:true});
   const active=()=>dialog.open&&(user()?.id||'guest')===owner;
   async function render(){
    remember();for(const c of boardControllers)c.dispose();boardControllers=[];const current=++ticket,tab=feedbackActiveTab;
@@ -258,7 +259,7 @@
   body.innerHTML='<p class="note" role="status">正在读取详情…</p>';
   const active=()=>dialog.open&&ticket===detailTicket&&currentNoticeState(state);
   dialog.onclose=()=>{
-   if(dialog.open)return;
+   if(dialog.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog)))return;
    detailTicket++;
    detailController?.dispose();
    detailController=null;

@@ -25,10 +25,10 @@ renderAccountCenter=function(){
   root.querySelector('.account-password-card').innerHTML='<h4>设置本站密码</h4><p class="note">设置后，也可以用本站用户名 '+esc(siteUser.username)+' 和密码登录。</p><form id="setPassword79"><label>密码<input id="setPasswordValue79" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label><label>确认密码<input id="setPasswordConfirm79" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label><p id="setPasswordError79" class="err"></p><button class="btn">保存密码</button></form>';
   $('#setPassword79').onsubmit=async e=>{e.preventDefault();try{await api('/api/account/password/set',{method:'POST',body:JSON.stringify({password:$('#setPasswordValue79').value,confirmPassword:$('#setPasswordConfirm79').value})});await refreshSession();renderAccountCenter();toast('本站密码已设置');}catch(error){$('#setPasswordError79').textContent=error.message;}};
  }
- if($('#accountDirectBind226'))$('#accountDirectBind226').onclick=()=>{$('#siteAccountDialog')?.close();show('bindDialog');};
+ if($('#accountDirectBind226'))$('#accountDirectBind226').onclick=()=>{show('bindDialog');};
  $('#accountLookup79').onclick=()=>openLookup79();$('#unlinkLXNS79')?.addEventListener('click',async()=>{try{await api('/api/account/lxns',{method:'DELETE'});await refreshSession();renderAccountCenter();toast('已解除落雪登录关联，成绩档案仍保留');}catch(error){toast(error.message);}});
  wireCloudButtons();
- root.querySelectorAll('[data-direct-rebind226]').forEach(b=>b.onclick=()=>{$('#siteAccountDialog')?.close();if(typeof openDirectSyncGuide237==='function')openDirectSyncGuide237();else show('bindDialog');});
+ root.querySelectorAll('[data-direct-rebind226]').forEach(b=>b.onclick=()=>{if(typeof openDirectSyncGuide237==='function')openDirectSyncGuide237();else show('bindDialog');});
  root.querySelectorAll('[data-growth79]').forEach(b=>b.onclick=()=>openGrowth79(b.dataset.growth79));
 };
 function source79Dialog(title,id='growth79Dialog'){const dialog=insightDialog(id,title);dialog.classList.add('source79-dialog');return {dialog,body:dialog.querySelector('.insight-body')};}
@@ -126,7 +126,7 @@ async function openGrowth79(sourceId){
     <button type="button" class="btn small" id="growthDemoReport222">预览战报图效果</button>
    </div>
   </div>`;
-  body.querySelector('#growthGoBind107').onclick=()=>{dialog.close();show(siteUser?'bindDialog':'siteAccountDialog');};
+  body.querySelector('#growthGoBind107').onclick=()=>{show(siteUser?'bindDialog':'siteAccountDialog');};
   body.querySelector('#growthDemoReport222').onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({simulated:true});};
   return;
  }

@@ -499,7 +499,7 @@ function opLocksEditor(){
   }finally{button.disabled=false;}
  };
  renderList();preview();
- dialog.showModal();$('#opLockSearch').focus();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else dialog.showModal();$('#opLockSearch').focus();
 }
 
 function setupOPMode(){opAggregation='player';const choices=$$('[name="opAggregation"]');choices.forEach(el=>{el.checked=el.value===opAggregation;el.onchange=()=>{opAggregation=el.value;if(playerOPSelected())setDefaultDifficulties();goalKeys=null;groupPage=1;page=1;render()}});}
@@ -613,7 +613,7 @@ function renderTrophyPlate(t, theoretical) {
   // Only real ALL JUSTICE (ULTIMA) titles use the dark-red justice plate.
   // Generic ULTIMA-colored titles keep the official champagne/black plate.
   const justiceUlt = trophyGroup109(t)==='aj-ult' && /(?:全正[義义]|ALL[\s_-]*JUSTICE)/i.test(String(t.name||''));
-  return `<div class="net-title-plate title-color-${color}${justiceUlt?' title-justice-ult109':''}" title="${esc(t.description || t.name)}"><span class="net-title-text"><span class="net-title-track108">${esc(t.name)}</span></span></div>`;
+  return `<div class="net-title-plate title-color-${color}${justiceUlt?' title-justice-ult109':''}" title="${esc(t.description || t.name)}"><span class="net-title-text"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</span></span></div>`;
 }
 function renderTrophyStack297(trophies, theoretical, { forPreview = false } = {}) {
   if (theoretical) {
@@ -997,7 +997,6 @@ function openCnUploadGuideDialog197(){
   dlg=document.createElement('dialog');
   dlg.id='cnUploadGuideDialog197';
   dlg.className='onboard197-dialog';
-  dlg.setAttribute('closedby','any');
   dlg.setAttribute('aria-labelledby','cnUploadGuideTitle197');
   dlg.innerHTML=`
    <form method="dialog" class="dialoghead">
@@ -1024,14 +1023,7 @@ function openCnUploadGuideDialog197(){
     <button type="button" class="btn" id="guideGoPreview197">我已传分，直接输入预览 B50</button>
    </div>`;
   dlg.addEventListener('close',()=>{dlg.returnValue='';});
-  if(!('closedBy' in HTMLDialogElement.prototype)){
-   let downOutside=false;
-   const isOutside=ev=>{const r=dlg.getBoundingClientRect();return ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom;};
-   dlg.addEventListener('pointerdown',ev=>{downOutside=ev.target===dlg&&isOutside(ev);});
-   dlg.addEventListener('pointerup',ev=>{if(downOutside&&ev.target===dlg&&isOutside(ev))dlg.close('dismiss');downOutside=false;});
-  }
   dlg.querySelector('#guideGoLogin197')?.addEventListener('click',()=>{
-   dlg.close('login');
    if(typeof renderAccountCenter==='function')renderAccountCenter();
    show('siteAccountDialog');
   });
@@ -1043,7 +1035,7 @@ function openCnUploadGuideDialog197(){
   });
   document.body.append(dlg);
  }
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
 }
 
 function mountOnboardingAndPreview197(profilePage,isPreview){
@@ -1341,8 +1333,8 @@ function profileEditor(){settingsDraft={...preferences()};editorImage=null;const
  };
  if($('#classEmblemBase120'))$('#classEmblemBase120').onchange=syncCeDraft120;
  if($('#classEmblemMedal120'))$('#classEmblemMedal120').onchange=syncCeDraft120;
- if($('#profileQuickBindNew226'))$('#profileQuickBindNew226').onclick=()=>{$('#profileEditor').close();show('bindDialog');};
- if($('#profileGoBind'))$('#profileGoBind').onclick=()=>{$('#profileEditor').close();if(siteUser){renderAccountCenter();show('siteAccountDialog');}else show('bindDialog');};
+ if($('#profileQuickBindNew226'))$('#profileQuickBindNew226').onclick=()=>{show('bindDialog');};
+ if($('#profileGoBind'))$('#profileGoBind').onclick=()=>{if(siteUser){renderAccountCenter();show('siteAccountDialog');}else show('bindDialog');};
  $('#profileBoundInfo')?.querySelectorAll?.('[data-profile-switch-source]')?.forEach(btn=>{
   btn.onclick=async()=>{
    const sid=btn.dataset.profileSwitchSource;
@@ -1369,7 +1361,7 @@ function profileEditor(){settingsDraft={...preferences()};editorImage=null;const
  $('#avatarUpload').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024)throw Error('请选择不超过4 MB的PNG、JPEG或WebP');const bitmap=await createImageBitmap(file);if(bitmap.width>8192||bitmap.height>8192||bitmap.width<16||bitmap.height<16){bitmap.close();throw Error('图片尺寸须在16～8192像素之间')}editorImage?.close();editorImage=bitmap;$('#avatarCrop').hidden=false;$('#avatarZoom').value=1;$('#avatarX').value=$('#avatarY').value=.5;cropAvatar();}catch(err){$('#profileSaveError').textContent=err.message}};
  for(const id of ['avatarZoom','avatarX','avatarY'])$('#'+id).oninput=cropAvatar;
  if($('#clearProfileTargetOp107'))$('#clearProfileTargetOp107').onclick=()=>{if($('#profileTargetOpPct107'))$('#profileTargetOpPct107').value='';delete settingsDraft.targetOpPct;};
- $('#editOPLocks').onclick=()=>{$('#profileEditor').close();opLocksEditor();};$('#saveProfile').onclick=async()=>{const b=$('#saveProfile');b.disabled=true;try{syncBoardDraft();syncCeDraft120();const lowerBoard=POSSESSION_BOARD_ORDER127.indexOf(settingsDraft.board)<POSSESSION_BOARD_ORDER127.indexOf(unlocked);if(isDemo(current)){if(lowerBoard)settingsDraft.demoBoardManual=true;else delete settingsDraft.demoBoardManual;}else{if(lowerBoard)settingsDraft.boardManual=true;else delete settingsDraft.boardManual;}const name=$('#profileDisplayName');if(name){const value=name.value.trim();if(value.length>64||/[\p{Cc}]/u.test(value))throw Error('显示名称须为 64 字以内的单行文字');settingsDraft.displayName=value;}const targetOpInp=$('#profileTargetOpPct107');if(targetOpInp){const rawTarget=targetOpInp.value.trim();if(!rawTarget){delete settingsDraft.targetOpPct;}else{const tNum=Number(rawTarget);if(!Number.isFinite(tNum)||tNum<=0||tNum>100)throw Error('自定义目标 OP 百分比须在 0.01～100 之间');const curMetrics=profileScopedMetrics(),curPct=curMetrics?.op?.max>0?(curMetrics.op.op/curMetrics.op.max*100):0;if(tNum<=curPct+1e-7){delete settingsDraft.targetOpPct;}else{settingsDraft.targetOpPct=Number(tNum.toFixed(2));}}}settingsDraft.autoSyncAvatar=$('#profileAutoSyncAvatar107')?Boolean($('#profileAutoSyncAvatar107').checked):true;settingsDraft.autoSyncTrophy=$('#profileAutoSyncTrophy300')?Boolean($('#profileAutoSyncTrophy300').checked):true;settingsDraft.showHomePenguin=$('#profileShowHomePenguin297')?Boolean($('#profileShowHomePenguin297').checked):true;settingsDraft.hideFriendCode=Boolean($('#profileHideFriendCode')?.checked);settingsDraft.showCharacterLevel=$('#profileShowCharacterLevel').checked;const quickSel=$('#quickSyncSourceSelect'),nextQuickId=quickSel?(quickSel.value||null):undefined;if(!current?.empty)await persistPreferences(settingsDraft);if(siteUser&&quickSel&&nextQuickId!==(quickSyncSourceId||null))await setQuickSyncSource(nextQuickId);const hideLevel=$('#profileHideLevel')?.checked;if(hideLevel!==undefined&&hideLevel!==leaderboardPreferences(siteUser?.preferences).hideLevel)await window.DeepChuni107.saveLeaderboardSettings({hideLevel});editorImage?.close();editorImage=null;$('#profileEditor').close();render();toast(quickSel?'资料卡与快捷同步设置已保存':'资料卡已保存')}catch(e){$('#profileSaveError').textContent=e.message}finally{b.disabled=false}};show('profileEditor');updateTrophyMarquee108($('#profileEditor'));
+ $('#editOPLocks').onclick=()=>{opLocksEditor();};$('#saveProfile').onclick=async()=>{const b=$('#saveProfile');b.disabled=true;try{syncBoardDraft();syncCeDraft120();const lowerBoard=POSSESSION_BOARD_ORDER127.indexOf(settingsDraft.board)<POSSESSION_BOARD_ORDER127.indexOf(unlocked);if(isDemo(current)){if(lowerBoard)settingsDraft.demoBoardManual=true;else delete settingsDraft.demoBoardManual;}else{if(lowerBoard)settingsDraft.boardManual=true;else delete settingsDraft.boardManual;}const name=$('#profileDisplayName');if(name){const value=name.value.trim();if(value.length>64||/[\p{Cc}]/u.test(value))throw Error('显示名称须为 64 字以内的单行文字');settingsDraft.displayName=value;}const targetOpInp=$('#profileTargetOpPct107');if(targetOpInp){const rawTarget=targetOpInp.value.trim();if(!rawTarget){delete settingsDraft.targetOpPct;}else{const tNum=Number(rawTarget);if(!Number.isFinite(tNum)||tNum<=0||tNum>100)throw Error('自定义目标 OP 百分比须在 0.01～100 之间');const curMetrics=profileScopedMetrics(),curPct=curMetrics?.op?.max>0?(curMetrics.op.op/curMetrics.op.max*100):0;if(tNum<=curPct+1e-7){delete settingsDraft.targetOpPct;}else{settingsDraft.targetOpPct=Number(tNum.toFixed(2));}}}settingsDraft.autoSyncAvatar=$('#profileAutoSyncAvatar107')?Boolean($('#profileAutoSyncAvatar107').checked):true;settingsDraft.autoSyncTrophy=$('#profileAutoSyncTrophy300')?Boolean($('#profileAutoSyncTrophy300').checked):true;settingsDraft.showHomePenguin=$('#profileShowHomePenguin297')?Boolean($('#profileShowHomePenguin297').checked):true;settingsDraft.hideFriendCode=Boolean($('#profileHideFriendCode')?.checked);settingsDraft.showCharacterLevel=$('#profileShowCharacterLevel').checked;const quickSel=$('#quickSyncSourceSelect'),nextQuickId=quickSel?(quickSel.value||null):undefined;if(!current?.empty)await persistPreferences(settingsDraft);if(siteUser&&quickSel&&nextQuickId!==(quickSyncSourceId||null))await setQuickSyncSource(nextQuickId);const hideLevel=$('#profileHideLevel')?.checked;if(hideLevel!==undefined&&hideLevel!==leaderboardPreferences(siteUser?.preferences).hideLevel)await window.DeepChuni107.saveLeaderboardSettings({hideLevel});editorImage?.close();editorImage=null;$('#profileEditor').close();render();toast(quickSel?'资料卡与快捷同步设置已保存':'资料卡已保存')}catch(e){$('#profileSaveError').textContent=e.message}finally{b.disabled=false}};show('profileEditor');updateTrophyMarquee108($('#profileEditor'));
 }
 function cropAvatar(){if(!editorImage)return;const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const side=Math.min(editorImage.width,editorImage.height)/Number($('#avatarZoom').value),x=(editorImage.width-side)*Number($('#avatarX').value),y=(editorImage.height-side)*Number($('#avatarY').value);canvas.getContext('2d').drawImage(editorImage,x,y,side,side,0,0,256,256);settingsDraft.avatarData=canvas.toDataURL('image/webp',.82);if(settingsDraft.avatarData.length>130000){$('#profileSaveError').textContent='头像压缩后仍过大，请换一张图片';delete settingsDraft.avatarData;return}if(settingsDraft.avatar==='custom-penguin-244')settingsDraft.avatar='avatar-blue-whale-reference';settingsDraft.autoSyncAvatar=false;if($('#profileAutoSyncAvatar107'))$('#profileAutoSyncAvatar107').checked=false;const prevEl=$('#avatarPreview');prevEl.src=settingsDraft.avatarData;if(typeof frameAvatarHead138==='function')frameAvatarHead138(prevEl);}
 let versionCatalogPending=null,versionCatalogError='';
@@ -1418,7 +1410,7 @@ function versionProgressRows(){
  return progressRows;
 }
 function versionTrophyArt(t,achieved=false){
-  if(t.progressOnly&&!t.art)return `<span class="trophy-art-fallback">${esc(t.name)}</span>`;
+  if(t.progressOnly&&!t.art)return `<span class="trophy-art-fallback"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</span>`;
   const srcUrl=t.art?themeURL(t.art):'/game-art/trophy/'+Number(t.id);
   const imgHtml=`<img class="trophy-sticker${t.progressOnly?' version-title-crop':''}" src="${srcUrl}" alt="${esc(t.name)} 称号贴图" width="280" height="40" loading="lazy" decoding="async">`;
   if(!achieved)return imgHtml;
@@ -1484,7 +1476,7 @@ function renderTrophies(){
 function renderTitleSongs(){
  const t=activeVersionTrophies().find(t=>String(t.id)===String(trophyDetailId)),root=$('#trophySongProgress');if(!t){root.innerHTML='';return}const progress=versionAchievement(t),name=t.name.split(' of ')[0],status=progress.achieved?'achieved':progress.confirmed?'confirmed':'locked';
  const entries=sortTitleEntries(progress.entries.filter(r=>trophyDifficulty==='all'||String(r.level_index)===trophyDifficulty),trophySortDirection,trophyDifficulty==='all'),pages=Math.max(1,Math.ceil(entries.length/16));trophyPage=Math.min(trophyPage,pages);
- root.innerHTML=`<div class="selected-title title-${status}" data-title-state="${status}"><div class="selected-title-art"><h3>${esc(t.name)}</h3>${versionTrophyArt(t,progress.achieved)}</div><div class="selected-title-status"><strong class="title-verdict">${progress.achieved?'【'+name+'达成！】':'尚未达成'}</strong>${progress.confirmed&&!progress.achieved?'<span class="title-confirmation88">✓ 紫谱已确认</span>':''}<span>紫谱 ${progress.purpleComplete}/${progress.purpleTotal} · 全难度 ${progress.complete}/${progress.total}</span><div class="mini-track" aria-label="称号全难度进度 ${progress.complete} / ${progress.total}"><i style="width:${progress.total?progress.complete/progress.total*100:0}%"></i></div></div></div>${t.progressOnly?'<p class="note version-progress-source">按日服 MATE 曲库快照统计 BASIC–MASTER，不含 ULTIMA。游戏称号领取以官方记录为准。</p>':''}<div class="title-song-heading"><label>谱面难度<select id="trophyDifficulty">${[['3','MASTER · 紫谱'],['4','ULTIMA · 黑谱'],['2','EXPERT · 红谱'],['1','ADVANCED · 黄谱'],['0','BASIC · 绿谱'],['all','全部难度 · 紫谱优先']].map(([v,n])=>`<option value="${v}" ${v===trophyDifficulty?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" class="btn small sort-direction" id="trophySortDirection" aria-label="切换版本曲目定数排序方向">${trophySortDirection==='asc'?'↑ 升序':'↓ 降序'}</button></div><p class="title-list-summary">定数${trophySortDirection==='asc'?'从低到高':'从高到低'}${trophyDifficulty==='all'?' · 紫谱优先':''} · 已达成 ${entries.filter(r=>r.achieved).length}/${entries.length}</p><div class="title-song-grid">${entries.slice((trophyPage-1)*16,trophyPage*16).map(r=>`<button class="title-song ${r.achieved?'song-achieved':'song-locked'}" data-title-song="${chartKey(r)}" style="--d:${COLORS[r.level_index]}"><img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" loading="lazy" decoding="async" width="54" height="54" alt=""><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><small>${DIFF[r.level_index]} ${esc(r.level||'—')} · 定数 ${r.constant?.toFixed(1)??'未知'}</small><small>要求 ${esc(r.requirement)} · ${r.score==null?'分数未取得':r.score.toLocaleString()}</small></span><em>${r.achieved?'✦ 达成':'未达成'}</em></button>`).join('')||'<p class="note">该称号没有此难度的要求谱面。</p>'}</div><div class="group-pagination"><button class="btn small" id="titlePrev" ${trophyPage===1?'disabled':''}>上一页</button><span>${trophyPage} / ${pages}</span><button class="btn small" id="titleNext" ${trophyPage===pages?'disabled':''}>下一页</button></div>`;
+ root.innerHTML=`<div class="selected-title title-${status}" data-title-state="${status}"><div class="selected-title-art"><h3${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</h3>${versionTrophyArt(t,progress.achieved)}</div><div class="selected-title-status"><strong class="title-verdict">${progress.achieved?'【'+name+'达成！】':'尚未达成'}</strong>${progress.confirmed&&!progress.achieved?'<span class="title-confirmation88">✓ 紫谱已确认</span>':''}<span>紫谱 ${progress.purpleComplete}/${progress.purpleTotal} · 全难度 ${progress.complete}/${progress.total}</span><div class="mini-track" aria-label="称号全难度进度 ${progress.complete} / ${progress.total}"><i style="width:${progress.total?progress.complete/progress.total*100:0}%"></i></div></div></div>${t.progressOnly?'<p class="note version-progress-source">按日服 MATE 曲库快照统计 BASIC–MASTER，不含 ULTIMA。游戏称号领取以官方记录为准。</p>':''}<div class="title-song-heading"><label>谱面难度<select id="trophyDifficulty">${[['3','MASTER · 紫谱'],['4','ULTIMA · 黑谱'],['2','EXPERT · 红谱'],['1','ADVANCED · 黄谱'],['0','BASIC · 绿谱'],['all','全部难度 · 紫谱优先']].map(([v,n])=>`<option value="${v}" ${v===trophyDifficulty?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" class="btn small sort-direction" id="trophySortDirection" aria-label="切换版本曲目定数排序方向">${trophySortDirection==='asc'?'↑ 升序':'↓ 降序'}</button></div><p class="title-list-summary">定数${trophySortDirection==='asc'?'从低到高':'从高到低'}${trophyDifficulty==='all'?' · 紫谱优先':''} · 已达成 ${entries.filter(r=>r.achieved).length}/${entries.length}</p><div class="title-song-grid">${entries.slice((trophyPage-1)*16,trophyPage*16).map(r=>`<button class="title-song ${r.achieved?'song-achieved':'song-locked'}" data-title-song="${chartKey(r)}" style="--d:${COLORS[r.level_index]}"><img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" loading="lazy" decoding="async" width="54" height="54" alt=""><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><small>${DIFF[r.level_index]} ${esc(r.level||'—')} · 定数 ${r.constant?.toFixed(1)??'未知'}</small><small>要求 ${esc(r.requirement)} · ${r.score==null?'分数未取得':r.score.toLocaleString()}</small></span><em>${r.achieved?'✦ 达成':'未达成'}</em></button>`).join('')||'<p class="note">该称号没有此难度的要求谱面。</p>'}</div><div class="group-pagination"><button class="btn small" id="titlePrev" ${trophyPage===1?'disabled':''}>上一页</button><span>${trophyPage} / ${pages}</span><button class="btn small" id="titleNext" ${trophyPage===pages?'disabled':''}>下一页</button></div>`;
  $('#trophyDifficulty').onchange=e=>{trophyDifficulty=e.target.value;trophyPage=1;renderTitleSongs()};$('#trophySortDirection').onclick=()=>{trophySortDirection=trophySortDirection==='asc'?'desc':'asc';trophyPage=1;renderTitleSongs()};$('#titlePrev').onclick=()=>{trophyPage--;renderTitleSongs()};$('#titleNext').onclick=()=>{trophyPage++;renderTitleSongs()};$$('[data-title-song]').forEach(b=>b.onclick=()=>{const r=versionProgressRows().find(r=>chartKey(r)===b.dataset.titleSong);if(r)detail(r);else toast('当前曲库没有匹配到该要求谱面，暂不判定达成')});
 }
 function syncQueryControls104(){
@@ -1869,7 +1861,7 @@ document.addEventListener('error',event=>{
     const name=image.alt||'称号';
     const color=trophyColor({name,color:''});
     text.className='net-title-plate title-color-'+color;
-    text.innerHTML=`<span class="net-title-text"><span class="net-title-track108">${esc(name)}</span></span>`;
+    text.innerHTML=`<span class="net-title-text"><span class="net-title-track108"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(name):''}>${esc(name)}</span></span>`;
     const banner=image.closest('.home-trophy-banner108');
     const host=(banner||image).parentElement;
     (banner||image).replaceWith(text);
@@ -1919,7 +1911,7 @@ function ensureQueryCatalog(force=false){
 }
 async function manualScoreEditor(initial=null){
  const owner=siteUser?.id||'guest';let dialog=$('#manualScoreDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='manualScoreDialog';dialog.className='manual-score-dialog';document.body.append(dialog);}
- dialog.innerHTML='<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form><p id="manualLoading" role="status">读取日服曲库…</p>';dialog.showModal();
+ dialog.innerHTML='<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form><p id="manualLoading" role="status">读取日服曲库…</p>';if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else dialog.showModal();
  try{
   const jpKey='jp:25000',data=queryCatalogCache.get(jpKey)||await api('/api/catalog/query?region=jp&constantVersion=25000');data.meta.queryKey=jpKey;queryCatalogCache.set(jpKey,data);
   if(siteUser&&siteUser.id!==owner){dialog.close();return;}

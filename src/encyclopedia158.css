@@ -4,28 +4,8 @@
    Full 9-theme compatibility (light + dark PARADISE LOST / STAR), zero AI slop.
    ============================================================================ */
 
-/* --- 1. Global Dialog Header Fix: Close Button NEVER Wraps ("关\n闭" Root Fix) --- */
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog > .dialoghead {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  align-items: center !important;
-  gap: 10px !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog > .dialoghead > :is(h1, h2, h3, .dialoghead-title) {
-  min-inline-size: 0 !important;
-  margin: 0 !important;
-  overflow-wrap: anywhere;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog > .dialoghead > :is(button, .close, .textbtn, .btn) {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  inline-size: max-content !important;
-  min-width: max-content !important;
-  margin: 0 !important;
-  white-space: nowrap !important;
-  word-break: keep-all !important;
-  overflow-wrap: normal !important;
-}
+/* --- 1. Compact Song Detail Dialog & Encyclopedia Header Contract ---
+   Global dialog > .dialoghead is unified in ui-system.css; keep encyc-specific rules scoped in section 4. */
 
 /* --- 2. Compact #detailDialog Layout (Legacy pre-v223 fallback; v223 uses .detail-dialog223) --- */
 html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223)[open] {

@@ -22,18 +22,6 @@ function isSafeMode198(){
 function isInAppWebView198(){
  return /MicroMessenger|QQ\/|MQQBrowser/i.test(navigator.userAgent||'');
 }
-function bindDialogBackdrop198(dlg){
- if(!dlg||dlg.dataset.backdropBound198)return;
- dlg.dataset.backdropBound198='1';
- dlg.setAttribute('closedby','any');
- dlg.addEventListener('close',()=>{dlg.returnValue='';});
- if(!('closedBy' in HTMLDialogElement.prototype)){
-  let downOutside=false;
-  const isOutside=ev=>{const r=dlg.getBoundingClientRect();return ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom;};
-  dlg.addEventListener('pointerdown',ev=>{downOutside=ev.target===dlg&&isOutside(ev);});
-  dlg.addEventListener('pointerup',ev=>{if(downOutside&&ev.target===dlg&&isOutside(ev))dlg.close('dismiss');downOutside=false;});
- }
-}
 function getScopedRows198(){
  const ready=typeof queryCatalog==='object'&&queryCatalog?.meta?.queryKey===`${libraryRegion}:${constantVersion}`;
  if(ready&&typeof analysisRows==='function'){
@@ -781,8 +769,8 @@ async function openAttendanceReport198(opts={}){
   dlg.id='attendanceDialog198';
   dlg.className='insight198-dialog';
   dlg.setAttribute('aria-labelledby','attTitle198');
-  bindDialogBackdrop198(dlg);
   dlg.addEventListener('close',()=>{
+   if(dlg.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dlg)))return;
    if(attObjectUrl198){URL.revokeObjectURL(attObjectUrl198);attObjectUrl198=null;}
   });
   document.body.append(dlg);
@@ -793,7 +781,7 @@ async function openAttendanceReport198(opts={}){
    <button type="submit" class="textbtn" value="close" aria-label="关闭">关闭</button>
   </form>
   <div class="insight198-body" id="attBody198"><p class="insight198-loading">正在整理成长战报…</p></div>`;
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
 
  const allThemes=[
   ['xvx','X-VERSE-X'],['mate','MATE'],['luminous','LUMINOUS'],['sun','SUN'],
@@ -877,7 +865,7 @@ async function openAttendanceReport198(opts={}){
   body.querySelectorAll('[data-att-open]').forEach(btn=>{
    btn.onclick=()=>{
     const r=rowMap.get(btn.dataset.attOpen);
-    if(r&&typeof detail==='function'){dlg.close();detail(r);}
+    if(r&&typeof detail==='function'){detail(r);}
    };
   });
 
@@ -920,7 +908,6 @@ function ensureRivalDialog199(){
  dlg=document.createElement('dialog');
  dlg.id='rivalDialog199';
  dlg.className='insight198-dialog rival199-dialog';
- dlg.setAttribute('closedby','any');
  dlg.setAttribute('aria-labelledby','rivalTitle199');
  dlg.innerHTML=`
   <form method="dialog" class="dialoghead insight198-head">
@@ -1053,7 +1040,7 @@ function renderRivalScatterSvg199(cmp){
 async function openRivalCompare199(opts={}){
  const dlg=ensureRivalDialog199();
  const body=dlg.querySelector('#rivalBody199');
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
  body.innerHTML='<p class="insight198-loading">正在加载劲敌列表…</p>';
 
  const state={
@@ -1215,7 +1202,6 @@ async function openRivalCompare199(opts={}){
    }
   });
   body.querySelector('#rvOpenShowcaseBtn199')?.addEventListener('click',()=>{
-   dlg.close();
    openShowcaseSettings199();
   });
   body.querySelector('#rvLevelSel199')?.addEventListener('change',async ev=>{
@@ -1269,7 +1255,7 @@ async function openRivalCompare199(opts={}){
      </div>`;
     insp.querySelector('[data-rv-open-detail]')?.addEventListener('click',ev=>{
      const r=rowMap.get(ev.currentTarget.dataset.rvOpenDetail);
-     if(r&&typeof detail==='function'){dlg.close();detail(r);}
+     if(r&&typeof detail==='function'){detail(r);}
     });
    };
    body.querySelectorAll('[data-rv-idx]').forEach(el=>{
@@ -1324,7 +1310,6 @@ function ensureShowcaseDialog199(){
  dlg=document.createElement('dialog');
  dlg.id='showcaseDialog199';
  dlg.className='insight198-dialog showcase199-dialog';
- dlg.setAttribute('closedby','any');
  dlg.setAttribute('aria-labelledby','showcaseTitle199');
  dlg.innerHTML=`
   <form method="dialog" class="dialoghead insight198-head">
@@ -1343,7 +1328,7 @@ function ensureShowcaseDialog199(){
 async function openShowcaseSettings199(){
  const dlg=ensureShowcaseDialog199();
  const body=dlg.querySelector('#showcaseBody199');
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
  const loggedIn=Boolean(typeof siteUser!=='undefined'&&siteUser);
  if(!loggedIn){
   body.innerHTML=`
@@ -1352,7 +1337,6 @@ async function openShowcaseSettings199(){
     <button type="button" class="btn gold small" id="scLoginBtn199">去登录 / 注册</button>
    </div>`;
   body.querySelector('#scLoginBtn199')?.addEventListener('click',()=>{
-   dlg.close();
    document.getElementById('siteAccountBtn')?.click();
   });
   return;

@@ -331,13 +331,13 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-identity
   color: #0082a0 !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(250, 254, 255, 0.90) !important;
-  border-color: rgba(0, 168, 206, 0.38) !important;
-  color: #163654 !important;
+  background: transparent;
+  border-color: transparent;
+  color: #163654;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #00b4d8 !important;
-  color: #007799 !important;
+  border-color: transparent;
+  color: #007799;
 }
 
 /* Profile Insights, Calculator, Filters & Leaderboard De-Purpling */

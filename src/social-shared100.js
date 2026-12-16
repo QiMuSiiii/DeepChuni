@@ -8,7 +8,7 @@ window.DeepSocial100=(()=>{
  const content=item=>item.content==='[图片]'&&item.images?.length?'':E(item.content);
  const avatarMarkup=item=>'<img class="wish-avatar" src="'+avatar(item.avatar)+'" width="40" height="40" alt="" loading="lazy">';
  function fallback(root){root.querySelectorAll('.wish-avatar').forEach(i=>i.onerror=()=>{i.onerror=null;i.src=avatar();});M.bindGallery(root);}
- function makeDialog(id,title){let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='insight-dialog social-dialog100';d.innerHTML='<div class="dialoghead"><h2></h2><button type="button" class="btn small" data-social-close>关闭</button></div><div class="insight-body"></div>';document.body.append(d);d.querySelector('[data-social-close]').onclick=()=>d.close();}d.querySelector('h2').textContent=title;d.classList.add('social-dialog100');if(!d.open)d.showModal();return d;}
+ function makeDialog(id,title){let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='insight-dialog social-dialog100';d.innerHTML='<div class="dialoghead"><h2></h2><button type="button" class="btn small" data-social-close>关闭</button></div><div class="insight-body"></div>';document.body.append(d);d.querySelector('[data-social-close]').onclick=()=>d.close();}d.querySelector('h2').textContent=title;d.classList.add('social-dialog100');if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();return d;}
  function pagination(page,pages,scope='social'){return '<nav class="wish-pagination social-pagination101" aria-label="分页"><button type="button" class="btn small" data-social-page="'+(page-1)+'" data-scope="'+E(scope)+'" '+(page<=1?'disabled':'')+'>上一页</button><span class="social-page-number101" aria-label="第'+page+'页，共'+pages+'页">'+page+' / '+pages+'</span><button type="button" class="btn small" data-social-page="'+(page+1)+'" data-scope="'+E(scope)+'" '+(page>=pages?'disabled':'')+'>下一页</button></nav>';}
  async function chooseAvatar(selected,onChoose){
   if(typeof openAvatarLibrary==='function'){openAvatarLibrary('wish',{selected,onChoose});return;}
@@ -31,9 +31,10 @@ window.DeepSocial100=(()=>{
    let settled=false;const finish=val=>{if(settled)return;settled=true;if(d.open)d.close();resolve(val);};
    d.querySelectorAll('[data-confirm-cancel]').forEach(b=>b.onclick=()=>finish(false));
    okBtn.onclick=()=>finish(true);
+   const onClose=()=>{if(d.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(d))){d.addEventListener('close',onClose,{once:true});return;}finish(false);};
    d.addEventListener('cancel',e=>{e.preventDefault();finish(false);},{once:true});
-   d.addEventListener('close',()=>finish(false),{once:true});
-   if(!d.open)d.showModal();
+   d.addEventListener('close',onClose,{once:true});
+   if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();
   });
  }
  const STATUS_BADGE105={pending:'',planned:'<span class="social-status-badge status-planned">已排期</span>',done:'<span class="social-status-badge status-done">已实现</span>',declined:'<span class="social-status-badge status-declined">暂缓</span>'};
@@ -62,12 +63,7 @@ window.DeepSocial100=(()=>{
   const body=dialog.querySelector('.insight-body');
   body.innerHTML=postMarkup({...draft,title,content:text,images:composer.previewImages},{preview:true});
   fallback(body);
-  dialog.onclick=e=>{
-   if(e.target!==dialog)return;
-   const rect=dialog.getBoundingClientRect();
-   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)dialog.close();
-  };
-  dialog.onclose=()=>{if(!dialog.open)body.replaceChildren();};
+  dialog.onclose=()=>{if(!dialog.open&&!(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog)))body.replaceChildren();};
  }
  function mountPost(article,item,{admin=false,user=()=>null,login=()=>{},refresh=()=>{},changed=()=>{},edit=()=>{},target=null,initialThread=null}={}){
   const request=M.request,path=(admin?'/api/admin/console/social/posts/':'/api/feedbacks/')+item.id,root=article.querySelector('.wish-thread');let composer=null,identityControl=null,replyTo=null,replyName='',renderTicket=0,currentPage=1;

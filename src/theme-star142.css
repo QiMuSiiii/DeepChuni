@@ -684,7 +684,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .categorycard {
 
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
   .panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .query-controls,
   .guest-demo-tools,
@@ -752,8 +752,9 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .card-sample {
   color: #e0c9b2 !important;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .listheader {
-  background: rgba(29, 10, 15, 0.88) !important;
-  border: 1px solid rgba(251, 191, 36, 0.34) !important;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(251, 191, 36, 0.28);
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .listheader h3 {
   color: #fff8ec !important;
@@ -1825,14 +1826,14 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .footer-identit
   color: #fde047 !important;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.footer-actions, .footer-links) :is(a, button, .textbtn) {
-  background: rgba(43, 14, 22, 0.92) !important;
-  border: 1px solid rgba(251, 191, 36, 0.32) !important;
-  color: #f2e2cd !important;
-  box-shadow: none !important;
+  background: transparent;
+  border: 0;
+  color: #f2e2cd;
+  box-shadow: none;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.footer-actions, .footer-links) :is(a, button, .textbtn):hover {
-  border-color: rgba(253, 224, 71, 0.62) !important;
-  color: #fef08a !important;
+  border-color: transparent;
+  color: #fef08a;
 }
 
 /* ============================================================================
@@ -1921,11 +1922,8 @@ html:root body[data-art-theme="star"] :is(dialog, .insight-dialog, #toolboxDialo
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog) :is(
   .source79-card,
   .source79-identity,
-  .account-identity,
   .account-oauth93,
-  #accountSettings,
   .account-password-card,
-  .bind-method93,
   .import-options,
   .advice-options93,
   .advice-kpi-item127,
@@ -2441,7 +2439,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___):is(.mobile-rend
   #profilePage .home-quick-bar,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .guest-demo-tools,
   .filterpanel,
@@ -2537,7 +2535,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion :is(
   #guestDemoTools,
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,

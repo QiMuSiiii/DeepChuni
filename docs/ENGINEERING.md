@@ -80,3 +80,4 @@
 ### 决策记录
 
 - 2026-12：v275 清理方案选择保留拼接构建。这一点**尚未论证**，需要在判定器补齐之后、开始大规模折叠覆盖链和拆分后端路由之前，做一次架构评估。候选方案包括：维持现状；拼接加单一打包清单；源码改为 ES 模块、由打包工具输出同样的单文件产物。评估依据是迁移风险、对多人并行开发的冲突、工具生态收益和长期维护成本，不预设必须更换技术栈。
+- 2026-12：引入 CSS `@layer` 渐进清债层序（`boot, field-visibility, mobile-filter-underlay, chart-history-credit, legacy, tokens, base, components, themes, utilities`）。`scripts/compose.mjs` 将既有核心与 15 个按需分包 CSS 统一归入 `@layer legacy`（避免分包与核心间的 `!important` 优先级反转），新规范样式零 `!important` / 零 `:not(#_)` 写入 `src/ui-system.css` 的高层语义层；纯分层迁移经 `dx:style-golden` 验证 56 态 41,364 元素零意外差异。

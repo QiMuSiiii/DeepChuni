@@ -314,7 +314,7 @@ async function openStoryArchive139(initialTarget=null){
    </div>
   `;
  }
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
  const seq=++storyState139.reqSeq;
  try{
   const idx=await ensureStoryIndex139();
@@ -1046,8 +1046,6 @@ function mountDetailSongStory157(box,row){
    btn.onclick=()=>{
     const picked=entries[Number(btn.dataset.detailStoryIdx)];
     if(!picked)return;
-    const detailDlg=document.getElementById('detailDialog');
-    if(detailDlg?.open)detailDlg.close();
     openStoryArchive139(picked.target);
    };
   });

@@ -2374,11 +2374,18 @@ function renderBingoTab151(host){
   });
   host.querySelector('#bgViewDetail257')?.addEventListener('click',()=>{
    if(ev.live&&typeof detail==='function'){
-    const hub=document.getElementById('arcadeHubDialog151');
-    if(hub?.open)hub.close();
     detail(ev.live);
    }
   });
+  if(parentDlg&&typeof DialogStack!=='undefined'){
+   DialogStack.registerLayer(parentDlg,()=>{
+    if(!host.isConnected)return false;
+    if(bingoEditingIdx151!=null){bingoEditingIdx151=null;renderBingoTab151(host);return true;}
+    if(bingoSelectedIdx257!=null){bingoSelectedIdx257=null;bingoEditingIdx151=null;renderBingoTab151(host);return true;}
+    if(bingoUi257.showBlacklist){bingoUi257.showBlacklist=false;saveBingoUi257();renderBingoTab151(host);return true;}
+    return false;
+   });
+  }
 
   if(bingoEditingIdx151===idx){
    let pickedSong=null;

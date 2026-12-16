@@ -92,17 +92,6 @@ function fmtB50Delta108(sim){
  return typeof opFixed==='function'?opFixed(val,4):val.toFixed(4);
 }
 
-// 1. Global backdrop click close for all <dialog> elements (outside dialog box or direct backdrop target)
-document.addEventListener('click',e=>{
- const d=e.target;
- if(!d||d.tagName!=='DIALOG'||!d.open||d.dataset.noBackdropClose==='1')return;
- if(!(e.clientX||e.clientY))return;
- const r=d.getBoundingClientRect();
- if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){
-  try{d.close();}catch{}
- }
-});
-
 // 2. IndexedDB static & source cache + sync auto-todo checkoff interception
 if(typeof api==='function'){
  const apiBase105=api;
@@ -1318,6 +1307,7 @@ function ensureDetailReturnHook164(){
  if(!dlg||dlg.dataset.returnHook164)return;
  dlg.dataset.returnHook164='1';
  dlg.addEventListener('close',()=>{
+  if(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dlg))return;
   if(window.__detailSuppressReturn164){window.__detailSuppressReturn164=false;return;}
   const ret=window.__detailReturnTo164;
   window.__detailReturnTo164=null;
@@ -2175,7 +2165,7 @@ async function openTodoQueue105(opts={}){
       <span class="course-diff-pill107 diff-${dIdx}">${DIFF[dIdx]||'WE'} ${esc(r?.level||'')}${r?.constant!=null?' · '+r.constant.toFixed(1):''}</span>
       ${genreTxt?`<span class="todo-genre-pill164" title="乐曲分类">${esc(genreTxt)}</span>`:''}
       ${meta.pinned?'<span class="todo-pin-badge264" title="置顶优先">★</span>':''}
-      <b>${esc(r?.title||('曲目 #'+t.songId))}</b>
+      <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title):''}>${esc(r?.title||('曲目 #'+t.songId))}</b>
       ${metNow?'<span class="todo-met-badge264">已达标</span>':(isChoke?'<span class="todo-choke-badge264">🔥 差寸</span>':'')}
      </div>
      <div class="todo-target-line164">
@@ -2677,8 +2667,8 @@ async function openTodoQueue105(opts={}){
    return `<button type="button" class="todo-search-item164${s.id===pickedSongId?' is-selected':''}" data-todo-pick-song="${s.id}" role="option">
    <img class="todo-search-jacket164" src="/jacket/${s.jacket}?v=90" width="40" height="40" loading="lazy" decoding="async" alt="">
    <span class="todo-search-copy164">
-    <b>${esc(s.title)}</b>
-    <small>${s.genreLabel?`<em class="todo-genre-pill164">${esc(s.genreLabel)}</em> `:''}${esc(s.artist||'')}</small>
+    <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.title):''}>${esc(s.title)}</b>
+    <small>${s.genreLabel?`<em class="todo-genre-pill164">${esc(s.genreLabel)}</em> `:''}<span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.artist):''}>${esc(s.artist||'')}</span></small>
    </span>
    ${chip?`<em class="todo-alias-pill173">${esc(chip)}</em>`:''}
   </button>`;
@@ -2775,7 +2765,7 @@ function openB50Sandbox105(){
      <div class="v105-row-meta sb-meta139">
       <div class="sb-title-row139">
        <span class="course-diff-pill107 diff-${dIdx}">${DIFF[dIdx]||'MAS'} ${esc(r?.level||'')}${r?.constant!=null?' · '+r.constant.toFixed(1):''}</span>
-       <b>${esc(r?.title||('曲目 #'+m.id))}</b>
+       <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title):''}>${esc(r?.title||('曲目 #'+m.id))}</b>
        ${simRank?`<span class="sb-rank-tag139">${m.score===1010000?'AJC':esc(simRank)}</span>`:''}
       </div>
       <div class="sb-metrics-row139">
@@ -2801,7 +2791,7 @@ function openB50Sandbox105(){
   const fillPick=()=>{
    const raw=($('#sbSearch105')?.value||'').trim();
    const pool=(typeof rows!=='undefined'?rows:[]).filter(r=>!r.opLocked&&Number.isFinite(r.constant)&&(!raw||searchMatch(r,raw))).sort((a,b)=>(raw?todoSongTitleMatches164(b,raw)-todoSongTitleMatches164(a,raw):0)||(b.constant||0)-(a.constant||0)).slice(0,30);
-   $('#sbPick105').innerHTML=pool.map(r=>`<option value="${r.id}:${r.level_index}">${esc(r.title)} (${DIFF[r.level_index]} · ${r.constant.toFixed(1)})</option>`).join('')||'<option value="">无匹配谱面</option>';
+   $('#sbPick105').innerHTML=pool.map(r=>`<option value="${r.id}:${r.level_index}"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)} (${DIFF[r.level_index]} · ${r.constant.toFixed(1)})</option>`).join('')||'<option value="">无匹配谱面</option>';
   };
   fillPick();
   $('#sbSearch105').oninput=fillPick;
@@ -2919,7 +2909,7 @@ async function openCourseRandomDialog105(presetVer=null,presetCourseId=null){
     return `<div class="course-track105 v105-row${isWeak?' is-weak':''}">
      <img class="course-track-jacket107" src="${esc(jacketSrc)}" alt="" width="40" height="40" loading="lazy" decoding="async">
      <div class="course-track105-title v105-row-meta">
-      <b><span class="course-track-idx107">TRACK ${idx+1}</span>${esc(r?.title||tr.title)}${isWeak?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
+      <b><span class="course-track-idx107">TRACK ${idx+1}</span><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title||tr.title):''}>${esc(r?.title||tr.title)}</span>${isWeak?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
       <small>${diffLabel} <span class="course-score-meta107">${courseTrackScoreHTML142(item,isWE)}</span></small>
      </div>
      <div class="course-track-actions105 v105-row-actions">
@@ -3297,7 +3287,7 @@ async function renderGapRadarPanel105(){
    <img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" alt="" width="48" height="48" loading="lazy" decoding="async">
    <div class="v105-row-meta radar-meta108">
     <div class="radar-title-row108">
-     <b title="${esc(r.title)}">${esc(r.title)}</b>
+     <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''} title="${esc(r.title)}">${esc(r.title)}</b>
      <span class="radar-badge108 is-${kind}">${esc(badge)}</span>
     </div>
     <div class="radar-sub-row108">
@@ -3622,7 +3612,7 @@ function renderCourseCards105(targetPanel=null){
     <div class="course-title-wrap107">
      <div class="course-title-line107">
       ${tierBadgeHTML}
-      <h4>${esc(c.name)}</h4>
+      <h4${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.name):''}>${esc(c.name)}</h4>
       ${c.hasWE?'<span class="we-badge105">WORLD\'S END</span>':''}
       ${coursePassChip142(ev)}
      </div>
@@ -3643,7 +3633,7 @@ function renderCourseCards105(targetPanel=null){
     return `<div class="course-track105${isWeak?' is-weak':''}">
      <img class="course-track-jacket107" src="${esc(jacketSrc)}" alt="" width="38" height="38" loading="lazy" decoding="async">
      <div class="course-track105-title">
-      <b><span class="course-track-idx107">#${idx+1}</span>${tr.random?`[随机${tr.slotIndex!=null&&ev.resolved.length>1?'#'+(tr.slotIndex+1):'池'}] `:''}${esc(r?.title||tr.title||('Track '+(idx+1)))}${isWeak?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
+      <b><span class="course-track-idx107">#${idx+1}</span>${tr.random?`[随机${tr.slotIndex!=null&&ev.resolved.length>1?'#'+(tr.slotIndex+1):'池'}] `:''}<span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title||tr.title):''}>${esc(r?.title||tr.title||('Track '+(idx+1)))}</span>${isWeak?' <span class="v105-chip warn course-weak-tag142">弱项</span>':''}</b>
       <small>${diffLabel} <span class="course-score-meta107">${courseTrackScoreHTML142(item,isWE)}</span></small>
       ${pool&&pool.length?`<select class="course-pool-select105" data-pool-cid="${esc(c.id)}" data-pool-idx="${idx}"><option value="">从曲池选曲 (${pool.length} 首)</option>${pool.slice(0,120).map(p=>`<option value="${p.id}:${p.level_index??p.difficulty??3}" ${picks[idx]?.id===p.id?'selected':''}>${esc(p.title)} (${DIFF[p.level_index??p.difficulty??3]||'WE'}${p.score!=null?' · '+p.score.toLocaleString():''})</option>`).join('')}</select>`:''}
      </div>
@@ -3720,7 +3710,7 @@ function openCustomCourse105(){
     return `<div class="course-track105">
      <img class="course-track-jacket107" src="${esc(jacketSrc)}" alt="" width="40" height="40" loading="lazy" decoding="async">
      <div class="course-track105-title">
-      <b><span class="course-track-idx107">TRACK ${i+1}</span>${esc(r?.title||t.title)}</b>
+      <b><span class="course-track-idx107">TRACK ${i+1}</span><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title||t.title):''}>${esc(r?.title||t.title)}</span></b>
       <small>${diffLabel} <span class="course-score-meta107">${esc(scoreTxt)}${fcTxt?` · <em>${fcTxt}</em>`:''}</span></small>
      </div>
      <div class="course-track-actions105">
@@ -3732,7 +3722,7 @@ function openCustomCourse105(){
   const fill=()=>{
    const raw=($('#ccSearch105')?.value||'').trim();
    const pool=allRows.filter(r=>!r.opLocked&&(!raw||searchMatch(r,raw))).sort((a,b)=>(raw?todoSongTitleMatches164(b,raw)-todoSongTitleMatches164(a,raw):0)||(b.constant||0)-(a.constant||0)).slice(0,40);
-   $('#ccPick105').innerHTML=pool.map(r=>`<option value="${r.id}:${r.level_index}">${esc(r.title)} (${DIFF[r.level_index]} ${r.level||''}${r.constant!=null?' · '+r.constant.toFixed(1):''})</option>`).join('');
+   $('#ccPick105').innerHTML=pool.map(r=>`<option value="${r.id}:${r.level_index}"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)} (${DIFF[r.level_index]} ${r.level||''}${r.constant!=null?' · '+r.constant.toFixed(1):''})</option>`).join('');
   };
   fill();
   $('#ccSearch105').oninput=fill;
@@ -3867,7 +3857,7 @@ function wrapTools105(){
     btn.id='rndCoursePoolJump105';
     btn.className='btn small';
     btn.textContent='段位随机曲目';
-    btn.onclick=()=>{dlg.close();openCourseRandomDialog105();};
+    btn.onclick=()=>{openCourseRandomDialog105();};
     controls.append(btn);
    }
    return res;
@@ -3913,8 +3903,8 @@ if(typeof renderAccountCenter==='function'){
   const body=$('#siteAccountBody');
   if(body&&!$('#accountToolsRow106')){
    body.insertAdjacentHTML('beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">Avatar 收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button></div>');
-   $('#accountAvatarLibraryBtn106').onclick=()=>{const d=$('#siteAccountDialog');if(d?.open)d.close();if(typeof openAvatarLibrary==='function')openAvatarLibrary();};
-   $('#accountAppearanceBtn106').onclick=()=>{const d=$('#siteAccountDialog');if(d?.open)d.close();$('#appearanceBtn')?.click();};
+   $('#accountAvatarLibraryBtn106').onclick=()=>{if(typeof openAvatarLibrary==='function')openAvatarLibrary();};
+   $('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
   }
   const hub=$('#sourceHub79');if(!hub||!siteUser)return;
   const activeId=(typeof session79!=='undefined'&&session79?.activeSourceId)||current?.sourceId||quickSyncSourceId||cloudSources[0]?.id;

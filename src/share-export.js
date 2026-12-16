@@ -3133,7 +3133,7 @@ async function openShareExport(kind='b50',preset={}){
  shareExportAbort103?.abort();const run=++shareExportRun;
  let dialog=document.querySelector('#shareExportDialog');
  if(!dialog){dialog=document.createElement('dialog');dialog.id='shareExportDialog';dialog.className='share-export-dialog';document.body.append(dialog);
-  dialog.addEventListener('close',()=>{if(dialog.open)return;shareExportRun++;shareExportAbort103?.abort();if(shareExportObjectURL&&shareExportObjectURL.startsWith('blob:')){URL.revokeObjectURL(shareExportObjectURL);}shareExportObjectURL=null;const image=dialog.querySelector('.share-export-preview img');if(image)image.removeAttribute('src');const oldCv=dialog.querySelector('.share-export-preview canvas');if(oldCv)releaseCanvasVram197(oldCv);});
+  dialog.addEventListener('close',()=>{if(dialog.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog)))return;shareExportRun++;shareExportAbort103?.abort();if(shareExportObjectURL&&shareExportObjectURL.startsWith('blob:')){URL.revokeObjectURL(shareExportObjectURL);}shareExportObjectURL=null;const image=dialog.querySelector('.share-export-preview img');if(image)image.removeAttribute('src');const oldCv=dialog.querySelector('.share-export-preview canvas');if(oldCv)releaseCanvasVram197(oldCv);});
  }
  const levels=(kind==='level'||isConstTable)?levelExportLevels99(analysisRows()):[];
  if(requestedLevel102&&!levels.includes(requestedLevel102))levels.push(requestedLevel102);
@@ -3365,7 +3365,7 @@ async function openShareExport(kind='b50',preset={}){
    '<div class="share-export-preview export-preview-stage108" id="shareExportPreview"></div>'+
   '</div>';
 
- if(!dialog.open)dialog.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else if(!dialog.open)dialog.showModal();
  const levelSel=dialog.querySelector('#shareExportLevel'),sheetPageSel=dialog.querySelector('#shareExportPage');
  if(levelSel&&chosenLevel)levelSel.value=chosenLevel;
  if(kind==='b50'&&!comboActive&&dialog.querySelector('#shareExportMode')){
@@ -3832,7 +3832,6 @@ async function openShareExport(kind='b50',preset={}){
  const editCardBtn236=dialog.querySelector('#shareExportEditCard236');
  if(editCardBtn236){
   editCardBtn236.onclick=()=>{
-   dialog.close();
    if(typeof openProfileCardMaker==='function')openProfileCardMaker({returnExport:{kind,preset:{...preset,theme:selectedTheme}}});
   };
  }
@@ -3966,15 +3965,21 @@ function isWeChatOrQQBrowser127(){
  return typeof navigator!=='undefined'&&/MicroMessenger|QQ\/|MQQBrowser/i.test(navigator.userAgent||'');
 }
 function openWeChatLongPressOverlay127(src,title='保存图片'){
- document.getElementById('wechatSaveOverlay127')?.remove();
- const overlay=document.createElement('div');
+ const prev=document.getElementById('wechatSaveOverlay127');
+ if(prev){try{if(prev.open)prev.close();}catch{}prev.remove();}
+ const overlay=document.createElement('dialog');
  overlay.id='wechatSaveOverlay127';
  overlay.className='wechat-save-overlay127';
- overlay.setAttribute('role','dialog');
  overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label',title||'保存图片');
+ overlay.style.cssText='width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;';
  overlay.innerHTML='<div class="wechat-save-bar127"><span>微信 / QQ 浏览器请长按下方图片保存到相册</span><button type="button" class="btn small" id="closeWechatSave127">关闭</button></div><div class="wechat-save-stage127"><img alt="'+esc(title)+'"></div>';
+ const stage=overlay.querySelector('.wechat-save-stage127');
  overlay.querySelector('img').src=src;
- overlay.querySelector('#closeWechatSave127').onclick=()=>overlay.remove();
- overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};
+ overlay.querySelector('#closeWechatSave127').onclick=()=>overlay.close();
+ overlay.addEventListener('click',e=>{if(e.target===overlay||e.target===stage)overlay.close();});
+ overlay.addEventListener('close',()=>{if(!overlay.open&&!(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(overlay)))overlay.remove();});
  document.body.append(overlay);
+ if(typeof DialogStack!=='undefined')DialogStack.open(overlay);
+ else if(!overlay.open)overlay.showModal();
 }

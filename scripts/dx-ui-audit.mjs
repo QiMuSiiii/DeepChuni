@@ -18,7 +18,9 @@ const ALL_6_VIEWPORTS = [
 ];
 const AUDIT_DIALOGS = [
   { id: 'appearanceDialog', trigger: '#appearanceBtn' },
-  { id: 'siteAccountDialog', trigger: '#bindBtn, #accountBtn, #accountCenterBtn' },
+  { id: 'siteAccountDialog', trigger: '#siteAccountBtn, #bindBtn, #accountBtn, #accountCenterBtn' },
+  { id: 'bindDialog', trigger: '#quickBindTopBtn226' },
+  { id: 'profileEditor', trigger: '#editProfile' },
   { id: 'toolboxDialog', trigger: '#openToolboxBtn' },
   { id: 'accountsDialog', trigger: '#accountsBtn' },
   { id: 'detailDialog', openMode: 'first-score-card' },
@@ -435,6 +437,78 @@ async function runPageInspection(page, { expectedTheme, vw, checkContrast, scope
     const myCharaBadFit = Boolean(myCharaImg && getComputedStyle(myCharaImg).objectFit !== 'contain');
     const myCharaHasHeadParam = Boolean(myCharaImg && myCharaImg.src.includes('head=1'));
 
+    // Anti-over-cardification detector: flag containers nested >= 3 bordered+rounded+painted surfaces deep
+    const isCardChrome = (el) => {
+      if (!el || el === document.body || el === document.documentElement) return false;
+      const st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) < 0.1) return false;
+      const r = el.getBoundingClientRect();
+      if (r.width < 110 || r.height < 34) return false;
+      const bw = parseFloat(st.borderTopWidth) || parseFloat(st.borderLeftWidth) || 0;
+      const br = parseFloat(st.borderTopLeftRadius) || 0;
+      if (bw < 0.75 || st.borderTopStyle === 'none' || br < 6) return false;
+      const bg = parseRgba(st.backgroundColor);
+      const hasBg = Boolean((bg && bg.a > 0.08) || (st.backgroundImage && st.backgroundImage !== 'none'));
+      return hasBg;
+    };
+    const nestedBoxes = [];
+    const nestNodes = root.querySelectorAll('section, article, div, details, form, fieldset');
+    for (const el of nestNodes) {
+      if (!isCardChrome(el)) continue;
+      if (el.closest('.scorecard, .player-home, .award-plaque, .net-title-plate, .gem-bar, .board-preview')) continue;
+      let depth = 0;
+      let cur = el.parentElement;
+      while (cur && cur !== document.body) {
+        if (isCardChrome(cur)) depth++;
+        cur = cur.parentElement;
+      }
+      if (depth >= 3) {
+        nestedBoxes.push({ selector: describeEl(el), depth: depth + 1 });
+        if (nestedBoxes.length >= 8) break;
+      }
+    }
+
+    // Same-row toolbar control height alignment detector
+    const rowHeightDrifts = [];
+    if (!scopeSelector) {
+      const toolbars = ['.workspace-heading', '#recordsTools', '#searchRow', '#categoryExplorer .categorytoolbar', '#constantTools', '#calculatorPage .calc-search-row'];
+      for (const sel of toolbars) {
+        const bar = document.querySelector(sel);
+        if (!bar) continue;
+        const bst = getComputedStyle(bar);
+        if (bst.display === 'none' || bst.visibility === 'hidden') continue;
+        const ctrls = [...bar.querySelectorAll('button, input:not([type="checkbox"]):not([type="radio"]), select')]
+          .filter((c) => {
+            const det = c.closest('details:not([open])');
+            if (det && !c.closest('summary')) return false;
+            const cst = getComputedStyle(c);
+            if (cst.display === 'none' || cst.visibility === 'hidden') return false;
+            const cr = c.getBoundingClientRect();
+            return cr.width >= 24 && cr.height >= 16;
+          })
+          .map((c) => ({ el: c, r: c.getBoundingClientRect() }));
+        if (ctrls.length < 2) continue;
+        // Group controls that share the same horizontal band (center-y within 10px)
+        const groups = [];
+        for (const item of ctrls) {
+          const cy = item.r.top + item.r.height / 2;
+          let g = groups.find((gr) => Math.abs(gr.cy - cy) <= 10);
+          if (!g) { g = { cy, items: [] }; groups.push(g); }
+          g.items.push(item);
+        }
+        for (const g of groups) {
+          if (g.items.length < 2) continue;
+          const hs = g.items.map((x) => Math.round(x.r.height));
+          const minH = Math.min(...hs);
+          const maxH = Math.max(...hs);
+          if (maxH - minH > 6) {
+            rowHeightDrifts.push({ toolbar: sel, minH, maxH, samples: g.items.slice(0, 4).map((x) => `${describeEl(x.el)}:${Math.round(x.r.height)}px`) });
+            break;
+          }
+        }
+      }
+    }
+
     return {
       activeTheme: document.documentElement.dataset.uiStyle === 'clean'
         ? `clean-${document.documentElement.dataset.cleanScheme || 'light'}`
@@ -447,6 +521,8 @@ async function runPageInspection(page, { expectedTheme, vw, checkContrast, scope
       tinyTextCount,
       myCharaBadFit,
       myCharaHasHeadParam,
+      nestedBoxes,
+      rowHeightDrifts,
     };
   }, { expectedTheme, vw, checkContrast, scopeSelector, darkThemesList: [...DARK_THEMES] });
 }
@@ -553,6 +629,12 @@ try {
           if (inspection.myCharaBadFit || inspection.myCharaHasHeadParam) {
             findings.push({ severity: 'ERROR', kind: 'avatar-fullbody-violation', persona, viewport: vp.id, width: vp.width, theme, tab: tabName });
           }
+          if (inspection.nestedBoxes?.length > 0) {
+            findings.push({ severity: 'WARN', kind: 'over-cardification', persona, viewport: vp.id, width: vp.width, theme, tab: tabName, detail: inspection.nestedBoxes });
+          }
+          if (inspection.rowHeightDrifts?.length > 0) {
+            findings.push({ severity: 'WARN', kind: 'row-height-drift', persona, viewport: vp.id, width: vp.width, theme, tab: tabName, detail: inspection.rowHeightDrifts });
+          }
 
           const hasErr = inspection.overflowPx > 1.5 || inspection.whiteSlabs.length > 0 || inspection.contrastIssues.some((c) => c.severity === 'ERROR');
           if (opts.screenshots && (tabName === 'profile' || hasErr)) {
@@ -591,6 +673,9 @@ try {
             }
             for (const ci of dInsp.contrastIssues) {
               findings.push({ severity: ci.severity, kind: 'low-contrast', persona, viewport: vp.id, width: vp.width, theme, tab: `dialog:${dlg.id}`, detail: ci });
+            }
+            if (dInsp.nestedBoxes?.length > 0) {
+              findings.push({ severity: 'WARN', kind: 'over-cardification', persona, viewport: vp.id, width: vp.width, theme, tab: `dialog:${dlg.id}`, detail: dInsp.nestedBoxes });
             }
             await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close()));
           }

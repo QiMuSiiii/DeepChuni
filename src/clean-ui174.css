@@ -579,12 +579,12 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   margin-left: 0 !important;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .workspace-heading .btn {
-  min-height: 32px !important;
-  height: 32px !important;
-  padding: 0 12px !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  border-radius: 8px !important;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
   background: var(--cu-surface) !important;
   background-image: none !important;
   color: var(--cu-ink) !important;
@@ -1313,27 +1313,30 @@ body[data-ui-style="clean"] #achievementConsole .op-scope-comparison > details {
 
 /* Subrails across BOTH #achievementConsole AND #categoryExplorer / .composite-folder */
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) .subrail {
-  background: var(--cu-raised) !important;
-  background-image: none !important;
-  border: 1px solid var(--cu-border) !important;
-  box-shadow: none !important;
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-top: 1px solid var(--cu-border);
+  box-shadow: none;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) .subrail :is(.rail-legend, .rail-counts, .subrail-row, .subrail-cells) > span,
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) .subrail > div > span:not(.subrail-title) {
-  background: var(--cu-surface) !important;
-  background-image: none !important;
-  color: var(--cu-ink) !important;
-  border-color: var(--cu-border) !important;
-  box-shadow: none !important;
+  background: transparent;
+  background-image: none;
+  color: var(--cu-ink);
+  border: 0;
+  border-right: 1px solid var(--cu-border);
+  border-radius: 0;
+  box-shadow: none;
 }
 body[data-ui-style="clean"] .subrail b {
-  color: var(--cu-ink) !important;
+  color: var(--cu-ink);
 }
 body[data-ui-style="clean"] .subrail .rail-empty {
-  background: var(--cu-bg) !important;
-  background-image: none !important;
-  color: var(--cu-ink-3) !important;
-  border: 1px dashed var(--cu-border-strong) !important;
+  background: transparent;
+  background-image: none;
+  color: var(--cu-ink-3);
+  border: 0;
 }
 
 /* Filter Panel */
@@ -1368,8 +1371,10 @@ body[data-ui-style="clean"] #filterPanel.filterpanel223 :is(.play-seg223, .del-s
   color: var(--cu-accent-ink) !important;
 }
 body[data-ui-style="clean"] #filterPanel.filterpanel223 details.filter-fold223 {
-  background: var(--cu-raised) !important;
-  border-color: var(--cu-border) !important;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--cu-border);
+  border-radius: 0;
 }
 body[data-ui-style="clean"] #filterPanel.filterpanel223 summary.filter-fold-sum223 {
   color: var(--cu-ink) !important;
@@ -1401,14 +1406,14 @@ body[data-ui-style="clean"] #filterPanel.filterpanel223 :is(.chip:has(input:chec
   color: var(--cu-accent-ink) !important;
 }
 body[data-ui-style="clean"] #quickOpInversionBtn146 {
-  background: var(--cu-surface) !important;
-  color: var(--cu-ink-2) !important;
-  border: 1px solid var(--cu-border-strong) !important;
+  background: var(--cu-surface);
+  color: var(--cu-ink-2);
+  border: 1px solid var(--cu-border-strong);
 }
 body[data-ui-style="clean"] #quickOpInversionBtn146[aria-pressed="true"] {
-  background: var(--cu-accent) !important;
-  color: var(--cu-accent-ink) !important;
-  border-color: var(--cu-accent) !important;
+  background: var(--cu-accent-soft);
+  color: var(--cu-accent-text);
+  border-color: var(--cu-accent);
 }
 
 /* Scorecards (article.scorecard — Records & B50!) */
@@ -1787,7 +1792,7 @@ body[data-ui-style="clean"] :is(.wd151-table-wrap, .wd151-board) {
 /* ----------------------------------------------------------------------------
    8. COMPLETE DIALOG & MODAL LIGHT/DARK COVERAGE (All 15+ Tool Modals!)
    ---------------------------------------------------------------------------- */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog:not(.wechat-save-overlay127) {
   background: var(--cu-surface) !important;
   background-image: none !important;
   color: var(--cu-ink) !important;
@@ -1994,16 +1999,18 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"
   color: var(--cu-accent-text) !important;
 }
 body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn) {
-  background: var(--cu-raised) !important;
-  background-image: none !important;
-  color: var(--cu-ink-2) !important;
-  border: 1px solid var(--cu-border) !important;
-  border-radius: 7px !important;
-  text-shadow: none !important;
+  background: transparent;
+  background-image: none;
+  color: var(--cu-ink-2);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  padding: 4px 6px;
+  text-shadow: none;
 }
 body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
-  background: var(--cu-hover) !important;
-  color: var(--cu-ink) !important;
+  background: var(--cu-hover);
+  color: var(--cu-ink);
 }
 
 /* ----------------------------------------------------------------------------
@@ -2080,9 +2087,9 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
     box-sizing: border-box !important;
   }
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #recordsTools:not([hidden]) .record-segments {
-    padding: 4px !important;
-    height: auto !important;
-    min-height: 0 !important;
+    padding: 2px;
+    height: auto;
+    min-height: 34px;
   }
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #recordsTools .records-actions88,
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #recordsTools .records-actions88.records-grade-actions99 {

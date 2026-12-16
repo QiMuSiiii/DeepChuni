@@ -104,6 +104,7 @@ function bindAvatarModalPause245(root){
  if(!root||root._modalPauseBound245)return;
  root._modalPauseBound245=true;
  root.addEventListener('close',()=>{
+  if(root.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(root)))return;
   closeAvatarObtainCard245();
   setAvatarBgAnimPaused245(false);
  });
@@ -138,7 +139,7 @@ async function openAvatarLibrary(mode='live',options={}){
    renderAvatarLibrary();
    root.dataset.renderSig245=sigNow;
   }
-  if(!root.open)root.showModal();
+  if(typeof DialogStack!=='undefined')DialogStack.open(root);else if(!root.open)root.showModal();
   // Prevent mobile browser from auto-focusing search input and popping up keyboard
   const closeBtn=root.querySelector('#closeAvatarLibrary');
   if(closeBtn)closeBtn.focus({preventScroll:true});
@@ -148,9 +149,9 @@ async function openAvatarLibrary(mode='live',options={}){
 
  root.dataset.built245='0';
  root.dataset.renderSig245='';
- root.innerHTML=`<div class="dialoghead"><h2 id="avatarLibraryTitle245">${esc(title)}</h2><button type="button" class="textbtn" id="closeAvatarLibrary">关闭</button></div><div id="avatarLibraryContent" class="av245-content"><div class="av245-loading-skeleton" role="status"><p>正在读取角色目录…</p><div class="av245-skel-grid">${'<div class="av245-skel-card"></div>'.repeat(8)}</div></div></div>`;
+ root.innerHTML=`<div class="dialoghead"><h2 id="avatarLibraryTitle245">${esc(title)}</h2><button type="button" class="textbtn close" id="closeAvatarLibrary">关闭</button></div><div id="avatarLibraryContent" class="av245-content"><div class="av245-loading-skeleton" role="status"><p>正在读取角色目录…</p><div class="av245-skel-grid">${'<div class="av245-skel-card"></div>'.repeat(8)}</div></div></div>`;
  $('#closeAvatarLibrary').onclick=()=>{setAvatarBgAnimPaused245(false);root.close();};
- if(!root.open)root.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(root);else if(!root.open)root.showModal();
  $('#closeAvatarLibrary')?.focus?.({preventScroll:true});
  try{
   await ensureAvatarCatalogue();
@@ -222,7 +223,6 @@ function setupAvatarLibrary(){
    }
    const dressBtn=e.target.closest('[data-open-penguin-dress244]');
    if(dressBtn){
-    $('#mascotGallery')?.close?.();
     if(typeof window.openPenguinDressup244==='function')window.openPenguinDressup244();
     return;
    }

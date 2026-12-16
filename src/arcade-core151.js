@@ -720,7 +720,7 @@ function createSongAutocomplete151(inputEl,listEl,opts={}){
   if(e.key==='ArrowDown'){e.preventDefault();focusIdx=(focusIdx+1)%matches.length;updateFocus();}
   else if(e.key==='ArrowUp'){e.preventDefault();focusIdx=(focusIdx-1+matches.length)%matches.length;updateFocus();}
   else if(e.key==='Enter'){e.preventDefault();pick(focusIdx>=0?focusIdx:0);}
-  else if(e.key==='Escape'){e.stopPropagation();close();}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
  };
  const onDocClick=e=>{if(!inputEl.contains(e.target)&&!listEl.contains(e.target))close();};
  inputEl.addEventListener('input',onInput);
@@ -889,10 +889,6 @@ function openCommandGuide151(initialTab='qq'){
    <div class="arcade-body151 cmd-guide-body151">${bodyHtml}</div>`;
 
   d.querySelector('#cmdGuideCloseBtn152')?.addEventListener('click',e=>{e.preventDefault();d.close();});
-  if(!d.dataset.backdropBound152){
-   d.dataset.backdropBound152='1';
-   d.addEventListener('click',e=>{if(e.target===d)d.close();});
-  }
   d.querySelectorAll('[data-cmd-tab]').forEach(btn=>{
    btn.onclick=()=>{activeCommandTab151=btn.dataset.cmdTab;paint();};
   });
@@ -917,7 +913,7 @@ function openCommandGuide151(initialTab='qq'){
   });
  };
  paint();
- if(!d.open)d.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();
 }
 
 // ============================================================================
@@ -927,28 +923,27 @@ function captureChartViewerOrigin164(payload){
  if(payload?.returnTo&&typeof payload.returnTo.restore==='function')return payload.returnTo;
  // The viewer stacks on top of whichever dialog opened it, so closing it (关闭 / Esc / 返回) reveals that
  // dialog unchanged. restore() only re-opens the origin if something else closed it meanwhile.
+ const openDlg=d=>{if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();};
  const stacked=(dlg,label,reopen)=>({label,stacked:true,restore:()=>{if(!dlg.open){try{reopen();}catch{}}}});
- const detailDlg=document.getElementById('detailDialog');
- if(detailDlg?.open){
-  const savedRow=payload?.row||window.__detailCurrentRow164||null;
-  return stacked(detailDlg,'返回谱面详情',()=>{if(savedRow&&typeof detail==='function')detail(savedRow);else detailDlg.showModal();});
- }
- const encycDlg=document.getElementById('encyclopediaDialog158');
- if(encycDlg?.open)return stacked(encycDlg,'返回乐曲情报',()=>encycDlg.showModal());
- const hub=document.getElementById('arcadeHubDialog151');
- if(hub?.open){
-  const savedTab=activeArcadeTab151||'guess';
-  const savedSub=savedTab==='guess'?(window.__guessActiveSub164||'wordle'):null;
-  const subLabels={wordle:'Wordle',chartle:'看谱猜歌',lens:'曲绘',letters:'开字母',hl:'高低擂台'};
-  const tabLabels={guess:'猜歌大厅',tierlist:'梯度表',bingo:'出勤宾果'};
-  const lbl=savedTab==='guess'?(subLabels[savedSub]||'猜歌大厅'):(tabLabels[savedTab]||'互动工坊');
-  return stacked(hub,'返回'+lbl,()=>openArcadeHub151(savedTab,savedSub?{subGame:savedSub,preserveRound:true}:null));
- }
- // Any other open modal (待打清单, 工具箱, B50 沙盒…): stay stacked above it.
- const parent=[...document.querySelectorAll('dialog[open]')].filter(x=>x.id!=='chartViewerDialog152').pop();
- if(parent){
-  const title=(parent.querySelector('.dialoghead h2')?.textContent||'').replace(/\s*To-Do$/,'').trim();
-  return stacked(parent,'返回'+(title||'上一层'),()=>parent.showModal());
+ const topDlg=(typeof DialogStack!=='undefined'&&DialogStack.top())||[...document.querySelectorAll('dialog[open]')].filter(x=>x.id!=='chartViewerDialog152').pop()||null;
+ if(topDlg&&topDlg.id!=='chartViewerDialog152'){
+  if(topDlg.id==='detailDialog'){
+   const savedRow=payload?.row||window.__detailCurrentRow164||null;
+   return stacked(topDlg,'返回谱面详情',()=>{if(savedRow&&typeof detail==='function')detail(savedRow);else openDlg(topDlg);});
+  }
+  if(topDlg.id==='encyclopediaDialog158'||topDlg.id==='songIntelDialog158'){
+   return stacked(topDlg,'返回乐曲情报',()=>openDlg(topDlg));
+  }
+  if(topDlg.id==='arcadeHubDialog151'){
+   const savedTab=activeArcadeTab151||'guess';
+   const savedSub=savedTab==='guess'?(window.__guessActiveSub164||'wordle'):null;
+   const subLabels={wordle:'Wordle',chartle:'看谱猜歌',lens:'曲绘',letters:'开字母',hl:'高低擂台'};
+   const tabLabels={guess:'猜歌大厅',tierlist:'梯度表',bingo:'出勤宾果'};
+   const lbl=savedTab==='guess'?(subLabels[savedSub]||'猜歌大厅'):(tabLabels[savedTab]||'互动工坊');
+   return stacked(topDlg,'返回'+lbl,()=>openArcadeHub151(savedTab,savedSub?{subGame:savedSub,preserveRound:true}:null));
+  }
+  const title=(topDlg.querySelector('.dialoghead h2')?.textContent||'').replace(/\s*To-Do$/,'').trim();
+  return stacked(topDlg,'返回'+(title||'上一层'),()=>openDlg(topDlg));
  }
  if(typeof tab==='string'&&tab==='games'){
   const savedSub=window.__guessActiveSub164||'wordle';
@@ -980,7 +975,6 @@ function openChartViewerDialog152(payload=null){
   d=document.createElement('dialog');
   d.id='chartViewerDialog152';
   d.className='arcade-dialog151 chart-viewer-dialog152';
-  d.addEventListener('click',e=>{if(e.target===d)d.close();});
   document.body.append(d);
  }
  if(!d.querySelector('#chartViewerBody152')){
@@ -1008,7 +1002,7 @@ function openChartViewerDialog152(payload=null){
   });
  }
  updateChartViewerBackBtn164(d);
- if(!d.open)d.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();
  const host=d.querySelector('#chartViewerBody152');
  if(host){
   const fn=tabRenderers151.chart;
@@ -1057,7 +1051,6 @@ function openArcadeHub151(targetTab='guess',payload=null){
   d.addEventListener('close',()=>{
    if(typeof window.DeepChuniArcade151?.stopChartleAudio==='function')window.DeepChuniArcade151.stopChartleAudio();
   });
-  d.addEventListener('click',e=>{if(e.target===d)d.close();});
   document.body.append(d);
  }
  if(!d.querySelector('#arcadeTabContent151')){
@@ -1075,7 +1068,7 @@ function openArcadeHub151(targetTab='guess',payload=null){
     ${ARCADE_TABS151.map(t=>`<button type="button" class="arcade-tab151" data-arcade-tab="${t.id}" role="tab" aria-selected="false"><span>${esc151(t.label)}</span></button>`).join('')}
    </div>
    <div class="arcade-body151" id="arcadeTabContent151"></div>`;
-  d.querySelector('#arcadeOpenCmdBtn151').onclick=()=>{d.close();openCommandGuide151('qq');};
+  d.querySelector('#arcadeOpenCmdBtn151').onclick=()=>{openCommandGuide151('qq');};
   d.querySelector('#arcadeCloseBtn152').onclick=e=>{e.preventDefault();d.close();};
   d.querySelectorAll('[data-arcade-tab]').forEach(btn=>{
    btn.onclick=()=>{
@@ -1087,7 +1080,7 @@ function openArcadeHub151(targetTab='guess',payload=null){
  }
  const gamesHost167=document.getElementById('gamesPageHost167');
  if(gamesHost167)gamesHost167.innerHTML='';
- if(!d.open)d.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();
  renderArcadeActiveTab151(payload);
 }
 

@@ -687,8 +687,6 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
    btn.textContent=(main.hasStory?'角色故事':'角色档案');
    btn.title=`跳转至 ${main.charName} 的角色故事`;
    btn.onclick=()=>{
-    document.getElementById('chartViewerDialog152')?.close();
-    document.getElementById('arcadeHubDialog151')?.close();
     window.openStoryArchive139?.(main.target);
    };
    titleLine.append(btn);

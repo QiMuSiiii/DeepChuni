@@ -15,19 +15,7 @@ function assetRev158(key){
  return 'v158';
 }
 
-function wireDialogLightDismiss158(dlg){
- if(!dlg||dlg.dataset.lightDismiss158)return;
- dlg.dataset.lightDismiss158='1';
- try{dlg.setAttribute('closedby','any');}catch{}
- if(!('closedBy' in HTMLDialogElement.prototype)){
-  const outside=(e)=>{
-   const r=dlg.getBoundingClientRect();
-   return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
-  };
-  let pressedOutside=false;
-  dlg.addEventListener('pointerdown',e=>{pressedOutside=outside(e);});
-  dlg.addEventListener('pointerup',e=>{if(pressedOutside&&outside(e)&&dlg.open)dlg.close();pressedOutside=false;});
- }
+function wireDialogLightDismiss158(){
 }
 
 function quoteOrigLine158(line){
@@ -85,7 +73,6 @@ function openSongDetailById158(songId,fromDialog){
   if(typeof toast==='function')toast('当前曲库范围内暂未找到该曲目谱面（可切换至日服曲库查看）');
   return false;
  }
- if(fromDialog?.open)fromDialog.close();
  if(typeof detail==='function')detail(pick);
  return true;
 }
@@ -178,9 +165,9 @@ function renderEncycTrophyPlate167(it){
  const tone=raw==='platinum'?'platina':(['rainbow','platina','gold','silver','copper','bronze','normal','ultima','special','image'].includes(raw)?raw:'normal');
  const name=String(it?.n||'');
  const imgUrl=resolveTrophyPlateArt167(it);
- const fallbackPlate=`<div class="net-title-plate encyc-title-plate167 title-color-${esc(tone)}" title="${esc(name)}"><span class="net-title-text"><strong class="trophy-name158">${esc(name)}</strong></span></div>`;
+ const fallbackPlate=`<div class="net-title-plate encyc-title-plate167 title-color-${esc(tone)}" title="${esc(name)}"><span class="net-title-text"><strong class="trophy-name158"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(name):''}>${esc(name)}</strong></span></div>`;
  if(imgUrl){
-  return `<div class="encyc-trophy-img-wrap167" title="${esc(name)}"><img class="encyc-trophy-img167" src="${esc(imgUrl)}" alt="${esc(name)}" height="44" decoding="async"><div class="net-title-plate encyc-title-plate167 title-color-${esc(tone)}" hidden><span class="net-title-text"><strong class="trophy-name158">${esc(name)}</strong></span></div></div>`;
+  return `<div class="encyc-trophy-img-wrap167" title="${esc(name)}"><img class="encyc-trophy-img167" src="${esc(imgUrl)}" alt="${esc(name)}" height="44" decoding="async"><div class="net-title-plate encyc-title-plate167 title-color-${esc(tone)}" hidden><span class="net-title-text"><strong class="trophy-name158"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(name):''}>${esc(name)}</strong></span></div></div>`;
  }
  return fallbackPlate;
 }
@@ -370,7 +357,6 @@ function compactDetailDialog158(box,r){
  const openAllBtn=sec.querySelector('#detailOpenIntelExplorer158');
  if(openAllBtn){
   openAllBtn.onclick=()=>{
-   if(dlg?.open)dlg.close();
    openSongIntelExplorer158(r.id);
   };
  }
@@ -535,7 +521,7 @@ async function openTrophyGuide158(){
    <div class="trophy-scroll158"><p class="intel-empty158">正在加载 CHUNITHM 称号条件图鉴…</p></div>
   </div>
  `;
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
 
  let data,cloudOwned=null;
  try{[data,cloudOwned]=await Promise.all([ensureTrophyGuide158(),ensureCloudOwnedTrophies168()]);}
@@ -817,7 +803,7 @@ async function openSongIntelExplorer158(initialSongId=null){
    <div class="trophy-scroll158"><p class="intel-empty158">正在加载全曲情报索引…</p></div>
   </div>
  `;
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
 
  let idxData;
  try{idxData=await ensureSongIntelIndex158();}

@@ -402,14 +402,14 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-ide
 }
 
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(255, 253, 255, 0.90) !important;
-  border-color: rgba(236, 72, 153, 0.34) !important;
-  color: #2b2448 !important;
+  background: transparent;
+  border-color: transparent;
+  color: #2b2448;
 }
 
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #06b6d4 !important;
-  color: #0e7490 !important;
+  border-color: transparent;
+  color: #0e7490;
 }
 
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {

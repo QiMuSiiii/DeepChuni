@@ -317,14 +317,14 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .footer-ident
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(246, 254, 250, 0.90) !important;
-  border-color: rgba(16, 185, 129, 0.38) !important;
-  color: #164432 !important;
+  background: transparent;
+  border-color: transparent;
+  color: #164432;
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #059669 !important;
-  color: #047857 !important;
+  border-color: transparent;
+  color: #047857;
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(

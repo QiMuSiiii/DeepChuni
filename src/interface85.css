@@ -111,10 +111,9 @@ body .title-choices .trophy-card,
 body .selected-title,
 body .title-summary,
 body .title-song,
-body .feature-page:not(#profilePage),
+body .feature-page:not(#profilePage):not(.calculator-page),
 body .feature-panel,
 body #versionPage,
-body #calculatorPage.feature-page,
 body #calculatorPage .calcpanel,
 body .calculator-grid .calcpanel,
 body #calculatorPage .calc-search-panel,
@@ -136,49 +135,6 @@ body .footer,
 body dialog .dialoghead {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-}
-
-/* Multi-stop translucent frosted glass fills on un-blurred cards & subpanels (zero opaque #fff slabs) */
-body .feature-page:not(#profilePage),
-body .feature-panel,
-body .record-segments,
-body .guest-demo-tools,
-body #profilePage .home-quick-bar,
-body .filterpanel,
-body .mascot-panel,
-body .scorecard,
-body #categoryExplorer .composite-folder,
-body .composite-folder,
-body .insight-home,
-body .stat,
-body .progressgrid,
-body .categorycard,
-body .title-card,
-body .title-song,
-body .footer {
-  background: var(--glass-card, linear-gradient(148deg, rgba(246, 251, 255, 0.86), rgba(230, 244, 255, 0.78) 58%, rgba(243, 234, 255, 0.82))) !important;
-  box-shadow: 0 8px 20px rgba(46, 66, 118, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
-}
-
-body[data-art-theme="mate"] .feature-page:not(#profilePage),
-body[data-art-theme="mate"] .feature-panel,
-body[data-art-theme="mate"] .record-segments,
-body[data-art-theme="mate"] .guest-demo-tools,
-body[data-art-theme="mate"] #profilePage .home-quick-bar,
-body[data-art-theme="mate"] .filterpanel,
-body[data-art-theme="mate"] .mascot-panel,
-body[data-art-theme="mate"] .scorecard,
-body[data-art-theme="mate"] #categoryExplorer .composite-folder,
-body[data-art-theme="mate"] .composite-folder,
-body[data-art-theme="mate"] .insight-home,
-body[data-art-theme="mate"] .stat,
-body[data-art-theme="mate"] .progressgrid,
-body[data-art-theme="mate"] .categorycard,
-body[data-art-theme="mate"] .title-card,
-body[data-art-theme="mate"] .title-song,
-body[data-art-theme="mate"] .footer {
-  background: var(--glass-card, linear-gradient(148deg, rgba(255, 252, 238, 0.88), rgba(255, 241, 200, 0.78) 58%, rgba(255, 246, 218, 0.82))) !important;
-  box-shadow: 0 8px 20px rgba(120, 82, 22, 0.08), inset 0 1px 0 rgba(255, 254, 242, 0.88) !important;
 }
 
 /* 4. Eliminate CPU text-clip Paint storm on .score-sssp/.score-sss while preserving vivid spectrum look */
@@ -650,12 +606,12 @@ body[data-art-theme="mate"] .filterpanel .condition-chip {
     overflow-x: visible !important;
   }
   body .footer-actions :is(a, button, .textbtn) {
-    flex: 0 0 auto !important;
-    padding: 5px 11px !important;
-    gap: 3px !important;
-    min-height: 32px !important;
-    font-size: 12px !important;
-    white-space: nowrap !important;
+    flex: 0 0 auto;
+    padding: 4px 6px;
+    gap: 3px;
+    min-height: 28px;
+    font-size: 12px;
+    white-space: nowrap;
   }
   body .footer-actions :is(a, .textbtn) > span {
     font-size: .9em;

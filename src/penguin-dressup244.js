@@ -353,12 +353,6 @@
    dlg.id='penguinDressDialog244';
    dlg.className='pg244-dialog';
    document.body.appendChild(dlg);
-   dlg.addEventListener('click',e=>{
-    if(e.target===dlg){
-     const r=dlg.getBoundingClientRect();
-     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
-    }
-   });
   }
   return dlg;
  }
@@ -432,7 +426,7 @@
    <div class="pg244-body" id="pg244Body"><p role="status" class="pg244-loading">正在加载 CHUNITHM-NET 823 件企鹅部位装扮…</p></div>
   `;
   dlg.querySelector('#pg244Close').onclick=()=>dlg.close();
-  if(!dlg.open)dlg.showModal();
+  if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
   try{
    await ensurePenguinWardrobe244();
    if(!dlg.open)return;

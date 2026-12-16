@@ -1,29 +1,5 @@
 /* DeepChuni v107: Visual Unification, Deleted Songs (【削除曲】), Custom B50 Filter (自定义分表) & Map Rewards Explorer */
 
-/* 1. Global Operational & Aesthetic Unification (X-VERSE-X & MATE Dual Theme) */
-.record-segments,
-.v105-subtabs,
-.community-tabs,
-.source79-tabs {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 5px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(145, 118, 188, 0.26);
-  box-shadow: 0 4px 14px rgba(58, 43, 88, 0.06);
-}
-body[data-art-theme="mate"] .record-segments,
-body[data-art-theme="mate"] .v105-subtabs,
-body[data-art-theme="mate"] .community-tabs,
-body[data-art-theme="mate"] .source79-tabs {
-  background: rgba(255, 250, 232, 0.88);
-  border-color: rgba(196, 152, 54, 0.34);
-  box-shadow: 0 4px 14px rgba(92, 66, 14, 0.08);
-}
-
 /* 2. Deleted Songs (【削除曲】) — Dimmed card content in standard JP mode + Opaque High-Contrast Badge */
 .scorecard.is-deleted-song107 {
   border-style: dashed !important;
@@ -407,124 +383,6 @@ body[data-art-theme="mate"] .map-area-row107 {
     padding: 3px 5px !important;
     min-height: 32px !important;
     height: 32px !important;
-  }
-}
-
-/* 5. Filter Panel (.filterpanel / .filterheading / .op-mode-group) Unification & Mobile Occlusion Fix */
-body .filterpanel .filterheading {
-  background: linear-gradient(135deg, rgba(226, 244, 255, 0.52), rgba(236, 226, 255, 0.48)) !important;
-  border-bottom: 1px solid rgba(145, 118, 188, 0.2) !important;
-  border-radius: 14px 14px 0 0;
-  margin: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 8px 12px !important;
-  position: relative;
-  top: 0 !important;
-}
-body[data-art-theme="mate"] .filterpanel .filterheading {
-  background: linear-gradient(135deg, rgba(255, 248, 218, 0.58), rgba(255, 236, 182, 0.5)) !important;
-  border-bottom-color: rgba(196, 152, 54, 0.26) !important;
-}
-body .filterpanel .filterheading > div {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-body .filterpanel .filterheading b {
-  font-weight: 800 !important;
-  color: #36284e !important;
-}
-body[data-art-theme="mate"] .filterpanel .filterheading b {
-  color: #4f380e !important;
-}
-body .filterpanel .filterheading span {
-  line-height: 1.35 !important;
-  color: #63547a !important;
-}
-body[data-art-theme="mate"] .filterpanel .filterheading span {
-  color: #6e521b !important;
-}
-body .filterpanel .filterheading .textbtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px !important;
-  font-weight: 700 !important;
-  background: rgba(255, 255, 255, 0.72) !important;
-  border: 1px solid rgba(145, 118, 188, 0.28) !important;
-  color: #473663 !important;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-body[data-art-theme="mate"] .filterpanel .filterheading .textbtn {
-  background: rgba(255, 252, 240, 0.8) !important;
-  border-color: rgba(196, 152, 54, 0.34) !important;
-  color: #543b0e !important;
-}
-body .filterpanel .filterheading #closeFilters {
-  background: linear-gradient(135deg, #254896, #433896) !important;
-  border-color: #1a336e !important;
-  color: #ffffff !important;
-}
-body[data-art-theme="mate"] .filterpanel .filterheading #closeFilters {
-  background: linear-gradient(135deg, #b8660c, #8a4606) !important;
-  border-color: #6b3403 !important;
-  color: #fffaf0 !important;
-}
-body .filterpanel .op-mode-group,
-body .filterpanel .filtergroup {
-  background: transparent !important;
-  border-bottom: 1px solid rgba(145, 118, 188, 0.16) !important;
-}
-body[data-art-theme="mate"] .filterpanel .op-mode-group,
-body[data-art-theme="mate"] .filterpanel .filtergroup {
-  background: transparent !important;
-  border-bottom-color: rgba(196, 152, 54, 0.2) !important;
-}
-body .filterpanel .filtersummary {
-  background: rgba(236, 244, 255, 0.38) !important;
-  border-top: 1px solid rgba(145, 118, 188, 0.16) !important;
-}
-body[data-art-theme="mate"] .filterpanel .filtersummary {
-  background: rgba(255, 246, 214, 0.42) !important;
-  border-top-color: rgba(196, 152, 54, 0.22) !important;
-}
-
-@media (max-width: 760px) {
-  body.filter-open #filterPanel,
-  body.mobile-render104.filter-open #filterPanel {
-    background: linear-gradient(155deg, rgba(242, 249, 255, 0.98) 0%, rgba(234, 243, 255, 0.98) 52%, rgba(242, 234, 255, 0.98) 100%) !important;
-    border-top: 1px solid rgba(138, 156, 214, 0.55) !important;
-    box-shadow: 0 -16px 48px rgba(28, 36, 78, 0.28) !important;
-  }
-  body[data-art-theme="mate"].filter-open #filterPanel,
-  body[data-art-theme="mate"].mobile-render104.filter-open #filterPanel {
-    background: linear-gradient(155deg, rgba(255, 252, 240, 0.98) 0%, rgba(255, 244, 212, 0.98) 52%, rgba(255, 248, 224, 0.98) 100%) !important;
-    border-top-color: rgba(206, 158, 48, 0.55) !important;
-    box-shadow: 0 -16px 48px rgba(78, 52, 12, 0.26) !important;
-  }
-  body .filterpanel .filterheading {
-    position: sticky !important;
-    top: 0 !important;
-    z-index: 6 !important;
-    background: linear-gradient(145deg, rgba(235, 246, 255, 0.98), rgba(240, 232, 255, 0.98)) !important;
-    border-bottom: 1px solid rgba(145, 118, 188, 0.24) !important;
-    box-shadow: 0 4px 12px rgba(42, 54, 102, 0.06) !important;
-  }
-  body[data-art-theme="mate"] .filterpanel .filterheading {
-    background: linear-gradient(145deg, rgba(255, 250, 232, 0.98), rgba(255, 240, 198, 0.98)) !important;
-    border-bottom-color: rgba(196, 152, 54, 0.3) !important;
-  }
-  body .filterpanel .filterheading span {
-    margin: 2px 0 0 !important;
-    font-size: 11px !important;
-  }
-  body .filterpanel .op-mode-group {
-    margin-top: 0 !important;
-  }
-  body .filterpanel .filtergroup {
-    padding: 10px 4px 12px !important;
   }
 }
 
@@ -2323,8 +2181,7 @@ body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-
   border-color: #2b242e;
   color: #14121b;
   font-family: var(--ui-font);
-  font-weight: 800;
-  font-synthesis: weight;
+  font-weight: 700;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
   box-shadow: 0 2px 7px rgba(24, 18, 28, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.72);
   padding-left: 22px;
@@ -2596,11 +2453,11 @@ body .workspace-heading #globalSync {
   }
   body .workspace-heading > #appearanceBtn + #globalSync,
   body .workspace-heading #globalSync {
-    margin-left: auto !important;
-    min-height: 30px !important;
-    height: 30px !important;
-    padding: 0 10px !important;
-    font-size: 11.5px !important;
+    margin-left: auto;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
   }
 }
 
@@ -2672,266 +2529,6 @@ body[data-art-theme="mate"] #mobileFilterBtn #filterCount {
   color: #7c4106;
 }
 
-/* Compact #filterPanel: kill double chip/span padding & tighten vertical footprint */
-body .filterpanel {
-  margin-bottom: 12px !important;
-}
-body .filterpanel .filterheading {
-  padding: 8px 14px !important;
-}
-body .filterpanel .filterheading b {
-  font-size: 13.5px !important;
-}
-body .filterpanel .filterheading span {
-  font-size: 11px !important;
-  margin-left: 8px !important;
-}
-body .filterpanel .filterheading .textbtn {
-  min-height: 28px !important;
-  padding: 3px 9px !important;
-  font-size: 11.5px !important;
-}
-body .filterpanel .filtergroup {
-  grid-template-columns: 74px minmax(0, 1fr) !important;
-  gap: 5px 10px !important;
-  align-items: center !important;
-  padding: 5px 14px !important;
-}
-body .filterpanel .filterlabel {
-  padding-top: 0 !important;
-  font-size: 12px !important;
-  line-height: 1.25 !important;
-}
-body .filterpanel .filterlabel small {
-  display: none !important;
-}
-body .filterpanel .op-mode-group .statechoices {
-  gap: 6px !important;
-}
-body .filterpanel .op-mode-group .statechoices label,
-body .filterpanel .statechoices label {
-  min-height: 28px !important;
-  padding: 3px 10px !important;
-  font-size: 12px !important;
-  border-radius: 7px !important;
-  gap: 5px !important;
-}
-body .filterpanel .op-mode-annotation {
-  margin-top: 3px !important;
-  font-size: 10.5px !important;
-  line-height: 1.3 !important;
-}
-body .filterpanel .filtervalues {
-  align-items: center !important;
-  gap: 6px !important;
-}
-body .filterpanel .chips {
-  gap: 4px !important;
-}
-body .filterpanel .chip,
-body .filterpanel .chip:not(.active),
-body .filterpanel .allchip {
-  min-height: 26px !important;
-  height: auto !important;
-  padding: 3px 8px !important;
-  font-size: 11.5px !important;
-  line-height: 1.2 !important;
-  border-radius: 7px !important;
-  gap: 3px !important;
-}
-body .filterpanel #versionFilters .chip {
-  padding: 3px 7px !important;
-  font-size: 11px !important;
-}
-body .filterpanel .chip span {
-  padding: 0 !important;
-  line-height: 1.2 !important;
-}
-body .filterpanel .chip:has(input:checked):before {
-  font-size: 10px !important;
-}
-body .filterpanel .filtergroup .group-tools {
-  margin: 0 !important;
-  gap: 4px !important;
-  flex-shrink: 0;
-  align-items: center;
-}
-body .filterpanel .filtergroup .group-tools button {
-  min-height: 25px !important;
-  padding: 2px 5px !important;
-  font-size: 11px !important;
-}
-body .filterpanel .extraFilters > summary {
-  padding: 7px 14px !important;
-  font-size: 11.5px !important;
-  min-height: 0 !important;
-}
-body .filterpanel .extrasbody {
-  padding: 0 14px 12px !important;
-  gap: 10px !important;
-}
-body .filterpanel #conditionChips {
-  padding: 4px 14px 8px !important;
-  margin: 0 !important;
-  gap: 5px !important;
-}
-body .filterpanel #conditionChips:empty {
-  display: none !important;
-}
-body .filterpanel .condition-chip {
-  min-height: 24px !important;
-  padding: 2px 8px !important;
-  font-size: 11px !important;
-}
-
-@media (max-width: 760px) {
-  body.filter-open #filterPanel,
-  body.mobile-render104.filter-open #filterPanel {
-    inset: 6vh 0 0 !important;
-    padding: 0 12px 16px !important;
-    border-radius: 18px 18px 0 0 !important;
-  }
-  body .filterpanel .filterheading {
-    margin: 0 -12px 2px !important;
-    padding: 8px 12px !important;
-    border-radius: 18px 18px 0 0 !important;
-    gap: 6px !important;
-  }
-  body .filterpanel .filterheading span {
-    display: none !important;
-  }
-  body .filterpanel .op-mode-group {
-    display: block !important;
-    padding: 7px 2px !important;
-  }
-  body .filterpanel .op-mode-group .filterlabel {
-    margin-bottom: 5px !important;
-  }
-  body .filterpanel .op-mode-group .statechoices {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 6px !important;
-  }
-  body .filterpanel .op-mode-group .statechoices label {
-    justify-content: center !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    padding: 4px 6px !important;
-    font-size: 11.5px !important;
-  }
-  body .filterpanel .filtergroup:has(.filtervalues) {
-    display: grid !important;
-    grid-template-columns: auto auto minmax(0, 1fr) !important;
-    align-items: center !important;
-    gap: 5px 8px !important;
-    padding: 7px 2px !important;
-  }
-  body .filterpanel .filtergroup:has(.filtervalues) .filtervalues {
-    display: contents !important;
-  }
-  body .filterpanel .filtergroup:has(.filtervalues) .filterlabel {
-    grid-column: 1 !important;
-    grid-row: 1 !important;
-    margin: 0 !important;
-  }
-  body .filterpanel .filtergroup:has(.filtervalues) .allchip {
-    grid-column: 2 !important;
-    grid-row: 1 !important;
-    min-height: 24px !important;
-    padding: 2px 8px !important;
-    font-size: 11px !important;
-  }
-  body .filterpanel .filtergroup:has(.filtervalues) .group-tools {
-    grid-column: 3 !important;
-    grid-row: 1 !important;
-    justify-self: end !important;
-    width: auto !important;
-    margin: 0 !important;
-    gap: 6px !important;
-  }
-  body .filterpanel .filtergroup:has(.filtervalues) .chips {
-    grid-column: 1 / -1 !important;
-    grid-row: 2 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    gap: 4px !important;
-  }
-  body .filterpanel #levelFilters {
-    display: grid !important;
-    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
-    gap: 4px !important;
-  }
-  body .filterpanel #levelFilters .chip {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 27px !important;
-    padding: 3px 2px !important;
-    font-size: 11px !important;
-  }
-  body .filterpanel #diffFilters {
-    display: grid !important;
-    gap: 4px !important;
-  }
-  body .filterpanel #diffFilters .chip.diff {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 28px !important;
-    padding: 3px 2px !important;
-    font-size: 10px !important;
-    letter-spacing: -0.2px;
-    white-space: nowrap !important;
-  }
-  body .filterpanel #diffFilters .chip.diff:has(input:checked):before {
-    font-size: 9px !important;
-    margin-right: -1px !important;
-  }
-  body .filterpanel #versionFilters .chip {
-    min-height: 26px !important;
-    padding: 3px 7px !important;
-    font-size: 10.5px !important;
-  }
-  body .filterpanel #genreFilters .chip {
-    min-height: 27px !important;
-    padding: 3px 8px !important;
-    font-size: 11px !important;
-  }
-  body .filterpanel .filtergroup:has(#playFilters) {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 8px !important;
-    padding: 7px 2px !important;
-  }
-  body .filterpanel .filtergroup:has(#playFilters) .filterlabel {
-    margin: 0 !important;
-    flex-shrink: 0 !important;
-  }
-  body .filterpanel #playFilters {
-    flex: 1 1 auto !important;
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    gap: 5px !important;
-  }
-  body .filterpanel #playFilters label {
-    width: 100% !important;
-    box-sizing: border-box !important;
-    justify-content: center !important;
-    min-height: 28px !important;
-    padding: 3px 4px !important;
-    font-size: 11px !important;
-    white-space: nowrap !important;
-  }
-  body .filterpanel .extraFilters > summary {
-    padding: 7px 2px !important;
-  }
-  body .filterpanel .extrasbody {
-    padding: 2px 2px 10px !important;
-  }
-  body .filterpanel #conditionChips {
-    padding: 4px 2px 6px !important;
-  }
-}
-
 /* ============================================================================
    v107.10: MATE Mobile Artwork & Visual Polish, Opaque Sticky Header Fix,
             Static Leaderboard Possession Boards, OP Top Bar & Unified Gap Radar
@@ -2974,35 +2571,6 @@ body[data-art-theme="mate"] > header::after {
 body[data-art-theme="mate"] {
   --art-soft: #fff2bd;
   --art-line: #eab84b;
-}
-body[data-art-theme="mate"] .workspace-heading h1::after {
-  background: linear-gradient(135deg, #ff5b96 0%, #ff9326 54%, #f2b705 100%) !important;
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.72) !important;
-  box-shadow: 0 2px 8px rgba(235, 118, 40, 0.28) !important;
-  text-shadow: 0 1px 1px rgba(130, 48, 8, 0.26);
-}
-body[data-art-theme="mate"] .tabs .tab.active {
-  background: linear-gradient(135deg, #ffffff 0%, #fff6d4 100%) !important;
-  color: #4f2c06 !important;
-  border-color: rgba(236, 152, 42, 0.56) !important;
-  box-shadow: 0 3px 10px rgba(190, 108, 14, 0.16), inset 0 -3px 0 #ff6b4a !important;
-}
-body[data-art-theme="mate"] nav.tabs,
-body[data-art-theme="mate"].mobile-render104 nav.tabs {
-  background: linear-gradient(135deg, rgba(255, 253, 244, 0.78), rgba(255, 245, 212, 0.72)) !important;
-  border: 1px solid rgba(236, 174, 54, 0.48) !important;
-  box-shadow: 0 4px 14px rgba(150, 96, 18, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
-}
-body[data-art-theme="mate"] .btn.gold {
-  background: linear-gradient(135deg, #fff099 0%, #ffd047 60%, #ffb732 100%) !important;
-  border-color: #df9a1c !important;
-  color: #4a2a04 !important;
-  box-shadow: 0 2px 8px rgba(212, 134, 16, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
-}
-body[data-art-theme="mate"] .achievement-console {
-  border-color: rgba(236, 168, 46, 0.62) !important;
-  box-shadow: 0 10px 28px rgba(182, 114, 18, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.65) inset !important;
 }
 @media (max-width: 760px) {
   body[data-art-theme="mate"] .xvx-scene {
@@ -3458,97 +3026,7 @@ body[data-art-theme="mate"] .radar-metric108 > b {
             #deletedFilterGroup108 in #filterPanel & Unified Records Top Bar
    ============================================================================ */
 
-/* 1. MATE Theme Category OP Sub-Level Cards (.composite-folder) — Replace flat white slab + XVX blue overlay */
-body[data-art-theme="mate"] #categoryExplorer .composite-folder,
-body[data-art-theme="mate"] .composite-folder,
-body[data-art-theme="mate"]:is(.mobile-render104, .webview-render101, .lowmotion) #categoryExplorer .composite-folder,
-body[data-art-theme="mate"]:is(.mobile-render104, .webview-render101, .lowmotion) .composite-folder {
-  background: linear-gradient(150deg, rgba(255, 244, 198, 0.78) 0%, rgba(255, 232, 168, 0.68) 52%, rgba(255, 238, 214, 0.75) 100%) !important;
-  border: 1px solid rgba(232, 162, 40, 0.56) !important;
-  border-top: 3px solid #ff7847 !important;
-  box-shadow: 0 8px 22px rgba(164, 100, 14, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.86) !important;
-}
-body[data-art-theme="mate"] .composite-folder::before {
-  background: linear-gradient(128deg, rgba(255, 224, 118, 0.30) 0%, rgba(255, 184, 214, 0.22) 56%, rgba(132, 228, 255, 0.16) 100%) !important;
-  opacity: 0.9 !important;
-}
-body[data-art-theme="mate"] .composite-folder::after,
-body[data-art-theme="mate"] .op-main::after {
-  content: 'M' !important;
-  color: rgba(255, 178, 36, 0.16) !important;
-}
-body[data-art-theme="mate"] .composite-folder > .folder-head {
-  border-bottom-color: rgba(226, 164, 48, 0.34) !important;
-}
-body[data-art-theme="mate"] .composite-folder .folder-head h3 {
-  color: #543106 !important;
-}
-body[data-art-theme="mate"] .composite-folder .folder-head .btn {
-  background: linear-gradient(135deg, rgba(255, 254, 245, 0.92), rgba(255, 239, 190, 0.90)) !important;
-  border-color: rgba(220, 154, 38, 0.54) !important;
-  color: #5a3406 !important;
-}
-body[data-art-theme="mate"] .composite-folder .folder-op strong {
-  color: #7c3f06 !important;
-}
-body[data-art-theme="mate"] .composite-folder .folder-op > span {
-  color: #7a551c !important;
-}
-body[data-art-theme="mate"] .composite-folder .subrail {
-  border-color: rgba(226, 164, 48, 0.34) !important;
-}
-body[data-art-theme="mate"] .composite-folder .rail-pill,
-body[data-art-theme="mate"] .composite-folder .mark-row,
-body[data-art-theme="mate"] .composite-folder .rank-row,
-body[data-art-theme="mate"] .composite-folder .rail-legend > span,
-body[data-art-theme="mate"] .composite-folder .rail-counts > span {
-  background: rgba(255, 252, 238, 0.72) !important;
-  border-color: rgba(228, 172, 62, 0.38) !important;
-}
-
-/* 2. Deleted Songs Filter Button migrated into #filterPanel */
-body .filterpanel .deleted-filter-group108 {
-  align-items: center !important;
-}
-.deleted-filter-actions108 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.deleted-filter-btn108 {
-  min-height: 30px !important;
-  height: auto !important;
-  padding: 4px 12px !important;
-  border-radius: 8px !important;
-  font-size: 12px !important;
-  font-weight: 800 !important;
-  width: auto !important;
-  white-space: nowrap;
-}
 @media (max-width: 760px) {
-  body .filterpanel .deleted-filter-group108 {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 8px !important;
-    padding: 7px 2px !important;
-  }
-  body .filterpanel .deleted-filter-group108 .filterlabel {
-    margin: 0 !important;
-    flex-shrink: 0 !important;
-  }
-  .deleted-filter-actions108 {
-    flex: 1 1 auto;
-    justify-content: flex-end;
-  }
-  .deleted-filter-btn108 {
-    width: 100% !important;
-    justify-content: center !important;
-    font-size: 11.5px !important;
-    min-height: 30px !important;
-    padding: 4px 10px !important;
-  }
   /* Clean spacing when #opTopControls108 sits above #recordsTools on 乐曲成绩 */
   body[data-view="records"] #recordsTools {
     margin: 0 0 6px !important;
@@ -5670,8 +5148,7 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   color: #14121b !important;
   -webkit-text-fill-color: #14121b !important;
   font-family: var(--ui-font) !important;
-  font-weight: 800 !important;
-  font-synthesis: weight !important;
+  font-weight: 700 !important;
   letter-spacing: 0.35px !important;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 1px rgba(20, 18, 27, 0.24) !important;
 }
@@ -6851,65 +6328,7 @@ body .lb-row-metric107 small {
 
 
 
-/* v107.22 · 统计数据 / chunisupport 谱面分段统计 */
 .external-source-tabs108{margin:0 0 12px}
-.cs-search-results108{margin:10px 0 16px}
-.cs-result-head108{font-size:12px;color:#756180;margin:0 0 8px}
-.cs-result-head108 small{color:#9a8ca4;margin-left:6px}
-.cs-result108{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:100%;margin:0 8px 8px 0;padding:8px 11px;border:1px solid #d8cce4;border-radius:8px;background:#fff;color:#59406c;cursor:pointer;text-align:left}
-.cs-result108:hover,.cs-result108:focus-visible{border-color:#b092cb;background:#faf6ff}
-.cs-result108 b{font-size:12px;line-height:1.4;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cs-result108 span{font-size:10px;color:#8a7698}
-.cs-chart-head108{margin:14px 0 12px}
-.cs-kpis108{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
-.cs-kpi108{border:1px solid #e0d6ea;border-radius:10px;background:#fff;padding:12px}
-.cs-kpi108 span{display:block;font-size:11px;color:#8a7698}
-.cs-kpi108 b{display:block;font-size:22px;line-height:1.25;color:#59406c;font-variant-numeric:tabular-nums}
-.cs-kpi108 small{display:block;font-size:10px;color:#9a8ca4;margin-top:2px}
-.cs-band-table-wrap108{max-height:420px;overflow:auto;border:1px solid #e0d6ea;border-radius:10px;margin:0 0 14px}
-.cs-band-table108{width:100%;min-width:560px;border-collapse:separate;border-spacing:0;font-size:12px}
-.cs-band-table108 th{position:sticky;top:0;z-index:2;background:#ede5f5;color:#644977;padding:9px 10px;text-align:left;white-space:nowrap}
-.cs-band-table108 td{padding:8px 10px;border-bottom:1px solid #efe9f4;background:#fff;color:#5c4a6b;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cs-band-table108 tr:nth-child(even) td{background:#faf7fd}
-.cs-band-table108 tr{cursor:pointer}
-.cs-band-table108 tr:hover td{background:#f4ecfb}
-.cs-band-table108 tr.is-active108 td{background:#efe2fb;font-weight:700;color:#53356f}
-.cs-me108{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:4px;background:#d9c2f0;color:#573384;font-size:9px;font-weight:700}
-.cs-dist-grid108{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.cs-dist-card108{border:1px solid #e0d6ea;border-radius:10px;background:#fff;padding:12px}
-.cs-dist-card108 h4{margin:0 0 10px;font-size:12px;color:#644977}
-.cs-dist-row108{display:grid;grid-template-columns:78px 48px 48px minmax(40px,1fr);align-items:center;gap:6px;margin:0 0 7px;font-size:10px;color:#756180}
-.cs-dist-row108 b{text-align:right;font-variant-numeric:tabular-nums;color:#59406c}
-.cs-dist-row108 small{text-align:right;color:#9a8ca4;font-variant-numeric:tabular-nums}
-.cs-dist-label108{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cs-dist-track108{display:block;width:100%;min-width:0;height:6px;border-radius:3px;background:#eee7f4;overflow:hidden}
-.cs-dist-track108 i{display:block;height:100%;border-radius:3px;background:#b7a0ce}
-.cs-fill-rank-max{background:linear-gradient(90deg,#93d9e7,#c6a1dd,#edc1d9,#ead389)}
-.cs-fill-rank-sssp{background:linear-gradient(90deg,#ee57a0,#f7c14a,#4ed5b0,#58baf0,#ac78e5)}
-.cs-fill-rank-sss{background:linear-gradient(90deg,#e9d9b8,#f3e6c8)}
-.cs-fill-rank-ssp{background:#c9a7e6}
-.cs-fill-rank-ss{background:#b7a0ce}
-.cs-fill-rank-sp{background:#a88fc4}
-.cs-fill-rank-s{background:#9880b8}
-.cs-fill-rank-aaal{background:#c9c0d3}
-.cs-fill-combo-ajc{background:#ee8fc0}
-.cs-fill-combo-aj{background:#d9b45c}
-.cs-fill-combo-fc{background:#7fbf8a}
-.cs-fill-combo-none{background:#c9c0d3}
-.cs-fill-clear-catastrophy{background:#a878d6}
-.cs-fill-clear-absolute{background:#7aa8dd}
-.cs-fill-clear-brave{background:#e0a35c}
-.cs-fill-clear-hard{background:#d47a8a}
-.cs-fill-clear-clear{background:#7fbf8a}
-.cs-fill-clear-failed{background:#c9c0d3}
-@media(max-width:760px){
- .cs-kpis108{grid-template-columns:repeat(2,minmax(0,1fr))}
- .cs-kpi108 b{font-size:19px}
- .cs-dist-grid108{grid-template-columns:1fr}
- .cs-result108{max-width:100%}
- .cs-dist-row108{grid-template-columns:72px 44px 44px minmax(36px,1fr)}
-}
-.cs-table-hint108{caption-side:top;text-align:left;padding:8px 10px 4px;font-size:10px;font-weight:400;color:#8a7698;background:#fff}
 .external-filters108{margin:10px 0 14px}
 .home-character-rank{display:block;margin-top:3px;font-size:11px;line-height:1.3;color:inherit;opacity:.9}
 .home-character-rank b{white-space:nowrap}

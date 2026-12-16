@@ -534,6 +534,7 @@
   }
 
   document.addEventListener('keydown',e=>{
+   if(typeof DialogStack!=='undefined'&&DialogStack.hasOpen())return;
    if(e.key==='Escape'&&drawerOpen)setDrawerOpen(false);
   });
 

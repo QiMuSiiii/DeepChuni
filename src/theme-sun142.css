@@ -362,13 +362,13 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-identity
   color: #0284c7 !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border-color: rgba(56, 189, 248, 0.42) !important;
-  color: #0b2240 !important;
+  background: transparent;
+  border-color: transparent;
+  color: #0b2240;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #f59e0b !important;
-  color: #0284c7 !important;
+  border-color: transparent;
+  color: #0284c7;
 }
 
 /* Achievement Console, Category Explorer & Inline OP Target Editor */

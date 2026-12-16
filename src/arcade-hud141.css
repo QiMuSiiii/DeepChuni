@@ -298,13 +298,13 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-identity .footer-
   color: #007f8f !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(255, 253, 244, 0.86) !important;
-  border-color: rgba(226, 168, 46, 0.42) !important;
-  color: #352e4a !important;
+  background: transparent;
+  border-color: transparent;
+  color: #352e4a;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #00a8ba !important;
-  color: #007f8f !important;
+  border-color: transparent;
+  color: #007f8f;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
   color: #5c5672 !important;
@@ -576,8 +576,8 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #filterPanel .chi
 }
 
 /* PARADISE LOST Inner Cards inside #siteAccountDialog, #bindDialog & #recommendDialog (0 White Slabs!) */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialog :is(.account-identity, .account-oauth93, .source79-card, .source79-identity, #accountSettings, .account-password-card),
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog :is(.bind-method93, .import-options),
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialog :is(.account-oauth93, .source79-card, .source79-identity, .account-password-card),
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog .import-options,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #recommendDialog :is(.advice-options93, .advice-kpi-item127, .advice-quick-filters127, .advice-result, .advice-card127) {
   background: linear-gradient(150deg, rgba(20, 29, 44, 0.94) 0%, rgba(15, 22, 35, 0.94) 100%) !important;
   border-color: rgba(46, 242, 184, 0.30) !important;
@@ -599,12 +599,12 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialo
   color: #7bfce0 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#siteAccountDialog, #bindDialog, #recommendDialog) .dialoghead > button {
-  background: rgba(24, 35, 52, 0.95) !important;
-  border-color: rgba(46, 242, 184, 0.38) !important;
-  color: #f0faf8 !important;
+  background: rgba(24, 35, 52, 0.95);
+  border-color: rgba(46, 242, 184, 0.38);
+  color: #f0faf8;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog .bind-method93 h3::before {
-  background: var(--ds-prism-line) !important;
+  background: var(--ds-prism-line);
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog .bind-sites93 a {
   color: #6efcd0 !important;
@@ -1345,14 +1345,15 @@ html:root body[data-view="op"]:not(#_):not(#__) :is(.achievement-console, .compo
       (.award-plaque) & 4-TILE COMBO / 6-TILE 3x2 RANK PEDESTAL MATRIX
    ============================================================================ */
 
-/* Layer 2: Independent Recessed Translucent Glass Sub-Bay */
+/* Layer 2: Flattened hairline subrail section (delegates to ui-system.css) */
 html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail {
-  margin-top: 13px !important;
-  padding: 12px 15px 13px !important;
-  border-radius: 13px !important;
-  background: var(--hud-subrail-bg) !important;
-  border: 1px solid var(--hud-subrail-border) !important;
-  box-shadow: var(--hud-subrail-shadow) !important;
+  margin-top: 12px;
+  padding: 12px 0 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ds-border-2);
+  box-shadow: none;
 }
 html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail .rail-heading {
   display: grid !important;
@@ -1843,61 +1844,61 @@ html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .comp
   }
   /* Unified 3-Theme Compact Mobile Category Toolbar (Eliminates PL 3-Line Orphan Wrap) */
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 6px 8px !important;
-    padding: 9px 11px !important;
-    margin-bottom: 10px !important;
-    border-radius: 13px !important;
-    background: var(--ds-l1-bg) !important;
-    border: 1px solid var(--ds-border-1) !important;
-    box-shadow: var(--ds-shadow-2) !important;
-    box-sizing: border-box !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    background: var(--ds-l1-bg);
+    border: 1px solid var(--ds-border-1);
+    box-shadow: var(--ds-shadow-2);
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > div {
-    flex: 1 0 100% !important;
-    min-width: 0 !important;
-    margin-bottom: 2px !important;
+    flex: 1 0 100%;
+    min-width: 0;
+    margin-bottom: 2px;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > div > b,
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar h2 {
-    font-size: 15px !important;
-    line-height: 1.25 !important;
-    white-space: nowrap !important;
-    margin-bottom: 0 !important;
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: nowrap;
+    margin-bottom: 0;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > label {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    font-size: 12px !important;
-    color: var(--ds-ink-2) !important;
-    white-space: nowrap !important;
-    margin: 0 !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+    margin: 0;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar select#categoryBy {
-    flex: 1 1 auto !important;
-    width: auto !important;
-    min-width: 112px !important;
-    max-width: none !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 26px 0 9px !important;
-    font-size: 12.5px !important;
-    margin: 0 !important;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 112px;
+    max-width: none;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 26px 0 9px;
+    font-size: 13px;
+    margin: 0;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar #categorySortDirection {
-    flex: 0 0 auto !important;
-    min-width: 74px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 10px !important;
-    font-size: 12px !important;
-    margin: 0 !important;
+    flex: 0 0 auto;
+    min-width: 74px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+    margin: 0;
   }
   html:root body:not(#_):not(#__) #categoryCards.composite-groups {
     gap: 14px !important;
@@ -2757,7 +2758,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
 ) {
   color: #a8c7d4 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) :is(
   .insight-summary > article > b,
   .advice-result .insight-gain,
   #calculatorPage .calcresult,
@@ -3005,127 +3006,128 @@ html:root body:not(#_):not(#__) #versionPage #trophySongProgress .title-song-hea
 
   /* 9D. Category OP (#categoryExplorer .categorytoolbar) — Title Left, Select + Sort Coupled Right */
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    flex-wrap: wrap !important;
-    gap: 8px !important;
-    padding: 11px 15px !important;
-    margin-bottom: 14px !important;
-    border-radius: 14px !important;
-    background: var(--ds-l1-bg) !important;
-    border: 1px solid var(--ds-border-1) !important;
-    box-shadow: var(--ds-shadow-2) !important;
-    box-sizing: border-box !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: var(--ds-l1-bg);
+    border: 1px solid var(--ds-border-1);
+    box-shadow: var(--ds-shadow-2);
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > div {
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    margin: 0 !important;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > label {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    margin: 0 !important;
-    font-size: 12.5px !important;
-    font-weight: 700 !important;
-    color: var(--ds-ink-2) !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > label:first-of-type {
-    margin-left: auto !important;
+    margin-left: auto;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar select#categoryBy {
-    width: auto !important;
-    min-width: 132px !important;
-    min-height: 38px !important;
-    height: 38px !important;
-    padding: 0 28px 0 12px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    font-size: 13px !important;
-    box-sizing: border-box !important;
+    width: auto;
+    min-width: 132px;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 28px 0 12px;
+    border-radius: 8px;
+    margin: 0;
+    font-size: 13px;
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar #categorySortDirection {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-height: 38px !important;
-    height: 38px !important;
-    min-width: 82px !important;
-    padding: 0 14px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    font-size: 13px !important;
-    font-weight: 750 !important;
-    line-height: 1 !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
-    box-sizing: border-box !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    height: 34px;
+    min-width: 82px;
+    padding: 0 14px;
+    border-radius: 8px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    box-sizing: border-box;
   }
 
-  /* 9E. Records List Header (#listHeader) — Title Left, Uniform-Height Controls Coupled Right */
+  /* 9E. Records List Header (#listHeader) — Clean Typographic Section Header */
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    flex-wrap: nowrap !important;
-    gap: 12px !important;
-    padding: 11px 15px !important;
-    margin: 10px 0 !important;
-    border-radius: 14px !important;
-    background: var(--ds-l1-bg) !important;
-    border: 1px solid var(--ds-border-1) !important;
-    box-shadow: var(--ds-shadow-2) !important;
-    box-sizing: border-box !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 4px 2px 10px;
+    margin: 10px 0;
+    border-radius: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--ds-border-2);
+    box-shadow: none;
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) #listTitle {
-    display: inline-flex !important;
-    align-items: baseline !important;
-    gap: 8px !important;
-    margin: 0 !important;
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    white-space: nowrap !important;
-    line-height: 1.3 !important;
-    color: var(--ds-ink) !important;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    line-height: 1.3;
+    color: var(--ds-ink);
   }
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) .listtools {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    flex-wrap: nowrap !important;
-    gap: 8px !important;
-    margin-left: auto !important;
-    flex: 0 0 auto !important;
-    width: auto !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-left: auto;
+    flex: 0 0 auto;
+    width: auto;
   }
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) .listtools > select:not([hidden]) {
-    min-height: 36px !important;
-    height: 36px !important;
-    padding: 0 28px 0 11px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    font-size: 13px !important;
-    box-sizing: border-box !important;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 28px 0 11px;
+    border-radius: 8px;
+    margin: 0;
+    font-size: 13px;
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) .listtools > :is(.btn, button):not([hidden]) {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-height: 36px !important;
-    height: 36px !important;
-    padding: 0 13px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    font-size: 12.5px !important;
-    font-weight: 750 !important;
-    line-height: 1 !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
-    box-sizing: border-box !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 8px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    box-sizing: border-box;
   }
 }
 
@@ -3584,43 +3586,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage .c
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage .community-leave-btn:not(#___) {
   color: #fda4af !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-result108,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-kpi108 {
-  background: rgba(20, 28, 42, 0.94) !important;
-  border-color: rgba(84, 198, 172, 0.28) !important;
-  color: #e8f4f3 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-kpi108 b,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-dist-row108 b {
-  color: #f0faf8 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-kpi108 :is(span, small) {
-  color: #a4c2d0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-band-table108 th {
-  background: #192233 !important;
-  color: #7bfce0 !important;
-  border-color: rgba(84, 198, 172, 0.24) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-band-table108 td {
-  background: #131a27 !important;
-  color: #e2eef2 !important;
-  border-color: rgba(84, 198, 172, 0.18) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-band-table108 tbody tr:nth-child(even) td {
-  background: #182030 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-band-table108 tbody tr:hover td {
-  background: #1f2b40 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-table-hint108 {
-  background: #141c2a !important;
-  color: #9cb8c4 !important;
-  border-color: rgba(84, 198, 172, 0.22) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-dist-track108 {
-  background: #0d1320 !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage :is(.sample-ranks, .stat-rate-track) {
   background: #0e1522 !important;
 }
@@ -3890,18 +3855,18 @@ html:root body:not(#_):not(#__) #comboQueryPanel107 :is(.combo-cmd-row107, .comb
     margin-left: auto !important;
   }
   html:root body:not(#_):not(#__) #recordsTools :is(#cardMetric, .insight-tool-menu > summary) {
-    min-height: 34px !important;
-    height: 34px !important;
+    min-height: 34px;
+    height: 34px;
   }
   html:root body:not(#_):not(#__) .records-actions88 #exportScoreSheet87 {
-    margin-left: 0 !important;
+    margin-left: 0;
   }
   html:root body:not(#_):not(#__) #listHeader .listtools :is(#sortSelect, #sortDirection, #exportBtn) {
-    min-height: 34px !important;
-    height: 34px !important;
-    padding: 0 11px !important;
-    font-size: 12.5px !important;
-    border-radius: 9px !important;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 11px;
+    font-size: 13px;
+    border-radius: 8px;
   }
   html:root body:not(#_):not(#__) #leaderboardPage .lb-header107 {
     align-items: center !important;
@@ -4945,13 +4910,13 @@ html:root body:not(#_):not(#__) #searchRow #searchInput {
   min-width: 0 !important;
 }
 html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146 {
-  flex: 0 0 auto !important;
-  white-space: nowrap !important;
-  min-height: 38px !important;
-  padding: 0 13px !important;
-  font-size: 12.5px !important;
-  font-weight: 800 !important;
-  border-radius: 12px !important;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
 }
 html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146[hidden],
 html:root body:not(#_):not(#__) #filterPanel .op-inv-filter-group146[hidden] {
@@ -4983,10 +4948,10 @@ html:root body:not(#_):not(#__) #filterPanel .op-inv-toggle146 small {
     flex: 1 1 180px !important;
   }
   html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146 {
-    flex: 0 0 auto !important;
-    min-height: 36px !important;
-    padding: 0 11px !important;
-    font-size: 12px !important;
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 }
 

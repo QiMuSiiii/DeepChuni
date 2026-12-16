@@ -1118,7 +1118,7 @@
    dlg.close();
    mpPerformLeave192(sel);
   };
-  if(!dlg.open)dlg.showModal();
+  if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
  }
 
  function mpOpenHostPaceDialog194(){
@@ -1197,7 +1197,7 @@
    await mpPushConfig192({rounds,clueSec,sprintSec,revealSec,turnSec});
    toast(`已更新节奏：${rounds} 轮 · 线索 ${clueSec}s · 冲刺 ${sprintSec}s`);
   };
-  if(!dlg.open)dlg.showModal();
+  if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
  }
 
  // ---------------------------------------------------------------------------
@@ -1601,7 +1601,7 @@
       ${round.candidates.map(c=>`<button type="button" class="mp189-pick-card" data-mp-pick="${c.id}">
        <img src="/jacket/${c.id}?v=90" alt="">
        <div>
-        <b>${esc(c.title)}</b>
+        <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.title):''}>${esc(c.title)}</b>
         <small>MAS ${c.masConst!=null?c.masConst.toFixed(1):c.masLevel||'?'} · ${esc(c.genre||'')}</small>
         ${c.aliases?.length?`<small style="display:block;color:var(--ds-accent,#4f46e5)">别名：${esc(c.aliases.slice(0,3).join(' / '))}</small>`:''}
        </div>
@@ -1812,12 +1812,12 @@
     ${ans?`<div class="mp189-reveal-card">
      <img src="/jacket/${ans.id}?v=90" alt="">
      <div>
-      <h3 style="margin:0 0 4px;font-size:16px">${esc(ans.title)}</h3>
-      <p style="margin:0 0 4px;font-size:12px;color:var(--ds-ink-2,#475569)">${esc(ans.artist||'')} · ${esc(ans.genre||'')} · MAS ${ans.masConst!=null?ans.masConst.toFixed(1):ans.masLevel||'?'}</p>
+      <h3 style="margin:0 0 4px;font-size:16px"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(ans.title):''}>${esc(ans.title)}</h3>
+      <p style="margin:0 0 4px;font-size:12px;color:var(--ds-ink-2,#475569)"><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(ans.artist):''}>${esc(ans.artist||'')}</span> · ${esc(ans.genre||'')} · MAS ${ans.masConst!=null?ans.masConst.toFixed(1):ans.masLevel||'?'}</p>
       ${ans.aliases?.length?`<small style="color:var(--ds-accent,#4f46e5);font-weight:800">常用别名：${esc(ans.aliases.slice(0,5).join(' / '))}</small>`:''}
      </div>
     </div>`:''}
-    ${songs?`<div class="mp189-letters-board">${songs.map((s,i)=>`<div class="mp189-letter-song is-solved"><b>第 ${i+1} 题：《${esc(s.title)}》</b><small>${esc(s.artist||'')} · MAS ${s.masConst!=null?s.masConst.toFixed(1):'?'} ${s.solvedBy?('· 猜中：'+esc(playerMap.get(s.solvedBy)?.name||s.solvedBy)):''}</small></div>`).join('')}</div>`:''}
+    ${songs?`<div class="mp189-letters-board">${songs.map((s,i)=>`<div class="mp189-letter-song is-solved"><b>第 ${i+1} 题：《<span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.title):''}>${esc(s.title)}</span>》</b><small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.artist):''}>${esc(s.artist||'')}</span> · MAS ${s.masConst!=null?s.masConst.toFixed(1):'?'} ${s.solvedBy?('· 猜中：'+esc(playerMap.get(s.solvedBy)?.name||s.solvedBy)):''}</small></div>`).join('')}</div>`:''}
     ${(round?.results||[]).length?`<div class="mp189-clue-list">${round.results.map((sv,i)=>`<div class="mp189-clue-row"><i>#${i+1}</i><span><b>${esc(sv.name||playerMap.get(sv.pid)?.name||'玩家')}</b> 抢答成功 <b>+${sv.points} 分</b></span></div>`).join('')}</div>`:'<p class="note">本轮无人猜中，继续加油！</p>'}`;
    stageBox.querySelector('#mp189NextBtn')?.addEventListener('click',()=>mpHostNext189('next'));
    return;

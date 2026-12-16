@@ -32,7 +32,7 @@ async function ensureInsightStats(){
 function insightDialog(id,title){
  let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='insight-dialog';document.body.append(d);}
  d.innerHTML='<form method="dialog" class="dialoghead"><h2>'+esc(title)+'</h2><button class="btn small">关闭</button></form><div class="insight-body"></div>';
- d.showModal();return d;
+ if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();return d;
 }
 function insightRowButton(r,caption='查看谱面'){return '<button class="btn small" data-insight-chart="'+key(r)+'">'+caption+'</button>';}
 function bindInsightRows(root,all){root.querySelectorAll('[data-insight-chart]').forEach(b=>b.onclick=()=>{const r=all.find(r=>key(r)===b.dataset.insightChart);if(r)detail(r);});}
@@ -197,6 +197,7 @@ function runToolboxTool(d,id,btn){
    if(done)return;
    done=true;
    if(d.__pendingToolCancel===cancelPending)d.__pendingToolCancel=null;
+   if(d.__onChildDialogOpen===finish)d.__onChildDialogOpen=null;
    if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
    if(badge)badge.remove();
   };
@@ -205,6 +206,7 @@ function runToolboxTool(d,id,btn){
    finish();
   };
   d.__pendingToolCancel=cancelPending;
+  d.__onChildDialogOpen=finish;
   ret.then(()=>{finish();},err=>{
    const wasCancelled=guard.cancelled;
    finish();
@@ -313,9 +315,9 @@ function renderHomeNextGoals(){
  <div class="insight-home-goals">${evolutionHomeAdvice.map(r=>{
   const shortDiff=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA'][r.level_index]||DIFF[r.level_index];
   if(r.goalKind==='rating'){
-   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">目标 ${Number(r.targetScore).toLocaleString()}</em></span><strong class="home-goal-rating">Rating +${adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50),2)}</strong></button>`;
+   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">目标 ${Number(r.targetScore).toLocaleString()}</em></span><strong class="home-goal-rating">Rating +${adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50),2)}</strong></button>`;
   }else{
-   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">当前 ${chartOPText(r.currentOP)}</em></span><strong>差值 ${opFixed(r.opGap,3)} OP</strong></button>`;
+   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">当前 ${chartOPText(r.currentOP)}</em></span><strong>差值 ${opFixed(r.opGap,3)} OP</strong></button>`;
   }
  }).join('')}</div>
  ${(upcoming?'<p class="insight-title-goal">'+esc(upcoming.t.name)+' · 紫谱还差 '+(upcoming.p.purpleTotal-upcoming.p.purpleComplete)+' 张，全难度还差 '+(upcoming.p.total-upcoming.p.complete)+' 张</p>':'')}`;
@@ -453,7 +455,7 @@ async function openVersionImpact(){
     const opCls=toneCls(r.opDelta);
     const lvTag=changeLevelMap143.get(chartKey(r))||'';
     return `<tr>
-     <td><div class="impact-song-cell107"><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><div><b>${esc(r.title)}</b>${r.played&&r.score!=null?`<small>我的成绩：${r.score.toLocaleString()}</small>`:''}</div></div></td>
+     <td><div class="impact-song-cell107"><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b>${r.played&&r.score!=null?`<small>我的成绩：${r.score.toLocaleString()}</small>`:''}</div></div></td>
      <td><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]}${lvTag?' '+esc(lvTag):''}</span></td>
      <td><b>${r.beforeConstant?.toFixed?.(1)??(r.beforeConstant??'—')}</b> ➔ <b>${r.afterConstant?.toFixed?.(1)??(r.afterConstant??'—')}</b></td>
      <td class="${opCls}"><b>${signed(r.opDelta)}</b></td>
@@ -494,7 +496,7 @@ async function openTolerancePicker(initial=null){
  const search=()=>{
   const q=normalizedAliasText($('#toleranceSearch').value);
   const filtered=all.filter(r=>!q||searchMatch(r,$('#toleranceSearch').value)).sort((a,b)=>b.level_index-a.level_index||b.constant-a.constant).slice(0,100);
-  $('#toleranceChart').innerHTML=filtered.map(r=>'<option value="'+key(r)+'">'+esc(r.title)+' · '+DIFF[r.level_index]+' '+esc(r.level)+'</option>').join('');
+  $('#toleranceChart').innerHTML=filtered.map(r=>'<option value="'+key(r)+'"'+(typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):'')+'>'+esc(r.title)+' · '+DIFF[r.level_index]+' '+esc(r.level)+'</option>').join('');
   if(initial&&filtered.some(r=>key(r)===key(initial))){
    $('#toleranceChart').value=key(initial);
    initial=null;
@@ -561,7 +563,7 @@ function setupCalculatorSongAutocomplete(){
   results.innerHTML=matched.map(r=>{
    const al=aliasIndex.get(Number(r.id))||[];
    const chip=typeof bestMatchedAlias173==='function'?bestMatchedAlias173(al,raw,pinyinData[r.id]):(al[0]||'');
-   return `<div class="calc-song-item" data-chart-key="${key(r)}" tabindex="0" role="button"><div><b>${esc(r.title)}</b> <span class="calc-diff-tag139 diff-${r.level_index}">[${DIFF[r.level_index]} ${r.level}]</span>${chip?` <em class="calc-alias-pill173">${esc(chip)}</em>`:''}</div><span>定数 ${r.constant?.toFixed(1)??'—'} · 个人成绩: ${r.score!=null?r.score.toLocaleString()+' ('+r.rank+')':'未游玩'}</span></div>`;
+   return `<div class="calc-song-item" data-chart-key="${key(r)}" tabindex="0" role="button"><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b> <span class="calc-diff-tag139 diff-${r.level_index}">[${DIFF[r.level_index]} ${r.level}]</span>${chip?` <em class="calc-alias-pill173">${esc(chip)}</em>`:''}</div><span>定数 ${r.constant?.toFixed(1)??'—'} · 个人成绩: ${r.score!=null?r.score.toLocaleString()+' ('+r.rank+')':'未游玩'}</span></div>`;
   }).join('');
   results.classList.add('open');
   results.querySelectorAll('.calc-song-item').forEach(el=>{
@@ -592,6 +594,7 @@ function setupCalculatorSongAutocomplete(){
   if(!input.contains(e.target)&&!results.contains(e.target))results.classList.remove('open');
  });
  document.addEventListener('keydown',e=>{
+  if(typeof DialogStack!=='undefined'&&DialogStack.hasOpen())return;
   if(e.key==='Escape'&&results.classList.contains('open'))results.classList.remove('open');
  });
 }
