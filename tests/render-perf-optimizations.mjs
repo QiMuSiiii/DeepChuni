@@ -6,6 +6,7 @@
 //   5. Lightweight recent-3-version constant history index for QQ song overview
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import worker from '../worker/index.js';
 import { localDB } from '../scripts/local-db.mjs';
 
@@ -14,9 +15,11 @@ const r2Reads = [];
 const mockJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
 const pubHash = 'pub-' + 'a'.repeat(64) + '.jpg';
 const usrHash = 'usr-' + 'b'.repeat(64) + '.jpg';
+const currentHelpPrefix = fs.readFileSync('src/qqbot149.js', 'utf8').match(/const QQ152_HELP_PREFIX='([^']+)';/)?.[1];
+assert.match(String(currentHelpPrefix || ''), /^qqbot-help\/v\d+\/$/, 'Active QQ152_HELP_PREFIX must exist in src/qqbot149.js');
 
 const mockObjects = new Map([
-  ['qqbot-help/v329/xvx-g.jpg', { body: mockJpeg, size: mockJpeg.byteLength, httpMetadata: { contentType: 'image/jpeg' } }],
+  [`${currentHelpPrefix}xvx-g.jpg`, { body: mockJpeg, size: mockJpeg.byteLength, httpMetadata: { contentType: 'image/jpeg' } }],
   ['qqbot/' + pubHash, { body: mockJpeg, size: mockJpeg.byteLength, httpMetadata: { contentType: 'image/jpeg' } }],
   ['qqbot/' + usrHash, { body: mockJpeg, size: mockJpeg.byteLength, httpMetadata: { contentType: 'image/jpeg' } }]
 ]);
