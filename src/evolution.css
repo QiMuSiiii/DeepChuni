@@ -1249,14 +1249,14 @@ body[data-art-theme="mate"] #versionImpactDialog .impact-diff-quick143.is-active
 #versionImpactDialog .impact-hit-bar143 small {
   font-size: 11px;
   font-weight: 500;
-  color: var(--ds-muted, #76668f);
+  color: var(--ds-ink-muted, #76668f);
 }
 #versionImpactDialog .impact-empty-row143 td {
   text-align: center !important;
   padding: 22px 14px !important;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ds-muted, #6c5b82);
+  color: var(--ds-ink-muted, #6c5b82);
 }
 
 /* PARADISE LOST 深色主题完整适配（高特异性防白块、零低对比字） */

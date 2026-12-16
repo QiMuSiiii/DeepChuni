@@ -1862,7 +1862,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab:nth-child(n+5
 }
 .games-mode-switch189 .gms-btn189.is-active {
   background: var(--ds-accent, var(--art-accent, #0284c7));
-  color: #ffffff;
+  color: var(--ds-on-accent, #ffffff);
   box-shadow: 0 2px 6px rgba(2, 132, 199, 0.26);
 }
 .games-mode-switch189 .gms-beta189 {
@@ -2113,7 +2113,7 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--ds-accent, #4f46e5);
-  color: #ffffff;
+  color: var(--ds-on-accent, #ffffff);
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
@@ -2313,12 +2313,16 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-tag158.is-unowned {
 /* v172: Rainbow Board OP % Text — Seamless Continuous Jewel-Prism Rainbow Gradient (replaces dull solid blue-violet!) */
 html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile.possession-rainbow:not(.theoretical-profile) .compact-op strong {
   display: inline-block;
-  background-image: linear-gradient(104deg, #e11d74 0%, #ea580c 24%, #059669 50%, #0284c7 76%, #7c3aed 100%) !important;
+  background-image: var(--board-rainbow-op-grad, linear-gradient(104deg, #e11d74 0%, #ea580c 24%, #059669 50%, #0284c7 76%, #7c3aed 100%));
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   color: transparent !important;
   text-shadow: none !important;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile.possession-rainbow:not(.theoretical-profile) .compact-op strong {
+  --board-rainbow-op-grad: linear-gradient(104deg, #ff7eb6 0%, #fde047 26%, #34f5b5 52%, #38bdf8 76%, #c4b5fd 100%);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.65));
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile.possession-rainbow:not(.theoretical-profile) .compact-op strong :is(span, small) {
   background: none !important;
@@ -2536,12 +2540,13 @@ html[data-copyright-safe="1"] img[src^="/game-art/"] {
   font-weight: 800;
   padding: 2px 8px;
   border-radius: 999px;
-  color: #ffffff;
+  color: var(--ds-on-accent, #ffffff);
   background: var(--art-accent, #0284c7);
 }
 
 .preview197-tag {
-  background: #d97706;
+  background: #b45309;
+  color: #ffffff;
 }
 
 .preview197-copy b {
@@ -3483,7 +3488,7 @@ dialog.showcase199-dialog[open] {
   padding: 0 11px;
   border-radius: 10px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.34));
-  background: var(--surface, #fff);
+  background: var(--ds-l3-bg, #fff);
   color: inherit;
   font-size: 13px;
 }
@@ -3497,7 +3502,7 @@ dialog.showcase199-dialog[open] {
   padding: 0 10px;
   border-radius: 10px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.34));
-  background: var(--surface, #fff);
+  background: var(--ds-l3-bg, #fff);
   color: inherit;
   font-size: 13px;
 }
@@ -3516,7 +3521,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   align-items: center;
   border-radius: 11px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.3));
-  background: var(--surface-2, rgba(148, 163, 184, 0.1));
+  background: var(--ds-l2-bg, rgba(148, 163, 184, 0.1));
   overflow: hidden;
 }
 .rv199-chip.is-active {
@@ -3567,7 +3572,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 12px;
   border-radius: 14px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.24));
-  background: var(--surface-2, rgba(241, 245, 249, 0.72));
+  background: var(--ds-l2-bg, rgba(241, 245, 249, 0.72));
 }
 .rival199-scatter {
   width: 100%;
@@ -3646,7 +3651,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.24));
-  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+  background: var(--ds-l2-bg, rgba(148, 163, 184, 0.08));
   font-size: 12.5px;
 }
 .rv199-insp-row {
@@ -3743,7 +3748,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 11px 13px;
   border-radius: 12px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.25));
-  background: var(--surface-2, rgba(148, 163, 184, 0.07));
+  background: var(--ds-l2-bg, rgba(148, 163, 184, 0.07));
   cursor: pointer;
 }
 .sc199-toggle input { margin-top: 3px; flex: 0 0 auto; }
@@ -3767,7 +3772,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 0 11px;
   border-radius: 10px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.34));
-  background: var(--surface, #fff);
+  background: var(--ds-l3-bg, #fff);
   color: inherit;
   font-size: 13px;
 }
@@ -3779,7 +3784,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 9px 12px;
   border-radius: 12px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.26));
-  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+  background: var(--ds-l2-bg, rgba(148, 163, 184, 0.08));
 }
 .sc199-share-bar code {
   flex: 1 1 220px;
@@ -3809,7 +3814,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 0 10px;
   border-radius: 10px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.34));
-  background: var(--surface, #fff);
+  background: var(--ds-l3-bg, #fff);
   color: inherit;
   font-size: 12.5px;
   min-width: 210px;
@@ -3827,7 +3832,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.26));
-  background: var(--surface-2, rgba(148, 163, 184, 0.08));
+  background: var(--ds-l2-bg, rgba(148, 163, 184, 0.08));
 }
 .sc199-pin-chip b { font-size: 13px; flex: 1 1 140px; }
 .sc199-pin-note {
@@ -3836,7 +3841,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 0 8px;
   border-radius: 8px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.32));
-  background: var(--surface, #fff);
+  background: var(--ds-l3-bg, #fff);
   color: inherit;
   font-size: 12px;
 }
@@ -3854,7 +3859,7 @@ html:root body dialog.insight198-dialog :is(.insight198-head .insight198-close, 
   padding: 7px 9px;
   border-radius: 10px;
   border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.24));
-  background: var(--surface, #fff);
+  background: var(--ds-l3-bg, #fff);
   color: inherit;
   cursor: pointer;
   text-align: left;
@@ -4416,12 +4421,58 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   --board-accent: #fde68a;
   --board-fill: linear-gradient(130deg, #26231d 0%, #3d3629 45%, #1e3144 80%, #2b2720 100%);
 }
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.player-home.compact-profile, .board-preview):is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) {
+  --board-inner-bg: rgba(10, 15, 26, 0.62);
+  --board-inner-bd: rgba(255, 255, 255, 0.16);
+  --board-inner-shadow: inset 0 1px rgba(255, 255, 255, 0.12);
+  --board-pill-bg: rgba(10, 15, 26, 0.72);
+  --board-avatar-bg: rgba(12, 18, 30, 0.86);
+  --board-btn-bg: rgba(14, 21, 35, 0.84);
+}
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) :is(.profile-top, .profile-top span, .friend-code, .home-character-rank, .sync-status, .profile-level, .player-name, .profile-sub, .compact-op small, .compact-op span) {
   color: var(--board-ink);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .profile-top > span:last-child,
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .profile-level {
+  background: rgba(10, 15, 26, 0.72);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--board-ink);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .avatar-edit {
+  background: rgba(12, 18, 30, 0.86);
+  border-color: var(--board-edge);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .avatar-edit > .avatar-clip138 {
+  background: rgba(12, 18, 30, 0.72);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .compact-op {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .profile-actions :is(#editProfile, .btn:not(.gold)) {
+  background: rgba(14, 21, 35, 0.84);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--board-ink);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.30);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .profile-actions :is(#homeSync, .btn.gold) {
+  background: var(--ds-gold-bg);
+  border-color: var(--ds-gold-border);
+  color: var(--ds-gold-ink);
+  box-shadow: var(--ds-gold-shadow);
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .player-home.compact-profile:is(.possession-rainbow, .possession-silver, .possession-gold, .possession-platina):not(.theoretical-profile) .profile-bottom {
   background: rgba(8, 12, 22, 0.44);
   border-color: rgba(255, 255, 255, 0.14);
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-stars {
+  color: #fffbeb;
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-stars i {
+  background: linear-gradient(147deg, #d97706 18%, #b45309 54%, #78350f 100%);
+  filter: drop-shadow(0 0 1px rgba(253, 224, 71, 0.72));
+}
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-star-count {
+  text-shadow: 0 1px 1px rgba(45, 18, 2, 0.8);
 }
 
 /* U-6: Scrollable mobile tab bar fade hint & scroll-snap */

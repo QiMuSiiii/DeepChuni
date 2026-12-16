@@ -175,7 +175,7 @@ body[data-art-theme=mate] .possession-none.compact-profile{
  padding:10px 12px;
 }
 .compact-profile .profile-actions .btn:not(.gold){
- border-color:rgba(130,112,162,.30)!important;
+ border-color:rgba(130,112,162,.30);
 }
 .scorecard,.categorycard,.title-choices .trophy-card,.selected-title,.title-song,.op-reconcile{
  background:var(--glass-card)!important;
@@ -188,8 +188,8 @@ body[data-art-theme=mate] .possession-none.compact-profile{
  border:2px solid var(--art-accent)!important;
 }
 .cardbottom{
- background:rgba(255,255,255,.38)!important;
- border-top-color:rgba(155,135,205,.22)!important;
+ background:rgba(255,255,255,.38);
+ border-top-color:rgba(155,135,205,.22);
 }
 .searchrow input{
  background:var(--glass-surface-strong)!important;

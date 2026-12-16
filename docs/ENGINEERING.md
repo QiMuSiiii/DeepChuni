@@ -39,7 +39,7 @@
 | `npm run build:cloudflare && npm run package:selfhost && node scripts/verify-release.mjs` | 三端构建一致性 |
 | `npm test` | 全部 `tests/*.mjs`（排除项见 `tests/suite.json`） |
 | `node scripts/debt-check.mjs` | 结构债务门禁（见第 5 节） |
-| `npm run dx:ui` | 仅宽度方向的溢出巡检，**不是**视觉回归测试 |
+| `npm run dx:ui` | 多视口、多主题（含暗色与 Clean 皮肤）、游客/登录双态与弹窗的布局溢出、暗色白块、空胶囊及对比度巡检（**不是**像素级视觉回归测试） |
 | `npm run dx:fingerprint` | 构建产物指纹对比：默认 merge-base 对比工作区，逐段说明差异来源（用法见 `docs/DEV_TOOLKIT.md`）。纯搬移、纯合并类重构必须跑，每处差异都要能对应到本次改动；结果为"仅行顺序变化"时，仍需确认拼接顺序变化没有改变覆盖结果 |
 | `npm run dx:api-golden` | API 金样本对比：在全新内存数据库上，对基准与工作区的 Worker 各发送同一组请求（`scripts/api-golden-scenario.mjs`），逐字段比较响应与对外请求（用法见 `docs/DEV_TOOLKIT.md`）。版本号与构建 revision 被屏蔽，revision 由 `dx:fingerprint` 判定，所以后端路由拆分与搬移两个判定器都必须跑；被改动的路由须先在请求脚本中覆盖 |
 | `npm run dx:style-golden` | 计算样式与截图对比：分别组装基准与工作区的前端，在 Chromium 中以固定数据（冻结并由脚本推进的页面时钟、种子随机数、演示玩家、不出网）打开 `scripts/dx-style-golden-pages.mjs` 中的主题 × 视口 × 页面状态，逐元素比较全部可见元素（含 `::before` / `::after`）的计算样式与布局框，截图为可选的辅助信号（用法见 `docs/DEV_TOOLKIT.md`）。本地默认跑冒烟范围（约 4–8 分钟，峰值内存约 1.45 GiB），完整范围（`--full`）由 CI 在 PR 改动 `src/` 下的 CSS 时跑（不阻塞），其他前端重构手动运行。CSS 收敛、合并、搬移与前端覆盖链折叠必须跑，纯搬移的结果必须是全部一致；被改动的页面或弹窗须先加入页面清单 |

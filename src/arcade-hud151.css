@@ -142,9 +142,9 @@ html:root body dialog.arcade-dialog151{
  margin:auto!important;
  padding:0!important;
  border-radius:18px!important;
- border:1.5px solid color-mix(in srgb,var(--art-accent,#0ea5e9) 34%,var(--art-line,rgba(99,102,241,.28)))!important;
- background:var(--art-card,#ffffff)!important;
- color:var(--art-ink,#14213d)!important;
+ border:1.5px solid color-mix(in srgb,var(--art-accent,#0ea5e9) 34%,var(--art-line,rgba(99,102,241,.28)));
+ background:var(--art-card,#ffffff);
+ color:var(--ds-ink,#14213d);
  box-shadow:0 24px 60px rgba(15,23,42,.28)!important;
  backdrop-filter:none!important;
  -webkit-backdrop-filter:none!important;
@@ -210,13 +210,13 @@ html:root body dialog.arcade-dialog151 .arcade-head151{
  padding:10px 14px!important;
  margin:0!important;
  border-bottom:1px solid var(--ds-border-2,rgba(96,132,214,.2))!important;
- background:color-mix(in srgb,var(--art-accent,#0ea5e9) 7%,var(--art-card,#ffffff))!important;
+ background:color-mix(in srgb,var(--art-accent,#0ea5e9) 7%,var(--art-card,#ffffff));
 }
-body[data-art-theme="paradiselost"] dialog.arcade-dialog151 .arcade-head151{
- background:#131d33!important;
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] dialog.arcade-dialog151 .arcade-head151{
+ background:#131d33;
 }
-body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog.arcade-dialog151 .arcade-head151{
- background:#221228!important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) dialog.arcade-dialog151 .arcade-head151{
+ background:#221228;
 }
 .arcade-head-title151{
  display:flex;
@@ -2121,64 +2121,66 @@ html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .bg257-diff-pill{
 }
 
 /* 11. Dark Theme Harmony (PARADISE LOST & STAR — zero white slabs!) */
-body[data-art-theme="paradiselost"] .home-arcade-strip151,
-body[data-art-theme="paradiselost"] dialog.arcade-dialog151,
-body[data-art-theme="paradiselost"] .ac151-list{
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .home-arcade-strip151,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] dialog.arcade-dialog151,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .ac151-list{
  background:#0d1424;
  color:#e8f4f8;
  border-color:rgba(45,212,191,.32);
 }
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .home-arcade-strip151,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog.arcade-dialog151,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .ac151-list{
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .home-arcade-strip151,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) dialog.arcade-dialog151,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .ac151-list{
  background:#170d1c;
  color:#fff6ea;
  border-color:rgba(251,191,36,.34);
 }
-body[data-art-theme="paradiselost"] .home-arcade-btn151,
-body[data-art-theme="paradiselost"] .cmd-card151,
-body[data-art-theme="paradiselost"] .cv151-header-card,
-body[data-art-theme="paradiselost"] .hl151-card,
-body[data-art-theme="paradiselost"] .arcade-head151,
-body[data-art-theme="paradiselost"] .arcade-tabs151{
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .home-arcade-btn151,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .cmd-card151,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .cv151-header-card,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .hl151-card,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .arcade-head151,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .arcade-tabs151{
  background:#131d33;
  color:#eaf6f8;
 }
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .home-arcade-btn151,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .cmd-card151,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .cv151-header-card,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .hl151-card,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .arcade-head151,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .arcade-tabs151{
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .home-arcade-btn151,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .cmd-card151,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .cv151-header-card,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .hl151-card,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .arcade-head151,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .arcade-tabs151{
  background:#221228;
  color:#fff8ec;
 }
-body[data-art-theme="paradiselost"] .cl151-ac-wrap input,
-body[data-art-theme="paradiselost"] .cv151-search-box input,
-body[data-art-theme="paradiselost"] .tl151-title-inp,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .cl151-ac-wrap input,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .cv151-search-box input,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .tl151-title-inp{
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .cl151-ac-wrap input,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .cv151-search-box input,
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .tl151-title-inp,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .cl151-ac-wrap input,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .cv151-search-box input,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .tl151-title-inp{
  background:rgba(0,0,0,.34);
  color:#f8fafc;
 }
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .tl151-dock-panel{
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .tl151-dock-panel{
  background:rgba(15,23,42,.58);
  border-color:rgba(148,163,184,.24);
 }
-body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .tl305-dock-title strong{
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .tl305-dock-title strong{
  color:#f1f5f9;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) dialog.arcade-dialog151 select.tl305-select,
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) dialog.arcade-dialog151 #tlPresetSel151{
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) dialog.arcade-dialog151 select.tl305-select,
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) dialog.arcade-dialog151 #tlPresetSel151{
  background-color:#131d33;
  color:#f1f5f9;
  border-color:rgba(148,163,184,.32);
 }
-body[data-art-theme="paradiselost"] .cl151-cue.is-exact,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .cl151-cue.is-exact{color:#6ee7b7;}
-body[data-art-theme="paradiselost"] .cl151-cue.is-close,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .cl151-cue.is-close{color:#fde68a;}
+body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .cl151-cue.is-exact,
+body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .cl151-cue.is-exact,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .cl151-cue.is-exact{color:#6ee7b7;}
+body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] .cl151-cue.is-close,
+body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) .cl151-cue.is-close,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .cl151-cue.is-close{color:#fde68a;}
 
 /* 12. Strict Low-Motion Performance Contract */
 body.lowmotion #quickOpInversionBtn146,

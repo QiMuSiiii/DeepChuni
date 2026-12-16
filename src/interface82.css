@@ -123,8 +123,8 @@ body[data-art-theme=mate] .insight-dialog .dialoghead,body[data-art-theme=mate] 
 
 /* Profile card translucent harmony (preserving >=42px height & >0 border on action buttons) */
 .compact-profile .compact-player{
- background:rgba(255,255,255,.46)!important;
- border:1px solid rgba(255,255,255,.68)!important;
+ background:var(--board-inner-bg,rgba(255,255,255,.46));
+ border:1px solid var(--board-inner-bd,rgba(255,255,255,.68));
  -webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;
 }
 .compact-profile .profile-actions .btn{
@@ -132,8 +132,8 @@ body[data-art-theme=mate] .insight-dialog .dialoghead,body[data-art-theme=mate] 
  border-width:1px!important;
 }
 .compact-profile .profile-actions .btn:not(.gold){
- background:rgba(248,252,255,.52)!important;
- border:1px solid rgba(130,112,172,.34)!important;
+ background:rgba(248,252,255,.52);
+ border:1px solid rgba(130,112,172,.34);
 }
 body[data-art-theme=mate] .compact-profile .profile-actions .btn:not(.gold){
  background:rgba(255,252,236,.58)!important;

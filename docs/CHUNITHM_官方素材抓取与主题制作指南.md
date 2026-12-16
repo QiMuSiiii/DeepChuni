@@ -328,13 +328,16 @@ body[data-art-theme=<id>] .xvx-scene:after {
   2. 保留 CHUNITHM 原生五档玩家底板（`possession-silver` / `gold` / `platina` / `rainbow` 及榜单行对应金属底板）的金属质感与高对比深色字，只把**无底板（`possession-none` / `board-none`）**与普通外框面板暗黑化；
   3. 核查全部 15+ `<dialog>` 弹窗（外观设置、未解禁管理 `#opLocksDialog`、B50 模拟沙盒 `#b50SandboxDialog105`、故事典藏 `#storyArchiveDialog139`、导出弹窗 `#shareExportDialog`、ChuniSupport 统计弹窗等），杜绝旧样式的白底与暗紫字残留。
 
-#### 第三层：3D 街机 HUD 权威层（`src/arcade-hud141.css`，`v141+` 最高层）
+#### 第三层：主题按需分包与语义令牌层（`splitCssMap198` + `docs/UI_DESIGN_SYSTEM.md`）
 
-由于历史样式文件较多（部分旧规则带 ID 选择器如 `#constantTools`、`#achievementConsole`），最新 `v141` 在 `src/arcade-hud141.css` 建立了统一的权威设计令牌层，使用 **`:not(#_):not(#__)` 提权模式**一劳永逸压制历史样式冲突：
+> **重要工程红线（同步 `docs/ENGINEERING.md` & `docs/UI_DESIGN_SYSTEM.md`）**：
+> 历史版本（`v141`–`v164`）曾在 `arcade-hud141.css` 及部分历代主题文件中大量使用 `:not(#_):not(#__)` 与 `!important` 抢权重；**现行规范已严禁新增 `:not(#_)` 或 `!important`**（由 `node scripts/debt-check.mjs` 硬门禁拦截）。
+>
+> 当前架构支持 **11 套经典官方主题 + Clean 浅/暗皮肤**，其中 `xvx / mate / paradiselost` 位于主包，其余历代主题与 Clean 皮肤均通过 `scripts/compose.mjs` 的 `splitCssMap198` 按需加载。制作新主题或维护既有主题时，应将所有颜色、表面、边框与阴影收口为 `body[data-art-theme="<id>"]` 下的标准 `--ds-*` / `--hud-*` 语义令牌，避免新增重复覆写或权重黑魔法：
 
 ```css
-html:root body[data-art-theme="<id>"]:not(#_):not(#__) {
-  /* 基础墨色与强调色 */
+body[data-art-theme="<id>"] {
+  /* 基础墨色与强调色（完整契约见 docs/UI_DESIGN_SYSTEM.md） */
   --ds-ink: ...;
   --ds-ink-2: ...;
   --ds-ink-muted: ...;
@@ -363,7 +366,7 @@ html:root body[data-art-theme="<id>"]:not(#_):not(#__) {
 }
 ```
 
-并在该文件的 `@media (max-width: 760px)` 块中同步声明移动端竖屏原图规则，以及 `body.lowmotion` 下的静态晶瓷表面。
+并在对应主题样式文件的 `@media (max-width: 760px)` 块中同步声明移动端竖屏原图规则，以及 `body.lowmotion` 下的静态晶瓷表面。
 
 ---
 
@@ -382,35 +385,34 @@ DeepChuni 的所有图片导出（B50 海报、自定义分表、个人名片、
 
 ---
 
-### 3.6 Step 6：三端构建、自动化视觉巡检与部署
+### 3.6 Step 6：三端构建、自动化视觉巡检与发布流程
 
 按以下标准顺序构建与验证，缺一不可：
 
-```powershell
-# 1. 源码合成与构建（同时生成 worker/index.js、dist/server/index.js、deploy/cloudflare、deploy/standalone）
-node scripts/compose.mjs
-node scripts/build-cloudflare.mjs
-node scripts/package-selfhost.mjs
+```sh
+# 1. 源码合成与三端构建
+npm run build:cloudflare
+npm run package:selfhost
 
-# 2. 产物与三端字节级 SHA-256 一致性校验
-node scripts/validate-artifact.mjs
+# 2. 产物一致性、债务门禁与首屏预算校验
+npm run validate
+npm run dx:doctor
 node scripts/verify-release.mjs
+node scripts/debt-check.mjs
+node tests/first-load-budget.mjs
 
-# 3. 自动化多主题 × 多视口 Playwright 视觉巡检（默认覆盖 320/360/390/1440 × 7 大页面 × lowmotion）
-node scripts/dx-ui-audit.mjs --themes xvx,mate,paradiselost,<id> --widths 320,360,390,1440
-
-# 4. 全量回归测试（确认 tests/evolution45.mjs 已补齐新主题断言）
-node scripts/test.mjs
-
-# 5. 部署至 Cloudflare 生产环境（务必携带 --keep-vars 保留全部线上环境变量！）
-Set-Location "deploy/cloudflare"
-npx.cmd --yes wrangler deploy --keep-vars
+# 3. 自动化多主题 × 多视口 × 双状态（游客/登录）Playwright 视觉巡检
+node scripts/dx-ui-audit.mjs --themes xvx,mate,paradiselost,star,origin,clean-light,clean-dark --personas guest,player --dialogs
 ```
 
+**发布方式（遵循 `AGENTS.md` 与 `docs/DEV_SITE.md`）**：
+- **先推测试站验收**：将功能分支合入共享 `dev` 分支并推送，由 `.github/workflows/deploy-dev.yml` 自动部署至 `https://dev.deepchuni.xyz` 进行真机与真实账号验证；
+- **正式上线走 PR 自动部署**：向 `main` 提 PR，待 CI 通过并合入 `main` 后，由 `.github/workflows/deploy-prod.yml` 自动完成构建、部署与冒烟检查。**不要在本地对生产环境手动运行 `wrangler deploy`**（自建实例除外）。
+
 上线后必查：
-- `https://deepchuni.xyz/api/build` 与 `https://deepchuni.qimusi.workers.dev/api/build` 版本号与修订哈希一致；
+- `https://deepchuni.xyz/healthz` 与 `https://deepchuni.xyz/api/build` 版本号与修订哈希一致；
 - 全部 `/theme/art-<id>-*` 资产返回 HTTP 200 且 `Content-Type: image/webp`；
-- 实机/仿真器目视检查桌面 `1440×900` 与移动 `390×844` 下主页、成绩表、分类 OP、统计/对比、排行榜、导出海报、`动效 OFF`、`无底板` 与 `有底板` 状态。
+- 实机核查 6 视口（`320×568`、`375×812`、`812×375`、`768×1024`、`1024×768`、`1440×900`）下游客态与已登录态、主页、成绩表、分类 OP、统计/对比、排行榜、弹窗、导出海报、`动效 OFF`、`无底板` 与 `有底板` 状态。
 
 ---
 
@@ -422,10 +424,10 @@ npx.cmd --yes wrangler deploy --keep-vars
 - [ ] **五件套合成**：`art-<id>-pc.webp`（1920×1080）、`art-<id>-mobile.webp`（750×1334）、双叠层 RGBA WebP、`art-<id>-logo.webp`（原比例）放入 `src/assets/theme45/`
 - [ ] **清册登记**：更新 `src/theme-assets.json` 与 `src/assets/theme45/SOURCES.txt`
 - [ ] **JS 联动**：更新 `src/theme-controller.js`、`src/features105.js`（偏好同步）、`src/qqbot132.js`（`/qq-bot` 独立页）
-- [ ] **CSS 三层**：`src/evolution.css`（场景与动效/低动效）→ `src/design-system114.css` & `src/overhaul139.css`（全站组件与弹窗）→ `src/arcade-hud141.css`（权威令牌与 3D HUD）
+- [ ] **CSS 分层与令牌**：按 `docs/UI_DESIGN_SYSTEM.md` 与 `docs/ENGINEERING.md` 定义 `--ds-*` / `--hud-*` 语义令牌及移动端/低动效规则（接入 `splitCssMap198`，严禁新增 `:not(#_)` 或 `!important`）
 - [ ] **导出同步**：更新 `src/share-export.js`（`SHARE_EXPORT_THEMES108` + 弹窗切换卡）与 `src/features107.css`
-- [ ] **测试验证**：更新 `tests/evolution45.mjs` → 运行 `dx-ui-audit.mjs` + `scripts/test.mjs` + `verify-release.mjs`
-- [ ] **安全发布**：`wrangler deploy --keep-vars` + 双域名与 `/theme/art-<id>-*` 线上 200 核验
+- [ ] **测试验证**：更新对应主题测试 → 运行 `dx-ui-audit.mjs` + `debt-check.mjs` + `first-load-budget.mjs` + `verify-release.mjs`
+- [ ] **安全发布**：先推 `dev` 测试站验证，再开 PR 合并 `main` 由自动部署工作流上线，并核验 `/healthz`、`/api/build` 与 `/theme/art-<id>-*` 200 响应
 
 ### 实战踩坑速查表
 
@@ -434,7 +436,7 @@ npx.cmd --yes wrangler deploy --keep-vars
 | Wayback 下载回来的 `.png` 打不开 | Wayback 偶发返回 200/503 HTML 报错页或重定向壳 | 强制用 **`id_`** 修饰符 + 落盘前校验二进制文件头魔数 |
 | SEGA 官网 `.webp` 在浏览器中变下载或裂图 | `chunithm.sega.jp` 部分 WebP 返回 `binary/octet-stream` | 服务端按魔数识别并覆盖 `Content-Type: image/webp`（见 `src/avatar-server.js`） |
 | 深色主题顶栏官方 Logo 发黑发灰 | 历史 `xverse.css` 写了 `.brand > img { mix-blend-mode: multiply }` | 深色主题显式覆写为 `mix-blend-mode: normal` 并加柔和微光 |
-| 深色主题出现大块刺眼白底卡片或暗紫字看不清 | 旧版 CSS（如 `interface82/85/86.css`、`record.css`）硬编码浅色背景或用 ID 选择器抢权重 | 在 `arcade-hud141.css` 中使用 `:not(#_):not(#__)` 提权统一令牌，并用 Playwright 脚本扫描全站 `0 white slabs` 与文字对比度 |
+| 深色主题出现大块刺眼白底卡片或暗紫字看不清 | 旧版 CSS（如 `interface82/85/86.css`、`record.css`）硬编码浅色背景或残留未定义 CSS 变量 | 改原处消除硬编码色值，统一消费 `--ds-*` / `--hud-*` 语义令牌（严禁新增 `:not(#_)`），并用 `dx-ui-audit.mjs` 扫描全暗色主题 `0 white slabs` 与 WCAG 文字对比度 |
 | 开启「动效 OFF」后仍有动画或掉帧 | 遗漏了自定义 `@keyframes` 或 `.net-title-plate` 虹光动画，或保留了高耗 `backdrop-filter` | 统一纳入 `body.lowmotion` 与 `prefers-reduced-motion: reduce` 零动画规则，静瓷面改用高质实心渐变底 |
 | 手机端访问后看不到新主题或旧缓存不生效 | 固定查询串或强缓存导致浏览器复用旧资源 | 通过 `scripts/compose.mjs` 自动更新 `cssRevision`/`appRevision`/`storyRevision`；资产文件按内容哈希分发至 `_bundled/<sha256>` |
 | 曲绘或立绘在窄屏被压扁 | 容器写死宽高且 `object-fit` 误用 `fill` | 全站立绘、Logo、曲绘、评级印章严格遵守 `object-fit: contain`（方形头像位除外，采用专用大头头像 `/theme/:id?head=1` 与头脸居中算法） |

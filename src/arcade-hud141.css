@@ -67,6 +67,11 @@ html:root body[data-art-theme="xvx"]:not(#_):not(#__) {
   --glass-border-accent: rgba(56, 132, 208, 0.34);
   --glass-pill: linear-gradient(135deg, rgba(248, 253, 255, 0.92), rgba(232, 247, 255, 0.88));
   --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23234572' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  --art-card: #ffffff;
+  --art-ink: var(--ds-ink);
+  --art-muted: var(--ds-ink-muted);
+  --ds-on-accent: #ffffff;
+  --ds-surface: #ffffff;
 }
 
 /* 1B. MATE (Pop Arcade Electro · Warm Cream Jade + Electro Cyan + Lemon-Amber Stripe) */
@@ -74,7 +79,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) {
   --ds-ink: #232036;
   --ds-ink-2: #4e4863;
   --ds-ink-muted: #6c6882;
-  --ds-accent: #00a8ba;
+  --ds-accent: #007f8f;
   --ds-accent-2: #ffcf25;
   --ds-accent-3: #ff6b6b;
   --ds-accent-soft: rgba(0, 168, 186, 0.11);
@@ -96,7 +101,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) {
   --ds-gold-ink: #2a1d08;
   --ds-gold-shadow: 0 4px 12px -4px rgba(214, 138, 10, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.76);
   --art-deep: #232036;
-  --art-accent: #00a8ba;
+  --art-accent: #007f8f;
   --ink: #232036;
   --muted: #6c6882;
   --ui-ink: #232036;
@@ -128,10 +133,15 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) {
   --hud-main-track-glow: rgba(245, 158, 11, 0.30);
   --hud-track-tick: rgba(35, 32, 54, 0.11);
   --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23007f8f' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  --art-card: #ffffff;
+  --art-ink: var(--ds-ink);
+  --art-muted: var(--ds-ink-muted);
+  --ds-on-accent: #ffffff;
+  --ds-surface: #ffffff;
 }
 
 /* 1C. PARADISE LOST (Obsidian Electroplated Arcade · Neon Emerald × Royal Violet × Acid Lime) */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) {
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) {
   --ds-ink: #f0faf8;
   --ds-ink-2: #b8d4de;
   --ds-ink-muted: #82a4b6;
@@ -181,6 +191,11 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) {
   --hud-main-rail-rim: rgba(46, 242, 184, 0.46);
   --hud-main-track-glow: rgba(46, 242, 184, 0.34);
   --hud-track-tick: rgba(168, 218, 232, 0.14);
+  --art-card: #131d33;
+  --art-ink: var(--ds-ink);
+  --art-muted: var(--ds-ink-muted);
+  --ds-on-accent: #07131c;
+  --ds-surface: #131d33;
 }
 
 /* Official Portrait Mobile Key Art for X-VERSE-X & PARADISE LOST (<= 760px) */
@@ -4951,7 +4966,7 @@ html:root body:not(#_):not(#__) #filterPanel .op-inv-toggle146 {
   gap: 7px !important;
   font-size: 13px !important;
   font-weight: 700 !important;
-  color: var(--ds-ink-1, #27223a) !important;
+  color: var(--ds-ink, #27223a);
   cursor: pointer !important;
   min-height: 30px !important;
 }

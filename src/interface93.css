@@ -1,6 +1,6 @@
 /* Pearl, cyan and violet panels for account actions and recommendation tools. */
 body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings){
- --card-line93:#cdbbdc;--card-ink93:#503c63;--card-muted93:#887292;
+ --card-line93:var(--ds-border-2,#cdbbdc);--card-ink93:var(--ds-ink,#503c63);--card-muted93:var(--ds-ink-muted,#887292);
  box-sizing:border-box;border:1px solid #fff;border-radius:22px;padding:20px;
  color:var(--card-ink93);background:linear-gradient(132deg,#f1fffff7,#faf7fff5 62%,#f3ebfff7);
  box-shadow:0 16px 55px #44305a35,inset 0 0 0 1px #c7b6dd99;

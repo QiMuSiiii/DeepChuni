@@ -47,7 +47,7 @@ html[data-ui-style="clean"] .toolbox-exp-tag174 {
 }
 
 :root[data-ui-style="clean"],
-body[data-ui-style="clean"] {
+html[data-ui-style="clean"] body[data-ui-style="clean"] {
   --cu-bg: #f8f9fa;
   --cu-sidebar: #ffffff;
   --cu-surface: #ffffff;
@@ -108,11 +108,18 @@ body[data-ui-style="clean"] {
   --ds-gold-bg: #1971c2;
   --ds-gold-border: #1971c2;
   --ds-gold-ink: #ffffff;
+  --ds-on-accent: #ffffff;
   --ds-gold-shadow: none;
   --ds-prism-line: #1971c2;
   --ds-surface: #ffffff;
   --ds-surface-soft: #f1f3f5;
   --ds-border: #e9ecef;
+  --art-card: #ffffff;
+  --art-ink: #212529;
+  --art-muted: #868e96;
+  --card-ink93: #212529;
+  --card-muted93: #5c6670;
+  --card-line93: #dee2e6;
   --art-deep: #212529;
   --art-accent: #1971c2;
   --art-soft: #e7f5ff;
@@ -149,7 +156,7 @@ body[data-ui-style="clean"] {
 
 /* Mantine Dark tokens (#1a1b1e canvas, #25262b card, #2c2e33 control, #373a40 border) */
 :root[data-ui-style="clean"][data-clean-scheme="dark"],
-body[data-ui-style="clean"][data-clean-scheme="dark"] {
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"][data-clean-scheme="dark"] {
   --cu-bg: #1a1b1e;
   --cu-sidebar: #25262b;
   --cu-surface: #25262b;
@@ -209,11 +216,18 @@ body[data-ui-style="clean"][data-clean-scheme="dark"] {
   --ds-gold-bg: #1971c2;
   --ds-gold-border: #1971c2;
   --ds-gold-ink: #ffffff;
+  --ds-on-accent: #ffffff;
   --ds-gold-shadow: none;
   --ds-prism-line: #339af0;
   --ds-surface: #25262b;
   --ds-surface-soft: #2c2e33;
   --ds-border: #373a40;
+  --art-card: #25262b;
+  --art-ink: #f8f9fa;
+  --art-muted: #909296;
+  --card-ink93: #f8f9fa;
+  --card-muted93: #909296;
+  --card-line93: #373a40;
   --art-deep: #f8f9fa;
   --art-accent: #74c0fc;
   --art-soft: rgba(34, 139, 230, 0.16);
@@ -1796,7 +1810,7 @@ body[data-ui-style="clean"] dialog :is(h2, h3, h4, strong, b, .intel-item-title1
   text-shadow: none !important;
 }
 body[data-ui-style="clean"] dialog :is(p, small, label, .export-section-label108, .insight-summary, .insight-meta) {
-  color: var(--cu-ink-2) !important;
+  color: var(--cu-ink-2);
 }
 body[data-ui-style="clean"] dialog .insight-body > :is(div, p) span {
   color: var(--cu-ink-2);
@@ -1896,6 +1910,53 @@ body[data-ui-style="clean"] dialog .export-theme-card108.is-active {
 }
 body[data-ui-style="clean"] dialog .export-board-pill108 {
   color: #0f172a !important;
+}
+html[data-ui-style="clean"] body[data-ui-style="clean"] dialog#accountsDialog .btn.gold :is(small, span, b),
+html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .btn.gold small {
+  color: var(--cu-accent-ink);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.card-maker-controls, .card-maker-apply-panel, .cm-stage-frame) {
+  background: var(--cu-surface);
+  border-color: var(--cu-border);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.card-maker-panel, .card-maker-selected, .card-maker-share, .cm-apply-chip, .cm-layout-switch, .cm-crop-card, .cm-part-chip, .card-maker-check, .cm-swatch.is-auto, .cm-depth-btn) {
+  background: var(--cu-raised);
+  border-color: var(--cu-border);
+  color: var(--cu-ink);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.cm-apply-chip.is-on, .cm-pill[aria-pressed="true"], .cm-crop-card[aria-pressed="true"], .cm-part-chip[aria-pressed="true"], .cm-depth-btn[aria-pressed="true"], .cm-layout-btn[aria-pressed="true"]) {
+  background: var(--cu-accent-soft);
+  border-color: var(--cu-accent-text);
+  color: var(--cu-accent-text);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker .cm-sync-pill.is-active {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.42);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-tag158.is-disc {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.38);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-tag158.is-owned {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.40);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-song-btn158 {
+  color: var(--cu-accent-text);
+  background: var(--cu-accent-soft);
+  border-color: var(--cu-accent-border);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-song-btn158:hover {
+  background: var(--cu-accent);
+  color: var(--cu-accent-ink);
+  border-color: var(--cu-accent);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 :is(.intel-list-item158.is-selected, .intel-orig158) {
+  background: var(--cu-raised);
+  border-color: var(--cu-accent-border);
 }
 body[data-ui-style="clean"] dialog :is(.toolbox-item, .todo-search-item164, .ac151-item, .intel-item158):hover {
   background: var(--cu-hover) !important;

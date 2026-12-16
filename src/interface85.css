@@ -678,7 +678,7 @@ body[data-art-theme="mate"] .share-export-dialog::backdrop,
 body[data-art-theme="mate"] .import-review-dialog::backdrop {
   background: rgba(46, 32, 12, .36) !important;
 }
-body dialog,
+body dialog:not(.arcade-dialog151),
 body dialog.insight-dialog,
 body dialog.source79-dialog,
 body dialog.import-review-dialog,
@@ -690,7 +690,7 @@ body #toolboxDialog {
   border: 1px solid rgba(255, 255, 255, .92) !important;
   box-shadow: 0 22px 54px rgba(24, 42, 86, .24), inset 0 1px 0 rgba(255, 255, 255, .96) !important;
 }
-body[data-art-theme="mate"] dialog,
+body[data-art-theme="mate"] dialog:not(.arcade-dialog151),
 body[data-art-theme="mate"] dialog.insight-dialog,
 body[data-art-theme="mate"] dialog.source79-dialog,
 body[data-art-theme="mate"] dialog.import-review-dialog,

@@ -32,6 +32,11 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) {
   --art-soft: rgba(251, 191, 36, 0.14);
   --art-line: rgba(251, 191, 36, 0.34);
   --art-label: 'STAR';
+  --art-card: #1f0b12;
+  --art-ink: var(--ds-ink);
+  --art-muted: var(--ds-ink-muted);
+  --ds-on-accent: #14080c;
+  --ds-surface: #1f0b12;
   background: #14060a;
 
   /* Starlight Ink Hierarchy (WCAG AAA Primary / AA+ Secondary & Muted) */
@@ -1012,16 +1017,17 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profil
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profile:not(.possession-none) .op-next-goal :is(em, .op-gap-value) {
   color: var(--board-ink, #3b2458) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile:not(.possession-none) .profile-actions :is(#editProfile, .btn:not(.gold)) {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.96) !important;
-  color: #2b2238 !important;
-  box-shadow: 0 2px 8px rgba(34, 24, 62, 0.12) !important;
+html:root body[data-art-theme="star"] .player-home.compact-profile:not(.possession-none) .profile-actions :is(#editProfile, .btn:not(.gold)) {
+  background: linear-gradient(145deg, rgba(44, 14, 24, 0.90) 0%, rgba(24, 8, 14, 0.92) 100%);
+  border-color: var(--board-edge, rgba(251, 191, 36, 0.44));
+  color: var(--board-ink, #fff8ec);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.36);
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .player-home.compact-profile:not(.possession-none) .profile-actions :is(#homeSync, .btn.gold) {
-  background: linear-gradient(125deg, #fffdf2 0%, #fff0b8 100%) !important;
-  border-color: rgba(198, 148, 36, 0.56) !important;
-  color: #462b04 !important;
+html:root body[data-art-theme="star"] .player-home.compact-profile:not(.possession-none) .profile-actions :is(#homeSync, .btn.gold) {
+  background: var(--ds-gold-bg);
+  border-color: var(--ds-gold-border);
+  color: var(--ds-gold-ink);
+  box-shadow: var(--ds-gold-shadow);
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .net-title-plate:not(.title-color-copper) :is(.net-title-text, .net-title-track108, span) {
   color: #111116 !important;
@@ -1100,27 +1106,27 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard,
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .rating-tone.rating-purple {
-  color: #e9d5ff !important;
-  -webkit-text-fill-color: #e9d5ff !important;
-  text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36) !important;
+html:root body[data-art-theme="star"] .rating-tone.rating-purple {
+  color: #e9d5ff;
+  -webkit-text-fill-color: #e9d5ff;
+  text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36);
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow, .board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
-  color: #581c87 !important;
-  -webkit-text-fill-color: #581c87 !important;
-  text-shadow: none !important;
+html:root body[data-art-theme="star"] :is(.board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
+  color: #581c87;
+  -webkit-text-fill-color: #581c87;
+  text-shadow: none;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .rating-label-purple {
-  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 55%, #c4b5fd 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
+html:root body[data-art-theme="star"] .rating-label-purple {
+  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 55%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-label-purple {
-  background: none !important;
-  color: #581c87 !important;
-  -webkit-text-fill-color: #581c87 !important;
+html:root body[data-art-theme="star"] :is(.board-silver, .board-gold, .board-platina, .board-rainbow) .rating-label-purple {
+  background: none;
+  color: #581c87;
+  -webkit-text-fill-color: #581c87;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-red {
   color: #fca5a5 !important;
@@ -1130,6 +1136,65 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard,
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-green {
   color: #6ee7b7 !important;
+}
+
+/* Luminous Dark-Surface Rating Tones on Darkened Metallic Boards */
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) :is(.rating-tone.rating-rainbow.rating-pl, .rating-tone.rating-extreme) {
+  background-image: linear-gradient(105deg, #fb7185 0%, #fde047 26%, #38bdf8 54%, #a78bfa 78%, #f472b6 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-rainbow:not(.rating-pl) {
+  background-image: linear-gradient(105deg, #fda4af 0%, #fef08a 26%, #7dd3fc 54%, #c4b5fd 80%, #fbcfe8 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-platinum {
+  background-image: linear-gradient(125deg, #ffffff 8%, #dbeafe 42%, #f5e6b0 72%, #bae6fd 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-gold {
+  background-image: linear-gradient(180deg, #fef08a 10%, #fbbf24 50%, #fde047 72%, #f59e0b 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-silver {
+  background-image: linear-gradient(180deg, #f8fafc 12%, #cbd5e1 52%, #e2e8f0 74%, #94a3b8 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-bronze {
+  background-image: linear-gradient(180deg, #fed7aa 12%, #fb923c 52%, #fdba74 74%, #ea580c 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-purple {
+  color: #e9d5ff;
+  -webkit-text-fill-color: #e9d5ff;
+  text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36);
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-label-purple {
+  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 55%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-red {
+  color: #fca5a5;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-orange {
+  color: #fdba74;
+}
+html:root body[data-art-theme="star"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-green {
+  color: #6ee7b7;
 }
 
 /* ============================================================================
@@ -1662,6 +1727,20 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107,
   border-color: rgba(253, 224, 71, 0.60) !important;
   color: #fef08a !important;
 }
+html:root body[data-art-theme="star"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-main-val107, .lb-my-val107):is(.tone-ajc, .tone-sssp) {
+  background-image: linear-gradient(105deg, #fda4af 0%, #fef08a 24%, #7dd3fc 52%, #c4b5fd 78%, #fbcfe8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="star"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-main-val107, .lb-my-val107).tone-sss {
+  background-image: linear-gradient(108deg, #fef08a 0%, #fffbeb 26%, #fbbf24 52%, #fb7185 80%, #f472b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107.board-none .lb-trophy-tag107.color-normal {
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
@@ -1836,7 +1915,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .in
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(h2, h3, h4, b, strong) {
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span, li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
+html:root body[data-art-theme="star"] :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span:not(.df-tag188):not(.source79-prov226), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
   color: #e0c9b2;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog) :is(

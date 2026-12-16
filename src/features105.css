@@ -115,10 +115,10 @@ body[data-art-theme=mate] .merge-control105 select{color:#533b0a!important}
  grid-column:1/-1;width:100%!important;margin:0!important;min-height:42px!important;
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
 }
-body dialog .dialoghead,body .insight-dialog .dialoghead{
+body dialog:not(.arcade-dialog151) .dialoghead,body .insight-dialog .dialoghead{
  background:linear-gradient(180deg,rgba(244,250,255,.97),rgba(236,245,255,.94))!important;
 }
-body[data-art-theme=mate] dialog .dialoghead,body[data-art-theme=mate] .insight-dialog .dialoghead{
+body[data-art-theme=mate] dialog:not(.arcade-dialog151) .dialoghead,body[data-art-theme=mate] .insight-dialog .dialoghead{
  background:linear-gradient(180deg,rgba(255,252,240,.97),rgba(255,245,214,.94))!important;
 }
 

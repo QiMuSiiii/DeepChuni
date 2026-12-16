@@ -27,7 +27,7 @@ body .player-home.compact-profile .profile-actions>.btn{box-sizing:border-box;wi
  body .player-home.compact-profile .profile-actions .profile-read-time95{font-size:8.5px!important;letter-spacing:-.02em}
 }
 /* Do not reset account form edits when changing priority. */
-body #siteAccountBody .account-quick-sync95{display:grid;gap:8px;margin:8px 0 14px;padding:13px;border:1px solid var(--card-line93);border-radius:13px;background:linear-gradient(120deg,#ffffffcf,#edf8ffb0 55%,#f1e9fbd0)}
+body #siteAccountBody .account-quick-sync95{display:grid;gap:8px;margin:8px 0 14px;padding:13px;border:1px solid var(--card-line93);border-radius:13px;background:var(--ds-l2-bg,linear-gradient(120deg,#ffffffcf,#edf8ffb0 55%,#f1e9fbd0))}
 body #siteAccountBody .account-quick-sync95 label{margin:0;font-size:12px;font-weight:700}
 body #siteAccountBody .account-quick-sync95 select{width:100%;min-width:0;margin:0;font-size:13px}
 body #siteAccountBody .account-quick-sync95 small,body #siteAccountBody #accountQuickSyncStatus95{font-size:11px;line-height:1.6;color:var(--card-muted93);margin:0}

@@ -200,6 +200,9 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading > #modeL
   color: var(--ds-ink-2) !important;
   box-shadow: none !important;
 }
+html:root body .workspace-heading > #modeLabel:empty {
+  display: none;
+}
 html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading .btn {
   min-height: 32px !important;
   padding: 5px 12px !important;
@@ -381,7 +384,7 @@ html:root body .sidebar .sq-stat small {
   font-weight: 750;
   letter-spacing: 0.03em;
   line-height: 1.1;
-  color: var(--ds-ink-3, #6e7b99);
+  color: var(--ds-ink-muted, #6e7b99);
   white-space: nowrap;
 }
 html:root body .sidebar .sq-stat b {
