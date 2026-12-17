@@ -606,6 +606,45 @@ function makeLargeScores(count, baseScore = 1008500) {
     globalThis.fetch = originalFetch;
   }
 
+  // R2-backed assets that fall back with HTTP 200 are mirrored; genuine local assets are not.
+  {
+    resetDevMirrorCachesForTest();
+    const png={'Content-Type':'image/png','Cache-Control':'public,max-age=604800,immutable'};
+    const assetApp=createDevWorker({fetch(req){
+      const u=new URL(req.url);
+      if(u.pathname==='/penguin-asset/base/face')return new Response('x',{headers:{'Content-Type':'image/png','X-Penguin-Placeholder':'1'}});
+      if(u.pathname==='/penguin-asset/tex/body')return new Response('x',{headers:{'Content-Type':'image/webp'}});
+      if(u.pathname==='/theme/character-900')return new Response('x',{headers:png});
+      if(u.pathname==='/theme/character-901')return new Response('x',{headers:{...png,'Content-Type':'image/webp'}});
+      if(u.pathname==='/theme/xvx-logo')return new Response('x',{headers:{'Content-Type':'image/png','Cache-Control':'public,max-age=604800'}});
+      return new Response('Not found',{status:404});
+    }});
+    const seen=[];
+    globalThis.fetch=async (url,opts)=>{
+      seen.push(String(url));
+      assert.equal(new Headers(opts.headers).has('Cookie'),false);
+      return new Response(new Uint8Array([82,73,70,70]),{headers:{'Content-Type':'image/webp'}});
+    };
+    try {
+      const get=p=>assetApp.fetch(new Request(DEV_ORIGIN+p,{headers:{Cookie:'local=only'}}),env,{});
+      const face=await get('/penguin-asset/base/face?v=303&x=1');
+      assert.equal(face.headers.get('x-deepchuni-mirror'),'prod-penguin');
+      assert.equal(face.headers.get('content-type'),'image/webp');
+      assert.equal(face.headers.get('x-penguin-placeholder'),null);
+      const full=await get('/theme/character-900?v=258');
+      assert.equal(full.headers.get('x-deepchuni-mirror'),'prod-avatar-art');
+      assert.equal((await get('/theme/character-900?head=1')).headers.get('x-deepchuni-mirror'),'prod-avatar-art');
+      assert.equal((await get('/theme/character-900?mid=1')).headers.get('x-deepchuni-mirror'),'prod-avatar-art');
+      assert.deepEqual(seen,[PROD_ORIGIN+'/penguin-asset/base/face?v=303',PROD_ORIGIN+'/theme/character-900',
+        PROD_ORIGIN+'/theme/character-900?head=1',PROD_ORIGIN+'/theme/character-900?mid=1']);
+      for(const p of ['/penguin-asset/tex/body','/theme/character-901','/theme/xvx-logo','/theme/character-900?download=1']){
+        const res=await get(p);
+        assert.equal(res.headers.get('x-deepchuni-mirror'),null,p);
+      }
+      assert.equal(seen.length,4);
+    } finally {globalThis.fetch=originalFetch;resetDevMirrorCachesForTest();}
+  }
+
   const urls=[];
   globalThis.fetch=async (url,opts)=>{
     urls.push(String(url));
