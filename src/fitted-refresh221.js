@@ -20,12 +20,13 @@ WITH regular AS (
       WHEN s.rating < 15.5 THEN 152
       WHEN s.rating < 16.0 THEN 157
       WHEN s.rating >= 17.5 THEN 175
+      WHEN c.difficulty IN (0, 1) THEN 5 * CAST(FLOOR(s.rating * 2) AS INT)
       ELSE CAST(FLOOR(s.rating * 10) AS INT)
     END AS b,
     c.score AS score, c.lamp AS lamp
   FROM sample_charts c
   JOIN samples s ON s.sample_key = c.sample_key
-  WHERE c.difficulty IN (2, 3, 4) AND c.score >= 950000
+  WHERE c.difficulty IN (0, 1, 2, 3, 4) AND c.score >= 950000
 ), we AS (
   SELECT CAST(json_extract(j.value, '$.id') AS INT) AS sid, 5 AS d,
     CASE
@@ -111,15 +112,17 @@ export function normalizeFrozen221(frozen) {
   return frozen;
 }
 
-export function assertFittedTable221(table, { frozen, baselineActiveCount } = {}) {
+export function assertFittedTable221(table, { frozen, baselineActiveCount, addedLowCount = 0 } = {}) {
   const keys = Object.keys(table?.m || {});
   if (keys.length < FITTED_MIN_TOTAL221) throw new Error('fitted total below 2500: ' + keys.length);
   const frozenKeys = new Set(Object.keys(frozen?.m || {}));
   const frozenCount = frozenKeys.size;
   const activeCount = keys.length - frozenCount;
   const baseline = Number(baselineActiveCount) || 0;
-  if (baseline > 0 && activeCount < Math.ceil(baseline * FITTED_ACTIVE_RETENTION221)) {
-    throw new Error(`fitted active retention below 95%: ${activeCount}/${baseline}`);
+  // New lower charts must not hide an incomplete original aggregate.
+  const comparableCount = activeCount - addedLowCount;
+  if (baseline > 0 && comparableCount < Math.ceil(baseline * FITTED_ACTIVE_RETENTION221)) {
+    throw new Error(`fitted active retention below 95%: ${comparableCount}/${baseline}`);
   }
   if (table.count !== keys.length) throw new Error('fitted count mismatch');
   for (const key of keys) {
@@ -285,7 +288,7 @@ export async function loadCatalogs221(env, opts = {}) {
     if (typeof ensureLiveCatalogData223 === 'function') await ensureLiveCatalogData223(env);
     const now = opts.now ?? Date.now();
     [cnCat, jpCat, intlCat] = await Promise.all([
-      cnCat || queryCatalogFor('cn', 24500, env, now),
+      cnCat || queryCatalogFor('cn', typeof defaultConstantVersion === 'function' ? defaultConstantVersion('cn') : 24527, env, now),
       jpCat || queryCatalogFor('jp', 25000, env, now),
       intlCat || queryCatalogFor('intl', 25000, env, now),
     ]);
@@ -357,6 +360,7 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
     intlCat: catalogs.intlCat,
     cnWeSongs: catalogs.cnWeSongs,
     siteRows: rows,
+    includeLow: opts.includeLow ?? (Array.isArray(opts.d1Rows) ? undefined : true),
     csBands: cs.bands,
     csExtra: cs.csExtra,
     recLive: rec.rows,
@@ -374,11 +378,15 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
   const revived = new Set(results.filter(row => row.regions && frozenKeys.has(row.key)).map(row => row.key));
   const remainingFrozen = { ...frozen, m: Object.fromEntries(Object.entries(frozen.m).filter(([key]) => !revived.has(key))) };
   const table = buildFittedTable221({ activeResults: results, frozen: remainingFrozen, date: opts.date, helpers: opts.helpers });
-  const stats = assertFittedTable221(table, { frozen: remainingFrozen, baselineActiveCount });
+  const lower = results.filter(row => row.lowSite);
+  const addedLowCount = lower.filter(row => !staticKeys.has(row.key)).length;
+  const stats = assertFittedTable221(table, { frozen: remainingFrozen, baselineActiveCount, addedLowCount });
+  table.lowSiteCount = lower.length;
   const summary = {
     ok: true,
     ...stats,
     d1Rows: rows.length,
+    lowSiteCount: lower.length,
     csSource: cs.source,
     csChartCount: cs.chartCount,
     csExtraCount: Object.keys(cs.csExtra || {}).length,
@@ -414,12 +422,30 @@ export async function publicFittedConstants221(env, opts = {}) {
   }
   if (!table) table = opts.staticFitted || staticValue221('FITTED_CONSTANTS188', null);
   if (!table?.m) throw new Error('fitted table unavailable');
-  if (bucket) fittedRuntimeCache221.set(bucket, { expires: now + FITTED_CACHE_TTL221, data: table });
+  if (bucket) fittedRuntimeCache221.set(bucket, { expires: now + (table.lowSiteCount == null && env.DB ? 30000 : FITTED_CACHE_TTL221), data: table });
   return table;
 }
 
-export async function publicFittedConstantsApi221(request, env) {
+// Upgrade existing high-only snapshots in the background once. A conditional R2
+// write elects one isolate across regions. Failed upgrades keep the previous
+// snapshot and the standard nightly job retries with the complete model.
+const fittedUpgrades221 = new WeakSet();
+async function upgradeFittedCoverage221(env) {
+  const bucket = env.SOCIAL_IMAGES;
+  const latest = await readLatestFitted221(bucket);
+  if (!latest || latest.lowSiteCount != null) return;
+  const acquired = await bucket.put('statistics/fitted-constants/upgrade-lower-v1', '1',
+    { onlyIf: { etagDoesNotMatch: '*' } });
+  if (acquired) await refreshDailyFittedConstants221(env);
+}
+
+export async function publicFittedConstantsApi221(request, env, ctx) {
   const table = await publicFittedConstants221(env);
+  const bucket = env?.SOCIAL_IMAGES;
+  if (table.lowSiteCount == null && bucket?.put && env.DB?.prepare && ctx?.waitUntil && !fittedUpgrades221.has(bucket)) {
+    fittedUpgrades221.add(bucket);
+    ctx.waitUntil(upgradeFittedCoverage221(env).catch(error => console.error('Fitted coverage upgrade failed', error.message)));
+  }
   const body = JSON.stringify(table);
   return new Response(body, {
     headers: {

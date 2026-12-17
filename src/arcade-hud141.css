@@ -3923,13 +3923,13 @@ html:root body:not(#_):not(#__) #comboQueryPanel107 :is(.combo-cmd-row107, .comb
     white-space: nowrap !important;
   }
   html:root body:not(#_):not(#__) #communityPage .external-search108 {
-    flex: 2.2 1 240px !important;
+    flex: 2.2 1 150px !important;
   }
-  html:root body:not(#_):not(#__) #communityPage .community-query-bar {
+  html:root body:not(#_):not(#__) #communityPage .community-b30-range {
     justify-content: flex-start !important;
   }
-  html:root body:not(#_):not(#__) #communityPage .community-query-bar label {
-    flex: 0 1 180px !important;
+  html:root body:not(#_):not(#__) #communityPage .community-b30-range label {
+    flex: 0 1 108px !important;
   }
   html:root body:not(#_):not(#__) #communityPage #refreshCommunity {
     min-height: 34px !important;

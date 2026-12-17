@@ -150,6 +150,8 @@ const afterBf = await db.prepare('SELECT rating, rating_b30 FROM samples WHERE s
 assert.equal(afterBf.rating_b30, origB30, 'Backfilled rating_b30 must match exact CN Mixed B30');
 assert.equal(afterBf.rating, origB50, 'Backfill must not modify samples.rating (Mixed B50)');
 
+// Old samples have B50 flags only. Rebuild the independent CN B30 from their source scores.
+await db.prepare('UPDATE samples SET best30_keys=NULL WHERE sample_key=?').bind(pShiro.smp.sample_key).run();
 // 3. Verify legacy R2 snapshot without scale:'cn_b30' is ignored, then rebuild R2 buckets & check exact parity vs D1 SQL
 const staleLegacySnap = { v: 227, version: 24000, builtAt: Date.now(), updatedAt: Date.now(), totalSamples: 999, nullRatings: 0, meta: { '340': [999, Date.now()] }, buckets: {} };
 await r2.put('statistics/community/buckets-v227-24000.json.gz', JSON.stringify(staleLegacySnap));
@@ -188,6 +190,12 @@ for (const tc of parityCases) {
   assert.deepEqual(sortC(resR2.data.charts), sortC(resSql.data.charts), `R2 vs SQL chart mismatch for ${tc.qs}`);
 }
 
+const adopted = (await apiGet('/api/community?version=24000&ratingMin=17.0&ratingMax=17.8', env)).data;
+const findChart = x => adopted.charts.find(c => c.id === x.id && c.difficulty === x.d);
+assert.equal(findChart(highCn30[0]).b30_count, 3, 'JP and CN profiles use the same CN B30 keys after backfill');
+assert.equal(findChart(cn150Chart).b30_count, 0, 'the 31st chart must not enter B30');
+assert.ok(findChart(cn150Chart).best_count > 0, 'original B50 API still available');
+assert.equal(adopted.charts.reduce((n,r)=>n+r.b30_count,0), 90);
 // 4. Verify QQ Bot 同分段 Plan A (local uses CN Mixed B30 ±0.05; external CS keeps Mixed B50 + 0.10!)
 const nowQq = Date.now();
 const sha256 = s => createHash('sha256').update(s).digest('hex');
@@ -240,6 +248,12 @@ try {
   const expectedCnCsBand = (Math.floor((pCn1.smp.rating + 0.10) * 10 + 1e-7) / 10).toFixed(1);
   const expectedShiroCsBand = (Math.floor((pShiro.smp.rating + 0.10) * 10 + 1e-7) / 10).toFixed(1);
 
+  const adoptionReply = await qqCmd('B30采用率 15.0 同分段', 'member-b30-cn');
+  assert.match(adoptionReply,/B30采用率.*仅站内/);
+  assert.ok(adoptionReply.includes('0.0%（0/3人）'), adoptionReply);
+  const allAdoption = await qqCmd('b30采用率15.2 mas+ult', 'member-b30-cn');
+  assert.ok(allAdoption.includes('50.0%（3/6人）'), allAdoption);
+  assert.match(await qqCmd('b30采用率 15.2 仅站外', 'member-b30-cn'),/只统计本站/);
   // 4a. CN LXNS player: local 同分段 uses CN Mixed B30 ±0.05 and matches the 3 high-B30 peers (100% SSS on cn150Chart, 3/3人!)
   const localReply = await qqCmd('sss 15.0 同分段', 'member-b30-cn');
   assert.ok(localReply.includes(`混合B30 ${cnB30Str}`), `Expected local header to use 混合B30 ${cnB30Str}, got:\n${localReply}`);

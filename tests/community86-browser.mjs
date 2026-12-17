@@ -20,7 +20,7 @@ try{
  assert.equal(await page.locator('#externalBand108').inputValue(),'all','外部数据默认全分段');
  const mobileFilters=await page.evaluate(()=>innerWidth<1024);
  if(mobileFilters){
-  const filterRows=await page.evaluate(()=>[...document.querySelectorAll('.external-frow108')].map(r=>[...r.children].map(c=>Math.round(c.getBoundingClientRect().top))));
+  const filterRows=await page.evaluate(()=>[...document.querySelectorAll('#chunirecPanel .external-frow108')].map(r=>[...r.children].map(c=>Math.round(c.getBoundingClientRect().top))));
   assert.equal(filterRows.length,2,'外部数据筛栏固定两行');
   assert.equal(new Set(filterRows[0]).size,1,'第一行 数据源/分段/难度/等级 不换行');
   assert.equal(filterRows[1].length,4,'第二行 搜索/每页条数/排序/方向 四项');
@@ -32,8 +32,18 @@ try{
    await page.locator('[data-community-mode=local]').click();await page.locator('#localCommunityPanel').waitFor();
    await page.waitForFunction(()=>typeof communityData!=='undefined'&&!!communityData);
    await page.evaluate(()=>{
-    communityData={sampleCount:12,minimum:3,version:24000,updatedAt:Date.now(),charts:rows.filter(r=>r.level_index===3).slice(0,101).map((r,i)=>({id:r.id,difficulty:r.level_index,played:12,average:1007500+i,low:990000,high:1010000,best_count:i%13,sssp:3,sss:2,ssp:2,ss:1,sp:1,s:0,ajc:1,aj_only:3,fc_only:2}))};showCommunity();
+    communityData={sampleCount:12,minimum:3,version:24000,updatedAt:Date.now(),charts:rows.filter(r=>r.level_index===3).slice(0,101).map((r,i)=>({id:r.id,difficulty:r.level_index,played:12,average:1007500+i,low:990000,high:1010000,b30_count:i%13,best_count:12,sssp:3,sss:2,ssp:2,ss:1,sp:1,s:0,ajc:1,aj_only:3,fc_only:2}))};showCommunity();
    });
+   const localRows=page.locator('#communityFilterBox .external-frow108');
+   const range=await page.evaluate(()=>{
+    const box=id=>document.querySelector(id).getBoundingClientRect();
+    const bar=box('.community-b30-range'),fold=box('#communityParticipateFold'),filters=box('#communityFilterBox');
+    return {order:fold.bottom<=bar.top&&bar.bottom<=filters.top,compact:bar.height<=52,aligned:Math.abs(box('#sampleRatingMin').y-box('#sampleRatingMax').y)<1,above:Math.abs(box('#refreshCommunity').y-box('#sampleRatingMax').y)<3};
+   });
+   assert.ok(Object.values(range).every(Boolean),JSON.stringify({width,theme,range}));
+   assert.equal(await localRows.count(),2,'站内统计筛选固定两行');
+   assert.equal(await localRows.nth(1).locator('select, input, button').count(),4);
+   if(mobileFilters)assert.equal(await localRows.nth(1).evaluate(r=>new Set([...r.children].map(el=>Math.round(el.getBoundingClientRect().bottom))).size),1,'搜索、页数、排序和方向同行');
    const local=await geometry(page,'#communityResult table');assert.equal(local.pageOverflow,0);
    if(width<=1023){assert.ok(local.cellRight<=width+1);assert.deepEqual(local.overlaps,[]);assert.deepEqual(local.clipped,[]);assert.equal(local.values.length,4);assert.ok(local.rowHeight<300,JSON.stringify(local));
     assert.ok(await page.locator('#localSampleSort86').isVisible());assert.equal(await page.locator('#communityResult .sample-rank-item:visible').count(),50*9);

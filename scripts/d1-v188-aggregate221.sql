@@ -2,7 +2,8 @@
 -- Source verified against audit raw cache:
 --   regular: sample_charts c JOIN samples s ON s.sample_key = c.sample_key
 --   WE:      samples s JOIN sources src, json_each(src.payload,'$.scores')
--- Pre-bucket directly into the 19 SITE_BANDS so the Worker receives far fewer rows.
+-- Pre-bucket into the existing 19 B50 bands. BAS/ADV use half-point bands
+-- above 16 to limit sparse rows; EXP keeps its original calibration inputs.
 -- Only the 10 integers computeFittedV188 reads are returned.
 WITH regular AS (
   SELECT
@@ -13,13 +14,14 @@ WITH regular AS (
       WHEN s.rating < 15.5 THEN 152
       WHEN s.rating < 16.0 THEN 157
       WHEN s.rating >= 17.5 THEN 175
+      WHEN c.difficulty IN (0, 1) THEN 5 * CAST(FLOOR(s.rating * 2) AS INT)
       ELSE CAST(FLOOR(s.rating * 10) AS INT)
     END AS b,
     c.score AS score,
     c.lamp AS lamp
   FROM sample_charts c
   JOIN samples s ON s.sample_key = c.sample_key
-  WHERE c.difficulty IN (2, 3, 4)
+  WHERE c.difficulty IN (0, 1, 2, 3, 4)
     AND c.score >= 950000
 ), we AS (
   SELECT

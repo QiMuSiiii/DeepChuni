@@ -3259,7 +3259,7 @@ async function renderGapRadarPanel105(){
  const usingLocal=radarTabView105==='local'&&hasLocal;
  const items=usingLocal?localItems:netItems;
  const itemMap=new Map(items.map(r=>[`${r.id}:${r.level_index}`,r]));
- const localBandTip=hasLocal?`本站同分段样本（国服混合 B30，共 ${localSample105?.sampleCount||0} 人）`:'本站同分段样本满 3 人后自动解锁';
+ const localBandTip=hasLocal?`本站同分段样本（国服 B30，共 ${localSample105?.sampleCount||0} 人）`:'本站同分段样本满 3 人后自动解锁';
  const renderRadarCard108=r=>{
   const kind=r.radarKind||(radarMode105==='strong'?'strong':'weak');
   const badge=r.radarBadge||r.advantageReason||(kind==='strong'?'同段优势谱面':'同段待补强');

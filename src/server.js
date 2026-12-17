@@ -1157,18 +1157,22 @@ async function sampleCnCharts106(env){
 const samplesRatingB30Ready=new WeakSet();
 async function ensureSamplesRatingB30Column(db){
  if(!db||samplesRatingB30Ready.has(db))return;
- try{
-  await db.prepare('SELECT rating_b30 FROM samples LIMIT 1').bind().first();
- }catch(error){
-  if(/no such column/i.test(String(error?.message||''))){
-   try{await db.prepare('ALTER TABLE samples ADD COLUMN rating_b30 REAL').bind().run();}catch(altErr){
-    if(!/duplicate column/i.test(String(altErr?.message||'')))throw altErr;
-   }
-  }else if(!/no such table/i.test(String(error?.message||''))){
-   throw error;
+ for(const [column,type] of [['rating_b30','REAL'],['best30_keys','TEXT']]){
+  try{
+   await db.prepare(`SELECT ${column} FROM samples LIMIT 1`).bind().first();
+  }catch(error){
+   if(/no such column/i.test(String(error?.message||''))){
+    try{await db.prepare(`ALTER TABLE samples ADD COLUMN ${column} ${type}`).bind().run();}catch(altErr){
+     if(!/duplicate column/i.test(String(altErr?.message||'')))throw altErr;
+    }
+   }else if(!/no such table/i.test(String(error?.message||'')))throw error;
   }
  }
  samplesRatingB30Ready.add(db);
+}
+// Delimit packed numeric ids so 12 cannot match 112. Only qualifying sample rows are counted.
+function encodeSampleBest30(rows){
+ return ','+rows.filter(r=>r.score>=950000).map(r=>r.id*8+r.level_index).join(',')+',';
 }
 async function computeMixedB50Sample(p,provider,env){
  const cnCharts=await sampleCnCharts106(env),dedup=new Map();
@@ -1223,6 +1227,8 @@ async function computeMixedB50Sample(p,provider,env){
  }else if(rawScores.length===0&&Number.isFinite(p?.player?.rating)){
   fittedRatingB30=ratingFloor(Number(p.player.rating));
  }
+ // A chart can be in the CN top 30 without being in a JP player's top 50.
+ const best30Keys=encodeSampleBest30(pickedB30);
  const bestKeys=new Set(picked.map(r=>r.id+':'+r.level_index));
  const ranks=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000]];
  const normalized=[];
@@ -1232,7 +1238,7 @@ async function computeMixedB50Sample(p,provider,env){
   if((provider==='json'||isPrivCard)&&!chartMap.has(k))continue;
   normalized.push({id:r.id,d:r.level_index,s:r.score,r:ranks.find(x=>r.score>=x[1])[0],l:r.full_combo||'',b:bestKeys.has(k)?1:0});
  }
- return {fittedRating,fittedRatingB30,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,filledB30Slots:pickedB30.length,normalized};
+ return {fittedRating,fittedRatingB30,best30Keys,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,filledB30Slots:pickedB30.length,normalized};
 }
 async function sampleKeyForSource(source,p,env){
  const identity=leaderboardPlayerIdentity153(source.provider,source.friend_code);
@@ -1321,7 +1327,7 @@ export async function updateSample(source,user,env,options={}){
   &&Number(exists.version)===Number(targetVersion)
   &&Number(exists.rating_band)===Number(computed.ratingBand)
   &&exists.rating!==null&&Math.abs(Number(exists.rating)-Number(computed.fittedRating))<1e-9
-  &&sameB30
+  &&sameB30&&exists.best30_keys===computed.best30Keys
  );
  const result={ok:true,charts:computed.normalized.length,rating:computed.fittedRating,ratingB30:computed.fittedRatingB30,ratingBand:computed.ratingBand,filledSlots:computed.filledSlots,unchanged:sampleUnchanged};
  if(sampleUnchanged&&!explicit&&!makeActive)return result;
@@ -1329,12 +1335,12 @@ export async function updateSample(source,user,env,options={}){
  const submittedAt=Math.max(Date.now(),Number(exists?.submitted_at||0)+1);
  const ownsClaim='EXISTS(SELECT 1 FROM samples WHERE sample_key=? AND source_id=? AND submitted_at=?)';
  const claimArgs=[key,source.id,submittedAt];
- const batch=[env.DB.prepare(`INSERT INTO samples(sample_key,user_id,source_id,version,rating_band,rating,rating_b30,submitted_at)
-  SELECT ?,user_id,id,?,?,?,?,? FROM sources WHERE id=? AND user_id=? AND synced_at=? AND (? OR COALESCE(sample_opted_out,0)=0)
+ const batch=[env.DB.prepare(`INSERT INTO samples(sample_key,user_id,source_id,version,rating_band,rating,rating_b30,best30_keys,submitted_at)
+  SELECT ?,user_id,id,?,?,?,?,?,? FROM sources WHERE id=? AND user_id=? AND synced_at=? AND (? OR COALESCE(sample_opted_out,0)=0)
    AND (SELECT submitted_at FROM samples WHERE sample_key=?) IS ?
   ON CONFLICT(sample_key) DO UPDATE SET user_id=excluded.user_id,source_id=excluded.source_id,version=excluded.version,
-   rating_band=excluded.rating_band,rating=excluded.rating,rating_b30=excluded.rating_b30,submitted_at=excluded.submitted_at`)
-  .bind(key,targetVersion,computed.ratingBand,computed.fittedRating,computed.fittedRatingB30,submittedAt,source.id,user.id,sourceSyncedAt,Number(explicit),key,exists?.submitted_at??null)];
+   rating_band=excluded.rating_band,rating=excluded.rating,rating_b30=excluded.rating_b30,best30_keys=excluded.best30_keys,submitted_at=excluded.submitted_at`)
+  .bind(key,targetVersion,computed.ratingBand,computed.fittedRating,computed.fittedRatingB30,computed.best30Keys,submittedAt,source.id,user.id,sourceSyncedAt,Number(explicit),key,exists?.submitted_at??null)];
  if(explicit||makeActive)batch.push(env.DB.prepare(`UPDATE users SET active_source_id=? WHERE id=? AND ${ownsClaim}`).bind(source.id,user.id,...claimArgs));
  if(explicit)batch.push(env.DB.prepare(`UPDATE sources SET sample_opted_out=0,sample_eligible=? WHERE id=? AND user_id=? AND ${ownsClaim}`).bind(elig,source.id,user.id,...claimArgs));
  if(staleSiblings.length)batch.push(env.DB.prepare(`DELETE FROM samples WHERE sample_key IN (SELECT value FROM json_each(?)) AND ${ownsClaim}`)
@@ -1438,6 +1444,41 @@ async function ensureLeaderboardDataBackfill107(env,needSongIndex=false){
  }
  await reconcileStaleDuplicateSamples153(env).catch(()=>{});
 }
+// One-time read-through upgrade of old snapshots. Match the submission revision in the
+// UPDATE, so a concurrent sync, withdrawal or replacement always wins. Never expose keys.
+const best30Backfills=new WeakMap();
+function backfillBest30Keys(env,version){
+ let pending=best30Backfills.get(env.DB);
+ if(!pending){pending=new Map();best30Backfills.set(env.DB,pending);}
+ if(pending.has(version))return pending.get(version);
+ const task=fillMissingBest30Keys(env,version).then(done=>{
+  if(!done)pending.delete(version);
+  return done;
+ },error=>{pending.delete(version);throw error;});
+ pending.set(version,task);
+ return task;
+}
+async function fillMissingBest30Keys(env,version){
+ const db=env.DB;
+ for(let batch=0;batch<24;batch++){
+  const {results}=await db.prepare(`SELECT s.sample_key,s.submitted_at,json_extract(src.payload,'$.scores') scores
+   FROM samples s LEFT JOIN sources src ON src.id=s.source_id
+   WHERE s.version=? AND s.best30_keys IS NULL ORDER BY s.sample_key LIMIT 12`).bind(version).all();
+  if(!results?.length)return true;
+  const updates=[];
+  for(const row of results){
+   const scores=JSON.parse(row.scores||'[]');
+   const {best30Keys}=await computeMixedB50Sample({scores},'lxns',env);
+   updates.push([row.sample_key,row.submitted_at,best30Keys]);
+  }
+  await db.prepare(`UPDATE samples AS s SET best30_keys=json_extract(j.value,'$[2]')
+    FROM json_each(?) j WHERE s.sample_key=json_extract(j.value,'$[0]')
+    AND s.submitted_at=json_extract(j.value,'$[1]') AND s.best30_keys IS NULL`).bind(JSON.stringify(updates)).run();
+  if(results.length<12)return true;
+ }
+ return false;
+}
+
 export async function backfillSamplesRatingB30(env,{batchSize=25,maxBatches=12}={}){
  if(!env?.DB)return {updated:0,scanned:0,skippedNoCn:0,hasMore:false};
  await ensureSamplesRatingB30Column(env.DB);
@@ -3174,7 +3215,7 @@ self.addEventListener('fetch',e=>{
   const index=await songAliases132(env);
   return etagJSON({aliases:[...index].map(([id,aliases])=>({id:Number(id),aliases})),creatorOverrides:ov222.creators},'public, max-age=0, must-revalidate','aliases-'+ov222.rev);
  }
- if(path==='/api/fitted-constants'&&method==='GET')return await publicFittedConstantsApi221(request,env);
+ if(path==='/api/fitted-constants'&&method==='GET')return await publicFittedConstantsApi221(request,env,ctx);
  if(path==='/api/courses')return etagJSON(typeof COURSES_DATA!=='undefined'?COURSES_DATA:{versions:{}},'public, max-age=300, stale-while-revalidate=3600','courses-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
  if(path==='/api/maps')return etagJSON(typeof MAPS_DATA!=='undefined'?MAPS_DATA:{maps:[]},'public, max-age=300, stale-while-revalidate=3600','maps-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
  if(path==='/api/deleted-songs')return etagJSON(typeof DELETED_SONGS_JP!=='undefined'?DELETED_SONGS_JP:{songs:[]},'public, max-age=300, stale-while-revalidate=3600','deleted-songs-'+(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision||'107'));
@@ -3637,7 +3678,7 @@ self.addEventListener('fetch',e=>{
   const edgeCache=globalThis.caches?.default;
   const bypassEdge=/no-cache|no-store/i.test(request.headers.get('Cache-Control')||'')||u.searchParams.get('fresh')==='1';
   const normMin=min===null?'':String(min),normMax=max===null?'':String(max),normBand=band===null?'':String(band);
-  const edgeKey=edgeCache?new Request(new URL(`/api/community?version=${version}&ratingMin=${normMin}&ratingMax=${normMax}&band=${normBand}&compact=${compact?1:0}&scale=cn_b30`,u.origin).href):null;
+  const edgeKey=edgeCache?new Request(new URL(`/api/community?version=${version}&ratingMin=${normMin}&ratingMax=${normMax}&band=${normBand}&compact=${compact?1:0}&scale=cn_b30_keys_1`,u.origin).href):null;
   const cc='public, max-age=120, s-maxage=300, stale-while-revalidate=1800';
   if(edgeCache&&edgeKey&&!bypassEdge){
    try{
