@@ -73,7 +73,11 @@ window.DeepSocial100=(()=>{
   const request=M.request,path=(admin?'/api/admin/console/social/posts/':'/api/feedbacks/')+item.id,root=article.querySelector('.wish-thread');let composer=null,identityControl=null,replyTo=null,replyName='',renderTicket=0,currentPage=1;
   const toggle=article.querySelector('[data-wish-comments]');root.id='social-thread101-'+(++threadSerial101);toggle.setAttribute('aria-controls',root.id);
   function expanded101(open){toggle.setAttribute('aria-expanded',String(open));toggle.querySelector('.social-comment-label101').textContent=open?'收起':'评论';toggle.setAttribute('aria-label',(open?'收起':'展开')+'评论，共'+item.comments+'条');article.classList.toggle('social-comments-open101',open);}
-  const guard=()=>{if(admin||user())return true;login();return false;};
+  if(item.readOnlyMirror){
+   const like=article.querySelector('[data-wish-like]');
+   like.disabled=true;like.querySelector('b').textContent='正式站只读';
+  }
+  const guard=()=>{if(item.readOnlyMirror)return false;if(admin||user())return true;login();return false;};
   function counts(d){if(d.likes!=null){item.likes=d.likes;article.querySelector('[data-wish-like] span').textContent=d.likes;}if(d.comments!=null){item.comments=d.comments;article.querySelector('[data-wish-comments] span').textContent=d.comments;toggle.setAttribute('aria-label',(root.hidden?'展开':'收起')+'评论，共'+d.comments+'条');}}
   function message(text){let p=article.querySelector('.social-post-error100');if(!p){p=document.createElement('p');p.className='social-error100 social-post-error100';article.append(p);}p.textContent=text;}
   const run=async(button,fn)=>{if(button.disabled)return;button.disabled=true;try{await fn();}catch(e){message(e.message);}finally{button.disabled=false;}};
@@ -87,6 +91,9 @@ window.DeepSocial100=(()=>{
     fallback(root);root.querySelector('[data-social-login]')?.addEventListener('click',login);root.querySelectorAll('[data-social-page]').forEach(b=>b.onclick=()=>comments(Number(b.dataset.socialPage)));
     for(const c of d.comments){const el=root.querySelector('[data-comment-id="'+c.id+'"]');el.querySelector('[data-comment-like]').onclick=e=>{if(!guard())return;run(e.currentTarget,async()=>{const r=await request('/api/feedbacks/'+item.id+'/comments/'+c.id+'/like','PUT',{liked:!c.liked});c.liked=r.liked;e.target.textContent=(r.liked?'已点赞':'点赞')+' '+r.likes;e.target.setAttribute('aria-pressed',String(r.liked));changed();});};
      el.querySelector('[data-comment-reply]').onclick=()=>{if(!guard())return;replyTo=c.id;replyName=c.username;paintReply();root.querySelector('textarea')?.focus();};el.querySelector('[data-delete-comment]')?.addEventListener('click',e=>{const btn=e.currentTarget;if(!confirm('删除这条评论及其图片？'))return;run(btn,async()=>{const r=await request(path+'/comments/'+c.id,'DELETE');counts(r);if(replyTo===c.id)replyTo=null;await comments(currentPage);changed();});});
+    }
+    if(item.readOnlyMirror){
+     root.querySelectorAll('form,[data-social-login],[data-comment-like],[data-comment-reply],[data-delete-comment]').forEach(el=>el.remove());
     }
     const form=root.querySelector('form');if(form){let selected='';try{selected=JSON.parse(localStorage.getItem('chuni-wish-avatar96:'+(user()?.id||'admin'))||'""');}catch{}identityControl=identity(form.querySelector('.social-comment-identity100'),{selected,owner:user()?.id||'admin'});composer=M.composer(form.querySelector('.social-comment-media100'),{admin,canUpload:guard});paintReply();form.onsubmit=async e=>{e.preventDefault();if(!guard())return;const button=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');if(button.disabled)return;button.disabled=true;error.textContent='';try{const imageIds=await composer.upload(),value=identityControl.value,r=await request(path+'/comments'+(!admin&&value.is_anonymous?'/anonymous':''),'POST',{content:form.querySelector('textarea').value,imageIds,...value,replyTo});composer.commit();replyTo=null;counts(r);await comments(1,r.id);changed();}catch(ex){error.textContent=ex.message;}finally{button.disabled=false;}};}
     if(commentTarget){const el=root.querySelector('[data-comment-id="'+commentTarget+'"]');if(el){el.classList.add('social-target100');el.scrollIntoView({block:'nearest',behavior:'instant'});}}

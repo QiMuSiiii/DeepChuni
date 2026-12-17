@@ -35,7 +35,17 @@ function decorateResponse(response, headers, env) {
 }
 
 async function readJsonForGuard(request) {
-  const raw = await request.text();
+  const limit = new URL(request.url).pathname === '/api/direct-sync/push' ? 18 * 1024 * 1024 : 16000;
+  const reader=request.body?.getReader(), decoder=new TextDecoder();
+  let size=0, raw='';
+  while(reader){
+    const {value,done}=await reader.read();
+    if(done)break;
+    size+=value.byteLength;
+    if(size>limit){await reader.cancel();return {tooLarge:true};}
+    raw+=decoder.decode(value,{stream:true});
+  }
+  raw+=decoder.decode();
   let parsed = null;
   try { parsed = JSON.parse(raw || '{}'); } catch { parsed = null; }
   return { raw, parsed };
@@ -96,9 +106,14 @@ export function createDevWorker(worker) {
       }
 
       // 3. Guarded personal-token sync, public fish preview, and direct-sync write-back kill-switch
+      // Cookie-based direct sync runs before the main router's origin guard.
+      if (request.method==='POST' && url.pathname.startsWith('/api/direct-sync/') &&
+          !(url.pathname==='/api/direct-sync/push' && (/^Bearer\s+\S/i.test(request.headers.get('Authorization')||'') || request.headers.get('x-deepchuni-sync-token')?.trim())) &&
+          request.headers.get('Origin')!==url.origin) return Response.json({error:'请在本站页面提交操作'},{status:403,headers});
       let forwardReq = request;
       if (request.method === 'POST' && url.pathname === '/api/public/preview-b50') {
-        const { raw, parsed } = await readJsonForGuard(request);
+        const { raw, parsed, tooLarge } = await readJsonForGuard(request);
+        if (tooLarge) return Response.json({error:'请求内容过大'},{status:413,headers});
         const provider = parsed?.provider === 'lxns' ? 'lxns' : 'fish';
         if (provider === 'lxns') {
           return Response.json(
@@ -108,8 +123,9 @@ export function createDevWorker(worker) {
         }
         forwardReq = new Request(request.url, { method: request.method, headers: request.headers, body: raw });
       } else if (request.method === 'POST' && (url.pathname === '/api/sources' || url.pathname === '/api/sync')) {
-        const { raw, parsed } = await readJsonForGuard(request);
-        const mode = String(parsed?.mode || '').trim();
+        const { raw, parsed, tooLarge } = await readJsonForGuard(request);
+        if (tooLarge) return Response.json({error:'请求内容过大'},{status:413,headers});
+        const mode = parsed?.mode;
         if (!ALLOWED_DEV_SYNC_MODES.has(mode)) {
           return Response.json(
             { error: '测试站仅开放个人令牌同步（水鱼 Import-Token / 落雪个人密钥）、直连 HTML、文件导入与正式站只读快照授权；私服卡号与开发者密钥已隔离' },
@@ -118,7 +134,8 @@ export function createDevWorker(worker) {
         }
         forwardReq = new Request(request.url, { method: request.method, headers: request.headers, body: raw });
       } else if (request.method === 'POST' && url.pathname === '/api/direct-sync/push') {
-        const { raw, parsed } = await readJsonForGuard(request);
+        const { raw, parsed, tooLarge } = await readJsonForGuard(request);
+        if (tooLarge) return Response.json({error:'请求内容过大'},{status:413,headers});
         if (parsed && typeof parsed === 'object') {
           // Hard kill-switch: never allow dev direct-sync push to write back to LXNS
           parsed.syncWriteLxns = false;
@@ -138,7 +155,8 @@ export function createDevWorker(worker) {
 
       if (url.pathname === '/api/session' && response.ok) {
         try {
-          const data = await response.json();
+          const data = await response.clone().json();
+          if (data.user) data.devHandoffRefresh = Boolean(await devEnv.DB.prepare("SELECT 1 FROM identities WHERE provider='prod_deepchuni' AND user_id=?").bind(data.user.id).first());
           data.devSite = true;
           data.devRevision = String(devEnv.DEV_REVISION || '');
           data.devHandoffEnabled = true;

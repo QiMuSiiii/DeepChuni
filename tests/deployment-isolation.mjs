@@ -68,7 +68,7 @@ const app = createDevWorker(stubWorker);
 const request = (path, method = 'GET', bodyObj = null) => app.fetch(
   new Request(new URL(path, cfg.vars.PUBLIC_ORIGIN), {
     method,
-    ...(bodyObj !== null ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bodyObj) } : {})
+    ...(bodyObj !== null ? { headers: { Origin: cfg.vars.PUBLIC_ORIGIN, 'Content-Type': 'application/json' }, body: JSON.stringify(bodyObj) } : {})
   }),
   cfg.vars,
   {}
@@ -118,6 +118,10 @@ assert.equal((await request('/api/sources', 'POST', { mode: 'personal', token: '
 assert.equal((await request('/api/public/preview-b50', 'POST', { provider: 'fish', query: 'tester' })).status, 200);
 assert.equal((await request('/api/direct-sync/status')).status, 200);
 
+for (const path of ['/api/direct-sync/token','/api/direct-sync/push']) {
+  assert.equal((await app.fetch(new Request(cfg.vars.PUBLIC_ORIGIN+path,{method:'POST',headers:{Origin:'https://deepchuni.xyz'}}),cfg.vars)).status,403);
+}
+assert.equal((await request('/api/sync','POST',{mode:'personal',token:'x'.repeat(16000)})).status,413);
 // Direct-sync push forces syncWriteLxns = false
 lastForwardedBody = null;
 assert.equal((await request('/api/direct-sync/push', 'POST', { mode: 'direct-html', syncWriteLxns: true, htmlFiles: [] })).status, 200);

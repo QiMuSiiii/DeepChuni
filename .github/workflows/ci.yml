@@ -292,6 +292,9 @@ jobs:
       - name: Build runtimes & lean render bundle
         run: npm run build:cloudflare
 
+      - name: Verify production-to-dev browser handoff
+        run: node tests/dev-handoff-browser.mjs
+
       - name: Run render service, crash recovery, 13-kind compat, visual regression & Worker E2E tests
         run: |
           node tests/render-service.mjs
@@ -301,6 +304,35 @@ jobs:
           node tests/render-visual.mjs
           node tests/render-worker-e2e.mjs
           node tests/qqbot149-render-browser.mjs
+
+  dev-workerd-runtime:
+    name: Dev Worker Runtime (workerd 2026-11-10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [verify]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies & pinned wrangler (workerd)
+        run: |
+          npm ci
+          npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund wrangler@4.173.1
+
+      - name: Build Cloudflare Worker bundle
+        run: npm run build:cloudflare
+
+      - name: Run dual workerd PKCE and concurrent mirror tests
+        env:
+          WRANGLER_BIN: ${{ runner.temp }}/tools/node_modules/.bin/wrangler
+        run: node scripts/dx-dev-workerd-test.mjs
 
   debt-ratchet:
     name: Structural debt ratchet

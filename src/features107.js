@@ -1756,6 +1756,7 @@ async function fetchAndRenderLeaderboard107(forceNetwork=false){
   qs.set('songId',String(lbState107.songId));
   qs.set('difficulty',String(lbState107.difficulty));
  }
+ if(lbState107.localOnly)qs.set('localOnly','1');
  const requestKey=ownerKey+'?'+qs.toString();
  if(!forceNetwork){
   const cachedHit=lbTabCache139.get(requestKey);
@@ -1787,7 +1788,7 @@ async function fetchAndRenderLeaderboard107(forceNetwork=false){
   if(data.type==='song'&&data.song){
    lbState107.songId=data.song.id;
    lbState107.difficulty=data.difficulty;
-   lbTabCache139.set(`${ownerKey}?type=song&songId=${data.song.id}&difficulty=${data.difficulty}`,{at:Date.now(),data});
+   lbTabCache139.set(`${ownerKey}?type=song&songId=${data.song.id}&difficulty=${data.difficulty}${lbState107.localOnly?'&localOnly=1':''}`,{at:Date.now(),data});
   }
  }catch(error){
   if(ticket===lbState107.reqTicket&&error.name!=='AbortError')lbState107.error=error?.message||'读取排行榜失败，请稍后重试';
@@ -2090,12 +2091,17 @@ function paintLeaderboardDOM107(){
      <button type="button" class="btn ${t==='character'?'gold':''}" data-lb-type="character" role="tab" aria-label="角色等级排行榜" aria-selected="${t==='character'}">角色等级</button>
     </div>
    </div>
+   ${session79?.devSite?`<button type="button" class="btn small" id="devBoardScope">${lbState107.localOnly?'查看正式站公开榜':'查看测试站本地榜'}</button><p class="note">${d?.mirrorSource==='prod-public'?'正式站公示 · 我的排名仅按测试站计算':lbState107.loading?'读取中…':'测试站本地榜'}</p>`:''}
    ${songPickerHTML}
    ${!d?opToolbar:''}
    ${bodyHTML}
   </div>
  `;
 
+ root.querySelector('#devBoardScope')?.addEventListener('click',()=>{
+  lbState107.localOnly=!lbState107.localOnly;
+  fetchAndRenderLeaderboard107(true);
+ });
  root.querySelectorAll('[data-lb-type]').forEach(btn=>{
   btn.onclick=()=>{
    if(lbState107.type===btn.dataset.lbType&&lbState107.data)return;
