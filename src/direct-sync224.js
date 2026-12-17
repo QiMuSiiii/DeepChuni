@@ -1428,9 +1428,12 @@ async function saveDirectSource224(user,parsed,env){
   await env.DB.prepare('UPDATE qq_bot_contexts149 SET spec=? WHERE qq_id=?').bind(JSON.stringify(tokMeta),DIRECT_SYNC_CTX_PREFIX224+user.id).run().catch(()=>{});
  }
 
- // Optional write-back to LXNS when enabled in Direct Sync settings
- const shouldWriteLxns=parsed.syncWriteLxns!==null?parsed.syncWriteLxns:Boolean(user.preferences?.syncWriteLxns);
- let lxnsWriteBack=null;
+ // Optional write-back to LXNS when enabled in Direct Sync settings (hard-disabled on dev site)
+ const lxnsWriteBackBlocked=String(env?.DEV_SITE||'')==='1'||String(env?.DISABLE_LXNS_WRITEBACK||'')==='1';
+ const shouldWriteLxns=!lxnsWriteBackBlocked&&(parsed.syncWriteLxns!==null?parsed.syncWriteLxns:Boolean(user.preferences?.syncWriteLxns));
+ let lxnsWriteBack=lxnsWriteBackBlocked&&(parsed.syncWriteLxns===true||Boolean(user.preferences?.syncWriteLxns))
+  ?{attempted:false,ok:false,status:'DEV_DISABLED',message:'测试站已禁止写回落雪，成绩仅保存在测试库'}
+  :null;
  if(shouldWriteLxns&&typeof lxnsWriteBackDirectSync==='function'){
   try{
    lxnsWriteBack=await lxnsWriteBackDirectSync(user,parsed,finalScores,env);
@@ -1808,7 +1811,10 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
   const src=await env.DB.prepare("SELECT id,friend_code,synced_at,summary_meta,json_extract(payload,'$.meta.syncSummary') AS direct_summary FROM sources WHERE user_id=? AND provider='direct' ORDER BY synced_at DESC LIMIT 1").bind(user.id).first();
   const sm=(()=>{try{return JSON.parse(src?.summary_meta||'{}');}catch{return {};}})();
   const trophyCntRow=src?await env.DB.prepare('SELECT COUNT(*) AS n FROM source_trophies109 WHERE source_id=?').bind(src.id).first().catch(()=>null):null;
-  const lxnsWriteBack=typeof lxnsWriteBackStatusForUser==='function'?await lxnsWriteBackStatusForUser(user.id,env).catch(()=>null):null;
+  const lxnsWriteBackBlocked=String(env?.DEV_SITE||'')==='1'||String(env?.DISABLE_LXNS_WRITEBACK||'')==='1';
+  const lxnsWriteBack=lxnsWriteBackBlocked
+   ?{ready:false,reason:'DEV_DISABLED',message:'测试站已禁止写回落雪，直连成绩仅保存在测试库'}
+   :(typeof lxnsWriteBackStatusForUser==='function'?await lxnsWriteBackStatusForUser(user.id,env).catch(()=>null):null);
   return directSyncJson224({
    hasToken:Boolean(meta?.rev),
    tokenMask:meta?.mask||null,
@@ -1816,7 +1822,8 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
    createdAt:meta?.createdAt||null,
    lastUsedAt:meta?.lastUsedAt||null,
    syncPenguinOutfit:user.preferences?.syncPenguinOutfit!==false,
-   syncWriteLxns:Boolean(user.preferences?.syncWriteLxns),
+   syncWriteLxns:lxnsWriteBackBlocked?false:Boolean(user.preferences?.syncWriteLxns),
+   lxnsWriteBackDisabled:lxnsWriteBackBlocked,
    lxnsWriteBack,
    penguinOutfit:user.preferences?.penguinOutfit||null,
    source:src?{
