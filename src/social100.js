@@ -15,8 +15,8 @@
   preview?.close();
   document.querySelectorAll('#feedbackDialog[open],#notificationsDialog100[open],#socialDetailDialog100[open]').forEach(dialog=>dialog.close());
  }
- function login(){toast('请先注册或登录后再操作');document.getElementById('siteAccountBtn')?.click();}
- function loginMarkup(){return '<div class="social-login100"><p>注册或登录后，即可发布、回复和点赞。</p><button type="button" class="btn gold" data-social-login>注册 / 登录</button></div>';}
+ function login(){toast('请先登录或注册后再操作');document.getElementById('siteAccountBtn')?.click();}
+ function loginMarkup(){return '<div class="social-login100"><p>登录或注册后，即可发布、回复和点赞。</p><button type="button" class="btn gold" data-social-login>登录 / 注册</button></div>';}
  function bindLogin(root){root.querySelectorAll('[data-social-login]').forEach(b=>b.onclick=login);}
  function preferredAvatar(){try{return JSON.parse(localStorage.getItem('chuni-wish-avatar96:'+(user()?.id||'guest'))||'""');}catch{return '';}}
  const GUEST_ANN_KEY107='chuni-guest-ann-read-at107';
@@ -225,7 +225,7 @@
       remember();
       const avatarId=wishDraft.anonymous?wishDraft.avatar:'';
       const chosen=avatarId&&typeof AVATARS!=='undefined'?AVATARS.find(a=>a.id===avatarId):null;
-      const name=wishDraft.anonymous?(chosen?.name||(avatarId?'匿名玩家':'随机 Avatar')):(user().display_name||user().username);
+      const name=wishDraft.anonymous?(chosen?.name||(avatarId?'匿名玩家':'随机角色')):(user().display_name||user().username);
       S.previewPost({kind:'wish',content:wishDraft.content,username:name,avatar:avatarId,
        isPublic:wishDraft.public,isAnonymous:wishDraft.anonymous,isAdmin:user().admin_access,createdAt:Date.now()},composer,error);
      };

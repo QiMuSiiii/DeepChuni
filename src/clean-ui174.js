@@ -13,8 +13,8 @@
  const VIEW_META={
   profile:{title:'个人主页',sub:'玩家资料、Rating 与总 OP 概览'},
   records:{title:'乐曲成绩',sub:'B50 分表、全部谱面与最近游玩'},
-  op:{title:'分类 OP',sub:'按等级、难度、版本与曲风追踪进度'},
-  versions:{title:'收藏品进度',sub:'版本制霸称号与地图进度追踪'},
+  op:{title:'分类 OP',sub:'按等级、难度、版本与乐曲分类追踪进度'},
+  versions:{title:'收藏品进度',sub:'版本称号、段位、地图奖励与角色进度'},
   community:{title:'统计数据',sub:'站内与站外谱面达成率对照'},
   calculator:{title:'计算器',sub:'单谱 OP 与单曲 Rating 精确测算'},
   leaderboard:{title:'排行榜',sub:'站内 OP、Rating、单曲与角色排行'},
@@ -244,14 +244,14 @@
       `<button type="button" class="lxns-nav-link240" data-lxns-tool="op"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS['op-advice']}</span><span>补 OP 建议</span></button>`+
       `<button type="button" class="lxns-nav-link240" data-lxns-tool="todo"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.todo}</span><span>待打清单</span></button>`+
       `<button type="button" class="lxns-nav-link240" data-lxns-tool="export"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.export}</span><span>导出成绩图</span></button>`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="toolbox"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.toolbox}</span><span>全部工具箱</span></button>`+
+      `<button type="button" class="lxns-nav-link240" data-lxns-tool="toolbox"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.toolbox}</span><span>工具箱</span></button>`+
      `</div>`+
     `</div>`+
     `<div class="lxns-nav-foot240">`+
      `<div class="lxns-foot-links240">`+
-      `<button type="button" class="lxns-foot-btn240" data-lxns-tool="players"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.players}</span><span>切换玩家</span></button>`+
+      `<button type="button" class="lxns-foot-btn240" data-lxns-tool="players"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.players}</span><span>切换档案</span></button>`+
       `<button type="button" class="lxns-foot-btn240" data-lxns-tool="wish"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.wish}</span><span>许愿箱</span></button>`+
-      `<button type="button" class="lxns-foot-btn240" data-lxns-tool="help"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.help}</span><span>帮助文档</span></button>`+
+      `<button type="button" class="lxns-foot-btn240" data-lxns-tool="help"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.help}</span><span>使用说明</span></button>`+
      `</div>`+
      `<div class="lxns-foot-skin240" data-lxns-slot="skin"></div>`+
     `</div>`;
@@ -417,7 +417,7 @@
   }
   if(typeof updateThemeNavigation==='function')updateThemeNavigation();
   if(opts.announce&&typeof toast==='function'){
-   toast(wantClean?'已切换至极简清爽皮肤':'已切回经典街机主题');
+   toast(wantClean?'已切换至极简模式':'已切回街机主题');
   }
  }
 
@@ -447,8 +447,8 @@
   bar.hidden=!active;
   if(!active)return;
   bar.innerHTML=
-   `<div class="skin-scheme-seg200" role="group" aria-label="极简皮肤色彩方案">${schemeButtonsHtml()}</div>`+
-   `<button type="button" class="btn small skin-exit-btn200" id="skinExitClean200" title="切回街机 11 主题">切回街机主题</button>`;
+   `<div class="skin-scheme-seg200" role="group" aria-label="极简模式明暗">${schemeButtonsHtml()}</div>`+
+   `<button type="button" class="btn small skin-exit-btn200" id="skinExitClean200" title="切回街机主题">切回街机主题</button>`;
   wireSchemeButtons(bar);
   const exitBtn=bar.querySelector('#skinExitClean200');
   if(exitBtn)exitBtn.onclick=()=>applyStyle('classic',{persist:true,announce:true});
@@ -461,14 +461,14 @@
   const sysText=systemSchemeLabel();
   host.innerHTML=
    `<div class="skin-block200">`+
-    `<div class="skin-block-head200"><strong>界面皮肤</strong><span>随时切换风格，功能与数据一致</span></div>`+
-    `<div class="skin-mode-grid200" role="group" aria-label="界面皮肤切换">`+
-     `<button type="button" class="skin-mode-card200${!active?' is-active':''}" data-skin-style="classic" aria-pressed="${!active}"><b>街机 11 主题</b><small>历代 CHUNITHM 官方美术与场景</small></button>`+
-     `<button type="button" class="skin-mode-card200${active?' is-active':''}" data-skin-style="clean" aria-pressed="${active}"><b>极简清爽皮肤</b><small>落雪风格左侧导航，无角色干扰</small></button>`+
+    `<div class="skin-block-head200"><strong>界面风格</strong><span>随时切换风格，功能与数据一致</span></div>`+
+    `<div class="skin-mode-grid200" role="group" aria-label="界面风格切换">`+
+     `<button type="button" class="skin-mode-card200${!active?' is-active':''}" data-skin-style="classic" aria-pressed="${!active}"><b>街机主题</b><small>历代 CHUNITHM 官方版本主题与场景</small></button>`+
+     `<button type="button" class="skin-mode-card200${active?' is-active':''}" data-skin-style="clean" aria-pressed="${active}"><b>极简模式</b><small>落雪风格左侧导航，无角色干扰</small></button>`+
     `</div>`+
     `<div class="skin-scheme-row200"${active?'':' hidden'}>`+
-     `<span class="skin-scheme-label200">色彩方案 <small>（系统：${sysText}）</small></span>`+
-     `<div class="skin-scheme-seg200" role="group" aria-label="极简皮肤色彩方案">`+
+     `<span class="skin-scheme-label200">明暗 <small>（系统：${sysText}）</small></span>`+
+     `<div class="skin-scheme-seg200" role="group" aria-label="极简模式明暗">`+
       `<button type="button" class="skin-seg-btn200" data-skin-scheme="light" aria-pressed="${curScheme==='light'}">浅色</button>`+
       `<button type="button" class="skin-seg-btn200" data-skin-scheme="dark" aria-pressed="${curScheme==='dark'}">深色</button>`+
       `<button type="button" class="skin-seg-btn200" data-skin-scheme="system" aria-pressed="${curScheme===null}">跟随系统（${sysText}）</button>`+
@@ -492,14 +492,14 @@
   body.querySelector('.toolbox-exp-panel174')?.remove();
   const panel=document.createElement('section');
   panel.className='toolbox-exp-panel174';
-  panel.setAttribute('aria-label','界面皮肤');
+  panel.setAttribute('aria-label','界面风格');
   panel.innerHTML=
    `<div class="toolbox-exp-row174">`+
     `<div class="toolbox-exp-copy174">`+
-     `<div class="toolbox-exp-titleline239"><label for="cleanUiSwitch174"><strong>极简清爽皮肤</strong></label><span class="toolbox-exp-tag174">浅色 / 深色 / 自动</span></div>`+
-     `<small>落雪风格左侧导航菜单，无角色干扰，随时可切回街机 11 主题。</small>`+
+     `<div class="toolbox-exp-titleline239"><label for="cleanUiSwitch174"><strong>极简模式</strong></label><span class="toolbox-exp-tag174">浅色 / 深色 / 跟随系统</span></div>`+
+     `<small>落雪风格左侧导航菜单，无角色干扰，随时可切回街机主题。</small>`+
     `</div>`+
-    `<label class="clean-switch-control174 is-fallback" aria-label="切换极简清爽皮肤">`+
+    `<label class="clean-switch-control174 is-fallback" aria-label="切换极简模式">`+
      `<input type="checkbox" id="cleanUiSwitch174" ${active?'checked':''}>`+
      `<span class="clean-switch-slider174" aria-hidden="true"></span>`+
     `</label>`+

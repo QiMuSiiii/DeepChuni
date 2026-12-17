@@ -35,7 +35,7 @@ function recordControls87(){
    const menu=$('#evolutionRecordTools .insight-tool-menu>div'),manual=$('#manualScoreButton');if(menu&&manual&&!menu.contains(manual))menu.append(manual);
    tools.querySelector('.b50-scope-filter')?.remove();
    const rank=$('#rankingMode')?.closest('label'),exportButton=$('#exportScoreSheet87'),isSelectionMode=best&&rankingMode==='selection';if(exportButton)exportButton.hidden=!best||isSelectionMode;
-   let levelButton=$('#exportLevelSheet99');if(!levelButton){levelButton=document.createElement('button');levelButton.id='exportLevelSheet99';levelButton.type='button';levelButton.className='btn';levelButton.textContent='分数列表';levelButton.onclick=()=>openShareExport('level');}
+   let levelButton=$('#exportLevelSheet99');if(!levelButton){levelButton=document.createElement('button');levelButton.id='exportLevelSheet99';levelButton.type='button';levelButton.className='btn';levelButton.textContent='导出分数表';levelButton.onclick=()=>openShareExport('level');}
    let constTableBtn=$('#exportConstantTable126');if(!constTableBtn){constTableBtn=document.createElement('button');constTableBtn.id='exportConstantTable126';constTableBtn.type='button';constTableBtn.className='btn';constTableBtn.textContent='导出定数表';constTableBtn.onclick=()=>openShareExport('const-table');}
    let opReportBtn=$('#exportOpReportBtn151');if(!opReportBtn){opReportBtn=document.createElement('button');opReportBtn.id='exportOpReportBtn151';opReportBtn.type='button';opReportBtn.className='btn';opReportBtn.textContent='导出 OP 图';opReportBtn.title='导出我的 OP / 分类 OP 进度长图';opReportBtn.onclick=()=>openShareExport('op-report',{opMode:'overview',full:typeof playerOPSelected==='function'?!playerOPSelected():false});}
    const menuLevel=best&&menu;if(menuLevel&&levelButton.parentElement!==menu)menu.append(levelButton);
@@ -90,7 +90,7 @@ function recordControls87(){
   }
   const summary=settings.querySelector('summary'),pureTxt=typeof pureCnOnly105!=='undefined'&&pureCnOnly105?' · 仅落雪/水鱼':'';
   const regionLabel88=typeof regionDisplayLabel164==='function'?regionDisplayLabel164(libraryRegion):(libraryRegion==='cn'?'国服':libraryRegion==='jp_all'?'日服+删除曲':'日服');
-  const caption='设置 · '+regionLabel88+' · '+versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion))+pureTxt+(queryBusy?' · 读取中':queryError?' · 读取失败':'');
+  const caption='曲库与口径 · '+regionLabel88+' · '+versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion)).replace(/^中二节奏\s*/,'')+pureTxt+(queryBusy?' · 读取中':queryError?' · 读取失败':'');
   if(summary.textContent!==caption)summary.textContent=caption;
   const content=settings.querySelector('.records-options-content88');
   if(query.parentElement!==content)content.append(query);

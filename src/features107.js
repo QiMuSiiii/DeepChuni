@@ -824,7 +824,7 @@ function renderComboQueryPanel107(){
     <button type="button" class="btn small" id="comboClearBtn107">清空条件</button>
    </form>
    <div class="combo-grid107">
-    <label class="combo-field107">定数口径 (官方 / 拟合定数)
+    <label class="combo-field107">定数口径
      <select id="comboFitted188">
       <option value="" ${s.fittedMode===''?'selected':''}>官方定数（默认）</option>
       <option value="hyb" ${s.fittedMode==='hyb'?'selected':''}>拟合定数 · 混合统计（站内+站外）</option>
@@ -832,19 +832,19 @@ function renderComboQueryPanel107(){
       <option value="ext" ${s.fittedMode==='ext'?'selected':''}>拟合定数 · 站外统计（CS+chunirec）</option>
      </select>
     </label>
-    <label class="combo-field107">流派分类 (Genre)
+    <label class="combo-field107">乐曲分类
      <select id="comboGenre107">
-      <option value="">全部流派</option>
+      <option value="">全部分类</option>
       ${COMBO_GENRES107.map(g=>`<option value="${esc(g.id)}" ${s.genre===g.id?'selected':''}>${esc(g.label)}</option>`).join('')}
      </select>
     </label>
-    <label class="combo-field107">收录版本 (Version)
+    <label class="combo-field107">收录版本
      <select id="comboVer107">
       <option value="">全部版本（截至当前定数）</option>
       ${allowedComboVers114.map(v=>`<option value="${v.version}" ${String(s.version)===String(v.version)?'selected':''}>${esc(v.label)}</option>`).join('')}
      </select>
     </label>
-    <label class="combo-field107">谱面难度 (Difficulty)
+    <label class="combo-field107">谱面难度
      <select id="comboDiff107">
       <option value="">全部常规难度</option>
       <option value="3" ${s.diff==='3'?'selected':''}>紫 MASTER</option>
@@ -855,41 +855,41 @@ function renderComboQueryPanel107(){
       ${s.fittedMode?`<option value="5" ${s.diff==='5'?'selected':''}>WE (等效拟合定数)</option>`:''}
      </select>
     </label>
-    <label class="combo-field107">等级限定 (Level)
+    <label class="combo-field107">等级
      <select id="comboLevel107">
       <option value="">全部等级</option>
       ${availLevels.map(lv=>`<option value="${lv}" ${s.level===lv?'selected':''}>LV ${lv}</option>`).join('')}
      </select>
     </label>
-    <label class="combo-field107">精确单一定数 (如 14.5)
-     <input type="number" id="comboConst107" min="1" max="17" step="0.1" value="${esc(s.constant)}" placeholder="不限">
+    <label class="combo-field107">指定定数
+     <input type="number" id="comboConst107" min="1" max="17" step="0.1" value="${esc(s.constant)}" placeholder="如 14.5">
     </label>
-    <label class="combo-field107">谱师 / 曲师 (支持柠檬/企鹅/323)
+    <label class="combo-field107">谱师 / 曲师
      <input type="search" id="comboDesigner107" value="${esc(s.designer)}" placeholder="如：柠檬 / 企鹅 / 桃子猫">
     </label>
-    <label class="combo-field107">成绩状态限定 (寸/名刀/纯鸟等)
+    <label class="combo-field107">成绩条件
      <select id="comboAch107">
       ${COMBO_ACH_LIST107.map(a=>`<option value="${a.id}" ${s.ach===a.id?'selected':''}>${esc(a.label)}</option>`).join('')}
      </select>
     </label>
-    <label class="combo-field107">指定精确分数 (如 1007499)
-     <input type="number" id="comboExactScore107" min="0" max="1010000" step="1" value="${esc(s.exactScore)}" placeholder="不限">
+    <label class="combo-field107">指定分数
+     <input type="number" id="comboExactScore107" min="0" max="1010000" step="1" value="${esc(s.exactScore)}" placeholder="如 1007499">
     </label>
     <div class="combo-field107">
-     <span>分表曲目数 (1～200 首)</span>
+     <span>分表曲目数</span>
      <div style="display:flex;gap:6px;align-items:center">
-      <input type="number" id="comboLimitInput107" min="1" max="200" step="1" value="${cnt}" style="flex:1;min-width:68px">
+      <input type="number" id="comboLimitInput107" min="1" max="200" step="1" value="${cnt}" title="1～200 首" style="flex:1;min-width:68px">
       <button type="button" class="btn small ${cnt===30?'gold':''}" data-combo-limit="30" style="width:auto;min-width:52px">30首</button>
       <button type="button" class="btn small ${cnt===50?'gold':''}" data-combo-limit="50" style="width:auto;min-width:52px">50首</button>
      </div>
     </div>
-    <label class="combo-field107">分池策略 (完整填满 / 含NEW)
+    <label class="combo-field107">分池策略
      <select id="comboPoolMode107">
       <option value="all50" ${s.poolMode==='all50'?'selected':''}>完整填满 (按 Rating 降序取前 ${cnt} 首)</option>
       <option value="withNew" ${s.poolMode==='withNew'?'selected':''}>含 NEW 分池 (按旧曲 + 新曲比例)</option>
      </select>
     </label>
-    <label class="combo-field107">单曲×${cnt}模拟 (单曲重复 ${cnt} 次)
+    <label class="combo-field107">单曲×${cnt} 模拟
      <select id="comboSong50Sel107">
       <option value="">不启用单曲重复</option>
       ${playedSongs.map(r=>`<option value="${r.id}:${r.level_index}"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''} ${s.song50Key===`${r.id}:${r.level_index}`?'selected':''}>${esc(r.title)} (${DIFF[r.level_index]} · ${r.score.toLocaleString()})</option>`).join('')}
@@ -1089,7 +1089,7 @@ if(typeof renderRecordTools==='function'){
      delBtn=document.createElement('button');
      delBtn.className='btn';
      delBtn.dataset.recordView='deleted';
-     delBtn.textContent='删除曲目';
+     delBtn.textContent='删除曲';
      delBtn.onclick=()=>{recordsView='deleted';deletedPlayedOnly107=false;goalKeys=null;page=1;render();};
      if(recBtn)seg.insertBefore(delBtn,recBtn);
      else seg.append(delBtn);
@@ -1117,7 +1117,7 @@ if(typeof renderRankingList==='function'){
    const regInfo=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:'jp',includeDeleted:libraryRegion==='jp_all',label:'日服'};
    const baseLabel=regInfo.base==='cn'?'国服':regInfo.base==='intl'?'国际服':'日服';
    const inAll=Boolean(regInfo.includeDeleted);
-   $('#listTitle').innerHTML=`${deletedPlayedOnly107?'删除曲成绩':'删除曲目'} <small>${list.length} 条 · ${inAll?baseLabel+'（含删除曲 · 计入OP与分表）':baseLabel+'削除曲（未勾选含删除曲 · 不计入OP与分表）'}</small>`;
+   $('#listTitle').innerHTML=`${deletedPlayedOnly107?'删除曲成绩':'删除曲'} <small>${list.length} 条 · ${inAll?baseLabel+'（含删除曲 · 计入 OP 与分表）':baseLabel+'删除曲（未勾选含删除曲 · 不计入 OP 与分表）'}</small>`;
    const vn=$('#viewNote');
    vn.innerHTML=`<div class="b50-stat-summary" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
     <span>${inAll?`当前已勾选「含删除曲」：${baseLabel}删除曲正常参与 OP 与 B50 计算`:`当前未勾选「含删除曲」：${baseLabel}曾收录过的删除曲严格排除于 OP 与 B50 之外（勾选上方「含删除曲」可计入）`}</span>
@@ -1250,7 +1250,7 @@ if(typeof renderCards==='function'){
     }
     if(excludedInStdJp)row.querySelector('.op-not-counted-tag')?.remove();
     if(!row.querySelector('.deleted-song-tag107')){
-     row.insertAdjacentHTML('beforeend',`<span class="deleted-song-tag107" title="收录版本：${esc(VER_LABELS107[r.songVersion||r.version]||r.version)}">【削除曲】</span>`);
+     row.insertAdjacentHTML('beforeend',`<span class="deleted-song-tag107" title="收录版本：${esc(VER_LABELS107[r.songVersion||r.version]||r.version)}">删除曲</span>`);
     }
     if(excludedInStdJp){
      const bottomSpan=el.querySelector('.cardbottom>span');
@@ -1274,7 +1274,7 @@ if(typeof detail==='function'){
    const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:'jp',includeDeleted:libraryRegion==='jp_all',label:'日服'};
    const baseLbl164=regInfo164.base==='cn'?'国服':regInfo164.base==='intl'?'国际服':'日服';
    const modeNote=regInfo164.includeDeleted?`当前已勾选「含删除曲」，${baseLbl164}删除曲已正常计入 OP 与 B50 分表。`:`当前未勾选「含删除曲」，${baseLbl164}删除曲不计入 OP 与 B50 分表（勾选「含删除曲」可计入）。`;
-   box.insertAdjacentHTML('afterbegin',`<div class="deleted-detail-banner107">【削除曲】收录版本：<b>${esc(verTxt)}</b> · ${esc(modeNote)}</div>`);
+   box.insertAdjacentHTML('afterbegin',`<div class="deleted-detail-banner107">删除曲 · 收录版本：<b>${esc(verTxt)}</b> · ${esc(modeNote)}</div>`);
   }
  };
 }
@@ -1471,11 +1471,11 @@ function renderMapExplorerInto107(container,opts={}){
       songHtml=`<div class="map-reward-item107">
        <img src="${sid!=null?'/jacket/'+(r?.jacket??sid):'/theme/xvx-logo'}" alt="" loading="lazy" decoding="async">
        <div class="map-reward-meta107">
-        <b>${esc(r?.title||ts.title)}${ts.unlockUltima?' [ULTIMA解禁]':''}${r?.deleted||ts.deleted?' 【削除曲】':''}</b>
+        <b>${esc(r?.title||ts.title)}${ts.unlockUltima?' [ULTIMA解禁]':''}${r?.deleted||ts.deleted?' · 删除曲':''}</b>
         <small>${esc(lvTxt)} · ${esc(scoreTxt)}</small>
        </div>
        ${r?`<div class="map-reward-actions107">
-        <button type="button" class="btn small" data-map-todo="${r.id}:${r.level_index}">${inTodo?'已加入':'加入待打'}</button>
+        <button type="button" class="btn small" data-map-todo="${r.id}:${r.level_index}">${inTodo?'已待打':'+ 待打'}</button>
         <button type="button" class="btn small" data-map-detail="${r.id}:${r.level_index}">详情</button>
        </div>`:''}
       </div>`;
@@ -1509,9 +1509,9 @@ function renderMapExplorerInto107(container,opts={}){
  const pagerEl=container.querySelector('[data-map-pager]');
  if(pagerEl){
   pagerEl.innerHTML=`
-   <button type="button" class="btn small"${idAttr('mapPrevBtn107')} data-map-prev ${mapPage107<=1?'disabled':''}>← 上一页</button>
+   <button type="button" class="btn small"${idAttr('mapPrevBtn107')} data-map-prev ${mapPage107<=1?'disabled':''}>上一页</button>
    <span>第 ${mapPage107} / ${totalPages} 页 · 共 ${filtered.length} 张地图</span>
-   <button type="button" class="btn small"${idAttr('mapNextBtn107')} data-map-next ${mapPage107>=totalPages?'disabled':''}>下一页 →</button>
+   <button type="button" class="btn small"${idAttr('mapNextBtn107')} data-map-next ${mapPage107>=totalPages?'disabled':''}>下一页</button>
   `;
   pagerEl.querySelector('[data-map-prev]').onclick=()=>{mapPage107--;renderMapExplorerInto107(container,{inDialog});};
   pagerEl.querySelector('[data-map-next]').onclick=()=>{mapPage107++;renderMapExplorerInto107(container,{inDialog});};
@@ -1534,7 +1534,7 @@ function renderMapExplorerInto107(container,opts={}){
     await window.DeepChuni105.toggleTodo(r);
    }else if(r&&window.DeepChuni105?.addTodo){
     await window.DeepChuni105.addTodo(r);
-    btn.textContent='✓ 已待打';
+    btn.textContent='已待打';
    }
   };
  });
@@ -2028,7 +2028,7 @@ function paintLeaderboardDOM107(){
   <div class="lb-selected-song-card107">
    <img class="jacket" src="/jacket/${songMeta.id}?v=90" width="64" height="64" alt="">
    <div class="lb-selected-song-info107">
-    <h4>${esc(songMeta.title)} ${songMeta.deleted?'<span class="deleted-song-tag107">【削除曲】</span>':''}</h4>
+    <h4>${esc(songMeta.title)} ${songMeta.deleted?'<span class="deleted-song-tag107">删除曲</span>':''}</h4>
     <p>${esc(songMeta.artist||'—')} · ID #${songMeta.id}</p>
    </div>
    <div class="lb-diff-tabs107" role="tablist" aria-label="切换谱面难度">
@@ -2356,14 +2356,14 @@ function buildSelectedPreviewChara139(avId,allChars){
   return {
    id:0,
    avatarId:'custom-penguin-244',
-   name:'我的换装企鹅',
+   name:'我的企鹅',
    level:0,
    tier:tierMeta.id,
    tierLabel:'企鹅装扮',
    frame:'/theme/'+tierMeta.frame,
    avatar:pUrl,
    fallbackAvatar:'/theme/mascot-0',
-   seriesName:'CHUNITHM-NET 企鹅换装',
+   seriesName:'CHUNITHM-NET 企鹅装扮',
    label:'7 部位自由搭配',
    artist:'SEGA',
    obtain:summary,
@@ -2418,11 +2418,11 @@ async function renderMyCharaLorePreview139(box,chara){
    <div class="net-chara-lore-card139">
     <div class="net-chara-lore-body139">
      <div class="net-chara-lore-tags139">
-      <span class="net-chara-lore-tag139">CHUNITHM-NET 企鹅换装</span>
+      <span class="net-chara-lore-tag139">CHUNITHM-NET 企鹅装扮</span>
       <span class="net-chara-lore-chap139">7 部位自由搭配</span>
      </div>
-     <h4>我的换装企鹅</h4>
-     <p class="net-chara-lore-desc139">${outfitLines.length?outfitLines.map(x=>esc(x)).join(' · '):esc(chara.obtain||'可在企鹅换装中自由搭配服装、头饰、脸部、肤色、手持、前景与背景。')}</p>
+     <h4>我的企鹅</h4>
+     <p class="net-chara-lore-desc139">${outfitLines.length?outfitLines.map(x=>esc(x)).join(' · '):esc(chara.obtain||'可在企鹅装扮中自由搭配服装、头饰、脸部、肤色、手持、前景与背景。')}</p>
     </div>
     <div class="net-chara-lore-actions139">
      <button type="button" class="btn small primary" id="myCharaEquipPenguinBtn244">设为主页看板/头像</button>
@@ -2710,7 +2710,7 @@ function paintMyCharactersDOM137(host,data,cacheKey){
  const selectedPreview=myCharaState137.selectedAvatarId?buildSelectedPreviewChara139(myCharaState137.selectedAvatarId,allChars):null;
  const isSingleEquipped=Boolean(selectedPreview)||data?.status==='equipped_only'||(allChars.length<=1&&data?.status!=='demo');
  const syncBtnHTML=data?.syncable
-  ?`<button type="button" class="btn small net-chara-sync-btn137" id="syncMyCharactersBtn137" ${myCharaState137.syncing?'disabled':''}>${myCharaState137.syncing?'刷新中…':'刷新角色'}</button>`
+  ?`<button type="button" class="btn small net-chara-sync-btn137" id="syncMyCharactersBtn137" ${myCharaState137.syncing?'disabled':''}>${myCharaState137.syncing?'同步中…':'同步角色'}</button>`
   :'';
  const statusBannerHTML=data?.warning
   ?`<div class="net-chara-banner137 is-warn"><span>${esc(data.warning)}</span></div>`

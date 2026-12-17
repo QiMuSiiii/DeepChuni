@@ -779,7 +779,7 @@ function organizeDetailDialog223(box,r){
  const metaPairs=[
   ['曲师',r.artist||'—'],
   ['收录版本',verText||'—'],
-  ['乐曲种类',genreText||'—'],
+  ['乐曲分类',genreText||'—'],
   ['BPM',r.bpm||'—'],
   ['谱师',r.note_designer||r.designer||'未提供'],
   ...(songAliases.length?[['常用别名',songAliases.slice(0,12).join(' · ')]]:[])

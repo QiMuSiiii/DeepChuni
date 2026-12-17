@@ -168,12 +168,12 @@ function openProfileCardMaker(options={}){
      '<p class="card-maker-status" role="status"></p>'+
      '<div class="cm-action-primary">'+
       '<button type="button" class="btn gold cm-apply-save-btn" data-card-apply-save>'+(siteUser?'保存并同步':'保存并应用')+'</button>'+
-      '<button type="button" class="btn cm-save-btn" data-card-save disabled>保存 PNG</button>'+
+      '<button type="button" class="btn cm-save-btn" data-card-save disabled>下载 PNG</button>'+
      '</div>'+
      '<div class="cm-action-secondary">'+
       '<button type="button" class="btn small" data-card-retry hidden>重试素材</button>'+
       (returnExport?'<button type="button" class="btn small" data-card-apply-return>保存并返回导图</button>':'')+
-      '<button type="button" class="btn small" data-card-standard>标准名片</button>'+
+      '<button type="button" class="btn small" data-card-standard>切换标准名片</button>'+
       '<button type="button" class="btn small" data-card-share aria-expanded="false" aria-controls="profileCardShare" disabled>分享</button>'+
      '</div>'+
      '<div class="card-maker-share" id="profileCardShare" hidden>'+
@@ -760,7 +760,7 @@ function openProfileCardMaker(options={}){
  native.onclick=()=>output(async()=>{
   const file=new File([await png()],filename(),{type:'image/png'});
   if(!active())return;
-  if(navigator.canShare&&!navigator.canShare({files:[file]}))throw Error('系统暂不支持分享图片，可复制或保存 PNG。');
+  if(navigator.canShare&&!navigator.canShare({files:[file]}))throw Error('系统暂不支持分享图片，可复制或下载 PNG。');
   await navigator.share({files:[file],title:'DeepChuni 名片'});
  });
  copy.onclick=()=>output(async()=>{

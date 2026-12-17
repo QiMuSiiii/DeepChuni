@@ -25,9 +25,9 @@
   ['nico','niconico / V家']
  ];
  const MP_PACE_PRESETS194=[
-  {id:'fast',label:'⚡ 极速',clueSec:6,sprintSec:8,revealSec:5,turnSec:45},
-  {id:'normal',label:'🎯 标准',clueSec:12,sprintSec:12,revealSec:8,turnSec:75},
-  {id:'chill',label:'🐢 慢享',clueSec:20,sprintSec:18,revealSec:10,turnSec:120}
+  {id:'fast',label:'极速',clueSec:6,sprintSec:8,revealSec:5,turnSec:45},
+  {id:'normal',label:'标准',clueSec:12,sprintSec:12,revealSec:8,turnSec:75},
+  {id:'chill',label:'慢享',clueSec:20,sprintSec:18,revealSec:10,turnSec:120}
  ];
  function mpRoomClueSec194(r){
   if(r&&r.clueSec!=null&&Number.isFinite(Number(r.clueSec)))return Math.max(4,Math.min(30,Math.round(Number(r.clueSec))));
@@ -274,7 +274,7 @@
  function mpUpdateWsPill199(){
   const el=mpState189.hostEl?.querySelector('#mp199WsBadge');
   if(!el)return;
-  el.textContent=mpState189.wsLive?'⚡ 实时 WS':'🔄 轮询';
+  el.textContent=mpState189.wsLive?'实时连接':'标准同步';
   el.className='mp199-ws-badge '+(mpState189.wsLive?'is-live':'is-http');
   el.title=mpState189.wsLive?'已通过 Cloudflare Durable Objects WebSocket Hibernation 建立实时通道':'当前使用 HTTP 自动降级轮询同步';
  }
@@ -559,7 +559,7 @@
   canvas.style.width='100%';canvas.style.maxWidth='420px';canvas.style.height='auto';
   ctx.fillStyle='#0b1020';ctx.fillRect(0,0,420,130);
   ctx.fillStyle='#94a3b8';ctx.font='bold 13px sans-serif';ctx.textAlign='center';
-  ctx.fillText('🎼 正在加载 sdvx.in 1:1 实谱切片…',210,70);
+  ctx.fillText('正在加载 sdvx.in 1:1 实谱切片…',210,70);
   const img=await loadChartleSheet190(round.chartUrl,round.chartFallback);
   if(!canvas.isConnected)return;
   if(!img||!crops.length){
@@ -695,7 +695,7 @@
   if(r.status==='picking'&&r.round?.pickEndsAt){deadline=r.round.pickEndsAt;prefix='选曲 ';}
   else if(r.status==='playing'){
    const playEnd=r.round?.playEndsAt||r.round?.endsAt||r.round?.stageEndsAt||null;
-   if(r.round?.sprintEndsAt){deadline=playEnd?Math.min(playEnd,r.round.sprintEndsAt):r.round.sprintEndsAt;prefix='⚡ 冲刺 ';}
+   if(r.round?.sprintEndsAt){deadline=playEnd?Math.min(playEnd,r.round.sprintEndsAt):r.round.sprintEndsAt;prefix='冲刺 ';}
    else if(playEnd){deadline=playEnd;prefix=r.round?.stageEndsAt&&!r.round?.playEndsAt?'线索 ':'⏱ ';}
   }else if(r.status==='reveal'&&r.round?.revealEndsAt){deadline=r.round.revealEndsAt;prefix='下轮 ';}
   if(!deadline){el.hidden=true;return;}
@@ -730,7 +730,7 @@
    return `<div class="mp189-room-item">
     <div class="mp189-room-meta">
      <b><span class="mp189-code-pill">${esc(rm.code)}</span>${esc(rm.name||mm.name)}</b>
-     <small>${mm.icon} ${esc(mm.name)} · 房主 ${esc(rm.hostName)} · ${rm.playerCount}/${rm.maxPlayers} 人 · ${stTxt}</small>
+     <small>${esc(mm.name)} · 房主 ${esc(rm.hostName)} · ${rm.playerCount}/${rm.maxPlayers} 人 · ${stTxt}</small>
     </div>
     <button type="button" class="btn small gold" data-mp-join-code="${esc(rm.code)}">加入</button>
    </div>`;
@@ -825,16 +825,16 @@
 
   host.innerHTML=`<div class="mp189-shell">
    <div class="mp189-exp-notice191" role="note">
-    <b>🧪 实验功能</b><span>多人联机房间处于实验测试阶段，可能存在延迟、偶发断连或其他不稳定问题，欢迎通过许愿箱反馈。</span>
+    <b>实验功能</b><span>多人联机房间处于实验测试阶段，可能存在延迟、偶发断连或其他不稳定问题，欢迎通过许愿箱反馈。</span>
    </div>
-   ${prefillCode?`<div class="mp189-card mp189-prompt-bar"><div><b>🎟️ 收到房间邀请：<span class="mp189-code-pill">${esc(prefillCode)}</span></b><br><small>确认下方头像和昵称后，点击「立即进房」即可加入</small></div><button type="button" class="btn gold small" id="mp189InviteJoinBtn">立即进房</button></div>`:''}
+   ${prefillCode?`<div class="mp189-card mp189-prompt-bar"><div><b>收到房间邀请：<span class="mp189-code-pill">${esc(prefillCode)}</span></b><br><small>确认下方头像和昵称后，点击「立即进房」即可加入</small></div><button type="button" class="btn gold small" id="mp189InviteJoinBtn">立即进房</button></div>`:''}
    <div class="mp189-card mp189-banner">
     <div class="mp189-identity">
      <div class="mp189-ava-preview192"><img id="mp189MyAvaPreview" src="${esc(mpAvatarImgSrc192(curAva))}" alt=""></div>
      <input class="mp189-input" id="mp189NickInput" maxlength="36" value="${esc(nick)}" placeholder="玩家昵称" aria-label="玩家昵称" style="width:180px;flex:1 1 150px">
      <div class="mp189-ava-actions192">
-      <button type="button" class="btn small" id="mp189PickAvatarLibBtn" title="使用站内 Avatar 虚拟形象">🎭 角色库</button>
-      <button type="button" class="btn small" id="mp189UploadAvaBtn" title="上传本地图片作为房间头像">📤 上传头像</button>
+      <button type="button" class="btn small" id="mp189PickAvatarLibBtn" title="使用站内角色库头像">角色库</button>
+      <button type="button" class="btn small" id="mp189UploadAvaBtn" title="上传本地图片作为房间头像">上传头像</button>
       <input type="file" id="mp189UploadAvaInput" accept="image/png,image/jpeg,image/webp" hidden>
       <button type="button" class="btn small" id="mp189ResetIdentBtn" title="恢复为与排行榜一致的默认昵称与头像" ${hasCustom?'':'hidden'}>↻ 默认</button>
      </div>
@@ -848,10 +848,10 @@
     <div class="mp189-card">
      <div class="mp189-sec-head">
       <h3>创建联机房间</h3>
-      <small>🧪 实验功能 · 可能不稳定</small>
+      <small>实验功能 · 可能不稳定</small>
      </div>
      <div class="mp189-mode-grid" id="mp189ModeGrid">
-      ${MP_MODES189.map(m=>`<button type="button" class="mp189-mode-tile ${d.mode===m.id?'is-active':''}" data-mp-mode="${m.id}"><b>${m.icon} ${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join('')}
+      ${MP_MODES189.map(m=>`<button type="button" class="mp189-mode-tile ${d.mode===m.id?'is-active':''}" data-mp-mode="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join('')}
      </div>
      <div class="mp189-create-meta">
       <label class="mp189-rname-field">房间名称
@@ -889,7 +889,7 @@
      <div class="mp189-pub-bar192">
       <label class="mp189-check-pill192">
        <input type="checkbox" id="mp189PublicChk" ${d.isPublic?'checked':''}>
-       <span id="mp189PublicChkLbl">${d.isPublic?'🌐 公开房间（大厅可见，取消勾选则为私密）':'🔒 私密房间（仅凭房间号或分享链接进入）'}</span>
+       <span id="mp189PublicChkLbl">${d.isPublic?'公开房间（大厅可见，取消勾选则为私密）':'私密房间（仅凭房间号或分享链接进入）'}</span>
       </label>
      </div>
      <button type="button" class="btn gold" id="mp189CreateBtn" style="width:100%">立即创建房间</button>
@@ -922,7 +922,7 @@
       const img=host.querySelector('#mp189MyAvaPreview');
       if(img)img.src=mpAvatarImgSrc192(url);
       syncResetBtn();
-      toast('已切换为 Avatar 虚拟形象');
+      toast('已切换为角色库头像');
      }
     });
    }else{
@@ -1001,7 +1001,7 @@
   host.querySelector('#mp189PublicChk').onchange=e=>{
    mpState189.draft.isPublic=Boolean(e.target.checked);
    const lbl=host.querySelector('#mp189PublicChkLbl');
-   if(lbl)lbl.textContent=mpState189.draft.isPublic?'🌐 公开房间（大厅可见，取消勾选则为私密）':'🔒 私密房间（仅凭房间号或分享链接进入）';
+   if(lbl)lbl.textContent=mpState189.draft.isPublic?'公开房间（大厅可见，取消勾选则为私密）':'私密房间（仅凭房间号或分享链接进入）';
   };
   host.querySelector('#mp189CreateBtn').onclick=createRoom189;
   host.querySelector('#mp189RefreshLobbyBtn').onclick=refreshPublicRooms189;
@@ -1221,8 +1221,8 @@
      <span class="mp189-code-pill" id="mp189RoomCodePill">${esc(r.code)}</span>
      <b class="mp189-room-name190" id="mp189RoomNameHdr" title="${esc(r.name||'')}">${esc(r.name||'联机房间')}</b>
      <span id="mp189VisSlot"></span>
-     <span class="mp199-ws-badge is-http" id="mp199WsBadge" title="连接通道状态">🔄 轮询</span>
-     <span class="mp189-exp-pill191" title="实验功能，可能存在不稳定或同步问题">🧪 实验</span>
+     <span class="mp199-ws-badge is-http" id="mp199WsBadge" title="连接通道状态">标准同步</span>
+     <span class="mp189-exp-pill191" title="实验功能，可能存在不稳定或同步问题">实验</span>
      <span style="font-size:12px;font-weight:800;color:var(--ds-ink-2,#475569)" id="mp189RoomModeTitle"></span>
      <span class="mp189-timer-pill" id="mp189TimerPill" hidden></span>
     </div>
@@ -1239,20 +1239,20 @@
      <div class="mp189-card mp189-stage" id="mp189StageBox"></div>
      <div class="mp189-card mp189-guess-card190" id="mp189GuessCard" hidden>
       <div class="mp189-guess-head190">
-       <span class="mp189-guess-title190" id="mp189GuessTitle">🎯 抢答提交区（支持曲名 / 别名 / 拼音）</span>
+       <span class="mp189-guess-title190" id="mp189GuessTitle">抢答提交区（支持曲名 / 别名 / 拼音）</span>
        <span class="mp189-guess-feedback190" id="mp189GuessFeedback"></span>
       </div>
       <form class="mp189-guess-form" id="mp189GuessForm" autocomplete="off">
        <div class="mp189-ac-list" id="mp189AcList" hidden></div>
-       <input class="mp189-input" id="mp189GuessInput" maxlength="100" placeholder="🎯 输入曲名 / 中文别名抢答…">
+       <input class="mp189-input" id="mp189GuessInput" maxlength="100" placeholder="输入曲名 / 中文别名抢答…">
        <button type="submit" class="btn gold small" id="mp189GuessSubmitBtn">抢答</button>
       </form>
      </div>
     </div>
     <div class="mp189-side" id="mp189SideWrap" data-mob-tab="${mpState189.mobSideTab}">
      <div class="mp189-mob-side-tabs" role="tablist">
-      <button type="button" class="mp189-mob-tab ${mpState189.mobSideTab==='chat'?'is-active':''}" data-mp-mobtab="chat">💬 聊天室</button>
-      <button type="button" class="mp189-mob-tab ${mpState189.mobSideTab==='rank'?'is-active':''}" data-mp-mobtab="rank" id="mp189MobRankTab">🏆 排行</button>
+      <button type="button" class="mp189-mob-tab ${mpState189.mobSideTab==='chat'?'is-active':''}" data-mp-mobtab="chat">聊天室</button>
+      <button type="button" class="mp189-mob-tab ${mpState189.mobSideTab==='rank'?'is-active':''}" data-mp-mobtab="rank" id="mp189MobRankTab">排行</button>
      </div>
      <div class="mp189-card mp189-players-card190">
       <div class="mp189-sec-head" style="margin-bottom:6px">
@@ -1263,7 +1263,7 @@
      </div>
      <div class="mp189-card mp189-chat-box mp189-chat-card190">
       <div class="mp189-sec-head" style="margin-bottom:4px">
-       <h3>💬 房间聊天室</h3>
+       <h3>房间聊天室</h3>
        <small>仅聊天 · 抢答用独立框</small>
       </div>
       <div class="mp189-chat-feed" id="mp189ChatFeed"></div>
@@ -1318,10 +1318,10 @@
     });
     if(res.correct){
      fbEl.className='mp189-guess-feedback190 is-ok';
-     fbEl.textContent=res.already?'你已经猜中啦！':('🎉 猜中！+'+(res.points||0)+' 分');
+     fbEl.textContent=res.already?'你已经猜中啦！':('猜中！+'+(res.points||0)+' 分');
     }else if(res.wrongGuess){
      fbEl.className='mp189-guess-feedback190 is-err';
-     fbEl.textContent='❌ 没猜中「'+txt.slice(0,14)+'」，再试试！';
+     fbEl.textContent='没猜中「'+txt.slice(0,14)+'」，再试试！';
     }
     if(res.room){
      mpState189.room=res.room;
@@ -1391,10 +1391,10 @@
    const slot=host.querySelector('#mp189VisSlot');
    if(slot){
     if(isHost){
-     slot.innerHTML=`<label class="mp189-vis-toggle192 ${r.isPublic?'is-pub':'is-priv'}" title="勾选公开房间，取消勾选切换私密房间"><input type="checkbox" id="mp189RoomPubToggle" ${r.isPublic?'checked':''}><span>${r.isPublic?'🌐 公开':'🔒 私密'}</span></label>`;
+     slot.innerHTML=`<label class="mp189-vis-toggle192 ${r.isPublic?'is-pub':'is-priv'}" title="勾选公开房间，取消勾选切换私密房间"><input type="checkbox" id="mp189RoomPubToggle" ${r.isPublic?'checked':''}><span>${r.isPublic?'公开':'私密'}</span></label>`;
      slot.querySelector('#mp189RoomPubToggle').onchange=e=>mpPushConfig192({isPublic:Boolean(e.target.checked)});
     }else{
-     slot.innerHTML=`<span class="mp189-vis-pill ${r.isPublic?'is-pub':'is-priv'}">${r.isPublic?'🌐 公开':'🔒 私密'}</span>`;
+     slot.innerHTML=`<span class="mp189-vis-pill ${r.isPublic?'is-pub':'is-priv'}">${r.isPublic?'公开':'私密'}</span>`;
     }
    }
   }
@@ -1403,7 +1403,7 @@
   if(titleEl){
    const curNo=round?.no||(Number(r.roundIdx||0)+1);
    const roundTag=r.status==='lobby'?'等待开局':r.status==='finished'?'本局结算':`第 ${curNo}/${r.rounds} 轮`;
-   titleEl.textContent=`${mm.icon} ${mm.name} · ${roundTag}`;
+   titleEl.textContent=`${mm.name} · ${roundTag}`;
   }
   const paceBtn=host.querySelector('#mp189PaceBtn194');
   if(paceBtn)paceBtn.hidden=!(isHost&&r.status!=='lobby');
@@ -1424,9 +1424,9 @@
     const gTitle=host.querySelector('#mp189GuessTitle');
     const fbEl=host.querySelector('#mp189GuessFeedback');
     const doneAll=iSolved&&r.mode!=='letters_race';
-    if(gInp){gInp.disabled=doneAll;gInp.placeholder=doneAll?'✅ 本轮已猜中！去聊天室围观吧':'🎯 输入曲名 / 中文别名抢答…';}
+    if(gInp){gInp.disabled=doneAll;gInp.placeholder=doneAll?'本轮已猜中！去聊天室围观吧':'输入曲名 / 中文别名抢答…';}
     if(gBtn)gBtn.disabled=doneAll;
-    if(gTitle)gTitle.textContent=doneAll?'✅ 本轮已抢答成功！':'🎯 抢答提交区（支持曲名 / 别名 / 拼音）';
+    if(gTitle)gTitle.textContent=doneAll?'本轮已抢答成功！':'抢答提交区（支持曲名 / 别名 / 拼音）';
     if(fbEl&&!doneAll)fbEl.textContent='';
    }
   }
@@ -1440,14 +1440,14 @@
    const cntLbl=host.querySelector('#mp189PlayerCountLbl');
    if(cntLbl)cntLbl.textContent=sortedPlayers.length+'/12 人';
    const mobRankTab=host.querySelector('#mp189MobRankTab');
-   if(mobRankTab)mobRankTab.textContent=`🏆 排行 (${sortedPlayers.length}人)`;
+   if(mobRankTab)mobRankTab.textContent=`排行 (${sortedPlayers.length}人)`;
    const pBox=host.querySelector('#mp189PlayersBox');
    if(pBox){
     pBox.innerHTML=sortedPlayers.map((p,i)=>{
      const badges=[];
      if(p.id===r.hostId)badges.push('房主');
-     if(r.status==='playing'&&r.mode==='draw'&&p.id===round?.drawerId)badges.push('🎨画手');
-     if(solvedIds.has(p.id))badges.push('✓已中');
+     if(r.status==='playing'&&r.mode==='draw'&&p.id===round?.drawerId)badges.push('画手');
+     if(solvedIds.has(p.id))badges.push('已猜中');
      const canManage=isHost&&p.id!==me.id;
      return `<div class="mp189-player-row ${p.id===me.id?'is-me':''} ${solvedIds.has(p.id)?'is-solved':''}">
       <div class="mp189-player-name">
@@ -1482,7 +1482,7 @@
     feed.innerHTML=chat.map(m=>{
      const isSys=Boolean(m.system||m.kind==='sys'||m.kind==='hit'||!m.pid);
      const isHit=m.kind==='hit'||(isSys&&/猜中|抢答成功|猜出了/.test(m.text||''));
-     if(isHit)return `<div class="mp189-msg is-hit"><span>🎉 ${esc(m.text)}</span></div>`;
+     if(isHit)return `<div class="mp189-msg is-hit"><span>${esc(m.text)}</span></div>`;
      if(isSys)return `<div class="mp189-msg is-sys"><span>${esc(m.text)}</span></div>`;
      const rawAva=playerMap.get(m.pid)?.avatar||m.avatar;
      const ava=mpAvatarImgSrc192(rawAva);
@@ -1529,11 +1529,11 @@
    if(r.status==='lobby'){
     stageBox.innerHTML=`
      <div class="mp189-prompt-bar">
-      <div><b>等待房主开局 · ${mm.icon} ${esc(mm.name)}</b><br><small>题库：${esc(mpPoolLabel189(r.pool))} · ${r.rounds} 轮 · 线索 ${clueSec}s · 冲刺 ${sprintSec}s · 时长 ${r.turnSec}s · ${r.isPublic?'公开大厅':'私密(仅凭码/链接)'}</small></div>
+      <div><b>等待房主开局 · ${esc(mm.name)}</b><br><small>题库：${esc(mpPoolLabel189(r.pool))} · ${r.rounds} 轮 · 线索 ${clueSec}s · 冲刺 ${sprintSec}s · 时长 ${r.turnSec}s · ${r.isPublic?'公开大厅':'私密(仅凭码/链接)'}</small></div>
       ${isHost?'<button type="button" class="btn gold small" id="mp189StartBtn">开始游戏 ▶</button>':'<span class="mp189-code-pill">等待房主…</span>'}
      </div>
      ${isHost?`<div class="mp189-mode-grid">
-       ${MP_MODES189.map(m=>`<button type="button" class="mp189-mode-tile ${r.mode===m.id?'is-active':''}" data-mp-room-mode="${m.id}"><b>${m.icon} ${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join('')}
+       ${MP_MODES189.map(m=>`<button type="button" class="mp189-mode-tile ${r.mode===m.id?'is-active':''}" data-mp-room-mode="${m.id}"><b>${esc(m.name)}</b><span>${esc(m.desc)}</span></button>`).join('')}
       </div>
       <div class="mp189-cfg-row">
        <label>题库<select id="mp189RoomPool">${MP_POOLS189.map(([id,lbl])=>`<option value="${id}" ${r.pool===id?'selected':''}>${esc(lbl)}</option>`).join('')}</select></label>
@@ -1555,7 +1555,7 @@
       </div>
       <label class="mp189-check-pill192" style="margin-top:2px">
        <input type="checkbox" id="mp189RoomPubChk" ${r.isPublic?'checked':''}>
-       <span>${r.isPublic?'🌐 公开房间（在大厅列表展示，随时可取消改为私密）':'🔒 私密房间（大厅不可见，仅凭码/链接加入）'}</span>
+       <span>${r.isPublic?'公开房间（在大厅列表展示，随时可取消改为私密）':'私密房间（大厅不可见，仅凭码/链接加入）'}</span>
       </label>`:`<p class="note" style="margin:4px 0">${esc(mm.desc)}。点击上方「复制链接」邀请好友进房！</p>`}`;
     if(isHost){
      stageBox.querySelectorAll('[data-mp-room-mode]').forEach(b=>b.onclick=()=>mpPushConfig192({mode:b.dataset.mpRoomMode}));
@@ -1596,7 +1596,7 @@
    const drawerName=playerMap.get(round?.drawerId)?.name||'画手';
    if(isDrawer&&Array.isArray(round?.candidates)&&round.candidates.length){
     stageBox.innerHTML=`
-     <div class="mp189-prompt-bar"><div><b>🎨 轮到你作画！请选择 1 首曲目</b><br><small>可画曲绘、谐音或中文别名梗，超时自动选第 1 首</small></div></div>
+     <div class="mp189-prompt-bar"><div><b>轮到你作画！请选择 1 首曲目</b><br><small>可画曲绘、谐音或中文别名梗，超时自动选第 1 首</small></div></div>
      <div class="mp189-pick-grid">
       ${round.candidates.map(c=>`<button type="button" class="mp189-pick-card" data-mp-pick="${c.id}">
        <img src="/jacket/${c.id}?v=90" alt="">
@@ -1616,7 +1616,7 @@
      };
     });
    }else{
-    stageBox.innerHTML=`<div class="mp189-prompt-bar"><div><b>🎨 本轮画手：${esc(drawerName)}</b><br><small>画手正在挑题，马上开画…</small></div></div>`;
+    stageBox.innerHTML=`<div class="mp189-prompt-bar"><div><b>本轮画手：${esc(drawerName)}</b><br><small>画手正在挑题，马上开画…</small></div></div>`;
    }
    return;
   }
@@ -1631,8 +1631,8 @@
          <img src="/jacket/${ans.id}?v=90" width="36" height="36" style="border-radius:6px;object-fit:cover;flex-shrink:0" alt="">
          <div style="min-width:0"><b>请画：《${esc(ans.title)}》</b><br><small>${ans.aliases?.length?'别名：'+esc(ans.aliases.slice(0,3).join(' / ')):esc(ans.artist||'')}</small></div>
         </div>`
-      :`<div><b>🎨 ${esc(drawerName)} 正在作画</b><br><small id="mp189DrawPromptSub">${esc((round?.hints||[]).join(' · ')||'看画板并在下方「抢答框」输入曲名或别名！')}</small></div>`}
-     ${isHost?`<div class="mp189-host-stage-btns194"><button type="button" class="btn small" id="mp189AdvClueBtn194"${(round?.hints||[]).length>=2?' hidden':''}>⚡ 给提示</button><button type="button" class="btn small" id="mp189SkipBtn">揭晓本轮</button></div>`:''}
+      :`<div><b>${esc(drawerName)} 正在作画</b><br><small id="mp189DrawPromptSub">${esc((round?.hints||[]).join(' · ')||'看画板并在下方「抢答框」输入曲名或别名！')}</small></div>`}
+     ${isHost?`<div class="mp189-host-stage-btns194"><button type="button" class="btn small" id="mp189AdvClueBtn194"${(round?.hints||[]).length>=2?' hidden':''}>给提示</button><button type="button" class="btn small" id="mp189SkipBtn">揭晓本轮</button></div>`:''}
     </div>
     <div class="mp189-canvas-wrap">
      <canvas id="mp189DrawCanvas" class="mp189-canvas ${isDrawer?'':'is-readonly'}" width="640" height="420"></canvas>
@@ -1700,8 +1700,8 @@
    const mLbl=cropCnt>=2?`${cropCnt} 段实谱（每段 2 小节）`:'2 小节';
    stageBox.innerHTML=`
     <div class="mp189-prompt-bar">
-     <div><b>🎼 看谱面猜歌 · ${diffLbl} · 第 ${stg}/5 阶段</b><br><small>${round?.sprintEndsAt?`⚡ 已有玩家首杀！${sprintSec} 秒全员冲刺！`:`1:1 sdvx.in 实谱切片，每 ${clueSec} 秒自动增加谱段与线索！`}</small></div>
-     ${isHost?`<div class="mp189-host-stage-btns194">${stg<5&&!round?.sprintEndsAt?'<button type="button" class="btn small" id="mp189AdvClueBtn194">⚡ 下条线索</button>':''}<button type="button" class="btn small" id="mp189SkipBtn">揭晓答案</button></div>`:''}
+     <div><b>看谱面猜歌 · ${diffLbl} · 第 ${stg}/5 阶段</b><br><small>${round?.sprintEndsAt?`已有玩家首杀！${sprintSec} 秒全员冲刺！`:`1:1 sdvx.in 实谱切片，每 ${clueSec} 秒自动增加谱段与线索！`}</small></div>
+     ${isHost?`<div class="mp189-host-stage-btns194">${stg<5&&!round?.sprintEndsAt?'<button type="button" class="btn small" id="mp189AdvClueBtn194">下条线索</button>':''}<button type="button" class="btn small" id="mp189SkipBtn">揭晓答案</button></div>`:''}
     </div>
     <div class="mp189-chartle-stage190">
      <div class="mp189-chartle-box194">
@@ -1738,8 +1738,8 @@
    const jUrl=round?.jacketUrl||(round?.jacketId?`/jacket/${round.jacketId}?v=90`:'');
    stageBox.innerHTML=`
     <div class="mp189-prompt-bar">
-     <div><b>🔍 曲绘抢答赛 · 第 ${stg}/5 视野</b><br><small>${round?.sprintEndsAt?`⚡ 已有玩家首杀！${sprintSec} 秒冲刺！`:`每 ${clueSec} 秒扩大视野，越早猜中得分越高`}</small></div>
-     ${isHost?`<div class="mp189-host-stage-btns194">${stg<5&&!round?.sprintEndsAt?'<button type="button" class="btn small" id="mp189AdvClueBtn194">⚡ 下条线索</button>':''}<button type="button" class="btn small" id="mp189SkipBtn">揭晓答案</button></div>`:''}
+     <div><b>曲绘抢答赛 · 第 ${stg}/5 视野</b><br><small>${round?.sprintEndsAt?`已有玩家首杀！${sprintSec} 秒冲刺！`:`每 ${clueSec} 秒扩大视野，越早猜中得分越高`}</small></div>
+     ${isHost?`<div class="mp189-host-stage-btns194">${stg<5&&!round?.sprintEndsAt?'<button type="button" class="btn small" id="mp189AdvClueBtn194">下条线索</button>':''}<button type="button" class="btn small" id="mp189SkipBtn">揭晓答案</button></div>`:''}
     </div>
     <div class="mp189-lens-stage">
      <div class="mp189-lens-frame">${jUrl?`<img src="${esc(jUrl)}" alt="" style="transform-origin:${cx}% ${cy}%;transform:scale(${zoomScale})">`:''}</div>
@@ -1755,14 +1755,14 @@
    const alpha='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
    stageBox.innerHTML=`
     <div class="mp189-prompt-bar">
-     <div><b>🔤 开字母竞速 · 3 首共享题板</b><br><small>开字命中 +10 分/处；在下方抢答框输入曲名 +100 分</small></div>
+     <div><b>开字母竞速 · 3 首共享题板</b><br><small>开字命中 +10 分/处；在下方抢答框输入曲名 +100 分</small></div>
      ${isHost?'<button type="button" class="btn small" id="mp189SkipBtn">揭晓本轮</button>':''}
     </div>
     <div class="mp189-letters-board">
      ${(round?.songs||[]).map((s,idx)=>`<div class="mp189-letter-song ${s.solved?'is-solved':''}">
       <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--ds-ink-2,#64748b)">
        <span>第 ${idx+1} 题 · ${esc(s.genre||'')} · MAS ${s.masConst!=null?s.masConst.toFixed(1):'?'}</span>
-       <span>${s.solved?('✓ '+esc(playerMap.get(s.solvedBy)?.name||s.solvedBy||'已揭晓')):'未猜出'}</span>
+       <span>${s.solved?('已猜中：'+esc(playerMap.get(s.solvedBy)?.name||s.solvedBy||'已揭晓')):'未猜出'}</span>
       </div>
       <div class="mp189-letter-mask">${esc(s.solved?s.title:s.masked)}</div>
      </div>`).join('')}
@@ -1791,8 +1791,8 @@
    const stg=round?.stage||1;
    stageBox.innerHTML=`
     <div class="mp189-prompt-bar">
-     <div><b>⚡ 线索连环抢答 · 已掉落 ${stg}/5 条线索</b><br><small>${round?.sprintEndsAt?`⚡ 已有玩家首杀！${sprintSec} 秒冲刺！`:`每 ${clueSec} 秒掉落新线索，越早猜中分越高`}</small></div>
-     ${isHost?`<div class="mp189-host-stage-btns194">${stg<5&&!round?.sprintEndsAt?'<button type="button" class="btn small" id="mp189AdvClueBtn194">⚡ 下条线索</button>':''}<button type="button" class="btn small" id="mp189SkipBtn">揭晓答案</button></div>`:''}
+     <div><b>线索连环抢答 · 已掉落 ${stg}/5 条线索</b><br><small>${round?.sprintEndsAt?`已有玩家首杀！${sprintSec} 秒冲刺！`:`每 ${clueSec} 秒掉落新线索，越早猜中分越高`}</small></div>
+     ${isHost?`<div class="mp189-host-stage-btns194">${stg<5&&!round?.sprintEndsAt?'<button type="button" class="btn small" id="mp189AdvClueBtn194">下条线索</button>':''}<button type="button" class="btn small" id="mp189SkipBtn">揭晓答案</button></div>`:''}
     </div>
     <div class="mp189-clue-list">${(round?.clues||[]).map((c,i)=>`<div class="mp189-clue-row"><i>线索 ${i+1}</i><span>${esc(c)}</span></div>`).join('')}</div>
     ${stg>=5&&(round?.jacketUrl||round?.jacketId)?`<div class="mp189-lens-stage"><div class="mp189-lens-frame" style="width:170px"><img src="${esc(round.jacketUrl||('/jacket/'+round.jacketId+'?v=90'))}" alt="" style="filter:blur(7px);transform:scale(1.12)"></div></div>`:''}`;
@@ -1806,7 +1806,7 @@
    const songs=Array.isArray(round?.songs)?round.songs:null;
    stageBox.innerHTML=`
     <div class="mp189-prompt-bar">
-     <div><b>🎉 第 ${round?.no||(Number(r.roundIdx||0)+1)} 轮答案揭晓</b><br><small>${revealSec} 秒后自动进入下一轮</small></div>
+     <div><b>第 ${round?.no||(Number(r.roundIdx||0)+1)} 轮答案揭晓</b><br><small>${revealSec} 秒后自动进入下一轮</small></div>
      ${isHost?'<button type="button" class="btn gold small" id="mp189NextBtn">立即下一轮 →</button>':''}
     </div>
     ${ans?`<div class="mp189-reveal-card">
@@ -1825,10 +1825,10 @@
 
   if(r.status==='finished'){
    const top3=sortedPlayers.slice(0,3);
-   const medals=['🏆 冠军','🥈 亚军','🥉 季军'];
+   const medals=['冠军','亚军','季军'];
    stageBox.innerHTML=`
     <div class="mp189-prompt-bar">
-     <div><b>🏆 对局结束 · 最终领奖台</b><br><small>共完成 ${r.rounds} 轮 · ${mm.icon} ${esc(mm.name)}</small></div>
+     <div><b>对局结束 · 最终领奖台</b><br><small>共完成 ${r.rounds} 轮 · ${esc(mm.name)}</small></div>
      ${isHost?'<button type="button" class="btn gold small" id="mp189AgainBtn">返回大厅切玩法</button>':''}
     </div>
     <div class="mp189-podium">

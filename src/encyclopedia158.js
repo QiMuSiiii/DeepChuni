@@ -581,7 +581,7 @@ async function openTrophyGuide158(){
    </div>
    <div class="encyc-stats-line158">
     <span id="trophyHitCount158"></span>
-    <span>${hasFullInventory?`图鉴已拥有 ${ownedInGuideCount} / ${items.length}（账户共持有 ${totalCloudOwnedCount} 个称号，支持直接装备）`:'落雪仅提供当前佩戴称号，使用 DeepChuni 直连同步后即可全量对比已拥有/未拥有并一键装备'}</span>
+    <span>${hasFullInventory?`图鉴已拥有 ${ownedInGuideCount} / ${items.length}（账户共持有 ${totalCloudOwnedCount} 个称号，支持直接佩戴）`:'落雪仅提供当前佩戴称号，使用 DeepChuni 直连同步后即可全量对比已拥有/未拥有并一键佩戴'}</span>
    </div>
   </div>
   <div class="trophy-scroll158" id="trophyScroll158">
@@ -611,7 +611,7 @@ async function openTrophyGuide158(){
      ${it.st==='disc'?'<span class="trophy-tag158 is-disc">绝版</span>':''}
      ${it.cn===false?'<span class="trophy-tag158">JP</span>':''}
      ${ownedHit?'<span class="trophy-tag158 is-owned">✓ 已拥有</span>':(hasFullInventory?'<span class="trophy-tag158 is-unowned">未拥有</span>':'')}
-     ${ownedHit&&canQuickEquip?`<button type="button" class="trophy-equip-btn224" data-tr-equip="${esc(String(cloudByName224.get(normalizeSearch158(it.n))?.id??it.id??''))}" data-tr-equip-name="${esc(it.n)}">装备</button>`:''}
+     ${ownedHit&&canQuickEquip?`<button type="button" class="trophy-equip-btn224" data-tr-equip="${esc(String(cloudByName224.get(normalizeSearch158(it.n))?.id??it.id??''))}" data-tr-equip-name="${esc(it.n)}">佩戴</button>`:''}
     </span>
    </div>
    <div class="trophy-cond-zh158">${esc(it.cz||it.cj||'条件见官方说明')}${it.nt?' · '+esc(it.nt):''}${it.guide?' · <a href="https://info-chunithm.sega.jp/8226/" target="_blank" rel="noopener noreferrer">官方适用范围</a>':''}</div>
@@ -730,8 +730,8 @@ async function openTrophyGuide158(){
     const res=await api('/api/sources/'+encodeURIComponent(current.sourceId)+'/preferences',{method:'PATCH',body:JSON.stringify({...curPref,trophyId:tid})});
     if(res?.preferences){current.preferences=res.preferences;if(typeof savePreferences==='function')savePreferences(res.preferences);}
     if(typeof renderHome==='function')renderHome();
-    toast('已装备称号「'+tname+'」');
-   }catch(err){toast(err?.message||'装备称号失败');}finally{eqBtn.disabled=false;}
+    toast('已佩戴称号「'+tname+'」');
+   }catch(err){toast(err?.message||'佩戴称号失败');}finally{eqBtn.disabled=false;}
    return;
   }
   const btn=e.target?.closest?.('[data-tr-song]');

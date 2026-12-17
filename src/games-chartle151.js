@@ -673,8 +673,8 @@ function buildClueChips151(s){
  clues.push(`<span class="cl151-clue is-unlocked">实谱 <b>MASTER · ${s.visibleMeasures} 小节 (sdvx.in)</b></span>`);
  clues.push(lv>=2?`<span class="cl151-clue is-unlocked">BPM <b>${song.bpm||'—'}</b></span>`:'<span class="cl151-clue">未揭露 BPM</span>');
  clues.push(lv>=3?`<span class="cl151-clue is-unlocked">等级 <b>LV ${A().esc(song.masLevel||'—')}</b></span>`:'<span class="cl151-clue">未揭露等级</span>');
- clues.push(lv>=4?`<span class="cl151-clue is-unlocked">乐曲种类/版本 <b>${A().esc(song.genreLabel)} · ${A().esc(song.versionName)}</b></span>`:'<span class="cl151-clue">未揭露乐曲种类/版本</span>');
- clues.push(lv>=5?`<span class="cl151-clue is-unlocked">细定数 <b>${song.masConst!=null?song.masConst.toFixed(1):'—'}</b></span>`:'<span class="cl151-clue">未揭露细定数</span>');
+ clues.push(lv>=4?`<span class="cl151-clue is-unlocked">乐曲分类/版本 <b>${A().esc(song.genreLabel)} · ${A().esc(song.versionName)}</b></span>`:'<span class="cl151-clue">未揭露乐曲分类/版本</span>');
+ clues.push(lv>=5?`<span class="cl151-clue is-unlocked">定数 <b>${song.masConst!=null?song.masConst.toFixed(1):'—'}</b></span>`:'<span class="cl151-clue">未揭露定数</span>');
  clues.push(lv>=6?`<span class="cl151-clue is-unlocked">谱师/曲师 <b>${A().esc(song.masDesigner||song.artist)}</b></span>`:'<span class="cl151-clue">未揭露谱师/曲师</span>');
  if(lv>=7&&intelText){
   clues.push(`<span class="cl151-clue is-unlocked cl164-intel-clue">乐曲情报 <b>${A().esc(intelText)}</b></span>`);
@@ -718,7 +718,7 @@ function paintChartle151(host,sdvxIndex,cropsIndex){
     ${cueChip('定数',g.song.masConst!=null?g.song.masConst.toFixed(1):'—',g.cues.const)}
     ${cueChip('BPM',g.song.bpm||'—',g.cues.bpm)}
     ${cueChip('版本',g.song.versionName||'—',g.cues.ver)}
-    ${cueChip('乐曲种类',g.song.genreLabel||'—',g.cues.genre)}
+    ${cueChip('乐曲分类',g.song.genreLabel||'—',g.cues.genre)}
    </div>
   </div>`;
  }).join('');
@@ -825,7 +825,7 @@ function paintChartle151(host,sdvxIndex,cropsIndex){
      ${!s.done?`
      <div class="cl151-input-box">
       <div class="cl151-ac-wrap">
-       <input type="search" id="clGuessInput151" placeholder="输入曲名 / 别名 / 拼音 / 曲师（支持 974+ 外号）" autocomplete="off" aria-label="猜歌输入">
+       <input type="search" id="clGuessInput151" placeholder="输入曲名 / 别名 / 拼音 / 曲师" autocomplete="off" aria-label="猜歌输入">
        <div class="ac151-list" id="clGuessList151" hidden role="listbox"></div>
       </div>
       <div class="cl151-input-actions cl164-hint-actions">
@@ -930,7 +930,7 @@ function paintChartle151(host,sdvxIndex,cropsIndex){
   host.querySelector('#clHintIntelBtn164')?.addEventListener('click',()=>{
    if(s.clueLevel>=7)return;
    s.clueLevel=Math.min(7,s.clueLevel+1);
-   const names=['','实谱','BPM','等级','乐曲种类/版本','细定数','谱师/曲师','乐曲背景情报'];
+   const names=['','实谱','BPM','等级','乐曲分类/版本','定数','谱师/曲师','乐曲背景情报'];
    consumeTurn(`揭露歌曲情报：${names[s.clueLevel]||'新线索'}`);
   });
   host.querySelector('#clHintRerollBtn164')?.addEventListener('click',()=>{

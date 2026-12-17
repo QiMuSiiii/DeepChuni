@@ -20,8 +20,8 @@ function syncPartnerFromProfile(p){
  if(p.avatar==='custom-penguin-244'){
   const pFull=(typeof window.getPenguinPreviewDataUrl244==='function'&&window.getPenguinPreviewDataUrl244())||p.avatarData||themeURL('mascot-0');
   $('#partnerArt').src=pFull;
-  $('#partnerArt').alt='我的换装企鹅';
-  $('#partnerName').textContent='我的换装企鹅';
+  $('#partnerArt').alt='我的企鹅';
+  $('#partnerName').textContent='我的企鹅';
   if(metaChip)metaChip.textContent='企鹅装扮工坊';
   $$('[data-partner]').forEach(b=>b.classList.toggle('active',false));
   return;
@@ -62,7 +62,7 @@ const dataRows=typeof setRowsBase==='function'?setRowsBase:setRows;
 setRows=function(){const original=current;try{if(current)current={...current,scores:effectiveScores()};dataRows();}finally{current=original;}const scope=ratingScope(libraryRegion,constantVersion),catVer=catalog?.meta?.version,sameRatingCurve=!(Number(catVer)<21000);rows=rows.filter(r=>!r.unmatched).map(r=>{if(r.level_index===5)return {...r,constant:null,maxOp:null,rating:null,op:null,opLocked:false,isWE:true};const c=Number.isFinite(r.constant)?r.constant:null,s=r.score!==null?r.score:null;if(sameRatingCurve&&r.constant===c)return r;return {...r,constant:c,rating:(c!==null&&s!==null)?rating(c,s):null,op:(c!==null&&s!==null)?power(c,s,s===1010000?'alljusticecritical':r.full_combo):(r.played?null:0)};});b50Selection=bestSelection(rows,null,scope.version,scope.newVersions);bestKeys=new Map();for(const[k,l]of [['bests','B30'],['new_bests','N20']])for(const r of (b50Selection?.[k]||[]))bestKeys.set(key(r),l);officialBests=null;};
 function isDemo(a=current){return !!a&&(a.key==='demo'||a.key.startsWith('demo-'))}
 function emptyAccount(){return {key:'empty-'+siteUser.id,ownerId:siteUser.id,empty:true,player:{name:siteUser.display_name,rating:null,rating_possession:'normal'},scores:[],recents:[],time:Date.now(),meta:{provider:'尚未绑定数据源',version:baseCatalog?.meta.version||catalog?.meta.version||24000,warnings:[]}};}
-function applyAccessUI(){$('#demoBtn').hidden=!!siteUser;$('#bindBtn').textContent=siteUser?'绑定数据源':'登录后绑定';if(typeof renderDemoControls==='function')renderDemoControls();if($('#bindDialog').open&&!siteUser)$('#bindDialog').close();}
+function applyAccessUI(){$('#demoBtn').hidden=!!siteUser;$('#bindBtn').textContent='绑定数据源';if(typeof renderDemoControls==='function')renderDemoControls();if($('#bindDialog').open&&!siteUser)$('#bindDialog').close();}
 function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);$('#siteAccountBtn').textContent='登录 / 注册';$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
 async function selectSessionPlayer(preferred){if(!siteUser){const demoId=typeof preferred==='string'&&preferred.startsWith('demo-')?preferred.slice(5):'sample-rainbow';activate(demoAccount(demoId));return}const local=accounts.find(a=>a.key===preferred&&!a.sourceId&&!a.empty&&canViewAccount(a,siteUser,cloudSources));if(local){activate(local);return}const source=cloudSources.find(s=>'cloud-'+s.id===preferred)||(quickSyncSourceId&&cloudSources.find(s=>s.id===quickSyncSourceId))||cloudSources[0];if(source){try{await loadCloud(source.id);return}catch(e){toast('数据源暂时无法读取：'+e.message)}}activate(siteUser?emptyAccount():demoAccount());}
 function profilePlayerName(a=current){
@@ -210,7 +210,7 @@ function render(){
  if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter).sort((a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection));$('#listTitle').innerHTML='称号条件谱面 <small>'+list.length+' 张</small>';renderCards();}
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
  const isDirectCurrent237=typeof isCurrentDirectSource237==='function'?isCurrentDirectSource237():(current?.meta?.provider==='DeepChuni 直连'||current?.provider==='direct');
- if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(isDirectCurrent237?'同步成绩':quickTarget?(quickTarget.mode==='priority'?'快捷同步':'同步成绩'):(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=!siteUser||$('#globalSync').textContent==='绑定数据源';$('#globalSync').title=syncMessage||(isDirectCurrent237?'当前为直连数据源：点击打开生成微信同步链接引导':quickTarget?`一键优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
+ if(!standalone){renderFilterActions();applyOPModeUI();if(typeof syncOpInversionUI146==='function')syncOpInversionUI146();}renderHealth();$('#globalSync').disabled=syncBusy;$('#globalSync').textContent=syncBusy?'同步中…':siteUser?(isDirectCurrent237?'同步成绩':quickTarget?'同步成绩':(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?'重新导入':'绑定数据源')):'登录后绑定';if($('#quickBindTopBtn226'))$('#quickBindTopBtn226').hidden=!siteUser||$('#globalSync').textContent==='绑定数据源';$('#globalSync').title=syncMessage||(isDirectCurrent237?'当前为直连数据源：点击打开生成微信同步链接引导':quickTarget?`优先同步：${sourceProviderLabel(quickTarget.source)} · ${quickTarget.source.player?.name||quickTarget.source.friend_code}`:'读取数据源已上传的最新成绩');
  for(const id of ['listHeader','searchRow','selectedFilters','cards','pagination'])if(standalone||requested==='op')$('#'+id).hidden=true;
 }
 function filteredProgressCharts(){
@@ -251,7 +251,7 @@ function renderOPScopeComparison(s,cohort=filteredProgressRows()){
  const extra=breakdown?`<section class="op-scope-explanation"><p><b>按玩家 OP 实际贡献谱面统计。</b>非贡献谱面不参与点灯、评级和进度，仍可在列表末尾查看。理论上限在当前范围内独立计算。</p><p>当前有效贡献 ${cohort.length} 曲${breakdown.omitted.length?' · 当前范围未包含 '+breakdown.omitted.length+' 曲':''}。</p><ul>${breakdown.changes.slice(0,3).map(({home,selected})=>`<li>${esc(home.title)}：主页 ${DIFF[home.level_index]} ${opFixed(home.op,3)} / ${opFixed(home.maxOp,3)}${selected?' → 当前 '+DIFF[selected.level_index]+' '+opFixed(selected.op,3)+' / '+opFixed(selected.maxOp,3):' → 当前无符合筛选的谱面'}</li>`).join('')}</ul><p>同一 <strong>${opFixed(breakdown.targetPct)}%</strong> 目标线：当前差额 ${opFixed(breakdown.filteredGap,3)} − 已获 OP 差 ${opFixed(breakdown.opDelta,3)} ＋ 上限差 ${opFixed(breakdown.maxDelta,3)} × ${opFixed(breakdown.targetPct)}% ≈ <strong>主页差额 ${opFixed(breakdown.fullGap,3)} OP</strong>。</p></section>`:'';
  const message=same?'与主页玩家 OP 范围一致':s.personal?'筛选范围与主页不同':'当前为谱面累加，主页为每曲最高 OP';
  const line=(label,value,scope)=>`<div class="op-scope-line"><b>${label}</b><span>${opFixed(value.op,3)} / ${opFixed(value.max)} OP</span>${nextOPGapMarkup(value.op,value.max,scope)}</div>`;
- $('#overview').insertAdjacentHTML('beforeend',`<div class="op-scope-comparison ${same?'is-same':''}" data-matches-home="${same}"><details><summary>${message}${s.personal&&!same?' · '+s.opSongs.toLocaleString()+' / '+full.opSongs.toLocaleString()+' 曲':''}</summary><div class="op-scope-detail">${line('主页 · 全部普通难度',full,'profile')}${line(s.personal?'当前 · 筛选范围':'当前 · 总体 OP',s,'category')}<p>百分比保留两位可能相同；下一档差额按各自 OP 与理论上限计算。</p>${extra}</div></details>${same?'':'<button type="button" class="btn small" id="useHomeOPScope">使用主页范围</button>'}</div>`);
+ $('#overview').insertAdjacentHTML('beforeend',`<div class="op-scope-comparison ${same?'is-same':''}" data-matches-home="${same}"><details><summary>${message}${s.personal&&!same?' · '+s.opSongs.toLocaleString()+' / '+full.opSongs.toLocaleString()+' 曲':''}</summary><div class="op-scope-detail">${line('主页 · 全部普通难度',full,'profile')}${line(s.personal?'当前 · 筛选范围':'当前 · 全谱面 OP',s,'category')}<p>百分比保留两位可能相同；下一档差额按各自 OP 与理论上限计算。</p>${extra}</div></details>${same?'':'<button type="button" class="btn small" id="useHomeOPScope">使用主页范围</button>'}</div>`);
  const button=$('#useHomeOPScope');if(button)button.onclick=()=>{reset(false);$$('[data-group]').forEach(e=>e.checked=false);goalKeys=null;render();};
 }
 function allPlayerOPRows(){return rows.filter(isPlayerOPChart);}
@@ -393,7 +393,7 @@ function opLocksEditor(){
     const k=key(r),checked=isChartLocked(r),unplayed=!playedKeys.has(k);
     const constStr=Number.isFinite(r.constant)?r.constant.toFixed(1):esc(r.level||'?');
     const ndTitle=r.note_designer&&r.note_designer!=='-'?`谱师：${r.note_designer}`:'';
-    return `<label class="op-lock-row oplock-diff-chip108${checked?' is-locked':''}${whole?' is-disabled':''}" style="--d:${COLORS[r.level_index]||'#7c3aed'}" title="${esc(ndTitle)}"><input type="checkbox" data-op-lock="${k}" data-op-song-id="${id}" ${checked?'checked':''} ${whole?'disabled':''}><i class="oplock-diff-dot108"></i><span class="oplock-diff-name108">${shortDiff[r.level_index]||DIFF[r.level_index]} <b>${constStr}</b></span>${unplayed?'<em class="oplock-unplayed-dot108" title="未游玩">未游</em>':''}</label>`;
+    return `<label class="op-lock-row oplock-diff-chip108${checked?' is-locked':''}${whole?' is-disabled':''}" style="--d:${COLORS[r.level_index]||'#7c3aed'}" title="${esc(ndTitle)}"><input type="checkbox" data-op-lock="${k}" data-op-song-id="${id}" ${checked?'checked':''} ${whole?'disabled':''}><i class="oplock-diff-dot108"></i><span class="oplock-diff-name108">${shortDiff[r.level_index]||DIFF[r.level_index]} <b>${constStr}</b></span>${unplayed?'<em class="oplock-unplayed-dot108" title="未游玩">未游玩</em>':''}</label>`;
    }).join('');
    return `<article class="op-lock-song oplock-card108${isGroupLocked(group)?' is-song-locked':''}">`+
     `<div class="oplock-card-top108">`+
@@ -503,7 +503,7 @@ function opLocksEditor(){
 }
 
 function setupOPMode(){opAggregation='player';const choices=$$('[name="opAggregation"]');choices.forEach(el=>{el.checked=el.value===opAggregation;el.onchange=()=>{opAggregation=el.value;if(playerOPSelected())setDefaultDifficulties();goalKeys=null;groupPage=1;page=1;render()}});}
-function applyOPModeUI(){$$('[data-group="diff"]').forEach(el=>el.disabled=false);const all=$('[data-clear="diff"]');if(all){all.textContent='全部难度';all.onclick=()=>{$$('[data-group="diff"]').forEach(el=>el.checked=false);goalKeys=null;page=1;render()};}$$('[name="opAggregation"]').forEach(el=>el.checked=el.value===opAggregation);const note=$('#opModeAnnotation');if(note){note.textContent=opAggregation==='player'?'仅统计玩家 OP 实际贡献谱面；非贡献条目保留在列表末尾。':'※ 该模式将列出全部难度谱面，统计全谱面分数与综合进度';}}
+function applyOPModeUI(){$$('[data-group="diff"]').forEach(el=>el.disabled=false);const all=$('[data-clear="diff"]');if(all){all.onclick=()=>{$$('[data-group="diff"]').forEach(el=>el.checked=false);goalKeys=null;page=1;render()};}$$('[name="opAggregation"]').forEach(el=>el.checked=el.value===opAggregation);const note=$('#opModeAnnotation');if(note){note.textContent=opAggregation==='player'?'同曲取最高实际 OP，非贡献谱面排在列表末尾。':'逐张累加全部难度谱面，统计全谱面分数与进度。';}}
 
 
 function trophyColor(t) {
@@ -713,9 +713,9 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
  const useDirectReimport=current.meta?.provider==='DeepChuni 直连'&&quickTarget?.mode!=='priority';
  const useFileReimport=['CSV 导入','JSON 导入'].includes(current.meta?.provider)&&quickTarget?.mode!=='priority';
- const homeSyncLabel=syncBusy?'同步中…':useDirectReimport?'直连更新':useFileReimport?'重新导入':quickTarget?(quickTarget.mode==='priority'?'快捷同步':'同步成绩'):current.sourceId?'同步成绩':siteUser?'绑定数据源':'登录并绑定';
+ const homeSyncLabel=syncBusy?'同步中…':useDirectReimport?'同步成绩':useFileReimport?'重新导入':quickTarget?'同步成绩':current.sourceId?'同步成绩':siteUser?'绑定数据源':'登录并绑定';
  const quickSource=quickTarget?.source;
- const syncTitle=quickSource?'一键同步将优先更新：'+sourceProviderLabel(quickSource)+' · '+(quickSource.player?.name||quickSource.friend_code):'';
+ const syncTitle=quickSource?'同步成绩将优先更新：'+sourceProviderLabel(quickSource)+' · '+(quickSource.player?.name||quickSource.friend_code):'';
  const quickPriorityChip=quickTarget?.mode==='priority'?`<span class="quick-sync-priority-chip" title="${esc(syncTitle)}"><span class="quick-sync-priority-label">优先源：</span><span class="quick-sync-priority-provider">${esc(sourceProviderLabel(quickSource).split(' · ')[0])}</span><span class="quick-sync-priority-account"> · ${esc(quickSource.player?.name||quickSource.friend_code)}</span></span>`:'';
  const homeReadStatus95=syncMessage||(['CSV 导入','JSON 导入'].includes(current.meta?.provider)?csvImportStatus(current.scores,current.meta?.provider==='JSON 导入'?'JSON 成绩':'CSV 成绩'):!demo?'上次读取 '+safeDate(current.meta?.readAt||new Date(current.time).toISOString()):'演示数据按统一公式计算');
  const ratingCount=recalculated?`B30 ${recalculated.oldCount}/30${recalculated.legacy?'':` · N20 ${recalculated.newCount}/20`}`:'';
@@ -723,7 +723,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  const ratingContext=(recalculated?.legacy?' · 缺少旧版 R10，仅供参考':newRatingScope?`（${newRatingScope}）`:'')+
   (recalculated&&localOP?.unknownConstants?` · ${localOP.unknownConstants} 张谱面缺少定数，未计入 OP`:'');
  const homeActions=`<div class="profile-actions">
-  <button class="btn${demo?' demo-quiet-action':''}" id="editProfile">编辑资料</button>
+  <button class="btn${demo?' demo-quiet-action':''}" id="editProfile">编辑资料卡</button>
   <button class="btn gold" id="homeSync" ${syncBusy?'disabled':''} title="${esc(syncTitle)}">${homeSyncLabel}</button>
   <p class="sync-status profile-rating-count95" title="${esc(ratingCount+ratingContext)}">${esc(ratingCount)}${ratingContext?`<span class="profile-rating-context">${esc(ratingContext)}</span>`:''}</p>
   <div class="profile-read-line95">${quickPriorityChip}<p class="sync-status profile-read-time95" role="status" title="${esc(homeReadStatus95)}">${esc(homeReadStatus95)}</p></div>
@@ -773,7 +773,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  const equippedTrophies297=theoretical?[]:(typeof selectedTrophies297==='function'?selectedTrophies297(trophyData,pref,p):(t?[t]:[]));
  const homeTrophyMarkup297=renderTrophyStack297(equippedTrophies297,theoretical);
  const homePenguinMarkup297=(siteUser&&!demo&&!isPreview197&&!theoretical&&pref.showHomePenguin!==false&&typeof window!=='undefined'&&typeof window.buildPenguinStageHtml244==='function')
-  ?`<section class="home-penguin-card297" id="homeVirtualAvatar297" aria-label="你的虚拟形象"><div class="home-penguin-head297"><h3>你的虚拟形象</h3><span class="home-penguin-jump-hint297">我的企鹅 →</span></div><button type="button" class="home-penguin-stage-btn297" id="homePenguinJumpBtn297" aria-label="点击前往收藏品进度 - 我的角色 - 我的企鹅"><div class="home-penguin-stage-shell297"><div class="pg244-stage home-penguin-stage297">${window.buildPenguinStageHtml244()}</div></div></button></section>`
+  ?`<section class="home-penguin-card297" id="homeVirtualAvatar297" aria-label="我的企鹅"><div class="home-penguin-head297"><h3>我的企鹅</h3><span class="home-penguin-jump-hint297">企鹅装扮 →</span></div><button type="button" class="home-penguin-stage-btn297" id="homePenguinJumpBtn297" aria-label="点击前往收藏品进度 - 我的角色 - 我的企鹅"><div class="home-penguin-stage-shell297"><div class="pg244-stage home-penguin-stage297">${window.buildPenguinStageHtml244()}</div></div></button></section>`
   :'';
  $('#profilePage').innerHTML=`${homeSourceBarHTML226()}<article class="player-home compact-profile possession-${pref.board}${theoretical?' theoretical-profile':''}${!theoretical&&!equippedTrophies297.length?' has-no-trophy297':''}">${theoretical?theoryStormMarkup():'<span class="board-orbital-rim144" aria-hidden="true"></span>'}<div class="profile-top"><span>${theoretical?'全理论值演示':isPreview197?'免注册 B50 预览':demo?'演示档案':'CHUNITHM'}</span><span>${BOARD_LABELS[pref.board]}</span></div>${homeTrophyMarkup297}<div class="compact-player"><button class="avatar-edit" id="editAvatar" aria-label="编辑头像"><span class="avatar-clip138"><img class="avatar-head138" src="${esc(avatarHeadURL(pref))}" alt="玩家头像"></span></button><div class="compact-name"><h2>${esc(profilePlayerName())}</h2><div class="friend-code ${isHidden?'is-hidden':''}" id="homeFriendCodeBox"><span id="homeFriendCodeText">${friendCodeDisplay}</span>${!theoretical&&!demo&&!isPreview197&&rawFriendCode?`<button type="button" class="btn-code-toggle" id="toggleFriendCodeBtn" aria-controls="homeFriendCodeText" title="${isHidden?'点击临时查看好友码':'点击隐藏好友码'}" aria-label="切换好友码显隐">${PROFILE_VISIBILITY_ICON}</button>`:''}</div>${profileLevelCluster120}${profileCharacterLevel}</div><div class="profile-rating" role="group" aria-label="Rating">${ratingMarkup(recalculated?.value??null,true)}<button type="button" class="rule-help-btn198 is-rating" id="ratingRuleBtn198" popovertarget="ratingRulePopover198" aria-label="查看 Rating 计算口径" title="查看 Rating 计算口径">?</button>${profileClassEmblem120}</div></div><div class="profile-bottom"><div class="compact-op"><span class="op-lines272"><span class="player-op-value"><span class="op-label198">玩家 OP<button type="button" class="rule-help-btn198 is-inline" id="opRuleBtn198" popovertarget="opRulePopover198" aria-label="查看玩家 OP 计算口径" title="查看玩家 OP 计算口径">?</button><span class="op-colon198">：</span></span><b>${opFixed(localOP?.op)} / ${opFixed(localOP?.max)}</b></span>${syncedOpHTML267}</span><strong>${localOP?`${localOP.missing?'≥ ':''}${localOP.max?opFixed(localOP.pct):'—'}<small>%</small>`:'—'}</strong></div><div class="profile-op-next">${homeGapMarkup}</div>${homeActions}</div></article>${homePenguinMarkup297}${ratingPopHtml198}${opPopHtml198}`;
  wireHomeSourceBar226();
@@ -1000,13 +1000,13 @@ function openCnUploadGuideDialog197(){
   dlg.setAttribute('aria-labelledby','cnUploadGuideTitle197');
   dlg.innerHTML=`
    <form method="dialog" class="dialoghead">
-    <h2 id="cnUploadGuideTitle197">3 步国服传分速成指引</h2>
+    <h2 id="cnUploadGuideTitle197">国服首次传分说明</h2>
     <button type="submit" class="textbtn" value="close" aria-label="关闭指引">关闭</button>
    </form>
-   <p class="onboard197-dialog-lead">第一次查中二节奏国服成绩？只需 1 分钟即可在水鱼或落雪完成首次传分，之后一键同步到 DeepChuni：</p>
+   <p class="onboard197-dialog-lead">第一次查中二节奏国服成绩，需要先在落雪或水鱼完成一次传分，之后可同步到本站。登录本站后也可在「绑定数据源」中使用 DeepChuni 微信直连，无需第三方查分器。</p>
    <ol class="onboard197-steps">
     <li>
-     <b>第 1 步 · 注册任一国服查分器</b>
+     <b>第 1 步 · 注册国服查分器</b>
      <p>选择 <b>落雪查分器</b>（<code>maimai.lxns.net</code>，支持完整全曲成绩与角色信息）或 <b>水鱼查分器</b>（<code>diving-fish.com</code>），注册并登录账号。</p>
     </li>
     <li>
@@ -1014,13 +1014,13 @@ function openCnUploadGuideDialog197(){
      <p>在查分器教程页开启本地代理或使用小程序/传分脚本，在微信「舞萌｜中二」公众号内进入中二节奏成绩页，等待自动上传完成。</p>
     </li>
     <li>
-     <b>第 3 步 · 回到 DeepChuni 秒出 B50 与全曲 OP</b>
-     <p>已传分后，可直接点击下方「免注册预览 B50」输入水鱼用户名或落雪好友码试看；登录本站后一键授权落雪/水鱼，永久保存成长曲线与 QQ 机器人查分！</p>
+     <b>第 3 步 · 回到 DeepChuni 查看 B50 与全曲 OP</b>
+     <p>传分后，可在主页「预览 B50」输入水鱼用户名或落雪好友码试看；登录本站并授权落雪或水鱼后，可保存成长曲线并使用 QQ 机器人查分。</p>
     </li>
    </ol>
    <div class="onboard197-dialog-actions">
     <button type="button" class="btn gold" id="guideGoLogin197">前往登录 / 一键授权</button>
-    <button type="button" class="btn" id="guideGoPreview197">我已传分，直接输入预览 B50</button>
+    <button type="button" class="btn" id="guideGoPreview197">我已传分，预览 B50</button>
    </div>`;
   dlg.addEventListener('close',()=>{dlg.returnValue='';});
   dlg.querySelector('#guideGoLogin197')?.addEventListener('click',()=>{
@@ -1074,7 +1074,7 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
   const pill=document.createElement('div');
   pill.id='onboardingRestore197';
   pill.className='onboard197-restore';
-  pill.innerHTML=`<button type="button" class="textbtn" id="onboardRestoreBtn197">展开 15 秒新手查分引导 · 免注册预览 B50</button>`;
+  pill.innerHTML=`<button type="button" class="textbtn" id="onboardRestoreBtn197">展开新手引导 · 免注册预览 B50</button>`;
   profilePage.append(pill);
   pill.querySelector('#onboardRestoreBtn197').onclick=()=>{
    try{localStorage.removeItem('chuni-onboard197-dismissed');}catch{}
@@ -1087,12 +1087,12 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
  const card=document.createElement('section');
  card.id='onboardingCard197';
  card.className='onboard197-card';
- card.setAttribute('aria-label','15 秒快速查分引导');
+ card.setAttribute('aria-label','新手查分引导');
  card.innerHTML=`
   <div class="onboard197-head">
    <div class="onboard197-head-copy">
-    <span class="onboard197-kicker">15 秒极速体验</span>
-    <h3>免注册秒看我的 B50，或一键授权同步全曲 OP</h3>
+    <span class="onboard197-kicker">免注册试看</span>
+    <h3>输入用户名或好友码预览 B50，或登录同步全部成绩</h3>
    </div>
    <button type="button" class="textbtn onboard197-dismiss" id="onboardDismiss197" aria-label="收起新手引导">收起</button>
   </div>
@@ -1102,14 +1102,14 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
     <button type="button" class="btn small${onboardingProvider197==='lxns'?' gold':''}" data-preview-prov="lxns"${lxnsReady?'':' title="未配置落雪公开预览密钥时可先用水鱼或直接授权登录"'}>落雪好友码</button>
    </div>
    <div class="onboard197-input-wrap">
-    <input type="text" id="previewQuery197" maxlength="64" autocomplete="off" placeholder="${onboardingProvider197==='lxns'?'输入 5–20 位落雪好友码（只读预览）':'输入水鱼用户名（免注册秒看 B50）'}" aria-label="输入水鱼用户名或落雪好友码">
-    <button type="submit" class="btn gold small" id="previewSubmit197">立刻预览 B50</button>
+    <input type="text" id="previewQuery197" maxlength="64" autocomplete="off" placeholder="${onboardingProvider197==='lxns'?'输入 5–20 位落雪好友码（只读预览）':'输入水鱼用户名（免注册预览）'}" aria-label="输入水鱼用户名或落雪好友码">
+    <button type="submit" class="btn gold small" id="previewSubmit197">预览 B50</button>
    </div>
   </form>
   <p class="onboard197-status" id="previewStatus197" role="status" aria-live="polite" hidden></p>
   <div class="onboard197-foot">
    <button type="button" class="btn small" id="onboardLoginBtn197">登录 / 一键授权落雪与水鱼</button>
-   <button type="button" class="btn small" id="onboardGuideBtn197">还没传过分？看 3 步国服传分速成</button>
+   <button type="button" class="btn small" id="onboardGuideBtn197">国服新手传分指引</button>
   </div>`;
  profilePage.append(card);
  const queryInput=card.querySelector('#previewQuery197');
@@ -1119,7 +1119,7 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
   btn.onclick=()=>{
    onboardingProvider197=btn.dataset.previewProv==='lxns'?'lxns':'fish';
    card.querySelectorAll('[data-preview-prov]').forEach(b=>b.classList.toggle('gold',b.dataset.previewProv===onboardingProvider197));
-   queryInput.placeholder=onboardingProvider197==='lxns'?'输入 5–20 位落雪好友码（只读预览）':'输入水鱼用户名（免注册秒看 B50）';
+   queryInput.placeholder=onboardingProvider197==='lxns'?'输入 5–20 位落雪好友码（只读预览）':'输入水鱼用户名（免注册预览）';
    statusEl.hidden=true;
    queryInput.focus();
   };
@@ -1153,7 +1153,7 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
    statusEl.hidden=false;
   }finally{
    submitBtn.disabled=false;
-   submitBtn.textContent='立刻预览 B50';
+   submitBtn.textContent='预览 B50';
   }
  };
  card.querySelector('#onboardLoginBtn197').onclick=()=>{
@@ -1168,7 +1168,7 @@ function mountOnboardingAndPreview197(profilePage,isPreview){
 }
 function profileBoundSourcesHTML(){
  if(!siteUser){
-  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源与快捷同步</strong><small>未登录</small></div><p class="note">当前处于游客 / 演示模式。登录后可以绑定落雪、水鱼、直连或导入文件档案。</p><button type="button" class="btn small gold" id="profileGoBind">登录 / 绑定数据源</button></section>`;
+  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源与优先同步</strong><small>未登录</small></div><p class="note">当前处于游客 / 演示模式。登录后可以绑定落雪、水鱼、直连或导入文件档案。</p><button type="button" class="btn small gold" id="profileGoBind">登录 / 绑定数据源</button></section>`;
  }
  const shortTime=ts=>{if(!ts)return '尚未同步';const d=new Date(ts);if(Number.isNaN(d.getTime()))return '尚未同步';const pad=n=>String(n).padStart(2,'0');return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
  const syncable=cloudSources.filter(s=>typeof isSyncableSource==='function'?isSyncableSource(s):!['csv','json'].includes(s.provider));
@@ -1176,9 +1176,9 @@ function profileBoundSourcesHTML(){
   const isAct=String(current?.sourceId)===String(s.id),isPri=String(quickSyncSourceId)===String(s.id);
   const provShort=typeof sourceProviderShort226==='function'?sourceProviderShort226(s):sourceProviderLabel(s);
   const idPart=['csv','json'].includes(s.provider)?'文件快照':esc(s.friend_code||'—');
-  return `<button type="button" class="profile-bound-item is-clickable226 ${isAct?'is-active226':''} ${isPri?'is-priority':''}" data-profile-switch-source="${esc(s.id)}" aria-pressed="${isAct}"><div class="pb226-top"><b class="pb226-name">${esc(s.displayName||s.player?.name||'未命名玩家')}</b><span class="source79-prov226 prov-${esc(s.provider)}">${esc(provShort)}</span>${isPri?'<span class="bound-tag is-priority">优先</span>':''}<span class="pb226-state ${isAct?'is-cur':''}">${isAct?'✓ 当前':'切换 →'}</span></div><div class="pb226-sub"><span>${idPart} · ${esc(shortTime(s.syncedAt))}${s.health?.status==='reauthorize'?' · 需重授':''}</span></div></button>`;
+  return `<button type="button" class="profile-bound-item is-clickable226 ${isAct?'is-active226':''} ${isPri?'is-priority':''}" data-profile-switch-source="${esc(s.id)}" aria-pressed="${isAct}"><div class="pb226-top"><b class="pb226-name">${esc(s.displayName||s.player?.name||'未命名玩家')}</b><span class="source79-prov226 prov-${esc(s.provider)}">${esc(provShort)}</span>${isPri?'<span class="bound-tag is-priority">优先</span>':''}<span class="pb226-state ${isAct?'is-cur':''}">${isAct?'✓ 当前':'切换 →'}</span></div><div class="pb226-sub"><span>${idPart} · ${esc(shortTime(s.syncedAt))}${s.health?.status==='reauthorize'?' · 需重新授权':''}</span></div></button>`;
  }).join(''):'<p class="note">该账号还没有绑定落雪、水鱼、直连或成绩文件。</p>';
- const selectHTML=syncable.length?`<div class="quick-sync-field"><label for="quickSyncSourceSelect">快捷同步优先数据源</label><select id="quickSyncSourceSelect"><option value="">跟随当前查看的在线档案（默认）</option>${syncable.map(s=>`<option value="${esc(s.id)}" ${quickSyncSourceId===s.id?'selected':''}>${esc(sourceProviderLabel(s))} · ${esc(s.displayName||s.player?.name||s.friend_code)}${['csv','json'].includes(s.provider)?'':' ('+esc(s.friend_code)+')'}</option>`).join('')}</select></div>`:'';
+ const selectHTML=syncable.length?`<div class="quick-sync-field"><label for="quickSyncSourceSelect">优先同步数据源</label><select id="quickSyncSourceSelect"><option value="">跟随当前查看的在线档案（默认）</option>${syncable.map(s=>`<option value="${esc(s.id)}" ${quickSyncSourceId===s.id?'selected':''}>${esc(sourceProviderLabel(s))} · ${esc(s.displayName||s.player?.name||s.friend_code)}${['csv','json'].includes(s.provider)?'':' ('+esc(s.friend_code)+')'}</option>`).join('')}</select></div>`:'';
  return `<section class="profile-bound-section" id="profileBoundInfo"><div class="profile-bound-head"><strong>已绑定数据源（点击直接切换）</strong><small>${cloudSources.length} 个档案</small></div><div class="profile-bound-list">${listHTML}</div>${selectHTML}<div class="pb226-foot-acts"><button type="button" class="btn small gold" id="profileQuickBindNew226">＋ 绑定新数据源</button><button type="button" class="btn small" id="profileGoBind">管理全部数据源</button></div></section>`;
 }
 async function downloadUserAvatar107(draftPref){
@@ -1228,7 +1228,7 @@ function profileEditor(){settingsDraft={...preferences()};editorImage=null;const
       <button type="button" class="btn small profile-avatar-library-button" id="profileAvatarLibrary">角色库</button>
       <button type="button" class="btn small gold" id="usePenguinAvatarBtn304">企鹅头像</button>
       <button type="button" class="btn small" id="avatarUploadTrigger238">上传头像</button>
-      <button type="button" class="btn small profile-avatar-save-button107" id="saveCurrentAvatarBtn107">保存</button>
+      <button type="button" class="btn small profile-avatar-save-button107" id="saveCurrentAvatarBtn107">下载头像</button>
      </div>
      <input id="avatarUpload" type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label="上传头像">
     </div>
@@ -1268,7 +1268,7 @@ function profileEditor(){settingsDraft={...preferences()};editorImage=null;const
     <button type="button" class="btn small" id="clearProfileTargetOp107">恢复 0.01%</button>
    </div>
    <div class="pe238-toggle-pills">
-    <label class="pe238-pill-chk"><input type="checkbox" id="profileShowHomePenguin297" ${settingsDraft.showHomePenguin!==false?'checked':''}><span>主页显示虚拟形象</span></label>
+    <label class="pe238-pill-chk"><input type="checkbox" id="profileShowHomePenguin297" ${settingsDraft.showHomePenguin!==false?'checked':''}><span>主页显示我的企鹅</span></label>
     <label class="pe238-pill-chk"><input type="checkbox" id="profileHideFriendCode" ${settingsDraft.hideFriendCode?'checked':''}><span>隐藏好友码</span></label>
     ${siteUser?`<label class="pe238-pill-chk"><input type="checkbox" id="profileHideLevel" ${leaderboardPreferences(siteUser.preferences).hideLevel?'checked':''}><span>隐藏等级与星数</span></label>`:''}
     <label class="pe238-pill-chk"><input type="checkbox" id="profileShowCharacterLevel" ${settingsDraft.showCharacterLevel===true?'checked':''}><span>显示角色 RANK</span></label>
@@ -1361,7 +1361,7 @@ function profileEditor(){settingsDraft={...preferences()};editorImage=null;const
  $('#avatarUpload').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>4*1024*1024)throw Error('请选择不超过4 MB的PNG、JPEG或WebP');const bitmap=await createImageBitmap(file);if(bitmap.width>8192||bitmap.height>8192||bitmap.width<16||bitmap.height<16){bitmap.close();throw Error('图片尺寸须在16～8192像素之间')}editorImage?.close();editorImage=bitmap;$('#avatarCrop').hidden=false;$('#avatarZoom').value=1;$('#avatarX').value=$('#avatarY').value=.5;cropAvatar();}catch(err){$('#profileSaveError').textContent=err.message}};
  for(const id of ['avatarZoom','avatarX','avatarY'])$('#'+id).oninput=cropAvatar;
  if($('#clearProfileTargetOp107'))$('#clearProfileTargetOp107').onclick=()=>{if($('#profileTargetOpPct107'))$('#profileTargetOpPct107').value='';delete settingsDraft.targetOpPct;};
- $('#editOPLocks').onclick=()=>{opLocksEditor();};$('#saveProfile').onclick=async()=>{const b=$('#saveProfile');b.disabled=true;try{syncBoardDraft();syncCeDraft120();const lowerBoard=POSSESSION_BOARD_ORDER127.indexOf(settingsDraft.board)<POSSESSION_BOARD_ORDER127.indexOf(unlocked);if(isDemo(current)){if(lowerBoard)settingsDraft.demoBoardManual=true;else delete settingsDraft.demoBoardManual;}else{if(lowerBoard)settingsDraft.boardManual=true;else delete settingsDraft.boardManual;}const name=$('#profileDisplayName');if(name){const value=name.value.trim();if(value.length>64||/[\p{Cc}]/u.test(value))throw Error('显示名称须为 64 字以内的单行文字');settingsDraft.displayName=value;}const targetOpInp=$('#profileTargetOpPct107');if(targetOpInp){const rawTarget=targetOpInp.value.trim();if(!rawTarget){delete settingsDraft.targetOpPct;}else{const tNum=Number(rawTarget);if(!Number.isFinite(tNum)||tNum<=0||tNum>100)throw Error('自定义目标 OP 百分比须在 0.01～100 之间');const curMetrics=profileScopedMetrics(),curPct=curMetrics?.op?.max>0?(curMetrics.op.op/curMetrics.op.max*100):0;if(tNum<=curPct+1e-7){delete settingsDraft.targetOpPct;}else{settingsDraft.targetOpPct=Number(tNum.toFixed(2));}}}settingsDraft.autoSyncAvatar=$('#profileAutoSyncAvatar107')?Boolean($('#profileAutoSyncAvatar107').checked):true;settingsDraft.autoSyncTrophy=$('#profileAutoSyncTrophy300')?Boolean($('#profileAutoSyncTrophy300').checked):true;settingsDraft.showHomePenguin=$('#profileShowHomePenguin297')?Boolean($('#profileShowHomePenguin297').checked):true;settingsDraft.hideFriendCode=Boolean($('#profileHideFriendCode')?.checked);settingsDraft.showCharacterLevel=$('#profileShowCharacterLevel').checked;const quickSel=$('#quickSyncSourceSelect'),nextQuickId=quickSel?(quickSel.value||null):undefined;if(!current?.empty)await persistPreferences(settingsDraft);if(siteUser&&quickSel&&nextQuickId!==(quickSyncSourceId||null))await setQuickSyncSource(nextQuickId);const hideLevel=$('#profileHideLevel')?.checked;if(hideLevel!==undefined&&hideLevel!==leaderboardPreferences(siteUser?.preferences).hideLevel)await window.DeepChuni107.saveLeaderboardSettings({hideLevel});editorImage?.close();editorImage=null;$('#profileEditor').close();render();toast(quickSel?'资料卡与快捷同步设置已保存':'资料卡已保存')}catch(e){$('#profileSaveError').textContent=e.message}finally{b.disabled=false}};show('profileEditor');updateTrophyMarquee108($('#profileEditor'));
+ $('#editOPLocks').onclick=()=>{opLocksEditor();};$('#saveProfile').onclick=async()=>{const b=$('#saveProfile');b.disabled=true;try{syncBoardDraft();syncCeDraft120();const lowerBoard=POSSESSION_BOARD_ORDER127.indexOf(settingsDraft.board)<POSSESSION_BOARD_ORDER127.indexOf(unlocked);if(isDemo(current)){if(lowerBoard)settingsDraft.demoBoardManual=true;else delete settingsDraft.demoBoardManual;}else{if(lowerBoard)settingsDraft.boardManual=true;else delete settingsDraft.boardManual;}const name=$('#profileDisplayName');if(name){const value=name.value.trim();if(value.length>64||/[\p{Cc}]/u.test(value))throw Error('显示名称须为 64 字以内的单行文字');settingsDraft.displayName=value;}const targetOpInp=$('#profileTargetOpPct107');if(targetOpInp){const rawTarget=targetOpInp.value.trim();if(!rawTarget){delete settingsDraft.targetOpPct;}else{const tNum=Number(rawTarget);if(!Number.isFinite(tNum)||tNum<=0||tNum>100)throw Error('自定义目标 OP 百分比须在 0.01～100 之间');const curMetrics=profileScopedMetrics(),curPct=curMetrics?.op?.max>0?(curMetrics.op.op/curMetrics.op.max*100):0;if(tNum<=curPct+1e-7){delete settingsDraft.targetOpPct;}else{settingsDraft.targetOpPct=Number(tNum.toFixed(2));}}}settingsDraft.autoSyncAvatar=$('#profileAutoSyncAvatar107')?Boolean($('#profileAutoSyncAvatar107').checked):true;settingsDraft.autoSyncTrophy=$('#profileAutoSyncTrophy300')?Boolean($('#profileAutoSyncTrophy300').checked):true;settingsDraft.showHomePenguin=$('#profileShowHomePenguin297')?Boolean($('#profileShowHomePenguin297').checked):true;settingsDraft.hideFriendCode=Boolean($('#profileHideFriendCode')?.checked);settingsDraft.showCharacterLevel=$('#profileShowCharacterLevel').checked;const quickSel=$('#quickSyncSourceSelect'),nextQuickId=quickSel?(quickSel.value||null):undefined;if(!current?.empty)await persistPreferences(settingsDraft);if(siteUser&&quickSel&&nextQuickId!==(quickSyncSourceId||null))await setQuickSyncSource(nextQuickId);const hideLevel=$('#profileHideLevel')?.checked;if(hideLevel!==undefined&&hideLevel!==leaderboardPreferences(siteUser?.preferences).hideLevel)await window.DeepChuni107.saveLeaderboardSettings({hideLevel});editorImage?.close();editorImage=null;$('#profileEditor').close();render();toast(quickSel?'资料卡与优先同步设置已保存':'资料卡已保存')}catch(e){$('#profileSaveError').textContent=e.message}finally{b.disabled=false}};show('profileEditor');updateTrophyMarquee108($('#profileEditor'));
 }
 function cropAvatar(){if(!editorImage)return;const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const side=Math.min(editorImage.width,editorImage.height)/Number($('#avatarZoom').value),x=(editorImage.width-side)*Number($('#avatarX').value),y=(editorImage.height-side)*Number($('#avatarY').value);canvas.getContext('2d').drawImage(editorImage,x,y,side,side,0,0,256,256);settingsDraft.avatarData=canvas.toDataURL('image/webp',.82);if(settingsDraft.avatarData.length>130000){$('#profileSaveError').textContent='头像压缩后仍过大，请换一张图片';delete settingsDraft.avatarData;return}if(settingsDraft.avatar==='custom-penguin-244')settingsDraft.avatar='avatar-blue-whale-reference';settingsDraft.autoSyncAvatar=false;if($('#profileAutoSyncAvatar107'))$('#profileAutoSyncAvatar107').checked=false;const prevEl=$('#avatarPreview');prevEl.src=settingsDraft.avatarData;if(typeof frameAvatarHead138==='function')frameAvatarHead138(prevEl);}
 let versionCatalogPending=null,versionCatalogError='';
@@ -1450,7 +1450,7 @@ function renderVersionPage(){
   return;
  }
  ensureVersionProgressSource();const names=[...new Set(activeVersionTrophies().map(t=>t.name.replace(/^(Spirit|Tribute|Legend) of /,'')))];if(!names.includes(trophyVersionName))trophyVersionName=names[names.length-1]||'';
- $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}<div class="version-trophy-controls120"><label>曲库 <select id="versionRegion" aria-label="收藏品进度曲库"><option value="cn" ${libraryRegion==='cn'?'selected':''}>国服</option><option value="jp" ${libraryRegion==='jp'?'selected':''}>日服</option></select></label><label>版本 <select id="trophyVersion" aria-label="称号版本">${names.map(n=>`<option ${n===trophyVersionName?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div></div><div id="trophyProgress" class="trophy-grid title-choices" aria-label="选择称号档位"></div><section id="trophySongProgress"></section><details class="title-help"><summary>称号判定说明</summary><p class="note">紫谱全部符合要求时标记「紫谱已确认」，称号仍为灰色；BASIC–MASTER 四个难度的全部要求谱面达成后才会点亮。本站进度不代表游戏内已领取。部分称号使用游戏截图，编号未确认时暂不支持装备。</p></details>`;
+ $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}<div class="version-trophy-controls120"><label>曲库 <select id="versionRegion" aria-label="收藏品进度曲库"><option value="cn" ${libraryRegion==='cn'?'selected':''}>国服</option><option value="jp" ${libraryRegion==='jp'?'selected':''}>日服</option></select></label><label>版本 <select id="trophyVersion" aria-label="称号版本">${names.map(n=>`<option ${n===trophyVersionName?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div></div><div id="trophyProgress" class="trophy-grid title-choices" aria-label="选择称号档位"></div><section id="trophySongProgress"></section><details class="title-help"><summary>称号判定说明</summary><p class="note">紫谱全部符合要求时标记「紫谱已确认」，称号仍为灰色；BASIC–MASTER 四个难度的全部要求谱面达成后才会点亮。本站进度不代表游戏内已领取。部分称号使用游戏截图，编号未确认时暂不支持佩戴。</p></details>`;
  $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
  $('#versionRegion').onchange=e=>{libraryRegion=e.target.value;constantVersion=defaultConstantVersion(libraryRegion);trophyDetailId=null;trophyDifficulty='3';trophyPage=1;changeQueryCatalog();};
  if(libraryRegion==='jp'&&!versionProgressSource()){$('#trophyProgress').innerHTML=versionCatalogError?`<p role="status">${esc(versionCatalogError)} <button id="retryVersionCatalog" class="btn">重试</button></p>`:'<p role="status">正在读取日服收藏品进度…</p>';if($('#retryVersionCatalog'))$('#retryVersionCatalog').onclick=()=>{versionCatalogError='';renderVersionPage();};return;}
@@ -1470,13 +1470,13 @@ function versionAchievement(trophy){
 }
 function renderTrophies(){
  const trophies=activeVersionTrophies(),visible=['Legend','Tribute','Spirit'].map(tier=>trophies.find(t=>t.name===tier+' of '+trophyVersionName)).filter(Boolean);if(!visible.some(t=>String(t.id)===String(trophyDetailId)))trophyDetailId=visible[0]?.id;
- $('#trophyProgress').innerHTML=visible.map(t=>{const p=versionAchievement(t),status=p.achieved?'achieved':p.confirmed?'confirmed':'locked',name=t.name.split(' of ')[0];return `<button type="button" data-title-state="${status}" class="trophy-card title-${status} ${String(t.id)===String(trophyDetailId)?'selected':''}" data-title-progress="${t.id}" aria-pressed="${String(t.id)===String(trophyDetailId)}" aria-label="${esc(t.name)} · ${p.achieved?'已点亮':p.confirmed?'紫谱确认，尚未点亮':'尚未点亮'} · 查看曲目"><span class="tier-name">${name}<i aria-hidden="true">${p.achieved?'✦':p.confirmed?'✓':''}</i></span>${versionTrophyArt(t,p.achieved)}<span class="tier-count">紫谱 ${p.purpleComplete}/${p.purpleTotal}</span><span class="title-state88">${p.achieved?'✦ 已达成':p.confirmed?'✓ 已确认':'尚未达成'}</span></button>`}).join('');
+ $('#trophyProgress').innerHTML=visible.map(t=>{const p=versionAchievement(t),status=p.achieved?'achieved':p.confirmed?'confirmed':'locked',name=t.name.split(' of ')[0];return `<button type="button" data-title-state="${status}" class="trophy-card title-${status} ${String(t.id)===String(trophyDetailId)?'selected':''}" data-title-progress="${t.id}" aria-pressed="${String(t.id)===String(trophyDetailId)}" aria-label="${esc(t.name)} · ${p.achieved?'已点亮':p.confirmed?'紫谱确认，尚未点亮':'尚未点亮'} · 查看曲目"><span class="tier-name">${name}<i aria-hidden="true">${p.achieved?'✦':p.confirmed?'✓':''}</i></span>${versionTrophyArt(t,p.achieved)}<span class="tier-count">紫谱 ${p.purpleComplete}/${p.purpleTotal}</span><span class="title-state88">${p.achieved?'已达成':p.confirmed?'紫谱已确认':'未达成'}</span></button>`}).join('');
  $$('[data-title-progress]').forEach(b=>b.onclick=()=>{trophyDetailId=b.dataset.titleProgress;trophyDifficulty='3';trophyPage=1;renderTrophies()});renderTitleSongs();
 }
 function renderTitleSongs(){
  const t=activeVersionTrophies().find(t=>String(t.id)===String(trophyDetailId)),root=$('#trophySongProgress');if(!t){root.innerHTML='';return}const progress=versionAchievement(t),name=t.name.split(' of ')[0],status=progress.achieved?'achieved':progress.confirmed?'confirmed':'locked';
  const entries=sortTitleEntries(progress.entries.filter(r=>trophyDifficulty==='all'||String(r.level_index)===trophyDifficulty),trophySortDirection,trophyDifficulty==='all'),pages=Math.max(1,Math.ceil(entries.length/16));trophyPage=Math.min(trophyPage,pages);
- root.innerHTML=`<div class="selected-title title-${status}" data-title-state="${status}"><div class="selected-title-art"><h3${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</h3>${versionTrophyArt(t,progress.achieved)}</div><div class="selected-title-status"><strong class="title-verdict">${progress.achieved?'【'+name+'达成！】':'尚未达成'}</strong>${progress.confirmed&&!progress.achieved?'<span class="title-confirmation88">✓ 紫谱已确认</span>':''}<span>紫谱 ${progress.purpleComplete}/${progress.purpleTotal} · 全难度 ${progress.complete}/${progress.total}</span><div class="mini-track" aria-label="称号全难度进度 ${progress.complete} / ${progress.total}"><i style="width:${progress.total?progress.complete/progress.total*100:0}%"></i></div></div></div>${t.progressOnly?'<p class="note version-progress-source">按日服 MATE 曲库快照统计 BASIC–MASTER，不含 ULTIMA。游戏称号领取以官方记录为准。</p>':''}<div class="title-song-heading"><label>谱面难度<select id="trophyDifficulty">${[['3','MASTER · 紫谱'],['4','ULTIMA · 黑谱'],['2','EXPERT · 红谱'],['1','ADVANCED · 黄谱'],['0','BASIC · 绿谱'],['all','全部难度 · 紫谱优先']].map(([v,n])=>`<option value="${v}" ${v===trophyDifficulty?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" class="btn small sort-direction" id="trophySortDirection" aria-label="切换版本曲目定数排序方向">${trophySortDirection==='asc'?'↑ 升序':'↓ 降序'}</button></div><p class="title-list-summary">定数${trophySortDirection==='asc'?'从低到高':'从高到低'}${trophyDifficulty==='all'?' · 紫谱优先':''} · 已达成 ${entries.filter(r=>r.achieved).length}/${entries.length}</p><div class="title-song-grid">${entries.slice((trophyPage-1)*16,trophyPage*16).map(r=>`<button class="title-song ${r.achieved?'song-achieved':'song-locked'}" data-title-song="${chartKey(r)}" style="--d:${COLORS[r.level_index]}"><img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" loading="lazy" decoding="async" width="54" height="54" alt=""><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><small>${DIFF[r.level_index]} ${esc(r.level||'—')} · 定数 ${r.constant?.toFixed(1)??'未知'}</small><small>要求 ${esc(r.requirement)} · ${r.score==null?'分数未取得':r.score.toLocaleString()}</small></span><em>${r.achieved?'✦ 达成':'未达成'}</em></button>`).join('')||'<p class="note">该称号没有此难度的要求谱面。</p>'}</div><div class="group-pagination"><button class="btn small" id="titlePrev" ${trophyPage===1?'disabled':''}>上一页</button><span>${trophyPage} / ${pages}</span><button class="btn small" id="titleNext" ${trophyPage===pages?'disabled':''}>下一页</button></div>`;
+ root.innerHTML=`<div class="selected-title title-${status}" data-title-state="${status}"><div class="selected-title-art"><h3${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}>${esc(t.name)}</h3>${versionTrophyArt(t,progress.achieved)}</div><div class="selected-title-status"><strong class="title-verdict">${progress.achieved?name+' 已达成':'未达成'}</strong>${progress.confirmed&&!progress.achieved?'<span class="title-confirmation88">紫谱已确认</span>':''}<span>紫谱 ${progress.purpleComplete}/${progress.purpleTotal} · 全难度 ${progress.complete}/${progress.total}</span><div class="mini-track" aria-label="称号全难度进度 ${progress.complete} / ${progress.total}"><i style="width:${progress.total?progress.complete/progress.total*100:0}%"></i></div></div></div>${t.progressOnly?'<p class="note version-progress-source">按日服 MATE 曲库快照统计 BASIC–MASTER，不含 ULTIMA。游戏称号领取以官方记录为准。</p>':''}<div class="title-song-heading"><label>谱面难度<select id="trophyDifficulty">${[['3','MASTER · 紫谱'],['4','ULTIMA · 黑谱'],['2','EXPERT · 红谱'],['1','ADVANCED · 黄谱'],['0','BASIC · 绿谱'],['all','全部难度 · 紫谱优先']].map(([v,n])=>`<option value="${v}" ${v===trophyDifficulty?'selected':''}>${n}</option>`).join('')}</select></label><button type="button" class="btn small sort-direction" id="trophySortDirection" aria-label="切换版本曲目定数排序方向">${trophySortDirection==='asc'?'↑ 升序':'↓ 降序'}</button></div><p class="title-list-summary">定数${trophySortDirection==='asc'?'从低到高':'从高到低'}${trophyDifficulty==='all'?' · 紫谱优先':''} · 已达成 ${entries.filter(r=>r.achieved).length}/${entries.length}</p><div class="title-song-grid">${entries.slice((trophyPage-1)*16,trophyPage*16).map(r=>`<button class="title-song ${r.achieved?'song-achieved':'song-locked'}" data-title-song="${chartKey(r)}" style="--d:${COLORS[r.level_index]}"><img class="jacket" src="/jacket/${r.jacket||r.id}?v=90" loading="lazy" decoding="async" width="54" height="54" alt=""><span><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><small>${DIFF[r.level_index]} ${esc(r.level||'—')} · 定数 ${r.constant?.toFixed(1)??'未知'}</small><small>要求 ${esc(r.requirement)} · ${r.score==null?'分数未取得':r.score.toLocaleString()}</small></span><em>${r.achieved?'✦ 达成':'未达成'}</em></button>`).join('')||'<p class="note">该称号没有此难度的要求谱面。</p>'}</div><div class="group-pagination"><button class="btn small" id="titlePrev" ${trophyPage===1?'disabled':''}>上一页</button><span>${trophyPage} / ${pages}</span><button class="btn small" id="titleNext" ${trophyPage===pages?'disabled':''}>下一页</button></div>`;
  $('#trophyDifficulty').onchange=e=>{trophyDifficulty=e.target.value;trophyPage=1;renderTitleSongs()};$('#trophySortDirection').onclick=()=>{trophySortDirection=trophySortDirection==='asc'?'desc':'asc';trophyPage=1;renderTitleSongs()};$('#titlePrev').onclick=()=>{trophyPage--;renderTitleSongs()};$('#titleNext').onclick=()=>{trophyPage++;renderTitleSongs()};$$('[data-title-song]').forEach(b=>b.onclick=()=>{const r=versionProgressRows().find(r=>chartKey(r)===b.dataset.titleSong);if(r)detail(r);else toast('当前曲库没有匹配到该要求谱面，暂不判定达成')});
 }
 function syncQueryControls104(){
@@ -1660,7 +1660,7 @@ const renderCardsPrevious=renderCards;renderCards=function(){
           const isCounted=isChartCountedInPlayerOP(r,rows);
           if(!isCounted){
             el.classList.add('op-not-counted');
-            badges.push(`<span class="op-not-counted-tag">【该难度谱面不计入OP】</span>`);
+            badges.push(`<span class="op-not-counted-tag" title="同曲已有更高 OP 的谱面，本谱面不计入玩家 OP">未计入 OP</span>`);
           }
         }
       }
@@ -1676,7 +1676,7 @@ let categoryGroupRender109=null;
 function renderGroups(){
  $('#categorySortDirection').textContent=categorySortDirection==='asc'?'↑ 升序':'↓ 降序';
  const host=$('#categoryCards'),dimension=$('#categoryBy').value,pool=filteredProgressCharts(),personal=selectedOPScope(),previous=categoryGroupRender109;
- if(!$('#categoryBy option[value="constant"]'))$('#categoryBy').insertAdjacentHTML('beforeend','<option value="constant">细定数</option><option value="completion">FC / AJ状态</option>');
+ if(!$('#categoryBy option[value="constant"]'))$('#categoryBy').insertAdjacentHTML('beforeend','<option value="constant">定数</option><option value="completion">FC / AJ状态</option>');
  const samePool=previous?.rows===rows&&previous.pool.length===pool.length&&pool.every((row,index)=>row===previous.pool[index]);
  const sameGrouping=samePool&&previous.dimension===dimension&&previous.direction===categorySortDirection;
  const groups=sameGrouping?previous.groups:groupedCohorts(pool,dimension);
@@ -1696,7 +1696,7 @@ function renderGroups(){
    return `<article class="composite-folder is-we-no-op142" data-op-tier="we"><div class="folder-head"><h3>${esc(label)}</h3><button class="btn small" data-open-group="${esc(v)}">查看谱面</button></div><div class="folder-op we-folder-meta142"><span class="we-badge105">WORLD'S END</span><span>WORLD'S END · ${s.n} 谱面 · ${s.played} 已游玩 · 不计入 OP</span></div>${progressPlates(s)}</article>`;
   }
   const cohort=personal?playerOPContributionRows101(g,rows,representatives101):opEligible(g),s=calculateProgress(cohort,personal),opTone=typeof opPctTier128==='function'?opPctTier128(s.pct,s.n):'white';
-  return `<article class="composite-folder" data-op-tier="${opTone}"><div class="folder-head${dimension==='level'?' has-level-export102':''}"><h3>${esc(label)}</h3>${dimension==='level'?`<button type="button" class="btn small level-score-list102" data-export-level102="${esc(v)}" aria-label="导出 LV ${esc(v)} 分数列表"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5h8a2 2 0 0 1 2 2v11H4v-11a2 2 0 0 1 2-2Z"/><path d="M7 7h6M7 10h6M7 13h3"/></svg>分数列表</button>`:''}<button class="btn small" data-open-group="${esc(v)}">查看谱面</button></div><div class="folder-op"><strong class="op-pct-tone128 op-tone-${opTone}" data-op-tier="${opTone}">${s.missing&&!s.unknownConstants?'≥ ':''}${s.unknownConstants&&!s.max?'—':opFixed(s.pct)}%</strong><span>${s.unknownConstants?'仅计已知定数 · ':''}${s.personal?'玩家 OP':'总体 OP'} ${opFixed(s.op,4)} / ${opFixed(s.max,4)} · ${s.n} 谱面</span></div>${gemBar(gemSegment(s.op,s.max,opVisualClass(s.pct),'OP'),s.pct,'OP '+opFixed(s.pct)+'%')}${progressPlates(s)}</article>`;
+  return `<article class="composite-folder" data-op-tier="${opTone}"><div class="folder-head${dimension==='level'?' has-level-export102':''}"><h3>${esc(label)}</h3>${dimension==='level'?`<button type="button" class="btn small level-score-list102" data-export-level102="${esc(v)}" aria-label="导出 LV ${esc(v)} 分数表"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.5h8a2 2 0 0 1 2 2v11H4v-11a2 2 0 0 1 2-2Z"/><path d="M7 7h6M7 10h6M7 13h3"/></svg>导出分数表</button>`:''}<button class="btn small" data-open-group="${esc(v)}">查看谱面</button></div><div class="folder-op"><strong class="op-pct-tone128 op-tone-${opTone}" data-op-tier="${opTone}">${s.missing&&!s.unknownConstants?'≥ ':''}${s.unknownConstants&&!s.max?'—':opFixed(s.pct)}%</strong><span>${s.unknownConstants?'仅计已知定数 · ':''}${s.personal?'玩家 OP':'全谱面 OP'} ${opFixed(s.op,4)} / ${opFixed(s.max,4)} · ${s.n} 谱面</span></div>${gemBar(gemSegment(s.op,s.max,opVisualClass(s.pct),'OP'),s.pct,'OP '+opFixed(s.pct)+'%')}${progressPlates(s)}</article>`;
  }).join('')||'<p>没有符合条件的分类</p>';
  host.insertAdjacentHTML('beforeend',`<div class="group-pagination"><button class="btn small" id="groupPrev" ${groupPage===1?'disabled':''}>上一页</button><span>${groupPage} / ${pages}</span><button class="btn small" id="groupNext" ${groupPage===pages?'disabled':''}>下一页</button></div>`);
  host.querySelectorAll('[data-export-level102]').forEach(b=>b.onclick=()=>openLevelScoreList102(b.dataset.exportLevel102));
@@ -1792,8 +1792,8 @@ function setupRefactor(){
   partner.classList.remove('mascot-tap');void partner.offsetWidth;partner.classList.add('mascot-tap');
  };
  const hidden=read('chuni-hide-partner',false);$('#partnerTalk').hidden=hidden;
- $('#hidePartner').textContent=hidden?'显示 Avatar':'隐藏 Avatar';
- $('#hidePartner').onclick=()=>{const hidden=!$('#partnerTalk').hidden;$('#partnerTalk').hidden=hidden;$('#partnerBubble').textContent='';$('#hidePartner').textContent=hidden?'显示 Avatar':'隐藏 Avatar';localStorage.setItem('chuni-hide-partner',JSON.stringify(hidden));};
+ $('#hidePartner').textContent=hidden?'显示看板角色':'隐藏看板角色';
+ $('#hidePartner').onclick=()=>{const hidden=!$('#partnerTalk').hidden;$('#partnerTalk').hidden=hidden;$('#partnerBubble').textContent='';$('#hidePartner').textContent=hidden?'显示看板角色':'隐藏看板角色';localStorage.setItem('chuni-hide-partner',JSON.stringify(hidden));};
 }
 const installOld=installFeatureControls;
 installFeatureControls=function(){installOld();setupRefactor()};
@@ -1917,7 +1917,7 @@ async function manualScoreEditor(initial=null){
   if(siteUser&&siteUser.id!==owner){dialog.close();return;}
   const cnIds=new Set(baseCatalog.songs.filter(s=>!s.disabled).map(s=>s.id)),allSongs=data.songs;let selected=initial?.id||null;
   const existing=()=>manualScores.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));
-  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form>${!siteUser?'<p class="note" style="color:var(--art-accent);font-weight:700">◈ 访客 / 演示模式下，手动成绩保存在这台设备上。登录后可将新记录保存到账号。</p>':''}<label for="manualSearch">搜索曲名 / 曲师 / ID</label><input id="manualSearch" type="search" placeholder="输入日服曲目名称"><label class="checkbox-row"><input id="manualJPOnly" type="checkbox" ${!initial||!cnIds.has(initial.id)?'checked':''}>仅显示国服没有的曲目</label><label for="manualSong">乐曲</label><select id="manualSong" size="5" aria-label="手动录入乐曲"></select><label for="manualDifficulty">谱面难度</label><select id="manualDifficulty"></select><div class="manual-inputs"><label>分数<input id="manualScore" type="number" min="0" max="1010000" step="1" placeholder="0～1010000" required></label><label>达成标记<select id="manualCombo"><option value="">无 FC</option><option value="fullcombo">FC</option><option value="alljustice">AJ</option><option value="alljusticecritical">AJC</option></select></label></div><p id="manualScoreStatus" role="status"></p><div class="manual-actions"><button class="btn gold" id="saveManualScore">保存成绩</button><button class="btn" id="removeManualScore" hidden>移除手动成绩</button></div>`;
+  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form>${!siteUser?'<p class="note" style="color:var(--art-accent);font-weight:700">访客 / 演示模式下，手动成绩保存在这台设备上。登录后可将新记录保存到账号。</p>':''}<label for="manualSearch">搜索曲名 / 曲师 / ID</label><input id="manualSearch" type="search" placeholder="输入日服曲目名称"><label class="checkbox-row"><input id="manualJPOnly" type="checkbox" ${!initial||!cnIds.has(initial.id)?'checked':''}>仅显示国服没有的曲目</label><label for="manualSong">乐曲</label><select id="manualSong" size="5" aria-label="手动录入乐曲"></select><label for="manualDifficulty">谱面难度</label><select id="manualDifficulty"></select><div class="manual-inputs"><label>分数<input id="manualScore" type="number" min="0" max="1010000" step="1" placeholder="0～1010000" required></label><label>达成标记<select id="manualCombo"><option value="">无 FC</option><option value="fullcombo">FC</option><option value="alljustice">AJ</option><option value="alljusticecritical">AJC</option></select></label></div><p id="manualScoreStatus" role="status"></p><div class="manual-actions"><button class="btn gold" id="saveManualScore">保存成绩</button><button class="btn" id="removeManualScore" hidden>移除手动成绩</button></div>`;
   const fillScore=()=>{const saved=existing(),source=current.scores?.find(r=>r.id===Number($('#manualSong').value)&&r.level_index===Number($('#manualDifficulty').value));$('#manualScore').value=saved?.score??source?.score??(initial?.id===Number($('#manualSong').value)&&initial?.level_index===Number($('#manualDifficulty').value)?initial.score:'');$('#manualCombo').value=saved?.full_combo??source?.full_combo??'';$('#removeManualScore').hidden=!saved;};
   const fillDifficulties=()=>{const song=allSongs.find(s=>s.id===Number($('#manualSong').value));$('#manualDifficulty').innerHTML=(song?.difficulties||[]).map(d=>`<option value="${d.difficulty}">${DIFF[d.difficulty]} ${esc(d.level)}</option>`).join('');$('#manualDifficulty').value=String(song?.difficulties.some(d=>d.difficulty===(initial?.level_index??3))?initial?.level_index??3:song?.difficulties[0]?.difficulty??'');fillScore();};
   const search=()=>{const q=normalizedAliasText($('#manualSearch').value),songs=allSongs.filter(s=>(!$('#manualJPOnly').checked||!cnIds.has(s.id))&&(!q||searchMatch({...s,note_designer:(s.difficulties||[]).map(d=>d.note_designer||'').join(' ')},$('#manualSearch').value))).sort((a,b)=>a.title.localeCompare(b.title,'ja'));const shown=songs.slice(0,100);if(selected&&!shown.some(s=>s.id===selected)){const found=songs.find(s=>s.id===selected);if(found)shown.unshift(found);}if(!shown.some(s=>s.id===selected))selected=shown[0]?.id||null;$('#manualSong').innerHTML=shown.map(s=>`<option value="${s.id}" ${s.id===selected?'selected':''}>${esc(s.title)}</option>`).join('');$('#saveManualScore').disabled=!shown.length;$('#manualScoreStatus').textContent=songs.length?'找到 '+songs.length+' 首'+(songs.length>100?'，请搜索缩小范围':''):'没有符合条件的曲目';fillDifficulties();};

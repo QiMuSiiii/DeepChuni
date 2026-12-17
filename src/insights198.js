@@ -1156,7 +1156,7 @@ async function openRivalCompare199(opts={}){
             <td class="num">${it.myScore.toLocaleString()}</td>
             <td class="num">${it.rivalScore.toLocaleString()}</td>
             <td class="num rv199-neg">${it.delta.toLocaleString()}</td>
-            <td><button type="button" class="btn small rv199-todo-btn ${added?'is-added':''}" data-rv-todo="${k}">${added?'已在待打':'+ 待打'}</button></td>
+            <td><button type="button" class="btn small rv199-todo-btn ${added?'is-added':''}" data-rv-todo="${k}">${added?'已待打':'+ 待打'}</button></td>
            </tr>`;
           }).join('')}
          </tbody>
@@ -1172,7 +1172,7 @@ async function openRivalCompare199(opts={}){
      <form class="rv199-add-form" id="rvAddForm199">
       <input type="text" id="rvTargetInput199" aria-label="好友专属短链名或用户名" maxlength="40" autocomplete="off">
       <button type="submit" class="btn gold small">+ 添加劲敌 (${state.rivals.length}/10)</button>
-      <button type="button" class="btn small" id="rvOpenShowcaseBtn199">我的展柜/授权 (${state.self.rivalEnabled?'已开':'未开'})</button>
+      <button type="button" class="btn small" id="rvOpenShowcaseBtn199">隐私与展柜（${state.self.rivalEnabled?'已开':'未开'}）</button>
      </form>`:''}
     <div class="rv199-filters">
      <select id="rvLevelSel199" aria-label="按等级筛选">
@@ -1272,7 +1272,7 @@ async function openRivalCompare199(opts={}){
      const targetScore=Math.min(1010000,it.rivalScore+1);
      if(typeof window.DeepChuni105?.addTodo==='function'){
       window.DeepChuni105.addTodo(row,{targetType:'score',targetValue:targetScore},`劲敌复仇·追超 ${cmp.rival.name}（差 ${Math.abs(it.delta)}）`);
-      btn.textContent='已在待打';
+      btn.textContent='已待打';
       btn.classList.add('is-added');
      }
     };
@@ -1315,7 +1315,7 @@ function ensureShowcaseDialog199(){
   <form method="dialog" class="dialoghead insight198-head">
    <div>
     <h2 id="showcaseTitle199">公开个人展柜 &amp; 劲敌隐私设置</h2>
-    <p class="insight198-sub">默认完全隐私关闭；主动开启后可分享专属个人展柜链接，或允许好友进行 1v1 踩头对比</p>
+    <p class="insight198-sub">默认完全隐私关闭；主动开启后可分享专属个人展柜链接，或允许好友进行 1v1 成绩对比</p>
    </div>
    <button class="btn small insight198-close" value="close" aria-label="关闭">关闭</button>
   </form>
@@ -1333,7 +1333,7 @@ async function openShowcaseSettings199(){
  if(!loggedIn){
   body.innerHTML=`
    <div class="rv199-empty-box">
-    <p>公开个人展柜与劲敌 1v1 授权需要登录 DeepChuni 云端账号后配置，所有隐私开关默认关闭。</p>
+    <p>请先登录本站账号，再配置公开个人展柜与劲敌 1v1 授权；所有隐私开关默认关闭。</p>
     <button type="button" class="btn gold small" id="scLoginBtn199">去登录 / 注册</button>
    </div>`;
   body.querySelector('#scLoginBtn199')?.addEventListener('click',()=>{
@@ -1367,7 +1367,7 @@ async function openShowcaseSettings199(){
    :playedRows.slice(0,8);
 
   body.innerHTML=`
-   <div class="sc199-privacy-note">🔒 隐私保护原则：公开个人展柜与劲敌 1v1 对比均默认关闭；关闭后外部链接会立即失效，且不允许好友拉取对比成绩。</div>
+   <div class="sc199-privacy-note">隐私保护原则：公开个人展柜与劲敌 1v1 对比均默认关闭；关闭后外部链接会立即失效，且不允许好友拉取对比成绩。</div>
    <form class="sc199-form" id="scForm199">
     <label class="sc199-toggle">
      <input type="checkbox" id="scShowcaseToggle199" ${settings.showcaseEnabled?'checked':''}>
@@ -1375,7 +1375,7 @@ async function openShowcaseSettings199(){
     </label>
     <label class="sc199-toggle">
      <input type="checkbox" id="scRivalToggle199" ${settings.rivalEnabled?'checked':''}>
-     <span><b>允许好友将我设为劲敌（1v1 踩头对比）</b><small>开启后，好友可凭你的专属短链名或账号用户名绑定你，进行同谱成绩对比</small></span>
+     <span><b>允许好友将我设为劲敌（1v1 成绩对比）</b><small>开启后，好友可凭你的专属短链名或账号用户名绑定你，进行同谱成绩对比</small></span>
     </label>
     <div class="sc199-field-row">
      <label class="sc199-field">

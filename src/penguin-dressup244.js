@@ -123,7 +123,7 @@
   if(!wardrobeTask){
    const rev=(typeof CLIENT_ASSET_REVS141!=='undefined'&&CLIENT_ASSET_REVS141?.penguinWardrobe)||'244';
    wardrobeTask=api('/asset/penguin-wardrobe244?v='+encodeURIComponent(rev)).then(d=>{
-    if(!d||!Array.isArray(d.items))throw Error('企鹅换装目录加载失败');
+    if(!d||!Array.isArray(d.items))throw Error('企鹅装扮目录加载失败');
     wardrobeCache=d;
     return d;
    }).finally(()=>{wardrobeTask=null;});
@@ -313,7 +313,7 @@
    if(typeof editorImage!=='undefined'&&editorImage){try{editorImage.close();}catch{}editorImage=null;}
    const prev=$('#avatarPreview');
    if(prev){prev.src=sqUrl;if(typeof frameAvatarHead138==='function')frameAvatarHead138(prev);}
-   toast('已选定换装企鹅头像，点击“保存资料卡”即可生效');
+   toast('已选定企鹅头像，点击“保存资料卡”即可生效');
    return saved;
   }
   if(typeof current!=='undefined'&&current&&typeof persistPreferences==='function'){
@@ -321,7 +321,7 @@
    await persistPreferences(p);
   }
   if(typeof selectPartner==='function')selectPartner('custom-penguin-244');
-  toast('已将你的换装企鹅设为玩家头像与主页看板');
+  toast('已将我的企鹅设为玩家头像与主页看板');
   return saved;
  }
 
@@ -405,7 +405,7 @@
 
   const pagerEl=dlg.querySelector('#pg244Pager');
   if(pagerEl){
-   pagerEl.innerHTML=`<button type="button" class="btn small" id="pg244Prev" ${curPage<=1?'disabled':''}>‹ 上页</button><span>第 ${curPage} / ${totalPages} 页</span><button type="button" class="btn small" id="pg244Next" ${curPage>=totalPages?'disabled':''}>下页 ›</button>`;
+   pagerEl.innerHTML=`<button type="button" class="btn small" id="pg244Prev" ${curPage<=1?'disabled':''}>上一页</button><span>第 ${curPage} / ${totalPages} 页</span><button type="button" class="btn small" id="pg244Next" ${curPage>=totalPages?'disabled':''}>下一页</button>`;
    const prev=pagerEl.querySelector('#pg244Prev'),next=pagerEl.querySelector('#pg244Next');
    if(prev)prev.onclick=()=>{curPage--;paintDressupUI(dlg);dlg.querySelector('.pg244-wardrobe-scroll')?.scrollTo?.(0,0);};
    if(next)next.onclick=()=>{curPage++;paintDressupUI(dlg);dlg.querySelector('.pg244-wardrobe-scroll')?.scrollTo?.(0,0);};
@@ -420,10 +420,10 @@
   draftOutfit=loadSavedOutfit();
   dlg.innerHTML=`
    <div class="dialoghead pg244-dialoghead">
-    <div><h2>企鹅换装 <small class="pg244-sub">CHUNITHM-NET AVATAR CUSTOMIZE</small></h2></div>
+    <div><h2>企鹅装扮 <small class="pg244-sub">CHUNITHM-NET AVATAR CUSTOMIZE</small></h2></div>
     <button type="button" class="textbtn pg244-close-btn" id="pg244Close">关闭</button>
    </div>
-   <div class="pg244-body" id="pg244Body"><p role="status" class="pg244-loading">正在加载 CHUNITHM-NET 823 件企鹅部位装扮…</p></div>
+   <div class="pg244-body" id="pg244Body"><p role="status" class="pg244-loading">正在加载企鹅装扮目录…</p></div>
   `;
   dlg.querySelector('#pg244Close').onclick=()=>dlg.close();
   if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
@@ -506,7 +506,7 @@
     const b=e.currentTarget;b.disabled=true;b.textContent='保存中…';
     try{
      await savePenguinOutfit244(draftOutfit);
-     toast('企鹅装扮已保存！可在「我的角色」中随时选择装备');
+     toast('企鹅装扮已保存，可在「我的企鹅」或角色库中选用');
     }catch(err){toast('保存失败：'+(err?.message||err));}
     finally{b.disabled=false;b.textContent='保存装扮';}
    };
@@ -571,8 +571,8 @@
    HOME_TOOL_LIST.splice(insertAt,0,{
     id:'penguinDressup',
     homeId:'homePenguinDressup244',
-    shortLabel:'企鹅换装',
-    label:'企鹅换装',
+    shortLabel:'企鹅装扮',
+    label:'企鹅装扮',
     icon:'',
     desc:'CHUNITHM-NET 同款 7 部位企鹅装扮，保存后可在我的角色中装备',
     run:openPenguinDressup244
@@ -651,7 +651,7 @@
     const cv=await renderPenguinCanvas244(o);
     const a=document.createElement('a');
     a.href=cv.toDataURL('image/png');a.download='deepchuni-my-penguin.png';a.click();
-    toast('已导出高清我的企鹅 PNG');
+    toast('已导出企鹅装扮 PNG');
    }catch(err){toast('导出失败：'+(err?.message||err));}
    finally{b.disabled=false;}
   });

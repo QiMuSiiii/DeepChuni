@@ -42,7 +42,7 @@ async function reviewFileImport(prepared){
    const previous=sourceId?targetSnapshot:null;if(sourceId&&previous?.sourceId!==sourceId)throw Error('请等待档案读取完成');
    if(siteUser?.id!==owner)throw Error('账号已切换，请重新导入');
    const selected=sources.find(s=>s.id===sourceId),compactChars=compactFileImportCharacters137(prepared.characters),compactRecents=compactFileImportRecents305(prepared.recents),compactTrophyIds=Array.isArray(prepared.trophyIds)&&prepared.trophyIds.length?prepared.trophyIds.slice(0,12000).filter(x=>Number.isInteger(x)&&x>0):undefined,compactPenguin=prepared.penguinOutfit&&typeof prepared.penguinOutfit==='object'&&Object.keys(prepared.penguinOutfit).length?prepared.penguinOutfit:undefined,payload={format:prepared.format,name,region:prepared.region,scores:compactFileImportScores(prepared.scores),player:compactFileImportPlayer(prepared.player),...(compactChars?{characters:compactChars}:{}),...(compactRecents?{recents:compactRecents}:{}),...(compactTrophyIds?.length?{trophyIds:compactTrophyIds}:{}),...(compactPenguin?{penguinOutfit:compactPenguin}:{}),...(sourceId?{sourceId,expectedRevision:previous.meta?.importRevision||selected.syncedAt}:{})};
-   const body=JSON.stringify(payload);if(new TextEncoder().encode(body).byteLength>2200000)throw Error('归一化后的成绩超过 2.2 MB，请拆分文件后导入');
+   const body=JSON.stringify(payload);if(new TextEncoder().encode(body).byteLength>2200000)throw Error('整理后的成绩数据超过 2.2 MB，请拆分文件后导入');
    const data=await api('/api/import/file',{method:'POST',body});
    if(siteUser?.id!==owner){dialog.close();return;}
    await refreshSession();

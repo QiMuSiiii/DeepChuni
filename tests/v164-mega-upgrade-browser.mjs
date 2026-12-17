@@ -383,14 +383,14 @@ try {
   await page.locator('nav.tabs [data-tab="versions"]').click();
   await page.locator('[data-ver-subtab="characters"]').click();
   await page.locator('.net-chara-actions137').waitFor();
-  // Simulate 4 buttons (including 刷新角色) on 390px and verify strictly 1 row!
+  // Simulate 4 buttons (including 同步角色) on 390px and verify strictly 1 row!
   const myCharaRowCheck = await page.evaluate(() => {
     const box = document.querySelector('.net-chara-actions137');
     let added = null;
     if (box && box.querySelectorAll(':scope > .btn').length < 4) {
       added = document.createElement('button');
       added.className = 'btn small';
-      added.textContent = '刷新角色';
+      added.textContent = '同步角色';
       box.append(added);
     }
     const btns = [...box.querySelectorAll(':scope > .btn')];
@@ -659,7 +659,7 @@ try {
   await page.locator('nav.tabs [data-tab="games"]').click();
   await page.locator('#gamesPageHost167 [data-gs-sub="wordle"]').click();
   const wordleHeaders172 = await page.evaluate(() => [...document.querySelectorAll('#gamesPageHost167 .wd151-table thead th')].map(th => th.textContent.trim()));
-  assert.deepEqual(wordleHeaders172, ['曲目', '版本', '乐曲种类', '曲师', 'MAS谱师', 'BPM', 'MAS定数', 'MAS物量'], 'v194: Wordle uses 乐曲种类 column: ' + JSON.stringify(wordleHeaders172));
+  assert.deepEqual(wordleHeaders172, ['曲目', '版本', '乐曲分类', '曲师', 'MAS谱师', 'BPM', 'MAS定数', 'MAS物量'], 'v194: Wordle uses 乐曲分类 column: ' + JSON.stringify(wordleHeaders172));
 
   // Rainbow board OP% text gradient & seamless % inheritance
   await page.locator('nav.tabs [data-tab="profile"]').click();

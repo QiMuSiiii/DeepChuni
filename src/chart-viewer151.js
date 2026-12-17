@@ -811,7 +811,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
       ${STUDY_TAGS198.map(t=>`<option value="${t}">${t}</option>`).join('')}
      </select>
      <input type="text" id="cvStudyNote198" maxlength="120" placeholder="拆手批注（可选，如 右手跨左接蓝条）" aria-label="拆手批注">
-     <button type="submit" class="btn gold small">＋ 钉当前视口位置</button>
+     <button type="submit" class="btn gold small">＋ 标记当前位置</button>
     </form>
     <div class="cv198-bm-list" id="cvStudyList198">
      ${activeList.length?activeList.map((bm,idx)=>`
@@ -825,7 +825,7 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
         <span class="cv198-bm-pos">${Math.round((bm.ry||0)*100)}% · ${(bm.rz||1.8).toFixed(1)}×</span>
        </button>
        ${imported?'':`<button type="button" class="textbtn cv198-bm-del" data-bm-del="${esc(bm.id)}" aria-label="删除书签">删除</button>`}
-      </div>`).join(''):'<p class="cv198-bm-empty">缩放/拖拽到难点小节后，点击上方「＋ 钉当前视口位置」即可记录书签与左右手拆手批注。</p>'}
+      </div>`).join(''):'<p class="cv198-bm-empty">缩放/拖拽到难点小节后，点击上方「＋ 标记当前位置」即可记录书签与左右手拆手批注。</p>'}
     </div>
     <div class="cv198-share-row">
      <pre class="sr-only197" id="cvStudyShareUrl198">${esc(shareUrl)}</pre>

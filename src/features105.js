@@ -496,38 +496,39 @@ function findPendingTodo105(songId,diff){
 function syncTodoButtons105(songId,diff,added){
  const key=`${Number(songId)}:${Number(diff)}`;
  document.querySelectorAll(`[data-quick-todo105="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'✓ 已待打':'+ 待打';
+  btn.textContent=added?'已待打':'+ 待打';
   btn.classList.toggle('is-added',added);
   btn.setAttribute('aria-pressed',String(added));
   btn.title=added?'再次点击可取消待打标记':'加入待打清单';
  });
  document.querySelectorAll(`[data-cr-todo="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'✓ 已待打':'+ 待打';
+  btn.textContent=added?'已待打':'+ 待打';
   btn.classList.toggle('is-added',added);
   btn.setAttribute('aria-pressed',String(added));
   btn.title=added?'再次点击可取消待打标记':'加入待打清单';
  });
  document.querySelectorAll(`[data-radar-todo="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'✓ 已待打':'加入待打';
+  btn.textContent=added?'已待打':'+ 待打';
   btn.classList.toggle('is-added',added);
   btn.setAttribute('aria-pressed',String(added));
   btn.title=added?'再次点击可取消待打标记':'加入待打清单';
  });
  document.querySelectorAll(`[data-c-todo="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'✓':'+ 待打';
+  btn.textContent=added?'已待打':'+ 待打';
   btn.classList.toggle('is-added',added);
   btn.setAttribute('aria-pressed',String(added));
   btn.title=added?'再次点击可取消待打标记':'加入待打清单';
  });
  document.querySelectorAll(`[data-map-todo="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'✓ 已待打':'加入待打';
+  btn.textContent=added?'已待打':'+ 待打';
   btn.classList.toggle('is-added',added);
   btn.setAttribute('aria-pressed',String(added));
   btn.title=added?'再次点击可取消待打标记':'加入待打清单';
  });
  const detBtn=$('#detailTodoBtn105');
  if(detBtn&&detBtn.dataset.todoKey===key){
-  detBtn.textContent=added?'✓ 已在待打清单（点击取消）':'+ 加入待打清单';
+  detBtn.textContent=added?'已在待打清单':'加入待打清单';
+  detBtn.title=added?'再次点击可取消待打标记':'加入待打清单';
   detBtn.classList.toggle('is-added',added);
   detBtn.setAttribute('aria-pressed',String(added));
  }
@@ -1080,7 +1081,7 @@ function computeSmartTodoPool264(mode,allRows,fastB50,songBestOpMap){
     target:{targetType:'score',targetValue:targetScore},
     tag:'N20',
     badge:sim&&sim.deltaUnits>0?`B50 +${fmtB50Delta108(sim)}`:`单曲 ${fmtRating2(targetRt)}`,
-    reason:`${r.played?'当前 '+curScore.toLocaleString():'未游玩'} ➔ ${targetScore===1007500?'SSS':'SSS+'}`,
+    reason:`${r.played?'当前 '+curScore.toLocaleString():'未游玩'} → ${targetScore===1007500?'SSS':'SSS+'}`,
     scoreGap:Math.max(0,targetScore-curScore),
     gainUnits:sim?.deltaUnits||Math.round(Math.max(0,targetRt-n20Floor)*100)
    });
@@ -1507,7 +1508,7 @@ async function openTodoQueue105(opts={}){
  }
  let coldLoading=Boolean(siteUser&&!hadCachedTodos);
  ensureDetailReturnHook164();
- const d=insightDialog('todoQueueDialog105','待打清单 To-Do');
+ const d=insightDialog('todoQueueDialog105','待打清单');
  d.classList.add('v105-dialog');
  const body=d.querySelector('.insight-body');
  let filterStatus=(opts&&['pending','done','all'].includes(opts.filterStatus))?opts.filterStatus:'pending';
@@ -1896,7 +1897,7 @@ async function openTodoQueue105(opts={}){
   creditHost.innerHTML=`
   <section class="todo-drawer264 todo-credit-drawer264" aria-label="1币3曲随机出勤抽签">
    <div class="todo-drawer-head264">
-    <div class="todo-credit-heading264"><b>🎲 1 币 3 曲 · 本局推荐选曲</b><small>从待打列表随机抽取，免去机台前选择困难</small></div>
+    <div class="todo-credit-heading264"><b>1 币 3 曲 · 本局推荐选曲</b><small>从待打列表随机抽取，免去机台前选择困难</small></div>
     <div class="todo-drawer-actions264">
      <button type="button" class="btn small gold" id="todoCreditReroll264">重抽 1 币</button>
      <button type="button" class="btn small" id="todoCreditClose264">收起</button>
@@ -1994,14 +1995,14 @@ async function openTodoQueue105(opts={}){
   if(metPending.length){
    reconcileHost.innerHTML=`
    <div class="todo-reconcile-bar264" role="status">
-    <span>🎉 检测到 <b>${metPending.length}</b> 首待打谱面当前成绩已达目标（${esc(metPending.slice(0,2).map(e=>e.r?.title||('#'+e.t.songId)).join('、'))}${metPending.length>2?' 等':''}）</span>
+    <span>检测到 <b>${metPending.length}</b> 首待打谱面当前成绩已达目标（${esc(metPending.slice(0,2).map(e=>e.r?.title||('#'+e.t.songId)).join('、'))}${metPending.length>2?' 等':''}）</span>
     <button type="button" class="btn small gold" id="todoAutoReconcileBtn264">一键全部标为已完成</button>
    </div>`;
    $('#todoAutoReconcileBtn264').onclick=()=>{
     const scores={};
     for(const e of metPending){if(Number.isInteger(e.curScore))scores[String(e.t.id)]=e.curScore;}
     bulkTodoAction264({action:'status',status:'done',ids:metPending.map(e=>String(e.t.id)),resolvedScores:scores});
-    toast(`已核销 ${metPending.length} 首达标待打曲目`);
+    toast(`已将 ${metPending.length} 首达标曲目标记为已完成`);
     renderCardsOnly();
    };
   }else{
@@ -2012,15 +2013,15 @@ async function openTodoQueue105(opts={}){
   summaryHost.innerHTML=`
   <div class="todo-summary-head107">
    <div class="todo-kpi-strip107">
-    <span>待打 <b>${pendingCount}</b> · 已成 <b>${doneCount}</b>${totalCount?` <em class="todo-rate-pill264">${completionPct}%</em>`:''}${doneRecent7d?` · 近7天 <b>+${doneRecent7d}</b>`:''}</span>
+    <span>待打 <b>${pendingCount}</b> · 已完成 <b>${doneCount}</b>${totalCount?` <em class="todo-rate-pill264">${completionPct}%</em>`:''}${doneRecent7d?` · 近7天 <b>+${doneRecent7d}</b>`:''}</span>
     <span>全部达标预计：B50 <b class="is-up">${aggB50Str}</b> · 净 OP <b class="is-up">${aggOpStr}</b></span>
    </div>
    <div class="todo-smart-btns107">
     <button type="button" class="btn small" id="todoSmartRtBtn107" title="自动将当前推 Rating 收益最高的前 3 首曲目加入清单">+ 推分<span class="todo-btn-suffix264">推荐</span></button>
     <button type="button" class="btn small" id="todoSmartOpBtn107" title="自动将当前补 OP 空间最大的前 3 首曲目加入清单">+ 补OP<span class="todo-btn-suffix264">推荐</span></button>
-    <button type="button" class="btn small${smartDrawerOpen?' gold':''}" id="todoSmartPanelToggle264" title="按补寸/推分/补OP/N20 预览候选曲目">✨ 荐曲</button>
-    <button type="button" class="btn small${creditDrawerOpen?' gold':''}" id="todoCreditDrawBtn264" title="随机抽取 1 币 3 首待打曲目">🎲 抽1币</button>
-    <button type="button" class="btn small${toolsOpen?' gold':''}" id="todoToolsToggle264" title="沙盒联动、打卡图导出、JSON备份与整理">⚙ 工具</button>
+    <button type="button" class="btn small${smartDrawerOpen?' gold':''}" id="todoSmartPanelToggle264" title="按补寸/推分/补OP/N20 预览候选曲目">荐曲</button>
+    <button type="button" class="btn small${creditDrawerOpen?' gold':''}" id="todoCreditDrawBtn264" title="随机抽取 1 币 3 首待打曲目">抽 1 币</button>
+    <button type="button" class="btn small${toolsOpen?' gold':''}" id="todoToolsToggle264" title="沙盒联动、打卡图导出、JSON备份与整理">工具</button>
    </div>
   </div>`;
 
@@ -2028,12 +2029,12 @@ async function openTodoQueue105(opts={}){
   if(toolsOpen){
    toolsHost.innerHTML=`
    <div class="todo-tools-strip264">
-    <button type="button" class="btn small" id="todoSendSandbox264" title="将前 5 首高 B50 收益待打谱面送入 B50 模拟沙盒">🚀 送入 B50 沙盒</button>
-    <button type="button" class="btn small" id="todoExportPng264" title="生成便携高清待打打卡清单 PNG">🖼 导出打卡图</button>
-    <button type="button" class="btn small" id="todoCopyText264" title="复制纯文本待打清单">📋 复制文本</button>
-    <button type="button" class="btn small" id="todoExportJson264" title="导出 JSON 备份文件">⬇ 导出 JSON</button>
-    <button type="button" class="btn small" id="todoImportJson264" title="从 JSON 备份导入待打曲目">⬆ 导入 JSON</button>
-    ${doneCount?`<button type="button" class="btn small todo-danger-btn264" id="todoClearDone264">🧹 清理已完成 (${doneCount})</button>`:''}
+    <button type="button" class="btn small" id="todoSendSandbox264" title="将前 5 首高 B50 收益待打谱面送入 B50 模拟沙盒">送入 B50 沙盒</button>
+    <button type="button" class="btn small" id="todoExportPng264" title="生成便携高清待打打卡清单 PNG">导出打卡图</button>
+    <button type="button" class="btn small" id="todoCopyText264" title="复制纯文本待打清单">复制文本</button>
+    <button type="button" class="btn small" id="todoExportJson264" title="导出 JSON 备份文件">导出 JSON</button>
+    <button type="button" class="btn small" id="todoImportJson264" title="从 JSON 备份导入待打曲目">导入 JSON</button>
+    ${doneCount?`<button type="button" class="btn small todo-danger-btn264" id="todoClearDone264">清理已完成 (${doneCount})</button>`:''}
    </div>`;
   }else{
    toolsHost.innerHTML='';
@@ -2128,7 +2129,7 @@ async function openTodoQueue105(opts={}){
   <div class="todo-tag-filter-row264" role="group" aria-label="标签快捷筛选">
    <button type="button" class="todo-tag-pill264${tagFilter==='all'?' is-active':''}" data-todo-tag-filter="all">全部 (${statusSlice.length})</button>
    ${pinnedInSlice?`<button type="button" class="todo-tag-pill264 is-pin${tagFilter==='__pinned__'?' is-active':''}" data-todo-tag-filter="__pinned__">★ 置顶 (${pinnedInSlice})</button>`:''}
-   ${chokeInSlice?`<button type="button" class="todo-tag-pill264 is-choke${tagFilter==='__choke__'?' is-active':''}" data-todo-tag-filter="__choke__">🔥 差寸 (${chokeInSlice})</button>`:''}
+   ${chokeInSlice?`<button type="button" class="todo-tag-pill264 is-choke${tagFilter==='__choke__'?' is-active':''}" data-todo-tag-filter="__choke__">差寸 (${chokeInSlice})</button>`:''}
    ${[...tagCounts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([tg,cnt])=>`<button type="button" class="todo-tag-pill264${tagFilter===tg?' is-active':''}" data-todo-tag-filter="${esc(tg)}">#${esc(tg)} (${cnt})</button>`).join('')}
   </div>`:''}
   ${batchMode?`
@@ -2166,7 +2167,7 @@ async function openTodoQueue105(opts={}){
       ${genreTxt?`<span class="todo-genre-pill164" title="乐曲分类">${esc(genreTxt)}</span>`:''}
       ${meta.pinned?'<span class="todo-pin-badge264" title="置顶优先">★</span>':''}
       <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r?.title):''}>${esc(r?.title||('曲目 #'+t.songId))}</b>
-      ${metNow?'<span class="todo-met-badge264">已达标</span>':(isChoke?'<span class="todo-choke-badge264">🔥 差寸</span>':'')}
+      ${metNow?'<span class="todo-met-badge264">已达标</span>':(isChoke?'<span class="todo-choke-badge264">差寸</span>':'')}
      </div>
      <div class="todo-target-line164">
       <label class="todo-inline-target-wrap164" aria-label="快速更改目标">
@@ -2203,7 +2204,7 @@ async function openTodoQueue105(opts={}){
       <span>当前 <b>${curScore!=null?curScore.toLocaleString():'未游玩'}</b>${rkTxt?` (${rkTxt}${fcTxt?'·'+fcTxt:''})`:''}</span>
       ${t.status==='done'?`<span class="todo-done-replay264" title="达成战果">✓ ${doneDate?`${String(doneDate.getMonth()+1).padStart(2,'0')}-${String(doneDate.getDate()).padStart(2,'0')} `:''}达成${baseScore!=null&&resolvedScore!=null?` · ${baseScore.toLocaleString()} → <b>${resolvedScore.toLocaleString()}</b>${doneDelta>0?` <em>(+${doneDelta.toLocaleString()})</em>`:''}`:(resolvedScore!=null?` · <b>${resolvedScore.toLocaleString()}</b>`:'')}</span>`:`<span class="${lampMissing?'todo-lamp-gap264':''}">${esc(gapLabel)}</span>`}
       ${pushedDelta>0&&t.status==='pending'?`<span class="todo-pushed-pill264" title="加入清单后已提升">已推 +${pushedDelta.toLocaleString()}</span>`:''}
-      ${nextRt!=null?`<span>RT ${curRt!=null?fixed(curRt):'0.00'} ➔ <b>${fixed(nextRt)}</b></span>`:''}
+      ${nextRt!=null?`<span>RT ${curRt!=null?fixed(curRt):'0.00'} → <b>${fixed(nextRt)}</b></span>`:''}
       ${b50Gain?`<span class="todo-gain-pill107">B50 ${b50Gain}</span>`:''}
       ${netOpGain>0.004?`<span class="todo-gain-pill107 is-op">净OP +${opFixed(netOpGain,2)}</span>`:(chartOpGain>0.004?`<span class="todo-gain-pill107 is-op-sub" title="同曲其他难度实际 OP 更高，单谱提升但不增加全曲 OP">单谱 +${opFixed(chartOpGain,2)}</span>`:'')}
      </div>
@@ -2219,7 +2220,7 @@ async function openTodoQueue105(opts={}){
      <button type="button" class="btn small todo-del-btn107" data-todo-del="${t.id}" title="从清单移除">✕</button>
     </div>
    </article>`;
-  }).join('')||(coldLoading?'<p class="empty">正在同步云端待打清单…</p>':(statusSlice.length?'<p class="empty">当前筛选条件下没有匹配的待打曲目，可清空筛选词或切换标签。</p>':'<p class="empty">当前分类暂无待打曲目，可点上方「+ 推分推荐 / + 补OP推荐 / ✨ 荐曲」一键导入，或在谱面点击「+ 待打」。</p>'))}</div>`;
+  }).join('')||(coldLoading?'<p class="empty">正在同步云端待打清单…</p>':(statusSlice.length?'<p class="empty">当前筛选条件下没有匹配的待打曲目，可清空筛选词或切换标签。</p>':'<p class="empty">当前分类暂无待打曲目，可点上方「+ 推分推荐 / + 补OP推荐 / 荐曲」一键导入，或在谱面点击「+ 待打」。</p>'))}</div>`;
 
   // Bind summary actions (preserve exact #todoSmartRtBtn107 & #todoSmartOpBtn107 instant behavior!)
   if($('#todoSmartRtBtn107'))$('#todoSmartRtBtn107').onclick=()=>{
@@ -2281,7 +2282,7 @@ async function openTodoQueue105(opts={}){
   if($('#todoCopyText264'))$('#todoCopyText264').onclick=async()=>{
    if(!filtered.length){toast('当前列表为空');return;}
    const lines=[
-    `【DeepChuni 待打清单】待打 ${pendingCount} · 已成 ${doneCount} · 预计 B50 ${aggB50Str} / 净OP ${aggOpStr}`,
+    `【DeepChuni 待打清单】待打 ${pendingCount} · 已完成 ${doneCount} · 预计 B50 ${aggB50Str} / 净OP ${aggOpStr}`,
     ...filtered.map((e,idx)=>{
      const mark=e.t.status==='done'?'[✓]':(e.meta.pinned?'[★]':'[ ]');
      const title=e.r?.title||('曲目 #'+e.t.songId);
@@ -2730,7 +2731,7 @@ async function openTodoQueue105(opts={}){
 
 // 6. B50 What-If Sandbox
 function openB50Sandbox105(){
- const d=insightDialog('b50SandboxDialog105','B50 模拟推分沙盒');
+ const d=insightDialog('b50SandboxDialog105','B50 模拟沙盒');
  d.classList.add('v105-dialog');
  const body=d.querySelector('.insight-body');
  const renderSandbox=()=>{
@@ -2770,7 +2771,7 @@ function openB50Sandbox105(){
       </div>
       <div class="sb-metrics-row139">
        <span>原成绩 <b>${r?.played&&r?.score!=null?r.score.toLocaleString():'未游玩'}</b></span>
-       <span>单曲 RT ${(beforeSingle/100).toFixed(2)} ➔ <b>${(afterSingle/100).toFixed(2)}</b></span>
+       <span>单曲 RT ${(beforeSingle/100).toFixed(2)} → <b>${(afterSingle/100).toFixed(2)}</b></span>
        ${gainUnits>0?`<span class="todo-gain-pill107">+${(gainUnits/100).toFixed(2)}</span>`:''}
       </div>
      </div>
@@ -2913,7 +2914,7 @@ async function openCourseRandomDialog105(presetVer=null,presetCourseId=null){
       <small>${diffLabel} <span class="course-score-meta107">${courseTrackScoreHTML142(item,isWE)}</span></small>
      </div>
      <div class="course-track-actions105 v105-row-actions">
-      ${r?`<button type="button" class="btn small todo-btn105 ${isInTodo105(r.id,r.level_index)?'is-added':''}" data-cr-todo="${r.id}:${r.level_index}">${isInTodo105(r.id,r.level_index)?'✓ 已待打':'+ 待打'}</button><button type="button" class="btn small" data-cr-detail="${r.id}:${r.level_index}">详情</button>`:''}
+      ${r?`<button type="button" class="btn small todo-btn105 ${isInTodo105(r.id,r.level_index)?'is-added':''}" data-cr-todo="${r.id}:${r.level_index}">${isInTodo105(r.id,r.level_index)?'已待打':'+ 待打'}</button><button type="button" class="btn small" data-cr-detail="${r.id}:${r.level_index}">详情</button>`:''}
      </div>
     </div>`;
    }).join('')||'<p class="empty">当前曲库暂无匹配该随机曲池的谱面。</p>'}</div>
@@ -3299,7 +3300,7 @@ async function renderGapRadarPanel105(){
     <div class="radar-metrics108">${metrics.map(([lbl,val,cls])=>`<div class="radar-metric108"><small>${esc(lbl)}</small><b class="${cls}">${esc(val)}</b></div>`).join('')}</div>
    </div>
    <div class="v105-row-actions radar-actions108">
-    <button type="button" class="btn small todo-btn105 ${added?'is-added':''}" data-radar-todo="${r.id}:${r.level_index}">${added?'已加入':'加入待打'}</button>
+    <button type="button" class="btn small todo-btn105 ${added?'is-added':''}" data-radar-todo="${r.id}:${r.level_index}">${added?'已待打':'+ 待打'}</button>
     <button type="button" class="btn small" data-radar-detail="${r.id}:${r.level_index}">详情</button>
    </div>
   </article>`;
@@ -3477,7 +3478,7 @@ function courseRowsForVersion105(vk){
 }
 async function openCourseDialog105(){
  courseVersionKey105=typeof libraryRegion==='string'&&libraryRegion==='cn'?'cn':'mate';
- const d=insightDialog('courseModeDialog105','段位认定 Course');
+ const d=insightDialog('courseModeDialog105','段位认定');
  d.classList.add('v105-dialog');
  d.style.maxWidth='1040px';
  const body=d.querySelector('.insight-body');
@@ -3638,7 +3639,7 @@ function renderCourseCards105(targetPanel=null){
       ${pool&&pool.length?`<select class="course-pool-select105" data-pool-cid="${esc(c.id)}" data-pool-idx="${idx}"><option value="">从曲池选曲 (${pool.length} 首)</option>${pool.slice(0,120).map(p=>`<option value="${p.id}:${p.level_index??p.difficulty??3}" ${picks[idx]?.id===p.id?'selected':''}>${esc(p.title)} (${DIFF[p.level_index??p.difficulty??3]||'WE'}${p.score!=null?' · '+p.score.toLocaleString():''})</option>`).join('')}</select>`:''}
      </div>
      ${r?`<div class="course-track-actions105">
-      <button type="button" class="btn small todo-btn105 ${isInTodo105(r.id,r.level_index)?'is-added':''}" data-c-todo="${r.id}:${r.level_index}">${isInTodo105(r.id,r.level_index)?'✓':'+ 待打'}</button>
+      <button type="button" class="btn small todo-btn105 ${isInTodo105(r.id,r.level_index)?'is-added':''}" data-c-todo="${r.id}:${r.level_index}">${isInTodo105(r.id,r.level_index)?'已待打':'+ 待打'}</button>
       <button type="button" class="btn small" data-c-detail="${r.id}:${r.level_index}">详情</button>
      </div>`:''}
     </div>`;
@@ -3714,7 +3715,7 @@ function openCustomCourse105(){
       <small>${diffLabel} <span class="course-score-meta107">${esc(scoreTxt)}${fcTxt?` · <em>${fcTxt}</em>`:''}</span></small>
      </div>
      <div class="course-track-actions105">
-      <button type="button" class="btn small" data-cc-del="${i}">移除 ✕</button>
+      <button type="button" class="btn small" data-cc-del="${i}">移除</button>
      </div>
     </div>`;
    }).join('')||'<p class="empty">还没有添加轨道，请在上方搜索并添加 3 首谱面。</p>'}</div>
@@ -3787,7 +3788,7 @@ if(typeof detail==='function'){
   }
   if(!$('#detailTodoBtn105')){
    const added=isInTodo105(r.id,r.level_index);
-   box.insertAdjacentHTML('beforeend',`<div class="v105-toolbar" style="margin-top:8px"><button type="button" class="btn small todo-btn105 ${added?'is-added':''}" id="detailTodoBtn105" data-todo-key="${r.id}:${r.level_index}" aria-pressed="${added}">${added?'✓ 已在待打清单（点击取消）':'+ 加入待打清单'}</button></div>`);
+   box.insertAdjacentHTML('beforeend',`<div class="v105-toolbar" style="margin-top:8px"><button type="button" class="btn small todo-btn105 ${added?'is-added':''}" id="detailTodoBtn105" data-todo-key="${r.id}:${r.level_index}" aria-pressed="${added}" title="${added?'再次点击可取消待打标记':'加入待打清单'}">${added?'已在待打清单':'加入待打清单'}</button></div>`);
    $('#detailTodoBtn105').onclick=async()=>{
     await toggleTodoItem105(r);
    };
@@ -3810,7 +3811,7 @@ function attachQuickTodoButtons(container){
   btn.dataset.quickTodo105=ref;
   btn.setAttribute('aria-pressed',String(added));
   btn.title=added?'再次点击可取消待打标记':'加入待打清单';
-  btn.textContent=added?'✓ 已待打':'+ 待打';
+  btn.textContent=added?'已待打':'+ 待打';
   btn.onclick=async e=>{e.stopPropagation();e.preventDefault();await toggleTodoItem105(r);};
   if(openBtn===card&&card.tagName==='BUTTON'){
    card.insertAdjacentElement('afterend',btn);
@@ -3902,7 +3903,7 @@ if(typeof renderAccountCenter==='function'){
   renderAcctBase105();
   const body=$('#siteAccountBody');
   if(body&&!$('#accountToolsRow106')){
-   body.insertAdjacentHTML('beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">Avatar 收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button></div>');
+   body.insertAdjacentHTML('beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">角色收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button></div>');
    $('#accountAvatarLibraryBtn106').onclick=()=>{if(typeof openAvatarLibrary==='function')openAvatarLibrary();};
    $('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
   }

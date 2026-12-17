@@ -57,7 +57,7 @@ try {
     };
   });
   assert.equal(mobileProfile.overflowX, 0, 'mobile profile must not overflow horizontally');
-  assert.deepEqual(mobileProfile.labels, ['推 Rating', '补 OP', '随机', '工具箱', '＋']);
+  assert.deepEqual(mobileProfile.labels, ['推 Rating', '补 OP', '随机抽曲', '工具箱', '＋']);
   assert.ok(mobileProfile.topSpread <= 4, `quick bar wrapped across rows: ${mobileProfile.topSpread}`);
   assert.equal(mobileProfile.hasLegacyDashboard, false, 'legacy multi-row dashboard must be removed');
   assert.equal(mobileProfile.goalsHeading, '下一步目标');
@@ -97,7 +97,7 @@ try {
   await mpage.locator('#resetHomeShortcuts').click();
   await mpage.locator('#toolboxDialog .dialoghead button').click();
   const resetLabels = await mpage.evaluate(() => [...document.querySelectorAll('#homeQuickBar [data-home-tool]')].map(b => b.textContent.trim()));
-  assert.deepEqual(resetLabels, ['推 Rating', '补 OP', '随机']);
+  assert.deepEqual(resetLabels, ['推 Rating', '补 OP', '随机抽曲']);
 
   // 3. Calculator frosted glass + Footer unclipped bounds & copy fix (390px and 320px)
   await mpage.locator('[data-tab="calculator"]').click();

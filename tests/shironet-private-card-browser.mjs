@@ -351,7 +351,7 @@ try {
   assert.equal(shiroState.mode, 'shironet');
   assert.equal(shiroState.topActive, true);
   assert.equal(shiroState.pillActive, true);
-  assert.equal(shiroState.btn, '导入 ShiroNet 数据');
+  assert.equal(shiroState.btn, '绑定并同步');
   assert.ok(shiroState.label.includes('ShiroNet'));
   assert.ok(shiroState.tip.includes('ShiroNet') && shiroState.tip.includes('单曲排行榜'));
 
