@@ -10,24 +10,27 @@ const BLOCKED_DIRECT_PROXY = /^\/api\/direct-sync\/(?:cloud-ticket|cloud-redeem|
 const OAUTH_ROUTE = /^\/(?:api\/)?oauth\/(lxns|fish|qq)(?:\/|$)/;
 const ALLOWED_DEV_SYNC_MODES = new Set(['fish', 'personal']);
 
-function rewriteCspForDev(csp) {
-  let out = csp.replace(/connect-src [^;]+/, "connect-src 'self' wss://dev.deepchuni.xyz");
+function rewriteCspForDev(csp, env) {
+  const selfOrigin = String(env?.PUBLIC_ORIGIN || 'https://dev.deepchuni.xyz').trim().replace(/\/$/, '');
+  const wsOrigin = selfOrigin.replace(/^http(s?):/, 'ws$1:');
+  const prodOrigin = String(env?.PROD_MIRROR_ORIGIN || 'https://deepchuni.xyz').trim().replace(/\/$/, '');
+  let out = csp.replace(/connect-src [^;]+/, `connect-src 'self' ${wsOrigin}`);
   if (/form-action [^;]+/.test(out)) {
     out = out.replace(/form-action ([^;]+)/, (_, list) =>
-      list.includes('https://deepchuni.xyz') ? `form-action ${list}` : `form-action ${list} https://deepchuni.xyz`
+      list.includes(prodOrigin) ? `form-action ${list}` : `form-action ${list} ${prodOrigin}`
     );
   }
   return out;
 }
 
-function decorateResponse(response, headers) {
+function decorateResponse(response, headers, env) {
   if (response.webSocket) return response;
   const result = new Response(response.body, response);
   for (const [name, value] of Object.entries(headers)) {
     if (value !== undefined && value !== null) result.headers.set(name, String(value));
   }
   const csp = result.headers.get('Content-Security-Policy');
-  if (csp) result.headers.set('Content-Security-Policy', rewriteCspForDev(csp));
+  if (csp) result.headers.set('Content-Security-Policy', rewriteCspForDev(csp, env));
   return result;
 }
 
@@ -88,7 +91,7 @@ export function createDevWorker(worker) {
       // 2. Production-to-Dev PKCE authorized login & read-only snapshot handoff
       if (url.pathname.startsWith('/api/dev-handoff/')) {
         const handoffRes = await handleDevHandoffClient(request, devEnv, url);
-        if (handoffRes) return decorateResponse(handoffRes, headers);
+        if (handoffRes) return decorateResponse(handoffRes, headers, devEnv);
         return Response.json({ error: '接口不存在' }, { status: 404, headers });
       }
 
@@ -127,7 +130,7 @@ export function createDevWorker(worker) {
 
       // 4. Edge-cached public production mirror & hybrid leaderboard/social overlay
       const mirrored = await handleDevMirror(forwardReq, devEnv, ctx, url, (req, e, c) => worker.fetch(req, e, c));
-      if (mirrored) return decorateResponse(mirrored, headers);
+      if (mirrored) return decorateResponse(mirrored, headers, devEnv);
 
       // 5. Local dev Worker execution
       const response = await worker.fetch(forwardReq, devEnv, ctx);
@@ -145,7 +148,7 @@ export function createDevWorker(worker) {
         } catch {}
       }
 
-      return decorateResponse(response, headers);
+      return decorateResponse(response, headers, devEnv);
     }
   };
 }

@@ -1,3 +1,19 @@
+# v333 · 修复正式站授权登录测试站 Referrer-Policy 与 Origin 校验冲突并补充浏览器端到端回归测试
+
+2026-12-17，基于 v332。
+
+- 变更：
+  - **修复 `/dev-authorize` 真实浏览器表单提交 403 `ORIGIN` 缺陷**（`src/dev-handoff-server.js`）：
+    - `devHandoffPageHeaders()` 原先将 `Referrer-Policy` 设为 `no-referrer`，按 Fetch 规范会导致浏览器在提交同源原生 HTML `<form method="post">` 时发送 `Origin: null`，进而被 `originGuard()` 拒绝。
+    - 现将授权页面响应头调整为与正式站 `security` 一致的 `Referrer-Policy: same-origin`（不放宽 `originGuard()`、不接受 `Origin: null`、不削弱 CSRF 防护），同时在跨站取消链接上保留 `rel="noreferrer"`，并顺带收口 `devHandoffTarget()` 测试白名单校验与 `intent=login` 的密码哈希平滑升级逻辑。
+  - **收尾加固与端到端浏览器回归覆盖**（`.github/dev/runtime.mjs`、`.github/dev/handoff.mjs`、`.github/dev/mirror.mjs`、`tests/dev-site-parity.mjs`、`tests/dev-handoff-browser.mjs`）：
+    - `.github/dev/runtime.mjs` 的 CSP `connect-src`/`form-action` 重写按 `PUBLIC_ORIGIN`/`PROD_MIRROR_ORIGIN` 动态推导（生产行为不变，支持本地双源真实浏览器严格 CSP 联调）；`.github/dev/handoff.mjs` 清理排行榜缓存时保留 `maint:%` 键；`.github/dev/mirror.mjs` 代理二进制图片补齐 `X-Content-Type-Options: nosniff`。
+    - `tests/dev-site-parity.mjs` 补充 `Referrer-Policy: same-origin` 与 `Origin: null` 必须返回 `403 ORIGIN` 断言；新增真实 Chromium 端到端测试 `tests/dev-handoff-browser.mjs`，在独立双域名（`127.0.0.1` 与 `localhost`）下完整验证取消授权（登录页/确认页）、错密码重试、正式站登录、授权确认、PKCE S256 交换、只读成绩快照导入、测试站会话隔离持久化及已登录一键刷新流程。
+- 验证：
+  - `npm run build:cloudflare`、`npm run package:selfhost`、`npm run validate`、`npm run dx:doctor`、`node scripts/verify-release.mjs`、`node scripts/debt-check.mjs`、`tests/deployment-isolation.mjs`、`tests/dev-site-parity.mjs`、`tests/dev-handoff-browser.mjs`、`tests/first-load-budget.mjs`、`tests/auth-hardening.mjs`、`tests/backend-security-hardening.mjs` 全部通过。
+- 部署：PR 合并进 `main` 后由 Auto Deploy Production 发布正式站 Worker，同步合并进 `dev` 后由 Deploy Dev 发布 `dev.deepchuni.xyz`，并实测双站 `/healthz`、`/api/build` 与 `/dev-authorize` 响应头。
+- 已知限制：无新增。
+
 # v332 · 测试站拟真升级与正式站只读授权登录
 
 2026-12-17，基于 v331。
