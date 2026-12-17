@@ -592,11 +592,11 @@ body #communityPage .table-scroll {
 /* Mobile External Stats dropdowns: custom sleek chevron + balanced 4-column grid so "全分段" / "全部难度" / "全部等级" / "玩家数" NEVER clip */
 @media (max-width: 760px) {
   body #communityPage .external-frow108 {
-    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.94fr) minmax(0, 1.06fr) minmax(0, 1.06fr) !important;
+    grid-template-columns: var(--sample-columns, minmax(0, 1.46fr) minmax(0, .87fr) minmax(0, 1.22fr) minmax(0, 1.05fr)) !important;
     gap: 4px !important;
   }
   body #communityPage .external-frow108.external-frow-tools108 {
-    grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.88fr) minmax(0, 1.02fr) auto !important;
+    grid-template-columns: minmax(0, 1.32fr) minmax(55px, 0.88fr) minmax(79px, 1.02fr) auto !important;
     gap: 4px !important;
   }
   body #communityPage .external-frow108 select {
@@ -604,10 +604,10 @@ body #communityPage .table-scroll {
     -webkit-appearance: none !important;
     background-image: var(--ds-chevron), var(--ds-l3-grad) !important;
     background-repeat: no-repeat, no-repeat !important;
-    background-position: right 5px center, 0 0 !important;
-    background-size: 8px 5px, 100% 100% !important;
-    padding: 0 15px 0 5px !important;
-    font-size: 11px !important;
+    background-position: right 3px center, 0 0 !important;
+    background-size: 7px 4px, 100% 100% !important;
+    padding: 0 11px 0 3px !important;
+    font-size: clamp(10px, 3.15vw, 11px) !important;
     font-weight: 700 !important;
     letter-spacing: -0.02em;
   }
@@ -3869,7 +3869,7 @@ html:root body #communityPage > .section-title h2::before {
 /* 17.3 Floating Glass Segmented Sub-Tab Rail */
 html:root body #communityPage .community-tabs {
   display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-template-columns: 1fr 1fr 1.34fr !important;
   gap: 5px !important;
   margin: 0 0 12px !important;
   padding: 5px !important;
@@ -3880,13 +3880,13 @@ html:root body #communityPage .community-tabs {
 }
 html:root body #communityPage .community-tabs .btn {
   min-height: 38px !important;
-  padding: 6px 10px !important;
+  padding: 6px 4px !important;
   border-radius: 11px !important;
   border: 1px solid transparent !important;
   background: transparent !important;
   color: var(--ds-ink-2) !important;
   font-weight: 800 !important;
-  font-size: 13.5px !important;
+  font-size: clamp(12px, 3.55vw, 13.5px) !important;
   justify-content: center;
   transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -3920,19 +3920,6 @@ html:root body #communityPage .external-filters108,
 html:root body #communityPage .local-community-filters {
   padding: 11px 12px !important;
   margin-bottom: 12px !important;
-}
-html:root body #communityPage .local-community-head {
-  margin: 0 0 8px !important;
-  padding: 0 2px !important;
-}
-html:root body #communityPage .local-community-head h2 {
-  font-size: 15px !important;
-  font-weight: 850 !important;
-  color: var(--ds-ink) !important;
-}
-html:root body #communityPage .community-query-bar {
-  padding: 10px 12px !important;
-  margin-bottom: 10px !important;
 }
 html:root body #communityPage .community-participate-fold {
   margin-bottom: 10px !important;
@@ -4152,12 +4139,6 @@ html:root body #communityPage .sample-grade-rate small {
     padding: 4px 5px 6px !important;
     border-radius: 8px !important;
   }
-  html:root body #communityPage .community-mobile-sort {
-    padding: 8px 10px;
-    border-radius: 13px;
-    background: linear-gradient(145deg, rgba(240, 247, 255, 0.78), rgba(235, 238, 255, 0.72));
-    border: 1px solid rgba(114, 128, 224, 0.28);
-  }
 }
 
 /* 17.8 Gap Radar (#gapRadarPanel105) — Real-B50 External Banner & Elevated Glass Cards */
@@ -4290,10 +4271,6 @@ html:root body[data-art-theme="mate"] #communityPage .sample-grade-rate {
   html:root body[data-art-theme="mate"] #communityPage .community-local-table .sample-value {
     border-top-color: rgba(218, 156, 52, 0.24) !important;
   }
-  html:root body[data-art-theme="mate"] #communityPage .community-mobile-sort {
-    background: linear-gradient(145deg, rgba(255, 252, 238, 0.86), rgba(255, 242, 212, 0.78));
-    border-color: rgba(224, 154, 42, 0.36);
-  }
 }
 html:root body[data-art-theme="mate"] #gapRadarPanel105 .radar-ext-banner126 {
   background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(234, 88, 12, 0.11) 100%);
@@ -4391,10 +4368,6 @@ html:root body[data-art-theme="paradiselost"] #communityPage .community-particip
     background: linear-gradient(148deg, rgba(22, 30, 44, 0.90) 0%, rgba(16, 22, 34, 0.88) 100%) !important;
     border-color: rgba(68, 214, 170, 0.30) !important;
     box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(128, 248, 210, 0.10) !important;
-  }
-  html:root body[data-art-theme="paradiselost"] #communityPage .community-mobile-sort {
-    background: linear-gradient(150deg, rgba(19, 26, 39, 0.86), rgba(24, 21, 42, 0.84));
-    border-color: rgba(52, 245, 181, 0.30);
   }
 }
 html:root body[data-art-theme="paradiselost"] #gapRadarPanel105 .radar-ext-banner126 {

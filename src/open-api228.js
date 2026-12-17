@@ -555,7 +555,7 @@ X-API-Key: dc_api_你的个人密钥</code></pre>
     <table class="ep-table ep-public">
      <thead><tr><th>方法</th><th>路径</th><th>主要参数</th><th>返回资源说明</th></tr></thead>
      <tbody>
-      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/community</td><td data-label="参数"><code>version=24000</code>、<code>ratingMin</code>、<code>ratingMax</code>、<code>band</code>、<code>format=compact|full</code></td><td data-label="说明">站内玩家群体谱面统计（R2 预聚合分桶加速，统一按国服 X-VERSE-X 曲库定数混合 B30 分段，含游玩人数、均分、B50 采用数、MAX/SSS+/SSS/SS+/SS/FC/AJ/AJC 分布）</td></tr>
+      <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/community</td><td data-label="参数"><code>version=24000</code>、<code>ratingMin</code>、<code>ratingMax</code>、<code>band</code>、<code>format=compact|full</code></td><td data-label="说明">站内玩家群体谱面统计（R2 预聚合分桶加速，统一按国服 X-VERSE-X 曲库定数 B30 分段，含游玩人数、均分、B30 采用数（b30_count，回填期间可能为空，采用率分母为 sampleCount）、B50 采用数（best_count）、MAX/SSS+/SSS/SS+/SS/FC/AJ/AJC 分布）</td></tr>
       <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/external-stats/chunisupport</td><td data-label="参数"><code>band</code> (<code>ALL</code> 或 <code>15.0</code>–<code>17.7</code>)</td><td data-label="说明">站外 ChuniSupport 按 Rating 分段的谱面统计数据</td></tr>
       <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/external-stats/chunirec</td><td data-label="参数">无</td><td data-label="说明">站外 Chunirec 统计快照</td></tr>
       <tr><td><span class="method GET">GET</span></td><td class="ep-path">/api/v1/leaderboard</td><td data-label="参数"><code>type</code> (<code>op</code>/<code>rating</code>/<code>character</code>/<code>song</code>)、<code>limit</code> (最大 <code>200</code>)</td><td data-label="说明">站内公开排行榜（仅包含未退出的有效样本玩家）</td></tr>
@@ -641,7 +641,7 @@ print(r.json())</code></pre>
       <option value="/api/v1/songs/1045?includeIntel=1">GET /api/v1/songs/1045（单曲 + 拟合定数 + 情报）</option>
       <option value="/api/v1/trophies?q=ALL%20JUSTICE&limit=5">GET /api/v1/trophies（称号搜索）</option>
       <option value="/api/v1/stories/metaverse/Cross-the-Verse/larva">GET /api/v1/stories/.../larva（拉尔瓦 8 章剧情）</option>
-      <option value="/api/v1/community?version=24000&ratingMin=16.5&ratingMax=17.7&format=compact">GET /api/v1/community（站内统计 16.5-17.7）</option>
+      <option value="/api/v1/community?version=24000&ratingMin=16.5&ratingMax=17.8&format=compact">GET /api/v1/community（站内统计 16.5-17.8）</option>
       <option value="/api/v1/leaderboard?type=op&limit=10">GET /api/v1/leaderboard（OP 排行榜前 10）</option>
       <option value="/api/v1/me">GET /api/v1/me（需 API Key · 个人账号）</option>
       <option value="/api/v1/me/b50">GET /api/v1/me/b50（需 API Key · 个人 B50）</option>

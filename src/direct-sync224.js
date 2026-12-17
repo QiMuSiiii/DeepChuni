@@ -1808,7 +1808,7 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
  if(path==='/api/direct-sync/status'&&method==='GET'){
   const user=await session(request,env);
   const meta=await getDirectSyncTokenMeta224(user.id,env);
-  const src=await env.DB.prepare("SELECT id,friend_code,synced_at,summary_meta,json_extract(payload,'$.meta.syncSummary') AS direct_summary FROM sources WHERE user_id=? AND provider='direct' ORDER BY synced_at DESC LIMIT 1").bind(user.id).first();
+  const src=await env.DB.prepare("SELECT id,friend_code,synced_at,summary_meta,json_extract(payload,'$.meta.syncSummary') AS direct_summary FROM sources WHERE user_id=? AND provider='direct' AND mode!='prod-snapshot' ORDER BY synced_at DESC LIMIT 1").bind(user.id).first();
   const sm=(()=>{try{return JSON.parse(src?.summary_meta||'{}');}catch{return {};}})();
   const trophyCntRow=src?await env.DB.prepare('SELECT COUNT(*) AS n FROM source_trophies109 WHERE source_id=?').bind(src.id).first().catch(()=>null):null;
   const lxnsWriteBackBlocked=String(env?.DEV_SITE||'')==='1'||String(env?.DISABLE_LXNS_WRITEBACK||'')==='1';
@@ -1922,7 +1922,7 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
    user:{id:verified.user.id,username:verified.user.username,displayName:verified.user.display_name},
    tokenRev:verified.meta.rev,
    syncPenguinOutfit:verified.user.preferences?.syncPenguinOutfit!==false,
-   syncWriteLxns:Boolean(verified.user.preferences?.syncWriteLxns)
+   syncWriteLxns:env.DEV_SITE!=='1'&&env.DISABLE_LXNS_WRITEBACK!=='1'&&Boolean(verified.user.preferences?.syncWriteLxns)
   },200,request);
  }
  if(path==='/api/direct-sync/push'&&method==='POST'){

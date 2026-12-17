@@ -218,7 +218,7 @@ async function syncCloud(id){toast('正在读取数据源成绩…');try{const d
 function wireCloudButtons(){$$('[data-cloud-view]').forEach(e=>e.onclick=async()=>{try{await loadCloud(e.dataset.cloudView);e.closest('dialog')?.close();goto('profile');}catch(err){toast(err.message)}});$$('[data-cloud-sync]').forEach(e=>e.onclick=()=>syncCloud(e.dataset.cloudSync));$$('[data-source-delete]').forEach(e=>e.onclick=async()=>{try{await api('/api/sources/'+e.dataset.sourceDelete,{method:'DELETE'});accounts=accounts.filter(a=>a.sourceId!==e.dataset.sourceDelete);const wasCurrent=current.sourceId===e.dataset.sourceDelete;await refreshSession();if(wasCurrent)await selectSessionPlayer();renderAccountCenter();}catch(err){toast(err.message)}});}
 // Header account name sits in a span so it can ellipsize inside the flex button.
 function setAccountBtnLabel(text){const btn=$('#siteAccountBtn');if(!btn)return;const label=document.createElement('span');label.className='account-btn-label';label.textContent=text;btn.replaceChildren(label);btn.title=text;}
-async function refreshSession(){const s=await api('/api/session');session79=s;siteUser=s.user;window.__dcCloudProfileCard236=s.user?(s.profileCard||null):null;manualScores=s.user?s.manualScores||[]:[];cloudSources=s.sources||[];quickSyncSourceId=siteUser?(s.quickSyncSourceId||cloudSources.find(x=>x.quickSyncPriority)?.id||null):null;oauthReady=s.oauthReady;fishReady=!!s.fishOAuthReady;qqReady=s.qqReady;setAccountBtnLabel(siteUser?siteUser.display_name:'登录 / 注册');if(s.devSite||document.documentElement.dataset.deepchuniDev){const brand=$('.brand');if(brand&&!$('#devSiteBadge')){const rev=String(s.devRevision||document.documentElement.dataset.deepchuniDev||'').slice(0,7);const pill=document.createElement('mark');pill.id='devSiteBadge';pill.className='dev-site-badge';pill.textContent='DEV';pill.title='DeepChuni 测试站'+(rev?' ('+rev+')':'')+' · 公开数据只读镜像自正式站，测试站内修改完全隔离，绝不影响正式站';brand.appendChild(pill);}}$('#oauthBind').innerHTML=siteUser?'<div class="auth-source-options">'+(oauthReady?oauth79Form('lxns',{id:'lxnsOAuthBind',label:'一键绑定落雪成绩'}):'')+(fishReady?oauth79Form('fish',{id:'fishOAuthBind',label:'一键绑定水鱼成绩'}):'')+(s.devHandoffEnabled?'<form action="/api/dev-handoff/start" method="post"><button type="submit" class="btn gold" id="bindDevHandoffBtn">从正式站导入只读成绩快照</button></form>':'')+'</div><p class="note">'+(s.devHandoffEnabled&&!oauthReady&&!fishReady?'测试站支持一键授权导入你在正式站（deepchuni.xyz）的只读成绩快照，也可在下方使用个人密钥、直连 HTML 或文件导入；任何修改均仅保存在测试库。':'点击按钮前往源站完成只读授权，同意后会自动回到本站并刷新最新成绩与角色头像。')+'</p>':'<p class="note">请先登录本站账号，再进行只读授权读取你的中二成绩。</p>';applyAccessUI();if(current&&!canViewAccount(current,siteUser,cloudSources))activate(siteUser?emptyAccount():demoAccount());else if(current&&catalog)setRows();return s;}
+async function refreshSession(){const s=await api('/api/session');session79=s;siteUser=s.user;window.__dcCloudProfileCard236=s.user?(s.profileCard||null):null;manualScores=s.user?s.manualScores||[]:[];cloudSources=s.sources||[];quickSyncSourceId=siteUser?(s.quickSyncSourceId||cloudSources.find(x=>x.quickSyncPriority)?.id||null):null;oauthReady=s.oauthReady;fishReady=!!s.fishOAuthReady;qqReady=s.qqReady;setAccountBtnLabel(siteUser?siteUser.display_name:'登录 / 注册');if(s.devSite||document.documentElement.dataset.deepchuniDev){const brand=$('.brand');if(brand&&!$('#devSiteBadge')){const rev=String(s.devRevision||document.documentElement.dataset.deepchuniDev||'').slice(0,7);const pill=document.createElement('mark');pill.id='devSiteBadge';pill.className='dev-site-badge';pill.textContent='DEV';pill.title='DeepChuni 测试站'+(rev?' ('+rev+')':'')+' · 公开数据只读镜像自正式站，测试站内修改完全隔离，绝不影响正式站';brand.appendChild(pill);}}$('#oauthBind').innerHTML=siteUser?'<div class="auth-source-options">'+(oauthReady?oauth79Form('lxns',{id:'lxnsOAuthBind',label:'一键绑定落雪成绩'}):'')+(fishReady?oauth79Form('fish',{id:'fishOAuthBind',label:'一键绑定水鱼成绩'}):'')+(s.devHandoffRefresh?'<form action="/api/dev-handoff/start" method="post"><button type="submit" class="btn gold" id="bindDevHandoffBtn">从正式站导入只读成绩快照</button></form>':'')+'</div><p class="note">'+(s.devHandoffEnabled&&!oauthReady&&!fishReady?'正式站快照仅可在对应授权账号内刷新。测试站本地账号请先退出，再选择正式站授权登录。':'点击按钮前往源站完成只读授权，同意后会自动回到本站并刷新最新成绩与角色头像。')+'</p>':'<p class="note">请先登录本站账号，再进行只读授权读取你的中二成绩。</p>';applyAccessUI();if(current&&!canViewAccount(current,siteUser,cloudSources))activate(siteUser?emptyAccount():demoAccount());else if(current&&catalog)setRows();return s;}
 let authMode='login';
 async function completeAccountSignIn(result,message='已登录'){
  const expected=result?.user?.id,session=await refreshSession();
@@ -255,7 +255,7 @@ function renderAccountCenter(){const root=$('#siteAccountBody');
   $('#siteAuthForm').onsubmit=async e=>{e.preventDefault();const button=$('#authSubmit');if(button.disabled)return;button.disabled=true;try{const result=await api('/api/auth/'+(isReg?'register':'login'),{method:'POST',body:JSON.stringify({username:$('#siteUsername').value,password:$('#sitePassword').value,displayName:$('#siteDisplayName')?.value})});await completeAccountSignIn(result);}catch(err){const error=$('#siteAuthError');if(error)error.textContent=err.message;}finally{if($('#authSubmit'))$('#authSubmit').disabled=false;}};
   return;
  }
- root.innerHTML=`<p class="account-identity"><b>${esc(siteUser.display_name)}</b> @${esc(siteUser.username)}</p>${session79?.devHandoffEnabled?'<div class="dev-handoff-card dev-handoff-compact"><form action="/api/dev-handoff/start" method="post"><button type="submit" class="btn small gold" id="devHandoffRefreshBtn">从正式站刷新成绩快照 ↗</button></form><small class="note">测试站写入完全独立，不影响正式站与上游查分器。</small></div>':''}${fishReady?'<form action="/api/oauth/fish/start" method="post" data-fish-authorize><button class="btn gold" id="accountFishOAuth">一键绑定水鱼成绩</button></form>':''}<form id="accountSettings"><label>显示名<input id="accountDisplay" value="${esc(siteUser.display_name)}" maxlength="32" required></label><label>关联 QQ 号码<input id="accountQQ" value="${esc(siteUser.qq||'')}" inputmode="numeric" pattern="[1-9][0-9]{4,11}" placeholder="留空可解除关联"></label><small class="account-qq-hint93">用于关联 QQ 机器人查分。</small><button class="btn" type="submit">保存账号资料</button><span id="settingsStatus" role="status"></span></form><label class="checkbox-row account-pref-del313" title="开启后网页查分、分数列表、自定义分表与 QQ 机器人默认包含对应区服历史删除曲"><input type="checkbox" id="accountDefaultIncludeDeleted313"${(siteUser.preferences?.defaultIncludeDeleted===true||window.readDefaultIncludeDeleted313?.())?' checked':''}><span>默认包含删除曲（网页 &amp; QQ 机器人同步）</span></label>${qqReady?siteUser.qq_verified?'<button class="btn" id="unlinkQQ">解除 QQ 关联</button>':'<a class="btn gold" href="/api/oauth/qq/start" target="_top">通过 QQ 授权绑定</a>':''}<h3>我的数据源</h3>${cloudSources.length?cloudSources.map(s=>`<div class="accountitem"><div><b>${esc(s.player.name)}</b><small>${esc(sourceProviderLabel(s))}${['csv','json'].includes(s.provider)||s.mode==='prod-snapshot'?'':' · '+esc(s.friend_code)}</small></div><div><button class="btn small" data-cloud-view="${s.id}">选择</button>${s.provider==='csv'||s.provider==='direct'||s.mode==='prod-snapshot'?'':`<button class="textbtn" data-cloud-sync="${s.id}">同步</button>`}<button class="textbtn" data-source-delete="${s.id}">解除</button></div></div>`).join(''):'<p>还没有绑定数据源。</p>'}<button class="btn gold" id="accountBind">＋ 绑定数据源 / 导入成绩</button><section class="account-openapi-card228" id="openApiCard228" aria-label="开放 API 与个人密钥"><div class="openapi-head228"><h4>开放 API 与个人密钥</h4><a class="btn small openapi-doc-link228" href="/api-docs" target="_blank" rel="noopener">API 文档 ↗</a></div><p class="note" id="openApiStatus228">正在读取个人 API Key 状态…</p><div class="openapi-secret-row228" id="openApiSecretRow228" hidden><input type="text" id="openApiSecretInput228" readonly aria-label="新生成的个人 API Key"><button type="button" class="btn small gold" id="openApiCopyBtn228">复制密钥</button></div><label class="openapi-scope-chk228"><input type="checkbox" id="openApiAllowTodoWrite228"><span>允许通过 API 增删待打清单（<code>todos:write</code>，默认仅只读）</span></label><div class="openapi-actions228"><button type="button" class="btn small gold" id="openApiIssueBtn228">生成个人密钥</button><button type="button" class="btn small" id="openApiRevokeBtn228" hidden>撤销密钥</button></div></section><div class="account-password-card"><div class="account-card-header"><h4>修改密码</h4><small>验证原密码并设置新密码；完成后自动登出其他设备</small></div><form id="passwordForm"><label>原密码<div class="pwd-input-wrap"><input name="oldPassword" id="oldPasswordInput" type="password" autocomplete="current-password" required maxlength="128" placeholder="当前密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="oldPasswordInput" title="显示或隐藏密码">显示</button></div></label><label>新密码<div class="pwd-input-wrap"><input name="password" id="newPasswordInput" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="至少10位新密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="newPasswordInput" title="显示或隐藏密码">显示</button></div></label><label>确认新密码<div class="pwd-input-wrap"><input name="confirmPassword" id="confirmPasswordInput" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="再次输入新密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="confirmPasswordInput" title="显示或隐藏密码">显示</button></div></label><p class="err" id="passwordResetError" role="alert"></p><button class="btn gold" id="passwordSubmitBtn">修改密码</button></form></div><details class="account-danger-card127"><summary><h4>注销账号与擦除云端数据</h4></summary><p class="note">注销将永久删除本站账号、全部数据源凭据、成绩快照、群体样本、排行榜记录及社区上传图片，不可恢复。</p><form id="deleteAccountForm127"><label>输入用户名 <b>${esc(siteUser.username)}</b> 确认<input id="deleteAccountUser127" required autocomplete="off" placeholder="${esc(siteUser.username)}"></label>${session79?.passwordLoginEnabled!==false?'<label>当前密码<input id="deleteAccountPwd127" type="password" required autocomplete="current-password" maxlength="128" placeholder="输入当前密码验证"></label>':''}<p class="err" id="deleteAccountErr127" role="alert"></p><button class="btn danger" id="deleteAccountBtn127" type="submit">永久注销账号</button></form></details><button class="textbtn" id="logoutAccount">退出登录</button>`;
+ root.innerHTML=`<p class="account-identity"><b>${esc(siteUser.display_name)}</b> @${esc(siteUser.username)}</p>${session79?.devHandoffRefresh?'<div class="dev-handoff-card dev-handoff-compact"><form action="/api/dev-handoff/start" method="post"><button type="submit" class="btn small gold" id="devHandoffRefreshBtn">从正式站刷新成绩快照 ↗</button></form><small class="note">测试站写入完全独立，不影响正式站与上游查分器。</small></div>':''}${fishReady?'<form action="/api/oauth/fish/start" method="post" data-fish-authorize><button class="btn gold" id="accountFishOAuth">一键绑定水鱼成绩</button></form>':''}<form id="accountSettings"><label>显示名<input id="accountDisplay" value="${esc(siteUser.display_name)}" maxlength="32" required></label><label>关联 QQ 号码<input id="accountQQ" value="${esc(siteUser.qq||'')}" inputmode="numeric" pattern="[1-9][0-9]{4,11}" placeholder="留空可解除关联"></label><small class="account-qq-hint93">用于关联 QQ 机器人查分。</small><button class="btn" type="submit">保存账号资料</button><span id="settingsStatus" role="status"></span></form><label class="checkbox-row account-pref-del313" title="开启后网页查分、分数列表、自定义分表与 QQ 机器人默认包含对应区服历史删除曲"><input type="checkbox" id="accountDefaultIncludeDeleted313"${(siteUser.preferences?.defaultIncludeDeleted===true||window.readDefaultIncludeDeleted313?.())?' checked':''}><span>默认包含删除曲（网页 &amp; QQ 机器人同步）</span></label>${qqReady?siteUser.qq_verified?'<button class="btn" id="unlinkQQ">解除 QQ 关联</button>':'<a class="btn gold" href="/api/oauth/qq/start" target="_top">通过 QQ 授权绑定</a>':''}<h3>我的数据源</h3>${cloudSources.length?cloudSources.map(s=>`<div class="accountitem"><div><b>${esc(s.player.name)}</b><small>${esc(sourceProviderLabel(s))}${['csv','json'].includes(s.provider)||s.mode==='prod-snapshot'?'':' · '+esc(s.friend_code)}</small></div><div><button class="btn small" data-cloud-view="${s.id}">选择</button>${s.provider==='csv'||s.provider==='direct'||s.mode==='prod-snapshot'?'':`<button class="textbtn" data-cloud-sync="${s.id}">同步</button>`}<button class="textbtn" data-source-delete="${s.id}">解除</button></div></div>`).join(''):'<p>还没有绑定数据源。</p>'}<button class="btn gold" id="accountBind">＋ 绑定数据源 / 导入成绩</button><section class="account-openapi-card228" id="openApiCard228" aria-label="开放 API 与个人密钥"><div class="openapi-head228"><h4>开放 API 与个人密钥</h4><a class="btn small openapi-doc-link228" href="/api-docs" target="_blank" rel="noopener">API 文档 ↗</a></div><p class="note" id="openApiStatus228">正在读取个人 API Key 状态…</p><div class="openapi-secret-row228" id="openApiSecretRow228" hidden><input type="text" id="openApiSecretInput228" readonly aria-label="新生成的个人 API Key"><button type="button" class="btn small gold" id="openApiCopyBtn228">复制密钥</button></div><label class="openapi-scope-chk228"><input type="checkbox" id="openApiAllowTodoWrite228"><span>允许通过 API 增删待打清单（<code>todos:write</code>，默认仅只读）</span></label><div class="openapi-actions228"><button type="button" class="btn small gold" id="openApiIssueBtn228">生成个人密钥</button><button type="button" class="btn small" id="openApiRevokeBtn228" hidden>撤销密钥</button></div></section><div class="account-password-card"><div class="account-card-header"><h4>修改密码</h4><small>验证原密码并设置新密码；完成后自动登出其他设备</small></div><form id="passwordForm"><label>原密码<div class="pwd-input-wrap"><input name="oldPassword" id="oldPasswordInput" type="password" autocomplete="current-password" required maxlength="128" placeholder="当前密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="oldPasswordInput" title="显示或隐藏密码">显示</button></div></label><label>新密码<div class="pwd-input-wrap"><input name="password" id="newPasswordInput" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="至少10位新密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="newPasswordInput" title="显示或隐藏密码">显示</button></div></label><label>确认新密码<div class="pwd-input-wrap"><input name="confirmPassword" id="confirmPasswordInput" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="再次输入新密码"><button type="button" class="pwd-toggle-btn" data-pwd-toggle="confirmPasswordInput" title="显示或隐藏密码">显示</button></div></label><p class="err" id="passwordResetError" role="alert"></p><button class="btn gold" id="passwordSubmitBtn">修改密码</button></form></div><details class="account-danger-card127"><summary><h4>注销账号与擦除云端数据</h4></summary><p class="note">注销将永久删除本站账号、全部数据源凭据、成绩快照、群体样本、排行榜记录及社区上传图片，不可恢复。</p><form id="deleteAccountForm127"><label>输入用户名 <b>${esc(siteUser.username)}</b> 确认<input id="deleteAccountUser127" required autocomplete="off" placeholder="${esc(siteUser.username)}"></label>${session79?.passwordLoginEnabled!==false?'<label>当前密码<input id="deleteAccountPwd127" type="password" required autocomplete="current-password" maxlength="128" placeholder="输入当前密码验证"></label>':''}<p class="err" id="deleteAccountErr127" role="alert"></p><button class="btn danger" id="deleteAccountBtn127" type="submit">永久注销账号</button></form></details><button class="textbtn" id="logoutAccount">退出登录</button>`;
  if(siteUser.admin_access)root.insertAdjacentHTML('afterbegin','<section class="account-admin-shortcut222" aria-label="管理员快捷入口"><div class="account-admin-head222"><span class="account-admin-badge222">站点管理员</span><a class="btn gold" href="/admin">进入管理后台 ↗</a></div><div class="account-admin-links222"><a class="btn small" href="/admin#users">用户管理</a><a class="btn small" href="/admin#announcements">公告发布</a><a class="btn small" href="/admin#qqbot">QQ 机器人</a><a class="btn small" href="/admin#aliases">别名审计</a></div></section>');
  $('#accountSettings').onsubmit=async e=>{e.preventDefault();try{const data=await api('/api/account',{method:'PATCH',body:JSON.stringify({displayName:$('#accountDisplay').value,qq:$('#accountQQ').value})});siteUser=data.user;$('#settingsStatus').textContent='已保存';setAccountBtnLabel(siteUser.display_name);}catch(err){$('#settingsStatus').textContent=err.message;}};
  if($('#accountDefaultIncludeDeleted313'))$('#accountDefaultIncludeDeleted313').onchange=e=>{if(typeof window.setDefaultIncludeDeleted313==='function')window.setDefaultIncludeDeleted313(Boolean(e.target.checked),{notify:true,syncCloud:true});};
@@ -357,7 +357,7 @@ async function init(){
   const loadLiveAliases222=(bust=false)=>api(bust?('/api/aliases?fast=1&_='+Date.now()):'/api/aliases?fast=1').then(d=>{aliasIndex.clear();for(const a of d.aliases||[]){const sid=Number(a.id||a.song_id),incoming=a.aliases||a.alias||[];if(!Number.isFinite(sid)||!incoming.length)continue;aliasIndex.set(sid,[...new Set(incoming)]);}if(d.creatorOverrides){if(typeof window!=='undefined')window.__dcPendingCreatorOverrides222=d.creatorOverrides;if(typeof applyCreatorAliasOverrides222==='function')applyCreatorAliasOverrides222(d.creatorOverrides);}aliasVersion173++;searchIndex.clear();if(typeof songDirCache152!=='undefined')songDirCache152={key:'',list:null};if(typeof todoSongCatalogCache166!=='undefined')todoSongCatalogCache166=null;if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();if(bust&&typeof window.DeepChuni107?.isComboActive==='function'&&window.DeepChuni107.isComboActive())render();else if($('#searchInput')?.value?.trim())render();}).catch(()=>{});
   loadLiveAliases222(false);
   if(typeof window!=='undefined'&&!window.__dcAliasSyncWired222){window.__dcAliasSyncWired222=true;window.addEventListener('storage',e=>{if(e?.key==='dc-alias-rev222')loadLiveAliases222(true);});}
-  await resumeLXNSRegistration84();const url=new URL(location.href);if(url.searchParams.has('authPending'))toast('账号授权正在完成，请稍后刷新查看成绩');if(url.searchParams.has('authError'))toast(url.searchParams.get('authError'));if(url.searchParams.get('dev_handoff')==='cancelled')toast('已取消正式站账号授权');if(url.searchParams.get('lxnsWriteReady')==='1'){try{localStorage.setItem('chuni-direct-sync-lxns',JSON.stringify(true));}catch{}toast('已获得落雪写入权限，并自动开启「直连同步写回落雪」');}else if(!(typeof resumeLXNSLogin93==='function'&&resumeLXNSLogin93(url))&&url.searchParams.has('linked'))toast(url.searchParams.get('linked')==='qq'?'QQ 身份已绑定':url.searchParams.get('linked')==='fish'?'水鱼数据源已绑定':url.searchParams.get('linked')==='prod-snapshot'?'已通过正式站授权登录测试站，只读成绩快照已就绪':'落雪数据源已绑定');if(url.searchParams.has('linked')||url.searchParams.has('authError')||url.searchParams.has('authPending')||url.searchParams.has('lxnsWriteReady')||url.searchParams.has('dev_handoff'))history.replaceState(null,'','/'+location.hash);
+  await resumeLXNSRegistration84();const url=new URL(location.href);if(url.searchParams.has('authPending'))toast('账号授权正在完成，请稍后刷新查看成绩');if(url.searchParams.has('authError'))toast(url.searchParams.get('authError'));if(url.searchParams.get('dev_handoff')==='cancelled')toast('已取消正式站账号授权');if(url.searchParams.get('lxnsWriteReady')==='1'){try{localStorage.setItem('chuni-direct-sync-lxns',JSON.stringify(true));}catch{}toast('已获得落雪写入权限，并自动开启「直连同步写回落雪」');}else if(!(typeof resumeLXNSLogin93==='function'&&resumeLXNSLogin93(url))&&url.searchParams.has('linked'))toast(url.searchParams.get('linked')==='qq'?'QQ 身份已绑定':url.searchParams.get('linked')==='fish'?'水鱼数据源已绑定':url.searchParams.get('linked')==='prod-snapshot'?'已通过正式站授权登录测试站':'落雪数据源已绑定');if(url.searchParams.has('linked')||url.searchParams.has('authError')||url.searchParams.has('authPending')||url.searchParams.has('lxnsWriteReady')||url.searchParams.has('dev_handoff'))history.replaceState(null,'','/'+location.hash);
  }catch(e){
   const msg=friendlyErrorMessage(e,'暂时无法核实账号或读取曲库');
   document.body.classList.remove('app-loading');
@@ -372,7 +372,7 @@ async function init(){
  }
 }
 function downloadCSV(name,records){const text='\ufeff'+records.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@\t\r-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
-let localSamplePage=1,localSamplePageSize=50,localSampleDiff='all',localSampleLevel='',localSampleGenre='',localSampleSearch='',localSampleSort='best_count',localSampleSortDir=-1;
+let localSamplePage=1,localSamplePageSize=50,localSampleDiff='all',localSampleLevel='',localSampleGenre='',localSampleSearch='',localSampleSort='b30_count',localSampleSortDir=-1;
 const LOCAL_SAMPLE_GRADES=[['max','MAX'],['sssp','SSS+'],['sss','SSS'],['ssp','SS+'],['ss','SS'],['sp','S+'],['s','S']];
 const LOCAL_SAMPLE_RATE_SORTS=[...LOCAL_SAMPLE_GRADES.slice(0,5).map(([id,label])=>['rate_'+id,id==='max'?'MAX 率':label+' 达成率']),['rate_aj','AJ 达成率'],['rate_fc','FC 达成率']];
 function localSampleGradeTotals(sample){
@@ -424,10 +424,22 @@ function updateCommunitySourceStatus(){
     if(leaveBtn)leaveBtn.hidden=false;
   }
 }
-function renderLocalCommunityPage(){const root=$('#localCommunityPanel')||$('#communityPage');if(!root.dataset.ready){root.dataset.ready='1';root.innerHTML=`<div class="local-community-head"><h2>同评分段谱面表现</h2></div><div class="community-query-bar"><label class="community-band-label">混合 B30 下界<input id="sampleRatingMin" type="number" min="0" max="30" step="0.01" value="16.5"></label><span class="rating-range-separator">～</span><label class="community-band-label">混合 B30 上界<input id="sampleRatingMax" type="number" min="0" max="30" step="0.01" value="17.7"></label><button class="btn" id="refreshCommunity">↻ 刷新</button></div><details class="community-participate-fold" id="communityParticipateFold"><summary><span class="fold-title">站内统计说明与样本管理</span><small id="communityFoldHint">查看说明 / 撤回样本</small></summary><div class="community-participate-card"><p class="note community-fold-note">自动汇总本站未撤回玩家的个人数据源（含全部私服卡号 RinNET / ShiroNet 与 JSON 档案）的实得成绩（仅单谱 ≥ 950,000 分计入；所有玩家统一按国服 X-VERSE-X 曲库与定数计算混合 B30 分段以保证跨服公平），至少 3 个样本展示分布。</p><div class="community-participate-top"><div class="community-participate-tag">匿名聚合管理</div><div class="community-sample-actions"><button class="textbtn community-leave-btn" id="leaveCommunity" title="撤回当前数据源在样本库中的记录并停用自动纳入">撤回我的样本</button><button class="btn small gold" id="restoreCommunity" hidden>重新纳入样本</button></div></div><div id="communityDataSourceNote" class="community-datasource-note"></div></div></details><div id="communityFilterBox"></div><p id="communityLoadStatus" class="note" role="status" hidden></p><div id="communityResult" role="status">正在读取站内统计…</div>`;for(const id of ['sampleRatingMin','sampleRatingMax'])$('#'+id).onchange=queueCommunityRange;$('#refreshCommunity').onclick=()=>{localSamplePage=1;loadCommunity(true);};$('#restoreCommunity').onclick=async()=>{if(!siteUser||!current.sourceId){toast('请先登录并选择个人数据源');show('bindDialog');return;}try{await api('/api/sources/'+current.sourceId+'/sample',{method:'POST',body:'{}'});const meta=(cloudSources||[]).find(s=>String(s.id)===String(current.sourceId));if(meta)meta.sampleOptedOut=false;toast('已重新纳入站内样本，后续更新将自动同步');await loadCommunity(true);updateCommunitySourceStatus();if($('#siteAccountDialog')?.open)renderAccountCenter();}catch(err){toast(err.message)}};$('#leaveCommunity').onclick=async()=>{if(!siteUser||!current.sourceId){toast('请先选择账号内的数据源');return;}try{await api('/api/sources/'+current.sourceId+'/sample',{method:'DELETE'});const meta=(cloudSources||[]).find(s=>String(s.id)===String(current.sourceId));if(meta)meta.sampleOptedOut=true;toast('已撤回站内样本，后续更新成绩不再自动纳入');await loadCommunity(true);updateCommunitySourceStatus();if($('#siteAccountDialog')?.open)renderAccountCenter();}catch(err){toast(err.message)}};updateCommunitySourceStatus();loadCommunity();}else{updateCommunitySourceStatus();if(communityData)showCommunity();}}
+function renderLocalCommunityPage(){const root=$('#localCommunityPanel')||$('#communityPage');if(!root.dataset.ready){root.dataset.ready='1';root.innerHTML=`<details class="community-participate-fold" id="communityParticipateFold"><summary><span class="fold-title">站内统计说明与样本管理</span><small id="communityFoldHint">查看说明 / 撤回样本</small></summary><div class="community-participate-card"><p class="note community-fold-note">自动汇总本站未撤回玩家的个人数据源（含全部私服卡号 RinNET / ShiroNet 与 JSON 档案）的实得成绩（仅单谱 ≥ 950,000 分计入；所有玩家统一按国服 X-VERSE-X 曲库与定数计算B30 分段以保证跨服公平），至少 3 个样本展示分布。</p><div class="community-participate-top"><div class="community-participate-tag">匿名聚合管理</div><div class="community-sample-actions"><button class="textbtn community-leave-btn" id="leaveCommunity" title="撤回当前数据源在样本库中的记录并停用自动纳入">撤回我的样本</button><button class="btn small gold" id="restoreCommunity" hidden>重新纳入样本</button></div></div><div id="communityDataSourceNote" class="community-datasource-note"></div></div></details><div class="local-community-filters external-filters108"><div class="community-b30-range"><strong>B30</strong><label class="community-band-label"><input id="sampleRatingMin" aria-label="B30 下界" type="number" min="0" max="30" step="0.01" value="16.5"></label><span class="rating-range-separator">～</span><label class="community-band-label"><input id="sampleRatingMax" aria-label="B30 上界" type="number" min="0" max="30" step="0.01" value="17.8"></label><button type="button" class="btn small" id="refreshCommunity">↻ 刷新</button></div><div id="communityFilterBox"></div></div><p id="communityLoadStatus" class="note" role="status" hidden></p><div id="communityResult" role="status">正在读取站内统计…</div>`;for(const id of ['sampleRatingMin','sampleRatingMax'])$('#'+id).onchange=queueCommunityRange;$('#refreshCommunity').onclick=()=>{localSamplePage=1;loadCommunity(true);};$('#restoreCommunity').onclick=async()=>{if(!siteUser||!current.sourceId){toast('请先登录并选择个人数据源');show('bindDialog');return;}try{await api('/api/sources/'+current.sourceId+'/sample',{method:'POST',body:'{}'});const meta=(cloudSources||[]).find(s=>String(s.id)===String(current.sourceId));if(meta)meta.sampleOptedOut=false;toast('已重新纳入站内样本，后续更新将自动同步');await loadCommunity(true);updateCommunitySourceStatus();if($('#siteAccountDialog')?.open)renderAccountCenter();}catch(err){toast(err.message)}};$('#leaveCommunity').onclick=async()=>{if(!siteUser||!current.sourceId){toast('请先选择账号内的数据源');return;}try{await api('/api/sources/'+current.sourceId+'/sample',{method:'DELETE'});const meta=(cloudSources||[]).find(s=>String(s.id)===String(current.sourceId));if(meta)meta.sampleOptedOut=true;toast('已撤回站内样本，后续更新成绩不再自动纳入');await loadCommunity(true);updateCommunitySourceStatus();if($('#siteAccountDialog')?.open)renderAccountCenter();}catch(err){toast(err.message)}};}
+ updateCommunitySourceStatus();
+ const scope=localCommunityScope();
+ if(root.dataset.scope!==scope){
+  localSamplePage=1;
+  loadCommunity();
+ }else if(communityData)showCommunity();
+}
+let localSampleCatalog=null;
+function localCommunityScope(){
+ return libraryRegion+':'+constantVersion+':'+(libraryRegion.startsWith('cn')?syncQueryCatalogEpoch180():'');
+}
 let communityRangeRequest=0,communityRangeTimer,communityRangeAbort;
 function queueCommunityRange(){
  clearTimeout(communityRangeTimer);
+ $('#localSampleExport').disabled=true;
  localSamplePage=1;
  communityRangeTimer=setTimeout(loadCommunity,240);
 }
@@ -435,36 +447,39 @@ const localCommunityCache166=new Map();
 async function loadCommunity(force=false){
  clearTimeout(communityRangeTimer);
  communityRangeAbort?.abort();
- const request=++communityRangeRequest,lo=$('#sampleRatingMin')?.value??'16.5',hi=$('#sampleRatingMax')?.value??'17.7',min=Number(lo),max=Number(hi);
+ const request=++communityRangeRequest,lo=$('#sampleRatingMin')?.value??'16.5',hi=$('#sampleRatingMax')?.value??'17.8',min=Number(lo),max=Number(hi);
  const status=$('#communityLoadStatus'),result=$('#communityResult');
+ const panel=$('#localCommunityPanel'),scope=localCommunityScope();
  if(!status||!result)return;
+ $('#localSampleExport').disabled=true;
+ communityData=null;
+ stopCommunityBatches(result);
+ result.replaceChildren();
+ $('#communityFilterBox').hidden=true;
+ panel.dataset.scope=scope;
  status.hidden=false;
  if(!lo.trim()||!hi.trim()||!Number.isFinite(min)||!Number.isFinite(max)||min<0||max>30||min>max){
-  status.textContent='请输入 0–30 之间的 Rating 范围，且下界不高于上界。';
+  status.textContent='请输入 0–30 之间的 B30 范围，且下界不高于上界。';
   result.removeAttribute('aria-busy');
   return;
  }
- const version=catalog?.meta?.version||current?.meta?.version||24000;
+ // samples.version identifies the sync dataset. Display constants and region are a separate choice.
+ const version=baseCatalog?.meta?.version||current?.meta?.version||24000;
  const cacheKey166=`${version}:${min}:${max}`;
- if(!force){
-  const cached=localCommunityCache166.get(cacheKey166);
-  if(cached&&cached.expires>Date.now()){
-   communityData=cached.data;
-   status.hidden=true;
-   result.removeAttribute('aria-busy');
-   showCommunity();
-   return;
-  }
- }
+ const cached=!force&&localCommunityCache166.get(cacheKey166);
+ const reuse=cached&&cached.expires>Date.now();
  const controller=new AbortController();
  communityRangeAbort=controller;
- status.textContent=`正在读取混合 B30 ${min}–${max} 的样本…`;
+ status.textContent=`正在读取B30 ${min}–${max} 的样本…`;
  result.setAttribute('aria-busy','true');
  try{
   const query=new URLSearchParams({version,ratingMin:min,ratingMax:max,format:'compact',...(force?{fresh:'1'}:{})});
-  const data=await api('/api/community?'+query,{signal:controller.signal,...(force?{cache:'no-store'}:{})});
-  if(request!==communityRangeRequest)return;
-  if(Array.isArray(data.columns)){
+  const [data,library]=await Promise.all([
+   reuse?cached.data:api('/api/community?'+query,{signal:controller.signal,...(force?{cache:'no-store'}:{})}),
+   fetchQueryCatalog(libraryRegion,constantVersion)
+  ]);
+  if(request!==communityRangeRequest||scope!==localCommunityScope()||!panel.isConnected)return;
+  if(!reuse&&Array.isArray(data.columns)){
    const columns=data.columns;
    data.charts=data.charts.map(tuple=>{
     const row={};
@@ -473,8 +488,11 @@ async function loadCommunity(force=false){
     return row;
    });
   }
-  if(localCommunityCache166.size>=24){const oldest=localCommunityCache166.keys().next().value;if(oldest!==undefined)localCommunityCache166.delete(oldest);}
-  localCommunityCache166.set(cacheKey166,{expires:Date.now()+180000,data});
+  if(!reuse){
+   if(localCommunityCache166.size>=24)localCommunityCache166.delete(localCommunityCache166.keys().next().value);
+   localCommunityCache166.set(cacheKey166,{expires:Date.now()+180000,data});
+  }
+  localSampleCatalog=library;
   communityData=data;status.hidden=true;showCommunity();
  }catch(error){
   if(request!==communityRangeRequest||error.name==='AbortError')return;
@@ -510,191 +528,6 @@ function continueCommunityRows(root,rows,shown,markup){
   root.communityObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))append();},{rootMargin:'400px 0px'});
   root.communityObserver.observe(more);
  }
-}
-async function fillCommunityCatalog276(view,samples,filterBox){
- const missing=new Map(samples);
- for(const row of view.fullCohort)missing.delete(key(row));
- if(!missing.size)return;
- const stacks=[];
- for(const [region,version] of [['cn_all',24527],['jp_all',25000],['intl_all',25000]]){
-  if(!missing.size||communityView112!==view)break;
-  try{
-   const library=await fetchQueryCatalog(region,version);
-   for(const chart of chartsForCatalog(library)){
-    const k=key(chart),sample=missing.get(k);
-    if(!sample)continue;
-    const genre=chart.genre||'';
-    stacks.push({...chart,genre,category:genre,sample,gradeTotals:localSampleGradeTotals(sample),detailVersion:version});
-    missing.delete(k);
-   }
-  }catch{}
- }
- if(communityView112!==view||!stacks.length)return;
- view.fullCohort=view.fullCohort.concat(stacks);
- view.availLevels=[...new Set(view.fullCohort.map(row=>row.level).filter(Boolean))].sort((a,b)=>parseFloat(b)+(b.includes('+')?.5:0)-parseFloat(a)-(a.includes('+')?.5:0));
- view.availGenres=[...new Set(view.fullCohort.map(row=>row.genre).filter(Boolean))];
- view.filtered=null;
- if(filterBox){
-  const level=filterBox.querySelector('#localSampleLevel'),genre=filterBox.querySelector('#localSampleGenre');
-  if(level){level.innerHTML='<option value="">全部等级</option>'+view.availLevels.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');level.value=localSampleLevel;}
-  if(genre){genre.innerHTML='<option value="">全部分类</option>'+view.availGenres.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');genre.value=localSampleGenre;}
- }
- if(tab==='community'&&communityMode==='local')showCommunity();
-}
-function showCommunity(){
- const d=communityData,root=$('#communityResult'),filterBox=$('#communityFilterBox');if(!root||!d)return;
- if(d.sampleCount<d.minimum){
-  stopCommunityBatches(root);
-  communityView112=null;root.sampleRows=null;
-  if(filterBox){filterBox.replaceChildren();delete filterBox.dataset.ready;}
-  root.innerHTML=`<div class="empty"><b>当前 ${d.sampleCount} 个站内样本</b>达到 ${d.minimum} 人后展示谱面分布。</div>`;
-  return;
- }
- const baseRows=Array.isArray(rows)&&rows.length?rows:(Array.isArray(charts)?charts:[]);
- if(communityView112?.data!==d||communityView112.baseRows!==baseRows){
-  const samples=new Map(d.charts.map(c=>[c.id+':'+c.difficulty,c]));
-  const fullCohort=[];
-  for(const row of baseRows){
-   const sample=samples.get(key(row));
-   if(!sample)continue;
-   const genre=row.genre||row.category||'';
-   fullCohort.push({...row,genre,category:genre,sample,gradeTotals:localSampleGradeTotals(sample)});
-  }
-  const availLevels=[...new Set(fullCohort.map(r=>r.level).filter(Boolean))].sort((a,b)=>(parseFloat(b)+(b.includes('+')?.5:0))-(parseFloat(a)+(a.includes('+')?.5:0)));
-  const availGenres=[...new Set(fullCohort.map(r=>r.genre).filter(Boolean))];
-  communityView112={data:d,baseRows,fullCohort,availLevels,availGenres};
-  void fillCommunityCatalog276(communityView112,samples,filterBox);
- }
- const {fullCohort,availLevels,availGenres}=communityView112;
- if(filterBox&&!filterBox.dataset.ready){
-  filterBox.dataset.ready='1';
-  filterBox.innerHTML=`<div class="local-community-filters">
-   <label>谱面难度<select id="localSampleDiff"><option value="all">全部难度</option><option value="0">BASIC</option><option value="1">ADVANCED</option><option value="2">EXPERT</option><option value="3">MASTER</option><option value="4">ULTIMA</option></select></label>
-   <label>等级<select id="localSampleLevel"><option value="">全部等级</option>${availLevels.map(l=>`<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select></label>
-   <label>分类<select id="localSampleGenre"><option value="">全部分类</option>${availGenres.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select></label>
-   <label style="flex:1 1 180px">搜索曲目 / 曲师 / 谱师<input id="localSampleSearch" type="search" placeholder="曲名 / 曲师 / 谱师 / 别名 / 拼音" autocomplete="off"></label>
-   <label>每页条数<select id="localSamplePageSize"><option value="20">20 条/页</option><option value="25">25 条/页</option><option value="50" selected>50 条/页</option><option value="100">100 条/页</option><option value="all">显示全部</option></select></label>
-   <button class="btn small" id="localSampleExport">导出样本 CSV</button>
-  </div>`;
-  $('#localSampleDiff').onchange=e=>{localSampleDiff=e.target.value;localSamplePage=1;showCommunity();};
-  $('#localSampleLevel').onchange=e=>{localSampleLevel=e.target.value;localSamplePage=1;showCommunity();};
-  $('#localSampleGenre').onchange=e=>{localSampleGenre=e.target.value;localSamplePage=1;showCommunity();};
-  $('#localSamplePageSize').onchange=e=>{localSamplePageSize=e.target.value==='all'?'all':Number(e.target.value);localSamplePage=1;showCommunity();};
-  let sTimer;
-  $('#localSampleSearch').oninput=e=>{clearTimeout(sTimer);sTimer=setTimeout(()=>{localSampleSearch=e.target.value.trim().toLowerCase();localSamplePage=1;showCommunity();},150);};
-  $('#localSampleExport').onclick=()=>exportLocalCommunity(communityView112.fullCohort);
- }
- const filterKey=JSON.stringify([localSampleDiff,localSampleLevel,localSampleGenre,localSampleSearch,localSampleSort,localSampleSortDir]);
- let filtered=communityView112.filtered;
- if(localSampleSearch||!filtered||communityView112.filterKey!==filterKey){
-  filtered=fullCohort.filter(r=>{
-   if(localSampleDiff!=='all'&&String(r.level_index)!==String(localSampleDiff))return false;
-   if(localSampleLevel&&r.level!==localSampleLevel)return false;
-   if(localSampleGenre&&r.genre!==localSampleGenre&&r.category!==localSampleGenre)return false;
-   if(localSampleSearch){
-    if(typeof searchMatch==='function'){
-     if(!searchMatch(r,localSampleSearch))return false;
-    }else{
-     const q=localSampleSearch.toLowerCase(),t=String(r.title||'').toLowerCase();
-     if(!t.includes(q))return false;
-    }
-   }
-   return true;
-  });
-  filtered.sort((a,b)=>{
-   if(localSampleSort.startsWith('rate_')){
-    const grade=localSampleSort.slice(5);
-    const ga=Number(a.gradeTotals[grade])||0,gb=Number(b.gradeTotals[grade])||0;
-    const pa=Number(a.sample.played)||0,pb=Number(b.sample.played)||0;
-    const diff=ga*pb-gb*pa;
-    if(diff!==0)return diff*localSampleSortDir;
-    if(ga!==gb)return (ga-gb)*localSampleSortDir;
-    if(pa!==pb)return pb-pa;
-    return (b.sample.average-a.sample.average);
-   }
-   if(localSampleSort==='title')return (a.title||'').localeCompare(b.title||'', 'zh-CN')*localSampleSortDir;
-   if(localSampleSort==='level')return ((a.constant||a.level)-(b.constant||b.level))*localSampleSortDir;
-   if(localSampleSort==='played')return (a.sample.played-b.sample.played)*localSampleSortDir;
-   if(localSampleSort==='average')return (a.sample.average-b.sample.average)*localSampleSortDir;
-   if(localSampleSort==='high')return (a.sample.high-b.sample.high)*localSampleSortDir;
-   if(localSampleSort==='low')return (a.sample.low-b.sample.low)*localSampleSortDir;
-   if(localSampleSort==='aj')return ((a.sample.aj_only+a.sample.ajc)-(b.sample.aj_only+b.sample.ajc))*localSampleSortDir;
-   if(localSampleSort==='fc')return ((a.sample.fc_only+a.sample.aj_only+a.sample.ajc)-(b.sample.fc_only+b.sample.aj_only+b.sample.ajc))*localSampleSortDir;
-   return (a.sample.best_count-b.sample.best_count)*localSampleSortDir;
-  });
-  communityView112.filtered=filtered;
-  communityView112.filterKey=filterKey;
- }
- const pageSize=localSamplePageSize==='all'?Math.max(1,filtered.length):localSamplePageSize;
- const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
- if(localSamplePage>totalPages)localSamplePage=totalPages;
- if(localSamplePage<1)localSamplePage=1;
- if(root.sampleRows===filtered&&root.samplePage===localSamplePage&&root.sampleSize===localSamplePageSize&&root.querySelector('tbody'))return;
- stopCommunityBatches(root);
- const pageItems=localSamplePageSize==='all'?filtered.slice(0,COMMUNITY_BATCH_SIZE):filtered.slice((localSamplePage-1)*pageSize, localSamplePage*pageSize);
- const sortArrow=key=>localSampleSort===key?(localSampleSortDir===1?' ▲':' ▼'):'';
- const rowMarkup=r=>{
-  const s=r.sample;
-  const ajCnt=s.aj_only+s.ajc,fcCnt=s.fc_only+s.aj_only+s.ajc;
-  const ajRate=sampleGradeRate(ajCnt,s.played),fcRate=sampleGradeRate(fcCnt,s.played);
-  return `<tr data-sample-chart="${key(r)}" data-diff="${r.level_index}">
-   <td class="sample-song"><button type="button" class="external-chart-detail" data-view-local-chart="${key(r)}"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</button></td>
-   <td class="sample-chart"><span class="stat-diff stat-diff-${r.level_index}" aria-label="${DIFF[r.level_index]} ${esc(r.level)}"><span class="sample-diff-full">${DIFF[r.level_index]}</span><span class="sample-diff-short" aria-hidden="true">${['BAS','ADV','EXP','MAS','ULT'][r.level_index]}</span> ${esc(r.level)}</span>${Number.isFinite(r.constant)?`<small class="external-chart-constant109">${r.constant.toFixed(1)}</small>`:''}</td>
-   <td class="sample-value" data-stat="played"><span class="community-cell-label">已游玩样本</span><span class="community-value">${s.played}/${d.sampleCount}</span></td>
-   <td class="sample-value sample-avg126" data-stat="average"><span class="community-cell-label">平均分</span><b class="community-value is-has-avg126">${Math.round(s.average).toLocaleString()}</b></td>
-   <td class="sample-value" data-stat="best_count"><span class="community-cell-label">B50采用率</span><span class="community-value">${fixed(s.best_count/d.sampleCount*100)}%</span></td>
-   <td class="sample-distribution"><div class="sample-rank-grid sample-cumulative-grades" data-grid-mode="9" aria-label="累计评级与点灯达成率">${LOCAL_SAMPLE_GRADES.map(([id,label])=>sampleGradeMarkup(label,r.gradeTotals[id],s.played)).join('')}${sampleGradeMarkup('AJ以上',ajCnt,s.played,'community-mobile-extra','aj')}${sampleGradeMarkup('FC以上',fcCnt,s.played,'community-mobile-extra','fc')}</div><div class="sample-ranks" aria-label="分档评级分布">${[[s.sssp,"#c496d5"],[s.sss,"#e0ce9b"],[s.ssp,"#d6ae57"],[s.ss,"#a9c6da"]].map(([n,c])=>`<i style="width:${s.played?n/s.played*100:0}%;background:${c}"></i>`).join('')}</div></td>
-   <td class="sample-range"><span class="community-cell-label">最低～最高</span><span class="community-value">${s.low.toLocaleString()} ～ ${s.high.toLocaleString()}</span></td>
-   <td class="sample-lamp-desktop"><b>${ajCnt.toLocaleString()}</b><small>${ajRate===null?'—':fixed(ajRate)+'%'}</small></td>
-   <td class="sample-lamp-desktop"><b>${fcCnt.toLocaleString()}</b><small>${fcRate===null?'—':fixed(fcRate)+'%'}</small></td>
-  </tr>`;
- };
- root.innerHTML=`<div class="community-mobile-sort"><label>排序<select id="localSampleSort86">${[['best_count','B50采用率'],['average','平均分'],['played','已游玩样本'],...LOCAL_SAMPLE_RATE_SORTS,['aj','AJ以上'],['fc','FC以上'],['high','最高分'],['low','最低分'],['level','难度等级'],['title','曲名']].map(([id,label])=>`<option value="${id}"${localSampleSort===id?' selected':''}>${label}</option>`).join('')}</select></label><button type="button" class="btn small" id="localSampleDirection86" aria-label="切换样本排序方向">${localSampleSortDir===1?'↑ 升序':'↓ 降序'}</button></div>
- <div class="table-scroll community-stat-scroll"><table class="record-table community-responsive-table community-local-table" aria-label="站内统计谱面统计"><thead><tr>
-  <th><button class="stat-col-btn" data-sort-local="title">曲目${sortArrow('title')}</button></th>
-  <th><button class="stat-col-btn" data-sort-local="level">难度等级${sortArrow('level')}</button></th>
-  <th><button class="stat-col-btn" data-sort-local="played">已游玩样本${sortArrow('played')}</button></th>
-  <th><button class="stat-col-btn" data-sort-local="average">平均分${sortArrow('average')}</button></th>
-  <th><button class="stat-col-btn" data-sort-local="best_count">B50采用率${sortArrow('best_count')}</button></th>
-  <th><span title="达到该评级及以上的人数 ÷ 该谱面的有效游玩样本数">评级达成率</span><div class="sample-grade-sorts">${LOCAL_SAMPLE_RATE_SORTS.map(([id,label])=>`<button type="button" class="stat-col-btn" data-sort-local="${id}" aria-label="按 ${label} 排序">${label.split(' ')[0]}${sortArrow(id)}</button>`).join('')}</div></th>
-  <th><button class="stat-col-btn" data-sort-local="high">最低～最高${sortArrow('high')}</button></th>
-  <th><button class="stat-col-btn" data-sort-local="aj">AJ以上${sortArrow('aj')}</button></th>
-  <th><button class="stat-col-btn" data-sort-local="fc">FC以上${sortArrow('fc')}</button></th>
- </tr></thead><tbody>${pageItems.map(rowMarkup).join('')||'<tr><td class="community-empty" colspan="9">没有符合筛选条件的样本谱面</td></tr>'}</tbody></table></div>
- ${localSamplePageSize!=='all'&&totalPages>1?`<div class="local-sample-pagination"><button id="localSamplePrev" class="btn small" ${localSamplePage===1?'disabled':''}>上一页</button><span>第 ${localSamplePage} / ${totalPages} 页 · 共 ${filtered.length.toLocaleString()} 张谱面</span><button id="localSampleNext" class="btn small" ${localSamplePage===totalPages?'disabled':''}>下一页</button></div>`:''}`;
- root.sampleRows=filtered;root.samplePage=localSamplePage;root.sampleSize=localSamplePageSize;
- root.onclick=event=>{
-  const button=event.target.closest('[data-view-local-chart]');
-  if(!button)return;
-  const row=communityView112?.fullCohort.find(chart=>key(chart)===button.dataset.viewLocalChart);
-  if(row)detail(row.detailVersion?rowsForCharts([row],effectiveScores(),preferences(),row.detailVersion)[0]:row);
- };
- if(localSamplePageSize==='all')continueCommunityRows(root,filtered,pageItems.length,rowMarkup);
- if($('#localSamplePrev'))$('#localSamplePrev').onclick=()=>{localSamplePage--;showCommunity();};
- if($('#localSampleNext'))$('#localSampleNext').onclick=()=>{localSamplePage++;showCommunity();};
- $('#localSampleSort86').onchange=e=>{localSampleSort=e.target.value;localSampleSortDir=localSampleSort==='title'?1:-1;localSamplePage=1;showCommunity();};
- $('#localSampleDirection86').onclick=()=>{localSampleSortDir=-localSampleSortDir;localSamplePage=1;showCommunity();};
- $$('[data-sort-local]').forEach(b=>{
-  b.onclick=()=>{
-   const k=b.dataset.sortLocal;
-   if(localSampleSort===k)localSampleSortDir=-localSampleSortDir;
-   else{localSampleSort=k;localSampleSortDir=k==='title'?1:-1;}
-   localSamplePage=1;
-   showCommunity();
-  };
- });
-}
-function exportLocalCommunity(all){
- const headers=['曲目ID','曲目','难度','等级','定数','分类','已游玩样本','总样本数','平均分','最低分','最高分','B50采用数','B50采用率(%)','SSS+','SSS','SS+','SS','AJC','AJ','FC',...LOCAL_SAMPLE_GRADES.map(([,label])=>label+'累计达成率(%)')];
- const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
- const d=communityData;
- const rows=all.map(r=>{
-  const s=r.sample;
-  return [r.id,r.title,DIFF[r.level_index],r.level,r.constant??'',r.genre||r.category||'',s.played,d?.sampleCount||s.played,Math.round(s.average),s.low,s.high,s.best_count,(d?.sampleCount?s.best_count/d.sampleCount*100:0).toFixed(2),s.sssp,s.sss,s.ssp,s.ss,s.ajc,s.aj_only+s.ajc,s.fc_only+s.aj_only+s.ajc,...LOCAL_SAMPLE_GRADES.map(([id])=>sampleGradeRate(r.gradeTotals[id],s.played)?.toFixed(2)??'')];
- });
- const text='\ufeff'+[headers,...rows].map(row=>row.map(cell).join(',')).join('\r\n');
- const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');
- a.href=url;a.download='community-sample-stats.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function targetCalculate(){const c=Number($('#calcConstant').value),score=Number($('#calcScore').value),target=Number($('#targetValue').value),type=$('#targetType').value;let result='';if(!$('#targetValue').value.trim()||!Number.isFinite(target)||target<0){$('#targetResult').textContent='请填写有效目标';return;}const curVer=typeof constantVersion!=='undefined'?constantVersion:24500,isPL=typeof isParadiseLostRating120==='function'&&isParadiseLostRating120(curVer),capScore=isPL?1007500:1009000;if(type==='personal'){const isLegacy=Number(curVer)<23000,denom=isLegacy?30:50,desiredUnits=Math.floor(Math.max(0,target)*100+1e-7)*denom,floorUnits=v=>typeof ratingUnits==='function'?ratingUnits(v):(Number.isFinite(v)?Math.floor(Math.max(0,v)*100+1e-7):0),pool=isLegacy?(b50Selection?.bests||[]):[...(b50Selection?.bests||[]),...(b50Selection?.new_bests||[])],currentUnits=pool.reduce((n,r)=>n+floorUnits(Number.isFinite(r.rating)?r.rating:rows.find(x=>key(x)===key(r))?.rating),0),delta=Math.max(0,(desiredUnits-currentUnits)/100);result=`距离个人Rating ${fixed(target)}，${isLegacy?'旧版B30':'B50'}总贡献还需增加 ${fixed(delta,2)}（按单曲 0.01 向下取整）。请选择候补曲，逐个对照当前${isLegacy?'B30':'B30/N20'}末位；不把单曲Rating直接当个人Rating。`;}else{if(!Number.isFinite(c)||c<1||c>17||!Number.isInteger(score)||score<0||score>1010000){$('#targetResult').textContent='请先输入有效定数与当前分数';return;}const needed=type==='score'?Math.ceil(target):scoreToReach(c,target,type,$('#calcCombo').value,curVer);const neededRaw=needed===null?null:(isPL&&typeof ratingRawParadiseLost120==='function'?ratingRawParadiseLost120(c,needed):rating(c,needed,curVer));result=needed===null||needed>1010000?'该谱面无法达到此目标。':`需要 ${needed.toLocaleString()} 分；当前输入还差 ${Math.max(0,needed-score).toLocaleString()} 分。目标单曲Rating 计入 ${fixed(ratingFloor(rating(c,needed,curVer)),2)}（理论 ${fixed(neededRaw,4)}），单谱OP ${fixed(power(c,needed,needed===1010000?'alljusticecritical':$('#calcCombo').value))}。${needed>=capScore?(isPL?'PARADISE LOST 达到 SSS（1,007,500）单曲Rating即封顶 +2.00，继续提分仅影响OP。':'SSS+以上仍可提高OP，单曲Rating已封顶。'):''}`;}$('#targetResult').textContent=result;}
 function installFeatureControls(){

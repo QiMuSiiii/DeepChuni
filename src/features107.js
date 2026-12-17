@@ -244,7 +244,8 @@ function comboSummaryLabel107(){
  }
  if(s.genre)parts.push(COMBO_GENRES107.find(g=>g.id===s.genre)?.label||s.genre);
  if(s.version)parts.push(COMBO_VERSIONS107.find(v=>String(v.version)===String(s.version))?.label||s.version);
- if(s.diff!=='')parts.push(['绿谱 BAS','黄谱 ADV','红谱 EXP','紫谱 MAS','黑谱 ULT','WE'][Number(s.diff)]||'');
+ if(s.diff.includes('+'))parts.push(s.diff.split('+').map(d=>['BAS','ADV','EXP','MAS','ULT','WE'][d]).join('+'));
+ else if(s.diff!=='')parts.push(['绿谱 BAS','黄谱 ADV','红谱 EXP','紫谱 MAS','黑谱 ULT','WE'][Number(s.diff)]||'');
  if(s.level)parts.push('LV '+s.level);
  if(s.constant)parts.push((s.fittedMode?'拟合定数 ':'定数 ')+s.constant);
  if(s.designer)parts.push('谱师/曲师: '+s.designer);
@@ -256,7 +257,7 @@ function comboSummaryLabel107(){
  return parts.join(' · ')||`官方标准 B${cnt}`;
 }
 
-function parseComboCommand107(raw){
+function parseComboCommand107(raw,qqDifficulties=null){
  const text=String(raw||'').trim().replace(/^\/+\s*/,'');
  resetComboState107(false);
  comboState107.command=text;
@@ -532,6 +533,11 @@ function parseComboCommand107(raw){
   }
  }
 
+ // QQ already parsed complete difficulty tokens, including MAS+ULT and 紫黑.
+ if(comboState107.fittedMode&&Array.isArray(qqDifficulties)&&qqDifficulties.length){
+  comboState107.diff=qqDifficulties.join('+');
+ }
+
  // Restore protected creator spans before post-strip count extraction & designer assignment
  if(protectedCreators.length){
   cmd=cmd.replace(/\x01c(\d+)\x01/g,(_,i)=>protectedCreators[Number(i)]||'');
@@ -655,7 +661,8 @@ function computeComboB50Rows107(sourcePool,opts={}){
  const activeScope=typeof ratingScope==='function'?ratingScope(regInfo189.base==='cn'?'cn':'jp',effVersion):{version:effVersion};
  // In Fitted B50 mode on JP/INTL catalogs, never clip 25000 MATE songs even if constantVersion was 24527!
  const versionCutoff=s.fittedMode&&regInfo189.base!=='cn'?Math.max(25000,Number(activeScope.version||effVersion||25000)):Number(activeScope.version||effVersion||25000);
- const allowWE=Boolean(s.fittedMode&&(s.diff===''||s.diff==='5'));
+ const selectedDiffs=s.diff===''?null:s.diff.split('+').map(Number);
+ const allowWE=Boolean(s.fittedMode&&(!selectedDiffs||selectedDiffs.includes(5)));
  const rawPool206=(sourcePool||rows||[]).slice();
  if(s.fittedMode&&typeof getDeletedRows107==='function'){
   const seenKeys206=new Set(rawPool206.map(r=>String(r.id)+':'+String(r.level_index)));
@@ -692,12 +699,12 @@ function computeComboB50Rows107(sourcePool,opts={}){
  const pool=[];
  for(const rawR of base){
   if(!rawR.played||!Number.isInteger(rawR.score))continue;
+  if(selectedDiffs&&!selectedDiffs.includes(Number(rawR.level_index)))continue;
   if(!s.fittedMode&&!Number.isFinite(rawR.constant))continue;
   const r=applyFitted188(rawR);
   if(!r||!Number.isFinite(r.constant))continue;
   if(s.genre&&!matchComboGenre107(r,s.genre))continue;
   if(s.version&&String(r.songVersion||r.version)!==String(s.version)&&String(r.chartVersion||r.version)!==String(s.version))continue;
-  if(s.diff!==''&&String(r.level_index)!==String(s.diff))continue;
   if(s.level&&String(r.level)!==String(s.level))continue;
   if(s.constant&&Number.isFinite(Number(s.constant))){
    const qC=Number(s.constant);
@@ -1747,6 +1754,7 @@ async function fetchAndRenderLeaderboard107(forceNetwork=false){
   qs.set('songId',String(lbState107.songId));
   qs.set('difficulty',String(lbState107.difficulty));
  }
+ if(lbState107.localOnly)qs.set('localOnly','1');
  const requestKey=ownerKey+'?'+qs.toString();
  if(!forceNetwork){
   const cachedHit=lbTabCache139.get(requestKey);
@@ -1778,7 +1786,7 @@ async function fetchAndRenderLeaderboard107(forceNetwork=false){
   if(data.type==='song'&&data.song){
    lbState107.songId=data.song.id;
    lbState107.difficulty=data.difficulty;
-   lbTabCache139.set(`${ownerKey}?type=song&songId=${data.song.id}&difficulty=${data.difficulty}`,{at:Date.now(),data});
+   lbTabCache139.set(`${ownerKey}?type=song&songId=${data.song.id}&difficulty=${data.difficulty}${lbState107.localOnly?'&localOnly=1':''}`,{at:Date.now(),data});
   }
  }catch(error){
   if(ticket===lbState107.reqTicket&&error.name!=='AbortError')lbState107.error=error?.message||'读取排行榜失败，请稍后重试';
@@ -2081,12 +2089,17 @@ function paintLeaderboardDOM107(){
      <button type="button" class="btn ${t==='character'?'gold':''}" data-lb-type="character" role="tab" aria-label="角色等级排行榜" aria-selected="${t==='character'}">角色等级</button>
     </div>
    </div>
+   ${session79?.devSite?`<button type="button" class="btn small" id="devBoardScope">${lbState107.localOnly?'查看正式站公开榜':'查看测试站本地榜'}</button><p class="note">${d?.mirrorSource==='prod-public'?'正式站公示 · 我的排名仅按测试站计算':lbState107.loading?'读取中…':'测试站本地榜'}</p>`:''}
    ${songPickerHTML}
    ${!d?opToolbar:''}
    ${bodyHTML}
   </div>
  `;
 
+ root.querySelector('#devBoardScope')?.addEventListener('click',()=>{
+  lbState107.localOnly=!lbState107.localOnly;
+  fetchAndRenderLeaderboard107(true);
+ });
  root.querySelectorAll('[data-lb-type]').forEach(btn=>{
   btn.onclick=()=>{
    if(lbState107.type===btn.dataset.lbType&&lbState107.data)return;

@@ -362,7 +362,7 @@ async function lxns79OAuthRoute(request,env,url,ctx={}){
  if(url.pathname==='/api/oauth/lxns/start'){
   const user=await session(request,env,false);if(!lxns79Ready(env))throw new AppError('落雪账号授权尚未开放，可先使用个人密钥',503,'OAUTH_CONFIG');
   if(request.method==='GET')return lxns79Landing(request,env,user);if(request.method!=='POST')return json({error:'请使用授权按钮'},405);
-  const type=request.headers.get('Content-Type')||'',input=type.includes('application/json')?await body(request):Object.fromEntries(new URLSearchParams(await request.text())),intent=input.intent==='login'?'login':'link',wantWrite=input.write===true||input.write==='true'||input.write==='1';
+  const type=request.headers.get('Content-Type')||'',input=type.includes('application/json')?await body(request):Object.fromEntries(new URLSearchParams(await request.text())),intent=input.intent==='login'?'login':'link',wantWrite=env.DEV_SITE!=='1'&&env.DISABLE_LXNS_WRITEBACK!=='1'&&(input.write===true||input.write==='true'||input.write==='1');
   if(intent==='link'&&!user)throw new AppError('请先登录本站账号',401,'LOGIN');if(intent==='login'&&user)throw new AppError('请先退出当前账号，或选择绑定落雪成绩',409,'LXNS_STATE');
   await rateAuth(request,env,'lxns-authorize');const config=await lxns79Discovery(env),state=random(),flow=random(),verifier=random(),nonce=random(),challenge=b64url(await crypto.subtle.digest('SHA-256',encoder.encode(verifier)));
   const requestedScope=wantWrite?LXNS79_WRITE_SCOPES:LXNS79_SCOPES;

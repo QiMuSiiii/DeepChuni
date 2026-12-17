@@ -99,7 +99,7 @@ try {
 
   await page.locator('[data-community-mode=local]').click();
   await page.waitForSelector('#communityResult table');
-  assert.equal(await page.locator('#sampleRatingMax').inputValue(), '17.7', 'Default #sampleRatingMax must be 17.7');
+  assert.equal(await page.locator('#sampleRatingMax').inputValue(), '17.8', 'Default #sampleRatingMax must be 17.8');
   assert.equal(await page.evaluate(()=>communityData.sampleCount),3);
   assert.equal(await page.locator('#communityResult .local-sample-summary').count(),0,'Standalone sample summary is hidden');
 

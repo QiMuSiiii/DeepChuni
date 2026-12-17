@@ -43,21 +43,23 @@
 
 | 模块 | 实现路径 | 隐私与成本控制 |
 | --- | --- | --- |
-| **排行榜（OP / Rating / 单曲 / 角色）** | `mirror.mjs` 混合叠加：本地 `deepchuni-dev-db` 行 + Edge 缓存的正式站公开 `/api/leaderboard`（15 分钟 TTL），按姓名去重且本地优先 | 仅读取正式站公开匿名/公示输出，严格遵守正式站用户隐私设置；不转发任何 Cookie/Auth |
-| **站内群体统计 / ChuniSupport / 拟合定数** | `mirror.mjs` 只读复用正式站公开预计算响应（`/api/community` 15m TTL、`/api/community/chunisupport` 与 `/api/fitted-constants` 30m TTL） | 零 PII；复用正式站 R2 预计算分桶，免去在测试站重复建桶或扫描大表 |
-| **公开许愿箱与公告** | `mirror.mjs` 混合叠加：第 1 页置顶展示测试站本地帖子（可自由发帖、点赞、评论、删帖与后台状态流转），下方拼接 Edge 缓存的正式站公开帖子（只读镜像） | 仅读取公开帖子；测试交互完全留在 `deepchuni-dev-db` |
-| **公开个人展柜（`/u/:handle`）与劲敌 1v1** | 本地优先，本地 404 时只读镜像正式站主动开启的公开展柜；同时内置合成种子 `@dev-rival-ace` 与 `@dev-edge-ui` 覆盖长文本/高分/劲敌 1v1 边界 | 仅展示本人主动开启公开开关的展柜；本地劲敌与修改完全隔离 |
-| **正式站账号一键授权登录测试站** | PKCE S256 单向快照交接（`POST /api/dev-handoff/start` → `https://deepchuni.xyz/dev-authorize` 明确同意 → 60 秒一次性 Code → `POST /api/dev-handoff/exchange`） | 仅单向复制显示名、安全偏好、只读成绩快照、待打与展柜设置；绝不传递密码、Cookie、QQ、管理员权限或任何上游 Token；测试站签发独立会话 |
+| **排行榜（OP / Rating / 单曲 / 角色）** | 默认展示正式站匿名请求得到的公示榜；「我的排名」只按测试站计算，可切换本地榜。保留各自排序、并列和总人数，不跨库猜身份或未公开名次 | 仅读取正式站公开匿名/公示输出，严格遵守正式站用户隐私设置；不转发任何 Cookie/Auth |
+| **站内群体统计 / ChuniSupport / 拟合定数 / 谱面图** | `mirror.mjs` 只读复用正式站公开预计算响应（`/api/community` 精确分段 15m TTL、`/api/community/chunisupport` 与 `/api/fitted-constants` 30m TTL、`/api/chart-sheet/*` 24h TTL 回落） | 零 PII；复用正式站 R2 预计算分桶与高清谱面，免去在测试站重复建桶或全量复制 R2 |
+| **公开许愿箱与公告** | `mirror.mjs` 混合叠加：各页先列本地互动帖，再列同页正式站公开只读帖；一侧到末页后不再重复 | 仅读取公开帖子；测试交互完全留在 `deepchuni-dev-db` |
+| **公开个人展柜（`/u/:handle`）与劲敌 1v1** | 本地优先，本地 404 时只读镜像正式站主动开启的公开展柜（附完整 CSP/XFO/nosniff 安全响应头）；同时内置合成种子 `@dev-rival-ace` 与 `@dev-edge-ui` 覆盖长文本/高分/劲敌 1v1 边界 | 仅展示本人主动开启公开开关的展柜；本地劲敌与修改完全隔离 |
+| **正式站账号一键授权登录测试站** | PKCE S256 单向快照交接（`POST /api/dev-handoff/start` 按 IP 限流 → `https://deepchuni.xyz/dev-authorize` 明确同意 → 60 秒一次性 Code → `POST /api/dev-handoff/exchange`），快照以 `snap-*` 独立键落库并采用原子 `json_each` 增量同步 | 结构化白名单脱敏：绝不传递密码、Cookie、QQ、管理员权限、原始好友码、私服卡号或任何上游 Token；绝不覆盖测试站已有的个人实时数据源；新账号默认不上榜（正式站匿名则保持匿名），隐藏等级，展柜与劲敌默认关闭，后续以测试站独立设置为准 |
 | **个人实时成绩导入与同步** | 放开：`POST /api/public/preview-b50`（水鱼公开用户名）、`POST /api/sources` & `/api/sync`（仅白名单 `mode ∈ {'fish', 'personal'}` 个人令牌）、直连本地 HTML/书签推分（禁落雪写回）、CSV/JSON 文件导入、手工改分 | 继续 `403` 拦截私服卡号（`rinnet`/`shironet`）、落雪开发者密钥、云端代理链接（`cloud-ticket`/`clash.yaml`）与未配置的 OAuth |
 | **测试站独立后台（`/admin`）** | 支持在 GitHub `development` Environment 配置独立的 `DEV_ADMIN_TOKEN` 与测试管理员账号变量（与生产完全隔离） | 测试站 `/admin` 仅操作 `deepchuni-dev-db`；涉及生产监控的 `qqbot`/`cloudflare`/`resync-rinnet` 仍被边缘层 `403` |
 
 ---
 
-## 三、Cloudflare 资源消耗控制策略
+## 三、Cloudflare 资源消耗与运行时安全策略
 
 - **零生产 D1 导出 / 零定时全量重建**：不跑 Cron、不跑 Workflow、不把正式站全量 D1 或 R2 反复复制到测试环境，测试库只保存协作者自己的测试数据和 3 条极小体量的幂等合成边界种子（`.github/dev/seed.mjs`）。
-- **两级只读缓存 + 并发合并**：`.github/dev/mirror.mjs` 对全部正式站公开镜像请求采用 `L1 Isolate 内存缓存 + Cloudflare Edge Cache API + in-flight 并发合并 + 超时上限（10s）`，同一时段多次刷新几乎不产生对正式站的新请求。
-- **不引入付费附加服务**：零新增 KV、Queue、Analytics Engine 或付费代理；复用已有 Workers / D1 / R2 / DO 免费与基础配额。
+- **按需读取**：只对允许公开缓存的统计、拟合、`/api/catalog/query` 和游戏素材采用 Cache API；聚合和曲库接口可加 `localOnly=1` 验证测试站后端。曲库缓存 5 分钟，曲绘与谱面图本地优先；服务端计算仍基于测试站曲库。可撤回的榜单、社区、展柜、头像不在镜像层缓存，未命中 404 负缓存 30 秒。每个 isolate 每分钟最多 120 次回源、每 IP 最多 60 次，属于尽力限制，不是账号全局上限。超时、限流或不可用时回落本地；不跨请求共享 I/O。
+- **授权与容量**：请先退出不相关的本地账号，不按用户名合并。开始授权每 IP 每 15 分钟 20 次，状态 10 分钟，取消会消费状态；正式站确认页只在 `deepchuni.xyz` 输入正式站密码。仅登录不复制成绩，也不删除先前快照。勾选导入复制页面列出的最多 4 个非手工档案，含最近 50 条、每源最多 8,000 称号、最多 200 条待打与展柜草稿。用户自填的名称、签名、备注也可能包含个人信息；协作者维护测试站，切勿导入机密或复用密码。首次升级将替换旧格式快照及其本地修订，未再次授权的旧数据不会自动清理。单源预算 170 万字节，交换总计 320 万字节，超限整批拒绝，可取消勾选后仅登录。
+- **事务与排错**：一次 `DB.batch()` 写入身份、所有源、索引、称号、待打、展柜与会话；失败不落部分数据，重新授权再试。指纹一致跳过源与索引更新，榜单按原刷新周期生效。只记录固定错误码；`STATE_*` 检查过期或取消，`ACCOUNT_CHANGED` 退出再登录，`EXCHANGE_HTTP_413` 检查容量，`EXCHANGE_TIMEOUT` / `EXCHANGE_RUNTIME` / `EXCHANGE_REDIRECT` 检查回源，`IMPORT_FAILED` 核对 dev D1 迁移。勿上传回调 URL、Cookie、请求体或密钥。
+- **不引入付费附加服务**：零新增 KV、Queue、Analytics Engine 或付费代理；CI 内置真实 `workerd`（`compatibility_date: 2026-11-10`）运行时门禁（`Dev Worker Runtime`）。
 
 ---
 
@@ -129,7 +131,7 @@ git push origin dev
 
 ## 六、如何判断上线与排错
 
-- [测试站健康检查](https://dev.deepchuni.xyz/healthz) 返回 `ok`，[构建信息](https://dev.deepchuni.xyz/api/build) 显示版本；响应头 `X-DeepChuni-Dev` 为完整提交号，镜像接口带 `X-DeepChuni-Mirror` 头（如 `hybrid-edge`、`prod-community`、`hybrid-social`）。
+- [测试站健康检查](https://dev.deepchuni.xyz/healthz) 返回 `ok`，[构建信息](https://dev.deepchuni.xyz/api/build) 显示版本；响应头 `X-DeepChuni-Dev` 为完整提交号，镜像接口带 `X-DeepChuni-Mirror` 头（如 `prod-public`、`prod-community`、`hybrid-social`）。
 - 若要单独排查测试站本地 D1 数据而不叠加正式站镜像，可在请求 URL 后加 `?localOnly=1`（支持 `/api/leaderboard`、`/api/community`、`/api/feedbacks`、`/api/announcements`）。
 - 撤回测试改动时在 `dev` 上执行 `git revert <提交号>` 并推送；已执行的 D1 迁移不会自动回滚，需要另写兼容迁移。
 - 正式发布完成后核查 [deepchuni.xyz/healthz](https://deepchuni.xyz/healthz) 与 [deepchuni.xyz/api/build](https://deepchuni.xyz/api/build)。

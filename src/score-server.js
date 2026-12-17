@@ -76,7 +76,7 @@ async function setQuickSyncPriority(user,sourceId,env){
  if(targetId){
   const target=await ownedSource(targetId,user,env);
   if(target.provider==='manual')throw new AppError('请选择有效的玩家数据源',404);
-  if(FILE_IMPORT_PROVIDERS.includes(target.provider))throw new AppError('文件导入档案暂不支持自动同步，请选择落雪或水鱼数据源',400,'IMPORT_ONLY');
+  if(target.mode==='prod-snapshot'||FILE_IMPORT_PROVIDERS.includes(target.provider))throw new AppError('文件导入档案暂不支持自动同步，请选择落雪或水鱼数据源',400,'IMPORT_ONLY');
  }
  const list=await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).all();
  for(const row of (list.results||[])){
@@ -186,6 +186,7 @@ function effectiveSourceTag109(provider,tag){
  return provider==='lxns'||provider==='fish'?'cn_arcade':tag||'cn_arcade';
 }
 function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
+ if(mode==='prod-snapshot')return 0;
  return (!['csv','manual'].includes(provider)&&mode!=='csv'&&mode!=='manual')?1:0;
 }
 function sourceSummaryMetaJSON(provider,mode,friendCode,payload){

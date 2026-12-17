@@ -244,7 +244,7 @@ function compactDetailDialog158(box,r){
     `<b class="df-main188">${fittedSourceLabel188(fc,true)} ${fc.hyb.toFixed(2)}</b>`+
     (dTxt?`<span class="df-delta188${dCls}">${dTxt}</span>`:'')+
     (fc.extOnly
-     ?(isDel?'<span class="df-sub188">删除曲 · 现代标尺拟合</span>':'<span class="df-sub188">仅日服 · 站外统计</span>')
+     ?(isDel?'<span class="df-sub188">删除曲 · 现代标尺拟合</span>':'<span class="df-sub188">仅站外统计</span>')
      :fc.hasSite&&fc.isOfficialFallback
       ?'<span class="df-sub188">站内实测 · 站外官方兜底</span>'
       :fc.hasSite&&fc.hasExt

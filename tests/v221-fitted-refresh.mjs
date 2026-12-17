@@ -292,7 +292,7 @@ assert.deepEqual(
 );
 assert.deepEqual(
   { hasSite: parse([1500, 1400, 1450], 5).hasSite, hasExt: parse([1500, 1400, 1450], 5).hasExt, fallback: parse([1500, 1400, 1450], 5).isOfficialFallback, extOnly: parse([1500, 1400, 1450], 5).extOnly, label: label(parse([1500, 1400, 1450], 5)) },
-  { hasSite: true, hasExt: false, fallback: true, extOnly: false, label: '站内实测(删除曲)' },
+  { hasSite: true, hasExt: false, fallback: true, extOnly: false, label: '站内实测' },
 );
 assert.equal(parse(1500).extOnly, true, 'old scalar remains extOnly');
 assert.equal(parse([1500, 1400, 1450]).extOnly, false, 'old array remains non-extOnly');
