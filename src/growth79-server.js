@@ -346,6 +346,7 @@ async function source79Failure(sourceId,error,env){
  await env.DB.prepare('INSERT INTO source_health(source_id,status,attempted_at,error_code,error_message) VALUES(?,?,?,?,?) ON CONFLICT(source_id) DO UPDATE SET status=excluded.status,attempted_at=excluded.attempted_at,error_code=excluded.error_code,error_message=excluded.error_message').bind(sourceId,status,Date.now(),error.code||'SYNC_FAILED',message).run();
 }
 async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
+ if(source.mode==='prod-snapshot')throw new AppError('该档案为正式站只读快照，请在账号中心点击「从正式站刷新成绩快照」，或绑定个人数据源 Token 实时同步',400,'SNAPSHOT_ONLY');
  if(FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('文件成绩请重新导入更新',400,'IMPORT_ONLY');
  if(source.provider==='direct')throw new AppError('该档案为 DeepChuni 直连同步，请在绑定弹窗生成微信直连链接或运行本机同步器推送最新成绩与收藏品',400,'DIRECT_PUSH_ONLY');
  try{

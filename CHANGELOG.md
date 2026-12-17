@@ -1,3 +1,21 @@
+# v332 · 测试站拟真升级与正式站只读授权登录
+
+2026-12-17，基于 v331。
+
+- 变更：
+  - **正式站到测试站的单向 PKCE 授权交接**（`src/dev-handoff-server.js`、`src/server.js`、`src/features.js`、`src/features.css`、`src/growth79-server.js`、`scripts/compose.mjs`、`.github/dev/handoff.mjs`）：
+    - 正式站新增 `/dev-authorize`（明确授权确认页 + CSRF Cookie 校验 + 60 秒一次性授权码）与 `/api/dev-handoff/exchange`（PKCE S256 交换），仅回调硬编码的 `https://dev.deepchuni.xyz/api/dev-handoff/callback`。
+    - 测试站用户可一键使用正式站账号授权登录并导入只读成绩快照（`mode='prod-snapshot'`）、待打清单与展柜设置，签发独立测试站会话；绝不共享密码、正式站 Cookie、QQ 号、管理员权限或上游数据源凭据（`sources.credentials`）。
+  - **测试站公网拟真与架构级分级隔离**（`.github/dev/runtime.mjs`、`.github/dev/mirror.mjs`、`.github/dev/seed.mjs`、`.github/dev/config.mjs`、`.github/dev/smoke.mjs`、`.github/workflows/deploy-dev.yml`、`src/direct-sync224.js`、`deploy/cloudflare/admin-console.mjs`、`docs/DEV_SITE.md`）：
+    - 新增两级缓存（L1 内存 + Edge Cache + 并发合并）的正式站公开只读镜像与本地叠加层：排行榜（OP / Rating / 单曲 / 角色，按姓名去重且本地优先）、站内群体统计、ChuniSupport、拟合定数、公开许愿/公告（镜像帖子映射虚拟 ID 只读保护）及公开个人展柜（`/u/:handle`）。
+    - 解禁测试站安全自给能力：水鱼公开 B50 预览、个人令牌同步（白名单 `mode ∈ {'fish','personal'}`）、直连本地 HTML 推分（边缘层 + 服务端双重硬禁用 `syncWriteLxns` 落雪写回），并新增幂等边界合成种子（`@dev-rival-ace`、`@dev-edge-ui`、`@dev-anon-edge`）与测试站独立 `/admin` 可选密钥接入。
+    - 维持严格红线隔离：独立 Worker/D1/R2/DO 与 `DEV_DATA_KEY`，继续 `403` 拦截 QQ Bot、Partner API、香港渲染器内部路由、私服卡号、云端代理链接与生产后台监控；补齐 `/robots.txt`、`X-Robots-Tag: noindex, nofollow`、`<meta name="robots">` 与全视口可见的紧凑 `DEV` 徽章。
+- 验证：
+  - 更新 `tests/deployment-isolation.mjs` 并新增 `tests/dev-site-parity.mjs`（覆盖完整 PKCE 授权、防重放、防 CSRF、零凭据/零 QQ/零密码泄漏、混合排行榜合并、虚拟 ID 写保护与合成种子幂等性）。
+  - 通过三端构建（`build:cloudflare`、`package:selfhost`）、`npm run validate`、`npm run dx:doctor`、`verify-release.mjs`、`debt-check.mjs`、`first-load-budget.mjs`、`auth-hardening.mjs`、`backend-security-hardening.mjs` 及真实浏览器桌面/移动端多页面验证。
+- 部署：PR 合并进 `main` 后由 Auto Deploy Production 自动发布正式站 Worker（启用 `/dev-authorize`），随后同步 `dev` 分支由 Deploy Dev 发布 `dev.deepchuni.xyz` 并实测双站验收。
+- 已知限制：测试站 `/admin` 管理后台与第三方 OAuth 一键按钮默认未配置测试专用密钥，如需使用由仓库所有者在 GitHub `development` Environment 按 `docs/DEV_SITE.md` 第四节补充独立测试密钥即可启用。
+
 # v331 · QQ 机器人回复文案精简优化
 
 2026-12-15，基于 v330。
