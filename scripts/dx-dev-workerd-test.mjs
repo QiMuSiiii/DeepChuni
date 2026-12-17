@@ -11,7 +11,7 @@ import {buildDevSeedSql} from '../.github/dev/seed.mjs';
 import {localDB} from './local-db.mjs';
 
 const bin=process.env.WRANGLER_BIN;
-const {Miniflare}=createRequire(resolve(bin))('miniflare');
+const {Miniflare,convertV4MiniflareOptions}=createRequire(resolve(bin))('miniflare');
 const dir=await mkdtemp(join(tmpdir(),'dc-runtime-'));
 const cfg=devConfig({name:'deepchuni-dev-db',uuid:'00000000-0000-0000-0000-000000000000'},'a'.repeat(40));
 const devOrigin=cfg.vars.PUBLIC_ORIGIN, prodOrigin='https://deepchuni.xyz';
@@ -19,7 +19,9 @@ const runtime={compatibility_date:cfg.compatibility_date,compatibility_flags:cfg
 async function bundled(name,main){
  const config=join(dir,name+'.json');
  await writeFile(config,JSON.stringify({...runtime,name,main:resolve(main)}));
- execFileSync(bin,['deploy','--dry-run','--config',config,'--outdir',join(dir,name)],{stdio:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
+ // On Windows npm's .bin shim is a shell script, not an executable.
+ const command=process.platform==='win32' ? [process.execPath,resolve(bin,'../../wrangler/bin/wrangler.js')] : [bin];
+ execFileSync(command[0],[...command.slice(1),'deploy','--dry-run','--config',config,'--outdir',join(dir,name)],{stdio:'inherit',env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
  return {name,compatibilityDate:runtime.compatibility_date,compatibilityFlags:runtime.compatibility_flags,
   modulesRoot:join(dir,name),modules:[{type:'ESModule',path:join(dir,name,'entry.js')}],
   d1Databases:{DB:name+'-db'},r2Buckets:{SOCIAL_IMAGES:name+'-images'}};
@@ -33,11 +35,12 @@ let mf;
 try {
  const dev=await bundled('dev','.github/dev/entry.mjs');
  const prod=await bundled('prod','deploy/cloudflare/entry.mjs');
- mf=new Miniflare({cf:false,workers:[
-  {...dev,bindings:{...cfg.vars,DATA_KEY:'2'.repeat(64)},outboundService:'prod',durableObjects:{MP_ROOMS_DO:'MpRoomDurableObject199'}},
-  {...prod,bindings:{PUBLIC_ORIGIN:prodOrigin,DATA_KEY:'1'.repeat(64)},outboundService:()=>new Response(null,{status:503})}
- ]});
- const app=await mf.getWorker('dev'),issuer=await mf.getWorker('prod');
+ mf=new Miniflare(convertV4MiniflareOptions({cf:false,workers:[
+  {...dev,routes:[devOrigin+'/*'],bindings:{...cfg.vars,DATA_KEY:'2'.repeat(64)},outboundService:'prod',durableObjects:{MP_ROOMS_DO:'MpRoomDurableObject199'}},
+  {...prod,routes:[prodOrigin+'/*'],bindings:{PUBLIC_ORIGIN:prodOrigin,DATA_KEY:'1'.repeat(64)},outboundService:()=>new Response(null,{status:503})}
+ ]}));
+ // Use the routed HTTP entrypoint rather than the internal binding proxy for native Origin headers.
+ const dispatch=(url,init)=>mf.dispatchFetch(url,init);
  const db=await mf.getD1Database('DB','dev'),source=await mf.getD1Database('DB','prod');
  // Use SQLite's parsed DDL after all journal migrations (including multi-line triggers).
  const schema=localDB();
@@ -49,7 +52,8 @@ try {
   await target.prepare('INSERT OR IGNORE INTO social_image_usage100(id) VALUES(1)').run();
  }
  await db.batch(buildDevSeedSql().split('\n').filter(s=>s.startsWith('INSERT')).map(s=>db.prepare(s)));
- const reg=await issuer.fetch(prodOrigin+'/api/auth/register',{method:'POST',headers:{Origin:prodOrigin,'Content-Type':'application/json'},body:JSON.stringify({username:'runtime_fixture',password:crypto.randomUUID()})});
+ const reg=await dispatch(prodOrigin+'/api/auth/register',{method:'POST',headers:{Origin:prodOrigin,'Content-Type':'application/json'},body:JSON.stringify({username:'runtime_fixture',password:crypto.randomUUID()})});
+ if(reg.status!==201)console.error('Local fixture registration:',reg.status,(await reg.clone().json().catch(()=>({}))).code);
  assert.equal(reg.status,201);
  const session=cookie(reg,'chuni_session'),{user}=await reg.json();
  const scores=Array.from({length:3500},(_,i)=>({id:1+(i>>2),level_index:i%4,score:1005000+i,full_combo:'fullcombo'}));
@@ -62,7 +66,7 @@ try {
  await source.prepare("UPDATE users SET active_source_id='source-0' WHERE id=?").bind(user.id).run();
  await source.prepare("INSERT INTO user_showcase199(user_id,handle,showcase_enabled,updated_at) VALUES(?,'runtime-alice',1,?)").bind(user.id,Date.now()).run();
  await source.prepare("INSERT INTO source_trophies109(source_id,trophy_id,trophy) SELECT 'source-0',value->>'$.id',value FROM json_each(?)").bind(JSON.stringify(Array.from({length:2500},(_,i)=>({id:i+1,name:'Fixture '+i,color:'gold'})))).run();
- const get=(p,opts={})=>app.fetch(devOrigin+p,{...opts,redirect:'manual'});
+ const get=(p,opts={})=>dispatch(devOrigin+p,{...opts,redirect:'manual'});
  await Promise.all(['/api/leaderboard?type=op','/api/leaderboard?type=op','/api/leaderboard?type=rating','/api/feedbacks','/api/announcements','/u/runtime-alice','/u/dev-rival-ace'].map(async p=>{
   const r=await get(p);assert.equal(r.status,200,p);assert.equal(r.headers.get('x-robots-tag'),'noindex, nofollow');
   if(p.startsWith('/api/leaderboard'))assert.equal((await r.json()).mirrorSource,'prod-public');
@@ -75,10 +79,10 @@ try {
  assert.equal(start.status,303);
  const nonce=cookie(start,'__Host-dc_dev_handoff_nonce'),url=new URL(start.headers.get('Location'));
  assert.equal(url.origin,prodOrigin);
- const consent=await issuer.fetch(url.href,{headers:{Cookie:session}});
+ const consent=await dispatch(url.href,{headers:{Cookie:session}});
  assert.equal(consent.headers.get('referrer-policy'),'same-origin');
  const csrf=cookie(consent,'__Host-dc_dev_auth_csrf');
- const approval=await issuer.fetch(prodOrigin+'/dev-authorize',{method:'POST',redirect:'manual',headers:{Origin:prodOrigin,Cookie:session+'; '+csrf},
+ const approval=await dispatch(prodOrigin+'/dev-authorize',{method:'POST',redirect:'manual',headers:{Origin:prodOrigin,Cookie:session+'; '+csrf},
   body:new URLSearchParams({...Object.fromEntries(url.searchParams),intent:'approve',include_scores:'1',csrf:csrf.split('=')[1]}).toString()});
  assert.equal(approval.status,303);
  const cb=new URL(approval.headers.get('Location'));assert.equal(cb.origin,devOrigin);
