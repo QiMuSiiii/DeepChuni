@@ -166,8 +166,26 @@ export async function handleDevMirror(request,env,ctx,url,workerFetch) {
   const art=/^\/(jacket|game-art\/(character|trophy|plate|icon))\/\d{1,7}$/.test(path);
   const avatar=/^\/api\/leaderboard\/avatar\/[a-z0-9_-]{4,80}$/i.test(path);
   const social=/^\/api\/(social\/images|announcements\/avatar)\/[a-f0-9-]{36}$/.test(path);
-  if (!(showcase||sheet||art||avatar||social)) return null;
+  const theme=/^\/theme\/[a-z0-9_-]{1,64}$/i.test(path) && q.get('download')!=='1';
+  const penguin=/^\/penguin-asset\/(tex|base|icon)\/[A-Za-z0-9_-]{1,48}$/.test(path);
+  if (!(showcase||sheet||art||avatar||social||theme||penguin)) return null;
   const base=await local();
+  if (theme || penguin) {
+    // Missing private-R2 assets fall back with HTTP 200: penguin parts mark the 1x1
+    // placeholder; an r2V244 avatar (the only immutable /theme/ image) is webp in R2
+    // and a png/jpeg from the LXNS/SEGA source fallback.
+    const fallback=penguin ? base.headers.get('X-Penguin-Placeholder')==='1' :
+      base.status===200 && /immutable/.test(base.headers.get('Cache-Control')||'') &&
+      (base.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()!=='image/webp';
+    if (!fallback) return base;
+    const v=q.get('v'), query=penguin ? (/^[\w.-]{1,16}$/.test(v||'')?'?v='+v:'') :
+      q.get('head')==='1'?'?head=1':q.get('mid')==='1'?'?mid=1':'';
+    const result=await read(path+query,86400,'image');
+    if (!result) return base;
+    return new Response(method==='HEAD'?null:result.data,{headers:{...privateHeaders,'Content-Type':result.type,
+      'Content-Security-Policy':"default-src 'none'; sandbox",'Cross-Origin-Resource-Policy':'same-origin',
+      'Cache-Control':'public, max-age=86400','X-DeepChuni-Mirror':penguin?'prod-penguin':'prod-avatar-art'}});
+  }
   if (base.status!==404 && !(art && base.status===502)) return base;
   if (showcase) {
     // A disabled local draft must not appear to be published via a namesake fallback.
