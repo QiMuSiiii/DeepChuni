@@ -583,6 +583,9 @@ try {
             localStorage.removeItem('chuni-clean-scheme');
             localStorage.removeItem('chuni-art-theme');
             for (const [k, v] of Object.entries(entries)) localStorage.setItem(k, v);
+            // A signed-in player's cloud preferences (applyCloudPreferences105) would
+            // otherwise replace the audited theme; mark local prefs as newest.
+            localStorage.setItem('chuni-prefs-ts-105', '9999999999999');
           } catch {}
         }, storage);
 

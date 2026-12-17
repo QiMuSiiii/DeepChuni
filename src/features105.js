@@ -375,9 +375,9 @@ function renderConstantTools105(){
   bar=document.createElement('div');
   bar.id='v105ScopeBar';
   bar.className='scope-bar105';
-  tools.after(bar);
- }else if(bar.previousElementSibling!==tools){
-  tools.after(bar);
+  tools.append(bar);
+ }else if(bar.parentElement!==tools){
+  tools.append(bar);
  }
  const showScopeForTab=typeof tab==='string'?['profile','records','op'].includes(tab):!tools.hidden;
  bar.hidden=Boolean(tools.hidden)||!showScopeForTab;

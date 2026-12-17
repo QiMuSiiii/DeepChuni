@@ -3469,7 +3469,7 @@ html:root body .player-home.compact-profile .profile-rating > .rating-label {
   margin: 0 auto !important;
   padding: 0 !important;
   text-align: center !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 800 !important;
   letter-spacing: 0 !important;
   line-height: 1.15 !important;
@@ -3681,7 +3681,7 @@ html:root body[data-art-theme="paradiselost"] .map-card-head107 {
     padding-left: 10px !important;
   }
   html:root body .player-home.compact-profile .profile-rating > .rating-label {
-    font-size: 10px !important;
+    font-size: 11px !important;
   }
   html:root body .player-home.compact-profile .profile-rating > .rating-tone {
     font-size: 29px !important;

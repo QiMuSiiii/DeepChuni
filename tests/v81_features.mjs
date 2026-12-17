@@ -154,7 +154,9 @@ try {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         headerHeight: header.getBoundingClientRect().height,
         btnSpread: Math.max(...headBtns.map(b => b.getBoundingClientRect().top)) - Math.min(...headBtns.map(b => b.getBoundingClientRect().top)),
-        queryHeight: qt.getBoundingClientRect().height,
+        // The scope bar joins #constantTools as its own full-width row on mobile;
+        // measure the 曲库/定数版本/美术 row itself.
+        queryHeight: Math.max(...qLabels.map(l => l.getBoundingClientRect().bottom)) - qt.getBoundingClientRect().top,
         queryCount: qLabels.length,
         querySpread: Math.max(...qLabels.map(l => l.getBoundingClientRect().top)) - Math.min(...qLabels.map(l => l.getBoundingClientRect().top))
       };

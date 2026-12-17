@@ -3929,12 +3929,6 @@ html:root body:not(#_):not(#__) #comboQueryPanel107 :is(.combo-cmd-row107, .comb
     flex: 1 1 320px !important;
     width: auto !important;
   }
-  html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile {
-    width: 100% !important;
-    max-width: 760px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
   html:root body:not(#_):not(#__) #profilePage .home-quick-bar .home-quick-btn {
     flex: 0 1 176px !important;
   }
@@ -4833,15 +4827,6 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #profileEditor .board-previ
      trophy types (version image FX, plain image, text plate, sovereign seal)
      with guaranteed symmetric clearance from corner badges.
    ============================================================================ */
-@media (min-width: 761px) {
-  html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile {
-    width: 100% !important;
-    max-width: 760px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-}
-
 @media (min-width: 961px) {
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .profile-top {
     position: absolute !important;

@@ -1114,7 +1114,8 @@ html:root body:not(#_):not(#__):not(#___) #filterPanel.filterpanel223 .filterhea
   border-radius:8px;
   font-size:13px;
   font-weight:700;
-  color:var(--ds-on-accent,#ffffff);
+  /* Must beat the blanket .textbtn colour in arcade-hud141.css (also !important); otherwise the drawer CTA is blue on blue. */
+  color:var(--ds-on-accent,#ffffff)!important;
   text-shadow:none;
   white-space:nowrap;
 }
@@ -1789,8 +1790,8 @@ html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDi
 }
 html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 > .dialoghead > .close{
   pointer-events:auto!important;
-  height:30px!important;
-  min-height:30px!important;
+  height:34px!important;
+  min-height:34px!important;
   padding:0 12px!important;
   border-radius:999px!important;
   background:color-mix(in srgb,var(--dt-stage-scrim) 88%,transparent)!important;

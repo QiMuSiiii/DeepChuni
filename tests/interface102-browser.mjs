@@ -26,7 +26,7 @@ try{
      const button=document.getElementById('mobileFilterBtn'),mobile=innerWidth<=760;
      const rect=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
      const overlap=(a,b)=>a.x<b.right-.5&&a.right>b.x+.5&&a.y<b.bottom-.5&&a.bottom>b.y+.5;
-     const br=rect(button),overview=rect(document.getElementById('achievementConsole'));
+     const br=rect(button),overview=rect(['achievementConsole','opSummaryRow'].map(id=>document.getElementById(id)).find(e=>e&&e.getClientRects().length)||document.getElementById('achievementConsole'));
      const heads=[...document.querySelectorAll('.has-level-export102')].map(e=>{
       const children=[...e.children].map(rect);return{level:e.querySelector('[data-export-level102]').dataset.exportLevel102,overlap:children.some((a,i)=>children.slice(i+1).some(b=>overlap(a,b))),outside:children.some(b=>b.x<rect(e).x-.5||b.right>rect(e).right+.5)};
      });

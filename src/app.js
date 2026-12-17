@@ -365,17 +365,66 @@ function progressPlates(s){
 }
 function opVisualClass(pct){return pct>=99?'rainbow prismatic':pct>=95?'champagne prismatic':'gold';}
 function opPctTier128(pct,count=1){return count?opPctTier(pct):'white';}
+// Collapsible records chrome: the records-page OVER POWER console and the desktop filter panel
+// fold into one summary row by default; the open state is remembered per device.
+const PANEL_OPEN_KEYS={op:'chuni-op-console-open',filter:'chuni-filter-panel-open'};
+function panelOpenPref(key){try{return localStorage.getItem(key)==='1'}catch{return false}}
+function setPanelOpenPref(key,open){try{localStorage.setItem(key,open?'1':'0')}catch{}}
+function syncOpConsoleCollapse(){
+ const consoleEl=$('#achievementConsole');if(!consoleEl?.classList||typeof document.querySelectorAll!=='function')return;
+ const open=panelOpenPref(PANEL_OPEN_KEYS.op);consoleEl.classList.toggle('is-compact',!open);
+ for(const b of document.querySelectorAll('[data-op-console-toggle]')){b.setAttribute('aria-expanded',String(open));b.textContent=open?'收起':'展开详情';}
+}
+function opConsoleToggleButton(){return '<button type="button" class="textbtn panel-collapse-toggle" data-op-console-toggle aria-controls="achievementConsole"></button>';}
+function renderOpSummaryRow(s,weOnly=false){
+ const consoleEl=$('#achievementConsole');if(typeof consoleEl?.after!=='function'||typeof document.createElement!=='function')return;
+ let row=$('#opSummaryRow');
+ if(!row){row=document.createElement('div');row.id='opSummaryRow';row.className='op-summary-row';row.setAttribute('role','group');row.setAttribute('aria-label','OVER POWER 摘要');}
+ if(row.previousElementSibling!==consoleEl)consoleEl.after(row);
+ if(weOnly){
+  row.innerHTML=`<span class="op-summary-label">WORLD'S END</span><span class="op-summary-meta">不计入 OP / Rating · 已游玩 <b>${s.played.toLocaleString()}</b> / ${s.n.toLocaleString()}</span>${opConsoleToggleButton()}`;
+ }else{
+  const tone=opPctTier128(s.pct,s.n),pct=s.unknownConstants&&!s.max?'—':opFixed(s.pct),width=Math.max(0,Math.min(100,Number(s.pct)||0));
+  row.innerHTML=`<span class="op-summary-label">OVER POWER</span><strong class="op-summary-pct" data-op-tier="${tone}">${pct}<small>%</small></strong><span class="op-summary-track" aria-hidden="true"><i style="width:${width.toFixed(2)}%"></i></span><span class="op-summary-meta">OP <b>${opFixed(s.op)}</b> / ${opFixed(s.max)}</span><span class="op-summary-marks"><span>AJC <b>${s.ajc}</b></span><span>AJ以上 <b>${s.ac}</b></span><span>FC以上 <b>${s.cc}</b></span></span>${opConsoleToggleButton()}`;
+ }
+ for(const b of row.querySelectorAll('[data-op-console-toggle]'))b.onclick=toggleOpConsole;
+ syncOpConsoleCollapse();
+}
+function toggleOpConsole(){setPanelOpenPref(PANEL_OPEN_KEYS.op,!panelOpenPref(PANEL_OPEN_KEYS.op));syncOpConsoleCollapse();}
+function initCollapsiblePanels(){
+ if(typeof document==='undefined'||typeof document.createElement!=='function')return;
+ const consoleEl=$('#achievementConsole');
+ if(typeof consoleEl?.insertAdjacentHTML==='function'&&!$('#opConsoleToggle')){
+  consoleEl.insertAdjacentHTML('beforeend',opConsoleToggleButton());
+  const btn=consoleEl.lastElementChild;btn.id='opConsoleToggle';btn.onclick=toggleOpConsole;
+  syncOpConsoleCollapse();
+ }
+ const panel=$('#filterPanel'),actions=$('#filterPanel .filter-head-actions223');
+ if(panel?.classList&&typeof actions?.append==='function'&&!$('#filterCollapseBtn')){
+  const btn=document.createElement('button');btn.type='button';btn.id='filterCollapseBtn';btn.className='textbtn panel-collapse-toggle';btn.setAttribute('aria-controls','filterPanel');
+  // The fold only applies ≥761px (mobile keeps its own drawer); while folded, everything
+  // below the head row is inert so keyboard focus and screen readers skip the clipped controls.
+  const desktopMq=typeof matchMedia==='function'?matchMedia('(min-width: 761px)'):null;
+  const sync=()=>{const open=panelOpenPref(PANEL_OPEN_KEYS.filter);panel.classList.toggle('is-collapsed',!open);btn.setAttribute('aria-expanded',String(open));btn.textContent=open?'收起':'展开筛选';
+   const fold=!open&&!!desktopMq?.matches;for(const child of panel.children){if(!child.contains(actions))child.inert=fold;}};
+  btn.onclick=()=>{setPanelOpenPref(PANEL_OPEN_KEYS.filter,!panelOpenPref(PANEL_OPEN_KEYS.filter));sync();};
+  desktopMq?.addEventListener?.('change',sync);
+  actions.append(btn);sync();
+ }
+}
 function renderOverview(s,opts={}){
  const isWEOnly=Boolean(opts?.weOnly||s?.weOnly);
  const consoleEl=$('#achievementConsole');
  if(consoleEl?.classList)consoleEl.classList.toggle('is-we-no-op142',isWEOnly);
  if(isWEOnly){
   if(consoleEl){consoleEl.dataset.tier='1';consoleEl.dataset.opTier='we';}
+  renderOpSummaryRow(s,true);
   $('#overview').className='op-main tier-1 is-we-no-op142';
   $('#overview').innerHTML=`<div class="op-main-heading we-overview-heading142"><div class="op-heading-copy"><div class="op-label we-label142">WORLD'S END</div><div class="op-classification"><span class="op-mode we-mode-badge142">不计入 OP / Rating</span><span class="op-scope">${esc(labelScope())}</span></div></div><div class="we-overview-summary142"><b>${s.played.toLocaleString()}</b><small>/ ${s.n.toLocaleString()} 已游玩</small></div></div><div class="op-main-meta we-main-meta142"><span>共 <b>${s.n.toLocaleString()}</b> 张 WORLD'S END 谱面 · <b>${s.played.toLocaleString()}</b> 已游玩</span><span>仅统计达成标记与评级分布，不计入个人 OP 与 Rating</span></div>`;
   return;
  }
  const tier=s.pct>=100-1e-7&&s.n?5:s.pct>=99?4:s.pct>=95?3:s.pct>=90?2:1;const opTone=opPctTier128(s.pct,s.n);const stage=['','START','PROGRESS','PROGRESS','PROGRESS','COMPLETE'][tier];if(consoleEl){consoleEl.dataset.tier=tier;consoleEl.dataset.opTier=opTone;}$('#overview').className='op-main tier-'+tier;const cls=tier>=4?'rainbow prismatic':tier===3?'champagne prismatic':'gold';const ovGapText=nextOPGapMarkup(s.op,s.max,'category');$('#overview').innerHTML=`<div class="op-main-heading"><div class="op-heading-copy"><div class="op-label">OVER POWER</div><div class="op-classification"><span class="op-mode">${s.personal?'玩家 OP · 同曲取最高':'全谱面 OP · 谱面累加'}</span><small class="op-mode-tip">${s.personal?'仅统计玩家 OP 有效贡献谱面，理论上限独立计算':'筛选范围内的有效谱面独立累计'}</small><span class="op-scope">${esc(labelScope())}${s.unknownConstants?' · 仅计已知定数':''}</span></div></div><div class="op-result"><strong class="op-pct-tone128 op-tone-${opTone}" data-op-tier="${opTone}">${s.missing&&!s.unknownConstants?'≥ ':''}${s.unknownConstants&&!s.max?'—':opFixed(s.pct)}<span>%</span></strong><small>${stage}</small></div></div><div class="op-main-track">${gemBar(gemSegment(Math.min(s.op,s.max),s.max,cls,'OVER POWER'),Math.min(100,s.pct),'OVER POWER '+opFixed(s.pct)+'%')}</div><div class="op-main-meta"><span>OP <b>${opFixed(s.op)}</b><i>/ ${opFixed(s.max,4)}</i>${s.missing?' · 已知数据下限':''}</span><span>${s.personal?s.opSongs.toLocaleString()+' 曲 · ':''}${s.n.toLocaleString()} 谱面 · ${s.played.toLocaleString()} 已游玩</span>${ovGapText}</div>`;if(typeof bindTargetOPInlineEditor107==='function'&&s?.max>0)bindTargetOPInlineEditor107($('#overview .op-main-meta'),s.op,s.max,'category');
+ renderOpSummaryRow(s,false);
 }
 
 function renderCategories(cohort){const dimension=$('#categoryBy').value,groups=new Map();for(const r of cohort){const value=String(dimension==='diff'?r.level_index:dimension==='version'?r.version:dimension==='genre'?(typeof normalizeGenreKey108==='function'?normalizeGenreKey108(r.genre):r.genre):dimension==='status'?(r.played?'played':'unplayed'):r.level);if(!groups.has(value))groups.set(value,[]);groups.get(value).push(r)}let entries=[...groups];entries.sort(([a],[b])=>dimension==='level'?parseFloat(b)-parseFloat(a)||Number(b.includes('+'))-Number(a.includes('+')):dimension==='diff'?Number(a)-Number(b):dimension==='version'?Number(b)-Number(a):dimension==='genre'&&typeof genreOrderIndex108==='function'?genreOrderIndex108(a)-genreOrderIndex108(b):a.localeCompare(b));$('#categoryCards').innerHTML=entries.map(([value,group])=>{const isWEGroup=(dimension==='diff'&&value==='5')||(group.length>0&&group.every(r=>r.level_index===5));const s=calculateProgress(isWEGroup?group:opEligible(group),false),label=dimension==='level'?(isWEGroup?value:'LV '+value):dimension==='diff'?DIFF[value]:dimension==='version'?(value==='null'?"WORLD'S END":versionLabel(catalog.versions.find(v=>String(v.version)===value))):dimension==='genre'?(typeof genreDisplayLabel108==='function'?genreDisplayLabel108(value):value):dimension==='status'?(value==='played'?'已游玩':'未游玩'):value;return `<button class="categorycard ${isWEGroup?'is-we-no-op142 ':''}${s.rankFinish||s.comboFinish?'folder-complete':''}" data-folder="${esc(value)}" aria-label="查看分类 ${esc(label)}"><div class="categoryhead"><b>${esc(label)}<small>${s.n} 谱面 · ${s.played} 已游玩</small></b>${isWEGroup?'<strong><small>不计 OP</small></strong>':`<strong><small>OP </small>${s.missing?'≥':''}${fixed(s.pct)}<small>%</small></strong>`}</div>${isWEGroup?'':`<div class="minigauge"><span>OP</span>${gemBar(gemSegment(Math.min(s.op,s.max),s.max,s.pct>=99?'rainbow':s.pct>=95?'champagne':'gold','OP'),s.pct,'OP '+fixed(s.pct)+'%')}</div>`}<div class="minigauge secondary-mini" aria-label="FC / AJ 进度">${gemBar(comboSegments(s),s.n?s.cc/s.n*100:0,'FC '+s.cc+' / '+s.n)}</div><div class="minigauge secondary-mini" aria-label="评级进度">${gemBar(rankSegments(s),s.n?s.rankFill/s.n*100:0,'S 以上 '+s.rankFill+' / '+s.n)}</div><div class="categoryfooter"><span>AJC ${s.ajc} · AJ以上 ${s.ac} · FC以上 ${s.cc}</span><em>查看分类 →</em></div></button>`}).join('')||'<div class="empty"><b>没有符合条件的分类</b>请调整等级、难度、版本或游玩状态。</div>';$$('[data-folder]').forEach(button=>button.onclick=()=>{const value=button.dataset.folder;if(dimension==='status')$(`[name="playStatus"][value="${value}"]`).checked=true;else{$$(`[data-group="${dimension}"]`).forEach(el=>el.checked=el.value===value)}tab='all';page=1;render();$('#overview').scrollIntoView({block:'start'})})}
@@ -705,5 +754,7 @@ const BIND_BTN_LABELS={personal:'绑定并同步',rinnet:'绑定并同步',shiro
 let activePrivateServer='rinnet';
 function updateAuthModeUI(nextMode){const modeEl=$('#authMode');if(nextMode==='private')nextMode=activePrivateServer;if(typeof nextMode==='string'&&['personal','rinnet','shironet','fish'].includes(nextMode)&&modeEl)modeEl.value=nextMode;const mode=['personal','rinnet','shironet','fish'].includes(modeEl?.value)?modeEl.value:'personal';if(modeEl)modeEl.value=mode;const isPriv=mode==='rinnet'||mode==='shironet';if(isPriv)activePrivateServer=mode;const topKey=isPriv?'private':mode;$$('#bindModeBtns [data-bind-mode]').forEach(btn=>{const active=btn.dataset.bindMode===topKey;btn.classList.toggle('is-active',active);btn.setAttribute('aria-checked',active?'true':'false');});const privRow=$('#privateServerRow');if(privRow){privRow.hidden=!isPriv;$$('#privateServerRow [data-private-server]').forEach(pill=>{const active=isPriv&&pill.dataset.privateServer===mode;pill.classList.toggle('is-active',active);pill.setAttribute('aria-checked',active?'true':'false');});}const tip=$('#bindAuthTip');if(tip)tip.textContent=AUTH_TIPS[mode]||AUTH_TIPS.personal;const lbl=$('#tokenInputLabel');if(lbl)lbl.textContent=TOKEN_LABELS[mode]||'访问密钥';const input=$('#tokenInput');if(input){input.placeholder=TOKEN_PLACEHOLDERS[mode]||'粘贴所选数据源的密钥';input.type=isPriv?'text':'password';input.inputMode=isPriv?'numeric':'text';}const btn=$('#connectBtn');if(btn&&!btn.disabled)btn.textContent=BIND_BTN_LABELS[mode]||'绑定并同步';if(typeof nextMode==='string'&&$('#bindError'))$('#bindError').textContent='';}
 $('#bindBtn').onclick=()=>{updateAuthModeUI();show('bindDialog')};$('#bindForm').onsubmit=bind;$$('#bindModeBtns [data-bind-mode]').forEach(btn=>btn.onclick=()=>{updateAuthModeUI(btn.dataset.bindMode);$('#tokenInput')?.focus();});$$('#privateServerRow [data-private-server]').forEach(pill=>pill.onclick=()=>{updateAuthModeUI(pill.dataset.privateServer);$('#tokenInput')?.focus();});$('#accountsBtn').onclick=()=>{accountsList();show('accountsDialog')};$('#addAccountBtn').onclick=()=>{updateAuthModeUI();show('bindDialog')};$('#demoBtn').onclick=()=>{activate(demoAccount());$('#accountsDialog').close()};$$('.close').forEach(e=>e.onclick=()=>e.closest('dialog').close());$('#helpBtn').onclick=()=>show('helpDialog');$('#resetBtn').onclick=()=>reset();$('#browseCategories').onclick=()=>{tab='categories';render();$('#categoryExplorer').scrollIntoView({block:'start'})};$('#categoryBy').onchange=()=>renderCategories(structural());$$('[name="playStatus"]').forEach(el=>el.onchange=()=>{page=1;render()});$$('[data-tab]').forEach(e=>e.onclick=()=>{tab=e.dataset.tab;page=1;render()});for(const id of ['rankFilter','comboFilter','minScore','maxScore','minOp','maxOp','sortSelect'])$('#'+id).onchange=()=>{page=1;render()};if($('#fullChainOnly127'))$('#fullChainOnly127').onchange=()=>{page=1;render()};if($('#opInversionOnly146'))$('#opInversionOnly146').onchange=()=>{toggleOpInversionQuick146($('#opInversionOnly146').checked,false)};if($('#quickOpInversionBtn146'))$('#quickOpInversionBtn146').onclick=()=>{toggleOpInversionQuick146(undefined,false)};document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;if(String(e.key||'').toLowerCase()!=='i')return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('dialog[open]'))return;e.preventDefault();toggleOpInversionQuick146(undefined,true);});let searchTimer;$('#searchInput').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{page=1;render()},180)};$('#exportBtn').onclick=exportCSV;for(const id of ['calcConstant','calcScore','calcCombo'])$('#'+id).oninput=calculator;let low=read('chuni-motion',false)||matchMedia('(prefers-reduced-motion: reduce)').matches;function motion(){document.body.classList.toggle('lowmotion',low);$('#motionBtn').textContent=low?'动效关':'动效开';$('#motionBtn').title=low?'开启动效':'关闭动效';localStorage.setItem('chuni-motion',JSON.stringify(low))}motion();$('#motionBtn').onclick=()=>{low=!low;motion()};$('#importBtn').onclick=()=>$('#importFile').click();$('#importFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;const button=$('#importBtn'),status=$('#fileImportStatus');button.disabled=true;button.textContent='正在识别并导入…';status.hidden=true;try{await importScoreFile(file)}catch(err){status.textContent=err.message;status.hidden=false}finally{e.target.value='';button.disabled=false;button.textContent='导入 CSV / JSON'}};setupPartners();
+
+initCollapsiblePanels();
 
 document.addEventListener("error",e=>{if(e.target instanceof HTMLImageElement&&e.target.classList.contains("jacket")&&!e.target.src.endsWith("/theme/jacket-placeholder"))e.target.src="/theme/jacket-placeholder"},true);

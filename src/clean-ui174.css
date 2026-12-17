@@ -1210,7 +1210,6 @@ body[data-ui-style="clean"] :is(input:not([type="checkbox"]):not([type="radio"])
   border-radius: 8px !important;
   box-shadow: none !important;
 }
-body[data-ui-style="clean"] label#includeDeletedWrap164,
 body[data-ui-style="clean"] .score-scope-seg164,
 body[data-ui-style="clean"] #recordsTools .record-segments {
   background: var(--cu-raised) !important;
@@ -2112,7 +2111,7 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
     gap: 6px !important;
   }
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) > header .headright #siteAccountBtn {
-    max-width: 112px !important;
+    max-width: 100px !important;
     padding: 0 9px !important;
     font-size: 12px !important;
   }
@@ -2132,6 +2131,14 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
     height: 30px !important;
     padding: 0 10px !important;
     font-size: 12px !important;
+  }
+}
+
+/* ≤359px the wordmark cannot fit beside the header controls; show the icon only
+   instead of a clipped "Deep…". The brand keeps its aria-label. */
+@media (max-width: 359px) {
+  html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) > header .brand > span:not(.lxns-brand-badge240) {
+    display: none !important;
   }
 }
 @media (max-width: 640px) {

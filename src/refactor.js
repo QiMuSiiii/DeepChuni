@@ -63,7 +63,7 @@ setRows=function(){const original=current;try{if(current)current={...current,sco
 function isDemo(a=current){return !!a&&(a.key==='demo'||a.key.startsWith('demo-'))}
 function emptyAccount(){return {key:'empty-'+siteUser.id,ownerId:siteUser.id,empty:true,player:{name:siteUser.display_name,rating:null,rating_possession:'normal'},scores:[],recents:[],time:Date.now(),meta:{provider:'尚未绑定数据源',version:baseCatalog?.meta.version||catalog?.meta.version||24000,warnings:[]}};}
 function applyAccessUI(){$('#demoBtn').hidden=!!siteUser;$('#bindBtn').textContent='绑定数据源';if(typeof renderDemoControls==='function')renderDemoControls();if($('#bindDialog').open&&!siteUser)$('#bindDialog').close();}
-function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);$('#siteAccountBtn').textContent='登录 / 注册';$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
+function handleSignedOut(){if(typeof lastFileImport!=='undefined')lastFileImport=null;$('#fileImportReceipt')?.remove();if(window.idbCache105?.clearAllSources)window.idbCache105.clearAllSources().catch(()=>{});manualScores=[];siteUser=null;window.__dcCloudProfileCard236=null;cloudSources=[];quickSyncSourceId=null;accounts=accounts.filter(a=>!a.sourceId);setAccountBtnLabel('登录 / 注册');$('#tokenInput').value='';syncMessage='';if(catalog)activate(demoAccount());applyAccessUI();renderAccountCenter();}
 async function selectSessionPlayer(preferred){if(!siteUser){const demoId=typeof preferred==='string'&&preferred.startsWith('demo-')?preferred.slice(5):'sample-rainbow';activate(demoAccount(demoId));return}const local=accounts.find(a=>a.key===preferred&&!a.sourceId&&!a.empty&&canViewAccount(a,siteUser,cloudSources));if(local){activate(local);return}const source=cloudSources.find(s=>'cloud-'+s.id===preferred)||(quickSyncSourceId&&cloudSources.find(s=>s.id===quickSyncSourceId))||cloudSources[0];if(source){try{await loadCloud(source.id);return}catch(e){toast('数据源暂时无法读取：'+e.message)}}activate(siteUser?emptyAccount():demoAccount());}
 function profilePlayerName(a=current){
  const demoLabel=demoIdentity(a)?DEMO_HOME_LABELS[a.demoId]:null;
@@ -654,7 +654,7 @@ function homeSourceBarHTML226(){
   const label=(provCounts.get(prov)||0)>1&&nm?`${prov} · ${nm}`:prov;
   return `<button type="button" class="hsb-chip226${isAct?' is-active':''}" data-home-switch226="${esc(s.id)}" aria-pressed="${isAct}" title="${esc((nm||prov)+' · '+sourceProviderLabel(s)+(isAct?'（当前使用）':'（点击切换）'))}"><span class="hsb-dot226 prov-${esc(s.provider)}" aria-hidden="true"></span><span class="hsb-chip-txt226">${esc(label)}</span>${isAct?'<span class="hsb-chk226" aria-hidden="true">✓</span>':''}</button>`;
  }).join('');
- return `<div class="home-source-bar226" id="homeSourceBar226"><div class="hsb-list226" role="group" aria-label="快捷切换数据源">${chips}</div><div class="hsb-actions226"><button type="button" class="hsb-action-btn226 is-bind" id="homeQuickBindBtn226" title="绑定新的数据源">＋ 绑定</button><button type="button" class="hsb-action-btn226" id="homeQuickManageBtn226" title="管理已绑定数据源">管理</button></div></div>`;
+ return `<div class="home-source-bar226" id="homeSourceBar226"><div class="hsb-list226" role="group" aria-label="快捷切换数据源">${chips}</div><div class="hsb-actions226"><button type="button" class="hsb-action-btn226" id="homeQuickManageBtn226" title="切换、绑定或解绑数据源">管理数据源</button></div></div>`;
 }
 function wireHomeSourceBar226(){
  const bar=$('#homeSourceBar226');
@@ -724,7 +724,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
   (recalculated&&localOP?.unknownConstants?` · ${localOP.unknownConstants} 张谱面缺少定数，未计入 OP`:'');
  const homeActions=`<div class="profile-actions">
   <button class="btn${demo?' demo-quiet-action':''}" id="editProfile">编辑资料卡</button>
-  <button class="btn gold" id="homeSync" ${syncBusy?'disabled':''} title="${esc(syncTitle)}">${homeSyncLabel}</button>
+  <button class="btn${siteUser?'':' gold'}" id="homeSync" ${syncBusy?'disabled':''} title="${esc(syncTitle)}">${homeSyncLabel}</button>
   <p class="sync-status profile-rating-count95" title="${esc(ratingCount+ratingContext)}">${esc(ratingCount)}${ratingContext?`<span class="profile-rating-context">${esc(ratingContext)}</span>`:''}</p>
   <div class="profile-read-line95">${quickPriorityChip}<p class="sync-status profile-read-time95" role="status" title="${esc(homeReadStatus95)}">${esc(homeReadStatus95)}</p></div>
  </div>`;
@@ -1492,6 +1492,7 @@ function renderQueryTools(){
  const options=CONSTANT_VERSIONS_DESC,isLegacyConstant=Number(constantVersion)<=22500,scopeInfo=ratingScope(libraryRegion,constantVersion);
  if(isLegacyConstant&&rankingMode==='new20')rankingMode='official';
  const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:libraryRegion==='cn'?'cn':'jp',includeDeleted:libraryRegion==='jp_all'};
+ const scopeBar=root.querySelector('#v105ScopeBar');
  $('#constantTools').innerHTML=`<label>曲库 <select id="libraryRegion" aria-label="曲库"><option value="cn" ${regInfo164.base==='cn'?'selected':''}>国服</option><option value="jp" ${regInfo164.base==='jp'?'selected':''}>日服</option><option value="intl" ${regInfo164.base==='intl'?'selected':''}>国际服</option></select></label><label>定数版本 <select id="constantVersion" aria-label="定数版本">${typeof constantVersionOptionsHtml216==='function'?constantVersionOptionsHtml216(constantVersion):options.map(v=>`<option value="${v.version}" ${v.version===constantVersion?'selected':''}>${esc(versionLabel(v))}</option>`).join('')}</select></label>${bestRecordsView()?`<label>榜单口径 <select id="rankingMode"><option value="official">${isLegacyConstant?'官方旧版 B30':'官方 B50（NEW 20 ＋ OLD 30 分隔）'}</option>${!isLegacyConstant?'<option value="new20">仅 NEW 20（新曲 20 首）</option>':''}<option value="old30">${isLegacyConstant?'仅旧版 B30':'仅 OLD 30（旧曲 30 首）'}</option><option value="mixed30">全曲混合 B30 · 自定义</option><option value="mixed50">全曲混合 B50 · 自定义</option><option value="selection">候补曲 · Selection 10</option></select></label><label class="checkbox-row"><input id="rankingFilter" type="checkbox" ${b50Filtered?'checked':''}>应用当前筛选</label>`:''}${!isLegacyConstant&&scopeInfo.newLabel?`<small class="query-scope-note">NEW 20 · ${scopeInfo.newLabel}${queryCatalog?.meta?.introductoryConstants?' · 历史表未收录的新增谱面使用最新定数':''}</small>`:''}<span id="queryLoading" role="status">${queryBusy?'读取曲库…':esc(queryError)}</span>${queryError?'<button class="btn small" id="retryQueryCatalog">重试</button>':''}`;
  $('#libraryRegion').onchange=e=>{
   const nextBase=e.target.value;
@@ -1508,6 +1509,7 @@ function renderQueryTools(){
   note.textContent=`曲目截至 ${meta.cutoffDate}${meta.unknownConstants?' · '+meta.unknownConstants+' 张谱面定数待核实':''}`;
   root.append(note);
  }
+ if(scopeBar)root.append(scopeBar);
 }
 
 function renderRecordTools(){

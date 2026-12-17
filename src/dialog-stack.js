@@ -45,6 +45,13 @@ const DialogStack = (() => {
   const idx = stack.indexOf(dlg);
   if (idx !== -1) stack.splice(idx, 1);
   if (typeof dlg.showModal === 'function') dlg.showModal();
+  // Native showModal focuses the first control, which is usually 「关闭」 in the
+  // head; start on the dialog itself instead so Enter/Space cannot dismiss it.
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  if (active && typeof active.closest === 'function' && active.closest('.dialoghead') && active.closest('dialog') === dlg && typeof dlg.focus === 'function') {
+   if (!dlg.hasAttribute('tabindex')) dlg.setAttribute('tabindex', '-1');
+   dlg.focus({ preventScroll: true });
+  }
   stack.push(dlg);
   if (prev && prev !== dlg && typeof prev.__onChildDialogOpen === 'function') {
    try { prev.__onChildDialogOpen(dlg); } catch {}

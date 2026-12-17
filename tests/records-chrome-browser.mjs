@@ -1,0 +1,77 @@
+// Records page chrome (UI Stage 3): one query toolbar that hosts the deleted-songs and score-source
+// controls, a one-row OVER POWER summary that expands into the full console (remembered per device),
+// a foldable desktop filter panel, and a stable sidebar across tabs.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {previewServer} from './preview-server.mjs';
+
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||'playwright');
+const server=await previewServer(),browser=await chromium.launch({channel:'chrome',headless:true});
+const errors=[];
+try{
+ const context=await browser.newContext({viewport:{width:1440,height:900}});
+ const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(server.url);
+ await page.waitForFunction(()=>typeof current!=='undefined'&&current&&!queryBusy&&queryCatalog);
+ const visible=id=>page.evaluate(i=>{const e=document.getElementById(i);return!!e&&e.getClientRects().length>0;},id);
+ const top=sel=>page.evaluate(s=>Math.round(document.querySelector(s)?.getBoundingClientRect().top??-1),sel);
+
+ // Sidebar keeps the same skeleton on every tab.
+ const sidebarTops={};
+ for(const view of ['profile','records','op','versions']){
+  await page.locator(`.tabs [data-tab="${view}"]`).click();
+  await page.waitForTimeout(150);
+  sidebarTops[view]=await top('.sidebar .mascot-panel');
+ }
+ const tops=Object.values(sidebarTops);
+ assert.ok(Math.max(...tops)-Math.min(...tops)<=4,`sidebar must not jump between tabs: ${JSON.stringify(sidebarTops)}`);
+
+ await page.locator('.tabs [data-tab="records"]').click();
+ await page.locator('[data-record-view=all]').click();
+ await page.waitForFunction(()=>document.getElementById('opSummaryRow'));
+
+ // Scope controls live inside the query toolbar row.
+ const scope=await page.evaluate(()=>{const bar=document.getElementById('v105ScopeBar'),tools=document.getElementById('constantTools');const b=bar.getBoundingClientRect(),t=tools.getBoundingClientRect();return{inside:bar.parentElement===tools,within:b.top>=t.top-1&&b.bottom<=t.bottom+1};});
+ assert.deepEqual(scope,{inside:true,within:true},'#v105ScopeBar must sit inside the #constantTools row');
+
+ // Records: OP console folds to a summary row by default; first score cards reach the first screen.
+ assert.equal(await visible('opSummaryRow'),true,'OP summary row visible by default on records');
+ assert.equal(await visible('achievementConsole'),false,'full OP console folded by default on records');
+ assert.equal(await page.locator('#filterPanel').evaluate(e=>e.classList.contains('is-collapsed')),true,'filter panel folded by default on desktop');
+ const summary=await page.locator('#opSummaryRow').evaluate(e=>({h:Math.round(e.getBoundingClientRect().height),text:e.textContent}));
+ assert.ok(summary.h<=60,`summary row stays one line on desktop (${summary.h}px)`);
+ assert.match(summary.text,/OVER POWER/);assert.match(summary.text,/%/);
+ const firstCard=await top('#cards .scorecard');
+ assert.ok(firstCard>0&&firstCard<900,`first score card must start inside the 1440x900 first screen, got ${firstCard}`);
+
+ // Expanding is remembered and only affects the records page.
+ await page.locator('#opSummaryRow [data-op-console-toggle]').click();
+ assert.equal(await visible('achievementConsole'),true,'expanded console visible');
+ assert.equal(await visible('opSummaryRow'),false,'summary hidden while expanded');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('chuni-op-console-open')),'1');
+ await page.locator('#opConsoleToggle').click();
+ assert.equal(await visible('achievementConsole'),false,'collapse from inside the console');
+ await page.locator('.tabs [data-tab="op"]').click();
+ await page.waitForTimeout(150);
+ assert.equal(await visible('achievementConsole'),true,'分类 OP keeps the full console');
+ assert.equal(await visible('opSummaryRow'),false,'no summary row on 分类 OP');
+ assert.equal(await visible('opConsoleToggle'),false,'no fold toggle on 分类 OP');
+
+ // Filter panel fold toggle and persistence.
+ await page.locator('.tabs [data-tab="records"]').click();
+ await page.locator('#filterCollapseBtn').click();
+ assert.equal(await page.locator('#filterCollapseBtn').getAttribute('aria-expanded'),'true');
+ assert.ok(await page.locator('#filterPanel').evaluate(e=>e.getBoundingClientRect().height)>120,'expanded filter panel shows its groups');
+ await page.reload();
+ await page.waitForFunction(()=>typeof current!=='undefined'&&current&&!queryBusy&&queryCatalog);
+ assert.equal(await page.locator('#filterPanel').evaluate(e=>e.classList.contains('is-collapsed')),false,'filter panel open state is remembered');
+
+ // Mobile keeps the drawer and has no desktop fold toggle.
+ await page.setViewportSize({width:375,height:812});
+ await page.locator('.tabs [data-tab="records"]').click();
+ await page.waitForTimeout(150);
+ assert.equal(await visible('filterCollapseBtn'),false,'no desktop fold toggle in the mobile drawer');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,'no horizontal overflow at 375px');
+ assert.deepEqual(errors,[]);
+ console.log('PASS records-chrome-browser: merged query toolbar, folded OP summary + persistent expand, foldable filter panel, stable sidebar.');
+}finally{await browser.close();await server.close?.();}

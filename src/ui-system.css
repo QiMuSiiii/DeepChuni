@@ -820,6 +820,101 @@
     font-weight: 600;
   }
 
+  /* DialogStack focuses the dialog itself on open; no ring around the sheet. */
+  dialog[tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* One head height for every stacked dialog: 34px close + 9px block padding. */
+  dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead {
+    padding-block: 9px;
+  }
+
+  @media (pointer: coarse) {
+    dialog:not(.detail-dialog223) > .dialoghead > :is(.close, .textbtn.close, button.close) {
+      min-height: 40px;
+      height: 40px;
+    }
+  }
+
+  /* Small inline controls keep their visual size but get a ≥40px hit area. */
+  :is(.btn-code-toggle, .rule-help-btn198.is-inline) {
+    position: relative;
+  }
+
+  :is(.btn-code-toggle, .rule-help-btn198, .social-bell100)::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
+  .social-bell100::after {
+    inset: -5px -4px;
+  }
+
+  /* The friend-code and level eyes sit on adjacent rows; keep their vertical
+     extension short so the two hit areas never overlap. */
+  .btn-code-toggle::after {
+    inset: -8px -12px;
+  }
+
+  /* Header account button: the name lives in .account-btn-label so it can
+     ellipsize inside the inline-flex button. */
+  #siteAccountBtn > .account-btn-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Narrow headers: the brand name keeps its full width and the account
+     button (which ellipsizes) gives way instead. */
+  @media (max-width: 760px) {
+    .head > .brand {
+      flex-shrink: 0;
+    }
+
+    .head > .headright {
+      min-width: 0;
+    }
+
+    .headright > #siteAccountBtn {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+
+  /* 使用说明: each paragraph opens with <b>小标题</b><br>; give that lead-in its
+     own line and weight so sections scan, and tighten the body leading. */
+  #helpDialog > p {
+    margin: 0 0 var(--ds-space-4);
+    color: inherit;
+    line-height: 1.7;
+  }
+
+  #helpDialog > p > b:first-child {
+    display: block;
+    margin-bottom: var(--ds-space-1);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  #helpDialog > p > b:first-child + br {
+    display: none;
+  }
+
+  /* Native range/checkbox controls follow the theme accent instead of the
+     browser default blue. */
+  dialog :is(input[type="range"], input[type="checkbox"], input[type="radio"]) {
+    accent-color: var(--art-accent, #0284c7);
+  }
+
+  /* Pager 「/ 242 页」: the fixed #b1a5bd was ~2.2:1 on light panels; follow the
+     counter's own ink (dark on light themes, light on dark ones) instead. */
+  .page-counter small {
+    color: inherit;
+  }
+
   /* Short landscape viewports (e.g. 812x375): preserve above-the-fold player card */
   @media (max-height: 500px) and (orientation: landscape) {
     .workspace-heading {
@@ -861,6 +956,403 @@
       height: 24px;
     }
   }
+
+  /* --------------------------------------------------------------------------
+     Stage 3 · Records chrome
+     One query toolbar (library / constants / deleted / score source), a
+     single-row OVER POWER summary on the records page, and a foldable filter
+     panel. The 分类 OP page keeps the full console.
+     -------------------------------------------------------------------------- */
+  @media (min-width: 761px) {
+    #constantTools:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    #constantTools > #v105ScopeBar:not([hidden]) {
+      order: 99;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--ds-space-2);
+      margin: 0 0 0 auto;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    #constantTools > #v105ScopeBar .include-deleted-toggle164 {
+      min-height: var(--ds-h-md);
+      margin: 0;
+      padding: 0 var(--ds-space-1);
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    #constantTools > #v105ScopeBar .score-scope-switch164 {
+      height: var(--ds-h-md);
+      padding: 2px;
+      gap: 2px;
+      border-radius: var(--ds-r-sm);
+    }
+
+    #constantTools > #v105ScopeBar .score-scope-switch164 .btn {
+      min-height: var(--ds-h-sm);
+      height: var(--ds-h-sm);
+      border-radius: var(--ds-r-xs);
+    }
+  }
+
+  @media (max-width: 760px) {
+    #constantTools > #v105ScopeBar:not([hidden]) {
+      grid-column: 1 / -1;
+      flex-basis: 100%;
+      width: 100%;
+      margin: 0;
+    }
+  }
+
+  .panel-collapse-toggle {
+    flex: 0 0 auto;
+    min-height: var(--ds-h-sm);
+    padding: 0 var(--ds-space-2);
+    border-radius: var(--ds-r-xs);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ds-accent-text);
+    white-space: nowrap;
+  }
+
+  .panel-collapse-toggle::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 6px;
+    border-right: 1.6px solid currentColor;
+    border-bottom: 1.6px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  .panel-collapse-toggle[aria-expanded="true"]::after {
+    transform: translateY(1px) rotate(-135deg);
+  }
+
+  /* OVER POWER: the records page shows a one-row summary until expanded;
+     the 分类 OP page always shows the full console. */
+  #opSummaryRow,
+  body:not([data-view="records"]) #opConsoleToggle {
+    display: none;
+  }
+
+  body[data-view="records"] #achievementConsole.is-compact {
+    display: none;
+  }
+
+  body[data-view="records"] #achievementConsole #opConsoleToggle {
+    position: absolute;
+    top: var(--ds-space-3);
+    right: var(--ds-space-3);
+    z-index: 2;
+  }
+
+  body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ds-space-2) var(--ds-space-4);
+    min-height: 52px;
+    margin: 0 0 var(--ds-space-3);
+    padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-2) var(--ds-space-4);
+    box-sizing: border-box;
+    border: 1px solid var(--ds-border-1, rgba(148, 163, 184, 0.32));
+    border-radius: var(--ds-r-md);
+    background: var(--ds-l1-bg, rgba(255, 255, 255, 0.82));
+    color: var(--ds-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .op-summary-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+  }
+
+  .op-summary-pct {
+    font-family: var(--number-font, inherit);
+    color: var(--ds-ink);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .op-summary-pct[data-op-tier="rainbow"],
+  .op-summary-pct[data-op-tier="champagne"] {
+    color: var(--ds-accent-text);
+  }
+
+  .op-summary-pct small {
+    margin-left: 1px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .op-summary-track {
+    position: relative;
+    flex: 1 1 140px;
+    min-width: 96px;
+    height: 6px;
+    border-radius: var(--ds-r-pill);
+    background: var(--ds-subrail-bg);
+    box-shadow: inset 0 0 0 1px var(--ds-border-2, rgba(148, 163, 184, 0.22));
+    overflow: hidden;
+  }
+
+  .op-summary-track i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #f6b73c, #e68a1f);
+  }
+
+  .op-summary-meta,
+  .op-summary-marks {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--ds-space-3);
+    font-size: 13px;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+  }
+
+  .op-summary-meta b,
+  .op-summary-marks b {
+    margin-left: 2px;
+    font-weight: 600;
+    color: var(--ds-ink);
+  }
+
+  .op-summary-row .panel-collapse-toggle {
+    margin-left: auto;
+  }
+
+  @media (max-width: 760px) {
+    body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
+      gap: var(--ds-space-2) var(--ds-space-3);
+      padding: var(--ds-space-2) var(--ds-space-3);
+    }
+
+    .op-summary-track {
+      order: 9;
+      flex-basis: 100%;
+    }
+
+    .op-summary-marks {
+      display: none;
+    }
+  }
+
+  /* Filter panel: foldable on desktop; the mobile drawer is unaffected */
+  @media (max-width: 760px) {
+    #filterCollapseBtn {
+      display: none;
+    }
+  }
+
+  @media (min-width: 761px) {
+    #filterPanel.is-collapsed {
+      max-height: 52px;
+      overflow: hidden;
+    }
+  }
+
+  #filterPanel .op-mode-group {
+    background: transparent;
+  }
+
+  /* Course track titles sit in an unclassed inner span (lang="ja" when Japanese); let it own the ellipsis. */
+  .course-track105-title > b {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-space-1);
+    min-width: 0;
+  }
+
+  .course-track105-title > b > span:not([class]) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .course-track105-title > b > [class] {
+    flex: 0 0 auto;
+  }
+
+  /* --------------------------------------------------------------------------
+     Stage 3 · Statistics table
+     Desktop: fill the panel and let the title column wrap instead of pinning it
+     at 260px, and put the chart constant under the level, so AJ以上 / FC以上
+     stay in view at 1440 in every theme. Narrower screens keep the scroller.
+     -------------------------------------------------------------------------- */
+  @media (min-width: 761px) {
+    #communityPage .community-local-table {
+      width: 100%;
+    }
+
+    #communityPage .community-local-table :is(th, td).sample-song,
+    #communityPage .community-local-table thead th:first-child {
+      width: auto;
+      min-width: 120px;
+      max-width: 240px;
+      white-space: normal;
+    }
+
+    #communityPage .community-local-table td.sample-chart {
+      white-space: normal;
+    }
+
+    #communityPage .community-local-table td.sample-chart > small {
+      display: block;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     Stage 3 · Profile home
+     Every home block shares the workspace width; on wide screens the penguin
+     sits beside the player card instead of under it, and on narrower screens
+     it folds into one compact row that links to 我的企鹅.
+     -------------------------------------------------------------------------- */
+  #profilePage .player-home.compact-profile {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  /* ≥961px pins the CHUNITHM / 底板 corner labels absolutely (arcade-hud141 §16)
+     so a trophy can centre between them; without a trophy the player row must
+     clear that 22px label strip itself. */
+  @media (min-width: 961px) {
+    #profilePage .player-home.compact-profile.has-no-trophy297 > .compact-player {
+      margin-top: 26px;
+    }
+  }
+
+  #profilePage > .onboard197-card {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  #profilePage > .home-penguin-card297 {
+    margin: 0;
+    padding: var(--ds-space-3) var(--ds-space-4);
+  }
+
+  .home-penguin-head297 h3 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .home-penguin-jump-hint297 {
+    font-weight: 500;
+  }
+
+  .home-penguin-stage-btn297 {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .home-penguin-stage-btn297::before {
+    content: none;
+  }
+
+  @media (min-width: 1100px) {
+    #profilePage:has(> .home-penguin-card297) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      column-gap: var(--ds-space-4);
+      align-items: stretch;
+    }
+
+    #profilePage:has(> .home-penguin-card297) > * {
+      grid-column: 1 / -1;
+    }
+
+    #profilePage:has(> .home-penguin-card297) > .player-home.compact-profile {
+      grid-column: 1;
+    }
+
+    #profilePage > .home-penguin-card297 {
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-btn297 {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 0;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-shell297 {
+      width: 160px;
+      height: 196px;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage297 {
+      transform: scale(0.59);
+    }
+  }
+
+  @media (max-width: 1099px) {
+    #profilePage > .home-penguin-card297 {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      align-items: center;
+      column-gap: var(--ds-space-3);
+      margin-top: var(--ds-space-3);
+      padding: var(--ds-space-2) var(--ds-space-3);
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-head297 {
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-btn297 {
+      grid-column: 1;
+      grid-row: 1;
+      width: 72px;
+      height: 88px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-btn297::after {
+      content: none;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-shell297 {
+      width: 72px;
+      height: 88px;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage297 {
+      transform: scale(0.265);
+    }
+  }
 }
 
 @layer themes {
@@ -874,6 +1366,45 @@
     --ds-subrail-bg: rgba(251, 191, 36, 0.055);
   }
 
+  /* Dark art themes: rank labels (【铜】【虹极】…) use the light-theme gradients
+     from upgrade18.css by default, which sink into a dark card. Lift each tier
+     to a light stop of the same hue. */
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-green {
+    background-image: linear-gradient(100deg, #5fd394, #a6f0c4, #5fd394);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-orange {
+    background-image: linear-gradient(100deg, #f0a54a, #ffd08a, #f0a54a);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-red {
+    background-image: linear-gradient(100deg, #ff7d93, #ffb3c0, #ff7d93);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-purple {
+    background-image: linear-gradient(100deg, #c99af0, #e6c8ff, #c99af0);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-bronze {
+    background-image: linear-gradient(100deg, #e0a070, #f6cda4, #e0a070);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-silver {
+    background-image: linear-gradient(100deg, #8cc4ea, #cfe8fa, #8cc4ea);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-gold {
+    background-image: linear-gradient(100deg, #f2c54a, #ffe48f, #f2c54a);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-platinum {
+    background-image: linear-gradient(100deg, #d9c48f, #f4e7c2, #d9c48f);
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label:is(.rating-label-rainbow, .rating-label-extreme) {
+    background-image: linear-gradient(105deg, #ff64b4 0%, #ffe066 28%, #34f5b5 56%, #5cc8ff 78%, #c084fc 100%);
+  }
+
+  /* Dark classic themes: the profile OP strip keeps the light-theme translucent
+     white fill (design-system114 only fixes paradiselost without a board),
+     which puts white numbers on a pale bar. */
+  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .player-home.compact-profile:not(.theoretical-profile) .compact-op {
+    background-color: rgba(16, 23, 36, 0.62);
+  }
+
   html[data-ui-style="clean"] body[data-ui-style="clean"] {
     --ds-on-accent: #ffffff;
   }
@@ -881,6 +1412,12 @@
   html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] {
     --ds-accent-text: #74c0fc;
     --ds-subrail-bg: rgba(255, 255, 255, 0.045);
+  }
+
+  /* Clean Dark: small accent-coloured text used the light-scheme #1971c2 (~3:1
+     on the dark surfaces); small text takes the lifted accent instead. */
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.filter-inline-tools223 .textbtn, .gms-beta189, .toolbox-pin-badge, .home-penguin-jump-hint297) {
+    color: var(--ds-accent-text);
   }
 }
 

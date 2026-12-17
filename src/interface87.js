@@ -21,7 +21,7 @@ function restoreRecordControls88(){
  if(!settings)return;recordSettingsOpen88=settings.open;
  const scopeBar=$('#v105ScopeBar');
  if(query)settings.before(query);
- if(scopeBar&&query)query.after(scopeBar);
+ if(scopeBar&&query&&scopeBar.parentElement!==query)query.append(scopeBar);
  const csv=$('#exportBtn');if(csv&&settings.contains(csv))($('#listHeader .listtools')||$('#listHeader')).append(csv);
  const utility=$('#evolutionRecordTools');if(utility&&settings.contains(utility))utility.remove();settings.remove();
 }
@@ -95,7 +95,7 @@ function recordControls87(){
   const content=settings.querySelector('.records-options-content88');
   if(query.parentElement!==content)content.append(query);
   const scopeBar=$('#v105ScopeBar');
-  if(scopeBar&&scopeBar.parentElement!==content)query.after(scopeBar);
+  if(scopeBar&&scopeBar.parentElement!==query)query.append(scopeBar);
   if(tab==='records'){
    const menu=$('#evolutionRecordTools .insight-tool-menu>div'),utility=$('#evolutionRecordTools'),csv=$('#exportBtn');
    if(utility&&utility.parentElement!==content)content.append(utility);

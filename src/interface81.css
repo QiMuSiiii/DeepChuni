@@ -96,7 +96,7 @@ body[data-art-theme=mate] .head .brand>span{color:#5a410e}
  border:1px solid var(--glass-border)!important;
  box-shadow:var(--glass-shadow)!important;
 }
-.query-controls label,.query-controls .art-theme-control{
+.query-controls label:not(.merge-control105),.query-controls .art-theme-control{
  display:flex!important;
  align-items:center!important;
  gap:5px!important;
