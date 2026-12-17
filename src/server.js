@@ -299,7 +299,7 @@ async function recordVisit97(user,env,isPageLoad=false){
  }
 }
 let authPruneCounter127=0;
-const GENERIC_RATE_BUCKETS127=new Set(['','auth','sync','source79-sync','friend79','preview197']);
+const GENERIC_RATE_BUCKETS127=new Set(['','auth','sync','source79-sync','friend79','preview197','dev-handoff','dev-handoff-exchange']);
 async function rateAuth(request,env,username){
  const db=requireDB(env),now=Date.now(),ip=request.headers.get('CF-Connecting-IP')||'preview',bucket=String(username||'');
  const ipKey=await hash(ip+':'+bucket);
@@ -776,7 +776,7 @@ async function handleSourceCharacters137(request,source,user,env){
  const syncable=isLxns&&source.mode!=='developer';
  let payload=JSON.parse(source.payload||'{}');
  // Native JSON, DeepChuni Direct Sync & Private Card (RinNET / ShiroNet) imports carry per-character real levels; keep all valid entries!
- if(source.provider==='json'||source.provider==='direct'||isPrivateCardProvider(source.provider)){
+ if(source.mode==='prod-snapshot'||source.provider==='json'||source.provider==='direct'||isPrivateCardProvider(source.provider)){
   if(method==='POST')throw new AppError(source.provider==='direct'?'DeepChuni 直连角色等级由本机同步器或书签脚本直接推送，重新运行一次直连同步即可刷新全角色真实等级。':isPrivateCardProvider(source.provider)?'私服卡号角色等级随卡号同步一并读取，点击档案「同步」即可刷新全部角色真实等级。':'JSON 档案角色由导入文件直接提供，重新导入含 userCharacterList 的导出即可更新。',400,'UNSUPPORTED_PROVIDER');
   const list=enrichOwnedCharacters137(payload.characters||[],payload.player);
   const status=list.length>1?'ready':(list.length===1?'equipped_only':'empty');
@@ -1136,7 +1136,7 @@ async function listSources(user,env,ctx=null){
   const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=charaId!=null?(avatarByGameId.get(Number(charaId))||null):matchAvatarByCharacterId(p);
   if(p?.player?.trophy&&typeof reconcileTrophyWithCatalog299==='function')p.player={...p.player,trophy:reconcileTrophyWithCatalog299(p.player.trophy,p.scores)};
   const elig=Boolean(computedElig);
-  return {id:r.id,provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,partial:!!p.partial,syncable:!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
+  return {id:r.id,provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,partial:!!p.partial,syncable:r.mode!=='prod-snapshot'&&!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
  });
 }
 
@@ -3614,6 +3614,7 @@ self.addEventListener('fetch',e=>{
     }
     return json({ok:true,board,earned:earned??null,unlocked:cur},200,{...security,'Cache-Control':'private, no-store'});
    }
+   if(action==='sample'&&method==='POST'&&source.mode==='prod-snapshot')throw new AppError('快照不参与群体样本',403,'SNAPSHOT_ONLY');
    if(action==='sample'&&method==='POST')return json(await updateSample(source,user,env,{explicit:true,makeActive:true}));
   if(action==='sample'&&method==='DELETE'){await env.DB.batch([env.DB.prepare('UPDATE sources SET sample_opted_out=1 WHERE id=? AND user_id=?').bind(source.id,user.id),env.DB.prepare('DELETE FROM samples WHERE source_id=? AND user_id=?').bind(source.id,user.id)]);return json({ok:true,sampleOptedOut:true});}
   if(action==='sync'&&method==='POST')return json(await syncSource79(source,user,env,ctx,Date.now()));
