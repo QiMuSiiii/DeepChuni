@@ -648,10 +648,33 @@
     padding: 12px 14px;
   }
 
-  #bindDialog .direct-token-row224 :is(input, .btn) {
+  /* base.css gives every dialog .btn margin-top:14px; inside these rows the flex gap is the only spacing,
+     so the header link lines up with the title and the input/button stack keeps one height and rhythm. */
+  #bindDialog :is(.direct-head-row231, .direct-token-row224, .direct-actions224, .import-options) .btn {
+    margin-top: 0;
+  }
+
+  #bindDialog :is(.direct-token-row224, .direct-actions224) :is(input, .btn) {
     min-height: var(--ds-h-md);
     height: var(--ds-h-md);
     border-radius: var(--ds-r-sm);
+  }
+
+  #bindDialog .direct-actions224 {
+    gap: 8px;
+  }
+
+  #bindDialog .direct-token-row224 {
+    gap: 8px;
+  }
+
+  /* Two-line option labels: the checkbox sits on the first line, not the middle of the block. */
+  #bindDialog .direct-opt-toggle245 {
+    align-items: flex-start;
+  }
+
+  #bindDialog .direct-opt-toggle245 > input[type="checkbox"] {
+    translate: 0 4px;
   }
 
   #bindDialog .direct-manual-link231,
@@ -1053,11 +1076,33 @@
     display: none;
   }
 
+  /* 收起 sits inline after the OVER POWER title, clear of the big percentage on the right. */
+  body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
+      gap: var(--ds-space-1);
+    }
+
+    body[data-view="records"] #achievementConsole #opConsoleToggle {
+      padding-inline: var(--ds-space-1);
+    }
+  }
+
+  @media (max-width: 360px) {
+    body[data-view="records"] #achievementConsole #opConsoleToggle::after {
+      display: none;
+    }
+  }
+
   body[data-view="records"] #achievementConsole #opConsoleToggle {
-    position: absolute;
-    top: var(--ds-space-3);
-    right: var(--ds-space-3);
-    z-index: 2;
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
@@ -1099,29 +1144,18 @@
     color: var(--ds-accent-text);
   }
 
-  .op-summary-pct small {
+  .op-summary-pct span {
     margin-left: 1px;
     font-size: 13px;
     font-weight: 600;
   }
 
+  /* Reuses the expanded console's gem bar; only its height is trimmed to fit one row. */
   .op-summary-track {
-    position: relative;
-    flex: 1 1 140px;
-    min-width: 96px;
-    height: 6px;
-    border-radius: var(--ds-r-pill);
-    background: var(--ds-subrail-bg);
-    box-shadow: inset 0 0 0 1px var(--ds-border-2, rgba(148, 163, 184, 0.22));
-    overflow: hidden;
+    flex: 1 1 80px;
+    min-width: 64px;
   }
 
-  .op-summary-track i {
-    position: absolute;
-    inset: 0 auto 0 0;
-    border-radius: inherit;
-    background: linear-gradient(90deg, #f6b73c, #e68a1f);
-  }
 
   .op-summary-meta,
   .op-summary-marks {
@@ -1142,6 +1176,19 @@
 
   .op-summary-row .panel-collapse-toggle {
     margin-left: auto;
+  }
+
+  /* Mid widths (landscape phones, tablets): drop the lamp counts so the strip stays one row. */
+  @media (max-width: 1100px) {
+    .op-summary-marks {
+      display: none;
+    }
+  }
+
+  @media (min-width: 761px) and (max-width: 900px) {
+    .op-summary-max {
+      display: none;
+    }
   }
 
   @media (max-width: 760px) {
@@ -1167,12 +1214,6 @@
     }
   }
 
-  @media (min-width: 761px) {
-    #filterPanel.is-collapsed {
-      max-height: 52px;
-      overflow: hidden;
-    }
-  }
 
   #filterPanel .op-mode-group {
     background: transparent;

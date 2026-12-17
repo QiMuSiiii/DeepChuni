@@ -41,6 +41,9 @@ try{
  const summary=await page.locator('#opSummaryRow').evaluate(e=>({h:Math.round(e.getBoundingClientRect().height),text:e.textContent}));
  assert.ok(summary.h<=60,`summary row stays one line on desktop (${summary.h}px)`);
  assert.match(summary.text,/OVER POWER/);assert.match(summary.text,/%/);
+ assert.equal(await page.locator('#opSummaryRow .op-main-track .gem-bar').count(),1,'summary row reuses the console gem bar');
+ const fold=await page.evaluate(()=>{const p=document.getElementById('filterPanel').getBoundingClientRect(),h=document.querySelector('#filterPanel .filterheading').getBoundingClientRect();return{top:Math.round(h.top-p.top),bottom:Math.round(p.bottom-h.bottom)};});
+ assert.ok(Math.abs(fold.top-fold.bottom)<=2,`folded filter heading is vertically centred: ${JSON.stringify(fold)}`);
  const firstCard=await top('#cards .scorecard');
  assert.ok(firstCard>0&&firstCard<900,`first score card must start inside the 1440x900 first screen, got ${firstCard}`);
 
@@ -49,6 +52,8 @@ try{
  assert.equal(await visible('achievementConsole'),true,'expanded console visible');
  assert.equal(await visible('opSummaryRow'),false,'summary hidden while expanded');
  assert.equal(await page.evaluate(()=>localStorage.getItem('chuni-op-console-open')),'1');
+ const toggle=await page.evaluate(()=>{const t=document.getElementById('opConsoleToggle'),r=t.getBoundingClientRect(),p=document.querySelector('#overview .op-result').getBoundingClientRect();return{inLabel:!!t.closest('#overview .op-label'),clear:r.right<=p.left||r.bottom<=p.top||r.top>=p.bottom};});
+ assert.deepEqual(toggle,{inLabel:true,clear:true},'收起 sits beside the OVER POWER title, clear of the percentage');
  await page.locator('#opConsoleToggle').click();
  assert.equal(await visible('achievementConsole'),false,'collapse from inside the console');
  await page.locator('.tabs [data-tab="op"]').click();

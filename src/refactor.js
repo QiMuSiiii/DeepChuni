@@ -22,20 +22,17 @@ function syncPartnerFromProfile(p){
   $('#partnerArt').src=pFull;
   $('#partnerArt').alt='我的企鹅';
   $('#partnerName').textContent='我的企鹅';
-  if(metaChip)metaChip.textContent='企鹅装扮工坊';
+  if(metaChip){metaChip.textContent='';metaChip.hidden=true;}
   $$('[data-partner]').forEach(b=>b.classList.toggle('active',false));
   return;
  }
  const partner=AVATARS.find(x=>x.id===p.avatar)||{name:p.avatar?.startsWith('character-')?'角色 #'+p.avatar.slice(10):p.avatar?.startsWith('mascot-')?'角色 #'+p.avatar.slice(7):'已选角色'};if(!AVATARS.some(x=>x.id===p.avatar)&&typeof ensureAvatarCatalogue==='function')ensureAvatarCatalogue().catch(()=>{});$('#partnerArt').src=avatarURL(p);$('#partnerArt').alt=p.avatarData?'自定义头像':partner.name;$('#partnerName').textContent=p.avatarData?'自定义头像':partner.name;$$('[data-partner]').forEach(b=>b.classList.toggle('active',!p.avatarData&&b.dataset.partner===partner.id));
  if(metaChip){
-  if(p.avatarData){metaChip.textContent='自定义上传头像';}
-  else{
-   const gid=Number.isInteger(partner.gameId)?partner.gameId:null;
-   const ch=Array.isArray(current?.characters)&&gid!=null?current.characters.find(c=>Number(c.id)===gid):null;
-   const eqLv=ch&&Number.isInteger(Number(ch.level))?Number(ch.level):null;
-   const series=String(partner.seriesName||partner.label||'').trim();
-   metaChip.textContent=eqLv?`RANK ${eqLv}${series?' · '+series:''}`:(series||'点击立绘互动');
-  }
+  const gid=!p.avatarData&&Number.isInteger(partner.gameId)?partner.gameId:null;
+  const ch=Array.isArray(current?.characters)&&gid!=null?current.characters.find(c=>Number(c.id)===gid):null;
+  const eqLv=ch&&Number.isInteger(Number(ch.level))?Number(ch.level):null;
+  metaChip.textContent=eqLv?`RANK ${eqLv}`:'';
+  metaChip.hidden=!eqLv;
  }
 }
 function updateSidebarQuickStats(){
@@ -783,6 +780,9 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
   else{versionSubTab120='characters';goto('versions');}
  };
  if($('#homePenguinJumpBtn297'))$('#homePenguinJumpBtn297').onclick=jumpMyPenguin297;
+ // Penguin parts come from R2; when the bucket lacks them the server returns a 1×1 placeholder, so show the built-in penguin instead of an empty stage.
+ const homePenguinSkin=$('#homeVirtualAvatar297 .pg244-skin img');
+ if(homePenguinSkin){const fallbackIfBlank=()=>{const stage=$('#homeVirtualAvatar297 .home-penguin-stage297');if(stage&&homePenguinSkin.naturalWidth<=1)stage.innerHTML='<img class="home-penguin-fallback" src="/asset/penguin" alt="">';};if(homePenguinSkin.complete)fallbackIfBlank();else homePenguinSkin.addEventListener('load',fallbackIfBlank,{once:true});}
  if($('#homeVirtualAvatar297 .home-penguin-head297'))$('#homeVirtualAvatar297 .home-penguin-head297').onclick=jumpMyPenguin297;
  mountProfileEnhancements198($('#profilePage'),isPreview197,theoretical);
  mountOnboardingAndPreview197($('#profilePage'),isPreview197);
@@ -1780,7 +1780,6 @@ function setupRefactor(){
  window.triggerGlobalSync181=triggerGlobalSync181;
  $('#globalSync').onclick=triggerGlobalSync181;
  $('#categoryBy').onchange=()=>{groupPage=1;renderGroups()};
- $('#browseCategories').onclick=()=>goto('op');
  const partner=$('#partnerTalk'),bubbleEl=$('#partnerBubble');
  if(bubbleEl)bubbleEl.onclick=()=>partner?.click();
  if(partner)partner.onclick=()=>{
@@ -1793,9 +1792,6 @@ function setupRefactor(){
   speakPartner(line);
   partner.classList.remove('mascot-tap');void partner.offsetWidth;partner.classList.add('mascot-tap');
  };
- const hidden=read('chuni-hide-partner',false);$('#partnerTalk').hidden=hidden;
- $('#hidePartner').textContent=hidden?'显示看板角色':'隐藏看板角色';
- $('#hidePartner').onclick=()=>{const hidden=!$('#partnerTalk').hidden;$('#partnerTalk').hidden=hidden;$('#partnerBubble').textContent='';$('#hidePartner').textContent=hidden?'显示看板角色':'隐藏看板角色';localStorage.setItem('chuni-hide-partner',JSON.stringify(hidden));};
 }
 const installOld=installFeatureControls;
 installFeatureControls=function(){installOld();setupRefactor()};

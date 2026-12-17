@@ -5741,7 +5741,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_) :is(#achievementConsole, #
 /* 18.4 Dynamic 6-Tier OP Percentage Typography Coloring
    Tiers: white (白色) -> silver (银色) -> gold (金色) -> platina (香槟白金色) -> rainbow (虹色) -> extreme (深虹色)
    Zero filter: drop-shadow anywhere to guarantee zero GPU rasterization stutter. */
-html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128) {
+html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128, #opSummaryRow strong.op-pct-tone128) {
   display: inline-block !important;
   width: fit-content;
   -webkit-background-clip: text !important;
@@ -5752,7 +5752,7 @@ html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128) span {
+html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128, #opSummaryRow strong.op-pct-tone128) span {
   color: inherit !important;
   -webkit-text-fill-color: inherit !important;
 }

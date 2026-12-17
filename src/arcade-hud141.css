@@ -251,14 +251,12 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .side-avatar-clip138 {
   background: rgba(255, 253, 244, 0.94) !important;
   box-shadow: 0 2px 8px rgba(0, 168, 186, 0.12) !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .mascot-panel #hidePartner,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .accountlink a,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .accountlink button,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .textbtn {
   color: #007f8f !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .mascot-panel #hidePartner:hover,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .textbtn:hover {
   color: #e05252 !important;
 }
@@ -735,7 +733,7 @@ html:root body:not(#_):not(#__) #achievementConsole .op-result > small {
 }
 
 /* 3A. 6-Tier OP Percentage Typography — Refined Metallic & Jewel Spectra (0 Stroke / 0 Shadow / 0 Filter) */
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128) {
+html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128, #opSummaryRow strong.op-pct-tone128) {
   display: inline-block !important;
   width: fit-content;
   -webkit-background-clip: text !important;
@@ -746,49 +744,49 @@ html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128) span {
+html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128, #opSummaryRow strong.op-pct-tone128) span {
   color: inherit !important;
   -webkit-text-fill-color: inherit !important;
 }
 
 /* Light Themes (XVX & MATE) 6 Tiers */
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #26354d 0%, #52698a 48%, #18253a 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #352e52 0%, #635886 50%, #201c34 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-silver {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-silver {
   background-image: linear-gradient(115deg, #2c3e55 0%, #6882a2 24%, #a8bfd8 46%, #336699 60%, #4a607a 78%, #1c2b40 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-gold {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-gold {
   background-image: linear-gradient(114deg, #9c5304 0%, #e08d08 26%, #f8c42e 48%, #c97704 72%, #8a4703 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-platina {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-platina {
   background-image: linear-gradient(114deg, #705626 0%, #bfa054 22%, #e4d4a6 44%, #7e8da6 60%, #d5b86c 80%, #694e1e 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-rainbow {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-rainbow {
   background-image: linear-gradient(106deg, #e6196b 0%, #f0600c 22%, #05a370 48%, #0288d1 74%, #7c3aed 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-extreme {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-extreme {
   background-image: linear-gradient(106deg, #be123c 0%, #c2410c 20%, #047857 44%, #1d4ed8 70%, #6d28d9 92%, #9d174d 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
@@ -796,37 +794,37 @@ html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achiev
 }
 
 /* Dark Theme (PARADISE LOST) 6 Tiers — Electroplated High-Luminance Spectra */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(180deg, #ffffff 0%, #e6f6fa 54%, #b8dce8 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-silver {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-silver {
   background-image: linear-gradient(115deg, #94a3b8 0%, #cbd5e1 24%, #ffffff 46%, #7dd3fc 64%, #cbd5e1 84%, #94a3b8 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-gold {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-gold {
   background-image: linear-gradient(115deg, #f59e0b 0%, #fcd34d 28%, #fffbeb 50%, #fbbf24 74%, #d97706 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-platina {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-platina {
   background-image: linear-gradient(115deg, #d7b26a 0%, #f5e2b5 24%, #fffdf4 46%, #cbd5e1 64%, #ebd194 84%, #cfa458 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-rainbow {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-rainbow {
   background-image: linear-gradient(106deg, #ff7eb6 0%, #fde047 24%, #2ef2b8 50%, #38bdf8 76%, #c084fc 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-extreme {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-extreme {
   background-image: linear-gradient(106deg, #fb7185 0%, #fbbf24 22%, #2ef2b8 46%, #38bdf8 70%, #a855f7 92%, #f472b6 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
@@ -1179,8 +1177,8 @@ html:root body:not(#_):not(#__) #categoryExplorer .composite-folder .folder-op >
       2.3x Scale Hierarchy (28px/22px Main Energy Tubes vs 11px Subrails)
    ============================================================================ */
 
-/* 5A. Overview Hero Main Rail (#achievementConsole .op-main-track) */
-html:root body:not(#_):not(#__) #achievementConsole .op-main-track {
+/* 5A. Overview Hero Main Rail (:is(#achievementConsole, #opSummaryRow) .op-main-track) */
+html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track {
   margin: 14px 0 12px !important;
   padding: 4px !important;
   border-radius: 999px !important;
@@ -1188,28 +1186,28 @@ html:root body:not(#_):not(#__) #achievementConsole .op-main-track {
   border: 1px solid var(--hud-main-rail-rim) !important;
   box-shadow: inset 0 2px 6px rgba(10, 22, 48, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.45), 0 8px 24px -8px var(--hud-main-track-glow) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole .op-main-track {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.78), inset 0 -1px 0 rgba(128, 255, 224, 0.16), 0 0 0 1px rgba(46, 242, 184, 0.22), 0 8px 26px -6px var(--hud-main-track-glow) !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) #achievementConsole[data-op-tier="gold"] .op-main-track {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #opSummaryRow)[data-op-tier="gold"] .op-main-track {
   box-shadow: inset 0 2px 6px rgba(10, 22, 48, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.62), 0 0 0 1px rgba(251, 191, 36, 0.34), 0 8px 24px -6px rgba(245, 158, 11, 0.36) !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) #achievementConsole[data-op-tier="platina"] .op-main-track {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #opSummaryRow)[data-op-tier="platina"] .op-main-track {
   box-shadow: inset 0 2px 6px rgba(10, 22, 48, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.68), 0 0 0 1px rgba(234, 194, 102, 0.40), 0 8px 26px -6px rgba(212, 174, 85, 0.40) !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) #achievementConsole:is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #opSummaryRow):is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
   box-shadow: inset 0 2px 6px rgba(10, 22, 48, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.68), 0 0 0 1px rgba(0, 198, 255, 0.42), 0 8px 28px -5px rgba(0, 198, 255, 0.36), 0 4px 18px -4px rgba(236, 72, 153, 0.28) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole[data-op-tier="gold"] .op-main-track {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow)[data-op-tier="gold"] .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.78), inset 0 -1px 0 rgba(254, 240, 138, 0.22), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 8px 28px -5px rgba(245, 158, 11, 0.44) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole[data-op-tier="platina"] .op-main-track {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow)[data-op-tier="platina"] .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.78), inset 0 -1px 0 rgba(245, 226, 181, 0.22), 0 0 0 1px rgba(245, 224, 160, 0.44), 0 8px 28px -5px rgba(235, 209, 148, 0.40) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole:is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow):is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(165, 243, 252, 0.24), 0 0 0 1px rgba(46, 242, 184, 0.48), 0 8px 30px -5px rgba(0, 210, 255, 0.44), 0 4px 20px -4px rgba(236, 72, 153, 0.36) !important;
 }
-html:root body:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
+html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
   height: 28px !important;
   border-radius: 999px !important;
   border: 0 !important;
@@ -1218,8 +1216,17 @@ html:root body:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
     var(--hud-track-bg) !important;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 -1px 2px rgba(255, 255, 255, 0.24) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.72), inset 0 -1px 2px rgba(46, 242, 184, 0.14) !important;
+}
+
+/* 5A'. Records summary strip reuses the main rail at one-row height. */
+html:root body:not(#_):not(#__):not(#___) #opSummaryRow .op-main-track {
+  margin: 0 !important;
+  padding: 3px !important;
+}
+html:root body:not(#_):not(#__):not(#___) #opSummaryRow .op-main-track .gem-bar {
+  height: 12px !important;
 }
 
 /* 5B. Category Card Main Rail (#categoryExplorer .composite-folder > .gem-bar — 0 padding for 100% width precision!) */
@@ -1315,24 +1322,24 @@ html:root body:not(#_):not(#__) .gem-bar > i.bronze-soft {
 }
 
 /* Energized Glowing Core on Main Progress Tubes (Primary vs Subrail Intensity Contrast) */
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.rainbow, .vibrant-rainbow, .sssp) {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.rainbow, .vibrant-rainbow, .sssp) {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.88), inset 0 -2.5px 4px rgba(109, 40, 217, 0.36), 0 0 14px rgba(0, 198, 255, 0.68), 0 0 22px rgba(255, 36, 128, 0.50) !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.champagne, .soft-rainbow, .sss) {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.champagne, .soft-rainbow, .sss) {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.90), inset 0 -2.5px 4px rgba(180, 128, 36, 0.30), 0 0 14px rgba(255, 240, 158, 0.72), 0 0 22px rgba(245, 130, 192, 0.42) !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i.gold {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i.gold {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.88), inset 0 -2.5px 4px rgba(146, 64, 14, 0.38), 0 0 14px rgba(251, 191, 36, 0.74), 0 0 22px rgba(245, 158, 11, 0.46) !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i.silver {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i.silver {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.88), inset 0 -2px 3px rgba(30, 58, 95, 0.32), 0 0 12px rgba(96, 165, 250, 0.58) !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.bronze, .bronze-soft) {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.bronze, .bronze-soft) {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.74), inset 0 -2px 3px rgba(120, 53, 15, 0.34), 0 0 10px rgba(217, 119, 6, 0.46) !important;
 }
 
 /* Sweep Intensity Hierarchy (Strictly opacity only — preserves performance104 prism-wash-gpu85 & offscreen85!) */
-html:root body[data-view="op"]:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar > i::before,
+html:root body[data-view="op"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar > i::before,
 html:root body[data-view="op"]:not(#_):not(#__) #categoryExplorer .composite-folder > .gem-bar > i::before {
   opacity: 0.90 !important;
 }
@@ -1818,11 +1825,11 @@ html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .comp
     text-overflow: clip !important;
     max-width: 100% !important;
   }
-  html:root body:not(#_):not(#__) #achievementConsole .op-main-track {
+  html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track {
     margin: 11px 0 10px !important;
     padding: 3.5px !important;
   }
-  html:root body:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
+  html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
     height: 24px !important;
   }
   html:root body:not(#_):not(#__) #achievementConsole .op-main-meta {
@@ -2074,7 +2081,7 @@ html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .comp
   html:root body:not(#_):not(#__) #achievementConsole .op-result strong span {
     font-size: 15.5px !important;
   }
-  html:root body:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
+  html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
     height: 22px !important;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .composite-folder {
@@ -4060,10 +4067,10 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 html:root body.mobile-render104:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail .rail-legend > span.rail-empty {
   box-shadow: none !important;
 }
-html:root body.mobile-render104:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
+html:root body.mobile-render104:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
   box-shadow: inset 0 2px 4px rgba(10, 22, 48, 0.20), inset 0 -1px 0 rgba(255, 255, 255, 0.65) !important;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]).mobile-render104:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]).mobile-render104:not(#_):not(#__):not(#___):not(#____) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.14) !important;
 }
 html:root body.mobile-render104:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole, #categoryExplorer .composite-folder) .gem-bar > i {
@@ -4099,10 +4106,10 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   html:root body:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail .rail-legend > span.rail-empty {
     box-shadow: none !important;
   }
-  html:root body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
+  html:root body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
     box-shadow: inset 0 2px 4px rgba(10, 22, 48, 0.20), inset 0 -1px 0 rgba(255, 255, 255, 0.65) !important;
   }
-  html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
+  html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
     box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.14) !important;
   }
   html:root body:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole, #categoryExplorer .composite-folder) .gem-bar > i {

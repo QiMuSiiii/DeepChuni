@@ -26,32 +26,16 @@ const mockLocalCommunity={
  ]
 };
 
+// The toolbox no longer duplicates the clean-skin switch (it lives in 外观设置).
 async function measureToolboxSwitch(page,label){
  const btn=page.locator('#homeToolboxBtn, #toolboxBtn, button:has-text("工具箱")').first();
  await btn.click();
- await page.locator('#toolboxDialog .toolbox-exp-row174').waitFor({state:'visible',timeout:10000});
- const m=await page.evaluate(()=>{
-  const row=document.querySelector('#toolboxDialog .toolbox-exp-row174');
-  const copy=row?.querySelector('.toolbox-exp-copy174');
-  const sw=row?.querySelector('.clean-switch-control174');
-  const slider=row?.querySelector('.clean-switch-slider174');
-  const rr=row.getBoundingClientRect(),cr=copy.getBoundingClientRect(),sr=sw.getBoundingClientRect(),slr=slider.getBoundingClientRect();
-  return {
-   rowW:Math.round(rr.width),
-   rowH:Math.round(rr.height),
-   copyRight:Math.round(cr.right),
-   swLeft:Math.round(sr.left),
-   swRight:Math.round(sr.right),
-   rowRight:Math.round(rr.right),
-   sliderW:Math.round(slr.width),
-   sliderH:Math.round(slr.height),
-   sameRow:sr.left>=cr.right-2&&Math.abs((sr.top+sr.bottom)/2-(cr.top+cr.bottom)/2)<28,
-   overflowX:Math.max(0,Math.round(document.documentElement.scrollWidth-window.innerWidth))
-  };
- });
- assert.equal(m.sameRow,true,`${label}: switch must sit to the right of copy on same row, got ${JSON.stringify(m)}`);
- assert.ok(m.sliderW>=40&&m.sliderH>=20,`${label}: styled toggle slider must render (${m.sliderW}x${m.sliderH})`);
- assert.ok(m.swRight<=m.rowRight+1,`${label}: switch must stay inside row`);
+ await page.locator('#toolboxDialog[open]').waitFor({state:'visible',timeout:10000});
+ const m=await page.evaluate(()=>({
+  duplicateSwitch:!!document.querySelector('#toolboxDialog .toolbox-exp-row174, #cleanUiSwitch174'),
+  overflowX:Math.max(0,Math.round(document.documentElement.scrollWidth-window.innerWidth))
+ }));
+ assert.equal(m.duplicateSwitch,false,`${label}: toolbox must not carry a second clean-skin switch`);
  assert.equal(m.overflowX,0,`${label}: zero horizontal overflow`);
  await page.evaluate(()=>document.getElementById('toolboxDialog')?.close());
  return m;
@@ -69,11 +53,6 @@ try{
  await dPage.waitForFunction(()=>!document.body.classList.contains('app-loading')&&typeof current!=='undefined'&&!queryBusy,{timeout:30000});
 
  report.toolboxSwitch.desktop=await measureToolboxSwitch(dPage,'desktop-classic');
- // Screenshot toolbox switch in classic desktop
- await dPage.locator('#homeToolboxBtn, #toolboxBtn, button:has-text("工具箱")').first().click();
- await dPage.locator('#toolboxDialog .toolbox-exp-row174').waitFor({state:'visible'});
- await dPage.locator('#toolboxDialog .toolbox-exp-row174').screenshot({path:shotDir+'/switch-desktop.png'});
- await dPage.evaluate(()=>document.getElementById('toolboxDialog')?.close());
 
  // Switch to Clean Skin (Light & Dark) on desktop
  await dPage.evaluate(()=>window.DeepChuniCleanUI174.setStyle('clean'));
@@ -122,10 +101,6 @@ try{
  await mPage.waitForFunction(()=>!document.body.classList.contains('app-loading')&&typeof current!=='undefined'&&!queryBusy,{timeout:30000});
 
  report.toolboxSwitch.mobile=await measureToolboxSwitch(mPage,'mobile-classic-390');
- await mPage.locator('#homeToolboxBtn, #toolboxBtn, button:has-text("工具箱")').first().click();
- await mPage.locator('#toolboxDialog .toolbox-exp-row174').waitFor({state:'visible'});
- await mPage.locator('#toolboxDialog .toolbox-exp-row174').screenshot({path:shotDir+'/switch-mobile-390.png'});
- await mPage.evaluate(()=>document.getElementById('toolboxDialog')?.close());
 
  // Check Community Stats Cards on 390px:
  await mPage.locator('[data-tab="community"]').click();

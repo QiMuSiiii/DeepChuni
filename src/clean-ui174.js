@@ -485,42 +485,10 @@
   wireSchemeButtons(host);
  }
 
- function mountToolbox(bodyArg,dlgArg){
-  const dlg=dlgArg||document.getElementById('toolboxDialog');
-  const body=bodyArg||dlg?.querySelector('.insight-body');
-  if(!body)return;
-  body.querySelector('.toolbox-exp-panel174')?.remove();
-  const panel=document.createElement('section');
-  panel.className='toolbox-exp-panel174';
-  panel.setAttribute('aria-label','界面风格');
-  panel.innerHTML=
-   `<div class="toolbox-exp-row174">`+
-    `<div class="toolbox-exp-copy174">`+
-     `<div class="toolbox-exp-titleline239"><label for="cleanUiSwitch174"><strong>极简模式</strong></label><span class="toolbox-exp-tag174">浅色 / 深色 / 跟随系统</span></div>`+
-     `<small>落雪风格左侧导航菜单，无角色干扰，随时可切回街机主题。</small>`+
-    `</div>`+
-    `<label class="clean-switch-control174 is-fallback" aria-label="切换极简模式">`+
-     `<input type="checkbox" id="cleanUiSwitch174" ${active?'checked':''}>`+
-     `<span class="clean-switch-slider174" aria-hidden="true"></span>`+
-    `</label>`+
-   `</div>`;
-  body.append(panel);
-  const input=panel.querySelector('#cleanUiSwitch174');
-  if(input){
-   input.onchange=()=>{
-    const nextClean=input.checked;
-    if(dlg?.open)dlg.close();
-    applyStyle(nextClean?'clean':'classic',{persist:true,announce:true});
-   };
-  }
- }
-
  function syncAllControls(){
   syncQuickBar();
   mountAppearance();
   syncThemeIconButton();
-  const sw=document.getElementById('cleanUiSwitch174');
-  if(sw)sw.checked=active;
  }
 
  function init(){
@@ -569,7 +537,6 @@
   resolvedScheme:()=>resolveScheme(readScheme()),
   setDrawerOpen,
   syncView:syncViewHeading,
-  mountToolbox,
   mountAppearance,
   sync:syncAllControls
  };

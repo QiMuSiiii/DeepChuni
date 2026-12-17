@@ -486,37 +486,37 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .folder-op stro
 }
 
 /* 5A. STAR Bespoke High-Luminance 6-Tier OP Percentage Spectra (0 Stroke / 0 Shadow / 0 Filter) */
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(180deg, #ffffff 0%, #fff8ec 52%, #e6d2bc 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-silver {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-silver {
   background-image: linear-gradient(115deg, #cbd5e1 0%, #f1f5f9 26%, #ffffff 48%, #7dd3fc 68%, #cbd5e1 86%, #94a3b8 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-gold {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-gold {
   background-image: linear-gradient(115deg, #f59e0b 0%, #fde047 28%, #fffbeb 50%, #fbbf24 74%, #d97706 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-platina {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-platina {
   background-image: linear-gradient(115deg, #e2c074 0%, #fef3c7 26%, #ffffff 48%, #bae6fd 66%, #f3d58d 84%, #d4a64a 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-rainbow {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-rainbow {
   background-image: linear-gradient(106deg, #fb7185 0%, #fde047 26%, #38bdf8 54%, #a78bfa 78%, #f472b6 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-extreme {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-extreme {
   background-image: linear-gradient(106deg, #f43f5e 0%, #fbbf24 22%, #fde047 42%, #38bdf8 66%, #818cf8 86%, #fb7185 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
@@ -575,19 +575,19 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .compact-profil
 }
 
 /* 5C. Main Energy Tube & Subrail Dark Channel Depth (Preserves prism-wash-gpu85!) */
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-main-track {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow) .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(254, 240, 138, 0.18), 0 0 0 1px rgba(251, 191, 36, 0.24), 0 8px 26px -6px var(--hud-main-track-glow) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole[data-op-tier="gold"] .op-main-track {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow)[data-op-tier="gold"] .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(254, 240, 138, 0.24), 0 0 0 1px rgba(251, 191, 36, 0.48), 0 8px 28px -5px rgba(245, 158, 11, 0.46) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole[data-op-tier="platina"] .op-main-track {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow)[data-op-tier="platina"] .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(245, 226, 181, 0.24), 0 0 0 1px rgba(245, 224, 160, 0.48), 0 8px 28px -5px rgba(235, 209, 148, 0.42) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole:is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow):is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.82), inset 0 -1px 0 rgba(186, 230, 253, 0.26), 0 0 0 1px rgba(251, 191, 36, 0.50), 0 8px 30px -5px rgba(56, 189, 248, 0.44), 0 4px 20px -4px rgba(244, 63, 94, 0.36) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #achievementConsole .op-main-track .gem-bar {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.74), inset 0 -1px 2px rgba(251, 191, 36, 0.16) !important;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder > .gem-bar {

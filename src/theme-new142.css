@@ -238,7 +238,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #achievementCons
   border-color: rgba(0, 180, 216, 0.42) !important;
   color: #00728d !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #0c2238 0%, #1e5278 48%, #0a1b2e 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
@@ -308,14 +308,12 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .partne
   box-shadow: 0 0 0 1px rgba(0, 180, 216, 0.48), 0 2px 8px rgba(0, 180, 216, 0.22) !important;
   background: #ffffff !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .textbtn {
   color: #007799 !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner:hover,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .textbtn:hover {
   color: #00587a !important;
 }

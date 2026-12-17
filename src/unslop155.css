@@ -448,7 +448,7 @@ html:root body .sidebar .partner-meta-chip {
 }
 html:root body .sidebar .partner-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--ds-border-2);

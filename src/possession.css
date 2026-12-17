@@ -388,7 +388,6 @@ body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-silv
   .sidebar .mascot-panel .partner-bubble::after {
     display: none !important;
   }
-  .sidebar .mascot-panel #hidePartner,
   .sidebar .mascot-panel .partner-picker,
   .sidebar .mascot-panel .partner-actions,
   .sidebar .mascot-panel .partner-name,

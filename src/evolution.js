@@ -257,7 +257,6 @@ function openToolboxDialog(editShortcuts=false){
   });
   const resetBtn=body.querySelector('#resetHomeShortcuts');
   if(resetBtn)resetBtn.onclick=()=>{setHomeShortcuts(HOME_DEFAULT_SHORTCUTS);paint();};
-  if(typeof window.DeepChuniCleanUI174?.mountToolbox==='function')window.DeepChuniCleanUI174.mountToolbox(body,d);
  };
  paint();
  if(wantEditShortcuts){const panel=body.querySelector('.toolbox-custom-panel');panel.scrollIntoView({block:'nearest'});panel.querySelector('select').focus({preventScroll:true});}
@@ -320,7 +319,7 @@ function renderHomeNextGoals(){
    return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">当前 ${chartOPText(r.currentOP)}</em></span><strong>差值 ${opFixed(r.opGap,3)} OP</strong></button>`;
   }
  }).join('')}</div>
- ${(upcoming?'<p class="insight-title-goal">'+esc(upcoming.t.name)+' · 紫谱还差 '+(upcoming.p.purpleTotal-upcoming.p.purpleComplete)+' 张，全难度还差 '+(upcoming.p.total-upcoming.p.complete)+' 张</p>':'')}`;
+ ${(upcoming?(()=>{const need=upcoming.p.total-upcoming.p.complete,needPurple=upcoming.p.purpleTotal-upcoming.p.purpleComplete;return '<p class="insight-title-goal">最接近的称号「'+esc(upcoming.t.name)+'」还差 '+need+' 张'+(needPurple===need?'紫谱':'谱面'+(needPurple?'（紫谱 '+needPurple+' 张）':''))+'</p>';})():'')}`;
 
  if(!evolutionHomeAdvice.length)root.querySelector('.insight-home-goals').innerHTML='<p>暂时没有可提升的目标，试试切换定数版本。</p>';
  $('#homeRerollAdvice').onclick=()=>{evolutionHomeStamp='';renderHomeNextGoals();};

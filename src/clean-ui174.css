@@ -7,24 +7,6 @@
    - 100% isolated under [data-ui-style="clean"] (Classic 11 themes untouched)
    ============================================================================ */
 
-/* ----------------------------------------------------------------------------
-   0. CLEAN SKIN OVERRIDES FOR TOOLBOX SWITCH (Core layout lives in core-polish198.css)
-   ---------------------------------------------------------------------------- */
-html[data-ui-style="clean"] .toolbox-exp-row174 {
-  background: var(--cu-raised) !important;
-  border-color: var(--cu-border) !important;
-}
-html[data-ui-style="clean"] .toolbox-exp-copy174 strong {
-  color: var(--cu-ink) !important;
-}
-html[data-ui-style="clean"] .toolbox-exp-copy174 small {
-  color: var(--cu-ink-3) !important;
-}
-html[data-ui-style="clean"] .toolbox-exp-tag174 {
-  background: var(--cu-accent-soft) !important;
-  color: var(--cu-accent-text) !important;
-  border-color: var(--cu-accent-border) !important;
-}
 
 /* ----------------------------------------------------------------------------
    1. LXNS / MANTINE CLEAN DESIGN TOKENS (Light + Dark)
@@ -1809,7 +1791,7 @@ body[data-ui-style="clean"] dialog :is(.dialoghead, .insight-head) {
   background-image: none !important;
   border-color: var(--cu-border) !important;
 }
-body[data-ui-style="clean"] dialog :is(h2, h3, h4, strong, b, .intel-item-title158, .toolbox-exp-copy174 strong) {
+body[data-ui-style="clean"] dialog :is(h2, h3, h4, strong, b, .intel-item-title158) {
   color: var(--cu-ink) !important;
   text-shadow: none !important;
 }
@@ -1826,7 +1808,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog 
   .insight-head,
   .toolbox-item,
   .toolbox-custom-panel,
-  .toolbox-exp-row174,
   .todo-add-bar107,
   .todo-picked-song-bar164,
   .todo-diff-btn164,

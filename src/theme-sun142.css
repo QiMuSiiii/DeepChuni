@@ -313,14 +313,12 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .side-avatar-cli
   background: rgba(255, 255, 255, 0.96) !important;
   box-shadow: 0 3px 10px rgba(2, 132, 199, 0.16) !important;
 }
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .textbtn {
   color: #0369a1 !important;
 }
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner:hover,
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .textbtn:hover {
   color: #ea580c !important;
 }
@@ -377,7 +375,7 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #achievementCons
   border-color: rgba(14, 165, 233, 0.38) !important;
   color: #0369a1 !important;
 }
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #0b2240 0%, #24578a 52%, #071932 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
