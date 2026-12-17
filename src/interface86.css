@@ -2,18 +2,11 @@
 .community-cell-label,
 .community-mobile-copy,
 .community-mobile-extra,
-.community-mobile-sort,
 .sample-diff-short {display:none}
 .sample-rank-grid {display:flex;flex-wrap:wrap;gap:0 7px}
 .sample-rank-item {white-space:nowrap}
 
 @media(max-width:1023px){
- body #communityPage .community-mobile-sort{
-  display:flex;align-items:center;gap:8px;margin:8px 0;font-size:12px;
- }
- #communityPage .community-mobile-sort label{display:flex;align-items:center;gap:6px;min-width:0;flex:1}
- #communityPage .community-mobile-sort select{min-width:0;width:100%;flex:1;min-height:36px;padding:4px 8px;font-size:13px}
- #communityPage .community-mobile-sort .btn{flex:0 0 auto;min-height:36px;padding:4px 10px;font-size:12px}
  body #communityPage .community-stat-scroll{
   width:100%;max-width:100%;max-height:none;overflow:visible!important;
   background:transparent!important;border:0!important;border-radius:0;isolation:auto;

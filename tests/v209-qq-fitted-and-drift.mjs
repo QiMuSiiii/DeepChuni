@@ -159,6 +159,47 @@ const rFitB50 = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('拟合b50 WE
 assert.equal(rFitB50.spec.region, 'cn_all', 'CN Fish player 拟合b50 WE stays cn_all');
 assert.equal(rFitB50.spec.version, 24527);
 
+// Exercise the real QQ render hand-off and combo selection, without fetching assets or drawing a canvas.
+{
+  const pool = [2, 3, 4, 5].flatMap(level_index =>
+    Array.from({ length: level_index === 4 ? 7 : 55 }, (_, i) => ({
+      id: i + 1, level_index, played: true, score: 1009000, version: 24000,
+      deleted: i === 0, artist: i === 0 ? 'MASAKI' : 'Other'
+    })));
+  // Non-target EXP and WE outrank all MAS/ULT, so filtering after truncation cannot pass.
+  const m = Object.fromEntries(pool.map(r => [r.id + ':' + r.level_index, [0, 0, 1600, 1400, 1500, 1600][r.level_index]]));
+  const render = vm.createContext({
+    document: { addEventListener() {}, documentElement: { dataset: {} }, body: { dataset: {} } },
+    addEventListener() {}, rating: c => c, FITTED_CONSTANTS188: { m }, resolvedArtTheme: () => 'xvx',
+    fetchQueryCatalog: () => ({}), makeCharts() {}, charts: [], rowsForCharts: () => pool,
+    effectiveScores: () => [], preferences: () => ({}), shareExportSelection() {},
+    shareExportModel: (_, hide, options) => {
+      const selection = render.shareExportSelection(pool, options);
+      return { ...selection, selectedCount: selection.groups[0].rows.length };
+    },
+    shareExportRender: model => model
+  });
+  render.window = render;
+  for (const file of ['domain.js', 'features107.js', 'qqbot-render150.js']) {
+    vm.runInContext(fs.readFileSync('src/' + file, 'utf8'), render);
+  }
+  render.qq150EncodeJpeg = async (model, meta) => ({ ...meta, selected: model.groups[0].rows });
+  const runFit = async text => {
+    const { spec } = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse(text));
+    assert.equal(spec.region, 'cn_all');
+    assert.equal(spec.version, 24527);
+    return render.qq150BrowserRender({ preloadedData: { spec } });
+  };
+  const combined = await runFit('拟合b50 mas+ult');
+  assert.match(combined.label, /MAS\+ULT/);
+  assert.doesNotMatch(combined.label, /谱师|曲师/);
+  assert.deepEqual(Array.from(combined.selected, r => r.level_index), [...Array(7).fill(4), ...Array(43).fill(3)]);
+  assert.equal((await runFit('拟合b50 站外 紫黑 MASAKI')).total, 2, 'Preserve creator filters and deleted songs');
+  assert.equal((await runFit('拟合b50 ult')).total, 7, 'Never pad a short pool');
+  assert.ok((await runFit('拟合b50 WE')).selected.every(r => r.level_index === 5));
+  assert.ok((await runFit('拟合b50')).selected.some(r => r.level_index === 2), 'No stale difficulty in a reused tab');
+}
+
 console.log('5. All QQ bot drift-resistance & fitted ds/fs end-to-end command checks PASS!');
 
 // 6. v315: Public constant/fitted R2 cache revision tagging & auto-invalidation on fitted/epoch updates

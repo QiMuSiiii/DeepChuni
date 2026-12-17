@@ -261,7 +261,7 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
     if(typeof applyCreatorAliasOverrides222==='function'){
      applyCreatorAliasOverrides222(data?.creatorOverrides||null);
     }
-    combo.parseComboCommand(spec.command);
+    combo.parseComboCommand(spec.command,spec.fittedB50?spec.difficulties:null);
     if(explicitCount&&typeof combo.setComboLimit==='function')combo.setComboLimit(explicitCount);
     if(!combo.isComboActive())throw Error('未识别分表条件，请试试「分表 AJ50」');
    }
@@ -2101,9 +2101,9 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
   {cmd:'查歌 origin',alias:'查歌 版本名 / 版本',tag:'版本曲目图',tagCol:'#0ea5e9',
    desc:'按等级分类列出指定版本的全部曲目长图（含定数与 ULT 标注）',
    ex:'查歌 origin  ｜  查歌 crystal plus  ｜  查歌 x-verse  ｜  查歌 origin ULT'},
-  {cmd:'sssp 14.9',alias:'鸟加率 / 鸟率',tag:'国服/日服/国际',tagCol:'#10b981',
-   desc:'默认国服曲库与国服定数；加「日服 / 国际服 / jp / intl」切换曲库与定数',
-   ex:'sssp 14.9  ｜  sssp 15 日服曲库  ｜  sss 14.5-14.9  ｜  sssp 14.9 mas+ult'},
+  {cmd:'鸟率 / B30采用率',alias:'sss / sssp',tag:'国服/日服/国际',tagCol:'#10b981',
+   desc:'鸟率默认国服，可切换日服或国际服。B30采用率按站内分段总人数计算',
+   ex:'sssp 14.9 mas+ult  ｜  sss 15 日服  ｜  B30采用率 15  ｜  B30采用率 14+ 同分段'},
   {cmd:'aj 14.8',alias:'AJ率 / AJC率 / FC率',tag:'全档达成率',tagCol:'#eab308',
    desc:'查 AJ / AJC / FC / SS+ / SS / S+ 达成率，支持日服/国际服与 asc 升序查最难',
    ex:'aj 14.8  ｜  aj 15.5 日服  ｜  ajc 15.2 jp  ｜  aj 14.8 cs asc 2页'},

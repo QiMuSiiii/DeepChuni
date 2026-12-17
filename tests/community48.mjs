@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import worker from '../worker/index.js';
 
-const fields=new Map(['#communityPage','#chunirecPanel','#localCommunityPanel','#chunirecSearch','#guestDemoTools','#guestDemoPreset','#accountList','#demoBtn','#addAccountBtn'].map(k=>[k,{innerHTML:'',hidden:false}]));
+const fields=new Map(['#communityPage','#externalExport108','#localSampleExport','#chunirecPanel','#localCommunityPanel','#chunirecSearch','#guestDemoTools','#guestDemoPreset','#accountList','#demoBtn','#addAccountBtn'].map(k=>[k,{innerHTML:'',hidden:false}]));
 const buttons=['chunirec','local'].map(mode=>({dataset:{communityMode:mode},classList:{toggle(){}},setAttribute(){}}));
 const ctx=vm.createContext({console,localStorage:{getItem:()=>null},document:{querySelector:s=>fields.get(s)||null,querySelectorAll:s=>s==='[data-community-mode]'?buttons:[],addEventListener(){}},setTimeout,clearTimeout});
 const app=await readFile('src/app.js','utf8');

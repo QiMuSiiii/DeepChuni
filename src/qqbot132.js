@@ -76,6 +76,7 @@ const QQ132_COMMANDS={
  下一页:'page',next:'page'
 };
 const QQ153_RATE_METRICS={
+ adoption30:{label:'B30采用',cmd:'B30采用率'},
  sssp:{label:'SSS+',cmd:'sssp'},
  sss:{label:'SSS',cmd:'sss'},
  ajc:{label:'AJC',cmd:'ajc'},
@@ -643,6 +644,9 @@ function qq132Parse(value){
    return {name:'song',input:q};
   }
  }
+ // Parse before the generic B<N> sheet command, including compact level forms.
+ const adoption=content.match(/^(?:b\s*30\s*(?:采用率|采纳率|采用|率)|采用率)\s*(.*)$/i);
+ if(adoption)return {name:'adoption30',input:adoption[1].trim()};
  // Explicit OLD 30 shortcuts (e.g. old30, o30, 旧30, 旧曲30, 旧b30)
  const old30Match=content.match(/^(?:old\s*b?30|o30|旧曲?\s*b?30)(?:\s+(.*)|(?=[\u4e00-\u9fff]|cn|jp|intl|mate|xvx|xv|202[67]|主题|源)(.+))?$/i);
  if(old30Match){
@@ -2097,6 +2101,7 @@ async function qq182LocalRateMap(env,ratingBand=null){
    }
   }
   out.sampleCount=Number(data?.sampleCount||0);
+  const adoptionIndex=data?.columns?.indexOf('b30_count')??-1;
   for(const row of (data?.charts||[])){
    if(!Array.isArray(row)||row.length<17)continue;
    const id=Number(row[0]),diff=Number(row[1]),players=Number(row[2])||0;
@@ -2111,7 +2116,8 @@ async function qq182LocalRateMap(env,ratingBand=null){
    const ajc=Math.max(Number(row[16])||0,maxScore);
    const aj=ajc+(Number(row[15])||0);
    const fc=aj+(Number(row[14])||0);
-   out.set(id+':'+diff,{players,ajc,aj,fc,sssp,sss,ssp,ss,sp,s});
+   const adoption30=row[adoptionIndex];
+   out.set(id+':'+diff,{players,ajc,aj,fc,sssp,sss,ssp,ss,sp,s,adoption30});
   }
  }catch{}
  return out;
@@ -2205,7 +2211,7 @@ async function qq132Rates(env,charts,metric,options,ratingBand=null,effectiveRat
  ]);
  const rows=filtered.flatMap(chart=>{
   const loc=localMap?localMap.get(chartKey(chart)):null;
-  const locP=loc?.players||0,locC=loc?.[metric];
+  const locP=metric==='adoption30'?localMap?.sampleCount||0:loc?.players||0,locC=loc?.[metric];
   const validLoc=locP>0&&Number.isFinite(locC)&&locC>=0&&locC<=locP;
   const cs=csMap?csMap.get(chartKey(chart)):null;
   const csP=cs?.players||0,csC=cs?.[metric];
@@ -2233,6 +2239,7 @@ const QQ150_COMMAND_SECTIONS=[
   ['定数查歌','简写 ds + 小数定数 · 按细定数找谱（支持 mas+ult 等多难度）'],
   ['随机','简写 sj · 从选定等级或难度抽一首'],
   ['互动猜歌小游戏','支持「猜歌」「看谱猜歌」「开字母」「wordle」「高低擂台」，可叠加限定等级/定数/乐曲种类/版本/区服/黑谱；猜中或揭晓统一发查歌乐曲总览图（无需绑定，发「小游戏」看示例）'],
+  ['B30采用率','站内入选 B30 人数占该分段全部样本的比例，可加等级、难度、同分段或升序'],
   ['达成率榜','支持 sss / sssp / aj / ajc / fc / ssp / ss / sp，默认全难度与站内+rec+support 混合统计（可加 cs/cr/仅站内/仅站外）；加「同分段」查国服混合B30 ±0.05 站内同分段（加合并/日服可切）']
  ]},
  {title:'绑定后查个人成绩（支持简写）',examples:[
@@ -2259,6 +2266,7 @@ function qq150Help(group){
   '【互动小游戏 · 无需绑定】猜歌｜看谱猜歌｜开字母｜wordle｜高低擂台（可限定等级/定数/乐曲种类/版本/区服，猜中统一发查歌图，发「小游戏」看用法）',
   'sss 14.9 / sssp 14.9 日服曲库 / aj 14.8 / ajc 15.2 jp / fc 14+（默认国服定数，加日服/日服曲库/jp用日服定数）',
   '',
+  'B30采用率 15 ｜ B30采用率 14+ 同分段（站内入选人数占本段样本的比例）',
   '【个人查分 · 先绑定】',
   'b / B50 ｜ 混合b50 / b 混合 mate ｜ 拟合b50 / nhb50 站内 / nhb50 站外 ｜ b40 / b200 ｜ fb 拟合 / fb AJ50 / fb 倒挂',
   '数据源 ｜ 切源 2 / 切源 水鱼 ｜ 合并数据源 / 合并数据源 1+2 / 合并数据源 补全 / 合并数据源 关闭',
@@ -3577,6 +3585,8 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    if(/^(?:数据源|源|source|src)[:：=].+$/i.test(w)){flagToks.push(w);continue;}
    if((w==='数据源'||w==='源'||u==='SOURCE'||u==='SRC')&&toks[i+1]){flagToks.push(w,toks[i+1]);i++;continue;}
    if(regFlagRe.test(w)||verFlagRe.test(w)){flagToks.push(w);continue;}
+   // Keep fitted sheet difficulty sets out of the free-text creator search.
+   if(isFittedCmd&&qq153ParseDifficulties(w)){flagToks.push(w);continue;}
    bodyToks.push(w);
   }
   comboFlagStr209=flagToks.join(' ');
@@ -3916,8 +3926,11 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  }
  if(Object.hasOwn(QQ153_RATE_METRICS,name)){
   if(level&&!qq132Level.test(level)&&!QQ153_CONST_SINGLE.test(level)&&!QQ153_CONST_RANGE.test(level)){
+   if(name==='adoption30')return '用法 · B30采用率 [等级或定数] [难度] [同分段] [升序]';
    return '用法 · sssp 14.9 / aj 14.8 同分段 / sssp 15 同分段 合并 / sssp 15 分段17.20 日服（默认合并站内+rec+support，可加 cs/cr/仅站内/仅站外；同分段按国服混合B30 ±0.05，默认仅站内，加「合并」合算站内+日服CS，加「日服 / 仅站外 / cs」查日服CS同分段；全难度默认，可选 mas/ult/exp/mas+ult）';
   }
+  const adoption=name==='adoption30';
+  if(adoption&&((options.rateScopeExplicit&&options.rateScope!=='local')||options.sourceExplicit))return 'B30采用率只统计本站样本，请去掉站外数据源或合并选项。';
   const wantBand=Boolean(options.sameBand||options.ratingBandSpec);
   let ratingBand=null;
   if(wantBand){
@@ -3927,8 +3940,8 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   }
   const isExplicitJp=Boolean(options.region&&(typeof parseLibraryRegion164==='function'?parseLibraryRegion164(options.region).base==='jp':options.region==='jp'||options.region==='jp_all'));
   // Same-band defaults strictly to local site stats; 合并 or 日服/仅站外/cs requires explicit command!
-  let rateScope=options.rateScope||'merged';
-  if(ratingBand){
+  let rateScope=adoption?'local':options.rateScope||'merged';
+  if(ratingBand&&!adoption){
    if(options.rateScopeExplicit)rateScope=options.rateScope;
    else if((options.sourceExplicit&&options.source==='chunisupport')||isExplicitJp)rateScope='external';
    else rateScope='local';
@@ -3937,6 +3950,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    }
   }
   const ranked=await qq132Rates(env,charts,name,options,ratingBand,rateScope);
+  if(adoption&&!ranked.length)return '该范围暂无可公开的 B30 采用率，请检查等级或分段，样本更新期间可稍后重试。';
   const csOnly=Boolean(ratingBand)||name==='sp'||(options.sourceExplicit&&options.source==='chunisupport');
   const recOnly=!csOnly&&options.sourceExplicit&&options.source==='chunirec';
   const extVendor=ratingBand?'日服CS':(csOnly?'ChuniSupport':(recOnly?'chunirec':'rec+support'));

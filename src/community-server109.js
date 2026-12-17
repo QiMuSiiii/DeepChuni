@@ -1,10 +1,14 @@
-const COMMUNITY_COLUMNS109=['id','difficulty','played','score_total','low','high','best_count','max_score','sssp','sss','ssp','ss','sp','s','fc_only','aj_only','ajc'];
-const COMMUNITY_SCOPE109='本站符合条件的玩家样本（单谱 950,000 分及以上计入；所有玩家统一按国服 X-VERSE-X 曲库定数计算混合 B30 分段）';
+const COMMUNITY_COLUMNS109=['id','difficulty','played','score_total','low','high','best_count','max_score','sssp','sss','ssp','ss','sp','s','fc_only','aj_only','ajc','b30_count'];
+const COMMUNITY_SCOPE109='本站符合条件的玩家样本（单谱 950,000 分及以上计入；所有玩家统一按国服 X-VERSE-X 曲库定数计算 B30 分段）';
 const COMMUNITY_BUCKETS_PREFIX227='statistics/community/buckets-v227-';
-const COMMUNITY_BUCKETS_SCALE='cn_b30';
+const COMMUNITY_BUCKETS_SCALE='cn_b30_keys_1';
 const COMMUNITY_BUCKETS_L1_TTL227=5*60*1000;
 const COMMUNITY_BUCKETS_STALE227=15*60*1000;
-const COMMUNITY_STRIDE227=17;
+const COMMUNITY_STRIDE227=COMMUNITY_COLUMNS109.length;
+// NULL during a legacy backfill is unknown, not a zero adoption rate. Keep the
+// original best_count column at index 6 for B50 consumers (radar and API clients).
+const COMMUNITY_B30_TOTAL=`CASE WHEN COUNT(s.best30_keys)=COUNT(*) THEN
+ SUM(instr(s.best30_keys,','||(c.song_id*8+c.difficulty)||',')>0) END b30_count`;
 const COMMUNITY_RATING_EXPR='COALESCE(s.rating_b30, s.rating)';
 const COMMUNITY_BUCKET_EXPR227=`((CAST(ROUND(${COMMUNITY_RATING_EXPR} * 10000) AS INT) / 1000) * 2 + CASE WHEN (CAST(ROUND(${COMMUNITY_RATING_EXPR} * 10000) AS INT) % 1000) = 0 THEN 0 ELSE 1 END)`;
 const communityL1Cache166=new WeakMap();
@@ -15,7 +19,7 @@ const COMMUNITY_AGGREGATE112=`SELECT c.song_id id,c.difficulty,COUNT(*) played,S
  MIN(c.score) low,MAX(c.score) high,SUM(c.in_best) best_count,SUM(c.score=1010000) max_score,
  SUM(c.rank='sssp') sssp,SUM(c.rank='sss') sss,SUM(c.rank='ssp') ssp,SUM(c.rank='ss') ss,
  SUM(c.rank='sp') sp,SUM(c.rank='s') s,SUM(c.lamp='fullcombo') fc_only,SUM(c.lamp='alljustice') aj_only,
- SUM(c.lamp='alljusticecritical') ajc
+ SUM(c.lamp='alljusticecritical') ajc,${COMMUNITY_B30_TOTAL}
  FROM json_each(?) member
  CROSS JOIN samples s ON s.sample_key=json_extract(member.value,'$[0]') AND s.submitted_at=json_extract(member.value,'$[1]')
  CROSS JOIN sample_charts c ON c.sample_key=s.sample_key
@@ -118,11 +122,7 @@ function mergeCommunityBuckets227(snap,range){
    const sid=flat[i],diff=flat[i+1],ck=sid*8+diff;
    const acc=accMap.get(ck);
    if(!acc){
-    accMap.set(ck,[
-     sid,diff,flat[i+2],flat[i+3],flat[i+4],flat[i+5],flat[i+6],flat[i+7],
-     flat[i+8],flat[i+9],flat[i+10],flat[i+11],flat[i+12],flat[i+13],
-     flat[i+14],flat[i+15],flat[i+16]
-    ]);
+    accMap.set(ck,flat.slice(i,i+COMMUNITY_STRIDE227));
    }else{
     acc[2]+=flat[i+2];
     acc[3]+=flat[i+3];
@@ -139,6 +139,7 @@ function mergeCommunityBuckets227(snap,range){
     acc[14]+=flat[i+14];
     acc[15]+=flat[i+15];
     acc[16]+=flat[i+16];
+    acc[17]=acc[17]==null||flat[i+17]==null?null:acc[17]+flat[i+17];
    }
   }
  }
@@ -161,6 +162,7 @@ async function refreshCommunityBuckets227(env,requestedVersion=null){
  const task=(async()=>{
   const t0=Date.now();
   if(typeof ensureSamplesRatingB30Column==='function')await ensureSamplesRatingB30Column(db);
+  if(!await backfillBest30Keys(env,version))return {ok:false,reason:'b30_backfill_pending'};
   const nullRow=await db.prepare(`SELECT COUNT(*) c FROM samples s WHERE s.version=? AND ${COMMUNITY_RATING_EXPR} IS NULL`).bind(version).first();
   const nullRatings=Number(nullRow?.c)||0;
   const metaRes=await db.prepare(`SELECT ${COMMUNITY_BUCKET_EXPR227} bucket,COUNT(*) sample_count,MAX(s.submitted_at) updated_at FROM samples s WHERE s.version=? AND ${COMMUNITY_RATING_EXPR} IS NOT NULL GROUP BY bucket ORDER BY bucket`).bind(version).all();
@@ -190,7 +192,7 @@ async function refreshCommunityBuckets227(env,requestedVersion=null){
     SUM(c.rank='sssp') sssp,SUM(c.rank='sss') sss,SUM(c.rank='ssp') ssp,
     SUM(c.rank='ss') ss,SUM(c.rank='sp') sp,SUM(c.rank='s') s,
     SUM(c.lamp='fullcombo') fc_only,SUM(c.lamp='alljustice') aj_only,
-    SUM(c.lamp='alljusticecritical') ajc
+    SUM(c.lamp='alljusticecritical') ajc,${COMMUNITY_B30_TOTAL}
    FROM samples s
    JOIN sample_charts c ON c.sample_key=s.sample_key
    WHERE s.version=? AND ${COMMUNITY_RATING_EXPR} IS NOT NULL
@@ -198,7 +200,7 @@ async function refreshCommunityBuckets227(env,requestedVersion=null){
      AND c.score>=950000
    GROUP BY bucket,c.song_id,c.difficulty
   )
-  SELECT bucket,json_group_array(json_array(id,difficulty,played,score_total,low,high,best_count,max_score,sssp,sss,ssp,ss,sp,s,fc_only,aj_only,ajc)) rows_json
+  SELECT bucket,json_group_array(json_array(${COMMUNITY_COLUMNS109.join(',')})) rows_json
   FROM b GROUP BY bucket`;
   let totalRows=0;
   for(const ch of chunks){
@@ -288,7 +290,7 @@ async function communityStats109(env,requestedVersion,min,max,band,compact,ctx,w
    }
    const merged=mergeCommunityBuckets227(snap,bucketRange);
    const summary={sampleCount:merged.sampleCount,minimum:3,version:snap.version,updatedAt:merged.updatedAt,scope:COMMUNITY_SCOPE109};
-   const etag=`comm227-b30-${summary.version}-${summary.sampleCount}-${summary.updatedAt||0}-${snap.builtAt||0}-${compact?1:0}`;
+   const etag=`comm227-adoption30-${summary.version}-${summary.sampleCount}-${summary.updatedAt||0}-${snap.builtAt||0}-${compact?1:0}`;
    return formatCommunityResponse227(summary,merged.tuples,compact,wantRaw,etag,fromL1?'r2-buckets-l1':'r2-buckets');
   }
   // Cold first boot (snapshot not yet in R2): kick off non-blocking background build so every subsequent request is instant
@@ -297,6 +299,7 @@ async function communityStats109(env,requestedVersion,min,max,band,compact,ctx,w
   }
  }
  if(db&&typeof ensureSamplesRatingB30Column==='function')await ensureSamplesRatingB30Column(db);
+ if(db&&!r2)await backfillBest30Keys(env,versionRequested);
  const matchedFrom=min!==null
   ?`(SELECT s.sample_key,s.submitted_at FROM samples s JOIN chosen ON s.version=chosen.version WHERE ${COMMUNITY_RATING_EXPR} IS NOT NULL AND ${COMMUNITY_RATING_EXPR} BETWEEN ? AND ?
      UNION ALL
@@ -325,22 +328,22 @@ async function communityStats109(env,requestedVersion,min,max,band,compact,ctx,w
   try{
    // Single round trip checks the current cohort, reuses L1 RAM on matching generation (0-byte payload transfer!), or pulls read_cache99 without slow json_valid().
    cohort=await db.prepare(selection+` SELECT chosen.version,matched.total,matched.updated_at,
-    'community227:b30:'||matched.sig cache_key,cached.generation,
+    'community227:adoption30:'||matched.sig cache_key,cached.generation,
     CASE WHEN cached.payload IS NULL AND matched.total>=3 THEN matched.members END members,
     CASE WHEN cached.generation=? THEN NULL ELSE cached.payload END payload
     FROM chosen CROSS JOIN matched LEFT JOIN read_cache99 cached
-     ON matched.total>=3 AND cached.cache_key='community227:b30:'||matched.sig AND cached.expires_at>? AND cached.payload IS NOT NULL`)
+     ON matched.total>=3 AND cached.cache_key='community227:adoption30:'||matched.sig AND cached.expires_at>? AND cached.payload IS NOT NULL`)
     .bind(...params,knownGen,Date.now()).first();
   }catch(error){
    if(!/no such table[^\n]*read_cache99/i.test(error.message||''))throw error;
    cacheAvailable=false;
-   cohort=await db.prepare(selection+" SELECT chosen.version,matched.total,matched.updated_at,'community227:b30:'||matched.sig cache_key,NULL generation,matched.members,NULL payload FROM chosen CROSS JOIN matched").bind(...params).first();
+   cohort=await db.prepare(selection+" SELECT chosen.version,matched.total,matched.updated_at,'community227:adoption30:'||matched.sig cache_key,NULL generation,matched.members,NULL payload FROM chosen CROSS JOIN matched").bind(...params).first();
   }
  }
  const summary={sampleCount:cohort?.total??0,minimum:3,version:cohort?.version??versionRequested,updatedAt:cohort?.updated_at??null,scope:COMMUNITY_SCOPE109};
  if(summary.sampleCount<summary.minimum){
   const emptyObj={...summary,charts:[],...columns};
-  return wantRaw?{rawJsonText:JSON.stringify(emptyObj),etag:`comm-b30-${summary.version}-0-0-${compact?1:0}`,data:emptyObj,sourceTag:'d1-empty'}:emptyObj;
+  return wantRaw?{rawJsonText:JSON.stringify(emptyObj),etag:`comm-adoption30-${summary.version}-0-0-${compact?1:0}`,data:emptyObj,sourceTag:'d1-empty'}:emptyObj;
  }
  // Ultra-fast L1 Worker isolate hit: generation matched D1's live read_cache99 row, zero 374KB transfer & zero JSON parse/stringify!
  if(l1Hit&&cohort?.generation&&cohort.generation===l1Hit.generation&&cohort.cache_key===l1Hit.cacheKey){
@@ -358,7 +361,7 @@ async function communityStats109(env,requestedVersion,min,max,band,compact,ctx,w
   generation=built.generation||generation;
  }
  const sourceTag=wasCached?'d1-cache':'d1-live';
- const etag=`comm-b30-${summary.version}-${summary.sampleCount}-${summary.updatedAt||0}-${generation||'live'}-${compact?1:0}`;
+ const etag=`comm-adoption30-${summary.version}-${summary.sampleCount}-${summary.updatedAt||0}-${generation||'live'}-${compact?1:0}`;
  if(compact){
   const rawJsonText=buildCompactCommunityJson166(summary,payloadText||JSON.stringify(tuples));
   if(wantRaw){

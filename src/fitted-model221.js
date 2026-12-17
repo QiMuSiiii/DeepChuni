@@ -62,7 +62,93 @@ export function chunisupportSnapshotToBands(snapshot) {
   return out;
 }
 
-export function computeFittedV188({ cnCat, jpCat, intlCat, cnWeSongs = [], siteRows = [], csBands = {}, csExtra = {}, recLive = [], logger = null }) {
+// The original IRT grid starts at 9, and its curves are trained on high charts.
+// Fit lower charts separately, without perturbing any legacy calibration anchors.
+// Compare the mean of the six observed success rates (S through SSS+, plus AJ)
+// against other charts of the same colour, CN constant and mixed-B50 band.
+function fitLowerCharts221(charts, rows, shrinkEstimate) {
+  if (!charts.size) return [];
+  const groups = new Map();
+  for (const row of rows) {
+    if (row.d > 2) continue;
+    const c = charts.get(`${row.sid}:${row.d}`);
+    if (!c) continue;
+    const n = Number(row.n), b = Number(row.b);
+    const hits = [row.s_cnt, row.ss, row.ssp, row.sss, row.sssp, row.aj].map(Number);
+    if (!Number.isInteger(n) || n <= 0 || !FITTED_SITE_BANDS.includes(b) ||
+        hits.some((k, i) => !Number.isInteger(k) || k < 0 || k > n || (i > 0 && i < 5 && k > hits[i - 1]))) continue;
+    // The EXP read also feeds the original model: pool its fine bands here only.
+    const group = c.difficulty * 1000 + (b < 160 ? b : 5 * Math.floor(b / 5));
+    if (!groups.has(group)) groups.set(group, new Map());
+    const peers = groups.get(group);
+    if (!peers.has(c.key)) peers.set(c.key, { c, n: 0, hits: 0 });
+    const r = peers.get(c.key);
+    r.n += n;
+    r.hits += hits.reduce((sum, k) => sum + k, 0);
+  }
+
+  const estimates = new Map();
+  for (const peers of groups.values()) {
+    // Index first and second moments by constant (tenths), not all chart pairs.
+    const bins = new Map();
+    for (const r of peers.values()) {
+      r.x = Math.round(r.c.official * 10);
+      r.rate = r.hits / (6 * r.n);
+      r.weight = Math.min(r.n, 60);
+      if (!bins.has(r.x)) bins.set(r.x, { count: 0, weight: 0, sum: 0, sum2: 0 });
+      const bin = bins.get(r.x);
+      bin.count++;
+      bin.weight += r.weight;
+      bin.sum += r.weight * r.rate;
+      bin.sum2 += r.weight * r.rate * r.rate;
+    }
+    for (const r of peers.values()) {
+      // Leave the target out. Widen only sparse cells, tapering distant peers.
+      let count = -1, weight = -r.weight, sum = -r.weight * r.rate, sum2 = sum * r.rate;
+      for (let distance = 0; distance <= 30; distance++) {
+        const kernel = 1 / (1 + (distance / 5) ** 2);
+        for (const x of distance ? [r.x - distance, r.x + distance] : [r.x]) {
+          const bin = bins.get(x);
+          if (!bin) continue;
+          count += bin.count;
+          weight += bin.weight * kernel;
+          sum += bin.sum * kernel;
+          sum2 += bin.sum2 * kernel;
+        }
+        if (count >= 8 && weight >= 30) break;
+      }
+      if (count < 2 || weight < 6) continue;
+      const mean = sum / weight;
+      // Bound near-saturated cells. One peer SD corresponds to a quarter level
+      // before the existing prior shrinkage and the low-chart delta cap.
+      const sd = Math.sqrt(Math.max(0.05 ** 2, sum2 / weight - mean * mean));
+      const eff = r.weight * weight / (r.weight + weight);
+      if (!estimates.has(r.c.key)) estimates.set(r.c.key, { n: 0, eff: 0, delta: 0 });
+      const e = estimates.get(r.c.key);
+      e.n += r.n;
+      e.eff += eff;
+      e.delta += eff * Math.max(-2, Math.min(2, (mean - r.rate) / sd)) * 0.25;
+    }
+  }
+  const out = [];
+  for (const [key, c] of charts) {
+    const e = estimates.get(key);
+    if (!e || e.n < 3) continue;
+    const post = shrinkEstimate(c, c.official + e.delta / e.eff, e.eff / (e.eff + 28));
+    const fit = Number(Math.max(1, Math.min(16.5, post.fit)).toFixed(2));
+    const site = { fit, tier: Number(fit.toFixed(1)), delta: Number((fit - c.official).toFixed(2)), n: e.n, src: '站内' };
+    out.push({
+      ...c, lowSite: true, site,
+      ext: { fit: c.official, tier: Number(c.official.toFixed(1)), delta: 0, n: 0, src: '官方基准' },
+      hyb: { ...site, src: '仅站内' },
+    });
+  }
+  return out;
+}
+
+// Archived v188 audit inputs lack BAS/ADV and must reproduce the old result set.
+export function computeFittedV188({ cnCat, jpCat, intlCat, cnWeSongs = [], siteRows = [], csBands = {}, csExtra = {}, recLive = [], logger = null,
+  includeLow = siteRows.some(row => row.d === 0 || row.d === 1) }) {
   const d1Rows = siteRows;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const logit = p => { const q = clamp(p, 1e-5, 1 - 1e-5); return Math.log(q / (1 - q)); };
@@ -103,33 +189,37 @@ for (const [region, list, we] of [
 }
 
 const charts = [];
+const lowCharts = new Map();
 const allRegularAnchors = [];
 const masConstBySongId = new Map();
 for (const [key, { song: s, diff: d, regions, official, cnOfficial }] of regionalCharts) {
     if (d.difficulty === 3 && official !== null) masConstBySongId.set(s.id, official);
-    if (![2, 3, 4].includes(d.difficulty)) continue;
+    if (![0, 1, 2, 3, 4].includes(d.difficulty)) continue;
     if (!Number.isFinite(official) || official <= 0) continue;
     const inCn = Boolean(regions & 1);
     const ver = Number(d.version || s.version || 20000);
-    if (official >= 9.5) {
+    if (d.difficulty >= 2 && official >= 9.5) {
       allRegularAnchors.push({ key, id: s.id, title: s.title, difficulty: d.difficulty, official, version: ver, inCn });
     }
-    if (d.difficulty === 2 && official < 12.0) continue;
-    charts.push({
+    const low = d.difficulty < 2 || (d.difficulty === 2 && official < 12.0);
+    if (low && !(includeLow && inCn && cnOfficial >= 1 && cnOfficial <= 16.5)) continue;
+    const chart = {
       key,
       id: s.id,
       title: s.title,
       difficulty: d.difficulty,
       diffName: ['BAS', 'ADV', 'EXP', 'MAS', 'ULT', 'WE'][d.difficulty],
       level: d.level,
-      official,
+      official: low ? cnOfficial : official,
       cnOfficial,
       inCn,
       regions,
       genre: s.genre,
       version: ver,
       notes: d.notes?.total || null
-    });
+    };
+    if (low) lowCharts.set(key, chart);
+    else charts.push(chart);
 }
 
 for (const [key, { song: s, diff: d, regions }] of regionalCharts) {
@@ -168,6 +258,7 @@ function mapSiteBand(bRaw) {
 const SITE_BANDS = [145, 152, 157, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175];
 const siteStrat = new Map();
 for (const r of d1Rows) {
+  if (r.d < 2) continue;
   const k = `${r.sid}:${r.d}`;
   if (!siteStrat.has(k)) siteStrat.set(k, new Map());
   const mb = mapSiteBand(r.b);
@@ -737,5 +828,5 @@ const results = charts.map(c => {
     hyb: { fit: Number(hybPost.fit.toFixed(2)), tier: Number(hybPost.fit.toFixed(1)), delta: hybPost.delta !== null ? Number((Number(hybPost.fit.toFixed(2)) - c.official).toFixed(2)) : null, n: hybPlayers, src: hybSrcTag }
   };
 });
-  return results;
+  return results.concat(fitLowerCharts221(lowCharts, d1Rows, shrinkEstimate));
 }

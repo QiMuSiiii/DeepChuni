@@ -688,7 +688,7 @@ function fittedSourceLabel188(entry,short=false){
  if(!entry)return '';
  if(entry.hasSite&&entry.hasExt)return short?'站内+站外':'站内+站外实测';
  if(!entry.hasSite&&entry.hasExt)return short?'仅站外':'仅站外统计';
- if(entry.hasSite&&entry.isOfficialFallback)return short?'站内实测(删除曲)':'站内实测（删除曲，站外官方兜底）';
+ if(entry.hasSite&&entry.isOfficialFallback)return short?'站内实测':'站内实测（站外官方兜底）';
  if(entry.isOfficialFallback)return short?'官方兜底':'官方兜底';
  return short?'站内':'站内统计';
 }
