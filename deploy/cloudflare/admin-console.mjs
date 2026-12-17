@@ -557,7 +557,7 @@ export async function adminConsole(request,env,ctx=null){
     mp_players_total:mpSum.totalPlayers,
     mp_players_online:mpSum.onlinePlayers
    };
-   return json({stats,mpRooms:{summary:mpSum,preview:mpRoomsData.rooms.slice(0,6)},providerCounts:dataset.providerCounts,privacyCounts:dataset.privacyCounts,boardCounts:dataset.boardCounts,sampleStatusCounts:dataset.sampleStatusCounts,visitSummary:dataset.visitSummary,version:env.BUILD_VERSION||adminBuildVersion115(),site:'https://deepchuni.xyz',database:'deepchuni-v71',backup:'/api/admin/export'});
+   return json({stats,mpRooms:{summary:mpSum,preview:mpRoomsData.rooms.slice(0,6)},providerCounts:dataset.providerCounts,privacyCounts:dataset.privacyCounts,boardCounts:dataset.boardCounts,sampleStatusCounts:dataset.sampleStatusCounts,visitSummary:dataset.visitSummary,version:env.BUILD_VERSION||adminBuildVersion115(),site:String(env.PUBLIC_ORIGIN||'https://deepchuni.xyz').replace(/\/$/,''),database:String(env.DEV_SITE||'')==='1'?'deepchuni-dev-db':'deepchuni-v71',backup:'/api/admin/export'});
   }
   if(path==='/api/admin/console/mp-rooms'&&method==='GET'){
    const mpRoomsData=await summarizeAdminMpRooms194(env);

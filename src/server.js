@@ -2804,6 +2804,10 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  if(path==='/api/qq-bot/webhook'&&method==='POST')return await qq132Webhook(request,env,ctx,null);
  if(path==='/api/partner/v1/status'&&method==='POST')return await qq242PartnerStatus(request,env,ctx);
  if(path==='/api/partner/v1/event'&&method==='POST')return await qq220PartnerEvent(request,env,ctx,initMs255);
+ if((path==='/dev-authorize'||path==='/api/dev-handoff/exchange')&&typeof handleDevHandoffProdRoutes==='function'){
+  const handoffRes=await handleDevHandoffProdRoutes(request,env,u,path,method);
+  if(handoffRes)return handoffRes;
+ }
  if((path.startsWith('/api/direct-sync/')||path==='/docs/direct-sync'||path==='/docs/direct-sync/'||path==='/direct-sync-docs'||path==='/docs/direct-sync.js')&&typeof handleDirectSyncRoutes224==='function'){
   const directRes=await handleDirectSyncRoutes224(request,path,method,env,ctx);
   if(directRes)return directRes;
@@ -3222,7 +3226,7 @@ self.addEventListener('fetch',e=>{
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
    if(Object.hasOwn(b,'defaultIncludeDeleted'))next.defaultIncludeDeleted=Boolean(b.defaultIncludeDeleted);
    if(Object.hasOwn(b,'syncPenguinOutfit'))next.syncPenguinOutfit=Boolean(b.syncPenguinOutfit);
-   if(Object.hasOwn(b,'syncWriteLxns'))next.syncWriteLxns=Boolean(b.syncWriteLxns);
+   if(Object.hasOwn(b,'syncWriteLxns'))next.syncWriteLxns=(String(env?.DEV_SITE||'')==='1'||String(env?.DISABLE_LXNS_WRITEBACK||'')==='1')?false:Boolean(b.syncWriteLxns);
    if(next.penguinOutfit&&typeof next.penguinOutfit==='object'&&!Array.isArray(next.penguinOutfit)){
     const cleanOut={};
     for(const sk of ['wear','head','face','skin','item','front','back']){

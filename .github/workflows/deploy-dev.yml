@@ -90,13 +90,22 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           DEV_DATA_KEY: ${{ secrets.DEV_DATA_KEY }}
+          DEV_ADMIN_TOKEN: ${{ secrets.DEV_ADMIN_TOKEN }}
+          DEV_ADMIN_USER_ID: ${{ vars.DEV_ADMIN_USER_ID }}
+          DEV_ADMIN_USERNAME: ${{ vars.DEV_ADMIN_USERNAME }}
+          DEV_EXTRA_ADMIN_USERS: ${{ vars.DEV_EXTRA_ADMIN_USERS }}
+          DEV_LXNS_CLIENT_ID: ${{ secrets.DEV_LXNS_CLIENT_ID }}
+          DEV_LXNS_CLIENT_SECRET: ${{ secrets.DEV_LXNS_CLIENT_SECRET }}
+          DEV_FISH_CLIENT_ID: ${{ secrets.DEV_FISH_CLIENT_ID }}
+          DEV_FISH_CLIENT_SECRET: ${{ secrets.DEV_FISH_CLIENT_SECRET }}
         run: |
           set -euo pipefail
           node .github/dev/config.mjs configure "$RUNNER_TEMP/release"
-          unset DEV_DATA_KEY
+          unset DEV_DATA_KEY DEV_ADMIN_TOKEN DEV_LXNS_CLIENT_ID DEV_LXNS_CLIENT_SECRET DEV_FISH_CLIENT_ID DEV_FISH_CLIENT_SECRET
           cd "$RUNNER_TEMP/release"
           wrangler="$RUNNER_TEMP/tools/node_modules/.bin/wrangler"
           "$wrangler" d1 migrations apply deepchuni-dev-db --remote --config wrangler.json
+          "$wrangler" d1 execute deepchuni-dev-db --remote --yes --file ./dev-seed.sql --config wrangler.json
           "$wrangler" deploy --no-bundle --name deepchuni-dev --config wrangler.json --secrets-file ../dev-secrets.json
-      - name: Verify https, exact commit, empty session and blocked production integrations
+      - name: Verify https, exact commit, mirror parity, and blocked production integrations
         run: node .github/dev/smoke.mjs
