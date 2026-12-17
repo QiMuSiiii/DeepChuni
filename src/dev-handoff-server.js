@@ -26,8 +26,13 @@ const DEV_HANDOFF_SAFE_USER_PREFS = new Set([
 function devHandoffTarget(env, u) {
  const isTestHost = u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === 'prod.test';
  if (isTestHost && env?.DEV_HANDOFF_TEST_ORIGIN) {
-  const origin = String(env.DEV_HANDOFF_TEST_ORIGIN).replace(/\/$/, '');
-  return { origin, callback: origin + '/api/dev-handoff/callback' };
+  try {
+   const parsed = new URL(String(env.DEV_HANDOFF_TEST_ORIGIN).trim());
+   if (['127.0.0.1', 'localhost', 'dev.deepchuni.xyz'].includes(parsed.hostname)) {
+    const origin = parsed.origin;
+    return { origin, callback: origin + '/api/dev-handoff/callback' };
+   }
+  } catch {}
  }
  return { origin: DEV_HANDOFF_PROD_ORIGIN, callback: DEV_HANDOFF_PROD_CALLBACK };
 }
@@ -62,7 +67,10 @@ function devHandoffPageHeaders(targetOrigin, extra = {}) {
   ...security,
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'no-store',
-  'Referrer-Policy': 'no-referrer',
+  // Keep same-origin (matching `security` in server.js): Fetch spec sends `Origin: null` on native
+  // HTML form POSTs when Referrer-Policy is `no-referrer`, which breaks strict `originGuard()`.
+  // Cross-origin navigations still omit Referer under `same-origin`.
+  'Referrer-Policy': 'same-origin',
   'X-Robots-Tag': 'noindex, nofollow',
   'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self' ${targetOrigin}`,
   ...extra
@@ -100,7 +108,7 @@ function renderDevAuthorizeHtml({ user, sources, state, codeChallenge, csrf, tar
       <div class="row">
        <a class="btn ghost" href="/" target="_blank" rel="noopener">前往正式站登录 ↗</a>
        <a class="btn ghost" href="${escHtml199(currentHref)}">已登录，刷新继续</a>
-       <a class="btn text" href="${escHtml199(cancelUrl)}">取消返回测试站</a>
+       <a class="btn text" href="${escHtml199(cancelUrl)}" rel="noreferrer">取消返回测试站</a>
       </div>
      </div>`
   : (() => {
@@ -144,7 +152,7 @@ function renderDevAuthorizeHtml({ user, sources, state, codeChallenge, csrf, tar
       <label class="chk"><input type="checkbox" name="include_scores" value="1" checked><span>同时导入上述成绩的只读快照到测试站（测试站内任何修改绝不影响正式站或查分器）</span></label>
       <div class="row">
        <button type="submit" class="btn primary">同意并授权登录测试站</button>
-       <a class="btn ghost" href="${escHtml199(cancelUrl)}">取消并返回测试站</a>
+       <a class="btn ghost" href="${escHtml199(cancelUrl)}" rel="noreferrer">取消并返回测试站</a>
       </div>
      </form>`;
     })();
@@ -445,6 +453,10 @@ async function handleDevHandoffProdRoutes(request, env, u, path, method) {
      currentHref: authorizeUrl
     });
     return new Response(html, { status: 401, headers: devHandoffPageHeaders(target.origin) });
+   }
+   if (check.needsUpgrade) {
+    const upgraded = await passwordHash(String(pwd || '').slice(0, 128), row.password_salt, env);
+    await env.DB.prepare('UPDATE users SET password_hash=? WHERE id=?').bind(upgraded, row.id).run().catch(() => {});
    }
    const sessCookie = await issueSession(row, env);
    return new Response(null, { status: 303, headers: { Location: authorizeUrl, 'Set-Cookie': sessCookie, 'Cache-Control': 'no-store' } });

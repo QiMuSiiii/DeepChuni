@@ -125,14 +125,44 @@ function extractCookie(res, name) {
     const challenge = authUrl.searchParams.get('code_challenge');
 
     // Step 3: Consent page on prod (unauthenticated renders login prompt; authenticated renders consent + CSRF cookie)
+    // Referrer-Policy MUST be same-origin (matching server.js security headers) so real browsers send
+    // a non-null Origin header on native HTML form POSTs instead of failing originGuard() with 403 ORIGIN.
     const unauthPage = await worker.fetch(new Request(authUrl.href), prodEnv, { waitUntil() {} });
     assert.equal(unauthPage.status, 200);
+    assert.equal(unauthPage.headers.get('referrer-policy'), 'same-origin');
     assert.match(await unauthPage.text(), /登录正式站并继续授权/);
+
+    // Strict originGuard() must still reject Origin: null on POST /dev-authorize
+    const nullOriginRes = await worker.fetch(new Request(PROD_ORIGIN + '/dev-authorize', {
+      method: 'POST',
+      headers: {
+        Origin: 'null',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'CF-Connecting-IP': '10.0.0.10'
+      },
+      body: new URLSearchParams({ intent: 'login', username: 'alice_prod', password: 'ProdSecretPassword123', state, code_challenge: challenge, code_challenge_method: 'S256' }).toString()
+    }), prodEnv, { waitUntil() {} });
+    assert.equal(nullOriginRes.status, 403);
+    assert.equal((await nullOriginRes.json()).code, 'ORIGIN');
+
+    // Wrong password error page must also keep Referrer-Policy: same-origin for subsequent retry POST
+    const wrongPwdRes = await worker.fetch(new Request(PROD_ORIGIN + '/dev-authorize', {
+      method: 'POST',
+      headers: {
+        Origin: PROD_ORIGIN,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'CF-Connecting-IP': '10.0.0.11'
+      },
+      body: new URLSearchParams({ intent: 'login', username: 'alice_prod', password: 'WrongPassword123', state, code_challenge: challenge, code_challenge_method: 'S256' }).toString()
+    }), prodEnv, { waitUntil() {} });
+    assert.equal(wrongPwdRes.status, 401);
+    assert.equal(wrongPwdRes.headers.get('referrer-policy'), 'same-origin');
 
     const consentRes = await worker.fetch(new Request(authUrl.href, {
       headers: { Cookie: 'chuni_session=' + prodCookie }
     }), prodEnv, { waitUntil() {} });
     assert.equal(consentRes.status, 200);
+    assert.equal(consentRes.headers.get('referrer-policy'), 'same-origin');
     const consentHtml = await consentRes.text();
     assert.match(consentHtml, /AliceProd/);
     assert.match(consentHtml, /同意并授权登录测试站/);
@@ -140,7 +170,7 @@ function extractCookie(res, name) {
     assert.match(csrfCookie, /^[a-f0-9]{32}$/);
     assert.ok(consentHtml.includes(`name="csrf" value="${csrfCookie}"`));
 
-    // Step 4: Wrong CSRF rejected on POST /dev-authorize
+    // Step 4: Wrong CSRF rejected on POST /dev-authorize (and error page still keeps same-origin)
     const badCsrfRes = await worker.fetch(new Request(PROD_ORIGIN + '/dev-authorize', {
       method: 'POST',
       headers: {
@@ -152,6 +182,7 @@ function extractCookie(res, name) {
       body: new URLSearchParams({ intent: 'approve', csrf: '0'.repeat(32), state, code_challenge: challenge, code_challenge_method: 'S256', include_scores: '1' }).toString()
     }), prodEnv, { waitUntil() {} });
     assert.equal(badCsrfRes.status, 403);
+    assert.equal(badCsrfRes.headers.get('referrer-policy'), 'same-origin');
 
     // Step 5: Valid approval issues 1-time code and redirects ONLY to hardcoded dev callback
     const approveRes = await worker.fetch(new Request(PROD_ORIGIN + '/dev-authorize', {

@@ -375,6 +375,7 @@ export async function handleDevMirror(request, env, ctx, url, workerFetch) {
     if (!prodRes.ok) return localRes;
     const outHeaders = new Headers(prodRes.response.headers);
     outHeaders.set('Cache-Control', 'public, max-age=3600');
+    outHeaders.set('X-Content-Type-Options', 'nosniff');
     outHeaders.set('X-DeepChuni-Mirror', 'prod-avatar');
     return new Response(method === 'HEAD' ? null : prodRes.response.body, { status: 200, headers: outHeaders });
   }
@@ -490,6 +491,7 @@ export async function handleDevMirror(request, env, ctx, url, workerFetch) {
     if (!prodRes.ok) return localRes;
     const outHeaders = new Headers(prodRes.response.headers);
     outHeaders.set('Cache-Control', 'public, max-age=3600');
+    outHeaders.set('X-Content-Type-Options', 'nosniff');
     outHeaders.set('X-DeepChuni-Mirror', 'prod-social-asset');
     return new Response(method === 'HEAD' ? null : prodRes.response.body, { status: 200, headers: outHeaders });
   }

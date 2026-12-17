@@ -308,7 +308,7 @@ async function upsertMirroredAccount(snapshot, existingDevUserId, env) {
   }
 
   // Invalidate dev local leaderboard cache so the newly mirrored player shows up immediately
-  await env.DB.prepare('DELETE FROM leaderboard_snapshots108').run().catch(() => {});
+  await env.DB.prepare("DELETE FROM leaderboard_snapshots108 WHERE cache_key NOT LIKE 'maint:%'").run().catch(() => {});
 
   // 5. Issue independent dev-only session token
   const sessionToken = randomHex(32);
