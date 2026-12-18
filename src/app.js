@@ -400,7 +400,13 @@ function renderOpSummaryRow(s,weOnly=false){
  mountOpConsoleToggle();
  syncOpConsoleCollapse();
 }
-function toggleOpConsole(){setPanelOpenPref(PANEL_OPEN_KEYS.op,!panelOpenPref(PANEL_OPEN_KEYS.op));syncOpConsoleCollapse();}
+function toggleOpConsole(event){
+ const open=!panelOpenPref(PANEL_OPEN_KEYS.op);
+ const hadFocus=event?.currentTarget===document.activeElement;
+ setPanelOpenPref(PANEL_OPEN_KEYS.op,open);
+ syncOpConsoleCollapse();
+ if(hadFocus)$(open?'#opConsoleToggle':'#opSummaryRow [data-op-console-toggle]')?.focus({preventScroll:true});
+}
 function initCollapsiblePanels(){
  if(typeof document==='undefined'||typeof document.createElement!=='function')return;
  const consoleEl=$('#achievementConsole');
@@ -424,9 +430,9 @@ function renderOverview(s,opts={}){
  if(consoleEl?.classList)consoleEl.classList.toggle('is-we-no-op142',isWEOnly);
  if(isWEOnly){
   if(consoleEl){consoleEl.dataset.tier='1';consoleEl.dataset.opTier='we';}
-  renderOpSummaryRow(s,true);
   $('#overview').className='op-main tier-1 is-we-no-op142';
   $('#overview').innerHTML=`<div class="op-main-heading we-overview-heading142"><div class="op-heading-copy"><div class="op-label we-label142">WORLD'S END</div><div class="op-classification"><span class="op-mode we-mode-badge142">不计入 OP / Rating</span><span class="op-scope">${esc(labelScope())}</span></div></div><div class="we-overview-summary142"><b>${s.played.toLocaleString()}</b><small>/ ${s.n.toLocaleString()} 已游玩</small></div></div><div class="op-main-meta we-main-meta142"><span>共 <b>${s.n.toLocaleString()}</b> 张 WORLD'S END 谱面 · <b>${s.played.toLocaleString()}</b> 已游玩</span><span>仅统计达成标记与评级分布，不计入个人 OP 与 Rating</span></div>`;
+  renderOpSummaryRow(s,true);
   return;
  }
  const tier=s.pct>=100-1e-7&&s.n?5:s.pct>=99?4:s.pct>=95?3:s.pct>=90?2:1;const opTone=opPctTier128(s.pct,s.n);const stage=['','START','PROGRESS','PROGRESS','PROGRESS','COMPLETE'][tier];if(consoleEl){consoleEl.dataset.tier=tier;consoleEl.dataset.opTier=opTone;}$('#overview').className='op-main tier-'+tier;const cls=tier>=4?'rainbow prismatic':tier===3?'champagne prismatic':'gold';const ovGapText=nextOPGapMarkup(s.op,s.max,'category');$('#overview').innerHTML=`<div class="op-main-heading"><div class="op-heading-copy"><div class="op-label">OVER POWER</div><div class="op-classification"><span class="op-mode">${s.personal?'玩家 OP · 同曲取最高':'全谱面 OP · 谱面累加'}</span><small class="op-mode-tip">${s.personal?'仅统计玩家 OP 有效贡献谱面，理论上限独立计算':'筛选范围内的有效谱面独立累计'}</small><span class="op-scope">${esc(labelScope())}${s.unknownConstants?' · 仅计已知定数':''}</span></div></div><div class="op-result"><strong class="op-pct-tone128 op-tone-${opTone}" data-op-tier="${opTone}">${s.missing&&!s.unknownConstants?'≥ ':''}${s.unknownConstants&&!s.max?'—':opFixed(s.pct)}<span>%</span></strong><small>${stage}</small></div></div><div class="op-main-track">${gemBar(gemSegment(Math.min(s.op,s.max),s.max,cls,'OVER POWER'),Math.min(100,s.pct),'OVER POWER '+opFixed(s.pct)+'%')}</div><div class="op-main-meta"><span>OP <b>${opFixed(s.op)}</b><i>/ ${opFixed(s.max,4)}</i>${s.missing?' · 已知数据下限':''}</span><span>${s.personal?s.opSongs.toLocaleString()+' 曲 · ':''}${s.n.toLocaleString()} 谱面 · ${s.played.toLocaleString()} 已游玩</span>${ovGapText}</div>`;if(typeof bindTargetOPInlineEditor107==='function'&&s?.max>0)bindTargetOPInlineEditor107($('#overview .op-main-meta'),s.op,s.max,'category');

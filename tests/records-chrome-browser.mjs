@@ -62,6 +62,23 @@ try{
  assert.equal(await visible('opSummaryRow'),false,'no summary row on 分类 OP');
  assert.equal(await visible('opConsoleToggle'),false,'no fold toggle on 分类 OP');
 
+ // WORLD'S END uses the same keyboard-accessible toggle after rebuilding the title.
+ await page.locator('.tabs [data-tab="records"]').click();
+ await page.evaluate(()=>{
+  const difficulties=[...document.querySelectorAll('#diffFilters input')];
+  for(const control of difficulties)control.checked=control.value==='5';
+  difficulties.find(control=>control.checked).dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ await page.locator('#opSummaryRow[data-op-tier="we"]').waitFor();
+ const summaryToggle=page.locator('#opSummaryRow [data-op-console-toggle]');
+ await summaryToggle.focus();
+ await page.keyboard.press('Enter');
+ assert.equal(await visible('opConsoleToggle'),true,"WORLD'S END console retains the collapse button");
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'opConsoleToggle');
+ await page.keyboard.press('Enter');
+ assert.equal(await visible('opSummaryRow'),true,"WORLD'S END console folds back to its summary");
+ assert.equal(await summaryToggle.evaluate(e=>document.activeElement===e),true);
+
  // Filter panel fold toggle and persistence.
  await page.locator('.tabs [data-tab="records"]').click();
  await page.locator('#filterCollapseBtn').click();
