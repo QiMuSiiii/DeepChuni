@@ -1451,8 +1451,10 @@ function backfillBest30Keys(env,version){
  let pending=best30Backfills.get(env.DB);
  if(!pending){pending=new Map();best30Backfills.set(env.DB,pending);}
  if(pending.has(version))return pending.get(version);
+ // Local instances have no R2 fast path. Remember completed migrations there
+ // so a warm aggregate still needs just one SQL round trip.
  const task=fillMissingBest30Keys(env,version).then(done=>{
-  if(!done)pending.delete(version);
+  if(!done||env.SOCIAL_IMAGES)pending.delete(version);
   return done;
  },error=>{pending.delete(version);throw error;});
  pending.set(version,task);
@@ -3679,7 +3681,7 @@ self.addEventListener('fetch',e=>{
   const edgeCache=globalThis.caches?.default;
   const bypassEdge=/no-cache|no-store/i.test(request.headers.get('Cache-Control')||'')||u.searchParams.get('fresh')==='1';
   const normMin=min===null?'':String(min),normMax=max===null?'':String(max),normBand=band===null?'':String(band);
-  const edgeKey=edgeCache?new Request(new URL(`/api/community?version=${version}&ratingMin=${normMin}&ratingMax=${normMax}&band=${normBand}&compact=${compact?1:0}&scale=cn_b30_keys_1`,u.origin).href):null;
+  const edgeKey=edgeCache?new Request(new URL(`/api/community?version=${version}&ratingMin=${normMin}&ratingMax=${normMax}&band=${normBand}&compact=${compact?1:0}&scale=cn_b30_keys_ready`,u.origin).href):null;
   const cc='public, max-age=120, s-maxage=300, stale-while-revalidate=1800';
   if(edgeCache&&edgeKey&&!bypassEdge){
    try{
@@ -3694,6 +3696,9 @@ self.addEventListener('fetch',e=>{
   const built=await communityStats109(env,version,min,max,band,compact,ctx,true,bypassEdge);
   const etag=`"${built.etag}"`;
   const srcHdr=built.sourceTag||'d1-live';
+  if(srcHdr==='b30-pending'){
+   return new Response(built.rawJsonText,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Community-Source':srcHdr}});
+  }
   if((request.headers.get('If-None-Match')||'').split(',').some(t=>t.trim()==='*'||t.trim().replace(/^W\//,'')===etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':cc,'X-Community-Source':srcHdr}});
   const resp=new Response(built.rawJsonText,{status:200,headers:{...security,'Content-Type':'application/json; charset=utf-8','Cache-Control':cc,'ETag':etag,'X-Community-Source':srcHdr}});
   if(edgeCache&&edgeKey&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));

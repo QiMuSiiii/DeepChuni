@@ -152,6 +152,19 @@ assert.equal(afterBf.rating, origB50, 'Backfill must not modify samples.rating (
 
 // Old samples have B50 flags only. Rebuild the independent CN B30 from their source scores.
 await db.prepare('UPDATE samples SET best30_keys=NULL WHERE sample_key=?').bind(pShiro.smp.sample_key).run();
+// A non-bucket range might be the first read. Its aggregate must bypass all
+// caches until the independent keys are available, even with no new submission.
+const backfillTasks = [];
+const exactQuery='/api/community?version=24000&ratingMin=16.99&ratingMax=17.79&format=compact';
+const partial=await worker.fetch(new Request(env.PUBLIC_ORIGIN+exactQuery),env,{waitUntil(p){backfillTasks.push(p);}});
+assert.equal(partial.headers.get('X-Community-Source'),'b30-pending');
+assert.equal(partial.headers.get('Cache-Control'),'no-store');
+assert.ok((await partial.json()).charts.some(tuple=>tuple[17]===null));
+await Promise.all(backfillTasks);
+const ready=await apiGet(exactQuery);
+assert.ok(ready.data.charts.length>0&&ready.data.charts.every(tuple=>tuple[17]!=null));
+assert.equal(ready.data.charts.reduce((n,r)=>n+r[17],0),90);
+await db.prepare('UPDATE samples SET best30_keys=NULL WHERE sample_key=?').bind(pShiro.smp.sample_key).run();
 // 3. Verify legacy R2 snapshot without scale:'cn_b30' is ignored, then rebuild R2 buckets & check exact parity vs D1 SQL
 const staleLegacySnap = { v: 227, version: 24000, builtAt: Date.now(), updatedAt: Date.now(), totalSamples: 999, nullRatings: 0, meta: { '340': [999, Date.now()] }, buckets: {} };
 await r2.put('statistics/community/buckets-v227-24000.json.gz', JSON.stringify(staleLegacySnap));

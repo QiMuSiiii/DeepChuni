@@ -12,7 +12,10 @@ export const FITTED_ACTIVE_RETENTION221 = 0.95;
 
 // Must stay byte-equivalent (after comment/whitespace normalization) to
 // scripts/d1-v188-aggregate221.sql. The test suite checks this.
-export const FITTED_DAILY_SQL221 = `
+function fittedAggregateSql221(mode) {
+  const lower = mode === 'lower';
+  const diffs = lower ? '0, 1, 2' : mode === 'upper' ? '2, 3, 4' : '0, 1, 2, 3, 4';
+  return `
 WITH regular AS (
   SELECT c.song_id AS sid, c.difficulty AS d,
     CASE
@@ -20,14 +23,14 @@ WITH regular AS (
       WHEN s.rating < 15.5 THEN 152
       WHEN s.rating < 16.0 THEN 157
       WHEN s.rating >= 17.5 THEN 175
-      WHEN c.difficulty IN (0, 1) THEN 5 * CAST(FLOOR(s.rating * 2) AS INT)
+      WHEN c.difficulty IN (${lower ? '0, 1, 2' : '0, 1'}) THEN 5 * CAST(FLOOR(s.rating * 2) AS INT)
       ELSE CAST(FLOOR(s.rating * 10) AS INT)
     END AS b,
     c.score AS score, c.lamp AS lamp
   FROM sample_charts c
   JOIN samples s ON s.sample_key = c.sample_key
-  WHERE c.difficulty IN (0, 1, 2, 3, 4) AND c.score >= 950000
-), we AS (
+  WHERE c.difficulty IN (${diffs}) AND c.score >= 950000
+)${lower ? ', allrows AS (SELECT * FROM regular)' : `, we AS (
   SELECT CAST(json_extract(j.value, '$.id') AS INT) AS sid, 5 AS d,
     CASE
       WHEN s.rating IS NULL OR s.rating < 15.0 THEN 145
@@ -43,7 +46,7 @@ WITH regular AS (
        json_each(src.payload, '$.scores') j
   WHERE json_extract(j.value, '$.level_index') = 5
     AND CAST(json_extract(j.value, '$.score') AS INT) >= 950000
-), allrows AS (SELECT * FROM regular UNION ALL SELECT * FROM we)
+), allrows AS (SELECT * FROM regular UNION ALL SELECT * FROM we)`}
 SELECT sid, d, b, COUNT(*) AS n,
   SUM(CASE WHEN score >= 1009000 THEN 1 ELSE 0 END) AS sssp,
   SUM(CASE WHEN score >= 1007500 THEN 1 ELSE 0 END) AS sss,
@@ -53,6 +56,10 @@ SELECT sid, d, b, COUNT(*) AS n,
   SUM(CASE WHEN (lamp IN ('alljustice','alljusticecritical') OR score = 1010000) THEN 1 ELSE 0 END) AS aj
 FROM allrows GROUP BY sid, d, b;
 `;
+
+}
+export const FITTED_DAILY_SQL221 = fittedAggregateSql221('all');
+export const FITTED_LOWER_SQL221 = fittedAggregateSql221('lower');
 
 const fittedRuntimeCache221 = new WeakMap();
 
@@ -341,6 +348,13 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
   const staticKeys = new Set(Object.keys(staticFitted?.m || {}));
   const frozenKeys = new Set(Object.keys(frozen.m));
   const baselineActiveCount = opts.baselineActiveCount || [...staticKeys].filter(key => !frozenKeys.has(key)).length;
+  // Keep the original high-chart model's memory budget. Discard the lower
+  // band rows before loading the external baselines and full-resolution rows.
+  const split = !opts.d1Rows && !opts.sql;
+  const catalogs = await loadCatalogs221(env, opts);
+  const compute = opts.computeFittedV188 || (typeof computeFittedV188 === 'function' ? computeFittedV188 : null);
+  if (!compute) throw new Error('fitted engine missing');
+  const lowerFits = split && opts.includeLow !== false ? await lowerFits221(env, catalogs, compute) : [];
   let cs;
   let forcePreviousExt = Boolean(opts.forcePreviousExt);
   try {
@@ -350,17 +364,14 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
     forcePreviousExt = true;
   }
   const rec = await loadChunirec221(env, opts);
-  const catalogs = await loadCatalogs221(env, opts);
-  const rows = await loadDailyRows221(env, opts);
-  const compute = opts.computeFittedV188 || (typeof computeFittedV188 === 'function' ? computeFittedV188 : null);
-  if (!compute) throw new Error('fitted engine missing');
+  const rows = await loadDailyRows221(env, split ? { sql: fittedAggregateSql221('upper') } : opts);
   const results = compute({
     cnCat: catalogs.cnCat,
     jpCat: catalogs.jpCat,
     intlCat: catalogs.intlCat,
     cnWeSongs: catalogs.cnWeSongs,
     siteRows: rows,
-    includeLow: opts.includeLow ?? (Array.isArray(opts.d1Rows) ? undefined : true),
+    includeLow: split ? false : opts.includeLow ?? (Array.isArray(opts.d1Rows) ? undefined : true),
     csBands: cs.bands,
     csExtra: cs.csExtra,
     recLive: rec.rows,
@@ -374,6 +385,7 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
     if (!previous) previous = staticFitted;
     extFallback = applyExtFallback221(results, previous);
   }
+  results.push(...lowerFits);
   // Re-added charts use their live fit. Keep the historical snapshot intact on disk.
   const revived = new Set(results.filter(row => row.regions && frozenKeys.has(row.key)).map(row => row.key));
   const remainingFrozen = { ...frozen, m: Object.fromEntries(Object.entries(frozen.m).filter(([key]) => !revived.has(key))) };
@@ -426,31 +438,60 @@ export async function publicFittedConstants221(env, opts = {}) {
   return table;
 }
 
-// Upgrade existing high-only snapshots in the background once. A conditional R2
-// write elects one isolate across regions. Failed upgrades keep the previous
-// snapshot and the standard nightly job retries with the complete model.
-const fittedUpgrades221 = new WeakSet();
+async function lowerFits221(env, catalogs, compute) {
+  const siteRows = await loadDailyRows221(env, { sql: FITTED_LOWER_SQL221 });
+  return compute({ ...catalogs, siteRows, lowerOnly: true });
+}
+
+// Upgrading an existing snapshot only needs the compact low-chart bands.
+// A short lease allows recovery from an interrupted request. The last write
+// is conditional too, so a scheduled full refresh always takes precedence.
+const fittedUpgrades221 = new WeakMap();
+const fittedLeaseMs221 = 5 * 60 * 1000;
+const fittedLeaseKey221 = 'statistics/fitted-constants/upgrade-lower-v2';
+function fittedCondition221(object) {
+  return object ? { etagMatches: object.etag } : new Headers({ 'If-None-Match': '*' });
+}
 async function upgradeFittedCoverage221(env) {
   const bucket = env.SOCIAL_IMAGES;
-  const latest = await readLatestFitted221(bucket);
-  if (!latest || latest.lowSiteCount != null) return;
-  const acquired = await bucket.put('statistics/fitted-constants/upgrade-lower-v1', '1',
-    { onlyIf: { etagDoesNotMatch: '*' } });
-  if (acquired) await refreshDailyFittedConstants221(env);
+  const lease = await bucket.head(fittedLeaseKey221);
+  if (lease && Date.now() - Number(lease.uploaded) < fittedLeaseMs221) return;
+  const acquired = await bucket.put(fittedLeaseKey221, crypto.randomUUID(), { onlyIf: fittedCondition221(lease) });
+  if (!acquired) return;
+  const current = await bucket.get(FITTED_LATEST_KEY221);
+  const bytes = current ? await current.arrayBuffer() : null;
+  const base = bytes ? await gunzipJson221(bytes) : staticValue221('FITTED_CONSTANTS188', null);
+  if (!base?.m || base.lowSiteCount != null) return;
+  assertFittedTable221(base);
+  const fits = await lowerFits221(env, await loadCatalogs221(env), computeFittedV188);
+  if (!fits.length) throw new Error('no measured lower charts');
+  const table = buildFittedTable221({ activeResults: fits });
+  const next = { ...base, lowSiteCount: fits.length, m: { ...base.m, ...table.m },
+    src: { ...base.src, ...table.src }, regions: { ...base.regions, ...table.regions } };
+  next.count = Object.keys(next.m).length;
+  assertFittedTable221(next);
+  const httpMetadata = { contentType: 'application/gzip' };
+  if (bytes) await bucket.put(FITTED_PREV_KEY221, bytes, { httpMetadata });
+  const written = await bucket.put(FITTED_LATEST_KEY221, await gzipJson221(next),
+    { httpMetadata, onlyIf: fittedCondition221(current) });
+  if (written) fittedRuntimeCache221.set(bucket, { expires: Date.now() + FITTED_CACHE_TTL221, data: next });
 }
 
 export async function publicFittedConstantsApi221(request, env, ctx) {
   const table = await publicFittedConstants221(env);
   const bucket = env?.SOCIAL_IMAGES;
-  if (table.lowSiteCount == null && bucket?.put && env.DB?.prepare && ctx?.waitUntil && !fittedUpgrades221.has(bucket)) {
-    fittedUpgrades221.add(bucket);
+  // Only the full R2 binding handles conditional writes. The self-hosted
+  // image-only bucket has get/put/head too, but no list or ETag support.
+  const upgrading = table.lowSiteCount == null && bucket?.put && bucket.head && bucket.list && env.DB?.prepare;
+  if (upgrading && ctx?.waitUntil && (fittedUpgrades221.get(bucket) || 0) <= Date.now()) {
+    fittedUpgrades221.set(bucket, Date.now() + fittedLeaseMs221);
     ctx.waitUntil(upgradeFittedCoverage221(env).catch(error => console.error('Fitted coverage upgrade failed', error.message)));
   }
   const body = JSON.stringify(table);
   return new Response(body, {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=600, stale-while-revalidate=3600',
+      'Cache-Control': upgrading ? 'no-store' : 'public, max-age=600, stale-while-revalidate=3600',
       'X-Fitted-Version': String(table.v || 'v221'),
     },
   });

@@ -148,7 +148,7 @@ function fitLowerCharts221(charts, rows, shrinkEstimate) {
 
 // Archived v188 audit inputs lack BAS/ADV and must reproduce the old result set.
 export function computeFittedV188({ cnCat, jpCat, intlCat, cnWeSongs = [], siteRows = [], csBands = {}, csExtra = {}, recLive = [], logger = null,
-  includeLow = siteRows.some(row => row.d === 0 || row.d === 1) }) {
+  lowerOnly = false, includeLow = lowerOnly || siteRows.some(row => row.d === 0 || row.d === 1) }) {
   const d1Rows = siteRows;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const logit = p => { const q = clamp(p, 1e-5, 1 - 1e-5); return Math.log(q / (1 - q)); };
@@ -221,6 +221,8 @@ for (const [key, { song: s, diff: d, regions, official, cnOfficial }] of regiona
     if (low) lowCharts.set(key, chart);
     else charts.push(chart);
 }
+
+if (lowerOnly) return fitLowerCharts221(lowCharts, d1Rows, shrinkEstimate);
 
 for (const [key, { song: s, diff: d, regions }] of regionalCharts) {
   if (d.difficulty !== 5) continue;
