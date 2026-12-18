@@ -301,20 +301,20 @@ async function communityStats109(env,requestedVersion,min,max,band,compact,ctx,w
  if(db&&typeof ensureSamplesRatingB30Column==='function')await ensureSamplesRatingB30Column(db);
  if(db&&!r2)await backfillBest30Keys(env,versionRequested);
  const matchedFrom=min!==null
-  ?`(SELECT s.sample_key,s.submitted_at FROM samples s JOIN chosen ON s.version=chosen.version WHERE ${COMMUNITY_RATING_EXPR} IS NOT NULL AND ${COMMUNITY_RATING_EXPR} BETWEEN ? AND ?
+  ?`(SELECT s.sample_key,s.submitted_at,s.best30_keys IS NULL pending FROM samples s JOIN chosen ON s.version=chosen.version WHERE ${COMMUNITY_RATING_EXPR} IS NOT NULL AND ${COMMUNITY_RATING_EXPR} BETWEEN ? AND ?
      UNION ALL
-     SELECT s.sample_key,s.submitted_at FROM samples s JOIN chosen ON s.version=chosen.version WHERE s.rating_b30 IS NULL AND s.rating IS NULL AND COALESCE((SELECT CAST(json_extract(p.payload,'$.player.rating') AS REAL) FROM sources p WHERE p.id=s.source_id),s.rating_band) BETWEEN ? AND ?)`
+     SELECT s.sample_key,s.submitted_at,s.best30_keys IS NULL pending FROM samples s JOIN chosen ON s.version=chosen.version WHERE s.rating_b30 IS NULL AND s.rating IS NULL AND COALESCE((SELECT CAST(json_extract(p.payload,'$.player.rating') AS REAL) FROM sources p WHERE p.id=s.source_id),s.rating_band) BETWEEN ? AND ?)`
   :band!==null
-   ?`(SELECT s.sample_key,s.submitted_at FROM samples s JOIN chosen ON s.version=chosen.version WHERE (${COMMUNITY_RATING_EXPR} IS NOT NULL AND ${COMMUNITY_RATING_EXPR}>=? AND ${COMMUNITY_RATING_EXPR}<?+0.5) OR (${COMMUNITY_RATING_EXPR} IS NULL AND s.rating_band=?))`
-   :`(SELECT s.sample_key,s.submitted_at FROM samples s JOIN chosen ON s.version=chosen.version)`;
+   ?`(SELECT s.sample_key,s.submitted_at,s.best30_keys IS NULL pending FROM samples s JOIN chosen ON s.version=chosen.version WHERE (${COMMUNITY_RATING_EXPR} IS NOT NULL AND ${COMMUNITY_RATING_EXPR}>=? AND ${COMMUNITY_RATING_EXPR}<?+0.5) OR (${COMMUNITY_RATING_EXPR} IS NULL AND s.rating_band=?))`
+   :`(SELECT s.sample_key,s.submitted_at,s.best30_keys IS NULL pending FROM samples s JOIN chosen ON s.version=chosen.version)`;
  const params=[versionRequested,versionRequested,...(min!==null?[min,max,min,max]:band!==null?[band,band,band]:[])];
  // v227: Quantize MAX(submitted_at) into 10-minute cache windows so single-player syncs do not thrash read_cache99 on fallback queries.
  const selection=`WITH chosen AS (
    SELECT COALESCE((SELECT version FROM samples WHERE version=? LIMIT 1),(SELECT version FROM samples ORDER BY version DESC LIMIT 1),?) version
   ), base_matched AS (
-   SELECT sample_key,submitted_at FROM ${matchedFrom} ORDER BY sample_key
+   SELECT sample_key,submitted_at,pending FROM ${matchedFrom} ORDER BY sample_key
   ), matched AS (
-   SELECT COUNT(*) total,MAX(submitted_at) updated_at,
+   SELECT COUNT(*) total,MAX(submitted_at) updated_at,MAX(pending) pending,
     COUNT(*)||':'||COALESCE(MIN(sample_key),'')||':'||COALESCE(MAX(sample_key),'')||':'||(COALESCE(MAX(submitted_at),0)/600000) sig,
     json_group_array(json_array(sample_key,submitted_at)) members
    FROM base_matched
@@ -327,23 +327,30 @@ async function communityStats109(env,requestedVersion,min,max,band,compact,ctx,w
  if(db){
   try{
    // Single round trip checks the current cohort, reuses L1 RAM on matching generation (0-byte payload transfer!), or pulls read_cache99 without slow json_valid().
-   cohort=await db.prepare(selection+` SELECT chosen.version,matched.total,matched.updated_at,
-    'community227:adoption30:'||matched.sig cache_key,cached.generation,
+   cohort=await db.prepare(selection+` SELECT chosen.version,matched.total,matched.updated_at,matched.pending,
+    'community227:adoption30-ready:'||matched.sig cache_key,cached.generation,
     CASE WHEN cached.payload IS NULL AND matched.total>=3 THEN matched.members END members,
     CASE WHEN cached.generation=? THEN NULL ELSE cached.payload END payload
     FROM chosen CROSS JOIN matched LEFT JOIN read_cache99 cached
-     ON matched.total>=3 AND cached.cache_key='community227:adoption30:'||matched.sig AND cached.expires_at>? AND cached.payload IS NOT NULL`)
+     ON matched.total>=3 AND matched.pending=0 AND cached.cache_key='community227:adoption30-ready:'||matched.sig AND cached.expires_at>? AND cached.payload IS NOT NULL`)
     .bind(...params,knownGen,Date.now()).first();
   }catch(error){
    if(!/no such table[^\n]*read_cache99/i.test(error.message||''))throw error;
    cacheAvailable=false;
-   cohort=await db.prepare(selection+" SELECT chosen.version,matched.total,matched.updated_at,'community227:adoption30:'||matched.sig cache_key,NULL generation,matched.members,NULL payload FROM chosen CROSS JOIN matched").bind(...params).first();
+   cohort=await db.prepare(selection+" SELECT chosen.version,matched.total,matched.updated_at,matched.pending,'community227:adoption30-ready:'||matched.sig cache_key,NULL generation,matched.members,NULL payload FROM chosen CROSS JOIN matched").bind(...params).first();
   }
  }
  const summary={sampleCount:cohort?.total??0,minimum:3,version:cohort?.version??versionRequested,updatedAt:cohort?.updated_at??null,scope:COMMUNITY_SCOPE109};
  if(summary.sampleCount<summary.minimum){
   const emptyObj={...summary,charts:[],...columns};
   return wantRaw?{rawJsonText:JSON.stringify(emptyObj),etag:`comm-adoption30-${summary.version}-0-0-${compact?1:0}`,data:emptyObj,sourceTag:'d1-empty'}:emptyObj;
+ }
+ // Missing B30 keys must not pin an incomplete aggregate to an otherwise
+ // unchanged sample generation. A custom range can also be the first request.
+ const pending=Boolean(cohort?.pending);
+ if(pending&&!r2)best30Backfills.get(db)?.delete(summary.version);
+ if(pending&&r2&&!bucketRange&&ctx?.waitUntil){
+  ctx.waitUntil(backfillBest30Keys(env,summary.version).catch(error=>console.warn('B30 backfill',error.message)));
  }
  // Ultra-fast L1 Worker isolate hit: generation matched D1's live read_cache99 row, zero 374KB transfer & zero JSON parse/stringify!
  if(l1Hit&&cohort?.generation&&cohort.generation===l1Hit.generation&&cohort.cache_key===l1Hit.cacheKey){
@@ -355,12 +362,12 @@ async function communityStats109(env,requestedVersion,min,max,band,compact,ctx,w
  let generation=cohort?.generation||null;
  const wasCached=Boolean(payloadText);
  if(!payloadText){
-  const built=await communityAggregate112(db,cohort.cache_key,cohort.members,cacheAvailable,ctx);
+  const built=await communityAggregate112(db,cohort.cache_key,cohort.members,cacheAvailable&&!pending,ctx);
   payloadText=built.payloadText;
   tuples=built.tuples;
   generation=built.generation||generation;
  }
- const sourceTag=wasCached?'d1-cache':'d1-live';
+ const sourceTag=pending?'b30-pending':wasCached?'d1-cache':'d1-live';
  const etag=`comm-adoption30-${summary.version}-${summary.sampleCount}-${summary.updatedAt||0}-${generation||'live'}-${compact?1:0}`;
  if(compact){
   const rawJsonText=buildCompactCommunityJson166(summary,payloadText||JSON.stringify(tuples));

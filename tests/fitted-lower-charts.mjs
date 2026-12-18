@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { computeFittedV188, sourceMaskForResult, resultToFittedEntry } from '../src/fitted-model221.js';
-import { FITTED_DAILY_SQL221, loadCatalogs221, buildFittedTable221, assertFittedTable221 } from '../src/fitted-refresh221.js';
+import { gzipSync, gunzipSync } from 'node:zlib';
+import { FITTED_DAILY_SQL221, FITTED_LOWER_SQL221, FITTED_LATEST_KEY221, FITTED_PREV_KEY221, publicFittedConstantsApi221, loadCatalogs221, buildFittedTable221, assertFittedTable221 } from '../src/fitted-refresh221.js';
 
 // The expanded read must keep the mixed B50 column, the score floor and the
 // original high-chart / WE buckets. B30 is deliberately in another band.
@@ -18,6 +19,10 @@ db.exec(`
     ('a',1,2,1005000,''), ('b',1,2,1000000,''), ('c',1,3,975000,'');
 `);
 const rows = db.prepare(FITTED_DAILY_SQL221).all();
+const lowerRows = db.prepare(FITTED_LOWER_SQL221).all();
+assert.ok(!FITTED_LOWER_SQL221.includes('json_each'));
+assert.deepEqual(lowerRows.filter(r => r.d === 2).map(r => [r.b, r.n, r.ss]), [[160, 2, 2]]);
+assert.ok(lowerRows.every(r => r.d < 3));
 db.close();
 assert.deepEqual({ ...rows.find(r => r.d === 0) },
   { sid: 1, d: 0, b: 160, n: 2, sssp: 1, sss: 2, ssp: 2, ss: 2, s_cnt: 2, aj: 1 });
@@ -51,6 +56,7 @@ const baseline = computeFittedV188({ ...input, siteRows: siteRows.filter(r => r.
 const expanded = computeFittedV188(input);
 assert.deepEqual(expanded.filter(c => !c.lowSite), baseline, 'older EXP / MAS curves remain identical');
 assert.ok(baseline.some(c => c.key === '20:2'), 'EXP 12 remains on its original model');
+assert.deepEqual(computeFittedV188({ ...input, lowerOnly: true }), expanded.filter(c => c.lowSite));
 const byKey = new Map(expanded.map(c => [c.key, c]));
 for (const d of [0, 1, 2]) {
   const easy = byKey.get('1:' + d), hard = byKey.get('2:' + d), sparse = byKey.get('17:' + d);
@@ -96,3 +102,61 @@ try {
   delete globalThis.defaultConstantVersion;
 }
 console.log('Lower chart fit: SQL buckets, CN coverage, peer controls, source masks, retention and high-chart stability PASS');
+
+// Test the upgrade from a live high-chart snapshot without invoking full IRT.
+// An expired lease can be reclaimed. A concurrent new daily snapshot wins.
+const legacy = { date:'2026-12-17', count:2500, m:{}, src:{}, regions:{}, wo:{'81:5':'old'} };
+for(let i=0;i<2500;i++){
+  const key=i+':3';
+  legacy.m[key]=[1373,1382,1377];legacy.src[key]=3;legacy.regions[key]=7;
+}
+const legacyBytes=gzipSync(JSON.stringify(legacy));
+Object.assign(globalThis, helpers, { computeFittedV188,
+  queryCatalogFor: async region => region==='cn'?input.cnCat:region==='jp'?input.jpCat:{songs:[]} });
+try{
+ for (const mode of ['fresh','expired','locked','race']){
+  const writes=[], tasks=[];
+  const bucket={
+   list:async()=>({objects:[]}),
+   head:async ()=>mode==='fresh'?null:{etag:'lease',uploaded:new Date(Date.now()-(mode==='locked'?0:600000))},
+   get:async key=>key===FITTED_LATEST_KEY221?{etag:'old',arrayBuffer:async()=>legacyBytes}:null,
+   put:async (key,data,opt)=>{
+    if(key===FITTED_LATEST_KEY221){
+     assert.equal(opt.onlyIf.etagMatches,'old');
+     if(mode==='race')return null;
+    }else if(key!==FITTED_PREV_KEY221){
+     if(mode==='fresh')assert.equal(opt.onlyIf.get('If-None-Match'),'*');
+     else assert.equal(opt.onlyIf.etagMatches,'lease');
+    }
+    writes.push({key,data});return {etag:'new'};
+   },
+  };
+  const env={SOCIAL_IMAGES:bucket,DB:{prepare(sql){
+    assert.equal(sql,FITTED_LOWER_SQL221);
+    return {all:async()=>({results:[...siteRows,...Array(1000).fill(row(99999,0,1,0))]})};
+  }}};
+  const ctx={waitUntil:p=>tasks.push(p)};
+  const invoke=()=>publicFittedConstantsApi221(new Request('https://test.local/api/fitted-constants'),env,ctx);
+  const response=await invoke();
+  assert.equal(response.headers.get('Cache-Control'),'no-store');
+  assert.deepEqual(await response.json(),legacy);
+  await Promise.all(tasks);
+  const saved=writes.find(w=>w.key===FITTED_LATEST_KEY221);
+  if(mode==='locked'||mode==='race'){
+   assert.ok(!saved);
+   assert.deepEqual(await (await invoke()).json(),legacy);
+  }else{
+   assert.deepEqual(writes.find(w=>w.key===FITTED_PREV_KEY221).data, legacyBytes);
+   const updated=JSON.parse(gunzipSync(saved.data));
+   assert.equal(updated.lowSiteCount,51);
+   assert.deepEqual(updated.m['1:2'],table.m['1:2']);
+   assert.deepEqual(updated.m['1:3'],legacy.m['1:3']);
+   assert.deepEqual(updated.wo,legacy.wo);
+   assert.deepEqual(await (await invoke()).json(),updated);
+  }
+  assert.equal(tasks.length,1);
+ }
+}finally{
+ for(const k of [...Object.keys(helpers),'computeFittedV188','queryCatalogFor'])delete globalThis[k];
+}
+console.log('Incremental migration, lease retry and concurrent refresh PASS');

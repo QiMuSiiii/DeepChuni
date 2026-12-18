@@ -442,7 +442,7 @@ function queueCommunityRange(){
  communityRangeTimer=setTimeout(loadCommunity,240);
 }
 const localCommunityCache166=new Map();
-async function loadCommunity(force=false){
+async function loadCommunity(force=false,attempt=0){
  clearTimeout(communityRangeTimer);
  communityRangeAbort?.abort();
  const request=++communityRangeRequest,lo=$('#sampleRatingMin')?.value??'16.5',hi=$('#sampleRatingMax')?.value??'17.8',min=Number(lo),max=Number(hi);
@@ -471,7 +471,7 @@ async function loadCommunity(force=false){
  status.textContent=`正在读取B30 ${min}–${max} 的样本…`;
  result.setAttribute('aria-busy','true');
  try{
-  const query=new URLSearchParams({version,ratingMin:min,ratingMax:max,format:'compact',...(force?{fresh:'1'}:{})});
+  const query=new URLSearchParams({version,ratingMin:min,ratingMax:max,format:'compact',adoption:'b30',...(force?{fresh:'1'}:{})});
   const [data,library]=await Promise.all([
    reuse?cached.data:api('/api/community?'+query,{signal:controller.signal,...(force?{cache:'no-store'}:{})}),
    fetchQueryCatalog(libraryRegion,constantVersion)
@@ -486,12 +486,23 @@ async function loadCommunity(force=false){
     return row;
    });
   }
-  if(!reuse){
+  // A pre-upgrade response can also be served by an older browser cache.
+  // Keep real zeros. Never cache or export a partially backfilled B30 column.
+  const pending=data.charts.some(row=>row.b30_count==null);
+  if(pending){
+   localCommunityCache166.delete(cacheKey166);
+   status.textContent=attempt<6?'正在补算 B30 采用率，完成后自动更新…':'B30 采用率仍在补算，请稍后刷新。';
+   if(attempt<6)communityRangeTimer=setTimeout(()=>{
+    if(request===communityRangeRequest&&scope===localCommunityScope()&&panel.isConnected){
+     loadCommunity(true,attempt+1);
+    }
+   },Math.min(30000,3000*2**attempt));
+  }else if(!reuse){
    if(localCommunityCache166.size>=24)localCommunityCache166.delete(localCommunityCache166.keys().next().value);
    localCommunityCache166.set(cacheKey166,{expires:Date.now()+180000,data});
   }
   localSampleCatalog=library;
-  communityData=data;status.hidden=true;showCommunity();
+  communityData=data;status.hidden=!pending;showCommunity();
  }catch(error){
   if(request!==communityRangeRequest||error.name==='AbortError')return;
   status.textContent='这次统计读取失败。';
@@ -626,7 +637,7 @@ function showCommunity(){
   communityView112.filtered=filtered;
   communityView112.filterKey=filterKey;
  }
- $('#localSampleExport').disabled=!filtered.length;
+ $('#localSampleExport').disabled=!filtered.length||filtered.some(r=>r.sample.b30_count==null);
  $('#localSampleSort86').value=localSampleSort;
  $('#localSampleDirection86').textContent=localSampleSortDir===1?'↑ 升序':'↓ 降序';
  const pageSize=localSamplePageSize==='all'?Math.max(1,filtered.length):localSamplePageSize;
@@ -646,7 +657,7 @@ function showCommunity(){
    <td class="sample-chart"><span class="stat-diff stat-diff-${r.level_index}" aria-label="${DIFF[r.level_index]} ${esc(r.level)}"><span class="sample-diff-full">${DIFF[r.level_index]}</span><span class="sample-diff-short" aria-hidden="true">${['BAS','ADV','EXP','MAS','ULT'][r.level_index]}</span> ${esc(r.level)}</span>${Number.isFinite(r.constant)?`<small class="external-chart-constant109">${r.constant.toFixed(1)}</small>`:''}</td>
    <td class="sample-value" data-stat="played"><span class="community-cell-label">已游玩样本</span><span class="community-value">${s.played}/${d.sampleCount}</span></td>
    <td class="sample-value sample-avg126" data-stat="average"><span class="community-cell-label">平均分</span><b class="community-value is-has-avg126">${Math.round(s.average).toLocaleString()}</b></td>
-   <td class="sample-value" data-stat="b30_count"><span class="community-cell-label">B30采用率</span><span class="community-value">${s.b30_count==null?'—':fixed(s.b30_count/d.sampleCount*100)+'%'}</span></td>
+   <td class="sample-value" data-stat="b30_count"><span class="community-cell-label">B30采用率</span><span class="community-value">${s.b30_count==null?'补算中':fixed(s.b30_count/d.sampleCount*100)+'%'}</span></td>
    <td class="sample-distribution"><div class="sample-rank-grid sample-cumulative-grades" data-grid-mode="9" aria-label="累计评级与点灯达成率">${LOCAL_SAMPLE_GRADES.map(([id,label])=>sampleGradeMarkup(label,r.gradeTotals[id],s.played)).join('')}${sampleGradeMarkup('AJ以上',ajCnt,s.played,'community-mobile-extra','aj')}${sampleGradeMarkup('FC以上',fcCnt,s.played,'community-mobile-extra','fc')}</div><div class="sample-ranks" aria-label="分档评级分布">${[[s.sssp,"#c496d5"],[s.sss,"#e0ce9b"],[s.ssp,"#d6ae57"],[s.ss,"#a9c6da"]].map(([n,c])=>`<i style="width:${s.played?n/s.played*100:0}%;background:${c}"></i>`).join('')}</div></td>
    <td class="sample-range"><span class="community-cell-label">最低～最高</span><span class="community-value">${s.low.toLocaleString()} ～ ${s.high.toLocaleString()}</span></td>
    <td class="sample-lamp-desktop"><b>${ajCnt.toLocaleString()}</b><small>${ajRate===null?'—':fixed(ajRate)+'%'}</small></td>

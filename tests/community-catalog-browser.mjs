@@ -12,10 +12,15 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  // Keep the real catalogs and public snapshots. Only the local cohort is synthetic.
  const columns=['id','difficulty','played','score_total','low','high','best_count','max_score','sssp','sss','ssp','ss','sp','s','fc_only','aj_only','ajc','b30_count'];
- const fixture=(id,diff=3)=>[id,diff,8,8000000,991000,1009000,id===136?3:7,0,1,1,1,1,4,0,1,0,0,id===136?2:1];
+ let pending=true;
+ const fixture=(id,diff=3)=>[id,diff,8,8000000,991000,1009000,id===136?3:7,0,1,1,1,1,4,0,1,0,0,id===136?2:id===3?0:1];
  const charts=[...Array.from({length:60},(_,i)=>fixture(i+1)),fixture(136),fixture(136,2),fixture(3069)];
  await page.route(url=>url.pathname==='/api/community',route=>{
   requests.push(new URL(route.request().url()).searchParams.get('version'));
+  if(pending){
+   pending=false;
+   return route.fulfill({json:{sampleCount:10,minimum:3,columns,charts:charts.map(c=>[...c.slice(0,-1),null])}});
+  }
   return route.fulfill({json:{sampleCount:10,minimum:3,columns,charts}});
  });
  const csv=async button=>{
@@ -69,6 +74,11 @@ try{
  assert.ok(Number(subset[0].玩家数)>0);
 
  await page.locator('[data-community-mode=local]').click();
+ await page.getByText('正在补算 B30 采用率',{exact:false}).waitFor();
+ assert.equal(await page.locator('#localSampleExport').isDisabled(),true);
+ assert.equal(await page.locator('[data-stat=b30_count] .community-value').first().textContent(),'补算中');
+ await page.locator('#communityLoadStatus').waitFor({state:'hidden'});
+ assert.ok(requests.length>=2,'Partial response must be retried without a manual refresh');
  await checkConstant(local(136),'13.8');
  assert.equal(await local(3069).count(),0);
  assert.equal(await local(9).count(),0);
@@ -82,6 +92,7 @@ try{
  checkSorted(cn,1);
  assert.equal(byId(cn,136).定数,'13.8');
  assert.equal(byId(cn,136).B30采用数,'2');
+ assert.equal(byId(cn,3)['B30采用率(%)'],'0.00');
  assert.equal(byId(cn,136)['B30采用率(%)'],'20.00');
  assert.ok(Object.keys(cn[0]).every(k=>!k.includes('B50')));
  await checkPages('data-sample-chart','#localSampleNext',cn);
