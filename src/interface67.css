@@ -87,10 +87,10 @@
 .op-next-goal>span:first-child{font-size:10px;color:#8a719a;grid-column:1;grid-row:1}.op-next-goal em{font-family:var(--number-font);font-style:normal;font-size:12px;font-weight:700;color:#75528f;margin-left:3px}.op-next-goal>.op-gap-value{grid-column:2;grid-row:1/3;font:700 21px/1.2 var(--number-font);color:#70508c;letter-spacing:.02em}.op-gap-value small{font:600 10px Arial,sans-serif;letter-spacing:.06em;margin-left:2px}.op-next-goal>.op-gap-caption{grid-column:1;grid-row:2;font-size:9px;color:#9a85a8}.op-next-goal.is-complete{border-color:#d1b978;background:linear-gradient(120deg,#fff9dc,#f5e8bb);color:#8c7035}.op-next-goal.is-complete .op-gap-value{font:700 12px Arial,sans-serif}
 .player-op-value{display:flex!important;flex-direction:column;align-items:start;gap:7px;font-size:11px!important;max-width:none!important}.player-op-value>b{font-size:14px;color:var(--board-ink,#634b77)}.player-op-value .op-next-goal{max-width:100%;font-weight:500}
 .theoretical-profile .op-next-goal{border-color:#bfa055;background:#23163dcf;color:#f4dc9f}.theoretical-profile .op-next-goal :is(span,.op-gap-value,em){color:#f4dc9f}
-.profile-actions :is(#editProfile,#homeSync){border:1px solid var(--board-accent,#aa8dc2)!important;border-radius:8px;background:#ffffffe0!important;color:var(--board-ink,#59416e)!important;box-shadow:inset 0 1px 0 #fff,0 2px 5px #41335814!important;font-size:12px;min-height:43px;padding:8px 16px}
-.profile-actions #homeSync{background:linear-gradient(120deg,#fffaf0f2,#fff3cce8)!important;border-color:#ba9b50!important;color:#70541e!important}
+.profile-actions :is(#editProfile,#homeSync){border:1px solid var(--board-accent,#aa8dc2);border-radius:8px;background:#ffffffe0;color:var(--board-ink,#59416e);box-shadow:inset 0 1px 0 #fff,0 2px 5px #41335814;font-size:12px;min-height:43px;padding:8px 16px}
+.profile-actions #homeSync{background:linear-gradient(120deg,#fffaf0f2,#fff3cce8);border-color:#ba9b50;color:#70541e}
 .theoretical-profile .profile-actions :is(#editProfile,#homeSync){background:#26183edb!important;color:#f5dfa9!important;border-color:#be9c52!important;box-shadow:none!important}
-.subrail{padding:11px 0 0!important;margin-top:11px!important;border-top:1px solid #d6c8e455!important}
+.subrail{padding:11px 0 0;margin-top:11px;border-top:1px solid var(--ds-border-2,#d6c8e455)}
 .subrail .rail-heading,.subrail[data-gauge=rank] .rail-heading{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:7px 10px!important;min-height:0!important;align-items:center!important}
 .subrail .rail-heading::before{content:'达成标记';grid-column:1;grid-row:1;font-size:10px;font-weight:750;letter-spacing:.1em;color:#9a85ad;line-height:1.5}
 .subrail[data-gauge=rank] .rail-heading::before{content:'评级分布'}

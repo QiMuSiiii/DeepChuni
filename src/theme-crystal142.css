@@ -264,7 +264,6 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .pa
   background: #ffffff !important;
   box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.42), 0 2px 8px rgba(14, 165, 233, 0.20) !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
@@ -286,13 +285,13 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-iden
   color: #0284c7 !important;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(248, 253, 255, 0.90) !important;
-  border-color: rgba(56, 189, 248, 0.38) !important;
-  color: #1e3a5f !important;
+  background: transparent;
+  border-color: transparent;
+  color: #1e3a5f;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #0284c7 !important;
-  color: #0369a1 !important;
+  border-color: transparent;
+  color: #0369a1;
 }
 
 /* ============================================================================

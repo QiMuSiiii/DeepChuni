@@ -3,7 +3,7 @@ function trophyOptions109(trophies,selected){
  for(const trophy of trophies.values())groups.get(trophyGroup109(trophy))?.push(trophy);
  return '<option value="">沿用源站称号 / 不佩戴</option>'+TROPHY_GROUPS109.map(([group,label])=>{
   const titles=groups.get(group);
-  return titles.length?`<optgroup label="${esc(label)}">${titles.map(t=>`<option value="${t.id}"${Number(selected)===Number(t.id)?' selected':''}>${esc(t.name)}</option>`).join('')}</optgroup>`:'';
+  return titles.length?`<optgroup label="${esc(label)}">${titles.map(t=>`<option value="${t.id}"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.name):''}${Number(selected)===Number(t.id)?' selected':''}>${esc(t.name)}</option>`).join('')}</optgroup>`:'';
  }).join('');
 }
 
@@ -257,7 +257,7 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
      const cLabel=TROPHY_PICKER_CAT_LABELS226[x.cat]||'其他';
      return `<button type="button" role="option" aria-selected="${active?'true':'false'}" class="tp226-row${active?' is-selected':''}" data-tp-pick="${esc(String(x.t.id))}">
       <span class="tp226-swatch tone-${esc(x.color)}" title="${esc(TROPHY_PICKER_COLOR_LABELS226[x.color]||'')}"></span>
-      <span class="tp226-name">${esc(x.t.name)}</span>
+      <span class="tp226-name"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(x.t.name):''}>${esc(x.t.name)}</span>
       <span class="tp226-cat">${esc(cLabel)}</span>
       ${active?'<span class="tp226-check">✓</span>':''}
      </button>`;

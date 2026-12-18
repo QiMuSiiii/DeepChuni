@@ -31,7 +31,7 @@ async function socialUser100(request,env,required=false,adminRoute=false){
   const expected=await hash(env.ADMIN_TOKEN),given=bearer?await hash(bearer):cookieValue;
   if(given.length===expected.length){let difference=0;for(let i=0;i<given.length;i++)difference|=given.charCodeAt(i)^expected.charCodeAt(i);if(!difference)user=await env.DB.prepare('SELECT id,username,display_name,created_at FROM users WHERE id=? AND username=?').bind(env.ADMIN_USER_ID||'',env.ADMIN_USERNAME||'').first();}
  }
- if(required&&!user)throw new AppError('请先注册或登录后再操作',401,'LOGIN');return user;
+ if(required&&!user)throw new AppError('请先登录或注册后再操作',401,'LOGIN');return user;
 }
 function socialId100(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<1)throw new AppError('内容编号无效');return n;}
 function socialText100(value,max,imageIds=[]){if(typeof value!=='string')throw new AppError('内容格式无效');const text=value.trim();if([...text].length>max)throw new AppError('请控制在 '+max+' 字以内');if(!text&&!imageIds.length)throw new AppError('先写点内容或选择图片吧');return text||'[图片]';}
@@ -344,7 +344,7 @@ async function socialPostLikersMap100(env,feedbackIds){
  return map;
 }
 async function socialBoard100(env,user,url,kind='wish',admin=false){
- const mine=url.searchParams.get('mine')==='1';if(mine&&!user)throw new AppError('请先注册或登录后再操作',401,'LOGIN');
+ const mine=url.searchParams.get('mine')==='1';if(mine&&!user)throw new AppError('请先登录或注册后再操作',401,'LOGIN');
  let where='f.kind=?',args=[kind];if(mine){where+=' AND f.user_id=?';args.push(user.id);}else if(!admin)where+=' AND f.is_public=1';
  const total=(await env.DB.prepare('SELECT COUNT(*) n FROM feedbacks f WHERE '+where).bind(...args).first()).n,size=20,pages=Math.max(1,Math.ceil(total/size)),page=Math.min(wishPage(url),pages);
  const orderAnn="CASE WHEN f.status='pinned' THEN 0 ELSE 1 END,COALESCE(f.announced_at,0) DESC,";

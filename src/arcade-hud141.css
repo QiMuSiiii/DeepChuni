@@ -67,6 +67,11 @@ html:root body[data-art-theme="xvx"]:not(#_):not(#__) {
   --glass-border-accent: rgba(56, 132, 208, 0.34);
   --glass-pill: linear-gradient(135deg, rgba(248, 253, 255, 0.92), rgba(232, 247, 255, 0.88));
   --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23234572' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  --art-card: #ffffff;
+  --art-ink: var(--ds-ink);
+  --art-muted: var(--ds-ink-muted);
+  --ds-on-accent: #ffffff;
+  --ds-surface: #ffffff;
 }
 
 /* 1B. MATE (Pop Arcade Electro · Warm Cream Jade + Electro Cyan + Lemon-Amber Stripe) */
@@ -74,7 +79,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) {
   --ds-ink: #232036;
   --ds-ink-2: #4e4863;
   --ds-ink-muted: #6c6882;
-  --ds-accent: #00a8ba;
+  --ds-accent: #007f8f;
   --ds-accent-2: #ffcf25;
   --ds-accent-3: #ff6b6b;
   --ds-accent-soft: rgba(0, 168, 186, 0.11);
@@ -96,7 +101,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) {
   --ds-gold-ink: #2a1d08;
   --ds-gold-shadow: 0 4px 12px -4px rgba(214, 138, 10, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.76);
   --art-deep: #232036;
-  --art-accent: #00a8ba;
+  --art-accent: #007f8f;
   --ink: #232036;
   --muted: #6c6882;
   --ui-ink: #232036;
@@ -128,10 +133,15 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) {
   --hud-main-track-glow: rgba(245, 158, 11, 0.30);
   --hud-track-tick: rgba(35, 32, 54, 0.11);
   --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23007f8f' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  --art-card: #ffffff;
+  --art-ink: var(--ds-ink);
+  --art-muted: var(--ds-ink-muted);
+  --ds-on-accent: #ffffff;
+  --ds-surface: #ffffff;
 }
 
 /* 1C. PARADISE LOST (Obsidian Electroplated Arcade · Neon Emerald × Royal Violet × Acid Lime) */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) {
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) {
   --ds-ink: #f0faf8;
   --ds-ink-2: #b8d4de;
   --ds-ink-muted: #82a4b6;
@@ -181,6 +191,11 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) {
   --hud-main-rail-rim: rgba(46, 242, 184, 0.46);
   --hud-main-track-glow: rgba(46, 242, 184, 0.34);
   --hud-track-tick: rgba(168, 218, 232, 0.14);
+  --art-card: #131d33;
+  --art-ink: var(--ds-ink);
+  --art-muted: var(--ds-ink-muted);
+  --ds-on-accent: #07131c;
+  --ds-surface: #131d33;
 }
 
 /* Official Portrait Mobile Key Art for X-VERSE-X & PARADISE LOST (<= 760px) */
@@ -236,14 +251,12 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .side-avatar-clip138 {
   background: rgba(255, 253, 244, 0.94) !important;
   box-shadow: 0 2px 8px rgba(0, 168, 186, 0.12) !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .mascot-panel #hidePartner,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .accountlink a,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .accountlink button,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .textbtn {
   color: #007f8f !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .mascot-panel #hidePartner:hover,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .textbtn:hover {
   color: #e05252 !important;
 }
@@ -283,13 +296,13 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-identity .footer-
   color: #007f8f !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(255, 253, 244, 0.86) !important;
-  border-color: rgba(226, 168, 46, 0.42) !important;
-  color: #352e4a !important;
+  background: transparent;
+  border-color: transparent;
+  color: #352e4a;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #00a8ba !important;
-  color: #007f8f !important;
+  border-color: transparent;
+  color: #007f8f;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
   color: #5c5672 !important;
@@ -561,8 +574,8 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #filterPanel .chi
 }
 
 /* PARADISE LOST Inner Cards inside #siteAccountDialog, #bindDialog & #recommendDialog (0 White Slabs!) */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialog :is(.account-identity, .account-oauth93, .source79-card, .source79-identity, #accountSettings, .account-password-card),
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog :is(.bind-method93, .import-options),
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialog :is(.account-oauth93, .source79-card, .source79-identity, .account-password-card),
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog .import-options,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #recommendDialog :is(.advice-options93, .advice-kpi-item127, .advice-quick-filters127, .advice-result, .advice-card127) {
   background: linear-gradient(150deg, rgba(20, 29, 44, 0.94) 0%, rgba(15, 22, 35, 0.94) 100%) !important;
   border-color: rgba(46, 242, 184, 0.30) !important;
@@ -584,12 +597,12 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialo
   color: #7bfce0 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#siteAccountDialog, #bindDialog, #recommendDialog) .dialoghead > button {
-  background: rgba(24, 35, 52, 0.95) !important;
-  border-color: rgba(46, 242, 184, 0.38) !important;
-  color: #f0faf8 !important;
+  background: rgba(24, 35, 52, 0.95);
+  border-color: rgba(46, 242, 184, 0.38);
+  color: #f0faf8;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog .bind-method93 h3::before {
-  background: var(--ds-prism-line) !important;
+  background: var(--ds-prism-line);
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog .bind-sites93 a {
   color: #6efcd0 !important;
@@ -720,7 +733,7 @@ html:root body:not(#_):not(#__) #achievementConsole .op-result > small {
 }
 
 /* 3A. 6-Tier OP Percentage Typography — Refined Metallic & Jewel Spectra (0 Stroke / 0 Shadow / 0 Filter) */
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128) {
+html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128, #opSummaryRow strong.op-pct-tone128) {
   display: inline-block !important;
   width: fit-content;
   -webkit-background-clip: text !important;
@@ -731,49 +744,49 @@ html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128) span {
+html:root body:not(#_):not(#__) :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128, #opSummaryRow strong.op-pct-tone128) span {
   color: inherit !important;
   -webkit-text-fill-color: inherit !important;
 }
 
 /* Light Themes (XVX & MATE) 6 Tiers */
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #26354d 0%, #52698a 48%, #18253a 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #352e52 0%, #635886 50%, #201c34 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-silver {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-silver {
   background-image: linear-gradient(115deg, #2c3e55 0%, #6882a2 24%, #a8bfd8 46%, #336699 60%, #4a607a 78%, #1c2b40 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-gold {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-gold {
   background-image: linear-gradient(114deg, #9c5304 0%, #e08d08 26%, #f8c42e 48%, #c97704 72%, #8a4703 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-platina {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-platina {
   background-image: linear-gradient(114deg, #705626 0%, #bfa054 22%, #e4d4a6 44%, #7e8da6 60%, #d5b86c 80%, #694e1e 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-rainbow {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-rainbow {
   background-image: linear-gradient(106deg, #e6196b 0%, #f0600c 22%, #05a370 48%, #0288d1 74%, #7c3aed 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-extreme {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-extreme {
   background-image: linear-gradient(106deg, #be123c 0%, #c2410c 20%, #047857 44%, #1d4ed8 70%, #6d28d9 92%, #9d174d 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
@@ -781,37 +794,37 @@ html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achiev
 }
 
 /* Dark Theme (PARADISE LOST) 6 Tiers — Electroplated High-Luminance Spectra */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(180deg, #ffffff 0%, #e6f6fa 54%, #b8dce8 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-silver {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-silver {
   background-image: linear-gradient(115deg, #94a3b8 0%, #cbd5e1 24%, #ffffff 46%, #7dd3fc 64%, #cbd5e1 84%, #94a3b8 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-gold {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-gold {
   background-image: linear-gradient(115deg, #f59e0b 0%, #fcd34d 28%, #fffbeb 50%, #fbbf24 74%, #d97706 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-platina {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-platina {
   background-image: linear-gradient(115deg, #d7b26a 0%, #f5e2b5 24%, #fffdf4 46%, #cbd5e1 64%, #ebd194 84%, #cfa458 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-rainbow {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-rainbow {
   background-image: linear-gradient(106deg, #ff7eb6 0%, #fde047 24%, #2ef2b8 50%, #38bdf8 76%, #c084fc 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-extreme {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-extreme {
   background-image: linear-gradient(106deg, #fb7185 0%, #fbbf24 22%, #2ef2b8 46%, #38bdf8 70%, #a855f7 92%, #f472b6 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
@@ -1164,8 +1177,8 @@ html:root body:not(#_):not(#__) #categoryExplorer .composite-folder .folder-op >
       2.3x Scale Hierarchy (28px/22px Main Energy Tubes vs 11px Subrails)
    ============================================================================ */
 
-/* 5A. Overview Hero Main Rail (#achievementConsole .op-main-track) */
-html:root body:not(#_):not(#__) #achievementConsole .op-main-track {
+/* 5A. Overview Hero Main Rail (:is(#achievementConsole, #opSummaryRow) .op-main-track) */
+html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track {
   margin: 14px 0 12px !important;
   padding: 4px !important;
   border-radius: 999px !important;
@@ -1173,28 +1186,28 @@ html:root body:not(#_):not(#__) #achievementConsole .op-main-track {
   border: 1px solid var(--hud-main-rail-rim) !important;
   box-shadow: inset 0 2px 6px rgba(10, 22, 48, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.45), 0 8px 24px -8px var(--hud-main-track-glow) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole .op-main-track {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.78), inset 0 -1px 0 rgba(128, 255, 224, 0.16), 0 0 0 1px rgba(46, 242, 184, 0.22), 0 8px 26px -6px var(--hud-main-track-glow) !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) #achievementConsole[data-op-tier="gold"] .op-main-track {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #opSummaryRow)[data-op-tier="gold"] .op-main-track {
   box-shadow: inset 0 2px 6px rgba(10, 22, 48, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.62), 0 0 0 1px rgba(251, 191, 36, 0.34), 0 8px 24px -6px rgba(245, 158, 11, 0.36) !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) #achievementConsole[data-op-tier="platina"] .op-main-track {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #opSummaryRow)[data-op-tier="platina"] .op-main-track {
   box-shadow: inset 0 2px 6px rgba(10, 22, 48, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.68), 0 0 0 1px rgba(234, 194, 102, 0.40), 0 8px 26px -6px rgba(212, 174, 85, 0.40) !important;
 }
-html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) #achievementConsole:is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
+html:root body:not([data-art-theme="paradiselost"]):not(#_):not(#__) :is(#achievementConsole, #opSummaryRow):is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
   box-shadow: inset 0 2px 6px rgba(10, 22, 48, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.68), 0 0 0 1px rgba(0, 198, 255, 0.42), 0 8px 28px -5px rgba(0, 198, 255, 0.36), 0 4px 18px -4px rgba(236, 72, 153, 0.28) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole[data-op-tier="gold"] .op-main-track {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow)[data-op-tier="gold"] .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.78), inset 0 -1px 0 rgba(254, 240, 138, 0.22), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 8px 28px -5px rgba(245, 158, 11, 0.44) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole[data-op-tier="platina"] .op-main-track {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow)[data-op-tier="platina"] .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.78), inset 0 -1px 0 rgba(245, 226, 181, 0.22), 0 0 0 1px rgba(245, 224, 160, 0.44), 0 8px 28px -5px rgba(235, 209, 148, 0.40) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole:is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow):is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(165, 243, 252, 0.24), 0 0 0 1px rgba(46, 242, 184, 0.48), 0 8px 30px -5px rgba(0, 210, 255, 0.44), 0 4px 20px -4px rgba(236, 72, 153, 0.36) !important;
 }
-html:root body:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
+html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
   height: 28px !important;
   border-radius: 999px !important;
   border: 0 !important;
@@ -1203,8 +1216,17 @@ html:root body:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
     var(--hud-track-bg) !important;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.22), inset 0 -1px 2px rgba(255, 255, 255, 0.24) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
+html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.72), inset 0 -1px 2px rgba(46, 242, 184, 0.14) !important;
+}
+
+/* 5A'. Records summary strip reuses the main rail at one-row height. */
+html:root body:not(#_):not(#__):not(#___) #opSummaryRow .op-main-track {
+  margin: 0 !important;
+  padding: 3px !important;
+}
+html:root body:not(#_):not(#__):not(#___) #opSummaryRow .op-main-track .gem-bar {
+  height: 12px !important;
 }
 
 /* 5B. Category Card Main Rail (#categoryExplorer .composite-folder > .gem-bar — 0 padding for 100% width precision!) */
@@ -1300,24 +1322,24 @@ html:root body:not(#_):not(#__) .gem-bar > i.bronze-soft {
 }
 
 /* Energized Glowing Core on Main Progress Tubes (Primary vs Subrail Intensity Contrast) */
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.rainbow, .vibrant-rainbow, .sssp) {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.rainbow, .vibrant-rainbow, .sssp) {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.88), inset 0 -2.5px 4px rgba(109, 40, 217, 0.36), 0 0 14px rgba(0, 198, 255, 0.68), 0 0 22px rgba(255, 36, 128, 0.50) !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.champagne, .soft-rainbow, .sss) {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.champagne, .soft-rainbow, .sss) {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.90), inset 0 -2.5px 4px rgba(180, 128, 36, 0.30), 0 0 14px rgba(255, 240, 158, 0.72), 0 0 22px rgba(245, 130, 192, 0.42) !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i.gold {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i.gold {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.88), inset 0 -2.5px 4px rgba(146, 64, 14, 0.38), 0 0 14px rgba(251, 191, 36, 0.74), 0 0 22px rgba(245, 158, 11, 0.46) !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i.silver {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i.silver {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.88), inset 0 -2px 3px rgba(30, 58, 95, 0.32), 0 0 12px rgba(96, 165, 250, 0.58) !important;
 }
-html:root body:not(#_):not(#__) :is(#achievementConsole .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.bronze, .bronze-soft) {
+html:root body:not(#_):not(#__) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar, #categoryExplorer .composite-folder > .gem-bar) > i:is(.bronze, .bronze-soft) {
   box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.74), inset 0 -2px 3px rgba(120, 53, 15, 0.34), 0 0 10px rgba(217, 119, 6, 0.46) !important;
 }
 
 /* Sweep Intensity Hierarchy (Strictly opacity only — preserves performance104 prism-wash-gpu85 & offscreen85!) */
-html:root body[data-view="op"]:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar > i::before,
+html:root body[data-view="op"]:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar > i::before,
 html:root body[data-view="op"]:not(#_):not(#__) #categoryExplorer .composite-folder > .gem-bar > i::before {
   opacity: 0.90 !important;
 }
@@ -1330,14 +1352,15 @@ html:root body[data-view="op"]:not(#_):not(#__) :is(.achievement-console, .compo
       (.award-plaque) & 4-TILE COMBO / 6-TILE 3x2 RANK PEDESTAL MATRIX
    ============================================================================ */
 
-/* Layer 2: Independent Recessed Translucent Glass Sub-Bay */
+/* Layer 2: Flattened hairline subrail section (delegates to ui-system.css) */
 html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail {
-  margin-top: 13px !important;
-  padding: 12px 15px 13px !important;
-  border-radius: 13px !important;
-  background: var(--hud-subrail-bg) !important;
-  border: 1px solid var(--hud-subrail-border) !important;
-  box-shadow: var(--hud-subrail-shadow) !important;
+  margin-top: 12px;
+  padding: 12px 0 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ds-border-2);
+  box-shadow: none;
 }
 html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail .rail-heading {
   display: grid !important;
@@ -1802,11 +1825,11 @@ html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .comp
     text-overflow: clip !important;
     max-width: 100% !important;
   }
-  html:root body:not(#_):not(#__) #achievementConsole .op-main-track {
+  html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track {
     margin: 11px 0 10px !important;
     padding: 3.5px !important;
   }
-  html:root body:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
+  html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
     height: 24px !important;
   }
   html:root body:not(#_):not(#__) #achievementConsole .op-main-meta {
@@ -1828,61 +1851,61 @@ html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .comp
   }
   /* Unified 3-Theme Compact Mobile Category Toolbar (Eliminates PL 3-Line Orphan Wrap) */
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    gap: 6px 8px !important;
-    padding: 9px 11px !important;
-    margin-bottom: 10px !important;
-    border-radius: 13px !important;
-    background: var(--ds-l1-bg) !important;
-    border: 1px solid var(--ds-border-1) !important;
-    box-shadow: var(--ds-shadow-2) !important;
-    box-sizing: border-box !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border-radius: 12px;
+    background: var(--ds-l1-bg);
+    border: 1px solid var(--ds-border-1);
+    box-shadow: var(--ds-shadow-2);
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > div {
-    flex: 1 0 100% !important;
-    min-width: 0 !important;
-    margin-bottom: 2px !important;
+    flex: 1 0 100%;
+    min-width: 0;
+    margin-bottom: 2px;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > div > b,
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar h2 {
-    font-size: 15px !important;
-    line-height: 1.25 !important;
-    white-space: nowrap !important;
-    margin-bottom: 0 !important;
+    font-size: 15px;
+    line-height: 1.25;
+    white-space: nowrap;
+    margin-bottom: 0;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > label {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    font-size: 12px !important;
-    color: var(--ds-ink-2) !important;
-    white-space: nowrap !important;
-    margin: 0 !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+    margin: 0;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar select#categoryBy {
-    flex: 1 1 auto !important;
-    width: auto !important;
-    min-width: 112px !important;
-    max-width: none !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 26px 0 9px !important;
-    font-size: 12.5px !important;
-    margin: 0 !important;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 112px;
+    max-width: none;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 26px 0 9px;
+    font-size: 13px;
+    margin: 0;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar #categorySortDirection {
-    flex: 0 0 auto !important;
-    min-width: 74px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    padding: 0 10px !important;
-    font-size: 12px !important;
-    margin: 0 !important;
+    flex: 0 0 auto;
+    min-width: 74px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+    margin: 0;
   }
   html:root body:not(#_):not(#__) #categoryCards.composite-groups {
     gap: 14px !important;
@@ -2058,7 +2081,7 @@ html:root body:not(#_):not(#__) :is(#achievementConsole, #categoryExplorer .comp
   html:root body:not(#_):not(#__) #achievementConsole .op-result strong span {
     font-size: 15.5px !important;
   }
-  html:root body:not(#_):not(#__) #achievementConsole .op-main-track .gem-bar {
+  html:root body:not(#_):not(#__) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
     height: 22px !important;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .composite-folder {
@@ -2742,7 +2765,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
 ) {
   color: #a8c7d4 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) :is(
   .insight-summary > article > b,
   .advice-result .insight-gain,
   #calculatorPage .calcresult,
@@ -2990,127 +3013,128 @@ html:root body:not(#_):not(#__) #versionPage #trophySongProgress .title-song-hea
 
   /* 9D. Category OP (#categoryExplorer .categorytoolbar) — Title Left, Select + Sort Coupled Right */
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    flex-wrap: wrap !important;
-    gap: 8px !important;
-    padding: 11px 15px !important;
-    margin-bottom: 14px !important;
-    border-radius: 14px !important;
-    background: var(--ds-l1-bg) !important;
-    border: 1px solid var(--ds-border-1) !important;
-    box-shadow: var(--ds-shadow-2) !important;
-    box-sizing: border-box !important;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background: var(--ds-l1-bg);
+    border: 1px solid var(--ds-border-1);
+    box-shadow: var(--ds-shadow-2);
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > div {
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    margin: 0 !important;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > label {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    margin: 0 !important;
-    font-size: 12.5px !important;
-    font-weight: 700 !important;
-    color: var(--ds-ink-2) !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar > label:first-of-type {
-    margin-left: auto !important;
+    margin-left: auto;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar select#categoryBy {
-    width: auto !important;
-    min-width: 132px !important;
-    min-height: 38px !important;
-    height: 38px !important;
-    padding: 0 28px 0 12px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    font-size: 13px !important;
-    box-sizing: border-box !important;
+    width: auto;
+    min-width: 132px;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 28px 0 12px;
+    border-radius: 8px;
+    margin: 0;
+    font-size: 13px;
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #categoryExplorer .categorytoolbar #categorySortDirection {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-height: 38px !important;
-    height: 38px !important;
-    min-width: 82px !important;
-    padding: 0 14px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    font-size: 13px !important;
-    font-weight: 750 !important;
-    line-height: 1 !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
-    box-sizing: border-box !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    height: 34px;
+    min-width: 82px;
+    padding: 0 14px;
+    border-radius: 8px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    box-sizing: border-box;
   }
 
-  /* 9E. Records List Header (#listHeader) — Title Left, Uniform-Height Controls Coupled Right */
+  /* 9E. Records List Header (#listHeader) — Clean Typographic Section Header */
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    flex-wrap: nowrap !important;
-    gap: 12px !important;
-    padding: 11px 15px !important;
-    margin: 10px 0 !important;
-    border-radius: 14px !important;
-    background: var(--ds-l1-bg) !important;
-    border: 1px solid var(--ds-border-1) !important;
-    box-shadow: var(--ds-shadow-2) !important;
-    box-sizing: border-box !important;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 4px 2px 10px;
+    margin: 10px 0;
+    border-radius: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--ds-border-2);
+    box-shadow: none;
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) #listTitle {
-    display: inline-flex !important;
-    align-items: baseline !important;
-    gap: 8px !important;
-    margin: 0 !important;
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-    white-space: nowrap !important;
-    line-height: 1.3 !important;
-    color: var(--ds-ink) !important;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    line-height: 1.3;
+    color: var(--ds-ink);
   }
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) .listtools {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    flex-wrap: nowrap !important;
-    gap: 8px !important;
-    margin-left: auto !important;
-    flex: 0 0 auto !important;
-    width: auto !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin-left: auto;
+    flex: 0 0 auto;
+    width: auto;
   }
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) .listtools > select:not([hidden]) {
-    min-height: 36px !important;
-    height: 36px !important;
-    padding: 0 28px 0 11px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    font-size: 13px !important;
-    box-sizing: border-box !important;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 28px 0 11px;
+    border-radius: 8px;
+    margin: 0;
+    font-size: 13px;
+    box-sizing: border-box;
   }
   html:root body:not(#_):not(#__) #listHeader:not([hidden]) .listtools > :is(.btn, button):not([hidden]) {
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    min-height: 36px !important;
-    height: 36px !important;
-    padding: 0 13px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    font-size: 12.5px !important;
-    font-weight: 750 !important;
-    line-height: 1 !important;
-    white-space: nowrap !important;
-    flex: 0 0 auto !important;
-    box-sizing: border-box !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 8px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    box-sizing: border-box;
   }
 }
 
@@ -3569,43 +3593,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage .c
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage .community-leave-btn:not(#___) {
   color: #fda4af !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-result108,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-kpi108 {
-  background: rgba(20, 28, 42, 0.94) !important;
-  border-color: rgba(84, 198, 172, 0.28) !important;
-  color: #e8f4f3 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-kpi108 b,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-dist-row108 b {
-  color: #f0faf8 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-kpi108 :is(span, small) {
-  color: #a4c2d0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-band-table108 th {
-  background: #192233 !important;
-  color: #7bfce0 !important;
-  border-color: rgba(84, 198, 172, 0.24) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-band-table108 td {
-  background: #131a27 !important;
-  color: #e2eef2 !important;
-  border-color: rgba(84, 198, 172, 0.18) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-band-table108 tbody tr:nth-child(even) td {
-  background: #182030 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-band-table108 tbody tr:hover td {
-  background: #1f2b40 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-table-hint108 {
-  background: #141c2a !important;
-  color: #9cb8c4 !important;
-  border-color: rgba(84, 198, 172, 0.22) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cs-dist-track108 {
-  background: #0d1320 !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage :is(.sample-ranks, .stat-rate-track) {
   background: #0e1522 !important;
 }
@@ -3875,18 +3862,18 @@ html:root body:not(#_):not(#__) #comboQueryPanel107 :is(.combo-cmd-row107, .comb
     margin-left: auto !important;
   }
   html:root body:not(#_):not(#__) #recordsTools :is(#cardMetric, .insight-tool-menu > summary) {
-    min-height: 34px !important;
-    height: 34px !important;
+    min-height: 34px;
+    height: 34px;
   }
   html:root body:not(#_):not(#__) .records-actions88 #exportScoreSheet87 {
-    margin-left: 0 !important;
+    margin-left: 0;
   }
   html:root body:not(#_):not(#__) #listHeader .listtools :is(#sortSelect, #sortDirection, #exportBtn) {
-    min-height: 34px !important;
-    height: 34px !important;
-    padding: 0 11px !important;
-    font-size: 12.5px !important;
-    border-radius: 9px !important;
+    min-height: 34px;
+    height: 34px;
+    padding: 0 11px;
+    font-size: 13px;
+    border-radius: 8px;
   }
   html:root body:not(#_):not(#__) #leaderboardPage .lb-header107 {
     align-items: center !important;
@@ -3948,12 +3935,6 @@ html:root body:not(#_):not(#__) #comboQueryPanel107 :is(.combo-cmd-row107, .comb
   html:root body:not(#_):not(#__) #gapRadarPanel105 .radar-filter-row105 {
     flex: 1 1 320px !important;
     width: auto !important;
-  }
-  html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile {
-    width: 100% !important;
-    max-width: 760px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
   }
   html:root body:not(#_):not(#__) #profilePage .home-quick-bar .home-quick-btn {
     flex: 0 1 176px !important;
@@ -4086,10 +4067,10 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 html:root body.mobile-render104:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail .rail-legend > span.rail-empty {
   box-shadow: none !important;
 }
-html:root body.mobile-render104:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
+html:root body.mobile-render104:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
   box-shadow: inset 0 2px 4px rgba(10, 22, 48, 0.20), inset 0 -1px 0 rgba(255, 255, 255, 0.65) !important;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]).mobile-render104:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]).mobile-render104:not(#_):not(#__):not(#___):not(#____) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.14) !important;
 }
 html:root body.mobile-render104:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole, #categoryExplorer .composite-folder) .gem-bar > i {
@@ -4125,10 +4106,10 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   html:root body:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail .rail-legend > span.rail-empty {
     box-shadow: none !important;
   }
-  html:root body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
+  html:root body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
     box-shadow: inset 0 2px 4px rgba(10, 22, 48, 0.20), inset 0 -1px 0 rgba(255, 255, 255, 0.65) !important;
   }
-  html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
+  html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(:is(#achievementConsole, #opSummaryRow) .op-main-track, #categoryExplorer .composite-folder > .gem-bar) {
     box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 255, 255, 0.14) !important;
   }
   html:root body:not(#_):not(#__):not(#___):not(#____) :is(#achievementConsole, #categoryExplorer .composite-folder) .gem-bar > i {
@@ -4853,15 +4834,6 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #profileEditor .board-previ
      trophy types (version image FX, plain image, text plate, sovereign seal)
      with guaranteed symmetric clearance from corner badges.
    ============================================================================ */
-@media (min-width: 761px) {
-  html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile {
-    width: 100% !important;
-    max-width: 760px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-}
-
 @media (min-width: 961px) {
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .profile-top {
     position: absolute !important;
@@ -4930,13 +4902,13 @@ html:root body:not(#_):not(#__) #searchRow #searchInput {
   min-width: 0 !important;
 }
 html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146 {
-  flex: 0 0 auto !important;
-  white-space: nowrap !important;
-  min-height: 38px !important;
-  padding: 0 13px !important;
-  font-size: 12.5px !important;
-  font-weight: 800 !important;
-  border-radius: 12px !important;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
 }
 html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146[hidden],
 html:root body:not(#_):not(#__) #filterPanel .op-inv-filter-group146[hidden] {
@@ -4951,7 +4923,7 @@ html:root body:not(#_):not(#__) #filterPanel .op-inv-toggle146 {
   gap: 7px !important;
   font-size: 13px !important;
   font-weight: 700 !important;
-  color: var(--ds-ink-1, #27223a) !important;
+  color: var(--ds-ink, #27223a);
   cursor: pointer !important;
   min-height: 30px !important;
 }
@@ -4968,10 +4940,10 @@ html:root body:not(#_):not(#__) #filterPanel .op-inv-toggle146 small {
     flex: 1 1 180px !important;
   }
   html:root body:not(#_):not(#__) #searchRow #quickOpInversionBtn146 {
-    flex: 0 0 auto !important;
-    min-height: 36px !important;
-    padding: 0 11px !important;
-    font-size: 12px !important;
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 }
 

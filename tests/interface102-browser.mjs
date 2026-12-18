@@ -26,7 +26,7 @@ try{
      const button=document.getElementById('mobileFilterBtn'),mobile=innerWidth<=760;
      const rect=e=>{const r=e.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height};};
      const overlap=(a,b)=>a.x<b.right-.5&&a.right>b.x+.5&&a.y<b.bottom-.5&&a.bottom>b.y+.5;
-     const br=rect(button),overview=rect(document.getElementById('achievementConsole'));
+     const br=rect(button),overview=rect(['achievementConsole','opSummaryRow'].map(id=>document.getElementById(id)).find(e=>e&&e.getClientRects().length)||document.getElementById('achievementConsole'));
      const heads=[...document.querySelectorAll('.has-level-export102')].map(e=>{
       const children=[...e.children].map(rect);return{level:e.querySelector('[data-export-level102]').dataset.exportLevel102,overlap:children.some((a,i)=>children.slice(i+1).some(b=>overlap(a,b))),outside:children.some(b=>b.x<rect(e).x-.5||b.right>rect(e).right+.5)};
      });
@@ -48,7 +48,7 @@ try{
  await page.setViewportSize({width:390,height:900});
  await page.evaluate(()=>{localStorage.setItem('chuni-art-theme','xvx');applyVisualTheme();});
  await page.locator('[data-tab=records]').click();await page.locator('[data-record-view=all]').click();
- assert.equal(await page.locator('#exportLevelSheet99').innerText(),'分数列表');
+ assert.equal(await page.locator('#exportLevelSheet99').innerText(),'导出分数表');
  await page.locator('#mobileFilterBtn').click();await page.waitForFunction(()=>document.body.classList.contains('filter-open'));
  await page.evaluate(()=>document.querySelectorAll('#filterPanel details').forEach(e=>e.open=true));
  await page.locator('[data-group=level][value="13+"]').check();
@@ -90,7 +90,7 @@ try{
  await page.evaluate(()=>{reset(false);rankingMode='mixed50';render();});
  await page.locator('[data-tab=profile]').click();await page.locator('#openToolboxBtn').click();
  await page.selectOption('#toolboxDialog [data-slot-index="0"]','scores');
- assert.equal(await page.locator('#homeQuickBar [data-home-tool="scores"]').innerText(),'分数列表');
+ assert.equal(await page.locator('#homeQuickBar [data-home-tool="scores"]').innerText(),'导出分数表');
  await page.locator('#toolboxDialog [data-toolbox-id="scores"]').click();
  await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:30000});
  assert.equal(await page.locator('#shareExportDialog h2').innerText(),'分数列表导出');assert.equal(await page.locator('#shareExportLevel').isDisabled(),false);

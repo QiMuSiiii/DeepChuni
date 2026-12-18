@@ -94,19 +94,57 @@ try {
     await page.waitForTimeout(100);
     const darkInfo = await page.evaluate(() => {
       const ph = document.querySelector('.player-home');
+      const cp = document.querySelector('.player-home .compact-player');
+      const h2 = document.querySelector('.player-home .compact-name h2');
       const ob = document.getElementById('onboardingCard197');
       return {
         phBgImg: ph ? getComputedStyle(ph).backgroundImage : '',
         phInk: ph ? getComputedStyle(ph).color : '',
+        cpBg: cp ? getComputedStyle(cp).backgroundColor : '',
+        cpBgImg: cp ? getComputedStyle(cp).backgroundImage : '',
+        h2Color: h2 ? getComputedStyle(h2).color : '',
         obBgImg: ob ? getComputedStyle(ob).backgroundImage : '',
         obInk: ob ? getComputedStyle(ob).color : ''
       };
     });
     assert.ok(!darkInfo.phBgImg.includes('rgb(255, 222, 249)'), `${theme} .player-home must not use light pastel rainbow: ${darkInfo.phBgImg}`);
+    assert.equal(darkInfo.cpBgImg, 'none', `${theme} .compact-player must not paint a light gradient overlay: ${darkInfo.cpBgImg}`);
+    const cpAlphaMatch = String(darkInfo.cpBg || '').match(/rgba\(\d+,\s*\d+,\s*\d+,\s*([\d.]+)\)/);
+    const cpAlpha = cpAlphaMatch ? Number(cpAlphaMatch[1]) : 1;
+    const cpRgb = parseRgb(darkInfo.cpBg);
+    assert.ok(cpRgb && cpAlpha >= 0.45 && relLum(cpRgb) < 0.15, `${theme} .compact-player inner card must be an opaque/smoked dark surface, got ${darkInfo.cpBg}`);
+    const h2Rgb = parseRgb(darkInfo.h2Color);
+    assert.ok(h2Rgb && relLum(h2Rgb) > 0.7, `${theme} .compact-name h2 ink must be high-contrast light on dark inner card, got ${darkInfo.h2Color}`);
     assert.ok(darkInfo.obBgImg.includes('linear-gradient'), `${theme} #onboardingCard197 must use dark surface gradient: ${darkInfo.obBgImg}`);
     const obInkRgb = parseRgb(darkInfo.obInk);
     assert.ok(obInkRgb && relLum(obInkRgb) > 0.7, `${theme} #onboardingCard197 ink must be light on dark surface: ${darkInfo.obInk}`);
   }
+
+  // Stage 1 dark-theme & Clean Dark regression guards:
+  // 1) Clean Dark must keep neutral Mantine blue --ds-accent (#1971c2), never paradiselost mint (#2ef2b8 / #34f5b5)
+  await page.evaluate(async () => {
+    window.DeepChuniCleanUI174.setStyle('clean');
+    window.DeepChuniCleanUI174.setScheme('dark');
+    await ensureCss198('clean', 'cleanUiCss198');
+  });
+  await page.waitForTimeout(100);
+  const cleanDarkAccent = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--ds-accent').trim().toLowerCase());
+  assert.equal(cleanDarkAccent, '#1971c2', `Clean Dark --ds-accent must not bleed paradiselost mint-green, got ${cleanDarkAccent}`);
+
+  // 2) Empty #modeLabel must collapse (display: none) in classic theme so logged-in header has no blank pill
+  await page.evaluate(() => {
+    window.DeepChuniCleanUI174.setStyle('classic');
+    document.body.dataset.artTheme = 'xvx';
+    const ml = document.getElementById('modeLabel');
+    if (ml) { ml.dataset.prevText = ml.textContent; ml.textContent = ''; }
+  });
+  const emptyModeDisp = await page.evaluate(() => {
+    const ml = document.getElementById('modeLabel');
+    const disp = ml ? getComputedStyle(ml).display : 'none';
+    if (ml && ml.dataset.prevText !== undefined) { ml.textContent = ml.dataset.prevText; delete ml.dataset.prevText; }
+    return disp;
+  });
+  assert.equal(emptyModeDisp, 'none', 'Empty #modeLabel must not render a visible blank pill');
 
   // U-8: Clean Light muted tokens & XVX community stats captions / MASTER badge meet WCAG AA >= 4.5:1
   await page.evaluate(async () => {

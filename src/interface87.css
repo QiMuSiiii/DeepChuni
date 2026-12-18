@@ -1,6 +1,6 @@
 /* v87: Stable friend-code rows, premium rating colors, consistent OP watermarks. */
-body .rating-tone.rating-rainbow{background-image:linear-gradient(105deg,#bb82ac,#b89c57,#6cae9e,#7f9fcb,#a28ac5)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important}
-body .rating-tone.rating-extreme{background-image:linear-gradient(105deg,#c42b76,#b17d18,#168f72,#247dbc,#7943b6)!important;background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important}
+body .rating-tone.rating-rainbow{background-image:linear-gradient(105deg,#bb82ac,#b89c57,#6cae9e,#7f9fcb,#a28ac5);background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important}
+body .rating-tone.rating-extreme{background-image:linear-gradient(105deg,#c42b76,#b17d18,#168f72,#247dbc,#7943b6);background-clip:text!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important}
 body .compact-profile #homeFriendCodeBox{display:flex!important;align-items:center;flex-wrap:nowrap!important;gap:4px;height:24px;min-height:24px;max-width:100%;min-width:0;white-space:nowrap!important}
 #homeFriendCodeText{display:block;flex:0 1 auto;min-width:0;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-family:var(--number-font);font-variant-numeric:tabular-nums;line-height:24px}
 body :is(#toggleFriendCodeBtn,#toggleLevelBtn){display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;min-height:24px;padding:3px;border:1px solid currentColor;border-radius:7px;color:inherit;background:#ffffff50;opacity:.8}

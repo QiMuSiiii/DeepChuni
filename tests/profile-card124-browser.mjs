@@ -187,7 +187,10 @@ try{
   assert.equal(await dialog.locator('[data-card-add-text]').isDisabled(),false);
   await dialog.locator('[data-card-standard]').click();
   await page.waitForFunction(()=>document.querySelector('#shareExportDialog[open] #shareExportDownload')?.disabled===false);
+  assert.equal(await dialog.evaluate(el=>el.open),true);
   await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
+  assert.equal(await dialog.evaluate(el=>el.open),true);
+  await close();
   await page.evaluate(()=>{
    localStorage.setItem('chuni-profile-card:guest:'+current.key,JSON.stringify({
     theme:'mate',signature:'旧版草稿',character:'penguin-regeneration',

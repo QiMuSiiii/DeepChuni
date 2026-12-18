@@ -13,6 +13,8 @@ const BUDGET = {
   maxTotalBrKB: 1500,
   maxAppJsRawKB: 1475,
   maxAppJsBrKB: 380,
+  maxAppCssRawKB: 1640,
+  maxAppCssBrKB: 226,
   forbidOnBoot: [
     /^\/api\/community\/chunirec/,
     /^\/api\/catalog\?fast=1/,
@@ -92,6 +94,8 @@ try {
   assert.ok(totalBrKB <= BUDGET.maxTotalBrKB, `Total br ${totalBrKB}KB > budget ${BUDGET.maxTotalBrKB}KB`);
   assert.ok(summary.appJsRawKB <= BUDGET.maxAppJsRawKB, `/app.js raw ${summary.appJsRawKB}KB > budget ${BUDGET.maxAppJsRawKB}KB`);
   assert.ok(summary.appJsBrKB <= BUDGET.maxAppJsBrKB, `/app.js br ${summary.appJsBrKB}KB > budget ${BUDGET.maxAppJsBrKB}KB`);
+  assert.ok(summary.appCssRawKB > 0 && summary.appCssRawKB <= BUDGET.maxAppCssRawKB, `/app.css raw ${summary.appCssRawKB}KB > budget ${BUDGET.maxAppCssRawKB}KB`);
+  assert.ok(summary.appCssBrKB > 0 && summary.appCssBrKB <= BUDGET.maxAppCssBrKB, `/app.css br ${summary.appCssBrKB}KB > budget ${BUDGET.maxAppCssBrKB}KB`);
 
   for (const rx of BUDGET.forbidOnBoot) {
     const hit = entries.find(e => rx.test(e.path));

@@ -206,7 +206,7 @@ function buildDailyShareText197(kind='all',dateKey=todayKeyUTC8()){
  if(kind==='lens'&&st.lens){
   const scoreTxt=st.lens.won?`${st.lens.tries}/${st.lens.max} ✦`:`X/${st.lens.max}`;
   return [
-   `DeepChuni 每日挑战 #${num} · 曲绘显微镜 (${dateKey})`,
+   `DeepChuni 每日挑战 #${num} · 曲绘猜歌 (${dateKey})`,
    scoreTxt,
    st.lens.grid||'🟩',
    `${origin}/?daily=lens`
@@ -217,7 +217,7 @@ function buildDailyShareText197(kind='all',dateKey=todayKeyUTC8()){
   `DeepChuni 每日三联 #${num} (${dateKey}) · ${st.wonCount}/3 通关`,
   fmtLine('📝','Wordle',st.wordle),
   fmtLine('🎼','看谱猜歌',st.chartle),
-  fmtLine('🎨','曲绘显微镜',st.lens),
+  fmtLine('🎨','曲绘猜歌',st.lens),
   st.streak>0?`🔥 连续打卡 ${st.streak} 天 · ${origin}/?daily=1`:`${origin}/?daily=1`
  ].join('\n');
 }
@@ -720,7 +720,7 @@ function createSongAutocomplete151(inputEl,listEl,opts={}){
   if(e.key==='ArrowDown'){e.preventDefault();focusIdx=(focusIdx+1)%matches.length;updateFocus();}
   else if(e.key==='ArrowUp'){e.preventDefault();focusIdx=(focusIdx-1+matches.length)%matches.length;updateFocus();}
   else if(e.key==='Enter'){e.preventDefault();pick(focusIdx>=0?focusIdx:0);}
-  else if(e.key==='Escape'){e.stopPropagation();close();}
+  else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
  };
  const onDocClick=e=>{if(!inputEl.contains(e.target)&&!listEl.contains(e.target))close();};
  inputEl.addEventListener('input',onInput);
@@ -746,7 +746,7 @@ const QQ_CMD_GROUPS151=[
   items:[
    {short:'ds 14+',full:'定数表 14+',desc:'指定等级完整定数长图，可加版本/曲库后缀',demos:['ds 14+','ds 14+ 2026','ds 13 jp pl']},
    {short:'ds 14.8',full:'定数查歌 14.8',desc:'输入小数自动按细定数查歌',demos:['ds 14.8','ds 15.2 jp mate']},
-   {short:'cg 外神 / cg 外神 mas',full:'查歌 外神 / 查歌 外神 MAS',desc:'不带难度回高颜值总览图，带 EXP/MAS/ULT/WE 直出高清谱面',demos:['cg Daphnis','cg 外神 mas','歌 2339 ult']},
+   {short:'cg 外神 / cg 外神 mas',full:'查歌 外神 / 查歌 外神 MAS',desc:'不带难度回乐曲总览图，带 EXP/MAS/ULT/WE 直出高清谱面',demos:['cg Daphnis','cg 外神 mas','歌 2339 ult']},
    {short:'sj 14 mas',full:'随机 14 MAS',desc:'按等级与难度随机抽曲',demos:['sj 14+','sj 14 mas']},
    {short:'猜歌 / 看谱猜歌 / 小游戏',full:'群内互动猜歌小游戏（5 玩法 · 支持限定范围）',desc:'支持限定等级(14+/14-14+)、定数(14.5-15.4)、乐曲种类(原创/东方/术力口等)、版本(origin~mate)、区服与黑谱；猜中/揭晓统一发查歌乐曲总览卡',demos:['小游戏','猜歌 原创 14+','看谱猜歌 东方 14.0-14.9','开字母 luminous 日服','wordle 术力口','高低擂台 偏难']},
    {short:'sss 15 / sssp 14.9 日服曲库',full:'鸟率 / 鸟加率 / AJ率 / AJC率',desc:'默认国服曲库与国服定数，加「日服 / 日服曲库 / jp」切日服曲库与日服定数（加 cs 切 CS）',demos:['sss 15','sssp 14.9 日服曲库','aj 15.5 jp','ajc 15 cs asc']}
@@ -867,11 +867,11 @@ function openCommandGuide151(initialTab='qq'){
     <section class="cmd-section151">
      <h3>站内快捷键</h3>
      <div class="cmd-key-grid151">
-      <div class="cmd-key-item151"><kbd>Alt + I</kbd><div><b>一键筛查 OP 倒挂</b><small>快速切换「低难度 OP 更高」筛选，再按还原</small></div></div>
+      <div class="cmd-key-item151"><kbd>Alt + I</kbd><div><b>一键筛查 OP 倒挂</b><small>快速切换「OP 倒挂」筛选，再按还原</small></div></div>
       <div class="cmd-key-item151"><kbd>Alt + L</kbd><div><b>角色等级进度速跳</b><small>在「收藏品进度 → 我的角色」一键直达目标角色等级计算器</small></div></div>
       <div class="cmd-key-item151"><kbd>Esc</kbd><div><b>关闭弹窗 / 联想列表</b><small>支持 Esc 或点击空白处快速关闭</small></div></div>
       <div class="cmd-key-item151"><kbd>↑ ↓ Enter</kbd><div><b>曲目联想选择</b><small>猜歌大厅、谱面查看、梯度表与宾果通用</small></div></div>
-      <div class="cmd-key-item151"><kbd>别名 / 拼音</kbd><div><b>全站模糊搜索</b><small>支持 974+ 别名与全曲拼音检索</small></div></div>
+      <div class="cmd-key-item151"><kbd>别名 / 拼音</kbd><div><b>全站模糊搜索</b><small>支持曲目别名与全曲拼音检索</small></div></div>
      </div>
     </section>`;
   }
@@ -889,10 +889,6 @@ function openCommandGuide151(initialTab='qq'){
    <div class="arcade-body151 cmd-guide-body151">${bodyHtml}</div>`;
 
   d.querySelector('#cmdGuideCloseBtn152')?.addEventListener('click',e=>{e.preventDefault();d.close();});
-  if(!d.dataset.backdropBound152){
-   d.dataset.backdropBound152='1';
-   d.addEventListener('click',e=>{if(e.target===d)d.close();});
-  }
   d.querySelectorAll('[data-cmd-tab]').forEach(btn=>{
    btn.onclick=()=>{activeCommandTab151=btn.dataset.cmdTab;paint();};
   });
@@ -917,7 +913,7 @@ function openCommandGuide151(initialTab='qq'){
   });
  };
  paint();
- if(!d.open)d.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();
 }
 
 // ============================================================================
@@ -927,32 +923,31 @@ function captureChartViewerOrigin164(payload){
  if(payload?.returnTo&&typeof payload.returnTo.restore==='function')return payload.returnTo;
  // The viewer stacks on top of whichever dialog opened it, so closing it (关闭 / Esc / 返回) reveals that
  // dialog unchanged. restore() only re-opens the origin if something else closed it meanwhile.
+ const openDlg=d=>{if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();};
  const stacked=(dlg,label,reopen)=>({label,stacked:true,restore:()=>{if(!dlg.open){try{reopen();}catch{}}}});
- const detailDlg=document.getElementById('detailDialog');
- if(detailDlg?.open){
-  const savedRow=payload?.row||window.__detailCurrentRow164||null;
-  return stacked(detailDlg,'返回谱面详情',()=>{if(savedRow&&typeof detail==='function')detail(savedRow);else detailDlg.showModal();});
- }
- const encycDlg=document.getElementById('encyclopediaDialog158');
- if(encycDlg?.open)return stacked(encycDlg,'返回乐曲情报',()=>encycDlg.showModal());
- const hub=document.getElementById('arcadeHubDialog151');
- if(hub?.open){
-  const savedTab=activeArcadeTab151||'guess';
-  const savedSub=savedTab==='guess'?(window.__guessActiveSub164||'wordle'):null;
-  const subLabels={wordle:'Wordle',chartle:'看谱猜歌',lens:'曲绘',letters:'开字母',hl:'高低擂台'};
-  const tabLabels={guess:'猜歌大厅',tierlist:'梯度表',bingo:'出勤宾果'};
-  const lbl=savedTab==='guess'?(subLabels[savedSub]||'猜歌大厅'):(tabLabels[savedTab]||'互动工坊');
-  return stacked(hub,'返回'+lbl,()=>openArcadeHub151(savedTab,savedSub?{subGame:savedSub,preserveRound:true}:null));
- }
- // Any other open modal (待打清单, 工具箱, B50 沙盒…): stay stacked above it.
- const parent=[...document.querySelectorAll('dialog[open]')].filter(x=>x.id!=='chartViewerDialog152').pop();
- if(parent){
-  const title=(parent.querySelector('.dialoghead h2')?.textContent||'').replace(/\s*To-Do$/,'').trim();
-  return stacked(parent,'返回'+(title||'上一层'),()=>parent.showModal());
+ const topDlg=(typeof DialogStack!=='undefined'&&DialogStack.top())||[...document.querySelectorAll('dialog[open]')].filter(x=>x.id!=='chartViewerDialog152').pop()||null;
+ if(topDlg&&topDlg.id!=='chartViewerDialog152'){
+  if(topDlg.id==='detailDialog'){
+   const savedRow=payload?.row||window.__detailCurrentRow164||null;
+   return stacked(topDlg,'返回谱面详情',()=>{if(savedRow&&typeof detail==='function')detail(savedRow);else openDlg(topDlg);});
+  }
+  if(topDlg.id==='encyclopediaDialog158'||topDlg.id==='songIntelDialog158'){
+   return stacked(topDlg,'返回乐曲情报',()=>openDlg(topDlg));
+  }
+  if(topDlg.id==='arcadeHubDialog151'){
+   const savedTab=activeArcadeTab151||'guess';
+   const savedSub=savedTab==='guess'?(window.__guessActiveSub164||'wordle'):null;
+   const subLabels={wordle:'Wordle',chartle:'看谱猜歌',lens:'曲绘猜歌',letters:'开字母',hl:'高低擂台'};
+   const tabLabels={guess:'猜歌大厅',tierlist:'梯度表',bingo:'出勤宾果'};
+   const lbl=savedTab==='guess'?(subLabels[savedSub]||'猜歌大厅'):(tabLabels[savedTab]||'互动工坊');
+   return stacked(topDlg,'返回'+lbl,()=>openArcadeHub151(savedTab,savedSub?{subGame:savedSub,preserveRound:true}:null));
+  }
+  const title=(topDlg.querySelector('.dialoghead h2')?.textContent||'').replace(/\s*To-Do$/,'').trim();
+  return stacked(topDlg,'返回'+(title||'上一层'),()=>openDlg(topDlg));
  }
  if(typeof tab==='string'&&tab==='games'){
   const savedSub=window.__guessActiveSub164||'wordle';
-  const subLabels={wordle:'Wordle',chartle:'看谱猜歌',lens:'曲绘',letters:'开字母',hl:'高低擂台'};
+  const subLabels={wordle:'Wordle',chartle:'看谱猜歌',lens:'曲绘猜歌',letters:'开字母',hl:'高低擂台'};
   return {
    label:'返回'+(subLabels[savedSub]||'小游戏'),
    restore:()=>{if(typeof goto==='function'&&tab!=='games')goto('games');}
@@ -980,7 +975,6 @@ function openChartViewerDialog152(payload=null){
   d=document.createElement('dialog');
   d.id='chartViewerDialog152';
   d.className='arcade-dialog151 chart-viewer-dialog152';
-  d.addEventListener('click',e=>{if(e.target===d)d.close();});
   document.body.append(d);
  }
  if(!d.querySelector('#chartViewerBody152')){
@@ -1008,7 +1002,7 @@ function openChartViewerDialog152(payload=null){
   });
  }
  updateChartViewerBackBtn164(d);
- if(!d.open)d.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();
  const host=d.querySelector('#chartViewerBody152');
  if(host){
   const fn=tabRenderers151.chart;
@@ -1057,7 +1051,6 @@ function openArcadeHub151(targetTab='guess',payload=null){
   d.addEventListener('close',()=>{
    if(typeof window.DeepChuniArcade151?.stopChartleAudio==='function')window.DeepChuniArcade151.stopChartleAudio();
   });
-  d.addEventListener('click',e=>{if(e.target===d)d.close();});
   document.body.append(d);
  }
  if(!d.querySelector('#arcadeTabContent151')){
@@ -1075,7 +1068,7 @@ function openArcadeHub151(targetTab='guess',payload=null){
     ${ARCADE_TABS151.map(t=>`<button type="button" class="arcade-tab151" data-arcade-tab="${t.id}" role="tab" aria-selected="false"><span>${esc151(t.label)}</span></button>`).join('')}
    </div>
    <div class="arcade-body151" id="arcadeTabContent151"></div>`;
-  d.querySelector('#arcadeOpenCmdBtn151').onclick=()=>{d.close();openCommandGuide151('qq');};
+  d.querySelector('#arcadeOpenCmdBtn151').onclick=()=>{openCommandGuide151('qq');};
   d.querySelector('#arcadeCloseBtn152').onclick=e=>{e.preventDefault();d.close();};
   d.querySelectorAll('[data-arcade-tab]').forEach(btn=>{
    btn.onclick=()=>{
@@ -1087,7 +1080,7 @@ function openArcadeHub151(targetTab='guess',payload=null){
  }
  const gamesHost167=document.getElementById('gamesPageHost167');
  if(gamesHost167)gamesHost167.innerHTML='';
- if(!d.open)d.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();
  renderArcadeActiveTab151(payload);
 }
 

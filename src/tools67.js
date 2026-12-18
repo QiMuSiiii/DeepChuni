@@ -67,12 +67,13 @@ function ratingSongAdvice(allRows,options={}){
 }
 async function openRecommendations(kind='op'){
  if(current?.empty){toast('请先绑定数据源或导入成绩');return;}
- const d=insightDialog('recommendDialog',kind==='rating'?'Rating 推分分析':'补 OP 建议'),body=d.querySelector('.insight-body');
+ const d=insightDialog('recommendDialog',kind==='rating'?'推 Rating 建议':'补 OP 建议'),body=d.querySelector('.insight-body');
  const DIFF_SHORT=['BAS','ADV','EXP','MAS','ULT'];
  let context=analysisContextKey(),all=[],pageNumber=1,pageSize=20,useFilters=false,minValue='10',maxValue='16',search='',diffSet=new Set(),levelSet=new Set(),poolFilter='all',cacheKey='',cache=[],orderKeys=new Map(),sortMode='random',sortDirection=-1;
  body.innerHTML=`<div class="advice-topbar93"><div class="advice-kind-switch"><button class="btn ${kind==='op'?'gold':''}" data-recommend-kind="op" aria-pressed="${kind==='op'}">补 OP</button><button class="btn ${kind==='rating'?'gold':''}" data-recommend-kind="rating" aria-pressed="${kind==='rating'}">推 Rating</button></div></div><div id="adviceKpiBar127" class="advice-kpi-bar127"></div><div id="adviceQuickFilters127" class="advice-quick-filters127"></div><details class="advice-options93" id="adviceOptions93"><summary><span>更多筛选与排序</span><small id="adviceSettingsHint93"></small></summary><div class="insight-controls advice-toolbar">${kind==='op'?'<div class="advice-range-inputs"><label>最低定数<input type="text" inputmode="decimal" id="adviceMinConst" value="10" aria-label="最低定数"></label><span>～</span><label>最高定数<input type="text" inputmode="decimal" id="adviceMaxConst" value="16" aria-label="最高定数"></label></div><label class="checkbox-row"><input type="checkbox" id="adviceUseFilters">使用当前筛选</label>':''}<label class="advice-search">搜索乐曲<input type="search" id="adviceSearch" placeholder="曲名、拼音、别名或 ID"></label><label>每页<select id="advicePageSize"><option value="20">20 首</option><option value="50">50 首</option><option value="100">100 首</option></select></label></div></details><p id="adviceStatus" role="status">正在分析…</p><div id="adviceResults"></div><nav id="advicePagination" class="tool-pagination" aria-label="建议列表分页"></nav>`;
  d.scrollTop=0;
  body.querySelector('.advice-topbar93').insertAdjacentHTML('beforeend','<button class="btn advice-reroll" id="adviceReroll" type="button">换一批</button>');
+ if(typeof DialogStack!=='undefined')DialogStack.registerLayer(d,()=>{const opt=d.querySelector('#adviceOptions93');if(opt?.open){opt.open=false;return true;}return false;});
  const sortChoices=[['random','随机推荐'],['gain',kind==='rating'?'Rating 收益':'本次 OP 收益'],...(kind==='op'?[['opGap','距理论 OP']]:[]),['scoreGap','目标分差'],['constant','谱面定数'],['score','当前分数'],['title','曲名']];
  body.querySelector('.advice-toolbar').insertAdjacentHTML('beforeend','<div class="advice-order91"><label>排序<select id="adviceSort91">'+sortChoices.map(([id,label])=>'<option value="'+id+'">'+label+'</option>').join('')+'</select></label><button id="adviceDirection91" class="btn small" type="button" disabled>↓ 降序</button></div>');
  $('#adviceSort91').onchange=e=>{sortMode=e.target.value;sortDirection=['title','scoreGap'].includes(sortMode)?1:-1;cacheKey='';pageNumber=1;draw();};
@@ -167,7 +168,7 @@ async function openRecommendations(kind='op'){
      ${jacket}
      <div class="advice-main127">
       <div class="advice-song">
-       <b title="${esc(r.title)}">${esc(r.title)}</b>
+       <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''} title="${esc(r.title)}">${esc(r.title)}</b>
        <div class="advice-badges127">
         <span class="advice-diff-badge127 diff-${r.level_index}">${DIFF_SHORT[r.level_index]||'MAS'} ${esc(r.level||'')}</span>
         <span class="advice-const-badge127">定数 ${r.constant?.toFixed(1)??'未知'}</span>
@@ -198,7 +199,7 @@ async function openRecommendations(kind='op'){
     ${jacket}
     <div class="advice-main127">
      <div class="advice-song">
-      <b title="${esc(r.title)}">${esc(r.title)}</b>
+      <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''} title="${esc(r.title)}">${esc(r.title)}</b>
       <div class="advice-badges127">
        <span class="advice-diff-badge127 diff-${r.level_index}">${DIFF_SHORT[r.level_index]||'MAS'} ${esc(r.level||'')}</span>
        <span class="advice-const-badge127">定数 ${r.constant?.toFixed(1)??'未知'}</span>
@@ -228,7 +229,8 @@ async function openRecommendations(kind='op'){
  if($('#adviceMinConst'))$('#adviceMinConst').oninput=e=>{minValue=e.target.value;reset();};if($('#adviceMaxConst'))$('#adviceMaxConst').oninput=e=>{maxValue=e.target.value;reset();};if($('#adviceUseFilters'))$('#adviceUseFilters').onchange=e=>{useFilters=e.target.checked;reset();};
  $('#adviceSearch').oninput=e=>{search=e.target.value.trim();reset();};$('#advicePageSize').onchange=e=>{pageSize=Number(e.target.value);reset();};
  const onScoreChange=()=>{_adviceMemo67.clear();rebuild();};
- document.addEventListener('chuni:score-change',onScoreChange);d.addEventListener('close',()=>document.removeEventListener('chuni:score-change',onScoreChange),{once:true});
+ const onRecClose=()=>{if(d.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(d))){d.addEventListener('close',onRecClose,{once:true});return;}document.removeEventListener('chuni:score-change',onScoreChange);};
+ document.addEventListener('chuni:score-change',onScoreChange);d.addEventListener('close',onRecClose,{once:true});
  const hadStats=!!insightStatsIndex;
  const warmMemoKey=kind==='rating'?['rating127',context,hadStats].join('|'):['op',context,10,16,hadStats].join('|');
  if(_adviceMemo67.has(warmMemoKey)){

@@ -482,9 +482,9 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .todo-card-tag264 { color:
   }
   #todoQueueDialog105 .todo-smart-btns107 .btn {
     min-width: 0;
-    padding: 3px 2px !important;
-    font-size: 10.5px !important;
-    white-space: nowrap !important;
+    padding: 3px 2px;
+    font-size: 11px;
+    white-space: nowrap;
     justify-content: center;
   }
   /* Row 1: search + batch toggle · Row 2: difficulty chips + sort */
@@ -513,6 +513,8 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .todo-card-tag264 { color:
 /* Narrow phones (≤400px, e.g. 320/360/375 widths): keep every control on its row without clipping. */
 @media (max-width: 400px) {
   .todo-btn-suffix264 { display: none; }
+  #todoQueueDialog105 .todo-smart-btns107 { display: flex; flex-wrap: wrap; gap: 4px; }
+  #todoQueueDialog105 .todo-smart-btns107 .btn { flex: 1 0 auto; padding: 3px 6px; }
   .todo-diff-chip264 { padding: 0 1px; font-size: 10px; letter-spacing: 0; }
 }
 

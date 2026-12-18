@@ -56,9 +56,9 @@ const postProd = (p, bodyObj) => worker.fetch(new Request('https://deepchuni.xyz
 }), env);
 
 // ============================================================================
-// 1. Multiplayer Host Pacing & Rounds API + Advance Clue + 乐曲种类 Clue Text
+// 1. Multiplayer Host Pacing & Rounds API + Advance Clue + 乐曲分类 Clue Text
 // ============================================================================
-console.log('1) Testing Multiplayer Host Pacing, Rounds, Advance Clue & 乐曲种类...');
+console.log('1) Testing Multiplayer Host Pacing, Rounds, Advance Clue & 乐曲分类...');
 const roomChartleRes = await (await postProd('/api/mp/rooms', {
   nickname: '节奏房主',
   roomName: '极速看谱房',
@@ -85,11 +85,11 @@ assert.equal(start1.room.status, 'playing');
 const stageDur = start1.room.round.stageEndsAt - start1.room.round.startedAt;
 assert.ok(stageDur >= 5500 && stageDur <= 6500, `Expected custom 6s clue interval, got ${stageDur}ms`);
 
-// Host advances clue early -> stage 2 must contain 乐曲种类 and NOT 曲风
+// Host advances clue early -> stage 2 must contain 乐曲分类 and NOT 曲风
 const advRes = await (await postProd(`/api/mp/rooms/${code1}/next`, { pid: host1.id, ptok: host1.token, action: 'advance_clue' })).json();
 assert.equal(advRes.room.round.stage, 2, 'advance_clue immediately moves to stage 2');
 const cluesText = (advRes.room.round.clues || []).join(' | ');
-assert.ok(cluesText.includes('乐曲种类'), 'Stage 2 clue must use 乐曲种类: ' + cluesText);
+assert.ok(cluesText.includes('乐曲分类'), 'Stage 2 clue must use 乐曲分类: ' + cluesText);
 assert.ok(!cluesText.includes('曲风'), 'Stage 2 clue must NOT use 曲风: ' + cluesText);
 
 // Non-host cannot adjust pacing mid-match
@@ -132,9 +132,9 @@ await postProd(`/api/mp/rooms/${code2}/join`, { nickname: '围观好友2' });
 const start2 = await (await postProd(`/api/mp/rooms/${code2}/start`, { pid: host2.id, ptok: host2.token })).json();
 const pickId = start2.room.round.candidates[0].id;
 await postProd(`/api/mp/rooms/${code2}/pick`, { pid: host2.id, ptok: host2.token, songId: pickId });
-// Host triggers advance_clue on draw mode -> must use 乐曲种类!
+// Host triggers advance_clue on draw mode -> must use 乐曲分类!
 const drawAdv = await (await postProd(`/api/mp/rooms/${code2}/next`, { pid: host2.id, ptok: host2.token, action: 'advance_clue' })).json();
-assert.ok((drawAdv.room.round.hints || []).some(h => h.includes('乐曲种类') && !h.includes('曲风')), 'Draw hint must use 乐曲种类: ' + JSON.stringify(drawAdv.room.round.hints));
+assert.ok((drawAdv.room.round.hints || []).some(h => h.includes('乐曲分类') && !h.includes('曲风')), 'Draw hint must use 乐曲分类: ' + JSON.stringify(drawAdv.room.round.hints));
 
 const roomLobbyRes = await (await postProd('/api/mp/rooms', {
   nickname: '大厅房主',
@@ -313,7 +313,7 @@ try {
     await mctx.close();
   }
 
-  // --- B. Single-Player Chartle Scroll Guide + Wordle 乐曲种类 (Desktop + Mobile + Clean Dark) ---
+  // --- B. Single-Player Chartle Scroll Guide + Wordle 乐曲分类 (Desktop + Mobile + Clean Dark) ---
   {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
@@ -323,9 +323,9 @@ try {
     await page.locator('nav.tabs .tab[data-tab="games"]').click();
     await page.locator('[data-gs-sub="wordle"]').waitFor({ state: 'visible' });
 
-    // Check Wordle header & filter use 乐曲种类 (zero 曲风)
+    // Check Wordle header & filter use 乐曲分类 (zero 曲风)
     const wdText = await page.locator('#gamesPage').innerText();
-    assert.ok(wdText.includes('乐曲种类'), 'Wordle uses 乐曲种类');
+    assert.ok(wdText.includes('乐曲分类'), 'Wordle uses 乐曲分类');
     assert.ok(!wdText.includes('曲风'), 'Wordle has zero 曲风');
 
     // Switch to 看谱猜歌
@@ -348,7 +348,7 @@ try {
         botCueHidden: Boolean(!botCue || botCue.hidden),
         barVisible: Boolean(bar && !bar.hidden),
         barText: bar?.textContent?.trim() || '',
-        hasGenreTerm: txt.includes('乐曲种类'),
+        hasGenreTerm: txt.includes('乐曲分类'),
         hasOldTerm: txt.includes('曲风')
       };
     });
@@ -357,7 +357,7 @@ try {
     assert.equal(spGuideState.topCueVisible, true, 'Top scroll-up guide cue is visible initially');
     assert.ok(spGuideState.topCueText.includes('向上滑动'), 'Top cue instructs scrolling up: ' + spGuideState.topCueText);
     assert.equal(spGuideState.barVisible, true, 'Bottom scroll guide bar is visible');
-    assert.equal(spGuideState.hasGenreTerm, true, 'Chartle clues show 乐曲种类');
+    assert.equal(spGuideState.hasGenreTerm, true, 'Chartle clues show 乐曲分类');
     assert.equal(spGuideState.hasOldTerm, false, 'Chartle clues have ZERO 曲风');
     if (SHOT_DIR) await page.locator('#gamesPage').screenshot({ path: path.join(SHOT_DIR, '04_sp_chartle_desktop.png') });
 
@@ -416,7 +416,7 @@ try {
         barVisible: Boolean(bar && !bar.hidden),
         paceBtnVisible: Boolean(paceBtn && !paceBtn.hidden),
         advBtnVisible: Boolean(advBtn && !advBtn.hidden),
-        hasGenreTerm: stageTxt.includes('乐曲种类'),
+        hasGenreTerm: stageTxt.includes('乐曲分类'),
         hasOldTerm: stageTxt.includes('曲风')
       };
     });
@@ -424,7 +424,7 @@ try {
     assert.equal(mpGuideState.barVisible, true, 'MP Chartle bottom guide bar visible');
     assert.equal(mpGuideState.paceBtnVisible, true, 'Host ⏱ 节奏/轮次 button visible mid-match');
     assert.equal(mpGuideState.advBtnVisible, true, 'Host ⚡ 下条线索 button visible mid-match');
-    assert.equal(mpGuideState.hasGenreTerm, true, 'MP Chartle clues display 乐曲种类');
+    assert.equal(mpGuideState.hasGenreTerm, true, 'MP Chartle clues display 乐曲分类');
     assert.equal(mpGuideState.hasOldTerm, false, 'MP Chartle clues have ZERO 曲风');
     if (SHOT_DIR) await page.locator('#gamesPage').screenshot({ path: path.join(SHOT_DIR, '07_mp_chartle_guide_desktop.png') });
 
@@ -477,7 +477,7 @@ try {
   }
 
   assert.deepEqual(pageErrors, [], 'Zero uncaught browser page errors: ' + JSON.stringify(pageErrors));
-  console.log('PASS v194: Chartle vertical scroll guide (SP + MP), host custom pacing & rounds (lobby + mid-match + advance_clue), /admin live rooms (public/private/players/progress), and 曲风 -> 乐曲种类 verified!');
+  console.log('PASS v194: Chartle vertical scroll guide (SP + MP), host custom pacing & rounds (lobby + mid-match + advance_clue), /admin live rooms (public/private/players/progress), and 曲风 -> 乐曲分类 verified!');
 } finally {
   await browser.close();
   server.close();

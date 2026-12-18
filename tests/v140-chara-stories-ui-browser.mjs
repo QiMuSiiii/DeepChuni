@@ -63,7 +63,8 @@ try {
   await page.goto(server.url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof current !== 'undefined' && Boolean(current && catalog && !queryBusy));
 
-  // A. Check OP% zero text-stroke (fixes hollow 97.95% bug)
+  // A. Check OP% zero text-stroke (fixes hollow 97.95% bug) on the expanded records OP console
+  await page.evaluate(() => localStorage.setItem('chuni-op-console-open', '1'));
   await page.locator('[data-tab="records"]').click();
   await page.locator('#achievementConsole .op-result strong.op-pct-tone128').waitFor({ state: 'visible' });
   const opStroke = await page.locator('#achievementConsole .op-result strong.op-pct-tone128').evaluate(el => {

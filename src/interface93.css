@@ -1,6 +1,6 @@
 /* Pearl, cyan and violet panels for account actions and recommendation tools. */
 body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog,#leaderboardSettings){
- --card-line93:#cdbbdc;--card-ink93:#503c63;--card-muted93:#887292;
+ --card-line93:var(--ds-border-2,#cdbbdc);--card-ink93:var(--ds-ink,#503c63);--card-muted93:var(--ds-ink-muted,#887292);
  box-sizing:border-box;border:1px solid #fff;border-radius:22px;padding:20px;
  color:var(--card-ink93);background:linear-gradient(132deg,#f1fffff7,#faf7fff5 62%,#f3ebfff7);
  box-shadow:0 16px 55px #44305a35,inset 0 0 0 1px #c7b6dd99;
@@ -59,8 +59,8 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
 #bindDialog #bindForm{display:grid;gap:9px}#bindDialog #bindForm>label{font-size:12px;font-weight:700}#bindDialog #bindForm>p{margin:0}
 #bindDialog .bind-mode-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #bindDialog .bind-mode-btn{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:7px 6px;border:1.5px solid var(--card-line93);border-radius:11px;background:linear-gradient(125deg,#ffffffec,#f2f6ffde);color:var(--card-ink93);font:inherit;text-align:center;transition:border-color .15s,background .15s,box-shadow .15s,transform .12s}
-#bindDialog .bind-mode-btn b{font-size:12.5px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#bindDialog .bind-mode-btn small{font-size:10.5px;font-weight:500;line-height:1.2;color:var(--card-muted93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#bindDialog .bind-mode-btn b{font-size:13px;font-weight:700;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#bindDialog .bind-mode-btn small{font-size:11px;font-weight:500;line-height:1.2;color:var(--card-muted93);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #bindDialog .bind-mode-btn:hover{border-color:#9e86cc;background:linear-gradient(125deg,#ffffff,#eef3ff)}
 #bindDialog .bind-mode-btn.is-active{border-color:#c4a24d;background:linear-gradient(118deg,#fff6d4,#fae7ab 58%,#fff5d6);color:#5e4618;box-shadow:0 3px 10px #a17b1522,inset 0 1px #fff}
 #bindDialog .bind-mode-btn.is-active b{color:#5e4618}
@@ -73,7 +73,7 @@ body[data-art-theme=paradiselost] #bindDialog .bind-mode-btn.is-active{border-co
 html:root body[data-art-theme=paradiselost] #bindDialog .bind-mode-btn.is-active b{color:#ffffff}
 html:root body[data-art-theme=paradiselost] #bindDialog .bind-mode-btn.is-active small{color:#d2f6ee}
 #bindDialog .private-server-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border:1px solid var(--card-line93);border-radius:10px;background:rgba(255,255,255,.72)}
-#bindDialog .private-server-label{font-size:11.5px;font-weight:700;color:var(--card-muted93);white-space:nowrap}
+#bindDialog .private-server-label{font-size:12px;font-weight:700;color:var(--card-muted93);white-space:nowrap}
 #bindDialog .private-server-pills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;max-width:260px}
 #bindDialog .private-server-pill{appearance:none;cursor:pointer;min-height:30px;padding:4px 10px;border:1.5px solid var(--card-line93);border-radius:8px;background:rgba(255,255,255,.88);color:var(--card-ink93);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:border-color .15s,background .15s,color .15s}
 #bindDialog .private-server-pill:hover{border-color:#9e86cc;background:#fff}
@@ -111,7 +111,7 @@ body[data-art-theme=mate] :is(#siteAccountBody .source79-card,#siteAccountBody #
  body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog){width:calc(100% - 16px);padding:15px;border-radius:18px;max-height:94dvh}
  body :is(#siteAccountDialog,#bindDialog,#lxnsRegisterDialog,#recommendDialog) .dialoghead h2{font-size:18px}
  #bindDialog .bind-method93{padding:12px}#bindDialog .auth-source-options{grid-template-columns:1fr}
- #bindDialog .bind-mode-btns{gap:6px}#bindDialog .bind-mode-btn{min-height:44px;padding:6px 4px}#bindDialog .bind-mode-btn b{font-size:11.5px}#bindDialog .bind-mode-btn small{font-size:9.5px}#bindDialog .private-server-row{padding:5px 7px;gap:6px}#bindDialog .private-server-pill{min-height:28px;padding:3px 6px;font-size:11.5px}
+ #bindDialog .bind-mode-btns{gap:6px}#bindDialog .bind-mode-btn{min-height:44px;padding:6px 4px}#bindDialog .bind-mode-btn b{font-size:12px}#bindDialog .bind-mode-btn small{font-size:11px}#bindDialog .private-server-row{padding:5px 7px;gap:6px}#bindDialog .private-server-pill{min-height:28px;padding:3px 6px;font-size:12px}
  #siteAccountBody #accountSettings,#siteAccountBody .account-password-card{padding:12px}
  #recommendDialog .advice-result{padding:11px;gap:4px 9px}#recommendDialog .advice-song b{font-size:15px}
  #recommendDialog .insight-gain{font-size:23px}

@@ -12,3 +12,5 @@
 .hero-penguin{height:168px;bottom:5px}.hero-shouni{height:130px;bottom:4px}.hero-mascots .hero-uni{height:166px;bottom:3px;right:231px}@keyframes scene-drift{from{transform:scale(1.035) translate(-.5%,-.4%)}to{transform:scale(1.035) translate(.5%,.4%)}}
 @media(max-width:760px){.hero-penguin{height:113px;bottom:5px}.hero-shouni{height:82px}.hero-mascots .hero-uni{height:113px;right:75px}}
 @media(prefers-reduced-motion:reduce){body:before{animation:none!important}}body.lowmotion:before{animation:none!important}
+.listheader h3 small{color:var(--ds-ink-2,#556987)}
+.selected span{background:var(--ds-l2-bg,#e8f1fb);color:var(--ds-ink-2,#475a78)}

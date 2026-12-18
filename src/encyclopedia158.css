@@ -4,28 +4,8 @@
    Full 9-theme compatibility (light + dark PARADISE LOST / STAR), zero AI slop.
    ============================================================================ */
 
-/* --- 1. Global Dialog Header Fix: Close Button NEVER Wraps ("关\n闭" Root Fix) --- */
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog > .dialoghead {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  align-items: center !important;
-  gap: 10px !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog > .dialoghead > :is(h1, h2, h3, .dialoghead-title) {
-  min-inline-size: 0 !important;
-  margin: 0 !important;
-  overflow-wrap: anywhere;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog > .dialoghead > :is(button, .close, .textbtn, .btn) {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  inline-size: max-content !important;
-  min-width: max-content !important;
-  margin: 0 !important;
-  white-space: nowrap !important;
-  word-break: keep-all !important;
-  overflow-wrap: normal !important;
-}
+/* --- 1. Compact Song Detail Dialog & Encyclopedia Header Contract ---
+   Global dialog > .dialoghead is unified in ui-system.css; keep encyc-specific rules scoped in section 4. */
 
 /* --- 2. Compact #detailDialog Layout (Legacy pre-v223 fallback; v223 uses .detail-dialog223) --- */
 html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.detail-dialog223)[open] {
@@ -226,13 +206,13 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detailgrid > d
   letter-spacing: 0.4px;
 }
 /* Official CHUNITHM Rank Colors (Light & Dark Themes) */
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detailgrid b.rank-tone158.rank-sssp {
-  background-image: linear-gradient(100deg, #e11d74 0%, #ea580c 20%, #eab308 38%, #10b981 56%, #0284c7 76%, #7c3aed 100%) !important;
-  background-color: transparent !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  color: transparent !important;
+html:root body #detailBody .detailgrid b.rank-tone158.rank-sssp {
+  background-image: linear-gradient(100deg, #e11d74 0%, #ea580c 20%, #eab308 38%, #10b981 56%, #0284c7 76%, #7c3aed 100%);
+  background-color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detailgrid b.rank-tone158.rank-sss {
   background-image: linear-gradient(118deg, #747d8c 0%, #c19a49 24%, #e5d6aa 46%, #8896a8 68%, #9b7320 100%) !important;
@@ -269,9 +249,13 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detailgrid b.r
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detailgrid b.rank-tone158:is(.rank-c, .rank-d, .rank-none) {
   color: var(--ds-ink-muted) !important;
 }
-/* Dark themes (PARADISE LOST / STAR) luminous rank palette */
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #detailBody .detailgrid b.rank-tone158.rank-sssp {
-  background-image: linear-gradient(105deg, #ff5ca8 0%, #fde047 20%, #34f5b5 44%, #38bdf8 68%, #c084fc 92%) !important;
+/* Dark themes (PARADISE LOST / STAR / ORIGIN / Clean Dark) luminous rank palette */
+html:root body:not([data-ui-style="clean"])[data-art-theme="paradiselost"] #detailBody .detailgrid b.rank-tone158.rank-sssp,
+html[data-ui-style="clean"][data-clean-scheme="dark"] #detailBody .detailgrid b.rank-tone158.rank-sssp {
+  background-image: linear-gradient(105deg, #ff5ca8 0%, #fde047 20%, #34f5b5 44%, #38bdf8 68%, #c084fc 92%);
+}
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="star"], [data-art-theme="origin"]) #detailBody .detailgrid b.rank-tone158.rank-sssp {
+  background-image: linear-gradient(105deg, #ff7ab8 0%, #fde047 28%, #fb923c 54%, #fef08a 76%, #e879f9 100%);
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #detailBody .detailgrid b.rank-tone158.rank-sss {
   background-image: linear-gradient(112deg, #f3e0b6 0%, #fffef8 24%, #dbeafe 46%, rgb(247, 203, 133) 68%, #fff6de 88%, #e6cb94 100%) !important;
@@ -828,11 +812,8 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .encyc-chip158:hover {
 html:root body:not(#_):not(#__):not(#___):not(#____) .encyc-chip158.is-active {
   background: var(--ds-accent);
   border-color: var(--ds-accent);
-  color: #ffffff;
+  color: var(--ds-on-accent, #ffffff);
   font-weight: 700;
-}
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) .encyc-chip158.is-active {
-  color: #0d151b;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .encyc-chip158 .r-dot158 {
   width: 8px;
@@ -993,10 +974,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-song-btn158 {
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-song-btn158:hover {
   background: var(--ds-accent);
-  color: #ffffff;
-}
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) .trophy-song-btn158:hover {
-  color: #0d151b;
+  color: var(--ds-on-accent, #ffffff);
 }
 
 /* --- 6. Song Intel Explorer Master-Detail Layout (#songIntelDialog158) --- */

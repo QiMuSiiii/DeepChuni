@@ -6,135 +6,20 @@
    ============================================================================ */
 
 :root {
-  /* Radii */
   --ds-r-xl: 20px;
-  --ds-r-lg: 18px;
-  --ds-r-md: 14px;
-  --ds-r-sm: 10px;
-  --ds-r-xs: 8px;
-  --ds-r-pill: 999px;
-
-  /* X-VERSE-X Palette (Prism Sky Crystal) */
-  --ds-ink: #1e1838;
-  --ds-ink-2: #4f4673;
-  --ds-ink-muted: #7b719e;
-  --ds-accent: #5b4ef0;
-  --ds-accent-2: #0ea5e9;
-  --ds-accent-soft: rgba(91, 78, 240, 0.10);
-  --ds-accent-ring: rgba(91, 78, 240, 0.32);
-
-  /* X-VERSE-X Surfaces (L1 Main Panel / L2 Inner Card / L3 Control) */
-  --ds-l1-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.88) 0%, rgba(244, 249, 255, 0.83) 56%, rgba(246, 241, 255, 0.86) 100%);
-  --ds-l2-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(248, 251, 255, 0.93) 100%);
-  --ds-l3-bg: rgba(255, 255, 255, 0.94);
-  --ds-l3-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 249, 255, 0.91) 100%);
-  --ds-l3-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.99) 0%, rgba(249, 252, 255, 0.97) 100%);
-
-  /* X-VERSE-X Borders & Shadows */
-  --ds-border-1: rgba(132, 118, 198, 0.28);
-  --ds-border-2: rgba(136, 122, 196, 0.24);
-  --ds-border-ctrl: rgba(138, 126, 196, 0.34);
-  --ds-shadow-1: 0 10px 30px -12px rgba(42, 32, 92, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94);
-  --ds-shadow-2: 0 4px 14px -4px rgba(42, 32, 92, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  --ds-shadow-hover: 0 10px 24px -8px rgba(72, 56, 150, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.96);
-
-  /* Gold CTA */
-  --ds-gold-bg: linear-gradient(135deg, #fff099 0%, #ffd54a 100%);
-  --ds-gold-border: rgba(214, 152, 18, 0.56);
-  --ds-gold-ink: #382403;
-  --ds-gold-shadow: 0 4px 12px -4px rgba(208, 146, 14, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-
-  /* Prism Accent Line */
-  --ds-prism-line: linear-gradient(90deg, #22d3ee 0%, #6366f1 48%, #ec4899 100%);
+  --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%234f4673' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
 }
 
 body[data-art-theme="mate"] {
-  /* MATE Palette (Sunburst Cream Pop — 100% Zero Cool-Purple Bleed) */
-  --ds-ink: #31200f;
-  --ds-ink-2: #6d4c27;
-  --ds-ink-muted: #946f43;
-  --ds-accent: #e07600;
-  --ds-accent-2: #f45b3e;
-  --ds-accent-soft: rgba(232, 126, 12, 0.13);
-  --ds-accent-ring: rgba(232, 126, 12, 0.34);
-
-  --ds-l1-bg: linear-gradient(155deg, rgba(255, 254, 248, 0.93) 0%, rgba(255, 248, 231, 0.88) 58%, rgba(255, 242, 224, 0.90) 100%);
-  --ds-l2-bg: linear-gradient(180deg, rgba(255, 255, 251, 0.97) 0%, rgba(255, 250, 236, 0.94) 100%);
-  --ds-l3-bg: rgba(255, 253, 244, 0.96);
-  --ds-l3-grad: linear-gradient(180deg, rgba(255, 254, 248, 0.97) 0%, rgba(255, 248, 228, 0.92) 100%);
-  --ds-l3-hover: linear-gradient(180deg, rgba(255, 255, 251, 0.99) 0%, rgba(255, 251, 236, 0.97) 100%);
-
-  --ds-border-1: rgba(218, 156, 52, 0.34);
-  --ds-border-2: rgba(218, 158, 58, 0.28);
-  --ds-border-ctrl: rgba(216, 154, 52, 0.42);
-  --ds-shadow-1: 0 10px 28px -12px rgba(138, 78, 12, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  --ds-shadow-2: 0 4px 14px -4px rgba(138, 78, 12, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.94);
-  --ds-shadow-hover: 0 10px 24px -8px rgba(176, 98, 14, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.98);
-
-  --ds-gold-bg: linear-gradient(135deg, #ffe25a 0%, #ffad26 100%);
-  --ds-gold-border: rgba(214, 124, 10, 0.62);
-  --ds-gold-ink: #3d1f00;
-  --ds-gold-shadow: 0 4px 14px -4px rgba(216, 122, 12, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.70);
-
-  --ds-prism-line: linear-gradient(90deg, #ff5f7e 0%, #ff8f2b 52%, #ffd426 100%);
-  --art-deep: #31200f;
-  --art-accent: #e07600;
-  --ink: #31200f;
-  --muted: #8a6437;
   --line: rgba(218, 156, 52, 0.34);
   --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%238c5614' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
 }
 
 body[data-art-theme="paradiselost"] {
-  /* PARADISE LOST Palette (v118 · True Dark Smoked Obsidian × Cyber Mint-Emerald × Royal Violet × Acid Lime) */
   color-scheme: dark;
-  --ds-ink: #eef7f6;
-  --ds-ink-2: #b4cbd2;
-  --ds-ink-muted: #84a0ad;
-  --ds-accent: #34f5b5;
-  --ds-accent-2: #b57cff;
-  --ds-accent-soft: rgba(40, 240, 168, 0.14);
-  --ds-accent-ring: rgba(52, 245, 181, 0.48);
-
-  /* Smoked Obsidian Translucent Surfaces (Zero Harsh White Slabs!) */
-  --ds-l1-bg: linear-gradient(155deg, rgba(22, 27, 38, 0.88) 0%, rgba(17, 22, 31, 0.86) 56%, rgba(30, 22, 44, 0.88) 100%);
-  --ds-l2-bg: linear-gradient(180deg, rgba(30, 38, 52, 0.92) 0%, rgba(22, 28, 40, 0.90) 100%);
-  --ds-l3-bg: rgba(34, 43, 58, 0.92);
-  --ds-l3-grad: linear-gradient(180deg, rgba(41, 51, 68, 0.94) 0%, rgba(28, 35, 48, 0.94) 100%);
-  --ds-l3-hover: linear-gradient(180deg, rgba(49, 62, 82, 0.98) 0%, rgba(34, 44, 60, 0.98) 100%);
-
-  --ds-border-1: rgba(68, 214, 170, 0.34);
-  --ds-border-2: rgba(114, 160, 182, 0.26);
-  --ds-border-ctrl: rgba(94, 198, 174, 0.36);
-  --ds-shadow-1: 0 16px 38px -12px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(128, 248, 210, 0.14);
-  --ds-shadow-2: 0 6px 18px -6px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --ds-shadow-hover: 0 12px 28px -8px rgba(40, 240, 168, 0.24), inset 0 1px 0 rgba(128, 248, 210, 0.18);
-
-  --ds-gold-bg: linear-gradient(135deg, #ecff62 0%, #c6ee2e 52%, #44efa8 100%);
-  --ds-gold-border: rgba(74, 232, 168, 0.72);
-  --ds-gold-ink: #0f2118;
-  --ds-gold-shadow: 0 4px 16px -4px rgba(52, 245, 181, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.74);
-
-  --ds-prism-line: linear-gradient(90deg, #28f0a8 0%, #0ea5e9 38%, #a855f7 74%, #e6f028 100%);
-  --art-deep: #eef7f6;
-  --art-accent: #34f5b5;
   --art-soft: rgba(40, 240, 168, 0.14);
-  --art-line: rgba(68, 214, 170, 0.32);
-  --ink: #eef7f6;
-  --muted: #8aa5b2;
-  --line: rgba(108, 158, 176, 0.28);
   --soft: rgba(40, 240, 168, 0.12);
-  --ui-ink: #eef7f6;
-  --ui-muted: #8aa5b2;
-  --ui-line: rgba(84, 198, 172, 0.30);
   --ui-soft: rgba(40, 240, 168, 0.14);
-  --ui-surface: linear-gradient(155deg, rgba(22, 27, 38, 0.90) 0%, rgba(17, 22, 31, 0.88) 56%, rgba(30, 22, 44, 0.90) 100%);
-  --glass-surface: linear-gradient(155deg, rgba(22, 27, 38, 0.90) 0%, rgba(17, 22, 31, 0.88) 56%, rgba(30, 22, 44, 0.90) 100%);
-  --glass-surface-strong: linear-gradient(155deg, rgba(24, 30, 42, 0.94) 0%, rgba(18, 24, 35, 0.92) 56%, rgba(32, 24, 48, 0.94) 100%);
-  --glass-card: linear-gradient(155deg, rgba(26, 33, 46, 0.90) 0%, rgba(18, 24, 35, 0.88) 56%, rgba(30, 23, 44, 0.90) 100%);
-  --glass-border: rgba(84, 214, 174, 0.34);
-  --glass-border-accent: rgba(84, 214, 174, 0.38);
-  --glass-shadow: 0 10px 26px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(128, 248, 210, 0.14);
   --glass-pill: linear-gradient(145deg, rgba(30, 39, 55, 0.92) 0%, rgba(20, 27, 40, 0.94) 100%);
   --glass-pill-active: linear-gradient(145deg, rgba(42, 56, 76, 0.96) 0%, rgba(28, 38, 54, 0.96) 100%);
   --glass-gold: linear-gradient(135deg, #28f0a8 0%, #c8f532 100%);
@@ -147,10 +32,6 @@ body[data-art-theme="paradiselost"] {
   --notice-line: rgba(84, 198, 172, 0.28);
   --notice-selected: rgba(52, 245, 181, 0.14);
   --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%239eeed8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
-}
-
-:root {
-  --ds-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%234f4673' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
 }
 
 /* --- 1. Typography & Focus Cohesion --- */
@@ -188,8 +69,8 @@ body .headright .btn.gold {
   box-shadow: var(--ds-gold-shadow) !important;
 }
 body .workspace-heading .btn {
-  border-radius: var(--ds-r-sm) !important;
-  border: 1px solid var(--ds-border-ctrl) !important;
+  border-radius: var(--ds-r-sm);
+  border: 1px solid var(--ds-border-ctrl);
   min-height: 34px;
 }
 
@@ -198,40 +79,42 @@ body .tabs-shell {
   position: relative;
 }
 body nav.tabs {
-  background: var(--ds-l1-bg) !important;
-  border: 1px solid var(--ds-border-1) !important;
-  border-radius: var(--ds-r-lg) !important;
-  box-shadow: var(--ds-shadow-1) !important;
-  padding: 5px 6px !important;
-  gap: 4px !important;
+  background: var(--ds-l1-bg);
+  border: 1px solid var(--ds-border-1);
+  border-radius: var(--ds-r-lg);
+  box-shadow: var(--ds-shadow-1);
+  padding: 5px 6px;
+  gap: 4px;
 }
 body nav.tabs .tab {
-  border-radius: 12px !important;
+  border-radius: 12px;
   padding: 9px 15px;
-  color: var(--ds-ink-2) !important;
-  font-weight: 750 !important;
+  color: var(--ds-ink-2);
+  font-weight: 700;
   letter-spacing: 0.01em;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
-body nav.tabs .tab:hover:not(.active) {
-  background: var(--ds-accent-soft) !important;
-  color: var(--ds-ink) !important;
+@media (hover: hover) {
+  body nav.tabs .tab:hover:not(.active) {
+    background: var(--ds-accent-soft);
+    color: var(--ds-ink);
+  }
 }
 body nav.tabs .tab.active {
-  background: var(--ds-l3-hover) !important;
-  color: var(--ds-ink) !important;
-  box-shadow: 0 3px 10px -3px rgba(38, 28, 86, 0.16), inset 0 1px 0 #ffffff !important;
+  background: var(--ds-l3-hover);
+  color: var(--ds-ink);
+  box-shadow: 0 3px 10px -3px rgba(38, 28, 86, 0.16), inset 0 1px 0 #ffffff;
 }
 body[data-art-theme="mate"] nav.tabs .tab.active {
-  box-shadow: 0 3px 10px -3px rgba(154, 88, 12, 0.18), inset 0 1px 0 #ffffff !important;
+  box-shadow: 0 3px 10px -3px rgba(154, 88, 12, 0.18), inset 0 1px 0 #ffffff;
 }
 body nav.tabs .tab.active::after {
-  height: 3px !important;
-  bottom: 2px !important;
-  left: 12px !important;
-  right: 12px !important;
-  border-radius: 999px !important;
-  background: var(--ds-prism-line) !important;
+  height: 3px;
+  bottom: 2px;
+  left: 12px;
+  right: 12px;
+  border-radius: 999px;
+  background: var(--ds-prism-line);
 }
 
 /* Soft edge fade on mobile horizontally-scrollable nav bar */
@@ -269,7 +152,7 @@ body nav.tabs .tab.active::after {
 }
 
 /* --- 3. Unified Surface Hierarchy (L1 Panels, L2 Cards, L3 Controls) --- */
-body .feature-page:not(#profilePage):not(#leaderboardPage),
+body .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
 body #guestDemoTools,
 body #recordsTools,
 body #comboQueryPanel107,
@@ -284,8 +167,7 @@ body .record-end .footer {
   box-shadow: var(--ds-shadow-1) !important;
 }
 @media (min-width: 761px) {
-  body #constantTools,
-  body #v105ScopeBar {
+  body #constantTools {
     background: var(--ds-l1-bg) !important;
     border: 1px solid var(--ds-border-1) !important;
     border-radius: var(--ds-r-lg) !important;
@@ -313,61 +195,6 @@ body :is(.btn.gold, button.btn.gold) {
   color: var(--ds-gold-ink) !important;
   font-weight: 800;
   box-shadow: var(--ds-gold-shadow) !important;
-}
-
-/* Unified Segmented Sub-Tab Controls (Gap Radar, Leaderboard, Course, Todo, External Stats, Advice, Wish Box, OP Locks) */
-body :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
-  display: flex;
-  align-items: center;
-  background: var(--ds-accent-soft) !important;
-  border: 1px solid var(--ds-border-2) !important;
-  border-radius: 13px !important;
-  padding: 4px !important;
-  box-shadow: inset 0 1px 2px rgba(42, 32, 92, 0.05) !important;
-}
-body :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn {
-  margin: 0 !important;
-}
-body[data-art-theme="mate"] :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
-  box-shadow: inset 0 1px 2px rgba(138, 78, 12, 0.06) !important;
-}
-body :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:where(:not(.gold):not(.active):not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"])) {
-  background: transparent !important;
-  border: 1px solid transparent !important;
-  color: var(--ds-ink-2) !important;
-  box-shadow: none !important;
-  font-weight: 700 !important;
-}
-body :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:where(:not(.gold):not(.active):not(.is-active):not([aria-pressed="true"]):not([aria-selected="true"])):hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.72) !important;
-  border-color: var(--ds-border-2) !important;
-  color: var(--ds-ink) !important;
-}
-body :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
-body [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
-body .bill-filter-bar .btn.active,
-body .b50-scope-filter .btn.active,
-body .metric-switch .btn[aria-pressed="true"],
-body #avatarLibraryFavorites[aria-pressed="true"],
-body .social-actions100 .btn[aria-pressed="true"]:not(.social-like-btn107) {
-  background: linear-gradient(135deg, #5b4ef0 0%, #2563eb 100%) !important;
-  border: 1px solid rgba(67, 56, 202, 0.85) !important;
-  color: #ffffff !important;
-  font-weight: 800 !important;
-  box-shadow: 0 4px 12px -3px rgba(79, 70, 229, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
-}
-body[data-art-theme="mate"] :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
-body[data-art-theme="mate"] [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
-body[data-art-theme="mate"] .bill-filter-bar .btn.active,
-body[data-art-theme="mate"] .b50-scope-filter .btn.active,
-body[data-art-theme="mate"] .metric-switch .btn[aria-pressed="true"],
-body[data-art-theme="mate"] #avatarLibraryFavorites[aria-pressed="true"],
-body[data-art-theme="mate"] .social-actions100 .btn[aria-pressed="true"]:not(.social-like-btn107) {
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%) !important;
-  border: 1px solid rgba(217, 119, 6, 0.85) !important;
-  color: #ffffff !important;
-  font-weight: 800 !important;
-  box-shadow: 0 4px 12px -3px rgba(217, 119, 6, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
 }
 body :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:disabled {
   opacity: 0.46 !important;
@@ -416,169 +243,92 @@ body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([t
   box-shadow: 0 0 0 3px var(--ds-accent-soft) !important;
 }
 
-/* --- 4. Streamlined Desktop Top Controls (Zero Empty Ghost Strip!) --- */
-@media (min-width: 761px) {
-  body #constantTools {
-    padding: 8px 14px !important;
-    gap: 8px 12px !important;
-    margin-bottom: 8px !important;
-  }
-  body #constantTools label {
-    font-size: 12.5px !important;
-    color: var(--ds-ink-2) !important;
-    font-weight: 700 !important;
-  }
-  body #constantTools select {
-    height: 34px !important;
-    padding: 0 22px 0 9px !important;
-  }
-}
-@media (min-width: 761px) and (max-width: 980px) {
-  body #constantTools {
-    padding: 7px 9px !important;
-    gap: 6px 8px !important;
-  }
-  body #constantTools label,
-  body #constantTools .art-theme-control {
-    font-size: 11.5px !important;
-    gap: 4px !important;
-    flex: 0 1 auto !important;
-    min-width: 0 !important;
-  }
-  body #constantTools select {
-    height: 32px !important;
-    padding: 0 18px 0 7px;
-    font-size: 11.5px !important;
-    max-width: 136px;
-  }
-  body #constantTools #libraryRegion {
-    max-width: 82px;
-  }
-  body #constantTools #constantVersion {
-    max-width: 142px;
-  }
-}
-@media (min-width: 761px) {
-  /* When guest or single-source on desktop, shrink #v105ScopeBar into compact inline pill & hide useless single-source dropdown */
-  body #v105ScopeBar[hidden] {
-    display: none !important;
-  }
-  body #v105ScopeBar.is-single-source114:not([hidden]) {
-    display: inline-flex !important;
-    grid-template-columns: none !important;
-    align-items: center !important;
-    width: auto !important;
-    max-width: max-content !important;
-    padding: 4px 6px !important;
-    margin: 0 0 10px !important;
-    border-radius: 12px !important;
-    gap: 6px !important;
-  }
-  body #v105ScopeBar.is-single-source114 #pureCnToggle105 {
-    width: auto !important;
-    min-width: 0 !important;
-    min-height: 32px !important;
-    height: 32px !important;
-    padding: 0 14px !important;
-  }
-  body #v105ScopeBar.is-single-source114 #mergeControlWrap105 {
-    display: none !important;
-  }
-  body #v105ScopeBar:not(.is-single-source114):not([hidden]) {
-    display: inline-grid !important;
-    grid-template-columns: auto minmax(160px, 210px) !important;
-    width: auto !important;
-    padding: 6px 10px !important;
-    margin: 0 0 10px !important;
-  }
-}
-
 /* --- 5. B50 Toolbar + New Constant Version Selector (#b50ConstantVersion114) --- */
 body #recordsTools {
-  padding: 9px 12px !important;
-  gap: 8px 10px !important;
-  margin-bottom: 10px !important;
+  padding: 9px 12px;
+  gap: 8px 10px;
+  margin-bottom: 10px;
 }
 body #recordsTools .record-segments {
-  background: var(--ds-accent-soft) !important;
-  border: 1px solid var(--ds-border-2) !important;
-  border-radius: 12px !important;
-  padding: 3px !important;
-  gap: 3px !important;
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-border-2);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
 }
 body #recordsTools .record-segments .btn {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--ds-ink-2) !important;
-  border-radius: 9px !important;
-  min-height: 32px !important;
-  padding: 0 13px !important;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ds-ink-2);
+  border-radius: 6px;
+  min-height: 28px;
+  padding: 0 12px;
 }
 body #recordsTools .record-segments .btn.gold {
-  background: var(--ds-l3-hover) !important;
-  border: 1px solid var(--ds-accent-ring) !important;
-  color: var(--ds-accent) !important;
-  font-weight: 800 !important;
-  box-shadow: 0 2px 8px -2px rgba(28, 22, 68, 0.16) !important;
+  background: var(--ds-l3-hover);
+  border: 1px solid var(--ds-accent-ring);
+  color: var(--ds-accent);
+  font-weight: 700;
+  box-shadow: 0 2px 8px -2px rgba(28, 22, 68, 0.16);
 }
 body[data-art-theme="mate"] #recordsTools .record-segments .btn.gold {
-  background: var(--ds-gold-bg) !important;
-  border: 1px solid var(--ds-gold-border) !important;
-  color: var(--ds-gold-ink) !important;
-  font-weight: 800 !important;
-  box-shadow: var(--ds-gold-shadow) !important;
+  background: var(--ds-gold-bg);
+  border: 1px solid var(--ds-gold-border);
+  color: var(--ds-gold-ink);
+  font-weight: 700;
+  box-shadow: var(--ds-gold-shadow);
 }
 @media (min-width: 761px) {
   body[data-view="records"] #recordsTools .records-actions88 {
-    order: 3 !important;
-    flex: 1 0 100% !important;
-    display: flex !important;
-    align-items: center !important;
-    gap: 10px 14px !important;
-    flex-wrap: wrap !important;
-    padding-top: 8px !important;
-    margin-top: 2px !important;
-    border-top: 1px dashed var(--ds-border-2) !important;
+    order: 3;
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    margin-top: 2px;
+    border-top: 1px dashed var(--ds-border-2);
   }
   body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99 {
-    order: 3 !important;
-    flex: 0 0 auto !important;
-    padding-top: 0 !important;
-    margin-top: 0 !important;
-    border-top: 0 !important;
+    order: 3;
+    flex: 0 0 auto;
+    padding-top: 0;
+    margin-top: 0;
+    border-top: 0;
   }
   body .records-actions88 :is(.records-scope88, .records-ver114) {
-    display: inline-flex !important;
-    flex: 0 0 auto !important;
-    align-items: center !important;
-    gap: 6px !important;
-    margin: 0 !important;
-    font-size: 12.5px !important;
-    font-weight: 750 !important;
-    color: var(--ds-ink-2) !important;
-    white-space: nowrap !important;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
   }
   body .records-actions88 :is(.records-scope88, .records-ver114) select {
-    flex: 0 0 auto !important;
-    width: auto !important;
-    min-width: 124px !important;
-    height: 34px !important;
-    padding: 0 26px 0 10px !important;
-    font-size: 12.5px !important;
-    font-weight: 700 !important;
-    appearance: none !important;
-    -webkit-appearance: none !important;
-    background-image: var(--ds-chevron), var(--ds-l3-grad) !important;
-    background-repeat: no-repeat, no-repeat !important;
-    background-position: right 9px center, 0 0 !important;
-    background-size: 9px 6px, 100% 100% !important;
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 124px;
+    height: 34px;
+    padding: 0 26px 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: var(--ds-chevron), var(--ds-l3-grad);
+    background-repeat: no-repeat, no-repeat;
+    background-position: right 9px center, 0 0;
+    background-size: 9px 6px, 100% 100%;
   }
   body .records-actions88 #exportScoreSheet87 {
-    margin-left: auto !important;
-    height: 34px !important;
-    padding: 0 15px !important;
-    font-size: 12.5px !important;
+    margin-left: auto;
+    height: 34px;
+    padding: 0 15px;
+    font-size: 13px;
   }
 }
 @media (max-width: 760px) {
@@ -737,34 +487,7 @@ body #comboQueryPanel107 .combo-pill107.is-active {
   }
 }
 
-/* --- 7. Score Cards (.scorecard) & Strict Zero-Distortion Official Rank Badges --- */
-body .scorecard {
-  background: var(--ds-l2-bg) !important;
-  border: 1px solid var(--ds-border-2) !important;
-  border-radius: var(--ds-r-md) !important;
-  box-shadow: var(--ds-shadow-2) !important;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-}
-body .scorecard:hover {
-  border-color: var(--ds-accent-ring) !important;
-  box-shadow: var(--ds-shadow-hover) !important;
-  transform: translateY(-2px);
-}
-body .scorecard .jacket {
-  border-radius: var(--ds-r-xs);
-  border: 1px solid var(--ds-border-2);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-}
-body .scorecard .songtitle {
-  color: var(--ds-ink);
-}
-body .scorecard .songmeta {
-  color: var(--ds-ink-muted);
-}
-body .scorecard .cardbottom {
-  background: transparent;
-  color: var(--ds-ink-2);
-}
+/* --- 7. Score Cards (.scorecard) Rank Badges & B50 View-Note --- */
 /* CRITICAL FIX: Exact 132:24 (5.5:1) native aspect ratio for SEGA rank badges */
 body .scoreline .rankimg {
   width: auto;
@@ -859,32 +582,6 @@ body #calculatorPage .calcinputs select {
 }
 
 /* --- 10. Community / Statistics Page (#communityPage) — Clean Table & Mobile Select Fix --- */
-body #communityPage .community-tabs {
-  background: var(--ds-accent-soft) !important;
-  border: 1px solid var(--ds-border-2) !important;
-  border-radius: var(--ds-r-md) !important;
-  padding: 4px !important;
-}
-body #communityPage .community-tabs .btn {
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: var(--ds-ink-2) !important;
-  border-radius: 10px !important;
-}
-body #communityPage .community-tabs .btn.gold {
-  background: var(--ds-l3-hover) !important;
-  border: 1px solid var(--ds-accent-ring) !important;
-  color: var(--ds-accent) !important;
-  font-weight: 800 !important;
-  box-shadow: 0 2px 8px -2px rgba(28, 22, 68, 0.14) !important;
-}
-body[data-art-theme="mate"] #communityPage .community-tabs .btn.gold {
-  background: var(--ds-gold-bg) !important;
-  border: 1px solid var(--ds-gold-border) !important;
-  color: var(--ds-gold-ink) !important;
-  font-weight: 800 !important;
-}
 body #communityPage .local-community-filters,
 body #communityPage .table-scroll {
   background: var(--ds-l2-bg) !important;
@@ -976,13 +673,13 @@ body[data-art-theme="mate"] .footer button {
 }
 
 /* --- 12. Unified Dialog Modals (<dialog>) --- */
-body dialog {
-  border-radius: var(--ds-r-xl) !important;
-  border: 1px solid var(--ds-border-1) !important;
-  box-shadow: 0 24px 64px -16px rgba(24, 18, 60, 0.34) !important;
-  color: var(--ds-ink) !important;
+body dialog:not(.wechat-save-overlay127) {
+  border-radius: var(--ds-r-lg, 16px);
+  border: 1px solid var(--ds-border-1);
+  box-shadow: 0 24px 64px -16px rgba(24, 18, 60, 0.34);
+  color: var(--ds-ink);
 }
-body[data-art-theme="mate"] dialog {
+body[data-art-theme="mate"] dialog:not(.wechat-save-overlay127) {
   background: linear-gradient(165deg, #fffef8 0%, #fff7e4 100%) !important;
   box-shadow: 0 24px 64px -16px rgba(124, 68, 8, 0.28) !important;
 }
@@ -992,7 +689,7 @@ body dialog .dialoghead {
 }
 body dialog h2 {
   color: var(--ds-ink) !important;
-  font-weight: 850 !important;
+  font-weight: 700 !important;
 }
 
 /* --- 13. v116 · Static Crystal Mode (Polished `动效 OFF` & `prefers-reduced-motion: reduce`) --- */
@@ -1016,31 +713,13 @@ html:root body[data-art-theme="mate"].lowmotion {
   --ds-static-shadow-2: 0 4px 12px -4px rgba(132, 74, 10, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.96);
   --ds-static-tab-fade: rgba(255, 251, 238, 0.98);
 }
-
-/* 13.1 Header, Motion Pill Indicator & Crisp Static Crystal Surfaces (beats performance101/104 muddy overrides) */
-html:root body.lowmotion > header:not(#_) {
+html:root body.lowmotion > header {
   background: var(--ds-static-header) !important;
   border-bottom: 1px solid var(--ds-static-border) !important;
   box-shadow: 0 4px 18px -8px rgba(32, 24, 76, 0.12) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-html:root body[data-art-theme="mate"].lowmotion > header:not(#_) {
-  box-shadow: 0 4px 18px -8px rgba(132, 74, 10, 0.14) !important;
-}
-html:root body.lowmotion #motionBtn {
-  background: linear-gradient(180deg, #f3f1ff 0%, #e7ecff 100%) !important;
-  border-color: rgba(91, 78, 240, 0.42) !important;
-  color: #392ca6 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 3px rgba(64, 52, 168, 0.10) !important;
-}
-html:root body[data-art-theme="mate"].lowmotion #motionBtn {
-  background: linear-gradient(180deg, #fff5dc 0%, #ffe8b3 100%) !important;
-  border-color: rgba(214, 134, 18, 0.48) !important;
-  color: #8c4600 !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 3px rgba(176, 102, 8, 0.10) !important;
-}
-
 /* L1 Panels & Floating Controls (zero blur, high-clarity crystal ceramic) */
 html:root body.lowmotion :is(
   nav.tabs,
@@ -1053,7 +732,7 @@ html:root body.lowmotion :is(
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -1073,7 +752,7 @@ html:root body[data-art-theme="mate"].lowmotion :is(
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -1237,30 +916,30 @@ html:root body.lowmotion :is(.player-home.compact-profile, .board-preview).posse
 
 /* Crisp Inner Player Card, Badge & Action Buttons on Static Boards */
 html:root body.lowmotion .player-home.compact-profile:not(.theoretical-profile) .compact-player {
-  background: rgba(255, 255, 255, 0.91) !important;
-  border: 1px solid rgba(255, 255, 255, 0.96) !important;
+  background: var(--board-inner-bg, rgba(255, 255, 255, 0.91));
+  border: 1px solid var(--board-inner-bd, rgba(255, 255, 255, 0.96));
   border-radius: 12px !important;
   box-shadow: 0 3px 12px -4px rgba(32, 24, 60, 0.08), inset 0 1px 0 #ffffff !important;
 }
 html:root body.lowmotion .player-home.compact-profile:not(.theoretical-profile) .profile-top > span:last-child {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border: 1px solid rgba(255, 255, 255, 0.96) !important;
-  border-radius: 7px !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05) !important;
+  background: var(--board-pill-bg, rgba(255, 255, 255, 0.88));
+  border: 1px solid var(--board-inner-bd, rgba(255, 255, 255, 0.96));
+  border-radius: 7px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 html:root body.lowmotion .player-home.compact-profile:not(.theoretical-profile) .avatar-edit {
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-color: rgba(255, 255, 255, 0.98) !important;
-  box-shadow: 0 2px 8px rgba(24, 36, 62, 0.10) !important;
+  background: var(--board-avatar-bg, rgba(255, 255, 255, 0.95));
+  border-color: var(--board-inner-bd, rgba(255, 255, 255, 0.98));
+  box-shadow: 0 2px 8px rgba(24, 36, 62, 0.10);
 }
 html:root body.lowmotion .player-home.compact-profile:not(.theoretical-profile) .compact-op {
-  border-top-color: rgba(255, 255, 255, 0.68) !important;
+  border-top-color: var(--board-inner-bd, rgba(255, 255, 255, 0.68));
 }
 html:root body.lowmotion .player-home.compact-profile:not(.theoretical-profile) .profile-actions .btn {
-  background: rgba(255, 255, 255, 0.91) !important;
-  border-color: rgba(255, 255, 255, 0.95) !important;
-  color: var(--board-ink) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06), inset 0 1px 0 #ffffff !important;
+  background: var(--board-btn-bg, rgba(255, 255, 255, 0.91));
+  border-color: var(--board-inner-bd, rgba(255, 255, 255, 0.95));
+  color: var(--board-ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
 html:root body.lowmotion .player-home.compact-profile:not(.theoretical-profile) .profile-actions .btn.gold {
   background: rgba(255, 255, 255, 0.97) !important;
@@ -1420,7 +1099,7 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     #profilePage .home-quick-bar,
     #profilePage .insight-home,
     #categoryExplorer .composite-folder,
-    .feature-page:not(#profilePage):not(#leaderboardPage),
+    .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
     .feature-panel,
     .filterpanel,
     .mascot-panel,
@@ -1440,7 +1119,7 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     #profilePage .home-quick-bar,
     #profilePage .insight-home,
     #categoryExplorer .composite-folder,
-    .feature-page:not(#profilePage):not(#leaderboardPage),
+    .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
     .feature-panel,
     .filterpanel,
     .mascot-panel,
@@ -1555,8 +1234,8 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     border-color: #cbd5e1 !important;
   }
   html:root body .player-home.compact-profile:not(.theoretical-profile) .compact-player {
-    background: rgba(255, 255, 255, 0.91) !important;
-    border: 1px solid rgba(255, 255, 255, 0.96) !important;
+    background: var(--board-inner-bg, rgba(255, 255, 255, 0.91));
+    border: 1px solid var(--board-inner-bd, rgba(255, 255, 255, 0.96));
     border-radius: 12px !important;
   }
   html:root body .ver-trophy-fx108 .ver-fx-sweep108,
@@ -1975,158 +1654,6 @@ body[data-art-theme="paradiselost"] .op-next-goal.is-complete {
 body[data-art-theme="paradiselost"] .op-next-goal.is-complete .op-gap-value {
   color: #ecff62 !important;
 }
-body[data-art-theme="paradiselost"] .op-main-track,
-body[data-art-theme="paradiselost"] .subrail .rail-track {
-  background: linear-gradient(180deg, #0c1018 0%, #161d2b 100%) !important;
-  border-color: rgba(74, 214, 174, 0.32) !important;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65) !important;
-}
-body[data-art-theme="paradiselost"] .op-main-track .gem-bar,
-body[data-art-theme="paradiselost"] .subrail .rail-track .gem-bar,
-body[data-art-theme="paradiselost"] .composite-folder > .gem-bar {
-  background: linear-gradient(180deg, #101622 0%, #182132 100%) !important;
-  border-color: rgba(114, 160, 182, 0.24) !important;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55) !important;
-}
-body[data-art-theme="paradiselost"] .subrail,
-body[data-art-theme="paradiselost"] .composite-folder > .folder-head {
-  border-color: rgba(114, 160, 182, 0.22) !important;
-}
-body[data-art-theme="paradiselost"] .subrail .rail-heading::before {
-  color: #93b4c0 !important;
-}
-body[data-art-theme="paradiselost"] .subrail .rail-legend > span,
-body[data-art-theme="paradiselost"] .subrail[data-gauge="combo"] .rail-legend > span:first-child,
-body[data-art-theme="paradiselost"] .subrail .rail-legend .rail-empty,
-body[data-art-theme="paradiselost"] .composite-folder :is(.rail-pill, .mark-row, .rank-row, .rail-legend > span, .rail-counts > span) {
-  background: rgba(29, 37, 52, 0.88) !important;
-  border: 1px solid rgba(94, 198, 174, 0.24) !important;
-  color: #b4cbd2 !important;
-}
-body[data-art-theme="paradiselost"] .subrail[data-gauge="rank"] .rail-legend .rail-empty {
-  background: rgba(20, 26, 38, 0.72) !important;
-  border: 1px solid rgba(114, 160, 182, 0.16) !important;
-}
-body[data-art-theme="paradiselost"] .subrail .rail-legend > span b,
-body[data-art-theme="paradiselost"] .subrail .rail-legend .rail-empty b {
-  color: #f3fbfa !important;
-}
-body[data-art-theme="paradiselost"] .subrail .rail-legend > span small {
-  color: #93b2bf !important;
-}
-/* Distinct multi-tier luxury cyber-obsidian award plaques (ALL S / ALL SS / ALL FC & SS+ / ALL AJ & SSS / ALL SSS+ / ALL AJC) */
-body[data-art-theme="paradiselost"] .award-plaque {
-  position: relative;
-  overflow: hidden !important;
-  background: linear-gradient(135deg, rgba(32, 42, 58, 0.96) 0%, rgba(20, 26, 38, 0.96) 100%) !important;
-  border-color: rgba(125, 211, 252, 0.56) !important;
-  color: #e0f7ff !important;
-  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.52), inset 0 0 0 1.5px rgba(255, 255, 255, 0.14) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque::after {
-  background: linear-gradient(110deg, transparent 28%, rgba(255, 255, 255, 0.34) 48%, rgba(110, 252, 208, 0.24) 54%, transparent 70%) !important;
-}
-/* Tier 1: Plain (ALL S / ALL S+ · RANK COMPLETE) — Smoked Obsidian Emerald-Bronze */
-body[data-art-theme="paradiselost"] .award-plaque.award-plain {
-  background: linear-gradient(135deg, rgba(26, 36, 46, 0.96) 0%, rgba(18, 25, 34, 0.96) 100%) !important;
-  border-color: rgba(94, 178, 168, 0.44) !important;
-  color: #b8dce2 !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(167, 243, 208, 0.12) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque > span {
-  text-align: center !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-plain > i {
-  display: inline-block !important;
-  opacity: 0.75;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-plain > span,
-body[data-art-theme="paradiselost"] .award-plaque.award-plain > i {
-  color: #c7e8ec !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-plain small {
-  color: #7fa6b4 !important;
-}
-/* Tier 2: Silver (ALL SS · HIGH RANK) — Brushed Cyber-Titanium & Frost-Cyan Steel */
-body[data-art-theme="paradiselost"] .award-plaque.award-silver {
-  background: linear-gradient(125deg, #182b3e 0%, #2a4c6d 36%, #3f729f 52%, #1d334a 82%, #294866 100%) !important;
-  border-color: rgba(125, 211, 252, 0.76) !important;
-  color: #ecfeff !important;
-  box-shadow: 0 6px 18px rgba(8, 47, 73, 0.58), 0 0 14px rgba(56, 189, 248, 0.25), inset 0 0 0 1.5px rgba(186, 230, 253, 0.36) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-silver > span,
-body[data-art-theme="paradiselost"] .award-plaque.award-silver > i {
-  color: #f0f9ff !important;
-  text-shadow: 0 1px 2px rgba(7, 24, 42, 0.88), 0 0 11px rgba(56, 189, 248, 0.52) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-silver small {
-  color: #bae6fd !important;
-}
-/* Tier 3: Gold (ALL FC / ALL SS+ · FULL COMBO / SUPER RANK) — Imperial Molten Gold & Amber Foil */
-body[data-art-theme="paradiselost"] .award-plaque.award-gold {
-  background: linear-gradient(125deg, #3c2205 0%, #7a4808 32%, #b9750c 50%, #522f06 78%, #8a530a 100%) !important;
-  border-color: rgba(251, 191, 36, 0.88) !important;
-  color: #fef08a !important;
-  box-shadow: 0 6px 20px rgba(69, 26, 3, 0.62), 0 0 16px rgba(245, 158, 11, 0.34), inset 0 0 0 1.5px rgba(254, 240, 138, 0.44) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-gold > span,
-body[data-art-theme="paradiselost"] .award-plaque.award-gold > i {
-  color: #fef08a !important;
-  text-shadow: 0 1px 2px rgba(42, 18, 2, 0.92), 0 0 12px rgba(250, 204, 21, 0.62) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-gold small {
-  color: #fde68a !important;
-}
-/* Tier 4: Platinum (ALL AJ / ALL SSS · ALL JUSTICE / SUPERIOR RANK) — Diamond Champagne-Emerald Crystal */
-body[data-art-theme="paradiselost"] .award-plaque.award-platinum {
-  background: linear-gradient(125deg, #1d363b 0%, #3a5d56 26%, #7d7348 50%, #2f545c 76%, #4d456a 100%) !important;
-  border-color: rgba(110, 252, 208, 0.86) !important;
-  color: #fef9c3 !important;
-  box-shadow: 0 6px 22px rgba(6, 44, 48, 0.66), 0 0 20px rgba(52, 245, 181, 0.36), inset 0 0 0 1.5px rgba(254, 249, 195, 0.52) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-platinum > span,
-body[data-art-theme="paradiselost"] .award-plaque.award-platinum > i {
-  color: #fefce8 !important;
-  text-shadow: 0 1px 2px rgba(8, 28, 30, 0.92), 0 0 13px rgba(52, 245, 181, 0.72), 0 0 20px rgba(253, 224, 71, 0.42) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-platinum small {
-  color: #a7f3d0 !important;
-}
-/* Tier 5: Rainbow (ALL SSS+ · PERFECT RANK) — Iridescent Cyber-Aurora Holographic Prism */
-body[data-art-theme="paradiselost"] .award-plaque.award-rainbow {
-  background: linear-gradient(118deg, #0e4f68 0%, #0d7a6f 22%, #6d28d9 46%, #be185d 70%, #b45309 90%, #0f766e 100%) !important;
-  border-color: rgba(244, 114, 182, 0.88) !important;
-  color: #ffffff !important;
-  box-shadow: 0 7px 24px rgba(46, 16, 101, 0.68), 0 0 22px rgba(192, 132, 252, 0.48), 0 0 12px rgba(45, 212, 191, 0.36), inset 0 0 0 1.5px rgba(165, 243, 252, 0.58) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-rainbow > span,
-body[data-art-theme="paradiselost"] .award-plaque.award-rainbow > i {
-  color: #ffffff !important;
-  text-shadow: 0 1px 2px rgba(24, 10, 48, 0.92), 0 0 12px rgba(244, 114, 182, 0.85), 0 0 22px rgba(56, 189, 248, 0.65) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-rainbow small {
-  color: #fbcfe8 !important;
-}
-/* Tier 6: Burst (ALL AJC · ALL JUSTICE CRITICAL) — Supreme Celestial Hyper-Foil Overdrive */
-body[data-art-theme="paradiselost"] .award-plaque.award-burst {
-  background: linear-gradient(114deg, #0891b2 0%, #2563eb 20%, #7c3aed 40%, #db2777 60%, #d97706 80%, #059669 100%) !important;
-  border-color: #fef08a !important;
-  color: #ffffff !important;
-  box-shadow: 0 8px 26px rgba(88, 28, 135, 0.75), 0 0 26px rgba(236, 72, 153, 0.58), 0 0 16px rgba(52, 245, 181, 0.52), inset 0 0 0 2px rgba(254, 240, 138, 0.78) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-burst::before {
-  color: #fef08a !important;
-  text-shadow: 0 0 10px #f472b6, 119px 36px 0 #67e8f9 !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-burst > span,
-body[data-art-theme="paradiselost"] .award-plaque.award-burst > i {
-  color: #ffffff !important;
-  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.95), 0 0 14px rgba(254, 240, 138, 0.95), 0 0 24px rgba(236, 72, 153, 0.82) !important;
-}
-body[data-art-theme="paradiselost"] .award-plaque.award-burst small {
-  color: #fef08a !important;
-}
 body[data-art-theme="paradiselost"] .categorytoolbar {
   background: var(--ds-l1-bg) !important;
   border: 1px solid var(--ds-border-1) !important;
@@ -2318,19 +1845,6 @@ body[data-art-theme="paradiselost"] .v105-chip.warn {
 }
 
 /* 14.6 Scorecards, Records, Filters, Custom B50, Sidebar, Profile, Version, Calculator, Leaderboard */
-body[data-art-theme="paradiselost"] .listheader {
-  background: rgba(18, 23, 33, 0.86);
-  border: 1px solid rgba(68, 214, 170, 0.34);
-  border-radius: 12px;
-  padding: 8px 14px;
-  margin-bottom: 10px;
-}
-body[data-art-theme="paradiselost"] .listheader h3 {
-  color: #f0fbf8 !important;
-}
-body[data-art-theme="paradiselost"] .listheader h3 small {
-  color: #93b8c4 !important;
-}
 body[data-art-theme="paradiselost"] .view-note {
   color: #e6f7f4 !important;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
@@ -2492,6 +2006,8 @@ body[data-art-theme="paradiselost"] .compact-profile.possession-none {
   color: #eef7f6 !important;
 }
 body[data-art-theme="paradiselost"] .compact-profile.possession-none .compact-player {
+  --board-inner-bg: rgba(15, 20, 30, 0.78);
+  --board-inner-bd: rgba(94, 198, 174, 0.30);
   background: rgba(15, 20, 30, 0.78) !important;
   border-color: rgba(94, 198, 174, 0.30) !important;
 }
@@ -2541,15 +2057,15 @@ html:root body[data-art-theme="paradiselost"] .compact-profile:not(.possession-n
   color: var(--board-ink, #3b2458) !important;
 }
 html:root body[data-art-theme="paradiselost"] .player-home.compact-profile:not(.possession-none) .profile-actions :is(#editProfile, .btn:not(.gold)) {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.96) !important;
-  color: #2b2238 !important;
-  box-shadow: 0 2px 8px rgba(34, 24, 62, 0.10) !important;
+  background: rgba(14, 21, 35, 0.84);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--board-ink, #eef7f6);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.30);
 }
 html:root body[data-art-theme="paradiselost"] .player-home.compact-profile:not(.possession-none) .profile-actions :is(#homeSync, .btn.gold) {
-  background: linear-gradient(125deg, #fffdf2 0%, #fff0b8 100%) !important;
-  border-color: rgba(198, 148, 36, 0.56) !important;
-  color: #462b04 !important;
+  background: var(--ds-gold-bg);
+  border-color: var(--ds-gold-border);
+  color: var(--ds-gold-ink);
 }
 html:root body[data-art-theme="paradiselost"] #profilePage .home-quick-bar .home-toolbox-btn {
   background: linear-gradient(135deg, rgba(26, 54, 86, 0.94) 0%, rgba(56, 34, 92, 0.94) 100%) !important;
@@ -2584,13 +2100,13 @@ body[data-art-theme="paradiselost"] #profilePage .insight-home .insight-goal > s
 body[data-art-theme="paradiselost"] #profilePage .insight-home .insight-goal strong,
 body[data-art-theme="paradiselost"] #profilePage .insight-home h2,
 body[data-art-theme="paradiselost"] #profilePage .insight-home h3,
-body[data-art-theme="paradiselost"] #profilePage .home-goal-rating,
-body[data-art-theme="paradiselost"] .insight-gain,
-body[data-art-theme="paradiselost"] .insight-gain-rating {
+body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) #profilePage .home-goal-rating,
+body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) .insight-gain,
+body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) .insight-gain-rating {
   color: #34f5b5 !important;
 }
-body[data-art-theme="paradiselost"] #calculatorPage .calcresult,
-body[data-art-theme="paradiselost"] #calculatorPage #calcSongSelectedInfo {
+body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) #calculatorPage .calcresult,
+body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) #calculatorPage #calcSongSelectedInfo {
   color: #34f5b5 !important;
 }
 body[data-art-theme="paradiselost"] #calculatorPage :is(.fieldtitle, h2, h3, .target-tools h3, #targetResult) {
@@ -2766,15 +2282,15 @@ html:root body[data-art-theme="paradiselost"] .footer button {
 }
 html:root body[data-art-theme="paradiselost"] .footer-actions :is(a, button, .textbtn),
 html:root body[data-art-theme="paradiselost"] .footer-links :is(a, button, .textbtn) {
-  background: rgba(28, 37, 52, 0.90) !important;
-  border: 1px solid rgba(84, 198, 172, 0.30) !important;
-  color: #d8efed !important;
-  box-shadow: none !important;
+  background: transparent;
+  border: 0;
+  color: #b4cbd2;
+  box-shadow: none;
 }
 html:root body[data-art-theme="paradiselost"] .footer-actions :is(a, button, .textbtn):hover,
 html:root body[data-art-theme="paradiselost"] .footer-links :is(a, button, .textbtn):hover {
-  border-color: rgba(52, 245, 181, 0.56) !important;
-  color: #6efcd0 !important;
+  border-color: transparent;
+  color: #6efcd0;
 }
 
 /* 14.7 Dark Smoked-Obsidian Dialog Modals (<dialog> — ALL 25+ ID-Targeted & Dynamic Popups) */
@@ -2845,12 +2361,11 @@ html:root body[data-art-theme="paradiselost"] :is(
 html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(h2, h3, h4, b, strong) {
   color: #f4fbfa !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span, li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
+html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span:not(.df-tag188):not(.source79-prov226), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
   color: #bfd6dc;
 }
 html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #toolboxDialog, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings, #courseModeDialog105, #mapExplorerDialog107, #b50SandboxDialog105, #todoQueueDialog105) :is(
   .source79-card,
-  #accountSettings,
   .course-card105,
   .course-track105,
   .course-summary-bar107,
@@ -2885,7 +2400,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   .export-theme-card108,
   .export-preview-stage108,
   .account-password-card,
-  .bind-method93,
   .profile-bound-section,
   .profile-bound-item,
   .detailgrid > div,
@@ -3033,7 +2547,7 @@ body[data-art-theme="paradiselost"]:is(.mobile-render104, .webview-render101) :i
   #profilePage .home-quick-bar,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .guest-demo-tools,
   .filterpanel,
@@ -3116,7 +2630,7 @@ html:root body[data-art-theme="paradiselost"].lowmotion :is(
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
   .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -3209,58 +2723,58 @@ html:root body[data-art-theme="paradiselost"].lowmotion .compact-profile.possess
 
 /* 15.1 PARADISE LOST Classic Vivid Rainbow (15.00+) & Luminous Dark-Surface Rating Tones */
 html:root body .rating-tone.rating-rainbow.rating-pl {
-  background-image: linear-gradient(105deg, #d8247b 0%, #d4890a 24%, #0f9b76 48%, #1680c8 74%, #7a3dc4 100%) !important;
-  background-clip: text !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
+  background-image: linear-gradient(105deg, #d8247b 0%, #d4890a 24%, #0f9b76 48%, #1680c8 74%, #7a3dc4 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-rainbow.rating-pl,
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-extreme {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-rainbow.rating-pl,
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-extreme {
   background-image: linear-gradient(105deg, #ff5ca8 0%, #ffe055 24%, #34f5b5 48%, #47d7ff 74%, #c28bff 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-rainbow:not(.rating-pl) {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-rainbow:not(.rating-pl) {
   background-image: linear-gradient(105deg, #f3a6db 0%, #ffe28a 25%, #7ef5d8 50%, #8cd9ff 75%, #ccb4ff 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-platinum {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-platinum {
   background-image: linear-gradient(125deg, #ffffff 8%, #dbeafe 42%, #f5e6b0 72%, #bae6fd 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-gold {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-gold {
   background-image: linear-gradient(180deg, #fef08a 10%, #fbbf24 50%, #fde047 72%, #f59e0b 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-silver {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-silver {
   background-image: linear-gradient(180deg, #f8fafc 12%, #cbd5e1 52%, #e2e8f0 74%, #94a3b8 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-bronze {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-bronze {
   background-image: linear-gradient(180deg, #fed7aa 12%, #fb923c 52%, #fdba74 74%, #ea580c 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-purple {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-purple {
   color: #d8b4fe !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-red {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-red {
   color: #fca5a5 !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-orange {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-orange {
   color: #fdba74 !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-green {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-green {
   color: #6ee7b7 !important;
 }
 
@@ -3955,7 +3469,7 @@ html:root body .player-home.compact-profile .profile-rating > .rating-label {
   margin: 0 auto !important;
   padding: 0 !important;
   text-align: center !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 800 !important;
   letter-spacing: 0 !important;
   line-height: 1.15 !important;
@@ -3968,10 +3482,9 @@ html:root body .player-home.compact-profile .profile-rating > .rating-tone {
   text-align: center !important;
   font-size: 33px !important;
   line-height: 1.0 !important;
-  font-weight: 900 !important;
-  font-variant-numeric: proportional-nums !important;
-  font-feature-settings: "tnum" 0, "pnum" 1 !important;
-  letter-spacing: -0.025em !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 html:root body .player-home.compact-profile .home-class-emblem-btn120 {
   display: inline-flex !important;
@@ -4043,9 +3556,9 @@ html:root body .player-home.compact-profile .compact-op > strong {
   gap: 1px !important;
   font-size: 32px !important;
   line-height: 1.0 !important;
-  font-weight: 900 !important;
-  letter-spacing: -0.025em !important;
-  font-variant-numeric: proportional-nums !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 html:root body .player-home.compact-profile .compact-op > strong small {
   font-size: 13px !important;
@@ -4168,7 +3681,7 @@ html:root body[data-art-theme="paradiselost"] .map-card-head107 {
     padding-left: 10px !important;
   }
   html:root body .player-home.compact-profile .profile-rating > .rating-label {
-    font-size: 10px !important;
+    font-size: 11px !important;
   }
   html:root body .player-home.compact-profile .profile-rating > .rating-tone {
     font-size: 29px !important;
@@ -4263,17 +3776,17 @@ html:root body[data-art-theme="paradiselost"] .map-card-head107 {
 }
 @media (min-width: 761px) {
   body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99 {
-    display: flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    flex-wrap: nowrap !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
   }
   body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99 > :is(#exportLevelSheet99, #exportConstantTable126) {
-    height: 34px !important;
-    padding: 0 13px !important;
-    font-size: 12.5px !important;
-    font-weight: 750 !important;
-    white-space: nowrap !important;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
   }
 }
 @media (max-width: 760px) {
@@ -4936,7 +4449,7 @@ body:not([data-art-theme="paradiselost"]) .score-ssp {
 body:not([data-art-theme="paradiselost"]) .score-ss {
   color: #9f2d18 !important;
 }
-body:not([data-art-theme="paradiselost"]) .rating-platinum {
+body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-platinum {
   background: linear-gradient(115deg, #a67c00 0%, #eab308 26%, #fef08a 48%, #d49b00 74%, #8c6500 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -4944,21 +4457,21 @@ body:not([data-art-theme="paradiselost"]) .rating-platinum {
   color: #a67c00 !important;
   filter: drop-shadow(0 1px 0 rgba(92, 62, 0, 0.34));
 }
-body:not([data-art-theme="paradiselost"]) .rating-gold {
+body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-gold {
   background: linear-gradient(135deg, #9a4a00 0%, #d97706 48%, #b45309 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   color: #9a4a00 !important;
 }
-body:not([data-art-theme="paradiselost"]) .rating-silver {
+body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-silver {
   background: linear-gradient(135deg, #0369a1 0%, #2563eb 52%, #334155 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   color: #0369a1 !important;
 }
-body:not([data-art-theme="paradiselost"]) .rating-rainbow {
+body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-rainbow {
   background: linear-gradient(95deg, #be185d 0%, #b45309 28%, #047857 56%, #1d4ed8 80%, #6d28d9 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -5189,16 +4702,23 @@ dialog .insight-body,
   border: 1px solid rgba(220, 38, 38, 0.34);
   background: rgba(254, 242, 242, 0.85);
 }
-body[data-art-theme="paradiselost"] .account-danger-card127 {
-  background: rgba(69, 10, 10, 0.42);
+body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .account-danger-card127,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 {
+  background: rgba(69, 10, 10, 0.56);
   border-color: rgba(248, 113, 113, 0.42);
+  color: #fde2e2;
 }
 .account-danger-card127 h4 {
   margin: 0 0 4px;
   color: #b91c1c;
 }
-body[data-art-theme="paradiselost"] .account-danger-card127 h4 {
+body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .account-danger-card127 h4,
+html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 h4 {
   color: #fca5a5;
+}
+body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .account-danger-card127 :is(p, label, b),
+html[data-ui-style="clean"][data-clean-scheme="dark"] .account-danger-card127 :is(p, label, b) {
+  color: #fecaca;
 }
 .lb-src-badge127 {
   display: inline-flex;
@@ -6143,7 +5663,7 @@ html:root body[data-art-theme]:not(#_) #achievementConsole .op-reconcile {
   border-color: rgba(146, 174, 232, 0.34) !important;
 }
 html:root body[data-art-theme]:not(#_) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail {
-  border-top-color: rgba(142, 174, 234, 0.28) !important;
+  border-top-color: var(--ds-border-2);
 }
 
 /* 18.2 Translucent Crystal Glass Surfaces — MATE (Single-Pass Warm Sunburst Crystal) */
@@ -6176,7 +5696,7 @@ html:root body[data-art-theme="mate"]:not(#_) #achievementConsole .op-next-goal 
   box-shadow: none !important;
 }
 html:root body[data-art-theme="mate"]:not(#_) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail {
-  border-top-color: rgba(224, 168, 72, 0.30) !important;
+  border-top-color: var(--ds-border-2);
 }
 
 /* 18.3 Translucent Smoked Crystal Glass — PARADISE LOST (Single-Pass Obsidian) */
@@ -6215,13 +5735,13 @@ html:root body[data-art-theme="paradiselost"]:not(#_) #achievementConsole .op-ne
   box-shadow: none !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_) :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail {
-  border-top-color: rgba(84, 214, 178, 0.24) !important;
+  border-top-color: var(--ds-border-2);
 }
 
 /* 18.4 Dynamic 6-Tier OP Percentage Typography Coloring
    Tiers: white (白色) -> silver (银色) -> gold (金色) -> platina (香槟白金色) -> rainbow (虹色) -> extreme (深虹色)
    Zero filter: drop-shadow anywhere to guarantee zero GPU rasterization stutter. */
-html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128) {
+html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128, #opSummaryRow strong.op-pct-tone128) {
   display: inline-block !important;
   width: fit-content;
   -webkit-background-clip: text !important;
@@ -6232,7 +5752,7 @@ html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128) span {
+html:root body[data-art-theme] :is(#achievementConsole .op-result strong.op-pct-tone128, #categoryExplorer .folder-op strong.op-pct-tone128, #opSummaryRow strong.op-pct-tone128) span {
   color: inherit !important;
   -webkit-text-fill-color: inherit !important;
 }
@@ -6468,28 +5988,28 @@ html:root body .lb-char-wrap138[data-char-tier="holographic"] { background-image
 
 /* Song Leaderboard Score Grade Tones (.tone-ajc / .tone-sssp / .tone-sss) — Aurum Champagne Rose-Violet, Zero Stroke & Zero Filter Lag */
 html:root body :is(.lb-main-val107, .lb-my-val107):is(.tone-ajc, .tone-sssp) {
-  background-image: linear-gradient(105deg, #db2777 0%, #d97706 24%, #059669 48%, #0284c7 74%, #7c3aed 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
-  -webkit-text-stroke: 0 !important;
-  text-shadow: none !important;
-  filter: none !important;
+  background-image: linear-gradient(105deg, #db2777 0%, #d97706 24%, #059669 48%, #0284c7 74%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  filter: none;
 }
 html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-main-val107, .lb-my-val107):is(.tone-ajc, .tone-sssp) {
   background-image: linear-gradient(105deg, #ff7eb6 0%, #fde047 25%, #34f5b5 50%, #38bdf8 75%, #c084fc 100%) !important;
   -webkit-text-stroke: 0 !important;
 }
 html:root body :is(.lb-main-val107, .lb-my-val107).tone-sss {
-  background-image: linear-gradient(108deg, #c27803 0%, #f59e0b 28%, #e11d48 64%, #7c3aed 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
-  -webkit-text-stroke: 0 !important;
-  text-shadow: none !important;
-  filter: none !important;
+  background-image: linear-gradient(108deg, #c27803 0%, #f59e0b 28%, #e11d48 64%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  filter: none;
 }
 html:root body :is(.lb-row107, .lb-my-banner107.is-ranked):is(.board-gold, .board-platina) :is(.lb-main-val107, .lb-my-val107).tone-sss {
   background-image: linear-gradient(108deg, #9a3412 0%, #d97706 28%, #be185d 64%, #5b21b6 100%) !important;

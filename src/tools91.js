@@ -108,12 +108,12 @@ function installCharacterCalculator112(){
       </div>
      </div>`;
     }else if(reachedList.length){
-     const r1=reachedList[0].rank,rMax=reachedList[reachedList.length-1].rank;
+     const r1=reachedList[0].rank,rMax=reachedList[reachedList.length-1].rank,m1=reachedList[0].multiplier,mMax=reachedList[reachedList.length-1].multiplier;
      const st1=characterStatuesToRank120(rank,r1),stMax=characterStatuesToRank120(rank,rMax);
      const normalTxt=st1.normal===stMax.normal?`${st1.normal.toLocaleString()} <i>只</i>`:`${st1.normal.toLocaleString()} ~ ${stMax.normal.toLocaleString()} <i>只</i>`;
      const rainbowTxt=st1.rainbow===stMax.rainbow?`${st1.rainbow.toLocaleString()} <i>只</i>`:`${st1.rainbow.toLocaleString()} ~ ${stMax.rainbow.toLocaleString()} <i>只</i>`;
-     const subNormal=st1.normal===stMax.normal?`折合 ${st1.mini.toLocaleString()} 小企鹅 · ${st1.soul.toLocaleString()} 企鹅魂`:`×1 达 RANK ${r1}（${st1.normal} 只）· ×6 达 RANK ${rMax}（${stMax.normal} 只）`;
-     const subRainbow=st1.rainbow===stMax.rainbow?(st1.rainbow?'含 50 / 100 / 150 级虹限突破':'此区间不涉及虹企鹅突破'):`×1 需 ${st1.rainbow} 只 · ×6 需 ${stMax.rainbow} 只`;
+     const subNormal=st1.normal===stMax.normal?`折合 ${st1.mini.toLocaleString()} 小企鹅 · ${st1.soul.toLocaleString()} 企鹅魂`:`×${m1} 达 RANK ${r1}（${st1.normal} 只）· ×${mMax} 达 RANK ${rMax}（${stMax.normal} 只）`;
+     const subRainbow=st1.rainbow===stMax.rainbow?(st1.rainbow?'含 50 / 100 / 150 级虹限突破':'此区间不涉及虹企鹅突破'):`×${m1} 需 ${st1.rainbow} 只 · ×${mMax} 需 ${stMax.rainbow} 只`;
      statueHTML=`<div class="character-statue-summary120" data-statue-normal="${st1.normal}" data-statue-rainbow="${st1.rainbow}">
       <div class="statue-head120"><strong>对应等级上限所需企鹅</strong><span class="statue-cap-pill120">RANK ${r1}${rMax>r1?' ~ '+rMax:''}</span></div>
       <div class="statue-tiles120">

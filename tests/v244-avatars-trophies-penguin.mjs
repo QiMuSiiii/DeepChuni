@@ -155,7 +155,7 @@ try {
   await page.click('#pg244EquipBtn');
   await page.waitForTimeout(400);
   const partnerName = await page.textContent('#partnerName');
-  assert.equal(partnerName?.trim(), '我的换装企鹅');
+  assert.equal(partnerName?.trim(), '我的企鹅');
 
   // Check My Characters tab shows dual switch ("我的角色" / "我的企鹅") & penguin stage
   await page.click('[data-tab="versions"]');

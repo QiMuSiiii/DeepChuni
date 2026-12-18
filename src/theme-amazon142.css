@@ -288,7 +288,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .par
   background: #ffffff !important;
 }
 
-html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
@@ -296,7 +295,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .textbtn {
   color: #047857 !important;
 }
 
-html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner:hover,
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .textbtn:hover {
   color: #ca8a04 !important;
 }
@@ -317,14 +315,14 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .footer-ident
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(246, 254, 250, 0.90) !important;
-  border-color: rgba(16, 185, 129, 0.38) !important;
-  color: #164432 !important;
+  background: transparent;
+  border-color: transparent;
+  color: #164432;
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #059669 !important;
-  color: #047857 !important;
+  border-color: transparent;
+  color: #047857;
 }
 
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(
@@ -453,7 +451,7 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) #achievementC
   color: #065f46 !important;
 }
 
-html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #0e3828 0%, #1d6b4f 48%, #09241a 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;

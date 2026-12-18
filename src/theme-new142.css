@@ -238,7 +238,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #achievementCons
   border-color: rgba(0, 180, 216, 0.42) !important;
   color: #00728d !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #0c2238 0%, #1e5278 48%, #0a1b2e 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
@@ -308,14 +308,12 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .partne
   box-shadow: 0 0 0 1px rgba(0, 180, 216, 0.48), 0 2px 8px rgba(0, 180, 216, 0.22) !important;
   background: #ffffff !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .textbtn {
   color: #007799 !important;
 }
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner:hover,
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .textbtn:hover {
   color: #00587a !important;
 }
@@ -331,13 +329,13 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-identity
   color: #0082a0 !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(250, 254, 255, 0.90) !important;
-  border-color: rgba(0, 168, 206, 0.38) !important;
-  color: #163654 !important;
+  background: transparent;
+  border-color: transparent;
+  color: #163654;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #00b4d8 !important;
-  color: #007799 !important;
+  border-color: transparent;
+  color: #007799;
 }
 
 /* Profile Insights, Calculator, Filters & Leaderboard De-Purpling */

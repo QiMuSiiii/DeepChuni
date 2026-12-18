@@ -1828,7 +1828,7 @@ function renderBingoTab151(host){
    ${genres.length?`
    <div class="bg257-field">
     <div class="bg257-field-head">
-     <span>乐曲种类</span>
+     <span>乐曲分类</span>
      <div class="bg257-seg-mini">
       <button type="button" class="${cfg.genreMode==='include'?'is-on':''}" data-bg-gmode="include">仅含</button>
       <button type="button" class="${cfg.genreMode==='exclude'?'is-on':''}" data-bg-gmode="exclude">排除</button>
@@ -1909,8 +1909,8 @@ function renderBingoTab151(host){
         <span class="bg257-idx-badge">#${idx+1}</span>
         ${c.diff!=null?`<span class="bg257-diff-pill" style="background:${dCol}">${core.DIFF_SHORT[c.diff]} ${esc(c.level||'')}${c.constant!=null?` · ${Number(c.constant).toFixed(1)}`:''}</span>`:''}
         <span class="bg257-tag-pill">${esc(c.tag||'目标')}</span>
-        ${c.locked?'<span class="bg257-lock-pill">🔒 已锁定</span>':''}
-        ${ev.cleared?`<span class="bg257-done-pill${ev.auto?' is-auto':''}">${ev.auto?'✓ 成绩已达标':'✓ 已手动打卡'}</span>`:''}
+        ${c.locked?'<span class="bg257-lock-pill">已锁定</span>':''}
+        ${ev.cleared?`<span class="bg257-done-pill${ev.auto?' is-auto':''}">${ev.auto?'成绩已达标':'已手动打卡'}</span>`:''}
        </div>
        <strong class="bg257-insp-title">${esc(c.title||'未命名目标')}</strong>
        <div class="bg257-insp-stats">
@@ -1925,11 +1925,11 @@ function renderBingoTab151(host){
     </div>
 
     <div class="bg257-insp-actions">
-     <button type="button" class="btn small${c.manualDone?' gold':''}" id="bgToggleDone257">${c.manualDone?'✓ 取消打卡':'✓ 手动打卡'}</button>
-     <button type="button" class="btn small${c.locked?' gold':''}" id="bgToggleLock257">${c.locked?'🔓 解锁格':'🔒 锁定格'}</button>
-     <button type="button" class="btn small" id="bgSwapCell151" title="按当前筛选条件换一首新曲">↻ 换一首</button>
-     ${c.songId!=null?`<button type="button" class="btn small" id="bgBanSwap257" title="拉黑此曲不再抽到，并立即换一首">🚫 排除此曲</button>`:''}
-     <button type="button" class="btn small${isEditing?' gold':''}" id="bgToggleEdit257">${isEditing?'收起编辑':'✎ 编辑目标'}</button>
+     <button type="button" class="btn small${c.manualDone?' gold':''}" id="bgToggleDone257">${c.manualDone?'取消打卡':'手动打卡'}</button>
+     <button type="button" class="btn small${c.locked?' gold':''}" id="bgToggleLock257">${c.locked?'解锁':'锁定'}</button>
+     <button type="button" class="btn small" id="bgSwapCell151" title="按当前筛选条件换一首新曲">换一首</button>
+     ${c.songId!=null?`<button type="button" class="btn small" id="bgBanSwap257" title="拉黑此曲不再抽到，并立即换一首">排除此曲</button>`:''}
+     <button type="button" class="btn small${isEditing?' gold':''}" id="bgToggleEdit257">${isEditing?'收起编辑':'编辑目标'}</button>
      ${c.songId!=null&&liveRow&&typeof addTodoItem105==='function'?`<button type="button" class="btn small" id="bgAddTodo257">＋ 加待打</button>`:''}
      ${c.songId!=null&&liveRow&&typeof core.openChartViewerForRow==='function'?`<button type="button" class="btn small" id="bgViewChart257">看谱</button>`:''}
      ${c.songId!=null&&liveRow&&typeof detail==='function'?`<button type="button" class="btn small" id="bgViewDetail257">详情</button>`:''}
@@ -1977,7 +1977,7 @@ function renderBingoTab151(host){
    <aside class="bg257-sidebar">
     <div class="bg257-brand-row">
      <input type="text" id="bgTitleInp151" class="tl151-title-inp" value="${esc(st.title)}" maxlength="40" aria-label="宾果标题">
-     <button type="button" class="btn small bg257-expand-btn" id="bgExpandBtn257" title="${bingoUi257.expanded?'退出宽屏视图':'宽屏放大视图'}">${bingoUi257.expanded?'↙ 收窄':'⛶ 宽屏'}</button>
+     <button type="button" class="btn small bg257-expand-btn" id="bgExpandBtn257" title="${bingoUi257.expanded?'退出宽屏视图':'宽屏放大视图'}">${bingoUi257.expanded?'收窄':'宽屏'}</button>
     </div>
 
     <div class="bg257-primary-controls">
@@ -1989,8 +1989,8 @@ function renderBingoTab151(host){
      <select id="bgPresetSel151" aria-label="宾果模板模式">
       ${BINGO_PRESETS257.map(p=>`<option value="${p.id}"${st.preset===p.id?' selected':''}>${esc(p.label)}</option>`).join('')}
      </select>
-     <button type="button" class="btn gold small" id="bgRerollBtn151" title="按当前模板与筛选重新刷新一批目标">↻ 换一批</button>
-     <button type="button" class="btn small bg257-filter-toggle${bingoUi257.filtersOpen?' is-open':''}" id="bgToggleFilters257" aria-expanded="${bingoUi257.filtersOpen?'true':'false'}">⚙ 筛选设定${activeFilterCount?` <em>${activeFilterCount}</em>`:''}</button>
+     <button type="button" class="btn gold small" id="bgRerollBtn151" title="按当前模板与筛选重新刷新一批目标">换一批</button>
+     <button type="button" class="btn small bg257-filter-toggle${bingoUi257.filtersOpen?' is-open':''}" id="bgToggleFilters257" aria-expanded="${bingoUi257.filtersOpen?'true':'false'}">筛选条件${activeFilterCount?` <em>${activeFilterCount}</em>`:''}</button>
     </div>
 
     <div class="bg257-preset-pills" aria-label="快捷专图切换">
@@ -2033,7 +2033,7 @@ function renderBingoTab151(host){
       <span>完成 <b>${clearedCount} / ${total}</b></span>
       <span class="${bingoLines.length?'is-bingo':''}">BINGO <b>${bingoLines.length} / ${linesDef.length}</b></span>
       ${tenpaiLines.length?`<span class="bg257-tenpai">听牌 <b>${tenpaiLines.length}</b> 线</span>`:''}
-      ${lockedCount?`<span>🔒 <b>${lockedCount}</b></span>`:''}
+      ${lockedCount?`<span>锁定 <b>${lockedCount}</b></span>`:''}
       ${remainOpGain>=0.01?`<span class="bg257-kpi-op">剩余可获 <b>+${remainOpGain.toFixed(2)} OP</b>${remainOpPct>=0.01?` (+${remainOpPct.toFixed(2)}%)`:''}</span>`:''}
      </div>
      <div class="bg257-kpi-prog"><i style="width:${Math.round(clearedCount/total*100)}%"></i></div>
@@ -2374,11 +2374,18 @@ function renderBingoTab151(host){
   });
   host.querySelector('#bgViewDetail257')?.addEventListener('click',()=>{
    if(ev.live&&typeof detail==='function'){
-    const hub=document.getElementById('arcadeHubDialog151');
-    if(hub?.open)hub.close();
     detail(ev.live);
    }
   });
+  if(parentDlg&&typeof DialogStack!=='undefined'){
+   DialogStack.registerLayer(parentDlg,()=>{
+    if(!host.isConnected)return false;
+    if(bingoEditingIdx151!=null){bingoEditingIdx151=null;renderBingoTab151(host);return true;}
+    if(bingoSelectedIdx257!=null){bingoSelectedIdx257=null;bingoEditingIdx151=null;renderBingoTab151(host);return true;}
+    if(bingoUi257.showBlacklist){bingoUi257.showBlacklist=false;saveBingoUi257();renderBingoTab151(host);return true;}
+    return false;
+   });
+  }
 
   if(bingoEditingIdx151===idx){
    let pickedSong=null;

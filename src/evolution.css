@@ -20,7 +20,7 @@ body[data-art-theme=paradiselost] .xvx-scene:after{inset:0;background:url('/them
 @keyframes art-pl-lines{0%{transform:translate3d(-14px,-6px,0);opacity:.48}100%{transform:translate3d(14px,8px,0);opacity:.86}}
 .head{padding:12px 28px;gap:18px;background:#ffffffed}.head .brand>img{object-fit:contain}.brand>span{font-size:19px}.brand>span small{font-size:13px;color:#53475d}.headright{gap:8px}#bindBtn{display:none!important}
 .wrap{max-width:1580px;padding:20px 26px 36px;grid-template-columns:242px minmax(0,1fr);gap:22px}.workspace{min-width:0}.workspace-heading{margin-bottom:13px}.workspace-heading h1{font-size:25px;line-height:1.3}.workspace-heading h1:after{content:var(--art-label)!important;color:var(--art-accent);font-size:13px;font-weight:900;letter-spacing:1px;background:var(--art-soft);border:1px solid var(--art-line);padding:4px 9px;border-radius:4px;vertical-align:middle;margin-left:10px}
-body[data-view=profile] .sidebar>.panel .profile{display:none}.sidebar>.panel .accountlink{padding:12px 14px}.sidebar .mascot-panel{border-color:var(--art-line)}.sidebar .partner-stage img{max-height:220px}
+.sidebar>.panel .accountlink{padding:12px 14px}.sidebar .mascot-panel{border-color:var(--art-line)}.sidebar .partner-stage img{max-height:220px}
 .panel,.filterpanel,.query-controls,.guest-demo-tools,.record-segments,.public-stat-intro,.insight-panel{border-color:var(--art-line)!important;background:rgba(255,255,255,var(--panel-strength,1))!important}.scorecard,.composite-folder{border-color:#d7cfe3;background:#fffffff5!important}.tabs-shell{position:relative;min-width:0;margin:0 0 12px}.tabs{margin:0!important;scrollbar-width:thin;scrollbar-color:var(--art-line) transparent;scroll-padding:10px}.tabs .tab{white-space:nowrap;flex:0 0 auto}.tabs-shell[data-overflow=true]:after{content:'›';display:grid;place-items:center;position:absolute;right:0;top:0;bottom:6px;width:30px;pointer-events:none;color:var(--art-deep);font-size:29px;font-weight:900}
 .query-controls label,.art-theme-control{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:14px!important;font-weight:700;color:#473c53!important}.query-controls .note{flex-basis:100%;margin:0}.query-controls .textbtn{margin-left:auto}.guest-demo-tools{padding:9px 13px;margin:8px 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}.guest-demo-tools label{display:flex;gap:8px;align-items:center;font-size:14px!important;white-space:nowrap}.guest-demo-tools select{min-height:38px;font-size:14px}.guest-demo-tools>span{margin:0!important;font-size:12px!important;color:#61566b!important}.appearance-theme{padding:12px 0;border-bottom:1px solid #e3dce8;margin-bottom:14px}.appearance-theme p{font-size:13px!important;margin:6px 0 0;color:#5c5066}
 .btn.gold{border-color:var(--art-line);background:linear-gradient(125deg,#fff7c4,#e7daa0);color:#403319}.btn:focus-visible,.textbtn:focus-visible,select:focus-visible{outline:3px solid var(--art-accent);outline-offset:3px}.btn,.btn.small{min-height:42px}.record-segments{display:flex!important;flex-wrap:nowrap!important;min-width:0}.record-segments .btn{white-space:nowrap;flex:1;min-width:0}.record-segments .btn.gold{color:var(--art-deep)}#recordsTools{gap:10px;align-items:center;flex-wrap:wrap}.filterpanel .chips,.filterpanel .filter-options{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}.filterpanel .chip{min-width:0;max-width:100%;min-height:40px}.filterpanel label{white-space:normal}.filterpanel input,.filterpanel select{max-width:100%}.filterlabel{min-width:0}.filterlabel>b,.filterlabel>span,.version-heading label{white-space:nowrap}
@@ -72,8 +72,7 @@ img.mark-ajc {
   background: linear-gradient(90deg, #ff1493, #ff8c00, #00d2ff, #9b51e0) !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
-  font-weight: 900 !important;
-  text-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
+  font-weight: 700 !important;
 }
 
 /* Calculator song search autocomplete & quick jump */
@@ -1249,14 +1248,14 @@ body[data-art-theme="mate"] #versionImpactDialog .impact-diff-quick143.is-active
 #versionImpactDialog .impact-hit-bar143 small {
   font-size: 11px;
   font-weight: 500;
-  color: var(--ds-muted, #76668f);
+  color: var(--ds-ink-muted, #76668f);
 }
 #versionImpactDialog .impact-empty-row143 td {
   text-align: center !important;
   padding: 22px 14px !important;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ds-muted, #6c5b82);
+  color: var(--ds-ink-muted, #6c5b82);
 }
 
 /* PARADISE LOST 深色主题完整适配（高特异性防白块、零低对比字） */

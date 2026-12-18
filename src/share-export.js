@@ -3133,7 +3133,7 @@ async function openShareExport(kind='b50',preset={}){
  shareExportAbort103?.abort();const run=++shareExportRun;
  let dialog=document.querySelector('#shareExportDialog');
  if(!dialog){dialog=document.createElement('dialog');dialog.id='shareExportDialog';dialog.className='share-export-dialog';document.body.append(dialog);
-  dialog.addEventListener('close',()=>{if(dialog.open)return;shareExportRun++;shareExportAbort103?.abort();if(shareExportObjectURL&&shareExportObjectURL.startsWith('blob:')){URL.revokeObjectURL(shareExportObjectURL);}shareExportObjectURL=null;const image=dialog.querySelector('.share-export-preview img');if(image)image.removeAttribute('src');const oldCv=dialog.querySelector('.share-export-preview canvas');if(oldCv)releaseCanvasVram197(oldCv);});
+  dialog.addEventListener('close',()=>{if(dialog.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog)))return;shareExportRun++;shareExportAbort103?.abort();if(shareExportObjectURL&&shareExportObjectURL.startsWith('blob:')){URL.revokeObjectURL(shareExportObjectURL);}shareExportObjectURL=null;const image=dialog.querySelector('.share-export-preview img');if(image)image.removeAttribute('src');const oldCv=dialog.querySelector('.share-export-preview canvas');if(oldCv)releaseCanvasVram197(oldCv);});
  }
  const levels=(kind==='level'||isConstTable)?levelExportLevels99(analysisRows()):[];
  if(requestedLevel102&&!levels.includes(requestedLevel102))levels.push(requestedLevel102);
@@ -3210,8 +3210,8 @@ async function openShareExport(kind='b50',preset={}){
     '<option value="0"'+(initialOpDiff151==='0'?' selected':'')+'>BAS 绿</option>'+
    '</select></label>'+
    '<label class="export-field108"><span>统计口径</span><select id="shareExportOpScope151">'+
-    '<option value="player"'+(initialOpScope151==='player'?' selected':'')+'>计入 OP</option>'+
-    '<option value="full"'+(initialOpScope151==='full'?' selected':'')+'>全谱面</option>'+
+    '<option value="player"'+(initialOpScope151==='player'?' selected':'')+'>玩家 OP</option>'+
+    '<option value="full"'+(initialOpScope151==='full'?' selected':'')+'>全谱面 OP</option>'+
    '</select></label>'
   :'';
  const selectionControl=(kind==='profile'||isOpReport)?'':(kind==='level'||isConstTable)
@@ -3221,7 +3221,7 @@ async function openShareExport(kind='b50',preset={}){
  const selectedGenres316=new Set(hasGenreVersionFilter316&&typeof exportNormalizeGenres316==='function'?exportNormalizeGenres316(preset.genres):[]);
  const selectedSongVersions316=new Set(hasGenreVersionFilter316&&typeof exportNormalizeSongVersions316==='function'?exportNormalizeSongVersions316(preset.songVersions):[]);
  const playedInline316=kind==='level'
-  ?'<label class="export-inline-select316" id="shareExportPlayedWrap316"><span>谱面</span><select id="shareExportPlayed143" aria-label="分数列表谱面范围"><option value="all"'+(initialPlayedOnly143?'':' selected')+'>全部歌曲</option><option value="played"'+(initialPlayedOnly143?' selected':'')+'>仅已游玩</option></select></label>'
+  ?'<label class="export-inline-select316" id="shareExportPlayedWrap316"><span>谱面</span><select id="shareExportPlayed143" aria-label="分数列表谱面范围"><option value="all"'+(initialPlayedOnly143?'':' selected')+'>全部谱面</option><option value="played"'+(initialPlayedOnly143?' selected':'')+'>仅已游玩</option></select></label>'
   :'';
  const pageInline316=allScoreOptions
   ?'<label class="export-inline-select316" id="shareExportPageField" hidden><span>页码</span><select id="shareExportPage" aria-label="分数列表图片页码"></select></label>'
@@ -3230,14 +3230,14 @@ async function openShareExport(kind='b50',preset={}){
   ?'<div class="export-filter-row316 '+(kind==='level'?'is-level316':'is-const316')+'" id="shareExportMultiRow316">'+
     '<div class="export-multi-wrap316" id="shareExportGenreWrap316">'+
      '<button type="button" class="export-multi-btn316 is-genre316" id="shareExportGenreBtn316" popovertarget="shareExportGenrePop316" aria-expanded="false">'+
-      '<span class="export-multi-k316">种类</span>'+
-      '<span class="export-multi-v316" id="shareExportGenreVal316">全部种类</span>'+
+      '<span class="export-multi-k316">分类</span>'+
+      '<span class="export-multi-v316" id="shareExportGenreVal316">全部分类</span>'+
       '<span class="export-multi-caret316" aria-hidden="true">▾</span>'+
      '</button>'+
-     '<button type="button" class="export-multi-clr316" id="shareExportGenreClr316" aria-label="清空乐曲种类筛选" hidden>×</button>'+
-     '<div id="shareExportGenrePop316" popover="auto" class="export-multi-pop316 is-genre316" aria-label="选择乐曲种类（可多选）">'+
+     '<button type="button" class="export-multi-clr316" id="shareExportGenreClr316" aria-label="清空乐曲分类筛选" hidden>×</button>'+
+     '<div id="shareExportGenrePop316" popover="auto" class="export-multi-pop316 is-genre316" aria-label="选择乐曲分类（可多选）">'+
       '<div class="export-multi-pop-hd316">'+
-       '<strong class="export-multi-pop-title316">乐曲种类 <small id="shareExportGenreCount316">全部</small></strong>'+
+       '<strong class="export-multi-pop-title316">乐曲分类 <small id="shareExportGenreCount316">全部</small></strong>'+
        '<div class="export-multi-pop-acts316">'+
         '<button type="button" class="export-multi-act316" data-multi-act316="all" data-multi-target316="genre">全选</button>'+
         '<button type="button" class="export-multi-act316" data-multi-act316="invert" data-multi-target316="genre">反选</button>'+
@@ -3365,7 +3365,7 @@ async function openShareExport(kind='b50',preset={}){
    '<div class="share-export-preview export-preview-stage108" id="shareExportPreview"></div>'+
   '</div>';
 
- if(!dialog.open)dialog.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else if(!dialog.open)dialog.showModal();
  const levelSel=dialog.querySelector('#shareExportLevel'),sheetPageSel=dialog.querySelector('#shareExportPage');
  if(levelSel&&chosenLevel)levelSel.value=chosenLevel;
  if(kind==='b50'&&!comboActive&&dialog.querySelector('#shareExportMode')){
@@ -3435,7 +3435,7 @@ async function openShareExport(kind='b50',preset={}){
   const gArr=allGenres.filter(g=>selectedGenres316.has(g.id)).map(g=>g.id);
   const gActive=gArr.length>0&&gArr.length<allGenres.length;
   if(gVal){
-   if(!gActive)gVal.textContent='全部种类';
+   if(!gActive)gVal.textContent='全部分类';
    else{
     const names=gArr.map(id=>typeof genreDisplayLabel108==='function'?genreDisplayLabel108(id,activePickerRegion316):id);
     gVal.textContent=names.length===1?names[0]:names.length===2?names.join(' + '):`${names[0]} 等${names.length}类`;
@@ -3619,7 +3619,7 @@ async function openShareExport(kind='b50',preset={}){
       :opMode==='level-const'
        ?{kind:'op',level:opLevelSel?.value||'14+',difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236}
        :{kind:'op',level:null,difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236};
-    const pillText=opSpec.kind==='category'?('分类 OP · '+opSpec.grouping+(fullFlag?' · 全谱':'')):opSpec.constRange?('定数 '+opSpec.constRange.tag+' OP'+(fullFlag?' · 全谱':'')):opSpec.level?('LV '+opSpec.level+' 细定数'+(fullFlag?' · 全谱':'')):('我的 OP'+(fullFlag?' · 全谱':''));
+    const pillText=opSpec.kind==='category'?('分类 OP · '+opSpec.grouping+(fullFlag?' · 全谱':'')):opSpec.constRange?('定数 '+opSpec.constRange.tag+' OP'+(fullFlag?' · 全谱':'')):opSpec.level?('LV '+opSpec.level+' 定数'+(fullFlag?' · 全谱':'')):('我的 OP'+(fullFlag?' · 全谱':''));
     dialog.querySelector('.export-spec-pill108').textContent=pillText;
     status.textContent='加载主题素材与绘制长图…';
     setProgress(24,true);
@@ -3832,7 +3832,6 @@ async function openShareExport(kind='b50',preset={}){
  const editCardBtn236=dialog.querySelector('#shareExportEditCard236');
  if(editCardBtn236){
   editCardBtn236.onclick=()=>{
-   dialog.close();
    if(typeof openProfileCardMaker==='function')openProfileCardMaker({returnExport:{kind,preset:{...preset,theme:selectedTheme}}});
   };
  }
@@ -3966,15 +3965,21 @@ function isWeChatOrQQBrowser127(){
  return typeof navigator!=='undefined'&&/MicroMessenger|QQ\/|MQQBrowser/i.test(navigator.userAgent||'');
 }
 function openWeChatLongPressOverlay127(src,title='保存图片'){
- document.getElementById('wechatSaveOverlay127')?.remove();
- const overlay=document.createElement('div');
+ const prev=document.getElementById('wechatSaveOverlay127');
+ if(prev){try{if(prev.open)prev.close();}catch{}prev.remove();}
+ const overlay=document.createElement('dialog');
  overlay.id='wechatSaveOverlay127';
  overlay.className='wechat-save-overlay127';
- overlay.setAttribute('role','dialog');
  overlay.setAttribute('aria-modal','true');
+ overlay.setAttribute('aria-label',title||'保存图片');
+ overlay.style.cssText='width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;';
  overlay.innerHTML='<div class="wechat-save-bar127"><span>微信 / QQ 浏览器请长按下方图片保存到相册</span><button type="button" class="btn small" id="closeWechatSave127">关闭</button></div><div class="wechat-save-stage127"><img alt="'+esc(title)+'"></div>';
+ const stage=overlay.querySelector('.wechat-save-stage127');
  overlay.querySelector('img').src=src;
- overlay.querySelector('#closeWechatSave127').onclick=()=>overlay.remove();
- overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};
+ overlay.querySelector('#closeWechatSave127').onclick=()=>overlay.close();
+ overlay.addEventListener('click',e=>{if(e.target===overlay||e.target===stage)overlay.close();});
+ overlay.addEventListener('close',()=>{if(!overlay.open&&!(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(overlay)))overlay.remove();});
  document.body.append(overlay);
+ if(typeof DialogStack!=='undefined')DialogStack.open(overlay);
+ else if(!overlay.open)overlay.showModal();
 }

@@ -152,7 +152,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) > header .head {
   gap: 12px !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .brand {
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   letter-spacing: -0.01em !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .wrap {
@@ -200,10 +200,15 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading > #modeL
   color: var(--ds-ink-2) !important;
   box-shadow: none !important;
 }
+html:root body .workspace-heading > #modeLabel:empty {
+  display: none;
+}
 html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading .btn {
-  min-height: 32px !important;
-  padding: 5px 12px !important;
-  font-size: 12.5px !important;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 8px;
 }
 
 @media (max-width: 760px) {
@@ -219,35 +224,35 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading .btn {
     min-height: 32px;
   }
   html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading h1 {
-    font-size: 14.5px !important;
+    font-size: 14px !important;
   }
 }
 
 /* --- 4. Navigation Tabs & Segmented Sub-Tabs (Zero Rainbow Chrome Slop) --- */
 html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs {
-  border-radius: 14px !important;
-  padding: 4px !important;
-  gap: 4px !important;
-  box-shadow: var(--ds-shadow-2) !important;
+  border-radius: var(--ds-r-lg, 16px);
+  padding: 4px;
+  gap: 4px;
+  box-shadow: var(--ds-shadow-2);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab {
-  border-radius: 10px !important;
+  border-radius: var(--ds-r-sm, 8px);
   padding: 8px 14px;
-  font-weight: 600 !important;
-  letter-spacing: 0 !important;
-  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease) !important;
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease), background-color 140ms var(--us-ease);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab.active {
-  font-weight: 700 !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab.active::after {
-  height: 2.5px !important;
-  bottom: 2px !important;
-  left: 14px !important;
-  right: 14px !important;
-  border-radius: 2px !important;
-  background: var(--ds-accent) !important;
+  height: 2.5px;
+  bottom: 2px;
+  left: 14px;
+  right: 14px;
+  border-radius: 2px;
+  background: var(--ds-accent);
 }
 
 /* Unified Segmented Sub-Tabs across ALL modules (replaces hardcoded purple-blue gradient!) */
@@ -307,40 +312,42 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   color: #09161a !important;
 }
 
-/* Calm OP Inversion toggle button when active (remove neon orange-pink-indigo 3-stop blast) */
+/* Calm OP Inversion toggle button (secondary toggle chip, accent-soft when pressed) */
 html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146 {
-  border-radius: var(--us-r-ctrl) !important;
-  height: 38px !important;
-  font-weight: 650 !important;
-  background: var(--ds-l3-bg) !important;
-  border: 1px solid var(--ds-border-ctrl) !important;
-  box-shadow: var(--ds-shadow-2) !important;
-  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease) !important;
+  border-radius: var(--ds-r-sm, 8px);
+  height: 36px;
+  font-weight: 600;
+  background: var(--ds-l3-bg);
+  border: 1px solid var(--ds-border-ctrl);
+  box-shadow: var(--ds-shadow-2);
+  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease), background-color 140ms var(--us-ease);
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146:hover {
-  transform: none !important;
-  border-color: var(--ds-accent) !important;
-  background: var(--ds-l3-hover) !important;
+@media (hover: hover) {
+  html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146:hover {
+    transform: none;
+    border-color: var(--ds-accent);
+    background: var(--ds-l3-hover);
+  }
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146.is-active146 {
-  background: var(--ds-accent) !important;
-  border-color: var(--ds-accent) !important;
-  color: #ffffff !important;
-  box-shadow: 0 2px 8px -2px color-mix(in oklab, var(--ds-accent) 42%, transparent) !important;
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
+  box-shadow: none;
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.quick-op-inv-btn146.is-active146 {
-  color: #08151a !important;
+  color: var(--ds-accent);
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.is-active146 :is(.op-inv-ico151, .op-inv-label151) {
-  color: #08151a !important;
+  color: var(--ds-accent);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.has-hits151:not(.is-active146) .op-inv-count151 {
-  background: color-mix(in oklab, var(--ds-accent) 16%, transparent) !important;
-  color: var(--ds-accent) !important;
+  background: color-mix(in oklab, var(--ds-accent) 16%, transparent);
+  color: var(--ds-accent);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #quickOpInversionBtn146.is-active146 .op-inv-count151 {
-  background: rgba(255, 255, 255, 0.92) !important;
-  color: var(--ds-ink) !important;
+  background: var(--ds-accent);
+  color: var(--ds-on-accent, #ffffff);
 }
 
 /* --- 5. Sidebar Compact Switcher & Mascot Rhythm --- */
@@ -378,15 +385,15 @@ html:root body .sidebar .sq-stat {
 }
 html:root body .sidebar .sq-stat small {
   font-size: 10px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.1;
-  color: var(--ds-ink-3, #6e7b99);
+  color: var(--ds-ink-muted, #6e7b99);
   white-space: nowrap;
 }
 html:root body .sidebar .sq-stat b {
-  font-size: 13.5px;
-  font-weight: 850;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--ds-ink, #1e293b);
   font-variant-numeric: tabular-nums;
@@ -403,7 +410,7 @@ html:root body .sidebar .partner-act-pill {
   height: 31px;
   padding: 0 8px;
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   border-radius: 9px;
   white-space: nowrap;
   display: inline-flex;
@@ -421,7 +428,7 @@ html:root body .sidebar .mascot-panel {
 }
 html:root body .sidebar .mascot-heading b {
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 700;
 }
 html:root body .sidebar .partner-meta-chip {
   margin: 2px auto 6px;
@@ -441,7 +448,7 @@ html:root body .sidebar .partner-meta-chip {
 }
 html:root body .sidebar .partner-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--ds-border-2);
@@ -455,32 +462,32 @@ html:root body .sidebar .partner-actions {
 /* --- 6. Desktop Query Controls & Scope Bar Polish (Eliminate Awkward Floating Pill Feel) --- */
 @media (min-width: 761px) {
   html:root body:not(#_):not(#__):not(#___):not(#____) #constantTools {
-    border-radius: 12px !important;
-    padding: 8px 12px !important;
-    gap: 8px 12px !important;
-    box-shadow: var(--ds-shadow-2) !important;
+    border-radius: 12px;
+    padding: 8px 12px;
+    gap: 8px 12px;
+    box-shadow: var(--ds-shadow-2);
   }
   html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar {
-    margin: -4px 0 10px !important;
-    padding: 0 2px !important;
-    gap: 6px !important;
+    margin: -4px 0 10px;
+    padding: 0 2px;
+    gap: 8px;
   }
   html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar .pure-cn-btn105,
   html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar .merge-control105 select {
-    border-radius: var(--us-r-ctrl) !important;
-    height: 30px !important;
-    min-height: 30px !important;
-    font-size: 12px !important;
-    font-weight: 600 !important;
-    background: var(--ds-l2-bg) !important;
-    border: 1px solid var(--ds-border-ctrl) !important;
-    color: var(--ds-ink-2) !important;
+    border-radius: var(--ds-r-sm, 8px);
+    height: 28px;
+    min-height: 28px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--ds-l2-bg);
+    border: 1px solid var(--ds-border-ctrl);
+    color: var(--ds-ink-2);
   }
   html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar .pure-cn-btn105[aria-pressed="true"] {
-    background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-l3-bg)) !important;
-    border-color: var(--ds-accent) !important;
-    color: var(--ds-accent) !important;
-    font-weight: 700 !important;
+    background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-l3-bg));
+    border-color: var(--ds-accent);
+    color: var(--ds-accent);
+    font-weight: 700;
   }
 }
 
@@ -607,8 +614,8 @@ html:root body #calculatorPage .calc-title-group {
 }
 html:root body #calculatorPage .calc-workbench-head h2 {
   margin: 0;
-  font-size: 17.5px;
-  font-weight: 850;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--calc-ink);
 }
@@ -618,7 +625,7 @@ html:root body #calculatorPage .calc-scope-pill {
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
-  font-weight: 750;
+  font-weight: 700;
   background: var(--calc-accent-soft);
   border: 1px solid var(--calc-border);
   color: var(--calc-accent);
@@ -635,8 +642,8 @@ html:root body #calculatorPage .calc-quick-tools .btn {
   min-height: 29px;
   height: 29px;
   padding: 0 10px;
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 700;
   border-radius: 8px;
   background: var(--calc-chip-bg);
   border: 1px solid var(--calc-border);
@@ -706,7 +713,7 @@ html:root body #calculatorPage .calc-preset-chip {
   border: 1px solid var(--calc-border);
   background: var(--calc-chip-bg);
   color: var(--calc-ink-2);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
@@ -733,7 +740,7 @@ html:root body #calculatorPage #calcSongSelectedInfo {
   border: 1px solid var(--calc-border);
   color: var(--calc-accent);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.35;
 }
 
@@ -757,8 +764,8 @@ html:root body #calculatorPage .calc-card-head {
 html:root body #calculatorPage .fieldtitle,
 html:root body #calculatorPage .target-tools h3 {
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 850;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.25;
   color: var(--calc-ink);
   white-space: nowrap;
@@ -769,8 +776,8 @@ html:root body #calculatorPage .calcresult {
   border-radius: 7px;
   background: var(--calc-sub-bg);
   border: 1px solid var(--calc-border);
-  font-size: 16.5px;
-  font-weight: 850;
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.3;
   color: var(--calc-accent);
   font-variant-numeric: tabular-nums;
@@ -782,7 +789,7 @@ html:root body #calculatorPage .calcresult strong {
   font-weight: 900;
 }
 html:root body #calculatorPage .calculator-result-detail {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--calc-ink-2);
   margin-left: 3px;
@@ -812,8 +819,8 @@ html:root body #calculatorPage .character-rank-fields > label {
   gap: 3px;
   margin: 0;
   min-width: 0;
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--calc-ink-2);
 }
@@ -822,8 +829,8 @@ html:root body #calculatorPage :is(.calcinputs, .feature-controls, #targetNotes9
   min-height: 33px;
   height: 33px;
   padding: 0 8px;
-  font-size: 13.5px;
-  font-weight: 750;
+  font-size: 14px;
+  font-weight: 700;
   border-radius: 8px;
   box-sizing: border-box;
   width: 100%;
@@ -874,8 +881,8 @@ html:root body #calculatorPage #targetClearChart {
   min-height: 33px;
   height: 33px;
   padding: 0 9px;
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 700;
   border-radius: 8px;
   background: var(--calc-chip-bg);
   border: 1px solid var(--calc-border);
@@ -885,7 +892,7 @@ html:root body #calculatorPage #targetClearChart {
 }
 html:root body #calculatorPage #targetNotesHelp {
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--calc-muted);
 }
@@ -897,7 +904,7 @@ html:root body #calculatorPage .character-rank-actions .btn {
   min-height: 33px;
   height: 33px;
   padding: 0 14px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 800;
   border-radius: 8px;
   white-space: nowrap;
@@ -908,7 +915,7 @@ html:root body #calculatorPage .character-rank-result:empty {
   display: none;
 }
 html:root body #calculatorPage #targetResult {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--calc-ink);
 }
@@ -923,7 +930,7 @@ html:root body #calculatorPage .calc-tol-meta {
   border-radius: 7px;
   background: var(--calc-sub-bg);
   border: 1px solid var(--calc-border);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--calc-ink-2);
 }
 html:root body #calculatorPage .calc-tol-meta b {
@@ -957,7 +964,7 @@ html:root body #calculatorPage .target-tolerance91 thead th {
   background: var(--calc-th-bg);
   color: var(--calc-ink-2);
   font-weight: 800;
-  font-size: 11.5px;
+  font-size: 12px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--calc-border);
   text-align: right;
@@ -984,8 +991,8 @@ html:root body #calculatorPage .target-tolerance91 th small {
   display: inline-block;
   margin-left: 5px;
   margin-top: 0;
-  font-size: 10.5px;
-  font-weight: 650;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--calc-muted);
 }
 html:root body #calculatorPage .target-tolerance91 .is-target91 {
@@ -1003,7 +1010,7 @@ html:root body #calculatorPage .target-tolerance91 .is-target91 td {
 html:root body #calculatorPage .target-error91 {
   margin: 0;
   color: var(--calc-err);
-  font-weight: 750;
+  font-weight: 700;
 }
 
 html:root body #calculatorPage #targetNotes91 input[readonly] {
@@ -1091,7 +1098,7 @@ html:root body #calculatorPage .statue-head120 strong {
 }
 html:root body #calculatorPage .statue-cap-pill120 {
   font-size: 11px;
-  font-weight: 750;
+  font-weight: 700;
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--calc-accent-soft);
@@ -1149,7 +1156,7 @@ html:root body #calculatorPage .statue-cap-pill120 {
 /* --- 9. Toolbox Dialog (Unified Sculpted 2-Col Cards, Calm Category Pills, Zero Yellow Outlier) --- */
 html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-subtitle {
   margin: 0 0 12px !important;
-  font-size: 12.5px !important;
+  font-size: 13px !important;
   color: var(--ds-ink-muted) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-grid {
@@ -1172,11 +1179,11 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-ite
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08), 0 6px 16px -6px color-mix(in oklab, var(--ds-accent) 20%, transparent) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item-head strong {
-  font-size: 13.5px !important;
+  font-size: 14px !important;
   font-weight: 700 !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item-desc {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   color: var(--ds-ink-muted) !important;
   line-height: 1.45 !important;
 }
@@ -1191,7 +1198,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-cat
   align-items: center;
   padding: 2px 7px;
   border-radius: var(--us-r-tag);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ds-ink-muted);
   background: color-mix(in oklab, var(--ds-ink) 5%, transparent);
@@ -1200,7 +1207,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-cat
 html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-pin-badge {
   border-radius: var(--us-r-tag) !important;
   padding: 2px 7px !important;
-  font-size: 10.5px !important;
+  font-size: 11px !important;
   font-weight: 700 !important;
   background: color-mix(in oklab, var(--ds-accent) 14%, transparent) !important;
   color: var(--ds-accent) !important;
@@ -1224,7 +1231,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .dialoghead
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .dialoghead h2 {
   font-size: 19px !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
   color: var(--ds-ink) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-hero-banner107 {
@@ -1257,7 +1264,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-pos
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-post-title107 {
   color: var(--ds-ink) !important;
   font-size: 17px !important;
-  font-weight: 750 !important;
+  font-weight: 700 !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-text100 {
   color: var(--ds-ink) !important;
@@ -1434,7 +1441,7 @@ html:root body #cards .scorecard .record-place {
   color: #92400e;
   border: 1px solid rgba(217, 119, 6, 0.34);
   font-size: 11px;
-  font-weight: 850;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   padding: 1px 6px;
   border-radius: 5px;
@@ -1486,7 +1493,7 @@ html:root body #cards .scorecard .recent-time-badge {
   padding: 1px 6px;
   border-radius: 5px;
   font-size: 10px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   color: var(--ds-ink-2, #475569);
@@ -1515,7 +1522,7 @@ html:root body #cards .scorecard .diffname {
   line-height: 1.3;
 }
 html:root body #cards .scorecard .level {
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 900;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -1524,8 +1531,8 @@ html:root body #cards .scorecard .level {
   gap: 3px;
 }
 html:root body #cards .scorecard .chart-constant {
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 12px;
+  font-weight: 700;
   opacity: 0.88;
 }
 
@@ -1534,8 +1541,8 @@ html:root body #cards .scorecard .songtitle {
   grid-column: 2 / 4;
   margin: 1px 0 0;
   min-height: 0;
-  font-size: 14.5px;
-  font-weight: 850;
+  font-size: 14px;
+  font-weight: 700;
   line-height: 1.26;
   display: block;
   white-space: nowrap;
@@ -1564,9 +1571,9 @@ html:root body #cards .scorecard .scoreline {
   gap: 8px;
 }
 html:root body #cards .scorecard .scoreline .scorevalue {
-  font-size: 22.5px;
+  font-size: 22px;
   line-height: 1.08;
-  font-weight: 850;
+  font-weight: 700;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
@@ -1610,8 +1617,8 @@ html:root body #cards .scorecard .cardbottom .marks img.markimg {
 }
 html:root body #cards .scorecard .cardbottom > span {
   margin-left: auto;
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 11px;
+  font-weight: 700;
   line-height: 1.15;
   white-space: nowrap;
   display: inline-flex;
@@ -1621,7 +1628,7 @@ html:root body #cards .scorecard .cardbottom > span {
 html:root body #cards .scorecard .cardbottom > span b,
 html:root body #cards .scorecard .cardbottom .rating-tone,
 html:root body #cards .scorecard .card-op-metric > b {
-  font-size: 16.5px;
+  font-size: 16px;
   font-weight: 900;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
@@ -1634,7 +1641,7 @@ html:root body #cards .scorecard .card-op-metric {
   gap: 2px 4px;
 }
 html:root body #cards .scorecard .card-op-metric > small {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   opacity: 0.88;
 }
@@ -1660,7 +1667,7 @@ html:root body #cards .scorecard .card-sample {
     font-size: 14px;
   }
   html:root body #cards .scorecard .scoreline .scorevalue {
-    font-size: 20.5px;
+    font-size: 20px;
   }
   html:root body #cards .scorecard .scoreline .rankimg {
     height: 13.5px;
@@ -1735,7 +1742,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-tag157 {
   align-items: center;
   padding: 1px 6px;
   border-radius: var(--us-r-tag);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
   background: color-mix(in oklab, var(--ds-ink) 6%, transparent);
@@ -1748,15 +1755,15 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-tag157.is-ep 
   color: var(--ds-accent);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-name157 {
-  font-size: 13.5px;
-  font-weight: 750;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--ds-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-sub157 {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ds-ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1777,7 +1784,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-more157 {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ds-ink-muted);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-chip157 {
@@ -1787,7 +1794,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-chip157 {
   border: 1px solid var(--ds-border-ctrl);
   background: var(--ds-l3-bg);
   color: var(--ds-ink);
-  font: 600 11.5px/1.25 inherit;
+  font: 600 12px/1.25 inherit;
   cursor: pointer;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .detail-story-chip157:hover {
@@ -1808,7 +1815,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .b50-mixed-toggle157 {
   margin-left: 8px;
   padding: 2px 9px !important;
   min-height: 24px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   vertical-align: middle;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .cv157-story-pill {

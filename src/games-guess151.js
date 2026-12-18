@@ -131,8 +131,8 @@ function renderWordle151(panel){
     <img src="/jacket/${Number(t.jacket||t.id)}?v=90" width="68" height="68" alt="">
     <div class="gs151-reveal-meta202">
      <b>${s.won?`✦ 第 ${s.guesses.length} 次猜中！`:'答案揭晓'}</b>
-     <h4>${esc(t.title)}</h4>
-     <small>${esc(t.artist)} · ${esc(t.versionName)} · MAS ${esc(t.masLevel)} (${t.masConst?.toFixed(1)??'—'}) · BPM ${t.bpm} · 物量 ${t.masNotes||'—'}</small>
+     <h4${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.title):''}>${esc(t.title)}</h4>
+     <small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.artist):''}>${esc(t.artist)}</span> · ${esc(t.versionName)} · MAS ${esc(t.masLevel)} (${t.masConst?.toFixed(1)??'—'}) · BPM ${t.bpm} · 物量 ${t.masNotes||'—'}</small>
      <p class="cl151-reveal-myscore">${guessMyScoreLine164(t.id,3)}</p>
     </div>
    </div>
@@ -164,7 +164,7 @@ function renderWordle151(panel){
   <p class="wd151-legend313">版本：<b class="wd151-ar is-early">早·EARLY</b> 猜早了（目标更晚） · <b class="wd151-ar is-late">晚·LATE</b> 猜晚了（目标更早） · 数值 <b>↑↓</b> 目标更高 / 更低</p>
   <div class="wd151-table-wrap">
    <table class="wd151-table">
-    <thead><tr><th>曲目</th><th>版本</th><th>乐曲种类</th><th>曲师</th><th>MAS谱师</th><th>BPM</th><th>MAS定数</th><th>MAS物量</th></tr></thead>
+    <thead><tr><th>曲目</th><th>版本</th><th>乐曲分类</th><th>曲师</th><th>MAS谱师</th><th>BPM</th><th>MAS定数</th><th>MAS物量</th></tr></thead>
     <tbody>${rowsHtml||'<tr><td colspan="8" class="wd151-empty">绿色=完全一致 · 琥珀色=接近（版本相差≤1代 / BPM ±15 / 定数 ±0.3 / 物量 ±150）· 版本标 早·EARLY（猜早了，目标更晚）/ 晚·LATE（猜晚了，目标更早）</td></tr>'}</tbody>
    </table>
   </div>`;
@@ -320,8 +320,8 @@ function renderLens151(panel){
     <div class="gs151-reveal${s.won?' is-won':' is-lost'}">
      <div>
       <b>${s.won?`✦ 第 ${s.guesses.length} 次认出曲绘！`:'答案揭晓'}</b>
-      <h4>${esc(t.title)}</h4>
-      <small>${esc(t.artist)} · ${esc(t.versionName)} · MAS ${esc(t.masLevel)} (${t.masConst?.toFixed(1)??'—'})</small>
+      <h4${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.title):''}>${esc(t.title)}</h4>
+      <small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(t.artist):''}>${esc(t.artist)}</span> · ${esc(t.versionName)} · MAS ${esc(t.masLevel)} (${t.masConst?.toFixed(1)??'—'})</small>
       <p class="cl151-reveal-myscore">${guessMyScoreLine164(t.id,3)}</p>
       ${lensShareTxt197?`<pre class="daily197-share-grid" id="lensDailySharePre197">${esc(lensShareTxt197)}</pre>`:''}
       <div class="gs151-reveal-btns">
@@ -470,7 +470,7 @@ function renderLetters151(panel){
      ${done?`<img src="/jacket/${Number(song.jacket||song.id)}?v=90" width="40" height="40" alt="">`:'<span class="lt151-q">?</span>'}
      <div class="lt151-text">
       <code class="lt151-mask">${esc(masked)}</code>
-      <small>${done?`${esc(song.artist)} · MAS ${esc(song.masLevel)} (${song.masConst?.toFixed(1)??'—'})`:`${esc(song.genreLabel)} · ${esc(song.versionName)} · MAS ${esc(song.masLevel)}`}</small>
+      <small>${done?`<span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(song.artist):''}>${esc(song.artist)}</span> · MAS ${esc(song.masLevel)} (${song.masConst?.toFixed(1)??'—'})`:`${esc(song.genreLabel)} · ${esc(song.versionName)} · MAS ${esc(song.masLevel)}`}</small>
      </div>
     </div>`;
    }).join('')}
@@ -823,7 +823,7 @@ function renderGuessHubTab151(host,payload=null){
  const subTabs=[
   ['wordle','Wordle'],
   ['chartle','看谱猜歌'],
-  ['lens','曲绘'],
+  ['lens','曲绘猜歌'],
   ['letters','开字母'],
   ['hl','高低擂台']
  ];
@@ -844,8 +844,8 @@ function renderGuessHubTab151(host,payload=null){
       <option value="all">版本：全部</option>
       ${opts.versions.map(v=>`<option value="${esc(v)}"${guessFilter152.version===v?' selected':''}>${esc(v)}</option>`).join('')}
      </select>
-     <select id="gsFilterGenre152" aria-label="限制乐曲种类">
-      <option value="all">乐曲种类：全部</option>
+     <select id="gsFilterGenre152" aria-label="限制乐曲分类">
+      <option value="all">乐曲分类：全部</option>
       ${opts.genres.map(g=>`<option value="${esc(g)}"${guessFilter152.genre===g?' selected':''}>${esc(g)}</option>`).join('')}
      </select>
     </div>
