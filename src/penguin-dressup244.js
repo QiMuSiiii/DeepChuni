@@ -628,7 +628,7 @@
      <div class="pg244-stage-box pg245-stage-box">
       <div class="pg244-stage">${buildStageLayersHtml(o)}</div>
      </div>
-     <p class="pg245-stage-tip">${isDirect?'当前企鹅穿搭已通过 DeepChuni 直连从 CHUNITHM-NET 同步，点击任意部位或「去换装」可继续自由搭配。':'点击右侧任意部位卡片或「去换装」，即可按 CHUNITHM-NET 官方 7 部位自由换装。'}</p>
+     ${isDirect?'<p class="pg245-stage-tip">当前企鹅穿搭已通过 DeepChuni 直连从 CHUNITHM-NET 同步，点击任意部位或「去换装」可继续自由搭配。</p>':''}
     </div>
     <div class="pg245-parts-panel">
      <div class="pg245-parts-head"><b>当前穿戴（7 部位）</b><small>点击部位直接换装</small></div>
