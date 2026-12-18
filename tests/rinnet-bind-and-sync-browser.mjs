@@ -216,7 +216,7 @@ try {
   ]);
   assert.equal(rinModeState.inputType, 'text', 'RinNET card input must be visible text, not password dots');
   assert.equal(rinModeState.inputMode, 'numeric');
-  assert.equal(rinModeState.btnText, '导入 RinNET 数据');
+  assert.equal(rinModeState.btnText, '绑定并同步');
   assert.ok(rinModeState.labelText.includes('RinNET'));
 
   // Enter 20-digit card (with dashes to test normalization) and submit!

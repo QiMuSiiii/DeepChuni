@@ -32,7 +32,7 @@ async function ensureInsightStats(){
 function insightDialog(id,title){
  let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='insight-dialog';document.body.append(d);}
  d.innerHTML='<form method="dialog" class="dialoghead"><h2>'+esc(title)+'</h2><button class="btn small">关闭</button></form><div class="insight-body"></div>';
- d.showModal();return d;
+ if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();return d;
 }
 function insightRowButton(r,caption='查看谱面'){return '<button class="btn small" data-insight-chart="'+key(r)+'">'+caption+'</button>';}
 function bindInsightRows(root,all){root.querySelectorAll('[data-insight-chart]').forEach(b=>b.onclick=()=>{const r=all.find(r=>key(r)===b.dataset.insightChart);if(r)detail(r);});}
@@ -85,12 +85,12 @@ const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP 建议',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
- {id:'random',homeId:'homeRandomTool',shortLabel:'随机',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},
+ {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},
  {id:'lookup',homeId:'homeLookup79',shortLabel:'好友查分',label:'好友查分',icon:'',desc:'输入落雪好友码查看公开资料与 B50',run:()=>typeof openLookup79==='function'&&openLookup79()},
- {id:'growth',homeId:'homeGrowth79',shortLabel:'成长战报',label:'成长记录与战报',icon:'',desc:'查看历次同步成长曲线，为每次成长生成精美战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
+ {id:'growth',homeId:'homeGrowth79',shortLabel:'成长战报',label:'成长记录与战报',icon:'',desc:'查看历次同步成长曲线，为每次成长生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
  {id:'versions',homeId:'homeVersionImpact',shortLabel:'定数变化',label:'定数变化',icon:'',desc:'对比国服/日服及版本间定数升降影响',run:()=>openVersionImpact()},
  {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'自定义分表',label:'自定义分表',icon:'',desc:'前往 B50 并展开组合筛选，支持混合、拟合与多维自定义分表',run:()=>{if(typeof window.DeepChuni107?.openComboPanel==='function')window.DeepChuni107.openComboPanel();tab='records';recordsView='b50';goalKeys=null;page=1;render();}},
- {id:'scores',homeId:'homeScoreList102',shortLabel:'分数列表',label:'分数列表',icon:'',desc:'按等级查看完整成绩并导出分表图片',run:()=>openShareExport('level')},
+ {id:'scores',homeId:'homeScoreList102',shortLabel:'导出分数表',label:'导出分数表',icon:'',desc:'按等级查看完整成绩并导出分表图片',run:()=>openShareExport('level')},
  {id:'qq-bot',homeId:'homeQQBot132',shortLabel:'QQ 绑定',label:'QQ 机器人绑定',icon:'',desc:'关联机器人「大肥鹅」，在 QQ 查询成绩',run:()=>location.assign('/qq-bot?theme='+encodeURIComponent(document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx'))},
  {id:'share',homeId:'homeShareProfile',shortLabel:'制作名片',label:'制作名片',icon:'',desc:'用当前档案制作专属名片，自由搭配角色签名',run:()=>openProfileCardMaker()},
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
@@ -197,6 +197,7 @@ function runToolboxTool(d,id,btn){
    if(done)return;
    done=true;
    if(d.__pendingToolCancel===cancelPending)d.__pendingToolCancel=null;
+   if(d.__onChildDialogOpen===finish)d.__onChildDialogOpen=null;
    if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
    if(badge)badge.remove();
   };
@@ -205,6 +206,7 @@ function runToolboxTool(d,id,btn){
    finish();
   };
   d.__pendingToolCancel=cancelPending;
+  d.__onChildDialogOpen=finish;
   ret.then(()=>{finish();},err=>{
    const wasCancelled=guard.cancelled;
    finish();
@@ -223,7 +225,7 @@ function runToolboxTool(d,id,btn){
 }
 function openToolboxDialog(editShortcuts=false){
  const wantEditShortcuts=editShortcuts===true;
- const d=insightDialog('toolboxDialog','推分与工具箱'),body=d.querySelector('.insight-body');
+ const d=insightDialog('toolboxDialog','工具箱'),body=d.querySelector('.insight-body');
  bindToolboxPendingGuards(d);
  if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();
  const paint=()=>{
@@ -255,7 +257,6 @@ function openToolboxDialog(editShortcuts=false){
   });
   const resetBtn=body.querySelector('#resetHomeShortcuts');
   if(resetBtn)resetBtn.onclick=()=>{setHomeShortcuts(HOME_DEFAULT_SHORTCUTS);paint();};
-  if(typeof window.DeepChuniCleanUI174?.mountToolbox==='function')window.DeepChuniCleanUI174.mountToolbox(body,d);
  };
  paint();
  if(wantEditShortcuts){const panel=body.querySelector('.toolbox-custom-panel');panel.scrollIntoView({block:'nearest'});panel.querySelector('select').focus({preventScroll:true});}
@@ -313,12 +314,12 @@ function renderHomeNextGoals(){
  <div class="insight-home-goals">${evolutionHomeAdvice.map(r=>{
   const shortDiff=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA'][r.level_index]||DIFF[r.level_index];
   if(r.goalKind==='rating'){
-   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">目标 ${Number(r.targetScore).toLocaleString()}</em></span><strong class="home-goal-rating">Rating +${adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50),2)}</strong></button>`;
+   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">目标 ${Number(r.targetScore).toLocaleString()}</em></span><strong class="home-goal-rating">Rating +${adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50),2)}</strong></button>`;
   }else{
-   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">当前 ${chartOPText(r.currentOP)}</em></span><strong>差值 ${opFixed(r.opGap,3)} OP</strong></button>`;
+   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">当前 ${chartOPText(r.currentOP)}</em></span><strong>差值 ${opFixed(r.opGap,3)} OP</strong></button>`;
   }
  }).join('')}</div>
- ${(upcoming?'<p class="insight-title-goal">'+esc(upcoming.t.name)+' · 紫谱还差 '+(upcoming.p.purpleTotal-upcoming.p.purpleComplete)+' 张，全难度还差 '+(upcoming.p.total-upcoming.p.complete)+' 张</p>':'')}`;
+ ${(upcoming?(()=>{const need=upcoming.p.total-upcoming.p.complete,needPurple=upcoming.p.purpleTotal-upcoming.p.purpleComplete;return '<p class="insight-title-goal">最接近的称号「'+esc(upcoming.t.name)+'」还差 '+need+' 张'+(needPurple===need?'紫谱':'谱面'+(needPurple?'（紫谱 '+needPurple+' 张）':''))+'</p>';})():'')}`;
 
  if(!evolutionHomeAdvice.length)root.querySelector('.insight-home-goals').innerHTML='<p>暂时没有可提升的目标，试试切换定数版本。</p>';
  $('#homeRerollAdvice').onclick=()=>{evolutionHomeStamp='';renderHomeNextGoals();};
@@ -327,7 +328,7 @@ function renderHomeNextGoals(){
 function renderEvolutionRecordTools(){
  if(tab!=='records')return;
  const tools=$('#recordsTools');if(!tools||$('#evolutionRecordTools'))return;
- tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option></select></label><details class="insight-tool-menu"><summary>推分与工具</summary><div><button class="btn" data-tool="op">补 OP 建议</button><button class="btn" data-tool="rating">推 Rating</button><button class="btn" data-tool="versions">定数变化</button><button class="btn" data-tool="draw">随机抽曲</button><button class="btn" data-tool="feedback">许愿箱</button><button class="btn" data-tool="export">导出分表</button></div></details></div>');
+ tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option></select></label><details class="insight-tool-menu"><summary>工具箱</summary><div><button class="btn" data-tool="op">补 OP 建议</button><button class="btn" data-tool="rating">推 Rating</button><button class="btn" data-tool="versions">定数变化</button><button class="btn" data-tool="draw">随机抽曲</button><button class="btn" data-tool="feedback">许愿箱</button><button class="btn" data-tool="export">导出分表</button></div></details></div>');
  $('#cardMetric').value=cardMetric;$('#cardMetric').onchange=e=>{cardMetric=e.target.value;localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));renderCards();};
  tools.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const a=b.dataset.tool;if(a==='op'||a==='rating')openRecommendations(a);if(a==='versions')openVersionImpact();if(a==='draw')openRandomSet(3);if(a==='feedback')openFeedbackDialog();if(a==='export')openShareExport('b50');b.closest('details').open=false;});
 }
@@ -344,7 +345,7 @@ async function openVersionImpact(){
  body.innerHTML=`<div class="course-summary-bar107"><span>当前范围：<b>${esc(regionTxt)}</b> · 按个人实得成绩测算</span><span id="impactStatus" role="status"></span></div>
  <div class="insight-controls impact-toolbar107">
   <label class="impact-sel-wrap107"><span>基准</span><select id="impactBefore">${options}</select></label>
-  <span class="impact-arrow107">➔</span>
+  <span class="impact-arrow107">→</span>
   <label class="impact-sel-wrap107"><span>目标</span><select id="impactAfter">${options}</select></label>
   <button type="button" class="btn gold small" id="calculateImpact">立即对比</button>
  </div>
@@ -453,9 +454,9 @@ async function openVersionImpact(){
     const opCls=toneCls(r.opDelta);
     const lvTag=changeLevelMap143.get(chartKey(r))||'';
     return `<tr>
-     <td><div class="impact-song-cell107"><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><div><b>${esc(r.title)}</b>${r.played&&r.score!=null?`<small>我的成绩：${r.score.toLocaleString()}</small>`:''}</div></div></td>
+     <td><div class="impact-song-cell107"><img src="/jacket/${r.id}" width="32" height="32" loading="lazy" decoding="async" alt=""><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b>${r.played&&r.score!=null?`<small>我的成绩：${r.score.toLocaleString()}</small>`:''}</div></div></td>
      <td><span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]}${lvTag?' '+esc(lvTag):''}</span></td>
-     <td><b>${r.beforeConstant?.toFixed?.(1)??(r.beforeConstant??'—')}</b> ➔ <b>${r.afterConstant?.toFixed?.(1)??(r.afterConstant??'—')}</b></td>
+     <td><b>${r.beforeConstant?.toFixed?.(1)??(r.beforeConstant??'—')}</b> → <b>${r.afterConstant?.toFixed?.(1)??(r.afterConstant??'—')}</b></td>
      <td class="${opCls}"><b>${signed(r.opDelta)}</b></td>
      <td>${esc(({added:'新增',removed:'移除',unknown:'定数未知',up:'升定数',down:'降定数',same:'定数不变'})[r.status]||r.status)}${r.winnerChanged?' · 代表谱变化':''} ${investTag}</td>
     </tr>`;
@@ -494,7 +495,7 @@ async function openTolerancePicker(initial=null){
  const search=()=>{
   const q=normalizedAliasText($('#toleranceSearch').value);
   const filtered=all.filter(r=>!q||searchMatch(r,$('#toleranceSearch').value)).sort((a,b)=>b.level_index-a.level_index||b.constant-a.constant).slice(0,100);
-  $('#toleranceChart').innerHTML=filtered.map(r=>'<option value="'+key(r)+'">'+esc(r.title)+' · '+DIFF[r.level_index]+' '+esc(r.level)+'</option>').join('');
+  $('#toleranceChart').innerHTML=filtered.map(r=>'<option value="'+key(r)+'"'+(typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):'')+'>'+esc(r.title)+' · '+DIFF[r.level_index]+' '+esc(r.level)+'</option>').join('');
   if(initial&&filtered.some(r=>key(r)===key(initial))){
    $('#toleranceChart').value=key(initial);
    initial=null;
@@ -561,7 +562,7 @@ function setupCalculatorSongAutocomplete(){
   results.innerHTML=matched.map(r=>{
    const al=aliasIndex.get(Number(r.id))||[];
    const chip=typeof bestMatchedAlias173==='function'?bestMatchedAlias173(al,raw,pinyinData[r.id]):(al[0]||'');
-   return `<div class="calc-song-item" data-chart-key="${key(r)}" tabindex="0" role="button"><div><b>${esc(r.title)}</b> <span class="calc-diff-tag139 diff-${r.level_index}">[${DIFF[r.level_index]} ${r.level}]</span>${chip?` <em class="calc-alias-pill173">${esc(chip)}</em>`:''}</div><span>定数 ${r.constant?.toFixed(1)??'—'} · 个人成绩: ${r.score!=null?r.score.toLocaleString()+' ('+r.rank+')':'未游玩'}</span></div>`;
+   return `<div class="calc-song-item" data-chart-key="${key(r)}" tabindex="0" role="button"><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b> <span class="calc-diff-tag139 diff-${r.level_index}">[${DIFF[r.level_index]} ${r.level}]</span>${chip?` <em class="calc-alias-pill173">${esc(chip)}</em>`:''}</div><span>定数 ${r.constant?.toFixed(1)??'—'} · 个人成绩: ${r.score!=null?r.score.toLocaleString()+' ('+r.rank+')':'未游玩'}</span></div>`;
   }).join('');
   results.classList.add('open');
   results.querySelectorAll('.calc-song-item').forEach(el=>{
@@ -592,6 +593,7 @@ function setupCalculatorSongAutocomplete(){
   if(!input.contains(e.target)&&!results.contains(e.target))results.classList.remove('open');
  });
  document.addEventListener('keydown',e=>{
+  if(typeof DialogStack!=='undefined'&&DialogStack.hasOpen())return;
   if(e.key==='Escape'&&results.classList.contains('open'))results.classList.remove('open');
  });
 }

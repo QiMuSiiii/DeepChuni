@@ -73,8 +73,8 @@ function openRandomSet(initialCount=null){
       <small class="course-track-idx107">TRACK ${i+1}</small>
       <span class="course-diff-pill107 diff-${r.level_index}">${DIFF[r.level_index]} ${esc(r.level)} · 定数 ${r.constant.toFixed(1)}</span>
      </div>
-     <b>${esc(r.title)}</b>
-     <small class="rnd-card-score107">${esc(r.artist||'')} · <span class="course-score-meta107">${esc(scoreTxt)}</span></small>
+     <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b>
+     <small class="rnd-card-score107"><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.artist):''}>${esc(r.artist||'')}</span> · <span class="course-score-meta107">${esc(scoreTxt)}</span></small>
     </div>
     <div class="rnd-card-actions107">${insightRowButton(r,'详情')}</div>
    </article>`;
@@ -89,11 +89,13 @@ function openRandomSet(initialCount=null){
   draw();
  });
  $('#toggleRndFilters').onclick=()=>{randomFiltersOpen=!randomFiltersOpen;$('#rndFiltersDrawer').hidden=!randomFiltersOpen;$('#toggleRndFilters').textContent=randomFiltersOpen?'收起条件 ▴':'筛选条件 ▾';};
+ if(typeof DialogStack!=='undefined')DialogStack.registerLayer(d,()=>{if(!randomFiltersOpen)return false;randomFiltersOpen=false;const dr=$('#rndFiltersDrawer'),tg=$('#toggleRndFilters');if(dr)dr.hidden=true;if(tg)tg.textContent='筛选条件 ▾';return true;});
  $('#rndCount').onchange=e=>{randomSetCount=Math.max(1,Math.min(50,parseInt(e.target.value)||3));e.target.value=randomSetCount;draw();};
  for(const [id,set]of [['rndMinConst',v=>randomSetMinConst=v],['rndMaxConst',v=>randomSetMaxConst=v]])$('#'+id).oninput=e=>{set(e.target.value);clearTimeout(inputTimer);inputTimer=setTimeout(draw,100);};
  for(const [cls,get]of [['rnd-diff-cb',()=>randomSetDiffs],['rnd-ver-cb',()=>randomSetVersions]])body.querySelectorAll('.'+cls).forEach(cb=>cb.onchange=()=>{cb.checked?get().add(cb.value):get().delete(cb.value);draw();});
  for(const [id,cls,get,values]of [['rndDiffToggle','rnd-diff-cb',()=>randomSetDiffs,DIFF.map((_,i)=>String(i))],['rndVerToggle','rnd-ver-cb',()=>randomSetVersions,allVersions.map(v=>String(v.version))]])$('#'+id).onclick=()=>{const set=get(),clear=set.size>=values.length;set.clear();if(!clear)values.forEach(v=>set.add(v));body.querySelectorAll('.'+cls).forEach(cb=>cb.checked=set.has(cb.value));draw();};
- $('#redrawSet').onclick=draw;document.addEventListener('chuni:score-change',draw);d.addEventListener('close',()=>{clearTimeout(inputTimer);document.removeEventListener('chuni:score-change',draw);},{once:true});
+ const onRndClose=()=>{if(d.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(d))){d.addEventListener('close',onRndClose,{once:true});return;}clearTimeout(inputTimer);document.removeEventListener('chuni:score-change',draw);};
+ $('#redrawSet').onclick=draw;document.addEventListener('chuni:score-change',draw);d.addEventListener('close',onRndClose,{once:true});
  if(libraryRegion!=='cn'&&!queryCatalogCache.has(libraryRegion+':'+constantVersion)&&typeof fetchQueryCatalog==='function'){
   fetchQueryCatalog(libraryRegion,constantVersion).then(()=>{sourceStamp='';draw();}).catch(()=>{});
  }

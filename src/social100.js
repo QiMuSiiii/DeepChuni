@@ -15,8 +15,8 @@
   preview?.close();
   document.querySelectorAll('#feedbackDialog[open],#notificationsDialog100[open],#socialDetailDialog100[open]').forEach(dialog=>dialog.close());
  }
- function login(){toast('请先注册或登录后再操作');closeSocialDialogs();document.getElementById('siteAccountBtn')?.click();}
- function loginMarkup(){return '<div class="social-login100"><p>注册或登录后，即可发布、回复和点赞。</p><button type="button" class="btn gold" data-social-login>注册 / 登录</button></div>';}
+ function login(){toast('请先登录或注册后再操作');document.getElementById('siteAccountBtn')?.click();}
+ function loginMarkup(){return '<div class="social-login100"><p>登录或注册后，即可发布、回复和点赞。</p><button type="button" class="btn gold" data-social-login>登录 / 注册</button></div>';}
  function bindLogin(root){root.querySelectorAll('[data-social-login]').forEach(b=>b.onclick=login);}
  function preferredAvatar(){try{return JSON.parse(localStorage.getItem('chuni-wish-avatar96:'+(user()?.id||'guest'))||'""');}catch{return '';}}
  const GUEST_ANN_KEY107='chuni-guest-ann-read-at107';
@@ -203,15 +203,16 @@
   if(wishDraftOwner96!==owner){wishDraftOwner96=owner;wishDraft={content:'',public:false,anonymous:true,avatar:preferredAvatar()};}
   function remember(){if(form)wishDraft={content:form.querySelector('textarea').value,public:form.querySelector('#fbIsPublic').checked,anonymous:identity.value.is_anonymous,avatar:identity.value.anon_avatar_id};}
   function dispose(){ticket++;remember();composer?.dispose();for(const c of boardControllers)c.dispose();boardControllers=[];}
-  dialog.addEventListener('close',dispose,{once:true});
+  function onFeedbackClose(){if(dialog.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog))){dialog.addEventListener('close',onFeedbackClose,{once:true});return;}dispose();}
+  dialog.addEventListener('close',onFeedbackClose,{once:true});
   const active=()=>dialog.open&&(user()?.id||'guest')===owner;
   async function render(){
    remember();for(const c of boardControllers)c.dispose();boardControllers=[];const current=++ticket,tab=feedbackActiveTab;
-   body.innerHTML='<div class="social-hero-banner107"><div class="social-hero-copy107"><strong>功能许愿 · 问题反馈 · 玩家交流</strong><span>每条反馈均会被审阅；公开心愿支持点赞与附图讨论。</span></div></div><nav class="social-tabs100 feedback-tabs" aria-label="许愿箱栏目">'+[['board','fbTabBoard','大家的心愿'],['submit','fbTabSubmit','写个心愿'],['mine','fbTabMine96','我的心愿']].map(([key,id,label])=>'<button type="button" class="btn" role="tab" aria-selected="'+(tab===key)+'" id="'+id+'">'+label+'</button>').join('')+'</nav><div class="social-board-body100"></div>';
+   body.innerHTML='<div class="social-hero-banner107"><div class="social-hero-copy107"><strong>功能许愿 · 问题反馈 · 玩家交流</strong></div></div><nav class="social-tabs100 feedback-tabs" aria-label="许愿箱栏目">'+[['board','fbTabBoard','大家的心愿'],['submit','fbTabSubmit','写个心愿'],['mine','fbTabMine96','我的心愿']].map(([key,id,label])=>'<button type="button" class="btn" role="tab" aria-selected="'+(tab===key)+'" id="'+id+'">'+label+'</button>').join('')+'</nav><div class="social-board-body100"></div>';
    for(const [id,next]of [['fbTabBoard','board'],['fbTabSubmit','submit'],['fbTabMine96','mine']])body.querySelector('#'+id).onclick=()=>{feedbackActiveTab=next;render();};const panel=body.querySelector('.social-board-body100');
    if((tab==='submit'||tab==='mine')&&!user()){panel.innerHTML=loginMarkup();bindLogin(panel);return;}
    if(tab==='submit'){
-    if(!form){form=document.createElement('form');form.id='wishForm';form.className='social-wish-form100';form.innerHTML='<div class="social-form-card107"><label for="fbContent" class="fieldtitle">想让 DeepChuni 增加或改进什么？</label><textarea id="fbContent" rows="5" maxlength="2000" placeholder="写下新功能想法、曲库/定数修正建议或使用中遇到的问题（支持上传截图）…"></textarea><div class="social-wish-media100"></div></div><div class="social-form-settings107"><div class="social-form-setting-block107"><label class="social-form-option100"><input id="fbIsPublic" type="checkbox"><span><b>公开到「大家的心愿」</b><small>勾选后全站玩家可见并可点赞、评论；未勾选时仅你与管理员可见。</small></span></label></div><div class="social-wish-identity100"></div></div><div class="social-form-submit100"><p class="social-error100" role="alert"></p><button type="button" id="fbPreviewBtn282" class="btn small">预览</button><button type="submit" id="fbSubmitBtn" class="btn gold">送出心愿</button></div>';form.querySelector('textarea').value=wishDraft.content;form.querySelector('#fbIsPublic').checked=wishDraft.public;}
+    if(!form){form=document.createElement('form');form.id='wishForm';form.className='social-wish-form100';form.innerHTML='<div class="social-form-card107"><label for="fbContent" class="fieldtitle">想让 DeepChuni 增加或改进什么？</label><textarea id="fbContent" rows="5" maxlength="2000" placeholder="写下新功能想法、曲库/定数修正建议或使用中遇到的问题（支持上传截图）…"></textarea><div class="social-wish-media100"></div></div><div class="social-form-settings107"><div class="social-form-setting-block107"><label class="social-form-option100"><input id="fbIsPublic" type="checkbox"><span><b>公开到「大家的心愿」</b></span></label></div><div class="social-wish-identity100"></div></div><div class="social-form-submit100"><p class="social-error100" role="alert"></p><button type="button" id="fbPreviewBtn282" class="btn small">预览</button><button type="submit" id="fbSubmitBtn" class="btn gold">送出心愿</button></div>';form.querySelector('textarea').value=wishDraft.content;form.querySelector('#fbIsPublic').checked=wishDraft.public;}
     panel.append(form);
     if(!identity){
      identity=S.identity(form.querySelector('.social-wish-identity100'),{selected:wishDraft.avatar,anonymous:wishDraft.anonymous,owner});
@@ -224,7 +225,7 @@
       remember();
       const avatarId=wishDraft.anonymous?wishDraft.avatar:'';
       const chosen=avatarId&&typeof AVATARS!=='undefined'?AVATARS.find(a=>a.id===avatarId):null;
-      const name=wishDraft.anonymous?(chosen?.name||(avatarId?'匿名玩家':'随机 Avatar')):(user().display_name||user().username);
+      const name=wishDraft.anonymous?(chosen?.name||(avatarId?'匿名玩家':'随机角色')):(user().display_name||user().username);
       S.previewPost({kind:'wish',content:wishDraft.content,username:name,avatar:avatarId,
        isPublic:wishDraft.public,isAnonymous:wishDraft.anonymous,isAdmin:user().admin_access,createdAt:Date.now()},composer,error);
      };
@@ -258,7 +259,7 @@
   body.innerHTML='<p class="note" role="status">正在读取详情…</p>';
   const active=()=>dialog.open&&ticket===detailTicket&&currentNoticeState(state);
   dialog.onclose=()=>{
-   if(dialog.open)return;
+   if(dialog.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dialog)))return;
    detailTicket++;
    detailController?.dispose();
    detailController=null;

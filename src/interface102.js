@@ -33,7 +33,7 @@ function arrangeFilter102(){
   document.getElementById('opFilterToolbar102')?.remove();
   const settings=document.getElementById('recordsOptions88');
   const query=document.getElementById('constantTools');
-  const anchor=settings||document.getElementById('v105ScopeBar')||query;
+  const anchor=settings||query;
   if(!anchor)return;
   let wrap=document.getElementById('opTopControls108');
   if(!wrap){

@@ -685,7 +685,19 @@ export async function launchBrowser() {
   const { chromium } = await import('playwright');
   // Smaller: a size-optimised JS heap in the pages, and software rendering in the browser process
   // instead of a separate GPU process (about 170 MiB less in all). Both sides run the same way.
-  return chromium.launch({ headless: true, args: ['--js-flags=--optimize-for-size', '--disable-gpu', '--disable-software-rasterizer', '--in-process-gpu'] });
+  const args = ['--js-flags=--optimize-for-size', '--disable-gpu', '--disable-software-rasterizer', '--in-process-gpu'];
+  const explicit = process.env.CHROMIUM_CHANNEL;
+  if (explicit) return chromium.launch({ channel: explicit, headless: true, args });
+  try {
+    return await chromium.launch({ headless: true, args });
+  } catch (err) {
+    if (process.platform === 'win32') {
+      for (const channel of ['chrome', 'msedge']) {
+        try { return await chromium.launch({ channel, headless: true, args }); } catch {}
+      }
+    }
+    throw err;
+  }
 }
 
 // Retries cover file systems (network mounts) where a just-closed file briefly keeps its directory busy.

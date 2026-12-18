@@ -7,24 +7,6 @@
    - 100% isolated under [data-ui-style="clean"] (Classic 11 themes untouched)
    ============================================================================ */
 
-/* ----------------------------------------------------------------------------
-   0. CLEAN SKIN OVERRIDES FOR TOOLBOX SWITCH (Core layout lives in core-polish198.css)
-   ---------------------------------------------------------------------------- */
-html[data-ui-style="clean"] .toolbox-exp-row174 {
-  background: var(--cu-raised) !important;
-  border-color: var(--cu-border) !important;
-}
-html[data-ui-style="clean"] .toolbox-exp-copy174 strong {
-  color: var(--cu-ink) !important;
-}
-html[data-ui-style="clean"] .toolbox-exp-copy174 small {
-  color: var(--cu-ink-3) !important;
-}
-html[data-ui-style="clean"] .toolbox-exp-tag174 {
-  background: var(--cu-accent-soft) !important;
-  color: var(--cu-accent-text) !important;
-  border-color: var(--cu-accent-border) !important;
-}
 
 /* ----------------------------------------------------------------------------
    1. LXNS / MANTINE CLEAN DESIGN TOKENS (Light + Dark)
@@ -47,7 +29,7 @@ html[data-ui-style="clean"] .toolbox-exp-tag174 {
 }
 
 :root[data-ui-style="clean"],
-body[data-ui-style="clean"] {
+html[data-ui-style="clean"] body[data-ui-style="clean"] {
   --cu-bg: #f8f9fa;
   --cu-sidebar: #ffffff;
   --cu-surface: #ffffff;
@@ -108,11 +90,18 @@ body[data-ui-style="clean"] {
   --ds-gold-bg: #1971c2;
   --ds-gold-border: #1971c2;
   --ds-gold-ink: #ffffff;
+  --ds-on-accent: #ffffff;
   --ds-gold-shadow: none;
   --ds-prism-line: #1971c2;
   --ds-surface: #ffffff;
   --ds-surface-soft: #f1f3f5;
   --ds-border: #e9ecef;
+  --art-card: #ffffff;
+  --art-ink: #212529;
+  --art-muted: #868e96;
+  --card-ink93: #212529;
+  --card-muted93: #5c6670;
+  --card-line93: #dee2e6;
   --art-deep: #212529;
   --art-accent: #1971c2;
   --art-soft: #e7f5ff;
@@ -149,7 +138,7 @@ body[data-ui-style="clean"] {
 
 /* Mantine Dark tokens (#1a1b1e canvas, #25262b card, #2c2e33 control, #373a40 border) */
 :root[data-ui-style="clean"][data-clean-scheme="dark"],
-body[data-ui-style="clean"][data-clean-scheme="dark"] {
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"][data-clean-scheme="dark"] {
   --cu-bg: #1a1b1e;
   --cu-sidebar: #25262b;
   --cu-surface: #25262b;
@@ -209,11 +198,18 @@ body[data-ui-style="clean"][data-clean-scheme="dark"] {
   --ds-gold-bg: #1971c2;
   --ds-gold-border: #1971c2;
   --ds-gold-ink: #ffffff;
+  --ds-on-accent: #ffffff;
   --ds-gold-shadow: none;
   --ds-prism-line: #339af0;
   --ds-surface: #25262b;
   --ds-surface-soft: #2c2e33;
   --ds-border: #373a40;
+  --art-card: #25262b;
+  --art-ink: #f8f9fa;
+  --art-muted: #909296;
+  --card-ink93: #f8f9fa;
+  --card-muted93: #909296;
+  --card-line93: #373a40;
   --art-deep: #f8f9fa;
   --art-accent: #74c0fc;
   --art-soft: rgba(34, 139, 230, 0.16);
@@ -565,12 +561,12 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   margin-left: 0 !important;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .workspace-heading .btn {
-  min-height: 32px !important;
-  height: 32px !important;
-  padding: 0 12px !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  border-radius: 8px !important;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 8px;
   background: var(--cu-surface) !important;
   background-image: none !important;
   color: var(--cu-ink) !important;
@@ -1196,7 +1192,6 @@ body[data-ui-style="clean"] :is(input:not([type="checkbox"]):not([type="radio"])
   border-radius: 8px !important;
   box-shadow: none !important;
 }
-body[data-ui-style="clean"] label#includeDeletedWrap164,
 body[data-ui-style="clean"] .score-scope-seg164,
 body[data-ui-style="clean"] #recordsTools .record-segments {
   background: var(--cu-raised) !important;
@@ -1299,27 +1294,30 @@ body[data-ui-style="clean"] #achievementConsole .op-scope-comparison > details {
 
 /* Subrails across BOTH #achievementConsole AND #categoryExplorer / .composite-folder */
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) .subrail {
-  background: var(--cu-raised) !important;
-  background-image: none !important;
-  border: 1px solid var(--cu-border) !important;
-  box-shadow: none !important;
+  background: transparent;
+  background-image: none;
+  border: 0;
+  border-top: 1px solid var(--cu-border);
+  box-shadow: none;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) .subrail :is(.rail-legend, .rail-counts, .subrail-row, .subrail-cells) > span,
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) .subrail > div > span:not(.subrail-title) {
-  background: var(--cu-surface) !important;
-  background-image: none !important;
-  color: var(--cu-ink) !important;
-  border-color: var(--cu-border) !important;
-  box-shadow: none !important;
+  background: transparent;
+  background-image: none;
+  color: var(--cu-ink);
+  border: 0;
+  border-right: 1px solid var(--cu-border);
+  border-radius: 0;
+  box-shadow: none;
 }
 body[data-ui-style="clean"] .subrail b {
-  color: var(--cu-ink) !important;
+  color: var(--cu-ink);
 }
 body[data-ui-style="clean"] .subrail .rail-empty {
-  background: var(--cu-bg) !important;
-  background-image: none !important;
-  color: var(--cu-ink-3) !important;
-  border: 1px dashed var(--cu-border-strong) !important;
+  background: transparent;
+  background-image: none;
+  color: var(--cu-ink-3);
+  border: 0;
 }
 
 /* Filter Panel */
@@ -1354,8 +1352,10 @@ body[data-ui-style="clean"] #filterPanel.filterpanel223 :is(.play-seg223, .del-s
   color: var(--cu-accent-ink) !important;
 }
 body[data-ui-style="clean"] #filterPanel.filterpanel223 details.filter-fold223 {
-  background: var(--cu-raised) !important;
-  border-color: var(--cu-border) !important;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--cu-border);
+  border-radius: 0;
 }
 body[data-ui-style="clean"] #filterPanel.filterpanel223 summary.filter-fold-sum223 {
   color: var(--cu-ink) !important;
@@ -1387,14 +1387,14 @@ body[data-ui-style="clean"] #filterPanel.filterpanel223 :is(.chip:has(input:chec
   color: var(--cu-accent-ink) !important;
 }
 body[data-ui-style="clean"] #quickOpInversionBtn146 {
-  background: var(--cu-surface) !important;
-  color: var(--cu-ink-2) !important;
-  border: 1px solid var(--cu-border-strong) !important;
+  background: var(--cu-surface);
+  color: var(--cu-ink-2);
+  border: 1px solid var(--cu-border-strong);
 }
 body[data-ui-style="clean"] #quickOpInversionBtn146[aria-pressed="true"] {
-  background: var(--cu-accent) !important;
-  color: var(--cu-accent-ink) !important;
-  border-color: var(--cu-accent) !important;
+  background: var(--cu-accent-soft);
+  color: var(--cu-accent-text);
+  border-color: var(--cu-accent);
 }
 
 /* Scorecards (article.scorecard — Records & B50!) */
@@ -1773,7 +1773,7 @@ body[data-ui-style="clean"] :is(.wd151-table-wrap, .wd151-board) {
 /* ----------------------------------------------------------------------------
    8. COMPLETE DIALOG & MODAL LIGHT/DARK COVERAGE (All 15+ Tool Modals!)
    ---------------------------------------------------------------------------- */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog {
+html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog:not(.wechat-save-overlay127) {
   background: var(--cu-surface) !important;
   background-image: none !important;
   color: var(--cu-ink) !important;
@@ -1791,12 +1791,12 @@ body[data-ui-style="clean"] dialog :is(.dialoghead, .insight-head) {
   background-image: none !important;
   border-color: var(--cu-border) !important;
 }
-body[data-ui-style="clean"] dialog :is(h2, h3, h4, strong, b, .intel-item-title158, .toolbox-exp-copy174 strong) {
+body[data-ui-style="clean"] dialog :is(h2, h3, h4, strong, b, .intel-item-title158) {
   color: var(--cu-ink) !important;
   text-shadow: none !important;
 }
 body[data-ui-style="clean"] dialog :is(p, small, label, .export-section-label108, .insight-summary, .insight-meta) {
-  color: var(--cu-ink-2) !important;
+  color: var(--cu-ink-2);
 }
 body[data-ui-style="clean"] dialog .insight-body > :is(div, p) span {
   color: var(--cu-ink-2);
@@ -1808,7 +1808,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) dialog 
   .insight-head,
   .toolbox-item,
   .toolbox-custom-panel,
-  .toolbox-exp-row174,
   .todo-add-bar107,
   .todo-picked-song-bar164,
   .todo-diff-btn164,
@@ -1897,6 +1896,53 @@ body[data-ui-style="clean"] dialog .export-theme-card108.is-active {
 body[data-ui-style="clean"] dialog .export-board-pill108 {
   color: #0f172a !important;
 }
+html[data-ui-style="clean"] body[data-ui-style="clean"] dialog#accountsDialog .btn.gold :is(small, span, b),
+html[data-ui-style="clean"] body[data-ui-style="clean"] dialog .btn.gold small {
+  color: var(--cu-accent-ink);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.card-maker-controls, .card-maker-apply-panel, .cm-stage-frame) {
+  background: var(--cu-surface);
+  border-color: var(--cu-border);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.card-maker-panel, .card-maker-selected, .card-maker-share, .cm-apply-chip, .cm-layout-switch, .cm-crop-card, .cm-part-chip, .card-maker-check, .cm-swatch.is-auto, .cm-depth-btn) {
+  background: var(--cu-raised);
+  border-color: var(--cu-border);
+  color: var(--cu-ink);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker :is(.cm-apply-chip.is-on, .cm-pill[aria-pressed="true"], .cm-crop-card[aria-pressed="true"], .cm-part-chip[aria-pressed="true"], .cm-depth-btn[aria-pressed="true"], .cm-layout-btn[aria-pressed="true"]) {
+  background: var(--cu-accent-soft);
+  border-color: var(--cu-accent-text);
+  color: var(--cu-accent-text);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] #profileCardMaker .cm-sync-pill.is-active {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.42);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-tag158.is-disc {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(248, 113, 113, 0.38);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-tag158.is-owned {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.40);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-song-btn158 {
+  color: var(--cu-accent-text);
+  background: var(--cu-accent-soft);
+  border-color: var(--cu-accent-border);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 .trophy-song-btn158:hover {
+  background: var(--cu-accent);
+  color: var(--cu-accent-ink);
+  border-color: var(--cu-accent);
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] dialog.encyc-dialog158 :is(.intel-list-item158.is-selected, .intel-orig158) {
+  background: var(--cu-raised);
+  border-color: var(--cu-accent-border);
+}
 body[data-ui-style="clean"] dialog :is(.toolbox-item, .todo-search-item164, .ac151-item, .intel-item158):hover {
   background: var(--cu-hover) !important;
   border-color: var(--cu-accent-border) !important;
@@ -1933,16 +1979,18 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"
   color: var(--cu-accent-text) !important;
 }
 body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn) {
-  background: var(--cu-raised) !important;
-  background-image: none !important;
-  color: var(--cu-ink-2) !important;
-  border: 1px solid var(--cu-border) !important;
-  border-radius: 7px !important;
-  text-shadow: none !important;
+  background: transparent;
+  background-image: none;
+  color: var(--cu-ink-2);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+  padding: 4px 6px;
+  text-shadow: none;
 }
 body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
-  background: var(--cu-hover) !important;
-  color: var(--cu-ink) !important;
+  background: var(--cu-hover);
+  color: var(--cu-ink);
 }
 
 /* ----------------------------------------------------------------------------
@@ -2019,9 +2067,9 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
     box-sizing: border-box !important;
   }
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #recordsTools:not([hidden]) .record-segments {
-    padding: 4px !important;
-    height: auto !important;
-    min-height: 0 !important;
+    padding: 2px;
+    height: auto;
+    min-height: 34px;
   }
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #recordsTools .records-actions88,
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #recordsTools .records-actions88.records-grade-actions99 {
@@ -2044,7 +2092,7 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
     gap: 6px !important;
   }
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) > header .headright #siteAccountBtn {
-    max-width: 112px !important;
+    max-width: 100px !important;
     padding: 0 9px !important;
     font-size: 12px !important;
   }
@@ -2064,6 +2112,14 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
     height: 30px !important;
     padding: 0 10px !important;
     font-size: 12px !important;
+  }
+}
+
+/* ≤359px the wordmark cannot fit beside the header controls; show the icon only
+   instead of a clipped "Deep…". The brand keeps its aria-label. */
+@media (max-width: 359px) {
+  html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) > header .brand > span:not(.lxns-brand-badge240) {
+    display: none !important;
   }
 }
 @media (max-width: 640px) {

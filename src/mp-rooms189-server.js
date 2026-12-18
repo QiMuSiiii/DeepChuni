@@ -363,7 +363,7 @@ function mp189LensClue(round,stage){
  const a=round.answer;
  if(!a)return null;
  if(stage===2)return '版本：'+mp189VersionName(a.version);
- if(stage===3)return '乐曲种类：'+mp189GenreLabel(a.genre);
+ if(stage===3)return '乐曲分类：'+mp189GenreLabel(a.genre);
  if(stage===4)return 'MAS 定数：'+(Number.isFinite(a.masConst)?a.masConst.toFixed(1):'—')+' · 物量：'+(a.notes??'—');
  if(stage===5)return '曲师：'+(a.artist||'—')+' · BPM：'+(a.bpm||'—');
  return null;
@@ -376,7 +376,7 @@ function mp189AliasHint(answer){
 function mp189ClueRushClue(round,stage){
  const a=round.answer;
  if(!a)return null;
- if(stage===1)return '版本：'+mp189VersionName(a.version)+' · 乐曲种类：'+mp189GenreLabel(a.genre);
+ if(stage===1)return '版本：'+mp189VersionName(a.version)+' · 乐曲分类：'+mp189GenreLabel(a.genre);
  if(stage===2)return 'MAS 定数：'+(Number.isFinite(a.masConst)?a.masConst.toFixed(1):'—')+' · BPM：'+(a.bpm||'—')+' · 物量：'+(a.notes??'—');
  if(stage===3)return '曲师：'+(a.artist||'—')+' · 谱师：'+(a.designer||'—');
  if(stage===4)return '曲名长度：'+Array.from(String(a.title||'')).length+' · 别名提示：'+mp189AliasHint(a);
@@ -413,7 +413,7 @@ function mp189ChartleClue(round,stage){
  const isUlt=round.chartDiff==='ult';
  const diffLabel=isUlt?'ULTIMA':'MASTER';
  if(stage===1)return '难度 '+diffLabel;
- if(stage===2)return '版本 '+mp189VersionName(a.version)+' · 乐曲种类 '+mp189GenreLabel(a.genre);
+ if(stage===2)return '版本 '+mp189VersionName(a.version)+' · 乐曲分类 '+mp189GenreLabel(a.genre);
  if(stage===3){
   const chartConst=isUlt&&Number.isFinite(a.ultConst)?a.ultConst:a.masConst;
   const chartNotes=isUlt&&a.ultNotes!=null?a.ultNotes:a.notes;
@@ -832,7 +832,7 @@ async function mp189AdvanceOnce(room,env,now){
    const h1Frac=Math.max(0.2,Math.min(0.65,0.5*hintFactor));
    const h2Frac=Math.max(0.45,Math.min(0.85,0.75*hintFactor));
    if((round.hints||[]).length<1&&now>=round.startedAt+total*h1Frac){
-    round.hints=[...(round.hints||[]),'提示：乐曲种类 '+mp189GenreLabel(round.answer?.genre)+' · 版本 '+mp189VersionName(round.answer?.version)];
+    round.hints=[...(round.hints||[]),'提示：乐曲分类 '+mp189GenreLabel(round.answer?.genre)+' · 版本 '+mp189VersionName(round.answer?.version)];
     mp189Bump(room,now);
     return true;
    }
@@ -1401,7 +1401,7 @@ async function mp189Next(env,code,body){
     const cnt=(round.hints||[]).length;
     if(cnt>=2)return {error:'本轮线索已全部揭露',status:409};
     const nextHint=cnt===0
-     ?('提示：乐曲种类 '+mp189GenreLabel(round.answer?.genre)+' · 版本 '+mp189VersionName(round.answer?.version))
+     ?('提示：乐曲分类 '+mp189GenreLabel(round.answer?.genre)+' · 版本 '+mp189VersionName(round.answer?.version))
      :('提示：曲师 '+(round.answer?.artist||'—')+' · BPM '+(round.answer?.bpm||'—'));
     round.hints=[...(round.hints||[]),nextHint];
     mp189SystemChat(room,'房主提前揭示了一条线索',now);

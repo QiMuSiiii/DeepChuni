@@ -9,6 +9,7 @@ const CHUNK_CSS_MAP198={
  arcade:'arcade',
  mp:'mp',
  encyclopedia:'encyclopedia',
+ stories:'stories',
  ch143:'ch143'
 };
 const cssPromises198=new Map();
@@ -594,9 +595,9 @@ function organizeDetailDialog223(box,r){
  const constBadgeText=isWE
   ?`WE ${r.level||''}`.trim()
   :`${diffLabel} ${r.level||''} · ${Number.isFinite(officialConst)?officialConst.toFixed(1):'未知'}`;
- heroMeta.innerHTML=`<h2 class="dt223-stage-title" id="dt223StageTitle">${escDt223(r.title||'谱面详情')}</h2>`
+ heroMeta.innerHTML=`<h2 class="dt223-stage-title" id="dt223StageTitle"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${escDt223(r.title||'谱面详情')}</h2>`
   +`<div class="dt223-hero-badges"><span class="dt223-diff-tag is-d${diffIdx}">${escDt223(constBadgeText)}</span><span class="dt223-hero-lamps"></span></div>`
-  +`<div class="dt223-hero-artist">${escDt223(r.artist||'—')}</div>`
+  +`<div class="dt223-hero-artist"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.artist):''}>${escDt223(r.artist||'—')}</div>`
   +`<div class="dt223-hero-sub">${escDt223(verText)}${genreText?' · '+escDt223(genreText):''}</div>`;
  const lampHost=heroMeta.querySelector('.dt223-hero-lamps');
  lampImgs.forEach(img=>lampHost.append(img));
@@ -778,7 +779,7 @@ function organizeDetailDialog223(box,r){
  const metaPairs=[
   ['曲师',r.artist||'—'],
   ['收录版本',verText||'—'],
-  ['乐曲种类',genreText||'—'],
+  ['乐曲分类',genreText||'—'],
   ['BPM',r.bpm||'—'],
   ['谱师',r.note_designer||r.designer||'未提供'],
   ...(songAliases.length?[['常用别名',songAliases.slice(0,12).join(' · ')]]:[])

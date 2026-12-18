@@ -114,6 +114,6 @@ async function penguinAssetResponse244(request,kind,assetId,ctx,security,env={})
  }
  // When R2 bucket is unpopulated/offline (e.g. local preview/standalone), serve 1x1 transparent PNG
  // with Cache-Control: no-store so penguin stages never spam 404 console errors.
- const blankPng=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),c=>c.charCodeAt(0));
+ const blankPng=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNgYGBgAAAABQABeqhXUAAAAABJRU5ErkJggg=='),c=>c.charCodeAt(0));
  return new Response(blankPng,{status:200,headers:{...security,'Content-Type':'image/png','Cache-Control':'no-store','X-Penguin-Placeholder':'1'}});
 }

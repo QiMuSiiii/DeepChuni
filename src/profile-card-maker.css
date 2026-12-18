@@ -843,8 +843,8 @@ html:root body #profileCardMaker .card-maker-theme[aria-pressed="true"] {
 }
 #profileCardMaker .cm-danger-btn {
   grid-column: span 2;
-  color: #dc2626 !important;
-  border-color: rgba(220, 38, 38, 0.36) !important;
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.36);
 }
 
 /* Right Column: Unified Compact Apply + Output Panel */
@@ -993,65 +993,65 @@ html:root body #profileCardMaker .card-maker-theme[aria-pressed="true"] {
   background: var(--ds-l1-bg);
 }
 
-/* Dark Themes (PARADISE LOST / STAR / ORIGIN) */
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker {
-  background: #101724 !important;
-  border-color: rgba(84, 198, 172, 0.34) !important;
-  color: #eef7f6 !important;
+/* Dark Themes (PARADISE LOST / STAR / ORIGIN — excl. Clean) */
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker {
+  background: var(--art-card, #101724);
+  border-color: var(--ds-border-1);
+  color: var(--ds-ink);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .dialoghead {
-  border-bottom-color: rgba(84, 198, 172, 0.22);
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .dialoghead {
+  border-bottom-color: var(--ds-border-2);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-controls, .card-maker-apply-panel, .cm-stage-frame) {
-  background: rgba(19, 27, 41, 0.94) !important;
-  border-color: rgba(84, 198, 172, 0.24) !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-controls, .card-maker-apply-panel, .cm-stage-frame) {
+  background: var(--ds-l2-bg);
+  border-color: var(--ds-border-2);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-panel, .card-maker-selected, .card-maker-share, .cm-apply-chip) {
-  background: rgba(14, 20, 31, 0.94) !important;
-  border-color: rgba(84, 198, 172, 0.24) !important;
-  color: #e4f3f1 !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-panel, .card-maker-selected, .card-maker-share, .cm-apply-chip) {
+  background: var(--ds-l3-bg);
+  border-color: var(--ds-border-2);
+  color: var(--ds-ink);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .cm-apply-chip.is-on {
-  background: rgba(20, 56, 52, 0.90) !important;
-  border-color: #34f5b5 !important;
-  color: #6dfbd0 !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .cm-apply-chip.is-on {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .card-maker-selected {
-  border-color: rgba(52, 245, 181, 0.65) !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .card-maker-selected {
+  border-color: var(--ds-border-1);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-tabs, .cm-layout-switch) {
-  background: rgba(10, 15, 24, 0.90) !important;
-  border-color: rgba(84, 198, 172, 0.22) !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-tabs, .cm-layout-switch) {
+  background: var(--ds-l3-bg);
+  border-color: var(--ds-border-2);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-tabs [aria-pressed="true"], .cm-layout-btn[aria-pressed="true"]) {
-  background: rgba(24, 38, 52, 0.98) !important;
-  color: #34f5b5 !important;
-  border-color: rgba(52, 245, 181, 0.62) !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-tabs [aria-pressed="true"], .cm-layout-btn[aria-pressed="true"]) {
+  background: var(--ds-l1-bg);
+  color: var(--ds-accent);
+  border-color: var(--ds-accent);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.cm-pill, .cm-crop-card, .cm-part-chip, .card-maker-check, .cm-swatch.is-auto, .cm-depth-btn) {
-  background: rgba(22, 31, 46, 0.92) !important;
-  border-color: rgba(84, 198, 172, 0.26) !important;
-  color: #e4f3f1 !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.cm-pill, .cm-crop-card, .cm-part-chip, .card-maker-check, .cm-swatch.is-auto, .cm-depth-btn) {
+  background: var(--ds-l3-bg);
+  border-color: var(--ds-border-2);
+  color: var(--ds-ink);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.cm-pill[aria-pressed="true"], .cm-crop-card[aria-pressed="true"], .cm-part-chip[aria-pressed="true"], .cm-depth-btn[aria-pressed="true"]) {
-  background: rgba(24, 58, 52, 0.92) !important;
-  border-color: #34f5b5 !important;
-  color: #6dfbd0 !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.cm-pill[aria-pressed="true"], .cm-crop-card[aria-pressed="true"], .cm-part-chip[aria-pressed="true"], .cm-depth-btn[aria-pressed="true"]) {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.cm-subhead, .card-maker-field, .cm-apply-title b) {
-  color: #eef7f6 !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.cm-subhead, .card-maker-field, .cm-apply-title b) {
+  color: var(--ds-ink);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-hint, .card-maker-status, .card-maker-check small, .cm-crop-card small, .cm-dim-tag, .cm-sync-pill, .cm-apply-title small, .card-maker-themes legend, .cm-depth-label) {
-  color: #9cb8c4 !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker :is(.card-maker-hint, .card-maker-status, .card-maker-check small, .cm-crop-card small, .cm-dim-tag, .cm-sync-pill, .cm-apply-title small, .card-maker-themes legend, .cm-depth-label) {
+  color: var(--ds-ink-muted);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .cm-sync-pill.is-active {
-  color: #6ee7b7 !important;
-  background: rgba(16, 185, 129, 0.18) !important;
-  border-color: rgba(52, 211, 153, 0.44) !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .cm-sync-pill.is-active {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.44);
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .cm-danger-btn {
-  color: #fb7185 !important;
-  border-color: rgba(251, 113, 133, 0.45) !important;
+html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .cm-danger-btn {
+  color: #fb7185;
+  border-color: rgba(251, 113, 133, 0.45);
 }
 
 /* Low-Motion Parity */
@@ -1100,9 +1100,9 @@ body.lowmotion #profileCardMaker :is(.cm-swatch, .cm-layout-btn, .cm-apply-chip)
     background: var(--ds-l1-bg);
     border-bottom: 1px solid var(--ds-border-2);
   }
-  html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .card-maker-preview {
-    background: #101724 !important;
-    border-bottom-color: rgba(84, 198, 172, 0.26);
+  html:root body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #profileCardMaker .card-maker-preview {
+    background: var(--art-card, #101724);
+    border-bottom-color: var(--ds-border-2);
   }
   .cm-dim-tag {
     display: none;

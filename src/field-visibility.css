@@ -1,7 +1,7 @@
 @layer field-visibility {
   body {
     --field-fill: #fbfdff;
-    --field-border: #657c97;
+    --field-border: #788da4;
     --field-ink: #182a42;
     --field-placeholder: #52647c;
     --field-focus: #075d8b;
@@ -13,7 +13,7 @@
   body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"], [data-clean-scheme="dark"]),
   html[data-clean-scheme="dark"] body {
     --field-fill: #192435;
-    --field-border: #8599b4;
+    --field-border: #6e84a3;
     --field-ink: #eef5ff;
     --field-placeholder: #bdcbe0;
     --field-focus: #8fdefd;

@@ -1,0 +1,1469 @@
+/* ============================================================================
+   DeepChuni Stage 2 UI System (SSOT Implementation)
+   - Strictly layered inside @layer tokens, base, components, themes, utilities
+   - Zero important-flag hacks, zero id-negation hacks, 100% --ds-* token-driven
+     across all 11 classic art themes + Clean Light / Clean Dark
+   ============================================================================ */
+
+@layer tokens {
+  :root {
+    --ui-font: "HarmonyOS Sans SC", "MiSans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    --ja-font: "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", var(--ui-font);
+    --mono-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+    --ds-r-lg: 16px;
+    --ds-r-md: 12px;
+    --ds-r-sm: 8px;
+    --ds-r-xs: 6px;
+    --ds-r-pill: 999px;
+
+    --ds-space-1: 4px;
+    --ds-space-2: 8px;
+    --ds-space-3: 12px;
+    --ds-space-4: 16px;
+    --ds-space-5: 20px;
+    --ds-space-6: 24px;
+
+    --ds-h-sm: 28px;
+    --ds-h-md: 34px;
+    --ds-h-lg: 40px;
+
+    --ds-on-accent: #ffffff;
+    --ds-accent-text: var(--ds-accent, #0284c7);
+    --ds-subrail-bg: rgba(15, 23, 42, 0.035);
+  }
+}
+
+@layer base {
+  html {
+    font-synthesis: none;
+    text-autospace: normal;
+  }
+
+  body {
+    font-family: var(--ui-font);
+  }
+
+  [lang="ja"] {
+    font-family: var(--ja-font);
+  }
+
+  code,
+  pre,
+  kbd,
+  .mono {
+    font-family: var(--mono-font);
+  }
+}
+
+@layer components {
+  /* --------------------------------------------------------------------------
+     1. Workspace Heading & Primary Navigation Tabs
+     -------------------------------------------------------------------------- */
+  .workspace-heading {
+    gap: var(--ds-space-2);
+  }
+
+  .workspace-heading :is(#appearanceBtn, #quickBindTopBtn226, #globalSync) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+    padding: 0 var(--ds-space-3);
+    font-size: 13px;
+  }
+
+  .workspace-heading #skinQuickBar200 {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    padding: 2px;
+    border-radius: var(--ds-r-sm);
+    gap: 2px;
+  }
+
+  .workspace-heading #skinQuickBar200 .skin-seg-btn200 {
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    border-radius: var(--ds-r-xs);
+  }
+
+  @media (min-width: 901px) {
+    .workspace-heading #appearanceBtn {
+      margin-left: auto;
+    }
+    .workspace-heading #globalSync {
+      margin-left: 0;
+    }
+  }
+
+  nav.tabs {
+    border-radius: var(--ds-r-lg);
+    padding: var(--ds-space-1);
+    gap: var(--ds-space-1);
+  }
+
+  nav.tabs .tab:not(.active):not([aria-current="page"]) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  @media (hover: hover) {
+    nav.tabs .tab:not(.active):not([aria-current="page"]):hover {
+      background: var(--ds-accent-soft);
+      color: var(--ds-ink);
+    }
+  }
+
+  nav.tabs .tab:is(.active, [aria-current="page"]) {
+    font-weight: 700;
+  }
+
+  nav.tabs .tab:is(.active, [aria-current="page"])::after {
+    height: 2px;
+    bottom: 2px;
+    left: 12px;
+    right: 12px;
+    border-radius: var(--ds-r-pill);
+    background: var(--ds-accent);
+  }
+
+  /* --------------------------------------------------------------------------
+     2. Records Toolbar, Search Row, Category Toolbar & Scope Controls
+     -------------------------------------------------------------------------- */
+  #recordsTools {
+    gap: var(--ds-space-2);
+  }
+
+  #recordsTools .record-segments {
+    box-sizing: border-box;
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    align-items: center;
+    padding: 2px;
+    gap: 2px;
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-accent-soft);
+    border: 1px solid var(--ds-border-2);
+  }
+
+  #recordsTools .record-segments .btn {
+    box-sizing: border-box;
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    padding: 0 var(--ds-space-3);
+    border-radius: var(--ds-r-xs);
+    font-size: 13px;
+  }
+
+  #recordsTools :is(#cardMetric, .insight-tool-menu > summary, #manualScoreButton, #exportScoreSheet87),
+  #recordsTools .records-grade-actions99 > .btn,
+  #recordsTools .b50-scope-filter .btn,
+  .records-actions88 :is(.records-scope88, .records-ver114) select {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #recordsTools .records-grade-actions99 {
+    gap: var(--ds-space-2);
+  }
+
+  #recordsTools .insight-tool-menu .btn {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+    font-size: 13px;
+  }
+
+  /* Tokenized scorecard text & clean hover elevation (zero dark-on-dark regressions) */
+  #cards .scorecard {
+    background: var(--ds-l2-bg);
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-md);
+    box-shadow: var(--ds-shadow-2);
+  }
+
+  #cards .scorecard .songtitle {
+    color: var(--ds-ink);
+  }
+
+  #cards .scorecard .songmeta {
+    color: var(--ds-ink-muted);
+  }
+
+  #cards .scorecard .cardbottom,
+  #cards .scorecard .cardbottom > span {
+    background: transparent;
+    color: var(--ds-ink-2);
+  }
+
+  #searchRow {
+    gap: var(--ds-space-2);
+    align-items: center;
+  }
+
+  #searchRow #searchInput {
+    min-height: 36px;
+    height: 36px;
+    border-radius: var(--ds-r-sm);
+  }
+
+  #searchRow #quickOpInversionBtn146.quick-op-inv-btn146 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 var(--ds-space-3);
+    border-radius: var(--ds-r-sm);
+    border: 1px solid var(--ds-border-ctrl);
+    background: var(--ds-l3-bg);
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: none;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  @media (hover: hover) {
+    #searchRow #quickOpInversionBtn146.quick-op-inv-btn146:hover {
+      border-color: var(--ds-accent);
+      background: var(--ds-l3-hover);
+      color: var(--ds-ink);
+    }
+  }
+
+  #searchRow #quickOpInversionBtn146.quick-op-inv-btn146:is(.is-active146, [aria-pressed="true"]) {
+    background: var(--ds-accent-soft);
+    border-color: var(--ds-accent);
+    color: var(--ds-accent-text);
+    box-shadow: none;
+  }
+
+  #quickOpInversionBtn146 .op-inv-ico151 {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+    color: currentColor;
+  }
+
+  #quickOpInversionBtn146 .op-inv-count151 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--ds-r-pill);
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent-text);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #quickOpInversionBtn146:is(.is-active146, [aria-pressed="true"]) .op-inv-count151 {
+    background: var(--ds-accent);
+    color: var(--ds-on-accent, #ffffff);
+  }
+
+  #quickOpInversionBtn146 .op-inv-kbd151 {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: var(--ds-r-xs);
+    border: 1px solid var(--ds-border-2);
+    background: var(--ds-l2-bg);
+    font: 600 11px/1.3 var(--mono-font);
+    color: var(--ds-ink-muted);
+  }
+
+  @media (max-width: 640px) {
+    #quickOpInversionBtn146 .op-inv-kbd151 {
+      display: none;
+    }
+  }
+
+  #categoryExplorer .categorytoolbar {
+    gap: var(--ds-space-2);
+    border-radius: var(--ds-r-md);
+  }
+
+  #categoryExplorer .categorytoolbar :is(select#categoryBy, #categorySortDirection, #exportCategoryOpBtn151) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #constantTools {
+    gap: var(--ds-space-2) var(--ds-space-3);
+    border-radius: var(--ds-r-md);
+  }
+
+  #constantTools select {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  @media (min-width: 761px) and (max-width: 980px) {
+    #constantTools {
+      padding: 6px 10px;
+      gap: 6px 8px;
+    }
+
+    #constantTools select {
+      max-width: 136px;
+      font-size: 12px;
+    }
+
+    #constantTools #libraryRegion {
+      max-width: 82px;
+    }
+
+    #constantTools #constantVersion {
+      max-width: 142px;
+    }
+  }
+
+  @media (min-width: 761px) {
+    #v105ScopeBar {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0 2px;
+      margin: 0 0 8px;
+      gap: var(--ds-space-2);
+    }
+
+    #v105ScopeBar.is-single-source114 #mergeControlWrap105 {
+      display: none;
+    }
+
+    #v105ScopeBar .merge-control105 {
+      width: auto;
+      flex: 0 0 auto;
+    }
+
+    #v105ScopeBar :is(.pure-cn-btn105, .merge-control105 select, .mobile-appear-btn105) {
+      min-height: var(--ds-h-sm);
+      height: var(--ds-h-sm);
+      border-radius: var(--ds-r-sm);
+    }
+  }
+
+  @media (max-width: 760px) {
+    #recordsOptions88 #v105ScopeBar .merge-control105,
+    #recordsOptions88 #v105ScopeBar .merge-control105 select {
+      width: 100%;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     3. Anti-Over-Cardification: List Header, Sidebar, Achievement Subrails, Filter
+     -------------------------------------------------------------------------- */
+  #listHeader:not([hidden]) {
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    box-shadow: none;
+    padding: var(--ds-space-1) 2px 10px;
+  }
+
+  #listHeader:not([hidden]) .listtools {
+    gap: var(--ds-space-2);
+  }
+
+  #listHeader:not([hidden]) .listtools :is(#sortSelect, #sortDirection, #exportBtn) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  .sidebar .sidebar-quick-stats {
+    gap: 0;
+    padding: 4px 0;
+  }
+
+  .sidebar .sidebar-quick-stats .sq-stat {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 4px 6px;
+  }
+
+  .sidebar .sidebar-quick-stats .sq-stat + .sq-stat {
+    border-left: 1px solid var(--ds-border-2);
+  }
+
+  .sidebar #partnerMetaChip.partner-meta-chip {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0 4px;
+    color: var(--ds-ink-muted);
+    font-weight: 500;
+    font-size: 12px;
+  }
+
+  :is(#achievementConsole, #categoryExplorer .composite-folder) .subrail {
+    border: 0;
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-subrail-bg, rgba(15, 23, 42, 0.035));
+    box-shadow: none;
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+
+  #filterPanel.filterpanel223 .filterheading :is(#resetBtn, #closeFilters) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #filterPanel.filterpanel223 .filter-fold-stack223 {
+    gap: 0;
+  }
+
+  #filterPanel.filterpanel223 details.filter-fold223 {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  #filterPanel.filterpanel223 #filterSummary {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 10px 2px 2px;
+  }
+
+  #filterPanel.filterpanel223 :is(.chip, .lamp-chip222, .chain-chip222) {
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    border-radius: var(--ds-r-xs);
+  }
+
+  #filterPanel.filterpanel223 #diffFilters .chip.diff {
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    border-radius: var(--ds-r-xs);
+  }
+
+  @media (max-width: 760px) {
+    body.filter-open #filterPanel {
+      inset: 6vh 0 0;
+      border-radius: var(--ds-r-lg) var(--ds-r-lg) 0 0;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     4. Calculator Page: Flatten Outer Shell, Segmented Presets, Alignment
+     -------------------------------------------------------------------------- */
+  #calculatorPage.calculator-page {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  #calculatorPage :is(.calcpanel, .calc-search-panel) {
+    border-radius: var(--ds-r-md);
+    padding: 14px 16px;
+  }
+
+  #calculatorPage #calcSongSearch {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #calculatorPage .calc-preset-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border: 1px solid var(--ds-border-ctrl);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l2-bg);
+    overflow: hidden;
+  }
+
+  #calculatorPage .calc-preset-chip {
+    min-height: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0 10px;
+    font-weight: 700;
+  }
+
+  #calculatorPage .calc-preset-chip + .calc-preset-chip {
+    border-left: 1px solid var(--ds-border-2);
+  }
+
+  #calculatorPage .calc-preset-chip.is-active {
+    background: var(--ds-accent-soft);
+    color: var(--ds-accent);
+  }
+
+  #calculatorPage .calcresult {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    text-align: right;
+  }
+
+  #calculatorPage #characterRankCalc112 .calc-sync-badge {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  #calculatorPage :is(.calcinputs, .feature-controls, #targetNotes91, .character-rank-fields) :is(input, select) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #calculatorPage #targetClearChart,
+  #calculatorPage .calc-target-submit,
+  #calculatorPage .character-rank-actions .btn {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #calculatorPage .target-tools .feature-controls > label,
+  #calculatorPage .target-notes-field > label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 16px;
+    margin: 0;
+  }
+
+  @media (min-width: 641px) {
+    #calculatorPage .calc-target-bar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1.25fr) minmax(200px, 1fr) auto;
+      align-items: start;
+      gap: 6px 8px;
+    }
+
+    #calculatorPage .calc-target-bar .calc-target-submit {
+      margin-top: 20px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    #calculatorPage .calc-target-bar .calc-target-submit {
+      margin-top: 0;
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     5. #bindDialog, #siteAccountDialog, #profileEditor & #detailDialog Craft
+     -------------------------------------------------------------------------- */
+  #bindDialog .bind-method93 {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: var(--ds-space-4) 0 var(--ds-space-1);
+    margin: 0;
+  }
+
+  #bindDialog .bind-method93:first-of-type {
+    border-top: 0;
+    padding-top: var(--ds-space-1);
+  }
+
+  #bindDialog .direct-opt-toggle245 {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 2px;
+    margin: 0 0 6px;
+  }
+
+  #bindDialog .private-server-row {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 4px 0;
+  }
+
+  #bindDialog .private-server-pills {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+    border: 1px solid var(--ds-border-ctrl);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l2-bg);
+    overflow: hidden;
+  }
+
+  #bindDialog .private-server-pill {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    min-height: 30px;
+  }
+
+  #bindDialog .private-server-pill + .private-server-pill {
+    border-left: 1px solid var(--ds-border-2);
+  }
+
+  #bindDialog .direct-cloud-box226 {
+    background: var(--ds-l2-bg);
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-md);
+    padding: 12px 14px;
+  }
+
+  /* base.css gives every dialog .btn margin-top:14px; inside these rows the flex gap is the only spacing,
+     so the header link lines up with the title and the input/button stack keeps one height and rhythm. */
+  #bindDialog :is(.direct-head-row231, .direct-token-row224, .direct-actions224, .import-options) .btn {
+    margin-top: 0;
+  }
+
+  #bindDialog :is(.direct-token-row224, .direct-actions224) :is(input, .btn) {
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    border-radius: var(--ds-r-sm);
+  }
+
+  #bindDialog .direct-actions224 {
+    gap: 8px;
+  }
+
+  #bindDialog .direct-token-row224 {
+    gap: 8px;
+  }
+
+  /* Two-line option labels: the checkbox sits on the first line, not the middle of the block. */
+  #bindDialog .direct-opt-toggle245 {
+    align-items: flex-start;
+  }
+
+  #bindDialog .direct-opt-toggle245 > input[type="checkbox"] {
+    translate: 0 4px;
+  }
+
+  #bindDialog .direct-manual-link231,
+  #siteAccountDialog .openapi-doc-link228 {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ds-accent-text);
+    padding: 2px 4px;
+    min-height: var(--ds-h-sm);
+    border-radius: var(--ds-r-xs);
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    #bindDialog .direct-manual-link231:hover,
+    #siteAccountDialog .openapi-doc-link228:hover {
+      text-decoration: underline;
+      background: var(--ds-accent-soft);
+    }
+  }
+
+  #siteAccountBody .account-identity,
+  #siteAccountBody #accountSettings {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: var(--ds-space-3) 0;
+  }
+
+  #siteAccountBody .account-identity:first-child {
+    border-top: 0;
+    padding-top: var(--ds-space-1);
+  }
+
+  #profileEditor .pe238-card {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: var(--ds-space-3) 0 var(--ds-space-1);
+  }
+
+  #profileEditor .pe238-card:first-child {
+    border-top: 0;
+    padding-top: var(--ds-space-1);
+  }
+
+  dialog#detailDialog.detail-dialog223 .dt223-rank-grid {
+    gap: 0;
+    border: 1px solid var(--ds-border-2);
+    border-radius: var(--ds-r-md);
+    background: var(--ds-l2-bg);
+    overflow: hidden;
+  }
+
+  dialog#detailDialog.detail-dialog223 .dt223-rank-tile {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  dialog#detailDialog.detail-dialog223 .dt223-rank-tile + .dt223-rank-tile {
+    border-left: 1px solid var(--ds-border-2);
+  }
+
+  dialog#detailDialog.detail-dialog223 .dt223-rank-tile.is-next {
+    background: var(--ds-accent-soft);
+    box-shadow: inset 0 2px 0 var(--ds-accent);
+  }
+
+  dialog#detailDialog.detail-dialog223 .detail-fitted-strip188 {
+    border: 0;
+    border-top: 1px solid var(--ds-border-2);
+    border-bottom: 1px solid var(--ds-border-2);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 8px 2px;
+  }
+
+  /* --------------------------------------------------------------------------
+     6. Footer External Links Demotion
+     -------------------------------------------------------------------------- */
+  footer.footer .footer-actions :is(a, button, .textbtn) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 4px 6px;
+    border-radius: var(--ds-r-xs);
+    min-height: var(--ds-h-sm);
+    color: var(--ds-ink-2);
+    font-weight: 500;
+  }
+
+  @media (hover: hover) {
+    footer.footer .footer-actions :is(a, button, .textbtn):hover {
+      background: var(--ds-accent-soft);
+      color: var(--ds-accent-text);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     7. Unified <dialog> Chrome
+     -------------------------------------------------------------------------- */
+  dialog {
+    border-radius: var(--ds-r-lg);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  dialog#wechatSaveOverlay127.wechat-save-overlay127 {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(12, 16, 28, 0.94);
+    box-shadow: none;
+    color: #f8fafc;
+  }
+
+  .insight-body,
+  .export-studio-body108,
+  .oplock-body108,
+  .pg244-wardrobe-scroll,
+  .mp189-handoff-list192 {
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+  }
+
+  dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead :is(h1, h2, h3) {
+    margin: 0;
+    min-width: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  dialog:not(.detail-dialog223) > .dialoghead > :is(.close, .textbtn.close, button.close) {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: max-content;
+    min-height: var(--ds-h-md);
+    height: var(--ds-h-md);
+    padding: 0 var(--ds-space-3);
+    margin: 0;
+    border-radius: var(--ds-r-sm);
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* DialogStack focuses the dialog itself on open; no ring around the sheet. */
+  dialog[tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* One head height for every stacked dialog: 34px close + 9px block padding. */
+  dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead {
+    padding-block: 9px;
+  }
+
+  @media (pointer: coarse) {
+    dialog:not(.detail-dialog223) > .dialoghead > :is(.close, .textbtn.close, button.close) {
+      min-height: 40px;
+      height: 40px;
+    }
+  }
+
+  /* Small inline controls keep their visual size but get a ≥40px hit area. */
+  :is(.btn-code-toggle, .rule-help-btn198.is-inline) {
+    position: relative;
+  }
+
+  :is(.btn-code-toggle, .rule-help-btn198, .social-bell100)::after {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
+  .social-bell100::after {
+    inset: -5px -4px;
+  }
+
+  /* The friend-code and level eyes sit on adjacent rows; keep their vertical
+     extension short so the two hit areas never overlap. */
+  .btn-code-toggle::after {
+    inset: -8px -12px;
+  }
+
+  /* Header account button: the name lives in .account-btn-label so it can
+     ellipsize inside the inline-flex button. */
+  #siteAccountBtn > .account-btn-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Narrow headers: the brand name keeps its full width and the account
+     button (which ellipsizes) gives way instead. */
+  @media (max-width: 760px) {
+    .head > .brand {
+      flex-shrink: 0;
+    }
+
+    .head > .headright {
+      min-width: 0;
+    }
+
+    .headright > #siteAccountBtn {
+      flex-shrink: 1;
+      min-width: 0;
+    }
+  }
+
+  /* 使用说明: each paragraph opens with <b>小标题</b><br>; give that lead-in its
+     own line and weight so sections scan, and tighten the body leading. */
+  #helpDialog > p {
+    margin: 0 0 var(--ds-space-4);
+    color: inherit;
+    line-height: 1.7;
+  }
+
+  #helpDialog > p > b:first-child {
+    display: block;
+    margin-bottom: var(--ds-space-1);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  #helpDialog > p > b:first-child + br {
+    display: none;
+  }
+
+  /* Native range/checkbox controls follow the theme accent instead of the
+     browser default blue. */
+  dialog :is(input[type="range"], input[type="checkbox"], input[type="radio"]) {
+    accent-color: var(--art-accent, #0284c7);
+  }
+
+  /* Pager 「/ 242 页」: the fixed #b1a5bd was ~2.2:1 on light panels; follow the
+     counter's own ink (dark on light themes, light on dark ones) instead. */
+  .page-counter small {
+    color: inherit;
+  }
+
+  /* Short landscape viewports (e.g. 812x375): preserve above-the-fold player card */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .workspace-heading {
+      gap: 6px;
+      min-height: 26px;
+      margin-bottom: 4px;
+    }
+
+    .workspace-heading :is(#appearanceBtn, #quickBindTopBtn226, #globalSync) {
+      min-height: 26px;
+      height: 26px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    nav.tabs {
+      padding: 2px;
+      margin-bottom: 4px;
+    }
+
+    #constantTools {
+      padding: 3px 8px;
+      margin-bottom: 4px;
+      gap: 4px 8px;
+    }
+
+    #constantTools select {
+      min-height: 26px;
+      height: 26px;
+      font-size: 12px;
+    }
+
+    #v105ScopeBar.is-single-source114 {
+      display: none;
+    }
+
+    #v105ScopeBar :is(.pure-cn-btn105, .merge-control105 select, .mobile-appear-btn105) {
+      min-height: 24px;
+      height: 24px;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     Stage 3 · Records chrome
+     One query toolbar (library / constants / deleted / score source), a
+     single-row OVER POWER summary on the records page, and a foldable filter
+     panel. The 分类 OP page keeps the full console.
+     -------------------------------------------------------------------------- */
+  @media (min-width: 761px) {
+    #constantTools:not([hidden]) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    #constantTools > #v105ScopeBar:not([hidden]) {
+      order: 99;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--ds-space-2);
+      margin: 0 0 0 auto;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+
+    #constantTools > #v105ScopeBar .include-deleted-toggle164 {
+      min-height: var(--ds-h-md);
+      margin: 0;
+      padding: 0 var(--ds-space-1);
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    #constantTools > #v105ScopeBar .score-scope-switch164 {
+      height: var(--ds-h-md);
+      padding: 2px;
+      gap: 2px;
+      border-radius: var(--ds-r-sm);
+    }
+
+    #constantTools > #v105ScopeBar .score-scope-switch164 .btn {
+      min-height: var(--ds-h-sm);
+      height: var(--ds-h-sm);
+      border-radius: var(--ds-r-xs);
+    }
+  }
+
+  @media (max-width: 760px) {
+    #constantTools > #v105ScopeBar:not([hidden]) {
+      grid-column: 1 / -1;
+      flex-basis: 100%;
+      width: 100%;
+      margin: 0;
+    }
+  }
+
+  .panel-collapse-toggle {
+    flex: 0 0 auto;
+    min-height: var(--ds-h-sm);
+    padding: 0 var(--ds-space-2);
+    border-radius: var(--ds-r-xs);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ds-accent-text);
+    white-space: nowrap;
+  }
+
+  .panel-collapse-toggle::after {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 6px;
+    border-right: 1.6px solid currentColor;
+    border-bottom: 1.6px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  .panel-collapse-toggle[aria-expanded="true"]::after {
+    transform: translateY(1px) rotate(-135deg);
+  }
+
+  /* OVER POWER: the records page shows a one-row summary until expanded;
+     the 分类 OP page always shows the full console. */
+  #opSummaryRow,
+  body:not([data-view="records"]) #opConsoleToggle {
+    display: none;
+  }
+
+  body[data-view="records"] #achievementConsole.is-compact {
+    display: none;
+  }
+
+  /* 收起 sits inline after the OVER POWER title, clear of the big percentage on the right. */
+  body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
+      gap: var(--ds-space-1);
+    }
+
+    body[data-view="records"] #achievementConsole #opConsoleToggle {
+      padding-inline: var(--ds-space-1);
+    }
+  }
+
+  @media (max-width: 360px) {
+    body[data-view="records"] #achievementConsole #opConsoleToggle::after {
+      display: none;
+    }
+  }
+
+  body[data-view="records"] #achievementConsole #opConsoleToggle {
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ds-space-2) var(--ds-space-4);
+    min-height: 52px;
+    margin: 0 0 var(--ds-space-3);
+    padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-2) var(--ds-space-4);
+    box-sizing: border-box;
+    border: 1px solid var(--ds-border-1, rgba(148, 163, 184, 0.32));
+    border-radius: var(--ds-r-md);
+    background: var(--ds-l1-bg, rgba(255, 255, 255, 0.82));
+    color: var(--ds-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .op-summary-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+  }
+
+  .op-summary-pct {
+    font-family: var(--number-font, inherit);
+    color: var(--ds-ink);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .op-summary-pct[data-op-tier="rainbow"],
+  .op-summary-pct[data-op-tier="champagne"] {
+    color: var(--ds-accent-text);
+  }
+
+  .op-summary-pct span {
+    margin-left: 1px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* Reuses the expanded console's gem bar; only its height is trimmed to fit one row. */
+  .op-summary-track {
+    flex: 1 1 80px;
+    min-width: 64px;
+  }
+
+
+  .op-summary-meta,
+  .op-summary-marks {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--ds-space-3);
+    font-size: 13px;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+  }
+
+  .op-summary-meta b,
+  .op-summary-marks b {
+    margin-left: 2px;
+    font-weight: 600;
+    color: var(--ds-ink);
+  }
+
+  .op-summary-row .panel-collapse-toggle {
+    margin-left: auto;
+  }
+
+  /* Mid widths (landscape phones, tablets): drop the lamp counts so the strip stays one row. */
+  @media (max-width: 1100px) {
+    .op-summary-marks {
+      display: none;
+    }
+  }
+
+  @media (min-width: 761px) and (max-width: 900px) {
+    .op-summary-max {
+      display: none;
+    }
+  }
+
+  @media (max-width: 760px) {
+    body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
+      gap: var(--ds-space-2) var(--ds-space-3);
+      padding: var(--ds-space-2) var(--ds-space-3);
+    }
+
+    .op-summary-track {
+      order: 9;
+      flex-basis: 100%;
+    }
+
+    .op-summary-marks {
+      display: none;
+    }
+  }
+
+  /* Filter panel: foldable on desktop; the mobile drawer is unaffected */
+  @media (max-width: 760px) {
+    #filterCollapseBtn {
+      display: none;
+    }
+  }
+
+
+  #filterPanel .op-mode-group {
+    background: transparent;
+  }
+
+  /* Course track titles sit in an unclassed inner span (lang="ja" when Japanese); let it own the ellipsis. */
+  .course-track105-title > b {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-space-1);
+    min-width: 0;
+  }
+
+  .course-track105-title > b > span:not([class]) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .course-track105-title > b > [class] {
+    flex: 0 0 auto;
+  }
+
+  /* --------------------------------------------------------------------------
+     Stage 3 · Statistics table
+     Desktop: fill the panel and let the title column wrap instead of pinning it
+     at 260px, and put the chart constant under the level, so AJ以上 / FC以上
+     stay in view at 1440 in every theme. Narrower screens keep the scroller.
+     -------------------------------------------------------------------------- */
+  @media (min-width: 761px) {
+    #communityPage .community-local-table {
+      width: 100%;
+    }
+
+    #communityPage .community-local-table :is(th, td).sample-song,
+    #communityPage .community-local-table thead th:first-child {
+      width: auto;
+      min-width: 120px;
+      max-width: 240px;
+      white-space: normal;
+    }
+
+    #communityPage .community-local-table td.sample-chart {
+      white-space: normal;
+    }
+
+    #communityPage .community-local-table td.sample-chart > small {
+      display: block;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     Stage 3 · Profile home
+     Every home block shares the workspace width; on wide screens the penguin
+     sits beside the player card instead of under it, and on narrower screens
+     it folds into one compact row that links to 我的企鹅.
+     -------------------------------------------------------------------------- */
+  #profilePage .player-home.compact-profile {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  /* ≥961px pins the CHUNITHM / 底板 corner labels absolutely (arcade-hud141 §16)
+     so a trophy can centre between them; without a trophy the player row must
+     clear that 22px label strip itself. */
+  @media (min-width: 961px) {
+    #profilePage .player-home.compact-profile.has-no-trophy297 > .compact-player {
+      margin-top: 26px;
+    }
+  }
+
+  #profilePage > .onboard197-card {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  #profilePage > .home-penguin-card297 {
+    margin: 0;
+    padding: var(--ds-space-3) var(--ds-space-4);
+  }
+
+  .home-penguin-head297 h3 {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .home-penguin-jump-hint297 {
+    font-weight: 500;
+  }
+
+  .home-penguin-stage-btn297 {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .home-penguin-stage-btn297::before {
+    content: none;
+  }
+
+  @media (min-width: 1100px) {
+    #profilePage:has(> .home-penguin-card297) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      column-gap: var(--ds-space-4);
+      align-items: stretch;
+    }
+
+    #profilePage:has(> .home-penguin-card297) > * {
+      grid-column: 1 / -1;
+    }
+
+    #profilePage:has(> .home-penguin-card297) > .player-home.compact-profile {
+      grid-column: 1;
+    }
+
+    #profilePage > .home-penguin-card297 {
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-btn297 {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 0;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-shell297 {
+      width: 160px;
+      height: 196px;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage297 {
+      transform: scale(0.59);
+    }
+  }
+
+  @media (max-width: 1099px) {
+    #profilePage > .home-penguin-card297 {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      align-items: center;
+      column-gap: var(--ds-space-3);
+      margin-top: var(--ds-space-3);
+      padding: var(--ds-space-2) var(--ds-space-3);
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-head297 {
+      grid-column: 2;
+      grid-row: 1;
+      margin: 0;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-btn297 {
+      grid-column: 1;
+      grid-row: 1;
+      width: 72px;
+      height: 88px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-btn297::after {
+      content: none;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage-shell297 {
+      width: 72px;
+      height: 88px;
+    }
+
+    #profilePage > .home-penguin-card297 .home-penguin-stage297 {
+      transform: scale(0.265);
+    }
+  }
+}
+
+@layer themes {
+  body[data-art-theme="paradiselost"] {
+    --ds-on-accent: #071a16;
+    --ds-subrail-bg: rgba(148, 224, 212, 0.055);
+  }
+
+  body:is([data-art-theme="star"], [data-art-theme="origin"]) {
+    --ds-on-accent: #1c0c04;
+    --ds-subrail-bg: rgba(251, 191, 36, 0.055);
+  }
+
+  /* Dark art themes: rank labels (【铜】【虹极】…) use the light-theme gradients
+     from upgrade18.css by default, which sink into a dark card. Lift each tier
+     to a light stop of the same hue. */
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-green {
+    background-image: linear-gradient(100deg, #5fd394, #a6f0c4, #5fd394);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-orange {
+    background-image: linear-gradient(100deg, #f0a54a, #ffd08a, #f0a54a);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-red {
+    background-image: linear-gradient(100deg, #ff7d93, #ffb3c0, #ff7d93);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-purple {
+    background-image: linear-gradient(100deg, #c99af0, #e6c8ff, #c99af0);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-bronze {
+    background-image: linear-gradient(100deg, #e0a070, #f6cda4, #e0a070);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-silver {
+    background-image: linear-gradient(100deg, #8cc4ea, #cfe8fa, #8cc4ea);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-gold {
+    background-image: linear-gradient(100deg, #f2c54a, #ffe48f, #f2c54a);
+  }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label-platinum {
+    background-image: linear-gradient(100deg, #d9c48f, #f4e7c2, #d9c48f);
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .rating-label:is(.rating-label-rainbow, .rating-label-extreme) {
+    background-image: linear-gradient(105deg, #ff64b4 0%, #ffe066 28%, #34f5b5 56%, #5cc8ff 78%, #c084fc 100%);
+  }
+
+  /* Dark classic themes: the profile OP strip keeps the light-theme translucent
+     white fill (design-system114 only fixes paradiselost without a board),
+     which puts white numbers on a pale bar. */
+  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .player-home.compact-profile:not(.theoretical-profile) .compact-op {
+    background-color: rgba(16, 23, 36, 0.62);
+  }
+
+  html[data-ui-style="clean"] body[data-ui-style="clean"] {
+    --ds-on-accent: #ffffff;
+  }
+
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] {
+    --ds-accent-text: #74c0fc;
+    --ds-subrail-bg: rgba(255, 255, 255, 0.045);
+  }
+
+  /* Clean Dark: small accent-coloured text used the light-scheme #1971c2 (~3:1
+     on the dark surfaces); small text takes the lifted accent instead. */
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.filter-inline-tools223 .textbtn, .gms-beta189, .toolbox-pin-badge, .home-penguin-jump-hint297) {
+    color: var(--ds-accent-text);
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

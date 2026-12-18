@@ -29,7 +29,7 @@ async function reviewFileImport(prepared){
  const formatLabel=prepared.format==='chunilib-csv'?'CHUNILIB (chuni-tools) CSV':prepared.format==='chunilib-json'?'CHUNILIB JSON':prepared.format==='json'?'JSON':prepared.format==='fish-csv'?'水鱼 CSV':'CSV';
  const isJsonFmt=prepared.format==='json'||prepared.format==='chunilib-json';
  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2>确认导入成绩</h2><button class="textbtn">关闭</button></form><p class="import-file-name">${esc(prepared.fileName||prepared.name)}</p><div class="import-preview-counts"><span><b>${prepared.scores.length.toLocaleString()}</b>保存谱面</span><span><b>${prepared.merged||0}</b>合并重复</span><span><b>${(prepared.skipped||0)+unmatched}</b>跳过记录</span></div><p>${formatLabel} · ${prepared.region==='jp_all'?'日服+删除曲 · MATE':prepared.region==='jp'?'日服曲库 · MATE':'国服曲库 · X-VERSE-X'}${delScoreCount?' · 含 '+delScoreCount+' 张删除曲成绩':''}${archived&&!isJsonFmt?' · '+archived+' 张暂不计入当前统计':''}</p><label for="importDisplayName">玩家名称</label><input id="importDisplayName" maxlength="64" value="${esc(prepared.player?.name||prepared.name||'文件导入成绩')}"><label for="importTarget">保存位置</label><select id="importTarget"><option value="">新建文件档案</option>${sources.map(s=>`<option value="${esc(s.id)}" ${s.id===existing?'selected':''}>更新：${esc(s.player?.name||'文件档案')}</option>`).join('')}</select><p class="note">更新时保留已有最高分与最佳达成标记；新文件不会降低已有成绩。原始文件不会上传。</p><p id="importReviewStatus" role="status"></p><div class="import-review-actions"><button type="button" class="btn gold" id="confirmFileImport">保存到账号</button><button type="button" class="btn" id="cancelFileImport">取消</button></div>`;
- $('#bindDialog')?.close();dialog.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else dialog.showModal();
  const confirm=$('#confirmFileImport'),status=$('#importReviewStatus');let targetSnapshot=null,targetRequest=0;
  const loadTarget=async()=>{const selected=$('#importTarget').value,request=++targetRequest;targetSnapshot=null;confirm.disabled=true;status.textContent=selected?'正在读取已有档案…':'';try{const value=selected?await api('/api/sources/'+selected):null;if(request!==targetRequest||siteUser?.id!==owner)return;targetSnapshot=value;status.textContent=value?'已有 '+value.scores.length+' 张谱面，将合并更新。':'';confirm.disabled=false;}catch(error){if(request===targetRequest)status.textContent=error.message;}};
  $('#importTarget').onchange=loadTarget;loadTarget();
@@ -42,14 +42,14 @@ async function reviewFileImport(prepared){
    const previous=sourceId?targetSnapshot:null;if(sourceId&&previous?.sourceId!==sourceId)throw Error('请等待档案读取完成');
    if(siteUser?.id!==owner)throw Error('账号已切换，请重新导入');
    const selected=sources.find(s=>s.id===sourceId),compactChars=compactFileImportCharacters137(prepared.characters),compactRecents=compactFileImportRecents305(prepared.recents),compactTrophyIds=Array.isArray(prepared.trophyIds)&&prepared.trophyIds.length?prepared.trophyIds.slice(0,12000).filter(x=>Number.isInteger(x)&&x>0):undefined,compactPenguin=prepared.penguinOutfit&&typeof prepared.penguinOutfit==='object'&&Object.keys(prepared.penguinOutfit).length?prepared.penguinOutfit:undefined,payload={format:prepared.format,name,region:prepared.region,scores:compactFileImportScores(prepared.scores),player:compactFileImportPlayer(prepared.player),...(compactChars?{characters:compactChars}:{}),...(compactRecents?{recents:compactRecents}:{}),...(compactTrophyIds?.length?{trophyIds:compactTrophyIds}:{}),...(compactPenguin?{penguinOutfit:compactPenguin}:{}),...(sourceId?{sourceId,expectedRevision:previous.meta?.importRevision||selected.syncedAt}:{})};
-   const body=JSON.stringify(payload);if(new TextEncoder().encode(body).byteLength>2200000)throw Error('归一化后的成绩超过 2.2 MB，请拆分文件后导入');
+   const body=JSON.stringify(payload);if(new TextEncoder().encode(body).byteLength>2200000)throw Error('整理后的成绩数据超过 2.2 MB，请拆分文件后导入');
    const data=await api('/api/import/file',{method:'POST',body});
    if(siteUser?.id!==owner){dialog.close();return;}
    await refreshSession();
    if(siteUser?.id!==owner){dialog.close();return;}
    activate({...data,key:'cloud-'+data.sourceId,time:Date.now()});goto('records');
    lastFileImport={ownerId:owner,sourceId:data.sourceId,revision:data.meta.importRevision};
-   dialog.close();showFileImportReceipt(data,prepared);
+   dialog.close();$('#bindDialog')?.close();showFileImportReceipt(data,prepared);
   }catch(error){status.textContent=error.message;}
   finally{confirm.disabled=false;}
  };

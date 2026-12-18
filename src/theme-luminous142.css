@@ -374,7 +374,6 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .p
   background: #ffffff !important;
 }
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner,
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,
@@ -382,7 +381,6 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .textbtn {
   color: #be185d !important;
 }
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .sidebar .mascot-panel #hidePartner:hover,
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .textbtn:hover {
   color: #0e7490 !important;
 }
@@ -402,14 +400,14 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-ide
 }
 
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
-  background: rgba(255, 253, 255, 0.90) !important;
-  border-color: rgba(236, 72, 153, 0.34) !important;
-  color: #2b2448 !important;
+  background: transparent;
+  border-color: transparent;
+  color: #2b2448;
 }
 
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn):hover {
-  border-color: #06b6d4 !important;
-  color: #0e7490 !important;
+  border-color: transparent;
+  color: #0e7490;
 }
 
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
@@ -459,7 +457,7 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #achievemen
   color: #9d174d !important;
 }
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(118deg, #171633 0%, #5b3b82 48%, #0e4a6b 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;

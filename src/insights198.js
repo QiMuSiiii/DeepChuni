@@ -22,18 +22,6 @@ function isSafeMode198(){
 function isInAppWebView198(){
  return /MicroMessenger|QQ\/|MQQBrowser/i.test(navigator.userAgent||'');
 }
-function bindDialogBackdrop198(dlg){
- if(!dlg||dlg.dataset.backdropBound198)return;
- dlg.dataset.backdropBound198='1';
- dlg.setAttribute('closedby','any');
- dlg.addEventListener('close',()=>{dlg.returnValue='';});
- if(!('closedBy' in HTMLDialogElement.prototype)){
-  let downOutside=false;
-  const isOutside=ev=>{const r=dlg.getBoundingClientRect();return ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom;};
-  dlg.addEventListener('pointerdown',ev=>{downOutside=ev.target===dlg&&isOutside(ev);});
-  dlg.addEventListener('pointerup',ev=>{if(downOutside&&ev.target===dlg&&isOutside(ev))dlg.close('dismiss');downOutside=false;});
- }
-}
 function getScopedRows198(){
  const ready=typeof queryCatalog==='object'&&queryCatalog?.meta?.queryKey===`${libraryRegion}:${constantVersion}`;
  if(ready&&typeof analysisRows==='function'){
@@ -781,8 +769,8 @@ async function openAttendanceReport198(opts={}){
   dlg.id='attendanceDialog198';
   dlg.className='insight198-dialog';
   dlg.setAttribute('aria-labelledby','attTitle198');
-  bindDialogBackdrop198(dlg);
   dlg.addEventListener('close',()=>{
+   if(dlg.open||(typeof DialogStack!=='undefined'&&DialogStack.isPromoting(dlg)))return;
    if(attObjectUrl198){URL.revokeObjectURL(attObjectUrl198);attObjectUrl198=null;}
   });
   document.body.append(dlg);
@@ -793,7 +781,7 @@ async function openAttendanceReport198(opts={}){
    <button type="submit" class="textbtn" value="close" aria-label="关闭">关闭</button>
   </form>
   <div class="insight198-body" id="attBody198"><p class="insight198-loading">正在整理成长战报…</p></div>`;
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
 
  const allThemes=[
   ['xvx','X-VERSE-X'],['mate','MATE'],['luminous','LUMINOUS'],['sun','SUN'],
@@ -877,7 +865,7 @@ async function openAttendanceReport198(opts={}){
   body.querySelectorAll('[data-att-open]').forEach(btn=>{
    btn.onclick=()=>{
     const r=rowMap.get(btn.dataset.attOpen);
-    if(r&&typeof detail==='function'){dlg.close();detail(r);}
+    if(r&&typeof detail==='function'){detail(r);}
    };
   });
 
@@ -920,7 +908,6 @@ function ensureRivalDialog199(){
  dlg=document.createElement('dialog');
  dlg.id='rivalDialog199';
  dlg.className='insight198-dialog rival199-dialog';
- dlg.setAttribute('closedby','any');
  dlg.setAttribute('aria-labelledby','rivalTitle199');
  dlg.innerHTML=`
   <form method="dialog" class="dialoghead insight198-head">
@@ -1053,7 +1040,7 @@ function renderRivalScatterSvg199(cmp){
 async function openRivalCompare199(opts={}){
  const dlg=ensureRivalDialog199();
  const body=dlg.querySelector('#rivalBody199');
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
  body.innerHTML='<p class="insight198-loading">正在加载劲敌列表…</p>';
 
  const state={
@@ -1169,7 +1156,7 @@ async function openRivalCompare199(opts={}){
             <td class="num">${it.myScore.toLocaleString()}</td>
             <td class="num">${it.rivalScore.toLocaleString()}</td>
             <td class="num rv199-neg">${it.delta.toLocaleString()}</td>
-            <td><button type="button" class="btn small rv199-todo-btn ${added?'is-added':''}" data-rv-todo="${k}">${added?'已在待打':'+ 待打'}</button></td>
+            <td><button type="button" class="btn small rv199-todo-btn ${added?'is-added':''}" data-rv-todo="${k}">${added?'已待打':'+ 待打'}</button></td>
            </tr>`;
           }).join('')}
          </tbody>
@@ -1185,7 +1172,7 @@ async function openRivalCompare199(opts={}){
      <form class="rv199-add-form" id="rvAddForm199">
       <input type="text" id="rvTargetInput199" aria-label="好友专属短链名或用户名" maxlength="40" autocomplete="off">
       <button type="submit" class="btn gold small">+ 添加劲敌 (${state.rivals.length}/10)</button>
-      <button type="button" class="btn small" id="rvOpenShowcaseBtn199">我的展柜/授权 (${state.self.rivalEnabled?'已开':'未开'})</button>
+      <button type="button" class="btn small" id="rvOpenShowcaseBtn199">隐私与展柜（${state.self.rivalEnabled?'已开':'未开'}）</button>
      </form>`:''}
     <div class="rv199-filters">
      <select id="rvLevelSel199" aria-label="按等级筛选">
@@ -1215,7 +1202,6 @@ async function openRivalCompare199(opts={}){
    }
   });
   body.querySelector('#rvOpenShowcaseBtn199')?.addEventListener('click',()=>{
-   dlg.close();
    openShowcaseSettings199();
   });
   body.querySelector('#rvLevelSel199')?.addEventListener('change',async ev=>{
@@ -1269,7 +1255,7 @@ async function openRivalCompare199(opts={}){
      </div>`;
     insp.querySelector('[data-rv-open-detail]')?.addEventListener('click',ev=>{
      const r=rowMap.get(ev.currentTarget.dataset.rvOpenDetail);
-     if(r&&typeof detail==='function'){dlg.close();detail(r);}
+     if(r&&typeof detail==='function'){detail(r);}
     });
    };
    body.querySelectorAll('[data-rv-idx]').forEach(el=>{
@@ -1286,7 +1272,7 @@ async function openRivalCompare199(opts={}){
      const targetScore=Math.min(1010000,it.rivalScore+1);
      if(typeof window.DeepChuni105?.addTodo==='function'){
       window.DeepChuni105.addTodo(row,{targetType:'score',targetValue:targetScore},`劲敌复仇·追超 ${cmp.rival.name}（差 ${Math.abs(it.delta)}）`);
-      btn.textContent='已在待打';
+      btn.textContent='已待打';
       btn.classList.add('is-added');
      }
     };
@@ -1324,13 +1310,12 @@ function ensureShowcaseDialog199(){
  dlg=document.createElement('dialog');
  dlg.id='showcaseDialog199';
  dlg.className='insight198-dialog showcase199-dialog';
- dlg.setAttribute('closedby','any');
  dlg.setAttribute('aria-labelledby','showcaseTitle199');
  dlg.innerHTML=`
   <form method="dialog" class="dialoghead insight198-head">
    <div>
     <h2 id="showcaseTitle199">公开个人展柜 &amp; 劲敌隐私设置</h2>
-    <p class="insight198-sub">默认完全隐私关闭；主动开启后可分享专属个人展柜链接，或允许好友进行 1v1 踩头对比</p>
+    <p class="insight198-sub">默认完全隐私关闭；主动开启后可分享专属个人展柜链接，或允许好友进行 1v1 成绩对比</p>
    </div>
    <button class="btn small insight198-close" value="close" aria-label="关闭">关闭</button>
   </form>
@@ -1343,16 +1328,15 @@ function ensureShowcaseDialog199(){
 async function openShowcaseSettings199(){
  const dlg=ensureShowcaseDialog199();
  const body=dlg.querySelector('#showcaseBody199');
- if(!dlg.open)dlg.showModal();
+ if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
  const loggedIn=Boolean(typeof siteUser!=='undefined'&&siteUser);
  if(!loggedIn){
   body.innerHTML=`
    <div class="rv199-empty-box">
-    <p>公开个人展柜与劲敌 1v1 授权需要登录 DeepChuni 云端账号后配置，所有隐私开关默认关闭。</p>
+    <p>请先登录本站账号，再配置公开个人展柜与劲敌 1v1 授权；所有隐私开关默认关闭。</p>
     <button type="button" class="btn gold small" id="scLoginBtn199">去登录 / 注册</button>
    </div>`;
   body.querySelector('#scLoginBtn199')?.addEventListener('click',()=>{
-   dlg.close();
    document.getElementById('siteAccountBtn')?.click();
   });
   return;
@@ -1383,7 +1367,7 @@ async function openShowcaseSettings199(){
    :playedRows.slice(0,8);
 
   body.innerHTML=`
-   <div class="sc199-privacy-note">🔒 隐私保护原则：公开个人展柜与劲敌 1v1 对比均默认关闭；关闭后外部链接会立即失效，且不允许好友拉取对比成绩。</div>
+   <div class="sc199-privacy-note">隐私保护原则：公开个人展柜与劲敌 1v1 对比均默认关闭；关闭后外部链接会立即失效，且不允许好友拉取对比成绩。</div>
    <form class="sc199-form" id="scForm199">
     <label class="sc199-toggle">
      <input type="checkbox" id="scShowcaseToggle199" ${settings.showcaseEnabled?'checked':''}>
@@ -1391,7 +1375,7 @@ async function openShowcaseSettings199(){
     </label>
     <label class="sc199-toggle">
      <input type="checkbox" id="scRivalToggle199" ${settings.rivalEnabled?'checked':''}>
-     <span><b>允许好友将我设为劲敌（1v1 踩头对比）</b><small>开启后，好友可凭你的专属短链名或账号用户名绑定你，进行同谱成绩对比</small></span>
+     <span><b>允许好友将我设为劲敌（1v1 成绩对比）</b><small>开启后，好友可凭你的专属短链名或账号用户名绑定你，进行同谱成绩对比</small></span>
     </label>
     <div class="sc199-field-row">
      <label class="sc199-field">

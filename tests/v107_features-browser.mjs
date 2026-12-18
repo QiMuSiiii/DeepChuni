@@ -10,6 +10,8 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true });
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  // Stage 3 folds the desktop filter panel by default; this suite drives its controls directly.
+  await ctx.addInitScript(() => { try { localStorage.setItem('chuni-filter-panel-open', '1'); } catch {} });
   const page = await ctx.newPage();
   const pageErrors = [];
   page.on('pageerror', e => pageErrors.push(e.message));

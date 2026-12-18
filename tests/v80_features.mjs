@@ -406,7 +406,7 @@ async function runBrowserChecks(combo) {
     // Check Help Dialog natural copy & Bind Dialog
     await page.locator('#helpBtn').click();
     const helpText = await page.locator('#helpDialog').innerText();
-    assert.ok(helpText.includes('快捷同步优先数据源'), 'helpDialog should explain quick sync');
+    assert.ok(helpText.includes('优先同步数据源'), 'helpDialog should explain quick sync');
     assert.ok(helpText.includes('大肥鹅'), 'helpDialog should mention default 大肥鹅');
     await page.locator('#helpDialog .close').click();
 
@@ -415,6 +415,9 @@ async function runBrowserChecks(combo) {
     const bindText = await page.locator('#bindDialog').innerText();
     assert.ok(bindText.includes('同步') || bindText.includes('落雪'));
     await page.locator('#bindDialog .close').click();
+    // Dialog stacking (AGENTS.md): closing the child returns to #accountsDialog; close it layer by layer.
+    assert.equal(await page.locator('#accountsDialog').evaluate(d => d.open), true, 'closing bindDialog should return to accountsDialog');
+    await page.locator('#accountsDialog .close').click();
 
     // Check Desktop XVX header glass & screenshot
     await assertThemeLayout(page, preview.url, 'xvx', `${out}/desktop-xvx.png`);

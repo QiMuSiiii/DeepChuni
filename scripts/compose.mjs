@@ -21,7 +21,7 @@ const cssFiles=[
  'interface86.css','interface87.css','interface88.css','interface89.css','interface90.css','interface91.css',
  'interface93.css','interface95.css','interface96.css','interface99.css','social101.css','performance101.css',
  'interface102.css','performance104.css','features105.css','features107.css','design-system114.css','overhaul139.css','arcade-hud141.css',
- 'unslop155.css','core-polish198.css','polish164.css','theme-xvx203.css','field-visibility.css','penguin-dressup244.css','todo264.css'
+ 'unslop155.css','core-polish198.css','polish164.css','theme-xvx203.css','field-visibility.css','penguin-dressup244.css','todo264.css','ui-system.css'
 ];
 const splitCssMap198={
  luminous:'theme-luminous142.css',
@@ -37,14 +37,53 @@ const splitCssMap198={
  mp:'mp-rooms189.css',
  encyclopedia:'encyclopedia158.css',
  pcm:'profile-card-maker.css',
- ch143:'constant-history143.css'
+ ch143:'constant-history143.css',
+ stories:'story-archive.css'
 };
 const compactCss198=s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\s*\n\s*/g,'\n').replace(/\n{2,}/g,'\n').trim();
-const css=compactCss198((await Promise.all(cssFiles.map(readSrc))).join('\n'));
+const CSS_LAYER_ORDER='@layer boot,field-visibility,mobile-filter-underlay,chart-history-credit,legacy,tokens,base,components,themes,utilities;';
+const wrapLegacyCssLayer=src=>{
+ const s=compactCss198(src);
+ if(!s)return '';
+ const out=[];
+ let segStart=0,depth=0,str=null,esc=false;
+ const pushLegacy=chunk=>{
+  const t=chunk.trim();
+  if(!t)return;
+  if(/(?:^|[\s};])@(?:charset|import)\b/i.test(t))throw new Error('Legacy CSS cannot contain top-level @charset or @import inside @layer legacy');
+  out.push('@layer legacy{\n'+t+'\n}');
+ };
+ for(let i=0;i<s.length;i++){
+  const c=s[i];
+  if(str){if(esc)esc=false;else if(c==='\\')esc=true;else if(c===str)str=null;continue;}
+  if(c==='"'||c==="'"){str=c;continue;}
+  if(depth===0&&c==='@'&&s.startsWith('@layer',i)&&(i===0||/[\s};]/.test(s[i-1]))&&/[\s{]/.test(s[i+6]||'')){
+   pushLegacy(s.slice(segStart,i));
+   let j=i+6,ld=0,lstr=null,lesc=false,inBlock=false;
+   for(;j<s.length;j++){
+    const ch=s[j];
+    if(lstr){if(lesc)lesc=false;else if(ch==='\\')lesc=true;else if(ch===lstr)lstr=null;continue;}
+    if(ch==='"'||ch==="'"){lstr=ch;continue;}
+    if(ch==='{'){ld++;inBlock=true;}
+    else if(ch==='}'){ld--;if(inBlock&&ld===0){j++;break;}}
+    else if(ch===';'&&!inBlock){j++;break;}
+   }
+   out.push(s.slice(i,j).trim());
+   segStart=j;
+   i=j-1;
+   continue;
+  }
+  if(c==='{')depth++;
+  else if(c==='}')depth--;
+ }
+ pushLegacy(s.slice(segStart));
+ return out.join('\n');
+};
+const css=CSS_LAYER_ORDER+'\n'+wrapLegacyCssLayer((await Promise.all(cssFiles.map(readSrc))).join('\n'));
 const splitCssBuilt198={};
 const themeCssRevs={};
 for(const [name,file] of Object.entries(splitCssMap198)){
- const raw=compactCss198(await readSrc(file));
+ const raw=wrapLegacyCssLayer(await readSrc(file));
  splitCssBuilt198[name]=raw;
  themeCssRevs[name]=createHash('sha256').update(raw).digest('hex').slice(0,16);
 }
@@ -97,7 +136,7 @@ if(importReviewBodyStart<=0)throw new Error('Missing compactFileImportPlayer anc
 const importReviewHead=importReviewSrc.slice(0,importReviewBodyStart);
 const importReviewChunk=importReviewSrc.slice(importReviewBodyStart);
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+shareExportSel+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+shareExportSel+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');

@@ -22,17 +22,17 @@ body[data-art-theme=mate] .pure-cn-btn105,body[data-art-theme=mate] .mobile-appe
  background:linear-gradient(135deg,#2bb9ca,#6866d6)!important;color:#fff!important;border-color:transparent!important;
 }
 .merge-control105{
- display:block!important;width:100%!important;min-width:0!important;
- margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;
+ display:block;width:auto;min-width:0;
+ margin:0;padding:0;border:0;background:none;box-shadow:none;
 }
 .merge-control105 select{
- display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
- min-height:36px!important;height:36px!important;padding:4px 8px!important;border-radius:10px!important;
- font-size:12.5px!important;font-weight:700!important;box-sizing:border-box!important;
- background:var(--glass-pill)!important;border:1px solid var(--glass-border-accent)!important;
- color:#35274c!important;text-overflow:ellipsis;
+ display:block;width:auto;max-width:100%;min-width:0;
+ min-height:28px;height:28px;padding:0 26px 0 10px;border-radius:8px;
+ font-size:12px;font-weight:700;box-sizing:border-box;
+ background:var(--glass-pill);border:1px solid var(--glass-border-accent);
+ color:var(--ds-ink-2,#35274c);text-overflow:ellipsis;
 }
-body[data-art-theme=mate] .merge-control105 select{color:#533b0a!important}
+body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)}
 @media(min-width:761px){.mobile-appear-btn105{display:none!important}}
 
 /* Mobile unified 3x2 settings grid: all 6 buttons/selects share identical column widths, heights & crystal styling */
@@ -115,10 +115,10 @@ body[data-art-theme=mate] .merge-control105 select{color:#533b0a!important}
  grid-column:1/-1;width:100%!important;margin:0!important;min-height:42px!important;
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
 }
-body dialog .dialoghead,body .insight-dialog .dialoghead{
+body dialog:not(.arcade-dialog151) .dialoghead,body .insight-dialog .dialoghead{
  background:linear-gradient(180deg,rgba(244,250,255,.97),rgba(236,245,255,.94))!important;
 }
-body[data-art-theme=mate] dialog .dialoghead,body[data-art-theme=mate] .insight-dialog .dialoghead{
+body[data-art-theme=mate] dialog:not(.arcade-dialog151) .dialoghead,body[data-art-theme=mate] .insight-dialog .dialoghead{
  background:linear-gradient(180deg,rgba(255,252,240,.97),rgba(255,245,214,.94))!important;
 }
 
@@ -182,53 +182,6 @@ body[data-art-theme=mate]:is(.mobile-render104,.lowmotion,.webview-render101)>he
 }
 #accountToolsRow106{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--card-line93,#cfc2e0)}
 #accountToolsRow106 .btn{flex:1 1 120px;min-height:36px;font-size:12px}
-body nav.tabs,body.mobile-render104 nav.tabs{
- background:linear-gradient(135deg,rgba(198,234,255,.42),rgba(222,214,255,.38))!important;
- border:1px solid rgba(255,255,255,.52)!important;
- box-shadow:0 4px 16px rgba(52,68,128,.07),inset 0 1px 0 rgba(255,255,255,.58)!important;
- padding:3px!important;border-radius:13px!important;
-}
-body[data-art-theme=mate] nav.tabs,body[data-art-theme=mate].mobile-render104 nav.tabs{
- background:linear-gradient(135deg,rgba(255,242,198,.46),rgba(252,226,168,.40))!important;
- border:1px solid rgba(255,248,220,.58)!important;
-}
-body .tabs .tab.active{
- background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(218,244,255,.76))!important;
- border:1px solid rgba(136,170,228,.44)!important;
- box-shadow:0 3px 10px rgba(64,82,148,.11),inset 0 -2px 0 var(--art-accent)!important;
-}
-body[data-art-theme=mate] .tabs .tab.active{
- background:linear-gradient(135deg,rgba(255,254,242,.86),rgba(255,236,176,.78))!important;
- border-color:rgba(206,158,44,.44)!important;
-}
-body .tabs-shell[data-overflow=true]:after{
- background:linear-gradient(90deg,transparent,rgba(212,238,255,.48) 72%)!important;
- width:24px!important;font-size:22px!important;
-}
-body[data-art-theme=mate] .tabs-shell[data-overflow=true]:after{
- background:linear-gradient(90deg,transparent,rgba(255,240,196,.52) 72%)!important;
-}
-body #versionPage,body #communityPage,body.mobile-render104 #versionPage,body.mobile-render104 #communityPage{
- background:linear-gradient(142deg,rgba(214,242,255,.52) 0%,rgba(230,222,255,.46) 54%,rgba(218,244,252,.50) 100%)!important;
- border:1px solid rgba(255,255,255,.64)!important;
- box-shadow:0 8px 24px rgba(48,66,122,.08),inset 0 1px 0 rgba(255,255,255,.72)!important;
-}
-body[data-art-theme=mate] #versionPage,body[data-art-theme=mate] #communityPage,body[data-art-theme=mate].mobile-render104 #versionPage,body[data-art-theme=mate].mobile-render104 #communityPage{
- background:linear-gradient(142deg,rgba(255,248,220,.56) 0%,rgba(255,236,184,.48) 54%,rgba(255,243,206,.54) 100%)!important;
- border:1px solid rgba(255,248,218,.68)!important;
-}
-body #categoryExplorer .composite-folder,body .composite-folder,body.mobile-render104 #categoryExplorer .composite-folder,body.mobile-render104 .composite-folder,
-body .course-card105,body .v105-row,body #communityPage .public-stat-intro,body #communityPage .public-stat-filters,body #communityPage .community-help-fold,body #communityPage .community-participate-fold,body #communityPage .local-sample-summary{
- background:linear-gradient(140deg,rgba(220,245,255,.68) 0%,rgba(234,226,255,.62) 52%,rgba(214,241,252,.68) 100%)!important;
- border:1px solid rgba(255,255,255,.70)!important;
- box-shadow:0 6px 18px rgba(48,68,128,.08),inset 0 1px 0 rgba(255,255,255,.80)!important;
-}
-body[data-art-theme=mate] #categoryExplorer .composite-folder,body[data-art-theme=mate] .composite-folder,body[data-art-theme=mate].mobile-render104 #categoryExplorer .composite-folder,body[data-art-theme=mate].mobile-render104 .composite-folder,
-body[data-art-theme=mate] .course-card105,body[data-art-theme=mate] .v105-row,body[data-art-theme=mate] #communityPage .public-stat-intro,body[data-art-theme=mate] #communityPage .public-stat-filters,body[data-art-theme=mate] #communityPage .community-help-fold,body[data-art-theme=mate] #communityPage .community-participate-fold,body[data-art-theme=mate] #communityPage .local-sample-summary{
- background:linear-gradient(140deg,rgba(255,249,224,.74) 0%,rgba(255,236,186,.66) 52%,rgba(255,244,210,.72) 100%)!important;
- border:1px solid rgba(255,248,216,.76)!important;
- box-shadow:0 6px 18px rgba(128,86,18,.08),inset 0 1px 0 rgba(255,254,242,.84)!important;
-}
 
 .source105-tag-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:.82rem}
 .source105-tag-row select{padding:4px 8px;border-radius:8px;font-size:.8rem}

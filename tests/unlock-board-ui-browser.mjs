@@ -181,6 +181,9 @@ try {
   await page.locator('#opLockList [data-op-lock-song="2866"]').check();
   await page.locator('#saveOPLocks').click();
   await page.waitForFunction(() => !document.querySelector('#opLocksDialog')?.open);
+  assert.equal(await page.locator('#profileEditor[open]').count(), 1, 'Saving OP locks returns to profile editor');
+  await page.keyboard.press('Escape');
+  await page.locator('#profileEditor').waitFor({ state: 'hidden' });
 
   const afterHomeOp = await page.evaluate(() => {
     const m = profileScopedMetrics();

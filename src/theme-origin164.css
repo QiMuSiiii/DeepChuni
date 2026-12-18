@@ -32,6 +32,11 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) {
   --art-soft: rgba(250, 204, 21, 0.14);
   --art-line: rgba(250, 204, 21, 0.34);
   --art-label: 'ORIGIN';
+  --art-card: #1b0b12;
+  --art-ink: var(--ds-ink);
+  --art-muted: var(--ds-ink-muted);
+  --ds-on-accent: #14080c;
+  --ds-surface: #1b0b12;
   background: #14060a;
 
   /* Starlight Ink Hierarchy (WCAG AAA Primary / AA+ Secondary & Muted) */
@@ -482,37 +487,37 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .folder-op st
 }
 
 /* 5A. STAR Bespoke High-Luminance 6-Tier OP Percentage Spectra (0 Stroke / 0 Shadow / 0 Filter) */
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-white {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-white {
   background-image: linear-gradient(180deg, #ffffff 0%, #fff8ec 52%, #e6d2bc 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-silver {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-silver {
   background-image: linear-gradient(115deg, #cbd5e1 0%, #f1f5f9 26%, #ffffff 48%, #7dd3fc 68%, #cbd5e1 86%, #94a3b8 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-gold {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-gold {
   background-image: linear-gradient(115deg, #f59e0b 0%, #fde047 28%, #fffbeb 50%, #facc15 74%, #d97706 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-platina {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-platina {
   background-image: linear-gradient(115deg, #e2c074 0%, #fef3c7 26%, #ffffff 48%, #bae6fd 66%, #f3d58d 84%, #d4a64a 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-rainbow {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-rainbow {
   background-image: linear-gradient(106deg, #fb7185 0%, #fde047 26%, #38bdf8 54%, #a78bfa 78%, #f472b6 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
   filter: none !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer) .op-pct-tone128.op-tone-extreme {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #categoryExplorer, #opSummaryRow) .op-pct-tone128.op-tone-extreme {
   background-image: linear-gradient(106deg, #f43f8e 0%, #facc15 22%, #fde047 42%, #38bdf8 66%, #818cf8 86%, #fb7185 100%) !important;
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
@@ -571,19 +576,19 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .compact-prof
 }
 
 /* 5C. Main Energy Tube & Subrail Dark Channel Depth (Preserves prism-wash-gpu85!) */
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #achievementConsole .op-main-track {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow) .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(254, 240, 138, 0.18), 0 0 0 1px rgba(250, 204, 21, 0.24), 0 8px 26px -6px var(--hud-main-track-glow) !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #achievementConsole[data-op-tier="gold"] .op-main-track {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow)[data-op-tier="gold"] .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(254, 240, 138, 0.24), 0 0 0 1px rgba(250, 204, 21, 0.48), 0 8px 28px -5px rgba(245, 158, 11, 0.46) !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #achievementConsole[data-op-tier="platina"] .op-main-track {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow)[data-op-tier="platina"] .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.80), inset 0 -1px 0 rgba(245, 226, 181, 0.24), 0 0 0 1px rgba(245, 224, 160, 0.48), 0 8px 28px -5px rgba(235, 209, 148, 0.42) !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #achievementConsole:is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow):is([data-op-tier="rainbow"], [data-op-tier="extreme"]) .op-main-track {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.82), inset 0 -1px 0 rgba(186, 230, 253, 0.26), 0 0 0 1px rgba(250, 204, 21, 0.50), 0 8px 30px -5px rgba(56, 189, 248, 0.44), 0 4px 20px -4px rgba(244, 63, 142, 0.36) !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #achievementConsole .op-main-track .gem-bar {
+html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(#achievementConsole, #opSummaryRow) .op-main-track .gem-bar {
   box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.74), inset 0 -1px 2px rgba(250, 204, 21, 0.16) !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #categoryExplorer .composite-folder > .gem-bar {
@@ -680,7 +685,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .categorycard
 
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .query-controls,
   .guest-demo-tools,
@@ -748,8 +753,9 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .card-sample 
   color: #e0c9b2 !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .listheader {
-  background: rgba(29, 10, 15, 0.88) !important;
-  border: 1px solid rgba(250, 204, 21, 0.34) !important;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(250, 204, 21, 0.28);
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .listheader h3 {
   color: #fff8ec !important;
@@ -1013,16 +1019,17 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .compact-prof
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .compact-profile:not(.possession-none) .op-next-goal :is(em, .op-gap-value) {
   color: var(--board-ink, #3b2458) !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .player-home.compact-profile:not(.possession-none) .profile-actions :is(#editProfile, .btn:not(.gold)) {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.96) !important;
-  color: #2b2238 !important;
-  box-shadow: 0 2px 8px rgba(34, 24, 62, 0.12) !important;
+html:root body[data-art-theme="origin"] .player-home.compact-profile:not(.possession-none) .profile-actions :is(#editProfile, .btn:not(.gold)) {
+  background: linear-gradient(145deg, rgba(44, 14, 24, 0.90) 0%, rgba(24, 8, 14, 0.92) 100%);
+  border-color: var(--board-edge, rgba(250, 204, 21, 0.44));
+  color: var(--board-ink, #fff8ec);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.36);
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .player-home.compact-profile:not(.possession-none) .profile-actions :is(#homeSync, .btn.gold) {
-  background: linear-gradient(125deg, #fffdf2 0%, #fff0b8 100%) !important;
-  border-color: rgba(198, 148, 36, 0.56) !important;
-  color: #462b04 !important;
+html:root body[data-art-theme="origin"] .player-home.compact-profile:not(.possession-none) .profile-actions :is(#homeSync, .btn.gold) {
+  background: var(--ds-gold-bg);
+  border-color: var(--ds-gold-border);
+  color: var(--ds-gold-ink);
+  box-shadow: var(--ds-gold-shadow);
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .net-title-plate:not(.title-color-copper) :is(.net-title-text, .net-title-track108, span) {
   color: #111116 !important;
@@ -1101,27 +1108,27 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.scorecar
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .rating-tone.rating-purple {
-  color: #e9d5ff !important;
-  -webkit-text-fill-color: #e9d5ff !important;
-  text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36) !important;
+html:root body[data-art-theme="origin"] .rating-tone.rating-purple {
+  color: #e9d5ff;
+  -webkit-text-fill-color: #e9d5ff;
+  text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36);
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow, .board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
-  color: #581c87 !important;
-  -webkit-text-fill-color: #581c87 !important;
-  text-shadow: none !important;
+html:root body[data-art-theme="origin"] :is(.board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
+  color: #581c87;
+  -webkit-text-fill-color: #581c87;
+  text-shadow: none;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .rating-label-purple {
-  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 55%, #c4b5fd 100%) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  -webkit-text-fill-color: transparent !important;
+html:root body[data-art-theme="origin"] .rating-label-purple {
+  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 55%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-label-purple {
-  background: none !important;
-  color: #581c87 !important;
-  -webkit-text-fill-color: #581c87 !important;
+html:root body[data-art-theme="origin"] :is(.board-silver, .board-gold, .board-platina, .board-rainbow) .rating-label-purple {
+  background: none;
+  color: #581c87;
+  -webkit-text-fill-color: #581c87;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-red {
   color: #fca5a5 !important;
@@ -1131,6 +1138,65 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.scorecar
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none, .lb-row107.board-none) .rating-tone.rating-green {
   color: #6ee7b7 !important;
+}
+
+/* Luminous Dark-Surface Rating Tones on Darkened Metallic Boards */
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) :is(.rating-tone.rating-rainbow.rating-pl, .rating-tone.rating-extreme) {
+  background-image: linear-gradient(105deg, #fb7185 0%, #fde047 26%, #38bdf8 54%, #a78bfa 78%, #f472b6 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-rainbow:not(.rating-pl) {
+  background-image: linear-gradient(105deg, #fda4af 0%, #fef08a 26%, #7dd3fc 54%, #c4b5fd 80%, #fbcfe8 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-platinum {
+  background-image: linear-gradient(125deg, #ffffff 8%, #dbeafe 42%, #f5e6b0 72%, #bae6fd 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-gold {
+  background-image: linear-gradient(180deg, #fef08a 10%, #facc15 50%, #fde047 72%, #f59e0b 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-silver {
+  background-image: linear-gradient(180deg, #f8fafc 12%, #cbd5e1 52%, #e2e8f0 74%, #94a3b8 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-bronze {
+  background-image: linear-gradient(180deg, #fed7aa 12%, #fb923c 52%, #fdba74 74%, #ea580c 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-purple {
+  color: #e9d5ff;
+  -webkit-text-fill-color: #e9d5ff;
+  text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36);
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-label-purple {
+  background: linear-gradient(135deg, #f3e8ff 0%, #d8b4fe 55%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-red {
+  color: #fca5a5;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-orange {
+  color: #fdba74;
+}
+html:root body[data-art-theme="origin"] :is(.compact-profile, .board-preview):is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow) .rating-tone.rating-green {
+  color: #6ee7b7;
 }
 
 /* ============================================================================
@@ -1663,6 +1729,20 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.lb-row10
   border-color: rgba(253, 224, 71, 0.60) !important;
   color: #fef08a !important;
 }
+html:root body[data-art-theme="origin"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-main-val107, .lb-my-val107):is(.tone-ajc, .tone-sssp) {
+  background-image: linear-gradient(105deg, #fda4af 0%, #fef08a 24%, #7dd3fc 52%, #c4b5fd 78%, #fbcfe8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+html:root body[data-art-theme="origin"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-main-val107, .lb-my-val107).tone-sss {
+  background-image: linear-gradient(108deg, #fef08a 0%, #fffbeb 26%, #fbbf24 52%, #fb7185 80%, #f472b6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .lb-row107.board-none .lb-trophy-tag107.color-normal {
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
@@ -1747,14 +1827,14 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .footer-ident
   color: #fde047 !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.footer-actions, .footer-links) :is(a, button, .textbtn) {
-  background: rgba(43, 14, 22, 0.92) !important;
-  border: 1px solid rgba(250, 204, 21, 0.32) !important;
-  color: #f2e2cd !important;
-  box-shadow: none !important;
+  background: transparent;
+  border: 0;
+  color: #f2e2cd;
+  box-shadow: none;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(.footer-actions, .footer-links) :is(a, button, .textbtn):hover {
-  border-color: rgba(253, 224, 71, 0.62) !important;
-  color: #fef08a !important;
+  border-color: transparent;
+  color: #fef08a;
 }
 
 /* ============================================================================
@@ -1837,17 +1917,14 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(h2, h3, h4, b, strong) {
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span, li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
+html:root body[data-art-theme="origin"] :is(dialog, .insight-dialog, #toolboxDialog, #storyArchiveDialog139, #siteAccountDialog, #bindDialog, #notificationsDialog100, #opLocksDialog, #recommendDialog, #feedbackDialog, #socialDetailDialog100, #profileEditor, #detailDialog, #mascotGallery, #leaderboardSettings) :is(p, label, small, span:not(.df-tag188):not(.source79-prov226), li, .note, .share-export-status, .appearance-theme p, .toolbox-intro) {
   color: #e0c9b2;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(dialog, .insight-dialog) :is(
   .source79-card,
   .source79-identity,
-  .account-identity,
   .account-oauth93,
-  #accountSettings,
   .account-password-card,
-  .bind-method93,
   .import-options,
   .advice-options93,
   .advice-kpi-item127,
@@ -2363,7 +2440,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___):is(.mobile-re
   #profilePage .home-quick-bar,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .guest-demo-tools,
   .filterpanel,
@@ -2459,7 +2536,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___).lowmotion :is
   #guestDemoTools,
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
-  .feature-page:not(#profilePage):not(#leaderboardPage),
+  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
   .feature-panel,
   .filterpanel,
   .mascot-panel,

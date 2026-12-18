@@ -366,7 +366,14 @@ try {
       render();
     });
 
-    await page.waitForSelector('#fcFilterGroup222 input[value="alljustice"]');
+    const desktopFilters = page.locator('#filterCollapseBtn');
+    if (await desktopFilters.isVisible() && await desktopFilters.getAttribute('aria-expanded') === 'false') {
+      await desktopFilters.click();
+    }
+    const comboFilter = page.locator('#fcFilterGroup222 input[value="alljustice"]');
+    const comboFold = comboFilter.locator('xpath=ancestor::details[not(@open)]/summary');
+    if (await comboFold.count()) await comboFold.click();
+    await comboFilter.waitFor();
     await page.waitForSelector('#fchFilterGroup222 input[value="fullchain"]');
     await page.waitForSelector('.pager-bar222');
 

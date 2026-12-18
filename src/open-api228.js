@@ -483,8 +483,8 @@ input,select{width:100%;min-width:0;min-block-size:38px;padding:8px 11px;border-
    <h3>如何获取个人 API Key</h3>
    <ol>
     <li>登录 <a href="/">DeepChuni 主站</a>，点击右上角用户名打开 <strong>「账号中心」</strong>。</li>
-    <li>在 <strong>「开放 API 与个人密钥」</strong> 卡片中点击 <strong>「生成 / 轮换密钥」</strong>（默认仅授只读权限；如需增删待打清单，可勾选 <code>todos:write</code>）。</li>
-    <li>完整密钥仅在签发瞬间展示一次，请立即复制保存；如泄露可随时在账号中心一键 <strong>轮换</strong> 或 <strong>吊销</strong>，旧密钥即时失效。</li>
+    <li>在 <strong>「开放 API 与个人密钥」</strong> 卡片中点击 <strong>「生成个人密钥」</strong>（默认仅授只读权限；如需增删待打清单，可勾选 <code>todos:write</code>）。</li>
+    <li>完整密钥仅在生成时展示一次，请立即复制保存；如泄露可随时在账号中心 <strong>重新生成</strong> 或 <strong>撤销</strong>，旧密钥即时失效。</li>
    </ol>
    <h3>支持以下两种请求头（任选其一）</h3>
    <pre><code>Authorization: Bearer dc_api_你的个人密钥
