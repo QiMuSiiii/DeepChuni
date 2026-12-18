@@ -51,6 +51,10 @@ try {
   for (const [width, height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]) {
     await page.setViewportSize({ width, height });
     if (await toggle.isVisible() && await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+    const desktopFilters = page.locator('#filterCollapseBtn');
+    if (await desktopFilters.isVisible() && await desktopFilters.getAttribute('aria-expanded') === 'false') {
+      await desktopFilters.click();
+    }
     const fold = await chip.evaluate(node => node.closest('details:not([open])')?.id || '');
     if (fold) await page.locator('#' + fold + ' > summary').click();
     const label = chip.locator('span');

@@ -230,7 +230,6 @@ try {
     return {
       tag: d.tagName,
       open: d.open,
-      closedby: d.getAttribute('closedby'),
       hasRole: d.hasAttribute('role'),
       hasAriaModal: d.hasAttribute('aria-modal'),
       htmlOverflow: getComputedStyle(document.documentElement).overflow,
@@ -239,12 +238,16 @@ try {
   });
   assert.equal(dialogAudit.tag, 'DIALOG');
   assert.equal(dialogAudit.open, true);
-  assert.equal(dialogAudit.closedby, 'any');
   assert.equal(dialogAudit.hasRole, false, 'Native <dialog> must not add redundant role="dialog"');
   assert.equal(dialogAudit.hasAriaModal, false, 'Native <dialog> showModal() must not add redundant aria-modal');
   await page.screenshot({ path: path.join(ARTIFACT_DIR, '02_upload_guide_dialog_desktop.png') });
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('cnUploadGuideDialog197')?.open);
+
+  await page.click('#onboardGuideBtn197');
+  await page.waitForSelector('#cnUploadGuideDialog197[open]');
+  await page.mouse.click(4, 4);
+  await page.waitForSelector('#cnUploadGuideDialog197', { state: 'hidden' });
 
   // Desktop 03: Instant No-Signup Read-Only B50 Preview
   await page.fill('#previewQuery197', 'demo_fish_197');

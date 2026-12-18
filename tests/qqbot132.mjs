@@ -470,7 +470,7 @@ try{
  const hlMsg=await command('高低擂台 地狱','member-c');
  assert.match(hlMsg,/高低擂台（仅 MAS\/ULT · 定数 · 地狱/);
  const hlRightLine=hlMsg.split('\n').find(l=>l.includes('右侧：'))||'';
- assert.ok(hlRightLine&&!/=|\d\.\d/.test(hlRightLine),'HL right line must NOT leak constant: '+hlRightLine);
+ assert.match(hlRightLine,/^📌 右侧：《.+》 \[(?:MAS|ULT)\]（.*）$/,'HL right line must contain only song metadata');
  assert.match(await command('高','member-a'),/答对了|判断失误/);
  await command('放弃','member-c');
  assert.match(await command('高低擂台 14+ 偏难','member-c'),/LV 14\+ · 仅 MAS\/ULT · 定数 · 偏难/);

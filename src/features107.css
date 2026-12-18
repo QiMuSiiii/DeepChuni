@@ -5149,6 +5149,7 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   -webkit-text-fill-color: #14121b !important;
   font-family: var(--ui-font) !important;
   font-weight: 700 !important;
+  font-synthesis-weight: auto;
   letter-spacing: 0.35px !important;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92), 0 0 1px rgba(20, 18, 27, 0.24) !important;
 }

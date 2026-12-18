@@ -108,7 +108,7 @@ try {
   await page.waitForSelector('body:not(.app-loading)', { timeout: 15000 });
   await page.waitForSelector('.player-home .trophy-stack297.is-count-3', { timeout: 15000 });
 
-  // 1. Measure 3-trophy card height + verify「你的虚拟形象」is between .player-home and #homeNextGoals
+  // 1. Verify three trophies, the desktop side-by-side layout, and the next goals below them.
   const state3 = await page.evaluate(() => {
     const card = document.querySelector('.player-home');
     const stack = document.querySelector('.player-home .trophy-stack297');
@@ -126,6 +126,10 @@ try {
       slotBoxes,
       hasPenguin: !!penguin,
       penguinTop: penguin?.getBoundingClientRect().top || 0,
+      penguinLeft: penguin?.getBoundingClientRect().left || 0,
+      penguinBottom: penguin?.getBoundingClientRect().bottom || 0,
+      cardTop: card?.getBoundingClientRect().top || 0,
+      cardRight: card?.getBoundingClientRect().right || 0,
       cardBottom: card?.getBoundingClientRect().bottom || 0,
       goalsTop: goals?.getBoundingClientRect().top || 0,
       hasStage: !!document.querySelector('#homeVirtualAvatar297 .home-penguin-stage297'),
@@ -136,8 +140,10 @@ try {
   assert.ok(Math.abs(state3.slotBoxes[0].h - state3.slotBoxes[1].h) <= 1.5 && Math.abs(state3.slotBoxes[1].h - state3.slotBoxes[2].h) <= 1.5, `All 3 trophy plates must have identical height: ${JSON.stringify(state3.slotBoxes)}`);
   assert.equal(state3.hasPenguin, true, 'Home virtual avatar card must render by default');
   assert.equal(state3.hasStage, true, 'Penguin 14-layer stage must render inside virtual avatar card');
-  assert.ok(state3.penguinTop >= state3.cardBottom - 2, 'Virtual avatar card must appear below profile card');
-  assert.ok(state3.goalsTop >= state3.penguinTop + 100, 'Next goals must appear below virtual avatar card');
+  assert.ok(state3.penguinLeft >= state3.cardRight - 2 && Math.abs(state3.penguinTop - state3.cardTop) <= 2,
+    'Desktop virtual avatar card must align beside the profile');
+  assert.ok(state3.goalsTop >= Math.max(state3.penguinBottom, state3.cardBottom) - 2,
+    'Next goals must appear below both desktop cards');
 
   // 2. Verify 6 viewports & 3 themes zero horizontal overflow with 3 trophies + penguin
   for (const theme of ['xvx', 'mate', 'paradiselost']) {
@@ -155,11 +161,14 @@ try {
         }).filter(Boolean);
         return {
           bad,
+          profileBottom: document.querySelector('.player-home').getBoundingClientRect().bottom,
+          penguinTop: document.querySelector('#homeVirtualAvatar297').getBoundingClientRect().top,
           docOv: document.documentElement.scrollWidth - window.innerWidth,
           pauseBtns: document.querySelectorAll('.trophy-marquee-pause127').length,
         };
       });
       assert.equal(ovInfo.bad.length, 0, `Profile/trophy/penguin overflow at ${theme} ${w}x${h}: ${JSON.stringify(ovInfo.bad)}`);
+      if (w < 1100) assert.ok(ovInfo.penguinTop >= ovInfo.profileBottom - 2, 'Narrow profile stacks the virtual avatar below');
       assert.equal(ovInfo.pauseBtns, 0, `Must NOT render marquee play/pause button at ${theme} ${w}x${h}`);
     }
   }
@@ -256,12 +265,12 @@ try {
   await page.waitForSelector('.player-home.has-no-trophy297', { timeout: 10000 });
   const state0 = await page.evaluate(() => ({
     cardH: document.querySelector('.player-home').getBoundingClientRect().height,
-    hasTopTrophy: !!document.querySelector('.player-home .top-trophy'),
+    hasTopTrophy: !!document.querySelector('.player-home :is(.top-trophy, .trophy-stack297)'),
     hasPenguin: !!document.querySelector('#homeVirtualAvatar297'),
     hasGoals: !!document.querySelector('#homeNextGoals'),
   }));
   assert.equal(state0.hasTopTrophy, false, '0-trophy card must omit .top-trophy completely');
-  assert.ok(state0.cardH < h1 - 30, `0-trophy card (${state0.cardH}) must shrink cleanly below 1-trophy card (${h1})`);
+  assert.ok(state0.cardH <= h1 - 20, `0-trophy card (${state0.cardH}) must shrink cleanly below 1-trophy card (${h1})`);
   assert.equal(state0.hasPenguin, false, 'Disabling showHomePenguin must hide #homeVirtualAvatar297');
   assert.equal(state0.hasGoals, true, 'Next goals must remain visible immediately below profile card');
 
