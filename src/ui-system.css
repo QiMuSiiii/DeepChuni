@@ -90,8 +90,13 @@
     .workspace-heading #appearanceBtn {
       margin-left: auto;
     }
-    .workspace-heading #globalSync {
-      margin-left: 0;
+  }
+
+  /* Leave room for long theme names beside the two account actions. */
+  @media (max-width: 380px) {
+    .workspace-heading #quickBindTopBtn226 {
+      padding-inline: 7px;
+      font-size: 12px;
     }
   }
 
@@ -463,7 +468,8 @@
 
   @media (max-width: 760px) {
     body.filter-open #filterPanel {
-      inset: 6vh 0 0;
+      /* The sticky site header can cover the drawer actions on short screens. */
+      inset: max(6vh, 60px) 0 0;
       border-radius: var(--ds-r-lg) var(--ds-r-lg) 0 0;
     }
   }
@@ -1216,6 +1222,8 @@
 
 
   #filterPanel .op-mode-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ds-space-1);
     background: transparent;
   }
 
@@ -1457,7 +1465,7 @@
 
   /* Clean Dark: small accent-coloured text used the light-scheme #1971c2 (~3:1
      on the dark surfaces); small text takes the lifted accent instead. */
-  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.filter-inline-tools223 .textbtn, .gms-beta189, .toolbox-pin-badge, .home-penguin-jump-hint297) {
+  html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"] :is(.gms-beta189, .toolbox-pin-badge, .home-penguin-jump-hint297) {
     color: var(--ds-accent-text);
   }
 }

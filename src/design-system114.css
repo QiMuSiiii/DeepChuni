@@ -1890,8 +1890,7 @@ html:root body[data-art-theme="paradiselost"] .filterpanel :is(
   .filtervalues:has(.chip input:checked) .allchip,
   .statechoices label,
   .op-mode-group label,
-  .quick-presets button,
-  #resetBtn.textbtn
+  .quick-presets button
 ) {
   background: rgba(28, 37, 52, 0.92) !important;
   border: 1px solid rgba(102, 168, 182, 0.30) !important;

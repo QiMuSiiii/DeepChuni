@@ -551,14 +551,9 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .workspace-heading #modeLabel:empty {
   display: none !important;
 }
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) .workspace-heading > #quickBindTopBtn226:not([hidden]) {
-  margin-left: auto !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) .workspace-heading > #quickBindTopBtn226[hidden] + #globalSync {
-  margin-left: auto !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) .workspace-heading > #quickBindTopBtn226:not([hidden]) + #globalSync {
-  margin-left: 0 !important;
+body[data-ui-style="clean"] .workspace-heading > #quickBindTopBtn226,
+body[data-ui-style="clean"] .workspace-heading > #quickBindTopBtn226[hidden] + #globalSync {
+  margin-left: auto;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .workspace-heading .btn {
   min-height: 34px;
@@ -1329,18 +1324,13 @@ body[data-ui-style="clean"] #filterPanel .filterheading {
 }
 body[data-ui-style="clean"] #filterPanel.filterpanel223 {
   --fp-accent: var(--cu-accent);
+  --fp-confirm-bg: var(--cu-accent);
   --fp-ink: var(--cu-ink);
   --fp-muted: var(--cu-ink-2);
   --fp-border: var(--cu-border);
   --fp-fold-bg: var(--cu-raised);
   --fp-fold-hover: var(--cu-bg);
   --fp-seg-bg: var(--cu-bg);
-}
-body[data-ui-style="clean"] #filterPanel.filterpanel223 .filterheading #closeFilters {
-  background: var(--cu-accent) !important;
-  border-color: var(--cu-accent) !important;
-  color: var(--cu-accent-ink) !important;
-  text-shadow: none !important;
 }
 body[data-ui-style="clean"] #filterPanel.filterpanel223 :is(.play-seg223, .del-seg223, .op-mode-group .statechoices) label:not(:has(input:checked)) {
   background: transparent !important;
@@ -1369,8 +1359,7 @@ body[data-ui-style="clean"] #filterPanel :is(.filterheading span, #opInversionCo
 body[data-ui-style="clean"] .filterlabel small {
   display: none !important;
 }
-body[data-ui-style="clean"] #filterPanel :is(.chip, .condition-chip, .quick-presets button, .statechoices label),
-body[data-ui-style="clean"] #filterPanel #resetBtn {
+body[data-ui-style="clean"] #filterPanel :is(.chip, .condition-chip, .quick-presets button, .statechoices label) {
   background: var(--cu-raised) !important;
   background-image: none !important;
   color: var(--cu-ink-2) !important;

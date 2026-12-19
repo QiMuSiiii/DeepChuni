@@ -217,12 +217,16 @@ try {
     const geo = await page.evaluate(() => {
       const bindBtn = document.getElementById('quickBindTopBtn226');
       const bindRect = bindBtn?.getBoundingClientRect();
+      const heading = document.querySelector('.workspace-heading');
+      const sync = document.getElementById('globalSync').getBoundingClientRect();
+      const edge = heading.getBoundingClientRect().right - parseFloat(getComputedStyle(heading).paddingRight);
       return {
         overflowX: document.documentElement.scrollWidth <= innerWidth + 1,
-        bindVisible: Boolean(bindRect && bindRect.width > 40 && bindRect.right <= innerWidth + 1)
+        bindVisible: Boolean(bindRect && bindRect.width > 40 && bindRect.right <= innerWidth + 1),
+        aligned: Math.abs(edge - sync.right) < 1 && Math.abs(sync.left - bindRect.right - parseFloat(getComputedStyle(heading).columnGap)) < 1
       };
     });
-    assert.deepEqual(geo, { overflowX: true, bindVisible: true }, `Calculator & topbar fit at ${width}x${height}`);
+    assert.deepEqual(geo, { overflowX: true, bindVisible: true, aligned: true }, `Calculator & topbar fit at ${width}x${height}`);
   }
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `${outDir}/desktop-paradiselost-calculator.png` });

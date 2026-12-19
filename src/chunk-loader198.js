@@ -49,6 +49,9 @@ function ensureCss198(name,domId=''){
    next.href=href;
    next.dataset.pendingTheme198=name;
    const finish=()=>{
+    // Only deduplicate in-flight requests. A later theme switch removes this link.
+    cssPromises198.delete(key);
+    if(document.body?.dataset.artTheme!==name){next.remove();resolve(false);return;}
     document.querySelectorAll('link#artThemeCss198').forEach(el=>{if(el!==next)el.remove();});
     next.id='artThemeCss198';
     delete next.dataset.pendingTheme198;
