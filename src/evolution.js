@@ -344,7 +344,7 @@ function bindTitleGoalButton(root,after){
 }
 const HOME_DIFF_COLOR_NAME=['绿谱','黄谱','红谱','紫谱','黑谱'];
 // 还差 N 张紫谱 / 还差 N 张（紫 2 · 红 3）: name every difficulty that still has unmet charts.
-// The list below shows the easiest unmet charts first: lower difficulty, then smaller score gap, then higher score.
+// The list below shows the hardest unmet charts first: higher constant, then higher difficulty, then smaller score gap.
 function homeTitleRemainingText(entries){
  const left=[4,3,2,1,0].map(d=>[d,entries.filter(e=>!e.achieved&&e.level_index===d).length]).filter(([,n])=>n);
  const total=left.reduce((n,[,c])=>n+c,0);
@@ -358,7 +358,7 @@ function homeTitleGoalHtml(all){
  const head=`<div class="home-title-head"><span>称号目标</span><button class="home-title-more" type="button" data-home-title-open="${chosen.id}">更换</button></div>`;
  const goal={t:chosen,p:titleAchievement(chosen,all)};
  const {t,p}=goal,pct=p.total?Math.round(p.complete/p.total*1000)/10:0;
- const todo=p.entries.filter(e=>!e.achieved).map(e=>({e,n:homeTitleEntryNeed(e)})).sort((a,b)=>(a.e.level_index-b.e.level_index)||(a.n.gap-b.n.gap)||((b.e.score??-1)-(a.e.score??-1))).slice(0,5);
+ const todo=p.entries.filter(e=>!e.achieved).map(e=>({e,n:homeTitleEntryNeed(e)})).sort((a,b)=>((Number(b.e.constant)||0)-(Number(a.e.constant)||0))||(b.e.level_index-a.e.level_index)||(a.n.gap-b.n.gap)).slice(0,5);
  const summary='<span>'+(p.achieved?'已全部达成':homeTitleRemainingText(p.entries))+'</span>';
  const todoHtml=todo.map(({e,n})=>{
   const shortDiff=['BAS','ADV','EXP','MAS','ULT'][e.level_index]||DIFF[e.level_index];
