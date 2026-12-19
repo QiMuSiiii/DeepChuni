@@ -1520,14 +1520,13 @@
     margin-top: 4px;
     padding-top: 4px;
     border-top: 1px solid var(--ds-border-2, rgba(74, 140, 204, 0.22));
-    font-family: var(--number-font, inherit);
     font-variant-numeric: tabular-nums;
   }
   #homeNextGoals .home-goal-now,
   #homeNextGoals .home-goal-target { display: inline-flex; gap: 4px; align-items: baseline; white-space: nowrap; }
   #homeNextGoals .home-goal-now b { color: var(--ds-ink-2, #334155); font-size: 13px; font-weight: 500; }
   #homeNextGoals .home-goal-now.is-unplayed { color: var(--ds-ink-muted, #5b7296); font-size: 12px; }
-  #homeNextGoals .home-goal-target b { color: var(--ds-ink, #1e293b); font-size: 15px; font-weight: 700; }
+  #homeNextGoals .home-goal-target b { color: var(--ds-ink, #1e293b); font-family: var(--number-font, inherit); font-size: 15px; font-weight: 700; }
   #homeNextGoals .home-goal-scores small { color: var(--ds-ink-muted, #5b7296); font-size: 11px; font-weight: 600; }
   #homeNextGoals .home-goal-arrow { color: var(--ds-ink-muted, #5b7296); font-size: 12px; }
   #homeNextGoals .home-goal-gap { margin-left: auto; color: var(--ds-ink-muted, #5b7296); font-size: 12px; white-space: nowrap; }
@@ -1543,7 +1542,7 @@
     line-height: 1.1;
     white-space: nowrap;
   }
-  #homeNextGoals .home-goal-gain small { color: var(--ds-ink-muted, #5b7296); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
+  #homeNextGoals .home-goal-gain small { color: var(--ds-ink-muted, #5b7296); font-family: var(--ui-font); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; }
   #homeNextGoals .home-goal-empty { margin: 0; color: var(--ds-ink-muted, #5b7296); font-size: 13px; }
 
   #homeNextGoals .home-title-goal {
@@ -1583,8 +1582,8 @@
     box-shadow: inset 0 0 0 1px var(--ds-border-2, rgba(74, 140, 204, 0.22));
   }
   #homeNextGoals .home-title-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ds-accent, #0284c7); }
-  #homeNextGoals .home-title-count { color: var(--ds-ink-muted, #5b7296); font-family: var(--number-font, inherit); font-size: 12px; white-space: nowrap; }
-  #homeNextGoals .home-title-count b { color: var(--ds-ink, #1e293b); font-size: 14px; }
+  #homeNextGoals .home-title-count { color: var(--ds-ink-muted, #5b7296); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #homeNextGoals .home-title-count b { color: var(--ds-ink, #1e293b); font-family: var(--number-font, inherit); font-size: 14px; font-weight: 700; }
   #homeNextGoals .home-title-summary { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; margin: 0; color: var(--ds-ink-2, #334155); font-size: 13px; }
   #homeNextGoals .home-title-summary b { color: var(--ds-accent, #0284c7); font-family: var(--number-font, inherit); }
   #homeNextGoals .home-title-more { padding: 0; border: 0; background: none; color: var(--ds-accent, #0284c7); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
@@ -1612,7 +1611,7 @@
   #homeNextGoals button.home-title-todo { cursor: pointer; }
   #homeNextGoals button.home-title-todo:hover .home-title-todo-name { color: var(--ds-accent, #0284c7); }
   #homeNextGoals .home-title-todo-name { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-  #homeNextGoals .home-title-todo-score { display: inline-flex; gap: 4px; align-items: baseline; color: var(--ds-ink-muted, #5b7296); font-family: var(--number-font, inherit); font-size: 12px; white-space: nowrap; }
+  #homeNextGoals .home-title-todo-score { display: inline-flex; gap: 4px; align-items: baseline; color: var(--ds-ink-muted, #5b7296); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   #homeNextGoals .home-title-todo-score b { color: var(--ds-ink, #1e293b); font-weight: 700; }
   #homeNextGoals .home-title-todo-score small { font-size: 11px; }
 }
