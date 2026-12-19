@@ -1389,10 +1389,6 @@
       overflow: hidden;
     }
 
-    #profilePage > .home-penguin-card297 .home-penguin-stage-btn297::after {
-      content: none;
-    }
-
     #profilePage > .home-penguin-card297 .home-penguin-stage-shell297 {
       width: 72px;
       height: 88px;
