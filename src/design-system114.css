@@ -618,15 +618,10 @@ body #communityPage .table-scroll {
 }
 
 /* --- 11. Complete MATE Theme De-Purpling (Home Next Goals, Calculator Subtext, Sidebar, Filter Chips, Dialogs) --- */
-body[data-art-theme="mate"] #profilePage .insight-home .insight-goal,
 body[data-art-theme="mate"] #profilePage .insight-card {
   background: var(--ds-l2-bg) !important;
   border-color: var(--ds-border-2) !important;
 }
-body[data-art-theme="mate"] #profilePage .insight-home .insight-goal strong,
-body[data-art-theme="mate"] #profilePage .insight-home .insight-goal em,
-body[data-art-theme="mate"] #profilePage .insight-home .insight-goal > span:last-child,
-body[data-art-theme="mate"] #profilePage .goal-delta,
 body[data-art-theme="mate"] #profilePage .insight-home h2,
 body[data-art-theme="mate"] #profilePage .insight-home h3 {
   color: #b45309 !important;
@@ -819,7 +814,6 @@ html:root body.lowmotion :is(
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
   .progressgrid,
-  #profilePage .insight-home .insight-goal,
   #profilePage .insight-card,
   .view-note .b50-stat-summary
 ),
@@ -834,7 +828,6 @@ html:root body[data-art-theme="mate"].lowmotion :is(
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
   .progressgrid,
-  #profilePage .insight-home .insight-goal,
   #profilePage .insight-card,
   .view-note .b50-stat-summary
 ) {
@@ -1151,7 +1144,6 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     #calculatorPage .calcpanel,
     #calculatorPage .calc-search-panel,
     .progressgrid,
-    #profilePage .insight-home .insight-goal,
     #profilePage .insight-card,
     .view-note .b50-stat-summary
   ),
@@ -1166,7 +1158,6 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     #calculatorPage .calcpanel,
     #calculatorPage .calc-search-panel,
     .progressgrid,
-    #profilePage .insight-home .insight-goal,
     #profilePage .insight-card,
     .view-note .b50-stat-summary
   ) {
@@ -2084,22 +2075,13 @@ html:root body[data-art-theme="paradiselost"] #versionPage .title-song .title-st
 html:root body[data-art-theme="paradiselost"] #versionPage .title-song.is-done .title-state88 {
   color: #34f5b5 !important;
 }
-body[data-art-theme="paradiselost"] #profilePage .insight-home .insight-goal,
 body[data-art-theme="paradiselost"] #profilePage .insight-card {
   background: var(--ds-l2-bg) !important;
   border-color: var(--ds-border-2) !important;
   color: #eef7f6 !important;
 }
-body[data-art-theme="paradiselost"] #profilePage .insight-home .insight-goal > b {
-  color: #f3fbfa !important;
-}
-body[data-art-theme="paradiselost"] #profilePage .insight-home .insight-goal > span {
-  color: #8eaab6 !important;
-}
-body[data-art-theme="paradiselost"] #profilePage .insight-home .insight-goal strong,
 body[data-art-theme="paradiselost"] #profilePage .insight-home h2,
 body[data-art-theme="paradiselost"] #profilePage .insight-home h3,
-body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) #profilePage .home-goal-rating,
 body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) .insight-gain,
 body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) .insight-gain-rating {
   color: #34f5b5 !important;
@@ -2661,7 +2643,6 @@ html:root body[data-art-theme="paradiselost"].lowmotion :is(
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
   .progressgrid,
-  #profilePage .insight-home .insight-goal,
   #profilePage .insight-card,
   .view-note .b50-stat-summary
 ) {

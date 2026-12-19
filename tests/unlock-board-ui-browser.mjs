@@ -300,7 +300,7 @@ try {
       const noOverflow = document.documentElement.scrollWidth <= innerWidth + 1;
       const constSel = document.getElementById('constantVersion');
       const constNotClipped = !constSel || w <= 760 || constSel.getBoundingClientRect().width >= 130;
-      const goalsSingleLineStrong = [...document.querySelectorAll('#homeNextGoals .insight-goal > strong')].every(
+      const goalsSingleLineStrong = [...document.querySelectorAll('#homeNextGoals .home-goal > .home-goal-gain')].every(
         el => getComputedStyle(el).whiteSpace === 'nowrap' && el.getBoundingClientRect().right <= el.parentElement.getBoundingClientRect().right + 1
       );
       return { noOverflow, constNotClipped, goalsSingleLineStrong };

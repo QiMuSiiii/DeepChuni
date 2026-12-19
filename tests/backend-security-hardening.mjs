@@ -96,7 +96,8 @@ try {
   }), env);
   assert.equal(qqPageRes.status, 200);
   const qqPage = await qqPageRes.text();
-  assert.match(qqPage, /绑定码有效期 5 分钟/);
+  assert.match(qqPage, /5 分钟内有效/);
+  assert.doesNotMatch(qqPage, /10 分钟/);
   const chal = await rawDb.prepare("SELECT expires_at FROM qq_bot_challenges132 WHERE confirm_hash='web1step'").first();
   assert.ok(chal, 'Web bind challenge row must exist');
   const ttlMs = Number(chal.expires_at) - beforeCode;

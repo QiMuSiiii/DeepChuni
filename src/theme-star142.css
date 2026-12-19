@@ -1040,24 +1040,13 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .h
   color: #fef9c3 !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.42) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal,
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-card {
   background: var(--ds-l2-bg) !important;
   border-color: var(--ds-border-2) !important;
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal > b {
-  color: #fff8ec !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal > span,
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage p.insight-title-goal {
-  color: #d2b9a2 !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal strong,
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home .insight-goal > strong,
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home h2,
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .insight-home h3,
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #profilePage .home-goal-rating,
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .insight-gain,
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .insight-gain-rating {
   color: #fde047 !important;
@@ -2562,7 +2551,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___).lowmotion :is(
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
   .progressgrid,
-  #profilePage .insight-home .insight-goal,
   #profilePage .insight-card,
   .view-note .b50-stat-summary
 ) {

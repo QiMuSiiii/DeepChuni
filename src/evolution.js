@@ -262,31 +262,6 @@ function openToolboxDialog(editShortcuts=false){
  if(wantEditShortcuts){const panel=body.querySelector('.toolbox-custom-panel');panel.scrollIntoView({block:'nearest'});panel.querySelector('select').focus({preventScroll:true});}
  else{d.scrollTop=0;const closeBtn=d.querySelector('.dialoghead button');if(closeBtn)closeBtn.focus({preventScroll:true});}
 }
-let nextTitleCache84=null;
-function nextTitleGoal84(all){
- if(nextTitleCache84?.rows===all&&nextTitleCache84.trophies===trophyData)return nextTitleCache84.value;
- if(!trophyData?.length){nextTitleCache84={rows:all,trophies:trophyData,value:undefined};return undefined;}
- const index=new Map(all.map(r=>[chartKey(r),r]));
- const threshold={s:975000,sp:990000,ss:1000000,ssp:1005000,sss:1007500,sssp:1009000};
- let bestT=null,bestRatio=-1;
- for(const t of trophyData){
-  const seen=new Map();let hasPurple=false;
-  for(const rule of t.required||[])for(const song of rule.songs||[])for(const d of rule.difficulties||[]){
-   if(d===3)hasPurple=true;
-   const k=song.id+':'+d,r=index.get(k);
-   const rankOK=!rule.rank||!!r&&(Number.isFinite(r.score)?r.score>=threshold[rule.rank]:(threshold[r.rank]||0)>=threshold[rule.rank]);
-   const lampOK=!rule.full_combo||!!r&&(rule.full_combo==='alljustice'?aj(r):rule.full_combo==='fullcombo'?fc(r):r.full_combo===rule.full_combo);
-   seen.set(k,(!!r&&rankOK&&lampOK)&&(seen.get(k)??true));
-  }
-  if(!hasPurple||!seen.size)continue;
-  let complete=0;for(const v of seen.values())if(v)complete++;
-  if(complete===seen.size)continue;
-  const ratio=complete/seen.size;
-  if(ratio>bestRatio){bestRatio=ratio;bestT=t;}
- }
- const value=bestT?{t:bestT,p:titleAchievement(bestT,all,index)}:undefined;
- nextTitleCache84={rows:all,trophies:trophyData,value};return value;
-}
 function renderHomeNextGoals(){
  if(tab!=='profile'||!current||current.empty)return;
  renderHomeQuickBar();
@@ -309,21 +284,94 @@ function renderHomeNextGoals(){
  }
  let root=$('#homeNextGoals');if(!root){root=document.createElement('section');root.id='homeNextGoals';root.className='insight-home';$('#profilePage').append(root);}
  renderHomeQuickBar();
- const upcoming=nextTitleGoal84(all);
+ root.classList.add('home-goals');
  root.innerHTML=`<div class="insight-heading"><h3>下一步目标</h3><button class="btn small" id="homeRerollAdvice" type="button">换一批</button></div>
- <div class="insight-home-goals">${evolutionHomeAdvice.map(r=>{
-  const shortDiff=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA'][r.level_index]||DIFF[r.level_index];
-  if(r.goalKind==='rating'){
-   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">目标 ${Number(r.targetScore).toLocaleString()}</em></span><strong class="home-goal-rating">Rating +${adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50),2)}</strong></button>`;
-  }else{
-   return `<button class="insight-goal" data-home-chart="${key(r)}" type="button"><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</b><span><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}</i><em class="goal-num-inline">当前 ${chartOPText(r.currentOP)}</em></span><strong>差值 ${opFixed(r.opGap,3)} OP</strong></button>`;
-  }
- }).join('')}</div>
- ${(upcoming?(()=>{const need=upcoming.p.total-upcoming.p.complete,needPurple=upcoming.p.purpleTotal-upcoming.p.purpleComplete;return '<p class="insight-title-goal">最接近的称号「'+esc(upcoming.t.name)+'」还差 '+need+' 张'+(needPurple===need?'紫谱':'谱面'+(needPurple?'（紫谱 '+needPurple+' 张）':''))+'</p>';})():'')}`;
-
- if(!evolutionHomeAdvice.length)root.querySelector('.insight-home-goals').innerHTML='<p>暂时没有可提升的目标，试试切换定数版本。</p>';
+ <div class="home-goals-body${homeTitleGoalId()==null?' no-title-goal':''}"><div class="home-goal-list">${evolutionHomeAdvice.length?evolutionHomeAdvice.map(homeGoalRowHtml).join(''):'<p class="home-goal-empty">暂时没有可提升的目标，试试切换定数版本。</p>'}</div>${homeTitleGoalHtml(all)}</div>`;
+ // Jackets and title art load once the section nears the viewport, keeping them out of the first-load budget.
+ const showImages=()=>root.querySelectorAll('img[data-src]').forEach(img=>{img.src=img.dataset.src;img.removeAttribute('data-src');});
+ root.homeGoalObserver?.disconnect();
+ if(typeof IntersectionObserver==='function'){root.homeGoalObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){root.homeGoalObserver.disconnect();showImages();}});root.homeGoalObserver.observe(root);}else showImages();
  $('#homeRerollAdvice').onclick=()=>{evolutionHomeStamp='';renderHomeNextGoals();};
  root.querySelectorAll('[data-home-chart]').forEach(b=>b.onclick=()=>detail(all.find(r=>key(r)===b.dataset.homeChart)));
+ root.querySelectorAll('[data-home-title-open]').forEach(open=>open.onclick=()=>openTitleProgress(open.dataset.homeTitleOpen));
+}
+function homeTitleGoalId(){const id=Number(preferences()?.titleGoalId);return Number.isInteger(id)&&trophyData?.some(t=>Number(t.id)===id)?id:null;}
+const HOME_LAMP_LABEL={fullcombo:'FC',alljustice:'AJ',alljusticecritical:'AJC'};
+function homeScoreText(score){return Number.isFinite(score)?Number(score).toLocaleString('en-US'):'—';}
+function homeRankLabel(score){return Number.isFinite(score)?RANKS.find(x=>score>=x[1])?.[2]||'':'';}
+function homeGoalRowHtml(r){
+ const shortDiff=['BASIC','ADVANCED','EXPERT','MASTER','ULTIMA'][r.level_index]||DIFF[r.level_index];
+ const played=Number.isFinite(r.score)&&r.played!==false,lampNow=HOME_LAMP_LABEL[r.full_combo]||'';
+ const isRating=r.goalKind==='rating',target=r.targetScore,lampTarget=isRating?'':HOME_LAMP_LABEL[r.targetLamp]||'';
+ const lampOnly=!isRating&&played&&target===r.score;
+ const gain=isRating?'+'+adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50)):'+'+opFixed(r.gain,3);
+ const tag=isRating?(r.inTable?'':'<i class="home-goal-tag">入榜 '+(r.group==='N20'?'N20':'B30')+'</i>'):(lampOnly?'<i class="home-goal-tag">补 '+lampTarget+'</i>':'');
+ const nowHtml=played?`<span class="home-goal-now"><b>${homeScoreText(r.score)}</b><small>${homeRankLabel(r.score)}${lampNow?' '+lampNow:''}</small></span>`:'<span class="home-goal-now is-unplayed">未游玩</span>';
+ const targetHtml=`<span class="home-goal-target"><b>${homeScoreText(target)}</b><small>${homeRankLabel(target)}${lampTarget&&lampTarget!==lampNow?' '+lampTarget:''}</small></span>`;
+ const gap=played&&target>r.score?`<span class="home-goal-gap">差 ${homeScoreText(target-r.score)}</span>`:'';
+ const constant=Number.isFinite(r.constant)?` · ${Number(r.constant).toFixed(1)}`:'';
+ return `<button class="home-goal" data-home-chart="${key(r)}" data-goal-kind="${r.goalKind}" type="button"><img class="home-goal-jacket jacket" data-src="/jacket/${r.jacket||r.id}?v=90" width="48" height="48" alt="" decoding="async"><span class="home-goal-title"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):''}>${esc(r.title)}</span><span class="home-goal-meta"><i class="goal-diff-tag diff-${r.level_index}">${shortDiff} ${esc(r.level)}${constant}</i>${tag}</span><span class="home-goal-scores">${nowHtml}<span class="home-goal-arrow" aria-hidden="true">→</span>${targetHtml}${gap}</span><strong class="home-goal-gain"><small>${isRating?'Rating':'OP'}</small>${gain}</strong></button>`;
+}
+function homeTitleEntryNeed(entry){
+ const rankLabel=String(entry.requirement||'').split(' + ').find(x=>RANKS.some(r=>r[2]===x));
+ const needScore=RANKS.find(r=>r[2]===rankLabel)?.[1];
+ const lamp=String(entry.requirement||'').split(' + ').find(x=>['FC','AJ','AJC'].includes(x))||'';
+ const played=Number.isFinite(entry.score);
+ const gap=Number.isFinite(needScore)?Math.max(0,needScore-(played?entry.score:0)):0;
+ return {rankLabel,needScore,lamp,played,gap};
+}
+// 称号目标 is set from 收藏品进度 (title detail) and shown on the home page; it is saved in player preferences.
+function openTitleProgress(id){
+ versionSubTab120='trophies';
+ const t=id?trophyData.find(x=>String(x.id)===String(id)):null;
+ if(t){trophyVersionName=t.name.replace(/^(Spirit|Tribute|Legend) of /,'');trophyDetailId=t.id;trophyDifficulty='3';trophyPage=1;}
+ goto('versions');
+}
+function titleGoalButtonHtml(t){
+ if(!current||current.empty||!trophyData?.some(x=>String(x.id)===String(t?.id)))return '';
+ const on=homeTitleGoalId()===Number(t.id);
+ return `<button type="button" class="btn small title-goal-toggle${on?' is-on':''}" data-title-goal-toggle="${t.id}" aria-pressed="${on}">${on?'★ 首页称号目标 · 取消':'☆ 设为首页称号目标'}</button>`;
+}
+function bindTitleGoalButton(root,after){
+ if(typeof root?.querySelector!=='function')return;const b=root.querySelector('[data-title-goal-toggle]');if(!b)return;
+ b.onclick=async()=>{
+  const id=Number(b.dataset.titleGoalToggle),on=homeTitleGoalId()===id,draft={...preferences()};
+  if(on)delete draft.titleGoalId;else draft.titleGoalId=id;
+  b.disabled=true;
+  try{await persistPreferences(draft);toast(on?'已取消首页称号目标':'已设为首页称号目标');}catch(e){toast(e.message);}
+  after?.();
+ };
+}
+const HOME_DIFF_COLOR_NAME=['绿谱','黄谱','红谱','紫谱','黑谱'];
+// 还差 N 张紫谱 / 还差 N 张（紫 2 · 红 3）: name every difficulty that still has unmet charts.
+// The list below shows the hardest unmet charts first: higher constant, then higher difficulty, then smaller score gap.
+function homeTitleRemainingText(entries){
+ const left=[4,3,2,1,0].map(d=>[d,entries.filter(e=>!e.achieved&&e.level_index===d).length]).filter(([,n])=>n);
+ const total=left.reduce((n,[,c])=>n+c,0);
+ if(left.length===1)return `还差 <b>${total}</b> 张${HOME_DIFF_COLOR_NAME[left[0][0]]}`;
+ return `还差 <b>${total}</b> 张（${left.map(([d,n])=>HOME_DIFF_COLOR_NAME[d][0]+' '+n).join(' · ')}）`;
+}
+function homeTitleGoalHtml(all){
+ if(!trophyData?.length)return '';
+ const selected=homeTitleGoalId(),chosen=selected==null?null:trophyData.find(t=>Number(t.id)===selected);
+ if(!chosen)return `<aside class="home-title-goal is-empty"><p class="home-title-hint"><span>未设置称号目标</span><button class="home-title-more" type="button" data-home-title-open="">去「收藏品进度」设置</button></p></aside>`;
+ const head=`<div class="home-title-head"><span>称号目标</span><button class="home-title-more" type="button" data-home-title-open="${chosen.id}">更换</button></div>`;
+ const goal={t:chosen,p:titleAchievement(chosen,all)};
+ const {t,p}=goal,pct=p.total?Math.round(p.complete/p.total*1000)/10:0;
+ const todo=p.entries.filter(e=>!e.achieved).map(e=>({e,n:homeTitleEntryNeed(e)})).sort((a,b)=>((Number(b.e.constant)||0)-(Number(a.e.constant)||0))||(b.e.level_index-a.e.level_index)||(a.n.gap-b.n.gap)).slice(0,5);
+ const summary='<span>'+(p.achieved?'已全部达成':homeTitleRemainingText(p.entries))+'</span>';
+ const todoHtml=todo.map(({e,n})=>{
+  const shortDiff=['BAS','ADV','EXP','MAS','ULT'][e.level_index]||DIFF[e.level_index];
+  const now=n.played?homeScoreText(e.score)+(HOME_LAMP_LABEL[e.full_combo]?' '+HOME_LAMP_LABEL[e.full_combo]:''):'未游玩';
+  const chart=all.find(r=>String(r.id)===String(e.id)&&r.level_index===e.level_index);
+  const tagName=chart?'button':'div',attrs=chart?` type="button" data-home-chart="${key(chart)}"`:'';
+  return `<li><${tagName} class="home-title-todo"${attrs}><i class="goal-diff-tag diff-${e.level_index}">${shortDiff}</i><span class="home-title-todo-name"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(e.title):''}>${esc(e.title||'')}</span><span class="home-title-todo-score">${now}<span aria-hidden="true"> → </span><b>${esc(e.requirement||'')}</b>${n.played&&n.gap?`<small>差 ${homeScoreText(n.gap)}</small>`:''}</span></${tagName}></li>`;
+ }).join('');
+ return `<aside class="home-title-goal">${head}
+ <button class="home-title-art" type="button" data-home-title-open="${t.id}" aria-label="查看「${esc(t.name)}」全部要求">${typeof versionTrophyArt==='function'?versionTrophyArt(t,p.achieved).replace(/(<img\b[^>]*?) src=/g,'$1 data-src='):esc(t.name)}</button>
+ <div class="home-title-progress"><span class="home-title-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.complete}" aria-label="称号进度"><i style="width:${pct}%"></i></span><span class="home-title-count"><b>${p.complete}</b>/${p.total}</span></div>
+ <p class="home-title-summary">${summary}<button class="home-title-more" type="button" data-home-title-open="${t.id}">全部要求</button></p>
+ ${todoHtml?`<ul class="home-title-todos">${todoHtml}</ul>`:''}</aside>`;
 }
 function renderEvolutionRecordTools(){
  if(tab!=='records')return;
