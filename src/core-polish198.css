@@ -20,9 +20,6 @@
  .workspace-heading #appearanceBtn{
   margin-left:auto!important;
  }
- .workspace-heading #globalSync{
-  margin-left:0!important;
- }
 }
 
 @media(max-width:640px){
@@ -1036,6 +1033,7 @@ body #filterPanel.filterpanel223{
 }
 body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) #filterPanel.filterpanel223{
   --fp-accent:var(--ds-accent,#2ef2b8);
+  --fp-confirm-bg:var(--fp-accent);
   --fp-ink:#f8fafc;
   --fp-muted:#cbd5e1;
   --fp-border:rgba(255,255,255,.14);
@@ -1098,26 +1096,21 @@ body #filterPanel.filterpanel223 .filterheading > .filter-head-actions223{
   flex:0 0 auto!important;
   margin-left:auto!important;
 }
-body #filterPanel.filterpanel223 .filterheading #resetBtn{
-  padding:0 12px;
-  min-height:34px;
-  height:34px;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:600;
-  white-space:nowrap;
-}
-html:root body:not(#_):not(#__):not(#___) #filterPanel.filterpanel223 .filterheading #closeFilters{
-  padding:0 14px;
-  min-height:34px;
-  height:34px;
-  border-radius:8px;
+body #filterPanel.filterpanel223 .filterheading :is(#resetBtn,#closeFilters){
+  padding:0 clamp(7px,3vw,12px);
   font-size:13px;
   font-weight:700;
-  /* Must beat the blanket .textbtn colour in arcade-hud141.css (also !important); otherwise the drawer CTA is blue on blue. */
-  color:var(--ds-on-accent,#ffffff)!important;
-  text-shadow:none;
   white-space:nowrap;
+}
+#closeFilters{
+  background:var(--fp-confirm-bg,color-mix(in srgb,var(--fp-accent) 82%,black));
+  border:1px solid color-mix(in srgb,var(--fp-accent) 65%,black);
+  color:var(--ds-on-accent,#fff);
+  text-shadow:none;
+  cursor:pointer;
+}
+#closeFilters:hover{
+  filter:brightness(1.06);
 }
 body #filterPanel.filterpanel223 .filter-quick223{
   display:flex;
@@ -1156,7 +1149,13 @@ body #filterPanel.filterpanel223 .fold-tools223{
   justify-content:flex-end;
   margin-bottom:6px;
 }
-body #filterPanel.filterpanel223 :is(.filter-inline-tools223,.fold-tools223) button{
+body #filterPanel.filterpanel223 [data-group-tools] .btn{
+  padding:2px 8px;
+  min-height:26px;
+  font-size:12px;
+  white-space:nowrap;
+}
+body #filterPanel.filterpanel223 [data-group-tools] .inline-clear223{
   padding:2px 7px!important;
   min-height:24px!important;
   font-size:12px!important;
@@ -1167,7 +1166,7 @@ body #filterPanel.filterpanel223 :is(.filter-inline-tools223,.fold-tools223) but
   color:var(--fp-accent)!important;
   box-shadow:none!important;
 }
-body #filterPanel.filterpanel223 :is(.filter-inline-tools223,.fold-tools223) button:hover{
+body #filterPanel.filterpanel223 [data-group-tools] .inline-clear223:hover{
   background:color-mix(in srgb,var(--fp-accent) 12%,transparent)!important;
 }
 body #filterPanel.filterpanel223 .inline-clear223.active{
@@ -1218,7 +1217,6 @@ body #filterPanel.filterpanel223 .play-seg223,
 body #filterPanel.filterpanel223 .del-seg223,
 body #filterPanel.filterpanel223 .op-mode-group .statechoices{
   display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
   gap:2px!important;
   padding:3px!important;
   border-radius:11px!important;
@@ -1280,8 +1278,8 @@ body #filterPanel.filterpanel223 .del-seg223{
   box-sizing:border-box!important;
 }
 body #filterPanel.filterpanel223 .op-mode-group .statechoices{
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  max-width:300px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  width:100%;
 }
 body #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .statechoices) label{
   position:relative;
@@ -2756,9 +2754,8 @@ html:root body:is([data-art-theme="star"],[data-art-theme="origin"]) .workspace-
   color:#fde68a;
   box-shadow:0 2px 10px rgba(0,0,0,.42),inset 0 1px 0 rgba(253,230,138,.16);
 }
-html:root body .workspace-heading > #appearanceBtn + #quickBindTopBtn226,
-html:root body .workspace-heading > #quickBindTopBtn226:not([hidden]) + #globalSync{
-  margin-left:0!important;
+body .workspace-heading > #quickBindTopBtn226:not([hidden]) + #globalSync{
+  margin-left:0;
 }
 html:root body .workspace-heading > #quickBindTopBtn226:hover{
   background:var(--ds-accent,#0284c7);
@@ -2769,7 +2766,6 @@ html:root body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-
   color:#08131c;
 }
 @media(max-width:760px){
-  html:root body .workspace-heading > #appearanceBtn + #quickBindTopBtn226,
   html:root body .workspace-heading > #quickBindTopBtn226{
     margin-left:auto;
     min-height:34px;
@@ -2779,15 +2775,11 @@ html:root body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-
     border-radius:8px;
   }
   html:root body .workspace-heading > #quickBindTopBtn226:not([hidden]) + #globalSync{
-    margin-left:0;
     min-height:34px;
     height:34px;
     padding:0 10px;
     font-size:12px;
     border-radius:8px;
-  }
-  html:root body .workspace-heading > #quickBindTopBtn226[hidden] + #globalSync{
-    margin-left:auto!important;
   }
 }
 @keyframes directFocusPulse237{

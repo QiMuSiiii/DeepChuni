@@ -46,6 +46,16 @@ const demo = (preset, tabName) => ({
 export const STATES = [
   { id: 'home', ready: '.tab.active[data-tab="profile"]' },
   tab('records'),
+  {
+    id: 'records-filter',
+    open: `(() => {
+      document.querySelector('.tab[data-tab="records"]').click();
+      if (innerWidth <= 760) document.querySelector('#mobileFilterBtn').click();
+      else document.querySelector('#filterCollapseBtn[aria-expanded="false"]')?.click();
+    })()`,
+    ready: '#filterPanel .op-mode-group .statechoices',
+    close: `document.querySelector(innerWidth <= 760 ? '#closeFilters' : '#filterCollapseBtn[aria-expanded="true"]')?.click()`,
+  },
   tab('op'),
   tab('versions'),
   tab('calculator'),

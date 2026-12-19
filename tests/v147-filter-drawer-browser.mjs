@@ -14,7 +14,7 @@ const server = target ? null : await previewServer({ app });
 const referencePath = process.env.FILTER_TEST_REFERENCE;
 const reference = referencePath ? await previewServer({ app: (await import(pathToFileURL(referencePath).href)).default }) : null;
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const themes = ['xvx', 'mate', 'luminous', 'sun', 'new', 'paradiselost', 'crystal', 'amazon', 'star'];
+const themes = ['xvx', 'mate', 'luminous', 'sun', 'new', 'paradiselost', 'crystal', 'amazon', 'star', 'air', 'origin'];
 
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -36,10 +36,15 @@ try {
   }
 
   async function selectTheme(view, theme) {
-    await view.evaluate(theme => {
+    await view.evaluate(async theme => {
       localStorage.setItem('chuni-art-theme', theme);
       applyVisualTheme();
+      await window.ensureThemeCss198?.(theme);
     }, theme);
+    if (theme === 'luminous' || theme === 'star') {
+      const href = await view.evaluate(() => document.getElementById('artThemeCss198')?.getAttribute('href'));
+      assert.ok(href?.startsWith('/theme-css/' + theme + '.css'), `missing stylesheet on return to ${theme}`);
+    }
   }
 
   function layout(view) {
@@ -83,7 +88,20 @@ try {
       await toggle.tap();
       const state = await panel.evaluate(sheet => {
         const box = sheet.getBoundingClientRect();
+        const group = sheet.querySelector('.op-mode-group .statechoices');
+        const [left, right] = [...group.querySelectorAll('label')].map(el => el.getBoundingClientRect());
+        const actions = [...sheet.querySelectorAll('#resetBtn,#closeFilters,[data-all],[data-invert]')];
+        const done = sheet.querySelector('#closeFilters');
         return {
+          opFull: Math.abs(group.getBoundingClientRect().width - sheet.querySelector('#diffFilters').getBoundingClientRect().width) < 1,
+          symmetric: left.width > 0 && Math.abs(left.width - right.width) < 1 && Math.abs(left.left + right.right - box.left - box.right) < 1,
+          distinct: getComputedStyle(group.firstElementChild).background !== getComputedStyle(group.lastElementChild).background,
+          bordered: actions.length === 10 && actions.every(el => {
+            const style = getComputedStyle(el);
+            return parseFloat(style.borderTopWidth) > 0 && style.borderTopColor !== 'rgba(0, 0, 0, 0)';
+          }),
+          visibleCTA: done.getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom
+            && getComputedStyle(done).backgroundColor !== 'rgba(0, 0, 0, 0)',
           bottomGap: innerHeight - box.bottom,
           width: box.width,
           underlay: getComputedStyle(sheet).backgroundColor,
@@ -98,6 +116,7 @@ try {
       assert.ok(width - state.width <= 2 && state.width <= width, `${theme} at ${width}: ${JSON.stringify(state)}`);
       assert.equal(state.rootOverflow, 'hidden');
       assert.equal(state.scrollBoundary, 'contain');
+      assert.ok(state.opFull && state.symmetric && state.distinct && state.bordered && state.visibleCTA, `${theme} at ${width}: ${JSON.stringify(state)}`);
       if (original) {
         await selectTheme(original, theme);
         await original.locator('#mobileFilterBtn').tap();
@@ -162,7 +181,7 @@ try {
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   assert.equal(await isLocked(), false);
   assert.deepEqual(errors, []);
-  console.log('PASS: nine themes at 320px/390px, touch isolation on records and OP, focus, reset, resize and navigation.' +
+  console.log(`PASS: ${themes.length} themes at 320px/390px, touch isolation on records and OP, focus, reset, resize and navigation.` +
     (original ? ' Layout and theme styles match v146.' : ''));
 } finally {
   await browser.close();

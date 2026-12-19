@@ -477,11 +477,6 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .fi
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .filterheading span {
   color: #4b6e94 !important;
 }
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .filterheading #closeFilters {
-  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%) !important;
-  border-color: rgba(3, 105, 161, 0.78) !important;
-  color: #ffffff !important;
-}
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #filterPanel .filtersummary {
   background: rgba(240, 249, 255, 0.92) !important;
   border-top-color: rgba(56, 189, 248, 0.30) !important;

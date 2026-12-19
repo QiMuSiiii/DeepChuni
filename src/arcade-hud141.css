@@ -533,11 +533,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #filterPanel .fil
   border-top-color: rgba(46, 242, 184, 0.24) !important;
   color: #b8d4de !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #filterPanel .filterheading #closeFilters {
-  background: linear-gradient(135deg, #0ea58a 0%, #7c3aed 100%) !important;
-  border-color: rgba(46, 242, 184, 0.58) !important;
-  color: #ffffff !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #filterPanel .chip.diff:not(:has(input:checked)) {
   border-color: color-mix(in srgb, var(--d, #64748b) 55%, rgba(98, 152, 178, 0.34)) !important;
   box-shadow: inset 3px 0 0 var(--d, #64748b) !important;
