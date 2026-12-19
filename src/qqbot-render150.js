@@ -2063,7 +2063,7 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
  shareCanvasText(ctx,'账号绑定与管理（1 步快速绑定 · 即粘即用）',pad+22,bindY+33,540,18.5,inkMain,900);
  ctx.save();
  ctx.textAlign='right';ctx.font=shareCanvasFont108(14.5,700);ctx.fillStyle=inkSub;
- ctx.fillText('群生态：群榜 · 群op榜 · 群单曲 · 踩头 @群友 · 群猜歌榜 · 退群榜｜管理：群设置 · 解绑',W-pad-22,bindY+32);
+ ctx.fillText(QQ_HELP_GROUP_LINE,W-pad-22,bindY+32);
  ctx.restore();
 
  const steps=[
@@ -2088,59 +2088,9 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
  // 4. Two Main Command Columns (y = 330..1326, 8 crisp rows per column — perfectly balanced!)
  const colY=330,colGap=22,colW=(W-pad*2-colGap)/2,colH=996;
 
- const publicCmds=[
-  {cmd:'ds 14+ / 拟合ds 15',alias:'定数表 / 拟合定数表',tag:'支持拟合定数',tagCol:'#0284c7',
-   desc:'查询等级/范围定数表，加「拟合」或发「拟合ds 15」按 0.1 分组与小数次位降序出图',
-   ex:'ds 14+  ｜  拟合ds 15  ｜  ds 15.0-15.2 拟合  ｜  拟合ds 14+ 站内  ｜  ds 13 jp pl'},
-  {cmd:'cg 曲名 / 特征反查',alias:'查歌 / 歌',tag:'总览卡 & 特征查歌',tagCol:'#8b5cf6',
-   desc:'支持歌名/别名/编号，或按物量+种类+等级反查（如 cg 2000 原创 紫14 / cg 472 绿3）',
-   ex:'cg 曲名  ｜  cg 2000 原创  ｜  cg 472 绿3  ｜  cg 原创 紫14  ｜  cg 2339'},
-  {cmd:'cg 曲名 MAS',alias:'查歌 + 难度',tag:'详细谱面图',tagCol:'#db2777',
-   desc:'曲名后加 EXP / MAS / ULT / WE 直接返回 sdvx 风格高清详细谱面图',
-   ex:'查歌 曲名 MAS  ｜  cg 曲名 EXP  ｜  查歌 曲名 ULT'},
-  {cmd:'查歌 origin',alias:'查歌 版本名 / 版本',tag:'版本曲目图',tagCol:'#0ea5e9',
-   desc:'按等级分类列出指定版本的全部曲目长图（含定数与 ULT 标注）',
-   ex:'查歌 origin  ｜  查歌 crystal plus  ｜  查歌 x-verse  ｜  查歌 origin ULT'},
-  {cmd:'鸟率 / B30采用率',alias:'sss / sssp',tag:'国服/日服/国际',tagCol:'#10b981',
-   desc:'鸟率默认国服，可切换日服或国际服。B30采用率按站内分段总人数计算',
-   ex:'sssp 14.9 mas+ult  ｜  sss 15 日服  ｜  B30采用率 15  ｜  B30采用率 14+ 同分段'},
-  {cmd:'aj 14.8',alias:'AJ率 / AJC率 / FC率',tag:'全档达成率',tagCol:'#eab308',
-   desc:'查 AJ / AJC / FC / SS+ / SS / S+ 达成率，支持日服/国际服与 asc 升序查最难',
-   ex:'aj 14.8  ｜  aj 15.5 日服  ｜  ajc 15.2 jp  ｜  aj 14.8 cs asc 2页'},
-  {cmd:'sj 14 / 随机企鹅',alias:'随机抽曲 / 随企鹅 / 企鹅换装',tag:'随机抽曲 & 换装',tagCol:'#f59e0b',
-   desc:'sj 按等级/难度随机抽曲；发送「随机企鹅」7 部位全随机装扮官方中二企鹅并出图',
-   ex:'sj 14+  ｜  sj 14 mas+ult  ｜  随机企鹅  ｜  随机企鹅 主题:神秘'},
-  {cmd:'猜歌 / 看谱猜歌 / 小游戏',alias:'支持限定范围 · 统一查歌卡揭晓',tag:'UP · 互动小游戏',tagCol:'#ec4899',
-   desc:'曲绘/实谱/开字母/Wordle/高低擂台，可限定等级/定数/乐曲种类/版本/区服/黑谱（猜中发查歌图）',
-   ex:'猜歌 原创 14+  ｜  看谱猜歌 东方 14.0-14.9  ｜  开字母 luminous 日服  ｜  高低擂台 偏难'}
- ];
+ const publicCmds=QQ_HELP_PUBLIC_CMDS;
 
- const personalCmds=[
-  {cmd:'b / 混合b50 / b200',alias:'B50 / 混合B50 / 自定义曲数',tag:'支持混合&B200',tagCol:'#6366f1',
-   desc:'b 为官方 B30+N20；混合b50 / b 混合 mate 不分新旧曲；b20–b200 自定义曲数',
-   ex:'b  ｜  混合b50 mate  ｜  b 混合  ｜  b40  ｜  b200 jp mate'},
-  {cmd:'fb AJ50',alias:'分表 / 自定义分表',tag:'自定义分表',tagCol:'#ec4899',
-   desc:'按谱师/条件生成自定义分表长图（支持 寸/名刀/1J/倒挂/升序 与最高 200 首）',
-   ex:'fb AJ50  ｜  fb 小鸟游20 升序  ｜  fb 323  ｜  fb 纯鸟  ｜  fb 倒挂'},
-  {cmd:'fs 12+ / 拟合fs 14+',alias:'分数列表 / 拟合分数列表',tag:'支持拟合排序',tagCol:'#0284c7',
-   desc:'按等级/定数范围查成绩长图，加「拟合」或发「拟合fs 14+」每 0.1 一组从左到右按次位排',
-   ex:'fs 12+ 已游玩  ｜  拟合fs 14+  ｜  fs 15.0-15.2 拟合  ｜  拟合fs 15 站内 已游玩'},
-  {cmd:'版本称号 origin',alias:'称号进度 / legend / tribute / spirit',tag:'NEW · 牌子进度',tagCol:'#e11d74',
-   desc:'按等级分类查版本称号进度；玩家称号自动换为所查称号（达成点亮 / 未达成灰显）',
-   ex:'版本称号 origin  ｜  legend verse  ｜  tribute sun+  ｜  spirit 失乐园 全难度'},
-  {cmd:'op',alias:'我的OP / 等级OP',tag:'99.5 虹极进度条',tagCol:'#f59e0b',
-   desc:'查个人总 OP 或单等级细定数 OP（99.5虹极/99虹/97.5白金/95金，加全谱切全谱面）',
-   ex:'op  ｜  op 14+  ｜  op 定数 13+  ｜  op 14+ 全谱  ｜  op 国际服'},
-  {cmd:'op 乐曲种类',alias:'分类OP 等级/乐曲种类/版本',tag:'分类 OP 图',tagCol:'#8b5cf6',
-   desc:'按等级、乐曲种类、收录版本或细定数维度汇总全分类 OP 进度长图',
-   ex:'op 等级  ｜  op 乐曲种类  ｜  op 版本  ｜  分类OP 定数  ｜  op 版本 全谱'},
-  {cmd:'cf 曲名',alias:'查分 / 分',tag:'单曲成绩',tagCol:'#059669',
-   desc:'查询单曲各难度个人最高分、当前定数与 FC / AJ / AJC 标记',
-   ex:'cf 曲名  ｜  cf 曲名 MAS  ｜  cf 曲名 mas+ult  ｜  查分 2339'},
-  {cmd:'传分 / 同步 / 切源',alias:'update / 撤销传分 / sync / 数据源',tag:'传分 & 数据源',tagCol:'#0d9488',
-   desc:'传分本地记录成绩（支持 ajc/aj/fc/白金fch，不污染榜单）；同步刷新当前源；切源切换档案',
-   ex:'传分 祈 mas 1010000 ajc 白金fch  ｜  update 混沌 mas 1000000 fc  ｜  同步  ｜  切源 水鱼'}
-  ];
+ const personalCmds=QQ_HELP_PERSONAL_CMDS;
 
  const drawCommandCol=(x,title,subtitle,colGrad,items)=>{
   ctx.save();
@@ -2196,41 +2146,7 @@ async function qq152BrowserHelpInfographic(spec,resolvedTheme){
 
  // 5. Bottom Parameter Reference (3 Vibrant Top-Accented Cards, y = 1344..1606)
  const refY=1344,refH=262,refGap=18,refW=(W-pad*2-refGap*2)/3;
- const refCards=[
-  {
-   title:'三区服曲库、含删除曲与版本参数',
-   accent:'#0ea5e9',
-   lines:[
-    ['三区曲库','国服(cn) · 日服(jp) · 国际服(intl)'],
-    ['含删除曲','cn_all / jp_all / intl_all（或加 含删除曲）'],
-    ['国服专版','2027（中二节奏2027 · 默认） · 2026'],
-    ['日服新代','mate（日服默认） · xvx · xv · vrs · lmn+'],
-    ['混合/切源','混合b50 / b 混合 mate · 源:水鱼 / 源:合并']
-   ]
-  },
-  {
-   title:'版本称号、多难度筛选与排序开关',
-   accent:'#8b5cf6',
-   lines:[
-    ['称号档位','Legend(全AJ) · Tribute(全SSS) · Spirit(全S)'],
-    ['单难度词','BAS绿 · ADV黄 · EXP红 · MAS紫 · ULT黑 · WE终'],
-    ['多难度法','mas+ult · 紫+黑 · 紫黑 · 红紫 · 全难度'],
-    ['游玩筛选','已游玩（仅看打过的谱） · 全部（含未游玩）'],
-    ['排序口径','asc / 升序 · 全谱(全谱面OP) · cs(支持站) · 2页']
-   ]
-  },
-  {
-   title:'11 大官方历代主题 + 导出限定「神秘」金榜',
-   accent:'#ec4899',
-   lines:[
-    ['使用方式','任意图片指令末尾加  主题:<名称>'],
-    ['炫亮新代','xvx · mate · luminous · sun（全新）· new'],
-    ['清新历代','crystal（水晶）· amazon（翠绿）· air（晴空）'],
-    ['暗夜殿堂','paradiselost · star（星夜）· origin（无印）'],
-    ['限定彩蛋','主题:神秘（24K 鎏金龙虎金榜 · 仅出图可用）']
-   ]
-  }
- ];
+ const refCards=QQ_HELP_PARAM_CARDS;
 
  refCards.forEach((rc,i)=>{
   const rx=pad+i*(refW+refGap);
