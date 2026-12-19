@@ -73,7 +73,7 @@ body[data-art-theme=mate] .btn:not(.gold),body[data-art-theme=mate] .insight-too
 }
 
 /* Additional panels/cards frosted glass consistency */
-.calcpanel,.stat,.selected span,.insight-card,.insight-goal,.insight-summary>div,.insight-stat,.insight-summary>article,.insight-note-types>span,.insight-empty,.source79-card,.source79-identity,.source79-record,.source79-collection-detail,.source79-chart,.source79-history-row,.mascot-gallery-grid article,.community-tabs,#categoryExplorer .composite-folder,.op-reconcile{
+.calcpanel,.stat,.selected span,.insight-card,.insight-summary>div,.insight-stat,.insight-summary>article,.insight-note-types>span,.insight-empty,.source79-card,.source79-identity,.source79-record,.source79-collection-detail,.source79-chart,.source79-history-row,.mascot-gallery-grid article,.community-tabs,#categoryExplorer .composite-folder,.op-reconcile{
  background:var(--glass-card)!important;
  backdrop-filter:blur(14px) saturate(1.25)!important;
  -webkit-backdrop-filter:blur(14px) saturate(1.25)!important;

@@ -326,9 +326,6 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) #communityPage .community
   color: #ffffff !important;
   box-shadow: 0 4px 12px -3px rgba(0, 148, 168, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta) {
-  color: #008294 !important;
-}
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle) {
   color: #232036 !important;
 }
@@ -375,9 +372,6 @@ html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"])
   border-color: #0284c7 !important;
   box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.36), 0 2px 8px rgba(2, 132, 199, 0.16) !important;
 }
-html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"]):not(#_):not(#__) #profilePage .insight-home .insight-goal > strong {
-  color: #0369a1 !important;
-}
 
 /* 2D. PARADISE LOST Complete Low-Contrast & White-Slab Eradication (0 White Slabs!) */
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #mobileFilterBtn #filterCount {
@@ -405,9 +399,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #versionPage .tit
   background: rgba(124, 58, 237, 0.26) !important;
   border-color: rgba(192, 132, 252, 0.52) !important;
   color: #f3e8ff !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #profilePage p.insight-title-goal {
-  color: #cbe7ee !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .record-end b,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .footer-identity b {

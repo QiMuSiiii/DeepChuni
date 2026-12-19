@@ -150,7 +150,7 @@ body[data-art-theme=mate] .head .brand>span{color:#5a410e}
  border-radius:16px!important;
  box-shadow:var(--glass-shadow)!important;
 }
-.sidebar .partner-bubble,.source79-home-tools .btn,.insight-goal,.insight-card,.insight-actions .btn,.insight-home .btn:not(.gold),.filterpanel .chip:not(.active){
+.sidebar .partner-bubble,.source79-home-tools .btn,.insight-card,.insight-actions .btn,.insight-home .btn:not(.gold),.filterpanel .chip:not(.active){
  background:var(--glass-pill)!important;
  border:1px solid var(--glass-border-accent)!important;
  border-radius:11px!important;
