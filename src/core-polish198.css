@@ -2464,8 +2464,8 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme=
 .dt223-actions > .btn,
 .dt223-subactions > .btn{
   flex:1 1 110px!important;
-  min-height:36px!important;
-  font-size:13px!important;
+  min-height:34px!important;
+  font-size:12px!important;
 }
 .dt223-viewer-cta .dt223-open-chart-btn{
   width:100%;

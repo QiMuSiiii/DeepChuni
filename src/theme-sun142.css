@@ -458,7 +458,6 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-rank-box107:
   border-color: rgba(56, 189, 248, 0.36) !important;
   color: #24456b !important;
 }
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta),
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
   color: #0369a1 !important;
 }
