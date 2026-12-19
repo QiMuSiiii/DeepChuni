@@ -27,8 +27,7 @@
 .insight-body :is(table th,table td){border-color:#e3daec;font-size:13px}
 .insight-body table th{background:#f1eaf8;color:#624475}.insight-body table tbody tr:nth-child(even){background:#faf7fd}
 .insight-home{background:var(--ui-surface);border-color:var(--ui-line);border-radius:14px;box-shadow:var(--ui-shadow)}
-.insight-heading h3{letter-spacing:.02em;color:#544063}.insight-goal{border-color:#d6c7e4;border-radius:10px;background:#ffffffc9;box-shadow:0 1px 5px #61457c09;border-left:3px solid #ae93c7}
-.insight-goal>strong{font-family:var(--number-font);color:#725090}.insight-tool-menu>summary{border-color:#baa4cd;background:#f3ebfa;border-radius:8px;color:#5a3d72}
+.insight-heading h3{letter-spacing:.02em;color:#544063}.insight-tool-menu>summary{border-color:#baa4cd;background:#f3ebfa;border-radius:8px;color:#5a3d72}
 .insight-tool-menu>div{border-color:#c7b5d8;border-radius:10px;background:#fcfaff}
 .advice-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto!important;gap:12px!important}
 .advice-kind-switch{display:flex;gap:7px;grid-column:1/-1}.advice-kind-switch .btn{min-width:100px}

@@ -422,7 +422,6 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .lb-rank-ch
   color: #0e7490 !important;
 }
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta),
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
   color: #be185d !important;
 }

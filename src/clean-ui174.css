@@ -1061,7 +1061,7 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   text-shadow: none !important;
 }
 
-/* Home Next Goals (#homeNextGoals .insight-goal — fixes white-on-white!) */
+/* Home Next Goals (#homeNextGoals section shell — fixes white-on-white!) */
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals {
   background: var(--cu-surface) !important;
   background-image: none !important;
@@ -1073,31 +1073,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals .insight-heading h3 {
   color: var(--cu-ink) !important;
   text-shadow: none !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals .insight-goal {
-  background: var(--cu-raised) !important;
-  background-image: none !important;
-  border: 1px solid var(--cu-border) !important;
-  border-radius: 10px !important;
-  color: var(--cu-ink) !important;
-  box-shadow: none !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals .insight-goal:hover {
-  background: var(--cu-hover) !important;
-  border-color: var(--cu-accent-border) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals .insight-goal b {
-  color: var(--cu-ink) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals .insight-goal span,
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals .insight-title-goal {
-  color: var(--cu-ink-3) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals .insight-goal strong {
-  color: var(--cu-accent-text) !important;
-}
-html[data-ui-style="clean"][data-clean-scheme="dark"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeNextGoals .insight-goal strong {
-  color: var(--cu-accent-text) !important;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .player-home .profile-actions #editProfile.btn {
   background: var(--cu-surface) !important;

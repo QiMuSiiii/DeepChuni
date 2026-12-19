@@ -367,7 +367,6 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #recordsTool
 }
 
 /* Profile, Calculator, Leaderboard & Empty States */
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta),
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
   color: #0369a1 !important;
 }

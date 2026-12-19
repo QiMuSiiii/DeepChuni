@@ -253,11 +253,6 @@ try{
   .bind('source-a',account,JSON.stringify({scores:[],player:{name:'PRIVATE-TEST-NAME'}}),Date.now()).run();
  const bindGuide=await command('绑定');
  assert.equal(bindGuide,'登录 DeepChuni 打开 '+bindingPage+'，一键复制 8 位指令「绑定 XXXXXXXX」发给我即可直接绑定！');
- // Legacy 12-char challenge compatibility path (submitted via /qq-bot fold & confirmed via 确认绑定)
- const bindCode='a1b2c3d4e5f6';
- const memberAWho=createHash('sha256').update('group:group-a:member-a').digest('hex');
- await db.prepare('INSERT OR REPLACE INTO qq_bot_challenges132(qq_id,code_hash,expires_at) VALUES(?,?,?)')
-  .bind(memberAWho,createHash('sha256').update(bindCode).digest('hex'),Date.now()+600000).run();
  const page=(value,origin=env.PUBLIC_ORIGIN)=>worker.fetch(new Request(bindingPage,{method:'POST',body:value,headers:{
   'Content-Type':'application/x-www-form-urlencoded','Content-Length':String(value.length),Origin:origin,Cookie:'chuni_session='+sessionToken
  }}),env);
@@ -265,11 +260,13 @@ try{
   headers:{Cookie:'chuni_session='+sessionToken}
  }),{...env,ADMIN_USER_ID:account,ADMIN_USERNAME:account});
  assert.deepEqual(await diagnostic.json(),{ok:true,stage:'token'});
- assert.equal((await page('code='+bindCode,'https://example.com')).status,403);
- const started=await page('code='+bindCode);
- const confirm=(await started.text()).match(/确认绑定 [a-f0-9]{12}/)[0];
- assert.match(await command(confirm,'member-b'),/不匹配/);
- assert.match(await command(confirm),/绑定成功/);
+ assert.equal((await page('action=refresh','https://example.com')).status,403);
+ // The removed 12-char legacy flow must stay gone: no form, no 确认绑定 command
+ const started=await (await page('action=refresh')).text();
+ assert.doesNotMatch(started,/12 位|确认绑定|name="code"/);
+ assert.match(await command('绑定 a1b2c3d4e5f6'),/格式不正确/);
+ const webCode=started.match(/id="qbQuickCmd">绑定 ([A-HJ-NP-Z2-9]{8})</)[1];
+ assert.match(await command('绑定 '+webCode),/绑定成功/);
  assert.equal(await command('我的OP'),'国服 · 中二节奏2027');
  assert.equal(env.__lastRenderSpec?.kind,'op');
  assert.equal(await command('等级OP 13+'),'国服 · 中二节奏2027');
@@ -561,7 +558,7 @@ try{
  const saveSrcRes=await page('action=save_source&primary_source_id=qq-src-fish&source_mode=best&merge_source_ids=qq-src-fish&merge_source_ids=qq-src-hand');
  assert.equal(saveSrcRes.status,200);
  const saveSrcHtml=await saveSrcRes.text();
- assert.match(saveSrcHtml,/已保存 QQ 机器人查分数据源设置/);
+ assert.match(saveSrcHtml,/已保存数据源设置：合并 · 取最优/);
  assert.match(await command('数据源'),/多源合并（取最优 · 2 源/);
  // Clean up extra sources & reset pref so remaining tests see clean baseline
  await command('切源 1');
@@ -670,9 +667,15 @@ try{
  assert.ok(cachedReads.length>0&&cachedReads.every(key=>key===cacheKey));
  const panel=await worker.fetch(new Request(bindingPage),env);
  const panelHtml=await panel.text();
- assert.match(panelHtml,/公开查询[\s\S]+绑定后查个人成绩/);
- for(const name of ['定数表','分数列表','查歌','分表'])assert.ok(panelHtml.includes('<b>'+name+'</b>'));
- assert.doesNotMatch(panelHtml,/Daphnis|\b13\+|\b14\+|外神|祈 ULT/);
+ // /qq-bot lists exactly the commands of the QQ help image (shared src/qqbot-help-commands.js)
+ const helpData=new Function(readFileSync(new URL('../src/qqbot-help-commands.js',import.meta.url),'utf8')+';return {QQ_HELP_PUBLIC_CMDS,QQ_HELP_PERSONAL_CMDS,QQ_HELP_GROUP_CMDS,QQ_HELP_PARAM_CARDS};')();
+ const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ for(const item of [...helpData.QQ_HELP_PUBLIC_CMDS,...helpData.QQ_HELP_PERSONAL_CMDS,...helpData.QQ_HELP_GROUP_CMDS]){
+  for(const text of [item.cmd,item.alias,item.desc,...item.ex.split('｜').map(x=>x.trim())])assert.ok(panelHtml.includes(esc(text)),'/qq-bot missing help text: '+text);
+ }
+ for(const card of helpData.QQ_HELP_PARAM_CARDS)for(const [k,v] of card.lines)assert.ok(panelHtml.includes(esc(k))&&panelHtml.includes(esc(v)),'/qq-bot missing param: '+k);
+ assert.doesNotMatch(panelHtml,/群生态|先 @大肥鹅|@大肥鹅，/);
+ assert.doesNotMatch(panelHtml,/Daphnis|外神/);
 
  // v195: GROUP_MESSAGE_CREATE (免@全量群消息模式) 端到端测试与防误触验证
  const groupFullMsg=(content,member='member-a',id=String(++seq),extra={})=>({op:0,t:'GROUP_MESSAGE_CREATE',d:{

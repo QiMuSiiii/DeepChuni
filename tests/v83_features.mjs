@@ -26,7 +26,7 @@ try {
   await mpage.selectOption('#guestDemoPreset', 'sample-gold');
   await mpage.waitForFunction(() => current.demoId === 'sample-gold' && !!queryCatalog && !queryBusy);
   await mpage.waitForSelector('#homeQuickBar');
-  await mpage.waitForSelector('#homeNextGoals .insight-goal');
+  await mpage.waitForSelector('#homeNextGoals .home-goal');
 
   const build = await mpage.evaluate(() => fetch('/api/build').then(r => r.json()));
   assert.match(build.version, /^v\d+$/);assert.ok(Number(build.version.slice(1))>=83);
@@ -43,7 +43,7 @@ try {
     const tops = btns.map(b => b.getBoundingClientRect().top);
     const barRect = bar.getBoundingClientRect();
     const goals = document.querySelector('#homeNextGoals');
-    const firstGoal = goals?.querySelector('.insight-goal');
+    const firstGoal = goals?.querySelector('.home-goal');
     return {
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
       labels: btns.map(b => b.textContent.trim()),

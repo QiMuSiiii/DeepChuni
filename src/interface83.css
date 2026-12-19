@@ -92,11 +92,6 @@ body[data-art-theme="mate"] #profilePage .home-quick-bar .home-toolbox-btn {
  gap: 7px !important;
 }
 
-#homeNextGoals .insight-goal {
- padding: 10px 12px !important;
- border-radius: 12px !important;
-}
-
 @media (max-width: 760px) {
  #profilePage .hero-profile-card {
   margin-bottom: 6px !important;
@@ -124,9 +119,6 @@ body[data-art-theme="mate"] #profilePage .home-quick-bar .home-toolbox-btn {
  }
  #homeNextGoals .insight-heading h3 {
   font-size: 15px !important;
- }
- #homeNextGoals .insight-goal {
-  padding: 8px 10px !important;
  }
 }
 

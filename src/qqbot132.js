@@ -39,7 +39,7 @@ const QQ132_COMMANDS={
  'SS率':'ss','ss率':'ss',SS:'ss',ss:'ss',
  'S+率':'sp','s+率':'sp','SP率':'sp','sp率':'sp',SP:'sp',sp:'sp','S+':'sp','s+':'sp',
  'S率':'s','s率':'s',
- 绑定:'bind',确认绑定:'confirm',解绑:'unbind',绑定状态:'link',
+ 绑定:'bind',解绑:'unbind',绑定状态:'link',
  同步:'sync',同步数据:'sync',同步成绩:'sync',刷新:'sync',刷新数据:'sync',刷新成绩:'sync',更新成绩:'sync',sync:'sync',SYNC:'sync',
  传分:'upload_score',录入:'upload_score',改分:'upload_score',update:'upload_score',UPDATE:'upload_score',upd:'upload_score',UPD:'upload_score',
  撤销传分:'undo_score',撤回传分:'undo_score',恢复分数:'undo_score',undo:'undo_score',UNDO:'undo_score',
@@ -120,8 +120,6 @@ const QQ133_MENU_PRESETS={
 const qq132Encoder=new TextEncoder();
 const qq132Hex=value=>Array.from(new Uint8Array(value),byte=>byte.toString(16).padStart(2,'0')).join('');
 const qq132Bytes=value=>Uint8Array.from(value.match(/../g),byte=>parseInt(byte,16));
-const qq132Code=()=>qq132Hex(crypto.getRandomValues(new Uint8Array(6)));
-const qq132CodePattern=/^[a-f0-9]{12}$/;
 const QQ154_BIND_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const qq154WebCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>QQ154_BIND_ALPHABET[b&31]).join('');
 const qq154WebCodePattern=/^[A-HJ-NP-Z2-9]{8}$/;
@@ -311,7 +309,7 @@ function qq195AllowBareGroup(cleaned,cmd){
   return /^(?:随机企鹅|随企鹅|企鹅换装|随机换装|randompenguin)(?:\s|$)/i.test(norm)?cmd:null;
  }
  if(n==='bind'){
-  return (qq154WebCodePattern.test(inp.toUpperCase())||qq132CodePattern.test(inp.toLowerCase()))?cmd:null;
+  return qq154WebCodePattern.test(inp.toUpperCase())?cmd:null;
  }
  if(n==='sync'){
   return /^(?:同步(?:数据|成绩)?|刷新(?:数据|成绩)?|更新成绩|sync)(?:\s+(?:全部|所有|all|\*|\d{1,2}|落雪|水鱼|json))?$/i.test(norm)?cmd:null;
@@ -319,9 +317,6 @@ function qq195AllowBareGroup(cleaned,cmd){
  if(n==='upload_score'||n==='undo_score'){
   if(!inp||norm.length>120)return null;
   return /^(?:传分|录入|update|撤销传分|撤回传分|恢复分数)\s+\S/i.test(norm)?cmd:null;
- }
- if(n==='confirm'){
-  return /^确认绑定\s+[a-z0-9]{6,}/i.test(norm)?cmd:null;
  }
  if(n==='link'){
   return /^绑定状态$/i.test(norm)?cmd:null;
@@ -727,7 +722,7 @@ function qq132Parse(value){
   return {name,input:rest.join(' ')};
  }
  // Streamlined no-space prefix splitting (e.g. ds14+, ds14.8, fs12+, fb倒挂, op13+, sssp14.9, aj14.8, 查歌origin, 版本称号origin, legendverse, 绑定K7M9P2X4, 切源水鱼, 合并数据源1+2, 猜怒槌, 开a)
- const compactCN=content.match(/^(默认含删除曲|默认删除曲|删除曲默认|含删除曲|切换数据源|选择数据源|查看数据源|我的数据源|合并数据源|取消合并|关闭合并|多源合并|全曲混合|混合分表|拟合定数|拟合分表|数据源|合并源|切源|选源|换源|合源|多源|混合|拟合|定数表|定数查歌|分数列表|自定义分表|分表|版本称号|称号进度|版本进度|牌子进度|版本牌|牌子|版本曲目|版本查歌|版本|查歌|查谱面|查譜面|查谱|查譜|查分|鸟加率|鸟\+率|鸟率|AJC率|理论值率|理论率|AJ率|FC率|SSS\+率|SSS率|SS\+率|SS率|S\+率|S率|MAX率|随机|等级OP|分类OP|细定数|定数|分数|确认绑定|绑定|同步数据|同步成绩|同步|刷新数据|刷新成绩|刷新|更新成绩|猜曲绘|曲绘猜歌|看谱猜歌|字母猜歌|属性猜歌|高低擂台|退出猜歌|扩展谱面|猜歌|猜谱|猜属性|开字母|曲绘|高低|比大小|换一段|换谱段|猜|答|开)(.+)$/i);
+ const compactCN=content.match(/^(默认含删除曲|默认删除曲|删除曲默认|含删除曲|切换数据源|选择数据源|查看数据源|我的数据源|合并数据源|取消合并|关闭合并|多源合并|全曲混合|混合分表|拟合定数|拟合分表|数据源|合并源|切源|选源|换源|合源|多源|混合|拟合|定数表|定数查歌|分数列表|自定义分表|分表|版本称号|称号进度|版本进度|牌子进度|版本牌|牌子|版本曲目|版本查歌|版本|查歌|查谱面|查譜面|查谱|查譜|查分|鸟加率|鸟\+率|鸟率|AJC率|理论值率|理论率|AJ率|FC率|SSS\+率|SSS率|SS\+率|SS率|S\+率|S率|MAX率|随机|等级OP|分类OP|细定数|定数|分数|绑定|同步数据|同步成绩|同步|刷新数据|刷新成绩|刷新|更新成绩|猜曲绘|曲绘猜歌|看谱猜歌|字母猜歌|属性猜歌|高低擂台|退出猜歌|扩展谱面|猜歌|猜谱|猜属性|开字母|曲绘|高低|比大小|换一段|换谱段|猜|答|开)(.+)$/i);
  if(compactCN){
   const prefix=compactCN[1],tail=compactCN[2].trim();
   if(prefix==='细定数')return {name:'op',input:'细定数 '+tail};
@@ -817,7 +812,7 @@ const QQ154_CLIENT_JS=`(()=>{
   const ok=await copyText(text);
   const orig=btn.dataset.origLabel||btn.textContent;
   btn.dataset.origLabel=orig;
-  btn.textContent=ok?'已复制！去 QQ 粘贴发送 ✓':'请手动长按上方指令复制';
+  btn.textContent=ok?'已复制，去 QQ 发送':'复制失败，请长按指令手动复制';
   btn.classList.toggle('is-copied',ok);
   clearTimeout(btn._qbTimer);
   btn._qbTimer=setTimeout(()=>{btn.textContent=orig;btn.classList.remove('is-copied');},2400);
@@ -829,7 +824,7 @@ function qq154BindingClientJs(method='GET'){
  });
 }
 async function qq132Binding(env,event,{name,input}){
- const db=env.DB,ids=await qq132Identities(event),who=ids.legacyKey,now=Date.now();
+ const db=env.DB,ids=await qq132Identities(event),now=Date.now();
  const entry=env.QQ_BOT_LINKS==='1'?qq132Origin(env)+'/qq-bot':'DeepChuni 页脚的「QQ 机器人绑定」';
  if(name==='link'){
   const linked=await qq154LookupLink(db,ids);
@@ -839,48 +834,22 @@ async function qq132Binding(env,event,{name,input}){
  }
  if(name==='unbind'){
   const deletes=ids.writeKeys.map(k=>db.prepare('DELETE FROM qq_bot_links132 WHERE qq_id=?').bind(k));
-  deletes.push(db.prepare('DELETE FROM qq_bot_challenges132 WHERE qq_id=?').bind(who));
   await db.batch(deletes);
   return '已清除绑定。';
  }
- let confirmCandidate='';
- if(name==='bind'){
-  const rawInput=String(input||'').trim();
-  if(rawInput){
-   const compactCode=rawInput.toUpperCase().replace(/[\s-]+/g,'');
-   if(qq154WebCodePattern.test(compactCode)){
-    const consumed=await db.prepare("DELETE FROM qq_bot_challenges132 WHERE code_hash=? AND confirm_hash='web1step' AND qq_id LIKE 'web:%' AND expires_at>? RETURNING user_id")
-     .bind(await hash('webbind:'+compactCode),now).first();
-    if(!consumed?.user_id){
-     return '当前绑定码无效、已过期或已被使用。请打开 '+entry+' 复制最新的 8 位绑定指令后再发送。';
-    }
-    await db.batch(ids.writeKeys.map(k=>
-     db.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?) ON CONFLICT(qq_id) DO UPDATE SET user_id=excluded.user_id,linked_at=excluded.linked_at')
-      .bind(k,consumed.user_id,now)
-    ));
-    return '✅ 账号绑定成功！已关联你的 DeepChuni 账号'+(ids.unionKey?'（已启用跨群/私聊互通）':'')+'。试试发送「b」「我的OP」或「分数列表 13+」。'+
-     (event.group?'群聊个人查分结果对群成员可见。':'');
-   }
-   if(qq132CodePattern.test(rawInput.toLowerCase())){
-    confirmCandidate=rawInput.toLowerCase();
-   }else{
-    return '⚠️ 绑定码格式不正确（8 位字母数字）。请打开 '+entry+' 一键复制完整指令「绑定 XXXXXXXX」后发送。';
-   }
-  }else{
-   return '登录 DeepChuni 打开 '+entry+'，一键复制 8 位指令「绑定 XXXXXXXX」发给我即可直接绑定！';
-  }
- }
- const code=(confirmCandidate||String(input||'').trim().toLowerCase());
- if(!qq132CodePattern.test(code))return '请发送网页显示的完整「确认绑定」指令，或打开 '+entry+' 使用 1 步绑定。';
- const confirm=await hash(code);
- const matched=await db.prepare('DELETE FROM qq_bot_challenges132 WHERE qq_id=? AND confirm_hash=? AND expires_at>? AND user_id IS NOT NULL RETURNING user_id')
-  .bind(who,confirm,now).first();
- if(!matched?.user_id)return '确认码不匹配或已过期。请打开 '+entry+' 使用新版 1 步绑定，或在原会话重新发送「绑定」。';
+ const rawInput=String(input||'').trim();
+ if(!rawInput)return '登录 DeepChuni 打开 '+entry+'，一键复制 8 位指令「绑定 XXXXXXXX」发给我即可直接绑定！';
+ const compactCode=rawInput.toUpperCase().replace(/[\s-]+/g,'');
+ if(!qq154WebCodePattern.test(compactCode))return '⚠️ 绑定码格式不正确（8 位字母数字）。请打开 '+entry+' 一键复制完整指令「绑定 XXXXXXXX」后发送。';
+ const consumed=await db.prepare("DELETE FROM qq_bot_challenges132 WHERE code_hash=? AND confirm_hash='web1step' AND qq_id LIKE 'web:%' AND expires_at>? RETURNING user_id")
+  .bind(await hash('webbind:'+compactCode),now).first();
+ if(!consumed?.user_id)return '当前绑定码无效、已过期或已被使用。请打开 '+entry+' 复制最新的 8 位绑定指令后再发送。';
  await db.batch(ids.writeKeys.map(k=>
   db.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?) ON CONFLICT(qq_id) DO UPDATE SET user_id=excluded.user_id,linked_at=excluded.linked_at')
-   .bind(k,matched.user_id,now)
+   .bind(k,consumed.user_id,now)
  ));
- return '✅ 账号绑定成功。试试发送「b」「我的OP」或「分数列表 13+」。';
+ return '✅ 账号绑定成功！已关联你的 DeepChuni 账号'+(ids.unionKey?'（已启用跨群/私聊互通）':'')+'。试试发送「b」「我的OP」或「分数列表 13+」。'+
+  (event.group?'群聊个人查分结果对群成员可见。':'');
 }
 async function qqSyncMetrics(env,result,source){
  const region=String(result?.jsonCatalog||result?.meta?.jsonCatalog||(source.sourceTag==='jp'?'jp':'cn')).toLowerCase();
@@ -955,7 +924,7 @@ async function qq132BindingPage(request,env){
  const rawTheme=url.searchParams.get('theme')||'';
  const theme=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin'].includes(rawTheme)?rawTheme:'xvx';
  const user=await session(request,env,false),db=env.DB;
- let notice='',confirm='',noticeOk=false,quickCode='';
+ let notice='',quickCode='';
  if(request.method==='POST'&&user){
   if(!/^application\/x-www-form-urlencoded(?:;|$)/i.test(request.headers.get('Content-Type')||''))throw new AppError('表单格式无效');
   const size=Number(request.headers.get('Content-Length'));
@@ -969,12 +938,10 @@ async function qq132BindingPage(request,env){
     db.prepare('DELETE FROM qq_bot_links132 WHERE user_id=?').bind(user.id),
     db.prepare('DELETE FROM qq_bot_challenges132 WHERE user_id=?').bind(user.id)
    ]);
-   notice='已解除本账号关联的全部 QQ 机器人会话。';
-   noticeOk=true;
+   notice='已解除全部 QQ 绑定。';
   }else if(action==='refresh'){
    quickCode=await qq154IssueWebBindCode(db,user.id);
-   notice='已生成新的 1 步绑定指令（10 分钟有效，一次性使用）。';
-   noticeOk=true;
+   notice='已换新绑定指令，旧指令作废。';
   }else if(action==='save_source'){
    const userSources=await qq157ListUserSources(db,user.id,user.active_source_id);
    const validIds=new Set(userSources.map(s=>String(s.id)));
@@ -985,28 +952,16 @@ async function qq132BindingPage(request,env){
    const pickedIds=[...new Set(form.getAll('merge_source_ids').map(String).filter(id=>validIds.has(id)))];
    const finalMergeIds=mode==='single'?[]:(pickedIds.length>=2?(pickedIds.includes(primaryId)?pickedIds:[primaryId,...pickedIds]):[]);
    await qq157SaveBotSourcePref(db,user.id,{mode:userSources.length<2?'single':mode,sourceId:primaryId,sourceIds:finalMergeIds});
-   const modeTxt=mode==='best'?'多源合并（取最优）':mode==='primary_fill'?'多源合并（主源补全）':'单源查询';
-   notice='已保存 QQ 机器人查分数据源设置：'+modeTxt+'。';
-   noticeOk=true;
-  }else{
-   const code=String(form.get('code')||'').trim().toLowerCase();
-   notice='绑定码无效、已过期或已被使用。推荐直接使用上方 1 步绑定指令，或返回 QQ 重新发送「绑定」。';
-   if(qq132CodePattern.test(code)){
-    const candidate=qq132Code();
-    const result=await db.prepare('UPDATE qq_bot_challenges132 SET user_id=?,confirm_hash=? WHERE code_hash=? AND expires_at>? AND (user_id IS NULL OR user_id=?)')
-     .bind(user.id,await hash(candidate),await hash(code),Date.now(),user.id).run();
-    if(result.meta.changes){notice='验证通过，请复制下方完整指令回到原 QQ 会话发送完成绑定：';confirm='确认绑定 '+candidate;noticeOk=true;}
-   }
+   notice='已保存数据源设置：'+(mode==='best'?'合并 · 取最优':mode==='primary_fill'?'合并 · 主源补全':'单源')+'。';
   }
  }
  if(user&&!quickCode){
   quickCode=await qq154IssueWebBindCode(db,user.id);
  }
- const existing=user&&await db.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN qq_id LIKE 'u:%' THEN 1 ELSE 0 END) AS union_count,SUM(CASE WHEN qq_id NOT LIKE 'u:%' THEN 1 ELSE 0 END) AS legacy_count FROM qq_bot_links132 WHERE user_id=?").bind(user.id).first();
+ const existing=user&&await db.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN qq_id LIKE 'u:%' THEN 1 ELSE 0 END) AS union_count FROM qq_bot_links132 WHERE user_id=?").bind(user.id).first();
  const totalLinked=Number(existing?.total||0);
  const unionLinked=Number(existing?.union_count||0);
- const legacyLinked=Number(existing?.legacy_count||0);
- const badgeText=unionLinked?'已关联 QQ（跨群互通）':legacyLinked?`已关联 ${legacyLinked} 个会话`:'账号已就绪';
+ const badgeText=unionLinked?'已绑定 QQ':totalLinked?`已绑定 ${totalLinked} 个会话`:'未绑定 QQ';
  const quickCmd=quickCode?('绑定 '+quickCode):'';
  let sourceCardHtml='';
  if(user){
@@ -1017,48 +972,45 @@ async function qq132BindingPage(request,env){
    const curMode=['single','best','primary_fill'].includes(saved.mode)&&userSources.length>=2?saved.mode:'single';
    const curPrimary=userSources.some(s=>s.id===saved.sourceId)?saved.sourceId:userSources[0].id;
    const curMergeSet=new Set(Array.isArray(saved.sourceIds)?saved.sourceIds.map(String):[]);
-   const srcOptions=userSources.map((s,i)=>`<option value="${qqEsc(s.id)}"${s.id===curPrimary?' selected':''}>#${i+1} ${qqEsc(s.providerLabel)} · ${qqEsc(s.playerName)}${s.scoreCount!=null?` (${s.scoreCount}条)`:''}</option>`).join('');
+   const srcLabel=(s,i)=>`#${i+1} ${qqEsc(s.providerLabel)} · ${qqEsc(s.playerName)}`;
+   const srcOptions=userSources.map((s,i)=>`<option value="${qqEsc(s.id)}"${s.id===curPrimary?' selected':''}>${srcLabel(s,i)}${s.scoreCount!=null?` (${s.scoreCount}条)`:''}</option>`).join('');
    const mergeChecks=userSources.length>=2
-    ?`<div class="qb-src-checks"><span class="qb-src-sub">合并范围（不勾选则默认合并全部数据源）：</span>${userSources.map((s,i)=>`<label class="qb-src-chk"><input type="checkbox" name="merge_source_ids" value="${qqEsc(s.id)}"${curMergeSet.has(s.id)?' checked':''}><span>#${i+1} ${qqEsc(s.providerLabel)} · ${qqEsc(s.playerName)}</span></label>`).join('')}</div>`
+    ?`<div class="qb-src-checks"><span class="qb-src-sub">合并范围（不选则合并全部）</span>${userSources.map((s,i)=>`<label class="qb-src-chk"><input type="checkbox" name="merge_source_ids" value="${qqEsc(s.id)}"${curMergeSet.has(s.id)?' checked':''}><span>${srcLabel(s,i)}</span></label>`).join('')}</div>`
     :'';
    sourceCardHtml=
-    `<section class="qb-quick-card qb-src-card" aria-label="QQ 机器人查分数据源">`+
-     `<div class="qb-quick-head"><span>QQ 查分数据源与多源合并</span><small>共 ${userSources.length} 个数据源 · 亦可在 QQ 发「数据源 / 切源 / 合并数据源」</small></div>`+
+    `<section class="qb-card" aria-label="查分数据源">`+
+     `<div class="qb-card-head"><span>查分数据源</span><small class="qb-hide-sm">QQ 内发「数据源」「切源」「合并数据源」同样可改</small></div>`+
      `<form method="post" class="qb-src-form">`+
       `<div class="qb-src-grid">`+
        `<label class="qb-src-field"><span>主数据源</span><select name="primary_source_id">${srcOptions}</select></label>`+
-       `<label class="qb-src-field"><span>查询模式</span><select name="source_mode"><option value="single"${curMode==='single'?' selected':''}>单源查询</option>${userSources.length>=2?`<option value="best"${curMode==='best'?' selected':''}>多源合并 · 取最优</option><option value="primary_fill"${curMode==='primary_fill'?' selected':''}>多源合并 · 主源补全</option>`:''}</select></label>`+
+       `<label class="qb-src-field"><span>查询模式</span><select name="source_mode"><option value="single"${curMode==='single'?' selected':''}>单源</option>${userSources.length>=2?`<option value="best"${curMode==='best'?' selected':''}>合并 · 取最优</option><option value="primary_fill"${curMode==='primary_fill'?' selected':''}>合并 · 主源补全</option>`:''}</select></label>`+
       `</div>`+
       mergeChecks+
-      `<button class="qb-btn qb-primary qb-src-save" name="action" value="save_source">保存数据源设置</button>`+
+      `<button class="qb-btn qb-primary qb-src-save" name="action" value="save_source">保存</button>`+
      `</form>`+
     `</section>`;
   }
  }
  const controls=user?
-  `<div class="qb-account"><span class="qb-badge is-on">${qqEsc(badgeText)}</span><b>${qqEsc(user.display_name||user.username)}</b></div>`+
-  `<section class="qb-quick-card" aria-label="1 步快速绑定">`+
-   `<div class="qb-quick-head"><span>1 步快速绑定指令</span><small>10 分钟有效 · 用完即失效</small></div>`+
-   `<code class="qb-confirm qb-quick-code" id="qbQuickCmd">${qqEsc(quickCmd)}</code>`+
+  `<div class="qb-account"><b>${qqEsc(user.display_name||user.username)}</b><span class="qb-badge${totalLinked?'':' is-off'}">${qqEsc(badgeText)}</span></div>`+
+  `<section class="qb-card" aria-label="绑定指令">`+
+   `<div class="qb-card-head"><span>绑定指令</span><small>5 分钟内有效 · 仅限一次</small></div>`+
+   `<code class="qb-code" id="qbQuickCmd">${qqEsc(quickCmd)}</code>`+
    `<div class="qb-quick-actions">`+
-    `<button type="button" class="qb-btn qb-primary qb-copy-btn" data-copy-text="${qqEsc(quickCmd)}">一键复制绑定指令</button>`+
-    `<form method="post" class="qb-inline-form"><button class="qb-btn qb-secondary" name="action" value="refresh">换一个码</button></form>`+
+    `<button type="button" class="qb-btn qb-primary qb-copy-btn" data-copy-text="${qqEsc(quickCmd)}">复制指令</button>`+
+    `<form method="post" class="qb-inline-form"><button class="qb-btn qb-secondary" name="action" value="refresh">换一个</button></form>`+
    `</div>`+
-   `<p class="qb-quick-tip">群聊请先 <b>@大肥鹅</b> 再粘贴发送，私聊直接粘贴发送即可一步完成绑定；绑定成功后该码立即作废，他人无法复用。</p>`+
+   `<p class="qb-tip">复制后在群聊或私聊发给大肥鹅即可。</p>`+
   `</section>`+
   sourceCardHtml+
-  `<details class="qb-legacy-fold"><summary>使用旧版 12 位临时码验证（兼容旧流程）</summary>`+
-   `<form method="post" class="qb-form"><label for="code">输入 QQ 机器人返回的 12 位绑定码</label><div class="qb-input-row"><input id="code" name="code" required maxlength="12" pattern="[A-Fa-f0-9]{12}" placeholder="例如 a1b2c3d4e5f6" autocomplete="off" spellcheck="false"><button class="qb-btn qb-primary">验证绑定码</button></div></form>`+
-  `</details>`+
-  (totalLinked?`<form method="post" class="qb-clear-form"><button class="qb-btn qb-ghost" name="action" value="clear">解绑全部 QQ 会话${unionLinked?'':'（'+legacyLinked+'）'}</button></form>`:''):
-  `<div class="qb-guest"><p>请先登录 DeepChuni 站点账号并绑定查分数据源，再返回此页面一键获取 1 步绑定指令。</p><a class="qb-btn qb-primary" href="/">前往 DeepChuni 登录</a></div>`;
- const themeTabs=[
-  ['xvx','X-VERSE-X'],['mate','MATE'],['luminous','LUMINOUS'],
-  ['sun','SUN'],['new','NEW'],['paradiselost','PARADISE LOST'],
-  ['crystal','CRYSTAL'],['amazon','AMAZON'],['star','STAR'],
-  ['air','AIR'],['origin','ORIGIN']
- ].map(([k,l])=>`<a href="/qq-bot?theme=${k}" class="qb-theme-pill${theme===k?' is-active':''}">${l}</a>`).join('');
- const html=`<!doctype html><html lang="zh-CN" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>大肥鹅 · DeepChuni QQ 查分终端</title><style>
+  (totalLinked?`<form method="post"><button class="qb-btn qb-ghost" name="action" value="clear">解除全部 QQ 绑定</button></form>`:''):
+  `<div class="qb-card qb-guest"><p>登录后获取绑定指令。查个人成绩还需在站内绑定数据源。</p><a class="qb-btn qb-primary" href="/">登录 DeepChuni</a></div>`;
+ const exampleChips=ex=>String(ex).split('｜').map(s=>s.trim()).filter(Boolean).map(s=>`<code>${qqEsc(s)}</code>`).join('');
+ const cmdGroup=(title,sub,items)=>`<h3>${qqEsc(title)}<small>${qqEsc(sub)}</small></h3><div class="qb-cmd-grid">${items.map(item=>
+  `<div class="qb-cmd"><div class="qb-cmd-top"><b>${qqEsc(item.cmd)}</b><span>${qqEsc(item.alias)}</span></div><p>${qqEsc(item.desc)}</p><div class="qb-ex">${exampleChips(item.ex)}</div></div>`
+ ).join('')}</div>`;
+ const paramCards=QQ_HELP_PARAM_CARDS.map(card=>`<div class="qb-param"><b>${qqEsc(card.title)}</b><dl>${card.lines.map(([k,v])=>`<dt>${qqEsc(k)}</dt><dd>${qqEsc(v)}</dd>`).join('')}</dl></div>`).join('');
+ const html=`<!doctype html><html lang="zh-CN" data-theme="${theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>QQ 机器人绑定 · DeepChuni</title><style>
 :root{--bg1:#dff4ff;--bg2:#eef2ff;--bg3:#f8fbff;--card:rgba(255,255,255,.88);--card2:rgba(244,249,255,.92);--line:rgba(99,102,241,.22);--ink:#14213d;--muted:#52637d;--accent:#0ea5e9;--accent2:#6366f1;--btnTxt:#fff;--codeBg:#eef6ff;--codeInk:#0f172a;--okBg:rgba(16,185,129,.12);--okInk:#065f46;--warnBg:rgba(245,158,11,.14);--warnInk:#92400e;--shadow:0 20px 50px rgba(20,33,61,.11)}
 html[data-theme="mate"]{--bg1:#fff4ba;--bg2:#ffedd5;--bg3:#fffbeb;--card:rgba(255,253,245,.92);--card2:rgba(255,248,226,.94);--line:rgba(234,158,42,.36);--ink:#3b2106;--muted:#7c4d19;--accent:#ea580c;--accent2:#f59e0b;--btnTxt:#2c1603;--codeBg:#fff3d1;--codeInk:#432004;--okBg:rgba(22,163,74,.14);--okInk:#14532d;--warnBg:rgba(234,88,12,.14);--warnInk:#9a3412;--shadow:0 20px 48px rgba(124,62,8,.13)}
 html[data-theme="luminous"]{--bg1:#d4f4ff;--bg2:#ffd9ef;--bg3:#fcf6fc;--card:rgba(255,253,255,.92);--card2:rgba(253,245,252,.94);--line:rgba(236,72,153,.32);--ink:#171633;--muted:#5b4e7d;--accent:#db2777;--accent2:#06b6d4;--btnTxt:#fff;--codeBg:#fdf2f8;--codeInk:#831843;--okBg:rgba(6,182,212,.14);--okInk:#0e7490;--warnBg:rgba(245,158,11,.15);--warnInk:#92400e;--shadow:0 20px 50px rgba(23,22,51,.12)}
@@ -1071,92 +1023,83 @@ html[data-theme="star"]{--bg1:#2c0d1e;--bg2:#18102b;--bg3:#120916;--card:rgba(24
 html[data-theme="air"]{--bg1:#bae6fd;--bg2:#fce7f3;--bg3:#f4fbff;--card:rgba(255,255,255,.94);--card2:rgba(240,249,255,.95);--line:rgba(56,189,248,.36);--ink:#0d2642;--muted:#567799;--accent:#0284c7;--accent2:#ec4899;--btnTxt:#ffffff;--codeBg:#e0f5ff;--codeInk:#0d2642;--okBg:rgba(14,165,233,.14);--okInk:#0369a1;--warnBg:rgba(236,72,153,.13);--warnInk:#9d174d;--shadow:0 20px 48px rgba(13,38,66,.13)}
 html[data-theme="origin"]{--bg1:#2e220a;--bg2:#2b0b20;--bg3:#160a14;--card:rgba(26,12,22,.92);--card2:rgba(36,15,28,.94);--line:rgba(250,204,21,.34);--ink:#fffaf0;--muted:#d4c0c8;--accent:#facc15;--accent2:#f43f8e;--btnTxt:#1c0b14;--codeBg:rgba(30,12,22,.96);--codeInk:#fde047;--okBg:rgba(250,204,21,.16);--okInk:#fef08a;--warnBg:rgba(244,63,142,.18);--warnInk:#fbcfe8;--shadow:0 24px 60px rgba(0,0,0,.58)}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding:24px 16px 36px;background:radial-gradient(circle at 18% 10%,var(--bg1),transparent 52%),radial-gradient(circle at 86% 90%,var(--bg2),transparent 54%),var(--bg3);color:var(--ink);font:14.5px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
-main{width:min(680px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
-.qb-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;background:var(--card2);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.qb-brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:0}
-.qb-brand img{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);object-fit:cover;background:#fff}
-.qb-brand small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.04em}
-.qb-themes{display:flex;gap:4px;flex-wrap:wrap}
-.qb-theme-pill{text-decoration:none;font-size:11px;font-weight:600;padding:3px 8px;border-radius:7px;border:1px solid var(--line);color:var(--muted);transition:background-color .15s,color .15s,border-color .15s}
-.qb-theme-pill:hover{color:var(--ink);border-color:var(--accent)}
-.qb-theme-pill.is-active{background:var(--accent);color:var(--btnTxt);border-color:transparent;font-weight:700}
-.qb-body{padding:20px}
-h1{margin:0 0 6px;font-size:20px;font-weight:750;letter-spacing:0}
-.qb-lead{margin:0 0 16px;color:var(--muted);font-size:13.5px}
-.qb-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.qb-step{padding:12px 14px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
-.qb-step span{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.05em;color:var(--accent);margin-bottom:2px}
-.qb-step b{display:block;font-size:13.5px;font-weight:700;margin-bottom:2px}
-.qb-step small{display:block;font-size:12px;color:var(--muted);line-height:1.45}
-.qb-status{margin:0 0 12px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:650;background:var(--warnBg);color:var(--warnInk);border:1px solid var(--line)}
-.qb-status.is-ok{background:var(--okBg);color:var(--okInk)}
-code.qb-confirm{display:block;margin:0 0 12px;padding:12px 16px;border-radius:10px;background:var(--codeBg);color:var(--codeInk);border:1px solid var(--accent);font:750 18px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums;letter-spacing:.05em;user-select:all;text-align:center}
-.qb-account{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:var(--card2);border:1px solid var(--line)}
-.qb-badge{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--okBg);color:var(--okInk)}
-.qb-quick-card{padding:16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);margin-bottom:12px}
-.qb-quick-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:13px;font-weight:700}
-.qb-quick-head small{font-size:11.5px;font-weight:600;color:var(--muted)}
-.qb-quick-code{margin-bottom:12px}
-.qb-quick-actions{display:flex;gap:8px;align-items:stretch}
+body{margin:0;min-height:100vh;padding:24px 16px 36px;background:radial-gradient(circle at 18% 10%,var(--bg1),transparent 52%),radial-gradient(circle at 86% 90%,var(--bg2),transparent 54%),var(--bg3);color:var(--ink);font:14.5px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;display:flex;justify-content:center}
+main{width:min(760px,100%);align-self:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.qb-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;background:var(--card2);border-bottom:1px solid var(--line)}
+.qb-brand{display:flex;align-items:center;gap:10px;font-weight:750;min-width:0}
+.qb-brand img{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);object-fit:cover;background:#fff;flex:none}
+.qb-brand small{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+.qb-top a{color:var(--accent);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.qb-body{padding:18px 20px 20px}
+.qb-status{margin:0 0 12px;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:650;background:var(--okBg);color:var(--okInk);border:1px solid var(--line)}
+.qb-account{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:var(--card2);border:1px solid var(--line)}
+.qb-account b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qb-badge{flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--okBg);color:var(--okInk)}
+.qb-badge.is-off{background:var(--warnBg);color:var(--warnInk)}
+.qb-card{padding:14px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);margin-bottom:12px}
+.qb-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:14px;font-weight:750}
+.qb-card-head small{font-size:12px;font-weight:600;color:var(--muted)}
+.qb-code{display:block;margin:0 0 12px;padding:12px 16px;border-radius:10px;background:var(--codeBg);color:var(--codeInk);border:1px solid var(--accent);font:750 20px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;user-select:all;text-align:center}
+.qb-quick-actions{display:flex;gap:8px}
 .qb-copy-btn{flex:1 1 auto}
-.qb-copy-btn.is-copied{background:#059669;color:#fff;border-color:transparent}
-.qb-inline-form{margin:0;flex:0 0 auto;display:flex}
+.qb-copy-btn.is-copied{background:#059669;color:#fff}
+.qb-inline-form{margin:0;display:flex}
 .qb-secondary{background:var(--card);color:var(--ink);white-space:nowrap}
-.qb-quick-tip{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.qb-tip{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
 .qb-src-form{display:flex;flex-direction:column;gap:10px}
 .qb-src-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .qb-src-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:650;color:var(--muted)}
 .qb-src-field select{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 13px/1.3 inherit}
-.qb-src-checks{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px}
-.qb-src-sub{width:100%;color:var(--muted);font-size:11.5px}
-.qb-src-chk{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-weight:600;color:var(--ink)}
-.qb-src-save{align-self:flex-start}
-.qb-legacy-fold{margin:10px 0 0;padding:10px 14px;border-radius:10px;background:var(--card2);border:1px dashed var(--line)}
-.qb-legacy-fold summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);user-select:none}
-.qb-legacy-fold .qb-form{margin-top:12px}
-.qb-form label{display:block;font-size:12.5px;font-weight:650;color:var(--muted);margin-bottom:6px}
-.qb-input-row{display:flex;gap:8px;flex-wrap:wrap}
-.qb-input-row input{flex:1 1 200px;min-width:0;padding:9px 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:650 14.5px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.05em}
-.qb-input-row input:focus{outline:2px solid var(--accent);border-color:transparent}
+.qb-src-checks{display:flex;flex-wrap:wrap;gap:6px 8px;font-size:12px}
+.qb-src-sub{width:100%;color:var(--muted)}
+.qb-src-chk{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:7px;background:var(--card);border:1px solid var(--line);cursor:pointer;font-weight:600}
+.qb-src-save{align-self:flex-start;min-width:88px}
 .qb-btn{display:inline-flex;align-items:center;justify-content:center;padding:9px 16px;border-radius:9px;border:1px solid var(--line);font:650 13.5px/1.2 inherit;cursor:pointer;text-decoration:none;transition:background-color .15s,border-color .15s,color .15s}
+.qb-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .qb-primary{background:var(--accent);color:var(--btnTxt);border-color:transparent}
-.qb-ghost{background:transparent;color:var(--muted);width:100%;margin-top:10px}
-.qb-guest{padding:16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);text-align:center}
+.qb-ghost{background:transparent;color:var(--muted);width:100%}
+.qb-ghost:hover{color:var(--warnInk);border-color:var(--warnInk)}
+.qb-guest{text-align:center}
 .qb-guest p{margin:0 0 12px;color:var(--muted);font-size:13.5px}
-.qb-cmds{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-.qb-cmds h2{margin:0 0 8px;font-size:15.5px;font-weight:750;color:var(--ink)}
-.qb-cmds p{margin:0 0 12px;font-size:13px;color:var(--muted)}
-.qb-cmds h3{margin:14px 0 8px;font-size:13px;font-weight:700;color:var(--ink)}
-.qb-cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
-.qb-cmd{padding:8px 10px;border-radius:9px;background:var(--card2);border:1px solid var(--line);font-size:12px}
-.qb-cmd b{display:block;font-family:ui-monospace,Consolas,monospace;color:var(--ink);user-select:all;overflow-wrap:anywhere}
-.qb-cmd span{color:var(--muted);font-size:11px}
-.qb-foot{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--card2);border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
-.qb-foot a{color:var(--accent);font-weight:700;text-decoration:none}
-@media(max-width:560px){.qb-cmd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qb-steps,.qb-src-grid{grid-template-columns:1fr}.qb-quick-actions{flex-direction:column}.qb-inline-form .qb-btn,.qb-src-save{width:100%}.qb-body{padding:16px}.qb-top,.qb-foot{padding:12px 16px}}
+.qb-cmds{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.qb-cmds h2{margin:0 0 4px;font-size:16px;font-weight:750}
+.qb-cmds>p{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.qb-cmds h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:16px 0 8px;font-size:14px;font-weight:750}
+.qb-cmds h3 small{font-size:12px;font-weight:600;color:var(--muted)}
+.qb-cmd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qb-cmd{padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);min-width:0}
+.qb-cmd-top{display:flex;align-items:baseline;gap:6px 8px;flex-wrap:wrap}
+.qb-cmd-top b{font:750 14px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--accent)}
+.qb-cmd-top span{font-size:12px;color:var(--muted)}
+.qb-cmd p{margin:4px 0 6px;font-size:12.5px;line-height:1.5}
+.qb-ex{display:flex;flex-wrap:wrap;gap:4px}
+.qb-ex code{padding:1px 6px;border-radius:5px;background:var(--codeBg);color:var(--codeInk);font:600 11.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:all}
+.qb-params{display:grid;gap:8px}
+.qb-param{padding:10px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line);min-width:0}
+.qb-param b{display:block;margin-bottom:6px;font-size:13px}
+.qb-param dl{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin:0;font-size:12px}
+.qb-param dt{font-weight:700;color:var(--accent);white-space:nowrap}
+.qb-param dd{margin:0;min-width:0}
+@media(max-width:700px){.qb-cmd-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.qb-brand small,.qb-card-head small.qb-hide-sm{display:none}body{padding:0}main{border-radius:0;border-width:0;min-height:100vh}.qb-src-grid{grid-template-columns:1fr}.qb-body{padding:14px}.qb-top{padding:10px 14px}.qb-src-save{width:100%}}
 </style></head><body><main>
 <header class="qb-top">
- <div class="qb-brand"><img src="/theme/avatar-blue-whale-reference" alt="大肥鹅"><div><span>大肥鹅 · QQ 查分终端</span><small>DEEPCHUNI BOT LINK</small></div></div>
- <nav class="qb-themes" aria-label="界面主题">${themeTabs}</nav>
+ <div class="qb-brand"><img src="/theme/avatar-blue-whale-reference" alt=""><div>大肥鹅 · QQ 机器人<small>在 QQ 群和私聊里查成绩、定数与 OP</small></div></div>
+ <a href="/">返回 DeepChuni</a>
 </header>
 <div class="qb-body">
- <h1>关联 QQ 机器人账号</h1>
- <p class="qb-lead">连接群聊与私聊机器人「大肥鹅」，在 QQ 内直接查询个人 OP 构成、等级进度、曲目定数与公开达成率。已绑定用户无需重新操作，群聊查询结果对群成员可见。</p>
- <div class="qb-steps">
-  <div class="qb-step"><span>STEP 01</span><b>一键复制绑定指令</b><small>登录 DeepChuni 后，直接点击下方按钮复制专属「绑定 XXXXXXXX」（10 分钟有效，用完即失效）</small></div>
-  <div class="qb-step"><span>STEP 02</span><b>发给大肥鹅直接绑定</b><small>在 QQ 群 @大肥鹅 或私聊粘贴发送该指令，一步完成关联，无需二次确认</small></div>
- </div>
- ${notice?`<p role="status" class="qb-status${noticeOk?' is-ok':''}">${qqEsc(notice)}</p>`:''}
- ${confirm?`<code class="qb-confirm">${qqEsc(confirm)}</code>`:''}
+ ${notice?`<p role="status" class="qb-status">${qqEsc(notice)}</p>`:''}
  ${controls}
- <section class="qb-cmds" aria-label="常用指令参考">
-  <h2>常用指令</h2>
-  <p>群聊可 @大肥鹅（开启全量消息的群支持免 @ 直接发常用指令或加 / . ! 前缀），私聊直接发。发送 help 获取完整指令一图流。</p>
-  ${QQ150_COMMAND_SECTIONS.map(({title,examples})=>`<h3>${qqEsc(title)}</h3><div class="qb-cmd-grid">${examples.map(([cmd,hint])=>`<div class="qb-cmd"><b>${qqEsc(cmd)}</b><span>${qqEsc(hint)}</span></div>`).join('')}</div>`).join('')}
+ <section class="qb-cmds" aria-label="指令">
+  <h2>指令</h2>
+  <p>群聊、私聊都直接发送指令。在 QQ 发「help」可获取指令图。</p>
+  ${cmdGroup('公开查询','无需绑定',QQ_HELP_PUBLIC_CMDS)}
+  ${cmdGroup('个人查分','需绑定账号',QQ_HELP_PERSONAL_CMDS)}
+  ${cmdGroup('群聊与账号','群榜类指令仅群聊可用',QQ_HELP_GROUP_CMDS)}
+  <h3>常用参数</h3>
+  <div class="qb-params">${paramCards}</div>
  </section>
 </div>
-<footer class="qb-foot"><span>绑定码有效期 5 分钟 · 可随时在此解绑</span><a href="/">返回 DeepChuni</a></footer>
 </main><script src="/qq-bot/client.js" defer></script></body></html>`;
  return new Response(html,{headers:{...security,'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'}});
 }
@@ -2231,53 +2174,6 @@ async function qq132Rates(env,charts,metric,options,ratingBand=null,effectiveRat
  rows.hasLocalData=Boolean(localMap&&localMap.size>0);
  rows.effectiveBandLabel=localMap?.effectiveBandLabel||ratingBand?.label||'';
  return rows;
-}
-const QQ150_COMMAND_SECTIONS=[
- {title:'公开查询（支持简写）',examples:[
-  ['定数表','简写 ds / 拟合ds · 按等级或小数范围查定数长图，加「拟合」或发「拟合ds 15」按 0.1 分组与次位降序出图'],
-  ['查歌','简写 cg / 歌 · 查单曲总览卡（含三版拟合定数），加 EXP/MAS/ULT/WE 看高清谱面；支持按物量+种类+等级反查（如 cg 2000 原创 紫14 / cg 472 绿3）；查版本如「查歌 origin」'],
-  ['定数查歌','简写 ds + 小数定数 · 按细定数找谱（支持 mas+ult 等多难度）'],
-  ['随机','简写 sj · 从选定等级或难度抽一首'],
-  ['互动猜歌小游戏','支持「猜歌」「看谱猜歌」「开字母」「wordle」「高低擂台」，可叠加限定等级/定数/乐曲种类/版本/区服/黑谱；猜中或揭晓统一发查歌乐曲总览图（无需绑定，发「小游戏」看示例）'],
-  ['B30采用率','站内入选 B30 人数占该分段全部样本的比例，可加等级、难度、同分段或升序'],
-  ['达成率榜','支持 sss / sssp / aj / ajc / fc / ssp / ss / sp，默认全难度与站内+rec+support 混合统计（可加 cs/cr/仅站内/仅站外）；加「同分段」查国服混合B30 ±0.05 站内同分段（加合并/日服可切）']
- ]},
- {title:'绑定后查个人成绩（支持简写）',examples:[
-  ['B50 / 混合B50 / 拟合B50','简写 b（官方 B30+N20）；混合b50 不分新旧曲；拟合b50 / nhb50（支持 站内/站外/混合，最高 B200）'],
-  ['数据源 / 合并数据源','查看或切换默认数据源（切源 2 / 切源 水鱼），支持多源合并（合并数据源 / 1+2 / 补全 / 关闭）'],
-  ['同步 / 同步成绩','简写 sync · 立即刷新已绑定数据源；同步 全部 刷新全部；同步 2 刷新指定编号'],
-  ['传分 / update','本地记录单曲成绩（如 传分 祈 mas 1010000 ajc 白金fch / update 混沌 mas 1000000 fc），不污染全站榜；撤销传分可还原'],
-  ['分表','简写 fb · 按条件生成自定义分表（拟合/寸/名刀/1J/倒挂，支持最高 200 首）'],
-  ['分数列表','简写 fs / 拟合fs · 按等级或小数范围查成绩长图，加「拟合」或发「拟合fs 15」按 0.1 分组、左到右按次位降序'],
-  ['我的OP','简写 op · 总 OP、等级细定数 OP 与分类 OP 统一入口（默认玩家 OP 构成）'],
-  ['等级OP','简写 op + 等级 · 查看指定等级的细定数拆分 OP'],
-  ['分类OP','简写 op + 等级/乐曲种类/版本（默认按等级；支持指定等级细定数，加「全谱」切全谱面）'],
-  ['查分','简写 cf / 分 · 单曲个人成绩']
- ]}
-];
-function qq150Help(group){
- return [
-  '大肥鹅 · DeepChuni 查分（支持精简短指令）',
-  group?'群聊可 @大肥鹅，已开启全量权限的群可免 @ 直接发常用指令或加 / . ! 前缀（旧版全称与新版短指令均支持）。':'私聊直接发送下方指令（旧版全称与新版短指令均支持）。',
-  '',
-  '【公开查谱】',
-  'ds 14+ / ds 14+ mas+ult ｜ ds 14.8 / 定数查歌 14.8',
-  'cg 曲名（总览卡）｜ cg 曲名 MAS（谱面图）｜ cg 2000 原创 紫14 / cg 472 绿3（按物量/种类/等级反查）｜ 查歌 origin',
-  '【互动小游戏 · 无需绑定】猜歌｜看谱猜歌｜开字母｜wordle｜高低擂台（可限定等级/定数/乐曲种类/版本/区服，猜中统一发查歌图，发「小游戏」看用法）',
-  'sss 14.9 / sssp 14.9 日服曲库 / aj 14.8 / ajc 15.2 jp / fc 14+（默认国服定数，加日服/日服曲库/jp用日服定数）',
-  '',
-  'B30采用率 15 ｜ B30采用率 14+ 同分段（站内入选人数占本段样本的比例）',
-  '【个人查分 · 先绑定】',
-  'b / B50 ｜ 混合b50 / b 混合 mate ｜ 拟合b50 / nhb50 站内 / nhb50 站外 ｜ b40 / b200 ｜ fb 拟合 / fb AJ50 / fb 倒挂',
-  '数据源 ｜ 切源 2 / 切源 水鱼 ｜ 合并数据源 / 合并数据源 1+2 / 合并数据源 补全 / 合并数据源 关闭',
-  '同步 / 同步成绩 ｜ 同步 全部 ｜ 传分 祈 mas 1010000 ajc 白金fch ｜ update 混沌 mas 1000000 fc ｜ 撤销传分 祈 mas',
-  'fs 12+ / fs 12+ 已游玩 / fs 12+ mas+ult / fs 12+ 已游玩 紫黑 / fs 13+ MAS asc',
-  'op / 我的OP ｜ op 13+ / op 定数 13+ ｜ op 等级 / op 乐曲种类 / op 版本 ｜ cf 曲名 MAS',
-  '',
-  '定数表、分数列表、分表和 OP 报表均回一张完整长图（默认定数：中二节奏2027）。',
-  '常用简写参数：cn/jp · 2027/2026/mate/xvx/xv/vrs/pl · 已游玩/全部 · asc(升序) · 全谱 · 源:水鱼/源:合并 · 主题:mate · cs。',
-  '鸟率等文字榜可在末尾加「2页」；登录 deepchuni.xyz/qq-bot 一键复制「绑定 <8位码>」发送即可一步绑定。'
- ].join('\n');
 }
 let qq169CropsCache=null;
 async function qq169ChartleCrops(env){
@@ -3499,7 +3395,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   }
   return qq169HandleGameCommand(env,event,{name,input});
  }
- if(['bind','confirm','unbind','link'].includes(name))return qq132Binding(env,event,{name,input});
+ if(['bind','unbind','link'].includes(name))return qq132Binding(env,event,{name,input});
  if(['source','merge_source','unmerge_source'].includes(name))return qq157HandleSourceCommand(env,event,{name,input});
  if(name==='pref_deleted')return qq313HandleDeletedPrefCommand(env,event,input);
  if(name==='sync')return qqSyncHandle(env,event,input,ctx);
