@@ -407,12 +407,6 @@ html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) .lb-rank-chip
   color: #065f46 !important;
 }
 
-html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) #profilePage .insight-home :is(
-  .insight-goal strong,
-  .insight-goal em,
-  .insight-goal > span:last-child,
-  .goal-delta
-),
 html:root body[data-art-theme="amazon"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
   color: #047857 !important;
 }

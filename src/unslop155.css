@@ -498,18 +498,6 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #profilePage .insight-home 
   border: 1px solid var(--ds-border-1) !important;
   box-shadow: var(--ds-shadow-1) !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) #profilePage .insight-goal {
-  border-radius: var(--us-r-card) !important;
-  border: 1px solid var(--ds-border-2) !important;
-  background: var(--ds-l2-bg) !important;
-  box-shadow: none !important;
-  transition: border-color 140ms var(--us-ease) !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #profilePage .insight-goal:hover {
-  transform: none !important;
-  border-color: var(--ds-accent) !important;
-  background: var(--ds-l3-hover) !important;
-}
 
 /* --- 8. Compact Arcade Calculator Workbench & Full Light/Dark Theme High-Contrast System --- */
 html:root body #calculatorPage.calculator-page {
@@ -1848,6 +1836,6 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
     transition-duration: 0.01ms !important;
   }
 }
-html:root body.lowmotion:not(#_):not(#__):not(#___):not(#____) :is(.btn, .tab, .scorecard, .toolbox-item, .insight-goal, #quickOpInversionBtn146) {
+html:root body.lowmotion:not(#_):not(#__):not(#___):not(#____) :is(.btn, .tab, .scorecard, .toolbox-item, #quickOpInversionBtn146) {
   transition: none !important;
 }

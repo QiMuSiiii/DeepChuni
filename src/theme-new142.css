@@ -339,7 +339,6 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions 
 }
 
 /* Profile Insights, Calculator, Filters & Leaderboard De-Purpling */
-html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #profilePage .insight-home :is(.insight-goal strong, .insight-goal em, .insight-goal > span:last-child, .goal-delta),
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
   color: #0082a0 !important;
 }
