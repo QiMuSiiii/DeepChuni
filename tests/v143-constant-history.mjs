@@ -110,13 +110,13 @@ async function get(path) {
   const htmlUnified = ctx.window.renderConstantHistoryMarkup143(wv);
   assert.ok(htmlUnified.includes('谱面定数变迁'));
   assert.ok(htmlUnified.includes('ch216-milestones') && !htmlUnified.includes('ch216-tabs'), 'v223 unified bar must remove old 3-mode tabs');
-  assert.ok(htmlUnified.includes('class="ch143-summary"') && htmlUnified.includes(' / 22 代有定数') && htmlUnified.includes('ch223-era-divider') && htmlUnified.includes('ch223-line-shift'));
+  assert.ok(!htmlUnified.includes('代有定数') && !htmlUnified.includes('ch143-era-foot') && htmlUnified.includes('ch223-era-divider') && htmlUnified.includes('ch223-line-shift'));
   assert.ok(htmlUnified.includes('class="ch143-source-link"') && htmlUnified.includes('CHUNITHM 历代定数档案'), 'archive link is a labelled row');
   assert.ok(!/class="ch216-ms-track">\s*<span class="ch216-span-arrow/.test(htmlUnified), 'milestone arrows ride with the chip before them');
   assert.equal((htmlUnified.match(/<svg\b/g) || []).length, 1, 'v223 must render ALL 22 editions in ONE single unified SVG');
   assert.equal((htmlUnified.match(/class="ch143-ver-medal\b/g) || []).length, 22, 'Unified SVG must contain all 22 version medals');
   assert.ok(htmlUnified.includes('ch143-line'));
-  assert.ok(htmlUnified.includes('日服最新') && htmlUnified.includes('国服现行'));
+  assert.ok(htmlUnified.includes('<span class="ch143-badge-k">日服</span>') && htmlUnified.includes('<span class="ch143-badge-k">国服</span>'));
   assert.ok(!htmlUnified.includes('NaN') && !htmlUnified.includes('undefined'));
 
   // Synthetic disjoint segments test (null gap in the middle -> produces 2 separate curve paths!)

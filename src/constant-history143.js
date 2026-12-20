@@ -20,13 +20,6 @@
   return (delta>0?'+':'')+delta.toFixed(1);
  }
 
- function fmtRange143(range){
-  if(!range||!Number.isFinite(range.min)||!Number.isFinite(range.max))return '—';
-  return range.min===range.max
-   ?range.min.toFixed(1)
-   :range.min.toFixed(1)+'–'+range.max.toFixed(1);
- }
-
  function computeYAxis143(values){
   const rawMin=Math.min(...values);
   const rawMax=Math.max(...values);
@@ -333,7 +326,7 @@
 
   const badges=[];
   if(latestJp){
-   const jpPrefix=latestJp.isCurrentLatest===false?'日服末版':'日服最新';
+   const jpPrefix=latestJp.isCurrentLatest===false?'日服末版':'日服';
    badges.push(
     `<span class="ch143-badge ch143-badge-jp">`
     +`<span class="ch143-badge-k">${esc143(jpPrefix)}</span>`
@@ -344,11 +337,11 @@
   }
   if(latestCn){
    const cnTitle=isDiff
-    ?` title="${esc143(`日服最新 ${fmtConst143(latestJp.constant)} 与国服现行 ${fmtConst143(latestCn.constant)} 相差 ${fmtDelta143(Number((latestJp.constant-latestCn.constant).toFixed(1)))}`)}"`
+    ?` title="${esc143(`日服 ${fmtConst143(latestJp.constant)} 与国服 ${fmtConst143(latestCn.constant)} 相差 ${fmtDelta143(Number((latestJp.constant-latestCn.constant).toFixed(1)))}`)}"`
     :'';
    badges.push(
     `<span class="ch143-badge ch143-badge-cn${isDiff?' is-diff':''}"${cnTitle}>`
-    +`<span class="ch143-badge-k">国服现行</span>`
+    +`<span class="ch143-badge-k">国服</span>`
     +`<b class="ch143-badge-v">${esc143(fmtConst143(latestCn.constant))}</b>`
     +`<small class="ch143-badge-ver">(${esc143(latestCn.code)})</small>`
     +`</span>`
@@ -372,11 +365,6 @@
    ?data.series
    :[...oldSeries,...newSeries];
 
-  const activePts=unifiedSeries.filter(p=>typeof p?.constant==='number'&&Number.isFinite(p.constant));
-  const unifiedRange=activePts.length
-   ?{min:Math.min(...activePts.map(p=>p.constant)),max:Math.max(...activePts.map(p=>p.constant))}
-   :null;
-  const totalAdjustments=(Number(summary.oldEraAdjustments)||0)+(Number(summary.newEraAdjustments)||0);
   const firstActiveIdx=unifiedSeries.findIndex(p=>typeof p?.constant==='number'&&Number.isFinite(p.constant));
   const hasRefAll=unifiedSeries.some(p=>p&&p.evidence==='historical-op-crosscheck');
 
@@ -384,11 +372,10 @@
   const unifiedSvg=buildConstantHistorySvg143('all',unifiedSeries);
 
   const unifiedCard=`<div class="ch143-era-card ch143-era-all ch223-unified-card">`
-   +`<div class="ch143-summary"><b>${activePts.length}</b> / ${unifiedSeries.length} 代有定数<i>·</i>范围 <b>${esc143(fmtRange143(unifiedRange))}</b><i>·</i>调整 <b${totalAdjustments>0?' class="is-adj"':''}>${totalAdjustments}</b> 次</div>`
    +`<div class="ch143-chart-well">`
    +`<div class="ch143-chart-scroll" data-first-active="${firstActiveIdx}">${unifiedSvg}</div>`
    +`</div>`
-   +`<p class="ch143-era-foot"><span class="ch143-scroll-hint">左右拖动查看全部 ${unifiedSeries.length} 代</span><span>虚线：旧框到新框的标尺换算</span><span>空白：该代未收录</span>${hasRefAll?'<span>*：实测交叉核对的参考值</span>':''}</p>`
+   +(hasRefAll?`<p class="ch143-era-foot">*：实测交叉核对的参考值</p>`:'')
    +`</div>`;
 
   const sourceCredit=`<a class="ch143-source-link" href="https://unknnownnn003.github.io/chuni-const/" target="_blank" rel="noopener noreferrer">`
@@ -475,8 +462,6 @@
     const maxScroll=scroller.scrollWidth-scroller.clientWidth;
     const canPan=maxScroll>2;
     scroller.classList.toggle('is-pannable182',canPan);
-    const hint=scroller.closest('.ch143-era-card')?.querySelector('.ch143-scroll-hint');
-    if(hint)hint.hidden=!canPan;
     if(canPan)scroller.scrollLeft=maxScroll;
    });
   };

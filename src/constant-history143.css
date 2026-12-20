@@ -229,28 +229,6 @@ html:root body:not(#_):not(#__) dialog#detailDialog {
   -webkit-user-select: none;
 }
 
-.ch143-summary {
-  margin: 0 0 8px;
-  font-size: 12px;
-  color: var(--ch143-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.ch143-summary b {
-  font-weight: 800;
-  color: var(--ch143-ink);
-}
-
-.ch143-summary b.is-adj {
-  color: var(--ch143-up);
-}
-
-.ch143-summary i {
-  font-style: normal;
-  margin: 0 6px;
-  opacity: 0.6;
-}
-
 /* 6. SVG Elements — Grid, Gradient Curve, Nodes, Capsules, Version Medals */
 .ch143-area-stop-top {
   stop-color: var(--ch143-line-b);
@@ -460,9 +438,6 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 
 /* 7. Footer Note, Skeleton Loading & Empty State */
 .ch143-era-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
   margin: 6px 0 0 !important;
   font-size: 11px !important;
   line-height: 1.5;
