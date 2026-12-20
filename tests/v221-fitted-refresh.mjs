@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -36,15 +37,14 @@ const chunisupportSnapshot = read(root + '/src/chunisupport-snapshot.json');
 const chunisupportExtra = read(root + '/src/chunisupport-extra221.json');
 const chunirecSnapshot = read(root + '/src/chunirec-snapshot.json');
 
-// A new local ULTIMA joins the active fit only after its CN release. JP and INTL
-// membership is independent, and their presence cannot fabricate site samples.
+// CN availability changes the region mask, not eligibility for a real site fit.
 {
   const makeSong = (id, difficulty, level_value, flags = {}) => ({
     id, title: `Fixture ${id}`, difficulties: [{ difficulty, level_value, ...flags }],
   });
   const chartId = 30000;
   const cn = makeSong(chartId, 4, 15.3);
-  const jp = makeSong(chartId, 4, 15.4);
+  const jp = makeSong(chartId, 4, 15.4, { version: 25500 });
   const intl = makeSong(chartId + 1, 3, 14.8);
   const sample = { sid: chartId, d: 4, b: 169, n: 32, sssp: 6, sss: 15, ssp: 22, ss: 27, s_cnt: 31, aj: 2 };
   const anchors = Array.from({length:16}, (_,i)=>makeSong(chartId+i+2, 3, 14+i/10));
@@ -54,10 +54,20 @@ const chunirecSnapshot = read(root + '/src/chunirec-snapshot.json');
     jpCat: { songs: [jp, ...anchors] }, intlCat: { songs: [intl] }, siteRows: rows,
   });
   assert.equal(before[0].regions, 2);
-  assert.equal(sourceMaskForResult(before[0]) & 1, 0);
-  assert.equal(before.find(row=>row.id===intl.id).regions, 4);
+  assert.equal(before[0].version, 25500);
+  assert.equal(before[0].site.n, 32);
+  assert.equal(before[0].site.src, '站内');
+  assert.equal(sourceMaskForResult(before[0]), 5);
+  assert.deepEqual(before[0].hyb, { ...before[0].site, src: '仅站内' });
+  const intlOnly = before.find(row=>row.id===intl.id);
+  assert.equal(intlOnly.regions, 4);
+  assert.equal(intlOnly.site.fit, 14.8);
+  assert.equal(intlOnly.site.n, 0);
+  assert.equal(intlOnly.site.src, '官方基准');
+  assert.equal(sourceMaskForResult(intlOnly), 4);
   const after = computeFittedV188({ cnCat: { songs: [cn, ...anchors] }, jpCat: { songs: [jp, ...anchors] }, siteRows: rows });
   assert.equal(after[0].regions, 3);
+  assert.deepEqual(after[0].site, before[0].site);
   assert.equal(sourceMaskForResult(after[0]) & 1, 1, 'newly released CN chart uses real site samples');
   const cnOnly = computeFittedV188({ cnCat: { songs: [cn] }, jpCat: { songs: [] } });
   assert.equal(cnOnly[0].official, 15.3);
@@ -96,6 +106,7 @@ if (hasAuditFixtures) {
   }
   assert.equal(maxDrift, 0, 'two consecutive runs must have zero drift');
   assert.equal(first.length, 2277, 'active chart count');
+  assert.equal(first.filter(row => !row.inCn && row.site.n > 0).length, 397, 'non-CN site fits in compact audit');
 
   table = buildFittedTable221({
     activeResults: first,
@@ -163,7 +174,8 @@ assert.equal(Object.keys(table.m).length, 2651, 'merged key count');
 stats = assertFittedTable221(table, { frozen, baselineActiveCount: 2277 });
 assert.equal(stats.active, 2277);
 assert.equal(stats.frozen, 374);
-assert.deepEqual(stats.srcDistribution, { 2: 511, 3: 1838, 4: 236, 5: 66 });
+const refreshedDistribution = { 2: 116, 3: 2233, 4: 234, 5: 68 };
+assert.deepEqual(stats.srcDistribution, hasAuditFixtures ? refreshedDistribution : { 2: 511, 3: 1838, 4: 236, 5: 66 });
 for (const [key, entry] of Object.entries(table.m)) {
   assert.ok(Array.isArray(entry) && entry.length === 3, 'triple: ' + key);
   for (const value of entry) assert.ok(Number.isInteger(value) && value >= 100 && value <= 1650, 'range: ' + key);
@@ -217,7 +229,8 @@ if (hasAuditFixtures) {
     if (entry[0] !== entry[1]) assert.notEqual(entry[2], entry[0], 'hyb not naked site: ' + key);
   }
 
-  // 7. Original v188 alignment on the archived input.
+  // 7. The original external column is unchanged. Site and hybrid goldens
+  // use the v343 model with the union of all live charts eligible as CN.
   const oldRows = [];
   for (const file of ['d1-exp-ult.json', 'd1-mas-1.json', 'd1-mas-2.json', 'd1-we.json']) {
     oldRows.push(...(read(cache + '/' + file)[0]?.results || []));
@@ -229,13 +242,16 @@ if (hasAuditFixtures) {
   for (const row of oldResult) {
     const expected = originalByKey.get(row.key);
     assert.ok(expected, 'original key present: ' + row.key);
-    for (const edition of ['site', 'ext', 'hyb']) diffs.push(Math.abs(Number(row[edition].fit) - Number(expected[edition].fit)));
+    diffs.push(Math.abs(Number(row.ext.fit) - Number(expected.ext.fit)));
   }
+  const fingerprint = edition => createHash('sha256').update(JSON.stringify(oldResult.map(row => [row.key, row[edition].fit]))).digest('hex');
+  assert.equal(fingerprint('site'), '163997157cda78e1545ebadcf68d0de39d6aacfc7178bfaf3980d92fae7e6907');
+  assert.equal(fingerprint('hyb'), '83fb3247908919ffd23fb5da2b4964447219bdce67aa196bd395983912f7034a');
   diffs.sort((a, b) => a - b);
   median = diffs[Math.floor(diffs.length / 2)];
   p95 = diffs[Math.floor(diffs.length * 0.95)];
   max = diffs[diffs.length - 1];
-  assert.equal(diffs.length, 6831, 'original value count');
+  assert.equal(diffs.length, 2277, 'original external value count');
   assert.equal(median, 0, 'original median');
   assert.equal(p95, 0, 'original p95');
   assert.equal(max, 0, 'original max');
@@ -368,13 +384,15 @@ if (hasAuditFixtures) {
   });
   assert.equal(fallback.summary.extFallback, 2277, 'previous ext kept for every active chart');
   assert.equal(fallback.summary.total, 2651);
-  assert.deepEqual(fallback.summary.srcDistribution, { 2: 511, 3: 1838, 4: 236, 5: 66 }, 'fallback keeps src mask distribution');
-  const jpOnly = first.find(row => !row.inCn && row.key);
-  assert.ok(jpOnly, 'JP-only chart exists');
-  const jpFallback = fallback.table.m[jpOnly.key];
-  assert.equal(jpFallback[0], jpFallback[1], 'JP-only site falls back to ext');
-  assert.equal(jpFallback[2], jpFallback[1], 'JP-only hyb falls back to ext');
-  assert.equal(fallback.table.src[jpOnly.key], 2, 'JP-only keeps HAS_EXT');
+  assert.deepEqual(fallback.summary.srcDistribution, refreshedDistribution, 'fallback keeps src mask distribution');
+  for (const row of first) {
+    const ext = staticCurrent.m[row.key][1] / 100;
+    const extActual = Boolean(staticCurrent.src[row.key] & 2);
+    const site = row.site.fit;
+    const hyb = !row.site.n ? ext : extActual ? Number(((0.92 * site + 0.45 * ext) / 1.37).toFixed(2)) : site;
+    assert.deepEqual(fallback.table.m[row.key], [site, ext, hyb].map(x => Math.round(x * 100)), 'fallback: ' + row.key);
+    assert.equal(fallback.table.src[row.key], (row.site.n ? 1 : 0) | (extActual ? 2 : 4), 'fallback src: ' + row.key);
+  }
 }
 
 const cacheReads = [];
@@ -396,4 +414,4 @@ assert.match(apiResponse.headers.get('Cache-Control') || '', /max-age=600/);
 assert.equal((await apiResponse.json()).count, 2651);
 
 console.log(hasAuditFixtures ? 'v221 fitted refresh: 8 assertion groups PASS' : 'v221 fitted refresh: standalone CI contract PASS (private audit/ fixtures absent)');
-console.log(JSON.stringify({ mode: hasAuditFixtures ? 'full' : 'standalone', active: stats.active, total: table.count, maxDrift, original: { median, p95, max }, srcDistribution: stats.srcDistribution }, null, 2));
+console.log(JSON.stringify({ mode: hasAuditFixtures ? 'full' : 'standalone', active: stats.active, total: table.count, maxDrift, originalExt: { median, p95, max }, srcDistribution: stats.srcDistribution }, null, 2));

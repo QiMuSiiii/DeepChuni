@@ -652,15 +652,21 @@ function matchComboAch107(r,ach,exactScore,allPool){
  }
 }
 
+// Keep selection, the version filter and both official comparisons on the same cutoff.
+function comboScope107(base,version){
+ const scope=typeof ratingScope==='function'?ratingScope(base==='cn'?'cn':'jp',version):{version};
+ if(!comboState107.fittedMode||base==='cn')return scope;
+ const jpVer=typeof defaultConstantVersion==='function'?Number(defaultConstantVersion('jp'))||25500:25500;
+ return {...scope,version:Math.max(jpVer,Number(scope.version||version))};
+}
 function computeComboB50Rows107(sourcePool,opts={}){
  const s=comboState107,targetLimit=comboLimit107();
  const effRegion=opts?.region||libraryRegion;
  const effVersion=Number(opts?.version||constantVersion)||24500;
  const regInfo189=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(effRegion):{base:effRegion==='cn'?'cn':'jp',includeDeleted:effRegion==='jp_all'||effRegion==='cn_all'||effRegion==='intl_all'};
  const allowDeleted=Boolean(regInfo189.includeDeleted||s.fittedMode);
- const activeScope=typeof ratingScope==='function'?ratingScope(regInfo189.base==='cn'?'cn':'jp',effVersion):{version:effVersion};
- // In Fitted B50 mode on JP/INTL catalogs, never clip 25000 MATE songs even if constantVersion was 24527!
- const versionCutoff=s.fittedMode&&regInfo189.base!=='cn'?Math.max(25000,Number(activeScope.version||effVersion||25000)):Number(activeScope.version||effVersion||25000);
+ const activeScope=comboScope107(regInfo189.base,effVersion);
+ const versionCutoff=Number(activeScope.version||effVersion);
  const selectedDiffs=s.diff===''?null:s.diff.split('+').map(Number);
  const allowWE=Boolean(s.fittedMode&&(!selectedDiffs||selectedDiffs.includes(5)));
  const rawPool206=(sourcePool||rows||[]).slice();
@@ -674,9 +680,10 @@ function computeComboB50Rows107(sourcePool,opts={}){
  const base=rawPool206.filter(r=>(allowDeleted||!r.deleted)&&!r.unmatched&&((r.level_index>=0&&r.level_index<5&&(r.deleted||(r.chartVersion??r.version)<=versionCutoff))||(allowWE&&r.level_index===5)));
  const applyFitted188=r=>{
   if(!s.fittedMode||typeof fittedConstantValue188!=='function')return r;
-  const cFit=fittedConstantValue188(r.id,r.level_index,s.fittedMode,r);
-  if(!Number.isFinite(cFit))return null;
   const origC=Number.isFinite(r.origConstant)?r.origConstant:r.constant;
+  // Lower charts without three comparable samples have no published entry.
+  const cFit=fittedConstantValue188(r.id,r.level_index,s.fittedMode,r)??(s.fittedMode==='site'&&r.level_index<5?origC:null);
+  if(!Number.isFinite(cFit))return null;
   const fitRt=Number.isInteger(r.score)&&typeof rating==='function'?rating(cFit,r.score):null;
   return {
    ...r,
@@ -790,9 +797,9 @@ function renderComboQueryPanel107(){
  };
 
  const availLevels=['16','15+','15','14+','14','13+','13','12+','12','11+','11','10+','10'];
- const activeCutoff114=typeof ratingScope==='function'?Number(ratingScope(libraryRegion==='cn'?'cn':'jp',constantVersion).version||constantVersion):Number(constantVersion||25000);
- const allowedComboVers114=COMBO_VERSIONS107.filter(v=>v.version<=activeCutoff114);
  const regInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:'cn',includeDeleted:libraryRegion==='jp_all'};
+ const activeCutoff114=Number(comboScope107(regInfo164.base,constantVersion).version||constantVersion);
+ const allowedComboVers114=COMBO_VERSIONS107.filter(v=>v.version<=activeCutoff114);
  const playedSongs=(rows||[]).filter(r=>(regInfo164.includeDeleted||!r.deleted)&&(r.chartVersion??r.version)<=activeCutoff114&&r.played&&Number.isInteger(r.score)&&Number.isFinite(r.constant)).sort((a,b)=>(b.rating||0)-(a.rating||0)).slice(0,80);
 
  const missingNotes1J127=s.ach==='one_justice'?(rows||[]).filter(r=>r.played&&r.full_combo==='alljustice'&&Number.isInteger(r.score)&&r.score>=1000000&&r.score<1010000&&!(Number.isSafeInteger(Number(typeof r.notes==='number'?r.notes:r.notes?.total))&&Number(typeof r.notes==='number'?r.notes:r.notes?.total)>0&&Number(typeof r.notes==='number'?r.notes:r.notes?.total)<20000)).length:0;
@@ -805,7 +812,7 @@ function renderComboQueryPanel107(){
     ${active?`<span class="combo-active-pill114">${esc(comboSummaryLabel107())}</span>`:`<span class="combo-hint114">拟合B50 / 寸 / 名刀 / 1JUSTICE30 / 多维筛选</span>`}
     ${missingNotes1J127>0?`<span class="combo-hint114" title="缺少有效总物量（1–19,999）的 AJ 谱面不参与 1J 精确反推">${missingNotes1J127} 张 AJ 缺物量已跳过</span>`:''}
    </div>
-   <div class="combo-head-actions114">
+   <div class="combo-head-actions114" style="max-width:calc(100% - 96px);flex-wrap:wrap;justify-content:flex-end">
     <label class="checkbox-row combo-del-toggle313" title="快速切换当前分表是否包含所选区服删除曲（与全局默认含删除曲偏好同步）"><input type="checkbox" id="comboIncludeDeletedToggle313"${regInfo164.includeDeleted?' checked':''}><span>含删除曲</span></label>
     <button type="button" class="btn small" id="comboCmdGuideBtn151" title="查看自定义分表与 QQ 机器人精简指令示范">指令示范</button>
     ${active?`<button type="button" class="btn small" id="comboResetTop107">重置</button>`:''}
@@ -831,11 +838,11 @@ function renderComboQueryPanel107(){
     <button type="button" class="btn small" id="comboClearBtn107">清空条件</button>
    </form>
    <div class="combo-grid107">
-    <label class="combo-field107">定数口径
+    <label class="combo-field107" style="grid-column:span 2">定数口径
      <select id="comboFitted188">
       <option value="" ${s.fittedMode===''?'selected':''}>官方定数（默认）</option>
       <option value="hyb" ${s.fittedMode==='hyb'?'selected':''}>拟合定数 · 混合统计（站内+站外）</option>
-      <option value="site" ${s.fittedMode==='site'?'selected':''}>拟合定数 · 站内统计（国服外用站外）</option>
+      <option value="site" ${s.fittedMode==='site'?'selected':''}>拟合定数 · 站内统计</option>
       <option value="ext" ${s.fittedMode==='ext'?'selected':''}>拟合定数 · 站外统计（CS+chunirec）</option>
      </select>
     </label>
@@ -882,7 +889,7 @@ function renderComboQueryPanel107(){
     <label class="combo-field107">指定分数
      <input type="number" id="comboExactScore107" min="0" max="1010000" step="1" value="${esc(s.exactScore)}" placeholder="如 1007499">
     </label>
-    <div class="combo-field107">
+    <div class="combo-field107" style="grid-column:span 2">
      <span>分表曲目数</span>
      <div style="display:flex;gap:6px;align-items:center">
       <input type="number" id="comboLimitInput107" min="1" max="200" step="1" value="${cnt}" title="1～200 首" style="flex:1;min-width:68px">
@@ -1160,7 +1167,7 @@ if(typeof renderRankingList==='function'){
    let fqHtml189='';
    if(comboState107.fittedMode&&typeof fittedB50QualityStats189==='function'){
     const regInfoQ=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion):{base:libraryRegion==='cn'?'cn':'jp',includeDeleted:libraryRegion==='jp_all'};
-    const offCutoff=regInfoQ.base!=='cn'?25000:Number(typeof ratingScope==='function'?ratingScope('cn',constantVersion).version:constantVersion)||24500;
+    const offCutoff=comboScope107(regInfoQ.base,constantVersion).version;
     const offPool=(b50Filtered?structural().filter(listFilter):rows).filter(r=>(regInfoQ.includeDeleted||!r.deleted));
     const q=fittedB50QualityStats189(list,offPool,targetLimit,offCutoff);
     const ndTxt=Number.isFinite(q.netDiff)?((q.netDiff>0.0004?'+':q.netDiff<-0.0004?'':'±')+(Math.abs(q.netDiff)<=0.0004?'0.00':q.netDiff.toFixed(2))):'';
@@ -1296,10 +1303,9 @@ if(typeof shareExportSelection==='function'){
    const label=pureCount?(s.poolMode==='withNew'?('自定义 B'+targetLimit+' (含NEW)'):('全曲 B'+targetLimit)):pureFitted?comboSummaryLabel107():('自定义分表 · '+comboSummaryLabel107());
    const groupLabel=pureCount?(s.poolMode==='withNew'?('CUSTOM B'+targetLimit+' (OLD + NEW)'):('BEST '+targetLimit)):label;
    const regInfoExp=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(effRegion):{base:effRegion==='cn'?'cn':'jp',includeDeleted:effRegion==='jp_all'||effRegion==='cn_all'||effRegion==='intl_all'};
-   const offCutoffExp=regInfoExp.base!=='cn'?25000:Number(typeof ratingScope==='function'?ratingScope('cn',effVersion).version:effVersion)||24500;
    const slicedRows=comboRows.slice(0,targetLimit);
    const fittedQuality=s.fittedMode&&typeof fittedB50QualityStats189==='function'
-    ?fittedB50QualityStats189(slicedRows,(all||[]).filter(r=>regInfoExp.includeDeleted||!r.deleted),targetLimit,offCutoffExp)
+    ?fittedB50QualityStats189(slicedRows,(all||[]).filter(r=>regInfoExp.includeDeleted||!r.deleted),targetLimit,comboScope107(regInfoExp.base,effVersion).version)
     :null;
    return {
     custom:true,
