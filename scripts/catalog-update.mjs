@@ -169,7 +169,9 @@ async function updateIntl() {
 function updateJp() {
   const dir = opt('from');
   if (!dir) throw new Error('--from <dir> is required for jp');
-  const r = spawnSync(process.execPath, [path.join(root, 'scripts/refresh-mate162.mjs'), dir], { stdio: 'inherit' });
+  const ver = String(Number(opt('version') || 25500));
+  const childArgs = [path.join(root, 'scripts/refresh-mate162.mjs'), dir, ver, ...(flag('write') ? ['--write'] : ['--dry-run'])];
+  const r = spawnSync(process.execPath, childArgs, { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('refresh-mate162 failed');
 }
 

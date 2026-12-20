@@ -1109,22 +1109,31 @@ async function qq152BrowserSongOverview(data,region,version,resolvedTheme){
  const colVerX=[rightX+168,rightX+260,rightX+358];
  const colNoteX=[rightX+442,rightX+512,rightX+582,rightX+652,rightX+722,rightX+788];
 
- // Official Version Logos right above the 3 constant columns (y = 156..206)
+ // Official Version Logos right above the 3 constant columns (y = 156..206), driven by songInfo.recentVersions
  const logoCenterY=181;
- if(xverseLogo&&xverseLogo.naturalWidth){
-  shareCanvasImageContain108(ctx,xverseLogo,colVerX[0]-52,logoCenterY-25,104,50,0.5,0.5);
- }else{
-  qq152StrokeFillText(ctx,'X-VERSE',colVerX[0],logoCenterY+6,84,15,inkMain,inkHalo,900,2,'center');
- }
- if(xvxLogo&&xvxLogo.naturalWidth){
-  shareCanvasImageContain108(ctx,xvxLogo,colVerX[1]-52,logoCenterY-25,104,50,0.5,0.5);
- }else{
-  qq152StrokeFillText(ctx,'XVX',colVerX[1],logoCenterY+6,84,16,inkMain,inkHalo,900,2,'center');
- }
- if(mateLogo&&mateLogo.naturalWidth){
-  shareCanvasImageContain108(ctx,mateLogo,colVerX[2]-52,logoCenterY-25,104,50,0.5,0.5);
- }else{
-  qq152StrokeFillText(ctx,'MATE',colVerX[2],logoCenterY+6,84,16,inkMain,inkHalo,900,2,'center');
+ const recentVers150=Array.isArray(info?.recentVersions)&&info.recentVersions.length===3?info.recentVersions:[24000,24500,25000];
+ for(let ci=0;ci<3;ci++){
+  const cv=Number(recentVers150[ci]),cx=colVerX[ci];
+  if(cv===24000){
+   if(xverseLogo&&xverseLogo.naturalWidth)shareCanvasImageContain108(ctx,xverseLogo,cx-52,logoCenterY-25,104,50,0.5,0.5);
+   else qq152StrokeFillText(ctx,'X-VERSE',cx,logoCenterY+6,84,15,inkMain,inkHalo,900,2,'center');
+  }else if(cv===24500){
+   if(xvxLogo&&xvxLogo.naturalWidth)shareCanvasImageContain108(ctx,xvxLogo,cx-52,logoCenterY-25,104,50,0.5,0.5);
+   else qq152StrokeFillText(ctx,'XVX',cx,logoCenterY+6,84,16,inkMain,inkHalo,900,2,'center');
+  }else if(cv===25000){
+   if(mateLogo&&mateLogo.naturalWidth)shareCanvasImageContain108(ctx,mateLogo,cx-52,logoCenterY-25,104,50,0.5,0.5);
+   else qq152StrokeFillText(ctx,'MATE',cx,logoCenterY+6,84,16,inkMain,inkHalo,900,2,'center');
+  }else if(cv===25500){
+   if(mateLogo&&mateLogo.naturalWidth){
+    shareCanvasImageContain108(ctx,mateLogo,cx-54,logoCenterY-26,84,44,0.5,0.5);
+    qq152StrokeFillText(ctx,'PLUS',cx+34,logoCenterY+14,38,11,'#ec4899',inkHalo,900,2.2,'center');
+   }else{
+    qq152StrokeFillText(ctx,'MATE+',cx,logoCenterY+6,84,16,inkMain,inkHalo,900,2,'center');
+   }
+  }else{
+   const lbl=typeof gameVersionCode==='function'?gameVersionCode(cv,String(cv)):String(cv);
+   qq152StrokeFillText(ctx,lbl,cx,logoCenterY+6,84,15,inkMain,inkHalo,900,2,'center');
+  }
  }
 
  // Thin accent hairline below logos
@@ -1224,7 +1233,7 @@ async function qq152BrowserSongOverview(data,region,version,resolvedTheme){
   if(bh>=96){
    const desX=colNoteX[0]-30;
    const fitId188=d===5?([obj?.weId,obj?.id,obj?.songId,song.weId,song.id].map(Number).find(id=>id>=8000)||song.id):song.id;
-   const fc188=typeof fittedConstantEntry188==='function'?fittedConstantEntry188(fitId188,d,d===5?{...obj,title:obj?.title||song.title,origin_id:obj?.origin_id||obj?.originId||song.id}:null):null;
+   const fc188=typeof fittedConstantEntry188==='function'?fittedConstantEntry188(fitId188,d,d===5?{...obj,title:obj?.title||song.title,origin_id:obj?.origin_id||obj?.originId||song.id}:obj):null;
    if(fc188){
     const baseConst=d<5?(typeof constTriple[2]==='number'&&Number.isFinite(constTriple[2])?constTriple[2]:typeof constTriple[1]==='number'&&Number.isFinite(constTriple[1])?constTriple[1]:Number.isFinite(Number(obj?.level_value))?Number(obj.level_value):null):null;
     const delta=baseConst!=null?Number((fc188.hyb-baseConst).toFixed(2)):null;

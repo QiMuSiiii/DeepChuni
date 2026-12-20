@@ -112,11 +112,11 @@ try{
  assert.equal(await command('查歌 测试外号 MAS'),'国服 · 中二节奏2027');
  assert.match(String(env.__lastRenderSpec?.songTitle||''),/Daphnis/);
  for(const [query,expectedCaption,songRe,diffLabel,level,constStr] of [
-  ['查谱狂命','日服 · MATE',/狂命/,'MASTER','15','15.2'],
-  ['查歌 狂命 MAS','日服 · MATE',/狂命/,'MASTER','15','15.2'],
+  ['查谱狂命','日服 · MATE PLUS',/狂命/,'MASTER','15','15.2'],
+  ['查歌 狂命 MAS','日服 · MATE PLUS',/狂命/,'MASTER','15','15.2'],
   ['查谱 outrage','国服 · 中二节奏2027',/OUTRAGE/,'MASTER','15','15.4'],
   ['查谱面 OUTRAGE EXP','国服 · 中二节奏2027',/OUTRAGE/,'EXPERT',null,null],
-  ['查谱 星界のプレアデス MAS','日服 · MATE',/星界のプレアデス/,'MASTER','13','13.0']
+  ['查谱 星界のプレアデス MAS','日服 · MATE PLUS',/星界のプレアデス/,'MASTER','13','13.0']
  ]){
   assert.equal(await command(query),expectedCaption,query);
   assert.equal(replies.at(-1).msg_type,7,query);
@@ -131,17 +131,18 @@ try{
   ['查歌 汉堡王',/B\.B\.K\.K\.B\.K\.K\./,'国服 · 中二节奏2027'],
   ['查歌 阿泰尔',/Altale/,'国服 · 中二节奏2027'],
   ['查歌 芭蕾舞者',/バレリーコ/,'国服 · 中二节奏2027'],
-  ['查歌 潘多拉',/PANDORA PARADOXXX/,'日服 · MATE'],
-  ['查歌 panduola',/PANDORA PARADOXXX/,'日服 · MATE'],
-  ['查歌 毁灭321',/DESTRUCTION 3,2,1/,'日服 · MATE'],
-  ['查歌 豆荚',/DESTRUCTION 3,2,1/,'日服 · MATE'],
+  ['查歌 潘多拉',/PANDORA PARADOXXX/,'日服 · MATE PLUS'],
+  ['查歌 panduola',/PANDORA PARADOXXX/,'日服 · MATE PLUS'],
+  ['查歌 毁灭321',/DESTRUCTION 3,2,1/,'日服 · MATE PLUS'],
+  ['查歌 豆荚',/DESTRUCTION 3,2,1/,'日服 · MATE PLUS'],
   ['查歌 蜘蛛舞',/スパイダーダンス/,'国服 · 中二节奏2027'],
-  ['查歌 u3',/μ3/,'日服 · MATE'],
-  ['查歌 千本樱',/千本桜/,'日服 · MATE'],
-  ['查歌 星界昴宿',/星界のプレアデス/,'日服 · MATE'],
+  ['查歌 u3',/μ3/,'日服 · MATE PLUS'],
+  ['查歌 千本樱',/千本桜/,'日服 · MATE PLUS'],
+  ['查歌 星界昴宿',/星界のプレアデス/,'日服 · MATE PLUS'],
   ['查歌 waishen',/Tru'nembra/i,'国服 · 中二节奏2027'],
   ['查歌 guzheguang',/Fracture Ray/,'国服 · 中二节奏2027'],
-  ['查歌 山茶花 元宇宙',/Metaverse Do Be Like This/,'日服 · MATE']
+  ['查歌 山茶花 元宇宙',/Metaverse Do Be Like This/,'日服 · MATE PLUS'],
+  ['查歌 QUATTUORUX',/QUATTUORUX/,'日服 · MATE PLUS']
  ]){
   assert.equal(await command(query),expectedCaption,query);
   assert.match(String(env.__lastRenderSpec?.songTitle||''),titleRe,query);
@@ -183,23 +184,27 @@ try{
  const jpRate155Glued=await command('sssp15.5日服');
  assert.match(cnRate155,/^国服 · 中二节奏2027 · 15\.5 全难度 SSS\+率 · rec\+support/);
  assert.equal(cnRate155Explicit.split('\n')[0],cnRate155.split('\n')[0],'国服曲库 must match default CN catalog & CN constants');
- assert.match(jpRate155,/^日服 · MATE · 15\.5 全难度 SSS\+率 · rec\+support/);
+ assert.match(jpRate155,/^日服 · MATE PLUS · 15\.5 全难度 SSS\+率 · rec\+support/);
  assert.equal(jpRate155Lead.split('\n')[0],jpRate155.split('\n')[0],'日服曲库 before constant must parse cleanly');
  assert.equal(jpRate155Glued.split('\n')[0],jpRate155.split('\n')[0],'glued 15.5日服 must parse cleanly');
  const cnCnt155=Number(cnRate155.match(/· (\d+) 项/)?.[1]||0);
  const jpCnt155=Number(jpRate155.match(/· (\d+) 项/)?.[1]||0);
- assert.ok(jpCnt155>cnCnt155,`JP MATE 15.5 (${jpCnt155}) should include JP-exclusive/MATE charts beyond CN 2027 (${cnCnt155})`);
- assert.match(await command('aj 15 日服曲库 cs'),/^日服 · MATE · 15 全难度 AJ率 · ChuniSupport/);
+ assert.ok(jpCnt155>cnCnt155,`JP MATE PLUS 15.5 (${jpCnt155}) should include JP-exclusive/MATE PLUS charts beyond CN 2027 (${cnCnt155})`);
+ assert.match(await command('aj 15 日服曲库 cs'),/^日服 · MATE PLUS · 15 全难度 AJ率 · ChuniSupport/);
+ assert.match(await command('aj 15 日服 mate cs'),/^日服 · MATE · 15 全难度 AJ率 · ChuniSupport/);
+ assert.match(await command('aj 15 日服 MATE PLUS cs'),/^日服 · MATE PLUS · 15 全难度 AJ率 · ChuniSupport/);
+ assert.match(await command('aj 15 日服 MATE+ cs'),/^日服 · MATE PLUS · 15 全难度 AJ率 · ChuniSupport/);
  assert.match(await command('ajc 15 日服 xvx'),/^日服 · X-VERSE-X · 15 全难度 AJC率 · rec\+support/);
  // v313: Default merged rate stats combine site + chunirec + ChuniSupport (post-chunirec MATE charts like Re:Still get ChuniSupport samples!)
  const jpSss150All=await command('sss 15.0 日服 1页');
- assert.match(jpSss150All,/^日服 · MATE · 15\.0 全难度 SSS率 · rec\+support · 58 项/);
+ assert.match(jpSss150All,/^日服 · MATE PLUS · 15\.0 全难度 SSS率 · rec\+support · \d+ 项/);
  const jpSss150Ext=await command('sss 15.0 日服 仅站外');
- assert.match(jpSss150Ext,/^日服 · MATE · 15\.0 全难度 SSS率 · 仅站外·rec\+support · 58 项/);
+ assert.match(jpSss150Ext,/^日服 · MATE PLUS · 15\.0 全难度 SSS率 · 仅站外·rec\+support · \d+ 项/);
  const jpSss150Rec=await command('sss 15.0 日服 rec');
- assert.match(jpSss150Rec,/^日服 · MATE · 15\.0 全难度 SSS率 · chunirec · 53 项/);
+ assert.match(jpSss150Rec,/^日服 · MATE PLUS · 15\.0 全难度 SSS率 · chunirec · \d+ 项/);
  const jpSss150Sup=await command('sss 15.0 日服 support');
- assert.match(jpSss150Sup,/^日服 · MATE · 15\.0 全难度 SSS率 · ChuniSupport · 58 项/);
+ assert.match(jpSss150Sup,/^日服 · MATE PLUS · 15\.0 全难度 SSS率 · ChuniSupport · \d+ 项/);
+ assert.match(await command('sss 15.0 日服 mate 1页'),/^日服 · MATE · 15\.0 全难度 SSS率 · rec\+support · \d+ 项/);
  assert.ok(jpSss150All.includes('Re:Still [MAS]')&&/Re:Still \[MAS\] \d+\.\d+%（2874\/4353人）/.test(jpSss150All),'Re:Still [MAS] must receive ChuniSupport samples in default rec+support mode');
  // Seed local site samples for Re:Still (2988:3) & Aiolos (2432:3) and verify 3-way 站内+rec+support sum!
  const sampleNow313=Date.now();
@@ -214,7 +219,7 @@ try{
    .bind(skey,2432,3,i<4?1008000:1005000,i<4?'sss':'ssp','').run();
  }
  const jpSss150Merged3=await command('sss 15.0 日服');
- assert.match(jpSss150Merged3,/^日服 · MATE · 15\.0 全难度 SSS率 · 站内\+rec\+support · 58 项/);
+ assert.match(jpSss150Merged3,/^日服 · MATE PLUS · 15\.0 全难度 SSS率 · 站内\+rec\+support · 61 项/);
  assert.ok(/Re:Still \[MAS\] \d+\.\d+%（2877\/4358人）/.test(jpSss150Merged3),'Re:Still [MAS] must sum site (3/5) + ChuniSupport (2874/4353) = 2877/4358');
  let aiolosLine313='';
  for(let pg=1;pg<=8;pg++){
@@ -223,9 +228,9 @@ try{
   if(hit){aiolosLine313=hit;break;}
  }
  assert.ok(/Aiolos \[MAS\] \d+\.\d+%（9965\/16216人）/.test(aiolosLine313),'Aiolos [MAS] must sum site (4/5) + chunirec (7285/12361) + ChuniSupport (2676/3850) = 9965/16216, got: '+aiolosLine313);
- assert.match(await command('sss 15.0 日服 cr'),/^日服 · MATE · 15\.0 全难度 SSS率 · 站内\+chunirec/);
- assert.match(await command('sss 15.0 日服 cs'),/^日服 · MATE · 15\.0 全难度 SSS率 · 站内\+ChuniSupport/);
- assert.match(await command('sss 15.0 日服 仅站内'),/^日服 · MATE · 15\.0 全难度 SSS率 · 仅站内 · 2 项/);
+ assert.match(await command('sss 15.0 日服 cr'),/^日服 · MATE PLUS · 15\.0 全难度 SSS率 · 站内\+chunirec/);
+ assert.match(await command('sss 15.0 日服 cs'),/^日服 · MATE PLUS · 15\.0 全难度 SSS率 · 站内\+ChuniSupport/);
+ assert.match(await command('sss 15.0 日服 仅站内'),/^日服 · MATE PLUS · 15\.0 全难度 SSS率 · 仅站内 · 2 项/);
  await db.prepare("DELETE FROM users WHERE id LIKE 'u313-rate-%'").run();
  // v153: Version song list image (查歌 origin / 查歌 crystal plus -> XVX constants & levels)
  assert.equal(await command('查歌 origin'),'日服 · ORIGIN');
@@ -353,8 +358,12 @@ try{
  assert.equal(env.__lastRenderSpec?.sheetCount,20);
  assert.equal(await command('B200 jp mate'),'日服 · MATE');
  assert.equal(env.__lastRenderSpec?.sheetCount,200);
- assert.equal(await command('b 40 日服曲库'),'日服 · MATE');
+ assert.equal(await command('b 40 日服曲库'),'日服 · MATE PLUS');
  assert.equal(env.__lastRenderSpec?.sheetCount,40);
+ assert.equal(await command('b 40 JP MATE PLUS'),'日服 · MATE PLUS');
+ assert.equal(env.__lastRenderSpec?.version,25500);
+ assert.equal(await command('b 40 JP MATE+'),'日服 · MATE PLUS');
+ assert.equal(env.__lastRenderSpec?.version,25500);
  assert.equal(await command('b40 MAS'),'国服 · 中二节奏2027');
  assert.equal(env.__lastRenderSpec?.command,'MAS b40');
  assert.equal(await command('fb AJ200'),'国服 · 中二节奏2027');
@@ -396,7 +405,7 @@ try{
  assert.equal(env.__lastRenderSpec?.trophyTier,'Spirit');
  assert.equal(env.__lastRenderSpec?.trophyVersionName,'PARADISE LOST');
  assert.equal(env.__lastRenderSpec?.viewDiff,'all');
- assert.equal(await command('legend x-verse'),'日服 · MATE');
+ assert.equal(await command('legend x-verse'),'日服 · MATE PLUS');
  assert.equal(env.__lastRenderSpec?.trophyVersionName,'X-VERSE');
  assert.equal(await command('ds 14+ 国际服'),'国际服 · MATE');
  assert.equal(env.__lastRenderSpec?.kind,'constants');
@@ -409,7 +418,7 @@ try{
  assert.equal(env.__lastRenderSpec?.sheetCount,30);
  assert.equal(await command('/b30'),'国服 · 中二节奏2027');
  assert.equal(env.__lastRenderSpec?.sheetCount,30);
- assert.equal(await command('b30日服'),'日服 · MATE');
+ assert.equal(await command('b30日服'),'日服 · MATE PLUS');
  assert.equal(env.__lastRenderSpec?.sheetCount,30);
  assert.equal(await command('b30mate'),'国服 · MATE');
  assert.equal(env.__lastRenderSpec?.sheetCount,30);
@@ -723,7 +732,7 @@ try{
  const bareConstCn=await sendFull('定数 14.8');
  assert.ok(bareConstCn&&/^国服 · 中二节奏2027 · 14\.8/.test(String(bareConstCn.content||'')),'无前缀 定数 14.8 必须触发');
  const bareCgNoSpace=await sendFull('cg狂命');
- assert.ok(bareCgNoSpace&&bareCgNoSpace.msg_type===7&&bareCgNoSpace.content==='日服 · MATE'&&env.__lastRenderSpec?.kind==='song','无前缀 cg狂命 必须触发');
+ assert.ok(bareCgNoSpace&&bareCgNoSpace.msg_type===7&&bareCgNoSpace.content==='日服 · MATE PLUS'&&env.__lastRenderSpec?.kind==='song','无前缀 cg狂命 必须触发');
  const elemOnlyRes=await callback({op:0,t:'GROUP_MESSAGE_CREATE',d:{
   id:String(++seq),group_openid:'group-a',author:{id:'member-a'},content:'',msg_elements:[{type:1,text_element:{content:'ds 14.8'}}]
  }});

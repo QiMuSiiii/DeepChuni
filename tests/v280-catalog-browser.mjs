@@ -4,12 +4,26 @@ import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 
 const input = JSON.parse(await fs.readFile(new URL('../src/region-availability164.json', import.meta.url), 'utf8'));
+const bundledHist = JSON.parse(await fs.readFile(new URL('../src/history-snapshots.json', import.meta.url), 'utf8'));
 const dataKey = 'catalog-data/region-old.json';
+const histKey = 'catalog-data/history-old.json';
+const delKey = 'catalog-data/deleted-old.json';
 const stale = { intlVersion: { version: 24500 }, intlActiveIds: [18], intlDeletedIds: [], cnDeletedIds: [2823] };
-const manifest = { revision: 'stale-intl-test', files: { 'region-availability164': { key: dataKey, sha256: 'stale' } } };
+const staleHist = { 25000: { ...bundledHist['25000'], retrievedAt: '2026-11-01T00:00:00.000Z' } };
+const staleDel = { version: 25000, count: 1, songs: [{ id: 0, title: '天体観測', deleted: true, release_date: '2015-07-16', difficulties: [] }] };
+const manifest = {
+  revision: 'stale-intl-test',
+  files: {
+    'region-availability164': { key: dataKey, sha256: 'stale' },
+    'history-snapshots': { key: histKey, sha256: 'stale-hist' },
+    'deleted-songs-jp': { key: delKey, sha256: 'stale-del' },
+  },
+};
 const bucket = {
   async get(key) {
     if (key === dataKey) return new Response(JSON.stringify(stale));
+    if (key === histKey) return new Response(JSON.stringify(staleHist));
+    if (key === delKey) return new Response(JSON.stringify(staleDel));
     if (key === 'catalog-data/manifest.json') return new Response(JSON.stringify(manifest));
     return null;
   },

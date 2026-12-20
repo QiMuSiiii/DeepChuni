@@ -280,16 +280,9 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
     recentConstants[d]=recentVersions.map(v=>{
      const rec=vm?.get(v);
      if(rec&&typeof rec.constant==='number'&&Number.isFinite(rec.constant))return rec.constant;
-     if(v===25000){
+     if(v===jpVer){
       const dObj=jpSong?.difficulties?.find(x=>Number(x.difficulty)===d);
       if(dObj&&typeof dObj.level_value==='number'&&Number.isFinite(dObj.level_value))return Number(dObj.level_value.toFixed(1));
-      if(vm&&vm.size){
-       let bestVer=-1,bestConst=null;
-       for(const [hv,hrec] of vm.entries()){
-        if(hv>bestVer&&typeof hrec?.constant==='number'&&Number.isFinite(hrec.constant)){bestVer=hv;bestConst=hrec.constant;}
-       }
-       if(bestConst!==null)return bestConst;
-      }
      }
      return null;
     });

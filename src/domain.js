@@ -757,7 +757,20 @@ function fittedConstantEntry188(songId,levelIndex,rowMeta){
  if(!map)return null;
  const key=Number(songId)+':'+Number(levelIndex);
  const fast=map[key];
- if(fast!=null)return fittedConstantFromHundredths188(fast,data?.src?.[key]);
+ if(fast!=null){
+  const entry=fittedConstantFromHundredths188(fast,data?.src?.[key]);
+  if(entry&&entry.src!=null&&!entry.hasSite&&Number(levelIndex)<5){
+   const hasFrozenTable=typeof FITTED_DELETED_FROZEN221==='object'&&Boolean(FITTED_DELETED_FROZEN221?.m);
+   const isFrozen=hasFrozenTable
+    ?Object.hasOwn(FITTED_DELETED_FROZEN221.m,key)
+    :Boolean(rowMeta?.deleted&&(data?.regions?!Object.hasOwn(data.regions,key):true));
+   if(!isFrozen){
+    const off=Number.isFinite(rowMeta?.origConstant)?Number(rowMeta.origConstant):Number.isFinite(rowMeta?.constant)?Number(rowMeta.constant):Number.isFinite(rowMeta?.level_value)?Number(rowMeta.level_value):null;
+    if(Number.isFinite(off))return {...entry,site:Number(off)};
+   }
+  }
+  return entry;
+ }
  if(Number(levelIndex)!==5)return null;
  const wo=data?.wo||null,wt=data?.wt||null;
  const id=Number(songId);

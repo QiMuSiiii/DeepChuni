@@ -127,7 +127,7 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 
 区服配置唯一来源：`REGION_PROFILES`。国服在公告日 07:00（UTC+8）上线，国际服在公告日 07:00（JST）上线，日服在导入数据后立即生效。曲库更新流程见 `docs/CATALOG_UPDATE.md`。
 
-版本进度：国服只到 VERSE；日服已覆盖 X-VERSE、X-VERSE-X、MATE 与 MATE PLUS（25500）。历史六版的定数选择维持不变。
+版本进度：国服只到 VERSE；日服另含 X-VERSE 与 X-VERSE-X。历史六版的定数选择维持不变。
 
 ## 群体样本
 

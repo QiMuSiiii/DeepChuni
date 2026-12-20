@@ -61,9 +61,16 @@ function applyR2Dataset223(state,id,data,rev){
   case 'catalog-24000':
    if(!Array.isArray(data.songs)||!data.songs.length)return false;
    CATALOG=data;return true;
-  case 'deleted-songs-jp':
+  case 'deleted-songs-jp': {
    if(!Array.isArray(data.songs))return false;
-   DELETED_SONGS_JP=data;return true;
+   const curVer=Number(DELETED_SONGS_JP?.version||0),nextVer=Number(data.version||0);
+   if(curVer>nextVer&&Array.isArray(DELETED_SONGS_JP?.songs)){
+    const merged=new Map(data.songs.map(s=>[Number(s.id),s]));
+    for(const s of DELETED_SONGS_JP.songs)if(!merged.has(Number(s.id)))merged.set(Number(s.id),s);
+    DELETED_SONGS_JP={...DELETED_SONGS_JP,songs:[...merged.values()].sort((a,b)=>a.id-b.id),count:merged.size};
+   }else DELETED_SONGS_JP=data;
+   return true;
+  }
   case 'region-availability164': {
    if(!Array.isArray(data.intlActiveIds))return false;
    const intl=REGION_AVAILABILITY164;
@@ -75,9 +82,15 @@ function applyR2Dataset223(state,id,data,rev){
    }else REGION_AVAILABILITY164=data;
    return true;
   }
-  case 'history-snapshots':
+  case 'history-snapshots': {
    if(!Object.keys(data).length)return false;
-   HISTORY_SNAPSHOTS=data;return true;
+   const merged={...(typeof HISTORY_SNAPSHOTS==='object'&&HISTORY_SNAPSHOTS?HISTORY_SNAPSHOTS:{})};
+   for(const [k,v] of Object.entries(data)){
+    const cur=merged[k];
+    if(!cur||String(v?.retrievedAt||'')>=String(cur?.retrievedAt||''))merged[k]=v;
+   }
+   HISTORY_SNAPSHOTS=merged;return true;
+  }
   case 'aliases':
    if(!Array.isArray(data.aliases)&&typeof data!=='object')return false;
    BUILTIN_ALIASES=data;return true;

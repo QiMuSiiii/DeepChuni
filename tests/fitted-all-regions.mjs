@@ -136,4 +136,18 @@ ui.defaultConstantVersion = undefined;
 assert.deepEqual(select('jp'), [jp.site.fit, 8], 'without a version helper the JP floor is 25500');
 combo.resetCombo();
 assert.deepEqual(select('jp'), [], 'the fitted floor does not change official mode');
+
+// Legacy un-refreshed snapshot entries (src=2, no site samples) must fall back to official constant in site mode,
+// while frozen historical deletions keep their frozen site value.
+ui.FITTED_CONSTANTS188 = {
+  m: { '18:3': [1309, 1309, 1309], '7:3': [1430, 1450, 1440] },
+  src: { '18:3': 2, '7:3': 3 },
+};
+ui.FITTED_DELETED_FROZEN221 = { m: { '7:3': [1430, 1450, 1440] }, src: { '7:3': 3 } };
+assert.equal(ui.fittedConstantValue188(18, 3, 'site', { id: 18, level_index: 3, origConstant: 12.6 }), 12.6,
+  'legacy src=2 entry falls back to official constant in site mode');
+assert.equal(ui.fittedConstantValue188(18, 3, 'ext', { id: 18, level_index: 3, origConstant: 12.6 }), 13.09);
+assert.equal(ui.fittedConstantValue188(18, 3, 'hyb', { id: 18, level_index: 3, origConstant: 12.6 }), 13.09);
+assert.equal(ui.fittedConstantValue188(7, 3, 'site', { id: 7, level_index: 3, deleted: true, origConstant: 14.0 }), 14.3,
+  'frozen deleted chart keeps its frozen site fit');
 console.log('All-region fitted constants: site, external, hybrid, WE, deletions, fallback and B50 PASS');

@@ -1241,11 +1241,22 @@ async function computeMixedB50Sample(p,provider,env){
  const best30Keys=encodeSampleBest30(pickedB30);
  const bestKeys=new Set(picked.map(r=>r.id+':'+r.level_index));
  const ranks=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000]];
+ let delChartKeys=null;
+ if(provider==='json'||isPrivCard){
+  delChartKeys=new Set();
+  for(const ds of DELETED_SONGS_JP?.songs||[]){
+   for(const d of ds?.difficulties||[])if(d.difficulty>=0&&d.difficulty<5)delChartKeys.add(ds.id+':'+d.difficulty);
+  }
+  const cnDelIds=new Set((typeof REGION_AVAILABILITY164==='object'&&Array.isArray(REGION_AVAILABILITY164?.cnDeletedIds)?REGION_AVAILABILITY164.cnDeletedIds:[]).map(Number));
+  if(cnDelIds.size){
+   for(const s of CATALOG?.songs||[])if(cnDelIds.has(Number(s.id)))for(const d of s.difficulties||[])if(d.difficulty>=0&&d.difficulty<5)delChartKeys.add(s.id+':'+d.difficulty);
+  }
+ }
  const normalized=[];
  for(const r of rawScores){
   if(r.score<950000||r.score>1010000)continue;
   const k=r.id+':'+r.level_index;
-  if((provider==='json'||isPrivCard)&&!chartMap.has(k))continue;
+  if((provider==='json'||isPrivCard)&&!chartMap.has(k)&&!delChartKeys?.has(k))continue;
   normalized.push({id:r.id,d:r.level_index,s:r.score,r:ranks.find(x=>r.score>=x[1])[0],l:r.full_combo||'',b:bestKeys.has(k)?1:0});
  }
  return {fittedRating,fittedRatingB30,best30Keys,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,filledB30Slots:pickedB30.length,normalized};
