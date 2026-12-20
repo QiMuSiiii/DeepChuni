@@ -228,8 +228,9 @@ function recommendRating(allRows,{region='cn',version=24527,newVersions,limit=12
 }
 // A score is reachable when some judgement mix gives exactly it. Each chart has a loss of 1 unit per JUSTICE,
 // 51 per ATTACK and 101 per MISS (1 unit = 10000/notes points), and the score is floored (see chartTolerance).
+// Exact for notes <= 10000, where every score maps to one loss value; larger counts are not judged.
 function chartScoreReachable(notes,score){
- if(!Number.isSafeInteger(notes)||notes<=0||!Number.isInteger(score)||score<0||score>1010000)return false;
+ if(!Number.isSafeInteger(notes)||notes<=0||notes>10000||!Number.isInteger(score)||score<0||score>1010000)return false;
  const loss=Math.floor((1010000-score)*notes/10000);
  if(Math.floor((1010000*notes-10000*loss)/notes)!==score)return false;
  // Fewest judgements that make up this loss; the chart must have that many notes.

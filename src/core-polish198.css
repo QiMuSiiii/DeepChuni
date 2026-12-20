@@ -2477,14 +2477,6 @@ dialog#detailDialog.detail-dialog223 .detail-fitted-strip188{
   align-items:center;
   row-gap:4px;
 }
-dialog#detailDialog.detail-dialog223 #constantHistory143.ch143-section{
-  margin:0!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  background:transparent!important;
-  box-shadow:none!important;
-}
 /* Mobile (<= 760px): Edge-to-Edge Full-Width 100% Opaque Atmospheric Bottom Sheet (92dvh) */
 @media(max-width:760px){
   html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223[open]{

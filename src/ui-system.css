@@ -1162,7 +1162,6 @@
     min-width: 64px;
   }
 
-
   .op-summary-meta,
   .op-summary-marks {
     display: inline-flex;
@@ -1219,7 +1218,6 @@
       display: none;
     }
   }
-
 
   #filterPanel .op-mode-group {
     grid-template-columns: minmax(0, 1fr);
@@ -1657,27 +1655,6 @@
     text-align: right;
     font-weight: 700;
     color: var(--dt-ink);
-  }
-
-  .dt223-text-link {
-    align-self: flex-start;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--ds-ink);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: underline;
-    text-decoration-color: var(--ds-accent);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
-    cursor: pointer;
-  }
-
-  .dt223-text-link:hover {
-    color: var(--ds-accent);
   }
 
   .dt223-aliases {

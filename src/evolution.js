@@ -608,9 +608,9 @@ function wireDetailTolerance(r){
   fill(scoreInput.closest('tr'),budget.valid&&raw&&scoreOk?budget.rows[2]:null);
   let text='',tone='';
   if(!scoreOk){text='分数范围是 0 – 1,010,000';tone='is-bad';}
-  else if(raw){
+  else if(raw&&notes<=10000){
    if(chartScoreReachable(notes,score)){text=score.toLocaleString()+' 可以打出';tone='is-ok';}
-   else{const near=nearestReachableScores(notes,score);text=score.toLocaleString()+' 打不出，相邻可达 '+[near.below,near.above].filter(Number.isInteger).map(n=>n.toLocaleString()).join(' / ');tone='is-bad';}
+   else{const near=[...Object.values(nearestReachableScores(notes,score))].filter(Number.isInteger);text=score.toLocaleString()+' 打不出'+(near.length?'，相邻可达 '+near.map(n=>n.toLocaleString()).join(' / '):'');tone='is-bad';}
   }
   status.textContent=text;status.className='dt-tol-status'+(tone?' '+tone:'');
  };

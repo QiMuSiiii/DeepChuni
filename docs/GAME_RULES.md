@@ -23,7 +23,7 @@
 - 容错：在已出的失误（赤 J / ATTACK / MISS 任意组合，总数不超过 N）之外，只再出一种失误时，仍达到目标分的最大个数；已低于目标时给出差的分数。谱面详情展示 SSS、SSS+ 和玩家输入的分数。
 - 合法分数：存在失误个数之和不超过 N 的组合，使上式恰好等于该分数。物量小的谱面，许多分数打不出，此时展示上下最近的可达分数。
 
-唯一实现：`src/insights-domain.js` 的 `chartTolerance()`、`chartMistakeBudget()`、`chartScoreReachable()`、`nearestReachableScores()`；测试见 `tests/insights45.mjs`。
+唯一实现：`src/insights-domain.js` 的 `chartTolerance()`、`chartMistakeBudget()`、`chartScoreReachable()`、`nearestReachableScores()`；测试见 `tests/insights45.mjs`。服务端写入成绩时另有 `src/score-server.js` 的 `isImpossibleVoidScore127()`，只拦截 1 个赤 J 与理论值之间不可能出现的分数，是上述合法性判断的子集。
 
 ## 单谱 Rating（定数 c）
 
