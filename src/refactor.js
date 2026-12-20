@@ -580,22 +580,30 @@ if(typeof window!=='undefined'){
   },140);
  },{passive:true});
 }
+function resolveTitleFx108(t) {
+  const explicit = String(t?.fx || t?.titleFx || '').trim().toLowerCase();
+  if (['spirit', 'tribute', 'legend', 'holo', 'gold', 'silver'].includes(explicit)) return explicit;
+  return typeof versionTrophyTier108 === 'function' ? versionTrophyTier108(t) : '';
+}
 function wrapVersionTrophyFx108(imgHtml, tier, variant = 'plate', srcUrl = '') {
-  if (!tier) return imgHtml;
-  const isLegend = tier === 'legend', isTribute = tier === 'tribute';
+  const fx = String(tier || '').trim().toLowerCase();
+  if (!fx) return imgHtml;
   const maskStyle = srcUrl ? ` style="--ver-mask:url(&quot;${esc(srcUrl)}&quot;)"` : '';
-  if (isLegend) {
-    return `<span class="ver-trophy-fx108 ver-fx-legend ver-fx-${variant}" data-ver-tier="legend">` +
-      `<span class="ver-fx-aura108" aria-hidden="true"${maskStyle}></span>` +
-      `<span class="ver-fx-chroma108" aria-hidden="true"${maskStyle}></span>` +
-      `<span class="ver-fx-body108">${imgHtml}<span class="ver-fx-sweep108" aria-hidden="true"${maskStyle}></span></span>` +
-      `<span class="ver-fx-sparks108" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>` +
-      `</span>`;
-  }
-  const sparks = isTribute
-    ? '<span class="ver-fx-sparks108" aria-hidden="true"><i></i><i></i><i></i></span>'
-    : '';
-  return `<span class="ver-trophy-fx108 ver-fx-${tier} ver-fx-${variant}" data-ver-tier="${tier}"><span class="ver-fx-aura108" aria-hidden="true"${maskStyle}></span><span class="ver-fx-body108">${imgHtml}<span class="ver-fx-sweep108" aria-hidden="true"${maskStyle}></span></span>${sparks}</span>`;
+  const fxAttr = ` data-title-fx="${esc(fx)}" data-ver-tier="${esc(fx)}"`;
+  const sparks = fx === 'legend'
+    ? '<span class="ver-fx-sparks108" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>'
+    : fx === 'holo'
+      ? '<span class="ver-fx-sparks108" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>'
+      : (fx === 'tribute' || fx === 'gold')
+        ? '<span class="ver-fx-sparks108" aria-hidden="true"><i></i><i></i><i></i></span>'
+        : '';
+  const chroma = fx === 'legend' ? `<span class="ver-fx-chroma108" aria-hidden="true"${maskStyle}></span>` : '';
+  return `<span class="ver-trophy-fx108 ver-fx-${esc(fx)} ver-fx-${esc(variant)}"${fxAttr}${maskStyle}>` +
+    `<span class="ver-fx-aura108" aria-hidden="true"${maskStyle}></span>` +
+    chroma +
+    `<span class="ver-fx-body108">${imgHtml}<span class="ver-fx-sweep108" aria-hidden="true"${maskStyle}></span></span>` +
+    sparks +
+    `</span>`;
 }
 function renderTrophyPlate(t, theoretical) {
   if (theoretical) return '<div class="theory-seal theory-seal-sovereign143" role="img" aria-label="終焉・全譜面理論制覇 OMNIPOTENT 1,010,000"><span class="theory-seal-wings143 is-left" aria-hidden="true">❖</span><span class="theory-seal-core143"><b class="theory-seal-main143">終焉・全譜面理論制覇</b><small class="theory-seal-sub143">OMNIPOTENT 1,010,000 · ALL JUSTICE CRITICAL</small></span><span class="theory-seal-wings143 is-right" aria-hidden="true">❖</span></div>';
@@ -603,7 +611,7 @@ function renderTrophyPlate(t, theoretical) {
   if (t.art || (t.id>0 && (t.color === 'image' || /^(?:Spirit|Tribute|Legend)\s+of\s+/i.test(t.name)))) {
     const srcUrl = t.art ? themeURL(t.art) : '/game-art/trophy/' + Number(t.id);
     const imgHtml = `<img class="trophy-img" src="${srcUrl}" alt="${esc(t.name)}" title="${esc(t.description || t.name)}">`;
-    const verTier = typeof versionTrophyTier108 === 'function' ? versionTrophyTier108(t) : '';
+    const verTier = resolveTitleFx108(t);
     return wrapVersionTrophyFx108(imgHtml, verTier, 'plate', srcUrl);
   }
   const color = trophyColor(t);
@@ -1414,7 +1422,7 @@ function versionTrophyArt(t,achieved=false){
   const srcUrl=t.art?themeURL(t.art):'/game-art/trophy/'+Number(t.id);
   const imgHtml=`<img class="trophy-sticker${t.progressOnly?' version-title-crop':''}" src="${srcUrl}" alt="${esc(t.name)} 称号贴图" width="280" height="40" loading="lazy" decoding="async">`;
   if(!achieved)return imgHtml;
-  const verTier=typeof versionTrophyTier108==='function'?versionTrophyTier108(t):'';
+  const verTier=resolveTitleFx108(t);
   return wrapVersionTrophyFx108(imgHtml,verTier,'sticker',srcUrl);
 }
 let versionSubTab120='trophies';

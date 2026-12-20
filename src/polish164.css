@@ -2881,10 +2881,10 @@ dialog.insight198-dialog > .dialoghead h2 {
   min-width: 0;
 }
 dialog.insight198-dialog > .dialoghead .textbtn {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  white-space: nowrap !important;
-  padding: 4px 10px !important;
+  flex: 0 0 auto;
+  width: auto;
+  white-space: nowrap;
+  padding: 4px 10px;
 }
 html:root body dialog.insight198-dialog :is(.att198-notice-btns, .att198-preview-head, .unchoke198-presets, .unchoke198-actions) .btn {
   width: auto !important;

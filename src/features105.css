@@ -188,7 +188,7 @@ body[data-art-theme=mate]:is(.mobile-render104,.lowmotion,.webview-render101)>he
 .provenance-badge105{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:.7rem;font-weight:700;background:rgba(104,102,214,.13);color:var(--ink)}
 .provenance-badge105.is-split{background:rgba(218,144,32,.16);color:#875100}
 
-dialog .todo-btn105,.todo-btn105{width:auto!important;margin-top:0!important;flex:0 0 auto;font-size:.76rem;padding:4px 9px;border-radius:999px;white-space:nowrap}
+dialog .todo-btn105,.todo-btn105{width:auto;margin-top:0;flex:0 0 auto;font-size:.76rem;padding:4px 9px;border-radius:999px;white-space:nowrap}
 .v105-advice-actions{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px}
 .v105-advice-actions>.btn:not(.todo-btn105){flex:1 1 auto;width:auto!important;margin-top:0!important;min-width:0}
 .todo-btn105.is-added{background:rgba(36,168,151,.15);border-color:rgba(36,168,151,.35);color:#0e6c63}

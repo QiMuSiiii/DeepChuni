@@ -16,7 +16,7 @@ let defaultIncludeDeleted313=Boolean(read(DEFAULT_INCLUDE_DELETED_KEY313,false))
 if(defaultIncludeDeleted313&&typeof libraryRegion==='string'&&typeof parseLibraryRegion164==='function'&&typeof composeLibraryRegion164==='function'){
  libraryRegion=composeLibraryRegion164(parseLibraryRegion164(libraryRegion).base,true);
 }
-// 曲目详情的待打按钮：未加入时是详情里唯一的金色主操作。
+// 曲目详情的待打按钮：统一轻量描边动作条，已加入时使用主题强调色浅底。
 function detailTodoLabel105(added){return added?'已在待打':'加入待打';}
 function readDefaultIncludeDeleted313(){
  return Boolean(defaultIncludeDeleted313);
@@ -529,7 +529,7 @@ function syncTodoButtons105(songId,diff,added){
   detBtn.textContent=detailTodoLabel105(added);
   detBtn.title=added?'再次点击可取消待打标记':'加入待打清单';
   detBtn.classList.toggle('is-added',added);
-  detBtn.classList.toggle('gold',!added);
+  detBtn.classList.remove('gold');
   detBtn.setAttribute('aria-pressed',String(added));
  }
 }
@@ -3785,7 +3785,7 @@ function detailTodoSection105(r){
   }
   if(!$('#detailTodoBtn105')){
    const added=isInTodo105(r.id,r.level_index);
-   box.insertAdjacentHTML('beforeend',`<div class="v105-toolbar" style="margin-top:8px"><button type="button" class="btn small todo-btn105 ${added?'is-added':'gold'}" id="detailTodoBtn105" data-todo-key="${r.id}:${r.level_index}" aria-pressed="${added}" title="${added?'再次点击可取消待打标记':'加入待打清单'}">${detailTodoLabel105(added)}</button></div>`);
+   box.insertAdjacentHTML('beforeend',`<div class="v105-toolbar" style="margin-top:8px"><button type="button" class="btn small todo-btn105${added?' is-added':''}" id="detailTodoBtn105" data-todo-key="${r.id}:${r.level_index}" aria-pressed="${added}" title="${added?'再次点击可取消待打标记':'加入待打清单'}">${detailTodoLabel105(added)}</button></div>`);
    $('#detailTodoBtn105').onclick=async()=>{
     await toggleTodoItem105(r);
    };

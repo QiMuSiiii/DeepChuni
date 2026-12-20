@@ -15,7 +15,7 @@ body .player-home.theoretical-profile .compact-op>strong{color:#fff0b6!important
 body .player-home.compact-profile{padding:12px 16px!important;max-width:760px;border-radius:15px!important}
 body .player-home.compact-profile .profile-top{min-height:21px;padding:0!important;line-height:1.2}
 body .player-home.compact-profile .top-trophy{min-height:34px!important;height:auto!important;margin:3px auto 6px!important}
-body .player-home.compact-profile .top-trophy img{height:34px!important;max-height:34px!important;max-width:min(92%,580px)!important;object-fit:contain!important}
+body .player-home.compact-profile .top-trophy img{height:34px;max-height:34px;max-width:min(92%,580px);object-fit:contain}
 body .player-home.compact-profile .compact-player{min-height:0!important;flex-wrap:nowrap!important;padding:8px!important;gap:10px;border-radius:9px}
 body .player-home.compact-profile .avatar-edit{width:72px!important;height:72px!important;padding:3px;flex-shrink:0}
 body .player-home.compact-profile .compact-name h2{font-size:21px!important;line-height:1.2!important;margin:0 0 4px!important}
