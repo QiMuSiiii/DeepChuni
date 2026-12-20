@@ -540,8 +540,8 @@ function organizeDetailDialog223(box,r){
  shell.className='dt223-shell';
  shell.style.setProperty('--dt-diff',diffColor);
 
- // Capture live theme official scene artwork for subtle opaque-backed atmosphere (respects copyright-safe & Clean UI)
- const safeArt=document.documentElement.dataset.copyrightSafe==='1'||document.body.dataset.uiStyle==='clean';
+ // Capture live theme official scene artwork for subtle opaque-backed atmosphere (skipped in Clean UI)
+ const safeArt=document.body.dataset.uiStyle==='clean';
  let sceneBgImg='none';
  if(!safeArt){
   const sceneEl=document.querySelector('.xvx-scene');

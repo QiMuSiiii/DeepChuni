@@ -2430,67 +2430,6 @@ dialog::backdrop {
   color: var(--ds-ink-2) !important;
 }
 
-.copyright-safe-toggle197 {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 12px 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--line, #cbd5e1) 75%, transparent);
-  background: color-mix(in srgb, var(--panel, #ffffff) 65%, transparent);
-  font-size: 13px;
-  line-height: 1.45;
-  cursor: pointer;
-}
-.copyright-safe-toggle197 input[type="checkbox"] {
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-
-/* Streamer Copyright-Safe Mode: hide official SEGA jackets, character art, and illustrated backgrounds */
-html[data-copyright-safe="1"] body .xvx-scene,
-html[data-copyright-safe="1"] body[data-art-theme] .xvx-scene {
-  background-image: none !important;
-  background-color: #eef2f7 !important;
-}
-html[data-copyright-safe="1"] body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .xvx-scene {
-  background-color: #111827 !important;
-}
-html[data-copyright-safe="1"] body .xvx-scene::before,
-html[data-copyright-safe="1"] body .xvx-scene::after,
-html[data-copyright-safe="1"] body::before,
-html[data-copyright-safe="1"] body::after,
-html[data-copyright-safe="1"] .stage-scene,
-html[data-copyright-safe="1"] .scene-layer,
-html[data-copyright-safe="1"] .stage-backdrop {
-  background-image: none !important;
-  opacity: 0 !important;
-}
-html[data-copyright-safe="1"] body {
-  background-image: none !important;
-}
-html[data-copyright-safe="1"] img.jacket,
-html[data-copyright-safe="1"] img.ac151-jacket,
-html[data-copyright-safe="1"] img.avatar-head138,
-html[data-copyright-safe="1"] #avatar,
-html[data-copyright-safe="1"] #partnerArt,
-html[data-copyright-safe="1"] #partnerPicker img,
-html[data-copyright-safe="1"] .partner-stage img,
-html[data-copyright-safe="1"] .brand > img,
-html[data-copyright-safe="1"] .foot-brand img,
-html[data-copyright-safe="1"] .cl151-reveal-jacket,
-html[data-copyright-safe="1"] .wd151-song img,
-html[data-copyright-safe="1"] .gs151-reveal img,
-html[data-copyright-safe="1"] .hl169-jacket-wrap img,
-html[data-copyright-safe="1"] .mascot img,
-html[data-copyright-safe="1"] .brand-mascot img,
-html[data-copyright-safe="1"] img[src^="/jacket/"],
-html[data-copyright-safe="1"] img[src^="/game-art/"] {
-  opacity: 0.06 !important;
-  filter: grayscale(1) blur(10px) !important;
-}
-
 /* ============================================================================
  * DeepChuni v197: 15s New-User Onboarding Card, Read-Only B50 Preview Banner & 3-Step Upload Guide Dialog
  * ============================================================================ */
@@ -3674,31 +3613,87 @@ nav.tabs .tab.active::after {
   gap: 6px;
   margin-inline-start: auto;
 }
+/* Appearance dialog: one settings row per option (label left, control right) */
+#appearanceDialog {
+  width: min(520px, calc(100% - 24px));
+  max-width: 520px;
+}
 .skin-style-mount200 {
-  margin: 10px 0 12px;
+  display: contents;
 }
-.skin-block200 {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.28));
-  background: var(--ds-l2-bg, rgba(148, 163, 184, 0.08));
+#appearanceDialog .appearance-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.28));
 }
-.skin-block-head200 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 10px;
+#appearanceDialog .dialoghead + .skin-style-mount200 > .appearance-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
 }
-.skin-block-head200 strong {
-  font-size: 14px;
+#appearanceDialog .appearance-row[hidden] {
+  display: none;
 }
-.skin-block-head200 span {
+#appearanceDialog .appearance-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#appearanceDialog .appearance-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+#appearanceDialog .appearance-field select {
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 10px;
+}
+#appearanceDialog .appearance-field small {
   font-size: 12px;
-  opacity: 0.78;
+  line-height: 1.45;
+  color: var(--ds-ink-muted, #64748b);
+}
+#appearanceDialog .appearance-range-row {
+  grid-template-columns: 92px minmax(0, 1fr) 44px;
+}
+#appearanceDialog .appearance-range-row input[type="range"] {
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  accent-color: var(--art-accent, #2563eb);
+}
+#appearanceDialog .appearance-range-row output {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ds-ink-muted, #64748b);
+}
+#appearanceDialog .skin-scheme-row200 .skin-scheme-seg200 {
+  justify-self: start;
+}
+html[data-ui-style="clean"] #appearanceDialog :is(.appearance-theme, .appearance-scene-row) {
+  display: none;
+}
+#appearanceDialog .appearance-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-border-2, rgba(148, 163, 184, 0.28));
+}
+#appearanceDialog .appearance-foot .textbtn {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 13px;
 }
 .skin-mode-grid200 {
   display: grid;
@@ -3709,9 +3704,10 @@ nav.tabs .tab.active::after {
   appearance: none;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 10px 12px;
-  border-radius: 10px;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 8px;
   border: 1.5px solid var(--ds-border-2, rgba(148, 163, 184, 0.32));
   background: var(--ds-l1-bg, #ffffff);
   color: var(--ds-ink, #0f172a);
@@ -3729,19 +3725,6 @@ nav.tabs .tab.active::after {
 .skin-mode-card200.is-active {
   border-color: var(--ds-accent, #2563eb);
   background: var(--ds-accent-soft, rgba(37, 99, 235, 0.1));
-}
-.skin-scheme-row200 {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.skin-scheme-label200 {
-  font-size: 12.5px;
-  font-weight: 700;
-}
-.skin-scheme-label200 small {
-  font-weight: 500;
-  opacity: 0.8;
 }
 .skin-scheme-seg200 {
   display: inline-flex;
@@ -3793,8 +3776,13 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
 
 /* Ultra-narrow mobile polish (320px - 390px): zero horizontal overflow */
 @media (max-width: 520px) {
-  .skin-mode-grid200 {
-    grid-template-columns: 1fr;
+  #appearanceDialog :is(.skin-block200, .skin-scheme-row200, .appearance-theme) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  #appearanceDialog .appearance-range-row {
+    grid-template-columns: 84px minmax(0, 1fr) 40px;
+    gap: 10px;
   }
 }
 @media (max-width: 380px) {

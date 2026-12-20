@@ -3792,7 +3792,6 @@ self.addEventListener('fetch',e=>{
   const cTheme=rawCookie.match(/(?:^|;\s*)chuni_art_theme=([a-z]{2,16})/)?.[1]||'';
   const cUi=rawCookie.match(/(?:^|;\s*)chuni_ui_style=(clean|classic)/)?.[1]||'';
   const cScheme=rawCookie.match(/(?:^|;\s*)chuni_clean_scheme=(light|dark)/)?.[1]||'';
-  const cSafe=rawCookie.match(/(?:^|;\s*)chuni_copyright_safe=(1|0)/)?.[1]==='1';
   const validThemes=new Set(['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin']);
   // Same colours as src/theme-boot181.js and src/theme-controller.js, so first paint matches what the page script sets.
   const themeColors={xvx:'#eef4ff',mate:'#fff7ed',luminous:'#f0f9ff',sun:'#fef9c3',new:'#e0f2fe',paradiselost:'#0f1024',crystal:'#ecfeff',amazon:'#dcfce7',star:'#0b1224',air:'#e0f2fe',origin:'#161214'};
@@ -3809,10 +3808,10 @@ self.addEventListener('fetch',e=>{
   if(typeof BUILD_INFO!=='undefined'&&BUILD_INFO.appRevision)earlyHints198.push(`</app.js?v=${BUILD_INFO.appRevision}>; rel=preload; as=script`);
   const respHeaders198=new Headers(baseRes.headers);
   if(earlyHints198.length)respHeaders198.set('Link',earlyHints198.join(', '));
-  const needRewrite=wantClean||Boolean(effTheme&&effTheme!=='xvx')||cSafe||Boolean(validRoomCode197)||Boolean(splitThemeRev198)||Boolean(cleanCssRev198);
+  const needRewrite=wantClean||Boolean(effTheme&&effTheme!=='xvx')||Boolean(validRoomCode197)||Boolean(splitThemeRev198)||Boolean(cleanCssRev198);
   if(!needRewrite)return new Response(baseRes.body,{status:baseRes.status,headers:respHeaders198});
   let html=await baseRes.text();
-  const extraAttrs=(effTheme?` data-art-theme="${effTheme}"`:'')+(wantClean?` data-ui-style="clean"${cScheme?` data-clean-scheme="${cScheme}"`:''}`:'')+(cSafe?' data-copyright-safe="1"':'');
+  const extraAttrs=(effTheme?` data-art-theme="${effTheme}"`:'')+(wantClean?` data-ui-style="clean"${cScheme?` data-clean-scheme="${cScheme}"`:''}`:'');
   if(extraAttrs){
    html=html.replace('<html lang="zh-CN">','<html lang="zh-CN"'+extraAttrs+'>');
    html=html.replace('<body class="app-loading">','<body class="app-loading"'+extraAttrs+'>');

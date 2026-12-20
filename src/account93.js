@@ -1,11 +1,12 @@
 // Account presentation shares the same pearl panels as the rest of the console.
-function accountBrand93(title){return '<div class="account-brand93"><img class="account-mark93" src="'+themeURL('avatar-blue-whale-reference')+'" alt="大肥鹅" width="47" height="47" decoding="async"><div><small>DeepChuni | 深度查分</small><h3>'+title+'</h3></div></div>';}
+function accountBrand93(title,subtitle='DeepChuni | 深度查分'){return '<div class="account-brand93"><img class="account-mark93" src="'+themeURL('avatar-blue-whale-reference')+'" alt="大肥鹅" width="47" height="47" decoding="async"><div class="account-brand-text93"><small>'+subtitle+'</small><h3>'+title+'</h3></div></div>';}
 const renderAccountBefore93=renderAccountCenter;
 renderAccountCenter=function(){
  renderAccountBefore93();const root=$('#siteAccountBody'),dialog=$('#siteAccountDialog');if(!root||!dialog)return;
  dialog.dataset.accountState=siteUser?'member':authMode;
- const title=siteUser?'我的账号':authMode==='register'?'创建账号':authMode==='reset'?'重置密码':'欢迎回来';
- root.insertAdjacentHTML('afterbegin',accountBrand93(title));
+ const title=siteUser?esc(siteUser.display_name):authMode==='register'?'创建账号':authMode==='reset'?'重置密码':'欢迎回来';
+ root.insertAdjacentHTML('afterbegin',siteUser?accountBrand93(title,'@'+esc(siteUser.username)):accountBrand93(title));
+ if(siteUser){const brand=root.querySelector('.account-brand93'),actions=document.createElement('div'),logout=root.querySelector('#logoutAccount');actions.className='account-head-actions93';if(logout)actions.append(logout);brand.append(actions);}
  if(!siteUser){
   const copy=root.querySelector(':scope>p');if(copy&&authMode!=='reset')copy.remove();
   const oauth=root.querySelector('.source79-auth');if(oauth){oauth.classList.add('account-oauth93');oauth.insertAdjacentHTML('afterend','<div class="account-divider93">或使用本站账号</div>');}

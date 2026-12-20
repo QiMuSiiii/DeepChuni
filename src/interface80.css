@@ -1,15 +1,4 @@
 /* v80: Seamless atmospheric header glass (XVX & MATE) + Edit Profile bound sources & quick-sync card */
-.top {
-  height: 3px;
-  position: relative;
-  z-index: 41;
-  background: linear-gradient(90deg, #9cf558, #44e3d3 30%, #9b88f2 68%, #f196de 88%, #b9ff61);
-}
-
-body[data-art-theme=mate] .top {
-  background: linear-gradient(90deg, #ffd44d, #ffa63d 32%, #f47a93 66%, #ffd252);
-}
-
 body > header {
   position: sticky;
   top: 0;

@@ -200,9 +200,6 @@ html:root body[data-art-theme="star"].webview-render101:not(#_):not(#__):not(#__
    3. TOP RIBBON, DARK VELVET HEADER, OFFICIAL LOGO & NATIVE DARK CONTROLS
    ============================================================================ */
 
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .top {
-  background: linear-gradient(90deg, #be123c 0%, #f43f5e 26%, #fbbf24 60%, #fde047 86%, #fff3c4 100%) !important;
-}
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) > header {
   background: linear-gradient(180deg, rgba(24, 8, 13, 0.94) 0%, rgba(39, 13, 20, 0.90) 100%) !important;
   border-bottom: 1px solid rgba(251, 191, 36, 0.44) !important;

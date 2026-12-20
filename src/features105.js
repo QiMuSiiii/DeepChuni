@@ -3899,7 +3899,8 @@ if(typeof renderAccountCenter==='function'){
   renderAcctBase105();
   const body=$('#siteAccountBody');
   if(body&&!$('#accountToolsRow106')){
-   body.insertAdjacentHTML('beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">角色收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button></div>');
+   const toolsHost=body.querySelector('.account-head-actions93');
+   (toolsHost||body).insertAdjacentHTML(toolsHost?'afterbegin':'beforeend','<div id="accountToolsRow106"><button type="button" class="btn small" id="accountAvatarLibraryBtn106">角色收藏</button><button type="button" class="btn small" id="accountAppearanceBtn106">外观设置</button></div>');
    $('#accountAvatarLibraryBtn106').onclick=()=>{if(typeof openAvatarLibrary==='function')openAvatarLibrary();};
    $('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
   }

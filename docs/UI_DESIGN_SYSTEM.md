@@ -63,7 +63,7 @@ DeepChuni 追求成熟专业工具（如 Linear / Apple HIG / 精密街机数据
   - 必须同步设置 `color-scheme: dark`，且显式设置原生 `<select>` / `<option>` / `<input>` 的底色与字色。
   - **0 意外白块（Zero White Slabs）**：除有意保留的 SEGA 金属玩家底板（`silver / gold / platina / rainbow`）外，页面主面板、筛选条、表格、小游戏区、图鉴、名片制作器、许愿箱与全部 `<dialog>` 不得出现未适配的浅色/白底色块。
   - 顶栏/页脚官方 Logo 在暗色主题下必须取消 `mix-blend-mode: multiply`（改为 `normal` + 柔和微光），防止发黑。
-- **无官图录屏模式（Copyright-Safe）**与**独立 `/admin` 控制台**：
+- **独立 `/admin` 控制台**：
   - 任何跨 `/admin` 复用的样式（如 `src/social100.css` / `src/social101.css`）在引用 `var(--ds-...)` 时必须附带可读的浅色默认值，防止管理页无设计系统基础层时样式塌陷。
 
 ---

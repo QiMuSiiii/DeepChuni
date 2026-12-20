@@ -98,13 +98,13 @@ body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)
  text-align:center!important;width:100%!important;min-height:44px!important;
  margin:0!important;padding:10px 12px!important;box-sizing:border-box!important;
 }
-#siteAccountBody>#sourceHub79>.source79-actions{
+#siteAccountBody #sourceHub79>.source79-actions{
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;align-items:stretch!important;
 }
-#siteAccountBody>#sourceHub79>.source79-actions>.source79-auth{
+#siteAccountBody #sourceHub79>.source79-actions>.source79-auth{
  width:100%!important;min-width:0!important;margin:0!important;display:flex!important;
 }
-#siteAccountBody>#sourceHub79>.source79-actions>#accountLookup79{
+#siteAccountBody #sourceHub79>.source79-actions>#accountLookup79{
  grid-column:1/-1;width:100%!important;margin:0!important;min-height:42px!important;
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
 }

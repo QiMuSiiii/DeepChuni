@@ -257,19 +257,6 @@ try {
   assert.match(previewTitle || '', /PreviewPenguin197/, 'Preview banner renders real player name');
   await page.screenshot({ path: path.join(ARTIFACT_DIR, '03_preview_b50_desktop.png') });
 
-  // Desktop 04: Streamer Copyright-Safe Mode Toggle
-  await page.click('#appearanceBtn');
-  await page.waitForSelector('#appearanceDialog[open]');
-  await page.check('#copyrightSafeToggle197');
-  const safeAttr = await page.evaluate(() => document.documentElement.dataset.copyrightSafe);
-  assert.equal(safeAttr, '1', 'Copyright-safe toggle sets html[data-copyright-safe="1"]');
-  await page.keyboard.press('Escape');
-  await page.screenshot({ path: path.join(ARTIFACT_DIR, '04_copyright_safe_desktop.png') });
-  // Turn it back off so Daily screenshots show normal arcade theme
-  await page.click('#appearanceBtn');
-  await page.uncheck('#copyrightSafeToggle197');
-  await page.keyboard.press('Escape');
-
   // Desktop 05: Daily DeepChallenge Strip on Games Tab
   await page.click('nav.tabs [data-tab="games"]');
   await page.waitForSelector('#dailyChallengeStrip197', { timeout: 10000 });

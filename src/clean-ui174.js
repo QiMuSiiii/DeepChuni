@@ -460,19 +460,17 @@
   const curScheme=readScheme();
   const sysText=systemSchemeLabel();
   host.innerHTML=
-   `<div class="skin-block200">`+
-    `<div class="skin-block-head200"><strong>界面风格</strong><span>随时切换风格，功能与数据一致</span></div>`+
+   `<div class="appearance-row skin-block200"><span class="appearance-label">界面风格</span>`+
     `<div class="skin-mode-grid200" role="group" aria-label="界面风格切换">`+
-     `<button type="button" class="skin-mode-card200${!active?' is-active':''}" data-skin-style="classic" aria-pressed="${!active}"><b>街机主题</b><small>历代 CHUNITHM 官方版本主题与场景</small></button>`+
-     `<button type="button" class="skin-mode-card200${active?' is-active':''}" data-skin-style="clean" aria-pressed="${active}"><b>极简模式</b><small>落雪风格左侧导航，无角色干扰</small></button>`+
+     `<button type="button" class="skin-mode-card200${!active?' is-active':''}" data-skin-style="classic" aria-pressed="${!active}"><b>街机主题</b><small>历代官方版本主题与场景</small></button>`+
+     `<button type="button" class="skin-mode-card200${active?' is-active':''}" data-skin-style="clean" aria-pressed="${active}"><b>极简模式</b><small>左侧导航，无角色干扰</small></button>`+
     `</div>`+
-    `<div class="skin-scheme-row200"${active?'':' hidden'}>`+
-     `<span class="skin-scheme-label200">明暗 <small>（系统：${sysText}）</small></span>`+
-     `<div class="skin-scheme-seg200" role="group" aria-label="极简模式明暗">`+
-      `<button type="button" class="skin-seg-btn200" data-skin-scheme="light" aria-pressed="${curScheme==='light'}">浅色</button>`+
-      `<button type="button" class="skin-seg-btn200" data-skin-scheme="dark" aria-pressed="${curScheme==='dark'}">深色</button>`+
-      `<button type="button" class="skin-seg-btn200" data-skin-scheme="system" aria-pressed="${curScheme===null}">跟随系统（${sysText}）</button>`+
-     `</div>`+
+   `</div>`+
+   `<div class="appearance-row skin-scheme-row200"${active?'':' hidden'}><span class="appearance-label">明暗</span>`+
+    `<div class="skin-scheme-seg200" role="group" aria-label="极简模式明暗">`+
+     `<button type="button" class="skin-seg-btn200" data-skin-scheme="light" aria-pressed="${curScheme==='light'}">浅色</button>`+
+     `<button type="button" class="skin-seg-btn200" data-skin-scheme="dark" aria-pressed="${curScheme==='dark'}">深色</button>`+
+     `<button type="button" class="skin-seg-btn200" data-skin-scheme="system" aria-pressed="${curScheme===null}">跟随系统（${sysText}）</button>`+
     `</div>`+
    `</div>`;
   host.querySelectorAll('[data-skin-style]').forEach(btn=>{

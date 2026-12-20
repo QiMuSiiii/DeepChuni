@@ -1331,9 +1331,6 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
    ============================================================================ */
 
 /* 14.1 Top Accent Ribbon, Obsidian Header & Native Dark Inputs/Selects */
-body[data-art-theme="paradiselost"] .top {
-  background: linear-gradient(90deg, #28f0a8 0%, #0ea5e9 34%, #9333ea 68%, #e6f028 100%) !important;
-}
 body[data-art-theme="paradiselost"] > header {
   background: linear-gradient(180deg, rgba(18, 22, 31, 0.92) 0%, rgba(24, 29, 40, 0.88) 100%) !important;
   border-bottom: 1px solid rgba(56, 214, 168, 0.44) !important;
