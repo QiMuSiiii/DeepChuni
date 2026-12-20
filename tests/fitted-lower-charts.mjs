@@ -51,7 +51,12 @@ for (let i = 0; i < 16; i++) {
 }
 songs.push(song(20, 2, 12), song(21, 1, 8, { defaultLocked: true }), song(22, 1, 8, { deleted: true }));
 siteRows.push(row(20, 2, 32, 20), row(21, 1, 36, 12), row(22, 1, 36, 12), row(23, 1, 36, 12));
-const input = { cnCat: { songs }, jpCat: { songs: [song(1, 2, 11.6), song(23, 1, 8)] }, siteRows };
+const input = {
+  cnCat: { songs },
+  jpCat: { songs: [song(1, 2, 11.6), { ...song(23, 1, 8), version: 25500 }] },
+  intlCat: { songs: [song(24, 0, 2), song(25, 2, 11.2)] },
+  siteRows: [...siteRows, row(24, 0, 3, 3), row(25, 2, 3, 0)],
+};
 const baseline = computeFittedV188({ ...input, siteRows: siteRows.filter(r => r.d >= 2), includeLow: false });
 const expanded = computeFittedV188(input);
 assert.deepEqual(expanded.filter(c => !c.lowSite), baseline, 'older EXP / MAS curves remain identical');
@@ -70,7 +75,18 @@ for (const d of [0, 1, 2]) {
   assert.equal(byKey.has('19:' + d), false, 'no observed plays');
 }
 assert.equal(byKey.get('1:2').official, 11.2, 'use current CN value even when JP differs');
-for (const id of [21, 22, 23]) assert.equal(byKey.has(id + ':1'), false, 'locked, deleted, JP-only');
+assert.equal(byKey.has('21:1'), false, 'locked charts stay excluded');
+assert.equal(byKey.get('23:1').version, 25500);
+for (const [key, regions, n, official] of [['22:1', 0, 36, 8], ['23:1', 2, 36, 8], ['24:0', 4, 3, 2], ['25:2', 4, 3, 11.2]]) {
+  const c = byKey.get(key);
+  assert.equal(c.regions, regions);
+  assert.equal(c.official, official);
+  assert.equal(c.site.n, n);
+  assert.equal(c.site.src, '站内');
+  assert.notEqual(c.site.fit, official);
+  assert.equal(sourceMaskForResult(c), 5);
+  assert.deepEqual(c.hyb, { ...c.site, src: '仅站内' });
+}
 
 // Identical within-band rates must not penalise a chart whose players are
 // almost entirely in the weaker band. A chart cannot supply its own baseline.
@@ -93,15 +109,20 @@ assert.throws(() => assertFittedTable221({ m: Array(3000).fill(null) }, { baseli
 
 const calls = [];
 globalThis.queryCatalogFor = async (region, version) => { calls.push([region, version]); return { songs: [] }; };
-globalThis.defaultConstantVersion = () => 24527;
+globalThis.defaultConstantVersion = region => ({ cn: 24527, jp: 25500, intl: 25100 })[region];
 try {
   await loadCatalogs221(null);
-  assert.deepEqual(calls[0], ['cn', 24527]);
+  assert.deepEqual(calls.splice(0), [['cn', 24527], ['jp', 25500], ['intl', 25100]]);
+  await loadCatalogs221(null, { cnCat: input.cnCat, jpCat: input.jpCat });
+  assert.deepEqual(calls.splice(0), [['intl', 25100]]);
+  delete globalThis.defaultConstantVersion;
+  await loadCatalogs221(null);
+  assert.deepEqual(calls, [['cn', 24527], ['jp', 25500], ['intl', 25000]]);
 } finally {
   delete globalThis.queryCatalogFor;
   delete globalThis.defaultConstantVersion;
 }
-console.log('Lower chart fit: SQL buckets, CN coverage, peer controls, source masks, retention and high-chart stability PASS');
+console.log('Lower chart fit: SQL buckets, all regions, peer controls, source masks, retention and high-chart stability PASS');
 
 // Test the upgrade from a live high-chart snapshot without invoking full IRT.
 // An expired lease can be reclaimed. A concurrent new daily snapshot wins.
@@ -112,7 +133,7 @@ for(let i=0;i<2500;i++){
 }
 const legacyBytes=gzipSync(JSON.stringify(legacy));
 Object.assign(globalThis, helpers, { computeFittedV188,
-  queryCatalogFor: async region => region==='cn'?input.cnCat:region==='jp'?input.jpCat:{songs:[]} });
+  queryCatalogFor: async region => region==='cn'?input.cnCat:region==='jp'?input.jpCat:input.intlCat });
 try{
  for (const mode of ['fresh','expired','locked','race']){
   const writes=[], tasks=[];
@@ -133,7 +154,7 @@ try{
   };
   const env={SOCIAL_IMAGES:bucket,DB:{prepare(sql){
     assert.equal(sql,FITTED_LOWER_SQL221);
-    return {all:async()=>({results:[...siteRows,...Array(1000).fill(row(99999,0,1,0))]})};
+    return {all:async()=>({results:[...input.siteRows,...Array(1000).fill(row(99999,0,1,0))]})};
   }}};
   const ctx={waitUntil:p=>tasks.push(p)};
   const invoke=()=>publicFittedConstantsApi221(new Request('https://test.local/api/fitted-constants'),env,ctx);
@@ -148,7 +169,9 @@ try{
   }else{
    assert.deepEqual(writes.find(w=>w.key===FITTED_PREV_KEY221).data, legacyBytes);
    const updated=JSON.parse(gunzipSync(saved.data));
-   assert.equal(updated.lowSiteCount,51);
+   assert.equal(updated.lowSiteCount,55);
+   assert.deepEqual(updated.m['23:1'],table.m['23:1']);
+   assert.equal(updated.src['25:2'],5);
    assert.deepEqual(updated.m['1:2'],table.m['1:2']);
    assert.deepEqual(updated.m['1:3'],legacy.m['1:3']);
    assert.deepEqual(updated.wo,legacy.wo);
