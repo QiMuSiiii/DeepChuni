@@ -7,7 +7,8 @@ let a=await call('/api/auth/register','POST',{username:'alice',password:'example
 let b=await call('/api/auth/register','POST',{username:'bob',password:'example-test-456'});const bob=b.cookie;assert.equal(b.status,201);
 assert.equal((await call('/api/account','PATCH',{qq:'12345'},alice,'https://evil.local')).status,403);
 assert.equal((await call('/api/account','PATCH',{qq:'12345'},alice)).status,200);
-assert.equal((await call('/api/session','GET',null,alice)).data.user.qq,'12345');assert.equal((await call('/api/session','GET',null,alice)).data.user.qq_verified,0);
+// The QQ number is set only by binding through the bot; a PATCH cannot write it.
+assert.equal((await call('/api/session','GET',null,alice)).data.user.qq,null);assert.deepEqual((await call('/api/session','GET',null,alice)).data.user.qq_bot,{linked:false,qqs:[]});assert.equal((await call('/api/session','GET',null,alice)).data.user.qq_verified,0);
 assert.equal((await call('/api/auth/login','POST',{username:'alice',password:'wrong'})).status,401);
 assert.equal((await call('/api/sources')).status,401);
 assert.equal((await call('/api/sources','POST',{mode:'personal',token:'guest-forbidden'})).status,401);

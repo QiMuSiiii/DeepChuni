@@ -3246,13 +3246,15 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/account/visit'&&method==='POST'){const user=await session(request,env);await recordVisit97(user,env,false);return json({ok:true});}
  if(path==='/api/session'){
   const user=await session(request,env,false);
-  const [,sources,manualScores,lxnsIdRow,profileCard]=await Promise.all([
+  const [,sources,manualScores,lxnsIdRow,profileCard,qqLinks]=await Promise.all([
    recordVisit97(user,env,true),
    user?listSources(user,env,ctx):Promise.resolve([]),
    manualScoresFor(user,env),
    user?env.DB.prepare("SELECT 1 FROM identities WHERE provider='lxns' AND user_id=?").bind(user.id).first():Promise.resolve(null),
-   user?readUserProfileCard236(user.id,env):Promise.resolve(null)
+   user?readUserProfileCard236(user.id,env):Promise.resolve(null),
+   user?qqLiveLinks(env,user.id,user.preferences).catch(()=>null):Promise.resolve(null)
   ]);
+  if(user)user.qq_bot={linked:!!qqLinks?.total,qqs:qqLinks?.qqs||[]};
   const quickSyncSourceId=sources.find(s=>s.quickSyncPriority)?.id||null;
   const activeSourceId=user?(sources.find(s=>s.id===user.active_source_id)?.id||quickSyncSourceId||sources[0]?.id||null):null;
   if(user)user.admin_access=isBoundAdmin222(user,env);
@@ -3472,7 +3474,7 @@ self.addEventListener('fetch',e=>{
   return json({ok:true,user,message:'密码重置成功，已自动登录'},200,{'Set-Cookie':await issueSession(user,env)});
  }
  if(path==='/api/auth/logout'&&method==='POST'){const token=request.headers.get('Cookie')?.match(/chuni_session=([a-f0-9]{64})/)?.[1];if(token&&env.DB)await env.DB.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await hash(token)).run();return json({ok:true},200,{'Set-Cookie':cookie('',0)});}
- if(path==='/api/account'&&method==='PATCH'){const user=await session(request,env),b=await body(request),qq=String(b.qq||'').trim(),name=String(b.displayName||user.display_name).trim();if(qq&&!/^[1-9]\d{4,11}$/.test(qq))throw new AppError('请填写5–12位有效QQ号');if(!name||name.length>32)throw new AppError('显示名须为1–32个字符');await env.DB.prepare('UPDATE users SET qq=?,display_name=? WHERE id=?').bind(qq||null,name,user.id).run();return json({user:{...user,qq:qq||null,display_name:name,admin_access:isBoundAdmin222(user,env)},qqVerified:false});}
+ if(path==='/api/account'&&method==='PATCH'){const user=await session(request,env),b=await body(request),name=String(b.displayName||user.display_name).trim();if(!name||name.length>32)throw new AppError('显示名须为1–32个字符');await env.DB.prepare('UPDATE users SET display_name=? WHERE id=?').bind(name,user.id).run();return json({user:{...user,display_name:name,admin_access:isBoundAdmin222(user,env)}});}
  if(path==='/api/account'&&method==='DELETE'){
   const user=await session(request,env),b=await body(request,2048);
   await rateAuth(request,env,'auth');

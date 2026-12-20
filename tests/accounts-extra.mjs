@@ -11,7 +11,7 @@ try{
  const a=await call('/api/auth/register','POST',{username:'alice',password:'correct horse battery',displayName:'Alice'});assert.equal(a.response.status,201);assert.match(a.response.headers.get('Set-Cookie'),/HttpOnly/);assert.match(a.response.headers.get('Set-Cookie'),/Secure/);
  const stored=await DB.prepare('SELECT password_hash FROM users WHERE username=?').bind('alice').first();assert.notEqual(stored.password_hash,'correct horse battery');
  assert.equal((await call('/api/auth/login','POST',{username:'alice',password:'wrong'})).response.status,401);
- const account=await call('/api/account','PATCH',{qq:'123456789',displayName:'Alice'},a.cookie);assert.equal(account.result.user.qq,'123456789');assert.equal(account.result.qqVerified,false);
+ const account=await call('/api/account','PATCH',{qq:'123456789',displayName:'Alice'},a.cookie);assert.ok(!account.result.user.qq,'QQ number is not user-editable');assert.equal(account.result.user.display_name,'Alice');
  const saved=await call('/api/sources','POST',{mode:'personal',token:'fixture-token1'},a.cookie);assert.equal(saved.response.status,200);const id=saved.result.sourceId;assert(id);assert.equal(saved.result.recents.length,1);assert.equal(saved.result.meta.recentsStatus,'ready');
  const dbSource=await DB.prepare('SELECT credentials,payload FROM sources WHERE id=?').bind(id).first();assert(!dbSource.credentials.includes('fixture-token1'));assert(!dbSource.payload.includes('fixture-token1'));
  assert.equal((await call('/api/sources/'+id)).response.status,401);

@@ -39,7 +39,10 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
 #siteAccountBody .auth-switch-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:0;padding-top:5px}
 #siteAccountBody .auth-switch-links .textbtn{font-size:12px;min-height:32px;padding:4px 0;color:var(--card-ink93)}
 #siteAccountBody #accountSettings,#siteAccountBody .account-password-card{padding:15px;border:1px solid var(--card-line93);border-radius:15px;background:linear-gradient(130deg,#ffffffe3,#f3effbd9);display:grid;gap:12px}
-.account-qq-hint93{display:block;white-space:nowrap;font-size:11px!important;font-weight:400;color:var(--card-muted93);line-height:1.4}
+.account-qq-hint93{display:block;font-size:11px!important;font-weight:400;color:var(--card-muted93);line-height:1.4}
+.account-qq-hint93 a{color:inherit;text-decoration:underline}
+#siteAccountBody #accountQQ[readonly]{cursor:default;border-style:dashed;background:transparent;box-shadow:none;outline:0}
+#siteAccountBody #accountQQ[readonly]:placeholder-shown{color:var(--card-muted93)}
 #siteAccountBody #settingsStatus{font-size:12px;color:var(--card-muted93)}
 #siteAccountBody .account-card-header h4{margin:0 0 4px;font-size:15px}#siteAccountBody .account-card-header small{font-size:11px;line-height:1.6}
 #siteAccountBody #passwordForm{display:grid;gap:12px}
