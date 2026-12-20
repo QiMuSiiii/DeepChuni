@@ -20,7 +20,7 @@ const VER_LABELS107={
  14000:'CRYSTAL',14500:'CRYSTAL PLUS',15000:'PARADISE',15500:'PARADISE LOST',
  20000:'NEW',20500:'NEW PLUS',21000:'SUN',21500:'SUN PLUS',
  22000:'LUMINOUS',22500:'LUMINOUS PLUS',23000:'VERSE',24000:'X-VERSE',
- 24500:'X-VERSE-X',25000:'MATE'
+ 24500:'X-VERSE-X',25000:'MATE',25500:'MATE PLUS'
 };
 
 // ============================================================================
@@ -1160,7 +1160,7 @@ if(typeof renderRankingList==='function'){
    const label=comboSummaryLabel107();
    const verMeta=typeof CONSTANT_VERSIONS!=='undefined'?CONSTANT_VERSIONS.find(v=>v.version===Number(constantVersion)):null;
    const verTag=verMeta&&typeof versionLabel==='function'?versionLabel(verMeta):'';
-   const latestVer=libraryRegion==='cn'?24500:25000;
+   const latestVer=typeof defaultConstantVersion==='function'?defaultConstantVersion(libraryRegion):(libraryRegion==='cn'?24500:25500);
    const cutoffSuffix=Number(constantVersion)<latestVer&&verTag?` · 截至 ${verTag} 定数`:'';
    $('#listTitle').innerHTML=`自定义分表 <small>${list.length} / ${targetLimit} 条 · ${esc(label)}${esc(cutoffSuffix)}</small>`;
    const vn=$('#viewNote');
