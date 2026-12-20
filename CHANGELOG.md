@@ -1,3 +1,12 @@
+# v340 · 谱面详情弹窗覆盖链折叠
+
+2026-12-20，基于 v339。
+
+- 变更：谱面详情弹窗原先由 10 层 `detail=function(){…}` 逐层包装拼出（`app.js` 之后依次经 features、evolution、score-editor、lxns79、motion89、features105、features107、arcade-core151、chunk-loader198），现改为 `features.js` 里一个按同样顺序调用各段的 `detail()`，闭包模块通过已有的 `window.DeepChuni105 / DeepChuni107 / DeepChuniArcade151` 导出自己的那段。encyclopedia158、story-archive139 中从未生效的两层包装（被 `__detailLazyManaged198` 跳过）连同该标记一并删除。界面与行为不变。
+- 验证：详情弹窗 DOM 快照（游客演示与登录用户 × 已游玩 / 未游玩 / ULTIMA / WORLD'S END / BASIC / 删除曲 × 4 个标签页，以及难度切换，共 59 个状态）与改动前逐字节一致，两侧均无页面错误；`dx:style-golden`（X-VERSE-X、简洁暗色 × 375×812、1440×900 × 详情弹窗、乐曲成绩）全部一致；12 个纯 Node 测试与 7 个浏览器测试（lxns79、待打弹窗叠放、v164、tools91、v162、priority95、落雪回写）通过；结构债务 frontendOverrides 55 → 47。
+- 部署：合并 main 后由 Auto Deploy Production 自动发布，无数据库迁移。
+- 已知限制：各段仍先输出 HTML、再由 `organizeDetailDialog223` 搬入标签页，这部分随下一步详情弹窗体验改版一起重写。
+
 # v339 · 首页下一步目标重做、称号目标与 QQ 绑定页精简
 
 2026-12-20，基于 v338。
