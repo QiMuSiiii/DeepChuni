@@ -208,12 +208,9 @@ try {
 
   // 5. Switch to MATE theme on mobile (expanding unified settings fold) and capture Profile + Community
   await mpage.locator('[data-tab="profile"]').click();
-  if (await mpage.locator('#recordsOptions88').count() && !(await mpage.locator('#recordsOptions88').evaluate(e => e.open))) {
-    await mpage.locator('#recordsOptions88 > summary').click();
-  }
-  await mpage.locator('#constantTools select[data-art-theme-control]').waitFor();
-  await mpage.locator('#constantTools select[data-art-theme-control]').selectOption('mate');
-  await mpage.locator('#recordsOptions88 > summary').click();
+  await mpage.locator('#appearanceBtn').click();
+  await mpage.locator('#appearanceDialog select[data-art-theme-control]').selectOption('mate');
+  await mpage.locator('#appearanceDialog .close').click();
   await mpage.waitForFunction(() => document.body.dataset.artTheme === 'mate');
   await mpage.evaluate(() => { document.querySelector('#toast').textContent = ''; });
   await mpage.screenshot({ path: `${out}/mobile-mate-profile.png` });

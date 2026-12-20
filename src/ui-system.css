@@ -72,6 +72,37 @@
     font-size: 13px;
   }
 
+  /* 外观设置：桌面显示文字，手机收成图标按钮（标题栏是手机上唯一的常驻外观入口）。 */
+  #appearanceBtn .appearance-icon {
+    display: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  @media (max-width: 760px) {
+    .workspace-heading > #appearanceBtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 var(--ds-h-md);
+      width: var(--ds-h-md);
+      padding: 0;
+    }
+
+    #appearanceBtn .appearance-icon {
+      display: block;
+    }
+
+    #appearanceBtn .appearance-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
   .workspace-heading #skinQuickBar200 {
     min-height: var(--ds-h-md);
     height: var(--ds-h-md);
@@ -354,7 +385,7 @@
       flex: 0 0 auto;
     }
 
-    #v105ScopeBar :is(.pure-cn-btn105, .merge-control105 select, .mobile-appear-btn105) {
+    #v105ScopeBar :is(.pure-cn-btn105, .merge-control105 select) {
       min-height: var(--ds-h-sm);
       height: var(--ds-h-sm);
       border-radius: var(--ds-r-sm);
@@ -980,7 +1011,7 @@
       display: none;
     }
 
-    #v105ScopeBar :is(.pure-cn-btn105, .merge-control105 select, .mobile-appear-btn105) {
+    #v105ScopeBar :is(.pure-cn-btn105, .merge-control105 select) {
       min-height: 24px;
       height: 24px;
     }
@@ -1272,6 +1303,101 @@
   }
 
   /* --------------------------------------------------------------------------
+     Leaderboard privacy dialog: per-board modes and per-field visibility
+     -------------------------------------------------------------------------- */
+  #leaderboardSettings :is(.lb-board-modes, .lb-show-fields) {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  #leaderboardSettings .lb-board-modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  #leaderboardSettings :is(.lb-board-modes, .lb-show-fields) label {
+    margin: 0;
+  }
+
+  #leaderboardSettings .lb-board-modes label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    padding: 3px 3px 3px 10px;
+    border: 1px solid var(--card-line93, rgba(132, 118, 174, 0.24));
+    border-radius: var(--ds-r-sm);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 400px) {
+    #leaderboardSettings .lb-board-modes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  #leaderboardSettings .lb-board-modes select {
+    flex: 0 1 auto;
+    min-width: 0;
+    height: 28px;
+    min-height: 28px;
+    padding: 0 20px 0 8px;
+    border-radius: var(--ds-r-xs);
+    font-size: 12px;
+  }
+
+  #leaderboardSettings .lb-show-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  #leaderboardSettings :is(.lb-board-modes, .lb-show-fields) legend {
+    margin: 0 0 6px;
+    padding: 0;
+    font-size: 12px;
+    color: var(--ds-ink-muted, #64748b);
+  }
+
+  #leaderboardSettings .lb-show-fields label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--card-line93, rgba(132, 118, 174, 0.24));
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  #leaderboardSettings .lb-show-fields label:has(input:checked) {
+    border-color: var(--ranking-choice-accent, var(--ds-accent));
+    color: var(--ranking-choice-accent, var(--ds-accent));
+  }
+
+  #leaderboardSettings .lb-show-fields input {
+    margin: 0;
+    accent-color: var(--ranking-choice-accent, var(--ds-accent));
+  }
+
+  #leaderboardSettings .lb-show-fields:disabled {
+    opacity: 0.5;
+  }
+
+  #leaderboardSettings .lb-show-fields:disabled label {
+    cursor: not-allowed;
+  }
+
+  /* --------------------------------------------------------------------------
      Stage 3 · Profile home
      Every home block shares the workspace width; on wide screens the penguin
      sits beside the player card instead of under it, and on narrower screens
@@ -1281,6 +1407,43 @@
     max-width: none;
     margin-left: 0;
     margin-right: 0;
+  }
+
+  /* 数据源栏：切换芯片 + 成绩来源 / 多源合并（由 renderConstantTools105 移入）+ 管理数据源。
+     手机上芯片与「管理数据源」占第一行，来源与合并换到第二行。 */
+  .home-source-bar226 .hsb-actions226 > .merge-control105 select {
+    min-height: 28px;
+    height: 28px;
+  }
+
+  @media (max-width: 760px) {
+    .home-source-bar226 {
+      flex-wrap: wrap;
+      row-gap: 6px;
+    }
+
+    .home-source-bar226 .hsb-actions226 {
+      display: contents;
+    }
+
+    .home-source-bar226 #homeQuickManageBtn226 {
+      order: 1;
+    }
+
+    .home-source-bar226 #scoreScopeWrap164 {
+      order: 2;
+      flex: 0 0 auto;
+    }
+
+    .home-source-bar226 #mergeControlWrap105 {
+      order: 2;
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .home-source-bar226 #mergeControlWrap105 select {
+      width: 100%;
+    }
   }
 
   /* ≥961px pins the CHUNITHM / 底板 corner labels absolutely (arcade-hud141 §16)

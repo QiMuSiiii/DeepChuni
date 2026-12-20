@@ -6,8 +6,7 @@
  background:var(--glass-surface);box-shadow:var(--glass-shadow);
  box-sizing:border-box;max-width:100%;
 }
-.mobile-appear-btn105{display:none!important}
-.pure-cn-btn105,.mobile-appear-btn105{
+.pure-cn-btn105{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px;
  min-height:36px!important;height:36px!important;padding:0 10px!important;border-radius:10px!important;
  font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important;box-sizing:border-box!important;
@@ -15,7 +14,7 @@
  box-shadow:0 2px 8px rgba(62,44,108,.06),inset 0 1px 0 rgba(255,255,255,.72)!important;
  color:#35274c!important;margin:0!important;
 }
-body[data-art-theme=mate] .pure-cn-btn105,body[data-art-theme=mate] .mobile-appear-btn105{
+body[data-art-theme=mate] .pure-cn-btn105{
  color:#533b0a!important;
 }
 .pure-cn-btn105[aria-pressed="true"],.pure-cn-btn105.is-active{
@@ -33,9 +32,8 @@ body[data-art-theme=mate] .pure-cn-btn105,body[data-art-theme=mate] .mobile-appe
  color:var(--ds-ink-2,#35274c);text-overflow:ellipsis;
 }
 body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)}
-@media(min-width:761px){.mobile-appear-btn105{display:none!important}}
 
-/* Mobile unified 3x2 settings grid: all 6 buttons/selects share identical column widths, heights & crystal styling */
+/* Mobile settings grid: library controls and scope buttons share column widths, heights & crystal styling */
 @media(max-width:760px){
  body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88{
   margin:6px 0 9px;border:1px solid var(--glass-border,rgba(255,255,255,.72));
@@ -52,25 +50,22 @@ body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)
   padding:9px 10px;display:grid;gap:8px;min-width:0;
  }
  body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools{
-  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
   gap:8px 6px!important;align-items:end;flex-wrap:nowrap!important;
   margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
   box-shadow:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
  }
- body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>label,
- body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>.art-theme-control{
+ body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>label{
   width:100%!important;min-width:0!important;max-width:100%!important;
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;
   justify-content:stretch!important;justify-items:stretch!important;
   gap:4px!important;flex:none!important;font-size:11.5px!important;font-weight:700!important;
   color:#4a3966!important;white-space:nowrap;margin:0!important;
  }
- body[data-art-theme=mate]:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>label,
- body[data-art-theme=mate]:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>.art-theme-control{
+ body[data-art-theme=mate]:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>label{
   color:#5a410e!important;
  }
- body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>label select,
- body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>.art-theme-control select{
+ body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88 #constantTools>label select{
   box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important;
   padding:0 6px!important;font-size:12px!important;font-weight:700!important;
   min-height:36px!important;height:36px!important;border-radius:10px!important;
@@ -84,19 +79,17 @@ body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)
   display:none!important;
  }
  #recordsOptions88 #v105ScopeBar{
-  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;
   align-items:stretch!important;width:100%!important;margin:0!important;padding:0!important;
   border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
  }
  #recordsOptions88 #v105ScopeBar>.pure-cn-btn105,
- #recordsOptions88 #v105ScopeBar>.mobile-appear-btn105,
  #recordsOptions88 #v105ScopeBar>.merge-control105 select{
   width:100%!important;min-width:0!important;max-width:100%!important;
   min-height:36px!important;height:36px!important;padding:0 6px!important;
   font-size:12px!important;font-weight:700!important;border-radius:10px!important;
   justify-content:center!important;box-sizing:border-box!important;margin:0!important;
  }
- .mobile-appear-btn105{display:inline-flex!important}
 }
 
 /* Account Center: symmetrical Fish & LXNS OAuth bind buttons + opaque sticky dialoghead */
@@ -161,7 +154,7 @@ body[data-art-theme=mate]:is(.mobile-render104,.lowmotion,.webview-render101)>he
  background:linear-gradient(135deg,#fff7fa,#ffe7ef)!important;
 }
 .workspace-heading>#appearanceBtn{margin-left:auto;flex:0 0 auto}
-.workspace-heading>#appearanceBtn+#globalSync{margin-left:0}
+.workspace-heading>#appearanceBtn~.btn{margin-left:0}
 @media(max-width:760px){
  body>header{
   background:linear-gradient(125deg,rgba(234,248,255,.98) 0%,rgba(241,245,255,.97) 52%,rgba(247,238,255,.98) 100%)!important;

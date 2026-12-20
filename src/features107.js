@@ -1648,67 +1648,6 @@ async function saveLeaderboardSettings(patch){
  if(tab==='leaderboard')fetchAndRenderLeaderboard107(true);
 }
 
-function openLeaderboardSettings(){
- if(!siteUser)return;
- let dialog=$('#leaderboardSettings');
- if(!dialog){
-  dialog=document.createElement('dialog');
-  dialog.id='leaderboardSettings';
-  dialog.setAttribute('aria-labelledby','leaderboardSettingsTitle');
-  document.body.append(dialog);
- }
- const draft=leaderboardPreferences(siteUser.preferences);
- const choices=[['public','公开上榜'],['anonymous','匿名上榜'],['off','不参与排名']];
- dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2 id="leaderboardSettingsTitle">上榜设置</h2><button class="btn small leaderboard-settings-close">关闭</button></form>
- <form class="insight-body leaderboard-settings-form">
-  <p class="lb-settings-note215">适用于 OP、Rating、单曲和角色等级榜</p>
-  <fieldset class="leaderboard-mode-options" aria-label="上榜模式">
-  ${choices.map(([mode,label])=>`<label><input type="radio" name="mode" value="${mode}" ${draft.mode===mode?'checked':''}><span>${label}</span></label>`).join('')}
-  </fieldset>
-  <div class="leaderboard-anon-settings" ${draft.mode==='anonymous'?'':'hidden'}>
-   <div class="leaderboard-anon-preview"><span class="avatar-clip138 leaderboard-anon-clip138"><img class="avatar-head138" width="40" height="40" alt=""></span><strong></strong></div>
-   <div class="leaderboard-anon-actions"><button type="button" class="btn small" data-pick-rank-avatar>选择角色</button><button type="button" class="btn small" data-random-rank-avatar>随机抽选</button></div>
-  </div>
-  <p class="err" role="alert" hidden></p><button type="submit" class="btn gold">保存设置</button>
- </form>`;
- const form=dialog.querySelector('.leaderboard-settings-form'),preview=form.querySelector('.leaderboard-anon-preview'),anon=form.querySelector('.leaderboard-anon-settings'),errorBox=form.querySelector('[role=alert]');
- function paint(){
-  anon.hidden=draft.mode!=='anonymous';
-  const prevImg=preview.querySelector('img');
-  prevImg.src=typeof themeHeadURL==='function'?themeHeadURL(draft.avatarId):themeURL(draft.avatarId);
-  if(typeof frameAvatarHead138==='function')frameAvatarHead138(prevImg);
-  preview.querySelector('strong').textContent=avatarLibraryName(draft.avatarId)+'【匿名】';
- }
- function setAvatar(id){draft.avatarId=id;paint();}
- function showError(error){errorBox.hidden=false;errorBox.textContent=error.message;}
- form.onchange=()=>{draft.mode=form.elements.mode.value;paint();};
- form.querySelector('[data-pick-rank-avatar]').onclick=()=>openAvatarLibrary('leaderboard',{selected:draft.avatarId,onChoose:setAvatar});
- const random=form.querySelector('[data-random-rank-avatar]');
- random.onclick=async()=>{
-  random.disabled=true;
-  try{
-   const catalogue=await ensureAvatarCatalogue();
-   const choices=catalogue.avatars.filter(avatar=>avatar.id!==draft.avatarId);
-   if(dialog.open&&choices.length)setAvatar(choices[Math.floor(Math.random()*choices.length)].id);
-  }catch(error){showError(error);}
-  finally{random.disabled=false;}
- };
- form.onsubmit=async event=>{
-  event.preventDefault();
-  const save=form.querySelector('[type=submit]');
-  save.disabled=true;errorBox.hidden=true;
-  try{
-   await saveLeaderboardSettings({mode:draft.mode,avatarId:draft.avatarId});
-   dialog.close();
-   toast('上榜设置已保存');
-  }catch(error){showError(error);}
-  finally{save.disabled=false;}
- };
- paint();
- if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else if(!dialog.open)dialog.showModal();
- if(!AVATARS.some(avatar=>avatar.id===draft.avatarId))ensureAvatarCatalogue().then(()=>{if(dialog.open)paint();}).catch(showError);
-}
-
 function lbRankBadgeMarkup107(rank,tied){
  const cls=rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-n';
  return `<div class="lb-rank-box107 ${cls}"><span class="lb-rank-num107">#${rank}</span>${tied?'<small class="lb-tied-tag107">并列</small>':''}</div>`;
@@ -2126,7 +2065,7 @@ function paintLeaderboardDOM107(){
  };
  if($('#lbOpSort276'))$('#lbOpSort276').onchange=e=>applyLbOpSort(e.target.value);
  root.querySelectorAll('[data-lb-op-sort]').forEach(btn=>{btn.onclick=()=>applyLbOpSort(btn.dataset.lbOpSort);});
- if($('#openLeaderboardSettings'))$('#openLeaderboardSettings').onclick=openLeaderboardSettings;
+ if($('#openLeaderboardSettings'))$('#openLeaderboardSettings').onclick=()=>ensureChunk198('lb-settings').then(()=>window.openLeaderboardSettings()).catch(()=>toast('上榜设置加载失败，请重试'));
  if($('#lbSwitchToSongBtn107'))$('#lbSwitchToSongBtn107').onclick=()=>{lbState107.type='song';fetchAndRenderLeaderboard107();};
  if($('#lbGoLoginBtn107'))$('#lbGoLoginBtn107').onclick=()=>$('#siteAccountBtn')?.click();
 

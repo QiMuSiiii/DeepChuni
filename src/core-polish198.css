@@ -45,8 +45,7 @@
   gap:8px 12px;
   margin-bottom:8px;
  }
- body #constantTools > label,
- body #constantTools > .art-theme-control{
+ body #constantTools > label{
   font-size:12px;
   color:var(--ds-ink-2,#334c73);
   font-weight:700;
@@ -2743,7 +2742,6 @@ html:root body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-
 }
 @media(max-width:760px){
   html:root body .workspace-heading > #quickBindTopBtn226{
-    margin-left:auto;
     min-height:34px;
     height:34px;
     padding:0 10px;

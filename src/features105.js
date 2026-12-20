@@ -428,7 +428,17 @@ function renderConstantTools105(){
   scopeWrap.querySelector('#allScoresModeBtn164').onclick=()=>applyScoreScope(false);
   scopeWrap.querySelector('#pureCnToggle105').onclick=()=>applyScoreScope(true);
  }
- if(scopeWrap.parentElement!==bar||scopeWrap.previousElementSibling!==delWrap)delWrap.after(scopeWrap);
+ // 成绩来源与多源合并属于数据源选项：主页放进数据源栏（管理数据源左侧），其余页面留在曲库面板。
+ const homeSlot=tab==='profile'&&siteUser&&cloudSources.length?$('#homeSourceBar226 .hsb-actions226'):null;
+ if(homeSlot){
+  if(scopeWrap.parentElement!==homeSlot||homeSlot.firstElementChild!==scopeWrap)homeSlot.prepend(scopeWrap);
+ }else if(scopeWrap.parentElement!==bar||scopeWrap.previousElementSibling!==delWrap)delWrap.after(scopeWrap);
+ // 只有成绩里可能混入导入、手动或其他数据源时，这个切换才会改变结果；已开启时保留以便关闭。
+ const scopeRelevant=pureCnOnly105||(regInfo164.base==='cn'&&Boolean(siteUser)&&(
+  cloudSources.some(s=>!isCnProberSource164(s))||
+  manualScores.length>0||
+  (typeof scoreOverridesFor==='function'&&Object.keys(scoreOverridesFor(current)||{}).length>0)));
+ scopeWrap.hidden=!scopeRelevant;
  const allBtn=scopeWrap.querySelector('#allScoresModeBtn164');
  const pureBtn=scopeWrap.querySelector('#pureCnToggle105');
  if(allBtn){
@@ -454,22 +464,9 @@ function renderConstantTools105(){
    if(typeof render==='function')render();
   };
  }
- if(mergeWrap.parentElement!==bar||mergeWrap.previousElementSibling!==scopeWrap)scopeWrap.after(mergeWrap);
- mergeWrap.hidden=false;
+ if(mergeWrap.parentElement!==scopeWrap.parentElement||mergeWrap.previousElementSibling!==scopeWrap)scopeWrap.after(mergeWrap);
+ mergeWrap.hidden=!showMerge;
  $('#mergeStrategy105').value=mergeStrategy105;
-
- let mobAppear=$('#mobileAppearBtn105');
- if(!mobAppear){
-  mobAppear=document.createElement('button');
-  mobAppear.type='button';
-  mobAppear.id='mobileAppearBtn105';
-  mobAppear.className='btn small mobile-appear-btn105';
-  mobAppear.textContent='外观';
-  mobAppear.title='打开外观、背景与面板透明度设置';
-  mobAppear.onclick=()=>$('#appearanceBtn')?.click();
- }
- if(mobAppear.parentElement!==bar)bar.append(mobAppear);
- else if(bar.lastElementChild!==mobAppear)bar.append(mobAppear);
 }
 
 // 5. To-Do Queue (/api/todos + guest fallback)

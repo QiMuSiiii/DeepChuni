@@ -1163,7 +1163,7 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 @media (max-width: 760px) {
   body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105:not([hidden]) {
     display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
     align-items: stretch !important;
   }
@@ -1189,15 +1189,6 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
     height: 36px !important;
     min-height: 36px !important;
     width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105 #mobileAppearBtn105 {
-    grid-column: 3;
-    grid-row: 1;
-    min-height: 36px !important;
-    height: 36px !important;
-    width: 100% !important;
-    margin: 0 !important;
     box-sizing: border-box !important;
   }
   body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105 #scoreScopeWrap164 {

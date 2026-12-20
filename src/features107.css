@@ -2451,9 +2451,7 @@ body .workspace-heading #globalSync {
     font-size: 18px !important;
     white-space: nowrap !important;
   }
-  body .workspace-heading > #appearanceBtn + #globalSync,
   body .workspace-heading #globalSync {
-    margin-left: auto;
     min-height: 34px;
     height: 34px;
     padding: 0 12px;

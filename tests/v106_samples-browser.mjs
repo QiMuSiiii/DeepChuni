@@ -216,7 +216,7 @@ try {
     assert.equal(barCheck.mascotPresent, false, '#mascotTopBtn removed from topbar');
     assert.equal(barCheck.headrightOverflowY, 'visible', 'Bell dot must not be clipped vertically');
     assert.ok(barCheck.dotSize.w >= 10 && barCheck.dotSize.h >= 10, `Red dot should be prominent (${JSON.stringify(barCheck.dotSize)})`);
-    assert.equal(barCheck.appBtnDisplay !== 'none', w > 760, `Desktop-only #appearanceBtn display mismatch at ${w}px`);
+    assert.notEqual(barCheck.appBtnDisplay, 'none', `#appearanceBtn must stay reachable at ${w}px (icon-only on phones since v342)`);
     assert.equal(barCheck.pageOverflow, 0, `Horizontal overflow at ${w}px`);
   }
 

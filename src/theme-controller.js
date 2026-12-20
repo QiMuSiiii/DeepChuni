@@ -53,8 +53,6 @@ function applyVisualTheme(){
  if(metaColor&&ART_THEME_COLORS181[theme])metaColor.content=ART_THEME_COLORS181[theme];
  const logo=document.querySelector('.brand>img');if(logo){const src='/theme/art-'+theme+'-logo';if(logo.getAttribute('src')!==src)logo.src=src;logo.alt='DeepChuni | 深度查分 · '+name;}
  const footerLogo=document.querySelector('.footer-identity img');if(footerLogo){const fsrc='/theme/art-'+theme+'-logo';if(footerLogo.getAttribute('src')!==fsrc)footerLogo.src=fsrc;}
- const tools=document.querySelector('#constantTools');
- if(tools&&!tools.querySelector('[data-art-theme-control]')){const label=document.createElement('label');label.className='art-theme-control';label.innerHTML='主题 <select data-art-theme-control aria-label="版本主题">'+artThemeOptions()+'</select>';tools.append(label);}
  const dialog=document.querySelector('#appearanceDialog');
  if(dialog&&!dialog.querySelector('[data-art-theme-control]')){const block=document.createElement('div');block.className='appearance-theme';block.innerHTML='<label class="art-theme-control">版本主题 <select data-art-theme-control aria-label="版本主题">'+artThemeOptions()+'</select></label><p>「自动」随当前定数版本切换对应版本主题；手动指定后保留你的选择。</p>';const anchor=dialog.querySelector('#skinStyleMount200')||dialog.querySelector('.dialoghead')||dialog.querySelector('form');if(anchor)anchor.after(block);else dialog.prepend(block);}
  document.querySelectorAll('[data-art-theme-control]').forEach(control=>{control.value=preference;});

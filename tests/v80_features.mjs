@@ -470,11 +470,9 @@ async function runBrowserChecks(combo) {
     await assertThemeLayout(mpage, preview.url, 'xvx', `${out}/mobile-xvx.png`);
 
     // Switch to MATE on Mobile via inline theme switcher (inside unified fold) & capture screenshot
-    if (await mpage.locator('#recordsOptions88').count() && !(await mpage.locator('#recordsOptions88').evaluate(e => e.open))) {
-      await mpage.locator('#recordsOptions88 > summary').click();
-    }
-    await mpage.locator('#constantTools select[data-art-theme-control]').selectOption('mate');
-    await mpage.locator('#recordsOptions88 > summary').click();
+    await mpage.locator('#appearanceBtn').click();
+    await mpage.locator('#appearanceDialog select[data-art-theme-control]').selectOption('mate');
+    await mpage.locator('#appearanceDialog .close').click();
     await assertThemeLayout(mpage, preview.url, 'mate', `${out}/mobile-mate.png`);
 
     await mctx.close();

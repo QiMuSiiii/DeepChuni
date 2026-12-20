@@ -3522,9 +3522,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .data-warning {
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #queryLoading {
   color: #b8d4de !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #recordsOptions88 #constantTools > .art-theme-control {
-  color: #e2eef2 !important;
-}
 
 /* 10B. Social & Notification Center Residual Fixes */
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-post-head100 img.wish-avatar,
