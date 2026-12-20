@@ -71,8 +71,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) dialog#detailDialog:not(.de
 
 /* Hide empty spacer paragraphs injected by legacy hooks */
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody > p:empty,
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody > p.note:empty,
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody > p.detail-empty-p158 {
+html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody > p.note:empty {
   display: none !important;
 }
 
@@ -99,17 +98,6 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-chart-h
   font-size: 12.5px !important;
   line-height: 1.42 !important;
   color: var(--ds-ink-2) !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-lamps-inline158 {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 3px;
-  flex-wrap: wrap;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-lamps-inline158 img.markimg {
-  height: 17px !important;
-  width: auto !important;
 }
 
 /* Unified Hairline Metric Grid: Balanced Score/Rank Hero + Full-Width Row 2 (Zero Ellipsis) */
@@ -354,24 +342,6 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-extra {
   color: var(--ds-ink-2) !important;
 }
 
-/* Secondary Compact Action Strip (Edit Score / Todo / LXNS History in 1 tight row) */
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-subactions158 {
-  display: flex;
-  flex-wrap: wrap;
-  flex-wrap: balance;
-  gap: 6px;
-  margin: 0;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-subactions158 > .btn {
-  flex: 1 1 auto !important;
-  width: auto !important;
-  margin: 0 !important;
-  min-height: 30px !important;
-  height: 30px !important;
-  padding: 0 10px !important;
-  font-size: 11.5px !important;
-  white-space: nowrap !important;
-}
 /* Hide duplicate legacy buttons consolidated into top/sub-actions */
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody #useInCalculator,
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-score-editor {
@@ -415,66 +385,6 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .difficulty-rec
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .difficulty-records:is([data-diff-count="3"], [data-diff-count="6"]) > .btn {
   grid-column: span 2 !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-gaps158 {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
-  margin: 0;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-gap-pill158 {
-  padding: 4px 6px;
-  border-radius: 7px;
-  border: 1px solid var(--ds-border-2);
-  background: var(--ds-l2-bg);
-  text-align: center;
-  font-size: 11px;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-gap-pill158 b {
-  display: block;
-  font-size: 10px;
-  color: var(--ds-ink-muted);
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-gap-pill158 span {
-  font-weight: 700;
-  color: var(--ds-ink);
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-gap-pill158.is-hit span {
-  color: var(--ds-accent);
-}
-
-/* Tighter Constant History & Tolerance / Sample Sections inside #detailBody */
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody #constantHistory143.ch143-section {
-  margin: 2px 0 0 !important;
-  padding: 10px 12px !important;
-  border-radius: 10px !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail {
-  margin: 0 !important;
-  padding: 0 0 10px !important;
-  border: 0 !important;
-  border-bottom: 1px solid var(--ds-border-2) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail h3 {
-  margin: 0 0 6px !important;
-  font-size: 12.5px !important;
-  font-weight: 750 !important;
-  color: var(--ds-ink) !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail p {
-  margin: 0 0 5px !important;
-  font-size: 12px !important;
-  line-height: 1.45 !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail table {
-  font-size: 11.5px !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail :is(th, td) {
-  padding: 4px 6px !important;
 }
 
 /* --- 3. Bottom-Most Bilingual Song Intel Block (#detailSongIntel158) --- */
@@ -648,9 +558,6 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .intel-related-trophies160 
   }
   html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detailgrid > div:nth-child(n+3) b {
     font-size: 12.2px !important;
-  }
-  html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .detail-gaps158 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .difficulty-records {
     gap: 5px !important;

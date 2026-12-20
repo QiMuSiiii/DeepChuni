@@ -68,6 +68,18 @@ for(const n of [1,7,999,1237,3594]){
   if(t.scoreAfterOneMoreJustice!==null)assert.ok(t.scoreAfterOneMoreJustice<t.target);
  }
 }
+// Score reachability: compare with every (justice, attack, miss) mix on small charts.
+for(const n of [1,2,3,7,50,333]){
+ const reachable=new Set();
+ for(let miss=0;miss<=n;miss++)for(let attack=0;attack+miss<=n;attack++)for(let justice=0;justice+attack+miss<=n;justice++)
+  reachable.add(Math.floor((1010000*n-10000*(justice+51*attack+101*miss))/n));
+ for(let score=1000000;score<=1010000;score+=n>50?7:1)assert.equal(run(`chartScoreReachable(${n},${score})`),reachable.has(score),`notes ${n} score ${score}`);
+}
+assert.equal(run('chartScoreReachable(1000,1010001)'),false);
+assert.equal(run('chartScoreReachable(1000,1009000.5)'),false);
+assert.equal(run('chartScoreReachable(0,1010000)'),false);
+assert.deepEqual({...run('nearestReachableScores(2277,1009999)')},{below:1009995,above:1010000});
+assert.deepEqual({...run('nearestReachableScores(1000,1009995)')},{below:1009990,above:1010000});
 ctx.stats={meta:{retrievedAt:'2026-10-28'},charts:[{title:'Ｓｏｎｇ 1',difficulty:3,players:100,counts:{sssp:50,aj:20,fc:30}}]};
 assert.equal(run('sampleChartRates(findChunirecChart(buildChunirecIndex(stats),{title:"Song 1",level_index:3})).sssp'),50);
 assert.equal(run('sampleChartRates(findChunirecChart(buildChunirecIndex(stats),{title:"Song 1",level_index:3})).date'),'2026-10-28');

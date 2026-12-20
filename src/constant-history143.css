@@ -88,30 +88,15 @@ html:root body:not(#_):not(#__) dialog#detailDialog {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-}
-
-.ch143-title-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.ch143-title-bar {
-  width: 4px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--ch143-bar-grad);
-  flex: 0 0 auto;
+  gap: 6px 12px;
+  margin-bottom: 10px;
 }
 
 .ch143-title {
   margin: 0 !important;
-  font-size: 16px;
-  font-weight: 850;
-  letter-spacing: -0.01em;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   line-height: 1.25;
   color: var(--ch143-ink);
 }
@@ -127,7 +112,7 @@ html:root body:not(#_):not(#__) dialog#detailDialog {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 12px;
   line-height: 1.25;
@@ -196,72 +181,6 @@ html:root body:not(#_):not(#__) dialog#detailDialog {
   min-width: 0;
 }
 
-.ch143-era-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-bottom: 9px;
-}
-
-.ch143-era-heading {
-  display: inline-flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  min-width: 0;
-}
-
-.ch143-era-title {
-  font-size: 13.5px;
-  font-weight: 850;
-  color: var(--ch143-ink);
-}
-
-.ch143-era-sub {
-  font-size: 11.5px;
-  font-weight: 650;
-  color: var(--ch143-muted);
-}
-
-.ch143-era-stats {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ch143-stat-pill {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 3px;
-  padding: 2.5px 9px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 650;
-  background: var(--ch143-pill-bg);
-  border: 1px solid var(--ch143-pill-border);
-  color: var(--ch143-ink-2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.ch143-stat-pill b {
-  font-weight: 850;
-  color: var(--ch143-ink);
-}
-
-.ch143-stat-pill.is-adj {
-  background: var(--ch143-up-bg);
-  border-color: var(--ch143-up-border);
-  color: var(--ch143-up);
-}
-
-.ch143-stat-pill.is-adj b {
-  color: var(--ch143-up);
-}
-
 /* 5. Chart Well & Smooth Horizontal Scroll Container */
 .ch143-chart-well {
   border-radius: 11px;
@@ -310,23 +229,26 @@ html:root body:not(#_):not(#__) dialog#detailDialog {
   -webkit-user-select: none;
 }
 
-.ch143-scroll-hint {
-  display: none;
-  text-align: center;
-  font-size: 10.5px;
-  font-weight: 650;
+.ch143-summary {
+  margin: 0 0 8px;
+  font-size: 12px;
   color: var(--ch143-muted);
-  padding: 2px 0 3px;
-  letter-spacing: 0.02em;
-}
-.ch143-scroll-hint-all {
-  display: block;
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 700px) {
-  .ch143-scroll-hint {
-    display: block;
-  }
+.ch143-summary b {
+  font-weight: 800;
+  color: var(--ch143-ink);
+}
+
+.ch143-summary b.is-adj {
+  color: var(--ch143-up);
+}
+
+.ch143-summary i {
+  font-style: normal;
+  margin: 0 6px;
+  opacity: 0.6;
 }
 
 /* 6. SVG Elements — Grid, Gradient Curve, Nodes, Capsules, Version Medals */
@@ -538,32 +460,58 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 
 /* 7. Footer Note, Skeleton Loading & Empty State */
 .ch143-era-foot {
-  margin: 7px 2px 0 !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 6px 0 0 !important;
   font-size: 11px !important;
-  line-height: 1.45;
+  line-height: 1.5;
   color: var(--ch143-muted);
 }
 
-.ch143-source-credit {
-  margin: 8px 0 0;
-  padding: 7px 2px 0;
-  border-top: 1px solid var(--ch143-card-border);
-  color: var(--ch143-muted);
-  font-size: 12px;
-  line-height: 1.4;
+.ch143-source-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--ch143-card-border);
+  border-radius: 10px;
+  background: var(--ch143-well-bg);
+  color: var(--ch143-ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-@layer chart-history-credit {
-  .ch143-source-credit a {
-    color: #0b6178 !important;
-    font-weight: 650;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
+.ch143-source-link:hover,
+.ch143-source-link:focus-visible {
+  border-color: var(--ch143-jp-border);
+  background: var(--ch143-jp-bg);
+}
 
-  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"], [data-clean-scheme="dark"]) .ch143-source-credit a {
-    color: #8fdefd !important;
-  }
+.ch143-source-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ch143-source-text small {
+  font-size: 11px;
+  color: var(--ch143-muted);
+}
+
+.ch143-source-text b {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ch143-source-go {
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ch143-jp-ink);
 }
 
 .ch143-empty {
@@ -793,14 +741,10 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):no
 
 /* Prevent dark-theme dialog blanket text selectors from washing out semantic colors */
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-title,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-title,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-era-title,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-era-title {
+html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-title {
   color: var(--ch143-ink) !important;
 }
 
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-era-sub,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-era-sub,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-era-foot,
 html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-era-foot,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-badge-muted,
@@ -822,18 +766,6 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):no
   color: var(--ch143-cn-ink) !important;
 }
 
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-stat-pill,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-stat-pill {
-  color: var(--ch143-ink-2) !important;
-}
-
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-stat-pill.is-adj,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-stat-pill.is-adj b,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-stat-pill.is-adj,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-stat-pill.is-adj b {
-  color: var(--ch143-up) !important;
-}
-
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-area-stop-top,
 html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section .ch143-area-stop-top {
   stop-opacity: 0.30;
@@ -843,32 +775,24 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):no
 .ch216-milestones {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  margin-bottom: 10px;
-  border-radius: 11px;
-  background: var(--ch143-well-bg);
-  border: 1px solid var(--ch143-well-border);
+  margin-bottom: 8px;
   min-width: 0;
-}
-
-.ch216-ms-label {
-  flex: 0 0 auto;
-  font-size: 11px;
-  font-weight: 850;
-  letter-spacing: 0.04em;
-  color: var(--ch143-muted);
-  padding-right: 6px;
-  border-right: 1px solid var(--ch143-pill-border);
 }
 
 .ch216-ms-track {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px 5px;
+  gap: 6px 8px;
   min-width: 0;
   flex: 1 1 auto;
+}
+
+.ch216-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .ch216-span-arrow {
@@ -889,25 +813,18 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):no
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  padding: 2.5px 7.5px 2.5px 8.5px;
-  border-radius: 7px;
-  background: var(--ch143-card-bg);
-  border: 1px solid var(--ch143-pill-border);
+  padding: 0 0 0 6px;
   border-left: 3px solid var(--sp-accent, #0284c7);
   font-variant-numeric: tabular-nums;
-  line-height: 1.25;
+  line-height: 1.35;
   white-space: nowrap;
 }
 
 .ch216-span-chip.is-up {
-  background: var(--ch143-up-bg);
-  border-color: var(--ch143-up-border);
   border-left-color: var(--ch143-up);
 }
 
 .ch216-span-chip.is-down {
-  background: var(--ch143-down-bg);
-  border-color: var(--ch143-down-border);
   border-left-color: var(--ch143-down);
 }
 
@@ -1181,10 +1098,6 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   color: var(--ch143-medal-code) !important;
 }
 
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section :is(.ch216-ms-label, .ch216-matrix-sub, .ch216-cell-lvl) {
-  color: var(--ch143-muted) !important;
-}
-
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #detailDialog .ch143-section :is(.ch216-span-delta.is-up, .ch216-cell-delta.is-up) {
   color: var(--ch143-up) !important;
 }
@@ -1241,10 +1154,6 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
     border-radius: 14px;
   }
 
-  .ch143-title {
-    font-size: 15px;
-  }
-
   .ch143-era-card {
     padding: 10px 9px 9px;
   }
@@ -1252,23 +1161,6 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   .ch143-badge {
     font-size: 11.5px;
     padding: 3.5px 8px;
-  }
-
-  .ch143-stat-pill {
-    font-size: 11px;
-    padding: 2px 7.5px;
-  }
-
-  .ch216-milestones {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-    padding: 7px 8px;
-  }
-
-  .ch216-ms-label {
-    border-right: none;
-    padding-right: 0;
   }
 
   .ch216-tab {

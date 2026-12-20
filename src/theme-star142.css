@@ -1461,8 +1461,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
   .insight-dialog .record-table thead th,
   .record-table th,
   .insight-table th,
-  .insight-body table th,
-  .insight-detail th
+  .insight-body table th
 ) {
   background-color: #260c14 !important;
   background-image: linear-gradient(180deg, #34111c 0%, #1e0910 100%) !important;
@@ -1483,8 +1482,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(
   .insight-dialog .record-table td,
   .record-table td,
   .insight-table td,
-  .insight-body table td,
-  .insight-detail td
+  .insight-body table td
 ) {
   background-color: #18070d !important;
   color: #f6e8d5 !important;

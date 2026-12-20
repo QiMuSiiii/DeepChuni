@@ -226,6 +226,28 @@ function recommendRating(allRows,{region='cn',version=24527,newVersions,limit=12
  }
  return result;
 }
+// A score is reachable when some judgement mix gives exactly it. Each chart has a loss of 1 unit per JUSTICE,
+// 51 per ATTACK and 101 per MISS (1 unit = 10000/notes points), and the score is floored (see chartTolerance).
+function chartScoreReachable(notes,score){
+ if(!Number.isSafeInteger(notes)||notes<=0||!Number.isInteger(score)||score<0||score>1010000)return false;
+ const loss=Math.floor((1010000-score)*notes/10000);
+ if(Math.floor((1010000*notes-10000*loss)/notes)!==score)return false;
+ // Fewest judgements that make up this loss; the chart must have that many notes.
+ let fewest=Infinity;
+ for(let miss=Math.floor(loss/101);miss>=0;miss--){
+  const rest=loss-101*miss,attack=Math.floor(rest/51),count=miss+attack+(rest-51*attack);
+  if(count<fewest)fewest=count;
+ }
+ return fewest<=notes;
+}
+function nearestReachableScores(notes,score,span=400){
+ let below=null,above=null;
+ for(let d=1;d<=span&&(below===null||above===null);d++){
+  if(below===null&&chartScoreReachable(notes,score-d))below=score-d;
+  if(above===null&&chartScoreReachable(notes,score+d))above=score+d;
+ }
+ return {below,above};
+}
 function chartTolerance(rowOrNotes,targets=[1007500,1009000,1009900]){
  const value=typeof rowOrNotes==='number'?rowOrNotes:rowOrNotes?.notes??rowOrNotes,notes=typeof value==='number'?value:value?.total;
  if(!Number.isSafeInteger(notes)||notes<=0||notes>10000000)return {available:false,notes:null,targets:[],lossOf:null,breakdown:[],breakdownComplete:false,equivalentLoss:null};

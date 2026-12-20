@@ -186,7 +186,6 @@ function detail(r){
  detailCoreSection(r);
  detailInsightSections(r);
  detailScoreEditorSection(r);
- detailLxnsHistorySection(r);
  observeScoreMotion89();
  window.DeepChuni105.detailTodoSection(r);
  window.DeepChuni107.detailDeletedBanner(r);

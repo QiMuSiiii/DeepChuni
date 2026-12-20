@@ -473,16 +473,12 @@ function organizeDetailDialog223(box,r){
  const detailEditScoreWrap=box.querySelector('.detail-score-editor');
  const detailEditBtn=box.querySelector('#detailEditScore');
  const todoBtn=box.querySelector('#detailTodoBtn105');
- const histBtn=box.querySelector('#chartHistory79');
  const useInCalcBtn=box.querySelector('#useInCalculator');
  const constHistSec=box.querySelector('#constantHistory143');
  const constNote=box.querySelector('.constant-history-note');
- const insightDetails=[...box.querySelectorAll('.insight-detail')];
  const sampleStatsSec=box.querySelector('#detailSampleStats');
- const tolSec=insightDetails.find(el=>el!==sampleStatsSec)||null;
+ const tolSec=box.querySelector('#detailTolerance');
  const notePs=[...box.querySelectorAll(':scope > p.note')].filter(p=>p.textContent.trim());
- const extraSpans=[...box.querySelectorAll('.detail-extra span')].map(s=>s.textContent.trim()).filter(Boolean);
- const opStatusText=extraSpans[3]||'';
  const songAliases=(typeof aliasIndex!=='undefined'&&aliasIndex?.get)?(aliasIndex.get(Number(r.id))||[]):[];
 
  // Apply official CHUNITHM rank tone to .detailgrid cell 2
@@ -673,7 +669,7 @@ function organizeDetailDialog223(box,r){
   let nextPicked=false;
   const tgtSec=document.createElement('section');
   tgtSec.className='dt223-section';
-  tgtSec.innerHTML=`<div class="dt223-sec-head"><h3 class="dt223-sec-title">目标分差</h3><span class="dt223-sec-hint">${!played?'未游玩':sc>=1009000?'已达成全评级目标 ✓':'高亮为当前下一冲刺评级'}</span></div>`
+  tgtSec.innerHTML=`<h3 class="dt223-sec-title">目标分差</h3>`
    +`<div class="dt223-rank-grid">${targets.map(([lbl,val,rkCls])=>{
     const hit=played&&sc>=val;
     const isNext=played&&!hit&&!nextPicked;
@@ -687,9 +683,8 @@ function organizeDetailDialog223(box,r){
    }).join('')}</div>`;
   pScore.inner.append(tgtSec);
  }
- if(tolSec){tolSec.classList.add('dt223-section','dt223-flat-insight');pScore.inner.append(tolSec);}
- if(sampleStatsSec){sampleStatsSec.classList.add('dt223-section','dt223-flat-insight');pScore.inner.append(sampleStatsSec);}
- if(histBtn){histBtn.className='dt223-text-link';pScore.inner.append(histBtn);}
+ if(tolSec)pScore.inner.append(tolSec);
+ if(sampleStatsSec)pScore.inner.append(sampleStatsSec);
 
  // Action bar below the scroll area, the same on every tab
  const footer=document.createElement('div');
@@ -742,7 +737,6 @@ function organizeDetailDialog223(box,r){
  const chartFacts=[
   ['BPM',r.bpm||'—'],
   ['谱师',r.note_designer||r.designer||'未提供'],
-  ...(opStatusText?[['OP 归属',opStatusText]]:[])
  ];
  chartKv.innerHTML=`<h3 class="dt223-sec-title">谱面规格</h3><dl class="dt223-kv">${chartFacts.map(([k,v])=>`<div><dt>${escDt223(k)}</dt><dd>${escDt223(v)}</dd></div>`).join('')}</dl>`;
  if(constNote)chartKv.append(constNote);
@@ -775,8 +769,28 @@ function organizeDetailDialog223(box,r){
  bodyArea.append(hero,tablistWrap,pScore.panel,pChart.panel,...(pHistory?[pHistory.panel]:[]),pIntel.panel);
  shell.append(sceneBackdrop,bodyArea);
  if(footer.children.length)shell.append(footer);
+ // Once the tab bar is stuck under the floating close button, it makes room for it.
+ bodyArea.addEventListener('scroll',()=>{shell.classList.toggle('is-docked',bodyArea.scrollTop>=hero.offsetHeight);},{passive:true});
  box.innerHTML='';
  box.append(shell);
+ // Difficulty pills keep their full text. When they don't fit, the row scrolls, fades at the
+ // edge that has more, and starts with the current difficulty in view.
+ if(diffRecords){
+  const markEdges=()=>{
+   const more=diffRecords.scrollWidth-diffRecords.clientWidth;
+   diffRecords.classList.toggle('has-more-left',more>1&&diffRecords.scrollLeft>1);
+   diffRecords.classList.toggle('has-more-right',more>1&&diffRecords.scrollLeft<more-1);
+  };
+  diffRecords.addEventListener('scroll',markEdges,{passive:true});
+  requestAnimationFrame(()=>{
+   const cur=diffRecords.querySelector(':scope > .btn.gold');
+   if(cur&&diffRecords.scrollWidth>diffRecords.clientWidth+1){
+    const row=diffRecords.getBoundingClientRect(),pill=cur.getBoundingClientRect();
+    diffRecords.scrollLeft+=pill.left-row.left-(row.width-pill.width)/2;
+   }
+   markEdges();
+  });
+ }
 
  // Tab selection controller (click + keyboard arrows + beforematch find-in-page sync)
  const tabBtns=[...tablist.querySelectorAll('[role="tab"]')];
