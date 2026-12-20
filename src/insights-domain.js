@@ -265,6 +265,21 @@ function chartTolerance(rowOrNotes,targets=[1007500,1009000,1009900]){
  const score=rowOrNotes?.score,equivalentLoss=Number.isInteger(score)&&score>=0&&score<=1010000?(1010000-score)*notes/10000:null;
  return {available:true,notes,targets:rows,lossOf:{justice:10000/notes,attack:510000/notes,miss:1010000/notes},breakdown,breakdownComplete,equivalentLoss};
 }
+// Mistakes already made, in any mix, and how many more of a single kind each target still allows.
+// A target that is already out of reach reports how many points are missing instead.
+function chartMistakeBudget(notes,used={},targets=[1007500,1009000]){
+ const justice=used.justice??0,attack=used.attack??0,miss=used.miss??0;
+ if(!Number.isSafeInteger(notes)||notes<=0||![justice,attack,miss].every(n=>Number.isSafeInteger(n)&&n>=0))return {valid:false};
+ const count=justice+attack+miss;
+ if(count>notes)return {valid:false,count,notes};
+ const loss=justice+51*attack+101*miss,score=Math.floor((1010000*notes-10000*loss)/notes),free=notes-count;
+ const rows=chartTolerance(notes,targets).targets.map(t=>{
+  const room=t.lossUnits-loss;
+  return room<0?{target:t.target,reached:false,short:t.target-score}
+   :{target:t.target,reached:true,justice:Math.min(free,room),attack:Math.min(free,Math.floor(room/51)),miss:Math.min(free,Math.floor(room/101))};
+ });
+ return {valid:true,count,loss,score,rows};
+}
 function insightMetrics(rows,version,newVersions){
  const op=calculateOP(rows,true),r=profileRating(rows,version,newVersions),selection=bestSelection(rows,null,version,newVersions),representatives=[...selectPlayerOPCharts(rows).earned.values()].map(row=>({id:row.id,key:chartKey(row),op:row.op}));
  return {op,rating:r,selection,representatives};
