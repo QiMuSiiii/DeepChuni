@@ -398,7 +398,8 @@ async function openVersionImpact(){
   <button type="button" class="btn gold small" id="calculateImpact">立即对比</button>
  </div>
  <div id="impactResults"></div>`;
- $('#impactBefore').value=String(constantVersion);$('#impactAfter').value=String(constantVersion===25000?24527:25000);
+ const jpLatestVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ $('#impactBefore').value=String(constantVersion);$('#impactAfter').value=String(constantVersion===jpLatestVer?24527:jpLatestVer);
  const draw=async()=>{const button=$('#calculateImpact');button.disabled=true;$('#impactStatus').textContent='正在比较定数…';try{
   const a=Number($('#impactBefore').value),b=Number($('#impactAfter').value),[before,after]=await Promise.all([fetchQueryCatalog(libraryRegion,a),fetchQueryCatalog(libraryRegion,b)]);
   if(!d.open||context!==analysisContextKey())return;

@@ -20,7 +20,7 @@ for(const region of ['cn','jp']){
  assert.equal(unknownCharts.length,c.meta.unknownConstants);
  if(region==='cn')assert.equal(unknownCharts.length,0);
  else{
-  assert.deepEqual(unknownCharts.filter(([,d])=>d.difficulty!==4).map(([key])=>key),['3078:0','3078:1','3078:2']);
+  assert.deepEqual(unknownCharts.filter(([,d])=>d.difficulty!==4).map(([key])=>key),[]);
   assert.equal(unknownCharts.filter(([,d])=>d.difficulty===4).length,9);
  }
  assert.equal(c.meta.historicalReferenceConstants,1);

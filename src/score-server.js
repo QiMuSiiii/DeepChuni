@@ -155,7 +155,7 @@ async function mutateSourceScore(request,env,id,song,difficulty,restore=false){
  let known=false;
  const baseSong=CATALOG.songs.find(s=>s.id===songId);known=!!baseSong?.difficulties?.some(c=>(c.difficulty??c.level_index)===d);
  // Historical/JP-exclusive records can be present in a valid source payload.
- if(!local&&!known){const data=await queryCatalogFor('jp',25000,env);known=!!data.songs?.some(s=>s.id===songId&&s.difficulties.some(c=>(c.difficulty??c.level_index)===d));}
+ if(!local&&!known){const data=await queryCatalogFor('jp',defaultConstantVersion('jp'),env);known=!!data.songs?.some(s=>s.id===songId&&s.difficulties.some(c=>(c.difficulty??c.level_index)===d));}
  if(!local&&!known)throw new AppError('没有找到对应谱面',400,'UNKNOWN_CHART');
  const overrides={...(pref._scoreOverrides||{})};
  const chartNotes=lookupChartNoteCount127(songId,d);

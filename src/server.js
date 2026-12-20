@@ -115,7 +115,8 @@ function chunisupportAllow107(){const now=Date.now();if(now-chunisupportWindow10
 let embeddedChunisupportCache130=null,chunisupportMetaCache250=null;
 const liveChunisupportCache130=new WeakMap(),chunisupportBandCache108=new WeakMap();
 async function chunisupportChartMeta250(){
- const ref=typeof HISTORY_SNAPSHOTS!=='undefined'?HISTORY_SNAPSHOTS[25000]:null;
+ const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const ref=typeof HISTORY_SNAPSHOTS!=='undefined'?(HISTORY_SNAPSHOTS[jpVer]||HISTORY_SNAPSHOTS[25000]):null;
  if(!chunisupportMetaCache250||chunisupportMetaCache250.ref!==ref){
   chunisupportMetaCache250={ref,promise:(async()=>{
    const map=new Map();
@@ -129,7 +130,8 @@ async function chunisupportChartMeta250(){
      }
     }
    };
-   try{const jp=await archivedCatalog(25000);addSongs(jp?.songs);}catch{}
+   try{const jp=await archivedCatalog(jpVer);addSongs(jp?.songs);}catch{}
+   if(jpVer!==25000){try{const jp25=await archivedCatalog(25000);addSongs(jp25?.songs);}catch{}}
    if(typeof CATALOG!=='undefined')addSongs(CATALOG?.songs);
    if(typeof DELETED_SONGS_JP!=='undefined')addSongs(DELETED_SONGS_JP?.songs);
    return map;
@@ -658,9 +660,12 @@ async function queryCatalogFor(region,version,env,now=Date.now(),includeCnWe=fal
   const jpRef=parsedReg.base==='cn'?await ensureCnScheduledRef180(now):null;
   value=earlyHistoricalCatalog(constants,region,national,jpRef,now);
  }else{
-  const jpLatest=baseVersion===25000?constants:await archivedCatalog(25000);
-  const availability=parsedReg.base==='cn'?await withNationalAvailabilityAsync180(national,baseVersion===24500?constants:null,now):parsedReg.base==='intl'?buildIntlAvailability164(jpLatest||constants):(jpLatest||constants);
-  const introductory=parsedReg.base!=='cn'&&baseVersion!==25000?jpLatest:null;
+  const jpLatestVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const jpLatest=baseVersion===jpLatestVer?constants:(await archivedCatalog(jpLatestVer))||(await archivedCatalog(25000));
+  const intlAvailVer=Number(typeof REGION_AVAILABILITY164==='object'&&REGION_AVAILABILITY164?.intlVersion?.version)||(typeof defaultConstantVersion==='function'?defaultConstantVersion('intl'):25000);
+  const intlBase=parsedReg.base==='intl'?(baseVersion===intlAvailVer?constants:(await archivedCatalog(intlAvailVer))||jpLatest):null;
+  const availability=parsedReg.base==='cn'?await withNationalAvailabilityAsync180(national,baseVersion===24500?constants:null,now):parsedReg.base==='intl'?buildIntlAvailability164(intlBase||jpLatest||constants):(jpLatest||constants);
+  const introductory=parsedReg.base!=='cn'&&baseVersion!==jpLatestVer?jpLatest:null;
   const delForRegion=regionDeletedSongs164(parsedReg.base,jpLatest||constants,constants,now);
   value=catalogWithConstants(availability,constants,region,version,introductory,delForRegion,now,includeCnWe);
   if(value?.meta)value.meta.baseConstantVersion=baseVersion;
@@ -1030,7 +1035,7 @@ async function importFileData(request,env){
  const user=await session(request,env),b=await body(request,2200000),format=['json','chunilib-json','fish-csv','chunilib-csv','csv'].includes(b.format)?b.format:'csv',provider=(format==='json'||format==='chunilib-json')?'json':'csv',region=b.region==='jp_all'?'jp_all':b.region==='jp'?'jp':'cn';
  let scores=cleanImportScores(b.scores),skipped=0,songById305=null,validKeys305=null;
  if(provider==='json'){
-  const catalog=await queryCatalogFor(region==='cn'?'cn':'jp',region==='cn'?24500:25000,env);
+  const catalog=await queryCatalogFor(region==='cn'?'cn':'jp',region==='cn'?24500:defaultConstantVersion('jp'),env);
   const allSongs=[...catalog.songs,...(catalog.deletedSongs||[]),...(DELETED_SONGS_JP?.songs||[])];
   songById305=new Map();
   for(const s of allSongs)if(Number.isInteger(Number(s?.id))&&!songById305.has(Number(s.id)))songById305.set(Number(s.id),s);

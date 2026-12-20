@@ -44,7 +44,7 @@ const check = (ok, message) => { if (!ok) fail.push(message); };
 async function checkReleases() {
   const data = await readJson('src/releases.json');
   const cn = await readJson('src/catalog-24000.json');
-  const jp = await archiveCatalog(25000);
+  const jp = (await archiveCatalog(25500)) || (await archiveCatalog(25000));
   const known = new Set([...cn.songs, ...(jp?.songs || [])].map(s => Number(s.id)));
   const ids = new Set();
   for (const r of data.releases || []) {

@@ -321,8 +321,10 @@ async function qq231TryTraitSearch(rawInput,songs,env,lookupSpec,defaultRegion,d
 
  let pool=songs;
  let scopeLabel=lookupSpec.note||'国服';
+ const jpDefVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const jpDefLbl=typeof gameVersionLabel==='function'?gameVersionLabel(jpDefVer,'MATE PLUS'):'MATE PLUS';
  if(trait.region&&trait.region!==defaultRegion){
-  const ver=trait.region.startsWith('jp')?25000:defaultVersion;
+  const ver=trait.region.startsWith('jp')?jpDefVer:defaultVersion;
   const cat=await queryCatalogFor(trait.region,ver,env);
   const allowDel=trait.region.endsWith('_all');
   pool=(cat.songs||[]).filter(s=>!s.disabled&&(allowDel||!s.deleted)&&releaseVisible(s.release_date,'cn'));
@@ -332,14 +334,14 @@ async function qq231TryTraitSearch(rawInput,songs,env,lookupSpec,defaultRegion,d
  let hits=qq231FindChartsByTraits(pool,trait,0);
  // If CN has 0 hits and region wasn't explicitly locked to CN, try JP automatically
  if(!hits.length&&!trait.region&&defaultRegion==='cn'){
-  const jpCat=await queryCatalogFor('jp',25000,env);
+  const jpCat=await queryCatalogFor('jp',jpDefVer,env);
   const jpPool=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'jp'));
   const jpHits=qq231FindChartsByTraits(jpPool,trait,0);
   if(jpHits.length){
    hits=jpHits;
    pool=jpPool;
-   scopeLabel='日服 · MATE';
-   lookupSpec={...lookupSpec,region:'jp',version:25000,note:'日服 · MATE'};
+   scopeLabel='日服 · '+jpDefLbl;
+   lookupSpec={...lookupSpec,region:'jp',version:jpDefVer,note:'日服 · '+jpDefLbl};
   }
  }
 
@@ -535,19 +537,20 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  const cnSongs=(cnCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'cn'));
  let found=qq132Search(cnSongs,parsed.songQuery,index);
  let catSongs=cnSongs,verUsed=24527,regionUsed='cn';
+ const jpUpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
  if(!found.length||!qq132ExactMatch(found[0],parsed.songQuery,index)){
-  const jpCat=await queryCatalogFor('jp',25000,env);
+  const jpCat=await queryCatalogFor('jp',jpUpVer,env);
   const jpSongs=(jpCat.songs||[]).filter(s=>!s.disabled&&!s.deleted&&releaseVisible(s.release_date,'jp'));
   const jpHits=qq132Search(jpSongs,parsed.songQuery,index);
   if(jpHits.length&&(!found.length||qq132ExactMatch(jpHits[0],parsed.songQuery,index))){
-   found=jpHits;catSongs=jpSongs;verUsed=25000;regionUsed='jp';
+   found=jpHits;catSongs=jpSongs;verUsed=jpUpVer;regionUsed='jp';
   }
  }
  if(!found.length){
-  const delCat=await queryCatalogFor('jp_all',25000,env).catch(()=>null);
+  const delCat=await queryCatalogFor('jp_all',jpUpVer,env).catch(()=>null);
   const delSongs=[...(delCat?.deletedSongs||[]),...(delCat?.songs||[]).filter(x=>x.deleted)].filter(s=>s&&!s.disabled);
   const delHits=qq132Search(delSongs,parsed.songQuery,index);
-  if(delHits.length){found=delHits;catSongs=delSongs;verUsed=25000;regionUsed='jp_all';}
+  if(delHits.length){found=delHits;catSongs=delSongs;verUsed=jpUpVer;regionUsed='jp_all';}
  }
  if(!found.length)return `找不到曲目「${parsed.songQuery}」，请尝试曲名、别名或曲目编号。`;
  if(found.length>1&&!qq132ExactMatch(found[0],parsed.songQuery,index)){
@@ -647,7 +650,7 @@ async function qq231HandleScoreUpload(env,event,input,isUndo=false,ctx=null){
  try{
   const calcReg=regionUsed==='cn'?'cn':'jp';
   const calcVer=defaultConstantVersion(calcReg);
-  const calcCat=calcReg==='cn'?cnCat:await queryCatalogFor('jp',25000,env);
+  const calcCat=calcReg==='cn'?cnCat:await queryCatalogFor('jp',calcVer,env);
   const charts=qq132Charts(calcCat.songs||[],false);
   const scope=ratingScope(calcReg,calcVer);
   // Keep the player's own OP lock/unlock choices; overrides are already merged in.

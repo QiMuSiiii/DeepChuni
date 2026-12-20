@@ -320,8 +320,9 @@ async function importScoreCSV(file,text,encoding='utf-8'){
  if(fish){
   parsed=parseFishScoreCSV(table,(await api('/api/catalog/fish-charts')).songs,baseCatalog?.songs||catalog.songs,encoding==='gb18030');
  }else if(chunilib){
+  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
   const [jpCatalog,cnCatalog]=await Promise.all([
-   fetchQueryCatalog('jp',25000).catch(()=>null),
+   fetchQueryCatalog('jp',jpVer).catch(()=>null),
    fetchQueryCatalog('cn',24500).catch(()=>baseCatalog||catalog)
   ]);
   const jpSongs=[...(jpCatalog?.songs||[]),...(jpCatalog?.deletedSongs||[])];

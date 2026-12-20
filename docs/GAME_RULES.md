@@ -47,7 +47,7 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 | 国服 中二节奏2026（23026） | VERSE | LUMINOUS PLUS + VERSE |
 | 国服 MATE / XVX / XV / VERSE 预览 | 对应版本 | 单版本（与日服一致） |
 | 国际服（默认 MATE 25000） | MATE | MATE |
-| 日服（MATE 25000；MATE PLUS 预留未启用） | MATE | MATE |
+| 日服（默认 MATE PLUS 25500） | MATE PLUS | MATE PLUS |
 
 未知历史定数不借用其他版本的值，缺失时标记为部分结果。曲库可用性与定数表分开维护。
 
@@ -127,7 +127,7 @@ VERSE 起 = (Best 30 旧曲 + New 20 新曲) ÷ 50，两框不重叠；旧曲新
 
 区服配置唯一来源：`REGION_PROFILES`。国服在公告日 07:00（UTC+8）上线，国际服在公告日 07:00（JST）上线，日服在导入数据后立即生效。曲库更新流程见 `docs/CATALOG_UPDATE.md`。
 
-版本进度：国服只到 VERSE；日服另含 X-VERSE 与 X-VERSE-X。历史六版的定数选择维持不变。
+版本进度：国服只到 VERSE；日服已覆盖 X-VERSE、X-VERSE-X、MATE 与 MATE PLUS（25500）。历史六版的定数选择维持不变。
 
 ## 群体样本
 

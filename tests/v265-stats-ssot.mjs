@@ -44,7 +44,7 @@ assert.equal(run("isFullChain('fullcombo')"), false);
 // Versions: one table; International and Japan run MATE, CN runs 中二节奏2027.
 assert.equal(run("defaultConstantVersion('cn')"), 24527);
 assert.equal(run("defaultConstantVersion('intl')"), 25000);
-assert.equal(run("defaultConstantVersion('jp')"), 25000);
+assert.equal(run("defaultConstantVersion('jp')"), 25500);
 assert.equal(run('gameVersionLabel(25000)'), 'MATE');
 assert.equal(run("findGameVersionByAlias('xvx')"), 24500);
 assert.deepEqual(JSON.parse(run("JSON.stringify(ratingScope('cn',24527).newVersions)")), [24000, 24500]);

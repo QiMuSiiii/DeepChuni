@@ -784,5 +784,34 @@
       }
     ],
     "worldsEnd": 71
+  },
+  {
+    "version": 25500,
+    "name": "MATE PLUS",
+    "songs": 1713,
+    "charts": 6965,
+    "worldsEnd": 65,
+    "source": "https://portal.mumur.net/chu3/record",
+    "retrievedAt": "2026-12-20T18:23:13.457Z",
+    "sha256": "a421b9202cb6cc7b471f80ae157b601a6f4f779d0bee8b782dba07a6f6817421",
+    "provider": "MuNET 实机曲库定数 / SEGA 日服官方曲目表",
+    "region": "日服定数参考",
+    "reference": true,
+    "unknownConstants": 0,
+    "knownConstants": 6965,
+    "supplementarySources": [
+      {
+        "source": "https://chunithm.sega.jp/storage/json/music.json",
+        "sha256": "3bc77a743a6a952953fc4715035e9e88b7f5e49aeb5e6679da257e23063ed890"
+      },
+      {
+        "source": "https://sdvx.in/chunithm/_/json/songs11.json",
+        "sha256": "f8b49130f9780fa7d0da440485d618acb7db37ad4c1e20e282dce360f2ca7c57"
+      },
+      {
+        "source": "https://raw.githubusercontent.com/zvuc/otoge-db/main/chunithm/data/music-ex.json",
+        "sha256": "f373492cf620a2ad2f3e7a760aeaea1b1c918904187ea24a93bb523b35a9771b"
+      }
+    ]
   }
 ]

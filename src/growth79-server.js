@@ -13,7 +13,7 @@ async function sampleRegionalCharts107(region,version,env){
  sampleChartsCache107.set(k,{cat,map:m});
  return m;
 }
-function sampleJpMateCharts107(env){return sampleRegionalCharts107('jp',25000,env);}
+function sampleJpMateCharts107(env){const v=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;return sampleRegionalCharts107('jp',v,env);}
 async function computeRegionalB50Rating107(region,version,newVersions,scores,preferences={},env={}){
  const chartMap=await sampleRegionalCharts107(region,version,env),effective=applyScoreOverrides(scores||[],preferences?._scoreOverrides||{}),dedup=new Map();
  for(const r of effective){
@@ -31,7 +31,7 @@ async function computeRegionalB50Rating107(region,version,newVersions,scores,pre
  if(!ratedRows.length)return null;
  return profileRating(ratedRows,version,newVersions).value;
 }
-export function computeMateB50Rating107(scores,preferences={},env={}){return computeRegionalB50Rating107('jp',25000,[25000],scores,preferences,env);}
+export function computeMateB50Rating107(scores,preferences={},env={}){const v=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;return computeRegionalB50Rating107('jp',v,[v],scores,preferences,env);}
 export function computeCnOfficialB50Rating107(scores,preferences={},env={}){return computeRegionalB50Rating107('cn',24500,[24000,24500],scores,preferences,env);}
 let cnStandardCatalogRef107=null,cnStandardMaxOp107=0,cnStandardChartsMap107=null,cnStandardNextRelease108=Infinity;
 async function ensureCnStandardCatalog107(env){
@@ -131,7 +131,8 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpMaxBase:metrics.cnOpMaxBase,cnOpPct:metrics.cnOpPct}:{})};
  }else if((provider==='rinnet'||provider==='shironet')&&payload&&typeof payload==='object'){
   try{
-   const jpCat=await queryCatalogFor('jp',25000,env);
+   const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+   const jpCat=await queryCatalogFor('jp',jpVer,env);
    const dedup=new Map();
    for(const r of payload.scores||[]){
     if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
@@ -155,7 +156,7 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
      if(Number.isFinite(sr))ratedRows.push(row);
     }
    }
-   const scope=ratingScope('jp',25000);
+   const scope=ratingScope('jp',jpVer);
    const mateRating=ratedRows.length?profileRating(ratedRows,scope.version,scope.newVersions).value:null;
    const selected=selectPlayerOPCharts(rows);
    const jpOp=sumOP([...selected.earned.values()].map(x=>x.op));
@@ -213,12 +214,14 @@ async function syncSourceLeaderboardCharts107(sourceId,scores,syncedAt,env){
 }
 async function source79Summary(payload,preferences,env,providerHint=null){
  const isJson=providerHint==='json'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入';
- const targetRegion=isJson?'jp':'cn',targetVersion=isJson?25000:24500,newVersions=isJson?[25000]:[24000,24500];
+ const jpDefVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const targetRegion=isJson?'jp':'cn',targetVersion=isJson?jpDefVer:24500,newVersions=isJson?[jpDefVer]:[24000,24500];
  const catalog=await queryCatalogFor(targetRegion,targetVersion,env),scores=applyScoreOverrides(payload.scores||[],preferences._scoreOverrides||{}),map=new Map(scores.map(r=>[chartKey(r),r])),playedCtx=typeof buildPlayedOPContext180==='function'?buildPlayedOPContext180(scores):null;
  const eligible=date=>releaseVisible(date,targetRegion),rows=[];
  for(const song of catalog.songs||[]){if(song.disabled||song.deleted||!eligible(song.release_date))continue;for(const d of song.difficulties||[]){if(d.difficulty<0||d.difficulty>4||d.deleted||!eligible(d.release_date))continue;const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant:d.level_value,unlocked:d.unlocked,is_locked:d.is_locked,defaultLocked:Boolean(song.defaultLocked||d.defaultLocked),defaultLockScope:d.defaultLockScope||song.defaultLockScope||null,maxOp:chartMaxOp(d.level_value)},record=map.get(chartKey(c)),score=Number.isInteger(record?.score)?record.score:null;rows.push({...c,opLocked:chartOPLocked(c,record,preferences,playedCtx),score,played:!!record,op:score===null?(record?null:0):power(c.constant,score,record.full_combo),rating:score===null?null:rating(c.constant,score)});}}
  const selected=selectPlayerOPCharts(rows),op=sumOP([...selected.earned.values()].map(r=>r.op)),max=sumOP([...selected.maximum.values()].map(r=>r.maxOp)),computed=profileRating(rows,targetVersion,newVersions);
- return {scope:isJson?'日服 · Chuni-Net (MATE) 定数 · NEW 20 为 MATE':'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX',constantVersion:targetVersion,region:targetRegion,op,max,percent:max?op/max*100:null,rating:computed.value,reportedRating:Number.isFinite(payload.player?.rating)?payload.player.rating:null,played:rows.filter(r=>r.played).length,songs:selected.maximum.size,partial:!!payload.partial||selected.missing||selected.unknownConstants>0,localCorrections:Object.keys(preferences._scoreOverrides||{}).length>0,excludedCharts:selected.lockedCharts,unknownConstants:selected.unknownConstants};
+ const jpLbl=typeof gameVersionLabel==='function'?gameVersionLabel(jpDefVer,'MATE PLUS'):'MATE PLUS';
+ return {scope:isJson?`日服 · Chuni-Net (${jpLbl}) 定数 · NEW 20 为 ${jpLbl}`:'国服 · X-VERSE-X 定数 · NEW 20 为 XV＋XVX',constantVersion:targetVersion,region:targetRegion,op,max,percent:max?op/max*100:null,rating:computed.value,reportedRating:Number.isFinite(payload.player?.rating)?payload.player.rating:null,played:rows.filter(r=>r.played).length,songs:selected.maximum.size,partial:!!payload.partial||selected.missing||selected.unknownConstants>0,localCorrections:Object.keys(preferences._scoreOverrides||{}).length>0,excludedCharts:selected.lockedCharts,unknownConstants:selected.unknownConstants};
 }
 function source79Compact(payload){return (payload.scores||[]).filter(r=>Number.isInteger(r.id)&&Number.isInteger(r.level_index)&&r.level_index>=0&&r.level_index<=4).map(r=>[r.id,r.level_index,Number.isInteger(r.score)?r.score:null,r.full_combo||null,r.rank||null]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);}
 function source79Changes(previous,next){

@@ -36,8 +36,14 @@ try {
   assert.ok(!intl.versions.some(v => v.version === 25500));
   assert.ok(!cn.versions.some(v => v.version === 25500));
   assert.equal(jp.versions.find(v => v.version === 25500)?.title, 'CHUNITHM MATE PLUS');
-  assert.ok(!jp.songs.some(s => s.version === 25500));
-  assert.equal((await fetch(server.url + '/api/catalog/query?region=jp&constantVersion=25500')).status, 400);
+  assert.ok(jp.songs.some(s => s.version === 25500));
+  const jp255Res = await fetch(server.url + '/api/catalog/query?region=jp&constantVersion=25500');
+  assert.equal(jp255Res.status, 200);
+  const jp255 = await jp255Res.json();
+  assert.equal(jp255.meta.constantVersion, 25500);
+  assert.ok(jp255.songs.some(s => s.id === 3096 && s.title === 'QUATTUORUX'));
+  assert.equal(jp255.songs.find(s => s.id === 47)?.difficulties.find(d => d.difficulty === 3)?.level_value, 13.5);
+  assert.equal(jp255.songs.find(s => s.id === 47)?.difficulties.find(d => d.difficulty === 4)?.level_value, 14.3);
 
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(server.url);
@@ -45,7 +51,8 @@ try {
   await page.locator('[data-tab=records]').click();
   await page.locator('#libraryRegion').selectOption('jp');
   await page.waitForFunction(() => queryCatalog?.meta?.libraryRegion === 'jp' && !queryBusy);
-  assert.equal(await page.locator('#constantVersion option[value="25500"]').count(), 0);
+  assert.equal(await page.locator('#constantVersion option[value="25500"]').count(), 1);
+  assert.equal(await page.locator('#constantVersion').inputValue(), '25500');
   const chip = page.locator('#versionFilters label').filter({ hasText: /^MATE PLUS$/ });
   const toggle = page.locator('#mobileFilterBtn');
   for (const [width, height] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]) {
@@ -70,9 +77,9 @@ try {
   await chip.click();
   await page.waitForFunction(() => {
     const filter = filterState();
-    return filter.version.includes('25500') && !rows.some(row => matchesCategory(row, filter));
+    return filter.version.includes('25500') && rows.some(row => matchesCategory(row, filter));
   });
-  console.log('PASS v280 official International catalog, stale R2 and empty JP MATE PLUS filter across six viewports.');
+  console.log('PASS v280 official International catalog, stale R2 and live JP MATE PLUS 25500 catalog across six viewports.');
 } finally {
   await browser.close();
   await server.close();

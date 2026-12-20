@@ -1200,7 +1200,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
    let song=(cat.songs||[]).find(s=>Number(s.id)===songId)||(cat.deletedSongs||[]).find(s=>Number(s.id)===songId)||null;
    if(!song&&region!=='jp_all'){
-    const jpCat=await queryCatalogFor('jp_all',25000,env);
+    const jpCat=await queryCatalogFor('jp_all',defaultConstantVersion('jp'),env);
     song=(jpCat.songs||[]).find(s=>Number(s.id)===songId)||(jpCat.deletedSongs||[]).find(s=>Number(s.id)===songId)||null;
    }
    if(!song)return openApiError228('找不到该曲目 ID',404,'SONG_NOT_FOUND',rl.headers);

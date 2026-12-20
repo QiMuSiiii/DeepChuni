@@ -258,17 +258,18 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
   let song=primaryCat.songs.find(s=>Number(s.id)===targetId)||null;
   let jpCat=null;
   // v255: song-chart does NOT use recentConstants or JP version titles when already found in primaryCat!
+  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
   if(spec.kind==='song'||!song){
-   jpCat=await queryCatalogFor('jp',25000,env).catch(()=>null);
+   jpCat=await queryCatalogFor('jp',jpVer,env).catch(()=>null);
    if(!song)song=jpCat?.songs?.find(s=>Number(s.id)===targetId)||null;
   }
   if(!song){
-   const jpAllCat=await queryCatalogFor('jp_all',25000,env).catch(()=>null);
+   const jpAllCat=await queryCatalogFor('jp_all',jpVer,env).catch(()=>null);
    song=jpAllCat?.songs?.find(s=>Number(s.id)===targetId)||null;
   }
   const jpSong=jpCat?.songs?.find(s=>Number(s.id)===targetId)||song;
   if(!song)throw new AppError('未找到该曲目数据');
-  const recentVersions=[24000,24500,25000];
+  const recentVersions=[24500,25000,25500];
   const recentConstants={};
   if(spec.kind==='song'){
    const histIndex=typeof buildRecentConstantIndex143==='function'

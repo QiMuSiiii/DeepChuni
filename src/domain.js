@@ -31,12 +31,11 @@ const CONSTANT_VERSIONS=[
  {version:24000,title:'CHUNITHM X-VERSE',label:'X-VERSE',code:'XV',aliases:['x-verse','xverse','xv']},
  {version:24500,title:'CHUNITHM X-VERSE-X',label:'X-VERSE-X',code:'XVX',aliases:['x-verse-x','xversex','xvx']},
  {version:25000,title:'CHUNITHM MATE',label:'MATE',code:'MATE',aliases:['mate']},
+ {version:25500,title:'CHUNITHM MATE PLUS',label:'MATE PLUS',code:'MATE+',aliases:['mate plus','mate+','mateplus']},
  {version:23026,title:'中二节奏2026',label:'中二节奏2026',code:'CN2026',baseVersion:23000,aliases:['中二节奏2026','2026','cn2026']},
  {version:24527,title:'中二节奏2027',label:'中二节奏2027',code:'CN2027',baseVersion:24500,aliases:['中二节奏2027','2027','cn2027']}
 ];
-// JP CHUNITHM Mate PLUS launched 2026-12-10. The song release filter can list it before its
-// songs and constants are imported. It is not a usable constant table or calculation default.
-const RESERVED_GAME_VERSIONS=[{version:25500,title:'CHUNITHM MATE PLUS',label:'MATE PLUS',code:'MATE+',reserved:true}];
+const RESERVED_GAME_VERSIONS=[];
 const GAME_VERSION_BY_NUMBER=new Map(CONSTANT_VERSIONS.map(v=>[v.version,v]));
 function gameVersionInfo(version){return GAME_VERSION_BY_NUMBER.get(Number(version))||null;}
 function gameVersionLabel(version,fallback=''){const v=gameVersionInfo(version);return v?v.label:(fallback||String(version??''));}
@@ -53,7 +52,7 @@ function findGameVersionByAlias(text){
 const REGION_PROFILES={
  cn:{base:'cn',label:'国服',defaultVersion:24527,possessionRules:'pre-mate',release:{time:'07:00:00',offset:'+08:00'}},
  intl:{base:'intl',label:'国际服',defaultVersion:25000,possessionRules:'mate',release:{time:'07:00:00',offset:'+09:00'}},
- jp:{base:'jp',label:'日服',defaultVersion:25000,possessionRules:'mate',release:null}
+ jp:{base:'jp',label:'日服',defaultVersion:25500,possessionRules:'mate',release:null}
 };
 function regionProfile(region){return REGION_PROFILES[parseLibraryRegion164(region).base]||REGION_PROFILES.cn;}
 function defaultConstantVersion(region){return regionProfile(region).defaultVersion;}
@@ -821,7 +820,7 @@ function fittedDeltaBadgeMeta204(delta){
  if(tier==='water')return {tier,label:'水分',cls:'is-water',short:'水'};
  return {tier,label:'标准',cls:'is-std',short:'标'};
 }
-function fittedB50QualityStats189(fittedRows,officialPool,targetLimit=50,officialVersionCutoff=25000){
+function fittedB50QualityStats189(fittedRows,officialPool,targetLimit=50,officialVersionCutoff=25500){
  // Deleted charts are bucketed apart: their origConstant is the last known
  // pre-deletion value (often old-cabinet scale), so a fitted delta is meaningless.
  const list=Array.isArray(fittedRows)?fittedRows:[];
