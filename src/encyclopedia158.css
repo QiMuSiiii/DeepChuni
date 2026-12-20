@@ -453,10 +453,11 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody #constantHistor
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail {
   margin: 0 !important;
-  padding: 8px 10px !important;
-  border: 1px solid var(--ds-border-2) !important;
-  border-radius: 10px !important;
-  background: var(--ds-l2-bg) !important;
+  padding: 0 0 10px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ds-border-2) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail h3 {
   margin: 0 0 6px !important;
@@ -475,25 +476,14 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-detail :is(th, td) {
   padding: 4px 6px !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-note-types {
-  gap: 4px !important;
-  margin-top: 5px;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-note-types > span {
-  padding: 4px 7px !important;
-  font-size: 10.5px !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #detailBody .insight-note-types b {
-  font-size: 13px !important;
-}
 
 /* --- 3. Bottom-Most Bilingual Song Intel Block (#detailSongIntel158) --- */
 html:root body:not(#_):not(#__):not(#___):not(#____) #detailSongIntel158.detail-intel158 {
-  margin: 2px 0 0 !important;
-  padding: 10px 12px !important;
-  border-radius: 10px !important;
-  border: 1px solid color-mix(in oklab, var(--ds-accent) 24%, var(--ds-border-2)) !important;
-  background: var(--ds-l2-bg) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .intel-head158 {
   display: flex;

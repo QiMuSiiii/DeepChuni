@@ -372,10 +372,18 @@ try {
     await page.waitForSelector('#detailSongIntel158', { timeout: 8000 });
     await page.waitForTimeout(350);
     const intelCheck = await page.evaluate(() => ({
-      kvCount: document.querySelectorAll('#dt223Panel_intel .dt223-kv > div').length,
-      intelInsidePanel: Boolean(document.querySelector('#dt223Panel_intel #detailSongIntel158'))
+      intelInsidePanel: Boolean(document.querySelector('#dt223Panel_intel #detailSongIntel158')),
+      // Artist, version and genre are in the hero; BPM and designer in the chart tab: the intel tab must not repeat them.
+      repeatedFacts: [...document.querySelectorAll('#dt223Panel_intel .dt223-kv dt')].map(dt => dt.textContent.trim()),
+      chartFacts: [...document.querySelectorAll('#dt223Panel_chart .dt223-kv dt')].map(dt => dt.textContent.trim()),
+      heroText: document.querySelector('#detailDialog .dt223-hero-meta')?.textContent || '',
+      footerIds: [...document.querySelectorAll('#detailDialog .dt223-footer > .btn')].map(b => b.id)
     }));
-    assert.ok(intelCheck.kvCount >= 4 && intelCheck.intelInsidePanel, 'intel tab must host flat KV + #detailSongIntel158');
+    assert.ok(intelCheck.intelInsidePanel, 'intel tab must host #detailSongIntel158');
+    assert.deepEqual(intelCheck.repeatedFacts, [], 'intel tab must not repeat hero / chart facts');
+    assert.ok(intelCheck.chartFacts.includes('BPM') && intelCheck.chartFacts.includes('谱师'), 'chart tab must list BPM and designer: ' + JSON.stringify(intelCheck.chartFacts));
+    assert.ok(intelCheck.heroText.includes('World Vanquisher'), 'hero must carry the song facts');
+    assert.ok(['detailViewChartBtn151', 'detailTodoBtn105', 'detailToCalcBtn', 'detailToLbBtn107'].every(id => intelCheck.footerIds.includes(id)), 'action bar must stay visible on every tab: ' + JSON.stringify(intelCheck.footerIds));
     await snap(page, '06_detail_desktop_1440_intel.png');
 
     // 4C. Admin Console Visual Verification (Traffic Legend + QQ Bot Group/Render Analytics + Cloudflare R2 Reload)

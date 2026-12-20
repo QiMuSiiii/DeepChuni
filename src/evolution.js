@@ -531,10 +531,10 @@ async function openVersionImpact(){
  }catch(e){if(d.open)$('#impactStatus').textContent='比较失败：'+e.message;}finally{if(d.open)button.disabled=false;}};
  $('#calculateImpact').onclick=draw;await draw();
 }
-function toleranceMarkup(r){
+function toleranceMarkup(r,{noteTypes=true}={}){
  const data=chartTolerance(r);
  if(!data.available)return '<p>暂无物量资料，无法计算容错。</p>';
- return '<p>总物量 '+data.notes+' · 除所列失误外，其余音符均为最高判定。</p><div class="table-scroll"><table><thead><tr><th>目标</th><th>最多赤 J</th><th>最多 Attack</th><th>最多 Miss</th></tr></thead><tbody>'+data.targets.map(t=>'<tr><th>'+Number(t.target).toLocaleString()+'</th><td>'+t.maxJustice+'</td><td>'+t.maxAttack+'</td><td>'+t.maxMiss+'</td></tr>').join('')+'</tbody></table></div><p>单个赤 J 损失约 '+fixed(data.lossOf.justice,3)+' 分；Attack 约 '+fixed(data.lossOf.attack,3)+' 分；Miss 约 '+fixed(data.lossOf.miss,3)+' 分。</p>'+(data.breakdownComplete?'<div class="insight-note-types">'+data.breakdown.map(x=>'<span>'+x.type.toUpperCase()+' <b>'+x.count+'</b></span>').join('')+'</div>':'<p>此定数版本没有完整键型明细。</p>');
+ return '<p>总物量 '+data.notes+' · 除所列失误外，其余音符均为最高判定。</p><div class="table-scroll"><table><thead><tr><th>目标</th><th>最多赤 J</th><th>最多 Attack</th><th>最多 Miss</th></tr></thead><tbody>'+data.targets.map(t=>'<tr><th>'+Number(t.target).toLocaleString()+'</th><td>'+t.maxJustice+'</td><td>'+t.maxAttack+'</td><td>'+t.maxMiss+'</td></tr>').join('')+'</tbody></table></div><p>单个赤 J 损失约 '+fixed(data.lossOf.justice,3)+' 分；Attack 约 '+fixed(data.lossOf.attack,3)+' 分；Miss 约 '+fixed(data.lossOf.miss,3)+' 分。</p>'+(!noteTypes?'':data.breakdownComplete?'<div class="insight-note-types">'+data.breakdown.map(x=>'<span>'+x.type.toUpperCase()+' <b>'+x.count+'</b></span>').join('')+'</div>':'<p>此定数版本没有完整键型明细。</p>');
 }
 async function openTolerancePicker(initial=null){
  const all=analysisRows(),d=insightDialog('tolerancePicker','谱面物量与容错'),body=d.querySelector('.insight-body');
@@ -556,7 +556,7 @@ async function openTolerancePicker(initial=null){
 }
 function detailInsightSections(r){
  const root=$('#detailBody');if(!root)return;
- root.insertAdjacentHTML('beforeend','<section class="insight-detail"><h3>谱面容错</h3>'+toleranceMarkup(r)+'</section><section class="insight-detail" id="detailSampleStats"><h3>chunirec 样本参考</h3><p>正在读取公开统计…</p></section>');
+ root.insertAdjacentHTML('beforeend','<section class="insight-detail"><h3>谱面容错</h3>'+toleranceMarkup(r,{noteTypes:false})+'</section><section class="insight-detail" id="detailSampleStats"><h3>chunirec 样本参考</h3><p>正在读取公开统计…</p></section>');
  const identity=analysisContextKey(),chart=key(r);
  ensureInsightStats().then(index=>{const element=$('#detailSampleStats');if(!element||identity!==analysisContextKey()||!$('#detailDialog').open||root.dataset.insightChart!==chart)return;
   const sample=findChunirecChart(index,r),rates=sample?sampleChartRates(sample):null;

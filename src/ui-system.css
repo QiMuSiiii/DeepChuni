@@ -1399,17 +1399,74 @@
     }
   }
 
-  /* 曲目详情「成绩与推分」: both action rows share one button size (todo / edit / history used .btn and .btn.small padding). */
-  .dt223-actions > .btn,
-  .dt223-subactions > .btn {
+  /* 曲目详情: one action bar under the scroll area, the same on every tab. */
+  .dt223-footer {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    display: flex;
+    gap: 6px;
+    padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--ds-border-2);
+    background: var(--dt-bg);
+  }
+
+  .dt223-footer > .btn {
+    flex: 1 1 0;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     height: var(--ds-h-md);
     margin: 0;
-    padding: 0 8px;
+    padding: 0 6px;
+    font-size: 13px;
     line-height: 1.2;
     white-space: nowrap;
+  }
+
+  .dt223-footer > [hidden] {
+    display: none;
+  }
+
+  @media (max-width: 380px) {
+    .dt223-footer {
+      gap: 4px;
+      padding-inline: 10px;
+    }
+
+    .dt223-footer > .btn {
+      padding: 0 3px;
+      font-size: 12px;
+    }
+  }
+
+  .dt223-text-link {
+    align-self: flex-start;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--ds-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+
+  .dt223-text-link:hover {
+    color: var(--ds-accent);
+  }
+
+  .dt223-aliases {
+    margin: 4px 0 0;
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    line-height: 1.6;
   }
 
   /* Home 下一步目标: three song goals with current → target scores, plus a selectable title goal. */
