@@ -624,13 +624,24 @@ function resolveTrophyColor108(t){
  if(/\bS\b|RANK S/.test(name))return 'copper';
  return 'normal';
 }
+const LEADERBOARD_MODES=['public','anonymous','off'];
+const LEADERBOARD_BOARD_TYPES=['op','rating','song','character'];
+// 公开上榜时可单独隐藏的个人信息；匿名上榜等于全部隐藏（底板除外）。
+const LEADERBOARD_HIDE_FIELDS=['hideName','hideAvatar','hideTrophy','hideLevel','hideBoard'];
 function leaderboardPreferences(preferences){
  const saved=preferences?.leaderboard;
- return {
-  mode:saved?.mode==='anonymous'||saved?.mode==='off'?saved.mode:'public',
-  hideLevel:saved?.hideLevel===true,
-  avatarId:saved?.avatarId||'avatar-blue-whale-reference'
- };
+ const boards={};
+ for(const type of LEADERBOARD_BOARD_TYPES){
+  const mode=saved?.boards?.[type];
+  if(LEADERBOARD_MODES.includes(mode))boards[type]=mode;
+ }
+ const pref={mode:LEADERBOARD_MODES.includes(saved?.mode)?saved.mode:'public',avatarId:saved?.avatarId||'avatar-blue-whale-reference',boards};
+ for(const field of LEADERBOARD_HIDE_FIELDS)pref[field]=saved?.[field]===true;
+ return pref;
+}
+// 某个榜单的实际上榜方式：单独设置优先，否则跟随默认 mode。
+function leaderboardBoardMode(pref,type){
+ return pref?.boards?.[type]||pref?.mode||'public';
 }
 let FITTED_CONSTANTS_LIVE188=null;
 function fittedConstantsData188(){

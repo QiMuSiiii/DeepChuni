@@ -124,7 +124,9 @@ try {
   await page.selectOption('#constantVersion', '24500');
   await page.waitForFunction(() => constantVersion === 24500 && !queryBusy && !!queryCatalog);
   await page.locator('[data-tab="profile"]').click();
-  await page.locator('#constantTools select[data-art-theme-control]').selectOption('mate');
+  await page.locator('#appearanceBtn').click();
+  await page.locator('#appearanceDialog select[data-art-theme-control]').selectOption('mate');
+  await page.locator('#appearanceDialog .close').click();
   await page.waitForFunction(() => document.body.dataset.artTheme === 'mate');
   await checkGlassAndTopBar('desktop-mate-profile');
   await page.screenshot({ path: `${out}/desktop-mate-profile.png` });
@@ -195,14 +197,14 @@ try {
   await mpage.waitForFunction(() => !!queryCatalog && !queryBusy && !document.querySelector('#viewNote').hidden);
   const b50Settings = await mpage.evaluate(() => ({closed:!document.querySelector('#recordsOptions88').open,controls:document.querySelectorAll('#constantTools > label').length,scopeVisible:document.querySelector('#rankingMode').getBoundingClientRect().width>0}));
   assert.ok(b50Settings.closed&&b50Settings.scopeVisible,'mobile B50 keeps scope visible and secondary controls folded');
-  assert.equal(b50Settings.controls,4,'region, constants, art and the optional filter remain available');
+  assert.equal(b50Settings.controls,3,'region, constants and the optional filter remain available (art theme lives in 外观设置 since v342)');
   assert.match((await mpage.locator('#viewNote .b50-stat-summary').innerText()).split('\n')[0].trim(), /^均分：\d+\.\d{4}（Old \d+\.\d{4} \+ New \d+\.\d{4}）$/);
   await mpage.screenshot({ path: `${out}/mobile-xvx-b50.png` });
 
-  // Secondary art settings remain available in the mobile drawer.
-  await mpage.locator('#recordsOptions88>summary').click();
-  // Switch Mobile to MATE
-  await mpage.locator('#constantTools select[data-art-theme-control]').selectOption('mate');
+  // Switch Mobile to MATE through the heading's 外观设置 icon button.
+  await mpage.locator('#appearanceBtn').click();
+  await mpage.locator('#appearanceDialog select[data-art-theme-control]').selectOption('mate');
+  await mpage.locator('#appearanceDialog .close').click();
   await mpage.waitForFunction(() => document.body.dataset.artTheme === 'mate');
   await mpage.screenshot({ path: `${out}/mobile-mate-b50.png` });
   await mpage.locator('[data-tab="profile"]').click();

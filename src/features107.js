@@ -1658,30 +1658,52 @@ function openLeaderboardSettings(){
   document.body.append(dialog);
  }
  const draft=leaderboardPreferences(siteUser.preferences);
+ draft.boards={...draft.boards};
  const choices=[['public','公开上榜'],['anonymous','匿名上榜'],['off','不参与排名']];
+ const modeShort={public:'公开',anonymous:'匿名',off:'不上榜'};
+ const boardLabels=[['op','OP 榜'],['rating','Rating 榜'],['song','单曲榜'],['character','角色榜']];
+ const fieldLabels=[['hideName','名字'],['hideAvatar','头像'],['hideTrophy','称号'],['hideLevel','等级与星数'],['hideBoard','底板']];
  dialog.innerHTML=`<form method="dialog" class="dialoghead"><h2 id="leaderboardSettingsTitle">上榜设置</h2><button class="btn small leaderboard-settings-close">关闭</button></form>
  <form class="insight-body leaderboard-settings-form">
-  <p class="lb-settings-note215">适用于 OP、Rating、单曲和角色等级榜</p>
-  <fieldset class="leaderboard-mode-options" aria-label="上榜模式">
+  <p class="lb-settings-note215">默认方式适用于所有榜单，可在下方为单个榜单另设</p>
+  <fieldset class="leaderboard-mode-options" aria-label="默认上榜方式">
   ${choices.map(([mode,label])=>`<label><input type="radio" name="mode" value="${mode}" ${draft.mode===mode?'checked':''}><span>${label}</span></label>`).join('')}
   </fieldset>
-  <div class="leaderboard-anon-settings" ${draft.mode==='anonymous'?'':'hidden'}>
+  <fieldset class="lb-board-modes" aria-label="各榜单上榜方式">
+   <legend>各榜单（默认 = 跟随上方）</legend>
+  ${boardLabels.map(([type,label])=>`<label><span>${label}</span><select name="board-${type}" aria-label="${label}上榜方式"><option value="">默认</option>${choices.map(([mode])=>`<option value="${mode}" ${draft.boards[type]===mode?'selected':''}>${modeShort[mode]}</option>`).join('')}</select></label>`).join('')}
+  </fieldset>
+  <fieldset class="lb-show-fields" aria-label="公开上榜时展示的信息">
+   <legend>公开上榜时展示</legend>
+   ${fieldLabels.map(([field,label])=>`<label><input type="checkbox" name="${field}" ${draft[field]?'':'checked'}><span>${label}</span></label>`).join('')}
+  </fieldset>
+  <div class="leaderboard-anon-settings" hidden>
    <div class="leaderboard-anon-preview"><span class="avatar-clip138 leaderboard-anon-clip138"><img class="avatar-head138" width="40" height="40" alt=""></span><strong></strong></div>
    <div class="leaderboard-anon-actions"><button type="button" class="btn small" data-pick-rank-avatar>选择角色</button><button type="button" class="btn small" data-random-rank-avatar>随机抽选</button></div>
   </div>
   <p class="err" role="alert" hidden></p><button type="submit" class="btn gold">保存设置</button>
  </form>`;
  const form=dialog.querySelector('.leaderboard-settings-form'),preview=form.querySelector('.leaderboard-anon-preview'),anon=form.querySelector('.leaderboard-anon-settings'),errorBox=form.querySelector('[role=alert]');
+ const showFields=form.querySelector('.lb-show-fields');
  function paint(){
-  anon.hidden=draft.mode!=='anonymous';
+  const effective=boardLabels.map(([type])=>draft.boards[type]||draft.mode);
+  // 匿名身份（代号与头像）在任一榜单匿名、或公开时隐藏了名字/头像时用到。
+  anon.hidden=!(effective.includes('anonymous')||(effective.includes('public')&&(draft.hideName||draft.hideAvatar)));
+  // 展示开关只作用于公开上榜的榜单。
+  showFields.disabled=!effective.includes('public');
   const prevImg=preview.querySelector('img');
   prevImg.src=typeof themeHeadURL==='function'?themeHeadURL(draft.avatarId):themeURL(draft.avatarId);
   if(typeof frameAvatarHead138==='function')frameAvatarHead138(prevImg);
   preview.querySelector('strong').textContent=avatarLibraryName(draft.avatarId)+'【匿名】';
  }
+ form.onchange=()=>{
+  draft.mode=form.elements.mode.value;
+  for(const [type] of boardLabels){const v=form.elements['board-'+type].value;if(v)draft.boards[type]=v;else delete draft.boards[type];}
+  for(const [field] of fieldLabels)draft[field]=!form.elements[field].checked;
+  paint();
+ };
  function setAvatar(id){draft.avatarId=id;paint();}
  function showError(error){errorBox.hidden=false;errorBox.textContent=error.message;}
- form.onchange=()=>{draft.mode=form.elements.mode.value;paint();};
  form.querySelector('[data-pick-rank-avatar]').onclick=()=>openAvatarLibrary('leaderboard',{selected:draft.avatarId,onChoose:setAvatar});
  const random=form.querySelector('[data-random-rank-avatar]');
  random.onclick=async()=>{
@@ -1698,7 +1720,11 @@ function openLeaderboardSettings(){
   const save=form.querySelector('[type=submit]');
   save.disabled=true;errorBox.hidden=true;
   try{
-   await saveLeaderboardSettings({mode:draft.mode,avatarId:draft.avatarId});
+   const boards={};
+   for(const [type] of boardLabels)boards[type]=draft.boards[type]||null;
+   const fields={};
+   for(const [field] of fieldLabels)fields[field]=draft[field];
+   await saveLeaderboardSettings({mode:draft.mode,avatarId:draft.avatarId,boards,...fields});
    dialog.close();
    toast('上榜设置已保存');
   }catch(error){showError(error);}

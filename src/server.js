@@ -27,6 +27,11 @@ export function adminLeaderboardPrivacy115(preferencesRaw){
  return {
   mode:pref.mode,
   hideLevel:!!pref.hideLevel,
+  hideName:pref.hideName,
+  hideAvatar:pref.hideAvatar,
+  hideTrophy:pref.hideTrophy,
+  hideBoard:pref.hideBoard,
+  boards:pref.boards,
   anonAvatarId:avatarId,
   anonAvatarName:avatarName,
   anonDisplayName:avatarName+'【匿名】',
@@ -47,7 +52,7 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
  const rankedEntries=[],optedOut=[];
  for(const entry of snap.entries||[]){
   const settings=privacy.get(entry.userId);
-  const mode=settings?.mode||'public';
+  const mode=leaderboardBoardMode(settings,type);
   const u=userById.get(entry.userId);
   if(mode==='off'){
    optedOut.push({userId:entry.userId,username:u?.username||'',displayName:u?.display_name||entry.name,playerName:entry.name,board:entry.board||'none',sourceOrigin:entry.sourceOrigin||null,op:entry.op,opPct:entry.opPct,rating:entry.rating});
@@ -1623,12 +1628,24 @@ async function updateLeaderboardPreferences(request,env,user){
   if(!avatarById.has(input.avatarId))throw new AppError('请从角色库中选择匿名头像');
   patch.avatarId=input.avatarId;
  }
- if(Object.hasOwn(input,'hideLevel')){
-  if(typeof input.hideLevel!=='boolean')throw new AppError('等级显示设置无效');
-  patch.hideLevel=input.hideLevel;
+ for(const field of LEADERBOARD_HIDE_FIELDS){
+  if(!Object.hasOwn(input,field))continue;
+  if(typeof input[field]!=='boolean')throw new AppError('个人信息展示设置无效');
+  patch[field]=input[field];
+ }
+ if(Object.hasOwn(input,'boards')){
+  // 每个榜单单独的上榜方式；null 表示跟随默认（json_patch 会删除该键）。
+  const boards=input.boards;
+  if(!boards||typeof boards!=='object'||Array.isArray(boards))throw new AppError('榜单设置无效');
+  patch.boards={};
+  for(const [type,mode] of Object.entries(boards)){
+   if(!LEADERBOARD_BOARD_TYPES.includes(type)||!(mode===null||LEADERBOARD_MODES.includes(mode)))throw new AppError('榜单设置无效');
+   patch.boards[type]=mode;
+  }
  }
  const current=leaderboardPreferences(user.preferences);
- if(Object.keys(patch).every(key=>patch[key]===current[key]))return json({leaderboard:current});
+ const unchanged=key=>key==='boards'?Object.entries(patch.boards).every(([type,mode])=>(current.boards[type]||null)===mode):patch[key]===current[key];
+ if(Object.keys(patch).every(unchanged))return json({leaderboard:current});
  await env.DB.batch([
   env.DB.prepare("UPDATE users SET preferences_json=json_set(preferences_json,'$.leaderboard',json_patch(COALESCE(json_extract(preferences_json,'$.leaderboard'),'{}'),json(?))) WHERE id=?").bind(JSON.stringify(patch),user.id),
   env.DB.prepare('INSERT INTO leaderboard_privacy_revision(id,revision) VALUES(1,1) ON CONFLICT(id) DO UPDATE SET revision=revision+1')
@@ -1939,7 +1956,8 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
  return res.data;
 }
 function publishedLeaderboard(snap,type,user,privacy){
- const entries=snap.entries.filter(entry=>privacy.get(entry.userId)?.mode!=='off');
+ const modeOf=userId=>leaderboardBoardMode(privacy.get(userId),type);
+ const entries=snap.entries.filter(entry=>modeOf(entry.userId)!=='off');
  const rows=[];
  let rank=0,myStatus=null;
  for(let i=0;i<entries.length;i++){
@@ -1947,10 +1965,12 @@ function publishedLeaderboard(snap,type,user,privacy){
   if(!sameAsPrevious)rank=i+1;
   const isMe=entry.userId===user?.id;
   if(i>=100&&!isMe)continue;
-  const settings=privacy.get(entry.userId),anonymous=settings?.mode==='anonymous';
-  const character=anonymous?(avatarById.get(settings.avatarId)||avatarById.get(DEFAULT_AVATAR_ID)):null;
+  const settings=privacy.get(entry.userId),anonymous=modeOf(entry.userId)==='anonymous';
+  // 匿名上榜隐藏全部个人信息（底板除外）；公开上榜按各项开关隐藏。
+  const hidden=field=>anonymous||settings?.[field]===true;
+  const character=hidden('hideName')||hidden('hideAvatar')?(avatarById.get(settings?.avatarId)||avatarById.get(DEFAULT_AVATAR_ID)):null;
   const tied=sameAsPrevious||entry.rankKey===entries[i+1]?.rankKey;
-  const row={rank,tied,isMe,board:entry.board,name:anonymous?(character?.name||'大肥鹅')+'【匿名】':entry.name,...(entry.sourceOrigin?{sourceOrigin:entry.sourceOrigin}:{})};
+  const row={rank,tied,isMe,board:settings?.hideBoard?'none':entry.board,name:hidden('hideName')?(character?.name||'大肥鹅')+'【匿名】':entry.name,...(entry.sourceOrigin?{sourceOrigin:entry.sourceOrigin}:{})};
   if(type==='character'){
    row.characterName=entry.characterName;
    row.characterLevel=entry.characterLevel;
@@ -1959,14 +1979,9 @@ function publishedLeaderboard(snap,type,user,privacy){
    if(isMe)myStatus={status:'ranked',rank,tied,inTop100:i<100,totalEligible:entries.length,entry:row};
    continue;
   }
-  if(anonymous){
-   row.avatar='/theme/'+encodeURIComponent(character?.id||DEFAULT_AVATAR_ID)+'?head=1';
-  }else{
-   row.avatar=entry.avatar;
-   row.trophy=entry.trophy;
-   row.trophyColor=entry.trophyColor;
-   if(!settings?.hideLevel){row.level=entry.level;row.rebornCount=entry.rebornCount;}
-  }
+  row.avatar=hidden('hideAvatar')?'/theme/'+encodeURIComponent(character?.id||DEFAULT_AVATAR_ID)+'?head=1':entry.avatar;
+  if(!hidden('hideTrophy')){row.trophy=entry.trophy;row.trophyColor=entry.trophyColor;}
+  if(!hidden('hideLevel')){row.level=entry.level;row.rebornCount=entry.rebornCount;}
   if(type==='song')row.score=entry.score;
   else if(type==='rating')row.rating=entry.rating;
   else{
@@ -1978,7 +1993,7 @@ function publishedLeaderboard(snap,type,user,privacy){
   if(i<100)rows.push(row);
   if(isMe)myStatus={status:'ranked',rank,tied,inTop100:i<100,totalEligible:entries.length,entry:row};
  }
- if(privacy.get(user?.id)?.mode==='off')myStatus={status:'opted_out',message:'你已设为不参与排名。'};
+ if(user&&modeOf(user.id)==='off')myStatus={status:'opted_out',message:'你已设为不参与本榜排名。'};
  return {rows,myStatus,totalEligible:entries.length};
 }
 async function characterLeaderboard130(env,period,ctx){
@@ -3260,7 +3275,7 @@ self.addEventListener('fetch',e=>{
   }
   return json({error:'方法不支持'},405);
  }
- if(path==='/api/account/leaderboard'&&method==='PATCH')return updateLeaderboardPreferences(request,env,await session(request,env));
+ if(path==='/api/account/leaderboard'&&method==='PATCH')return await updateLeaderboardPreferences(request,env,await session(request,env));
  if(path==='/api/account/preferences'){
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});

@@ -32,17 +32,15 @@ try {
           const fold = document.querySelector('#recordsOptions88');
           const bar = document.querySelector('#v105ScopeBar');
           const pure = document.querySelector('#pureCnToggle105');
-          const appMob = document.querySelector('#mobileAppearBtn105');
-          const appDesk = document.querySelector('#appearanceBtn');
+          const appearance = document.querySelector('#appearanceBtn');
           return {
             innerWidth: window.innerWidth,
             overflow: document.documentElement.scrollWidth - window.innerWidth,
             foldCount: fold ? 1 : 0,
             foldOpen: fold ? fold.open : null,
             scopeInFold: fold && bar ? fold.contains(bar) : false,
-            appearanceVisible: w <= 760
-              ? getComputedStyle(appMob).display !== 'none'
-              : getComputedStyle(appDesk).display !== 'none',
+            // v342: phones reach 外观设置 through the heading icon button, not a button inside the fold.
+            appearanceVisible: getComputedStyle(appearance).display !== 'none' && appearance.getBoundingClientRect().width > 0,
             pureCnExists: !!pure
           };
         }, width);
@@ -68,33 +66,27 @@ try {
     }
   }
 
-  // Open mobile fold on profile & verify all 6 controls in 3x2 grid have exact column left/width/height alignment and 0 overflow
+  // Open mobile fold on profile: library and constant version share one 2-column row, 含删除曲 sits under column 1 with the same width/height, 0 overflow
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('[data-tab=profile]').click();
   await page.locator('#recordsOptions88>summary').click();
   const rowMetrics = await page.evaluate(() => {
-    const r1 = ['#libraryRegion', '#constantVersion', '#constantTools [data-art-theme-control]'].map(s => document.querySelector(s).getBoundingClientRect());
-    const r2 = ['#includeDeletedWrap164', '#mergeStrategy105', '#mobileAppearBtn105'].map(s => document.querySelector(s).getBoundingClientRect());
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    const r1 = ['#libraryRegion', '#constantVersion'].map(box);
+    const del = box('#includeDeletedWrap164');
     return {
       r1Tops: r1.map(x => Math.round(x.top)),
-      r1Lefts: r1.map(x => Math.round(x.left)),
       r1W: r1.map(x => Math.round(x.width)),
-      r1H: r1.map(x => Math.round(x.height)),
-      r2Tops: r2.map(x => Math.round(x.top)),
-      r2Lefts: r2.map(x => Math.round(x.left)),
-      r2W: r2.map(x => Math.round(x.width)),
-      r2H: r2.map(x => Math.round(x.height)),
+      delLeft: Math.round(del.left), col0Left: Math.round(r1[0].left), delW: Math.round(del.width),
+      themeInFold: !!document.querySelector('#recordsOptions88 [data-art-theme-control], #mobileAppearBtn105'),
       ov: document.documentElement.scrollWidth - window.innerWidth
     };
   });
   assert.equal(rowMetrics.ov, 0);
-  assert.ok(Math.max(...rowMetrics.r2Tops) - Math.min(...rowMetrics.r2Tops) <= 2, 'Row 2 must align on one horizontal line');
-  assert.ok(Math.max(...rowMetrics.r2H) - Math.min(...rowMetrics.r2H) <= 2, 'Row 2 buttons must share identical height');
-  for (let i = 0; i < 3; i++) {
-    assert.ok(Math.abs(rowMetrics.r1Lefts[i] - rowMetrics.r2Lefts[i]) <= 1, `Col ${i} left edge must align: ${rowMetrics.r1Lefts[i]} vs ${rowMetrics.r2Lefts[i]}`);
-    assert.ok(Math.abs(rowMetrics.r1W[i] - rowMetrics.r2W[i]) <= 1, `Col ${i} width must align: ${rowMetrics.r1W[i]} vs ${rowMetrics.r2W[i]}`);
-    assert.ok(Math.abs(rowMetrics.r1H[i] - rowMetrics.r2H[i]) <= 1, `Col ${i} height must match: ${rowMetrics.r1H[i]} vs ${rowMetrics.r2H[i]}`);
-  }
+  assert.equal(rowMetrics.themeInFold, false, 'Theme and appearance controls live in 外观设置, not in the library fold');
+  assert.ok(Math.abs(rowMetrics.r1Tops[0] - rowMetrics.r1Tops[1]) <= 2, 'Library and constant version share one row');
+  assert.ok(Math.abs(rowMetrics.r1W[0] - rowMetrics.r1W[1]) <= 1, 'Library and constant version share column width');
+  assert.ok(Math.abs(rowMetrics.delLeft - rowMetrics.col0Left) <= 1, '含删除曲 aligns with column 1');
   await page.locator('#recordsOptions88>summary').click();
 
   // Switch to sample-rainbow for Course WE, Random Draw, Toolbox Course Random, and Gap Radar Strong verification
