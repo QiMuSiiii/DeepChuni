@@ -1238,14 +1238,10 @@ function mountHomeArcadeStrip151(){
 }
 
 // Hook #detailDialog to inject "查看谱面" button (strictly EXP/MAS/ULT/WE; BAS/ADV jumps to EXP/MAS)
-if(typeof detail==='function'){
- const detailBefore151=detail;
- detail=function(r){
-  const res=detailBefore151.apply(this,arguments);
+function detailChartViewerButton151(r){
   try{
-   if(!r)return res;
    const body=document.getElementById('detailBody');
-   if(!body)return res;
+   if(!body)return;
    let actions=body.querySelector('.detail-actions');
    if(!actions){
     actions=document.createElement('div');
@@ -1282,8 +1278,6 @@ if(typeof detail==='function'){
     openChartViewerForRow151(r);
    };
   }catch{}
-  return res;
- };
 }
 
 // Hook render so workspace & home arcade entry points always stay mounted cleanly
@@ -1345,6 +1339,7 @@ if(typeof window!=='undefined'){
 }
 
 window.DeepChuniArcade151={
+ detailChartViewerButton:detailChartViewerButton151,
  DIFF_LABELS:DIFF_LABELS151,
  DIFF_SHORT:DIFF_SHORT151,
  CHART_VIEWER_DIFFS:CHART_VIEWER_DIFFS151,

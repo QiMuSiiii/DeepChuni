@@ -1270,10 +1270,7 @@ if(typeof renderCards==='function'){
  };
 }
 
-if(typeof detail==='function'){
- const detailBase107=detail;
- detail=function(r){
-  detailBase107(r);
+function detailDeletedBanner107(r){
   const box=$('#detailBody');
   if(!box||!r)return;
   if(r.deleted&&!box.querySelector('.deleted-detail-banner107')){
@@ -1283,7 +1280,6 @@ if(typeof detail==='function'){
    const modeNote=regInfo164.includeDeleted?`当前已勾选「含删除曲」，${baseLbl164}删除曲已正常计入 OP 与 B50 分表。`:`当前未勾选「含删除曲」，${baseLbl164}删除曲不计入 OP 与 B50 分表（勾选「含删除曲」可计入）。`;
    box.insertAdjacentHTML('afterbegin',`<div class="deleted-detail-banner107">删除曲 · 收录版本：<b>${esc(verTxt)}</b> · ${esc(modeNote)}</div>`);
   }
- };
 }
 
 if(typeof shareExportSelection==='function'){
@@ -3030,6 +3026,7 @@ window.openSongLeaderboard107=openSongLeaderboard107;
 window.alignFullBodyCharacter140=alignFullBodyCharacter140;
 
 window.DeepChuni107={
+ detailDeletedBanner:detailDeletedBanner107,
  getDeletedRows:getDeletedRows107,
  parseComboCommand:parseComboCommand107,
  setComboLimit:n=>{const v=Number(n);if(Number.isInteger(v)&&v>=1&&v<=200)comboState107.limit=v;},

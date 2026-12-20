@@ -384,17 +384,6 @@ function compactDetailDialog158(box,r){
 }
 
 window.compactDetailDialog158=compactDetailDialog158;
-if(typeof detail==='function'&&!window.__detailLazyManaged198){
- const detailBefore158=detail;
- detail=function(r){
-  const res=detailBefore158.apply(this,arguments);
-  try{
-   const box=document.getElementById('detailBody');
-   if(box&&r)compactDetailDialog158(box,r);
-  }catch{}
-  return res;
- };
-}
 
 // Also apply light-dismiss / non-wrap guarantee on existing #detailDialog immediately
 if(typeof document!=='undefined'){

@@ -554,9 +554,8 @@ async function openTolerancePicker(initial=null){
  };
  $('#toleranceSearch').oninput=search;$('#toleranceChart').onchange=show;search();
 }
-const evolutionDetailBase=detail;
-detail=function(r){
- if(!r)return;evolutionDetailBase(r);const root=$('#detailBody');if(!root)return;
+function detailInsightSections(r){
+ const root=$('#detailBody');if(!root)return;
  root.insertAdjacentHTML('beforeend','<section class="insight-detail"><h3>谱面容错</h3>'+toleranceMarkup(r)+'</section><section class="insight-detail" id="detailSampleStats"><h3>chunirec 样本参考</h3><p>正在读取公开统计…</p></section>');
  const identity=analysisContextKey(),chart=key(r);
  ensureInsightStats().then(index=>{const element=$('#detailSampleStats');if(!element||identity!==analysisContextKey()||!$('#detailDialog').open||root.dataset.insightChart!==chart)return;
@@ -564,7 +563,7 @@ detail=function(r){
   element.innerHTML='<h3>chunirec 样本参考</h3><p>'+(sample?esc(sampleCaption(rates)):'没有唯一匹配的公开样本')+'</p><small>采集 '+safeDate(chunirecData.meta.retrievedAt)+' · 仅代表该谱面有记录的 chunirec 玩家，不是个人排名。</small>';
  }).catch(()=>{if($('#detailSampleStats'))$('#detailSampleStats').innerHTML='<p>公开样本暂不可用。</p>';});
  root.dataset.insightChart=chart;
-};
+}
 function setupCalculatorSongAutocomplete(){
  const input=$('#calcSongSearch'),results=$('#calcSearchResults');
  if(!input||!results||input.dataset.bound)return;
