@@ -2851,8 +2851,9 @@ async function openCourseRandomDialog105(presetVer=null,presetCourseId=null){
  const verList=[['cn','国服现行'],['mate','MATE'],['xverse','X-VERSE-X'],['verse','VERSE'],['luminous','LUMINOUS']];
  const defaultVer=typeof libraryRegion==='string'&&libraryRegion==='cn'?'cn':'mate';
  let verKey=presetVer&&coursesCache105.versions[presetVer]?presetVer:(coursesCache105.versions[defaultVer]?defaultVer:courseVersionKey105);
+ const jpDefVer105=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
  if(verKey!=='cn'||libraryRegion!=='cn'){
-  await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).catch(()=>{});
+  await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',jpDefVer105).catch(()=>{});
  }
  const getPoolCourses=vk=>{
   const vo=coursesCache105.versions[vk];
@@ -2921,7 +2922,7 @@ async function openCourseRandomDialog105(presetVer=null,presetCourseId=null){
   </article>`;
   body.querySelectorAll('[data-cr-ver]').forEach(b=>b.onclick=async()=>{
    verKey=b.dataset.crVer;selectedId='';
-   if(verKey!=='cn')await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).catch(()=>{});
+   if(verKey!=='cn')await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',jpDefVer105).catch(()=>{});
    rollAndDraw();
   });
   $('#crCourse105').onchange=e=>{selectedId=e.target.value;rollAndDraw();};
@@ -3164,7 +3165,8 @@ let radarRenderReq126=0;
 async function radarTargetCatalog108(){
  const jc=current?.jsonCatalog||current?.meta?.jsonCatalog;
  const isJpSource=jc==='jp'||jc==='jp_all'||(!current?.sourceId&&(libraryRegion==='jp'||libraryRegion==='jp_all'));
- const targetRegion=isJpSource?'jp':'cn',targetVersion=isJpSource?25000:24500,targetKey=targetRegion+':'+targetVersion;
+ const jpDefVer108=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const targetRegion=isJpSource?'jp':'cn',targetVersion=isJpSource?jpDefVer108:24500,targetKey=targetRegion+':'+targetVersion;
  let scopedCat=(typeof queryCatalogCache!=='undefined'&&queryCatalogCache.get(targetKey))||null;
  if(!scopedCat&&typeof fetchQueryCatalog==='function'){
   try{scopedCat=await fetchQueryCatalog(targetRegion,targetVersion);}catch{}
@@ -3436,7 +3438,8 @@ function courseRowsForVersion105(vk){
  const isJpRegion=typeof libraryRegion==='string'&&(libraryRegion==='jp'||libraryRegion==='jp_all');
  const curEff=typeof effectiveScores==='function'?effectiveScores():(current?.scores||[]);
  const jpReg=libraryRegion==='jp_all'?'jp_all':'jp';
- const jpCat=(isJpCourse||isJpRegion)?(queryCatalogCache.get(jpReg+':25000')||queryCatalogCache.get('jp:25000')||(queryCatalog?.meta?.libraryRegion&&queryCatalog.meta.libraryRegion!=='cn'?queryCatalog:null)):null;
+ const jpDefVerC=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const jpCat=(isJpCourse||isJpRegion)?(queryCatalogCache.get(jpReg+':'+jpDefVerC)||queryCatalogCache.get('jp:'+jpDefVerC)||(queryCatalog?.meta?.libraryRegion&&queryCatalog.meta.libraryRegion!=='cn'?queryCatalog:null)):null;
  const cacheKey=`${vk||''}|${libraryRegion||''}|${constantVersion||''}|${current?.key||''}|${curEff?.length||0}`;
  if(courseRowsCache171&&courseRowsCache171.key===cacheKey&&courseRowsCache171.rows===rows&&courseRowsCache171.jpCat===jpCat&&courseRowsCache171.queryCatalog===queryCatalog){
   return courseRowsCache171.list;
@@ -3499,8 +3502,9 @@ async function renderCourseSection105(targetPanel=null,options={}){
  if(!coursePanel.isConnected)return;
  if(!coursesCache105?.versions){coursePanel.innerHTML='<p class="empty">段位认定数据暂时无法读取，请稍后重试。</p>';return;}
  if(!coursesCache105.versions[courseVersionKey105])courseVersionKey105=coursesCache105.versions.cn?'cn':'mate';
- if((courseVersionKey105!=='cn'||libraryRegion!=='cn')&&!queryCatalogCache.has((libraryRegion==='jp_all'?'jp_all':'jp')+':25000')){
-  fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).then(()=>{if(coursePanel.isConnected)renderCourseCards105(coursePanel);}).catch(()=>{});
+ const jpDefVerS=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ if((courseVersionKey105!=='cn'||libraryRegion!=='cn')&&!queryCatalogCache.has((libraryRegion==='jp_all'?'jp_all':'jp')+':'+jpDefVerS)){
+  fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',jpDefVerS).then(()=>{if(coursePanel.isConnected)renderCourseCards105(coursePanel);}).catch(()=>{});
  }
  const verList=[['cn','国服现行'],['mate','MATE'],['xverse','X-VERSE-X'],['verse','VERSE'],['luminous','LUMINOUS']];
  const tiers=[['all','全部段位'],...COURSE_TIERS_DESC.map(([,symbol])=>[symbol,'CLASS '+symbol]),['EXTRA','EXTRA'],['RANDOM','含随机池']];
@@ -3734,7 +3738,7 @@ function openCustomCourse105(){
 }
 // Course Mode is now opened via Toolbox (openCourseDialog105) rather than inside #versionPage.
 
-// 9. Cross-Region JP MATE 25000 constant preview inside openVersionImpact
+// 9. Cross-Region JP latest constant preview inside openVersionImpact
 if(typeof openVersionImpact==='function'){
  const openImpactBase105=openVersionImpact;
  openVersionImpact=async function(){
@@ -3742,16 +3746,18 @@ if(typeof openVersionImpact==='function'){
   const dlg=$('#versionImpactDialog')||[...document.querySelectorAll('dialog')].at(-1);
   const body=dlg?.querySelector('.insight-body');
   if(!body||$('#jp25000PreviewBtn105'))return;
-  body.insertAdjacentHTML('afterbegin','<div class="jp25000-preview-box105"><button type="button" class="btn small gold" id="jp25000PreviewBtn105">预演套用日服现行定数 (JP MATE 25000)</button><div id="jp25000PreviewOut105"></div></div>');
+  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const jpLbl=typeof gameVersionLabel==='function'?gameVersionLabel(jpVer,'MATE PLUS'):'MATE PLUS';
+  body.insertAdjacentHTML('afterbegin',`<div class="jp25000-preview-box105"><button type="button" class="btn small gold" id="jp25000PreviewBtn105">预演套用日服现行定数 (JP ${esc(jpLbl)} ${jpVer})</button><div id="jp25000PreviewOut105"></div></div>`);
   $('#jp25000PreviewBtn105').onclick=async()=>{
    const btn=$('#jp25000PreviewBtn105'),out=$('#jp25000PreviewOut105');
-   btn.disabled=true;out.innerHTML='<p class="note">正在拉取日服 MATE 25000 定数…</p>';
+   btn.disabled=true;out.innerHTML=`<p class="note">正在拉取日服 ${esc(jpLbl)} ${jpVer} 定数…</p>`;
    try{
-    const jpCat=await api('/api/catalog/query?region=jp&constantVersion=25000');
+    const jpCat=await api(`/api/catalog/query?region=jp&constantVersion=${jpVer}`);
     const jpCharts=typeof chartsForCatalog==='function'?chartsForCatalog(jpCat):[];
-    const jpRows=typeof rowsForCharts==='function'?rowsForCharts(jpCharts,effectiveScores(),preferences(),25000):[];
+    const jpRows=typeof rowsForCharts==='function'?rowsForCharts(jpCharts,effectiveScores(),preferences(),jpVer):[];
     const cnProf=typeof profileRating==='function'?profileRating(rows,ratingScope(libraryRegion,constantVersion).version,ratingScope(libraryRegion,constantVersion).newVersions):null;
-    const jpScope=ratingScope('jp',25000);
+    const jpScope=ratingScope('jp',jpVer);
     const jpProf=typeof profileRating==='function'?profileRating(jpRows,jpScope.version,jpScope.newVersions):null;
     const jpOp=typeof calculateOP==='function'?calculateOP(jpRows,true):null;
     const cnMap=new Map(rows.map(r=>[r.id+':'+r.level_index,r]));
@@ -3764,7 +3770,7 @@ if(typeof openVersionImpact==='function'){
      }
     }
     diffs.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
-    out.innerHTML=`<p class="note"><b>日服 MATE 25000 预演：</b>B50 ${fmtRating2(cnProf?.value)} → <b>${fmtRating2(jpProf?.value)}</b> · 玩家 OP ${jpOp?opFixed(jpOp.pct)+'%':'—'}</p><p class="note">已游玩曲目定数变化 ${diffs.length} 张：${diffs.slice(0,8).map(x=>`${esc(x.title)}(${DIFF[x.diff]}) ${x.from.toFixed(1)}→<b>${x.to.toFixed(1)}</b>(${x.delta>0?'+':''}${x.delta.toFixed(1)})`).join(' · ')||'暂无变动'}</p>`;
+    out.innerHTML=`<p class="note"><b>日服 ${esc(jpLbl)} ${jpVer} 预演：</b>B50 ${fmtRating2(cnProf?.value)} → <b>${fmtRating2(jpProf?.value)}</b> · 玩家 OP ${jpOp?opFixed(jpOp.pct)+'%':'—'}</p><p class="note">已游玩曲目定数变化 ${diffs.length} 张：${diffs.slice(0,8).map(x=>`${esc(x.title)}(${DIFF[x.diff]}) ${x.from.toFixed(1)}→<b>${x.to.toFixed(1)}</b>(${x.delta>0?'+':''}${x.delta.toFixed(1)})`).join(' · ')||'暂无变动'}</p>`;
    }catch(err){out.textContent='预演失败：'+err.message;}finally{btn.disabled=false;}
   };
  };

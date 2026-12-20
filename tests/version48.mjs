@@ -62,7 +62,7 @@ assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);
 run('libraryRegion="cn";renderVersionPage();');
 assert.equal(run('trophyVersionName'),'VERSE','switching back cannot retain an inaccessible JP version');
 assert.doesNotMatch(fields.get('#versionPage').innerHTML,/<option[^>]*>X-VERSE/);
-assert.equal(run('CONSTANT_VERSIONS.length'),24,'all 22 historical + 2 CN constants remain available in both regions');
+assert.equal(run('CONSTANT_VERSIONS.length'),25,'all 23 historical + 2 CN constants remain available in both regions');
 run('current={key:"cloud-actual",player:{},scores:[]};siteUser={id:"actual"};libraryRegion="jp";');
 assert.ok(run('versionProgressRows().every(r=>!r.played)'),'empty real records never gain demo results');
 console.log('Passed version48: regional version menus, both real JP snapshot song pools, S/SSS/AJ boundaries, four difficulties, purple confirmation, six verified artwork crops without invented official IDs, historical-constant independence and real-player isolation.');

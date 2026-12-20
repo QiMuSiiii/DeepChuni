@@ -789,7 +789,7 @@
     "version": 25500,
     "name": "MATE PLUS",
     "songs": 1713,
-    "charts": 6965,
+    "charts": 6966,
     "worldsEnd": 65,
     "source": "https://portal.mumur.net/chu3/record",
     "retrievedAt": "2026-12-20T18:23:13.457Z",
@@ -798,7 +798,7 @@
     "region": "日服定数参考",
     "reference": true,
     "unknownConstants": 0,
-    "knownConstants": 6965,
+    "knownConstants": 6966,
     "supplementarySources": [
       {
         "source": "https://chunithm.sega.jp/storage/json/music.json",

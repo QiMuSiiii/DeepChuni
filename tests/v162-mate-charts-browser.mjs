@@ -14,10 +14,12 @@ try {
   const response = await fetch(origin + '/api/catalog/query?region=jp&constantVersion=25000');
   assert.equal(response.status, 200);
   const jp = await response.json();
-  assert.equal(jp.songs.length, 1711);
-  assert.equal(jp.songs.reduce((count,song) => count + song.difficulties.length, 0), 6958);
-  assert.equal(jp.worldsEndSongs.length, 71);
+  assert.equal(jp.songs.length, 1713);
+  assert.equal(jp.songs.reduce((count,song) => count + song.difficulties.length, 0), 6966);
+  assert.equal(jp.worldsEndSongs.length, 65);
   assert.equal(jp.meta.unknownConstants, 3);
+  const jp255 = await (await fetch(origin + '/api/catalog/query?region=jp&constantVersion=25500')).json();
+  assert.equal(jp255.meta.unknownConstants, 0);
   const song = jp.songs.find(song => song.id === 3078);
   assert.equal(song.title, title);
   assert.deepEqual(song.difficulties.map(chart => [chart.level, chart.level_value]), [

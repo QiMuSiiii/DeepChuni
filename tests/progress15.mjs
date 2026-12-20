@@ -14,7 +14,7 @@ fields['#rankFilter'].value='0';fields['#searchInput'].value='omega';run('render
 fields['#searchInput'].value='';fields['#minScore'].value='1010000';run('renderFilteredProgress()');assert.equal(run('capture.n'),1);assert.match(fields['#progress'].innerHTML,/ALL AJC/);
 assert.equal(run('rating(null,1010000)'),null);assert.equal(run('power(null,1010000,"alljusticecritical")'),null);assert.equal(run('scoreToReach(null,17)'),null);
 c.unknown=[{id:9,level_index:3,constant:null,maxOp:null,op:null,played:true,score:1009000}];assert.equal(run('Number.isFinite(calculateOP(unknown).pct)'),true);assert.equal(run('calculateOP(unknown).unknownConstants'),1);
-assert.equal(run('CONSTANT_VERSIONS.map(v=>v.version).join(",")'),'10000,10500,11000,11500,12000,12500,13000,13500,14000,14500,15000,15500,20000,20500,21000,21500,22000,22500,23000,24000,24500,25000,23026,24527');
+assert.equal(run('CONSTANT_VERSIONS.map(v=>v.version).join(",")'),'10000,10500,11000,11500,12000,12500,13000,13500,14000,14500,15000,15500,20000,20500,21000,21500,22000,22500,23000,24000,24500,25000,25500,23026,24527');
 console.log('Passed: progress follows level, rank, score and search filters; explicit player OP persists through filters; unknown constants do not fabricate Rating/OP; version menu is limited to LUMINOUS–MATE.');
 // Explicit total mode keeps both difficulties; filters never silently change the mode.
 fields['#minScore'].value='';run("opAggregation='total';rows=fixture;renderFilteredProgress()");assert.equal(run('capture.personal'),false);assert.equal(run('capture.op'),250);assert.equal(run('capture.max'),267.5);assert.equal(fields['#scopeNote'].innerHTML,'');

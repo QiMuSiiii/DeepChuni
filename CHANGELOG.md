@@ -1,3 +1,19 @@
+# v344 · MATE PLUS 25500 曲库定数、全曲库站内拟合与称号特效交互精修
+
+2026-12-21，基于 v343。
+
+- 变更：
+  - 日服 CHUNITHM MATE PLUS（`25500`）曲库与定数转正：导入全部 1,713 首在库常规曲目（6,966 张谱面，0 未知定数，含 27 首 MATE PLUS 新曲与 75 张旧曲定数变更）、65 张在库 WORLD'S END（含 3 张 MATE PLUS 新增 WE）及 25 首新移入删除曲（日服删除曲增至 307 首），补齐 30 张官方 WebP 曲绘缩略图、`sdvx.in` 谱面映射与乐曲情报索引。
+  - 日服默认定数版本由 `MATE (25000)` 切换为 `MATE PLUS (25500)`（国服保持 `中二节奏2027 (24527)`、国际服保持 `MATE (25000)`），定数版本下拉、单曲 23 代定数演化轨迹、跨服定数预演与导出分表同步接入 `25500`。
+  - 放开全曲库自动站内拟合：移除 `src/fitted-model221.js` 与 `src/fitted-refresh221.js` 中的国服在库限制（`inCn`），日服/MATE PLUS 独占曲、国际服曲目、低难度（`BAS / ADV / EXP < 12.0` ≥ 3 样本）、WORLD'S END 及有站内游玩的删除曲只要具备有效站内样本即自动计算站内与混合拟合；`0` 站内样本在纯「站内统计」模式下严格回退官方定数（即使站外回退触发也不借用站外值），并移除前端「国服外用站外」文案。
+  - 独立可交互按钮统一加框：全站所有弹窗头部关闭按钮及独立操作型 `.textbtn` 统一采用 `1px solid var(--ds-border-ctrl)` 主题自适应边框与轻底色（排除主导航 `.tab`、页脚降权链接与 16px 行内微图标），同步写入 `docs/UI_DESIGN_SYSTEM.md`。
+  - 版本称号动态特效解耦升级与通用底座：锁死 `608 / 72` 比例并将底图 `<img class="trophy-img">` 解耦为无滤镜纯净图层（根治移动端 Blink 底图纹理丢失），下层独立承载贴边呼吸轮廓辉光，上层升级为闪卡级金属/虹彩蒙版折光扫掠与边缘星芒；移除编辑资料卡预览的 `animation: none` 冻结，且将扫光默认静止态置于画布外 `opacity: 0`（动效关闭/减弱动态下零白块）；同时抽象 `data-title-fx="spirit | silver | tribute | gold | legend | holo"` 可插拔预设供后续站内专属称号直接复用。
+  - 谱面筛选面板精简对齐：「游玩状态」与「删除曲」在 `≥360px` 下锁定同行等高（标题行 `18px` + 分段器精确 `34px`），`320px` 窄屏紧凑单列堆叠无多余空行。
+  - 谱面详情弹窗操作栏重排：移除底部常驻吸底栏与「加入待打」的亮黄实心块，将「查看谱面 / 加入待打 / 编辑成绩 / 计算器 / 排行榜」统一为轻量 `1px` 边框工具条，上移至难度胶囊下方、四标签栏上方随页面自然滚动。
+- 验证：新增 `tests/fitted-all-regions.mjs` 通过；`fitted-lower-charts`、`v221-fitted-refresh`、`v209-qq-fitted-and-drift`、`data71`、`v258`、`v265-stats-ssot`、`v280-catalog-browser`、`v223-r2-cg-ui-admin`、`munet-rinnet-trophy-tierlist-browser`、`triple-trophy-home-penguin-browser`、`first-load-budget` 通过。Playwright 在 320×568、375×812、812×375、768×1024、1440×900 × X-VERSE-X / MATE / PARADISE LOST / 极简明暗皮肤 × 虹底/金底 × 动效开/关实测截图核验通过。三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过（零新增 `!important` / `:not(#_)`，顺手清理历史 `!important` 212 处）。
+- 部署：推送测试站 `dev`（`dev.deepchuni.xyz`）验收，未合入 `main`。无数据库迁移。
+- 已知限制：国际服仍运行 `CHUNITHM MATE (25000)`，待国际服官方升级 MATE PLUS 后再切换国际服默认在库与定数版本。
+
 # v343 · 账号中心与外观设置弹窗重做
 
 2026-12-21，基于 v342。

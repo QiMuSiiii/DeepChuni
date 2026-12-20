@@ -361,7 +361,7 @@ try {
       };
     });
     assert.equal(ch22Check.svgCount, 1, 'must render ONE unified SVG');
-    assert.equal(ch22Check.medalCount, 22, 'must show all 22 editions in one track');
+    assert.equal(ch22Check.medalCount, 23, 'must show all 23 editions in one track');
     assert.equal(ch22Check.hasOldTabs, 0, 'must NOT render old 3-era tabs');
     assert.equal(ch22Check.hasEraDivider, 1, 'must show vertical dashed era divider');
     assert.equal(ch22Check.hasShiftLine, 1, 'must show dashed cross-era shift connector');
