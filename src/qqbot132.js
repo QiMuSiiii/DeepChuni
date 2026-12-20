@@ -764,7 +764,58 @@ async function qq132Identities(event){
  const legacyKey=await qq132Identity(event);
  const unionKey=event?.unionOpenid?('u:'+await hash('union:'+qq217BotScopePrefix(event)+event.unionOpenid)):'';
  const writeKeys=unionKey?[unionKey,legacyKey]:[legacyKey];
- return {legacyKey,unionKey,writeKeys};
+ return {legacyKey,unionKey,writeKeys,event};
+}
+// Remembers what a code binding linked (bot, chat, QQ number when the bot provides one) for /qq-bot and the account center.
+async function qqRecordLinkMeta(db,userId,event,key,now,onlyIfMissing=false){
+ try{
+  const {prefs}=await qq157ReadUserMeta(db,userId);
+  if(onlyIfMissing&&Array.isArray(prefs.qqBotLinks)&&prefs.qqBotLinks.some(x=>x?.key===key))return;
+  const partner=event?.isPrimaryBot===false;
+  const qq=partner&&/^napcat:[1-9]\d{4,11}$/.test(event?.unionOpenid||'')?event.unionOpenid.slice(7):'';
+  const item={key,kind:partner?'partner':'official',botId:partner?String(event.botAppId||''):'',chat:onlyIfMissing?'':event?.group?'group':'direct',group:!onlyIfMissing&&partner&&event?.group?String(event.recipient||'').slice(0,32):'',qq,linkedAt:now};
+  const list=(Array.isArray(prefs.qqBotLinks)?prefs.qqBotLinks:[]).filter(x=>x&&x.key!==key).slice(-19);
+  await db.prepare('UPDATE users SET preferences_json=? WHERE id=?').bind(JSON.stringify({...prefs,qqBotLinks:[...list,item]}),userId).run();
+ }catch{}
+}
+// Live code bindings of one account: described ones (qqBotLinks metadata) plus older bindings made before
+// metadata was kept, grouped by binding time. Metadata whose link was removed or moved is ignored.
+const QQ_LINK_META_SEEN=new Set();
+// A binding made before metadata existed is described from the next message its owner sends.
+async function qqDescribeOldLink(db,row,ids){
+ if(!row||!ids?.event||QQ_LINK_META_SEEN.has(row.qq_id))return;
+ QQ_LINK_META_SEEN.add(row.qq_id);
+ if(QQ_LINK_META_SEEN.size>5000)QQ_LINK_META_SEEN.clear();
+ await qqRecordLinkMeta(db,row.user_id,ids.event,row.qq_id,Number(row.linked_at)||Date.now(),true);
+}
+// An older binding has no metadata. If the account once typed its QQ number in the account center and that
+// number hashes to one of its partner-bot bindings, the binding proves the number: record it.
+async function qqBackfillFromTypedQQ(env,userId,rows,prefs){
+ const known=new Set((Array.isArray(prefs?.qqBotLinks)?prefs.qqBotLinks:[]).map(x=>x?.key));
+ const live=new Map(rows.filter(r=>String(r.qq_id).startsWith('u:')&&!known.has(r.qq_id)).map(r=>[r.qq_id,r]));
+ if(!live.size||typeof qq222MergedBots!=='function')return false;
+ const typed=String((await env.DB.prepare('SELECT qq FROM users WHERE id=?').bind(userId).first())?.qq||'');
+ if(!/^[1-9]\d{4,11}$/.test(typed))return false;
+ let found=false;
+ for(const botId of (await qq222MergedBots(env,false)).keys()){
+  const key='u:'+await hash('union:'+botId+':napcat:'+typed),row=live.get(key);
+  if(!row)continue;
+  await qqRecordLinkMeta(env.DB,userId,{isPrimaryBot:false,botAppId:botId,unionOpenid:'napcat:'+typed},key,Number(row.linked_at)||Date.now(),true);
+  found=true;
+ }
+ return found;
+}
+async function qqLiveLinks(env,userId,prefs=null){
+ const db=env.DB;
+ const rows=(await db.prepare('SELECT qq_id,linked_at FROM qq_bot_links132 WHERE user_id=?').bind(userId).all()).results||[];
+ if(!prefs)({prefs}=await qq157ReadUserMeta(db,userId));
+ try{if(await qqBackfillFromTypedQQ(env,userId,rows,prefs))({prefs}=await qq157ReadUserMeta(db,userId));}catch{}
+ const live=new Set(rows.map(r=>r.qq_id));
+ const metas=(Array.isArray(prefs?.qqBotLinks)?prefs.qqBotLinks:[]).filter(m=>m&&live.has(m.key)).sort((a,b)=>b.linkedAt-a.linkedAt);
+ const metaKeys=new Set(metas.map(m=>m.key)),metaTimes=new Set(metas.map(m=>Number(m.linkedAt)));
+ const legacy=new Map();
+ for(const r of rows)if(!metaKeys.has(r.qq_id)&&!metaTimes.has(Number(r.linked_at)))legacy.set(Number(r.linked_at),{key:'t:'+Number(r.linked_at),linkedAt:Number(r.linked_at)});
+ return {total:rows.length,metas,legacy:[...legacy.values()].sort((a,b)=>b.linkedAt-a.linkedAt),qqs:[...new Set(metas.map(m=>m.qq).filter(Boolean))]};
 }
 async function qq154LookupLink(db,ids){
  if(ids.unionKey){
@@ -773,11 +824,14 @@ async function qq154LookupLink(db,ids){
   if(row&&row.qq_id!==ids.unionKey){
    await db.prepare('INSERT OR IGNORE INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?)')
     .bind(ids.unionKey,row.user_id,Date.now()).run().catch(()=>{});
+   if(ids.event)await qqRecordLinkMeta(db,row.user_id,ids.event,ids.unionKey,Number(row.linked_at)||Date.now(),true);
    return {user_id:row.user_id,viaUnion:true,promoted:true};
   }
+  if(row?.qq_id===ids.unionKey)await qqDescribeOldLink(db,row,ids);
   return row?{user_id:row.user_id,viaUnion:row.qq_id===ids.unionKey,promoted:false}:null;
  }
- const row=await db.prepare('SELECT qq_id,user_id FROM qq_bot_links132 WHERE qq_id=?').bind(ids.legacyKey).first();
+ const row=await db.prepare('SELECT qq_id,user_id,linked_at FROM qq_bot_links132 WHERE qq_id=?').bind(ids.legacyKey).first();
+ await qqDescribeOldLink(db,row,ids);
  return row?{user_id:row.user_id,viaUnion:false,promoted:false}:null;
 }
 async function qq154IssueWebBindCode(db,userId,now=Date.now()){
@@ -848,6 +902,7 @@ async function qq132Binding(env,event,{name,input}){
   db.prepare('INSERT INTO qq_bot_links132(qq_id,user_id,linked_at) VALUES(?,?,?) ON CONFLICT(qq_id) DO UPDATE SET user_id=excluded.user_id,linked_at=excluded.linked_at')
    .bind(k,consumed.user_id,now)
  ));
+ await qqRecordLinkMeta(db,consumed.user_id,event,ids.writeKeys[0],now);
  return '✅ 账号绑定成功！已关联你的 DeepChuni 账号'+(ids.unionKey?'（已启用跨群/私聊互通）':'')+'。试试发送「b」「我的OP」或「分数列表 13+」。'+
   (event.group?'群聊个人查分结果对群成员可见。':'');
 }
@@ -939,6 +994,14 @@ async function qq132BindingPage(request,env){
     db.prepare('DELETE FROM qq_bot_challenges132 WHERE user_id=?').bind(user.id)
    ]);
    notice='已解除全部 QQ 绑定。';
+  }else if(action==='unlink'){
+   const key=String(form.get('link_key')||'').slice(0,200);
+   const meta=(await qqLiveLinks(env,user.id)).metas.find(m=>m.key===key);
+   const at=meta?Number(meta.linkedAt):/^t:\d{1,15}$/.test(key)?Number(key.slice(2)):NaN;
+   if(meta||Number.isFinite(at)){
+    await db.prepare('DELETE FROM qq_bot_links132 WHERE user_id=? AND (qq_id=? OR linked_at=?)').bind(user.id,meta?meta.key:'',at).run();
+    notice='已解除这条 QQ 绑定。';
+   }else notice='这条绑定已不存在。';
   }else if(action==='refresh'){
    quickCode=await qq154IssueWebBindCode(db,user.id);
    notice='已换新绑定指令，旧指令作废。';
@@ -958,10 +1021,27 @@ async function qq132BindingPage(request,env){
  if(user&&!quickCode){
   quickCode=await qq154IssueWebBindCode(db,user.id);
  }
- const existing=user&&await db.prepare("SELECT COUNT(*) AS total,SUM(CASE WHEN qq_id LIKE 'u:%' THEN 1 ELSE 0 END) AS union_count FROM qq_bot_links132 WHERE user_id=?").bind(user.id).first();
- const totalLinked=Number(existing?.total||0);
- const unionLinked=Number(existing?.union_count||0);
- const badgeText=unionLinked?'已绑定 QQ':totalLinked?`已绑定 ${totalLinked} 个会话`:'未绑定 QQ';
+ const links=user?await qqLiveLinks(env,user.id):null;
+ const totalLinked=Number(links?.total||0);
+ const linkCount=(links?.metas.length||0)+(links?.legacy.length||0);
+ const badgeText=links?.qqs.length?'已绑定 QQ '+links.qqs.join('、'):linkCount?`已绑定 ${linkCount} 处`:'未绑定 QQ';
+ let linksCardHtml='';
+ if(linkCount){
+  let botLabels=new Map();
+  try{if(typeof qq222MergedBots==='function')botLabels=await qq222MergedBots(env,false);}catch{}
+  const fmt=t=>{const d=new Date(Number(t)+8*3600000);return d.toISOString().slice(0,16).replace('T',' ');};
+  const row=(title,sub,key,at)=>`<li class="qb-link"><div class="qb-link-main"><b>${title}</b><small>${sub} · ${qqEsc(fmt(at))}</small></div><form method="post" class="qb-inline-form"><input type="hidden" name="link_key" value="${qqEsc(key)}"><button class="qb-btn qb-ghost qb-link-del" name="action" value="unlink">解除</button></form></li>`;
+  const items=[
+   ...links.metas.map(m=>{
+    const bot=m.kind==='partner'?'合作机器人 · '+(botLabels.get?.(m.botId)?.label||m.botId||'未命名'):'官方机器人 · 大肥鹅';
+    const chat=m.chat==='group'?(m.group?'群 '+m.group:'群聊'):m.chat==='direct'?'私聊':'';
+    const title=m.qq?'QQ '+qqEsc(m.qq):'QQ 号未知（官方机器人不提供）';
+    return row(title,qqEsc(chat?bot+' · '+chat:bot),m.key,m.linkedAt);
+   }),
+   ...links.legacy.map(l=>row('早期绑定','在机器人里发任意指令后自动补全详情',l.key,l.linkedAt))
+  ];
+  linksCardHtml=`<section class="qb-card" aria-label="已绑定的 QQ"><div class="qb-card-head"><span>已绑定的 QQ</span><small>同一个 QQ 在各群与私聊通用</small></div><ul class="qb-links">${items.join('')}</ul></section>`;
+ }
  const quickCmd=quickCode?('绑定 '+quickCode):'';
  let sourceCardHtml='';
  if(user){
@@ -993,6 +1073,7 @@ async function qq132BindingPage(request,env){
  }
  const controls=user?
   `<div class="qb-account"><b>${qqEsc(user.display_name||user.username)}</b><span class="qb-badge${totalLinked?'':' is-off'}">${qqEsc(badgeText)}</span></div>`+
+  linksCardHtml+
   `<section class="qb-card" aria-label="绑定指令">`+
    `<div class="qb-card-head"><span>绑定指令</span><small>5 分钟内有效 · 仅限一次</small></div>`+
    `<code class="qb-code" id="qbQuickCmd">${qqEsc(quickCmd)}</code>`+
@@ -1039,6 +1120,14 @@ main{width:min(760px,100%);align-self:flex-start;background:var(--card);border:1
 .qb-card{padding:14px 16px;border-radius:12px;background:var(--card2);border:1px solid var(--line);margin-bottom:12px}
 .qb-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:14px;font-weight:750}
 .qb-card-head small{font-size:12px;font-weight:600;color:var(--muted)}
+.qb-links{list-style:none;margin:0;padding:0}
+.qb-link{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.qb-link:first-child{border-top:0;padding-top:0}
+.qb-link-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.qb-link-main b{font-size:14px;overflow-wrap:anywhere}
+.qb-link-main small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.qb-link .qb-inline-form{flex:none}
+.qb-link-del{width:auto;min-height:32px;padding:4px 10px;font-size:12px}
 .qb-code{display:block;margin:0 0 12px;padding:12px 16px;border-radius:10px;background:var(--codeBg);color:var(--codeInk);border:1px solid var(--accent);font:750 20px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;user-select:all;text-align:center}
 .qb-quick-actions{display:flex;gap:8px}
 .qb-copy-btn{flex:1 1 auto}

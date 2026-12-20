@@ -734,19 +734,13 @@
     }
   }
 
-  #siteAccountBody .account-identity,
   #siteAccountBody #accountSettings {
     border: 0;
-    border-top: 1px solid var(--ds-border-2);
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    padding: var(--ds-space-3) 0;
-  }
-
-  #siteAccountBody .account-identity:first-child {
-    border-top: 0;
-    padding-top: var(--ds-space-1);
+    padding: 0;
+    gap: var(--ds-space-3);
   }
 
   #profileEditor .pe238-card {

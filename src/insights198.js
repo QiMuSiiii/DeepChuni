@@ -16,9 +16,6 @@ function fixed198(n,p=2){
 function opFixed198(n,p=2){
  return typeof opFixed==='function'?opFixed(n,p):(Number.isFinite(n)?(Math.trunc(n*10**p+Math.sign(n)*1e-7)/10**p).toFixed(p):'—');
 }
-function isSafeMode198(){
- return typeof isCopyrightSafe197==='function'?isCopyrightSafe197():(document.documentElement?.dataset?.copyrightSafe==='1');
-}
 function isInAppWebView198(){
  return /MicroMessenger|QQ\/|MQQBrowser/i.test(navigator.userAgent||'');
 }
@@ -39,7 +36,7 @@ function formatDateUTC8_198(ts=Date.now()){
  return `${y}-${m}-${day} ${hh}:${mm}`;
 }
 function loadImage198(src,timeoutMs=4500){
- if(!src||isSafeMode198())return Promise.resolve(null);
+ if(!src)return Promise.resolve(null);
  return new Promise(resolve=>{
   const img=new Image();
   let done=false;
@@ -77,7 +74,7 @@ function drawJacketTile198(ctx,img,x,y,size,r=14,diffColor='#a855f7'){
  ctx.save();
  roundRect198(ctx,x,y,size,size,r);
  ctx.clip();
- if(!isSafeMode198()&&img&&img.naturalWidth&&img.naturalHeight){
+ if(img&&img.naturalWidth&&img.naturalHeight){
   const sc=Math.max(size/img.naturalWidth,size/img.naturalHeight);
   const iw=img.naturalWidth*sc,ih=img.naturalHeight*sc;
   ctx.drawImage(img,x+(size-iw)/2,y+(size-ih)/2,iw,ih);
@@ -389,12 +386,10 @@ async function renderAttendanceCanvas198(model,themeId=null){
  ctx.fillRect(0,0,W,10);
 
  // 2. Preload Official Assets (Jackets, Avatar, SEGA Rank & Lamp Badges, Version Logo)
- const safeMode=isSafeMode198();
  const jacketIds=[...new Set([model.mvp?.id,...topItems.map(x=>x.id)].filter(Boolean))];
  const rankKeys=[...new Set([model.mvp,...topItems].filter(Boolean).map(x=>attRankKey222(x.newScore)))];
  const lampKeys=[...new Set([model.mvp,...topItems].filter(Boolean).map(x=>x.newLamp).filter(x=>['fullcombo','alljustice','alljusticecritical'].includes(x)))];
  const avatarSrc=(()=>{
-  if(safeMode)return '';
   const domImg=document.getElementById('partnerArt');
   if(domImg?.src)return domImg.src;
   try{
@@ -404,16 +399,16 @@ async function renderAttendanceCanvas198(model,themeId=null){
   }catch{}
   return '/theme/avatar-blue-whale-reference?head=1';
  })();
- const logoUrl=safeMode?'':(th.id==='mate'?'/theme/mate-logo':th.id==='xvx'?'/theme/xvx-logo?v=xvx56':'');
+ const logoUrl=th.id==='mate'?'/theme/mate-logo':th.id==='xvx'?'/theme/xvx-logo?v=xvx56':'';
 
  const jacketMap=new Map(),rankMap=new Map(),lampMap=new Map();
- const ccAtt236=!safeMode&&typeof resolveExportCustomCard236==='function'?resolveExportCustomCard236('attendance'):null;
+ const ccAtt236=typeof resolveExportCustomCard236==='function'?resolveExportCustomCard236('attendance'):null;
  const attBoardKey236=(typeof preferences==='function'?preferences()?.board:'none')||'none';
  const attCardAssets236=ccAtt236&&typeof cardRequiredAssetEntries236==='function'?cardRequiredAssetEntries236(ccAtt236,''):[];
  const cardImgMap236=new Map();
  let avatarImg=null,logoImg=null,mysteryImages=null;
  await Promise.all([
-  ...(safeMode?[]:jacketIds.map(async id=>{const img=await loadImage198(`/jacket/${Number(id)}?v=90`);if(img)jacketMap.set(Number(id),img);})),
+  ...jacketIds.map(async id=>{const img=await loadImage198(`/jacket/${Number(id)}?v=90`);if(img)jacketMap.set(Number(id),img);}),
   ...rankKeys.map(async k=>{const img=await loadImage198(`/asset/music_rank_${k}`);if(img)rankMap.set(k,img);}),
   ...lampKeys.map(async k=>{const img=await loadImage198(`/asset/music_icon_${k}`);if(img)lampMap.set(k,img);}),
   ...attCardAssets236.map(async ([k,url])=>{const img=await loadImage198(url,5000);if(img)cardImgMap236.set(k,img);}),

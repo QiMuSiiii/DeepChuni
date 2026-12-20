@@ -217,11 +217,6 @@ html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]) {
    2. THEME CHROME PURGE (XVX Glacier / MATE Electro-Pop / PL Zero White Slabs)
    ============================================================================ */
 
-/* 2A. Top Ribbon & Header Polish */
-html:root body:not(#_):not(#__) .top {
-  background: var(--ds-prism-line) !important;
-}
-
 /* MATE #siteFeedbackBtn: Warm Cream-Gold / Electro-Cyan Pill (never jarring ice-blue!) */
 html:root body[data-art-theme="mate"]:not(#_):not(#__) > header #siteFeedbackBtn {
   background: linear-gradient(135deg, #fffbe6 0%, #fff1c2 56%, #dff9fc 100%) !important;

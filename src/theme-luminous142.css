@@ -208,10 +208,6 @@ html:root body[data-art-theme="luminous"].webview-render101:not(#_):not(#__):not
    3. HEADER, RIBBON, BRAND LOGO, MAIN TABS & PRIMARY CONTROLS
    ============================================================================ */
 
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) .top {
-  background: var(--ds-prism-line) !important;
-}
-
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) > header {
   position: sticky !important;
   top: 0 !important;

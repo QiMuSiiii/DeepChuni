@@ -18,7 +18,7 @@
    if(v>0)return 'origin';
    return 'xvx';
   };
-  let pref='auto',ver=24527,uiStyle='classic',cleanScheme=null,lowMotion=false,copyrightSafe=false;
+  let pref='auto',ver=24527,uiStyle='classic',cleanScheme=null,lowMotion=false;
   try{
    const q=new URLSearchParams(location.search).get('ui');
    if(q==='clean'||q==='classic')uiStyle=q;
@@ -30,7 +30,6 @@
    const cv=Number(localStorage.getItem('chuni-constant-version'));
    if(Number.isFinite(cv)&&cv>0)ver=cv;
    lowMotion=localStorage.getItem('chuni-low-motion')==='true';
-   copyrightSafe=localStorage.getItem('chuni-copyright-safe')==='1';
   }catch{}
   const classicTheme=pref==='auto'?resolveAuto(ver):pref;
   const isClean=uiStyle==='clean';
@@ -47,8 +46,6 @@
    delete root.dataset.uiStyle;
    delete root.dataset.cleanScheme;
   }
-  if(copyrightSafe)root.dataset.copyrightSafe='1';
-  else delete root.dataset.copyrightSafe;
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta){
    meta.content=isClean?(resolvedScheme==='dark'?'#1a1b1e':'#ffffff'):(COLORS[effectiveTheme]||'#fbc900');

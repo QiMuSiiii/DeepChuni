@@ -726,9 +726,6 @@ function shareCanvasWrappedText108(ctx,value,x,y,maxWidth,lineHeight,maxLines=2,
 }
 const SHARE_CANVAS_MAX_PIXELS197=14800000;
 const SHARE_CANVAS_MAX_DIM197=15600;
-function isCopyrightSafe197(){
- return typeof document!=='undefined'&&document.documentElement?.dataset?.copyrightSafe==='1';
-}
 function releaseCanvasVram197(canvas){
  if(!canvas)return;
  try{
@@ -759,7 +756,7 @@ function canvasToInAppDataUrl197(canvas){
 }
 function shareCanvasImage(ctx,img,x,y,w,h,cover=true,radius=12){
  ctx.save();shareCanvasRound(ctx,x,y,w,h,radius);ctx.clip();
- if(!isCopyrightSafe197()&&img&&img.naturalWidth&&img.naturalHeight){
+ if(img&&img.naturalWidth&&img.naturalHeight){
   const scale=cover?Math.max(w/img.naturalWidth,h/img.naturalHeight):Math.min(w/img.naturalWidth,h/img.naturalHeight),iw=img.naturalWidth*scale,ih=img.naturalHeight*scale;
   ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
  }else{
@@ -1823,8 +1820,7 @@ function shareCanvasThemeBackdrop108(ctx,themeId,images,width,height,opaque=fals
  drawGlow(width*0.20,height*0.82,width*0.44,t.glowC);
 
  // 3. Official SEGA theme backdrop at top with silky alpha-masked fade (zero hard seam!)
- const safeArt197=isCopyrightSafe197();
- const artwork=safeArt197?null:images.get('background');
+ const artwork=images.get('background');
  if(artwork&&artwork.naturalWidth&&artwork.naturalHeight){
   const topH=Math.min(height,Math.round(width*(artwork.naturalHeight/artwork.naturalWidth)));
   const alpha=opaque?1:(themeId==='mate'?0.76:0.80);
@@ -2860,7 +2856,6 @@ async function shareExportRenderSocialVertical199(model,t,onProgress,signal){
  canvas.exportMissing103=images.missingJackets103;
  ctx.scale(canvas.width/logicalWidth,canvas.height/logicalHeight);
 
- const safeMode=typeof isCopyrightSafe197==='function'&&isCopyrightSafe197();
  shareCanvasThemeBackdrop108(ctx,model.theme,images,logicalWidth,logicalHeight);
 
  // Compact 1080px Player Hero Card
@@ -2883,7 +2878,7 @@ async function shareExportRenderSocialVertical199(model,t,onProgress,signal){
 
  // Avatar or geometric emblem
  const avX=pad+34,avY=heroTop+36,avS=108;
- const avImg=!safeMode?images.get('avatar'):null;
+ const avImg=images.get('avatar');
  ctx.save();
  if(avImg&&avImg.naturalWidth){
   shareCanvasImage(ctx,avImg,avX,avY,avS,avS,true,18);
@@ -2984,7 +2979,7 @@ async function shareExportRenderSocialVertical199(model,t,onProgress,signal){
 
     // Jacket (106x106)
     const jx=cx+16,jy=cy+17,js=106;
-    const jImg=!safeMode?images.get('jacket:'+chartKey(row)):null;
+    const jImg=images.get('jacket:'+chartKey(row));
     ctx.save();
     if(jImg&&jImg.naturalWidth){
      shareCanvasImage(ctx,jImg,jx,jy,js,js,true,12);

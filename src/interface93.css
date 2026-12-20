@@ -30,7 +30,7 @@ body #siteAccountBody form>.btn,body #lxnsRegisterForm>.btn{margin-top:0}
 body :is(#siteAccountBody,#lxnsRegisterForm) .err{margin:0;font-size:12px;line-height:1.6}
 body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #settingsStatus:empty{display:none}
 #siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm)>label,#lxnsRegisterForm>label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--card-ink93)}
-#siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm) input,#lxnsRegisterForm input{width:100%;min-height:44px}
+#siteAccountBody :is(#siteAuthForm,#accountSettings,#passwordForm) input,#lxnsRegisterForm input{width:100%;min-height:40px}
 #siteAccountBody #authSubmit,#lxnsRegisterForm [type=submit]{width:100%;min-height:45px;font-size:15px;letter-spacing:.1em}
 #siteAccountBody .account-oauth93{padding:12px;border:1px solid #b9d5e4;border-radius:14px;background:linear-gradient(110deg,#dcf7ffb3,#eee3ffc4);margin:0}
 #siteAccountBody .account-oauth93 .btn{width:100%;min-height:45px;font-size:15px;background:linear-gradient(115deg,#e0faff,#efe3ff);border-color:#b8b5dc;color:#5a447b}
@@ -38,10 +38,11 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
 .account-divider93::before,.account-divider93::after{content:'';height:1px;background:var(--card-line93);flex:1}
 #siteAccountBody .auth-switch-links{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:0;padding-top:5px}
 #siteAccountBody .auth-switch-links .textbtn{font-size:12px;min-height:32px;padding:4px 0;color:var(--card-ink93)}
-#siteAccountBody .account-identity{padding:12px 14px;margin:0 0 13px;border:1px solid var(--card-line93);border-radius:13px;background:#ffffffb8;overflow-wrap:anywhere}
 #siteAccountBody #accountSettings,#siteAccountBody .account-password-card{padding:15px;border:1px solid var(--card-line93);border-radius:15px;background:linear-gradient(130deg,#ffffffe3,#f3effbd9);display:grid;gap:12px}
-#siteAccountBody .account-password-card{margin-top:17px}
-.account-qq-hint93{display:block;white-space:nowrap;font-size:11px!important;font-weight:400;color:var(--card-muted93);line-height:1.4}
+.account-qq-hint93{display:block;font-size:11px!important;font-weight:400;color:var(--card-muted93);line-height:1.4}
+.account-qq-hint93 a{color:inherit;text-decoration:underline}
+#siteAccountBody #accountQQ[readonly]{cursor:default;border-style:dashed;background:transparent;box-shadow:none;outline:0}
+#siteAccountBody #accountQQ[readonly]:placeholder-shown{color:var(--card-muted93)}
 #siteAccountBody #settingsStatus{font-size:12px;color:var(--card-muted93)}
 #siteAccountBody .account-card-header h4{margin:0 0 4px;font-size:15px}#siteAccountBody .account-card-header small{font-size:11px;line-height:1.6}
 #siteAccountBody #passwordForm{display:grid;gap:12px}
@@ -49,7 +50,160 @@ body :is(#siteAccountBody,#lxnsRegisterForm) .err:empty,body #siteAccountBody #s
 #siteAccountBody .source79-card,#siteAccountBody .source79-identity{border-color:var(--card-line93);border-radius:15px;background:linear-gradient(125deg,#ffffffdf,#edf9ffb0 50%,#f0e9fbd9);box-shadow:0 3px 10px #806a920b}
 #siteAccountBody .source79-card strong{font-size:16px}#siteAccountBody .source79-card>div:first-child{flex-wrap:wrap;align-items:center}
 #siteAccountBody .source79-state{padding:3px 7px;border:1px solid #c5dde0;border-radius:6px;background:#e9f8f8;font-size:10px}
-#siteAccountBody #accountBind{width:100%;margin:10px 0 0}#siteAccountBody #logoutAccount{display:block;margin:16px auto 0;color:#94708b}
+#siteAccountBody #accountBind{width:100%;margin:10px 0 0}
+/* Account center: header (identity + quick actions), then data sources | profile & security */
+#siteAccountBody .account-brand93 {
+  flex-wrap: wrap;
+  gap: var(--ds-space-3);
+  margin: 0 0 var(--ds-space-4);
+}
+
+#siteAccountBody .account-brand-text93 {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+#siteAccountBody .account-brand-text93 h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#siteAccountBody .account-head-actions93 {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+}
+
+#siteAccountBody .account-head-actions93 #accountToolsRow106 {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--ds-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#siteAccountBody .account-head-actions93 :is(#accountToolsRow106 .btn, #logoutAccount) {
+  flex: none;
+  width: auto;
+  min-height: var(--ds-h-md);
+  margin: 0;
+  padding: 0 var(--ds-space-3);
+  font-size: 12px;
+}
+
+#siteAccountBody .account-cols {
+  display: grid;
+  gap: var(--ds-space-5);
+  min-width: 0;
+}
+
+#siteAccountBody .account-col {
+  display: grid;
+  align-content: start;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+
+#siteAccountBody .source79-identity {
+  padding: 10px 14px;
+}
+
+#siteAccountBody .source79-identity p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#siteAccountBody .account-col > h3 {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: .02em;
+}
+
+#siteAccountBody .account-col-profile {
+  padding-top: var(--ds-space-4);
+  border-top: 1px solid var(--ds-border-2);
+}
+
+#siteAccountBody .account-col :is(#accountBind, .account-password-card, .account-danger-card127, .account-openapi-card228, label.account-pref-del313) {
+  margin: 0;
+}
+
+#siteAccountBody :is(details.account-password-card, details.account-danger-card127) {
+  display: block;
+  padding: 0;
+}
+
+#siteAccountBody details.account-danger-card127 > :not(summary) {
+  margin: 0 var(--ds-space-4) var(--ds-space-3);
+}
+
+#siteAccountBody :is(details.account-password-card, details.account-danger-card127) > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--ds-space-2);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  cursor: pointer;
+  list-style: none;
+}
+
+#siteAccountBody :is(details.account-password-card, details.account-danger-card127) > summary::-webkit-details-marker {
+  display: none;
+}
+
+#siteAccountBody :is(details.account-password-card, details.account-danger-card127) > summary::after {
+  content: "展开";
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ds-ink-muted);
+}
+
+#siteAccountBody :is(details.account-password-card, details.account-danger-card127)[open] > summary::after {
+  content: "收起";
+}
+
+#siteAccountBody :is(details.account-password-card, details.account-danger-card127) > summary h4 {
+  margin: 0;
+}
+
+#siteAccountBody details.account-password-card > form {
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
+}
+
+@media (min-width: 860px) {
+  #siteAccountBody #accountSettings {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  #siteAccountBody #accountSettings > :not(label) {
+    grid-column: 1 / -1;
+  }
+
+  #siteAccountDialog[data-account-state="member"] {
+    width: min(940px, calc(100% - 48px));
+    max-width: 940px;
+  }
+
+  #siteAccountBody .account-cols {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 0 var(--ds-space-6);
+    align-items: start;
+  }
+
+  #siteAccountBody .account-col-profile {
+    padding: 0 0 0 var(--ds-space-6);
+    border-top: 0;
+    border-left: 1px solid var(--ds-border-2);
+  }
+}
+
 .oauth-status93:empty{display:none}.oauth-status93{font-size:12px;line-height:1.6;margin:9px 0 0;color:#a25271;overflow-wrap:anywhere}
 .source79-auth [aria-busy=true]{opacity:.76;cursor:wait}
 #bindDialog{width:min(640px,calc(100% - 24px))}
