@@ -402,9 +402,9 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) #communityPag
   box-shadow: 0 4px 14px -3px rgba(250, 204, 21, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .todo-btn105.is-added {
-  background: rgba(250, 204, 21, 0.20) !important;
-  border-color: #facc15 !important;
-  color: #fef08a !important;
+  background: rgba(250, 204, 21, 0.20);
+  border-color: #facc15;
+  color: #fef08a;
 }
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .social-like-btn107[aria-pressed="true"] {
   background: rgba(159, 18, 57, 0.78) !important;

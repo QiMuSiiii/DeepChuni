@@ -1146,13 +1146,14 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   box-shadow: none !important;
 }
 body[data-ui-style="clean"] .textbtn {
-  color: var(--cu-ink-2) !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  color: var(--cu-ink-2);
+  background: var(--cu-surface);
+  border-color: var(--cu-border-strong);
+  box-shadow: none;
 }
 body[data-ui-style="clean"] .textbtn:hover {
-  color: var(--cu-ink) !important;
-  background: var(--cu-raised) !important;
+  color: var(--cu-ink);
+  background: var(--cu-raised);
 }
 body[data-ui-style="clean"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
   background-color: var(--cu-surface) !important;

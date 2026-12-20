@@ -2,7 +2,7 @@
 .pg244-dialog{width:min(1020px,calc(100% - 20px));max-width:1020px;padding:12px 14px 14px;max-height:92dvh;overflow-y:auto;box-sizing:border-box}
 .pg244-dialoghead{position:sticky;top:-12px;background:var(--ds-l1-bg,#fff);z-index:200;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:8px 0;margin:0 0 10px;border-bottom:1px solid var(--ds-border-2,#e5daf1)}
 .pg244-dialoghead h2{font-size:18px;margin:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.pg244-close-btn{width:auto!important;flex:0 0 auto;white-space:nowrap;min-height:30px!important;padding:4px 10px!important}
+.pg244-close-btn{width:auto;flex:0 0 auto;white-space:nowrap;min-height:30px;padding:4px 10px}
 .pg244-sub{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--ds-ink-2,#64748b)}
 .pg244-loading{padding:24px;text-align:center;color:var(--ds-ink-2,#64748b)}
 .pg244-layout{display:grid;grid-template-columns:308px minmax(0,1fr);gap:14px;align-items:start}

@@ -4840,9 +4840,9 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #profileEditor .board-previ
     text-align: center !important;
   }
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy .ver-trophy-fx108.ver-fx-plate {
-    width: var(--trophy-fx-w, min(100%, 520px)) !important;
-    max-width: 100% !important;
-    margin: 0 auto !important;
+    width: var(--trophy-fx-w, min(100%, 520px));
+    max-width: 100%;
+    margin: 0 auto;
   }
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy > .trophy-img,
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy .trophy-slot297 > .trophy-img,

@@ -401,9 +401,9 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #communityPage 
   box-shadow: 0 4px 14px -3px rgba(251, 191, 36, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .todo-btn105.is-added {
-  background: rgba(251, 191, 36, 0.20) !important;
-  border-color: #fbbf24 !important;
-  color: #fef08a !important;
+  background: rgba(251, 191, 36, 0.20);
+  border-color: #fbbf24;
+  color: #fef08a;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .social-like-btn107[aria-pressed="true"] {
   background: rgba(159, 18, 57, 0.78) !important;

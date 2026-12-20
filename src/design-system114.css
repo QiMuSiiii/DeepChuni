@@ -216,11 +216,11 @@ body[data-art-theme="mate"] #pureCnToggle105:is(.is-active, [aria-pressed="true"
   box-shadow: 0 4px 12px -3px rgba(217, 119, 6, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 body .todo-btn105.is-added {
-  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important;
-  border: 1px solid #10b981 !important;
-  color: #047857 !important;
-  font-weight: 800 !important;
-  box-shadow: 0 2px 8px -2px rgba(16, 185, 129, 0.28) !important;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1px solid #10b981;
+  color: #047857;
+  font-weight: 800;
+  box-shadow: 0 2px 8px -2px rgba(16, 185, 129, 0.28);
 }
 body .social-like-btn107[aria-pressed="true"] {
   background: linear-gradient(125deg, #ffeaf1 0%, #f5e4ff 100%) !important;
@@ -1529,9 +1529,9 @@ body[data-art-theme="paradiselost"] #communityPage .community-tabs .btn.gold {
   box-shadow: 0 4px 14px -3px rgba(40, 240, 168, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
 }
 body[data-art-theme="paradiselost"] .todo-btn105.is-added {
-  background: rgba(16, 185, 129, 0.22) !important;
-  border-color: #34f5b5 !important;
-  color: #6efcd0 !important;
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #34f5b5;
+  color: #6efcd0;
 }
 body[data-art-theme="paradiselost"] .social-like-btn107[aria-pressed="true"] {
   background: rgba(236, 72, 153, 0.22) !important;
@@ -4485,49 +4485,8 @@ body:not([data-art-theme="paradiselost"]) .achievement-banner.banner-champagne {
   animation-play-state: paused !important;
 }
 
-/* 7. Mobile GPU Layer Cap (<=2 layers for Legend Trophies) & Profile-Editor Static Preview Guard */
-#profileEditor .pe238-trophy-prev .ver-trophy-fx108 :is(.ver-fx-sparks108, .ver-fx-dust108, .ver-fx-orbit108, .ver-fx-chroma108, .ver-fx-pulse108) {
-  display: none !important;
-  animation: none !important;
-}
-#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-aura108,
-#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-sweep108::before,
-#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-sweep108::after {
-  animation: none !important;
-  will-change: auto !important;
-}
+/* 7. Mobile GPU Layer Cap & Lightweight Surface Fallback (Trophy VFX live preview & layer decoupling owned by ui-system.css) */
 @media (max-width: 760px) {
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-sparks108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-dust108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-orbit108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-chroma108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-pulse108 {
-    display: none !important;
-    animation: none !important;
-  }
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-aura108 {
-    opacity: 0 !important;
-    background: none !important;
-    filter: blur(6px) !important;
-    animation: none !important;
-    will-change: auto !important;
-  }
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 {
-    animation: none !important;
-    transform: none !important;
-    filter: none !important;
-    will-change: auto !important;
-  }
-  body .player-home.compact-profile .top-trophy .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img,
-  body .trophy-preview-stage108 .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img,
-  body .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img {
-    animation: none !important;
-    filter:
-      drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.96))
-      drop-shadow(0 0 4.5px rgba(236, 72, 153, 0.78))
-      drop-shadow(0 0 8px rgba(56, 189, 248, 0.58)) !important;
-    will-change: auto !important;
-  }
   .panel, .calcpanel, .scorecard, .composite-folder, .categorycard, .insight-card, .filterpanel, #communityPage .community-tabs {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

@@ -124,7 +124,7 @@ DeepChuni 是**中文界面 + 日文曲名/曲师/称号 + 高频精确数字（
 - **视觉层级（每屏严格克制）**：
   - **Primary（主操作）**：每屏最多 1–2 处核心 CTA（如「同步成绩」），使用主题主强调色。
   - **Secondary（次操作）**：中性玻璃/描边按钮，承载常规动作。
-  - **Quiet / Ghost（轻量动作）**：无框或极弱边框，用于辅助操作、关闭、重置。
+  - **Standalone `.textbtn`（轻量描边动作 / 弹窗关闭）**：全站独立交互的 `.textbtn` 控件（含全部弹窗头部关闭按钮 `.dialoghead > :is(.close, .textbtn, .textbtn.close, button.close)`、`#detailDialog` 悬浮关闭按钮以及独立次级动作按钮）统一具备 `1px solid var(--ds-border-ctrl)` 主题自适应描边、轻表面底色（`var(--ds-l3-bg)`，暗色/亮色/Clean 皮肤自动适配）及完整的 `:hover` / `:focus-visible` / `:active` / `:disabled` 状态。**排除项**：主导航 `.tab`、页脚外链行（`footer.footer .footer-actions` 保持安静文字链接）以及行内 `16px` 微图标切换（隐私眼睛、`?` 说明等）不加按钮边框。
   - **Toggle / Pill（筛选开关）**：激活态通过清晰底色+边框区分，未激活态退为中性。
 - **统一三档高度**：
   - 紧凑胶囊：`28px`（筛选子项、表内操作）

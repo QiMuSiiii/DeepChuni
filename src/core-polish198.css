@@ -1197,84 +1197,71 @@ body #filterPanel.filterpanel223 #diffFilters .chip.diff span{
   overflow:hidden;
   text-overflow:ellipsis;
 }
-/* Play Status & OP Mode unified segmented control (no clunky radio dots!) */
-body #filterPanel.filterpanel223 .filter-play-quick223{
-  flex-direction:row!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:10px!important;
-}
-body #filterPanel.filterpanel223 .filter-play-quick223 > .filterlabel{
-  flex:0 0 auto;
-  width:auto!important;
-  min-width:0!important;
-  font-size:13px!important;
-  font-weight:700!important;
-  color:var(--fp-ink)!important;
-}
+/* Play Status, Deleted Songs & OP Mode unified segmented control */
 body #filterPanel.filterpanel223 .play-seg223,
 body #filterPanel.filterpanel223 .del-seg223,
 body #filterPanel.filterpanel223 .op-mode-group .statechoices{
-  display:grid!important;
-  gap:2px!important;
-  padding:3px!important;
-  border-radius:11px!important;
-  background:var(--fp-seg-bg)!important;
-  border:1px solid var(--fp-border)!important;
+  display:grid;
+  gap:2px;
+  padding:2px;
+  border-radius:10px;
+  background:var(--fp-seg-bg);
+  border:1px solid var(--fp-border);
 }
-/* Paired Play Status + 3-state Deleted Songs row (zero extra row!) */
+/* Paired Play Status + 3-state Deleted Songs row (equal-height compact layout governed by ui-system.css) */
 body #filterPanel.filterpanel223 .filter-play-del-row223{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:8px!important;
-  align-items:start!important;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  align-items:end;
 }
 body #filterPanel.filterpanel223 .filter-play-del-row223:has(#deletedFilterGroup108[hidden]){
-  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-columns:minmax(0,1fr);
 }
 body #filterPanel.filterpanel223 .filter-play-quick223,
 body #filterPanel.filterpanel223 #deletedFilterGroup108.deleted-filter-group108{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:stretch!important;
-  gap:4px!important;
-  padding:0!important;
-  margin:0!important;
-  border:0!important;
-  background:transparent!important;
-  min-width:0!important;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:4px;
+  padding:0;
+  margin:0;
+  border:0;
+  background:transparent;
+  min-width:0;
 }
 body #filterPanel.filterpanel223 #deletedFilterGroup108[hidden]{
-  display:none!important;
+  display:none;
 }
+body #filterPanel.filterpanel223 .filter-play-quick223 > .filterlabel,
 body #filterPanel.filterpanel223 #deletedFilterGroup108 .filterlabel{
-  display:flex!important;
-  align-items:baseline!important;
-  gap:4px!important;
-  margin:0!important;
-  font-size:12px!important;
-  font-weight:800!important;
-  color:var(--fp-ink)!important;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  margin:0;
+  font-size:12px;
+  font-weight:700;
+  color:var(--fp-ink);
 }
 body #filterPanel.filterpanel223 #deletedFilterGroup108 .filterlabel small{
-  display:inline!important;
-  font-size:11px!important;
-  font-weight:700!important;
-  color:var(--fp-accent)!important;
-  font-variant-numeric:tabular-nums!important;
+  display:inline;
+  font-size:11px;
+  font-weight:700;
+  color:var(--fp-accent);
+  font-variant-numeric:tabular-nums;
 }
 body #filterPanel.filterpanel223 .play-seg223,
 body #filterPanel.filterpanel223 .del-seg223{
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  gap:2px!important;
-  padding:3px!important;
-  border-radius:10px!important;
-  background:var(--fp-seg-bg)!important;
-  flex:1 1 auto;
-  max-width:none!important;
-  width:100%!important;
-  box-sizing:border-box!important;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:2px;
+  padding:2px;
+  border-radius:8px;
+  background:var(--fp-seg-bg);
+  flex:0 0 auto;
+  max-width:none;
+  width:100%;
+  box-sizing:border-box;
 }
 body #filterPanel.filterpanel223 .op-mode-group .statechoices{
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -1282,20 +1269,20 @@ body #filterPanel.filterpanel223 .op-mode-group .statechoices{
 }
 body #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .statechoices) label{
   position:relative;
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  min-height:28px!important;
-  padding:3px 4px!important;
-  margin:0!important;
-  border-radius:8px!important;
-  border:1px solid transparent!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  font-size:12px!important;
-  font-weight:700!important;
-  color:var(--fp-muted)!important;
-  white-space:nowrap!important;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:28px;
+  padding:0 4px;
+  margin:0;
+  border-radius:6px;
+  border:1px solid transparent;
+  background:transparent;
+  box-shadow:none;
+  font-size:12px;
+  font-weight:600;
+  color:var(--fp-muted);
+  white-space:nowrap;
   cursor:pointer;
   transition:background .15s ease,color .15s ease,box-shadow .15s ease;
 }
@@ -1622,12 +1609,12 @@ body #filterPanel.filterpanel223 #filterSummary{
     flex-wrap:nowrap;
   }
   body #filterPanel.filterpanel223 .filter-play-del-row223{
-    gap:6px!important;
+    gap:6px;
   }
   body #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223) label{
-    font-size:11px!important;
-    padding:3px 2px!important;
-    min-height:28px!important;
+    font-size:11px;
+    padding:0 2px;
+    min-height:0;
   }
   body #filterPanel.filterpanel223 #levelFilters{
     grid-template-columns:repeat(4,minmax(0,1fr))!important;
@@ -1808,17 +1795,17 @@ html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDi
   min-height:34px!important;
   padding:0 12px!important;
   border-radius:999px!important;
-  background:color-mix(in srgb,var(--dt-stage-scrim) 88%,transparent)!important;
-  border:1px solid var(--dt-card-bd)!important;
-  color:var(--dt-ink)!important;
-  font-size:12px!important;
-  font-weight:800!important;
-  box-shadow:0 2px 8px rgba(15,23,42,.12)!important;
-  backdrop-filter:blur(6px)!important;
+  background:color-mix(in srgb,var(--dt-stage-scrim) 88%,transparent);
+  border:1px solid var(--ds-border-ctrl,var(--dt-card-bd));
+  color:var(--dt-ink);
+  font-size:12px;
+  font-weight:700;
+  box-shadow:0 2px 8px rgba(15,23,42,.12);
+  backdrop-filter:blur(6px);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 > .dialoghead > .close:hover{
-  border-color:var(--dt-accent)!important;
-  color:var(--dt-accent)!important;
+  border-color:var(--ds-accent,var(--dt-accent));
+  color:var(--ds-accent,var(--dt-accent));
 }
 html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 > #detailBody{
   flex:1 1 auto;
