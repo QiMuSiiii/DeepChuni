@@ -223,8 +223,6 @@ function compactDetailDialog158(box,r){
 
  // 2.1 Apply official CHUNITHM rank color class & move lamps inline into .detail-chart-head91
  const headWrap=box.querySelector('.detail-chart-head91');
- const headP=headWrap?.querySelector(':scope > p');
- const grid=box.querySelector('.detailgrid');
 
  // 2.1b v188: Compact 3-Edition Fitted Constants Bar (routes into .dt223-fitted-slot when v223 tabbed layout is active)
  box.querySelector('.detail-fitted-strip188')?.remove();
@@ -241,7 +239,7 @@ function compactDetailDialog158(box,r){
    const strip=document.createElement('div');
    strip.className='detail-fitted-strip188';
    strip.innerHTML=`<span class="df-tag188">${isWE?'WE 等效拟合':isDel?'删曲拟合':'拟合定数'}</span>`+
-    `<b class="df-main188">${fittedSourceLabel188(fc,true)} ${fc.hyb.toFixed(2)}</b>`+
+    `<b class="df-main188">${fc.hyb.toFixed(2)}</b>`+
     (dTxt?`<span class="df-delta188${dCls}">${dTxt}</span>`:'')+
     (fc.extOnly
      ?(isDel?'<span class="df-sub188">删除曲 · 现代标尺拟合</span>':'<span class="df-sub188">仅站外统计</span>')
@@ -254,89 +252,6 @@ function compactDetailDialog158(box,r){
    else headWrap.after(strip);
   }
  }
- if(box.querySelector('.dt223-shell')){
-  // v223 tabbed layout already styled lamps, diff pills, actions & aligned target gaps
- }else{
- if(grid){
-  if(r.level_index===5)grid.classList.add('is-we-grid158');
-  const rankCellB=grid.children?.[1]?.querySelector('b');
-  if(rankCellB){
-   const rk=r.played&&typeof rankOf==='function'?String(rankOf(r)||'').toLowerCase():'';
-   rankCellB.classList.add('rank-tone158',rk?'rank-'+rk:'rank-none');
-  }
- }
- if(grid&&grid.nextElementSibling&&grid.nextElementSibling.tagName==='P'){
-  const lampP=grid.nextElementSibling;
-  const imgs=[...lampP.querySelectorAll('img.markimg')];
-  if(imgs.length&&headP){
-   let wrap=headP.querySelector('.detail-lamps-inline158');
-   if(!wrap){wrap=document.createElement('span');wrap.className='detail-lamps-inline158';headP.append(document.createElement('br'),wrap);}
-   imgs.forEach(img=>wrap.append(img));
-  }
-  if(!lampP.textContent.trim()&&!lampP.querySelector('img'))lampP.classList.add('detail-empty-p158');
- }
-
- // Compact verbose combo labels & tag difficulty count for balanced 2+2 / 2+3 (ULT) grid
- const diffWrap=box.querySelector('.difficulty-records');
- if(diffWrap){
-  const diffBtns=[...diffWrap.querySelectorAll(':scope > .btn')];
-  diffWrap.dataset.diffCount=String(diffBtns.length);
-  diffBtns.forEach(btn=>{
-   const txt=btn.innerHTML;
-   if(/alljustice|fullcombo/i.test(txt)){
-    btn.innerHTML=txt
-     .replace(/\balljusticecritical\b/gi,'AJC')
-     .replace(/\balljustice\b/gi,'AJ')
-     .replace(/\bfullcombo\b/gi,'FC');
-   }
-  });
- }
-
- // Hide empty legacy note paragraphs
- box.querySelectorAll(':scope > p.note').forEach(p=>{
-  if(!p.textContent.trim())p.classList.add('detail-empty-p158');
- });
-
- // Tighten #detailToLbBtn107 label slightly so 3 buttons fit 1 compact row on 390px
- const lbBtn=box.querySelector('#detailToLbBtn107');
- if(lbBtn&&lbBtn.textContent.includes('查看该谱面排行榜'))lbBtn.textContent='谱面排行榜';
-
- // 2.2 Group secondary action buttons (#editManualChart, #detailTodoBtn105, #chartHistory79) into 1 tight row
- const extraBar=box.querySelector('.detail-extra');
- const editBtn=box.querySelector('#editManualChart');
- const todoBtn=box.querySelector('#detailTodoBtn105');
- const todoWrap=todoBtn?.closest?.('.v105-toolbar');
- const histBtn=box.querySelector('#chartHistory79');
- const subButtons=[editBtn,todoBtn,histBtn].filter(Boolean);
- if(subButtons.length){
-  let subRow=box.querySelector('.detail-subactions158');
-  if(!subRow){
-   subRow=document.createElement('div');
-   subRow.className='detail-subactions158';
-   if(extraBar)extraBar.after(subRow);
-   else box.append(subRow);
-  }
-  subButtons.forEach(b=>subRow.append(b));
-  if(todoWrap&&!todoWrap.children.length)todoWrap.remove();
- }
-
- // 2.3 Upgrade plain-text target gaps paragraph into crisp 4-pill strip
- const headings=[...box.querySelectorAll(':scope > h3')];
- const gapHeading=headings.find(h=>h.textContent.trim()==='目标分差');
- if(gapHeading&&gapHeading.nextElementSibling&&gapHeading.nextElementSibling.tagName==='P'&&!gapHeading.nextElementSibling.classList.contains('detail-gaps158')){
-  const gapP=gapHeading.nextElementSibling;
-  const targets=[['SS',1000000],['SS+',1005000],['SSS',1007500],['SSS+',1009000]];
-  const pills=document.createElement('div');
-  pills.className='detail-gaps158';
-  pills.innerHTML=targets.map(([label,val])=>{
-   const hit=r.score!==null&&r.score>=val;
-   const txt=r.score===null?'未游玩':hit?'已达成':'-'+((val-r.score).toLocaleString());
-   return `<div class="detail-gap-pill158${hit?' is-hit':''}"><b>${label}</b><span>${txt}</span></div>`;
-  }).join('');
-  gapP.replaceWith(pills);
- }
- }
-
  // 2.4 Mount #detailSongIntel158 inside .dt223-intel-slot (v223) or at bottom of #detailBody
  box.querySelector('#detailSongIntel158')?.remove();
  const intelHost223=box.querySelector('.dt223-intel-slot')||box;
@@ -346,7 +261,7 @@ function compactDetailDialog158(box,r){
  sec.setAttribute('aria-label','乐曲情报');
  sec.innerHTML=`
   <div class="intel-head158">
-   <h3 class="intel-title158">乐曲情报</h3>
+   <h3 class="dt223-sec-title">乐曲情报</h3>
    <div class="intel-sources158" id="detailIntelSources158">
     <button type="button" class="btn small intel-more-link158" id="detailOpenIntelExplorer158">情报库</button>
    </div>

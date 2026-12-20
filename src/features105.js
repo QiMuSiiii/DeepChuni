@@ -17,7 +17,7 @@ if(defaultIncludeDeleted313&&typeof libraryRegion==='string'&&typeof parseLibrar
  libraryRegion=composeLibraryRegion164(parseLibraryRegion164(libraryRegion).base,true);
 }
 // 曲目详情的待打按钮：未加入时是详情里唯一的金色主操作。
-function detailTodoLabel105(added){return added?'✓ 已在待打清单':'＋ 加入待打清单';}
+function detailTodoLabel105(added){return added?'已在待打':'加入待打';}
 function readDefaultIncludeDeleted313(){
  return Boolean(defaultIncludeDeleted313);
 }

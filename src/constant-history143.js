@@ -20,13 +20,6 @@
   return (delta>0?'+':'')+delta.toFixed(1);
  }
 
- function fmtRange143(range){
-  if(!range||!Number.isFinite(range.min)||!Number.isFinite(range.max))return '—';
-  return range.min===range.max
-   ?range.min.toFixed(1)
-   :range.min.toFixed(1)+'–'+range.max.toFixed(1);
- }
-
  function computeYAxis143(values){
   const rawMin=Math.min(...values);
   const rawMax=Math.max(...values);
@@ -122,15 +115,18 @@
    const tip=sp.isEraShift
     ?`跨框体重定标 (${rangeLabel})：定数 ${fmtConst143(sp.constant)} (${deltaTxt})`
     :`${rangeLabel} · 定数 ${fmtConst143(sp.constant)}${sp.level?' ('+sp.level+')':''}${deltaTxt?' · '+deltaTxt:''}`;
-   return (idx>0?`<span class="ch216-span-arrow${sp.isEraShift?' is-shift':''}" aria-hidden="true">${sp.isEraShift?'⟫':'→'}</span>`:'')
+   // Each chip carries the arrow toward the next one, so a wrapped line never starts with an arrow.
+   const next=spans[idx+1];
+   return `<span class="ch216-step">`
     +`<span class="ch216-span-chip${deltaCls}" style="--sp-accent:${esc143(sp.accent)}" title="${esc143(tip)}">`
     +`<span class="ch216-span-ver">${esc143(rangeLabel)}</span>`
     +`<b class="ch216-span-val">${esc143(fmtConst143(sp.constant))}</b>`
     +(deltaTxt?`<em class="ch216-span-delta${deltaCls}">${esc143(deltaTxt)}</em>`:'')
+    +`</span>`
+    +(next?`<span class="ch216-span-arrow${next.isEraShift?' is-shift':''}" aria-hidden="true">${next.isEraShift?'⟫':'→'}</span>`:'')
     +`</span>`;
   }).join('');
   return `<div class="ch216-milestones" aria-label="定数变迁里程碑">`
-   +`<span class="ch216-ms-label">变迁</span>`
    +`<div class="ch216-ms-track">${items}</div>`
    +`</div>`;
  }
@@ -219,8 +215,8 @@
     +`<rect class="ch223-band-old" x="${gridLeft}" y="${bandTop}" width="${oldBandW.toFixed(1)}" height="${bandH}" rx="6"/>`
     +`<rect class="ch223-band-new" x="${eraDividerX.toFixed(1)}" y="${bandTop}" width="${newBandW.toFixed(1)}" height="${bandH}" rx="6"/>`
     +`<line class="ch223-era-divider" x1="${eraDividerX.toFixed(1)}" y1="${bandTop}" x2="${eraDividerX.toFixed(1)}" y2="${badgeY+badgeH}"/>`
-    +`<text class="ch223-band-lbl is-old" x="${(gridLeft+8).toFixed(1)}" y="${bandTop+14}">旧框 ORI–PL（旧 14.0 标尺）</text>`
-    +`<text class="ch223-band-lbl is-new" x="${(eraDividerX+8).toFixed(1)}" y="${bandTop+14}">新框 NEW–MATE（现行 15.7 标尺）</text>`
+    +`<text class="ch223-band-lbl is-old" x="${(gridLeft+8).toFixed(1)}" y="${bandTop+14}">旧框 ORIGIN – PARADISE LOST</text>`
+    +`<text class="ch223-band-lbl is-new" x="${(eraDividerX+8).toFixed(1)}" y="${bandTop+14}">新框 NEW – 现行</text>`
     +`</g>`;
   }
 
@@ -330,7 +326,7 @@
 
   const badges=[];
   if(latestJp){
-   const jpPrefix=latestJp.isCurrentLatest===false?'日服末版':'日服最新';
+   const jpPrefix=latestJp.isCurrentLatest===false?'日服末版':'日服';
    badges.push(
     `<span class="ch143-badge ch143-badge-jp">`
     +`<span class="ch143-badge-k">${esc143(jpPrefix)}</span>`
@@ -341,11 +337,11 @@
   }
   if(latestCn){
    const cnTitle=isDiff
-    ?` title="${esc143(`日服最新 ${fmtConst143(latestJp.constant)} 与国服现行 ${fmtConst143(latestCn.constant)} 相差 ${fmtDelta143(Number((latestJp.constant-latestCn.constant).toFixed(1)))}`)}"`
+    ?` title="${esc143(`日服 ${fmtConst143(latestJp.constant)} 与国服 ${fmtConst143(latestCn.constant)} 相差 ${fmtDelta143(Number((latestJp.constant-latestCn.constant).toFixed(1)))}`)}"`
     :'';
    badges.push(
     `<span class="ch143-badge ch143-badge-cn${isDiff?' is-diff':''}"${cnTitle}>`
-    +`<span class="ch143-badge-k">国服现行</span>`
+    +`<span class="ch143-badge-k">国服</span>`
     +`<b class="ch143-badge-v">${esc143(fmtConst143(latestCn.constant))}</b>`
     +`<small class="ch143-badge-ver">(${esc143(latestCn.code)})</small>`
     +`</span>`
@@ -355,10 +351,7 @@
   }
 
   const headHtml=`<div class="ch143-head">`
-   +`<div class="ch143-title-wrap">`
-   +`<span class="ch143-title-bar" aria-hidden="true"></span>`
    +`<h3 class="ch143-title">谱面定数变迁</h3>`
-   +`</div>`
    +(badges.length?`<div class="ch143-compare-pills">${badges.join('')}</div>`:'')
    +`</div>`;
 
@@ -372,11 +365,6 @@
    ?data.series
    :[...oldSeries,...newSeries];
 
-  const activePts=unifiedSeries.filter(p=>typeof p?.constant==='number'&&Number.isFinite(p.constant));
-  const unifiedRange=activePts.length
-   ?{min:Math.min(...activePts.map(p=>p.constant)),max:Math.max(...activePts.map(p=>p.constant))}
-   :null;
-  const totalAdjustments=(Number(summary.oldEraAdjustments)||0)+(Number(summary.newEraAdjustments)||0);
   const firstActiveIdx=unifiedSeries.findIndex(p=>typeof p?.constant==='number'&&Number.isFinite(p.constant));
   const hasRefAll=unifiedSeries.some(p=>p&&p.evidence==='historical-op-crosscheck');
 
@@ -384,25 +372,16 @@
   const unifiedSvg=buildConstantHistorySvg143('all',unifiedSeries);
 
   const unifiedCard=`<div class="ch143-era-card ch143-era-all ch223-unified-card">`
-   +`<div class="ch143-era-head">`
-   +`<div class="ch143-era-heading">`
-   +`<span class="ch143-era-title">全 ${unifiedSeries.length} 代定数轨迹</span>`
-   +`<span class="ch143-era-sub">ORIGIN ～ MATE 一体化连续视图</span>`
-   +`</div>`
-   +`<div class="ch143-era-stats">`
-   +`<span class="ch143-stat-pill">有记录 <b>${activePts.length}/${unifiedSeries.length}</b></span>`
-   +`<span class="ch143-stat-pill">范围 <b>${esc143(fmtRange143(unifiedRange))}</b></span>`
-   +`<span class="ch143-stat-pill${totalAdjustments>0?' is-adj':' is-flat'}">调定数 <b>${totalAdjustments}</b> 次</span>`
-   +`</div>`
-   +`</div>`
    +`<div class="ch143-chart-well">`
    +`<div class="ch143-chart-scroll" data-first-active="${firstActiveIdx}">${unifiedSvg}</div>`
-   +`<div class="ch143-scroll-hint ch143-scroll-hint-all" aria-hidden="true">← 左右滑动或滚轮平移查看 ORIGIN ～ MATE 全 ${unifiedSeries.length} 代 →</div>`
    +`</div>`
-   +`<p class="ch143-era-foot">虚线连接表示 PL → NEW 跨框体重定标；空白与断线表示该版本未登场${hasRefAll?' · 标有 * 为历史实测交叉核对参考定数':''}</p>`
+   +(hasRefAll?`<p class="ch143-era-foot">*：实测交叉核对的参考值</p>`:'')
    +`</div>`;
 
-  const sourceCredit=`<p class="ch143-source-credit">历代定数资料 · <a href="https://unknnownnn003.github.io/chuni-const/" target="_blank" rel="noopener noreferrer">CHUNITHM 历代定数档案</a></p>`;
+  const sourceCredit=`<a class="ch143-source-link" href="https://unknnownnn003.github.io/chuni-const/" target="_blank" rel="noopener noreferrer">`
+   +`<span class="ch143-source-text"><small>数据来源</small><b>CHUNITHM 历代定数档案</b></span>`
+   +`<span class="ch143-source-go" aria-hidden="true">↗</span>`
+   +`</a>`;
   return headHtml+milestonesHtml+`<div class="ch143-eras">${unifiedCard}</div>`+sourceCredit;
  }
 
@@ -483,8 +462,6 @@
     const maxScroll=scroller.scrollWidth-scroller.clientWidth;
     const canPan=maxScroll>2;
     scroller.classList.toggle('is-pannable182',canPan);
-    const hint=scroller.parentElement?.querySelector('.ch143-scroll-hint');
-    if(hint)hint.style.display=canPan?'block':'none';
     if(canPan)scroller.scrollLeft=maxScroll;
    });
   };
@@ -519,11 +496,11 @@
   }
 
   section.innerHTML=`<div class="ch143-head">`
-   +`<div class="ch143-title-wrap"><span class="ch143-title-bar" aria-hidden="true"></span><h3 class="ch143-title">谱面定数变迁</h3></div>`
+   +`<h3 class="ch143-title">谱面定数变迁</h3>`
    +`</div>`
    +`<div class="ch143-skeleton" aria-busy="true">`
    +`<span class="ch143-skel-bar"></span>`
-   +`<span class="ch143-skel-text">正在读取全 22 代谱面定数轨迹…</span>`
+   +`<span class="ch143-skel-text">读取中…</span>`
    +`</div>`;
 
   fetchConstantHistory143(songId,diff)
@@ -535,7 +512,7 @@
    .catch(()=>{
     if(!section.isConnected||section.dataset.chartKey!==chartKey)return;
     section.innerHTML=`<div class="ch143-head">`
-     +`<div class="ch143-title-wrap"><span class="ch143-title-bar" aria-hidden="true"></span><h3 class="ch143-title">谱面定数变迁</h3></div>`
+     +`<h3 class="ch143-title">谱面定数变迁</h3>`
      +`</div>`
      +`<div class="ch143-empty">历史定数数据暂时无法读取，请稍后重试。</div>`;
    });

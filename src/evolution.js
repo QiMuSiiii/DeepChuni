@@ -556,13 +556,75 @@ async function openTolerancePicker(initial=null){
 }
 function detailInsightSections(r){
  const root=$('#detailBody');if(!root)return;
- root.insertAdjacentHTML('beforeend','<section class="insight-detail"><h3>谱面容错</h3>'+toleranceMarkup(r)+'</section><section class="insight-detail" id="detailSampleStats"><h3>chunirec 样本参考</h3><p>正在读取公开统计…</p></section>');
+ root.insertAdjacentHTML('beforeend',detailToleranceMarkup(r)+'<section class="dt223-section dt-sample" id="detailSampleStats"><div class="dt223-sec-head"><h3 class="dt223-sec-title">chunirec 达成率</h3><span class="dt223-sec-hint">读取中</span></div></section>');
+ wireDetailTolerance(r);
  const identity=analysisContextKey(),chart=key(r);
  ensureInsightStats().then(index=>{const element=$('#detailSampleStats');if(!element||identity!==analysisContextKey()||!$('#detailDialog').open||root.dataset.insightChart!==chart)return;
   const sample=findChunirecChart(index,r),rates=sample?sampleChartRates(sample):null;
-  element.innerHTML='<h3>chunirec 样本参考</h3><p>'+(sample?esc(sampleCaption(rates)):'没有唯一匹配的公开样本')+'</p><small>采集 '+safeDate(chunirecData.meta.retrievedAt)+' · 仅代表该谱面有记录的 chunirec 玩家，不是个人排名。</small>';
- }).catch(()=>{if($('#detailSampleStats'))$('#detailSampleStats').innerHTML='<p>公开样本暂不可用。</p>';});
+  element.innerHTML=detailSampleMarkup(rates,safeDate(chunirecData.meta.retrievedAt).split(' ')[0]);
+ }).catch(()=>{const element=$('#detailSampleStats');if(element)element.innerHTML=detailSampleMarkup(null,'',true);});
  root.dataset.insightChart=chart;
+}
+// 容错: enter the mistakes already made (any mix); the table shows how many more of one kind
+// SSS, SSS+ and a score the player types in still allow, and whether that score can be reached.
+function detailToleranceMarkup(r){
+ const data=chartTolerance(r,[1007500,1009000]);
+ const head='<div class="dt223-sec-head"><h3 class="dt223-sec-title">容错</h3>'+(data.available?'<span class="dt223-sec-hint">物量 '+data.notes.toLocaleString()+'</span>':'')+'</div>';
+ if(!data.available)return '<section class="dt223-section dt-tol" id="detailTolerance">'+head+'<p class="dt223-muted-note">缺少物量数据，无法计算。</p></section>';
+ const field=(key,label)=>'<label class="dt-tol-field"><span>'+label+'</span><input data-tol-used="'+key+'" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="0"></label>';
+ const row=(label,target)=>'<tr data-tol-target="'+target+'"><th scope="row"><b>'+label+'</b><small>'+target.toLocaleString()+'</small></th><td></td><td></td><td></td></tr>';
+ return '<section class="dt223-section dt-tol" id="detailTolerance">'+head
+  +'<div class="dt-tol-used"><div class="dt-tol-fields">'+field('justice','已出赤 J')+field('attack','已出 Attack')+field('miss','已出 Miss')+'</div>'
+  +'<div class="dt-tol-now" id="detailTolNow" aria-live="polite"></div></div>'
+  +'<table class="dt-tol-table"><tbody><tr class="dt-tol-head"><th scope="col">目标 · 还能再出</th><th scope="col">赤 J</th><th scope="col">Attack</th><th scope="col">Miss</th></tr>'
+  +row('SSS',1007500)+row('SSS+',1009000)
+  +'<tr class="dt-tol-custom"><th scope="row"><input id="detailTolScore" type="text" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="输入分数" aria-label="自定义目标分数"></th><td>—</td><td>—</td><td>—</td></tr>'
+  +'</tbody></table>'
+  +'<div class="dt-tol-status" id="detailTolStatus" aria-live="polite"></div>'
+  +'<div class="dt-tol-foot">每个赤 J −'+fixed(data.lossOf.justice,2)+' / Attack −'+fixed(data.lossOf.attack,1)+' / Miss −'+fixed(data.lossOf.miss,1)+' 分</div>'
+  +'</section>';
+}
+function wireDetailTolerance(r){
+ const section=$('#detailTolerance'),scoreInput=$('#detailTolScore'),status=$('#detailTolStatus'),now=$('#detailTolNow');if(!section||!scoreInput)return;
+ const notes=chartTolerance(r).notes,usedInputs=[...section.querySelectorAll('[data-tol-used]')];
+ const digits=input=>input.value.replace(/[,，\s]/g,'');
+ const fill=(tr,result)=>{
+  tr.querySelectorAll('td').forEach(td=>td.remove());
+  if(!result)tr.insertAdjacentHTML('beforeend','<td>—</td><td>—</td><td>—</td>');
+  else if(!result.reached)tr.insertAdjacentHTML('beforeend','<td colspan="3" class="dt-tol-short">差 '+result.short.toLocaleString()+' 分</td>');
+  else tr.insertAdjacentHTML('beforeend','<td>'+result.justice+'</td><td>'+result.attack+'</td><td>'+result.miss+'</td>');
+ };
+ const update=()=>{
+  const used={};let bad=false;
+  for(const input of usedInputs){const raw=digits(input);if(raw&&!/^\d+$/.test(raw))bad=true;used[input.dataset.tolUsed]=raw?Number(raw):0;input.classList.toggle('is-bad',!!raw&&!/^\d+$/.test(raw));}
+  const raw=digits(scoreInput),score=Number(raw),scoreOk=!raw||(/^\d+$/.test(raw)&&score<=1010000);
+  const budget=bad?{valid:false}:chartMistakeBudget(notes,used,[1007500,1009000,...(raw&&scoreOk?[score]:[])]);
+  if(!budget.valid){
+   now.textContent=bad?'失误数要填整数':'失误合计超过物量 '+notes.toLocaleString();now.className='dt-tol-now is-bad';
+  }else if(budget.count){
+   now.innerHTML='<b>'+budget.score.toLocaleString()+'</b> '+esc(gradeLabel(budget.score))+'<small>共 '+budget.count+' 个失误</small>';now.className='dt-tol-now';
+  }else{now.textContent='';now.className='dt-tol-now';}
+  section.querySelectorAll('tr[data-tol-target]').forEach((tr,i)=>fill(tr,budget.valid?budget.rows[i]:null));
+  fill(scoreInput.closest('tr'),budget.valid&&raw&&scoreOk?budget.rows[2]:null);
+  let text='',tone='';
+  if(!scoreOk){text='分数范围是 0 – 1,010,000';tone='is-bad';}
+  else if(raw&&notes<=10000){
+   if(chartScoreReachable(notes,score)){text=score.toLocaleString()+' 可以打出';tone='is-ok';}
+   else{const near=[...Object.values(nearestReachableScores(notes,score))].filter(Number.isInteger);text=score.toLocaleString()+' 打不出'+(near.length?'，相邻可达 '+near.map(n=>n.toLocaleString()).join(' / '):'');tone='is-bad';}
+  }
+  status.textContent=text;status.className='dt-tol-status'+(tone?' '+tone:'');
+ };
+ section.addEventListener('input',update);
+ update();
+}
+// chunirec clear rates as bars: share of players with a record on this chart who reached each mark.
+function detailSampleMarkup(rates,date,failed=false){
+ const head=hint=>'<div class="dt223-sec-head"><h3 class="dt223-sec-title">chunirec 达成率</h3>'+(hint?'<span class="dt223-sec-hint">'+esc(hint)+'</span>':'')+'</div>';
+ if(failed)return head('')+'<p class="dt223-muted-note">chunirec 数据暂时读取失败。</p>';
+ if(!rates)return head('')+'<p class="dt223-muted-note">chunirec 没有这张谱面的数据。</p>';
+ const marks=[['SSS','sss'],['SSS+','sssp'],['FC','fc'],['AJ','aj'],['理论值','max']].filter(([,k])=>Number.isFinite(rates[k]));
+ return head(rates.players.toLocaleString()+' 人'+(rates.players<30?'（样本少）':'')+(date?' · '+date:''))
+  +'<div class="dt-rate-list">'+marks.map(([label,k])=>'<div class="dt-rate"><span>'+label+'</span><i style="--rate:'+Math.min(100,rates[k]).toFixed(2)+'%"></i><b>'+rates[k].toFixed(1)+'%</b></div>').join('')+'</div>';
 }
 function setupCalculatorSongAutocomplete(){
  const input=$('#calcSongSearch'),results=$('#calcSearchResults');

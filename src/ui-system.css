@@ -1162,7 +1162,6 @@
     min-width: 64px;
   }
 
-
   .op-summary-meta,
   .op-summary-marks {
     display: inline-flex;
@@ -1219,7 +1218,6 @@
       display: none;
     }
   }
-
 
   #filterPanel .op-mode-group {
     grid-template-columns: minmax(0, 1fr);
@@ -1399,17 +1397,271 @@
     }
   }
 
-  /* 曲目详情「成绩与推分」: both action rows share one button size (todo / edit / history used .btn and .btn.small padding). */
-  .dt223-actions > .btn,
-  .dt223-subactions > .btn {
+  /* 曲目详情: one action bar under the scroll area, the same on every tab. */
+  .dt223-footer {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    display: flex;
+    gap: 6px;
+    padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--ds-border-2);
+    background: var(--dt-bg);
+  }
+
+  .dt223-footer > .btn {
+    flex: 1 1 0;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     height: var(--ds-h-md);
     margin: 0;
-    padding: 0 8px;
+    padding: 0 6px;
+    font-size: 13px;
     line-height: 1.2;
     white-space: nowrap;
+  }
+
+  .dt223-footer > [hidden] {
+    display: none;
+  }
+
+  @media (max-width: 380px) {
+    .dt223-footer {
+      gap: 4px;
+      padding-inline: 10px;
+    }
+
+    .dt223-footer > .btn {
+      padding: 0 3px;
+      font-size: 12px;
+    }
+  }
+
+  /* 曲目详情 · 容错: SSS / SSS+ rows plus a row for a score the player types in. */
+  .dt-tol-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    table-layout: fixed;
+  }
+
+  .dt-tol-table th,
+  .dt-tol-table td {
+    padding: 7px 4px;
+    border: 0;
+    border-bottom: 1px solid var(--dt-line);
+    background: none;
+    color: var(--dt-ink);
+    text-align: right;
+    vertical-align: middle;
+  }
+
+  .dt-tol-table .dt-tol-head th {
+    padding-top: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dt-muted);
+  }
+
+  .dt-tol-table th:first-child {
+    width: 38%;
+    padding-left: 0;
+    text-align: left;
+  }
+
+  .dt-tol-table td:last-child,
+  .dt-tol-table th:last-child {
+    padding-right: 0;
+  }
+
+  .dt-tol-table tbody th b {
+    display: inline-block;
+    min-width: 40px;
+    font-weight: 800;
+  }
+
+  .dt-tol-table tbody th small {
+    margin-left: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--dt-muted);
+  }
+
+  .dt-tol-table td {
+    font-weight: 700;
+  }
+
+  .dt-tol-used {
+    margin: 0 0 12px;
+  }
+
+  .dt-tol-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .dt-tol-field {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .dt-tol-field > span {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dt-muted);
+  }
+
+  .dt-tol-now {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dt-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dt-tol-now:empty {
+    display: none;
+  }
+
+  .dt-tol-now b {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .dt-tol-now small {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--dt-muted);
+  }
+
+  .dt-tol-now.is-bad,
+  .dt-tol-table td.dt-tol-short {
+    color: color-mix(in srgb, #dc2626 72%, var(--dt-ink));
+  }
+
+  .dt-tol-table td.dt-tol-short {
+    font-size: 12px;
+  }
+
+  :is(.dt-tol-custom, .dt-tol-field) input {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 132px;
+    height: var(--ds-h-sm);
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--ds-border-ctrl);
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l2-bg);
+    color: var(--dt-ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .dt-tol-field input {
+    max-width: none;
+    text-align: right;
+  }
+
+  :is(.dt-tol-custom, .dt-tol-field) input.is-bad {
+    border-color: #dc2626;
+  }
+
+  :is(.dt-tol-custom, .dt-tol-field) input:focus {
+    border-color: var(--ds-accent);
+    outline: 2px solid var(--ds-accent-ring);
+    outline-offset: 0;
+  }
+
+  .dt-tol-custom td {
+    color: var(--dt-muted);
+  }
+
+  .dt-tol-status {
+    min-height: 0;
+    margin: 6px 0 0;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .dt-tol-status:empty {
+    display: none;
+  }
+
+  .dt-tol-status.is-ok {
+    color: color-mix(in srgb, #059669 72%, var(--dt-ink));
+  }
+
+  .dt-tol-status.is-bad {
+    color: color-mix(in srgb, #dc2626 72%, var(--dt-ink));
+  }
+
+  .dt-tol-foot {
+    margin: 6px 0 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--dt-muted);
+  }
+
+  /* 曲目详情 · chunirec 达成率: one bar per mark. */
+  .dt-rate-list {
+    display: grid;
+    gap: 6px;
+  }
+
+  .dt-rate {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dt-rate span {
+    font-weight: 700;
+    color: var(--dt-ink);
+  }
+
+  .dt-rate i {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--dt-line);
+    overflow: hidden;
+  }
+
+  .dt-rate i::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--rate);
+    border-radius: inherit;
+    background: var(--dt-accent);
+  }
+
+  .dt-rate b {
+    text-align: right;
+    font-weight: 700;
+    color: var(--dt-ink);
+  }
+
+  .dt223-aliases {
+    margin: 4px 0 0;
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    line-height: 1.6;
   }
 
   /* Home 下一步目标: three song goals with current → target scores, plus a selectable title goal. */

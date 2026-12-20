@@ -68,6 +68,32 @@ for(const n of [1,7,999,1237,3594]){
   if(t.scoreAfterOneMoreJustice!==null)assert.ok(t.scoreAfterOneMoreJustice<t.target);
  }
 }
+// Score reachability: compare with every (justice, attack, miss) mix on small charts.
+for(const n of [1,2,3,7,50,333]){
+ const reachable=new Set();
+ for(let miss=0;miss<=n;miss++)for(let attack=0;attack+miss<=n;attack++)for(let justice=0;justice+attack+miss<=n;justice++)
+  reachable.add(Math.floor((1010000*n-10000*(justice+51*attack+101*miss))/n));
+ for(let score=1000000;score<=1010000;score+=n>50?7:1)assert.equal(run(`chartScoreReachable(${n},${score})`),reachable.has(score),`notes ${n} score ${score}`);
+}
+assert.equal(run('chartScoreReachable(1000,1010001)'),false);
+assert.equal(run('chartScoreReachable(1000,1009000.5)'),false);
+assert.equal(run('chartScoreReachable(0,1010000)'),false);
+assert.deepEqual({...run('nearestReachableScores(2277,1009999)')},{below:1009995,above:1010000});
+assert.deepEqual({...run('nearestReachableScores(1000,1009995)')},{below:1009990,above:1010000});
+// Mixed mistakes: the room left must match a brute-force search for the largest extra count of one kind.
+{
+ const n=120,score=(j,a,m)=>Math.floor((1010000*n-10000*(j+51*a+101*m))/n);
+ for(const [j,a,m] of [[0,0,0],[7,0,0],[3,1,0],[0,0,1],[20,1,1]])for(const target of [1007500,1009000,1005000]){
+  const row=run(`chartMistakeBudget(${n},{justice:${j},attack:${a},miss:${m}},[${target}])`).rows[0];
+  if(score(j,a,m)<target){assert.equal(row.reached,false);assert.equal(row.short,target-score(j,a,m));continue;}
+  const most=pick=>{let k=0;while(j+a+m+k+1<=n&&score(...pick(k+1))>=target)k++;return k;};
+  assert.deepEqual({j:row.justice,a:row.attack,m:row.miss},{j:most(k=>[j+k,a,m]),a:most(k=>[j,a+k,m]),m:most(k=>[j,a,m+k])},`${j}/${a}/${m} → ${target}`);
+ }
+ assert.equal(run('chartMistakeBudget(2277,{}).score'),1010000);
+ assert.deepEqual({...run('chartMistakeBudget(2277,{}).rows[0]')},{target:1007500,reached:true,justice:569,attack:11,miss:5});
+ assert.equal(run('chartMistakeBudget(10,{justice:8,attack:3}).valid'),false,'more mistakes than notes');
+ assert.equal(run('chartMistakeBudget(10,{justice:-1}).valid'),false);
+}
 ctx.stats={meta:{retrievedAt:'2026-10-28'},charts:[{title:'Ｓｏｎｇ 1',difficulty:3,players:100,counts:{sssp:50,aj:20,fc:30}}]};
 assert.equal(run('sampleChartRates(findChunirecChart(buildChunirecIndex(stats),{title:"Song 1",level_index:3})).sssp'),50);
 assert.equal(run('sampleChartRates(findChunirecChart(buildChunirecIndex(stats),{title:"Song 1",level_index:3})).date'),'2026-10-28');

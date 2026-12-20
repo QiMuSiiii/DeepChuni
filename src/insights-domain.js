@@ -226,6 +226,29 @@ function recommendRating(allRows,{region='cn',version=24527,newVersions,limit=12
  }
  return result;
 }
+// A score is reachable when some judgement mix gives exactly it. Each chart has a loss of 1 unit per JUSTICE,
+// 51 per ATTACK and 101 per MISS (1 unit = 10000/notes points), and the score is floored (see chartTolerance).
+// Exact for notes <= 10000, where every score maps to one loss value; larger counts are not judged.
+function chartScoreReachable(notes,score){
+ if(!Number.isSafeInteger(notes)||notes<=0||notes>10000||!Number.isInteger(score)||score<0||score>1010000)return false;
+ const loss=Math.floor((1010000-score)*notes/10000);
+ if(Math.floor((1010000*notes-10000*loss)/notes)!==score)return false;
+ // Fewest judgements that make up this loss; the chart must have that many notes.
+ let fewest=Infinity;
+ for(let miss=Math.floor(loss/101);miss>=0;miss--){
+  const rest=loss-101*miss,attack=Math.floor(rest/51),count=miss+attack+(rest-51*attack);
+  if(count<fewest)fewest=count;
+ }
+ return fewest<=notes;
+}
+function nearestReachableScores(notes,score,span=400){
+ let below=null,above=null;
+ for(let d=1;d<=span&&(below===null||above===null);d++){
+  if(below===null&&chartScoreReachable(notes,score-d))below=score-d;
+  if(above===null&&chartScoreReachable(notes,score+d))above=score+d;
+ }
+ return {below,above};
+}
 function chartTolerance(rowOrNotes,targets=[1007500,1009000,1009900]){
  const value=typeof rowOrNotes==='number'?rowOrNotes:rowOrNotes?.notes??rowOrNotes,notes=typeof value==='number'?value:value?.total;
  if(!Number.isSafeInteger(notes)||notes<=0||notes>10000000)return {available:false,notes:null,targets:[],lossOf:null,breakdown:[],breakdownComplete:false,equivalentLoss:null};
@@ -242,6 +265,21 @@ function chartTolerance(rowOrNotes,targets=[1007500,1009000,1009900]){
  const breakdownComplete=complete&&sum===notes,breakdown=breakdownComplete?types.map(type=>({type,count:value[type],pct:value[type]/notes*100})):[];
  const score=rowOrNotes?.score,equivalentLoss=Number.isInteger(score)&&score>=0&&score<=1010000?(1010000-score)*notes/10000:null;
  return {available:true,notes,targets:rows,lossOf:{justice:10000/notes,attack:510000/notes,miss:1010000/notes},breakdown,breakdownComplete,equivalentLoss};
+}
+// Mistakes already made, in any mix, and how many more of a single kind each target still allows.
+// A target that is already out of reach reports how many points are missing instead.
+function chartMistakeBudget(notes,used={},targets=[1007500,1009000]){
+ const justice=used.justice??0,attack=used.attack??0,miss=used.miss??0;
+ if(!Number.isSafeInteger(notes)||notes<=0||![justice,attack,miss].every(n=>Number.isSafeInteger(n)&&n>=0))return {valid:false};
+ const count=justice+attack+miss;
+ if(count>notes)return {valid:false,count,notes};
+ const loss=justice+51*attack+101*miss,score=Math.floor((1010000*notes-10000*loss)/notes),free=notes-count;
+ const rows=chartTolerance(notes,targets).targets.map(t=>{
+  const room=t.lossUnits-loss;
+  return room<0?{target:t.target,reached:false,short:t.target-score}
+   :{target:t.target,reached:true,justice:Math.min(free,room),attack:Math.min(free,Math.floor(room/51)),miss:Math.min(free,Math.floor(room/101))};
+ });
+ return {valid:true,count,loss,score,rows};
 }
 function insightMetrics(rows,version,newVersions){
  const op=calculateOP(rows,true),r=profileRating(rows,version,newVersions),selection=bestSelection(rows,null,version,newVersions),representatives=[...selectPlayerOPCharts(rows).earned.values()].map(row=>({id:row.id,key:chartKey(row),op:row.op}));

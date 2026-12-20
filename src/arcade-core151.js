@@ -1271,8 +1271,8 @@ function detailChartViewerButton151(r){
      if(btn.isConnected)btn.hidden=!(Number(index.bySong?.[r.id]?.[1])&4);
     }).catch(()=>{});
    }
-   btn.textContent=isSupported?`查看 ${DIFF_SHORT151[difficulty]} 谱面`:'查看红/紫谱面';
-   btn.title=isSupported?'查看 sdvx.in 风格高清谱面（支持镜像与缩放）':'谱面查看仅收录 EXP / MAS / ULT / WE，点击查看同曲高难谱面';
+   btn.textContent='查看谱面';
+   btn.title=isSupported?`查看 ${DIFF_SHORT151[difficulty]} 高清谱面（支持镜像与缩放）`:'谱面查看仅收录 EXP / MAS / ULT / WE，点击查看同曲高难谱面';
    btn.onclick=()=>{
     // Stack above the detail dialog; closing the viewer returns to it.
     openChartViewerForRow151(r);

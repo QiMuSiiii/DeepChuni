@@ -1703,8 +1703,7 @@ html:root body[data-art-theme="paradiselost"] .feature-page .record-table thead 
 html:root body[data-art-theme="paradiselost"] .insight-dialog .record-table thead th,
 html:root body[data-art-theme="paradiselost"] .record-table th,
 html:root body[data-art-theme="paradiselost"] .insight-table th,
-html:root body[data-art-theme="paradiselost"] .insight-body table th,
-html:root body[data-art-theme="paradiselost"] .insight-detail th {
+html:root body[data-art-theme="paradiselost"] .insight-body table th {
   background-color: #192233 !important;
   background-image: linear-gradient(180deg, #1f2a3e 0%, #151d2d 100%) !important;
   color: #6efcd0 !important;
@@ -1724,8 +1723,7 @@ html:root body[data-art-theme="paradiselost"] .feature-page .record-table td,
 html:root body[data-art-theme="paradiselost"] .insight-dialog .record-table td,
 html:root body[data-art-theme="paradiselost"] .record-table td,
 html:root body[data-art-theme="paradiselost"] .insight-table td,
-html:root body[data-art-theme="paradiselost"] .insight-body table td,
-html:root body[data-art-theme="paradiselost"] .insight-detail td {
+html:root body[data-art-theme="paradiselost"] .insight-body table td {
   background-color: #131a27 !important;
   color: #edf7f6 !important;
   border-bottom-color: rgba(114, 160, 182, 0.18) !important;

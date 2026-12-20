@@ -208,7 +208,7 @@ DeepChuni 是**中文界面 + 日文曲名/曲师/称号 + 高频精确数字（
 2. **CSS `@layer` 渐进清债架构**：
    - 在 `src/page.html` 与 `/app.css` 入口统一声明固定层序：
      `@layer boot, field-visibility, mobile-filter-underlay, chart-history-credit, legacy, tokens, base, components, themes, utilities;`
-   - **防 `!important` 反转铁律**：历史核心样式与 15 个按需分包 CSS（`splitCssMap198`）统一归入同一个 `@layer legacy`，使存量 `!important` 在分包加载后保持原有后写胜出顺序而不反转；三个既有专用覆写层（`field-visibility`、`mobile-filter-underlay`、`chart-history-credit`）保持在 `legacy` 之前，保留其既有高优先级契约。
+   - **防 `!important` 反转铁律**：历史核心样式与 15 个按需分包 CSS（`splitCssMap198`）统一归入同一个 `@layer legacy`，使存量 `!important` 在分包加载后保持原有后写胜出顺序而不反转；既有专用覆写层 `field-visibility`、`mobile-filter-underlay` 保持在 `legacy` 之前，保留其既有高优先级契约；`chart-history-credit` 自 v341 起已无规则，只在层序中保留占位。
    - **零债新层**：所有新增与重构规范样式写入 `src/ui-system.css` 的 `@layer tokens / base / components / themes / utilities`，**严格 0 条 `!important`、0 条 `:not(#_)`**——利用层序自然压过 `legacy` 内的非 `!important` 高特异性旧规则；遇存量 `!important` 阻挡时先从原处移除该旧 `!important`。
 3. **强制体积与债务门禁**：
    - `node scripts/debt-check.mjs`：`!important`、`:not(#_`、带版本号文件、前端函数覆写层数只降不升。

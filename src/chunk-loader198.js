@@ -473,16 +473,12 @@ function organizeDetailDialog223(box,r){
  const detailEditScoreWrap=box.querySelector('.detail-score-editor');
  const detailEditBtn=box.querySelector('#detailEditScore');
  const todoBtn=box.querySelector('#detailTodoBtn105');
- const histBtn=box.querySelector('#chartHistory79');
  const useInCalcBtn=box.querySelector('#useInCalculator');
  const constHistSec=box.querySelector('#constantHistory143');
  const constNote=box.querySelector('.constant-history-note');
- const insightDetails=[...box.querySelectorAll('.insight-detail')];
  const sampleStatsSec=box.querySelector('#detailSampleStats');
- const tolSec=insightDetails.find(el=>el!==sampleStatsSec)||null;
+ const tolSec=box.querySelector('#detailTolerance');
  const notePs=[...box.querySelectorAll(':scope > p.note')].filter(p=>p.textContent.trim());
- const extraSpans=[...box.querySelectorAll('.detail-extra span')].map(s=>s.textContent.trim()).filter(Boolean);
- const opStatusText=extraSpans[3]||'';
  const songAliases=(typeof aliasIndex!=='undefined'&&aliasIndex?.get)?(aliasIndex.get(Number(r.id))||[]):[];
 
  // Apply official CHUNITHM rank tone to .detailgrid cell 2
@@ -494,10 +490,6 @@ function organizeDetailDialog223(box,r){
    rankB.classList.add('rank-tone158',rk?'rank-'+rk:'rank-none');
   }
  }
-
- // Tighten primary action button labels
- const lbBtn=actionsRow?.querySelector('#detailToLbBtn107');
- if(lbBtn&&lbBtn.textContent.includes('查看该谱面排行榜'))lbBtn.textContent='谱面排行榜';
 
  // Compact inline difficulty switcher pills (2-line structured: LV + lamp on line 1, clean score on line 2 — zero truncation!)
  if(diffRecords){
@@ -628,10 +620,10 @@ function organizeDetailDialog223(box,r){
   intel:'<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zm0 2.6a1 1 0 110 2 1 1 0 010-2zm1.2 7.6H6.8v-1.2h.6V7.7h-.6V6.5h1.8v4h.6v1.2z"/></svg>'
  };
  const tabDefs=[
-  {id:'score',label:'成绩与推分'},
-  {id:'chart',label:'谱面与物量'},
-  ...(!isWE?[{id:'history',label:'定数变迁'}]:[]),
-  {id:'intel',label:'情报与称号'}
+  {id:'score',label:'成绩'},
+  {id:'chart',label:'谱面'},
+  ...(!isWE?[{id:'history',label:'定数'}]:[]),
+  {id:'intel',label:'情报'}
  ];
  const tablistWrap=document.createElement('div');
  tablistWrap.className='dt223-tabs-dock';
@@ -676,8 +668,8 @@ function organizeDetailDialog223(box,r){
   const sc=played?Number(r.score):0;
   let nextPicked=false;
   const tgtSec=document.createElement('section');
-  tgtSec.className='dt223-section dt223-card';
-  tgtSec.innerHTML=`<div class="dt223-sec-head"><h3 class="dt223-sec-title">目标分差</h3><span class="dt223-sec-hint">${!played?'未游玩':sc>=1009000?'已达成全评级目标 ✓':'高亮为当前下一冲刺评级'}</span></div>`
+  tgtSec.className='dt223-section';
+  tgtSec.innerHTML=`<h3 class="dt223-sec-title">目标分差</h3>`
    +`<div class="dt223-rank-grid">${targets.map(([lbl,val,rkCls])=>{
     const hit=played&&sc>=val;
     const isNext=played&&!hit&&!nextPicked;
@@ -691,24 +683,23 @@ function organizeDetailDialog223(box,r){
    }).join('')}</div>`;
   pScore.inner.append(tgtSec);
  }
- if(tolSec){tolSec.classList.add('dt223-section','dt223-card','dt223-flat-insight');pScore.inner.append(tolSec);}
- if(sampleStatsSec){sampleStatsSec.classList.add('dt223-section','dt223-card','dt223-flat-insight');pScore.inner.append(sampleStatsSec);}
- if(actionsRow){
-  actionsRow.classList.add('dt223-actions');
-  actionsRow.removeAttribute('style');
-  pScore.inner.append(actionsRow);
+ if(tolSec)pScore.inner.append(tolSec);
+ if(sampleStatsSec)pScore.inner.append(sampleStatsSec);
+
+ // Action bar below the scroll area, the same on every tab
+ const footer=document.createElement('div');
+ footer.className='dt223-footer';
+ const editBtn=detailEditBtn||editManualBtn;
+ for(const btn of [actionsRow?.querySelector('#detailViewChartBtn151'),todoBtn,editBtn,actionsRow?.querySelector('#detailToCalcBtn'),actionsRow?.querySelector('#detailToLbBtn107')]){
+  if(!btn)continue;
+  btn.classList.remove('small');
+  btn.removeAttribute('style');
+  footer.append(btn);
  }
- const subActRow=document.createElement('div');
- subActRow.className='dt223-subactions';
- if(todoBtn)subActRow.append(todoBtn);
- if(detailEditBtn)subActRow.append(detailEditBtn);
- else if(editManualBtn)subActRow.append(editManualBtn);
- if(histBtn)subActRow.append(histBtn);
- if(subActRow.children.length)pScore.inner.append(subActRow);
  // Keep legacy compat buttons hidden-attached if not already placed so existing ID hooks never break
  const compatHold=document.createElement('div');
  compatHold.hidden=true;
- if(editManualBtn&&!editManualBtn.parentElement?.classList?.contains('dt223-subactions'))compatHold.append(editManualBtn);
+ if(editManualBtn&&editManualBtn!==editBtn)compatHold.append(editManualBtn);
  if(useInCalcBtn)compatHold.append(useInCalcBtn);
  if(detailEditScoreWrap&&detailEditBtn&&detailEditScoreWrap.contains(detailEditBtn)===false)detailEditScoreWrap.remove();
  if(compatHold.children.length)pScore.inner.append(compatHold);
@@ -726,7 +717,7 @@ function organizeDetailDialog223(box,r){
  ];
  const sumBreakdown=noteTypes.reduce((s,x)=>s+x.val,0);
  const noteSec=document.createElement('section');
- noteSec.className='dt223-section dt223-card';
+ noteSec.className='dt223-section';
  if(sumBreakdown>0){
   const denom=totalNotes>0?totalNotes:sumBreakdown;
   noteSec.innerHTML=`<div class="dt223-sec-head"><h3 class="dt223-sec-title">物量分布</h3><b class="dt223-total-notes">总物量 ${denom.toLocaleString()}</b></div>`
@@ -742,29 +733,14 @@ function organizeDetailDialog223(box,r){
  pChart.inner.append(noteSec);
 
  const chartKv=document.createElement('section');
- chartKv.className='dt223-section dt223-card';
+ chartKv.className='dt223-section';
  const chartFacts=[
   ['BPM',r.bpm||'—'],
   ['谱师',r.note_designer||r.designer||'未提供'],
-  ['官方定数',isWE?'不计定数':(Number.isFinite(officialConst)?officialConst.toFixed(1):'未知')],
-  ...(opStatusText?[['OP 归属',opStatusText]]:[])
  ];
  chartKv.innerHTML=`<h3 class="dt223-sec-title">谱面规格</h3><dl class="dt223-kv">${chartFacts.map(([k,v])=>`<div><dt>${escDt223(k)}</dt><dd>${escDt223(v)}</dd></div>`).join('')}</dl>`;
  if(constNote)chartKv.append(constNote);
  pChart.inner.append(chartKv);
-
- const viewChartBtn=actionsRow?.querySelector('#detailViewChartBtn151');
- if(viewChartBtn){
-  const viewerBox=document.createElement('div');
-  viewerBox.className='dt223-viewer-cta';
-  const mirrorBtn=document.createElement('button');
-  mirrorBtn.type='button';
-  mirrorBtn.className='btn gold dt223-open-chart-btn';
-  mirrorBtn.textContent=viewChartBtn.textContent||'查看高清谱面';
-  mirrorBtn.onclick=()=>viewChartBtn.click();
-  viewerBox.append(mirrorBtn);
-  pChart.inner.append(viewerBox);
- }
 
  // --- Panel 3: 定数变迁 (Unified All-22-Edition Track) ---
  let pHistory=null;
@@ -774,20 +750,14 @@ function organizeDetailDialog223(box,r){
   if(constHistSec)pHistory.inner.append(constHistSec);
  }
 
- // --- Panel 4: 情报与称号 (Flat KV + Story + Song Intel / Trophies) ---
+ // --- Panel 4: 情报与称号 (aliases + Story + Song Intel / Trophies); artist, version and genre are in the hero, BPM and designer in 谱面与物量 ---
  const pIntel=makePanel('intel');
- const metaSec=document.createElement('section');
- metaSec.className='dt223-section dt223-card';
- const metaPairs=[
-  ['曲师',r.artist||'—'],
-  ['收录版本',verText||'—'],
-  ['乐曲分类',genreText||'—'],
-  ['BPM',r.bpm||'—'],
-  ['谱师',r.note_designer||r.designer||'未提供'],
-  ...(songAliases.length?[['常用别名',songAliases.slice(0,12).join(' · ')]]:[])
- ];
- metaSec.innerHTML=`<h3 class="dt223-sec-title">乐曲档案</h3><dl class="dt223-kv">${metaPairs.map(([k,v])=>`<div><dt>${escDt223(k)}</dt><dd>${escDt223(v)}</dd></div>`).join('')}</dl>`;
- pIntel.inner.append(metaSec);
+ if(songAliases.length){
+  const aliasSec=document.createElement('section');
+  aliasSec.className='dt223-section';
+  aliasSec.innerHTML=`<h3 class="dt223-sec-title">常用别名</h3><p class="dt223-aliases">${escDt223(songAliases.slice(0,12).join(' · '))}</p>`;
+  pIntel.inner.append(aliasSec);
+ }
 
  const storySlot=document.createElement('div');
  storySlot.className='dt223-story-slot';
@@ -795,10 +765,32 @@ function organizeDetailDialog223(box,r){
  intelSlot.className='dt223-intel-slot';
  pIntel.inner.append(storySlot,intelSlot);
 
- bodyArea.append(pScore.panel,pChart.panel,...(pHistory?[pHistory.panel]:[]),pIntel.panel);
- shell.append(sceneBackdrop,hero,tablistWrap,bodyArea);
+ // Hero and tabs scroll with the content; the tab bar sticks to the top once the hero has scrolled away.
+ bodyArea.append(hero,tablistWrap,pScore.panel,pChart.panel,...(pHistory?[pHistory.panel]:[]),pIntel.panel);
+ shell.append(sceneBackdrop,bodyArea);
+ if(footer.children.length)shell.append(footer);
+ // Once the tab bar is stuck under the floating close button, it makes room for it.
+ bodyArea.addEventListener('scroll',()=>{shell.classList.toggle('is-docked',bodyArea.scrollTop>=hero.offsetHeight);},{passive:true});
  box.innerHTML='';
  box.append(shell);
+ // Difficulty pills keep their full text. When they don't fit, the row scrolls, fades at the
+ // edge that has more, and starts with the current difficulty in view.
+ if(diffRecords){
+  const markEdges=()=>{
+   const more=diffRecords.scrollWidth-diffRecords.clientWidth;
+   diffRecords.classList.toggle('has-more-left',more>1&&diffRecords.scrollLeft>1);
+   diffRecords.classList.toggle('has-more-right',more>1&&diffRecords.scrollLeft<more-1);
+  };
+  diffRecords.addEventListener('scroll',markEdges,{passive:true});
+  requestAnimationFrame(()=>{
+   const cur=diffRecords.querySelector(':scope > .btn.gold');
+   if(cur&&diffRecords.scrollWidth>diffRecords.clientWidth+1){
+    const row=diffRecords.getBoundingClientRect(),pill=cur.getBoundingClientRect();
+    diffRecords.scrollLeft+=pill.left-row.left-(row.width-pill.width)/2;
+   }
+   markEdges();
+  });
+ }
 
  // Tab selection controller (click + keyboard arrows + beforematch find-in-page sync)
  const tabBtns=[...tablist.querySelectorAll('[role="tab"]')];
@@ -818,7 +810,8 @@ function organizeDetailDialog223(box,r){
    if(on)p.hidden=false;
    else p.hidden='until-found';
   });
-  bodyArea.scrollTop=0;
+  // Keep the tab bar where it is: if it is stuck at the top, show the new panel from its start.
+  bodyArea.scrollTop=Math.min(bodyArea.scrollTop,hero.offsetHeight);
   if(nextId==='history'){
    const chSec=bodyArea.querySelector('#constantHistory143');
    if(chSec&&typeof window.alignConstantHistoryScroll143==='function'){

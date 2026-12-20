@@ -73,7 +73,7 @@ try {
 
   await page.evaluate(() => detail(analysisRows(queryCatalog).find(row => row.id===3078 && row.level_index===4)));
   const detailDialog=page.locator('#detailDialog[open]');
-  await detailDialog.getByText(/总物量 2500/).waitFor();
+  await detailDialog.locator('#detailTolerance').getByText('物量 2,500').waitFor();
   assert.match(await detailDialog.innerText(),/15\.6/);
   assert.ok(await detailDialog.locator('#detailViewChartBtn151').isHidden());
   await detailDialog.getByRole('button',{name:'关闭',exact:true}).click();
