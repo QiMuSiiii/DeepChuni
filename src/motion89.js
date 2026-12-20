@@ -128,8 +128,6 @@ function observeScoreMotion89(){
 }
 const renderCardsBefore89=renderCards;
 renderCards=function(){const result=renderCardsBefore89.apply(this,arguments);observeScoreMotion89();return result;};
-const detailBefore89=detail;
-detail=function(){const result=detailBefore89.apply(this,arguments);observeScoreMotion89();return result;};
 if(typeof render==='function'){
  const renderBefore89=render;
  render=function(){const result=renderBefore89.apply(this,arguments);observeScoreMotion89();return result;};

@@ -1062,17 +1062,6 @@ function mountDetailSongStory157(box,row){
 }
 
 window.mountDetailSongStory157=mountDetailSongStory157;
-if(typeof detail==='function'&&!window.__detailLazyManaged198){
- const detailBeforeStory157=detail;
- detail=function(r){
-  const res=detailBeforeStory157.apply(this,arguments);
-  try{
-   const box=document.getElementById('detailBody');
-   if(box&&r)mountDetailSongStory157(box,r);
-  }catch{}
-  return res;
- };
-}
 
 window.ensureStoryIndex139=ensureStoryIndex139;
 window.resolveCharacterLoreSync139=resolveCharacterLoreSync139;

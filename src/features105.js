@@ -3774,10 +3774,7 @@ if(typeof openVersionImpact==='function'){
 }
 
 // 10. Inject "+ 待打" into detail(), openRecommendations(), openRandomSet() + provenance badges on cards
-if(typeof detail==='function'){
- const detailBase105=detail;
- detail=function(r){
-  detailBase105(r);
+function detailTodoSection105(r){
   const box=$('#detailBody');if(!box||!r)return;
   if(r.level_index===5){
    const extraSpans=box.querySelectorAll('.detail-extra span');
@@ -3796,7 +3793,6 @@ if(typeof detail==='function'){
     await toggleTodoItem105(r);
    };
   }
- };
 }
 
 function attachQuickTodoButtons(container){
@@ -4016,5 +4012,5 @@ document.addEventListener('change',e=>{
 });
 
 // Expose hooks cleanly for tests and console inspection
-window.DeepChuni105={openTodoQueue:openTodoQueue105,openB50Sandbox:openB50Sandbox105,openCourseDialog:openCourseDialog105,openCourseRandom:openCourseRandomDialog105,renderCourseSection:renderCourseSection105,renderGapRadar:renderGapRadarPanel105,addTodo:addTodoItem105,addTodoBatch:addTodoBatch171,toggleTodo:toggleTodoItem105,loadTodos:loadTodos105,isInTodo:isInTodo105};
+window.DeepChuni105={detailTodoSection:detailTodoSection105,openTodoQueue:openTodoQueue105,openB50Sandbox:openB50Sandbox105,openCourseDialog:openCourseDialog105,openCourseRandom:openCourseRandomDialog105,renderCourseSection:renderCourseSection105,renderGapRadar:renderGapRadarPanel105,addTodo:addTodoItem105,addTodoBatch:addTodoBatch171,toggleTodo:toggleTodoItem105,loadTodos:loadTodos105,isInTodo:isInTodo105};
 })();

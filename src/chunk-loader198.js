@@ -149,7 +149,6 @@ window.ensureCss198=ensureCss198;
 window.ensureThemeCss198=ensureThemeCss198;
 window.ensureChunk198=ensureChunk198;
 window.isChunkLoaded198=name=>loadedChunks198.has(name);
-window.__detailLazyManaged198=true;
 
 // Transparent async stubs for qq150BrowserRender & qq150BrowserOpReport (zero race condition on /qq-bot/render or OP export!)
 if(typeof window.qq150BrowserRender!=='function'){
@@ -852,13 +851,9 @@ function organizeDetailDialog223(box,r){
 }
 window.organizeDetailDialog223=organizeDetailDialog223;
 
-// Single detail() wrapper that organizes v223 4-tab layout & lazily loads encyclopedia + stories chunks
-if(typeof detail==='function'){
- const detailBefore198=detail;
- detail=function(r){
-  const res=detailBefore198.apply(this,arguments);
+// Last step of detail(): arranges the 4-tab layout and lazily loads the encyclopedia + stories chunks
+window.organizeDetailSections198=function(r){
   try{
-   if(!r)return res;
    const ticket=String(r.id)+':'+String(r.level_index);
    const dlg=document.getElementById('detailDialog');
    if(dlg)dlg.dataset.detailTicket198=ticket;
@@ -881,9 +876,7 @@ if(typeof detail==='function'){
    if(typeof window.mountDetailSongStory157==='function')runStory();
    else if(window.isOriginalSong157?.(r))ensureChunk198('stories').then(runStory).catch(()=>{});
   }catch{}
-  return res;
- };
-}
+};
 
 // Pre-register lazy tool entries into Toolbox (HOME_TOOL_LIST) so all buttons appear immediately
 if(typeof HOME_TOOL_LIST!=='undefined'&&Array.isArray(HOME_TOOL_LIST)){
