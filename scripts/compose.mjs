@@ -171,7 +171,8 @@ const chunkJsDefs198={
  encyclopedia:['encyclopedia158.js'],
  stories:['story-archive139.js'],
  ch143:['constant-history143.js'],
- insights198:['insights198.js']
+ insights198:['insights198.js'],
+ 'lb-settings':['leaderboard-settings.js']
 };
 const chunkJsBuilt198={};
 const chunkJsRevs={};

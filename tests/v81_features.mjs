@@ -75,8 +75,8 @@ try {
     assert.equal(m.headerBackdrop, 'none', `${label}: header blur`); // v101 (src/performance101.css) removed backdrop blur from header / filter strip / dialogs for performance.
     assert.match(m.headerBgImage, /linear-gradient/, `${label}: header gradient`);
     assert.ok(m.btnTopSpread <= 3, `${label}: header buttons wrapped (spread ${m.btnTopSpread}px)`);
-    assert.equal(m.queryCount, 3, `${label}: expected 3 primary query controls (曲库/定数版本/美术)`);
-    assert.ok(m.queryTopSpread <= 3, `${label}: 曲库/定数版本/美术 wrapped onto multiple rows (spread ${m.queryTopSpread}px)`);
+    assert.equal(m.queryCount, 2, `${label}: expected 2 primary query controls (曲库/定数版本; 版本主题 lives in 外观设置 since v342)`);
+    assert.ok(m.queryTopSpread <= 3, `${label}: 曲库/定数版本 wrapped onto multiple rows (spread ${m.queryTopSpread}px)`);
     assert.equal(m.queryBackdrop, 'none', `${label}: query strip frosted blur`); // v101 (src/performance101.css) removed backdrop blur from header / filter strip / dialogs for performance.
     assert.notEqual(m.tabsBgColor, 'rgb(255, 255, 255)', `${label}: tabs not flat white slab`);
     assert.notEqual(m.panelBgColor, 'rgb(255, 255, 255)', `${label}: panel not flat white slab`);
@@ -157,7 +157,7 @@ try {
         headerHeight: header.getBoundingClientRect().height,
         btnSpread: Math.max(...headBtns.map(b => b.getBoundingClientRect().top)) - Math.min(...headBtns.map(b => b.getBoundingClientRect().top)),
         // The scope bar joins #constantTools as its own full-width row on mobile;
-        // measure the 曲库/定数版本/美术 row itself.
+        // measure the 曲库/定数版本 row itself.
         queryHeight: Math.max(...qLabels.map(l => l.getBoundingClientRect().bottom)) - qt.getBoundingClientRect().top,
         queryCount: qLabels.length,
         querySpread: Math.max(...qLabels.map(l => l.getBoundingClientRect().top)) - Math.min(...qLabels.map(l => l.getBoundingClientRect().top))
@@ -166,9 +166,9 @@ try {
     assert.ok(m.overflow <= 1, `mobile profile overflow ${m.overflow}`);
     assert.ok(m.headerHeight <= 54, `mobile header too tall / wrapped: ${m.headerHeight}px`);
     assert.ok(m.btnSpread <= 3, `mobile header buttons wrapped: ${m.btnSpread}px`);
-    assert.equal(m.queryCount, 3);
+    assert.equal(m.queryCount, 2);
     assert.ok(m.queryHeight <= 72, `mobile #constantTools too tall / wrapped: ${m.queryHeight}px`);
-    assert.ok(m.querySpread <= 3, `mobile 曲库/定数版本/美术 wrapped: ${m.querySpread}px`);
+    assert.ok(m.querySpread <= 3, `mobile 曲库/定数版本 wrapped: ${m.querySpread}px`);
     return m;
   })();
   await mpage.screenshot({ path: `${out}/mobile-xvx-profile.png` });
@@ -185,7 +185,7 @@ try {
   });
   assert.ok(m320.overflow <= 1, `320px mobile overflow ${m320.overflow}`);
   assert.ok(m320.headerHeight <= 54, `320px mobile header wrapped: ${m320.headerHeight}px`);
-  assert.ok(m320.querySpread <= 3, `320px 曲库/定数版本/美术 wrapped: ${m320.querySpread}px`);
+  assert.ok(m320.querySpread <= 3, `320px 曲库/定数版本 wrapped: ${m320.querySpread}px`);
   if (await mpage.locator('#recordsOptions88').count() && await mpage.locator('#recordsOptions88').evaluate(e => e.open)) {
     await mpage.locator('#recordsOptions88 > summary').click();
   }
