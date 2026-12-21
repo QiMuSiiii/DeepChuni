@@ -22,28 +22,29 @@
  };
 
  // Tabler-style crisp 18px line icons (exact Mantine / LXNS aesthetic)
+ const svg=(p,w=1.8)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
  const ICONS={
-  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
-  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
-  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>',
-  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>',
-  profile:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 20v-6h5v6"/></svg>',
-  records:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
-  op:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v2m4-7v7m4-11v11m4-6v6"/></svg>',
-  versions:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-2.5L17 21l-1.5-7.5"/></svg>',
-  community:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M4 15l4-5 4 3 4-6 4 4"/></svg>',
-  calculator:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>',
-  leaderboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3"/></svg>',
-  games:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6.5" width="19" height="11" rx="4"/><path d="M7.5 10v4m-2-2h4m5.5-1h.01M17 13h.01"/></svg>',
-  'mixed-b50':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/></svg>',
-  rating:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',
-  'op-advice':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/></svg>',
-  todo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
-  export:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/></svg>',
-  toolbox:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.9 6.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a5 5 0 0 1 6.9-6.9l-3.1 3.1z"/></svg>',
-  players:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><path d="M16 11.5a3 3 0 1 0 0-6M21 19a5 5 0 0 0-3.5-4.8"/></svg>',
-  wish:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.4-5.2A8.5 8.5 0 1 1 21 12z"/></svg>',
-  help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.9.5-1.3 1-1.3 1.9v.5"/><path d="M12 17.5h.01"/></svg>'
+  menu:svg('<path d="M4 6h16M4 12h16M4 18h16"/>',2),
+  close:svg('<path d="M18 6L6 18M6 6l12 12"/>',2),
+  sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>',1.9),
+  moon:svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',1.9),
+  profile:svg('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 20v-6h5v6"/>'),
+  records:svg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+  op:svg('<path d="M3 3v18h18"/><path d="M7 15v2m4-7v7m4-11v11m4-6v6"/>'),
+  versions:svg('<circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-2.5L17 21l-1.5-7.5"/>'),
+  community:svg('<path d="M4 19h16"/><path d="M4 15l4-5 4 3 4-6 4 4"/>'),
+  calculator:svg('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>'),
+  leaderboard:svg('<path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3"/>'),
+  games:svg('<rect x="2.5" y="6.5" width="19" height="11" rx="4"/><path d="M7.5 10v4m-2-2h4m5.5-1h.01M17 13h.01"/>'),
+  'mixed-b50':svg('<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="13" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/>'),
+  rating:svg('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
+  'op-advice':svg('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>'),
+  todo:svg('<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'),
+  export:svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/>'),
+  toolbox:svg('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.9 6.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a5 5 0 0 1 6.9-6.9l-3.1 3.1z"/>'),
+  players:svg('<circle cx="9" cy="8" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><path d="M16 11.5a3 3 0 1 0 0-6M21 19a5 5 0 0 0-3.5-4.8"/>'),
+  wish:svg('<path d="M21 12a8.5 8.5 0 0 1-8.5 8.5 8.6 8.6 0 0 1-3.8-.9L3 21l1.4-5.2A8.5 8.5 0 1 1 21 12z"/>'),
+  help:svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.8 2.1c-.9.5-1.3 1-1.3 1.9v.5"/><path d="M12 17.5h.01"/>')
  };
 
  let active=false;
@@ -233,25 +234,19 @@
    rail=document.createElement('div');
    rail.id='lxnsNavRail240';
    rail.className='lxns-nav-rail240';
+   const navBtn=(cls,tool,ico,txt)=>`<button type="button" class="${cls}" data-lxns-tool="${tool}"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS[ico]}</span><span>${txt}</span></button>`;
    rail.innerHTML=
     `<div class="lxns-nav-scroll240">`+
      `<div class="lxns-nav-group240" data-lxns-slot="tabs"></div>`+
      `<hr class="lxns-nav-divider240">`+
      `<div class="lxns-nav-label240">常用工具</div>`+
      `<div class="lxns-nav-group240" role="group" aria-label="常用工具">`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="mixed-b50"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS['mixed-b50']}</span><span>自定义分表</span></button>`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="rating"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.rating}</span><span>推 Rating</span></button>`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="op"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS['op-advice']}</span><span>补 OP</span></button>`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="todo"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.todo}</span><span>待打清单</span></button>`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="export"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.export}</span><span>导出成绩图</span></button>`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="toolbox"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.toolbox}</span><span>工具箱</span></button>`+
+      [['mixed-b50','mixed-b50','自定义分表'],['rating','rating','推 Rating'],['op','op-advice','补 OP'],['todo','todo','待打清单'],['export','export','导出成绩图'],['toolbox','toolbox','工具箱']].map(([t,i,l])=>navBtn('lxns-nav-link240',t,i,l)).join('')+
      `</div>`+
     `</div>`+
     `<div class="lxns-nav-foot240">`+
      `<div class="lxns-foot-links240">`+
-      `<button type="button" class="lxns-foot-btn240" data-lxns-tool="players"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.players}</span><span>切换档案</span></button>`+
-      `<button type="button" class="lxns-foot-btn240" data-lxns-tool="wish"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.wish}</span><span>许愿箱</span></button>`+
-      `<button type="button" class="lxns-foot-btn240" data-lxns-tool="help"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.help}</span><span>使用说明</span></button>`+
+      [['players','players','切换档案'],['wish','wish','许愿箱'],['help','help','使用说明']].map(([t,i,l])=>navBtn('lxns-foot-btn240',t,i,l)).join('')+
      `</div>`+
      `<div class="lxns-foot-skin240" data-lxns-slot="skin"></div>`+
     `</div>`;

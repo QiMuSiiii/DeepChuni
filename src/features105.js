@@ -403,6 +403,21 @@ function syncPureCnOff114(){
 }
 window.syncPureCnOff114=syncPureCnOff114;
 
+function applyMergeStrategy105(nextVal){
+ if(!['single','best','primary_fill'].includes(nextVal))return;
+ mergeStrategy105=nextVal;
+ try{localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));}catch{}
+ if(mergeStrategy105!=='single')ensureSecondarySourcesLoaded();
+ saveCloudPreferences105();
+ const s1=$('#mergeStrategy105');if(s1&&s1.value!==mergeStrategy105)s1.value=mergeStrategy105;
+ document.querySelectorAll('#accountMergeStrategy351 [data-merge-opt351]').forEach(btn=>{
+  const on=btn.dataset.mergeOpt351===mergeStrategy105;
+  btn.classList.toggle('is-active',on);
+  btn.setAttribute('aria-checked',String(on));
+ });
+ if(typeof setRows==='function')setRows();
+ if(typeof render==='function')render();
+}
 function renderConstantTools105(){
  const tools=$('#constantTools');if(!tools)return;
  let bar=$('#v105ScopeBar');
@@ -493,16 +508,14 @@ function renderConstantTools105(){
   mergeWrap.id='mergeControlWrap105';
   mergeWrap.className='merge-control105';
   mergeWrap.innerHTML='<select id="mergeStrategy105" aria-label="多数据源合并策略"><option value="single">单源</option><option value="best">最优</option><option value="primary_fill">补全</option></select>';
-  mergeWrap.querySelector('#mergeStrategy105').onchange=e=>{
-   mergeStrategy105=e.target.value;
-   try{localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));}catch{}
-   saveCloudPreferences105();
-   if(typeof setRows==='function')setRows();
-   if(typeof render==='function')render();
-  };
+  mergeWrap.querySelector('#mergeStrategy105').onchange=e=>applyMergeStrategy105(e.target.value);
  }
- if(mergeWrap.parentElement!==scopeWrap.parentElement||mergeWrap.previousElementSibling!==scopeWrap)scopeWrap.after(mergeWrap);
- mergeWrap.hidden=!showMerge;
+ // v351: 主页不再直接显示「单源/最优/补全」（统一收入「管理数据源」弹窗）；仅在乐曲成绩 / 分类 OP 等曲库面板保留快捷切换。
+ if(mergeWrap.parentElement!==bar){
+  if(scopeWrap.parentElement===bar)scopeWrap.after(mergeWrap);
+  else bar.append(mergeWrap);
+ }
+ mergeWrap.hidden=!showMerge||tab==='profile';
  $('#mergeStrategy105').value=mergeStrategy105;
 }
 
@@ -3921,6 +3934,27 @@ if(typeof renderAccountCenter==='function'){
    $('#accountAppearanceBtn106').onclick=()=>{$('#appearanceBtn')?.click();};
   }
   const hub=$('#sourceHub79');if(!hub||!siteUser)return;
+  if(Array.isArray(cloudSources)&&cloudSources.length>=2&&!hub.querySelector('#accountMergeSection351')){
+   const qsCard=hub.querySelector('.account-quick-sync95');
+   const mergeCard=document.createElement('div');
+   mergeCard.id='accountMergeSection351';
+   mergeCard.className='account-merge-row351';
+   mergeCard.innerHTML=`
+    <div class="account-merge-head351">
+     <span class="account-merge-label351">多源合并策略</span>
+     <div class="score-scope-switch164 account-merge-switch351" id="accountMergeStrategy351" role="radiogroup" aria-label="多数据源合并策略">
+      <button type="button" class="score-scope-btn164${mergeStrategy105==='single'?' is-active':''}" data-merge-opt351="single" role="radio" aria-checked="${mergeStrategy105==='single'}" title="仅统计当前选中的单个数据源">单源</button>
+      <button type="button" class="score-scope-btn164${mergeStrategy105==='best'?' is-active':''}" data-merge-opt351="best" role="radio" aria-checked="${mergeStrategy105==='best'}" title="跨已绑定数据源按每张谱面取最高分与最高达成灯">最优</button>
+      <button type="button" class="score-scope-btn164${mergeStrategy105==='primary_fill'?' is-active':''}" data-merge-opt351="primary_fill" role="radio" aria-checked="${mergeStrategy105==='primary_fill'}" title="以当前数据源为主，仅用其他数据源补全主源未游玩的谱面">补全</button>
+     </div>
+    </div>
+    <small class="account-merge-hint351">单源仅统计当前档案；最优跨源取最高分与灯；补全仅填充当前源未游玩的谱面。</small>`;
+   if(qsCard)qsCard.append(mergeCard);
+   else hub.prepend(mergeCard);
+   mergeCard.querySelectorAll('[data-merge-opt351]').forEach(btn=>{
+    btn.onclick=()=>applyMergeStrategy105(btn.dataset.mergeOpt351);
+   });
+  }
   const activeId=(typeof session79!=='undefined'&&session79?.activeSourceId)||current?.sourceId||quickSyncSourceId||cloudSources[0]?.id;
   hub.querySelectorAll('.source79-card').forEach(card=>{
    const sid=card.querySelector('[data-cloud-view]')?.dataset.cloudView;

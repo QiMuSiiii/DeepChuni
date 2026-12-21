@@ -1,3 +1,13 @@
+# v351 · 多数据源合并策略收入管理数据源弹窗，主页不再直接显示
+
+2026-12-21，基于 v350。
+
+- 变更：
+  - 将「单源 / 最优 / 补全」多数据源合并策略从个人主页数据源栏（`#homeSourceBar226`）移入「管理数据源」弹窗（`#siteAccountDialog` / `#sourceHub79`）（`src/features105.js`、`src/ui-system.css`）：个人主页不再直接露出 `#mergeControlWrap105` 下拉框，数据源栏在手机与电脑端均精简为左侧源胶囊与右侧「管理数据源」（当混有私服、文件导入或手动改分时按需展示「含导入/手动 | 仅落雪/水鱼」）；点击「管理数据源」打开账号中心后，已绑定 2 个及以上数据源的账号可在「优先同步数据源」卡片内一键切换 `单源 / 最优 / 补全` 分段胶囊（与乐曲成绩 / 分类 OP 曲库面板中的 `#mergeStrategy105` 双向实时同步并漫游保存）。
+- 验证：`tests/munet-private-card-browser.mjs`、`tests/mate-plus-full-sync.mjs`、`tests/dialog-stack-and-craft-browser.mjs`、`tests/first-load-budget.mjs`、三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过。
+- 部署：同步推送测试站 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动发布正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：无。
+
 # v350 · 手机端数据源栏按需收起第二行空白
 
 2026-12-21，基于 v349。
