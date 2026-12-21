@@ -64,7 +64,37 @@ try{
  await page.goto(server.url,{waitUntil:'networkidle'});
  await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy);
  assert.equal(requests.some(p=>p.includes('annual-report')),false,'Annual assets must not load on boot');
+ assert.equal(requests.includes('/api/fitted-constants'),false,'Fitted constants must not load on boot');
+ // Production must discard old annual shortcuts both when reading and saving.
+ await page.evaluate(()=>{
+  localStorage.setItem(HOME_SHORTCUTS_KEY,JSON.stringify(['annual-report','rating','op']));
+  renderHomeQuickBar();
+ });
+ assert.deepEqual(await page.evaluate(()=>getHomeShortcuts()),['rating','op','random']);
+ assert.equal(await page.locator('#homeAnnualReport').count(),0);
+ assert.deepEqual(await page.evaluate(()=>setHomeShortcuts(['annual-report','rating','op'])),['rating','op','random']);
  await page.locator('#openToolboxBtn').click();
+ await page.locator('#toolboxDialog[open] .toolbox-grid').waitFor();
+ assert.equal(await page.locator('[data-toolbox-id="annual-report"]').count(),0,'Annual report must be hidden in production Toolbox');
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>openGrowth79());
+ await page.locator('#growth79Dialog[open]').waitFor();
+ assert.equal(await page.locator('#growth79Dialog [data-growth-annual]').count(),0,'Annual report must be hidden in production Growth dialog');
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>window.openAnnualReportDialog?.());
+ assert.equal(await page.locator('#annualReportDialog[open]').count(),0,'Direct stub call must no-op on production');
+ assert.equal(requests.some(p=>p.includes('annual-report')),false,'Annual assets must not load on production');
+ // Test the session flag alone, then use the dev site's HTML marker on subsequent reloads.
+ await page.evaluate(()=>{session79.devSite=true;setHomeShortcuts(['annual-report']);});
+ await page.locator('#homeAnnualReport').waitFor();
+ await page.locator('#openToolboxBtn').click();
+ await page.locator('[data-toolbox-id="annual-report"]').waitFor();
+ assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),31);
+ assert.equal(await page.locator('#toolboxDialog .toolbox-item[data-toolbox-cat="export"]').count(),7);
+ await page.route(server.url+'/',async route=>{
+  const response=await route.fetch();
+  await route.fulfill({response,body:(await response.text()).replace('<html lang="zh-CN">','<html lang="zh-CN" data-deepchuni-dev="1">')});
+ });
  await page.locator('[data-toolbox-id="annual-report"]').click();
  await page.locator('#annualReportDialog[open]').waitFor();
  const click=selector=>page.locator(selector).first().click({timeout:6000});
@@ -159,6 +189,7 @@ try{
  for(const n of [1,3,4,5,6])assert.ok(edited.text.includes('自定义问题 '+n)&&edited.text.some(v=>v.startsWith('回答 '+n)));
  assert.ok(edited.text.includes('我的十个瞬间'));
  assert.equal(await page.locator('[data-ar-slot]').count(),10);
+ assert.equal(await page.locator('#ar-editor-panel [data-ar-character]').count(),3);
  const realSong=await page.evaluate(()=>rows.find(r=>r.played&&r.level_index===3&&r.score&&r.id>0));
  await page.locator('[data-ar-search="slot"]').fill(String(realSong.id));
  await click(`[data-ar-song-id="${realSong.id}"]`);
@@ -180,12 +211,17 @@ try{
  assert.ok((await inspectPixels(1080)).text.includes('我的谱师'));
  await action('clear-slot');assert.equal((await draft()).top10[9].imageData,'');
  await tab('decor');
+ await page.locator('#ar-editor-panel h3 + [data-ar-action="library"]').waitFor();
+ assert.equal(await page.locator('#ar-editor-panel [data-ar-character]').count(),0);
  await action('library');await page.locator('#mascotGallery[open]').waitFor();
  await page.keyboard.press('Escape');await page.waitForFunction(()=>DialogStack.top()?.id==='annualReportDialog');
  assert.equal((await draft()).layers.length,0);
  await action('library');await click('#mascotGallery [data-choose-avatar]');
  assert.equal((await draft()).layers[0].kind,'character');await action('delete');
- await click('[data-ar-character="mascot-0"]');await click('[data-ar-character="custom-penguin-244"]');
+ await action('library');await page.locator('#avatarLibrarySearch').fill('チュウニペンギン');
+ await click('#mascotGallery [data-choose-avatar="mascot-0"]');
+ await action('library');await page.locator('#avatarLibrarySearch').fill('');
+ await click('#mascotGallery [data-choose-avatar="custom-penguin-244"]');
  await page.locator('#ar-layers-1-variant').selectOption('portrait');
  await waitRender();
  const layerArea=()=>page.locator('#ar-canvas').evaluate(c=>{

@@ -69,7 +69,9 @@ try{
  const badge=page.locator('.profile-level.player-level-badge[aria-label="玩家等级 654"]');
  await badge.waitFor();
  assert.deepEqual(await badge.evaluate(el=>[...el.children].map(part=>part.textContent)),['Lv.','6','54']);
- assert.equal(await page.locator('#profilePage .profile-bottom').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
+ // The source refresh can replace the profile between locating the element and reading its style.
+ await page.waitForFunction(()=>document.querySelector('#profilePage .profile-bottom')?.isConnected);
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#profilePage .profile-bottom')).borderTopWidth),'0px');
  await page.getByRole('button',{name:'显示好友码',exact:true}).click();
  await page.getByRole('button',{name:'隐藏等级',exact:true}).click();
  await page.getByRole('button',{name:'显示等级',exact:true}).waitFor();

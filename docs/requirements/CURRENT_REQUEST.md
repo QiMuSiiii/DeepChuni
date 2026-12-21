@@ -1,3 +1,9 @@
+# 当前需求记录（v354）
+
+- **日期**：2026-12-21
+- **需求**：先把年度报告从正式站去除（测试站保留调试）、移除年报「角色与小人」下方 6 个快捷小人按钮，并修复冷启动直接查看曲目详情（如 Outrage）时因未触发 `/api/fitted-constants` 拉取导致仅显示旧静态表「仅站外统计」的问题。
+- **验收**：三端构建、`verify-release`、`debt-check`、`dx:doctor`、`first-load-budget`、`toolbox-ux`、`annual-report-browser` 与 `leaderboard108-browser` 全部通过；已同步部署测试站与正式站，详见 [v354 更新日志](../../CHANGELOG.md)。
+
 # 当前需求记录（v353）
 
 - **日期**：2026-12-21

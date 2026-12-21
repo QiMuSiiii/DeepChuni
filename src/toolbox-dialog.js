@@ -84,7 +84,7 @@ function toolboxMetaFor(item){
 }
 function orderedToolboxItems(){
  const catRank=new Map(TOOLBOX_CATEGORIES.map((c,i)=>[c.id,i]));
- return HOME_TOOL_LIST.map((t,idx)=>({t,idx,m:toolboxMetaFor(t)})).sort((a,b)=>{
+ return visibleHomeTools().map((t,idx)=>({t,idx,m:toolboxMetaFor(t)})).sort((a,b)=>{
   const ca=catRank.get(a.m.cat)??99,cb=catRank.get(b.m.cat)??99;
   return (ca-cb)||(a.m.order-b.m.order)||(a.idx-b.idx);
  }).map(x=>x.t);

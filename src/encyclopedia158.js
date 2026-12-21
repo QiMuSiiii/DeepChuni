@@ -216,7 +216,7 @@ function renderIntelSourcesHtml158(entry){
 // ============================================================================
 let detailIntelReqSeq158=0;
 
-function compactDetailDialog158(box,r){
+function compactDetailDialog158(box,r,fitted=ensureLiveFittedConstantsClient188()){
  if(!box||!r)return;
  const dlg=document.getElementById('detailDialog');
  if(dlg)wireDialogLightDismiss158(dlg);
@@ -225,33 +225,37 @@ function compactDetailDialog158(box,r){
  const headWrap=box.querySelector('.detail-chart-head91');
 
  // 2.1b v188: Compact 3-Edition Fitted Constants Bar (routes into .dt223-fitted-slot when v223 tabbed layout is active)
- box.querySelector('.detail-fitted-strip188')?.remove();
- const fittedSlot223=box.querySelector('.dt223-fitted-slot');
- if((fittedSlot223||headWrap)&&typeof fittedConstantEntry188==='function'){
-  const fc=fittedConstantEntry188(r.id,r.level_index,r);
-  if(fc){
-   const isWE=Number(r.level_index)===5;
-   const isDel=Boolean(r.deleted);
-   const baseC=Number.isFinite(r.origConstant)?r.origConstant:r.constant;
-   const delta=!isWE&&!isDel&&Number.isFinite(baseC)?Number((fc.hyb-baseC).toFixed(2)):null;
-   const dCls=delta===null?'':delta>=0.15?' is-up':delta<=-0.15?' is-dn':' is-eq';
-   const dTxt=delta===null?'':(delta>0.004?'+':delta<-0.004?'':'±')+(Math.abs(delta)<=0.004?'0.00':delta.toFixed(2));
-   const strip=document.createElement('div');
-   strip.className='detail-fitted-strip188';
-   strip.innerHTML=`<span class="df-tag188">${isWE?'WE 等效拟合':isDel?'删曲拟合':'拟合定数'}</span>`+
-    `<b class="df-main188">${fc.hyb.toFixed(2)}</b>`+
-    (dTxt?`<span class="df-delta188${dCls}">${dTxt}</span>`:'')+
-    (fc.extOnly
-     ?(isDel?'<span class="df-sub188">删除曲 · 现代标尺拟合</span>':'<span class="df-sub188">仅站外统计</span>')
-     :fc.hasSite&&fc.isOfficialFallback
-      ?'<span class="df-sub188">站内实测 · 站外官方兜底</span>'
-      :fc.hasSite&&fc.hasExt
-       ?`<span class="df-sub188">站内 <b>${fc.site.toFixed(2)}</b> · 站外 <b>${fc.ext.toFixed(2)}</b></span>`
-       :'<span class="df-sub188">官方兜底</span>');
-   if(fittedSlot223){fittedSlot223.innerHTML='';fittedSlot223.append(strip);}
-   else headWrap.after(strip);
+ const paintDetailFitted188=()=>{
+  box.querySelector('.detail-fitted-strip188')?.remove();
+  const fittedSlot223=box.querySelector('.dt223-fitted-slot');
+  if((fittedSlot223||headWrap)&&typeof fittedConstantEntry188==='function'){
+   const fc=fittedConstantEntry188(r.id,r.level_index,r);
+   if(fc){
+    const isWE=Number(r.level_index)===5;
+    const isDel=Boolean(r.deleted);
+    const baseC=Number.isFinite(r.origConstant)?r.origConstant:r.constant;
+    const delta=!isWE&&!isDel&&Number.isFinite(baseC)?Number((fc.hyb-baseC).toFixed(2)):null;
+    const dCls=delta===null?'':delta>=0.15?' is-up':delta<=-0.15?' is-dn':' is-eq';
+    const dTxt=delta===null?'':(delta>0.004?'+':delta<-0.004?'':'±')+(Math.abs(delta)<=0.004?'0.00':delta.toFixed(2));
+    const strip=document.createElement('div');
+    strip.className='detail-fitted-strip188';
+    strip.innerHTML=`<span class="df-tag188">${isWE?'WE 等效拟合':isDel?'删曲拟合':'拟合定数'}</span>`+
+     `<b class="df-main188">${fc.hyb.toFixed(2)}</b>`+
+     (dTxt?`<span class="df-delta188${dCls}">${dTxt}</span>`:'')+
+     (fc.extOnly
+      ?(isDel?'<span class="df-sub188">删除曲 · 现代标尺拟合</span>':'<span class="df-sub188">仅站外统计</span>')
+      :fc.hasSite&&fc.isOfficialFallback
+       ?'<span class="df-sub188">站内实测 · 站外官方兜底</span>'
+       :fc.hasSite&&fc.hasExt
+        ?`<span class="df-sub188">站内 <b>${fc.site.toFixed(2)}</b> · 站外 <b>${fc.ext.toFixed(2)}</b></span>`
+        :'<span class="df-sub188">官方兜底</span>');
+    if(fittedSlot223){fittedSlot223.innerHTML='';fittedSlot223.append(strip);}
+    else headWrap.after(strip);
+   }
   }
- }
+ };
+ paintDetailFitted188();
+ const initialFit=fittedConstantsData188();
  // 2.4 Mount #detailSongIntel158 inside .dt223-intel-slot (v223) or at bottom of #detailBody
  box.querySelector('#detailSongIntel158')?.remove();
  const intelHost223=box.querySelector('.dt223-intel-slot')||box;
@@ -278,6 +282,9 @@ function compactDetailDialog158(box,r){
 
  const reqId=String(++detailIntelReqSeq158);
  sec.dataset.intelReq158=reqId;
+ fitted.then(ok=>{
+  if(ok&&dlg?.open&&sec.isConnected&&initialFit!==fittedConstantsData188())paintDetailFitted188();
+ });
  fetchSongIntelById158(r.id).then(entry=>{
   if(!sec.isConnected||sec.dataset.intelReq158!==reqId)return;
   const hostNow=box.querySelector('.dt223-intel-slot')||box;

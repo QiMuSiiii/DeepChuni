@@ -98,31 +98,25 @@ const HOME_TOOL_LIST=[
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
 ];
 const TOOLBOX_WRENCH_SVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.9 6.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a5 5 0 0 1 6.9-6.9l-3.1 3.1z"/></svg>';
+function isAnnualReportVisible(){return document.documentElement.dataset.deepchuniDev==='1'||session79?.devSite;}
+function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>t.id!=='annual-report'||isAnnualReportVisible());}
+function homeShortcuts(ids){
+ const valid=new Set(visibleHomeTools().map(t=>t.id));
+ // const-table 已并入 scores
+ const saved=(Array.isArray(ids)?ids:[]).map(id=>id==='const-table'?'scores':id);
+ return [...new Set([...saved,...HOME_DEFAULT_SHORTCUTS])].filter(id=>valid.has(id)).slice(0,3);
+}
 function getHomeShortcuts(){
- const valid=new Set(HOME_TOOL_LIST.map(t=>t.id));
- try{
-  const raw=JSON.parse(localStorage.getItem(HOME_SHORTCUTS_KEY)||'null');
-  if(Array.isArray(raw)){
-   const picked=[];
-   // const-table 已并入 scores
-   for(const rawId of raw){const id=rawId==='const-table'?'scores':rawId;if(valid.has(id)&&!picked.includes(id))picked.push(id);}
-   for(const def of HOME_DEFAULT_SHORTCUTS){if(picked.length<3&&!picked.includes(def))picked.push(def);}
-   if(picked.length===3)return picked;
-  }
- }catch{}
- return [...HOME_DEFAULT_SHORTCUTS];
+ try{return homeShortcuts(JSON.parse(localStorage.getItem(HOME_SHORTCUTS_KEY)));}catch{return [...HOME_DEFAULT_SHORTCUTS];}
 }
 function setHomeShortcuts(ids){
- const valid=new Set(HOME_TOOL_LIST.map(t=>t.id)),picked=[];
- for(const id of (ids||[])){if(valid.has(id)&&!picked.includes(id))picked.push(id);}
- for(const def of HOME_DEFAULT_SHORTCUTS){if(picked.length<3&&!picked.includes(def))picked.push(def);}
- try{localStorage.setItem(HOME_SHORTCUTS_KEY,JSON.stringify(picked.slice(0,3)));}catch{}
+ const picked=homeShortcuts(ids);
+ try{localStorage.setItem(HOME_SHORTCUTS_KEY,JSON.stringify(picked));}catch{}
  renderHomeQuickBar();
- return picked.slice(0,3);
+ return picked;
 }
 function runHomeTool(id){
- const item=HOME_TOOL_LIST.find(t=>t.id===id);
- return item?item.run():undefined;
+ return visibleHomeTools().find(t=>t.id===id)?.run();
 }
 function renderHomeQuickBar(){
  const profile=$('#profilePage');

@@ -518,10 +518,18 @@ function paintViewer151(host,sdvxIndex,cropsIndex){
   folder='end';sid=activeWe[0];diffKey='end';
   title=activeWe[1];artist=activeWe[2]||'';designer=activeWe[5]||'';bpm=activeWe[4]||'';
   levelTxt=activeWe[3]||'WE';
-  const weFit188=typeof fittedConstantEntry188==='function'
-   ?fittedConstantEntry188(Number(activeWe[6])>=8000?Number(activeWe[6]):(Number(activeWe[7])||0),5,{title:activeWe[1],kanji:activeWe[3],level:activeWe[3],origin_id:activeWe[7],star:activeWe[3]})
-   :null;
-  constTxt=weFit188?`WORLD'S END · 拟合 ${weFit188.hyb.toFixed(2)}`:"WORLD'S END · 不计定数";
+  const weLabel=()=>{
+   const fit=fittedConstantEntry188(Number(activeWe[6])>=8000?Number(activeWe[6]):(Number(activeWe[7])||0),5,{title,kanji:levelTxt,level:levelTxt,origin_id:activeWe[7],star:levelTxt});
+   return fit?`WORLD'S END · 拟合 ${fit.hyb.toFixed(2)}`:"WORLD'S END · 不计定数";
+  };
+  constTxt=weLabel();
+  // Only update this chart's label. Repainting the whole viewer resets zoom and study controls.
+  ensureLiveFittedConstantsClient188().then(ok=>{
+   if(ok&&host.isConnected&&viewerState151.diff===5&&viewerState151.weId===sid){
+    const label=host.querySelector('.cv151-sub-line span');
+    if(label)label.textContent=weLabel();
+   }
+  });
   if(activeWe[6]){
    personalRow=(Array.isArray(rows)?rows:[]).find(r=>Number(r.id)===Number(activeWe[6])&&r.level_index===5)||null;
   }

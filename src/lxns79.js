@@ -107,6 +107,8 @@ function source79Line(values,label,opts={}){
  return '<figure class="source79-chart growth-chart107"><figcaption><span>'+esc(label)+'</span><b>'+fixed(shown.at(-1).value)+'<small class="'+(delta>0?'is-up':delta<0?'is-down':'')+'">'+esc(deltaStr)+'</small></b></figcaption><div class="growth-svg-stage222" data-growth-svg-stage="1"><svg viewBox="0 0 600 176" role="img" aria-label="'+esc(label)+'，'+shown.length+' 个记录，范围 '+fixed(lo)+' 至 '+fixed(hi)+'"><defs><linearGradient id="'+uid+'Line" x1="0" x2="1"><stop stop-color="#0ea5e9"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient><linearGradient id="'+uid+'Fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ea5e9" stop-opacity="0.22"/><stop offset="100%" stop-color="#2dd4bf" stop-opacity="0.02"/></linearGradient></defs><path d="M'+xLeft+' '+yBot+'H'+xRight+' M'+xLeft+' '+((yTop+yBot)/2).toFixed(1)+'H'+xRight+' M'+xLeft+' '+yTop+'H'+xRight+'" stroke="rgba(148,163,184,0.24)" stroke-dasharray="4 4" fill="none"/>'+ticks.map(t=>'<line x1="'+t.x.toFixed(1)+'" y1="'+yTop+'" x2="'+t.x.toFixed(1)+'" y2="'+yBot+'" stroke="rgba(148,163,184,0.14)" stroke-dasharray="2 3"/><text x="'+t.x.toFixed(1)+'" y="160" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.68">'+esc(t.label)+'</text>').join('')+(areaPath?'<path d="'+areaPath+'" fill="url(#'+uid+'Fill)"/>':'')+'<polyline points="'+path+'" stroke="url(#'+uid+'Line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+points.map((p,i)=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="4" fill="#0ea5e9" stroke="#fff" stroke-width="1.5"><title>'+esc(shown[i].fullDate||shown[i].date)+' · '+fixed(shown[i].value)+'</title></circle>').join('')+'</svg></div><div class="growth-chart-axis107"><small>起点 '+esc(shown[0].date)+' ('+fixed(shown[0].value)+')</small><small>最新 '+esc(shown.at(-1).date)+' ('+fixed(shown.at(-1).value)+')</small></div></figure>';
 }
 async function openGrowth79(sourceId){
+ const annual=isAnnualReportVisible()?'<button type="button" class="btn small" data-growth-annual>年度报告</button>':'';
+ const bindAnnual=()=>body.querySelector('[data-growth-annual]')?.addEventListener('click',()=>window.openAnnualReportDialog());
  const {dialog,body}=source79Dialog('成长记录');dialog.classList.add('v105-dialog');
  const source=cloudSources.find(s=>s.id===sourceId)||(cloudSources?.[0]||null);
  if(!source){
@@ -124,17 +126,17 @@ async function openGrowth79(sourceId){
    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
     <button type="button" class="btn gold small" id="growthGoBind107">去登录 / 绑定数据源</button>
     <button type="button" class="btn small" id="growthDemoReport222">预览战报图效果</button>
-    <button type="button" class="btn small" data-growth-annual>年度报告</button>
+    ${annual}
    </div>
   </div>`;
   body.querySelector('#growthGoBind107').onclick=()=>{show(siteUser?'bindDialog':'siteAccountDialog');};
   body.querySelector('#growthDemoReport222').onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({simulated:true});};
-  body.querySelector('[data-growth-annual]').onclick=()=>window.openAnnualReportDialog?.();
+  bindAnnual();
   return;
  }
  sourceId=source.id;
- body.innerHTML='<div class="source79-tabs growth-tabs107"><button type="button" class="btn small gold" data-growth-kind="snapshots">本站同步记录</button><button type="button" class="btn small" data-growth-kind="trend">落雪 Rating 趋势</button><button type="button" class="btn small" data-growth-kind="heatmap">上传热力图</button><button type="button" class="btn small" data-growth-annual>年度报告</button></div><div id="growth79Result" role="status"></div>';
- body.querySelector('[data-growth-annual]').onclick=()=>window.openAnnualReportDialog?.();
+ body.innerHTML='<div class="source79-tabs growth-tabs107"><button type="button" class="btn small gold" data-growth-kind="snapshots">本站同步记录</button><button type="button" class="btn small" data-growth-kind="trend">落雪 Rating 趋势</button><button type="button" class="btn small" data-growth-kind="heatmap">上传热力图</button>'+annual+'</div><div id="growth79Result" role="status"></div>';
+ bindAnnual();
  const result=body.querySelector('#growth79Result');let requestVersion=0;
  async function load(kind='snapshots',cursor=null){
   const serial=++requestVersion;result.innerHTML='<p class="note">正在读取成长记录…</p>';
