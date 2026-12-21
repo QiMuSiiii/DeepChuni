@@ -759,6 +759,13 @@ function renderComboQueryPanel107(){
  panel.hidden=false;
 
  const s=comboState107,cnt=comboLimit107();
+ if(s.fittedMode&&!FITTED_CONSTANTS_LIVE188&&!panel.dataset.fitPending){
+  panel.dataset.fitPending='1';
+  ensureLiveFittedConstantsClient188().then(ok=>{
+   delete panel.dataset.fitPending;
+   if(ok&&s.fittedMode&&panel.isConnected&&!panel.hidden)render();
+  });
+ }
  const active=isComboActive107();
  const quickPresets=[
   {id:'fit_hyb',label:`拟合${cnt}(混合)`,apply:()=>{resetComboState107(true);comboState107.fittedMode='hyb';}},
