@@ -87,11 +87,22 @@
  .ar-actions { flex:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 16px; border-top:1px solid var(--ds-border-ctrl,#92a6bf); background:var(--ds-l1-bg); }
  .ar-actions > div { display:flex; flex:none; gap:6px; }
  .ar-status { font-size:11px; min-width:0; line-height:1.45; overflow-wrap:anywhere; }
- dialog.ar-lightbox { width:100vw; height:100dvh; max-width:100vw; max-height:100dvh; margin:0; padding:0; border:0; border-radius:0; background:#090e1a; color:#fff; }
- .ar-lightbox[open] { display:flex; flex-direction:column; }
- .ar-lightbox .dialoghead { flex:none; display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0; padding:10px 16px; background:#111b2c; color:#fff; }
- .ar-zoom-stage { flex:1; min-height:0; overflow:auto; padding:16px; text-align:center; }
- .ar-zoom-stage img { display:block; max-width:100%; height:auto; margin:0 auto; }
+ dialog.ar-lightbox { width:100vw; height:100dvh; max-width:100vw; max-height:100dvh; margin:0; padding:0; border:0; border-radius:0; background:#090e1a; color:#f8fafc; overflow:hidden; }
+ dialog.ar-lightbox::backdrop { background:#090e1a; }
+ .ar-lb-shell { position:fixed; inset:0; width:100vw; height:100dvh; display:flex; flex-direction:column; background:#090e1a; color:#f8fafc; z-index:1; }
+ .ar-lb-bar { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; min-height:48px; background:#111b2c; border-bottom:1px solid #334155; color:#f8fafc; }
+ .ar-lb-title { flex:1; min-width:0; font-size:14px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#f8fafc; }
+ .ar-lb-controls { flex:none; display:flex; align-items:center; gap:6px; }
+ .ar-lb-btn { flex:none; width:auto; margin:0; min-height:32px; padding:5px 10px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#f8fafc; font:600 12px/1.2 var(--ui-font,sans-serif); white-space:nowrap; cursor:pointer; }
+ .ar-lb-btn[hidden] { display:none; }
+ .ar-lb-btn[aria-pressed="true"] { border-color:#38bdf8; background:#0369a1; color:#fff; }
+ .ar-lb-btn.is-close { border-color:#64748b; background:#334155; color:#fff; }
+ .ar-zoom-stage { position:relative; flex:1; min-height:0; overflow:auto; display:grid; place-items:center; padding:6px; background:#090e1a; -webkit-overflow-scrolling:touch; }
+ .ar-zoom-stage img { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; border-radius:4px; box-shadow:0 8px 32px #0000008c; cursor:zoom-in; }
+ .ar-zoom-stage[data-zoom="2x"] { display:block; place-items:normal; padding:8px; }
+ .ar-zoom-stage[data-zoom="2x"] img { width:max(200%,1080px); max-width:none; max-height:none; height:auto; margin:0; cursor:zoom-out; }
+ .ar-zoom-stage[data-zoom="rotate"] { display:block; overflow:hidden; padding:0; }
+ .ar-zoom-stage[data-zoom="rotate"] img { position:absolute; top:50%; left:50%; width:min(calc(100dvh - 64px),calc((100vw - 12px) * 16 / 9)); height:auto; max-width:none; max-height:none; margin:0; transform:translate(-50%,-50%) rotate(90deg); cursor:zoom-out; }
  dialog.ar-subdialog { width:min(430px,calc(100vw - 24px)); color:var(--ds-ink); background:var(--ds-l1-bg); }
  .ar-picker-options { display:grid; gap:8px; padding:16px; }
  @media (max-width:959px) {

@@ -485,7 +485,24 @@ try{
  assert.equal(await page.locator('[data-ar-field="playerName"]').inputValue(),fields.playerName,'Draft must survive a full reload');
  await tab('style');assert.equal(await page.locator('#ar-trophyText').inputValue(),fields.trophyText);
  assert.equal(await page.locator('[data-ar-trophy-mode="custom"]').getAttribute('aria-pressed'),'true');await tab('stats');
- await waitRender();await action('zoom');await page.locator('#ar-lightbox[open]').waitFor();await page.keyboard.press('Escape');
+ await waitRender();
+ await page.setViewportSize({width:375,height:812});
+ await tab('style');await layout('sheet');await waitRender();
+ await action('zoom');await page.locator('#ar-lightbox[open]').waitFor();
+ await page.waitForFunction(()=>document.querySelector('#ar-lightbox img')?.naturalWidth>0);
+ const lbCheck=await page.evaluate(()=>{
+  const shell=document.querySelector('#ar-lightbox .ar-lb-shell'),bar=document.querySelector('#ar-lightbox .ar-lb-bar'),closeBtn=document.querySelector('#ar-lightbox [data-ar-lb="close"]'),rotBtn=document.querySelector('#ar-lightbox [data-ar-lb="rotate"]');
+  return {shellBg:getComputedStyle(shell).backgroundColor,barBg:getComputedStyle(bar).backgroundColor,barH:bar.getBoundingClientRect().height,closeW:closeBtn.getBoundingClientRect().width,rotHidden:rotBtn.hidden,overflow:shell.scrollWidth-shell.clientWidth};
+ });
+ assert.equal(lbCheck.shellBg,'rgb(9, 14, 26)');assert.equal(lbCheck.barBg,'rgb(17, 27, 44)');assert.ok(lbCheck.barH<=56&&lbCheck.closeW<=90&&!lbCheck.rotHidden&&lbCheck.overflow===0,JSON.stringify(lbCheck));
+ await click('#ar-lightbox [data-ar-lb="rotate"]');
+ const rotImg=await page.locator('#ar-lightbox img').boundingBox();
+ assert.ok(rotImg.height>=580&&Math.abs(rotImg.x-(375-rotImg.width)/2)<=4,JSON.stringify(rotImg));
+ await click('#ar-lightbox [data-ar-lb="zoom"]');
+ const zoomedImg=await page.locator('#ar-lightbox img').boundingBox();
+ assert.ok(zoomedImg.width>=1000&&zoomedImg.x>=0,JSON.stringify(zoomedImg));
+ await page.keyboard.press('Escape');
+ await page.setViewportSize({width:1440,height:900});
  await page.waitForFunction(()=>DialogStack.top().id==='annualReportDialog');
  // Pure manual, extreme text and invalid assets still render, with empty timeline omitted.
  await action('reset');await tab('style');await layout('poster');await tab('stats');

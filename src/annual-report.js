@@ -607,8 +607,40 @@ async function saveBlob(blob){
 }
 async function zoom(){
  try{
-  let d=document.getElementById('ar-lightbox');if(!d){d=document.createElement('dialog');d.id='ar-lightbox';d.className='ar-lightbox';d.setAttribute('aria-label','年度报告大图');d.innerHTML='<form method="dialog" class="dialoghead"><span>年度报告 · 高清预览</span><button class="btn small">返回编辑</button></form><div class="ar-zoom-stage"><img alt="年度报告高清预览"></div>';document.body.append(d);d.querySelector('.ar-zoom-stage').onclick=e=>{if(e.target.classList.contains('ar-zoom-stage'))DialogStack.close(d);};}
+  let d=document.getElementById('ar-lightbox');
+  if(!d){
+   d=document.createElement('dialog');d.id='ar-lightbox';d.className='ar-lightbox';d.setAttribute('aria-label','年度报告大图');
+   d.innerHTML='<div class="ar-lb-shell"><div class="ar-lb-bar"><span class="ar-lb-title">高清预览</span><div class="ar-lb-controls"><button type="button" class="ar-lb-btn" data-ar-lb="zoom">放大 2×</button><button type="button" class="ar-lb-btn" data-ar-lb="rotate">横屏看</button><button type="button" class="ar-lb-btn is-close" data-ar-lb="close">关闭</button></div></div><div class="ar-zoom-stage" data-zoom="fit"><img alt="年度报告高清预览"></div></div>';
+   document.body.append(d);
+   const stage=d.querySelector('.ar-zoom-stage'),zoomBtn=d.querySelector('[data-ar-lb="zoom"]'),rotBtn=d.querySelector('[data-ar-lb="rotate"]');
+   const setMode=next=>{
+    stage.dataset.zoom=next;
+    stage.scrollTo(0,0);
+    zoomBtn.textContent=next==='2x'?'适应屏幕':'放大 2×';
+    zoomBtn.setAttribute('aria-pressed',String(next==='2x'));
+    rotBtn.textContent=next==='rotate'?'竖屏看':'横屏看';
+    rotBtn.setAttribute('aria-pressed',String(next==='rotate'));
+   };
+   d._syncLightboxMode=()=>{
+    const isLandscapeSheet=draft.layout==='sheet';
+    const isPortraitPhone=window.innerWidth<window.innerHeight&&window.innerWidth<=959;
+    rotBtn.hidden=!(isLandscapeSheet&&isPortraitPhone);
+    setMode('fit');
+   };
+   d.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-ar-lb]');
+    if(btn){
+     const act=btn.dataset.arLb;
+     if(act==='close'){DialogStack.close(d);return;}
+     if(act==='zoom'){setMode(stage.dataset.zoom==='2x'?'fit':'2x');return;}
+     if(act==='rotate'){setMode(stage.dataset.zoom==='rotate'?'fit':'rotate');return;}
+    }
+    if(e.target===stage){DialogStack.close(d);return;}
+    if(e.target.tagName==='IMG'&&stage.contains(e.target)){setMode(stage.dataset.zoom==='2x'?'fit':'2x');}
+   });
+  }
   const blob=await exportBlob();if(!dialog.open)return;const url=URL.createObjectURL(blob);const img=d.querySelector('img');if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);img.src=url;img.dataset.objectUrl=url;
+  d._syncLightboxMode();
   d.onclose=()=>{if(!d.open&&!DialogStack.isPromoting(d)){URL.revokeObjectURL(url);img.removeAttribute('src');delete img.dataset.objectUrl;}};DialogStack.open(d);
  }catch(e){status('预览失败：'+e.message);}
 }
