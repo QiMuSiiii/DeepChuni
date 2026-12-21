@@ -2364,8 +2364,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   .advice-topbar93,
   .score-edit-chart,
   .random-set-filters,
-  .toolbox-item,
-  .toolbox-custom-panel,
   .notice-row111,
   .notice-tabs111,
   .op-lock-song,
@@ -2389,16 +2387,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   background: rgba(24, 32, 46, 0.92) !important;
   border-color: rgba(84, 198, 172, 0.30) !important;
   color: #e8f4f3 !important;
-}
-html:root body[data-art-theme="paradiselost"] #toolboxDialog .toolbox-item:hover {
-  background: rgba(32, 44, 62, 0.96) !important;
-  border-color: rgba(52, 245, 181, 0.54) !important;
-}
-html:root body[data-art-theme="paradiselost"] #toolboxDialog .toolbox-item .toolbox-badge,
-html:root body[data-art-theme="paradiselost"] #toolboxDialog .toolbox-shortcut-tag {
-  background: rgba(52, 245, 181, 0.16) !important;
-  border-color: rgba(52, 245, 181, 0.42) !important;
-  color: #6efcd0 !important;
 }
 html:root body[data-art-theme="paradiselost"] #profileEditor .board-preview:not(.possession-none),
 html:root body[data-art-theme="paradiselost"] #profileEditor .board-preview:not(.possession-none) :is(span, b, strong, small) {

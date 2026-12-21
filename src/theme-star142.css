@@ -1942,53 +1942,6 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(dialog, .in
   color: #fff8ec !important;
 }
 
-/* 9A. #toolboxDialog (Crimson-Velvet Obsidian + Marquee Gold Pin) */
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog > .dialoghead {
-  background: transparent !important;
-  border-bottom-color: rgba(251, 191, 36, 0.26) !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-subtitle,
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item-desc {
-  color: #c4a892 !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item {
-  background: linear-gradient(165deg, rgba(43, 14, 22, 0.95) 0%, rgba(26, 9, 14, 0.95) 100%) !important;
-  border: 1px solid rgba(228, 162, 146, 0.26) !important;
-  border-top: 2.5px solid rgba(251, 191, 36, 0.30) !important;
-  color: #fff8ec !important;
-  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(254, 240, 138, 0.12) !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.pinned {
-  background: linear-gradient(148deg, rgba(58, 36, 14, 0.96) 0%, rgba(50, 17, 26, 0.96) 100%) !important;
-  border-color: rgba(251, 191, 36, 0.60) !important;
-  border-top: 2.5px solid #fbbf24 !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item:hover {
-  background: linear-gradient(165deg, rgba(58, 19, 30, 0.98) 0%, rgba(36, 12, 19, 0.98) 100%) !important;
-  border-color: rgba(253, 224, 71, 0.62) !important;
-  border-top-color: #fde047 !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.gold {
-  background: linear-gradient(148deg, rgba(64, 34, 16, 0.96) 0%, rgba(74, 16, 30, 0.96) 100%) !important;
-  border-color: rgba(253, 224, 71, 0.54) !important;
-  border-top: 2.5px solid #fde047 !important;
-  color: #fff8ec !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-pin-badge,
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-badge,
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-shortcut-tag {
-  background: rgba(251, 191, 36, 0.18) !important;
-  border: 1px solid rgba(251, 191, 36, 0.48) !important;
-  color: #fef08a !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-custom-panel {
-  background: linear-gradient(160deg, rgba(20, 7, 11, 0.94) 0%, rgba(38, 11, 18, 0.94) 100%) !important;
-  border: 1px solid rgba(251, 191, 36, 0.28) !important;
-}
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-slot-field {
-  color: #e0c9b2 !important;
-}
-
 /* 9B. #storyArchiveDialog139 (Worldviews & Character Stories Reader) */
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .story-wv-tab139.is-active,
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .story-ep-tab139.is-active {

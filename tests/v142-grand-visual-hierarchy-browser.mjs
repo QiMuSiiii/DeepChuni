@@ -1434,8 +1434,8 @@ try {
     );
     assert.equal(
       desktopToolbox.cols,
-      2,
-      `Expected 2 columns in #toolboxDialog .toolbox-grid at 1440px, got ${desktopToolbox.cols} (${desktopToolbox.gridTemplateColumns})`
+      3,
+      `Expected 3 columns in #toolboxDialog .toolbox-grid at 1440px, got ${desktopToolbox.cols} (${desktopToolbox.gridTemplateColumns})`
     );
     assert.ok(
       desktopToolbox.scrollWidth <= desktopToolbox.clientWidth + 1,
