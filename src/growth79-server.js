@@ -112,6 +112,41 @@ export async function computeCnStandardMetrics107(scores,preferences={},env={}){
  // this player's unlocked extra (cnOpMax - cnOpMaxBase) to the live catalog maximum.
  return {cnRating,cnOp,cnOpMax:maxOp,cnOpMaxBase:baseMaxOp,cnOpPct,earnedBoard};
 }
+export async function computeJpStandardMetrics355(scores,env={}){
+ const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const jpCat=await queryCatalogFor('jp',jpVer,env);
+ const dedup=new Map();
+ for(const r of scores||[]){
+  if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
+  const k=r.id+':'+r.level_index,prev=dedup.get(k);
+  if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
+ }
+ const rows=[],ratedRows=[],boardRows=[];
+ for(const song of jpCat?.songs||[]){
+  if(song.disabled||song.deleted)continue;
+  for(const d of song.difficulties||[]){
+   if(d.difficulty<0||d.difficulty>4||d.deleted)continue;
+   const constant=d.level_value,maxOp=chartMaxOp(constant),rec=dedup.get(song.id+':'+d.difficulty);
+   const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,maxOp,opLocked:false,score:rec?rec.score:null,played:Boolean(rec),op:0};
+   if((d.difficulty===3||d.difficulty===4)&&Number.isFinite(constant))boardRows.push({level_index:d.difficulty,constant,opLocked:false,played:Boolean(rec),score:rec?rec.score:null});
+   if(!rec){rows.push(c);continue;}
+   const fc=rec.score===1010000?'alljusticecritical':rec.full_combo;
+   const sr=Number.isFinite(constant)?rating(constant,rec.score):NaN;
+   const opVal=Number.isFinite(constant)?power(constant,rec.score,fc):null;
+   const row={...c,op:opVal,rating:Number.isFinite(sr)?sr:null};
+   rows.push(row);
+   if(Number.isFinite(sr))ratedRows.push(row);
+  }
+ }
+ const scope=ratingScope('jp',jpVer);
+ const mateRating=ratedRows.length?profileRating(ratedRows,scope.version,scope.newVersions).value:null;
+ const selected=selectPlayerOPCharts(rows);
+ const jpOp=sumOP([...selected.earned.values()].map(x=>x.op));
+ const jpMaxOp=sumOP([...selected.maximum.values()].map(x=>x.maxOp));
+ const jpOpPct=jpMaxOp>0?(jpOp/jpMaxOp)*100:null;
+ const earnedBoard=jpMaxOp>0?normalizePossessionBoard108(computeEarnedPossessionBoard108(boardRows,jpOpPct,mateRating,'jp')||'none'):null;
+ return {mateRating,jpOp,jpMaxOp,jpOpPct,earnedBoard};
+}
 async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,preferences={},env={}){
  const rawCat=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
  const isJpDirect=provider==='direct'&&(rawCat==='jp'||rawCat==='jp_all');
@@ -133,38 +168,8 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpMaxBase:metrics.cnOpMaxBase,cnOpPct:metrics.cnOpPct}:{})};
  }else if((provider==='rinnet'||provider==='shironet'||provider==='munet'||isJpDirect)&&payload&&typeof payload==='object'){
   try{
-   const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
-   const jpCat=await queryCatalogFor('jp',jpVer,env);
-   const dedup=new Map();
-   for(const r of payload.scores||[]){
-    if(!r||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>=5||!Number.isInteger(r.score)||r.score<0||r.score>1010000)continue;
-    const k=r.id+':'+r.level_index,prev=dedup.get(k);
-    if(!prev||r.score>prev.score||(r.score===prev.score&&lampRank108(r.full_combo)>lampRank108(prev.full_combo)))dedup.set(k,r);
-   }
-   const rows=[],ratedRows=[],boardRows=[];
-   for(const song of jpCat?.songs||[]){
-    if(song.disabled||song.deleted)continue;
-    for(const d of song.difficulties||[]){
-     if(d.difficulty<0||d.difficulty>4||d.deleted)continue;
-     const constant=d.level_value,maxOp=chartMaxOp(constant),rec=dedup.get(song.id+':'+d.difficulty);
-     const c={id:song.id,level_index:d.difficulty,songVersion:song.version,chartVersion:d.version||song.version,version:d.version||song.version,constant,maxOp,opLocked:false,score:rec?rec.score:null,played:Boolean(rec),op:0};
-     if((d.difficulty===3||d.difficulty===4)&&Number.isFinite(constant))boardRows.push({level_index:d.difficulty,constant,opLocked:false,played:Boolean(rec),score:rec?rec.score:null});
-     if(!rec){rows.push(c);continue;}
-     const fc=rec.score===1010000?'alljusticecritical':rec.full_combo;
-     const sr=Number.isFinite(constant)?rating(constant,rec.score):NaN;
-     const opVal=Number.isFinite(constant)?power(constant,rec.score,fc):null;
-     const row={...c,op:opVal,rating:Number.isFinite(sr)?sr:null};
-     rows.push(row);
-     if(Number.isFinite(sr))ratedRows.push(row);
-    }
-   }
-   const scope=ratingScope('jp',jpVer);
-   const mateRating=ratedRows.length?profileRating(ratedRows,scope.version,scope.newVersions).value:null;
-   const selected=selectPlayerOPCharts(rows);
-   const jpOp=sumOP([...selected.earned.values()].map(x=>x.op));
-   const jpMaxOp=sumOP([...selected.maximum.values()].map(x=>x.maxOp));
-   const jpOpPct=jpMaxOp>0?(jpOp/jpMaxOp)*100:null;
-   const earned=jpMaxOp>0?normalizePossessionBoard108(computeEarnedPossessionBoard108(boardRows,jpOpPct,mateRating,'jp')||'none'):null;
+   const {mateRating,earnedBoard:jpEarned}=await computeJpStandardMetrics355(payload.scores||[],env);
+   const earned=!payload.partial&&jpEarned?normalizePossessionBoard108(jpEarned):null;
    if(payload.player&&earned)payload.player.rating_possession=earned==='none'?'normal':earned;
    payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(mateRating)?{mateRating}:{})};
   }catch{}

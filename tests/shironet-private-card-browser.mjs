@@ -130,24 +130,41 @@ const mockShiroHttp = http.createServer(async (req, res) => {
     }
 
     if (endpoint === 'GetUserMusicApi') {
-      sendZlib({
-        userId: uid,
-        length: 2,
-        nextIndex: -1,
-        userMusicList: [
-          {
-            userMusicDetailList: [
-              { musicId: 2059, level: 3, playCount: 5, scoreMax: 1009500, isFullCombo: 'true', isAllJustice: 'true', isSuccess: 1, fullChain: 2 },
-              { musicId: 2059, level: 2, playCount: 0, scoreMax: 0, isFullCombo: 'false', isAllJustice: 'false', isSuccess: 0, fullChain: 0 },
-            ],
-          },
-          {
-            userMusicDetailList: [
-              { musicId: 317, level: 3, playCount: 2, scoreMax: 1008200, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
-            ],
-          },
-        ],
-      });
+      const idx = Number(body.nextIndex || 0);
+      if (idx === 0) {
+        sendZlib({
+          userId: uid,
+          length: 2,
+          nextIndex: 2,
+          userMusicList: [
+            {
+              userMusicDetailList: [
+                { musicId: 2059, level: 3, playCount: 5, scoreMax: 1009500, isFullCombo: 'true', isAllJustice: 'true', isSuccess: 1, fullChain: 2 },
+                { musicId: 2059, level: 2, playCount: 0, scoreMax: 0, isFullCombo: 'false', isAllJustice: 'false', isSuccess: 0, fullChain: 0 },
+              ],
+            },
+            {
+              userMusicDetailList: [
+                { musicId: 317, level: 3, playCount: 2, scoreMax: 1008200, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
+              ],
+            },
+          ],
+        });
+      } else {
+        sendZlib({
+          userId: uid,
+          length: 1,
+          nextIndex: -1,
+          userMusicList: [
+            {
+              userMusicDetailList: [
+                { musicId: 2999, level: 3, playCount: 4, scoreMax: 1002361, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
+                { musicId: 2999, level: 4, playCount: 2, scoreMax: 991850, isFullCombo: false, isAllJustice: false, isSuccess: 1, fullChain: 0 },
+              ],
+            },
+          ],
+        });
+      }
       return;
     }
 
@@ -394,9 +411,54 @@ try {
   assert.equal(shiroSrc.sourceTag, 'other');
 
   const srcFull = await (await fetch(`${server.url}/api/sources/${shiroSrc.id}`, { headers: { Cookie: cookie } })).json();
-  assert.equal(srcFull.scores.length, 2, '0-score unplayed placeholder must be stripped');
+  assert.equal(srcFull.scores.length, 4, '0-score unplayed placeholder stripped and page-2 Melodiniq scores included via pagination');
   assert.equal(srcFull.scores.find((s) => s.id === 2059)?.full_combo, 'alljustice');
   assert.equal(srcFull.scores.find((s) => s.id === 317)?.full_combo, null);
+  assert.equal(srcFull.scores.find((s) => s.id === 2999 && s.level_index === 3)?.score, 1002361, 'Page-2 Melodiniq MASTER must be fetched');
+  assert.equal(srcFull.scores.find((s) => s.id === 2999 && s.level_index === 4)?.score, 991850, 'Page-2 Melodiniq ULTIMA must be fetched');
+
+  // Verify searching common misspelling "melodininq" matches #2999 Melodiniq and JP homepage board uses queryCatalog (not CN baseCatalog)
+  await page.waitForFunction(() => Boolean(queryCatalog?.meta?.queryKey && queryCatalog.meta.queryKey === libraryRegion + ':' + constantVersion), null, { timeout: 15000 }).catch(async (err) => {
+    const diag = await page.evaluate(() => ({ libraryRegion, constantVersion, queryKey: queryCatalog?.meta?.queryKey, queryMeta: queryCatalog?.meta, queryBusy, queryError, activeQueryKey, curCat: current?.jsonCatalog, curMetaCat: current?.meta?.jsonCatalog, tab }));
+    throw new Error(`${err.message} | diag=${JSON.stringify(diag)}`);
+  });
+  const jpCheck = await page.evaluate(() => {
+    const jpSongs = queryCatalog?.songs || [];
+    const melo = jpSongs.find((s) => s.id === 2999);
+    const matchesTypo = melo ? searchMatch({ ...melo, level_index: 3 }, 'melodininq') : false;
+    // Simulate a JP gold-board ShiroNet player who played every JP MAS/ULT >= 1,009,000 (not CN-only songs)
+    const jpScores = [];
+    for (const s of jpSongs) {
+      if (s.disabled || s.deleted) continue;
+      for (const d of s.difficulties || []) {
+        if (d.difficulty === 3 || d.difficulty === 4) jpScores.push({ id: s.id, level_index: d.difficulty, score: 1009500, full_combo: 'alljustice' });
+      }
+    }
+    const fakeAcc = { ...current, key: 'cloud-jp-gold-check', scores: jpScores, player: { ...current.player, rating: 17.2, rating_possession: 'gold' }, boardVerified259: null };
+    const prevCurrent = current;
+    current = fakeAcc;
+    boardVerifyCache108 = { key: '', value: 'none' };
+    const unlockedOnProfileTab = effectiveUnlockedBoard108(fakeAcc);
+    // Also verify manual OP exclusion cannot bypass missing JP charts on homepage board
+    const partialJpAcc = { ...fakeAcc, key: 'cloud-jp-exclude-check', scores: jpScores.slice(1), preferences: { opExcludedSongs: [jpScores[0].id] }, player: { ...current.player, rating: 17.2, rating_possession: 'gold' } };
+    current = partialJpAcc;
+    boardVerifyCache108 = { key: '', value: 'none' };
+    const unlockedWithExclude = effectiveUnlockedBoard108(partialJpAcc);
+    current = prevCurrent;
+    boardVerifyCache108 = { key: '', value: 'none' };
+    return { tab, libraryRegion, hasMelo: Boolean(melo), aliases2999: aliasIndex.get(2999), matchesTypo, unlockedOnProfileTab, unlockedWithExclude };
+  });
+  assert.equal(jpCheck.matchesTypo, true, `Searching melodininq must match #2999 Melodiniq: ${JSON.stringify(jpCheck)}`);
+  assert.equal(jpCheck.tab, 'profile');
+  assert.ok(['gold', 'platina', 'rainbow'].includes(jpCheck.unlockedOnProfileTab), `JP homepage board must evaluate against JP queryCatalog, got ${jpCheck.unlockedOnProfileTab}`);
+  assert.equal(jpCheck.unlockedWithExclude, 'none', `Manual opExcludedSongs must not bypass missing JP chart, got ${jpCheck.unlockedWithExclude}`);
+
+  // Verify POST /api/sources/:id/verify-board evaluates JP metrics cleanly for ShiroNet
+  const verifyRes = await fetch(`${server.url}/api/sources/${shiroSrc.id}/verify-board`, { method: 'POST', headers: { Cookie: cookie, origin: server.url } });
+  assert.equal(verifyRes.status, 200);
+  const verifyBody = await verifyRes.json();
+  assert.equal(verifyBody.ok, true);
+  assert.equal(verifyBody.board, 'none', '4-score ShiroNet fixture must verify as none on JP catalog');
 
   const sampleRow = await server.DB.prepare('SELECT sample_key, source_id FROM samples WHERE source_id=?').bind(shiroSrc.id).first();
   assert.ok(sampleRow, 'ShiroNet source must automatically enroll into community samples');

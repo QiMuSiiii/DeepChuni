@@ -845,6 +845,14 @@ let opValidationIndex105=null,opValidationEpoch105='';
 // the preferences save so the editor can never offer a board the save would clamp away.
 async function computeUserEarnedBoard259(env,user,source,payload){
  try{
+  const rawCat=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
+  const isJpSource=isPrivateCardProvider(source.provider)||((source.provider==='direct'||source.provider==='json')&&(rawCat==='jp'||rawCat==='jp_all'));
+  if(isJpSource){
+   if(payload?.partial)return {earned:null,cnOpPct:null,cnRating:null};
+   const jpScores=applyScoreOverrides(Array.isArray(payload?.scores)?payload.scores:[],sourcePreferenceData(source)?._scoreOverrides||{});
+   const jm=await computeJpStandardMetrics355(jpScores,env);
+   return {earned:jm?.earnedBoard?normalizePossessionBoard108(jm.earnedBoard):null,cnOpPct:jm?.jpOpPct??null,cnRating:jm?.mateRating??null};
+  }
   const merged=new Map();
   const put=(arr,pref)=>{
    for(const r of applyScoreOverrides(Array.isArray(arr)?arr:[],pref?._scoreOverrides||{})){
@@ -855,8 +863,8 @@ async function computeUserEarnedBoard259(env,user,source,payload){
   };
   put(payload?.scores,sourcePreferenceData(source));
   let complete=!payload?.partial;
-  const others=(await env.DB.prepare("SELECT payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider NOT IN ('manual','rinnet','shironet','munet')").bind(user.id,source.id).all().catch(()=>({results:[]}))).results||[];
-  for(const o of others){try{const p=JSON.parse(o.payload||'{}');if(!p.partial)complete=true;put(p.scores,JSON.parse(o.preferences||'{}'));}catch{}}
+  const others=(await env.DB.prepare("SELECT provider,payload,preferences FROM sources WHERE user_id=? AND id!=? AND provider NOT IN ('manual','rinnet','shironet','munet','csv')").bind(user.id,source.id).all().catch(()=>({results:[]}))).results||[];
+  for(const o of others){try{const p=JSON.parse(o.payload||'{}');const oCat=p?.jsonCatalog||p?.meta?.jsonCatalog||null;if(oCat==='jp'||oCat==='jp_all'||p.partial)continue;complete=true;put(p.scores,JSON.parse(o.preferences||'{}'));}catch{}}
   // Incomplete data (partial scrape / CSV / developer token) can neither prove nor revoke a board.
   if(!complete)return {earned:null,cnOpPct:null,cnRating:null};
   const cm=await computeCnStandardMetrics107([...merged.values()],sourcePreferenceData(source),env);
@@ -3572,7 +3580,7 @@ self.addEventListener('fetch',e=>{
    else await syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
    return json({ok:true,sourceTag:tag,sampleEligible:Boolean(elig)});
   }
-  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'];const previousPreferences=sourcePreferenceData(source);const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const curIdx=Math.max(0,boards.indexOf(maxBoard)),earnedIdx=Math.max(0,boards.indexOf(boardCheck.earned));maxBoard=syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none');}}const max=Math.max(0,boards.indexOf(maxBoard));
+  if(action==='preferences'&&method==='PATCH'){const pref=await body(request,150000),payload=JSON.parse(source.payload),boards=['none','silver','gold','platina','rainbow'];const previousPreferences=sourcePreferenceData(source);const syncedBoard=syncedAccountBoard({provider:source.provider,player:payload?.player});let maxBoard=syncedBoard||normalizePossessionBoard108(payload?.player?.rating_possession);if(['lxns','fish','direct','rinnet','shironet','munet'].includes(source.provider)){const boardCheck=await computeUserEarnedBoard259(env,user,source,payload);if(boardCheck.earned){const curIdx=Math.max(0,boards.indexOf(maxBoard)),earnedIdx=Math.max(0,boards.indexOf(boardCheck.earned));maxBoard=syncedBoard?(boards[Math.max(curIdx,earnedIdx)]||'none'):(boards[curIdx<=0?earnedIdx:Math.min(curIdx,earnedIdx)]||'none');}}const max=Math.max(0,boards.indexOf(maxBoard));
    // Never block a title/avatar/lock-list save because the client still holds a stale
    // (pre-07:00) catalog and sends a higher board than the data currently proves.
    // Missing board = keep the stored one; a board above the verified cap is clamped down.
