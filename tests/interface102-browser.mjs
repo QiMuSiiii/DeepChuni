@@ -68,6 +68,7 @@ try{
  assert.ok(await page.locator('[data-export-level102]').count());
  await page.selectOption('#categoryBy','diff');assert.equal(await page.locator('[data-export-level102]').count(),0);
  await page.selectOption('#categoryBy','level');
+ await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
  await page.evaluate(()=>{categorySortDirection='desc';groupPage=1;renderGroups();
   const previous=shareExportModel;shareExportModel=function(){const m=previous.apply(this,arguments);if(m.kind==='level')window.lastExport102={level:m.level,count:m.selectedCount,grades:[...new Set(m.groups.flatMap(g=>g.rows.map(r=>String(r.level))))],groups:m.groups.map(g=>g.label)};return m;};
  });

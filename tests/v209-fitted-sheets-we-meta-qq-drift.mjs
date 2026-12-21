@@ -55,7 +55,8 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
 
   await page.goto(baseUrl + '/', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => typeof window.openShareExport === 'function' && typeof window.constTableSelection126 === 'function' && typeof window.levelExportSelection99 === 'function');
+  await page.waitForFunction(() => typeof window.openShareExport === 'function' && typeof window.ensureChunk198 === 'function');
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
 
   // 1. Verify all 19 user-reported WE #8xxx IDs resolve title, kanji, star, origin_id, and buildWERows142 produces zero "WORLD'S END #"
   const weCheck = await page.evaluate(() => {

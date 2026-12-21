@@ -46,7 +46,8 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
 
   await page.goto(baseUrl + '/', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => typeof window.openShareExport === 'function' && typeof window.levelExportSelection99 === 'function');
+  await page.waitForFunction(() => typeof window.openShareExport === 'function' && typeof window.ensureChunk198 === 'function');
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
 
   // 1. Verify levelExportSelection99 opContribOnly filters out non-OP-contributing charts & computes exact opSummary
   const logicCheck = await page.evaluate(() => {

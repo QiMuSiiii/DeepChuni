@@ -205,6 +205,7 @@ try {
   await page.waitForSelector('#onboardingCard197', { timeout: 15000 });
 
   // Verify Canvas pixel ceiling & VRAM cleanup helper in browser runtime
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
   const canvasCheck = await page.evaluate(() => {
     const g1 = fitCanvasPixels197(1200, 14000, 1600);
     const totalPx = g1.width * g1.height;
