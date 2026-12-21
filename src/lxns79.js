@@ -124,14 +124,17 @@ async function openGrowth79(sourceId){
    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
     <button type="button" class="btn gold small" id="growthGoBind107">去登录 / 绑定数据源</button>
     <button type="button" class="btn small" id="growthDemoReport222">预览战报图效果</button>
+    <button type="button" class="btn small" data-growth-annual>年度报告</button>
    </div>
   </div>`;
   body.querySelector('#growthGoBind107').onclick=()=>{show(siteUser?'bindDialog':'siteAccountDialog');};
   body.querySelector('#growthDemoReport222').onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({simulated:true});};
+  body.querySelector('[data-growth-annual]').onclick=()=>window.openAnnualReportDialog?.();
   return;
  }
  sourceId=source.id;
- body.innerHTML='<div class="source79-tabs growth-tabs107"><button type="button" class="btn small gold" data-growth-kind="snapshots">本站同步记录</button><button type="button" class="btn small" data-growth-kind="trend">落雪 Rating 趋势</button><button type="button" class="btn small" data-growth-kind="heatmap">上传热力图</button></div><div id="growth79Result" role="status"></div>';
+ body.innerHTML='<div class="source79-tabs growth-tabs107"><button type="button" class="btn small gold" data-growth-kind="snapshots">本站同步记录</button><button type="button" class="btn small" data-growth-kind="trend">落雪 Rating 趋势</button><button type="button" class="btn small" data-growth-kind="heatmap">上传热力图</button><button type="button" class="btn small" data-growth-annual>年度报告</button></div><div id="growth79Result" role="status"></div>';
+ body.querySelector('[data-growth-annual]').onclick=()=>window.openAnnualReportDialog?.();
  const result=body.querySelector('#growth79Result');let requestVersion=0;
  async function load(kind='snapshots',cursor=null){
   const serial=++requestVersion;result.innerHTML='<p class="note">正在读取成长记录…</p>';
