@@ -224,6 +224,8 @@ try{
  await page.locator('[data-record-view=b50]').click();
  await page.locator('#exportScoreSheet87').click();
  const themeRow=page.locator('#shareExportThemeGroup108 > button');
+ // 主题卡片收在「主题」按钮的弹出层里，首屏只占一个按钮。
+ await page.locator('#shareExportThemeBtn').click();
  await themeRow.last().waitFor();
  report.exportWidths=[];
  for(const width of production?[390]:[320,360,390,1440]){
@@ -234,6 +236,9 @@ try{
   assert.equal(new Set(layout.map(x=>x.x)).size,3,JSON.stringify(layout));
   report.exportWidths.push(width);
  }
+ await page.keyboard.press('Escape');
+ await page.locator('#shareExportThemePop').waitFor({state:'hidden'});
+ assert.equal(await page.evaluate(()=>document.querySelector('#shareExportDialog').open),true,'Esc closes the theme popover before the export dialog');
  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
  if(!production){
   await page.locator('[data-tab=profile]').click();

@@ -110,8 +110,8 @@ try {
   await page.click('#shareExportFittedToggle209');
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
-    const st = document.querySelector('#shareExportStatus')?.textContent || '';
-    return img && img.naturalWidth > 800 && st.includes('已生成');
+    const st = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
+    return img && img.naturalWidth > 800 && /PNG/.test(st);
   }, { timeout: 20000 });
   const ctDesktopUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
@@ -142,8 +142,8 @@ try {
   await page.click('#shareExportFittedToggle209');
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
-    const st = document.querySelector('#shareExportStatus')?.textContent || '';
-    return img && img.naturalWidth > 800 && st.includes('已生成');
+    const st = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
+    return img && img.naturalWidth > 800 && /PNG/.test(st);
   }, { timeout: 20000 });
   const lvDesktopUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');

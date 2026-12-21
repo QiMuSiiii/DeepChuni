@@ -4102,6 +4102,179 @@
       height: 32px;
     }
   }
+
+  /* 图片导出：顶部一行 = 类型分段切换 + 主题按钮（主题卡片收进弹出层） */
+  #shareExportDialog .export-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2);
+    margin: 0 0 var(--ds-space-2);
+  }
+
+  #shareExportDialog .export-theme-trigger {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-sizing: border-box;
+    height: var(--ds-h-md);
+    padding: 0 var(--ds-space-3);
+    border: 1px solid var(--ds-border-ctrl, var(--ds-border-2));
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l2-bg);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  #shareExportDialog .export-theme-trigger-k {
+    color: var(--ds-ink-muted);
+    font-size: 12px;
+    font-weight: 750;
+  }
+
+  #shareExportDialog .export-theme-trigger b {
+    font-weight: 800;
+  }
+
+  #shareExportDialog .export-theme-trigger:focus-visible {
+    outline: 2px solid var(--ds-accent-ring);
+    outline-offset: 1px;
+  }
+
+  #shareExportDialog .export-multi-pop316.export-theme-pop {
+    inline-size: min(600px, 94dvw);
+    max-block-size: min(460px, 80dvh);
+    padding: var(--ds-space-3);
+  }
+
+  @media (max-width: 359px) {
+    #shareExportDialog .export-theme-trigger {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+  }
+
+  #shareExportDialog .export-kind-tabs {
+    flex: 1 1 190px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    padding: 2px;
+    margin: 0;
+    border-radius: var(--ds-r-sm);
+    background: var(--ds-l2-bg);
+    border: 1px solid var(--ds-border-ctrl, var(--ds-border-2));
+  }
+
+  #shareExportDialog .export-kind-tab {
+    appearance: none;
+    min-height: var(--ds-h-sm);
+    height: var(--ds-h-sm);
+    padding: 0 var(--ds-space-2);
+    border: 0;
+    border-radius: var(--ds-r-xs);
+    background: transparent;
+    color: var(--ds-ink-2);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 750;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  #shareExportDialog .export-kind-tab:hover {
+    color: var(--ds-ink);
+  }
+
+  #shareExportDialog .export-kind-tab.is-active {
+    background: var(--ds-accent);
+    color: var(--ds-on-accent);
+  }
+
+  #shareExportDialog .export-kind-tab:focus-visible {
+    outline: 2px solid var(--ds-accent-ring);
+    outline-offset: 1px;
+  }
+
+  #shareExportDialog .export-more-link {
+    grid-column: 1 / -1;
+    justify-self: start;
+    align-self: flex-start;
+    margin-right: auto;
+    inline-size: auto;
+    min-inline-size: 0;
+    justify-content: flex-start;
+    text-align: start;
+    appearance: none;
+    border: 0;
+    background: none;
+    padding: 0 var(--ds-space-1);
+    color: var(--ds-accent);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 750;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  #shareExportDialog .export-more-link:hover {
+    text-decoration: underline;
+  }
+
+  /* 难度行：「难度」+ 五个难度 + 末尾的全选 / 紫+黑；窄屏难度芯片另起一行铺满。 */
+  #shareExportDialog .export-diff-quick143 {
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  #shareExportDialog .export-diff-chips143 {
+    order: 1;
+  }
+
+  /* 成绩分表：曲库 / 定数版本 / 分表方式一行（分表方式占两列）。 */
+  #shareExportDialog .is-b50-export .export-mode-field {
+    grid-column: span 2;
+  }
+
+  /* 定制名片是底部开关行的一员：勾选框 + 「编辑」。 */
+  #shareExportDialog .export-card-inline236 {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-1);
+    flex: 0 0 auto;
+  }
+
+  /* 底部行的链接与旁边勾选项同字号同字重同行高，只靠颜色区分。 */
+  #shareExportDialog .export-const-footer187 .export-more-link {
+    align-self: center;
+    padding-inline: 0;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 760px) {
+    #shareExportDialog .export-diff-chips143 {
+      order: 3;
+      flex: 1 0 100%;
+    }
+
+    #shareExportDialog .is-b50-export .export-region-field164 {
+      grid-column: 1 / -1;
+    }
+
+    #shareExportDialog .is-b50-export .export-mode-field {
+      grid-column: auto;
+    }
+
+    #shareExportDialog .export-const-footer187 .export-more-link {
+      font-size: 11.5px;
+    }
+  }
 }
 
 @layer themes {

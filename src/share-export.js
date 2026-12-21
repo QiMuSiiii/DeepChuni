@@ -494,8 +494,8 @@ function shareExportModel(kind,hideCode=true,options={}){
  const pref={...(typeof preferences==='function'?preferences():{})},merged=current&&!current.empty?effectiveScores():[],all=rowsForCharts(chartsForCatalog(source),merged,pref,version);
  const active=!options.independent&&typeof bestRecordsView==='function'&&bestRecordsView()&&tab==='records';
  const fittedMode209=typeof fittedModeNormalize209==='function'?fittedModeNormalize209(options.fittedMode):'';
- const levelExportOpts143=kind==='level'?{playedOnly:Boolean(options.playedOnly),difficulties:Array.isArray(options.difficulties)?options.difficulties:null,constRange:options.constRange||null,fittedMode:fittedMode209,opContribOnly:Boolean(options.opContribOnly),genres:Array.isArray(options.genres)?options.genres:null,songVersions:Array.isArray(options.songVersions)?options.songVersions:null}:null;
- const selected=isConstTable?constTableSelection126(all,options.level,{overlayScores:Boolean(options.overlayScores),constRange:options.constRange||null,fittedMode:fittedMode209,genres:Array.isArray(options.genres)?options.genres:null,songVersions:Array.isArray(options.songVersions)?options.songVersions:null}):kind==='level'?levelExportSelection99(all,options.level,levelExportOpts143):shareExportSelection(all,{active,mode,activeList:active?list:[],version,region,customLimit:options.customLimit??null,ignoreCombo:!!options.ignoreCombo});
+ const levelExportOpts143=kind==='level'?{playedOnly:Boolean(options.playedOnly),difficulties:Array.isArray(options.difficulties)?options.difficulties:null,constRange:options.constRange||null,fittedMode:fittedMode209,opContribOnly:Boolean(options.opContribOnly),genres:Array.isArray(options.genres)?options.genres:null,songVersions:Array.isArray(options.songVersions)?options.songVersions:null,grouping:options.grouping,ascending:Boolean(options.ascending)}:null;
+ const selected=isConstTable?constTableSelection126(all,options.level,{grouping:options.grouping,constRange:options.constRange||null,fittedMode:fittedMode209,genres:Array.isArray(options.genres)?options.genres:null,songVersions:Array.isArray(options.songVersions)?options.songVersions:null}):kind==='level'?levelExportSelection99(all,options.level,levelExportOpts143):shareExportSelection(all,{active,mode,activeList:active?list:[],version,region,customLimit:options.customLimit??null,ignoreCombo:!!options.ignoreCombo,comboCommand:options.comboCommand||''});
  const scope=ratingScope(region,version),computed=profileRating(all,scope.version,scope.newVersions),metrics={rating:computed},op=calculateOP(all,true),value=computed.value;
  const totalSelected=selected.groups.flatMap(g=>g.rows);
  const meanDenom=selected.custom?(selected.targetLimit||Math.max(1,totalSelected.length)):(version<23000||(active&&mode==='old30')?30:50);
@@ -637,7 +637,7 @@ async function shareExportLoadAssets(model,onProgress=()=>{},signal){
   for(const r of model.groups.flatMap(g=>g.rows)){
    const id=r.jacket||r.id,fallback='/jacket/'+id+'?v=103';
    urls.push(['jacket:'+chartKey(r),manifest[id]||fallback,fallback]);
-   if(model.kind!=='level'&&!model.overlayScores)continue;
+   if(model.kind!=='level')continue;
    if(r.played===false||!Number.isInteger(r.score))continue;
    const rk=typeof rankOf==='function'?rankOf(r):'';
    if(rk)rankSet.add(rk);
@@ -3120,7 +3120,10 @@ async function shareExportRender(model,layout='hd',onProgress,signal){
 
  return canvas;
 }
+const SHARE_EXPORT_FAMILIES=[['b50','成绩分表'],['table','定数表'],['op-report','OP 图']];
 async function openShareExport(kind='b50',preset={}){
+ // 'table' 是定数表入口：有成绩档案时叠加我的成绩（level），否则为纯定数表（const-table）。
+ if(kind==='table')kind=current&&!current.empty?'level':'const-table';
  const isConstTable=kind==='const-table';
  const isOpReport=kind==='op-report'||kind==='op'||kind==='category-op';
  const requestedLevel102=(kind==='level'||isConstTable)&&preset.level!=null?String(preset.level):null;
@@ -3138,13 +3141,13 @@ async function openShareExport(kind='b50',preset={}){
  const comboTitle=comboActive?(typeof window.DeepChuni107?.comboSummaryLabel==='function'?window.DeepChuni107.comboSummaryLabel():(typeof comboSummaryLabel107==='function'?comboSummaryLabel107():'自定义分表')):'自定义分表';
  let selectedTheme=SHARE_EXPORT_THEME_ORDER142.includes(preset.theme)?preset.theme:(SHARE_EXPORT_THEME_ORDER142.includes(document.body.dataset.artTheme)?document.body.dataset.artTheme:'xvx');
  dialog.dataset.exportTheme108=selectedTheme;
+ delete dialog.dataset.exportResult;
 
  const initialRegion=['cn','cn_all','jp','jp_all','intl','intl_all'].includes(preset.region)?preset.region:libraryRegion;
  const initialVersion=CONSTANT_VERSIONS_DESC.some(v=>v.version===preset.version)?preset.version:constantVersion;
  const validOpModes151=['overview','cat-level','cat-const','cat-genre','cat-version','level-const','const-range'];
- const initialOpMode151=isOpReport?(validOpModes151.includes(preset.opMode)?preset.opMode:(kind==='category-op'?'cat-level':'overview')):'overview';
+ const initialOpMode151=isOpReport&&validOpModes151.includes(preset.opMode)&&preset.opMode!=='cat-level'?preset.opMode:'overview';
  const initialOpLevel151=isOpReport&&preset.level&&/^\d{1,2}\+?$/.test(String(preset.level))?String(preset.level):'14+';
- const initialOpDiff151=isOpReport&&preset.difficulty!=null&&/^[0-4]$/.test(String(preset.difficulty))?String(preset.difficulty):'';
  const initialOpScope151=isOpReport&&preset.full?'full':'player';
  const opLevelsForCatalog151=(cat,reg)=>{
   const raw=levelExportLevels99(chartsForCatalog(cat||queryCatalog));
@@ -3154,7 +3157,10 @@ async function openShareExport(kind='b50',preset={}){
   return ranged.length?ranged:['15+','15','14+','14','13+','13','12+','12','11+','11','10+','10'];
  };
  const initialPlayedOnly143=kind==='level'&&Boolean(preset.playedOnly);
- const initialDiffs143=kind==='level'
+ const hasDiffChips=kind==='level'||isOpReport;
+ const initialDiffs143=isOpReport&&!Array.isArray(preset.difficulties)&&/^[0-4]$/.test(String(preset.difficulty??''))
+  ?[Number(preset.difficulty)]
+  :hasDiffChips
   ?(Array.isArray(preset.difficulties)
     ?[...new Set(preset.difficulties.map(v=>typeof v==='number'?(Number.isInteger(v)&&v>=0&&v<=4?v:-1):(typeof v==='string'&&/^[0-4]$/.test(v.trim())?Number(v.trim()):-1)).filter(n=>n>=0))].sort((a,b)=>a-b)
     :[0,1,2,3,4])
@@ -3170,15 +3176,15 @@ async function openShareExport(kind='b50',preset={}){
  const initRegInfo164=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(initialRegion):{base:initialRegion==='cn'?'cn':'jp',includeDeleted:initialRegion==='jp_all'};
  const regionControl=kind!=='profile'?'<div class="export-field108 export-region-field164"><span>曲库</span><div class="export-region-inline164"><select id="shareExportRegion126" aria-label="导出曲库"><option value="cn"'+(initRegInfo164.base==='cn'?' selected':'')+'>国服</option><option value="jp"'+(initRegInfo164.base==='jp'?' selected':'')+'>日服</option><option value="intl"'+(initRegInfo164.base==='intl'?' selected':'')+'>国际服</option></select><label class="export-del-inline164" for="shareExportIncludeDeleted164"><input id="shareExportIncludeDeleted164" type="checkbox"'+(initRegInfo164.includeDeleted?' checked':'')+'><span>含删除曲</span></label></div></div>':'';
  const versionControl=kind==='profile'?'':'<label class="export-field108" id="shareExportVersionField209"><span>定数版本</span><select id="shareExportVersion">'+(typeof constantVersionOptionsHtml216==='function'?constantVersionOptionsHtml216(initialVersion):CONSTANT_VERSIONS_DESC.map(v=>'<option value="'+v.version+'"'+(v.version===initialVersion?' selected':'')+'>'+esc(versionLabel(v))+'</option>').join(''))+'</select></label>';
- const modeOptions=(comboActive?'<option value="combo" selected>当前自定义：'+esc(comboTitle)+'</option>':'')+'<option value="official">OLD 30 + NEW 20（旧版为 B30）</option><option value="mixed30">全曲混合 B30</option><option value="mixed50">全曲混合 B50</option>';
+ const modeOptions=(comboActive?'<option value="combo" selected>当前自定义：'+esc(comboTitle)+'</option>':'')+'<option value="official">官方 B30+N20</option><option value="mixed30">全曲混合 B30</option><option value="mixed50">全曲混合 B50</option><option value="fitted50">拟合定数 B50</option>';
  const selectionLevels=isConstTable?levels.slice().reverse():levels;
  const hasConstRangeControl183=(kind==='level'||isConstTable)&&!preset.lockLevel;
  const allScoreOptions=kind==='level'&&!preset.lockLevel
-  ?'<option value="all-score-desc">全部等级 · 分数降序</option><option value="all-score-asc">全部等级 · 分数升序</option>':'';
+  ?'<option value="all-score">全部等级</option>':'';
  const levelOptions=labels=>allScoreOptions+labels.map(lv=>'<option value="'+esc(lv)+'">Lv. '+esc(lv)+'</option>').join('');
  const opModeItems214=[
-  ['overview','总览'],
-  ['cat-level','按等级'],
+  // 「总览」与「按等级」都按 LV10 起的等级拆分，只保留一个；它的总数取全曲库，与主页 OP 一致。
+  ['overview','按等级'],
   ['cat-const','按定数'],
   ['cat-genre','按种类'],
   ['cat-version','按版本'],
@@ -3196,14 +3202,6 @@ async function openShareExport(kind='b50',preset={}){
     '<input type="hidden" id="shareExportOpMode151" value="'+esc(initialOpMode151)+'">'+
     opModeItems214.map(([val,lbl])=>'<button type="button" class="export-op-mode-btn214'+(val==='const-range'?' is-range':'')+(initialOpMode151===val?' is-active':'')+'" data-op-mode214="'+val+'" role="radio" aria-checked="'+(initialOpMode151===val)+'">'+lbl+'</button>').join('')+
    '</div>'+
-   '<label class="export-field108"><span>谱面难度</span><select id="shareExportOpDiff151">'+
-    '<option value=""'+(initialOpDiff151===''?' selected':'')+'>全部难度</option>'+
-    '<option value="3"'+(initialOpDiff151==='3'?' selected':'')+'>MAS 紫</option>'+
-    '<option value="4"'+(initialOpDiff151==='4'?' selected':'')+'>ULT 黑</option>'+
-    '<option value="2"'+(initialOpDiff151==='2'?' selected':'')+'>EXP 红</option>'+
-    '<option value="1"'+(initialOpDiff151==='1'?' selected':'')+'>ADV 黄</option>'+
-    '<option value="0"'+(initialOpDiff151==='0'?' selected':'')+'>BAS 绿</option>'+
-   '</select></label>'+
    '<label class="export-field108"><span>统计口径</span><select id="shareExportOpScope151">'+
     '<option value="player"'+(initialOpScope151==='player'?' selected':'')+'>玩家 OP</option>'+
     '<option value="full"'+(initialOpScope151==='full'?' selected':'')+'>全谱面 OP</option>'+
@@ -3211,18 +3209,23 @@ async function openShareExport(kind='b50',preset={}){
   :'';
  const selectionControl=(kind==='profile'||isOpReport)?'':(kind==='level'||isConstTable)
   ?'<label class="export-field108" id="shareExportLevelField183"><span>乐曲等级</span><select id="shareExportLevel"'+(preset.lockLevel?' disabled data-fixed-level102="true"':'')+'>'+levelOptions(selectionLevels)+'</select></label>'
-  :'<label class="export-field108"><span>分表方式</span><select id="shareExportMode">'+modeOptions+'</select></label>';
+  :'<label class="export-field108 export-mode-field" id="shareExportModeField"><span>分表方式</span><select id="shareExportMode">'+modeOptions+'</select></label>';
  const hasGenreVersionFilter316=kind==='level'||isConstTable;
  const selectedGenres316=new Set(hasGenreVersionFilter316&&typeof exportNormalizeGenres316==='function'?exportNormalizeGenres316(preset.genres):[]);
  const selectedSongVersions316=new Set(hasGenreVersionFilter316&&typeof exportNormalizeSongVersions316==='function'?exportNormalizeSongVersions316(preset.songVersions):[]);
  const playedInline316=kind==='level'
-  ?'<label class="export-inline-select316" id="shareExportPlayedWrap316"><span>谱面</span><select id="shareExportPlayed143" aria-label="分数列表谱面范围"><option value="all"'+(initialPlayedOnly143?'':' selected')+'>全部谱面</option><option value="played"'+(initialPlayedOnly143?' selected':'')+'>仅已游玩</option></select></label>'
+  ?'<label class="export-inline-select316" id="shareExportPlayedWrap316"><span>谱面</span><select id="shareExportPlayed143" aria-label="分数列表谱面范围"><option value="all"'+(initialPlayedOnly143?'':' selected')+'>全部</option><option value="played"'+(initialPlayedOnly143?' selected':'')+'>已游玩</option></select></label>'
+  :'';
+ // 排列 = 分组方式（按定数 / 不分组）+ 成绩排序（仅含我的成绩时）。
+ // 定数表是否按定数分组（全部等级按分数分页，固定不分组）。
+ const groupedControl=hasGenreVersionFilter316
+  ?'<label class="export-toggle108 checkbox-row" title="关闭后整表连排，不按定数分段"><input id="shareExportGrouped" type="checkbox"'+(preset.grouping==='none'?'':' checked')+'><span>按定数分组</span></label>'
   :'';
  const pageInline316=allScoreOptions
   ?'<label class="export-inline-select316" id="shareExportPageField" hidden><span>页码</span><select id="shareExportPage" aria-label="分数列表图片页码"></select></label>'
   :'';
  const multiFilterRow316=hasGenreVersionFilter316
-  ?'<div class="export-filter-row316 '+(kind==='level'?'is-level316':'is-const316')+'" id="shareExportMultiRow316">'+
+  ?'<div class="export-filter-row316 '+(kind==='level'?'is-level316':'')+'" id="shareExportMultiRow316">'+
     '<div class="export-multi-wrap316" id="shareExportGenreWrap316">'+
      '<button type="button" class="export-multi-btn316 is-genre316" id="shareExportGenreBtn316" popovertarget="shareExportGenrePop316" aria-expanded="false">'+
       '<span class="export-multi-k316">分类</span>'+
@@ -3272,10 +3275,10 @@ async function openShareExport(kind='b50',preset={}){
  const constRangeControl183=hasConstRangeControl183
   ?'<div class="export-field108 export-const-range182'+(initConstActive183?' is-active183':'')+'" id="shareExportConstRangeWrap182"><span class="export-const-head183"><b>按定数范围</b><button type="button" class="export-const-clear183" id="shareExportConstClear183"'+(initConstActive183?'':' hidden')+'>清空</button></span><div class="export-const-inputs182"><input id="shareExportConstMin182" type="number" min="1" max="17" step="0.1" value="'+esc(initConstMin183)+'" aria-label="最低定数"><em>–</em><input id="shareExportConstMax182" type="number" min="1" max="17" step="0.1" value="'+esc(initConstMax183)+'" aria-label="最高定数"></div></div>'
   :'';
- const diffFilterControl143=kind==='level'
+ const diffFilterControl143=hasDiffChips
   ?'<div class="export-diff-filter143" id="shareExportDiffs143" role="group" aria-label="按难度筛选">'+
     '<div class="export-diff-head143">'+
-     '<span class="export-diff-title143">难度筛选（可多选）</span>'+
+     '<span class="export-diff-title143">难度</span>'+
      '<div class="export-diff-quick143">'+
       '<button type="button" class="export-diff-quick-btn143'+(initialDiffs143.join(',')==='0,1,2,3,4'?' is-active':'')+'" data-diff-preset143="all">全选</button>'+
       '<button type="button" class="export-diff-quick-btn143'+(initialDiffs143.join(',')==='3,4'?' is-active':'')+'" data-diff-preset143="mas-ult">紫+黑</button>'+
@@ -3300,11 +3303,16 @@ async function openShareExport(kind='b50',preset={}){
  const opContribControl213=kind==='level'
   ?'<label class="export-toggle108 checkbox-row" title="仅保留当前范围内实际计入玩家 OP 的代表谱面，并在卡片上展示单谱 OP 与范围 OP 达成率"><input id="shareExportOpContrib213" type="checkbox"'+(preset.opContribOnly?' checked':'')+'><span>仅计入 OP</span></label>'
   :'';
- const hideCodeControl=isConstTable
-  ?(current&&!current.empty?'<label class="export-toggle108 checkbox-row"><input id="shareExportOverlayScores126" type="checkbox"><span>叠加成绩</span></label>':'')
+ const hideCodeControl=(isConstTable||kind==='level')
+  ?(current&&!current.empty?'<label class="export-toggle108 checkbox-row" title="关闭后导出不含个人成绩的纯定数表"><input id="shareExportShowScores" type="checkbox"'+(kind==='level'?' checked':'')+'><span>显示我的成绩</span></label>':'')
   :(kind==='level'||isOpReport||kind==='b50')?'':'<label class="export-toggle108 checkbox-row"><input id="shareExportHideCode" type="checkbox" checked><span>隐藏好友码</span></label>';
- const headTitle=isOpReport?'导出 OP 进度长图':isConstTable?'导出定数表':kind==='profile'?'导出个人名片':kind==='level'?(requestedLevel102?'LV '+requestedLevel102+' 分数列表':'分数列表导出'):'导出分表';
- const headPill=isOpReport?'6 档 OP 色阶':isConstTable?'按定数矩阵':kind==='profile'?'个人名片':kind==='level'?'按定数分组':'5 曲 / 行';
+ const headTitle=isOpReport?'导出 OP 图':(isConstTable||kind==='level')?(requestedLevel102&&preset.lockLevel?'LV '+requestedLevel102+' 定数表':'导出定数表'):kind==='profile'?'导出个人名片':'导出成绩分表';
+ const headPill=isOpReport?'6 档 OP 色阶':isConstTable?'纯定数':kind==='profile'?'个人名片':kind==='level'?'含我的成绩':'';
+ const family=kind==='b50'?'b50':(kind==='level'||isConstTable)?'table':isOpReport?'op-report':'';
+ const familyTabs=family&&!preset.lockLevel
+  ?'<div class="export-kind-tabs" role="tablist" aria-label="图片类型">'+SHARE_EXPORT_FAMILIES.map(([id,label])=>'<button type="button" role="tab" class="export-kind-tab'+(id===family?' is-active':'')+'" data-export-family="'+id+'" aria-selected="'+(id===family)+'">'+label+'</button>').join('')+'</div>'
+  :'';
+ const comboMoreLink=kind==='b50'?'<button type="button" class="export-more-link" id="shareExportComboMore" title="在 B50 页按分类、谱师、成绩条件等组合筛选后再导出">更多条件…</button>':'';
  const equippedBoardKey=typeof preferences==='function'?(preferences().board||'none'):'none';
  const equippedBoardSpec=shareBoardSpec108(equippedBoardKey);
  const exportCardTarget236=isOpReport?'op':kind==='level'?'level':kind==='b50'?'b50':'';
@@ -3312,10 +3320,10 @@ async function openShareExport(kind='b50',preset={}){
  const cardAppliedByDefault236=Boolean(savedCard236&&savedCard236.applyTo?.[exportCardTarget236]);
  const customCardPillHtml236=exportCardTarget236
   ?(savedCard236
-    ?'<label class="export-card-toggle236'+(cardAppliedByDefault236?' is-on':'')+'" title="在导图上方套用「制作名片」定制横幅"><input type="checkbox" id="shareExportCustomCard236"'+(cardAppliedByDefault236?' checked':'')+'><span>定制名片</span></label><button type="button" class="export-card-edit-btn236" id="shareExportEditCard236">编辑名片</button>'
-    :'<button type="button" class="export-card-edit-btn236" id="shareExportEditCard236" title="打开制作名片工坊并应用到导图">＋ 定制名片</button>')
+    ?'<span class="export-card-inline236"><label class="export-toggle108 checkbox-row" title="在导图上方套用「制作名片」定制横幅"><input type="checkbox" id="shareExportCustomCard236"'+(cardAppliedByDefault236?' checked':'')+'><span>定制名片</span></label><button type="button" class="export-more-link" id="shareExportEditCard236" title="打开制作名片工坊">编辑</button></span>'
+    :'<button type="button" class="export-more-link" id="shareExportEditCard236" title="打开制作名片工坊并应用到导图">＋ 定制名片</button>')
   :'';
- const boardPillHtml=isConstTable?'':'<span class="export-board-pill108 is-board-'+esc(equippedBoardSpec.id)+'" title="同步当前主页底板">'+esc(equippedBoardSpec.label)+'</span>'+customCardPillHtml236;
+ const boardPillHtml=isConstTable?'':'<span class="export-board-pill108 is-board-'+esc(equippedBoardSpec.id)+'" title="同步当前主页底板">'+esc(equippedBoardSpec.label)+'</span>';
 
  const themeSwatchShort142={xvx:'X-VERSE-X',mate:'MATE',luminous:'LUMINOUS',sun:'SUN',new:'NEW',paradiselost:'P.LOST',crystal:'CRYSTAL',amazon:'AMAZON',star:'STAR',air:'AIR',origin:'ORIGIN',mystery:'神秘金榜'};
  const themePickerCards142=SHARE_EXPORT_THEME_ORDER142.map(id=>{
@@ -3329,32 +3337,29 @@ async function openShareExport(kind='b50',preset={}){
 
  dialog.innerHTML=
   '<form method="dialog" class="dialoghead export-dialog-head108">'+
-   '<div class="export-head-title108"><h2>'+esc(headTitle)+'</h2><span class="export-spec-pill108">'+esc(headPill)+'</span>'+boardPillHtml+'</div>'+
+   '<div class="export-head-title108"><h2>'+esc(headTitle)+'</h2><span class="export-spec-pill108"'+(headPill?'':' hidden')+'>'+esc(headPill)+'</span>'+boardPillHtml+'</div>'+
    '<button class="btn small" aria-label="关闭图片导出">关闭</button>'+
   '</form>'+
   '<div class="export-studio-body108">'+
-   '<div class="export-theme-section108">'+
-    '<div class="export-section-label108">主题风格</div>'+
-    '<div class="export-theme-picker108" id="shareExportThemeGroup108" role="radiogroup" aria-label="主题风格">'+
-     themePickerCards142+
+   // 主题收进弹出层，首屏留给预览图。
+   '<div class="export-top-row">'+familyTabs+
+    '<button type="button" class="export-theme-trigger" id="shareExportThemeBtn" popovertarget="shareExportThemePop" aria-expanded="false" aria-haspopup="dialog"><span class="export-theme-trigger-k">主题</span><b id="shareExportThemeName">'+esc(themeSwatchShort142[selectedTheme]||selectedTheme)+'</b><span class="export-multi-caret316" aria-hidden="true">▾</span></button>'+
+    '<div id="shareExportThemePop" popover="auto" class="export-multi-pop316 export-theme-pop" aria-label="选择出图主题">'+
+     '<div class="export-theme-picker108" id="shareExportThemeGroup108" role="radiogroup" aria-label="主题风格">'+themePickerCards142+'</div>'+
     '</div>'+
    '</div>'+
-   '<div class="share-export-controls export-controls-grid108'+(kind==='profile'?' is-profile':'')+(isOpReport?' is-op-report151':'')+(isConstTable?' is-const-table187':'')+(kind==='level'?' is-level-export209':'')+'">'+
+   '<div class="share-export-controls export-controls-grid108'+(kind==='profile'?' is-profile':'')+(isOpReport?' is-op-report151':'')+(isConstTable?' is-const-table187':'')+(kind==='level'?' is-level-export209':'')+(kind==='b50'?' is-b50-export':'')+'">'+
     (isOpReport?(opReportControls151.split('</div>')[0]+'</div>'+regionControl+versionControl+opReportControls151.slice(opReportControls151.indexOf('</div>')+6)):(regionControl+versionControl+selectionControl+opReportControls151))+constRangeControl183+
     multiFilterRow316+
     diffFilterControl143+
     ((isConstTable||kind==='level')
-     ?'<div class="export-const-footer187"><div class="export-footer-toggles209">'+fittedControl209+opContribControl213+hideCodeControl+'</div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
+     ?'<div class="export-const-footer187"><div class="export-footer-toggles209">'+groupedControl+fittedControl209+opContribControl213+hideCodeControl+customCardPillHtml236+'</div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
      :(isOpReport
-      ?'<div class="export-const-footer187"><div class="export-op-foot-left214">'+opSubControls214+'<span class="export-op-hint213" id="shareExportOpHint214"'+(initialOpMode151==='level-const'||initialOpMode151==='const-range'?' hidden':'')+'>计入 OP 仅统计单曲代表谱面</span></div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
-      :(hideCodeControl+
-       '<div class="export-actions-row108">'+
-        '<button type="button" class="btn" id="shareExportGenerate">重新生成</button>'+
-        '<button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button>'+
-       '</div>')))+
+      ?'<div class="export-const-footer187"><div class="export-op-foot-left214">'+opSubControls214+customCardPillHtml236+'<span class="export-op-hint213" id="shareExportOpHint214"'+(initialOpMode151==='level-const'||initialOpMode151==='const-range'?' hidden':'')+'>计入 OP 仅统计单曲代表谱面</span></div><div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>'
+      :('<div class="export-const-footer187"><div class="export-footer-toggles209">'+hideCodeControl+customCardPillHtml236+comboMoreLink+'</div>'+'<div class="export-actions-row108"><button type="button" class="btn" id="shareExportGenerate">重新生成</button><button type="button" class="btn gold export-download-btn108" id="shareExportDownload" disabled>保存 PNG</button></div></div>')))+
    '</div>'+
    '<div class="export-status-bar108">'+
-    '<p class="share-export-status" id="shareExportStatus" role="status">'+(isOpReport?'按选定主题与维度生成 1440px 高清 OP 进度长图。':isConstTable?'按定数与版本生成该等级完整定数表。':kind==='level'?'按定数分组导出该等级全部谱面。':'正在生成分表…')+'</p>'+
+    '<p class="share-export-status" id="shareExportStatus" role="status">'+(isOpReport?'按选定主题与维度生成 1440px 高清 OP 进度长图。':isConstTable?'按定数与版本生成该等级完整定数表。':kind==='level'?'导出该等级全部谱面与我的成绩。':'正在生成分表…')+'</p>'+
     '<div class="export-progress108" id="shareExportProgress108" hidden><i style="width:0%"></i></div>'+
    '</div>'+
    '<div class="share-export-preview export-preview-stage108" id="shareExportPreview"></div>'+
@@ -3375,7 +3380,7 @@ async function openShareExport(kind='b50',preset={}){
   progressFill.style.width=Math.max(0,Math.min(100,Math.round(pct)))+'%';
  };
  const getSelectedDiffs143=()=>{
-  if(kind!=='level')return null;
+  if(!hasDiffChips)return null;
   return [...dialog.querySelectorAll('#shareExportDiffs143 input[data-export-diff143]')]
    .filter(el=>el.checked)
    .map(el=>Number(el.value))
@@ -3383,7 +3388,7 @@ async function openShareExport(kind='b50',preset={}){
    .sort((a,b)=>a-b);
  };
  const syncDiffUi143=()=>{
-  if(kind!=='level')return;
+  if(!hasDiffChips)return;
   const boxes=[...dialog.querySelectorAll('#shareExportDiffs143 input[data-export-diff143]')];
   const picked=[];
   boxes.forEach(box=>{
@@ -3532,11 +3537,12 @@ async function openShareExport(kind='b50',preset={}){
  };
  renderMultiPickerLists316(queryCatalog,initialRegion);
  const regenerate=async()=>{
+  delete dialog.dataset.exportResult;
   clearTimeout(multiFilterTimer316);
   multiFilterDirty316=false;
   const selectedDiffs143=getSelectedDiffs143();
   const playedOnly143=kind==='level'&&dialog.querySelector('#shareExportPlayed143')?.value==='played';
-  if(kind==='level'&&Array.isArray(selectedDiffs143)&&selectedDiffs143.length===0){
+  if(hasDiffChips&&Array.isArray(selectedDiffs143)&&selectedDiffs143.length===0){
    shareExportAbort103?.abort();
    ++generation;
    currentBlob=null;
@@ -3558,11 +3564,14 @@ async function openShareExport(kind='b50',preset={}){
   try{
    const exportVersion=Number(dialog.querySelector('#shareExportVersion')?.value||constantVersion);
    const rawMode=dialog.querySelector('#shareExportMode')?.value||'official';
-   const exportMode=rawMode==='combo'?'official':rawMode;
+   const fittedSheet=rawMode==='fitted50';
+   const exportMode=(rawMode==='combo'||fittedSheet)?'official':rawMode;
    const ignoreCombo=comboActive&&rawMode!=='combo';
+   // 拟合分表与 QQ「拟合b50」一致：拟合定数覆盖删除曲，固定按含删除曲的曲库计算。
+   const comboCommand=fittedSheet?'拟合混合 b50':'';
    const region=kind!=='profile'
     ?(typeof composeLibraryRegion164==='function'
-      ?composeLibraryRegion164(dialog.querySelector('#shareExportRegion126')?.value||initRegInfo164.base,Boolean(dialog.querySelector('#shareExportIncludeDeleted164')?.checked))
+      ?composeLibraryRegion164(dialog.querySelector('#shareExportRegion126')?.value||initRegInfo164.base,fittedSheet||Boolean(dialog.querySelector('#shareExportIncludeDeleted164')?.checked))
       :(dialog.querySelector('#shareExportRegion126')?.value||initialRegion))
     :initialRegion;
    status.textContent='读取定数…';
@@ -3574,7 +3583,6 @@ async function openShareExport(kind='b50',preset={}){
     const opModeSel=dialog.querySelector('#shareExportOpMode151');
     const opLevelWrap=dialog.querySelector('#shareExportOpLevelWrap151');
     const opLevelSel=dialog.querySelector('#shareExportOpLevel151');
-    const opDiffSel=dialog.querySelector('#shareExportOpDiff151');
     const opScopeSel=dialog.querySelector('#shareExportOpScope151');
     const opMode=opModeSel?.value||'overview';
     const opRangeWrap213=dialog.querySelector('#shareExportOpRangeWrap213');
@@ -3587,8 +3595,8 @@ async function openShareExport(kind='b50',preset={}){
      opLevelSel.innerHTML=catLvs.map(lv=>'<option value="'+esc(lv)+'">LV '+esc(lv)+'</option>').join('');
      opLevelSel.value=nextLv;
     }
-    const diffRaw=opDiffSel?.value??'';
-    const diffIdx=/^[0-4]$/.test(diffRaw)?Number(diffRaw):null;
+    // 全选五个难度等于不限难度。
+    const opDiffs=selectedDiffs143&&selectedDiffs143.length<5?selectedDiffs143:null;
     const fullFlag=opScopeSel?.value==='full';
     const groupingMap={'cat-level':'等级','cat-const':'定数','cat-genre':'乐曲种类','cat-version':'版本'};
     let opConstRange213=null;
@@ -3596,7 +3604,7 @@ async function openShareExport(kind='b50',preset={}){
      const rMin=String(dialog.querySelector('#shareExportOpMin213')?.value||'').trim();
      const rMax=String(dialog.querySelector('#shareExportOpMax213')?.value||'').trim();
      if(!rMin&&!rMax){
-      dialog.querySelector('.export-spec-pill108').textContent='定数范围 OP';
+      Object.assign(dialog.querySelector('.export-spec-pill108'),{textContent:'定数范围 OP',hidden:false});
       preview.dataset.loading='false';
       setProgress(0,false);
       status.textContent='请输入定数范围以生成该区间的 OP 进度长图。';
@@ -3606,16 +3614,15 @@ async function openShareExport(kind='b50',preset={}){
     }
     const ccToggleEl236=dialog.querySelector('#shareExportCustomCard236');
     const opCustomCard236=ccToggleEl236?(ccToggleEl236.checked?(savedCard236||true):null):undefined;
-    if(ccToggleEl236)ccToggleEl236.closest('.export-card-toggle236')?.classList.toggle('is-on',ccToggleEl236.checked);
     const opSpec=groupingMap[opMode]
-     ?{kind:'category',grouping:groupingMap[opMode],difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236}
+     ?{kind:'category',grouping:groupingMap[opMode],difficulties:opDiffs,full:fullFlag,customCard:opCustomCard236}
      :opMode==='const-range'
-      ?{kind:'op',level:null,constRange:opConstRange213,difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236}
+      ?{kind:'op',level:null,constRange:opConstRange213,difficulties:opDiffs,full:fullFlag,customCard:opCustomCard236}
       :opMode==='level-const'
-       ?{kind:'op',level:opLevelSel?.value||'14+',difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236}
-       :{kind:'op',level:null,difficulty:diffIdx,full:fullFlag,customCard:opCustomCard236};
+       ?{kind:'op',level:opLevelSel?.value||'14+',difficulties:opDiffs,full:fullFlag,customCard:opCustomCard236}
+       :{kind:'op',level:null,difficulties:opDiffs,full:fullFlag,customCard:opCustomCard236};
     const pillText=opSpec.kind==='category'?('分类 OP · '+opSpec.grouping+(fullFlag?' · 全谱':'')):opSpec.constRange?('定数 '+opSpec.constRange.tag+' OP'+(fullFlag?' · 全谱':'')):opSpec.level?('LV '+opSpec.level+' 定数'+(fullFlag?' · 全谱':'')):('我的 OP'+(fullFlag?' · 全谱':''));
-    dialog.querySelector('.export-spec-pill108').textContent=pillText;
+    Object.assign(dialog.querySelector('.export-spec-pill108'),{textContent:pillText,hidden:false});
     status.textContent='加载主题素材与绘制长图…';
     setProgress(24,true);
     if(typeof window.qq150BrowserOpReport!=='function'&&typeof window.ensureChunk198==='function'){
@@ -3653,7 +3660,9 @@ async function openShareExport(kind='b50',preset={}){
     const tagMap={overview:'MY_OP','cat-level':'CAT_LEVEL','cat-const':'CAT_CONST','cat-genre':'CAT_GENRE','cat-version':'CAT_VERSION','level-const':'LV_'+(opSpec.level||'14+').replace('+','P'),'const-range':'RANGE_'+(opSpec.constRange?.fileTag||'14.5-15.2')};
     currentFilename='CHUNI_OP_'+(tagMap[opMode]||'REPORT')+(fullFlag?'_FULL':'')+'_'+shareExportSafeFilename(playerName)+'_'+region+'_'+exportVersion+'_'+selectedTheme+'.png';
     const themeLabel=(SHARE_EXPORT_THEMES108[selectedTheme]||SHARE_EXPORT_THEMES108.xvx).name;
-    status.textContent='已生成 '+outW197+'×'+outH197+' PNG · '+themeLabel+' · '+report.label+(inAppSaveMode127?' · 长按上方图片保存':'');
+    // 生成结果不占界面，只记在 data-export-result；状态栏只留需要用户处理的提示。
+    dialog.dataset.exportResult=outW197+'×'+outH197+' PNG · '+themeLabel+' · '+report.label;
+    status.textContent=inAppSaveMode127?'长按上方图片保存':'';
     setProgress(100,false);
     preview.dataset.loading='false';
     download.disabled=false;
@@ -3665,7 +3674,7 @@ async function openShareExport(kind='b50',preset={}){
     const catLevels=levelExportLevels99(chartsForCatalog(exportCatalog));
     if(catLevels.length){
      const prevLv=levelSel.value;
-     const keepLevel=catLevels.includes(prevLv)||(allScoreOptions&&prevLv.startsWith('all-score-'));
+     const keepLevel=catLevels.includes(prevLv)||(allScoreOptions&&prevLv==='all-score');
      const nextLv=keepLevel?prevLv:(catLevels.includes('14+')&&isConstTable?'14+':catLevels.includes('14')?'14':catLevels.at(-1));
      const orderedLevels=isConstTable?catLevels.slice().reverse():catLevels;
      levelSel.innerHTML=levelOptions(orderedLevels);
@@ -3683,8 +3692,16 @@ async function openShareExport(kind='b50',preset={}){
    if(constClearBtn183)constClearBtn183.hidden=!useConstRange182;
    if(levelField183)levelField183.classList.toggle('is-overridden183',useConstRange182);
    const constRange182=useConstRange182?{min:minRaw183,max:maxRaw183}:null;
-   const effectiveLevel183=useConstRange182?'const-range':levelSel?.value;
-   const overlayScores=Boolean(dialog.querySelector('#shareExportOverlayScores126')?.checked);
+   const allLevels=!useConstRange182&&levelSel?.value==='all-score';
+   const groupedBox=dialog.querySelector('#shareExportGrouped');
+   // 全部等级按分数分页出图，只能不分组。
+   if(groupedBox){
+    groupedBox.disabled=allLevels;
+    if(allLevels)groupedBox.checked=false;
+   }
+   const sortAsc=false;
+   const grouping=groupedBox&&!groupedBox.checked?'none':'const';
+   const effectiveLevel183=useConstRange182?'const-range':allLevels?'all-score-desc':levelSel?.value;
    const fitToggle209=dialog.querySelector('#shareExportFittedToggle209');
    const fitModeSel209=dialog.querySelector('#shareExportFittedMode209');
    const fitWrap209=dialog.querySelector('#shareExportFittedWrap209');
@@ -3696,11 +3713,10 @@ async function openShareExport(kind='b50',preset={}){
    const fittedMode209=useFitted209?(fitModeSel209?.value||'hyb'):'';
    const opContribOnly213=Boolean(dialog.querySelector('#shareExportOpContrib213')?.checked);
    const ccToggle236=dialog.querySelector('#shareExportCustomCard236');
-   if(ccToggle236)ccToggle236.closest('.export-card-toggle236')?.classList.toggle('is-on',ccToggle236.checked);
    const exportCustomCard236=ccToggle236?(ccToggle236.checked?(savedCard236||true):null):undefined;
    const activeGenres316=hasGenreVersionFilter316?[...selectedGenres316]:null;
    const activeSongVers316=hasGenreVersionFilter316&&selectedSongVersions316.size<availableSongVersions316.length?[...selectedSongVersions316]:null;
-   const fullModel=shareExportModel(kind,dialog.querySelector('#shareExportHideCode')?.checked!==false,{region,version:exportVersion,mode:exportMode,level:effectiveLevel183,constRange:constRange182,catalog:exportCatalog,independent:true,theme:selectedTheme,ignoreCombo,overlayScores,playedOnly:playedOnly143,difficulties:selectedDiffs143,fittedMode:fittedMode209,opContribOnly:opContribOnly213,genres:activeGenres316,songVersions:activeSongVers316,customCard:exportCustomCard236});
+   const fullModel=shareExportModel(kind,dialog.querySelector('#shareExportHideCode')?.checked!==false,{region,version:exportVersion,mode:exportMode,level:effectiveLevel183,constRange:constRange182,catalog:exportCatalog,independent:true,theme:selectedTheme,ignoreCombo,comboCommand,grouping,ascending:sortAsc,playedOnly:playedOnly143,difficulties:selectedDiffs143,fittedMode:fittedMode209,opContribOnly:opContribOnly213,genres:activeGenres316,songVersions:activeSongVers316,customCard:exportCustomCard236});
    const model=levelExportImagePage(fullModel,Number(sheetPageSel?.value)||1);
    const pageInfo=model.scoreOrder?'第 '+model.page+' / '+model.pageCount+' 张':'';
    if(sheetPageSel){
@@ -3720,7 +3736,9 @@ async function openShareExport(kind='b50',preset={}){
    const filterPill316=typeof exportFilterSummary316==='function'?exportFilterSummary316(model.genres,model.songVersions,model.region):'';
    const activeLevelPill143=(model.kind==='level'||isConstTable)&&!model.scoreOrder?[...(opPill213?[opPill213]:[]),...(fitPill209?[fitPill209]:[]),...(activeDiffPill143?[activeDiffPill143]:[]),...(model.playedOnly?['仅已游玩']:[]),...(filterPill316?[filterPill316]:[])].join(' · '):'';
    const exportLayout199='hd';
-   dialog.querySelector('.export-spec-pill108').textContent=model.scoreOrder?model.label:(activeLevelPill143||(exportLayout199==='social-vertical'?'2 曲 / 行 · 抗压缩':headPill));
+   const specPill=dialog.querySelector('.export-spec-pill108');
+   specPill.textContent=model.scoreOrder?model.label:(activeLevelPill143||headPill);
+   specPill.hidden=!specPill.textContent;
    status.textContent='加载素材…';
    setProgress(15,true);
    const canvas=await shareExportRender(model,exportLayout199,(done,total)=>{
@@ -3762,7 +3780,8 @@ async function openShareExport(kind='b50',preset={}){
     ?('CHUNI_CONST_TABLE_'+fileLevelTag182+fitFileSuffix209+'_'+model.region+'_'+model.version+'_'+model.theme+'.png')
     :('CHUNI_'+(model.scoreOrder?'ALL_LEVELS_SCORE_'+model.scoreOrder.toUpperCase()+'_'+String(model.page).padStart(2,'0')+'-of-'+model.pageCount:model.kind==='level'?(model.isConstRange?'CONST_'+fileLevelTag182:'LEVEL_'+model.level):model.kind==='b50'?(exportLayout199==='social-vertical'?'SOCIAL_VERTICAL_1080':'SCORE_SHEET'):'PROFILE')+fitFileSuffix209+levelFilterSuffix143+'_'+shareExportSafeFilename(model.name)+'_'+model.region+'_'+model.version+'_'+model.theme+'.png');
    const themeLabel=(SHARE_EXPORT_THEMES108[model.theme]||SHARE_EXPORT_THEMES108.xvx).name;
-   status.textContent='已生成 '+outW197+'×'+outH197+' PNG · '+themeLabel+(model.kind==='b50'?(exportLayout199==='social-vertical'?' · 竖版 2 曲/行':' · 5 曲/行'):(model.kind==='level'||isConstTable)?' · '+model.selectedCount+' 张谱面':'')+(pageInfo?' · '+pageInfo:'')+(missing?' · '+missing+' 张曲绘缺失':'')+(inAppSaveMode127?' · 长按上方图片保存':'');
+   dialog.dataset.exportResult=outW197+'×'+outH197+' PNG · '+themeLabel+((model.kind==='level'||isConstTable)?' · '+model.selectedCount+' 张谱面':'')+(pageInfo?' · '+pageInfo:'');
+   status.textContent=[missing?missing+' 张曲绘缺失':'',inAppSaveMode127?'长按上方图片保存':''].filter(Boolean).join(' · ');
    setProgress(100,false);
    preview.dataset.loading='false';
    download.disabled=false;
@@ -3779,12 +3798,22 @@ async function openShareExport(kind='b50',preset={}){
  };
  generate.onclick=regenerate;
 
+ const themeBtn=dialog.querySelector('#shareExportThemeBtn'),themePop=dialog.querySelector('#shareExportThemePop');
+ const setThemePopOpen=open=>{
+  if(supportsNativePopover316){try{if(open)themePop.showPopover();else if(themePop.matches(':popover-open'))themePop.hidePopover();}catch{}}
+  else themePop.classList.toggle('is-open-fallback316',open);
+  themeBtn.setAttribute('aria-expanded',String(open));
+ };
+ if(supportsNativePopover316)themePop.addEventListener('toggle',e=>themeBtn.setAttribute('aria-expanded',String(e.newState==='open')));
+ else themeBtn.onclick=()=>setThemePopOpen(!themePop.classList.contains('is-open-fallback316'));
  dialog.querySelectorAll('[data-export-theme]').forEach(btn=>{
   btn.onclick=()=>{
    const next=SHARE_EXPORT_THEME_ORDER142.includes(btn.dataset.exportTheme)?btn.dataset.exportTheme:'xvx';
+   setThemePopOpen(false);
    if(next===selectedTheme&&currentBlob)return;
    selectedTheme=next;
    dialog.dataset.exportTheme108=selectedTheme;
+   dialog.querySelector('#shareExportThemeName').textContent=themeSwatchShort142[selectedTheme]||selectedTheme;
    dialog.querySelectorAll('[data-export-theme]').forEach(b=>{
     const on=b.dataset.exportTheme===selectedTheme;
     b.classList.toggle('is-active',on);
@@ -3813,17 +3842,53 @@ async function openShareExport(kind='b50',preset={}){
    regenerate();
   };
  });
- for(const id of ['shareExportHideCode','shareExportRegion126','shareExportIncludeDeleted164','shareExportVersion','shareExportMode','shareExportLevel','shareExportPlayed143','shareExportOverlayScores126','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213','shareExportPage','shareExportOpLevel151','shareExportOpDiff151','shareExportOpScope151','shareExportCustomCard236'].filter(id=>dialog.querySelector('#'+id))){
+ for(const id of ['shareExportHideCode','shareExportRegion126','shareExportIncludeDeleted164','shareExportVersion','shareExportMode','shareExportLevel','shareExportPlayed143','shareExportGrouped','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213','shareExportPage','shareExportOpLevel151','shareExportOpScope151','shareExportCustomCard236'].filter(id=>dialog.querySelector('#'+id))){
   dialog.querySelector('#'+id).onchange=()=>{
    if(id==='shareExportLevel'){
     const minEl=dialog.querySelector('#shareExportConstMin182'),maxEl=dialog.querySelector('#shareExportConstMax182');
     if(minEl)minEl.value='';
     if(maxEl)maxEl.value='';
    }
-   if(sheetPageSel&&['shareExportRegion126','shareExportIncludeDeleted164','shareExportVersion','shareExportLevel','shareExportPlayed143','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213'].includes(id))sheetPageSel.value='1';
+   if(sheetPageSel&&['shareExportRegion126','shareExportIncludeDeleted164','shareExportVersion','shareExportLevel','shareExportPlayed143','shareExportGrouped','shareExportFittedToggle209','shareExportFittedMode209','shareExportOpContrib213'].includes(id))sheetPageSel.value='1';
    regenerate();
   };
  }
+ // 切换图片类型或「显示我的成绩」时在同一弹窗内重建，带上曲库、版本、主题；定数表之间还带上等级与筛选。
+ const carriedPreset=(withTable=false)=>{
+  const regBase=dialog.querySelector('#shareExportRegion126')?.value||initRegInfo164.base;
+  const withDel=Boolean(dialog.querySelector('#shareExportIncludeDeleted164')?.checked);
+  const next={theme:selectedTheme,region:typeof composeLibraryRegion164==='function'?composeLibraryRegion164(regBase,withDel):(withDel?regBase+'_all':regBase),version:Number(dialog.querySelector('#shareExportVersion')?.value)||undefined};
+  if(!withTable)return next;
+  const lv=levelSel?.value;
+  if(lv&&lv!=='all-score')next.level=lv;
+  const min=String(dialog.querySelector('#shareExportConstMin182')?.value||'').trim(),max=String(dialog.querySelector('#shareExportConstMax182')?.value||'').trim();
+  if(min)next.constMin=min;
+  if(max)next.constMax=max;
+  if(dialog.querySelector('#shareExportFittedToggle209')?.checked)next.fittedMode=dialog.querySelector('#shareExportFittedMode209')?.value||'hyb';
+  if(dialog.querySelector('#shareExportGrouped')?.checked===false)next.grouping='none';
+  if(selectedGenres316.size)next.genres=[...selectedGenres316];
+  if(selectedSongVersions316.size&&selectedSongVersions316.size<availableSongVersions316.length)next.songVersions=[...selectedSongVersions316];
+  return next;
+ };
+ const reopenAs=(nextKind,nextPreset)=>openShareExport(nextKind,nextPreset).catch(e=>{status.textContent=e?.message||'暂时无法切换，请重试';});
+ dialog.querySelectorAll('[data-export-family]').forEach(btn=>{
+  btn.onclick=()=>{
+   const target=btn.dataset.exportFamily;
+   if(target===family)return;
+   if(target==='table')reopenAs('table',carriedPreset());
+   else if(target==='op-report')reopenAs('op-report',{...carriedPreset(),opMode:'overview'});
+   else reopenAs('b50',carriedPreset());
+  };
+ });
+ const showScoresBox=dialog.querySelector('#shareExportShowScores');
+ if(showScoresBox)showScoresBox.onchange=()=>reopenAs(showScoresBox.checked?'level':'const-table',carriedPreset(true));
+ const comboMoreBtn=dialog.querySelector('#shareExportComboMore');
+ if(comboMoreBtn)comboMoreBtn.onclick=()=>{
+  // 组合筛选面板在成绩页上，前往该页即离开当前页面：关闭全部弹窗（含打开导出的工具箱）。
+  if(typeof DialogStack!=='undefined')DialogStack.closeAll();else for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  if(typeof runHomeTool==='function')runHomeTool('mixed-b50');
+  requestAnimationFrame(()=>document.getElementById('comboQueryPanel107')?.scrollIntoView({block:'start',behavior:'smooth'}));
+ };
  const editCardBtn236=dialog.querySelector('#shareExportEditCard236');
  if(editCardBtn236){
   editCardBtn236.onclick=()=>{
@@ -3854,7 +3919,7 @@ async function openShareExport(kind='b50',preset={}){
   inp.onchange=()=>{clearTimeout(constRangeTimer182);regenerate();};
   inp.oninput=()=>{clearTimeout(constRangeTimer182);constRangeTimer182=setTimeout(()=>{if(dialog.open)regenerate();},280);};
  }
- if(kind==='level'){
+ if(hasDiffChips){
   dialog.querySelectorAll('#shareExportDiffs143 input[data-export-diff143]').forEach(box=>{
    box.onchange=()=>{
     syncDiffUi143();

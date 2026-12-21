@@ -649,9 +649,6 @@ body:not([data-view="profile"]):not([data-view="records"]):not([data-view="op"])
 body #shareExportDialog .export-studio-body108 {
   gap: 9px !important;
 }
-body #shareExportDialog .export-theme-section108 {
-  gap: 5px !important;
-}
 body #shareExportDialog .export-theme-picker108 {
   gap: 6px !important;
 }
@@ -662,9 +659,6 @@ body #shareExportDialog .export-theme-card108 {
 body #shareExportDialog .share-export-controls.export-controls-grid108 {
   gap: 8px 10px !important;
   padding: 9px 11px !important;
-}
-body #shareExportDialog .export-field108.export-region-field164 {
-  grid-column: 1 / -1;
 }
 body #shareExportDialog .export-region-inline164 {
   display: grid !important;
@@ -783,7 +777,8 @@ body #shareExportDialog .export-const-inputs182 input[type="number"]::-webkit-in
 }
 /* v187 + v209: Ultra-compact Constant Table & Score List export controls (Desktop: 4-col single row + inline footer; Mobile: 2x2 grid + inline footer; ZERO ugly wrapping!) */
 body #shareExportDialog .share-export-controls.export-controls-grid108.is-const-table187,
-body #shareExportDialog .share-export-controls.export-controls-grid108.is-level-export209 {
+body #shareExportDialog .share-export-controls.export-controls-grid108.is-level-export209,
+body #shareExportDialog .share-export-controls.export-controls-grid108.is-b50-export {
   grid-template-columns: minmax(175px, 1.32fr) minmax(145px, 1.15fr) minmax(96px, 0.78fr) minmax(132px, 0.95fr) !important;
   gap: 7px 8px !important;
   padding: 8px 10px !important;
@@ -796,7 +791,7 @@ body #shareExportDialog .share-export-controls.export-controls-grid108.is-op-rep
 body #shareExportDialog .export-op-modes214 {
   grid-column: 1 / -1 !important;
   display: grid !important;
-  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
   gap: 5px !important;
 }
 body #shareExportDialog .export-op-mode-btn214 {
@@ -835,6 +830,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .export
 body #shareExportDialog .export-op-foot-left214 {
   display: flex !important;
   align-items: center !important;
+  gap: 6px 12px;
   flex: 1 1 auto !important;
   min-width: 0 !important;
 }
@@ -908,22 +904,22 @@ body #shareExportDialog .export-op-hint213 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108.export-region-field164 {
+body #shareExportDialog .export-controls-grid108 .export-field108.export-region-field164 {
   grid-column: auto;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-region-inline164 {
+body #shareExportDialog .export-controls-grid108 .export-region-inline164 {
   gap: 5px !important;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108 {
+body #shareExportDialog .export-controls-grid108 .export-field108 {
   gap: 3px !important;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108 select,
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164,
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-inputs182 input[type="number"] {
+body #shareExportDialog .export-controls-grid108 .export-field108 select,
+body #shareExportDialog .export-controls-grid108 .export-del-inline164,
+body #shareExportDialog .export-controls-grid108 .export-const-inputs182 input[type="number"] {
   height: 32px !important;
   min-height: 32px !important;
 }
-body #shareExportDialog .is-level-export209 .export-diff-filter143 {
+body #shareExportDialog :is(.is-level-export209, .is-op-report151) .export-diff-filter143 {
   grid-column: 1 / -1 !important;
   display: flex !important;
   flex-direction: row !important;
@@ -932,39 +928,34 @@ body #shareExportDialog .is-level-export209 .export-diff-filter143 {
   gap: 6px 8px !important;
   padding: 5px 9px !important;
 }
-body #shareExportDialog .is-level-export209 .export-diff-head143 {
-  display: flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  flex: 0 0 auto !important;
-  margin: 0 !important;
+body #shareExportDialog :is(.is-level-export209, .is-op-report151) .export-diff-head143 {
+  display: contents !important;
 }
-body #shareExportDialog .is-level-export209 .export-diff-title143 {
+body #shareExportDialog :is(.is-level-export209, .is-op-report151) .export-diff-title143 {
   white-space: nowrap !important;
   font-size: 11.5px !important;
 }
-body #shareExportDialog .is-level-export209 .export-diff-chips143 {
+body #shareExportDialog :is(.is-level-export209, .is-op-report151) .export-diff-chips143 {
   display: flex !important;
   align-items: center !important;
   flex-wrap: nowrap !important;
   gap: 5px !important;
-  margin-left: auto !important;
 }
-body #shareExportDialog .is-level-export209 .export-diff-chip143 {
+body #shareExportDialog :is(.is-level-export209, .is-op-report151) .export-diff-chip143 {
   height: 26px !important;
   padding: 0 8px !important;
   font-size: 11.5px !important;
   white-space: nowrap !important;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164 {
+body #shareExportDialog .export-controls-grid108 .export-del-inline164 {
   padding: 0 8px !important;
   gap: 4px !important;
   font-size: 12px !important;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164 > span {
+body #shareExportDialog .export-controls-grid108 .export-del-inline164 > span {
   font-size: 12px !important;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 {
+body #shareExportDialog .export-const-footer187 {
   grid-column: 1 / -1 !important;
   display: flex !important;
   align-items: center !important;
@@ -1009,7 +1000,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .export
   border-color: rgba(148, 163, 184, 0.40) !important;
   color: #f8fafc !important;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-toggle108.checkbox-row {
+body #shareExportDialog .export-const-footer187 .export-toggle108.checkbox-row {
   grid-column: auto !important;
   flex: 0 0 auto !important;
   white-space: nowrap !important;
@@ -1018,7 +1009,7 @@ body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-con
   gap: 5px !important;
   font-size: 12px !important;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 {
+body #shareExportDialog .export-const-footer187 .export-actions-row108 {
   grid-column: auto;
   display: flex;
   align-items: center;
@@ -1027,18 +1018,18 @@ body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-con
   flex: 0 0 auto;
 }
 @media (min-width: 761px) {
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 .btn {
+  body #shareExportDialog .export-const-footer187 .export-actions-row108 .btn {
     width: auto !important;
   }
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 .btn {
+body #shareExportDialog .export-const-footer187 .export-actions-row108 .btn {
   min-height: 32px !important;
   height: 32px !important;
   padding: 0 13px !important;
   font-size: 12.5px !important;
   white-space: nowrap !important;
 }
-body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-download-btn108 {
+body #shareExportDialog .export-const-footer187 .export-download-btn108 {
   min-width: 108px !important;
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___) #shareExportDialog .export-const-inputs182 input[type="number"],
@@ -1218,22 +1209,20 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   }
   body #shareExportDialog .share-export-controls.export-controls-grid108.is-const-table187,
   body #shareExportDialog .share-export-controls.export-controls-grid108.is-level-export209,
-  body #shareExportDialog .share-export-controls.export-controls-grid108.is-op-report151 {
+  body #shareExportDialog .share-export-controls.export-controls-grid108.is-op-report151,
+  body #shareExportDialog .share-export-controls.export-controls-grid108.is-b50-export {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
     gap: 6px 7px !important;
     padding: 7px 8px !important;
   }
   body #shareExportDialog .export-op-modes214 {
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 5px !important;
   }
   body #shareExportDialog .export-op-mode-btn214 {
     height: 30px !important;
     font-size: 12px !important;
     padding: 0 4px !important;
-  }
-  body #shareExportDialog .export-op-mode-btn214.is-range {
-    grid-column: span 2 !important;
   }
   body #shareExportDialog .is-op-report151 .export-const-footer187 {
     flex-wrap: wrap !important;
@@ -1242,6 +1231,7 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   body #shareExportDialog .is-op-report151 .export-op-foot-left214 {
     width: 100% !important;
     flex: 1 0 100% !important;
+    flex-wrap: wrap;
   }
   body #shareExportDialog .is-op-report151 .export-op-sub214:not([hidden]) {
     width: 100% !important;
@@ -1262,53 +1252,49 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
   body #shareExportDialog .is-op-report151 .export-const-footer187 .export-actions-row108 .btn {
     width: 100% !important;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-region-inline164 {
+  body #shareExportDialog .export-controls-grid108 .export-region-inline164 {
     gap: 4px !important;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108 select {
+  body #shareExportDialog .export-controls-grid108 .export-field108 select {
     padding: 2px 20px 2px 7px !important;
     font-size: 12px !important;
   }
-  body #shareExportDialog .is-level-export209 .export-diff-filter143 {
-    flex-direction: column !important;
-    align-items: stretch !important;
+  body #shareExportDialog :is(.is-level-export209, .is-op-report151) .export-diff-filter143 {
+    flex-wrap: wrap !important;
     gap: 5px !important;
     padding: 6px 7px !important;
   }
-  body #shareExportDialog .is-level-export209 .export-diff-head143 {
-    justify-content: space-between !important;
-  }
-  body #shareExportDialog .is-level-export209 .export-diff-chips143 {
+  body #shareExportDialog :is(.is-level-export209, .is-op-report151) .export-diff-chips143 {
     margin-left: 0 !important;
     display: grid !important;
     grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     gap: 4px !important;
   }
-  body #shareExportDialog .is-level-export209 .export-diff-chip143 {
+  body #shareExportDialog :is(.is-level-export209, .is-op-report151) .export-diff-chip143 {
     justify-content: center !important;
     padding: 0 4px !important;
     font-size: 11px !important;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164 {
+  body #shareExportDialog .export-controls-grid108 .export-del-inline164 {
     height: 32px !important;
     min-height: 32px !important;
     padding: 0 6px !important;
     gap: 3px !important;
     font-size: 11px !important;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-del-inline164 > span {
+  body #shareExportDialog .export-controls-grid108 .export-del-inline164 > span {
     font-size: 11px !important;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 {
+  body #shareExportDialog .export-const-footer187 {
     flex-wrap: wrap !important;
     gap: 6px 8px !important;
     padding-top: 2px !important;
   }
   body #shareExportDialog .export-footer-toggles209 {
     gap: 6px 8px !important;
-    flex-wrap: nowrap !important;
+    flex-wrap: wrap !important;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-toggle108.checkbox-row {
+  body #shareExportDialog .export-const-footer187 .export-toggle108.checkbox-row {
     font-size: 11.5px !important;
     min-height: 28px !important;
   }
@@ -1318,25 +1304,25 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
     font-size: 11.5px !important;
     padding: 1px 18px 1px 6px !important;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 {
+  body #shareExportDialog .export-const-footer187 .export-actions-row108 {
     width: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
     gap: 6px;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-actions-row108 .btn {
+  body #shareExportDialog .export-const-footer187 .export-actions-row108 .btn {
     height: 32px !important;
     min-height: 32px !important;
     padding: 0 10px !important;
     font-size: 12px !important;
   }
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-const-footer187 .export-download-btn108 {
+  body #shareExportDialog .export-const-footer187 .export-download-btn108 {
     min-width: 84px !important;
   }
 }
 @media (max-width: 355px) {
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108.export-region-field164,
-  body #shareExportDialog :is(.is-const-table187, .is-level-export209) .export-field108.export-const-range182 {
+  body #shareExportDialog .export-controls-grid108 .export-field108.export-region-field164,
+  body #shareExportDialog .export-controls-grid108 .export-field108.export-const-range182 {
     grid-column: 1 / -1;
   }
 }

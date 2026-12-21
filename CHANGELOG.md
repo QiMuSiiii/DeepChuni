@@ -1,3 +1,29 @@
+# v351 · 导出图片整合：成绩分表 / 定数表 / OP 图同窗切换，定数表可不分组
+
+2026-12-21，基于 v350。
+
+- 变更：
+  - 图片归为三类并统一命名（`src/share-export.js`、`src/evolution.js`、`src/interface87.js`、`src/toolbox-dialog.js`）：导出弹窗顶部新增「成绩分表 / 定数表 / OP 图」分段页签，在同一层弹窗内切换并沿用曲库、版本与主题；成绩页金色按钮改为「导出图片」，工具箱与快捷栏改为「导出成绩分表 / 导出定数表 / 导出 OP 图」。从等级文件夹打开的固定等级定数表不显示页签。
+  - 「分数列表」与「定数表」合并为一类「定数表」：原「导出分数表」「导出定数表」两个入口并为一个；有成绩档案时默认叠加我的成绩（原分数列表），关闭「显示我的成绩」即为纯定数表（原定数表），等级、定数范围、拟合、分类与版本筛选随切换保留。移除原定数表的「叠加成绩」勾选及其绘制分支（与分数列表重复，QQ 机器人从未使用）。工具箱旧的 `const-table` 快捷项自动迁移到合并后的入口。
+  - 定数表新增「按定数分组」开关（底部开关行，默认勾选，与旧版一致）；取消勾选即整表连排，曲绘角标直接显示定数（`src/level-export99.js`）。等级下拉的「全部等级 · 分数降序 / 升序」两项合为「全部等级」，固定不分组、按分数降序分页，开关随之禁用。
+  - 成绩分表的「分表方式」新增「拟合定数 B50」，「OLD 30 + NEW 20（旧版为 B30）」精简为「官方 B30+N20」（手机端不再截断）；不必先去 B50 页配置自定义分表；临时套用指令生成，不改动成绩页上的自定义分表状态（`src/features107.js`）。新增「更多条件…」链接：关闭全部弹窗（含打开导出的工具箱）并直接跳到 B50 页的组合筛选。
+  - 状态栏不再显示「已生成 1920×… PNG · 主题 · 5 曲/行」这类生成摘要，只保留曲绘缺失与「长按图片保存」等需要用户处理的提示（摘要改写在弹窗的 `data-export-result`，供测试读取）；成绩分表标题旁不再显示「5 曲 / 行」胶囊，关闭按钮与标题对齐到同一水平线（原被通用 `dialog .btn` 的 14px 上边距压低；因该规则未分层，在同一块已有 `!important` 的规则里补 `margin-top: 0 !important` 一处）。
+  - 导出弹窗筛选区整理（`src/share-export.js`、`src/polish164.css`、`src/core-polish198.css`、`src/ui-system.css`、`src/features107.css`）：
+    - 「定制名片」从标题行移到底部开关行，改为与「拟合定数 / 显示我的成绩」同款勾选框，旁边「编辑」链接；标题行只留标题、说明胶囊、底板与关闭（≤400px 隐藏与页签重复的说明胶囊，标题行不再折成两行）。原名片胶囊样式随之删除。
+    - 三类图共用同一底部行：左侧开关与链接，右侧「重新生成 / 保存 PNG」；成绩分表原先占三行的「更多条件…」与整宽按钮并为一行。
+    - 成绩分表桌面端「曲库 / 定数版本 / 分表方式」并为一行，三类图的下拉与「含删除曲」统一 32px 高度。
+    - 难度行改为「难度 + 五个难度 + 全选 / 紫+黑」（原标题「难度筛选（可多选）」与芯片之间留有大段空白）；窄屏芯片另起一行铺满。
+    - 定数表「谱面」下拉字号与其它下拉统一为 12px（原被 `dialog select` 的 15px 撑大），选项缩为「全部 / 已游玩」；筛选行只剩「分类 / 版本 / 谱面」三项。
+    - 底部行的「编辑」「更多条件…」链接与旁边勾选项同字号、同字重、同行高（原为 12.5px / 750，看起来比「定制名片」高一截）。
+
+  - OP 图去掉「总览」：它与「按等级」都按 LV10 起的等级拆分，只差顶部总数口径；保留「按等级」一项，顶部总数取全曲库，与主页 OP 一致。模式栏由 7 项改为 6 项（手机 3×2）；从 OP 页按等级打开时落到同一项。QQ 机器人 `op` / `op 等级` 指令不变。
+  - OP 图的「谱面难度」由单选下拉改为与定数表相同的单行多选芯片（全选 / 紫+黑），手机端 OP 图的曲库下拉沿用定数表的紧凑样式（原先 375px 下「国服」被截成「国·」），各 OP 模式按所选难度集合统计，图内范围注记写出所选难度（如 `MAS+ULT`）；渲染器同时接受 `difficulties` 数组，QQ 机器人 `op` 指令随之支持多难度，如 `op 14+ mas+ult`（`src/qqbot-render150.js`）。
+  - 导出弹窗把空间让给预览图：原先占四行的 12 张主题卡片收进页签右侧的「主题 · 当前主题 ▾」按钮弹出层（手机为底部弹层，Esc 先收起弹层），预览图起始位置在各视口上移约 200px；删除随之失效的「主题风格」标题样式（`src/share-export.js`、`src/ui-system.css`、`src/features107.css`、`src/polish164.css` 等）。
+  - QQ 机器人 `ds` / `fs` 新增 `不分组`（或 `nogroup`）参数，例如 `ds 14+ 不分组`、`fs 13+ 不分组 升序`；原有指令与别名全部保持不变（`src/qqbot132.js`、`src/qqbot-render150.js`）。帮助图与 `/qq-bot` 页改为推荐「ds 15 拟合」一种写法，并把 `fs` 说明为「定数表叠加我的成绩」（`src/qqbot-help-commands.js`）。
+- 验证：新增 `tests/export-table-grouping.mjs`（按定数分组默认不变、不分组连排、分数升序（模型层，QQ `asc` 仍用）、全部等级固定不分组）与 `tests/export-dialog-tabs-browser.mjs`（三类同窗切换、1440×900 下预览图从上半屏开始、主题弹出层选择后收起并重新生成、显示我的成绩切换保留等级与排列、拟合 B50 不改页面状态、Esc 一次关闭、生成后状态栏为空、标题行各项同一中线、定制名片与「更多条件…」和按钮同在底部行、OP 难度多选、「更多条件…」关闭含工具箱在内的全部弹窗并跳到 B50 页、320px 无溢出）；`tests/qqbot132.mjs` 增补 `ds/fs 不分组` 断言；`tests/toolbox-ux.mjs`、`tests/interface102-browser.mjs`、`tests/radar-export129-browser.mjs` 按新入口与文案更新，`tests/profile-card124-browser.mjs`、`tests/v232-speed-and-mystery.mjs` 改为先打开主题弹出层再选主题；`tests/export103-browser.mjs`、`tests/v209-fitted-sheets-we-meta-qq-drift.mjs`、`tests/v213-const-range-op-export.mjs` 改读 `data-export-result` 判断生成完成，`tests/v199-do-qqgroup-rival-showcase-vertical.mjs` 改为断言不再显示「5 曲/行」；`tests/radar-export129-browser.mjs` 页码改读 `data-export-result`，`tests/v213-const-range-op-export.mjs` 的 OP 控件区高度上限由 185px 放宽到 200px（新增一行难度芯片，仍低于同测试对定数表的 225px），`tests/qqbot132.mjs` 增补 `op 14+ mas+ult` 断言；`level-export99`、`level-export99-browser`、`v143-level-export-filters`、`v213-const-range-op-export`、`v209-fitted-sheets-we-meta-qq-drift`、`v209-qq-fitted-and-drift`、`export45`、`interface87-browser`、`render-compat`、`qqbot149-render-browser`、`first-load-budget`、三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过；`dx:dev` 下 320×568、375×812、812×375、768×1024、1024×768、1440×900（X-VERSE-X）与 375/1440（PARADISE LOST）巡检弹窗零溢出、零截断。
+- 部署：仅本地，未推送。
+- 已知限制：网站导出不再提供「分数升序」（原「全部等级 · 分数升序」与上一版的「升序」排列），QQ 机器人 `fs … asc` 仍可用；版本曲目与版本称号图仍只在 QQ 机器人提供；工具箱「分表与导图」一组现为 5 项；首屏 `/app.js` 为 1474.9KB，距 1475KB 预算仅余 0.1KB。
+
 # v350 · 手机端数据源栏按需收起第二行空白
 
 2026-12-21，基于 v349。

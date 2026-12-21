@@ -556,8 +556,8 @@ try {
     };
   });
   assert.equal(vInfo.w, 1920, `Classic B50 export must render at 1920px width, got ${vInfo.w}`);
-  assert.match(vInfo.status, /5 曲\/行/);
-  assert.match(vInfo.pill, /5 曲 \/ 行/);
+  assert.doesNotMatch(vInfo.status, /曲\/行|PNG/, 'B50 status bar carries no generation summary');
+  assert.doesNotMatch(vInfo.pill, /曲 \/ 行/);
   await page.screenshot({ path: `${ARTIFACT_DIR}/05_b50_classic_horizontal_desktop.png` });
   const rawCropB64 = await page.evaluate(() => {
     const img = document.querySelector('#shareExportPreview img');

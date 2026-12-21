@@ -1286,6 +1286,17 @@ function detailDeletedBanner107(r){
 if(typeof shareExportSelection==='function'){
  const shareExportSelectionBase107=shareExportSelection;
  shareExportSelection=function(all,opts={}){
+  // 临时套用指令，不改页面分表状态
+  if(opts?.comboCommand){
+   const saved=comboState107;
+   try{
+    resetComboState107();
+    parseComboCommand107(opts.comboCommand);
+    return shareExportSelection(all,{...opts,comboCommand:'',ignoreCombo:false});
+   }finally{
+    comboState107=saved;
+   }
+  }
   if(!opts?.ignoreCombo&&isComboActive107()&&opts?.mode!=='level'){
    const targetLimit=comboLimit107();
    const effRegion=opts?.region||libraryRegion;

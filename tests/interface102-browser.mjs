@@ -48,7 +48,7 @@ try{
  await page.setViewportSize({width:390,height:900});
  await page.evaluate(()=>{localStorage.setItem('chuni-art-theme','xvx');applyVisualTheme();});
  await page.locator('[data-tab=records]').click();await page.locator('[data-record-view=all]').click();
- assert.equal(await page.locator('#exportLevelSheet99').innerText(),'导出分数表');
+ assert.equal(await page.locator('#exportLevelSheet99').innerText(),'导出定数表');
  await page.locator('#mobileFilterBtn').click();await page.waitForFunction(()=>document.body.classList.contains('filter-open'));
  await page.evaluate(()=>document.querySelectorAll('#filterPanel details').forEach(e=>e.open=true));
  await page.locator('[data-group=level][value="13+"]').check();
@@ -76,7 +76,7 @@ try{
   await page.locator('[data-export-level102="'+level+'"]').click();
   await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:30000});
   assert.equal(await page.locator('#shareExportLevel').inputValue(),level);assert.ok(await page.locator('#shareExportLevel').isDisabled());
-  assert.equal(await page.locator('#shareExportDialog h2').innerText(),'LV '+level+' 分数列表');
+  assert.equal(await page.locator('#shareExportDialog h2').innerText(),'LV '+level+' 定数表');
   const data=await page.evaluate(level=>({...lastExport102,expected:new Set(analysisRows().filter(r=>r.level===level&&r.level_index<5).map(chartKey)).size,filtered:filteredProgressCharts().length,image:!!document.querySelector('#shareExportPreview img')?.naturalWidth}),level);
   assert.deepEqual(data.grades,[level]);assert.equal(data.count,data.expected);assert.ok(data.image);if(level==='13+')assert.ok(data.count>data.filtered);
   report.exports.push(data);
@@ -90,10 +90,10 @@ try{
  await page.evaluate(()=>{reset(false);rankingMode='mixed50';render();});
  await page.locator('[data-tab=profile]').click();await page.locator('#openToolboxBtn').click();
  await page.selectOption('#toolboxDialog [data-slot-index="0"]','scores');
- assert.equal(await page.locator('#homeQuickBar [data-home-tool="scores"]').innerText(),'导出分数表');
+ assert.equal(await page.locator('#homeQuickBar [data-home-tool="scores"]').innerText(),'导出定数表');
  await page.locator('#toolboxDialog [data-toolbox-id="scores"]').click();
  await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:30000});
- assert.equal(await page.locator('#shareExportDialog h2').innerText(),'分数列表导出');assert.equal(await page.locator('#shareExportLevel').isDisabled(),false);
+ assert.equal(await page.locator('#shareExportDialog h2').innerText(),'导出定数表');assert.equal(await page.locator('#shareExportLevel').isDisabled(),false);
  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
  // v264 dialog stack: closing the export returns to the toolbox, which keeps its state; close it as well.
  await page.locator('#toolboxDialog[open]').waitFor();await page.locator('#toolboxDialog .dialoghead button').click();

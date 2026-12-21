@@ -3115,6 +3115,7 @@ body[data-art-theme="mate"] .export-spec-pill108 {
   border-color: rgba(234, 88, 12, 0.32);
 }
 body #shareExportDialog .export-dialog-head108 > button {
+  margin-top: 0 !important;
   min-height: 34px !important;
   min-width: 58px !important;
   padding: 5px 12px !important;
@@ -3134,29 +3135,6 @@ body #shareExportDialog .export-dialog-head108 > button {
 }
 
 /* Visual Theme Switcher Cards */
-.export-theme-section108 {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-}
-.export-section-label108 {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 900;
-  color: #3f2f5c;
-}
-body[data-art-theme="mate"] .export-section-label108 {
-  color: #5c3608;
-}
-.export-section-label108 small {
-  font-size: 11px;
-  font-weight: 600;
-  opacity: 0.76;
-}
 .export-theme-picker108 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3736,6 +3714,12 @@ body #shareExportDialog .export-preview-stage108 canvas {
     padding: 7px !important;
   }
 }
+/* 窄屏标题行只留标题、底板和关闭：说明胶囊与页签、开关重复。 */
+@media (max-width: 400px) {
+  .export-spec-pill108 {
+    display: none;
+  }
+}
 
 /* ============================================================================
    v143: Level Score-Sheet Multi-Select Difficulty Chips & Played Scope Filter
@@ -4062,47 +4046,6 @@ html:root body[data-art-theme="star"] #shareExportDialog .export-diff-chip143.is
   border-color: #b49ef0;
   color: #241942;
 }
-.export-card-toggle236 {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-  border: 1px solid var(--ds-border-ctrl, #cbd5e1);
-  background: var(--ds-l2-bg, #f8fafc);
-  color: var(--ds-ink, #1e293b);
-  user-select: none;
-}
-.export-card-toggle236 input {
-  margin: 0;
-  accent-color: var(--ds-accent, #2563eb);
-}
-.export-card-toggle236.is-on {
-  border-color: var(--ds-accent, #2563eb);
-  background: var(--ds-accent-soft, rgba(37, 99, 235, 0.12));
-  color: var(--ds-accent, #2563eb);
-}
-.export-card-edit-btn236 {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-  border: 1px solid var(--ds-border-ctrl, #cbd5e1);
-  background: transparent;
-  color: var(--ds-accent, #2563eb);
-}
-.export-card-edit-btn236:hover {
-  background: var(--ds-accent-soft, rgba(37, 99, 235, 0.12));
-}
-
 /* Studio OP Locks Dialog (#opLocksDialog) */
 body #opLocksDialog.op-locks-dialog {
   width: min(760px, calc(100vw - 20px)) !important;

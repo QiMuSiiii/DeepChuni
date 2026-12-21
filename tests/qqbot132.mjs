@@ -342,6 +342,22 @@ try{
  assert.deepEqual(env.__lastRenderSpec?.difficulties,[3,4]);
  assert.equal(await command('fs 13+ 全部'),'国服 · 中二节奏2027');
  assert.equal(env.__lastRenderSpec?.playedOnly,false);
+ // 定数表 / 分数列表「不分组」：整表按定数或分数连排，其余参数照常生效；默认仍按定数分组。
+ assert.equal(await command('ds 14+ 不分组'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'constants');
+ assert.equal(env.__lastRenderSpec?.level,'14+');
+ assert.equal(env.__lastRenderSpec?.grouping,'none');
+ assert.equal(await command('ds 15.0-15.2 不分组'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.level,'const-range');
+ assert.equal(env.__lastRenderSpec?.grouping,'none');
+ assert.equal(await command('fs 13+ 不分组 升序 已游玩'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.kind,'level');
+ assert.equal(env.__lastRenderSpec?.level,'13+');
+ assert.equal(env.__lastRenderSpec?.grouping,'none');
+ assert.equal(env.__lastRenderSpec?.ascending,true);
+ assert.equal(env.__lastRenderSpec?.playedOnly,true);
+ assert.equal(await command('fs 13+'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.grouping,undefined);
  assert.equal(await command('fb 倒挂'),'国服 · 中二节奏2027');
  assert.equal(env.__lastRenderSpec?.command,'倒挂');
  assert.equal(await command('b 2026'),'国服 · 中二节奏2026');
@@ -593,6 +609,10 @@ try{
  assert.equal(env.__lastRenderSpec?.full,true);
  assert.equal(await command('op 14+'),'国服 · 中二节奏2027');
  assert.ok(!env.__lastRenderSpec?.full);
+ // OP 图难度可多选，与定数表一致。
+ assert.equal(await command('op 14+ mas+ult'),'国服 · 中二节奏2027');
+ assert.equal(env.__lastRenderSpec?.level,'14+');
+ assert.deepEqual(env.__lastRenderSpec?.difficulties,[3,4]);
  const before=replies.length;
  assert.equal(await command('3页'),'请发送完整指令如「鸟率 15 2页」。');
  assert.equal(replies.length,before+1);

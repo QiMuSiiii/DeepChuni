@@ -10,7 +10,7 @@ try{
  await page.goto(server.url);await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&queryCatalog&&!queryBusy);
  let nativeFallbacks=0;const nativeRequest=request=>{const url=new URL(request.url());if(url.pathname.startsWith('/jacket/')&&url.searchParams.get('v')==='103')nativeFallbacks++;};page.on('request',nativeRequest);
  await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});
- assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);assert.equal(nativeFallbacks,0,'bundled manifest URLs must actually load without the legacy fallback');
+ assert.match(await page.evaluate(()=>document.querySelector('#shareExportDialog')?.dataset.exportResult||''),/^\d+×\d+\s*PNG/);assert.equal(nativeFallbacks,0,'bundled manifest URLs must actually load without the legacy fallback');
  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();page.off('request',nativeRequest);report.nativeStaticCovers=true;
  const colors=await page.evaluate(()=>{
   const canvas=document.createElement('canvas');canvas.width=660;canvas.height=200;const ctx=canvas.getContext('2d'),data=[];
@@ -43,12 +43,12 @@ try{
  assert.ok(elapsed>20000,'must finish covers after the former 20-second cutoff');assert.ok(fallbacks>0,'transient cover failure retries through same-origin fallback');assert.match(status,new RegExp(info.missing+' 张曲绘缺失'));assert.ok(completed>=info.unique-1);assert.ok(exportConcurrency<=6);
  report.first={elapsed,requests,completed,maxActive,exportConcurrency,fallbacks,expectedMissing:info.missing,status};
  fail=false;slow=false;await page.locator('#shareExportGenerate').click();await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});
- assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);report.retryAllLoaded=true;
+ assert.match(await page.evaluate(()=>document.querySelector('#shareExportDialog')?.dataset.exportResult||''),/^\d+×\d+\s*PNG/);report.retryAllLoaded=true;
  const pending=page.waitForEvent('download');await page.locator('#shareExportDownload').click();const download=await pending;assert.match(download.suggestedFilename(),/LEVEL_13\+_/);await download.saveAs(out+'/level13plus-network-fixture.png');
  // Cancel a new queued batch, then ensure it cannot overwrite the next level.
  slow=true;await page.locator('#shareExportGenerate').click();await page.waitForTimeout(80);await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();const atClose=requests;
  await page.waitForTimeout(delay+150);assert.equal(requests,atClose,'closed export must stop scheduling queued artwork');
- slow=false;await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});assert.equal(await page.locator('#shareExportLevel').inputValue(),'15+');assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);report.cancelAndNextGrade=true;
+ slow=false;await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});assert.equal(await page.locator('#shareExportLevel').inputValue(),'15+');assert.match(await page.evaluate(()=>document.querySelector('#shareExportDialog')?.dataset.exportResult||''),/^\d+×\d+\s*PNG/);report.cancelAndNextGrade=true;
  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
  // The custom table's Rating (moved from v146): with a custom filter on, B50 export reports the custom table's own mean,
  // labelled 自定义分表 RATING; the official, mixed B30 and profile exports keep their own Rating and label.
@@ -82,7 +82,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#shareExportOpLevelWrap151')?.hidden===false);
  await page.locator('#shareExportOpLevel151').selectOption('14+');await page.locator('#shareExportOpScope151').selectOption('full');
  await page.evaluate(()=>document.querySelector('#shareExportThemeGroup108 [data-export-theme="mate"]').click());
- await page.waitForFunction(()=>{const st=document.querySelector('#shareExportStatus')?.textContent||'';return document.querySelector('#shareExportDownload')?.disabled===false&&st.includes('MATE')&&st.includes('LV 14+');},null,{timeout:25000});
+ await page.waitForFunction(()=>{const st=document.querySelector('#shareExportDialog')?.dataset.exportResult||'';return document.querySelector('#shareExportDownload')?.disabled===false&&st.includes('MATE')&&st.includes('LV 14+');},null,{timeout:25000});
  const opDownload=page.waitForEvent('download');await page.evaluate(()=>document.querySelector('#shareExportDownload').click());
  assert.match((await opDownload).suggestedFilename(),/^CHUNI_OP_LV_14P_FULL_.*_mate\.png$/);
  await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
@@ -90,7 +90,7 @@ try{
  await page.evaluate(()=>{goto('op');const by=document.getElementById('categoryBy');by.value='genre';by.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('exportCategoryOpBtn151').click();});
  await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151',{state:'attached'});
  await page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:25000});
- const catMode=await page.evaluate(()=>[document.querySelector('#shareExportOpMode151')?.value,document.querySelector('#shareExportStatus')?.textContent||'']);
+ const catMode=await page.evaluate(()=>[document.querySelector('#shareExportOpMode151')?.value,document.querySelector('#shareExportDialog')?.dataset.exportResult||'']);
  assert.equal(catMode[0],'cat-genre','category OP export inherits the genre grouping');assert.match(catMode[1],/乐曲种类/);
  await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
  assert.deepEqual(report.errors,[]);report.status='PASS';await context.close();

@@ -2,9 +2,9 @@
 // 改指令用法或描述只改这里，并确认 qq132Parse 实际支持。
 const QQ_HELP_GROUP_LINE='群生态：群榜 · 群op榜 · 群单曲 · 踩头 @群友 · 群猜歌榜 · 退群榜｜管理：群设置 · 解绑';
 const QQ_HELP_PUBLIC_CMDS=[
- {cmd:'ds 14+ / 拟合ds 15',alias:'定数表 / 拟合定数表',tag:'支持拟合定数',tagCol:'#0284c7',
-  desc:'查询等级/范围定数表，加「拟合」或发「拟合ds 15」按 0.1 分组与小数次位降序出图',
-  ex:'ds 14+  ｜  拟合ds 15  ｜  ds 15.0-15.2 拟合  ｜  拟合ds 14+ 站内  ｜  ds 13 jp pl'},
+ {cmd:'ds 14+ / ds 15 拟合',alias:'定数表 / 拟合定数表',tag:'拟合 · 不分组',tagCol:'#0284c7',
+  desc:'按等级或定数范围出定数表，默认按定数分组；加「拟合」用拟合定数，加「不分组」整表按定数连排',
+  ex:'ds 14+  ｜  ds 15.0-15.2  ｜  ds 15 拟合  ｜  ds 14+ 不分组  ｜  ds 13 jp pl'},
  {cmd:'cg 曲名 / 特征反查',alias:'查歌 / 歌',tag:'总览卡 & 特征查歌',tagCol:'#8b5cf6',
   desc:'支持歌名/别名/编号，或按物量+种类+等级反查（如 cg 2000 原创 紫14 / cg 472 绿3）',
   ex:'cg 曲名  ｜  cg 2000 原创  ｜  cg 472 绿3  ｜  cg 原创 紫14  ｜  cg 2339'},
@@ -28,21 +28,21 @@ const QQ_HELP_PUBLIC_CMDS=[
   ex:'猜歌 原创 14+  ｜  看谱猜歌 东方 14.0-14.9  ｜  开字母 luminous 日服  ｜  高低擂台 偏难'}
 ];
 const QQ_HELP_PERSONAL_CMDS=[
- {cmd:'b / 混合b50 / b200',alias:'B50 / 混合B50 / 自定义曲数',tag:'支持混合&B200',tagCol:'#6366f1',
+ {cmd:'b / 混合b50 / b200',alias:'成绩分表 · B50 / 混合 / 自定义曲数',tag:'支持混合&B200',tagCol:'#6366f1',
   desc:'b 为官方 B30+N20；混合b50 / b 混合 mate 不分新旧曲；b20–b200 自定义曲数',
   ex:'b  ｜  混合b50 mate  ｜  b 混合  ｜  b40  ｜  b200 jp mate'},
- {cmd:'fb AJ50',alias:'分表 / 自定义分表',tag:'自定义分表',tagCol:'#ec4899',
+ {cmd:'fb AJ50',alias:'分表 / 自定义成绩分表',tag:'自定义分表',tagCol:'#ec4899',
   desc:'按谱师/条件生成自定义分表长图（支持 寸/名刀/1J/倒挂/升序 与最高 200 首）',
   ex:'fb AJ50  ｜  fb 小鸟游20 升序  ｜  fb 323  ｜  fb 纯鸟  ｜  fb 倒挂'},
- {cmd:'fs 12+ / 拟合fs 14+',alias:'分数列表 / 拟合分数列表',tag:'支持拟合排序',tagCol:'#0284c7',
-  desc:'按等级/定数范围查成绩长图，加「拟合」或发「拟合fs 14+」每 0.1 一组从左到右按次位排',
-  ex:'fs 12+ 已游玩  ｜  拟合fs 14+  ｜  fs 15.0-15.2 拟合  ｜  拟合fs 15 站内 已游玩'},
+ {cmd:'fs 12+ / fs 14+ 不分组',alias:'分数列表 · 定数表叠加我的成绩',tag:'叠加我的成绩',tagCol:'#0284c7',
+  desc:'用法同 ds，并叠加我的成绩；支持 已游玩 / 升序 / 不分组 / 拟合 / 仅计入op',
+  ex:'fs 12+ 已游玩  ｜  fs 15.0-15.2  ｜  fs 14+ 不分组 升序  ｜  fs 15 拟合 站内'},
  {cmd:'版本称号 origin',alias:'称号进度 / legend / tribute / spirit',tag:'NEW · 牌子进度',tagCol:'#e11d74',
   desc:'按等级分类查版本称号进度；玩家称号自动换为所查称号（达成点亮 / 未达成灰显）',
   ex:'版本称号 origin  ｜  legend verse  ｜  tribute sun+  ｜  spirit 失乐园 全难度'},
  {cmd:'op',alias:'我的OP / 等级OP',tag:'99.5 虹极进度条',tagCol:'#f59e0b',
   desc:'查个人总 OP 或单等级细定数 OP（99.5虹极/99虹/97.5白金/95金，加全谱切全谱面）',
-  ex:'op  ｜  op 14+  ｜  op 定数 13+  ｜  op 14+ 全谱  ｜  op 国际服'},
+  ex:'op  ｜  op 14+  ｜  op 14+ mas+ult  ｜  op 14+ 全谱  ｜  op 国际服'},
  {cmd:'op 乐曲种类',alias:'分类OP 等级/乐曲种类/版本',tag:'分类 OP 图',tagCol:'#8b5cf6',
   desc:'按等级、乐曲种类、收录版本或细定数维度汇总全分类 OP 进度长图',
   ex:'op 等级  ｜  op 乐曲种类  ｜  op 版本  ｜  分类OP 定数  ｜  op 版本 全谱'},
@@ -73,7 +73,7 @@ const QQ_HELP_PARAM_CARDS=[
    ['单难度词','BAS绿 · ADV黄 · EXP红 · MAS紫 · ULT黑 · WE终'],
    ['多难度法','mas+ult · 紫+黑 · 紫黑 · 红紫 · 全难度'],
    ['游玩筛选','已游玩（仅看打过的谱） · 全部（含未游玩）'],
-   ['排序口径','asc / 升序 · 全谱(全谱面OP) · cs(支持站) · 2页']
+   ['排序口径','asc 升序 · 不分组 · 全谱 · cs(支持站) · 2页']
   ]
  },
  {

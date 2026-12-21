@@ -69,8 +69,8 @@ try {
   await page.waitForSelector('#shareExportOpRangeWrap213:not([hidden])');
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
-    const st = document.querySelector('#shareExportStatus')?.textContent || '';
-    return img && img.naturalWidth > 800 && st.includes('已生成');
+    const st = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
+    return img && img.naturalWidth > 800 && /PNG/.test(st);
   }, { timeout: 25000 });
   const opRangeUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
@@ -88,7 +88,7 @@ try {
       imgH: img?.naturalHeight
     };
   });
-  assert.ok(!opRangeUI.overflow && opRangeUI.footerH <= 40 && opRangeUI.ctrlH <= 185, 'OP Report const-range desktop UI ultra-compact & 0 overflow: ' + JSON.stringify(opRangeUI));
+  assert.ok(!opRangeUI.overflow && opRangeUI.footerH <= 40 && opRangeUI.ctrlH <= 200, 'OP Report const-range desktop UI ultra-compact (incl. one-line multi-difficulty row) & 0 overflow: ' + JSON.stringify(opRangeUI));
   assert.ok(opRangeUI.pill.includes('14.5–15.2'), 'OP Report pill shows range: ' + opRangeUI.pill);
   console.log('2. OP Progress Report const-range (14.5-15.2) Desktop UI + PNG PASS:', opRangeUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
@@ -98,8 +98,8 @@ try {
   await page.waitForSelector('#shareExportOpContrib213');
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
-    const st = document.querySelector('#shareExportStatus')?.textContent || '';
-    return img && img.naturalWidth > 800 && st.includes('已生成');
+    const st = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
+    return img && img.naturalWidth > 800 && /PNG/.test(st);
   }, { timeout: 25000 });
   const lvOpUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
@@ -133,7 +133,8 @@ try {
     const toggles = ctrl.querySelector('.export-footer-toggles209');
     return { togglesH: Math.round(toggles.getBoundingClientRect().height), overflow: ctrl.scrollWidth > ctrl.clientWidth + 2 || dlg.scrollWidth > dlg.clientWidth + 2 };
   });
-  assert.ok(!mobLv.overflow && mobLv.togglesH <= 42, 'Mobile 390px Score List toggles single row & 0 overflow: ' + JSON.stringify(mobLv));
+  // 加了「按定数分组」与定制名片后，手机上开关最多两行。
+  assert.ok(!mobLv.overflow && mobLv.togglesH <= 70, 'Mobile 390px Score List toggles at most two rows & 0 overflow: ' + JSON.stringify(mobLv));
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 
   await page.evaluate(() => openShareExport('op-report', { opMode: 'const-range', constMin: '14.5', constMax: '15.2' }));

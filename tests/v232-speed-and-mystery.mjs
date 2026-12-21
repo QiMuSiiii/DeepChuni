@@ -184,6 +184,7 @@ async function testBrowserMysteryExports() {
 
     // Open B50 Share Export Dialog and verify '神秘' is the VERY LAST theme card!
     await page.evaluate(() => openShareExport('b50'));
+    await page.click('#shareExportThemeBtn');
     await page.waitForSelector('#shareExportThemeGroup108 [data-export-theme="mystery"]', { timeout: 12000 });
     const exportThemeInfo = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('#shareExportThemeGroup108 [data-export-theme]')];
@@ -291,6 +292,7 @@ async function testBrowserMysteryExports() {
     await mPage.goto(srv.url, { waitUntil: 'networkidle' });
     await mPage.waitForSelector('#profilePage .player-home', { timeout: 12000 });
     await mPage.evaluate(() => openShareExport('op-report'));
+    await mPage.click('#shareExportThemeBtn');
     await mPage.waitForSelector('#shareExportThemeGroup108 [data-export-theme="mystery"]', { timeout: 12000 });
     await mPage.click('#shareExportThemeGroup108 [data-export-theme="mystery"]');
     await mPage.waitForFunction(() => {

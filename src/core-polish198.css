@@ -3950,10 +3950,10 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountDialog #siteAc
   min-inline-size:0;
 }
 #shareExportDialog .export-filter-row316.is-level316{
-  grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,0.85fr);
+  grid-template-columns:minmax(0,1.1fr) minmax(0,1.1fr) minmax(0,0.85fr);
 }
 #shareExportDialog .export-filter-row316.is-level316:has(#shareExportPageField:not([hidden])){
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,0.82fr) minmax(0,0.82fr);
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,0.8fr) minmax(0,0.8fr);
 }
 #shareExportDialog .export-multi-wrap316{
   position:relative;
@@ -4069,6 +4069,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountDialog #siteAc
 #shareExportDialog .export-multi-clr316[hidden]{
   display:none;
 }
+/* 谱面 / 排列：框外短标签 + 与其它下拉同高同字号的下拉框（下拉边框由 field-visibility 层统一）。 */
 body #shareExportDialog .share-export-controls label.export-inline-select316{
   display:flex;
   flex-direction:row;
@@ -4106,7 +4107,7 @@ body #shareExportDialog .share-export-controls label.export-inline-select316 sel
   margin:0;
   padding:3px 22px 3px 9px;
   border-radius:10px;
-  font-size:12px;
+  font-size:12px !important;
   font-weight:800;
   line-height:1.25;
   text-overflow:ellipsis;
@@ -4327,17 +4328,15 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #shareExportDialog .share-
   accent-color:#38bdf8;
 }
 @media (max-width:760px){
-  #shareExportDialog .export-filter-row316.is-level316,
-  #shareExportDialog .export-filter-row316.is-const316{
+  #shareExportDialog .export-filter-row316.is-level316{
     grid-template-columns:repeat(2,minmax(0,1fr));
     gap:6px 7px;
   }
-  #shareExportDialog .export-filter-row316.is-level316 #shareExportPlayedWrap316{
-    grid-column:1 / -1;
-  }
-  #shareExportDialog .export-filter-row316.is-level316:has(#shareExportPageField:not([hidden])) #shareExportPlayedWrap316{
+  #shareExportDialog .export-filter-row316.is-level316 #shareExportPageField{
     grid-column:auto;
   }
+}
+@media (max-width:400px){
   #shareExportDialog .export-multi-btn316{
     padding:0 7px;
     gap:5px;

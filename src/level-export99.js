@@ -165,26 +165,29 @@ function levelExportSelection99(all,level,opts={}){
   const maxVal=sumOP([...picked.maximum.values()].map(r=>r.maxOp));
   opSummary={op:opVal,max:maxVal,pct:maxVal>0?(opVal/maxVal)*100:0,gap:Math.max(0,maxVal-opVal)};
  }
- const orderLabel=scoreOrder==='asc'?'分数升序':'分数降序';
+ const ascending=scoreOrder?scoreOrder==='asc':Boolean(options.ascending);
+ const scoreDir=ascending?1:-1;
+ const orderLabel=ascending?'分数升序':'分数降序';
+ const grouping=scoreOrder||options.grouping==='none'?'none':'const';
  let groups;
- if(scoreOrder){
-  groups=rows.length?[{label:orderLabel,rows:rows.slice().sort((a,b)=>byScore(a,b,scoreOrder==='asc'?1:-1))}]:[];
+ if(grouping==='none'){
+  groups=rows.length?[{label:scoreOrder?orderLabel:'全部',wide:true,rows:rows.slice().sort((a,b)=>byScore(a,b,scoreDir))}]:[];
  }else if(fittedMode){
   for(const row of rows){const key=fittedBucketKey209(row.fittedConstant);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(row);}
   groups=[...buckets].sort(([a],[b])=>Number(b)-Number(a)).map(([constant,items])=>({
    constant,label:constant,
-   rows:items.sort((a,b)=>(b.fittedConstant-a.fittedConstant)||byScore(a,b))
+   rows:items.sort((a,b)=>(b.fittedConstant-a.fittedConstant)||byScore(a,b,scoreDir))
   }));
  }else{
   for(const row of rows){const key=Number.isFinite(row.constant)?row.constant.toFixed(1):'unknown';if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(row);}
-  groups=[...buckets].sort(([a],[b])=>a==='unknown'?1:b==='unknown'?-1:Number(b)-Number(a)).map(([constant,items])=>({constant,label:constant==='unknown'?'定数未知':constant,rows:items.sort((a,b)=>byScore(a,b))}));
+  groups=[...buckets].sort(([a],[b])=>a==='unknown'?1:b==='unknown'?-1:Number(b)-Number(a)).map(([constant,items])=>({constant,label:constant==='unknown'?'定数未知':constant,rows:items.sort((a,b)=>byScore(a,b,scoreDir))}));
  }
  const played=rows.filter(isPlayed);
  const fitShort=fittedMode?(typeof fittedModeLabel188==='function'?fittedModeLabel188(fittedMode,true):fittedMode):'';
  const labelParts=scoreOrder
   ?['全部等级',...(opContribOnly?['计入 OP']:[]),...(fittedMode?[`拟合(${fitShort})`]:[]),...(diffTag?[diffTag]:[]),orderLabel,...(playedOnly?['仅已游玩']:[])]
-  :[isConstRange?((fittedMode?'拟合定数 ':'定数 ')+constRange.tag):('LEVEL '+level),...(opContribOnly?['计入 OP']:[]),...(diffTag?[diffTag]:[]),fittedMode?(playedOnly?`拟合(${fitShort})·仅已游玩`:`拟合分数列表 (${fitShort})`):(opContribOnly?(playedOnly?'OP 谱面·仅已游玩':'OP 谱面列表'):(playedOnly?'仅已游玩':'分数列表'))];
- return {custom:true,fittedMode,opContribOnly,opSummary,isConstRange,constRange,label:labelParts.join(' · '),level:scoreOrder?'all':(isConstRange?constRange.tag:String(level)),scoreOrder,playedOnly,difficulties,genres,songVersions,groups,levelCounts:{total:rows.length,played:played.length,sssp:played.filter(r=>r.score>=1009000).length,sss:played.filter(r=>r.score>=1007500).length,aj:played.filter(r=>['alljustice','alljusticecritical'].includes(r.full_combo)).length,fc:played.filter(r=>['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)).length}};
+  :[isConstRange?((fittedMode?'拟合定数 ':'定数 ')+constRange.tag):('LEVEL '+level),...(opContribOnly?['计入 OP']:[]),...(diffTag?[diffTag]:[]),fittedMode?(playedOnly?`拟合(${fitShort})·仅已游玩`:`拟合分数列表 (${fitShort})`):(opContribOnly?(playedOnly?'OP 谱面·仅已游玩':'OP 谱面列表'):(playedOnly?'仅已游玩':'分数列表')),...(grouping==='none'?['不分组']:[]),...(ascending?['分数升序']:[])];
+ return {custom:true,fittedMode,opContribOnly,opSummary,isConstRange,constRange,label:labelParts.join(' · '),level:scoreOrder?'all':(isConstRange?constRange.tag:String(level)),scoreOrder,grouping,ascending,playedOnly,difficulties,genres,songVersions,groups,levelCounts:{total:rows.length,played:played.length,sssp:played.filter(r=>r.score>=1009000).length,sss:played.filter(r=>r.score>=1007500).length,aj:played.filter(r=>['alljustice','alljusticecritical'].includes(r.full_combo)).length,fc:played.filter(r=>['fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)).length}};
 }
 function levelExportImagePage(model,page){
  if(!model.scoreOrder)return model;
@@ -231,8 +234,12 @@ function constTableSelection126(all,level,opts={}){
  }
  const buckets=new Map(),rows=[...charts.values()];
  if(isConstRange&&rows.length>600)throw Error(`自定义定数范围包含 ${rows.length} 张谱面（单图上限 600 张），请缩小定数范围`);
+ const grouping=opts?.grouping==='none'?'none':'const';
+ const constOf=r=>fittedMode?r.fittedConstant:r.constant??-1;
  let groups;
- if(fittedMode){
+ if(grouping==='none'){
+  groups=rows.length?[{label:'全部',wide:true,rows:rows.slice().sort((a,b)=>(constOf(b)-constOf(a))||(b.level_index-a.level_index)||String(a.title||'').localeCompare(String(b.title||''),'ja')||a.id-b.id)}]:[];
+ }else if(fittedMode){
   for(const row of rows){const key=fittedBucketKey209(row.fittedConstant);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(row);}
   groups=[...buckets].sort(([a],[b])=>Number(b)-Number(a)).map(([constant,items])=>({
    constant,label:constant,
@@ -258,10 +265,10 @@ function constTableSelection126(all,level,opts={}){
   fittedMode,
   isConstRange,
   constRange,
-  overlayScores:Boolean(opts.overlayScores),
-  label:fittedMode
+  grouping,
+  label:(fittedMode
    ?(isConstRange?(`拟合定数 ${constRange.tag} · 定数表 (${fitShort})`):(`LV ${level} · 拟合定数表 (${fitShort})`))
-   :(isConstRange?('定数 '+constRange.tag+' · 定数表'):('LV '+level+' · 定数表')),
+   :(isConstRange?('定数 '+constRange.tag+' · 定数表'):('LV '+level+' · 定数表')))+(grouping==='none'?' · 不分组':''),
   level:isConstRange?constRange.tag:String(level),
   genres,
   songVersions,
@@ -391,7 +398,8 @@ function levelCanvasCard99(ctx,row,x,y,w,h,image,theme,showLevel=false,opts=null
  let rightStackY=jy+3.5;
  if(showLevel){
   const diff=['BAS','ADV','EXP','MAS','ULT'][row.level_index];
-  shareCanvasPill108(ctx,diff+' '+(row.level||'—'),jx+jSize-3.5,rightStackY,{align:'right',size:9.8,weight:900,height:19,padX:5.5,radius:5,bg:'rgba(20,24,42,0.88)',border:'rgba(255,255,255,0.62)',color:'#ffffff'});
+  const shownConst=!Number.isFinite(row.fittedConstant)&&Number.isFinite(row.constant)?row.constant.toFixed(1):(row.level||'—');
+  shareCanvasPill108(ctx,diff+' '+shownConst,jx+jSize-3.5,rightStackY,{align:'right',size:9.8,weight:900,height:19,padX:5.5,radius:5,bg:'rgba(20,24,42,0.88)',border:'rgba(255,255,255,0.62)',color:'#ffffff'});
   rightStackY+=22;
  }else if(trophyMode){
   ctx.save();
@@ -712,13 +720,13 @@ async function levelExportRender99(model,layout,onProgress,signal){
    shareCanvasRound(ctx,pad,y,width-pad*2,52,15);ctx.fill();
    ctx.shadowColor='transparent';ctx.strokeStyle=t.sectionBorder;ctx.lineWidth=1.5;ctx.stroke();
   }
-  const pillW=model.scoreOrder||group.constant==='unknown'?156:112;
+  const pillW=model.scoreOrder||group.wide||group.constant==='unknown'?156:112;
   const pg=ctx.createLinearGradient(pad+6,y+6,pad+6+pillW,y+46);
   t.accentBar.forEach((col,i,arr)=>pg.addColorStop(i/Math.max(1,arr.length-1),col));
   ctx.fillStyle=pg;
   shareCanvasRound(ctx,pad+6,y+6,pillW,40,11);ctx.fill();
   ctx.textAlign='center';
-  shareCanvasText(ctx,group.label,pad+6+pillW/2,y+34,pillW-12,model.scoreOrder||group.constant==='unknown'?21:27,(t.id==='mate'||isMysterySec232)?'#3b1400':'#ffffff',900);
+  shareCanvasText(ctx,group.label,pad+6+pillW/2,y+34,pillW-12,model.scoreOrder||group.wide||group.constant==='unknown'?21:27,(t.id==='mate'||isMysterySec232)?'#3b1400':'#ffffff',900);
   ctx.textAlign='left';
   let gOpSuffix213='';
   if(model.opContribOnly&&typeof selectPlayerOPCharts==='function'&&typeof sumOP==='function'){
@@ -749,12 +757,12 @@ async function levelExportRender99(model,layout,onProgress,signal){
   ctx.restore();
   y+=68;
 
-  group.rows.forEach((row,i)=>levelCanvasCard99(ctx,row,pad+(i%columns)*(cardWidth+gap),y+Math.floor(i/columns)*(cardHeight+gap),cardWidth,cardHeight,images.get('jacket:'+chartKey(row)),t,Boolean(model.scoreOrder),{images,opContribOnly:Boolean(model.opContribOnly)}));
+  group.rows.forEach((row,i)=>levelCanvasCard99(ctx,row,pad+(i%columns)*(cardWidth+gap),y+Math.floor(i/columns)*(cardHeight+gap),cardWidth,cardHeight,images.get('jacket:'+chartKey(row)),t,Boolean(model.scoreOrder||model.grouping==='none'),{images,opContribOnly:Boolean(model.opContribOnly)}));
   y+=Math.ceil(group.rows.length/columns)*(cardHeight+gap)+22;
  }
 
  const footFilter143=[...(model.opContribOnly?['仅计入 OP']:[]),...(footDiffTag143!=='全难度'?[footDiffTag143]:[]),...(model.playedOnly?['仅已游玩']:[])].join(' · ');
- const footerScope=model.scoreOrder?model.label+' · 第 '+model.page+'/'+model.pageCount+' 张':(model.fittedMode?(`拟合定数(${fitModeShort209})`):'按定数分组 / 分数降序')+(footFilter143?' · '+footFilter143:'');
+ const footerScope=model.scoreOrder?model.label+' · 第 '+model.page+'/'+model.pageCount+' 张':(model.grouping==='none'?'不分组':model.fittedMode?(`拟合定数(${fitModeShort209})`):'按定数分组')+(model.ascending?' / 分数升序':' / 分数降序')+(footFilter143?' · '+footFilter143:'');
  if(model.theme==='mystery'){
   mysteryDrawFooter232(ctx,width,height,pad,'DeepChuni · '+footerScope,t.badge+' · '+model.date);
  }else{
@@ -790,15 +798,14 @@ function constTableCanvasGeometry126(model){
  return {width,height,pad,pillarW,innerPad,gap,columns,tileW,tileH,topPad,headH,groupHeights,outputWidth,outputHeight,requested};
 }
 
-function drawConstTableTile126(ctx,row,x,y,w,h,image,theme,overlayScores){
+function drawConstTableTile126(ctx,row,x,y,w,h,image,theme,showConstant=false){
  const t=theme||shareExportThemeSpec108('xvx');
  const isDark=Boolean(t.isDark);
  const diffCol=COLORS[row.level_index]||'#8b5cf6';
- const unplayed=overlayScores&&(row.played===false||!Number.isInteger(row.score));
 
  ctx.save();
  ctx.shadowColor=t.cardShadow;ctx.shadowBlur=8;ctx.shadowOffsetY=3;
- ctx.fillStyle=isDark?(overlayScores?'rgba(20,28,42,0.94)':'rgb(20,28,42)'):(overlayScores?(t.cardBgTop||'rgba(239,242,252,0.91)'):(typeof shareExportSolidColor108==='function'?shareExportSolidColor108(t.cardBgTop||'rgba(239,242,252,0.91)'):'rgb(239,242,252)'));
+ ctx.fillStyle=isDark?'rgb(20,28,42)':(typeof shareExportSolidColor108==='function'?shareExportSolidColor108(t.cardBgTop||'rgba(239,242,252,0.91)'):'rgb(239,242,252)');
  shareCanvasRound(ctx,x,y,w,h,12);ctx.fill();
  ctx.restore();
 
@@ -814,9 +821,7 @@ function drawConstTableTile126(ctx,row,x,y,w,h,image,theme,overlayScores){
 
  // Crisp Square Jacket
  const jPad=5,jSize=w-jPad*2,jx=x+jPad,jy=y+7;
- if(unplayed)ctx.globalAlpha=0.35;
  shareCanvasImage(ctx,image,jx,jy,jSize,jSize,true,8);
- ctx.globalAlpha=1;
 
  // Non-MASTER Difficulty Pill + Deleted Tag
  if(row.level_index!==3){
@@ -844,31 +849,9 @@ function drawConstTableTile126(ctx,row,x,y,w,h,image,theme,overlayScores){
   const fp=fittedPillAccent209(row);
   const fy=row.deleted?jy+24:jy+4;
   shareCanvasPill108(ctx,row.fittedConstant.toFixed(2),jx+jSize-4,fy,{align:'right',size:10.4,weight:900,height:18,padX:5.5,radius:5,bg:fp.bg,border:fp.border,color:fp.fg});
- }
-
- // Optional Personal Score/Lamp Overlay
- if(overlayScores&&!unplayed){
-  const lampKey=row.score===1010000?'alljusticecritical':row.full_combo;
-  const lamp={fullcombo:['FC','#10b981','#ffffff'],alljustice:['AJ','#fbbf24','#3b2304'],alljusticecritical:['AJC','#f43f8e','#ffffff']}[lampKey];
-  if(lamp){
-   ctx.save();
-   const lw=lamp[0].length>=3?36:28;
-   ctx.fillStyle=lamp[1];
-   shareCanvasRound(ctx,jx+jSize-lw-3,jy+jSize-22,lw,19,5);ctx.fill();
-   ctx.textAlign='center';
-   shareCanvasText(ctx,lamp[0],jx+jSize-lw/2-3,jy+jSize-8.5,lw-4,11,lamp[2],900);
-   ctx.restore();
-  }
-  const rk=levelRankTag126(row.score);
-  if(rk){
-   ctx.save();
-   const rw=rk.label.length>=4?40:32;
-   ctx.fillStyle=rk.bg==='linear'?'#8b5cf6':rk.bg;
-   shareCanvasRound(ctx,jx+3,jy+jSize-22,rw,19,5);ctx.fill();
-   ctx.textAlign='center';
-   shareCanvasText(ctx,rk.label,jx+3+rw/2,jy+jSize-8.5,rw-4,10.5,rk.fg,900);
-   ctx.restore();
-  }
+ }else if(showConstant&&Number.isFinite(row.constant)){
+  // 不分组时左侧色柱不再标定数，改在曲绘角标上显示。
+  shareCanvasPill108(ctx,row.constant.toFixed(1),jx+jSize-4,row.deleted?jy+24:jy+4,{align:'right',size:10.4,weight:900,height:18,padX:5.5,radius:5,bg:'rgba(20,24,42,0.88)',border:'rgba(255,255,255,0.62)',color:'#ffffff'});
  }
 
  // Clean Word-Aware 2-Line Song Title Band below Jacket (never slices English words mid-word!)
@@ -975,7 +958,7 @@ async function constTableExportRender126(model,layout,onProgress,signal){
  const p3=shareCanvasPill108(ctx,(model.fittedMode?'拟合 ':'定数 ')+rangeTxt,p2.x+p2.w+10,hy+64,{height:32,size:15.5,weight:800,padX:14,bg:t.pillBg,border:t.pillBorder,color:t.sectionAccent});
  const diffParts=[[5,'WE'],[4,'ULT'],[3,'MAS'],[2,'EXP'],[1,'ADV'],[0,'BAS']].filter(([i])=>(model.diffCounts?.[i]||0)>0).map(([i,lbl])=>lbl+' '+model.diffCounts[i]);
  const ctFilterNote316=exportFilterSummary316(model.genres,model.songVersions,model.region);
- const countNote='共 '+model.selectedCount+' 张谱面'+(diffParts.length?'  ·  '+diffParts.join(' / '):'')+(ctFilterNote316?'  ·  '+ctFilterNote316:'')+(model.fittedMode?'  ·  左→右按次位降序':'')+(model.overlayScores?'  ·  已叠加 '+model.name+' 个人点灯':'');
+ const countNote='共 '+model.selectedCount+' 张谱面'+(diffParts.length?'  ·  '+diffParts.join(' / '):'')+(ctFilterNote316?'  ·  '+ctFilterNote316:'')+(model.fittedMode?'  ·  左→右按次位降序':'');
  const countMaxW=Math.max(180,(width-pad-312)-(p3.x+p3.w+16));
  shareCanvasText(ctx,countNote,p3.x+p3.w+16,hy+86,countMaxW,17,t.inkSub,800);
 
@@ -1034,7 +1017,7 @@ async function constTableExportRender126(model,layout,onProgress,signal){
   group.rows.forEach((row,i)=>{
    const tx=gx+(i%columns)*(tileW+gap);
    const ty=y+innerPad+Math.floor(i/columns)*(tileH+gap);
-   drawConstTableTile126(ctx,row,tx,ty,tileW,tileH,images.get('jacket:'+chartKey(row)),t,model.overlayScores);
+   drawConstTableTile126(ctx,row,tx,ty,tileW,tileH,images.get('jacket:'+chartKey(row)),t,model.grouping==='none');
   });
   y+=gh+14;
  });
