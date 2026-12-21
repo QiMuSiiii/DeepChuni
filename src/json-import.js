@@ -87,17 +87,20 @@ function readScoreJSON(text){
  const udIllust=toInt(userData?.charaIllustId);
  const udChara=(Number.isInteger(udIllust)&&udIllust>0)?udIllust:userData?.characterId;
  const rawChara=rawPlayer?.character?.id??rawPlayer?.character_id??rawPlayer?.chara_id??udChara??data.characterId??data.character?.id;
+ const rawCharaName=String(rawPlayer?.character?.name||rawPlayer?.characterName||rawPlayer?.character_name||userData?.characterName||data?.characterName||data?.character?.name||'').trim();
  const rawCharaList=Array.isArray(data.userCharacterList)?data.userCharacterList:Array.isArray(data.data?.userCharacterList)?data.data.userCharacterList:Array.isArray(data.characters)?data.characters:Array.isArray(data.data?.characters)?data.data.characters:null;
  const charaList=rawCharaList?rawCharaList.map(c=>{
   if(!c||typeof c!=='object')return c;
   const ai=toInt(c.assignIllust);
   return (Number.isInteger(ai)&&ai>0&&c.id==null)?{...c,characterId:ai}:c;
  }):null;
- if(rawChara!==null&&rawChara!==undefined&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0){
-  const charaId=Number(rawChara);
-  const matchedChara=rawCharaList?.find(c=>c&&(Number(c.assignIllust)===charaId||Number(c.characterId??c.id)===charaId));
+ const hasCharaId=rawChara!==null&&rawChara!==undefined&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0;
+ if(hasCharaId||rawCharaName){
+  const charaId=hasCharaId?Number(rawChara):null;
+  const matchedChara=charaId!==null?rawCharaList?.find(c=>c&&(Number(c.assignIllust)===charaId||Number(c.characterId??c.id)===charaId)):null;
+  const matchedName=String(matchedChara?.characterName||matchedChara?.name||rawCharaName||'').trim();
   const level=(typeof equippedCharacterLevel==='function'?equippedCharacterLevel(rawPlayer):null)??(typeof equippedCharacterLevel==='function'&&matchedChara?equippedCharacterLevel({character:{level:toInt(matchedChara.level)}}):null);
-  player.character=level===null?{id:charaId}:{id:charaId,level};
+  player.character={...(charaId!==null?{id:charaId}:{}),...(matchedName?{name:matchedName}:{}),...(level!==null?{level}:{})};
  }
  const characters=charaList&&typeof normalizeOwnedCharacters137==='function'?normalizeOwnedCharacters137(charaList,player):undefined;
  const rawCeBase=rawPlayer?.class_emblem?.base??rawPlayer?.classEmblemBase??userData?.classEmblemBase;

@@ -100,7 +100,7 @@ const env = {
 
   const mixFit = await qq132Command(env, { group: true, recipient: 'G189', sender: 'MIX189' }, qq132Parse('拟合b50'));
   assert.equal(mixFit.spec.region, 'jp_all', 'Merged CN+JP player auto-uses JP+deleted catalog for 拟合b50!');
-  assert.equal(mixFit.spec.version, 25000);
+  assert.equal(mixFit.spec.version, 25500);
   assert.ok(mixFit.spec.command.includes('拟合混合') && mixFit.spec.command.includes('b50'));
 
   // Pure CN player explicitly typing "拟合b50 mate" -> JP MATE (+deleted in v206)!

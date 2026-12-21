@@ -33,6 +33,7 @@ function cleanInlineHtml(text) {
   s = s.replace(/!\[[^\]]*\]\[[^\]]*\]/g, '');
   s = s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
   s = s.replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, '');
+  s = s.replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#0?39;/gi, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>');
   return s;
 }
 

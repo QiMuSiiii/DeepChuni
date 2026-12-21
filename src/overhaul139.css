@@ -64,7 +64,7 @@ html:root body[data-art-theme="paradiselost"] .rating-tone.rating-purple {
   -webkit-text-fill-color: #e9d5ff;
   text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36);
 }
-html:root body[data-art-theme="paradiselost"] :is(.board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
+html:root body[data-art-theme="paradiselost"] :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), .board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
   color: #581c87;
   -webkit-text-fill-color: #581c87;
   text-shadow: none;
@@ -76,7 +76,7 @@ html:root body[data-art-theme="paradiselost"] .rating-label-purple {
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-html:root body[data-art-theme="paradiselost"] :is(.board-silver, .board-gold, .board-platina, .board-rainbow) .rating-label-purple {
+html:root body[data-art-theme="paradiselost"] :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), .board-silver, .board-gold, .board-platina, .board-rainbow) .rating-label-purple {
   background: none;
   color: #581c87;
   -webkit-text-fill-color: #581c87;

@@ -325,7 +325,7 @@ async function importScoreCSV(file,text,encoding='utf-8'){
    fetchQueryCatalog('jp',jpVer).catch(()=>null),
    fetchQueryCatalog('cn',24500).catch(()=>baseCatalog||catalog)
   ]);
-  const jpSongs=[...(jpCatalog?.songs||[]),...(jpCatalog?.deletedSongs||[])];
+  const jpSongs=[...(jpCatalog?.songs||[]),...(jpCatalog?.worldsEndSongs||[]),...(jpCatalog?.deletedSongs||[])];
   const cnSongs=[...(cnCatalog?.songs||[])];
   const mergedCatalog=[];const seenIds=new Set();
   for(const s of [...jpSongs,...cnSongs]){const sid=Number(s.id);if(!seenIds.has(sid)){seenIds.add(sid);mergedCatalog.push(s);}}

@@ -1585,13 +1585,29 @@
     }
   }
 
-  /* B50 Mean Rating Summary Bar · Keep single-line compact on mobile */
+  /* B50 Mean Rating Summary Bar · Keep single-line compact on mobile with zero overflow */
+  #viewNote,
+  #viewNote .b50-stat-summary {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
   #viewNote .b50-stat-summary:has(> .b50-mixed-toggle157) {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: nowrap;
     gap: 4px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  #viewNote .b50-stat-summary > .b50-stat-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -1607,29 +1623,32 @@
 
   @media (max-width: 640px) {
     #viewNote .b50-stat-summary:has(> .b50-mixed-toggle157) {
-      padding: 5px 8px;
-      font-size: 11px;
-      letter-spacing: -0.01em;
+      padding: 5px 7px;
+      font-size: 10.5px;
+      letter-spacing: -0.015em;
     }
 
     #viewNote .b50-stat-summary > .b50-mixed-toggle157 {
-      min-height: 24px;
-      height: 24px;
-      padding: 0 7px;
-      font-size: 11px;
+      min-height: 23px;
+      height: 23px;
+      padding: 0 6px;
+      font-size: 10.5px;
     }
   }
 
-  @media (max-width: 380px) {
+  @media (max-width: 359px) {
     #viewNote .b50-stat-summary:has(> .b50-mixed-toggle157) {
-      padding: 5px 6px;
-      font-size: 10.5px;
-      gap: 4px;
+      padding: 4px 5px;
+      font-size: 9.5px;
+      letter-spacing: -0.03em;
+      gap: 3px;
     }
 
     #viewNote .b50-stat-summary > .b50-mixed-toggle157 {
-      padding: 0 6px;
-      font-size: 10.5px;
+      min-height: 22px;
+      height: 22px;
+      padding: 0 5px;
+      font-size: 9.5px;
     }
   }
 

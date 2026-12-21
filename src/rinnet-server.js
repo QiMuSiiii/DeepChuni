@@ -188,14 +188,17 @@ function normalizeRinnetPayload(raw,env,serverKey='rinnet',jpCat=null){
  }
  const characters=[...charById.values()].sort((a,b)=>b.level-a.level||a.id-b.id);
 
- const eqCharaIllust=Number(ud.charaIllustId)||0;
- const eqCharaBase=Number(ud.characterId)||0;
- const eqCharaId=eqCharaIllust>0?eqCharaIllust:eqCharaBase;
- const eqAv=avatarLookup.byGameId.get(eqCharaId)||avatarLookup.byGameId.get(eqCharaBase)||null;
- const matchedChar=charById.get(eqCharaId)||charById.get(eqCharaBase)||null;
+ const hasRawIllust=ud.charaIllustId!==undefined&&ud.charaIllustId!==null&&ud.charaIllustId!=='';
+ const hasRawBase=ud.characterId!==undefined&&ud.characterId!==null&&ud.characterId!=='';
+ const eqCharaIllust=hasRawIllust?Number(ud.charaIllustId):-1;
+ const eqCharaBase=hasRawBase?Number(ud.characterId):-1;
+ const eqCharaId=Number.isInteger(eqCharaIllust)&&eqCharaIllust>0?eqCharaIllust:(Number.isInteger(eqCharaBase)&&eqCharaBase>=0?eqCharaBase:(Number.isInteger(eqCharaIllust)&&eqCharaIllust===0?0:-1));
+ const rawEqName=typeof ud.characterName==='string'?ud.characterName.trim():'';
+ const eqAv=(eqCharaId>=0?(avatarLookup.byGameId.get(eqCharaId)||avatarLookup.byGameId.get(eqCharaBase)):null)||(rawEqName&&typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(rawEqName):null);
+ const matchedChar=eqCharaId>=0?(charById.get(eqCharaId)||charById.get(eqCharaBase)||null):null;
  const equippedChar=matchedChar
-  ?{id:matchedChar.id,name:eqAv?.name||matchedChar.name||('角色 #'+matchedChar.id),level:matchedChar.level}
-  :(eqCharaId>=0?{id:eqCharaId,name:eqAv?.name||('角色 #'+eqCharaId),level:1}:null);
+  ?{id:matchedChar.id,name:eqAv?.name||rawEqName||matchedChar.name||('角色 #'+matchedChar.id),level:matchedChar.level}
+  :(eqCharaId>=0?{id:eqCharaId,name:eqAv?.name||rawEqName||('角色 #'+eqCharaId),level:1}:(rawEqName?{name:eqAv?.name||rawEqName,level:1}:null));
 
  const resolveRinTrophy=rawId=>{
   if(rawId===null||rawId===undefined||rawId==='')return null;
@@ -629,7 +632,7 @@ async function syncRinnet(input,env,opts={}){
  if(!directKeychip&&(!bridgeUrl||!bridgeSecret))throw new AppError('RinNET 查分中转服务尚未配置，请联系管理员',503,'RINNET_CONFIG');
 
  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
- const jpCat=typeof archivedCatalog==='function'?await archivedCatalog(jpVer).catch(()=>null):null;
+ const jpCat=typeof archivedCatalog==='function'?await Promise.resolve(archivedCatalog(jpVer)).catch(()=>null):null;
  // Fast overseas direct path (Cloudflare Edge -> ea.naominet.live, ~0.4-0.8s, zero GFW traversal)
  if(directKeychip&&typeof globalThis.__dcTcpConnect==='function'){
   try{
@@ -979,7 +982,7 @@ async function syncShiroNet(input,env,opts={}){
   const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
   const [directData,jpCat]=await Promise.all([
    shiroDirectRead(raw,env,opts),
-   typeof archivedCatalog==='function'?archivedCatalog(jpVer).catch(()=>null):Promise.resolve(null)
+   typeof archivedCatalog==='function'?Promise.resolve(archivedCatalog(jpVer)).catch(()=>null):Promise.resolve(null)
   ]);
   return normalizeRinnetPayload(directData,env,'shironet',jpCat);
  }catch(err){

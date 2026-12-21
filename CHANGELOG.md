@@ -1,3 +1,17 @@
+# v346 · MATE PLUS 全渠道同步、新角色/故事/情报/称号、日服上线日与查歌图全量重渲染及紧凑排版暗色名片精修
+
+2026-12-21，基于 v345。
+
+- 变更：
+  - 全渠道成绩导入与同步接入日服 `CHUNITHM MATE PLUS (25500)`：修复客户端 JSON/MuNET 导入（`src/json-import.js`，含 `userData.characterName` 解析）、确认导入弹窗（`src/import-review.js`）、编号与 CHUNILIB CSV 导入（`src/csv-import.js`，补齐 WORLD'S END 合并匹配）、RinNET / ShiroNet 私服卡号同步（`src/rinnet-server.js`，修复空角色字段误装备 `mascot-0`）、DeepChuni 直连与官网 HTML 导入（`src/direct-sync224.js`）、日服直连与日服 CSV 服务端 `mateRating`/样本与成长快照口径（`src/growth79-server.js`、`src/score-server.js`、`src/server.js`）、手动录入与单曲排行榜索引、联机选曲池（`src/mp-rooms189-server.js`）、管理端检索（`src/alias-audit222.js`）及档案切换与版本进度页（`src/refactor.js`）中的 `25000` / `MATE` 旧默认值与曲库漏查，确保含 `MATE PLUS` 新曲或新 WORLD'S END 的数据 `0` 误跳过并完整计入分类 OP 与 B50。
+  - 角色库同步 `MATE PLUS` 官方新角色、系列分类与装备自动识别：新增 `MATE PLUS`（`chunithm-mate-plus`）系列分类；同步 `Mate ep.V` 与第 8 回 UNLOCK CHALLENGE 6 名官方原创角色（`神城 千華`、`閻哭`、`天柄 いすず`、`キーゼル`、`フリード・カーネリアン`、`セイラ`）、`超かぐや姫！` 8 名角色、`からめる` 7 名角色（含按官方归入彩绿的 `小仏 凪／からめる`）及 `茜 虎ノ守`（`#26801`），并为 `Mate ep.SHADE` / `P丸様。` / `ゲーセン少女と異文化交流` / `maimai` / `オンゲキ` / `レイラ` 共 30 名后期角色回填实机 `gameId`（`26310–26920`）；全套 `132` 个三规格 WebP（`1080` 全身 / `512` 半身 / `128` 头像）上传至 R2，服务端与前端同步支持按 `gameId` 或角色名自动识别并展示玩家当前装备的 `MATE PLUS` 角色与真实 RANK（总角色数增至 `3,326`）。
+  - 角色故事、乐曲情报、地图与相关称号同步补全：完整翻译收录 `アカネ様`（与 `マガミ`、`ハギノ` 共通篇）全 8 话中文剧情，并为 `m_1–m_26` 补齐中文人物档案、官网台词译文与关联故事索引（`src/chunithm-stories139.json` 增至 `666` 名官方角色、`427` 篇中文档案/剧情，完整保留既有拉尔瓦 8 话与角色头像绑定）；补齐 `MATE PLUS` 全部 27 首新曲与 3 张新 WORLD'S END 的中文乐曲情报与谱面考据（`src/song-intel158.json` 覆盖全部 `2,151` 首曲目/WE）；同步 `Mate ep.V`、`Mate ep.SHADE`、`超かぐや姫！`、`HARDCORE TANO*C 第二弾`、`からめる` 等 7 张新地图与 `Encounters with Mates ep. Ⅰ` 第 3 区（`src/maps.json` 增至 `142` 张）；新增 `44` 条 `MATE PLUS` 乐曲游玩、联动任务、虹框 Rating 与角色称号（`src/trophy-guide158.json` 增至 `2,353` 条，`src/trophy-catalog109.json` 增至 `8,283` 条），同步热更新至测试站 R2 `catalog-data/`。
+  - 全曲库严格日服上线时间与 QQ 机器人 `查歌` 图全量重渲染：核验全曲库 `2,151` 个曲目/WE ID 的日服首发追加日，修正 `#2869 OUTRAGE`（`2025-10-02`）等国服移植曲在 `查歌`、Open API 与乐曲百科中误显国服上线日的问题（同时完整保留国服曲库的定时解锁门控，并将国服排期参考映射扩展至 `24500/25000/25500`）；内置官方 `MATE PLUS` 标志（`art-mate-plus-logo`），将 `查歌` 三列定数表头升级为 `X-VERSE-X / MATE / MATE PLUS`（`24500 / 25000 / 25500`），放行 `25500` 定数表与版本曲目表 R2 缓存键，并批量重新渲染全部常规与删除曲 `查歌` 图（`2,010+` 张）上传至 R2。
+  - 消除全站新增换行与暗色主题底板美化：收紧 `@layer components` 独立 `.textbtn` 内边距与字号，将移动端「曲库与口径」折叠栏（`#recordsOptions88 > summary`）、谱面详情 5 按钮工具条、成绩页 OP 折叠摘要条、自定义分表顶栏、B50 均分条（`320px–1440px` 零横向溢出）及各筛选操作栏全部锁死单行紧凑不折行；将经典暗色（`PARADISE LOST / STAR / ORIGIN`）与极简深色（`Clean Dark`）下的银/金/白金/虹领域名片与排行榜彩色底板统一对齐为与亮色模式一致的明亮金属/极光卡面及全 Rating 色阶高对比深色文字（无底板保持暗色卡面）。
+- 验证：新增 `tests/mate-plus-full-sync.mjs`（覆盖 MuNET JSON、ID-CSV、DeepChuni 日服直连 `mateRating`、手动录入、RinNET 私服解析、`MATE PLUS` 角色系列与名称装备匹配、8 话中文剧情、新曲情报与称号、日服首发日期、`320px/360px` 零换行零溢出与暗色金底名片全色阶对比度）通过；全部纯 Node 阻塞门禁测试（`115/115`，含 `upgrade35`、`version48`、`v106_samples`、`v189`、`v209`、`qqbot132`）全部通过；`tests/toolbox-ux.mjs`、`tests/v227-perf-community-stories.mjs`、`tests/v228-loadmore-and-openapi.mjs`、`tests/v244-avatars-trophies-penguin.mjs`、`tests/v81_features.mjs`、`tests/render-compat.mjs`、三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过。
+- 部署：已合并远端 `dev` 最新 `v345` 更新，顺延至 `v346` 推送测试站 `dev.deepchuni.xyz` 验收，生产站 `main`（`v343`）未改动。无数据库迁移。
+- 已知限制：`MATE PLUS` 刚上线的部分角色（`m_21–m_26` 及 12/10 联动角色）公开 HDD 尚未释出数字 `charaId`，当前通过标准化角色名与别名自动匹配装备状态，待实机数字 ID 公开后可直接回填。
+
 # v345 · 工具箱分组检索、快捷栏与菜单优化
 
 2026-12-21，基于 v344。

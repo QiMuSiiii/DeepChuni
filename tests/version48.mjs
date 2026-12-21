@@ -13,10 +13,10 @@ vm.runInContext(frontendSupport67+'\n'+source[0]+'\n'+app.slice(0,app.indexOf("$
 const run=s=>vm.runInContext(s,context);
 context.native=JSON.parse(await readFile('src/catalog-24000.json','utf8'));
 context.trophies=JSON.parse(await readFile('src/profile-trophies.json','utf8')).trophies;
-const response=await worker.fetch(new Request('https://test.local/api/catalog/query?region=jp&constantVersion=25000'),{});
+const response=await worker.fetch(new Request('https://test.local/api/catalog/query?region=jp&constantVersion=25500'),{});
 assert.equal(response.status,200);
-context.jp=await response.json();context.jp.meta.queryKey='jp:25000';
-run('baseCatalog=native;catalog=native;trophyData=trophies;queryCatalogCache.set("jp:25000",jp);');
+context.jp=await response.json();context.jp.meta.queryKey='jp:25500';
+run('baseCatalog=native;catalog=native;trophyData=trophies;queryCatalogCache.set("jp:25500",jp);');
 for(const [region,count] of [['cn',57],['jp',63]]){
  context.region=region;run('libraryRegion=region;');
  const all=run('activeVersionTrophies()');assert.equal(all.length,count);

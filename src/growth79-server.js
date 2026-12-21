@@ -113,7 +113,9 @@ export async function computeCnStandardMetrics107(scores,preferences={},env={}){
  return {cnRating,cnOp,cnOpMax:maxOp,cnOpMaxBase:baseMaxOp,cnOpPct,earnedBoard};
 }
 async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,preferences={},env={}){
- if((provider==='lxns'||provider==='fish'||provider==='direct')&&payload&&typeof payload==='object'){
+ const rawCat=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
+ const isJpDirect=provider==='direct'&&(rawCat==='jp'||rawCat==='jp_all');
+ if((provider==='lxns'||provider==='fish'||(provider==='direct'&&!isJpDirect))&&payload&&typeof payload==='object'){
   const metrics=await computeCnStandardMetrics107(payload.scores||[],preferences,env);
   const order=['none','silver','gold','platina','rainbow'];
   // A partial import or a failed catalog pass (maxOp=0) cannot prove OR revoke a board.
@@ -129,7 +131,7 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
   // permanently destroy the player's stored board. Display/leaderboard cap dynamically
   // against summary_meta.earnedBoard instead.
   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpMaxBase:metrics.cnOpMaxBase,cnOpPct:metrics.cnOpPct}:{})};
- }else if((provider==='rinnet'||provider==='shironet')&&payload&&typeof payload==='object'){
+ }else if((provider==='rinnet'||provider==='shironet'||isJpDirect)&&payload&&typeof payload==='object'){
   try{
    const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
    const jpCat=await queryCatalogFor('jp',jpVer,env);
@@ -213,7 +215,8 @@ async function syncSourceLeaderboardCharts107(sourceId,scores,syncedAt,env){
  }
 }
 async function source79Summary(payload,preferences,env,providerHint=null){
- const isJson=providerHint==='json'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入';
+ const rawCat79=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
+ const isJson=providerHint==='json'||providerHint==='rinnet'||providerHint==='shironet'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入'||rawCat79==='jp'||rawCat79==='jp_all';
  const jpDefVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
  const targetRegion=isJson?'jp':'cn',targetVersion=isJson?jpDefVer:24500,newVersions=isJson?[jpDefVer]:[24000,24500];
  const catalog=await queryCatalogFor(targetRegion,targetVersion,env),scores=applyScoreOverrides(payload.scores||[],preferences._scoreOverrides||{}),map=new Map(scores.map(r=>[chartKey(r),r])),playedCtx=typeof buildPlayedOPContext180==='function'?buildPlayedOPContext180(scores):null;

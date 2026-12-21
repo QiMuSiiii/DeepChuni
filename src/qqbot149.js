@@ -2,19 +2,19 @@
 const QQ150_CONSTANT_PREFIX='qqbot-constants/full-v151/';
 const QQ150_CONSTANT_PREFIX_MATE='qqbot-constants/full-v162/';
 const QQ209_FITTED_CONSTANT_PREFIX='qqbot-constants/fitted-v221/';
-const QQ150_CONSTANT_FILE=/^(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:10000|10500|11000|11500|12000|12500|13000|13500|14000|14500|15000|15500|20000|20500|21000|21500|22000|22500|23000|23026|24000|24500|24527|25000)-(?:[1-9]|1[0-6])p?-(?:all|[0-4](?:_[0-4]){0,4})\.jpg$/;
+const QQ150_CONSTANT_FILE=/^(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:10000|10500|11000|11500|12000|12500|13000|13500|14000|14500|15000|15500|20000|20500|21000|21500|22000|22500|23000|23026|24000|24500|24527|25000|25500)-(?:[1-9]|1[0-6])p?-(?:all|[0-4](?:_[0-4]){0,4})\.jpg$/;
 const QQ209_FITTED_CONSTANT_FILE=/^fit-(?:hyb|site|ext)-(?:cn|cn_all|jp|jp_all|intl|intl_all)-(?:(?:[1-9]|1[0-6])p?|WE)-(?:all|we|[0-4](?:_[0-4]){0,4})\.jpg$/;
 const QQ152_HELP_PREFIX='qqbot-help/v334/';
 const QQ233_MYSTERY_HELP_PREFIX='qqbot-help/v334m/';
 const QQ152_HELP_FILE=/^(?:xvx|mate|luminous|sun|new|paradiselost|crystal|amazon|star|air|origin|mystery)-(?:g|d)\.jpg$/;
 const QQ153_VERSION_PREFIX='qqbot-version/v156/';
 const QQ153_VERSION_PREFIX_MATE='qqbot-version/v162/';
-const QQ153_VERSION_FILE=/^(?:cn|jp)-(?:10000|10500|11000|11500|12000|12500|13000|13500|14000|14500|15000|15500|20000|20500|21000|21500|22000|22500|23000|24000|24500|25000)-(?:24500|25000)-(?:default|[0-4](?:_[0-4]){0,4})\.jpg$/;
+const QQ153_VERSION_FILE=/^(?:cn|jp)-(?:10000|10500|11000|11500|12000|12500|13000|13500|14000|14500|15000|15500|20000|20500|21000|21500|22000|22500|23000|24000|24500|25000|25500)-(?:24500|25000|25500)-(?:default|[0-4](?:_[0-4]){0,4})\.jpg$/;
 function qq150ConstantKey(name){
  if(/^fit-/.test(String(name||'')))return QQ209_FITTED_CONSTANT_PREFIX+name;
- return (/-25000-/.test(String(name||''))?QQ150_CONSTANT_PREFIX_MATE:QQ150_CONSTANT_PREFIX)+name;
+ return (/-(?:25000|25500)-/.test(String(name||''))?QQ150_CONSTANT_PREFIX_MATE:QQ150_CONSTANT_PREFIX)+name;
 }
-function qq153VersionKey(name){return (/-25000-/.test(String(name||''))?QQ153_VERSION_PREFIX_MATE:QQ153_VERSION_PREFIX)+name;}
+function qq153VersionKey(name){return (/-(?:25000|25500)-/.test(String(name||''))?QQ153_VERSION_PREFIX_MATE:QQ153_VERSION_PREFIX)+name;}
 function qq150ConstantFile(spec){
  if(spec.theme||spec.kind!=='constants')return null;
  const weMode=Boolean(spec.weOnly)||String(spec.level||'').toUpperCase()==='WE';
@@ -267,7 +267,8 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
    const jpAllCat=await queryCatalogFor('jp_all',jpVer,env).catch(()=>null);
    song=jpAllCat?.songs?.find(s=>Number(s.id)===targetId)||null;
   }
-  const jpSong=jpCat?.songs?.find(s=>Number(s.id)===targetId)||song;
+  const jpLiveSong=jpCat?.songs?.find(s=>Number(s.id)===targetId)||null;
+  const jpSong=jpLiveSong||song;
   if(!song)throw new AppError('未找到该曲目数据');
   const recentVersions=[24500,25000,25500];
   const recentConstants={};
@@ -280,8 +281,8 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
     recentConstants[d]=recentVersions.map(v=>{
      const rec=vm?.get(v);
      if(rec&&typeof rec.constant==='number'&&Number.isFinite(rec.constant))return rec.constant;
-     if(v===jpVer){
-      const dObj=jpSong?.difficulties?.find(x=>Number(x.difficulty)===d);
+     if(v===jpVer&&jpLiveSong&&!jpLiveSong.deleted){
+      const dObj=jpLiveSong.difficulties?.find(x=>Number(x.difficulty)===d&&!x.deleted);
       if(dObj&&typeof dObj.level_value==='number'&&Number.isFinite(dObj.level_value))return Number(dObj.level_value.toFixed(1));
      }
      return null;

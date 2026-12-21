@@ -1943,7 +1943,7 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
    user=await session(request,env);
   }
   const input=await body(request,DIRECT_SYNC_MAX_BODY224);
-  const jpCat=typeof archivedCatalog==='function'?await archivedCatalog(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500).catch(()=>null):null;
+  const jpCat=typeof archivedCatalog==='function'?await Promise.resolve(archivedCatalog(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500)).catch(()=>null):null;
   const parsed=parseDirectSyncPayload224(input,jpCat);
   const result=await saveDirectSource224(user,parsed,env);
   return directSyncJson224(result,200,request);

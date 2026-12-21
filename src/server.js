@@ -349,10 +349,16 @@ let cnScheduledRefMap180=null;
 async function ensureCnScheduledRef180(now=Date.now()){
  if(!activeReleases('cn',now).length)return null;
  if(cnScheduledRefMap180)return cnScheduledRefMap180;
- const refCat=await archivedCatalog(24500)||await archivedCatalog(25000);
- if(refCat?.songs?.length){
-  cnScheduledRefMap180=new Map(refCat.songs.map(s=>[Number(s.id),s]));
+ const [cat245,cat250,cat255]=await Promise.all([
+  Promise.resolve(archivedCatalog(24500)).catch(()=>null),
+  Promise.resolve(archivedCatalog(25000)).catch(()=>null),
+  Promise.resolve(archivedCatalog(25500)).catch(()=>null)
+ ]);
+ const map=new Map();
+ for(const cat of [cat255,cat250,cat245]){
+  for(const s of (cat?.songs||[]))map.set(Number(s.id),s);
  }
+ if(map.size)cnScheduledRefMap180=map;
  return cnScheduledRefMap180;
 }
 // A CN release can differ from the source catalog and the Japanese charts.
@@ -1014,9 +1020,11 @@ function importedPlayer(raw,name){
   }
   if(/^[0-9]{5,20}$/.test(String(raw.friend_code||'')))player.friend_code=String(raw.friend_code);
   const rawChara=raw.character?.id??raw.character_id??raw.chara_id??(Number.isInteger(raw.character)?raw.character:null);
-  if(rawChara!==null&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0&&Number(rawChara)<10000000){
+  const rawCharaName=typeof raw.character?.name==='string'?raw.character.name.trim().slice(0,100):(typeof raw.characterName==='string'?raw.characterName.trim().slice(0,100):'');
+  const hasValidCharaId=rawChara!==null&&rawChara!==undefined&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0&&Number(rawChara)<10000000;
+  if(hasValidCharaId||rawCharaName){
    const level=equippedCharacterLevel(raw);
-   player.character=level===null?{id:Number(rawChara)}:{id:Number(rawChara),level};
+   player.character={...(hasValidCharaId?{id:Number(rawChara)}:{}),...(rawCharaName&&!/[\p{Cc}]/u.test(rawCharaName)?{name:rawCharaName}:{}),...(level!==null?{level}:{})};
   }
   const rawCe=raw.class_emblem&&typeof raw.class_emblem==='object'?raw.class_emblem:{base:raw.classEmblemBase,medal:raw.classEmblemMedal};
   const ceBase=Number.isInteger(Number(rawCe?.base))&&Number(rawCe.base)>=1&&Number(rawCe.base)<=6?Number(rawCe.base):0;
@@ -1071,7 +1079,7 @@ async function importFileData(request,env){
  const preMatched=matchAvatarByCharacterId(payload);
  if(preMatched)payload.meta.characterAvatar={characterId:extractPlayerCharacterId(payload),matched:true,avatarId:preMatched.id,avatarName:preMatched.name};
  const initialPreferences=source?(source.preferences||'{}'):(preMatched?JSON.stringify({avatar:preMatched.id}):'{}');
- if(provider==='json'){
+ if(provider==='json'||region==='jp'||region==='jp_all'){
   const mateRating=await computeMateB50Rating107(merged,JSON.parse(initialPreferences||'{}'),env);
   if(Number.isFinite(mateRating)){payload.player.rating=mateRating;payload.meta.mateRating=mateRating;}
  }
@@ -1120,7 +1128,8 @@ async function undoFileImport(request,env,id){
  if(undo.created){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,id,source.provider,env);const result=await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,undo.preferences).run();if(!result.meta.changes)throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return {ok:true,deleted:true};}
  let restored;try{restored=JSON.parse(await readFileImportUndo(undo));}catch(error){if(error instanceof AppError)throw error;throw new AppError('撤销记录损坏，请重新导入原成绩文件',409,'IMPORT_UNDO');}restored.meta={...restored.meta,importRevision:crypto.randomUUID()};
  const provider=restored.meta?.provider==='JSON 导入'?'json':'csv';
- if(provider==='json'){
+ const restoredRegion=restored.jsonCatalog||restored.meta?.jsonCatalog||null;
+ if(provider==='json'||restoredRegion==='jp'||restoredRegion==='jp_all'){
   const mateRating=await computeMateB50Rating107(restored.scores||[],JSON.parse(source.preferences||'{}'),env);
   if(Number.isFinite(mateRating)){restored.player={...(restored.player||{}),rating:mateRating};restored.meta.mateRating=mateRating;}
  }
@@ -1195,8 +1204,9 @@ async function computeMixedB50Sample(p,provider,env){
  }
  const rawScores=[...dedup.values()],rawCatalog=p?.jsonCatalog||p?.meta?.jsonCatalog||null;
  const isPrivCard=isPrivateCardProvider(provider);
- const jpCharts=(provider==='json'||isPrivCard)?await sampleJpMateCharts107(env):null;
- const isJpJson=isPrivCard||(provider==='json'&&(rawCatalog==='jp'||rawCatalog==='jp_all'||(rawCatalog!=='cn'&&rawScores.some(r=>{const k=r.id+':'+r.level_index;return !cnCharts.has(k)&&jpCharts?.has(k);}))));
+ const isJpDirect=provider==='direct'&&(rawCatalog==='jp'||rawCatalog==='jp_all');
+ const jpCharts=(provider==='json'||isPrivCard||isJpDirect)?await sampleJpMateCharts107(env):null;
+ const isJpJson=isPrivCard||isJpDirect||(provider==='json'&&(rawCatalog==='jp'||rawCatalog==='jp_all'||(rawCatalog!=='cn'&&rawScores.some(r=>{const k=r.id+':'+r.level_index;return !cnCharts.has(k)&&jpCharts?.has(k);}))));
  const chartMap=isJpJson?jpCharts:cnCharts;
  const ratedRows=[];
  for(const r of rawScores){
@@ -1244,7 +1254,7 @@ async function computeMixedB50Sample(p,provider,env){
  const bestKeys=new Set(picked.map(r=>r.id+':'+r.level_index));
  const ranks=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000]];
  let delChartKeys=null;
- if(provider==='json'||isPrivCard){
+ if(provider==='json'||isPrivCard||isJpDirect){
   delChartKeys=new Set();
   for(const ds of DELETED_SONGS_JP?.songs||[]){
    for(const d of ds?.difficulties||[])if(d.difficulty>=0&&d.difficulty<5)delChartKeys.add(ds.id+':'+d.difficulty);
@@ -1258,7 +1268,7 @@ async function computeMixedB50Sample(p,provider,env){
  for(const r of rawScores){
   if(r.score<950000||r.score>1010000)continue;
   const k=r.id+':'+r.level_index;
-  if((provider==='json'||isPrivCard)&&!chartMap.has(k)&&!delChartKeys?.has(k))continue;
+  if((provider==='json'||isPrivCard||isJpDirect)&&!chartMap.has(k)&&!delChartKeys?.has(k))continue;
   normalized.push({id:r.id,d:r.level_index,s:r.score,r:ranks.find(x=>r.score>=x[1])[0],l:r.full_combo||'',b:bestKeys.has(k)?1:0});
  }
  return {fittedRating,fittedRatingB30,best30Keys,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,filledB30Slots:pickedB30.length,normalized};
