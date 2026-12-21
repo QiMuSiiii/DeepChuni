@@ -91,9 +91,24 @@ function applyR2Dataset223(state,id,data,rev){
    }
    HISTORY_SNAPSHOTS=merged;return true;
   }
-  case 'aliases':
+  case 'aliases': {
    if(!Array.isArray(data.aliases)&&typeof data!=='object')return false;
-   BUILTIN_ALIASES=data;return true;
+   if(Array.isArray(data.aliases)&&Array.isArray(BUILTIN_ALIASES?.aliases)){
+    const merged=new Map();
+    for(const row of BUILTIN_ALIASES.aliases){
+     const id=Number(row?.id||row?.song_id);if(!Number.isFinite(id))continue;
+     const list=Array.isArray(row.aliases)?row.aliases:Array.isArray(row.alias)?row.alias:[];
+     if(list.length)merged.set(id,[...new Set([...(merged.get(id)||[]),...list])]);
+    }
+    for(const row of data.aliases){
+     const id=Number(row?.id||row?.song_id);if(!Number.isFinite(id))continue;
+     const list=Array.isArray(row.aliases)?row.aliases:Array.isArray(row.alias)?row.alias:[];
+     if(list.length)merged.set(id,[...new Set([...(merged.get(id)||[]),...list])]);
+    }
+    BUILTIN_ALIASES={...data,aliases:[...merged.entries()].map(([id,aliases])=>({id,aliases}))};
+   }else BUILTIN_ALIASES=data;
+   return true;
+  }
   case 'pinyin':
    PINYIN=data;return true;
   case 'jacket-index':

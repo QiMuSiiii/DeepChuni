@@ -96,17 +96,18 @@ function effectiveUnlockedBoard108(account=current){
  const upstream=unlockedBoard(account?.player);
  if(!account||account.empty||isDemo(account))return upstream;
  const syncedBoard=typeof syncedAccountBoard==='function'?syncedAccountBoard(account):null;
- if(typeof computeEarnedPossessionBoard108!=='function'||!Array.isArray(rows)||!rows.length)return syncedBoard||upstream;
+ const useQ=libraryRegion!=='cn'&&queryCatalog?.meta?.queryKey===libraryRegion+':'+constantVersion;
+ if((libraryRegion!=='cn'&&!useQ)||typeof computeEarnedPossessionBoard108!=='function'||(!useQ&&(!Array.isArray(rows)||!rows.length)))return syncedBoard||upstream;
  const pref=account.preferences||{};
- const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,rows.length,
+ const cacheKey=[account.key,libraryRegion,constantVersion,account.time,account.scores?.length,account.scoreRevision,manualScores?.length||0,useQ?(queryCatalog.songs?.length||0):rows.length,
   account.boardVerified259||'',syncedBoard||'',
   JSON.stringify(pref.opExcludedSongs||[]),JSON.stringify(pref.opExcludedCharts||[]),
   JSON.stringify(pref.opUnlockedSongs||[]),JSON.stringify(pref.opUnlockedCharts||[])].join('|');
  if(boardVerifyCache108.key===cacheKey)return boardVerifyCache108.value;
- const scope=ratingScope(libraryRegion,constantVersion);
- const op=calculateOP(rows,true);
- const rt=profileRating(rows,scope.version,scope.newVersions)?.value;
- const earned=computeEarnedPossessionBoard108(rows,op?.pct,rt,libraryRegion);
+ const boardRows=useQ?rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(account.scores||[],account),{},queryCatalog?.meta?.version,queryCatalog):rows;
+ if(!Array.isArray(boardRows)||!boardRows.length)return syncedBoard||upstream;
+ const scope=ratingScope(libraryRegion,constantVersion),op=calculateOP(boardRows,true),rt=profileRating(boardRows,scope.version,scope.newVersions)?.value;
+ const earned=computeEarnedPossessionBoard108(boardRows,op?.pct,rt,libraryRegion);
  const result=syncedBoard
   ?(POSSESSION_BOARD_ORDER127[Math.max(POSSESSION_BOARD_ORDER127.indexOf(syncedBoard),POSSESSION_BOARD_ORDER127.indexOf(earned))]||syncedBoard)
   :resolveDisplayedBoard(upstream,earned,{partial:!!account.partial,verified:account.boardVerified259});
@@ -117,8 +118,7 @@ function effectiveUnlockedBoard108(account=current){
 // stale board after a catalog/season update (server recomputes from the raw payload).
 function verifyEarnedBoard259(account=current){
  try{
-  if(!account||account.empty||isDemo(account)||!account.sourceId)return;
-  if(libraryRegion!=='cn')return;
+  if(!account||account.empty||isDemo(account)||!account.sourceId||account.partial)return;
   const key='chuni-board-verify262:'+account.sourceId;
   const last=Number(localStorage.getItem(key)||0);
   if(Date.now()-last<18*60*1000)return;

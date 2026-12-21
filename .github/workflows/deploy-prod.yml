@@ -18,6 +18,7 @@ on:
       - '.github/dev/**'
       - '.github/workflows/deploy-dev.yml'
       - '.github/workflows/deploy-prod.yml'
+      - '.github/workflows/refresh-fitted.yml'
       - '.github/workflows/ci.yml'
       - '.github/workflows/cloud-proxy.yml'
       - '.github/workflows/build-direct-sync.yml'

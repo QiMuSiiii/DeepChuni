@@ -463,6 +463,23 @@ async function rinDirectLookupUid304(tcpHost,keychip,accessCode){
  }
 }
 
+async function fetchRemainingPrivateMusicPages355(firstPage,fetchNextPage,maxPages=60){
+ const allSongs=Array.isArray(firstPage?.userMusicList)?[...firstPage.userMusicList]:[];
+ let nextIdx=String(firstPage?.nextIndex??'').trim();
+ const seenNext=new Set(['0']);
+ let pageCount=1;
+ while(nextIdx&&/^\d+$/.test(nextIdx)&&Number(nextIdx)>0&&!seenNext.has(nextIdx)&&pageCount<maxPages){
+  seenNext.add(nextIdx);
+  const pageRes=await fetchNextPage(nextIdx);
+  const list=Array.isArray(pageRes?.userMusicList)?pageRes.userMusicList:[];
+  if(!list.length)break;
+  for(const m of list)allSongs.push(m);
+  nextIdx=String(pageRes?.nextIndex??'').trim();
+  pageCount++;
+ }
+ return allSongs;
+}
+
 async function rinDirectPostServlet304(serverURI,endpoint,payload){
  const res=await fetch(serverURI+'ChuniServlet/'+endpoint,{
   method:'POST',
@@ -506,8 +523,9 @@ async function rinDirectRead304(accessCode,env,opts={}){
  const userData=udRes?.userData&&typeof udRes.userData==='object'?{...udRes.userData}:null;
  if(!userData)throw new Error('RinNET 未返回玩家资料');
  delete userData.accessCode;
+ const allMusicList=await fetchRemainingPrivateMusicPages355(musicRes,nextIdx=>rinDirectPostServlet304(serverURI,'GetUserMusicApi',{userId:uidStr,nextIndex:nextIdx,maxCount:'2147483647'}));
  const scores=[];
- for(const m of (Array.isArray(musicRes?.userMusicList)?musicRes.userMusicList:[])){
+ for(const m of allMusicList){
   for(const d of (Array.isArray(m?.userMusicDetailList)?m.userMusicDetailList:[])){
    const sc=Number(d?.scoreMax);
    if(sc===0&&!(Number(d?.playCount)>0)&&!(Number(d?.isSuccess)>0))continue;
@@ -935,8 +953,9 @@ async function shiroDirectRead(accessCode,env,opts={}){
   if(refills.length)await Promise.all(refills);
  }
 
+ const allMusicList=await fetchRemainingPrivateMusicPages355(musicRes,nextIdx=>shiroDirectPostServlet(sdhdBaseURI,activeVer,'GetUserMusicApi',uidStr,{userId:uidStr,nextIndex:nextIdx,maxCount:'2147483647'}));
  const scores=[];
- for(const m of (Array.isArray(musicRes?.userMusicList)?musicRes.userMusicList:[])){
+ for(const m of allMusicList){
   for(const d of (Array.isArray(m?.userMusicDetailList)?m.userMusicDetailList:[])){
    const sc=Number(d?.scoreMax);
    if(sc===0&&!(Number(d?.playCount)>0)&&!(Number(d?.isSuccess)>0))continue;
@@ -1086,20 +1105,7 @@ async function munetDirectPostServlet(servletBaseURI,endpoint,uidStr,payload){
 }
 
 async function munetFetchRemainingMusicPages(servletBaseURI,uidStr,firstPage){
- const allSongs=Array.isArray(firstPage?.userMusicList)?[...firstPage.userMusicList]:[];
- let nextIdx=String(firstPage?.nextIndex??'').trim();
- const seenNext=new Set(['0']);
- let pageCount=1;
- while(nextIdx&&/^\d+$/.test(nextIdx)&&Number(nextIdx)>0&&!seenNext.has(nextIdx)&&pageCount<40){
-  seenNext.add(nextIdx);
-  const pageRes=await munetDirectPostServlet(servletBaseURI,'GetUserMusicApi',uidStr,{userId:uidStr,nextIndex:nextIdx,maxCount:'2147483647'});
-  const list=Array.isArray(pageRes?.userMusicList)?pageRes.userMusicList:[];
-  if(!list.length)break;
-  for(const m of list)allSongs.push(m);
-  nextIdx=String(pageRes?.nextIndex??'').trim();
-  pageCount++;
- }
- return allSongs;
+ return fetchRemainingPrivateMusicPages355(firstPage,nextIdx=>munetDirectPostServlet(servletBaseURI,'GetUserMusicApi',uidStr,{userId:uidStr,nextIndex:nextIdx,maxCount:'2147483647'}));
 }
 
 async function munetDirectRead(accessCode,env,opts={}){
