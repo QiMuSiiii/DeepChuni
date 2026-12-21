@@ -63,7 +63,7 @@
  .ar-trophies button.is-art-trophy { padding:4px 6px; }
  .ar-trophies img.ar-trophy-sticker { display:block; height:28px; width:auto; max-width:100%; object-fit:contain; object-position:left center; }
  .ar-trophies i { flex:none; min-width:34px; padding:1px 3px; font:700 10px/1.5 var(--ui-font); text-align:center; border:1px solid; border-radius:4px; color:#171420; }
- .ar-trophies i[data-plate="ultima"] { color:white; }
+ .ar-trophies i[data-plate="ultima"] { color:#111116; border-color:#e11d48; }
  #annualReportDialog :is(.ar-themes,.ar-tabs,.ar-trophies,.ar-trophy-head) button { touch-action:manipulation; min-height:34px; }
  #annualReportDialog :is(.ar-themes,.ar-tabs,.ar-trophies,.ar-trophy-head) button:focus-visible { outline:2px solid var(--ds-accent-ring); outline-offset:-2px; }
  @media (hover:hover) {

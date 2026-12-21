@@ -17,13 +17,13 @@ const DIFF_COLORS={
  MAS:['#d473ff','#6e24cc'],ULT:['#1c0c22','#fc174b','#230d26'],WE:['#ff428c','#ffaf16','#20de92','#2bc2ff','#8d48ff']
 };
 const PLATES={
- rainbow:['虹','#753a9b','#ffb6d9','#ffe594','#a5f6ce','#9de5ff','#d4bbff','#ffbbde'],
- platina:['白金','#a48544','#f5e0a3','#fffef9','#fff5c8','#fffef9','#ffe997'],
- gold:['金','#965412','#ffb939','#fff580','#ffcc47','#fff1a0','#ed9e32'],
- silver:['银','#25608a','#8acfff','#eafaff','#9de1ff','#effbff','#84caff'],
- copper:['铜','#873d23','#f69c65','#ffdec3','#ffb788','#ffdec3','#f5935e'],
- normal:['普','#65728d','#e1e7ee','#ffffff','#e7edf4'],
- ultima:['ULTIMA','#f01859','#731236','#211325','#100f18','#311426','#850d38']
+ rainbow:['虹','#9333ea','#ffb6d9','#ffe594','#a5f6ce','#9de5ff','#d4bbff','#ffbbde'],
+ platina:['白金','#d4b970','#ffffff','#fffff4','#fff8d8','#ffeaa0','#fff3c0'],
+ gold:['金','#b4690e','#fff994','#ffe45c','#ffc837','#ffe878','#f5b72e'],
+ silver:['银','#0284c7','#ffffff','#bcebff','#f0faff','#8fd7fc','#dcf4ff','#ffffff'],
+ copper:['铜','#9a3412','#ffe2c8','#ffb074','#ffd7b2','#f79c5e','#ffdec3'],
+ normal:['普','#cbd5e1','#ffffff','#f4f7fb'],
+ ultima:['ULTIMA','#2b242e','#ffffff','#fffef8','#f7eac0','#ead492']
 };
 const plateStyle=v=>v==='platinum'?'platina':Object.hasOwn(PLATES,v)?v:'normal';
 const KEYWORDS=['推分永动机','14+ 捕鸟手','全勤机厅人','理论值猎手','佛系听歌人','手癖克星'];
@@ -896,22 +896,48 @@ function plate(c,s,x,y,w,h,trophyImg){
   c.restore();
   return;
  }
- const [,edge,...colors]=PLATES[s.trophyStyle],dark=s.trophyStyle==='ultima';
- const metal=gradient(c,x,y,0,h,[edge,'#ffffff',edge,'#ffffff',edge]);
- round(c,x,y,w,h,7,metal,edge);
- round(c,x+3,y+3,w-6,h-6,5,gradient(c,x,y,w,h*3,colors),edge);
- c.save();round(c,x+4,y+4,w-8,h-8,4);c.clip();
- c.fillStyle=gradient(c,x,y,0,h,[dark?'#ffffff20':'#ffffff88','#ffffff00','#00000012','#ffffff16']);
- c.fillRect(x,y,w,h);
- for(let i=0;i<w+h;i+=84){
-  const xx=x+i;c.fillStyle=gradient(c,xx,y,30,17,['#ffffff00',dark?'#ffffff0b':'#ffffff3d','#ffffff00']);
-  c.fillRect(xx-h,y,72,h);
+ const style=plateStyle(s.trophyStyle),[,edge,...colors]=PLATES[style];
+ const isUlt=style==='ultima',isNorm=style==='normal';
+ const ink={rainbow:'#1b0b3a',platina:'#2c2108',gold:'#2b1200',silver:'#0c2640',copper:'#240e06',normal:'#18181b',ultima:'#111116'}[style]||'#18181b';
+ const glowCol={rainbow:'rgba(168,85,247,0.34)',platina:'rgba(196,166,92,0.28)',gold:'rgba(186,106,0,0.34)',silver:'rgba(14,165,233,0.28)',copper:'rgba(194,65,12,0.28)',normal:'rgba(15,23,42,0.10)',ultima:'rgba(24,18,28,0.24)'}[style];
+ const r=Math.min(10,Math.round(h*.26));
+ c.save();
+ c.shadowColor=glowCol;c.shadowBlur=isNorm?6:10;c.shadowOffsetY=2;
+ const bg=isUlt?gradient(c,x,y,0,h,colors):isNorm?'#ffffff':gradient(c,x,y,w,h,colors);
+ round(c,x,y,w,h,r,bg);
+ c.restore();
+ c.save();round(c,x,y,w,h,r);c.clip();
+ if(isUlt){
+  const slant=h*.62,wingTop=Math.round(h*1.04),blackTop=Math.round(h*.34),blackSide=Math.round(h*.52);
+  const wing=(x0,y0,x1,y1)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'#b61646');g.addColorStop(.28,'#ea2b62');g.addColorStop(.54,'#ff7aa2');g.addColorStop(.78,'#cd1a4f');g.addColorStop(1,'#f2386c');return g;};
+  c.fillStyle=wing(x,y,x+wingTop,y+h*.6);
+  c.beginPath();c.moveTo(x,y);c.lineTo(x+wingTop,y);c.lineTo(x+wingTop-slant,y+h);c.lineTo(x,y+h);c.closePath();c.fill();
+  c.fillStyle='#1d1724';
+  c.beginPath();c.moveTo(x,y);c.lineTo(x+blackTop,y);c.lineTo(x,y+blackSide);c.closePath();c.fill();
+  c.fillStyle=wing(x+w,y+h,x+w-wingTop,y+h*.4);
+  c.beginPath();c.moveTo(x+w-wingTop+slant,y);c.lineTo(x+w,y);c.lineTo(x+w,y+h);c.lineTo(x+w-wingTop,y+h);c.closePath();c.fill();
+  c.fillStyle='#1d1724';
+  c.beginPath();c.moveTo(x+w,y+h);c.lineTo(x+w-blackTop,y+h);c.lineTo(x+w,y+h-blackSide);c.closePath();c.fill();
+  c.fillStyle=gradient(c,x,y,0,h*.48,['rgba(255,255,255,0.26)','rgba(255,255,255,0)']);
+  c.fillRect(x,y,w,h*.48);
+ }else if(!isNorm){
+  c.fillStyle=gradient(c,x,y,0,h*.52,['rgba(255,255,255,0.52)','rgba(255,255,255,0.05)']);
+  c.fillRect(x,y,w,h*.52);
+  c.fillStyle='rgba(255,255,255,0.26)';
+  c.beginPath();c.moveTo(x+w*.18,y);c.lineTo(x+w*.27,y);c.lineTo(x+w*.20,y+h);c.lineTo(x+w*.11,y+h);c.closePath();c.fill();
+  c.fillStyle='rgba(255,255,255,0.20)';
+  c.beginPath();c.moveTo(x+w*.76,y);c.lineTo(x+w*.82,y);c.lineTo(x+w*.75,y+h);c.lineTo(x+w*.69,y+h);c.closePath();c.fill();
  }
  c.restore();
- for(const cx of [x+22,x+w-22]){
-  diamond(c,cx,y+h/2,10,metal,edge);diamond(c,cx,y+h/2,5,edge,'#fff');
- }
- text(c,s.trophyText,x+44,y+h/2+8,w-88,22,dark?'#fff':'#171420',700,15,'center');
+ c.save();
+ c.strokeStyle=edge;c.lineWidth=isUlt?2.2:(isNorm?1.6:2);
+ round(c,x+.5,y+.5,w-1,h-1,r,null,edge);
+ c.strokeStyle=isUlt?'rgba(255,255,255,0.72)':'rgba(255,255,255,0.92)';c.lineWidth=1;
+ round(c,x+2,y+2,w-4,h-4,Math.max(2,r-2),null,c.strokeStyle);
+ c.restore();
+ const padX=isUlt?Math.round(h*1.12):18;
+ const fs=Math.round(h*.50);
+ text(c,s.trophyText,x+padX,y+h/2+Math.round(fs*.36),Math.max(40,w-padX*2),fs,ink,800,13,'center');
 }
 function lampBadge(c,value,x,y,w,h){
  const faces={AJC:['#ffc36b','#fff5a7','#a7ffdd','#b2eaff','#f6c1ff'],AJ:['#ffb932','#fff283','#ffc851'],FC:['#084879','#106795','#083b73'],'SSS+':['#770d4a','#aa2250','#730a3b'],SSS:['#511990','#823589','#4d217b']};
@@ -1050,7 +1076,7 @@ function hero(c,s,t,avatar,y,h,compact,trophyImg){
  sparkle(c,cx+r*.68,cy-r*.8,10,'#fff');
  const x=cx+r+34,w=988-x;
  const hasTrophy=Boolean(s.trophyText.trim()||(s.trophyMode!=='custom'&&trophyImg));
- if(hasTrophy)plate(c,s,x,y+(compact?17:27),w,compact?39:46,trophyImg);
+ if(hasTrophy)plate(c,s,x,y+(compact?19:29),w,compact?34:40,trophyImg);
  const nameY=y+(compact?104:135)-(hasTrophy?0:24);
  text(c,s.playerName,x,nameY,w,compact?43:55,t.ink,700,22);
  text(c,s.playerMeta,x+2,nameY+(compact?32:39),w,compact?20:23,t.muted);
@@ -1260,7 +1286,7 @@ function drawSheet(c,s,t,logo,avatar,slots,trophyImg){
  }
  const nameX=s.showAvatar&&avatar?369:316;
  text(c,s.filler+s.playerName,nameX,221,672-nameX,21,t.ink,700);
- if(s.trophyText||(s.trophyMode!=='custom'&&trophyImg))plate(c,s,684,191,345,39,trophyImg);
+ if(s.trophyText||(s.trophyMode!=='custom'&&trophyImg))plate(c,s,694,194,330,34,trophyImg);
  sheetRating(c,s,t);
  question(c,s,t,2,89,439,894);
  for(let i=0;i<3;i++)diamond(c,974+i*23,458,8,[t.accent,t.foil,t.third][i]);
