@@ -1422,6 +1422,7 @@ async function saveDirectSource224(user,parsed,env){
   await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});
  }
  const completedTodos=await reconcileTodosAfterSync(user,finalScores,env);
+ const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,finalRecents,row.id,env):[];
  if(typeof annual231RecordSync==='function'){
   await annual231RecordSync(env,user.id,{provider:'direct',summaryMeta,prevScores,nextScores:finalScores,todosDone:completedTodos.length}).catch(()=>{});
  }
@@ -1470,6 +1471,7 @@ async function saveDirectSource224(user,parsed,env){
   unmatchedCount:parsed.unmatched.length,
   unmatchedTitles:parsed.unmatched.slice(0,10),
   completedTodos,
+  completedChallenges,
   autoUnlockedSongs:unlockRes.autoUnlockedSongs,
   autoUnlockedCharts:unlockRes.autoUnlockedCharts,
   ...sourceScoreView(owned)

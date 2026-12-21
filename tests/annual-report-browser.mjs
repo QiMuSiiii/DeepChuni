@@ -89,8 +89,8 @@ try{
  await page.locator('#homeAnnualReport').waitFor();
  await page.locator('#openToolboxBtn').click();
  await page.locator('[data-toolbox-id="annual-report"]').waitFor();
- // 定数表与分数表已合并为「导出定数表」，测试站含年度报告共 30 项、分表与导图 6 项。
- assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),30);
+ // 定数表与分数表已合并为「导出定数表」，测试站含年度报告与挑战课题共 31 项、分表与导图 6 项。
+ assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),31);
  assert.equal(await page.locator('#toolboxDialog .toolbox-item[data-toolbox-cat="export"]').count(),6);
  await page.route(server.url+'/',async route=>{
   const response=await route.fetch();

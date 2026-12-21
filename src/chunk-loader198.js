@@ -8,6 +8,7 @@ const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','i
 const CHUNK_CSS_MAP198={
  'annual-report':'annual-report',
  'plate-progress':'plate-progress',
+ challenges:'challenges',
  arcade:'arcade',
  mp:'mp',
  encyclopedia:'encyclopedia',
@@ -288,9 +289,12 @@ document.addEventListener('input',maybeWarmPinyin198,{passive:true});
 if(typeof window.openAnnualReportDialog!=='function'){
  window.openAnnualReportDialog=makeLazyDialogStub198('annual-report','openAnnualReportDialog');
 }
+if(typeof window.openChallengesDialog!=='function'){
+ window.openChallengesDialog=makeLazyDialogStub198('challenges','openChallengesDialog');
+}
 function makeLazyDialogStub198(chunkName,globalKey){
  const stub=async function(...args){
-  if(chunkName==='annual-report'&&!isAnnualReportVisible())return;
+  if((chunkName==='annual-report'||chunkName==='challenges')&&!isAnnualReportVisible())return;
   const guard=window.__dcLazyToolGuard198||null;
   await ensureChunk198(chunkName);
   if(guard?.cancelled)return;

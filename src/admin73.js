@@ -113,7 +113,7 @@ async function api(path,method='GET',data,opts={}){
  }
  return result;
 }
-async function signedIn(){const [r,ov]=await Promise.all([api('/api/admin/console/session'),api('/api/admin/console/overview').catch(()=>null)]);if(!r.authenticated)throw Error('管理会话未保存，请允许本站Cookie');state.adminSession=r;$('#loginPanel').hidden=true;$('#console').hidden=false;$('#logout').hidden=false;const rawHash=String(location.hash||'').replace(/^#/,'').trim();const validViews=['overview','users','leaderboard','samples','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit'];const initView=validViews.includes(rawHash)?rawHash:'overview';await view(initView,initView==='overview'?ov:null);}
+async function signedIn(){const [r,ov]=await Promise.all([api('/api/admin/console/session'),api('/api/admin/console/overview').catch(()=>null)]);if(!r.authenticated)throw Error('管理会话未保存，请允许本站Cookie');state.adminSession=r;$('#loginPanel').hidden=true;$('#console').hidden=false;$('#logout').hidden=false;const chNav=$('#navChallengesBtn');if(chNav)chNav.hidden=!r.devSite;const envPill=$('.environment');if(envPill&&r.devSite)envPill.textContent='● dev.deepchuni.xyz (测试站)';if(r.devSite&&typeof updateNavChallengesBadge==='function')updateNavChallengesBadge(ov?.stats?.pending_challenge_reviews||0);const rawHash=String(location.hash||'').replace(/^#/,'').trim();const validViews=['overview','users','leaderboard','samples','announcements','feedback','aliases','traffic','qqbot','cloudflare','rooms','audit',...(r.devSite?['challenges']:[])];const initView=validViews.includes(rawHash)?rawHash:'overview';await view(initView,initView==='overview'?ov:null);}
 function table(head,rows,ariaLabel='数据表格'){return '<div class="table-scroll" tabindex="0" role="region" aria-label="'+esc(ariaLabel)+'"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';}
 function pages(page,size,total,kind){const last=Math.max(1,Math.ceil(total/size));return '<div class="pagination"><span>共 '+total+' 条 · 第 '+page+' / '+last+' 页</span><div><button data-page="'+kind+'" data-n="'+(page-1)+'" '+(page<=1?'disabled':'')+'>上一页</button><button data-page="'+kind+'" data-n="'+(page+1)+'" '+(page>=last?'disabled':'')+'>下一页</button></div></div>';}
 
@@ -154,7 +154,7 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
  if(name!=='rooms'&&state.roomTimer){clearTimeout(state.roomTimer);state.roomTimer=null;}
  if(name!=='traffic'&&typeof stopOpsTimers222==='function')stopOpsTimers222();
  state.view=name;
- const titles={overview:'站点概览',rooms:'联机实时房间',traffic:'实时流量监控',qqbot:'QQ 机器人控制台',cloudflare:'Cloudflare 网络与边缘监控',aliases:'乐曲与曲师/谱师/马甲别名审计',users:'用户管理',leaderboard:'榜单与匿名',samples:'群体样本',feedback:'许愿箱',announcements:'公告管理',audit:'操作记录'};
+ const titles={overview:'站点概览',rooms:'联机实时房间',traffic:'实时流量监控',qqbot:'QQ 机器人控制台',cloudflare:'Cloudflare 网络与边缘监控',aliases:'乐曲与曲师/谱师/马甲别名审计',users:'用户管理',leaderboard:'榜单与匿名',samples:'群体样本',feedback:'许愿箱',announcements:'公告管理',challenges:'挑战课题与人工审核',audit:'操作记录'};
  $('#sectionTitle').textContent=titles[name]||'站点管理';
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
  status('');
@@ -208,6 +208,7 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
   if(name==='qqbot'&&typeof qqbotView222==='function'){await qqbotView222(ticket,false);return;}
   if(name==='cloudflare'&&typeof cloudflareView222==='function'){await cloudflareView222(ticket,false);return;}
   if(name==='aliases'&&typeof aliasesView222==='function'){await aliasesView222(ticket);return;}
+  if(name==='challenges'&&typeof challengesView==='function'){await challengesView(ticket,forceFresh);return;}
   if(name==='users'){await users(ticket,forceFresh);return;}
   if(name==='leaderboard'){await leaderboardView115(ticket,forceFresh);return;}
   if(name==='samples'){await samplesView115(ticket,forceFresh);return;}

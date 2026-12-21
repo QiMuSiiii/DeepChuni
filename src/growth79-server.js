@@ -409,19 +409,20 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     const snapJob=()=>source79Snapshot(source.id,payload,env).catch(()=>{console.warn('growth79.snapshot_failed');});
     const lbJob=()=>syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
     const sampleJob=()=>isPrivCard&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
-    let completedTodos=[];
+    let completedTodos=[],completedChallenges=[];
+    const challengeJob=()=>typeof reconcileChallengesAfterSync==='function'?reconcileChallengesAfterSync(user,payload.recents,source.id,env).catch(()=>[]):Promise.resolve([]);
     if(isEdgeCtx){
      ctx.waitUntil(Promise.all([snapJob(),lbJob(),sampleJob()]));
-     completedTodos=await reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[]);
+     [completedTodos,completedChallenges]=await Promise.all([reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[]),challengeJob()]);
     }else{
-     [,,,completedTodos]=await Promise.all([snapJob(),lbJob(),sampleJob(),reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[])]);
+     [,,,completedTodos,completedChallenges]=await Promise.all([snapJob(),lbJob(),sampleJob(),reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[]),challengeJob()]);
     }
     if(typeof annual231RecordSync==='function'){
      const aJob=annual231RecordSync(env,user.id,{provider:source.provider,summaryMeta,prevScores:prevScores180,nextScores:payload.scores,todosDone:completedTodos.length}).catch(()=>{});
      if(isEdgeCtx)ctx.waitUntil(aJob);
     }
     if(prunedPrefs231)updatedSource.preferences=prunedPrefs231;
-    return {...payload,sourceId:source.id,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(updatedSource,payload.scores)};
+    return {...payload,sourceId:source.id,completedTodos,completedChallenges,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(updatedSource,payload.scores)};
    };
    if(source.provider==='lxns')return await lxns79Authorized(source,user,env,run);
    const latest=(source&&typeof source.credentials==='string'&&typeof source.payload==='string')?source:await ownedSource(source.id,user,env);

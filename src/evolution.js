@@ -84,6 +84,7 @@ const HOME_SHORTCUTS_KEY='chuni-home-shortcuts';
 const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
  {id:'annual-report',homeId:'homeAnnualReport',shortLabel:'年度报告',label:'年度报告',icon:'',desc:'自定义填写年度成绩、代表曲与寄语，生成精美主题年报长图',run:()=>typeof window.openAnnualReportDialog==='function'&&window.openAnnualReportDialog()},
+ {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看测试站挑战课题，同步自动核验 Recent 连打记录或上传截图人工审核',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},
@@ -99,7 +100,7 @@ const HOME_TOOL_LIST=[
 ];
 const TOOLBOX_WRENCH_SVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.9 6.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a5 5 0 0 1 6.9-6.9l-3.1 3.1z"/></svg>';
 function isAnnualReportVisible(){return document.documentElement.dataset.deepchuniDev==='1'||session79?.devSite;}
-function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>t.id!=='annual-report'||isAnnualReportVisible());}
+function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>(t.id!=='annual-report'&&t.id!=='challenges')||isAnnualReportVisible());}
 function homeShortcuts(ids){
  const valid=new Set(visibleHomeTools().map(t=>t.id));
  // const-table 已并入 scores
@@ -161,9 +162,62 @@ function openToolboxDialog(editShortcuts=false){
  if(typeof globalThis.__openToolboxDialogImpl==='function')return globalThis.__openToolboxDialogImpl(editShortcuts);
  if(typeof ensureChunk198==='function')return ensureChunk198('toolbox').then(()=>globalThis.__openToolboxDialogImpl?.(editShortcuts)).catch(()=>toast('工具箱加载失败，请检查网络后重试'));
 }
+ let homeChallengeCache={at:0,uid:'',data:null};
+function updateHomeChallengeBadge(sum){
+ const el=$('#homeChallengeBadge');
+ if(!el||!sum)return;
+ const act=Number(sum.activeCount)||0,done=Number(sum.clearedByMe)||0,pend=Number(sum.pendingByMe)||0;
+ if(pend>0){el.textContent=`${act} 期 · ${pend} 待审`;el.dataset.state='pending';}
+ else if(done>0){el.textContent=`已达成 ${done}/${Math.max(done,act)}`;el.dataset.state='done';}
+ else if(act>0){el.textContent=`${act} 期进行中`;el.dataset.state='active';}
+ else{el.textContent='测试站';el.dataset.state='idle';}
+}
+window.__updateHomeChallengeBadge=updateHomeChallengeBadge;
+function renderHomeChallengeEntry(forceRefresh=false){
+ const profile=$('#profilePage');
+ if(!profile)return;
+ const existing=$('#homeChallengeEntry');
+ if(!isAnnualReportVisible()){if(existing)existing.remove();return;}
+ let el=existing;
+ if(!el){
+  el=document.createElement('button');
+  el.type='button';
+  el.id='homeChallengeEntry';
+  el.className='home-challenge-entry';
+  el.innerHTML='<span class="hce-left"><span class="hce-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18"/><path d="M6 4h11l-2.4 4.2L17 12.5H6"/></svg></span><strong class="hce-title">挑战课题</strong><span class="hce-badge" id="homeChallengeBadge">测试站</span><span class="hce-sub">连续完成指定曲目自动判定 · 支持上传截图人工审核</span></span><span class="hce-cta">查看课题 <span aria-hidden="true">→</span></span>';
+  el.onclick=()=>{
+   if(el.getAttribute('aria-busy')==='true')return;
+   const ret=window.openChallengesDialog?.();
+   if(ret&&typeof ret.then==='function'){
+    el.setAttribute('aria-busy','true');
+    ret.catch(()=>toast('挑战课题加载失败，请重试')).finally(()=>el.removeAttribute('aria-busy'));
+   }
+  };
+ }
+ const goals=$('#homeNextGoals'),bar=$('#homeQuickBar');
+ if(bar&&bar.parentNode===profile){
+  if(bar.nextElementSibling!==el)bar.after(el);
+ }else if(goals&&goals.parentNode===profile){
+  if(el.nextElementSibling!==goals)profile.insertBefore(el,goals);
+ }else if(el.parentNode!==profile){
+  profile.append(el);
+ }
+ const uid=siteUser?.id||'guest';
+ if(session79?.devSite&&(forceRefresh||homeChallengeCache.uid!==uid||Date.now()-homeChallengeCache.at>30000)){
+  homeChallengeCache={at:Date.now(),uid,data:homeChallengeCache.data};
+  fetch('/api/challenges/summary',{credentials:'same-origin',cache:'no-store'})
+   .then(r=>r.ok?r.json():r.text().catch(()=>null).then(()=>null))
+   .then(d=>{if(d){homeChallengeCache={at:Date.now(),uid,data:d};updateHomeChallengeBadge(d);}})
+   .catch(()=>{});
+ }else if(homeChallengeCache.data){
+  updateHomeChallengeBadge(homeChallengeCache.data);
+ }
+}
 function renderHomeNextGoals(){
+ if(tab==='profile')renderHomeChallengeEntry();
  if(tab!=='profile'||!current||current.empty)return;
  renderHomeQuickBar();
+ renderHomeChallengeEntry();
  const all=analysisRows(),stamp=analysisContextKey()+'|'+!!insightStatsIndex;
  if(evolutionHomeStamp!==stamp){
   evolutionHomeStamp=stamp;
