@@ -115,18 +115,7 @@ function ensureChunk198(name){
   return loader;
  }).then(()=>{
   loadedChunks198.add(name);
-  if(name==='export'&&typeof window.openProfileCardMaker==='function'&&!window.openProfileCardMaker.__dcPcmWrapped){
-   const realPcm=window.openProfileCardMaker;
-   const wrapped=function(...args){
-    const guard=window.__dcLazyToolGuard198||null;
-    return ensureCss198('pcm','pcmCss198').then(()=>{
-     if(guard?.cancelled)return;
-     return realPcm.apply(this,args);
-    });
-   };
-   wrapped.__dcPcmWrapped=true;
-   window.openProfileCardMaker=wrapped;
-  }
+  if(name==='export')bindExports198();
   if(name==='community'&&typeof window.__dcHookCommunity105==='function'){
    window.__dcHookCommunity105();
   }
@@ -151,112 +140,70 @@ window.ensureThemeCss198=ensureThemeCss198;
 window.ensureChunk198=ensureChunk198;
 window.isChunkLoaded198=name=>loadedChunks198.has(name);
 
-// Transparent async stubs for qq150BrowserRender & qq150BrowserOpReport (zero race condition on /qq-bot/render or OP export!)
-if(typeof window.qq150BrowserRender!=='function'){
- const qqStub198=async function(...args){
+for(const fn of ['qq150BrowserRender','qq150BrowserOpReport']){
+ if(typeof window[fn]==='function')continue;
+ const stub=async(...args)=>{
   await ensureChunk198('qqbot-render');
-  if(typeof window.qq150BrowserRender==='function'&&window.qq150BrowserRender!==qqStub198){
-   return window.qq150BrowserRender(...args);
-  }
-  throw new Error('qq150BrowserRender chunk unavailable');
+  if(typeof window[fn]!=='function'||window[fn]===stub)throw new Error(fn+' chunk unavailable');
+  return window[fn](...args);
  };
- window.qq150BrowserRender=qqStub198;
-}
-if(typeof window.qq150BrowserOpReport!=='function'){
- const qqOpStub200=async function(...args){
-  await ensureChunk198('qqbot-render');
-  if(typeof window.qq150BrowserOpReport==='function'&&window.qq150BrowserOpReport!==qqOpStub200){
-   return window.qq150BrowserOpReport(...args);
-  }
-  throw new Error('qq150BrowserOpReport chunk unavailable');
- };
- window.qq150BrowserOpReport=qqOpStub200;
+ window[fn]=stub;
 }
 // Eagerly load qqbot-render ONLY inside headless /qq-bot/render page when not preloaded by HTML tag
 if(globalThis.location?.pathname==='/qq-bot/render'&&!document.querySelector('script[src*="/chunks/qqbot-render.js"]')){
  ensureChunk198('qqbot-render').catch(err=>console.error('qqbot-render chunk load failed',err));
 }
 
-// Lazy stubs for Canvas Export & Profile Card Maker (chunks/export.js)
-if(typeof window.openShareExport!=='function'){
- const shareExportStub198=async function(...args){
-  const guard=window.__dcLazyToolGuard198||null;
-  if(typeof window.ensureLiveFittedConstantsClient188==='function')window.ensureLiveFittedConstantsClient188().catch(()=>{});
-  await ensureChunk198('export');
-  if(guard?.cancelled)return;
-  if(typeof window.openShareExport==='function'&&window.openShareExport!==shareExportStub198){
-   return window.openShareExport(...args);
-  }
- };
- window.openShareExport=shareExportStub198;
-}
+// A table may be selected before its lazy renderer loads. Keep its original filters
+// so live data can change the selected rows, not just the numbers on each row.
+const exportInputs198=new WeakMap();
+const selectExport198=window.shareExportModel;
+window.shareExportModel=function(...args){
+ const model=selectExport198(...args);
+ if(model.fittedMode&&!FITTED_CONSTANTS_LIVE188)exportInputs198.set(model.levelCounts||model,args);
+ return model;
+};
 if(typeof window.isWeChatOrQQBrowser127!=='function'){
  window.isWeChatOrQQBrowser127=function(){
   return /MicroMessenger|QQ\/|MQQBrowser/i.test(String(navigator.userAgent||''));
  };
 }
-for(const fnName of ['shareExportRender','levelExportRender99','constTableExportRender126']){
- if(typeof window[fnName]!=='function'){
-  const renderStub198=async function(...args){
-   await ensureChunk198('export');
-   if(typeof window[fnName]==='function'&&window[fnName]!==renderStub198){
-    return window[fnName](...args);
+// Annual reports and profile cards can load export.js before any export action.
+const exportFns198=['openShareExport','shareExportRender','levelExportRender99','constTableExportRender126','openWeChatLongPressOverlay127','openProfileCardMaker'];
+function bindExports198(){
+ for(const fn of exportFns198){
+  const real=window[fn];
+  if(real?.__dcExport198)continue;
+  const open=fn==='openShareExport',card=fn==='openProfileCardMaker';
+  const run=async(...args)=>{
+   const guard=(open||card)&&window.__dcLazyToolGuard198;
+   const model=args[0];
+   const inputs=model?.fittedMode&&exportInputs198.get(model.levelCounts||model);
+   const ready=card?ensureCss198('pcm','pcmCss198'):(open||model?.fittedMode)&&ensureLiveFittedConstantsClient188();
+   const [,live]=await Promise.all([real?null:ensureChunk198('export'),ready]);
+   if(guard?.cancelled)return;
+   if(live&&inputs&&model.ownerKey===(current?.key||'guest')){
+    args[0]=levelExportImagePage(selectExport198(...inputs),model.page||1);
    }
+   const target=real||window[fn]?.__dcExport198;
+   if(typeof target==='function')return target(...args);
   };
-  window[fnName]=renderStub198;
+  run.__dcExport198=real||true;
+  window[fn]=run;
  }
 }
-if(typeof window.openWeChatLongPressOverlay127!=='function'){
- const wcOverlayStub198=async function(...args){
-  await ensureChunk198('export');
-  if(typeof window.openWeChatLongPressOverlay127==='function'&&window.openWeChatLongPressOverlay127!==wcOverlayStub198){
-   return window.openWeChatLongPressOverlay127(...args);
-  }
- };
- window.openWeChatLongPressOverlay127=wcOverlayStub198;
-}
-if(typeof window.openProfileCardMaker!=='function'){
- const pcmStub198=async function(...args){
-  const guard=window.__dcLazyToolGuard198||null;
-  await Promise.all([ensureCss198('pcm','pcmCss198'),ensureChunk198('export')]);
-  if(guard?.cancelled)return;
-  if(typeof window.openProfileCardMaker==='function'&&window.openProfileCardMaker!==pcmStub198){
-   return window.openProfileCardMaker(...args);
-  }
- };
- window.openProfileCardMaker=pcmStub198;
-}else if(!window.openProfileCardMaker.__dcPcmWrapped){
- const origPcm198=window.openProfileCardMaker;
- const wrappedPcm198=function(){
-  const args=arguments;
-  const guard=window.__dcLazyToolGuard198||null;
-  return ensureCss198('pcm','pcmCss198').then(()=>{
-   if(guard?.cancelled)return;
-   return origPcm198.apply(this,args);
-  });
- };
- wrappedPcm198.__dcPcmWrapped=true;
- window.openProfileCardMaker=wrappedPcm198;
-}
+bindExports198();
 
-// Lazy stubs for Community / External Stats (chunks/community.js)
-if(typeof window.ensureChunirec108!=='function'){
- const recStub198=async function(...args){
-  await ensureChunk198('community');
-  if(typeof window.ensureChunirec108==='function'&&window.ensureChunirec108!==recStub198){
-   return window.ensureChunirec108(...args);
-  }
+function lazyCall198(chunk,fn,fallback){
+ const stub=async(...args)=>{
+  await ensureChunk198(chunk);
+  if(typeof window[fn]==='function'&&window[fn]!==stub)return window[fn](...args);
+  return fallback;
  };
- window.ensureChunirec108=recStub198;
+ return stub;
 }
-if(typeof window.ensureSupportBand108!=='function'){
- const supStub198=async function(...args){
-  await ensureChunk198('community');
-  if(typeof window.ensureSupportBand108==='function'&&window.ensureSupportBand108!==supStub198){
-   return window.ensureSupportBand108(...args);
-  }
- };
- window.ensureSupportBand108=supStub198;
+for(const fn of ['ensureChunirec108','ensureSupportBand108']){
+ if(typeof window[fn]!=='function')window[fn]=lazyCall198('community',fn);
 }
 if(typeof window.resetChunirecSearch91!=='function'){
  window.resetChunirecSearch91=function(){};
@@ -281,34 +228,15 @@ if(typeof window.renderCommunityPage!=='function'){
  window.renderCommunityPage=communityStub198;
 }
 
-// Lazy stubs for Recommendation / Random Set Dialogs (chunks/tools.js)
-for(const fnName of ['openRecommendations','openRandomSet']){
- if(typeof window[fnName]!=='function'){
-  const toolStub198=async function(...args){
-   const guard=window.__dcLazyToolGuard198||null;
-   await ensureChunk198('tools');
-   if(guard?.cancelled)return;
-   if(typeof window[fnName]==='function'&&window[fnName]!==toolStub198){
-    return window[fnName](...args);
-   }
-  };
-  toolStub198.__dcLazyStub198=true;
-  window[fnName]=toolStub198;
- }
+for(const fn of ['openRecommendations','openRandomSet']){
+ if(typeof window[fn]==='function')continue;
+ window[fn]=makeLazyDialogStub198('tools',fn);
+ window[fn].__dcLazyStub198=true;
 }
-
-// Lazy stubs for CSV / JSON Score Import & Review (chunks/import.js)
-for(const fnName of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFileImport','undoLastFileImport','saveLocalFileToAccount']){
- if(typeof window[fnName]!=='function'){
-  const impStub198=async function(...args){
-   await ensureChunk198('import');
-   if(typeof window[fnName]==='function'&&window[fnName]!==impStub198){
-    return window[fnName](...args);
-   }
-  };
-  impStub198.__dcLazyStub198=true;
-  window[fnName]=impStub198;
- }
+for(const fn of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFileImport','undoLastFileImport','saveLocalFileToAccount']){
+ if(typeof window[fn]==='function')continue;
+ window[fn]=lazyCall198('import',fn);
+ window[fn].__dcLazyStub198=true;
 }
 
 // Lazy pinyin-pro, creator-search & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
@@ -345,9 +273,12 @@ document.addEventListener('focusin',maybeWarmPinyin198,{passive:true});
 document.addEventListener('input',maybeWarmPinyin198,{passive:true});
 
 // Lazy dialog entry points.
-if(typeof window.openAnnualReportDialog!=='function'){window.openAnnualReportDialog=makeLazyDialogStub198('annual-report','openAnnualReportDialog');}
+if(typeof window.openAnnualReportDialog!=='function'){
+ window.openAnnualReportDialog=makeLazyDialogStub198('annual-report','openAnnualReportDialog');
+}
 function makeLazyDialogStub198(chunkName,globalKey){
  const stub=async function(...args){
+  if(chunkName==='annual-report'&&!isAnnualReportVisible())return;
   const guard=window.__dcLazyToolGuard198||null;
   await ensureChunk198(chunkName);
   if(guard?.cancelled)return;
@@ -363,33 +294,12 @@ if(typeof window.openTrophyGuide158!=='function'){
 if(typeof window.openSongIntelExplorer158!=='function'){
  window.openSongIntelExplorer158=makeLazyDialogStub198('encyclopedia','openSongIntelExplorer158');
 }
-if(typeof window.fetchSongIntelById158!=='function'){
- const fetchIntelStub=async function(...args){
-  await ensureChunk198('encyclopedia');
-  if(typeof window.fetchSongIntelById158==='function'&&window.fetchSongIntelById158!==fetchIntelStub)return window.fetchSongIntelById158(...args);
-  return null;
- };
- window.fetchSongIntelById158=fetchIntelStub;
-}
-if(typeof window.ensureStoryIndex139!=='function'){
- const ensureStoryStub=async function(...args){
-  await ensureChunk198('stories');
-  if(typeof window.ensureStoryIndex139==='function'&&window.ensureStoryIndex139!==ensureStoryStub)return window.ensureStoryIndex139(...args);
-  return null;
- };
- window.ensureStoryIndex139=ensureStoryStub;
-}
+if(typeof window.fetchSongIntelById158!=='function')window.fetchSongIntelById158=lazyCall198('encyclopedia','fetchSongIntelById158',null);
+if(typeof window.ensureStoryIndex139!=='function')window.ensureStoryIndex139=lazyCall198('stories','ensureStoryIndex139',null);
 if(typeof window.openStoryArchive139!=='function'){
  window.openStoryArchive139=makeLazyDialogStub198('stories','openStoryArchive139');
 }
-if(typeof window.resolveSongStoryEntries157!=='function'){
- const resolveStoryStub=async function(...args){
-  await ensureChunk198('stories');
-  if(typeof window.resolveSongStoryEntries157==='function'&&window.resolveSongStoryEntries157!==resolveStoryStub)return window.resolveSongStoryEntries157(...args);
-  return [];
- };
- window.resolveSongStoryEntries157=resolveStoryStub;
-}
+if(typeof window.resolveSongStoryEntries157!=='function')window.resolveSongStoryEntries157=lazyCall198('stories','resolveSongStoryEntries157',[]);
 if(typeof window.isOriginalSong157!=='function'){
  window.isOriginalSong157=function(song){
   if(!song)return false;
@@ -397,13 +307,7 @@ if(typeof window.isOriginalSong157!=='function'){
   return /原创|original/i.test(g);
  };
 }
-if(typeof window.mountConstantHistoryChart143!=='function'){
- const mountChStub=async function(container,row){
-  await ensureChunk198('ch143');
-  if(typeof window.mountConstantHistoryChart143==='function'&&window.mountConstantHistoryChart143!==mountChStub)return window.mountConstantHistoryChart143(container,row);
- };
- window.mountConstantHistoryChart143=mountChStub;
-}
+if(typeof window.mountConstantHistoryChart143!=='function')window.mountConstantHistoryChart143=lazyCall198('ch143','mountConstantHistoryChart143');
 if(!window.DeepChuniMP189){
  const mpStubMount198=function(host,code){
   if(host)host.innerHTML='<p class="arcade-loading151">正在按需加载多人联机房间模块…</p>';
@@ -850,6 +754,7 @@ window.organizeDetailDialog223=organizeDetailDialog223;
 // Last step of detail(): arranges the 4-tab layout and lazily loads the encyclopedia + stories chunks
 window.organizeDetailSections198=function(r){
   try{
+   const fitted=ensureLiveFittedConstantsClient188();
    const ticket=String(r.id)+':'+String(r.level_index);
    const dlg=document.getElementById('detailDialog');
    if(dlg)dlg.dataset.detailTicket198=ticket;
@@ -858,7 +763,7 @@ window.organizeDetailSections198=function(r){
    const runEncyc=()=>{
     const box=document.getElementById('detailBody');
     if(box&&dlg?.open&&dlg.dataset.detailTicket198===ticket&&typeof window.compactDetailDialog158==='function'){
-     window.compactDetailDialog158(box,r);
+     window.compactDetailDialog158(box,r,fitted);
     }
    };
    const runStory=()=>{

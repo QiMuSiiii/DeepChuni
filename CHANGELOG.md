@@ -1,3 +1,15 @@
+# v354 · 正式站暂隐藏年度报告、精简角色与小人快捷栏并修复歌曲详情实时拟合定数加载
+
+2026-12-21，基于 v353。
+
+- 变更：
+  - 正式站暂隐藏年度报告入口，仅在测试站（`dev.deepchuni.xyz` / `data-deepchuni-dev`）保留预览（`src/evolution.js`、`src/toolbox-dialog.js`、`src/lxns79.js`、`src/chunk-loader198.js`）：正式站工具箱恢复 30 项（每组 6 项），首页快捷工具不再露出年度报告，成长记录弹窗不显示年度报告按钮，直接调用懒加载入口在正式站安全忽略。
+  - 精简年度报告工作室「小人装饰」页的「角色与小人」区（`src/annual-report.js`）：移除下方 6 个固定快捷角色按钮（我的企鹅 / 中二企鹅 / 小二企鹅 / 企鹅神 / UNI / Navi），统一通过「＋ 从角色库选择角色 / 立绘」挑选。
+  - 修复冷启动后直接打开曲目详情、拟合分表、WE 谱面预览或导图时未按需拉取 `/api/fitted-constants` 导致读到静态兜底表（例如 `Outrage` `#2869` MASTER 误显「仅站外统计」而非实时「站内 15.30 · 站外 15.19」及 BAS/ADV 缺失站内实测）的问题（`src/encyclopedia158.js`、`src/features107.js`、`src/chart-viewer151.js`、`src/chunk-loader198.js`）：首屏仍保持零拟合请求，首次打开相关视图时自动拉取并在数据更新后立即刷新显示。
+- 验证：三端构建、`verify-release`、`debt-check`、`dx:doctor`、`first-load-budget`（`/app.js` 原始 `1470.7 KB` / Brotli `379.9 KB`）、`toolbox-ux`、`annual-report-browser`（覆盖正式站隐藏、测试站展示与移除 6 个快捷小人按钮）、新增 `fitted-on-demand-browser`（10 项场景覆盖 `Outrage #2869` MAS/BAS/ADV、加载期切难度、自定义拟合 B50、WE 谱面预览、失败重试、取消导出与定数表/分数列表导图）与 `leaderboard108-browser` 全部通过，`renderRevision` 保持 `22c5fd50b83c1ee2`。
+- 部署：同步推送测试站 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动发布正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：年度报告功能当前仅在测试站（`dev.deepchuni.xyz`）开放，待后续确认后统一开放至正式站。
+
 # v353 · 手填年度结算报告表、名片式装饰与「站内称号」预留栏位
 
 2026-12-21，基于 v352。

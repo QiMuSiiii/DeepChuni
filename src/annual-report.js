@@ -138,8 +138,8 @@ const characterName=id=>Object.hasOwn(CHARACTERS,id)?CHARACTERS[id]:avatarLibrar
 const slotURL=v=>v.imageData||(v.avatarId?characterURL(v.avatarId):/^\d+$/.test(v.songId)?'/jacket/'+v.songId:'');
 const actionButton=(key,label)=>`<button type="button" class="btn small" data-ar-action="${key}">${label}</button>`;
 const uploadField=(id,title)=>`<label class="ar-field ar-wide"><span>${title}</span><input type="file" id="ar-${id}-upload" accept="image/png,image/jpeg,image/webp"></label>`;
-function characters(slot){
- return `<div class="ar-pills ar-characters">${Object.entries(CHARACTERS).slice(0,slot?3:6).map(([id,name])=>`<button type="button" data-ar-character="${id}"><img loading="lazy" src="${html(characterURL(id))}" alt="">${name}</button>`).join('')}</div>${actionButton('library',slot?'选角色 / 企鹅':'＋ 从角色库选择角色 / 立绘')}`;
+function slotCharacters(){
+ return `<div class="ar-pills ar-characters">${Object.entries(CHARACTERS).slice(0,3).map(([id,name])=>`<button type="button" data-ar-character="${id}"><img loading="lazy" src="${html(characterURL(id))}" alt="">${name}</button>`).join('')}</div>${actionButton('library','选角色 / 企鹅')}`;
 }
 function slotThumb(i){
  const v=draft.top10[i],url=slotURL(v);
@@ -150,7 +150,7 @@ function slotEditor(){
  return `${field('q2','#2 问题标题')}<div class="ar-slots">${draft.top10.map((v,i)=>`<button type="button" data-ar-slot="${i}" aria-label="${i+1} · ${html(v.label)}" aria-pressed="${i===slotIndex}">${slotThumb(i)}</button>`).join('')}</div>
  <div class="ar-fields">${field(key+'.label','栏位标题')}${field(key+'.caption','展示文字 / 备注')}${field(key+'.badge','角标（难度 / 成绩，可留空）',{wide:true})}</div>
  <label class="ar-field"><span>搜歌填入曲绘</span><input type="search" data-ar-search="slot" placeholder="曲名 / 别名 / 拼音 / ID" autocomplete="off"></label><div class="ar-song-results" data-ar-results="slot" hidden></div>
- ${characters(true)}${uploadField('slot','上传图片 · 居中裁切')}${actionButton('clear-slot','清空此格')}`;
+ ${slotCharacters()}${uploadField('slot','上传图片 · 居中裁切')}${actionButton('clear-slot','清空此格')}`;
 }
 const artReady=()=>typeof PROFILE_CARD_PARTS!=='undefined'&&typeof drawCardLayer==='function';
 async function ensureArt(){
@@ -182,7 +182,7 @@ function decorEditor(){
   ensureArt().then(()=>{if(activeTab==='decor')editor();}).catch(e=>status(e.message));
   return '<small>正在载入名片素材…</small>';
  }
- return `${inspector()}<h3>角色与小人</h3>${characters(false)}
+ return `${inspector()}<h3>角色与小人</h3>${actionButton('library','＋ 从角色库选择角色 / 立绘')}
  <label class="ar-field"><span>官方配件</span><select id="ar-category">${Object.entries(PROFILE_CARD_PARTS).map(([id,spec])=>`<option value="${id}" ${id===category?'selected':''}>${spec.label}</option>`).join('')}</select></label>
  <div class="ar-parts">${PROFILE_CARD_PARTS[category].values.map(value=>`<button type="button" data-ar-part="${html(value)}"><span>${PROFILE_CARD_PART_ASSETS[category][value].ids.map(id=>`<img src="/theme/${id}" loading="lazy" alt="">`).join('')}</span>${html(value)}</button>`).join('')}</div>
  ${actionButton('add-text','＋ 添加装饰文字')}${uploadField('sticker','上传本地贴纸 · PNG / WebP / JPEG')}`;
@@ -481,7 +481,7 @@ function makeDialog(){
   if(action==='add-text')return addLayer({kind:'text',value:'明年也一起打歌！'});
   if(action==='clear-slot'){draft.top10[slotIndex]=slotDefault(slotIndex);changed();editor();return;}
   if(action==='library'){
-   try{await openAvatarLibrary('card',{selected:slot!==null?draft.top10[slot].avatarId:'',onChoose:id=>chooseCharacter(id,slot)});}
+   try{await openAvatarLibrary('mychara',{selected:slot!==null?draft.top10[slot].avatarId:'',onChoose:id=>chooseCharacter(id,slot)});}
    catch(err){status(err.message);}return;
   }
   if(action==='autofill'){b.disabled=true;try{await autofill();}catch(e){status('档案读取失败：'+e.message);}finally{b.disabled=false;}return;}
@@ -533,6 +533,7 @@ async function zoom(){
  }catch(e){status('预览失败：'+e.message);}
 }
 window.openAnnualReportDialog=function(){
+ if(!isAnnualReportVisible())return;
  if(!dialog)makeDialog();if(!draft.avatarUrl){draft.avatarUrl=avatarFromProfile();snapshot=copyDraft(draft);}editor();DialogStack.open(dialog);schedule();
 };
 
