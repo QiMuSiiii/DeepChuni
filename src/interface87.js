@@ -89,7 +89,8 @@ function recordControls87(){
    settings.addEventListener('toggle',()=>{recordSettingsOpen88=settings.open;});
   }
   const summary=settings.querySelector('summary'),pureTxt=typeof pureCnOnly105!=='undefined'&&pureCnOnly105?' · 仅落雪/水鱼':'';
-  const regionLabel88=typeof regionDisplayLabel164==='function'?regionDisplayLabel164(libraryRegion):(libraryRegion==='cn'?'国服':libraryRegion==='jp_all'?'日服+删除曲':'日服');
+  const rawRegionLabel88=typeof regionDisplayLabel164==='function'?regionDisplayLabel164(libraryRegion):(libraryRegion==='cn'?'国服':libraryRegion==='jp_all'?'日服+删除曲':'日服');
+  const regionLabel88=String(rawRegionLabel88||'').replace(/（含删除曲）/g,'+删除曲');
   const caption='曲库与口径 · '+regionLabel88+' · '+versionLabel(CONSTANT_VERSIONS.find(v=>v.version===constantVersion)).replace(/^中二节奏\s*/,'')+pureTxt+(queryBusy?' · 读取中':queryError?' · 读取失败':'');
   if(summary.textContent!==caption)summary.textContent=caption;
   const content=settings.querySelector('.records-options-content88');

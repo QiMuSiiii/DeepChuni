@@ -1181,7 +1181,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
     genre:s.genre||'',
     bpm:s.bpm??null,
     version:s.version??null,
-    releaseDate:s.release_date||null,
+    releaseDate:s.jp_release_date||s.release_date||null,
     deleted:Boolean(s.deleted),
     jacketUrl:`${origin}/jacket/${s.id}`,
     ...(includeCharts?{difficulties:(s.difficulties||[]).map(d=>({
@@ -1224,7 +1224,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
      genre:song.genre||'',
      bpm:song.bpm??null,
      version:song.version??null,
-     releaseDate:song.release_date||null,
+     releaseDate:song.jp_release_date||song.release_date||null,
      deleted:Boolean(song.deleted),
      jacketUrl:`${origin}/jacket/${song.id}`,
      aliases,

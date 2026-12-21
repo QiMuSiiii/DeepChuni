@@ -812,7 +812,7 @@ function renderComboQueryPanel107(){
     ${active?`<span class="combo-active-pill114">${esc(comboSummaryLabel107())}</span>`:`<span class="combo-hint114">拟合B50 / 寸 / 名刀 / 1JUSTICE30 / 多维筛选</span>`}
     ${missingNotes1J127>0?`<span class="combo-hint114" title="缺少有效总物量（1–19,999）的 AJ 谱面不参与 1J 精确反推">${missingNotes1J127} 张 AJ 缺物量已跳过</span>`:''}
    </div>
-   <div class="combo-head-actions114" style="max-width:calc(100% - 96px);flex-wrap:wrap;justify-content:flex-end">
+   <div class="combo-head-actions114">
     <label class="checkbox-row combo-del-toggle313" title="快速切换当前分表是否包含所选区服删除曲（与全局默认含删除曲偏好同步）"><input type="checkbox" id="comboIncludeDeletedToggle313"${regInfo164.includeDeleted?' checked':''}><span>含删除曲</span></label>
     <button type="button" class="btn small" id="comboCmdGuideBtn151" title="查看自定义分表与 QQ 机器人精简指令示范">指令示范</button>
     ${active?`<button type="button" class="btn small" id="comboResetTop107">重置</button>`:''}
@@ -838,7 +838,7 @@ function renderComboQueryPanel107(){
     <button type="button" class="btn small" id="comboClearBtn107">清空条件</button>
    </form>
    <div class="combo-grid107">
-    <label class="combo-field107" style="grid-column:span 2">定数口径
+    <label class="combo-field107" style="grid-column:1 / -1">定数口径
      <select id="comboFitted188">
       <option value="" ${s.fittedMode===''?'selected':''}>官方定数（默认）</option>
       <option value="hyb" ${s.fittedMode==='hyb'?'selected':''}>拟合定数 · 混合统计（站内+站外）</option>
@@ -889,7 +889,7 @@ function renderComboQueryPanel107(){
     <label class="combo-field107">指定分数
      <input type="number" id="comboExactScore107" min="0" max="1010000" step="1" value="${esc(s.exactScore)}" placeholder="如 1007499">
     </label>
-    <div class="combo-field107" style="grid-column:span 2">
+    <div class="combo-field107" style="grid-column:1 / -1">
      <span>分表曲目数</span>
      <div style="display:flex;gap:6px;align-items:center">
       <input type="number" id="comboLimitInput107" min="1" max="200" step="1" value="${cnt}" title="1～200 首" style="flex:1;min-width:68px">
@@ -2168,10 +2168,19 @@ const myCharaState137={
 };
 
 function enrichClientCharacters137(rawList,player){
- const byGameId=new Map((typeof AVATARS!=='undefined'&&Array.isArray(AVATARS)?AVATARS:[]).filter(a=>Number.isInteger(a.gameId)).map(a=>[a.gameId,a]));
+ const avList=typeof AVATARS!=='undefined'&&Array.isArray(AVATARS)?AVATARS:[];
+ const byGameId=new Map(avList.filter(a=>Number.isInteger(a.gameId)).map(a=>[a.gameId,a]));
+ const normKey344=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\u3000・･•‧\-_=/／【】「」『』()（）♡♥☆♪!！?？]+/g,'');
+ const byName344=new Map(),byBase344=new Map();
+ for(const a of avList){
+  const k=normKey344(a.name);if(k&&(!byName344.has(k)||a.kind==='sega'))byName344.set(k,a);
+  for(const al of (a.aliases||[])){const ak=normKey344(al);if(ak&&!byName344.has(ak))byName344.set(ak,a);}
+  const bk=normKey344(String(a.name||'').split(/[／/]/)[0]);if(bk&&(!byBase344.has(bk)||a.kind==='sega'))byBase344.set(bk,a);
+ }
+ const findByName344=nm=>{const s=String(nm||'').trim();if(!s)return null;const k=normKey344(s);if(k&&byName344.has(k))return byName344.get(k);if(/[／/]/.test(s)){const bk=normKey344(s.split(/[／/]/)[0]);if(bk&&byBase344.has(bk))return byBase344.get(bk);}return null;};
  const norm=typeof normalizeOwnedCharacters137==='function'?normalizeOwnedCharacters137(rawList,player):[];
  return norm.map(item=>{
-  const cat=byGameId.get(item.id);
+  const cat=byGameId.get(item.id)||findByName344(item.name);
   let fullCat=cat;
   if(cat&&cat.kind!=='sega'&&Number.isInteger(item.id)){
    const baseCand=byGameId.get(Math.floor(item.id/10)*10);

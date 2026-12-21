@@ -26,7 +26,7 @@ body[data-view=records] #constantTools{flex-wrap:wrap!important}
  body[data-view=records] #rankingMode{min-height:34px!important;font-size:12px!important;padding:5px 9px!important;width:100%}
  body[data-view=records] #exportScoreSheet87{min-height:34px!important;padding:5px 13px!important;font-size:12px!important}
  #recordsOptions88{margin:4px 0 9px;border:1px solid var(--glass-border-accent);border-radius:10px;background:var(--glass-surface);overflow:visible}
- #recordsOptions88>summary{cursor:pointer;font-size:12px;line-height:1.5;padding:8px 11px;font-weight:600;color:#5c4d75;list-style-position:inside}
+ #recordsOptions88>summary{cursor:pointer;display:block;width:100%;box-sizing:border-box;font-size:12px;line-height:1.4;padding:8px 11px;font-weight:600;color:#5c4d75;list-style-position:inside;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #recordsOptions88[open]>summary{border-bottom:1px solid #ae9ac43b}
  #recordsOptions88 .records-options-content88{padding:9px 10px;display:grid;gap:8px}
  body[data-view=records] #recordsOptions88 #constantTools{flex-wrap:wrap!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -41,5 +41,5 @@ body[data-view=records] #constantTools{flex-wrap:wrap!important}
  body[data-view=records] #listHeader{gap:6px;margin:7px 0 4px!important}
  body[data-view=records] #listTitle{font-size:18px!important;margin:0!important}
  body[data-view=records] #viewNote{margin:4px 0 9px!important}
- body[data-view=records] .b50-stat-summary{font-size:12px!important;line-height:1.5;padding:7px 10px!important}
+ body[data-view=records] .b50-stat-summary{font-size:12px;line-height:1.45;padding:6px 10px}
 }

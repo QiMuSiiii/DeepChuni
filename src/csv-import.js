@@ -337,6 +337,21 @@ async function importScoreCSV(file,text,encoding='utf-8'){
   region=deletedCount>0?'jp_all':hasNonCn?'jp':(typeof libraryRegion==='string'&&['jp','jp_all'].includes(libraryRegion)?libraryRegion:'cn');
  }else{
   parsed=parseIdScoreCSV(table);
+  if(typeof fetchQueryCatalog==='function'){
+   const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+   const cnCat=await fetchQueryCatalog('cn',24500).catch(()=>baseCatalog||catalog);
+   const cnKeys=new Set((cnCat?.songs||[]).flatMap(s=>(s.difficulties||[]).map(d=>s.id+':'+d.difficulty)));
+   if(parsed.scores.some(r=>r.level_index<5&&!cnKeys.has(r.id+':'+r.level_index))){
+    const jpCat=await fetchQueryCatalog('jp',jpVer).catch(()=>null);
+    const jpKeys=new Set([...(jpCat?.songs||[]),...(jpCat?.deletedSongs||[])].flatMap(s=>(s.difficulties||[]).map(d=>s.id+':'+d.difficulty)));
+    const jpDelIds=new Set((jpCat?.deletedSongs||[]).map(s=>Number(s.id)));
+    deletedCount=parsed.scores.filter(r=>jpDelIds.has(Number(r.id))).length;
+    if(parsed.scores.some(r=>jpKeys.has(r.id+':'+r.level_index))){
+     region=deletedCount>0?'jp_all':'jp';
+     if(deletedCount>0)await fetchQueryCatalog('jp_all',jpVer).catch(()=>{});
+    }
+   }
+  }
  }
  if(siteUser?.id!==ownerId)throw Error('账号已切换，请重新选择文件');
  const displayName=chunilib?chunilibNameFromFilename152(file.name):file.name.replace(/\.csv$/i,'').slice(0,64);

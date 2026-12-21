@@ -1,5 +1,31 @@
 const DEFAULT_AVATAR_ID='avatar-blue-whale-reference';
 const avatarByGameId=new Map(AVATAR_CATALOG.avatars.filter(a=>Number.isInteger(a.gameId)).map(a=>[a.gameId,a]));
+function normCharaMatchKey344(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\u3000・･•‧\-_=/／【】「」『』()（）♡♥☆♪!！?？]+/g,'');}
+const avatarByNormName344=(()=>{
+ const exact=new Map(),base=new Map();
+ for(const a of AVATAR_CATALOG.avatars){
+  const k=normCharaMatchKey344(a.name);
+  if(k&&(!exact.has(k)||a.kind==='sega'))exact.set(k,a);
+  for(const al of (a.aliases||[])){
+   const ak=normCharaMatchKey344(al);
+   if(ak&&!exact.has(ak))exact.set(ak,a);
+  }
+  const rawBase=String(a.name||'').split(/[／/]/)[0];
+  const bk=normCharaMatchKey344(rawBase);
+  if(bk&&(!base.has(bk)||a.kind==='sega'))base.set(bk,a);
+ }
+ return {exact,base};
+})();
+function matchAvatarByCharacterName(rawName){
+ const s=String(rawName||'').trim();if(!s)return null;
+ const k=normCharaMatchKey344(s);
+ if(k&&avatarByNormName344.exact.has(k))return avatarByNormName344.exact.get(k);
+ if(/[／/]/.test(s)){
+  const bk=normCharaMatchKey344(s.split(/[／/]/)[0]);
+  if(bk&&avatarByNormName344.base.has(bk))return avatarByNormName344.base.get(bk);
+ }
+ return null;
+}
 function extractPlayerCharacterId(payload){
  const p=payload?.player;if(!p||typeof p!=='object')return null;
  const raw=p.character?.id??p.character_id??p.chara_id??(Number.isInteger(p.character)?p.character:null);
@@ -7,10 +33,14 @@ function extractPlayerCharacterId(payload){
  const id=Number(raw);
  return Number.isInteger(id)&&id>=0?id:null;
 }
+function extractPlayerCharacterName(payload){
+ const p=payload?.player;if(!p||typeof p!=='object')return '';
+ return String(p.character?.name||p.characterName||p.character_name||'').trim();
+}
 function matchAvatarByCharacterId(payload){
  const gameId=extractPlayerCharacterId(payload);
- if(gameId==null)return null;
- return avatarByGameId.get(gameId)||null;
+ if(gameId!=null&&avatarByGameId.has(gameId))return avatarByGameId.get(gameId);
+ return matchAvatarByCharacterName(extractPlayerCharacterName(payload));
 }
 function resolveSyncedAvatarPreferences(payload,old={}){
  const matched=matchAvatarByCharacterId(payload),next={...old};let changed=false;

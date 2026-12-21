@@ -910,15 +910,15 @@
     justify-content: center;
     gap: 4px;
     box-sizing: border-box;
-    min-height: var(--ds-h-sm);
-    padding: 0 10px;
+    min-height: 28px;
+    padding: 0 8px;
     border: 1px solid var(--ds-border-ctrl, rgba(148, 163, 184, 0.36));
     border-radius: var(--ds-r-sm);
     background: var(--ds-l3-bg, rgba(255, 255, 255, 0.92));
     color: var(--ds-ink-2);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.2;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
@@ -1306,11 +1306,11 @@
 
   .panel-collapse-toggle {
     flex: 0 0 auto;
-    min-height: var(--ds-h-sm);
-    padding: 0 var(--ds-space-2);
+    min-height: 28px;
+    padding: 0 8px;
     border-radius: var(--ds-r-xs);
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 600;
     color: var(--ds-accent-text);
     white-space: nowrap;
   }
@@ -1318,12 +1318,12 @@
   .panel-collapse-toggle::after {
     content: "";
     display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-left: 6px;
+    width: 5px;
+    height: 5px;
+    margin-left: 5px;
     border-right: 1.6px solid currentColor;
     border-bottom: 1.6px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
+    transform: translateY(-1.5px) rotate(45deg);
   }
 
   .panel-collapse-toggle[aria-expanded="true"]::after {
@@ -1345,7 +1345,7 @@
   body[data-view="records"] #overview .op-label:has(#opConsoleToggle) {
     display: flex;
     align-items: center;
-    gap: var(--ds-space-3);
+    gap: var(--ds-space-2);
     white-space: nowrap;
   }
 
@@ -1355,7 +1355,8 @@
     }
 
     body[data-view="records"] #achievementConsole #opConsoleToggle {
-      padding-inline: var(--ds-space-1);
+      padding-inline: 7px;
+      min-height: 26px;
     }
   }
 
@@ -1374,8 +1375,8 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--ds-space-2) var(--ds-space-4);
-    min-height: 52px;
+    gap: var(--ds-space-2) var(--ds-space-3);
+    min-height: 48px;
     margin: 0 0 var(--ds-space-3);
     padding: var(--ds-space-2) var(--ds-space-3) var(--ds-space-2) var(--ds-space-4);
     box-sizing: border-box;
@@ -1397,7 +1398,7 @@
   .op-summary-pct {
     font-family: var(--number-font, inherit);
     color: var(--ds-ink);
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.01em;
@@ -1411,7 +1412,7 @@
 
   .op-summary-pct span {
     margin-left: 1px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
   }
 
@@ -1421,7 +1422,16 @@
     min-width: 64px;
   }
 
-  .op-summary-meta,
+  .op-summary-meta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 3px;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--ds-ink-2);
+    white-space: nowrap;
+  }
+
   .op-summary-marks {
     display: inline-flex;
     align-items: baseline;
@@ -1457,8 +1467,35 @@
 
   @media (max-width: 760px) {
     body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
-      gap: var(--ds-space-2) var(--ds-space-3);
-      padding: var(--ds-space-2) var(--ds-space-3);
+      gap: 6px 6px;
+      min-height: 0;
+      padding: 7px 10px;
+    }
+
+    #opSummaryRow .op-summary-label {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    #opSummaryRow .op-summary-pct {
+      font-size: 16px;
+    }
+
+    #opSummaryRow .op-summary-pct span {
+      font-size: 11px;
+    }
+
+    #opSummaryRow .op-summary-meta {
+      gap: 2px;
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #opSummaryRow .panel-collapse-toggle {
+      min-height: 26px;
+      padding: 0 7px;
+      font-size: 11.5px;
     }
 
     .op-summary-track {
@@ -1468,6 +1505,264 @@
 
     .op-summary-marks {
       display: none;
+    }
+  }
+
+  @media (max-width: 440px) {
+    body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
+      gap: 5px 4px;
+      padding: 6px 8px;
+    }
+
+    #opSummaryRow .op-summary-label {
+      font-size: 10px;
+      letter-spacing: 0.01em;
+    }
+
+    #opSummaryRow .op-summary-pct {
+      font-size: 14px;
+    }
+
+    #opSummaryRow .op-summary-pct span {
+      font-size: 10px;
+    }
+
+    #opSummaryRow .op-summary-meta {
+      gap: 1px;
+      font-size: 11px;
+    }
+
+    #opSummaryRow .op-summary-meta b {
+      margin-left: 1px;
+    }
+
+    #opSummaryRow .panel-collapse-toggle {
+      min-height: 24px;
+      padding: 0 6px;
+      font-size: 11px;
+    }
+
+    #opSummaryRow .panel-collapse-toggle::after {
+      margin-left: 3px;
+      width: 4px;
+      height: 4px;
+    }
+  }
+
+  @media (max-width: 370px) {
+    body[data-view="records"] #achievementConsole.is-compact:not([hidden]) ~ #opSummaryRow {
+      gap: 5px 3px;
+      padding: 6px 6px;
+    }
+
+    #opSummaryRow .op-summary-label {
+      font-size: 9.5px;
+      letter-spacing: 0;
+    }
+
+    #opSummaryRow .op-summary-meta {
+      font-size: 10.5px;
+    }
+
+    #opSummaryRow .panel-collapse-toggle {
+      padding: 0 5px;
+      font-size: 10.5px;
+    }
+
+    #opSummaryRow .panel-collapse-toggle::after {
+      display: none;
+    }
+  }
+
+  @media (max-width: 350px) {
+    #opSummaryRow:not([data-op-tier="we"]) .op-summary-label {
+      display: none;
+    }
+  }
+
+  /* B50 Mean Rating Summary Bar · Keep single-line compact on mobile */
+  #viewNote .b50-stat-summary:has(> .b50-mixed-toggle157) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 4px 6px;
+    white-space: nowrap;
+  }
+
+  #viewNote .b50-stat-summary > .b50-mixed-toggle157 {
+    flex: 0 0 auto;
+    margin-left: auto;
+    min-height: 25px;
+    height: 25px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    border-radius: var(--ds-r-sm);
+  }
+
+  @media (max-width: 640px) {
+    #viewNote .b50-stat-summary:has(> .b50-mixed-toggle157) {
+      padding: 5px 8px;
+      font-size: 11px;
+      letter-spacing: -0.01em;
+    }
+
+    #viewNote .b50-stat-summary > .b50-mixed-toggle157 {
+      min-height: 24px;
+      height: 24px;
+      padding: 0 7px;
+      font-size: 11px;
+    }
+  }
+
+  @media (max-width: 380px) {
+    #viewNote .b50-stat-summary:has(> .b50-mixed-toggle157) {
+      padding: 5px 6px;
+      font-size: 10.5px;
+      gap: 4px;
+    }
+
+    #viewNote .b50-stat-summary > .b50-mixed-toggle157 {
+      padding: 0 6px;
+      font-size: 10.5px;
+    }
+  }
+
+  /* Custom Sheet (#comboQueryPanel107) · Strictly Single-Row Compact Header */
+  #comboQueryPanel107 .combo-head107 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-height: 30px;
+  }
+
+  #comboQueryPanel107 .combo-head-left107 {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  #comboQueryPanel107 .combo-head-actions114 {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+    flex: 0 0 auto;
+  }
+
+  #comboQueryPanel107 .combo-del-toggle313 {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 8px;
+    gap: 4px;
+    box-sizing: border-box;
+    font-size: 12px;
+  }
+
+  #comboQueryPanel107 .combo-head-actions114 > .btn {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    border-radius: var(--ds-r-sm);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    #comboQueryPanel107 .combo-head107 {
+      gap: 4px;
+      min-height: 28px;
+    }
+
+    #comboQueryPanel107 .combo-title107 {
+      font-size: 12.5px;
+    }
+
+    #comboQueryPanel107 .combo-head-actions114 {
+      gap: 4px;
+    }
+
+    #comboQueryPanel107 .combo-del-toggle313 {
+      min-height: 26px;
+      height: 26px;
+      padding: 0 7px;
+      gap: 3.5px;
+      font-size: 11.5px;
+    }
+
+    #comboQueryPanel107 .combo-del-toggle313 input {
+      width: 13px;
+      height: 13px;
+    }
+
+    #comboQueryPanel107 .combo-head-actions114 > .btn {
+      min-height: 26px;
+      height: 26px;
+      padding: 0 7px;
+      font-size: 11.5px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    #comboQueryPanel107 .combo-active-pill114 {
+      display: none;
+    }
+  }
+
+  @media (max-width: 380px) {
+    #comboQueryPanel107 {
+      padding: 5px 8px;
+    }
+
+    #comboQueryPanel107 .combo-title107 {
+      font-size: 12px;
+    }
+
+    #comboQueryPanel107 .combo-head-actions114 {
+      gap: 3px;
+    }
+
+    #comboQueryPanel107 .combo-del-toggle313 {
+      padding: 0 5px;
+      gap: 3px;
+      font-size: 11px;
+    }
+
+    #comboQueryPanel107 .combo-head-actions114 > .btn {
+      padding: 0 6px;
+      font-size: 11px;
+    }
+  }
+
+  @media (max-width: 345px) {
+    #comboQueryPanel107 .combo-title107 {
+      font-size: 11px;
+    }
+
+    #comboQueryPanel107 .combo-head-actions114 {
+      gap: 2px;
+    }
+
+    #comboQueryPanel107 .combo-del-toggle313 {
+      padding: 0 4px;
+      gap: 2px;
+      font-size: 10.5px;
+    }
+
+    #comboQueryPanel107 .combo-del-toggle313 input {
+      width: 12px;
+      height: 12px;
+    }
+
+    #comboQueryPanel107 .combo-head-actions114 > .btn {
+      padding: 0 4px;
+      font-size: 10.5px;
     }
   }
 
@@ -2797,10 +3092,21 @@
     background-image: linear-gradient(105deg, #ff64b4 0%, #ffe066 28%, #34f5b5 56%, #5cc8ff 78%, #c084fc 100%);
   }
 
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-green { background-image: linear-gradient(100deg, #136b3f, #36a369, #136b3f); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-orange { background-image: linear-gradient(100deg, #9a4909, #dd8621, #9a4909); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-red { background-image: linear-gradient(100deg, #a81e39, #e25c70, #a81e39); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-purple { background-image: linear-gradient(100deg, #622285, #a66ccc, #622285); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-bronze { background-image: linear-gradient(100deg, #82481e, #c7844d, #82481e); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-silver { background-image: linear-gradient(100deg, #28547e, #679dbf, #28547e); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-gold { background-image: linear-gradient(100deg, #805000, #c89418, #805000); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-platinum { background-image: linear-gradient(100deg, #6e5a32, #ae9a6a, #6e5a32); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-rainbow { background-image: linear-gradient(100deg, #a34370, #a2740e, #19816f, #326fa1, #7646a7, #a34370); }
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-label-extreme { background-image: linear-gradient(100deg, #830a41, #8c5700, #005c55, #073b82, #441077, #830a41); }
+
   /* Dark classic themes: the profile OP strip keeps the light-theme translucent
      white fill (design-system114 only fixes paradiselost without a board),
-     which puts white numbers on a pale bar. */
-  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .player-home.compact-profile:not(.theoretical-profile) .compact-op {
+     which puts white numbers on a pale bar when no prestige board is active. */
+  body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .player-home.compact-profile.possession-none:not(.theoretical-profile) .compact-op {
     background-color: rgba(16, 23, 36, 0.62);
   }
 

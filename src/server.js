@@ -447,6 +447,7 @@ function withNationalReleases180(source,jpRef=null,now=Date.now()){
    const mappedSong={
     ...refSong,
     genre:JP_TO_CN_GENRE180[refSong.genre]||refSong.genre,
+    jp_release_date:refSong.jp_release_date||refSong.release_date||'',
     release_date:rel.date,
     ...lockTags,
     difficulties:(refSong.difficulties||[]).filter(d=>d.difficulty>=0&&d.difficulty<5).map(d=>({
@@ -754,7 +755,7 @@ function compactStoredCharacters137(entries,player){
 }
 function enrichOwnedCharacters137(entries,player){
  return normalizeOwnedCharacters137(entries,player).map(item=>{
-  const cat=avatarByGameId.get(item.id);
+  const cat=avatarByGameId.get(item.id)||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(item.name):null);
   let fullCat=cat;
   if(cat&&cat.kind!=='sega'&&Number.isInteger(item.id)){
    const baseCand=avatarByGameId.get(Math.floor(item.id/10)*10);
@@ -1036,7 +1037,7 @@ async function importFileData(request,env){
  let scores=cleanImportScores(b.scores),skipped=0,songById305=null,validKeys305=null;
  if(provider==='json'){
   const catalog=await queryCatalogFor(region==='cn'?'cn':'jp',region==='cn'?24500:defaultConstantVersion('jp'),env);
-  const allSongs=[...catalog.songs,...(catalog.deletedSongs||[]),...(DELETED_SONGS_JP?.songs||[])];
+  const allSongs=[...catalog.songs,...(catalog.deletedSongs||[]),...(catalog.worldsEndSongs||[]),...(DELETED_SONGS_JP?.songs||[])];
   songById305=new Map();
   for(const s of allSongs)if(Number.isInteger(Number(s?.id))&&!songById305.has(Number(s.id)))songById305.set(Number(s.id),s);
   const keys=new Set(allSongs.flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficulty)));
@@ -1065,7 +1066,8 @@ async function importFileData(request,env){
  const incomingRecents=cleanImportRecents305(b.recents,songById305||(typeof buildRinnetSongMap==='function'?buildRinnetSongMap():null),validKeys305);
  const nextRecents=incomingRecents.length?incomingRecents:(Array.isArray(previous?.recents)?previous.recents:[]);
  const nowIso=new Date(now).toISOString();
- const payload={player:nextPlayer,scores:merged,recents:nextRecents,...(mergedChars.length?{characters:mergedChars}:{}),partial:true,jsonCatalog:region,meta:{provider:provider==='json'?'JSON 导入':'CSV 导入',fileImport:true,importFormat:format,jsonCatalog:region,version:versionOf(env),readAt:nowIso,...(nextPlayer.net?.lastPlay?{playerUploadedAt:nextPlayer.net.lastPlay}:{}),...(nextRecents.length?{recentsStatus:'ready',recentsReadAt:incomingRecents.length?nowIso:(previous?.meta?.recentsReadAt||nowIso)}:{}),...(mergedChars.length?{charactersStatus:'ready',charactersReadAt:nowIso}:{}),importRevision:revision,importedCount:scores.length,skipped,previousCount:previous?.scores?.length||0,warnings:[]}};
+ const fileMetaVersion=region==='cn'?versionOf(env):(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500);
+ const payload={player:nextPlayer,scores:merged,recents:nextRecents,...(mergedChars.length?{characters:mergedChars}:{}),partial:true,jsonCatalog:region,meta:{provider:provider==='json'?'JSON 导入':'CSV 导入',fileImport:true,importFormat:format,jsonCatalog:region,version:fileMetaVersion,readAt:nowIso,...(nextPlayer.net?.lastPlay?{playerUploadedAt:nextPlayer.net.lastPlay}:{}),...(nextRecents.length?{recentsStatus:'ready',recentsReadAt:incomingRecents.length?nowIso:(previous?.meta?.recentsReadAt||nowIso)}:{}),...(mergedChars.length?{charactersStatus:'ready',charactersReadAt:nowIso}:{}),importRevision:revision,importedCount:scores.length,skipped,previousCount:previous?.scores?.length||0,warnings:[]}};
  const preMatched=matchAvatarByCharacterId(payload);
  if(preMatched)payload.meta.characterAvatar={characterId:extractPlayerCharacterId(payload),matched:true,avatarId:preMatched.id,avatarName:preMatched.name};
  const initialPreferences=source?(source.preferences||'{}'):(preMatched?JSON.stringify({avatar:preMatched.id}):'{}');
@@ -1143,7 +1145,7 @@ async function listSources(user,env,ctx=null){
    const q=env.DB.prepare('UPDATE sources SET summary_meta=?,sample_eligible=? WHERE id=? AND summary_meta IS NULL').bind(metaStr,computedElig,r.id).run().catch(()=>{});
    if(ctx?.waitUntil)ctx.waitUntil(q);
   }
-  const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=charaId!=null?(avatarByGameId.get(Number(charaId))||null):matchAvatarByCharacterId(p);
+  const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=(charaId!=null&&avatarByGameId.get(Number(charaId)))||matchAvatarByCharacterId(p)||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(p.player?.characterName):null);
   if(p?.player?.trophy&&typeof reconcileTrophyWithCatalog299==='function')p.player={...p.player,trophy:reconcileTrophyWithCatalog299(p.player.trophy,p.scores)};
   const elig=Boolean(computedElig);
   return {id:r.id,provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,partial:!!p.partial,syncable:r.mode!=='prod-snapshot'&&!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
@@ -1419,7 +1421,8 @@ async function syncSampleAfterSourceChange(sourceId,user,env){
 let lbSongCatalogCache107=null;
 async function getLeaderboardSongIndex107(env){
  if(lbSongCatalogCache107)return lbSongCatalogCache107;
- const [cnCat,jpCat]=await Promise.all([queryCatalogFor('cn',24500,env),queryCatalogFor('jp_all',25000,env).catch(()=>queryCatalogFor('jp',25000,env))]);
+ const jpLbVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const [cnCat,jpCat]=await Promise.all([queryCatalogFor('cn',24500,env),queryCatalogFor('jp_all',jpLbVer,env).catch(()=>queryCatalogFor('jp',jpLbVer,env))]);
  const byId=new Map();
  const mergeSong=(s,isCn)=>{
   if(!s||!Number.isSafeInteger(s.id)||s.id<0)return;
@@ -1865,9 +1868,9 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    try{pref=JSON.parse(s.preferences||'{}');}catch{}
    const charaId=meta?.player?.characterId!=null?Number(meta.player.characterId):null;
    const equippedId=s.equipped_character_id??charaId;
-   const equippedAvatar=equippedId==null?null:avatarByGameId.get(Number(equippedId));
+   const equippedAvatar=(equippedId!=null&&avatarByGameId.get(Number(equippedId)))||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(s.character_name||meta?.player?.characterName):null)||null;
    const equippedName=(typeof s.character_name==='string'&&s.character_name.trim().slice(0,100))||equippedAvatar?.name||null;
-   const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID);
+   const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(equippedAvatar?.id||(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID));
    const avatarUrl=s.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId)+'?head=1');
    if(typeof reconcileTrophyWithCatalog299==='function'){
     if(pref?.trophyDisplay)pref.trophyDisplay=reconcileTrophyWithCatalog299(pref.trophyDisplay);
@@ -2925,7 +2928,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
     kind:u.searchParams.get('kind')||'constants',
     level:u.searchParams.get('level')||'13',
     region:u.searchParams.get('region')||'jp',
-    version:Number(u.searchParams.get('version'))||25000,
+    version:Number(u.searchParams.get('version'))||(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500),
     difficulty:u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null,
     sourceId:u.searchParams.get('sourceId')||'',
     ...(u.searchParams.get('theme')?{theme:u.searchParams.get('theme')}:{}),
@@ -3196,7 +3199,8 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/manual-scores'&&method==='POST'){
   const user=await session(request,env),b=await body(request),id=b.id,d=b.level_index,score=b.score,mark=score===1010000?'alljusticecritical':b.full_combo||null;
   if(!Number.isSafeInteger(id)||id<0||!Number.isInteger(d)||d<0||d>4||!Number.isInteger(score)||score<0||score>1010000||![null,'fullcombo','alljustice','alljusticecritical'].includes(mark)||mark==='alljusticecritical'&&score!==1010000||mark==='alljustice'&&score<1000000||mark==='fullcombo'&&score<500000)throw new AppError('曲目、难度、分数或达成标记无效');
-  const catalog=await queryCatalogFor('jp',25000,env),song=catalog.songs.find(s=>s.id===id),diffObj=song?.difficulties.find(x=>x.difficulty===d);if(!diffObj)throw new AppError('该谱面不在日服曲库中');
+  const jpManualVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const catalog=await queryCatalogFor('jp_all',jpManualVer,env),song=catalog.songs.find(s=>s.id===id),diffObj=song?.difficulties.find(x=>x.difficulty===d);if(!diffObj)throw new AppError('该谱面不在日服曲库中');
   const chartNotes=typeof diffObj.notes==='number'?diffObj.notes:diffObj.notes?.total;
   if(typeof isImpossibleVoidScore127==='function'&&isImpossibleVoidScore127(score,chartNotes))throw new AppError('该分数处于谱面物量物理不可达区间，请核对实际分数');
   const now=Date.now(),record={id,level_index:d,score,full_combo:mark,full_chain:null,manual:true,updated_at:now},key=id+':'+d,payload=JSON.stringify({records:{[key]:record}}),jsonPath='$.records."'+key+'"';

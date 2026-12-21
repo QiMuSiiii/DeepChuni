@@ -46,10 +46,13 @@ function rinnetRankOf(score){
  return [['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000],['aa',925000],['a',900000],['bbb',800000],['bb',700000],['b',600000],['c',500000],['d',0]].find(x=>score>=x[1])?.[0]||'d';
 }
 
-function buildRinnetSongMap(){
+function buildRinnetSongMap(jpCat=null){
  const byId=new Map();
- for(const s of CATALOG?.songs||[])if(Number.isInteger(Number(s?.id)))byId.set(Number(s.id),s);
- for(const s of DELETED_SONGS_JP?.songs||[])if(Number.isInteger(Number(s?.id))&&!byId.has(Number(s.id)))byId.set(Number(s.id),s);
+ const add=list=>{for(const s of list||[])if(Number.isInteger(Number(s?.id))&&!byId.has(Number(s.id)))byId.set(Number(s.id),s);};
+ add(jpCat?.songs);
+ add(jpCat?.worldsEndSongs);
+ add(CATALOG?.songs);
+ add(DELETED_SONGS_JP?.songs);
  return byId;
 }
 
@@ -86,12 +89,12 @@ function resolveTrophyListFromIds305(rawTrophyIds,extraEquipped=[],trophyById=nu
  return ownedTrophies;
 }
 
-function normalizeRinnetPayload(raw,env,serverKey='rinnet'){
+function normalizeRinnetPayload(raw,env,serverKey='rinnet',jpCat=null){
  const spec=PRIVATE_SERVER_SPECS[serverKey]||PRIVATE_SERVER_SPECS.rinnet;
  const ud=raw?.userData&&typeof raw.userData==='object'?raw.userData:{};
  const userId=String(raw?.userId||'').replace(/\D+/g,'');
  if(!userId)throw new AppError(`${spec.label} 未返回有效的玩家标识`,502,'RINNET_INCOMPLETE');
- const songById=buildRinnetSongMap();
+ const songById=buildRinnetSongMap(jpCat);
  const avatarLookup=typeof buildAvatarLookup224==='function'?buildAvatarLookup224():{byGameId:new Map()};
  const trophyById=buildRinnetTrophyMap305();
 
@@ -262,7 +265,7 @@ function normalizeRinnetPayload(raw,env,serverKey='rinnet'){
    privateServer:spec.key,
    region:spec.regionLabel,
    jsonCatalog:'jp',
-   version:25000,
+   version:typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500,
    romVersion:ud.lastRomVersion||null,
    dataVersion:ud.lastDataVersion||null,
    readAt:nowIso,
@@ -273,7 +276,7 @@ function normalizeRinnetPayload(raw,env,serverKey='rinnet'){
    charactersReadAt:nowIso,
    ownedCharacterCount:characters.length,
    ownedTrophyCount:ownedTrophies.length,
-   warnings:[`${spec.label} 私服卡号数据可参与单曲排行榜，不计入国服总 OP / Rating 榜，成绩按日服 MATE 定数纳入站内统计。`]
+   warnings:[`${spec.label} 私服卡号数据可参与单曲排行榜，不计入国服总 OP / Rating 榜，成绩按日服 MATE PLUS 定数纳入站内统计。`]
   }
  };
 }
@@ -625,11 +628,13 @@ async function syncRinnet(input,env,opts={}){
  const bridgeSecret=String(env?.RINNET_BRIDGE_SECRET||'').trim();
  if(!directKeychip&&(!bridgeUrl||!bridgeSecret))throw new AppError('RinNET 查分中转服务尚未配置，请联系管理员',503,'RINNET_CONFIG');
 
+ const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const jpCat=typeof archivedCatalog==='function'?await archivedCatalog(jpVer).catch(()=>null):null;
  // Fast overseas direct path (Cloudflare Edge -> ea.naominet.live, ~0.4-0.8s, zero GFW traversal)
  if(directKeychip&&typeof globalThis.__dcTcpConnect==='function'){
   try{
    const directData=await rinDirectRead304(raw,env,opts);
-   return normalizeRinnetPayload(directData,env);
+   return normalizeRinnetPayload(directData,env,'rinnet',jpCat);
   }catch(directErr){
    if(directErr instanceof AppError&&directErr.status===404)throw directErr;
    console.warn('rinnet.direct_fallback',String(directErr?.message||directErr));
@@ -667,7 +672,7 @@ async function syncRinnet(input,env,opts={}){
   const msg=data?.error||(status===404?'RinNET 未找到该 20 位卡号，请确认卡号正确且已在 RinNET 游玩过':'RinNET 成绩读取失败，请稍后重试');
   throw new AppError(msg,status===404?404:status===429?429:502,'RINNET_UPSTREAM');
  }
-  return normalizeRinnetPayload(data,env,'rinnet');
+  return normalizeRinnetPayload(data,env,'rinnet',jpCat);
 }
 
 // --- ShiroNet (standard ARTEMiS All.Net DFI + AimeDB + deflate ChuniServlet) ---
@@ -971,8 +976,12 @@ async function syncShiroNet(input,env,opts={}){
  if(!keychip)throw new AppError('ShiroNet 卡号直连尚未配置，请联系管理员',503,'SHIRONET_CONFIG');
  if(typeof globalThis.__dcTcpConnect!=='function')throw new AppError('当前运行环境不支持 ShiroNet TCP 直连，请联系管理员',503,'SHIRONET_CONFIG');
  try{
-  const directData=await shiroDirectRead(raw,env,opts);
-  return normalizeRinnetPayload(directData,env,'shironet');
+  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const [directData,jpCat]=await Promise.all([
+   shiroDirectRead(raw,env,opts),
+   typeof archivedCatalog==='function'?archivedCatalog(jpVer).catch(()=>null):Promise.resolve(null)
+  ]);
+  return normalizeRinnetPayload(directData,env,'shironet',jpCat);
  }catch(err){
   if(err instanceof AppError)throw err;
   console.warn('shironet.direct_error',String(err?.message||err));

@@ -40,7 +40,7 @@ body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)
   border-radius:14px;background:var(--glass-surface);box-shadow:var(--glass-shadow);overflow:visible;
  }
  body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88>summary{
-  cursor:pointer;font-size:12px;line-height:1.5;padding:8px 12px;font-weight:700;color:#4a3966;list-style-position:inside;
+  cursor:pointer;display:block;width:100%;box-sizing:border-box;font-size:12px;line-height:1.4;padding:8px 11px;font-weight:700;color:#4a3966;list-style-position:inside;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  }
  body[data-art-theme=mate]:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88>summary{color:#5a410e}
  body:is([data-view=profile],[data-view=records],[data-view=op]) #recordsOptions88[open]>summary{

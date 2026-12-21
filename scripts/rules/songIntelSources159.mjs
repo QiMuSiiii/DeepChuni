@@ -9,11 +9,20 @@ export function intelSongs(cn, snapshots, deleted) {
     const catalog = snap.gzip ? JSON.parse(gunzipSync(Buffer.from(snap.gzip, 'base64'))) : snap;
     const rows = catalog.songs || catalog.data?.songs || catalog;
     if (!Array.isArray(rows)) throw Error('Unknown historical catalog format');
-    for (const song of rows) if (!songs.has(Number(song.id))) songs.set(Number(song.id), song);
+    for (const song of [...rows, ...(catalog.worldsEndSongs || [])]) {
+      const id = Number(song.id);
+      const prev = songs.get(id);
+      if (!prev) songs.set(id, song);
+      else if (!prev.jp_release_date && (song.jp_release_date || song.release_date)) {
+        prev.jp_release_date = song.jp_release_date || song.release_date;
+      }
+    }
   }
   for (const song of deleted.songs) {
     const id = Number(song.id);
-    if (!songs.get(id)?.inCn) songs.set(id, { ...song, ...songs.get(id), deleted: true });
+    const prev = songs.get(id);
+    if (!prev?.inCn) songs.set(id, { ...song, ...prev, jp_release_date: song.jp_release_date || song.release_date || prev?.jp_release_date, deleted: true });
+    else if (!prev.jp_release_date) prev.jp_release_date = song.jp_release_date || song.release_date;
   }
   return songs;
 }

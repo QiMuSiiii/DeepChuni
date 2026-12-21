@@ -311,37 +311,38 @@ body #comboQueryPanel107{
  box-shadow:0 3px 12px -6px rgba(15,23,42,.08)!important;
 }
 body #comboQueryPanel107 .combo-head107{
- padding:0!important;
- gap:6px 8px!important;
- min-height:32px!important;
- flex-wrap:nowrap!important;
- align-items:center!important;
+ padding:0;
+ gap:6px 8px;
+ min-height:30px;
+ flex-wrap:nowrap;
+ align-items:center;
 }
 body #comboQueryPanel107 .combo-head-left107{
- gap:6px!important;
- min-width:0!important;
- flex:1 1 auto!important;
+ gap:6px;
+ min-width:0;
+ flex:1 1 auto;
  overflow:hidden;
 }
 body #comboQueryPanel107 .combo-title107{
- font-size:13px!important;
- white-space:nowrap!important;
+ font-size:13px;
+ white-space:nowrap;
 }
 body #comboQueryPanel107 .combo-head-actions114{
- display:inline-flex!important;
- align-items:center!important;
- gap:6px!important;
- flex:0 0 auto!important;
+ display:inline-flex;
+ align-items:center;
+ flex-wrap:nowrap;
+ gap:6px;
+ flex:0 0 auto;
 }
 body #comboQueryPanel107 .combo-head-actions114 > .btn{
- height:30px!important;
- min-height:30px!important;
- padding:0 10px!important;
- font-size:12px!important;
- border-radius:9px!important;
- white-space:nowrap!important;
- line-height:1!important;
- margin:0!important;
+ height:28px;
+ min-height:28px;
+ padding:0 9px;
+ font-size:12px;
+ border-radius:8px;
+ white-space:nowrap;
+ line-height:1;
+ margin:0;
 }
 body #comboQueryPanel107 .combo-body107{
  margin-top:8px!important;
@@ -349,16 +350,16 @@ body #comboQueryPanel107 .combo-body107{
 }
 @media(max-width:640px){
  body #comboQueryPanel107{
-  padding:5px 10px!important;
+  padding:5px 10px;
  }
  body #comboQueryPanel107 .combo-hint114{
-  display:none!important;
+  display:none;
  }
  body #comboQueryPanel107 .combo-head-actions114 > .btn{
-  height:29px!important;
-  min-height:29px!important;
-  padding:0 9px!important;
-  font-size:12px!important;
+  height:27px;
+  min-height:27px;
+  padding:0 8px;
+  font-size:11.5px;
  }
 }
 body[data-art-theme="paradiselost"] dialog.cmd-guide-dialog151 .arcade-tabs151.cmd-seg-tabs151,

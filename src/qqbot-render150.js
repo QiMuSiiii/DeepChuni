@@ -1030,12 +1030,13 @@ async function qq152BrowserSongOverview(data,region,version,resolvedTheme){
   .catch(()=>({}))
   .then(manifest=>shareExportImage(manifest[jacketId]||`/jacket/${jacketId}?v=103`,4000))
   .then(img=>img||shareExportImage(`/jacket/${jacketId}?v=90`,3000));
- const [images,jacketImg,xverseLogo,xvxLogo,mateLogo]=await Promise.all([
+ const [images,jacketImg,xverseLogo,xvxLogo,mateLogo,matePlusLogo]=await Promise.all([
   shareExportLoadAssets(assetModel,()=>{}),
   jacketPromise,
   shareExportImage('/theme/art-xverse-logo',3000),
   shareExportImage('/theme/art-xvx-logo',3000),
-  shareExportImage('/theme/art-mate-logo',3000)
+  shareExportImage('/theme/art-mate-logo',3000),
+  shareExportImage('/theme/art-mate-plus-logo',3000)
  ]);
 
  const canvas=document.createElement('canvas');
@@ -1111,7 +1112,7 @@ async function qq152BrowserSongOverview(data,region,version,resolvedTheme){
 
  // Official Version Logos right above the 3 constant columns (y = 156..206), driven by songInfo.recentVersions
  const logoCenterY=181;
- const recentVers150=Array.isArray(info?.recentVersions)&&info.recentVersions.length===3?info.recentVersions:[24000,24500,25000];
+ const recentVers150=Array.isArray(info?.recentVersions)&&info.recentVersions.length===3?info.recentVersions:[24500,25000,25500];
  for(let ci=0;ci<3;ci++){
   const cv=Number(recentVers150[ci]),cx=colVerX[ci];
   if(cv===24000){
@@ -1124,7 +1125,9 @@ async function qq152BrowserSongOverview(data,region,version,resolvedTheme){
    if(mateLogo&&mateLogo.naturalWidth)shareCanvasImageContain108(ctx,mateLogo,cx-52,logoCenterY-25,104,50,0.5,0.5);
    else qq152StrokeFillText(ctx,'MATE',cx,logoCenterY+6,84,16,inkMain,inkHalo,900,2,'center');
   }else if(cv===25500){
-   if(mateLogo&&mateLogo.naturalWidth){
+   if(matePlusLogo&&matePlusLogo.naturalWidth){
+    shareCanvasImageContain108(ctx,matePlusLogo,cx-52,logoCenterY-25,104,50,0.5,0.5);
+   }else if(mateLogo&&mateLogo.naturalWidth){
     shareCanvasImageContain108(ctx,mateLogo,cx-54,logoCenterY-26,84,44,0.5,0.5);
     qq152StrokeFillText(ctx,'PLUS',cx+34,logoCenterY+14,38,11,'#ec4899',inkHalo,900,2.2,'center');
    }else{

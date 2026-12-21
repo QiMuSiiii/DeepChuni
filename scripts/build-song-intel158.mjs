@@ -153,7 +153,7 @@ const VERSION_LABELS = {
   14000: 'CHUNITHM CRYSTAL', 14500: 'CHUNITHM CRYSTAL PLUS', 15000: 'CHUNITHM PARADISE', 15500: 'CHUNITHM PARADISE LOST',
   20000: 'CHUNITHM NEW!!', 20500: 'CHUNITHM NEW PLUS!!', 21000: 'CHUNITHM SUN', 21500: 'CHUNITHM SUN PLUS',
   22000: 'CHUNITHM LUMINOUS', 22500: 'CHUNITHM LUMINOUS PLUS', 23000: 'CHUNITHM VERSE',
-  24000: 'CHUNITHM X-VERSE', 24500: 'CHUNITHM X-VERSE-X', 25000: 'CHUNITHM MATE'
+  24000: 'CHUNITHM X-VERSE', 24500: 'CHUNITHM X-VERSE-X', 25000: 'CHUNITHM MATE', 25500: 'CHUNITHM MATE PLUS'
 };
 
 // 5. Build unified sharded Song Intel (1 index + 20 chunks by id % 20)
@@ -182,9 +182,11 @@ for (const [id, song] of [...allSongs.entries()].sort((a, b) => a[0] - b[0])) {
   let jaLines = [];
   let origLines = [];
 
-  // Prefer real JP debut date from wikiwiki lines if present (e.g., "2017/7/20追加") over CN port date
+  // Prefer real JP debut date over CN port date across all song intel records
+  const jpDateVal = song.jp_release_date || (!song.inCn ? song.release_date : '');
   const wikiDateM = wikiText.match(/^[・• \t]*(\d{4}\/\d{1,2}\/\d{1,2})\s*追加(?!\s*(?:ULTIMA|WORLD))/im);
-  if (wikiDateM) { meta.added = wikiDateM[1]; meta.region = '日服'; }
+  if (jpDateVal) { meta.added = jpDateVal; meta.region = '日服'; }
+  else if (wikiDateM) { meta.added = wikiDateM[1]; meta.region = '日服'; }
   else if (song.release_date) { meta.added = song.release_date; meta.region = song.inCn ? '国服' : '曲库'; }
   const unlock = wiki?.unlock || source.row?.wiki_info?.['解禁方法'];
   if (unlock) meta.unlock = unlock;
@@ -292,7 +294,7 @@ for (const [id, song] of [...allSongs.entries()].sort((a, b) => a[0] - b[0])) {
     ti: song.title || '',
     ar: song.artist || '',
     g: song.genre || '',
-    d: song.release_date || '',
+    d: song.jp_release_date || song.release_date || '',
     s: sources,
     t: tags,
     l: (jaLines.join('').length || origLines.join('').length) + zhLines.join('').length,

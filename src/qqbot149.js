@@ -292,7 +292,7 @@ async function qq232BuildRenderData(env,spec,reqMemo=null){
   songInfo={
    song,
    versionTitle:verObj?.title||String(song.version||''),
-   releaseDate:song.release_date||jpSong?.release_date||song.difficulties?.[0]?.release_date||'',
+   releaseDate:jpSong?.jp_release_date||song.jp_release_date||(jpSong&&jpSong!==song?jpSong.release_date:'')||song.release_date||song.difficulties?.[0]?.release_date||'',
    recentVersions,
    recentConstants,
    sdvxChart:spec.sdvxId?{folder:spec.sdvxFolder||String(spec.sdvxId).slice(0,2),sid:String(spec.sdvxId),diffKey:String(spec.diffKey||'mst'),weId:spec.weId||null,weInfo:spec.weInfo||null}:null
@@ -494,7 +494,7 @@ function qq149ScopeCaption(spec){
  }
  const verDisplay=spec.versionName
   ||(typeof QQ132_VERSION_DISPLAY151==='object'&&QQ132_VERSION_DISPLAY151[spec.version])
-  ||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'X-VERSE-X':'MATE');
+  ||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'MATE':'MATE PLUS');
  return regLabel+' · '+verDisplay;
 }
 function qq149Caption(spec){

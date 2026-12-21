@@ -109,7 +109,7 @@ async function buildAuditSongsCatalog222(env){
    const nums=Object.keys(HISTORY_SNAPSHOTS).map(Number).filter(v=>Number.isInteger(v)&&v>=25000);
    if(nums.length)return Math.max(...nums);
   }
-  return 25000;
+  return typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
  })();
  const cacheKey=`jp_all:${latestJpVersion}:${r2Rev}:${jpEpoch}`;
  if(cachedAuditSongsIndex222&&cachedAuditSongsIndex222.cacheKey===cacheKey)return cachedAuditSongsIndex222;
@@ -287,8 +287,9 @@ export async function adminScoreSongSearch222(env,query,records){
  const tokens=String(query).trim().split(/\s+/).map(normAuditText222).filter(Boolean);
  if(!tokens.length)return new Set();
  await ensureLiveCatalogData223(env);
+ const jpLatestVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
  const [overrides,cn,jp]=await Promise.all([
-  loadAliasOverrides222(env),queryCatalogFor('cn_all',24527,env),queryCatalogFor('jp_all',25000,env)
+  loadAliasOverrides222(env),queryCatalogFor('cn_all',24527,env),queryCatalogFor('jp_all',jpLatestVer,env)
  ]);
  const songs=new Map();
  const chartCredits=new Map();
