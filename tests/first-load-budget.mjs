@@ -11,8 +11,8 @@ const BUDGET = {
   maxRequests: 26,
   maxTotalRawKB: 5950,
   maxTotalBrKB: 1500,
-  maxAppJsRawKB: 1475,
-  maxAppJsBrKB: 380,
+  maxAppJsRawKB: 1455,
+  maxAppJsBrKB: 377,
   maxAppCssRawKB: 1640,
   maxAppCssBrKB: 226,
   forbidOnBoot: [

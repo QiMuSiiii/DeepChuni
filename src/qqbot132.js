@@ -1514,7 +1514,7 @@ function qq185ParseRatingBandToken(raw){
  return null;
 }
 function qq132Options(input,parseOpts={}){
- let region=null,includeDeleted=false,excludeDeleted=false,version=null,versionName='',theme='',sourceSpec='',mixed=false,fittedMode='',rawWords=input.split(/\s+/).filter(Boolean),full=false,ascending=false,playedOnly=null,source='merged',sourceExplicit=false,rateScope='merged',rateScopeExplicit=false,sameBand=false,ratingBandSpec=null,page=1;
+ let region=null,includeDeleted=false,excludeDeleted=false,version=null,versionName='',theme='',sourceSpec='',mixed=false,fittedMode='',rawWords=input.split(/\s+/).filter(Boolean),full=false,ascending=false,noGroup=false,playedOnly=null,source='merged',sourceExplicit=false,rateScope='merged',rateScopeExplicit=false,sameBand=false,ratingBandSpec=null,page=1;
  // Split glued level+option or region+level tokens such as "12+已游玩", "12+mas+ult", "15日服曲库", "日服14.9", "14.9仅站内", "14.9同分段", "15拟合" without affecting song titles.
  const words=[];
  const regionTokRe=/^(?:国服曲库|国服定数|国服|国库|cn曲库|cn|日服\+删除曲|日服含删除曲|日服曲库|日服定数|日服全曲|日服|日库|jp曲库|jp_all|jpall|jp)$/i;
@@ -1584,6 +1584,7 @@ function qq132Options(input,parseOpts={}){
   else if(word==='仅已游玩'||word==='仅显示已游玩'||word==='已游玩'||word==='仅已打'||word==='已打'||upper==='PLAYED')playedOnly=true;
   else if(word==='全部谱面'||word==='等级下全部谱面'||word==='等级全部'||word==='全部'||word==='含未游玩'||upper==='ALL')playedOnly=false;
   else if(word==='升序'||upper==='ASC')ascending=true;
+  else if(word==='不分组'||upper==='NOGROUP')noGroup=true;
   else if(word==='拟合站内'||word==='拟合定数站内')fittedMode='site';
   else if(word==='拟合站外'||word==='拟合定数站外')fittedMode='ext';
   else if(word==='拟合混合'||word==='拟合定数混合'||word==='拟合定数'||word==='拟合'||upper==='FITTED'||upper==='FIT')fittedMode=fittedMode||'hyb';
@@ -1604,7 +1605,7 @@ function qq132Options(input,parseOpts={}){
  }
  const difficulties=diffSet.size?[...diffSet].sort((a,b)=>a-b):null;
  const difficulty=difficulties?difficulties[0]:null;
- return {region,includeDeleted,excludeDeleted,version,versionName,theme,sourceSpec,mixed,fittedMode,difficulty,difficulties,full,ascending,playedOnly,source,sourceExplicit,rateScope,rateScopeExplicit,sameBand,ratingBandSpec,page:Math.max(1,Math.min(200,page)),positional};
+ return {region,includeDeleted,excludeDeleted,version,versionName,theme,sourceSpec,mixed,fittedMode,difficulty,difficulties,full,ascending,noGroup,playedOnly,source,sourceExplicit,rateScope,rateScopeExplicit,sameBand,ratingBandSpec,page:Math.max(1,Math.min(200,page)),positional};
 }
 function qq132Charts(songs,allowDeleted=false){
  return songs.flatMap(song=>song.difficulties.filter(d=>d.difficulty>=0&&d.difficulty<5&&!d.disabled&&(allowDeleted||!d.deleted)&&releaseVisible(d.release_date,'cn')).map(d=>({
@@ -3698,8 +3699,8 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   const historical=!fittedScopeMode209&&baseVer<24500&&version!==23026&&version!==24527;
   const fitLabel209=fittedScopeMode209?(typeof fittedModeLabel188==='function'?fittedModeLabel188(fittedScopeMode209,true):fittedScopeMode209):'';
   const baseNote=fittedScopeMode209?(regDisplay+' · 拟合定数('+fitLabel209+')'):(historical?'日服 · '+(options.versionName||QQ132_VERSION_DISPLAY151[version]):scope);
-  return qq149ImageResult({...imageSpec,kind:'constants',level:cr183?'const-range':level,...(cr183?{constRange:cr183}:{}),...(fittedScopeMode209?{fittedMode:fittedScopeMode209}:{}),
-   region:historical?'jp':region,note:baseNote+(diffTag?' · '+diffTag:'')});
+  return qq149ImageResult({...imageSpec,kind:'constants',level:cr183?'const-range':level,...(cr183?{constRange:cr183}:{}),...(fittedScopeMode209?{fittedMode:fittedScopeMode209}:{}),...(options.noGroup?{grouping:'none'}:{}),
+   region:historical?'jp':region,note:baseNote+(diffTag?' · '+diffTag:'')+(options.noGroup?' · 不分组':'')});
  }
  const imageExtra255=player?._reqMemo?{reqMemo:player._reqMemo}:null;
  if(name==='old30'){
@@ -3760,8 +3761,8 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   if(!cr183&&!qq132Level.test(level213))return fittedScopeMode209?'用法 · 拟合fs 14+ / 拟合分数列表 15 / fs 15.0-15.2 拟合（支持 站内/站外/混合 · 已游玩 · mas+ult）':'用法 · fs 12+ / fs 15.0-15.2 / fs 15.0-15.2 op（支持 已游玩 / 全部 / mas+ult / 拟合 / 仅计入op / asc 升序）';
   const playedOnly=options.playedOnly===true;
   const fitLabel209=fittedScopeMode209?(typeof fittedModeLabel188==='function'?fittedModeLabel188(fittedScopeMode209,true):fittedScopeMode209):'';
-  return qq149ImageResult({...imageSpec,kind:'level',level:cr183?'const-range':level213,...(cr183?{constRange:cr183}:{}),...(fittedScopeMode209?{fittedMode:fittedScopeMode209}:{}),...(opContribOnly213?{opContribOnly:true}:{}),ascending:options.ascending,playedOnly,
-   note:scope+(opContribOnly213?' · 仅计入 OP':'')+(fitLabel209?` · 拟合(${fitLabel209})`:'')+(diffTag?' · '+diffTag:'')+(playedOnly?' · 仅已游玩':'')},imageExtra255);
+  return qq149ImageResult({...imageSpec,kind:'level',level:cr183?'const-range':level213,...(cr183?{constRange:cr183}:{}),...(fittedScopeMode209?{fittedMode:fittedScopeMode209}:{}),...(opContribOnly213?{opContribOnly:true}:{}),...(options.noGroup?{grouping:'none'}:{}),ascending:options.ascending,playedOnly,
+   note:scope+(opContribOnly213?' · 仅计入 OP':'')+(fitLabel209?` · 拟合(${fitLabel209})`:'')+(diffTag?' · '+diffTag:'')+(playedOnly?' · 仅已游玩':'')+(options.noGroup?' · 不分组':'')},imageExtra255);
  }
  if(name==='op'||name==='category'){
   const groupWords=['等级','乐曲种类','种类','分类','曲风','版本','定数','细定数','全定数'];

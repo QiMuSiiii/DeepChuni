@@ -153,7 +153,8 @@ async function testServerSpeedAndMystery() {
   // Check that site theme controller does NOT expose 'mystery'
   const appJs = await (await workerApp.fetch(new Request('https://deepchuni.xyz/app.js'), envTestRender, ctx)).text();
   assert.ok(appJs.includes("ART_THEME_VALUES117=['auto','xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin']"), 'Site theme switcher must NOT include mystery');
-  assert.ok(appJs.includes("SHARE_EXPORT_THEME_ORDER142=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery']"), 'Export theme order must include mystery as the VERY LAST item');
+  const exportJs = await (await workerApp.fetch(new Request('https://deepchuni.xyz/chunks/export.js'), envTestRender, ctx)).text();
+  assert.ok(exportJs.includes("SHARE_EXPORT_THEME_ORDER142=['xvx','mate','luminous','sun','new','paradiselost','crystal','amazon','star','air','origin','mystery']"), 'Export theme order must include mystery as the VERY LAST item');
 
   console.log('PASS Part 1: Lightweight render shell, mystery assets, command parsing, R2 cache hit and export-only theme.');
 }
@@ -184,6 +185,7 @@ async function testBrowserMysteryExports() {
 
     // Open B50 Share Export Dialog and verify '神秘' is the VERY LAST theme card!
     await page.evaluate(() => openShareExport('b50'));
+    await page.click('#shareExportThemeBtn');
     await page.waitForSelector('#shareExportThemeGroup108 [data-export-theme="mystery"]', { timeout: 12000 });
     const exportThemeInfo = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('#shareExportThemeGroup108 [data-export-theme]')];
@@ -291,6 +293,7 @@ async function testBrowserMysteryExports() {
     await mPage.goto(srv.url, { waitUntil: 'networkidle' });
     await mPage.waitForSelector('#profilePage .player-home', { timeout: 12000 });
     await mPage.evaluate(() => openShareExport('op-report'));
+    await mPage.click('#shareExportThemeBtn');
     await mPage.waitForSelector('#shareExportThemeGroup108 [data-export-theme="mystery"]', { timeout: 12000 });
     await mPage.click('#shareExportThemeGroup108 [data-export-theme="mystery"]');
     await mPage.waitForFunction(() => {

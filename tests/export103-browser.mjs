@@ -10,7 +10,7 @@ try{
  await page.goto(server.url);await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&queryCatalog&&!queryBusy);
  let nativeFallbacks=0;const nativeRequest=request=>{const url=new URL(request.url());if(url.pathname.startsWith('/jacket/')&&url.searchParams.get('v')==='103')nativeFallbacks++;};page.on('request',nativeRequest);
  await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});
- assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);assert.equal(nativeFallbacks,0,'bundled manifest URLs must actually load without the legacy fallback');
+ assert.match(await page.evaluate(()=>document.querySelector('#shareExportDialog')?.dataset.exportResult||''),/^\d+×\d+\s*PNG/);assert.equal(nativeFallbacks,0,'bundled manifest URLs must actually load without the legacy fallback');
  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();page.off('request',nativeRequest);report.nativeStaticCovers=true;
  const colors=await page.evaluate(()=>{
   const canvas=document.createElement('canvas');canvas.width=660;canvas.height=200;const ctx=canvas.getContext('2d'),data=[];
@@ -23,6 +23,7 @@ try{
  assert.ok(colors.pixels[2][2]>40,'AJC lamp badge must be vivid pink: '+colors.pixels[2]);
  assert.ok(colors.pixels[3].every(n=>n<40),'unlamped card has no lamp badge: '+colors.pixels[3]);report.markColors=colors.pixels;await fs.writeFile(out+'/fc-aj-ajc-colors.png',Buffer.from(colors.png,'base64'));
  const manifest=await(await context.request.get(server.url+'/api/jackets/manifest')).json();
+ await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
  const info=await page.evaluate(files=>{const model=shareExportModel('level',true,{level:'13+',catalog:queryCatalog,independent:true}),rows=model.groups.flatMap(g=>g.rows),urls=[...new Set(rows.map(r=>files[r.jacket||r.id]).filter(Boolean))];return{rows:rows.length,unique:urls.length,fail:urls[0],transient:urls[1],failIds:[...new Set(rows.filter(r=>files[r.jacket||r.id]===urls[0]).map(r=>String(r.jacket||r.id)))],missing:rows.filter(r=>files[r.jacket||r.id]===urls[0]).length};},manifest.files);
  const art=Buffer.from(await(await fetch(server.url+'/theme/verse-jacket')).arrayBuffer());
  let slow=true,fail=true,transient=true,requests=0,fallbacks=0,completed=0,active=0,maxActive=0;
@@ -43,17 +44,18 @@ try{
  assert.ok(elapsed>20000,'must finish covers after the former 20-second cutoff');assert.ok(fallbacks>0,'transient cover failure retries through same-origin fallback');assert.match(status,new RegExp(info.missing+' 张曲绘缺失'));assert.ok(completed>=info.unique-1);assert.ok(exportConcurrency<=6);
  report.first={elapsed,requests,completed,maxActive,exportConcurrency,fallbacks,expectedMissing:info.missing,status};
  fail=false;slow=false;await page.locator('#shareExportGenerate').click();await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});
- assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);report.retryAllLoaded=true;
+ assert.match(await page.evaluate(()=>document.querySelector('#shareExportDialog')?.dataset.exportResult||''),/^\d+×\d+\s*PNG/);report.retryAllLoaded=true;
  const pending=page.waitForEvent('download');await page.locator('#shareExportDownload').click();const download=await pending;assert.match(download.suggestedFilename(),/LEVEL_13\+_/);await download.saveAs(out+'/level13plus-network-fixture.png');
  // Cancel a new queued batch, then ensure it cannot overwrite the next level.
  slow=true;await page.locator('#shareExportGenerate').click();await page.waitForTimeout(80);await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();const atClose=requests;
  await page.waitForTimeout(delay+150);assert.equal(requests,atClose,'closed export must stop scheduling queued artwork');
- slow=false;await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});assert.equal(await page.locator('#shareExportLevel').inputValue(),'15+');assert.match(await page.locator('#shareExportStatus').innerText(),/已生成\s*\d+×\d+\s*PNG/);report.cancelAndNextGrade=true;
+ slow=false;await page.evaluate(()=>{void openLevelScoreList102('15+');});await page.waitForFunction(()=>document.getElementById('shareExportDownload')?.disabled===false,null,{timeout:15000});assert.equal(await page.locator('#shareExportLevel').inputValue(),'15+');assert.match(await page.evaluate(()=>document.querySelector('#shareExportDialog')?.dataset.exportResult||''),/^\d+×\d+\s*PNG/);report.cancelAndNextGrade=true;
  await page.locator('#shareExportDialog .dialoghead button[aria-label="关闭图片导出"]').click();
  // The custom table's Rating (moved from v146): with a custom filter on, B50 export reports the custom table's own mean,
  // labelled 自定义分表 RATING; the official, mixed B30 and profile exports keep their own Rating and label.
  await page.evaluate(()=>{demoChoice('sample-gold');goto('records');});await page.waitForFunction(()=>current&&queryCatalog&&!queryBusy);
  await page.locator('[data-record-view="b50"]').click();await page.locator('#comboToggleBtn107').click();await page.locator('#comboDiff107').selectOption('2');await page.waitForTimeout(150);
+ await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
  const rating=await page.evaluate(()=>{const opt=extra=>shareExportModel(extra.kind||'b50',true,{catalog:queryCatalog,independent:true,...extra});
   const official=opt({mode:'official',ignoreCombo:true}),combo=opt({mode:'official',ignoreCombo:false}),mixed30=opt({mode:'mixed30',ignoreCombo:true}),profile=opt({kind:'profile'});
   return{official:[official.rating,official.profileRatingLabel],combo:[combo.rating,combo.selectedMean,combo.profileRating,combo.profileRatingLabel,combo.selectedCount],mixed30:[mixed30.rating,mixed30.selectedMean,mixed30.profileRatingLabel],profile:profile.rating};});
@@ -82,7 +84,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#shareExportOpLevelWrap151')?.hidden===false);
  await page.locator('#shareExportOpLevel151').selectOption('14+');await page.locator('#shareExportOpScope151').selectOption('full');
  await page.evaluate(()=>document.querySelector('#shareExportThemeGroup108 [data-export-theme="mate"]').click());
- await page.waitForFunction(()=>{const st=document.querySelector('#shareExportStatus')?.textContent||'';return document.querySelector('#shareExportDownload')?.disabled===false&&st.includes('MATE')&&st.includes('LV 14+');},null,{timeout:25000});
+ await page.waitForFunction(()=>{const st=document.querySelector('#shareExportDialog')?.dataset.exportResult||'';return document.querySelector('#shareExportDownload')?.disabled===false&&st.includes('MATE')&&st.includes('LV 14+');},null,{timeout:25000});
  const opDownload=page.waitForEvent('download');await page.evaluate(()=>document.querySelector('#shareExportDownload').click());
  assert.match((await opDownload).suggestedFilename(),/^CHUNI_OP_LV_14P_FULL_.*_mate\.png$/);
  await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
@@ -90,7 +92,7 @@ try{
  await page.evaluate(()=>{goto('op');const by=document.getElementById('categoryBy');by.value='genre';by.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('exportCategoryOpBtn151').click();});
  await page.waitForSelector('#shareExportDialog[open] #shareExportOpMode151',{state:'attached'});
  await page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:25000});
- const catMode=await page.evaluate(()=>[document.querySelector('#shareExportOpMode151')?.value,document.querySelector('#shareExportStatus')?.textContent||'']);
+ const catMode=await page.evaluate(()=>[document.querySelector('#shareExportOpMode151')?.value,document.querySelector('#shareExportDialog')?.dataset.exportResult||'']);
  assert.equal(catMode[0],'cat-genre','category OP export inherits the genre grouping');assert.match(catMode[1],/乐曲种类/);
  await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
  assert.deepEqual(report.errors,[]);report.status='PASS';await context.close();

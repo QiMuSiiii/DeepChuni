@@ -91,9 +91,8 @@ const HOME_TOOL_LIST=[
  {id:'growth',homeId:'homeGrowth79',shortLabel:'成长记录',label:'成长记录',icon:'',desc:'查看历次同步成长曲线，为每次成长生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
  {id:'versions',homeId:'homeVersionImpact',shortLabel:'定数变化',label:'定数变化',icon:'',desc:'对比国服/日服及版本间定数升降影响',run:()=>openVersionImpact()},
  {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'自定义分表',label:'自定义分表',icon:'',desc:'前往 B50 并展开组合筛选，支持混合与拟合分表',run:()=>{if(typeof window.DeepChuni107?.openComboPanel==='function')window.DeepChuni107.openComboPanel();tab='records';recordsView='b50';goalKeys=null;page=1;render();}},
- {id:'b50-export',homeId:'homeB50Export',shortLabel:'导出分表',label:'导出分表',icon:'',desc:'导出当前 B50 / B30 成绩总览长图',run:()=>openShareExport('b50')},
- {id:'scores',homeId:'homeScoreList102',shortLabel:'导出分数表',label:'导出分数表',icon:'',desc:'按等级查看完整成绩并导出分表图片',run:()=>openShareExport('level')},
- {id:'const-table',homeId:'homeConstTable',shortLabel:'导出定数表',label:'导出定数表',icon:'',desc:'按等级导出定数表，可选择叠加个人成绩',run:()=>openShareExport('const-table')},
+ {id:'b50-export',homeId:'homeB50Export',shortLabel:'导出成绩分表',label:'导出成绩分表',icon:'',desc:'B50、全曲混合或拟合定数 B50 长图',run:()=>openShareExport('b50')},
+ {id:'scores',homeId:'homeScoreList102',shortLabel:'导出定数表',label:'导出定数表',icon:'',desc:'按等级或定数范围导出，可叠加我的成绩',run:()=>openShareExport('table')},
  {id:'qq-bot',homeId:'homeQQBot132',shortLabel:'QQ 绑定',label:'QQ 机器人绑定',icon:'',desc:'关联机器人「大肥鹅」，在 QQ 查询成绩',run:()=>location.assign('/qq-bot?theme='+encodeURIComponent(document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx'))},
  {id:'share',homeId:'homeShareProfile',shortLabel:'制作名片',label:'制作名片',icon:'',desc:'用当前档案制作专属名片，自由搭配角色签名',run:()=>openProfileCardMaker()},
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
@@ -103,7 +102,9 @@ function isAnnualReportVisible(){return document.documentElement.dataset.deepchu
 function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>t.id!=='annual-report'||isAnnualReportVisible());}
 function homeShortcuts(ids){
  const valid=new Set(visibleHomeTools().map(t=>t.id));
- return [...new Set([...(Array.isArray(ids)?ids:[]),...HOME_DEFAULT_SHORTCUTS])].filter(id=>valid.has(id)).slice(0,3);
+ // const-table 已并入 scores
+ const saved=(Array.isArray(ids)?ids:[]).map(id=>id==='const-table'?'scores':id);
+ return [...new Set([...saved,...HOME_DEFAULT_SHORTCUTS])].filter(id=>valid.has(id)).slice(0,3);
 }
 function getHomeShortcuts(){
  try{return homeShortcuts(JSON.parse(localStorage.getItem(HOME_SHORTCUTS_KEY)));}catch{return [...HOME_DEFAULT_SHORTCUTS];}

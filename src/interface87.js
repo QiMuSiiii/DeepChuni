@@ -31,17 +31,16 @@ function recordControls87(){
   const tools=$('#recordsTools');
   if(tools){
    const best=bestRecordsView();
-   if(best&&!$('#exportScoreSheet87')){const b=document.createElement('button');b.id='exportScoreSheet87';b.className='btn gold';b.textContent='导出分表';b.onclick=()=>openShareExport('b50');tools.append(b);}
+   if(best&&!$('#exportScoreSheet87')){const b=document.createElement('button');b.id='exportScoreSheet87';b.className='btn gold';b.textContent='导出图片';b.onclick=()=>openShareExport('b50');tools.append(b);}
    const menu=$('#evolutionRecordTools .insight-tool-menu>div'),manual=$('#manualScoreButton');
    const putInToolMenu=el=>{if(!menu||!el)return;el.classList.remove('btn','manual-entry-button');el.classList.add('tool-menu-item');const anchor=menu.querySelector('.insight-all-tools-btn');if(anchor){if(el.nextElementSibling!==anchor&&(!menu.contains(el)||Array.prototype.indexOf.call(menu.children,el)>Array.prototype.indexOf.call(menu.children,anchor)))menu.insertBefore(el,anchor);}else if(!menu.contains(el))menu.append(el);};
    const restoreOutOfToolMenu=el=>{if(!el)return;el.classList.remove('tool-menu-item');el.classList.add('btn');};
    if(menu&&manual)putInToolMenu(manual);
    tools.querySelector('.b50-scope-filter')?.remove();
    const rank=$('#rankingMode')?.closest('label'),exportButton=$('#exportScoreSheet87'),isSelectionMode=best&&rankingMode==='selection';if(exportButton)exportButton.hidden=!best||isSelectionMode;
-   let levelButton=$('#exportLevelSheet99');if(!levelButton){levelButton=document.createElement('button');levelButton.id='exportLevelSheet99';levelButton.type='button';levelButton.className='btn';levelButton.textContent='导出分数表';levelButton.onclick=()=>openShareExport('level');}
-   let constTableBtn=$('#exportConstantTable126');if(!constTableBtn){constTableBtn=document.createElement('button');constTableBtn.id='exportConstantTable126';constTableBtn.type='button';constTableBtn.className='btn';constTableBtn.textContent='导出定数表';constTableBtn.onclick=()=>openShareExport('const-table');}
+   let levelButton=$('#exportLevelSheet99');if(!levelButton){levelButton=document.createElement('button');levelButton.id='exportLevelSheet99';levelButton.type='button';levelButton.className='btn';levelButton.textContent='导出定数表';levelButton.onclick=()=>openShareExport('table');}
    let opReportBtn=$('#exportOpReportBtn151');if(!opReportBtn){opReportBtn=document.createElement('button');opReportBtn.id='exportOpReportBtn151';opReportBtn.type='button';opReportBtn.className='btn';opReportBtn.textContent='导出 OP 图';opReportBtn.title='导出我的 OP / 分类 OP 进度长图';opReportBtn.onclick=()=>openShareExport('op-report',{opMode:'overview',full:typeof playerOPSelected==='function'?!playerOPSelected():false});}
-   const menuLevel=best&&menu;if(menuLevel){putInToolMenu(levelButton);putInToolMenu(constTableBtn);putInToolMenu(opReportBtn);}else{restoreOutOfToolMenu(levelButton);restoreOutOfToolMenu(constTableBtn);restoreOutOfToolMenu(opReportBtn);}
+   const menuLevel=best&&menu;if(menuLevel){putInToolMenu(levelButton);putInToolMenu(opReportBtn);}else{restoreOutOfToolMenu(levelButton);restoreOutOfToolMenu(opReportBtn);}
    let actions=tools.querySelector('.records-actions88');if(!actions){actions=document.createElement('div');actions.className='records-actions88';tools.append(actions);}
    const desired=[],filter=$('#mobileFilterBtn');
    if(rank){rank.className='records-scope88';rank.firstChild.textContent='分表 ';const select=rank.querySelector('select'),old=b50Selection?.bests?.length||0,fresh=b50Selection?.new_bests?.length||0,legacy=Number(constantVersion)<=22500;
@@ -70,7 +69,7 @@ function recordControls87(){
     if(verSel&&verSel.value!==String(constantVersion))verSel.value=String(constantVersion);
     desired.push(verWrap);
    }
-   if(exportButton&&best&&!isSelectionMode)desired.push(exportButton);if(!menuLevel){desired.push(levelButton);desired.push(constTableBtn);desired.push(opReportBtn);}
+   if(exportButton&&best&&!isSelectionMode)desired.push(exportButton);if(!menuLevel){desired.push(levelButton);desired.push(opReportBtn);}
    if(actions.contains(filter))$('#filterPanel').before(filter);
    if([...actions.children].some((el,i)=>el!==desired[i])||actions.children.length!==desired.length)actions.replaceChildren(...desired);
    actions.classList.toggle('records-grade-actions99',!menuLevel);actions.classList.toggle('is-selection-mode151',isSelectionMode);actions.classList.remove('has-filter102');

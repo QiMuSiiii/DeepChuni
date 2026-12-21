@@ -35,13 +35,16 @@ try{
 
  await page.locator('[data-tab=records]').click();
  await page.locator('#exportLevelSheet99').click();
- const picker=page.locator('#shareExportLevel'),pages=page.locator('#shareExportPage');
+ const picker=page.locator('#shareExportLevel'),pages=page.locator('#shareExportPage'),grouped=page.locator('#shareExportGrouped');
  const render=async()=>page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:45000});
- await picker.selectOption('all-score-desc');
+ await picker.selectOption('all-score');
  await render();
- assert.equal(await picker.inputValue(),'all-score-desc');
- const status=page.locator('#shareExportStatus');
- assert.match(await status.innerText(),/第 1 \/ [1-9]\d* 张/);
+ assert.equal(await picker.inputValue(),'all-score');
+ // 全部等级只能不分组：「按定数分组」自动取消并禁用。
+ assert.equal(await grouped.isChecked(),false);
+ assert.equal(await grouped.isDisabled(),true);
+ const result=await page.evaluate(()=>document.querySelector('#shareExportDialog').dataset.exportResult||'');
+ assert.match(result,/第 1 \/ [1-9]\d* 张/);
  const image=page.locator('#shareExportPreview img');
  const dimensions=await image.evaluate(el=>[el.naturalWidth,el.naturalHeight]);
  assert.ok(dimensions[0]>1000&&dimensions[1]<16000);
@@ -54,10 +57,10 @@ try{
  assert.match(download.suggestedFilename(),/^CHUNI_ALL_LEVELS_SCORE_DESC_02-of-\d+_/);
  const png=await fs.readFile(await download.path());
  assert.deepEqual([...png.subarray(0,8)],[137,80,78,71,13,10,26,10]);
- await picker.selectOption('all-score-asc');
+ // 换筛选条件后回到第 1 页。
+ await page.selectOption('#shareExportPlayed143','played');
  await render();
  assert.equal(await pages.inputValue(),'1');
- assert.equal(await picker.inputValue(),'all-score-asc');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
  assert.deepEqual(errors,[]);
  await fs.writeFile(out+'/radar-export-browser.json',JSON.stringify({status:'PASS',radarCards:sources.length,dimensions,download:download.suggestedFilename(),sortStartsAtFirstPage:true},null,2)+'\n');

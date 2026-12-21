@@ -115,7 +115,7 @@ function ensureChunk198(name){
   return loader;
  }).then(()=>{
   loadedChunks198.add(name);
-  if(name==='export')bindExports198();
+  if(name==='export')window.__dcHookExport198();
   if(name==='community'&&typeof window.__dcHookCommunity105==='function'){
    window.__dcHookCommunity105();
   }
@@ -157,12 +157,21 @@ if(globalThis.location?.pathname==='/qq-bot/render'&&!document.querySelector('sc
 // A table may be selected before its lazy renderer loads. Keep its original filters
 // so live data can change the selected rows, not just the numbers on each row.
 const exportInputs198=new WeakMap();
-const selectExport198=window.shareExportModel;
-window.shareExportModel=function(...args){
- const model=selectExport198(...args);
- if(model.fittedMode&&!FITTED_CONSTANTS_LIVE188)exportInputs198.set(model.levelCounts||model,args);
- return model;
-};
+// shareExportModel arrives with export.js, so wrap it whenever that chunk lands.
+let selectExport198=null;
+function wrapExportModel198(){
+ const real=window.shareExportModel;
+ if(typeof real!=='function'||real.__dcInputs198)return;
+ selectExport198=real;
+ const wrapped=function(...args){
+  const model=selectExport198(...args);
+  if(model.fittedMode&&!FITTED_CONSTANTS_LIVE188)exportInputs198.set(model.levelCounts||model,args);
+  return model;
+ };
+ wrapped.__dcInputs198=true;
+ window.shareExportModel=wrapped;
+}
+wrapExportModel198();
 if(typeof window.isWeChatOrQQBrowser127!=='function'){
  window.isWeChatOrQQBrowser127=function(){
   return /MicroMessenger|QQ\/|MQQBrowser/i.test(String(navigator.userAgent||''));
@@ -193,6 +202,8 @@ function bindExports198(){
  }
 }
 bindExports198();
+// export.js calls this at its end too, for pages that load it with a plain <script> tag.
+window.__dcHookExport198=()=>{wrapExportModel198();bindExports198();};
 
 function lazyCall198(chunk,fn,fallback){
  const stub=async(...args)=>{

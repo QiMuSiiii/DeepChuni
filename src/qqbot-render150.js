@@ -97,7 +97,7 @@ async function qq209WeFittedSelection209(mode,region,opts={}){
  const groups=[...buckets].sort(([a],[b])=>Number(b)-Number(a)).map(([constant,items])=>({constant,label:constant,rows:items.sort((a,b)=>(b.fittedConstant-a.fittedConstant)||String(a.title||'').localeCompare(String(b.title||''),'ja')||a.id-b.id)}));
  const played=rows.filter(r=>r.played&&Number.isInteger(r.score));
  const fitShort=typeof fittedModeLabel188==='function'?fittedModeLabel188(fittedMode||'hyb',true):(fittedMode||'混合');
- return {custom:true,fittedMode:fittedMode||'hyb',isConstRange:false,constRange:null,overlayScores:false,
+ return {custom:true,fittedMode:fittedMode||'hyb',isConstRange:false,constRange:null,
   label:'WORLD\'S END · 拟合定数表 ('+fitShort+')',level:'WE',groups,
   diffCounts:[0,0,0,0,0,rows.length],
   minConst:rows.length?Math.min(...rows.map(r=>r.fittedConstant)):null,
@@ -225,9 +225,7 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
   const specFitted209=typeof fittedModeNormalize209==='function'?fittedModeNormalize209(spec.fittedMode):'';
   let model;
   if(spec.kind==='level'){
-   model=shareExportModel('level',true,{...options,level:spec.level,constRange:spec.constRange||null,difficulties:specDiffs,playedOnly:Boolean(spec.playedOnly),fittedMode:specFitted209,opContribOnly:Boolean(spec.opContribOnly)});
-   if(spec.ascending&&!specFitted209)for(const group of model.groups)group.rows.sort((a,b)=>
-    Number(b.played)-Number(a.played)||(a.score??0)-(b.score??0));
+   model=shareExportModel('level',true,{...options,level:spec.level,constRange:spec.constRange||null,difficulties:specDiffs,playedOnly:Boolean(spec.playedOnly),fittedMode:specFitted209,opContribOnly:Boolean(spec.opContribOnly),grouping:spec.grouping,ascending:Boolean(spec.ascending)});
   }else if(spec.kind==='constants'){
    if(spec.weOnly){
     const selection=await qq209WeFittedSelection209(specFitted209||'hyb',region,{level:spec.weLevel||'',range:spec.weConstRange||null});
@@ -236,8 +234,8 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
     model.selectedCount=selection.levelCounts.total;
    }else if(specDiffs&&specDiffs.length){
     const dSet=new Set(specDiffs);
-    const selection=constTableSelection126(rows.filter(r=>dSet.has(r.level_index)),spec.level,{constRange:spec.constRange||null,fittedMode:specFitted209});
-    model={...shareExportModel('const-table',true,{...options,level:spec.level,constRange:spec.constRange||null,fittedMode:specFitted209}),...selection};
+    const selection=constTableSelection126(rows.filter(r=>dSet.has(r.level_index)),spec.level,{constRange:spec.constRange||null,fittedMode:specFitted209,grouping:spec.grouping});
+    model={...shareExportModel('const-table',true,{...options,level:spec.level,constRange:spec.constRange||null,fittedMode:specFitted209,grouping:spec.grouping}),...selection};
     model.selectedCount=selection.levelCounts.total;
     if(includesWe209){
      const weOpts209=spec.level==='const-range'?{range:spec.constRange||null}:{level:spec.level||''};
@@ -245,7 +243,7 @@ async function qq150BrowserRender({token,publicSpec,preloadedData,maxBytes=4_500
      model={...model,...qq209MergeFittedSelections209(model,weSel209)};
     }
    }else{
-    model=shareExportModel('const-table',true,{...options,level:spec.level,constRange:spec.constRange||null,fittedMode:specFitted209});
+    model=shareExportModel('const-table',true,{...options,level:spec.level,constRange:spec.constRange||null,fittedMode:specFitted209,grouping:spec.grouping});
     if(includesWe209){
      const weOpts209=spec.level==='const-range'?{range:spec.constRange||null}:{level:spec.level||''};
      const weSel209=await qq209WeFittedSelection209(specFitted209||'hyb',region,weOpts209);
@@ -545,6 +543,11 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
  const rangedAll=all.filter(r=>qq151IsInCategoryRange(r,region));
  const fullMode=Boolean(spec.full);
  const diffNames=['BAS','ADV','EXP','MAS','ULT'];
+ // 难度可多选（网站勾选 / QQ「mas+ult」）；旧调用只传单个 difficulty。
+ const opDiffList=(Array.isArray(spec.difficulties)&&spec.difficulties.length?spec.difficulties:spec.difficulty!=null?[spec.difficulty]:[]).map(Number).filter(d=>d>=0&&d<=4);
+ const opDiffSet=opDiffList.length&&opDiffList.length<5?new Set(opDiffList):null;
+ const inDiff=r=>!opDiffSet||opDiffSet.has(Number(r.level_index));
+ const diffNote=opDiffSet?[...opDiffSet].sort((a,b)=>a-b).map(i=>diffNames[i]).join('+'):'';
 
  const groups=[];
  let sectionTitle='';
@@ -553,9 +556,9 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
 
  if(spec.kind==='category'){
   // Strictly Lv 10–15+ on CN, Lv 10–16 on JP/JP+Deleted
-  const scoped=rangedAll.filter(r=>spec.difficulty==null||Number(r.level_index)===Number(spec.difficulty));
+  const scoped=rangedAll.filter(inDiff);
   heroPool=scoped;
-  heroScopeNote=`${rangeText}${spec.difficulty!=null?' · '+diffNames[Number(spec.difficulty)]:''}`;
+  heroScopeNote=`${rangeText}${diffNote?' · '+diffNote:''}`;
   const versionTitles=new Map((srcCatalog?.versions||[]).map(v=>[Number(v.version),typeof versionLabel==='function'?versionLabel(v):String(v.title||v.version)]));
   const buckets=new Map();
 
@@ -598,9 +601,9 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
   const lo=Math.min(Number(spec.constRange.min),Number(spec.constRange.max));
   const hi=Math.max(Number(spec.constRange.min),Number(spec.constRange.max));
   const tag=spec.constRange.tag||(lo===hi?lo.toFixed(1):(lo.toFixed(1)+'–'+hi.toFixed(1)));
-  const scoped=all.filter(r=>Number.isFinite(r.constant)&&r.constant>=lo-1e-6&&r.constant<=hi+1e-6&&(spec.difficulty==null||Number(r.level_index)===Number(spec.difficulty)));
+  const scoped=all.filter(r=>Number.isFinite(r.constant)&&r.constant>=lo-1e-6&&r.constant<=hi+1e-6&&inDiff(r));
   heroPool=scoped;
-  heroScopeNote=`定数 ${tag}${spec.difficulty!=null?' · '+diffNames[Number(spec.difficulty)]:''}`;
+  heroScopeNote=`定数 ${tag}${diffNote?' · '+diffNote:''}`;
   const byConst=new Map();
   for(const row of scoped){
    const k=row.constant.toFixed(1);
@@ -615,9 +618,9 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
   sectionTitle=`定数 ${tag} 细定数进度拆分（${fullMode?'全体难度全谱面':'玩家 OP 构成'}）`;
  }else if(spec.level){
   // 等级 OP / 特定等级细定数 OP: show exact level hero + sub-breakdown by exact constant!
-  const scoped=all.filter(r=>String(r.level)===String(spec.level)&&(spec.difficulty==null||Number(r.level_index)===Number(spec.difficulty)));
+  const scoped=all.filter(r=>String(r.level)===String(spec.level)&&inDiff(r));
   heroPool=scoped;
-  heroScopeNote=`LV ${spec.level}${spec.difficulty!=null?' · '+diffNames[Number(spec.difficulty)]:''}`;
+  heroScopeNote=`LV ${spec.level}${diffNote?' · '+diffNote:''}`;
   const byConst=new Map();
   for(const row of scoped){
    const k=Number.isFinite(row.constant)?row.constant.toFixed(1):'未知';
@@ -632,12 +635,12 @@ async function qq150BrowserOpReport(spec,region,version,themeId,catalogOverride=
   sectionTitle=`LV ${spec.level} 细定数进度拆分（${fullMode?'全体难度全谱面':'玩家 OP 构成'}）`;
  }else{
   // 我的 OP: full player OP hero + automatic LV 10–15+ (16 on JP) level breakdown grid!
-  const scoped=all.filter(r=>spec.difficulty==null||Number(r.level_index)===Number(spec.difficulty));
+  const scoped=all.filter(inDiff);
   heroPool=scoped;
-  heroScopeNote=spec.difficulty!=null?diffNames[Number(spec.difficulty)]+' 全部谱面':'全曲总览';
+  heroScopeNote=diffNote?diffNote+' 全部谱面':'全曲总览';
   const byLv=new Map();
   for(const row of rangedAll){
-   if(spec.difficulty!=null&&Number(row.level_index)!==Number(spec.difficulty))continue;
+   if(!inDiff(row))continue;
    const lv=String(row.level||'').trim(),rk=qq151LevelRank(lv);
    if(rk<10||rk>(region==='cn'?15.5:16.5))continue;
    if(!byLv.has(lv))byLv.set(lv,{label:'LV '+lv,sortVal:rk*10,rows:[]});
@@ -1581,7 +1584,7 @@ async function qq153BrowserVersionSongs(spec,region,version,resolvedTheme){
   group.rows.forEach((row,i)=>{
    const tx=gx+(i%columns)*(tileW+gap);
    const ty=y+innerPad+Math.floor(i/columns)*(tileH+gap);
-   drawConstTableTile126(ctx,row,tx,ty,tileW,tileH,images.get('jacket:'+chartKey(row)),t,false);
+   drawConstTableTile126(ctx,row,tx,ty,tileW,tileH,images.get('jacket:'+chartKey(row)),t);
    // Overlay XVX constant pill on bottom-right of jacket (and ULT constant pill on top-left when in default song mode)
    const jPad=5,jSize=tileW-jPad*2,jx=tx+jPad,jy=ty+7;
    if(Number.isFinite(row.constant)){

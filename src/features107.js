@@ -1290,9 +1290,23 @@ function detailDeletedBanner107(r){
   }
 }
 
-if(typeof shareExportSelection==='function'){
+// shareExportSelection 在网页端随导出懒加载块到达，块末尾调用 __dcHookExport107 再挂上组合筛选；
+// 渲染包里该函数已先定义，这里直接挂上。
+function installComboShareSelection107(){
+ if(typeof shareExportSelection!=='function'||shareExportSelection.__combo107)return;
  const shareExportSelectionBase107=shareExportSelection;
  shareExportSelection=function(all,opts={}){
+  // 临时套用指令，不改页面分表状态
+  if(opts?.comboCommand){
+   const saved=comboState107;
+   try{
+    resetComboState107();
+    parseComboCommand107(opts.comboCommand);
+    return shareExportSelection(all,{...opts,comboCommand:'',ignoreCombo:false});
+   }finally{
+    comboState107=saved;
+   }
+  }
   if(!opts?.ignoreCombo&&isComboActive107()&&opts?.mode!=='level'){
    const targetLimit=comboLimit107();
    const effRegion=opts?.region||libraryRegion;
@@ -1320,7 +1334,10 @@ if(typeof shareExportSelection==='function'){
   }
   return shareExportSelectionBase107(all,opts);
  };
+ shareExportSelection.__combo107=true;
 }
+installComboShareSelection107();
+window.__dcHookExport107=installComboShareSelection107;
 
 // PART 4: Map Rewards & Task Songs Explorer in Toolbox (地图奖励与课题曲预览)
 async function loadMaps107(){

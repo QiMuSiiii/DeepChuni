@@ -1791,7 +1791,7 @@ body[data-ui-style="clean"] dialog :is(h2, h3, h4, strong, b, .intel-item-title1
   color: var(--cu-ink) !important;
   text-shadow: none !important;
 }
-body[data-ui-style="clean"] dialog :is(p, small, label, .export-section-label108, .insight-summary, .insight-meta) {
+body[data-ui-style="clean"] dialog :is(p, small, label, .insight-summary, .insight-meta) {
   color: var(--cu-ink-2);
 }
 body[data-ui-style="clean"] dialog .insight-body > :is(div, p) span {

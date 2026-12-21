@@ -46,7 +46,8 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
 
   await page.goto(baseUrl + '/', { waitUntil: 'networkidle' });
-  await page.waitForFunction(() => typeof window.openShareExport === 'function' && typeof window.levelExportSelection99 === 'function');
+  await page.waitForFunction(() => typeof window.openShareExport === 'function' && typeof window.ensureChunk198 === 'function');
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
 
   // 1. Verify levelExportSelection99 opContribOnly filters out non-OP-contributing charts & computes exact opSummary
   const logicCheck = await page.evaluate(() => {
@@ -69,14 +70,14 @@ try {
   await page.waitForSelector('#shareExportOpRangeWrap213:not([hidden])');
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
-    const st = document.querySelector('#shareExportStatus')?.textContent || '';
-    return img && img.naturalWidth > 800 && st.includes('已生成');
+    const st = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
+    return img && img.naturalWidth > 800 && /PNG/.test(st);
   }, { timeout: 25000 });
   const opRangeUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
     const footer = ctrl.querySelector('.export-const-footer187');
     const actions = footer.querySelector('.export-actions-row108');
-    const pill = document.querySelector('#shareExportDialog .export-spec-pill108')?.textContent;
+    const pill = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
     const img = document.querySelector('#shareExportPreview img');
     return {
       ctrlH: Math.round(ctrl.getBoundingClientRect().height),
@@ -88,8 +89,8 @@ try {
       imgH: img?.naturalHeight
     };
   });
-  assert.ok(!opRangeUI.overflow && opRangeUI.footerH <= 40 && opRangeUI.ctrlH <= 185, 'OP Report const-range desktop UI ultra-compact & 0 overflow: ' + JSON.stringify(opRangeUI));
-  assert.ok(opRangeUI.pill.includes('14.5–15.2'), 'OP Report pill shows range: ' + opRangeUI.pill);
+  assert.ok(!opRangeUI.overflow && opRangeUI.footerH <= 40 && opRangeUI.ctrlH <= 200, 'OP Report const-range desktop UI ultra-compact (incl. one-line multi-difficulty row) & 0 overflow: ' + JSON.stringify(opRangeUI));
+  assert.ok(opRangeUI.pill.includes('14.5–15.2'), 'OP Report result shows range: ' + opRangeUI.pill);
   console.log('2. OP Progress Report const-range (14.5-15.2) Desktop UI + PNG PASS:', opRangeUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 
@@ -98,15 +99,15 @@ try {
   await page.waitForSelector('#shareExportOpContrib213');
   await page.waitForFunction(() => {
     const img = document.querySelector('#shareExportPreview img');
-    const st = document.querySelector('#shareExportStatus')?.textContent || '';
-    return img && img.naturalWidth > 800 && st.includes('已生成');
+    const st = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
+    return img && img.naturalWidth > 800 && /PNG/.test(st);
   }, { timeout: 25000 });
   const lvOpUI = await page.evaluate(() => {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
     const footer = ctrl.querySelector('.export-const-footer187');
     const toggles = footer.querySelector('.export-footer-toggles209');
     const actions = footer.querySelector('.export-actions-row108');
-    const pill = document.querySelector('#shareExportDialog .export-spec-pill108')?.textContent;
+    const pill = document.querySelector('#shareExportOpContrib213')?.checked ? '计入 OP' : '';
     const img = document.querySelector('#shareExportPreview img');
     return {
       ctrlH: Math.round(ctrl.getBoundingClientRect().height),
@@ -119,7 +120,7 @@ try {
     };
   });
   assert.ok(lvOpUI.sameFooterRow && !lvOpUI.overflow && lvOpUI.footerH <= 40 && lvOpUI.ctrlH <= 225, 'Score List OP-contrib desktop UI stays single-row footer & ultra-compact: ' + JSON.stringify(lvOpUI));
-  assert.ok(lvOpUI.pill.includes('计入 OP'), 'Score List pill shows 计入 OP: ' + lvOpUI.pill);
+  assert.ok(lvOpUI.pill.includes('计入 OP'), 'Score List 计入 OP toggle is on: ' + lvOpUI.pill);
   console.log('3. Score List const-range + 仅计入 OP Desktop UI + PNG PASS:', lvOpUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 
@@ -133,7 +134,8 @@ try {
     const toggles = ctrl.querySelector('.export-footer-toggles209');
     return { togglesH: Math.round(toggles.getBoundingClientRect().height), overflow: ctrl.scrollWidth > ctrl.clientWidth + 2 || dlg.scrollWidth > dlg.clientWidth + 2 };
   });
-  assert.ok(!mobLv.overflow && mobLv.togglesH <= 42, 'Mobile 390px Score List toggles single row & 0 overflow: ' + JSON.stringify(mobLv));
+  // 加了「按定数分组」与定制名片后，手机上开关最多两行。
+  assert.ok(!mobLv.overflow && mobLv.togglesH <= 70, 'Mobile 390px Score List toggles at most two rows & 0 overflow: ' + JSON.stringify(mobLv));
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 
   await page.evaluate(() => openShareExport('op-report', { opMode: 'const-range', constMin: '14.5', constMax: '15.2' }));
