@@ -28,9 +28,12 @@ try {
     const items = [...d.querySelectorAll('.toolbox-item')].map(el => ({
       id: el.dataset.toolboxId,
       cat: el.dataset.toolboxCat,
+      title: el.querySelector('strong')?.textContent.trim() || '',
       pin: el.querySelector('.toolbox-pin-badge')?.textContent.trim() || '',
       nav: Boolean(el.querySelector('.toolbox-nav-hint')),
-      hasIcon: Boolean(el.querySelector('.toolbox-item-ico svg'))
+      hasIcon: Boolean(el.querySelector('.toolbox-item-ico svg')),
+      hasDescNode: Boolean(el.querySelector('.toolbox-item-desc')),
+      hasTooltip: Boolean(el.getAttribute('title'))
     }));
     const optgroups = [...d.querySelectorAll('.toolbox-slot-select[data-slot-index="0"] optgroup')].map(g => g.label);
     return {
@@ -55,8 +58,13 @@ try {
   assert.ok(initial.items.some(i => i.id === 'const-table' && i.cat === 'export'), '导出定数表 should be in 分表与导图');
   assert.ok(initial.items.some(i => i.id === 'penguinDressup' && i.cat === 'archive'), '企鹅装扮 should be grouped in 资料与装扮');
   assert.ok(initial.items.every(i => i.hasIcon), 'Every tool card should render an SVG icon');
+  assert.ok(initial.items.every(i => !i.hasDescNode), 'Tool cards must stay single-line title-only without cluttering subtitle text');
+  assert.ok(initial.items.every(i => i.hasTooltip), 'Tool cards retain description as native hover title attribute');
   assert.equal(initial.items.find(i => i.id === 'rating')?.pin, '快捷 1');
   assert.equal(initial.items.find(i => i.id === 'op')?.pin, '快捷 2');
+  assert.equal(initial.items.find(i => i.id === 'op')?.title, '补 OP');
+  assert.equal(initial.items.find(i => i.id === 'growth')?.title, '成长记录');
+  assert.equal(initial.items.find(i => i.id === 'tierlist')?.title, '夯？人上人？拉完了……');
   assert.equal(initial.items.find(i => i.id === 'random')?.pin, '快捷 3');
   assert.equal(initial.items.find(i => i.id === 'mixed-b50')?.nav, true);
   assert.deepEqual(initial.optgroups, ['推分与规划', '抽曲与谱面', '分表与导图', '资料与装扮', '查分与社区']);
@@ -86,9 +94,38 @@ try {
 
   await page.locator('#toolboxSearchInput').fill('tier');
   assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 1);
+  await page.locator('#toolboxSearchInput').fill('梯度表');
+  assert.deepEqual(
+    await page.locator('#toolboxDialog .toolbox-item').evaluateAll(els => els.map(e => e.dataset.toolboxId)),
+    ['tierlist']
+  );
+  await page.locator('#toolboxSearchInput').fill('补OP');
+  assert.deepEqual(
+    await page.locator('#toolboxDialog .toolbox-item').evaluateAll(els => els.map(e => e.dataset.toolboxId)),
+    ['op']
+  );
   await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(() => document.getElementById('toolboxDialog')?.open), true, 'Esc with active search must clear search first');
   assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(), 30);
+
+  // 3b. Verify corresponding tool dialog titles: 补 OP -> 补 OP, 成长记录 -> 成长记录, 夯？人上人？拉完了…… -> keeps 梯度表 inside tool
+  await page.locator('#toolboxDialog [data-toolbox-id="op"]').click();
+  await page.locator('#recommendDialog[open]').waitFor();
+  assert.equal((await page.locator('#recommendDialog .dialoghead h2').textContent())?.trim(), '补 OP');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('recommendDialog')?.open);
+
+  await page.locator('#toolboxDialog [data-toolbox-id="growth"]').click();
+  await page.locator('#growth79Dialog[open]').waitFor();
+  assert.equal((await page.locator('#growth79Dialog .dialoghead h2').textContent())?.trim(), '成长记录');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('growth79Dialog')?.open);
+
+  await page.locator('#toolboxDialog [data-toolbox-id="tierlist"]').click();
+  await page.locator('#arcadeHubDialog151[open]').waitFor();
+  assert.equal((await page.locator('#arcadeHubDialog151 [data-arcade-tab="tierlist"]').textContent())?.trim(), '梯度表');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.getElementById('arcadeHubDialog151')?.open);
 
   // 4. Live pending To-Do count updates automatically when returning from stacked #todoQueueDialog105
   assert.equal(await page.locator('#toolboxDialog [data-toolbox-todo-count]').count(), 0);

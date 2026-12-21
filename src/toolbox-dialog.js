@@ -25,7 +25,7 @@ const TOOLBOX_META={
  scores:{cat:'export',order:3,kw:'等级 分表 分数 列表 导图 图片'},
  'const-table':{cat:'export',order:4,kw:'定数表 等级 导图 图片 叠加'},
  'op-report':{cat:'export',order:5,kw:'overpower 分类 长图 进度 导图'},
- tierlist:{cat:'export',order:6,kw:'tiermaker 排行 评级 导图'},
+ tierlist:{cat:'export',order:6,kw:'梯度表 tiermaker 排行 评级 导图 夯 人上人 拉完了'},
  maps:{cat:'archive',order:1,kw:'跑图 解禁 区域 奖励 课题曲'},
  trophyGuide158:{cat:'archive',order:2,kw:'title 牌子 获取 条件 图鉴'},
  songIntel158:{cat:'archive',order:3,kw:'曲库 百科 背景 别名 解禁'},
@@ -175,7 +175,8 @@ function openToolboxDialogImpl(editShortcuts=false){
   if(activeCat!=='all'&&meta.cat!==activeCat)return false;
   if(!qTokens.length)return true;
   const hay=normQ(`${t.label} ${t.shortLabel} ${t.desc} ${meta.kw||''}`);
-  return qTokens.every(tok=>hay.includes(tok));
+  const hayCompact=hay.replace(/\s+/g,'');
+  return qTokens.every(tok=>hay.includes(tok)||hayCompact.includes(tok));
  };
  body.innerHTML=`
   <div class="toolbox-toolbar">
@@ -245,8 +246,9 @@ function openToolboxDialogImpl(editShortcuts=false){
     const slotIdx=pinned.indexOf(t.id);
     const isNav=TOOLBOX_NAV_TOOLS.has(t.id);
     const todoBadge=t.id==='todo'&&pendingTodos>0?`<span class="toolbox-todo-badge" data-toolbox-todo-count>${pendingTodos} 待打</span>`:'';
-    const pinBadge=slotIdx>=0?`<span class="toolbox-pin-badge">快捷 ${slotIdx+1}</span>`:(isNav?'<span class="toolbox-nav-hint" aria-hidden="true" title="前往对应页面">↗</span>':'');
-    chunks.push(`<button type="button" class="btn toolbox-item${slotIdx>=0?' pinned':''}" data-toolbox-id="${t.id}" data-toolbox-cat="${cat.id}"><span class="toolbox-item-head"><span class="toolbox-item-ico" aria-hidden="true">${toolboxIconSvg(t.id)}</span><strong>${t.icon?t.icon+' ':''}${esc(t.label)}</strong>${todoBadge}${pinBadge}</span><span class="toolbox-item-desc">${esc(t.desc)}</span></button>`);
+    const pinBadge=slotIdx>=0?`<span class="toolbox-pin-badge">快捷 ${slotIdx+1}</span>`:(isNav?'<span class="toolbox-nav-hint" aria-hidden="true">↗</span>':'');
+    const tipAttr=t.desc?` title="${esc(t.desc)}"`:'';
+    chunks.push(`<button type="button" class="btn toolbox-item${slotIdx>=0?' pinned':''}" data-toolbox-id="${t.id}" data-toolbox-cat="${cat.id}"${tipAttr}><span class="toolbox-item-head"><span class="toolbox-item-ico" aria-hidden="true">${toolboxIconSvg(t.id)}</span><strong>${t.icon?t.icon+' ':''}${esc(t.label)}</strong>${todoBadge}${pinBadge}</span></button>`);
    }
   }
   scrollHost.innerHTML=`<div class="toolbox-grid">${chunks.join('')}</div>`;

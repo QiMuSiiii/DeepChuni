@@ -78,18 +78,18 @@ try {
   await mpage.selectOption('#toolboxDialog [data-slot-index="1"]', 'growth');
   await mpage.selectOption('#toolboxDialog [data-slot-index="2"]', 'versions');
   const updatedLabels = await mpage.evaluate(() => [...document.querySelectorAll('#homeQuickBar [data-home-tool]')].map(b => b.textContent.trim()));
-  assert.deepEqual(updatedLabels, ['好友查分', '成长战报', '定数变化']);
+  assert.deepEqual(updatedLabels, ['好友查分', '成长记录', '定数变化']);
 
   // Check de-duplication swap when choosing already pinned option in another slot
   await mpage.selectOption('#toolboxDialog [data-slot-index="0"]', 'growth');
   const swappedLabels = await mpage.evaluate(() => [...document.querySelectorAll('#homeQuickBar [data-home-tool]')].map(b => b.textContent.trim()));
-  assert.deepEqual(swappedLabels, ['成长战报', '好友查分', '定数变化']);
+  assert.deepEqual(swappedLabels, ['成长记录', '好友查分', '定数变化']);
 
   // Reload to verify persistence in localStorage
   await mpage.reload({ waitUntil: 'domcontentloaded' });
   await mpage.waitForSelector('#homeQuickBar');
   const persistedLabels = await mpage.evaluate(() => [...document.querySelectorAll('#homeQuickBar [data-home-tool]')].map(b => b.textContent.trim()));
-  assert.deepEqual(persistedLabels, ['成长战报', '好友查分', '定数变化']);
+  assert.deepEqual(persistedLabels, ['成长记录', '好友查分', '定数变化']);
 
   // Restore default 3 slots
   await mpage.locator('#openToolboxBtn').click();

@@ -240,8 +240,8 @@
      `<div class="lxns-nav-label240">常用工具</div>`+
      `<div class="lxns-nav-group240" role="group" aria-label="常用工具">`+
       `<button type="button" class="lxns-nav-link240" data-lxns-tool="mixed-b50"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS['mixed-b50']}</span><span>自定义分表</span></button>`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="rating"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.rating}</span><span>推 Rating 建议</span></button>`+
-      `<button type="button" class="lxns-nav-link240" data-lxns-tool="op"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS['op-advice']}</span><span>补 OP 建议</span></button>`+
+      `<button type="button" class="lxns-nav-link240" data-lxns-tool="rating"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.rating}</span><span>推 Rating</span></button>`+
+      `<button type="button" class="lxns-nav-link240" data-lxns-tool="op"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS['op-advice']}</span><span>补 OP</span></button>`+
       `<button type="button" class="lxns-nav-link240" data-lxns-tool="todo"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.todo}</span><span>待打清单</span></button>`+
       `<button type="button" class="lxns-nav-link240" data-lxns-tool="export"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.export}</span><span>导出成绩图</span></button>`+
       `<button type="button" class="lxns-nav-link240" data-lxns-tool="toolbox"><span class="lxns-nav-ico240" aria-hidden="true">${ICONS.toolbox}</span><span>工具箱</span></button>`+
