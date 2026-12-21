@@ -247,22 +247,6 @@ html:root body[data-art-theme="paradiselost"] .cs-me108 {
   background: rgba(45, 212, 191, 0.16) !important;
   color: #6dfbd0 !important;
 }
-html:root body[data-art-theme="paradiselost"] #leaderboardSettings {
-  --ranking-choice-accent: #2dd4bf;
-  --ranking-choice-highlight: rgba(45, 212, 191, 0.18);
-  background: #101724 !important;
-  color: #eef7f6 !important;
-}
-html:root body[data-art-theme="paradiselost"] #leaderboardSettings :is(.leaderboard-mode-options label, .leaderboard-anon-settings) {
-  background: rgba(24, 34, 52, 0.94) !important;
-  border-color: rgba(68, 198, 180, 0.32) !important;
-  color: #eef7f6 !important;
-}
-html:root body[data-art-theme="paradiselost"] #leaderboardSettings .leaderboard-mode-options label:has(input:checked) {
-  background: rgba(20, 56, 52, 0.92) !important;
-  border-color: #2dd4bf !important;
-  color: #6dfbd0 !important;
-}
 html:root body[data-art-theme="paradiselost"] :is(.pure-cn-btn105, .merge-control105 select, #recordsOptions88 #constantTools > label) {
   color: #e2eef2 !important;
 }

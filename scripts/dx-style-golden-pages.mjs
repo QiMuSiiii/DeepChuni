@@ -61,6 +61,19 @@ export const STATES = [
   tab('calculator'),
   tab('community'),
   tab('leaderboard'),
+  {
+    id: 'dialog-leaderboardSettings',
+    open: `(async () => {
+      await ensureChunk198('lb-settings');
+      const guest = siteUser;
+      try {
+        siteUser = {preferences: {leaderboard: {boards: {song: 'anonymous'}}}};
+        window.openLeaderboardSettings();
+      } finally { siteUser = guest; }
+    })()`,
+    ready: '#leaderboardSettings[open]',
+    close: `document.querySelector('#leaderboardSettings')?.close()`,
+  },
   tab('games'),
   dialog('helpDialog', '#helpBtn'),
   dialog('appearanceDialog', '#appearanceBtn'),

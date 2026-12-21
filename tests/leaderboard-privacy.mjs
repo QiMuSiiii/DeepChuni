@@ -53,6 +53,7 @@ try {
  // Defaults: old preferences (no boards, no new hide flags) keep their meaning.
  const fresh = await settings(alice, {mode: 'public', avatarId: 'character-10'});
  assert.deepEqual(fresh.boards, {});
+ assert.equal(fresh.bestAcrossSources, false);
  for (const f of ['hideName', 'hideAvatar', 'hideTrophy', 'hideLevel', 'hideBoard']) assert.equal(fresh[f], false, f + ' defaults to shown');
 
  // Per-field hiding while public.

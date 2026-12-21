@@ -1658,7 +1658,7 @@ let lbState107={
 async function saveLeaderboardSettings(patch){
  const owner=siteUser?.id;
  if(!owner)throw Error('请先登录账号');
- const data=await api('/api/account/leaderboard',{method:'PATCH',body:JSON.stringify(patch)});
+ const data=await api('/api/leaderboard/preferences',{method:'PATCH',body:JSON.stringify(patch)});
  if(siteUser?.id!==owner)throw Error('账号已切换，请重新打开设置');
  siteUser.preferences={...siteUser.preferences,leaderboard:data.leaderboard};
  lbTabCache139.clear();

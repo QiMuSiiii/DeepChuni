@@ -634,7 +634,7 @@ function leaderboardPreferences(preferences){
   const mode=saved?.boards?.[type];
   if(LEADERBOARD_MODES.includes(mode))boards[type]=mode;
  }
- const pref={mode:LEADERBOARD_MODES.includes(saved?.mode)?saved.mode:'public',avatarId:saved?.avatarId||'avatar-blue-whale-reference',boards};
+ const pref={bestAcrossSources:saved?.bestAcrossSources===true,mode:LEADERBOARD_MODES.includes(saved?.mode)?saved.mode:'public',avatarId:saved?.avatarId||'avatar-blue-whale-reference',boards};
  for(const field of LEADERBOARD_HIDE_FIELDS)pref[field]=saved?.[field]===true;
  return pref;
 }
