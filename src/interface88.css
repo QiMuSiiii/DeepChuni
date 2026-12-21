@@ -29,10 +29,7 @@ body[data-view=records] #constantTools{flex-wrap:wrap!important}
  #recordsOptions88>summary{cursor:pointer;display:block;width:100%;box-sizing:border-box;font-size:12px;line-height:1.4;padding:8px 11px;font-weight:600;color:#5c4d75;list-style-position:inside;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #recordsOptions88[open]>summary{border-bottom:1px solid #ae9ac43b}
  #recordsOptions88 .records-options-content88{padding:9px 10px;display:grid;gap:8px}
- body[data-view=records] #recordsOptions88 #constantTools{flex-wrap:wrap!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
- #recordsOptions88 #constantTools>label{flex:1 1 calc(50% - 8px)!important;font-size:12px!important;min-width:0!important;display:grid!important;gap:4px!important;align-items:start}
- #recordsOptions88 #constantTools>label select{width:100%!important;max-width:100%!important;min-height:36px!important;font-size:12px!important}
- #recordsOptions88 #constantTools>.checkbox-row{display:flex!important;flex-basis:100%!important;align-items:center}
+ body[data-view=records] #recordsOptions88 #constantTools{margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
  #recordsOptions88 #constantTools .query-scope-note{display:none}
  #recordsOptions88 #evolutionRecordTools{width:100%;margin:0!important;display:flex!important;align-items:center;justify-content:space-between;gap:8px}
  #recordsOptions88 #evolutionRecordTools :is(label,select,summary){font-size:12px!important}

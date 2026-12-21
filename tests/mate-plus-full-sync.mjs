@@ -287,6 +287,65 @@ try {
     assert.equal(uiMetrics.plPurpleTone, 'rgb(88, 28, 135)', 'Paradise Lost colored board purple rating tone must be dark plum');
     assert.equal(uiMetrics.starPurpleTone, 'rgb(88, 28, 135)', 'Star colored board purple rating tone must be dark plum');
 
+    // v347: Single-row 曲库 + 定数版本 + 含删除曲 (zero extra line wrap) & equal-width 多源 · 单源 vs 管理数据源 across viewports & skins
+    for (const [vw, vh] of [[320, 568], [360, 800], [375, 812], [390, 844], [812, 375], [768, 1024], [1024, 768], [1440, 900]]) {
+      await page.setViewportSize({ width: vw, height: vh });
+      for (const skin of ['classic', 'clean']) {
+        const layout347 = await page.evaluate(async ({ isMobile, skinMode }) => {
+          document.body.dataset.artTheme = 'xvx';
+          if (skinMode === 'clean') {
+            if (typeof window.ensureCss198 === 'function') await window.ensureCss198('clean', 'cleanUiCss198');
+            document.documentElement.dataset.uiStyle = 'clean';
+            document.body.dataset.uiStyle = 'clean';
+          } else {
+            delete document.documentElement.dataset.uiStyle;
+            delete document.body.dataset.uiStyle;
+          }
+          siteUser = { id: 'u-test-347', username: 'tester347', displayName: 'Tester347' };
+          cloudSources = [
+            { id: 's1', provider: 'lxns', label: '落雪', isPrimary: true, recordCount: 120 },
+            { id: 's2', provider: 'json', label: 'MuNET', isPrimary: false, recordCount: 80 }
+          ];
+          libraryRegion = 'cn';
+          goto('profile');
+          render();
+          const fold = document.getElementById('recordsOptions88');
+          if (isMobile && fold && !fold.open) fold.open = true;
+          const lib = document.getElementById('libraryRegion')?.getBoundingClientRect();
+          const ver = document.getElementById('constantVersion')?.getBoundingClientRect();
+          const del = document.getElementById('includeDeletedWrap164')?.getBoundingClientRect();
+          const mgr = document.getElementById('homeQuickManageBtn226')?.getBoundingClientRect();
+          const mrg = document.getElementById('mergeControlWrap105')?.getBoundingClientRect();
+          const ov = document.documentElement.scrollWidth - window.innerWidth;
+          siteUser = null;
+          cloudSources = [];
+          render();
+          return {
+            ov,
+            libTop: Math.round(lib?.top || 0), libBottom: Math.round(lib?.bottom || 0),
+            verTop: Math.round(ver?.top || 0), verBottom: Math.round(ver?.bottom || 0), verRight: Math.round(ver?.right || 0),
+            delTop: Math.round(del?.top || 0), delBottom: Math.round(del?.bottom || 0), delLeft: Math.round(del?.left || 0),
+            mgrW: Math.round(mgr?.width || 0), mgrLeft: Math.round(mgr?.left || 0), mgrRight: Math.round(mgr?.right || 0),
+            mrgW: Math.round(mrg?.width || 0), mrgLeft: Math.round(mrg?.left || 0), mrgRight: Math.round(mrg?.right || 0)
+          };
+        }, { isMobile: vw <= 760, skinMode: skin });
+        assert.ok(layout347.ov <= 1, `Zero overflow at ${vw}x${vh} (${skin}), got ${layout347.ov}px`);
+        assert.ok(
+          Math.abs(layout347.libBottom - layout347.verBottom) <= 3 &&
+          Math.abs(layout347.delBottom - layout347.verBottom) <= 4 &&
+          layout347.delLeft >= layout347.verRight - 2,
+          `曲库 / 定数版本 / 含删除曲 must stay on one single row at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`
+        );
+        assert.ok(layout347.mgrW >= 90 && Math.abs(layout347.mgrW - layout347.mrgW) <= 1, `多源 · 单源 (${layout347.mrgW}px) must equal 管理数据源 (${layout347.mgrW}px) width at ${vw}x${vh} (${skin})`);
+        if (vw <= 760) {
+          assert.ok(
+            Math.abs(layout347.mgrLeft - layout347.mrgLeft) <= 1 && Math.abs(layout347.mgrRight - layout347.mrgRight) <= 1,
+            `Mobile 多源 · 单源 must align left/right with 管理数据源 at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`
+          );
+        }
+      }
+    }
+
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join('; ')}`);
     console.log('PASS mate-plus-full-sync');
   } finally {

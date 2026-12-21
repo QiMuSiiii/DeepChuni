@@ -1,3 +1,15 @@
+# v347 · 曲库面板含删除曲同行紧凑排版、多源切换与管理数据源等宽对齐及正式站全量发布
+
+2026-12-21，基于 v346。
+
+- 变更：
+  - 曲库与口径面板同行紧凑排版：将 `#includeDeletedWrap164`（「含删除曲」）从 `#v105ScopeBar` 上移至 `#constantTools` 中「定数版本」紧邻右侧（`src/features105.js`、`src/refactor.js`），移动端（`≤760px`）折叠面板内采用 `minmax(62px, 0.72fr) minmax(0, 1.28fr) auto` 三列同行网格（`≤359px` 自适应紧凑内边距），桌面与平板端紧随「曲库」「定数版本」同行排布，消除多余折行；当 `#v105ScopeBar` 无可见子项时在移动端自动收起空白行。
+  - 数据源栏「多源 · 单源」与「管理数据源」严格等宽对齐：统一 `.home-source-bar226` 操作控件宽度令牌（桌面端 `--hsb-ctrl-w: 102px` 等宽并排，移动端 `≤760px` 采用 `minmax(0, 1fr) var(--hsb-ctrl-w)` 双列网格使第一行「管理数据源」与第二行「多源 · 单源」同列等宽、左右边缘严格对齐，`≤359px` 收紧至 `96px` 零溢出）；顺手移除历史样式表中阻断 `@layer components` 窄屏覆盖的 `!important`。
+  - 生产站全量同步发布：将 `v344–v347` 全部更新（日服 `CHUNITHM MATE PLUS 25500` 曲库与全渠道成绩同步、新角色/中文故事/情报/地图/称号、全曲库站内拟合、工具箱 5×6 分组检索、暗色彩色底板名片高对比对齐，以及 `X-VERSE-X / MATE / MATE PLUS` 三列定数 QQ 机器人 `查歌` 图与生产 R2 `catalog-data/` 清单）合入 `main`，联动升级香港常驻 Chromium 渲染节点与正式站 Worker。
+- 验证：`tests/mate-plus-full-sync.mjs`（新增 `320×568`、`360×800`、`375×812`、`390×844`、`812×375`、`768×1024`、`1024×768`、`1440×900` × 经典/极简双皮肤下「曲库 / 定数版本 / 含删除曲」同行不折行与「多源 · 单源 / 管理数据源」等宽对齐断言）、`tests/v105_browser.mjs`、`tests/records-chrome-browser.mjs`、`tests/v164-mega-upgrade-browser.mjs`、`tests/dialog-stack-and-craft-browser.mjs`、`tests/community-catalog-browser.mjs` 通过；三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过（`renderRevision` 保持 `4fb4b1f4e5673ba3`，既有 R2 预渲染查歌缓存 100% 命中）。
+- 部署：同步生产 R2 `catalog-data/`（`33c017698b6d2597`），推送 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动发布香港渲染节点与正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：国际服仍运行 `CHUNITHM MATE (25000)`，待国际服官方升级 `MATE PLUS` 后再切换国际服默认在库与定数版本。
+
 # v346 · MATE PLUS 全渠道同步、新角色/故事/情报/称号、日服上线日与查歌图全量重渲染及紧凑排版暗色名片精修
 
 2026-12-21，基于 v345。

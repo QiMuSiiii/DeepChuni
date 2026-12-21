@@ -1277,7 +1277,7 @@
       backdrop-filter: none;
     }
 
-    #constantTools > #v105ScopeBar .include-deleted-toggle164 {
+    #constantTools > .include-deleted-toggle164 {
       min-height: var(--ds-h-md);
       margin: 0;
       padding: 0 var(--ds-space-1);
@@ -1306,6 +1306,19 @@
       flex-basis: 100%;
       width: 100%;
       margin: 0;
+    }
+  }
+
+  @media (max-width: 359px) {
+    #recordsOptions88 #constantTools {
+      grid-template-columns: minmax(56px, 0.68fr) minmax(0, 1.32fr) auto;
+      gap: 4px;
+    }
+
+    #recordsOptions88 #constantTools > #includeDeletedWrap164 {
+      padding: 0 6px;
+      gap: 4px;
+      font-size: 11px;
     }
   }
 
@@ -1957,39 +1970,93 @@
   }
 
   /* 数据源栏：切换芯片 + 成绩来源 / 多源合并（由 renderConstantTools105 移入）+ 管理数据源。
-     手机上芯片与「管理数据源」占第一行，来源与合并换到第二行。 */
+     桌面与手机均让「多源 · 单源」与「管理数据源」严格等宽（手机同列上下对齐）。 */
+  .home-source-bar226 {
+    --hsb-ctrl-w: 102px;
+  }
+
+  .home-source-bar226 .hsb-actions226 > #homeQuickManageBtn226 {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--hsb-ctrl-w);
+    min-width: var(--hsb-ctrl-w);
+    height: 28px;
+    min-height: 28px;
+    padding: 0 8px;
+    box-sizing: border-box;
+  }
+
+  .home-source-bar226 .hsb-actions226 > .merge-control105 {
+    width: var(--hsb-ctrl-w);
+    min-width: var(--hsb-ctrl-w);
+    flex: 0 0 auto;
+    box-sizing: border-box;
+  }
+
   .home-source-bar226 .hsb-actions226 > .merge-control105 select {
+    width: 100%;
+    min-width: 0;
     min-height: 28px;
     height: 28px;
+    padding: 0 22px 0 8px;
+    border-radius: 8px;
+    box-sizing: border-box;
   }
 
   @media (max-width: 760px) {
-    .home-source-bar226 {
-      flex-wrap: wrap;
-      row-gap: 6px;
+    .home-source-bar226:not(.is-guest226) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--hsb-ctrl-w);
+      align-items: center;
+      gap: 6px 8px;
     }
 
-    .home-source-bar226 .hsb-actions226 {
+    .home-source-bar226:not(.is-guest226) .hsb-list226 {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .home-source-bar226:not(.is-guest226) .hsb-actions226 {
       display: contents;
     }
 
-    .home-source-bar226 #homeQuickManageBtn226 {
-      order: 1;
-    }
-
-    .home-source-bar226 #scoreScopeWrap164 {
-      order: 2;
-      flex: 0 0 auto;
-    }
-
-    .home-source-bar226 #mergeControlWrap105 {
-      order: 2;
-      flex: 1 1 0;
+    .home-source-bar226:not(.is-guest226) #homeQuickManageBtn226 {
+      grid-column: 2;
+      grid-row: 1;
+      width: 100%;
       min-width: 0;
     }
 
-    .home-source-bar226 #mergeControlWrap105 select {
+    .home-source-bar226:not(.is-guest226) #scoreScopeWrap164:not([hidden]) {
+      grid-column: 1;
+      grid-row: 2;
+      justify-self: start;
+      max-width: 100%;
+    }
+
+    .home-source-bar226:not(.is-guest226) #mergeControlWrap105:not([hidden]) {
+      grid-column: 2;
+      grid-row: 2;
       width: 100%;
+      min-width: 0;
+    }
+
+    .home-source-bar226:not(.is-guest226) #mergeControlWrap105 select {
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .home-source-bar226:not(.is-guest226) {
+      --hsb-ctrl-w: 96px;
+      gap: 5px;
+      padding: 5px 7px;
+    }
+
+    .home-source-bar226:not(.is-guest226) #scoreScopeWrap164 .score-scope-btn164 {
+      padding: 2px 5px;
+      font-size: 11px;
     }
   }
 

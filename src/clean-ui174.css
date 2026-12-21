@@ -2052,7 +2052,7 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
     min-width: 0 !important;
     box-sizing: border-box !important;
   }
-  html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) :is(#v105ScopeBar:not([hidden]), #constantTools:not([hidden])) {
+  html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) :is(#v105ScopeBar:not([hidden]):not(#recordsOptions88 *), #constantTools:not([hidden]):not(#recordsOptions88 *)) {
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
@@ -2060,6 +2060,12 @@ body[data-ui-style="clean"] .footer-actions :is(a, button, .textbtn):hover {
     max-width: 100% !important;
     min-width: 0 !important;
     box-sizing: border-box !important;
+  }
+  html[data-ui-style="clean"] body[data-ui-style="clean"] #recordsOptions88 #includeDeletedWrap164 {
+    background: var(--cu-raised);
+    border: 1px solid var(--cu-border-strong);
+    border-radius: 8px;
+    color: var(--cu-ink);
   }
   html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__) #recordsTools:not([hidden]) > * {
     position: static !important;

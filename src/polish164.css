@@ -622,8 +622,8 @@ body:not([data-view="profile"]):not([data-view="records"]):not([data-view="op"])
 .score-scope-btn164 {
   min-height: 26px !important;
   height: 26px !important;
-  padding: 2px 9px !important;
-  font-size: 11.5px !important;
+  padding: 2px 9px;
+  font-size: 11.5px;
   font-weight: 800 !important;
   border-radius: 8px !important;
   border: 1px solid transparent !important;
@@ -1161,42 +1161,29 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 }
 
 @media (max-width: 760px) {
-  body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105:not([hidden]) {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105:not([hidden]):has(> :not([hidden])) {
+    display: flex !important;
+    flex-wrap: wrap !important;
     gap: 6px !important;
-    align-items: stretch !important;
+    align-items: center !important;
+    justify-content: space-between !important;
   }
-  body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105 #includeDeletedWrap164 {
-    grid-column: 1;
-    grid-row: 1;
-    justify-content: center;
-    height: 36px !important;
-    min-height: 36px !important;
-    padding: 0 6px !important;
-    font-size: 11.5px;
-    margin: 0 !important;
-    box-sizing: border-box !important;
+  body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105 #scoreScopeWrap164:not([hidden]) {
+    display: inline-flex !important;
+    flex: 1 1 auto;
+    min-width: 0;
   }
-  body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105 #mergeControlWrap105 {
-    grid-column: 2;
-    grid-row: 1;
-    height: 36px !important;
-    min-height: 36px !important;
-    margin: 0 !important;
+  body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105 #mergeControlWrap105:not([hidden]) {
+    flex: 0 0 auto;
+    height: 32px !important;
+    min-height: 32px !important;
+    margin: 0 0 0 auto !important;
   }
   body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105 #mergeStrategy105 {
-    height: 36px !important;
-    min-height: 36px !important;
-    width: 100% !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    width: auto !important;
     box-sizing: border-box !important;
-  }
-  body:is([data-view="profile"], [data-view="records"], [data-view="op"]) #recordsOptions88 #v105ScopeBar.scope-bar105 #scoreScopeWrap164 {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    width: 100%;
   }
   .score-scope-btn164 {
     width: 100%;

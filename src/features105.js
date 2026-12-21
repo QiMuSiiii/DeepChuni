@@ -399,7 +399,12 @@ function renderConstantTools105(){
    setDefaultIncludeDeleted313(Boolean(e.target.checked),{notify:true,syncCloud:true});
   };
  }
- if(delWrap.parentElement!==bar)bar.prepend(delWrap);
+ const verLabel=tools.querySelector('#constantVersion')?.closest('label');
+ if(verLabel){
+  if(delWrap.previousElementSibling!==verLabel)verLabel.after(delWrap);
+ }else if(delWrap.parentElement!==tools){
+  tools.prepend(delWrap);
+ }
  const delChk=delWrap.querySelector('input');
  if(delChk)delChk.checked=Boolean(regInfo164.includeDeleted);
 
@@ -432,7 +437,7 @@ function renderConstantTools105(){
  const homeSlot=tab==='profile'&&siteUser&&cloudSources.length?$('#homeSourceBar226 .hsb-actions226'):null;
  if(homeSlot){
   if(scopeWrap.parentElement!==homeSlot||homeSlot.firstElementChild!==scopeWrap)homeSlot.prepend(scopeWrap);
- }else if(scopeWrap.parentElement!==bar||scopeWrap.previousElementSibling!==delWrap)delWrap.after(scopeWrap);
+ }else if(scopeWrap.parentElement!==bar||bar.firstElementChild!==scopeWrap)bar.prepend(scopeWrap);
  // 只有成绩里可能混入导入、手动或其他数据源时，这个切换才会改变结果；已开启时保留以便关闭。
  const scopeRelevant=pureCnOnly105||(regInfo164.base==='cn'&&Boolean(siteUser)&&(
   cloudSources.some(s=>!isCnProberSource164(s))||
