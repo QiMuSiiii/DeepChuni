@@ -1,6 +1,6 @@
-# v351 · 导出图片整合：成绩分表 / 定数表 / OP 图同窗切换，定数表可不分组
+# v353 · 导出图片整合：成绩分表 / 定数表 / OP 图同窗切换，定数表可不分组
 
-2026-12-21，基于 v350。
+2026-12-21，基于 v352。
 
 - 变更：
   - 图片归为三类并统一命名（`src/share-export.js`、`src/evolution.js`、`src/interface87.js`、`src/toolbox-dialog.js`）：导出弹窗顶部新增「成绩分表 / 定数表 / OP 图」分段页签，在同一层弹窗内切换并沿用曲库、版本与主题；成绩页金色按钮改为「导出图片」，工具箱与快捷栏改为「导出成绩分表 / 导出定数表 / 导出 OP 图」。从等级文件夹打开的固定等级定数表不显示页签。
@@ -15,14 +15,39 @@
     - 难度行改为「难度 + 五个难度 + 全选 / 紫+黑」（原标题「难度筛选（可多选）」与芯片之间留有大段空白）；窄屏芯片另起一行铺满。
     - 定数表「谱面」下拉字号与其它下拉统一为 12px（原被 `dialog select` 的 15px 撑大），选项缩为「全部 / 已游玩」；筛选行只剩「分类 / 版本 / 谱面」三项。
     - 底部行的「编辑」「更多条件…」链接与旁边勾选项同字号、同字重、同行高（原为 12.5px / 750，看起来比「定制名片」高一截）。
-
   - OP 图去掉「总览」：它与「按等级」都按 LV10 起的等级拆分，只差顶部总数口径；保留「按等级」一项，顶部总数取全曲库，与主页 OP 一致。模式栏由 7 项改为 6 项（手机 3×2）；从 OP 页按等级打开时落到同一项。QQ 机器人 `op` / `op 等级` 指令不变。
   - OP 图的「谱面难度」由单选下拉改为与定数表相同的单行多选芯片（全选 / 紫+黑），手机端 OP 图的曲库下拉沿用定数表的紧凑样式（原先 375px 下「国服」被截成「国·」），各 OP 模式按所选难度集合统计，图内范围注记写出所选难度（如 `MAS+ULT`）；渲染器同时接受 `difficulties` 数组，QQ 机器人 `op` 指令随之支持多难度，如 `op 14+ mas+ult`（`src/qqbot-render150.js`）。
   - 导出弹窗把空间让给预览图：原先占四行的 12 张主题卡片收进页签右侧的「主题 · 当前主题 ▾」按钮弹出层（手机为底部弹层，Esc 先收起弹层），预览图起始位置在各视口上移约 200px；删除随之失效的「主题风格」标题样式（`src/share-export.js`、`src/ui-system.css`、`src/features107.css`、`src/polish164.css` 等）。
   - QQ 机器人 `ds` / `fs` 新增 `不分组`（或 `nogroup`）参数，例如 `ds 14+ 不分组`、`fs 13+ 不分组 升序`；原有指令与别名全部保持不变（`src/qqbot132.js`、`src/qqbot-render150.js`）。帮助图与 `/qq-bot` 页改为推荐「ds 15 拟合」一种写法，并把 `fs` 说明为「定数表叠加我的成绩」（`src/qqbot-help-commands.js`）。
-- 验证：新增 `tests/export-table-grouping.mjs`（按定数分组默认不变、不分组连排、分数升序（模型层，QQ `asc` 仍用）、全部等级固定不分组）与 `tests/export-dialog-tabs-browser.mjs`（三类同窗切换、1440×900 下预览图从上半屏开始、主题弹出层选择后收起并重新生成、显示我的成绩切换保留等级与排列、拟合 B50 不改页面状态、Esc 一次关闭、生成后状态栏为空、标题行各项同一中线、定制名片与「更多条件…」和按钮同在底部行、OP 难度多选、「更多条件…」关闭含工具箱在内的全部弹窗并跳到 B50 页、320px 无溢出）；`tests/qqbot132.mjs` 增补 `ds/fs 不分组` 断言；`tests/toolbox-ux.mjs`、`tests/interface102-browser.mjs`、`tests/radar-export129-browser.mjs` 按新入口与文案更新，`tests/profile-card124-browser.mjs`、`tests/v232-speed-and-mystery.mjs` 改为先打开主题弹出层再选主题；`tests/export103-browser.mjs`、`tests/v209-fitted-sheets-we-meta-qq-drift.mjs`、`tests/v213-const-range-op-export.mjs` 改读 `data-export-result` 判断生成完成，`tests/v199-do-qqgroup-rival-showcase-vertical.mjs` 改为断言不再显示「5 曲/行」；`tests/radar-export129-browser.mjs` 页码改读 `data-export-result`，`tests/v213-const-range-op-export.mjs` 的 OP 控件区高度上限由 185px 放宽到 200px（新增一行难度芯片，仍低于同测试对定数表的 225px），`tests/qqbot132.mjs` 增补 `op 14+ mas+ult` 断言；`level-export99`、`level-export99-browser`、`v143-level-export-filters`、`v213-const-range-op-export`、`v209-fitted-sheets-we-meta-qq-drift`、`v209-qq-fitted-and-drift`、`export45`、`interface87-browser`、`render-compat`、`qqbot149-render-browser`、`first-load-budget`、三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过；`dx:dev` 下 320×568、375×812、812×375、768×1024、1024×768、1440×900（X-VERSE-X）与 375/1440（PARADISE LOST）巡检弹窗零溢出、零截断。
-- 部署：仅本地，未推送。
-- 已知限制：网站导出不再提供「分数升序」（原「全部等级 · 分数升序」与上一版的「升序」排列），QQ 机器人 `fs … asc` 仍可用；版本曲目与版本称号图仍只在 QQ 机器人提供；工具箱「分表与导图」一组现为 5 项；首屏 `/app.js` 为 1474.9KB，距 1475KB 预算仅余 0.1KB。
+- 验证：新增 `tests/export-table-grouping.mjs`（按定数分组默认不变、不分组连排、分数升序（模型层，QQ `asc` 仍用）、全部等级固定不分组）与 `tests/export-dialog-tabs-browser.mjs`（三类同窗切换、预览图位置、主题弹出层、显示我的成绩与分组开关切换、拟合 B50 不改页面状态、标题行与底部行对齐、OP 难度多选与 6 个模式、「更多条件…」关闭全部弹窗、320px 无溢出）；按新入口、文案与控件更新 `tests/toolbox-ux.mjs`、`tests/interface102-browser.mjs`、`tests/radar-export129-browser.mjs`、`tests/profile-card124-browser.mjs`、`tests/v232-speed-and-mystery.mjs`、`tests/export103-browser.mjs`、`tests/v199-do-qqgroup-rival-showcase-vertical.mjs`、`tests/v209-fitted-sheets-we-meta-qq-drift.mjs`、`tests/v213-const-range-op-export.mjs`（OP 控件区上限 200px、手机定数表开关最多两行）、`tests/qqbot132.mjs`（`ds/fs 不分组`、`op 14+ mas+ult`）。本地只跑三端构建、`verify-release`、`debt-check` 与 `dx:dev` 多视口巡检（320×568、375×812、812×375、768×1024、1440×900 三类图零溢出、零截断下拉）；测试套件在 GitHub Actions CI 运行。
+- 部署：推送功能分支 `feat/export-unify` 供 CI 验证，未开 PR、未部署。
+- 已知限制：网站导出不再提供「分数升序」（原「全部等级 · 分数升序」与上一版的「升序」排列），QQ 机器人 `fs … asc` 仍可用；版本曲目与版本称号图仍只在 QQ 机器人提供；工具箱「分表与导图」一组现为 6 项（含 v352 的年度报告，工具共 30 项）；首屏 `/app.js` 为 1474.9KB，距 1475KB 预算仅余 0.1KB。
+
+# v352 · 新增 CHUNITHM 个人年度报告工作室（自定义填写与精美主题长图生成）
+
+2026-12-21，基于 v351。
+
+- 变更：
+  - 新增按需加载的「个人年度报告工作室」（`src/annual-report.js` / `src/annual-report.css`）：游客、演示档案与已登录玩家均可纯手动填写。四个编辑标签覆盖主题、玩家与称号、Rating 起止与峰值、四格可自定义战绩、关键词与标签、三首代表曲、三条里程碑、寄语、明年目标、鸣谢及署名；支持本地头像、自动保存草稿、恢复默认与示例预设。
+  - 一键读取当前档案的头像、称号、Rating、OP、已玩谱面和 SSS+ / AJ / AJC、代表曲真实成绩；登录后补充所选年度的站内活跃与 Rating 轨迹，并可将同步、小游戏及 QQ 指令统计填入任一战绩格。明确区分累计成绩、站内年度活跃与玩家自行填写的机厅出勤 / PC；缺失、失败或年度不匹配时保留手动编辑，异步响应不会覆盖请求期间的新编辑。
+  - 选曲支持真实曲库的曲名、别名、拼音与 ID 检索，自动填写曲师、难度、定数、个人成绩及达成标记，加载真实曲绘；也可完全手写曲目。
+  - Canvas 2D 原生绘制 X-VERSE-X、LUMINOUS、MATE PLUS、PARADISE LOST、SUN、STAR 六种官方素材主题，提供 1080×1920 典藏长图及 1080×1350 精简画报。包含官方 Logo、金属称号、Rating 渐变、玻璃战绩格、曲绘卡片、足迹与寄语；逐项测量缩放 / 截断文本，长段落按中日文与拉丁字符实际宽度换行，空足迹自动收起。
+  - 年报视觉润色：将原先统一的深蓝海报改为 X-VERSE-X / LUMINOUS / MATE PLUS / SUN 四套明亮晶瓷主题与 PARADISE LOST / STAR 两套深色玻璃主题，分别配套正文、说明、胶囊与编辑器色卡。收紧年份与中文标题间距，加入渐变分隔、棱镜光带、四角星与金属角标；Rating 成长曲线增加渐变面积、光轨与端点，分档数字使用适配明暗的高对比渐变。五种达成标记改为填充金属徽章，手写曲目使用主题唱片占位；预览改为主题自适应画廊衬底与海报自身投影，保持原始比例及纯净 UTF-8 中文。
+  - 工具箱增加「年度报告」（共 31 项，分表与导图组 7 项），保留原单行紧凑卡片；成长记录的游客操作区与登录标签栏也增加入口。支持叠放放大预览、高清 PNG 下载、微信 / QQ 长按保存及复制图片，复制权限不可用时回退 PNG 保存。修复 Chromium 将异步弹窗归入同一 CloseWatcher 组后，一次 Esc 连带关闭父弹窗的问题。
+  - 年报 JS / CSS 不在首屏加载；所有新增年报样式均位于 `@layer components`，零新增 `!important` / `:not(#_)` / 前端覆盖层，独立渲染构建与 `renderRevision` 保持不变。
+- 验证：三端构建、`verify-release`、`debt-check`、`dx:doctor`、`first-load-budget`、`toolbox-ux`、`annual-report-browser`（`SAVE_ANNUAL_PREVIEWS=1`）及 `dialog-stack-and-craft-browser` 通过，额外运行 `npm test -- --node-only`，115 / 115 项通过。年报测试覆盖六套海报、两种精确尺寸、真实曲库与别名 / 拼音选曲、草稿重开与刷新、本地头像、PNG / 复制及微信导出、统计失败 / 缺失 / 编辑竞争，以及游客与已认证测试账号 × 经典浅色 / 深色、Clean 浅色 / 深色 × 六个规定视口 × 四个编辑标签。视觉润色复验覆盖六主题 × 两比例 × 背景强度两端、玻璃主墨色 ≥ 7:1 / 说明与胶囊 ≥ 4.5:1、五种金属徽章、预览衬底与原始显示比例；六张主题预览（含四张指定 PNG）与八张工作室截图已生成并复核。首屏 `/app.js` 1474.4 KB（门限 1475 KB），年报无启动请求；`renderRevision` 保持 `22c5fd50b83c1ee2`。
+- 部署：同步推送测试站 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动发布正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：站内年度统计只包含已采集的站内活动，不等同机厅出勤或年度 PC；缺少的年初 Rating 等历史信息需玩家自填。超过海报容量的文字会缩小或以省略号收尾。头像与草稿保存在当前浏览器；图片资源不可用时使用装饰占位。复制权限取决于浏览器，失败时可保存 PNG。
+
+# v351 · 多数据源合并策略收入管理数据源弹窗，主页不再直接显示
+
+2026-12-21，基于 v350。
+
+- 变更：
+  - 将「单源 / 最优 / 补全」多数据源合并策略从个人主页数据源栏（`#homeSourceBar226`）移入「管理数据源」弹窗（`#siteAccountDialog` / `#sourceHub79`）（`src/features105.js`、`src/ui-system.css`）：个人主页不再直接露出 `#mergeControlWrap105` 下拉框，数据源栏在手机与电脑端均精简为左侧源胶囊与右侧「管理数据源」（当混有私服、文件导入或手动改分时按需展示「含导入/手动 | 仅落雪/水鱼」）；点击「管理数据源」打开账号中心后，已绑定 2 个及以上数据源的账号可在「优先同步数据源」卡片内一键切换 `单源 / 最优 / 补全` 分段胶囊（与乐曲成绩 / 分类 OP 曲库面板中的 `#mergeStrategy105` 双向实时同步并漫游保存）。
+- 验证：`tests/munet-private-card-browser.mjs`、`tests/mate-plus-full-sync.mjs`、`tests/dialog-stack-and-craft-browser.mjs`、`tests/first-load-budget.mjs`、三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过。
+- 部署：同步推送测试站 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动发布正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：无。
 
 # v350 · 手机端数据源栏按需收起第二行空白
 

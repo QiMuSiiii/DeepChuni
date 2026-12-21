@@ -1,0 +1,94 @@
+@layer components {
+ #annualReportDialog.ar-dialog { width:min(1240px,calc(100vw - 24px)); max-width:calc(100vw - 16px); height:min(900px,calc(100dvh - 24px)); max-height:calc(100dvh - 16px); padding:0; overflow:hidden; color:var(--text,#14223a); background:var(--ds-surface,var(--panel,#f6f8fc)); border:1px solid var(--ds-border-ctrl,#92a7be); border-radius:18px; }
+ #annualReportDialog[open] { display:flex; flex-direction:column; }
+ #annualReportDialog *, .ar-subdialog *, .ar-lightbox * { box-sizing:border-box; }
+ #annualReportDialog .dialoghead { position:static; flex:none; margin:0; padding:12px 16px; gap:10px; border-bottom:1px solid var(--ds-border-ctrl,#92a7be); }
+ #annualReportDialog .dialoghead div { flex:1; min-width:0; }
+ #annualReportDialog .dialoghead small { display:block; white-space:nowrap; font-size:9px; letter-spacing:1.2px; opacity:.65; }
+ #annualReportDialog .dialoghead h2 { white-space:nowrap; font-size:18px; margin:2px 0 0; line-height:1.3; }
+ #annualReportDialog .dialoghead button { flex:none; width:auto; }
+ .ar-workspace { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1fr); gap:18px; padding:16px; min-height:0; flex:1; overflow:auto; align-items:start; }
+ .ar-preview { position:sticky; top:0; min-width:0; display:flex; flex-direction:column; align-items:center; padding:12px; border:1px solid var(--ds-border-ctrl,#9aabc1); border-radius:12px; background:color-mix(in srgb,var(--text,#162136) 5%,transparent); }
+ .ar-preview-head { display:flex; width:100%; justify-content:space-between; gap:8px; margin-bottom:10px; font-size:10px; font-weight:700; letter-spacing:1px; opacity:.75; }
+ #annualReportDialog .ar-stage { display:flex; align-items:center; justify-content:center; padding:12px; border:0; min-width:0; max-width:100%; width:100%; background:color-mix(in srgb,var(--ds-l2-bg,#f1f5f9) 85%,transparent); cursor:zoom-in; border-radius:8px; }
+ #ar-canvas { display:block; width:auto; height:auto; max-width:100%; max-height:calc(100dvh - 284px); border-radius:3px; box-shadow:0 3px 6px #1018281a,0 12px 28px #10182826; }
+ .ar-preview-hint { font-size:11px; margin-top:8px; opacity:.7; }
+ .ar-editor { min-width:0; }
+ .ar-draft-actions { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+ #annualReportDialog .btn { width:auto; min-height:32px; display:inline-flex; justify-content:center; align-items:center; padding:6px 10px; font-size:12px; white-space:nowrap; }
+ .ar-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; border-radius:9px; background:color-mix(in srgb,var(--text,#162136) 7%,transparent); margin-bottom:14px; }
+ #annualReportDialog .ar-tabs button { min-width:0; border:1px solid transparent; padding:8px 3px; border-radius:6px; font-size:12px; font-weight:650; white-space:nowrap; background:transparent; color:inherit; cursor:pointer; }
+ #annualReportDialog .ar-tabs button[aria-selected="true"] { background:var(--ds-surface,var(--panel,#fff)); border-color:var(--ds-border-ctrl,#94a7bf); box-shadow:0 1px 5px #0001; }
+ .ar-editor-body { display:grid; gap:12px; min-width:0; }
+ .ar-editor-body h3 { font-size:13px; margin:5px 0 0; }
+ .ar-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .ar-field { display:flex; flex-direction:column; min-width:0; margin:0; gap:5px; font-size:12px; }
+ .ar-field > span { opacity:.85; line-height:1.5; }
+ #annualReportDialog .ar-field input, #annualReportDialog .ar-field select, #annualReportDialog .ar-field textarea { width:100%; min-width:0; max-width:100%; margin:0; border:1px solid var(--ds-border-ctrl,#93a6be); border-radius:7px; background:var(--ds-input-bg,var(--panel,#fff)); color:inherit; padding:8px 9px; font:inherit; line-height:1.4; box-shadow:none; }
+ #annualReportDialog .ar-field input[type="range"] { padding:8px 0; height:36px; border:0; background:transparent; accent-color:var(--accent,#227baf); }
+ #annualReportDialog .ar-field input[type="file"] { font-size:11px; }
+ #annualReportDialog .ar-field input[type="checkbox"] { width:18px; height:18px; padding:0; accent-color:var(--accent,#227baf); }
+ #annualReportDialog .ar-field textarea { resize:vertical; min-height:50px; }
+ .ar-field.ar-check { justify-content:center; flex-direction:row; align-items:center; gap:10px; }
+ .ar-wide { grid-column:1/-1; }
+ .ar-themes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+ #annualReportDialog .ar-themes button { display:flex; align-items:center; min-width:0; gap:7px; padding:9px 7px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:8px; background:transparent; color:inherit; cursor:pointer; font-size:11px; text-align:left; }
+ #annualReportDialog .ar-themes button span { min-width:0; line-height:1.4; }
+ .ar-themes i { flex:none; width:24px; height:32px; border-radius:5px; background:var(--ar-swatch); border:1px solid var(--ds-border-2,#a6b6ca); box-shadow:inset 0 1px 0 #ffffff66; }
+ #annualReportDialog .ar-themes button[aria-pressed="true"] { border-color:var(--accent,#207eb4); box-shadow:inset 0 0 0 1px var(--accent,#207eb4); background:color-mix(in srgb,var(--accent,#207eb4) 8%,transparent); }
+ .ar-inline,.ar-pills { display:flex; gap:6px; flex-wrap:wrap; }
+ #annualReportDialog .ar-pills button { border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:5px; padding:4px 7px; background:transparent; color:inherit; font-size:11px; cursor:pointer; }
+ .ar-edit-card { min-width:0; margin:0; padding:10px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:10px; display:grid; gap:9px; }
+ .ar-edit-card legend { padding:0 5px; font-size:12px; font-weight:700; }
+ .ar-milestone { grid-template-columns:90px minmax(0,1fr); }
+ .ar-song-results { display:grid; max-height:230px; overflow:auto; gap:4px; font-size:12px; }
+ .ar-song-results[hidden] { display:none; }
+ #annualReportDialog .ar-song-hit { display:flex; gap:8px; min-width:0; width:100%; align-items:center; padding:5px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:6px; text-align:left; color:inherit; background:transparent; cursor:pointer; }
+ .ar-song-hit img { flex:none; border-radius:4px; }
+ .ar-song-hit span { min-width:0; }
+ .ar-song-hit strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
+ .ar-song-hit small { display:block; margin-top:2px; opacity:.7; font-size:10px; }
+ .ar-actions { flex:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 16px; border-top:1px solid var(--ds-border-ctrl,#92a6bf); background:var(--ds-surface,var(--panel,#f6f8fc)); }
+ .ar-actions > div { display:flex; flex:none; gap:6px; }
+ .ar-status { font-size:11px; min-width:0; line-height:1.45; overflow-wrap:anywhere; }
+ dialog.ar-lightbox { width:100vw; height:100dvh; max-width:100vw; max-height:100dvh; margin:0; padding:0; border:0; border-radius:0; background:#090e1a; color:#fff; }
+ .ar-lightbox[open] { display:flex; flex-direction:column; }
+ .ar-lightbox .dialoghead { flex:none; display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0; padding:10px 16px; background:#111b2c; color:#fff; }
+ .ar-zoom-stage { flex:1; min-height:0; overflow:auto; padding:16px; text-align:center; }
+ .ar-zoom-stage img { display:block; width:min(1080px,100%); height:auto; margin:0 auto; }
+ dialog.ar-subdialog { width:min(430px,calc(100vw - 24px)); color:var(--text,#14223a); background:var(--ds-surface,var(--panel,#f6f8fc)); }
+ .ar-picker-options { display:grid; gap:8px; padding:16px; }
+ @media (max-width:959px) {
+  .ar-workspace { grid-template-columns:minmax(0,1fr); gap:12px; padding:10px; }
+  .ar-preview { position:static; padding:8px; }
+  #ar-canvas { max-height:240px; }
+  .ar-preview-head { margin-bottom:5px; }
+  .ar-preview-hint { margin-top:4px; }
+  .ar-actions { padding:8px 10px; flex-wrap:wrap; }
+  .ar-status { flex:1 1 100%; }
+  .ar-actions > div { width:100%; }
+  .ar-actions .btn { flex:1; }
+ }
+ @media (max-height:500px) {
+  #annualReportDialog.ar-dialog { height:calc(100dvh - 12px); max-height:calc(100dvh - 12px); }
+  #annualReportDialog .dialoghead { padding:7px 12px; }
+  #annualReportDialog .dialoghead small { display:none; }
+  #ar-canvas { max-height:110px; }
+  .ar-preview-hint { display:none; }
+  .ar-actions { flex-wrap:nowrap; padding:6px 10px; }
+  .ar-status { flex:1; }
+  .ar-actions > div { width:auto; }
+ }
+ @media (max-width:359px) {
+  #annualReportDialog.ar-dialog { width:calc(100vw - 12px); }
+  #annualReportDialog .dialoghead { padding:9px 10px; }
+  #annualReportDialog .dialoghead h2 { font-size:16px; }
+  .ar-workspace { padding:8px; }
+  .ar-themes { gap:5px; }
+  #annualReportDialog .ar-themes button { font-size:10px; padding:7px 4px; gap:4px; }
+  .ar-themes i { width:18px; }
+  #annualReportDialog .ar-tabs button { font-size:11px; }
+  .ar-draft-actions { gap:4px; }
+  #annualReportDialog .ar-draft-actions button { font-size:11px; padding:6px; }
+ }
+}

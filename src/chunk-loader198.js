@@ -1,4 +1,4 @@
-// DeepChuni v198: Per-Theme/Feature CSS Loader & Native ESM import() Lazy Chunk Orchestrator
+// On-demand theme CSS and feature chunks.
 (function(){
 'use strict';
 if(typeof window==='undefined'||typeof document==='undefined')return;
@@ -6,6 +6,7 @@ if(typeof window==='undefined'||typeof document==='undefined')return;
 const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','star','air','origin']);
 const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import']);
 const CHUNK_CSS_MAP198={
+ 'annual-report':'annual-report',
  arcade:'arcade',
  mp:'mp',
  encyclopedia:'encyclopedia',
@@ -343,7 +344,8 @@ const maybeWarmPinyin198=e=>{
 document.addEventListener('focusin',maybeWarmPinyin198,{passive:true});
 document.addEventListener('input',maybeWarmPinyin198,{passive:true});
 
-// Transparent async stubs for lazily-split modules (replaced in-place once chunk executes)
+// Lazy dialog entry points.
+if(typeof window.openAnnualReportDialog!=='function'){window.openAnnualReportDialog=makeLazyDialogStub198('annual-report','openAnnualReportDialog');}
 function makeLazyDialogStub198(chunkName,globalKey){
  const stub=async function(...args){
   const guard=window.__dcLazyToolGuard198||null;

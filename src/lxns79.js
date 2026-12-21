@@ -19,9 +19,9 @@ renderAccountCenter=function(){
  const metaParts=['同步 '+source79ShortTime(s.health?.lastSuccess||s.syncedAt)];
  if(s.characterMatch?.name)metaParts.push('头像 '+s.characterMatch.name);
  else if(s.partial)metaParts.push('部分成绩');
- return '<article class="source79-card'+(isCur?' is-current226':'')+'"><div class="source79-head226"><strong>'+esc(s.player.name)+'</strong><span class="source79-prov226 prov-'+esc(s.provider)+'">'+esc(source79Label(s))+'</span>'+(s.quickSyncPriority?'<span class="bound-tag is-priority">优先</span>':'')+warnBadge+'</div><div class="source79-meta226">'+esc(metaParts.join(' · '))+'</div>'+(s.health?.error?'<p class="source79-error">'+esc(s.health.error)+'</p>':'')+'<div class="source79-actions source79-card-acts226"><button type="button" class="btn small '+(isCur?'is-selected226':'gold')+'" data-cloud-view="'+s.id+'">'+(isCur?'当前使用':'选择')+'</button>'+syncBtn+'<button type="button" class="btn small" data-growth79="'+s.id+'">成长</button></div><div class="source79-foot226">'+reauth+'<button type="button" class="textbtn source79-del226" data-source-delete="'+s.id+'">解绑</button></div></article>';
- }).join(''):'<p class="note">尚未绑定成绩。可以授权落雪、水鱼，或使用直连与文件导入。</p>')+'</div><div class="source79-identity"><b>落雪登录关联</b><p>'+ (session79.lxnsLinked?'已关联，可以使用落雪账号登录本站。解绑成绩数据源不会自动解除登录身份。':'尚未关联。绑定落雪账号授权后，可用同一个落雪账号登录本站。')+'</p>'+(session79.lxnsLinked?'<button class="btn small" id="unlinkLXNS79">解除登录关联</button>':'')+'</div></section>');
- if(session79.passwordLoginEnabled===false){
+ return '<article class="source79-card'+(isCur?' is-current226':'')+'"><div class="source79-head226"><strong>'+esc(s.player?.name||s.displayName||s.label||s.friend_code||'玩家档案')+'</strong><span class="source79-prov226 prov-'+esc(s.provider)+'">'+esc(source79Label(s))+'</span>'+(s.quickSyncPriority?'<span class="bound-tag is-priority">优先</span>':'')+warnBadge+'</div><div class="source79-meta226">'+esc(metaParts.join(' · '))+'</div>'+(s.health?.error?'<p class="source79-error">'+esc(s.health.error)+'</p>':'')+'<div class="source79-actions source79-card-acts226"><button type="button" class="btn small '+(isCur?'is-selected226':'gold')+'" data-cloud-view="'+s.id+'">'+(isCur?'当前使用':'选择')+'</button>'+syncBtn+'<button type="button" class="btn small" data-growth79="'+s.id+'">成长</button></div><div class="source79-foot226">'+reauth+'<button type="button" class="textbtn source79-del226" data-source-delete="'+s.id+'">解绑</button></div></article>';
+ }).join(''):'<p class="note">尚未绑定成绩。可以授权落雪、水鱼，或使用直连与文件导入。</p>')+'</div><div class="source79-identity"><b>落雪登录关联</b><p>'+ (session79?.lxnsLinked?'已关联，可以使用落雪账号登录本站。解绑成绩数据源不会自动解除登录身份。':'尚未关联。绑定落雪账号授权后，可用同一个落雪账号登录本站。')+'</p>'+(session79?.lxnsLinked?'<button class="btn small" id="unlinkLXNS79">解除登录关联</button>':'')+'</div></section>');
+ if(session79?.passwordLoginEnabled===false){
   root.querySelector('.account-password-card').innerHTML='<summary class="account-card-header"><h4>设置本站密码</h4><small>设置后也可用用户名 '+esc(siteUser.username)+' 和密码登录</small></summary><form id="setPassword79"><label>密码<input id="setPasswordValue79" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label><label>确认密码<input id="setPasswordConfirm79" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label><p id="setPasswordError79" class="err"></p><button class="btn">保存密码</button></form>';
   $('#setPassword79').onsubmit=async e=>{e.preventDefault();try{await api('/api/account/password/set',{method:'POST',body:JSON.stringify({password:$('#setPasswordValue79').value,confirmPassword:$('#setPasswordConfirm79').value})});await refreshSession();renderAccountCenter();toast('本站密码已设置');}catch(error){$('#setPasswordError79').textContent=error.message;}};
  }
@@ -124,14 +124,17 @@ async function openGrowth79(sourceId){
    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
     <button type="button" class="btn gold small" id="growthGoBind107">去登录 / 绑定数据源</button>
     <button type="button" class="btn small" id="growthDemoReport222">预览战报图效果</button>
+    <button type="button" class="btn small" data-growth-annual>年度报告</button>
    </div>
   </div>`;
   body.querySelector('#growthGoBind107').onclick=()=>{show(siteUser?'bindDialog':'siteAccountDialog');};
   body.querySelector('#growthDemoReport222').onclick=()=>{if(typeof window.openAttendanceReport198==='function')window.openAttendanceReport198({simulated:true});};
+  body.querySelector('[data-growth-annual]').onclick=()=>window.openAnnualReportDialog?.();
   return;
  }
  sourceId=source.id;
- body.innerHTML='<div class="source79-tabs growth-tabs107"><button type="button" class="btn small gold" data-growth-kind="snapshots">本站同步记录</button><button type="button" class="btn small" data-growth-kind="trend">落雪 Rating 趋势</button><button type="button" class="btn small" data-growth-kind="heatmap">上传热力图</button></div><div id="growth79Result" role="status"></div>';
+ body.innerHTML='<div class="source79-tabs growth-tabs107"><button type="button" class="btn small gold" data-growth-kind="snapshots">本站同步记录</button><button type="button" class="btn small" data-growth-kind="trend">落雪 Rating 趋势</button><button type="button" class="btn small" data-growth-kind="heatmap">上传热力图</button><button type="button" class="btn small" data-growth-annual>年度报告</button></div><div id="growth79Result" role="status"></div>';
+ body.querySelector('[data-growth-annual]').onclick=()=>window.openAnnualReportDialog?.();
  const result=body.querySelector('#growth79Result');let requestVersion=0;
  async function load(kind='snapshots',cursor=null){
   const serial=++requestVersion;result.innerHTML='<p class="note">正在读取成长记录…</p>';
