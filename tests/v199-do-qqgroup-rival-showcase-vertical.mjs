@@ -500,7 +500,7 @@ try {
   await page.evaluate(() => openToolboxDialog());
   await page.waitForSelector('#toolboxDialog[open]');
   const tbText = await page.textContent('#toolboxDialog');
-  assert.match(tbText || '', /成长记录与战报/);
+  assert.match(tbText || '', /成长记录/);
   assert.doesNotMatch(tbText || '', /一念之差|血压榜/);
   assert.match(tbText || '', /劲敌 1v1 踩头/);
   assert.match(tbText || '', /公开个人展柜/);

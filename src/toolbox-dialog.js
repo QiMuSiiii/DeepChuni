@@ -25,7 +25,7 @@ const TOOLBOX_META={
  scores:{cat:'export',order:3,kw:'等级 分表 分数 列表 导图 图片'},
  'const-table':{cat:'export',order:4,kw:'定数表 等级 导图 图片 叠加'},
  'op-report':{cat:'export',order:5,kw:'overpower 分类 长图 进度 导图'},
- tierlist:{cat:'export',order:6,kw:'tiermaker 排行 评级 导图'},
+ tierlist:{cat:'export',order:6,kw:'梯度表 tiermaker 排行 评级 导图 夯 人上人 拉完了'},
  maps:{cat:'archive',order:1,kw:'跑图 解禁 区域 奖励 课题曲'},
  trophyGuide158:{cat:'archive',order:2,kw:'title 牌子 获取 条件 图鉴'},
  songIntel158:{cat:'archive',order:3,kw:'曲库 百科 背景 别名 解禁'},
@@ -175,7 +175,8 @@ function openToolboxDialogImpl(editShortcuts=false){
   if(activeCat!=='all'&&meta.cat!==activeCat)return false;
   if(!qTokens.length)return true;
   const hay=normQ(`${t.label} ${t.shortLabel} ${t.desc} ${meta.kw||''}`);
-  return qTokens.every(tok=>hay.includes(tok));
+  const hayCompact=hay.replace(/\s+/g,'');
+  return qTokens.every(tok=>hay.includes(tok)||hayCompact.includes(tok));
  };
  body.innerHTML=`
   <div class="toolbox-toolbar">

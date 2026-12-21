@@ -84,10 +84,10 @@ const HOME_SHORTCUTS_KEY='chuni-home-shortcuts';
 const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
- {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP 建议',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
+ {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},
  {id:'lookup',homeId:'homeLookup79',shortLabel:'好友查分',label:'好友查分',icon:'',desc:'输入落雪好友码查看公开资料与 B50',run:()=>typeof openLookup79==='function'&&openLookup79()},
- {id:'growth',homeId:'homeGrowth79',shortLabel:'成长战报',label:'成长记录与战报',icon:'',desc:'查看历次同步成长曲线，为每次成长生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
+ {id:'growth',homeId:'homeGrowth79',shortLabel:'成长记录',label:'成长记录',icon:'',desc:'查看历次同步成长曲线，为每次成长生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
  {id:'versions',homeId:'homeVersionImpact',shortLabel:'定数变化',label:'定数变化',icon:'',desc:'对比国服/日服及版本间定数升降影响',run:()=>openVersionImpact()},
  {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'自定义分表',label:'自定义分表',icon:'',desc:'前往 B50 并展开组合筛选，支持混合与拟合分表',run:()=>{if(typeof window.DeepChuni107?.openComboPanel==='function')window.DeepChuni107.openComboPanel();tab='records';recordsView='b50';goalKeys=null;page=1;render();}},
  {id:'b50-export',homeId:'homeB50Export',shortLabel:'导出分表',label:'导出分表',icon:'',desc:'导出当前 B50 / B30 成绩总览长图',run:()=>openShareExport('b50')},
@@ -280,7 +280,7 @@ function homeTitleGoalHtml(all){
 function renderEvolutionRecordTools(){
  if(tab!=='records')return;
  const tools=$('#recordsTools');if(!tools||$('#evolutionRecordTools'))return;
- tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option></select></label><details class="insight-tool-menu"><summary>工具箱</summary><div><button type="button" class="tool-menu-item" data-tool="rating">推 Rating</button><button type="button" class="tool-menu-item" data-tool="op">补 OP 建议</button><button type="button" class="tool-menu-item" data-tool="todo">待打清单</button><button type="button" class="tool-menu-item" data-tool="sandbox">B50 模拟沙盒</button><button type="button" class="tool-menu-item" data-tool="versions">定数变化</button><button type="button" class="tool-menu-item" data-tool="draw">随机抽曲</button><button type="button" class="tool-menu-item" data-tool="export">导出分表</button><button type="button" class="tool-menu-item insight-all-tools-btn" data-tool="all-tools">全部工具…</button></div></details></div>');
+ tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option></select></label><details class="insight-tool-menu"><summary>工具箱</summary><div><button type="button" class="tool-menu-item" data-tool="rating">推 Rating</button><button type="button" class="tool-menu-item" data-tool="op">补 OP</button><button type="button" class="tool-menu-item" data-tool="todo">待打清单</button><button type="button" class="tool-menu-item" data-tool="sandbox">B50 模拟沙盒</button><button type="button" class="tool-menu-item" data-tool="versions">定数变化</button><button type="button" class="tool-menu-item" data-tool="draw">随机抽曲</button><button type="button" class="tool-menu-item" data-tool="export">导出分表</button><button type="button" class="tool-menu-item insight-all-tools-btn" data-tool="all-tools">全部工具…</button></div></details></div>');
  $('#cardMetric').value=cardMetric;$('#cardMetric').onchange=e=>{cardMetric=e.target.value;localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));renderCards();};
  tools.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const a=b.dataset.tool;b.closest('details').open=false;if(a==='op'||a==='rating')openRecommendations(a);else if(a==='todo')runHomeTool('todo');else if(a==='sandbox')runHomeTool('sandbox');else if(a==='versions')openVersionImpact();else if(a==='draw')openRandomSet(3);else if(a==='feedback')openFeedbackDialog();else if(a==='export')openShareExport('b50');else if(a==='all-tools')openToolboxDialog(false);});
 }
@@ -627,7 +627,7 @@ function applyEvolution(){
  if($('#globalSync'))$('#globalSync').hidden=!siteUser;
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
  if($('#homeSync')&&typeof isFileSource==='function'&&isFileSource(current)&&quickTarget?.mode!=='priority'){$('#homeSync').textContent='重新导入';$('#homeSync').onclick=()=>show('bindDialog');}
- if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP 建议</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
+ if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
  if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=openVersionImpact;}
  if($('#siteFeedbackBtn')&&!$('#siteFeedbackBtn').dataset.bound){$('#siteFeedbackBtn').dataset.bound='1';$('#siteFeedbackBtn').onclick=openFeedbackDialog;}
  const tabsNav=document.querySelector('nav.tabs');

@@ -3704,11 +3704,11 @@
     }
 
     #toolboxDialog .toolbox-scroll {
-      padding: 10px 12px 12px;
+      padding: 10px 10px 12px;
     }
 
     #toolboxDialog .toolbox-item {
-      padding: 7px 10px;
+      padding: 7px 8px;
       min-height: var(--ds-h-lg);
     }
 
@@ -3749,12 +3749,21 @@
   }
 
   @media (max-width: 359px) {
+    dialog#toolboxDialog[open] {
+      width: calc(100vw - 12px);
+      max-width: calc(100vw - 12px);
+    }
+
+    #toolboxDialog .toolbox-scroll {
+      padding: 8px 6px 10px;
+    }
+
     #toolboxDialog .toolbox-grid {
-      gap: 6px;
+      gap: 5px;
     }
 
     #toolboxDialog .toolbox-item {
-      padding: 6px 8px;
+      padding: 6px 6px;
     }
 
     #toolboxDialog .toolbox-item-head {

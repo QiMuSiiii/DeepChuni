@@ -461,10 +461,10 @@ try {
 
     // Test merged Growth History + Zoomable Time Axis + Per-Snapshot Game-Themed Report Poster!
     const mergedToolboxCheck = await page.evaluate(() => ({
-      hasMergedGrowth: HOME_TOOL_LIST.some(t => t.id === 'growth' && /战报/.test(t.label)),
+      hasMergedGrowth: HOME_TOOL_LIST.some(t => t.id === 'growth' && t.label === '成长记录'),
       hasSeparateAttendance: HOME_TOOL_LIST.some(t => t.id === 'attendance198')
     }));
-    assert.equal(mergedToolboxCheck.hasMergedGrowth, true, 'Toolbox has unified 成长记录与战报 entry');
+    assert.equal(mergedToolboxCheck.hasMergedGrowth, true, 'Toolbox has unified 成长记录 entry');
     assert.equal(mergedToolboxCheck.hasSeparateAttendance, false, 'Old standalone attendance198 entry merged');
 
     await page.evaluate(() => openGrowth79('v222-player-src'));
