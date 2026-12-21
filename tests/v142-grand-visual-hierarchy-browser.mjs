@@ -1318,6 +1318,7 @@ try {
     const VERSION_SUBTABS = [
       { key: 'trophies', label: '版本称号', readySelector: '#trophyProgress .trophy-card' },
       { key: 'courses', label: '段位进度', readySelector: '#versionCourseHost120 [data-course-toolbar]' },
+      { key: 'plates', label: '底板进度', readySelector: '#versionPlateHost .plate-tier-grid' },
       { key: 'maps', label: '地图奖励', readySelector: '#versionMapHost125 [data-map-toolbar]' },
       { key: 'characters', label: '我的角色', readySelector: '#versionCharacterHost137 .net-chara-console137' }
     ];

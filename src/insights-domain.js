@@ -79,18 +79,23 @@ function recommendOP(allRows,{limit=12,mode='balanced',levelRange='all',statsInd
   const opGap=Math.max(0,row.maxOp-currentSongOP);
   if(opGap<=0)continue;
 
+  const AJ_RECOMMEND_MIN_SCORE=1009700;
   if(row.played&&prior>=975000&&oldLamp<1)targets.push({score:prior,lamp:'fullcombo',label:'保持分数补 FC',type:'lamp'});
-  if(row.played&&prior>=1000000&&oldLamp<2)targets.push({score:prior,lamp:'alljustice',label:'保持分数补 AJ',type:'lamp'});
-  const next=[975000,1000000,1005000,1007500,1009000,1009900,1010000].find(s=>s>prior&&power(row.constant,s,insightTargetLamp(s,row.full_combo))>currentSongOP);
-  if(next!=null)targets.push({score:next,lamp:insightTargetLamp(next,row.full_combo),label:next===1010000?'挑战理论值':'推到 '+insightScoreText(next)+' 分',type:row.played?'score':'unplayed'});
-  if(row.played&&prior>=995000&&prior<1000000&&oldLamp<2)targets.push({score:1000000,lamp:'alljustice',label:'推到 1,000,000 分并 AJ',type:'score-lamp'});
+  if(row.played&&prior>=AJ_RECOMMEND_MIN_SCORE&&oldLamp<2)targets.push({score:prior,lamp:'alljustice',label:'保持分数补 AJ',type:'lamp'});
+  const resolveTargetLamp=s=>s>=AJ_RECOMMEND_MIN_SCORE&&s<1010000&&oldLamp<2?'alljustice':insightTargetLamp(s,row.full_combo);
+  const next=[975000,1000000,1005000,1007500,1009000,1009700,1009900,1010000].find(s=>s>prior&&power(row.constant,s,resolveTargetLamp(s))>currentSongOP);
+  if(next!=null){
+   const nextLamp=resolveTargetLamp(next);
+   const autoAj=nextLamp==='alljustice'&&oldLamp<2;
+   targets.push({score:next,lamp:nextLamp,label:next===1010000?'挑战理论值':autoAj?'推到 '+insightScoreText(next)+' 分并补 AJ':'推到 '+insightScoreText(next)+' 分',type:autoAj?'score-lamp':(row.played?'score':'unplayed')});
+  }
 
   if(!targets.length && prior<1010000){
    targets.push({score:1010000,lamp:'alljusticecritical',label:'挑战理论值 (AJC)',type:'theory'});
   }
 
   for(const target of targets){
-   if(target.score<prior||target.lamp==='alljustice'&&target.score<1000000)continue;
+   if(target.score<prior||(target.lamp==='alljustice'&&target.score<(oldLamp<2?AJ_RECOMMEND_MIN_SCORE:1000000)))continue;
    const targetOP=power(row.constant,target.score,target.lamp),gain=Math.round(Math.max(0,targetOP-currentSongOP)*200)/200;
    if(!(gain>0)&&prior>0)continue;
    const scoreGap=target.score-prior,stats=lazyStats?null:insightStats(row,statsIndex),sampleReference=stats&&stats.players>=100?(target.lamp==='alljustice'?stats.aj:stats.sssp):null,referenceFactor=sampleReference==null?1:1+Math.max(0,Math.min(100,sampleReference))/100*.15;

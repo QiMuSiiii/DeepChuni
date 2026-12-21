@@ -517,6 +517,54 @@ function computeEarnedPossessionBoard108(rows,opPct,ratingValue,rulesFor='cn'){
  if(min>=rules.silver)return 'silver';
  return 'none';
 }
+const POSSESSION_BOARD_TIERS=[
+ {id:'silver',name:'银底'},
+ {id:'gold',name:'金底'},
+ {id:'platina',name:'白金底'},
+ {id:'rainbow',name:'虹底'}
+];
+function evaluatePossessionBoardProgress(rows,opPct,ratingValue,rulesFor='cn',opInfo=null){
+ const relevant=(rows||[]).filter(r=>!r.opLocked&&!r.deleted&&(r.level_index===3||r.level_index===4)&&Number.isFinite(r.constant));
+ const pct=opPct!=null&&Number.isFinite(Number(opPct))?Math.trunc(Number(opPct)*100+1e-7)/100:null;
+ const rt=ratingValue!=null&&Number.isFinite(Number(ratingValue))?(typeof ratingFloor==='function'?ratingFloor(Number(ratingValue)):Math.floor(Math.max(0,Number(ratingValue))*100+1e-7)/100):null;
+ const rules=possessionRulesFor(rulesFor);
+ const ruleKey=rules===POSSESSION_RULES.mate?'mate':'pre-mate';
+ const opCurrent=opInfo&&Number.isFinite(Number(opInfo.op))?Number(opInfo.op):null;
+ const opMax=opInfo&&Number.isFinite(Number(opInfo.max))?Number(opInfo.max):null;
+ const ratingMet=rt!=null&&rt>=rules.rating;
+ let masTotal=0,ultTotal=0,playedCount=0;
+ for(const r of relevant){
+  if(r.level_index===3)masTotal++;else if(r.level_index===4)ultTotal++;
+  if(r.played&&Number.isInteger(r.score))playedCount++;
+ }
+ const unplayedCount=relevant.length-playedCount;
+ const tiers=POSSESSION_BOARD_TIERS.map(({id,name})=>{
+  const needPct=id==='silver'?null:rules[id][0];
+  const needScore=id==='silver'?rules.silver:rules[id][1];
+  const needGrade=gradeLabel(needScore);
+  const opPctMet=needPct==null||(pct!=null&&pct>=needPct);
+  const opGap=needPct==null||opPctMet?0:(opCurrent!=null&&opMax!=null&&opMax>0?Math.max(0,opMax*needPct/100-opCurrent):null);
+  let complete=0,masComplete=0,ultComplete=0;
+  const entries=relevant.map(r=>{
+   const played=Boolean(r.played&&Number.isInteger(r.score));
+   const achieved=played&&r.score>=needScore;
+   if(achieved){complete++;if(r.level_index===3)masComplete++;else if(r.level_index===4)ultComplete++;}
+   return {...r,achieved,needScore,needGrade,gap:played?Math.max(0,needScore-r.score):needScore};
+  });
+  const total=relevant.length;
+  const chartsMet=total>0&&complete===total;
+  const achieved=ratingMet&&opPctMet&&chartsMet;
+  return {
+   id,name,needRating:rules.rating,needPct,needScore,needGrade,
+   ratingMet,opPctMet,opGap,chartsMet,achieved,
+   total,complete,missingCount:total-complete,unplayedCount,
+   masTotal,masComplete,ultTotal,ultComplete,entries
+  };
+ });
+ let earned='none';
+ for(const tier of tiers)if(tier.achieved)earned=tier.id;
+ return {ruleKey,rules,rating:rt,ratingMet,opPct:pct,op:opCurrent,opMax,total:relevant.length,masTotal,ultTotal,playedCount,unplayedCount,earned,tiers};
+}
 // Synced state: the board and OP exactly as CHUNITHM-NET (direct sync) or LXNS report them,
 // untouched by site verification. NET only updates these after the player plays in-game.
 // LXNS: rating_possession / over_power / over_power_progress / upload_time on the raw player.

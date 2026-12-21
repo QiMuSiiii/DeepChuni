@@ -7,6 +7,7 @@ const SPLIT_THEME_SET198=new Set(['luminous','sun','new','crystal','amazon','sta
 const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','import']);
 const CHUNK_CSS_MAP198={
  'annual-report':'annual-report',
+ 'plate-progress':'plate-progress',
  arcade:'arcade',
  mp:'mp',
  encyclopedia:'encyclopedia',

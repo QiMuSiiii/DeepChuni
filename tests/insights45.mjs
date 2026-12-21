@@ -26,7 +26,7 @@ for(const id of ['perfect','high','entry','platina','gold','silver','regular','b
  assert.equal(jpDemo.meta.region,'日服');
 }
 const row=(id,d,c,score,lamp=null,version=23000)=>({id,level_index:d,title:'Song '+id,constant:c,score,full_combo:lamp,played:score!==null,chartVersion:version,version,op:score===null?0:run('power('+c+','+score+','+JSON.stringify(lamp)+')'),maxOp:5*(c+3),rating:score===null?null:run('rating('+c+','+score+')')});
-ctx.opRows=[row(1,2,13,1010000,'alljusticecritical'),row(1,3,14,1000000,'alljustice'),row(2,3,14,1009000,'fullcombo'),{...row(3,3,14,1009000),opLocked:true},{...row(4,3,14,1009000),op:null,score:null,played:true},row(4,4,15,1000000)];
+ctx.opRows=[row(1,2,13,1010000,'alljusticecritical'),row(1,3,14,1000000,'alljustice'),row(2,3,14,1009700,'fullcombo'),{...row(3,3,14,1009000),opLocked:true},{...row(4,3,14,1009000),op:null,score:null,played:true},row(4,4,15,1000000),row(5,3,15.3,1007315,null),row(6,3,14.5,1009000,'fullcombo'),row(7,3,14.2,1008200,'fullcombo')];
 const suggestions=run('recommendOP(opRows,{limit:100,mode:"nearest"})');
 assert.ok(suggestions.every(r=>r.id!==3&&r.id!==4),'locked or incompletely known songs cannot receive precise gains');
 const master=suggestions.find(r=>r.id===1);
@@ -35,8 +35,26 @@ assert.equal(master.currentWinnerOP,80);
 assert.equal(master.targetScore,1007500,'skip a threshold that still loses to the EXP winner');
 assert.equal(master.gain,1);
 const aj=suggestions.find(r=>r.id===2);
+assert.equal(aj.targetScore,1009700);
 assert.equal(aj.targetLamp,'alljustice');
-assert.equal(aj.gain,.5,'existing FC to AJ adds only half an OP');
+assert.equal(aj.gain,.5,'existing FC to AJ at >= 1,009,700 adds only half an OP');
+// Never recommend AJ for non-AJ charts below target score 1,009,700 (e.g. 1,007,315 or 1,008,200)
+const lowUnaj=suggestions.find(r=>r.id===5);
+assert.ok(lowUnaj&&lowUnaj.targetLamp!=='alljustice','1,007,315 non-AJ chart must not be recommended AJ');
+const midFc=suggestions.find(r=>r.id===7);
+assert.ok(midFc&&midFc.targetScore===1009000&&midFc.targetLamp==='fullcombo','1,008,200 FC chart must push to 1,009,000 without recommending AJ');
+// When next target score >= 1,009,700 on a non-AJ chart, auto-attach AJ
+const autoAj=suggestions.find(r=>r.id===6);
+assert.ok(autoAj&&autoAj.targetScore===1009700&&autoAj.targetLamp==='alljustice','target score >= 1,009,700 on non-AJ chart must automatically include AJ');
+for(const mode of ['balanced','nearest','gain']){
+ const allMode=run(`recommendOP(opRows,{limit:100,mode:${JSON.stringify(mode)}})`);
+ assert.ok(allMode.every(r=>{
+  const wasAj=r.full_combo==='alljustice'||r.full_combo==='alljusticecritical';
+  if(!wasAj&&r.targetLamp==='alljustice')return r.targetScore>=1009700;
+  if(!wasAj&&r.targetScore>=1009700&&r.targetScore<1010000)return r.targetLamp==='alljustice';
+  return true;
+ }),`AJ recommendation threshold invariant violated in mode=${mode}`);
+}
 assert.ok(suggestions.every(r=>r.targetLamp!=='alljustice'||r.targetScore>=1000000));
 for(const suggestion of suggestions){
  ctx.modified=ctx.opRows.map(r=>r.id===suggestion.id&&r.level_index===suggestion.level_index?{...r,score:suggestion.targetScore,op:suggestion.targetOP,full_combo:suggestion.targetLamp}:r);
