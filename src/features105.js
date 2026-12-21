@@ -4016,5 +4016,5 @@ document.addEventListener('change',e=>{
 });
 
 // Expose hooks cleanly for tests and console inspection
-window.DeepChuni105={detailTodoSection:detailTodoSection105,openTodoQueue:openTodoQueue105,openB50Sandbox:openB50Sandbox105,openCourseDialog:openCourseDialog105,openCourseRandom:openCourseRandomDialog105,renderCourseSection:renderCourseSection105,renderGapRadar:renderGapRadarPanel105,addTodo:addTodoItem105,addTodoBatch:addTodoBatch171,toggleTodo:toggleTodoItem105,loadTodos:loadTodos105,isInTodo:isInTodo105};
+window.DeepChuni105={detailTodoSection:detailTodoSection105,openTodoQueue:openTodoQueue105,openB50Sandbox:openB50Sandbox105,openCourseDialog:openCourseDialog105,openCourseRandom:openCourseRandomDialog105,renderCourseSection:renderCourseSection105,renderGapRadar:renderGapRadarPanel105,addTodo:addTodoItem105,addTodoBatch:addTodoBatch171,toggleTodo:toggleTodoItem105,loadTodos:loadTodos105,isInTodo:isInTodo105,getPendingTodoCount:()=>{const owner=siteUser?.id||'guest';return todosLoadedFor105===owner&&Array.isArray(todos105)?todos105.filter(t=>t&&t.status==='pending').length:null;}};
 })();

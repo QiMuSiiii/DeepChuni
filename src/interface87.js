@@ -12,7 +12,7 @@ function restoreRecordControls88(){
  if(tab!=='records'){
   const actions=$('#recordsTools .records-actions88'),filter=$('#mobileFilterBtn');
   if(actions?.contains(filter))$('#filterPanel').before(filter);actions?.remove();
-  const csv=$('#exportBtn');if(csv&&settings?.contains(csv))($('#listHeader .listtools')||$('#listHeader')).append(csv);
+  const csv=$('#exportBtn');if(csv&&settings?.contains(csv)){csv.classList.remove('tool-menu-item');csv.classList.add('btn');($('#listHeader .listtools')||$('#listHeader')).append(csv);}
   const utility=$('#evolutionRecordTools');if(utility)utility.remove();
  }
  if(wantFold&&settings)return;
@@ -22,7 +22,7 @@ function restoreRecordControls88(){
  const scopeBar=$('#v105ScopeBar');
  if(query)settings.before(query);
  if(scopeBar&&query&&scopeBar.parentElement!==query)query.append(scopeBar);
- const csv=$('#exportBtn');if(csv&&settings.contains(csv))($('#listHeader .listtools')||$('#listHeader')).append(csv);
+ const csv=$('#exportBtn');if(csv&&settings.contains(csv)){csv.classList.remove('tool-menu-item');csv.classList.add('btn');($('#listHeader .listtools')||$('#listHeader')).append(csv);}
  const utility=$('#evolutionRecordTools');if(utility&&settings.contains(utility))utility.remove();settings.remove();
 }
 function recordControls87(){
@@ -32,15 +32,16 @@ function recordControls87(){
   if(tools){
    const best=bestRecordsView();
    if(best&&!$('#exportScoreSheet87')){const b=document.createElement('button');b.id='exportScoreSheet87';b.className='btn gold';b.textContent='导出分表';b.onclick=()=>openShareExport('b50');tools.append(b);}
-   const menu=$('#evolutionRecordTools .insight-tool-menu>div'),manual=$('#manualScoreButton');if(menu&&manual&&!menu.contains(manual))menu.append(manual);
+   const menu=$('#evolutionRecordTools .insight-tool-menu>div'),manual=$('#manualScoreButton');
+   const putInToolMenu=el=>{if(!menu||!el)return;el.classList.remove('btn','manual-entry-button');el.classList.add('tool-menu-item');const anchor=menu.querySelector('.insight-all-tools-btn');if(anchor){if(el.nextElementSibling!==anchor&&(!menu.contains(el)||Array.prototype.indexOf.call(menu.children,el)>Array.prototype.indexOf.call(menu.children,anchor)))menu.insertBefore(el,anchor);}else if(!menu.contains(el))menu.append(el);};
+   const restoreOutOfToolMenu=el=>{if(!el)return;el.classList.remove('tool-menu-item');el.classList.add('btn');};
+   if(menu&&manual)putInToolMenu(manual);
    tools.querySelector('.b50-scope-filter')?.remove();
    const rank=$('#rankingMode')?.closest('label'),exportButton=$('#exportScoreSheet87'),isSelectionMode=best&&rankingMode==='selection';if(exportButton)exportButton.hidden=!best||isSelectionMode;
    let levelButton=$('#exportLevelSheet99');if(!levelButton){levelButton=document.createElement('button');levelButton.id='exportLevelSheet99';levelButton.type='button';levelButton.className='btn';levelButton.textContent='导出分数表';levelButton.onclick=()=>openShareExport('level');}
    let constTableBtn=$('#exportConstantTable126');if(!constTableBtn){constTableBtn=document.createElement('button');constTableBtn.id='exportConstantTable126';constTableBtn.type='button';constTableBtn.className='btn';constTableBtn.textContent='导出定数表';constTableBtn.onclick=()=>openShareExport('const-table');}
    let opReportBtn=$('#exportOpReportBtn151');if(!opReportBtn){opReportBtn=document.createElement('button');opReportBtn.id='exportOpReportBtn151';opReportBtn.type='button';opReportBtn.className='btn';opReportBtn.textContent='导出 OP 图';opReportBtn.title='导出我的 OP / 分类 OP 进度长图';opReportBtn.onclick=()=>openShareExport('op-report',{opMode:'overview',full:typeof playerOPSelected==='function'?!playerOPSelected():false});}
-   const menuLevel=best&&menu;if(menuLevel&&levelButton.parentElement!==menu)menu.append(levelButton);
-   if(menuLevel&&constTableBtn.parentElement!==menu)menu.append(constTableBtn);
-   if(menuLevel&&opReportBtn.parentElement!==menu)menu.append(opReportBtn);
+   const menuLevel=best&&menu;if(menuLevel){putInToolMenu(levelButton);putInToolMenu(constTableBtn);putInToolMenu(opReportBtn);}else{restoreOutOfToolMenu(levelButton);restoreOutOfToolMenu(constTableBtn);restoreOutOfToolMenu(opReportBtn);}
    let actions=tools.querySelector('.records-actions88');if(!actions){actions=document.createElement('div');actions.className='records-actions88';tools.append(actions);}
    const desired=[],filter=$('#mobileFilterBtn');
    if(rank){rank.className='records-scope88';rank.firstChild.textContent='分表 ';const select=rank.querySelector('select'),old=b50Selection?.bests?.length||0,fresh=b50Selection?.new_bests?.length||0,legacy=Number(constantVersion)<=22500;
@@ -100,7 +101,7 @@ function recordControls87(){
   if(tab==='records'){
    const menu=$('#evolutionRecordTools .insight-tool-menu>div'),utility=$('#evolutionRecordTools'),csv=$('#exportBtn');
    if(utility&&utility.parentElement!==content)content.append(utility);
-   if(menu&&csv&&csv.parentElement!==menu)menu.append(csv);
+   if(menu&&csv){csv.classList.remove('btn');csv.classList.add('tool-menu-item');const anchor=menu.querySelector('.insight-all-tools-btn');if(anchor){if(csv.nextElementSibling!==anchor)menu.insertBefore(csv,anchor);}else if(csv.parentElement!==menu)menu.append(csv);}
   }
  }
 }

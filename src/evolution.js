@@ -31,7 +31,7 @@ async function ensureInsightStats(){
 }
 function insightDialog(id,title){
  let d=document.getElementById(id);if(!d){d=document.createElement('dialog');d.id=id;d.className='insight-dialog';document.body.append(d);}
- d.innerHTML='<form method="dialog" class="dialoghead"><h2>'+esc(title)+'</h2><button class="btn small">关闭</button></form><div class="insight-body"></div>';
+ d.innerHTML='<form method="dialog" class="dialoghead"><h2>'+esc(title)+'</h2><button class="btn small close">关闭</button></form><div class="insight-body"></div>';
  if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();return d;
 }
 function insightRowButton(r,caption='查看谱面'){return '<button class="btn small" data-insight-chart="'+key(r)+'">'+caption+'</button>';}
@@ -89,12 +89,15 @@ const HOME_TOOL_LIST=[
  {id:'lookup',homeId:'homeLookup79',shortLabel:'好友查分',label:'好友查分',icon:'',desc:'输入落雪好友码查看公开资料与 B50',run:()=>typeof openLookup79==='function'&&openLookup79()},
  {id:'growth',homeId:'homeGrowth79',shortLabel:'成长战报',label:'成长记录与战报',icon:'',desc:'查看历次同步成长曲线，为每次成长生成战报图',run:()=>typeof openGrowth79==='function'&&openGrowth79(current?.sourceId)},
  {id:'versions',homeId:'homeVersionImpact',shortLabel:'定数变化',label:'定数变化',icon:'',desc:'对比国服/日服及版本间定数升降影响',run:()=>openVersionImpact()},
- {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'自定义分表',label:'自定义分表',icon:'',desc:'前往 B50 并展开组合筛选，支持混合、拟合与多维自定义分表',run:()=>{if(typeof window.DeepChuni107?.openComboPanel==='function')window.DeepChuni107.openComboPanel();tab='records';recordsView='b50';goalKeys=null;page=1;render();}},
+ {id:'mixed-b50',homeId:'homeMixedB50157',shortLabel:'自定义分表',label:'自定义分表',icon:'',desc:'前往 B50 并展开组合筛选，支持混合与拟合分表',run:()=>{if(typeof window.DeepChuni107?.openComboPanel==='function')window.DeepChuni107.openComboPanel();tab='records';recordsView='b50';goalKeys=null;page=1;render();}},
+ {id:'b50-export',homeId:'homeB50Export',shortLabel:'导出分表',label:'导出分表',icon:'',desc:'导出当前 B50 / B30 成绩总览长图',run:()=>openShareExport('b50')},
  {id:'scores',homeId:'homeScoreList102',shortLabel:'导出分数表',label:'导出分数表',icon:'',desc:'按等级查看完整成绩并导出分表图片',run:()=>openShareExport('level')},
+ {id:'const-table',homeId:'homeConstTable',shortLabel:'导出定数表',label:'导出定数表',icon:'',desc:'按等级导出定数表，可选择叠加个人成绩',run:()=>openShareExport('const-table')},
  {id:'qq-bot',homeId:'homeQQBot132',shortLabel:'QQ 绑定',label:'QQ 机器人绑定',icon:'',desc:'关联机器人「大肥鹅」，在 QQ 查询成绩',run:()=>location.assign('/qq-bot?theme='+encodeURIComponent(document.body?.dataset?.artTheme||document.documentElement?.dataset?.artTheme||'xvx'))},
  {id:'share',homeId:'homeShareProfile',shortLabel:'制作名片',label:'制作名片',icon:'',desc:'用当前档案制作专属名片，自由搭配角色签名',run:()=>openProfileCardMaker()},
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
 ];
+const TOOLBOX_WRENCH_SVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.9 6.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a5 5 0 0 1 6.9-6.9l-3.1 3.1z"/></svg>';
 function getHomeShortcuts(){
  const valid=new Set(HOME_TOOL_LIST.map(t=>t.id));
  try{
@@ -134,7 +137,7 @@ function renderHomeQuickBar(){
  bar.innerHTML=ids.map(id=>{
   const t=HOME_TOOL_LIST.find(x=>x.id===id);
   return `<button type="button" class="btn small home-quick-btn" id="${t.homeId}" data-home-tool="${t.id}">${esc(t.shortLabel)}</button>`;
- }).join('')+`<button type="button" class="btn small home-toolbox-btn" id="openToolboxBtn" aria-label="打开工具箱">工具箱</button><button type="button" class="btn small home-edit-shortcuts" id="editHomeShortcuts" aria-label="添加或更换快捷方式" title="添加或更换快捷方式">＋</button>`;
+ }).join('')+`<button type="button" class="btn small home-toolbox-btn" id="openToolboxBtn" aria-label="打开工具箱">${TOOLBOX_WRENCH_SVG}<span>工具箱</span></button><button type="button" class="btn small home-edit-shortcuts" id="editHomeShortcuts" aria-label="添加或更换快捷方式" title="添加或更换快捷方式">＋</button>`;
  const goals=$('#homeNextGoals');
  if(!bar.parentNode){
   if(goals&&goals.parentNode===profile)profile.insertBefore(bar,goals);
@@ -159,108 +162,9 @@ function renderHomeQuickBar(){
  if(openBtn)openBtn.onclick=()=>openToolboxDialog(false);
  $('#editHomeShortcuts').onclick=()=>openToolboxDialog(true);
 }
-// Tools that leave the toolbox for a page/route close it; every other tool opens its own dialog stacked
-// on top, so closing that dialog lands back in the toolbox instead of dropping the user to the page.
-const TOOLBOX_NAV_TOOLS=new Set(['mixed-b50','guess-hub','qq-bot']);
-function bindToolboxPendingGuards(d){
- if(!d||d.dataset.toolboxGuardBound)return;
- d.dataset.toolboxGuardBound='1';
- d.addEventListener('cancel',e=>{
-  if(typeof d.__pendingToolCancel==='function'){
-   e.preventDefault();
-   d.__pendingToolCancel();
-  }
- });
- d.addEventListener('close',()=>{
-  if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();
- });
-}
-function runToolboxTool(d,id,btn){
- if(TOOLBOX_NAV_TOOLS.has(id)){if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();d.close();runHomeTool(id);return;}
- if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();
- const before=new Set(document.querySelectorAll('dialog[open]'));
- const opened=()=>[...document.querySelectorAll('dialog[open]')].some(x=>x!==d&&!before.has(x));
- const guard={cancelled:false};
- window.__dcLazyToolGuard198=guard;
- let ret;
- try{ret=runHomeTool(id);}finally{window.__dcLazyToolGuard198=null;}
- if(opened())return;
- if(ret&&typeof ret.then==='function'){
-  let done=false,badge=null;
-  if(btn){
-   btn.disabled=true;
-   btn.setAttribute('aria-busy','true');
-   const head=btn.querySelector('.toolbox-item-head');
-   if(head){badge=document.createElement('span');badge.className='toolbox-loading-badge';badge.textContent='加载中…';head.append(badge);}
-  }
-  const finish=()=>{
-   if(done)return;
-   done=true;
-   if(d.__pendingToolCancel===cancelPending)d.__pendingToolCancel=null;
-   if(d.__onChildDialogOpen===finish)d.__onChildDialogOpen=null;
-   if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
-   if(badge)badge.remove();
-  };
-  const cancelPending=()=>{
-   guard.cancelled=true;
-   finish();
-  };
-  d.__pendingToolCancel=cancelPending;
-  d.__onChildDialogOpen=finish;
-  ret.then(()=>{finish();},err=>{
-   const wasCancelled=guard.cancelled;
-   finish();
-   if(!wasCancelled){
-    const msg=typeof friendlyErrorMessage==='function'?friendlyErrorMessage(err,'工具模块加载失败，请检查网络后重试'):'工具模块加载失败，请检查网络后重试';
-    toast(msg);
-   }
-  });
-  return;
- }
- // Non-promise lazy tools open once ready; if nothing opens at all, the tool acted on the page itself.
- let timer=0;
- const mo=new MutationObserver(()=>{if(opened()){mo.disconnect();clearTimeout(timer);}});
- mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
- timer=setTimeout(()=>{mo.disconnect();if(!opened()&&d.open)d.close();},2500);
-}
 function openToolboxDialog(editShortcuts=false){
- const wantEditShortcuts=editShortcuts===true;
- const d=insightDialog('toolboxDialog','工具箱'),body=d.querySelector('.insight-body');
- bindToolboxPendingGuards(d);
- if(typeof d.__pendingToolCancel==='function')d.__pendingToolCancel();
- const paint=()=>{
-  const pinned=getHomeShortcuts(),pinnedSet=new Set(pinned);
-  const slotOptions=(selectedId)=>HOME_TOOL_LIST.map(t=>`<option value="${t.id}"${t.id===selectedId?' selected':''}>${esc(t.shortLabel)}</option>`).join('');
-  body.innerHTML=`
-   <p class="toolbox-subtitle">推分分析、谱面工坊、互动玩法与导图工具</p>
-   <div class="toolbox-grid">
-    ${HOME_TOOL_LIST.map(t=>`<button type="button" class="btn toolbox-item${pinnedSet.has(t.id)?' pinned':''}" data-toolbox-id="${t.id}"><span class="toolbox-item-head"><strong>${t.icon?t.icon+' ':''}${esc(t.label)}</strong>${pinnedSet.has(t.id)?'<span class="toolbox-pin-badge">快捷</span>':''}</span><span class="toolbox-item-desc">${esc(t.desc)}</span></button>`).join('')}
-   </div>
-   <div class="toolbox-custom-panel">
-    <div class="toolbox-custom-head"><strong>自定义首页快捷 3 项</strong><button type="button" class="btn small" id="resetHomeShortcuts">恢复默认</button></div>
-    <div class="toolbox-slot-grid">
-     ${[0,1,2].map(idx=>`<label class="toolbox-slot-field"><span>第 ${idx+1} 位</span><select class="toolbox-slot-select" data-slot-index="${idx}">${slotOptions(pinned[idx])}</select></label>`).join('')}
-    </div>
-   </div>`;
-  body.querySelectorAll('[data-toolbox-id]').forEach(btn=>{
-   btn.onclick=()=>runToolboxTool(d,btn.dataset.toolboxId,btn);
-  });
-  body.querySelectorAll('.toolbox-slot-select').forEach(sel=>{
-   sel.onchange=()=>{
-    const idx=Number(sel.dataset.slotIndex),nextVal=sel.value;
-    const cur=getHomeShortcuts(),prevVal=cur[idx],otherIdx=cur.indexOf(nextVal);
-    if(otherIdx!==-1&&otherIdx!==idx)cur[otherIdx]=prevVal;
-    cur[idx]=nextVal;
-    setHomeShortcuts(cur);
-    paint();
-   };
-  });
-  const resetBtn=body.querySelector('#resetHomeShortcuts');
-  if(resetBtn)resetBtn.onclick=()=>{setHomeShortcuts(HOME_DEFAULT_SHORTCUTS);paint();};
- };
- paint();
- if(wantEditShortcuts){const panel=body.querySelector('.toolbox-custom-panel');panel.scrollIntoView({block:'nearest'});panel.querySelector('select').focus({preventScroll:true});}
- else{d.scrollTop=0;const closeBtn=d.querySelector('.dialoghead button');if(closeBtn)closeBtn.focus({preventScroll:true});}
+ if(typeof globalThis.__openToolboxDialogImpl==='function')return globalThis.__openToolboxDialogImpl(editShortcuts);
+ if(typeof ensureChunk198==='function')return ensureChunk198('toolbox').then(()=>globalThis.__openToolboxDialogImpl?.(editShortcuts)).catch(()=>toast('工具箱加载失败，请检查网络后重试'));
 }
 function renderHomeNextGoals(){
  if(tab!=='profile'||!current||current.empty)return;
@@ -376,9 +280,9 @@ function homeTitleGoalHtml(all){
 function renderEvolutionRecordTools(){
  if(tab!=='records')return;
  const tools=$('#recordsTools');if(!tools||$('#evolutionRecordTools'))return;
- tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option></select></label><details class="insight-tool-menu"><summary>工具箱</summary><div><button class="btn" data-tool="op">补 OP 建议</button><button class="btn" data-tool="rating">推 Rating</button><button class="btn" data-tool="versions">定数变化</button><button class="btn" data-tool="draw">随机抽曲</button><button class="btn" data-tool="feedback">许愿箱</button><button class="btn" data-tool="export">导出分表</button></div></details></div>');
+ tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option></select></label><details class="insight-tool-menu"><summary>工具箱</summary><div><button type="button" class="tool-menu-item" data-tool="rating">推 Rating</button><button type="button" class="tool-menu-item" data-tool="op">补 OP 建议</button><button type="button" class="tool-menu-item" data-tool="todo">待打清单</button><button type="button" class="tool-menu-item" data-tool="sandbox">B50 模拟沙盒</button><button type="button" class="tool-menu-item" data-tool="versions">定数变化</button><button type="button" class="tool-menu-item" data-tool="draw">随机抽曲</button><button type="button" class="tool-menu-item" data-tool="export">导出分表</button><button type="button" class="tool-menu-item insight-all-tools-btn" data-tool="all-tools">全部工具…</button></div></details></div>');
  $('#cardMetric').value=cardMetric;$('#cardMetric').onchange=e=>{cardMetric=e.target.value;localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));renderCards();};
- tools.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const a=b.dataset.tool;if(a==='op'||a==='rating')openRecommendations(a);if(a==='versions')openVersionImpact();if(a==='draw')openRandomSet(3);if(a==='feedback')openFeedbackDialog();if(a==='export')openShareExport('b50');b.closest('details').open=false;});
+ tools.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const a=b.dataset.tool;b.closest('details').open=false;if(a==='op'||a==='rating')openRecommendations(a);else if(a==='todo')runHomeTool('todo');else if(a==='sandbox')runHomeTool('sandbox');else if(a==='versions')openVersionImpact();else if(a==='draw')openRandomSet(3);else if(a==='feedback')openFeedbackDialog();else if(a==='export')openShareExport('b50');else if(a==='all-tools')openToolboxDialog(false);});
 }
 
 let feedbackActiveTab='submit';

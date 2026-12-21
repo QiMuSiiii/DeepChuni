@@ -1141,67 +1141,6 @@ html:root body #calculatorPage .statue-cap-pill120 {
   }
 }
 
-/* --- 9. Toolbox Dialog (Unified Sculpted 2-Col Cards, Calm Category Pills, Zero Yellow Outlier) --- */
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-subtitle {
-  margin: 0 0 12px !important;
-  font-size: 13px !important;
-  color: var(--ds-ink-muted) !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-grid {
-  gap: 10px !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item {
-  margin-top: 0 !important;
-  padding: 12px 14px !important;
-  border-radius: var(--us-r-card) !important;
-  border: 1px solid var(--ds-border-ctrl) !important;
-  background: var(--ds-l2-bg) !important;
-  color: var(--ds-ink) !important;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 3px 10px -4px rgba(15, 23, 42, 0.08) !important;
-  transition: border-color 140ms var(--us-ease), box-shadow 140ms var(--us-ease) !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item:hover {
-  transform: none !important;
-  border-color: var(--ds-accent) !important;
-  background: var(--ds-l3-hover) !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08), 0 6px 16px -6px color-mix(in oklab, var(--ds-accent) 20%, transparent) !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item-head strong {
-  font-size: 14px !important;
-  font-weight: 700 !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-item-desc {
-  font-size: 12px !important;
-  color: var(--ds-ink-muted) !important;
-  line-height: 1.45 !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-badges155 {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-cat-tag155 {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 7px;
-  border-radius: var(--us-r-tag);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ds-ink-muted);
-  background: color-mix(in oklab, var(--ds-ink) 5%, transparent);
-  border: 1px solid var(--ds-border-2);
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) #toolboxDialog .toolbox-pin-badge {
-  border-radius: var(--us-r-tag) !important;
-  padding: 2px 7px !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  background: color-mix(in oklab, var(--ds-accent) 14%, transparent) !important;
-  color: var(--ds-accent) !important;
-  border: 1px solid color-mix(in oklab, var(--ds-accent) 30%, transparent) !important;
-}
-
 /* --- 10. Wishbox Dialog (#feedbackDialog) — Eliminate Purple/Pink Slop Across All 9 Themes --- */
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog.social-dialog100 {
   background: var(--ds-l1-bg) !important;
