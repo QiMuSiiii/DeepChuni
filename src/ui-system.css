@@ -2122,9 +2122,9 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    width: min(880px, calc(100vw - 32px));
-    max-width: min(880px, calc(100vw - 32px));
-    max-height: min(86dvh, 780px);
+    width: min(820px, calc(100vw - 32px));
+    max-width: min(820px, calc(100vw - 32px));
+    max-height: min(90dvh, 824px);
     padding: 0;
     border-radius: var(--ds-r-lg);
     overflow: hidden;
@@ -2272,14 +2272,14 @@
     overflow-x: hidden;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    padding: 12px 18px 16px;
+    padding: 10px 18px 12px;
     box-sizing: border-box;
   }
 
   #toolboxDialog .toolbox-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 6px 10px;
     align-items: stretch;
     box-sizing: border-box;
   }
@@ -2289,12 +2289,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 6px 2px 2px;
-    margin-top: 2px;
+    padding: 5px 2px 1px;
   }
 
   #toolboxDialog .toolbox-section-head:first-child {
-    margin-top: 0;
     padding-top: 0;
   }
 
@@ -2316,16 +2314,14 @@
   #toolboxDialog .toolbox-item {
     position: relative;
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
+    align-items: center;
     justify-content: flex-start;
-    gap: 4px;
     margin: 0;
     min-width: 0;
-    min-height: 60px;
+    min-height: var(--ds-h-lg);
     height: auto;
-    padding: 10px 12px;
-    border-radius: var(--ds-r-md);
+    padding: 8px 12px;
+    border-radius: var(--ds-r-sm);
     border: 1px solid var(--ds-border-2);
     background: var(--ds-l2-bg);
     color: var(--ds-ink);
@@ -2362,7 +2358,7 @@
   #toolboxDialog .toolbox-item-head {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     width: 100%;
     min-width: 0;
   }
@@ -2381,11 +2377,15 @@
     flex: 1 1 auto;
     min-width: 0;
     font-size: 14px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
     color: var(--ds-ink);
     word-break: keep-all;
     overflow-wrap: break-word;
+  }
+
+  #toolboxDialog .toolbox-item.pinned .toolbox-item-head strong {
+    font-weight: 700;
   }
 
   #toolboxDialog :is(.toolbox-pin-badge, .toolbox-todo-badge) {
@@ -2418,18 +2418,6 @@
     font-weight: 600;
     line-height: 1;
     color: var(--ds-ink-muted);
-  }
-
-  #toolboxDialog .toolbox-item-desc {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.4;
-    color: var(--ds-ink-muted);
-    overflow-wrap: anywhere;
   }
 
   #toolboxDialog .toolbox-empty {
@@ -2610,12 +2598,12 @@
     }
 
     #toolboxDialog .toolbox-item {
-      padding: 9px 10px;
-      min-height: 56px;
+      padding: 7px 10px;
+      min-height: var(--ds-h-lg);
     }
 
     #toolboxDialog .toolbox-item-head {
-      gap: 5px;
+      gap: 6px;
     }
 
     #toolboxDialog .toolbox-item-head strong {
@@ -2648,9 +2636,23 @@
     #toolboxDialog :is(.toolbox-pin-badge, .toolbox-todo-badge) {
       padding: 1px 5px;
     }
+  }
 
-    #toolboxDialog .toolbox-item-desc {
-      font-size: 11px;
+  @media (max-width: 359px) {
+    #toolboxDialog .toolbox-grid {
+      gap: 6px;
+    }
+
+    #toolboxDialog .toolbox-item {
+      padding: 6px 8px;
+    }
+
+    #toolboxDialog .toolbox-item-head {
+      gap: 4px;
+    }
+
+    #toolboxDialog .toolbox-item-head strong {
+      font-size: 12px;
     }
   }
 
