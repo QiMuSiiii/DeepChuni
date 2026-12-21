@@ -498,10 +498,12 @@ try {
   }
   assert.ok(jpOnlyCharts.length >= 3, 'Need >=3 genuine JP-only extOnly charts for detectedJp189 invalidation test');
 
-  // Seed jp_25000 query cache for JP b50 renders
-  const qJpRes = await worker.fetch(new Request('https://deepchuni.xyz/api/catalog/query?region=jp&constantVersion=25000'), env, { waitUntil() {} });
-  assert.equal(qJpRes.status, 200);
-  await svc.assetSyncer.writeSnapshotQueryCache(svc.assetSyncer.state.current?.rev, 'jp_25000', Buffer.from(await qJpRes.arrayBuffer()));
+  // Seed jp_25500 and jp_25000 query caches for JP b50 renders
+  for (const jpVer of ['25500', '25000']) {
+    const qJpRes = await worker.fetch(new Request(`https://deepchuni.xyz/api/catalog/query?region=jp&constantVersion=${jpVer}`), env, { waitUntil() {} });
+    assert.equal(qJpRes.status, 200);
+    await svc.assetSyncer.writeSnapshotQueryCache(svc.assetSyncer.state.current?.rev, `jp_${jpVer}`, Buffer.from(await qJpRes.arrayBuffer()));
+  }
 
   const cnOnlyScores = [{ id: 618, level_index: 3, score: 1008500, full_combo: 'alljustice' }];
   const dynFixture = {

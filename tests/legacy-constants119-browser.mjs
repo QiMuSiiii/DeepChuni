@@ -19,7 +19,7 @@ try{
  await page.locator('[data-tab=records]').click();
  await page.locator('#recordsOptions88 > summary').click();
  await page.selectOption('#libraryRegion','jp');
- await page.waitForFunction(()=>libraryRegion==='jp'&&queryCatalog?.meta?.queryKey==='jp:25000'&&!queryBusy);
+ await page.waitForFunction(()=>libraryRegion==='jp'&&queryCatalog?.meta?.queryKey==='jp:25500'&&!queryBusy);
  await page.locator('[data-record-view=b50]').click();
 
  for(const [version,included,excluded] of wanted){

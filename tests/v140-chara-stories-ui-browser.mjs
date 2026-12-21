@@ -35,7 +35,7 @@ try {
   assert.equal(storyIdxRes.status, 200);
   const storyIdx = await storyIdxRes.json();
   assert.equal(storyIdx.worldviews.length, 11, 'Official CHUNITHM worldviews must remain strictly 11');
-  assert.equal(storyIdx.characters.length, 657, 'Official SEGA CHUNITHM characters must remain strictly 657');
+  assert.equal(storyIdx.characters.length, 666, 'Official SEGA CHUNITHM characters must remain strictly 666');
   assert.ok(storyIdx.stories.length > 300, `Expected significantly expanded translated story count (>300), got ${storyIdx.stories.length}`);
 
   const aoiVariant = storyIdx.characters.find(c => c.key === 'chunithm/p10');
