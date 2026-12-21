@@ -3307,7 +3307,7 @@ async function openShareExport(kind='b50',preset={}){
   ?(current&&!current.empty?'<label class="export-toggle108 checkbox-row" title="关闭后导出不含个人成绩的纯定数表"><input id="shareExportShowScores" type="checkbox"'+(kind==='level'?' checked':'')+'><span>显示我的成绩</span></label>':'')
   :(kind==='level'||isOpReport||kind==='b50')?'':'<label class="export-toggle108 checkbox-row"><input id="shareExportHideCode" type="checkbox" checked><span>隐藏好友码</span></label>';
  const headTitle=isOpReport?'导出 OP 图':(isConstTable||kind==='level')?(requestedLevel102&&preset.lockLevel?'LV '+requestedLevel102+' 定数表':'导出定数表'):kind==='profile'?'导出个人名片':'导出成绩分表';
- const headPill=isOpReport?'6 档 OP 色阶':isConstTable?'纯定数':kind==='profile'?'个人名片':kind==='level'?'含我的成绩':'';
+ const headPill=kind==='profile'?'个人名片':'';
  const family=kind==='b50'?'b50':(kind==='level'||isConstTable)?'table':isOpReport?'op-report':'';
  const familyTabs=family&&!preset.lockLevel
   ?'<div class="export-kind-tabs" role="tablist" aria-label="图片类型">'+SHARE_EXPORT_FAMILIES.map(([id,label])=>'<button type="button" role="tab" class="export-kind-tab'+(id===family?' is-active':'')+'" data-export-family="'+id+'" aria-selected="'+(id===family)+'">'+label+'</button>').join('')+'</div>'
@@ -3323,7 +3323,7 @@ async function openShareExport(kind='b50',preset={}){
     ?'<span class="export-card-inline236"><label class="export-toggle108 checkbox-row" title="在导图上方套用「制作名片」定制横幅"><input type="checkbox" id="shareExportCustomCard236"'+(cardAppliedByDefault236?' checked':'')+'><span>定制名片</span></label><button type="button" class="export-more-link" id="shareExportEditCard236" title="打开制作名片工坊">编辑</button></span>'
     :'<button type="button" class="export-more-link" id="shareExportEditCard236" title="打开制作名片工坊并应用到导图">＋ 定制名片</button>')
   :'';
- const boardPillHtml=isConstTable?'':'<span class="export-board-pill108 is-board-'+esc(equippedBoardSpec.id)+'" title="同步当前主页底板">'+esc(equippedBoardSpec.label)+'</span>';
+ const boardPillHtml=(kind==='b50'||kind==='profile')?'<span class="export-board-pill108 is-board-'+esc(equippedBoardSpec.id)+'" title="同步当前主页底板">'+esc(equippedBoardSpec.label)+'</span>':'';
 
  const themeSwatchShort142={xvx:'X-VERSE-X',mate:'MATE',luminous:'LUMINOUS',sun:'SUN',new:'NEW',paradiselost:'P.LOST',crystal:'CRYSTAL',amazon:'AMAZON',star:'STAR',air:'AIR',origin:'ORIGIN',mystery:'神秘金榜'};
  const themePickerCards142=SHARE_EXPORT_THEME_ORDER142.map(id=>{
@@ -3337,7 +3337,7 @@ async function openShareExport(kind='b50',preset={}){
 
  dialog.innerHTML=
   '<form method="dialog" class="dialoghead export-dialog-head108">'+
-   '<div class="export-head-title108"><h2>'+esc(headTitle)+'</h2><span class="export-spec-pill108"'+(headPill?'':' hidden')+'>'+esc(headPill)+'</span>'+boardPillHtml+'</div>'+
+   '<div class="export-head-title108"><h2>'+esc(headTitle)+'</h2>'+(headPill?'<span class="export-spec-pill108">'+esc(headPill)+'</span>':'')+boardPillHtml+'</div>'+
    '<button class="btn small" aria-label="关闭图片导出">关闭</button>'+
   '</form>'+
   '<div class="export-studio-body108">'+
@@ -3604,7 +3604,6 @@ async function openShareExport(kind='b50',preset={}){
      const rMin=String(dialog.querySelector('#shareExportOpMin213')?.value||'').trim();
      const rMax=String(dialog.querySelector('#shareExportOpMax213')?.value||'').trim();
      if(!rMin&&!rMax){
-      Object.assign(dialog.querySelector('.export-spec-pill108'),{textContent:'定数范围 OP',hidden:false});
       preview.dataset.loading='false';
       setProgress(0,false);
       status.textContent='请输入定数范围以生成该区间的 OP 进度长图。';
@@ -3621,8 +3620,6 @@ async function openShareExport(kind='b50',preset={}){
       :opMode==='level-const'
        ?{kind:'op',level:opLevelSel?.value||'14+',difficulties:opDiffs,full:fullFlag,customCard:opCustomCard236}
        :{kind:'op',level:null,difficulties:opDiffs,full:fullFlag,customCard:opCustomCard236};
-    const pillText=opSpec.kind==='category'?('分类 OP · '+opSpec.grouping+(fullFlag?' · 全谱':'')):opSpec.constRange?('定数 '+opSpec.constRange.tag+' OP'+(fullFlag?' · 全谱':'')):opSpec.level?('LV '+opSpec.level+' 定数'+(fullFlag?' · 全谱':'')):('我的 OP'+(fullFlag?' · 全谱':''));
-    Object.assign(dialog.querySelector('.export-spec-pill108'),{textContent:pillText,hidden:false});
     status.textContent='加载主题素材与绘制长图…';
     setProgress(24,true);
     if(typeof window.qq150BrowserOpReport!=='function'&&typeof window.ensureChunk198==='function'){
@@ -3730,15 +3727,7 @@ async function openShareExport(kind='b50',preset={}){
     }
    }
    const diffShortNames143=['BAS','ADV','EXP','MAS','ULT'];
-   const activeDiffPill143=model.kind==='level'&&Array.isArray(model.difficulties)&&model.difficulties.length>0&&model.difficulties.length<5?model.difficulties.map(i=>diffShortNames143[i]).filter(Boolean).join('+'):'';
-   const fitPill209=model.fittedMode?('拟合·'+(typeof fittedModeLabel188==='function'?fittedModeLabel188(model.fittedMode,true):model.fittedMode)):'';
-   const opPill213=model.opContribOnly?'计入 OP':'';
-   const filterPill316=typeof exportFilterSummary316==='function'?exportFilterSummary316(model.genres,model.songVersions,model.region):'';
-   const activeLevelPill143=(model.kind==='level'||isConstTable)&&!model.scoreOrder?[...(opPill213?[opPill213]:[]),...(fitPill209?[fitPill209]:[]),...(activeDiffPill143?[activeDiffPill143]:[]),...(model.playedOnly?['仅已游玩']:[]),...(filterPill316?[filterPill316]:[])].join(' · '):'';
    const exportLayout199='hd';
-   const specPill=dialog.querySelector('.export-spec-pill108');
-   specPill.textContent=model.scoreOrder?model.label:(activeLevelPill143||headPill);
-   specPill.hidden=!specPill.textContent;
    status.textContent='加载素材…';
    setProgress(15,true);
    const canvas=await shareExportRender(model,exportLayout199,(done,total)=>{

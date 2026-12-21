@@ -25,6 +25,7 @@ try{
  for(const [version,included,excluded] of wanted){
   await page.selectOption('#b50ConstantVersion114',String(version));
   await page.waitForFunction(v=>queryCatalog?.meta?.queryKey===`jp:${v}`&&!queryBusy,version);
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
   const state=await page.evaluate(({version,included,excluded})=>{
    const available=new Set(rows.map(key));
    const selected=(b50Selection?.bests||[]);
@@ -50,6 +51,7 @@ try{
  await page.waitForFunction(()=>queryCatalog?.meta?.queryKey==='jp:15500'&&!queryBusy);
  await page.locator('[data-tab=op]').click();
  await page.locator('#categoryExplorer').waitFor();
+ await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
  const category=await page.evaluate(()=>{
   const level=rows.find(r=>r.id===982&&r.level_index===3).level;
   const exported=levelExportSelection99(analysisRows(),level).groups.flatMap(g=>g.rows);

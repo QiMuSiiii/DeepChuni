@@ -23,6 +23,7 @@ try{
  assert.ok(colors.pixels[2][2]>40,'AJC lamp badge must be vivid pink: '+colors.pixels[2]);
  assert.ok(colors.pixels[3].every(n=>n<40),'unlamped card has no lamp badge: '+colors.pixels[3]);report.markColors=colors.pixels;await fs.writeFile(out+'/fc-aj-ajc-colors.png',Buffer.from(colors.png,'base64'));
  const manifest=await(await context.request.get(server.url+'/api/jackets/manifest')).json();
+ await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
  const info=await page.evaluate(files=>{const model=shareExportModel('level',true,{level:'13+',catalog:queryCatalog,independent:true}),rows=model.groups.flatMap(g=>g.rows),urls=[...new Set(rows.map(r=>files[r.jacket||r.id]).filter(Boolean))];return{rows:rows.length,unique:urls.length,fail:urls[0],transient:urls[1],failIds:[...new Set(rows.filter(r=>files[r.jacket||r.id]===urls[0]).map(r=>String(r.jacket||r.id)))],missing:rows.filter(r=>files[r.jacket||r.id]===urls[0]).length};},manifest.files);
  const art=Buffer.from(await(await fetch(server.url+'/theme/verse-jacket')).arrayBuffer());
  let slow=true,fail=true,transient=true,requests=0,fallbacks=0,completed=0,active=0,maxActive=0;
@@ -54,6 +55,7 @@ try{
  // labelled 自定义分表 RATING; the official, mixed B30 and profile exports keep their own Rating and label.
  await page.evaluate(()=>{demoChoice('sample-gold');goto('records');});await page.waitForFunction(()=>current&&queryCatalog&&!queryBusy);
  await page.locator('[data-record-view="b50"]').click();await page.locator('#comboToggleBtn107').click();await page.locator('#comboDiff107').selectOption('2');await page.waitForTimeout(150);
+ await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
  const rating=await page.evaluate(()=>{const opt=extra=>shareExportModel(extra.kind||'b50',true,{catalog:queryCatalog,independent:true,...extra});
   const official=opt({mode:'official',ignoreCombo:true}),combo=opt({mode:'official',ignoreCombo:false}),mixed30=opt({mode:'mixed30',ignoreCombo:true}),profile=opt({kind:'profile'});
   return{official:[official.rating,official.profileRatingLabel],combo:[combo.rating,combo.selectedMean,combo.profileRating,combo.profileRatingLabel,combo.selectedCount],mixed30:[mixed30.rating,mixed30.selectedMean,mixed30.profileRatingLabel],profile:profile.rating};});

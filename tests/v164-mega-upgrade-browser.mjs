@@ -133,6 +133,7 @@ try {
 
   await qqPage.close();
   // QQ OP report / version trophy / help images are covered by tests/render-compat.mjs and render-visual.mjs.
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
   const lvExport = await page.evaluate(async () => {
     const lvModel = shareExportModel('level', true, { level: '14+', region: 'cn', version: 24527, theme: 'air', independent: true });
     const lvCanvas = await levelExportRender99(lvModel, 'hd', () => {}, null);
@@ -328,6 +329,7 @@ try {
   await page.locator('#trophyGuideDialog158 .dialoghead button').click();
 
   // Verify parseComboCommand('MAS b30') does NOT match 's' inside 'mas' and produces strictly 30 MAS charts!
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
   const b30FixCheck = await page.evaluate(() => {
     const c = window.DeepChuni107;
     c.resetCombo();

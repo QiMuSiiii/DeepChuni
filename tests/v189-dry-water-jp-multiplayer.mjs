@@ -256,6 +256,7 @@ try {
   await page.screenshot({ path: path.join(outDir, '01-web-fitted-b50-dry-water.png') });
 
   // Render HD Fitted B50 PNG with 干货/水分 KPI #4 & jacket badges!
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
   const b50Png = await page.evaluate(async () => {
     window.DeepChuni107.parseComboCommand('拟合混合 b50');
     const model = shareExportModel('b50', true, { region: 'cn', version: 24527, theme: 'xvx', independent: true, ignoreCombo: false });

@@ -76,7 +76,7 @@ try {
     const ctrl = document.querySelector('#shareExportDialog .share-export-controls');
     const footer = ctrl.querySelector('.export-const-footer187');
     const actions = footer.querySelector('.export-actions-row108');
-    const pill = document.querySelector('#shareExportDialog .export-spec-pill108')?.textContent;
+    const pill = document.querySelector('#shareExportDialog')?.dataset.exportResult || '';
     const img = document.querySelector('#shareExportPreview img');
     return {
       ctrlH: Math.round(ctrl.getBoundingClientRect().height),
@@ -89,7 +89,7 @@ try {
     };
   });
   assert.ok(!opRangeUI.overflow && opRangeUI.footerH <= 40 && opRangeUI.ctrlH <= 200, 'OP Report const-range desktop UI ultra-compact (incl. one-line multi-difficulty row) & 0 overflow: ' + JSON.stringify(opRangeUI));
-  assert.ok(opRangeUI.pill.includes('14.5–15.2'), 'OP Report pill shows range: ' + opRangeUI.pill);
+  assert.ok(opRangeUI.pill.includes('14.5–15.2'), 'OP Report result shows range: ' + opRangeUI.pill);
   console.log('2. OP Progress Report const-range (14.5-15.2) Desktop UI + PNG PASS:', opRangeUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 
@@ -106,7 +106,7 @@ try {
     const footer = ctrl.querySelector('.export-const-footer187');
     const toggles = footer.querySelector('.export-footer-toggles209');
     const actions = footer.querySelector('.export-actions-row108');
-    const pill = document.querySelector('#shareExportDialog .export-spec-pill108')?.textContent;
+    const pill = document.querySelector('#shareExportOpContrib213')?.checked ? '计入 OP' : '';
     const img = document.querySelector('#shareExportPreview img');
     return {
       ctrlH: Math.round(ctrl.getBoundingClientRect().height),
@@ -119,7 +119,7 @@ try {
     };
   });
   assert.ok(lvOpUI.sameFooterRow && !lvOpUI.overflow && lvOpUI.footerH <= 40 && lvOpUI.ctrlH <= 225, 'Score List OP-contrib desktop UI stays single-row footer & ultra-compact: ' + JSON.stringify(lvOpUI));
-  assert.ok(lvOpUI.pill.includes('计入 OP'), 'Score List pill shows 计入 OP: ' + lvOpUI.pill);
+  assert.ok(lvOpUI.pill.includes('计入 OP'), 'Score List 计入 OP toggle is on: ' + lvOpUI.pill);
   console.log('3. Score List const-range + 仅计入 OP Desktop UI + PNG PASS:', lvOpUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 

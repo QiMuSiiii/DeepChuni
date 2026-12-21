@@ -79,6 +79,7 @@ try {
   console.log('1. WE #8xxx resolution check PASS (19/19 titles, kanji☆star & origin jackets):', weCheck.rows.slice(0, 3));
 
   // 2. Verify Fitted Constant Table & Fitted Score List 0.1 grouping + left-to-right 2nd decimal descending order
+  await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
   const fitOrderCheck = await page.evaluate(() => {
     const allRows = analysisRows();
     const ct = constTableSelection126(allRows, '15', { fittedMode: 'hyb' });
@@ -118,7 +119,7 @@ try {
     const footer = ctrl.querySelector('.export-const-footer187');
     const toggles = footer.querySelector('.export-footer-toggles209');
     const actions = footer.querySelector('.export-actions-row108');
-    const pill = document.querySelector('#shareExportDialog .export-spec-pill108')?.textContent;
+    const pill = document.querySelector('#shareExportFittedToggle209')?.checked ? '拟合' : '';
     const img = document.querySelector('#shareExportPreview img');
     return {
       ctrlH: Math.round(ctrl.getBoundingClientRect().height),
@@ -132,7 +133,7 @@ try {
   });
   assert.ok(ctDesktopUI.sameFooterRow, 'Constant Table desktop footer toggles + actions stay on ONE single row: ' + JSON.stringify(ctDesktopUI));
   assert.ok(!ctDesktopUI.overflow && ctDesktopUI.ctrlH <= 170, 'Constant Table desktop controls ultra-compact & 0 overflow: ' + JSON.stringify(ctDesktopUI));
-  assert.ok(ctDesktopUI.pill.includes('拟合'), 'Constant Table pill shows fitted mode: ' + ctDesktopUI.pill);
+  assert.ok(ctDesktopUI.pill.includes('拟合'), 'Constant Table fitted toggle is on: ' + ctDesktopUI.pill);
   console.log('3a. Constant Table Desktop UI + PNG PASS:', ctDesktopUI);
   await page.evaluate(() => document.querySelector('#shareExportDialog')?.close());
 

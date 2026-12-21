@@ -15,6 +15,7 @@ try{
  await page.locator('#exportLevelSheet99').click();await page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:45000});
  await page.selectOption('#shareExportLevel','13+');/* level change regenerates by itself */await page.waitForFunction(()=>document.querySelector('#shareExportDownload')?.disabled===false,null,{timeout:45000});
  let image=page.locator('#shareExportPreview img');assert.ok(await image.evaluate(e=>e.complete&&e.naturalWidth>0&&e.naturalHeight>e.naturalWidth));
+ await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
  const check=await page.evaluate(()=>{const model=shareExportModel('level',true,{level:'13+',catalog:queryCatalog,independent:true}),rows=analysisRows().filter(r=>r.level==='13+'&&r.level_index<5);return{count:model.selectedCount,expected:new Set(rows.map(chartKey)).size,groups:model.groups.map(g=>({label:g.label,count:g.rows.length})),played:model.levelCounts.played};});assert.equal(check.count,check.expected);assert.ok(check.count>100);report.exports.push(check);
  const pngDownload=page.waitForEvent('download');await page.locator('#shareExportDownload').click();const download=await pngDownload;assert.ok(download.suggestedFilename().includes('LEVEL_13+'));await download.saveAs(out+'/level13plus-demo.png');
  await page.screenshot({path:out+'/390-level-preview.png'});

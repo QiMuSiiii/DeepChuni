@@ -91,30 +91,8 @@ for(const [name,file] of Object.entries(splitCssMap198)){
 const renderRegistrySrc=await readSrc('render-registry.js');
 const renderRegistryMeta=new Function(renderRegistrySrc+'\nreturn {protocolVersion:RENDER_PROTOCOL_VERSION,supportedProtocols:[...RENDER_SUPPORTED_PROTOCOLS],supportedKinds:[...RENDER_KIND_LIST]};')();
 const shareExportSrc=await readSrc('share-export.js');
-const shareThemeOrderStart=shareExportSrc.indexOf('const SHARE_EXPORT_THEME_ORDER142=');
-const shareThemeOrderEnd=shareExportSrc.indexOf('\n',shareThemeOrderStart)+1;
-const shareModelStart=shareExportSrc.indexOf('function shareExportRegionLabel108(');
-const shareModelEnd=shareExportSrc.indexOf('function shareExportAssetURL(',shareModelStart);
-const shareUtilStart=shareExportSrc.indexOf('const SHARE_CANVAS_MAX_PIXELS197=');
-const shareUtilEnd=shareExportSrc.indexOf('function shareCanvasImage(',shareUtilStart);
-if(shareThemeOrderStart<=0||shareThemeOrderEnd<=shareThemeOrderStart||shareModelStart<=0||shareModelEnd<=shareModelStart||shareUtilStart<=0||shareUtilEnd<=shareUtilStart){
- throw new Error('Missing share-export split anchors in src/share-export.js');
-}
-const shareExportSel=[
- shareExportSrc.slice(shareThemeOrderStart,shareThemeOrderEnd),
- shareExportSrc.slice(shareModelStart,shareModelEnd),
- shareExportSrc.slice(shareUtilStart,shareUtilEnd)
-].join('\n');
-const shareExportChunk=
- shareExportSrc.slice(0,shareThemeOrderStart)+
- shareExportSrc.slice(shareThemeOrderEnd,shareModelStart)+
- shareExportSrc.slice(shareModelEnd,shareUtilStart)+
- shareExportSrc.slice(shareUtilEnd);
+// 导出的选择与模型代码只有导出弹窗、名片工坊和 QQ 机器人渲染用到，整份随 /chunks/export.js 按需加载，不进首屏 app.js。
 const levelExportSrc=await readSrc('level-export99.js');
-const levelCanvasStart=levelExportSrc.indexOf('function levelCanvasGeometry99(');
-if(levelCanvasStart<=0)throw new Error('Missing levelCanvasGeometry99 anchor in src/level-export99.js');
-const levelExportSel=levelExportSrc.slice(0,levelCanvasStart);
-const levelExportChunk=levelExportSrc.slice(levelCanvasStart);
 const tools67Src=await readSrc('tools67.js');
 const tools67DlgStart=tools67Src.indexOf('async function openRecommendations(');
 if(tools67DlgStart<=0)throw new Error('Missing openRecommendations anchor in src/tools67.js');
@@ -137,14 +115,13 @@ if(importReviewBodyStart<=0)throw new Error('Missing compactFileImportPlayer anc
 const importReviewHead=importReviewSrc.slice(0,importReviewBodyStart);
 const importReviewChunk=importReviewSrc.slice(importReviewBodyStart);
 const fittedConstantsRaw188=(await readSrc('fitted-constants188.json')).trim();
-let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+shareExportSel+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
+let app='const FITTED_CONSTANTS188='+fittedConstantsRaw188+';\n'+renderRegistrySrc+'\n'+(await readSrc('domain.js'))+'\n'+await readSrc('trophies109.js')+'\n'+await readSrc('performance-domain104.js')+'\n'+await readSrc('search104.js')+'\n'+await readSrc('score-domain.js')+'\n'+await readSrc('dialog-stack.js')+'\n'+(await readSrc('app.js'))+'\n'+(await readSrc('features.js'))+'\n'+(await readSrc('refactor-domain.js'))+'\n'+(await readSrc('insights-domain.js'))+'\n'+(await readSrc('merge-domain.js'))+'\n'+csvStatusSel+'\n'+importReviewHead+'\n'+(await readSrc('refactor.js'))+'\n'+await readSrc('trophy-picker109.js')+'\n'+(await readSrc('theme-controller.js'))+'\n'+(await readSrc('evolution.js'))+'\n'+await readSrc('theory71.js')+'\n'+tools67Domain+'\n'+random68Domain+'\n'+await readSrc('interface67.js')+'\n'+await readSrc('score-editor.js')+'\n'+(await readSrc('avatar-domain.js'))+'\n'+(await readSrc('avatars.js'));
 // A changed calculation bundle must never reuse an old script URL.
 app+='\n'+await readSrc('migration73.js');
 app+='\n'+await readSrc('wishes96.js');
 app+='\n'+await readSrc('lxns79.js');
 app+='\n'+await readSrc('performance84.js');
 app+='\n'+await readSrc('performance85.js');
-app+='\n'+levelExportSel;
 app+='\n'+await readSrc('interface87.js');
 app+='\n'+await readSrc('motion89.js');
 app+='\n'+await readSrc('character-rank112.js');
@@ -179,7 +156,7 @@ const chunkJsDefs198={
 };
 const chunkJsBuilt198={};
 const chunkJsRevs={};
-chunkJsBuilt198.export=[shareExportChunk,levelExportChunk,await readSrc('profile-card-art.js'),await readSrc('profile-card-maker.js')].join('\n');
+chunkJsBuilt198.export=[shareExportSrc,levelExportSrc,await readSrc('profile-card-art.js'),await readSrc('profile-card-maker.js'),"if(typeof window.__dcHookExport107==='function')window.__dcHookExport107();"].join('\n');
 chunkJsRevs.export=createHash('sha256').update(chunkJsBuilt198.export).digest('hex').slice(0,16);
 chunkJsBuilt198.community='const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js');
 chunkJsRevs.community=createHash('sha256').update(chunkJsBuilt198.community).digest('hex').slice(0,16);
@@ -266,7 +243,7 @@ const runtimeAssets=JSON.parse(await readSrc('runtime-assets.json'));
 const renderAppCore=mathSource.slice(0,mathSource.indexOf("$('#bindBtn').onclick="));
 const features107Src=await readSrc('features107.js');
 const features107Cut=features107Src.indexOf('function renderComboQueryPanel107()');
-const features107ShareStart=features107Src.indexOf("if(typeof shareExportSelection==='function'){");
+const features107ShareStart=features107Src.indexOf('function installComboShareSelection107(){');
 const features107ShareEnd=features107Src.indexOf('// PART 4: Map Rewards',features107ShareStart);
 if(features107Cut<=0||features107ShareStart<=0||features107ShareEnd<=features107ShareStart)throw new Error('Missing combo/shareExportSelection anchors in src/features107.js');
 const renderCombo107=features107Src.slice(0,features107Cut)+'\n'+features107Src.slice(features107ShareStart,features107ShareEnd)+'\nwindow.DeepChuni107={getDeletedRows:getDeletedRows107,parseComboCommand:parseComboCommand107,setComboLimit:n=>{const v=Number(n);if(Number.isInteger(v)&&v>=1&&v<=200)comboState107.limit=v;},computeComboB50Rows:computeComboB50Rows107,isComboActive:isComboActive107,comboSummaryLabel:comboSummaryLabel107,isOneJusticeAJ:isOneJusticeAJ108,resetCombo:resetComboState107};\n})();';

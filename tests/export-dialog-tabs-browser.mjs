@@ -24,7 +24,8 @@ try {
  assert.match(await page.evaluate(() => document.querySelector('#shareExportDialog').dataset.exportResult), /^\d+×\d+ PNG/);
  const headMids = await page.locator('#shareExportDialog .export-dialog-head108').evaluate(h => [...h.querySelectorAll('h2, .export-board-pill108, :scope > button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
  assert.ok(headMids.length >= 3 && Math.max(...headMids) - Math.min(...headMids) <= 2, 'dialog head items share one centre line: ' + headMids);
- assert.equal(await page.locator('#shareExportDialog .export-spec-pill108').isVisible(), false);
+ // 标题后不再有说明胶囊；底板胶囊只在成绩分表显示。
+ assert.equal(await page.locator('#shareExportDialog .export-spec-pill108').count(), 0);
  // 定制名片在底部开关行，与「更多条件…」和按钮同一中线。
  const footMids = await page.locator('#shareExportDialog .export-const-footer187').evaluate(f => [...f.querySelectorAll('#shareExportEditCard236, #shareExportComboMore, #shareExportGenerate')].map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
  assert.ok(footMids.length === 3 && Math.max(...footMids) - Math.min(...footMids) <= 2, 'card control sits on the footer row: ' + footMids);
@@ -66,7 +67,8 @@ try {
  // 关闭「显示我的成绩」得到纯定数表，等级与分组开关保留。
  await page.locator('#shareExportShowScores').uncheck();
  await ready();
- assert.equal(await page.locator('#shareExportDialog .export-spec-pill108').innerText(), '纯定数');
+ assert.equal(await page.locator('#shareExportShowScores').isChecked(), false);
+ assert.equal(await page.locator('#shareExportDialog .export-dialog-head108 .export-board-pill108, #shareExportDialog .export-spec-pill108').count(), 0);
  assert.equal(await page.locator('#shareExportLevel').inputValue(), '14');
  assert.equal(await page.locator('#shareExportGrouped').isChecked(), false);
  assert.match(await page.locator('#shareExportPreview img').getAttribute('alt'), /定数表/);
@@ -74,6 +76,7 @@ try {
  await page.locator('[data-export-family="op-report"]').click();
  await ready();
  assert.equal(await page.locator('#shareExportDialog h2').innerText(), '导出 OP 图');
+ assert.equal(await page.locator('#shareExportDialog .export-dialog-head108 .export-board-pill108, #shareExportDialog .export-spec-pill108').count(), 0);
  assert.equal((await tabs())[2][1], true);
  // OP 图的谱面难度与定数表一样可多选；只勾 MAS+ULT 时图里标出所选难度。
  assert.equal(await page.locator('#shareExportOpDiff151').count(), 0);
