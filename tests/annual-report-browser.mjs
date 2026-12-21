@@ -96,6 +96,13 @@ try{
   const response=await route.fetch();
   await route.fulfill({response,body:(await response.text()).replace('<html lang="zh-CN">','<html lang="zh-CN" data-deepchuni-dev="1">')});
  });
+ // A locally equipped main title takes priority over the synced slot.
+ await page.evaluate(()=>{
+  window.__originalAnnualProfile={player:current.player,preferences:current.preferences};
+  current.preferences={...preferences(),trophyId:910001,trophyDisplay:{id:910001,name:'主称号',color:'platinum'}};
+  current.player={...current.player,trophy:{id:910002,name:'同步称号',color:'silver'},trophySub1:{id:910003,name:'副称号',color:'gold'},
+   ownedTrophies:[{id:910004,name:'我的收藏',color:'rainbow'},{id:910005,name:'尚未解锁',owned:false}]};
+ });
  await page.locator('[data-toolbox-id="annual-report"]').click();
  await page.locator('#annualReportDialog[open]').waitFor();
  const click=selector=>page.locator(selector).first().click({timeout:6000});
@@ -106,6 +113,13 @@ try{
  const tab=name=>page.locator(`[data-ar-tab="${name}"]`).click();
  const fill=(name,value)=>page.locator(`[data-ar-field="${name}"]`).fill(value);
  const draft=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')));
+ const trophyMode=mode=>click(`[data-ar-trophy-mode="${mode}"]`);
+ const checkTrophy=async(text,style,mode='owned')=>{
+  const d=await draft();
+  assert.deepEqual([d.trophyText,d.trophyStyle,d.trophyMode],[text,style,mode]);
+  await waitRender();
+  assert.ok(await page.locator('#ar-canvas').evaluate((c,value)=>c.reportText.some(t=>t.str===value),text),'Canvas trophy: '+text);
+ };
  await waitRender();
  assert.equal(await page.locator('#ar-layout').inputValue(),'sheet');
  assert.equal(requests.includes('/chunks/export.js'),false,'Opening the empty sheet does not load the decoration workshop');
@@ -114,6 +128,32 @@ try{
  assert.ok(requests.includes('/theme-css/annual-report.css'));
  assert.equal(await page.evaluate(()=>DialogStack.top().id),'annualReportDialog');
  assert.ok(await page.locator('#toolboxDialog').evaluate(d=>d.open));
+ assert.deepEqual(await page.locator('.ar-themes button').allTextContents(),['X-VERSE-X','LUMINOUS','MATE PLUS','PARADISE LOST','SUN','STAR']);
+ assert.equal(await page.locator('.ar-themes small,.ar-preview-head,.ar-preview-hint,.ar-size,.ar-preview [data-ar-action]').count(),0);
+ assert.doesNotMatch(await page.locator('#annualReportDialog').textContent(),/LIVE PREVIEW|PERSONAL ANNUAL ARCHIVE|1920 × 1080|拖动装饰调整位置|仅保存在本机/);
+ assert.deepEqual(await page.locator('.ar-preview-bar button').evaluateAll(bs=>bs.map(b=>[b.dataset.arAction,b.textContent])),[['zoom','放大预览'],['undo','↶ 撤销'],['redo','↷ 重做']]);
+ assert.deepEqual(await page.locator('[data-ar-trophy-mode]').allTextContents(),['已有称号','自行填写']);
+ assert.equal(await page.locator('[data-ar-trophy][aria-pressed="true"]').getAttribute('data-ar-trophy'),'主称号');
+ assert.ok((await inspectPixels(1080)).text.includes('主称号'));
+ await fill('heading','年度回顾');await checkTrophy('主称号','platina');
+ assert.equal(await page.locator('[data-ar-trophy="尚未解锁"]').count(),0);
+ assert.equal(await page.locator('[data-ar-trophy="同步称号"]').count(),1);
+ await page.locator('#ar-trophy-search').fill('收藏');
+ assert.equal(await page.locator('[data-ar-trophy]').count(),1);
+ await click('[data-ar-trophy="我的收藏"]');await checkTrophy('我的收藏','rainbow');
+ assert.equal(await page.locator('[data-ar-trophy="我的收藏"]').getAttribute('aria-pressed'),'true');
+ await action('undo');await checkTrophy('主称号','platina');
+ await action('redo');await checkTrophy('我的收藏','rainbow');
+ await click('[data-ar-trophy="副称号"]');await checkTrophy('副称号','gold');
+ await action('reset-trophy');await checkTrophy('主称号','platina');
+ await trophyMode('custom');await fill('trophyText','自填称号');await page.locator('#ar-trophyStyle').selectOption('copper');
+ await checkTrophy('自填称号','copper','custom');
+ await action('reset');await checkTrophy('主称号','platina');
+ await page.evaluate(()=>{current.preferences.trophyId=null;current.player.trophy=null;});
+ await action('reset');await checkTrophy('NEW COMER','normal');
+ await click('[data-ar-trophy="副称号"]');await action('autofill');await checkTrophy('NEW COMER','normal');
+ await click('[data-ar-trophy="副称号"]');await click('[data-ar-trophy="NEW COMER"]');await checkTrophy('NEW COMER','normal');
+ await page.evaluate(()=>Object.assign(current,window.__originalAnnualProfile));
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>DialogStack.top().id==='toolboxDialog');
  await page.keyboard.press('Escape');
@@ -172,6 +212,21 @@ try{
  const touch=await ctx.newCDPSession(page);
  await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
  await page.setViewportSize({width:375,height:812});await waitRender();
+ const mobile=await page.locator('#annualReportDialog').evaluate(d=>{
+  const editor=d.querySelector('.ar-editor'),preview=d.querySelector('.ar-preview'),canvas=d.querySelector('#ar-canvas');
+  const top=preview.getBoundingClientRect().top;
+  editor.scrollTop=editor.scrollHeight;
+  return {top,after:preview.getBoundingClientRect().top,scrolled:editor.scrollTop,head:d.querySelector('.dialoghead').getBoundingClientRect().bottom,
+   ratio:canvas.getBoundingClientRect().width/d.clientWidth,width:d.clientWidth};
+ });
+ assert.ok(mobile.scrolled>100&&Math.abs(mobile.top-mobile.head)<1&&mobile.top===mobile.after,JSON.stringify(mobile));
+ assert.ok(mobile.width>=363&&mobile.ratio>=.92,JSON.stringify(mobile));
+ for(const mode of ['poster','card']){
+  await layout(mode);await waitRender();
+  assert.ok((await page.locator('#ar-canvas').boundingBox()).height<=250);
+  assert.ok((await page.locator('.ar-editor').boundingBox()).height>300);
+ }
+ await layout('sheet');await waitRender();
  const penguin=page.locator('[data-ar-layer="0"]');await penguin.scrollIntoViewIfNeeded();
  const rect=await penguin.boundingBox(),start={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
@@ -277,11 +332,21 @@ try{
   await layout(mode);await waitRender();
   assert.ok(await page.locator('.ar-layers').evaluate(root=>{const r=root.getBoundingClientRect(),canvas=document.querySelector('#ar-canvas').getBoundingClientRect();return Math.abs(r.width-canvas.width)<1&&Math.abs(r.height-canvas.height)<1&&[...root.children].every(b=>{const q=b.getBoundingClientRect();return q.left>=r.left-1&&q.right<=r.right+1&&q.top>=r.top-1&&q.bottom<=r.bottom+1;});}));
  }
- await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>current&&!queryBusy);await page.evaluate(()=>window.openAnnualReportDialog());await waitRender();
+ // Migrate only the original placeholder while preserving the decorated draft.
+ await page.evaluate(()=>{
+  const key='chuni-annual-report-draft:v1',old=JSON.parse(localStorage.getItem(key));
+  delete old.trophyMode;old.trophyText='每一次出勤，都值得被记住';old.trophyStyle='rainbow';
+  localStorage.setItem(key,JSON.stringify(old));
+ });
+ await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>current&&!queryBusy);
+ await page.evaluate(()=>{current.preferences={...preferences(),trophyId:null};current.player.trophy={id:910007,name:'档案主称号',color:'silver'};return window.openAnnualReportDialog();});
+ await waitRender();
+ assert.ok(await page.locator('#ar-canvas').evaluate(c=>c.reportText.some(t=>t.str==='档案主称号')));
+ assert.equal(await page.locator('[data-ar-trophy="档案主称号"] i').getAttribute('data-plate'),'silver');
  assert.equal(await page.locator('.ar-layers button').count(),8);
  await action('example');await tab('decor');
  for(const i of [1,0]){await page.locator('#ar-select-layer').selectOption(String(i));await action('delete');}
- await tab('style');await layout('poster');await fill('trophyText','踏过星河，热爱不熄');await tab('stats');
+ await tab('style');await layout('poster');await trophyMode('custom');await fill('trophyText','踏过星河，热爱不熄');await tab('stats');
  const fields={playerName:'星野★小奏 · 年度回忆',trophyText:'踏过星河，热爱不熄',ratingStart:'16.42',ratingEnd:'17.17',ratingPeak:'17.20','tiles.0.label':'我的自定义战绩','tiles.0.value':'116,354.27','tiles.0.caption':'今年最想收藏的瞬间',keyword:'推分永动机',tags:'#紫谱专精 #夜猫子出勤 #双推选手 #手癖克星 #第五项不画'};
  for(const [key,val] of Object.entries(fields))if(key!=='trophyText')await fill(key,val);
  await page.locator('[data-ar-keyword="理论值猎手"]').click();
@@ -418,11 +483,13 @@ try{
  assert.equal((await draft()).songs[1].title,saved.songs[1].title);
  await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>current&&!queryBusy);await page.evaluate(()=>window.openAnnualReportDialog());await tab('stats');
  assert.equal(await page.locator('[data-ar-field="playerName"]').inputValue(),fields.playerName,'Draft must survive a full reload');
+ await tab('style');assert.equal(await page.locator('#ar-trophyText').inputValue(),fields.trophyText);
+ assert.equal(await page.locator('[data-ar-trophy-mode="custom"]').getAttribute('aria-pressed'),'true');await tab('stats');
  await waitRender();await action('zoom');await page.locator('#ar-lightbox[open]').waitFor();await page.keyboard.press('Escape');
  await page.waitForFunction(()=>DialogStack.top().id==='annualReportDialog');
  // Pure manual, extreme text and invalid assets still render, with empty timeline omitted.
  await action('reset');await tab('style');await layout('poster');await tab('stats');
- await fill('playerName','超长玩家名字星空'.repeat(24));await tab('style');await fill('trophyText','非常长的中文称号'.repeat(25));await tab('stats');
+ await fill('playerName','超长玩家名字星空'.repeat(24));await tab('style');await trophyMode('custom');await fill('trophyText','非常长的中文称号'.repeat(25));await tab('stats');
  await fill('tiles.0.value','123,456,789,123,456,789');
  await fill('playerMeta','東京中文Wg'.repeat(45));await fill('ratingEnd','超長W9'.repeat(55));await fill('tags',Array(4).fill('X字'.repeat(35)).join(' '));await tab('highlights');await fill('songs.0.title','とても長い日本語の曲名と中国語标题'.repeat(15));
  for(const key of ['artist','note','score','role','levelConst'])await fill('songs.0.'+key,'極端Wyg'.repeat(50));
@@ -448,14 +515,26 @@ try{
  await page.evaluate(user=>{
   siteUser=user;cloudSources=[{id:'annual-test-source',provider:'lxns',player:{name:'年报测试玩家'}}];
   const fixtureScores=rows.filter(r=>r.played&&r.level_index===3).slice(0,8).map((r,i)=>({id:r.id,level_index:r.level_index,score:r.score,full_combo:r.full_combo,play_count:i===2?37:1}));
-  window.__annualProfileFixture={...current,key:'cloud-annual-test-source',ownerId:user.id,sourceId:'annual-test-source',demo:false,demoScope:null,demoId:null,empty:false,player:{...current.player,name:user.display_name},preferences:{...current.preferences,displayName:user.display_name},meta:{...current.meta,provider:'浏览器测试档案'},scores:fixtureScores};
+  window.__annualProfileFixture={...current,key:'cloud-annual-test-source',ownerId:user.id,sourceId:'annual-test-source',demo:false,demoScope:null,demoId:null,empty:false,player:{...current.player,name:user.display_name,trophy:{id:910010,name:'云端佩戴',color:'gold'}},preferences:{...current.preferences,trophyId:null,displayName:user.display_name},meta:{...current.meta,provider:'浏览器测试档案'},scores:fixtureScores};
   activate(window.__annualProfileFixture);setAccountBtnLabel(user.display_name);applyAccessUI();renderAccountCenter();
  },account);
  await page.route('**/api/sources/annual-test-source/growth?**',r=>r.fulfill({json:{points:[]}}));
+ let trophyLoads=0;
+ await page.route('**/api/sources/annual-test-source/trophies',r=>{
+  trophyLoads++;
+  return r.fulfill({json:{trophies:[{id:910010,name:'云端佩戴',color:'gold'},{id:910011,name:'云端限定',color:'platinum'},{id:910012,name:'云端限定',color:'platinum'}]}});
+ });
  await page.route('**/api/annual/summary?**',r=>r.fulfill({json:{ok:true,hasData:true,summary:{ratingJourney:{start:15.25,peak:17.23,current:17.01},activeDays:42,longestStreak:8,syncStats:{totalSnapshots:23,totalUpdatedCharts:456},minigames:{dailyPlays:31,dailyWins:22},qqTotalCommands:123}}}));
  await page.evaluate(()=>openGrowth79('annual-test-source'));await page.locator('#growth79Dialog .growth-tabs107 [data-growth-annual]').click();
  await page.locator('[data-ar-action="autofill"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).source==='当前档案与站内年度统计');
  assert.equal((await draft()).ratingStart,'15.25');assert.equal((await draft()).ratingPeak,'17.23');assert.equal((await draft()).tiles[1].value,'42 天');
+ await tab('style');await checkTrophy('云端佩戴','gold');
+ await page.locator('[data-ar-trophy="云端限定"]').waitFor();
+ assert.equal(await page.locator('[data-ar-trophy="云端佩戴"]').count(),1);
+ await click('[data-ar-trophy="云端限定"]');await checkTrophy('云端限定','platina');
+ await trophyMode('custom');await trophyMode('owned');
+ await page.locator('[data-ar-trophy="云端限定"][aria-pressed="true"]').waitFor();
+ assert.equal(trophyLoads,1);
  await tab('stats');await page.locator('[data-ar-annual-tile="0"]').click();await page.locator('#ar-stat-picker[open]').waitFor();await page.locator('#ar-stat-picker button').filter({hasText:'QQ 指令'}).click();
  assert.equal((await draft()).tiles[0].value,'123 次');
  await tab('style');await layout('sheet');await tab('stats');
@@ -478,23 +557,39 @@ try{
  await page.locator('[data-ar-action="autofill"]').click();await fill('playerName','统计请求期间的手动编辑');await fill('answer1','自己填写的 Rating');releaseSummary();
  await page.waitForFunction(()=>!document.querySelector('[data-ar-action="autofill"]').disabled);assert.equal((await draft()).playerName,'统计请求期间的手动编辑');assert.notEqual((await draft()).ratingStart,'1.00');assert.equal((await draft()).answer1,'自己填写的 Rating');
  await action('example');await waitRender();
+ await tab('style');await trophyMode('owned');
  // All six required geometries, both data personas, Classic and Clean light/dark.
  for(const persona of ['guest','authenticated']){
   await page.evaluate(({persona,user})=>{siteUser=persona==='guest'?null:user;cloudSources=persona==='guest'?[]:[{id:'annual-test-source',provider:'lxns',player:{name:'年报测试玩家'}}];activate(persona==='guest'?demoAccount():window.__annualProfileFixture);setAccountBtnLabel(persona==='guest'?'登录 / 注册':user.display_name);applyAccessUI();}, {persona,user:account});
   assert.equal(await page.evaluate(()=>!!siteUser),persona==='authenticated');
   for(const [style,theme,scheme] of [['classic','xvx','light'],['classic','paradiselost','dark'],['clean','xvx','light'],['clean','paradiselost','dark']]){
    await page.evaluate(async({style,theme,scheme})=>{localStorage.setItem('chuni-art-theme',theme);applyVisualTheme();await window.DeepChuniCleanUI174.setStyle(style);window.DeepChuniCleanUI174.setScheme(scheme);},{style,theme,scheme});
-   for(const [w,h] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]){
-    await page.setViewportSize({width:w,height:h});
-    for(const name of ['style','stats','highlights','decor']){
-     await tab(name);
-     if(name==='decor')await page.locator('#ar-select-layer').selectOption('0');
-     assert.ok(await page.locator('.ar-tabs button').evaluateAll(tabs=>tabs.length===4&&tabs.every(t=>getComputedStyle(t).whiteSpace==='nowrap'&&t.offsetTop===tabs[0].offsetTop)));
-     const geometry=await page.evaluate(()=>{const d=document.getElementById('annualReportDialog');const btn=d.querySelector('[data-ar-action="save"]').getBoundingClientRect();const workspace=d.querySelector('.ar-workspace'),title=d.querySelector('h2'),head=d.querySelector('.dialoghead');return {page:document.documentElement.scrollWidth-innerWidth,dialog:d.scrollWidth-d.clientWidth,workspace:workspace.scrollWidth-workspace.clientWidth,button:btn.bottom<=innerHeight&&btn.left>=0,headerHeight:head.getBoundingClientRect().height,titleHeight:title.getBoundingClientRect().height,titleOverflow:title.scrollWidth-title.clientWidth,overflow:[...d.querySelectorAll('input,select,textarea,.ar-tabs,.ar-tabs button,.ar-themes,.ar-themes button,.ar-themes span,.ar-edit-card,.ar-editor-body,.ar-parts button,.ar-tools button,.ar-characters button,.ar-draft-actions button,.ar-slots,.ar-layer-choice')].filter(e=>e.getBoundingClientRect().width&&e.scrollWidth>e.clientWidth+1&&e.tagName!=='INPUT'&&e.tagName!=='TEXTAREA').map(e=>e.className)};});
-     assert.equal(geometry.page,0,`${persona}/${style}/${theme}/${w}x${h}/${name} page overflow`);assert.equal(geometry.dialog,0,JSON.stringify(geometry));assert.equal(geometry.workspace,0,JSON.stringify(geometry));assert.ok(geometry.button,'Export must stay visible');assert.deepEqual(geometry.overflow,[]);
-     assert.ok(geometry.headerHeight<76&&geometry.titleHeight<30&&geometry.titleOverflow<=1,'Header must stay a compact single line: '+JSON.stringify(geometry));
-     if(name==='decor')await action('done');
-     if(process.env.SAVE_ANNUAL_PREVIEWS==='1'&&persona==='authenticated'&&name==='style'&&[375,1440].includes(w)){await page.screenshot({path:path.join(previewDir,`annual-studio-${style}-${scheme}-${w}.png`)});}
+   for(const report of Object.keys(themes)){
+    await tab('style');await click(`[data-ar-theme="${report}"]`);await waitRender();
+    assert.equal(await page.locator('#ar-canvas').getAttribute('data-theme'),report);
+    for(const [w,h] of [[320,568],[375,812],[812,375],[768,1024],[1024,768],[1440,900]]){
+     await page.setViewportSize({width:w,height:h});
+     for(const name of ['style','stats','highlights','decor']){
+      await tab(name);
+      if(name==='decor')await page.locator('#ar-select-layer').selectOption('0');
+      assert.ok(await page.locator('.ar-tabs button').evaluateAll(tabs=>tabs.length===4&&tabs.every(t=>getComputedStyle(t).whiteSpace==='nowrap'&&t.offsetTop===tabs[0].offsetTop)));
+      const geometry=await page.evaluate(()=>{
+       const d=document.getElementById('annualReportDialog'),rect=q=>d.querySelector(q).getBoundingClientRect();
+       const btn=rect('[data-ar-action="save"]'),editor=rect('.ar-editor'),preview=rect('.ar-preview'),bar=rect('.ar-preview-bar');
+       const workspace=d.querySelector('.ar-workspace'),title=d.querySelector('h2');
+       const controls='input,select,textarea,.ar-tabs,.ar-tabs button,.ar-themes,.ar-themes button,.ar-themes span,.ar-edit-card,.ar-editor-body,.ar-parts button,.ar-tools button,.ar-characters button,.ar-draft-actions button,.ar-slots,.ar-layer-choice,.ar-editor,.ar-preview-zone,.ar-preview-bar,.ar-preview-bar button,.ar-trophy-head,.ar-trophy-tools,.ar-trophies,.ar-trophies button';
+       return {page:document.documentElement.scrollWidth-innerWidth,dialog:d.scrollWidth-d.clientWidth,workspace:workspace.scrollWidth-workspace.clientWidth,
+        button:btn.bottom<=innerHeight&&btn.left>=0,headerHeight:rect('.dialoghead').height,titleHeight:rect('h2').height,titleOverflow:title.scrollWidth-title.clientWidth,
+        editorHeight:editor.height,columns:preview.right<=editor.left,barVisible:bar.bottom<=rect('.ar-actions').top+1,
+        overflow:[...d.querySelectorAll(controls)].filter(e=>e.getBoundingClientRect().width&&e.scrollWidth>e.clientWidth+1&&e.tagName!=='INPUT'&&e.tagName!=='TEXTAREA').map(e=>e.className||e.outerHTML.slice(0,100))};
+      });
+      assert.equal(geometry.page,0,`${persona}/${style}/${theme}/${report}/${w}x${h}/${name} page overflow`);assert.equal(geometry.dialog,0,JSON.stringify(geometry));assert.equal(geometry.workspace,0,JSON.stringify(geometry));assert.ok(geometry.button,'Export must stay visible');assert.deepEqual(geometry.overflow,[]);
+      assert.equal(geometry.columns,w>=960||w>=600&&h<=500,JSON.stringify(geometry));
+      assert.ok(geometry.editorHeight>=180&&geometry.barVisible,`${w}×${h} ${JSON.stringify(geometry)}`);
+      assert.ok(geometry.headerHeight<76&&geometry.titleHeight<30&&geometry.titleOverflow<=1,'Header must stay a compact single line: '+JSON.stringify(geometry));
+      if(name==='decor')await action('done');
+      if(report==='xvx'&&process.env.SAVE_ANNUAL_PREVIEWS==='1'&&persona==='authenticated'&&name==='style'&&[375,1440].includes(w)){await page.screenshot({path:path.join(previewDir,`annual-studio-${style}-${scheme}-${w}.png`)});}
+     }
     }
    }
   }
@@ -502,5 +597,5 @@ try{
  // Literal UTF-8 source strings: no replacement characters, including Chinese labels.
  for(const f of ['src/annual-report.js','src/annual-report.css']){const source=await readFile(f,'utf8');assert.ok(!source.includes('\ufffd'),f+' contains replacement characters');}
  assert.deepEqual(errors,[],'Unexpected browser errors: '+errors.join('; '));
- await ctx.close();console.log('PASS annual-report-browser: lazy loading, stacked dialogs, editable drafts, 6 themes × 3 layouts × 3 opacities, showcase, decoration history, sticker export, trophy placeholders, ink contrast, metallic badges, PNG, autofill, 2 personas × 4 skins × 6 viewports × 4 tabs');
+ await ctx.close();console.log('PASS annual-report-browser: lazy loading, stacked dialogs, editable drafts, 6 themes × 3 layouts × 3 opacities, showcase, decoration history, sticker export, owned and custom trophies, ink contrast, metallic badges, PNG, autofill, 2 personas × 4 skins × 6 themes × 6 viewports × 4 tabs');
 }finally{await browser.close();await server.close();}

@@ -61,8 +61,19 @@ function restoreLayer(raw){
  return l;
 }
 const sheetTitles=year=>({title:year+'中二结算报告吧！',q1:year+'年，你Rating的变化是？',q2:'你的'+year+'年之最？'});
+function defaultPlayerTrophy(){
+ const selected=current&&selectedTrophy109(trophyData,preferences(),current?.player);
+ const trophy=selected?.name?.trim()?selected:current?.player?.trophy;
+ if(!trophy?.name?.trim())return {text:'NEW COMER',style:'normal'};
+ return {text:trophy.name,style:plateStyle(typeof trophyColor==='function'?trophyColor(trophy):typeof resolveTrophyColor108==='function'?resolveTrophyColor108(trophy):trophy.color)};
+}
+function resetTrophy(target){
+ const {text,style}=defaultPlayerTrophy();
+ Object.assign(target,{trophyText:text,trophyStyle:style,trophyMode:'owned'});
+}
 function defaults(example=false){
  const year=example?'2026':String(new Date().getFullYear());
+ const trophy=example?{text:'把热爱写进每一个音符',style:'rainbow'}:defaultPlayerTrophy();
  return {theme:'xvx',layout:'sheet',year,
   heading:'给自己写一张',...sheetTitles(year),credit:'制表：DeepChuni',filler:'填表：',showCredit:true,showAvatar:true,
   q3:'今年最大的成就是什么？',q4:'今年最大的遗憾是什么？',q5:'给明年的自己定个小目标吧！',q6:'感谢填表！这里是Free Talk环节！',
@@ -74,7 +85,7 @@ function defaults(example=false){
   top10:SLOT_LABELS.map((_,i)=>({...slotDefault(i),...(example?EXAMPLES[i]:{})})),
   layers:example?[{...layerDefault(),x:.942,y:.89,scale:.68,angle:-9},{...layerDefault(),kind:'part',variant:'notes',value:'EX TAP 闪光',x:.333,y:.082,angle:-13,scale:.39}]:[],
   subtitle:'CHUNITHM ANNUAL ARCHIVE',bgOpacity:.36,watermark:true,avatarData:'',avatarUrl:'',
-  playerName:example?'星野 · 示例玩家':'我的 CHUNITHM',trophyText:example?'把热爱写进每一个音符':'每一次出勤，都值得被记住',trophyStyle:'rainbow',playerMeta:example?'2023 入坑 · 常驻上海 · 国服 / 日服':'',
+  playerName:example?'星野 · 示例玩家':'我的 CHUNITHM',trophyText:trophy.text,trophyStyle:trophy.style,trophyMode:example?'custom':'owned',playerMeta:example?'2023 入坑 · 常驻上海 · 国服 / 日服':'',
   ratingStart:example?'16.42':'',ratingEnd:example?'17.17':'',ratingPeak:example?'17.20':'',keyword:example?'推分永动机':'我的年度关键词',tags:example?'#紫谱专精 #夜猫子出勤 #双推选手':'',
   tiles:TILE_PRESETS.map(t=>({...t,...(example?{}:{value:'—',caption:'点击填写你的年度记录'})})),
   songs:[0,1,2].map(i=>({...songDefault(i),...(example?{title:['我的年度本命曲','终于越过的那道坎','与伙伴一起的安可'][i],difficulty:['MAS','ULT','MAS'][i],levelConst:['MAS 14.9','ULT 15.0','MAS 14+'][i],score:['1,009,650','1,007,820','1,010,000'][i],lamp:['AJ','SSS','AJC'][i],note:['听到前奏的瞬间，又想走进机厅。','打了 40 遍，终于稳过尾杀！','这一首，送给一起出勤的你们。'][i]}:{})})),
@@ -101,6 +112,8 @@ function normalize(raw){
  base.bgOpacity=Number.isFinite(Number(raw.bgOpacity))?Math.max(0,Math.min(1,Number(raw.bgOpacity))):.36;
  base.watermark=raw.watermark!==false;
  base.trophyStyle=plateStyle(base.trophyStyle);
+ base.trophyMode=raw.trophyMode==='custom'?'custom':'owned';
+ if(raw.trophyText==='每一次出勤，都值得被记住'&&raw.trophyStyle==='rainbow'&&base.trophyMode==='owned')resetTrophy(base);
  for(const [key,count,template] of [['tiles',4,i=>TILE_PRESETS[i]],['songs',3,songDefault],['milestones',3,()=>({date:'',text:''})]]){
   base[key]=Array.from({length:count},(_,i)=>Object.fromEntries(Object.entries(template(i)).map(([k,v])=>[k,typeof raw[key]?.[i]?.[k]==='string'?raw[key][i][k].slice(0,2000):v])));
  }
@@ -109,7 +122,7 @@ function normalize(raw){
  if(!localImage(base.avatarUrl)&&!/^\/(theme|game-art)\//.test(base.avatarUrl))base.avatarUrl='';
  return base;
 }
-let draft;try{draft=normalize(JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'));}catch{draft=defaults();}
+let draft;
 let dialog,canvas,activeTab='style',timer,renderSerial=0,pendingRender=Promise.resolve(),autoSerial=0,editRevision=0;
 let selected=-1,slotIndex=0,category='notes',drag=null;
 const images=new Map(),undo=[],redo=[];
@@ -119,10 +132,10 @@ function copyDraft(source){
  for(const key of ['tiles','songs','milestones','top10','layers'])copy[key]=source[key].map(item=>({...item}));
  return copy;
 }
-let snapshot=copyDraft(draft),lastField='',lastEdit=0;
+let snapshot,lastField='',lastEdit=0;
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(message){if(dialog)dialog.querySelector('.ar-status').textContent=message;}
-function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));status('草稿已保存在此浏览器 · '+draft.source);}catch{status('浏览器存储已满，当前编辑仍可导出，请及时保存图片。');}}
+function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));status('草稿已保存');}catch{status('浏览器存储已满，当前编辑仍可导出，请及时保存图片。');}}
 function valueAt(path){return path.split('.').reduce((a,k)=>a?.[k],draft);}
 function setAt(path,value){const keys=path.split('.');const last=keys.pop();keys.reduce((a,k)=>a[k],draft)[last]=value;}
 function field(path,label,options={}){
@@ -150,7 +163,7 @@ function slotEditor(){
  return `${field('q2','#2 问题标题')}<div class="ar-slots">${draft.top10.map((v,i)=>`<button type="button" data-ar-slot="${i}" aria-label="${i+1} · ${html(v.label)}" aria-pressed="${i===slotIndex}">${slotThumb(i)}</button>`).join('')}</div>
  <div class="ar-fields">${field(key+'.label','栏位标题')}${field(key+'.caption','展示文字 / 备注')}${field(key+'.badge','角标（难度 / 成绩，可留空）',{wide:true})}</div>
  <label class="ar-field"><span>搜歌填入曲绘</span><input type="search" data-ar-search="slot" placeholder="曲名 / 别名 / 拼音 / ID" autocomplete="off"></label><div class="ar-song-results" data-ar-results="slot" hidden></div>
- ${slotCharacters()}${uploadField('slot','上传图片 · 居中裁切')}${actionButton('clear-slot','清空此格')}`;
+ ${slotCharacters()}${uploadField('slot','上传图片')}${actionButton('clear-slot','清空此格')}`;
 }
 const artReady=()=>typeof PROFILE_CARD_PARTS!=='undefined'&&typeof drawCardLayer==='function';
 async function ensureArt(){
@@ -185,22 +198,75 @@ function decorEditor(){
  return `${inspector()}<h3>角色与小人</h3>${actionButton('library','＋ 从角色库选择角色 / 立绘')}
  <label class="ar-field"><span>官方配件</span><select id="ar-category">${Object.entries(PROFILE_CARD_PARTS).map(([id,spec])=>`<option value="${id}" ${id===category?'selected':''}>${spec.label}</option>`).join('')}</select></label>
  <div class="ar-parts">${PROFILE_CARD_PARTS[category].values.map(value=>`<button type="button" data-ar-part="${html(value)}"><span>${PROFILE_CARD_PART_ASSETS[category][value].ids.map(id=>`<img src="/theme/${id}" loading="lazy" alt="">`).join('')}</span>${html(value)}</button>`).join('')}</div>
- ${actionButton('add-text','＋ 添加装饰文字')}${uploadField('sticker','上传本地贴纸 · PNG / WebP / JPEG')}`;
+ ${actionButton('add-text','＋ 添加装饰文字')}${uploadField('sticker','上传贴纸')}`;
+}
+const trophyRequests=new Map();
+function trophyEditor(){
+ const owned=draft.trophyMode==='owned';
+ return `<div class="ar-trophy-head"><h3>称号</h3><div class="ar-inline ar-trophy-modes" role="group" aria-label="称号来源">
+  <button type="button" data-ar-trophy-mode="owned" aria-pressed="${owned}">已有称号</button>
+  <button type="button" data-ar-trophy-mode="custom" aria-pressed="${!owned}">自行填写</button>
+ </div></div>`+(owned?`<div class="ar-trophy-tools"><label class="ar-field"><input type="search" id="ar-trophy-search" placeholder="搜索已有称号" aria-label="搜索已有称号"></label>${actionButton('reset-trophy','恢复默认称号')}</div>
+ <div class="ar-trophies" role="group" aria-label="已有称号"></div>`:
+ `<div class="ar-fields ar-custom-trophy">${field('trophyStyle','称号底板',{choices:Object.entries(PLATES).map(([key,[name]])=>[key,name])})}${field('trophyText','自定义称号')}</div>`);
+}
+function bindOwnedTrophies(){
+ const list=dialog.querySelector('.ar-trophies'),search=dialog.querySelector('#ar-trophy-search');
+ const player=current?.player,sid=current?.sourceId;
+ const slots=current?selectedTrophySlots297(trophyData,preferences(),player):[];
+ const achieved=current&&typeof achievedProfileTrophies300==='function'?achievedProfileTrophies300():[];
+ const local=[...slots,player?.trophy,player?.trophySub1,player?.trophySub2,...titleList109(player),...achieved];
+ const {text,style}=defaultPlayerTrophy();
+ const choices=new Map([[text,{name:text,style}]]),ids=new Set();
+ function add(entries){
+  for(const t of normalizeOwnedTrophies109(entries,trophyData)){
+   if(t.group==='site'||ids.has(t.id))continue;
+   ids.add(t.id);
+   if(choices.has(t.name))continue;
+   choices.set(t.name,{name:t.name,style:plateStyle(resolveTrophyColor108(t)||t.color)});
+  }
+ }
+ function render(){
+  const query=search.value.trim().toLowerCase();
+  list.innerHTML=[...choices.values()].filter(t=>t.name.toLowerCase().includes(query)).map(t=>{
+   const [label,edge,...colors]=PLATES[t.style];
+   return `<button type="button" data-ar-trophy="${html(t.name)}" aria-pressed="${draft.trophyText===t.name&&draft.trophyStyle===t.style}"><i data-plate="${t.style}" style="background:linear-gradient(135deg,${colors.join(',')});border-color:${edge}">${label}</i>${html(t.name)}</button>`;
+  }).join('')||'<span>未找到称号</span>';
+ }
+ search.oninput=render;
+ list.onclick=e=>{
+  const button=e.target.closest('[data-ar-trophy]');if(!button)return;
+  const t=choices.get(button.dataset.arTrophy);
+  if(button.getAttribute('aria-pressed')==='true')return;
+  draft.trophyText=t.name;draft.trophyStyle=t.style;
+  list.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+  button.setAttribute('aria-pressed','true');changed();
+ };
+ add(local);render();
+ if(!sid)return;
+ if(!trophyRequests.has(sid)){
+  trophyRequests.set(sid,api('/api/sources/'+encodeURIComponent(sid)+'/trophies').then(titleList109).catch(()=>{trophyRequests.delete(sid);return [];}));
+ }
+ trophyRequests.get(sid).then(entries=>{
+  if(!list.isConnected||sid!==current?.sourceId||!entries.length)return;
+  add(entries);render();
+ });
 }
 function editor(){
  const sheet=draft.layout==='sheet';
  const rating=`${field('ratingStart','年初 Rating',{numeric:true})}${field('ratingEnd','年末 Rating',{numeric:true})}${field('ratingPeak','年度峰值（选填）',{numeric:true})}`;
  const fields={
- style:()=>`<div class="ar-themes" role="group" aria-label="海报主题">${Object.entries(THEMES).map(([key,t])=>`<button type="button" data-ar-theme="${key}" aria-pressed="${draft.theme===key}" style="--ar-swatch:linear-gradient(145deg,${t.base.join(',')})"><i></i><span>${html(t.name.split(' · ')[0])}<small>${html(t.name.split(' · ')[1])}</small></span></button>`).join('')}</div><div class="ar-fields">
+ style:()=>`<div class="ar-themes" role="group" aria-label="海报主题">${Object.entries(THEMES).map(([key,t])=>`<button type="button" data-ar-theme="${key}" aria-pressed="${draft.theme===key}" style="--ar-swatch:linear-gradient(145deg,${t.base.join(',')})"><i></i><span>${html(t.name.split(' · ')[0])}</span></button>`).join('')}</div><div class="ar-fields">
  ${field('layout','画报比例',{wide:true,choices:[['sheet','结算报告表 · 1920×1080'],['poster','典藏长图 · 1080×1920'],['card','精简画报 · 1080×1350']]})}
  ${field('year','年度')}${field('bgOpacity','官方背景可见度',{type:'range'})}
  ${sheet?field('heading','标题首行')+field('title','标题次行')+field('credit','制表署名')+field('filler','填表前缀')+field('showCredit','显示底部署名',{type:'checkbox'})+field('showAvatar','显示头像',{type:'checkbox'}):field('subtitle','副标题')+field('watermark','显示底部署名',{type:'checkbox'})}
- ${field('trophyStyle','称号底板',{choices:Object.entries(PLATES).map(([key,[name]])=>[key,name])})}${field('trophyText','自定义称号',{wide:true})}<label class="ar-field ar-wide"><span>自定义头像（仅保存在本机）</span><input id="ar-avatar-upload" type="file" accept="image/*"></label></div><div class="ar-inline"><button type="button" class="btn small" data-ar-action="profile-avatar">使用当前档案头像</button><button type="button" class="btn small" data-ar-action="clear-avatar">清除自定义头像</button></div>`,
- stats:()=>`<div class="ar-fields">${field('playerName','玩家名称')}${sheet?field('q1','#1 Rating 变化'):field('playerMeta','入坑 / 常驻 / 区服')}${rating}${sheet?field('answer1','Rating 变化感言',{wide:true,textarea:true,rows:2})+'</div>'+[3,4,5,6].map((n,i)=>field('q'+n,'#'+n+' '+['最大成就','最大遗憾','明年目标','Free Talk'][i])+field('answer'+n,'回答',{textarea:true})).join(''):`${field('keyword','年度关键词')}</div><div class="ar-pills" aria-label="关键词预设">${KEYWORDS.map(k=>`<button type="button" data-ar-keyword="${k}">${k}</button>`).join('')}</div>${field('tags','打歌标签（逗号或空格分隔，最多 4 个）',{wide:true})}<h3>四格战绩 · 标题与内容均可自填</h3>${draft.tiles.map((t,i)=>`<fieldset class="ar-edit-card"><legend>战绩 ${i+1}</legend><div class="ar-fields">${field(`tiles.${i}.label`,'标题')}${field(`tiles.${i}.value`,'数值')}${field(`tiles.${i}.caption`,'补充说明',{wide:true})}</div><div class="ar-pills" aria-label="战绩 ${i+1} 预设">${TILE_PRESETS.map((p,n)=>`<button type="button" data-ar-tile="${i}" data-ar-preset="${n}">${p.label}</button>`).join('')}<button type="button" data-ar-annual-tile="${i}">更多年度统计</button></div></fieldset>`).join('')}<h3>年度里程碑 · 空行自动略过</h3>${draft.milestones.map((m,i)=>`<div class="ar-fields ar-milestone">${field(`milestones.${i}.date`,'日期 / 月份')}${field(`milestones.${i}.text`,'里程碑内容',{textarea:true,rows:2})}</div>`).join('')}<h3>年度寄语</h3>${field('summaryText','年度总结 / 致今年的一段话',{textarea:true,rows:6})}${field('nextGoal','明年目标',{textarea:true})}${field('thanks','特别鸣谢（选填）',{textarea:true,rows:2})}${field('footerNote','底部署名')}`}`,
+ </div>${trophyEditor()}<label class="ar-field ar-wide"><span>自定义头像</span><input id="ar-avatar-upload" type="file" accept="image/*"></label><div class="ar-inline">${actionButton('profile-avatar','使用当前档案头像')}${actionButton('clear-avatar','清除自定义头像')}</div>`,
+ stats:()=>`<div class="ar-fields">${field('playerName','玩家名称')}${sheet?field('q1','#1 Rating 变化'):field('playerMeta','入坑 / 常驻 / 区服')}${rating}${sheet?field('answer1','Rating 变化感言',{wide:true,textarea:true,rows:2})+'</div>'+[3,4,5,6].map((n,i)=>field('q'+n,'#'+n+' '+['最大成就','最大遗憾','明年目标','Free Talk'][i])+field('answer'+n,'回答',{textarea:true})).join(''):`${field('keyword','年度关键词')}</div><div class="ar-pills" aria-label="关键词预设">${KEYWORDS.map(k=>`<button type="button" data-ar-keyword="${k}">${k}</button>`).join('')}</div>${field('tags','打歌标签（逗号或空格分隔，最多 4 个）',{wide:true})}<h3>四格战绩</h3>${draft.tiles.map((t,i)=>`<fieldset class="ar-edit-card"><legend>战绩 ${i+1}</legend><div class="ar-fields">${field(`tiles.${i}.label`,'标题')}${field(`tiles.${i}.value`,'数值')}${field(`tiles.${i}.caption`,'补充说明',{wide:true})}</div><div class="ar-pills" aria-label="战绩 ${i+1} 预设">${TILE_PRESETS.map((p,n)=>`<button type="button" data-ar-tile="${i}" data-ar-preset="${n}">${p.label}</button>`).join('')}<button type="button" data-ar-annual-tile="${i}">更多年度统计</button></div></fieldset>`).join('')}<h3>年度里程碑</h3>${draft.milestones.map((m,i)=>`<div class="ar-fields ar-milestone">${field(`milestones.${i}.date`,'日期 / 月份')}${field(`milestones.${i}.text`,'里程碑内容',{textarea:true,rows:2})}</div>`).join('')}<h3>年度寄语</h3>${field('summaryText','年度总结 / 致今年的一段话',{textarea:true,rows:6})}${field('nextGoal','明年目标',{textarea:true})}${field('thanks','特别鸣谢（选填）',{textarea:true,rows:2})}${field('footerNote','底部署名')}`}`,
  highlights:()=>sheet?slotEditor():`${draft.songs.map((s,i)=>`<fieldset class="ar-edit-card"><legend>代表曲 ${i+1}</legend>${field(`songs.${i}.role`,'角色标签')}<label class="ar-field"><span>选曲（曲名 / 别名 / 拼音 / ID）</span><input type="search" data-ar-search="${i}" aria-label="代表曲 ${i+1} 搜索" autocomplete="off" placeholder="输入曲名或 ID"></label><div class="ar-song-results" data-ar-results="${i}" role="group" aria-label="代表曲 ${i+1} 搜索结果" hidden></div><div class="ar-fields">${field(`songs.${i}.songId`,'曲目 ID（曲绘）')}${field(`songs.${i}.title`,'曲名')}${field(`songs.${i}.artist`,'曲师')}${field(`songs.${i}.difficulty`,'谱面难度',{choices:DIFFICULTIES})}${field(`songs.${i}.levelConst`,'等级 / 定数')}${field(`songs.${i}.score`,'成绩')}${field(`songs.${i}.lamp`,'达成标记',{choices:[['','无'],'AJC','AJ','FC','SSS+','SSS']})}${field(`songs.${i}.note`,'这一首的回忆',{wide:true})}</div><button type="button" class="btn small" data-ar-clear-song="${i}">清空此曲</button></fieldset>`).join('')}`,
  decor:decorEditor
  };
  dialog.querySelector('.ar-editor-body').innerHTML=fields[activeTab]();
+ if(activeTab==='style'&&draft.trophyMode==='owned')bindOwnedTrophies();
  dialog.querySelector('.ar-editor-body').setAttribute('aria-labelledby','ar-tab-'+activeTab);
  dialog.querySelectorAll('[data-ar-tab]').forEach(b=>{const selected=b.dataset.arTab===activeTab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;});
  historyButtons();
@@ -333,10 +399,8 @@ async function autofill(){
  const metrics=typeof profileScopedMetrics==='function'?profileScopedMetrics():null;
  const played=(typeof rows!=='undefined'?rows:[]).filter(r=>r.played&&Number.isFinite(r.score));
  const pref=typeof preferences==='function'?preferences():{};
- const trophy=typeof selectedTrophy109==='function'?selectedTrophy109(trophyData,pref,current?.player):null;
  draft.playerName=typeof profilePlayerName==='function'?profilePlayerName():current?.player?.name||draft.playerName;
- draft.avatarData='';draft.avatarUrl=avatarFromProfile();draft.trophyText=trophy?.name||'';
- const color=String((trophy&&typeof trophyColor==='function'?trophyColor(trophy):null)||pref.board||'normal');draft.trophyStyle=plateStyle(color);
+ draft.avatarData='';draft.avatarUrl=avatarFromProfile();resetTrophy(draft);
  draft.playerMeta=[current?.meta?.provider,current?.demo?'演示档案 · 非真实年度统计':'当前档案成绩'].filter(Boolean).join(' · ');
  draft.ratingStart='';draft.ratingPeak='';draft.ratingEnd=metrics?.rating?.value!=null?Number(metrics.rating.value).toFixed(2):'';
  draft.tiles=[{label:'玩家 OP',value:metrics?.op?.op!=null?Number(metrics.op.op).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—',caption:metrics?.op?.pct!=null?Number(metrics.op.pct).toFixed(2)+'%':''},{label:'年度活跃',value:'—',caption:'暂无站内年度记录'},{label:'已游玩谱面',value:String(played.length),caption:'当前档案累计 · 非年度 PC'},{label:'高光达成',value:'SSS+ '+played.filter(r=>r.score>=1009000).length,caption:'AJ '+played.filter(r=>['AJ','AJC'].includes(lampFor(r))).length+' · AJC '+played.filter(r=>lampFor(r)==='AJC').length}];
@@ -408,7 +472,18 @@ async function searchSongs(index,query){
 }
 function makeDialog(){
  const d=document.createElement('dialog');d.id='annualReportDialog';d.className='ar-dialog';d.setAttribute('aria-labelledby','ar-title');
- d.innerHTML=`<form method="dialog" class="dialoghead"><div><small>PERSONAL ANNUAL ARCHIVE</small><h2 id="ar-title">个人年度报告工作室</h2></div><button class="btn small">关闭</button></form><div class="ar-workspace"><section class="ar-preview" aria-label="海报实时预览"><div class="ar-preview-head"><span>LIVE PREVIEW</span><span class="ar-size">1920 × 1080</span>${actionButton('zoom','放大查看')}</div><div class="ar-stage"><div class="ar-surface"><canvas id="ar-canvas" width="1920" height="1080" role="img" aria-label="个人年度报告海报"></canvas><div class="ar-layers"></div></div></div><div class="ar-inline ar-history">${actionButton('undo','↶ 撤销')}${actionButton('redo','↷ 重做')}</div><small class="ar-preview-hint">拖动装饰调整位置 · 点击空白取消选择</small></section><section class="ar-editor"><div class="ar-draft-actions"><button type="button" class="btn small" data-ar-action="autofill">一键从档案填充</button><button type="button" class="btn small" data-ar-action="reset">恢复默认</button><button type="button" class="btn small" data-ar-action="example">示例预设</button></div><div class="ar-tabs" role="tablist" aria-label="年报编辑">${[['style','主题版式'],['stats','问答战绩'],['highlights','年度之最'],['decor','小人装饰']].map(([id,label])=>`<button type="button" id="ar-tab-${id}" data-ar-tab="${id}" role="tab" aria-controls="ar-editor-panel">${label}</button>`).join('')}</div><div class="ar-editor-body" id="ar-editor-panel" role="tabpanel"></div></section></div><footer class="ar-actions"><span class="ar-status" role="status" aria-live="polite">草稿仅保存在此浏览器 · 可纯手动填写</span><div><button type="button" class="btn gold small" data-ar-action="save">保存高清 PNG</button><button type="button" class="btn small" data-ar-action="copy">复制图片</button></div></footer>`;
+ d.innerHTML=`<form method="dialog" class="dialoghead"><h2 id="ar-title">个人年度报告工作室</h2><button class="btn small">关闭</button></form>
+ <div class="ar-workspace">
+  <section class="ar-preview-zone" aria-label="海报实时预览">
+   <div class="ar-preview"><div class="ar-stage"><div class="ar-surface"><canvas id="ar-canvas" width="1920" height="1080" role="img" aria-label="个人年度报告海报"></canvas><div class="ar-layers"></div></div></div></div>
+   <div class="ar-preview-bar">${actionButton('zoom','放大预览')}${actionButton('undo','↶ 撤销')}${actionButton('redo','↷ 重做')}</div>
+  </section>
+  <section class="ar-editor">
+   <div class="ar-draft-actions">${actionButton('autofill','一键从档案填充')}${actionButton('reset','恢复默认')}${actionButton('example','示例预设')}</div>
+   <div class="ar-tabs" role="tablist" aria-label="年报编辑">${[['style','主题版式'],['stats','问答战绩'],['highlights','年度之最'],['decor','小人装饰']].map(([id,label])=>`<button type="button" id="ar-tab-${id}" data-ar-tab="${id}" role="tab" aria-controls="ar-editor-panel">${label}</button>`).join('')}</div><div class="ar-editor-body" id="ar-editor-panel" role="tabpanel"></div>
+  </section>
+ </div>
+ <footer class="ar-actions"><span class="ar-status" role="status" aria-live="polite"></span><div><button type="button" class="btn gold small" data-ar-action="save">保存高清 PNG</button><button type="button" class="btn small" data-ar-action="copy">复制图片</button></div></footer>`;
  document.body.append(d);dialog=d;canvas=d.querySelector('canvas');
  bindDrag(d.querySelector('.ar-layers'));
  d.addEventListener('keydown',e=>{
@@ -463,6 +538,10 @@ function makeDialog(){
  d.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.arTab){activeTab=b.dataset.arTab;if(activeTab!=='decor')selected=-1;editor();handles();return;}
+  if(b.dataset.arTrophyMode){
+   if(draft.trophyMode!==b.dataset.arTrophyMode){draft.trophyMode=b.dataset.arTrophyMode;changed();editor();}
+   return;
+  }
   if(b.dataset.arSlot!==undefined){slotIndex=Number(b.dataset.arSlot);editor();return;}
   const slot=activeTab==='highlights'?slotIndex:null;
   if(b.dataset.arCharacter){chooseCharacter(b.dataset.arCharacter,slot);return;}
@@ -477,6 +556,7 @@ function makeDialog(){
   if(action==='undo')return restoreHistory(undo,redo);
   if(action==='redo')return restoreHistory(redo,undo);
   if(action==='zoom')return zoom();
+  if(action==='reset-trophy'){resetTrophy(draft);changed();editor();return;}
   if(action==='done')return selectLayer(-1);
   if(action==='add-text')return addLayer({kind:'text',value:'明年也一起打歌！'});
   if(action==='clear-slot'){draft.top10[slotIndex]=slotDefault(slotIndex);changed();editor();return;}
@@ -534,7 +614,12 @@ async function zoom(){
 }
 window.openAnnualReportDialog=function(){
  if(!isAnnualReportVisible())return;
- if(!dialog)makeDialog();if(!draft.avatarUrl){draft.avatarUrl=avatarFromProfile();snapshot=copyDraft(draft);}editor();DialogStack.open(dialog);schedule();
+ if(!dialog)makeDialog();
+ if(!editRevision){
+  try{draft=normalize(JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'));}catch{draft=defaults();}
+ }
+ if(!draft.avatarUrl)draft.avatarUrl=avatarFromProfile();
+ snapshot=copyDraft(draft);editor();DialogStack.open(dialog);schedule();
 };
 
 // Canvas primitives. Text is measured at its final font, including Chinese and Japanese glyphs.
@@ -1055,7 +1140,6 @@ async function renderPoster(){
  const state=await paint(offscreen,s);if(serial!==renderSerial)return;scene=state;
  canvas.width=offscreen.width;canvas.height=offscreen.height;canvas.getContext('2d').drawImage(offscreen,0,0);canvas.dataset.ready='true';canvas.dataset.theme=s.theme;canvas.dataset.layout=s.layout;
  dialog.style.setProperty('--ar-glow',THEMES[s.theme].accent);
- dialog.querySelector('.ar-size').textContent=`${canvas.width} × ${canvas.height}`;
  if(!drag)handles();
  dialog.querySelector('.ar-editor-body').setAttribute('aria-labelledby','ar-tab-'+activeTab);
 }
