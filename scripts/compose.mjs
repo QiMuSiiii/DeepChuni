@@ -156,7 +156,7 @@ const chunkJsDefs198={
 };
 const chunkJsBuilt198={};
 const chunkJsRevs={};
-chunkJsBuilt198.export=[shareExportSrc,levelExportSrc,await readSrc('profile-card-art.js'),await readSrc('profile-card-maker.js'),"if(typeof window.__dcHookExport107==='function')window.__dcHookExport107();"].join('\n');
+chunkJsBuilt198.export=[shareExportSrc,levelExportSrc,await readSrc('profile-card-art.js'),await readSrc('profile-card-maker.js'),"if(typeof window.__dcHookExport107==='function')window.__dcHookExport107();\nif(typeof window.__dcHookExport198==='function')window.__dcHookExport198();"].join('\n');
 chunkJsRevs.export=createHash('sha256').update(chunkJsBuilt198.export).digest('hex').slice(0,16);
 chunkJsBuilt198.community='const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-search91.json')+';\n'+await readSrc('community.js');
 chunkJsRevs.community=createHash('sha256').update(chunkJsBuilt198.community).digest('hex').slice(0,16);

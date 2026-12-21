@@ -96,7 +96,8 @@ try{
  });
  for(const kind of ['const-table','level']){
   await cold(kind+' direct canvas',async(page,release)=>{
-   if(kind==='level')await page.evaluate(()=>ensureChunk198('export'));
+   // 导出模型随 /chunks/export.js 按需加载；拟合定数仍在模型构建之后才到达。
+   await page.evaluate(()=>ensureChunk198('export'));
    await page.evaluate(kind=>{
     const model=shareExportModel(kind,true,{level:'15',fittedMode:'hyb'});
     const draw=CanvasRenderingContext2D.prototype.fillText;
@@ -112,13 +113,13 @@ try{
    assert.ok(ink.includes('15.23')&&!ink.includes('15.19'),'Canvas must draw the live selection');
   });
   await cold(kind+' export',async(page,release)=>{
-   if(kind==='level')await page.evaluate(()=>ensureChunk198('export'));
+   await page.evaluate(()=>ensureChunk198('export'));
    await page.evaluate(kind=>{window.exportReady=openShareExport(kind,{level:'15',fittedMode:'hyb'});},kind);
    await release();
    await page.evaluate(()=>window.exportReady);
    await page.locator('#shareExportDialog[open] #shareExportPreview img').waitFor();
-   assert.match(await page.locator('#shareExportStatus').textContent(),/已生成.*1 张谱面/);
-   assert.match(await page.locator('#shareExportDialog .export-spec-pill108').textContent(),/拟合/);
+   assert.match(await page.locator('#shareExportDialog').evaluate(d=>d.dataset.exportResult||''),/1 张谱面/);
+   assert.equal(await page.locator('#shareExportFittedToggle209').isChecked(),true);
    assert.equal(await page.evaluate(kind=>shareExportModel(kind,true,{level:'15',fittedMode:'hyb'}).groups.flatMap(g=>g.rows).find(r=>r.id===2869).fittedConstant,kind),15.23);
   });
  }
