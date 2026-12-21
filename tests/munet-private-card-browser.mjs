@@ -276,7 +276,8 @@ try {
     mode: document.querySelector('#authMode')?.value,
     label: document.querySelector('#tokenInputLabel')?.textContent?.trim(),
     placeholder: document.querySelector('#tokenInput')?.getAttribute('placeholder') || '',
-    tip: document.querySelector('#bindAuthTip')?.textContent?.trim(),
+    tip: document.querySelector('#bindAuthTip').textContent,
+    tipHidden: document.querySelector('#bindAuthTip').hidden,
     pillCount: document.querySelectorAll('#privateServerRow .private-server-pill').length,
     pillActive: document.querySelector('#privateServerRow [data-private-server="munet"]')?.classList.contains('is-active')
   }));
@@ -285,7 +286,8 @@ try {
   assert.equal(muUi.pillActive, true);
   assert.ok(muUi.label.includes('MuNET'));
   assert.ok(muUi.placeholder.includes('MuNET'));
-  assert.ok(muUi.tip.includes('MuNET') && muUi.tip.includes('单曲排行榜'));
+  assert.equal(muUi.tip, '');
+  assert.equal(muUi.tipHidden, true);
 
   // Image 1 strict mobile & multi-viewport zero-wrap check (320px, 360px, 375px, 390px, 768px, 1440px x themes & Clean UI)
   for (const skin of ['xvx', 'mate', 'paradiselost', 'clean-light', 'clean-dark']) {

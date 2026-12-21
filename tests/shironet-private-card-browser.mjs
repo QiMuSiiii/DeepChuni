@@ -361,7 +361,8 @@ try {
     mode: document.querySelector('#authMode').value,
     label: document.querySelector('#tokenInputLabel').textContent.trim(),
     btn: document.querySelector('#connectBtn').textContent.trim(),
-    tip: document.querySelector('#bindAuthTip').textContent.trim(),
+    tip: document.querySelector('#bindAuthTip').textContent,
+    tipHidden: document.querySelector('#bindAuthTip').hidden,
     topActive: document.querySelector('#bindModeBtns [data-bind-mode="private"]').classList.contains('is-active'),
     pillActive: document.querySelector('#privateServerRow [data-private-server="shironet"]').classList.contains('is-active'),
   }));
@@ -370,7 +371,8 @@ try {
   assert.equal(shiroState.pillActive, true);
   assert.equal(shiroState.btn, '绑定并同步');
   assert.ok(shiroState.label.includes('ShiroNet'));
-  assert.ok(shiroState.tip.includes('ShiroNet') && shiroState.tip.includes('单曲排行榜'));
+  assert.equal(shiroState.tip, '');
+  assert.equal(shiroState.tipHidden, true);
 
   // 6 viewports overflow check with #privateServerRow expanded across themes
   for (const theme of ['xvx', 'mate', 'paradiselost']) {
@@ -384,11 +386,13 @@ try {
         return {
           dlgOverflow: dlg.scrollWidth - dlg.clientWidth,
           rowOverflow: row.scrollWidth - row.clientWidth,
+          tipHeight: document.querySelector('#bindAuthTip').offsetHeight,
           allVisible: pills.every((p) => p.getBoundingClientRect().width >= 60 && p.getBoundingClientRect().height >= 26),
         };
       });
       assert.ok(m.dlgOverflow <= 2, `${theme} ${w}x${h} bindDialog overflow: ${m.dlgOverflow}`);
       assert.ok(m.rowOverflow <= 2, `${theme} ${w}x${h} privateServerRow overflow: ${m.rowOverflow}`);
+      assert.equal(m.tipHeight, 0, `${theme} ${w}x${h} hidden tip must take no space`);
       assert.equal(m.allVisible, true, `${theme} ${w}x${h} private server pills must be clearly visible`);
     }
   }

@@ -164,6 +164,11 @@ try {
     'Button titles must match requested order'
   );
   assert.equal(uiCheck.btns[0].active, true, 'personal must be selected by default');
+  const tip = page.locator('#bindAuthTip');
+  const personalTip = '绑定落雪：登录落雪查分器（maimai.lxns.net）→ 进入「个人资料 / 开发者设置」复制个人 API 密钥并粘贴至下方，即可同步全部中二成绩与角色信息。';
+  const fishTip = '绑定水鱼：登录水鱼查分器（diving-fish.com）→ 在「编辑个人资料」页生成 Import-Token 并粘贴至下方，即可拉取 Best 成绩；也推荐直接使用上方的「一键绑定水鱼成绩」。';
+  assert.equal(await tip.textContent(), personalTip);
+  assert.equal(await tip.isVisible(), true);
   const privHiddenInit = await page.evaluate(() => Boolean(document.querySelector('#privateServerRow')?.hidden));
   assert.equal(privHiddenInit, true, '#privateServerRow must stay hidden until 私服卡号直连 is selected');
 
@@ -209,15 +214,29 @@ try {
     labelText: document.querySelector('#tokenInputLabel').textContent.trim(),
   }));
   assert.equal(rinModeState.mode, 'rinnet');
+  assert.equal(await tip.textContent(), '');
+  assert.equal(await tip.evaluate((el) => el.hidden), true);
+  assert.equal(await tip.isVisible(), false);
   assert.equal(rinModeState.privRowHidden, false, '#privateServerRow must be visible when 私服卡号直连 is selected');
   assert.deepEqual(rinModeState.pills, [
     { srv: 'rinnet', active: true },
     { srv: 'shironet', active: false },
+    { srv: 'munet', active: false },
   ]);
   assert.equal(rinModeState.inputType, 'text', 'RinNET card input must be visible text, not password dots');
   assert.equal(rinModeState.inputMode, 'numeric');
   assert.equal(rinModeState.btnText, '绑定并同步');
   assert.ok(rinModeState.labelText.includes('RinNET'));
+
+  // Switching away from a private card must restore the selected provider's instructions.
+  for (const [mode, expected] of [['fish', fishTip], ['personal', personalTip]]) {
+    await page.click(`#bindModeBtns [data-bind-mode="${mode}"]`);
+    assert.equal(await tip.textContent(), expected);
+    assert.equal(await tip.isVisible(), true);
+    await page.click('#bindModeBtns [data-bind-mode="private"]');
+    assert.equal(await tip.textContent(), '');
+    assert.equal(await tip.evaluate((el) => el.hidden), true);
+  }
 
   // Enter 20-digit card (with dashes to test normalization) and submit!
   await page.fill('#tokenInput', '1000-0000-0000-0000-0001');
