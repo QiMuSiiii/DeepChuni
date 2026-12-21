@@ -566,15 +566,15 @@
  // Register into Toolbox (HOME_TOOL_LIST)
  if(typeof HOME_TOOL_LIST!=='undefined'&&Array.isArray(HOME_TOOL_LIST)){
   if(!HOME_TOOL_LIST.some(x=>x.id==='penguinDressup')){
-   const cardIdx=HOME_TOOL_LIST.findIndex(x=>x.id==='card');
-   const insertAt=cardIdx>=0?cardIdx+1:Math.min(HOME_TOOL_LIST.length,4);
+   const cardIdx=HOME_TOOL_LIST.findIndex(x=>x.id==='share');
+   const insertAt=cardIdx>=0?cardIdx:HOME_TOOL_LIST.length;
    HOME_TOOL_LIST.splice(insertAt,0,{
     id:'penguinDressup',
     homeId:'homePenguinDressup244',
     shortLabel:'企鹅装扮',
     label:'企鹅装扮',
     icon:'',
-    desc:'CHUNITHM-NET 同款 7 部位企鹅装扮，保存后可在我的角色中装备',
+    desc:'7 部位企鹅换装，保存后可在角色库装备',
     run:openPenguinDressup244
    });
   }

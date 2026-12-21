@@ -591,50 +591,6 @@ html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #notificati
   border-inline-start-color: #ec4899 !important;
 }
 
-/* 6C. Toolbox Dialog (dialog#toolboxDialog) */
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog {
-  background: linear-gradient(152deg, #fafdff 0%, #fcf6ff 52%, #fff3fa 100%) !important;
-  border-color: rgba(236, 72, 153, 0.42) !important;
-}
-
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(253, 246, 253, 0.95) 100%) !important;
-  border-color: rgba(236, 72, 153, 0.26) !important;
-  border-top-color: rgba(6, 182, 212, 0.34) !important;
-  box-shadow: 0 6px 16px -8px rgba(23, 22, 51, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
-}
-
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.pinned {
-  background: linear-gradient(148deg, rgba(253, 242, 248, 0.98) 0%, rgba(232, 251, 255, 0.96) 100%) !important;
-  border-color: rgba(236, 72, 153, 0.46) !important;
-  border-top: 2.5px solid #ec4899 !important;
-  box-shadow: 0 8px 20px -10px rgba(236, 72, 153, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
-}
-
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item:hover {
-  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 238, 248, 0.98) 100%) !important;
-  border-color: rgba(6, 182, 212, 0.50) !important;
-  border-top-color: #06b6d4 !important;
-  box-shadow: 0 12px 24px -10px rgba(236, 72, 153, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
-}
-
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-item.gold {
-  background: linear-gradient(148deg, rgba(255, 250, 224, 0.98) 0%, rgba(255, 241, 214, 0.95) 100%) !important;
-  border-color: rgba(245, 158, 11, 0.50) !important;
-  border-top: 2.5px solid #f59e0b !important;
-}
-
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-pin-badge {
-  background: linear-gradient(135deg, rgba(236, 72, 153, 0.16), rgba(6, 182, 212, 0.20)) !important;
-  border: 1px solid rgba(236, 72, 153, 0.42) !important;
-  color: #9d174d !important;
-}
-
-html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) dialog#toolboxDialog .toolbox-custom-panel {
-  background: linear-gradient(160deg, rgba(240, 251, 255, 0.84) 0%, rgba(255, 242, 250, 0.78) 100%) !important;
-  border-color: rgba(236, 72, 153, 0.30) !important;
-}
-
 /* 6D. Story Archive (#storyArchiveDialog139) & Toast */
 html:root body[data-art-theme="luminous"]:not(#_):not(#__):not(#___) #storyArchiveDialog139 {
   background: linear-gradient(152deg, #fafdff 0%, #fcf6ff 52%, #fff3fa 100%) !important;
