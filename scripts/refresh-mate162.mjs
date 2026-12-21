@@ -7,6 +7,8 @@ import { titleKey } from './rules/songIntelSources159.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const input = path.resolve(root, process.argv[2] || '.work/v162');
+const targetVersion = Number(process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 25500);
+const dryRun = process.argv.includes('--dry-run');
 const sourceFile = async name => {
   const bytes = await fs.readFile(path.join(input, name));
   return { data: JSON.parse(bytes), sha256: createHash('sha256').update(bytes).digest('hex') };
@@ -16,7 +18,8 @@ const official = await sourceFile('official-music.json');
 const otoge = await sourceFile('otoge-music.json');
 const provider = await sourceFile('songs11.json');
 const history = await read('src/history-snapshots.json');
-const archive = history[25000];
+const archive = history[targetVersion];
+assert.ok(archive?.gzip, `Missing target archive ${targetVersion} in src/history-snapshots.json`);
 const catalog = JSON.parse(gunzipSync(Buffer.from(archive.gzip, 'base64')));
 const chartIndex = await read('src/sdvxin-charts151.json');
 const intel = await read('src/song-intel158.json');
@@ -71,18 +74,20 @@ for (const song of latestBatch) {
   }
 }
 
-const pleiades = allSongs.get(3078);
-assert.equal(pleiades.difficulties.find(chart => chart.difficulty === 3).level_value, 13);
-for (const chart of pleiades.difficulties.filter(chart => chart.difficulty < 3)) {
-  const source = otogeById.get(3078)['lev_' + chartParts[chart.difficulty] + '_i'];
-  chart.level_value = source ? Number(source) : null;
+if (targetVersion === 25000) {
+  const pleiades = allSongs.get(3078);
+  assert.equal(pleiades.difficulties.find(chart => chart.difficulty === 3).level_value, 13);
+  for (const chart of pleiades.difficulties.filter(chart => chart.difficulty < 3)) {
+    const source = otogeById.get(3078)['lev_' + chartParts[chart.difficulty] + '_i'];
+    chart.level_value = source ? Number(source) : null;
+  }
+  // The MATE public list omits the early-access black chart. Its notes are verified against the public full-combo result.
+  pleiades.difficulties = pleiades.difficulties.filter(chart => chart.difficulty !== 4);
+  pleiades.difficulties.push({
+    difficulty: 4, level: '15+', level_value: 15.6, note_designer: '譜面ボーイズからの挑戦状',
+    notes: { total: 2500 }, version: 25000, release_date: '2026-11-26', constantEvidenceType: 'early-access-community'
+  });
 }
-// The MATE public list omits the early-access black chart. Its notes are verified against the public full-combo result.
-pleiades.difficulties = pleiades.difficulties.filter(chart => chart.difficulty !== 4);
-pleiades.difficulties.push({
-  difficulty: 4, level: '15+', level_value: 15.6, note_designer: '譜面ボーイズからの挑戦状',
-  notes: { total: 2500 }, version: 25000, release_date: '2026-11-26', constantEvidenceType: 'early-access-community'
-});
 
 const oldWE = allById(cn.songs.filter(song => song.difficulties.some(chart => chart.difficulty === 5)));
 const versionByName = new Map(catalog.versions.map(v => [v.title.replace(/^CHUNITHM\s*/i, '').toUpperCase(), v.version]));
@@ -95,7 +100,7 @@ const toWE = row => {
   const star = (Number(row.we_star) + 1) / 2;
   assert.ok(Number.isInteger(star) && star >= 1 && star <= 5, row.title);
   const releaseDate = date(source?.date_added);
-  const version = jpVersion(source?.version, known?.version || base?.version || 25000);
+  const version = jpVersion(source?.version, known?.version || base?.version || targetVersion);
   const providerMatch = chartIndex.weList.find(entry => !entry[8] && entry[3] === row.we_kanji + '☆' + star && titleKey(entry[1]) === titleKey(row.title));
   const chart = {
     difficulty: 5, level: row.we_kanji + '☆' + star, level_value: null, version, kanji: row.we_kanji, star,
@@ -166,7 +171,8 @@ Object.assign(archive, {
   knownConstants:chartRows.length - unknown.length, unknownConstants:unknown.length,
   supplementarySources: addSources(archive.supplementarySources)
 });
-const edition = provenance.find(row => row.version === 25000);
+const edition = provenance.find(row => row.version === targetVersion);
+assert.ok(edition, `Missing provenance row for ${targetVersion}`);
 Object.assign(edition, {
   retrievedAt, sha256:otoge.sha256, charts:chartRows.length, songs:catalog.songs.length, worldsEnd:officialWE.length,
   knownConstants:archive.knownConstants, unknownConstants:archive.unknownConstants,
@@ -174,10 +180,14 @@ Object.assign(edition, {
 });
 chartIndex.generatedAt = retrievedAt;
 
-const write = (name, value, pretty = 0) => fs.writeFile(path.join(root, name), JSON.stringify(value, null, pretty) + '\n');
-await write('src/history-snapshots.json', history);
-await write('src/sdvxin-charts151.json', chartIndex);
-await write('src/song-intel158.json', intel);
-await write('docs/constant-archives/sources.json', provenance, 2);
-await write('docs/constant-archives/unknown-25000.json', unknown, 2);
-console.log({ regularSongs:catalog.songs.length, regularCharts:chartRows.length, worldsEnd:officialWE.length, unknown, updatedChartFields });
+if (dryRun) {
+  console.log('Dry run. Re-run with --write to apply.', { targetVersion, regularSongs:catalog.songs.length, regularCharts:chartRows.length, worldsEnd:officialWE.length, unknownCount:unknown.length, updatedChartFields });
+} else {
+  const write = (name, value, pretty = 0) => fs.writeFile(path.join(root, name), JSON.stringify(value, null, pretty) + '\n');
+  await write('src/history-snapshots.json', history);
+  await write('src/sdvxin-charts151.json', chartIndex);
+  await write('src/song-intel158.json', intel);
+  await write('docs/constant-archives/sources.json', provenance, 2);
+  if (targetVersion === 25000 || unknown.length) await write(`docs/constant-archives/unknown-${targetVersion}.json`, unknown, 2);
+  console.log({ targetVersion, regularSongs:catalog.songs.length, regularCharts:chartRows.length, worldsEnd:officialWE.length, unknown, updatedChartFields });
+}

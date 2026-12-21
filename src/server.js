@@ -115,7 +115,8 @@ function chunisupportAllow107(){const now=Date.now();if(now-chunisupportWindow10
 let embeddedChunisupportCache130=null,chunisupportMetaCache250=null;
 const liveChunisupportCache130=new WeakMap(),chunisupportBandCache108=new WeakMap();
 async function chunisupportChartMeta250(){
- const ref=typeof HISTORY_SNAPSHOTS!=='undefined'?HISTORY_SNAPSHOTS[25000]:null;
+ const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const ref=typeof HISTORY_SNAPSHOTS!=='undefined'?(HISTORY_SNAPSHOTS[jpVer]||HISTORY_SNAPSHOTS[25000]):null;
  if(!chunisupportMetaCache250||chunisupportMetaCache250.ref!==ref){
   chunisupportMetaCache250={ref,promise:(async()=>{
    const map=new Map();
@@ -129,7 +130,8 @@ async function chunisupportChartMeta250(){
      }
     }
    };
-   try{const jp=await archivedCatalog(25000);addSongs(jp?.songs);}catch{}
+   try{const jp=await archivedCatalog(jpVer);addSongs(jp?.songs);}catch{}
+   if(jpVer!==25000){try{const jp25=await archivedCatalog(25000);addSongs(jp25?.songs);}catch{}}
    if(typeof CATALOG!=='undefined')addSongs(CATALOG?.songs);
    if(typeof DELETED_SONGS_JP!=='undefined')addSongs(DELETED_SONGS_JP?.songs);
    return map;
@@ -347,10 +349,16 @@ let cnScheduledRefMap180=null;
 async function ensureCnScheduledRef180(now=Date.now()){
  if(!activeReleases('cn',now).length)return null;
  if(cnScheduledRefMap180)return cnScheduledRefMap180;
- const refCat=await archivedCatalog(24500)||await archivedCatalog(25000);
- if(refCat?.songs?.length){
-  cnScheduledRefMap180=new Map(refCat.songs.map(s=>[Number(s.id),s]));
+ const [cat245,cat250,cat255]=await Promise.all([
+  Promise.resolve(archivedCatalog(24500)).catch(()=>null),
+  Promise.resolve(archivedCatalog(25000)).catch(()=>null),
+  Promise.resolve(archivedCatalog(25500)).catch(()=>null)
+ ]);
+ const map=new Map();
+ for(const cat of [cat255,cat250,cat245]){
+  for(const s of (cat?.songs||[]))map.set(Number(s.id),s);
  }
+ if(map.size)cnScheduledRefMap180=map;
  return cnScheduledRefMap180;
 }
 // A CN release can differ from the source catalog and the Japanese charts.
@@ -445,6 +453,7 @@ function withNationalReleases180(source,jpRef=null,now=Date.now()){
    const mappedSong={
     ...refSong,
     genre:JP_TO_CN_GENRE180[refSong.genre]||refSong.genre,
+    jp_release_date:refSong.jp_release_date||refSong.release_date||'',
     release_date:rel.date,
     ...lockTags,
     difficulties:(refSong.difficulties||[]).filter(d=>d.difficulty>=0&&d.difficulty<5).map(d=>({
@@ -658,9 +667,12 @@ async function queryCatalogFor(region,version,env,now=Date.now(),includeCnWe=fal
   const jpRef=parsedReg.base==='cn'?await ensureCnScheduledRef180(now):null;
   value=earlyHistoricalCatalog(constants,region,national,jpRef,now);
  }else{
-  const jpLatest=baseVersion===25000?constants:await archivedCatalog(25000);
-  const availability=parsedReg.base==='cn'?await withNationalAvailabilityAsync180(national,baseVersion===24500?constants:null,now):parsedReg.base==='intl'?buildIntlAvailability164(jpLatest||constants):(jpLatest||constants);
-  const introductory=parsedReg.base!=='cn'&&baseVersion!==25000?jpLatest:null;
+  const jpLatestVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const jpLatest=baseVersion===jpLatestVer?constants:(await archivedCatalog(jpLatestVer))||(await archivedCatalog(25000));
+  const intlAvailVer=Number(typeof REGION_AVAILABILITY164==='object'&&REGION_AVAILABILITY164?.intlVersion?.version)||(typeof defaultConstantVersion==='function'?defaultConstantVersion('intl'):25000);
+  const intlBase=parsedReg.base==='intl'?(baseVersion===intlAvailVer?constants:(await archivedCatalog(intlAvailVer))||jpLatest):null;
+  const availability=parsedReg.base==='cn'?await withNationalAvailabilityAsync180(national,baseVersion===24500?constants:null,now):parsedReg.base==='intl'?buildIntlAvailability164(intlBase||jpLatest||constants):(jpLatest||constants);
+  const introductory=parsedReg.base!=='cn'&&baseVersion!==jpLatestVer?jpLatest:null;
   const delForRegion=regionDeletedSongs164(parsedReg.base,jpLatest||constants,constants,now);
   value=catalogWithConstants(availability,constants,region,version,introductory,delForRegion,now,includeCnWe);
   if(value?.meta)value.meta.baseConstantVersion=baseVersion;
@@ -749,7 +761,7 @@ function compactStoredCharacters137(entries,player){
 }
 function enrichOwnedCharacters137(entries,player){
  return normalizeOwnedCharacters137(entries,player).map(item=>{
-  const cat=avatarByGameId.get(item.id);
+  const cat=avatarByGameId.get(item.id)||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(item.name):null);
   let fullCat=cat;
   if(cat&&cat.kind!=='sega'&&Number.isInteger(item.id)){
    const baseCand=avatarByGameId.get(Math.floor(item.id/10)*10);
@@ -1008,9 +1020,11 @@ function importedPlayer(raw,name){
   }
   if(/^[0-9]{5,20}$/.test(String(raw.friend_code||'')))player.friend_code=String(raw.friend_code);
   const rawChara=raw.character?.id??raw.character_id??raw.chara_id??(Number.isInteger(raw.character)?raw.character:null);
-  if(rawChara!==null&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0&&Number(rawChara)<10000000){
+  const rawCharaName=typeof raw.character?.name==='string'?raw.character.name.trim().slice(0,100):(typeof raw.characterName==='string'?raw.characterName.trim().slice(0,100):'');
+  const hasValidCharaId=rawChara!==null&&rawChara!==undefined&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0&&Number(rawChara)<10000000;
+  if(hasValidCharaId||rawCharaName){
    const level=equippedCharacterLevel(raw);
-   player.character=level===null?{id:Number(rawChara)}:{id:Number(rawChara),level};
+   player.character={...(hasValidCharaId?{id:Number(rawChara)}:{}),...(rawCharaName&&!/[\p{Cc}]/u.test(rawCharaName)?{name:rawCharaName}:{}),...(level!==null?{level}:{})};
   }
   const rawCe=raw.class_emblem&&typeof raw.class_emblem==='object'?raw.class_emblem:{base:raw.classEmblemBase,medal:raw.classEmblemMedal};
   const ceBase=Number.isInteger(Number(rawCe?.base))&&Number(rawCe.base)>=1&&Number(rawCe.base)<=6?Number(rawCe.base):0;
@@ -1030,8 +1044,8 @@ async function importFileData(request,env){
  const user=await session(request,env),b=await body(request,2200000),format=['json','chunilib-json','fish-csv','chunilib-csv','csv'].includes(b.format)?b.format:'csv',provider=(format==='json'||format==='chunilib-json')?'json':'csv',region=b.region==='jp_all'?'jp_all':b.region==='jp'?'jp':'cn';
  let scores=cleanImportScores(b.scores),skipped=0,songById305=null,validKeys305=null;
  if(provider==='json'){
-  const catalog=await queryCatalogFor(region==='cn'?'cn':'jp',region==='cn'?24500:25000,env);
-  const allSongs=[...catalog.songs,...(catalog.deletedSongs||[]),...(DELETED_SONGS_JP?.songs||[])];
+  const catalog=await queryCatalogFor(region==='cn'?'cn':'jp',region==='cn'?24500:defaultConstantVersion('jp'),env);
+  const allSongs=[...catalog.songs,...(catalog.deletedSongs||[]),...(catalog.worldsEndSongs||[]),...(DELETED_SONGS_JP?.songs||[])];
   songById305=new Map();
   for(const s of allSongs)if(Number.isInteger(Number(s?.id))&&!songById305.has(Number(s.id)))songById305.set(Number(s.id),s);
   const keys=new Set(allSongs.flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficulty)));
@@ -1060,11 +1074,12 @@ async function importFileData(request,env){
  const incomingRecents=cleanImportRecents305(b.recents,songById305||(typeof buildRinnetSongMap==='function'?buildRinnetSongMap():null),validKeys305);
  const nextRecents=incomingRecents.length?incomingRecents:(Array.isArray(previous?.recents)?previous.recents:[]);
  const nowIso=new Date(now).toISOString();
- const payload={player:nextPlayer,scores:merged,recents:nextRecents,...(mergedChars.length?{characters:mergedChars}:{}),partial:true,jsonCatalog:region,meta:{provider:provider==='json'?'JSON 导入':'CSV 导入',fileImport:true,importFormat:format,jsonCatalog:region,version:versionOf(env),readAt:nowIso,...(nextPlayer.net?.lastPlay?{playerUploadedAt:nextPlayer.net.lastPlay}:{}),...(nextRecents.length?{recentsStatus:'ready',recentsReadAt:incomingRecents.length?nowIso:(previous?.meta?.recentsReadAt||nowIso)}:{}),...(mergedChars.length?{charactersStatus:'ready',charactersReadAt:nowIso}:{}),importRevision:revision,importedCount:scores.length,skipped,previousCount:previous?.scores?.length||0,warnings:[]}};
+ const fileMetaVersion=region==='cn'?versionOf(env):(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500);
+ const payload={player:nextPlayer,scores:merged,recents:nextRecents,...(mergedChars.length?{characters:mergedChars}:{}),partial:true,jsonCatalog:region,meta:{provider:provider==='json'?'JSON 导入':'CSV 导入',fileImport:true,importFormat:format,jsonCatalog:region,version:fileMetaVersion,readAt:nowIso,...(nextPlayer.net?.lastPlay?{playerUploadedAt:nextPlayer.net.lastPlay}:{}),...(nextRecents.length?{recentsStatus:'ready',recentsReadAt:incomingRecents.length?nowIso:(previous?.meta?.recentsReadAt||nowIso)}:{}),...(mergedChars.length?{charactersStatus:'ready',charactersReadAt:nowIso}:{}),importRevision:revision,importedCount:scores.length,skipped,previousCount:previous?.scores?.length||0,warnings:[]}};
  const preMatched=matchAvatarByCharacterId(payload);
  if(preMatched)payload.meta.characterAvatar={characterId:extractPlayerCharacterId(payload),matched:true,avatarId:preMatched.id,avatarName:preMatched.name};
  const initialPreferences=source?(source.preferences||'{}'):(preMatched?JSON.stringify({avatar:preMatched.id}):'{}');
- if(provider==='json'){
+ if(provider==='json'||region==='jp'||region==='jp_all'){
   const mateRating=await computeMateB50Rating107(merged,JSON.parse(initialPreferences||'{}'),env);
   if(Number.isFinite(mateRating)){payload.player.rating=mateRating;payload.meta.mateRating=mateRating;}
  }
@@ -1113,7 +1128,8 @@ async function undoFileImport(request,env,id){
  if(undo.created){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,id,source.provider,env);const result=await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=? AND payload=? AND preferences=?').bind(id,user.id,source.payload,undo.preferences).run();if(!result.meta.changes)throw new AppError('档案已被编辑，不能自动撤销',409,'IMPORT_CONFLICT');const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return {ok:true,deleted:true};}
  let restored;try{restored=JSON.parse(await readFileImportUndo(undo));}catch(error){if(error instanceof AppError)throw error;throw new AppError('撤销记录损坏，请重新导入原成绩文件',409,'IMPORT_UNDO');}restored.meta={...restored.meta,importRevision:crypto.randomUUID()};
  const provider=restored.meta?.provider==='JSON 导入'?'json':'csv';
- if(provider==='json'){
+ const restoredRegion=restored.jsonCatalog||restored.meta?.jsonCatalog||null;
+ if(provider==='json'||restoredRegion==='jp'||restoredRegion==='jp_all'){
   const mateRating=await computeMateB50Rating107(restored.scores||[],JSON.parse(source.preferences||'{}'),env);
   if(Number.isFinite(mateRating)){restored.player={...(restored.player||{}),rating:mateRating};restored.meta.mateRating=mateRating;}
  }
@@ -1138,7 +1154,7 @@ async function listSources(user,env,ctx=null){
    const q=env.DB.prepare('UPDATE sources SET summary_meta=?,sample_eligible=? WHERE id=? AND summary_meta IS NULL').bind(metaStr,computedElig,r.id).run().catch(()=>{});
    if(ctx?.waitUntil)ctx.waitUntil(q);
   }
-  const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=charaId!=null?(avatarByGameId.get(Number(charaId))||null):matchAvatarByCharacterId(p);
+  const pref=JSON.parse(r.preferences||'{}'),charaId=p.player?.characterId??extractPlayerCharacterId(p),matched=(charaId!=null&&avatarByGameId.get(Number(charaId)))||matchAvatarByCharacterId(p)||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(p.player?.characterName):null);
   if(p?.player?.trophy&&typeof reconcileTrophyWithCatalog299==='function')p.player={...p.player,trophy:reconcileTrophyWithCatalog299(p.player.trophy,p.scores)};
   const elig=Boolean(computedElig);
   return {id:r.id,provider:r.provider,mode:r.mode,friend_code:r.friend_code,player:p.player,scoreCount:p.scoreCount??(p.scores?.length||null),sourceTag:tag,sampleEligible:elig,sampleOptedOut:Boolean(r.sample_opted_out),syncedAt:r.synced_at,scoreRevision:Number(pref._scoreRevision||0),prefSig:prefSig108(r.preferences),trophyId:pref.trophyId??null,board:pref.board||null,partial:!!p.partial,syncable:r.mode!=='prod-snapshot'&&!FILE_IMPORT_PROVIDERS.includes(r.provider)&&r.provider!=='direct',quickSyncPriority:Boolean(pref.quickSyncPriority),avatar:pref.avatar||DEFAULT_AVATAR_ID,displayName:pref.displayName||null,characterId:charaId,characterMatch:matched?{id:matched.id,name:matched.name,gameId:matched.gameId}:null,health:{status:r.status||'ready',lastAttempt:r.attempted_at,lastSuccess:r.succeeded_at||r.synced_at,error:r.error_message||null,code:r.error_code||null}};
@@ -1188,8 +1204,9 @@ async function computeMixedB50Sample(p,provider,env){
  }
  const rawScores=[...dedup.values()],rawCatalog=p?.jsonCatalog||p?.meta?.jsonCatalog||null;
  const isPrivCard=isPrivateCardProvider(provider);
- const jpCharts=(provider==='json'||isPrivCard)?await sampleJpMateCharts107(env):null;
- const isJpJson=isPrivCard||(provider==='json'&&(rawCatalog==='jp'||rawCatalog==='jp_all'||(rawCatalog!=='cn'&&rawScores.some(r=>{const k=r.id+':'+r.level_index;return !cnCharts.has(k)&&jpCharts?.has(k);}))));
+ const isJpDirect=provider==='direct'&&(rawCatalog==='jp'||rawCatalog==='jp_all');
+ const jpCharts=(provider==='json'||isPrivCard||isJpDirect)?await sampleJpMateCharts107(env):null;
+ const isJpJson=isPrivCard||isJpDirect||(provider==='json'&&(rawCatalog==='jp'||rawCatalog==='jp_all'||(rawCatalog!=='cn'&&rawScores.some(r=>{const k=r.id+':'+r.level_index;return !cnCharts.has(k)&&jpCharts?.has(k);}))));
  const chartMap=isJpJson?jpCharts:cnCharts;
  const ratedRows=[];
  for(const r of rawScores){
@@ -1236,11 +1253,22 @@ async function computeMixedB50Sample(p,provider,env){
  const best30Keys=encodeSampleBest30(pickedB30);
  const bestKeys=new Set(picked.map(r=>r.id+':'+r.level_index));
  const ranks=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000]];
+ let delChartKeys=null;
+ if(provider==='json'||isPrivCard||isJpDirect){
+  delChartKeys=new Set();
+  for(const ds of DELETED_SONGS_JP?.songs||[]){
+   for(const d of ds?.difficulties||[])if(d.difficulty>=0&&d.difficulty<5)delChartKeys.add(ds.id+':'+d.difficulty);
+  }
+  const cnDelIds=new Set((typeof REGION_AVAILABILITY164==='object'&&Array.isArray(REGION_AVAILABILITY164?.cnDeletedIds)?REGION_AVAILABILITY164.cnDeletedIds:[]).map(Number));
+  if(cnDelIds.size){
+   for(const s of CATALOG?.songs||[])if(cnDelIds.has(Number(s.id)))for(const d of s.difficulties||[])if(d.difficulty>=0&&d.difficulty<5)delChartKeys.add(s.id+':'+d.difficulty);
+  }
+ }
  const normalized=[];
  for(const r of rawScores){
   if(r.score<950000||r.score>1010000)continue;
   const k=r.id+':'+r.level_index;
-  if((provider==='json'||isPrivCard)&&!chartMap.has(k))continue;
+  if((provider==='json'||isPrivCard||isJpDirect)&&!chartMap.has(k)&&!delChartKeys?.has(k))continue;
   normalized.push({id:r.id,d:r.level_index,s:r.score,r:ranks.find(x=>r.score>=x[1])[0],l:r.full_combo||'',b:bestKeys.has(k)?1:0});
  }
  return {fittedRating,fittedRatingB30,best30Keys,ratingBand:fittedRating===null?null:Math.floor(fittedRating*2)/2,filledSlots:picked.length,filledB30Slots:pickedB30.length,normalized};
@@ -1403,7 +1431,8 @@ async function syncSampleAfterSourceChange(sourceId,user,env){
 let lbSongCatalogCache107=null;
 async function getLeaderboardSongIndex107(env){
  if(lbSongCatalogCache107)return lbSongCatalogCache107;
- const [cnCat,jpCat]=await Promise.all([queryCatalogFor('cn',24500,env),queryCatalogFor('jp_all',25000,env).catch(()=>queryCatalogFor('jp',25000,env))]);
+ const jpLbVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const [cnCat,jpCat]=await Promise.all([queryCatalogFor('cn',24500,env),queryCatalogFor('jp_all',jpLbVer,env).catch(()=>queryCatalogFor('jp',jpLbVer,env))]);
  const byId=new Map();
  const mergeSong=(s,isCn)=>{
   if(!s||!Number.isSafeInteger(s.id)||s.id<0)return;
@@ -1849,9 +1878,9 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    try{pref=JSON.parse(s.preferences||'{}');}catch{}
    const charaId=meta?.player?.characterId!=null?Number(meta.player.characterId):null;
    const equippedId=s.equipped_character_id??charaId;
-   const equippedAvatar=equippedId==null?null:avatarByGameId.get(Number(equippedId));
+   const equippedAvatar=(equippedId!=null&&avatarByGameId.get(Number(equippedId)))||(typeof matchAvatarByCharacterName==='function'?matchAvatarByCharacterName(s.character_name||meta?.player?.characterName):null)||null;
    const equippedName=(typeof s.character_name==='string'&&s.character_name.trim().slice(0,100))||equippedAvatar?.name||null;
-   const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID);
+   const avatarId=(pref?.avatar&&avatarById.has(pref.avatar))?pref.avatar:(equippedAvatar?.id||(charaId!=null&&avatarByGameId.has(charaId)?avatarByGameId.get(charaId).id:DEFAULT_AVATAR_ID));
    const avatarUrl=s.custom_avatar?('/api/leaderboard/avatar/'+encodeURIComponent(s.id)):('/theme/'+encodeURIComponent(avatarId)+'?head=1');
    if(typeof reconcileTrophyWithCatalog299==='function'){
     if(pref?.trophyDisplay)pref.trophyDisplay=reconcileTrophyWithCatalog299(pref.trophyDisplay);
@@ -2909,7 +2938,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
     kind:u.searchParams.get('kind')||'constants',
     level:u.searchParams.get('level')||'13',
     region:u.searchParams.get('region')||'jp',
-    version:Number(u.searchParams.get('version'))||25000,
+    version:Number(u.searchParams.get('version'))||(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500),
     difficulty:u.searchParams.has('difficulty')?Number(u.searchParams.get('difficulty')):null,
     sourceId:u.searchParams.get('sourceId')||'',
     ...(u.searchParams.get('theme')?{theme:u.searchParams.get('theme')}:{}),
@@ -3180,7 +3209,8 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/manual-scores'&&method==='POST'){
   const user=await session(request,env),b=await body(request),id=b.id,d=b.level_index,score=b.score,mark=score===1010000?'alljusticecritical':b.full_combo||null;
   if(!Number.isSafeInteger(id)||id<0||!Number.isInteger(d)||d<0||d>4||!Number.isInteger(score)||score<0||score>1010000||![null,'fullcombo','alljustice','alljusticecritical'].includes(mark)||mark==='alljusticecritical'&&score!==1010000||mark==='alljustice'&&score<1000000||mark==='fullcombo'&&score<500000)throw new AppError('曲目、难度、分数或达成标记无效');
-  const catalog=await queryCatalogFor('jp',25000,env),song=catalog.songs.find(s=>s.id===id),diffObj=song?.difficulties.find(x=>x.difficulty===d);if(!diffObj)throw new AppError('该谱面不在日服曲库中');
+  const jpManualVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const catalog=await queryCatalogFor('jp_all',jpManualVer,env),song=catalog.songs.find(s=>s.id===id),diffObj=song?.difficulties.find(x=>x.difficulty===d);if(!diffObj)throw new AppError('该谱面不在日服曲库中');
   const chartNotes=typeof diffObj.notes==='number'?diffObj.notes:diffObj.notes?.total;
   if(typeof isImpossibleVoidScore127==='function'&&isImpossibleVoidScore127(score,chartNotes))throw new AppError('该分数处于谱面物量物理不可达区间，请核对实际分数');
   const now=Date.now(),record={id,level_index:d,score,full_combo:mark,full_chain:null,manual:true,updated_at:now},key=id+':'+d,payload=JSON.stringify({records:{[key]:record}}),jsonPath='$.records."'+key+'"';

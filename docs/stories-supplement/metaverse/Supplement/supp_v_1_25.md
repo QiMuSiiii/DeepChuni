@@ -9,6 +9,13 @@
 | 对应乐曲 | Road to Aventura |
 | 初出 | CHUNITHM X-VERSE-X |
 
+
+![](https://chunithm.sega.jp/storage/chara/chunithm-mate/thumbnail/m_1.webp)
+
+![](https://chunithm.sega.jp/storage/chara/chunithm-mate/thumbnail/m_24.webp)
+
+![](https://chunithm.sega.jp/storage/chara/chunithm-mate/thumbnail/m_25.webp)
+
 ## 序章 崭新的时代
 烈日毫不留情炙烤着的荒原〈Wasteland〉大地上，三座移动都市死死封锁住四面退路，将一座孤立无援的移动都市围困得水泄不通，悉数停泊于荒漠之中。
 四座都市作为基座核心的第三层至第五层甲板上，均布满猛烈冲撞撕咬的惨烈痕迹。泛着暗沉微光的厚重钢甲严重凹陷扭曲，足见方才那场钢铁搏杀何等惨烈浩大。

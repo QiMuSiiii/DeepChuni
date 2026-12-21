@@ -6,7 +6,7 @@ function constantVersionOptionsHtml216(selectedVersion=null,labelFn=null){
  const sel=selectedVersion==null?null:Number(selectedVersion);
  const groups=[
   {label:'国服现行',items:CONSTANT_VERSIONS_DESC.filter(v=>v.version===24527||v.version===23026)},
-  {label:'新框世代 · NEW – MATE (10代)',items:CONSTANT_VERSIONS_DESC.filter(v=>v.version>=20000&&v.version<=25000&&!v.baseVersion)},
+  {label:'新框世代 · NEW – MATE PLUS (11代)',items:CONSTANT_VERSIONS_DESC.filter(v=>v.version>=20000&&!v.baseVersion)},
   {label:'旧框世代 · ORIGIN – PL (12代)',items:CONSTANT_VERSIONS_DESC.filter(v=>v.version<20000)}
  ];
  return groups.map(g=>`<optgroup label="${escFn(g.label)}">${g.items.map(v=>`<option value="${v.version}"${sel===v.version?' selected':''}>${escFn(fmt(v))}</option>`).join('')}</optgroup>`).join('');

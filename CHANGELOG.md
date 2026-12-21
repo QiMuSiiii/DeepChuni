@@ -1,3 +1,58 @@
+# v347 · 曲库面板含删除曲同行紧凑排版、多源切换与管理数据源等宽对齐及正式站全量发布
+
+2026-12-21，基于 v346。
+
+- 变更：
+  - 曲库与口径面板同行紧凑排版：将 `#includeDeletedWrap164`（「含删除曲」）从 `#v105ScopeBar` 上移至 `#constantTools` 中「定数版本」紧邻右侧（`src/features105.js`、`src/refactor.js`），移动端（`≤760px`）折叠面板内采用 `minmax(62px, 0.72fr) minmax(0, 1.28fr) auto` 三列同行网格（`≤359px` 自适应紧凑内边距），桌面与平板端紧随「曲库」「定数版本」同行排布，消除多余折行；当 `#v105ScopeBar` 无可见子项时在移动端自动收起空白行。
+  - 数据源栏「多源 · 单源」与「管理数据源」严格等宽对齐：统一 `.home-source-bar226` 操作控件宽度令牌（桌面端 `--hsb-ctrl-w: 102px` 等宽并排，移动端 `≤760px` 采用 `minmax(0, 1fr) var(--hsb-ctrl-w)` 双列网格使第一行「管理数据源」与第二行「多源 · 单源」同列等宽、左右边缘严格对齐，`≤359px` 收紧至 `96px` 零溢出）；顺手移除历史样式表中阻断 `@layer components` 窄屏覆盖的 `!important`。
+  - 生产站全量同步发布：将 `v344–v347` 全部更新（日服 `CHUNITHM MATE PLUS 25500` 曲库与全渠道成绩同步、新角色/中文故事/情报/地图/称号、全曲库站内拟合、工具箱 5×6 分组检索、暗色彩色底板名片高对比对齐，以及 `X-VERSE-X / MATE / MATE PLUS` 三列定数 QQ 机器人 `查歌` 图与生产 R2 `catalog-data/` 清单）合入 `main`，联动升级香港常驻 Chromium 渲染节点与正式站 Worker。
+- 验证：`tests/mate-plus-full-sync.mjs`（新增 `320×568`、`360×800`、`375×812`、`390×844`、`812×375`、`768×1024`、`1024×768`、`1440×900` × 经典/极简双皮肤下「曲库 / 定数版本 / 含删除曲」同行不折行与「多源 · 单源 / 管理数据源」等宽对齐断言）、`tests/v105_browser.mjs`、`tests/records-chrome-browser.mjs`、`tests/v164-mega-upgrade-browser.mjs`、`tests/dialog-stack-and-craft-browser.mjs`、`tests/community-catalog-browser.mjs` 通过；三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过（`renderRevision` 保持 `4fb4b1f4e5673ba3`，既有 R2 预渲染查歌缓存 100% 命中）。
+- 部署：同步生产 R2 `catalog-data/`（`33c017698b6d2597`），推送 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动发布香港渲染节点与正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：国际服仍运行 `CHUNITHM MATE (25000)`，待国际服官方升级 `MATE PLUS` 后再切换国际服默认在库与定数版本。
+
+# v346 · MATE PLUS 全渠道同步、新角色/故事/情报/称号、日服上线日与查歌图全量重渲染及紧凑排版暗色名片精修
+
+2026-12-21，基于 v345。
+
+- 变更：
+  - 全渠道成绩导入与同步接入日服 `CHUNITHM MATE PLUS (25500)`：修复客户端 JSON/MuNET 导入（`src/json-import.js`，含 `userData.characterName` 解析）、确认导入弹窗（`src/import-review.js`）、编号与 CHUNILIB CSV 导入（`src/csv-import.js`，补齐 WORLD'S END 合并匹配）、RinNET / ShiroNet 私服卡号同步（`src/rinnet-server.js`，修复空角色字段误装备 `mascot-0`）、DeepChuni 直连与官网 HTML 导入（`src/direct-sync224.js`）、日服直连与日服 CSV 服务端 `mateRating`/样本与成长快照口径（`src/growth79-server.js`、`src/score-server.js`、`src/server.js`）、手动录入与单曲排行榜索引、联机选曲池（`src/mp-rooms189-server.js`）、管理端检索（`src/alias-audit222.js`）及档案切换与版本进度页（`src/refactor.js`）中的 `25000` / `MATE` 旧默认值与曲库漏查，确保含 `MATE PLUS` 新曲或新 WORLD'S END 的数据 `0` 误跳过并完整计入分类 OP 与 B50。
+  - 角色库同步 `MATE PLUS` 官方新角色、系列分类与装备自动识别：新增 `MATE PLUS`（`chunithm-mate-plus`）系列分类；同步 `Mate ep.V` 与第 8 回 UNLOCK CHALLENGE 6 名官方原创角色（`神城 千華`、`閻哭`、`天柄 いすず`、`キーゼル`、`フリード・カーネリアン`、`セイラ`）、`超かぐや姫！` 8 名角色、`からめる` 7 名角色（含按官方归入彩绿的 `小仏 凪／からめる`）及 `茜 虎ノ守`（`#26801`），并为 `Mate ep.SHADE` / `P丸様。` / `ゲーセン少女と異文化交流` / `maimai` / `オンゲキ` / `レイラ` 共 30 名后期角色回填实机 `gameId`（`26310–26920`）；全套 `132` 个三规格 WebP（`1080` 全身 / `512` 半身 / `128` 头像）上传至 R2，服务端与前端同步支持按 `gameId` 或角色名自动识别并展示玩家当前装备的 `MATE PLUS` 角色与真实 RANK（总角色数增至 `3,326`）。
+  - 角色故事、乐曲情报、地图与相关称号同步补全：完整翻译收录 `アカネ様`（与 `マガミ`、`ハギノ` 共通篇）全 8 话中文剧情，并为 `m_1–m_26` 补齐中文人物档案、官网台词译文与关联故事索引（`src/chunithm-stories139.json` 增至 `666` 名官方角色、`427` 篇中文档案/剧情，完整保留既有拉尔瓦 8 话与角色头像绑定）；补齐 `MATE PLUS` 全部 27 首新曲与 3 张新 WORLD'S END 的中文乐曲情报与谱面考据（`src/song-intel158.json` 覆盖全部 `2,151` 首曲目/WE）；同步 `Mate ep.V`、`Mate ep.SHADE`、`超かぐや姫！`、`HARDCORE TANO*C 第二弾`、`からめる` 等 7 张新地图与 `Encounters with Mates ep. Ⅰ` 第 3 区（`src/maps.json` 增至 `142` 张）；新增 `44` 条 `MATE PLUS` 乐曲游玩、联动任务、虹框 Rating 与角色称号（`src/trophy-guide158.json` 增至 `2,353` 条，`src/trophy-catalog109.json` 增至 `8,283` 条），同步热更新至测试站 R2 `catalog-data/`。
+  - 全曲库严格日服上线时间与 QQ 机器人 `查歌` 图全量重渲染：核验全曲库 `2,151` 个曲目/WE ID 的日服首发追加日，修正 `#2869 OUTRAGE`（`2025-10-02`）等国服移植曲在 `查歌`、Open API 与乐曲百科中误显国服上线日的问题（同时完整保留国服曲库的定时解锁门控，并将国服排期参考映射扩展至 `24500/25000/25500`）；内置官方 `MATE PLUS` 标志（`art-mate-plus-logo`），将 `查歌` 三列定数表头升级为 `X-VERSE-X / MATE / MATE PLUS`（`24500 / 25000 / 25500`），放行 `25500` 定数表与版本曲目表 R2 缓存键，并批量重新渲染全部常规与删除曲 `查歌` 图（`2,010+` 张）上传至 R2。
+  - 消除全站新增换行与暗色主题底板美化：收紧 `@layer components` 独立 `.textbtn` 内边距与字号，将移动端「曲库与口径」折叠栏（`#recordsOptions88 > summary`）、谱面详情 5 按钮工具条、成绩页 OP 折叠摘要条、自定义分表顶栏、B50 均分条（`320px–1440px` 零横向溢出）及各筛选操作栏全部锁死单行紧凑不折行；将经典暗色（`PARADISE LOST / STAR / ORIGIN`）与极简深色（`Clean Dark`）下的银/金/白金/虹领域名片与排行榜彩色底板统一对齐为与亮色模式一致的明亮金属/极光卡面及全 Rating 色阶高对比深色文字（无底板保持暗色卡面）。
+- 验证：新增 `tests/mate-plus-full-sync.mjs`（覆盖 MuNET JSON、ID-CSV、DeepChuni 日服直连 `mateRating`、手动录入、RinNET 私服解析、`MATE PLUS` 角色系列与名称装备匹配、8 话中文剧情、新曲情报与称号、日服首发日期、`320px/360px` 零换行零溢出与暗色金底名片全色阶对比度）通过；全部纯 Node 阻塞门禁测试（`115/115`，含 `upgrade35`、`version48`、`v106_samples`、`v189`、`v209`、`qqbot132`）全部通过；`tests/toolbox-ux.mjs`、`tests/v227-perf-community-stories.mjs`、`tests/v228-loadmore-and-openapi.mjs`、`tests/v244-avatars-trophies-penguin.mjs`、`tests/v81_features.mjs`、`tests/render-compat.mjs`、三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过。
+- 部署：已合并远端 `dev` 最新 `v345` 更新，顺延至 `v346` 推送测试站 `dev.deepchuni.xyz` 验收，生产站 `main`（`v343`）未改动。无数据库迁移。
+- 已知限制：`MATE PLUS` 刚上线的部分角色（`m_21–m_26` 及 12/10 联动角色）公开 HDD 尚未释出数字 `charaId`，当前通过标准化角色名与别名自动匹配装备状态，待实机数字 ID 公开后可直接回填。
+
+# v345 · 工具箱分组检索、快捷栏与菜单优化
+
+2026-12-21，基于 v344。
+
+- 变更：
+  - 工具箱弹窗：桌面端（≥860px）由 590px 双列扩展为 880px 三列（平板竖屏与手机端保持双列），30 项工具按用途整理为 5 组（「推分与规划 / 抽曲与谱面 / 分表与导图 / 资料与装扮 / 查分与社区」，每组 6 项），补齐「导出分表」与「导出定数表」，并将「企鹅装扮」归回「资料与装扮」。
+  - 检索与状态反馈：顶部增加分类筛选胶囊与实时搜索框（匹配名称、简介与 B50 / Tier / 大肥鹅等常用词；按 `/` 聚焦搜索，按 `Esc` 先清空筛选或搜索再关窗）。卡片配 `1.8px` 线框图标，快捷项标注具体槽位（`快捷 1–3`），跳转页面的工具标注 `↗`，「待打清单」显示未完成数量并在子弹窗关闭后同步刷新。
+  - 快捷栏与多处入口：工具箱底部「自定义首页快捷 3 项」改为常驻底栏（桌面单行、小屏自适应，下拉选项按 5 组归类）；主页快捷栏「工具箱」按钮增加扳手图标（≤359px 收起图标留出文字空间）；已登录未绑定数据源的空白主页补充「工具箱」按钮；乐曲成绩页「工具箱」下拉菜单改为无双层胶囊嵌套的紧凑菜单项，补充「待打清单」「B50 模拟沙盒」及底部「全部工具…」。
+  - 按需分包与样式清债：工具箱弹窗移入按需分包 `toolbox`（`src/toolbox-dialog.js`）；移除 11 个旧 CSS 文件中重复堆叠的 `#toolboxDialog` 规则，统一迁入 `src/ui-system.css` 的语义层（0 新增 `!important` / `:not(#`）。
+- 验证：新增 `tests/toolbox-ux.mjs`（5×6 分组、分类筛选、`/` 快捷键与关键词搜索、空状态恢复、`Esc` 逐层退栈、待打计数刷新、6 视口列数与零横向溢出、成绩页菜单「全部工具…」、未绑源主页打开工具箱）通过。tools91、evolution45、demo46、community48、version48、v66、v83、v84、v140、v142、v239、v264、interface88、interface102、dialog-stack-and-craft、ui-audit-fixes、`first-load-budget` 通过。`dx:ui`（6 种视口 × X-VERSE-X / PARADISE LOST / STAR / 极简浅色 / 极简深色 × 游客 / 登录用户 × 弹窗）0 错误，工具箱弹窗 0 对比度与卡片套娃告警。三端构建、`verify-release` 与结构债务检查通过，其余交给 CI。
+- 部署：推送测试站 `dev` 验收，未合入 `main`。无数据库迁移。
+- 已知限制：工具箱搜索按中文、英文缩写与内置关键词匹配，不含拼音首字母匹配。
+
+# v344 · MATE PLUS 25500 曲库定数、全曲库站内拟合与称号特效交互精修
+
+2026-12-21，基于 v343。
+
+- 变更：
+  - 日服 CHUNITHM MATE PLUS（`25500`）曲库与定数转正：导入全部 1,713 首在库常规曲目（6,966 张谱面，0 未知定数，含 27 首 MATE PLUS 新曲与 75 张旧曲定数变更）、65 张在库 WORLD'S END（含 3 张 MATE PLUS 新增 WE）及 25 首新移入删除曲（日服删除曲增至 307 首），补齐 30 张官方 WebP 曲绘缩略图、`sdvx.in` 谱面映射与乐曲情报索引。
+  - 日服默认定数版本由 `MATE (25000)` 切换为 `MATE PLUS (25500)`（国服保持 `中二节奏2027 (24527)`、国际服保持 `MATE (25000)`），定数版本下拉、单曲 23 代定数演化轨迹、跨服定数预演与导出分表同步接入 `25500`。
+  - 放开全曲库自动站内拟合：移除 `src/fitted-model221.js` 与 `src/fitted-refresh221.js` 中的国服在库限制（`inCn`），日服/MATE PLUS 独占曲、国际服曲目、低难度（`BAS / ADV / EXP < 12.0` ≥ 3 样本）、WORLD'S END 及有站内游玩的删除曲只要具备有效站内样本即自动计算站内与混合拟合；`0` 站内样本在纯「站内统计」模式下严格回退官方定数（即使站外回退触发也不借用站外值），并移除前端「国服外用站外」文案。
+  - 独立可交互按钮统一加框：全站所有弹窗头部关闭按钮及独立操作型 `.textbtn` 统一采用 `1px solid var(--ds-border-ctrl)` 主题自适应边框与轻底色（排除主导航 `.tab`、页脚降权链接与 16px 行内微图标），同步写入 `docs/UI_DESIGN_SYSTEM.md`。
+  - 版本称号动态特效解耦升级与通用底座：锁死 `608 / 72` 比例并将底图 `<img class="trophy-img">` 解耦为无滤镜纯净图层（根治移动端 Blink 底图纹理丢失），下层独立承载贴边呼吸轮廓辉光，上层升级为闪卡级金属/虹彩蒙版折光扫掠与边缘星芒；移除编辑资料卡预览的 `animation: none` 冻结，且将扫光默认静止态置于画布外 `opacity: 0`（动效关闭/减弱动态下零白块）；同时抽象 `data-title-fx="spirit | silver | tribute | gold | legend | holo"` 可插拔预设供后续站内专属称号直接复用。
+  - 谱面筛选面板精简对齐：「游玩状态」与「删除曲」在 `≥360px` 下锁定同行等高（标题行 `18px` + 分段器精确 `34px`），`320px` 窄屏紧凑单列堆叠无多余空行。
+  - 谱面详情弹窗操作栏重排：移除底部常驻吸底栏与「加入待打」的亮黄实心块，将「查看谱面 / 加入待打 / 编辑成绩 / 计算器 / 排行榜」统一为轻量 `1px` 边框工具条，上移至难度胶囊下方、四标签栏上方随页面自然滚动。
+- 验证：新增 `tests/fitted-all-regions.mjs` 通过；`fitted-lower-charts`、`v221-fitted-refresh`、`v209-qq-fitted-and-drift`、`data71`、`v258`、`v265-stats-ssot`、`v280-catalog-browser`、`v223-r2-cg-ui-admin`、`munet-rinnet-trophy-tierlist-browser`、`triple-trophy-home-penguin-browser`、`first-load-budget` 通过。Playwright 在 320×568、375×812、812×375、768×1024、1440×900 × X-VERSE-X / MATE / PARADISE LOST / 极简明暗皮肤 × 虹底/金底 × 动效开/关实测截图核验通过。三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过（零新增 `!important` / `:not(#_)`，顺手清理历史 `!important` 212 处）。
+- 部署：推送测试站 `dev`（`dev.deepchuni.xyz`）验收，未合入 `main`。无数据库迁移。
+- 已知限制：国际服仍运行 `CHUNITHM MATE (25000)`，待国际服官方升级 MATE PLUS 后再切换国际服默认在库与定数版本。
+
 # v343 · 账号中心与外观设置弹窗重做
 
 2026-12-21，基于 v342。

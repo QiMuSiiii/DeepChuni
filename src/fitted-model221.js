@@ -65,7 +65,7 @@ export function chunisupportSnapshotToBands(snapshot) {
 // The original IRT grid starts at 9, and its curves are trained on high charts.
 // Fit lower charts separately, without perturbing any legacy calibration anchors.
 // Compare the mean of the six observed success rates (S through SSS+, plus AJ)
-// against other charts of the same colour, CN constant and mixed-B50 band.
+// against other charts of the same colour, official constant and mixed-B50 band.
 function fitLowerCharts221(charts, rows, shrinkEstimate) {
   if (!charts.size) return [];
   const groups = new Map();
@@ -147,7 +147,8 @@ function fitLowerCharts221(charts, rows, shrinkEstimate) {
 }
 
 // Archived v188 audit inputs lack BAS/ADV and must reproduce the old result set.
-export function computeFittedV188({ cnCat, jpCat, intlCat, cnWeSongs = [], siteRows = [], csBands = {}, csExtra = {}, recLive = [], logger = null,
+export function computeFittedV188({ cnCat, jpCat, intlCat, cnWeSongs = cnCat.worldsEndSongs || [], deletedSongs = [], frozen,
+  siteRows = [], csBands = {}, csExtra = {}, recLive = [], logger = null,
   lowerOnly = false, includeLow = lowerOnly || siteRows.some(row => row.d === 0 || row.d === 1) }) {
   const d1Rows = siteRows;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -162,18 +163,26 @@ const median = arr => {
 
 // 1. Build Unified Target Chart List & Calibration Anchors
 const regionalCharts = new Map();
+const deletedCharts = new Map();
 // Keep JP constants as the shared modelling reference. A CN- or INTL-only chart
 // uses its own release's confirmed constant. The bitmask records live availability.
 for (const [region, list, we] of [
   [2, jpCat.songs, jpCat.worldsEndSongs],
   [1, cnCat.songs, cnWeSongs],
   [4, intlCat?.songs, intlCat?.worldsEndSongs],
+  [0, deletedSongs],
 ]) {
   for (const song of [...(list || []), ...(we || [])]) {
-    if (song.deleted || song.disabled || song.defaultLocked) continue;
+    if (song.disabled || song.defaultLocked) continue;
     for (const diff of song.difficulties || []) {
-      if (diff.deleted || diff.disabled || diff.defaultLocked) continue;
+      if (diff.disabled || diff.defaultLocked) continue;
       const key = `${song.id}:${diff.difficulty}`;
+      if (!region || song.deleted || diff.deleted) {
+        if (frozen?.m?.[key] || deletedCharts.has(key)) continue;
+        if (diff.difficulty !== 5 && !Number.isFinite(diff.level_value)) continue;
+        deletedCharts.set(key, { song, diff, regions: 0, official: diff.level_value, cnOfficial: null });
+        continue;
+      }
       let entry = regionalCharts.get(key);
       if (!entry) {
         entry = { song, diff, regions: 0, official: null, cnOfficial: null };
@@ -185,6 +194,14 @@ for (const [region, list, we] of [
         if (region === 1) entry.cnOfficial = diff.level_value;
       }
     }
+  }
+}
+// A live release in any region wins. Only model unarchived deletions with site
+// plays, keeping their availability mask empty even when the fit is published.
+if (deletedCharts.size) {
+  for (const row of d1Rows) {
+    const key = `${row.sid}:${row.d}`;
+    if (row.n > 0 && deletedCharts.has(key) && !regionalCharts.has(key)) regionalCharts.set(key, deletedCharts.get(key));
   }
 }
 
@@ -202,7 +219,8 @@ for (const [key, { song: s, diff: d, regions, official, cnOfficial }] of regiona
       allRegularAnchors.push({ key, id: s.id, title: s.title, difficulty: d.difficulty, official, version: ver, inCn });
     }
     const low = d.difficulty < 2 || (d.difficulty === 2 && official < 12.0);
-    if (low && !(includeLow && inCn && cnOfficial >= 1 && cnOfficial <= 16.5)) continue;
+    const lowOfficial = Number.isFinite(cnOfficial) ? cnOfficial : official;
+    if (low && !(includeLow && Number.isFinite(lowOfficial) && lowOfficial >= 1 && lowOfficial <= 16.5)) continue;
     const chart = {
       key,
       id: s.id,
@@ -210,7 +228,7 @@ for (const [key, { song: s, diff: d, regions, official, cnOfficial }] of regiona
       difficulty: d.difficulty,
       diffName: ['BAS', 'ADV', 'EXP', 'MAS', 'ULT', 'WE'][d.difficulty],
       level: d.level,
-      official: low ? cnOfficial : official,
+      official: low ? lowOfficial : official,
       cnOfficial,
       inCn,
       regions,
@@ -730,7 +748,7 @@ for (const c of [...allRegularAnchors, ...charts.filter(x => x.difficulty === 5)
   if (!rawRec.has(c.key)) rawRec.set(c.key, evalRawMLE(recStrat.get(c.key), recCurves, { c0: c.official, difficulty: c.difficulty, mode: 'rec' }));
 }
 
-const siteCal = buildCalibratorV3(rawSite, allRegularAnchors.filter(a => a.inCn), { minEffN: 8, minAlignC: 10.0 });
+const siteCal = buildCalibratorV3(rawSite, allRegularAnchors, { minEffN: 8, minAlignC: 10.0 });
 const csCal = buildCalibratorV3(rawCs, allRegularAnchors, { minEffN: 15, minAlignC: 13.8 });
 const recCal = buildCalibratorV3(rawRec, allRegularAnchors, { minEffN: 50, minAlignC: 10.0 });
 
@@ -791,27 +809,16 @@ const results = charts.map(c => {
 
   const extPost = shrinkEstimate(c, dExt, extRel, csOnlyLow ? 0.30 : null);
 
-  // Edition 1: Site Statistics (inCn===false strictly uses External!)
-  let sitePost, sitePlayers = 0, siteSrcTag = '';
+  // Site estimates always shrink towards the chart prior, regardless of region.
   const sN = rSite?.totalN || 0;
-  const siteRel = (c.inCn && dSite !== null) ? (rSite.effN / (rSite.effN + 28)) : 0;
-  if (!c.inCn) {
-    sitePost = extPost;
-    sitePlayers = extN;
-    siteSrcTag = '站外(' + extSrcTag + ')';
-  } else {
-    sitePost = shrinkEstimate(c, dSite, siteRel);
-    sitePlayers = siteRel > 0 ? sN : 0;
-    siteSrcTag = sitePlayers > 0 ? '站内' : '官方基准';
-  }
+  const siteRel = dSite !== null ? rSite.effN / (rSite.effN + 28) : 0;
+  const sitePost = shrinkEstimate(c, dSite, siteRel);
+  const sitePlayers = siteRel > 0 ? sN : 0;
+  const siteSrcTag = sitePlayers > 0 ? '站内' : '官方基准';
 
   // Edition 3: Hybrid Statistics — STRICT CONVEX PRECISION-WEIGHTED COMBINATION of sitePost.fit & extPost.fit!
   let hybPost, hybPlayers = 0, hybSrcTag = '';
-  if (!c.inCn) {
-    hybPost = extPost;
-    hybPlayers = extN;
-    hybSrcTag = '站外(' + extSrcTag + ')';
-  } else if (siteRel > 0 && extRel > 0) {
+  if (siteRel > 0 && extRel > 0) {
     const pS = 0.92 * siteRel, pE = 1.00 * extRel;
     const hybFit = (pS * sitePost.fit + pE * extPost.fit) / (pS + pE);
     hybPost = { fit: hybFit, delta: c.official !== null ? hybFit - c.official : null };

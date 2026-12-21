@@ -137,7 +137,7 @@ try {
   assert.ok(jsonSample.rating >= 16.0 && jsonSample.rating <= 17.8, `JP JSON fitted mixed rating should use MATE constants (~16.6+), got ${jsonSample.rating}`);
   assert.equal((await DB.prepare('SELECT score FROM sample_charts WHERE sample_key=? AND song_id=? AND difficulty=?').bind(jsonSample.sample_key, jpChart.id, jpChart.level_index).first())?.score, 1009000, 'Valid JP MATE chart >= 950000 must be included in JP JSON sample_charts');
   if (deletedJpSong && !cnSongIds.has(deletedJpSong.id)) {
-    assert.equal(await DB.prepare('SELECT 1 FROM sample_charts WHERE sample_key=? AND song_id=?').bind(jsonSample.sample_key, deletedJpSong.id).first(), null, 'Deleted JP song must be excluded from JP JSON sample_charts');
+    assert.equal((await DB.prepare('SELECT score FROM sample_charts WHERE sample_key=? AND song_id=?').bind(jsonSample.sample_key, deletedJpSong.id).first())?.score, 1009000, 'Deleted JP song >= 950000 is retained in JP JSON sample_charts for deleted-song fitted constants (v344)');
   }
   assert.equal(await DB.prepare('SELECT 1 FROM sample_charts WHERE sample_key=? AND song_id=3').bind(jsonSample.sample_key).first(), null, 'JSON score < 950000 must be excluded');
   assert.equal((await DB.prepare('SELECT score FROM sample_charts WHERE sample_key=? AND song_id=6').bind(jsonSample.sample_key).first())?.score, 995000);

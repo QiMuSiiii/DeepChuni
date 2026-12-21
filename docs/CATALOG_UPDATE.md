@@ -67,7 +67,7 @@ node scripts/catalog-update.mjs --region jp --from .work/<dir>
 
 目录内放 `official-music.json`（SEGA 官方）、`otoge-music.json`（otoge-db）和 `songs11.json`。由 `scripts/refresh-mate162.mjs` 执行刷新。
 
-MATE PLUS（25500）暂留在日服的「收录版本」筛选中，曲目和定数档案待后续导入。
+日服默认定数档案已升级至 MATE PLUS（25500），包含全曲库定数变更与 MATE PLUS 新曲。
 
 ## 管理员预览
 

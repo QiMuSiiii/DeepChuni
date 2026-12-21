@@ -139,10 +139,10 @@ img.mark-ajc {
 }
 
 .equipped-trophy .trophy-img {
-  max-height: 32px !important;
-  max-width: 90% !important;
-  object-fit: contain !important;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15)) !important;
+  max-height: 32px;
+  max-width: 90%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
 }
 
 .net-title-plate {
@@ -834,17 +834,16 @@ img.mark-ajc {
 }
 .compact-profile .top-trophy img,
 .compact-profile .top-trophy .trophy-img {
-  max-height: 50px !important;
-  height: auto !important;
-  width: auto !important;
-  max-width: min(92%, 580px) !important;
-  object-fit: contain !important;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28)) !important;
-  transform: scale(1.15) !important;
-  transform-origin: center center !important;
-  display: block !important;
-  margin-left: auto !important;
-  margin-right: auto !important;
+  max-height: 50px;
+  height: auto;
+  width: auto;
+  max-width: min(92%, 580px);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.28));
+  transform-origin: center center;
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
 }
 .compact-profile .net-title-plate {
   font-size: 15.5px !important;
@@ -876,11 +875,10 @@ img.mark-ajc {
   }
   .compact-profile .top-trophy img,
   .compact-profile .top-trophy .trophy-img {
-    max-height: 44px !important;
-    max-width: 95% !important;
-    transform: scale(1.12) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
+    max-height: 44px;
+    max-width: 95%;
+    margin-left: auto;
+    margin-right: auto;
   }
   .compact-profile .net-title-plate {
     font-size: 14px !important;

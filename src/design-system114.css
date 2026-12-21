@@ -216,11 +216,11 @@ body[data-art-theme="mate"] #pureCnToggle105:is(.is-active, [aria-pressed="true"
   box-shadow: 0 4px 12px -3px rgba(217, 119, 6, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 body .todo-btn105.is-added {
-  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important;
-  border: 1px solid #10b981 !important;
-  color: #047857 !important;
-  font-weight: 800 !important;
-  box-shadow: 0 2px 8px -2px rgba(16, 185, 129, 0.28) !important;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1px solid #10b981;
+  color: #047857;
+  font-weight: 800;
+  box-shadow: 0 2px 8px -2px rgba(16, 185, 129, 0.28);
 }
 body .social-like-btn107[aria-pressed="true"] {
   background: linear-gradient(125deg, #ffeaf1 0%, #f5e4ff 100%) !important;
@@ -398,47 +398,47 @@ body[data-art-theme="mate"] #recordsTools .record-segments .btn.gold {
 
 /* --- 6. Ultra-Clean Collapsed Custom B50 Panel (#comboQueryPanel107) --- */
 body #comboQueryPanel107 .combo-head107 {
-  display: flex !important;
-  justify-content: space-between !important;
+  display: flex;
+  justify-content: space-between;
 }
 body #comboQueryPanel107 .combo-head-left107 {
-  display: flex !important;
-  align-items: center !important;
-  flex-wrap: wrap !important;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
 }
 body #comboQueryPanel107 .combo-title107 {
-  font-weight: 800 !important;
-  color: var(--ds-ink) !important;
+  font-weight: 800;
+  color: var(--ds-ink);
 }
 body #comboQueryPanel107 .combo-hint114 {
-  font-size: 11.5px !important;
-  color: var(--ds-ink-muted) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 body #comboQueryPanel107 .combo-active-pill114 {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 2px 10px !important;
-  border-radius: var(--ds-r-pill) !important;
-  background: var(--ds-accent-soft) !important;
-  border: 1px solid var(--ds-accent-ring) !important;
-  color: var(--ds-accent) !important;
-  font-size: 11.5px !important;
-  font-weight: 750 !important;
-  max-width: 100% !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-accent-soft);
+  border: 1px solid var(--ds-accent-ring);
+  color: var(--ds-accent);
+  font-size: 11.5px;
+  font-weight: 750;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 body #comboQueryPanel107 .combo-head-actions114 {
-  flex-shrink: 0 !important;
+  flex-shrink: 0;
 }
 body #comboQueryPanel107 .combo-head-actions114 .btn {
-  height: 30px !important;
-  padding: 0 11px !important;
-  font-size: 12px !important;
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
 }
 body #comboQueryPanel107 .combo-presets-block114 {
   padding-bottom: 10px !important;
@@ -1529,9 +1529,9 @@ body[data-art-theme="paradiselost"] #communityPage .community-tabs .btn.gold {
   box-shadow: 0 4px 14px -3px rgba(40, 240, 168, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
 }
 body[data-art-theme="paradiselost"] .todo-btn105.is-added {
-  background: rgba(16, 185, 129, 0.22) !important;
-  border-color: #34f5b5 !important;
-  color: #6efcd0 !important;
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #34f5b5;
+  color: #6efcd0;
 }
 body[data-art-theme="paradiselost"] .social-like-btn107[aria-pressed="true"] {
   background: rgba(236, 72, 153, 0.22) !important;
@@ -2041,11 +2041,11 @@ html:root body[data-art-theme="paradiselost"] .compact-profile:not(.possession-n
 html:root body[data-art-theme="paradiselost"] .compact-profile:not(.possession-none) .op-next-goal :is(em, .op-gap-value) {
   color: var(--board-ink, #3b2458) !important;
 }
-html:root body[data-art-theme="paradiselost"] .player-home.compact-profile:not(.possession-none) .profile-actions :is(#editProfile, .btn:not(.gold)) {
-  background: rgba(14, 21, 35, 0.84);
-  border-color: rgba(255, 255, 255, 0.22);
-  color: var(--board-ink, #eef7f6);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.30);
+html:root body[data-art-theme="paradiselost"] .player-home.compact-profile:not(.possession-none):not(.theoretical-profile) .profile-actions :is(#editProfile, .btn:not(.gold)) {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: var(--board-edge);
+  color: var(--board-ink, #1f1b2e);
+  box-shadow: none;
 }
 html:root body[data-art-theme="paradiselost"] .player-home.compact-profile:not(.possession-none) .profile-actions :is(#homeSync, .btn.gold) {
   background: var(--ds-gold-bg);
@@ -2364,8 +2364,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   .advice-topbar93,
   .score-edit-chart,
   .random-set-filters,
-  .toolbox-item,
-  .toolbox-custom-panel,
   .notice-row111,
   .notice-tabs111,
   .op-lock-song,
@@ -2389,16 +2387,6 @@ html:root body[data-art-theme="paradiselost"] :is(dialog, .insight-dialog, #tool
   background: rgba(24, 32, 46, 0.92) !important;
   border-color: rgba(84, 198, 172, 0.30) !important;
   color: #e8f4f3 !important;
-}
-html:root body[data-art-theme="paradiselost"] #toolboxDialog .toolbox-item:hover {
-  background: rgba(32, 44, 62, 0.96) !important;
-  border-color: rgba(52, 245, 181, 0.54) !important;
-}
-html:root body[data-art-theme="paradiselost"] #toolboxDialog .toolbox-item .toolbox-badge,
-html:root body[data-art-theme="paradiselost"] #toolboxDialog .toolbox-shortcut-tag {
-  background: rgba(52, 245, 181, 0.16) !important;
-  border-color: rgba(52, 245, 181, 0.42) !important;
-  color: #6efcd0 !important;
 }
 html:root body[data-art-theme="paradiselost"] #profileEditor .board-preview:not(.possession-none),
 html:root body[data-art-theme="paradiselost"] #profileEditor .board-preview:not(.possession-none) :is(span, b, strong, small) {
@@ -2703,53 +2691,53 @@ html:root body .rating-tone.rating-rainbow.rating-pl {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-rainbow.rating-pl,
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-extreme {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-rainbow.rating-pl,
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-extreme {
   background-image: linear-gradient(105deg, #ff5ca8 0%, #ffe055 24%, #34f5b5 48%, #47d7ff 74%, #c28bff 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-rainbow:not(.rating-pl) {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-rainbow:not(.rating-pl) {
   background-image: linear-gradient(105deg, #f3a6db 0%, #ffe28a 25%, #7ef5d8 50%, #8cd9ff 75%, #ccb4ff 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-platinum {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-platinum {
   background-image: linear-gradient(125deg, #ffffff 8%, #dbeafe 42%, #f5e6b0 72%, #bae6fd 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-gold {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-gold {
   background-image: linear-gradient(180deg, #fef08a 10%, #fbbf24 50%, #fde047 72%, #f59e0b 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-silver {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-silver {
   background-image: linear-gradient(180deg, #f8fafc 12%, #cbd5e1 52%, #e2e8f0 74%, #94a3b8 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-bronze {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-bronze {
   background-image: linear-gradient(180deg, #fed7aa 12%, #fb923c 52%, #fdba74 74%, #ea580c 100%) !important;
   background-clip: text !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-purple {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-purple {
   color: #d8b4fe !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-red {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-red {
   color: #fca5a5 !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-orange {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-orange {
   color: #fdba74 !important;
 }
-html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-green {
+html:root body[data-art-theme="paradiselost"] :is(.scorecard, .sidebar, .detailgrid, .compact-profile.possession-none:not(.theoretical-profile), .lb-row107.board-none) .rating-tone.rating-green {
   color: #6ee7b7 !important;
 }
 
@@ -4424,7 +4412,8 @@ body:not([data-art-theme="paradiselost"]) .score-ssp {
 body:not([data-art-theme="paradiselost"]) .score-ss {
   color: #9f2d18 !important;
 }
-body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-platinum {
+body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-platinum,
+body :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-platinum {
   background: linear-gradient(115deg, #a67c00 0%, #eab308 26%, #fef08a 48%, #d49b00 74%, #8c6500 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -4432,21 +4421,24 @@ body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data
   color: #a67c00 !important;
   filter: drop-shadow(0 1px 0 rgba(92, 62, 0, 0.34));
 }
-body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-gold {
+body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-gold,
+body :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-gold {
   background: linear-gradient(135deg, #9a4a00 0%, #d97706 48%, #b45309 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   color: #9a4a00 !important;
 }
-body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-silver {
+body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-silver,
+body :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-silver {
   background: linear-gradient(135deg, #0369a1 0%, #2563eb 52%, #334155 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
   color: #0369a1 !important;
 }
-body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-rainbow {
+body:not([data-art-theme="paradiselost"]):not([data-art-theme="star"]):not([data-art-theme="origin"]) .rating-rainbow,
+body :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow)) .rating-rainbow {
   background: linear-gradient(95deg, #be185d 0%, #b45309 28%, #047857 56%, #1d4ed8 80%, #6d28d9 100%) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
@@ -4485,49 +4477,8 @@ body:not([data-art-theme="paradiselost"]) .achievement-banner.banner-champagne {
   animation-play-state: paused !important;
 }
 
-/* 7. Mobile GPU Layer Cap (<=2 layers for Legend Trophies) & Profile-Editor Static Preview Guard */
-#profileEditor .pe238-trophy-prev .ver-trophy-fx108 :is(.ver-fx-sparks108, .ver-fx-dust108, .ver-fx-orbit108, .ver-fx-chroma108, .ver-fx-pulse108) {
-  display: none !important;
-  animation: none !important;
-}
-#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-aura108,
-#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-sweep108::before,
-#profileEditor .pe238-trophy-prev .ver-trophy-fx108 .ver-fx-sweep108::after {
-  animation: none !important;
-  will-change: auto !important;
-}
+/* 7. Mobile GPU Layer Cap & Lightweight Surface Fallback (Trophy VFX live preview & layer decoupling owned by ui-system.css) */
 @media (max-width: 760px) {
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-sparks108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-dust108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-orbit108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-chroma108,
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-pulse108 {
-    display: none !important;
-    animation: none !important;
-  }
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-aura108 {
-    opacity: 0 !important;
-    background: none !important;
-    filter: blur(6px) !important;
-    animation: none !important;
-    will-change: auto !important;
-  }
-  .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 {
-    animation: none !important;
-    transform: none !important;
-    filter: none !important;
-    will-change: auto !important;
-  }
-  body .player-home.compact-profile .top-trophy .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img,
-  body .trophy-preview-stage108 .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img,
-  body .ver-trophy-fx108.ver-fx-legend .ver-fx-body108 img {
-    animation: none !important;
-    filter:
-      drop-shadow(0 0 1.2px rgba(255, 255, 255, 0.96))
-      drop-shadow(0 0 4.5px rgba(236, 72, 153, 0.78))
-      drop-shadow(0 0 8px rgba(56, 189, 248, 0.58)) !important;
-    will-change: auto !important;
-  }
   .panel, .calcpanel, .scorecard, .composite-folder, .categorycard, .insight-card, .filterpanel, #communityPage .community-tabs {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;

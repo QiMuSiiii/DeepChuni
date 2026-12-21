@@ -26,7 +26,8 @@ const CONSTANT_HISTORY_NEW_ERA143=[
  {version:23000,code:'VERSE',label:'VERSE',year:2024,accent:'#0284c7'},
  {version:24000,code:'XV',label:'X-VERSE',year:2025,accent:'#4f46e5'},
  {version:24500,code:'XVX',label:'X-VERSE-X',year:2025,accent:'#6366f1'},
- {version:25000,code:'MATE',label:'MATE',year:2026,accent:'#d97706'}
+ {version:25000,code:'MATE',label:'MATE',year:2026,accent:'#d97706'},
+ {version:25500,code:'MATE+',label:'MATE PLUS',year:2026,accent:'#ec4899'}
 ];
 
 const CONSTANT_HISTORY_ALL_VERSIONS143=[
@@ -168,7 +169,7 @@ function buildConstantHistoryIndex143(now=Date.now()){
 
 // Lightweight recent-versions-only constant index for QQ song overview cards (unpacks only 3 snapshots instead of all 22!).
 const recentConstantIndexCache=new Map();
-async function buildRecentConstantIndex143(versions=[24000,24500,25000]){
+async function buildRecentConstantIndex143(versions=[24000,24500,25000,25500]){
  const key=versions.join(',');
  const existing=recentConstantIndexCache.get(key);
  if(existing)return existing;
@@ -270,7 +271,7 @@ async function queryConstantHistory143(songId,difficulty,now=Date.now()){
     label:pt.label,
     constant:pt.constant,
     level:pt.level,
-    isCurrentLatest:pt.version===25000
+    isCurrentLatest:pt.version===(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500)
    };
    break;
   }

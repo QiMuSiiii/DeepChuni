@@ -62,7 +62,7 @@ try{
  await page.locator('[data-external-sort="level"]').click();
  const jp=await csv('#externalExport108');
  checkSorted(jp,-1);
- assert.ok(jp.every(r=>r.曲库==='日服'&&r.定数版本==='25000'));
+ assert.ok(jp.every(r=>r.曲库==='日服'&&r.定数版本==='25500'));
  assert.equal(Number(byId(jp,136).定数),14);
  assert.equal(Number(byId(jp,3069).定数),15.2);
  assert.equal(byId(jp,9),undefined);
@@ -118,11 +118,11 @@ try{
  await page.locator('[data-community-mode=chunirec]').click();
  await checkConstant(external(136),'14.0');
  assert.deepEqual(await csv('#externalExport108'),subset);
- await change('#libraryRegion','jp','jp:25000');
+ await change('#libraryRegion','jp','jp:25500');
  await checkConstant(local(136),'14.0');
  await checkConstant(local(3069),'15.2');
  assert.equal(await local(9).count(),0);
- await change('#includeDeletedToggle164',true,'jp_all:25000');
+ await change('#includeDeletedToggle164',true,'jp_all:25500');
  await checkConstant(local(9),'12.0');
  assert.equal(byId(await csv('#localSampleExport'),9).曲目,'情熱大陸');
  await page.locator('[data-community-mode=chunirec]').click();

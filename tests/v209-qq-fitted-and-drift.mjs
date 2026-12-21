@@ -141,7 +141,7 @@ assert.equal(rFbCn.spec.command, 'AJ50');
 
 const rFbLeadJp = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('fb 日服 AJ50'));
 assert.equal(rFbLeadJp.spec.region, 'jp', 'Leading region in fb 日服 AJ50 cleanly sets jp');
-assert.equal(rFbLeadJp.spec.version, 25000);
+assert.equal(rFbLeadJp.spec.version, 25500);
 assert.equal(rFbLeadJp.spec.command, 'AJ50', 'Leading region in fb 日服 AJ50 preserves AJ50 filter');
 
 const rFb2026 = await ctx.qq132Command(fakeEnv, ev, ctx.qq132Parse('fb AJ50 2026 主题:xvx'));

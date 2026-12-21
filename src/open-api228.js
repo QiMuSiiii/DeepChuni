@@ -1181,7 +1181,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
     genre:s.genre||'',
     bpm:s.bpm??null,
     version:s.version??null,
-    releaseDate:s.release_date||null,
+    releaseDate:s.jp_release_date||s.release_date||null,
     deleted:Boolean(s.deleted),
     jacketUrl:`${origin}/jacket/${s.id}`,
     ...(includeCharts?{difficulties:(s.difficulties||[]).map(d=>({
@@ -1200,7 +1200,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
    const cat=await queryCatalogFor(region,Number.isFinite(version)?version:defaultConstantVersion(region),env);
    let song=(cat.songs||[]).find(s=>Number(s.id)===songId)||(cat.deletedSongs||[]).find(s=>Number(s.id)===songId)||null;
    if(!song&&region!=='jp_all'){
-    const jpCat=await queryCatalogFor('jp_all',25000,env);
+    const jpCat=await queryCatalogFor('jp_all',defaultConstantVersion('jp'),env);
     song=(jpCat.songs||[]).find(s=>Number(s.id)===songId)||(jpCat.deletedSongs||[]).find(s=>Number(s.id)===songId)||null;
    }
    if(!song)return openApiError228('找不到该曲目 ID',404,'SONG_NOT_FOUND',rl.headers);
@@ -1224,7 +1224,7 @@ async function handleOpenApiRoutes228(request,env,u,ctx,path,method){
      genre:song.genre||'',
      bpm:song.bpm??null,
      version:song.version??null,
-     releaseDate:song.release_date||null,
+     releaseDate:song.jp_release_date||song.release_date||null,
      deleted:Boolean(song.deleted),
      jacketUrl:`${origin}/jacket/${song.id}`,
      aliases,

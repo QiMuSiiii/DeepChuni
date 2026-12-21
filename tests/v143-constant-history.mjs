@@ -33,7 +33,7 @@ async function get(path) {
   assert.equal(miss.body.summary.latestJp, null);
   assert.equal(miss.body.summary.latestCn, null);
   assert.equal(miss.body.oldEra.length, 12);
-  assert.equal(miss.body.newEra.length, 10);
+  assert.equal(miss.body.newEra.length, 11);
 }
 
 // 3. Veteran chart spanning BOTH old era (ORI..PL, 12 versions) & new era (NEW..MATE, 10 versions)
@@ -43,9 +43,9 @@ async function get(path) {
   assert.equal(wv.status, 200);
   assert.match(wv.headers.get('Cache-Control') || '', /public/);
   const d = wv.body;
-  assert.equal(d.series.length, 22);
+  assert.equal(d.series.length, 23);
   assert.equal(d.oldEra.length, 12);
-  assert.equal(d.newEra.length, 10);
+  assert.equal(d.newEra.length, 11);
   assert.equal(d.summary.hasOldEra, true);
   assert.equal(d.summary.hasNewEra, true);
   assert.ok(d.summary.totalRecords >= 13, 'Expected >=13 version records for World Vanquisher MAS: ' + d.summary.totalRecords);
@@ -113,8 +113,8 @@ async function get(path) {
   assert.ok(!htmlUnified.includes('代有定数') && !htmlUnified.includes('ch143-era-foot') && htmlUnified.includes('ch223-era-divider') && htmlUnified.includes('ch223-line-shift'));
   assert.ok(htmlUnified.includes('class="ch143-source-link"') && htmlUnified.includes('CHUNITHM 历代定数档案'), 'archive link is a labelled row');
   assert.ok(!/class="ch216-ms-track">\s*<span class="ch216-span-arrow/.test(htmlUnified), 'milestone arrows ride with the chip before them');
-  assert.equal((htmlUnified.match(/<svg\b/g) || []).length, 1, 'v223 must render ALL 22 editions in ONE single unified SVG');
-  assert.equal((htmlUnified.match(/class="ch143-ver-medal\b/g) || []).length, 22, 'Unified SVG must contain all 22 version medals');
+  assert.equal((htmlUnified.match(/<svg\b/g) || []).length, 1, 'v223 must render ALL 23 editions in ONE single unified SVG');
+  assert.equal((htmlUnified.match(/class="ch143-ver-medal\b/g) || []).length, 23, 'Unified SVG must contain all 23 version medals');
   assert.ok(htmlUnified.includes('ch143-line'));
   assert.ok(htmlUnified.includes('<span class="ch143-badge-k">日服</span>') && htmlUnified.includes('<span class="ch143-badge-k">国服</span>'));
   assert.ok(!htmlUnified.includes('NaN') && !htmlUnified.includes('undefined'));

@@ -443,6 +443,10 @@
     "file": "theme45/art-mate-logo.webp",
     "type": "image/webp"
   },
+  "art-mate-plus-logo": {
+    "file": "theme45/art-mate-plus-logo.webp",
+    "type": "image/webp"
+  },
   "art-xvx-logo": {
     "file": "theme45/art-xvx-logo.webp",
     "type": "image/webp"

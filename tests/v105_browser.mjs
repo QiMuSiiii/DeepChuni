@@ -66,7 +66,7 @@ try {
     }
   }
 
-  // Open mobile fold on profile: library and constant version share one 2-column row, 含删除曲 sits under column 1 with the same width/height, 0 overflow
+  // Open mobile fold on profile: library, constant version, and 含删除曲 share one compact row without wrapping, 0 overflow
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('[data-tab=profile]').click();
   await page.locator('#recordsOptions88>summary').click();
@@ -76,8 +76,12 @@ try {
     const del = box('#includeDeletedWrap164');
     return {
       r1Tops: r1.map(x => Math.round(x.top)),
-      r1W: r1.map(x => Math.round(x.width)),
-      delLeft: Math.round(del.left), col0Left: Math.round(r1[0].left), delW: Math.round(del.width),
+      r1Bottoms: r1.map(x => Math.round(x.bottom)),
+      r1Rights: r1.map(x => Math.round(x.right)),
+      delTop: Math.round(del.top),
+      delBottom: Math.round(del.bottom),
+      delLeft: Math.round(del.left),
+      delH: Math.round(del.height),
       themeInFold: !!document.querySelector('#recordsOptions88 [data-art-theme-control], #mobileAppearBtn105'),
       ov: document.documentElement.scrollWidth - window.innerWidth
     };
@@ -85,8 +89,8 @@ try {
   assert.equal(rowMetrics.ov, 0);
   assert.equal(rowMetrics.themeInFold, false, 'Theme and appearance controls live in 外观设置, not in the library fold');
   assert.ok(Math.abs(rowMetrics.r1Tops[0] - rowMetrics.r1Tops[1]) <= 2, 'Library and constant version share one row');
-  assert.ok(Math.abs(rowMetrics.r1W[0] - rowMetrics.r1W[1]) <= 1, 'Library and constant version share column width');
-  assert.ok(Math.abs(rowMetrics.delLeft - rowMetrics.col0Left) <= 1, '含删除曲 aligns with column 1');
+  assert.ok(Math.abs(rowMetrics.delBottom - rowMetrics.r1Bottoms[1]) <= 2 && Math.abs(rowMetrics.delTop - rowMetrics.r1Tops[1]) <= 2, `含删除曲 shares the exact same control row: ${JSON.stringify(rowMetrics)}`);
+  assert.ok(rowMetrics.delLeft >= rowMetrics.r1Rights[1] - 1, '含删除曲 sits to the right of constant version on row 1');
   await page.locator('#recordsOptions88>summary').click();
 
   // Switch to sample-rainbow for Course WE, Random Draw, Toolbox Course Random, and Gap Radar Strong verification

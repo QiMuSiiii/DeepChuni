@@ -44,7 +44,7 @@ const check = (ok, message) => { if (!ok) fail.push(message); };
 async function checkReleases() {
   const data = await readJson('src/releases.json');
   const cn = await readJson('src/catalog-24000.json');
-  const jp = await archiveCatalog(25000);
+  const jp = (await archiveCatalog(25500)) || (await archiveCatalog(25000));
   const known = new Set([...cn.songs, ...(jp?.songs || [])].map(s => Number(s.id)));
   const ids = new Set();
   for (const r of data.releases || []) {
@@ -169,7 +169,9 @@ async function updateIntl() {
 function updateJp() {
   const dir = opt('from');
   if (!dir) throw new Error('--from <dir> is required for jp');
-  const r = spawnSync(process.execPath, [path.join(root, 'scripts/refresh-mate162.mjs'), dir], { stdio: 'inherit' });
+  const ver = String(Number(opt('version') || 25500));
+  const childArgs = [path.join(root, 'scripts/refresh-mate162.mjs'), dir, ver, ...(flag('write') ? ['--write'] : ['--dry-run'])];
+  const r = spawnSync(process.execPath, childArgs, { stdio: 'inherit' });
   if (r.status !== 0) throw new Error('refresh-mate162 failed');
 }
 

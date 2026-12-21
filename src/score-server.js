@@ -1,5 +1,31 @@
 const DEFAULT_AVATAR_ID='avatar-blue-whale-reference';
 const avatarByGameId=new Map(AVATAR_CATALOG.avatars.filter(a=>Number.isInteger(a.gameId)).map(a=>[a.gameId,a]));
+function normCharaMatchKey344(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[\s\u3000・･•‧\-_=/／【】「」『』()（）♡♥☆♪!！?？]+/g,'');}
+const avatarByNormName344=(()=>{
+ const exact=new Map(),base=new Map();
+ for(const a of AVATAR_CATALOG.avatars){
+  const k=normCharaMatchKey344(a.name);
+  if(k&&(!exact.has(k)||a.kind==='sega'))exact.set(k,a);
+  for(const al of (a.aliases||[])){
+   const ak=normCharaMatchKey344(al);
+   if(ak&&!exact.has(ak))exact.set(ak,a);
+  }
+  const rawBase=String(a.name||'').split(/[／/]/)[0];
+  const bk=normCharaMatchKey344(rawBase);
+  if(bk&&(!base.has(bk)||a.kind==='sega'))base.set(bk,a);
+ }
+ return {exact,base};
+})();
+function matchAvatarByCharacterName(rawName){
+ const s=String(rawName||'').trim();if(!s)return null;
+ const k=normCharaMatchKey344(s);
+ if(k&&avatarByNormName344.exact.has(k))return avatarByNormName344.exact.get(k);
+ if(/[／/]/.test(s)){
+  const bk=normCharaMatchKey344(s.split(/[／/]/)[0]);
+  if(bk&&avatarByNormName344.base.has(bk))return avatarByNormName344.base.get(bk);
+ }
+ return null;
+}
 function extractPlayerCharacterId(payload){
  const p=payload?.player;if(!p||typeof p!=='object')return null;
  const raw=p.character?.id??p.character_id??p.chara_id??(Number.isInteger(p.character)?p.character:null);
@@ -7,10 +33,14 @@ function extractPlayerCharacterId(payload){
  const id=Number(raw);
  return Number.isInteger(id)&&id>=0?id:null;
 }
+function extractPlayerCharacterName(payload){
+ const p=payload?.player;if(!p||typeof p!=='object')return '';
+ return String(p.character?.name||p.characterName||p.character_name||'').trim();
+}
 function matchAvatarByCharacterId(payload){
  const gameId=extractPlayerCharacterId(payload);
- if(gameId==null)return null;
- return avatarByGameId.get(gameId)||null;
+ if(gameId!=null&&avatarByGameId.has(gameId))return avatarByGameId.get(gameId);
+ return matchAvatarByCharacterName(extractPlayerCharacterName(payload));
 }
 function resolveSyncedAvatarPreferences(payload,old={}){
  const matched=matchAvatarByCharacterId(payload),next={...old};let changed=false;
@@ -155,7 +185,7 @@ async function mutateSourceScore(request,env,id,song,difficulty,restore=false){
  let known=false;
  const baseSong=CATALOG.songs.find(s=>s.id===songId);known=!!baseSong?.difficulties?.some(c=>(c.difficulty??c.level_index)===d);
  // Historical/JP-exclusive records can be present in a valid source payload.
- if(!local&&!known){const data=await queryCatalogFor('jp',25000,env);known=!!data.songs?.some(s=>s.id===songId&&s.difficulties.some(c=>(c.difficulty??c.level_index)===d));}
+ if(!local&&!known){const data=await queryCatalogFor('jp',defaultConstantVersion('jp'),env);known=!!data.songs?.some(s=>s.id===songId&&s.difficulties.some(c=>(c.difficulty??c.level_index)===d));}
  if(!local&&!known)throw new AppError('没有找到对应谱面',400,'UNKNOWN_CHART');
  const overrides={...(pref._scoreOverrides||{})};
  const chartNotes=lookupChartNoteCount127(songId,d);
@@ -191,12 +221,15 @@ function sourceSampleEligible(provider,mode,payload,sourceTag='cn_arcade'){
 }
 function sourceSummaryMetaJSON(provider,mode,friendCode,payload){
  const p=payload?.player||{};
- const mateRating=payload?.meta?.mateRating??(provider==='json'||provider==='rinnet'||provider==='shironet'?p.rating??null:null);
- const cnRating=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnRating??null):null;
- const cnOp=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOp??null):null;
- const cnOpMax=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOpMax??null):null;
- const cnOpPct=(provider==='lxns'||provider==='fish'||provider==='direct')?(payload?.meta?.cnOpPct??null):null;
- const effectiveRating=(provider==='lxns'||provider==='fish'||provider==='direct')?(cnRating??p.rating??null):(mateRating??p.rating??null);
+ const rawCat=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
+ const isJpScoped=(rawCat==='jp'||rawCat==='jp_all')&&(provider==='direct'||provider==='csv');
+ const useCnMetrics=provider==='lxns'||provider==='fish'||(provider==='direct'&&!isJpScoped);
+ const mateRating=payload?.meta?.mateRating??((provider==='json'||provider==='rinnet'||provider==='shironet'||isJpScoped)?p.rating??null:null);
+ const cnRating=useCnMetrics?(payload?.meta?.cnRating??null):null;
+ const cnOp=useCnMetrics?(payload?.meta?.cnOp??null):null;
+ const cnOpMax=useCnMetrics?(payload?.meta?.cnOpMax??null):null;
+ const cnOpPct=useCnMetrics?(payload?.meta?.cnOpPct??null):null;
+ const effectiveRating=useCnMetrics?(cnRating??p.rating??null):(mateRating??p.rating??null);
  return JSON.stringify({
   player:{name:p.name||null,rating:effectiveRating,rating_possession:p.rating_possession||'none',friend_code:p.friend_code||friendCode||null,level:p.level??null,reborn_count:p.reborn_count??null,trophy:(p.trophy&&typeof reconcileTrophyWithCatalog299==='function'?reconcileTrophyWithCatalog299(p.trophy,payload?.scores):(p.trophy||null)),characterId:extractPlayerCharacterId(payload),characterLevel:equippedCharacterLevel(p),characterName:typeof p.character?.name==='string'?p.character.name.trim().slice(0,100)||null:null,class_emblem:p.class_emblem||null},
   mateRating:mateRating??null,

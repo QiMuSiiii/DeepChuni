@@ -69,9 +69,9 @@ try {
       opSongs: op.opSongs
     };
   });
-  assert.equal(jpMetrics.activeSongCount, 1711, 'Active JP catalog must have 1,711 latest songs');
+  assert.equal(jpMetrics.activeSongCount, 1713, 'Active JP catalog must have 1,713 latest songs');
   assert.equal(jpMetrics.has3075, true, 'Latest MATE song #3075 HYPER SAMPLER must exist');
-  assert.equal(jpMetrics.delSongCount, 282, 'Deleted songs catalog must have all 282 official deleted songs');
+  assert.equal(jpMetrics.delSongCount, 307, 'Deleted songs catalog must have all 307 official deleted songs');
   assert.ok(jpMetrics.delChartCount > 1100, `Expected > 1100 deleted charts, got ${jpMetrics.delChartCount}`);
   assert.ok(jpMetrics.playedDelCount > 900, `Demo player must have scores on deleted songs, got ${jpMetrics.playedDelCount}`);
 
@@ -83,7 +83,7 @@ try {
     const delInRows = rows.filter(r => r.deleted && Number.isFinite(r.op) && r.op > 0);
     return { opMax: op.max, opSongs: op.opSongs, delInRowsCount: delInRows.length };
   });
-  assert.equal(jpAllMetrics.opSongs, 1711 + 282, 'jp_all must include all 1,711 active + 282 deleted songs in OP');
+  assert.equal(jpAllMetrics.opSongs, 1713 + 307, 'jp_all must include all 1,713 active + 307 deleted songs in OP');
   assert.ok(jpAllMetrics.delInRowsCount > 900, 'Deleted songs in jp_all must have positive earned OP on demo player');
 
   // Click #deletedFilterGroup108 in jp_all -> verify it switches to deleted view with played-only filter
@@ -298,7 +298,7 @@ try {
   });
   assert.ok(rndMetrics.pillW < 160, `Random set difficulty pill must be compact (<160px), got ${rndMetrics.pillW}px`);
   assert.equal(rndMetrics.color, 'rgb(255, 255, 255)', 'Random set difficulty pill text must be white');
-  assert.match(rndMetrics.poolText, /1711\s*首乐曲/, `Random set in JP mode must draw from 1,711 JP songs, got ${rndMetrics.poolText}`);
+  assert.match(rndMetrics.poolText, /1713\s*首乐曲/, `Random set in JP mode must draw from 1,713 JP songs, got ${rndMetrics.poolText}`);
   await page.locator('#randomSetDialog .dialoghead button').click();
 
   await page.evaluate(() => openVersionImpact());

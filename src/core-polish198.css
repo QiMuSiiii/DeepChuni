@@ -311,37 +311,38 @@ body #comboQueryPanel107{
  box-shadow:0 3px 12px -6px rgba(15,23,42,.08)!important;
 }
 body #comboQueryPanel107 .combo-head107{
- padding:0!important;
- gap:6px 8px!important;
- min-height:32px!important;
- flex-wrap:nowrap!important;
- align-items:center!important;
+ padding:0;
+ gap:6px 8px;
+ min-height:30px;
+ flex-wrap:nowrap;
+ align-items:center;
 }
 body #comboQueryPanel107 .combo-head-left107{
- gap:6px!important;
- min-width:0!important;
- flex:1 1 auto!important;
+ gap:6px;
+ min-width:0;
+ flex:1 1 auto;
  overflow:hidden;
 }
 body #comboQueryPanel107 .combo-title107{
- font-size:13px!important;
- white-space:nowrap!important;
+ font-size:13px;
+ white-space:nowrap;
 }
 body #comboQueryPanel107 .combo-head-actions114{
- display:inline-flex!important;
- align-items:center!important;
- gap:6px!important;
- flex:0 0 auto!important;
+ display:inline-flex;
+ align-items:center;
+ flex-wrap:nowrap;
+ gap:6px;
+ flex:0 0 auto;
 }
 body #comboQueryPanel107 .combo-head-actions114 > .btn{
- height:30px!important;
- min-height:30px!important;
- padding:0 10px!important;
- font-size:12px!important;
- border-radius:9px!important;
- white-space:nowrap!important;
- line-height:1!important;
- margin:0!important;
+ height:28px;
+ min-height:28px;
+ padding:0 9px;
+ font-size:12px;
+ border-radius:8px;
+ white-space:nowrap;
+ line-height:1;
+ margin:0;
 }
 body #comboQueryPanel107 .combo-body107{
  margin-top:8px!important;
@@ -349,16 +350,16 @@ body #comboQueryPanel107 .combo-body107{
 }
 @media(max-width:640px){
  body #comboQueryPanel107{
-  padding:5px 10px!important;
+  padding:5px 10px;
  }
  body #comboQueryPanel107 .combo-hint114{
-  display:none!important;
+  display:none;
  }
  body #comboQueryPanel107 .combo-head-actions114 > .btn{
-  height:29px!important;
-  min-height:29px!important;
-  padding:0 9px!important;
-  font-size:12px!important;
+  height:27px;
+  min-height:27px;
+  padding:0 8px;
+  font-size:11.5px;
  }
 }
 body[data-art-theme="paradiselost"] dialog.cmd-guide-dialog151 .arcade-tabs151.cmd-seg-tabs151,
@@ -372,147 +373,6 @@ body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog.cmd-guide-dia
 }
 #shareExportDialog .export-controls-grid108.is-op-report151{
  align-items:end;
-}
-
-/* ============================================================================
-   15. Spacious, Uncluttered 2-Column Toolbox (#toolboxDialog — Desktop & Mobile)
-   Pinned dialog header + smooth inner scroll body, strictly 2 cards per row,
-   generous whitespace, calm hairline cards, crisp 1-line descriptions.
-   ============================================================================ */
-html:root body dialog#toolboxDialog[open]{
- display:flex!important;
- flex-direction:column!important;
- width:min(590px,calc(100vw - 24px))!important;
- max-width:min(590px,calc(100vw - 24px))!important;
- max-height:min(82vh,680px)!important;
- padding:0!important;
- border-radius:20px!important;
- overflow:hidden!important;
- box-sizing:border-box!important;
-}
-html:root body dialog#toolboxDialog > .dialoghead{
- flex:0 0 auto!important;
- padding:14px 18px 12px!important;
- margin:0!important;
- border-bottom:1px solid var(--ds-border-2)!important;
-}
-html:root body dialog#toolboxDialog > .insight-body{
- flex:1 1 auto!important;
- min-height:0!important;
- overflow-y:auto!important;
- overflow-x:hidden!important;
- padding:14px 18px 18px!important;
- box-sizing:border-box!important;
-}
-html:root body dialog#toolboxDialog .toolbox-subtitle{
- margin:0 0 13px!important;
- font-size:12px!important;
- color:var(--ds-ink-muted)!important;
-}
-html:root body dialog#toolboxDialog .toolbox-grid{
- display:grid!important;
- grid-template-columns:repeat(2,minmax(0,1fr))!important;
- gap:11px!important;
- margin-bottom:16px!important;
-}
-html:root body dialog#toolboxDialog .toolbox-item{
- padding:12px 14px!important;
- gap:5px!important;
- border-radius:13px!important;
- border:1px solid var(--ds-border-2)!important;
- border-top:1px solid var(--ds-border-2)!important;
- background:color-mix(in srgb,var(--ds-l2-bg,#ffffff) 92%,transparent)!important;
- box-shadow:0 2px 8px -4px rgba(15,36,76,.08)!important;
-}
-html:root body dialog#toolboxDialog .toolbox-item:hover{
- transform:translateY(-1px)!important;
- border-color:var(--ds-accent-ring)!important;
- box-shadow:0 6px 16px -8px color-mix(in srgb,var(--ds-accent,#0284c7) 28%,transparent)!important;
-}
-html:root body dialog#toolboxDialog .toolbox-item.pinned{
- border-color:var(--ds-accent-ring,rgba(2,132,199,.42))!important;
- border-top:1px solid var(--ds-accent-ring,rgba(2,132,199,.42))!important;
- background:color-mix(in srgb,var(--ds-accent,#0284c7) 7%,var(--ds-l3-bg,#ffffff))!important;
- box-shadow:0 3px 10px -5px rgba(2,132,199,.20)!important;
-}
-html:root body dialog#toolboxDialog .toolbox-item.gold{
- border-color:rgba(217,154,24,.44)!important;
- border-top:1px solid rgba(217,154,24,.44)!important;
- background:linear-gradient(150deg,rgba(255,252,240,.96),rgba(255,245,218,.92))!important;
- box-shadow:0 3px 10px -5px rgba(217,119,6,.18)!important;
-}
-html:root body dialog#toolboxDialog .toolbox-item-head strong{
- font-size:14px!important;
- font-weight:800!important;
-}
-html:root body dialog#toolboxDialog .toolbox-item-desc{
- display:block!important;
- -webkit-line-clamp:unset!important;
- white-space:nowrap!important;
- overflow:hidden!important;
- text-overflow:ellipsis!important;
- font-size:12px!important;
- line-height:1.35!important;
- color:var(--ds-ink-muted)!important;
-}
-html:root body dialog#toolboxDialog .toolbox-custom-panel{
- padding:13px 14px!important;
- border-radius:14px!important;
- box-shadow:none!important;
-}
-html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#toolboxDialog .toolbox-item{
- background:rgba(20,30,48,.90)!important;
- border-color:rgba(148,184,210,.22)!important;
- border-top-color:rgba(148,184,210,.22)!important;
- box-shadow:0 2px 10px -4px rgba(0,0,0,.42)!important;
-}
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#toolboxDialog .toolbox-item{
- background:rgba(32,18,38,.90)!important;
- border-color:rgba(251,191,36,.24)!important;
- border-top-color:rgba(251,191,36,.24)!important;
-}
-html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item.pinned,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#toolboxDialog .toolbox-item.pinned{
- border-color:var(--ds-accent,#2ef2b8)!important;
- border-top-color:var(--ds-accent,#2ef2b8)!important;
- background:color-mix(in srgb,var(--ds-accent,#2ef2b8) 12%,rgba(16,24,40,.94))!important;
-}
-html:root body[data-art-theme="paradiselost"] dialog#toolboxDialog .toolbox-item.gold,
-html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#toolboxDialog .toolbox-item.gold{
- border-color:rgba(250,204,21,.45)!important;
- border-top-color:rgba(250,204,21,.45)!important;
- background:rgba(46,38,20,.90)!important;
-}
-@media(max-width:640px){
- html:root body dialog#toolboxDialog[open]{
-  width:min(480px,calc(100vw - 20px))!important;
-  max-width:min(480px,calc(100vw - 20px))!important;
-  max-height:min(76vh,568px)!important;
-  border-radius:16px!important;
- }
- html:root body dialog#toolboxDialog > .dialoghead{
-  padding:12px 14px 10px!important;
- }
- html:root body dialog#toolboxDialog > .insight-body{
-  padding:12px 13px 15px!important;
- }
- html:root body dialog#toolboxDialog .toolbox-grid{
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:9px!important;
-  margin-bottom:13px!important;
- }
- html:root body dialog#toolboxDialog .toolbox-item{
-  padding:11px 11px!important;
-  gap:4px!important;
-  border-radius:12px!important;
- }
- html:root body dialog#toolboxDialog .toolbox-item-head strong{
-  font-size:13px!important;
- }
- html:root body dialog#toolboxDialog .toolbox-item-desc{
-  font-size:11px!important;
- }
 }
 
 /* ============================================================================
@@ -574,80 +434,6 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]) dialog#too
   border-color: #fca5a5;
 }
 
-
-/* --- 7. Toolbox Dialog (#toolboxDialog): Full Tool Names, Zero Ellipsis, Keep Only 【快捷】 Badge --- */
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-cat-tag155 {
-  display: none !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item {
-  align-items: stretch !important;
-  text-align: left !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-head {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 6px !important;
-  width: 100% !important;
-  min-inline-size: 0 !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-head strong {
-  flex: 1 1 auto !important;
-  min-inline-size: 0 !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  word-break: keep-all !important;
-  overflow-wrap: break-word !important;
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  line-height: 1.28 !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-pin-badge {
-  flex: 0 0 auto !important;
-  white-space: nowrap !important;
-  padding: 1px 6px !important;
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  line-height: 1.35 !important;
-}
-html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-desc {
-  display: block !important;
-  white-space: normal !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  -webkit-line-clamp: unset !important;
-  line-clamp: unset !important;
-  font-size: 11px !important;
-  line-height: 1.4 !important;
-  overflow-wrap: anywhere !important;
-}
-@media (max-width: 640px) {
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog[open] {
-    max-height: min(84dvh, 660px) !important;
-  }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-grid {
-    gap: 8px !important;
-  }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item {
-    padding: 10px 10px !important;
-    gap: 4px !important;
-  }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-head {
-    gap: 4px !important;
-  }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-head strong {
-    font-size: 13px !important;
-  }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-pin-badge {
-    padding: 1px 5px !important;
-    font-size: 11px !important;
-  }
-  html:root body:not(#_):not(#__):not(#___):not(#____) dialog#toolboxDialog .toolbox-item-desc {
-    font-size: 10.8px !important;
-    line-height: 1.36 !important;
-  }
-}
 
 /* ============================================================================
    DeepChuni v222 · LXNS FC/FCH Filter Pills, Smart Pagination & Growth Zoom UI
@@ -1197,84 +983,71 @@ body #filterPanel.filterpanel223 #diffFilters .chip.diff span{
   overflow:hidden;
   text-overflow:ellipsis;
 }
-/* Play Status & OP Mode unified segmented control (no clunky radio dots!) */
-body #filterPanel.filterpanel223 .filter-play-quick223{
-  flex-direction:row!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:10px!important;
-}
-body #filterPanel.filterpanel223 .filter-play-quick223 > .filterlabel{
-  flex:0 0 auto;
-  width:auto!important;
-  min-width:0!important;
-  font-size:13px!important;
-  font-weight:700!important;
-  color:var(--fp-ink)!important;
-}
+/* Play Status, Deleted Songs & OP Mode unified segmented control */
 body #filterPanel.filterpanel223 .play-seg223,
 body #filterPanel.filterpanel223 .del-seg223,
 body #filterPanel.filterpanel223 .op-mode-group .statechoices{
-  display:grid!important;
-  gap:2px!important;
-  padding:3px!important;
-  border-radius:11px!important;
-  background:var(--fp-seg-bg)!important;
-  border:1px solid var(--fp-border)!important;
+  display:grid;
+  gap:2px;
+  padding:2px;
+  border-radius:10px;
+  background:var(--fp-seg-bg);
+  border:1px solid var(--fp-border);
 }
-/* Paired Play Status + 3-state Deleted Songs row (zero extra row!) */
+/* Paired Play Status + 3-state Deleted Songs row (equal-height compact layout governed by ui-system.css) */
 body #filterPanel.filterpanel223 .filter-play-del-row223{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  gap:8px!important;
-  align-items:start!important;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  align-items:end;
 }
 body #filterPanel.filterpanel223 .filter-play-del-row223:has(#deletedFilterGroup108[hidden]){
-  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-columns:minmax(0,1fr);
 }
 body #filterPanel.filterpanel223 .filter-play-quick223,
 body #filterPanel.filterpanel223 #deletedFilterGroup108.deleted-filter-group108{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:stretch!important;
-  gap:4px!important;
-  padding:0!important;
-  margin:0!important;
-  border:0!important;
-  background:transparent!important;
-  min-width:0!important;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:4px;
+  padding:0;
+  margin:0;
+  border:0;
+  background:transparent;
+  min-width:0;
 }
 body #filterPanel.filterpanel223 #deletedFilterGroup108[hidden]{
-  display:none!important;
+  display:none;
 }
+body #filterPanel.filterpanel223 .filter-play-quick223 > .filterlabel,
 body #filterPanel.filterpanel223 #deletedFilterGroup108 .filterlabel{
-  display:flex!important;
-  align-items:baseline!important;
-  gap:4px!important;
-  margin:0!important;
-  font-size:12px!important;
-  font-weight:800!important;
-  color:var(--fp-ink)!important;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  margin:0;
+  font-size:12px;
+  font-weight:700;
+  color:var(--fp-ink);
 }
 body #filterPanel.filterpanel223 #deletedFilterGroup108 .filterlabel small{
-  display:inline!important;
-  font-size:11px!important;
-  font-weight:700!important;
-  color:var(--fp-accent)!important;
-  font-variant-numeric:tabular-nums!important;
+  display:inline;
+  font-size:11px;
+  font-weight:700;
+  color:var(--fp-accent);
+  font-variant-numeric:tabular-nums;
 }
 body #filterPanel.filterpanel223 .play-seg223,
 body #filterPanel.filterpanel223 .del-seg223{
-  display:grid!important;
-  grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  gap:2px!important;
-  padding:3px!important;
-  border-radius:10px!important;
-  background:var(--fp-seg-bg)!important;
-  flex:1 1 auto;
-  max-width:none!important;
-  width:100%!important;
-  box-sizing:border-box!important;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:2px;
+  padding:2px;
+  border-radius:8px;
+  background:var(--fp-seg-bg);
+  flex:0 0 auto;
+  max-width:none;
+  width:100%;
+  box-sizing:border-box;
 }
 body #filterPanel.filterpanel223 .op-mode-group .statechoices{
   grid-template-columns:repeat(2,minmax(0,1fr));
@@ -1282,20 +1055,20 @@ body #filterPanel.filterpanel223 .op-mode-group .statechoices{
 }
 body #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223,.op-mode-group .statechoices) label{
   position:relative;
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  min-height:28px!important;
-  padding:3px 4px!important;
-  margin:0!important;
-  border-radius:8px!important;
-  border:1px solid transparent!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  font-size:12px!important;
-  font-weight:700!important;
-  color:var(--fp-muted)!important;
-  white-space:nowrap!important;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:28px;
+  padding:0 4px;
+  margin:0;
+  border-radius:6px;
+  border:1px solid transparent;
+  background:transparent;
+  box-shadow:none;
+  font-size:12px;
+  font-weight:600;
+  color:var(--fp-muted);
+  white-space:nowrap;
   cursor:pointer;
   transition:background .15s ease,color .15s ease,box-shadow .15s ease;
 }
@@ -1622,12 +1395,12 @@ body #filterPanel.filterpanel223 #filterSummary{
     flex-wrap:nowrap;
   }
   body #filterPanel.filterpanel223 .filter-play-del-row223{
-    gap:6px!important;
+    gap:6px;
   }
   body #filterPanel.filterpanel223 :is(.play-seg223,.del-seg223) label{
-    font-size:11px!important;
-    padding:3px 2px!important;
-    min-height:28px!important;
+    font-size:11px;
+    padding:0 2px;
+    min-height:0;
   }
   body #filterPanel.filterpanel223 #levelFilters{
     grid-template-columns:repeat(4,minmax(0,1fr))!important;
@@ -1808,17 +1581,17 @@ html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDi
   min-height:34px!important;
   padding:0 12px!important;
   border-radius:999px!important;
-  background:color-mix(in srgb,var(--dt-stage-scrim) 88%,transparent)!important;
-  border:1px solid var(--dt-card-bd)!important;
-  color:var(--dt-ink)!important;
-  font-size:12px!important;
-  font-weight:800!important;
-  box-shadow:0 2px 8px rgba(15,23,42,.12)!important;
-  backdrop-filter:blur(6px)!important;
+  background:color-mix(in srgb,var(--dt-stage-scrim) 88%,transparent);
+  border:1px solid var(--ds-border-ctrl,var(--dt-card-bd));
+  color:var(--dt-ink);
+  font-size:12px;
+  font-weight:700;
+  box-shadow:0 2px 8px rgba(15,23,42,.12);
+  backdrop-filter:blur(6px);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 > .dialoghead > .close:hover{
-  border-color:var(--dt-accent)!important;
-  color:var(--dt-accent)!important;
+  border-color:var(--ds-accent,var(--dt-accent));
+  color:var(--ds-accent,var(--dt-accent));
 }
 html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 > #detailBody{
   flex:1 1 auto;

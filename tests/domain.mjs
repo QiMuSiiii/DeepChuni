@@ -27,12 +27,12 @@ assert.equal(run('normalizedAliasText("Ａ Ｊ・中二")'),'aj中二');assert.e
  assert.equal(r('constantVersion'),24527,'default constants are 中二节奏2027');
  // Both version selectors (records and every export dialog) are built by constantVersionOptionsHtml216.
  const options=[...r('constantVersionOptionsHtml216(24527)').matchAll(/<option value="(\d+)"( selected)?>([^<]*)<\/option>/g)];
- assert.equal(options.length,24,'2 current CN + 10 NEW–MATE + 12 ORIGIN–PL');
- assert.deepEqual(options.slice(0,6).map(m=>Number(m[1])),[24527,23026,25000,24500,24000,23000],'order: 2027, 2026, MATE, XVX, XV, VERSE');
+ assert.equal(options.length,25,'2 current CN + 11 NEW–MATE PLUS + 12 ORIGIN–PL');
+ assert.deepEqual(options.slice(0,7).map(m=>Number(m[1])),[24527,23026,25500,25000,24500,24000,23000],'order: 2027, 2026, MATE PLUS, MATE, XVX, XV, VERSE');
  assert.deepEqual(options.slice(0,2).map(m=>m[3]),['中二节奏2027','中二节奏2026']);
  assert.deepEqual(options.filter(m=>m[2]).map(m=>Number(m[1])),[24527],'the selected version is marked');
- // CN 2027 mixes XV + XVX into NEW 20, 2026 mixes LMNP + VERSE; XVX, XV and MATE use a single-version pool.
- for(const [version,newVersions,scopeVersion] of [[24527,[24000,24500],24500],[23026,[22500,23000],23000],[24500,[24500],null],[24000,[24000],null],[25000,[25000],null]]){
+ // CN 2027 mixes XV + XVX into NEW 20, 2026 mixes LMNP + VERSE; XVX, XV, MATE and MATE PLUS use a single-version pool.
+ for(const [version,newVersions,scopeVersion] of [[24527,[24000,24500],24500],[23026,[22500,23000],23000],[24500,[24500],null],[24000,[24000],null],[25000,[25000],null],[25500,[25500],null]]){
   const scope=json(`ratingScope('cn',${version})`);
   assert.deepEqual(scope.newVersions,newVersions,version+' NEW pool');
   if(scopeVersion)assert.equal(scope.version,scopeVersion,version+' library version');

@@ -686,16 +686,18 @@ function organizeDetailDialog223(box,r){
  if(tolSec)pScore.inner.append(tolSec);
  if(sampleStatsSec)pScore.inner.append(sampleStatsSec);
 
- // Action bar below the scroll area, the same on every tab
+ // Action strip inside the scroll overview, directly below .difficulty-records and above .dt223-tabs-dock
  const footer=document.createElement('div');
  footer.className='dt223-footer';
  const editBtn=detailEditBtn||editManualBtn;
  for(const btn of [actionsRow?.querySelector('#detailViewChartBtn151'),todoBtn,editBtn,actionsRow?.querySelector('#detailToCalcBtn'),actionsRow?.querySelector('#detailToLbBtn107')]){
   if(!btn)continue;
   btn.classList.remove('small');
+  if(btn===todoBtn)btn.classList.remove('gold');
   btn.removeAttribute('style');
   footer.append(btn);
  }
+ if(footer.children.length)hero.append(footer);
  // Keep legacy compat buttons hidden-attached if not already placed so existing ID hooks never break
  const compatHold=document.createElement('div');
  compatHold.hidden=true;
@@ -765,10 +767,9 @@ function organizeDetailDialog223(box,r){
  intelSlot.className='dt223-intel-slot';
  pIntel.inner.append(storySlot,intelSlot);
 
- // Hero and tabs scroll with the content; the tab bar sticks to the top once the hero has scrolled away.
+ // Hero (including difficulty pills & action strip) and tabs scroll with the content; the tab bar sticks to the top once the hero has scrolled away.
  bodyArea.append(hero,tablistWrap,pScore.panel,pChart.panel,...(pHistory?[pHistory.panel]:[]),pIntel.panel);
  shell.append(sceneBackdrop,bodyArea);
- if(footer.children.length)shell.append(footer);
  // Once the tab bar is stuck under the floating close button, it makes room for it.
  bodyArea.addEventListener('scroll',()=>{shell.classList.toggle('is-docked',bodyArea.scrollTop>=hero.offsetHeight);},{passive:true});
  box.innerHTML='';

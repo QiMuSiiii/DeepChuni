@@ -85,11 +85,12 @@ function tierDiffMatches304(diffIdx,filterVal){
 
 function getTierImportCatalog304(region,host){
  if(region==='jp'){
-  const hit=(typeof queryCatalogCache!=='undefined'&&queryCatalogCache instanceof Map&&queryCatalogCache.get('jp:25000'))
-   ||(typeof queryCatalog==='object'&&queryCatalog?.meta?.queryKey==='jp:25000'?queryCatalog:null);
+  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const hit=(typeof queryCatalogCache!=='undefined'&&queryCatalogCache instanceof Map&&queryCatalogCache.get('jp:'+jpVer))
+   ||(typeof queryCatalog==='object'&&queryCatalog?.meta?.queryKey===('jp:'+jpVer)?queryCatalog:null);
   if(hit)return {cat:hit,loading:false};
   if(!tierJpFetchTask304&&typeof fetchQueryCatalog==='function'){
-   tierJpFetchTask304=fetchQueryCatalog('jp',25000).catch(()=>null).finally(()=>{
+   tierJpFetchTask304=fetchQueryCatalog('jp',jpVer).catch(()=>null).finally(()=>{
     tierJpFetchTask304=null;
     if(host&&host.isConnected&&host.querySelector('#tlImportRegion304'))renderTierListTab151(host);
    });

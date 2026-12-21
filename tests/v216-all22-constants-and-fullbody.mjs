@@ -64,14 +64,14 @@ fs.mkdirSync(outDir, { recursive: true });
 
 try {
   // 1. All 22 historical archives served cleanly with 0 unknown constants on 10000..24500
-  const ALL_22 = [10000,10500,11000,11500,12000,12500,13000,13500,14000,14500,15000,15500,20000,20500,21000,21500,22000,22500,23000,24000,24500,25000];
+  const ALL_22 = [10000,10500,11000,11500,12000,12500,13000,13500,14000,14500,15000,15500,20000,20500,21000,21500,22000,22500,23000,24000,24500,25000,25500];
   for (const ver of ALL_22) {
     const ar = await fetch(`${baseUrl}/api/catalog?version=${ver}&archive=1`);
     assert.equal(ar.status, 200, `Archive ${ver} status 200`);
     const arData = await ar.json();
     assert.ok(arData.songs.length >= 120, `Archive ${ver} has songs: ${arData.songs.length}`);
     const arUnk = arData.songs.flatMap(s => s.difficulties || []).filter(d => d.difficulty <= 4 && d.level_value == null).length;
-    if (ver <= 24500) {
+    if (ver <= 24500 || ver === 25500) {
       assert.equal(arUnk, 0, `Archive ${ver} must have 0 unknown constants (got ${arUnk})`);
     }
     const r = await fetch(`${baseUrl}/api/catalog/query?region=jp&constantVersion=${ver}`);
@@ -95,10 +95,10 @@ try {
   // 2. Verify 22-version constant history API for ORIGIN launch song (#88:2 The Concept of Love) & healed JP songs (#18:3 千本桜)
   {
     const col = await (await fetch(`${baseUrl}/api/chart/constant-history?songId=88&difficulty=2`)).json();
-    assert.equal(col.series.length, 22);
+    assert.equal(col.series.length, 23);
     assert.equal(col.oldEra.length, 12);
-    assert.equal(col.newEra.length, 10);
-    assert.equal(col.summary.totalRecords, 22, 'The Concept of Love EXP must have all 22 versions');
+    assert.equal(col.newEra.length, 11);
+    assert.equal(col.summary.totalRecords, 23, 'The Concept of Love EXP must have all 23 versions');
     assert.equal(col.series.find(p => p.version === 10000).constant, 10.0);
     assert.equal(col.series.find(p => p.version === 13000).constant, 10.5);
     assert.equal(col.series.find(p => p.version === 13500).constant, 10.5);
@@ -173,7 +173,7 @@ try {
         };
       });
       assert.equal(selInfo.optgroups, 3, `${sc.name}: #constantVersion has 3 optgroups`);
-      assert.equal(selInfo.options, 24, `${sc.name}: #constantVersion has 24 versions`);
+      assert.equal(selInfo.options, 25, `${sc.name}: #constantVersion has 25 versions`);
 
       // The constant-history panel shows version-span chips (the New Era / Old Era / Matrix tabs were replaced in v223).
       // Song #88 EXP (The Concept of Love) spans all versions with several constant changes.

@@ -177,7 +177,7 @@ export class LocalAssetServer {
     if (!this.localJacketManifest) {
       tasks.push(this.proxyFromOrigin('/api/jackets/manifest?v=103', { cacheKey: 'origin:/api/jackets/manifest', ttlMs: 24 * 3600_000 }).catch(() => null));
     }
-    for (const [region, cv] of [['cn', '24527'], ['jp', '25000']]) {
+    for (const [region, cv] of [['cn', '24527'], ['jp', '25500'], ['jp', '25000']]) {
       tasks.push((async () => {
         const qKey = `${region}_${cv}`;
         const memKey = `${snapRev}:${qKey}`;

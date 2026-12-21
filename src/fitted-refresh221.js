@@ -290,19 +290,27 @@ export async function loadCatalogs221(env, opts = {}) {
   let cnCat = opts.cnCat;
   let jpCat = opts.jpCat;
   let intlCat = opts.intlCat;
-  if (!cnCat || !jpCat) {
+  if (!cnCat || !jpCat || (!intlCat && typeof queryCatalogFor === 'function')) {
     if (typeof queryCatalogFor !== 'function') throw new Error('catalog loader missing');
     if (typeof ensureLiveCatalogData223 === 'function') await ensureLiveCatalogData223(env);
     const now = opts.now ?? Date.now();
+    const verFor = (reg, fb) => typeof defaultConstantVersion === 'function' ? defaultConstantVersion(reg) : fb;
     [cnCat, jpCat, intlCat] = await Promise.all([
-      cnCat || queryCatalogFor('cn', typeof defaultConstantVersion === 'function' ? defaultConstantVersion('cn') : 24527, env, now),
-      jpCat || queryCatalogFor('jp', 25000, env, now),
-      intlCat || queryCatalogFor('intl', 25000, env, now),
+      cnCat || queryCatalogFor('cn', verFor('cn', 24527), env, now),
+      jpCat || queryCatalogFor('jp', verFor('jp', 25500), env, now),
+      intlCat || queryCatalogFor('intl', verFor('intl', 25000), env, now),
     ]);
   }
   const catalog = opts.catalog || staticValue221('CATALOG', null);
   const cnWeSongs = opts.cnWeSongs || extractCnWeSongs221(catalog, cnCat);
-  return { cnCat, jpCat, intlCat, cnWeSongs };
+  // The regional queries expose delistings separately, even without the _all
+  // suffix. Pass them with the archive so the model can skip frozen keys.
+  const deletedSongs = [
+    ...(opts.deletedSongs || []), ...(jpCat.deletedSongs || []), ...(cnCat.deletedSongs || []), ...(intlCat?.deletedSongs || []),
+    ...(catalog?.deletedSongs || []), ...(catalog?.songs || []).filter(song => song.deleted),
+  ];
+  const frozen = opts.frozen || staticValue221('FITTED_DELETED_FROZEN221', null);
+  return { cnCat, jpCat, intlCat, cnWeSongs, deletedSongs, frozen };
 }
 
 function applyExtFallback221(results, baseline) {
@@ -317,15 +325,11 @@ function applyExtFallback221(results, baseline) {
     result.ext = { ...(result.ext || {}), fit: ext, n: extActual ? 1 : 0, src: extActual ? '上一版站外' : '上一版官方兜底' };
     const siteN = Number(result.site?.n) || 0;
     const site = Number(result.site?.fit);
-    if (!result.inCn || !(siteN > 0)) {
-      result.site = { ...(result.site || {}), fit: ext };
-      result.hyb = { ...(result.hyb || {}), fit: ext };
-    } else if (extActual && Number.isFinite(site)) {
-      const pS = 0.92, pE = 0.45;
-      result.hyb = { ...(result.hyb || {}), fit: Number(((pS * site + pE * ext) / (pS + pE)).toFixed(2)) };
-    } else {
-      result.hyb = { ...(result.hyb || {}), fit: site };
+    let fit = ext;
+    if (siteN > 0 && Number.isFinite(site)) {
+      fit = extActual ? Number(((0.92 * site + 0.45 * ext) / (0.92 + 0.45)).toFixed(2)) : site;
     }
+    result.hyb = { ...(result.hyb || {}), fit };
     replaced++;
   }
   return replaced;
@@ -343,15 +347,14 @@ async function readLatestFitted221(bucket) {
 export async function refreshDailyFittedConstants221(env, opts = {}) {
   const bucket = opts.bucket || env?.SOCIAL_IMAGES;
   const staticFitted = opts.staticFitted || staticValue221('FITTED_CONSTANTS188', null);
-  const frozen = normalizeFrozen221(opts.frozen || staticValue221('FITTED_DELETED_FROZEN221', null));
-  if (!frozen) throw new Error('frozen table missing');
+  const catalogs = await loadCatalogs221(env, opts);
+  const frozen = normalizeFrozen221(catalogs.frozen);
   const staticKeys = new Set(Object.keys(staticFitted?.m || {}));
   const frozenKeys = new Set(Object.keys(frozen.m));
   const baselineActiveCount = opts.baselineActiveCount || [...staticKeys].filter(key => !frozenKeys.has(key)).length;
   // Keep the original high-chart model's memory budget. Discard the lower
   // band rows before loading the external baselines and full-resolution rows.
   const split = !opts.d1Rows && !opts.sql;
-  const catalogs = await loadCatalogs221(env, opts);
   const compute = opts.computeFittedV188 || (typeof computeFittedV188 === 'function' ? computeFittedV188 : null);
   if (!compute) throw new Error('fitted engine missing');
   const lowerFits = split && opts.includeLow !== false ? await lowerFits221(env, catalogs, compute) : [];
@@ -366,16 +369,14 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
   const rec = await loadChunirec221(env, opts);
   const rows = await loadDailyRows221(env, split ? { sql: fittedAggregateSql221('upper') } : opts);
   const results = compute({
-    cnCat: catalogs.cnCat,
-    jpCat: catalogs.jpCat,
-    intlCat: catalogs.intlCat,
-    cnWeSongs: catalogs.cnWeSongs,
+    ...catalogs,
     siteRows: rows,
     includeLow: split ? false : opts.includeLow ?? (Array.isArray(opts.d1Rows) ? undefined : true),
     csBands: cs.bands,
     csExtra: cs.csExtra,
     recLive: rec.rows,
   });
+  results.push(...lowerFits);
   let extFallback = 0;
   if (forcePreviousExt) {
     let previous = opts.previousTable;
@@ -385,7 +386,6 @@ export async function refreshDailyFittedConstants221(env, opts = {}) {
     if (!previous) previous = staticFitted;
     extFallback = applyExtFallback221(results, previous);
   }
-  results.push(...lowerFits);
   // Re-added charts use their live fit. Keep the historical snapshot intact on disk.
   const revived = new Set(results.filter(row => row.regions && frozenKeys.has(row.key)).map(row => row.key));
   const remainingFrozen = { ...frozen, m: Object.fromEntries(Object.entries(frozen.m).filter(([key]) => !revived.has(key))) };

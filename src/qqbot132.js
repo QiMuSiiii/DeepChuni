@@ -5,6 +5,7 @@ const QQ132_DIFF_ALIASES=['BAS|绿谱|绿','ADV|黄谱|黄','EXP|红谱|红','MA
 const QQ132_VERSIONS={
  '中二节奏2027':24527,'2027':24527,'CN2027':24527,
  '中二节奏2026':23026,'2026':23026,'CN2026':23026,
+ 'MATE PLUS':25500,'MATE+':25500,MATEPLUS:25500,
  MATE:25000,'X-VERSE-X':24500,XVX:24500,'X-VERSE':24000,XV:24000,VERSE:23000,VRS:23000,
  'LUMINOUS PLUS':22500,LMNP:22500,'LMN+':22500,LUMINOUS:22000,LMN:22000,
  'SUN PLUS':21500,'SUN+':21500,SUN:21000,
@@ -3532,7 +3533,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   const verHit=qq153MatchSongVersion(input,name==='version_songs');
   if(verHit){
    const targetRegion=verHit.region||'jp';
-   const constVer=verHit.ver.version===25000?25000:24500;
+   const constVer=verHit.ver.version>=25000?verHit.ver.version:24500;
    const dTag=qq153DiffTag(verHit.difficulties);
    return qq149ImageResult({
     kind:'version-songs',
@@ -3543,7 +3544,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
     difficulties:verHit.difficulties,
     difficulty:verHit.difficulties?verHit.difficulties[0]:null,
     sourceId:'',
-    note:(targetRegion==='cn'?'国服':'日服全曲')+' · '+(constVer===25000?'MATE':'X-VERSE-X')+' 定数/等级'+(dTag?' · '+dTag:''),
+    note:(targetRegion==='cn'?'国服':'日服全曲')+' · '+(QQ132_VERSION_DISPLAY151[constVer]||'X-VERSE-X')+' 定数/等级'+(dTag?' · '+dTag:''),
     ...(verHit.theme?{theme:verHit.theme}:{})
    });
   }
@@ -3633,7 +3634,18 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
     globalThis.__qqCnDelSongIds209=new Set((typeof REGION_AVAILABILITY164==='object'&&Array.isArray(REGION_AVAILABILITY164?.cnDeletedIds)?REGION_AVAILABILITY164.cnDeletedIds:[]).map(Number));
    }
    const cnSet=globalThis.__qqCnSongIds189,delSet206=globalThis.__qqDelSongIds206,cnDelSet209=globalThis.__qqCnDelSongIds209;
-   const jpHits=player.data.scores.filter(r=>r&&r.level_index>=0&&r.level_index<5&&r.id>0&&r.id<8000&&!cnSet.has(Number(r.id))&&!delSet206.has(Number(r.id))&&!cnDelSet209.has(Number(r.id))&&typeof fittedConstantEntry188==='function'&&fittedConstantEntry188(r.id,r.level_index)?.extOnly).length;
+   const fitData344=typeof fittedConstantsData188==='function'?fittedConstantsData188():null;
+   const jacketFiles344=typeof JACKET_INDEX==='object'&&JACKET_INDEX?.files?JACKET_INDEX.files:null;
+   const jpHits=player.data.scores.filter(r=>{
+    if(!r||!(r.level_index>=0&&r.level_index<5&&r.id>0&&r.id<8000))return false;
+    const sid=Number(r.id);
+    if(cnSet.has(sid)||delSet206.has(sid)||cnDelSet209.has(sid))return false;
+    const key=sid+':'+r.level_index;
+    const regMask=fitData344?.regions?.[key];
+    if(Number.isInteger(regMask))return Boolean((regMask&2)&&!(regMask&1));
+    if(jacketFiles344&&Object.hasOwn(jacketFiles344,String(sid)))return true;
+    return Boolean(typeof fittedConstantEntry188==='function'&&fittedConstantEntry188(sid,r.level_index));
+   }).length;
    if(jpHits>=3)detectedJp189=true;
    if(jpDetectKey256){
     if(jpDetectCache256.size>=1024){const oldest=jpDetectCache256.keys().next().value;if(oldest!==undefined)jpDetectCache256.delete(oldest);}
@@ -3642,7 +3654,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
   }
  }
  const explicitCnVer209=!options.region&&(options.version===24527||options.version===23026);
- const explicitMate189=isFittedCmd&&!options.region&&options.version===25000;
+ const explicitMate189=isFittedCmd&&!options.region&&(options.version===25000||options.version===25500);
  const rawRegion=options.region||(explicitCnVer209?'cn':explicitMate189?'jp':['jp','jp_all','intl','intl_all','cn_all'].includes(sourceRegion)?sourceRegion:detectedJp189?'jp':'cn');
  const rawRegParsed=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(rawRegion):{base:rawRegion==='cn'||rawRegion==='cn_all'?'cn':'jp',includeDeleted:rawRegion.endsWith('_all'),label:rawRegion==='cn'?'国服':'日服'};
  const userDefaultDel313=personal&&qq313ResolveUserIncludeDeleted(player?.userPrefs);
@@ -3651,7 +3663,7 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
  const regParsed=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(region):{base:rawRegParsed.base,includeDeleted:finalIncludeDel313,label:rawRegParsed.base==='cn'?'国服':'日服'};
  const version=options.version||defaultConstantVersion(regParsed.base);
  const regDisplay=regParsed.label;
- const scope=regDisplay+' · '+(options.versionName||QQ132_VERSION_DISPLAY151[version]||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'X-VERSE-X':'MATE'))+(player?.sourceNote?' · '+player.sourceNote:'');
+ const scope=regDisplay+' · '+(options.versionName||QQ132_VERSION_DISPLAY151[version]||(regParsed.base==='cn'?'中二节奏2027':regParsed.base==='intl'?'MATE':'MATE PLUS'))+(player?.sourceNote?' · '+player.sourceNote:'');
  const arg=positional.join(' '),level=positional[0]||'';
  const diffTag=qq153DiffTag(difficulties);
  const imageSpec={
@@ -3807,17 +3819,17 @@ async function qq132Command(env,event,{name,input,sheetCount=null},ctx=null){
    }
   }
   if(publicSong&&arg&&!options.region&&region==='cn'&&!qq132ExactMatch(found[0],arg,index)){
-   const jpVersion=options.version||25000;
+   const jpVersion=options.version||defaultConstantVersion('jp');
    const jpCatalog=await queryCatalogFor('jp',jpVersion,env);
    const matches=qq132Search(jpCatalog.songs.filter(song=>!song.disabled&&!song.deleted&&releaseVisible(song.release_date,'jp')),arg,index);
    if(matches.length&&(!found.length||qq132ExactMatch(matches[0],arg,index))){
     found=matches;
-    lookupSpec={...imageSpec,region:'jp',version:jpVersion,note:'日服 · '+(QQ132_VERSION_DISPLAY151[jpVersion]||'MATE')};
+    lookupSpec={...imageSpec,region:'jp',version:jpVersion,note:'日服 · '+(QQ132_VERSION_DISPLAY151[jpVersion]||'MATE PLUS')};
    }
   }
   // v223: Fallback search across ALL deleted songs (CN/INTL/JP deleted archive) so cg/查歌/查分 always finds deleted songs!
   if(arg&&(!found.length||!qq132ExactMatch(found[0],arg,index))){
-   const delVer=options.version||25000;
+   const delVer=options.version||defaultConstantVersion('jp');
    const delCat=await queryCatalogFor('jp_all',delVer,env).catch(()=>null);
    const delPool=[];
    const delSeen=new Set();

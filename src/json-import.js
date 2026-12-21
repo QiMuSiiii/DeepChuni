@@ -87,17 +87,20 @@ function readScoreJSON(text){
  const udIllust=toInt(userData?.charaIllustId);
  const udChara=(Number.isInteger(udIllust)&&udIllust>0)?udIllust:userData?.characterId;
  const rawChara=rawPlayer?.character?.id??rawPlayer?.character_id??rawPlayer?.chara_id??udChara??data.characterId??data.character?.id;
+ const rawCharaName=String(rawPlayer?.character?.name||rawPlayer?.characterName||rawPlayer?.character_name||userData?.characterName||data?.characterName||data?.character?.name||'').trim();
  const rawCharaList=Array.isArray(data.userCharacterList)?data.userCharacterList:Array.isArray(data.data?.userCharacterList)?data.data.userCharacterList:Array.isArray(data.characters)?data.characters:Array.isArray(data.data?.characters)?data.data.characters:null;
  const charaList=rawCharaList?rawCharaList.map(c=>{
   if(!c||typeof c!=='object')return c;
   const ai=toInt(c.assignIllust);
   return (Number.isInteger(ai)&&ai>0&&c.id==null)?{...c,characterId:ai}:c;
  }):null;
- if(rawChara!==null&&rawChara!==undefined&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0){
-  const charaId=Number(rawChara);
-  const matchedChara=rawCharaList?.find(c=>c&&(Number(c.assignIllust)===charaId||Number(c.characterId??c.id)===charaId));
+ const hasCharaId=rawChara!==null&&rawChara!==undefined&&rawChara!==''&&Number.isInteger(Number(rawChara))&&Number(rawChara)>=0;
+ if(hasCharaId||rawCharaName){
+  const charaId=hasCharaId?Number(rawChara):null;
+  const matchedChara=charaId!==null?rawCharaList?.find(c=>c&&(Number(c.assignIllust)===charaId||Number(c.characterId??c.id)===charaId)):null;
+  const matchedName=String(matchedChara?.characterName||matchedChara?.name||rawCharaName||'').trim();
   const level=(typeof equippedCharacterLevel==='function'?equippedCharacterLevel(rawPlayer):null)??(typeof equippedCharacterLevel==='function'&&matchedChara?equippedCharacterLevel({character:{level:toInt(matchedChara.level)}}):null);
-  player.character=level===null?{id:charaId}:{id:charaId,level};
+  player.character={...(charaId!==null?{id:charaId}:{}),...(matchedName?{name:matchedName}:{}),...(level!==null?{level}:{})};
  }
  const characters=charaList&&typeof normalizeOwnedCharacters137==='function'?normalizeOwnedCharacters137(charaList,player):undefined;
  const rawCeBase=rawPlayer?.class_emblem?.base??rawPlayer?.classEmblemBase??userData?.classEmblemBase;
@@ -277,11 +280,11 @@ function normalizeScoreJSON({records,player,characters,recents,trophyIds,penguin
 }
 
 function jsonCatalogIndex(data){
- const charts=new Set();
- for(const song of [...(data.songs||[]),...(data.deletedSongs||[])]){
-  if(song.disabled||!eligible(song.release_date))continue;
-  for(const d of song.difficulties){
-   if(d.difficulty<0||d.difficulty>5||!eligible(d.release_date))continue;
+ const charts=new Set(),reg=typeof catalogBaseRegion==='function'?catalogBaseRegion(data):'cn';
+ for(const song of [...(data.songs||[]),...(data.deletedSongs||[]),...(data.worldsEndSongs||[])]){
+  if(song.disabled||!eligible(song.release_date,reg))continue;
+  for(const d of song.difficulties||[]){
+   if(d.difficulty<0||d.difficulty>5||!eligible(d.release_date,reg))continue;
    charts.add(song.id+':'+d.difficulty);
   }
  }
@@ -295,18 +298,20 @@ async function importScoreJSON(file,text){
  const ownerId=siteUser.id;
  const parsed=await parseScoreJSONAsync(text??await file.text());
  if(siteUser?.id!==ownerId)throw Error('账号已切换，请重新选择文件');
+ const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const jpVerLabel=(typeof CONSTANT_VERSIONS!=='undefined'&&CONSTANT_VERSIONS.find(v=>v.version===jpVer)?.label)||'MATE PLUS';
  const cnCatalog=await fetchQueryCatalog('cn',24500);
  const cn=jsonCatalogIndex(cnCatalog);
  let jpCatalog=null;
  if(parsed.chunilib&&parsed.records.some(r=>r.chunilib&&!Number.isSafeInteger(r.id))){
-  jpCatalog=await fetchQueryCatalog('jp',25000).catch(()=>null);
-  const allSongs=[...(jpCatalog?.songs||[]),...(jpCatalog?.deletedSongs||[]),...(cnCatalog?.songs||[])];
+  jpCatalog=await fetchQueryCatalog('jp',jpVer).catch(()=>null);
+  const allSongs=[...(jpCatalog?.songs||[]),...(jpCatalog?.deletedSongs||[]),...(jpCatalog?.worldsEndSongs||[]),...(cnCatalog?.songs||[])];
   parsed.records=resolveChunilibJsonRecords152(parsed.records,allSongs);
  }
  const candidates=parsed.records.filter(r=>Number.isSafeInteger(r.id)&&r.id>=0&&Number.isInteger(r.level_index)&&r.level_index>=0&&r.level_index<5&&!cn.has(key(r)));
  let region='cn',target=cn,jpDelIds=new Set();
  if(candidates.length){
-  if(!jpCatalog)jpCatalog=await fetchQueryCatalog('jp',25000);
+  if(!jpCatalog)jpCatalog=await fetchQueryCatalog('jp',jpVer);
   const jp=jsonCatalogIndex(jpCatalog);
   jpDelIds=new Set((jpCatalog?.deletedSongs||[]).map(s=>Number(s.id)));
   if(candidates.some(r=>jp.has(key(r)))){region=typeof libraryRegion==='string'&&libraryRegion==='jp_all'?'jp_all':'jp';target=jp;}
@@ -314,7 +319,7 @@ async function importScoreJSON(file,text){
  if(siteUser?.id!==ownerId)throw Error('账号已切换，请重新选择文件');
  const {scores,merged,skipped,player,characters,recents,trophyIds,penguinOutfit}=normalizeScoreJSON(parsed,target);
  const activeCat=region==='cn'?cnCatalog:(jpCatalog||cnCatalog);
- const songTitleMap=new Map([...(activeCat?.songs||[]),...(activeCat?.deletedSongs||[])].map(s=>[Number(s.id),String(s.title||'')]));
+ const songTitleMap=new Map([...(activeCat?.songs||[]),...(activeCat?.deletedSongs||[]),...(activeCat?.worldsEndSongs||[])].map(s=>[Number(s.id),String(s.title||'')]));
  for(const r of scores){
   if(r.level_index===5&&!r.song_name){
    const t=songTitleMap.get(Number(r.id));
@@ -322,7 +327,7 @@ async function importScoreJSON(file,text){
   }
  }
  const deletedCount=scores.filter(r=>jpDelIds.has(Number(r.id))).length;
- if(deletedCount>0&&region==='jp'){region='jp_all';await fetchQueryCatalog('jp_all',25000).catch(()=>{});}
+ if(deletedCount>0&&region==='jp'){region='jp_all';await fetchQueryCatalog('jp_all',jpVer).catch(()=>{});}
  if(!scores.length){toast('没有可导入的成绩 · 已跳过 '+skipped+' 条曲库未收录记录');return;}
  const format=parsed.chunilib?'chunilib-json':'json';
  const name=typeof player?.name==='string'&&player.name.trim()||file.name.replace(/\.json$/i,'').trim()||(parsed.chunilib?'CHUNILIB 成绩':'JSON 成绩');
@@ -332,7 +337,7 @@ async function importScoreJSON(file,text){
  activate(a);
  $('#bindDialog').close();
  goto('records');
- const details=[region==='jp_all'?'日服+删除曲 · MATE':region==='jp'?'日服曲库 · MATE':'',merged?'合并 '+merged+' 条重复记录':'',skipped?'已跳过 '+skipped+' 条曲库未收录记录':''].filter(Boolean);
+ const details=[region==='jp_all'?'日服+删除曲 · '+jpVerLabel:region==='jp'?'日服曲库 · '+jpVerLabel:'',merged?'合并 '+merged+' 条重复记录':'',skipped?'已跳过 '+skipped+' 条曲库未收录记录':''].filter(Boolean);
  toast('已导入 '+scores.length+' 张谱面'+(details.length?' · '+details.join(' · '):''));
 }
 

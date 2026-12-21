@@ -13,10 +13,10 @@ vm.runInContext(frontendSupport67+'\n'+source[0]+'\n'+app.slice(0,app.indexOf("$
 const run=s=>vm.runInContext(s,context);
 context.native=JSON.parse(await readFile('src/catalog-24000.json','utf8'));
 context.trophies=JSON.parse(await readFile('src/profile-trophies.json','utf8')).trophies;
-const response=await worker.fetch(new Request('https://test.local/api/catalog/query?region=jp&constantVersion=25000'),{});
+const response=await worker.fetch(new Request('https://test.local/api/catalog/query?region=jp&constantVersion=25500'),{});
 assert.equal(response.status,200);
-context.jp=await response.json();context.jp.meta.queryKey='jp:25000';
-run('baseCatalog=native;catalog=native;trophyData=trophies;queryCatalogCache.set("jp:25000",jp);');
+context.jp=await response.json();context.jp.meta.queryKey='jp:25500';
+run('baseCatalog=native;catalog=native;trophyData=trophies;queryCatalogCache.set("jp:25500",jp);');
 for(const [region,count] of [['cn',57],['jp',63]]){
  context.region=region;run('libraryRegion=region;');
  const all=run('activeVersionTrophies()');assert.equal(all.length,count);
@@ -62,7 +62,7 @@ assert.match(fields.get('#trophySongProgress').innerHTML,/全难度/);
 run('libraryRegion="cn";renderVersionPage();');
 assert.equal(run('trophyVersionName'),'VERSE','switching back cannot retain an inaccessible JP version');
 assert.doesNotMatch(fields.get('#versionPage').innerHTML,/<option[^>]*>X-VERSE/);
-assert.equal(run('CONSTANT_VERSIONS.length'),24,'all 22 historical + 2 CN constants remain available in both regions');
+assert.equal(run('CONSTANT_VERSIONS.length'),25,'all 23 historical + 2 CN constants remain available in both regions');
 run('current={key:"cloud-actual",player:{},scores:[]};siteUser={id:"actual"};libraryRegion="jp";');
 assert.ok(run('versionProgressRows().every(r=>!r.played)'),'empty real records never gain demo results');
 console.log('Passed version48: regional version menus, both real JP snapshot song pools, S/SSS/AJ boundaries, four difficulties, purple confirmation, six verified artwork crops without invented official IDs, historical-constant independence and real-player isolation.');

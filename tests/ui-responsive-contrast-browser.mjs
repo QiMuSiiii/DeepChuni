@@ -97,7 +97,9 @@ try {
       const cp = document.querySelector('.player-home .compact-player');
       const h2 = document.querySelector('.player-home .compact-name h2');
       const ob = document.getElementById('onboardingCard197');
+      const isColoredBoard = Boolean(ph && /\bpossession-(?:silver|gold|platina|rainbow)\b/.test(ph.className));
       return {
+        isColoredBoard,
         phBgImg: ph ? getComputedStyle(ph).backgroundImage : '',
         phInk: ph ? getComputedStyle(ph).color : '',
         cpBg: cp ? getComputedStyle(cp).backgroundColor : '',
@@ -107,14 +109,19 @@ try {
         obInk: ob ? getComputedStyle(ob).color : ''
       };
     });
-    assert.ok(!darkInfo.phBgImg.includes('rgb(255, 222, 249)'), `${theme} .player-home must not use light pastel rainbow: ${darkInfo.phBgImg}`);
-    assert.equal(darkInfo.cpBgImg, 'none', `${theme} .compact-player must not paint a light gradient overlay: ${darkInfo.cpBgImg}`);
-    const cpAlphaMatch = String(darkInfo.cpBg || '').match(/rgba\(\d+,\s*\d+,\s*\d+,\s*([\d.]+)\)/);
-    const cpAlpha = cpAlphaMatch ? Number(cpAlphaMatch[1]) : 1;
-    const cpRgb = parseRgb(darkInfo.cpBg);
-    assert.ok(cpRgb && cpAlpha >= 0.45 && relLum(cpRgb) < 0.15, `${theme} .compact-player inner card must be an opaque/smoked dark surface, got ${darkInfo.cpBg}`);
     const h2Rgb = parseRgb(darkInfo.h2Color);
-    assert.ok(h2Rgb && relLum(h2Rgb) > 0.7, `${theme} .compact-name h2 ink must be high-contrast light on dark inner card, got ${darkInfo.h2Color}`);
+    if (darkInfo.isColoredBoard) {
+      // v346: colored boards (silver/gold/platina/rainbow) unify across dark & light modes with bright card surfaces + high-contrast dark ink
+      assert.ok(h2Rgb && relLum(h2Rgb) < 0.25, `${theme} colored board .compact-name h2 ink must be high-contrast dark on bright board, got ${darkInfo.h2Color}`);
+    } else {
+      assert.ok(!darkInfo.phBgImg.includes('rgb(255, 222, 249)'), `${theme} unboarded .player-home must not use light pastel rainbow: ${darkInfo.phBgImg}`);
+      assert.equal(darkInfo.cpBgImg, 'none', `${theme} .compact-player must not paint a light gradient overlay: ${darkInfo.cpBgImg}`);
+      const cpAlphaMatch = String(darkInfo.cpBg || '').match(/rgba\(\d+,\s*\d+,\s*\d+,\s*([\d.]+)\)/);
+      const cpAlpha = cpAlphaMatch ? Number(cpAlphaMatch[1]) : 1;
+      const cpRgb = parseRgb(darkInfo.cpBg);
+      assert.ok(cpRgb && cpAlpha >= 0.45 && relLum(cpRgb) < 0.15, `${theme} .compact-player inner card must be an opaque/smoked dark surface, got ${darkInfo.cpBg}`);
+      assert.ok(h2Rgb && relLum(h2Rgb) > 0.7, `${theme} .compact-name h2 ink must be high-contrast light on dark inner card, got ${darkInfo.h2Color}`);
+    }
     assert.ok(darkInfo.obBgImg.includes('linear-gradient'), `${theme} #onboardingCard197 must use dark surface gradient: ${darkInfo.obBgImg}`);
     const obInkRgb = parseRgb(darkInfo.obInk);
     assert.ok(obInkRgb && relLum(obInkRgb) > 0.7, `${theme} #onboardingCard197 ink must be light on dark surface: ${darkInfo.obInk}`);

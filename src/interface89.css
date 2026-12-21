@@ -1,11 +1,9 @@
 /* Keep the three library controls together inside the mobile settings drawer. */
 @media(max-width:760px){
- body[data-view=records] #recordsOptions88 #constantTools{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px 6px!important;align-items:start}
- body[data-view=records] #recordsOptions88 #constantTools>label{width:100%!important;min-width:0!important;max-width:100%!important;display:grid!important;gap:4px!important;flex:none!important;font-size:12px!important;white-space:nowrap}
- body[data-view=records] #recordsOptions88 #constantTools>label select{box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%!important;padding:5px 7px!important;font-size:12px!important;min-height:36px!important}
  #recordsOptions88 #constantTools>label:nth-of-type(1){grid-column:1;grid-row:1}
  #recordsOptions88 #constantTools>label:nth-of-type(2){grid-column:2;grid-row:1}
- body[data-view=records] #recordsOptions88 #constantTools>.checkbox-row{grid-column:1/-1;grid-row:2;display:flex!important;align-items:center}
+ #recordsOptions88 #constantTools>#includeDeletedWrap164{grid-column:3;grid-row:1}
+ #recordsOptions88 #constantTools>.checkbox-row:not(#includeDeletedWrap164){grid-column:1/-1;grid-row:2;display:flex;align-items:center}
  #recordsOptions88 #queryLoading:not(:empty),#recordsOptions88 #retryQueryCatalog{grid-column:1/-1}
 }
 #queryLoading:empty{display:none}

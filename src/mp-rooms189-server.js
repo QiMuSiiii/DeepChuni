@@ -294,7 +294,7 @@ function mp189AllSolved(room){
 
 async function mp189PickSongs(room,env,count,now){
  const region=room.pool==='jp'?'jp':'cn';
- const version=room.pool==='jp'?25000:24527;
+ const version=room.pool==='jp'?(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500):24527;
  let catalog;
  try{catalog=await queryCatalogFor(region,version,env,now);}catch{return [];}
  const source=Array.isArray(catalog?.songs)?catalog.songs:[];

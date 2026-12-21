@@ -930,7 +930,7 @@ function resolveDirectCharacters224(rawChars,equippedHint=null){
  return {characters:chars,equipped:equippedChar};
 }
 
-function buildDirectSongLookup224(){
+function buildDirectSongLookup224(jpCat=null){
  const byId=new Map();
  const byTitleStd=new Map();
  const byTitleWe=new Map();
@@ -951,13 +951,16 @@ function buildDirectSongLookup224(){
    if(t2&&!byCompactStd.has(t2))byCompactStd.set(t2,s);
   }
  };
+ const jpRef=jpCat||(typeof caches!=='undefined'&&caches instanceof Map?(caches.get(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500)?.value||null):null);
  for(const s of CATALOG?.songs||[])addSong(s);
+ for(const s of jpRef?.songs||[])addSong(s);
+ for(const s of jpRef?.worldsEndSongs||[])addSong(s);
  for(const s of DELETED_SONGS_JP?.songs||[])addSong(s);
  return {byId,byTitleStd,byTitleWe,byCompactStd,byCompactWe};
 }
 
-function normalizeDirectScores224(rawScores){
- const lookup=buildDirectSongLookup224();
+function normalizeDirectScores224(rawScores,jpCat=null){
+ const lookup=buildDirectSongLookup224(jpCat);
  const best=new Map();
  const unmatched=[];
  const lampRank={fullcombo:1,alljustice:2,alljusticecritical:3};
@@ -1022,8 +1025,8 @@ function normalizeDirectScores224(rawScores){
  return {scores:[...best.values()],unmatched};
 }
 
-function normalizeDirectRecents224(rawRecents,region='cn'){
- const lookup=buildDirectSongLookup224();
+function normalizeDirectRecents224(rawRecents,region='cn',jpCat=null){
+ const lookup=buildDirectSongLookup224(jpCat);
  const out=[];
  for(const item of (Array.isArray(rawRecents)?rawRecents:[]).slice(0,80)){
   if(!item||typeof item!=='object')continue;
@@ -1077,7 +1080,7 @@ function normalizeDirectRecents224(rawRecents,region='cn'){
  return out;
 }
 
-function parseDirectSyncPayload224(input){
+function parseDirectSyncPayload224(input,jpCat=null){
  if(!input||typeof input!=='object')throw new AppError('请提交有效的 JSON 或 CHUNITHM-NET HTML 同步数据',400,'INVALID_PAYLOAD');
  const region=['cn','jp','intl'].includes(String(input.region||'').toLowerCase())?String(input.region).toLowerCase():'cn';
  const mode=String(input.mode||'direct-proxy').slice(0,32);
@@ -1136,13 +1139,13 @@ function parseDirectSyncPayload224(input){
  for(const sp of scoreHtmlParts){
   rawScores.push(...parseChunithmMusicListHtml224(sp.html,sp.diff));
  }
- const {scores,unmatched}=normalizeDirectScores224(rawScores);
+ const {scores,unmatched}=normalizeDirectScores224(rawScores,jpCat);
 
  const rawRecents=[...(Array.isArray(input.recents)?input.recents:Array.isArray(input.playlog)?input.playlog:[])];
  for(const ph of playlogHtmlParts){
   rawRecents.push(...parseChunithmPlaylogHtml224(ph,region));
  }
- const recents=normalizeDirectRecents224(rawRecents,region);
+ const recents=normalizeDirectRecents224(rawRecents,region,jpCat);
  const lxnsHtml={
   playerData:playerDataHtmlParts[0]||'',
   playlog:playlogHtmlParts[0]||''
@@ -1334,6 +1337,7 @@ async function saveDirectSource224(user,parsed,env){
   recents:finalRecents,
   characters:finalCharacters,
   collections,
+  ...(parsed.region==='jp'||parsed.region==='intl'?{jsonCatalog:parsed.region}:{}),
   ...(finalPenguin?{penguin:finalPenguin}:{}),
   meta:{
    syncSummary,
@@ -1341,6 +1345,7 @@ async function saveDirectSource224(user,parsed,env){
    provider:'DeepChuni 直连',
    mode:parsed.mode,
    region:parsed.region,
+   ...(parsed.region==='jp'||parsed.region==='intl'?{jsonCatalog:parsed.region}:{}),
    readAt:new Date(now).toISOString(),
    recentsStatus:recentsReadNow?'ready':(finalRecents.length?(prevPayload?.meta?.recentsStatus||'ready'):'empty'),
    recentsReadAt:recentsReadNow?new Date(now).toISOString():(prevPayload?.meta?.recentsReadAt||null),
@@ -1938,7 +1943,8 @@ async function handleDirectSyncRoutes224(request,path,method,env,ctx){
    user=await session(request,env);
   }
   const input=await body(request,DIRECT_SYNC_MAX_BODY224);
-  const parsed=parseDirectSyncPayload224(input);
+  const jpCat=typeof archivedCatalog==='function'?await Promise.resolve(archivedCatalog(typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500)).catch(()=>null):null;
+  const parsed=parseDirectSyncPayload224(input,jpCat);
   const result=await saveDirectSource224(user,parsed,env);
   return directSyncJson224(result,200,request);
  }

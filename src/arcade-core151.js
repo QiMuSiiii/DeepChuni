@@ -858,6 +858,7 @@ function openCommandGuide151(initialTab='qq'){
       <div class="cmd-rule-row151 is-head"><span>版本</span><span>定数表</span><span>NEW 20</span><span>OLD 30</span></div>
       <div class="cmd-rule-row151 is-highlight"><b>中二节奏2027（默认）</b><span>XVX (24500)</span><span>XV ＋ XVX</span><span>其余旧曲</span></div>
       <div class="cmd-rule-row151"><b>中二节奏2026</b><span>VERSE (23000)</span><span>LMNP ＋ VERSE</span><span>其余旧曲</span></div>
+      <div class="cmd-rule-row151"><b>MATE PLUS</b><span>MATE+ (25500)</span><span>仅 MATE+</span><span>其余旧曲</span></div>
       <div class="cmd-rule-row151"><b>MATE</b><span>MATE (25000)</span><span>仅 MATE</span><span>其余旧曲</span></div>
       <div class="cmd-rule-row151"><b>X-VERSE-X</b><span>XVX (24500)</span><span>仅 XVX</span><span>其余旧曲</span></div>
       <div class="cmd-rule-row151"><b>X-VERSE</b><span>XV (24000)</span><span>仅 XV</span><span>其余旧曲</span></div>

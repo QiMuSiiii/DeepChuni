@@ -16,7 +16,7 @@ let defaultIncludeDeleted313=Boolean(read(DEFAULT_INCLUDE_DELETED_KEY313,false))
 if(defaultIncludeDeleted313&&typeof libraryRegion==='string'&&typeof parseLibraryRegion164==='function'&&typeof composeLibraryRegion164==='function'){
  libraryRegion=composeLibraryRegion164(parseLibraryRegion164(libraryRegion).base,true);
 }
-// 曲目详情的待打按钮：未加入时是详情里唯一的金色主操作。
+// 曲目详情的待打按钮：统一轻量描边动作条，已加入时使用主题强调色浅底。
 function detailTodoLabel105(added){return added?'已在待打':'加入待打';}
 function readDefaultIncludeDeleted313(){
  return Boolean(defaultIncludeDeleted313);
@@ -399,7 +399,12 @@ function renderConstantTools105(){
    setDefaultIncludeDeleted313(Boolean(e.target.checked),{notify:true,syncCloud:true});
   };
  }
- if(delWrap.parentElement!==bar)bar.prepend(delWrap);
+ const verLabel=tools.querySelector('#constantVersion')?.closest('label');
+ if(verLabel){
+  if(delWrap.previousElementSibling!==verLabel)verLabel.after(delWrap);
+ }else if(delWrap.parentElement!==tools){
+  tools.prepend(delWrap);
+ }
  const delChk=delWrap.querySelector('input');
  if(delChk)delChk.checked=Boolean(regInfo164.includeDeleted);
 
@@ -432,7 +437,7 @@ function renderConstantTools105(){
  const homeSlot=tab==='profile'&&siteUser&&cloudSources.length?$('#homeSourceBar226 .hsb-actions226'):null;
  if(homeSlot){
   if(scopeWrap.parentElement!==homeSlot||homeSlot.firstElementChild!==scopeWrap)homeSlot.prepend(scopeWrap);
- }else if(scopeWrap.parentElement!==bar||scopeWrap.previousElementSibling!==delWrap)delWrap.after(scopeWrap);
+ }else if(scopeWrap.parentElement!==bar||bar.firstElementChild!==scopeWrap)bar.prepend(scopeWrap);
  // 只有成绩里可能混入导入、手动或其他数据源时，这个切换才会改变结果；已开启时保留以便关闭。
  const scopeRelevant=pureCnOnly105||(regInfo164.base==='cn'&&Boolean(siteUser)&&(
   cloudSources.some(s=>!isCnProberSource164(s))||
@@ -529,7 +534,7 @@ function syncTodoButtons105(songId,diff,added){
   detBtn.textContent=detailTodoLabel105(added);
   detBtn.title=added?'再次点击可取消待打标记':'加入待打清单';
   detBtn.classList.toggle('is-added',added);
-  detBtn.classList.toggle('gold',!added);
+  detBtn.classList.remove('gold');
   detBtn.setAttribute('aria-pressed',String(added));
  }
 }
@@ -2851,8 +2856,9 @@ async function openCourseRandomDialog105(presetVer=null,presetCourseId=null){
  const verList=[['cn','国服现行'],['mate','MATE'],['xverse','X-VERSE-X'],['verse','VERSE'],['luminous','LUMINOUS']];
  const defaultVer=typeof libraryRegion==='string'&&libraryRegion==='cn'?'cn':'mate';
  let verKey=presetVer&&coursesCache105.versions[presetVer]?presetVer:(coursesCache105.versions[defaultVer]?defaultVer:courseVersionKey105);
+ const jpDefVer105=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
  if(verKey!=='cn'||libraryRegion!=='cn'){
-  await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).catch(()=>{});
+  await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',jpDefVer105).catch(()=>{});
  }
  const getPoolCourses=vk=>{
   const vo=coursesCache105.versions[vk];
@@ -2921,7 +2927,7 @@ async function openCourseRandomDialog105(presetVer=null,presetCourseId=null){
   </article>`;
   body.querySelectorAll('[data-cr-ver]').forEach(b=>b.onclick=async()=>{
    verKey=b.dataset.crVer;selectedId='';
-   if(verKey!=='cn')await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).catch(()=>{});
+   if(verKey!=='cn')await fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',jpDefVer105).catch(()=>{});
    rollAndDraw();
   });
   $('#crCourse105').onchange=e=>{selectedId=e.target.value;rollAndDraw();};
@@ -3164,7 +3170,8 @@ let radarRenderReq126=0;
 async function radarTargetCatalog108(){
  const jc=current?.jsonCatalog||current?.meta?.jsonCatalog;
  const isJpSource=jc==='jp'||jc==='jp_all'||(!current?.sourceId&&(libraryRegion==='jp'||libraryRegion==='jp_all'));
- const targetRegion=isJpSource?'jp':'cn',targetVersion=isJpSource?25000:24500,targetKey=targetRegion+':'+targetVersion;
+ const jpDefVer108=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const targetRegion=isJpSource?'jp':'cn',targetVersion=isJpSource?jpDefVer108:24500,targetKey=targetRegion+':'+targetVersion;
  let scopedCat=(typeof queryCatalogCache!=='undefined'&&queryCatalogCache.get(targetKey))||null;
  if(!scopedCat&&typeof fetchQueryCatalog==='function'){
   try{scopedCat=await fetchQueryCatalog(targetRegion,targetVersion);}catch{}
@@ -3436,7 +3443,8 @@ function courseRowsForVersion105(vk){
  const isJpRegion=typeof libraryRegion==='string'&&(libraryRegion==='jp'||libraryRegion==='jp_all');
  const curEff=typeof effectiveScores==='function'?effectiveScores():(current?.scores||[]);
  const jpReg=libraryRegion==='jp_all'?'jp_all':'jp';
- const jpCat=(isJpCourse||isJpRegion)?(queryCatalogCache.get(jpReg+':25000')||queryCatalogCache.get('jp:25000')||(queryCatalog?.meta?.libraryRegion&&queryCatalog.meta.libraryRegion!=='cn'?queryCatalog:null)):null;
+ const jpDefVerC=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ const jpCat=(isJpCourse||isJpRegion)?(queryCatalogCache.get(jpReg+':'+jpDefVerC)||queryCatalogCache.get('jp:'+jpDefVerC)||(queryCatalog?.meta?.libraryRegion&&queryCatalog.meta.libraryRegion!=='cn'?queryCatalog:null)):null;
  const cacheKey=`${vk||''}|${libraryRegion||''}|${constantVersion||''}|${current?.key||''}|${curEff?.length||0}`;
  if(courseRowsCache171&&courseRowsCache171.key===cacheKey&&courseRowsCache171.rows===rows&&courseRowsCache171.jpCat===jpCat&&courseRowsCache171.queryCatalog===queryCatalog){
   return courseRowsCache171.list;
@@ -3499,8 +3507,9 @@ async function renderCourseSection105(targetPanel=null,options={}){
  if(!coursePanel.isConnected)return;
  if(!coursesCache105?.versions){coursePanel.innerHTML='<p class="empty">段位认定数据暂时无法读取，请稍后重试。</p>';return;}
  if(!coursesCache105.versions[courseVersionKey105])courseVersionKey105=coursesCache105.versions.cn?'cn':'mate';
- if((courseVersionKey105!=='cn'||libraryRegion!=='cn')&&!queryCatalogCache.has((libraryRegion==='jp_all'?'jp_all':'jp')+':25000')){
-  fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',25000).then(()=>{if(coursePanel.isConnected)renderCourseCards105(coursePanel);}).catch(()=>{});
+ const jpDefVerS=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ if((courseVersionKey105!=='cn'||libraryRegion!=='cn')&&!queryCatalogCache.has((libraryRegion==='jp_all'?'jp_all':'jp')+':'+jpDefVerS)){
+  fetchQueryCatalog(libraryRegion==='jp_all'?'jp_all':'jp',jpDefVerS).then(()=>{if(coursePanel.isConnected)renderCourseCards105(coursePanel);}).catch(()=>{});
  }
  const verList=[['cn','国服现行'],['mate','MATE'],['xverse','X-VERSE-X'],['verse','VERSE'],['luminous','LUMINOUS']];
  const tiers=[['all','全部段位'],...COURSE_TIERS_DESC.map(([,symbol])=>[symbol,'CLASS '+symbol]),['EXTRA','EXTRA'],['RANDOM','含随机池']];
@@ -3734,7 +3743,7 @@ function openCustomCourse105(){
 }
 // Course Mode is now opened via Toolbox (openCourseDialog105) rather than inside #versionPage.
 
-// 9. Cross-Region JP MATE 25000 constant preview inside openVersionImpact
+// 9. Cross-Region JP latest constant preview inside openVersionImpact
 if(typeof openVersionImpact==='function'){
  const openImpactBase105=openVersionImpact;
  openVersionImpact=async function(){
@@ -3742,16 +3751,18 @@ if(typeof openVersionImpact==='function'){
   const dlg=$('#versionImpactDialog')||[...document.querySelectorAll('dialog')].at(-1);
   const body=dlg?.querySelector('.insight-body');
   if(!body||$('#jp25000PreviewBtn105'))return;
-  body.insertAdjacentHTML('afterbegin','<div class="jp25000-preview-box105"><button type="button" class="btn small gold" id="jp25000PreviewBtn105">预演套用日服现行定数 (JP MATE 25000)</button><div id="jp25000PreviewOut105"></div></div>');
+  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const jpLbl=typeof gameVersionLabel==='function'?gameVersionLabel(jpVer,'MATE PLUS'):'MATE PLUS';
+  body.insertAdjacentHTML('afterbegin',`<div class="jp25000-preview-box105"><button type="button" class="btn small gold" id="jp25000PreviewBtn105">预演套用日服现行定数 (JP ${esc(jpLbl)} ${jpVer})</button><div id="jp25000PreviewOut105"></div></div>`);
   $('#jp25000PreviewBtn105').onclick=async()=>{
    const btn=$('#jp25000PreviewBtn105'),out=$('#jp25000PreviewOut105');
-   btn.disabled=true;out.innerHTML='<p class="note">正在拉取日服 MATE 25000 定数…</p>';
+   btn.disabled=true;out.innerHTML=`<p class="note">正在拉取日服 ${esc(jpLbl)} ${jpVer} 定数…</p>`;
    try{
-    const jpCat=await api('/api/catalog/query?region=jp&constantVersion=25000');
+    const jpCat=await api(`/api/catalog/query?region=jp&constantVersion=${jpVer}`);
     const jpCharts=typeof chartsForCatalog==='function'?chartsForCatalog(jpCat):[];
-    const jpRows=typeof rowsForCharts==='function'?rowsForCharts(jpCharts,effectiveScores(),preferences(),25000):[];
+    const jpRows=typeof rowsForCharts==='function'?rowsForCharts(jpCharts,effectiveScores(),preferences(),jpVer):[];
     const cnProf=typeof profileRating==='function'?profileRating(rows,ratingScope(libraryRegion,constantVersion).version,ratingScope(libraryRegion,constantVersion).newVersions):null;
-    const jpScope=ratingScope('jp',25000);
+    const jpScope=ratingScope('jp',jpVer);
     const jpProf=typeof profileRating==='function'?profileRating(jpRows,jpScope.version,jpScope.newVersions):null;
     const jpOp=typeof calculateOP==='function'?calculateOP(jpRows,true):null;
     const cnMap=new Map(rows.map(r=>[r.id+':'+r.level_index,r]));
@@ -3764,7 +3775,7 @@ if(typeof openVersionImpact==='function'){
      }
     }
     diffs.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
-    out.innerHTML=`<p class="note"><b>日服 MATE 25000 预演：</b>B50 ${fmtRating2(cnProf?.value)} → <b>${fmtRating2(jpProf?.value)}</b> · 玩家 OP ${jpOp?opFixed(jpOp.pct)+'%':'—'}</p><p class="note">已游玩曲目定数变化 ${diffs.length} 张：${diffs.slice(0,8).map(x=>`${esc(x.title)}(${DIFF[x.diff]}) ${x.from.toFixed(1)}→<b>${x.to.toFixed(1)}</b>(${x.delta>0?'+':''}${x.delta.toFixed(1)})`).join(' · ')||'暂无变动'}</p>`;
+    out.innerHTML=`<p class="note"><b>日服 ${esc(jpLbl)} ${jpVer} 预演：</b>B50 ${fmtRating2(cnProf?.value)} → <b>${fmtRating2(jpProf?.value)}</b> · 玩家 OP ${jpOp?opFixed(jpOp.pct)+'%':'—'}</p><p class="note">已游玩曲目定数变化 ${diffs.length} 张：${diffs.slice(0,8).map(x=>`${esc(x.title)}(${DIFF[x.diff]}) ${x.from.toFixed(1)}→<b>${x.to.toFixed(1)}</b>(${x.delta>0?'+':''}${x.delta.toFixed(1)})`).join(' · ')||'暂无变动'}</p>`;
    }catch(err){out.textContent='预演失败：'+err.message;}finally{btn.disabled=false;}
   };
  };
@@ -3785,7 +3796,7 @@ function detailTodoSection105(r){
   }
   if(!$('#detailTodoBtn105')){
    const added=isInTodo105(r.id,r.level_index);
-   box.insertAdjacentHTML('beforeend',`<div class="v105-toolbar" style="margin-top:8px"><button type="button" class="btn small todo-btn105 ${added?'is-added':'gold'}" id="detailTodoBtn105" data-todo-key="${r.id}:${r.level_index}" aria-pressed="${added}" title="${added?'再次点击可取消待打标记':'加入待打清单'}">${detailTodoLabel105(added)}</button></div>`);
+   box.insertAdjacentHTML('beforeend',`<div class="v105-toolbar" style="margin-top:8px"><button type="button" class="btn small todo-btn105${added?' is-added':''}" id="detailTodoBtn105" data-todo-key="${r.id}:${r.level_index}" aria-pressed="${added}" title="${added?'再次点击可取消待打标记':'加入待打清单'}">${detailTodoLabel105(added)}</button></div>`);
    $('#detailTodoBtn105').onclick=async()=>{
     await toggleTodoItem105(r);
    };
@@ -4010,5 +4021,5 @@ document.addEventListener('change',e=>{
 });
 
 // Expose hooks cleanly for tests and console inspection
-window.DeepChuni105={detailTodoSection:detailTodoSection105,openTodoQueue:openTodoQueue105,openB50Sandbox:openB50Sandbox105,openCourseDialog:openCourseDialog105,openCourseRandom:openCourseRandomDialog105,renderCourseSection:renderCourseSection105,renderGapRadar:renderGapRadarPanel105,addTodo:addTodoItem105,addTodoBatch:addTodoBatch171,toggleTodo:toggleTodoItem105,loadTodos:loadTodos105,isInTodo:isInTodo105};
+window.DeepChuni105={detailTodoSection:detailTodoSection105,openTodoQueue:openTodoQueue105,openB50Sandbox:openB50Sandbox105,openCourseDialog:openCourseDialog105,openCourseRandom:openCourseRandomDialog105,renderCourseSection:renderCourseSection105,renderGapRadar:renderGapRadarPanel105,addTodo:addTodoItem105,addTodoBatch:addTodoBatch171,toggleTodo:toggleTodoItem105,loadTodos:loadTodos105,isInTodo:isInTodo105,getPendingTodoCount:()=>{const owner=siteUser?.id||'guest';return todosLoadedFor105===owner&&Array.isArray(todos105)?todos105.filter(t=>t&&t.status==='pending').length:null;}};
 })();
