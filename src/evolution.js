@@ -203,8 +203,9 @@ function homeGoalRowHtml(r){
  const played=Number.isFinite(r.score)&&r.played!==false,lampNow=HOME_LAMP_LABEL[r.full_combo]||'';
  const isRating=r.goalKind==='rating',target=r.targetScore,lampTarget=isRating?'':HOME_LAMP_LABEL[r.targetLamp]||'';
  const lampOnly=!isRating&&played&&target===r.score;
+ const needsLampTag=!isRating&&lampTarget&&lampTarget!==lampNow&&(lampOnly||r.type==='score-lamp');
  const gain=isRating?'+'+adviceGainText(Number.isFinite(r.singleGain)?r.singleGain:r.gain*(r.legacy?30:50)):'+'+opFixed(r.gain,3);
- const tag=isRating?(r.inTable?'':'<i class="home-goal-tag">入榜 '+(r.group==='N20'?'N20':'B30')+'</i>'):(lampOnly?'<i class="home-goal-tag">补 '+lampTarget+'</i>':'');
+ const tag=isRating?(r.inTable?'':'<i class="home-goal-tag">入榜 '+(r.group==='N20'?'N20':'B30')+'</i>'):(needsLampTag?'<i class="home-goal-tag">补 '+lampTarget+'</i>':'');
  const nowHtml=played?`<span class="home-goal-now"><b>${homeScoreText(r.score)}</b><small>${homeRankLabel(r.score)}${lampNow?' '+lampNow:''}</small></span>`:'<span class="home-goal-now is-unplayed">未游玩</span>';
  const targetHtml=`<span class="home-goal-target"><b>${homeScoreText(target)}</b><small>${homeRankLabel(target)}${lampTarget&&lampTarget!==lampNow?' '+lampTarget:''}</small></span>`;
  const gap=played&&target>r.score?`<span class="home-goal-gap">差 ${homeScoreText(target-r.score)}</span>`:'';

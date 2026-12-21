@@ -1,3 +1,18 @@
+# v359 · 收藏品进度新增底板进度与下一步目标补 AJ 推荐逻辑修复
+
+2026-12-22，基于 v358。
+
+- 变更：
+  - **收藏品进度新增「底板进度」**（`src/domain.js`、`src/refactor.js`、`src/plate-progress.js`、`src/plate-progress.css`、`src/clean-ui174.js`、`src/design-system114.css`、`src/arcade-hud141.css`、`src/ui-system.css`、`scripts/compose.mjs`、`src/chunk-loader198.js`）：
+    - 在「收藏品进度」子标签栏中将「底板进度」置于「段位进度」与「地图奖励」之间，桌面与手机全视口（含 320px 窄屏）严格保持 5 个按钮单行不换行、零截断、零横向溢出，核心渲染按需懒加载不增加首屏 `/app.js` 负担。
+    - 提供 **银底 / 金底 / 白金底 / 虹底** 四档进度卡片与详情视图，自动按玩家当前所在曲库切换官方口径：国服采用 MATE 前口径（银 S / 金 97.5%+S+ / 白金 99%+SS / 虹 99.5%+SSS），国际服与日服采用 MATE 口径（银 S / 金 97.5%+S / 白金 99%+S+ / 虹 99.5%+SS）；实时核算 Rating 门槛、OP% 门槛及 OP 差额、全部已解禁紫/黑谱达标明细（不含删除曲，不受手动未解禁排除放宽），支持按未达标/未游玩/全部/已达标、MASTER/ULTIMA 难度与离目标最近/分数/定数筛选排序并点击直达谱面详情。
+  - **修复「下一步目标」与 OP 推荐的补 AJ 逻辑**（`src/insights-domain.js`、`src/evolution.js`）：
+    - 未 AJ 谱面的「补 AJ」推荐门槛由原 1,000,000 调整为 **目标分数 ≥ 1,009,700**，不再对 1,006,xxx–1,008,xxx 等较低目标分数推荐补 AJ。
+    - 当未 AJ 谱面的下一步推荐目标分数 ≥ 1,009,700（且低于理论值 1,010,000）时，自动附带补 AJ 目标并同步计入 OP 增量与「补 AJ」标签；已 AJ 谱面维持原推分推荐。
+- 验证：三端构建与 SHA-256 一致性校验、`npm run validate`、`dx:doctor`、`debt-check`（零新增 `!important` 且总数下降）、`first-load-budget`、`insights45`、`v265-stats-ssot`、`v142-grand-visual-hierarchy-browser`、`plate-progress-browser`（覆盖国服/国际服/日服口径、4 档底板、5 套主题×7 种视口单行不换行与截图复核）及部署门禁纯 Node 单测全部通过。
+- 部署：通过 PR 合入 `main` 由 `Auto Deploy Production` 自动发布正式站（`deepchuni.xyz`），并同步合入 `dev` 发布测试站（`dev.deepchuni.xyz`）。无新增数据库迁移。
+- 已知限制：日服 MATE PLUS 的「虹（極）」底板因官方尚未公布条件，仍维持预留状态。
+
 # v358 · 排行榜上榜设置新增多同步源最高分选项并重构紧凑排版
 
 2026-12-22，基于 v357。

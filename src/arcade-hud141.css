@@ -3298,7 +3298,7 @@ html:root body:not(#_):not(#__) #versionMapHost125 .map-toolbar107 input[type="s
     flex: 1 0 100% !important;
     width: 100% !important;
     display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 4px !important;
     padding: 4px !important;
     box-sizing: border-box !important;

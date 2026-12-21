@@ -4431,6 +4431,26 @@
       font-size: 11.5px;
     }
   }
+
+  /* Collection Progress — 5-Tab Single-Row Guard */
+  #versionPage .version-subtabs120 {
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+
+  #versionPage .version-subtabs120 > .btn {
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  @media (max-width: 760px) {
+    #versionPage .version-subtabs120 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      width: 100%;
+      box-sizing: border-box;
+    }
+  }
 }
 
 @layer themes {
