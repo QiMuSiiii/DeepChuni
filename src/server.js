@@ -42,12 +42,12 @@ export async function adminLeaderboardSnapshot115(typeInput,env){
  requireDB(env);
  const type=typeInput==='rating'?'rating':'op';
  const period=leaderboardPeriod136(type);
- const [privacy,usersRes]=await Promise.all([
-  leaderboardPrivacy(env).catch(()=>new Map()),
+ const [{settings:privacy,revision},usersRes]=await Promise.all([
+  leaderboardPrivacy(env),
   env.DB.prepare('SELECT id,username,display_name FROM users').all().catch(()=>({results:[]}))
  ]);
  const userById=new Map((usersRes.results||[]).map(u=>[u.id,u]));
- const snapRes=await getPlayerLeaderboardSnapshot281(env,period,type,'op');
+ const snapRes=await getPlayerLeaderboardSnapshot281(env,{...period,privacy,revision},type,'op');
  const snap=snapRes.data||{entries:[],refreshedAt:period.startAt};
  const rankedEntries=[],optedOut=[];
  for(const entry of snap.entries||[]){
@@ -1648,15 +1648,19 @@ async function leaderboardPrivacy(env){
  const db=env.DB;
  const row=await db.prepare('SELECT revision FROM leaderboard_privacy_revision WHERE id=1').first();
  const revision=row?.revision??0,cached=leaderboardPrivacyCache.get(db);
- if(cached?.revision===revision)return cached.settings;
+ if(cached?.revision===revision)return {revision,settings:await cached.settings};
  const settings=db.prepare("SELECT id,json_extract(preferences_json,'$.leaderboard') AS privacy FROM users WHERE json_type(preferences_json,'$.leaderboard')='object'").all().then(result=>new Map((result.results||[]).map(user=>[user.id,leaderboardPreferences({leaderboard:JSON.parse(user.privacy)})])));
  const entry={revision,settings};
  leaderboardPrivacyCache.set(db,entry);
- try{return await settings;}
+ try{return {revision,settings:await settings};}
  catch(error){if(leaderboardPrivacyCache.get(db)===entry)leaderboardPrivacyCache.delete(db);throw error;}
 }
 async function updateLeaderboardPreferences(request,env,user){
  const input=await body(request,2000),patch={};
+ if(Object.hasOwn(input,'bestAcrossSources')){
+  if(typeof input.bestAcrossSources!=='boolean')throw new AppError('同步源取值设置无效');
+  patch.bestAcrossSources=input.bestAcrossSources;
+ }
  if(Object.hasOwn(input,'mode')){
   if(!['public','anonymous','off'].includes(input.mode))throw new AppError('上榜方式无效');
   patch.mode=input.mode;
@@ -1683,10 +1687,14 @@ async function updateLeaderboardPreferences(request,env,user){
  const current=leaderboardPreferences(user.preferences);
  const unchanged=key=>key==='boards'?Object.entries(patch.boards).every(([type,mode])=>(current.boards[type]||null)===mode):patch[key]===current[key];
  if(Object.keys(patch).every(unchanged))return json({leaderboard:current});
- await env.DB.batch([
+ const sourceChanged=Object.hasOwn(patch,'bestAcrossSources')&&!unchanged('bestAcrossSources');
+ const writes=[
   env.DB.prepare("UPDATE users SET preferences_json=json_set(preferences_json,'$.leaderboard',json_patch(COALESCE(json_extract(preferences_json,'$.leaderboard'),'{}'),json(?))) WHERE id=?").bind(JSON.stringify(patch),user.id),
   env.DB.prepare('INSERT INTO leaderboard_privacy_revision(id,revision) VALUES(1,1) ON CONFLICT(id) DO UPDATE SET revision=revision+1')
- ]);
+ ];
+ if(sourceChanged)writes.push(env.DB.prepare('DELETE FROM leaderboard_snapshots108 WHERE cache_key!=?').bind(RINNET_MAINT_KEY307));
+ await env.DB.batch(writes);
+ if(sourceChanged)lbMemoryCache108.clear();
  const saved=await env.DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(user.id).first();
  return json({leaderboard:leaderboardPreferences(JSON.parse(saved.preferences_json))});
 }
@@ -1795,34 +1803,39 @@ async function handleLeaderboardAvatar108(request,env,sourceId){
 }
 async function getLeaderboardCache136(env,period,section,builder,ctx){
  const cacheKey=leaderboardCacheKey136(period,section);
+ // Other Worker isolates may still have a warm cache or in-flight build from before a PATCH.
+ const memoryKey=period.revision+':'+cacheKey;
  let flights=leaderboardFlights109.get(env.DB);
  if(!flights){flights=new Map();leaderboardFlights109.set(env.DB,flights);}
- if(flights.has(cacheKey))return flights.get(cacheKey);
- const task=loadLeaderboardCache136(env,cacheKey,period,section,builder,ctx);
- flights.set(cacheKey,task);
- try{return await task;}finally{if(flights.get(cacheKey)===task)flights.delete(cacheKey);}
+ if(flights.has(memoryKey))return flights.get(memoryKey);
+ const task=loadLeaderboardCache136(env,cacheKey,memoryKey,period,section,builder,ctx);
+ flights.set(memoryKey,task);
+ try{return await task;}finally{if(flights.get(memoryKey)===task)flights.delete(memoryKey);}
 }
-async function loadLeaderboardCache136(env,cacheKey,period,section,builder,ctx){
+async function loadLeaderboardCache136(env,cacheKey,memoryKey,period,section,builder,ctx){
  const {dayKey}=period.schedule;
- const mem=lbMemoryCache108.get(cacheKey);
+ const mem=lbMemoryCache108.get(memoryKey);
  if(mem&&mem.dayKey===dayKey)return {data:mem.data,hit:'memory'};
  try{
   const row=await env.DB.prepare('SELECT day_key,payload FROM leaderboard_snapshots108 WHERE cache_key=?').bind(cacheKey).first();
   if(row&&row.day_key===dayKey&&row.payload){
    const parsed=JSON.parse(row.payload);
-   setLbMemory108(cacheKey,dayKey,parsed);
+   setLbMemory108(memoryKey,dayKey,parsed);
    return {data:parsed,hit:'db'};
   }
  }catch{
   await ensureLeaderboardTables107(env);
  }
  const fresh=await builder();
- setLbMemory108(cacheKey,dayKey,fresh);
+ setLbMemory108(memoryKey,dayKey,fresh);
+ // A pre-toggle waitUntil must never repopulate D1 after the invalidation transaction.
+ const snapshotInsert=serialized=>env.DB.prepare('INSERT OR REPLACE INTO leaderboard_snapshots108(cache_key,day_key,payload,updated_at) SELECT ?,?,?,? WHERE COALESCE((SELECT revision FROM leaderboard_privacy_revision WHERE id=1),0)=?')
+  .bind(cacheKey,dayKey,serialized,Date.now(),period.revision);
  const persist=async()=>{
   try{
    const serialized=JSON.stringify(fresh);
    if(serialized.length<900000){
-    const insert=env.DB.prepare('INSERT OR REPLACE INTO leaderboard_snapshots108(cache_key,day_key,payload,updated_at) VALUES(?,?,?,?)').bind(cacheKey,dayKey,serialized,Date.now());
+    const insert=snapshotInsert(serialized);
     if(section==='roster'){
      const prune=period.hourly
       ?env.DB.prepare('DELETE FROM leaderboard_snapshots108 WHERE cache_key>=? AND cache_key<?')
@@ -1836,7 +1849,7 @@ async function loadLeaderboardCache136(env,cacheKey,period,section,builder,ctx){
     await ensureLeaderboardTables107(env);
     const serialized=JSON.stringify(fresh);
     if(serialized.length<900000){
-     await env.DB.prepare('INSERT OR REPLACE INTO leaderboard_snapshots108(cache_key,day_key,payload,updated_at) VALUES(?,?,?,?)').bind(cacheKey,dayKey,serialized,Date.now()).run();
+     await snapshotInsert(serialized).run();
     }
    }catch{}
   }
@@ -1860,6 +1873,39 @@ function compareSyncedSource153(time,userId,sourceId,previousTime,previousUserId
  return (Number(time||0)-Number(previousTime||0))||String(previousUserId).localeCompare(String(userId))||String(previousSourceId).localeCompare(String(sourceId));
 }
 const LB_DUPLICATE_MESSAGE153='该数据源已被其他账号更晚同步，排行榜仅保留最近一次同步的账号成绩。重新同步后将于下一轮刷新时计入。';
+// Resolve ownership before comparing metrics. A full sync wins over a partial one, then the
+// latest sync wins. Opted-in owners can compare their own LXNS and Direct copies of a player.
+function dedupeLeaderboardSources(groups,duplicates,privacy){
+ const newestByIdentity=new Map();
+ for(const group of groups){
+  for(const entry of group){
+   if(!entry.identity)continue;
+   const prev=newestByIdentity.get(entry.identity);
+   const rankDiff=(prev?.partial?1:0)-(entry.partial?1:0);
+   if(!prev||rankDiff>0||(rankDiff===0&&compareSyncedSource153(entry.syncedAt,entry.userId,entry.sourceId,prev.syncedAt,prev.userId,prev.sourceId)>0))newestByIdentity.set(entry.identity,entry);
+  }
+ }
+ const result=[];
+ for(const group of groups){
+  const userId=group[0].userId,best=privacy.get(userId)?.bestAcrossSources;
+  const valid=group.filter(entry=>{
+   const owner=newestByIdentity.get(entry.identity);
+   return !owner||(best?owner.userId===userId:owner===entry);
+  });
+  if(valid.length)result.push(valid);
+  else duplicates.push(userId);
+ }
+ return result;
+}
+// Ties retain the original active / priority / latest source order.
+function bestLeaderboardEntries(entries,metric){
+ const winners=new Map();
+ for(const entry of entries){
+  const prev=winners.get(entry.userId);
+  if(!prev||entry[metric]>prev[metric])winners.set(entry.userId,entry);
+ }
+ return [...winners.values()];
+}
 async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
  const res=await getLeaderboardCache136(env,period,'roster',async()=>{
   scheduleLeaderboardBackfill108(env,ctx,needSongIndex);
@@ -1867,6 +1913,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    ensureCnStandardCatalog107(env).catch(()=>({maxOp:0})),
    env.DB.prepare('SELECT id,display_name,active_source_id FROM users').all(),
    env.DB.prepare(`SELECT id,user_id,provider,mode,friend_code,summary_meta,synced_at,
+    COALESCE(json_extract(summary_meta,'$.partial'),json_extract(payload,'$.partial'),0) AS is_partial,
     CASE WHEN json_extract(summary_meta,'$.cnOp') IS NULL THEN json_extract(payload,'$.meta.cnOp') END AS payload_cn_op,
     CASE WHEN json_extract(summary_meta,'$.cnOpMax') IS NULL THEN json_extract(payload,'$.meta.cnOpMax') END AS payload_cn_op_max,
     CASE WHEN json_extract(summary_meta,'$.cnOpPct') IS NULL THEN json_extract(payload,'$.meta.cnOpPct') END AS payload_cn_op_pct,
@@ -1875,9 +1922,9 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
       'trophyId',json_extract(preferences,'$.trophyId'),
       'trophyDisplay',json_extract(preferences,'$.trophyDisplay'),'quickSyncPriority',json_extract(preferences,'$.quickSyncPriority')) preferences,
     CASE WHEN json_extract(preferences,'$.avatarData') LIKE 'data:image/%;base64,%' THEN 1 ELSE 0 END custom_avatar,
-    CASE WHEN provider IN ('lxns','direct','rinnet','shironet','munet') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterId') ELSE COALESCE(json_extract(summary_meta,'$.player.characterId'),json_extract(payload,'$.player.character.id')) END END AS equipped_character_id,
-    CASE WHEN provider IN ('lxns','direct','rinnet','shironet','munet') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterLevel') ELSE COALESCE(json_extract(summary_meta,'$.player.characterLevel'),json_extract(payload,'$.player.character.level')) END END AS character_level,
-    CASE WHEN provider IN ('lxns','direct','rinnet','shironet','munet') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterName') ELSE COALESCE(json_extract(summary_meta,'$.player.characterName'),json_extract(payload,'$.player.character.name')) END END AS character_name
+    CASE WHEN provider IN ('lxns','fish','direct','rinnet','shironet','munet') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterId') ELSE COALESCE(json_extract(summary_meta,'$.player.characterId'),json_extract(payload,'$.player.character.id')) END END AS equipped_character_id,
+    CASE WHEN provider IN ('lxns','fish','direct','rinnet','shironet','munet') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterLevel') ELSE COALESCE(json_extract(summary_meta,'$.player.characterLevel'),json_extract(payload,'$.player.character.level')) END END AS character_level,
+    CASE WHEN provider IN ('lxns','fish','direct','rinnet','shironet','munet') THEN CASE WHEN summary_meta IS NOT NULL AND (json_type(summary_meta,'$.player.characterLevel') IS NOT NULL OR json_extract(summary_meta,'$.charBackfilled')=1) THEN json_extract(summary_meta,'$.player.characterName') ELSE COALESCE(json_extract(summary_meta,'$.player.characterName'),json_extract(payload,'$.player.character.name')) END END AS character_name
     FROM sources WHERE provider!='manual'`).all()
   ]);
   const sourcesByUser=new Map();
@@ -1925,7 +1972,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     characterName:equippedName,
     characterLevel:equippedCharacterLevel({character:{level:s.character_level}}),
     characterAvatar:equippedAvatar?('/theme/'+encodeURIComponent(equippedAvatar.id)+'?head=1'):null,
-    partial:Boolean(meta?.partial||s.mode==='developer'),
+    partial:Boolean(s.is_partial||s.mode==='developer'),
     cnOp,
     cnOpMax,
     cnOpPct,
@@ -1938,58 +1985,25 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    if(!sourcesByUser.has(s.user_id))sourcesByUser.set(s.user_id,[]);
    sourcesByUser.get(s.user_id).push(item);
   }
-  const activeList=[],songCandidatesRaw=[],unboundUserIds=[];
+  const overallCandidates=[],songCandidatesRaw=[],unboundUserIds=[];
   for(const usr of usersRes.results||[]){
    const list=sourcesByUser.get(usr.id)||[];
    if(!list.length){unboundUserIds.push(usr.id);continue;}
-   list.sort((a,b)=>(a.sourceId===usr.active_source_id?-1:b.sourceId===usr.active_source_id?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt));
-   const fallbackName=usr.display_name||'玩家';
-   // Keep non-private-card CN source on CN overall boards (OP / OP% / Rating / Character) when user bound both CN and RinNET/ShiroNet.
-   const mainSrc=isPrivateCardProvider(list[0].provider)?(list.find(x=>!isPrivateCardProvider(x.provider))||list[0]):list[0];
-   activeList.push({...mainSrc,name:mainSrc.playerName||fallbackName});
-   // Single-song leaderboard includes all private-card sources (RinNET / ShiroNet): prefer active_source_id, then distinct CN / private-card fallbacks.
-   const songCands=[{...list[0],name:list[0].playerName||fallbackName}];
-   const seenCandIds=new Set([list[0].sourceId]);
-   for(const cand of list.slice(1)){
-    if(seenCandIds.has(cand.sourceId))continue;
-    if(isPrivateCardProvider(cand.provider)||isPrivateCardProvider(list[0].provider)){
-     seenCandIds.add(cand.sourceId);
-     songCands.push({...cand,name:cand.playerName||fallbackName});
-    }
-   }
-   songCandidatesRaw.push({userId:usr.id,cands:songCands});
-  }
-  // Several accounts bound to the same player: every board keeps only the most recently synced source
-  // (preferring full non-partial syncs over developer-token partials).
-  const newestByIdentity=new Map();
-  for(const entry of activeList){
-   if(!entry.identity)continue;
-   const prev=newestByIdentity.get(entry.identity);
-   const rankDiff=(prev?.partial?1:0)-(entry.partial?1:0);
-   if(!prev||rankDiff>0||(rankDiff===0&&compareSyncedSource153(entry.syncedAt,entry.userId,entry.sourceId,prev.syncedAt,prev.userId,prev.sourceId)>0))newestByIdentity.set(entry.identity,entry);
-  }
-  const duplicateUserIds=[];
-  const dedupedList=activeList.filter(entry=>{
-   if(!entry.identity||newestByIdentity.get(entry.identity)===entry)return true;
-   duplicateUserIds.push(entry.userId);
-   return false;
-  });
-  const newestSongByIdentity=new Map();
-  for(const grp of songCandidatesRaw){
-   for(const entry of grp.cands){
-    if(!entry.identity)continue;
-    const prev=newestSongByIdentity.get(entry.identity);
-    const rankDiff=(prev?.partial?1:0)-(entry.partial?1:0);
-    if(!prev||rankDiff>0||(rankDiff===0&&compareSyncedSource153(entry.syncedAt,entry.userId,entry.sourceId,prev.syncedAt,prev.userId,prev.sourceId)>0))newestSongByIdentity.set(entry.identity,entry);
+   list.sort((a,b)=>(a.sourceId===usr.active_source_id?-1:b.sourceId===usr.active_source_id?1:0)||(b.priority-a.priority)||(b.syncedAt-a.syncedAt)||a.sourceId.localeCompare(b.sourceId));
+   for(const entry of list)entry.name=entry.playerName||usr.display_name||'玩家';
+   if(period.privacy.get(usr.id)?.bestAcrossSources){
+    overallCandidates.push(list);
+    songCandidatesRaw.push(list);
+   }else{
+    const main=list.find(x=>!isPrivateCardProvider(x.provider))||list[0];
+    overallCandidates.push([main]);
+    songCandidatesRaw.push(isPrivateCardProvider(list[0].provider)?list:list.filter((x,i)=>i===0||isPrivateCardProvider(x.provider)));
    }
   }
-  const songDuplicateUserIds=[],songCandidates=[];
-  for(const grp of songCandidatesRaw){
-   const valid=grp.cands.filter(entry=>!entry.identity||newestSongByIdentity.get(entry.identity)===entry);
-   if(valid.length)songCandidates.push(valid);
-   else songDuplicateUserIds.push(grp.userId);
-  }
-  return {refreshedAt:period.startAt,activeList:dedupedList,songCandidates,songDuplicateUserIds,unboundUserIds,duplicateUserIds};
+  const duplicateUserIds=[],songDuplicateUserIds=[];
+  const activeList=dedupeLeaderboardSources(overallCandidates,duplicateUserIds,period.privacy).flat();
+  const songCandidates=dedupeLeaderboardSources(songCandidatesRaw,songDuplicateUserIds,period.privacy);
+  return {refreshedAt:period.startAt,activeList,songCandidates,songDuplicateUserIds,unboundUserIds,duplicateUserIds};
  },ctx);
  return res.data;
 }
@@ -2036,7 +2050,8 @@ function publishedLeaderboard(snap,type,user,privacy){
 }
 async function characterLeaderboard130(env,period,ctx){
  const roster=await getLeaderboardRoster136(env,period,false,ctx);
- const entries=roster.activeList.filter(entry=>LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&entry.characterName&&entry.characterLevel!==null)
+ const eligible=roster.activeList.filter(entry=>LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&!entry.partial&&entry.characterName&&entry.characterLevel!==null);
+ const entries=bestLeaderboardEntries(eligible,'characterLevel')
   .sort((a,b)=>b.characterLevel-a.characterLevel||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)))
   .map(({userId,board,provider,name,characterName,characterLevel,characterAvatar})=>({userId,board,sourceOrigin:provider,name,characterName,characterLevel,characterAvatar,rankKey:characterLevel}));
  return {entries,refreshedAt:period.startAt,duplicateUserIds:roster.duplicateUserIds||[]};
@@ -2044,16 +2059,16 @@ async function characterLeaderboard130(env,period,ctx){
 function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){
  return getLeaderboardCache136(env,period,sort==='pct'?'op-pct':type,async()=>{
   const roster=await getLeaderboardRoster136(env,period,false,ctx);
-  const eligible=[],statusByUserId={};
+  const candidates=[],statusByUserId={};
   for(const uid of roster.unboundUserIds||[])statusByUserId[uid]={status:'unbound'};
   for(const uid of roster.duplicateUserIds||[])statusByUserId[uid]={status:'duplicate_source'};
   for(const entry of roster.activeList||[]){
    if(!LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)){
-    statusByUserId[entry.userId]={status:'ineligible_provider'};
+    statusByUserId[entry.userId]??={status:'ineligible_provider'};
     continue;
    }
    if(entry.partial){
-    statusByUserId[entry.userId]={status:'ineligible_partial'};
+    if(statusByUserId[entry.userId]?.status!=='unranked')statusByUserId[entry.userId]={status:'ineligible_partial'};
     continue;
    }
    if(type==='op'){
@@ -2064,16 +2079,18 @@ function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){
      statusByUserId[entry.userId]={status:'unranked'};
      continue;
     }
-    eligible.push({...entry,opUnits:hasOp?Math.round(entry.shownOp*10000):0,
+    candidates.push({...entry,opUnits:hasOp?Math.round(entry.shownOp*10000):0,
      pctUnits:hasPct?Math.trunc(pctValue*100+1e-7):null,rtUnits:ratingUnits(entry.cnRating||0)});
    }else{
     if(!Number.isFinite(entry.cnRating)||entry.cnRating<=0){
      statusByUserId[entry.userId]={status:'unranked'};
      continue;
     }
-    eligible.push({...entry,rtUnits:ratingUnits(entry.cnRating),opUnits:Math.round((entry.cnOp||0)*200)});
+    candidates.push({...entry,rtUnits:ratingUnits(entry.cnRating),opUnits:Math.round((entry.cnOp||0)*200)});
    }
   }
+  const eligible=bestLeaderboardEntries(candidates,type==='rating'?'cnRating':sort==='pct'?'shownOpPct':'shownOp');
+  for(const entry of eligible)delete statusByUserId[entry.userId];
   if(sort==='pct'){
    eligible.sort((a,b)=>b.pctUnits-a.pctUnits||b.opUnits-a.opUnits||b.rtUnits-a.rtUnits||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)));
   }else if(type==='op'){
@@ -2200,16 +2217,16 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
  requireDB(env);
  scheduleRinnetMaint307(env,ctx);
  const type=['op','rating','song','character'].includes(u.searchParams.get('type'))?u.searchParams.get('type'):'op';
- const [currentUser,privacy]=await Promise.all([session(request,env,false),leaderboardPrivacy(env)]);
- const period=leaderboardPeriod136(type,nowMs);
+ const [currentUser,{settings:privacy,revision}]=await Promise.all([session(request,env,false),leaderboardPrivacy(env)]);
+ const period={...leaderboardPeriod136(type,nowMs),privacy,revision};
  const {schedule}=period;
  const lbHeaders={'Cache-Control':'private, no-store, no-cache, must-revalidate','Vary':'Cookie'};
 
  if(type==='character'){
-  const snapRes=await getLeaderboardCache136(env,period,type,()=>characterLeaderboard130(env,period,ctx),ctx);
+  const snapRes=await getLeaderboardCache136(env,period,'character-full',()=>characterLeaderboard130(env,period,ctx),ctx);
   const snap=snapRes.data,board=publishedLeaderboard(snap,type,currentUser,privacy);
   const myStatus=board.myStatus||(currentUser
-   ?((snap.duplicateUserIds||[]).includes(currentUser.id)?{status:'duplicate_source',message:LB_DUPLICATE_MESSAGE153}:{status:'unranked',message:'默认数据源暂无可上榜的装备角色等级。角色资料同步后将于下一个整点计入。'})
+   ?((snap.duplicateUserIds||[]).includes(currentUser.id)?{status:'duplicate_source',message:LB_DUPLICATE_MESSAGE153}:{status:'unranked',message:'暂无可上榜的装备角色等级。完整同步国服角色资料后将于下一个整点计入。'})
    :{status:'guest',message:'登录并同步含装备角色等级的成绩，即可查看自己的排名。'});
   return json({type,...schedule,refreshedAt:snap.refreshedAt,cacheHit:snapRes.hit,totalEligible:board.totalEligible,rows:board.rows,myStatus},200,lbHeaders);
  }
@@ -2270,7 +2287,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
    getLeaderboardRoster136(env,period,true,ctx),
    env.DB.prepare('SELECT source_id,score,lamp FROM leaderboard_charts107 WHERE song_id=? AND difficulty=?').bind(songId,difficulty).all().catch(()=>({results:[]}))
   ]);
-  // Single-song rankings use every default score source, including RinNET, file imports, and partial syncs.
+  // Song candidates can include private cards, file imports and partial syncs.
   const chartRows=chartQuery.results||[],chartNotes=typeof lookupChartNoteCount127==='function'?lookupChartNoteCount127(songId,difficulty):null;
   const validChartBySourceId=new Map();
   const lampOrderMap={alljusticecritical:3,alljustice:2,fullcombo:1};
@@ -2286,17 +2303,15 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
   const songGroups=Array.isArray(roster.songCandidates)?roster.songCandidates:(roster.activeList||[]).map(e=>[e]);
   const entries=[];
   for(const cands of songGroups){
+   const best=privacy.get(cands[0]?.userId)?.bestAcrossSources;
+   let winner=null;
    for(const act of cands){
     const hit=validChartBySourceId.get(act.sourceId);
-    if(!hit)continue;
-    entries.push({
-     ...act,
-     score:hit.sc,
-     lampOrder:hit.lampOrder,
-     rankKey:hit.rankKey
-    });
-    break;
+    if(!hit||(winner&&hit.rankKey<=winner.rankKey))continue;
+    winner={...act,score:hit.sc,lampOrder:hit.lampOrder,rankKey:hit.rankKey};
+    if(!best)break;
    }
+   if(winner)entries.push(winner);
   }
   entries.sort((a,b)=>(b.score-a.score)||(b.lampOrder-a.lampOrder)||(a.syncedAt-b.syncedAt)||String(a.userId).localeCompare(String(b.userId)));
   const ranked=entries.map(e=>({
@@ -3316,7 +3331,7 @@ self.addEventListener('fetch',e=>{
   }
   return json({error:'方法不支持'},405);
  }
- if(path==='/api/account/leaderboard'&&method==='PATCH')return await updateLeaderboardPreferences(request,env,await session(request,env));
+ if((path==='/api/account/leaderboard'||path==='/api/leaderboard/preferences')&&method==='PATCH')return await updateLeaderboardPreferences(request,env,await session(request,env));
  if(path==='/api/account/preferences'){
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});

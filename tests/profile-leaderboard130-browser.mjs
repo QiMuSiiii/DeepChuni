@@ -43,6 +43,11 @@ try{
  assert.equal(await page.evaluate(()=>preferences().board),'silver');
  assert.deepEqual(await page.evaluate(()=>playerClassEmblem120(current.player,preferences())),{base:2,medal:4});
 
+ // A partial profile cannot rank even with an equipped character. Complete the fixture and rebuild.
+ assert.deepEqual((await (await owner.request.get(server.url+'/api/leaderboard?type=character')).json()).rows,[]);
+ await server.DB.prepare("UPDATE sources SET payload=json_set(payload,'$.partial',json('false')),summary_meta=json_set(summary_meta,'$.partial',json('false')) WHERE id=?").bind(sourceId).run();
+ const optIn=await owner.request.patch(server.url+'/api/leaderboard/preferences',{headers,data:{bestAcrossSources:true}});
+ assert.equal(optIn.status(),200);
  const characterBoard=await (await owner.request.get(server.url+'/api/leaderboard?type=character')).json();
  assert.deepEqual(characterBoard.rows,[{rank:1,tied:false,isMe:true,board:'gold',name:'PLAYER DISPLAY NICKNAME',sourceOrigin:'lxns',characterName:'EQUIPPED CHARACTER',characterLevel:107,characterAvatar:'/theme/character-480?head=1'}]);
  await page.locator('[data-tab=leaderboard]').click();
