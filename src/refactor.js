@@ -136,7 +136,15 @@ function preferences(){ensureOpLocksResetOnce();const cached=current.preferences
 function avatarURL(p){if(p?.avatar==='custom-penguin-244'){const full=typeof window.getPenguinPreviewDataUrl244==='function'&&window.getPenguinPreviewDataUrl244();if(full)return full;}return p?.avatarData||themeURL(p?.avatar==='uni-chibi'?'uni-character':(p?.avatar==='custom-penguin-244'?'mascot-0':(p?.avatar||'penguin-regeneration')))}
 function avatarHeadURL(p){if(p?.avatarData)return p.avatarData;if(p?.avatar==='custom-penguin-244'){const sq=typeof window!=='undefined'&&typeof window.getPenguinAvatarHeadDataUrl304==='function'&&window.getPenguinAvatarHeadDataUrl304();if(sq)return sq;}return themeHeadURL(p?.avatar==='uni-chibi'?'uni-character':(p?.avatar==='custom-penguin-244'?'mascot-0':(p?.avatar||'penguin-regeneration')))}
 function localPreferences(p){current.preferences=p;if(!current.previewOnly){localStorage.setItem('chuni-profile:'+current.key,JSON.stringify(p));save();}}
-async function persistPreferences(p){const account=current;if(account.sourceId){const response=await api('/api/sources/'+account.sourceId+'/preferences',{method:'PATCH',body:JSON.stringify(p)});p=response.preferences;if(response.prefSig)account.prefSig=response.prefSig;const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(account.sourceId)):null;if(cs){if(response.prefSig)cs.prefSig=response.prefSig;cs.trophyId=p.trophyId??null;cs.board=p.board||cs.board;cs.avatar=p.avatar||cs.avatar;cs.displayName=p.displayName||null;}if(window.idbCache105)await window.idbCache105.invalidateSource(account.sourceId);}if(current!==account)throw Error('玩家档案已切换，请重新打开编辑');localPreferences(p);$('#playerName').textContent=profilePlayerName();renderHome();$('#avatar').src=avatarHeadURL(p);syncPartnerFromProfile(p);}
+function sidebarFriendCodeText(a,prefObj=null){
+ if(!a)return '';
+ if(a.previewOnly)return '免注册只读预览';
+ if(demo)return '演示档案';
+ if(a.empty)return '登录后绑定数据源';
+ const pr=prefObj||preferences();
+ return pr?.hideFriendCode!==false?'好友码 ••••••':'好友码 '+(a.player?.friend_code||'未提供');
+}
+async function persistPreferences(p){const account=current;if(account.sourceId){const response=await api('/api/sources/'+account.sourceId+'/preferences',{method:'PATCH',body:JSON.stringify(p)});p=response.preferences;if(response.prefSig)account.prefSig=response.prefSig;const cs=Array.isArray(cloudSources)?cloudSources.find(s=>String(s.id)===String(account.sourceId)):null;if(cs){if(response.prefSig)cs.prefSig=response.prefSig;cs.trophyId=p.trophyId??null;cs.board=p.board||cs.board;cs.avatar=p.avatar||cs.avatar;cs.displayName=p.displayName||null;}if(window.idbCache105)await window.idbCache105.invalidateSource(account.sourceId);}if(current!==account)throw Error('玩家档案已切换，请重新打开编辑');localPreferences(p);$('#playerName').textContent=profilePlayerName();$('#playerCode').textContent=sidebarFriendCodeText(current,p);renderHome();$('#avatar').src=avatarHeadURL(p);syncPartnerFromProfile(p);}
 function demoChoice(id){if(siteUser||!personalDemoPresets().some(d=>d.id===id))return;activate(demoAccount(id));toast('演示档案：'+resolvePersonalDemoPreset(id).name);}
 function renderDemoControls(){let root=$('#guestDemoTools');if(!root){$('.tabs')?.insertAdjacentHTML('afterend','<div id="guestDemoTools" class="guest-demo-tools" hidden></div>');root=$('#guestDemoTools')}if(!root)return;root.hidden=!!siteUser;if(siteUser)return;const selected=resolvePersonalDemoPreset(current?.demoId);
  const control=$('#guestDemoPreset');
@@ -160,7 +168,7 @@ function activate(a){
   activeQueryKey='';queryBusy=false;queryError='';queryRequestId++;
  }
  const prior=current?.key;current=a;demo=isDemo(a);full=!a.partial;setRows();
- $('#playerName').textContent=profilePlayerName(a);$('#playerCode').textContent=a.previewOnly?'免注册只读预览':demo?'演示档案':a.empty?'登录后绑定数据源':'好友码 '+(a.player.friend_code||'未提供');$('#playerRating').textContent=a.empty||a.player.rating==null?'—':fixed(a.player.rating);const actRt120=ratingTier(a.player.rating);$('#playerRating').className='rating-tone rating-'+actRt120.id+(actRt120.legacyPL?' rating-pl':'');$('#playerRatingTier').textContent=a.empty?'尚无玩家成绩':a.player.rating==null?'未提供':'【'+ratingLabel(a.player.rating)+'】';
+ $('#playerName').textContent=profilePlayerName(a);$('#playerCode').textContent=sidebarFriendCodeText(a);$('#playerRating').textContent=a.empty||a.player.rating==null?'—':fixed(a.player.rating);const actRt120=ratingTier(a.player.rating);$('#playerRating').className='rating-tone rating-'+actRt120.id+(actRt120.legacyPL?' rating-pl':'');$('#playerRatingTier').textContent=a.empty?'尚无玩家成绩':a.player.rating==null?'未提供':'【'+ratingLabel(a.player.rating)+'】';
  const baseMode182=a.previewOnly?'免注册 B50 预览':demo?profilePlayerName(a):a.empty?'已登录 · 未绑定':'';
  $('#modeLabel').textContent=baseMode182;$('#syncTime').textContent=a.previewOnly?'只读预览（不入库）':demo?'演示数据':a.empty?'尚未绑定':safeDate(a.meta?.readAt||new Date(a.time).toISOString());$('#avatar').src=avatarHeadURL(preferences());syncPartnerFromProfile(preferences());applyAccessUI();
  if(prior!==a.key){goalKeys=null;rankingMode='official';syncMessage='';$('#communityPage').innerHTML='';delete $('#communityPage').dataset.ready;communityData=null;}
@@ -647,7 +655,7 @@ function homePrivacyMask(label){
  return `<span class="home-private-mask"><span class="home-private-label">${label}</span><span class="home-private-dots" aria-hidden="true">••••••</span></span>`;
 }
 function homeSourceBarHTML226(){
- const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'直连':s?.provider==='rinnet'?'RinNET':s?.provider==='shironet'?'ShiroNet':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
+ const shortProv=s=>typeof sourceProviderShort226==='function'?sourceProviderShort226(s):(s?.provider==='direct'?'直连':s?.provider==='rinnet'?'RinNET':s?.provider==='shironet'?'ShiroNet':s?.provider==='munet'?'MuNET':s?.provider==='fish'?'水鱼':s?.provider==='lxns'?'落雪':String(s?.provider||'').toUpperCase());
  if(!siteUser){
   return `<div class="home-source-bar226 is-guest226" id="homeSourceBar226"><span class="hsb-label226">演示档案</span><div class="hsb-actions226"><button type="button" class="btn small gold hsb-bind226" id="homeQuickBindBtn226">＋ 绑定我的数据源</button></div></div>`;
  }
@@ -678,8 +686,9 @@ function wireHomeSourceBar226(){
    if(!sid||String(current?.sourceId)===String(sid))return;
    btn.disabled=true;
    try{
-    await loadCloud(sid);
     const meta=cloudSources.find(x=>String(x.id)===String(sid));
+    if(typeof window!=='undefined'&&typeof window.syncPureCnForActivatedSource105==='function')window.syncPureCnForActivatedSource105(meta);
+    await loadCloud(sid);
     const prov=typeof sourceProviderShort226==='function'?sourceProviderShort226(meta):'数据源';
     toast(`已切换至 ${prov}${meta?.player?.name?' · '+meta.player.name:''}`);
    }catch(err){toast(err?.message||'切换数据源失败');btn.disabled=false;}
@@ -776,9 +785,9 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
   </details>
  </div>`;
  // v267: synced state (NET / LXNS / Private Card values as-is) shown under the site-computed 玩家 OP.
- const syncedProvider267=(current?.provider==='lxns'||/落雪|LXNS/i.test(String(current?.meta?.provider||'')))?'lxns':(current?.provider==='direct'||current?.meta?.provider==='DeepChuni 直连')?'direct':(current?.provider==='rinnet'||current?.meta?.authMethod==='rinnet')?'rinnet':(current?.provider==='shironet'||current?.meta?.authMethod==='shironet')?'shironet':(current?.provider==='json'||current?.meta?.provider==='JSON 导入')?'json':null;
+ const syncedProvider267=(current?.provider==='lxns'||/落雪|LXNS/i.test(String(current?.meta?.provider||'')))?'lxns':(current?.provider==='direct'||current?.meta?.provider==='DeepChuni 直连')?'direct':(current?.provider==='rinnet'||current?.meta?.authMethod==='rinnet')?'rinnet':(current?.provider==='shironet'||current?.meta?.authMethod==='shironet')?'shironet':(current?.provider==='munet'||current?.meta?.authMethod==='munet')?'munet':(current?.provider==='json'||current?.meta?.provider==='JSON 导入')?'json':null;
  const synced267=syncedProvider267&&!theoretical&&typeof syncedPlayerStats==='function'?syncedPlayerStats(syncedProvider267,current?.player):null;
- const syncedOpHTML267=synced267&&synced267.op!=null?`<span class="player-op-value net-op272" title="${syncedProvider267==='lxns'?'落雪':syncedProvider267==='rinnet'?'RinNET':syncedProvider267==='shironet'?'ShiroNet':syncedProvider267==='json'?'导出存档':'NET'} 同步：游戏内游玩后才会更新${synced267.at?' · 最终游玩 '+esc(synced267.at):''}"><span class="op-label198">显示超越之力<span class="op-colon198">：</span></span><b>${opFixed(synced267.op)}${synced267.opPct!=null?` (${opFixed(synced267.opPct)}%)`:''}</b></span>`:'';
+ const syncedOpHTML267=synced267&&synced267.op!=null?`<span class="player-op-value net-op272" title="${syncedProvider267==='lxns'?'落雪':syncedProvider267==='rinnet'?'RinNET':syncedProvider267==='shironet'?'ShiroNet':syncedProvider267==='munet'?'MuNET':syncedProvider267==='json'?'导出存档':'NET'} 同步：游戏内游玩后才会更新${synced267.at?' · 最终游玩 '+esc(synced267.at):''}"><span class="op-label198">显示超越之力<span class="op-colon198">：</span></span><b>${opFixed(synced267.op)}${synced267.opPct!=null?` (${opFixed(synced267.opPct)}%)`:''}</b></span>`:'';
  const equippedTrophies297=theoretical?[]:(typeof selectedTrophies297==='function'?selectedTrophies297(trophyData,pref,p):(t?[t]:[]));
  const homeTrophyMarkup297=renderTrophyStack297(equippedTrophies297,theoretical);
  const homePenguinMarkup297=(siteUser&&!demo&&!isPreview197&&!theoretical&&pref.showHomePenguin!==false&&typeof window!=='undefined'&&typeof window.buildPenguinStageHtml244==='function')
@@ -1354,8 +1363,9 @@ function profileEditor(){settingsDraft={...preferences()};editorImage=null;const
    if(String(current?.sourceId)===String(sid)){toast('当前已在使用该数据源');return;}
    btn.disabled=true;
    try{
-    await loadCloud(sid);
     const meta=cloudSources.find(x=>String(x.id)===String(sid));
+    if(typeof window!=='undefined'&&typeof window.syncPureCnForActivatedSource105==='function')window.syncPureCnForActivatedSource105(meta);
+    await loadCloud(sid);
     const prov=typeof sourceProviderShort226==='function'?sourceProviderShort226(meta):'数据源';
     toast(`已切换数据源：${prov}${meta?.player?.name?' · '+meta.player.name:''}`);
     profileEditor();

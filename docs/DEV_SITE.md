@@ -49,7 +49,7 @@
 | **公开许愿箱与公告** | `mirror.mjs` 混合叠加：各页先列本地互动帖，再列同页正式站公开只读帖；一侧到末页后不再重复 | 仅读取公开帖子；测试交互完全留在 `deepchuni-dev-db` |
 | **公开个人展柜（`/u/:handle`）与劲敌 1v1** | 本地优先，本地 404 时只读镜像正式站主动开启的公开展柜（附完整 CSP/XFO/nosniff 安全响应头）；同时内置合成种子 `@dev-rival-ace` 与 `@dev-edge-ui` 覆盖长文本/高分/劲敌 1v1 边界 | 仅展示本人主动开启公开开关的展柜；本地劲敌与修改完全隔离 |
 | **正式站账号一键授权登录测试站** | PKCE S256 单向快照交接（`POST /api/dev-handoff/start` 按 IP 限流 → `https://deepchuni.xyz/dev-authorize` 明确同意 → 60 秒一次性 Code → `POST /api/dev-handoff/exchange`），快照以 `snap-*` 独立键落库并采用原子 `json_each` 增量同步 | 结构化白名单脱敏：绝不传递密码、Cookie、QQ、管理员权限、原始好友码、私服卡号或任何上游 Token；绝不覆盖测试站已有的个人实时数据源；新账号默认不上榜（正式站匿名则保持匿名），隐藏等级，展柜与劲敌默认关闭，后续以测试站独立设置为准 |
-| **个人实时成绩导入与同步** | 放开：`POST /api/public/preview-b50`（水鱼公开用户名）、`POST /api/sources` & `/api/sync`（仅白名单 `mode ∈ {'fish', 'personal'}` 个人令牌）、直连本地 HTML/书签推分（禁落雪写回）、CSV/JSON 文件导入、手工改分 | 继续 `403` 拦截私服卡号（`rinnet`/`shironet`）、落雪开发者密钥、云端代理链接（`cloud-ticket`/`clash.yaml`）与未配置的 OAuth |
+| **个人实时成绩导入与同步** | 放开：`POST /api/public/preview-b50`（水鱼公开用户名）、`POST /api/sources` & `/api/sync`（仅白名单 `mode ∈ {'fish', 'personal'}` 个人令牌）、直连本地 HTML/书签推分（禁落雪写回）、CSV/JSON 文件导入、手工改分 | 继续 `403` 拦截私服卡号（`rinnet`/`shironet`/`munet`）、落雪开发者密钥、云端代理链接（`cloud-ticket`/`clash.yaml`）与未配置的 OAuth |
 | **测试站独立后台（`/admin`）** | 支持在 GitHub `development` Environment 配置独立的 `DEV_ADMIN_TOKEN` 与测试管理员账号变量（与生产完全隔离） | 测试站 `/admin` 仅操作 `deepchuni-dev-db`；涉及生产监控的 `qqbot`/`cloudflare`/`resync-rinnet` 仍被边缘层 `403` |
 
 ---

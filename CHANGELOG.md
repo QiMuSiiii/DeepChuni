@@ -1,3 +1,17 @@
+# v349 · 新增 MuNET 私服卡号直连、样本与单曲榜/后台接入、绑定弹窗与数据源栏精修及桌面直连算分修复
+
+2026-12-21，基于 v348。
+
+- 变更：
+  - 新增 `MuNET` 私服 20 位 Aime 卡号只读直连导入（`src/rinnet-server.js`、`src/server.js`、`src/page.html`、`src/app.js`、`src/features.js`、`src/lxns79.js`、`src/refactor.js`、`src/penguin-dressup244.js`、`src/qqbot132.js`）：实现 11 位 Keychip 截断的 `Pragma: DFI` `PowerOn`（`play.mumur.net`）、固定 `aime.mumur.net:22345` AimeDB 卡号解析（AES-128-ECB）及 `ChuniServlet` `nextIndex` 循环分页全量拉取（突破 MuNET 单页 150 首上限，完整同步全部曲目成绩、角色真实等级、称号、Recent 与企鹅装扮）；Keychip 严格从服务端环境变量 `MUNET_KEYCHIP` 读取不入库，测试站维持生产隔离。
+  - `MuNET` 纳入站内样本、单曲排行榜（显示 `MuNET` 来源徽章）与管理后台（`src/domain.js`、`src/score-server.js`、`src/growth79-server.js`、`src/features107.js`、`src/features107.css`、`src/admin73.js`、`src/admin73.css`、`deploy/cloudflare/admin-console.mjs`、`docs/GAME_RULES.md`）：绑定或同步 `MuNET` 自动纳入站内群体样本（独立于国服主数据源，按 `MATE PLUS` 口径记录 Rating）；参与单曲排行榜并展示亮/暗双色 `.lb-prov-pill107.prov-munet`（「MuNET」）来源胶囊（不计入国服总 OP / Rating / 角色榜）；管理后台新增 `munet_users` 概览统计、`MuNET` 独立筛选标签、分段统计及「私服卡号 · MuNET」徽章。
+  - 绑定弹窗「目标私服」手机端单行紧凑不换行（`src/interface93.css`、`src/ui-system.css`）：将 `#privateServerRow` 锁死单行 `flex-wrap: nowrap`（总高 `≤38px`），「目标私服」标签禁止折行，`RinNET / ShiroNet / MuNET` 三等分紧凑胶囊在 `320px–1440px` 全视口与全部主题下零换行、零截断、零溢出。
+  - 修复数据源栏合并下拉省略号与成绩来源分段器高度字号不一致（`src/features105.js`、`src/features105.css`、`src/polish164.css`、`src/clean-ui174.css`、`src/core-polish198.css`、`src/ui-system.css`）：将 `#mergeStrategy105` 选项文案精简为「单源 / 最优 / 补全」并设 `text-overflow: clip` 彻底消除 `...` 省略号，保持与「管理数据源」等宽等高（`28px`）；清理旧 `.pure-cn-btn105` 冲突 `!important`，统一「含导入/手动」与「仅落雪/水鱼」为完全一致的 `28px` 外框 / `22px` 内胶囊分段器（同字号、同字重、同行高、垂直居中对齐；净减 66 处 `!important` 与 15 处 `:not(#_)`）。
+  - 修复桌面端国服「直连」开启「仅落雪/水鱼」时个人 OP/Rating 归零及顶部导航被吸顶顶栏遮挡（`src/features105.js`、`src/evolution.js`、`src/features.js`、`src/refactor.js`、`src/ui-system.css`）：将国服 `DeepChuni 直连`（`sourceTag === 'cn_arcade'`）纳入官方国服同步口径（`isCnProberSource164`），并将多源合并/成绩范围戳记（`effectiveScoresStamp105`）写入 `analysisContextKey()` 消除 `analysisCache84` 陈旧空数组缓存，切换至私服或文件导入数据源时自动复位至「含导入/手动」；将 `goto()` 中的 `.tabs.scrollIntoView({block:'start'})` 修正为滚动至页面顶部并补充全局 `scroll-padding-top: 68px`，消除登录后或切页时 `.workspace-heading` 与 `nav.tabs` 滑入吸顶 `header` 下方的问题；侧栏 `#playerCode` 同步遵循好友码隐私掩码。
+- 验证：新增 `tests/munet-private-card-browser.mjs`（验证 11 位 Keychip `PowerOn`、独立 `aime.mumur.net` AimeDB、320 谱面三页分页拉取、零密钥泄露、样本自动入池、单曲榜 `MuNET` 来源胶囊、后台 `MuNET` 筛选与统计、「目标私服」6 视口 × 5 皮肤零换行、数据源栏「单源/最优/补全」与分段按钮等高同字体，以及桌面 `LUMINOUS` 下国服直连 +「仅落雪/水鱼」非零算分与顶栏/标签栏零遮挡断言）通过；`tests/leaderboard-source-badges-browser.mjs`、`tests/shironet-private-card-browser.mjs`、`tests/deployment-isolation.mjs`、`tests/toolbox-ux.mjs`、`tests/first-load-budget.mjs`、`tests/v81_features.mjs`、`tests/mate-plus-full-sync.mjs`、`tests/v105_browser.mjs`、三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过。
+- 部署：在完整保留合作方 `v348`（PR `#109` 工具箱单行卡片排版与工具名称优化）全部改动的基础上顺延至 `v349`，同步推送测试站 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动同步 `MUNET_KEYCHIP` Secret 与正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：测试站 `dev.deepchuni.xyz` 按安全隔离规范不注入生产私服 Keychip，可通过正式站账号 PKCE 只读快照移交（`dev-handoff`）在测试站预览 `MuNET` 档案。
+
 # v348 · 工具箱单行卡片排版与工具名称优化
 
 2026-12-21，基于 v347。

@@ -95,6 +95,7 @@ function devHandoffProviderLabel(provider, mode) {
  if (provider === 'direct') return 'DeepChuni 直连';
  if (provider === 'rinnet') return 'RinNET 私服';
  if (provider === 'shironet') return 'ShiroNet 私服';
+ if (provider === 'munet') return 'MuNET 私服';
  if (provider === 'json') return 'JSON 导入';
  if (provider === 'csv') return 'CSV 导入';
  return String(provider || '成绩档案');

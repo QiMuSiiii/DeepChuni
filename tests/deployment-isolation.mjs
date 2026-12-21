@@ -13,7 +13,7 @@ for (const f of ['.github/dev/**', '.github/workflows/deploy-dev.yml', '.github/
 }
 assert.match(dev, /push:\s*branches: \[dev\]/);
 assert.ok(dev.includes("github.ref == 'refs/heads/dev'"));
-assert.doesNotMatch(dev, /WRANGLER_PROD|wrangler\.prod|secrets\.RENDER_|secrets\.QQ_|secrets\.ADMIN_TOKEN|secrets\.DATA_KEY|secrets\.RINNET_|secrets\.SHIRONET_|--keep-vars/);
+assert.doesNotMatch(dev, /WRANGLER_PROD|wrangler\.prod|secrets\.RENDER_|secrets\.QQ_|secrets\.ADMIN_TOKEN|secrets\.DATA_KEY|secrets\.RINNET_|secrets\.SHIRONET_|secrets\.MUNET_|--keep-vars/);
 assert.doesNotMatch(dev.split('\n  publish:')[0], /secrets\./);
 assert.match(dev, /d1 migrations apply deepchuni-dev-db --remote/);
 assert.match(dev, /d1 execute deepchuni-dev-db --remote --yes --file \.\/dev-seed\.sql/);
@@ -44,7 +44,8 @@ const sec = buildDevSecrets({
   DEV_ADMIN_TOKEN: 'dev-admin-token-at-least-24-chars',
   RENDER_SHARED_SECRET: 'must-not-appear',
   QQ_BOT_SECRET: 'must-not-appear',
-  RINNET_KEYCHIP: 'must-not-appear'
+  RINNET_KEYCHIP: 'must-not-appear',
+  MUNET_KEYCHIP: 'must-not-appear'
 });
 assert.deepEqual(Object.keys(sec).sort(), ['ADMIN_TOKEN', 'DATA_KEY']);
 

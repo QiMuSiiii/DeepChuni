@@ -52,7 +52,7 @@ function sampleIdentityKeys226(provider,friendCode,summaryMeta){
  const keys=[];
  const fc=String(friendCode||'').trim();
  if(provider==='fish'&&fc)keys.push('fish:'+fc.normalize('NFKC').toLowerCase());
- if((provider==='rinnet'||provider==='shironet')&&fc)keys.push(provider+':'+fc);
+ if((provider==='rinnet'||provider==='shironet'||provider==='munet')&&fc)keys.push(provider+':'+fc);
  if(/^\d{5,20}$/.test(fc))keys.push('fc:'+fc);
  let metaFc='';
  try{metaFc=String(JSON.parse(summaryMeta||'{}')?.player?.friend_code||'').trim();}catch{}
@@ -68,7 +68,7 @@ function nonSampleReason108(r,sampleOwnersByKey=null){
  if(Number(r.sample_opted_out)===1)return {kind:'withdrawn',reason:'用户或管理员主动撤回'};
  if(r.provider==='csv')return {kind:'unjoinable',reason:'CSV 导入暂不纳入样本'};
  if(r.mode==='developer')return {kind:'unjoinable',reason:'开发者查分数据不完整'};
- if(tag!=='cn_arcade'&&!['json','rinnet','shironet'].includes(r.provider))return {kind:'unjoinable',reason:`归属标签 (${tag}) 非国服街机`};
+ if(tag!=='cn_arcade'&&!['json','rinnet','shironet','munet'].includes(r.provider))return {kind:'unjoinable',reason:`归属标签 (${tag}) 非国服街机`};
  if(Number(r.sample_eligible)===0||(partial&&r.provider!=='json'))return {kind:'unjoinable',reason:'部分残缺或禁止入池数据'};
  if(sampleOwnersByKey&&sampleOwnersByKey.size){
   const keys=sampleIdentityKeys226(r.provider,r.friend_code,r.summary_meta);
@@ -265,7 +265,7 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   if(s.provider==='manual')continue;
   let meta={};
   try{meta=JSON.parse(s.summary_meta||'{}');}catch{}
-  const isPrivCard=s.provider==='rinnet'||s.provider==='shironet';
+  const isPrivCard=s.provider==='rinnet'||s.provider==='shironet'||s.provider==='munet';
   let rating=(s.provider==='json'||isPrivCard)?(meta.mateRating??meta.player?.rating??null):(meta.cnRating??meta.player?.rating??sampleBySource.get(s.id)??null);
   if(rating!=null)rating=Number(rating);
   if(!Number.isFinite(rating)||rating<=0)rating=null;
@@ -292,7 +292,7 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   sourcesByUser.get(s.user_id).push(enriched);
  }
  const now=Date.now();
- const providerCounts={all:0,lxns:0,fish:0,direct:0,private_card:0,rinnet:0,shironet:0,json:0,csv:0,unbound:0};
+ const providerCounts={all:0,lxns:0,fish:0,direct:0,private_card:0,rinnet:0,shironet:0,munet:0,json:0,csv:0,unbound:0};
  const privacyCounts={all:0,public:0,anonymous:0,off:0,hideLevel:0};
  const boardCounts={all:0,rainbow:0,platina:0,gold:0,silver:0,none:0};
  const sampleStatusCounts={all:0,enrolled:0,withdrawn:0,unjoinable:0};
@@ -307,7 +307,7 @@ async function buildAdminUsersDataset107(env,ctx=null,forceFresh=false){
   const sampleStatus=sampleUserIds.has(u.id)?'enrolled':withdrawnUserIds.has(u.id)?'withdrawn':'unjoinable';
   providerCounts.all++;
   if(!list.length)providerCounts.unbound++;
-  if(providers.some(p=>p==='rinnet'||p==='shironet'))providerCounts.private_card++;
+  if(providers.some(p=>p==='rinnet'||p==='shironet'||p==='munet'))providerCounts.private_card++;
   for(const p of providers)if(Object.hasOwn(providerCounts,p))providerCounts[p]++;
   privacyCounts.all++;
   if(privacy.mode==='anonymous')privacyCounts.anonymous++;
@@ -533,6 +533,7 @@ export async function adminConsole(request,env,ctx=null){
     private_card_users:dataset.providerCounts.private_card,
     rinnet_users:dataset.providerCounts.rinnet,
     shironet_users:dataset.providerCounts.shironet,
+    munet_users:dataset.providerCounts.munet,
     json_users:dataset.providerCounts.json,
     samples:dataset.samplesCount,
     unjoinable_samples:dataset.nonSample.unjoinable.length,
@@ -587,11 +588,11 @@ export async function adminConsole(request,env,ctx=null){
    const projected=[];
    for(const u of dataset.allUsers){
     if(providerFilter==='unbound'&&u.sourcesList.length>0)continue;
-    if(providerFilter==='private_card'&&!u.providers.some(p=>p==='rinnet'||p==='shironet'))continue;
-    if(['lxns','fish','direct','rinnet','shironet','json','csv'].includes(providerFilter)&&!u.providers.includes(providerFilter))continue;
+    if(providerFilter==='private_card'&&!u.providers.some(p=>p==='rinnet'||p==='shironet'||p==='munet'))continue;
+    if(['lxns','fish','direct','rinnet','shironet','munet','json','csv'].includes(providerFilter)&&!u.providers.includes(providerFilter))continue;
     const chosenSource=providerFilter==='private_card'
-     ?u.sourcesList.find(s=>s.provider==='rinnet'||s.provider==='shironet')
-     :['lxns','fish','direct','rinnet','shironet','json','csv'].includes(providerFilter)
+     ?u.sourcesList.find(s=>s.provider==='rinnet'||s.provider==='shironet'||s.provider==='munet')
+     :['lxns','fish','direct','rinnet','shironet','munet','json','csv'].includes(providerFilter)
      ?u.sourcesList.find(s=>s.provider===providerFilter)
      :(u.sourcesList[0]||null);
     const rating=chosenSource?(chosenSource.rating??(chosenSource.provider!=='json'?u.fallbackSampleRating:null)):null;
@@ -634,7 +635,7 @@ export async function adminConsole(request,env,ctx=null){
    const bandMap=new Map();
    for(const row of projected){
     const key=row.ratingBand;
-    if(!bandMap.has(key))bandMap.set(key,{band:key,label:row.ratingBandLabel,min:row.ratingBandMin,count:0,lxns:0,fish:0,direct:0,private_card:0,rinnet:0,shironet:0,json:0});
+    if(!bandMap.has(key))bandMap.set(key,{band:key,label:row.ratingBandLabel,min:row.ratingBandMin,count:0,lxns:0,fish:0,direct:0,private_card:0,rinnet:0,shironet:0,munet:0,json:0});
     const entry=bandMap.get(key);
     entry.count++;
     if(row.activeProvider==='lxns')entry.lxns++;
@@ -642,6 +643,7 @@ export async function adminConsole(request,env,ctx=null){
     else if(row.activeProvider==='direct')entry.direct++;
     else if(row.activeProvider==='rinnet'){entry.rinnet++;entry.private_card++;}
     else if(row.activeProvider==='shironet'){entry.shironet++;entry.private_card++;}
+    else if(row.activeProvider==='munet'){entry.munet++;entry.private_card++;}
     else if(row.activeProvider==='json')entry.json++;
    }
    const ratingBands=[...bandMap.values()].sort((a,b)=>{
@@ -837,8 +839,8 @@ export async function adminConsole(request,env,ctx=null){
    invalidateAdminCaches166(env);
    const b=await input(request),offset=integer(b.offset,0,1000000,0),limit=integer(b.limit,1,25,10),resetInvalid=b.resetInvalid!==false;
    if(offset===0&&resetInvalid){
-    await env.DB.prepare("UPDATE sources SET sample_eligible=1 WHERE provider IN ('rinnet','json') AND COALESCE(sample_eligible,0)=0").run().catch(()=>{});
-    await env.DB.prepare("DELETE FROM samples WHERE sample_key IN (SELECT s.sample_key FROM samples s LEFT JOIN sources src ON src.id=s.source_id LEFT JOIN users u ON u.id=s.user_id WHERE src.id IS NULL OR src.provider IN ('csv','manual') OR src.mode IN ('csv','manual') OR COALESCE(src.sample_opted_out,0)=1 OR COALESCE(src.sample_eligible,1)=0 OR (src.provider NOT IN ('rinnet','json') AND u.active_source_id IS NOT NULL AND s.source_id!=u.active_source_id))").run().catch(()=>{});
+    await env.DB.prepare("UPDATE sources SET sample_eligible=1 WHERE provider IN ('rinnet','shironet','munet','json') AND COALESCE(sample_eligible,0)=0").run().catch(()=>{});
+    await env.DB.prepare("DELETE FROM samples WHERE sample_key IN (SELECT s.sample_key FROM samples s LEFT JOIN sources src ON src.id=s.source_id LEFT JOIN users u ON u.id=s.user_id WHERE src.id IS NULL OR src.provider IN ('csv','manual') OR src.mode IN ('csv','manual') OR COALESCE(src.sample_opted_out,0)=1 OR COALESCE(src.sample_eligible,1)=0 OR (src.provider NOT IN ('rinnet','shironet','munet','json') AND u.active_source_id IS NOT NULL AND s.source_id!=u.active_source_id))").run().catch(()=>{});
     await env.DB.prepare('DELETE FROM sample_charts WHERE score < 950000').run().catch(()=>{});
    }
    const totalRow=(await env.DB.prepare("SELECT COUNT(DISTINCT user_id) AS n FROM sources WHERE provider!='manual'").first())||{n:0};
@@ -850,7 +852,7 @@ export async function adminConsole(request,env,ctx=null){
      if(!u)continue;
      let src=u.active_source_id?await env.DB.prepare("SELECT * FROM sources WHERE id=? AND user_id=? AND provider!='manual'").bind(u.active_source_id,u.id).first():null;
      if(!src)src=await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider!='manual' ORDER BY COALESCE(json_extract(preferences,'$.quickSyncPriority'),0) DESC, synced_at DESC LIMIT 1").bind(u.id).first();
-     const extraSources=(await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider IN ('rinnet','json') AND COALESCE(sample_opted_out,0)=0").bind(u.id).all()).results||[];
+     const extraSources=(await env.DB.prepare("SELECT * FROM sources WHERE user_id=? AND provider IN ('rinnet','shironet','munet','json') AND COALESCE(sample_opted_out,0)=0").bind(u.id).all()).results||[];
      const targets=[];
      const seenIds=new Set();
      if(src){targets.push({src,makeActive:!u.active_source_id});seenIds.add(src.id);}

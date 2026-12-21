@@ -151,22 +151,23 @@ try {
       const header = document.querySelector('body > header');
       const headBtns = [...document.querySelectorAll('.headright .btn')].filter(b => getComputedStyle(b).display !== 'none');
       const qLabels = [...document.querySelectorAll('#constantTools > label')];
+      const qControls = [...document.querySelectorAll('#constantTools > label > select, #constantTools > #includeDeletedWrap164')];
       const qt = document.querySelector('#constantTools');
       return {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         headerHeight: header.getBoundingClientRect().height,
         btnSpread: Math.max(...headBtns.map(b => b.getBoundingClientRect().top)) - Math.min(...headBtns.map(b => b.getBoundingClientRect().top)),
         // The scope bar joins #constantTools as its own full-width row on mobile;
-        // measure the 曲库/定数版本 row itself.
+        // measure the 曲库 / 定数版本 / 含删除曲 row itself (bottoms aligned on one grid row).
         queryHeight: Math.max(...qLabels.map(l => l.getBoundingClientRect().bottom)) - qt.getBoundingClientRect().top,
         queryCount: qLabels.length,
-        querySpread: Math.max(...qLabels.map(l => l.getBoundingClientRect().top)) - Math.min(...qLabels.map(l => l.getBoundingClientRect().top))
+        querySpread: Math.max(...qControls.map(el => el.getBoundingClientRect().bottom)) - Math.min(...qControls.map(el => el.getBoundingClientRect().bottom))
       };
     });
     assert.ok(m.overflow <= 1, `mobile profile overflow ${m.overflow}`);
     assert.ok(m.headerHeight <= 54, `mobile header too tall / wrapped: ${m.headerHeight}px`);
     assert.ok(m.btnSpread <= 3, `mobile header buttons wrapped: ${m.btnSpread}px`);
-    assert.equal(m.queryCount, 2);
+    assert.equal(m.queryCount, 3);
     assert.ok(m.queryHeight <= 72, `mobile #constantTools too tall / wrapped: ${m.queryHeight}px`);
     assert.ok(m.querySpread <= 3, `mobile 曲库/定数版本 wrapped: ${m.querySpread}px`);
     return m;
@@ -176,11 +177,11 @@ try {
   // Also check 320px narrow mobile never wraps or overflows!
   await mpage.setViewportSize({ width: 320, height: 844 });
   const m320 = await mpage.evaluate(() => {
-    const qLabels = [...document.querySelectorAll('#constantTools > label')];
+    const qControls = [...document.querySelectorAll('#constantTools > label > select, #constantTools > #includeDeletedWrap164')];
     return {
       overflow: document.documentElement.scrollWidth - window.innerWidth,
       headerHeight: document.querySelector('body > header').getBoundingClientRect().height,
-      querySpread: Math.max(...qLabels.map(l => l.getBoundingClientRect().top)) - Math.min(...qLabels.map(l => l.getBoundingClientRect().top))
+      querySpread: Math.max(...qControls.map(el => el.getBoundingClientRect().bottom)) - Math.min(...qControls.map(el => el.getBoundingClientRect().bottom))
     };
   });
   assert.ok(m320.overflow <= 1, `320px mobile overflow ${m320.overflow}`);
@@ -197,7 +198,7 @@ try {
   await mpage.waitForFunction(() => !!queryCatalog && !queryBusy && !document.querySelector('#viewNote').hidden);
   const b50Settings = await mpage.evaluate(() => ({closed:!document.querySelector('#recordsOptions88').open,controls:document.querySelectorAll('#constantTools > label').length,scopeVisible:document.querySelector('#rankingMode').getBoundingClientRect().width>0}));
   assert.ok(b50Settings.closed&&b50Settings.scopeVisible,'mobile B50 keeps scope visible and secondary controls folded');
-  assert.equal(b50Settings.controls,3,'region, constants and the optional filter remain available (art theme lives in 外观设置 since v342)');
+  assert.equal(b50Settings.controls,4,'region, constants, include-deleted and the optional filter remain available (art theme lives in 外观设置 since v342)');
   assert.match((await mpage.locator('#viewNote .b50-stat-summary').innerText()).split('\n')[0].trim(), /^均分：\d+\.\d{4}（Old \d+\.\d{4} \+ New \d+\.\d{4}）$/);
   await mpage.screenshot({ path: `${out}/mobile-xvx-b50.png` });
 

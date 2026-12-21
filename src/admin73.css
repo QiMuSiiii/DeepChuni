@@ -612,6 +612,7 @@ td button { padding: 5px 10px; min-height: 32px; font-size: 12px; }
 .admin-prov-badge107.prov-direct { background: #e0f7fa; color: #0e6b7a; border: 1px solid #80deea; }
 .admin-prov-badge107.prov-rinnet { background: #fce7f3; color: #9d174d; border: 1px solid #f4b6d2; }
 .admin-prov-badge107.prov-shironet { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+.admin-prov-badge107.prov-munet { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
 .admin-prov-badge107.prov-json { background: #f3ecff; color: #623794; border: 1px solid #d0b8f3; }
 .admin-prov-badge107.prov-csv { background: #fff6e6; color: #8f5b14; border: 1px solid #edd09f; }
 .admin-prov-badge107.prov-none { background: #f3f1f7; color: #7e728e; border: 1px solid #dad3e4; }

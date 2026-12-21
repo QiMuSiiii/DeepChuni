@@ -6,30 +6,16 @@
  background:var(--glass-surface);box-shadow:var(--glass-shadow);
  box-sizing:border-box;max-width:100%;
 }
-.pure-cn-btn105{
- display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px;
- min-height:36px!important;height:36px!important;padding:0 10px!important;border-radius:10px!important;
- font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important;box-sizing:border-box!important;
- background:var(--glass-pill)!important;border:1px solid var(--glass-border-accent)!important;
- box-shadow:0 2px 8px rgba(62,44,108,.06),inset 0 1px 0 rgba(255,255,255,.72)!important;
- color:#35274c!important;margin:0!important;
-}
-body[data-art-theme=mate] .pure-cn-btn105{
- color:#533b0a!important;
-}
-.pure-cn-btn105[aria-pressed="true"],.pure-cn-btn105.is-active{
- background:linear-gradient(135deg,#2bb9ca,#6866d6)!important;color:#fff!important;border-color:transparent!important;
-}
 .merge-control105{
  display:block;width:auto;min-width:0;
  margin:0;padding:0;border:0;background:none;box-shadow:none;
 }
 .merge-control105 select{
  display:block;width:auto;max-width:100%;min-width:0;
- min-height:28px;height:28px;padding:0 26px 0 10px;border-radius:8px;
+ min-height:28px;height:28px;padding:0 22px 0 10px;border-radius:8px;
  font-size:12px;font-weight:700;box-sizing:border-box;
  background:var(--glass-pill);border:1px solid var(--glass-border-accent);
- color:var(--ds-ink-2,#35274c);text-overflow:ellipsis;
+ color:var(--ds-ink-2,#35274c);text-overflow:clip;
 }
 body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)}
 
@@ -93,12 +79,11 @@ body[data-art-theme=mate] .merge-control105 select{color:var(--ds-ink-2,#533b0a)
   align-items:stretch!important;width:100%!important;margin:0!important;padding:0!important;
   border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
  }
- #recordsOptions88 #v105ScopeBar>.pure-cn-btn105,
  #recordsOptions88 #v105ScopeBar>.merge-control105 select{
-  width:100%!important;min-width:0!important;max-width:100%!important;
-  min-height:36px!important;height:36px!important;padding:0 6px!important;
-  font-size:12px!important;font-weight:700!important;border-radius:10px!important;
-  justify-content:center!important;box-sizing:border-box!important;margin:0!important;
+  width:100%;min-width:0;max-width:100%;
+  min-height:28px;height:28px;padding:0 22px 0 10px;
+  font-size:12px;font-weight:700;border-radius:8px;
+  box-sizing:border-box;margin:0;text-overflow:clip;
  }
 }
 

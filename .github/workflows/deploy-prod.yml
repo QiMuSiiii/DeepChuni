@@ -156,8 +156,12 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MUNET_KEYCHIP: ${{ secrets.MUNET_KEYCHIP }}
         run: |
           set -o pipefail
+          if [ -n "${MUNET_KEYCHIP:-}" ]; then
+            printf '%s' "$MUNET_KEYCHIP" | npx --yes wrangler secret put MUNET_KEYCHIP --config deploy/cloudflare/wrangler.prod.jsonc
+          fi
           npx --yes wrangler deploy --config deploy/cloudflare/wrangler.prod.jsonc --keep-vars 2>&1 | tee "$RUNNER_TEMP/wrangler-deploy.log"
           id=$(grep -oE 'Current Version ID: [0-9a-f-]{36}' "$RUNNER_TEMP/wrangler-deploy.log" | tail -n 1 | sed 's/.*: //')
           [ -n "$id" ] || echo "::warning::Could not read the Worker version ID from wrangler output"

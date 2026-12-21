@@ -1140,7 +1140,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .btn.gold,
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .btn.active,
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .score-scope-btn164.active,
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]) {
   background: var(--cu-accent) !important;
   background-image: none !important;
@@ -1171,11 +1170,6 @@ body[data-ui-style="clean"] #recordsTools .record-segments {
   background-image: none !important;
   color: var(--cu-ink-2) !important;
   border-color: var(--cu-border) !important;
-}
-body[data-ui-style="clean"] .score-scope-btn164 {
-  background: transparent !important;
-  color: var(--cu-ink-2) !important;
-  border-color: transparent !important;
 }
 
 /* Primary Panel Containers */

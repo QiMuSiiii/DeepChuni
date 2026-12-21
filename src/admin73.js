@@ -54,6 +54,7 @@ const providerBadge107=p=>({
  direct:'<span class="admin-prov-badge107 prov-direct">直连</span>',
  rinnet:'<span class="admin-prov-badge107 prov-rinnet">私服卡号 · RinNET</span>',
  shironet:'<span class="admin-prov-badge107 prov-shironet">私服卡号 · ShiroNet</span>',
+ munet:'<span class="admin-prov-badge107 prov-munet">私服卡号 · MuNET</span>',
  private_card:'<span class="admin-prov-badge107 prov-rinnet">私服卡号</span>',
  json:'<span class="admin-prov-badge107 prov-json">JSON · MATE</span>',
  csv:'<span class="admin-prov-badge107 prov-csv">CSV</span>'
@@ -171,7 +172,7 @@ async function view(name,prefetchedOverview=null,forceFresh=false){
    const cards=[
     ['users','注册用户','24h 活跃 '+Number(st.visited_today||0)+' 人 · 7日 '+Number(st.visited_7d||0)+' 人',''],
     ['total_visits','累计访问次数','全站用户累计访问计数','accent-cyan'],
-    ['sources','绑定数据源','落雪 '+Number(st.lxns_users||0)+' · 水鱼 '+Number(st.fish_users||0)+' · 直连 '+Number(st.direct_users||0)+' · 私服卡号 '+Number(st.private_card_users??(Number(st.rinnet_users||0)+Number(st.shironet_users||0)))+' · JSON '+Number(st.json_users||0),'accent-emerald'],
+    ['sources','绑定数据源','落雪 '+Number(st.lxns_users||0)+' · 水鱼 '+Number(st.fish_users||0)+' · 直连 '+Number(st.direct_users||0)+' · 私服卡号 '+Number(st.private_card_users??(Number(st.rinnet_users||0)+Number(st.shironet_users||0)+Number(st.munet_users||0)))+'（MuNET '+Number(st.munet_users||0)+'） · JSON '+Number(st.json_users||0),'accent-emerald'],
     ['anonymous_users','榜单匿名用户','不参与排名 '+Number(st.opted_out_users||0)+' 人 · 隐藏等级 '+Number(st.hide_level_users||0)+' 人','accent-violet','jump_anon'],
     ['sample_charts','样本谱面','在池 '+Number(st.samples||0).toLocaleString()+' 人','accent-cyan'],
     ['unjoinable_samples','无法加入样本','未绑定/不完整/非国服街机','accent-amber'],
@@ -303,7 +304,7 @@ document.addEventListener('visibilitychange',()=>{
 async function users(ticket=++state.request,forceFresh=false){
  const d=await api(buildUsersQuery115(),'GET',null,{fresh:forceFresh});
  if(ticket!==state.request)return;
- const pc=d.providerCounts||{all:d.total,lxns:0,fish:0,direct:0,private_card:0,rinnet:0,shironet:0,json:0,csv:0,unbound:0};
+ const pc=d.providerCounts||{all:d.total,lxns:0,fish:0,direct:0,private_card:0,rinnet:0,shironet:0,munet:0,json:0,csv:0,unbound:0};
  const prc=d.privacyCounts||{all:pc.all,public:0,anonymous:0,off:0,hideLevel:0};
  const bc=d.boardCounts||{all:pc.all,rainbow:0,platina:0,gold:0,silver:0,none:0};
  const sc=d.sampleStatusCounts||{all:pc.all,enrolled:0,withdrawn:0,unjoinable:0};
@@ -313,7 +314,8 @@ async function users(ticket=++state.request,forceFresh=false){
   ['lxns','落雪 LXNS',pc.lxns||0],
   ['fish','水鱼 Fish',pc.fish||0],
   ['direct','直连',pc.direct||0],
-  ['private_card','私服卡号',pc.private_card??((pc.rinnet||0)+(pc.shironet||0))],
+  ['private_card','私服卡号',pc.private_card??((pc.rinnet||0)+(pc.shironet||0)+(pc.munet||0))],
+  ['munet','MuNET',pc.munet||0],
   ['json','JSON (MATE)',pc.json||0],
   ['unbound','未绑定',pc.unbound||0]
  ].map(([key,label,cnt])=>`<button type="button" class="admin-prov-tab107 ${state.provider===key&&state.privacy!=='anonymous'?'active':''}" data-prov-filter="${key}"><span>${label}</span><b>${Number(cnt).toLocaleString()}</b></button>`).join('')
@@ -330,8 +332,8 @@ async function users(ticket=++state.request,forceFresh=false){
   if(b.lxns)srcParts.push(`落雪 ${b.lxns}`);
   if(b.fish)srcParts.push(`水鱼 ${b.fish}`);
   if(b.direct)srcParts.push(`直连 ${b.direct}`);
-  const privBandCnt=b.private_card??((b.rinnet||0)+(b.shironet||0));
-  if(privBandCnt)srcParts.push(`私服卡号 ${privBandCnt}`);
+  const privBandCnt=b.private_card??((b.rinnet||0)+(b.shironet||0)+(b.munet||0));
+  if(privBandCnt)srcParts.push(`私服卡号 ${privBandCnt}${b.munet?` (MuNET ${b.munet})`:''}`);
   if(b.json)srcParts.push(`JSON ${b.json}`);
   return `<button type="button" class="admin-band-chip107 ${tier} ${state.ratingBand===b.band?'active':''}" data-band-filter="${esc(b.band)}" title="点击筛选 ${esc(b.label)} 分段玩家"><div class="band-top107"><span class="band-label107">${esc(b.label)}</span><b class="band-count107">${b.count} 人</b></div>${isUnrated?'':`<div class="band-bar-track107"><i class="band-bar-fill107" style="width:${pct}%"></i></div>`}<small class="band-src-meta107">${srcParts.length?srcParts.join(' · '):(isUnrated?'暂无有效定数成绩':'—')}</small></button>`;
  }).join('')}</div>`:''}</div>`:'';
