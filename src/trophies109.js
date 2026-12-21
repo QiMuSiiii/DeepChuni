@@ -1,9 +1,11 @@
 const TROPHY_GROUPS109=[
+ /*@site-only*/ ['site','站内称号'],
  ['version','版本完美称号'],['aj-mas','全正义【MAS】'],['aj-ult','全正义【ULT】'],['aj-exp','全正义【EXP】'],
  ['rainbow','虹'],['platina','白金'],['gold','金'],['silver','银'],['normal','普通']
 ];
 
 function trophyGroup109(trophy){
+ /*@site-only*/ if(trophy?.group==='site'||trophy?.source==='site')return 'site';
  if(versionTrophyTier108(trophy)||trophy?.art||trophy?.color==='image')return 'version';
  const saved=trophy?.group;
  if(TROPHY_GROUPS109.some(([id])=>id===saved&&id!=='version'))return saved;

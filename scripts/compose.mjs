@@ -253,7 +253,8 @@ const renderBundle=[
  'const FITTED_CONSTANTS188={v:221,m:{},src:{}};',
  renderRegistrySrc,
  await readSrc('domain.js'),
- await readSrc('trophies109.js'),
+ // Website-only categories do not participate in the standalone game renderer.
+ (await readSrc('trophies109.js')).replace(/^ *\/\*@site-only\*\/.*\n/gm,''),
  await readSrc('performance-domain104.js'),
  await readSrc('creator-search103.js'),
  await readSrc('score-domain.js'),
