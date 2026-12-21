@@ -14,7 +14,7 @@
   profile:{title:'个人主页',sub:'玩家资料、Rating 与总 OP 概览'},
   records:{title:'乐曲成绩',sub:'B50 分表、全部谱面与最近游玩'},
   op:{title:'分类 OP',sub:'按等级、难度、版本与乐曲分类追踪进度'},
-  versions:{title:'收藏品进度',sub:'版本称号、段位、地图奖励与角色进度'},
+  versions:{title:'收藏品进度',sub:'版本称号、段位、底板、地图奖励与角色进度'},
   community:{title:'统计数据',sub:'站内与站外谱面达成率对照'},
   calculator:{title:'计算器',sub:'单谱 OP 与单曲 Rating 精确测算'},
   leaderboard:{title:'排行榜',sub:'站内 OP、Rating、单曲与角色排行'},

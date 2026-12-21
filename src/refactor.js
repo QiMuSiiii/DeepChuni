@@ -1446,14 +1446,29 @@ function versionTrophyArt(t,achieved=false){
 let versionSubTab120='trophies';
 if(typeof window!=='undefined'){
  window.openVersionCourseProgress120=()=>{versionSubTab120='courses';goto('versions');};
+ window.openVersionPlateProgress=()=>{versionSubTab120='plates';goto('versions');};
  window.openVersionMapRewards125=()=>{versionSubTab120='maps';goto('versions');};
  window.openVersionMyCharacters137=()=>{versionSubTab120='characters';goto('versions');};
 }
+function plateRegionBase(){
+ const base=typeof parseLibraryRegion164==='function'?parseLibraryRegion164(libraryRegion).base:(libraryRegion==='cn'?'cn':libraryRegion==='intl'?'intl':'jp');
+ return base==='intl'?'intl':base==='jp'?'jp':'cn';
+}
+function mountPlateProgress(host,regionBase,opts){
+ if(typeof window.renderPlateProgressSection==='function'){window.renderPlateProgressSection(host,regionBase,opts);return;}
+ host.innerHTML='<p class="note" role="status">正在加载底板进度…</p>';
+ if(typeof window.ensureChunk198==='function'){
+  window.ensureChunk198('plate-progress').then(()=>{
+   if(host.isConnected&&versionSubTab120==='plates'&&typeof window.renderPlateProgressSection==='function')window.renderPlateProgressSection(host,regionBase,opts);
+  }).catch(err=>{if(host.isConnected)host.innerHTML=`<p class="note" role="status">底板进度加载失败：${esc(err?.message||'请重试')}</p>`;});
+ }
+}
 function renderVersionPage(){
- const isTrophies=versionSubTab120==='trophies',isCourses=versionSubTab120==='courses',isMaps=versionSubTab120==='maps',isCharacters=versionSubTab120==='characters';
+ const isTrophies=versionSubTab120==='trophies',isCourses=versionSubTab120==='courses',isPlates=versionSubTab120==='plates',isMaps=versionSubTab120==='maps',isCharacters=versionSubTab120==='characters';
  const subTabsHTML=`<div class="v105-subtabs version-subtabs120" role="tablist" aria-label="收藏品进度视图">
   <button type="button" class="btn small ${isTrophies?'gold active':''}" data-ver-subtab="trophies" role="tab" aria-selected="${isTrophies}">版本称号</button>
   <button type="button" class="btn small ${isCourses?'gold active':''}" data-ver-subtab="courses" role="tab" aria-selected="${isCourses}">段位进度</button>
+  <button type="button" class="btn small ${isPlates?'gold active':''}" data-ver-subtab="plates" role="tab" aria-selected="${isPlates}">底板进度</button>
   <button type="button" class="btn small ${isMaps?'gold active':''}" data-ver-subtab="maps" role="tab" aria-selected="${isMaps}">地图奖励</button>
   <button type="button" class="btn small ${isCharacters?'gold active':''}" data-ver-subtab="characters" role="tab" aria-selected="${isCharacters}">我的角色</button>
  </div>`;
@@ -1467,6 +1482,14 @@ function renderVersionPage(){
   $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}</div><section id="versionCourseHost120" class="version-course-host120"><p class="note">正在加载官方段位进度…</p></section>`;
   $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
   if(window.DeepChuni105?.renderCourseSection)window.DeepChuni105.renderCourseSection($('#versionCourseHost120'),{showMastery:true});
+  return;
+ }
+ if(isPlates){
+  const regBase=plateRegionBase();
+  $('#versionPage').innerHTML=`<div class="section-title version-heading"><h2>收藏品进度</h2>${subTabsHTML}<div class="version-trophy-controls120"><label>曲库 <select id="plateRegion" aria-label="底板进度曲库"><option value="cn" ${regBase==='cn'?'selected':''}>国服</option><option value="intl" ${regBase==='intl'?'selected':''}>国际服</option><option value="jp" ${regBase==='jp'?'selected':''}>日服</option></select></label></div></div><section id="versionPlateHost" class="version-plate-host"></section>`;
+  $$('#versionPage [data-ver-subtab]').forEach(b=>b.onclick=()=>{versionSubTab120=b.dataset.verSubtab;renderVersionPage();});
+  $('#plateRegion').onchange=e=>{libraryRegion=e.target.value;constantVersion=defaultConstantVersion(libraryRegion);changeQueryCatalog();};
+  mountPlateProgress($('#versionPlateHost'),regBase);
   return;
  }
  if(isMaps){
