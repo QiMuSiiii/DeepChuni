@@ -83,6 +83,7 @@ function jumpToMatrix(level,mark){
 const HOME_SHORTCUTS_KEY='chuni-home-shortcuts';
 const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
+ {id:'annual-report',homeId:'homeAnnualReport',shortLabel:'年度报告',label:'年度报告',icon:'',desc:'自定义填写年度成绩、代表曲与寄语，生成精美主题年报长图',run:()=>typeof window.openAnnualReportDialog==='function'&&window.openAnnualReportDialog()},
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},

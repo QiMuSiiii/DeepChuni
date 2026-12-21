@@ -16,6 +16,8 @@ const BUDGET = {
   maxAppCssRawKB: 1640,
   maxAppCssBrKB: 226,
   forbidOnBoot: [
+    /^\/chunks\/annual-report\.js/,
+    /^\/theme-css\/annual-report\.css/,
     /^\/api\/community\/chunirec/,
     /^\/api\/catalog\?fast=1/,
     /^\/chunks\/pinyin\.js/,
