@@ -1,3 +1,13 @@
+# v350 · 手机端数据源栏按需收起第二行空白
+
+2026-12-21，基于 v349。
+
+- 变更：
+  - 手机端主页数据源栏（`.home-source-bar226`）按需收起第二行空白（`src/ui-system.css`）：当账号仅绑定国服官方同步源（如「直连 + 落雪」）且无本地导入/手动改分时，`#scoreScopeWrap164`（「含导入/手动 | 仅落雪/水鱼」）按需自动隐藏；此时移动端（`≤760px` 及 `≤359px`）仅在 `#scoreScopeWrap164:not([hidden])` 显示时启用双行双列对齐网格，隐藏时自动收拢为紧凑单行（左侧可横向滑动切换源胶囊，右侧紧排紧凑 `64px/58px`「单源/最优/补全」与「管理数据源」），彻底消除左下角空白与右侧双按钮上下悬空问题。
+- 验证：`tests/munet-private-card-browser.mjs`（新增 `320×568`、`375×812`、`1440×900` 下纯国服双源单行收拢零留白与含私服/导入双源双行等宽对齐双向断言）、`tests/mate-plus-full-sync.mjs`、`tests/first-load-budget.mjs`、三端构建、`verify-release`、`dx:doctor` 与 `debt-check` 通过。
+- 部署：同步推送测试站 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动发布正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：无。
+
 # v349 · 新增 MuNET 私服卡号直连、样本与单曲榜/后台接入、绑定弹窗与数据源栏精修及桌面直连算分修复
 
 2026-12-21，基于 v348。

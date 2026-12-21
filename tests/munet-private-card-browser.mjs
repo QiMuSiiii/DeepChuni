@@ -436,6 +436,44 @@ try {
     assert.equal(bar2Check.lhAll, bar2Check.lhPure, `Line height must match between 含导入/手动 and 仅落雪/水鱼 at ${vw}x${vh}`);
     assert.ok(Math.abs(bar2Check.mgrW - bar2Check.mrgW) <= 1, `单源 width (${bar2Check.mrgW}px) must align with 管理数据源 (${bar2Check.mgrW}px) at ${vw}x${vh}`);
     assert.ok(bar2Check.docOvf <= 1, `Zero horizontal overflow at ${vw}x${vh}`);
+
+    // When all bound sources are official CN (e.g. 直连 + 落雪) with no manual/override scores,
+    // #scoreScopeWrap164 auto-hides AND mobile .home-source-bar226 collapses cleanly to 1 row (no empty row 2)!
+    const bar1RowCheck = await page.evaluate(() => {
+      cloudSources = [
+        { id: 's-direct', provider: 'direct', sourceTag: 'cn_arcade', player: { name: 'AOI☆R7KU' } },
+        { id: 's-lxns', provider: 'lxns', sourceTag: 'cn_arcade', player: { name: 'AOI☆R7KU' } }
+      ];
+      manualScores = [];
+      localStorage.setItem('chuni-pure-cn-105', 'false');
+      if (document.getElementById('allScoresModeBtn164')) document.getElementById('allScoresModeBtn164').click();
+      render();
+      const bar = document.getElementById('homeSourceBar226')?.getBoundingClientRect();
+      const chips = [...document.querySelectorAll('#homeSourceBar226 .hsb-chip226')].map((c) => c.getBoundingClientRect());
+      const scopeHidden = Boolean(document.getElementById('scoreScopeWrap164')?.hidden);
+      const mrg = document.getElementById('mergeControlWrap105')?.getBoundingClientRect();
+      const mgr = document.getElementById('homeQuickManageBtn226')?.getBoundingClientRect();
+      return {
+        scopeHidden,
+        barH: Math.round(bar?.height || 0),
+        chip0Top: Math.round(chips[0]?.top || 0),
+        chip1Top: Math.round(chips[1]?.top || 0),
+        chip1Right: Math.round(chips[1]?.right || 0),
+        mrgTop: Math.round(mrg?.top || 0),
+        mrgLeft: Math.round(mrg?.left || 0),
+        mgrTop: Math.round(mgr?.top || 0),
+        docOvf: document.documentElement.scrollWidth - window.innerWidth
+      };
+    });
+    assert.equal(bar1RowCheck.scopeHidden, true, 'Official CN-only sources (直连+落雪) must auto-hide #scoreScopeWrap164');
+    assert.ok(
+      Math.abs(bar1RowCheck.chip0Top - bar1RowCheck.mrgTop) <= 2 &&
+      Math.abs(bar1RowCheck.chip0Top - bar1RowCheck.mgrTop) <= 2 &&
+      bar1RowCheck.barH <= 46,
+      `Official CN-only mobile/desktop source bar must collapse to a single compact row without empty bottom space at ${vw}x${vh}: ${JSON.stringify(bar1RowCheck)}`
+    );
+    assert.ok(bar1RowCheck.chip1Right <= bar1RowCheck.mrgLeft + 2, `Source chips must not collide with 单源/最优/管理数据源 at ${vw}x${vh}: ${JSON.stringify(bar1RowCheck)}`);
+    assert.ok(bar1RowCheck.docOvf <= 1, `Zero overflow on 1-row CN source bar at ${vw}x${vh}`);
   }
 
   // 6b. Desktop LUMINOUS regression: CN Direct Sync (直连) + 仅落雪/水鱼 must keep full OP/Rating (never zero out) & nav.tabs must clear sticky header

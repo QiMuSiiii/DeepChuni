@@ -2256,53 +2256,99 @@
   }
 
   @media (max-width: 760px) {
-    .home-source-bar226:not(.is-guest226) {
+    .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) var(--hsb-ctrl-w);
       align-items: center;
       gap: 6px 8px;
     }
 
-    .home-source-bar226:not(.is-guest226) .hsb-list226 {
+    .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) .hsb-list226 {
       grid-column: 1;
       grid-row: 1;
     }
 
-    .home-source-bar226:not(.is-guest226) .hsb-actions226 {
+    .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) .hsb-actions226 {
       display: contents;
     }
 
-    .home-source-bar226:not(.is-guest226) #homeQuickManageBtn226 {
+    .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) #homeQuickManageBtn226 {
       grid-column: 2;
       grid-row: 1;
       width: 100%;
       min-width: 0;
     }
 
-    .home-source-bar226:not(.is-guest226) #scoreScopeWrap164:not([hidden]) {
+    .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) #scoreScopeWrap164:not([hidden]) {
       grid-column: 1;
       grid-row: 2;
       justify-self: start;
       max-width: 100%;
     }
 
-    .home-source-bar226:not(.is-guest226) #mergeControlWrap105:not([hidden]) {
+    .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) #mergeControlWrap105:not([hidden]) {
       grid-column: 2;
       grid-row: 2;
       width: 100%;
       min-width: 0;
     }
 
-    .home-source-bar226:not(.is-guest226) #mergeControlWrap105 select {
+    .home-source-bar226:not(.is-guest226):has(#scoreScopeWrap164:not([hidden])) #mergeControlWrap105 select {
       width: 100%;
+    }
+
+    /* 无导入/私服/手动改分时 #scoreScopeWrap164 自动隐藏：整栏收起为紧凑单行，不留左下角空白行 */
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) {
+      gap: 6px;
+      padding: 6px 8px;
+    }
+
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) .hsb-actions226 > #homeQuickManageBtn226 {
+      width: auto;
+      min-width: 0;
+      padding: 0 8px;
+    }
+
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) .hsb-actions226 > .merge-control105 {
+      width: 64px;
+      min-width: 64px;
+    }
+
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) .hsb-actions226 > .merge-control105 select {
+      padding: 0 18px 0 8px;
     }
   }
 
   @media (max-width: 359px) {
     .home-source-bar226:not(.is-guest226) {
       --hsb-ctrl-w: 96px;
-      gap: 5px;
-      padding: 5px 7px;
+      gap: 4px;
+      padding: 5px 6px;
+    }
+
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) .hsb-chip226 {
+      padding: 0 7px;
+      gap: 4px;
+      font-size: 11.5px;
+    }
+
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) .hsb-actions226 {
+      gap: 4px;
+    }
+
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) .hsb-actions226 > #homeQuickManageBtn226 {
+      padding: 0 6px;
+      font-size: 11.5px;
+    }
+
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) .hsb-actions226 > .merge-control105 {
+      width: 58px;
+      min-width: 58px;
+    }
+
+    .home-source-bar226:not(.is-guest226):not(:has(#scoreScopeWrap164:not([hidden]))) .hsb-actions226 > .merge-control105 select {
+      padding: 0 16px 0 6px;
+      font-size: 11.5px;
     }
 
     .score-scope-switch164 > .score-scope-btn164 {
