@@ -1,3 +1,12 @@
+# v360 · 精简底板样式预览，移除描述文字仅保留底板色与名称
+
+2026-12-22，基于 v359。
+
+- 变更：精简 `boardPreviewMarkup`（`src/refactor.js`、`src/plate-progress.css`），移除「收藏品进度 → 底板进度」与「编辑资料卡 → 底板样式」预览块中的颜色与动效文字描述行（如「冰蓝银色 · 双刃流光 + 能量环框」等），仅保留底板色样与档位标识。
+- 验证：三端构建与 SHA-256 校验、`npm run validate`、`dx:doctor`、`debt-check`、`plate-progress-browser`（覆盖底板进度与编辑资料卡预览断言）及发布门禁单测通过。
+- 部署：通过 PR 合入 `main` 由 `Auto Deploy Production` 自动发布正式站（`deepchuni.xyz`），并同步合入 `dev` 发布测试站（`dev.deepchuni.xyz`）。无数据库迁移。
+- 已知限制：无新增。
+
 # v359 · 收藏品进度新增底板进度与下一步目标补 AJ 推荐逻辑修复
 
 2026-12-22，基于 v358。

@@ -110,6 +110,20 @@ try{
  assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/OP% ≥ 99\.50%.*SSS（1,007,500）/);
  await page.locator('#versionPlateHost [data-plate-tier="silver"]').click();
  assert.match(await page.locator('#versionPlateHost .plate-rule-desc').textContent(),/无 OP% 要求.*S（975,000）/);
+ // Board previews in both Plate Progress and Profile Editor show only the board color/tier without verbose descriptions
+ const plateBannerText=(await page.locator('#versionPlateHost .plate-board-banner').textContent()).trim();
+ assert.equal(plateBannerText,'银');
+ assert.doesNotMatch(plateBannerText,/冰蓝银色|双刃流光|能量环框|简洁灰白/);
+ await page.locator('nav [data-tab="profile"]').click();
+ await page.locator('#editProfile').click();
+ await page.locator('#profileEditor[open] #boardPreview').waitFor({state:'visible'});
+ const editorBoardText=(await page.locator('#boardPreview').textContent()).trim();
+ assert.match(editorBoardText,/^(无|银|金|白金|虹)$/);
+ assert.doesNotMatch(editorBoardText,/冰蓝银色|双刃流光|能量环框|简洁灰白/);
+ await page.keyboard.press('Escape');
+ await page.locator('nav [data-tab="versions"]').click();
+ await page.locator('#versionPage [data-ver-subtab="plates"]').click();
+ await page.locator('#versionPlateHost .plate-tier-grid').waitFor({state:'visible'});
 
  // Verify switching to INTL and JP updates rules to MATE thresholds
  for(const [reg,label] of [['intl','国际服'],['jp','日服']]){

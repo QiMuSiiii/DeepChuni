@@ -1996,5 +1996,5 @@ async function manualScoreEditor(initial=null){
   $('#saveManualScore').onclick=()=>save();$('#removeManualScore').onclick=()=>save(true);
  }catch(e){$('#manualLoading').textContent='读取失败：'+e.message;}
 }
-function boardPreviewMarkup(board){return '<span class="board-orbital-rim144" aria-hidden="true"></span><b>'+esc(({none:'无',silver:'银',gold:'金',platina:'白金',rainbow:'虹'})[board]||'无')+'</b><span>'+({none:'简洁灰白 · 默认资料卡',silver:'冰蓝银色 · 双刃流光 + 能量环框',gold:'明亮金色 · 双刃流光 + 能量环框',platina:'香槟白金 · 双刃流光 + 能量环框',rainbow:'粉紫青绿 · 双刃流光 + 能量环框'}[board]||'')+'</span>';}
+function boardPreviewMarkup(board){return '<span class="board-orbital-rim144" aria-hidden="true"></span><b>'+esc(({none:'无',silver:'银',gold:'金',platina:'白金',rainbow:'虹'})[board]||'无')+'</b>';}
 

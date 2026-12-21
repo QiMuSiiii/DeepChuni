@@ -140,8 +140,11 @@
 
   .plate-board-banner {
     flex: 0 0 auto;
-    min-width: 196px;
+    min-width: 144px;
+    min-height: 48px;
+    padding: 8px 18px;
     margin: 0;
+    justify-content: center;
   }
 
   .plate-detail-meta {
