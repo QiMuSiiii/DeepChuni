@@ -245,8 +245,9 @@ function openToolboxDialogImpl(editShortcuts=false){
     const slotIdx=pinned.indexOf(t.id);
     const isNav=TOOLBOX_NAV_TOOLS.has(t.id);
     const todoBadge=t.id==='todo'&&pendingTodos>0?`<span class="toolbox-todo-badge" data-toolbox-todo-count>${pendingTodos} 待打</span>`:'';
-    const pinBadge=slotIdx>=0?`<span class="toolbox-pin-badge">快捷 ${slotIdx+1}</span>`:(isNav?'<span class="toolbox-nav-hint" aria-hidden="true" title="前往对应页面">↗</span>':'');
-    chunks.push(`<button type="button" class="btn toolbox-item${slotIdx>=0?' pinned':''}" data-toolbox-id="${t.id}" data-toolbox-cat="${cat.id}"><span class="toolbox-item-head"><span class="toolbox-item-ico" aria-hidden="true">${toolboxIconSvg(t.id)}</span><strong>${t.icon?t.icon+' ':''}${esc(t.label)}</strong>${todoBadge}${pinBadge}</span><span class="toolbox-item-desc">${esc(t.desc)}</span></button>`);
+    const pinBadge=slotIdx>=0?`<span class="toolbox-pin-badge">快捷 ${slotIdx+1}</span>`:(isNav?'<span class="toolbox-nav-hint" aria-hidden="true">↗</span>':'');
+    const tipAttr=t.desc?` title="${esc(t.desc)}"`:'';
+    chunks.push(`<button type="button" class="btn toolbox-item${slotIdx>=0?' pinned':''}" data-toolbox-id="${t.id}" data-toolbox-cat="${cat.id}"${tipAttr}><span class="toolbox-item-head"><span class="toolbox-item-ico" aria-hidden="true">${toolboxIconSvg(t.id)}</span><strong>${t.icon?t.icon+' ':''}${esc(t.label)}</strong>${todoBadge}${pinBadge}</span></button>`);
    }
   }
   scrollHost.innerHTML=`<div class="toolbox-grid">${chunks.join('')}</div>`;

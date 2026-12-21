@@ -30,7 +30,9 @@ try {
       cat: el.dataset.toolboxCat,
       pin: el.querySelector('.toolbox-pin-badge')?.textContent.trim() || '',
       nav: Boolean(el.querySelector('.toolbox-nav-hint')),
-      hasIcon: Boolean(el.querySelector('.toolbox-item-ico svg'))
+      hasIcon: Boolean(el.querySelector('.toolbox-item-ico svg')),
+      hasDescNode: Boolean(el.querySelector('.toolbox-item-desc')),
+      hasTooltip: Boolean(el.getAttribute('title'))
     }));
     const optgroups = [...d.querySelectorAll('.toolbox-slot-select[data-slot-index="0"] optgroup')].map(g => g.label);
     return {
@@ -55,6 +57,8 @@ try {
   assert.ok(initial.items.some(i => i.id === 'const-table' && i.cat === 'export'), '导出定数表 should be in 分表与导图');
   assert.ok(initial.items.some(i => i.id === 'penguinDressup' && i.cat === 'archive'), '企鹅装扮 should be grouped in 资料与装扮');
   assert.ok(initial.items.every(i => i.hasIcon), 'Every tool card should render an SVG icon');
+  assert.ok(initial.items.every(i => !i.hasDescNode), 'Tool cards must stay single-line title-only without cluttering subtitle text');
+  assert.ok(initial.items.every(i => i.hasTooltip), 'Tool cards retain description as native hover title attribute');
   assert.equal(initial.items.find(i => i.id === 'rating')?.pin, '快捷 1');
   assert.equal(initial.items.find(i => i.id === 'op')?.pin, '快捷 2');
   assert.equal(initial.items.find(i => i.id === 'random')?.pin, '快捷 3');
