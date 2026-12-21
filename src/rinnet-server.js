@@ -1,17 +1,19 @@
-// Private-server read-only score & collection sync (RinNET / ShiroNet).
+// Private-server read-only score & collection sync (RinNET / ShiroNet / MuNET).
 // Keychips and bridge secrets stay strictly in server environment secrets.
 
 const PRIVATE_SERVER_SPECS={
  rinnet:{key:'rinnet',label:'RinNET',providerLabel:'RinNET 私服',regionLabel:'日服 (RinNET)',fcPrefix:'rin-',defaultName:'RinNET 玩家'},
- shironet:{key:'shironet',label:'ShiroNet',providerLabel:'ShiroNet 私服',regionLabel:'日服 (ShiroNet)',fcPrefix:'shiro-',defaultName:'ShiroNet 玩家'}
+ shironet:{key:'shironet',label:'ShiroNet',providerLabel:'ShiroNet 私服',regionLabel:'日服 (ShiroNet)',fcPrefix:'shiro-',defaultName:'ShiroNet 玩家'},
+ munet:{key:'munet',label:'MuNET',providerLabel:'MuNET 私服',regionLabel:'日服 (MuNET)',fcPrefix:'mu-',defaultName:'MuNET 玩家'}
 };
 function isPrivateCardProvider(provider){
- return provider==='rinnet'||provider==='shironet';
+ return provider==='rinnet'||provider==='shironet'||provider==='munet';
 }
 function privateCardUidFromFriendCode(provider,friendCode){
  const fc=String(friendCode||'');
  if(provider==='rinnet'&&/^rin-(\d+)$/.test(fc))return fc.slice(4);
  if(provider==='shironet'&&/^shiro-(\d+)$/.test(fc))return fc.slice(6);
+ if(provider==='munet'&&/^mu-(\d+)$/.test(fc))return fc.slice(3);
  return '';
 }
 
@@ -989,5 +991,203 @@ async function syncShiroNet(input,env,opts={}){
   if(err instanceof AppError)throw err;
   console.warn('shironet.direct_error',String(err?.message||err));
   throw new AppError('连接 ShiroNet 服务超时或失败，请稍后重试',502,'SHIRONET_NETWORK');
+ }
+}
+
+// --- MuNET (11-char Keychip DFI PowerOn + fixed aime.mumur.net:22345 + paginated 150-song ChuniServlet) ---
+let munetPowerOnMemo={key:'',servletBaseURI:'',expiresAt:0};
+
+async function munetResolveDirectServerURI(host,keychip,forceRefresh=false){
+ const kc11=keychip.replace(/-/g,'').slice(0,11);
+ if(kc11.length<11)throw new Error('invalid MuNET keychip length');
+ const cacheKey=host+'|'+kc11;
+ if(!forceRefresh&&munetPowerOnMemo.key===cacheKey&&munetPowerOnMemo.servletBaseURI&&Date.now()<munetPowerOnMemo.expiresAt){
+  return munetPowerOnMemo.servletBaseURI;
+ }
+ const rawBody=new TextEncoder().encode(`game_id=SDHD&ver=2.55&serial=${kc11}&encode=UTF-8&format_ver=3&hops=1&ip=127.0.0.1&firm_ver=0&boot_ver=0&token=0`);
+ const comp=await rinZlibCompress304(rawBody);
+ let bin='';for(let i=0;i<comp.length;i++)bin+=String.fromCharCode(comp[i]);
+ const b64Body=btoa(bin);
+ const baseUrl=host.includes('://')?host:('http://'+host);
+ const powerOnUrl=baseUrl.replace(/\/+$/,'')+'/sys/servlet/PowerOn';
+ const poHeaders={'Content-Type':'application/x-www-form-urlencoded','Pragma':'DFI','User-Agent':'ALL.Net'};
+
+ let respBytes=null,respPragma='';
+ if(typeof globalThis.__dcTcpConnect==='function'&&powerOnUrl.startsWith('http://')){
+  const r=await privateCardRawHttpPost(powerOnUrl,poHeaders,b64Body,8000);
+  if(!r.ok)throw new Error('MuNET PowerOn HTTP '+r.status);
+  respBytes=r.bodyBytes;
+  respPragma=String(r.headers['pragma']||'');
+ }else{
+  const res=await fetch(powerOnUrl,{method:'POST',headers:poHeaders,body:b64Body,signal:AbortSignal.timeout(8000)});
+  if(!res.ok)throw new Error('MuNET PowerOn HTTP '+res.status);
+  respBytes=new Uint8Array(await res.arrayBuffer());
+  respPragma=String(res.headers.get('pragma')||'');
+ }
+ let txt=new TextDecoder().decode(respBytes).trim();
+ if(respBytes.length>=2&&respBytes[0]===0x78){
+  txt=new TextDecoder().decode(await rinZlibDecompress304(respBytes)).trim();
+ }else if(txt&&(respPragma.toUpperCase()==='DFI'||!txt.includes('='))){
+  try{
+   const rawBin=atob(txt.replace(/\s+/g,''));
+   const decodedBytes=new Uint8Array(rawBin.length);
+   for(let i=0;i<rawBin.length;i++)decodedBytes[i]=rawBin.charCodeAt(i);
+   txt=new TextDecoder().decode(await rinZlibDecompress304(decodedBytes)).trim();
+  }catch{}
+ }
+ const params=new URLSearchParams(txt);
+ const statStr=String(params.get('stat')||'1').trim();
+ const uriStr=String(params.get('uri')||'').trim();
+ if(statStr==='0'||!uriStr)throw new Error('MuNET PowerOn rejected or empty uri (stat='+statStr+')');
+ const parsed=new URL(uriStr);
+ if((parsed.protocol!=='http:'&&parsed.protocol!=='https:')||!parsed.hostname)throw new Error('invalid MuNET PowerOn uri');
+ const servletBaseURI=uriStr.replace(/\/+$/,'')+'/';
+ munetPowerOnMemo={key:cacheKey,servletBaseURI,expiresAt:Date.now()+300000};
+ return servletBaseURI;
+}
+
+async function munetDirectLookupUid(aimeHost,keychip,accessCode){
+ let res=await shiroAimePacketOnce(aimeHost,keychip,accessCode,'0f00');
+ if(res.respCmd===0||res.status!==1){
+  res=await shiroAimePacketOnce(aimeHost,keychip,accessCode,'0400');
+ }
+ if(!res||res.status!==1||res.uid32===0||res.uid32===0xffffffff){
+  throw new AppError('MuNET 未找到该 20 位卡号，请确认卡号正确且已在 MuNET 游玩过',404,'MUNET_NOT_FOUND');
+ }
+ return String(res.uid32);
+}
+
+async function munetDirectPostServlet(servletBaseURI,endpoint,uidStr,payload){
+ const url=servletBaseURI+'ChuniServlet/'+endpoint;
+ const jsonBytes=new TextEncoder().encode(JSON.stringify(payload));
+ const compBody=await rinZlibCompress304(jsonBytes);
+ const headers={
+  'Content-Type':'application/json',
+  'Content-Encoding':'deflate',
+  'Accept-Encoding':'gzip, deflate',
+  'User-Agent':`${endpoint}#${uidStr}`
+ };
+ let raw=null;
+ if(typeof globalThis.__dcTcpConnect==='function'&&url.startsWith('http://')){
+  const r=await privateCardRawHttpPost(url,headers,compBody,12000);
+  if(!r.ok)throw new Error(`MuNET ${endpoint} HTTP ${r.status}`);
+  raw=r.bodyBytes;
+ }else{
+  const res=await fetch(url,{method:'POST',headers,body:compBody,signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw new Error(`MuNET ${endpoint} HTTP ${res.status}`);
+  raw=new Uint8Array(await res.arrayBuffer());
+ }
+ if(raw.length>=2&&raw[0]===0x1f&&raw[1]===0x8b){
+  raw=await rinGzipDecompress304(raw);
+ }else if(raw.length>=2&&raw[0]===0x78&&(raw[1]===0x01||raw[1]===0x5e||raw[1]===0x9c||raw[1]===0xda)){
+  raw=await rinZlibDecompress304(raw);
+ }
+ return JSON.parse(new TextDecoder().decode(raw));
+}
+
+async function munetFetchRemainingMusicPages(servletBaseURI,uidStr,firstPage){
+ const allSongs=Array.isArray(firstPage?.userMusicList)?[...firstPage.userMusicList]:[];
+ let nextIdx=String(firstPage?.nextIndex??'').trim();
+ const seenNext=new Set(['0']);
+ let pageCount=1;
+ while(nextIdx&&/^\d+$/.test(nextIdx)&&Number(nextIdx)>0&&!seenNext.has(nextIdx)&&pageCount<40){
+  seenNext.add(nextIdx);
+  const pageRes=await munetDirectPostServlet(servletBaseURI,'GetUserMusicApi',uidStr,{userId:uidStr,nextIndex:nextIdx,maxCount:'2147483647'});
+  const list=Array.isArray(pageRes?.userMusicList)?pageRes.userMusicList:[];
+  if(!list.length)break;
+  for(const m of list)allSongs.push(m);
+  nextIdx=String(pageRes?.nextIndex??'').trim();
+  pageCount++;
+ }
+ return allSongs;
+}
+
+async function munetDirectRead(accessCode,env,opts={}){
+ const keychip=String(env?.MUNET_KEYCHIP||'').trim();
+ const host=String(env?.MUNET_HOST||'play.mumur.net').trim()||'play.mumur.net';
+ const defaultAimeHost=/^(?:https?:\/\/)?(127\.0\.0\.1|localhost)(?::|\/|$)/i.test(host)?host.replace(/^https?:\/\//i,'').split(/[:/]/)[0]:'aime.mumur.net';
+ const aimeHost=String(env?.MUNET_AIME_HOST||defaultAimeHost).trim()||defaultAimeHost;
+ const knownUid=/^\d+$/.test(String(opts?.knownUserId||''))?String(opts.knownUserId):'';
+ let [servletBaseURI,uidStr]=await Promise.all([
+  munetResolveDirectServerURI(host,keychip,false),
+  knownUid?Promise.resolve(knownUid):munetDirectLookupUid(aimeHost,keychip,accessCode)
+ ]);
+ const deferTrophies=Boolean(knownUid&&opts?.sourceId&&opts?.ctx&&typeof opts.ctx.waitUntil==='function'&&typeof opts.ctx.passThroughOnException==='function');
+ const queryFirstBatch=(uri,uid,skipTrophies)=>Promise.all([
+  munetDirectPostServlet(uri,'GetUserDataApi',uid,{userId:uid}).catch(()=>null),
+  munetDirectPostServlet(uri,'GetUserMusicApi',uid,{userId:uid,nextIndex:'0',maxCount:'2147483647'}).catch(()=>null),
+  munetDirectPostServlet(uri,'GetUserCharacterApi',uid,{userId:uid,nextIndex:'0',maxCount:'2147483647'}).catch(()=>null),
+  skipTrophies?Promise.resolve(null):munetDirectPostServlet(uri,'GetUserItemApi',uid,{userId:uid,nextIndex:'30000000000',maxCount:'2147483647'}).catch(()=>null),
+  munetDirectPostServlet(uri,'GetUserRecentRatingApi',uid,{userId:uid}).catch(()=>null)
+ ]);
+ let [udRes,musicPage1,charRes,trophyRes,recentRes]=await queryFirstBatch(servletBaseURI,uidStr,deferTrophies);
+ if(!udRes?.userData||typeof udRes.userData!=='object'){
+  [servletBaseURI,uidStr]=await Promise.all([
+   munetResolveDirectServerURI(host,keychip,true),
+   knownUid?munetDirectLookupUid(aimeHost,keychip,accessCode):Promise.resolve(uidStr)
+  ]);
+  [udRes,musicPage1,charRes,trophyRes,recentRes]=await queryFirstBatch(servletBaseURI,uidStr,false);
+ }
+ const userData=udRes?.userData&&typeof udRes.userData==='object'?{...udRes.userData}:null;
+ if(!userData)throw new Error('MuNET 未返回玩家资料');
+ delete userData.accessCode;
+
+ const allMusicList=await munetFetchRemainingMusicPages(servletBaseURI,uidStr,musicPage1);
+ const scores=[];
+ for(const m of allMusicList){
+  for(const d of (Array.isArray(m?.userMusicDetailList)?m.userMusicDetailList:[])){
+   const sc=Number(d?.scoreMax);
+   if(sc===0&&!(Number(d?.playCount)>0)&&!(Number(d?.isSuccess)>0))continue;
+   scores.push(d);
+  }
+ }
+ const characters=Array.isArray(charRes?.userCharacterList)?charRes.userCharacterList.map(c=>({
+  id:Number(c?.characterId)||0,
+  level:Number(c?.level)||1,
+  playCount:Number(c?.playCount)||0,
+  assignIllust:Number(c?.assignIllust)||0
+ })):[];
+ const trophyIds=[];
+ if(deferTrophies){
+  const bgUri=servletBaseURI;
+  opts.ctx.waitUntil((async()=>{
+   try{
+    const bgRes=await munetDirectPostServlet(bgUri,'GetUserItemApi',uidStr,{userId:uidStr,nextIndex:'30000000000',maxCount:'2147483647'});
+    const bgIds=[];
+    for(const it of (Array.isArray(bgRes?.userItemList)?bgRes.userItemList:[])){
+     if(it&&rinBool305(it.isValid))bgIds.push(Number(it.itemId)||0);
+    }
+    if(bgIds.length){
+     const bgTrophies=resolveTrophyListFromIds305(bgIds,[]);
+     await persistRinnetExtras(opts.sourceId,null,{_rinnetTrophies:bgTrophies},env);
+    }
+   }catch{}
+  })());
+ }else{
+  for(const it of (Array.isArray(trophyRes?.userItemList)?trophyRes.userItemList:[])){
+   if(it&&rinBool305(it.isValid))trophyIds.push(Number(it.itemId)||0);
+  }
+ }
+ const recents=Array.isArray(recentRes?.userRecentRatingList)?recentRes.userRecentRatingList:[];
+ return {ok:true,userId:uidStr,userData,scores,characters,trophyIds,recents};
+}
+
+async function syncMuNet(input,env,opts={}){
+ const raw=String(input?.token||'').replace(/[-\s]+/g,'');
+ if(!/^\d{20}$/.test(raw))throw new AppError('请输入有效的 20 位 MuNET Aime 卡号（纯数字，可含短横线）',400,'MUNET_CARD_INVALID');
+ const keychip=String(env?.MUNET_KEYCHIP||'').trim();
+ if(!keychip)throw new AppError('MuNET 卡号直连尚未配置，请联系管理员',503,'MUNET_CONFIG');
+ if(typeof globalThis.__dcTcpConnect!=='function')throw new AppError('当前运行环境不支持 MuNET TCP 直连，请联系管理员',503,'MUNET_CONFIG');
+ try{
+  const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+  const [directData,jpCat]=await Promise.all([
+   munetDirectRead(raw,env,opts),
+   typeof archivedCatalog==='function'?Promise.resolve(archivedCatalog(jpVer)).catch(()=>null):Promise.resolve(null)
+  ]);
+  return normalizeRinnetPayload(directData,env,'munet',jpCat);
+ }catch(err){
+  if(err instanceof AppError)throw err;
+  console.warn('munet.direct_error',String(err?.message||err));
+  throw new AppError('连接 MuNET 服务超时或失败，请稍后重试',502,'MUNET_NETWORK');
  }
 }

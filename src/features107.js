@@ -23,9 +23,7 @@ const VER_LABELS107={
  24500:'X-VERSE-X',25000:'MATE',25500:'MATE PLUS'
 };
 
-// ============================================================================
 // PART 1: Deleted Songs (【削除曲】) — JP (excluded from OP/B50) & JP+Deleted (included in OP/B50)
-// ============================================================================
 function rawDeletedSongs107(){
  if(isEarlyHistoricalConstant(constantVersion))return queryCatalog?.meta?.version===constantVersion?queryCatalog.deletedSongs||[]:[];
  if(typeof queryCatalog==='object'&&Array.isArray(queryCatalog?.deletedSongs)){
@@ -120,9 +118,7 @@ function filterDeletedRows107(){
  return matched;
 }
 
-// ============================================================================
 // PART 2: Custom B50 Filter & Simulation (自定义分表 · B50 View Only)
-// ============================================================================
 const COMBO_GENRES107=[
  {id:'ORIGINAL',match:['原创','original'],label:'中二 / 原创',aliases:['中二','原创','original']},
  {id:'イロドリミドリ',match:['彩绿','イロドリミドリ'],label:'彩绿',aliases:['彩绿','イロドリミドリ','irodorimidori']},
@@ -1016,9 +1012,7 @@ function renderComboQueryPanel107(){
  }
 }
 
-// ============================================================================
 // PART 3: Hook Record Tools, Ranking List, Cards, Detail & Share Export
-// ============================================================================
 let deletedFilterMode223='exclude';
 let lastSyncedRegionDel313=null;
 
@@ -1321,9 +1315,7 @@ if(typeof shareExportSelection==='function'){
  };
 }
 
-// ============================================================================
 // PART 4: Map Rewards & Task Songs Explorer in Toolbox (地图奖励与课题曲预览)
-// ============================================================================
 async function loadMaps107(){
  if(mapsCache107)return mapsCache107;
  if(mapsLoading107)return null;
@@ -1624,9 +1616,7 @@ if(typeof render==='function'){
  };
 }
 
-// ============================================================================
 // PART 5: Full-Site Leaderboards (OP 排行榜 / Rating 排行榜 / 单曲排行榜 · Top 100)
-// ============================================================================
 let lbState107={
  type:'op',
  sort:'op',
@@ -1879,6 +1869,7 @@ const LB_SOURCE_META={
  direct:{label:'直连',title:'数据来源：DeepChuni 直连'},
  rinnet:{label:'RinNET',title:'数据来源：RinNET 私服卡号'},
  shironet:{label:'ShiroNet',title:'数据来源：ShiroNet 私服卡号'},
+ munet:{label:'MuNET',title:'数据来源：MuNET 私服卡号'},
  json:{label:'JSON',title:'数据来源：JSON 导入'},
  csv:{label:'CSV',title:'数据来源：CSV 导入'}
 };
@@ -2129,9 +2120,7 @@ function openSongLeaderboard107(songId,difficulty=3){
  $('#leaderboardPage')?.scrollIntoView({behavior:'smooth'});
 }
 
-// ============================================================================
 // PART 6: CHUNITHM-NET Style "My Characters" (我的角色) in Collection Progress
-// ============================================================================
 const DEMO_CHARACTERS_ROSTER137=[
  {id:480,themeId:'character-480',name:'明坂 芹菜',seriesName:'イロドリミドリ',level:200,fav:true},
  {id:14420,themeId:'character-14420',name:'ミァン・テルスウラス',seriesName:'CHUNITHM LUMINOUS',level:145,fav:true},

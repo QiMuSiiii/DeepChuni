@@ -2060,6 +2060,7 @@ body[data-art-theme="paradiselost"] .lb-op-toolbar281 .lb-op-seg:not(.is-active)
 .lb-prov-pill107.prov-direct   { background: #e0f7f9; color: #0c6270; border: 1px solid #96dde6; }
 .lb-prov-pill107.prov-rinnet   { background: #fce8f3; color: #9a1b5b; border: 1px solid #f2b7d7; }
 .lb-prov-pill107.prov-shironet { background: #eaeaff; color: #39389c; border: 1px solid #bfc1f8; }
+.lb-prov-pill107.prov-munet    { background: #dffaf5; color: #0f6259; border: 1px solid #9be3d6; }
 .lb-prov-pill107.prov-json     { background: #f2e8ff; color: #5f3491; border: 1px solid #cfb5f0; }
 .lb-prov-pill107.prov-csv      { background: #fff4e4; color: #8c5812; border: 1px solid #ecd09e; }
 html[data-ui-style="clean"][data-clean-scheme="dark"] .lb-prov-pill107,
@@ -2088,6 +2089,10 @@ body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-
 html[data-ui-style="clean"][data-clean-scheme="dark"] .lb-prov-pill107.prov-shironet,
 body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="origin"], [data-art-theme="star"]) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-prov-pill107.prov-shironet {
   background: rgba(44, 42, 118, 0.88); border-color: rgba(162, 166, 255, 0.52); color: #dde0ff;
+}
+html[data-ui-style="clean"][data-clean-scheme="dark"] .lb-prov-pill107.prov-munet,
+body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="origin"], [data-art-theme="star"]) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-prov-pill107.prov-munet {
+  background: rgba(15, 78, 72, 0.88); border-color: rgba(74, 228, 206, 0.50); color: #c4fbf1;
 }
 html[data-ui-style="clean"][data-clean-scheme="dark"] .lb-prov-pill107.prov-json,
 body:not([data-ui-style="clean"]):is([data-art-theme="paradiselost"], [data-art-theme="origin"], [data-art-theme="star"]) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-prov-pill107.prov-json {

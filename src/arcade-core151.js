@@ -737,9 +737,7 @@ function createSongAutocomplete151(inputEl,listEl,opts={}){
  };
 }
 
-// ============================================================================
 // COMMAND FORMAT GUIDE DIALOG (#commandGuideDialog151)
-// ============================================================================
 const QQ_CMD_GROUPS151=[
  {
   title:'公开查谱与排行（无需绑定）',
@@ -917,9 +915,7 @@ function openCommandGuide151(initialTab='qq'){
  if(typeof DialogStack!=='undefined')DialogStack.open(d);else if(!d.open)d.showModal();
 }
 
-// ============================================================================
 // STANDALONE CHART VIEWER DIALOG (#chartViewerDialog152 — Detached from Hub!)
-// ============================================================================
 function captureChartViewerOrigin164(payload){
  if(payload?.returnTo&&typeof payload.returnTo.restore==='function')return payload.returnTo;
  // The viewer stacks on top of whichever dialog opened it, so closing it (关闭 / Esc / 返回) reveals that
@@ -1022,9 +1018,7 @@ function openChartViewerDialog152(payload=null){
  }
 }
 
-// ============================================================================
 // UNIFIED ARCADE HUB DIALOG (#arcadeHubDialog151 · 3 Clean Tabs: 猜歌大厅 / 梯度表 / 出勤宾果)
-// ============================================================================
 const ARCADE_TABS151=[
  {id:'guess',label:'猜歌大厅',badge:'5 合 1'},
  {id:'tierlist',label:'梯度表',badge:'Tier List'},

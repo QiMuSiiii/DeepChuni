@@ -1627,7 +1627,7 @@ function qq132Page(title,list,page,format,example=''){
 const QQ157_COMBO_RANK={fullcombo:1,alljustice:2,alljusticecritical:3};
 const QQ157_CHAIN_RANK=Object.fromEntries(FULL_CHAIN_ORDER.map(v=>[v,chainRank(v)]));
 function qq157ProviderLabel(provider){
- return provider==='lxns'?'落雪':provider==='fish'?'水鱼':provider==='json'?'JSON':provider==='csv'?'CSV':'数据源';
+ return provider==='lxns'?'落雪':provider==='fish'?'水鱼':provider==='direct'?'直连':provider==='rinnet'?'RinNET':provider==='shironet'?'ShiroNet':provider==='munet'?'MuNET':provider==='json'?'JSON':provider==='csv'?'CSV':'数据源';
 }
 function qq157TagLabel(tag){
  return tag==='hand'?'手台':tag==='other'?'其他':'国服街机';
@@ -1765,7 +1765,7 @@ function qq157MatchSource(sources,rawToken){
   return idx>=0&&idx<sources.length?sources[idx]:null;
  }
  const lo=tok.toLowerCase();
- const provAlias={lxns:'lxns',落雪:'lxns',落雪咖啡屋:'lxns',fish:'fish',水鱼:'fish',divingfish:'fish',df:'fish',json:'json',导入:'json',csv:'csv'};
+ const provAlias={lxns:'lxns',落雪:'lxns',落雪咖啡屋:'lxns',fish:'fish',水鱼:'fish',divingfish:'fish',df:'fish',direct:'direct',直连:'direct',rinnet:'rinnet',shironet:'shironet',munet:'munet',json:'json',导入:'json',csv:'csv'};
  if(Object.hasOwn(provAlias,lo)){
   const hit=sources.find(s=>s.provider===provAlias[lo]);
   if(hit)return hit;

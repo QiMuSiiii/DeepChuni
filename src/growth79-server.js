@@ -131,7 +131,7 @@ async function sourceSummaryMetaWithRating108(provider,mode,friendCode,payload,p
   // permanently destroy the player's stored board. Display/leaderboard cap dynamically
   // against summary_meta.earnedBoard instead.
   payload.meta={...(payload.meta||{}),...(earned?{earnedBoard:earned}:{}),...(Number.isFinite(metrics.cnRating)?{cnRating:metrics.cnRating}:{}),...(Number.isFinite(metrics.cnOp)?{cnOp:metrics.cnOp,cnOpMax:metrics.cnOpMax,cnOpMaxBase:metrics.cnOpMaxBase,cnOpPct:metrics.cnOpPct}:{})};
- }else if((provider==='rinnet'||provider==='shironet'||isJpDirect)&&payload&&typeof payload==='object'){
+ }else if((provider==='rinnet'||provider==='shironet'||provider==='munet'||isJpDirect)&&payload&&typeof payload==='object'){
   try{
    const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
    const jpCat=await queryCatalogFor('jp',jpVer,env);
@@ -216,7 +216,7 @@ async function syncSourceLeaderboardCharts107(sourceId,scores,syncedAt,env){
 }
 async function source79Summary(payload,preferences,env,providerHint=null){
  const rawCat79=payload?.jsonCatalog||payload?.meta?.jsonCatalog||null;
- const isJson=providerHint==='json'||providerHint==='rinnet'||providerHint==='shironet'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入'||rawCat79==='jp'||rawCat79==='jp_all';
+ const isJson=providerHint==='json'||providerHint==='rinnet'||providerHint==='shironet'||providerHint==='munet'||payload?.meta?.importFormat==='json'||payload?.meta?.provider==='JSON 导入'||rawCat79==='jp'||rawCat79==='jp_all';
  const jpDefVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
  const targetRegion=isJson?'jp':'cn',targetVersion=isJson?jpDefVer:24500,newVersions=isJson?[jpDefVer]:[24000,24500];
  const catalog=await queryCatalogFor(targetRegion,targetVersion,env),scores=applyScoreOverrides(payload.scores||[],preferences._scoreOverrides||{}),map=new Map(scores.map(r=>[chartKey(r),r])),playedCtx=typeof buildPlayedOPContext180==='function'?buildPlayedOPContext180(scores):null;
@@ -367,7 +367,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
   try{
    const run=async(credentials,latest)=>{
     await rateAuth(requestForFishRate(user),env,'source79-sync');
-    const isPrivCard=source.provider==='rinnet'||source.provider==='shironet';
+    const isPrivCard=typeof isPrivateCardProvider==='function'?isPrivateCardProvider(source.provider):(source.provider==='rinnet'||source.provider==='shironet'||source.provider==='munet');
     const knownRinUid=typeof privateCardUidFromFriendCode==='function'?privateCardUidFromFriendCode(source.provider,source.friend_code):(source.provider==='rinnet'&&/^rin-(\d+)$/.test(String(source.friend_code||''))?String(source.friend_code).slice(4):'');
     const payload=await syncData(credentials,env,{knownUserId:knownRinUid,sourceId:source.id,ctx});
     const rinTrophies=isPrivCard&&Array.isArray(payload?._rinnetTrophies)?payload._rinnetTrophies:null;

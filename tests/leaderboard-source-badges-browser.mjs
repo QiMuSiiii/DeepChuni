@@ -17,6 +17,7 @@ const EXPECTED_LABELS={
  direct:'直连',
  rinnet:'RinNET',
  shironet:'ShiroNet',
+ munet:'MuNET',
  json:'JSON',
  csv:'CSV'
 };
@@ -27,6 +28,7 @@ const FIXTURES=[
  {username:'lbsrc_fish',name:'FISH_RUNNER',provider:'fish',mode:'fish',friendCode:'fish_runner_01',score:1009500,op:111200,rating:16.75,board:'gold',charLevel:null,charName:null},
  {username:'lbsrc_rinnet',name:'RINNET_ACE',provider:'rinnet',mode:'rinnet',friendCode:'30000000000000000001',score:1009200,op:null,rating:16.90,board:'none',charLevel:64,charName:'雪代巴'},
  {username:'lbsrc_shironet',name:'SHIRONET_STAR',provider:'shironet',mode:'shironet',friendCode:'30000000000000000002',score:1009000,op:null,rating:16.60,board:'none',charLevel:50,charName:'雪代巴'},
+ {username:'lbsrc_munet',name:'MUNET_NOVA',provider:'munet',mode:'munet',friendCode:'mu-1407408790',score:1008800,op:null,rating:17.19,board:'none',charLevel:43,charName:'雪代巴'},
  {username:'lbsrc_json',name:'JSON_EXPORTER',provider:'json',mode:'json',friendCode:'json-seed-01',score:1008600,op:null,rating:16.30,board:'silver',charLevel:null,charName:null,anonymous:true},
  {username:'lbsrc_csv',name:'CSV_UPLOADER',provider:'csv',mode:'csv',friendCode:'csv-seed-01',score:1008100,op:null,rating:15.90,board:'none',charLevel:null,charName:null}
 ];
@@ -103,7 +105,7 @@ try{
  assert.equal(charBoard.myStatus.entry.sourceOrigin,'direct');
 
  const songBoard=await getBoard(ownerCtx,'type=song&songId=2652&difficulty=3');
- assert.deepEqual(songBoard.rows.map(r=>r.sourceOrigin),['lxns','direct','fish','rinnet','shironet','json','csv']);
+ assert.deepEqual(songBoard.rows.map(r=>r.sourceOrigin),['lxns','direct','fish','rinnet','shironet','munet','json','csv']);
  assert.equal(songBoard.myStatus.entry.sourceOrigin,'direct');
  const anonRow=songBoard.rows.find(r=>r.sourceOrigin==='json');
  assert.ok(anonRow&&anonRow.name.includes('【匿名】'),'anonymous row keeps sourceOrigin while hiding identity');
@@ -154,10 +156,10 @@ try{
   {source:'direct',label:'直连'}
  ]);
 
- // Song tab (all 7 sources!)
+ // Song tab (all 8 sources!)
  await page.locator('.lb-tabs107 [data-lb-type="song"]').click();
  await page.waitForSelector('.lb-tabs107 [data-lb-type="song"][aria-selected="true"]');
- await page.waitForFunction(()=>document.querySelectorAll('.lb-row107 .lb-prov-pill107').length===7);
+ await page.waitForFunction(()=>document.querySelectorAll('.lb-row107 .lb-prov-pill107').length===8);
  snap=await readVisibleBadges();
  assert.equal(snap.myBadge,'直连');
  for(const [key,label] of Object.entries(EXPECTED_LABELS)){
@@ -195,9 +197,10 @@ try{
   directBg:getComputedStyle(document.querySelector('.lb-prov-pill107.prov-direct')).backgroundColor,
   rinnetBg:getComputedStyle(document.querySelector('.lb-prov-pill107.prov-rinnet')).backgroundColor,
   shironetBg:getComputedStyle(document.querySelector('.lb-prov-pill107.prov-shironet')).backgroundColor,
+  munetBg:getComputedStyle(document.querySelector('.lb-prov-pill107.prov-munet')).backgroundColor,
   shadow:getComputedStyle(document.querySelector('.lb-prov-pill107.prov-direct')).textShadow
  }));
- assert.equal(new Set([cleanDarkColors.lxnsBg,cleanDarkColors.directBg,cleanDarkColors.rinnetBg,cleanDarkColors.shironetBg]).size,4,'clean-dark badges should have distinct colors');
+ assert.equal(new Set([cleanDarkColors.lxnsBg,cleanDarkColors.directBg,cleanDarkColors.rinnetBg,cleanDarkColors.shironetBg,cleanDarkColors.munetBg]).size,5,'clean-dark badges should have distinct colors');
  assert.equal(cleanDarkColors.shadow,'none','clean-dark badges should not inherit dark text-shadow');
  if(screenshotDir){
   await page.locator('.lb-container107').screenshot({path:path.join(screenshotDir,'03_song_desktop_1440_cleandark.png')});
@@ -266,7 +269,7 @@ try{
  assert.equal(shiroLinks,0,'ShiroNet external link should be removed from bind dialog');
 
  assert.deepEqual(errors,[],'unexpected browser pageerror');
- console.log('leaderboard-source-badges-browser: PASS (all 5 boards, 7 providers, 3 themes, 6 viewports)');
+ console.log('leaderboard-source-badges-browser: PASS (all 5 boards, 8 providers, 3 themes, 6 viewports)');
 }finally{
  await browser.close();
  await server.close();

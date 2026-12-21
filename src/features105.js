@@ -268,10 +268,41 @@ function sourceDisplayShort(s){
  if(!s)return '数据源';
  if(s.provider==='lxns')return '落雪';
  if(s.provider==='fish')return '水鱼';
+ if(s.provider==='direct')return '直连';
+ if(s.provider==='rinnet')return 'RinNET';
+ if(s.provider==='shironet')return 'ShiroNet';
+ if(s.provider==='munet')return 'MuNET';
  return s.provider==='json'?'JSON':s.provider==='csv'?'CSV':'数据源';
 }
 function isCnProberSource164(s){
- return Boolean(s&&['lxns','fish'].includes(String(s.provider||'').toLowerCase()));
+ if(!s)return false;
+ const prov=String(s.provider||'').toLowerCase();
+ if(prov==='lxns'||prov==='fish')return true;
+ if(prov==='direct'){
+  const jc=String(s.jsonCatalog||s?.meta?.jsonCatalog||'').toLowerCase();
+  return s.sourceTag!=='other'&&jc!=='jp'&&jc!=='jp_all'&&jc!=='intl'&&jc!=='intl_all';
+ }
+ return false;
+}
+function effectiveScoresStamp105(){
+ const secParts=[];
+ for(const [k,v] of secondarySources105.entries()){
+  secParts.push(k+':'+(Array.isArray(v?.scores)?v.scores.length:0)+':'+(v?.scoreRevision??0));
+ }
+ secParts.sort();
+ return [mergeStrategy105,mergePrimaryId105||'',pureCnOnly105?1:0,secParts.join(',')].join('~');
+}
+function syncPureCnForActivatedSource105(meta){
+ if(!pureCnOnly105||!meta)return;
+ if(!isCnProberSource164(meta)){
+  pureCnOnly105=false;
+  try{localStorage.setItem(PURE_CN_KEY105,'false');}catch{}
+  saveCloudPreferences105({pureCnOnly:false});
+ }
+}
+if(typeof window!=='undefined'){
+ window.effectiveScoresStamp105=effectiveScoresStamp105;
+ window.syncPureCnForActivatedSource105=syncPureCnForActivatedSource105;
 }
 function ensureSecondarySourcesLoaded(forceProbers=false){
  if(!siteUser||!Array.isArray(cloudSources)||!cloudSources.length)return;
@@ -319,7 +350,9 @@ if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='functio
      });
     }
    }
-   if(!proberEntries.length)return [];
+   if(!proberEntries.length){
+    return Array.isArray(account?.scores)?account.scores:(Array.isArray(baseScores)?baseScores:[]);
+   }
    if(proberEntries.length===1)return proberEntries[0].scores;
    const activeId=String(mergePrimaryId105||proberEntries[0].sourceId);
    proberEntries.sort((a,b)=>(a.sourceId===activeId?-1:b.sourceId===activeId?1:0));
@@ -413,15 +446,16 @@ function renderConstantTools105(){
   scopeWrap=document.createElement('div');
   scopeWrap.id='scoreScopeWrap164';
   scopeWrap.className='score-scope-switch164';
-  scopeWrap.setAttribute('role','group');
+  scopeWrap.setAttribute('role','radiogroup');
   scopeWrap.setAttribute('aria-label','成绩来源筛选');
   scopeWrap.innerHTML=`
-   <button type="button" class="btn small score-scope-btn164" id="allScoresModeBtn164" title="显示全部成绩（包含落雪、水鱼、CSV/JSON 本地导入及手动编辑记录）">含导入/手动</button>
-   <button type="button" class="btn small score-scope-btn164 pure-cn-btn105" id="pureCnToggle105" title="仅统计来自国服查分器（落雪 / 水鱼 / 落雪+水鱼）的同步成绩，不含 CSV/JSON 与手动编辑">仅落雪/水鱼</button>
+   <button type="button" class="score-scope-btn164" id="allScoresModeBtn164" role="radio" aria-checked="true" title="显示全部成绩（包含官方同步、私服卡号、CSV/JSON 本地导入及手动编辑记录）">含导入/手动</button>
+   <button type="button" class="score-scope-btn164" id="pureCnToggle105" role="radio" aria-checked="false" title="仅统计来自国服官方同步（落雪 / 水鱼 / DeepChuni 直连）的成绩，不含私服、CSV/JSON 与手动编辑">仅落雪/水鱼</button>
   `;
   const applyScoreScope=nextPure=>{
    if(nextPure&&siteUser&&Array.isArray(cloudSources)&&!cloudSources.some(isCnProberSource164)){
-    toast('当前账号尚未绑定落雪或水鱼数据源');
+    toast('当前账号尚未绑定落雪、水鱼或国服直连数据源');
+    return;
    }
    pureCnOnly105=Boolean(nextPure);
    try{localStorage.setItem(PURE_CN_KEY105,JSON.stringify(pureCnOnly105));}catch{}
@@ -447,12 +481,10 @@ function renderConstantTools105(){
  const allBtn=scopeWrap.querySelector('#allScoresModeBtn164');
  const pureBtn=scopeWrap.querySelector('#pureCnToggle105');
  if(allBtn){
-  allBtn.setAttribute('aria-pressed',String(!pureCnOnly105));
-  allBtn.classList.toggle('is-active',!pureCnOnly105);
+  allBtn.setAttribute('aria-checked',String(!pureCnOnly105));
  }
  if(pureBtn){
-  pureBtn.setAttribute('aria-pressed',String(pureCnOnly105));
-  pureBtn.classList.toggle('is-active',pureCnOnly105);
+  pureBtn.setAttribute('aria-checked',String(pureCnOnly105));
  }
 
  let mergeWrap=$('#mergeControlWrap105');
@@ -460,7 +492,7 @@ function renderConstantTools105(){
   mergeWrap=document.createElement('label');
   mergeWrap.id='mergeControlWrap105';
   mergeWrap.className='merge-control105';
-  mergeWrap.innerHTML='<select id="mergeStrategy105" aria-label="多数据源合并策略"><option value="single">多源 · 单源</option><option value="best">多源 · 最优</option><option value="primary_fill">多源 · 补全</option></select>';
+  mergeWrap.innerHTML='<select id="mergeStrategy105" aria-label="多数据源合并策略"><option value="single">单源</option><option value="best">最优</option><option value="primary_fill">补全</option></select>';
   mergeWrap.querySelector('#mergeStrategy105').onchange=e=>{
    mergeStrategy105=e.target.value;
    try{localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));}catch{}
@@ -499,36 +531,14 @@ function findPendingTodo105(songId,diff){
 }
 function syncTodoButtons105(songId,diff,added){
  const key=`${Number(songId)}:${Number(diff)}`;
- document.querySelectorAll(`[data-quick-todo105="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'已待打':'+ 待打';
-  btn.classList.toggle('is-added',added);
-  btn.setAttribute('aria-pressed',String(added));
-  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
- });
- document.querySelectorAll(`[data-cr-todo="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'已待打':'+ 待打';
-  btn.classList.toggle('is-added',added);
-  btn.setAttribute('aria-pressed',String(added));
-  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
- });
- document.querySelectorAll(`[data-radar-todo="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'已待打':'+ 待打';
-  btn.classList.toggle('is-added',added);
-  btn.setAttribute('aria-pressed',String(added));
-  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
- });
- document.querySelectorAll(`[data-c-todo="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'已待打':'+ 待打';
-  btn.classList.toggle('is-added',added);
-  btn.setAttribute('aria-pressed',String(added));
-  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
- });
- document.querySelectorAll(`[data-map-todo="${key}"]`).forEach(btn=>{
-  btn.textContent=added?'已待打':'+ 待打';
-  btn.classList.toggle('is-added',added);
-  btn.setAttribute('aria-pressed',String(added));
-  btn.title=added?'再次点击可取消待打标记':'加入待打清单';
- });
+ for(const attr of ['quick-todo105','cr-todo','radar-todo','c-todo','map-todo']){
+  document.querySelectorAll(`[data-${attr}="${key}"]`).forEach(btn=>{
+   btn.textContent=added?'已待打':'+ 待打';
+   btn.classList.toggle('is-added',added);
+   btn.setAttribute('aria-pressed',String(added));
+   btn.title=added?'再次点击可取消待打标记':'加入待打清单';
+  });
+ }
  const detBtn=$('#detailTodoBtn105');
  if(detBtn&&detBtn.dataset.todoKey===key){
   detBtn.textContent=detailTodoLabel105(added);
@@ -1141,28 +1151,27 @@ async function exportTodoPosterPng264(entries,meta){
  ctx.fillStyle=acc;ctx.fillRect(padX,20,W-padX*2,5);
  ctx.restore();
 
+ const fnt=(w,s)=>`${w} ${s}px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif`;
  const playerName=current?.player?.name||current?.name||'CHUNITHM 玩家';
  const dateStr=new Date().toISOString().slice(0,10);
  ctx.fillStyle=isDark?'#f8fafc':'#1e1b4b';
- ctx.font='800 24px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.font=fnt(800,24);
  ctx.fillText(`待打清单 · ${meta.scopeLabel||'出勤计划'}`,padX+20,58);
  ctx.fillStyle=isDark?'#94a3b8':'#64748b';
- ctx.font='600 13px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.font=fnt(600,13);
  ctx.fillText(`${playerName}  ·  ${dateStr}  ·  DeepChuni`,padX+20,82);
 
- // Right KPIs in header
  ctx.textAlign='right';
  ctx.fillStyle=isDark?'#34d399':'#059669';
- ctx.font='800 18px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.font=fnt(800,18);
  ctx.fillText(`B50 ${meta.aggB50Str}   ·   净 OP ${meta.aggOpStr}`,W-padX-20,60);
  ctx.fillStyle=isDark?'#cbd5e1':'#475569';
- ctx.font='700 13px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.font=fnt(700,13);
  ctx.fillText(`待打 ${meta.pendingCount} 首 · 已达成 ${meta.doneCount} 首 · 导出 ${list.length} 首`,W-padX-20,84);
  ctx.textAlign='left';
 
- // Subtitle strip inside header
  ctx.fillStyle=isDark?'#a5b4fc':'#5b21b6';
- ctx.font='700 12px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+ ctx.font=fnt(700,12);
  ctx.fillText(`排序：${meta.sortLabel||'默认'}   ${meta.filterSummary?`·   筛选：${meta.filterSummary}`:''}`,padX+20,112);
 
  // Preload jackets safely in parallel
@@ -1208,40 +1217,36 @@ async function exportTodoPosterPng264(entries,meta){
   rr(tx,y+12,pw,20,6);ctx.fillStyle=dc;ctx.fill();
   ctx.fillStyle='#ffffff';ctx.fillText(pillText,tx+7,y+26);
 
-  // Pin & title
   let titleX=tx+pw+8;
   const rawTitle=(e.meta.pinned?'★ ':'')+(e.r?.title||('曲目 #'+e.t.songId));
   ctx.fillStyle=isDark?'#f8fafc':'#0f172a';
-  ctx.font='800 16px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.font=fnt(800,16);
   const maxTitleW=W-padX-215-titleX;
   let dispTitle=rawTitle;
   while(dispTitle.length>4&&ctx.measureText(dispTitle).width>maxTitleW)dispTitle=dispTitle.slice(0,-2)+'…';
   ctx.fillText(dispTitle,titleX,y+28);
 
-  // Right target badge
   const targetStr=formatTodoTarget105(e.t);
   ctx.textAlign='right';
   ctx.fillStyle=e.t.status==='done'?(isDark?'#34d399':'#059669'):(isDark?'#fbbf24':'#b45309');
-  ctx.font='800 13.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.font=fnt(800,13.5);
   ctx.fillText(e.t.status==='done'?`✓ ${targetStr}`:targetStr,W-padX-16,y+27);
   ctx.textAlign='left';
 
-  // Second line: current score, gap, B50/OP gains
   const curTxt=e.curScore!=null?e.curScore.toLocaleString():'未游玩';
   const gapTxt=e.gapLabel||(e.t.status==='done'?'已达成':(e.scoreGap>0?`差 +${e.scoreGap.toLocaleString()}`:'已达目标'));
   const gainParts=[];
   if(e.b50Gain)gainParts.push(`B50 ${e.b50Gain}`);
   if(e.netOpGain>0.004)gainParts.push(`OP +${opFixed(e.netOpGain,2)}`);
   ctx.fillStyle=isDark?'#cbd5e1':'#475569';
-  ctx.font='600 12.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.font=fnt(600,12.5);
   ctx.fillText(`当前 ${curTxt}${e.rkTxt?` (${e.rkTxt}${e.fcTxt?'·'+e.fcTxt:''})`:''}   ·   ${gapTxt}${gainParts.length?'   ·   '+gainParts.join('  '):''}`,tx,y+52);
 
-  // Note / tags on right of second line if present
   const tagNote=[...e.meta.tags.map(t=>'#'+t),e.meta.text].filter(Boolean).join(' ');
   if(tagNote){
    ctx.textAlign='right';
    ctx.fillStyle=isDark?'#93c5fd':'#0369a1';
-   ctx.font='600 11.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+   ctx.font=fnt(600,11.5);
    let sn=tagNote;
    while(sn.length>4&&ctx.measureText(sn).width>240)sn=sn.slice(0,-2)+'…';
    ctx.fillText(sn,W-padX-16,y+52);

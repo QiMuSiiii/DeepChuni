@@ -2,7 +2,7 @@
 let cardMetric=read('chuni-card-metric','rating'),insightStatsIndex=null,insightStatsTask=null,insightContext='';
 let evolutionHomeStamp='',evolutionHomeAdvice=[],evolutionLastIdentity='';
 let analysisCache84=new WeakMap(),analysisOwner84=null,analysisScores84=null,analysisManual84=null,analysisStamp84='';
-function analysisContextKey(){return [current?.key,libraryRegion,constantVersion,current?.time,current?.scores?.length,current?.scoreRevision,JSON.stringify(manualScores),JSON.stringify(current?.preferences?.opExcludedCharts||[]),JSON.stringify(current?.preferences?.opExcludedSongs||[]),JSON.stringify(current?.preferences?.opUnlockedCharts||[]),JSON.stringify(current?.preferences?.opUnlockedSongs||[])].join('|');}
+function analysisContextKey(){const mergeStamp=typeof window!=='undefined'&&typeof window.effectiveScoresStamp105==='function'?window.effectiveScoresStamp105():'';return [current?.key,libraryRegion,constantVersion,current?.time,current?.scores?.length,current?.scoreRevision,mergeStamp,JSON.stringify(manualScores),JSON.stringify(current?.preferences?.opExcludedCharts||[]),JSON.stringify(current?.preferences?.opExcludedSongs||[]),JSON.stringify(current?.preferences?.opUnlockedCharts||[]),JSON.stringify(current?.preferences?.opUnlockedSongs||[])].join('|');}
 function analysisRows(source=queryCatalog?.meta.queryKey===libraryRegion+':'+constantVersion?queryCatalog:isEarlyHistoricalConstant(constantVersion)?null:baseCatalog||catalog){
  if(!source||!current)return [];
  const stamp=analysisContextKey();
