@@ -101,7 +101,7 @@ try{
   window.__originalAnnualProfile={player:current.player,preferences:current.preferences};
   current.preferences={...preferences(),trophyId:910001,trophyDisplay:{id:910001,name:'主称号',color:'platinum'}};
   current.player={...current.player,trophy:{id:910002,name:'同步称号',color:'silver'},trophySub1:{id:910003,name:'副称号',color:'gold'},
-   ownedTrophies:[{id:910004,name:'我的收藏',color:'rainbow'},{id:910005,name:'尚未解锁',owned:false}]};
+   ownedTrophies:[{id:910004,name:'我的收藏',color:'rainbow'},{id:910005,name:'尚未解锁',owned:false},{id:8754,name:'Spirit of ORIGIN',color:'image'},{id:8755,name:'Tribute of ORIGIN',color:'image'},{id:8756,name:'Legend of ORIGIN',color:'image'}]};
  });
  await page.locator('[data-toolbox-id="annual-report"]').click();
  await page.locator('#annualReportDialog[open]').waitFor();
@@ -145,6 +145,20 @@ try{
  await action('undo');await checkTrophy('主称号','platina');
  await action('redo');await checkTrophy('我的收藏','rainbow');
  await click('[data-ar-trophy="副称号"]');await checkTrophy('副称号','gold');
+ // Version titles (Spirit / Tribute / Legend of ...) show sticker textures directly without color pills, and draw texture on canvas.
+ await page.locator('#ar-trophy-search').fill('Spirit of ORIGIN');
+ const spiritBtn=page.locator('[data-ar-trophy="Spirit of ORIGIN"]');
+ await spiritBtn.waitFor();
+ assert.equal(await spiritBtn.locator('i[data-plate]').count(),0,'Version trophy must not render a color plate pill');
+ const spiritImgSrc=await spiritBtn.locator('img.ar-trophy-sticker').getAttribute('src');
+ assert.match(spiritImgSrc,/^\/(theme|game-art\/trophy)\//,'Version trophy must render its official sticker image');
+ await spiritBtn.click();
+ await waitRender();
+ const spiritDraft=await draft();
+ assert.equal(spiritDraft.trophyText,'Spirit of ORIGIN');
+ assert.equal(spiritDraft.trophyArt,spiritImgSrc);
+ assert.equal(await page.locator('#ar-canvas').evaluate(c=>c.reportText.some(t=>t.str==='Spirit of ORIGIN')),false,'Version trophy must draw its official texture instead of plain overlaid text');
+ await page.locator('#ar-trophy-search').fill('');
  await action('reset-trophy');await checkTrophy('主称号','platina');
  await trophyMode('custom');await fill('trophyText','自填称号');await page.locator('#ar-trophyStyle').selectOption('copper');
  await checkTrophy('自填称号','copper','custom');
@@ -501,6 +515,12 @@ try{
  await click('#ar-lightbox [data-ar-lb="zoom"]');
  const zoomedImg=await page.locator('#ar-lightbox img').boundingBox();
  assert.ok(zoomedImg.width>=1000&&zoomedImg.x>=0,JSON.stringify(zoomedImg));
+ // Smooth GPU pan via drag in 2x mode must move the image and MUST NOT collapse back to fit on pointerup.
+ await page.mouse.move(180,320);await page.mouse.down();await page.mouse.move(60,260,{steps:5});await page.mouse.up();
+ await page.waitForTimeout(40);
+ const pannedImg=await page.locator('#ar-lightbox img').boundingBox();
+ assert.equal(await page.locator('#ar-lightbox .ar-zoom-stage').getAttribute('data-zoom'),'2x','Dragging in 2x zoom must not reset zoom mode');
+ assert.ok(pannedImg.x<zoomedImg.x-60,JSON.stringify({before:zoomedImg,after:pannedImg}));
  await page.keyboard.press('Escape');
  await page.setViewportSize({width:1440,height:900});
  await page.waitForFunction(()=>DialogStack.top().id==='annualReportDialog');
