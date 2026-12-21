@@ -1,0 +1,66 @@
+name: Refresh Production Fitted Constants
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run only (compute & validate without writing to R2)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deepchuni-fitted-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Worker bundle
+        run: npm run build
+
+      - name: Restore wrangler.prod.jsonc from Secret
+        env:
+          WRANGLER_PROD_JSONC_B64: ${{ secrets.WRANGLER_PROD_JSONC_B64 }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const raw = (process.env.WRANGLER_PROD_JSONC_B64 || '').replace(/\s+/g, '');
+            if (!raw) throw new Error('Missing WRANGLER_PROD_JSONC_B64 secret');
+            fs.mkdirSync('deploy/cloudflare', { recursive: true });
+            fs.writeFileSync('deploy/cloudflare/wrangler.prod.jsonc', Buffer.from(raw, 'base64'));
+          "
+
+      - name: Run Production Fitted Constants Refresh
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then
+            node scripts/dx-refresh-fitted.mjs --dry-run
+          else
+            node scripts/dx-refresh-fitted.mjs
+          fi
+
+      - name: Cleanup local prod config
+        if: always()
+        run: rm -f deploy/cloudflare/wrangler.prod.jsonc
