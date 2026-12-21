@@ -1,3 +1,16 @@
+# v355 · 修复日服与私服卡号底板校验及分页拉取，补充 Melodiniq 常见拼写别名
+
+2026-12-21，基于 v354。
+
+- 变更：
+  - 修复日服与私服卡号（ShiroNet / RinNET / MuNET / 日服直连）首页底板校验误用国服基础曲库的问题（`src/refactor.js`）：`effectiveUnlockedBoard108` 在非国服区域改用已加载的 `queryCatalog`（且不因手动 OP 排除列表放宽底板资格），避免日服/私服玩家在首页被国服曲库压成无底板；登录后 `verifyEarnedBoard259` 同步覆盖非国服完整档案。
+  - 统一后端日服与私服底板核验逻辑（`src/growth79-server.js`、`src/server.js`）：抽离 `computeJpStandardMetrics355`，修复 `POST /api/sources/:id/verify-board` 与 `PATCH /api/sources/:id/preferences` 对私服/日服档案误跑国服 `computeCnStandardMetrics107` 导致覆盖 `earnedBoard` 的问题；为日服/私服分支补充 `!payload.partial` 保护，防止部分数据误降级底板；国服跨数据源合算不再混入部分导入或日服档案。
+  - 为 RinNET 与 ShiroNet 的 `GetUserMusicApi` 补充通用 `nextIndex` 多页拉取逻辑（`src/rinnet-server.js`：`fetchRemainingPrivateMusicPages355`，与 MuNET 共享），避免上游接口分页时高曲目号或后页成绩被截断。
+  - 修复 R2 曲库热更加载 `aliases` 时整表覆盖导致新建内置别名丢失的问题（`src/r2-catalog223.js` 改为按曲目 ID 合并去重，仍完整保留后台删除覆盖）；为 `#2999 Melodiniq` 补充常见拼写别名 `melodininq`（`src/aliases.json`）。
+- 验证：三端构建、`verify-release`、`validate`、`debt-check`、`dx:doctor`、`first-load-budget`（`/app.js` 原始 `1471.1 KB` / Brotli `379.9 KB`）、全量单元测试 `dx:test:unit`（157/157 通过）、`shironet-private-card-browser`（新增分页拉取 `#2999 Melodiniq`、`melodininq` 搜索、日服首页金底核验与防手动排除绕过、ShiroNet `/verify-board` 断言）、`munet-private-card-browser`、`v223-r2-cg-ui-admin`、`v259-cn1210-lock-and-board-verify` 全部通过，`renderRevision` 保持 `22c5fd50b83c1ee2`。
+- 部署：同步推送测试站 `dev`（`dev.deepchuni.xyz`）并通过 PR 合入 `main`，由 `Auto Deploy Production` 自动发布正式站 `deepchuni.xyz`。无数据库迁移。
+- 已知限制：年度报告功能仍仅在测试站（`dev.deepchuni.xyz`）开放；生产 R2 `statistics/fitted-constants/latest.json.gz` 上次写入日期为 `2026-12-17`，待下次定时刷新更新全区服站内样本（含 `#3078 星界のプレアデス`）。
+
 # v354 · 正式站暂隐藏年度报告、精简角色与小人快捷栏并修复歌曲详情实时拟合定数加载
 
 2026-12-21，基于 v353。
