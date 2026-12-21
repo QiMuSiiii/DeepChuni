@@ -324,6 +324,7 @@ const TROPHY_RARITY_LABELS158={
 };
 const TROPHY_CATS158=[
  ['all','全部分类'],
+ ['site','站内称号'],
  ['song_play','曲目游玩与彩蛋'],
  ['mastery','制霸与理论'],
  ['class','段位认定'],
@@ -603,7 +604,9 @@ async function openTrophyGuide158(){
   const moreEl=body.querySelector('#trophyMoreWrap158');
   if(!filtered.length){
    renderedCount=0;
-   gridEl.innerHTML='<p class="intel-empty158" style="grid-column:1/-1;padding:18px 0;text-align:center">没有找到符合条件的称号，试试减少关键词或切换分类。</p>';
+   gridEl.innerHTML=state.cat==='site'
+    ?'<div class="tp353-site-placeholder" role="status"><strong>站内称号 · 预留栏位</strong>站内专属称号暂未开放，敬请期待。</div>'
+    :'<p class="intel-empty158" style="grid-column:1/-1;padding:18px 0;text-align:center">没有找到符合条件的称号，试试减少关键词或切换分类。</p>';
    moreEl.innerHTML='';
    return;
   }
