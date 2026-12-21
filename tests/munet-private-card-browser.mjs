@@ -387,17 +387,23 @@ try {
   const lbBadgeText = await page.locator('.lb-prov-pill107.prov-munet').first().textContent();
   assert.equal(lbBadgeText?.trim(), 'MuNET', 'Leaderboard UI must display MuNET source badge');
 
-  // 6. Image 2 verification: #mergeStrategy105 options strictly ['单源','最优','补全'] without ellipsis + #scoreScopeWrap164 exact height/font parity
+  // 6. Image 2 & v351 verification:
+  // - Homepage (#homeSourceBar226) NEVER directly shows 单源/最优/补全 (#mergeControlWrap105)
+  // - Clicking 管理数据源 opens #siteAccountDialog where #accountMergeStrategy351 displays ['单源','最优','补全'] cleanly
+  // - #scoreScopeWrap164 keeps exact height/font parity when visible, and official CN-only sources collapse to 1 compact row
   for (const [vw, vh] of [[320, 568], [375, 812], [1440, 900]]) {
     await page.setViewportSize({ width: vw, height: vh });
     const bar2Check = await page.evaluate(() => {
       goto('profile');
       cloudSources = [
-        { id: 's-cn', provider: 'lxns', label: '落雪', isPrimary: true, recordCount: 200 },
-        { id: 's-mu', provider: 'munet', label: 'MuNET', isPrimary: false, recordCount: 320 }
+        { id: 's-cn', provider: 'lxns', label: '落雪', isPrimary: true, recordCount: 200, player: { name: 'AOI☆R7KU' } },
+        { id: 's-mu', provider: 'munet', label: 'MuNET', isPrimary: false, recordCount: 320, player: { name: 'AOI☆R7KU' } }
       ];
       libraryRegion = 'cn';
       render();
+      const homeBar = document.getElementById('homeSourceBar226');
+      const mrgWrap = document.getElementById('mergeControlWrap105');
+      const mrgInHome = Boolean(homeBar && mrgWrap && homeBar.contains(mrgWrap) && !mrgWrap.hidden);
       const sel = document.getElementById('mergeStrategy105');
       const opts = sel ? [...sel.options].map((o) => o.textContent.trim()) : [];
       const bAll = document.getElementById('allScoresModeBtn164');
@@ -406,12 +412,25 @@ try {
       const rPure = bPure?.getBoundingClientRect();
       const csAll = bAll ? getComputedStyle(bAll) : null;
       const csPure = bPure ? getComputedStyle(bPure) : null;
-      const mgr = document.getElementById('homeQuickManageBtn226')?.getBoundingClientRect();
-      const mrg = document.getElementById('mergeControlWrap105')?.getBoundingClientRect();
+      // Open 管理数据源 (#siteAccountDialog) and inspect #accountMergeStrategy351
+      document.getElementById('homeQuickManageBtn226')?.click();
+      const acctMergeBtns = [...document.querySelectorAll('#accountMergeStrategy351 [data-merge-opt351]')];
+      const acctMergeTexts = acctMergeBtns.map((b) => b.textContent.trim());
+      const acctHead = document.querySelector('#accountMergeSection351 .account-merge-head351');
+      const acctLabelRect = document.querySelector('#accountMergeSection351 .account-merge-label351')?.getBoundingClientRect();
+      const acctSwRect = document.getElementById('accountMergeStrategy351')?.getBoundingClientRect();
+      if (acctMergeBtns[1]) acctMergeBtns[1].click(); // switch to 'best' (最优)
+      const afterClickBest = document.getElementById('mergeStrategy105')?.value;
+      if (acctMergeBtns[0]) acctMergeBtns[0].click(); // restore 'single' (单源)
+      document.getElementById('siteAccountDialog')?.close();
       return {
+        mrgInHome,
+        mrgHiddenOnProfile: Boolean(mrgWrap?.hidden),
         opts,
-        selTextOverflow: sel ? getComputedStyle(sel).textOverflow : '',
-        selScrollOvf: sel ? sel.scrollWidth - sel.clientWidth : 999,
+        acctMergeTexts,
+        acctSameRow: acctLabelRect && acctSwRect ? Math.abs(acctLabelRect.top - acctSwRect.top) <= 10 : false,
+        acctHeadOvf: acctHead ? acctHead.scrollWidth - acctHead.clientWidth : 999,
+        afterClickBest,
         hAll: Math.round((rAll?.height || 0) * 10) / 10,
         hPure: Math.round((rPure?.height || 0) * 10) / 10,
         topDiff: Math.abs((rAll?.top || 0) - (rPure?.top || 0)),
@@ -421,24 +440,24 @@ try {
         fwPure: csPure?.fontWeight,
         lhAll: csAll?.lineHeight,
         lhPure: csPure?.lineHeight,
-        dispAll: csAll?.display,
-        dispPure: csPure?.display,
-        mgrW: Math.round(mgr?.width || 0),
-        mrgW: Math.round(mrg?.width || 0),
         docOvf: document.documentElement.scrollWidth - window.innerWidth
       };
     });
-    assert.deepEqual(bar2Check.opts, ['单源', '最优', '补全'], `Merge options must be strictly 单源/最优/补全 without 多源 prefix: ${JSON.stringify(bar2Check.opts)}`);
-    assert.notEqual(bar2Check.selTextOverflow, 'ellipsis', 'Merge select must not apply ellipsis truncation');
+    assert.equal(bar2Check.mrgInHome, false, `Homepage #homeSourceBar226 must NOT show 单源/最优/补全 directly at ${vw}x${vh}`);
+    assert.equal(bar2Check.mrgHiddenOnProfile, true, `#mergeControlWrap105 must be hidden on profile tab at ${vw}x${vh}`);
+    assert.deepEqual(bar2Check.acctMergeTexts, ['单源', '最优', '补全'], `管理数据源 dialog must expose 单源/最优/补全: ${JSON.stringify(bar2Check.acctMergeTexts)}`);
+    assert.equal(bar2Check.acctSameRow, true, `管理数据源 多源合并策略 label and buttons must stay on one row at ${vw}x${vh}`);
+    assert.ok(bar2Check.acctHeadOvf <= 1, `管理数据源 多源合并策略 row must not overflow at ${vw}x${vh}`);
+    assert.equal(bar2Check.afterClickBest, 'best', 'Clicking 最优 inside 管理数据源 must update mergeStrategy105');
+    assert.deepEqual(bar2Check.opts, ['单源', '最优', '补全'], `Merge options must be strictly 单源/最优/补全: ${JSON.stringify(bar2Check.opts)}`);
     assert.ok(Math.abs(bar2Check.hAll - bar2Check.hPure) <= 0.5 && bar2Check.topDiff <= 1, `含导入/手动 (${bar2Check.hAll}px) and 仅落雪/水鱼 (${bar2Check.hPure}px) must match height & vertical alignment at ${vw}x${vh}: ${JSON.stringify(bar2Check)}`);
     assert.equal(bar2Check.fsAll, bar2Check.fsPure, `Font size must match between 含导入/手动 and 仅落雪/水鱼 at ${vw}x${vh}`);
     assert.equal(bar2Check.fwAll, bar2Check.fwPure, `Font weight must match between 含导入/手动 and 仅落雪/水鱼 at ${vw}x${vh}`);
     assert.equal(bar2Check.lhAll, bar2Check.lhPure, `Line height must match between 含导入/手动 and 仅落雪/水鱼 at ${vw}x${vh}`);
-    assert.ok(Math.abs(bar2Check.mgrW - bar2Check.mrgW) <= 1, `单源 width (${bar2Check.mrgW}px) must align with 管理数据源 (${bar2Check.mgrW}px) at ${vw}x${vh}`);
     assert.ok(bar2Check.docOvf <= 1, `Zero horizontal overflow at ${vw}x${vh}`);
 
     // When all bound sources are official CN (e.g. 直连 + 落雪) with no manual/override scores,
-    // #scoreScopeWrap164 auto-hides AND mobile .home-source-bar226 collapses cleanly to 1 row (no empty row 2)!
+    // #scoreScopeWrap164 auto-hides AND .home-source-bar226 collapses cleanly to 1 row ([直连] [落雪] ... [管理数据源])!
     const bar1RowCheck = await page.evaluate(() => {
       cloudSources = [
         { id: 's-direct', provider: 'direct', sourceTag: 'cn_arcade', player: { name: 'AOI☆R7KU' } },
@@ -451,28 +470,26 @@ try {
       const bar = document.getElementById('homeSourceBar226')?.getBoundingClientRect();
       const chips = [...document.querySelectorAll('#homeSourceBar226 .hsb-chip226')].map((c) => c.getBoundingClientRect());
       const scopeHidden = Boolean(document.getElementById('scoreScopeWrap164')?.hidden);
-      const mrg = document.getElementById('mergeControlWrap105')?.getBoundingClientRect();
+      const mrgHidden = Boolean(document.getElementById('mergeControlWrap105')?.hidden);
       const mgr = document.getElementById('homeQuickManageBtn226')?.getBoundingClientRect();
       return {
         scopeHidden,
+        mrgHidden,
         barH: Math.round(bar?.height || 0),
         chip0Top: Math.round(chips[0]?.top || 0),
-        chip1Top: Math.round(chips[1]?.top || 0),
         chip1Right: Math.round(chips[1]?.right || 0),
-        mrgTop: Math.round(mrg?.top || 0),
-        mrgLeft: Math.round(mrg?.left || 0),
         mgrTop: Math.round(mgr?.top || 0),
+        mgrLeft: Math.round(mgr?.left || 0),
         docOvf: document.documentElement.scrollWidth - window.innerWidth
       };
     });
     assert.equal(bar1RowCheck.scopeHidden, true, 'Official CN-only sources (直连+落雪) must auto-hide #scoreScopeWrap164');
+    assert.equal(bar1RowCheck.mrgHidden, true, 'Homepage must keep #mergeControlWrap105 hidden');
     assert.ok(
-      Math.abs(bar1RowCheck.chip0Top - bar1RowCheck.mrgTop) <= 2 &&
-      Math.abs(bar1RowCheck.chip0Top - bar1RowCheck.mgrTop) <= 2 &&
-      bar1RowCheck.barH <= 46,
-      `Official CN-only mobile/desktop source bar must collapse to a single compact row without empty bottom space at ${vw}x${vh}: ${JSON.stringify(bar1RowCheck)}`
+      Math.abs(bar1RowCheck.chip0Top - bar1RowCheck.mgrTop) <= 2 && bar1RowCheck.barH <= 46,
+      `Official CN-only source bar must stay on a single compact row without empty bottom space at ${vw}x${vh}: ${JSON.stringify(bar1RowCheck)}`
     );
-    assert.ok(bar1RowCheck.chip1Right <= bar1RowCheck.mrgLeft + 2, `Source chips must not collide with 单源/最优/管理数据源 at ${vw}x${vh}: ${JSON.stringify(bar1RowCheck)}`);
+    assert.ok(bar1RowCheck.chip1Right <= bar1RowCheck.mgrLeft + 2, `Source chips must not collide with 管理数据源 at ${vw}x${vh}: ${JSON.stringify(bar1RowCheck)}`);
     assert.ok(bar1RowCheck.docOvf <= 1, `Zero overflow on 1-row CN source bar at ${vw}x${vh}`);
   }
 

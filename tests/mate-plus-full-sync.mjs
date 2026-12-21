@@ -315,7 +315,12 @@ try {
           const ver = document.getElementById('constantVersion')?.getBoundingClientRect();
           const del = document.getElementById('includeDeletedWrap164')?.getBoundingClientRect();
           const mgr = document.getElementById('homeQuickManageBtn226')?.getBoundingClientRect();
-          const mrg = document.getElementById('mergeControlWrap105')?.getBoundingClientRect();
+          const homeBar = document.getElementById('homeSourceBar226');
+          const mrgEl = document.getElementById('mergeControlWrap105');
+          const mrgInHome = Boolean(homeBar && mrgEl && homeBar.contains(mrgEl) && !mrgEl.hidden);
+          document.getElementById('homeQuickManageBtn226')?.click();
+          const acctMergeOpts = [...document.querySelectorAll('#accountMergeStrategy351 [data-merge-opt351]')].map(b => b.textContent.trim());
+          document.getElementById('siteAccountDialog')?.close();
           const ov = document.documentElement.scrollWidth - window.innerWidth;
           siteUser = null;
           cloudSources = [];
@@ -325,8 +330,9 @@ try {
             libTop: Math.round(lib?.top || 0), libBottom: Math.round(lib?.bottom || 0),
             verTop: Math.round(ver?.top || 0), verBottom: Math.round(ver?.bottom || 0), verRight: Math.round(ver?.right || 0),
             delTop: Math.round(del?.top || 0), delBottom: Math.round(del?.bottom || 0), delLeft: Math.round(del?.left || 0),
-            mgrW: Math.round(mgr?.width || 0), mgrLeft: Math.round(mgr?.left || 0), mgrRight: Math.round(mgr?.right || 0),
-            mrgW: Math.round(mrg?.width || 0), mrgLeft: Math.round(mrg?.left || 0), mrgRight: Math.round(mrg?.right || 0)
+            mgrW: Math.round(mgr?.width || 0),
+            mrgInHome,
+            acctMergeOpts
           };
         }, { isMobile: vw <= 760, skinMode: skin });
         assert.ok(layout347.ov <= 1, `Zero overflow at ${vw}x${vh} (${skin}), got ${layout347.ov}px`);
@@ -336,13 +342,9 @@ try {
           layout347.delLeft >= layout347.verRight - 2,
           `曲库 / 定数版本 / 含删除曲 must stay on one single row at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`
         );
-        assert.ok(layout347.mgrW >= 90 && Math.abs(layout347.mgrW - layout347.mrgW) <= 1, `多源 · 单源 (${layout347.mrgW}px) must equal 管理数据源 (${layout347.mgrW}px) width at ${vw}x${vh} (${skin})`);
-        if (vw <= 760) {
-          assert.ok(
-            Math.abs(layout347.mgrLeft - layout347.mrgLeft) <= 1 && Math.abs(layout347.mgrRight - layout347.mrgRight) <= 1,
-            `Mobile 多源 · 单源 must align left/right with 管理数据源 at ${vw}x${vh} (${skin}): ${JSON.stringify(layout347)}`
-          );
-        }
+        assert.ok(layout347.mgrW >= 78, `管理数据源 (${layout347.mgrW}px) must stay readable at ${vw}x${vh} (${skin})`);
+        assert.equal(layout347.mrgInHome, false, `Homepage must not display 单源/最优/补全 directly at ${vw}x${vh} (${skin})`);
+        assert.deepEqual(layout347.acctMergeOpts, ['单源', '最优', '补全'], `管理数据源 dialog must contain 单源/最优/补全 at ${vw}x${vh} (${skin})`);
       }
     }
 
