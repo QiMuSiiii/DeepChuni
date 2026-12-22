@@ -23,21 +23,26 @@ export function planOutputs(plan,files){
  };
 }
 
-// Why a test failed: the whole error text and the assertion that raised it, by the text of its line, so that
-// other edits to the file do not matter. null when that cannot be told: a timeout, no error in the output,
-// or no position in a test. `lineAt(file,line)` reads the source as it was in that run.
-export function reasonOf({timedOut,output=''},lineAt){
- if(timedOut)return null;
- const lines=output.replace(/\x1b\[[\d;]*m/g,'').split('\n'),start=lines.findLastIndex(l=>/^\s*(?:\w+ )?(?:\w*Error\b|(?:page|locator|browser|browserContext|frame|elementHandle|keyboard|mouse|apiRequestContext)\.\w+: )/.test(l));
- if(start<0)return null;
- const stack=lines.findIndex((l,i)=>i>start&&/^\s+at /.test(l)),at=lines.slice(stack).join('\n').match(/\b(tests\/[\w-]+\.mjs):(\d+):(\d+)/);
- if(stack<0||!at)return null;
- let source;try{source=lineAt(at[1],Number(at[2]));}catch{}
- // Every run has its own ports.
- return source?`${lines.slice(start,stack).join('\n').trim().replace(/\b(127\.0\.0\.1|localhost):\d+/g,'$1')}\n    at ${at[1]}, column ${at[3]}: ${source.trim()}`:null;
+// Why a test failed: everything it printed, so that a second problem behind the same message, another caller
+// of a helper or another cause still shows. Left out is what differs between runs of the same failure:
+// ports, colours and Node's own warnings. Positions in tests are given by the text of their line and which
+// line of that text it is, so that other edits to the file do not matter. null when the output cannot tell:
+// no error, no position in a test, or something that took too long, which can have any cause.
+// `linesOf(file)` gives the source lines as they were in that run.
+export function reasonOf({timedOut,output=''},linesOf){
+ const text=output.replace(/\x1b\[[\d;]*m/g,'').replace(/^\(node:\d+\) .*Warning: .*\n(?:\(Use `node --trace.*\n)?/gm,'').replace(/\b(127\.0\.0\.1|localhost):\d+/g,'$1').trim();
+ if(timedOut||/\btimeout\b|timed out/i.test(text)||!/^\s*(?:\w+ )?(?:\w*Error\b|(?:page|locator|browser|browserContext|frame|elementHandle|keyboard|mouse|apiRequestContext)\.\w+: )/m.test(text))return null;
+ let positions=0;
+ try{
+  const reason=text.replace(/\b(tests\/[\w-]+\.mjs):(\d+)(:\d+)?/g,(_,file,line,column='')=>{
+   const lines=linesOf(file),source=lines[line-1].trim();positions++;
+   return `${file}${column} <${source}> #${lines.slice(0,line).filter(l=>l.trim()===source).length}`;
+  });
+  return positions?reason:null;
+ }catch{return null;}
 }
 // Each failed result with the reasons of all its attempts.
-export const withReasons=(results,lineAt)=>results.map(r=>r.passed?r:{...r,reasons:[r,...(r.firstOutput===undefined?[]:[{output:r.firstOutput,timedOut:r.firstTimedOut}])].map(x=>reasonOf(x,lineAt))});
+export const withReasons=(results,linesOf)=>results.map(r=>r.passed?r:{...r,reasons:[r,...(r.firstOutput===undefined?[]:[{output:r.firstOutput,timedOut:r.firstTimedOut}])].map(x=>reasonOf(x,linesOf))});
 // `needs`: the finished jobs, with the plan's outputs. `results`: this run's browser results, one array
 // per shard. `expected`: the browser tests the plan asked for. `baseline`: main's latest result for each
 // test, or null. Results carry `reasons`. A browser failure does not block only when main has it too and
@@ -76,7 +81,6 @@ export const mainRuns=(runs,{self,contained})=>runs.filter(r=>['push','workflow_
 // main's latest result for each test that failed here. One run of main is not enough: it may have run only
 // a few tests.
 const MAX_MAIN_RUNS=8; // with browser results; a change to documents has none
-const sourceLine=(text,line)=>text.split('\n')[line-1];
 function mainResults(failed){
  const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8',stdio:['ignore','pipe','inherit']}),runs=[];
  const contained=sha=>{try{execFileSync('git',['merge-base','--is-ancestor',sha,'HEAD'],{stdio:'ignore'});return true;}catch{return false;}};
@@ -86,7 +90,7 @@ function mainResults(failed){
   try{gh('run','download',String(id),'--pattern','npm-test-results-*','--dir',dir);}catch{console.log(`main run ${id}: no browser results`);continue;}
   const results=readResults(dir);if(!results)continue;
   // The test sources of that run are in the history this change contains.
-  runs.push(withReasons(results.flat(),(file,line)=>sourceLine(execFileSync('git',['show',`${headSha}:${file}`],{encoding:'utf8',maxBuffer:2**26}),line)));console.log(`Compared with main run ${id} (${headSha.slice(0,9)}): ${results.flat().length} results`);
+  runs.push(withReasons(results.flat(),file=>execFileSync('git',['show',`${headSha}:${file}`],{encoding:'utf8',maxBuffer:2**26}).split('\n')));console.log(`Compared with main run ${id} (${headSha.slice(0,9)}): ${results.flat().length} results`);
   const known=new Set(runs.flat().map(r=>r.file));if(runs.length===MAX_MAIN_RUNS||failed.every(f=>known.has(f)))break;
  }
  return latest(runs);
@@ -97,12 +101,13 @@ export function readResults(dir){
  const files=existsSync(dir)?readdirSync(dir,{recursive:true}).map(String).filter(f=>/test-results[\w-]*\.json$/.test(f)):[];
  return files.length?files.map(f=>JSON.parse(readFileSync(path.join(dir,f),'utf8')).results):null;
 }
-const first=reason=>reason?'`'+reason.split('\n')[0].replaceAll('`',"'").slice(0,160)+'`':'无法判定（超时或输出里没有错误位置）';
+// The error line of a reason, for the summary; the whole output is in the job's log and artifact.
+const first=reason=>reason?'`'+(reason.split('\n').findLast(l=>/^\s*(?:\w+ )?(?:\w*Error\b|\w+\.\w+: )/.test(l))||reason).trim().replaceAll('`',"'").slice(0,160)+'`':'无法判定（超时，或输出里没有错误及其位置）';
 function report(v,hasBaseline){
  const list=(title,items)=>items.length?`\n**${title}**\n${items.map(x=>`- ${x}`).join('\n')}\n`:'';
  return `### ${v.ok?'通过':'未通过'}：浏览器测试 ${v.total-v.fresh.length-v.known.length-v.changed.length}/${v.total}\n`+
-  list('阻塞合并的问题',v.problems)+list('main 上已有、原因相同的失败（不阻塞）',v.known.map(r=>`${r.file}：${first(r.here)}`))+list('main 上也失败，但无法确认是同一原因（阻塞）',v.changed.map(r=>`${r.file}\n  - 本次：${first(r.here)}\n  - main：${first(r.main)}`))+list('重试后才通过（可能不稳定）',v.flaky)+list('main 上失败、这里已修复',v.fixed)+
-  (hasBaseline||!v.total?'':'\n没有找到 main 的测试结果，所有浏览器失败都按新失败处理。\n')+
+  list('阻塞合并的问题',v.problems)+list('main 上已有、原因相同的失败（不阻塞）',v.known.map(r=>`${r.file}：${first(r.here)}`))+list('main 上也失败，但输出不同，不能确认是同一原因（阻塞）',v.changed.map(r=>`${r.file}\n  - 本次：${first(r.here)}\n  - main：${first(r.main)}`))+list('重试后才通过（可能不稳定）',v.flaky)+list('main 上失败、这里已修复',v.fixed)+
+  (hasBaseline||!v.total?'':'\n没有找到 main 的测试结果，所有浏览器失败都按新失败处理。可先运行 `gh workflow run ci.yml --ref main`，完成后重跑本作业。\n')+
   list('最慢的测试',v.slowest.map(r=>`${r.file} ${(r.ms/1000).toFixed(1)}s`));
 }
 
@@ -134,7 +139,7 @@ async function main([command,...rest]){
  }
  if(command==='install-browser'&&rest[0]){installBrowser(rest[0]);return 0;}
  if(command==='result'){
-  const results=(readResults('ci-results/current')||[]).map(shard=>withReasons(shard,(file,line)=>sourceLine(readFileSync(file,'utf8'),line))),needs=JSON.parse(process.env.NEEDS),planned=(needs.plan?.outputs?.browser||'').split(' ').filter(Boolean);
+  const results=(readResults('ci-results/current')||[]).map(shard=>withReasons(shard,file=>readFileSync(file,'utf8').split('\n'))),needs=JSON.parse(process.env.NEEDS),planned=(needs.plan?.outputs?.browser||'').split(' ').filter(Boolean);
   const expected=needs.plan?.outputs?.browser_shard_count==='0'?[]:(planned.length?planned:suiteNames().filter(n=>testKind(n)==='browser')).map(n=>`tests/${n}.mjs`);
   let baseline=null;
   if(results.length)try{baseline=mainResults(results.flat().filter(r=>!r.passed).map(r=>r.file));}catch(e){console.log(`::warning::main's results are not available: ${String(e.message).split('\n')[0]}`);}

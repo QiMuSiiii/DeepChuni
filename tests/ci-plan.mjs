@@ -40,26 +40,32 @@ assert.equal(latest([]),null);
 // Which runs are main's: not a pull request from a fork's main branch, not this run, nothing newer than the change.
 const run=(databaseId,event,headSha='old')=>({databaseId,event,headSha});
 assert.deepEqual(mainRuns([run(1,'pull_request'),run(2,'push'),run(3,'push','newer'),run(4,'workflow_dispatch'),run(5,'push')],{self:'5',contained:sha=>sha!=='newer'}).map(r=>r.databaseId),[2,4]);
-// A failure main has too passes only when it is provably the same one: the same error text from the same
-// assertion, in every attempt.
-const sources={main:['// a','one(x);','check(a,1);','check(b,1);'],here:['check(a,1);','check(b,1);']},lineAt=ref=>(file,line)=>{if(file!=='tests/a.mjs')throw new Error('no such file');return sources[ref][line-1];};
-const out=(message,line,file='a')=>`log\n\nAssertionError [ERR_ASSERTION]: ${message}\n    at file:///w/tests/${file}.mjs:${line}:7\n    at x (tests/b.mjs:1:1) {\n  code: 1\n}\n\nNode.js v22`;
-const failing=(ref,output,extra={})=>withReasons([{file:'a',passed:false,ms:1,output,...extra}],lineAt(ref));
+// A failure main has too passes only when it is provably the same one: every attempt printed the same.
+const sources={main:['// a','one(x);','check(a,1);','  check(a,1);','step();','other();'],here:['check(a,1);','check(a,1);','step();','other();']},linesOf=ref=>file=>{if(file!=='tests/a.mjs')throw new Error('no such file');return sources[ref];};
+const out=(message,line,{log='',caller,file='a',after=''}={})=>`(node:${line+4000}) ExperimentalWarning: SQLite is new\n(Use \`node --trace-warnings ...\` to show where)\n${log}\n\nAssertionError [ERR_ASSERTION]: ${message}\n    at file:///w/tests/${file}.mjs:${line}:7\n${caller?`    at async tests/a.mjs:${caller}:3\n`:''}${after}{\n  code: 1\n}\n\nNode.js v22`;
+const failing=(ref,output,extra={})=>withReasons([{file:'a',passed:false,ms:1,output,...extra}],linesOf(ref));
 const against=(main,here,extra,mainExtra)=>{const v=judge({results:[failing('here',here,extra)],baseline:failing('main',main,mainExtra)});return [v.ok,v.known.length,v.changed.length];};
 const SAME=[true,1,0],BLOCKED=[false,0,1];
 assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',1)),SAME,'the same assertion, moved by other edits');
 assert.deepEqual(against(out('at http://127.0.0.1:4000/x',3),out('at http://127.0.0.1:5000/x',1)),SAME,'ports differ in every run');
 assert.deepEqual(against(out('4 !== 0',3),out('5 !== 0',1)),BLOCKED,'one more failing layout');
-assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',2)),BLOCKED,'the same message from another assertion');
-assert.deepEqual(against(out('two\n\n+ [ 1 ]',3),out('two\n\n+ [ 1, 2 ]',1)),BLOCKED,'details below the first line count');
+assert.deepEqual(against(out('4 !== 0',3,{log:'[["320x568","clipped"]]'}),out('4 !== 0',1,{log:'[["320x568","overflow"]]'})),BLOCKED,'the same layout fails for another reason, printed before the error');
+assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',2)),BLOCKED,'the second of two identical assertions');
+assert.deepEqual(against(out('failed',3,{caller:5}),out('failed',1,{caller:3})),SAME);
+assert.deepEqual(against(out('failed',3,{caller:5}),out('failed',1,{caller:4})),BLOCKED,'the same helper called from another step');
+assert.deepEqual(against(out('fetch failed',3,{after:'[cause]: ECONNREFUSED '}),out('fetch failed',1,{after:'[cause]: ENOTFOUND '})),BLOCKED,'another cause');
+assert.deepEqual(against(out('two\n\n+ [ 1 ]',3),out('two\n\n+ [ 1, 2 ]',1)),BLOCKED,'details below the first line');
+assert.deepEqual(against(out('page.waitForFunction: Timeout 20000ms exceeded.',3),out('page.waitForFunction: Timeout 20000ms exceeded.',1)),BLOCKED,'waiting too long can have any cause');
+assert.deepEqual(against('x','x',{timedOut:true},{timedOut:true}),BLOCKED,'so can a hanging test');
 assert.deepEqual(against(out('4 !== 0',3),'killed'),BLOCKED,'no error in the output');
+assert.deepEqual(against('Error: x','Error: x'),BLOCKED,'no position in a test');
 assert.deepEqual(against(undefined,undefined),BLOCKED,'no output on either side');
-assert.deepEqual(against('x','x',{timedOut:true},{timedOut:true}),BLOCKED,'two timeouts may have two causes');
-assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',1,'gone')),BLOCKED,'a position that cannot be read');
+assert.deepEqual(against(out('4 !== 0',3,{file:'gone'}),out('4 !== 0',3,{file:'gone'})),BLOCKED,'a position that cannot be read');
+assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',9)),BLOCKED,'a line the file does not have');
 assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',1),{firstOutput:out('other',2)}),BLOCKED,'an earlier attempt failed for another reason');
 assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',1),{firstOutput:out('4 !== 0',1)}),SAME);
 assert.equal(judge({results:[[t('a',false,{reasons:undefined})]],baseline:[t('a',false,{reasons:undefined})]}).ok,false,'results without reasons');
-assert.match(reasonOf({output:'locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting\n    at tests/a.mjs:3:7'},lineAt('main')),/^locator\.click: Timeout 5000ms exceeded\.\nCall log:\n {2}- waiting\n {4}at tests\/a\.mjs, column 7: check\(a,1\);$/);
+assert.match(reasonOf({output:out('4 !== 0',3)},linesOf('main')),/^AssertionError \[ERR_ASSERTION\]: 4 !== 0\n {4}at file:\/\/\/w\/tests\/a\.mjs:7 <check\(a,1\);> #1\n/);
 
 // The workflow runs every kind of test, and the verdict sees every blocking job.
 const yml=readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8'),jobs=[...yml.matchAll(/^  ([\w-]+):\n    name:/gm)].map(m=>m[1]);

@@ -25,8 +25,9 @@ assert.equal(scope('docs/UI_DESIGN_SYSTEM.md','src/domain.js'),'full','one site 
 assert.equal(scope('docs/UI_DESIGN_SYSTEM.md','CHANGELOG.md','tests/domain.mjs'),'none');
 // Off-site files that browser tests use select exactly those tests, also through helpers and scripts.
 // A test that opens files under names only known at run time is selected with every helper or tool.
-const opaque=['style-golden','v147-filter-drawer-browser'],chosen=f=>planBrowserTests([f]).tests.filter(n=>!opaque.includes(n));
-for(const n of opaque)assert.ok(planBrowserTests(['tools/deepchuni-sync/collector.js']).tests.includes(n),n);
+const picks=f=>planBrowserTests([f]).tests,opaque=picks('.github/dev/seed.mjs').filter(n=>picks('tools/deepchuni-sync/collector.js').includes(n)),chosen=f=>picks(f).filter(n=>!opaque.includes(n));
+for(const n of ['style-golden','v147-filter-drawer-browser','v213-const-range-op-export'])assert.ok(opaque.includes(n),n);
+assert.ok(opaque.length<30,'most tests say what they open: '+opaque.length);
 assert.deepEqual(chosen('.github/dev/seed.mjs'),['dev-handoff-browser']);
 assert.deepEqual(chosen('tools/deepchuni-sync/collector.js'),['v225-direct-collector']);
 // A helper, fixture or tool that no test names may be used in a way the source does not show: run everything.
@@ -40,7 +41,9 @@ assert.deepEqual(refs("read('./fixtures/'+name)").prefixes,['tests/fixtures/','f
 assert.deepEqual(refs('import(`./helper-${kind}.mjs`)'),{exact:[],prefixes:['tests/helper-','helper-'],opaque:true});
 assert.deepEqual(refs("path.join(root,'tests','data',name)").prefixes.includes('tests/data/'),true);
 assert.deepEqual(refs("path.join(root,'tests','data.json')").exact,['tests/data.json','tests/tests/data.json'].filter(p=>p==='tests/data.json'||p==='tests/tests/data.json').sort((a,b)=>b.length-a.length));
-for(const code of ['import(file)','await import(pathToFileURL(file))','readdirSync(dir)','globSync(pattern)'])assert.equal(refs(code).opaque,true,code);
+for(const code of ['import(file)','await import(pathToFileURL(file))','readdirSync(dir)','globSync(pattern)','readFileSync(file)','readFile(path.join(dir,name))','readFileSync(`${dir}/x.json`)'])assert.equal(refs(code).opaque,true,code);
+assert.equal(refs("readFileSync('tests/b.json');readFile(new URL('./b.json',import.meta.url))").opaque,false);
+assert.deepEqual(references("a.split('/');read(root+'/tests/b.json')",'.github/dev/x.mjs').exact,['','tests/b.json'].slice(1),'a lone slash is not a directory');
 for(const n of browser)assert.ok(planBrowserTests([`tests/${n}.mjs`]).tests.includes(n),n);
 const users=browser.filter(n=>source(n).includes('preview-server.mjs'));
 assert.ok(users.length>50);

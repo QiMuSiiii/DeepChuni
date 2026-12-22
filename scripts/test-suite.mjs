@@ -51,7 +51,8 @@ const RUNNER=['.github/workflows/ci.yml','.github/workflows/deploy-prod.yml','sc
 // it opens something whose name cannot be read from the source at all.
 export function references(text,file){
  const exact=new Set(),prefixes=new Set(),dir=path.posix.dirname(file);
- const add=(to,p)=>{for(const full of [path.posix.join(dir,p),path.posix.normalize(p)])if(!full.startsWith('..')&&!full.startsWith('/'))to.add(full==='./'||full==='.'?'':full);};
+ // A leading slash comes from root+'/tests/x' (or is a URL).
+ const add=(to,p)=>{for(const full of p.startsWith('/')?[path.posix.normalize(p.slice(1))]:[path.posix.join(dir,p),path.posix.normalize(p)])if(!full.startsWith('..')&&!full.startsWith('/')&&(to===prefixes||!/^\.?\/?$/.test(full)))to.add(full==='./'||full==='.'?'':full);};
  for(const [,p] of text.matchAll(/['"`]([\w@./-]*\/[\w@./-]*)['"`](?!\s*\+)/g))add(exact,p);
  for(const [,p] of text.matchAll(/['"`](?!\/)([\w@./-]*\/[\w@.-]*)(?:['"`]\s*\+|\$\{)/g))add(prefixes,p);
  for(const [,args] of text.matchAll(/\b(?:join|resolve)\(([^()]*)\)/g)){
@@ -60,7 +61,7 @@ export function references(text,file){
   const known=parts.slice(first),end=known.findIndex(x=>!x);
   if(end<0)add(exact,known.join('/'));else add(prefixes,known.slice(0,end).join('/')+'/');
  }
- return {exact:[...exact],prefixes:[...prefixes],opaque:/\bimport\(\s*(?!['"][^'"]*['"]\s*[,)])|\b(?:readdir|glob)(?:Sync)?\(/.test(text)};
+ return {exact:[...exact],prefixes:[...prefixes],opaque:/\bimport\(\s*(?!['"][^'"]*['"]\s*[,)])|\b(?:readdir|glob)(?:Sync)?\(|\breadFile(?:Sync)?\(\s*(?:[A-Za-z_$][\w$.]*\s*[,)[]|(?:path\.)?(?:join|resolve)\([^'"`()]*\)|`\$\{)/.test(text)};
 }
 const named=new Map();
 function referencesOf(file){
@@ -89,15 +90,16 @@ const WORKERD='scripts/dx-dev-workerd-test.mjs';
 // Which browser and render tests a set of changed files needs, and whether the workerd check does.
 // Everything, when a file can reach the site, decides what runs, or is not understood: a helper, fixture or
 // tool that no test names may be used in a way the source does not show. Otherwise the tests that name a
-// changed file, and those that open files under names only known at run time. Node tests are not selected:
+// changed file, and those that open files under names only known at run time (what the site's own scripts
+// open that way belongs to the site). Node tests are not selected:
 // they are cheap enough to run every time.
 export function planBrowserTests(files){
  const ignored=offSitePatterns().map(globRegExp),names=suiteNames(),browser=names.filter(n=>testKind(n)!=='node');
  const own=new Set([...names,...Object.keys(suiteConfig().exclude||{})].map(n=>`tests/${n}.mjs`)),all=[...names.filter(n=>!EXAMPLES.includes(n)).map(n=>`tests/${n}.mjs`),WORKERD];
  const understood=f=>INERT.test(f)||own.has(f)||all.some(t=>reaches(t,f,true));
- const why=files.filter(f=>RUNNER.includes(f)||!ignored.some(re=>re.test(f))||!understood(f));
+ const offSite=f=>ignored.some(re=>re.test(f)),why=files.filter(f=>RUNNER.includes(f)||!offSite(f)||!understood(f));
  if(why.length)return {scope:'full',tests:browser,workerd:true,because:why};
- const code=files.some(f=>!INERT.test(f)&&!own.has(f)),uses=from=>files.some(f=>reaches(from,f))||(code&&[...closure(from)].some(f=>referencesOf(f).opaque));
+ const code=files.some(f=>!INERT.test(f)&&!own.has(f)),uses=from=>files.some(f=>reaches(from,f))||(code&&[...closure(from)].some(f=>offSite(f)&&referencesOf(f).opaque));
  const tests=browser.filter(n=>uses(`tests/${n}.mjs`));
  return {scope:tests.length?'targeted':'none',tests,workerd:uses(WORKERD),because:files};
 }
@@ -150,7 +152,7 @@ export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},d
    for(let name;(name=queue.shift());){
     const file=`${dir}/${name}.mjs`,first=await runOnce(file,limit);let run=first;
     for(let n=0;!run.passed&&n<retries;n++)run=await runOnce(file,limit);
-    const result={file,kind,...run,...(run!==first?{firstOutput:first.output.slice(-20000),firstTimedOut:first.timedOut}:{}),...(run.passed&&!first.passed?{flaky:true}:{})};
+    const result={file,kind,...run,...(run!==first?{firstOutput:first.output,firstTimedOut:first.timedOut}:{}),...(run.passed&&!first.passed?{flaky:true}:{})};
     results.push(result);onResult(result);
    }
   }));

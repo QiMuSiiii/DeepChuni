@@ -819,6 +819,8 @@ async function main() {
       printReport(report, labels, outDir);
       console.log(`用时 ${report.seconds} 秒${report.peakMemoryBytes ? `，峰值内存 ${mib(report.peakMemoryBytes)}（本进程及子进程合计）` : ''}；完整报告：${path.relative(REPO_ROOT, path.join(outDir, 'report.json'))}`);
     }
+    // Pixels alone do not fail (see the header), but nobody should miss them in CI.
+    if (process.env.GITHUB_ACTIONS) for (const c of report.diffs) if (!c.total && c.pixels?.differs) console.log(`::warning::${c.id}：计算样式一致，但截图有 ${c.pixels.changed} 个像素不同，请查看差异图`);
     // A state reached on neither side was not captured at all: the page list needs fixing.
     if (report.unreached.some((u) => !u.before && !u.after)) return 2;
     if (names) {

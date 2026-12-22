@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       strict_style:
-        description: "Style comparison: any difference fails (for changes that only move or merge code)"
+        description: "Style comparison: any computed style or layout difference fails the run (for changes that only move or merge code)"
         type: boolean
         default: false
 
@@ -276,7 +276,7 @@ jobs:
 
   # Computed styles and screenshots, before and after (docs/DEV_TOOLKIT.md section 8), when stylesheets
   # change. Not part of `result`: a feature may change how things look, so differences do not fail its run.
-  # With strict_style any difference fails the job and with it the run.
+  # With strict_style any difference in computed styles or layout fails the job and with it the run.
   style-golden:
     name: Style comparison (${{ matrix.shard }})
     needs: [plan]
