@@ -680,7 +680,6 @@ body[data-art-theme="mate"] dialog:not(.wechat-save-overlay127) {
 }
 body dialog .dialoghead {
   border-bottom: 1px solid var(--ds-border-2) !important;
-  padding-bottom: 12px !important;
 }
 body dialog h2 {
   color: var(--ds-ink) !important;

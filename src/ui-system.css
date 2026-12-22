@@ -1371,6 +1371,19 @@
     padding-block: 9px;
   }
 
+  /* XVerse sets Chinese glyphs .17em above the middle of the line; this centres them on the close button. */
+  dialog:not(.detail-dialog223):not(.story-archive-dialog139) > .dialoghead > :is(h1, h2, h3),
+  .export-head-title108 > h2 {
+    padding-top: .34em;
+  }
+
+  /* Buttons inside a dialog are full width with a gap above; the ones in its head are not. */
+  dialog:not(.detail-dialog223) > .dialoghead > .btn {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 0;
+  }
+
   @media (pointer: coarse) {
     dialog:not(.detail-dialog223) > .dialoghead > :is(.close, .textbtn, .textbtn.close, button.close) {
       min-height: 40px;

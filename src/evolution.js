@@ -83,7 +83,7 @@ function jumpToMatrix(level,mark){
 const HOME_SHORTCUTS_KEY='chuni-home-shortcuts';
 const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
- {id:'annual-report',homeId:'homeAnnualReport',shortLabel:'年度报告',label:'年度报告',icon:'',desc:'自定义填写年度成绩、代表曲与寄语，生成精美主题年报长图',run:()=>typeof window.openAnnualReportDialog==='function'&&window.openAnnualReportDialog()},
+ {id:'annual-report',homeId:'homeAnnualReport',shortLabel:'年度报告',label:'年度报告',icon:'',desc:'把这一年的成绩和想说的话做成一张图片',run:()=>typeof window.openAnnualReportDialog==='function'&&window.openAnnualReportDialog()},
  {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看测试站挑战课题，同步自动核验 Recent 连打记录或上传截图人工审核',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},

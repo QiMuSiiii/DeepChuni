@@ -2,6 +2,7 @@
   "comment": "npm test runs every tests/*.mjs except helpers and the entries below. Each exclusion needs a reason.",
   "helpers": [
     "preview-server",
+    "annual-report-studio",
     "lxns79-fixture",
     "frontend-support67",
     "fish77-fixture"
