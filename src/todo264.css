@@ -522,7 +522,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .todo-card-tag264 { color:
 /* Short landscape screens (phones turned sideways, ~360–430px tall): trim chrome so the list starts on the first screen. */
 @media (max-height: 500px) and (min-width: 560px) {
   #todoQueueDialog105 { margin-block: 4px !important; max-height: calc(100dvh - 8px) !important; padding-bottom: 10px !important; }
-  #todoQueueDialog105 .dialoghead { padding-block: 6px 5px !important; margin-bottom: 6px !important; }
+  #todoQueueDialog105 .dialoghead { padding-block: 5px !important; margin-bottom: 6px !important; }
   #todoQueueDialog105 .dialoghead h2 { font-size: 17px !important; }
   #todoQueueDialog105 .dialoghead .btn { min-height: 28px !important; padding: 2px 12px !important; }
   #todoQueueDialog105 .todo-summary-head107 { padding: 5px 8px !important; margin-bottom: 6px !important; gap: 4px !important; }
