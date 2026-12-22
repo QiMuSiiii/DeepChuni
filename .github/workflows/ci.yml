@@ -1,29 +1,66 @@
 name: DeepChuni CI
 
+# What runs is decided by the `plan` job (scripts/dx-ci.mjs): static checks and all Node tests always;
+# browser, render and workerd checks when the change can affect them. `result` gives the verdict and is
+# the only check that needs to be required. How to read a failure: docs/ENGINEERING.md section 4.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      strict_style:
+        description: "Style comparison: any computed style or layout difference fails the run (for changes that only move or merge code)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# A new push to a pull request replaces the run of the previous one. Runs on main always finish: their
+# results are what pull requests are compared with.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  verify:
-    name: Build, Hygiene & Unit Tests (Node 22)
+  plan:
+    name: Plan
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-
+    timeout-minutes: 5
+    outputs:
+      browser: ${{ steps.plan.outputs.browser }}
+      browser_shards: ${{ steps.plan.outputs.browser_shards }}
+      browser_shard_count: ${{ steps.plan.outputs.browser_shard_count }}
+      render: ${{ steps.plan.outputs.render }}
+      run_render: ${{ steps.plan.outputs.run_render }}
+      run_workerd: ${{ steps.plan.outputs.run_workerd }}
+      style_shards: ${{ steps.plan.outputs.style_shards }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
+      - id: plan
+        shell: bash # with pipefail: a crash of the plan must fail the job
+        env:
+          ARGS: ${{ github.event_name == 'workflow_dispatch' && '--all' || github.event_name == 'push' && format('--base {0}', github.event.before) || '' }}
+        run: node scripts/dx-ci.mjs plan $ARGS | tee -a "$GITHUB_OUTPUT"
+
+  verify:
+    name: Build, Hygiene & Node Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
 
       - name: Repository hygiene & secret guard
         shell: bash
@@ -80,255 +117,96 @@ jobs:
           node scripts/verify-release.mjs
           npm run dx:doctor
 
-      - name: Run core pure-Node unit tests
-        run: |
-          node tests/qqbot132.mjs
-          node tests/v220-partner-napcat.mjs
-          node tests/v221-qq-sync.mjs
-          node tests/v221-fitted-refresh.mjs
-          node tests/render-release-manifest.mjs
-          node tests/render-perf-optimizations.mjs
+      - name: Node tests
+        run: npm test -- --kind node
 
-      # The judges' own tests (#48): these check that dx:fingerprint, debt-check, version:bump and
-      # api-golden still work; the judges themselves are not run against the repo here.
-      - name: Run judge self-tests
-        run: |
-          node tests/build-fingerprint.mjs
-          node tests/debt-check.mjs
-          node tests/bump-version.mjs
-          node tests/api-golden.mjs
-
-  # Blocking pure-Node test gate (W-CI1): runs all non-browser unit/API/domain tests in 2 parallel
-  # shards without Playwright overhead so backend/domain regressions always block PR merges.
-  pure-node-tests:
-    name: Pure-Node Tests (${{ matrix.shard }}/2)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v5
-        with:
-          node-version: "22"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build runtimes
-        run: |
-          npm run build:cloudflare
-          npm run package:selfhost
-
-      - name: Run pure-Node tests (shard ${{ matrix.shard }}/2)
-        run: npm test -- --node-only --shard ${{ matrix.shard }}/2
-
-  # The whole `npm test` suite (#48), split into 6 parallel shards (browser tests remain non-blocking).
-  full-suite:
-    name: Full npm test (non-blocking, ${{ matrix.shard }}/6)
+  # Judged by `result`, which tells failures this change introduces from those main already has.
+  browser:
+    name: Browser tests (${{ matrix.shard }}/${{ needs.plan.outputs.browser_shard_count }})
+    needs: [plan]
+    if: needs.plan.outputs.browser_shard_count != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
-
+        shard: ${{ fromJSON(needs.plan.outputs.browser_shards) }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
+      - run: npm ci
+      - uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: pw-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-archives
+          key: chromium-fonts-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium & CJK fonts
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fonts-symbola
-          npx playwright install --with-deps chromium
-
+        run: node scripts/dx-ci.mjs install-browser chromium
       - name: Build runtimes
         run: |
           npm run build:cloudflare
           npm run package:selfhost
-
-      - name: npm test
-        run: npm test -- --shard ${{ matrix.shard }}/6
-
-      - name: List failed tests
+      - name: Browser tests
+        env:
+          TESTS: ${{ needs.plan.outputs.browser }}
+        run: npm test -- $TESTS --kind browser --jobs 3 --retries 1 --shard ${{ matrix.shard }}/${{ needs.plan.outputs.browser_shard_count }}
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: |
-          node -e "
-            const fs = require('node:fs'), v = JSON.parse(fs.readFileSync('VERSION.json', 'utf8')).version;
-            const r = JSON.parse(fs.readFileSync('.work/validation/' + v + '/test-results-${{ matrix.shard }}of6.json', 'utf8'));
-            const failed = r.results.filter(x => !x.passed).map(x => '- ' + x.file);
-            const slow = [...r.results].sort((a, b) => b.ms - a.ms).slice(0, 15).map(x => '- ' + x.file + ' ' + (x.ms / 1000).toFixed(1) + 's');
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### npm test shard ${{ matrix.shard }}/6: ' + r.passed + '/' + r.total + ' passed\n' + failed.join('\n') + '\n\n### Slowest\n' + slow.join('\n') + '\n');
-          "
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
         with:
           name: npm-test-results-${{ matrix.shard }}
           path: .work/validation/*/test-results-*.json
           retention-days: 30
 
-  # Visual and computed-style judge (#40), full plan: base = merge-base with main, head = this PR.
-  # Runs on pull requests that change stylesheets, and on demand (for front-end refactors outside the
-  # stylesheets, such as folding override chains, start it by hand). Not blocking: every difference it
-  # reports has to be explained by the change; the report and diff images are uploaded. The full
-  # plan needs more memory and time than a developer machine should spend (docs/DEV_TOOLKIT.md).
-  style-golden:
-    name: Style golden (non-blocking, full plan)
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    continue-on-error: true
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Did stylesheets change?
-        id: css
-        run: |
-          git fetch --no-tags origin main
-          if [ "${{ github.event_name }}" = workflow_dispatch ] || [ -n "$(git diff --name-only origin/main...HEAD -- ':(glob)src/**/*.css')" ]; then
-            echo "run=1" >> "$GITHUB_OUTPUT"
-          else
-            echo "No stylesheet changes; skipped."
-          fi
-
-      - name: Setup Node.js 22
-        if: steps.css.outputs.run
-        uses: actions/setup-node@v5
-        with:
-          node-version: "22"
-          cache: "npm"
-
-      - name: Install dependencies
-        if: steps.css.outputs.run
-        run: npm ci
-
-      - name: Cache Playwright chromium-headless-shell
-        if: steps.css.outputs.run
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-headless-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Chromium headless shell & CJK fonts
-        if: steps.css.outputs.run
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fonts-symbola
-          npx playwright install --with-deps chromium-headless-shell
-
-      - name: Compare computed styles and screenshots
-        if: steps.css.outputs.run
-        run: node scripts/dx-style-golden.mjs --full --screenshots --base origin/main
-
-      - name: Upload report
-        if: always() && steps.css.outputs.run
-        uses: actions/upload-artifact@v4
-        with:
-          name: style-golden
-          path: |
-            .work/style-golden/*/report.json
-            .work/style-golden/*/shots/diff/
-          retention-days: 14
-
-  render-verify:
-    name: Chromium Render Compatibility, Visual & E2E Tests
+  render:
+    name: Render service tests
+    needs: [plan]
+    if: needs.plan.outputs.run_render == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [verify]
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Cache Playwright chromium-headless-shell
-        id: pw-cache
-        uses: actions/cache@v4
+      - run: npm ci
+      - uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: pw-headless-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Chromium headless shell & CJK fonts
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fonts-symbola
-          npx playwright install --with-deps chromium-headless-shell
-
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-archives
+          key: chromium-headless-shell-fonts-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium & CJK fonts
+        run: node scripts/dx-ci.mjs install-browser chromium-headless-shell
       - name: Build runtimes & lean render bundle
         run: npm run build:cloudflare
+      - name: Render service, crash recovery, compatibility, visual, Worker E2E & dev handoff tests
+        env:
+          TESTS: ${{ needs.plan.outputs.render }}
+        run: npm test -- $TESTS --kind render --jobs 3
 
-      - name: Verify production-to-dev browser handoff
-        run: node tests/dev-handoff-browser.mjs
-
-      - name: Run render service, crash recovery, 13-kind compat, visual regression & Worker E2E tests
-        run: |
-          node tests/render-service.mjs
-          node tests/render-crash-recovery.mjs
-          node tests/v255-e2e-perf-trace-artifact.mjs
-          node tests/render-compat.mjs
-          node tests/render-visual.mjs
-          node tests/render-worker-e2e.mjs
-          node tests/qqbot149-render-browser.mjs
-
-  dev-workerd-runtime:
-    name: Dev Worker Runtime (workerd 2026-11-10)
+  workerd:
+    name: Dev Worker runtime (workerd)
+    needs: [plan]
+    if: needs.plan.outputs.run_workerd == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [verify]
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: "npm"
-
-      - name: Install dependencies & pinned wrangler (workerd)
-        run: |
-          npm ci
-          npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund wrangler@4.173.1
-
+      - run: npm ci
+      - name: Install pinned wrangler (workerd)
+        run: npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund wrangler@4.173.1
       - name: Build Cloudflare Worker bundle
         run: npm run build:cloudflare
-
       - name: Run dual workerd PKCE and concurrent mirror tests
         env:
           WRANGLER_BIN: ${{ runner.temp }}/tools/node_modules/.bin/wrangler
@@ -369,3 +247,73 @@ jobs:
       - run: node scripts/debt-check.mjs
         env:
           DEBT_BASELINE_RAISE_APPROVED: ${{ steps.labels.outputs.approved }}
+
+  result:
+    name: CI result
+    if: always()
+    needs: [plan, verify, browser, render, workerd, debt-ratchet]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: npm-test-results-*
+          path: ci-results/current
+      - run: node scripts/dx-ci.mjs result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NEEDS: ${{ toJSON(needs) }}
+
+  # Computed styles and screenshots, before and after (docs/DEV_TOOLKIT.md section 8), when stylesheets
+  # change. Not part of `result`: a feature may change how things look, so differences do not fail its run.
+  # With strict_style any difference in computed styles or layout fails the job and with it the run.
+  style-golden:
+    name: Style comparison (${{ matrix.shard }})
+    needs: [plan]
+    if: github.event_name != 'push' && needs.plan.outputs.style_shards != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: ${{ !inputs.strict_style }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.style_shards) }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-archives
+          key: chromium-headless-shell-fonts-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium & CJK fonts
+        run: node scripts/dx-ci.mjs install-browser chromium-headless-shell
+      - name: Compare computed styles and screenshots
+        run: node scripts/dx-style-golden.mjs --full --screenshots $ARGS --shard ${{ matrix.shard }}/3
+        env:
+          ARGS: ${{ !inputs.strict_style && '--explain' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: style-golden-${{ matrix.shard }}
+          path: |
+            .work/style-golden/*/report.json
+            .work/style-golden/*/shots/diff/
+          retention-days: 14

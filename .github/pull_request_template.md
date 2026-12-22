@@ -11,9 +11,8 @@
 
 ## 验证结果
 
-- [ ] 已运行 `npm run build:cloudflare && npm run package:selfhost`
-- [ ] 已通过 `node scripts/verify-release.mjs`、`npm run dx:doctor` 与 `node scripts/debt-check.mjs`
-- [ ] 已运行受影响模块的单元测试（含涉及前端时的 `node tests/first-load-budget.mjs` 或对应 `tests/*.mjs`）
+- [ ] 已通过 `npm run dx:test`（构建、发布校验、债务检查和全部纯 Node 测试）
+- [ ] 新增或修改了受影响行为的测试；涉及浏览器测试时，已看过 CI 的 `CI result` 摘要
 - [ ] 未提交 `.env`、`wrangler.prod.jsonc`、`worker/`、`dist/` 或任何密钥/构建产物
 - [ ] 无内联 `<script>` 或 `onclick=`（严格遵守 `script-src 'self'` CSP）
 - [ ] （若涉及 UI）已遵守 `docs/UI_DESIGN_SYSTEM.md`，并核查 6 视口（`320×568`、`375×812`、`812×375`、`768×1024`、`1024×768`、`1440×900`）、游客态 + 登录态、经典明暗主题（含 `paradiselost` / `star` / `origin`）及 Clean 浅/暗皮肤
