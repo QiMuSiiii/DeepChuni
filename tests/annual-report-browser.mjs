@@ -599,11 +599,11 @@ async function signedIn(){
   const query=new URL(r.request().url()).searchParams;if(query.get('kind')==='trend')trendRequests.push(query.get('version'));
   return r.fulfill({json:query.get('version')==='23000'?{ok:true,data:trendPoints}:{points:[]}});
  });
- const statusIs=text=>page.waitForFunction(text=>document.querySelector('.ar-status').textContent.includes(text),text);
+ const statusIs=text=>page.waitForFunction(text=>document.querySelector('.ar-status')?.textContent.includes(text),text);
  // A failed request keeps the profile data, and the next open tries again.
  respond=r=>r.fulfill({status:503,json:{error:'temporarily unavailable'}});
  await page.evaluate(()=>openGrowth79('annual-test-source'));await page.locator('#growth79Dialog .growth-tabs107 [data-growth-annual]').click();
- await page.waitForFunction(()=>document.querySelector('.ar-status').textContent==='已读取当前档案');assert.equal((await draft()).playerName,'年报测试玩家');await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>document.querySelector('.ar-status')?.textContent==='已读取当前档案');assert.equal((await draft()).playerName,'年报测试玩家');await page.keyboard.press('Escape');
  respond=r=>r.fulfill({json:{ok:true,hasData:false}});
  await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('没有其他记录');await page.keyboard.press('Escape');
  // Records that arrive while the player is typing leave that field and its focus alone.
