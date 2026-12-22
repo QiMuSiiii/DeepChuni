@@ -56,19 +56,12 @@ async function runDoctor() {
   const versionJson = await readJsonSafe('VERSION.json');
   const buildInfo = await readJsonSafe('build-info.json');
   const pkgJson = await readJsonSafe('package.json');
-  const curReqVer = await readFirstHeadingVersion('docs/requirements/CURRENT_REQUEST.md');
   const changelogVer = await readFirstHeadingVersion('CHANGELOG.md');
-  const agentsText = existsSync(path.join(REPO_ROOT, 'AGENTS.md'))
-    ? await fs.readFile(path.join(REPO_ROOT, 'AGENTS.md'), 'utf8')
-    : '';
-  const agentsHandoverVer = agentsText.match(/(?:当前续作|当前已上线基线)[：:\s*]+(v\d+(?:\.\d+)?)/)?.[1] || null;
 
   report.versions = {
     'VERSION.json': versionJson?.version || null,
     'build-info.json': buildInfo?.version || null,
-    'CURRENT_REQUEST.md': curReqVer,
     'CHANGELOG.md': changelogVer,
-    'AGENTS.md(handover)': agentsHandoverVer,
     'package.json': pkgJson?.version || null,
   };
 
@@ -81,9 +74,6 @@ async function runDoctor() {
   }
   if (buildInfo?.version && versionJson?.version && buildInfo.version !== versionJson.version) {
     warn(`build-info.json (${buildInfo.version}) differs from VERSION.json (${versionJson.version}) — build needed`);
-  }
-  if (agentsHandoverVer && versionJson?.version && agentsHandoverVer !== versionJson.version) {
-    warn(`AGENTS.md handover section says ${agentsHandoverVer} while VERSION.json is ${versionJson.version}`);
   }
 
   // 2. Prebuilt 3-runtime SHA-256 parity & source drift check
@@ -322,7 +312,7 @@ async function runDoctor() {
 
   // Human-friendly concise report
   console.log(`=== DeepChuni Workspace Doctor [${report.status}] ===`);
-  console.log(`Versions: VERSION.json=${report.versions['VERSION.json']} | build-info=${report.versions['build-info.json']} | CHANGELOG=${report.versions['CHANGELOG.md']} | AGENTS.md=${report.versions['AGENTS.md(handover)']}`);
+  console.log(`Versions: VERSION.json=${report.versions['VERSION.json']} | build-info=${report.versions['build-info.json']} | CHANGELOG=${report.versions['CHANGELOG.md']}`);
   console.log(`3-Runtime SHA-256 Parity: ${report.runtimes.threeRuntimeParity ? 'PASS' : 'FAIL'} (${report.runtimes['worker/index.js']?.sha256?.slice(0, 16)}… · ${(report.runtimes['worker/index.js']?.bytes / 1048576).toFixed(2)} MiB)`);
   console.log(`Slice & Build Anchors:    ${Object.values(report.invariants).every(Boolean) ? 'PASS' : 'FAIL'}`);
   console.log(`SQL Migrations (LF-only): drizzle=${report.migrations.drizzle.count} (${report.migrations.drizzle.latest}) | d1=${report.migrations['deploy/cloudflare/migrations']?.count ?? 'not generated'} (${report.migrations['deploy/cloudflare/migrations']?.latest ?? '-'})`);

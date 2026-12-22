@@ -41,7 +41,7 @@ assert.throws(() => parseArgs(['--concurrency', '2']), /未知参数/);
 assert.equal(parseArgs(['--full', '--screenshots']).screenshots, true);
 
 // The page plan: unique ids; the smoke plan stays small; the full plan has every theme, every
-// AGENTS.md viewport and every state; --states replaces the plan.
+// required viewport and every state; --states replaces the plan.
 for (const list of [THEMES, VIEWPORTS, STATES]) assert.equal(new Set(list.map((x) => x.id)).size, list.length);
 assert.deepEqual(VIEWPORTS.map((v) => v.id), ['320x568', '375x812', '812x375', '768x1024', '1024x768', '1440x900']);
 {

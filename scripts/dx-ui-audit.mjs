@@ -79,7 +79,7 @@ Options:
   --all-themes              Audit all 13 themes (11 classic art themes + clean-light + clean-dark)
   --widths <list>           Comma-separated viewport widths (default: 320,360,390,1440)
   --viewports <list>        Comma-separated WxH viewports (e.g. 320x568,375x812,812x375,768x1024,1024x768,1440x900)
-  --all-viewports           Audit all 6 AGENTS.md viewports
+  --all-viewports           Audit all 6 required viewports (docs/UI_DESIGN_SYSTEM.md section 6)
   --tabs <list>             Comma-separated main tabs (default: profile,records,op,versions,calculator,community,leaderboard,games)
   --personas <list>         Comma-separated user states: guest,player (default: guest)
   --dialogs                 Also open and inspect core dialogs (appearance, account, toolbox, accounts, detail)

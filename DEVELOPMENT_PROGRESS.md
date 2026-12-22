@@ -6,7 +6,9 @@
 
 - 本机同步器（`tools/deepchuni-sync`）可按需重新打包发布以同步 `v294` 的 `playlog` 抓取（云端代理已于 `v294/v295` 重新编译上线，支持 `playlog`、`playerData` 与 RinNET 只读中转）。
 - 单元测试排除项 `legacy-constants119`、`v159-encyclopedia` 仍待可核实数据。
-- 仓库治理项以 GitHub 上标签为 `tech-debt` 的 issue 为准。需要所有者决定的：#38、`main` 的 Ruleset 与 CODEOWNERS。
+- 仓库治理项以 GitHub 上标签为 `tech-debt` 的 issue 为准。需要所有者设置的：
+  - `main` 目前没有分支保护。建议用 Ruleset 禁止强制推送和删除分支，要求经 PR 合并，并把 CI 的阻塞作业设为必需检查：`Build, Hygiene & Unit Tests (Node 22)`、`Pure-Node Tests (1/2)`、`Pure-Node Tests (2/2)`、`Chromium Render Compatibility, Visual & E2E Tests`、`Dev Worker Runtime (workerd 2026-11-10)`、`Structural debt ratchet`。
+  - 为门禁脚本、部署工作流和迁移文件添加 CODEOWNERS。
 
 ## 已知问题
 
