@@ -52,6 +52,15 @@ export function targets(selector){
 }
 
 const LAYOUT=new Set(['box','top','right','bottom','left','width','height','transform-origin','perspective-origin']);
+// An element that moved or changed size; an auto margin that centres it changes by the same amount on
+// both sides. Any other margin change is a style change.
+function onlyMoved({kind,changes}){
+ if(kind!=='changed')return false;
+ const by=new Map(changes.map(c=>[c.prop,c])),px=v=>parseFloat(v),near=(a,b)=>Math.abs(px(a)-px(b))<.05;
+ const centred=(a,b)=>by.has('box')&&by.has(a)&&by.has(b)&&near(by.get(a).before,by.get(b).before)&&near(by.get(a).after,by.get(b).after);
+ const auto=new Set([['margin-top','margin-bottom'],['margin-left','margin-right']].filter(p=>centred(...p)).flat());
+ return changes.every(c=>LAYOUT.has(c.prop)||auto.has(c.prop));
+}
 // The differences of one page state that the diff does not explain. `styles`: targets of changed rules. `markup`: names in changed lines of scripts and pages.
 export function explainState(before,after,diffs,{styles,markup}){
  const cache=new Map();
@@ -71,7 +80,7 @@ export function explainState(before,after,diffs,{styles,markup}){
  const markupChanged=d=>d.kind!=='changed'||d.changes.some(c=>c.prop==='class');
  const explained=new Set(),pending=[],layout=[];
  for(const d of diffs){
-  if(d.kind==='changed'&&d.changes.every(c=>LAYOUT.has(c.prop)))layout.push(d);
+  if(onlyMoved(d))layout.push(d);
   else if(styled(d.key)||(markupChanged(d)&&named(d.key,n=>markup.has(n))))explained.add(d.key);
   else pending.push(d);
  }

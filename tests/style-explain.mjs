@@ -22,6 +22,10 @@ assert.deepEqual(left([changed(CARD,'color'),changed(OTHER,'color')],['.card']),
 assert.deepEqual(left([changed(OTHER,'color')],['.card div']),[OTHER],'a bare tag counts only inside its named ancestor');
 assert.deepEqual(left([changed(CARD,'color'),changed(OTHER,'box','height')],['.card']),[],'moved by an explained change');
 assert.deepEqual(left([changed(OTHER,'box','height')],['.card']),[OTHER],'moved without any explained change');
+const margins=(top,bottom,...more)=>({key:OTHER,kind:'changed',changes:[{prop:'margin-top',before:'10px',after:top},{prop:'margin-bottom',before:'10.02px',after:bottom},...more]}),box={prop:'box',before:'0,10,5,5',after:'0,12,5,1'};
+assert.deepEqual(left([changed(CARD,'color'),margins('12px','12.01px',box)],['.card']),[],'a centred dialog that became shorter');
+assert.deepEqual(left([changed(CARD,'color'),margins('12px','10px',box)],['.card']),[OTHER],'a margin that changed on one side');
+assert.deepEqual(left([changed(CARD,'color'),margins('12px','12px')],['.card']),[OTHER],'margins without a move');
 assert.deepEqual(left([changed(CARD,'color'),changed(OTHER,'color')],[':root','body']),[CARD,OTHER],'global rules need a person');
 assert.deepEqual(left([{key:CARD,kind:'added'},changed(TEXT,'color')],[],['.card']),[],'new markup and its content');
 assert.deepEqual(left([changed(CARD,'color')],[],['.card']),[CARD],'a name in a script does not explain a style change');
