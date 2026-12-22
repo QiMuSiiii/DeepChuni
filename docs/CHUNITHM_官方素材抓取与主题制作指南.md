@@ -406,7 +406,7 @@ node scripts/dx-ui-audit.mjs --themes xvx,mate,paradiselost,star,origin,clean-li
 ```
 
 **发布方式（遵循 `AGENTS.md` 与 `docs/DEV_SITE.md`）**：
-- **先推测试站验收**：将功能分支合入共享 `dev` 分支并推送，由 `.github/workflows/deploy-dev.yml` 自动部署至 `https://dev.deepchuni.xyz` 进行真机与真实账号验证；
+- **先推测试站验收**（需用户要求或同意更新测试站）：将功能分支合入共享 `dev` 分支并推送，由 `.github/workflows/deploy-dev.yml` 自动部署至 `https://dev.deepchuni.xyz` 进行真机与真实账号验证；
 - **正式上线走 PR 自动部署**：向 `main` 提 PR，待 CI 通过并合入 `main` 后，由 `.github/workflows/deploy-prod.yml` 自动完成构建、部署与冒烟检查。**不要在本地对生产环境手动运行 `wrangler deploy`**（自建实例除外）。
 
 上线后必查：
@@ -427,7 +427,7 @@ node scripts/dx-ui-audit.mjs --themes xvx,mate,paradiselost,star,origin,clean-li
 - [ ] **CSS 分层与令牌**：按 `docs/UI_DESIGN_SYSTEM.md` 与 `docs/ENGINEERING.md` 定义 `--ds-*` / `--hud-*` 语义令牌及移动端/低动效规则（接入 `splitCssMap198`，严禁新增 `:not(#_)` 或 `!important`）
 - [ ] **导出同步**：更新 `src/share-export.js`（`SHARE_EXPORT_THEMES108` + 弹窗切换卡）与 `src/features107.css`
 - [ ] **测试验证**：更新对应主题测试 → 运行 `dx-ui-audit.mjs` + `debt-check.mjs` + `first-load-budget.mjs` + `verify-release.mjs`
-- [ ] **安全发布**：先推 `dev` 测试站验证，再开 PR 合并 `main` 由自动部署工作流上线，并核验 `/healthz`、`/api/build` 与 `/theme/art-<id>-*` 200 响应
+- [ ] **安全发布**：用户要求或同意时先推 `dev` 测试站验证，再开 PR 合并 `main` 由自动部署工作流上线，并核验 `/healthz`、`/api/build` 与 `/theme/art-<id>-*` 200 响应
 
 ### 实战踩坑速查表
 

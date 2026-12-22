@@ -10,7 +10,7 @@
    - 在 `src/render-registry.js` 的 `RENDER_IMAGE_REGISTRY` 注册（含 `requiresSource`、`isLongImage`、`cacheClass`、`privacy`、`retentionHours`、`defaultTimeoutMs`、`cacheDeps`）；
    - 在 `src/qqbot-render150.js` 添加对应 Canvas 绘制分发；
    - 在 `tests/render-compat.mjs` 补齐兼容用例，并在 `tests/render-visual.mjs` 补齐固定随机种子与固定时间的视觉基线对比。
-4. **禁止重新引入 Cloudflare Browser Rendering**：Phase 4 完成清理后，严禁将 `env.BROWSER` 或 `@cloudflare/puppeteer` 重新引入生产渲染链路或故障回退路径。
+4. **禁止重新引入 Cloudflare Browser Rendering**：生产渲染使用香港常驻 Chromium，严禁将 `env.BROWSER` 或 `@cloudflare/puppeteer` 重新引入生产渲染链路或故障回退路径。
 
 ## 2. 版本体系与协议兼容
 

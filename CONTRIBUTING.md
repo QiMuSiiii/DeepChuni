@@ -60,7 +60,7 @@ npm run dx:dev
 ### 2.5 视觉与多端响应式验收
 - 官方分层视觉素材（背景、角色立绘、称号框、难度徽章、Rank/AJ/FC 印章）必须保持原始长宽比，避免无意义的 AI 渐变/发光噪点或冗长营销文案。
 - 修改界面时请至少验证：
-  - 桌面端 `1440×900` 与移动端 `390×844` / `320×680`（零横向溢出、无截断/遮挡）
+  - [UI 设计规范](docs/UI_DESIGN_SYSTEM.md)第 6 节的 6 个必测视口与通过标准，游客态与已登录态各看一遍
   - 经典官方主题（至少抽查亮色 `X-VERSE-X` / `MATE` + 暗色 `PARADISE LOST`）与「简洁版界面」浅色/暗色模式
 
 ---
@@ -91,8 +91,8 @@ node scripts/verify-release.mjs
 # 3. 运行工作区体检（含内存试编译与切片锚点校验）
 npm run dx:doctor
 
-# 4. 运行受影响模块的单元测试
-npm run dx:test:unit
+# 4. 运行受影响模块的测试（按关键词筛选；完整回归由 CI 运行）
+node scripts/dx-test.mjs <关键词>
 
 # 5. 结构债务门禁（与 CI 的 debt-ratchet 相同，规则见 docs/ENGINEERING.md 第 5 节）
 node scripts/debt-check.mjs
@@ -102,4 +102,5 @@ node scripts/debt-check.mjs
 - 建议分支命名：`feat/<topic>`、`fix/<topic>`、`data/<topic>`、`docs/<topic>`
 - 提交信息建议使用 Conventional Commits：`feat:`、`fix:`、`perf:`、`data:`、`docs:`、`chore:`
 - 每个 PR 尽量聚焦单一主题；涉及视觉改动请在 PR 描述中附上桌面端与移动端前后对比截图。
-- 改变线上站点的 PR 运行 `npm run version:bump -- "<标题>"`，发布说明只写在 `CHANGELOG.md` 该版本的条目里；只动文档、测试、CI 或开发工具的 PR 不升版本号。细则见 `AGENTS.md`「开发管理」。
+- 改变线上站点的 PR 运行 `npm run version:bump -- "<标题>"`，发布说明只写在 `CHANGELOG.md` 该版本的条目里；只动文档、测试、CI 或开发工具的 PR 不升版本号。细则见 `AGENTS.md`「版本与发布记录」。
+- 不要强制推送。同步 `main` 时，未推送的分支可以 rebase，已推送的用 merge。

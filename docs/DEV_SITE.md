@@ -102,7 +102,7 @@ git switch -c feat/song-search origin/main
 npm ci
 ```
 
-2. 在功能分支完成开发与本地核查（需要进入正式站的改动按 [工程规则](ENGINEERING.md) 与 `AGENTS.md` 升版本并更新 `CHANGELOG.md`）：
+2. 在功能分支完成开发与本地核查（测试站试用不需要升版本；准备合入 `main` 时再按 `AGENTS.md`「版本与发布记录」升版本并更新 `CHANGELOG.md`）：
 
 ```sh
 git add -- <本次修改的文件路径>
@@ -126,7 +126,7 @@ git push origin dev
    - 点右上角「登录 / 注册」→「使用正式站 DeepChuni 账号登录 ↗」，即可导入自己的真实成绩只读快照；
    - 查看排行榜、群体统计、拟合定数、许愿墙与公开公告（来自正式站公开镜像 + 本地叠加）；
    - 访问 `/u/dev-rival-ace`、`/u/dev-edge-ui` 或在劲敌 1v1 中添加 `@dev-rival-ace` 验证展柜、劲敌与边界 UI。
-5. 正式上线前切回功能分支、同步最新 `origin/main` 后开 PR（**base: `main` ← compare: 功能分支**），CI 通过后合并。
+5. 正式上线前切回功能分支，用 `git merge origin/main` 同步最新正式版，再开 PR（**base: `main` ← compare: 功能分支**），CI 通过后合并。
 
 ---
 

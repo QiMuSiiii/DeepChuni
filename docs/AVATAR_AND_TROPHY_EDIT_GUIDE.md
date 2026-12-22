@@ -206,10 +206,10 @@
 ## 四、本地校验、Git 提交与上线流程
 
 ### 1. 修改前先拉取最新代码
-仓库有多人协作，每次开工前先同步远端最新 `main`，避免冲突或覆盖他人更新：
+仓库有多人协作，每次开工前从远端最新的 `main` 建立分支，避免冲突或覆盖他人更新：
 ```bash
 git fetch origin main
-git pull --rebase origin main
+git switch -c data/<主题> origin/main
 ```
 
 ### 2. 本地构建与校验（必跑）
