@@ -402,7 +402,7 @@ body[data-art-theme="mate"] .map-area-row107 {
   top: 0 !important;
   z-index: 6;
   margin: 0 -18px 10px !important;
-  padding: 13px 18px 11px !important;
+  padding: 12px 18px !important;
   background: linear-gradient(135deg, rgba(238, 247, 255, 0.98), rgba(242, 234, 255, 0.98)) !important;
   border-bottom: 1px solid rgba(145, 118, 188, 0.22);
 }
@@ -696,7 +696,7 @@ body .insight-result .course-diff-pill107.diff-4 { background: #1e293b !importan
   #snapshot79Dialog > .dialoghead {
     top: 0 !important;
     margin: 0 -12px 10px !important;
-    padding: 11px 12px 10px !important;
+    padding: 10px 12px !important;
   }
   .course-ver-tabs107 > .btn {
     min-height: 30px !important;
@@ -738,7 +738,7 @@ body .insight-result .course-diff-pill107.diff-4 { background: #1e293b !importan
   top: 0 !important;
   z-index: 6;
   margin: 0 -18px 10px !important;
-  padding: 13px 18px 11px !important;
+  padding: 12px 18px !important;
   background: linear-gradient(135deg, rgba(238, 247, 255, 0.98), rgba(242, 234, 255, 0.98)) !important;
   border-bottom: 1px solid rgba(145, 118, 188, 0.22);
 }
@@ -1099,7 +1099,7 @@ body[data-art-theme="mate"] .growth-snap-row107 {
   top: 0 !important;
   z-index: 6;
   margin: 0 -18px 10px !important;
-  padding: 13px 18px 11px !important;
+  padding: 12px 18px !important;
   background: linear-gradient(135deg, rgba(238, 247, 255, 0.98), rgba(242, 234, 255, 0.98)) !important;
   border-bottom: 1px solid rgba(145, 118, 188, 0.22);
 }
@@ -1350,7 +1350,7 @@ body[data-art-theme="mate"] .todo-metrics-line107 {
   #b50SandboxDialog105 > .dialoghead {
     top: 0 !important;
     margin: 0 -12px 10px !important;
-    padding: 11px 12px 10px !important;
+    padding: 10px 12px !important;
   }
   .todo-add-row2-107 {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
