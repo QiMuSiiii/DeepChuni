@@ -64,7 +64,7 @@ async function signedIn(){
  // A chosen title that the scores can answer is filled in and keeps following them.
  const playCount=async()=>(await inspect('play count')).filter(v=>v==='累计 37 次').length,plays='[data-ar-title="游玩次数最多"]';
  assert.equal(await playCount(),0,'It is offered, not added by itself');
- await tab('content');await action('choose-titles');await click(plays);assert.equal(await playCount(),1);await click(plays);assert.equal(await playCount(),0);await click(plays);
+ await tab('content');await click(plays);assert.equal(await playCount(),1);await click(plays);assert.equal(await playCount(),0);await click(plays);
  await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('和 2026 年记录');assert.equal(await playCount(),1);
  // Hidden level preference is respected by a new report.
  await page.evaluate(()=>{siteUser={...siteUser,preferences:{...siteUser.preferences,leaderboard:{hideLevel:true}}};});

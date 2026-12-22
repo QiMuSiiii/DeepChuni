@@ -142,7 +142,7 @@ async function filling(){
  await page.evaluate(()=>window.openAnnualReportDialog());
  // Player details. Values that come from the game are shown or hidden, never typed.
  await tab('info');
- assert.deepEqual(await page.locator('.ar-editor-body [data-ar-field]').evaluateAll(all=>all.filter(e=>e.type!=='checkbox').map(e=>e.dataset.arField)),['playerName','playerMeta','ratingNow','ratingStart','rating2026']);
+ assert.deepEqual(await page.locator('.ar-editor-body [data-ar-field]').evaluateAll(all=>all.filter(e=>e.type!=='checkbox').map(e=>e.dataset.arField)),['playerName','playerMeta','level','reborn','plays','ratingNow','ratingStart','rating2026']);
  await fill('playerName','星野★小奏');await fill('playerMeta','常驻上海');
  const rating=(await draft()).ratingNow;assert.match(rating,/^\d+\.\d\d$/);
  let shown=await inspect('details');
@@ -231,16 +231,14 @@ async function filling(){
  await click('#mascotGallery [data-choose-avatar]');assert.equal((await draft()).picks[0].avatarId,avatarId);
  assert.equal(await page.evaluate(()=>DialogStack.top().id),'annualReportDialog');
  assert.equal(await page.locator('.ar-kinds [aria-pressed="true"]').innerText(),'立绘');
- // Titles are chosen first and then filled in one after another.
+ // Every title is offered as a button; the rarer ones come with a click.
  const listed=(await draft()).picks.length,last=listed-1;await openSlot(last);assert.ok(await page.locator('[data-ar-step="1"]').isDisabled());
- await action('choose-titles');
+ await action('more-titles');
  const offered=await page.locator('[data-ar-title]').evaluateAll(all=>all.map(b=>b.dataset.arTitle));
  for(const title of ['游玩次数最多','推得最久的歌','最牛逼的分','最遗憾的分','想要 AJ 的歌','想要 AJC 的歌','想要 FC 的歌','想要 SSS+ 的歌','想要 SSS 的歌','最喜欢的谱面','最迷惑的谱面','最迷惑的歌','想要一直','一休尼','年度之最'])assert.ok(offered.includes(title),title);
  for(const title of ['最牛逼的分','一休尼'])await click(`[data-ar-title="${title}"]`);
  assert.deepEqual((await draft()).picks.map(v=>v.label).slice(listed),['最牛逼的分','一休尼']);
  await click('[data-ar-title="一休尼"]');assert.equal((await draft()).picks.length,listed+1,'An empty entry can be taken off again');
- await click('[data-ar-title="最喜欢的角色"]');assert.match(await page.locator('.ar-status').innerText(),/已经填了/);assert.equal((await draft()).picks.length,listed+1);
- await action('fill-slots');assert.equal(await page.locator('[data-ar-slot][aria-expanded="true"] b').innerText(),'明年想推的歌','Filling starts at the first empty entry');
  await openSlot(listed);await page.locator('#ar-slot-upload').setInputFiles(upload);
  await page.waitForFunction(i=>document.querySelector(`[data-ar-slot="${i}"] img`)?.naturalWidth===400,listed);
  await action('slot-text');assert.equal((await draft()).picks[listed].imageData,'');assert.equal(await page.locator('.ar-kinds [aria-pressed="true"]').innerText(),'歌曲 / 文字');
@@ -257,7 +255,7 @@ async function filling(){
  while(await page.locator('[data-ar-slot]').count()){await openSlot(0);await action('delete-slot');}
  const reopen=async()=>{await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());return inspect();};
  assert.ok(!(await reopen()).includes('年度之最'));assert.deepEqual((await draft()).picks,[]);
- await action('choose-titles');await click(`[data-ar-title="${filled[0]}"]`);assert.ok((await reopen()).includes(filled[0]),'A title the scores can answer is filled in again');assert.deepEqual(await follows(),[filled[0]]);
+ await click(`[data-ar-title="${filled[0]}"]`);assert.ok((await reopen()).includes(filled[0]),'A title the scores can answer is filled in again');assert.deepEqual(await follows(),[filled[0]]);
  // The numbers appear in the order in which they were chosen.
  await tab('info');const order4=['ajc','op','aj','sssp'];for(const on of await page.locator('[data-ar-stat][aria-pressed="true"]').evaluateAll(all=>all.map(b=>b.dataset.arStat)))await click(`[data-ar-stat="${on}"]`);
  while(await page.locator('[data-ar-remove-tile]').count())await click('[data-ar-remove-tile]');
