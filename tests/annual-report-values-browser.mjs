@@ -54,4 +54,51 @@ async function names(){
  await tab('info');await now.fill('');await now.blur();assert.equal(await now.inputValue(),own,'Emptying it goes back to the profile');assert.ok(!(await draft()).edited.includes('ratingNow'));assert.ok((await inspect()).includes(own));
  await ctx.close();
 }
-await run('annual-report-values-browser: charts to choose from, typed scores and Rating, name suggestions',[charts],[names]);
+// Titles are arranged by choosing them, and what is inside a frame can be moved on the picture.
+async function arranging(){
+ const {ctx,page,start,click,action,tab,fill,draft,openSlot,setRange,waitRender,layout}=await studio();
+ await start();
+ const title=name=>click(`[data-ar-title="${name}"]`),labels=async()=>(await draft()).picks.map(v=>v.label),numbered=()=>page.locator('.ar-titles [data-ar-pick]').evaluateAll(all=>all.map(b=>[b.dataset.arTitle,Number(b.querySelector('.ar-order').textContent)]).sort((a,b)=>a[1]-b[1]).map(v=>v[0]));
+ const before=await labels();assert.deepEqual(await numbered(),before);
+ await openSlot(1);await fill('picks.1.caption','写好的内容');await setRange('picks.1.scale',1.5);
+ // Taken off and chosen again: last on the picture, with everything that was in it.
+ await title('最喜欢的歌');assert.deepEqual(await labels(),before.filter(v=>v!=='最喜欢的歌'));assert.equal(await page.locator('.ar-slot-form').count(),0);
+ await title('最喜欢的歌');assert.deepEqual(await labels(),[...before.filter(v=>v!=='最喜欢的歌'),'最喜欢的歌']);assert.deepEqual(await numbered(),await labels());
+ const last=async()=>(await draft()).picks.at(-1);assert.deepEqual((({caption,scale})=>[caption,scale])(await last()),['写好的内容',1.5]);
+ await title('单曲 Rating 最高');await title('单曲 Rating 最高');assert.equal((await last()).auto,'rating','An entry filled from the scores still follows them');
+ await title('');await page.locator('.ar-slot-form [data-ar-field$=".label"]').fill('自己的标题');await page.locator('.ar-slot-form [data-ar-field$=".caption"]').fill('内容');
+ await title('自己的标题');assert.equal(await page.locator('[data-ar-title="自己的标题"]').getAttribute('aria-pressed'),'false');await title('自己的标题');assert.equal((await last()).caption,'内容');
+ while((await labels()).length<10)await page.locator('.ar-titles [data-ar-title]:not([data-ar-title=""])[aria-pressed="false"]').first().click();
+ assert.equal(await page.locator('.ar-titles [data-ar-title][aria-pressed="false"]:enabled').count(),0,'Ten entries at most');
+ // The frame of the open entry can be dragged, scaled and turned, by pointer, keyboard and sliders.
+ const at=(await labels()).indexOf('最喜欢的角色'),place=async()=>{const {scale,angle,dx,dy}=(await draft()).picks[at];return {scale,angle,dx,dy};},frame=page.locator('[data-ar-adjust="move"]');
+ for(const name of ['sheet','poster']){
+  await layout(name);await tab('content');await openSlot(at);await waitRender();await action('reset-place');await waitRender();
+  await frame.scrollIntoViewIfNeeded();const box=await frame.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+box.width*.25,y-box.height*.2,{steps:4});await page.mouse.up();
+  const moved=await place();assert.ok(Math.abs(moved.dx-.25)<.03&&Math.abs(moved.dy+.2)<.03,JSON.stringify(moved));assert.equal(moved.scale,1);
+ }
+ await waitRender();const grip=await page.locator('.ar-grip[data-ar-adjust="turn"]').boundingBox();
+ await page.mouse.move(grip.x+11,grip.y+11);await page.mouse.down();await page.mouse.move(grip.x-20,grip.y+70,{steps:4});await page.mouse.up();
+ const turned=await place();assert.ok(turned.scale>1.05&&turned.angle>5,JSON.stringify(turned));assert.equal(await page.locator(`[data-ar-field="picks.${at}.angle"]`).inputValue(),String(turned.angle),'The sliders follow');
+ await waitRender();await frame.focus();await page.keyboard.press('ArrowRight');await page.keyboard.press(']');const keyed=await place();assert.ok(keyed.dx>turned.dx&&keyed.angle===turned.angle+5);
+ await page.keyboard.press('Escape');await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());await waitRender();assert.deepEqual(await place(),keyed,'The place is kept');
+ await openSlot((await labels()).indexOf('单曲 Rating 最高'));await waitRender();assert.equal(await frame.count(),0,'A jacket always fills its frame');
+ await ctx.close();
+}
+// Level, stars and the number of plays come from the profile and can be typed.
+async function player(){
+ const {ctx,page,start,tab,fill,draft,layout,inspect}=await studio();
+ await start();
+ const reopen=async plays=>{await page.keyboard.press('Escape');await page.evaluate(plays=>{current.player.total_play_count=plays;window.openAnnualReportDialog();},plays);return (await inspect('player')).join('|');};
+ assert.ok(!(await inspect()).join('|').includes('总游玩'),'Not shown when nobody knows it');
+ assert.ok((await reopen(6789)).includes('总游玩 |6,789| 次'));
+ await tab('info');const profile=await page.evaluate(()=>[String(current.player.level),String(current.player.reborn_count)]),values=()=>page.locator('#ar-level,#ar-reborn').evaluateAll(all=>all.map(e=>e.value));assert.deepEqual(await values(),profile);
+ await fill('level','87');await fill('reborn','6');await fill('plays','１２,３４５');await fill('playerMeta','紫谱专精');await page.locator('#ar-playerMeta').blur();
+ for(const name of ['sheet','poster','card']){await layout(name);const shown=await inspect('typed '+name);for(const str of ['87','6','12,345','紫谱专精'])assert.ok(shown.includes(str),name+' '+str);}
+ const typed=await reopen(6789);assert.ok(typed.includes('12,345')&&!typed.includes('6,789'),'Typed values stay');
+ await tab('info');await fill('plays','很多');await page.locator('#ar-plays').blur();assert.match(await page.locator('.ar-status').innerText(),/整数/);
+ await fill('plays','');await fill('level','');await page.locator('#ar-level').blur();assert.deepEqual(await values(),profile,'Emptying the level goes back to the profile');assert.ok(!(await inspect()).join('|').includes('总游玩'));
+ assert.ok(!(await draft()).edited.includes('level'));await ctx.close();
+}
+await run('annual-report-values-browser: charts to choose from, typed scores and player details, name suggestions, order and placement of entries',[charts,player],[names,arranging]);
