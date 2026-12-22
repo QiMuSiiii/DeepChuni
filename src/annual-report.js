@@ -18,7 +18,7 @@ const THEMES={
  crystal:{name:'CRYSTAL',mode:'light',scenic:true,bg:'art-crystal',art:'art-crystal-layer1',logo:'art-crystal-logo',base:['#b7e9ff','#d6f4ff','#eef9ff','#e5e4ff','#cef7f3'],card:'rgba(255,255,255,0.86)',ink:'#102340',muted:'#2a4a73',label:'#0b4f78',accent:'#0284c7',foil:'#8b5cf6',third:'#d946a6'},
  amazon:{name:'AMAZON',mode:'light',scenic:true,bg:'art-amazon',art:'art-amazon-layer2',logo:'art-amazon-logo',base:['#e6fdf3','#c8f6e2','#a2eccb','#e8fae8','#f6f9d2'],card:'rgba(255,255,253,0.87)',ink:'#0e2b20',muted:'#3a5f4f',label:'#065f46',accent:'#059669',foil:'#ca8a04',third:'#84cc16'},
  star:{name:'STAR',mode:'dark',bg:'art-star',art:'art-star-layer1',logo:'art-star-logo',base:['#0a1026','#151e42','#1d1844','#0c132d'],card:'rgba(16,24,50,0.84)',ink:'#f8fafc',muted:'#c9d3f0',label:'#fbbf24',accent:'#fbbf24',foil:'#38bdf8',third:'#a78bfa'},
- air:{name:'AIR',mode:'light',scenic:true,bg:'art-air',art:'art-air-layer2',logo:'art-air-logo',base:['#d8f3ff','#eefaff','#ffffff','#fdf2f8','#e0f5ff'],card:'rgba(255,255,255,0.86)',ink:'#0d2642',muted:'#40607f',label:'#075985',accent:'#0284c7',foil:'#0ea5e9',third:'#ec4899'},
+ air:{name:'AIR',mode:'light',scenic:true,bg:'art-air',art:'art-air-layer2',logo:'art-air-logo',base:['#d8f3ff','#eefaff','#ffffff','#fdf2f8','#e0f5ff'],card:'rgba(255,255,255,0.86)',ink:'#0d2642',muted:'#344e68',label:'#075985',accent:'#0284c7',foil:'#0ea5e9',third:'#ec4899'},
  origin:{name:'ORIGIN',mode:'dark',scenic:true,paper:'#1a0a12',bg:'art-origin',art:'art-origin-layer1',logo:'art-origin-logo',base:['#1f1708','#2a0d16','#220a1c','#160a14','#120810'],card:'rgba(24,11,22,0.86)',ink:'#fffaf0',muted:'#e0cfbe',label:'#facc15',accent:'#facc15',foil:'#f43f8e',third:'#f59e0b'}
 };
 const DIFFICULTIES=['BAS','ADV','EXP','MAS','ULT','WE'];
@@ -1171,7 +1171,7 @@ function sheetPaper(c,t){
   }
   c.restore();
  }
- c.save();c.shadowBlur=24;c.shadowColor=light?t.foil+'55':'#000b';round(c,44,44,1832,992,32,(light?'#ffffff':t.paper||'#0d1429')+(t.scenic?(light?'73':'40'):light?'cb':'db'),rim);c.restore();
+ c.save();c.shadowBlur=24;c.shadowColor=light?t.foil+'55':'#000b';round(c,44,44,1832,992,32,(light?'#ffffff':t.paper||'#0d1429')+(t.scenic?(light?'94':'40'):light?'cb':'db'),rim);c.restore();
  c.save();round(c,44,44,1832,992,32);c.clip();
  c.shadowColor=t.foil+'55';c.shadowBlur=22;c.lineWidth=9;c.strokeStyle=light?'#ffffff99':'#7c91bb33';c.stroke();c.restore();
  round(c,45.5,45.5,1829,989,31,null,'#ffffffbc');
@@ -1332,9 +1332,9 @@ function plaque(c,value,x,y,h){
 }
 // The three results the game celebrates. "ring" colours the frame, "ink" the number on a light or dark panel.
 const TIERS={
- AJC:{ring:['#ff4f9a','#ffa53a','#ffe94a','#3fe08f','#3fc4ff','#a07bff','#ff4f9a','#ffa53a','#ffe94a','#3fe08f','#3fc4ff','#a07bff','#ff4f9a'],glow:'#ff5fc8',sheen:['#ff4fa055','#ffd84a4d','#5dffb04d','#4fc3ff55','#b47bff55'],light:['#b3125f','#8a4300','#17692f','#0a57a0','#6022bd'],dark:['#ffb8df','#ffe5ac','#b8f8df','#ade8ff','#ddc4ff']},
- AJ:{ring:['#b86800','#ffd94f','#fffbe2','#ffb21a','#fff3b4','#c87800','#ffe58a','#b86800'],glow:'#ffab00',sheen:['#ffc83a4d','#fff6c838','#ff9d0040','#ffe58a4d'],light:['#8a4300','#7a4a00','#8a4300'],dark:['#ffd45c','#fff3b8','#ffc23d']},
- 'SSS+':{ring:['#58c8ff','#ffffff','#b194ff','#ff94d2','#ffffff','#8ff0e0','#58c8ff'],glow:'#8a78ff',sheen:['#7fd6ff42','#ffffff2e','#c9b0ff42','#ffb0dc42'],light:['#0a57a0','#5b2bb8','#a01a62'],dark:['#a5e6ff','#e3d3ff','#ffc4e6']}
+ AJC:{ring:['#ff4f9a','#ffa53a','#ffe94a','#3fe08f','#3fc4ff','#a07bff','#ff4f9a','#ffa53a','#ffe94a','#3fe08f','#3fc4ff','#a07bff','#ff4f9a'],glow:'#ff5fc8',sheen:['#ff4fa055','#ffd84a4d','#5dffb04d','#4fc3ff55','#b47bff55'],light:['#8f0d4b','#733600','#125726','#0a4a8a','#5a1fb2'],dark:['#ffb8df','#ffe5ac','#b8f8df','#ade8ff','#ddc4ff']},
+ AJ:{ring:['#b86800','#ffd94f','#fffbe2','#ffb21a','#fff3b4','#c87800','#ffe58a','#b86800'],glow:'#ffab00',sheen:['#ffc83a4d','#fff6c838','#ff9d0040','#ffe58a4d'],light:['#733600','#663c00','#733600'],dark:['#ffd45c','#fff3b8','#ffc23d']},
+ 'SSS+':{ring:['#58c8ff','#ffffff','#b194ff','#ff94d2','#ffffff','#8ff0e0','#58c8ff'],glow:'#8a78ff',sheen:['#7fd6ff42','#ffffff2e','#c9b0ff42','#ffb0dc42'],light:['#0a4a8a','#5426aa','#8c1655'],dark:['#a5e6ff','#e3d3ff','#ffc4e6']}
 };
 function tierRing(c,tier,x,y,w,h){
  if(!c.createConicGradient)return gradient(c,x,y,w,h,tier.ring);
