@@ -1,7 +1,7 @@
 // scripts/dx-style-explain.mjs: which style differences a diff explains, and which it must not.
 import assert from 'node:assert/strict';
 import {changedSelectors,cssRules,explainState,targets} from '../scripts/dx-style-explain.mjs';
-import {parseArgs,shardJobs} from '../scripts/dx-style-golden.mjs';
+import {confirmDifferences,parseArgs,shardJobs} from '../scripts/dx-style-golden.mjs';
 import {plan} from '../scripts/dx-style-golden-pages.mjs';
 
 assert.deepEqual([...cssRules('@layer a{.x{color:red;&:hover{color:blue}}}/* .c{} */.y{background:url("a;b}c")}')],[['@layer a | .x','color:red;'],['@layer a | .x | &:hover','color:blue'],['.y','background:url("a;b}c")']]);
@@ -35,4 +35,16 @@ assert.ok(Math.max(...parts.map(size))-Math.min(...parts.map(size))<=12);
 assert.deepEqual(shardJobs(jobs,1,1),jobs);
 assert.deepEqual(parseArgs(['--shard','2/3','--explain']).shard,[2,3]);
 assert.throws(()=>parseArgs(['--shard','4/3']),/--shard/);
-console.log('PASS style-explain: expected changes, side effects, global rules, and sharding.');
+// A difference that a second capture does not show again is noise; one that comes back stays.
+const job={theme:{id:'t'},viewport:{id:'v'},states:[{id:'a'},{id:'b'},{id:'c'}]},real=changed(CARD,'color'),noise=changed(OTHER,'margin-left');
+const state=(id,...diffs)=>({id:'t/v/'+id,total:diffs.length,diffs,unexplained:[...diffs],pixels:null}),first=()=>({identical:false,unreached:[],styleDiffs:2,unexplained:3,diffs:[state('a',real,noise),state('b',noise)]});
+const asked=[],again=async jobs=>{asked.push(jobs.flatMap(j=>j.states.map(s=>s.id)));return {diffs:[state('a',real)]};};
+const explained=await confirmDifferences(first(),[job],{},again);
+assert.deepEqual([explained.unexplained,explained.unconfirmed.map(c=>c.id)],[1,['t/v/a','t/v/b']]);
+const strict=await confirmDifferences(first(),[job],null,again);
+assert.deepEqual([strict.identical,strict.styleDiffs,strict.diffs.map(c=>c.id),strict.diffs[0].total],[false,1,['t/v/a'],2],'strict mode keeps the whole state');
+assert.equal((await confirmDifferences({...first(),diffs:[state('b',noise)]},[job],null,again)).identical,true);
+assert.deepEqual(asked[0],['a','b'],'only the states in question are captured again');
+const many={...first(),diffs:Array.from({length:11},(_,i)=>state('s'+i,noise))};
+assert.equal(await confirmDifferences(many,[job],null,()=>assert.fail('not noise')),many);
+console.log('PASS style-explain: expected changes, side effects, global rules, confirmation, and sharding.');

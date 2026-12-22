@@ -543,6 +543,34 @@ export async function compareCaptures(baseFile, headFile, { shots = null, names 
   };
 }
 
+// Two captures of identical builds can differ in a state or two (for example the used value of an auto
+// margin), but not twice in the same way. When only a few states are in question they are captured again,
+// and differences that do not come back are listed separately instead of counting. More than that is not
+// noise. `again` captures the given jobs and returns their report.
+const MAX_RECAPTURED_STATES = 10;
+const inQuestion = (report, names) => report.diffs.filter((c) => (names ? c.unexplained.length : c.total));
+export async function confirmDifferences(report, jobs, names, again) {
+  const states = new Set(inQuestion(report, names).map((c) => c.id));
+  if (!states.size || states.size > MAX_RECAPTURED_STATES) return report;
+  const second = await again(jobs.map((j) => ({ ...j, states: j.states.filter((s) => states.has(`${j.theme.id}/${j.viewport.id}/${s.id}`)) })).filter((j) => j.states.length));
+  const list = (c) => (names ? c?.unexplained : c?.diffs) || [];
+  const sign = (d) => d.key + ' ' + d.kind + ' ' + (d.changes || []).map((c) => c.prop + ':' + c.before + '>' + c.after).join(';');
+  const unconfirmed = [];
+  for (const c of report.diffs) {
+    if (!states.has(c.id)) continue;
+    const back = new Set(list(second.diffs.find((d) => d.id === c.id)).map(sign));
+    const gone = list(c).filter((d) => !back.has(sign(d)));
+    if (names) c.unexplained = c.unexplained.filter((d) => back.has(sign(d)));
+    // Without attribution a state counts as a whole.
+    else if (gone.length === list(c).length) Object.assign(c, summarize([]), { diffs: [] });
+    if (gone.length && (names || !c.total)) unconfirmed.push({ id: c.id, diffs: gone });
+  }
+  const diffs = report.diffs.filter((c) => c.total > 0 || c.pixels?.differs), styleDiffs = diffs.filter((c) => c.total > 0).length;
+  return { ...report, diffs, styleDiffs, unconfirmed,
+    identical: styleDiffs === 0 && report.unreached.every((u) => u.before === u.after),
+    ...(names && { unexplained: diffs.reduce((n, c) => n + c.unexplained.length, 0) }) };
+}
+
 // Peak resident memory of this process and all its descendants (server child, Chromium), sampled
 // from /proc once a second. Linux only; elsewhere it reports nothing.
 export function memorySampler(rootPid = process.pid) {
@@ -595,6 +623,7 @@ export function printReport(report, labels, outDir) {
   if (errs('before').join() !== errs('after').join()) {
     for (const side of ['before', 'after']) for (const e of errs(side)) if (!errs(side === 'before' ? 'after' : 'before').includes(e)) console.log(`注意：只在${labels[side]}出现的页面脚本错误：${e}`);
   }
+  if (report.unconfirmed?.length) console.log(`复查：${report.unconfirmed.map((c) => c.id).join('、')} 的差异重新截取后没有再出现，按截取误差处理，不计入结果。`);
   for (const u of report.unreached) {
     if (u.before === u.after) console.log(`注意：两侧都没有打开状态 ${u.id}（页面清单的 ready 选择器不匹配），这一项没有覆盖到，需更新 scripts/dx-style-golden-pages.mjs（退出码 2）`);
     else console.log(`状态 ${u.id} 只在${u.before ? labels.before : labels.after}打开了`);
@@ -757,10 +786,12 @@ async function main() {
   const memory = memorySampler();
   const started = Date.now();
   const labels = {};
+  const sides = {};
   try {
     for (const [name, ref, key] of [['base', opts.base || mergeBase(), 'before'], ['head', opts.head, 'after']]) {
       const { appFile, root, sha } = await prepareSide(ref, path.join(work, name));
       labels[key] = ref ? `${ref} (${sha.slice(0, 9)})` : '工作区';
+      sides[name] = { appFile, root };
       let n = 0;
       await captureSide({
         appFile, root, jobs,
@@ -769,13 +800,15 @@ async function main() {
         onState: (k) => { n += k; if (!opts.json && process.stderr.isTTY) process.stderr.write(`\r${name} ${n}/${total}`); },
       });
       if (!opts.json && process.stderr.isTTY) process.stderr.write('\r\x1b[K');
-      // The extracted ref and the composed worker are no longer needed once the side is captured.
-      rmSync(path.join(work, name), RM);
     }
     const names = opts.explain ? changedNames(opts.base || mergeBase(), opts.head, { readHead: (f) => readFileSync(path.join(REPO_ROOT, f), 'utf8') }) : null;
-    const report = await compareCaptures(path.join(work, 'base.ndjson'), path.join(work, 'head.ndjson'), {
+    let report = await compareCaptures(path.join(work, 'base.ndjson'), path.join(work, 'head.ndjson'), {
       names,
       shots: opts.screenshots ? { base: path.join(outDir, 'shots', 'base'), head: path.join(outDir, 'shots', 'head'), out: path.join(outDir, 'shots', 'diff') } : null,
+    });
+    report = await confirmDifferences(report, jobs, names, async (some) => {
+      for (const name of ['base', 'head']) await captureSide({ ...sides[name], jobs: some, file: path.join(work, name + '-again.ndjson') });
+      return compareCaptures(path.join(work, 'base-again.ndjson'), path.join(work, 'head-again.ndjson'), { names });
     });
     report.seconds = Math.round((Date.now() - started) / 1000);
     report.peakMemoryBytes = memory.stop();

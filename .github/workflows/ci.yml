@@ -135,12 +135,12 @@ jobs:
       - run: npm ci
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: pw-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-archives
+          key: chromium-fonts-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium & CJK fonts
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fonts-symbola
-          npx playwright install --with-deps chromium
+        run: node scripts/dx-ci.mjs install-browser chromium
       - name: Build runtimes
         run: |
           npm run build:cloudflare
@@ -171,12 +171,12 @@ jobs:
       - run: npm ci
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: pw-headless-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-archives
+          key: chromium-headless-shell-fonts-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium & CJK fonts
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fonts-symbola
-          npx playwright install --with-deps chromium-headless-shell
+        run: node scripts/dx-ci.mjs install-browser chromium-headless-shell
       - name: Build runtimes & lean render bundle
         run: npm run build:cloudflare
       - name: Render service, crash recovery, compatibility, visual, Worker E2E & dev handoff tests
@@ -299,12 +299,12 @@ jobs:
       - run: npm ci
       - uses: actions/cache@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: pw-headless-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/apt-archives
+          key: chromium-headless-shell-fonts-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - name: Install Chromium & CJK fonts
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-noto-color-emoji fonts-symbola
-          npx playwright install --with-deps chromium-headless-shell
+        run: node scripts/dx-ci.mjs install-browser chromium-headless-shell
       - name: Compare computed styles and screenshots
         run: node scripts/dx-style-golden.mjs --full --screenshots --explain --base origin/main --shard ${{ matrix.shard }}/3
       - uses: actions/upload-artifact@v4

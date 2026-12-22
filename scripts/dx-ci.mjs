@@ -1,7 +1,10 @@
 // The two decisions of .github/workflows/ci.yml, kept here so they can be tested.
 //   plan [--base <ref>] [--all]   which jobs a change needs; prints key=value lines for $GITHUB_OUTPUT
+//   install-browser <name>        Chromium and the fonts pages need, on an Ubuntu runner
 //   result                        one verdict from the finished jobs; the only check that needs to be required
+import {execFileSync} from 'node:child_process';
 import {appendFileSync,existsSync,readFileSync,readdirSync} from 'node:fs';
+import {homedir} from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {changedFiles,planBrowserTests,suiteNames,testKind} from './test-suite.mjs';
@@ -52,6 +55,18 @@ function report(v,hasBaseline){
   list('最慢的测试',v.slowest.map(r=>`${r.file} ${(r.ms/1000).toFixed(1)}s`));
 }
 
+// The packages are kept in a directory that the workflow caches: the Ubuntu mirror sometimes needs
+// minutes for the 61 MB CJK font, which would hold up the whole run.
+function installBrowser(name){
+ const archives=path.join(homedir(),'.cache/apt-archives'),run=(...args)=>execFileSync(args[0],args.slice(1),{stdio:'inherit'});
+ run('mkdir','-p',archives+'/partial');
+ run('sudo','sh','-c',`echo 'Dir::Cache::archives "${archives}"; APT::Keep-Downloaded-Packages "true"; Acquire::Retries "3"; Acquire::http::Timeout "30";' > /etc/apt/apt.conf.d/99dx-ci`);
+ run('sudo','apt-get','update');
+ run('sudo','apt-get','install','-y','--no-install-recommends','fonts-noto-cjk','fonts-noto-color-emoji','fonts-symbola');
+ run('npx','playwright','install','--with-deps',name);
+ run('sudo','chown','-R',String(process.getuid()),archives);
+}
+
 async function main([command,...rest]){
  if(command==='plan'){
   let files,plan;
@@ -66,6 +81,7 @@ async function main([command,...rest]){
   for(const [k,v] of Object.entries(planOutputs(plan,files)))console.log(`${k}=${v}`);
   return 0;
  }
+ if(command==='install-browser'&&rest[0]){installBrowser(rest[0]);return 0;}
  if(command==='result'){
   const baseline=readResults('ci-results/baseline'),v=verdict({needs:JSON.parse(process.env.NEEDS),shards:Number(process.env.BROWSER_SHARDS),results:readResults('ci-results/current')||[],baseline:baseline&&baseline.flat()});
   const text=report(v,Boolean(baseline));
@@ -75,7 +91,7 @@ async function main([command,...rest]){
   for(const f of v.flaky)console.log(`::warning::${f} passed only on retry`);
   return v.ok?0:1;
  }
- console.error('Usage: node scripts/dx-ci.mjs plan [--base <ref>] [--all] | result');
+ console.error('Usage: node scripts/dx-ci.mjs plan [--base <ref>] [--all] | install-browser <name> | result');
  return 2;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)process.exitCode=await main(process.argv.slice(2));
