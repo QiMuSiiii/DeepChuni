@@ -116,7 +116,11 @@ const browser=await chromium.launch({channel:process.env.CHROMIUM_CHANNEL||(proc
 const previewDir=path.join(os.tmpdir(),'opencode');
 const errors=[];
 const SIZES={sheet:[1920,1080],poster:[1080,1920],card:[1080,1350]};
-try{
+const uploadFile=async page=>({name:'transparent.png',mimeType:'image/png',buffer:Buffer.from(await page.evaluate(()=>{
+ const c=document.createElement('canvas');c.width=1024;c.height=640;const g=c.getContext('2d');g.fillStyle='#ef1987';g.fillRect(120,80,800,480);return c.toDataURL().split(',')[1];
+}),'base64')});
+// Each part works in its own browser context, so independent parts run side by side.
+async function studio(){
  const ctx=await browser.newContext({viewport:{width:1440,height:900},acceptDownloads:true});
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
  // Measure actual glyph bounds and sample the backing immediately before each draw.
@@ -156,18 +160,7 @@ try{
   };
  });
  const requests=[];page.on('request',r=>requests.push(new URL(r.url()).pathname));
- const lazyPaths=['/chunks/annual-report.js','/theme-css/annual-report.css','/api/fitted-constants'];
- for(const suffix of ['/?ui=clean','/']){
-  await page.goto(server.url+suffix,{waitUntil:'networkidle'});
-  await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy);
-  assert.equal(await page.evaluate(()=>window.DeepChuniCleanUI174.isActive()),suffix.includes('clean'));
-  assert.equal(await page.evaluate(()=>!!(session79?.devSite||document.documentElement.dataset.deepchuniDev)),false);
-  await page.locator('.workspace-heading > #annualReportTopBtn').waitFor();
- }
- await checkHeading(page,false);
- assert.deepEqual(requests.filter(p=>lazyPaths.includes(p)),[],'Boot and skin changes must stay lazy');
- await page.locator('#annualReportTopBtn').click();
- await page.locator('#annualReportDialog[open]').waitFor();
+ const visit=async suffix=>{await page.goto(server.url+suffix,{waitUntil:'networkidle'});await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy);};
  const click=selector=>page.locator(selector).first().click({timeout:6000});
  const action=name=>click(`[data-ar-action="${name}"]`);
  const tab=name=>click(`[data-ar-tab="${name}"]`);
@@ -193,7 +186,25 @@ try{
   }
   return boxes.map(b=>b.str);
  }
+ // Opens the report from the page the player starts on.
+ const start=async()=>{await visit('/');await page.evaluate(()=>window.openAnnualReportDialog());await waitRender();};
+ return {ctx,page,requests,visit,start,click,action,tab,layout,theme,fill,setRange,waitRender,draft,openSlot,reset,inspect};
+}
+async function filling(){
+ const {ctx,page,requests,visit,start,click,action,tab,layout,theme,fill,waitRender,draft,openSlot,reset,inspect}=await studio();
+ const lazyPaths=['/chunks/annual-report.js','/theme-css/annual-report.css','/api/fitted-constants'];
+ for(const suffix of ['/?ui=clean','/']){
+  await visit(suffix);
+  assert.equal(await page.evaluate(()=>window.DeepChuniCleanUI174.isActive()),suffix.includes('clean'));
+  assert.equal(await page.evaluate(()=>!!(session79?.devSite||document.documentElement.dataset.deepchuniDev)),false);
+  await page.locator('.workspace-heading > #annualReportTopBtn').waitFor();
+ }
+ await checkHeading(page,false);
+ assert.deepEqual(requests.filter(p=>lazyPaths.includes(p)),[],'Boot and skin changes must stay lazy');
+ await page.locator('#annualReportTopBtn').click();
+ await page.locator('#annualReportDialog[open]').waitFor();
  await waitRender();
+ const upload=await uploadFile(page);
  // The first open is already a finished report made from the current profile.
  assert.equal(await page.locator('#ar-title').innerText(),'年度报告');
  assert.equal(requests.includes('/chunks/export.js'),false,'Opening the report does not load the sticker workshop');
@@ -384,9 +395,6 @@ try{
  await click('#mascotGallery [data-choose-avatar]');assert.equal((await draft()).picks[0].avatarId,avatarId);
  assert.equal(await page.evaluate(()=>DialogStack.top().id),'annualReportDialog');
  assert.equal(await page.locator('.ar-kinds [aria-pressed="true"]').innerText(),'立绘');
- const upload={name:'transparent.png',mimeType:'image/png',buffer:Buffer.from(await page.evaluate(()=>{
-  const c=document.createElement('canvas');c.width=1024;c.height=640;const g=c.getContext('2d');g.fillStyle='#ef1987';g.fillRect(120,80,800,480);return c.toDataURL().split(',')[1];
- }),'base64')};
  // Titles are chosen first and then filled in one after another.
  await action('choose-titles');
  const offered=await page.locator('[data-ar-title]').evaluateAll(all=>all.map(b=>b.dataset.arTitle));
@@ -406,6 +414,14 @@ try{
  assert.ok((await inspect()).includes(bestLabel));
  await click(`[data-ar-best="${bestKey}"]`);assert.ok(!(await inspect()).includes(bestLabel));assert.deepEqual((await draft()).off,[bestKey]);
  await click(`[data-ar-best="${bestKey}"]`);assert.ok((await inspect()).includes(bestLabel));
+ await tab('style');assert.deepEqual((await page.locator('[data-ar-theme]').evaluateAll(all=>all.map(e=>e.dataset.arTheme))).slice(0,2),['mate','xvx']);
+ assert.equal(await page.locator('[data-ar-field="showCredit"]').count(),0);assert.match(await page.locator('[data-ar-theme="mate"] img').last().getAttribute('src'),/art-mate-logo/);
+ await ctx.close();
+}
+async function stickers(){
+ const {ctx,page,requests,start,click,action,tab,fill,setRange,waitRender,draft}=await studio();
+ await start();
+ const upload=await uploadFile(page);
  // Stickers.
  await tab('decor');await page.locator('[data-ar-category]').first().waitFor();
  assert.ok(requests.includes('/chunks/export.js'));
@@ -472,11 +488,20 @@ try{
  for(const key of ['playerName','playerMeta','ratingNow','tiles','notes','layers','picks','off'])assert.deepEqual((await draft())[key],saved[key],key);
  await tab('decor');for(let i=saved.layers.length-1;i>=0;i--){await page.locator('#ar-select-layer').selectOption(String(i));if(i%2)await action('delete');else await click('[data-ar-grip="remove"]');}
  assert.equal((await draft()).layers.length,0);
+ await ctx.close();
+}
+const pictures=new Set();
+async function everyTheme(names){
+ const {ctx,page,requests,visit,layout,theme,setRange,waitRender,draft,inspect}=await studio();
+ // Ten charts with the different score effects, a long name and four notes: the fullest picture a player gets.
+ await visit('/');
+ await page.evaluate(()=>{
+  const charts=rows.filter(r=>r.played&&r.level_index===3),picks=[...charts.filter(r=>r.full_combo==='alljustice'&&r.score<1010000).slice(0,4),...charts.filter(r=>r.score>=1009000&&r.full_combo==='fullcombo').slice(0,3),...charts.filter(r=>r.score===1010000).slice(0,3)];
+  localStorage.setItem('chuni-annual-report-draft:v1',JSON.stringify({schema:2,edited:['playerName'],playerName:'星野★小奏',picks:[0,4,7,1,5,8,2,6,9,3].map((k,i)=>({label:'第 '+(i+1)+' 项',songId:String(picks[k].id),level:'3',caption:picks[k].title})),notes:[1,2,3,4].map(n=>({title:'今年的话 '+n,text:'日中英 Latin 混排，夏天终于打到了 SSS+！'.repeat(n)}))}));
+ });
+ await page.evaluate(()=>window.openAnnualReportDialog());await waitRender();const rating=(await draft()).ratingNow;let shown;
  // Every theme in three layouts, with the artwork off and at full strength.
- await tab('style');assert.deepEqual((await page.locator('[data-ar-theme]').evaluateAll(all=>all.map(e=>e.dataset.arTheme))).slice(0,2),['mate','xvx']);
- assert.equal(await page.locator('[data-ar-field="showCredit"]').count(),0);assert.match(await page.locator('[data-ar-theme="mate"] img').last().getAttribute('src'),/art-mate-logo/);
- const hashes=new Set();
- for(const name of Object.keys(themes)){
+ for(const name of names){
   await theme(name);
   for(const size of Object.keys(SIZES)){
    await layout(size);
@@ -485,13 +510,19 @@ try{
     for(const str of ['星野★小奏',rating,'年度之最','deepchuni.xyz',new Date().toLocaleDateString('zh-CN').replaceAll('/','.')])assert.ok(shown.some(v=>v.endsWith(str)),str);
    }
    assert.ok(requests.includes(`/theme/${themes[name].bg}-${size==='sheet'?'pc':'mobile'}`));
-   const url=await page.locator('#ar-canvas').evaluate(c=>c.toDataURL());hashes.add(url.slice(-5000));
+   const url=await page.locator('#ar-canvas').evaluate(c=>c.toDataURL());pictures.add(url.slice(-5000));
    if(process.env.SAVE_ANNUAL_PREVIEWS==='1'){await mkdir(previewDir,{recursive:true});await writeFile(path.join(previewDir,`annual-${size}-${name}.png`),Buffer.from(url.split(',')[1],'base64'));}
   }
  }
- assert.equal(hashes.size,33,'Every theme and layout must be distinct');
+ await ctx.close();
+}
+async function texts(){
+ const {ctx,page,start,click,action,tab,layout,theme,fill,draft,openSlot,reset,inspect}=await studio();
+ await start();
+ const upload=await uploadFile(page);
  // Custom title plates.
- await theme('xvx');await tab('info');await click('[data-ar-trophy-mode="custom"]');await fill('trophyText','踏过星河');
+ await theme('xvx');await tab('info');const rating=(await draft()).ratingNow;await click('[data-ar-stat="ajc"]');await click('[data-ar-stat=""]');
+ await click('[data-ar-trophy-mode="custom"]');await fill('trophyText','踏过星河');
  const plates=['rainbow','platina','gold','silver','copper','normal','ultima'];
  assert.deepEqual(await page.locator('#ar-trophyStyle option').evaluateAll(options=>options.map(o=>o.value)),plates);
  for(const tone of plates){await page.locator('#ar-trophyStyle').selectOption(tone);assert.ok((await inspect(tone)).includes('踏过星河'));}
@@ -543,6 +574,11 @@ try{
  assert.deepEqual([kept.playerName,kept.ratingStart,kept.rating2026,kept.trophyText,kept.trophyStyle],['改过的名字','16.10','16.90','选过的称号','gold']);
  kept=await refilled({ratingStart:'16.10',annualSummary:null});assert.deepEqual([kept.ratingStart,kept.rating2026],['16.10',''],'The Rating of the day is not taken for the 2026 result');
  await reset();await page.keyboard.press('Escape');
+ await ctx.close();
+}
+async function signedIn(){
+ const {ctx,page,visit,start,click,action,tab,fill,draft,openSlot,reset,inspect}=await studio();
+ await visit('/');let shown;
  // Signed-in profile with site records.
  const registration=await page.request.post(server.url+'/api/auth/register',{headers:{Origin:server.url},data:{username:'annual_studio_test',password:'annual-studio-test-2026',displayName:'年报测试玩家'}});assert.equal(registration.status(),201);
  const account=(await (await page.request.get(server.url+'/api/session')).json()).user;assert.ok(account?.id);
@@ -638,6 +674,9 @@ try{
    }
   }
  }
+ await ctx.close();
+}
+async function onPhone(){
  // On a phone: searching scrolls the editor column only, and two fingers scale and rotate a sticker.
  const phone=await (await browser.newContext({viewport:{width:375,height:812},hasTouch:true,isMobile:true})).newPage();phone.on('pageerror',e=>errors.push(e.message));
  await phone.goto(server.url+'/');await phone.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy);await phone.evaluate(()=>window.openAnnualReportDialog());
@@ -652,7 +691,12 @@ try{
  await touch('touchStart',[[px,py]]);await touch('touchStart',[[px,py],[px+60,py]]);for(let i=1;i<=6;i++)await touch('touchMove',[[px,py],[px+60+i*5,py+i*10]]);await touch('touchEnd',[]);
  await phone.waitForFunction(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).layers[0].angle>20);assert.ok((await layer()).scale>still.scale*1.4);
  await phone.context().close();
+}
+try{
+ const names=Object.keys(themes),half=Math.ceil(names.length/2);
+ await Promise.all([filling(),(async()=>{await stickers();await texts();})(),(async()=>{await signedIn();await onPhone();})(),everyTheme(names.slice(0,half)),everyTheme(names.slice(half))]);
+ assert.equal(pictures.size,33,'Every theme and layout must be distinct');
  const css=await readFile('src/annual-report.css','utf8');assert.ok(!css.includes('\ufffd'));
  assert.deepEqual(errors,[],'Unexpected browser errors: '+errors.join('; '));
- await ctx.close();console.log('PASS annual-report-browser: lazy loading, profile autofill, crisp preview, instant large view, draft migration, search order, 11 themes × 3 layouts, stickers by mouse, keyboard and touch, export, 2 personas × 4 skins × 6 viewports × 4 tabs');
+ console.log('PASS annual-report-browser: lazy loading, profile autofill, crisp preview, instant large view, draft migration, search order, 11 themes × 3 layouts, stickers by mouse, keyboard and touch, export, 2 personas × 4 skins × 6 viewports × 4 tabs');
 }finally{await browser.close();await server.close();}
