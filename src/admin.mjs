@@ -775,7 +775,10 @@ export async function adminHandler(req, res, {env, token, clientIP, sharecodeQue
       const sourceId = String(payload.sourceId || '').slice(0, 64);
       const row = await env.DB.prepare('SELECT id,user_id,provider,friend_code FROM sources WHERE id=?').bind(sourceId).first();
       if (!row) { json(res, 404, {error:'该数据源不存在'}); return true; }
-      await env.DB.prepare('DELETE FROM sources WHERE id=?').bind(row.id).run();
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM qq_bot_contexts149 WHERE qq_id LIKE 'annual_source:____:'||?").bind(row.id),
+        env.DB.prepare('DELETE FROM sources WHERE id=?').bind(row.id)
+      ]);
       logAction({text: `解绑 ${row.provider} ${row.friend_code}（用户 ${row.user_id.slice(0, 8)}）· ${ip}`});
       json(res, 200, {ok:true});
       return true;
@@ -788,7 +791,11 @@ export async function adminHandler(req, res, {env, token, clientIP, sharecodeQue
       const row = await env.DB.prepare('SELECT id,username FROM users WHERE id=?').bind(userId).first();
       if (!row) { json(res, 404, {error:'账号不存在'}); return true; }
       if (confirmName !== row.username) { json(res, 400, {error:'确认用的用户名不匹配'}); return true; }
-      await env.DB.prepare('DELETE FROM users WHERE id=?').bind(row.id).run();
+      // The year records of the account and of its sources (annual_source:<year>:<sourceId>).
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM qq_bot_contexts149 WHERE qq_id LIKE 'annual231:____:'||? OR qq_id LIKE 'annual_source:%' AND substr(qq_id,20) IN (SELECT id FROM sources WHERE user_id=?)").bind(row.id, row.id),
+        env.DB.prepare('DELETE FROM users WHERE id=?').bind(row.id)
+      ]);
       logAction({text: `删除账号 ${row.username} · ${ip}`});
       json(res, 200, {ok:true, username: row.username});
       return true;

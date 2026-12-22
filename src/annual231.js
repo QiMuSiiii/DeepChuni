@@ -499,9 +499,10 @@ function annual231BuildSummaryView(doc){
 }
 
 // ---- One source's year, for the annual report ----
-// The report compares the scores a source had where its record of the year starts with the ones it has now, so two
-// sources that received the same plays are never added up. Every change is already in source_snapshots, which keeps
+// Where the record starts, and every dated change after it, so the report can tell what a source held at any moment and
+// two sources that received the same plays are never added up. The changes are already in source_snapshots, which keeps
 // the newest 30 of a source. Older ones are added to `annual_source:<year>:<sourceId>` before they are removed.
+// A chart is stored as [score, mark, time, score, mark, time, score, mark, …]: at the start, then after each change.
 const ANNUAL_SOURCE_PREFIX='annual_source:',ANNUAL_SOURCE_LIVE=30;
 const ANNUAL_MARKS=[null,'fullcombo','alljustice','alljusticecritical'];
 function annual231Year(value){const now=annual231BjParts().year,year=Number(value)||now;return year>=2024&&year<=2035?year:now;}
@@ -517,10 +518,7 @@ function annualSourceAdd(rec,row,year,follows){
  if(rating>0)rec.rating[month]=Math.max(rating,rec.rating[month]||0);
  rec.until=time;rec.last=Number(row.id);rec.syncs++;
  const state=(score,mark)=>[Number.isInteger(score)?score:null,Math.max(0,ANNUAL_MARKS.indexOf(mark??null))];
- if(follows)for(const c of changes){
-  const key=c.id+':'+c.level_index,before=rec.scores[key]?.slice(0,2)||state(c.before,c.beforeMark),after=state(c.after,c.afterMark);
-  if(String(before)===String(after))delete rec.scores[key];else rec.scores[key]=[...before,...after];
- }
+ if(follows)for(const c of changes)(rec.scores[c.id+':'+c.level_index]??=state(c.before,c.beforeMark)).push(time,...state(c.after,c.afterMark));
  return rec;
 }
 // Adds the snapshots of `year` that the record does not have yet; `rows` are in the order they were taken.
@@ -539,8 +537,9 @@ async function annualSourceHeld(env,sourceId,year){
  return {key:key(year),spec,rec:spec?JSON.parse(spec):null,follows:rows.some(r=>r.qq_id===key(year-1))};
 }
 async function annualSourceRecord(env,sourceId,year){
- const [held,live]=await Promise.all([annualSourceHeld(env,sourceId,year),env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id').bind(sourceId).all()]);
- return annualSourceFold(held.rec,live.results||[],year,held.follows);
+ // Snapshots first: one that moves into the record between the two reads is then seen twice, not missed.
+ const live=(await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id').bind(sourceId).all()).results||[],held=await annualSourceHeld(env,sourceId,year);
+ return annualSourceFold(held.rec,live,year,held.follows);
 }
 // Statements that move the oldest snapshots into the record, leaving room for the one about to be added. A snapshot
 // is only removed together with the record that contains it; when another sync got there first, both stay as they are.
@@ -555,7 +554,7 @@ async function annualSourceTrim(env,sourceId){
  return ops;
 }
 // The records of one source, or of an account together with all of its sources. Runs before those rows are deleted.
-const annualKeys=(prefix,id)=>{const keys=[];for(let y=2026;y<=annual231BjParts().year;y++)keys.push(prefix+y+':'+id);return keys;};
+const annualKeys=(prefix,id)=>{const keys=[];for(let y=2024;y<=annual231BjParts().year;y++)keys.push(prefix+y+':'+id);return keys;};
 const annualForget=(env,keys)=>env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(keys));
 const annualForgetSource=(env,sourceId)=>annualForget(env,annualKeys(ANNUAL_SOURCE_PREFIX,sourceId));
 async function annualForgetUser(env,userId){
@@ -577,7 +576,10 @@ const annualHundredths=months=>Object.fromEntries(Object.entries(months||{}).map
 async function annualSourceView(env,source,year){
  const rec=await annualSourceRecord(env,source.id,year),older=await annualSourceOlder(env,source,year,rec?.since??Infinity);
  return {kind:'annual',year,older,record:rec&&{since:rec.since,until:rec.until,syncs:rec.syncs,region:rec.region,rating:annualHundredths(rec.rating),
-  scores:Object.entries(rec.scores).map(([key,[before,beforeMark,after,afterMark]])=>[...key.split(':').map(Number),before,ANNUAL_MARKS[beforeMark],after,ANNUAL_MARKS[afterMark]])}};
+  scores:Object.entries(rec.scores).map(([key,[score,mark,...later]])=>{
+   const steps=[];for(let i=0;i<later.length;i+=3)steps.push([later[i],later[i+1],ANNUAL_MARKS[later[i+2]]]);
+   return [...key.split(':').map(Number),score,ANNUAL_MARKS[mark],steps];
+  })}};
 }
 
 async function handleAnnualRoutes231(request,env,u,ctx,path,method){

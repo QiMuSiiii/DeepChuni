@@ -224,9 +224,14 @@ function profileRows(){
  return rowSets.get(all);
 }
 function scoreSource(){
- const {strategy='single',pureCn=false,list=[]}=typeof window.scoreSources==='function'?window.scoreSources():{};
+ const {strategy='single',pureCn=false,list:from=[]}=typeof window.scoreSources==='function'?window.scoreSources():{};
+ const list=from.map(({source:s,name,data,state})=>{
+  const catalog=s.jsonCatalog||data?.jsonCatalog||data?.meta?.jsonCatalog,twin=cloudSources.filter(v=>v.provider===s.provider).length>1&&s.player?.name;
+  return {id:s.id,name:name+(twin?`（${twin}）`:''),provider:s.provider,mode:s.mode,state,player:data?.player,scores:data?.scores,
+   region:catalog?parseLibraryRegion164(catalog).base:['rinnet','shironet','munet'].includes(s.provider)?'jp':'cn'};
+ });
  // Ratings, levels and records of another region are on another scale, so only those of the same one fill in.
- return {strategy,pureCn,list,same:list.filter(s=>s.cn===list[0].cn)};
+ return {strategy:list.length>1?strategy:'single',pureCn,list,same:list.filter(s=>s.region===list[0].region)};
 }
 const STRATEGIES={single:'单源',best:'最优',primary_fill:'补全'};
 function sourceLabel(){
@@ -295,36 +300,53 @@ function ratingHistory(){
  const january=inYear.find(p=>month(p)===1);
  return {start:(january||points.filter(p=>p.time<first).at(-1))?.value,end:inYear.at(-1)?.value,months:[...months]};
 }
-// Rating by month as each source recorded it. The curve follows the current source; 最优 takes the best of the merged ones.
-function recordedRatings(saved){
- const {strategy,same}=scoreSource(),months=new Map();
+// Rating by month. The curve follows the current source: 落雪 has its own history of 中二节奏2026, which 补全 only uses
+// for the months another source did not record. 最优 takes the best of the merged ones.
+function monthlyRatings(official,saved){
+ const {strategy,same}=scoreSource(),recorded=new Map(),best=(m,v)=>recorded.set(m,Math.max(v,recorded.get(m)||0));
  for(const s of strategy==='best'?same:same.slice(0,1)){
   const {record,older}=saved[s.id]||{};
-  for(const from of [record?.rating,older?.rating])for(const [m,v] of Object.entries(from||{}))months.set(Number(m),Math.max(v,months.get(Number(m))||0));
+  // An imported file is rated by the 日服 catalog, whatever region it was read for.
+  for(const from of [record,older])if(from&&(from.region??s.region)===s.region)for(const [m,v] of Object.entries(from.rating))best(Number(m),v);
  }
- return [...months];
+ if(strategy==='best')for(const [m,v] of official)best(m,v);
+ const history=new Map(official),order=same[0]?.provider==='lxns'&&strategy!=='best'?[recorded,history]:[history,recorded];
+ return [...new Map(order.flatMap(v=>[...v]))].sort((a,b)=>a[0]-b[0]);
 }
-// What changed since the records of this year start. Both ends are put together from the same sources by the same
-// strategy, so plays that reached two of them count once, and only charts of this profile can appear.
+// What changed since the records of this year start, for the profile as it is put together now. Each source has its own
+// start. What it held by then was reached at an unknown time and is not growth, so the year is measured in stretches
+// from one start to the next, each with the sources known in it. Plays that reached two of them count once, and only
+// charts of this profile can appear.
+let lastGrowth={key:[]};
 function yearGrowth(saved){
  const {list}=scoreSource(),held=list.map(s=>saved[s.id]),charts=typeof profileScopedRows==='function'&&profileScopedRows();
  if(!charts||!list.length||list.some(s=>s.state!=='ready')||held.some(v=>v===undefined))return null;
- const older=list.length===1&&held[0].older,scores=held.map(v=>new Map((v.record?.scores||[]).map(c=>[c[0]+':'+c[1],c])));
- const since=Math.min(...held.map(v=>v.record?.since??Infinity));
- if(since===Infinity)return null;
- // Column 2 of a changed chart is where the record starts, column 4 where it ends.
- const profileAt=column=>{
+ const key=[charts,...held];
+ if(key.length!==lastGrowth.key.length||key.some((v,i)=>v!==lastGrowth.key[i]))lastGrowth={key,value:measureGrowth(list,held)};
+ return lastGrowth.value;
+}
+function measureGrowth(list,held){
+ const older=list.length===1&&held[0].older,known=new Map(list.map((s,i)=>[s.id,held[i].record&&{since:held[i].record.since,scores:new Map(held[i].record.scores.map(c=>[c[0]+':'+c[1],c]))}]));
+ const starts=[...new Set(held.flatMap(v=>v.record?[v.record.since]:[]))].sort((a,b)=>a-b),gains=new Map();
+ if(!starts.length&&!older)return null;
+ // The profile at one moment, from the sources whose record had started by `from`.
+ const profileAt=(from,time)=>{
   const at=(id,own)=>{
-   const changed=new Map(scores[list.findIndex(s=>s.id===id)]),out=[],put=(r,c)=>{if(c[column]!=null)out.push({...r,score:c[column],full_combo:c[column+1]});};
+   const record=known.get(id);if(!record||record.since>from)return [];
+   const changed=new Map(record.scores),out=[],put=(r,[,,score,mark,steps])=>{const last=steps.findLast(v=>v[0]<=time)||[0,score,mark];if(last[1]!=null)out.push({...r,score:last[1],full_combo:last[2]});};
    for(const r of own){const k=r.id+':'+r.level_index,c=changed.get(k);if(c)put(r,c);else out.push(r);changed.delete(k);}
    for(const c of changed.values())put({id:c[0],level_index:c[1]},c);
    return out;
   };
   return rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current.scores||[],current,at),preferences(),queryCatalog.meta.version,queryCatalog);
  };
- const before=profileAt(2),after=profileAt(4),start=new Map(before.map(r=>[r.id+':'+r.level_index,r])),gains=new Map();
- for(const r of after){const k=r.id+':'+r.level_index,from=start.get(k)?.score;if(Number.isFinite(from)&&r.score>from)gains.set(k,r.score-from);}
- if(!older)return {op:calculateOP(after,true).op-calculateOP(before,true).op,since,gains};
+ let op=0;
+ starts.forEach((from,i)=>{
+  const before=profileAt(from,from),after=profileAt(from,starts[i+1]??Infinity),first=new Map(before.map(r=>[r.id+':'+r.level_index,r.score]));
+  op+=calculateOP(after,true).op-calculateOP(before,true).op;
+  for(const r of after){const k=r.id+':'+r.level_index,score=first.get(k);if(Number.isFinite(score)&&Number.isFinite(r.score)&&r.score!==score)gains.set(k,(gains.get(k)||0)+r.score-score);}
+ });
+ if(!older)return {op,since:starts[0],gains};
  // The account's record reaches further back. It kept only its biggest rises, so the later ones above still count.
  const rises=new Map();
  for(const [id,diff,from,to] of older.gains){const k=id+':'+diff,v=rises.get(k)||[from,to];rises.set(k,[Math.min(v[0],from),Math.max(v[1],to)]);}
@@ -380,11 +402,11 @@ function applyProfile(settled,saved){
  draft.emblem=emblem&&(emblem.base||emblem.medal)?(emblem.base||0)+'-'+(emblem.medal||0):'';
  if(!isEdited('trophyText'))resetTrophy(draft);
  const fixed=v=>v!=null&&Number.isFinite(Number(v))?Number(v).toFixed(2):'',value=metrics?.rating?.value;
- const past=ratingHistory(),later=recordedRatings(saved);
+ const past=ratingHistory();
  set('ratingStart',fixed(past.start));set('rating2026',fixed(past.end));
  profileRating=value!=null?(Math.floor(value*100+1e-7)/100).toFixed(2):'';set('ratingNow',profileRating);
  growth=yearGrowth(saved);
- draft.trend=[...past.months,...later.filter(p=>!past.months.some(m=>m[0]===p[0]))].sort((a,b)=>a[0]-b[0]);
+ draft.trend=monthlyRatings(past.months,saved);
  if(!isEdited('tiles')){
   const wanted=['op','opGain','sssp','aj','ajc','sss','fc','played'];
   draft.tiles=wanted.map(key=>tileFor(key,played)).filter(Boolean).slice(0,MAX_TILES);
@@ -398,7 +420,8 @@ function applyProfile(settled,saved){
   if(!draft.picks.some(v=>v.auto===auto||v.label.trim()===label))draft.picks.push({...slotContent(),label,auto,...found[auto].slot});
  }
 }
-async function refresh(){
+async function refresh(again=false){
+ window.loadScoreSources?.(again);
  const say=(message,again=false)=>{if(stored)status(message);dialog.querySelector('[data-ar-action="retry"]').hidden=!again;};
  const serial=++refreshSerial,owner=current?.key,user=siteUser?.id,id=user+':'+owner,saved=records.get(id)||{};records.set(id,saved);
  const live=()=>serial===refreshSerial&&current?.key===owner&&siteUser?.id===user;
@@ -406,10 +429,11 @@ async function refresh(){
  dialog.querySelector('.ar-source').textContent='数据源：'+sourceLabel();
  const show=settled=>{summary=saved.summary||null;history=lxns&&saved['history:'+lxns.id]||null;applyProfile(settled,saved);persist();syncEditor();schedule();};
  if(typeof ensureQueryCatalog==='function')ensureQueryCatalog();
- const charts=profileRows().length,none=charts&&!playedRows().length;
+ // Without the catalog nothing can be counted. The draft stays as it is, with the entries the player arranged.
+ if(!profileRows().length){schedule();if(queryBusy)say('正在读取曲库…');else say('曲库读取失败',true);return;}
+ const none=!playedRows().length;
  show(Boolean(demo||none));
  if(demo){say('当前是演示档案，绑定数据源后会换成你的成绩');return;}
- if(!charts){if(queryBusy)say('正在读取曲库…');else say('曲库读取失败',true);return;}
  if(none){say('这个档案还没有成绩，同步后会自动填入');return;}
  // Read again each time: a sync since the last time has added to these. What was read before stays on screen meanwhile.
  const failed=[],read=async(key,name,url,pick)=>{
@@ -419,8 +443,8 @@ async function refresh(){
  const growthURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
  const jobs=[read('summary',YEAR+' 年记录','/api/annual/summary?year='+YEAR,d=>d?.hasData&&(d.year==null||String(d.year)===YEAR)?d.summary:null),
   ...list.map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null})))];
- // 中二节奏2026 is over, so its history does not change any more.
- if(lxns&&saved['history:'+lxns.id]===undefined)jobs.push(read('history:'+lxns.id,'落雪的 Rating 历史',growthURL(lxns,'kind=trend&version=23000'),d=>{
+ // 中二节奏2026 is over: once its history was read, it does not change any more.
+ if(lxns&&!saved['history:'+lxns.id])jobs.push(read('history:'+lxns.id,'落雪的 Rating 历史',growthURL(lxns,'kind=trend&version=23000'),d=>{
   const points=(Array.isArray(d?.data)?d.data:d?.data?.trend||[]).map(p=>({time:Date.parse(p.date),value:Number(p.rating)})).filter(p=>Number.isFinite(p.time)&&p.value>0).sort((a,b)=>a.time-b.time);
   return points.length?points:null;
  }));
@@ -1056,7 +1080,7 @@ async function onClick(e){
   try{await openAvatarLibrary('mychara',{selected:head?draft.avatarId:slot>=0?draft.picks[slot].avatarId:'',onChoose:choose});}catch(err){status(err.message);}
  }
  else if(action==='presets')void openPresets();
- else if(action==='retry'){window.retryScoreSources?.();if(queryError)ensureQueryCatalog(true);void refresh();}
+ else if(action==='retry'){if(queryError)ensureQueryCatalog(true);void refresh(true);}
  else if(action==='reset'){if(confirmed(b,'确认清空'))replaceDraft(defaults());}
  else if(action==='save'||action==='copy'){b.disabled=true;try{await exportImage(action==='copy');}catch(err){status('导出失败：'+err.message);}finally{b.disabled=false;}}
  else layerAction(action);

@@ -3344,7 +3344,7 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});
   if(method==='PUT'){
-   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','viewSource','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns'],next={...(user.preferences||{})};
+   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','viewSource','mergeStrategy','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns'],next={...(user.preferences||{})};
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
    if(Object.hasOwn(b,'defaultIncludeDeleted'))next.defaultIncludeDeleted=Boolean(b.defaultIncludeDeleted);
    if(Object.hasOwn(b,'viewSource'))next.viewSource=String(b.viewSource||'').slice(0,64);

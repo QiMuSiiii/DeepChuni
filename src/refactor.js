@@ -269,8 +269,7 @@ function renderOPScopeComparison(s,cohort=filteredProgressRows()){
 }
 function allPlayerOPRows(){return rows.filter(isPlayerOPChart);}
 let profileMetricsCache84=null;
-// Every chart in the profile's region and constants, or null while that catalog is loading. `rows` holds the charts of
-// the open tab, which on most pages is the CN catalog whatever region the profile belongs to.
+// Every chart in the profile's region, or null while its catalog loads. `rows` belongs to the open tab, which mostly shows CN.
 function profileScopedRows(){
  if(queryCatalog?.meta.queryKey!==libraryRegion+':'+constantVersion)return null;
  return typeof analysisRows==='function'?analysisRows(queryCatalog):rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current?.scores||[]),preferences(),queryCatalog?.meta?.version);

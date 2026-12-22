@@ -25,7 +25,7 @@ const charts=up.charts.slice(0,3),row=(chart,score,mark=null)=>({chart,score,mar
 
 try{
  // 落雪 requests are queued, so the long run uses 水鱼.
- // 40 syncs: only 30 snapshots stay, the record still starts at the first one and holds each chart's first and last score.
+ // 40 syncs: only 30 snapshots stay, the record still starts at the first one and holds every change with its time.
  up.set('many',[row(charts[0],1000000),row(charts[1],1000000,'fullcombo')]);
  const many=await player('many',['fish']),first=(await snapshots(many.ids.fish))[0].recorded_at;
  for(let i=1;i<=39;i++){
@@ -34,8 +34,10 @@ try{
  }
  const {record,older}=await annual(many,'fish'),kept=await snapshots(many.ids.fish);
  assert.equal(kept.length,30);assert.equal(record.syncs,40);assert.equal(record.since,first);assert.equal(record.until,kept.at(-1).recorded_at);assert.equal(older,null);
- const byChart=list=>[...list].sort((a,b)=>a[2]===b[2]?0:a[2]===null?1:-1);
- assert.deepEqual(byChart(record.scores),byChart([[charts[0].id,3,1000000,null,1003900,null],[charts[1].id,3,1000000,'fullcombo',1002000,'fullcombo'],[charts[2].id,3,null,null,990000,null]]));
+ const of=(rec,chart)=>rec.scores.find(c=>c[0]===chart.id),[rising,turning,added]=charts.map(chart=>of(record,chart));
+ assert.deepEqual([rising.slice(0,4),turning.slice(0,4),added.slice(0,4)],[[charts[0].id,3,1000000,null],[charts[1].id,3,1000000,'fullcombo'],[charts[2].id,3,null,null]]);
+ assert.deepEqual(rising[4].map(v=>v[1]),Array.from({length:39},(_,i)=>1000100+i*100));assert.deepEqual(turning[4].map(v=>v.slice(1)),Array.from({length:39},(_,i)=>[i%2?1000000:1002000,'fullcombo']));
+ assert.equal(added[4].length,1);assert.deepEqual(rising[4].slice(-29).map(v=>v[0]),kept.slice(-29).map(v=>v.recorded_at));assert.ok(rising[4].every((v,i,all)=>v[0]>(all[i-1]?.[0]??first)));
  assert.deepEqual(Object.keys(record.rating).length,1);assert.ok(Object.values(record.rating)[0]>0);
 
  // A snapshot is only removed together with a record that holds it: when that cannot be written, nothing is lost.
@@ -44,7 +46,7 @@ try{
  assert.equal((await snapshots(many.ids.fish)).length,31);
  up.set('many',[row(charts[0],1009100)]);await sync(many,'fish');await settled();
  assert.equal((await snapshots(many.ids.fish)).length,30);const after=(await annual(many,'fish')).record;
- assert.equal(after.syncs,42);assert.equal(after.scores.find(c=>c[0]===charts[0].id)[4],1009100);
+ assert.equal(after.syncs,42);assert.deepEqual(of(after,charts[0])[4].slice(-2).map(v=>v[1]),[1009000,1009100]);
 
  // The same plays through two sources: each source tells its own year, whichever was synced last.
  up.set('both',[row(charts[0],1000000)]);const both=await player('both',['personal','fish']);
@@ -54,7 +56,7 @@ try{
  await Promise.all([sync(both,'personal'),beacon(),sync(both,'fish'),beacon(),beacon()]);await settled();
  const doc=JSON.parse((await DB.prepare('SELECT spec FROM qq_bot_contexts149 WHERE qq_id=?').bind(`annual231:${year}:${both.id}`).first()).spec);
  assert.deepEqual([doc.act.pv,doc.mile.syncs.lxns,doc.mile.syncs.fish,doc.mile.syncStats.totalSnapshots,doc.mile.bigPush.length],[3,1,1,4,2]);
- for(const mode of ['personal','fish'])assert.deepEqual((await annual(both,mode)).record.scores,[[charts[0].id,3,1000000,null,1005000,null]]);
+ for(const mode of ['personal','fish']){const {scores,until}=(await annual(both,mode)).record;assert.deepEqual(scores,[[charts[0].id,3,1000000,null,[[until,1005000,null]]]]);}
  assert.equal((await annual(both,'personal')).older,null,'Two sources: the account record belongs to neither');
 
  // Where the snapshots of an only source were removed before they were kept, the account's own record reaches back further.

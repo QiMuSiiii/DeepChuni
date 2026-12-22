@@ -23,7 +23,7 @@ async function signedIn(){
  // 中二节奏2026 ended on 2026-09-10; anything after that belongs to the next version.
  const trend=[['2026-01-05',16.02],['2026-04-02',16.55],['2026-08-30',17.17],['2026-09-20',15.1]].map(([date,value])=>({date:date+'T04:00:00Z',rating:value}));
  let trendPoints=[],record=null;const trendRequests=[];
- const [id,level,now]=await page.evaluate(()=>{const r=window.__annualProfileFixture.scores[0];return [r.id,r.level_index,r.score];}),played={since:Date.parse('2026-03-01T04:00:00Z'),until:Date.parse('2026-12-02T04:00:00Z'),syncs:3,region:'cn',rating:{6:16.4,12:17.23},scores:[[id,level,now-20000,null,now,null]]};
+ const [id,level,now]=await page.evaluate(()=>{const r=window.__annualProfileFixture.scores[0];return [r.id,r.level_index,r.score];}),played={since:Date.parse('2026-03-01T04:00:00Z'),until:Date.parse('2026-12-02T04:00:00Z'),syncs:3,region:'cn',rating:{6:16.4,12:17.23},scores:[[id,level,now-20000,null,[[Date.parse('2026-12-02T04:00:00Z'),now,null]]]]};
  await page.route('**/api/sources/*/growth?**',r=>{
   const query=new URL(r.request().url()).searchParams;if(query.get('kind')==='annual')return r.fulfill({json:{ok:true,record,older:null}});if(query.get('kind')==='trend')trendRequests.push(query.get('version'));
   return r.fulfill({json:query.get('version')==='23000'?{ok:true,data:trendPoints}:{points:[]}});

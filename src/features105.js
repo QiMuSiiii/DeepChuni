@@ -279,7 +279,7 @@ function isCnProberSource164(s){
  }
  return false;
 }
-// Tells one state of a source from the next, so a copy read before a sync is not used after it.
+// Changes with every sync, so a copy read before it is not used after it.
 const sourceStamp105=s=>(s.syncedAt||0)+':'+(s.scoreRevision??0);
 function effectiveScoresStamp105(){
  const secParts=[...secondarySources105].map(([id,held])=>id+':'+(held.data?.scores?.length||0)+':'+held.stamp).sort();
@@ -297,8 +297,7 @@ if(typeof window!=='undefined'){
  window.effectiveScoresStamp105=effectiveScoresStamp105;
  window.syncPureCnForActivatedSource105=syncPureCnForActivatedSource105;
 }
-// The sources an account's scores are put together from: its own first, then the ones the strategy adds.
-// 仅落雪/水鱼 leaves out every other source, also when one of those is the current one.
+// The sources an account's scores are put together from, its own first. 仅落雪/水鱼 leaves out all others.
 function scoreParticipants(account=current){
  if(!siteUser||!Array.isArray(cloudSources)||!account?.sourceId&&!pureCnOnly105)return [];
  const all=cloudSources,own=all.find(s=>String(s.id)===String(account?.sourceId));
@@ -309,7 +308,7 @@ function ensureSecondarySourcesLoaded(){
  for(const s of scoreParticipants()){
   const id=String(s.id);
   if(id===String(current?.sourceId)||secondaryFetching105.has(id)||secondarySources105.get(id)?.stamp===sourceStamp105(s))continue;
-  // A source that cannot be read is asked again after a while, not with every redraw.
+  // Not again with every redraw when it failed.
   if(Date.now()-(secondaryFailed105.get(id)||0)<30000)continue;
   secondaryFetching105.add(id);
   api('/api/sources/'+encodeURIComponent(s.id)).then(data=>{
@@ -321,16 +320,13 @@ function ensureSecondarySourcesLoaded(){
   });
  }
 }
-// What the scores on screen are made of, for pages that say so or read more about each source.
-window.scoreSources=()=>{
- const list=scoreParticipants(),name=s=>sourceDisplayShort(s)+(cloudSources.filter(v=>v.provider===s.provider).length>1&&s.player?.name?`（${s.player.name}）`:'');
- return {strategy:list.length>1?mergeStrategy105:'single',pureCn:pureCnOnly105,list:list.map(s=>{
-  const id=String(s.id),own=id===String(current?.sourceId),held=own?current:secondarySources105.get(id)?.data;
-  return {id:s.id,name:name(s),provider:s.provider,mode:s.mode,syncedAt:s.syncedAt,cn:isCnProberSource164(s),player:held?.player,scores:held?.scores,
-   state:own||secondarySources105.get(id)?.stamp===sourceStamp105(s)?'ready':secondaryFailed105.has(id)&&!secondaryFetching105.has(id)?'failed':'loading'};
- })};
-};
-window.retryScoreSources=()=>{secondaryFailed105.clear();ensureSecondarySourcesLoaded();};
+// For the annual report, which loads on demand.
+window.scoreSources=()=>({strategy:mergeStrategy105,pureCn:pureCnOnly105,list:scoreParticipants().map(source=>{
+ const id=String(source.id),own=id===String(current?.sourceId),held=secondarySources105.get(id);
+ return {source,name:sourceDisplayShort(source),data:own?current:held?.data,state:own||held?.stamp===sourceStamp105(source)?'ready':secondaryFailed105.has(id)&&!secondaryFetching105.has(id)?'failed':'loading'};
+})});
+// `again`: also the ones that just failed.
+window.loadScoreSources=again=>{if(again)secondaryFailed105.clear();ensureSecondarySourcesLoaded();};
 if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='function'){
  const effectiveBase105=effectiveScores;
  // `at(sourceId,scores)` replaces what each source holds, to work out the profile for another moment.
@@ -355,16 +351,10 @@ if(typeof effectiveScores==='function'&&typeof mergeMultiSourceScores==='functio
  };
 }
 
-function syncPureCnOff114(){
- // v164: Score source filter (仅落雪/水鱼 vs 含导入/手动) stays independent of region & constant version.
-}
-window.syncPureCnOff114=syncPureCnOff114;
-
 function applyMergeStrategy105(nextVal){
  if(!['single','best','primary_fill'].includes(nextVal))return;
  mergeStrategy105=nextVal;
  try{localStorage.setItem(MERGE_KEY105,JSON.stringify(mergeStrategy105));}catch{}
- if(mergeStrategy105!=='single')ensureSecondarySourcesLoaded();
  saveCloudPreferences105();
  const s1=$('#mergeStrategy105');if(s1&&s1.value!==mergeStrategy105)s1.value=mergeStrategy105;
  document.querySelectorAll('#accountMergeStrategy351 [data-merge-opt351]').forEach(btn=>{
@@ -431,7 +421,6 @@ function renderConstantTools105(){
    }
    pureCnOnly105=Boolean(nextPure);
    try{localStorage.setItem(PURE_CN_KEY105,JSON.stringify(pureCnOnly105));}catch{}
-   if(pureCnOnly105)ensureSecondarySourcesLoaded();
    saveCloudPreferences105();
    if(typeof setRows==='function')setRows();
    if(typeof render==='function')render();
