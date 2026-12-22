@@ -8,7 +8,7 @@ const USAGE=`npm test -- [name ...] [options]
   --changed            only the browser tests that the changed files need (with --base <ref>)
   --shard <k>/<n>      every n-th test, starting with the k-th
   --jobs <n>           tests at a time (default: by CPU and free memory)
-  --timeout <seconds>  per test (default: node 60, browser 120)
+  --timeout <seconds>  per test (default: node 60, browser 180)
   --retries <n>        rerun failures; a test that then passes is reported as flaky
   --list               print the selection and stop`;
 let args;

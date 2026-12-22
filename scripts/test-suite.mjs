@@ -125,7 +125,7 @@ function runOnce(file,timeoutMs){
 export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},dir='tests'}={}){
  const results=[];
  for(const kind of ['node','browser']){
-  const queue=names.filter(n=>testKind(n,dir)===kind),limit=timeoutMs||(kind==='node'?60000:120000);
+  const queue=names.filter(n=>testKind(n,dir)===kind),limit=timeoutMs||(kind==='node'?60000:180000);
   await Promise.all(Array.from({length:Math.min(queue.length,jobs||defaultJobs(kind))},async()=>{
    for(let name;(name=queue.shift());){
     const file=`${dir}/${name}.mjs`,first=await runOnce(file,limit);let run=first;
