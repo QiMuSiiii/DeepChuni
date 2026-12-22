@@ -332,7 +332,8 @@ function measureGrowth(list,held){
  // The profile at one moment, from the sources whose record had started by `from`.
  const profileAt=(from,time)=>{
   const at=(id,own)=>{
-   const record=known.get(id);if(!record||record.since>from)return [];
+   // A source without a record was not synced this year and held the same all along.
+   const record=known.get(id);if(!record)return own;if(record.since>from)return [];
    const changed=new Map(record.scores),out=[],put=(r,[,,score,mark,steps])=>{const last=steps.findLast(v=>v[0]<=time)||[0,score,mark];if(last[1]!=null)out.push({...r,score:last[1],full_combo:last[2]});};
    for(const r of own){const k=r.id+':'+r.level_index,c=changed.get(k);if(c)put(r,c);else out.push(r);changed.delete(k);}
    for(const c of changed.values())put({id:c[0],level_index:c[1]},c);
@@ -437,7 +438,8 @@ async function refresh(again=false){
  if(none){say('这个档案还没有成绩，同步后会自动填入');return;}
  // Read again each time: a sync since the last time has added to these. What was read before stays on screen meanwhile.
  const failed=[],read=async(key,name,url,pick)=>{
-  try{saved[key]=pick(await ask(url));}catch{failed.push(name);return;}
+  // What is the same as before keeps its place, so nothing is worked out twice.
+  try{const next=pick(await ask(url));if(saved[key]===undefined||JSON.stringify(next)!==JSON.stringify(saved[key]))saved[key]=next;}catch{failed.push(name);return;}
   if(live())show(false);
  };
  const growthURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
@@ -656,7 +658,7 @@ function editor(){
 // Data can arrive while the player is typing. Then update the values and keep the focused field.
 function syncEditor(){
  const body=dialog.querySelector('.ar-editor-body'),active=document.activeElement;
- if(!body.contains(active)||!active.matches('input,textarea,select')){editor();return;}
+ if(!body.contains(active)||!active.matches('input,textarea,select,.ar-song-hit')){editor();return;}
  for(const el of body.querySelectorAll('[data-ar-field]')){
   const value=valueAt(el.dataset.arField);
   if(el!==active&&value!==undefined){if(el.type==='checkbox')el.checked=value;else el.value=value;}
@@ -956,8 +958,11 @@ function showHits(result,query,loading){
  // Names come first where a name is asked for. Elsewhere a full name follows the songs of that very title, the others follow every song found by title.
  const after=rank=>{const at=songs.findIndex(v=>v.rank>rank);return role?0:at<0?list.length:at;},full=names.filter(v=>!v.rank);
  list.splice(after(4),0,...names.filter(v=>v.rank).map(nameButton));list.splice(after(0),0,...full.map(nameButton));
+ // The newest songs can join while the player moves through the list with the arrow keys.
+ const chosen=[...result.querySelectorAll('button')].indexOf(document.activeElement);
  result.hidden=false;result.scrollTop=0;
  result.innerHTML=list.join('')||`<small>${loading?'正在读取最新曲库…':'没有匹配的歌，图片上会直接写这段文字'}</small>`;
+ if(chosen>=0)result.querySelectorAll('button')[chosen]?.focus();
  // Leaves the most room for the results above an on-screen keyboard.
  if(!finePointer())showInEditor(result.previousElementSibling,true);
 }

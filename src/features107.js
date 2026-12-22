@@ -2135,7 +2135,7 @@ function paintLeaderboardDOM107(){
   searchInp.onfocus=()=>{ensureLeaderboardSongCatalog107();if(searchInp.value.trim())updateDropdown();};
   searchInp.onkeydown=e=>{if(e.key==='Enter'){if(!lastMatches.length&&searchInp.value.trim())updateDropdown();if(lastMatches.length){e.preventDefault();pickSong(lastMatches[0].item.id);}}else if(e.key==='Escape'&&!drop.hidden){e.stopPropagation();drop.hidden=true;}};
   // The list arrived while a song was being typed: the search goes on where it was.
-  if(searching){searchInp.focus({preventScroll:true});searchInp.setSelectionRange(searchInp.value.length,searchInp.value.length);}
+  if(searching&&lbState107.searchQuery){searchInp.focus({preventScroll:true});searchInp.setSelectionRange(searchInp.value.length,searchInp.value.length);}
  }
  observeLeaderboardFx108(root);
  if(typeof frameAvatarHead138==='function')root.querySelectorAll('.avatar-head138').forEach(frameAvatarHead138);

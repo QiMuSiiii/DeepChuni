@@ -547,6 +547,8 @@ async function annualSourceTrim(env,sourceId){
  const rows=((await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT -1 OFFSET ?').bind(sourceId,ANNUAL_SOURCE_LIVE-1).all()).results||[]).reverse(),ops=[];
  for(const year of new Set(rows.map(annualSnapshotYear))){
   const held=await annualSourceHeld(env,sourceId,year),rec=annualSourceFold(held.rec,rows,year,held.follows),spec=JSON.stringify(rec);
+  // D1 stores at most 2 MB in one value. A record that large, which play alone does not reach, keeps its snapshots instead.
+  if(spec.length>15e5)continue;
   const mine=rows.filter(row=>annualSnapshotYear(row)===year).map(row=>Number(row.id));
   ops.push(annual231Put(env,held.key,held.spec,spec),
    env.DB.prepare('DELETE FROM source_snapshots WHERE source_id=? AND id BETWEEN ? AND ? AND EXISTS(SELECT 1 FROM qq_bot_contexts149 WHERE qq_id=? AND spec=?)').bind(sourceId,mine[0],mine.at(-1),held.key,spec));
