@@ -143,19 +143,26 @@ function runOnce(file,timeoutMs){
   child.on('close',code=>{clearTimeout(timer);resolve({passed:code===0&&!timedOut,timedOut,ms:Math.round(performance.now()-start),output});});
  });
 }
-// Runs tests with `jobs` at a time. With retries, a test that fails and then passes is reported as flaky.
+// Runs tests with `jobs` at a time. With retries, failures run again one at a time after all the others, so
+// that a busy machine does not fail them twice; a test that then passes is reported as flaky.
 export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},dir='tests'}={}){
  const results=[];
  for(const kind of KINDS){
-  const queue=names.filter(n=>testKind(n,dir)===kind),limit=timeoutMs||(kind==='node'?60000:180000);
+  const queue=names.filter(n=>testKind(n,dir)===kind),limit=timeoutMs||(kind==='node'?60000:180000),failed=[];
+  const report=(file,first,run)=>{
+   const result={file,kind,...run,...(run!==first?{firstOutput:first.output,firstTimedOut:first.timedOut}:{}),...(run.passed&&!first.passed?{flaky:true}:{})};
+   results.push(result);onResult(result);
+  };
   await Promise.all(Array.from({length:Math.min(queue.length,jobs||defaultJobs(kind))},async()=>{
    for(let name;(name=queue.shift());){
-    const file=`${dir}/${name}.mjs`,first=await runOnce(file,limit);let run=first;
-    for(let n=0;!run.passed&&n<retries;n++)run=await runOnce(file,limit);
-    const result={file,kind,...run,...(run!==first?{firstOutput:first.output,firstTimedOut:first.timedOut}:{}),...(run.passed&&!first.passed?{flaky:true}:{})};
-    results.push(result);onResult(result);
+    const file=`${dir}/${name}.mjs`,first=await runOnce(file,limit);
+    if(first.passed||!retries)report(file,first,first);else failed.push({file,first});
    }
   }));
+  for(const {file,first} of failed){
+   let run=first;for(let n=0;!run.passed&&n<retries;n++)run=await runOnce(file,limit);
+   report(file,first,run);
+  }
  }
  return results.sort((a,b)=>a.file.localeCompare(b.file));
 }
