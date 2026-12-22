@@ -44,7 +44,7 @@ export function offSitePatterns(){
  return [...block[1].matchAll(/- '([^']+)'/g)].map(m=>m[1]);
 }
 // These decide which tests run and how, so a change to them runs everything.
-const RUNNER=['.github/workflows/ci.yml','scripts/test.mjs','scripts/test-suite.mjs','tests/suite.json','tests/no-network.mjs'];
+const RUNNER=['.github/workflows/ci.yml','.github/workflows/deploy-prod.yml','scripts/test.mjs','scripts/test-suite.mjs','tests/suite.json','tests/no-network.mjs'];
 
 // Repository paths named by string literals in a file, resolved from the file and from the root.
 const named=new Map();

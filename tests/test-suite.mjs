@@ -20,7 +20,7 @@ assert.ok(offSitePatterns().includes('docs/**'));
 const scope=(...files)=>planBrowserTests(files).scope;
 const tracked=execFileSync('git',['ls-files','-z'],{cwd:ROOT,encoding:'utf8',maxBuffer:2**26}).split('\0').filter(Boolean);
 for(const f of tracked.filter(f=>/^(src|drizzle|services|deploy|ops)\/|^(package(-lock)?|VERSION)\.json$|^scripts\/(compose|build|build-cloudflare|prepare-[\w-]+|package-selfhost|d1-migrations|local-db|jacket-assets90|social-bucket100)\.mjs$/.test(f)&&!/\.md$/.test(f)))assert.equal(scope(f),'full',f);
-for(const f of ['new-directory/file.js','.github/workflows/ci.yml','.github/workflows/new.yml','scripts/test-suite.mjs','tests/suite.json','tests/no-network.mjs'])assert.equal(scope(f),'full',f);
+for(const f of ['new-directory/file.js','.github/workflows/ci.yml','.github/workflows/deploy-prod.yml','.github/workflows/new.yml','scripts/test-suite.mjs','tests/suite.json','tests/no-network.mjs'])assert.equal(scope(f),'full',f);
 assert.equal(scope('docs/UI_DESIGN_SYSTEM.md','src/domain.js'),'full','one site file is enough');
 assert.equal(scope('docs/UI_DESIGN_SYSTEM.md','CHANGELOG.md','tests/domain.mjs'),'none');
 // Off-site files that browser tests use select exactly those tests, also through helpers and scripts.

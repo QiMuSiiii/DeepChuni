@@ -25,7 +25,7 @@ const opt = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : un
 const ROOT = path.resolve(opt('--root') || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const BASELINE_REL = 'scripts/debt-baseline.json';
 const BASELINE = opt('--baseline') ? path.resolve(opt('--baseline')) : path.join(ROOT, BASELINE_REL);
-const GATE_FILES = ['scripts/debt-check.mjs', '.github/workflows/ci.yml', BASELINE_REL];
+const GATE_FILES = ['scripts/debt-check.mjs', '.github/workflows/ci.yml', 'scripts/test-suite.mjs', 'tests/suite.json', BASELINE_REL];
 const METRICS = ['versionedFiles', 'cssImportant', 'cssNotIdHack', 'testExclusions', 'frontendOverrides'];
 const FAST_METRICS = METRICS.filter((k) => k !== 'frontendOverrides');
 
