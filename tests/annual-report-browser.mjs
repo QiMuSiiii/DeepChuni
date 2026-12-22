@@ -142,7 +142,7 @@ async function filling(){
  await page.evaluate(()=>window.openAnnualReportDialog());
  // Player details. Values that come from the game are shown or hidden, never typed.
  await tab('info');
- assert.deepEqual(await page.locator('.ar-editor-body [data-ar-field]').evaluateAll(all=>all.filter(e=>e.type!=='checkbox').map(e=>e.dataset.arField)),['playerName','playerMeta','ratingStart','rating2026']);
+ assert.deepEqual(await page.locator('.ar-editor-body [data-ar-field]').evaluateAll(all=>all.filter(e=>e.type!=='checkbox').map(e=>e.dataset.arField)),['playerName','playerMeta','ratingNow','ratingStart','rating2026']);
  await fill('playerName','星野★小奏');await fill('playerMeta','常驻上海');
  const rating=(await draft()).ratingNow;assert.match(rating,/^\d+\.\d\d$/);
  let shown=await inspect('details');
@@ -184,7 +184,7 @@ async function filling(){
  await caption(1).fill(String(song.id));await click(`[data-ar-song="${song.id}"][data-ar-level="3"]`);
  let pick=(await draft()).picks[1];assert.equal(pick.caption,song.title);assert.match(pick.badge,/^MAS .*\d/);
  assert.equal(await page.locator('.ar-slot-form').count(),1,'The form stays open for the next entry');
- assert.equal(await page.locator('.ar-slot-form [data-ar-field="picks.1.note"]').count(),0,'A score is not editable');
+ assert.equal(await page.locator('.ar-slot-form [data-ar-field="picks.1.note"]').count(),0,'A remark is only offered instead of the score');
  const score=song.score.toLocaleString('en-US'),times=list=>list.filter(v=>v===score).length,withScore=times(await inspect());assert.ok(withScore>0);
  await page.locator('[data-ar-field="picks.1.showScore"]').uncheck();await fill('picks.1.note','差一个 Justice');
  shown=await inspect();assert.ok(times(shown)===withScore-1&&shown.includes('差一个 Justice'),'A remark takes the place of a hidden score');

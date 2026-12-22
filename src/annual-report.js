@@ -40,10 +40,11 @@ const CHARACTERS={'custom-penguin-244':'我的企鹅','mascot-0':'中二企鹅',
 const PICKS=['最喜欢的角色','最喜欢的歌','最喜欢的谱师','明年想推的歌'],MAX_SLOTS=10;
 // Entries the scores can answer. They follow the profile until the player changes them.
 const BEST={rating:'单曲 Rating 最高',sssp:'定数最高的 SSS+',aj:'定数最高的 AJ',ajc:'定数最高的 AJC',plays:'游玩次数最多',gain:'今年涨分最多'};
-const TITLES=[...PICKS,...Object.values(BEST),'推得最久的歌','最牛逼的分','最遗憾的分','想要 AJC 的歌','想要 AJ 的歌','想要 FC 的歌','想要 SSS+ 的歌','想要 SSS 的歌','最喜欢的谱面','最迷惑的谱面','最迷惑的歌','想要一直','一休尼','年度之最'];
+const TITLES=[...PICKS,'最喜欢的曲师',...Object.values(BEST),'推得最久的歌','最牛逼的分','最遗憾的分','想要 AJC 的歌','想要 AJ 的歌','想要 FC 的歌','想要 SSS+ 的歌','想要 SSS 的歌','最喜欢的谱面','最迷惑的谱面','最迷惑的歌','想要一直','一休尼','年度之最'];
 const NOTES=['今年最大的成就','今年最大的遗憾','明年的目标','想说的话'];
 const MAX_TILES=4,TILE_LABELS={op:'玩家 OP',sssp:'SSS+',aj:'AJ',ajc:'AJC',sss:'SSS',fc:'FC',played:'已游玩谱面',opGain:'今年 OP 增长',sync:'今年同步',days:'站内活跃',todo:'完成待打',daily:'每日小游戏',qq:'QQ 指令'};
-const slotContent=()=>({caption:'',songId:'',level:'',showScore:true,avatarId:'',imageData:'',badge:'',note:''});
+// A chart shows the profile's score until the player types another one (manual). pinned: the player chose this one of several equal charts.
+const slotContent=()=>({caption:'',songId:'',level:'',showScore:true,score:'',lamp:'',manual:false,pinned:false,avatarId:'',imageData:'',badge:'',note:''});
 // The first pick follows the profile avatar until the player chooses something else.
 const pickDefault=i=>({label:PICKS[i]||'',auto:i===0?'avatar':'',...slotContent()});
 const slotFilled=v=>Boolean(v.caption.trim()||v.songId||v.avatarId||v.imageData);
@@ -51,6 +52,10 @@ const slotFilled=v=>Boolean(v.caption.trim()||v.songId||v.avatarId||v.imageData)
 const scored=v=>Boolean(v.songId&&v.level);
 const visibleSlots=s=>s.picks.filter(slotFilled).map(v=>scored(v)&&v.showScore?v:{...v,badge:v.note});
 const followsScores=v=>Object.hasOwn(BEST,v.auto);
+const bestKey=v=>followsScores(v)?v.auto:Object.keys(BEST).find(k=>BEST[k]===v.label.trim())||'';
+const MAX_SCORE=1010000;
+const scoreValue=v=>{const n=Number(String(v).normalize('NFKC').replace(/[,\s]/g,''));return Number.isInteger(n)&&n>0&&n<=MAX_SCORE?n:0;};
+function manualBadge(v){const n=scoreValue(v.score);return [v.badge.split(' · ')[0],[n&&count(n),v.lamp].filter(Boolean).join(' ')].filter(Boolean).join(' · ');}
 const tileFilled=v=>Boolean(v.value.trim());
 const transform=()=>({x:.5,y:.5,angle:0,scale:1,opacity:1,flipX:false,depth:'front'});
 const layerDefault=()=>({...transform(),kind:'character',value:'mascot-0',variant:'full',font:'sans',color:'',imageData:'',aspect:1});
@@ -94,6 +99,7 @@ function resetTrophy(target){
  const {text,style,art}=defaultPlayerTrophy();
  Object.assign(target,{trophyText:text,trophyStyle:style,trophyArt:art||'',trophyMode:'owned'});
 }
+const RATINGS=['ratingNow','ratingStart','rating2026'];
 const ratingValue=v=>{const n=Number(String(v??'').normalize('NFKC').replace(',','.').trim());return n>0&&n<20?(Math.floor(n*100+1e-7)/100).toFixed(2):'';};
 function defaults(){
  const art=document.body.dataset.artTheme;
@@ -188,7 +194,7 @@ function normalize(input){
 }
 let draft,dialog,canvas,scene,timer;
 let activeTab='content',renderSerial=0,pendingRender=Promise.resolve(),refreshSerial=0;
-let selected=-1,slotIndex=-1,choosing=false,category='notes',drag=null,summary=null,history=null,found={},resetTimer=0;
+let selected=-1,slotIndex=-1,choosing=false,category='notes',drag=null,summary=null,history=null,found={},profileRating='',resetTimer=0;
 const images=new Map(),missing=new Set(),records=new Map();
 const copyDraft=source=>({...source,...Object.fromEntries(['tiles','picks','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -208,7 +214,14 @@ const chartName=row=>[DIFFICULTIES[row.level_index??3]||'MAS',row.constant??row.
 const hasScore=row=>row.played!==false&&Number.isFinite(row.score);
 function songSlot(row,detail){
  const score=hasScore(row)?[count(row.score),lampFor(row)].filter(Boolean).join(' '):'';
- return {songId:String(row.id??''),level:String(row.level_index??3),caption:row.title||row.name||'',badge:[chartName(row),detail??score].filter(Boolean).join(' · ')};
+ return {songId:String(row.id??''),level:String(row.level_index??3),caption:row.title||row.name||'',badge:[chartName(row),detail??score].filter(Boolean).join(' · '),
+  score:hasScore(row)?String(row.score):'',lamp:hasScore(row)?lampFor(row):''};
+}
+const rowOf=v=>v.songId&&v.level&&typeof rows!=='undefined'?rows.find(r=>String(r.id)===v.songId&&String(r.level_index)===v.level):null;
+function readScore(v){
+ const row=rowOf(v);if(!row)return v;
+ const {badge,score,lamp}=songSlot(row);
+ return v.manual?{...v,badge:manualBadge({...v,badge})}:{...v,badge,score,lamp};
 }
 const headURL=pref=>typeof avatarHeadURL==='function'?avatarHeadURL(pref):'';
 const avatarURL=s=>s.avatarData||(s.avatarId?headURL({avatar:s.avatarId}):s.avatarUrl);
@@ -253,14 +266,14 @@ function slotsFor(played){
  const byScore=(a,b)=>b.score-a.score;
  const take=(key,list,detail)=>{
   if(!list.length)return;
-  // The hardest charts often coincide, so prefer the song already shown here, then one that no other entry shows.
-  const fresh=list.filter(r=>!used.has(r.id)),shown=draft.picks.find(v=>v.auto===key)?.songId;
-  const row=fresh.find(r=>String(r.id)===shown)||fresh[0]||list[0];
-  out[key]={repeated:!fresh.length,slot:songSlot(row,detail?.(row))};
+  // Several charts can qualify. The one the player chose stays; otherwise prefer the one already shown here, then a song that no other entry shows.
+  const own=draft.picks.find(v=>v.auto===key),shown=r=>own&&String(r.id)===own.songId&&String(r.level_index)===own.level;
+  const fresh=list.filter(r=>!used.has(r.id)),chosen=own?.pinned&&list.find(shown),row=chosen||fresh.find(shown)||fresh[0]||list[0];
+  out[key]={repeated:!fresh.length,slot:{...songSlot(row,detail?.(row)),pinned:Boolean(chosen)},options:list.map(r=>songSlot(r,detail?.(r)))};
   if(!draft.off.includes(key))used.add(row.id);
  };
  const best=[...charts].sort((a,b)=>(b.rating||0)-(a.rating||0)||byScore(a,b));
- take('rating',best.slice(0,1));
+ take('rating',best.filter(r=>r.rating===best[0].rating));
  const hardest=(key,match)=>{
   const list=charts.filter(match),top=Math.max(...list.map(r=>r.constant));
   take(key,list.filter(r=>r.constant===top).sort(byScore));
@@ -269,7 +282,7 @@ function slotsFor(played){
  const counts=new Map((current?.scores||[]).map(r=>[r.id+':'+r.level_index,Number(r.play_count??r.playCount)||0]));
  const plays=r=>Number(r.play_count??r.playCount)||counts.get(r.id+':'+r.level_index)||0;
  const most=charts.filter(plays).sort((a,b)=>plays(b)-plays(a)||byScore(a,b));
- take('plays',most.slice(0,1),r=>'累计 '+plays(r)+' 次');
+ take('plays',most.filter(r=>plays(r)===plays(most[0])),r=>'累计 '+plays(r)+' 次');
  const gain=(summary?.topBreakthroughs||[]).filter(v=>v.newScore>v.oldScore).sort((a,b)=>(b.newScore-b.oldScore)-(a.newScore-a.oldScore))[0];
  const gained=gain&&(typeof rows!=='undefined'?rows:[]).find(r=>Number(r.id)===Number(gain.songId)&&r.level_index===Number(gain.diff));
  if(gained)take('gain',[gained],()=>'+'+count(gain.newScore-gain.oldScore)+' 分');
@@ -288,7 +301,7 @@ function applyProfile(settled){
  const fixed=v=>v!=null&&Number.isFinite(Number(v))?Number(v).toFixed(2):'',value=metrics?.rating?.value;
  const past=ratingHistory(),later=Object.entries(summary?.ratingJourney?.monthlyPeak||{}).map(([m,v])=>[Number(m),Number(v)]);
  set('ratingStart',fixed(past.start));set('rating2026',fixed(past.end));
- draft.ratingNow=fixed(summary?.ratingJourney?.current)||(value!=null?(Math.floor(value*100+1e-7)/100).toFixed(2):'');
+ profileRating=fixed(summary?.ratingJourney?.current)||(value!=null?(Math.floor(value*100+1e-7)/100).toFixed(2):'');set('ratingNow',profileRating);
  draft.trend=[...past.months,...later.filter(p=>p.every(Number.isFinite)&&!past.months.some(m=>m[0]===p[0]))].sort((a,b)=>a[0]-b[0]);
  if(!isEdited('tiles')){
   const wanted=['op',...(summary?['opGain']:[]),'sssp','aj','ajc','sss','fc','played'];
@@ -300,8 +313,7 @@ function applyProfile(settled){
  draft.picks=draft.picks.filter(keep).map(v=>{
   if(v.auto==='avatar')return {...v,...slotContent(),...profileCharacter()};
   if(followsScores(v))return found[v.auto]?{...v,...slotContent(),...found[v.auto].slot,showScore:v.showScore}:v;
-  const row=v.songId&&v.level?rows.find(r=>String(r.id)===v.songId&&String(r.level_index)===v.level):null;
-  return row?{...v,badge:songSlot(row).badge}:v;
+  return readScore(v);
  });
  for(const [auto,label] of Object.entries(BEST)){
   if(!found[auto]||found[auto].repeated||draft.off.includes(auto)||draft.picks.length>=MAX_SLOTS)continue;
@@ -365,7 +377,7 @@ function infoEditor(){
  <div class="ar-fields">${field('playerName','用户名')}${field('playerMeta','一句话介绍',{placeholder:'可不填'})}</div>
  <div class="ar-inline">${field('showAvatar','头像',{type:'checkbox'})}${draft.level?field('showLevel','等级 '+level,{type:'checkbox'}):''}${draft.emblem?field('showClass','段位徽标',{type:'checkbox'}):''}</div>`)
  +trophyEditor()
- +section('Rating',`<div class="ar-fields">${field('ratingStart','年初',{numeric:true,placeholder:'如 16.05'})}${field('rating2026',CN2026,{numeric:true,placeholder:'如 16.80'})}</div>${field('showRating','在图片中显示'+(draft.ratingNow?'（当前 '+draft.ratingNow+'）':''),{type:'checkbox'})}`)
+ +section('Rating',`<div class="ar-fields ar-ratings">${field('ratingNow','当前',{numeric:true,placeholder:'如 17.00'})}${field('ratingStart','年初',{numeric:true,placeholder:'如 16.05'})}${field('rating2026',CN2026,{numeric:true,placeholder:'如 16.80'})}</div>${field('showRating','在图片中显示',{type:'checkbox'})}`)
  +section('成绩数据',`<div class="ar-pills ar-stats" role="group" aria-label="选择要展示的数据">${pool.map(tile=>{const at=draft.tiles.indexOf(tile),on=at>=0;return `<button type="button" data-ar-stat="${tile.auto}" aria-pressed="${on}" ${!on&&full?'disabled':''}>${on?tileOrder(at):''}${tile.label} <b>${html(tile.value||'暂无')}</b></button>`;}).join('')}<button type="button" data-ar-stat="" ${full?'disabled':''}>＋ 自定义</button></div>
  <div class="ar-tiles">${draft.tiles.map((tile,i)=>tile.auto?'':`<div class="ar-tile">${tileOrder(i)}${field(`tiles.${i}.label`,'名称',{hidden:true,placeholder:'如 出勤'})}${field(`tiles.${i}.value`,'内容',{hidden:true,placeholder:'如 68 天'})}${field(`tiles.${i}.caption`,'说明',{hidden:true,placeholder:'说明，可不填'})}<button type="button" class="ar-remove" data-ar-remove-tile="${i}" aria-label="移除这项数据">×</button></div>`).join('')}</div>`,`<small>按点选的先后显示，已选 ${draft.tiles.length} / ${MAX_TILES}</small>`);
 }
@@ -376,16 +388,29 @@ function slotThumb(v){
 const slotKind=v=>v.imageData?'image':v.avatarId?'character':'text';
 // What the open entry offers below its main input: the score of a chart, or a remark.
 function slotExtra(){
- const key='picks.'+slotIndex,v=draft.picks[slotIndex];
- return (scored(v)?field(key+'.showScore',(v.badge.includes(' · ')?'显示成绩（':'显示难度（')+html(v.badge)+'）',{type:'checkbox'}):'')+(scored(v)&&v.showScore?'':field(key+'.note','备注',{placeholder:'可不填'}));
+ const key='picks.'+slotIndex,v=draft.picks[slotIndex],note=()=>field(key+'.note','备注',{placeholder:'可不填'});
+ if(!scored(v))return note();
+ // Play counts and gains are shown instead of the score, so there is no score to type.
+ const other=['plays','gain'].includes(v.auto),[chart]=v.badge.split(' · ');
+ return field(key+'.showScore',`显示难度与成绩（${html(other?v.badge:chart)}）`,{type:'checkbox'})+(!v.showScore?note():other?'':
+  `<div class="ar-fields">${field(key+'.score','分数',{placeholder:'如 1009500',attrs:'inputmode="numeric" autocomplete="off"'})}${field(key+'.lamp','FC / AJ',{choices:[['','无'],'FC','AJ','AJC']})}</div>
+  <div class="ar-inline ar-restore" ${v.manual&&hasScore(rowOf(v)||{})?'':'hidden'}>${actionButton('profile-score','恢复档案成绩')}</div>`);
+}
+// Every chart that fits a title such as 定数最高的 SSS+, when there is more than one.
+function slotOptions(){
+ const v=draft.picks[slotIndex],options=found[bestKey(v)]?.options||[];
+ return options.length<2?'':`<div class="ar-options"><small>符合条件的有 ${options.length} 张谱面，可以换一张</small><div class="ar-song-list">${options.map((o,i)=>songButton(o,`data-ar-option="${i}" aria-pressed="${o.songId===v.songId&&o.level===v.level}"`,o.badge)).join('')}</div></div>`;
+}
+function songButton(song,attrs,detail){
+ return `<button type="button" class="ar-song-hit" ${attrs}><img src="/jacket/${encodeURIComponent(song.songId)}" width="36" height="36" alt="" loading="lazy"><span><strong>${html(song.caption)}</strong><small>${html(detail)}</small></span></button>`;
 }
 function slotForm(){
  const key='picks.'+slotIndex,v=draft.picks[slotIndex],kind=slotKind(v),last=draft.picks.length-1;
- const main=kind==='text'?field(key+'.caption','歌曲或文字',{placeholder:'搜歌名、别名、曲师，或直接写文字',attrs:'autocomplete="off" enterkeyhint="next"'}):field(key+'.caption','名称',{placeholder:'可不填',attrs:'enterkeyhint="next"'});
+ const main=kind==='text'?field(key+'.caption','歌曲或文字',{placeholder:{designer:'输入谱师名',artist:'输入曲师名'}[creatorRole(v)]||'搜歌名、曲师、谱师，或直接写文字',attrs:'autocomplete="off" enterkeyhint="next"'}):field(key+'.caption','名称',{placeholder:'可不填',attrs:'enterkeyhint="next"'});
  return `<div class="ar-slot-form"><div class="ar-slot-nav"><button type="button" class="btn small" data-ar-step="-1" ${slotIndex?'':'disabled'}>‹ 上一项</button><span>${slotIndex+1} / ${last+1}</span><button type="button" class="btn small" data-ar-step="1" ${slotIndex<last?'':'disabled'}>下一项 ›</button></div>
  ${field(key+'.label','标题',{placeholder:'如 年度最佳搭档'})}
  <div class="ar-kinds" role="group" aria-label="填什么"><button type="button" data-ar-action="slot-text" aria-pressed="${kind==='text'}">歌曲 / 文字</button><button type="button" data-ar-action="library" aria-pressed="${kind==='character'}">立绘</button><label class="ar-upload" data-on="${kind==='image'}"><span>上传图片</span><input class="ar-sr" type="file" id="ar-slot-upload" accept="image/png,image/jpeg,image/webp"></label></div>
- ${main}<div class="ar-song-results" hidden></div><div class="ar-slot-extra">${slotExtra()}</div>
+ ${main}<div class="ar-song-results ar-song-list" hidden></div>${slotOptions()}<div class="ar-slot-extra">${slotExtra()}</div>
  <div class="ar-inline">${actionButton('clear-slot','清空')}${actionButton('delete-slot','删除这一项')}</div></div>`;
 }
 // Which entries the report has. Chosen titles are filled in one after another afterwards.
@@ -545,11 +570,16 @@ function setSlot(i,data){takeOver(draft.picks[i]);const {label,note}=draft.picks
 // Moves between entries. The form stays where it is on the screen, so the same button can be pressed again.
 function openSlot(i,focus){
  const body=dialog.querySelector('.ar-editor-body'),top=dialog.querySelector('.ar-slot-form')?.getBoundingClientRect().top;
- slotIndex=i;choosing=false;editor();reveal('content');void loadLatestSongs();
+ slotIndex=i;choosing=false;editor();showOption();reveal('content');void loadLatestSongs();
  const form=dialog.querySelector('.ar-slot-form');
  if(top===undefined)showInEditor(form);
  else body.scrollTop+=form.getBoundingClientRect().top-top;
  if(focus)form.querySelector(draft.picks[i].label?'[data-ar-field$=".caption"]':'[data-ar-field$=".label"]').focus({preventScroll:true});
+}
+// Brings the chosen chart into view inside its own list.
+function showOption(){
+ const on=dialog.querySelector('.ar-options [aria-pressed="true"]'),list=on?.parentElement;
+ if(list)list.scrollTop+=on.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-on.offsetHeight)/2;
 }
 // Scrolls the editor column only. scrollIntoView would also move the dialog around it.
 function showInEditor(el,toTop){
@@ -697,7 +727,31 @@ function searchRank(row,query){
  if([title,...aliases].some(v=>v.includes(q)))return 3;
  const has=text=>tokens.every(v=>text.includes(v));
  if(has([title,...aliases,...roman].join('\0')))return 4;
- return has(searchNorm173(row.artist))?5:has(searchNorm173(row.note_designer))?6:4;
+ return has(searchNorm173(row.artist))||creditMatch(row,query,'artist')?5:has(searchNorm173(row.note_designer))||creditMatch(row,query,'designer')?6:4;
+}
+// Knows the aliases of artists and chart designers once the creator-search chunk is there.
+const creditMatch=(row,query,role)=>typeof creatorSearchMatch103==='function'&&creatorSearchMatch103(row,query,role);
+const CREATORS={designer:['谱师','note_designer','张谱面'],artist:['曲师','artist','首歌']};
+const creatorRole=v=>/[谱譜]师|譜師/.test(v.label)?'designer':/曲[师師]|作曲/.test(v.label)?'artist':'';
+let creators=null;
+function creatorNames(){
+ const from=[typeof rows!=='undefined'?rows:null,latestSongs];
+ if(creators?.from.every((v,i)=>v===from[i]))return creators.list;
+ const all=new Map();
+ for(const row of songPool())for(const [role,[,key]] of Object.entries(CREATORS)){
+  const name=String(row[key]||'').trim(),id=role+':'+searchNorm173(name);if(!name||name==='-')continue;
+  // The same name is spelt with full-width and half-width signs; the most frequent spelling is offered.
+  const entry=all.get(id)||{role,spelt:new Map(),works:new Set()};all.set(id,entry);
+  entry.spelt.set(name,(entry.spelt.get(name)||0)+1);entry.works.add(role==='artist'?row.id:row.id+':'+row.level_index);
+ }
+ const list=[...all.values()].map(v=>({role:v.role,name:[...v.spelt].sort((a,b)=>b[1]-a[1])[0][0],works:v.works.size}));
+ creators={from,list};return list;
+}
+function creatorHits(query,role){
+ const q=searchNorm173(query);
+ const rank=v=>{const name=searchNorm173(v.name);return name===q?0:name.includes(q)?1:creditMatch({[CREATORS[v.role][1]]:v.name},query,v.role)?2:3;};
+ return creatorNames().filter(v=>!role||v.role===role).map(v=>({...v,rank:rank(v)})).filter(v=>v.rank<3)
+  .sort((a,b)=>a.rank-b.rank||b.works-a.works).slice(0,role?8:4);
 }
 function songHits(query){
  const difficulty=r=>Number(r.constant??r.level)||0;
@@ -725,6 +779,7 @@ async function searchSongs(query){
  if(!query.trim()){result.hidden=true;result.replaceChildren();return;}
  await new Promise(resolve=>{searchTimer=setTimeout(resolve,120);});
  try{await Promise.all([typeof ensurePinyinData==='function'?ensurePinyinData():null,typeof window.ensureChunk198==='function'?window.ensureChunk198('pinyin'):null]);}catch{}
+ try{if(typeof creatorSearchMatch103!=='function')await window.ensureChunk198('creator-search');}catch{}
  const wanted=()=>generation===searchGeneration&&result.isConnected;
  if(!wanted())return;
  showHits(result,query,!latestSongs);
@@ -733,9 +788,16 @@ async function searchSongs(query){
  if(wanted())showHits(result,query);
 }
 function showHits(result,query,loading){
- const hits=songHits(query);
+ const role=creatorRole(draft.picks[slotIndex]),songs=songHits(query),names=creatorHits(query,role),nameButton=v=>{
+  const [title,,unit]=CREATORS[v.role];
+  return `<button type="button" class="ar-song-hit" data-ar-name="${html(v.name)}"><span class="ar-name-mark">${title[0]}</span><span><strong>${html(v.name)}</strong><small>${title} · ${v.works} ${unit}</small></span></button>`;
+ };
+ const list=songs.map(({r,rank})=>songButton({songId:r.id,caption:r.title},`data-ar-song="${html(r.id)}" data-ar-level="${r.level_index}"`,songSlot(r).badge+(rank===5?' · 曲师 '+(r.artist||''):rank===6?' · 谱师 '+(r.note_designer||''):'')));
+ // Names come first where a name is asked for. Elsewhere a full name follows the songs of that very title, the others follow every song found by title.
+ const after=rank=>{const at=songs.findIndex(v=>v.rank>rank);return role?0:at<0?list.length:at;},full=names.filter(v=>!v.rank);
+ list.splice(after(4),0,...names.filter(v=>v.rank).map(nameButton));list.splice(after(0),0,...full.map(nameButton));
  result.hidden=false;result.scrollTop=0;
- result.innerHTML=hits.length?hits.map(({r,rank})=>`<button type="button" class="ar-song-hit" data-ar-song="${html(r.id)}" data-ar-level="${r.level_index}"><img src="/jacket/${encodeURIComponent(r.id)}" width="36" height="36" alt="" loading="lazy"><span><strong>${html(r.title)}</strong><small>${html(songSlot(r).badge)}${rank===5?' · 曲师 '+html(r.artist||''):rank===6?' · 谱师 '+html(r.note_designer||''):''}</small></span></button>`).join(''):`<small>${loading?'正在读取最新曲库…':'没有匹配的歌，图片上会直接写这段文字'}</small>`;
+ result.innerHTML=list.join('')||`<small>${loading?'正在读取最新曲库…':'没有匹配的歌，图片上会直接写这段文字'}</small>`;
  // Leaves the most room for the results above an on-screen keyboard.
  if(!finePointer())showInEditor(result.previousElementSibling,true);
 }
@@ -769,8 +831,17 @@ function onInput(e){
   const v=draft.picks[index];
   if(key!=='label'&&key!=='showScore')takeOver(v);
   // Typing over a chosen song turns the entry back into plain text.
-  if(key==='caption'&&slotKind(v)==='text'){if(v.songId){v.songId=v.level=v.badge='';dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();}void searchSongs(value);}
+  if(key==='caption'&&slotKind(v)==='text'){if(v.songId){Object.assign(v,{songId:'',level:'',badge:'',score:'',lamp:'',manual:false});dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();}void searchSongs(value);}
   if(key==='showScore')dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();
+  if(key==='score'||key==='lamp'){
+   // AJC and 1,010,000 always come together.
+   const full=scoreValue(v.score)===MAX_SCORE;
+   if(key==='lamp'){if(value==='AJC')v.score=String(MAX_SCORE);else if(full)v.score='';}
+   else if(full)v.lamp='AJC';else if(v.lamp==='AJC'&&scoreValue(value))v.lamp='AJ';
+   v.manual=true;v.badge=manualBadge(v);
+   const other=key==='score'?'lamp':'score';dialog.querySelector(`[data-ar-field="picks.${index}.${other}"]`).value=v[other];
+   dialog.querySelector('.ar-restore').hidden=!hasScore(rowOf(v)||{});
+  }
   const row=dialog.querySelector(`[data-ar-slot="${index}"]`);row.innerHTML=slotThumb(v);row.classList.toggle('is-empty',!slotFilled(v));
  }
  if(root==='layers'){
@@ -810,9 +881,14 @@ async function onClick(e){
   changed();editor();dialog.querySelector(`[data-ar-title="${data.arTitle}"]`).focus({preventScroll:true});return;
  }
  if(data.arStep){openSlot(slotIndex+Number(data.arStep),finePointer());return;}
- if(data.arSong){
+ if(data.arOption){
+  const old=draft.picks[slotIndex],auto=bestKey(old),{label,note,showScore}=old;
+  draft.picks[slotIndex]={...slotContent(),label,note,showScore,auto,...found[auto].options[data.arOption],pinned:true};draft.off=draft.off.filter(k=>k!==auto);
+  changed();editor();showOption();dialog.querySelector('.ar-options [aria-pressed="true"]').focus({preventScroll:true});return;
+ }
+ if(data.arName||data.arSong){
   const row=songPool().find(v=>String(v.id)===data.arSong&&String(v.level_index)===data.arLevel);
-  setSlot(slotIndex,songSlot(row));changed();editor();showInEditor(dialog.querySelector('.ar-slot-form'));
+  setSlot(slotIndex,data.arName?{caption:data.arName}:songSlot(row));changed();editor();showInEditor(dialog.querySelector('.ar-slot-form'));
   dialog.querySelector('[data-ar-step="1"]:enabled')?.focus({preventScroll:true});return;
  }
  if(data.arSlot!==undefined){
@@ -835,6 +911,7 @@ async function onClick(e){
   if(slotKind(draft.picks[slotIndex])!=='text'){setSlot(slotIndex,{});changed();editor();}
   dialog.querySelector('.ar-slot-form [data-ar-field$=".caption"]').focus({preventScroll:true});
  }
+ else if(action==='profile-score'){draft.picks[slotIndex]=readScore({...draft.picks[slotIndex],manual:false});changed();editor();dialog.querySelector('[data-ar-field$=".score"]').focus({preventScroll:true});}
  else if(action==='clear-slot'){setSlot(slotIndex,{note:''});changed();editor();}
  else if(action==='delete-slot'){removePick(slotIndex);slotIndex=-1;changed();editor();}
  else if(action==='profile-avatar'){draft.avatarData=draft.avatarId='';changed();editor();}
@@ -872,7 +949,7 @@ function makeDialog(){
  bindDrag(d.querySelector('.ar-layers'),d.querySelector('.ar-preview'));
  d.addEventListener('keydown',e=>{
   const path=e.target.dataset?.arField||'',results=d.querySelector('.ar-song-results');
-  if(e.key==='Enter'&&!e.isComposing&&/^picks\..*\.(label|caption|note)$/.test(path)){
+  if(e.key==='Enter'&&!e.isComposing&&/^picks\..*\.(label|caption|note|score)$/.test(path)){
    e.preventDefault();
    if(path.endsWith('.label'))d.querySelector('.ar-slot-form [data-ar-field$=".caption"]').focus();
    else if(slotIndex<draft.picks.length-1)openSlot(slotIndex+1,true);
@@ -887,11 +964,16 @@ function makeDialog(){
  });
  d.addEventListener('input',onInput);
  d.addEventListener('change',e=>{
-  if(['ratingStart','rating2026'].includes(e.target.dataset.arField)){
+  if(RATINGS.includes(e.target.dataset.arField)){
    const key=e.target.dataset.arField,typed=draft[key].trim(),value=ratingValue(typed);
    if(typed&&!value)status('Rating 请填数字，例如 16.05');
-   else {draft[key]=e.target.value=value;changed();}
+   else {
+    // Emptying the current Rating goes back to the one of the profile.
+    if(key==='ratingNow'&&!typed)draft.edited=draft.edited.filter(k=>k!==key);
+    draft[key]=e.target.value=value||(key==='ratingNow'&&!typed?profileRating:'');changed();
+   }
   }
+  if(/^picks\..*\.score$/.test(e.target.dataset.arField||'')&&e.target.value.trim()&&!scoreValue(e.target.value))status('分数请填 1 到 1,010,000 之间的整数');
   if(e.target.id==='ar-select-layer')selectLayer(Number(e.target.value));
   else if(e.target.type==='file')void readUpload(e.target);
  });
@@ -1578,7 +1660,7 @@ function drawForeground(state,s){
 async function paint(s,serial){
  // Drawing on a canvas does not wait for a web font, so both faces are requested first.
  await Promise.all([500,700].map(weight=>document.fonts?.load(weight+' 20px Hind','0Aa').catch(()=>{})));
- for(const key of ['ratingStart','rating2026'])s[key]=ratingValue(s[key]);
+ for(const key of RATINGS)s[key]=ratingValue(s[key]);
  const t=THEMES[s.theme],[W,H]=SIZES[s.layout],[emblemBase,emblemMedal]=s.emblem.split('-').map(Number);
  if(s.layers.length)await ensureArt();
  const all=urls=>Promise.all(urls.map(loadImage));

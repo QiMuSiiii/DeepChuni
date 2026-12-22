@@ -39,6 +39,7 @@
  .ar-inline, .ar-pills { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 
  .ar-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .ar-fields.ar-ratings { grid-template-columns:repeat(auto-fit,minmax(106px,1fr)); }
  .ar-fields.ar-custom-trophy { grid-template-columns:96px minmax(0,1fr); }
  .ar-wide { grid-column:1/-1; }
  #annualReportDialog .ar-field { display:flex; flex-direction:column; min-width:0; margin:0; gap:4px; font-size:12px; font-weight:400; }
@@ -115,8 +116,13 @@
  .ar-kinds { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
  #annualReportDialog .ar-kinds > * { display:grid; place-items:center; min-width:0; min-height:38px; margin:0; padding:4px 6px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:var(--ds-r-sm,8px); background:var(--ds-l3-bg); box-shadow:none; color:inherit; font-size:13px; font-weight:500; line-height:1.3; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
  #annualReportDialog .ar-kinds > :is([aria-pressed="true"],[data-on="true"]) { border-color:var(--ds-accent); box-shadow:inset 0 0 0 1px var(--ds-accent); background:color-mix(in srgb,var(--ds-accent) 12%,var(--ds-l3-bg)); }
- .ar-song-results { display:grid; align-content:start; max-height:min(262px,40dvh); overflow:auto; overscroll-behavior:contain; gap:4px; font-size:12px; }
- .ar-song-results[hidden] { display:none; }
+ .ar-song-list { display:grid; align-content:start; max-height:min(262px,40dvh); overflow:auto; overscroll-behavior:contain; gap:4px; font-size:12px; }
+ :is(.ar-song-results,.ar-restore)[hidden], .ar-song-results:not([hidden]) + .ar-options { display:none; }
+ .ar-options { display:grid; gap:6px; }
+ .ar-options small { color:var(--ds-ink-2); font-size:12px; }
+ .ar-options .ar-song-list { max-height:196px; }
+ #annualReportDialog .ar-options [aria-pressed="true"] { border-color:var(--ds-accent); box-shadow:inset 0 0 0 1px var(--ds-accent); background:color-mix(in srgb,var(--ds-accent) 12%,transparent); }
+ .ar-name-mark { flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:4px; background:color-mix(in srgb,var(--ds-accent) 14%,transparent); font-size:14px; font-weight:700; }
  #annualReportDialog .ar-song-hit { display:flex; gap:8px; min-width:0; width:100%; margin:0; align-items:center; padding:5px; border:1px solid var(--ds-border-2,#92a6bf); border-radius:6px; text-align:left; color:inherit; background:transparent; box-shadow:none; cursor:pointer; }
  .ar-song-hit img { flex:none; border-radius:4px; }
  .ar-song-hit span { min-width:0; }
