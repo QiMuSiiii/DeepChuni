@@ -35,21 +35,28 @@
 
 本地做快速检查、构建和债务检查，完整回归交给 GitHub CI。按改动范围选择，不必每次全跑：
 
-- **本地：** 改了代码就构建并运行 `verify-release`、`dx:doctor`、`debt-check`；再跑直接覆盖这次改动的少量测试（在 `tests/` 里搜改到的文件、选择器或资产名），新增字体、图片或脚本时包括 `node tests/first-load-budget.mjs`。界面改动在 `npm run dx:dev` 里实看。只改文档时，核对链接、路径和命令即可。
-- **CI（`.github/workflows/ci.yml`）：** 完整 `npm test`（含浏览器测试）、渲染测试和 `dx:style-golden --full`（PR 改到 CSS 时运行，手动触发时总会运行）。推送到 `main` 或向 `main` 开 PR 时自动运行；其他分支用 `gh workflow run ci.yml --ref <分支>` 触发。
-- **看非阻塞作业的结果。** 完整浏览器测试与 `style-golden` 失败时不会挡住合并，CI 显示通过不代表它们通过。合并前查看结果，说明每个失败是本次引入的还是原有的；本次引入的先修好。
+- **本地：** 运行 `npm run dx:test`（按需构建、`verify-release`、`dx:doctor`、`debt-check` 和全部纯 Node 测试；用法见 `docs/DEV_TOOLKIT.md` 第 4 节）。新增字体、图片或脚本时另跑 `npm test -- first-load-budget`。界面改动在 `npm run dx:dev` 里实看。只改文档时，核对链接、路径和命令即可。
+- **CI（`.github/workflows/ci.yml`）：** 推送到 `main` 或向 `main` 开 PR 时自动运行；其他分支用 `gh workflow run ci.yml --ref <分支>` 触发（总是全跑）。静态检查、全部纯 Node 测试和债务门禁每次都跑；其余作业按改动决定：
+  - 改动涉及可能影响站点的文件，或无法归类的文件：全部浏览器测试、渲染测试和 workerd 检查。
+  - 只改 `deploy-prod.yml` 的 `paths-ignore` 所列文件：只跑引用了这些文件的测试；没有就不跑。没有任何测试写明引用的辅助文件、数据或工具，按无法归类处理。
+  - 改到 `src/` 下的 CSS：另跑 `dx:style-golden --full --explain`。
+- **看 `CI result`。** 它是唯一需要设为必需检查的作业，结果写在摘要里：
+  - 阻塞：本次新引入的浏览器测试失败；`main` 上也失败、但不能确认是同一原因的（输出有任何不同、等待超时、输出里没有错误位置）；其他阻塞作业未成功；计划要跑的测试没有结果。
+  - 不阻塞：`main` 上已有、每次尝试的完整输出都相同的失败（只忽略端口和 Node 自身的警告，行号按源码文本比对；要有 issue）；重试后才通过的测试。
+  - 输出里看不出的差别无法判断，例如循环里不带主题、尺寸的断言；排在失败断言之后的检查也不会执行。所以断言要写明上下文，已有失败要尽快修。
+  - `main` 的结果按测试逐项取自当前改动已包含的 `main` 运行；取不到时（构件保留 30 天），该测试的失败按新失败处理；先运行 `gh workflow run ci.yml --ref main`，完成后重跑 `CI result`；`main` 已有新提交时，要先同步分支。
+- **视觉差异：** `Style comparison` 不阻塞。它把差异归因到本次改动的选择器和标记；对应不上的才报失败，要逐条说明。功能改动允许出现预期的视觉变化，请看差异图确认。纯搬移和纯合并必须全部一致，用 `gh workflow run ci.yml --ref <分支> -f strict_style=true` 运行不带归因的完整比对。计算样式或布局有任何差异，`Style comparison` 和整次运行的结论都是失败（`CI result` 不含它，看整次运行的结论）；只有截图像素不同时列为警告，须人工查看。
 - 重构按下表选判定器。检查之后又有改动时，只重跑受影响的部分。
 
 | 命令 | 覆盖范围 |
 |---|---|
-| `npm run dx:doctor` | 源码、版本文档、预编译产物一致性 |
-| `npm run build:cloudflare && npm run package:selfhost && node scripts/verify-release.mjs` | 三端构建一致性 |
-| `npm test` | 全部 `tests/*.mjs`（自动收集，新测试无需登记；排除项与原因见 `tests/suite.json`），由 CI 运行 |
+| `npm run dx:test` | 日常检查：三端构建一致性、源码与版本文档、结构债务、全部纯 Node 测试 |
+| `npm test` | 全部 `tests/*.mjs`（自动收集，新测试无需登记；渲染服务测试与排除项见 `tests/suite.json`），由 CI 运行 |
 | `node scripts/debt-check.mjs` | 结构债务门禁（见第 5 节） |
 | `npm run dx:ui` | 多视口、多主题（含暗色与 Clean 皮肤）、游客/登录双态与弹窗的布局溢出、暗色白块、空胶囊及对比度巡检（**不是**像素级视觉回归测试） |
 | `npm run dx:fingerprint` | 构建产物指纹对比：默认 merge-base 对比工作区，逐段说明差异来源（用法见 `docs/DEV_TOOLKIT.md`）。纯搬移、纯合并类重构必须跑，每处差异都要能对应到本次改动；结果为"仅行顺序变化"时，仍需确认拼接顺序变化没有改变覆盖结果 |
 | `npm run dx:api-golden` | API 金样本对比：在全新内存数据库上，对基准与工作区的 Worker 各发送同一组请求（`scripts/api-golden-scenario.mjs`），逐字段比较响应与对外请求（用法见 `docs/DEV_TOOLKIT.md`）。版本号与构建 revision 被屏蔽，revision 由 `dx:fingerprint` 判定，所以后端路由拆分与搬移两个判定器都必须跑；被改动的路由须先在请求脚本中覆盖 |
-| `npm run dx:style-golden` | 计算样式与截图对比：分别组装基准与工作区的前端，在 Chromium 中以固定数据（冻结并由脚本推进的页面时钟、种子随机数、演示玩家、不出网）打开 `scripts/dx-style-golden-pages.mjs` 中的主题 × 视口 × 页面状态，逐元素比较全部可见元素（含 `::before` / `::after`）的计算样式与布局框，截图为可选的辅助信号（用法见 `docs/DEV_TOOLKIT.md`）。本地默认跑冒烟范围（约 4–8 分钟，峰值内存约 1.45 GiB），完整范围（`--full`）由 CI 在 PR 改动 `src/` 下的 CSS 时跑（不阻塞），其他前端重构手动运行。CSS 收敛、合并、搬移与前端覆盖链折叠必须跑，纯搬移的结果必须是全部一致；被改动的页面或弹窗须先加入页面清单 |
+| `npm run dx:style-golden` | 计算样式与截图对比：分别组装基准与工作区的前端，在 Chromium 中以固定数据（冻结并由脚本推进的页面时钟、种子随机数、演示玩家、不出网）打开 `scripts/dx-style-golden-pages.mjs` 中的主题 × 视口 × 页面状态，逐元素比较全部可见元素（含 `::before` / `::after`）的计算样式与布局框，截图为可选的辅助信号（用法见 `docs/DEV_TOOLKIT.md`）。本地默认跑冒烟范围（约 4–8 分钟，峰值内存约 1.45 GiB），完整范围（`--full`）在 CI 上跑，其他前端重构手动触发。CSS 收敛、合并、搬移与前端覆盖链折叠必须跑，纯搬移的结果必须是全部一致；被改动的页面或弹窗须先加入页面清单 |
 
 ## 5. 结构债务门禁
 

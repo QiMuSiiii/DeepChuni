@@ -84,7 +84,7 @@ try {
   await page.locator('#intelSearch158').fill(title);
   const intel = page.locator('.intel-list-item158').filter({has:page.getByText(title,{exact:true})}).first();
   await intel.click();
-  await intel.locator('[data-inline-box]').getByText(/第 7 回 UNLOCK CHALLENGE/).waitFor();
+  await intel.locator('[data-inline-box]').getByText(/第 7 届 UNLOCK CHALLENGE/).waitFor();
 
   if (!production) {
     const chartRoutes = [

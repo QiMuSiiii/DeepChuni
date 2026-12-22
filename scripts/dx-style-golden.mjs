@@ -11,6 +11,8 @@
 //   node scripts/dx-style-golden.mjs --full                # the full plan (CI: about 16 GB and plenty of time)
 //   node scripts/dx-style-golden.mjs --themes xvx,clean-dark --viewports 375x812 --states home,tab-records
 //   node scripts/dx-style-golden.mjs --screenshots         # also compare screenshots
+//   node scripts/dx-style-golden.mjs --explain             # differences the diff announces do not fail (feature work)
+//   node scripts/dx-style-golden.mjs --shard 1/3           # a part of the plan, to spread it over machines
 //   node scripts/dx-style-golden.mjs --list                # print the capture plan
 //
 // Memory: the sides run strictly one after the other, and only one of each thing is alive at a time:
@@ -38,6 +40,7 @@ import readline from 'node:readline';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { REPO_ROOT, composeInMemory } from './dx-runtime.mjs';
 import { extractRef, mergeBase } from './build-fingerprint.mjs';
+import { changedNames, explainState } from './dx-style-explain.mjs';
 import { MASK, FREEZE_TEXT, THEMES, VIEWPORTS, STATES, plan as buildPlan } from './dx-style-golden-pages.mjs';
 
 const SELF = fileURLToPath(import.meta.url);
@@ -63,6 +66,7 @@ const BROWSER_RESTART_JOBS = 6;
 // A page's memory grows with every state it opens, so a job with more states than this is split
 // over several page loads.
 const STATES_PER_LOAD = 7;
+const pageLoads = (jobs) => jobs.flatMap((job) => Array.from({ length: Math.ceil(job.states.length / STATES_PER_LOAD) }, (_, i) => ({ ...job, states: job.states.slice(i * STATES_PER_LOAD, (i + 1) * STATES_PER_LOAD) })));
 const PIXEL_TOLERANCE = 8;
 const PIXEL_THRESHOLD = 0.0005;
 
@@ -438,8 +442,7 @@ export async function captureSide({ appFile, root, jobs, file, shotsDir = null, 
   const errors = new Set();
   let browser = null, jobsOnBrowser = 0;
   try {
-    const loads = jobs.flatMap((job) => Array.from({ length: Math.ceil(job.states.length / STATES_PER_LOAD) }, (_, i) => ({ ...job, states: job.states.slice(i * STATES_PER_LOAD, (i + 1) * STATES_PER_LOAD) })));
-    for (const job of loads) {
+    for (const job of pageLoads(jobs)) {
       for (let attempt = 0; ; attempt++) {
         if (!browser || jobsOnBrowser >= BROWSER_RESTART_JOBS) {
           await browser?.close();
@@ -487,7 +490,8 @@ function lineReader(file) {
 
 // Compares two capture files state by state (only one state of each side is in memory at a time).
 // With `shots` = {base, head, out}, screenshots are compared too and diff images written to `out`.
-export async function compareCaptures(baseFile, headFile, { shots = null } = {}) {
+// With `names` (from changedNames), differences the diff does not explain are listed per state.
+export async function compareCaptures(baseFile, headFile, { shots = null, names = null } = {}) {
   const a = lineReader(baseFile), b = lineReader(headFile);
   const captures = [], unreached = [];
   let pageErrors = null, browser = null;
@@ -516,7 +520,7 @@ export async function compareCaptures(baseFile, headFile, { shots = null } = {})
         }
       }
       if (!ra.reached || !rb.reached) unreached.push({ id: ra.id, before: ra.reached, after: rb.reached });
-      captures.push({ id: ra.id, elements: [Object.keys(before).length, Object.keys(after).length], ...summarize(diffs), diffs: diffs.slice(0, MAX_KEPT_DIFFS), pixels });
+      captures.push({ id: ra.id, elements: [Object.keys(before).length, Object.keys(after).length], ...summarize(diffs), diffs: diffs.slice(0, MAX_KEPT_DIFFS), pixels, ...(names && { unexplained: explainState(before, after, diffs, names) }) });
     }
   } finally {
     await Promise.all([a.close(), b.close()]);
@@ -528,6 +532,7 @@ export async function compareCaptures(baseFile, headFile, { shots = null } = {})
   return {
     // Screenshot differences count only together with a style or box difference (see the header).
     identical: styleDiffs.length === 0 && unreached.every((u) => u.before === u.after),
+    ...(names && { unexplained: captures.reduce((n, c) => n + c.unexplained.length, 0) }),
     unreached,
     captures: captures.length,
     elements: captures.reduce((n, c) => n + c.elements[0], 0),
@@ -536,6 +541,34 @@ export async function compareCaptures(baseFile, headFile, { shots = null } = {})
     pageErrors,
     diffs: captures.filter((c) => c.total > 0 || c.pixels?.differs),
   };
+}
+
+// Two captures of identical builds can differ in a state or two (for example the used value of an auto
+// margin). When only a few states are in question, their page loads are captured again from the start, and
+// an element whose difference is gone counts as noise: listed separately, not in the result. An element
+// that differs again in any way keeps its difference, and so does a state that could not be compared
+// again. More states than this are not noise. `again` captures the given jobs and returns their report.
+const MAX_RECAPTURED_STATES = 10;
+export async function confirmDifferences(report, jobs, names, again) {
+  const list = (c) => (names ? c.unexplained : c.diffs);
+  const states = new Set(report.diffs.filter((c) => list(c).length).map((c) => c.id));
+  if (!states.size || states.size > MAX_RECAPTURED_STATES) return report;
+  const second = await again(pageLoads(jobs).filter((j) => j.states.some((s) => states.has(`${j.theme.id}/${j.viewport.id}/${s.id}`))));
+  const unconfirmed = [];
+  for (const c of report.diffs) {
+    const now = second.diffs.find((d) => d.id === c.id);
+    if (!states.has(c.id) || second.unreached.some((u) => u.id === c.id) || [c, now].some((d) => d && d.total > d.diffs.length)) continue;
+    const back = new Set((now?.diffs || []).map((d) => d.key)), gone = list(c).filter((d) => !back.has(d.key));
+    // Without attribution a state counts as a whole.
+    if (!gone.length || (!names && gone.length < c.diffs.length)) continue;
+    unconfirmed.push({ id: c.id, diffs: gone });
+    if (names) c.unexplained = c.unexplained.filter((d) => back.has(d.key));
+    else Object.assign(c, summarize([]), { diffs: [] });
+  }
+  const diffs = report.diffs.filter((c) => c.total > 0 || c.pixels?.differs), styleDiffs = diffs.filter((c) => c.total > 0).length;
+  return { ...report, diffs, styleDiffs, unconfirmed,
+    identical: styleDiffs === 0 && report.unreached.every((u) => u.before === u.after),
+    ...(names && { unexplained: diffs.reduce((n, c) => n + c.unexplained.length, 0) }) };
 }
 
 // Peak resident memory of this process and all its descendants (server child, Chromium), sampled
@@ -590,6 +623,7 @@ export function printReport(report, labels, outDir) {
   if (errs('before').join() !== errs('after').join()) {
     for (const side of ['before', 'after']) for (const e of errs(side)) if (!errs(side === 'before' ? 'after' : 'before').includes(e)) console.log(`注意：只在${labels[side]}出现的页面脚本错误：${e}`);
   }
+  if (report.unconfirmed?.length) console.log(`复查：${report.unconfirmed.map((c) => c.id).join('、')} 的差异重新截取后没有再出现，按截取误差处理，不计入结果。`);
   for (const u of report.unreached) {
     if (u.before === u.after) console.log(`注意：两侧都没有打开状态 ${u.id}（页面清单的 ready 选择器不匹配），这一项没有覆盖到，需更新 scripts/dx-style-golden-pages.mjs（退出码 2）`);
     else console.log(`状态 ${u.id} 只在${u.before ? labels.before : labels.after}打开了`);
@@ -625,10 +659,21 @@ export function printReport(report, labels, outDir) {
   console.log(`\n结果：${report.styleDiffs} 个状态计算样式不同${report.pixelDiffs === null ? '' : `，${report.pixelDiffs} 个状态截图不同`}。每一处都必须能对应到本次改动，否则判定失败。`);
 }
 
+function printUnexplained(report) {
+  if (!report.unexplained) {
+    if (!report.identical) console.log('\n归因：以上差异都能对应到本次改动的选择器或标记，或是它们造成的位置变化。请看截图确认效果符合预期。');
+    return;
+  }
+  console.log(`\n归因：${report.unexplained} 处差异对应不到本次改动的选择器或标记（全局规则的改动也列在这里），请确认是否为意外影响：`);
+  for (const g of groupDiffs({ diffs: report.diffs.map((c) => ({ id: c.id, diffs: c.unexplained })) }).slice(0, 30)) {
+    console.log(`  ${g.key}${g.cls ? `  (.${g.cls.split(/\s+/).join('.')})` : ''}\n    ${g.sig.slice(0, 300)}\n    ${g.captures.length} 个状态，如 ${g.captures.slice(0, 2).join(', ')}`);
+  }
+}
+
 // ---------- CLI ----------
 
 export function parseArgs(argv) {
-  const opts = { base: null, head: null, themes: null, viewports: null, states: null, full: false, screenshots: false, json: false, list: false, help: false };
+  const opts = { base: null, head: null, themes: null, viewports: null, states: null, full: false, screenshots: false, json: false, list: false, help: false, explain: false, shard: [1, 1] };
   const value = (i, flag) => {
     const v = argv[i];
     if (!v || v.startsWith('--')) throw new Error(flag + ' 需要一个值');
@@ -649,6 +694,12 @@ export function parseArgs(argv) {
     else if (a === '--states') opts.states = list(value(++i, a), STATES.map((s) => s.id), a);
     else if (a === '--full') opts.full = true;
     else if (a === '--screenshots') opts.screenshots = true;
+    else if (a === '--explain') opts.explain = true;
+    else if (a === '--shard') {
+      const [k, n] = value(++i, a).split('/').map(Number);
+      if (!(Number.isInteger(k) && Number.isInteger(n) && k >= 1 && k <= n)) throw new Error('--shard 需要 k/n，且 1 <= k <= n');
+      opts.shard = [k, n];
+    }
     else if (a === '--json') opts.json = true;
     else if (a === '--list') opts.list = true;
     else if (a === '--help' || a === '-h') opts.help = true;
@@ -704,13 +755,24 @@ export async function launchBrowser() {
 const RM = { recursive: true, force: true, maxRetries: 5, retryDelay: 300 };
 const mib = (n) => (n / 2 ** 20).toFixed(0) + ' MiB';
 
+// The k-th of n parts with about the same number of states each (largest page loads first).
+export function shardJobs(jobs, k, n) {
+  const parts = Array.from({ length: n }, () => ({ states: 0, jobs: [] }));
+  for (const job of [...jobs].sort((a, b) => b.states.length - a.states.length)) {
+    const part = parts.reduce((m, p) => (p.states < m.states ? p : m));
+    part.states += job.states.length;
+    part.jobs.push(job);
+  }
+  return jobs.filter((j) => parts[k - 1].jobs.includes(j));
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log('用法：node scripts/dx-style-golden.mjs [--base <ref>] [--head <ref>] [--full] [--screenshots]\n      [--themes a,b] [--viewports 375x812,…] [--states home,…] [--json] [--list]\n默认 base = merge-base(HEAD, origin/main)，head = 当前工作区，冒烟范围；--full 为完整范围（在 CI 上跑）。页面清单见 scripts/dx-style-golden-pages.mjs。');
     return 0;
   }
-  const jobs = buildPlan(opts);
+  const jobs = shardJobs(buildPlan(opts), ...opts.shard);
   const total = jobs.reduce((n, j) => n + j.states.length, 0);
   if (opts.list) {
     for (const j of jobs) console.log(`${j.theme.id.padEnd(12)} ${j.viewport.id.padEnd(9)} ${j.states.map((s) => s.id).join(' ')}`);
@@ -724,10 +786,12 @@ async function main() {
   const memory = memorySampler();
   const started = Date.now();
   const labels = {};
+  const sides = {};
   try {
     for (const [name, ref, key] of [['base', opts.base || mergeBase(), 'before'], ['head', opts.head, 'after']]) {
       const { appFile, root, sha } = await prepareSide(ref, path.join(work, name));
       labels[key] = ref ? `${ref} (${sha.slice(0, 9)})` : '工作区';
+      sides[name] = { appFile, root };
       let n = 0;
       await captureSide({
         appFile, root, jobs,
@@ -736,11 +800,15 @@ async function main() {
         onState: (k) => { n += k; if (!opts.json && process.stderr.isTTY) process.stderr.write(`\r${name} ${n}/${total}`); },
       });
       if (!opts.json && process.stderr.isTTY) process.stderr.write('\r\x1b[K');
-      // The extracted ref and the composed worker are no longer needed once the side is captured.
-      rmSync(path.join(work, name), RM);
     }
-    const report = await compareCaptures(path.join(work, 'base.ndjson'), path.join(work, 'head.ndjson'), {
+    const names = opts.explain ? changedNames(opts.base || mergeBase(), opts.head, { readHead: (f) => readFileSync(path.join(REPO_ROOT, f), 'utf8') }) : null;
+    let report = await compareCaptures(path.join(work, 'base.ndjson'), path.join(work, 'head.ndjson'), {
+      names,
       shots: opts.screenshots ? { base: path.join(outDir, 'shots', 'base'), head: path.join(outDir, 'shots', 'head'), out: path.join(outDir, 'shots', 'diff') } : null,
+    });
+    report = await confirmDifferences(report, jobs, names, async (some) => {
+      for (const name of ['base', 'head']) await captureSide({ ...sides[name], jobs: some, file: path.join(work, name + '-again.ndjson') });
+      return compareCaptures(path.join(work, 'base-again.ndjson'), path.join(work, 'head-again.ndjson'), { names });
     });
     report.seconds = Math.round((Date.now() - started) / 1000);
     report.peakMemoryBytes = memory.stop();
@@ -751,8 +819,14 @@ async function main() {
       printReport(report, labels, outDir);
       console.log(`用时 ${report.seconds} 秒${report.peakMemoryBytes ? `，峰值内存 ${mib(report.peakMemoryBytes)}（本进程及子进程合计）` : ''}；完整报告：${path.relative(REPO_ROOT, path.join(outDir, 'report.json'))}`);
     }
+    // Pixels alone do not fail (see the header), but nobody should miss them in CI.
+    if (process.env.GITHUB_ACTIONS) for (const c of report.diffs) if (!c.total && c.pixels?.differs) console.log(`::warning::${c.id}：计算样式一致，但截图有 ${c.pixels.changed} 个像素不同，请查看差异图`);
     // A state reached on neither side was not captured at all: the page list needs fixing.
     if (report.unreached.some((u) => !u.before && !u.after)) return 2;
+    if (names) {
+      printUnexplained(report);
+      return report.unexplained || report.unreached.some((u) => u.before !== u.after) ? 1 : 0;
+    }
     return report.identical ? 0 : 1;
   } finally {
     memory.stop();

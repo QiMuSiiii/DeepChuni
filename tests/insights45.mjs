@@ -1,10 +1,11 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 
 const app=fs.readFileSync('src/app.js','utf8'),ctx=vm.createContext({console,localStorage:{getItem:()=>null},document:{querySelector:()=>null,querySelectorAll:()=>[]},setTimeout,clearTimeout});
-vm.runInContext(fs.readFileSync('src/domain.js','utf8')+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+fs.readFileSync('src/refactor-domain.js','utf8')+'\n'+fs.readFileSync('src/insights-domain.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync('src/domain.js','utf8')+'\n'+pageScripts(['app.js'])+'\n'+fs.readFileSync('src/refactor-domain.js','utf8')+'\n'+fs.readFileSync('src/insights-domain.js','utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 const cn=JSON.parse(fs.readFileSync('src/catalog-24000.json'));
 const archives=JSON.parse(fs.readFileSync('src/history-snapshots.json'));

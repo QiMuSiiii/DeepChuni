@@ -154,7 +154,8 @@ async function openRecommendations(kind='op'){
   $('#adviceSettingsHint93').textContent=[kind==='op'?'定数 '+minC.toFixed(1)+'–'+maxC.toFixed(1):'仅理论可入 B50',poolFilter!=='all'?poolFilter:'',diffSet.size?[...diffSet].map(d=>DIFF_SHORT[Number(d)]).join('+'):'',levelSet.size?'LV '+[...levelSet].join('+'):'',search?'搜索中':'',useFilters?'当前筛选':'',sortMode==='random'?'随机推荐':sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序')].filter(Boolean).join(' · ');
   const hasFilter=diffSet.size>0||levelSet.size>0||poolFilter!=='all'||search||useFilters;
   const filterSnapshot=useFilters?filterState():null;
-  const chosen=hasFilter?cache.filter(r=>(poolFilter==='all'||r.group===poolFilter)&&(diffSet.size===0||diffSet.has(String(r.level_index)))&&(levelSet.size===0||levelSet.has(String(r.level)))&&(!search||searchMatch(r,search))&&(!useFilters||matchesCategory(r,filterSnapshot)&&listFilter(r))):cache;
+  const rawChosen=hasFilter?cache.filter(r=>(poolFilter==='all'||r.group===poolFilter)&&(diffSet.size===0||diffSet.has(String(r.level_index)))&&(levelSet.size===0||levelSet.has(String(r.level)))&&(!search||searchMatch(r,search))&&(!useFilters||matchesCategory(r,filterSnapshot)&&listFilter(r))):cache;
+  const chosen=search&&typeof rankMusicSearch104==='function'?rankMusicSearch104(rawChosen,search,{filter:false,byTierOnly:true}):rawChosen;
   const total=Math.max(1,Math.ceil(chosen.length/pageSize));pageNumber=Math.max(1,Math.min(pageNumber,total));const visible=chosen.slice((pageNumber-1)*pageSize,pageNumber*pageSize);
   $('#adviceStatus').textContent=(sortMode==='random'?(kind==='rating'?'结合收益与目标评级达成率随机推荐（仅计入理论可入/提升 B50 谱面）。':'未 FC、未 AJ 与低分谱面更容易抽中。'):'按'+sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序')+'排列。')+' 共 '+chosen.length+' 首 · 第 '+pageNumber+' / '+total+' 页'+(kind==='op'?' · 定数 '+minC.toFixed(1)+'～'+maxC.toFixed(1):'');
   $('#adviceResults').innerHTML=visible.map(r=>{
@@ -296,8 +297,8 @@ globalThis.__openTolerancePickerImpl=async function openTolerancePickerImpl(init
  body.innerHTML='<label>搜索曲名<input id="toleranceSearch" type="search" placeholder="曲名 / 曲师 / 谱师 / 别名"></label><select id="toleranceChart" size="6" aria-label="选择谱面"></select><div id="toleranceResult"></div>';
  const show=()=>{const r=all.find(r=>key(r)===$('#toleranceChart').value);$('#toleranceResult').innerHTML=r?toleranceMarkup(r):'没有匹配谱面';};
  const search=()=>{
-  const q=normalizedAliasText($('#toleranceSearch').value);
-  const filtered=all.filter(r=>!q||searchMatch(r,$('#toleranceSearch').value)).sort((a,b)=>b.level_index-a.level_index||b.constant-a.constant).slice(0,100);
+  const rawQ=$('#toleranceSearch').value;
+  const filtered=typeof rankMusicSearch104==='function'?rankMusicSearch104(all,rawQ,{limit:100,tieBreak:(a,b)=>b.level_index-a.level_index||(b.constant||0)-(a.constant||0)}):all.filter(r=>!normalizedAliasText(rawQ)||searchMatch(r,rawQ)).sort((a,b)=>b.level_index-a.level_index||b.constant-a.constant).slice(0,100);
   $('#toleranceChart').innerHTML=filtered.map(r=>'<option value="'+key(r)+'"'+(typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):'')+'>'+esc(r.title)+' · '+DIFF[r.level_index]+' '+esc(r.level)+'</option>').join('');
   if(initial&&filtered.some(r=>key(r)===key(initial))){
    $('#toleranceChart').value=key(initial);

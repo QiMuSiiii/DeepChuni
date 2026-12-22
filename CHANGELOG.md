@@ -1,3 +1,17 @@
+# v367 · 全局搜歌排序重构、单曲榜文件导入、数据源导出、OP 数值排序与全角色关联乐曲勘误
+
+2026-12-23，基于 v366。
+
+- 变更：
+  - **统一公共搜歌打分排序引擎与单曲榜搜索修复**（`src/search104.js`、`src/features107.js`、`src/app.js`、`src/refactor.js`、`src/evolution.js`、`src/community.js`、`src/tools67.js`、`src/features105.js`、`src/annual-report.js`、`src/arcade-core151.js`、`src/mp-rooms189.js`）：建立 `scoreMusicSearch104` / `rankMusicSearch104` / `sortRowsWithSearch104` 严格相关性阶梯（曲目 ID > 曲名精确 > 曲名前缀 > 曲名词边界 > 曲名包含 > 别名 > 拼音 > 曲师 > 谱师 > 跨字段兜底），完整保留 `曲师:` / `谱师:` 前缀限定；单曲排行榜选曲按相关性排序并补全全区服曲库索引、支持命中副标提示与回车首条选中，彻底修复 `IMPACT`、`Ai C`、`air` 等被截断沉底的问题；乐曲成绩页有搜索词时按匹配层级优先、同层级内沿用用户当前排序。
+  - **单曲排行榜文件导入准入与统一「文件导入」徽章**（`src/server.js`、`src/features107.js`、`src/features107.css`、`docs/GAME_RULES.md`）：单曲榜与私服源同等待遇，无论是否开启「多源取最高分」均纳入账号内已导入 CSV / JSON 源取最高分（总 OP / Rating / 角色榜仍严格拦截）；`/api/import/csv` 入库同步索引 `leaderboard_charts107`；单曲榜来源胶囊将 `JSON` / `CSV` 统一展示为「文件导入」。
+  - **「管理数据源」支持无损导出 JSON / CSV**（`src/source-export.js`、`src/features.js`、`src/lxns79.js`、`src/app.js`、`src/csv-import.js`、`src/ui-system.css`、`scripts/compose.mjs`）：每个已绑定云端数据源卡片与未登录本机档案新增紧凑「导出 ▾」（导出 JSON / 导出 CSV），按需随 `/chunks/import.js` 懒加载不增加首屏体积；导出非当前激活源静默拉取不切换激活源；导出格式涵盖普通谱面与 WORLD'S END（含属性/星级），100% 兼容本站无损重导。
+  - **乐曲成绩新增「OP 数值」排序**（`src/page.html`、`src/domain.js`、`src/evolution.js`、`src/features107.js`）：`#sortSelect` 新增「OP 数值」（`op_value`），未游玩/WE/未知定数谱面升序降序均沉底、同值按定数降序；选中时卡片右下角自动切换展示单谱精确 OP 数值（`.005` 步长 3 位小数）。
+  - **全量 666 名角色与 427 篇故事关联乐曲审计勘误及展示逻辑修复**（`src/chunithm-stories139.json`、`src/maps.json`、`src/features107.js`、`src/story-archive139.js`、`scripts/build-chunithm-stories.mjs`）：逐一核查全部 666 名角色与 427 篇故事并修正 152 处角色曲目、41 处故事与分片曲目、219 处 `avatarMap` 映射及 3 处 `maps.json` 课题曲错误（包括 `G．O．D／魔縁` 修正为 `Gate of Doom`、美嶋はるな修正为 `After the rain` / `Sentimental Snow`、清理误写入 `song` 字段的角色简介与版本名、修正拼写与多形态错继承）；修复角色档案卡片与曲目反查中主故事曲名覆盖衍生形态曲名及斜杠/顿号拆曲名 Bug。
+- 验证：三端构建与 SHA-256 校验（`build:cloudflare`、`package:selfhost`、`verify-release`）、`dx:doctor`、`debt-check`（0 新增债务）、`first-load-budget`（`/app.js` 1454.3 KB / Brotli 376.6 KB 达标）；新增 `tests/search-export-op-sort.mjs` 与 `tests/search-export-op-sort-browser.mjs`，同步通过 `domain`、`leaderboard-best-sources`、`leaderboard-source-badges-browser`、`story-archive` 等回归测试与 CI 全部必选门禁。
+- 部署：经 PR 合入 `main` 后由 `Auto Deploy Production` 自动部署正式站（`deepchuni.xyz`），并同步至测试站（`dev.deepchuni.xyz`）。无新增数据库迁移。
+- 已知限制：部分活动限定/扭蛋换装角色（wiki 标注「対応楽曲無し」）按统一口径清空了继承自初版的关联曲目，仅在具备专属课题曲/解锁曲时展示。
+
 # v366 · 年度报告贴纸可超出边缘，新增三个预设
 
 2026-12-23，基于 v365。

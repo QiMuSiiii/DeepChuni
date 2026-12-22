@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
@@ -272,7 +273,7 @@ const coursesData = JSON.parse(coursesRaw);
   vm.runInContext(
     domainJs + '\n' +
     scoreDomainJs + '\n' +
-    appJs.slice(0, appJs.indexOf("$('#bindBtn').onclick=")) + '\n' +
+    pageScripts(['app.js']) + '\n' +
     featuresJs + '\n' +
     refactorDomainJs + '\n' +
     mergeDomainJs + '\n' +
@@ -542,7 +543,7 @@ const coursesData = JSON.parse(coursesRaw);
   vm.runInContext(
     domainJs + '\n' +
     scoreDomainJs + '\n' +
-    appJs.slice(0, appJs.indexOf("$('#bindBtn').onclick=")) + '\n' +
+    pageScripts(['app.js']) + '\n' +
     mergeDomainJs + '\n' +
     features105Js,
     f105Ctx

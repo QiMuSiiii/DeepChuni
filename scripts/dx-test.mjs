@@ -1,206 +1,86 @@
-import { spawn } from 'node:child_process';
-import fs from 'node:fs/promises';
+// `npm run dx:test`: the one check to run while developing. Looks at what changed since main, builds if
+// the build is out of date, runs the release and debt gates and every Node test, and names the browser
+// tests worth a look (CI runs those). `npm run dx:test -- <name>` runs only the matching tests.
+import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {existsSync,mkdirSync,readFileSync,readdirSync,statSync,statfsSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
-import { REPO_ROOT } from './dx-runtime.mjs';
+import {parseArgs} from 'node:util';
+import {ROOT,changedFiles,matchNames,planBrowserTests,printResult,printSummary,relatedBrowserTests,runTests,suiteNames,testKind} from './test-suite.mjs';
 
-/**
- * Extracts the exact ordered test suite list from `scripts/test.mjs`
- * so `dx-test.mjs` never drifts from the official release gate.
- */
-async function loadOfficialTestList() {
-  const { suiteNames } = await import('./test-suite.mjs');
-  return suiteNames();
+const USAGE=`npm run dx:test -- [name ...] [options]
+  (no arguments)   build if needed, gates, all Node tests; skips what a docs-only change cannot affect
+  name             build if needed, then only tests whose file name contains one of these
+  --browser        also run the related browser tests, one at a time (needs Chrome)
+  --all            do not skip anything for docs-only changes
+  --jobs <n>       Node tests at a time (default: by CPU and free memory)`;
+// --unit and --recent <n> still come from package.json scripts; both now mean the default check.
+const {values:o,positionals}=parseArgs({allowPositionals:true,options:{browser:{type:'boolean'},all:{type:'boolean'},jobs:{type:'string'},unit:{type:'boolean'},recent:{type:'string'},help:{type:'boolean',short:'h'}}});
+if(o.help){console.log(USAGE);process.exit(0);}
+const started=performance.now(),elapsed=from=>((performance.now()-from)/1000).toFixed(1)+'s';
+
+// Everything the three builds read. The stamp covers paths, sizes and times, so deletions count too.
+const BUILD_INPUTS=['src','scripts','services','drizzle','deploy','VERSION.json','CHANGELOG.md','docs/art-sources.md'];
+const BUILD_OUTPUT=/^deploy\/(cloudflare\/(app\.mjs|admin|migrations|public|build-report)|standalone\/)/;
+const STAMP=path.join(ROOT,'.work/dx-test-build.txt'),BUILT=['worker/index.js','deploy/cloudflare/app.mjs','deploy/standalone/app.mjs'];
+function buildStamp(){
+ const hash=createHash('sha256');
+ for(const input of BUILD_INPUTS){
+  const entries=statSync(path.join(ROOT,input)).isDirectory()?readdirSync(path.join(ROOT,input),{recursive:true}).map(f=>path.posix.join(input,f.replaceAll('\\','/'))).sort():[input];
+  for(const f of entries){if(BUILD_OUTPUT.test(f)||/^scripts\/(dx-|test|debt-)/.test(f))continue;const s=statSync(path.join(ROOT,f));if(s.isFile())hash.update(`${f}:${s.size}:${s.mtimeMs}\n`);}
+ }
+ return hash.digest('hex');
+}
+function step(label,...commands){
+ const from=performance.now();
+ return Promise.all(commands.map(args=>new Promise(resolve=>{
+  const child=spawn(process.execPath,args,{cwd:ROOT,stdio:['ignore','pipe','pipe']});let output='';
+  for(const s of [child.stdout,child.stderr])s.on('data',d=>{output+=d;});
+  child.on('close',code=>resolve({args,code,output}));
+ }))).then(runs=>{
+  const failed=runs.filter(r=>r.code!==0);
+  console.log(`${failed.length?'FAIL':'PASS'} ${label} ${elapsed(from)}`);
+  for(const r of failed)console.log(`${r.output.slice(-3500)}\n  reproduce: node ${r.args.join(' ')}`);
+  return !failed.length;
+ });
 }
 
-function parseArgs(argv) {
-  const opts = {
-    filters: [],
-    unitOnly: false,
-    browserOnly: false,
-    recent: 0,
-    jobs: 0,
-    bail: false,
-    list: false,
-    json: false,
-    timeoutMs: 90000,
-    writeReport: false,
-  };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--unit') opts.unitOnly = true;
-    else if (a === '--browser') opts.browserOnly = true;
-    else if (a === '--bail') opts.bail = true;
-    else if (a === '--list') opts.list = true;
-    else if (a === '--json') opts.json = true;
-    else if (a === '--write-report') opts.writeReport = true;
-    else if (a === '--recent') {
-      const next = argv[i + 1];
-      if (next && /^\d+$/.test(next)) {
-        opts.recent = Number(next);
-        i++;
-      } else {
-        opts.recent = 15;
-      }
-    } else if (a === '--jobs' || a === '-j') {
-      opts.jobs = Math.max(1, Number(argv[++i]) || 4);
-    } else if (a === '--timeout') {
-      opts.timeoutMs = Math.max(5000, Number(argv[++i]) || 90000);
-    } else if (a === '--filter' || a === '-f') {
-      if (argv[i + 1]) opts.filters.push(argv[++i]);
-    } else if (a === '--help' || a === '-h') {
-      console.log(`Usage: node scripts/dx-test.mjs [patterns...] [options]
+// FUSE (sshfs), 9p, NFS and SMB: every test reads the 58 MB worker, so these are about ten times slower.
+if([0x65735546,0x01021997,0x6969,0xff534d42,0xfe534d42].includes(statfsSync(ROOT).type>>>0))
+ console.log('NOTE This checkout is on a network or shared mount. Builds and tests are about 10x faster in a worktree on the local disk: git worktree add ~/worktrees/<topic> -b <branch> origin/main');
 
-Options:
-  --unit             Run only fast non-browser Node tests
-  --browser          Run only Playwright *-browser tests
-  --recent [N]       Run the last N test suites (default 15)
-  --jobs, -j <N>     Parallel concurrency (default: auto 6 unit / 2 browser)
-  --bail             Stop as soon as a test fails
-  --list             Print matching test suites without running
-  --timeout <ms>     Per-suite timeout in ms (default: 90000)
-  --json             Output structured JSON summary
-  --write-report     Also update .work/validation/<version>/test-results.json`);
-      process.exit(0);
-    } else if (!a.startsWith('-')) {
-      opts.filters.push(a);
-    }
-  }
-  return opts;
+let ok=true,names=suiteNames();
+const {base,files}=changedFiles(),plan=planBrowserTests(files);
+if(positionals.length){
+ names=matchNames(names,positionals);
+ if(!names.length){console.error('No test matches.\n\n'+USAGE);process.exit(2);}
+}else{
+ console.log(`${files.length} changed file(s) since ${base.slice(0,9)}: CI runs ${plan.scope==='full'?'all':plan.scope==='none'?'no':plan.tests.length} browser tests`);
+ names=names.filter(n=>testKind(n)==='node');
 }
-
-const isBrowserSuite = (name) => name.includes('browser');
-
-function runSingleTest(name, timeoutMs) {
-  const relFile = `tests/${name}.mjs`;
-  const absFile = path.join(REPO_ROOT, relFile);
-  const t0 = performance.now();
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, [absFile], {
-      cwd: REPO_ROOT,
-      env: process.env,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    let stdout = '';
-    let stderr = '';
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill();
-    }, timeoutMs);
-
-    child.stdout.on('data', (d) => { stdout += d.toString(); });
-    child.stderr.on('data', (d) => { stderr += d.toString(); });
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      const durationMs = Math.round(performance.now() - t0);
-      resolve({
-        name,
-        file: relFile,
-        passed: !timedOut && code === 0,
-        timedOut,
-        exitCode: code,
-        durationMs,
-        output: stdout + stderr,
-      });
-    });
-  });
+const skip=!positionals.length&&!o.all&&files.length>0&&files.every(f=>/\.md$|^LICENSE$/.test(f));
+if(skip)console.log('Only documents changed: build and tests skipped (--all runs them; CI always runs the Node tests).');
+else{
+ const stamp=buildStamp();
+ if(BUILT.every(f=>existsSync(path.join(ROOT,f)))&&existsSync(STAMP)&&readFileSync(STAMP,'utf8')===stamp)console.log('PASS build (up to date)');
+ else{
+  ok=await step('build',['scripts/build-cloudflare.mjs'])&&await step('package',['scripts/package-selfhost.mjs']);
+  if(!ok)process.exit(1);
+  mkdirSync(path.dirname(STAMP),{recursive:true});writeFileSync(STAMP,buildStamp());
+ }
 }
+if(!positionals.length)ok=await step('gates',['scripts/debt-check.mjs',...(skip?['--fast']:['--worker','worker/index.js'])],...(skip?[]:[['scripts/verify-release.mjs'],['scripts/dx-doctor.mjs','--dry-compose']]));
 
-const opts = parseArgs(process.argv.slice(2));
-let suites = await loadOfficialTestList();
-
-if (opts.unitOnly) suites = suites.filter((s) => !isBrowserSuite(s));
-if (opts.browserOnly) suites = suites.filter((s) => isBrowserSuite(s));
-if (opts.recent > 0) suites = suites.slice(-opts.recent);
-if (opts.filters.length > 0) {
-  const regexes = opts.filters.map((p) => new RegExp(p, 'i'));
-  suites = suites.filter((s) => regexes.some((re) => re.test(s)));
+const related=plan.scope==='full'?relatedBrowserTests(base,files).map(r=>r.name):plan.tests;
+if(!skip){
+ if(o.browser&&!positionals.length)names.push(...related);
+ // Tests that name a changed file go first, so a failure caused by the change shows up early.
+ const text=n=>readFileSync(path.join(ROOT,'tests',n+'.mjs'),'utf8'),near=new Set(names.filter(n=>files.some(f=>f===`tests/${n}.mjs`||text(n).includes(path.basename(f)))));
+ names.sort((a,b)=>near.has(b)-near.has(a));
+ const from=performance.now(),results=await runTests(names,{jobs:o.jobs?Number(o.jobs):undefined,onResult:r=>{if(!r.passed||positionals.length)printResult(r);}});
+ printSummary(results,performance.now()-from);
+ ok=ok&&results.every(r=>r.passed);
 }
-
-if (opts.list) {
-  console.log(`Matched ${suites.length} suite(s):`);
-  for (const s of suites) console.log(`  - tests/${s}.mjs (${isBrowserSuite(s) ? 'browser' : 'unit'})`);
-  process.exit(0);
-}
-
-if (suites.length === 0) {
-  console.error('No test suites matched the given filters.');
-  process.exit(1);
-}
-
-// Separate unit vs browser concurrency to avoid starving Playwright Chromium instances
-const cpuDefault = Math.min(6, Math.max(2, Math.floor(os.cpus().length / 2)));
-const unitConcurrency = opts.jobs || cpuDefault;
-const browserConcurrency = opts.jobs ? Math.min(opts.jobs, 3) : 2;
-
-const tStart = performance.now();
-const results = new Array(suites.length);
-let aborted = false;
-
-async function runPool(indices, limit) {
-  let cursor = 0;
-  const workers = Array.from({ length: Math.min(limit, indices.length) }, async () => {
-    while (!aborted) {
-      const pos = cursor++;
-      if (pos >= indices.length) break;
-      const idx = indices[pos];
-      const res = await runSingleTest(suites[idx], opts.timeoutMs);
-      results[idx] = res;
-      if (!opts.json) {
-        const badge = res.passed ? 'PASS' : res.timedOut ? 'TIME' : 'FAIL';
-        console.log(`${badge} [${String(res.durationMs).padStart(5, ' ')}ms] ${res.file}`);
-        if (!res.passed) {
-          console.log(res.output.slice(-3000));
-        }
-      }
-      if (!res.passed && opts.bail) {
-        aborted = true;
-        break;
-      }
-    }
-  });
-  await Promise.all(workers);
-}
-
-const unitIndices = [];
-const browserIndices = [];
-suites.forEach((s, i) => (isBrowserSuite(s) ? browserIndices : unitIndices).push(i));
-
-if (!opts.json) {
-  console.log(`Running ${suites.length} suite(s) (${unitIndices.length} unit @ ${unitConcurrency}x, ${browserIndices.length} browser @ ${browserConcurrency}x)...`);
-}
-
-await runPool(unitIndices, unitConcurrency);
-if (!aborted && browserIndices.length > 0) {
-  await runPool(browserIndices, browserConcurrency);
-}
-
-const finished = results.filter(Boolean);
-const passed = finished.filter((r) => r.passed).length;
-const failed = finished.filter((r) => !r.passed);
-const totalMs = Math.round(performance.now() - tStart);
-
-if (opts.writeReport && !aborted) {
-  const version = JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'VERSION.json'), 'utf8')).version;
-  const build = JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'build-info.json'), 'utf8'));
-  const outDir = path.join(REPO_ROOT, '.work/validation', version);
-  await fs.mkdir(outDir, { recursive: true });
-  await fs.writeFile(
-    path.join(outDir, 'test-results.json'),
-    JSON.stringify({ build, passed, total: finished.length, results: finished.map(({ file, passed: ok, output }) => ({ file, passed: ok, output })) }, null, 2) + '\n',
-    'utf8'
-  );
-}
-
-if (opts.json) {
-  console.log(JSON.stringify({ passed, failed: failed.length, total: finished.length, totalMs, failures: failed }, null, 2));
-} else {
-  console.log(`\nSummary: ${passed}/${finished.length} passed in ${(totalMs / 1000).toFixed(2)}s.`);
-  if (failed.length > 0) {
-    console.log('Failed suites:');
-    for (const f of failed) console.log(`  X ${f.file} (${f.durationMs}ms)`);
-  }
-}
-
-if (failed.length > 0) process.exitCode = 1;
+if(!positionals.length&&!o.browser&&related.length)console.log(`Browser tests ${plan.scope==='full'?'most related to this change (CI runs all of them)':'CI will run'}:\n  npm test -- ${related.join(' ')}`);
+console.log(`${ok?'OK':'FAILED'} in ${elapsed(started)}`);
+if(!ok)process.exitCode=1;

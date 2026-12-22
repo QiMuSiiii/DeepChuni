@@ -616,42 +616,11 @@ function getSongDirectory151(){
 }
 
 function scoreSongQuery151(song,rawQuery){
- const raw=String(rawQuery||'').trim();
- if(!raw)return 0;
- const normFn=typeof searchNorm173==='function'?searchNorm173:(typeof normalizedAliasText==='function'?normalizedAliasText:v=>String(v||'').toLowerCase().replace(/\s+/g,''));
- const norm=normFn(raw);
- if(!norm)return 0;
+ const raw=String(rawQuery||'').trim();if(!raw)return 0;
+ if(typeof scoreMusicSearch104==='function')return scoreMusicSearch104(song?.mas?.row?{...song.mas.row,aliases:song.aliases,pinyin:song.pinyin,masDesigner:song.masDesigner}:song,raw).score;
+ const nf=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText,n=nf(raw);if(!n)return 0;
  if(String(song.id)===raw)return 1000;
- if(!song._sNorm173){
-  const tNorm=normFn(song.title);
-  const aNorm=normFn(song.artist+' '+song.masDesigner);
-  const aliasNorms=(song.aliases||[]).map(a=>normFn(a)).filter(Boolean);
-  const pyNorms=(song.pinyin||[]).map(p=>normFn(p)).filter(Boolean);
-  const hay=[tNorm,aNorm,...aliasNorms,...pyNorms].join(' ');
-  song._sNorm173={tNorm,aNorm,aliasNorms,pyNorms,hay};
- }
- const {tNorm,aNorm,aliasNorms,pyNorms,hay}=song._sNorm173;
- let best=0;
- if(tNorm===norm)best=950;
- else if(tNorm.startsWith(norm))best=Math.max(best,830);
- else if(tNorm.includes(norm))best=Math.max(best,710);
- for(const an of aliasNorms){
-  if(an===norm){best=Math.max(best,920);break;}
-  if(an.startsWith(norm))best=Math.max(best,790);
-  else if(an.includes(norm))best=Math.max(best,660);
- }
- for(const pn of pyNorms){
-  if(pn===norm){best=Math.max(best,750);break;}
-  if(pn.startsWith(norm))best=Math.max(best,620);
-  else if(pn.includes(norm))best=Math.max(best,520);
- }
- if(best<430&&aNorm.includes(norm))best=430;
- if(best<480){
-  const tokens=typeof searchTokens173==='function'?searchTokens173(raw):[norm];
-  if(tokens.length>1&&tokens.every(tok=>hay.includes(tok)))best=Math.max(best,480);
- }
- if(!best&&typeof searchMatch==='function'&&song.mas?.row&&searchMatch(song.mas.row,raw))best=380;
- return best;
+ const t=nf(song.title);return t===n?950:t.startsWith(n)?880:t.includes(n)?740:0;
 }
 
 function searchSongs151(query,pool=null,limit=18){

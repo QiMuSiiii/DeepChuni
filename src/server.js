@@ -913,6 +913,7 @@ async function validateOPExclusions(preferences,previous,env){
 }
 // File imports store compact normalized data; raw exports never leave the device.
 const FILE_IMPORT_PROVIDERS=['csv','json'];
+function isFileImportProvider(p){return FILE_IMPORT_PROVIDERS.includes(String(p||'').toLowerCase());}
 // D1 permits at most 2,000,000 bytes per string/BLOB/table row. Reserve headroom.
 const FILE_IMPORT_ROW_BUDGET=1900000;
 const FILE_IMPORT_SNAPSHOT_LIMIT=2200000;
@@ -1996,9 +1997,10 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     overallCandidates.push(list);
     songCandidatesRaw.push(list);
    }else{
+    const isSongExtra=p=>isPrivateCardProvider(p)||isFileImportProvider(p);
     const main=list.find(x=>!isPrivateCardProvider(x.provider))||list[0];
     overallCandidates.push([main]);
-    songCandidatesRaw.push(isPrivateCardProvider(list[0].provider)?list:list.filter((x,i)=>i===0||isPrivateCardProvider(x.provider)));
+    songCandidatesRaw.push(isSongExtra(list[0].provider)?list:list.filter((x,i)=>i===0||isSongExtra(x.provider)));
    }
   }
   const duplicateUserIds=[],songDuplicateUserIds=[];
@@ -2328,9 +2330,15 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
    let winner=null;
    for(const act of cands){
     const hit=validChartBySourceId.get(act.sourceId);
-    if(!hit||(winner&&hit.rankKey<=winner.rankKey))continue;
-    winner={...act,score:hit.sc,lampOrder:hit.lampOrder,rankKey:hit.rankKey};
-    if(!best)break;
+    if(!hit)continue;
+    if(!winner){
+     winner={...act,score:hit.sc,lampOrder:hit.lampOrder,rankKey:hit.rankKey};
+     if(!best&&!cands.some(c=>isFileImportProvider(c.provider)))break;
+     continue;
+    }
+    if((best||isFileImportProvider(act.provider))&&hit.rankKey>winner.rankKey){
+     winner={...act,score:hit.sc,lampOrder:hit.lampOrder,rankKey:hit.rankKey};
+    }
    }
    if(winner)entries.push(winner);
   }
@@ -3598,7 +3606,7 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env),b=await body(request,2200000);if(!Array.isArray(b.scores)||!b.scores.length||b.scores.length>20000)throw new AppError('请提供 1–20000 条成绩');const seen=new Set(),scores=[];
   for(const r of b.scores){const k=r?.id+':'+r?.level_index;if(!r||!Number.isSafeInteger(r.id)||r.id<0||!Number.isInteger(r.level_index)||r.level_index<0||r.level_index>5||!Number.isInteger(r.score)||r.score<0||r.score>1010000||seen.has(k)||![null,undefined,'fullcombo','alljustice','alljusticecritical'].includes(r.full_combo)||!(r.full_chain==null||isFullChain(r.full_chain)))throw new AppError('成绩数据无效或存在重复谱面');const clean=typeof sanitizeScoreRecord127==='function'?sanitizeScoreRecord127(r):r;if(!clean)throw new AppError('存在超出谱面物量计分边界的异常分数，请检查导入文件');seen.add(k);scores.push({id:r.id,level_index:r.level_index,score:r.score,full_combo:clean.full_combo,full_chain:clean.full_chain,...typeof r.song_name==='string'&&r.song_name.trim()?{song_name:r.song_name.trim().slice(0,160)}:{}});}
   const count=await env.DB.prepare("SELECT COUNT(*) n FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).first();if(count.n>=8)throw new AppError('每个账号最多保存8个数据源');const id=crypto.randomUUID(),now=Date.now(),name=String(b.name||'CSV 导入成绩').trim().slice(0,32)||'CSV 导入成绩',payload={player:{name,rating:null,rating_possession:'normal'},scores,recents:[],partial:true,meta:{provider:'CSV 导入',version:versionOf(env),readAt:new Date(now).toISOString(),warnings:['CSV 仅包含文件中记录；Rating 和未导入谱面不代表游戏实际数据。']}};
-  await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at) VALUES(?,?,?,?,?,?,?,?,'other',0,?)").bind(id,user.id,'csv','csv',id,await seal({mode:'csv'},env),JSON.stringify(payload),sourceSummaryMetaJSON('csv','csv',id,payload),now).run();await setActiveSourceAndSyncSample(user,id,env).catch(()=>{});return json({...payload,sourceId:id,preferences:{}});
+  await env.DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,summary_meta,source_tag,sample_eligible,synced_at) VALUES(?,?,?,?,?,?,?,?,'other',0,?)").bind(id,user.id,'csv','csv',id,await seal({mode:'csv'},env),JSON.stringify(payload),sourceSummaryMetaJSON('csv','csv',id,payload),now).run();await syncSourceLeaderboardCharts107(id,scores,now,env).catch(()=>{});await setActiveSourceAndSyncSample(user,id,env).catch(()=>{});return json({...payload,sourceId:id,preferences:{}});
  }
  if(path==='/api/sources'&&method==='GET'){const user=await session(request,env);return json({sources:await listSources(user,env,ctx)});}
  if(path==='/api/sources'&&method==='POST'){const user=await session(request,env),b=await body(request);await rateAuth(request,env,'sync');const count=await env.DB.prepare("SELECT COUNT(*) n FROM sources WHERE user_id=? AND provider!='manual'").bind(user.id).first();if(count.n>=8)throw new AppError('每个账号最多保存8个数据源');return json(await saveSource(user,b,await syncData(b,env,{ctx}),env,ctx));}

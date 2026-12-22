@@ -81,22 +81,11 @@ npm run dx:dev
 ## 4. 提交 PR 前自检清单
 
 ```bash
-# 1. 完整构建三端产物
-npm run build
-npm run package:selfhost
-
-# 2. 校验三端 SHA-256、/api/build、SQL 迁移（纯 LF）与 .env.example 契约
-node scripts/verify-release.mjs
-
-# 3. 运行工作区体检（含内存试编译与切片锚点校验）
-npm run dx:doctor
-
-# 4. 运行受影响模块的测试（按关键词筛选；完整回归由 CI 运行）
-node scripts/dx-test.mjs <关键词>
-
-# 5. 结构债务门禁（与 CI 的 debt-ratchet 相同，规则见 docs/ENGINEERING.md 第 5 节）
-node scripts/debt-check.mjs
+# 按需构建三端产物，校验三端一致性、迁移与环境变量契约，运行工作区体检、结构债务门禁和全部纯 Node 测试
+npm run dx:test
 ```
+
+浏览器测试由 CI 运行；命令结尾会列出与改动最相关的几组，用法见 [docs/DEV_TOOLKIT.md](docs/DEV_TOOLKIT.md) 第 4 节。
 
 ### 分支与提交约定
 - 建议分支命名：`feat/<topic>`、`fix/<topic>`、`data/<topic>`、`docs/<topic>`

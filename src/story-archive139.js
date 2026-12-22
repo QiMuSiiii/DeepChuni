@@ -234,9 +234,15 @@ function resolveCharacterLoreSync139(target,idx=storyIndexCache139){
    }
   }
   if(!char&&target.name){
-   const baseTarget=normStoryText139(String(target.name).split(/[／/【]/)[0]);
-   if(baseTarget.length>=2){
-    char=idx.characters.find(c=>normStoryText139(c.nameJp)===baseTarget||normStoryText139(c.nameCn)===baseTarget||normStoryText139(String(c.nameJp||'').split(/[／/【]/)[0])===baseTarget)||null;
+   const fullTarget=normStoryText139(String(target.name));
+   if(fullTarget.length>=2){
+    char=idx.characters.find(c=>normStoryText139(c.nameJp)===fullTarget||normStoryText139(c.nameCn)===fullTarget)||null;
+   }
+   if(!char){
+    const baseTarget=normStoryText139(String(target.name).split(/[／/【]/)[0]);
+    if(baseTarget.length>=2){
+     char=idx.characters.find(c=>normStoryText139(c.nameJp)===baseTarget||normStoryText139(c.nameCn)===baseTarget||normStoryText139(String(c.nameJp||'').split(/[／/【]/)[0])===baseTarget)||null;
+    }
    }
    if(!char){
     char=findLoreFallbackChar139(target.name,idx,null,null,false);
@@ -594,7 +600,7 @@ async function paintStoryArchive139(dlg,idx){
    ...(activeChar.artist?[['担当画师',activeChar.artist]]:[]),
    ...(activeChar.release?[['实装日期',activeChar.release]]:[]),
    ...(activeChar.mapName?[['解禁地图',activeChar.mapName]]:[]),
-   ...((fullStory?.profile||[]).filter(([k])=>!['名称','对应曲','对应乐曲','乐曲'].includes(k)).slice(0,5))
+   ...((fullStory?.profile||[]).filter(([k])=>!['名称','对应曲','对应乐曲','乐曲','对应歌曲','对应曲目'].includes(k)).slice(0,5))
   ];
   const charWv=idx._wvById.get(activeChar.worldviewId)||wv;
   detailPaneHTML=`
@@ -608,7 +614,7 @@ async function paintStoryArchive139(dlg,idx){
        <button type="button" class="story-crumb-wv139" data-jump-wv-info="${esc(charWv.id)}">${esc(charWv.nameCn)}</button>
        <span class="story-crumb-chap139">${esc(fullStory?.chapter||activeChar.chapter||activeChar.label||'')}</span>
       </div>
-      <h3 class="story-chara-title139">${esc(fullStory?.titleCn||activeChar.nameCn||activeChar.nameJp)}</h3>
+      <h3 class="story-chara-title139">${esc(activeChar.nameCn||activeChar.nameJp||fullStory?.titleCn||'')}</h3>
       ${(activeChar.nameCn&&activeChar.nameJp&&activeChar.nameCn!==activeChar.nameJp)?`<p class="story-chara-jp139">${esc(activeChar.nameJp)}</p>`:''}
       ${activeQuotes.length?`<blockquote class="story-chara-quote139">「${esc(activeQuotes.join(' '))}」</blockquote>`:''}
       <div class="story-profile-grid139">
@@ -872,17 +878,22 @@ function buildSongStoryIndex157(idx){
   if(!arr){arr=[];map.set(key,arr);}
   arr.push(item);
  };
+ const indexSongField=(rawSong,item)=>{
+  const full=String(rawSong||'').trim();
+  if(!full)return;
+  for(const k of songTitleKeys157(full))push(k,item);
+  const parts=full.split(/\s+[／/]\s+/);
+  if(parts.length>1){
+   for(const part of parts)for(const k of songTitleKeys157(part))push(k,item);
+  }
+ };
  for(const st of (idx.stories||[])){
   if(!st.song)continue;
-  for(const part of String(st.song).split(/[／/、]|(?:\s+&\s+)/)){
-   for(const k of songTitleKeys157(part))push(k,{kind:'story',story:st});
-  }
+  indexSongField(st.song,{kind:'story',story:st});
  }
  for(const ch of (idx.characters||[])){
   if(!ch.song)continue;
-  for(const part of String(ch.song).split(/[／/、]|(?:\s+&\s+)/)){
-   for(const k of songTitleKeys157(part))push(k,{kind:'char',char:ch});
-  }
+  indexSongField(ch.song,{kind:'char',char:ch});
  }
  idx._songStoryIndex157=map;
  return map;
@@ -947,10 +958,10 @@ async function resolveSongStoryEntries157(row){
   if(!resolved||resolved.isSiteOriginal)return;
   const ch=resolved.character,st=resolved.storyMeta,wv=resolved.worldview;
   if(!ch&&!st)return;
-  const dedupKey=st?.id?('s:'+st.id):('c:'+ch.key);
+  const dedupKey=ch?.key?('c:'+ch.key):(st?.id?('s:'+st.id):'');
   const epCount=Number(st?.epCount||ch?.epCount||0);
   const hasStory=Boolean(st?.id);
-  const cnName=String(st?.titleCn||ch?.nameCn||'').trim();
+  const cnName=String(ch?.nameCn||st?.titleCn||'').trim();
   const jpName=String(ch?.nameJp||st?.nameJp||fallbackLabel||'').trim();
   const charName=cnName||jpName;
   const charSub=cnName&&jpName&&normStoryText139(cnName)!==normStoryText139(jpName)?jpName:'';
@@ -976,18 +987,19 @@ async function resolveSongStoryEntries157(row){
   }
  };
 
+ const keySet=new Set(keys);
  for(const hit of rawHits){
   if(hit.kind==='story'){
    const st=hit.story;
-   const prefKey=(st.officialKeys||[]).find(k=>idx._charByKey.get(k)?.worldviewId===st.worldviewId)||st.officialKeys?.[0]||'';
+   const prefKey=(st.officialKeys||[]).find(k=>{const c=idx._charByKey.get(k);return c?.song&&songTitleKeys157(c.song).some(sk=>keySet.has(sk));})
+    ||(st.officialKeys||[]).find(k=>idx._charByKey.get(k)?.worldviewId===st.worldviewId)
+    ||st.officialKeys?.[0]||'';
    const resolved=resolveCharacterLoreSync139({storyId:st.id,key:prefKey,avatarId:st.avatarId||'',name:st.nameJp||st.titleCn||''},idx);
    addResolved(resolved,st.nameJp||st.titleCn);
   }else if(hit.kind==='char'){
    const ch=hit.char;
    const sid=ch.storyId||ch.relatedStoryIds?.[0]||'';
-   const stMeta=sid?idx._storyMetaById.get(sid):null;
-   const prefKey=stMeta?((stMeta.officialKeys||[]).find(k=>idx._charByKey.get(k)?.worldviewId===stMeta.worldviewId)||ch.key):ch.key;
-   const resolved=resolveCharacterLoreSync139({key:prefKey,storyId:sid,avatarId:ch.avatarId||'',name:ch.nameJp||ch.nameCn||''},idx);
+   const resolved=resolveCharacterLoreSync139({key:ch.key,storyId:sid,avatarId:ch.avatarId||'',name:ch.nameJp||ch.nameCn||''},idx);
    addResolved(resolved,ch.nameJp||ch.nameCn);
   }else if(hit.kind==='map'){
    const mc=hit.character;

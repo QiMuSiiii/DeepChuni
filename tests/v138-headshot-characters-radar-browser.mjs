@@ -4,24 +4,14 @@ import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import app from '../worker/index.js';
 import { previewServer } from './preview-server.mjs';
+import { stubUpstreamArt } from './upstream-art.mjs';
 import { lxnsFixture79 } from './lxns79-fixture.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const artifactDir = process.env.V138_SCREENSHOT_DIR || '';
 
 const lxns = await lxnsFixture79();
-// Character images come from chunithm.sega.jp / assets2.lxns.net / static.wikitide.net, which the
-// server only passes through. Serve a local PNG for them so the test does not depend on those sites.
-const upstreamPng = await fs.readFile(new URL('../src/assets/class-emblem/classemblem_medal_01.png', import.meta.url));
-const fixtureFetch = globalThis.fetch;
-globalThis.fetch = async (input, init) => {
-  let host = '';
-  try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch {}
-  if (['chunithm.sega.jp', 'assets2.lxns.net', 'static.wikitide.net'].includes(host)) {
-    return new Response(upstreamPng, { headers: { 'Content-Type': 'image/png', 'Content-Length': String(upstreamPng.length) } });
-  }
-  return fixtureFetch(input, init);
-};
+stubUpstreamArt();
 const server = await previewServer({
   app,
   overrides: {

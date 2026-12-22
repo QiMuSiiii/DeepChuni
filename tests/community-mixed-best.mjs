@@ -338,4 +338,20 @@ assert.equal(qs.get('ratingMax'), '17.45', 'JP source local radar must query CN 
 assert.ok(appCode.includes('const fittedVal=effectiveRadarRating106(scopedCat,50);'), 'Plan A: external ChuniSupport alignment must keep Mixed B50');
 assert.ok(!/localBandTip=hasLocal\?[^;]*(?:～|±\s*0\.05|拟合|校准)/.test(appCode), 'localBandTip must satisfy v106/v138 tooltip invariants');
 
+// The sample's Rating range is inclusive and exact; the older half-point `band` still works; bad ranges are refused.
+{
+ const DB=localDB(),env={DB,DATA_KEY:'68'.repeat(32),LXNS_CATALOG_VERSION:'24000'};
+ try{
+  const res=await worker.fetch(new Request('https://range.test/api/auth/register',{method:'POST',headers:{Origin:'https://range.test'},body:JSON.stringify({username:'range68_fixture',password:'local fixture password 68'})}),env);assert.equal(res.status,201);const user=await res.json();
+  const account=await DB.prepare('SELECT id FROM users WHERE username=?').bind('range68_fixture').first();
+  for(const [i,value]of [16.49,16.5,17.49,17.5,17.51].entries()){
+   await DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,?,?,?,?,?,?)').bind('range-'+i,account.id,'lxns','personal','range-'+i,'fixture',JSON.stringify({player:{rating:value},scores:[]}),Date.now()).run();
+   await DB.prepare('INSERT INTO samples(sample_key,user_id,source_id,version,rating_band,submitted_at) VALUES(?,?,?,?,?,?)').bind('range-'+i,account.id,'range-'+i,24000,Math.floor(value*2)/2,Date.now()).run();await DB.prepare('INSERT INTO sample_charts VALUES(?,?,?,?,?,?,?)').bind('range-'+i,3,3,1007500,'sss','',0).run();
+  }
+  const get=async q=>worker.fetch(new Request('https://range.test/api/community?version=24000&'+q),env);
+  const range=await (await get('ratingMin=16.5&ratingMax=17.5')).json();assert.equal(range.sampleCount,3);assert.equal(range.charts[0].played,3);assert.equal((await (await get('ratingMin=17.5&ratingMax=17.5')).json()).sampleCount,1);assert.equal((await (await get('band=17.5')).json()).sampleCount,2,'legacy half-point band remains compatible');
+  for(const q of ['ratingMin=18&ratingMax=17','ratingMin=x&ratingMax=17.5','ratingMin=16.5','ratingMin=&ratingMax=17.5','ratingMin=0&ratingMax=99'])assert.equal((await get(q)).status,400);
+ }finally{DB.close();}
+}
+
 console.log('community-mixed-b30 tests passed!');

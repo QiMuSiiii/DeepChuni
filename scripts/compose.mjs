@@ -169,7 +169,7 @@ chunkJsBuilt198.community='const CHUNIREC_SONG_IDS91='+await readSrc('chunirec-s
 chunkJsRevs.community=createHash('sha256').update(chunkJsBuilt198.community).digest('hex').slice(0,16);
 chunkJsBuilt198.tools=[tools67Chunk,random68Chunk].join('\n');
 chunkJsRevs.tools=createHash('sha256').update(chunkJsBuilt198.tools).digest('hex').slice(0,16);
-chunkJsBuilt198.import=[csvImportChunk,await readSrc('json-import.js'),importReviewChunk].join('\n');
+chunkJsBuilt198.import=[csvImportChunk,await readSrc('json-import.js'),importReviewChunk,await readSrc('source-export.js')].join('\n');
 chunkJsRevs.import=createHash('sha256').update(chunkJsBuilt198.import).digest('hex').slice(0,16);
 for(const [name,files] of Object.entries(chunkJsDefs198)){
  const code=(await Promise.all(files.map(readSrc))).join('\n');

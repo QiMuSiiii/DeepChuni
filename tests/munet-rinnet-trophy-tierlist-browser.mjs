@@ -282,6 +282,21 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#profilePage .player-home .trophy-stack297', { timeout: 15000 });
 
+  // The effect follows the plate's outline: every visible layer behind the image is clipped by the image
+  // itself (--ver-mask), so no rectangular box can show. The image keeps an outline rim.
+  await page.evaluate(() => {
+    window.titleEffectProblems = fx => {
+      const problems = [], masked = cs => (cs.maskImage || cs.webkitMaskImage || '').includes('url(');
+      const aura = fx?.querySelector('.ver-fx-aura108'), img = fx?.querySelector('.ver-fx-body108 img');
+      if (!fx || !img) return ['no effect plate'];
+      const auraCs = aura && getComputedStyle(aura), rim = getComputedStyle(fx, '::before');
+      if (auraCs && Number(auraCs.opacity) !== 0 && !masked(auraCs)) problems.push(`unclipped aura opacity=${auraCs.opacity}`);
+      const hasRim = rim.content !== 'none' && rim.display !== 'none' && Number(rim.opacity) !== 0;
+      if (hasRim && !masked(rim)) problems.push('unclipped rim');
+      if (!hasRim && !getComputedStyle(img).filter.includes('drop-shadow')) problems.push('no outline rim');
+      return problems;
+    };
+  });
   const all63Audit = await page.evaluate(async () => {
     const baseTrophies = Array.isArray(trophyData) ? trophyData.filter(t => /^(?:Spirit|Tribute|Legend)\s+of\s+/i.test(t?.name || '')) : [];
     const jpExtra = [
@@ -302,22 +317,13 @@ try {
       stage.innerHTML = `<div class="trophy-slot297 is-primary">${renderTrophyPlate(t, false)}</div>`;
       const slot = stage.querySelector('.trophy-slot297');
       const fx = stage.querySelector('.ver-trophy-fx108');
-      const aura = stage.querySelector('.ver-fx-aura108');
-      const img = stage.querySelector('.ver-fx-body108 img');
       const slotCs = getComputedStyle(slot);
       const fxCs = getComputedStyle(fx);
-      const auraCs = aura ? getComputedStyle(aura) : null;
-      const imgCs = img ? getComputedStyle(img) : null;
       if (slotCs.overflow !== 'visible') bad.push({ id: t.id, name: t.name, err: 'slot overflow=' + slotCs.overflow });
       if (fxCs.backgroundColor !== 'rgba(0, 0, 0, 0)' || fxCs.borderTopWidth !== '0px' || fxCs.boxShadow !== 'none') {
         bad.push({ id: t.id, name: t.name, err: 'fx box styling present' });
       }
-      if (auraCs && (Number(auraCs.opacity) !== 0 || auraCs.backgroundImage !== 'none')) {
-        bad.push({ id: t.id, name: t.name, err: `aura visible opacity=${auraCs.opacity} bg=${auraCs.backgroundImage}` });
-      }
-      if (!imgCs || (!imgCs.filter.includes('drop-shadow') && fx.dataset.verTier !== 'legend')) {
-        bad.push({ id: t.id, name: t.name, err: 'missing contour drop-shadow: ' + imgCs?.filter });
-      }
+      for (const err of titleEffectProblems(fx)) bad.push({ id: t.id, name: t.name, err });
     }
     stage.remove();
     return { count: trophies.length, bad };
@@ -331,21 +337,15 @@ try {
     const mobCheck = await page.evaluate(async () => {
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const stack = document.querySelector('#profilePage .player-home .trophy-stack297');
-      const aura = stack?.querySelector('.ver-fx-aura108');
-      const img = stack?.querySelector('.ver-fx-body108 img');
       return {
         stackOv: stack ? (stack.scrollWidth - stack.clientWidth) : 0,
         docOv: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        auraOp: aura ? Number(getComputedStyle(aura).opacity) : 0,
-        auraBg: aura ? getComputedStyle(aura).backgroundImage : 'none',
-        imgFilter: img ? getComputedStyle(img).filter : ''
+        effect: titleEffectProblems(stack?.querySelector('.ver-trophy-fx108'))
       };
     });
     assert.ok(mobCheck.stackOv <= 1, `Trophy stack overflow at ${vw}x${vh}: ${mobCheck.stackOv}px`);
     assert.ok(mobCheck.docOv <= 1, `Document overflow at ${vw}x${vh}: ${mobCheck.docOv}px`);
-    assert.equal(mobCheck.auraOp, 0, `Version trophy aura must have 0 opacity at ${vw}x${vh} (no purple rectangle!)`);
-    assert.equal(mobCheck.auraBg, 'none', `Version trophy aura must have no background at ${vw}x${vh}`);
-    assert.ok(mobCheck.imgFilter.includes('drop-shadow'), `Version trophy must keep alpha-contour drop-shadow at ${vw}x${vh}`);
+    assert.deepEqual(mobCheck.effect, [], `Version trophy effect follows the plate outline at ${vw}x${vh}`);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
 

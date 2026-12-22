@@ -55,6 +55,34 @@ try{
  assert.equal((await worker.fetch(new Request('https://avatar49.test/theme/'+invalid),{})).status,502,'mislabelled HTML cannot be served as image data');
 }finally{globalThis.fetch=original;}
 
+// Old theme ids resolve to the current image, and an unknown id gets the default mascot instead of a broken image.
+{
+ const fakeCtx = { waitUntil: () => {} };
+ const env = { DB: null };
+ // 1. Test /theme/irodori-sd-02 (the broken ID from user's screenshot)
+ const req1 = new Request('http://localhost/theme/irodori-sd-02?v=56');
+ const res1 = await worker.fetch(req1, env, fakeCtx);
+ assert.equal(res1.status, 200, '/theme/irodori-sd-02 should return 200 OK via alias redirection');
+ assert.equal(res1.headers.get('Content-Type'), 'image/webp', 'Should be image/webp');
+ const b1 = await res1.arrayBuffer();
+ assert(b1.byteLength > 1000, 'Image should have valid content');
+ // 2. Test /theme/irodori-sd-04 (canonical ID)
+ const req2 = new Request('http://localhost/theme/irodori-sd-04?v=56');
+ const res2 = await worker.fetch(req2, env, fakeCtx);
+ assert.equal(res2.status, 200, '/theme/irodori-sd-04 should return 200 OK');
+ const b2 = await res2.arrayBuffer();
+ assert.equal(b1.byteLength, b2.byteLength, 'Alias should resolve to the exact canonical asset');
+ // 3. Test /theme/irodori-sd-01 alias
+ const req3 = new Request('http://localhost/theme/irodori-sd-01?v=56');
+ const res3 = await worker.fetch(req3, env, fakeCtx);
+ assert.equal(res3.status, 200, '/theme/irodori-sd-01 should return 200 OK');
+ // 4. Test completely unknown theme ID fallback
+ const req4 = new Request('http://localhost/theme/unknown-character-xyz?v=56');
+ const res4 = await worker.fetch(req4, env, fakeCtx);
+ assert.equal(res4.status, 200, 'Unknown theme ID should fallback to default mascot and return 200 OK');
+ assert(res4.headers.get('Content-Type').startsWith('image/'), 'Should return an image MIME type');
+}
+
 const DB=localDB(),env={DB,DATA_KEY:'ae'.repeat(32)};
 async function call(path,method='GET',body,cookie=''){
  const r=await worker.fetch(new Request('https://avatar49.test'+path,{method,headers:{Origin:'https://avatar49.test',Cookie:cookie},...body?{body:JSON.stringify(body)}:{}}),env);

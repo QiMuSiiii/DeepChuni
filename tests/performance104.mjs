@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -8,7 +9,7 @@ const make=cached=>{
  for(const id of ['rankFilter','comboFilter','searchInput','minScore','maxScore','minOp','maxOp','minConstant','maxConstant'])fields['#'+id]={value:id==='rankFilter'?'0':''};
  fields['[name="playStatus"]:checked']={value:'all'};
  const ctx=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:s=>fields[s]||null,querySelectorAll:s=>{const m=s.match(/^\[data-group="(\w+)"\]:checked$/);return m?groups[m[1]].map(value=>({value})):[];},addEventListener(){}}});
- vm.runInContext(read('vendor/pinyin-pro-3.27.0.js')+'\n'+read('domain.js')+'\n'+(cached?read('performance-domain104.js')+'\n'+read('creator-search103.js')+'\n'+read('search104.js'):'')+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+read('features.js')+'\n'+read('refactor-domain.js')+'\n'+read('refactor.js').replace('\ninit();',''),ctx);
+ vm.runInContext(read('vendor/pinyin-pro-3.27.0.js')+'\n'+read('domain.js')+'\n'+(cached?read('performance-domain104.js')+'\n'+read('creator-search103.js')+'\n'+read('search104.js'):'')+'\n'+pageScripts(['app.js'])+'\n'+read('features.js')+'\n'+read('refactor-domain.js')+'\n'+read('refactor.js').replace('\ninit();',''),ctx);
  return {ctx,fields,groups,run:s=>vm.runInContext(s,ctx)};
 };
 const live=make(true),pure=make(false);
