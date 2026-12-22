@@ -867,6 +867,6 @@ Cloudflare Secret `PARTNER_BOTS`：
 ```
 
 - `allowGroups` 为空表示不限制群；建议上线后填入实际群号。
-- 由站方所有者用 `wrangler secret put PARTNER_BOTS` 更新，立即生效，不需要重新部署。不要在本地对生产运行 `wrangler deploy`（见 `AGENTS.md`）。
+- 由站方所有者用 `npx wrangler secret put PARTNER_BOTS --config deploy/cloudflare/wrangler.prod.jsonc` 更新。不要在本地对生产运行 `wrangler deploy`（见 `AGENTS.md`）。
 - 合作方接口：`POST /api/partner/v1/event`
 - 官方机器人接口保持不变：`/api/qq-bot/webhook`、`/api/qq-bot/webhook/<AppID>`

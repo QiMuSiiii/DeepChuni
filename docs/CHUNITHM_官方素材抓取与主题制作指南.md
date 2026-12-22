@@ -427,7 +427,7 @@ node scripts/dx-ui-audit.mjs --themes xvx,mate,paradiselost,star,origin,clean-li
 - [ ] **CSS 分层与令牌**：按 `docs/UI_DESIGN_SYSTEM.md` 与 `docs/ENGINEERING.md` 定义 `--ds-*` / `--hud-*` 语义令牌及移动端/低动效规则（接入 `splitCssMap198`，严禁新增 `:not(#_)` 或 `!important`）
 - [ ] **导出同步**：更新 `src/share-export.js`（`SHARE_EXPORT_THEMES108` + 弹窗切换卡）与 `src/features107.css`
 - [ ] **测试验证**：更新对应主题测试 → 运行 `dx-ui-audit.mjs` + `debt-check.mjs` + `first-load-budget.mjs` + `verify-release.mjs`
-- [ ] **安全发布**：先推 `dev` 测试站验证，再开 PR 合并 `main` 由自动部署工作流上线，并核验 `/healthz`、`/api/build` 与 `/theme/art-<id>-*` 200 响应
+- [ ] **安全发布**：用户要求或同意时先推 `dev` 测试站验证，再开 PR 合并 `main` 由自动部署工作流上线，并核验 `/healthz`、`/api/build` 与 `/theme/art-<id>-*` 200 响应
 
 ### 实战踩坑速查表
 
