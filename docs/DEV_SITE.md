@@ -126,7 +126,7 @@ git push origin dev
    - 点右上角「登录 / 注册」→「使用正式站 DeepChuni 账号登录 ↗」，即可导入自己的真实成绩只读快照；
    - 查看排行榜、群体统计、拟合定数、许愿墙与公开公告（来自正式站公开镜像 + 本地叠加）；
    - 访问 `/u/dev-rival-ace`、`/u/dev-edge-ui` 或在劲敌 1v1 中添加 `@dev-rival-ace` 验证展柜、劲敌与边界 UI。
-5. 正式上线前切回功能分支、同步最新 `origin/main` 后开 PR（**base: `main` ← compare: 功能分支**），CI 通过后合并。
+5. 正式上线前切回功能分支，用 `git merge origin/main` 同步最新正式版，再开 PR（**base: `main` ← compare: 功能分支**），CI 通过后合并。
 
 ---
 

@@ -73,7 +73,7 @@ npm run package:selfhost # 构建独立 Node.js / Docker 部署包（deploy/stan
 │   ├── validation/           # 各版本构建与验收 JSON 报告
 │   └── archive/              # v294 及以前的更新日志（update-logs/）、交接文档（handovers/）与开发进度历史
 ├── .github/                  # GitHub Actions CI 工作流、PR 与 Issue 模板
-├── AGENTS.md                 # 项目永久工程规范与版本基线记录
+├── AGENTS.md                 # 协作入口：文档索引、Git 授权、版本与安全规则
 ├── CONTRIBUTING.md           # 协作者上手指南、PR 规范与核心铁律
 ├── VERSION.json              # 当前版本元数据
 ├── CHANGELOG.md              # 各版本发布说明（唯一一处）
@@ -144,7 +144,8 @@ cd deploy/standalone && docker compose up -d --build
 - HTTP API 接口参考：[docs/API_REFERENCE.md](docs/API_REFERENCE.md)
 - NapCat / NoneBot 合作方接入：[docs/PARTNER_NAPCAT_API.md](docs/PARTNER_NAPCAT_API.md)
 - 本地开发调试工具箱：[docs/DEV_TOOLKIT.md](docs/DEV_TOOLKIT.md)
-- 项目永久规范与版本基线：[AGENTS.md](AGENTS.md)
+- 协作入口（文档索引、Git 授权、版本与安全规则）：[AGENTS.md](AGENTS.md)
+- 工程规则、测试策略与审查：[docs/ENGINEERING.md](docs/ENGINEERING.md)
 - 历史归档日志：[docs/archive/update-logs/](docs/archive/update-logs/) · [docs/archive/handovers/](docs/archive/handovers/) · [开发进度历史](docs/archive/DEVELOPMENT_PROGRESS_HISTORY.md)
 
 ---

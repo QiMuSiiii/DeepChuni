@@ -17,7 +17,7 @@ npm run dx:doctor
 npm run dx:online
 ```
 自动检查：
-- `VERSION.json` 与 `package.json`（不一致报错）、`build-info.json`、`CHANGELOG.md` 首条与 `AGENTS.md` 交接版本（不一致告警）版本对齐（部署记录见 `docs/DEPLOYMENT_RECORDS.md`）；
+- `VERSION.json` 与 `package.json`（不一致报错）、`build-info.json` 与 `CHANGELOG.md` 首条（不一致告警）版本对齐（部署记录见 `docs/DEPLOYMENT_RECORDS.md`）；
 - 三端运行时（`worker/index.js`、`dist/server/index.js`、`deploy/standalone/app.mjs`）SHA-256 一致性；
 - 扫描 `src/` 与 `scripts/` 中晚于 `worker/index.js` 修改的未编译文件及尚未接入 `compose.mjs` 的模块；
 - 校验 `src/app.js`、`src/server.js`、`src/admin.mjs` 的关键字符串切片锚点与语法；
@@ -87,7 +87,7 @@ npm run dx:test:recent
 # 失败即停并输出错误栈
 node scripts/dx-test.mjs --unit --bail
 ```
-> 正式发版全量门禁仍使用 `npm test`（`node scripts/test.mjs`）。
+> 完整回归使用 `npm test`（`node scripts/test.mjs`），由 CI 运行；本地跑哪些见 `docs/ENGINEERING.md` 第 4 节。
 
 ---
 
@@ -99,6 +99,8 @@ npm run dx:ui
 # 快速指定视口、主题或页签：
 node scripts/dx-ui-audit.mjs --widths 390,1440 --themes xvx,paradiselost --tabs profile,community,leaderboard
 ```
+默认宽度用于快速检查；验收界面改动加 `--all-viewports`，覆盖 `docs/UI_DESIGN_SYSTEM.md` 第 6 节的必测 6 视口。
+
 自动检测横向溢出元素定位、`paradiselost` 意外大白块、角色全身/大头 `object-fit` 边界以及浏览器 `pageerror`，截图与报告输出至 `.work/dx-ui-audit/<timestamp>/`。
 
 ### 6. 构建产物指纹对比：`npm run dx:fingerprint`
@@ -155,6 +157,8 @@ CSS 收敛、合并、搬移与前端覆盖链折叠的判定器。分别组装�
 ---
 
 ## 二、 OpenCode 专用子 Agent、斜杠指令与技能（`.opencode/`）
+
+> `.opencode/` 被 `.gitignore` 忽略，不随仓库分发。检出里没有这个目录，或使用其他工具时，跳过本节，直接用第一节的命令。
 
 ### 1. 五个项目专属子 Agent（`.opencode/agents/`）
 主 Agent 可通过 `subagent` 工具并行派发以下后台子会话：
