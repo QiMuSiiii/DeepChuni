@@ -1,10 +1,11 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
 const c=vm.createContext({localStorage:{getItem:()=>null},console,setTimeout,clearTimeout,document:{querySelector:()=>null,querySelectorAll:()=>[]}});
 const domain=await readFile(new URL('../src/domain.js',import.meta.url),'utf8');
-vm.runInContext(domain+'\n'+source.slice(0,source.indexOf("$('#bindBtn').onclick=")),c);
+vm.runInContext(domain+'\n'+pageScripts(['app.js']),c);
 const run=code=>vm.runInContext(code,c);
 const fixtures=[
  {score:1010000,full_combo:'alljusticecritical'},

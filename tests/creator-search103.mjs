@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
@@ -7,7 +8,7 @@ import {createHash} from 'node:crypto';
 const read=path=>fs.readFile('src/'+path,'utf8');
 const app=await read('app.js'),features=await read('features.js');
 const context=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:()=>null,querySelectorAll:()=>[]}});
-vm.runInContext((await read('vendor/pinyin-pro-3.27.0.js'))+'\n'+await read('domain.js')+'\n'+await read('creator-search103.js')+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+features.replace(/\ninit\(\);\s*$/,'')+'\nconst CHUNIREC_SONG_IDS91={};\n'+await read('community.js'),context);
+vm.runInContext((await read('vendor/pinyin-pro-3.27.0.js'))+'\n'+await read('domain.js')+'\n'+await read('creator-search103.js')+'\n'+pageScripts(['app.js'])+'\n'+features.replace(/\ninit\(\);\s*$/,'')+'\nconst CHUNIREC_SONG_IDS91={};\n'+await read('community.js'),context);
 const run=code=>vm.runInContext(code,context);
 run(`var master103={id:701,level_index:3,title:'Fixture',artist:'sasakure. UK x DECO*27',note_designer:'ロシェ＠ペンギン supported by ぴちネコ'};
  var expert103={...master103,level_index:2,note_designer:'譜面-100号'};

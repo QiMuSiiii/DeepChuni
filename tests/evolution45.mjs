@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import {frontendSupport67} from './frontend-support67.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -9,7 +10,7 @@ const context=vm.createContext({console,TextDecoder,TextEncoder,setTimeout,clear
 let app=await readFile('src/app.js','utf8');
 const files=['domain.js','features.js','refactor-domain.js','insights-domain.js','community.js','csv-import.js','json-import.js','import-review.js','refactor.js','theme-controller.js','share-export.js','evolution.js'];
 const texts=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
-vm.runInContext(frontendSupport67+'\n'+texts[0]+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+texts.slice(1).map(s=>s.replace('\ninit();','')).join('\n'),context);
+vm.runInContext(frontendSupport67+'\n'+texts[0]+'\n'+pageScripts(['app.js'])+'\n'+texts.slice(1).map(s=>s.replace('\ninit();','')).join('\n'),context);
 const run=s=>vm.runInContext(s,context);
 run("siteUser=null;baseCatalog=cn;catalog=cn;makeCharts();preferences=()=>({});setRows=()=>{};current=demoAccount('perfect');queryCatalog=jp;libraryRegion='jp';constantVersion=25000;syncDemoForScope();");
 assert.equal(run('current.demoScope'),'sample-rainbow:jp:25000');

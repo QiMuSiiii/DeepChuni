@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
@@ -5,7 +6,7 @@ const [domain,app,features,rules,ui]=await Promise.all(['domain.js','app.js','fe
 const fields={};for(const id of ['rankFilter','comboFilter','searchInput','minScore','maxScore','minOp','maxOp','minConstant','maxConstant'])fields['#'+id]={value:id==='rankFilter'?'0':''};fields['#progress']={innerHTML:''};fields['#scopeNote']={textContent:''};fields['[name="playStatus"]:checked']={value:'all'};
 const groups={diff:['3','4'],level:[],version:[],genre:[]};
 const c=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:s=>fields[s]||null,querySelectorAll:s=>{const m=s.match(/^\[data-group="(\w+)"\]:checked$/);return m?(groups[m[1]]||[]).map(value=>({value})):[]},addEventListener:()=>{}}});
-vm.runInContext(domain+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+features+'\n'+rules+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
+vm.runInContext(domain+'\n'+pageScripts(['app.js'])+'\n'+features+'\n'+rules+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
 c.fixture=[{id:1,title:'Alpha',artist:'A',level_index:3,level:'14',constant:14,maxOp:85,op:85,played:true,score:1010000,full_combo:'alljusticecritical'},{id:2,title:'Omega',artist:'A',level_index:3,level:'15',constant:15,maxOp:90,op:83,played:true,score:1006000,full_combo:'fullcombo'},{id:2,title:'Omega',artist:'A',level_index:4,level:'15+',constant:15.5,maxOp:92.5,op:82,played:true,score:1000000}];
 run('rows=fixture;renderOverview=s=>{capture=s};renderFilteredProgress()');assert.equal(run('capture.n'),2);assert.equal(run('capture.personal'),true);assert.equal(run('capture.opSongs'),2);
 groups.level=['15+'];run('renderFilteredProgress()');assert.equal(run('capture.n'),0);assert.equal(run('capture.op'),0);assert.equal(run('capture.max'),0);assert.equal(run('capture.personal'),true);

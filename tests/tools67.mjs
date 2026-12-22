@@ -1,9 +1,10 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import worker from '../worker/index.js';
 const app=fs.readFileSync('src/app.js','utf8'),ctx=vm.createContext({console,localStorage:{getItem:()=>null},document:{querySelector:()=>null,querySelectorAll:()=>[]},setTimeout,clearTimeout});
-const code=['domain.js','score-domain.js'].map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n')+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+['refactor-domain.js','insights-domain.js','tools67.js','interface67.js'].map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n');vm.runInContext(code,ctx);const run=s=>vm.runInContext(s,ctx);
+const code=['domain.js','score-domain.js'].map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n')+'\n'+pageScripts(['app.js'])+'\n'+['refactor-domain.js','insights-domain.js','tools67.js','interface67.js'].map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n');vm.runInContext(code,ctx);const run=s=>vm.runInContext(s,ctx);
 const read=async(region,version)=>(await worker.fetch(new Request('https://tools67.test/api/catalog/query?region='+region+'&constantVersion='+version),{LXNS_CATALOG_VERSION:'24000'})).json();ctx.cn=await read('cn',24500);ctx.jp=await read('jp',25000);
 for(const [name,region,version] of [['cn','cn',24500],['jp','jp',25000]]){
  run(`var source67=${name},chart67=chartsForCatalog(source67),demo67=buildDemo(DEMO_PRESETS.find(x=>x.id==='sample-silver'),chart67,${version},{region:'${region}'}),all67=rowsForCharts(chart67,demo67.scores,{}),advice67=ratingSongAdvice(all67,{region:'${region}',version:${version}});`);

@@ -1,9 +1,10 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 const app=await readFile('src/app.js','utf8'),domain=await readFile('src/domain.js','utf8'),refactor=await readFile('src/refactor-domain.js','utf8');
 const c=vm.createContext({localStorage:{getItem:()=>null},console,setTimeout,clearTimeout,document:{querySelector:()=>null,querySelectorAll:()=>[]}});
-vm.runInContext(domain+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+refactor,c);const run=s=>vm.runInContext(s,c);
+vm.runInContext(domain+'\n'+pageScripts(['app.js'])+'\n'+refactor,c);const run=s=>vm.runInContext(s,c);
 for(const [board,n]of [['none',1],['silver',2],['gold',3],['platina',4],['rainbow',5]]){assert.equal(run(`allowedBoards('${board}').length`),n);assert.equal(run(`validBoardChoice('rainbow','${board}')`),board,'an unearned board is clamped to the unlocked one')}
 assert.equal(run("validBoardChoice('gold','rainbow')"),'gold');assert.equal(run("validBoardChoice('platina','gold')"),'gold');
 const catalog=JSON.parse(await readFile('src/catalog-24000.json','utf8'));c.catalogFixture=catalog;run('catalog=catalogFixture;makeCharts()');
@@ -23,7 +24,7 @@ console.log('Passed R03/R04/R12/R17: board permissions, seven consistent demos, 
 const features=await readFile('src/features.js','utf8'),refactorUI=await readFile('src/refactor.js','utf8');
 const fields={};for(const id of ['rankFilter','comboFilter','searchInput','minScore','maxScore','minOp','maxOp'])fields['#'+id]={value:id==='rankFilter'?'0':''};
 const ui=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:s=>fields[s]||null,querySelectorAll:()=>[],addEventListener:()=>{}}});
-vm.runInContext(domain+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+features+'\n'+refactor+'\n'+refactorUI.replace('\ninit();',''),ui);
+vm.runInContext(domain+'\n'+pageScripts(['app.js'])+'\n'+features+'\n'+refactor+'\n'+refactorUI.replace('\ninit();',''),ui);
 ui.levelFixture=['14','15','13+','15+','14+','13'].map(level=>({level}));
 assert.equal(vm.runInContext("groupedCohorts(levelFixture,'level').map(([level])=>level).join(',')",ui),'15+,15,14+,14,13+,13');
 console.log('Passed: category levels descend with + before the matching integer level.');

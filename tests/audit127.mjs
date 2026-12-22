@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
@@ -29,7 +30,7 @@ const domainSrc = await fs.readFile('src/domain.js', 'utf8');
 const feat107Src = await fs.readFile('src/features107.js', 'utf8');
 const oneJFnMatch = feat107Src.match(/function isOneJusticeAJ108[\s\S]*?\n\}/);
 assert.ok(oneJFnMatch, 'isOneJusticeAJ108 must exist in src/features107.js');
-vm.runInContext(domainSrc + '\n' + appSrc.slice(0, appSrc.indexOf("$('#bindBtn').onclick=")) + '\n' + oneJFnMatch[0], ctx);
+vm.runInContext(domainSrc + '\n' + pageScripts(['app.js']) + '\n' + oneJFnMatch[0], ctx);
 const run = s => vm.runInContext(s, ctx);
 
 // 1. Single-chart OP Calculator free lamp selection (no AJC option, no UI interlock) + exact 1,010,000 AJC bonus
@@ -76,7 +77,7 @@ assert.equal(mergedRecOnly.avg, null, 'Merged mode must NOT fall back to chunire
 const insightsSrc = await fs.readFile('src/insights-domain.js', 'utf8');
 const tools67Src = await fs.readFile('src/tools67.js', 'utf8');
 const adviceCtx = vm.createContext({console, localStorage:{getItem:()=>null}, document:{querySelector:()=>null, querySelectorAll:()=>[], addEventListener:()=>{}}});
-vm.runInContext(domainSrc + '\n' + appSrc.slice(0, appSrc.indexOf("$('#bindBtn').onclick=")) + '\n' + insightsSrc + '\n' + tools67Src, adviceCtx);
+vm.runInContext(domainSrc + '\n' + pageScripts(['app.js']) + '\n' + insightsSrc + '\n' + tools67Src, adviceCtx);
 adviceCtx.b50Pool = [
  ...Array.from({length: 30}, (_, i) => ({id: 100 + i, title: 'Old ' + i, level_index: 3, level: '14+', songVersion: 20000, chartVersion: 20000, version: 20000, constant: 14.9, score: 1009000, rating: 17.05, played: true})),
  {id: 500, title: 'Too Low Const', level_index: 3, level: '14', songVersion: 20000, chartVersion: 20000, version: 20000, constant: 14.4, score: 990000, rating: 15.00, played: true},

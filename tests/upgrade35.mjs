@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import {frontendSupport67} from './frontend-support67.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -13,7 +14,7 @@ const ctx=vm.createContext({
  document:{querySelector:()=>({close:()=>events.push('closed')}),querySelectorAll:()=>[],addEventListener:()=>{}}
 });
 const run=s=>vm.runInContext(frontendSupport67+'\n'+s,ctx);
-run([domain,app.slice(0,app.indexOf("$('#bindBtn').onclick=")),features,rules,csv,json,ui.replace('\ninit();','')].join('\n'));
+run([domain,pageScripts(['app.js']),features,rules,csv,json,ui.replace('\ninit();','')].join('\n'));
 const record={musicId:1091,level:3,playCount:7,scoreMax:1009939,missCount:0,maxComboCount:1643,isFullCombo:true,isAllJustice:true,isSuccess:2,fullChain:0,maxChain:0,isLock:false,theoryCount:0,ext1:0,scoreRank:13};
 const parse=(data,raw=false)=>{
  ctx.input=raw?data:JSON.stringify(data);
