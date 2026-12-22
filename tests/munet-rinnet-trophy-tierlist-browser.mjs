@@ -286,7 +286,7 @@ try {
   // itself (--ver-mask), so no rectangular box can show. The image keeps an outline rim.
   await page.evaluate(() => {
     window.titleEffectProblems = fx => {
-      const problems = [], masked = cs => (cs.maskImage || cs.webkitMaskImage || 'none') !== 'none';
+      const problems = [], masked = cs => (cs.maskImage || cs.webkitMaskImage || '').includes('url(');
       const aura = fx?.querySelector('.ver-fx-aura108'), img = fx?.querySelector('.ver-fx-body108 img');
       if (!fx || !img) return ['no effect plate'];
       const auraCs = aura && getComputedStyle(aura), rim = getComputedStyle(fx, '::before');

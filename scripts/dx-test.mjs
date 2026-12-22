@@ -58,7 +58,7 @@ if(positionals.length){
  console.log(`${files.length} changed file(s) since ${base.slice(0,9)}: CI runs ${plan.scope==='full'?'all':plan.scope==='none'?'no':plan.tests.length} browser tests`);
  names=names.filter(n=>testKind(n)==='node');
 }
-const skip=!positionals.length&&!o.all&&files.every(f=>/\.md$|^LICENSE$/.test(f));
+const skip=!positionals.length&&!o.all&&files.length>0&&files.every(f=>/\.md$|^LICENSE$/.test(f));
 if(skip)console.log('Only documents changed: build and tests skipped (--all runs them; CI always runs the Node tests).');
 else{
  const stamp=buildStamp();
