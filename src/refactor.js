@@ -203,18 +203,18 @@ function render(){
  }
  applyAccessUI();
  updateSidebarQuickStats();
- if(current.empty&&!['community','calculator','records','leaderboard','games'].includes(requested)){
-  for(const id of ['versionPage','communityPage','leaderboardPage','gamesPage','achievementConsole','stats','scopeNote','filterPanel','mobileFilterBtn','categoryExplorer','recordsTools','constantTools','opTools','viewNote','listHeader','searchRow','selectedFilters','cards','pagination','dataHealth','calculatorPage'])if($('#'+id))$('#'+id).hidden=true;
+ if(current.empty&&!['community','calculator','records','leaderboard','games','activity'].includes(requested)){
+  for(const id of ['versionPage','communityPage','leaderboardPage','gamesPage','activityPage','achievementConsole','stats','scopeNote','filterPanel','mobileFilterBtn','categoryExplorer','recordsTools','constantTools','opTools','viewNote','listHeader','searchRow','selectedFilters','cards','pagination','dataHealth','calculatorPage'])if($('#'+id))$('#'+id).hidden=true;
   $('#profilePage').hidden=false;renderHome();$('#globalSync').textContent='绑定数据源';$('#globalSync').disabled=false;return;
  }
  const mapped={records:recordsView==='all'?'all':recordsView==='recents'?'recents':recordsView==='selection'?'selection':'b50',versions:'profile',op:'categories'}[requested]||requested;
- if(!['profile','versions','community','calculator','op','leaderboard','games'].includes(requested)){tab=mapped;renderBase(true,true,requested==='records'&&recordsView!=='all');tab=requested;syncPrimaryNavTabs201(requested);}
+ if(!['profile','versions','community','calculator','op','leaderboard','games','activity'].includes(requested)){tab=mapped;renderBase(true,true,requested==='records'&&recordsView!=='all');tab=requested;syncPrimaryNavTabs201(requested);}
  const waitingForHistorical=isEarlyHistoricalConstant(constantVersion)&&!queryCatalog;
- const standalone=['profile','versions','community','calculator','leaderboard','games'].includes(requested),showProgress=!waitingForHistorical&&(requested==='op'||requested==='records'&&recordsView==='all'),bestView=bestRecordsView();
+ const standalone=['profile','versions','community','calculator','leaderboard','games','activity'].includes(requested),showProgress=!waitingForHistorical&&(requested==='op'||requested==='records'&&recordsView==='all'),bestView=bestRecordsView();
  const isRecentsView=requested==='records'&&recordsView==='recents';
- $('#dataHealth').hidden=true;$('#profilePage').hidden=requested!=='profile';$('#versionPage').hidden=requested!=='versions';$('#communityPage').hidden=requested!=='community';if($('#leaderboardPage'))$('#leaderboardPage').hidden=requested!=='leaderboard';if($('#gamesPage'))$('#gamesPage').hidden=requested!=='games';$('#achievementConsole').hidden=!showProgress;$('#stats').hidden=true;$('#scopeNote').hidden=true;$('#filterSummary').hidden=true;$('#calculatorPage').hidden=requested!=='calculator';$('#filterPanel').hidden=standalone||isRecentsView||bestView&&!b50Filtered;$('#mobileFilterBtn').hidden=standalone||isRecentsView||bestView&&!b50Filtered;
+ $('#dataHealth').hidden=true;$('#profilePage').hidden=requested!=='profile';$('#versionPage').hidden=requested!=='versions';$('#communityPage').hidden=requested!=='community';if($('#leaderboardPage'))$('#leaderboardPage').hidden=requested!=='leaderboard';if($('#gamesPage'))$('#gamesPage').hidden=requested!=='games';if($('#activityPage'))$('#activityPage').hidden=requested!=='activity';$('#achievementConsole').hidden=!showProgress;$('#stats').hidden=true;$('#scopeNote').hidden=true;$('#filterSummary').hidden=true;$('#calculatorPage').hidden=requested!=='calculator';$('#filterPanel').hidden=standalone||isRecentsView||bestView&&!b50Filtered;$('#mobileFilterBtn').hidden=standalone||isRecentsView||bestView&&!b50Filtered;
  $('#categoryExplorer').hidden=requested!=='op'||waitingForHistorical;$('#recordsTools').hidden=requested!=='records';$('#constantTools').hidden=!['records','profile','op'].includes(requested);$('#opTools').hidden=requested!=='calculator';$('#viewNote').hidden=true;$('#b50Detail')?.remove();
- if(requested==='calculator'){calculator();ratingCalculator();}if(requested==='profile'){renderQueryTools();renderHome();}if(requested==='versions')renderVersionPage();if(requested==='op'){renderQueryTools();if(!waitingForHistorical){renderGroups();renderFilteredProgress();}}if(requested==='community')renderCommunityPage();if(requested==='leaderboard'&&typeof renderLeaderboardPage107==='function')renderLeaderboardPage107();if(requested==='games'&&typeof window.DeepChuniArcade151?.renderGamesTab==='function')window.DeepChuniArcade151.renderGamesTab();
+ if(requested==='calculator'){calculator();ratingCalculator();}if(requested==='profile'){renderQueryTools();renderHome();}if(requested==='versions')renderVersionPage();if(requested==='op'){renderQueryTools();if(!waitingForHistorical){renderGroups();renderFilteredProgress();}}if(requested==='community')renderCommunityPage();if(requested==='leaderboard'&&typeof renderLeaderboardPage107==='function')renderLeaderboardPage107();if(requested==='games'&&typeof window.DeepChuniArcade151?.renderGamesTab==='function')window.DeepChuniArcade151.renderGamesTab();if(requested==='activity'&&typeof window.openActivityHub==='function')window.openActivityHub();
  if(requested==='records'){renderRecordTools();renderQueryTools();if(queryCatalog)renderRankingList();$('#searchRow').hidden=bestView&&!b50Filtered;$('#sortSelect').hidden=bestView||recordsView==='recents';$('#sortDirection').hidden=bestView||recordsView==='recents';$('#sortDirection').textContent=scoreSortDirection==='asc'?'↑ 升序':'↓ 降序';$('#selectedFilters').hidden=recordsView==='recents'||(bestView&&!b50Filtered);if(recordsView==='all'&&queryCatalog)renderFilteredProgress();if(queryBusy||!queryCatalog){for(const id of ['achievementConsole','listHeader','searchRow','viewNote','selectedFilters','cards','pagination'])$('#'+id).hidden=true;}}
  if(goalKeys&&requested==='records'&&recordsView==='all'){list=rows.filter(r=>goalKeys.has(key(r))).filter(listFilter).sort((a,b)=>compareScoreRows(a,b,$('#sortSelect').value,scoreSortDirection));$('#listTitle').innerHTML='称号条件谱面 <small>'+list.length+' 张</small>';renderCards();}
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
@@ -789,11 +789,17 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
  const synced267=syncedProvider267&&!theoretical&&typeof syncedPlayerStats==='function'?syncedPlayerStats(syncedProvider267,current?.player):null;
  const syncedOpHTML267=synced267&&synced267.op!=null?`<span class="player-op-value net-op272" title="${syncedProvider267==='lxns'?'落雪':syncedProvider267==='rinnet'?'RinNET':syncedProvider267==='shironet'?'ShiroNet':syncedProvider267==='munet'?'MuNET':syncedProvider267==='json'?'导出存档':'NET'} 同步：游戏内游玩后才会更新${synced267.at?' · 最终游玩 '+esc(synced267.at):''}"><span class="op-label198">显示超越之力<span class="op-colon198">：</span></span><b>${opFixed(synced267.op)}${synced267.opPct!=null?` (${opFixed(synced267.opPct)}%)`:''}</b></span>`:'';
  const equippedTrophies297=theoretical?[]:(typeof selectedTrophies297==='function'?selectedTrophies297(trophyData,pref,p):(t?[t]:[]));
- const homeTrophyMarkup297=renderTrophyStack297(equippedTrophies297,theoretical);
+ const devEq=!demo&&!isPreview197&&!theoretical&&isDevSite?.()?session79?.devEconomy?.equipped:null;
+ if(devEq&&Object.values(devEq).some(Boolean)&&!window.renderSiteTrophyHtml&&!window.__dcHomeEqWarm){window.__dcHomeEqWarm=1;window.ensureActivityHubChunk198?.().then(()=>{if(tab==='profile')renderHome();}).catch(()=>{window.__dcHomeEqWarm=0;});}
+ const siteTrophyHtml=devEq?.site_trophy&&window.renderSiteTrophyHtml?`<div class="equipped-trophy top-trophy dc-home-site-trophy">${window.renderSiteTrophyHtml(devEq.site_trophy)}</div>`:'';
+ const homeTrophyMarkup297=siteTrophyHtml||renderTrophyStack297(equippedTrophies297,theoretical);
+ const homeAvInner=`<span class="avatar-clip138"><img class="avatar-head138" src="${esc(devEq?.avatar?.assetUrl||avatarHeadURL(pref))}" alt="玩家头像"></span>`;
+ const homeAvMarkup=devEq?.avatar_frame&&window.renderAvatarFrameHtml?window.renderAvatarFrameHtml(homeAvInner,devEq.avatar_frame,{size:'lg'}):homeAvInner;
+ const homeBadgeMarkup=devEq?.profile_badge&&window.renderProfileBadgeHtml?window.renderProfileBadgeHtml(devEq.profile_badge):'';
  const homePenguinMarkup297=(siteUser&&!demo&&!isPreview197&&!theoretical&&pref.showHomePenguin!==false&&typeof window!=='undefined'&&typeof window.buildPenguinStageHtml244==='function')
   ?`<section class="home-penguin-card297" id="homeVirtualAvatar297" aria-label="我的企鹅"><div class="home-penguin-head297"><h3>我的企鹅</h3><span class="home-penguin-jump-hint297">企鹅装扮 →</span></div><button type="button" class="home-penguin-stage-btn297" id="homePenguinJumpBtn297" aria-label="点击前往收藏品进度 - 我的角色 - 我的企鹅"><div class="home-penguin-stage-shell297"><div class="pg244-stage home-penguin-stage297">${window.buildPenguinStageHtml244()}</div></div></button></section>`
   :'';
- $('#profilePage').innerHTML=`${homeSourceBarHTML226()}<article class="player-home compact-profile possession-${pref.board}${theoretical?' theoretical-profile':''}${!theoretical&&!equippedTrophies297.length?' has-no-trophy297':''}">${theoretical?theoryStormMarkup():'<span class="board-orbital-rim144" aria-hidden="true"></span>'}<div class="profile-top"><span>${theoretical?'全理论值演示':isPreview197?'免注册 B50 预览':demo?'演示档案':'CHUNITHM'}</span><span>${BOARD_LABELS[pref.board]}</span></div>${homeTrophyMarkup297}<div class="compact-player"><button class="avatar-edit" id="editAvatar" aria-label="编辑头像"><span class="avatar-clip138"><img class="avatar-head138" src="${esc(avatarHeadURL(pref))}" alt="玩家头像"></span></button><div class="compact-name"><h2>${esc(profilePlayerName())}</h2><div class="friend-code ${isHidden?'is-hidden':''}" id="homeFriendCodeBox"><span id="homeFriendCodeText">${friendCodeDisplay}</span>${!theoretical&&!demo&&!isPreview197&&rawFriendCode?`<button type="button" class="btn-code-toggle" id="toggleFriendCodeBtn" aria-controls="homeFriendCodeText" title="${isHidden?'点击临时查看好友码':'点击隐藏好友码'}" aria-label="切换好友码显隐">${PROFILE_VISIBILITY_ICON}</button>`:''}</div>${profileLevelCluster120}${profileCharacterLevel}</div><div class="profile-rating" role="group" aria-label="Rating">${ratingMarkup(recalculated?.value??null,true)}<button type="button" class="rule-help-btn198 is-rating" id="ratingRuleBtn198" popovertarget="ratingRulePopover198" aria-label="查看 Rating 计算口径" title="查看 Rating 计算口径">?</button>${profileClassEmblem120}</div></div><div class="profile-bottom"><div class="compact-op"><span class="op-lines272"><span class="player-op-value"><span class="op-label198">玩家 OP<button type="button" class="rule-help-btn198 is-inline" id="opRuleBtn198" popovertarget="opRulePopover198" aria-label="查看玩家 OP 计算口径" title="查看玩家 OP 计算口径">?</button><span class="op-colon198">：</span></span><b>${opFixed(localOP?.op)} / ${opFixed(localOP?.max)}</b></span>${syncedOpHTML267}</span><strong>${localOP?`${localOP.missing?'≥ ':''}${localOP.max?opFixed(localOP.pct):'—'}<small>%</small>`:'—'}</strong></div><div class="profile-op-next">${homeGapMarkup}</div>${homeActions}</div></article>${homePenguinMarkup297}${ratingPopHtml198}${opPopHtml198}`;
+ $('#profilePage').innerHTML=`${homeSourceBarHTML226()}<article class="player-home compact-profile possession-${pref.board}${theoretical?' theoretical-profile':''}${!theoretical&&!equippedTrophies297.length&&!siteTrophyHtml?' has-no-trophy297':''}">${theoretical?theoryStormMarkup():'<span class="board-orbital-rim144" aria-hidden="true"></span>'}<div class="profile-top"><span>${theoretical?'全理论值演示':isPreview197?'免注册 B50 预览':demo?'演示档案':'CHUNITHM'}</span><span>${BOARD_LABELS[pref.board]}</span></div>${homeTrophyMarkup297}<div class="compact-player"><button class="avatar-edit" id="editAvatar" aria-label="编辑头像">${homeAvMarkup}</button><div class="compact-name"><div class="compact-name-line"><h2>${esc(profilePlayerName())}</h2>${homeBadgeMarkup}</div><div class="friend-code ${isHidden?'is-hidden':''}" id="homeFriendCodeBox"><span id="homeFriendCodeText">${friendCodeDisplay}</span>${!theoretical&&!demo&&!isPreview197&&rawFriendCode?`<button type="button" class="btn-code-toggle" id="toggleFriendCodeBtn" aria-controls="homeFriendCodeText" title="${isHidden?'点击临时查看好友码':'点击隐藏好友码'}" aria-label="切换好友码显隐">${PROFILE_VISIBILITY_ICON}</button>`:''}</div>${profileLevelCluster120}${profileCharacterLevel}</div><div class="profile-rating" role="group" aria-label="Rating">${ratingMarkup(recalculated?.value??null,true)}<button type="button" class="rule-help-btn198 is-rating" id="ratingRuleBtn198" popovertarget="ratingRulePopover198" aria-label="查看 Rating 计算口径" title="查看 Rating 计算口径">?</button>${profileClassEmblem120}</div></div><div class="profile-bottom"><div class="compact-op"><span class="op-lines272"><span class="player-op-value"><span class="op-label198">玩家 OP<button type="button" class="rule-help-btn198 is-inline" id="opRuleBtn198" popovertarget="opRulePopover198" aria-label="查看玩家 OP 计算口径" title="查看玩家 OP 计算口径">?</button><span class="op-colon198">：</span></span><b>${opFixed(localOP?.op)} / ${opFixed(localOP?.max)}</b></span>${syncedOpHTML267}</span><strong>${localOP?`${localOP.missing?'≥ ':''}${localOP.max?opFixed(localOP.pct):'—'}<small>%</small>`:'—'}</strong></div><div class="profile-op-next">${homeGapMarkup}</div>${homeActions}</div></article>${homePenguinMarkup297}${ratingPopHtml198}${opPopHtml198}`;
  wireHomeSourceBar226();
  const jumpMyPenguin297=()=>{
   if(typeof window!=='undefined'&&window.DeepChuni107?.setMyCharaSubMode)window.DeepChuni107.setMyCharaSubMode('penguin');
@@ -1013,50 +1019,8 @@ function mountProfileEnhancements198(profilePage,isPreview,theoretical){
 
 let onboardingProvider197='fish';
 function openCnUploadGuideDialog197(){
- let dlg=document.getElementById('cnUploadGuideDialog197');
- if(!dlg){
-  dlg=document.createElement('dialog');
-  dlg.id='cnUploadGuideDialog197';
-  dlg.className='onboard197-dialog';
-  dlg.setAttribute('aria-labelledby','cnUploadGuideTitle197');
-  dlg.innerHTML=`
-   <form method="dialog" class="dialoghead">
-    <h2 id="cnUploadGuideTitle197">国服首次传分说明</h2>
-    <button type="submit" class="textbtn" value="close" aria-label="关闭指引">关闭</button>
-   </form>
-   <p class="onboard197-dialog-lead">第一次查中二节奏国服成绩，需要先在落雪或水鱼完成一次传分，之后可同步到本站。登录本站后也可在「绑定数据源」中使用 DeepChuni 微信直连，无需第三方查分器。</p>
-   <ol class="onboard197-steps">
-    <li>
-     <b>第 1 步 · 注册国服查分器</b>
-     <p>选择 <b>落雪查分器</b>（<code>maimai.lxns.net</code>，支持完整全曲成绩与角色信息）或 <b>水鱼查分器</b>（<code>diving-fish.com</code>），注册并登录账号。</p>
-    </li>
-    <li>
-     <b>第 2 步 · 微信端同步一次机厅成绩</b>
-     <p>在查分器教程页开启本地代理或使用小程序/传分脚本，在微信「舞萌｜中二」公众号内进入中二节奏成绩页，等待自动上传完成。</p>
-    </li>
-    <li>
-     <b>第 3 步 · 回到 DeepChuni 查看 B50 与全曲 OP</b>
-     <p>传分后，可在主页「预览 B50」输入水鱼用户名或落雪好友码试看；登录本站并授权落雪或水鱼后，可保存成长曲线并使用 QQ 机器人查分。</p>
-    </li>
-   </ol>
-   <div class="onboard197-dialog-actions">
-    <button type="button" class="btn gold" id="guideGoLogin197">前往登录 / 一键授权</button>
-    <button type="button" class="btn" id="guideGoPreview197">我已传分，预览 B50</button>
-   </div>`;
-  dlg.addEventListener('close',()=>{dlg.returnValue='';});
-  dlg.querySelector('#guideGoLogin197')?.addEventListener('click',()=>{
-   if(typeof renderAccountCenter==='function')renderAccountCenter();
-   show('siteAccountDialog');
-  });
-  dlg.querySelector('#guideGoPreview197')?.addEventListener('click',()=>{
-   dlg.close('preview');
-   try{localStorage.removeItem('chuni-onboard197-dismissed');}catch{}
-   if(tab==='profile')renderHome();
-   setTimeout(()=>document.getElementById('previewQuery197')?.focus(),40);
-  });
-  document.body.append(dlg);
- }
- if(typeof DialogStack!=='undefined')DialogStack.open(dlg);else if(!dlg.open)dlg.showModal();
+ if(typeof globalThis.__openCnUploadGuideDialog197==='function')return globalThis.__openCnUploadGuideDialog197();
+ if(typeof ensureChunk198==='function')return ensureChunk198('tools').then(()=>globalThis.__openCnUploadGuideDialog197?.()).catch(()=>toast('指引加载失败，请重试'));
 }
 
 function mountOnboardingAndPreview197(profilePage,isPreview){

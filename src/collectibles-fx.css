@@ -1,0 +1,557 @@
+/* DeepChuni Dev-Site · Curated CHUNITHM Cosmetic FX Presets & Shared Equipment Components
+   Layered in @layer components for clean cascade harmony across all 11 official SEGA art themes + Clean Light/Dark. */
+@layer components {
+  @keyframes dcFxSweep {
+    0%, 82% {
+      transform: translate3d(-165%, 0, 0) skewX(-24deg);
+      opacity: 0;
+    }
+    86% {
+      opacity: 0.86;
+    }
+    95% {
+      transform: translate3d(255%, 0, 0) skewX(-24deg);
+      opacity: 0.64;
+    }
+    100% {
+      transform: translate3d(270%, 0, 0) skewX(-24deg);
+      opacity: 0;
+    }
+  }
+
+  @keyframes dcFxHoloShift {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  @keyframes dcFxStarPulseA {
+    0%, 100% {
+      transform: scale(0.56) rotate(0deg);
+      opacity: 0.32;
+    }
+    46% {
+      transform: scale(1.06) rotate(18deg);
+      opacity: 0.96;
+    }
+  }
+
+  @keyframes dcFxStarPulseB {
+    0%, 100% {
+      transform: scale(0.94) rotate(12deg);
+      opacity: 0.88;
+    }
+    52% {
+      transform: scale(0.48) rotate(-10deg);
+      opacity: 0.26;
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     1. Shared Site Trophy (.dc-site-trophy)
+     -------------------------------------------------------------------------- */
+  .dc-site-trophy {
+    --dc-bevel-hi: rgba(255, 255, 255, 0.72);
+    --dc-bevel-lo: rgba(15, 23, 42, 0.2);
+    --dc-bevel-ring: rgba(148, 163, 184, 0.34);
+    --dc-drop-shadow: 0 2px 4px rgba(15, 23, 42, 0.16);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    vertical-align: middle;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 1px 0 var(--dc-bevel-hi),
+      inset 0 -1px 0 var(--dc-bevel-lo),
+      var(--dc-drop-shadow);
+  }
+
+  /* Image banner trophies: strict aspect-ratio preservation, zero stretch */
+  .dc-site-trophy.is-image {
+    --dc-bevel-hi: rgba(255, 255, 255, 0.32);
+    --dc-bevel-lo: rgba(15, 23, 42, 0.18);
+    padding: 0;
+    background: transparent;
+    border-radius: 6px;
+    line-height: 0;
+    flex-shrink: 1;
+  }
+
+  .dc-site-trophy.is-image img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 40px;
+    object-fit: contain;
+    flex-shrink: 0;
+    border-radius: 5px;
+  }
+
+  .dc-site-trophy.is-image.is-compact {
+    border-radius: 5px;
+  }
+
+  .dc-site-trophy.is-image.is-compact img {
+    max-height: 24px;
+    border-radius: 4px;
+  }
+
+  /* Metallic plate trophies: crisp 1px outer rim + inner specular bevel */
+  .dc-site-trophy.is-plate {
+    min-width: 148px;
+    max-width: min(340px, 100%);
+    min-height: 30px;
+    padding: 4px 16px;
+    font-family: var(--ja-font, var(--ui-font, sans-serif));
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+    border: 1px solid var(--dc-plate-border, #94a3b8);
+    text-shadow: var(--dc-plate-emboss, 0 1px 0 rgba(255, 255, 255, 0.55));
+  }
+
+  .dc-site-trophy.is-plate > span {
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dc-site-trophy.is-plate.is-compact {
+    min-width: 0;
+    max-width: 210px;
+    min-height: 22px;
+    padding: 2px 10px;
+    font-size: 11px;
+    border-radius: 5px;
+  }
+
+  /* 7 Official CHUNITHM Plate Tones (normal, bronze/copper, silver, gold, platina, rainbow, staff/ultima) */
+  .dc-site-trophy.tone-normal {
+    --dc-plate-border: #8fa3b8;
+    --dc-bevel-hi: rgba(255, 255, 255, 0.92);
+    --dc-bevel-lo: rgba(100, 116, 139, 0.32);
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.75);
+    background: linear-gradient(180deg, #ffffff 0%, #eef3f8 48%, #dce5f0 52%, #cfdbe8 100%);
+    color: #162235;
+  }
+
+  .dc-site-trophy:is(.tone-bronze, .tone-copper) {
+    --dc-plate-border: #8d4c23;
+    --dc-bevel-hi: rgba(255, 241, 228, 0.86);
+    --dc-bevel-lo: rgba(92, 40, 10, 0.45);
+    --dc-plate-emboss: 0 1px 0 rgba(255, 232, 212, 0.5);
+    background: linear-gradient(180deg, #fbe5d4 0%, #e1a374 47%, #c77e4b 53%, #aa6030 100%);
+    color: #261004;
+  }
+
+  .dc-site-trophy.tone-silver {
+    --dc-plate-border: #6d8cab;
+    --dc-bevel-hi: rgba(255, 255, 255, 0.94);
+    --dc-bevel-lo: rgba(71, 98, 128, 0.38);
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.72);
+    background: linear-gradient(180deg, #f9fcff 0%, #d8e7f5 47%, #bfd1e4 53%, #a2b8cf 100%);
+    color: #102136;
+  }
+
+  .dc-site-trophy.tone-gold {
+    --dc-plate-border: #a36a06;
+    --dc-bevel-hi: rgba(255, 253, 235, 0.94);
+    --dc-bevel-lo: rgba(138, 80, 0, 0.46);
+    --dc-plate-emboss: 0 1px 0 rgba(255, 249, 204, 0.65);
+    background: linear-gradient(180deg, #fffbe2 0%, #f9df74 47%, #e6b222 53%, #c98b0e 100%);
+    color: #2b1900;
+  }
+
+  .dc-site-trophy.tone-platina {
+    --dc-plate-border: #a38f47;
+    --dc-bevel-hi: rgba(255, 255, 255, 0.96);
+    --dc-bevel-lo: rgba(133, 113, 42, 0.38);
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 245, 0.78);
+    background: linear-gradient(180deg, #ffffff 0%, #faf3d2 47%, #e6d79c 53%, #d2c07a 100%);
+    color: #281f05;
+  }
+
+  .dc-site-trophy.tone-rainbow {
+    --dc-plate-border: #78add4;
+    --dc-bevel-hi: rgba(255, 255, 255, 0.94);
+    --dc-bevel-lo: rgba(56, 98, 138, 0.32);
+    --dc-plate-emboss: 0 1px 0 rgba(255, 255, 255, 0.75);
+    background: linear-gradient(
+      102deg,
+      #c6f1ff 0%,
+      #dcfce7 22%,
+      #fef2a8 46%,
+      #ffd7e8 70%,
+      #d8e6ff 87%,
+      #c2f5ea 100%
+    );
+    color: #151e32;
+  }
+
+  .dc-site-trophy.tone-staff {
+    --dc-plate-border: #cfa041;
+    --dc-bevel-hi: rgba(254, 243, 199, 0.48);
+    --dc-bevel-lo: rgba(2, 6, 23, 0.72);
+    --dc-plate-emboss: 0 1px 2px rgba(2, 6, 23, 0.85);
+    background: linear-gradient(180deg, #223049 0%, #121c2e 49%, #0b1322 53%, #17243b 100%);
+    color: #fef3c7;
+  }
+
+  .dc-site-trophy.tone-ultima {
+    --dc-plate-border: #cc3355;
+    --dc-bevel-hi: rgba(255, 209, 219, 0.4);
+    --dc-bevel-lo: rgba(8, 4, 12, 0.78);
+    --dc-plate-emboss: 0 1px 2px rgba(8, 4, 12, 0.88);
+    background: linear-gradient(180deg, #2b1823 0%, #150d17 49%, #0e0810 53%, #2a101b 100%);
+    color: #fef3c7;
+  }
+
+  /* --------------------------------------------------------------------------
+     2. Shared Avatar Frame (.dc-avatar-frame-wrap) — Strict 1:1 Aspect Ratio
+     -------------------------------------------------------------------------- */
+  .dc-avatar-frame-wrap {
+    --dc-bevel-hi: rgba(255, 255, 255, 0.45);
+    --dc-bevel-lo: rgba(15, 23, 42, 0.22);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 12px;
+    box-shadow: 0 2px 4px rgba(15, 23, 42, 0.16);
+  }
+
+  .dc-avatar-frame-wrap.is-xs {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .dc-avatar-frame-wrap.is-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+
+  .dc-avatar-frame-wrap.is-md {
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+  }
+
+  .dc-avatar-frame-wrap.is-lg {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+
+  .dc-avatar-frame-wrap > img:not(.dc-avatar-frame-img) {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    display: block;
+    border-radius: inherit;
+  }
+
+  .dc-avatar-frame-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* --------------------------------------------------------------------------
+     3. Shared Profile Badge (.dc-profile-badge)
+     -------------------------------------------------------------------------- */
+  .dc-profile-badge {
+    --dc-bevel-hi: rgba(255, 255, 255, 0.55);
+    --dc-bevel-lo: rgba(15, 23, 42, 0.14);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 152px;
+    min-height: 22px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    overflow: hidden;
+    isolation: isolate;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    color: var(--ds-ink, #1e293b);
+    background: var(--ds-l2-bg, rgba(255, 255, 255, 0.92));
+    border: 1px solid var(--ds-border-ctrl, rgba(148, 163, 184, 0.45));
+    box-shadow:
+      inset 0 1px 0 var(--dc-bevel-hi),
+      0 1px 2px rgba(15, 23, 42, 0.12);
+    vertical-align: middle;
+  }
+
+  .dc-profile-badge > span {
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dc-profile-badge-img {
+    position: relative;
+    z-index: 2;
+    width: 15px;
+    height: 15px;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    flex: none;
+    border-radius: 3px;
+  }
+
+  /* --------------------------------------------------------------------------
+     4. Six Curated CHUNITHM Cabinet FX Presets (Zero Outer Glow Spill)
+     -------------------------------------------------------------------------- */
+  /* 4.1 Direct Original Artwork (preserves plate metallic bevel, zero animated layer) */
+  .dc-fx-none {
+    box-shadow:
+      inset 0 1px 0 var(--dc-bevel-hi, rgba(255, 255, 255, 0.45)),
+      inset 0 -1px 0 var(--dc-bevel-lo, rgba(15, 23, 42, 0.16)),
+      0 1px 3px rgba(15, 23, 42, 0.14);
+  }
+
+  /* 4.2 Platinum Foil Sweep (crisp dual-band specular pass every 4.6s) */
+  .dc-fx-foil-sweep {
+    box-shadow:
+      inset 0 1px 0 var(--dc-bevel-hi, rgba(255, 255, 255, 0.78)),
+      inset 0 -1px 0 var(--dc-bevel-lo, rgba(15, 23, 42, 0.2)),
+      0 2px 4px rgba(15, 23, 42, 0.16);
+  }
+
+  .dc-fx-foil-sweep::after {
+    content: "";
+    position: absolute;
+    inset: -14% 0;
+    width: 44%;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      112deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.12) 28%,
+      rgba(255, 255, 255, 0.84) 48%,
+      rgba(255, 252, 235, 0.92) 51%,
+      rgba(255, 255, 255, 0.16) 70%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    animation: dcFxSweep 4.6s ease-in-out infinite;
+  }
+
+  /* 4.3 Gilded Bevel (authentic dual-layer SEGA class-emblem metallic relief) */
+  .dc-fx-gilded-bevel {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 252, 232, 0.92),
+      inset 0 -1px 0 rgba(133, 77, 14, 0.62),
+      inset 0 0 0 1px rgba(217, 155, 38, 0.56),
+      0 2px 4px rgba(15, 23, 42, 0.18);
+  }
+
+  .dc-fx-gilded-bevel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      162deg,
+      rgba(255, 250, 220, 0.34) 0%,
+      rgba(255, 248, 214, 0.04) 45%,
+      rgba(180, 114, 18, 0.14) 100%
+    );
+  }
+
+  /* 4.4 Holo Prism (authentic SEGA pastel-iridescent foil sheen, zero muddy neon) */
+  .dc-fx-holo-prism {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.82),
+      inset 0 -1px 0 rgba(56, 116, 158, 0.32),
+      inset 0 0 0 1px rgba(125, 211, 252, 0.48),
+      0 2px 4px rgba(15, 23, 42, 0.16);
+  }
+
+  .dc-fx-holo-prism::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      118deg,
+      rgba(165, 236, 255, 0.38) 0%,
+      rgba(254, 240, 168, 0.36) 28%,
+      rgba(255, 204, 229, 0.34) 54%,
+      rgba(167, 243, 212, 0.36) 78%,
+      rgba(165, 236, 255, 0.38) 100%
+    );
+    background-size: 240% 240%;
+    mix-blend-mode: soft-light;
+    animation: dcFxHoloShift 7.6s ease-in-out infinite;
+  }
+
+  /* 4.5 Star Glint (two crisp 4-point arcade corner glints, auto-scaled in compact rows) */
+  .dc-fx-star-glint {
+    box-shadow:
+      inset 0 1px 0 var(--dc-bevel-hi, rgba(255, 255, 255, 0.76)),
+      inset 0 -1px 0 var(--dc-bevel-lo, rgba(15, 23, 42, 0.2)),
+      0 2px 4px rgba(15, 23, 42, 0.16);
+  }
+
+  .dc-fx-star-glint::before,
+  .dc-fx-star-glint::after {
+    content: "";
+    position: absolute;
+    z-index: 4;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    background: linear-gradient(135deg, #ffffff 0%, #fef08a 65%, #f59e0b 100%);
+    clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  }
+
+  .dc-fx-star-glint::before {
+    top: 2px;
+    left: 4px;
+    animation: dcFxStarPulseA 3.6s ease-in-out infinite;
+  }
+
+  .dc-fx-star-glint::after {
+    bottom: 2px;
+    right: 4px;
+    animation: dcFxStarPulseB 3.6s ease-in-out infinite;
+  }
+
+  .dc-fx-star-glint:is(.is-compact, .is-sm, .is-xs)::before,
+  .dc-fx-star-glint:is(.is-compact, .is-sm, .is-xs)::after {
+    width: 8px;
+    height: 8px;
+  }
+
+  /* 4.6 Course Crest (challenge-exclusive stamped CHUNITHM Course Clear corner crest) */
+  .dc-fx-course-crest {
+    box-shadow:
+      inset 0 1px 0 rgba(254, 249, 195, 0.85),
+      inset 0 -1px 0 rgba(146, 64, 14, 0.52),
+      inset 0 0 0 1px rgba(217, 119, 6, 0.58),
+      0 2px 4px rgba(15, 23, 42, 0.2);
+  }
+
+  .dc-fx-course-crest::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 13px;
+    height: 13px;
+    z-index: 4;
+    pointer-events: none;
+    background: linear-gradient(225deg, #fef9c3 0%, #f59e0b 46%, #b45309 82%, #78350f 100%);
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+
+  .dc-fx-course-crest::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 14px;
+    height: 14px;
+    z-index: 3;
+    pointer-events: none;
+    background: rgba(255, 251, 235, 0.72);
+    clip-path: polygon(0 0, 10% 0, 100% 90%, 100% 100%);
+  }
+
+  /* --------------------------------------------------------------------------
+     5. Dense-List Throttling (.dc-dense / .dc-fx-dense) & Low-Motion Fallbacks
+     -------------------------------------------------------------------------- */
+  :is(.dc-dense, .dc-fx-dense):is(.dc-fx-foil-sweep, .dc-fx-holo-prism):not(:hover):not(:focus-visible)::after,
+  :is(.dc-dense, .dc-fx-dense).dc-fx-star-glint:not(:hover):not(:focus-visible)::before,
+  :is(.dc-dense, .dc-fx-dense).dc-fx-star-glint:not(:hover):not(:focus-visible)::after,
+  :is(.dc-dense, .dc-fx-dense) :is(.dc-fx-foil-sweep, .dc-fx-holo-prism):not(:hover):not(:focus-visible)::after,
+  :is(.dc-dense, .dc-fx-dense) .dc-fx-star-glint:not(:hover):not(:focus-visible)::before,
+  :is(.dc-dense, .dc-fx-dense) .dc-fx-star-glint:not(:hover):not(:focus-visible)::after {
+    animation-play-state: paused;
+  }
+
+  :is([data-low-motion="1"], .lowmotion) :is(.dc-fx-foil-sweep, .dc-fx-holo-prism)::after,
+  :is([data-low-motion="1"], .lowmotion) .dc-fx-star-glint::before,
+  :is([data-low-motion="1"], .lowmotion) .dc-fx-star-glint::after,
+  :is([data-low-motion="1"], .lowmotion):is(.dc-fx-foil-sweep, .dc-fx-holo-prism)::after,
+  :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::before,
+  :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::after {
+    animation: none;
+  }
+
+  :is([data-low-motion="1"], .lowmotion) .dc-fx-foil-sweep::after,
+  :is([data-low-motion="1"], .lowmotion).dc-fx-foil-sweep::after {
+    transform: translate3d(48%, 0, 0) skewX(-24deg);
+    opacity: 0.3;
+  }
+
+  :is([data-low-motion="1"], .lowmotion) .dc-fx-holo-prism::after,
+  :is([data-low-motion="1"], .lowmotion).dc-fx-holo-prism::after {
+    background-position: 40% 50%;
+  }
+
+  :is([data-low-motion="1"], .lowmotion) .dc-fx-star-glint::before,
+  :is([data-low-motion="1"], .lowmotion) .dc-fx-star-glint::after,
+  :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::before,
+  :is([data-low-motion="1"], .lowmotion).dc-fx-star-glint::after {
+    opacity: 0.82;
+    transform: scale(0.86);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.dc-fx-foil-sweep, .dc-fx-holo-prism)::after,
+    .dc-fx-star-glint::before,
+    .dc-fx-star-glint::after {
+      animation: none;
+    }
+
+    .dc-fx-foil-sweep::after {
+      transform: translate3d(48%, 0, 0) skewX(-24deg);
+      opacity: 0.3;
+    }
+
+    .dc-fx-holo-prism::after {
+      background-position: 40% 50%;
+    }
+
+    .dc-fx-star-glint::before,
+    .dc-fx-star-glint::after {
+      opacity: 0.82;
+      transform: scale(0.86);
+    }
+  }
+}

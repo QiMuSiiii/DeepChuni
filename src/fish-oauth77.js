@@ -113,7 +113,7 @@ async function fishOAuthSync(sourceId,user,env,ctx=null,cnNow=Date.now()){
    syncSourceLeaderboardCharts107(sourceId,payload.scores,syncedNow,env).catch(()=>{}),
    syncSampleAfterSourceChange(sourceId,user,env).catch(()=>{}),
    reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[]),
-   typeof reconcileChallengesAfterSync==='function'?reconcileChallengesAfterSync(user,payload.recents,sourceId,env).catch(()=>[]):Promise.resolve([])
+   typeof reconcileChallengesAfterSync==='function'?reconcileChallengesAfterSync(user,payload.recents,sourceId,env,{trustedSource:true}).catch(()=>[]):Promise.resolve([])
   ]);
   if(typeof annual231RecordSync==='function'){
    const aJob=annual231RecordSync(env,user.id,{provider:'fish',summaryMeta,prevScores:prevScores180,nextScores:payload.scores,todosDone:completedTodos.length}).catch(()=>{});

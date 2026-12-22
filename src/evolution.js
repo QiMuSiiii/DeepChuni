@@ -164,57 +164,9 @@ function openToolboxDialog(editShortcuts=false){
  if(typeof globalThis.__openToolboxDialogImpl==='function')return globalThis.__openToolboxDialogImpl(editShortcuts);
  if(typeof ensureChunk198==='function')return ensureChunk198('toolbox').then(()=>globalThis.__openToolboxDialogImpl?.(editShortcuts)).catch(()=>toast('工具箱加载失败，请检查网络后重试'));
 }
- let homeChallengeCache={at:0,uid:'',data:null};
-function updateHomeChallengeBadge(sum){
- const el=$('#homeChallengeBadge');
- if(!el||!sum)return;
- const act=Number(sum.activeCount)||0,done=Number(sum.clearedByMe)||0,pend=Number(sum.pendingByMe)||0;
- if(pend>0){el.textContent=`${act} 期 · ${pend} 待审`;el.dataset.state='pending';}
- else if(done>0){el.textContent=`已达成 ${done}/${Math.max(done,act)}`;el.dataset.state='done';}
- else if(act>0){el.textContent=`${act} 期进行中`;el.dataset.state='active';}
- else{el.textContent='测试站';el.dataset.state='idle';}
-}
-window.__updateHomeChallengeBadge=updateHomeChallengeBadge;
-function renderHomeChallengeEntry(forceRefresh=false){
- const profile=$('#profilePage');
- if(!profile)return;
- const existing=$('#homeChallengeEntry');
- if(!isDevSite()){if(existing)existing.remove();return;}
- let el=existing;
- if(!el){
-  el=document.createElement('button');
-  el.type='button';
-  el.id='homeChallengeEntry';
-  el.className='home-challenge-entry';
-  el.innerHTML='<span class="hce-left"><span class="hce-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18"/><path d="M6 4h11l-2.4 4.2L17 12.5H6"/></svg></span><strong class="hce-title">挑战课题</strong><span class="hce-badge" id="homeChallengeBadge">测试站</span><span class="hce-sub">连续完成指定曲目自动判定 · 支持上传截图人工审核</span></span><span class="hce-cta">查看课题 <span aria-hidden="true">→</span></span>';
-  el.onclick=()=>{
-   if(el.getAttribute('aria-busy')==='true')return;
-   const ret=window.openChallengesDialog?.();
-   if(ret&&typeof ret.then==='function'){
-    el.setAttribute('aria-busy','true');
-    ret.catch(()=>toast('挑战课题加载失败，请重试')).finally(()=>el.removeAttribute('aria-busy'));
-   }
-  };
- }
- const goals=$('#homeNextGoals'),bar=$('#homeQuickBar');
- if(bar&&bar.parentNode===profile){
-  if(bar.nextElementSibling!==el)bar.after(el);
- }else if(goals&&goals.parentNode===profile){
-  if(el.nextElementSibling!==goals)profile.insertBefore(el,goals);
- }else if(el.parentNode!==profile){
-  profile.append(el);
- }
- const uid=siteUser?.id||'guest';
- if(session79?.devSite&&(forceRefresh||homeChallengeCache.uid!==uid||Date.now()-homeChallengeCache.at>30000)){
-  homeChallengeCache={at:Date.now(),uid,data:homeChallengeCache.data};
-  fetch('/api/challenges/summary',{credentials:'same-origin',cache:'no-store'})
-   .then(r=>r.ok?r.json():r.text().catch(()=>null).then(()=>null))
-   .then(d=>{if(d){homeChallengeCache={at:Date.now(),uid,data:d};updateHomeChallengeBadge(d);}})
-   .catch(()=>{});
- }else if(homeChallengeCache.data){
-  updateHomeChallengeBadge(homeChallengeCache.data);
- }
-}
+globalThis.__updateHomeChallengeBadge=s=>{const el=$('#homeChallengeBadge');if(!el||!s)return;const a=+s.activeCount||0,d=+s.clearedByMe||0,p=+s.pendingByMe||0;el.textContent=p?`${a} 期 · ${p} 待审`:d?`已达成 ${d}/${Math.max(d,a)}`:a?`${a} 期进行中`:'测试站';el.dataset.state=p?'pending':d?'done':a?'active':'idle';};
+globalThis.DeepChuniRefreshEquipped=eq=>{if(eq&&session79)session79.devEconomy={...(session79.devEconomy||{}),equipped:eq};if(isDevSite()&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean)){globalThis.ensureCollectiblesFxCss198?.();if(!globalThis.renderSiteTrophyHtml)globalThis.ensureActivityHubChunk198?.().then(()=>tab==='profile'&&renderHome?.());}if(tab==='profile')renderHome?.();};
+function renderHomeChallengeEntry(f){if(!isDevSite()){$('#homeChallengeEntry')?.remove();return;}if(window.DeepChuniActivityHub?.renderHomeBar)return window.DeepChuniActivityHub.renderHomeBar(f);const p=$('#profilePage');if(!p)return;let el=$('#homeChallengeEntry');if(!el){el=document.createElement('button');el.type='button';el.id='homeChallengeEntry';el.className='home-challenge-entry';el.innerHTML='<span class="hce-left"><strong class="hce-title">活动与商店</strong><span class="hce-badge" id="homeChallengeBadge">测试站</span><span class="hce-sub">挑战课题 · 企鹅币商店 · 站内收藏</span></span><span class="hce-cta">进入 →</span>';el.onclick=()=>{goto?.('activity');window.openActivityHub?.('challenges');};}const b=$('#homeQuickBar'),g=$('#homeNextGoals');if(b?.parentNode===p){if(b.nextElementSibling!==el)b.after(el);}else if(g?.parentNode===p){if(el.nextElementSibling!==g)p.insertBefore(el,g);}else if(el.parentNode!==p)p.append(el);}
 function renderHomeNextGoals(){
  if(tab==='profile')renderHomeChallengeEntry();
  if(tab!=='profile'||!current||current.empty)return;
@@ -488,28 +440,9 @@ async function openVersionImpact(){
  }catch(e){if(d.open)$('#impactStatus').textContent='比较失败：'+e.message;}finally{if(d.open)button.disabled=false;}};
  $('#calculateImpact').onclick=draw;await draw();
 }
-function toleranceMarkup(r){
- const data=chartTolerance(r);
- if(!data.available)return '<p>暂无物量资料，无法计算容错。</p>';
- return '<p>总物量 '+data.notes+' · 除所列失误外，其余音符均为最高判定。</p><div class="table-scroll"><table><thead><tr><th>目标</th><th>最多赤 J</th><th>最多 Attack</th><th>最多 Miss</th></tr></thead><tbody>'+data.targets.map(t=>'<tr><th>'+Number(t.target).toLocaleString()+'</th><td>'+t.maxJustice+'</td><td>'+t.maxAttack+'</td><td>'+t.maxMiss+'</td></tr>').join('')+'</tbody></table></div><p>单个赤 J 损失约 '+fixed(data.lossOf.justice,3)+' 分；Attack 约 '+fixed(data.lossOf.attack,3)+' 分；Miss 约 '+fixed(data.lossOf.miss,3)+' 分。</p>'+(data.breakdownComplete?'<div class="insight-note-types">'+data.breakdown.map(x=>'<span>'+x.type.toUpperCase()+' <b>'+x.count+'</b></span>').join('')+'</div>':'<p>此定数版本没有完整键型明细。</p>');
-}
 async function openTolerancePicker(initial=null){
- const all=analysisRows(),d=insightDialog('tolerancePicker','谱面物量与容错'),body=d.querySelector('.insight-body');
- body.innerHTML='<label>搜索曲名<input id="toleranceSearch" type="search" placeholder="曲名 / 曲师 / 谱师 / 别名"></label><select id="toleranceChart" size="6" aria-label="选择谱面"></select><div id="toleranceResult"></div>';
- const show=()=>{const r=all.find(r=>key(r)===$('#toleranceChart').value);$('#toleranceResult').innerHTML=r?toleranceMarkup(r):'没有匹配谱面';};
- const search=()=>{
-  const q=normalizedAliasText($('#toleranceSearch').value);
-  const filtered=all.filter(r=>!q||searchMatch(r,$('#toleranceSearch').value)).sort((a,b)=>b.level_index-a.level_index||b.constant-a.constant).slice(0,100);
-  $('#toleranceChart').innerHTML=filtered.map(r=>'<option value="'+key(r)+'"'+(typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):'')+'>'+esc(r.title)+' · '+DIFF[r.level_index]+' '+esc(r.level)+'</option>').join('');
-  if(initial&&filtered.some(r=>key(r)===key(initial))){
-   $('#toleranceChart').value=key(initial);
-   initial=null;
-  }else if(filtered.length>0&&(!$('#toleranceChart').value||!filtered.some(r=>key(r)===$('#toleranceChart').value))){
-   $('#toleranceChart').value=key(filtered[0]);
-  }
-  show();
- };
- $('#toleranceSearch').oninput=search;$('#toleranceChart').onchange=show;search();
+ if(typeof globalThis.__openTolerancePickerImpl==='function')return globalThis.__openTolerancePickerImpl(initial);
+ if(typeof ensureChunk198==='function')return ensureChunk198('tools').then(()=>globalThis.__openTolerancePickerImpl?.(initial)).catch(()=>toast('容错计算器加载失败，请重试'));
 }
 function detailInsightSections(r){
  const root=$('#detailBody');if(!root)return;
@@ -681,8 +614,13 @@ function applyEvolution(){
  if($('#homeSync')&&typeof isFileSource==='function'&&isFileSource(current)&&quickTarget?.mode!=='priority'){$('#homeSync').textContent='重新导入';$('#homeSync').onclick=()=>show('bindDialog');}
  if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
  if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=openVersionImpact;}
- if($('#siteFeedbackBtn')&&!$('#siteFeedbackBtn').dataset.bound){$('#siteFeedbackBtn').dataset.bound='1';$('#siteFeedbackBtn').onclick=openFeedbackDialog;}
+ const devOn=isDevSite();
  const tabsNav=document.querySelector('nav.tabs');
+ if(devOn&&tabsNav&&!$('#activityTabBtn')){
+  const b=document.createElement('button');b.type='button';b.className='tab';b.dataset.tab='activity';b.id='activityTabBtn';b.textContent='活动与商店';b.onclick=()=>goto('activity');tabsNav.append(b);
+ }else if(!devOn){$('#activityTabBtn')?.remove();}
+ if(devOn&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean))globalThis.ensureCollectiblesFxCss198?.();
+ if($('#siteFeedbackBtn')&&!$('#siteFeedbackBtn').dataset.bound){$('#siteFeedbackBtn').dataset.bound='1';$('#siteFeedbackBtn').onclick=openFeedbackDialog;}
  if(tabsNav){
   const updateTabScrollHint=()=>{
    const scrollable=tabsNav.scrollWidth>tabsNav.clientWidth+2;

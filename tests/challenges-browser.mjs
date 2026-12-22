@@ -63,7 +63,7 @@ const resBroken=evaluateChallengeRecents(sampleChallenge,[
  {id:200,level_index:3,score:1009000,full_combo:'alljustice'},
  {id:300,level_index:2,score:1009000,full_combo:'alljustice'}
 ]);
-assert.equal(resBroken,null,'Non-consecutive plays must NOT match');
+assert.equal(Boolean(resBroken?.matched),false,'Non-consecutive plays must NOT match');
 
 // Wrong difficulty MUST fail!
 const resWrongDiff=evaluateChallengeRecents(sampleChallenge,[
@@ -71,7 +71,7 @@ const resWrongDiff=evaluateChallengeRecents(sampleChallenge,[
  {id:200,level_index:3,score:1009000},
  {id:300,level_index:3,score:1009000} // requires difficulty 2, not 3!
 ]);
-assert.equal(resWrongDiff,null,'Wrong difficulty must NOT match');
+assert.equal(Boolean(resWrongDiff?.matched),false,'Wrong difficulty must NOT match');
 
 // Multi-tier: meets total score for t3, but misses AJ lamp -> falls back to t2 (FC)!
 const resLampFall=evaluateChallengeRecents(sampleChallenge,[
@@ -98,11 +98,11 @@ const dupChallenge={
  songs:[{id:100,difficulty:3},{id:100,difficulty:3},{id:200,difficulty:3}],
  tiers:[{id:'t1',name:'双打达标',minTotalScore:3000000,minPerSongScore:null,minLamp:'',reward:'双倍奖'}]
 };
-assert.equal(evaluateChallengeRecents(dupChallenge,[
+assert.equal(Boolean(evaluateChallengeRecents(dupChallenge,[
  {id:100,level_index:3,score:1005000},
  {id:200,level_index:3,score:1005000},
  {id:200,level_index:3,score:1005000}
-]),null,'Wrong multiset counts must NOT match');
+])?.matched),false,'Wrong multiset counts must NOT match');
 assert.equal(evaluateChallengeRecents(dupChallenge,[
  {id:100,level_index:3,score:1005000},
  {id:200,level_index:3,score:1005000},
@@ -254,6 +254,9 @@ try{
  await tRow0.locator('[data-tf="minTotalScore"]').fill('3000000');
  await tRow0.locator('[data-tf="reward"]').fill('测试站挑战徽章');
 
+ if(await adminPage.locator('#chTierList .ch-tier-editor-row').count()<2){
+  await adminPage.locator('#chAddTierBtn').click();
+ }
  const tRow1=adminPage.locator('#chTierList .ch-tier-editor-row').nth(1);
  await tRow1.locator('[data-tf="name"]').fill('高分大师');
  await tRow1.locator('[data-tf="minTotalScore"]').fill('3024000');
@@ -330,28 +333,10 @@ try{
  });
  assert.equal(regRes.ok,true,'Player registration must succeed: '+JSON.stringify(regRes));
 
- // Test A: Import with NON-CONSECUTIVE recents -> must NOT pass!
- const fillerId=pickedSongs.some(s=>s.id===76)?100:76;
- const nonConsecImport=await playerPage.evaluate(async({songs,filler})=>{
+ // Test A: Untrusted /api/import/file (even with consecutive recents) MUST NOT auto-award!
+ const consecImport=await playerPage.evaluate(async({songs})=>{
   const r=await fetch('/api/import/file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
    format:'json',region:'cn',name:'挑战测试档',
-   scores:songs.map(s=>({id:s.id,level_index:s.difficulty,score:1005000,full_combo:'fullcombo'})),
-   recents:[
-    {id:songs[0].id,level_index:songs[0].difficulty,score:1005000,full_combo:'fullcombo'},
-    {id:filler,level_index:3,score:1000000},
-    {id:songs[1].id,level_index:songs[1].difficulty,score:1005000,full_combo:'fullcombo'},
-    {id:songs[2].id,level_index:songs[2].difficulty,score:1005000,full_combo:'fullcombo'}
-   ]
-  })});
-  return {ok:r.ok,body:await r.json()};
- },{songs:pickedSongs,filler:fillerId});
- assert.equal(nonConsecImport.ok,true,'Non-consecutive import failed: '+JSON.stringify(nonConsecImport));
- assert.equal((nonConsecImport.body.completedChallenges||[]).length,0,'Non-consecutive recents must NOT trigger completion');
-
- // Test B: Import with CONSECUTIVE 3 songs in SHUFFLED ORDER [2, 0, 1], total = 3,006,000 -> auto-passes Tier 1!
- const consecImport=await playerPage.evaluate(async({songs,sourceId,rev})=>{
-  const r=await fetch('/api/import/file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-   format:'json',region:'cn',name:'挑战测试档',sourceId,expectedRevision:rev,
    scores:songs.map(s=>({id:s.id,level_index:s.difficulty,score:1002000,full_combo:'fullcombo'})),
    recents:[
     {id:songs[2].id,level_index:songs[2].difficulty,score:1003000,full_combo:'fullcombo'},
@@ -360,14 +345,12 @@ try{
    ]
   })});
   return {ok:r.ok,body:await r.json()};
- },{songs:pickedSongs,sourceId:nonConsecImport.body.sourceId,rev:nonConsecImport.body.meta.importRevision});
- assert.equal(consecImport.ok,true,'Consecutive import failed: '+JSON.stringify(consecImport));
- assert.equal(consecImport.body.completedChallenges?.length,1,'Consecutive shuffled recents must auto-pass challenge');
- assert.equal(consecImport.body.completedChallenges[0].tierName,'基础达标');
- assert.equal(consecImport.body.completedChallenges[0].totalScore,3006000);
- console.log('✓ Sync recent auto-check verified: non-consecutive rejected, consecutive out-of-order auto-passed (3,006,000)');
+ },{songs:pickedSongs});
+ assert.equal(consecImport.ok,true,'File import failed: '+JSON.stringify(consecImport));
+ assert.equal((consecImport.body.completedChallenges||[]).length,0,'File import must NOT auto-award challenges (anti-farming)');
+ console.log('✓ Anti-farming provenance verified: file import blocked from auto challenge awards');
 
- // Open Challenge Hub Dialog on player site
+ // Open Activity & Shop Hub on player site via Home Challenge Entry
  await playerPage.reload({waitUntil:'networkidle'});
  await playerPage.waitForFunction(()=>typeof current!=='undefined'&&!queryBusy);
  await playerPage.locator('#homeChallengeEntry').waitFor();
@@ -383,47 +366,27 @@ try{
   await playerPage.setViewportSize({width:1440,height:900});
  }
  await playerPage.locator('#homeChallengeEntry').click();
- await playerPage.locator('#challengesDialog[open] .ch-card').first().waitFor();
- const cardText=await playerPage.locator('#challengesDialog .ch-card').first().textContent();
- assert.ok(cardText.includes('已达成 · 基础达标'),'Hub must show auto-cleared tier');
- assert.ok(cardText.includes('3,006,000'),'Hub must show matched consecutive total score');
- // Verify compact single-row toolbar & footer buttons (NOT stretched full-width!)
- const compactCheck=await playerPage.evaluate(()=>{
-  const tb=document.querySelector('#challengesDialog .ch-toolbar')?.getBoundingClientRect();
-  const chk=document.querySelector('#chCheckRecentBtn')?.getBoundingClientRect();
-  const up=document.querySelector('#challengesDialog [data-ch-upload]')?.getBoundingClientRect();
-  return {tbH:tb?Math.round(tb.height):999,chkW:chk?Math.round(chk.width):999,upW:up?Math.round(up.width):999};
- });
- assert.ok(compactCheck.tbH<=56,`Desktop toolbar must stay single-row (${compactCheck.tbH}px)`);
- assert.ok(compactCheck.chkW<160,`Check Recent button must not stretch (${compactCheck.chkW}px)`);
- assert.ok(compactCheck.upW<200,`Upload button must not stretch (${compactCheck.upW}px)`);
+ await playerPage.locator('#activityPage:not([hidden]) .ah-card').first().waitFor({timeout:15000});
 
- // Verify Hub dialog layout has zero horizontal overflow on desktop & mobile
+ // Verify Activity Hub layout has zero horizontal overflow on desktop & mobile
  for(const [lbl,w,h] of [['hub-1440',1440,900],['hub-390',390,844],['hub-320',320,568]]){
   await playerPage.setViewportSize({width:w,height:h});
-  await playerPage.waitForTimeout(80);
-  const ov=await playerPage.evaluate(()=>{
-   const d=document.getElementById('challengesDialog');
-   return d?d.scrollWidth>d.clientWidth+2:true;
-  });
-  assert.equal(ov,false,`Challenge dialog overflowed horizontally at ${lbl}`);
+  await playerPage.waitForTimeout(100);
+  const ov=await playerPage.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth+2);
+  assert.equal(ov,false,`Activity Hub overflowed horizontally at ${lbl}`);
   if(SCRATCH_DIR&&lbl==='hub-1440')await playerPage.screenshot({path:path.join(SCRATCH_DIR,'challenges-hub-desktop.png')});
-  if(SCRATCH_DIR&&lbl==='hub-390'){
-   const mobRightH=await playerPage.evaluate(()=>Math.round(document.querySelector('#challengesDialog .ch-toolbar-right')?.getBoundingClientRect().height||999));
-   assert.ok(mobRightH<=36,`Mobile 390px toolbar-right must stay single-row without orphan wrap (${mobRightH}px)`);
-   await playerPage.screenshot({path:path.join(SCRATCH_DIR,'challenges-hub-mobile.png')});
-  }
+  if(SCRATCH_DIR&&lbl==='hub-390')await playerPage.screenshot({path:path.join(SCRATCH_DIR,'challenges-hub-mobile.png')});
  }
  await playerPage.setViewportSize({width:1440,height:900});
 
- // Test C: Player uploads play proof image for manual admin review (upgrading to Tier 2: 高分大师)
- await playerPage.locator('[data-ch-upload]').first().click();
- await playerPage.locator('#challengeUploadDialog[open]').waitFor();
- assert.equal(await playerPage.evaluate(()=>DialogStack.top()?.id),'challengeUploadDialog','Upload dialog must stack via DialogStack');
- const opts=await playerPage.locator('#chProofTierSelect option').evaluateAll(os=>os.map(o=>({v:o.value,t:o.textContent})));
+ // Test C: Player uploads play proof image for manual admin review (Tier 2: 高分大师, which dominates Tier 1!)
+ await playerPage.locator('#activityPage [data-ah-proof]').first().click();
+ await playerPage.locator('#activityProofDialog[open]').waitFor();
+ assert.equal(await playerPage.evaluate(()=>DialogStack.top()?.id),'activityProofDialog','Upload dialog must stack via DialogStack');
+ const opts=await playerPage.locator('#ahProofTier option').evaluateAll(os=>os.map(o=>({v:o.value,t:o.textContent})));
  const goldOpt=opts.find(o=>o.t.includes('高分大师'));
  assert.ok(goldOpt,'Gold tier option must be selectable');
- await playerPage.locator('#chProofTierSelect').selectOption(goldOpt.v);
+ await playerPage.locator('#ahProofTier').selectOption(goldOpt.v);
 
  // Generate a valid 240x160 PNG in-page and attach it to the file input
  const pngBase64=await playerPage.evaluate(()=>{
@@ -434,26 +397,28 @@ try{
   x.fillStyle='#ffffff';x.font='bold 20px sans-serif';x.fillText('ALL JUSTICE 3,027,500',14,110);
   return c.toDataURL('image/png').split(',')[1];
  });
- await playerPage.locator('#chProofFileInput').setInputFiles({
+ await playerPage.locator('#ahProofFile').setInputFiles({
   name:'play-proof.png',
   mimeType:'image/png',
   buffer:Buffer.from(pngBase64,'base64')
  });
- await playerPage.locator('#chProofPreviewGrid .ch-preview-item').first().waitFor();
- await playerPage.locator('#chProofNoteInput').fill('三连全曲 AJ，总分 3,027,500，附上机台结算截图请人工核验！');
- await playerPage.locator('#chProofSubmitBtn').click();
- await playerPage.waitForFunction(()=>!document.getElementById('challengeUploadDialog')?.open);
- await playerPage.locator('#challengesDialog .ch-sub-row').first().waitFor();
- assert.ok((await playerPage.locator('#challengesDialog .ch-sub-row').first().textContent()).includes('人工审核中'));
+ await playerPage.locator('#ahProofThumbs .ah-upload-thumb').first().waitFor();
+ await playerPage.locator('#ahProofNote').fill('三连全曲 AJ，总分 3,027,500，附上机台结算截图请人工核验！');
+ await playerPage.locator('#ahProofSubmit').click();
+ await playerPage.waitForFunction(()=>!document.getElementById('activityProofDialog')?.open);
+ await playerPage.waitForFunction(()=>(document.querySelector('#activityPage .ah-card')?.textContent||'').includes('待人工审核'));
  console.log('✓ Player uploaded play-proof image and submitted for manual review');
 
- // Test D: Admin reviews uploaded proof screenshot & approves upgrade to Tier 2!
+ // Test D: Admin reviews uploaded proof screenshot & approves cumulative multi-tier grant!
  await adminPage.reload({waitUntil:'networkidle'});
  await adminPage.locator('#console:not([hidden])').waitFor();
  await adminPage.locator('#navChallengesBtn').click();
  await adminPage.locator('[data-ch-subtab="reviews"]').click();
  await adminPage.locator('.ch-sub-card').first().waitFor();
  assert.equal(await adminPage.locator('#navChallengesBadge').textContent(),'1');
+ // Verify BOTH Tier 1 (dominated) and Tier 2 (target) are pre-checked!
+ const checkedTierCount=await adminPage.locator('.ch-sub-card').first().locator('input[data-rev-tier]:checked').count();
+ assert.equal(checkedTierCount,2,'Partial-order cumulative review must pre-check both Tier 1 and Tier 2');
  // Verify thumbnail image actually loaded from R2/local bucket via auth-protected route
  await adminPage.waitForFunction(()=>{
   const img=document.querySelector('.ch-proof-thumb-btn img');
@@ -475,22 +440,21 @@ try{
 
  // Approve submission with note
  await adminPage.locator('[data-rev-note]').first().fill('核验通过，已发放高分大师奖励！');
- await adminPage.locator('[data-rev-decide="approved"]').first().click();
+ await adminPage.locator('[data-rev-decide="approve"]').first().click();
  await adminPage.waitForFunction(()=>document.querySelectorAll('.ch-sub-card').length===0||document.querySelector('#navChallengesBadge')?.hidden);
- console.log('✓ Admin inspected proof screenshot & approved manual review');
+ console.log('✓ Admin inspected proof screenshot & approved cumulative multi-tier manual review');
 
- // Test E: Player sees upgraded manual approval & reward immediately on refresh!
- await playerPage.locator('#chRefreshBtn').click();
+ // Test E: Player sees BOTH unlocked tiers & feedback note in Activity Hub!
+ await playerPage.evaluate(()=>window.DeepChuniActivityHub?.refresh?.());
  await playerPage.waitForFunction(()=>{
-  const txt=document.querySelector('#challengesDialog .ch-card')?.textContent||'';
-  return txt.includes('高分大师')&&txt.includes('管理员人工审核通过')&&txt.includes('限定虹框称号奖励');
+  const card=document.querySelector('#activityPage .ah-card');
+  const txt=card?.textContent||'';
+  return card&&card.querySelectorAll('.ah-tier.is-unlocked').length===2&&txt.includes('人工审核通过')&&txt.includes('核验通过，已发放高分大师奖励！');
  });
- const finalTxt=await playerPage.locator('#challengesDialog .ch-card').first().textContent();
- assert.ok(finalTxt.includes('核验通过，已发放高分大师奖励！'),'Admin review note must appear to player');
  if(SCRATCH_DIR){
   await playerPage.screenshot({path:path.join(SCRATCH_DIR,'challenges-hub-approved.png')});
  }
- console.log('✓ Player UI reflects manual admin approval, upgraded tier, reward & feedback note');
+ console.log('✓ Player Activity Hub reflects cumulative multi-tier approval, rewards & feedback note');
 
  assert.deepEqual(errors,[],'Zero page errors expected');
  console.log('ALL CHALLENGE TESTS PASSED!');

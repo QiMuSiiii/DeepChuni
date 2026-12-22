@@ -128,7 +128,7 @@ function normalize(raw){
  base.watermark=raw.watermark!==false;
  base.trophyStyle=plateStyle(base.trophyStyle);
  base.trophyMode=raw.trophyMode==='custom'?'custom':'owned';
- if(!/^\/(theme|game-art\/trophy)\//.test(base.trophyArt))base.trophyArt='';
+ if(!/^\/(theme|game-art\/trophy|api\/collectibles\/asset)\//.test(base.trophyArt))base.trophyArt='';
  if(base.trophyMode==='owned'&&!base.trophyArt&&base.trophyText)base.trophyArt=resolveAnnualTrophyArt({name:base.trophyText});
  if(raw.trophyText==='每一次出勤，都值得被记住'&&raw.trophyStyle==='rainbow'&&base.trophyMode==='owned')resetTrophy(base);
  for(const [key,count,template] of [['tiles',4,i=>TILE_PRESETS[i]],['songs',3,songDefault],['milestones',3,()=>({date:'',text:''})]]){
@@ -280,6 +280,20 @@ function bindOwnedTrophies(){
   button.setAttribute('aria-pressed','true');changed();
  };
  add(local);render();
+ if(typeof isDevSite==='function'&&isDevSite()&&siteUser){
+  api('/api/collectibles/me').then(d=>{
+   if(!list.isConnected)return;
+   let added=false;
+   for(const it of (d?.items||[])){
+    if(it.type!=='site_trophy'||!it.name)continue;
+    if(!choices.has(it.name)){
+     choices.set(it.name,{name:it.name,style:plateStyle(it.plateTone||'rainbow'),art:it.assetUrl||''});
+     added=true;
+    }
+   }
+   if(added)render();
+  }).catch(()=>{});
+ }
  if(!sid)return;
  if(!trophyRequests.has(sid)){
   trophyRequests.set(sid,api('/api/sources/'+encodeURIComponent(sid)+'/trophies').then(titleList109).catch(()=>{trophyRequests.delete(sid);return [];}));

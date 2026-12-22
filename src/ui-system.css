@@ -71,6 +71,20 @@
   /* --------------------------------------------------------------------------
      1. Workspace Heading & Primary Navigation Tabs
      -------------------------------------------------------------------------- */
+  .compact-name-line {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .dc-home-site-trophy {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
   .workspace-heading {
     position: relative;
     flex-wrap: nowrap;

@@ -128,11 +128,16 @@ export async function buildIsolatedRuntime(options = {}) {
     .replace('<button data-view="feedback"', '<button data-view="announcements">公告管理</button><button data-view="feedback"');
   parts.ADMIN_CSS += '\n' + await fs.readFile(path.join(repoRoot, 'src/social100.css'), 'utf8');
   parts.ADMIN_CSS += '\n' + await fs.readFile(path.join(repoRoot, 'src/social101.css'), 'utf8');
+  parts.ADMIN_CSS += '\n' + await fs.readFile(path.join(repoRoot, 'src/collectibles-fx.css'), 'utf8');
+  parts.ADMIN_CSS += '\n' + await fs.readFile(path.join(repoRoot, 'src/admin-collectibles.css'), 'utf8');
+  parts.ADMIN_CSS += '\n' + await fs.readFile(path.join(repoRoot, 'src/admin-challenges.css'), 'utf8');
   parts.ADMIN_JS =
     (await fs.readFile(path.join(repoRoot, 'src/social-media100.js'), 'utf8')) + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/social-shared100.js'), 'utf8')) + '\n' +
     parts.ADMIN_JS + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/admin-ops222.js'), 'utf8')) + '\n' +
+    (await fs.readFile(path.join(repoRoot, 'src/admin-collectibles.js'), 'utf8')) + '\n' +
+    (await fs.readFile(path.join(repoRoot, 'src/admin-challenges.js'), 'utf8')) + '\n' +
     (await fs.readFile(path.join(repoRoot, 'src/admin-social100.js'), 'utf8'));
 
   await fs.writeFile(

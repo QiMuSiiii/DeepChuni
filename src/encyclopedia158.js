@@ -611,6 +611,18 @@ async function openTrophyGuide158(){
   const moreEl=body.querySelector('#trophyMoreWrap158');
   if(!filtered.length){
    renderedCount=0;
+   if(state.cat==='site'&&typeof isDevSite==='function'&&isDevSite()){
+    gridEl.innerHTML='<div class="tp353-site-placeholder" role="status">正在读取已解锁的站内称号…</div>';
+    window.ensureCollectiblesFxCss198?.();
+    api('/api/collectibles/me').then(d=>{
+     if(state.cat!=='site'||!gridEl.isConnected)return;
+     const items=(d?.items||[]).filter(x=>x.type==='site_trophy');
+     if(!items.length){gridEl.innerHTML='<div class="tp353-site-placeholder" role="status"><strong>站内称号</strong>尚未解锁站内称号，前往「活动与商店」参与挑战课题或兑换即可获得。</div>';return;}
+     gridEl.innerHTML=items.map(it=>`<article class="encyc-card158"><div class="encyc-trophy-vis158">${window.renderSiteTrophyHtml?window.renderSiteTrophyHtml(it):esc(it.name)}</div><b>${esc(it.name)}</b><small>${esc(it.description||'站内专属称号')}</small></article>`).join('');
+    }).catch(()=>{if(state.cat==='site'&&gridEl.isConnected)gridEl.innerHTML='<div class="tp353-site-placeholder" role="status"><strong>站内称号</strong>登录后可查看已获得的站内专属称号。</div>';});
+    moreEl.innerHTML='';
+    return;
+   }
    gridEl.innerHTML=state.cat==='site'
     ?'<div class="tp353-site-placeholder" role="status"><strong>站内称号 · 预留栏位</strong>站内专属称号暂未开放，敬请期待。</div>'
     :'<p class="intel-empty158" style="grid-column:1/-1;padding:18px 0;text-align:center">没有找到符合条件的称号，试试减少关键词或切换分类。</p>';

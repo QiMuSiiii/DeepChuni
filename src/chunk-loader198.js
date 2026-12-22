@@ -8,6 +8,7 @@ const SCRIPT_CHUNKS198=new Set(['export','community','tools','creator-search','i
 const CHUNK_CSS_MAP198={
  'annual-report':'annual-report',
  'plate-progress':'plate-progress',
+ 'activity-hub':'activity-hub',
  challenges:'challenges',
  arcade:'arcade',
  mp:'mp',
@@ -289,9 +290,10 @@ document.addEventListener('input',maybeWarmPinyin198,{passive:true});
 if(typeof window.openAnnualReportDialog!=='function'){
  window.openAnnualReportDialog=makeLazyDialogStub198('annual-report','openAnnualReportDialog');
 }
-if(typeof window.openChallengesDialog!=='function'){
- window.openChallengesDialog=makeLazyDialogStub198('challenges','openChallengesDialog');
-}
+globalThis.ensureCollectiblesFxCss198=()=>ensureCss198('collectibles-fx','collectiblesFxCss198');
+globalThis.ensureActivityHubChunk198=async()=>{if(!isDevSite?.())return;ensureCss198('collectibles-fx','collectiblesFxCss198');return ensureChunk198('activity-hub');};
+globalThis.openActivityHub=async(s='challenges')=>{if(!isDevSite?.())return;await globalThis.ensureActivityHubChunk198();const h=document.getElementById('activityPage');return h&&globalThis.DeepChuniActivityHub?.mount(h,s);};
+if(!globalThis.openChallengesDialog)globalThis.openChallengesDialog=()=>{if(!isDevSite?.())return;goto?.('activity');return globalThis.openActivityHub('challenges');};
 function makeLazyDialogStub198(chunkName,globalKey){
  const stub=async function(...args){
   if(chunkName==='challenges'&&!isDevSite())return;

@@ -143,6 +143,10 @@ function recordDailyResult197(kind,dateKey,entry){
  if(typeof window.recordAnnualGame238==='function'){
   window.recordAnnualGame238({kind,mode:'daily',won:Boolean(entry?.won),dateKey});
  }
+ if(entry?.won&&typeof isDevSite==='function'&&isDevSite()&&typeof siteUser!=='undefined'&&siteUser){
+  fetch('/api/collectibles/daily-claim',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'daily_chartle',dateKey})})
+   .then(r=>r.ok?r.json():null).then(d=>{if(d?.awarded>0&&typeof toast==='function')toast(`每日小游戏达成：+${d.awarded} ${d.currencyName||'企鹅币'}`);}).catch(()=>{});
+ }
 }
 
 function getDailyState197(dateKey=todayKeyUTC8()){

@@ -465,13 +465,13 @@ function parseChunithmPlaylogHtml224(html,region='cn'){
   const titleM=chunk.match(/class="[^"]*play_musicdata_title[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
   const title=titleM?stripTags224(titleM[1]):'';
   const scoreM=chunk.match(/class="[^"]*play_musicdata_score_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
-  if(!title||!scoreM)continue;
-  const score=Number(stripTags224(scoreM[1]).replace(/[^0-9]/g,''));
-  if(!Number.isFinite(score)||score<0||score>1010000)continue;
+  const digits=scoreM?stripTags224(scoreM[1]).replace(/[^0-9]/g,''):'';
+  const score=Number(digits);
+  if(!title||!digits||score>1010000){out.push({_barrier:true});continue;}
   const diffImgM=chunk.match(/musiclevel_(basic|advanced|expert|master|ultima|ultimate|worldsend|worlds_end)\.(?:png|webp)/i)
    ||chunk.match(/\bbg_(basic|advanced|expert|master|ultima|ultimate|worldsend|worlds_end)\b/i);
   const levelIndex=diffImgM?DIFF_MAP[diffImgM[1].toLowerCase()]:null;
-  if(levelIndex===null||levelIndex<0||levelIndex>5)continue;
+  if(levelIndex===null||levelIndex<0||levelIndex>5){out.push({_barrier:true});continue;}
   const dateM=chunk.match(/class="[^"]*play_datalist_date[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
   const playTime=dateM?parseDirectPlayTime224(stripTags224(dateM[1]),region):null;
   const trackM=chunk.match(/class="[^"]*play_track_text[^"]*"[^>]*>([\s\S]*?)<\/(?:div|span)>/i);
@@ -1025,16 +1025,16 @@ function normalizeDirectScores224(rawScores,jpCat=null){
  return {scores:[...best.values()],unmatched};
 }
 
-function normalizeDirectRecents224(rawRecents,region='cn',jpCat=null){
+function normalizeDirectRecents224(rawRecents,region='cn',jpCat=null,sequence=[]){
  const lookup=buildDirectSongLookup224(jpCat);
  const out=[];
  for(const item of (Array.isArray(rawRecents)?rawRecents:[]).slice(0,80)){
-  if(!item||typeof item!=='object')continue;
-  const di=Number(item.level_index??item.difficulty??item.diff);
-  if(!Number.isInteger(di)||di<0||di>5)continue;
-  const sc=Number(item.score);
-  if(!Number.isFinite(sc)||sc<0||sc>1010000)continue;
-  const score=Math.round(sc);
+  sequence.push(null);
+  if(!item||typeof item!=='object'||item._barrier)continue;
+  const fields=[item.level_index??item.difficulty??item.diff,item.score];
+  if(fields.some(v=>typeof v!=='number'&&!(typeof v==='string'&&/^\d+$/.test(v))))continue;
+  const [di,score]=fields.map(Number);
+  if(!Number.isInteger(di)||di<0||di>5||!Number.isInteger(score)||score<0||score>1010000)continue;
   const isWe=di===5;
   let song=null;
   const rawId=Number(item.id??item.song_id??item.songId);
@@ -1059,6 +1059,7 @@ function normalizeDirectRecents224(rawRecents,region='cn',jpCat=null){
   const rank=[['sssp',1009000],['sss',1007500],['ssp',1005000],['ss',1000000],['sp',990000],['s',975000],['aaa',950000],['aa',925000],['a',900000],['bbb',800000],['bb',700000],['b',600000],['c',500000],['d',0]].find(x=>score>=x[1])?.[0]||'d';
   const playTime=parseDirectPlayTime224(item.play_time||item.playTime||item.timestamp||'',region);
   const trackNum=Number(item.track);
+  sequence[sequence.length-1]=out.length;
   out.push({
    id:song.id,
    song_name:song.title,
@@ -1145,7 +1146,8 @@ function parseDirectSyncPayload224(input,jpCat=null){
  for(const ph of playlogHtmlParts){
   rawRecents.push(...parseChunithmPlaylogHtml224(ph,region));
  }
- const recents=normalizeDirectRecents224(rawRecents,region,jpCat);
+ const recentsChallengeSeq=[];
+ const recents=normalizeDirectRecents224(rawRecents,region,jpCat,recentsChallengeSeq);
  const lxnsHtml={
   playerData:playerDataHtmlParts[0]||'',
   playlog:playlogHtmlParts[0]||''
@@ -1238,7 +1240,7 @@ function parseDirectSyncPayload224(input,jpCat=null){
  if(unmatched.length)incomplete.push(unmatched.length+' 条成绩未匹配曲库');
  if(scores.length+unmatched.length<rawScores.length)incomplete.push('重复或无效成绩');
  if(trophies.length<inventoryCount)incomplete.push('称号归并或未匹配');
- return {region,mode,player,scores,recents,lxnsHtml,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,syncWriteLxns,incomplete,unmatched};
+ return {region,mode,player,scores,recents,recentsChallengeSeq,lxnsHtml,characters,trophies,inventoryCount,collections,penguin,syncPenguinOutfit,syncWriteLxns,incomplete,unmatched};
 }
 
 function mergeDirectCollections225(before,after){
@@ -1258,7 +1260,9 @@ function mergeDirectCollections225(before,after){
  return collections;
 }
 
-async function saveDirectSource224(user,parsed,env){
+// Only an internal server fetch may supply this option. Neither a session
+// cookie nor a push token attests to the contents of uploaded HTML/JSON.
+async function saveDirectSource224(user,parsed,env,{serverVerified=false}={}){
  if(!env?.DB)throw new AppError('数据库未配置',503,'DB_MISSING');
  const now=Date.now();
  const provider='direct';
@@ -1335,6 +1339,7 @@ async function saveDirectSource224(user,parsed,env){
   player:mergedPlayer,
   scores:finalScores,
   recents:finalRecents,
+  recentsChallengeSeq:recentsReadNow?parsed.recentsChallengeSeq:prevPayload?.recentsChallengeSeq,
   characters:finalCharacters,
   collections,
   ...(parsed.region==='jp'||parsed.region==='intl'?{jsonCatalog:parsed.region}:{}),
@@ -1347,7 +1352,8 @@ async function saveDirectSource224(user,parsed,env){
    region:parsed.region,
    ...(parsed.region==='jp'||parsed.region==='intl'?{jsonCatalog:parsed.region}:{}),
    readAt:new Date(now).toISOString(),
-   recentsStatus:recentsReadNow?'ready':(finalRecents.length?(prevPayload?.meta?.recentsStatus||'ready'):'empty'),
+   directRecentsVerified:recentsReadNow?serverVerified===true:prevPayload?.meta?.directRecentsVerified===true,
+   recentsStatus:recentsReadNow?'ready':(finalRecents.length?'stale':'empty'),
    recentsReadAt:recentsReadNow?new Date(now).toISOString():(prevPayload?.meta?.recentsReadAt||null),
    recentsCount:finalRecents.length,
    charactersStatus:finalCharacters.length>1?'ready':(finalCharacters.length===1?'equipped_only':'empty'),
@@ -1422,7 +1428,7 @@ async function saveDirectSource224(user,parsed,env){
   await setActiveSourceAndSyncSample(user,row.id,env).catch(()=>{});
  }
  const completedTodos=await reconcileTodosAfterSync(user,finalScores,env);
- const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,finalRecents,row.id,env):[];
+ const completedChallenges=typeof reconcileChallengesAfterSync==='function'?await reconcileChallengesAfterSync(user,finalRecents,row.id,env,{source:{provider,mode:parsed.mode},payload,trustedSource:serverVerified===true,reusedCachedRecents:!recentsReadNow}):[];
  if(typeof annual231RecordSync==='function'){
   await annual231RecordSync(env,user.id,{provider:'direct',summaryMeta,prevScores,nextScores:finalScores,todosDone:completedTodos.length}).catch(()=>{});
  }

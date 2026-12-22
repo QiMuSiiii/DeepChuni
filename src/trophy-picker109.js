@@ -206,6 +206,11 @@ function setupTrophyPicker109(initial,account,initialSlot=0){
   resetBtn.classList.toggle('is-active',rawSlotId==null);
   updatePreview();
   if(state.site){
+   if(typeof isDevSite==='function'&&isDevSite()&&window.ensureActivityHubChunk198){
+    listEl.innerHTML='<div class="tp226-empty">正在读取站内称号…</div>';
+    window.ensureActivityHubChunk198().then(()=>window.DeepChuniActivityHub?.renderSiteTrophyPicker?.(listEl,renderPicker));
+    return;
+   }
    listEl.innerHTML='<div class="tp353-site-placeholder"><strong>站内称号</strong>站内专属称号栏位已预留，暂未开放具体称号，敬请期待。</div>';
    return;
   }

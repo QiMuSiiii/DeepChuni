@@ -379,7 +379,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     if(payload&&typeof payload==='object'&&Object.hasOwn(payload,'_rinnetTrophies'))delete payload._rinnetTrophies;
     let prevPayObj=null;
     const getPrevPay=()=>{if(prevPayObj===null){try{prevPayObj=JSON.parse(latest.payload||'{}')||{};}catch{prevPayObj={};}}return prevPayObj;};
-    if(['unavailable','third_party_disabled'].includes(payload.meta.recentsStatus)){const previous=getPrevPay();if(previous.recents?.length){payload.recents=previous.recents;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
+    if(['unavailable','third_party_disabled'].includes(payload.meta.recentsStatus)){const previous=getPrevPay();if(previous.recents?.length){payload.recents=previous.recents;payload.recentsChallengeSeq=previous.recentsChallengeSeq;payload.meta.recentsStatus='stale';payload.meta.recentsReadAt=previous.meta?.recentsReadAt||previous.meta?.readAt;}}
     if(!Array.isArray(payload.characters)){const prevPay=getPrevPay();if(Array.isArray(prevPay.characters)){payload.characters=prevPay.characters;payload.meta={...(payload.meta||{}),...(prevPay.meta?.charactersStatus?{charactersStatus:prevPay.meta.charactersStatus}:{}),...(prevPay.meta?.charactersReadAt?{charactersReadAt:prevPay.meta.charactersReadAt}:{})};}}
     if(source.provider==='lxns'&&String(payload.player.friend_code)!==source.friend_code)throw new AppError('落雪玩家归属发生变化，请重新授权',409,'LXNS_IDENTITY');
     const prevScores180=Array.isArray(getPrevPay().scores)?getPrevPay().scores:[];
@@ -410,7 +410,7 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
     const lbJob=()=>syncSourceLeaderboardCharts107(source.id,payload.scores,syncedNow,env).catch(()=>{});
     const sampleJob=()=>isPrivCard&&!elig?Promise.resolve():syncSampleAfterSourceChange(source.id,user,env).catch(()=>{});
     let completedTodos=[],completedChallenges=[];
-    const challengeJob=()=>typeof reconcileChallengesAfterSync==='function'?reconcileChallengesAfterSync(user,payload.recents,source.id,env).catch(()=>[]):Promise.resolve([]);
+    const challengeJob=()=>typeof reconcileChallengesAfterSync==='function'?reconcileChallengesAfterSync(user,payload.recents,source.id,env,{source,payload,reusedCachedRecents:payload.meta.recentsStatus==='stale'}).catch(()=>[]):Promise.resolve([]);
     if(isEdgeCtx){
      ctx.waitUntil(Promise.all([snapJob(),lbJob(),sampleJob()]));
      [completedTodos,completedChallenges]=await Promise.all([reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[]),challengeJob()]);
@@ -433,9 +433,32 @@ async function syncSource79(source,user,env,ctx=null,cnNow=Date.now()){
 async function lxns79Lookup(request,env){
  await session(request,env);if(!env.LXNS_DEVELOPER_TOKEN)throw new AppError('好友快捷查分尚未配置，请稍后使用',503,'LXNS_LOOKUP_CONFIG');
  const input=await body(request),friend=String(input.friend||'').trim(),lookup=input.lookup==='qq'?'qq':'friend';if(!/^\d{5,20}$/.test(friend))throw new AppError('请填写有效的好友码或 QQ 号');await rateAuth(request,env,'friend79');
- const key=await hash(lookup+':'+friend),cached=await env.DB.prepare('SELECT payload FROM lookup_cache WHERE cache_key=? AND expires_at>?').bind(key,Date.now()).first();if(cached)return {...JSON.parse(cached.payload),cached:true};
- const payload=await lxns79Read({mode:'developer',token:env.LXNS_DEVELOPER_TOKEN,friend,lookup},env);payload.meta.lookupOnly=true;payload.meta.warnings.push('好友查分包含简化成绩，不能用来证明账号归属或计算完整全曲 OP。');
- await env.DB.prepare('DELETE FROM lookup_cache WHERE expires_at<?').bind(Date.now()).run();await env.DB.prepare('INSERT INTO lookup_cache(cache_key,payload,expires_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,expires_at=excluded.expires_at').bind(key,JSON.stringify(payload),Date.now()+60000).run();return payload;
+ const key=await hash(lookup+':'+friend);
+ const cached=await env.DB.prepare('SELECT payload FROM lookup_cache WHERE cache_key=? AND expires_at>?').bind(key,Date.now()).first();
+ let payload;
+ if(cached)payload={...JSON.parse(cached.payload),cached:true};
+ else{
+  payload=await lxns79Read({mode:'developer',token:env.LXNS_DEVELOPER_TOKEN,friend,lookup},env);
+  payload.meta.lookupOnly=true;
+  payload.meta.warnings.push('好友查分包含简化成绩，不能用来证明账号归属或计算完整全曲 OP。');
+  await env.DB.prepare('DELETE FROM lookup_cache WHERE expires_at<?').bind(Date.now()).run();
+  await env.DB.prepare('INSERT INTO lookup_cache(cache_key,payload,expires_at) VALUES(?,?,?) ON CONFLICT(cache_key) DO UPDATE SET payload=excluded.payload,expires_at=excluded.expires_at')
+   .bind(key,JSON.stringify(payload),Date.now()+60000).run();
+ }
+ // Local identity, equipment and privacy are resolved afresh, outside the shared cache.
+ if(!isDevEconomyEnabled(env))return payload;
+ const owners=await env.DB.prepare(lookup==='qq'
+  ?`SELECT DISTINCT u.id FROM users u JOIN identities i ON i.user_id=u.id AND i.provider='qq' WHERE u.qq=? LIMIT 2`
+  :`SELECT DISTINCT user_id AS id FROM sources WHERE provider='lxns' AND mode IN ('personal','oauth') AND friend_code=? LIMIT 2`
+ ).bind(friend).all();
+ const id=owners.results.length===1?owners.results[0].id:null;
+ let equippedCollectibles=null;
+ if(id){
+  const settings=(await leaderboardPrivacy(env)).settings.get(id);
+  const mode=leaderboardBoardMode(settings,'lookup');
+  if(mode==='public')equippedCollectibles=publicCollectibleSlots((await hydrateEquippedCollectibles([id],env)).get(id),settings,mode);
+ }
+ return {...payload,equippedCollectibles};
 }
 async function source79Growth(request,env,url,sourceId){
  const user=await session(request,env),source=await ownedSource(sourceId,user,env),kind=url.searchParams.get('kind')||'snapshots';
