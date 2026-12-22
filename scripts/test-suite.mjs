@@ -20,9 +20,11 @@ export function suiteNames(){
  return readdirSync(path.join(ROOT,'tests')).filter(n=>n.endsWith('.mjs')).map(n=>n.slice(0,-4))
   .filter(n=>!helpers.includes(n)&&!Object.hasOwn(exclude,n)).sort();
 }
-// 'browser' starts Chromium, 'node' does not. Judged by content: many browser tests have no "-browser" in the name.
+export const KINDS=['node','browser','render'];
+// 'browser' and 'render' (listed in suite.json) start Chromium, 'node' does not. Judged by content: many
+// browser tests have no "-browser" in the name.
 export function testKind(name,dir='tests'){
- return name.endsWith('-browser')||/\bplaywright\b|chromium\.launch|\blaunchBrowser\b/.test(read(`${dir}/${name}.mjs`))?'browser':'node';
+ return suiteConfig().render.includes(name)?'render':name.endsWith('-browser')||/\bplaywright\b|chromium\.launch|\blaunchBrowser\b/.test(read(`${dir}/${name}.mjs`))?'browser':'node';
 }
 
 // ---------- selection by change ----------
@@ -42,50 +44,70 @@ export function offSitePatterns(){
  return [...block[1].matchAll(/- '([^']+)'/g)].map(m=>m[1]);
 }
 // These decide which tests run and how, so a change to them runs everything.
-const RUNNER=['.github/workflows/ci.yml','.github/workflows/deploy-prod.yml','scripts/test.mjs','scripts/test-suite.mjs','tests/suite.json','tests/no-network.mjs'];
+const RUNNER=['.github/workflows/ci.yml','.github/workflows/deploy-prod.yml','scripts/dx-ci.mjs','scripts/test.mjs','scripts/test-suite.mjs','tests/suite.json','tests/no-network.mjs'];
 
-// Repository paths named by string literals in a file, resolved from the file and from the root.
-const named=new Map();
-function literals(file){
- if(!named.has(file)){
-  let text='';try{text=read(file);}catch{}
-  const out=new Set();
-  for(const [,s] of text.matchAll(/['"`]([\w@./-]*\/[\w@./-]*)['"`]/g))for(const p of [path.posix.join(path.posix.dirname(file),s),path.posix.normalize(s)])if(!p.startsWith('..')&&!p.startsWith('/'))out.add(p);
-  named.set(file,[...out]);
+// Repository paths a source file names, resolved from the file and from the root: whole paths, the fixed
+// beginning of computed ones ('fixtures/'+name, `fixtures/${name}`, join(root,'tests',name)), and whether
+// it opens something whose name cannot be read from the source at all.
+export function references(text,file){
+ const exact=new Set(),prefixes=new Set(),dir=path.posix.dirname(file);
+ // A leading slash comes from root+'/tests/x' (or is a URL).
+ const add=(to,p)=>{for(const full of p.startsWith('/')?[path.posix.normalize(p.slice(1))]:[path.posix.join(dir,p),path.posix.normalize(p)])if(!full.startsWith('..')&&!full.startsWith('/')&&(to===prefixes||!/^\.?\/?$/.test(full)))to.add(full==='./'||full==='.'?'':full);};
+ for(const [,p] of text.matchAll(/['"`]([\w@./-]*\/[\w@./-]*)['"`](?!\s*\+)/g))add(exact,p);
+ for(const [,p] of text.matchAll(/['"`](?!\/)([\w@./-]*\/[\w@.-]*)(?:['"`]\s*\+|\$\{)/g))add(prefixes,p);
+ for(const [,args] of text.matchAll(/\b(?:join|resolve)\(([^()]*)\)/g)){
+  const parts=args.split(',').map(a=>a.trim().match(/^['"`]([\w@./-]+)['"`]$/)?.[1]),first=parts.findIndex(Boolean);
+  if(first<0)continue;
+  const known=parts.slice(first),end=known.findIndex(x=>!x);
+  if(end<0)add(exact,known.join('/'));else add(prefixes,known.slice(0,end).join('/')+'/');
  }
+ return {exact:[...exact],prefixes:[...prefixes],opaque:/\bimport\(\s*(?!['"][^'"]*['"]\s*[,)])|\b(?:readdir|glob)(?:Sync)?\(|\breadFile(?:Sync)?\(\s*(?:[A-Za-z_$][\w$.]*\s*[,)[]|(?:path\.)?(?:join|resolve)\([^'"`()]*\)|`\$\{)/.test(text)};
+}
+const named=new Map();
+function referencesOf(file){
+ if(!named.has(file)){let text='';try{text=read(file);}catch{}named.set(file,references(text,file));}
  return named.get(file);
 }
-// Does the test reach `target` through the files it names (imports, readFile, new URL, spawn)?
-// Follows test helpers and scripts; a named directory (two levels or deeper) covers its content.
-function reaches(test,target){
- const seen=new Set(),queue=[`tests/${test}.mjs`];
- while(queue.length){
-  const file=queue.pop();
-  if(file===target)return true;
-  if(seen.has(file))continue;
-  seen.add(file);
-  for(const p of literals(file)){
-   if(p===target||(p.includes('/')&&p!=='tests/'&&p!=='scripts/'&&target.startsWith(p.endsWith('/')?p:p+'/')))return true;
-   if(/^(tests|scripts|\.github\/dev)\/.+\.m?js$/.test(p))queue.push(p);
-  }
+// The files a test runs through the paths it names: itself, helpers, scripts.
+const closures=new Map();
+function closure(from){
+ if(!closures.has(from)){
+  const seen=new Set([from]);
+  for(const file of seen)for(const p of referencesOf(file).exact)if(/^(tests|scripts|\.github\/dev)\/.+\.m?js$/.test(p))seen.add(p);
+  closures.set(from,seen);
  }
- return false;
+ return closures.get(from);
 }
-// Which browser tests a set of changed files needs. Anything that can reach the site, or is unknown,
-// needs all of them; an off-site file needs the tests that use it. Node tests are not selected: they
-// are cheap enough to run every time.
+// Does the test name `target`, directly or through those files? A named directory (two levels or deeper)
+// covers its content. `named`: only if the source says which file, not when it may open any file of a
+// top-level directory.
+const reaches=(from,target,named=false)=>[...closure(from)].some(file=>file===target||referencesOf(file).exact.some(p=>p===target||(p.includes('/')&&p!=='tests/'&&p!=='scripts/'&&target.startsWith(p.endsWith('/')?p:p+'/')))||referencesOf(file).prefixes.some(p=>target.startsWith(p)&&!(named&&/^[^/]*\/?$/.test(p))));
+// Off-site files that no test can depend on unless it names them.
+const INERT=/\.md$|^LICENSE$|^docs\/.*\.(png|jpe?g|webp|gif|svg)$|^\.github\/(ISSUE_TEMPLATE|workflows)\//;
+// The tests of this tooling name files as examples, without using them.
+const EXAMPLES=['test-suite','ci-plan'];
+const WORKERD='scripts/dx-dev-workerd-test.mjs';
+// Which browser and render tests a set of changed files needs, and whether the workerd check does.
+// Everything, when a file can reach the site, decides what runs, or is not understood: a helper, fixture or
+// tool that no test names may be used in a way the source does not show. Otherwise the tests that name a
+// changed file, and those that open files under names only known at run time (what the site's own scripts
+// open that way belongs to the site). Node tests are not selected:
+// they are cheap enough to run every time.
 export function planBrowserTests(files){
- const ignored=offSitePatterns().map(globRegExp),browser=suiteNames().filter(n=>testKind(n)==='browser');
- const site=files.filter(f=>RUNNER.includes(f)||!ignored.some(re=>re.test(f)));
- if(site.length)return {scope:'full',tests:browser,because:site};
- const tests=browser.filter(n=>files.some(f=>reaches(n,f)));
- return {scope:tests.length?'targeted':'none',tests,because:files};
+ const ignored=offSitePatterns().map(globRegExp),names=suiteNames(),browser=names.filter(n=>testKind(n)!=='node');
+ const own=new Set([...names,...Object.keys(suiteConfig().exclude||{})].map(n=>`tests/${n}.mjs`)),all=[...names.filter(n=>!EXAMPLES.includes(n)).map(n=>`tests/${n}.mjs`),WORKERD];
+ const understood=f=>INERT.test(f)||own.has(f)||all.some(t=>reaches(t,f,true));
+ const offSite=f=>ignored.some(re=>re.test(f)),why=files.filter(f=>RUNNER.includes(f)||!offSite(f)||!understood(f));
+ if(why.length)return {scope:'full',tests:browser,workerd:true,because:why};
+ const code=files.some(f=>!INERT.test(f)&&!own.has(f)),uses=from=>files.some(f=>reaches(from,f))||(code&&[...closure(from)].some(f=>offSite(f)&&referencesOf(f).opaque));
+ const tests=browser.filter(n=>uses(`tests/${n}.mjs`));
+ return {scope:tests.length?'targeted':'none',tests,workerd:uses(WORKERD),because:files};
 }
 
 // Browser tests that mention what the change touches, best match first. A hint for a quick local look
 // before CI runs them all; names shared by many tests say little, so rare ones weigh more.
 export function relatedBrowserTests(base,files,limit=6){
- const tests=suiteNames().filter(n=>testKind(n)==='browser').map(name=>({name,text:read(`tests/${name}.mjs`)}));
+ const tests=suiteNames().filter(n=>testKind(n)!=='node').map(name=>({name,text:read(`tests/${name}.mjs`)}));
  const lines=files.some(f=>f.startsWith('src/'))?git('diff','-U0',base,'--','src').split('\n').filter(l=>/^[+-](?![+-])/.test(l)&&l.length<4000):[];
  const words=new Set(lines.join('\n').match(/[A-Za-z_][\w-]{6,}/g)||[]),scores=new Map();
  for(const word of words){
@@ -99,7 +121,7 @@ export function relatedBrowserTests(base,files,limit=6){
 
 // Peak memory per test process tree, rounded up: a Node test loads the 58 MB worker, a browser test adds
 // Chromium. RESERVE stays free for everything else on the machine.
-const MEMORY={node:700*2**20,browser:1500*2**20},RESERVE=2**30;
+const MEMORY={node:700*2**20,browser:1500*2**20,render:1500*2**20},RESERVE=2**30;
 function availableMemory(){
  try{return Number(readFileSync('/proc/meminfo','utf8').match(/MemAvailable:\s+(\d+)/)[1])*1024;}catch{return os.freemem();}
 }
@@ -124,13 +146,13 @@ function runOnce(file,timeoutMs){
 // Runs tests with `jobs` at a time. With retries, a test that fails and then passes is reported as flaky.
 export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},dir='tests'}={}){
  const results=[];
- for(const kind of ['node','browser']){
+ for(const kind of KINDS){
   const queue=names.filter(n=>testKind(n,dir)===kind),limit=timeoutMs||(kind==='node'?60000:180000);
   await Promise.all(Array.from({length:Math.min(queue.length,jobs||defaultJobs(kind))},async()=>{
    for(let name;(name=queue.shift());){
     const file=`${dir}/${name}.mjs`,first=await runOnce(file,limit);let run=first;
     for(let n=0;!run.passed&&n<retries;n++)run=await runOnce(file,limit);
-    const result={file,kind,...run,...(run.passed&&!first.passed?{flaky:true,firstOutput:first.output.slice(-4000)}:{})};
+    const result={file,kind,...run,...(run!==first?{firstOutput:first.output,firstTimedOut:first.timedOut}:{}),...(run.passed&&!first.passed?{flaky:true}:{})};
     results.push(result);onResult(result);
    }
   }));
@@ -139,6 +161,11 @@ export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},d
 }
 
 const seconds=ms=>(ms/1000).toFixed(1)+'s';
+// Names given on the command line: an exact test name, or part of one.
+export function matchNames(names,patterns){
+ const wanted=patterns.map(p=>p.replace(/^tests\/|\.mjs$/g,''));
+ return names.filter(n=>wanted.some(p=>names.includes(p)?n===p:n.includes(p)));
+}
 export function printResult(r){
  console.log(`${r.passed?r.flaky?'FLAKY':'PASS':r.timedOut?'TIMEOUT':'FAIL'} ${r.file} ${seconds(r.ms)}`);
  if(!r.passed)console.log(r.output.slice(-3500));

@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {existsSync,mkdirSync,readFileSync,readdirSync,statSync,statfsSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {parseArgs} from 'node:util';
-import {ROOT,changedFiles,planBrowserTests,printResult,printSummary,relatedBrowserTests,runTests,suiteNames,testKind} from './test-suite.mjs';
+import {ROOT,changedFiles,matchNames,planBrowserTests,printResult,printSummary,relatedBrowserTests,runTests,suiteNames,testKind} from './test-suite.mjs';
 
 const USAGE=`npm run dx:test -- [name ...] [options]
   (no arguments)   build if needed, gates, all Node tests; skips what a docs-only change cannot affect
@@ -52,7 +52,7 @@ if([0x65735546,0x01021997,0x6969,0xff534d42,0xfe534d42].includes(statfsSync(ROOT
 let ok=true,names=suiteNames();
 const {base,files}=changedFiles(),plan=planBrowserTests(files);
 if(positionals.length){
- names=names.filter(n=>positionals.some(p=>n.includes(p.replace(/^tests\/|\.mjs$/g,''))));
+ names=matchNames(names,positionals);
  if(!names.length){console.error('No test matches.\n\n'+USAGE);process.exit(2);}
 }else{
  console.log(`${files.length} changed file(s) since ${base.slice(0,9)}: CI runs ${plan.scope==='full'?'all':plan.scope==='none'?'no':plan.tests.length} browser tests`);
