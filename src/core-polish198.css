@@ -3112,8 +3112,12 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountDialog .accoun
 /* ============================================================================
    DeepChuni v238 · Smooth Boot Skeleton + Compact Zero-Jank Profile Editor
    ============================================================================ */
-html:root body:is(.app-loading,.boot-failed):not(#_):not(#__):not(#___) :is(#dataHealth,#achievementConsole,#mobileFilterBtn,#filterPanel,#stats,#scopeNote,#listHeader,#searchRow,#viewNote,#selectedFilters,#cards,.record-end,#quickBindTopBtn226,#globalSync){
+/* Match the inline skeleton, retaining boot precedence once legacy styles load. */
+@layer boot {
+[hidden],
+body:is(.app-loading,.boot-failed) :is(#dataHealth,#achievementConsole,#mobileFilterBtn,#filterPanel,#stats,#scopeNote,#listHeader,#searchRow,#viewNote,#selectedFilters,#cards,.record-end,#annualReportTopBtn,#quickBindTopBtn226,#globalSync){
   display:none!important;
+}
 }
 body.boot-failed nav.tabs{
   pointer-events:none;

@@ -294,7 +294,7 @@ if(typeof window.openChallengesDialog!=='function'){
 }
 function makeLazyDialogStub198(chunkName,globalKey){
  const stub=async function(...args){
-  if((chunkName==='annual-report'||chunkName==='challenges')&&!isAnnualReportVisible())return;
+  if(chunkName==='challenges'&&!isDevSite())return;
   const guard=window.__dcLazyToolGuard198||null;
   await ensureChunk198(chunkName);
   if(guard?.cancelled)return;

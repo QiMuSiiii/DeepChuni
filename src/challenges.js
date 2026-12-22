@@ -395,7 +395,7 @@ async function reloadChallengesDialog(dlg){
 }
 
 window.openChallengesDialog=async function(){
- if(typeof isAnnualReportVisible==='function'&&!isAnnualReportVisible())return;
+ if(typeof isDevSite==='function'&&!isDevSite())return;
  const dlg=insightDialog('challengesDialog','挑战课题');
  await reloadChallengesDialog(dlg);
  return dlg;

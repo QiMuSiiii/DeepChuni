@@ -72,15 +72,90 @@
      1. Workspace Heading & Primary Navigation Tabs
      -------------------------------------------------------------------------- */
   .workspace-heading {
+    position: relative;
+    flex-wrap: nowrap;
+    padding: 0;
     gap: var(--ds-space-2);
   }
 
-  .workspace-heading :is(#appearanceBtn, #quickBindTopBtn226, #globalSync) {
+  /* Keep the brand and theme badge accessible. Clean uses a visible page title. */
+  body:not([data-ui-style="clean"]) .workspace-heading > h1 {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+    pointer-events: none;
+  }
+
+  .workspace-heading :is(#annualReportTopBtn, #appearanceBtn, #quickBindTopBtn226, #globalSync) {
     min-height: var(--ds-h-md);
     height: var(--ds-h-md);
     border-radius: var(--ds-r-sm);
     padding: 0 var(--ds-space-3);
     font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 761px) {
+    body:not([data-ui-style="clean"]) .workspace-heading {
+      --ds-r-sm: 10px;
+      --us-r-ctrl: var(--ds-r-sm);
+    }
+  }
+
+  /* Darken even the brightest light-theme accents enough for white type. */
+  #annualReportTopBtn {
+    --report-top: color-mix(in srgb, var(--ds-accent) 80%, #071d3c);
+    --report-base: color-mix(in srgb, var(--ds-accent) 65%, #071d3c);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    font-family: inherit;
+    color: #fff;
+    background: linear-gradient(var(--report-top), var(--report-base));
+    border: 1px solid color-mix(in srgb, var(--report-base) 85%, black);
+    box-shadow: var(--ds-gold-shadow);
+  }
+
+  /* X-VERSE-X gives Sync a blue shadow directly in theme-xvx203.css. */
+  body[data-art-theme="xvx"] #annualReportTopBtn {
+    box-shadow: 0 4px 14px -4px rgba(14,165,233,.34), inset 0 1px rgba(255,255,255,.88);
+  }
+
+  body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) #annualReportTopBtn {
+    --report-top: color-mix(in srgb, var(--ds-accent) 18%, #111827);
+    --report-base: color-mix(in srgb, var(--ds-accent) 6%, #111827);
+    color: var(--ds-accent);
+    border-color: color-mix(in srgb, var(--ds-accent) 70%, #111827);
+  }
+
+  body[data-ui-style="clean"] #annualReportTopBtn {
+    color: var(--cu-accent-text, #1864ab);
+    border-color: var(--cu-accent-border, #a5d8ff);
+    background: var(--cu-accent-soft, #e7f5ff);
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.lowmotion) #annualReportTopBtn {
+      transition: transform 140ms ease;
+    }
+    body:not(.lowmotion) #annualReportTopBtn:hover {
+      transform: translateY(-1px);
+    }
+    body:not(.lowmotion) #annualReportTopBtn:active {
+      transform: translateY(0);
+    }
   }
 
   /* 外观设置：桌面显示文字，手机收成图标按钮（标题栏是手机上唯一的常驻外观入口）。 */
@@ -91,6 +166,15 @@
   }
 
   @media (max-width: 760px) {
+    .workspace-heading #modeLabel {
+      display: none;
+    }
+
+    .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+      padding-inline: 10px;
+      font-size: 12px;
+    }
+
     .workspace-heading > #appearanceBtn {
       display: inline-flex;
       align-items: center;
@@ -128,17 +212,37 @@
     border-radius: var(--ds-r-xs);
   }
 
-  @media (min-width: 901px) {
-    .workspace-heading #appearanceBtn {
-      margin-left: auto;
+  .workspace-heading #appearanceBtn {
+    margin-left: auto;
+  }
+
+  @media (max-width: 380px) {
+    .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+      padding-inline: 7px;
     }
   }
 
-  /* Leave room for long theme names beside the two account actions. */
-  @media (max-width: 380px) {
-    .workspace-heading #quickBindTopBtn226 {
-      padding-inline: 7px;
-      font-size: 12px;
+  @media (max-width: 375px) {
+    #annualReportTopBtn svg {
+      display: none;
+    }
+  }
+
+  /* Leave room for Clean's five-character 收藏品进度 page title. */
+  @media (max-width: 410px) {
+    body[data-ui-style="clean"] .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+      padding-inline: 5px;
+    }
+  }
+
+  @media (max-width: 359px) {
+    .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+      padding-inline: 6px;
+    }
+
+    body[data-ui-style="clean"] .workspace-heading :is(#annualReportTopBtn, #quickBindTopBtn226, #globalSync) {
+      padding-inline: 3px;
+      font-size: 11px;
     }
   }
 
@@ -1346,10 +1450,9 @@
       margin-bottom: 4px;
     }
 
-    .workspace-heading :is(#appearanceBtn, #quickBindTopBtn226, #globalSync) {
+    .workspace-heading :is(#annualReportTopBtn, #appearanceBtn, #quickBindTopBtn226, #globalSync) {
       min-height: 26px;
       height: 26px;
-      padding: 0 10px;
       font-size: 12px;
     }
 
