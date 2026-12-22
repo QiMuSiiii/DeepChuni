@@ -42,8 +42,7 @@ npm run dx:dev
 
 ```bash
 npm run dx:doctor        # 工作区全维度体检 + 内存试编译（约 0.6s）
-npm run dx:test:unit     # 运行核心单元测试
-npm run dx:test:recent   # 运行最近 15 组回归测试
+npm run dx:test          # 日常检查：按需构建、发布与债务门禁、全部纯 Node 测试
 npm run build            # 构建 worker/index.js 与 dist/server/index.js
 npm run build:cloudflare # 构建 Cloudflare Workers 静态拆分包（deploy/cloudflare/）
 npm run package:selfhost # 构建独立 Node.js / Docker 部署包（deploy/standalone/）

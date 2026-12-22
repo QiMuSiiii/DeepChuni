@@ -71,23 +71,30 @@ node scripts/dx-cli.mjs db --sql "SELECT id, username, display_name FROM users L
 
 ---
 
-### 4. 高速并行与可筛选回归测试运行器：`npm run dx:test`
-始终自动同步 `scripts/test.mjs` 的官方测试清单。测试与 `verify-release` 的报告都写入已忽略的 `.work/validation/`（`--write-report` 写 `.work/validation/<version>/test-results.json`）；`docs/validation/` 只保存冻结的历史验收记录，测试不再改写：
+### 4. 日常检查与测试：`npm run dx:test`、`npm test`
+开发时只需要一个命令：
 ```powershell
-# 按关键词筛选运行（支持多个正则/子串）
-node scripts/dx-test.mjs radar 138
-node scripts/dx-test.mjs qqbot
-
-# 仅并行跑全部纯 Node 单元/接口测试（约 88 组，数秒跑完）
-npm run dx:test:unit
-
-# 快速冒烟最近 15 组版本回归测试
-npm run dx:test:recent
-
-# 失败即停并输出错误栈
-node scripts/dx-test.mjs --unit --bail
+npm run dx:test                  # 按需构建 + verify-release / doctor / debt-check + 全部纯 Node 测试
+npm run dx:test -- qqbot radar   # 只跑文件名包含这些词的测试（先按需构建）
+npm run dx:test -- --browser     # 另外逐个跑与改动最相关的浏览器测试（需要本机有 Chrome）
 ```
-> 完整回归使用 `npm test`（`node scripts/test.mjs`），由 CI 运行；本地跑哪些见 `docs/ENGINEERING.md` 第 4 节。
+- 构建输入没变时跳过构建；只改 Markdown 时跳过构建和测试。
+- 与改动文件直接相关的测试排在最前面。失败时打印输出末尾和单独复现的命令。
+- 结尾列出与改动最相关的浏览器测试。这只是提示：影响站点的改动，CI 会跑全部浏览器测试。
+- 并发数按 CPU 和可用内存决定，可用 `--jobs` 指定。
+- 仓库放在 sshfs、9p、NFS 等网络或共享挂载盘上时会给出提示：每个测试都要读 58 MB 的 `worker/index.js`，在本机磁盘的 worktree 里快约 10 倍（实测构建 117 秒对 6 秒）。
+
+`npm test` 是完整套件，由 CI 运行，也用来复现 CI 的失败：
+```powershell
+npm test -- v162                 # 复现某一组
+npm test -- --kind node          # 只跑一类：node 或 browser
+npm test -- --changed --list     # 列出 CI 会为当前改动选择的浏览器测试
+npm test -- --help
+```
+- 测试的收集、分类、选择和执行只有 `scripts/test-suite.mjs` 一份实现。是否属于浏览器测试看内容，不看文件名。
+- 选择规则：改动只要涉及可能影响站点的文件（不在 `deploy-prod.yml` 的 `paths-ignore` 里），就跑全部浏览器测试；其余文件只选直接或间接引用它的测试。纯 Node 测试不做选择，每次全跑。
+- 经运行器启动的测试不能从 Node 访问外网（`tests/no-network.mjs`），需要外部响应时在测试里提供固定样本。
+- 报告写入已忽略的 `.work/validation/<version>/`；`docs/validation/` 只保存冻结的历史验收记录。
 
 ---
 
@@ -164,7 +171,7 @@ CSS 收敛、合并、搬移与前端覆盖链折叠的判定器。分别组装�
 主 Agent 可通过 `subagent` 工具并行派发以下后台子会话：
 - **`calc-auditor`**：专职核查 Rating、OP（`0.005` 量化与全局贡献代表谱面）、B30/N20 分池、`PARADISE LOST` 公式与同分段中位数/IQR 统计校准（只读安全权限）。
 - **`ui-inspector`**：专职使用 `dx-ui-audit.mjs` 与 Playwright 审查 `xvx` / `mate` / `paradiselost` 三主题、`320/360/390/1440px` 视口、`lowmotion` 静态晶感与头像裁切边界。
-- **`test-runner`**：专职通过 `dx-test.mjs` 并行执行单元与浏览器回归测试并定位失败根因。
+- **`test-runner`**：专职通过 `npm run dx:test` 与 `npm test` 执行回归测试并定位失败根因。
 - **`ops-doctor`**：专职只读核验三端运行时 SHA-256、三目录 LF SQL 迁移、Cloudflare/Standalone 配置与双域名线上健康状态。
 - **`data-catalog`**：专职检索曲库、11 版本历史定数、删除曲、曲绘、Avatar 与角色故事数据。
 
