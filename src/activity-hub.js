@@ -616,25 +616,6 @@ window.DeepChuniActivityHub={
   render();
   loadClearWall(id);
  },
- renderSiteTrophyPicker(listEl,onChanged){
-  if(!listEl||!listEl.isConnected)return;
-  fetchJson('/api/collectibles/me').then(d=>{
-   if(!listEl.isConnected)return;
-   const owned=(d?.items||[]).filter(x=>x.type==='site_trophy');
-   const curEq=d?.equipped?.site_trophy?.id||null;
-   if(!owned.length){listEl.innerHTML='<div class="tp353-site-placeholder"><strong>站内称号</strong>尚未解锁站内称号，前往「活动与商店」完成课题或用企鹅币兑换即可装备。</div>';return;}
-   listEl.innerHTML=(curEq?'<button type="button" class="tp226-row" data-tp-site-pick=""><span>卸下站内称号（恢复游戏称号）</span></button>':'')+owned.map(it=>`<button type="button" class="tp226-row${curEq===it.id?' is-selected':''}" data-tp-site-pick="${hEsc(it.id)}">${window.renderSiteTrophyHtml(it,{compact:true})}${curEq===it.id?'<span class="tp226-check">✓</span>':''}</button>`).join('');
-   listEl.querySelectorAll('[data-tp-site-pick]').forEach(btn=>btn.addEventListener('click',async()=>{
-    const itemId=btn.dataset.tpSitePick||null;
-    try{
-     const r=await fetchJson('/api/collectibles/equip','POST',{slot:'site_trophy',itemId});
-     window.DeepChuniRefreshEquipped?.(r.equipped);
-     typeof toast==='function'&&toast(itemId?'已佩戴站内称号':'已卸下站内称号');
-     if(typeof onChanged==='function')onChanged();
-    }catch(err){typeof toast==='function'&&toast(err.message||'装备失败');}
-   }));
-  }).catch(()=>{if(listEl.isConnected)listEl.innerHTML='<div class="tp353-site-placeholder"><strong>站内称号</strong>登录后可查看并佩戴已解锁的站内称号。</div>';});
- },
  refresh
 };
 })();

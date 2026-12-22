@@ -115,13 +115,9 @@ async function filling(){
  for(const [width,height] of [[320,568],[1440,900]]){
   await page.setViewportSize({width,height});
   await click('#editProfile');await click('#toggleTrophyPicker238');
-  const source=page.locator('#trophySourceBar353 [data-tp-source]');
-  assert.deepEqual(await source.allTextContents(),['游戏称号','站内称号']);
-  assert.ok(await source.evaluateAll(buttons=>buttons.every(b=>b.offsetTop===buttons[0].offsetTop&&b.scrollWidth<=b.clientWidth+1)));
-  await click('[data-tp-source="site"]');
-  assert.match(await page.locator('#profileEditor #trophyList226 .tp353-site-placeholder').innerText(),/暂未开放/);
+  assert.equal(await page.locator('#trophySourceBar353').count(),0,'profile trophy picker uses unified color/category pills without split source tabs');
+  assert.equal(await page.locator('#profileEditor #trophyColorBar226 [data-tp-color="site"]').count(),0,'guest/prod hides site trophy color chip when none owned');
   assert.equal(await page.locator('#profileEditor').evaluate(d=>d.scrollWidth-d.clientWidth),0);
-  await click('[data-tp-source="game"]');assert.equal(await page.locator('#trophyList226 .tp353-site-placeholder').count(),0);
   await click('#toggleTrophyPicker238');await page.keyboard.press('Escape');
   await click('#openToolboxBtn');await click('[data-toolbox-id="trophyGuide158"]');
   await click('#trophyGuideDialog158 [data-tr-cat="site"]');

@@ -1,7 +1,8 @@
 // Dev-only economy. All changes to a balance originate from an immutable ledger row.
 const DEV_ECONOMY_READY=new WeakSet();
-const DEV_EQUIP_SLOTS=['site_trophy','avatar','avatar_frame','profile_badge'];
-const DEV_ITEM_TYPES=[...DEV_EQUIP_SLOTS,'profile_card_bg','card_sticker'];
+const DEV_SITE_TROPHY_SLOTS=['site_trophy','site_trophy_sub1','site_trophy_sub2'];
+const DEV_EQUIP_SLOTS=[...DEV_SITE_TROPHY_SLOTS,'avatar','avatar_frame','profile_badge'];
+const DEV_ITEM_TYPES=['site_trophy','avatar','avatar_frame','profile_badge','profile_card_bg','card_sticker'];
 const DEV_FX=['none','foil-sweep','gilded-bevel','holo-prism','star-glint','course-crest'];
 const DEV_TONES=['normal','copper','silver','gold','platina','rainbow','ultima'];
 const DEV_RARITIES=['common','rare','epic','legendary','limited'];
@@ -80,12 +81,17 @@ async function ensureCollectiblesSchema(env){
   `CREATE TRIGGER IF NOT EXISTS trg_dev_shop_orders_after_insert AFTER INSERT ON dev_shop_orders BEGIN
    UPDATE dev_shop_listings SET stock=stock-1 WHERE id=NEW.listing_id AND stock IS NOT NULL;
   END`,
-  ...['insert','update'].map(action=>`CREATE TRIGGER IF NOT EXISTS trg_dev_user_equipment_before_${action}
+  ...['insert','update'].flatMap(action=>[
+   `DROP TRIGGER IF EXISTS trg_dev_user_equipment_before_${action}`,
+   `CREATE TRIGGER trg_dev_user_equipment_before_${action}
    BEFORE ${action} ON dev_user_equipment BEGIN
     SELECT RAISE(ABORT,'ITEM_NOT_OWNED') WHERE NOT EXISTS (
      SELECT 1 FROM dev_user_collectibles c JOIN dev_collectible_items i ON i.id=c.item_id
-     WHERE c.user_id=NEW.user_id AND c.item_id=NEW.item_id AND i.type=NEW.slot);
-   END`)
+     WHERE c.user_id=NEW.user_id AND c.item_id=NEW.item_id
+      AND i.status='active'
+      AND i.type=CASE WHEN NEW.slot IN ('site_trophy','site_trophy_sub1','site_trophy_sub2') THEN 'site_trophy' ELSE NEW.slot END);
+   END`
+  ])
  ];
  await db.batch(statements.map(sql=>db.prepare(sql)));
  DEV_ECONOMY_READY.add(db);
@@ -648,14 +654,50 @@ async function collectiblesAPI(request,env,u,ctx){
    const awarded=await awardDailyActivityCoin(env,user.id,kind,dateKey);
    return json({ok:true,kind,dateKey,awarded,currencyName});
   }
-  if(method==='POST'&&['/api/collectibles/equip','/api/shop/buy'].includes(path)){
+  if(method==='POST'&&['/api/collectibles/equip','/api/collectibles/equip-trophies','/api/shop/buy'].includes(path)){
    const user=await session(request,env),b=await body(request);
    if(path==='/api/shop/buy')return await buyDevListing(env,user.id,b);
+   if(path==='/api/collectibles/equip-trophies'){
+    if(!Array.isArray(b?.slots)||b.slots.length!==3)throw new AppError('称号槽位参数无效（需提供 3 个槽位）',400);
+    const fxArr=Array.isArray(b?.fxEnabled)?b.fxEnabled:[];
+    const cleanSlots=b.slots.map(v=>{
+     if(v===null||v===undefined||v==='')return null;
+     if(typeof v!=='string')throw new AppError('称号藏品 ID 无效',400);
+     return v;
+    });
+    const nonNull=cleanSlots.filter(Boolean);
+    if(new Set(nonNull).size!==nonNull.length)throw new AppError('同一站内称号不能同时佩戴在多个槽位',400,'DUPLICATE_TROPHY_SLOT');
+    if(nonNull.length){
+     const ownedRes=await env.DB.prepare(`SELECT c.item_id FROM dev_user_collectibles c
+      JOIN dev_collectible_items i ON i.id=c.item_id
+      WHERE c.user_id=? AND i.type='site_trophy' AND i.status='active'
+       AND c.item_id IN (SELECT value FROM json_each(?))`).bind(user.id,JSON.stringify(nonNull)).all();
+     const ownedSet=new Set((ownedRes.results||[]).map(r=>r.item_id));
+     if(nonNull.some(id=>!ownedSet.has(id)))throw new AppError('未拥有该站内称号或称号已下架',409,'ITEM_NOT_OWNED');
+    }
+    const ops=DEV_SITE_TROPHY_SLOTS.map((slot,idx)=>{
+     const itemId=cleanSlots[idx];
+     if(itemId===null)return env.DB.prepare('DELETE FROM dev_user_equipment WHERE user_id=? AND slot=?').bind(user.id,slot);
+     return env.DB.prepare(`INSERT INTO dev_user_equipment(user_id,slot,item_id,fx_enabled) VALUES(?,?,?,?)
+      ON CONFLICT(user_id,slot) DO UPDATE SET item_id=excluded.item_id,fx_enabled=excluded.fx_enabled`)
+      .bind(user.id,slot,itemId,fxArr[idx]===false?0:1);
+    });
+    await env.DB.batch(ops);
+    return json({ok:true,equipped:(await hydrateEquippedCollectibles([user.id],env)).get(user.id)});
+   }
    if(!DEV_EQUIP_SLOTS.includes(b.slot)||b.itemId!==null&&typeof b.itemId!=='string')throw new AppError('装备栏或藏品无效');
-   if(b.itemId===null)await env.DB.prepare('DELETE FROM dev_user_equipment WHERE user_id=? AND slot=?').bind(user.id,b.slot).run();
-   else await env.DB.prepare(`INSERT INTO dev_user_equipment(user_id,slot,item_id,fx_enabled) VALUES(?,?,?,?)
-    ON CONFLICT(user_id,slot) DO UPDATE SET item_id=excluded.item_id,fx_enabled=excluded.fx_enabled`)
-    .bind(user.id,b.slot,b.itemId,b.fxEnabled===false?0:1).run();
+   if(b.itemId===null){
+    await env.DB.prepare('DELETE FROM dev_user_equipment WHERE user_id=? AND slot=?').bind(user.id,b.slot).run();
+   }else{
+    if(DEV_SITE_TROPHY_SLOTS.includes(b.slot)){
+     const dup=await env.DB.prepare(`SELECT slot FROM dev_user_equipment WHERE user_id=? AND item_id=? AND slot IN ('site_trophy','site_trophy_sub1','site_trophy_sub2') AND slot<>?`)
+      .bind(user.id,b.itemId,b.slot).first();
+     if(dup)throw new AppError('同一站内称号不能同时佩戴在多个槽位',400,'DUPLICATE_TROPHY_SLOT');
+    }
+    await env.DB.prepare(`INSERT INTO dev_user_equipment(user_id,slot,item_id,fx_enabled) VALUES(?,?,?,?)
+     ON CONFLICT(user_id,slot) DO UPDATE SET item_id=excluded.item_id,fx_enabled=excluded.fx_enabled`)
+     .bind(user.id,b.slot,b.itemId,b.fxEnabled===false?0:1).run();
+   }
    return json({ok:true,equipped:(await hydrateEquippedCollectibles([user.id],env)).get(user.id)});
   }
   return json({error:'接口不存在'},404);
