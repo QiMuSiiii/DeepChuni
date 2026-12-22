@@ -658,7 +658,7 @@ function editor(){
 // Data can arrive while the player is typing. Then update the values and keep the focused field.
 function syncEditor(){
  const body=dialog.querySelector('.ar-editor-body'),active=document.activeElement;
- if(!body.contains(active)||!active.matches('input,textarea,select,.ar-song-hit')){editor();return;}
+ if(!body.contains(active)||!active.matches('input,textarea,select,.ar-song-results .ar-song-hit')){editor();return;}
  for(const el of body.querySelectorAll('[data-ar-field]')){
   const value=valueAt(el.dataset.arField);
   if(el!==active&&value!==undefined){if(el.type==='checkbox')el.checked=value;else el.value=value;}
@@ -959,10 +959,10 @@ function showHits(result,query,loading){
  const after=rank=>{const at=songs.findIndex(v=>v.rank>rank);return role?0:at<0?list.length:at;},full=names.filter(v=>!v.rank);
  list.splice(after(4),0,...names.filter(v=>v.rank).map(nameButton));list.splice(after(0),0,...full.map(nameButton));
  // The newest songs can join while the player moves through the list with the arrow keys.
- const chosen=[...result.querySelectorAll('button')].indexOf(document.activeElement);
+ const chosen=result.contains(document.activeElement)&&document.activeElement;
  result.hidden=false;result.scrollTop=0;
  result.innerHTML=list.join('')||`<small>${loading?'正在读取最新曲库…':'没有匹配的歌，图片上会直接写这段文字'}</small>`;
- if(chosen>=0)result.querySelectorAll('button')[chosen]?.focus();
+ if(chosen)[...result.querySelectorAll('button')].find(b=>['arSong','arLevel','arName'].every(k=>b.dataset[k]===chosen.dataset[k]))?.focus();
  // Leaves the most room for the results above an on-screen keyboard.
  if(!finePointer())showInEditor(result.previousElementSibling,true);
 }
