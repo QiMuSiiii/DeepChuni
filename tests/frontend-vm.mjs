@@ -4,14 +4,17 @@ import vm from 'node:vm';
 // files override earlier ones exactly as on the site.
 //   const {run,context}=frontend(['features.js','refactor-domain.js','refactor.js']);
 //   context.rows=[…];assert.equal(run('calculateOP(rows,true).op'),80);
-const START=`$('#bindBtn').onclick=`;
+// Start-up code that needs a real page: the rest of app.js from here, and this one line of refactor.js.
+const START=`$('#bindBtn').onclick=`,INIT=/^init\(\);$/m;
+const missing=(file,what)=>{throw new Error(`src/${file}: start-up code ${what} not found; update tests/frontend-vm.mjs`);};
 const read=file=>readFileSync(new URL('../src/'+file,import.meta.url),'utf8');
-// Source of the page scripts, without the start-up code that needs a real page.
+// Source of the page scripts, without the start-up code.
 export function pageScripts(files){
  return files.map(file=>{
-  const text=read(file);if(file!=='app.js')return text.replace(/^init\(\);$/m,'');
-  const end=text.indexOf(START);if(end<0)throw new Error(`src/app.js: start-up marker ${START} not found; update tests/frontend-vm.mjs`);
-  return text.slice(0,end);
+  const text=read(file),end=text.indexOf(START);
+  if(file==='app.js')return end<0?missing(file,START):text.slice(0,end);
+  if(file==='refactor.js')return INIT.test(text)?text.replace(INIT,''):missing(file,'init();');
+  return text;
  }).join('\n');
 }
 // `files` load after domain.js and app.js; `before` is source that loads first. `fields` maps selectors to
