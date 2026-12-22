@@ -62,7 +62,9 @@ try{
   const saved=await patch({hideFriendCode:hide});assert.equal(saved.status,200,JSON.stringify(saved.data));assert.equal(saved.data.preferences.hideFriendCode,hide);assert.equal((await kept()).hideFriendCode,hide);
   const later=await patch({displayName:'Renamed '+hide});assert.equal(later.status,200,JSON.stringify(later.data));assert.equal(later.data.preferences.hideFriendCode,hide,'a save without the field keeps it');assert.equal((await kept()).displayName,'Renamed '+hide);
  }
- assert.notEqual((await patch({hideFriendCode:false},stranger)).status,200,'only the owner changes it');
+ // The editor's own request is accepted as it is.
+ const editor=await patch(request.body);assert.equal(editor.status,200,JSON.stringify(editor.data));assert.deepEqual([editor.data.preferences.hideFriendCode,editor.data.preferences.avatar],[true,'character-7750']);
+ assert.equal((await patch({hideFriendCode:false},stranger)).status,404,'only the owner changes it');
  assert.equal((await kept()).hideFriendCode,true);
 }finally{DB.close();}
 console.log('PASS profile-preferences: friend code hidden by default, saved from the editor and kept by the server; avatar, partner and board follow the save.');
