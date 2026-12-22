@@ -539,8 +539,9 @@ try{
   await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>current&&!queryBusy);await page.evaluate(()=>window.openAnnualReportDialog());await inspect('refilled');return draft();
  };
  let kept=await refilled({});assert.deepEqual(kept.edited,[]);assert.deepEqual([kept.ratingStart,kept.rating2026],['','']);
- kept=await refilled({playerName:'改过的名字',ratingStart:'16.10',trophyText:'选过的称号',trophyStyle:'gold'});
- assert.deepEqual([kept.playerName,kept.ratingStart,kept.rating2026,kept.trophyText,kept.trophyStyle],['改过的名字','16.10','17.01','选过的称号','gold']);
+ kept=await refilled({playerName:'改过的名字',ratingStart:'16.10',ratingEnd:'16.90',trophyText:'选过的称号',trophyStyle:'gold'});
+ assert.deepEqual([kept.playerName,kept.ratingStart,kept.rating2026,kept.trophyText,kept.trophyStyle],['改过的名字','16.10','16.90','选过的称号','gold']);
+ kept=await refilled({ratingStart:'16.10',annualSummary:null});assert.deepEqual([kept.ratingStart,kept.rating2026],['16.10',''],'The Rating of the day is not taken for the 2026 result');
  await reset();await page.keyboard.press('Escape');
  // Signed-in profile with site records.
  const registration=await page.request.post(server.url+'/api/auth/register',{headers:{Origin:server.url},data:{username:'annual_studio_test',password:'annual-studio-test-2026',displayName:'年报测试玩家'}});assert.equal(registration.status(),201);

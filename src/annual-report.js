@@ -144,11 +144,12 @@ function migrate(raw){
  out.off=Object.keys(BEST).slice(Math.max(0,MAX_SLOTS-slots.length));
  const generated=['玩家 OP','年度活跃','站内活跃','已游玩谱面','高光达成'];
  const tiles=list('tiles').filter(v=>v.value&&v.value!=='—'&&!generated.includes(v.label)).map(v=>({...v,auto:Object.keys(TILE_LABELS).find(k=>TILE_LABELS[k]===v.label)||''}));
- // A draft filled from the profile keeps the numbers that differ from what was filled in.
+ // A draft filled from the profile keeps the numbers that differ from what was filled in. The old year-end field was
+ // filled with the Rating of that day, so without that record it is left empty instead of passing for the 2026 result.
  const journey=raw.annualSummary?.ratingJourney||{},differs=(value,filled)=>value&&(manual||value!==ratingValue(Number(filled).toFixed(2)));
- const start=ratingValue(str('ratingStart')),end=ratingValue(str('ratingEnd')),typed=differs(start,journey.start);
- if(typed)keep('ratingStart',start);
- if(typed||manual||journey.current!=null&&differs(end,journey.current))keep('rating2026',end);
+ const start=ratingValue(str('ratingStart')),end=ratingValue(str('ratingEnd'));
+ if(differs(start,journey.start))keep('ratingStart',start);
+ if(manual||journey.current!=null&&differs(end,journey.current))keep('rating2026',end);
  if(tiles.length){out.tiles=tiles;out.edited.push('tiles');}
  return out;
 }
