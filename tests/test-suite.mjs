@@ -4,15 +4,15 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {ROOT,offSitePatterns,planBrowserTests,runTests,suiteConfig,suiteNames,testKind} from '../scripts/test-suite.mjs';
+import {ROOT,matchNames,offSitePatterns,planBrowserTests,runTests,suiteConfig,suiteNames,testKind} from '../scripts/test-suite.mjs';
 
-const names=suiteNames(),browser=names.filter(n=>testKind(n)==='browser'),source=n=>readFileSync(path.join(ROOT,'tests',n+'.mjs'),'utf8');
-const {helpers,exclude}=suiteConfig();
+const names=suiteNames(),browser=names.filter(n=>testKind(n)!=='node'),source=n=>readFileSync(path.join(ROOT,'tests',n+'.mjs'),'utf8');
+const {helpers,exclude,render}=suiteConfig();
 // Every file in tests/ is a test, a helper or an exclusion with a reason; none is silently left out.
 assert.deepEqual(readdirSync(path.join(ROOT,'tests')).filter(f=>f.endsWith('.mjs')).map(f=>f.slice(0,-4)).sort(),[...names,...helpers,...Object.keys(exclude)].sort());
 for(const [name,reason] of Object.entries(exclude))assert.ok(reason.length>20,`${name}: an exclusion needs a reason`);
 // Kind follows what the test does, not its name.
-for(const n of names)assert.equal(testKind(n),/\blaunch(Browser|PersistentContext)?\(/.test(source(n))||n.endsWith('-browser')?'browser':'node',n);
+for(const n of names)if(!render.includes(n))assert.equal(testKind(n),/\blaunch(Browser|PersistentContext)?\(/.test(source(n))||n.endsWith('-browser')?'browser':'node',n);
 
 // Selection. A file is off-site only when the production workflow says so; everything else, known or
 // not, needs every browser test.
@@ -30,6 +30,11 @@ for(const n of browser)assert.ok(planBrowserTests([`tests/${n}.mjs`]).tests.incl
 const users=browser.filter(n=>source(n).includes('preview-server.mjs'));
 assert.ok(users.length>50);
 for(const n of users)assert.ok(planBrowserTests(['tests/preview-server.mjs']).tests.includes(n),n);
+assert.equal(planBrowserTests(['.github/dev/config.mjs']).workerd,true);
+assert.equal(planBrowserTests(['docs/DEV_SITE.md']).workerd,false);
+assert.equal(planBrowserTests(['src/server.js']).workerd,true);
+assert.deepEqual(matchNames(names,['domain']),['domain'],'an exact name is not a pattern');
+assert.ok(matchNames(names,['tests/render-service.mjs','render-w']).includes('render-worker-e2e'));
 assert.ok(planBrowserTests(['scripts/dx-runtime.mjs']).tests.includes('style-golden'),'through scripts/dx-style-golden.mjs');
 
 // Execution.

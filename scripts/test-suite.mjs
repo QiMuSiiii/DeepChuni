@@ -20,9 +20,11 @@ export function suiteNames(){
  return readdirSync(path.join(ROOT,'tests')).filter(n=>n.endsWith('.mjs')).map(n=>n.slice(0,-4))
   .filter(n=>!helpers.includes(n)&&!Object.hasOwn(exclude,n)).sort();
 }
-// 'browser' starts Chromium, 'node' does not. Judged by content: many browser tests have no "-browser" in the name.
+export const KINDS=['node','browser','render'];
+// 'browser' and 'render' (listed in suite.json) start Chromium, 'node' does not. Judged by content: many
+// browser tests have no "-browser" in the name.
 export function testKind(name,dir='tests'){
- return name.endsWith('-browser')||/\bplaywright\b|chromium\.launch|\blaunchBrowser\b/.test(read(`${dir}/${name}.mjs`))?'browser':'node';
+ return suiteConfig().render.includes(name)?'render':name.endsWith('-browser')||/\bplaywright\b|chromium\.launch|\blaunchBrowser\b/.test(read(`${dir}/${name}.mjs`))?'browser':'node';
 }
 
 // ---------- selection by change ----------
@@ -57,8 +59,8 @@ function literals(file){
 }
 // Does the test reach `target` through the files it names (imports, readFile, new URL, spawn)?
 // Follows test helpers and scripts; a named directory (two levels or deeper) covers its content.
-function reaches(test,target){
- const seen=new Set(),queue=[`tests/${test}.mjs`];
+function reaches(from,target){
+ const seen=new Set(),queue=[from];
  while(queue.length){
   const file=queue.pop();
   if(file===target)return true;
@@ -71,21 +73,22 @@ function reaches(test,target){
  }
  return false;
 }
-// Which browser tests a set of changed files needs. Anything that can reach the site, or is unknown,
-// needs all of them; an off-site file needs the tests that use it. Node tests are not selected: they
-// are cheap enough to run every time.
+const WORKERD='scripts/dx-dev-workerd-test.mjs';
+// Which browser and render tests a set of changed files needs, and whether the workerd check does.
+// Anything that can reach the site, or is unknown, needs all of them; an off-site file needs what uses
+// it. Node tests are not selected: they are cheap enough to run every time.
 export function planBrowserTests(files){
- const ignored=offSitePatterns().map(globRegExp),browser=suiteNames().filter(n=>testKind(n)==='browser');
+ const ignored=offSitePatterns().map(globRegExp),browser=suiteNames().filter(n=>testKind(n)!=='node');
  const site=files.filter(f=>RUNNER.includes(f)||!ignored.some(re=>re.test(f)));
- if(site.length)return {scope:'full',tests:browser,because:site};
- const tests=browser.filter(n=>files.some(f=>reaches(n,f)));
- return {scope:tests.length?'targeted':'none',tests,because:files};
+ if(site.length)return {scope:'full',tests:browser,workerd:true,because:site};
+ const uses=from=>files.some(f=>reaches(from,f)),tests=browser.filter(n=>uses(`tests/${n}.mjs`));
+ return {scope:tests.length?'targeted':'none',tests,workerd:uses(WORKERD),because:files};
 }
 
 // Browser tests that mention what the change touches, best match first. A hint for a quick local look
 // before CI runs them all; names shared by many tests say little, so rare ones weigh more.
 export function relatedBrowserTests(base,files,limit=6){
- const tests=suiteNames().filter(n=>testKind(n)==='browser').map(name=>({name,text:read(`tests/${name}.mjs`)}));
+ const tests=suiteNames().filter(n=>testKind(n)!=='node').map(name=>({name,text:read(`tests/${name}.mjs`)}));
  const lines=files.some(f=>f.startsWith('src/'))?git('diff','-U0',base,'--','src').split('\n').filter(l=>/^[+-](?![+-])/.test(l)&&l.length<4000):[];
  const words=new Set(lines.join('\n').match(/[A-Za-z_][\w-]{6,}/g)||[]),scores=new Map();
  for(const word of words){
@@ -99,7 +102,7 @@ export function relatedBrowserTests(base,files,limit=6){
 
 // Peak memory per test process tree, rounded up: a Node test loads the 58 MB worker, a browser test adds
 // Chromium. RESERVE stays free for everything else on the machine.
-const MEMORY={node:700*2**20,browser:1500*2**20},RESERVE=2**30;
+const MEMORY={node:700*2**20,browser:1500*2**20,render:1500*2**20},RESERVE=2**30;
 function availableMemory(){
  try{return Number(readFileSync('/proc/meminfo','utf8').match(/MemAvailable:\s+(\d+)/)[1])*1024;}catch{return os.freemem();}
 }
@@ -124,7 +127,7 @@ function runOnce(file,timeoutMs){
 // Runs tests with `jobs` at a time. With retries, a test that fails and then passes is reported as flaky.
 export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},dir='tests'}={}){
  const results=[];
- for(const kind of ['node','browser']){
+ for(const kind of KINDS){
   const queue=names.filter(n=>testKind(n,dir)===kind),limit=timeoutMs||(kind==='node'?60000:180000);
   await Promise.all(Array.from({length:Math.min(queue.length,jobs||defaultJobs(kind))},async()=>{
    for(let name;(name=queue.shift());){
@@ -139,6 +142,11 @@ export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},d
 }
 
 const seconds=ms=>(ms/1000).toFixed(1)+'s';
+// Names given on the command line: an exact test name, or part of one.
+export function matchNames(names,patterns){
+ const wanted=patterns.map(p=>p.replace(/^tests\/|\.mjs$/g,''));
+ return names.filter(n=>wanted.some(p=>names.includes(p)?n===p:n.includes(p)));
+}
 export function printResult(r){
  console.log(`${r.passed?r.flaky?'FLAKY':'PASS':r.timedOut?'TIMEOUT':'FAIL'} ${r.file} ${seconds(r.ms)}`);
  if(!r.passed)console.log(r.output.slice(-3500));
