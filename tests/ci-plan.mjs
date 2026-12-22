@@ -1,7 +1,7 @@
 // scripts/dx-ci.mjs: what CI runs for a change, and when its verdict blocks a merge.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {latest,mainRuns,planOutputs,reasonOf,verdict} from '../scripts/dx-ci.mjs';
+import {latest,mainRuns,planOutputs,reasonOf,verdict,withReasons} from '../scripts/dx-ci.mjs';
 import {KINDS,planBrowserTests} from '../scripts/test-suite.mjs';
 
 const plan=(...files)=>planOutputs(planBrowserTests(files),files);
@@ -12,14 +12,14 @@ assert.deepEqual(plan('docs/GAME_RULES.md','CHANGELOG.md'),{browser:'',browser_s
 assert.deepEqual(plan('tests/render-visual.mjs','tests/v162-mate-charts-browser.mjs'),{browser:'v162-mate-charts-browser',browser_shards:'[1]',browser_shard_count:1,render:'render-visual',run_render:true,run_workerd:false,style_shards:'[]'});
 
 const ok={result:'success'},outputs={browser_shard_count:'1',run_render:'true',run_workerd:'true'},needs={plan:{...ok,outputs},verify:ok,browser:ok,render:ok,workerd:ok,'debt-ratchet':ok};
-const t=(file,passed,extra={})=>({file,passed,ms:1000,...extra}),shard=[t('a',true),t('b',true)];
+const t=(file,passed,extra={})=>({file,passed,ms:1000,...(passed?{}:{reasons:['why']}),...extra}),shard=[t('a',true),t('b',true)];
 const planned=o=>({...needs,plan:{...ok,outputs:{...outputs,...o}}}),judge=o=>verdict({needs,results:[shard],expected:[],baseline:shard,...o});
 assert.equal(judge({}).ok,true);
 // A failure main has too is reported and does not block; a new one does, also next to known ones.
 const known=judge({results:[[t('a',false),t('b',true)]],baseline:[t('a',false),t('b',true)]});
-assert.deepEqual([known.ok,known.known],[true,['a']]);
+assert.deepEqual([known.ok,known.known.map(k=>k.file)],[true,['a']]);
 const fresh=judge({results:[[t('a',false),t('b',false)]],baseline:[t('a',false),t('b',true)]});
-assert.deepEqual([fresh.ok,fresh.fresh,fresh.known],[false,['b'],['a']]);
+assert.deepEqual([fresh.ok,fresh.fresh,fresh.known.map(k=>k.file)],[false,['b'],['a']]);
 assert.equal(judge({results:[[t('new-test',false)]]}).ok,false,'a new test that fails is a new failure');
 assert.deepEqual(judge({baseline:[t('a',false),t('b',true)]}).fixed,['a']);
 assert.deepEqual([judge({results:[[t('a',true,{flaky:true})]]}).ok,judge({results:[[t('a',true,{flaky:true})]]}).flaky],[true,['a']]);
@@ -40,16 +40,32 @@ assert.equal(latest([]),null);
 // Which runs are main's: not a pull request from a fork's main branch, not this run, nothing newer than the change.
 const run=(databaseId,event,headSha='old')=>({databaseId,event,headSha});
 assert.deepEqual(mainRuns([run(1,'pull_request'),run(2,'push'),run(3,'push','newer'),run(4,'workflow_dispatch'),run(5,'push')],{self:'5',contained:sha=>sha!=='newer'}).map(r=>r.databaseId),[2,4]);
-// A known failure that now fails differently is pointed out.
-const error=(text,extra)=>t('a',false,{output:`log\n${text}\n    at x`,...extra});
-assert.deepEqual(judge({results:[[error('AssertionError [ERR_ASSERTION]: 135 px')]],baseline:[error('AssertionError [ERR_ASSERTION]: 137 px')]}).changed,[]);
-assert.deepEqual(judge({results:[[error('AssertionError [ERR_ASSERTION]: overlap')]],baseline:[error('AssertionError [ERR_ASSERTION]: 137 px')]}).changed,['a']);
-assert.deepEqual([reasonOf({timedOut:true,output:'x'}),reasonOf({output:'page.goto: TimeoutError: 5 s\nTypeError: x is 3'})],['timeout','TypeError: x is # ']);
-const at=line=>error('AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:',{output:`AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n    at file:///w/tests/a.mjs:${line}:9\n    at x (tests/b.mjs:1:1)`});
-assert.deepEqual([judge({results:[[at(5)]],baseline:[at(5)]}).changed,judge({results:[[at(5)]],baseline:[at(9)]}).changed],[[],['a']],'another assertion with the same message');
+// A failure main has too passes only when it is provably the same one: the same error text from the same
+// assertion, in every attempt.
+const sources={main:['// a','one(x);','check(a,1);','check(b,1);'],here:['check(a,1);','check(b,1);']},lineAt=ref=>(file,line)=>{if(file!=='tests/a.mjs')throw new Error('no such file');return sources[ref][line-1];};
+const out=(message,line,file='a')=>`log\n\nAssertionError [ERR_ASSERTION]: ${message}\n    at file:///w/tests/${file}.mjs:${line}:7\n    at x (tests/b.mjs:1:1) {\n  code: 1\n}\n\nNode.js v22`;
+const failing=(ref,output,extra={})=>withReasons([{file:'a',passed:false,ms:1,output,...extra}],lineAt(ref));
+const against=(main,here,extra,mainExtra)=>{const v=judge({results:[failing('here',here,extra)],baseline:failing('main',main,mainExtra)});return [v.ok,v.known.length,v.changed.length];};
+const SAME=[true,1,0],BLOCKED=[false,0,1];
+assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',1)),SAME,'the same assertion, moved by other edits');
+assert.deepEqual(against(out('at http://127.0.0.1:4000/x',3),out('at http://127.0.0.1:5000/x',1)),SAME,'ports differ in every run');
+assert.deepEqual(against(out('4 !== 0',3),out('5 !== 0',1)),BLOCKED,'one more failing layout');
+assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',2)),BLOCKED,'the same message from another assertion');
+assert.deepEqual(against(out('two\n\n+ [ 1 ]',3),out('two\n\n+ [ 1, 2 ]',1)),BLOCKED,'details below the first line count');
+assert.deepEqual(against(out('4 !== 0',3),'killed'),BLOCKED,'no error in the output');
+assert.deepEqual(against(undefined,undefined),BLOCKED,'no output on either side');
+assert.deepEqual(against('x','x',{timedOut:true},{timedOut:true}),BLOCKED,'two timeouts may have two causes');
+assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',1,'gone')),BLOCKED,'a position that cannot be read');
+assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',1),{firstOutput:out('other',2)}),BLOCKED,'an earlier attempt failed for another reason');
+assert.deepEqual(against(out('4 !== 0',3),out('4 !== 0',1),{firstOutput:out('4 !== 0',1)}),SAME);
+assert.equal(judge({results:[[t('a',false,{reasons:undefined})]],baseline:[t('a',false,{reasons:undefined})]}).ok,false,'results without reasons');
+assert.match(reasonOf({output:'locator.click: Timeout 5000ms exceeded.\nCall log:\n  - waiting\n    at tests/a.mjs:3:7'},lineAt('main')),/^locator\.click: Timeout 5000ms exceeded\.\nCall log:\n {2}- waiting\n {4}at tests\/a\.mjs, column 7: check\(a,1\);$/);
 
 // The workflow runs every kind of test, and the verdict sees every blocking job.
 const yml=readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8'),jobs=[...yml.matchAll(/^  ([\w-]+):\n    name:/gm)].map(m=>m[1]);
+// Only a manual run with strict_style lets a visual difference fail the run.
+assert.match(yml.slice(yml.indexOf('  style-golden:\n')),/^ {4}continue-on-error: \$\{\{ !inputs\.strict_style \}\}$/m);
+assert.match(yml,/ARGS: \$\{\{ !inputs\.strict_style && '--explain' \|\| '' \}\}/);
 assert.match(yml,/id: plan\n\s+shell: bash/,'a plan that crashes must not look like an empty plan');
 for(const kind of KINDS)assert.ok(yml.includes(`--kind ${kind}`),`ci.yml runs the ${kind} tests`);
 assert.deepEqual(yml.match(/needs: \[(plan, verify[^\]]+)\]/)[1].split(', ').sort(),jobs.filter(j=>!['result','style-golden'].includes(j)).sort());

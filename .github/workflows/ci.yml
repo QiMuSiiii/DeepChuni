@@ -275,14 +275,15 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
 
   # Computed styles and screenshots, before and after (docs/DEV_TOOLKIT.md section 8), when stylesheets
-  # change. Not blocking and not part of `result`: a feature may change how things look.
+  # change. Not part of `result`: a feature may change how things look, so differences do not fail its run.
+  # With strict_style any difference fails the job and with it the run.
   style-golden:
     name: Style comparison (${{ matrix.shard }})
     needs: [plan]
     if: github.event_name != 'push' && needs.plan.outputs.style_shards != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: true
+    continue-on-error: ${{ !inputs.strict_style }}
     strategy:
       fail-fast: false
       matrix:

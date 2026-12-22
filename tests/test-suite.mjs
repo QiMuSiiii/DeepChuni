@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {ROOT,matchNames,offSitePatterns,planBrowserTests,runTests,suiteConfig,suiteNames,testKind} from '../scripts/test-suite.mjs';
+import {ROOT,matchNames,offSitePatterns,planBrowserTests,runTests,suiteConfig,suiteNames,testKind,references} from '../scripts/test-suite.mjs';
 
 const names=suiteNames(),browser=names.filter(n=>testKind(n)!=='node'),source=n=>readFileSync(path.join(ROOT,'tests',n+'.mjs'),'utf8');
 const {helpers,exclude,render}=suiteConfig();
@@ -24,8 +24,23 @@ for(const f of ['new-directory/file.js','.github/workflows/ci.yml','.github/work
 assert.equal(scope('docs/UI_DESIGN_SYSTEM.md','src/domain.js'),'full','one site file is enough');
 assert.equal(scope('docs/UI_DESIGN_SYSTEM.md','CHANGELOG.md','tests/domain.mjs'),'none');
 // Off-site files that browser tests use select exactly those tests, also through helpers and scripts.
-assert.deepEqual(planBrowserTests(['.github/dev/seed.mjs']).tests,['dev-handoff-browser']);
-assert.deepEqual(planBrowserTests(['tools/deepchuni-sync/collector.js']).tests,['v225-direct-collector']);
+// A test that opens files under names only known at run time is selected with every helper or tool.
+const opaque=['style-golden','v147-filter-drawer-browser'],chosen=f=>planBrowserTests([f]).tests.filter(n=>!opaque.includes(n));
+for(const n of opaque)assert.ok(planBrowserTests(['tools/deepchuni-sync/collector.js']).tests.includes(n),n);
+assert.deepEqual(chosen('.github/dev/seed.mjs'),['dev-handoff-browser']);
+assert.deepEqual(chosen('tools/deepchuni-sync/collector.js'),['v225-direct-collector']);
+// A helper, fixture or tool that no test names may be used in a way the source does not show: run everything.
+// (In parts, so that this file does not name them.)
+for(const parts of [['tests','unknown-helper.mjs'],['tests','deleted-browser.mjs'],['tests','fixtures','scores.json'],['docs','new-data.json'],['tools','new-tool','index.js'],['scripts','dx-unknown.mjs']])assert.equal(scope(parts.join('/')),'full',parts.join('/'));
+assert.equal(scope('CHANGELOG.md','docs/research/assets/picture.png'),'none','documents and their pictures');
+// What the source says about the files it opens.
+const refs=code=>{const {exact,prefixes,opaque}=references(code,'tests/a.mjs');return {exact:exact.filter(p=>p.startsWith('tests/')),prefixes,opaque};};
+assert.deepEqual(refs("import x from './b.mjs';await import('./c.mjs')"),{exact:['tests/b.mjs','tests/c.mjs'],prefixes:[],opaque:false});
+assert.deepEqual(refs("read('./fixtures/'+name)").prefixes,['tests/fixtures/','fixtures/']);
+assert.deepEqual(refs('import(`./helper-${kind}.mjs`)'),{exact:[],prefixes:['tests/helper-','helper-'],opaque:true});
+assert.deepEqual(refs("path.join(root,'tests','data',name)").prefixes.includes('tests/data/'),true);
+assert.deepEqual(refs("path.join(root,'tests','data.json')").exact,['tests/data.json','tests/tests/data.json'].filter(p=>p==='tests/data.json'||p==='tests/tests/data.json').sort((a,b)=>b.length-a.length));
+for(const code of ['import(file)','await import(pathToFileURL(file))','readdirSync(dir)','globSync(pattern)'])assert.equal(refs(code).opaque,true,code);
 for(const n of browser)assert.ok(planBrowserTests([`tests/${n}.mjs`]).tests.includes(n),n);
 const users=browser.filter(n=>source(n).includes('preview-server.mjs'));
 assert.ok(users.length>50);
@@ -59,6 +74,7 @@ const local=http.createServer((q,s)=>s.end('ok')).listen(0,'127.0.0.1',async()=>
  assert.deepEqual(Object.entries(by).map(([n,r])=>[n,r.passed,Boolean(r.flaky),r.timedOut]),[['fail',false,false,false],['flaky',true,true,false],['online',true,false,false],['pass',true,false,false]],by.online?.output);
  assert.match(by.fail.output,/expected failure/);
  assert.match(by.flaky.firstOutput,/first run/,'a retry keeps the first failure visible');
+ assert.match(by.fail.firstOutput,/expected failure/,'also when the retry fails');
  const [hung]=await runTests(['hang'],{dir,timeoutMs:1000});
  assert.deepEqual([hung.passed,hung.timedOut],[false,true]);
 }finally{rmSync(path.join(ROOT,dir),{recursive:true,force:true});}
