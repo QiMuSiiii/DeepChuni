@@ -477,7 +477,8 @@ async function source79Growth(request,env,url,sourceId){
  return lxns79Authorized(source,user,env,async credentials=>{
   const headers=credentials.mode==='personal'?{'X-User-Token':credentials.token}:{Authorization:'Bearer '+credentials.token};
   let path='user/chunithm/player/';
-  if(kind==='trend')path+='trend?version=24000';
+  // 23000 is the 中二节奏2026 curve, used by the annual report.
+  if(kind==='trend')path+='trend?version='+(url.searchParams.get('version')==='23000'?23000:24000);
   else if(kind==='heatmap')path+='heatmap';
   else if(kind==='chart'){
    const id=Number(url.searchParams.get('song')),difficulty=Number(url.searchParams.get('difficulty'));if(!Number.isSafeInteger(id)||id<0||!Number.isInteger(difficulty)||difficulty<0||difficulty>4)throw new AppError('请选择有效谱面');path+='score/history?song_id='+id+'&level_index='+difficulty;
