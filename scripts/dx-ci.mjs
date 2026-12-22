@@ -63,17 +63,17 @@ export function latest(runs){
 export const mainRuns=(runs,{self,contained})=>runs.filter(r=>['push','workflow_dispatch'].includes(r.event)&&String(r.databaseId)!==String(self)&&contained(r.headSha));
 // main's latest result for each test that failed here. One run of main is not enough: it may have run only
 // a few tests.
-const MAX_MAIN_RUNS=8;
+const MAX_MAIN_RUNS=8; // with browser results; a change to documents has none
 function mainResults(failed){
  const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8',stdio:['ignore','pipe','inherit']}),runs=[];
  const contained=sha=>{try{execFileSync('git',['merge-base','--is-ancestor',sha,'HEAD'],{stdio:'ignore'});return true;}catch{return false;}};
  const listed=JSON.parse(gh('run','list','--workflow','ci.yml','--branch','main','--status','completed','--limit','50','--json','databaseId,headSha,event'));
- for(const {databaseId:id,headSha} of mainRuns(listed,{self:process.env.GITHUB_RUN_ID,contained}).slice(0,MAX_MAIN_RUNS)){
+ for(const {databaseId:id,headSha} of mainRuns(listed,{self:process.env.GITHUB_RUN_ID,contained})){
   const dir=`ci-results/main-${id}`;
   try{gh('run','download',String(id),'--pattern','npm-test-results-*','--dir',dir);}catch{console.log(`main run ${id}: no browser results`);continue;}
   const results=readResults(dir);if(!results)continue;
   runs.push(results.flat());console.log(`Compared with main run ${id} (${headSha.slice(0,9)}): ${results.flat().length} results`);
-  const known=new Set(runs.flat().map(r=>r.file));if(failed.every(f=>known.has(f)))break;
+  const known=new Set(runs.flat().map(r=>r.file));if(runs.length===MAX_MAIN_RUNS||failed.every(f=>known.has(f)))break;
  }
  return latest(runs);
 }
