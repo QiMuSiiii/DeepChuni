@@ -49,6 +49,8 @@ try {
   await page.waitForFunction(() => typeof window.openShareExport === 'function' && typeof window.ensureChunk198 === 'function');
   await page.evaluate(()=>ensureChunk198('export')); // 导出模型随 /chunks/export.js 按需加载
 
+  await page.waitForFunction(() => analysisRows().length > 0); // the catalogue has loaded
+
   // 1. Verify levelExportSelection99 opContribOnly filters out non-OP-contributing charts & computes exact opSummary
   const logicCheck = await page.evaluate(() => {
     const all = analysisRows();

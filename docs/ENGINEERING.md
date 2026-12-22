@@ -35,15 +35,14 @@
 
 本地做快速检查、构建和债务检查，完整回归交给 GitHub CI。按改动范围选择，不必每次全跑：
 
-- **本地：** 改了代码就构建并运行 `verify-release`、`dx:doctor`、`debt-check`；再跑直接覆盖这次改动的少量测试（在 `tests/` 里搜改到的文件、选择器或资产名），新增字体、图片或脚本时包括 `node tests/first-load-budget.mjs`。界面改动在 `npm run dx:dev` 里实看。只改文档时，核对链接、路径和命令即可。
+- **本地：** 运行 `npm run dx:test`（按需构建、`verify-release`、`dx:doctor`、`debt-check` 和全部纯 Node 测试；用法见 `docs/DEV_TOOLKIT.md` 第 4 节）。新增字体、图片或脚本时另跑 `npm test -- first-load-budget`。界面改动在 `npm run dx:dev` 里实看。只改文档时，核对链接、路径和命令即可。
 - **CI（`.github/workflows/ci.yml`）：** 完整 `npm test`（含浏览器测试）、渲染测试和 `dx:style-golden --full`（PR 改到 CSS 时运行，手动触发时总会运行）。推送到 `main` 或向 `main` 开 PR 时自动运行；其他分支用 `gh workflow run ci.yml --ref <分支>` 触发。
 - **看非阻塞作业的结果。** 完整浏览器测试与 `style-golden` 失败时不会挡住合并，CI 显示通过不代表它们通过。合并前查看结果，说明每个失败是本次引入的还是原有的；本次引入的先修好。
 - 重构按下表选判定器。检查之后又有改动时，只重跑受影响的部分。
 
 | 命令 | 覆盖范围 |
 |---|---|
-| `npm run dx:doctor` | 源码、版本文档、预编译产物一致性 |
-| `npm run build:cloudflare && npm run package:selfhost && node scripts/verify-release.mjs` | 三端构建一致性 |
+| `npm run dx:test` | 日常检查：三端构建一致性、源码与版本文档、结构债务、全部纯 Node 测试 |
 | `npm test` | 全部 `tests/*.mjs`（自动收集，新测试无需登记；排除项与原因见 `tests/suite.json`），由 CI 运行 |
 | `node scripts/debt-check.mjs` | 结构债务门禁（见第 5 节） |
 | `npm run dx:ui` | 多视口、多主题（含暗色与 Clean 皮肤）、游客/登录双态与弹窗的布局溢出、暗色白块、空胶囊及对比度巡检（**不是**像素级视觉回归测试） |

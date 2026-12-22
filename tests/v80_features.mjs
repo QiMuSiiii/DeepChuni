@@ -7,6 +7,7 @@ import worker from '../worker/index.js';
 import { previewServer } from './preview-server.mjs';
 import { fishFixture } from './fish77-fixture.mjs';
 import { lxnsFixture79 } from './lxns79-fixture.mjs';
+import { stubUpstreamArt } from './upstream-art.mjs';
 
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
@@ -486,6 +487,7 @@ async function runBrowserChecks(combo) {
 }
 
 const combo = await installCombinedFixtures();
+stubUpstreamArt();
 try {
   await runApiChecks(combo);
   await runBrowserChecks(combo);

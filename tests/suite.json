@@ -5,7 +5,9 @@
     "annual-report-studio",
     "lxns79-fixture",
     "frontend-support67",
-    "fish77-fixture"
+    "fish77-fixture",
+    "no-network",
+    "upstream-art"
   ],
   "exclude": {
     "render-compat": "Runs in CI job render-verify (.github/workflows/ci.yml); needs Playwright chromium-headless-shell (npx playwright install chromium-headless-shell) and CJK fonts.",

@@ -1,3 +1,4 @@
+import { stubUpstreamArt } from './upstream-art.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,17 +8,7 @@ import { chromium } from 'playwright';
 const root = process.cwd();
 const { default: worker } = await import('../dist/server/index.js');
 
-// Headshots are cut from upstream character art; serve a local PNG for the upstream hosts so the test runs offline.
-const upstreamPng = fs.readFileSync(path.join(root, 'src/assets/profile-frame-0.png'));
-const realFetch = globalThis.fetch;
-globalThis.fetch = async (input, init) => {
-  let host = '';
-  try { host = new URL(input instanceof Request ? input.url : String(input)).hostname; } catch {}
-  if (['chunithm.sega.jp', 'assets2.lxns.net', 'static.wikitide.net'].includes(host)) {
-    return new Response(upstreamPng, { headers: { 'Content-Type': 'image/png', 'Content-Length': String(upstreamPng.length) } });
-  }
-  return realFetch(input, init);
-};
+stubUpstreamArt();
 
 const CHROME_PATH = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',

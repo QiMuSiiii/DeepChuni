@@ -258,10 +258,18 @@ try {
       const plGoldBg = card ? getComputedStyle(card).backgroundImage : '';
       const plGoldInk = card ? getComputedStyle(card.querySelector('.compact-name h2') || card).color : '';
       const plPurpleTone = getComputedStyle(probePurple).color;
-      document.body.dataset.artTheme = 'star';
-      if (typeof window.ensureThemeCss198 === 'function') await window.ensureThemeCss198('star');
+      // The imports above still redraw the page now and then, which applies the stored theme and replaces the
+      // card. So choose the theme the way the site does, and look the card up again once its styles are in.
+      localStorage.setItem('chuni-art-theme', 'star');
+      applyVisualTheme();
+      await window.ensureThemeCss198('star');
+      const starCard = document.querySelector('.player-home.compact-profile');
+      starCard?.classList.remove('possession-none', 'possession-silver', 'possession-platina', 'possession-rainbow');
+      starCard?.classList.add('possession-gold');
+      starCard?.appendChild(probePurple);
       const starPurpleTone = getComputedStyle(probePurple).color;
       probePurple.remove();
+      localStorage.removeItem('chuni-art-theme');
 
       return {
         sumText: sum?.textContent || '',

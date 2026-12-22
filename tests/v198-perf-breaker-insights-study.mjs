@@ -5,6 +5,9 @@ import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
 import worker from '../worker/index.js';
 import { localDB } from '../scripts/local-db.mjs';
+import { stubUpstreamArt } from './upstream-art.mjs';
+
+stubUpstreamArt();
 
 const ARTIFACT_DIR = '.work/validation/v198_verify';
 fs.mkdirSync(ARTIFACT_DIR, { recursive: true });
