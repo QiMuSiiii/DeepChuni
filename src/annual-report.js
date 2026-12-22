@@ -75,7 +75,7 @@ function restoreLayer(raw){
  if(l.kind==='character'&&!validId(l.value))return null;
  if(l.kind==='image'){if(!localImage(raw.imageData))return null;l.imageData=raw.imageData;}
  if(!/^#[0-9a-f]{6}$/i.test(l.color))l.color='';
- for(const [k,min,max] of [['scale',...LAYER_SCALE],['opacity',.2,1],['angle',-180,180],['x',0,1],['y',0,1],['aspect',.001,1000]])if(Number.isFinite(raw[k]))l[k]=clamp(raw[k],min,max);
+ for(const [k,min,max] of [['scale',...LAYER_SCALE],['opacity',.2,1],['angle',-180,180],['x',-5,6],['y',-5,6],['aspect',.001,1000]])if(Number.isFinite(raw[k]))l[k]=clamp(raw[k],min,max);
  l.flipX=raw.flipX===true;l.depth=raw.depth==='back'?'back':'front';
  return l;
 }
@@ -204,7 +204,7 @@ function normalize(input){
 }
 let draft,dialog,canvas,scene,timer;
 let activeTab='content',renderSerial=0,pendingRender=Promise.resolve(),refreshSerial=0;
-let selected=-1,slotIndex=-1,moreTitles=false,category='notes',drag=null,summary=null,history=null,found={},profileRating='',profileNumbers={},resetTimer=0;
+let selected=-1,slotIndex=-1,moreTitles=false,category='notes',drag=null,summary=null,history=null,found={},profileRating='',profileNumbers={};
 const images=new Map(),missing=new Set(),records=new Map();
 const copyDraft=source=>({...source,...Object.fromEntries(['tiles','picks','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -641,13 +641,20 @@ function addLayer(spec){
  draft.layers.push({...layerDefault(),x:.38+offset,y:.4+offset,...spec});
  selected=draft.layers.length-1;changed();editor();dialog.querySelector('.ar-editor-body').scrollTop=0;
 }
+// A sticker may hang over the edge or be larger than the picture. Some of it always stays inside, whatever its angle, so it can be taken hold of again.
 function layerGeometry(l,layout){
- const [W,H]=SIZES[layout];
+ const [W,H]=SIZES[layout],{scale}=l;
  const [w,h]=l.kind==='image'?[256*Math.min(1,l.aspect),256*Math.min(1,1/l.aspect)]:cardLayerSize(l);
- const a=l.angle*Math.PI/180,cos=Math.abs(Math.cos(a)),sin=Math.abs(Math.sin(a));
- const dx=(w*cos+h*sin)/W,dy=(w*sin+h*cos)/H;
- const scale=Math.min(l.scale,1/dx,1/dy),mx=dx*scale/2,my=dy*scale/2;
- return {x:clamp(l.x,mx,1-mx),y:clamp(l.y,my,1-my),w,h,scale,W,H};
+ const a=l.angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a),hw=w*scale/2,hh=h*scale/2,keep=Math.min(Math.min(W,H)*.08,hw,hh);
+ const x=l.x*W,y=l.y*H,corners=[[-1,-1],[1,-1],[1,1],[-1,1]],turn=(u,v)=>[u*cos-v*sin,u*sin+v*cos],back=(dx,dy)=>[dx*cos+dy*sin,dy*cos-dx*sin];
+ // Corners of the sticker on the picture, and corners of the area well inside the picture as seen from the sticker.
+ const own=corners.map(([i,j])=>{const [dx,dy]=turn(i*hw,j*hh);return [x+dx,y+dy];}),area=corners.map(([i,j])=>back((i<0?keep:W-keep)-x,(j<0?keep:H-keep)-y));
+ const beside=(list,k,min,max)=>list.every(p=>p[k]<min)||list.every(p=>p[k]>max);
+ let shift=[0,0];
+ // When the two do not touch, the shortest way back starts at one of these corners.
+ if(beside(own,0,keep,W-keep)||beside(own,1,keep,H-keep)||beside(area,0,-hw,hw)||beside(area,1,-hh,hh))
+  shift=[...own.map(([px,py])=>[clamp(px,keep,W-keep)-px,clamp(py,keep,H-keep)-py]),...area.map(([u,v])=>turn(u-clamp(u,-hw,hw),v-clamp(v,-hh,hh)))].sort((a,b)=>Math.hypot(...a)-Math.hypot(...b))[0];
+ return {x:(x+shift[0])/W,y:(y+shift[1])/H,w,h,scale,W,H};
 }
 function validLayer(l){
  return l.kind!=='part'||(Object.hasOwn(PROFILE_CARD_PARTS,l.variant)&&PROFILE_CARD_PARTS[l.variant].values.includes(l.value));
@@ -657,15 +664,14 @@ function positionHandle(b,l){
  Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*scale/W*100+'%',height:h*scale/H*100+'%',transform:`translate(-50%,-50%) rotate(${l.angle}deg)`});
  if(draft.layers[selected]===l)positionGrips(l);
 }
-// The two grips sit just outside the right corners of the sticker, and never leave the picture.
+// The two grips sit just outside the right corners of the sticker. They never leave the picture or cover each other.
 function positionGrips(l){
  const root=dialog.querySelector('.ar-layers'),{x,y,w,h,scale,W,H}=layerGeometry(l,draft.layout);
  const rw=root.clientWidth,rh=root.clientHeight,a=l.angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
  const hw=Math.max(18,w*scale/W*rw/2)+8,hh=Math.max(18,h*scale/H*rh/2)+8;
- for(const grip of root.querySelectorAll('.ar-grip')){
-  const v=grip.dataset.arGrip==='turn'?hh:-hh;
-  grip.style.left=clamp(x*rw+hw*cos-v*sin,14,rw-14)+'px';grip.style.top=clamp(y*rh+hw*sin+v*cos,14,rh-14)+'px';
- }
+ const at=v=>[clamp(x*rw+hw*cos-v*sin,14,rw-14),clamp(y*rh+hw*sin+v*cos,14,rh-14)],turn=at(hh),remove=at(-hh);
+ if(Math.hypot(turn[0]-remove[0],turn[1]-remove[1])<30)remove[1]=turn[1]+(turn[1]>rh/2?-30:30);
+ for(const [name,[left,top]] of Object.entries({turn,remove})){const grip=root.querySelector(`[data-ar-grip="${name}"]`);if(grip)Object.assign(grip.style,{left:left+'px',top:top+'px'});}
 }
 // What the player moves on the picture: a sticker, or what is inside the frame of the open entry.
 const layerTarget=(l,place)=>({l,place,
@@ -765,7 +771,7 @@ function layerAction(action){
  const l=draft.layers[selected];if(!l)return;
  const to={raise:Math.min(draft.layers.length-1,selected+1),lower:Math.max(0,selected-1)}[action];
  if(to!==undefined){draft.layers.splice(selected,1);selected=to;draft.layers.splice(selected,0,l);}
- else if(action==='duplicate')return addLayer({...l,x:clamp(l.x+.04,0,1),y:clamp(l.y+.04,0,1)});
+ else if(action==='duplicate')return addLayer({...l,x:l.x+.04,y:l.y+.04});
  else if(action==='flip')l.flipX=!l.flipX;
  else if(action==='delete'){draft.layers.splice(selected,1);selected=-1;}
  else return;
@@ -974,16 +980,77 @@ async function onClick(e){
   };
   try{await openAvatarLibrary('mychara',{selected:head?draft.avatarId:slot>=0?draft.picks[slot].avatarId:'',onChoose:choose});}catch(err){status(err.message);}
  }
- else if(action==='reset')confirmReset(b);
+ else if(action==='presets')void openPresets();
+ else if(action==='reset'){if(confirmed(b,'确认清空'))replaceDraft(defaults());}
  else if(action==='save'||action==='copy'){b.disabled=true;try{await exportImage(action==='copy');}catch(err){status('导出失败：'+err.message);}finally{b.disabled=false;}}
  else layerAction(action);
 }
-// Clearing cannot be undone, so the button asks once before it acts.
-function confirmReset(button){
- clearTimeout(resetTimer);
- const calm=()=>{delete button.dataset.confirm;button.textContent='重新填写';};
- if(!button.dataset.confirm){button.dataset.confirm='1';button.textContent='确认清空';resetTimer=setTimeout(calm,4000);return;}
- calm();draft=defaults();selected=slotIndex=-1;handles();editor();void refresh();
+// What cannot be undone asks once: the first click changes the button into the question, the second one answers it.
+let asking=null;
+function confirmed(button,question){
+ const again=asking?.button===button,calm=()=>{clearTimeout(asking.timer);delete asking.button.dataset.confirm;asking.button.textContent=asking.text;asking=null;};
+ if(asking)calm();
+ if(again)return true;
+ asking={button,text:button.textContent,timer:setTimeout(calm,4000)};button.dataset.confirm='1';button.textContent=question;
+ return false;
+}
+function replaceDraft(next){draft=next;selected=slotIndex=-1;editor();void refresh();}
+// Presets hold whole reports with their uploaded pictures, which is more than localStorage has room for.
+const PRESETS=[1,2,3];
+function presetStore(mode,act){
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('chuni-annual-report',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('presets',{keyPath:'slot'});
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{
+   const db=open.result,tx=db.transaction('presets',mode),request=act(tx.objectStore('presets'));
+   tx.oncomplete=()=>{db.close();resolve(request.result);};tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ });
+}
+async function openPresets(){
+ let d=document.getElementById('ar-presets');
+ if(!d){
+  d=document.createElement('dialog');d.id='ar-presets';d.className='ar-presets';d.setAttribute('aria-labelledby','ar-presets-title');
+  d.innerHTML='<form method="dialog" class="dialoghead"><h2 id="ar-presets-title">预设</h2><button class="btn small">关闭</button></form><div class="ar-preset-list"></div><p class="ar-status" role="status" aria-live="polite"></p>';
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-ar-preset]');if(b)void usePreset(d,b);});
+  document.body.append(d);
+ }
+ d.querySelector('.ar-status').textContent='';
+ await showPresets(d);DialogStack.open(d);
+}
+async function showPresets(d){
+ let list=[];
+ try{list=await presetStore('readonly',store=>store.getAll());}catch{d.querySelector('.ar-status').textContent='当前浏览器不能保存预设';}
+ d.presets=new Map(list.map(v=>[v.slot,v]));
+ const button=(slot,act,label,style='')=>`<button type="button" class="btn small ${style}" data-ar-preset="${act}" data-slot="${slot}">${label}</button>`;
+ d.querySelector('.ar-preset-list').innerHTML=PRESETS.map(slot=>{
+  const v=d.presets.get(slot),time=v&&new Date(v.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  return `<section class="ar-preset" aria-label="预设 ${slot}"><div class="ar-preset-picture">${v?`<img src="${html(v.image)}" alt="预设 ${slot} 的图片">`:'空'}</div><div class="ar-preset-text"><b>预设 ${slot}</b><small>${v?html(time):'还没有保存'}</small></div>
+  <div class="ar-inline">${v?button(slot,'load','加载','gold')+button(slot,'save','覆盖')+button(slot,'remove','删除'):button(slot,'save','保存当前报告')}</div></section>`;
+ }).join('');
+}
+async function usePreset(d,button){
+ const slot=Number(button.dataset.slot),act=button.dataset.arPreset,held=d.presets.get(slot),now=JSON.stringify(draft),say=d.querySelector('.ar-status');
+ if(act==='load'){
+  // Nothing is lost when the report on screen is itself one of the presets.
+  if(![...d.presets.values()].some(v=>v.draft===now)&&!confirmed(button,'确认替换'))return;
+  DialogStack.close(d);replaceDraft(normalize(JSON.parse(held.draft)));return;
+ }
+ if(held&&!confirmed(button,act==='save'?'确认覆盖':'确认删除'))return;
+ d.querySelectorAll('[data-ar-preset]').forEach(b=>{b.disabled=true;});
+ try{
+  if(act==='save'){const image=await smallPicture();await presetStore('readwrite',store=>store.put({slot,time:Date.now(),image,draft:now}));}
+  else await presetStore('readwrite',store=>store.delete(slot));
+  say.textContent=act==='save'?`已保存到预设 ${slot}`:`已删除预设 ${slot}`;
+ }catch{say.textContent='没有保存成功，浏览器的存储空间可能不足';}
+ await showPresets(d);d.querySelector(`[data-slot="${slot}"]`).focus({preventScroll:true});
+}
+async function smallPicture(){
+ const {full}=await paint(copyDraft(draft)),factor=480/Math.max(full.width,full.height),c=document.createElement('canvas');
+ c.width=Math.round(full.width*factor);c.height=Math.round(full.height*factor);
+ const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(full,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.85);
 }
 function makeDialog(){
  const d=document.createElement('dialog');d.id='annualReportDialog';d.className='ar-dialog';d.setAttribute('aria-labelledby','ar-title');
@@ -995,7 +1062,7 @@ function makeDialog(){
    <div class="ar-editor-body" id="ar-editor-panel" role="tabpanel"></div>
   </section>
  </div>
- <footer class="ar-actions"><span class="ar-status" role="status" aria-live="polite"></span><div>${actionButton('reset','重新填写')}${actionButton('copy','复制图片')}<button type="button" class="btn gold small" data-ar-action="save">保存图片</button></div></footer>`;
+ <footer class="ar-actions"><span class="ar-status" role="status" aria-live="polite"></span><div>${actionButton('presets','预设')}${actionButton('reset','重新填写')}${actionButton('copy','复制图片')}<button type="button" class="btn gold small" data-ar-action="save">保存图片</button></div></footer>`;
  document.body.append(d);dialog=d;canvas=d.querySelector('canvas');
  bindDrag(d.querySelector('.ar-layers'),d.querySelector('.ar-preview'));
  d.addEventListener('keydown',e=>{
