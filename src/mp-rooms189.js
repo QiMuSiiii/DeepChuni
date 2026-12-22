@@ -618,16 +618,19 @@
   const s=String(q||'').trim();
   if(s.length<1)return [];
   const pool=Array.isArray(rows)&&rows.length?rows:[];
-  const seen=new Set(),out=[];
+  const bySong=new Map();
   for(const r of pool){
-   if(!r||r.level_index<2||r.level_index>4||seen.has(r.id))continue;
-   if(typeof searchMatch==='function'?searchMatch(r,s):String(r.title||'').toLowerCase().includes(s.toLowerCase())){
-    seen.add(r.id);
-    out.push({id:r.id,title:r.title,artist:r.artist||''});
-    if(out.length>=7)break;
-   }
+   if(!r||r.level_index<2||r.level_index>4)continue;
+   const prev=bySong.get(r.id);
+   if(!prev||(r.level_index>prev.level_index))bySong.set(r.id,r);
   }
-  return out;
+  const unique=[...bySong.values()];
+  if(typeof rankMusicSearch104==='function'){
+   return rankMusicSearch104(unique,s,{limit:7,tieBreak:(a,b)=>(b.constant||0)-(a.constant||0)||a.id-b.id})
+    .map(r=>({id:r.id,title:r.title,artist:r.artist||''}));
+  }
+  return unique.filter(r=>typeof searchMatch==='function'?searchMatch(r,s):String(r.title||'').toLowerCase().includes(s.toLowerCase()))
+   .slice(0,7).map(r=>({id:r.id,title:r.title,artist:r.artist||''}));
  }
 
  // ---------------------------------------------------------------------------

@@ -253,10 +253,17 @@ function externalRows108(){
  let filtered=all.slice();
  if(externalLevel108&&!levels.includes(externalLevel108))externalLevel108='';
  if(externalLevel108)filtered=filtered.filter(r=>r.level===externalLevel108);
+ const searchTiers=new Map();
  if(externalSearch108){
   const q=externalSearch108;
   filtered=filtered.filter(r=>{
-   if(typeof searchMatch==='function')return searchMatch(byId.get(r.id+':'+r.difficulty)||{id:r.id,title:r.title,difficulty:r.difficulty,artist:r.artist,note_designer:r.note_designer},q);
+   const rowObj=byId.get(r.id+':'+r.difficulty)||{id:r.id,title:r.title,difficulty:r.difficulty,artist:r.artist,note_designer:r.note_designer};
+   if(typeof scoreMusicSearch104==='function'){
+    const hit=scoreMusicSearch104(rowObj,q);
+    if(hit.matched)searchTiers.set(r,hit.tier);
+    return hit.matched;
+   }
+   if(typeof searchMatch==='function')return searchMatch(rowObj,q);
    return String(r.title).toLowerCase().includes(q.toLowerCase());
   });
  }
@@ -285,9 +292,10 @@ function externalRows108(){
    tier=(isMerged&&!allBands)?(Boolean(r.sup&&Number.isFinite(r.sup.players)&&r.sup.players>0)?0:1):0;
    primary=allBands?m.players:(r.sup?.players??null);
   }
-  return {r,players,primary,secondary,tier,recRank:r.rec?.rank??999,recPlayers:r.rec?.players??-1,title:String(r.title||'')};
+  return {r,players,primary,secondary,tier,searchTier:searchTiers.get(r)||0,recRank:r.rec?.rank??999,recPlayers:r.rec?.players??-1,title:String(r.title||'')};
  });
  decorated.sort((a,b)=>{
+  if(externalSearch108&&b.searchTier!==a.searchTier)return b.searchTier-a.searchTier;
   if(sortKey==='title')return a.title.localeCompare(b.title,'ja')*dir||(a.r.difficulty-b.r.difficulty);
   if(sortKey==='level'){
    if(a.primary<0&&b.primary<0)return 0;if(a.primary<0)return 1;if(b.primary<0)return -1;
@@ -563,7 +571,7 @@ function showCommunity(){
    }
    return true;
   });
-  filtered.sort((a,b)=>{
+  const localCmp=(a,b)=>{
    if(localSampleSort.startsWith('rate_')){
     const grade=localSampleSort.slice(5);
     const ga=Number(a.gradeTotals[grade])||0,gb=Number(b.gradeTotals[grade])||0;
@@ -586,7 +594,9 @@ function showCommunity(){
    if(localSampleSort==='aj')return ((a.sample.aj_only+a.sample.ajc)-(b.sample.aj_only+b.sample.ajc))*localSampleSortDir;
    if(localSampleSort==='fc')return ((a.sample.fc_only+a.sample.aj_only+a.sample.ajc)-(b.sample.fc_only+b.sample.aj_only+b.sample.ajc))*localSampleSortDir;
    return ((a.sample.b30_count??-1)-(b.sample.b30_count??-1))*localSampleSortDir;
-  });
+  };
+  if(localSampleSearch&&typeof sortRowsWithSearch104==='function')sortRowsWithSearch104(filtered,localSampleSearch,localCmp);
+  else filtered.sort(localCmp);
   communityView112.filtered=filtered;
   communityView112.filterKey=filterKey;
  }

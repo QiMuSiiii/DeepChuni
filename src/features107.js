@@ -114,7 +114,10 @@ function filterDeletedRows107(){
   return typeof listFilter==='function'?listFilter(r):true;
  });
  const sort=$('#sortSelect')?.value||'rating';
- matched.sort((a,b)=>compareScoreRows(a,b,(libraryRegion==='jp'&&sort==='op')?'constant':sort,scoreSortDirection));
+ const effSort=(libraryRegion==='jp'&&(sort==='op'||sort==='op_value'))?'constant':sort;
+ const cmp=(a,b)=>compareScoreRows(a,b,effSort,scoreSortDirection);
+ if(typeof sortRowsWithSearch104==='function')sortRowsWithSearch104(matched,$('#searchInput')?.value,cmp);
+ else matched.sort(cmp);
  return matched;
 }
 
@@ -276,7 +279,11 @@ function parseComboCommand107(raw,qqDifficulties=null){
    const sid=Number(idMatch[1]);
    found=rows.find(r=>r.id===sid&&r.level_index===wantDiff)||rows.find(r=>r.id===sid)||{id:sid,level_index:wantDiff};
   }else if(rest){
-   found=rows.find(r=>r.level_index===wantDiff&&searchMatch(r,rest))||rows.find(r=>searchMatch(r,rest));
+   if(typeof rankMusicSearch104==='function'){
+    found=rankMusicSearch104(rows.filter(r=>r.level_index===wantDiff),rest,{limit:1})[0]||rankMusicSearch104(rows,rest,{limit:1})[0]||null;
+   }else{
+    found=rows.find(r=>r.level_index===wantDiff&&searchMatch(r,rest))||rows.find(r=>searchMatch(r,rest));
+   }
   }
   if(found)comboState107.song50Key=`${found.id}:${found.level_index}`;
   return;
@@ -1226,7 +1233,9 @@ if(typeof renderRankingList==='function'){
      }
      if(added>0||merged.some(r=>r.deleted)){
       const sort=$('#sortSelect')?.value||'rating';
-      merged.sort((a,b)=>compareScoreRows(a,b,sort,scoreSortDirection));
+      const cmp=(a,b)=>compareScoreRows(a,b,sort,scoreSortDirection);
+      if(typeof sortRowsWithSearch104==='function')sortRowsWithSearch104(merged,$('#searchInput')?.value,cmp);
+      else merged.sort(cmp);
       list=merged;
       const totalDelInList=list.filter(r=>r.deleted).length;
       $('#listTitle').innerHTML=`全部乐曲成绩 <small>${list.length} 条（含 ${totalDelInList} 条删除曲）</small>`;
@@ -1673,6 +1682,16 @@ function lbRankBadgeMarkup107(rank,tied){
  return `<div class="lb-rank-box107 ${cls}"><span class="lb-rank-num107">#${rank}</span>${tied?'<small class="lb-tied-tag107">并列</small>':''}</div>`;
 }
 
+let lbFullCatalog107=null,lbFullCatalogPromise107=null;
+function ensureLeaderboardSongCatalog107(){
+ if(lbFullCatalog107||lbFullCatalogPromise107||typeof fetchQueryCatalog!=='function')return lbFullCatalogPromise107;
+ const v=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;
+ lbFullCatalogPromise107=fetchQueryCatalog('jp_all',v).catch(()=>fetchQueryCatalog('jp',v)).then(d=>{lbFullCatalog107=d;const i=$('#lbSongSearchInput107');if(i?.value.trim()&&i._refreshLbDropdown107)i._refreshLbDropdown107();}).catch(()=>{lbFullCatalogPromise107=null;});
+ return lbFullCatalogPromise107;
+}
+function lbSongMaxConst107(s){
+ let m=-1;for(const d of s?.difficulties||[])if(d.difficulty>=0&&d.difficulty<5){const c=Number(d.level_value??d.constant);if(Number.isFinite(c)&&c>m)m=c;}return m;
+}
 function getAllSearchableSongs107(){
  const map=new Map();
  const addList=list=>{
@@ -1684,6 +1703,7 @@ function getAllSearchableSongs107(){
  if(typeof queryCatalog==='object'&&queryCatalog?.songs)addList(queryCatalog.songs);
  if(typeof baseCatalog==='object'&&baseCatalog?.songs)addList(baseCatalog.songs);
  if(typeof catalog==='object'&&catalog?.songs)addList(catalog.songs);
+ if(lbFullCatalog107?.songs)addList(lbFullCatalog107.songs);
  addList(rawDeletedSongs107());
  return [...map.values()];
 }
@@ -1894,8 +1914,8 @@ const LB_SOURCE_META={
  rinnet:{label:'RinNET',title:'数据来源：RinNET 私服卡号'},
  shironet:{label:'ShiroNet',title:'数据来源：ShiroNet 私服卡号'},
  munet:{label:'MuNET',title:'数据来源：MuNET 私服卡号'},
- json:{label:'JSON',title:'数据来源：JSON 导入'},
- csv:{label:'CSV',title:'数据来源：CSV 导入'}
+ json:{label:'文件导入',title:'数据来源：文件导入（JSON / CSV）'},
+ csv:{label:'文件导入',title:'数据来源：文件导入（JSON / CSV）'}
 };
 function lbSourceBadgeMarkup(origin){
  const key=String(origin||'').trim().toLowerCase();
@@ -2092,34 +2112,27 @@ function paintLeaderboardDOM107(){
 
  const searchInp=$('#lbSongSearchInput107'),drop=$('#lbSongDropdown107');
  if(searchInp&&drop){
+  ensureLeaderboardSongCatalog107();
+  let lastMatches=[];
+  const pickSong=sid=>{lbState107.songId=Number(sid);lbState107.searchQuery='';drop.hidden=true;fetchAndRenderLeaderboard107();};
   const updateDropdown=()=>{
-   const q=searchInp.value.trim();
-   lbState107.searchQuery=q;
-   if(!q){drop.hidden=true;drop.innerHTML='';return;}
+   const q=searchInp.value.trim();lbState107.searchQuery=q;
+   if(!q){lastMatches=[];drop.hidden=true;drop.innerHTML='';return;}
    const allSongs=getAllSearchableSongs107();
-   const matches=allSongs.filter(s=>{
-    if(String(s.id)===q)return true;
-    const dummyRow={id:s.id,title:s.title,artist:s.artist||'',note_designer:(s.difficulties||[]).map(d=>d.note_designer||'').join(' ')};
-    return typeof searchMatch==='function'?searchMatch(dummyRow,q):(String(s.title||'').toLowerCase().includes(q.toLowerCase())||String(s.artist||'').toLowerCase().includes(q.toLowerCase()));
-   }).slice(0,12);
-   if(!matches.length){
-    drop.innerHTML='<div class="lb-drop-empty107">没有找到匹配的曲目</div>';
-    drop.hidden=false;
-    return;
-   }
-   drop.innerHTML=matches.map(s=>`<button type="button" class="lb-drop-item107" data-lb-pick-song="${s.id}"><img src="/jacket/${s.id}?v=90" width="36" height="36" alt=""><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.title):''}>${esc(s.title)}</b><small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.artist):''}>${esc(s.artist||'')}</span> · #${s.id}</small></div></button>`).join('');
+   const ranked=typeof rankMusicSearch104==='function'?rankMusicSearch104(allSongs,q,{limit:20,withMeta:true,tieBreak:(a,b)=>lbSongMaxConst107(b)-lbSongMaxConst107(a)||a.id-b.id}):allSongs.filter(s=>String(s.id)===q||searchMatch(s,q)).slice(0,20).map(item=>({item,hit:{via:''}}));
+   lastMatches=ranked;
+   if(!ranked.length){drop.innerHTML='<div class="lb-drop-empty107">没有找到匹配的曲目</div>';drop.hidden=false;return;}
+   drop.innerHTML=ranked.map(({item:s,hit})=>{
+    const vh=hit.via==='alias'&&hit.detail?` · 别名：${esc(hit.detail)}`:hit.via==='artist'?' · 曲师命中':hit.via==='designer'?' · 谱师命中':'';
+    return `<button type="button" class="lb-drop-item107" data-lb-pick-song="${s.id}"><img src="/jacket/${s.id}?v=90" width="36" height="36" alt=""><div><b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.title):''}>${esc(s.title)}</b><small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.artist):''}>${esc(s.artist||'')}</span> · #${s.id}${vh}</small></div></button>`;
+   }).join('');
    drop.hidden=false;
-   drop.querySelectorAll('[data-lb-pick-song]').forEach(item=>{
-    item.onclick=()=>{
-     lbState107.songId=Number(item.dataset.lbPickSong);
-     lbState107.searchQuery='';
-     drop.hidden=true;
-     fetchAndRenderLeaderboard107();
-    };
-   });
+   drop.querySelectorAll('[data-lb-pick-song]').forEach(it=>{it.onclick=()=>pickSong(it.dataset.lbPickSong);});
   };
+  searchInp._refreshLbDropdown107=updateDropdown;
   searchInp.oninput=updateDropdown;
-  searchInp.onfocus=()=>{if(searchInp.value.trim())updateDropdown();};
+  searchInp.onfocus=()=>{ensureLeaderboardSongCatalog107();if(searchInp.value.trim())updateDropdown();};
+  searchInp.onkeydown=e=>{if(e.key==='Enter'){if(!lastMatches.length&&searchInp.value.trim())updateDropdown();if(lastMatches.length){e.preventDefault();pickSong(lastMatches[0].item.id);}}else if(e.key==='Escape'&&!drop.hidden){e.stopPropagation();drop.hidden=true;}};
  }
  observeLeaderboardFx108(root);
  if(typeof frameAvatarHead138==='function')root.querySelectorAll('.avatar-head138').forEach(frameAvatarHead138);
@@ -2462,8 +2475,9 @@ async function renderMyCharaLorePreview139(box,chara){
    `;
   }else{
    const wv=resolved.worldview,ch=resolved.character,sm=resolved.storyMeta;
-   const quote=sm?.leadQuote||(ch?.quotes?.length?ch.quotes.join(' '):'');
-   const displayTitle=sm?.titleCn||ch?.nameCn||chara.name;
+   const quote=(ch?.quotes?.length?ch.quotes.join(' '):'')||sm?.leadQuote||'';
+   const displayTitle=ch?.nameCn||ch?.nameJp||sm?.titleCn||chara.name;
+   const linkedSong=ch?(ch.song||''):(sm?.song||'');
    box.innerHTML=`
     <div class="net-chara-lore-card139">
      <div class="net-chara-lore-body139">
@@ -2475,7 +2489,7 @@ async function renderMyCharaLorePreview139(box,chara){
       <h4>${esc(displayTitle)}${displayTitle!==chara.name?` <small>${esc(chara.name)}</small>`:''}</h4>
       ${quote?`<blockquote class="net-chara-lore-quote139">「${esc(quote.replace(/\[\[rt:[^\]]+\]\]/g,''))}」</blockquote>`:`<p class="net-chara-lore-desc139">${esc(wv.summary)}</p>`}
       <div class="net-chara-lore-meta139">
-       ${(sm?.song||ch?.song)?`<span>关联乐曲：<b>${esc(sm?.song||ch?.song)}</b></span>`:''}
+       ${linkedSong?`<span>关联乐曲：<b>${esc(linkedSong)}</b></span>`:''}
        ${ch?.artist?`<span>画师：<b>${esc(ch.artist)}</b></span>`:''}
        ${ch?.ctgName?`<span>初出：<b>${esc(ch.ctgName)}</b></span>`:''}
        ${obtainNote?`<span>获取方式：<b>${esc(obtainNote)}</b></span>`:''}

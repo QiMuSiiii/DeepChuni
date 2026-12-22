@@ -18,8 +18,8 @@ const EXPECTED_LABELS={
  rinnet:'RinNET',
  shironet:'ShiroNet',
  munet:'MuNET',
- json:'JSON',
- csv:'CSV'
+ json:'文件导入',
+ csv:'文件导入'
 };
 
 const FIXTURES=[

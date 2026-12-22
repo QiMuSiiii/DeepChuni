@@ -196,7 +196,7 @@ function compareSortValues(a,b,direction='desc'){
  return (direction==='asc'?1:-1)*delta;
 }
 function compareScoreRows(a,b,field,direction='desc'){
- const value=r=>field==='op'?(Number.isFinite(r.op)&&Number.isFinite(r.maxOp)&&r.maxOp>0?r.op/r.maxOp:null):field==='level'?(Number.isFinite(parseFloat(r.level))?parseFloat(r.level)+(String(r.level).includes('+')?.5:0):null):r[field];
+ const value=r=>field==='op_value'?(r.played===false||r.level_index===5||!Number.isFinite(r.op)?null:r.op):field==='op'?(Number.isFinite(r.op)&&Number.isFinite(r.maxOp)&&r.maxOp>0?r.op/r.maxOp:null):field==='level'?(Number.isFinite(parseFloat(r.level))?parseFloat(r.level)+(String(r.level).includes('+')?.5:0):null):r[field];
  return compareSortValues(value(a),value(b),direction)||compareSortValues(a.constant,b.constant,'desc')||(compareScoreRows.idCollator ||= new Intl.Collator('en',{numeric:true})).compare(String(a.id),String(b.id))||(b.level_index??0)-(a.level_index??0);
 }
 

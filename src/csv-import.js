@@ -138,6 +138,7 @@ function isChunilibCSV({headers}){
  const hasDiff=['difficulty','diff','level_index','难度','難度'].some(h=>headers.includes(h));
  const hasScore=['score','highscore','high_score','分数','分數'].some(h=>headers.includes(h));
  const hasStdId=['曲目id','song_id','id','music_id'].some(h=>headers.includes(h));
+ if(headers.includes('曲目id')||(hasStdId&&(headers.includes('fc/aj')||headers.includes('full_chain'))))return false;
  const hasClHint=['const','constant','chart_const','op','overpower','over_power','rating','clear','idx'].some(h=>headers.includes(h));
  return hasTitle&&hasDiff&&hasScore&&(!hasStdId||hasClHint)&&!isFishScoreCSV({headers});
 }
