@@ -1,7 +1,7 @@
 @layer components {
  #annualReportDialog.ar-dialog { width:min(1480px,calc(100vw - 24px)); max-width:calc(100vw - 16px); height:min(940px,calc(100dvh - 24px)); max-height:calc(100dvh - 16px); padding:0; overflow:hidden; color:var(--ds-ink); background:var(--ds-l1-bg); border:1px solid var(--ds-border-ctrl,#92a7be); border-radius:var(--ds-r-lg,16px); }
  #annualReportDialog[open] { display:flex; flex-direction:column; }
- #annualReportDialog *, .ar-lightbox * { box-sizing:border-box; }
+ #annualReportDialog *, .ar-lightbox *, .ar-presets * { box-sizing:border-box; }
  #annualReportDialog .dialoghead { position:static; flex:none; margin:0; padding:9px 16px; gap:10px; border-bottom:1px solid var(--ds-border-ctrl,#92a7be); }
  #annualReportDialog .dialoghead h2 { flex:1; min-width:0; white-space:nowrap; font-size:18px; margin:0; line-height:1.3; }
  #annualReportDialog .dialoghead button { flex:none; width:auto; }
@@ -16,11 +16,12 @@
  #ar-canvas { display:block; width:100%; height:100%; box-shadow:0 2px 12px #10182833; }
  #annualReportDialog .ar-open { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; cursor:zoom-in; }
  #annualReportDialog .ar-open:focus-visible { outline:3px solid var(--ds-accent); outline-offset:2px; }
- .ar-layers { position:absolute; inset:0; pointer-events:none; }
+ .ar-layers { position:absolute; inset:0; overflow:hidden; overflow:clip; pointer-events:none; }
  #annualReportDialog .ar-layers [data-ar-layer] { position:absolute; margin:0; padding:0; border:0; border-radius:4px; background:none; box-shadow:none; outline:0 dashed color-mix(in srgb,var(--ds-accent) 60%,transparent); pointer-events:auto; touch-action:none; cursor:grab; }
  #annualReportDialog[data-tab="decor"] .ar-layers [data-ar-layer], #annualReportDialog .ar-layers [data-ar-layer]:hover { outline-width:1px; }
  #annualReportDialog .ar-layers [data-ar-layer]:is([aria-pressed="true"],:focus-visible) { outline:2px solid var(--ds-accent); }
  #annualReportDialog .ar-layers [data-ar-layer]:active { cursor:grabbing; }
+ #annualReportDialog .ar-layers [data-ar-adjust="move"] { position:absolute; margin:0; padding:0; border:0; border-radius:4px; background:none; box-shadow:none; outline:2px dashed var(--ds-accent); pointer-events:auto; touch-action:none; cursor:move; }
  /* The dot is 22px; the area that reacts to a finger is larger. */
  #annualReportDialog .ar-grip { position:absolute; display:grid; place-items:center; width:22px; height:22px; min-height:0; margin:-11px 0 0 -11px; padding:0; border:2px solid #fff; border-radius:50%; background:var(--ds-accent); box-shadow:0 1px 5px #0f172a80; color:#fff; font:700 15px/1 var(--ui-font); pointer-events:auto; touch-action:none; cursor:nwse-resize; }
  #annualReportDialog .ar-grip::before { content:""; position:absolute; inset:-11px; border-radius:50%; }
@@ -39,6 +40,7 @@
  .ar-inline, .ar-pills { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 
  .ar-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .ar-fields.ar-thirds { grid-template-columns:repeat(auto-fit,minmax(106px,1fr)); }
  .ar-fields.ar-custom-trophy { grid-template-columns:96px minmax(0,1fr); }
  .ar-wide { grid-column:1/-1; }
  #annualReportDialog .ar-field { display:flex; flex-direction:column; min-width:0; margin:0; gap:4px; font-size:12px; font-weight:400; }
@@ -63,6 +65,10 @@
  #annualReportDialog .ar-pills button { width:auto; min-height:32px; padding:4px 10px; font-size:12px; white-space:nowrap; }
  #annualReportDialog .ar-pills button:disabled { opacity:.45; cursor:default; }
  .ar-stats b { font-weight:700; }
+ .ar-order { display:inline-block; min-width:16px; margin-right:5px; border-radius:8px; background:var(--ds-accent); color:var(--ds-on-accent); font-size:11px; font-weight:700; line-height:16px; text-align:center; }
+ :is(.ar-tile,.ar-slots) .ar-order { margin-right:0; }
+ .ar-slots .ar-order { flex:none; margin-left:auto; align-self:start; }
+ #annualReportDialog .ar-titles .ar-more { border-style:dashed; }
  .ar-pills i { display:inline-block; margin-right:4px; width:10px; height:10px; border-radius:50%; border:1px solid var(--ds-border-ctrl); }
 
  .ar-layouts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
@@ -88,7 +94,7 @@
  .ar-trophies i { flex:none; min-width:34px; padding:1px 3px; font:700 11px/1.5 var(--ui-font); text-align:center; border:1px solid; border-radius:4px; color:#171420; }
  .ar-trophies i[data-plate="ultima"] { color:#111116; border-color:#e11d48; }
  .ar-tiles { display:grid; gap:8px; }
- .ar-tile { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 34px; gap:6px; align-items:center; }
+ .ar-tile { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 34px; gap:6px; align-items:center; }
  #annualReportDialog .ar-remove { width:34px; height:34px; margin:0; padding:0; border:0; border-radius:var(--ds-r-sm,8px); background:none; box-shadow:none; color:var(--ds-ink-2); font-size:18px; line-height:1; cursor:pointer; }
  .ar-note { display:grid; gap:6px; }
  #annualReportDialog .ar-note input { font-weight:700; }
@@ -96,9 +102,6 @@
  .ar-slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
  #annualReportDialog .ar-slots > button { display:flex; align-items:center; gap:9px; min-width:0; width:100%; padding:6px; text-align:left; }
  #annualReportDialog .ar-slots > button.is-empty { border-style:dashed; }
- #annualReportDialog .ar-slots > button:is([aria-pressed="false"],:disabled) { background:none; }
- #annualReportDialog .ar-slots > button[aria-pressed="false"] .ar-slot-art { opacity:.45; }
- #annualReportDialog .ar-slots > button:disabled { cursor:default; }
  .ar-slot-art { flex:none; display:grid; place-items:center; color:var(--ds-ink-2); font-size:20px; width:44px; height:44px; border-radius:6px; overflow:hidden; background:var(--ds-l2-bg); border:1px solid var(--ds-border-2); }
  .ar-slot-art img { display:block; width:100%; height:100%; object-fit:cover; }
  .ar-slot-art img.ar-contain { object-fit:contain; }
@@ -112,12 +115,16 @@
  #annualReportDialog .ar-slot-nav .btn:last-child { justify-self:end; }
  #annualReportDialog .ar-slot-nav .btn:disabled { opacity:.45; cursor:default; }
  .ar-slot-extra { display:grid; gap:10px; }
- .ar-titles { display:grid; gap:10px; padding:10px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:var(--ds-r-sm,8px); background:var(--ds-l2-bg); }
  .ar-kinds { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
  #annualReportDialog .ar-kinds > * { display:grid; place-items:center; min-width:0; min-height:38px; margin:0; padding:4px 6px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:var(--ds-r-sm,8px); background:var(--ds-l3-bg); box-shadow:none; color:inherit; font-size:13px; font-weight:500; line-height:1.3; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
  #annualReportDialog .ar-kinds > :is([aria-pressed="true"],[data-on="true"]) { border-color:var(--ds-accent); box-shadow:inset 0 0 0 1px var(--ds-accent); background:color-mix(in srgb,var(--ds-accent) 12%,var(--ds-l3-bg)); }
- .ar-song-results { display:grid; align-content:start; max-height:min(262px,40dvh); overflow:auto; overscroll-behavior:contain; gap:4px; font-size:12px; }
- .ar-song-results[hidden] { display:none; }
+ .ar-song-list { display:grid; align-content:start; max-height:min(262px,40dvh); overflow:auto; overscroll-behavior:contain; gap:4px; font-size:12px; }
+ :is(.ar-song-results,.ar-restore)[hidden], .ar-song-results:not([hidden]) + .ar-options { display:none; }
+ .ar-options { display:grid; gap:6px; }
+ .ar-options small { color:var(--ds-ink-2); font-size:12px; }
+ .ar-options .ar-song-list { max-height:196px; }
+ #annualReportDialog .ar-options [aria-pressed="true"] { border-color:var(--ds-accent); box-shadow:inset 0 0 0 1px var(--ds-accent); background:color-mix(in srgb,var(--ds-accent) 12%,transparent); }
+ .ar-name-mark { flex:none; display:grid; place-items:center; width:36px; height:36px; border-radius:4px; background:color-mix(in srgb,var(--ds-accent) 14%,transparent); font-size:14px; font-weight:700; }
  #annualReportDialog .ar-song-hit { display:flex; gap:8px; min-width:0; width:100%; margin:0; align-items:center; padding:5px; border:1px solid var(--ds-border-2,#92a6bf); border-radius:6px; text-align:left; color:inherit; background:transparent; box-shadow:none; cursor:pointer; }
  .ar-song-hit img { flex:none; border-radius:4px; }
  .ar-song-hit span { min-width:0; }
@@ -132,8 +139,19 @@
  .ar-actions { flex:none; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 16px; border-top:1px solid var(--ds-border-ctrl,#92a6bf); background:var(--ds-l1-bg); }
  .ar-actions > div { display:flex; flex:none; gap:8px; }
  .ar-status { font-size:12px; min-width:0; line-height:1.45; color:var(--ds-ink-2); overflow-wrap:anywhere; }
- #annualReportDialog .btn[data-confirm] { border-color:#dc2626; color:#dc2626; }
+ :is(#annualReportDialog,#ar-presets) .btn[data-confirm] { border-color:#dc2626; color:#dc2626; }
 
+ #ar-presets.ar-presets { box-sizing:border-box; width:min(780px,calc(100vw - 24px)); max-width:none; max-height:calc(100dvh - 24px); padding:0; overflow:auto; background:var(--ds-l1-bg); color:var(--ds-ink); }
+ #ar-presets .dialoghead { margin:0; padding:9px 16px; }
+ .ar-preset-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; padding:14px 16px 8px; }
+ .ar-preset { display:grid; align-content:start; gap:8px; min-width:0; padding:10px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:var(--ds-r-sm,8px); background:var(--ds-l2-bg); }
+ .ar-preset-picture { position:relative; display:grid; place-items:center; aspect-ratio:16/9; border-radius:6px; overflow:hidden; background:var(--ds-l3-bg); color:var(--ds-ink-2); font-size:13px; }
+ .ar-preset-picture img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+ .ar-preset-text { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; }
+ .ar-preset-text small { color:var(--ds-ink-2); font-size:12px; }
+ #ar-presets .ar-inline { flex-wrap:nowrap; gap:6px; }
+ #ar-presets .ar-inline .btn { flex:1 1 auto; width:auto; min-width:0; margin:0; padding-inline:6px; white-space:nowrap; }
+ .ar-presets > .ar-status { min-height:18px; margin:0; padding:0 16px 12px; }
  dialog.ar-lightbox { position:fixed; inset:0; width:100%; height:100%; max-width:100%; max-height:100%; margin:0; padding:0; border:0; border-radius:0; background:#090e1a; color:#f8fafc; overflow:hidden; overscroll-behavior:none; }
  .ar-zoom-stage { display:flex; width:100%; height:100%; background:#090e1a; overflow:auto; overscroll-behavior:none; touch-action:pan-x pan-y; user-select:none; -webkit-user-select:none; scrollbar-width:none; }
  .ar-zoom-stage canvas { display:block; flex:none; margin:auto; cursor:zoom-in; }
@@ -142,7 +160,7 @@
  .ar-lb-close:focus-visible { outline:2px solid #fff; outline-offset:2px; }
 
  @media (pointer:coarse) {
-  #annualReportDialog :is(.btn,.ar-remove,.ar-check,.ar-pills button,.ar-kinds > *) { min-height:40px; }
+  #annualReportDialog :is(.btn,.ar-remove,.ar-check,.ar-pills button,.ar-kinds > *), .ar-presets .btn { min-height:40px; }
  }
  @media (max-width:959px) {
   .ar-workspace { display:flex; flex-direction:column; }
@@ -161,7 +179,13 @@
   .ar-tabs { padding:0 6px; }
   .ar-actions { flex-direction:column; align-items:stretch; gap:6px; }
   .ar-status:empty { display:none; }
-  .ar-actions .btn { flex:1; }
+  .ar-actions > div { gap:6px; }
+  .ar-actions .btn { flex:1 1 auto; min-width:0; padding-inline:4px; white-space:nowrap; }
+  #ar-presets .dialoghead { padding:6px 12px; }
+  .ar-preset-list { grid-template-columns:minmax(0,1fr); gap:8px; padding:10px 12px 6px; }
+  .ar-preset { grid-template-columns:124px minmax(0,1fr); gap:6px 10px; }
+  .ar-preset-picture { grid-row:1 / 3; align-self:center; }
+  .ar-preset .ar-inline { align-self:end; }
  }
  @media (max-height:500px) and (min-width:600px) {
   #annualReportDialog.ar-dialog { height:calc(100dvh - 12px); max-height:calc(100dvh - 12px); }

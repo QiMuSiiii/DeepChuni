@@ -37,21 +37,30 @@ const SIZES={sheet:[1920,1080],poster:[1080,1920],card:[1080,1350]};
 const LAYOUTS=[['sheet','横版','16:9'],['poster','长图','9:16'],['card','竖版','4:5']];
 const TABS=[['content','内容'],['info','资料'],['style','外观'],['decor','贴纸']];
 const CHARACTERS={'custom-penguin-244':'我的企鹅','mascot-0':'中二企鹅','mascot-4600':'小二企鹅','avatar-verse-x-god':'企鹅神','uni-character':'UNI',navi:'Navi'};
-// The player fills the picks. The rest is read from the scores and can only be shown or hidden.
-const PICKS=['最喜欢的角色','最喜欢的歌','最喜欢的谱师','明年想推的歌'],MAX_SLOTS=10;
-const TITLES=[...PICKS,'游玩次数最多','推得最久的歌','最牛逼的分','最遗憾的分','想要 AJC 的歌','想要 AJ 的歌','想要 FC 的歌','想要 SSS+ 的歌','想要 SSS 的歌','最喜欢的谱面','最迷惑的谱面','最迷惑的歌','想要一直','一休尼','年度之最'];
+const PICKS=['最喜欢的角色','最喜欢的歌','最喜欢的谱师','明年想推的歌'],MAX_SLOTS=10,MAX_SPARE=20;
+// Entries the scores can answer. They follow the profile until the player changes them.
 const BEST={rating:'单曲 Rating 最高',sssp:'定数最高的 SSS+',aj:'定数最高的 AJ',ajc:'定数最高的 AJC',plays:'游玩次数最多',gain:'今年涨分最多'};
+const TITLES=[...PICKS,'最喜欢的曲师',...Object.values(BEST),'推得最久的歌','最牛逼的分','最遗憾的分','想要 AJC 的歌','想要 AJ 的歌','想要 FC 的歌','想要 SSS+ 的歌','想要 SSS 的歌','最喜欢的谱面','最迷惑的谱面','最迷惑的歌','想要一直','一休尼','年度之最'];
 const NOTES=['今年最大的成就','今年最大的遗憾','明年的目标','想说的话'];
 const MAX_TILES=4,TILE_LABELS={op:'玩家 OP',sssp:'SSS+',aj:'AJ',ajc:'AJC',sss:'SSS',fc:'FC',played:'已游玩谱面',opGain:'今年 OP 增长',sync:'今年同步',days:'站内活跃',todo:'完成待打',daily:'每日小游戏',qq:'QQ 指令'};
-const slotContent=()=>({caption:'',songId:'',level:'',showScore:true,avatarId:'',imageData:'',badge:'',note:''});
+// A chart shows the profile's score until the player types another one (manual). pinned: the player chose this one of several equal charts.
+const slotContent=()=>({caption:'',songId:'',level:'',showScore:true,score:'',lamp:'',manual:false,pinned:false,avatarId:'',imageData:'',badge:'',note:'',scale:1,angle:0,dx:0,dy:0});
 // The first pick follows the profile avatar until the player chooses something else.
 const pickDefault=i=>({label:PICKS[i]||'',auto:i===0?'avatar':'',...slotContent()});
 const slotFilled=v=>Boolean(v.caption.trim()||v.songId||v.avatarId||v.imageData);
 // The line under an entry is the chart's score, or a remark when the entry has no score to show.
 const scored=v=>Boolean(v.songId&&v.level);
-const ownPick=(s,label)=>s.picks.some(v=>slotFilled(v)&&v.label.trim()===label);
-const visibleSlots=s=>[...s.picks.filter(slotFilled).map(v=>scored(v)&&v.showScore?v:{...v,badge:v.note}),
- ...s.best.filter(v=>slotFilled(v)&&!s.off.includes(v.auto)&&!ownPick(s,v.label))].slice(0,MAX_SLOTS);
+const visibleSlots=s=>s.picks.filter(slotFilled).map(v=>scored(v)&&v.showScore?v:{...v,badge:v.note});
+// Words and pictures can be placed freely inside their frame; dx and dy are parts of its width. Jackets always fill it.
+const percent=v=>Math.round(v*100)+'%';
+const ADJUST={scale:['大小',.3,3,.01,percent],angle:['旋转',-180,180,1,v=>Math.round(v)+'°'],dx:['左右',-1,1,.01,percent],dy:['上下',-1,1,.01,percent]};
+const adjustable=v=>slotFilled(v)&&!v.songId;
+const placement=v=>Object.fromEntries(Object.keys(ADJUST).map(k=>[k,v[k]]));
+const followsScores=v=>Object.hasOwn(BEST,v.auto);
+const bestKey=v=>followsScores(v)?v.auto:Object.keys(BEST).find(k=>BEST[k]===v.label.trim())||'';
+const MAX_SCORE=1010000;
+const scoreValue=v=>{const n=Number(String(v).normalize('NFKC').replace(/[,\s]/g,''));return Number.isInteger(n)&&n>0&&n<=MAX_SCORE?n:0;};
+function manualBadge(v){const n=scoreValue(v.score);return [v.badge.split(' · ')[0],[n&&count(n),v.lamp].filter(Boolean).join(' ')].filter(Boolean).join(' · ');}
 const tileFilled=v=>Boolean(v.value.trim());
 const transform=()=>({x:.5,y:.5,angle:0,scale:1,opacity:1,flipX:false,depth:'front'});
 const layerDefault=()=>({...transform(),kind:'character',value:'mascot-0',variant:'full',font:'sans',color:'',imageData:'',aspect:1});
@@ -66,7 +75,7 @@ function restoreLayer(raw){
  if(l.kind==='character'&&!validId(l.value))return null;
  if(l.kind==='image'){if(!localImage(raw.imageData))return null;l.imageData=raw.imageData;}
  if(!/^#[0-9a-f]{6}$/i.test(l.color))l.color='';
- for(const [k,min,max] of [['scale',...LAYER_SCALE],['opacity',.2,1],['angle',-180,180],['x',0,1],['y',0,1],['aspect',.001,1000]])if(Number.isFinite(raw[k]))l[k]=clamp(raw[k],min,max);
+ for(const [k,min,max] of [['scale',...LAYER_SCALE],['opacity',.2,1],['angle',-180,180],['x',-5,6],['y',-5,6],['aspect',.001,1000]])if(Number.isFinite(raw[k]))l[k]=clamp(raw[k],min,max);
  l.flipX=raw.flipX===true;l.depth=raw.depth==='back'?'back':'front';
  return l;
 }
@@ -95,16 +104,20 @@ function resetTrophy(target){
  const {text,style,art}=defaultPlayerTrophy();
  Object.assign(target,{trophyText:text,trophyStyle:style,trophyArt:art||'',trophyMode:'owned'});
 }
+const RATINGS=['ratingNow','ratingStart','rating2026'];
+// Whole numbers about the player, with the largest value that fits.
+const NUMBERS={level:999,reborn:999,plays:9999999};
+const wholeNumber=(key,v)=>{const n=Number(String(v??'').normalize('NFKC').replace(/[,\s]/g,'')||NaN);return Number.isInteger(n)&&n>=(key==='level'?0:1)&&n<=NUMBERS[key]?String(n):'';};
 const ratingValue=v=>{const n=Number(String(v??'').normalize('NFKC').replace(',','.').trim());return n>0&&n<20?(Math.floor(n*100+1e-7)/100).toFixed(2):'';};
 function defaults(){
  const art=document.body.dataset.artTheme;
  const hidden=typeof leaderboardPreferences==='function'&&leaderboardPreferences(siteUser?.preferences).hideLevel;
  return {schema:SCHEMA,edited:[],theme:Object.hasOwn(THEMES,art)?art:'xvx',layout:'sheet',title:YEAR+' 中二年度报告',
   bgOpacity:.36,showAvatar:true,showLevel:!hidden,showClass:true,showRating:true,
-  playerName:'',playerMeta:'',level:'',reborn:'',emblem:'',avatarData:'',avatarId:'',avatarUrl:'',
+  playerName:'',playerMeta:'',level:'',reborn:'',plays:'',emblem:'',avatarData:'',avatarId:'',avatarUrl:'',
   trophyMode:'owned',trophyText:'',trophyStyle:'normal',trophyArt:'',
   ratingStart:'',rating2026:'',ratingNow:'',trend:[],
-  tiles:[],picks:PICKS.map((_,i)=>pickDefault(i)),best:[],off:[],notes:NOTES.map(title=>({title,text:''})),layers:[]};
+  tiles:[],picks:PICKS.map((_,i)=>pickDefault(i)),off:['plays'],spare:[],notes:NOTES.map(title=>({title,text:''})),layers:[]};
 }
 // Drafts saved before schema 2 kept separate fields for each layout. Everything the
 // player typed moves into the shared fields; generated values are read again instead.
@@ -141,7 +154,6 @@ function migrate(raw){
  for(const v of slots){const diff=DIFFICULTIES.indexOf(String(v.badge||'').split(' ')[0]);if(v.songId&&diff>=0)v.level=String(diff);else {v.note=v.badge;v.badge='';}}
  const used=new Set(slots.map(v=>v.label));
  out.picks=[...slots,...PICKS.map((_,i)=>pickDefault(i)).filter(v=>!used.has(v.label))].slice(0,MAX_SLOTS);
- out.off=Object.keys(BEST).slice(Math.max(0,MAX_SLOTS-slots.length));
  const generated=['玩家 OP','年度活跃','站内活跃','已游玩谱面','高光达成'];
  const tiles=list('tiles').filter(v=>v.value&&v.value!=='—'&&!generated.includes(v.label)).map(v=>({...v,auto:Object.keys(TILE_LABELS).find(k=>TILE_LABELS[k]===v.label)||''}));
  // A draft filled from the profile keeps the numbers that differ from what was filled in. The old year-end field was
@@ -167,14 +179,16 @@ function normalize(input){
  if(Array.isArray(raw.off))base.off=raw.off.filter(k=>Object.hasOwn(BEST,k));
  const records=(list,template,limit)=>(Array.isArray(list)?list:[]).slice(0,limit).map((v,i)=>{
   const item=template(i);
-  for(const k of Object.keys(item))if(typeof item[k]==='boolean'){if(typeof v?.[k]==='boolean')item[k]=v[k];}else if(typeof v?.[k]==='string')item[k]=v[k].slice(0,k==='imageData'?1600000:k==='text'?2000:300);
+  for(const k of Object.keys(item))if(typeof item[k]==='boolean'){if(typeof v?.[k]==='boolean')item[k]=v[k];}
+  else if(typeof item[k]==='number'){if(Number.isFinite(v?.[k]))item[k]=clamp(v[k],ADJUST[k][1],ADJUST[k][2]);}else if(typeof v?.[k]==='string')item[k]=v[k].slice(0,k==='imageData'?1600000:k==='text'?2000:300);
   return item;
  });
  base.tiles=records(raw.tiles,()=>({auto:'',label:'',value:'',caption:''}),MAX_TILES);
  const picks=records(raw.picks,pickDefault,MAX_SLOTS),notes=records(raw.notes,i=>({title:NOTES[i],text:''}),NOTES.length);
  if(Array.isArray(raw.picks))base.picks=picks;
+ base.spare=records(raw.spare,()=>({label:'',auto:'',...slotContent()}),MAX_SPARE);
  base.notes=base.notes.map((v,i)=>notes[i]||v);
- for(const slot of base.picks){
+ for(const slot of [...base.picks,...base.spare]){
   if(!localImage(slot.imageData))slot.imageData='';
   if(!validId(slot.avatarId))slot.avatarId='';
  }
@@ -190,9 +204,9 @@ function normalize(input){
 }
 let draft,dialog,canvas,scene,timer;
 let activeTab='content',renderSerial=0,pendingRender=Promise.resolve(),refreshSerial=0;
-let selected=-1,slotIndex=-1,choosing=false,category='notes',drag=null,summary=null,history=null,resetTimer=0;
+let selected=-1,slotIndex=-1,moreTitles=false,category='notes',drag=null,summary=null,history=null,found={},profileRating='',profileNumbers={};
 const images=new Map(),missing=new Set(),records=new Map();
-const copyDraft=source=>({...source,...Object.fromEntries(['tiles','picks','best','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
+const copyDraft=source=>({...source,...Object.fromEntries(['tiles','picks','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(message){if(dialog)dialog.querySelector('.ar-status').textContent=message;}
 let stored=true;
@@ -210,7 +224,14 @@ const chartName=row=>[DIFFICULTIES[row.level_index??3]||'MAS',row.constant??row.
 const hasScore=row=>row.played!==false&&Number.isFinite(row.score);
 function songSlot(row,detail){
  const score=hasScore(row)?[count(row.score),lampFor(row)].filter(Boolean).join(' '):'';
- return {songId:String(row.id??''),level:String(row.level_index??3),caption:row.title||row.name||'',badge:[chartName(row),detail??score].filter(Boolean).join(' · ')};
+ return {songId:String(row.id??''),level:String(row.level_index??3),caption:row.title||row.name||'',badge:[chartName(row),detail??score].filter(Boolean).join(' · '),
+  score:hasScore(row)?String(row.score):'',lamp:hasScore(row)?lampFor(row):''};
+}
+const rowOf=v=>v.songId&&v.level&&typeof rows!=='undefined'?rows.find(r=>String(r.id)===v.songId&&String(r.level_index)===v.level):null;
+function readScore(v){
+ const row=rowOf(v);if(!row)return v;
+ const {badge,score,lamp}=songSlot(row);
+ return v.manual?{...v,badge:manualBadge({...v,badge})}:{...v,badge,score,lamp};
 }
 const headURL=pref=>typeof avatarHeadURL==='function'?avatarHeadURL(pref):'';
 const avatarURL=s=>s.avatarData||(s.avatarId?headURL({avatar:s.avatarId}):s.avatarUrl);
@@ -250,20 +271,19 @@ function ratingHistory(){
  const january=inYear.find(p=>month(p)===1);
  return {start:(january||points.filter(p=>p.time<first).at(-1))?.value,end:inYear.at(-1)?.value,months:[...months]};
 }
-function slotsFor(played=playedRows()){
- const charts=played.filter(r=>r.level_index!==5&&Number.isFinite(r.constant)),used=new Map(),out={};
+function slotsFor(played){
+ const charts=played.filter(r=>r.level_index!==5&&Number.isFinite(r.constant)),used=new Set(),out={};
  const byScore=(a,b)=>b.score-a.score;
  const take=(key,list,detail)=>{
   if(!list.length)return;
-  // The hardest charts often coincide. A song is shown once, and the other entry names where it already is.
-  const row=list.find(r=>!used.has(r.id));
-  if(!row){out[key]={same:used.get(list[0].id),hit:songSlot(list[0],detail?.(list[0]))};return;}
-  if(!draft.off.includes(key))used.set(row.id,BEST[key]);
-  out[key]=songSlot(row,detail?.(row));
+  // Several charts can qualify. The one the player chose stays; otherwise prefer the one already shown here, then a song that no other entry shows.
+  const own=draft.picks.find(v=>v.auto===key),shown=r=>own&&String(r.id)===own.songId&&String(r.level_index)===own.level;
+  const fresh=list.filter(r=>!used.has(r.id)),chosen=own?.pinned&&list.find(shown),row=chosen||fresh.find(shown)||fresh[0]||list[0];
+  out[key]={repeated:!fresh.length,slot:{...songSlot(row,detail?.(row)),pinned:Boolean(chosen)},options:list.map(r=>songSlot(r,detail?.(r)))};
+  if(!draft.off.includes(key))used.add(row.id);
  };
  const best=[...charts].sort((a,b)=>(b.rating||0)-(a.rating||0)||byScore(a,b));
- take('rating',best.slice(0,1));
- // Among equally hard charts, prefer a song that is not already on the report.
+ take('rating',best.filter(r=>r.rating===best[0].rating));
  const hardest=(key,match)=>{
   const list=charts.filter(match),top=Math.max(...list.map(r=>r.constant));
   take(key,list.filter(r=>r.constant===top).sort(byScore));
@@ -272,47 +292,52 @@ function slotsFor(played=playedRows()){
  const counts=new Map((current?.scores||[]).map(r=>[r.id+':'+r.level_index,Number(r.play_count??r.playCount)||0]));
  const plays=r=>Number(r.play_count??r.playCount)||counts.get(r.id+':'+r.level_index)||0;
  const most=charts.filter(plays).sort((a,b)=>plays(b)-plays(a)||byScore(a,b));
- take('plays',most.slice(0,1),r=>'累计 '+plays(r)+' 次');
+ take('plays',most.filter(r=>plays(r)===plays(most[0])),r=>'累计 '+plays(r)+' 次');
  const gain=(summary?.topBreakthroughs||[]).filter(v=>v.newScore>v.oldScore).sort((a,b)=>(b.newScore-b.oldScore)-(a.newScore-a.oldScore))[0];
  const gained=gain&&(typeof rows!=='undefined'?rows:[]).find(r=>Number(r.id)===Number(gain.songId)&&r.level_index===Number(gain.diff));
  if(gained)take('gain',[gained],()=>'+'+count(gain.newScore-gain.oldScore)+' 分');
  return out;
 }
+function readPick(v){
+ if(v.auto==='avatar')return {...v,...slotContent(),...placement(v),...profileCharacter()};
+ if(followsScores(v))return found[v.auto]?{...v,...slotContent(),...found[v.auto].slot,showScore:v.showScore}:v;
+ return readScore(v);
+}
 // Reads everything derived from the profile again, leaving alone whatever the player changed.
-function applyProfile(){
+function applyProfile(settled){
  const set=(key,value)=>{if(!isEdited(key))draft[key]=value??'';};
  const player=current?.player||{},metrics=typeof profileScopedMetrics==='function'?profileScopedMetrics():null,played=playedRows();
  set('playerName',profilePlayerName());draft.avatarUrl=headURL(preferences());
  const level=player.level==null?NaN:Number(player.level),reborn=Number(player.reborn_count);
- draft.level=Number.isInteger(level)&&level>=0?String(level):'';draft.reborn=reborn>0?String(reborn):'';
+ profileNumbers={level:Number.isInteger(level)&&level>=0?String(level):'',reborn:reborn>0?String(reborn):'',plays:wholeNumber('plays',player.total_play_count)};
+ for(const key of Object.keys(NUMBERS))set(key,profileNumbers[key]);
  const emblem=typeof playerClassEmblem120==='function'?playerClassEmblem120(player,preferences()):null;
  draft.emblem=emblem&&(emblem.base||emblem.medal)?(emblem.base||0)+'-'+(emblem.medal||0):'';
  if(!isEdited('trophyText'))resetTrophy(draft);
  const fixed=v=>v!=null&&Number.isFinite(Number(v))?Number(v).toFixed(2):'',value=metrics?.rating?.value;
  const past=ratingHistory(),later=Object.entries(summary?.ratingJourney?.monthlyPeak||{}).map(([m,v])=>[Number(m),Number(v)]);
  set('ratingStart',fixed(past.start));set('rating2026',fixed(past.end));
- draft.ratingNow=fixed(summary?.ratingJourney?.current)||(value!=null?(Math.floor(value*100+1e-7)/100).toFixed(2):'');
+ profileRating=fixed(summary?.ratingJourney?.current)||(value!=null?(Math.floor(value*100+1e-7)/100).toFixed(2):'');set('ratingNow',profileRating);
  draft.trend=[...past.months,...later.filter(p=>p.every(Number.isFinite)&&!past.months.some(m=>m[0]===p[0]))].sort((a,b)=>a[0]-b[0]);
  if(!isEdited('tiles')){
   const wanted=['op',...(summary?['opGain']:[]),'sssp','aj','ajc','sss','fc','played'];
   draft.tiles=wanted.map(key=>tileFor(key,played)).filter(Boolean).slice(0,MAX_TILES);
  }else draft.tiles=draft.tiles.map(tile=>tile.auto?tileFor(tile.auto,played)||{auto:tile.auto,label:TILE_LABELS[tile.auto]||'',value:'',caption:''}:tile);
- fillBest(played);
- draft.picks=draft.picks.map(v=>{
-  if(v.auto==='avatar')return {...v,...slotContent(),...profileCharacter()};
-  const row=v.songId&&v.level?rows.find(r=>String(r.id)===v.songId&&String(r.level_index)===v.level):null;
-  return row?{...v,badge:songSlot(row).badge}:v;
- });
-}
-function fillBest(played=playedRows()){
- const found=slotsFor(played);
- draft.best=Object.entries(BEST).map(([auto,label])=>({auto,label,...slotContent(),...found[auto]}));
+ found=slotsFor(played);
+ // The yearly record arrives later. Entries only leave the list while none of them is being edited.
+ const keep=v=>!followsScores(v)||found[v.auto]||v.auto==='gain'&&!(settled&&slotIndex<0);
+ draft.picks=draft.picks.filter(keep).map(readPick);
+ for(const [auto,label] of Object.entries(BEST)){
+  if(!found[auto]||found[auto].repeated||draft.off.includes(auto)||draft.picks.length>=MAX_SLOTS)continue;
+  if(!draft.picks.some(v=>v.auto===auto||v.label.trim()===label))draft.picks.push({...slotContent(),label,auto,...found[auto].slot});
+ }
 }
 async function refresh(){
  const say=message=>{if(stored)status(message);};
  const serial=++refreshSerial,owner=current?.key,user=siteUser?.id,id=user+':'+owner;
  const saved=records.get(id)||{};records.set(id,saved);
- const show=()=>{summary=saved.summary||null;history=saved.history||null;applyProfile();persist();syncEditor();schedule();};
+ const local=current?.demo||current?.demoScope||!user||!playedRows().length;
+ const show=(settled=local||!!saved.summary)=>{summary=saved.summary||null;history=saved.history||null;applyProfile(settled);persist();syncEditor();schedule();};
  show();
  if(current?.demo||current?.demoScope||!user){say('当前是演示档案，绑定数据源后会换成你的成绩');return;}
  if(!playedRows().length){say('这个档案还没有成绩，同步后会自动填入');return;}
@@ -333,6 +358,7 @@ async function refresh(){
  say('已读取当前档案，正在读取 '+YEAR+' 年记录…');
  await Promise.all(jobs);
  if(serial!==refreshSerial)return;
+ if(!saved.summary&&draft.picks.some(v=>v.auto==='gain'))show(true);
  say(failed?'已读取当前档案':saved.summary||saved.history?'已读取当前档案和 '+YEAR+' 年记录':'已读取当前档案，'+YEAR+' 年没有其他记录');
 }
 
@@ -342,7 +368,7 @@ function field(path,label,options={}){
  const attrs=`id="${id}" data-ar-field="${path}" ${options.placeholder?`placeholder="${html(options.placeholder)}"`:''} ${options.attrs||''}`;
  const input=options.choices?`<select ${attrs}>${options.choices.map(c=>{const [v,t]=Array.isArray(c)?c:[c,c];return `<option value="${html(v)}" ${String(val)===v?'selected':''}>${html(t)}</option>`;}).join('')}</select>`:
  options.textarea?`<textarea ${attrs} rows="${options.rows||3}" maxlength="${options.limit||2000}">${html(val)}</textarea>`:
- `<input ${attrs} type="${options.type||'text'}" ${options.type==='checkbox'?(val?'checked':''):`value="${html(val)}"`} ${options.type==='range'?`min="${options.min??0}" max="${options.max??1}" step="${options.step??.01}"`:options.type==='checkbox'?'':'maxlength="300"'} ${options.numeric?'inputmode="decimal"':''}>`;
+ `<input ${attrs} type="${options.type||'text'}" ${options.type==='checkbox'?(val?'checked':''):`value="${html(val)}"`} ${options.type==='range'?`min="${options.min??0}" max="${options.max??1}" step="${options.step??.01}"`:options.type==='checkbox'?'':'maxlength="300"'} ${options.numeric?'inputmode="decimal"':options.whole?'inputmode="numeric"':''}>`;
  const caption=`<span class="${options.hidden?'ar-sr':''}">${label}</span>`;
  return `<label class="ar-field ${options.wide?'ar-wide':''} ${options.type==='checkbox'?'ar-check':''}" for="${id}">${options.type==='checkbox'?input+caption:caption+input}</label>`;
 }
@@ -354,55 +380,78 @@ function styleEditor(){
  +section('主题',`<div class="ar-themes" role="group" aria-label="主题">${Object.entries(THEMES).map(([key,t])=>`<button type="button" data-ar-theme="${key}" aria-pressed="${draft.theme===key}"><i><img src="/theme/${t.bg}-mobile" alt="" loading="lazy" decoding="async"><img src="/theme/${t.logo}" alt="" loading="lazy" decoding="async"></i><span>${t.name}</span></button>`).join('')}</div>${field('bgOpacity','背景图浓度',{type:'range'})}`)
  +section('标题',`${field('title','标题',{hidden:true})}`);
 }
+const orderMark=at=>`<span class="ar-order">${at+1}</span>`;
 function infoEditor(){
  const avatar=avatarURL(draft),own=draft.avatarData||draft.avatarId;
  const pool=Object.keys(TILE_LABELS).map(key=>draft.tiles.find(t=>t.auto===key)||tileFor(key)).filter(Boolean),full=draft.tiles.length>=MAX_TILES;
- const level=[draft.reborn&&'★'+draft.reborn,'Lv.'+draft.level].filter(Boolean).join(' ');
  return section('玩家',`<div class="ar-player"><span class="ar-avatar">${avatar?`<img src="${html(avatar)}" alt="当前头像">`:''}</span><div class="ar-inline">${actionButton('avatar','选择立绘')}${uploadButton('avatar','上传图片')}${own?actionButton('profile-avatar','用档案头像'):''}</div></div>
  <div class="ar-fields">${field('playerName','用户名')}${field('playerMeta','一句话介绍',{placeholder:'可不填'})}</div>
- <div class="ar-inline">${field('showAvatar','头像',{type:'checkbox'})}${draft.level?field('showLevel','等级 '+level,{type:'checkbox'}):''}${draft.emblem?field('showClass','段位徽标',{type:'checkbox'}):''}</div>`)
+ <div class="ar-fields ar-thirds">${field('level','等级',{whole:true,placeholder:'如 16'})}${field('reborn','★ 星数',{whole:true,placeholder:'没有可不填'})}${field('plays','总游玩次数',{whole:true,placeholder:'可不填'})}</div>
+ <div class="ar-inline">${field('showAvatar','头像',{type:'checkbox'})}${field('showLevel','等级',{type:'checkbox'})}${draft.emblem?field('showClass','段位徽标',{type:'checkbox'}):''}</div>`)
  +trophyEditor()
- +section('Rating',`<div class="ar-fields">${field('ratingStart','年初',{numeric:true,placeholder:'如 16.05'})}${field('rating2026',CN2026,{numeric:true,placeholder:'如 16.80'})}</div>${field('showRating','在图片中显示'+(draft.ratingNow?'（当前 '+draft.ratingNow+'）':''),{type:'checkbox'})}`)
- +section('成绩数据',`<div class="ar-pills ar-stats" role="group" aria-label="选择要展示的数据">${pool.map(tile=>{const on=draft.tiles.includes(tile);return `<button type="button" data-ar-stat="${tile.auto}" aria-pressed="${on}" ${!on&&full?'disabled':''}>${tile.label} <b>${html(tile.value||'暂无')}</b></button>`;}).join('')}<button type="button" data-ar-stat="" ${full?'disabled':''}>＋ 自定义</button></div>
- <div class="ar-tiles">${draft.tiles.map((tile,i)=>tile.auto?'':`<div class="ar-tile">${field(`tiles.${i}.label`,'名称',{hidden:true,placeholder:'如 出勤'})}${field(`tiles.${i}.value`,'内容',{hidden:true,placeholder:'如 68 天'})}${field(`tiles.${i}.caption`,'说明',{hidden:true,placeholder:'说明，可不填'})}<button type="button" class="ar-remove" data-ar-remove-tile="${i}" aria-label="移除这项数据">×</button></div>`).join('')}</div>`,`<small>${draft.tiles.length} / ${MAX_TILES}</small>`);
+ +section('Rating',`<div class="ar-fields ar-thirds">${field('ratingNow','当前',{numeric:true,placeholder:'如 17.00'})}${field('ratingStart','年初',{numeric:true,placeholder:'如 16.05'})}${field('rating2026',CN2026,{numeric:true,placeholder:'如 16.80'})}</div>${field('showRating','在图片中显示',{type:'checkbox'})}`)
+ +section('成绩数据',`<div class="ar-pills ar-stats" role="group" aria-label="选择要展示的数据">${pool.map(tile=>{const at=draft.tiles.indexOf(tile),on=at>=0;return `<button type="button" data-ar-stat="${tile.auto}" aria-pressed="${on}" ${!on&&full?'disabled':''}>${on?orderMark(at):''}${tile.label} <b>${html(tile.value||'暂无')}</b></button>`;}).join('')}<button type="button" data-ar-stat="" ${full?'disabled':''}>＋ 自定义</button></div>
+ <div class="ar-tiles">${draft.tiles.map((tile,i)=>tile.auto?'':`<div class="ar-tile">${orderMark(i)}${field(`tiles.${i}.label`,'名称',{hidden:true,placeholder:'如 出勤'})}${field(`tiles.${i}.value`,'内容',{hidden:true,placeholder:'如 68 天'})}${field(`tiles.${i}.caption`,'说明',{hidden:true,placeholder:'说明，可不填'})}<button type="button" class="ar-remove" data-ar-remove-tile="${i}" aria-label="移除这项数据">×</button></div>`).join('')}</div>`,`<small>按点选的先后显示，已选 ${draft.tiles.length} / ${MAX_TILES}</small>`);
 }
-function slotThumb(v,empty='点击填写'){
+const slotRow=(v,i)=>slotThumb(v)+orderMark(i);
+function slotThumb(v){
  const url=slotURL(v);
- return `<span class="ar-slot-art">${url?`<img class="${v.avatarId?'ar-contain':''}" src="${html(url)}" alt="" loading="lazy">`:slotFilled(v)?html(Array.from(v.caption.trim())[0]||''):v.auto?'':'＋'}</span><span class="ar-slot-text"><b>${html(v.label||'未命名')}</b><small>${html(v.caption||empty)}</small></span>`;
+ return `<span class="ar-slot-art">${url?`<img class="${v.avatarId?'ar-contain':''}" src="${html(url)}" alt="" loading="lazy">`:slotFilled(v)?html(Array.from(v.caption.trim())[0]||''):'＋'}</span><span class="ar-slot-text"><b>${html(v.label||'未命名')}</b><small>${html(v.caption||'点击填写')}</small></span>`;
 }
 const slotKind=v=>v.imageData?'image':v.avatarId?'character':'text';
 // What the open entry offers below its main input: the score of a chart, or a remark.
 function slotExtra(){
- const key='picks.'+slotIndex,v=draft.picks[slotIndex];
- return (scored(v)?field(key+'.showScore','显示成绩（'+html(v.badge)+'）',{type:'checkbox'}):'')+(scored(v)&&v.showScore?'':field(key+'.note','备注',{placeholder:'可不填'}));
+ const key='picks.'+slotIndex,v=draft.picks[slotIndex],note=()=>field(key+'.note','备注',{placeholder:'可不填'});
+ if(!scored(v))return note()+adjuster();
+ // Play counts and gains are shown instead of the score, so there is no score to type.
+ const other=['plays','gain'].includes(v.auto),[chart]=v.badge.split(' · ');
+ return field(key+'.showScore',`显示难度与成绩（${html(other?v.badge:chart)}）`,{type:'checkbox'})+(!v.showScore?note():other?'':
+  `<div class="ar-fields">${field(key+'.score','分数',{placeholder:'如 1009500',attrs:'inputmode="numeric" autocomplete="off"'})}${field(key+'.lamp','FC / AJ',{choices:[['','无'],'FC','AJ','AJC']})}</div>
+  <div class="ar-inline ar-restore" ${v.manual&&hasScore(rowOf(v)||{})?'':'hidden'}>${actionButton('profile-score','恢复档案成绩')}</div>`);
+}
+function adjuster(){
+ const v=draft.picks[slotIndex];if(!adjustable(v))return '';
+ return `<div class="ar-fields ar-adjust">${Object.entries(ADJUST).map(([k,[name,min,max,step,show]])=>field(`picks.${slotIndex}.${k}`,`${name} <output>${show(v[k])}</output>`,{type:'range',min,max,step})).join('')}</div>
+ <div class="ar-inline">${actionButton('reset-place','恢复默认位置')}</div>`;
+}
+function syncAdjuster(){
+ for(const el of dialog.querySelectorAll('.ar-adjust input')){const k=el.dataset.arField.split('.')[2],v=draft.picks[slotIndex][k];el.value=v;el.closest('label').querySelector('output').value=ADJUST[k][4](v);}
+}
+// Every chart that fits a title such as 定数最高的 SSS+, when there is more than one.
+function slotOptions(){
+ const v=draft.picks[slotIndex],options=found[bestKey(v)]?.options||[];
+ return options.length<2?'':`<div class="ar-options"><small>符合条件的有 ${options.length} 张谱面，可以换一张</small><div class="ar-song-list">${options.map((o,i)=>songButton(o,`data-ar-option="${i}" aria-pressed="${o.songId===v.songId&&o.level===v.level}"`,o.badge)).join('')}</div></div>`;
+}
+function songButton(song,attrs,detail){
+ return `<button type="button" class="ar-song-hit" ${attrs}><img src="/jacket/${encodeURIComponent(song.songId)}" width="36" height="36" alt="" loading="lazy"><span><strong>${html(song.caption)}</strong><small>${html(detail)}</small></span></button>`;
 }
 function slotForm(){
  const key='picks.'+slotIndex,v=draft.picks[slotIndex],kind=slotKind(v),last=draft.picks.length-1;
- const main=kind==='text'?field(key+'.caption','歌曲或文字',{placeholder:'搜歌名、别名、曲师，或直接写文字',attrs:'autocomplete="off" enterkeyhint="next"'}):field(key+'.caption','名称',{placeholder:'可不填',attrs:'enterkeyhint="next"'});
+ const main=kind==='text'?field(key+'.caption','歌曲或文字',{placeholder:{designer:'输入谱师名',artist:'输入曲师名'}[creatorRole(v)]||'搜歌名、曲师、谱师，或直接写文字',attrs:'autocomplete="off" enterkeyhint="next"'}):field(key+'.caption','名称',{placeholder:'可不填',attrs:'enterkeyhint="next"'});
  return `<div class="ar-slot-form"><div class="ar-slot-nav"><button type="button" class="btn small" data-ar-step="-1" ${slotIndex?'':'disabled'}>‹ 上一项</button><span>${slotIndex+1} / ${last+1}</span><button type="button" class="btn small" data-ar-step="1" ${slotIndex<last?'':'disabled'}>下一项 ›</button></div>
  ${field(key+'.label','标题',{placeholder:'如 年度最佳搭档'})}
  <div class="ar-kinds" role="group" aria-label="填什么"><button type="button" data-ar-action="slot-text" aria-pressed="${kind==='text'}">歌曲 / 文字</button><button type="button" data-ar-action="library" aria-pressed="${kind==='character'}">立绘</button><label class="ar-upload" data-on="${kind==='image'}"><span>上传图片</span><input class="ar-sr" type="file" id="ar-slot-upload" accept="image/png,image/jpeg,image/webp"></label></div>
- ${main}<div class="ar-song-results" hidden></div><div class="ar-slot-extra">${slotExtra()}</div>
+ ${main}<div class="ar-song-results ar-song-list" hidden></div>${slotOptions()}<div class="ar-slot-extra">${slotExtra()}</div>
  <div class="ar-inline">${actionButton('clear-slot','清空')}${actionButton('delete-slot','删除这一项')}</div></div>`;
 }
-// Which entries the report has. Chosen titles are filled in one after another afterwards.
-function titleChooser(){
- const used=new Set(draft.picks.map(v=>v.label.trim())),full=draft.picks.length>=MAX_SLOTS;
- return `<div class="ar-titles"><div class="ar-pills" role="group" aria-label="选择项目">${TITLES.map(t=>`<button type="button" data-ar-title="${t}" aria-pressed="${used.has(t)}" ${full&&!used.has(t)?'disabled':''}>${t}</button>`).join('')}<button type="button" data-ar-title="" ${full?'disabled':''}>＋ 自定义</button></div>
- <div class="ar-section-head"><small>已选 ${draft.picks.length} / ${MAX_SLOTS}</small>${actionButton('fill-slots','开始填写')}</div></div>`;
+// Every title is a button, like the numbers in 成绩数据: the order of choosing is the order on the picture.
+function titleButtons(){
+ const label=v=>v.label.trim(),used=draft.picks.map(label),full=used.length>=MAX_SLOTS;
+ const usual=[...PICKS,...Object.values(BEST)],own=[...draft.picks,...draft.spare].map(label);
+ const shown=[...new Set([...TITLES.filter(t=>moreTitles||usual.includes(t)||own.includes(t)),...own.filter(Boolean)])],rest=TITLES.filter(t=>!shown.includes(t)).length;
+ const button=(t,at)=>`<button type="button" data-ar-title="${html(t)}" ${at<0?'':`data-ar-pick="${at}"`} aria-pressed="${at>=0}" ${full&&at<0?'disabled':''}>${at<0?'':orderMark(at)}${html(t||'未命名')}</button>`;
+ return [...shown.map(t=>button(t,used.indexOf(t))),...used.flatMap((t,i)=>t&&used.indexOf(t)===i?[]:[button(t,i)])].join('')
+ +`<button type="button" data-ar-title="" ${full?'disabled':''}>＋ 自定义</button>`+(rest||moreTitles?`<button type="button" class="ar-more" data-ar-action="more-titles" aria-expanded="${moreTitles}">${moreTitles?'收起':`更多标题（${rest}）`}</button>`:'');
+}
+function slotList(){
+ // The open form sits right under the row that owns it, in the two-column list.
+ const picks=draft.picks.map((v,i)=>`<button type="button" class="${slotFilled(v)?'':'is-empty'}" data-ar-slot="${i}" aria-expanded="${i===slotIndex}">${slotRow(v,i)}</button>`);
+ if(slotIndex>=0)picks.splice((slotIndex|1)+1,0,slotForm());
+ return picks.join('');
 }
 function contentEditor(){
- // The open form sits right under the row that owns it, in the two-column list.
- const picks=draft.picks.map((v,i)=>`<button type="button" class="${slotFilled(v)?'':'is-empty'}" data-ar-slot="${i}" aria-expanded="${i===slotIndex}">${slotThumb(v)}</button>`);
- const shown=visibleSlots(draft),keys=new Set(shown.map(v=>v.auto));
- if(slotIndex>=0)picks.splice((slotIndex|1)+1,0,slotForm());
- const best=draft.best.map(v=>{
-  const own=ownPick(draft,v.label);
-  return `<button type="button" data-ar-best="${v.auto}" aria-pressed="${keys.has(v.auto)}" ${slotFilled(v)&&!own?'':'disabled'}>${slotThumb(v,v.same?`与「${v.same}」是同一首`:'暂无记录')}</button>`;
- });
- return section('年度之最',`${choosing?titleChooser():''}<div class="ar-slots">${picks.join('')}</div>`,`<button type="button" class="btn small" data-ar-action="choose-titles" aria-expanded="${choosing}">${choosing?'收起':'＋ 添加项目'}</button>`)
- +section('写几句',draft.notes.map((_,i)=>`<div class="ar-note">${field(`notes.${i}.title`,'标题',{hidden:true})}${field(`notes.${i}.text`,'内容',{hidden:true,textarea:true,rows:2,placeholder:'不填则不显示'})}</div>`).join(''))
- +section('从成绩选出',`<div class="ar-slots">${best.join('')}</div>`,`<small>点击显示或隐藏，图片里共 ${shown.length} / ${MAX_SLOTS} 项</small>`);
+ return section('年度之最',`<div class="ar-pills ar-titles" role="group" aria-label="选择项目">${titleButtons()}</div><div class="ar-slots">${slotList()}</div>`,`<small>按点选的先后显示，已选 ${draft.picks.length} / ${MAX_SLOTS}</small>`)
+ +section('写几句',draft.notes.map((_,i)=>`<div class="ar-note">${field(`notes.${i}.title`,'标题',{hidden:true})}${field(`notes.${i}.text`,'内容',{hidden:true,textarea:true,rows:2,placeholder:'不填则不显示'})}</div>`).join(''));
 }
 const artReady=()=>typeof PROFILE_CARD_PARTS!=='undefined'&&typeof drawCardLayer==='function';
 async function ensureArt(){
@@ -423,7 +472,6 @@ function inspector(){
  ${field(path+'opacity',`不透明度 <output>${percent(l.opacity)}</output>`,{type:'range',min:.2,max:1})}${field(path+'depth','位置',{choices:[['front','内容上方'],['back','内容下方']]})}</div>
  <div class="ar-inline">${actionButton('raise','前移')}${actionButton('lower','后移')}${actionButton('flip','翻转')}${actionButton('duplicate','复制')}${actionButton('delete','删除')}</div>`);
 }
-const percent=v=>Math.round(v*100)+'%';
 function decorEditor(){
  if(!artReady()){
   ensureArt().then(()=>{if(activeTab==='decor')editor();}).catch(e=>status(e.message));
@@ -507,6 +555,7 @@ function editor(){
  body.innerHTML={content:contentEditor,info:infoEditor,style:styleEditor,decor:decorEditor}[activeTab]();
  if(activeTab==='info'&&draft.trophyMode==='owned')bindOwnedTrophies();
  body.setAttribute('aria-labelledby','ar-tab-'+activeTab);dialog.dataset.tab=activeTab;
+ handles();
  dialog.querySelectorAll('[data-ar-tab]').forEach(b=>{const on=b.dataset.arTab===activeTab;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;});
 }
 // Data can arrive while the player is typing. Then update the values and keep the focused field.
@@ -517,9 +566,10 @@ function syncEditor(){
   const value=valueAt(el.dataset.arField);
   if(el!==active&&value!==undefined){if(el.type==='checkbox')el.checked=value;else el.value=value;}
  }
+ const slots=body.querySelector('.ar-slots');if(slots&&!slots.contains(active))slots.innerHTML=slotList();
 }
 function openTab(name){
- activeTab=name;selected=slotIndex=-1;choosing=false;editor();handles();
+ activeTab=name;selected=slotIndex=-1;editor();handles();
  dialog.querySelector('.ar-editor-body').scrollTop=0;
  reveal(name);
 }
@@ -536,15 +586,32 @@ function changed(){
  if(!drag)handles();
  persist();schedule();
 }
-function setSlot(i,data){const {label,note}=draft.picks[i];draft.picks[i]={...slotContent(),label,note,auto:'',...data};}
+// Once the player changes one of these entries or removes any, the scores add nothing to the list any more.
+const stopAdding=()=>{draft.off=Object.keys(BEST).filter(k=>!draft.picks.some(v=>v.auto===k));};
+function takeOver(v){const followed=followsScores(v);v.auto='';if(followed)stopAdding();}
+function removePick(i){
+ draft.picks.splice(i,1);stopAdding();
+ if(slotIndex===i)slotIndex=-1;else if(slotIndex>i)slotIndex--;
+}
+// Taking an entry off the picture keeps what is in it, so choosing its title again puts it back.
+function setAside(i){
+ const v=draft.picks[i],label=v.label.trim();removePick(i);
+ if(label&&slotFilled(v))draft.spare=[v,...draft.spare.filter(p=>p.label.trim()!==label)].slice(0,MAX_SPARE);
+}
+function setSlot(i,data){takeOver(draft.picks[i]);const {label,note}=draft.picks[i];draft.picks[i]={...slotContent(),label,note,auto:'',...data};}
 // Moves between entries. The form stays where it is on the screen, so the same button can be pressed again.
 function openSlot(i,focus){
  const body=dialog.querySelector('.ar-editor-body'),top=dialog.querySelector('.ar-slot-form')?.getBoundingClientRect().top;
- slotIndex=i;choosing=false;editor();reveal('content');
+ slotIndex=i;editor();showOption();reveal('content');void loadLatestSongs();
  const form=dialog.querySelector('.ar-slot-form');
  if(top===undefined)showInEditor(form);
  else body.scrollTop+=form.getBoundingClientRect().top-top;
  if(focus)form.querySelector(draft.picks[i].label?'[data-ar-field$=".caption"]':'[data-ar-field$=".label"]').focus({preventScroll:true});
+}
+// Brings the chosen chart into view inside its own list.
+function showOption(){
+ const on=dialog.querySelector('.ar-options [aria-pressed="true"]'),list=on?.parentElement;
+ if(list)list.scrollTop+=on.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-on.offsetHeight)/2;
 }
 // Scrolls the editor column only. scrollIntoView would also move the dialog around it.
 function showInEditor(el,toTop){
@@ -558,10 +625,15 @@ function chooseCharacter(id,slot){
  else addLayer({kind:'character',value:id});
 }
 function addPick(label){
- draft.picks.push({...slotContent(),label,auto:''});
+ const kept=label?draft.spare.find(v=>v.label.trim()===label):null;
+ if(kept){
+  draft.spare=draft.spare.filter(v=>v!==kept);
+  if(!followsScores(kept)||found[kept.auto]){draft.picks.push(readPick(kept));draft.off=draft.off.filter(k=>k!==kept.auto);persist();return;}
+ }
  // The scores may already know the answer, for example the chart played most often.
- const best=draft.best.find(v=>v.label===label),known=best?.hit||best,row=known?.songId&&rows.find(v=>String(v.id)===known.songId&&String(v.level_index)===known.level);
- if(row)setSlot(draft.picks.length-1,{...songSlot(row),showScore:false,note:known.badge,auto:'record'});
+ const auto=Object.keys(BEST).find(k=>BEST[k]===label&&found[k])||'';
+ draft.picks.push({...slotContent(),label,auto,...found[auto]?.slot});
+ if(auto)draft.off=draft.off.filter(k=>k!==auto);
  persist();
 }
 function addLayer(spec){
@@ -569,13 +641,20 @@ function addLayer(spec){
  draft.layers.push({...layerDefault(),x:.38+offset,y:.4+offset,...spec});
  selected=draft.layers.length-1;changed();editor();dialog.querySelector('.ar-editor-body').scrollTop=0;
 }
+// A sticker may hang over the edge or be larger than the picture. Some of it always stays inside, whatever its angle, so it can be taken hold of again.
 function layerGeometry(l,layout){
- const [W,H]=SIZES[layout];
+ const [W,H]=SIZES[layout],{scale}=l;
  const [w,h]=l.kind==='image'?[256*Math.min(1,l.aspect),256*Math.min(1,1/l.aspect)]:cardLayerSize(l);
- const a=l.angle*Math.PI/180,cos=Math.abs(Math.cos(a)),sin=Math.abs(Math.sin(a));
- const dx=(w*cos+h*sin)/W,dy=(w*sin+h*cos)/H;
- const scale=Math.min(l.scale,1/dx,1/dy),mx=dx*scale/2,my=dy*scale/2;
- return {x:clamp(l.x,mx,1-mx),y:clamp(l.y,my,1-my),w,h,scale,W,H};
+ const a=l.angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a),hw=w*scale/2,hh=h*scale/2,keep=Math.min(Math.min(W,H)*.08,hw,hh);
+ const x=l.x*W,y=l.y*H,corners=[[-1,-1],[1,-1],[1,1],[-1,1]],turn=(u,v)=>[u*cos-v*sin,u*sin+v*cos],back=(dx,dy)=>[dx*cos+dy*sin,dy*cos-dx*sin];
+ // Corners of the sticker on the picture, and corners of the area well inside the picture as seen from the sticker.
+ const own=corners.map(([i,j])=>{const [dx,dy]=turn(i*hw,j*hh);return [x+dx,y+dy];}),area=corners.map(([i,j])=>back((i<0?keep:W-keep)-x,(j<0?keep:H-keep)-y));
+ const beside=(list,k,min,max)=>list.every(p=>p[k]<min)||list.every(p=>p[k]>max);
+ let shift=[0,0];
+ // When the two do not touch, the shortest way back starts at one of these corners.
+ if(beside(own,0,keep,W-keep)||beside(own,1,keep,H-keep)||beside(area,0,-hw,hw)||beside(area,1,-hh,hh))
+  shift=[...own.map(([px,py])=>[clamp(px,keep,W-keep)-px,clamp(py,keep,H-keep)-py]),...area.map(([u,v])=>turn(u-clamp(u,-hw,hw),v-clamp(v,-hh,hh)))].sort((a,b)=>Math.hypot(...a)-Math.hypot(...b))[0];
+ return {x:(x+shift[0])/W,y:(y+shift[1])/H,w,h,scale,W,H};
 }
 function validLayer(l){
  return l.kind!=='part'||(Object.hasOwn(PROFILE_CARD_PARTS,l.variant)&&PROFILE_CARD_PARTS[l.variant].values.includes(l.value));
@@ -585,18 +664,38 @@ function positionHandle(b,l){
  Object.assign(b.style,{left:x*100+'%',top:y*100+'%',width:w*scale/W*100+'%',height:h*scale/H*100+'%',transform:`translate(-50%,-50%) rotate(${l.angle}deg)`});
  if(draft.layers[selected]===l)positionGrips(l);
 }
-// The two grips sit just outside the right corners of the sticker, and never leave the picture.
+// The two grips sit just outside the right corners of the sticker. They never leave the picture or cover each other.
 function positionGrips(l){
  const root=dialog.querySelector('.ar-layers'),{x,y,w,h,scale,W,H}=layerGeometry(l,draft.layout);
  const rw=root.clientWidth,rh=root.clientHeight,a=l.angle*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
  const hw=Math.max(18,w*scale/W*rw/2)+8,hh=Math.max(18,h*scale/H*rh/2)+8;
- for(const grip of root.querySelectorAll('.ar-grip')){
-  const v=grip.dataset.arGrip==='turn'?hh:-hh;
-  grip.style.left=clamp(x*rw+hw*cos-v*sin,14,rw-14)+'px';grip.style.top=clamp(y*rh+hw*sin+v*cos,14,rh-14)+'px';
- }
+ const at=v=>[clamp(x*rw+hw*cos-v*sin,14,rw-14),clamp(y*rh+hw*sin+v*cos,14,rh-14)],turn=at(hh),remove=at(-hh);
+ if(Math.hypot(turn[0]-remove[0],turn[1]-remove[1])<30)remove[1]=turn[1]+(turn[1]>rh/2?-30:30);
+ for(const [name,[left,top]] of Object.entries({turn,remove})){const grip=root.querySelector(`[data-ar-grip="${name}"]`);if(grip)Object.assign(grip.style,{left:left+'px',top:top+'px'});}
+}
+// What the player moves on the picture: a sticker, or what is inside the frame of the open entry.
+const layerTarget=(l,place)=>({l,place,
+ where:()=>layerGeometry(l,draft.layout),move:(x,y)=>moveLayer(l,x,y),turn:(scale,angle)=>turnLayer(l,scale,angle),
+ // Only stickers above the content can move without repainting the report itself.
+ repaint(){if(l.depth==='front'&&scene?.assets.length===draft.layers.length){drawForeground(scene,draft);showScene();}}});
+const slotFrame=()=>activeTab==='content'&&slotIndex>=0&&draft.picks[slotIndex]&&adjustable(draft.picks[slotIndex])?scene?.slots?.find(item=>item.pick===slotIndex&&adjustable(item.v)):null;
+function slotTarget(){
+ const v=draft.picks[slotIndex],{x,y,side,repaint}=slotFrame(),[W,H]=SIZES[canvas.dataset.layout],near=n=>Math.abs(n)<.025?0:clamp(n,-1,1);
+ return {l:v,place:syncAdjuster,
+  where:()=>({x:(x+side*(.5+v.dx))/W,y:(y+side*(.5+v.dy))/H,scale:v.scale,W,H}),
+  move(px,py){v.dx=near((px*W-x)/side-.5);v.dy=near((py*H-y)/side-.5);},
+  turn(scale,angle){const [,min,max]=ADJUST.scale;turnLayer(v,scale,angle,[min,max]);},
+  repaint(){repaint(v);drawForeground(scene,draft);showScene();}};
 }
 function handles(){
- const root=dialog.querySelector('.ar-layers'),focused=root.contains(document.activeElement);root.replaceChildren();
+ const root=dialog.querySelector('.ar-layers'),active=document.activeElement,adjusting=active?.dataset.arAdjust,focused=root.contains(active)&&!adjusting;root.replaceChildren();
+ layerHandles(root,focused);
+ const frame=slotFrame();if(!frame)return;
+ const [W,H]=SIZES[canvas.dataset.layout],{x,y,side}=frame;
+ root.insertAdjacentHTML('beforeend',`<button type="button" data-ar-adjust="move" aria-label="调整${html(draft.picks[slotIndex].label||'这一项')}，方向键移动，加减号缩放，方括号旋转" style="left:${x/W*100}%;top:${y/H*100}%;width:${side/W*100}%;height:${side/H*100}%"></button><span class="ar-grip" data-ar-adjust="turn" title="拖动来缩放和旋转" style="left:${(x+side)/W*100}%;top:${(y+side)/H*100}%"></span>`);
+ if(adjusting)root.querySelector('[data-ar-adjust="move"]').focus({preventScroll:true});
+}
+function layerHandles(root,focused){
  if(!artReady())return;
  for(const depth of ['back','front'])draft.layers.forEach((l,i)=>{
   if(l.depth!==depth||!validLayer(l))return;
@@ -612,47 +711,44 @@ function handles(){
 function selectLayer(index){selected=index;if(activeTab==='decor')editor();handles();}
 function moveLayer(l,x,y){l.x=x;l.y=y;const g=layerGeometry(l,draft.layout);l.x=g.x;l.y=g.y;}
 // Angles snap to a quarter turn when they come close to one.
-function turnLayer(l,scale,angle){
+function turnLayer(l,scale,angle,range=LAYER_SCALE){
  const quarter=Math.round(angle/90)*90;if(Math.abs(angle-quarter)<4)angle=quarter;
- l.angle=Math.round(((angle+180)%360+360)%360-180);l.scale=clamp(scale,...LAYER_SCALE);
+ l.angle=Math.round(((angle+180)%360+360)%360-180);l.scale=clamp(scale,...range);
 }
 // One finger moves a sticker. Its corner grip, or a second finger anywhere, scales and rotates it.
 function bindDrag(root,area){
- const points=new Map(),begin=()=>{const g=layerGeometry(drag.l,draft.layout);drag.from={points:[...points.values()],g,angle:drag.l.angle};};
+ const points=new Map(),begin=()=>{drag.from={points:[...points.values()],g:drag.to.where(),angle:drag.to.l.angle};};
  const track=e=>{points.set(e.pointerId,{x:e.clientX,y:e.clientY});root.setPointerCapture(e.pointerId);begin();};
  area.addEventListener('pointerdown',e=>{
   if(drag){if(points.size===1&&!drag.turn&&e.pointerType==='touch'){e.preventDefault();track(e);}return;}
-  const turn=e.target.dataset.arGrip==='turn',b=turn?root.querySelector(`[data-ar-layer="${selected}"]`):e.target.closest('[data-ar-layer]');
-  if(e.button!==0||!b)return;
-  e.preventDefault();const i=Number(b.dataset.arLayer);
-  drag={i,l:draft.layers[i],b,turn,rect:root.getBoundingClientRect(),moved:false};
-  if(selected!==i)root.querySelectorAll('.ar-grip').forEach(el=>el.remove());
-  selected=i;track(e);
-  root.querySelectorAll('[data-ar-layer]').forEach(el=>el.setAttribute('aria-pressed',el===b));
+  const own=e.target.dataset.arAdjust,turn=(own||e.target.dataset.arGrip)==='turn',b=own?e.target:turn?root.querySelector(`[data-ar-layer="${selected}"]`):e.target.closest('[data-ar-layer]');
+  if(e.button!==0||!b||own&&!slotFrame())return;
+  e.preventDefault();const i=own?-1:Number(b.dataset.arLayer),l=draft.layers[i];
+  drag={i,to:own?slotTarget():layerTarget(l,()=>positionHandle(b,l)),turn,rect:root.getBoundingClientRect(),moved:false};
+  if(!own){if(selected!==i)root.querySelectorAll('.ar-grip').forEach(el=>el.remove());selected=i;}
+  track(e);
+  if(!own)root.querySelectorAll('[data-ar-layer]').forEach(el=>el.setAttribute('aria-pressed',el===b));
  });
  root.onpointermove=e=>{
   if(!drag||!points.has(e.pointerId))return;
   points.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const {l,rect,turn,b,from:{points:was,g,angle}}=drag,now=[...points.values()];
+  const {to,rect,turn,from:{points:was,g,angle}}=drag,now=[...points.values()];
   const centre={x:rect.left+g.x*rect.width,y:rect.top+g.y*rect.height};
   const pair=turn?[[centre,was[0]],[centre,now[0]]]:now.length>1?[was,now]:null;
   if(pair){
    const [a,c]=pair.map(([p,q])=>({size:Math.hypot(q.x-p.x,q.y-p.y)||1,angle:Math.atan2(q.y-p.y,q.x-p.x)}));
-   turnLayer(l,g.scale*c.size/a.size,angle+(c.angle-a.angle)*180/Math.PI);
+   to.turn(g.scale*c.size/a.size,angle+(c.angle-a.angle)*180/Math.PI);
   }
   const shift=k=>turn?0:now.reduce((sum,p,i)=>sum+p[k]-was[i][k],0)/now.length;
-  moveLayer(l,g.x+shift('x')/rect.width,g.y+shift('y')/rect.height);
-  positionHandle(b,l);drag.moved=true;
-  if(!drag.frame)drag.frame=requestAnimationFrame(()=>{
-   if(!drag)return;drag.frame=0;
-   // Only stickers above the content can move without repainting the report itself.
-   if(l.depth==='front'&&scene?.assets.length===draft.layers.length){drawForeground(scene,draft);showScene();}
-  });
+  to.move(g.x+shift('x')/rect.width,g.y+shift('y')/rect.height);
+  to.place();drag.moved=true;
+  if(!drag.frame)drag.frame=requestAnimationFrame(()=>{if(!drag)return;drag.frame=0;drag.to.repaint();});
  };
  root.onlostpointercapture=e=>{
   if(!points.delete(e.pointerId)||!drag)return;
   if(points.size){begin();return;}
   const {i,moved,frame}=drag;drag=null;cancelAnimationFrame(frame);
+  if(i<0){if(moved)changed();root.querySelector('[data-ar-adjust="move"]')?.focus({preventScroll:true});return;}
   if(moved)changed();else if(activeTab!=='decor')openTab('decor');
   selectLayer(i);root.querySelector(`[data-ar-layer="${i}"]`)?.focus({preventScroll:true});
  };
@@ -661,21 +757,21 @@ function bindDrag(root,area){
   else if(e.detail===0&&e.target.dataset.arLayer!==undefined)selectLayer(Number(e.target.dataset.arLayer));
  };
  root.onkeydown=e=>{
-  const i=Number(e.target.dataset.arLayer),l=draft.layers[i];if(!l||e.ctrlKey||e.metaKey||e.altKey)return;
+  const own=e.target.dataset.arAdjust==='move'&&slotFrame(),i=Number(e.target.dataset.arLayer),l=draft.layers[i];if(!own&&!l||e.ctrlKey||e.metaKey||e.altKey)return;
   const dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key],size={'+':1.08,'=':1.08,'-':1/1.08}[e.key],turn={'[':-5,']':5}[e.key];
-  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();selected=i;layerAction('delete');return;}
+  if(!own&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();selected=i;layerAction('delete');return;}
   if(!dir&&!size&&!turn)return;
-  e.preventDefault();const {x,y,W,H,scale}=layerGeometry(l,draft.layout);
-  if(dir)moveLayer(l,x+dir[0]*8/W,y+dir[1]*8/H);
-  else {turnLayer(l,scale*(size||1),l.angle+(turn||0));moveLayer(l,x,y);}
-  positionHandle(e.target,l);persist();schedule();
+  e.preventDefault();const to=own?slotTarget():layerTarget(l,()=>positionHandle(e.target,l)),{x,y,W,H,scale}=to.where();
+  if(dir)to.move(x+dir[0]*8/W,y+dir[1]*8/H);
+  else {to.turn(scale*(size||1),to.l.angle+(turn||0));to.move(x,y);}
+  to.place();persist();schedule();
  };
 }
 function layerAction(action){
  const l=draft.layers[selected];if(!l)return;
  const to={raise:Math.min(draft.layers.length-1,selected+1),lower:Math.max(0,selected-1)}[action];
  if(to!==undefined){draft.layers.splice(selected,1);selected=to;draft.layers.splice(selected,0,l);}
- else if(action==='duplicate')return addLayer({...l,x:clamp(l.x+.04,0,1),y:clamp(l.y+.04,0,1)});
+ else if(action==='duplicate')return addLayer({...l,x:l.x+.04,y:l.y+.04});
  else if(action==='flip')l.flipX=!l.flipX;
  else if(action==='delete'){draft.layers.splice(selected,1);selected=-1;}
  else return;
@@ -692,16 +788,46 @@ function searchRank(row,query){
  if([title,...aliases].some(v=>v.includes(q)))return 3;
  const has=text=>tokens.every(v=>text.includes(v));
  if(has([title,...aliases,...roman].join('\0')))return 4;
- return has(searchNorm173(row.artist))?5:has(searchNorm173(row.note_designer))?6:4;
+ return has(searchNorm173(row.artist))||creditMatch(row,query,'artist')?5:has(searchNorm173(row.note_designer))||creditMatch(row,query,'designer')?6:4;
+}
+// Knows the aliases of artists and chart designers once the creator-search chunk is there.
+const creditMatch=(row,query,role)=>typeof creatorSearchMatch103==='function'&&creatorSearchMatch103(row,query,role);
+const CREATORS={designer:['谱师','note_designer','张谱面'],artist:['曲师','artist','首歌']};
+const creatorRole=v=>/[谱譜]师|譜師/.test(v.label)?'designer':/曲[师師]|作曲/.test(v.label)?'artist':'';
+let creators=null;
+function creatorNames(){
+ const from=[typeof rows!=='undefined'?rows:null,latestSongs];
+ if(creators?.from.every((v,i)=>v===from[i]))return creators.list;
+ const all=new Map();
+ for(const row of songPool())for(const [role,[,key]] of Object.entries(CREATORS)){
+  const name=String(row[key]||'').trim(),id=role+':'+searchNorm173(name);if(!name||name==='-')continue;
+  // The same name is spelt with full-width and half-width signs; the most frequent spelling is offered.
+  const entry=all.get(id)||{role,spelt:new Map(),works:new Set()};all.set(id,entry);
+  entry.spelt.set(name,(entry.spelt.get(name)||0)+1);entry.works.add(role==='artist'?row.id:row.id+':'+row.level_index);
+ }
+ const list=[...all.values()].map(v=>({role:v.role,name:[...v.spelt].sort((a,b)=>b[1]-a[1])[0][0],works:v.works.size}));
+ creators={from,list};return list;
+}
+function creatorHits(query,role){
+ const q=searchNorm173(query);
+ const rank=v=>{const name=searchNorm173(v.name);return name===q?0:name.includes(q)?1:creditMatch({[CREATORS[v.role][1]]:v.name},query,v.role)?2:3;};
+ return creatorNames().filter(v=>!role||v.role===role).map(v=>({...v,rank:rank(v)})).filter(v=>v.rank<3)
+  .sort((a,b)=>a.rank-b.rank||b.works-a.works).slice(0,role?8:4);
 }
 function songHits(query){
  const difficulty=r=>Number(r.constant??r.level)||0;
  return songPool().filter(r=>searchMatch(r,query)).map(r=>({r,rank:searchRank(r,query)}))
   .sort((a,b)=>a.rank-b.rank||hasScore(b.r)-hasScore(a.r)||difficulty(b.r)-difficulty(a.r)).slice(0,24);
 }
+// The newest catalogue, whatever region the site is set to: a song can be on the report before it reaches the player's region.
+let latestSongs=null,latestLoad=null;
+function loadLatestSongs(){
+ return latestLoad??=fetchQueryCatalog('jp',defaultConstantVersion('jp')).then(data=>{latestSongs=data;},()=>{latestLoad=null;});
+}
 function songPool(){
  const pool=new Map();
- for(const c of [typeof queryCatalog!=='undefined'?queryCatalog:null,typeof catalog!=='undefined'?catalog:null,typeof baseCatalog!=='undefined'?baseCatalog:null]){
+ // Songs the player's own region has keep the constants and scores used there.
+ for(const c of [typeof queryCatalog!=='undefined'?queryCatalog:null,typeof catalog!=='undefined'?catalog:null,typeof baseCatalog!=='undefined'?baseCatalog:null,latestSongs]){
   for(const s of [...(c?.songs||[]),...(c?.worldsEndSongs||[])]){
    for(const d of Array.isArray(s.difficulties)?s.difficulties:[]){const diff=Number(d.difficulty??d.level_index??3);const key=s.id+':'+diff;if(!pool.has(key))pool.set(key,{...s,...d,id:s.id,title:s.title||s.name||'',level_index:diff,constant:d.level_value??d.constant});}
   }
@@ -714,10 +840,25 @@ async function searchSongs(query){
  if(!query.trim()){result.hidden=true;result.replaceChildren();return;}
  await new Promise(resolve=>{searchTimer=setTimeout(resolve,120);});
  try{await Promise.all([typeof ensurePinyinData==='function'?ensurePinyinData():null,typeof window.ensureChunk198==='function'?window.ensureChunk198('pinyin'):null]);}catch{}
- if(generation!==searchGeneration||!result.isConnected)return;
- const hits=songHits(query);
+ try{if(typeof creatorSearchMatch103!=='function')await window.ensureChunk198('creator-search');}catch{}
+ const wanted=()=>generation===searchGeneration&&result.isConnected;
+ if(!wanted())return;
+ showHits(result,query,!latestSongs);
+ if(latestSongs)return;
+ await loadLatestSongs();
+ if(wanted())showHits(result,query);
+}
+function showHits(result,query,loading){
+ const role=creatorRole(draft.picks[slotIndex]),songs=songHits(query),names=creatorHits(query,role),nameButton=v=>{
+  const [title,,unit]=CREATORS[v.role];
+  return `<button type="button" class="ar-song-hit" data-ar-name="${html(v.name)}"><span class="ar-name-mark">${title[0]}</span><span><strong>${html(v.name)}</strong><small>${title} · ${v.works} ${unit}</small></span></button>`;
+ };
+ const list=songs.map(({r,rank})=>songButton({songId:r.id,caption:r.title},`data-ar-song="${html(r.id)}" data-ar-level="${r.level_index}"`,songSlot(r).badge+(rank===5?' · 曲师 '+(r.artist||''):rank===6?' · 谱师 '+(r.note_designer||''):'')));
+ // Names come first where a name is asked for. Elsewhere a full name follows the songs of that very title, the others follow every song found by title.
+ const after=rank=>{const at=songs.findIndex(v=>v.rank>rank);return role?0:at<0?list.length:at;},full=names.filter(v=>!v.rank);
+ list.splice(after(4),0,...names.filter(v=>v.rank).map(nameButton));list.splice(after(0),0,...full.map(nameButton));
  result.hidden=false;result.scrollTop=0;
- result.innerHTML=hits.length?hits.map(({r,rank})=>`<button type="button" class="ar-song-hit" data-ar-song="${html(r.id)}" data-ar-level="${r.level_index}"><img src="/jacket/${encodeURIComponent(r.id)}" width="36" height="36" alt="" loading="lazy"><span><strong>${html(r.title)}</strong><small>${html(songSlot(r).badge)}${rank===5?' · 曲师 '+html(r.artist||''):rank===6?' · 谱师 '+html(r.note_designer||''):''}</small></span></button>`).join(''):'<small>没有匹配的歌，图片上会直接写这段文字</small>';
+ result.innerHTML=list.join('')||`<small>${loading?'正在读取最新曲库…':'没有匹配的歌，图片上会直接写这段文字'}</small>`;
  // Leaves the most room for the results above an on-screen keyboard.
  if(!finePointer())showInEditor(result.previousElementSibling,true);
 }
@@ -749,11 +890,22 @@ function onInput(e){
  if(root==='tiles')markEdited('tiles');
  if(root==='picks'){
   const v=draft.picks[index];
-  if(key!=='label')v.auto='';
+  if(!['label','showScore',...Object.keys(ADJUST)].includes(key))takeOver(v);
+  if(ADJUST[key])el.closest('label').querySelector('output').value=ADJUST[key][4](value);
+  if(key==='label')dialog.querySelector('.ar-titles').innerHTML=titleButtons();
   // Typing over a chosen song turns the entry back into plain text.
-  if(key==='caption'&&slotKind(v)==='text'){if(v.songId){v.songId=v.level=v.badge='';dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();}void searchSongs(value);}
-  if(key==='showScore')dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();
-  const row=dialog.querySelector(`[data-ar-slot="${index}"]`);row.innerHTML=slotThumb(v);row.classList.toggle('is-empty',!slotFilled(v));
+  if(key==='caption'&&slotKind(v)==='text'){if(v.songId){Object.assign(v,{songId:'',level:'',badge:'',score:'',lamp:'',manual:false});dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();}void searchSongs(value);}
+  if(key==='showScore'||key==='caption'&&adjustable(v)!==Boolean(dialog.querySelector('.ar-adjust')))dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();
+  if(key==='score'||key==='lamp'){
+   // AJC and 1,010,000 always come together.
+   const full=scoreValue(v.score)===MAX_SCORE;
+   if(key==='lamp'){if(value==='AJC')v.score=String(MAX_SCORE);else if(full)v.score='';}
+   else if(full)v.lamp='AJC';else if(v.lamp==='AJC'&&scoreValue(value))v.lamp='AJ';
+   v.manual=true;v.badge=manualBadge(v);
+   const other=key==='score'?'lamp':'score';dialog.querySelector(`[data-ar-field="picks.${index}.${other}"]`).value=v[other];
+   dialog.querySelector('.ar-restore').hidden=!hasScore(rowOf(v)||{});
+  }
+  const row=dialog.querySelector(`[data-ar-slot="${index}"]`);row.innerHTML=slotRow(v,Number(index));row.classList.toggle('is-empty',!slotFilled(v));
  }
  if(root==='layers'){
   const out=el.closest('label').querySelector('output');if(out)out.value=percent(value);
@@ -783,25 +935,20 @@ async function onClick(e){
   return;
  }
  if(data.arRemoveTile!==undefined){draft.tiles.splice(Number(data.arRemoveTile),1);markEdited('tiles');changed();editor();return;}
- if(data.arBest){
-  const hidden=draft.off.includes(data.arBest);
-  if(b.getAttribute('aria-pressed')==='true')draft.off.push(data.arBest);
-  else if(visibleSlots(draft).length>=MAX_SLOTS){status(`最多显示 ${MAX_SLOTS} 项，先隐藏或删除一项`);return;}
-  else if(hidden)draft.off=draft.off.filter(k=>k!==data.arBest);
-  fillBest();changed();editor();dialog.querySelector(`[data-ar-best="${data.arBest}"]`).focus({preventScroll:true});return;
- }
  if(data.arTitle!==undefined){
-  const at=draft.picks.findIndex(v=>v.label.trim()===data.arTitle);
-  if(!data.arTitle){addPick('');openSlot(draft.picks.length-1,true);return;}
-  if(at<0)addPick(data.arTitle);
-  else if(slotFilled(draft.picks[at])&&!draft.picks[at].auto){status(`「${data.arTitle}」已经填了，要删除请点开这一项`);return;}
-  else draft.picks.splice(at,1);
-  changed();editor();dialog.querySelector(`[data-ar-title="${data.arTitle}"]`).focus({preventScroll:true});return;
+  if(data.arPick!==undefined)setAside(Number(data.arPick));
+  else {addPick(data.arTitle);if(!data.arTitle){openSlot(draft.picks.length-1,true);return;}}
+  changed();editor();dialog.querySelector(`[data-ar-title="${CSS.escape(data.arTitle)}"]`)?.focus({preventScroll:true});return;
  }
  if(data.arStep){openSlot(slotIndex+Number(data.arStep),finePointer());return;}
- if(data.arSong){
+ if(data.arOption){
+  const old=draft.picks[slotIndex],auto=bestKey(old),{label,note,showScore}=old;
+  draft.picks[slotIndex]={...slotContent(),label,note,showScore,auto,...found[auto].options[data.arOption],pinned:true};draft.off=draft.off.filter(k=>k!==auto);
+  changed();editor();showOption();dialog.querySelector('.ar-options [aria-pressed="true"]').focus({preventScroll:true});return;
+ }
+ if(data.arName||data.arSong){
   const row=songPool().find(v=>String(v.id)===data.arSong&&String(v.level_index)===data.arLevel);
-  setSlot(slotIndex,songSlot(row));changed();editor();showInEditor(dialog.querySelector('.ar-slot-form'));
+  setSlot(slotIndex,data.arName?{caption:data.arName}:songSlot(row));changed();editor();showInEditor(dialog.querySelector('.ar-slot-form'));
   dialog.querySelector('[data-ar-step="1"]:enabled')?.focus({preventScroll:true});return;
  }
  if(data.arSlot!==undefined){
@@ -815,17 +962,15 @@ async function onClick(e){
  const action=data.arAction;if(!action)return;
  if(action==='zoom'){if(selected>=0)selectLayer(-1);else zoom();}
  else if(action==='add-text')addLayer({kind:'text',value:'明年见'});
- else if(action==='choose-titles'){choosing=!choosing;slotIndex=-1;editor();dialog.querySelector('[data-ar-action="choose-titles"]').focus({preventScroll:true});}
- else if(action==='fill-slots'){
-  const next=draft.picks.findIndex(v=>!slotFilled(v));
-  if(next>=0)openSlot(next,finePointer());else {choosing=false;editor();}
- }
+ else if(action==='more-titles'){moreTitles=!moreTitles;editor();dialog.querySelector('[data-ar-action="more-titles"]').focus({preventScroll:true});}
+ else if(action==='reset-place'){Object.assign(draft.picks[slotIndex],placement(slotContent()));changed();syncAdjuster();}
  else if(action==='slot-text'){
   if(slotKind(draft.picks[slotIndex])!=='text'){setSlot(slotIndex,{});changed();editor();}
   dialog.querySelector('.ar-slot-form [data-ar-field$=".caption"]').focus({preventScroll:true});
  }
+ else if(action==='profile-score'){draft.picks[slotIndex]=readScore({...draft.picks[slotIndex],manual:false});changed();editor();dialog.querySelector('[data-ar-field$=".score"]').focus({preventScroll:true});}
  else if(action==='clear-slot'){setSlot(slotIndex,{note:''});changed();editor();}
- else if(action==='delete-slot'){draft.picks.splice(slotIndex,1);slotIndex=-1;changed();editor();}
+ else if(action==='delete-slot'){removePick(slotIndex);changed();editor();}
  else if(action==='profile-avatar'){draft.avatarData=draft.avatarId='';changed();editor();}
  else if(action==='library'||action==='avatar'){
   const slot=activeTab==='content'?slotIndex:-1,head=action==='avatar';
@@ -835,16 +980,77 @@ async function onClick(e){
   };
   try{await openAvatarLibrary('mychara',{selected:head?draft.avatarId:slot>=0?draft.picks[slot].avatarId:'',onChoose:choose});}catch(err){status(err.message);}
  }
- else if(action==='reset')confirmReset(b);
+ else if(action==='presets')void openPresets();
+ else if(action==='reset'){if(confirmed(b,'确认清空'))replaceDraft(defaults());}
  else if(action==='save'||action==='copy'){b.disabled=true;try{await exportImage(action==='copy');}catch(err){status('导出失败：'+err.message);}finally{b.disabled=false;}}
  else layerAction(action);
 }
-// Clearing cannot be undone, so the button asks once before it acts.
-function confirmReset(button){
- clearTimeout(resetTimer);
- const calm=()=>{delete button.dataset.confirm;button.textContent='重新填写';};
- if(!button.dataset.confirm){button.dataset.confirm='1';button.textContent='确认清空';resetTimer=setTimeout(calm,4000);return;}
- calm();draft=defaults();selected=slotIndex=-1;handles();editor();void refresh();
+// What cannot be undone asks once: the first click changes the button into the question, the second one answers it.
+let asking=null;
+function confirmed(button,question){
+ const again=asking?.button===button,calm=()=>{clearTimeout(asking.timer);delete asking.button.dataset.confirm;asking.button.textContent=asking.text;asking=null;};
+ if(asking)calm();
+ if(again)return true;
+ asking={button,text:button.textContent,timer:setTimeout(calm,4000)};button.dataset.confirm='1';button.textContent=question;
+ return false;
+}
+function replaceDraft(next){draft=next;selected=slotIndex=-1;editor();void refresh();}
+// Presets hold whole reports with their uploaded pictures, which is more than localStorage has room for.
+const PRESETS=[1,2,3];
+function presetStore(mode,act){
+ return new Promise((resolve,reject)=>{
+  const open=indexedDB.open('chuni-annual-report',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('presets',{keyPath:'slot'});
+  open.onerror=()=>reject(open.error);
+  open.onsuccess=()=>{
+   const db=open.result,tx=db.transaction('presets',mode),request=act(tx.objectStore('presets'));
+   tx.oncomplete=()=>{db.close();resolve(request.result);};tx.onabort=()=>{db.close();reject(tx.error);};
+  };
+ });
+}
+async function openPresets(){
+ let d=document.getElementById('ar-presets');
+ if(!d){
+  d=document.createElement('dialog');d.id='ar-presets';d.className='ar-presets';d.setAttribute('aria-labelledby','ar-presets-title');
+  d.innerHTML='<form method="dialog" class="dialoghead"><h2 id="ar-presets-title">预设</h2><button class="btn small">关闭</button></form><div class="ar-preset-list"></div><p class="ar-status" role="status" aria-live="polite"></p>';
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-ar-preset]');if(b)void usePreset(d,b);});
+  document.body.append(d);
+ }
+ d.querySelector('.ar-status').textContent='';
+ await showPresets(d);DialogStack.open(d);
+}
+async function showPresets(d){
+ let list=[];
+ try{list=await presetStore('readonly',store=>store.getAll());}catch{d.querySelector('.ar-status').textContent='当前浏览器不能保存预设';}
+ d.presets=new Map(list.map(v=>[v.slot,v]));
+ const button=(slot,act,label,style='')=>`<button type="button" class="btn small ${style}" data-ar-preset="${act}" data-slot="${slot}">${label}</button>`;
+ d.querySelector('.ar-preset-list').innerHTML=PRESETS.map(slot=>{
+  const v=d.presets.get(slot),time=v&&new Date(v.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  return `<section class="ar-preset" aria-label="预设 ${slot}"><div class="ar-preset-picture">${v?`<img src="${html(v.image)}" alt="预设 ${slot} 的图片">`:'空'}</div><div class="ar-preset-text"><b>预设 ${slot}</b><small>${v?html(time):'还没有保存'}</small></div>
+  <div class="ar-inline">${v?button(slot,'load','加载','gold')+button(slot,'save','覆盖')+button(slot,'remove','删除'):button(slot,'save','保存当前报告')}</div></section>`;
+ }).join('');
+}
+async function usePreset(d,button){
+ const slot=Number(button.dataset.slot),act=button.dataset.arPreset,held=d.presets.get(slot),now=JSON.stringify(draft),say=d.querySelector('.ar-status');
+ if(act==='load'){
+  // Nothing is lost when the report on screen is itself one of the presets.
+  if(![...d.presets.values()].some(v=>v.draft===now)&&!confirmed(button,'确认替换'))return;
+  DialogStack.close(d);replaceDraft(normalize(JSON.parse(held.draft)));return;
+ }
+ if(held&&!confirmed(button,act==='save'?'确认覆盖':'确认删除'))return;
+ d.querySelectorAll('[data-ar-preset]').forEach(b=>{b.disabled=true;});
+ try{
+  if(act==='save'){const image=await smallPicture();await presetStore('readwrite',store=>store.put({slot,time:Date.now(),image,draft:now}));}
+  else await presetStore('readwrite',store=>store.delete(slot));
+  say.textContent=act==='save'?`已保存到预设 ${slot}`:`已删除预设 ${slot}`;
+ }catch{say.textContent='没有保存成功，浏览器的存储空间可能不足';}
+ await showPresets(d);d.querySelector(`[data-slot="${slot}"]`).focus({preventScroll:true});
+}
+async function smallPicture(){
+ const {full}=await paint(copyDraft(draft)),factor=480/Math.max(full.width,full.height),c=document.createElement('canvas');
+ c.width=Math.round(full.width*factor);c.height=Math.round(full.height*factor);
+ const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(full,0,0,c.width,c.height);
+ return c.toDataURL('image/jpeg',.85);
 }
 function makeDialog(){
  const d=document.createElement('dialog');d.id='annualReportDialog';d.className='ar-dialog';d.setAttribute('aria-labelledby','ar-title');
@@ -856,12 +1062,12 @@ function makeDialog(){
    <div class="ar-editor-body" id="ar-editor-panel" role="tabpanel"></div>
   </section>
  </div>
- <footer class="ar-actions"><span class="ar-status" role="status" aria-live="polite"></span><div>${actionButton('reset','重新填写')}${actionButton('copy','复制图片')}<button type="button" class="btn gold small" data-ar-action="save">保存图片</button></div></footer>`;
+ <footer class="ar-actions"><span class="ar-status" role="status" aria-live="polite"></span><div>${actionButton('presets','预设')}${actionButton('reset','重新填写')}${actionButton('copy','复制图片')}<button type="button" class="btn gold small" data-ar-action="save">保存图片</button></div></footer>`;
  document.body.append(d);dialog=d;canvas=d.querySelector('canvas');
  bindDrag(d.querySelector('.ar-layers'),d.querySelector('.ar-preview'));
  d.addEventListener('keydown',e=>{
   const path=e.target.dataset?.arField||'',results=d.querySelector('.ar-song-results');
-  if(e.key==='Enter'&&!e.isComposing&&/^picks\..*\.(label|caption|note)$/.test(path)){
+  if(e.key==='Enter'&&!e.isComposing&&/^picks\..*\.(label|caption|note|score)$/.test(path)){
    e.preventDefault();
    if(path.endsWith('.label'))d.querySelector('.ar-slot-form [data-ar-field$=".caption"]').focus();
    else if(slotIndex<draft.picks.length-1)openSlot(slotIndex+1,true);
@@ -876,11 +1082,26 @@ function makeDialog(){
  });
  d.addEventListener('input',onInput);
  d.addEventListener('change',e=>{
-  if(['ratingStart','rating2026'].includes(e.target.dataset.arField)){
+  if(RATINGS.includes(e.target.dataset.arField)){
    const key=e.target.dataset.arField,typed=draft[key].trim(),value=ratingValue(typed);
    if(typed&&!value)status('Rating 请填数字，例如 16.05');
-   else {draft[key]=e.target.value=value;changed();}
+   else {
+    // Emptying the current Rating goes back to the one of the profile.
+    if(key==='ratingNow'&&!typed)draft.edited=draft.edited.filter(k=>k!==key);
+    draft[key]=e.target.value=value||(key==='ratingNow'&&!typed?profileRating:'');changed();
+   }
   }
+  if(Object.hasOwn(NUMBERS,e.target.dataset.arField||'')){
+   const key=e.target.dataset.arField,typed=draft[key].trim(),value=wholeNumber(key,typed);
+   if(typed&&!value)status(`请填不超过 ${count(NUMBERS[key])} 的整数`);
+   else {
+    // An empty level goes back to the one of the profile; stars and plays may stay empty.
+    if(key==='level'&&!typed){draft.edited=draft.edited.filter(k=>k!=='level'&&k!=='reborn');Object.assign(draft,{level:profileNumbers.level,reborn:profileNumbers.reborn});dialog.querySelector('#ar-reborn').value=draft.reborn;}
+    else draft[key]=value;
+    e.target.value=draft[key];changed();
+   }
+  }
+  if(/^picks\..*\.score$/.test(e.target.dataset.arField||'')&&e.target.value.trim()&&!scoreValue(e.target.value))status('分数请填 1 到 1,010,000 之间的整数');
   if(e.target.id==='ar-select-layer')selectLayer(Number(e.target.value));
   else if(e.target.type==='file')void readUpload(e.target);
  });
@@ -976,7 +1197,7 @@ window.openAnnualReportDialog=function(){
  if(!draft){try{draft=normalize(JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'));}catch{draft=defaults();}}
  // Artwork that failed to load gets another chance each time the report is opened.
  missing.forEach(url=>images.delete(url));missing.clear();
- activeTab='content';selected=slotIndex=-1;choosing=false;editor();dialog.querySelector('.ar-editor-body').scrollTop=0;DialogStack.open(dialog);void refresh();
+ activeTab='content';selected=slotIndex=-1;editor();dialog.querySelector('.ar-editor-body').scrollTop=0;DialogStack.open(dialog);void refresh();
 };
 
 // Canvas primitives. Text is measured at its final font, including Chinese and Japanese glyphs.
@@ -1200,6 +1421,13 @@ function levelBadge(c,s,x,y,t,draw){
  }
  return w;
 }
+// "总游玩 1,234 次", with the number standing out.
+function playsLine(c,s,t,x,y,w,size){
+ const parts=[['总游玩 ',t.muted,500],[count(s.plays),t.ink,700],[' 次',t.muted,500]];
+ for(;;size--){if(size<=14||parts.reduce((sum,[str,,weight])=>{font(c,size,weight);return sum+c.measureText(str).width;},0)<=w)break;}
+ for(const [str,color,weight] of parts){font(c,size,weight);const wide=c.measureText(str).width;text(c,str,x,y,wide+1,size,color,weight,12);x+=wide;}
+ return x;
+}
 function identity(c,s,t,imgs,x,y,w,h){
  const k=clamp(h/100,.9,1.3);let tx=x;
  if(s.showAvatar&&imgs.avatar){
@@ -1209,9 +1437,9 @@ function identity(c,s,t,imgs,x,y,w,h){
   circle(c,cx,cy,r,null,rim,3);sparkle(c,cx+r*.7,cy-r*.76,9,'#ffffff');tx=x+h+20;
  }
  const tw=x+w-tx,plateH=Math.round(38*k),trophy=s.trophyMode==='custom'?null:imgs.trophy;
- const hasPlate=Boolean(s.trophyText.trim()||trophy),meta=s.playerMeta.trim(),nameH=Math.round(50*k);
- const pw=!hasPlate?0:trophy?.naturalHeight?Math.min(tw,plateH*trophy.naturalWidth/trophy.naturalHeight):Math.min(meta?tw*.58:tw,Math.round(430*k));
- const below=hasPlate?plateH:meta?26:0,gap=below?Math.round(9*k):0;
+ const hasPlate=Boolean(s.trophyText.trim()||trophy),meta=s.playerMeta.trim(),plays=s.plays,aside=meta||plays,nameH=Math.round(50*k);
+ const pw=!hasPlate?0:trophy?.naturalHeight?Math.min(tw,plateH*trophy.naturalWidth/trophy.naturalHeight):Math.min(aside?tw*.58:tw,Math.round(430*k));
+ const below=hasPlate?plateH:aside?26:0,gap=below?Math.round(9*k):0;
  let top=y+(h-nameH-below-gap)/2;
  const level=s.showLevel&&s.level.trim(),levelW=level?levelBadge(c,s,0,0,t,false)+14:0;
  const emblem=s.showClass&&(imgs.classBase||imgs.classMedal),emblemW=emblem?100+12:0;
@@ -1222,7 +1450,11 @@ function identity(c,s,t,imgs,x,y,w,h){
  top+=nameH+gap;
  if(hasPlate)plate(c,s,tx,top,pw,plateH,trophy);
  // The line about the player sits next to the title plate, or takes its place.
- if(meta)text(c,meta,tx+(hasPlate?pw+16:0),top+(hasPlate?plateH/2+7:21),tw-(hasPlate?pw+16:0),21,t.muted,500,15);
+ let left=tx+(hasPlate?pw+16:0);const right=tx+tw,base=top+(hasPlate?plateH/2+7:21);
+ // Both of them share the height of the plate on two lines, or one line without a plate.
+ const two=hasPlate&&meta&&plays,size=two?Math.round(17*k):21;
+ if(plays){const end=playsLine(c,s,t,left,two?top+plateH/2-3:base,right-left,size);if(!hasPlate)left=end+18;}
+ if(meta)text(c,meta,left,two?top+plateH/2+size:base,right-left,size,t.muted,500,14);
 }
 function logoArt(c,t,imgs,x,y,w,h){
  if(!imgs.logo){text(c,'CHUNITHM',x,y+h/2+12,w,32,t.ink,700,18,'center');return;}
@@ -1384,17 +1616,16 @@ function slotDetail(c,parts,x,y,w,t,k,center){
  if(parts.detail){text(c,parts.detail,left,y,dw+1,size,tier?gradient(c,left,0,dw,0,TIERS[tier][t.mode]):t.muted,700,12);left+=dw+gap;}
  for(const v of plates){plaque(c,v,left,y-size*.36-h/2,h);left+=PLAQUE_WIDTH[v]*h+gap;}
 }
-function drawSlot(c,v,img,t,x,y,w,h,{side,beside,k},i){
- const light=t.mode==='light',hue=[t.accent,t.foil,t.third][i%3],u=side/168,px=beside?x+4:x+(w-side)/2,cx=px+side/2;
- const caption=v.caption.trim(),parts=badgeParts(v.badge.trim()),{tier}=tierOf(parts),bar=img&&caption&&!beside?Math.round(clamp(32*u,26,46)):0;
- c.save();c.shadowColor=light?'#341c6426':'#0009';c.shadowBlur=13;c.shadowOffsetY=5;
- round(c,px-4,y-4,side+8,side+8,18,t.card,hue+'aa');c.restore();if(tier)tierFrame(c,tier,px,y,side,side,15,6);
+// The inside of one frame. It covers its own background completely, so it can be painted again while the player moves it.
+function slotArt(c,v,img,t,px,y,side,beside,hue){
+ const light=t.mode==='light',u=side/168,cx=px+side/2,caption=v.caption.trim(),parts=badgeParts(v.badge.trim()),{tier}=tierOf(parts),bar=img&&caption&&!beside?Math.round(clamp(32*u,26,46)):0;
  c.save();round(c,px,y,side,side,15,gradient(c,px,y,side,side,light?['#ffffff',t.base[1],t.base[3]||t.base[2]]:[t.base[1],t.base[2],t.base[0]]));c.clip();
  for(let j=-1;j<5;j++)line(c,px+j*54*u,y,px+(j*54-112)*u,y+side,hue+'20',12*u);
  diamond(c,cx,y+side/2,72*u,null,hue+'48');diamond(c,cx,y+side/2,64*u,hue+'0b',hue+'35');
  sparkle(c,px+26*u,y+34*u,12*u,hue+'96');sparkle(c,px+143*u,y+132*u,10*u,hue+'ae');
+ const cy=y+(side-bar)/2,placed=draw=>{c.save();c.translate(cx+v.dx*side,cy+v.dy*side);c.rotate(v.angle*Math.PI/180);c.scale(v.scale,v.scale);c.translate(-cx,-cy);draw();c.restore();};
  if(img){
-  if(v.avatarId)contain(c,img,px+2,y+3,side-4,side-bar-4);else cover(c,img,px,y,side,side);
+  placed(()=>{if(v.avatarId)contain(c,img,px+2,y+3,side-4,side-bar-4);else cover(c,img,px,y,side,side);});
   c.fillStyle=gradient(c,px,y,side*.22,side*.52,['#ffffff42','#ffffff00']);c.fillRect(px,y,side,side);
   if(tier)tierSheen(c,tier,px,y,side);
   if(bar){c.fillStyle='#0c1128ed';c.fillRect(px,y+side-bar,side,bar);if(tier){c.fillStyle=gradient(c,px,0,side,0,TIERS[tier].ring);c.fillRect(px,y+side-bar,side,3);}text(c,caption,px+6,y+side-bar*.29,side-12,Math.round(clamp(18*u,15,25)),'#ffffff',700,12,'center');}
@@ -1402,15 +1633,22 @@ function drawSlot(c,v,img,t,x,y,w,h,{side,beside,k},i){
   // Without a picture the name itself fills the frame, so it is not repeated below.
   const fs=Math.round(clamp(23*u,14,34));font(c,fs,700);
   const lines=wrapLines(c,caption||'—',side-24).slice(0,4);
-  lines.forEach((str,j)=>text(c,str,px+12,y+side/2+fs*.36+(j-(lines.length-1)/2)*fs*1.3,side-24,fs,t.ink,700,12,'center'));
+  placed(()=>lines.forEach((str,j)=>text(c,str,px+12,y+side/2+fs*.36+(j-(lines.length-1)/2)*fs*1.3,side-24,fs,t.ink,700,12,'center')));
  }
  if(parts.chart){
   const size=Math.round(clamp(16*u,13,20)),bh=Math.round(size*1.6);font(c,size,700);const bw=Math.min(side-14,c.measureText(parts.chart).width+18);
   round(c,px+7,y+7,bw,bh,8,'#0c1128ef',DIFF_COLORS[parts.chart.split(' ')[0]]);
   text(c,parts.chart,px+12,y+7+bh*.73,bw-10,size,'#ffffff',700,11,'center');
  }
- c.restore();if(tier)tierGems(c,tier,px,y,side,side,clamp(u,.8,1.5));
- const note=parts.detail||parts.lamp;
+ c.restore();
+}
+function drawSlot(c,item,t,x,y,w,h,{side,beside,k},i){
+ const {v,img}=item,light=t.mode==='light',hue=[t.accent,t.foil,t.third][i%3],px=beside?x+4:x+(w-side)/2;
+ const caption=v.caption.trim(),parts=badgeParts(v.badge.trim()),{tier}=tierOf(parts),note=parts.detail||parts.lamp;
+ c.save();c.shadowColor=light?'#341c6426':'#0009';c.shadowBlur=13;c.shadowOffsetY=5;
+ round(c,px-4,y-4,side+8,side+8,18,t.card,hue+'aa');c.restore();if(tier)tierFrame(c,tier,px,y,side,side,15,6);
+ slotArt(c,v,img,t,px,y,side,beside,hue);if(tier)tierGems(c,tier,px,y,side,side,clamp(side/168,.8,1.5));
+ Object.assign(item,{x:px,y,side,repaint:next=>slotArt(c,next,img,t,px,y,side,beside,hue)});
  if(!beside){
   text(c,v.label,x,y+side+31*k,w,Math.round(20*k),t.ink,700,13,'center');
   if(note)slotDetail(c,parts,x,y+side+58*k,w,t,k,true);
@@ -1440,10 +1678,10 @@ function slotsPanel(c,s,n,list,t,x,y,w,h,fit){
  // Leftover height goes between the rows so the block keeps equal space above and below.
  const top=y+head,ih=h-head-pad,free=ih-cell*rows,step=cell+Math.min(free/Math.max(1,rows-1),Math.max(gap,free/(rows+.5))),offset=(ih-(step*(rows-1)+cell))/2;
  const block=beside?side+26+Math.max(...list.map(slot=>slotTextWidth(c,slot,cw-side-26,k))):cw;
- list.forEach(({v,img},i)=>{
+ list.forEach((item,i)=>{
   // A last row that is not full stays centred.
   const row=Math.floor(i/cols),short=cols-Math.min(cols,list.length-row*cols);
-  drawSlot(c,v,img,t,x+pad+(i%cols+short/2)*(cw+SLOT_GAP)+(cw-block)/2,top+offset+row*step,block,cell,grid,i);
+  drawSlot(c,item,t,x+pad+(i%cols+short/2)*(cw+SLOT_GAP)+(cw-block)/2,top+offset+row*step,block,cell,grid,i);
  });
  return h;
 }
@@ -1488,8 +1726,8 @@ function footer(c,t,right,y,size,block){
 }
 function compose(c,s,t,imgs){
  const tiles=s.tiles.filter(tileFilled),rating=ratingShown(s),chart=rating&&ratingPoints(s).length>0,notes=s.notes.filter(n=>n.text.trim());
- const slots=visibleSlots(s).map((v,i)=>({v,img:imgs.slots[i]}));
- return (s.layout==='sheet'?composeSheet:composeTall)(c,s,t,imgs,{tiles,rating,chart,notes,slots,cut:[]});
+ const slots=visibleSlots(s).map((v,i)=>({v,img:imgs.slots[i],pick:s.picks.map(slotFilled).reduce((all,on,at)=>on?[...all,at]:all,[])[i]}));
+ return {slots,...(s.layout==='sheet'?composeSheet:composeTall)(c,s,t,imgs,{tiles,rating,chart,notes,slots,cut:[]})};
 }
 function composeSheet(c,s,t,imgs,{tiles,rating,chart,notes,slots,cut}){
  const rim=sheetPaper(c,t),bottom=976,full=1768;
@@ -1567,7 +1805,8 @@ function drawForeground(state,s){
 async function paint(s,serial){
  // Drawing on a canvas does not wait for a web font, so both faces are requested first.
  await Promise.all([500,700].map(weight=>document.fonts?.load(weight+' 20px Hind','0Aa').catch(()=>{})));
- for(const key of ['ratingStart','rating2026'])s[key]=ratingValue(s[key]);
+ for(const key of RATINGS)s[key]=ratingValue(s[key]);
+ for(const key of Object.keys(NUMBERS))s[key]=wholeNumber(key,s[key]);
  const t=THEMES[s.theme],[W,H]=SIZES[s.layout],[emblemBase,emblemMedal]=s.emblem.split('-').map(Number);
  if(s.layers.length)await ensureArt();
  const all=urls=>Promise.all(urls.map(loadImage));
