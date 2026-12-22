@@ -9,6 +9,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      strict_style:
+        description: "Style comparison: any difference fails (for changes that only move or merge code)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,6 +45,7 @@ jobs:
         with:
           node-version: "22"
       - id: plan
+        shell: bash # with pipefail: a crash of the plan must fail the job
         env:
           ARGS: ${{ github.event_name == 'workflow_dispatch' && '--all' || github.event_name == 'push' && format('--base {0}', github.event.before) || '' }}
         run: node scripts/dx-ci.mjs plan $ARGS | tee -a "$GITHUB_OUTPUT"
@@ -253,6 +259,8 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
@@ -260,20 +268,11 @@ jobs:
         with:
           pattern: npm-test-results-*
           path: ci-results/current
-      # The latest finished main run that ran browser tests. Without one, every failure counts as new.
-      - name: Download main's results
+      - run: node scripts/dx-ci.mjs result
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          for id in $(gh run list --workflow ci.yml --branch main --event push --status completed --limit 15 --json databaseId --jq '.[].databaseId'); do
-            [ "$id" != "$GITHUB_RUN_ID" ] || continue
-            if gh run download "$id" --pattern 'npm-test-results-*' --dir ci-results/baseline 2>/dev/null; then echo "Compared with main run $id"; break; fi
-          done
-      - run: node scripts/dx-ci.mjs result
-        env:
           NEEDS: ${{ toJSON(needs) }}
-          BROWSER_SHARDS: ${{ needs.plan.outputs.browser_shard_count || 0 }}
 
   # Computed styles and screenshots, before and after (docs/DEV_TOOLKIT.md section 8), when stylesheets
   # change. Not blocking and not part of `result`: a feature may change how things look.
@@ -306,7 +305,9 @@ jobs:
       - name: Install Chromium & CJK fonts
         run: node scripts/dx-ci.mjs install-browser chromium-headless-shell
       - name: Compare computed styles and screenshots
-        run: node scripts/dx-style-golden.mjs --full --screenshots --explain --base origin/main --shard ${{ matrix.shard }}/3
+        run: node scripts/dx-style-golden.mjs --full --screenshots $ARGS --shard ${{ matrix.shard }}/3
+        env:
+          ARGS: ${{ !inputs.strict_style && '--explain' || '' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

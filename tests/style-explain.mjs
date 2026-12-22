@@ -1,15 +1,17 @@
 // scripts/dx-style-explain.mjs: which style differences a diff explains, and which it must not.
 import assert from 'node:assert/strict';
-import {changedSelectors,cssRules,explainState,targets} from '../scripts/dx-style-explain.mjs';
+import {changedMarkup,changedSelectors,cssRules,explainState,targets} from '../scripts/dx-style-explain.mjs';
 import {confirmDifferences,parseArgs,shardJobs} from '../scripts/dx-style-golden.mjs';
 import {plan} from '../scripts/dx-style-golden-pages.mjs';
 
 assert.deepEqual([...cssRules('@layer a{.x{color:red;&:hover{color:blue}}}/* .c{} */.y{background:url("a;b}c")}')],[['@layer a | .x','color:red;'],['@layer a | .x | &:hover','color:blue'],['.y','background:url("a;b}c")']]);
 assert.deepEqual(changedSelectors('.a{color:red}.b,.c{top:0}','.a{color:red}.b,.c{top:1px}.d{left:0}'),['.b','.c','.d']);
 assert.deepEqual(changedSelectors('@media (min-width:1px){.a{color:red}}','@media (min-width:2px){.a{color:red}}'),['.a'],'a changed condition');
+assert.deepEqual(changedSelectors(['.a{color:red;top:0}','.b{left:0}'],['','.b{left:0}.a{top:0;color:red}']),[],'a rule that moved to another file explains nothing');
 assert.deepEqual(changedSelectors('.p{h2{top:0}}','.p{h2{top:1px}}'),['.p h2'],'nested rules');
 assert.deepEqual(targets('body:not(#_) .card > .title.is-on:hover::before'),[{own:['.title','.is-on']}]);
-assert.deepEqual(targets('#dialog :is(.a, .b .c)'),[{own:['.a','.c']}]);
+assert.deepEqual(targets('#dialog :is(.a, .b .c)'),[{own:['.a']},{own:['.c']}]);
+assert.deepEqual(targets('button.a:where(.b,:hover)'),[{own:['.a','.b','button']},{own:['.a','button']}]);
 assert.deepEqual(targets('.dialoghead > div'),[{own:['div'],within:['.dialoghead']}]);
 for(const s of [':root','html body','*','button','html[data-theme="x"]'])assert.deepEqual(targets(s),[],s+' explains nothing');
 
@@ -18,6 +20,7 @@ const changed=(key,...props)=>({key,kind:'changed',changes:props.map(prop=>({pro
 const CARD='#page>div:nth-of-type(1)',TEXT=CARD+'>b:nth-of-type(1)',OTHER='#page>div:nth-of-type(2)';
 const left=(diffs,styles=[],markup=[])=>explainState(snapshot,snapshot,diffs,{styles:styles.flatMap(targets),markup:new Set(markup)}).map(d=>d.key);
 assert.deepEqual(left([changed(CARD,'color'),changed(TEXT,'color'),changed(CARD+'::before','color')],['.card']),[],'the target, what inherits from it, and its pseudo-elements');
+assert.deepEqual(left([changed(CARD,'color')],['.card.is-on']),[CARD],'every class of the selector is needed');
 assert.deepEqual(left([changed(CARD,'color'),changed(OTHER,'color')],['.card']),[OTHER],'a side effect next to an expected change is still reported');
 assert.deepEqual(left([changed(OTHER,'color')],['.card div']),[OTHER],'a bare tag counts only inside its named ancestor');
 assert.deepEqual(left([changed(CARD,'color'),changed(OTHER,'box','height')],['.card']),[],'moved by an explained change');
@@ -31,6 +34,8 @@ assert.deepEqual(left([{key:CARD,kind:'added'},changed(TEXT,'color')],[],['.card
 assert.deepEqual(left([changed(CARD,'color')],[],['.card']),[CARD],'a name in a script does not explain a style change');
 assert.deepEqual(left([{key:OTHER,kind:'removed'}],[],['.card']),[OTHER]);
 
+assert.deepEqual([...changedMarkup('<b class="card old" id="x">card.title</b>','<b class="card new" id="x">title.other</b>;el.classList.add("on")')].sort(),['.new','.old','.on'],'names in markup, not every word');
+
 // Shards cover the plan exactly once and are about equal.
 const jobs=plan({full:true}),size=list=>list.reduce((n,j)=>n+j.states.length,0),parts=[1,2,3].map(k=>shardJobs(jobs,k,3));
 assert.deepEqual(new Set(parts.flat()),new Set(jobs));
@@ -39,16 +44,18 @@ assert.ok(Math.max(...parts.map(size))-Math.min(...parts.map(size))<=12);
 assert.deepEqual(shardJobs(jobs,1,1),jobs);
 assert.deepEqual(parseArgs(['--shard','2/3','--explain']).shard,[2,3]);
 assert.throws(()=>parseArgs(['--shard','4/3']),/--shard/);
-// A difference that a second capture does not show again is noise; one that comes back stays.
-const job={theme:{id:'t'},viewport:{id:'v'},states:[{id:'a'},{id:'b'},{id:'c'}]},real=changed(CARD,'color'),noise=changed(OTHER,'margin-left');
-const state=(id,...diffs)=>({id:'t/v/'+id,total:diffs.length,diffs,unexplained:[...diffs],pixels:null}),first=()=>({identical:false,unreached:[],styleDiffs:2,unexplained:3,diffs:[state('a',real,noise),state('b',noise)]});
-const asked=[],again=async jobs=>{asked.push(jobs.flatMap(j=>j.states.map(s=>s.id)));return {diffs:[state('a',real)]};};
-const explained=await confirmDifferences(first(),[job],{},again);
-assert.deepEqual([explained.unexplained,explained.unconfirmed.map(c=>c.id)],[1,['t/v/a','t/v/b']]);
-const strict=await confirmDifferences(first(),[job],null,again);
-assert.deepEqual([strict.identical,strict.styleDiffs,strict.diffs.map(c=>c.id),strict.diffs[0].total],[false,1,['t/v/a'],2],'strict mode keeps the whole state');
-assert.equal((await confirmDifferences({...first(),diffs:[state('b',noise)]},[job],null,again)).identical,true);
-assert.deepEqual(asked[0],['a','b'],'only the states in question are captured again');
-const many={...first(),diffs:Array.from({length:11},(_,i)=>state('s'+i,noise))};
+// A second capture tells noise from a difference: gone means noise, anything else stays.
+const states='abcdefgh'.split('').map(id=>({id})),job={theme:{id:'t'},viewport:{id:'v'},states},noise=changed(OTHER,'margin-left');
+const state=(id,...diffs)=>({id:'t/v/'+id,total:diffs.length,diffs,unexplained:[...diffs],pixels:null});
+const confirm=async(names,first,second,unreached=[])=>{const asked=[],r=await confirmDifferences({identical:false,unreached:[],diffs:first},[job],names,async jobs=>{asked.push(...jobs.map(j=>j.states.map(s=>s.id).join('')));return {diffs:second,unreached};});return {...r,asked};};
+let r=await confirm({},[state('a',changed(CARD,'color'),noise),state('b',noise)],[state('a',changed(CARD,'color'))]);
+assert.deepEqual([r.unexplained,r.unconfirmed.map(c=>c.id),r.asked],[1,['t/v/a','t/v/b'],['abcdefg']],'the whole page load is repeated');
+r=await confirm(null,[state('b',noise)],[]);assert.deepEqual([r.identical,r.styleDiffs],[true,0]);
+r=await confirm(null,[state('a',changed(CARD,'color'),noise)],[state('a',changed(CARD,'color'))]);assert.deepEqual([r.identical,r.styleDiffs,r.diffs[0].total],[false,1,2],'strict mode keeps the whole state');
+for(const names of [{},null]){
+ r=await confirm(names,[state('a',changed(CARD,'color','margin-left'))],[state('a',changed(CARD,'color'))]);assert.equal(r.diffs[0].total,1,'mixed with noise the first time');assert.equal(r.unconfirmed.length,0);
+ r=await confirm(names,[state('a',noise)],[],[{id:'t/v/a',before:false,after:false}]);assert.equal(r.unconfirmed.length,0,'not compared again');
+}
+const many={identical:false,unreached:[],diffs:Array.from({length:11},(_,i)=>state('s'+i,noise))};
 assert.equal(await confirmDifferences(many,[job],null,()=>assert.fail('not noise')),many);
 console.log('PASS style-explain: expected changes, side effects, global rules, confirmation, and sharding.');

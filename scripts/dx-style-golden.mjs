@@ -66,6 +66,7 @@ const BROWSER_RESTART_JOBS = 6;
 // A page's memory grows with every state it opens, so a job with more states than this is split
 // over several page loads.
 const STATES_PER_LOAD = 7;
+const pageLoads = (jobs) => jobs.flatMap((job) => Array.from({ length: Math.ceil(job.states.length / STATES_PER_LOAD) }, (_, i) => ({ ...job, states: job.states.slice(i * STATES_PER_LOAD, (i + 1) * STATES_PER_LOAD) })));
 const PIXEL_TOLERANCE = 8;
 const PIXEL_THRESHOLD = 0.0005;
 
@@ -441,8 +442,7 @@ export async function captureSide({ appFile, root, jobs, file, shotsDir = null, 
   const errors = new Set();
   let browser = null, jobsOnBrowser = 0;
   try {
-    const loads = jobs.flatMap((job) => Array.from({ length: Math.ceil(job.states.length / STATES_PER_LOAD) }, (_, i) => ({ ...job, states: job.states.slice(i * STATES_PER_LOAD, (i + 1) * STATES_PER_LOAD) })));
-    for (const job of loads) {
+    for (const job of pageLoads(jobs)) {
       for (let attempt = 0; ; attempt++) {
         if (!browser || jobsOnBrowser >= BROWSER_RESTART_JOBS) {
           await browser?.close();
@@ -544,26 +544,26 @@ export async function compareCaptures(baseFile, headFile, { shots = null, names 
 }
 
 // Two captures of identical builds can differ in a state or two (for example the used value of an auto
-// margin), but not twice in the same way. When only a few states are in question they are captured again,
-// and differences that do not come back are listed separately instead of counting. More than that is not
-// noise. `again` captures the given jobs and returns their report.
+// margin). When only a few states are in question, their page loads are captured again from the start, and
+// an element whose difference is gone counts as noise: listed separately, not in the result. An element
+// that differs again in any way keeps its difference, and so does a state that could not be compared
+// again. More states than this are not noise. `again` captures the given jobs and returns their report.
 const MAX_RECAPTURED_STATES = 10;
-const inQuestion = (report, names) => report.diffs.filter((c) => (names ? c.unexplained.length : c.total));
 export async function confirmDifferences(report, jobs, names, again) {
-  const states = new Set(inQuestion(report, names).map((c) => c.id));
+  const list = (c) => (names ? c.unexplained : c.diffs);
+  const states = new Set(report.diffs.filter((c) => list(c).length).map((c) => c.id));
   if (!states.size || states.size > MAX_RECAPTURED_STATES) return report;
-  const second = await again(jobs.map((j) => ({ ...j, states: j.states.filter((s) => states.has(`${j.theme.id}/${j.viewport.id}/${s.id}`)) })).filter((j) => j.states.length));
-  const list = (c) => (names ? c?.unexplained : c?.diffs) || [];
-  const sign = (d) => d.key + ' ' + d.kind + ' ' + (d.changes || []).map((c) => c.prop + ':' + c.before + '>' + c.after).join(';');
+  const second = await again(pageLoads(jobs).filter((j) => j.states.some((s) => states.has(`${j.theme.id}/${j.viewport.id}/${s.id}`))));
   const unconfirmed = [];
   for (const c of report.diffs) {
-    if (!states.has(c.id)) continue;
-    const back = new Set(list(second.diffs.find((d) => d.id === c.id)).map(sign));
-    const gone = list(c).filter((d) => !back.has(sign(d)));
-    if (names) c.unexplained = c.unexplained.filter((d) => back.has(sign(d)));
+    const now = second.diffs.find((d) => d.id === c.id);
+    if (!states.has(c.id) || second.unreached.some((u) => u.id === c.id) || [c, now].some((d) => d && d.total > d.diffs.length)) continue;
+    const back = new Set((now?.diffs || []).map((d) => d.key)), gone = list(c).filter((d) => !back.has(d.key));
     // Without attribution a state counts as a whole.
-    else if (gone.length === list(c).length) Object.assign(c, summarize([]), { diffs: [] });
-    if (gone.length && (names || !c.total)) unconfirmed.push({ id: c.id, diffs: gone });
+    if (!gone.length || (!names && gone.length < c.diffs.length)) continue;
+    unconfirmed.push({ id: c.id, diffs: gone });
+    if (names) c.unexplained = c.unexplained.filter((d) => back.has(d.key));
+    else Object.assign(c, summarize([]), { diffs: [] });
   }
   const diffs = report.diffs.filter((c) => c.total > 0 || c.pixels?.differs), styleDiffs = diffs.filter((c) => c.total > 0).length;
   return { ...report, diffs, styleDiffs, unconfirmed,

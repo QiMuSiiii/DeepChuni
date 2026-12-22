@@ -30,9 +30,17 @@ export function cssRules(css){
  return rules;
 }
 const list=s=>{const out=[];let depth=0,one='';for(const c of s){if(c==='(')depth++;if(c===')')depth--;if(c===','&&!depth){out.push(one.trim());one='';}else one+=c;}return out.concat(one.trim()).filter(Boolean);};
+// Every rule of a set of stylesheets with its declarations in a fixed order. A rule that only moved, within
+// a file or to another one, is the same rule: what its new position changes stays unexplained.
+function collect(sheets){
+ const out=new Map();
+ for(const css of [sheets].flat())for(const [key,text] of cssRules(css))out.set(key,(out.get(key)||[]).concat(text.split(';').map(d=>d.trim()).filter(Boolean)));
+ for(const [key,declarations] of out)out.set(key,declarations.sort().join(';'));
+ return out;
+}
 // The full selectors of the rules that differ, with nested rules resolved against their parents.
 export function changedSelectors(before,after){
- const a=cssRules(before),b=cssRules(after),out=new Set();
+ const a=collect(before),b=collect(after),out=new Set();
  for(const key of new Set([...a.keys(),...b.keys()]))if(a.get(key)!==b.get(key)){
   const full=key.split(' | ').filter(p=>!p.startsWith('@')).reduce((parents,own)=>parents.flatMap(p=>list(own).map(o=>o.includes('&')?o.replaceAll('&',p):(p+' '+o).trim())),['']);
   for(const s of full)if(s)out.add(s);
@@ -40,15 +48,23 @@ export function changedSelectors(before,after){
  return [...out];
 }
 const GLOBAL=/^(\*|html|body|:root|:host|main)$/;
-// What a selector targets: the classes and ids of its last part ({own}); for a bare tag, the tag inside
-// the nearest named part ({own, within}). A selector with neither targets the whole page: nothing.
+// Each alternative of :is() and :where() as a selector of its own.
+function alternatives(selector){
+ const m=selector.match(/:(?:is|where)\(((?:[^()]|\([^()]*\))*)\)/);if(!m)return [selector];
+ const before=selector.slice(0,m.index),after=selector.slice(m.index+m[0].length);
+ return list(m[1]).flatMap(x=>alternatives(before+(/[\w-]$/.test(before)&&/^[a-z]/i.test(x)?'':x)+after));
+}
+// What a selector targets: elements that have all of `own` (classes, ids, tag). A bare tag counts only
+// inside an element that has all of `within`. A selector that names neither targets the whole page: nothing.
 export function targets(selector){
- // :not() says what is not meant; the alternatives of :is() and :where() all count.
- const flat=selector.replace(/:not\((?:[^()]|\([^()]*\))*\)/g,'').replace(/\[[^\]]*\]/g,'').replace(/:(?:is|where)\(([^()]*)\)/g,(_,x)=>list(x).map(p=>p.split(/[\s>+~]+/).at(-1)).join('')).replace(/::?[\w-]+(\([^)]*\))?/g,'');
- const parts=flat.split(/[\s>+~]+/).filter(Boolean),names=p=>p.match(/[.#][\w-]+/g)||[],last=parts.pop()||'';
- if(names(last).length)return [{own:names(last)}];
- const within=parts.reverse().map(names).find(n=>n.length);
- return last&&!GLOBAL.test(last)&&within?[{own:[last.toLowerCase()],within}]:[];
+ const plain=selector.replace(/:not\((?:[^()]|\([^()]*\))*\)/g,'').replace(/\[[^\]]*\]/g,''),out=new Map();
+ for(const one of alternatives(plain)){
+  const parts=one.replace(/::?[\w-]+(\([^)]*\))?/g,'').split(/[\s>+~]+/).filter(Boolean),names=p=>p.match(/[.#][\w-]+/g)||[];
+  const last=parts.pop()||'',tag=last.match(/^[a-z][\w-]*/i)?.[0].toLowerCase(),own=[...names(last),...(tag?[tag]:[])];
+  const within=names(last).length?undefined:parts.reverse().map(names).find(n=>n.length);
+  if(names(last).length||(tag&&!GLOBAL.test(tag)&&within))out.set(own+'|'+within,within?{own,within}:{own});
+ }
+ return [...out.values()];
 }
 
 const LAYOUT=new Set(['box','top','right','bottom','left','width','height','transform-origin','perspective-origin']);
@@ -61,7 +77,8 @@ function onlyMoved({kind,changes}){
  const auto=new Set([['margin-top','margin-bottom'],['margin-left','margin-right']].filter(p=>centred(...p)).flat());
  return changes.every(c=>LAYOUT.has(c.prop)||auto.has(c.prop));
 }
-// The differences of one page state that the diff does not explain. `styles`: targets of changed rules. `markup`: names in changed lines of scripts and pages.
+// The differences of one page state that the diff does not explain. `styles`: targets of changed rules.
+// `markup`: class and id names that scripts and pages use more or less often than before.
 export function explainState(before,after,diffs,{styles,markup}){
  const cache=new Map();
  const names=key=>{
@@ -73,15 +90,14 @@ export function explainState(before,after,diffs,{styles,markup}){
   return cache.get(key);
  };
  const lineage=key=>{const parts=key.replace(/::.*$/,'').split('>'),out=[];for(let i=parts.length;i>0;i--)out.push(parts.slice(0,i).join('>'));return out;};
- const named=(key,wanted)=>lineage(key).some(k=>names(k).some(n=>wanted(n)));
- const byRule=new Map(),tagRules=[];
- for(const t of styles)if(t.within)tagRules.push(t);else for(const n of t.own)byRule.set(n,true);
- const styled=key=>named(key,n=>byRule.has(n))||lineage(key).some(k=>tagRules.some(t=>names(k).includes(t.own[0])&&named(k,n=>t.within.includes(n))));
+ const has=(key,all)=>all.every(n=>names(key).includes(n)),matched=new Map();
+ const hit=key=>{if(!matched.has(key))matched.set(key,styles.some(t=>has(key,t.own)&&(!t.within||lineage(key).slice(1).some(k=>has(k,t.within)))));return matched.get(key);};
+ const styled=key=>lineage(key).some(hit),marked=key=>lineage(key).some(k=>names(k).some(n=>markup.has(n)));
  const markupChanged=d=>d.kind!=='changed'||d.changes.some(c=>c.prop==='class');
  const explained=new Set(),pending=[],layout=[];
  for(const d of diffs){
   if(onlyMoved(d))layout.push(d);
-  else if(styled(d.key)||(markupChanged(d)&&named(d.key,n=>markup.has(n))))explained.add(d.key);
+  else if(styled(d.key)||(markupChanged(d)&&marked(d.key)))explained.add(d.key);
   else pending.push(d);
  }
  // Inherited: an ancestor whose markup or style change is explained explains its content.
@@ -89,16 +105,23 @@ export function explainState(before,after,diffs,{styles,markup}){
  return unexplained.concat(explained.size?[]:layout);
 }
 
+// How often scripts and pages set each class and id name.
+function markupNames(texts){
+ const count=new Map();
+ for(const text of texts)for(const [,kind,value,listed] of text.matchAll(/\b(class|className|id)\s*=\s*\\?["'`]([^"'`<>]{0,400})|\bclassList\.\w+\(([^)]{0,200})\)/g))
+  for(const [w] of (value??listed).matchAll(/[A-Za-z][\w-]*/g)){const n=(kind==='id'?'#':'.')+w;count.set(n,(count.get(n)||0)+1);}
+ return count;
+}
+export function changedMarkup(before,after){
+ const a=markupNames([before].flat()),b=markupNames([after].flat());
+ return new Set([...a.keys(),...b.keys()].filter(n=>a.get(n)!==b.get(n)));
+}
 // What the diff between two versions of src/ touches. `head` null means the working tree.
 export function changedNames(base,head,{git=(...a)=>execFileSync('git',a,{encoding:'utf8',maxBuffer:512*2**20,stdio:['ignore','pipe','pipe']}),readHead}){
- const range=head?[base,head]:[base],styles=[],markup=new Set();
- const seen=new Set(),files=git('diff','--name-only','--no-renames',...range,'--','src').split('\n').filter(Boolean);
+ const files=git('diff','--name-only','--no-renames',...(head?[base,head]:[base]),'--','src').split('\n').filter(Boolean);
  const at=(ref,file)=>{try{return ref?git('cat-file','blob',`${ref}:${file}`):readHead(file);}catch{return '';}};
- for(const file of files.filter(f=>f.endsWith('.css')))for(const s of changedSelectors(at(base,file),at(head,file)))for(const t of targets(s)){const k=JSON.stringify(t);if(!seen.has(k)){seen.add(k);styles.push(t);}}
- const code=files.filter(f=>/\.(js|mjs|html)$/.test(f));
- // By word: some of these files are one very long line.
- if(code.length)for(const line of git('diff','-U0','--word-diff=porcelain','--word-diff-regex=[A-Za-z0-9_-]+|[^[:space:]]',...range,'--',...code).split('\n')){
-  if(/^[+-](?![+-])/.test(line))for(const [w] of line.slice(1).matchAll(/[A-Za-z][\w-]{3,}/g)){markup.add('.'+w);markup.add('#'+w);}
- }
+ const versions=re=>[base,head].map(ref=>files.filter(f=>re.test(f)).map(f=>at(ref,f)));
+ const styles=[...new Map(changedSelectors(...versions(/\.css$/)).flatMap(targets).map(t=>[JSON.stringify(t),t])).values()];
+ const markup=changedMarkup(...versions(/\.(js|mjs|html)$/));
  return {styles,markup,files};
 }

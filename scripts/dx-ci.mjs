@@ -24,22 +24,53 @@ export function planOutputs(plan,files){
 }
 
 const failedIn=results=>new Set(results.filter(r=>!r.passed).map(r=>r.file));
-// `needs`: the finished jobs. `results`: this run's browser results, one array per shard. `baseline`:
-// the results of the latest main run that has any, or null. A browser failure that main already has is
-// reported but does not block; anything missing or unknown does.
-export function verdict({needs,shards,results,baseline}){
- const problems=[];
+// The error a failed test ended with, without the numbers that vary between runs.
+export function reasonOf({timedOut,output=''}){
+ if(timedOut)return 'timeout';
+ return (output.match(/^\s*(?:\w+ )?\w*Error\b.*$/gm)||['']).at(-1).trim().replace(/\d+/g,'#').slice(0,200);
+}
+// `needs`: the finished jobs, with the plan's outputs. `results`: this run's browser results, one array
+// per shard. `expected`: the browser tests the plan asked for. `baseline`: main's latest result for each
+// test, or null. A browser failure that main already has is reported but does not block; anything
+// missing or unknown does.
+export function verdict({needs,results,expected,baseline}){
+ const problems=[],plan=needs.plan?.outputs||{},optional={render:plan.run_render,workerd:plan.run_workerd};
  for(const [job,{result}] of Object.entries(needs)){
   if(job==='browser')continue; // judged by its results below
-  if(result!=='success'&&!(result==='skipped'&&['render','workerd'].includes(job)))problems.push(`${job}: ${result}`);
+  if(result!=='success'&&!(result==='skipped'&&optional[job]==='false'))problems.push(`${job}: ${result}`);
  }
- if(results.length!==shards)problems.push(`browser: ${results.length} of ${shards} shards reported results`);
- const all=results.flat(),before=baseline?failedIn(baseline):new Set(),failed=[...failedIn(all)].sort();
+ if(String(results.length)!==String(plan.browser_shard_count||''))problems.push(`browser: results from ${results.length} shards, planned: ${plan.browser_shard_count||'unknown'}`);
+ const all=results.flat(),main=new Map((baseline||[]).map(r=>[r.file,r])),before=failedIn(baseline||[]),failed=[...failedIn(all)].sort();
+ const missing=expected.filter(f=>!all.some(r=>r.file===f));
+ if(missing.length)problems.push(`browser: ${missing.length} planned test(s) without a result: ${missing.slice(0,10).join(', ')}`);
  const fresh=failed.filter(f=>!before.has(f)),known=failed.filter(f=>before.has(f));
  if(fresh.length)problems.push(`browser: ${fresh.length} new failure(s): ${fresh.join(', ')}`);
  return {ok:!problems.length,problems,fresh,known,flaky:all.filter(r=>r.flaky).map(r=>r.file),
-  fixed:baseline?[...before].filter(f=>all.some(r=>r.file===f&&r.passed)).sort():[],
+  changed:known.filter(f=>reasonOf(all.find(r=>r.file===f&&!r.passed))!==reasonOf(main.get(f))),
+  fixed:[...before].filter(f=>all.some(r=>r.file===f&&r.passed)).sort(),
   slowest:[...all].sort((a,b)=>b.ms-a.ms).slice(0,10),total:all.length};
+}
+
+// The first result of each test in a list of runs, newest run first.
+export function latest(runs){
+ const by=new Map();for(const r of runs.flat())if(!by.has(r.file))by.set(r.file,r);
+ return runs.length?[...by.values()]:null;
+}
+// main's latest result for each test that failed here. One run of main is not enough: it may have run only
+// a few tests. Only runs of commits this change contains count, so a fix it does not have yet, or a
+// breakage it did not cause, is not held against it.
+function mainResults(failed){
+ const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8',stdio:['ignore','pipe','inherit']}),runs=[];
+ const contained=sha=>{try{execFileSync('git',['merge-base','--is-ancestor',sha,'HEAD'],{stdio:'ignore'});return true;}catch{return false;}};
+ for(const {databaseId:id,headSha} of JSON.parse(gh('run','list','--workflow','ci.yml','--branch','main','--status','completed','--limit','30','--json','databaseId,headSha'))){
+  if(String(id)===process.env.GITHUB_RUN_ID||!contained(headSha))continue;
+  const dir=`ci-results/main-${id}`;
+  try{gh('run','download',String(id),'--pattern','npm-test-results-*','--dir',dir);}catch{console.log(`main run ${id}: no browser results`);continue;}
+  const results=readResults(dir);if(!results)continue;
+  runs.push(results.flat());console.log(`Compared with main run ${id} (${headSha.slice(0,9)}): ${results.flat().length} results`);
+  const known=new Set(runs.flat().map(r=>r.file));if(failed.every(f=>known.has(f)))break;
+ }
+ return latest(runs);
 }
 
 // Every test-results-*.json below a directory, one array per file; null when there is none.
@@ -50,8 +81,8 @@ export function readResults(dir){
 function report(v,hasBaseline){
  const list=(title,items)=>items.length?`\n**${title}**\n${items.map(x=>`- ${x}`).join('\n')}\n`:'';
  return `### ${v.ok?'通过':'未通过'}：浏览器测试 ${v.total-v.fresh.length-v.known.length}/${v.total}\n`+
-  list('阻塞合并的问题',v.problems)+list('main 上已有的失败（不阻塞）',v.known)+list('重试后才通过（可能不稳定）',v.flaky)+list('main 上失败、这里已修复',v.fixed)+
-  (hasBaseline?'':'\n没有找到 main 的测试结果，所有失败都按新失败处理。\n')+
+  list('阻塞合并的问题',v.problems)+list('main 上已有的失败（不阻塞）',v.known)+list('其中失败原因与 main 不同，请确认不是本次引入',v.changed)+list('重试后才通过（可能不稳定）',v.flaky)+list('main 上失败、这里已修复',v.fixed)+
+  (hasBaseline||!v.total?'':'\n没有找到 main 的测试结果，所有浏览器失败都按新失败处理。\n')+
   list('最慢的测试',v.slowest.map(r=>`${r.file} ${(r.ms/1000).toFixed(1)}s`));
 }
 
@@ -83,11 +114,16 @@ async function main([command,...rest]){
  }
  if(command==='install-browser'&&rest[0]){installBrowser(rest[0]);return 0;}
  if(command==='result'){
-  const baseline=readResults('ci-results/baseline'),v=verdict({needs:JSON.parse(process.env.NEEDS),shards:Number(process.env.BROWSER_SHARDS),results:readResults('ci-results/current')||[],baseline:baseline&&baseline.flat()});
+  const results=readResults('ci-results/current')||[],needs=JSON.parse(process.env.NEEDS),planned=(needs.plan?.outputs?.browser||'').split(' ').filter(Boolean);
+  const expected=needs.plan?.outputs?.browser_shard_count==='0'?[]:(planned.length?planned:suiteNames().filter(n=>testKind(n)==='browser')).map(n=>`tests/${n}.mjs`);
+  let baseline=null;
+  if(results.length)try{baseline=mainResults([...failedIn(results.flat())]);}catch(e){console.log(`::warning::main's results are not available: ${String(e.message).split('\n')[0]}`);}
+  const v=verdict({needs,results,expected,baseline});
   const text=report(v,Boolean(baseline));
   console.log(text);
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,text);
   for(const p of v.problems)console.log(`::error::${p}`);
+  for(const f of v.changed)console.log(`::warning::${f} fails on main too, but for another reason`);
   for(const f of v.flaky)console.log(`::warning::${f} passed only on retry`);
   return v.ok?0:1;
  }
