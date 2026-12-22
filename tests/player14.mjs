@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
@@ -5,7 +6,7 @@ const names=['domain.js','app.js','features.js','refactor-domain.js','refactor.j
 const [domain,app,features,rules,ui]=await Promise.all(names.map(n=>readFile('src/'+n,'utf8')));
 const fields=new Map();for(const selector of ['#bindDialog','#siteAccountDialog'])fields.set(selector,{opened:0,showModal(){this.opened++}});
 const c=vm.createContext({console,localStorage:{getItem:()=>null},setTimeout,clearTimeout,document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener:()=>{}}});
-vm.runInContext(domain+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+features+'\n'+rules+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
+vm.runInContext(domain+'\n'+pageScripts(['app.js'])+'\n'+features+'\n'+rules+'\n'+ui.replace('\ninit();',''),c);const run=s=>vm.runInContext(s,c);
 c.user={id:'owner',display_name:'Fixture'};c.sources=[{id:'owned-source'}];c.owned={key:'cloud-owned-source',sourceId:'owned-source'};
 assert.equal(run("canViewAccount({key:'demo-perfect'},null,[])"),true);
 assert.equal(run('canViewAccount(owned,null,sources)'),false);
@@ -33,4 +34,10 @@ for(const [score,label]of [[14,'银'],[15,'金'],[15.5,'白金'],[16,'虹'],[17,
 const fixture=[{id:1,level_index:3,played:true,score:1010000,full_combo:'alljusticecritical',op:90,maxOp:90}];c.fixture=fixture;
 const badge=run('progressPlates(calculateProgress(fixture))');assert.match(badge,/award-plaque award-burst/);assert.match(badge,/ALL AJC/);for(const plaque of badge.matchAll(/<strong[^>]*award-plaque[^>]*>[\s\S]*?<\/strong>/g))assert.ok(!plaque[0].includes('<img'));
 const page=await readFile('src/page.html','utf8');const nav=page.match(/<nav class="tabs"[\s\S]*?<\/nav>/)[0];assert.deepEqual([...nav.matchAll(/data-tab="[^"]+">([^<]+)/g)].map(m=>m[1]),['个人主页','乐曲成绩','分类 OP','收藏品进度','统计数据','计算器','排行榜','小游戏']);
+const level=run('playerLevelMarkup');
+assert.match(level({level:24,reborn_count:6}),/玩家等级 624/);
+assert.match(level({level:24,reborn_count:6}),/player-level-stars/);
+assert.doesNotMatch(level({level:99,reborn_count:0}),/player-level-stars/);
+assert.doesNotMatch(level({level:24}),/玩家等级 24/);
+assert.equal(level({}), '');
 console.log('Passed: guest/member data isolation, login-only binding, signed-in empty/failure state, purple confirmation vs full achievement, difficulty ordering, rating labels and custom achievement badges.');
