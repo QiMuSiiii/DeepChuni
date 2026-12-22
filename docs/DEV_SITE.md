@@ -102,7 +102,7 @@ git switch -c feat/song-search origin/main
 npm ci
 ```
 
-2. 在功能分支完成开发与本地核查（需要进入正式站的改动按 [工程规则](ENGINEERING.md) 与 `AGENTS.md` 升版本并更新 `CHANGELOG.md`）：
+2. 在功能分支完成开发与本地核查（测试站试用不需要升版本；准备合入 `main` 时再按 `AGENTS.md`「版本与发布记录」升版本并更新 `CHANGELOG.md`）：
 
 ```sh
 git add -- <本次修改的文件路径>

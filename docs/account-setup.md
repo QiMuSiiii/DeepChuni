@@ -6,7 +6,7 @@
 
 - `DATA_KEY`：64 位十六进制，用 AES-GCM 加密保存的数据源凭据。**跨部署必须保持不变**，更换后已有的数据源授权全部需要重新绑定。
 - `PASSWORD_PEPPER`：参与密码哈希，可选。
-- `SESSION_SECRET`：个人 API Key 与直连同步令牌的签名密钥，可选；留空时从 `DATA_KEY` 派生。
+- `SESSION_SECRET`：个人 API Key 与直连同步令牌的签名密钥，可选，至少 32 个字符；留空或过短时从 `DATA_KEY` 派生。
 
 ## 第三方 OAuth
 

@@ -406,7 +406,7 @@ node scripts/dx-ui-audit.mjs --themes xvx,mate,paradiselost,star,origin,clean-li
 ```
 
 **发布方式（遵循 `AGENTS.md` 与 `docs/DEV_SITE.md`）**：
-- **先推测试站验收**：将功能分支合入共享 `dev` 分支并推送，由 `.github/workflows/deploy-dev.yml` 自动部署至 `https://dev.deepchuni.xyz` 进行真机与真实账号验证；
+- **先推测试站验收**（需用户要求或同意更新测试站）：将功能分支合入共享 `dev` 分支并推送，由 `.github/workflows/deploy-dev.yml` 自动部署至 `https://dev.deepchuni.xyz` 进行真机与真实账号验证；
 - **正式上线走 PR 自动部署**：向 `main` 提 PR，待 CI 通过并合入 `main` 后，由 `.github/workflows/deploy-prod.yml` 自动完成构建、部署与冒烟检查。**不要在本地对生产环境手动运行 `wrangler deploy`**（自建实例除外）。
 
 上线后必查：

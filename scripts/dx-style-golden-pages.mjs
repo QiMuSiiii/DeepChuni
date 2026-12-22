@@ -16,7 +16,7 @@ export const THEMES = [
   { id: 'clean-dark', storage: { 'chuni-ui-style': 'clean', 'chuni-clean-scheme': 'dark' } },
 ];
 
-// The viewports every UI change must cover (AGENTS.md「多比例设备适配」).
+// The viewports every UI change must cover (docs/UI_DESIGN_SYSTEM.md section 6).
 export const VIEWPORTS = [
   { id: '320x568', width: 320, height: 568 },
   { id: '375x812', width: 375, height: 812 },
