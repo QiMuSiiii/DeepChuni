@@ -145,7 +145,7 @@ function runOnce(file,timeoutMs){
 }
 // Runs tests with `jobs` at a time. With retries, failures run again one at a time after all the others, so
 // that a busy machine does not fail them twice; a test that then passes is reported as flaky.
-export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},dir='tests'}={}){
+export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},onRetry=()=>{},dir='tests'}={}){
  const results=[];
  for(const kind of KINDS){
   const queue=names.filter(n=>testKind(n,dir)===kind),limit=timeoutMs||(kind==='node'?60000:180000),failed=[];
@@ -156,7 +156,7 @@ export async function runTests(names,{jobs,timeoutMs,retries=0,onResult=()=>{},d
   await Promise.all(Array.from({length:Math.min(queue.length,jobs||defaultJobs(kind))},async()=>{
    for(let name;(name=queue.shift());){
     const file=`${dir}/${name}.mjs`,first=await runOnce(file,limit);
-    if(first.passed||!retries)report(file,first,first);else failed.push({file,first});
+    if(first.passed||!retries)report(file,first,first);else{failed.push({file,first});onRetry({file,...first});}
    }
   }));
   for(const {file,first} of failed){
@@ -176,6 +176,10 @@ export function matchNames(names,patterns){
 export function printResult(r){
  console.log(`${r.passed?r.flaky?'FLAKY':'PASS':r.timedOut?'TIMEOUT':'FAIL'} ${r.file} ${seconds(r.ms)}`);
  if(!r.passed)console.log(r.output.slice(-3500));
+}
+// Printed at once: the run may be cut off before the retry.
+export function printRetry(r){
+ console.log(`RETRY LATER ${r.file} ${r.timedOut?'timed out':'failed'} after ${seconds(r.ms)}\n${r.output.slice(-3500)}`);
 }
 export function printSummary(results,ms){
  const failed=results.filter(r=>!r.passed),flaky=results.filter(r=>r.flaky);
