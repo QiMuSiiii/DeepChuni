@@ -304,9 +304,24 @@ async function stickers(){
  await setRange('layers.6.opacity',.85);await action('flip');
  const moved=(await draft()).layers[6];assert.deepEqual([moved.flipX,moved.angle,moved.opacity],[true,turned.angle+5,.85]);assert.ok(moved.scale<turned.scale);
  await action('lower');assert.equal((await draft()).layers[5].kind,'image');await action('raise');
+ // A sticker can hang over every edge, straight or turned. The part that is left is enough to pull it back.
+ const surface=await page.locator('.ar-surface').boundingBox(),grab=async()=>{
+  await waitRender();const box=await handle.boundingBox(),points=[];for(let i=1;i<40;i++)for(let j=1;j<40;j++)points.push([box.x+box.width*i/40,box.y+box.height*j/40]);
+  return page.evaluate(points=>points.find(([x,y])=>document.elementFromPoint(x,y)?.dataset.arLayer==='6'),points);
+ };
+ for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,1]]){
+  const from=await grab();await page.mouse.move(...from);await page.mouse.down();await page.mouse.move(from[0]+dx*surface.width*1.5,from[1]+dy*surface.height*1.5,{steps:5});await page.mouse.up();
+  await waitRender();const {x,y}=(await draft()).layers[6],out={x,y},note=JSON.stringify([dx,dy,out]),box=await handle.boundingBox();
+  if(dx)assert.ok(dx<0?box.x<surface.x-20:box.x+box.width>surface.x+surface.width+20,'Over the edge '+note);if(dy)assert.ok(dy<0?box.y<surface.y-20:box.y+box.height>surface.y+surface.height+20,'Over the edge '+note);
+  const [turnAt,removeAt]=[await centre(page.locator('[data-ar-grip="turn"]')),await centre(page.locator('[data-ar-grip="remove"]'))];assert.ok(Math.hypot(turnAt[0]-removeAt[0],turnAt[1]-removeAt[1])>=26,'The grips do not cover each other '+note);
+  assert.equal(await page.locator('.ar-preview').evaluate(e=>e.scrollWidth-e.clientWidth),0,'The preview does not grow');
+  const back=await grab();assert.ok(back,'Still within reach '+note);await page.mouse.move(...back);await page.mouse.down();await page.mouse.move(back[0]+(.5-out.x)*surface.width,back[1]+(.5-out.y)*surface.height,{steps:5});await page.mouse.up();
+  const home=(await draft()).layers[6];assert.ok(Math.abs(home.x-.5)<.02&&Math.abs(home.y-.5)<.02,JSON.stringify([out,home.x,home.y]));
+ }
+ await waitRender();const placed=(await draft()).layers[6];
  await action('duplicate');assert.equal((await draft()).layers.length,8);await action('delete');assert.equal((await draft()).layers.length,7);
  await page.locator('#ar-select-layer').selectOption('6');
- const sample=()=>page.locator('#ar-canvas').evaluate((c,l)=>{const f=c.reportFull;return [...f.getContext('2d').getImageData(f.width*l.x,f.height*l.y,1,1).data];},moved);
+ const sample=()=>page.locator('#ar-canvas').evaluate((c,l)=>{const f=c.reportFull;return [...f.getContext('2d').getImageData(f.width*l.x,f.height*l.y,1,1).data];},placed);
  await page.locator('#ar-layers-6-depth').selectOption('back');await waitRender();const behind=await sample();
  await page.locator('#ar-layers-6-depth').selectOption('front');await waitRender();const front=await sample();
  assert.notDeepEqual(front,behind);assert.ok(front[0]>190&&front[1]<90);

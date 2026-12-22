@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {studio,run} from './annual-report-studio.mjs';
+import {studio,run,uploadFile} from './annual-report-studio.mjs';
 
 const hits='.ar-song-results .ar-song-hit',namesOf=page=>page.locator(hits+'[data-ar-name]').evaluateAll(all=>all.map(b=>b.dataset.arName));
 // Songs that fit a title equally well can be swapped, and a score can be typed over the one of the profile.
@@ -101,4 +101,29 @@ async function player(){
  await fill('plays','');await fill('level','');await page.locator('#ar-level').blur();assert.deepEqual(await values(),profile,'Emptying the level goes back to the profile');assert.ok(!(await inspect()).join('|').includes('总游玩'));
  assert.ok(!(await draft()).edited.includes('level'));await ctx.close();
 }
-await run('annual-report-values-browser: charts to choose from, typed scores and player details, name suggestions, order and placement of entries',[charts,player],[names,arranging]);
+// Three presets hold whole reports, uploads included, and nothing is replaced without asking.
+async function presets(){
+ const {ctx,page,start,action,tab,fill,theme,layout,draft,openSlot,waitRender}=await studio();
+ await start();
+ const button=(slot,act)=>page.locator(`#ar-presets [data-slot="${slot}"][data-ar-preset="${act}"]`),label=slot=>page.locator('.ar-preset').nth(slot-1),said=text=>page.waitForFunction(text=>document.querySelector('#ar-presets .ar-status').textContent.includes(text),text);
+ const open=async()=>{await waitRender();await action('presets');await page.locator('#ar-presets[open]').waitFor();},closed=()=>page.waitForFunction(()=>!document.querySelector('#ar-presets').open);
+ await open();assert.deepEqual(await page.locator('.ar-preset .btn').allInnerTexts(),['保存当前报告','保存当前报告','保存当前报告']);
+ await page.keyboard.press('Escape');await closed();assert.equal(await page.evaluate(()=>DialogStack.top().id),'annualReportDialog','Only the presets close');
+ await tab('info');await fill('playerName','第一份');await tab('content');await openSlot(1);await page.locator('#ar-slot-upload').setInputFiles(await uploadFile(page));
+ await page.waitForFunction(()=>document.querySelector('[data-ar-slot="1"] img')?.naturalWidth===400);await waitRender();const first=await draft();
+ await open();await button(1,'save').click();await said('已保存到预设 1');assert.equal(await page.locator('.ar-preset img').evaluate(i=>i.naturalWidth),480);
+ await page.keyboard.press('Escape');await closed();await tab('info');await fill('playerName','第二份');await theme('mate');await layout('poster');const second=await draft();
+ await open();await button(3,'save').click();await said('已保存到预设 3');
+ // The report on screen is preset 3, so loading another one loses nothing. After a change it asks first.
+ await button(1,'load').click();await closed();await waitRender();assert.deepEqual(await draft(),first);assert.ok(first.picks[1].imageData.length>100);
+ await tab('info');await fill('playerName','没有保存');await open();await button(3,'load').click();assert.equal(await button(3,'load').innerText(),'确认替换');assert.equal((await draft()).playerName,'没有保存');
+ await button(3,'load').click();await closed();await waitRender();assert.deepEqual(await draft(),second);
+ // Overwriting and deleting ask as well, and a question goes away when another button is pressed.
+ await tab('info');await fill('playerName','第三份');await open();await button(1,'save').click();assert.equal(await button(1,'save').innerText(),'确认覆盖');await button(3,'remove').click();assert.equal(await button(1,'save').innerText(),'覆盖');assert.equal(await button(3,'remove').innerText(),'确认删除');
+ await button(3,'remove').click();await said('已删除预设 3');assert.equal(await label(3).locator('img').count(),0);await button(1,'save').click();await button(1,'save').click();await said('已保存到预设 1');
+ await page.setViewportSize({width:375,height:812});for(const name of ['.ar-preset','.ar-preset .btn'])assert.ok(await page.locator(name).evaluateAll(all=>all.every(e=>{const r=e.getBoundingClientRect(),d=e.closest('dialog').getBoundingClientRect();return r.left>=d.left&&r.right<=d.right&&e.scrollWidth<=e.clientWidth;})),name);
+ await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>current&&!queryBusy);await page.evaluate(()=>window.openAnnualReportDialog());await action('reset');await action('reset');await open();
+ await button(1,'load').click();await button(1,'load').click();await closed();await waitRender();assert.equal((await draft()).playerName,'第三份','Presets survive a reload');
+ await ctx.close();
+}
+await run('annual-report-values-browser: charts to choose from, typed scores and player details, name suggestions, order and placement of entries, presets',[charts,player,presets],[names,arranging]);
