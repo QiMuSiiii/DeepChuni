@@ -61,13 +61,11 @@ async function signedIn(){
  await page.evaluate(()=>{cloudSources=cloudSources.map(v=>({...v,id:'annual-test-source',provider:'lxns'}));activate(window.__annualProfileFixture);window.openAnnualReportDialog();});await statusIs('和 2026 年记录');
  await tab('info');await click('[data-ar-stat="played"], [data-ar-stat][aria-pressed="true"]');await click('[data-ar-stat="qq"]');
  assert.ok((await draft()).tiles.some(t=>t.value==='123 次'));
- // A chosen title that the scores can answer starts with that answer, and replaces the automatic entry.
+ // A chosen title that the scores can answer is filled in and keeps following them.
  const playCount=async()=>(await inspect('play count')).filter(v=>v==='累计 37 次').length,plays='[data-ar-title="游玩次数最多"]';
- assert.equal(await playCount(),0,'A song is shown once among the automatic entries');
- await tab('content');await action('choose-titles');await click(plays);assert.equal(await playCount(),1);await click(plays);assert.equal(await playCount(),0);
- for(const key of ['rating','sssp','aj'])if(await page.locator(`[data-ar-best="${key}"]`).getAttribute('aria-pressed')==='true')await click(`[data-ar-best="${key}"]`);
- assert.equal(await playCount(),1);assert.ok(await page.locator('[data-ar-best="plays"]').isEnabled());
- await click(plays);assert.equal(await playCount(),1);assert.ok(await page.locator('[data-ar-best="plays"]').isDisabled());
+ assert.equal(await playCount(),0,'It is offered, not added by itself');
+ await tab('content');await action('choose-titles');await click(plays);assert.equal(await playCount(),1);await click(plays);assert.equal(await playCount(),0);await click(plays);
+ await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('和 2026 年记录');assert.equal(await playCount(),1);
  // Hidden level preference is respected by a new report.
  await page.evaluate(()=>{siteUser={...siteUser,preferences:{...siteUser.preferences,leaderboard:{hideLevel:true}}};});
  await reset();assert.equal((await draft()).showLevel,false);assert.ok(!(await inspect('private')).includes('Lv.'));

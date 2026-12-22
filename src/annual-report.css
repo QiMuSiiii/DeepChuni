@@ -63,6 +63,8 @@
  #annualReportDialog .ar-pills button { width:auto; min-height:32px; padding:4px 10px; font-size:12px; white-space:nowrap; }
  #annualReportDialog .ar-pills button:disabled { opacity:.45; cursor:default; }
  .ar-stats b { font-weight:700; }
+ .ar-order { display:inline-block; min-width:16px; margin-right:5px; border-radius:8px; background:var(--ds-accent); color:var(--ds-on-accent); font-size:11px; font-weight:700; line-height:16px; text-align:center; }
+ .ar-tile .ar-order { margin-right:0; }
  .ar-pills i { display:inline-block; margin-right:4px; width:10px; height:10px; border-radius:50%; border:1px solid var(--ds-border-ctrl); }
 
  .ar-layouts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
@@ -88,7 +90,7 @@
  .ar-trophies i { flex:none; min-width:34px; padding:1px 3px; font:700 11px/1.5 var(--ui-font); text-align:center; border:1px solid; border-radius:4px; color:#171420; }
  .ar-trophies i[data-plate="ultima"] { color:#111116; border-color:#e11d48; }
  .ar-tiles { display:grid; gap:8px; }
- .ar-tile { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 34px; gap:6px; align-items:center; }
+ .ar-tile { display:grid; grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 34px; gap:6px; align-items:center; }
  #annualReportDialog .ar-remove { width:34px; height:34px; margin:0; padding:0; border:0; border-radius:var(--ds-r-sm,8px); background:none; box-shadow:none; color:var(--ds-ink-2); font-size:18px; line-height:1; cursor:pointer; }
  .ar-note { display:grid; gap:6px; }
  #annualReportDialog .ar-note input { font-weight:700; }
@@ -96,9 +98,6 @@
  .ar-slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
  #annualReportDialog .ar-slots > button { display:flex; align-items:center; gap:9px; min-width:0; width:100%; padding:6px; text-align:left; }
  #annualReportDialog .ar-slots > button.is-empty { border-style:dashed; }
- #annualReportDialog .ar-slots > button:is([aria-pressed="false"],:disabled) { background:none; }
- #annualReportDialog .ar-slots > button[aria-pressed="false"] .ar-slot-art { opacity:.45; }
- #annualReportDialog .ar-slots > button:disabled { cursor:default; }
  .ar-slot-art { flex:none; display:grid; place-items:center; color:var(--ds-ink-2); font-size:20px; width:44px; height:44px; border-radius:6px; overflow:hidden; background:var(--ds-l2-bg); border:1px solid var(--ds-border-2); }
  .ar-slot-art img { display:block; width:100%; height:100%; object-fit:cover; }
  .ar-slot-art img.ar-contain { object-fit:contain; }
