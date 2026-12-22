@@ -328,7 +328,8 @@ async function source79Snapshot(sourceId,payload,env){
  ];
  // Keep full records only on the newest snapshot (used for next-sync diff); historical snapshots only need summary & changes.
  if(last)ops.push(env.DB.prepare("UPDATE source_snapshots SET records='[]' WHERE source_id=? AND id<=? AND records<>'[]'").bind(sourceId,last.id));
- ops.push(env.DB.prepare('DELETE FROM source_snapshots WHERE source_id=? AND id NOT IN (SELECT id FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT 30)').bind(sourceId,sourceId));
+ // Only the newest 30 stay. When the older ones cannot be kept in the annual record, they are not removed either.
+ try{ops.unshift(...await annualSourceTrim(env,sourceId));}catch(e){console.warn('annual_source.trim_failed',e?.message||e);}
  await env.DB.batch(ops);
  if(source.user_id&&typeof annual231RecordSnapshot238==='function'){
   let prevSum=null;try{prevSum=last?.summary?JSON.parse(last.summary):null;}catch{}
@@ -473,6 +474,7 @@ async function source79Growth(request,env,url,sourceId){
   const changes=Array.isArray(hit.changes)?hit.changes:[];
   return {snapshot:{id:hit.id,time:hit.time,...hit.summary,provider:hit.provider},previous:prevHit?prevHit.summary:null,changes:changes.slice(0,200),total:changes.length,truncated:changes.length>200};
  }
+ if(kind==='annual')return annualSourceView(env,source,annual231Year(url.searchParams.get('year')));
  if(source.provider!=='lxns'||source.mode==='developer')throw new AppError('这项历史需要绑定本人的落雪完整成绩',400,'LXNS_HISTORY_SOURCE');
  return lxns79Authorized(source,user,env,async credentials=>{
   const headers=credentials.mode==='personal'?{'X-User-Token':credentials.token}:{Authorization:'Bearer '+credentials.token};

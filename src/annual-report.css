@@ -137,7 +137,12 @@
  .ar-parts img { grid-area:1/1; width:100%; height:44px; min-width:0; object-fit:contain; }
 
  .ar-actions { flex:none; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 16px; border-top:1px solid var(--ds-border-ctrl,#92a6bf); background:var(--ds-l1-bg); }
- .ar-actions > div { display:flex; flex:none; gap:8px; }
+ .ar-buttons { display:flex; flex:none; gap:8px; }
+ .ar-about { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+ .ar-about p { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 10px; min-width:0; margin:0; }
+ .ar-about .btn { flex:none; }
+ .ar-about .btn[hidden] { display:none; }
+ .ar-source { font-size:13px; line-height:1.45; color:var(--ds-ink); overflow-wrap:anywhere; }
  .ar-status { font-size:12px; min-width:0; line-height:1.45; color:var(--ds-ink-2); overflow-wrap:anywhere; }
  :is(#annualReportDialog,#ar-presets) .btn[data-confirm] { border-color:#dc2626; color:#dc2626; }
 
@@ -179,8 +184,8 @@
   .ar-tabs { padding:0 6px; }
   .ar-actions { flex-direction:column; align-items:stretch; gap:6px; }
   .ar-status:empty { display:none; }
-  .ar-actions > div { gap:6px; }
-  .ar-actions .btn { flex:1 1 auto; min-width:0; padding-inline:4px; white-space:nowrap; }
+  .ar-buttons { gap:6px; }
+  .ar-buttons .btn { flex:1 1 auto; min-width:0; padding-inline:4px; white-space:nowrap; }
   #ar-presets .dialoghead { padding:6px 12px; }
   .ar-preset-list { grid-template-columns:minmax(0,1fr); gap:8px; padding:10px 12px 6px; }
   .ar-preset { grid-template-columns:124px minmax(0,1fr); gap:6px 10px; }

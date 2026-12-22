@@ -8,6 +8,9 @@ const COOKIE = 'chuni_admin';
 const MAX_ATTEMPTS = 6;
 const ATTEMPT_WINDOW = 15 * 60 * 1000;
 const PAGE_SIZE = 20;
+// Keys of the year records a source or an account can have. D1 limits LIKE patterns to 50 bytes, so they are listed.
+const yearKeys = (prefix, id) => Array.from({length: new Date().getUTCFullYear() - 2022}, (_, i) => `${prefix}${2024 + i}:${id}`);
+const forgetKeys = (env, keys) => env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(keys));
 
 // Same parameters as app.mjs passwordHash(): PBKDF2-SHA256, 100000 iterations, 32 bytes, hex.
 export const passwordHash = (password, saltHex) =>
@@ -775,7 +778,10 @@ export async function adminHandler(req, res, {env, token, clientIP, sharecodeQue
       const sourceId = String(payload.sourceId || '').slice(0, 64);
       const row = await env.DB.prepare('SELECT id,user_id,provider,friend_code FROM sources WHERE id=?').bind(sourceId).first();
       if (!row) { json(res, 404, {error:'该数据源不存在'}); return true; }
-      await env.DB.prepare('DELETE FROM sources WHERE id=?').bind(row.id).run();
+      await env.DB.batch([
+        forgetKeys(env, yearKeys('annual_source:', row.id)),
+        env.DB.prepare('DELETE FROM sources WHERE id=?').bind(row.id)
+      ]);
       logAction({text: `解绑 ${row.provider} ${row.friend_code}（用户 ${row.user_id.slice(0, 8)}）· ${ip}`});
       json(res, 200, {ok:true});
       return true;
@@ -788,7 +794,11 @@ export async function adminHandler(req, res, {env, token, clientIP, sharecodeQue
       const row = await env.DB.prepare('SELECT id,username FROM users WHERE id=?').bind(userId).first();
       if (!row) { json(res, 404, {error:'账号不存在'}); return true; }
       if (confirmName !== row.username) { json(res, 400, {error:'确认用的用户名不匹配'}); return true; }
-      await env.DB.prepare('DELETE FROM users WHERE id=?').bind(row.id).run();
+      const owned = (await env.DB.prepare('SELECT id FROM sources WHERE user_id=?').bind(row.id).all()).results || [];
+      await env.DB.batch([
+        forgetKeys(env, [...yearKeys('annual231:', row.id), ...owned.flatMap(s => yearKeys('annual_source:', s.id))]),
+        env.DB.prepare('DELETE FROM users WHERE id=?').bind(row.id)
+      ]);
       logAction({text: `删除账号 ${row.username} · ${ip}`});
       json(res, 200, {ok:true, username: row.username});
       return true;

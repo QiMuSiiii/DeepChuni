@@ -146,13 +146,30 @@ async function annual231Read(env,userId,year){
  try{return JSON.parse(row.spec);}catch{return null;}
 }
 
-async function annual231Write(env,userId,year,doc){
- if(!env?.DB||!userId)return;
- annual231PruneDoc(doc);
- const key=`${ANNUAL231_PREFIX}${year}:${userId}`;
- const exp=Date.now()+ANNUAL231_RETENTION_MS;
- await env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at')
-  .bind(key,JSON.stringify(doc),exp).run().catch(()=>{});
+// A sync, its snapshot, the page's beacon and the QQ bot can all write the same record at once. Each write only
+// replaces the text it was made from; when another one came first, the change is made again on top of that one.
+async function annual231Update(env,userId,bj,change){
+ if(!env?.DB||!userId)return false;
+ const key=`${ANNUAL231_PREFIX}${bj.year}:${userId}`;
+ try{
+  for(let attempt=0;attempt<8;attempt++){
+   if(attempt)await new Promise(resolve=>setTimeout(resolve,Math.random()*30*attempt));
+   const held=(await env.DB.prepare('SELECT spec FROM qq_bot_contexts149 WHERE qq_id=?').bind(key).first())?.spec??null;
+   let raw=null;try{raw=JSON.parse(held);}catch{}
+   const doc=annual231NormalizeDoc(raw,bj.year,bj.sec);
+   doc.u=doc.lastAt=bj.sec;
+   change(doc);
+   annual231PruneDoc(doc);
+   if((await annual231Put(env,key,held,JSON.stringify(doc)).run()).meta.changes)return true;
+  }
+  console.warn('annual231.update_conflict');
+ }catch(e){console.warn('annual231.update_failed',e?.message||e);}
+ return false;
+}
+// Writes only while the stored text is still `held` (null: nothing stored yet).
+function annual231Put(env,key,held,spec){
+ return env.DB.prepare('INSERT INTO qq_bot_contexts149(qq_id,spec,page,total_pages,expires_at) VALUES(?,?,1,1,?) ON CONFLICT(qq_id) DO UPDATE SET spec=excluded.spec,expires_at=excluded.expires_at WHERE qq_bot_contexts149.spec IS ?')
+  .bind(key,spec,Date.now()+ANNUAL231_RETENTION_MS,held);
 }
 
 function annual231TrackTimeMilestones(doc,tsMs,label){
@@ -197,226 +214,210 @@ async function annual231MergeClientBeacon(env,userId,payload){
   for(const [k,v] of ANNUAL231_THROTTLE_MAP){if(nowMs-v>120000)ANNUAL231_THROTTLE_MAP.delete(k);}
  }
 
- const existing=await annual231Read(env,userId,bj.year);
- const doc=annual231NormalizeDoc(existing,bj.year,bj.sec);
- doc.u=bj.sec;
- doc.lastAt=bj.sec;
- if(!doc.firstAt||bj.sec<doc.firstAt)doc.firstAt=bj.sec;
+ return annual231Update(env,userId,bj,doc=>{
+  if(!doc.firstAt||bj.sec<doc.firstAt)doc.firstAt=bj.sec;
 
- doc.act.pv+=pv;
- doc.act.clk+=clk;
- const bump=Math.max(pv,clk,1);
- doc.act.hr[bj.hour]=(Number(doc.act.hr[bj.hour])||0)+bump;
- doc.act.day[bj.mmdd]=(Number(doc.act.day[bj.mmdd])||0)+bump;
+  doc.act.pv+=pv;
+  doc.act.clk+=clk;
+  const bump=Math.max(pv,clk,1);
+  doc.act.hr[bj.hour]=(Number(doc.act.hr[bj.hour])||0)+bump;
+  doc.act.day[bj.mmdd]=(Number(doc.act.day[bj.mmdd])||0)+bump;
 
- for(const [k,v] of tabsIn){
-  const key=String(k||'').trim().slice(0,24);
-  const n=Math.min(100,Math.max(0,Math.trunc(Number(v)||0)));
-  if(key&&n>0)doc.act.tabs[key]=(Number(doc.act.tabs[key])||0)+n;
- }
- for(const [k,v] of featsIn){
-  const key=String(k||'').trim().slice(0,32);
-  const n=Math.min(100,Math.max(0,Math.trunc(Number(v)||0)));
-  if(key&&n>0)doc.act.feats[key]=(Number(doc.act.feats[key])||0)+n;
- }
- for(const [sid,v] of songsIn){
-  const idNum=Number(sid);
-  const n=Math.min(50,Math.max(0,Math.trunc(Number(v)||0)));
-  if(Number.isInteger(idNum)&&idNum>0&&n>0){
-   doc.songs[String(idNum)]=(Number(doc.songs[String(idNum)])||0)+n;
+  for(const [k,v] of tabsIn){
+   const key=String(k||'').trim().slice(0,24);
+   const n=Math.min(100,Math.max(0,Math.trunc(Number(v)||0)));
+   if(key&&n>0)doc.act.tabs[key]=(Number(doc.act.tabs[key])||0)+n;
   }
- }
- if(themeKey&&/^[a-z0-9_-]{1,24}$/i.test(themeKey)){
-  doc.theme[themeKey]=(Number(doc.theme[themeKey])||0)+1;
- }
- const ALLOWED_GAME_MODES238=new Set(['wordle','chartle','lens','letters','hl','mp']);
- for(const g of gamesIn){
-  if(!g||typeof g!=='object')continue;
-  const kind=ALLOWED_GAME_MODES238.has(String(g.kind||''))?String(g.kind):'';
-  if(!kind)continue;
-  const isDaily=g.mode==='daily';
-  const won=Boolean(g.won);
-  const streak=Math.min(999,Math.max(0,Math.trunc(Number(g.streak)||0)));
-  const rec=doc.games.byMode[kind]||{p:0,w:0,best:0};
-  rec.p=(Number(rec.p)||0)+1;
-  if(won)rec.w=(Number(rec.w)||0)+1;
-  if(streak>(Number(rec.best)||0))rec.best=streak;
-  doc.games.byMode[kind]=rec;
-  if(isDaily){
-   doc.games.dailyPlays=(Number(doc.games.dailyPlays)||0)+1;
-   if(won)doc.games.dailyWins=(Number(doc.games.dailyWins)||0)+1;
-   const dk=typeof g.dateKey==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(g.dateKey)?g.dateKey.slice(5):bj.mmdd;
-   const prevMask=Number(doc.games.dailyDays[dk])||0;
-   const bit=kind==='wordle'?1:kind==='chartle'?2:kind==='lens'?4:0;
-   doc.games.dailyDays[dk]=prevMask|(won?bit:0);
-  }else{
-   doc.games.endlessPlays=(Number(doc.games.endlessPlays)||0)+1;
-   if(won)doc.games.endlessWins=(Number(doc.games.endlessWins)||0)+1;
-   if(streak>(Number(doc.games.endlessBestStreak)||0))doc.games.endlessBestStreak=streak;
+  for(const [k,v] of featsIn){
+   const key=String(k||'').trim().slice(0,32);
+   const n=Math.min(100,Math.max(0,Math.trunc(Number(v)||0)));
+   if(key&&n>0)doc.act.feats[key]=(Number(doc.act.feats[key])||0)+n;
   }
- }
+  for(const [sid,v] of songsIn){
+   const idNum=Number(sid);
+   const n=Math.min(50,Math.max(0,Math.trunc(Number(v)||0)));
+   if(Number.isInteger(idNum)&&idNum>0&&n>0){
+    doc.songs[String(idNum)]=(Number(doc.songs[String(idNum)])||0)+n;
+   }
+  }
+  if(themeKey&&/^[a-z0-9_-]{1,24}$/i.test(themeKey)){
+   doc.theme[themeKey]=(Number(doc.theme[themeKey])||0)+1;
+  }
+  const ALLOWED_GAME_MODES238=new Set(['wordle','chartle','lens','letters','hl','mp']);
+  for(const g of gamesIn){
+   if(!g||typeof g!=='object')continue;
+   const kind=ALLOWED_GAME_MODES238.has(String(g.kind||''))?String(g.kind):'';
+   if(!kind)continue;
+   const isDaily=g.mode==='daily';
+   const won=Boolean(g.won);
+   const streak=Math.min(999,Math.max(0,Math.trunc(Number(g.streak)||0)));
+   const rec=doc.games.byMode[kind]||{p:0,w:0,best:0};
+   rec.p=(Number(rec.p)||0)+1;
+   if(won)rec.w=(Number(rec.w)||0)+1;
+   if(streak>(Number(rec.best)||0))rec.best=streak;
+   doc.games.byMode[kind]=rec;
+   if(isDaily){
+    doc.games.dailyPlays=(Number(doc.games.dailyPlays)||0)+1;
+    if(won)doc.games.dailyWins=(Number(doc.games.dailyWins)||0)+1;
+    const dk=typeof g.dateKey==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(g.dateKey)?g.dateKey.slice(5):bj.mmdd;
+    const prevMask=Number(doc.games.dailyDays[dk])||0;
+    const bit=kind==='wordle'?1:kind==='chartle'?2:kind==='lens'?4:0;
+    doc.games.dailyDays[dk]=prevMask|(won?bit:0);
+   }else{
+    doc.games.endlessPlays=(Number(doc.games.endlessPlays)||0)+1;
+    if(won)doc.games.endlessWins=(Number(doc.games.endlessWins)||0)+1;
+    if(streak>(Number(doc.games.endlessBestStreak)||0))doc.games.endlessBestStreak=streak;
+   }
+  }
 
- let latestMomentLabel='';
- for(const m of momentsIn){
-  if(!m||typeof m!=='object')continue;
-  const tSec=Math.trunc(Number(m.t)||bj.sec);
-  const k=String(m.k||'click').trim().slice(0,24);
-  const l=String(m.l||'').trim().slice(0,48);
-  if(!k)continue;
-  doc.act.moments.push({t:tSec>1e12?Math.floor(tSec/1000):tSec,k,l});
-  if(l)latestMomentLabel=l;
- }
- annual231TrackTimeMilestones(doc,nowMs,latestMomentLabel||(pv?'打开 DeepChuni':'站内互动'));
+  let latestMomentLabel='';
+  for(const m of momentsIn){
+   if(!m||typeof m!=='object')continue;
+   const tSec=Math.trunc(Number(m.t)||bj.sec);
+   const k=String(m.k||'click').trim().slice(0,24);
+   const l=String(m.l||'').trim().slice(0,48);
+   if(!k)continue;
+   doc.act.moments.push({t:tSec>1e12?Math.floor(tSec/1000):tSec,k,l});
+   if(l)latestMomentLabel=l;
+  }
+  annual231TrackTimeMilestones(doc,nowMs,latestMomentLabel||(pv?'打开 DeepChuni':'站内互动'));
 
- await annual231Write(env,userId,bj.year,doc);
- return true;
+ });
 }
 
 async function annual231RecordSync(env,userId,{provider='lxns',summaryMeta=null,prevScores=[],nextScores=[],todosDone=0}={}){
  if(!env?.DB||!userId)return;
  const nowMs=Date.now();
  const bj=annual231BjParts(nowMs);
- const existing=await annual231Read(env,userId,bj.year);
- const doc=annual231NormalizeDoc(existing,bj.year,bj.sec);
- doc.u=bj.sec;
- doc.lastAt=bj.sec;
- doc.act.hr[bj.hour]=(Number(doc.act.hr[bj.hour])||0)+1;
- doc.act.day[bj.mmdd]=(Number(doc.act.day[bj.mmdd])||0)+1;
+ await annual231Update(env,userId,bj,doc=>{
+  doc.act.hr[bj.hour]=(Number(doc.act.hr[bj.hour])||0)+1;
+  doc.act.day[bj.mmdd]=(Number(doc.act.day[bj.mmdd])||0)+1;
 
- const pKey=['lxns','fish','direct','manual'].includes(provider)?provider:'file';
- doc.mile.syncs[pKey]=(Number(doc.mile.syncs[pKey])||0)+1;
- if(Number(todosDone)>0)doc.mile.todosDone=(Number(doc.mile.todosDone)||0)+Math.trunc(Number(todosDone));
+  const pKey=['lxns','fish','direct','manual'].includes(provider)?provider:'file';
+  doc.mile.syncs[pKey]=(Number(doc.mile.syncs[pKey])||0)+1;
+  if(Number(todosDone)>0)doc.mile.todosDone=(Number(doc.mile.todosDone)||0)+Math.trunc(Number(todosDone));
 
- const sm=(()=>{try{return typeof summaryMeta==='string'?JSON.parse(summaryMeta||'{}'):(summaryMeta||{});}catch{return {};}})();
- const rtVal=Number(sm?.cnRating??sm?.rating);
- if(Number.isFinite(rtVal)&&rtVal>0){
-  const rt100=Math.round(rtVal*100);
-  if(!doc.mile.rtStart)doc.mile.rtStart=[rt100,bj.sec];
-  if(!doc.mile.rtMax||rt100>doc.mile.rtMax[0])doc.mile.rtMax=[rt100,bj.sec];
-  doc.mile.rtCur=[rt100,bj.sec];
-  if(!doc.mile.rtM[bj.month]||rt100>doc.mile.rtM[bj.month])doc.mile.rtM[bj.month]=rt100;
- }
- const opPct=Number(sm?.cnOpPct);
- if(Number.isFinite(opPct)&&opPct>0){
-  const op100=annualUnits231(opPct);
-  if(!doc.mile.opMax||op100>doc.mile.opMax[0])doc.mile.opMax=[op100,bj.sec];
- }
-
- // Detect biggest single-song breakthroughs vs previous scores
- if(Array.isArray(prevScores)&&prevScores.length&&Array.isArray(nextScores)&&nextScores.length){
-  const prevMap=new Map();
-  for(const r of prevScores){
-   if(!r)continue;
-   const k=`${Number(r.id)}:${Number(r.level_index)}`;
-   prevMap.set(k,Number(r.score)||0);
+  const sm=(()=>{try{return typeof summaryMeta==='string'?JSON.parse(summaryMeta||'{}'):(summaryMeta||{});}catch{return {};}})();
+  const rtVal=Number(sm?.cnRating??sm?.rating);
+  if(Number.isFinite(rtVal)&&rtVal>0){
+   const rt100=Math.round(rtVal*100);
+   if(!doc.mile.rtStart)doc.mile.rtStart=[rt100,bj.sec];
+   if(!doc.mile.rtMax||rt100>doc.mile.rtMax[0])doc.mile.rtMax=[rt100,bj.sec];
+   doc.mile.rtCur=[rt100,bj.sec];
+   if(!doc.mile.rtM[bj.month]||rt100>doc.mile.rtM[bj.month])doc.mile.rtM[bj.month]=rt100;
   }
-  const constMap=new Map();
-  for(const s of (typeof CATALOG==='object'&&Array.isArray(CATALOG?.songs)?CATALOG.songs:[])){
-   for(const c of (s.difficulties||[])){
-    const cv=Number(c.level_value??c.constant);
-    if(Number.isFinite(cv))constMap.set(`${Number(s.id)}:${Number(c.difficulty??c.level_index)}`,cv);
+  const opPct=Number(sm?.cnOpPct);
+  if(Number.isFinite(opPct)&&opPct>0){
+   const op100=annualUnits231(opPct);
+   if(!doc.mile.opMax||op100>doc.mile.opMax[0])doc.mile.opMax=[op100,bj.sec];
+  }
+
+  // Detect biggest single-song breakthroughs vs previous scores
+  if(Array.isArray(prevScores)&&prevScores.length&&Array.isArray(nextScores)&&nextScores.length){
+   const prevMap=new Map();
+   for(const r of prevScores){
+    if(!r)continue;
+    const k=`${Number(r.id)}:${Number(r.level_index)}`;
+    prevMap.set(k,Number(r.score)||0);
+   }
+   const constMap=new Map();
+   for(const s of (typeof CATALOG==='object'&&Array.isArray(CATALOG?.songs)?CATALOG.songs:[])){
+    for(const c of (s.difficulties||[])){
+     const cv=Number(c.level_value??c.constant);
+     if(Number.isFinite(cv))constMap.set(`${Number(s.id)}:${Number(c.difficulty??c.level_index)}`,cv);
+    }
+   }
+   const pushes=[];
+   for(const r of nextScores){
+    if(!r||!Number.isInteger(r.score))continue;
+    const sid=Number(r.id),d=Number(r.level_index);
+    const k=`${sid}:${d}`;
+    const oldSc=prevMap.get(k);
+    if(oldSc==null||r.score<=oldSc)continue;
+    const cv=constMap.get(k);
+    const rtD=Number.isFinite(cv)&&typeof rating==='function'?annualUnits231(rating(cv,r.score,24527)-rating(cv,oldSc,24527)):0;
+    if(rtD>=10||r.score-oldSc>=5000){
+     pushes.push([sid,d,oldSc,r.score,rtD,bj.sec]);
+    }
+   }
+   if(pushes.length){
+    pushes.sort((a,b)=>b[4]-a[4]||(b[3]-b[2])-(a[3]-a[2]));
+    doc.mile.bigPush.push(...pushes.slice(0,3));
    }
   }
-  const pushes=[];
-  for(const r of nextScores){
-   if(!r||!Number.isInteger(r.score))continue;
-   const sid=Number(r.id),d=Number(r.level_index);
-   const k=`${sid}:${d}`;
-   const oldSc=prevMap.get(k);
-   if(oldSc==null||r.score<=oldSc)continue;
-   const cv=constMap.get(k);
-   const rtD=Number.isFinite(cv)&&typeof rating==='function'?annualUnits231(rating(cv,r.score,24527)-rating(cv,oldSc,24527)):0;
-   if(rtD>=10||r.score-oldSc>=5000){
-    pushes.push([sid,d,oldSc,r.score,rtD,bj.sec]);
-   }
-  }
-  if(pushes.length){
-   pushes.sort((a,b)=>b[4]-a[4]||(b[3]-b[2])-(a[3]-a[2]));
-   doc.mile.bigPush.push(...pushes.slice(0,3));
-  }
- }
- annual231TrackTimeMilestones(doc,nowMs,`同步成绩 (${pKey})`);
- await annual231Write(env,userId,bj.year,doc);
+  annual231TrackTimeMilestones(doc,nowMs,`同步成绩 (${pKey})`);
+ });
 }
 
 async function annual231RecordSnapshot238(env,userId,{provider='lxns',op=null,opPct=null,rating=null,opDelta=0,updatedCharts=0,baseline=false}={}){
  if(!env?.DB||!userId)return;
  const nowMs=Date.now();
  const bj=annual231BjParts(nowMs);
- const existing=await annual231Read(env,userId,bj.year);
- const doc=annual231NormalizeDoc(existing,bj.year,bj.sec);
- doc.u=bj.sec;
- doc.lastAt=bj.sec;
- const pKey=['lxns','fish','direct','manual'].includes(provider)?provider:'file';
- const op100=annualUnits231(op);
- const rt100=annualUnits231(rating);
- const opDelta100=annualUnits231(opDelta);
- const upd=Math.max(0,Math.trunc(Number(updatedCharts)||0));
- if(rt100>0){
-  if(!doc.mile.rtStart)doc.mile.rtStart=[rt100,bj.sec];
-  if(!doc.mile.rtMax||rt100>doc.mile.rtMax[0])doc.mile.rtMax=[rt100,bj.sec];
-  doc.mile.rtCur=[rt100,bj.sec];
-  if(!doc.mile.rtM[bj.month]||rt100>doc.mile.rtM[bj.month])doc.mile.rtM[bj.month]=rt100;
- }
- if(Number.isFinite(Number(opPct))&&Number(opPct)>0){
-  const pct100=annualUnits231(opPct);
-  if(!doc.mile.opMax||pct100>doc.mile.opMax[0])doc.mile.opMax=[pct100,bj.sec];
- }
- const st=doc.mile.syncStats||{};
- st.totalSnapshots=(Number(st.totalSnapshots)||0)+1;
- if(!baseline){
-  st.totalUpdatedCharts=(Number(st.totalUpdatedCharts)||0)+upd;
-  if(opDelta100>0){
-   st.totalOpGain100=(Number(st.totalOpGain100)||0)+opDelta100;
-   if(opDelta100>(Number(st.maxSingleOpGain100)||0))st.maxSingleOpGain100=opDelta100;
+ await annual231Update(env,userId,bj,doc=>{
+  const pKey=['lxns','fish','direct','manual'].includes(provider)?provider:'file';
+  const op100=annualUnits231(op);
+  const rt100=annualUnits231(rating);
+  const opDelta100=annualUnits231(opDelta);
+  const upd=Math.max(0,Math.trunc(Number(updatedCharts)||0));
+  if(rt100>0){
+   if(!doc.mile.rtStart)doc.mile.rtStart=[rt100,bj.sec];
+   if(!doc.mile.rtMax||rt100>doc.mile.rtMax[0])doc.mile.rtMax=[rt100,bj.sec];
+   doc.mile.rtCur=[rt100,bj.sec];
+   if(!doc.mile.rtM[bj.month]||rt100>doc.mile.rtM[bj.month])doc.mile.rtM[bj.month]=rt100;
   }
-  if(upd>(Number(st.maxSingleUpdated)||0))st.maxSingleUpdated=upd;
- }
- doc.mile.syncStats=st;
- doc.mile.syncLog.push([bj.sec,pKey,op100,rt100,upd,opDelta100]);
- await annual231Write(env,userId,bj.year,doc);
+  if(Number.isFinite(Number(opPct))&&Number(opPct)>0){
+   const pct100=annualUnits231(opPct);
+   if(!doc.mile.opMax||pct100>doc.mile.opMax[0])doc.mile.opMax=[pct100,bj.sec];
+  }
+  const st=doc.mile.syncStats||{};
+  st.totalSnapshots=(Number(st.totalSnapshots)||0)+1;
+  if(!baseline){
+   st.totalUpdatedCharts=(Number(st.totalUpdatedCharts)||0)+upd;
+   if(opDelta100>0){
+    st.totalOpGain100=(Number(st.totalOpGain100)||0)+opDelta100;
+    if(opDelta100>(Number(st.maxSingleOpGain100)||0))st.maxSingleOpGain100=opDelta100;
+   }
+   if(upd>(Number(st.maxSingleUpdated)||0))st.maxSingleUpdated=upd;
+  }
+  doc.mile.syncStats=st;
+  doc.mile.syncLog.push([bj.sec,pKey,op100,rt100,upd,opDelta100]);
+ });
 }
 
 async function annual231RecordScorePush(env,userId,{provider='manual',songId=0,diff=3,oldScore=0,newScore=0,rtDelta100=0,todosDone=0}={}){
  if(!env?.DB||!userId)return;
  const nowMs=Date.now();
  const bj=annual231BjParts(nowMs);
- const existing=await annual231Read(env,userId,bj.year);
- const doc=annual231NormalizeDoc(existing,bj.year,bj.sec);
- doc.u=bj.sec;
- doc.lastAt=bj.sec;
- doc.act.hr[bj.hour]=(Number(doc.act.hr[bj.hour])||0)+1;
- doc.act.day[bj.mmdd]=(Number(doc.act.day[bj.mmdd])||0)+1;
- doc.mile.syncs[provider]=(Number(doc.mile.syncs[provider])||0)+1;
- if(Number(todosDone)>0)doc.mile.todosDone=(Number(doc.mile.todosDone)||0)+Math.trunc(Number(todosDone));
- if(Number(songId)>0){
-  doc.songs[String(songId)]=(Number(doc.songs[String(songId)])||0)+1;
-  if(newScore>oldScore&&(rtDelta100>=5||newScore-oldScore>=3000)){
-   doc.mile.bigPush.push([Number(songId),Number(diff),Number(oldScore),Number(newScore),Number(rtDelta100),bj.sec]);
+ await annual231Update(env,userId,bj,doc=>{
+  doc.act.hr[bj.hour]=(Number(doc.act.hr[bj.hour])||0)+1;
+  doc.act.day[bj.mmdd]=(Number(doc.act.day[bj.mmdd])||0)+1;
+  doc.mile.syncs[provider]=(Number(doc.mile.syncs[provider])||0)+1;
+  if(Number(todosDone)>0)doc.mile.todosDone=(Number(doc.mile.todosDone)||0)+Math.trunc(Number(todosDone));
+  if(Number(songId)>0){
+   doc.songs[String(songId)]=(Number(doc.songs[String(songId)])||0)+1;
+   if(newScore>oldScore&&(rtDelta100>=5||newScore-oldScore>=3000)){
+    doc.mile.bigPush.push([Number(songId),Number(diff),Number(oldScore),Number(newScore),Number(rtDelta100),bj.sec]);
+   }
   }
- }
- annual231TrackTimeMilestones(doc,nowMs,'QQ 机器人传分');
- await annual231Write(env,userId,bj.year,doc);
+  annual231TrackTimeMilestones(doc,nowMs,'QQ 机器人传分');
+ });
 }
 
 async function annual231RecordQqCommand(env,userId,cmdName,songId=null){
  if(!env?.DB||!userId||!cmdName)return;
  const nowMs=Date.now();
  const bj=annual231BjParts(nowMs);
- const existing=await annual231Read(env,userId,bj.year);
- const doc=annual231NormalizeDoc(existing,bj.year,bj.sec);
- doc.u=bj.sec;
- doc.lastAt=bj.sec;
- doc.qq.total=(Number(doc.qq.total)||0)+1;
- const ck=String(cmdName).slice(0,24);
- doc.qq.cmds[ck]=(Number(doc.qq.cmds[ck])||0)+1;
- doc.act.hr[bj.hour]=(Number(doc.act.hr[bj.hour])||0)+1;
- doc.act.day[bj.mmdd]=(Number(doc.act.day[bj.mmdd])||0)+1;
- if(Number.isInteger(Number(songId))&&Number(songId)>0){
-  doc.songs[String(songId)]=(Number(doc.songs[String(songId)])||0)+1;
- }
- annual231TrackTimeMilestones(doc,nowMs,`QQ 机器人 ${ck}`);
- await annual231Write(env,userId,bj.year,doc);
+ await annual231Update(env,userId,bj,doc=>{
+  doc.qq.total=(Number(doc.qq.total)||0)+1;
+  const ck=String(cmdName).slice(0,24);
+  doc.qq.cmds[ck]=(Number(doc.qq.cmds[ck])||0)+1;
+  doc.act.hr[bj.hour]=(Number(doc.act.hr[bj.hour])||0)+1;
+  doc.act.day[bj.mmdd]=(Number(doc.act.day[bj.mmdd])||0)+1;
+  if(Number.isInteger(Number(songId))&&Number(songId)>0){
+   doc.songs[String(songId)]=(Number(doc.songs[String(songId)])||0)+1;
+  }
+  annual231TrackTimeMilestones(doc,nowMs,`QQ 机器人 ${ck}`);
+ });
 }
 
 function annual231BuildSummaryView(doc){
@@ -497,6 +498,92 @@ function annual231BuildSummaryView(doc){
  };
 }
 
+// ---- One source's year, for the annual report ----
+// Where the record starts, and every dated change after it, so the report can tell what a source held at any moment and
+// two sources that received the same plays are never added up. The changes are already in source_snapshots, which keeps
+// the newest 30 of a source. Older ones are added to `annual_source:<year>:<sourceId>` before they are removed.
+// A chart is stored as [score, mark, time, score, mark, time, score, mark, …]: at the start, then after each change.
+const ANNUAL_SOURCE_PREFIX='annual_source:',ANNUAL_SOURCE_LIVE=30;
+const ANNUAL_MARKS=[null,'fullcombo','alljustice','alljusticecritical'];
+function annual231Year(value){const now=annual231BjParts().year,year=Number(value)||now;return year>=2024&&year<=2035?year:now;}
+const annualSnapshotYear=row=>annual231BjParts(Number(row.recorded_at)).year;
+// `follows`: the scores before this snapshot are known. If not, the record starts with the scores after it.
+function annualSourceAdd(rec,row,year,follows){
+ let summary={},changes=[];try{summary=JSON.parse(row.summary||'{}');changes=JSON.parse(row.changes||'[]');}catch{}
+ const time=Number(row.recorded_at),{month}=annual231BjParts(time),rating=annualUnits231(summary.rating),region=summary.region||rec?.region||'cn';
+ if(rec)follows=true;
+ else rec={v:1,since:follows?Date.UTC(year,0,1)-288e5:time,syncs:0,region,rating:{},scores:{}};
+ // Ratings of two regions are different scales.
+ if(rec.region!==region)Object.assign(rec,{region,rating:{}});
+ if(rating>0)rec.rating[month]=Math.max(rating,rec.rating[month]||0);
+ rec.until=time;rec.last=Number(row.id);rec.syncs++;
+ const state=(score,mark)=>[Number.isInteger(score)?score:null,Math.max(0,ANNUAL_MARKS.indexOf(mark??null))];
+ if(follows)for(const c of changes)(rec.scores[c.id+':'+c.level_index]??=state(c.before,c.beforeMark)).push(time,...state(c.after,c.afterMark));
+ return rec;
+}
+// Adds the snapshots of `year` that the record does not have yet; `rows` are in the order they were taken.
+function annualSourceFold(rec,rows,year,follows){
+ for(const row of rows){
+  const at=annualSnapshotYear(row);
+  if(at===year&&!(rec&&Number(row.id)<=rec.last))rec=annualSourceAdd(rec,row,year,follows);
+  if(at<=year)follows=true;
+ }
+ return rec;
+}
+async function annualSourceHeld(env,sourceId,year){
+ const key=y=>ANNUAL_SOURCE_PREFIX+y+':'+sourceId;
+ const rows=(await env.DB.prepare('SELECT qq_id,spec FROM qq_bot_contexts149 WHERE qq_id IN (?,?)').bind(key(year),key(year-1)).all()).results||[];
+ const spec=rows.find(r=>r.qq_id===key(year))?.spec??null;
+ return {key:key(year),spec,rec:spec?JSON.parse(spec):null,follows:rows.some(r=>r.qq_id===key(year-1))};
+}
+async function annualSourceRecord(env,sourceId,year){
+ // Snapshots first: one that moves into the record between the two reads is then seen twice, not missed.
+ const live=(await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id').bind(sourceId).all()).results||[],held=await annualSourceHeld(env,sourceId,year);
+ return annualSourceFold(held.rec,live,year,held.follows);
+}
+// Statements that move the oldest snapshots into the record, leaving room for the one about to be added. A snapshot
+// is only removed together with the record that contains it; when another sync got there first, both stay as they are.
+async function annualSourceTrim(env,sourceId){
+ const rows=((await env.DB.prepare('SELECT id,recorded_at,summary,changes FROM source_snapshots WHERE source_id=? ORDER BY id DESC LIMIT -1 OFFSET ?').bind(sourceId,ANNUAL_SOURCE_LIVE-1).all()).results||[]).reverse(),ops=[];
+ for(const year of new Set(rows.map(annualSnapshotYear))){
+  const held=await annualSourceHeld(env,sourceId,year),rec=annualSourceFold(held.rec,rows,year,held.follows),spec=JSON.stringify(rec);
+  // D1 stores at most 2 MB in one value. A record that large, which play alone does not reach, keeps its snapshots instead.
+  if(spec.length>15e5)continue;
+  const mine=rows.filter(row=>annualSnapshotYear(row)===year).map(row=>Number(row.id));
+  ops.push(annual231Put(env,held.key,held.spec,spec),
+   env.DB.prepare('DELETE FROM source_snapshots WHERE source_id=? AND id BETWEEN ? AND ? AND EXISTS(SELECT 1 FROM qq_bot_contexts149 WHERE qq_id=? AND spec=?)').bind(sourceId,mine[0],mine.at(-1),held.key,spec));
+ }
+ return ops;
+}
+// The records of one source, or of an account together with all of its sources. Runs before those rows are deleted.
+const annualKeys=(prefix,id)=>{const keys=[];for(let y=2024;y<=annual231BjParts().year;y++)keys.push(prefix+y+':'+id);return keys;};
+const annualForget=(env,keys)=>env.DB.prepare('DELETE FROM qq_bot_contexts149 WHERE qq_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(keys));
+const annualForgetSource=(env,sourceId)=>annualForget(env,annualKeys(ANNUAL_SOURCE_PREFIX,sourceId));
+async function annualForgetUser(env,userId){
+ const sources=(await env.DB.prepare('SELECT id FROM sources WHERE user_id=?').bind(userId).all()).results||[];
+ return annualForget(env,[...annualKeys(ANNUAL231_PREFIX,userId),...sources.flatMap(s=>annualKeys(ANNUAL_SOURCE_PREFIX,s.id))]);
+}
+// The account's own record adds up all of its sources. It says something about one source only while that is the
+// only one the account has had, and is then worth keeping where it reaches further back than the snapshots do.
+async function annualSourceOlder(env,source,year,since){
+ const doc=await annual231Read(env,source.user_id,year),mile=doc?.mile,start=Number(mile?.rtStart?.[1])*1000;
+ if(!(start>0)||start<Number(source.bound_at||0)||start>since-864e5)return null;
+ const [others,archive]=await Promise.all([env.DB.prepare("SELECT COUNT(*) AS n FROM sources WHERE user_id=? AND id!=? AND provider!='manual'").bind(source.user_id,source.id).first(),readUserGrowthArchive238(source.user_id,env)]);
+ if(others?.n||archive.length)return null;
+ const own=['lxns','fish','direct'].includes(source.provider)?source.provider:'file',counts=mile.syncs||{};
+ if(['lxns','fish','direct','file'].some(k=>k!==own&&counts[k]>0))return null;
+ return {since:start,opGain:(Number(mile.syncStats?.totalOpGain100)||0)/100,rating:annualHundredths(mile.rtM),gains:counts.manual>0?[]:(mile.bigPush||[]).map(([id,diff,before,after])=>[id,diff,before,after])};
+}
+const annualHundredths=months=>Object.fromEntries(Object.entries(months||{}).map(([m,v])=>[Number(m),v/100]));
+async function annualSourceView(env,source,year){
+ const rec=await annualSourceRecord(env,source.id,year),older=await annualSourceOlder(env,source,year,rec?.since??Infinity);
+ return {kind:'annual',year,older,record:rec&&{since:rec.since,until:rec.until,syncs:rec.syncs,region:rec.region,rating:annualHundredths(rec.rating),
+  scores:Object.entries(rec.scores).map(([key,[score,mark,...later]])=>{
+   const steps=[];for(let i=0;i<later.length;i+=3)steps.push([later[i],later[i+1],ANNUAL_MARKS[later[i+2]]]);
+   return [...key.split(':').map(Number),score,ANNUAL_MARKS[mark],steps];
+  })}};
+}
+
 async function handleAnnualRoutes231(request,env,u,ctx,path,method){
  if(path==='/api/annual/beacon'&&method==='POST'){
   const user=await session(request,env,false).catch(()=>null);
@@ -513,9 +600,7 @@ async function handleAnnualRoutes231(request,env,u,ctx,path,method){
  }
  if(path==='/api/annual/summary'&&method==='GET'){
   const user=await session(request,env);
-  const bj=annual231BjParts();
-  const reqYear=Number(u.searchParams.get('year'))||bj.year;
-  const year=(reqYear>=2024&&reqYear<=2035)?reqYear:bj.year;
+  const bj=annual231BjParts(),year=annual231Year(u.searchParams.get('year'));
   const raw=await annual231Read(env,user.id,year);
   const doc=annual231NormalizeDoc(raw,year,bj.sec);
   return json({ok:true,year,hasData:Boolean(raw),summary:annual231BuildSummaryView(doc)},200,{'Cache-Control':'no-store'});
