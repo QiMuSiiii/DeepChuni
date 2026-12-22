@@ -1124,10 +1124,10 @@ function soundtrack(c,s,t,jackets,compact){
   if(jackets[i])cover(c,jackets[i],jx,jy,j,j);else discJacket(c,jx,jy,j,t);
   c.fillStyle=gradient(c,0,jy,0,j*.45,['#ffffff52','#ffffff00']);c.fillRect(jx,jy,j,j*.45);c.restore();
   const x=jx+j+19,w=760-x;
-  text(c,song.role,x,y+(compact?24:28),w,compact?16:18,t.label,700);
-  text(c,song.title||'—',x,y+(compact?53:63),w,compact?27:32,t.ink,700,18);
+  text(c,song.role,x,y+(compact?22:28),w,compact?16:18,t.label,700);
+  text(c,song.title||'—',x,y+(compact?50:63),w,compact?25:32,t.ink,700,18);
   const extra=[song.artist,song.note].filter(v=>v.trim());
-  extra.forEach((v,n)=>text(c,v,x,y+h-(extra.length-n-1)*(compact?20:24)-14,w,compact?16:18,t.muted));
+  extra.forEach((v,n)=>text(c,v,x,y+h-(extra.length-n-1)*(compact?19:24)-(compact?12:14),w,compact?16:18,t.muted));
   line(c,778.5,y+15,778.5,y+h-15,t.accent+'55');
   const level=song.levelConst||song.difficulty;
   text(c,level,792,y+(compact?24:28),200,compact?17:19,t.label,700,13,'right');
