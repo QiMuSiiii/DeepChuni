@@ -253,7 +253,7 @@ jobs:
     if: always()
     needs: [plan, verify, browser, render, workerd, debt-ratchet]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read

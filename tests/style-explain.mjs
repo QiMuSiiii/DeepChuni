@@ -34,6 +34,7 @@ assert.deepEqual(left([{key:CARD,kind:'added'},changed(TEXT,'color')],[],['.card
 assert.deepEqual(left([changed(CARD,'color')],[],['.card']),[CARD],'a name in a script does not explain a style change');
 assert.deepEqual(left([{key:OTHER,kind:'removed'}],[],['.card']),[OTHER]);
 
+assert.deepEqual(left([changed(CARD,'color')],changedSelectors(['.card{color:red}','.card{color:blue}'],['','.card{color:blue}.card{color:red}'])),[CARD],'a moved rule that now wins is reported');
 assert.deepEqual([...changedMarkup('<b class="card old" id="x">card.title</b>','<b class="card new" id="x">title.other</b>;el.classList.add("on")')].sort(),['.new','.old','.on'],'names in markup, not every word');
 
 // Shards cover the plan exactly once and are about equal.

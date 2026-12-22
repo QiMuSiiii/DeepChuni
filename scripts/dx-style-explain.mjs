@@ -14,7 +14,8 @@ export function cssRules(css){
   const declarations=buffer.trim();buffer='';
   if(!declarations||!stack.length)return;
   const own=stack.at(-1),key=stack.slice(0,-1).concat(own).join(' | ');
-  rules.set(key,(rules.get(key)||'')+declarations.replace(/\s+/g,' '));
+  // The last declaration of a rule may end without a semicolon.
+  rules.set(key,(rules.get(key)||'').replace(/[^;]$/,'$&;')+declarations.replace(/\s+/g,' '));
  };
  for(let i=0,quote='';i<text.length;i++){
   const c=text[i];

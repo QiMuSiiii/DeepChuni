@@ -24,10 +24,11 @@ export function planOutputs(plan,files){
 }
 
 const failedIn=results=>new Set(results.filter(r=>!r.passed).map(r=>r.file));
-// The error a failed test ended with, without the numbers that vary between runs.
+// The error a failed test ended with, without the numbers that vary between runs, and where in the tests.
 export function reasonOf({timedOut,output=''}){
  if(timedOut)return 'timeout';
- return (output.match(/^\s*(?:\w+ )?\w*Error\b.*$/gm)||['']).at(-1).trim().replace(/\d+/g,'#').slice(0,200);
+ const error=[...output.matchAll(/^\s*(?:\w+ )?\w*Error\b.*$/gm)].at(-1);if(!error)return '';
+ return error[0].trim().replace(/\d+/g,'#').slice(0,200)+' '+(output.slice(error.index).match(/\btests\/[\w-]+\.mjs:\d+/)?.[0]||'');
 }
 // `needs`: the finished jobs, with the plan's outputs. `results`: this run's browser results, one array
 // per shard. `expected`: the browser tests the plan asked for. `baseline`: main's latest result for each
@@ -56,14 +57,18 @@ export function latest(runs){
  const by=new Map();for(const r of runs.flat())if(!by.has(r.file))by.set(r.file,r);
  return runs.length?[...by.values()]:null;
 }
+// The runs whose results count as main's. `--branch main` also lists pull requests from a fork's own main
+// branch: only pushes and manual runs are main's. Only commits this change contains count, so a fix it does
+// not have yet, or a breakage it did not cause, is not held against it.
+export const mainRuns=(runs,{self,contained})=>runs.filter(r=>['push','workflow_dispatch'].includes(r.event)&&String(r.databaseId)!==String(self)&&contained(r.headSha));
 // main's latest result for each test that failed here. One run of main is not enough: it may have run only
-// a few tests. Only runs of commits this change contains count, so a fix it does not have yet, or a
-// breakage it did not cause, is not held against it.
+// a few tests.
+const MAX_MAIN_RUNS=8;
 function mainResults(failed){
  const gh=(...args)=>execFileSync('gh',args,{encoding:'utf8',stdio:['ignore','pipe','inherit']}),runs=[];
  const contained=sha=>{try{execFileSync('git',['merge-base','--is-ancestor',sha,'HEAD'],{stdio:'ignore'});return true;}catch{return false;}};
- for(const {databaseId:id,headSha} of JSON.parse(gh('run','list','--workflow','ci.yml','--branch','main','--status','completed','--limit','30','--json','databaseId,headSha'))){
-  if(String(id)===process.env.GITHUB_RUN_ID||!contained(headSha))continue;
+ const listed=JSON.parse(gh('run','list','--workflow','ci.yml','--branch','main','--status','completed','--limit','50','--json','databaseId,headSha,event'));
+ for(const {databaseId:id,headSha} of mainRuns(listed,{self:process.env.GITHUB_RUN_ID,contained}).slice(0,MAX_MAIN_RUNS)){
   const dir=`ci-results/main-${id}`;
   try{gh('run','download',String(id),'--pattern','npm-test-results-*','--dir',dir);}catch{console.log(`main run ${id}: no browser results`);continue;}
   const results=readResults(dir);if(!results)continue;

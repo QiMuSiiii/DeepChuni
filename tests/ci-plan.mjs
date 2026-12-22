@@ -1,7 +1,7 @@
 // scripts/dx-ci.mjs: what CI runs for a change, and when its verdict blocks a merge.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {latest,planOutputs,reasonOf,verdict} from '../scripts/dx-ci.mjs';
+import {latest,mainRuns,planOutputs,reasonOf,verdict} from '../scripts/dx-ci.mjs';
 import {KINDS,planBrowserTests} from '../scripts/test-suite.mjs';
 
 const plan=(...files)=>planOutputs(planBrowserTests(files),files);
@@ -37,11 +37,16 @@ assert.deepEqual(judge({expected:['a','c']}).problems,['browser: 1 planned test(
 // main's runs may cover only some tests: the newest result of each test counts.
 assert.deepEqual(latest([[t('a',false)],[t('a',true),t('b',false)]]).map(r=>[r.file,r.passed]),[['a',false],['b',false]]);
 assert.equal(latest([]),null);
+// Which runs are main's: not a pull request from a fork's main branch, not this run, nothing newer than the change.
+const run=(databaseId,event,headSha='old')=>({databaseId,event,headSha});
+assert.deepEqual(mainRuns([run(1,'pull_request'),run(2,'push'),run(3,'push','newer'),run(4,'workflow_dispatch'),run(5,'push')],{self:'5',contained:sha=>sha!=='newer'}).map(r=>r.databaseId),[2,4]);
 // A known failure that now fails differently is pointed out.
 const error=(text,extra)=>t('a',false,{output:`log\n${text}\n    at x`,...extra});
 assert.deepEqual(judge({results:[[error('AssertionError [ERR_ASSERTION]: 135 px')]],baseline:[error('AssertionError [ERR_ASSERTION]: 137 px')]}).changed,[]);
 assert.deepEqual(judge({results:[[error('AssertionError [ERR_ASSERTION]: overlap')]],baseline:[error('AssertionError [ERR_ASSERTION]: 137 px')]}).changed,['a']);
-assert.deepEqual([reasonOf({timedOut:true,output:'x'}),reasonOf({output:'page.goto: TimeoutError: 5 s\nTypeError: x is 3'})],['timeout','TypeError: x is #']);
+assert.deepEqual([reasonOf({timedOut:true,output:'x'}),reasonOf({output:'page.goto: TimeoutError: 5 s\nTypeError: x is 3'})],['timeout','TypeError: x is # ']);
+const at=line=>error('AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:',{output:`AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n    at file:///w/tests/a.mjs:${line}:9\n    at x (tests/b.mjs:1:1)`});
+assert.deepEqual([judge({results:[[at(5)]],baseline:[at(5)]}).changed,judge({results:[[at(5)]],baseline:[at(9)]}).changed],[[],['a']],'another assertion with the same message');
 
 // The workflow runs every kind of test, and the verdict sees every blocking job.
 const yml=readFileSync(new URL('../.github/workflows/ci.yml',import.meta.url),'utf8'),jobs=[...yml.matchAll(/^  ([\w-]+):\n    name:/gm)].map(m=>m[1]);
