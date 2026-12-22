@@ -3344,9 +3344,10 @@ self.addEventListener('fetch',e=>{
   const user=await session(request,env);
   if(method==='GET')return json({preferences:user.preferences||{}});
   if(method==='PUT'){
-   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns'],next={...(user.preferences||{})};
+   const b=await body(request,10000),allowed=['shortcuts','cardMetric','sort','sortDirection','hideFriendCode','artTheme','lowMotion','libraryRegion','defaultIncludeDeleted','constantVersion','viewSource','mergeStrategy','mergePrimaryId','pureCnOnly','panelStrength','sceneStrength','penguinOutfit','syncPenguinOutfit','syncWriteLxns'],next={...(user.preferences||{})};
    for(const k of allowed)if(Object.hasOwn(b,k))next[k]=b[k];
    if(Object.hasOwn(b,'defaultIncludeDeleted'))next.defaultIncludeDeleted=Boolean(b.defaultIncludeDeleted);
+   if(Object.hasOwn(b,'viewSource'))next.viewSource=String(b.viewSource||'').slice(0,64);
    if(Object.hasOwn(b,'syncPenguinOutfit'))next.syncPenguinOutfit=Boolean(b.syncPenguinOutfit);
    if(Object.hasOwn(b,'syncWriteLxns'))next.syncWriteLxns=(String(env?.DEV_SITE||'')==='1'||String(env?.DISABLE_LXNS_WRITEBACK||'')==='1')?false:Boolean(b.syncWriteLxns);
    if(next.penguinOutfit&&typeof next.penguinOutfit==='object'&&!Array.isArray(next.penguinOutfit)){
@@ -3549,7 +3550,7 @@ self.addEventListener('fetch',e=>{
    if(!check.ok)throw new AppError('当前密码不正确，无法注销账号',403,'CREDENTIALS');
   }
   const ownImgs=(await env.DB.prepare('SELECT id,bytes FROM social_images100 WHERE owner_id=?').bind(user.id).all().catch(()=>({results:[]}))).results||[];
-  const eraseOps=[];
+  const eraseOps=[await annualForgetUser(env,user.id)];
   for(const img of ownImgs){
    eraseOps.push(env.DB.prepare('INSERT OR IGNORE INTO social_image_cleanup100(id,bytes,created_at) VALUES(?,?,?)').bind(img.id,Number(img.bytes)||0,Date.now()));
   }
@@ -3592,7 +3593,7 @@ self.addEventListener('fetch',e=>{
  if(sourceRoute){const user=await session(request,env),source=await ownedSource(sourceRoute[1],user,env),action=sourceRoute[2];if(source.provider==='manual')throw new AppError('没有找到该数据源',404);
   if(action==='trophies'&&(method==='GET'||method==='PUT'))return sourceTrophyInventory109(request,source,env);
   if(action==='characters'&&(method==='GET'||method==='POST'))return handleSourceCharacters137(request,source,user,env);
-  if(method==='DELETE'&&!action){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id).run();const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
+  if(method==='DELETE'&&!action){if(typeof archiveSourceSnapshots238==='function')await archiveSourceSnapshots238(user.id,source.id,source.provider,env);await env.DB.batch([annualForgetSource(env,source.id),env.DB.prepare('DELETE FROM sources WHERE id=? AND user_id=?').bind(source.id,user.id)]);const fallbackId=await resolveUserActiveSourceId(user.id,env);await setActiveSourceAndSyncSample(user,fallbackId,env).catch(()=>{});return json({ok:true});}
   if(method==='GET'&&!action){const pSig=prefSig108(source.preferences),scoreRev=(()=>{try{return Number(JSON.parse(source.preferences||'{}')._scoreRevision)||0;}catch{return 0;}})(),etag=`"src-${source.id}-${source.synced_at}-${scoreRev}-${source.source_tag||'cn_arcade'}-${Number(source.sample_opted_out||0)}-${pSig}-t300"`;if((request.headers.get('If-None-Match')||'').includes(etag))return new Response(null,{status:304,headers:{...security,'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'}});const rawPay=JSON.parse(source.payload),sv=sourceScoreView(source,rawPay?.scores);if(rawPay?.player&&typeof reconcileTrophyWithCatalog299==='function'){if(rawPay.player.trophy)rawPay.player.trophy=reconcileTrophyWithCatalog299(rawPay.player.trophy,rawPay.scores);if(rawPay.player.trophySub1)rawPay.player.trophySub1=reconcileTrophyWithCatalog299(rawPay.player.trophySub1,rawPay.scores);if(rawPay.player.trophySub2)rawPay.player.trophySub2=reconcileTrophyWithCatalog299(rawPay.player.trophySub2,rawPay.scores);}return json({...rawPay,sourceId:source.id,sourceTag:source.source_tag||'cn_arcade',sampleEligible:Boolean(sourceSampleEligible(source.provider,source.mode,null,source.source_tag||'cn_arcade')),sampleOptedOut:Boolean(source.sample_opted_out),prefSig:pSig,...sv},200,{'ETag':etag,'Cache-Control':'private, no-cache','Vary':'Cookie'});}
   if(action==='tag'&&method==='PATCH'){
    if(!FILE_IMPORT_PROVIDERS.includes(source.provider))throw new AppError('同步档案固定使用国服归属');
