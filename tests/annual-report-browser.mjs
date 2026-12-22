@@ -47,9 +47,10 @@ async function filling(){
  for(const str of [player.name,'Lv.',player.level,player.reborn,'Rating','玩家 OP','年度之最'])assert.ok(first.includes(str),str);
  // It opens on everything the player can fill in, with the empty entries marked as such.
  assert.equal(await page.locator('[data-ar-tab][aria-selected="true"]').innerText(),'内容');
- assert.deepEqual(await page.locator('[data-ar-slot] b').allTextContents(),['最喜欢的角色','最喜欢的歌','最喜欢的谱师','明年想推的歌']);
+ const entries=await page.locator('[data-ar-slot] b').allTextContents();assert.deepEqual(entries.slice(0,4),['最喜欢的角色','最喜欢的歌','最喜欢的谱师','明年想推的歌']);
+ assert.equal(entries[4],'单曲 Rating 最高');for(const label of entries.slice(4))assert.ok(first.includes(label),label+' is listed and on the picture');
  assert.equal(await page.locator('[data-ar-slot].is-empty').count(),3);
- assert.equal(await page.locator('[data-ar-field$=".text"]').count(),4);assert.equal(await page.locator('[data-ar-best]').count(),6);
+ assert.equal(await page.locator('[data-ar-field$=".text"]').count(),4);
  for(const name of ['undo','redo','example','autofill'])assert.equal(await page.locator(`[data-ar-action="${name}"]`).count(),0,name+' was removed');
  // Title and close button sit in the middle of the head.
  const head=await page.locator('#annualReportDialog .dialoghead').evaluate(h=>{const [box,button]=[h,h.querySelector('button')].map(e=>e.getBoundingClientRect());return button.top-box.top-(box.bottom-parseFloat(getComputedStyle(h).borderBottomWidth)-button.bottom);});
@@ -205,7 +206,10 @@ async function filling(){
  const same=found.filter(v=>v.title===order.titled),constant=v=>parseFloat(v.small.split(' ')[1]),scoredFirst=same.map(v=>/\d,\d{3}/.test(v.small));
  assert.deepEqual(found.slice(0,same.length),same,'Exact titles lead');assert.deepEqual(scoredFirst,[...scoredFirst].sort((a,b)=>b-a),'Played charts lead');
  const playedLevels=same.filter((_,i)=>scoredFirst[i]).map(constant);assert.deepEqual(playedLevels,[...playedLevels].sort((a,b)=>b-a),'Harder charts lead');
- if(order.artist){await caption(1).fill(order.artist);await page.waitForFunction(a=>document.querySelector('.ar-song-hit small')?.textContent.includes('曲师 '+a),order.artist);}
+ if(order.artist){
+  await caption(1).fill(order.artist);await page.waitForFunction(a=>[...document.querySelectorAll('.ar-song-hit small')].some(e=>e.textContent.includes('曲师 '+a)),order.artist);
+  const byName=await hit.evaluateAll(all=>all.map(b=>!/ · (曲师|谱师) /.test(b.querySelector('small').textContent)));assert.deepEqual(byName,[...byName].sort((a,b)=>b-a),'Titles and aliases come before artists');
+ }
  // Typing over a chosen song turns the entry into plain text.
  assert.deepEqual((({songId,level,badge})=>[songId,level,badge])((await draft()).picks[1]),['','','']);
  // Escape peels the search results, then the slot form, before the dialog itself.
@@ -220,7 +224,7 @@ async function filling(){
  const step=()=>page.locator('[data-ar-step="1"]').boundingBox().then(b=>Math.round(b.y)),from=await step();
  await click('[data-ar-step="1"]');assert.equal(await step(),from);assert.ok(await caption(2).evaluate(e=>e===document.activeElement));
  await page.keyboard.type('ロシェ＠ペンギン');await page.keyboard.press('Enter');assert.ok(await caption(3).evaluate(e=>e===document.activeElement));
- assert.ok(await page.locator('[data-ar-step="1"]').isDisabled());await click('[data-ar-step="-1"]');assert.equal(await caption(2).inputValue(),'ロシェ＠ペンギン');
+ await click('[data-ar-step="-1"]');assert.equal(await caption(2).inputValue(),'ロシェ＠ペンギン');
  assert.ok((await inspect()).includes('ペンギン'),'Katakana words are not split across lines');
  await openSlot(0);await action('library');await page.locator('#mascotGallery[open] [data-choose-avatar]').first().waitFor();
  const avatarId=await page.locator('#mascotGallery [data-choose-avatar]').first().getAttribute('data-choose-avatar');
@@ -228,24 +232,38 @@ async function filling(){
  assert.equal(await page.evaluate(()=>DialogStack.top().id),'annualReportDialog');
  assert.equal(await page.locator('.ar-kinds [aria-pressed="true"]').innerText(),'立绘');
  // Titles are chosen first and then filled in one after another.
+ const listed=(await draft()).picks.length,last=listed-1;await openSlot(last);assert.ok(await page.locator('[data-ar-step="1"]').isDisabled());
  await action('choose-titles');
  const offered=await page.locator('[data-ar-title]').evaluateAll(all=>all.map(b=>b.dataset.arTitle));
  for(const title of ['游玩次数最多','推得最久的歌','最牛逼的分','最遗憾的分','想要 AJ 的歌','想要 AJC 的歌','想要 FC 的歌','想要 SSS+ 的歌','想要 SSS 的歌','最喜欢的谱面','最迷惑的谱面','最迷惑的歌','想要一直','一休尼','年度之最'])assert.ok(offered.includes(title),title);
  for(const title of ['最牛逼的分','一休尼'])await click(`[data-ar-title="${title}"]`);
- assert.deepEqual((await draft()).picks.map(v=>v.label).slice(4),['最牛逼的分','一休尼']);
- await click('[data-ar-title="一休尼"]');assert.equal((await draft()).picks.length,5,'An empty entry can be taken off again');
- await click('[data-ar-title="最喜欢的角色"]');assert.match(await page.locator('.ar-status').innerText(),/已经填了/);assert.equal((await draft()).picks.length,5);
+ assert.deepEqual((await draft()).picks.map(v=>v.label).slice(listed),['最牛逼的分','一休尼']);
+ await click('[data-ar-title="一休尼"]');assert.equal((await draft()).picks.length,listed+1,'An empty entry can be taken off again');
+ await click('[data-ar-title="最喜欢的角色"]');assert.match(await page.locator('.ar-status').innerText(),/已经填了/);assert.equal((await draft()).picks.length,listed+1);
  await action('fill-slots');assert.equal(await page.locator('[data-ar-slot][aria-expanded="true"] b').innerText(),'明年想推的歌','Filling starts at the first empty entry');
- await openSlot(4);await page.locator('#ar-slot-upload').setInputFiles(upload);
- await page.waitForFunction(()=>document.querySelector('[data-ar-slot="4"] img')?.naturalWidth===400);
- await action('slot-text');assert.equal((await draft()).picks[4].imageData,'');assert.equal(await page.locator('.ar-kinds [aria-pressed="true"]').innerText(),'歌曲 / 文字');
- await action('delete-slot');assert.equal((await draft()).picks.length,4);
+ await openSlot(listed);await page.locator('#ar-slot-upload').setInputFiles(upload);
+ await page.waitForFunction(i=>document.querySelector(`[data-ar-slot="${i}"] img`)?.naturalWidth===400,listed);
+ await action('slot-text');assert.equal((await draft()).picks[listed].imageData,'');assert.equal(await page.locator('.ar-kinds [aria-pressed="true"]').innerText(),'歌曲 / 文字');
+ await action('delete-slot');assert.equal((await draft()).picks.length,listed);
  await openSlot(3);await fill('picks.3.caption','x');await action('clear-slot');assert.deepEqual((({label,caption})=>[label,caption])((await draft()).picks[3]),['明年想推的歌','']);
- // Entries read from the scores can only be shown or hidden.
- const best=page.locator('[data-ar-best][aria-pressed="true"]').first(),bestKey=await best.getAttribute('data-ar-best'),bestLabel=await best.locator('b').innerText();
- assert.ok((await inspect()).includes(bestLabel));
- await click(`[data-ar-best="${bestKey}"]`);assert.ok(!(await inspect()).includes(bestLabel));assert.deepEqual((await draft()).off,[bestKey]);
- await click(`[data-ar-best="${bestKey}"]`);assert.ok((await inspect()).includes(bestLabel));
+ // Every region can pick from the newest catalogue. A song the player's region does not have yet shows its chart only.
+ const newest=await page.evaluate(async()=>{const data=await fetchQueryCatalog('jp',defaultConstantVersion('jp')),known=new Set(rows.map(r=>r.id));return {region:libraryRegion,...data.songs.find(v=>!known.has(v.id)&&v.title.length>7&&v.difficulties.some(d=>d.difficulty===3))};});
+ assert.equal(newest.region,'cn');await openSlot(3);await caption(3).fill(newest.title);await click(`[data-ar-song="${newest.id}"][data-ar-level="3"]`);
+ pick=(await draft()).picks[3];assert.deepEqual([pick.songId,pick.caption],[String(newest.id),newest.title]);assert.match(pick.badge,/^MAS [\d.]+$/);assert.match(await page.locator('.ar-slot-extra').innerText(),/显示难度/);
+ // Entries filled from the scores sit in the same list. What is removed stays away, also after opening the report again.
+ const follows=async()=>(await draft()).picks.filter(v=>['rating','sssp','aj','ajc','plays','gain'].includes(v.auto)).map(v=>v.label),filled=await follows();assert.ok(filled.length>1);
+ await openSlot(4);await action('delete-slot');assert.deepEqual(await follows(),filled.slice(1));assert.ok(!(await inspect()).includes(filled[0]));
+ await openSlot(4);await caption(4).fill('换成自己写的');assert.deepEqual(await follows(),filled.slice(2));
+ while(await page.locator('[data-ar-slot]').count()){await openSlot(0);await action('delete-slot');}
+ const reopen=async()=>{await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());return inspect();};
+ assert.ok(!(await reopen()).includes('年度之最'));assert.deepEqual((await draft()).picks,[]);
+ await action('choose-titles');await click(`[data-ar-title="${filled[0]}"]`);assert.ok((await reopen()).includes(filled[0]),'A title the scores can answer is filled in again');assert.deepEqual(await follows(),[filled[0]]);
+ // The numbers appear in the order in which they were chosen.
+ await tab('info');const order4=['ajc','op','aj','sssp'];for(const on of await page.locator('[data-ar-stat][aria-pressed="true"]').evaluateAll(all=>all.map(b=>b.dataset.arStat)))await click(`[data-ar-stat="${on}"]`);
+ while(await page.locator('[data-ar-remove-tile]').count())await click('[data-ar-remove-tile]');
+ for(const key of order4)await click(`[data-ar-stat="${key}"]`);
+ const tiles=(await draft()).tiles;assert.deepEqual(tiles.map(t=>t.auto),order4);assert.deepEqual(await page.locator('[data-ar-stat] .ar-order').evaluateAll(all=>all.map(e=>[e.parentElement.dataset.arStat,e.textContent]).sort((a,b)=>a[1]-b[1]).map(v=>v[0])),order4);
+ shown=await inspect();const places=tiles.map(t=>shown.indexOf(t.value));assert.ok(places[0]>=0);assert.deepEqual(places,[...places].sort((a,b)=>a-b));
  await tab('style');assert.deepEqual((await page.locator('[data-ar-theme]').evaluateAll(all=>all.map(e=>e.dataset.arTheme))).slice(0,2),['mate','xvx']);
  assert.equal(await page.locator('[data-ar-field="showCredit"]').count(),0);assert.match(await page.locator('[data-ar-theme="mate"] img').last().getAttribute('src'),/art-mate-logo/);
  await ctx.close();
