@@ -374,7 +374,6 @@ const explicitSlugToOfficialKey = {
   'penguin/9th': ['chunithm/c1'],
   'genesis/god': ['chunithm/c24', 'chunithm/cs24'],
   'metaverse/revive-the-metaverse/meme': ['cardmaker/card20'],
-  'genesis/merim': ['cardmaker/card20'],
   'genesis/gizegul': ['chunithm-new/others_8'],
   'relation/shizuku': ['cardmaker/card25'],
   'relation/seito': ['cardmaker/a30'],

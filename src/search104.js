@@ -1,63 +1,97 @@
-// Prepared queries and normalized immutable row indexes keep warm filtering cheap.
+// Prepared queries, unified relevance ranking, and normalized row indexes.
 const musicQueries104=new Map(),musicRoman104=new Map();
 let musicRows104=new WeakMap(),musicWarm104=null,musicWarmHandle104=0;
+const searchFolded104=v=>String(v??'').normalize('NFKC').toLowerCase().replace(/[\u4e00-\u9fff]/g,c=>typeof KANJI_SIMP173==='object'&&KANJI_SIMP173[c]||c).replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[\s\p{P}\p{S}]+/gu,' ').trim();
+const hasWordBoundary104=(f,q)=>Boolean(f&&q)&&(' '+f+' ').includes(' '+q+' ');
 function prepareMusicQuery104(raw){
  const text=String(raw||'');let q=musicQueries104.get(text);if(q)return q;
- const m=text.match(/^\s*(曲师|曲師|artist|composer|谱师|譜師|charter|designer)\s*[:：]\s*(.*?)\s*$/i),value=m?m[2]:text;
- const plain=typeof searchNorm173==='function'?searchNorm173(text):normalizedAliasText(text);
- const tokens=typeof searchTokens173==='function'?searchTokens173(text):(plain?[plain]:[]);
- q={raw:text,plain,tokens,credit:typeof creatorName103==='function'?creatorName103(value):String(value||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,''),latin:/[a-z]/i.test(value),scoped:m?{role:/^(曲师|曲師|artist|composer)$/i.test(m[1])?'artist':'designer',value}:null};
+ const trimmed=text.trim(),m=text.match(/^\s*(曲师|曲師|artist|composer|谱师|譜師|charter|designer)\s*[:：]\s*(.*?)\s*$/i),value=m?m[2]:text;
+ const nf=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText,plain=nf(text),vp=nf(value),tok=typeof searchTokens173==='function'?searchTokens173:s=>nf(s)?[nf(s)]:[];
+ q={raw:text,trimmed,plain,folded:searchFolded104(text),tokens:tok(text),vp,vf:searchFolded104(value),vt:tok(value),isId:/^\d+$/.test(trimmed),credit:typeof creatorName103==='function'?creatorName103(value):String(value||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,''),latin:/[a-z]/i.test(value),scoped:m?{role:/^(曲师|曲師|artist|composer)$/i.test(m[1])?'artist':'designer',value}:null};
  if(musicQueries104.size>256)musicQueries104.clear();musicQueries104.set(text,q);return q;
 }
 function romanMusicText104(value){
  const text=String(value||'');if(!/\p{Script=Han}/u.test(text)||!globalThis.pinyinPro?.pinyin)return '';
  if(musicRoman104.has(text))return musicRoman104.get(text);
- const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
- const simp=typeof KANJI_SIMP173==='object'?text.replace(/[\u4e00-\u9fff]/g,ch=>KANJI_SIMP173[ch]||ch):text;
- const result=normFn(globalThis.pinyinPro.pinyin(simp,{toneType:'none'})+' '+globalThis.pinyinPro.pinyin(simp,{pattern:'first',toneType:'none'}));
- if(musicRoman104.size>8192)musicRoman104.clear();musicRoman104.set(text,result);return result;
+ const nf=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText,simp=typeof KANJI_SIMP173==='object'?text.replace(/[\u4e00-\u9fff]/g,c=>KANJI_SIMP173[c]||c):text;
+ const res=nf(globalThis.pinyinPro.pinyin(simp,{toneType:'none'})+' '+globalThis.pinyinPro.pinyin(simp,{pattern:'first',toneType:'none'}));
+ if(musicRoman104.size>8192)musicRoman104.clear();musicRoman104.set(text,res);return res;
 }
+const rowDesignerText104=r=>!r||typeof r!=='object'?'':(r.note_designer||r.masDesigner||(Array.isArray(r.difficulties)?r.difficulties.map(d=>d?.note_designer||'').filter(Boolean).join(' '):''));
 function musicRowIndex104(row){
- const aliases=aliasIndex.get(Number(row.id)),py=pinyinData[row.id],own=row.aliases;
- const aVer=typeof aliasVersion173==='number'?aliasVersion173:0;
- let cached=musicRows104.get(row);
- if(cached&&cached.aVer===aVer&&cached.title===row.title&&cached.artist===row.artist&&cached.aliases===aliases&&cached.py===py&&cached.own===own&&cached.ownLength===(own?.length||0)&&searchIndex.get(cached.key)===cached)return cached;
- const key=JSON.stringify([row.id,row.title,row.artist,own,aVer]),existing=searchIndex.get(key);
- if(existing&&typeof existing==='object'&&existing.aVer===aVer&&existing.aliases===aliases&&existing.py===py){musicRows104.set(row,existing);return existing;}
- const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
- const terms=[row.title,row.artist,row.note_designer,row.id,...(own||[]),...(aliases||[]),...(py||[])];
- const parts=terms.map(t=>normFn(t)).filter(Boolean);
- const fallback=[...(py?.length?[]:[row.title]),row.artist,...(own||[]),...(aliases||[])].filter(text=>/\p{Script=Han}/u.test(String(text||'')));
- cached={key,aVer,title:row.title,artist:row.artist,aliases,py,own,ownLength:own?.length||0,plain:parts.join(' '),plainCompact:parts.join('\u0000'),fallback,roman:null};
- if(searchIndex.size>20000)searchIndex.clear();searchIndex.set(key,cached);musicRows104.set(row,cached);return cached;
+ const aliases=typeof aliasIndex!=='undefined'&&aliasIndex instanceof Map?aliasIndex.get(Number(row?.id)):undefined,py=(typeof pinyinData==='object'&&pinyinData?pinyinData[row?.id]:undefined)||row?.pinyin,own=row?.aliases,aVer=typeof aliasVersion173==='number'?aliasVersion173:0,ds=rowDesignerText104(row);
+ let c=musicRows104.get(row);
+ if(c&&c.aVer===aVer&&c.title===row.title&&c.artist===row.artist&&c.ds===ds&&c.aliases===aliases&&c.py===py&&c.own===own&&c.ownLen===(own?.length||0)&&searchIndex.get(c.key)===c)return c;
+ const key=JSON.stringify([row?.id,row?.title,row?.artist,ds,own,aVer]),ex=searchIndex.get(key);
+ if(ex&&typeof ex==='object'&&ex.aVer===aVer&&ex.aliases===aliases&&ex.py===py&&ex.ds===ds){musicRows104.set(row,ex);return ex;}
+ const nf=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText,ts=String(row?.title||''),as=String(row?.artist||''),tn=nf(ts),tf=searchFolded104(ts),an=nf(as),af=searchFolded104(as),dn=nf(ds),df=searchFolded104(ds),al=[],seen=new Set();
+ for(const a of [...(own||[]),...(aliases||[])]){const raw=String(a||'').trim(),n=raw?nf(raw):'';if(n&&!seen.has(n)){seen.add(n);al.push([raw,n]);}}
+ const pn=(py||[]).map(p=>nf(p)).filter(Boolean),parts=[tn,an,dn,nf(row?.id),...al.map(x=>x[1]),...pn].filter(Boolean);
+ const fb=[...(pn.length?[]:[ts]),as,...(own||[]),...(aliases||[])].filter(t=>/\p{Script=Han}/u.test(String(t||'')));
+ c={key,aVer,idStr:row?.id!=null?String(row.id):'',title:row?.title,artist:row?.artist,ds,aliases,py,own,ownLen:own?.length||0,tn,tf,an,af,dn,df,al,pn,plain:parts.join(' '),plainCompact:parts.join('\u0000'),fallback:fb,roman:null,rp:null};
+ if(searchIndex.size>20000)searchIndex.clear();searchIndex.set(key,c);musicRows104.set(row,c);return c;
 }
-function musicSearchMatch104(row,raw){
- const q=prepareMusicQuery104(raw);if(!q.plain)return true;
- if(q.scoped)return typeof creatorSearchMatch103==='function'?creatorSearchMatch103(row,q.scoped.value,q.scoped.role,q):normalizedAliasText(q.scoped.role==='artist'?row.artist:row.note_designer).includes(q.credit);
- const entry=musicRowIndex104(row);
- if(entry.plainCompact.includes(q.plain)||(typeof creatorSearchMatch103==='function'&&creatorSearchMatch103(row,raw,'all',q)))return true;
- if(q.tokens.length>1&&q.tokens.every(tok=>entry.plainCompact.includes(tok)))return true;
- if(!q.latin)return false;
- if(entry.roman===null)entry.roman=entry.fallback.map(romanMusicText104).join('\u0000');
- if(entry.roman.includes(q.plain))return true;
- if(q.tokens.length>1){
-  const combined=entry.plainCompact+' '+entry.roman;
-  return q.tokens.every(tok=>combined.includes(tok));
+function ensureMusicRoman104(e){if(e.roman!==null)return;e.rp=e.fallback.map(romanMusicText104).filter(Boolean);e.roman=e.rp.join('\u0000');}
+function scoreMusicSearch104(row,raw){
+ const q=prepareMusicQuery104(raw),hit=(t,s,v,d)=>({matched:true,tier:t,score:s,via:v,...(d?{detail:d}:{})}),miss={matched:false,tier:0,score:0,via:''};
+ if(!q.plain)return {matched:true,tier:0,score:0,via:''};
+ if(!row||typeof row!=='object')return miss;
+ const e=musicRowIndex104(row),allIn=(s,ts)=>ts.length>1&&ts.every(t=>s.includes(t)),cRow=e.ds&&!row.note_designer?{...row,note_designer:e.ds}:row;
+ if(q.scoped){
+  const isA=q.scoped.role==='artist',fn=isA?e.an:e.dn,ff=isA?e.af:e.df,qv=q.vp,qf=q.vf,via=q.scoped.role,d=isA?String(row.artist||''):e.ds;
+  if(!qv)return miss;
+  if(fn===qv)return hit(9,950,via,d);
+  if((qf&&ff.startsWith(qf))||fn.startsWith(qv))return hit(8,880+Math.max(0,20-Math.max(0,fn.length-qv.length)),via,d);
+  if(hasWordBoundary104(ff,qf))return hit(7,810+Math.max(0,20-Math.max(0,fn.length-qv.length)),via,d);
+  if(fn.includes(qv)||allIn(fn,q.vt))return hit(3,380,via,d);
+  return typeof creatorSearchMatch103==='function'&&creatorSearchMatch103(cRow,q.scoped.value,via,q)?hit(3,360,via,d):miss;
  }
- return false;
+ if(q.isId&&e.idStr===q.trimmed)return hit(10,1000,'id');
+ if(e.tn===q.plain)return hit(9,950,'title');
+ const dLen=Math.max(0,e.tn.length-q.plain.length);
+ if(e.tn&&((q.folded&&e.tf.startsWith(q.folded))||e.tn.startsWith(q.plain)))return hit(8,880+Math.max(0,20-dLen),'title');
+ if(hasWordBoundary104(e.tf,q.folded))return hit(7,810+Math.max(0,20-dLen),'title');
+ if(e.tn&&(e.tn.includes(q.plain)||allIn(e.tn,q.tokens)))return hit(6,740+Math.max(0,15-dLen),'title');
+ if(e.al.length){
+  let bs=0,ba='';for(const [ra,na] of e.al){const sc=na===q.plain?650:na.startsWith(q.plain)?610:(na.includes(q.plain)||allIn(na,q.tokens))?570:0;if(sc>bs){bs=sc;ba=ra;if(sc===650)break;}}
+  if(bs)return hit(5,bs,'alias',ba);
+ }
+ const mPy=arr=>{let bs=0;for(const s of arr){const sc=s===q.plain?520:s.startsWith(q.plain)?480:(s.includes(q.plain)||allIn(s,q.tokens))?440:0;if(sc>bs){bs=sc;if(sc===520)break;}}return bs;};
+ const ps=e.pn.length?mPy(e.pn):0;if(ps)return hit(4,ps,'pinyin');
+ if(q.latin){ensureMusicRoman104(e);const rs=e.rp?.length?mPy(e.rp):0;if(rs)return hit(4,rs,'pinyin');}
+ if(e.an&&(e.an===q.plain||hasWordBoundary104(e.af,q.folded)))return hit(3,380,'artist',String(row.artist||''));
+ if((e.an&&(e.an.includes(q.plain)||allIn(e.an,q.tokens)))||(typeof creatorSearchMatch103==='function'&&creatorSearchMatch103(cRow,raw,'artist',q)))return hit(3,340,'artist',String(row.artist||''));
+ if(e.dn&&(e.dn===q.plain||hasWordBoundary104(e.df,q.folded)))return hit(2,300,'designer',e.ds);
+ if((e.dn&&(e.dn.includes(q.plain)||allIn(e.dn,q.tokens)))||(typeof creatorSearchMatch103==='function'&&creatorSearchMatch103(cRow,raw,'designer',q)))return hit(2,260,'designer',e.ds);
+ if(q.tokens.length>1){
+  if(allIn(e.plainCompact,q.tokens))return hit(1,180,'multi');
+  if(q.latin){ensureMusicRoman104(e);if(e.roman&&allIn(e.plainCompact+' '+e.roman,q.tokens))return hit(1,180,'multi');}
+ }
+ return miss;
 }
+function rankMusicSearch104(items,rawQuery,opts={}){
+ const list=Array.isArray(items)?items:[],q=prepareMusicQuery104(rawQuery),tb=typeof opts.tieBreak==='function'?opts.tieBreak:null,lim=opts.limit>0?opts.limit:0,meta=Boolean(opts.withMeta),toRow=typeof opts.toRow==='function'?opts.toRow:null;
+ if(!q.plain){const cp=list.slice();if(tb)cp.sort(tb);const sl=lim?cp.slice(0,lim):cp;return meta?sl.map(item=>({item,hit:{matched:true,tier:0,score:0,via:''}})):sl;}
+ const flt=opts.filter!==false,byTier=Boolean(opts.byTierOnly),sc=[];
+ for(let i=0;i<list.length;i++){const item=list[i],hit=scoreMusicSearch104(toRow?toRow(item):item,rawQuery);if(!flt||hit.matched)sc.push({item,hit,i});}
+ sc.sort((a,b)=>(byTier?(b.hit.tier-a.hit.tier):(b.hit.score-a.hit.score))||(tb?tb(a.item,b.item):0)||(a.i-b.i));
+ const sl=lim?sc.slice(0,lim):sc;return meta?sl:sl.map(x=>x.item);
+}
+function sortRowsWithSearch104(arr,rawQuery,cmp){
+ if(!Array.isArray(arr)||arr.length<=1)return arr;
+ if(!prepareMusicQuery104(rawQuery).plain){if(typeof cmp==='function')arr.sort(cmp);return arr;}
+ const r=rankMusicSearch104(arr,rawQuery,{filter:false,byTierOnly:true,tieBreak:cmp});
+ for(let i=0;i<r.length;i++)arr[i]=r[i];return arr;
+}
+const musicSearchMatch104=(row,raw)=>scoreMusicSearch104(row,raw).matched;
 function scheduleSearchWarm104(force=false){
  if(typeof rows==='undefined'||!Array.isArray(rows)||typeof window==='undefined')return;
  if(!force&&musicWarm104?.rows===rows)return;
- musicWarm104={rows,position:0};
- if(musicWarmHandle104)return;
+ musicWarm104={rows,position:0};if(musicWarmHandle104)return;
  const schedule=()=>{musicWarmHandle104=typeof requestIdleCallback==='function'?requestIdleCallback(step,{timeout:2000}):setTimeout(()=>step(null),40);};
- const step=deadline=>{musicWarmHandle104=0;const task=musicWarm104;if(!task||task.rows!==rows||document.hidden)return;const start=performance.now();
-  while(task.position<task.rows.length&&performance.now()-start<4&&(!deadline||deadline.didTimeout||deadline.timeRemaining()>1)){
-   const row=task.rows[task.position++],entry=musicRowIndex104(row);if(entry.roman===null)entry.roman=entry.fallback.map(romanMusicText104).join('');if(typeof creatorSearchTerms103==='function')creatorSearchTerms103(row);
-  }
-  if(task.position<task.rows.length)schedule();
- };
- schedule();
+ const step=dl=>{musicWarmHandle104=0;const t=musicWarm104;if(!t||t.rows!==rows||document.hidden)return;const s=performance.now();
+  while(t.position<t.rows.length&&performance.now()-s<4&&(!dl||dl.didTimeout||dl.timeRemaining()>1)){const r=t.rows[t.position++],e=musicRowIndex104(r);if(e.roman===null)ensureMusicRoman104(e);if(typeof creatorSearchTerms103==='function')creatorSearchTerms103(r);}
+  if(t.position<t.rows.length)schedule();
+ };schedule();
 }
 if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleSearchWarm104(true);});

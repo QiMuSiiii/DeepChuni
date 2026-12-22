@@ -816,6 +816,10 @@ function creatorHits(query,role){
 }
 function songHits(query){
  const difficulty=r=>Number(r.constant??r.level)||0;
+ if(typeof rankMusicSearch104==='function'){
+  return rankMusicSearch104(songPool(),query,{limit:24,withMeta:true,tieBreak:(a,b)=>hasScore(b)-hasScore(a)||difficulty(b)-difficulty(a)})
+   .map(({item:r,hit})=>({r,rank:hit.tier>=9?0:hit.via==='artist'?5:hit.via==='designer'?6:1}));
+ }
  return songPool().filter(r=>searchMatch(r,query)).map(r=>({r,rank:searchRank(r,query)}))
   .sort((a,b)=>a.rank-b.rank||hasScore(b.r)-hasScore(a.r)||difficulty(b.r)-difficulty(a.r)).slice(0,24);
 }

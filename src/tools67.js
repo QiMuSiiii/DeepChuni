@@ -154,7 +154,8 @@ async function openRecommendations(kind='op'){
   $('#adviceSettingsHint93').textContent=[kind==='op'?'定数 '+minC.toFixed(1)+'–'+maxC.toFixed(1):'仅理论可入 B50',poolFilter!=='all'?poolFilter:'',diffSet.size?[...diffSet].map(d=>DIFF_SHORT[Number(d)]).join('+'):'',levelSet.size?'LV '+[...levelSet].join('+'):'',search?'搜索中':'',useFilters?'当前筛选':'',sortMode==='random'?'随机推荐':sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序')].filter(Boolean).join(' · ');
   const hasFilter=diffSet.size>0||levelSet.size>0||poolFilter!=='all'||search||useFilters;
   const filterSnapshot=useFilters?filterState():null;
-  const chosen=hasFilter?cache.filter(r=>(poolFilter==='all'||r.group===poolFilter)&&(diffSet.size===0||diffSet.has(String(r.level_index)))&&(levelSet.size===0||levelSet.has(String(r.level)))&&(!search||searchMatch(r,search))&&(!useFilters||matchesCategory(r,filterSnapshot)&&listFilter(r))):cache;
+  const rawChosen=hasFilter?cache.filter(r=>(poolFilter==='all'||r.group===poolFilter)&&(diffSet.size===0||diffSet.has(String(r.level_index)))&&(levelSet.size===0||levelSet.has(String(r.level)))&&(!search||searchMatch(r,search))&&(!useFilters||matchesCategory(r,filterSnapshot)&&listFilter(r))):cache;
+  const chosen=search&&typeof rankMusicSearch104==='function'?rankMusicSearch104(rawChosen,search,{filter:false,byTierOnly:true}):rawChosen;
   const total=Math.max(1,Math.ceil(chosen.length/pageSize));pageNumber=Math.max(1,Math.min(pageNumber,total));const visible=chosen.slice((pageNumber-1)*pageSize,pageNumber*pageSize);
   $('#adviceStatus').textContent=(sortMode==='random'?(kind==='rating'?'结合收益与目标评级达成率随机推荐（仅计入理论可入/提升 B50 谱面）。':'未 FC、未 AJ 与低分谱面更容易抽中。'):'按'+sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序')+'排列。')+' 共 '+chosen.length+' 首 · 第 '+pageNumber+' / '+total+' 页'+(kind==='op'?' · 定数 '+minC.toFixed(1)+'～'+maxC.toFixed(1):'');
   $('#adviceResults').innerHTML=visible.map(r=>{

@@ -44,7 +44,7 @@ function chartOPText(n){return opFixed(n,Number.isFinite(n)&&Math.abs(n*100-Math
 function renderEvolutionCardMetrics(){
  const cardsRoot=$('#cards');
  if(!cardsRoot)return;
- const op=cardMetric==='op',rowMap=cardsRoot.__rowMap85,sliceRows=cardsRoot.__sliceRows;
+ const op=cardMetric==='op',opVal=cardMetric==='op_value',rowMap=cardsRoot.__rowMap85,sliceRows=cardsRoot.__sliceRows;
  const order=$('#sortSelect')?.value||'',isSampleSort=order.startsWith('sample_'),metric=isSampleSort?order.slice(7):'';
  $$('#cards .scorecard').forEach(el=>{
   const k=el.dataset.key,idx=Number(el.dataset.rowIndex);
@@ -53,7 +53,10 @@ function renderEvolutionCardMetrics(){
   if(!r)return;
   const cell=el.querySelector('.cardbottom>span');
   if(cell&&r.level_index!==5){
-   if(op){
+   if(opVal){
+    const validOp=r.played!==false&&Number.isFinite(r.op);
+    cell.innerHTML='<span class="card-op-metric">OP <b>'+(validOp?opFixed(r.op,3):'—')+'</b><small>'+(validOp&&r.maxOp>0?opFixed(r.op/r.maxOp*100)+'% · 满 '+opFixed(r.maxOp):(r.played===false?'未游玩':'资料不足'))+'</small></span>';
+   }else if(op){
     cell.innerHTML='<span class="card-op-metric">OP <b>'+chartOPText(r.op)+'</b> / '+opFixed(r.maxOp)+'<small>'+((Number.isFinite(r.op)&&r.maxOp>0)?opFixed(r.op/r.maxOp*100)+'% · 差 '+chartOPText(Math.max(0,r.maxOp-r.op)):'资料不足')+'</small></span>';
    }else if(tab!=='op'){
     cell.innerHTML=(r.fittedMode?'拟合 RT ':'RATING ')+ratingMarkup(r.rating);
@@ -277,7 +280,7 @@ function homeTitleGoalHtml(all){
 function renderEvolutionRecordTools(){
  if(tab!=='records')return;
  const tools=$('#recordsTools');if(!tools||$('#evolutionRecordTools'))return;
- tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option></select></label><details class="insight-tool-menu"><summary>工具箱</summary><div><button type="button" class="tool-menu-item" data-tool="rating">推 Rating</button><button type="button" class="tool-menu-item" data-tool="op">补 OP</button><button type="button" class="tool-menu-item" data-tool="todo">待打清单</button><button type="button" class="tool-menu-item" data-tool="sandbox">B50 模拟沙盒</button><button type="button" class="tool-menu-item" data-tool="versions">定数变化</button><button type="button" class="tool-menu-item" data-tool="draw">随机抽曲</button><button type="button" class="tool-menu-item" data-tool="export">导出分表</button><button type="button" class="tool-menu-item insight-all-tools-btn" data-tool="all-tools">全部工具…</button></div></details></div>');
+ tools.insertAdjacentHTML('beforeend','<div class="insight-record-tools" id="evolutionRecordTools"><label class="metric-switch">卡片显示 <select id="cardMetric"><option value="rating">Rating</option><option value="op">OVER POWER</option><option value="op_value">OP 数值</option></select></label><details class="insight-tool-menu"><summary>工具箱</summary><div><button type="button" class="tool-menu-item" data-tool="rating">推 Rating</button><button type="button" class="tool-menu-item" data-tool="op">补 OP</button><button type="button" class="tool-menu-item" data-tool="todo">待打清单</button><button type="button" class="tool-menu-item" data-tool="sandbox">B50 模拟沙盒</button><button type="button" class="tool-menu-item" data-tool="versions">定数变化</button><button type="button" class="tool-menu-item" data-tool="draw">随机抽曲</button><button type="button" class="tool-menu-item" data-tool="export">导出分表</button><button type="button" class="tool-menu-item insight-all-tools-btn" data-tool="all-tools">全部工具…</button></div></details></div>');
  $('#cardMetric').value=cardMetric;$('#cardMetric').onchange=e=>{cardMetric=e.target.value;localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));renderCards();};
  tools.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const a=b.dataset.tool;b.closest('details').open=false;if(a==='op'||a==='rating')openRecommendations(a);else if(a==='todo')runHomeTool('todo');else if(a==='sandbox')runHomeTool('sandbox');else if(a==='versions')openVersionImpact();else if(a==='draw')openRandomSet(3);else if(a==='feedback')openFeedbackDialog();else if(a==='export')openShareExport('b50');else if(a==='all-tools')openToolboxDialog(false);});
 }
@@ -443,8 +446,8 @@ async function openTolerancePicker(initial=null){
  body.innerHTML='<label>搜索曲名<input id="toleranceSearch" type="search" placeholder="曲名 / 曲师 / 谱师 / 别名"></label><select id="toleranceChart" size="6" aria-label="选择谱面"></select><div id="toleranceResult"></div>';
  const show=()=>{const r=all.find(r=>key(r)===$('#toleranceChart').value);$('#toleranceResult').innerHTML=r?toleranceMarkup(r):'没有匹配谱面';};
  const search=()=>{
-  const q=normalizedAliasText($('#toleranceSearch').value);
-  const filtered=all.filter(r=>!q||searchMatch(r,$('#toleranceSearch').value)).sort((a,b)=>b.level_index-a.level_index||b.constant-a.constant).slice(0,100);
+  const rawQ=$('#toleranceSearch').value;
+  const filtered=typeof rankMusicSearch104==='function'?rankMusicSearch104(all,rawQ,{limit:100,tieBreak:(a,b)=>b.level_index-a.level_index||(b.constant||0)-(a.constant||0)}):all.filter(r=>!normalizedAliasText(rawQ)||searchMatch(r,rawQ)).sort((a,b)=>b.level_index-a.level_index||b.constant-a.constant).slice(0,100);
   $('#toleranceChart').innerHTML=filtered.map(r=>'<option value="'+key(r)+'"'+(typeof songTitleLangAttr200==='function'?songTitleLangAttr200(r.title):'')+'>'+esc(r.title)+' · '+DIFF[r.level_index]+' '+esc(r.level)+'</option>').join('');
   if(initial&&filtered.some(r=>key(r)===key(initial))){
    $('#toleranceChart').value=key(initial);
@@ -540,31 +543,9 @@ function setupCalculatorSongAutocomplete(){
   if(!q){results.classList.remove('open');results.innerHTML='';return;}
   const scoped=analysisRows();
   const all=!scoped.length&&!isEarlyHistoricalConstant(constantVersion)&&catalog?rowsForCharts(chartsForCatalog(catalog),effectiveScores(),preferences()):scoped;
-  const scoreRow=r=>{
-   if(String(r.id)===raw)return 1000;
-   let best=0;
-   const tn=normFn(r.title);
-   if(tn===q)best=950;else if(tn.startsWith(q))best=830;else if(tn.includes(q))best=710;
-   const aliases=(aliasIndex.get(Number(r.id))||[]).concat(r.aliases||[]);
-   for(const a of aliases){
-    const an=normFn(a);
-    if(an===q){best=Math.max(best,920);break;}
-    if(an.startsWith(q))best=Math.max(best,790);
-    else if(an.includes(q))best=Math.max(best,660);
-   }
-   const py=pinyinData[r.id]||[];
-   for(const p of py){
-    const pn=normFn(p);
-    if(pn===q){best=Math.max(best,750);break;}
-    if(pn.startsWith(q))best=Math.max(best,620);
-    else if(pn.includes(q))best=Math.max(best,520);
-   }
-   if(!best&&typeof searchMatch==='function'&&searchMatch(r,raw))best=420;
-   return best;
-  };
-  const scored=[];
-  for(const r of all){const sc=scoreRow(r);if(sc>0)scored.push({r,sc});}
-  const matched=scored.sort((a,b)=>(b.sc-a.sc)||(b.r.level_index-a.r.level_index)||((b.r.constant||0)-(a.r.constant||0))).slice(0,35).map(x=>x.r);
+  const matched=typeof rankMusicSearch104==='function'
+   ?rankMusicSearch104(all,raw,{limit:35,tieBreak:(a,b)=>(b.level_index-a.level_index)||((b.constant||0)-(a.constant||0))})
+   :all.filter(r=>searchMatch(r,raw)).sort((a,b)=>(b.level_index-a.level_index)||((b.constant||0)-(a.constant||0))).slice(0,35);
   if(!matched.length){
    results.innerHTML='<div class="calc-song-empty139">未找到匹配乐曲（支持曲名、曲师、谱师、别名与拼音）</div>';
    results.classList.add('open');
@@ -619,7 +600,7 @@ function applyEvolution(){
  const metrics=profileScopedMetrics();if(metrics?.rating){const evoRt120=ratingTier(metrics.rating.value);$('#playerRating').textContent=metrics.rating.value==null?'—':fixed(metrics.rating.value);$('#playerRating').className='rating-tone rating-'+evoRt120.id+(evoRt120.legacyPL?' rating-pl':'');$('#playerRatingTier').textContent=metrics.rating.value==null?'':'【'+ratingLabel(metrics.rating.value)+'】';}
  renderHomeNextGoals();renderEvolutionRecordTools();
  if(siteUser&&current.ownerId===siteUser.id&&!current.sourceId&&String(current.key).startsWith('import-')&&!$('#saveLocalToCloud')){$('#profilePage').insertAdjacentHTML('beforeend','<button class="btn gold" id="saveLocalToCloud">将本机成绩保存到账号</button>');$('#saveLocalToCloud').onclick=saveLocalFileToAccount;}
- const sort=$('#sortSelect');if(sort&&!sort.dataset.evolutionSort){sort.dataset.evolutionSort='1';const prior=sort.onchange;sort.insertAdjacentHTML('beforeend','<option value="sample_sssp">chunirec SSS+ 率</option><option value="sample_aj">chunirec AJ 率</option>');sort.onchange=e=>{if(sort.value.startsWith('sample_'))ensureInsightStats().then(()=>render()).catch(()=>toast('公开样本暂不可用'));if(sort.value==='op'){cardMetric='op';localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));}prior?.call(sort,e);if($('#cardMetric'))$('#cardMetric').value=cardMetric;renderEvolutionCardMetrics();};}
+ const sort=$('#sortSelect');if(sort&&!sort.dataset.evolutionSort){sort.dataset.evolutionSort='1';const prior=sort.onchange;sort.insertAdjacentHTML('beforeend','<option value="sample_sssp">chunirec SSS+ 率</option><option value="sample_aj">chunirec AJ 率</option>');sort.onchange=e=>{if(sort.value.startsWith('sample_'))ensureInsightStats().then(()=>render()).catch(()=>toast('公开样本暂不可用'));if(sort.value==='op'||sort.value==='op_value'){cardMetric=sort.value;localStorage.setItem('chuni-card-metric',JSON.stringify(cardMetric));}prior?.call(sort,e);if($('#cardMetric'))$('#cardMetric').value=cardMetric;renderEvolutionCardMetrics();};}
  if($('#bindBtn')){$('#bindBtn').textContent='数据源';$('#bindBtn').onclick=()=>{if(siteUser){renderAccountCenter();show('siteAccountDialog');}else show('bindDialog');};}
  if($('#globalSync'))$('#globalSync').hidden=!siteUser;
  const quickTarget=typeof preferredQuickSyncSource==='function'?preferredQuickSyncSource():null;
@@ -648,4 +629,4 @@ render=function(){evolutionRenderBase();applyEvolution();};
 
 
 const evolutionRankingBase=renderRankingList;
-renderRankingList=function(){evolutionRankingBase();const field=$('#sortSelect').value;if(recordsView==='all'&&field.startsWith('sample_')){const metric=field.slice(7);list.sort((a,b)=>compareSortValues(sampleChartRates(findChunirecChart(insightStatsIndex,a))?.[metric],sampleChartRates(findChunirecChart(insightStatsIndex,b))?.[metric],scoreSortDirection));renderCards();}};
+renderRankingList=function(){evolutionRankingBase();const field=$('#sortSelect').value;if(recordsView==='all'&&field.startsWith('sample_')){const metric=field.slice(7);const cmp=(a,b)=>compareSortValues(sampleChartRates(findChunirecChart(insightStatsIndex,a))?.[metric],sampleChartRates(findChunirecChart(insightStatsIndex,b))?.[metric],scoreSortDirection);if(typeof sortRowsWithSearch104==='function')sortRowsWithSearch104(list,$('#searchInput')?.value,cmp);else list.sort(cmp);renderCards();}};

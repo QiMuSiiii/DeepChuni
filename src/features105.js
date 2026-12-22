@@ -1420,34 +1420,11 @@ function resolveTodoRatingSpec231(chart,rawRt,ver){
   msg:`定数 ${c.toFixed(1)} · 单曲 RT ${res.achievedRt.toFixed(2)} 需至少 ${res.minScore.toLocaleString()} 分${rk?`（${rk}）`:''}${already?` · 当前 ${chart.score.toLocaleString()} 已达标`:''}`
  };
 }
-function todoSongTitleMatches164(song,rawQuery){
- const raw=String(rawQuery||'').trim();
- if(!raw)return 1;
- const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
- const q=normFn(raw);
- if(!q)return 1;
- if(String(song.id)===raw)return 1000;
- let best=0;
- const tNorm=normFn(song.title||'');
- if(tNorm===q)best=950;
- else if(tNorm.startsWith(q))best=830;
- else if(tNorm.includes(q))best=710;
- const aliases=typeof aliasIndex!=='undefined'&&aliasIndex instanceof Map?(aliasIndex.get(song.id)||[]):[];
- for(const a of aliases){
-  const an=normFn(a);
-  if(an===q){best=Math.max(best,920);break;}
-  if(an.startsWith(q))best=Math.max(best,790);
-  else if(an.includes(q))best=Math.max(best,660);
- }
- const py=typeof pinyinData==='object'&&pinyinData?(pinyinData[song.id]||[]):[];
- for(const p of py){
-  const pn=normFn(p);
-  if(pn===q){best=Math.max(best,750);break;}
-  if(pn.startsWith(q))best=Math.max(best,620);
-  else if(pn.includes(q))best=Math.max(best,520);
- }
- return best;
+function todoSongTitleMatches164(s,q){
+ const r=String(q||'').trim();if(!r)return 1;
+ return typeof scoreMusicSearch104==='function'?scoreMusicSearch104(s,r).score:0;
 }
+function todoSongTitleFastMatch166(s,q,raw=''){return q?todoSongTitleMatches164(s,raw||q):1;}
 let todoSongCatalogCache166=null;
 function getTodoSongCatalog166(allRows){
  const aliasCount=typeof aliasIndex!=='undefined'&&aliasIndex?aliasIndex.size:0;
@@ -1474,44 +1451,6 @@ function getTodoSongCatalog166(allRows){
  allUniqueSongs.sort((a,b)=>b.maxConst-a.maxConst||a.title.localeCompare(b.title,'ja'));
  todoSongCatalogCache166={rows:allRows,aliasCount,aVer,songMap,chartMap,allUniqueSongs};
  return todoSongCatalogCache166;
-}
-function todoSongTitleFastMatch166(song,q,rawQuery=''){
- if(!q)return 1;
- const normFn=typeof searchNorm173==='function'?searchNorm173:normalizedAliasText;
- if(rawQuery&&String(song.id)===String(rawQuery).trim())return 1000;
- if(!song._norm){
-  const tNorm=normFn(song.title||'');
-  const aNorm=normFn(song.artist||'');
-  const aliases=typeof aliasIndex!=='undefined'&&aliasIndex?(aliasIndex.get(song.id)||[]):[];
-  const aliasNorms=[];
-  for(const a of aliases){const an=normFn(a);if(an)aliasNorms.push(an);}
-  const py=typeof pinyinData==='object'&&pinyinData?(pinyinData[song.id]||[]):[];
-  const pyNorms=[];
-  for(const p of py){const pn=normFn(p);if(pn)pyNorms.push(pn);}
-  const hay=[tNorm,aNorm,...aliasNorms,...pyNorms].join(' ');
-  song._norm={tNorm,aNorm,aliases,py,aliasNorms,pyNorms,hay};
- }
- const {tNorm,aNorm,aliasNorms,pyNorms,hay}=song._norm;
- let best=0;
- if(tNorm===q)best=950;
- else if(tNorm.startsWith(q))best=850;
- else if(tNorm.includes(q))best=710;
- for(const an of aliasNorms){
-  if(an===q){best=Math.max(best,920);break;}
-  if(an.startsWith(q))best=Math.max(best,790);
-  else if(an.includes(q))best=Math.max(best,660);
- }
- for(const pn of pyNorms){
-  if(pn===q){best=Math.max(best,750);break;}
-  if(pn.startsWith(q))best=Math.max(best,620);
-  else if(pn.includes(q))best=Math.max(best,520);
- }
- if(best<500&&aNorm&&aNorm.includes(q))best=500;
- if(best<480&&rawQuery){
-  const tokens=typeof searchTokens173==='function'?searchTokens173(rawQuery):[q];
-  if(tokens.length>1&&tokens.every(tok=>hay.includes(tok)))best=Math.max(best,480);
- }
- return best;
 }
 let todoFastB50Cache171=null;
 function getTodoFastB50171(allRows,region,ver){
