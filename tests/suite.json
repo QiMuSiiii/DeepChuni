@@ -2,6 +2,7 @@
   "comment": "Every tests/*.mjs runs, except helpers and the entries in exclude; each of those needs a reason. render: the render service's tests, run by the blocking CI job of that name (they need Chromium's headless shell and CJK fonts).",
   "helpers": [
     "preview-server",
+    "annual-report-studio",
     "lxns79-fixture",
     "frontend-support67",
     "fish77-fixture",

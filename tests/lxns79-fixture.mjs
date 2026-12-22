@@ -23,7 +23,7 @@ export async function lxnsFixture79(){
    if(url.pathname.endsWith('/bests'))return response({bests:[record],new_bests:[],selections:[]});
    if(url.pathname.endsWith('/recents'))return response([record]);
    if(url.pathname.endsWith('/characters'))return response([{id:480,name:'明坂 芹菜',level:107,is_favorite:true},{id:500,name:'天王洲 なずな',level:52},{id:9999999,name:'测试装备角色',level:47},{id:0,name:'チュウニペンギン',level:3}]);
-   if(url.pathname.endsWith('/trend'))return response([{rating:15.4,date:'2026-11-12T00:00:00Z'},{rating:15.5,date:'2026-11-13T00:00:00Z'}]);
+   if(url.pathname.endsWith('/trend'))return response(url.searchParams.get('version')==='23000'?[{rating:16.9,date:'2026-08-30T00:00:00Z'}]:[{rating:15.4,date:'2026-11-12T00:00:00Z'},{rating:15.5,date:'2026-11-13T00:00:00Z'}]);
    if(url.pathname.endsWith('/heatmap'))return response({'2026-11-12':4,'2026-11-13':7});
    if(url.pathname.match(/\/(?:trophy|character|plate|icon)\/\d+$/))return response({id:101,name:'测试收藏品',required:[{rank:'sss',difficulties:[3],songs:[{id:song.id,title:song.title}]}]});
    return response({name:'落雪完整成绩测试 · 非真实玩家',friend_code:123456789012345,rating:15.5,upload_time:'2026-11-12T15:00:00Z',rating_possession:'normal',level:12,character:state.character||{id:9999999,level:47}});

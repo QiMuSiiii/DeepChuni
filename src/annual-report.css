@@ -1,151 +1,175 @@
 @layer components {
- #annualReportDialog.ar-dialog { width:min(1240px,calc(100vw - 24px)); max-width:calc(100vw - 16px); height:min(900px,calc(100dvh - 24px)); max-height:calc(100dvh - 16px); padding:0; overflow:hidden; color:var(--ds-ink); background:var(--ds-l1-bg); border:1px solid var(--ds-border-ctrl,#92a7be); border-radius:18px; }
+ #annualReportDialog.ar-dialog { width:min(1480px,calc(100vw - 24px)); max-width:calc(100vw - 16px); height:min(940px,calc(100dvh - 24px)); max-height:calc(100dvh - 16px); padding:0; overflow:hidden; color:var(--ds-ink); background:var(--ds-l1-bg); border:1px solid var(--ds-border-ctrl,#92a7be); border-radius:var(--ds-r-lg,16px); }
  #annualReportDialog[open] { display:flex; flex-direction:column; }
- #annualReportDialog *, .ar-subdialog *, .ar-lightbox * { box-sizing:border-box; }
+ #annualReportDialog *, .ar-lightbox * { box-sizing:border-box; }
  #annualReportDialog .dialoghead { position:static; flex:none; margin:0; padding:9px 16px; gap:10px; border-bottom:1px solid var(--ds-border-ctrl,#92a7be); }
  #annualReportDialog .dialoghead h2 { flex:1; min-width:0; white-space:nowrap; font-size:18px; margin:0; line-height:1.3; }
  #annualReportDialog .dialoghead button { flex:none; width:auto; }
- .ar-workspace { display:grid; grid-template-columns:minmax(0,.92fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:18px; padding:16px; min-height:0; flex:1; overflow:hidden; container-type:size; }
- .ar-preview-zone { position:sticky; top:0; min-width:0; align-self:start; }
- .ar-preview { padding:12px; border:1px solid var(--ds-border-ctrl,#9aabc1); border-radius:12px; background:var(--ds-l2-bg); }
- .ar-preview-bar { display:flex; justify-content:center; gap:6px; padding:8px 0; }
- #annualReportDialog .ar-stage { display:flex; align-items:center; justify-content:center; padding:12px; border:0; min-width:0; max-width:100%; width:100%; background:var(--ds-l2-bg); background-image:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--ar-glow,var(--ds-accent)) 15%,var(--ds-l3-bg)),var(--ds-l2-bg)); cursor:default; border-radius:8px; }
- #ar-canvas { display:block; width:auto; height:auto; max-width:100%; max-height:calc(100cqh - 110px); border-radius:3px; box-shadow:0 3px 6px #1018281a,0 12px 28px #10182826; }
- .ar-surface { position:relative; max-width:100%; width:fit-content; min-width:0; }
- .ar-layers { position:absolute; inset:0; overflow:hidden; }
- #annualReportDialog .ar-layers button { position:absolute; padding:0; min-width:0; min-height:0; border:0; border-radius:4px; background:transparent; box-shadow:none; cursor:grab; touch-action:none; user-select:none; }
- #annualReportDialog .ar-layers button:is(:hover,:focus-visible,[aria-pressed="true"]) { outline:2px dashed #0477f8; outline-offset:-2px; box-shadow:inset 0 0 0 2px white; }
- #annualReportDialog .ar-layers button:active { cursor:grabbing; }
- .ar-layer-choice { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; }
- .ar-slots,.ar-parts { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
- #annualReportDialog :is(.ar-slots,.ar-parts) button { position:relative; min-width:0; display:grid; justify-items:center; align-items:center; border-radius:8px; overflow:hidden; background:linear-gradient(135deg,color-mix(in srgb,var(--ar-glow) 14%,var(--ds-l3-bg)),var(--ds-l2-bg)); color:inherit; border:1px solid var(--ds-border-ctrl); padding:0; font-size:11px; cursor:pointer; }
- #annualReportDialog .ar-slots button { aspect-ratio:1; width:100%; }
- .ar-slots img { position:absolute; width:100%; height:100%; inset:0; object-fit:cover; }
- .ar-slots img.ar-contain { object-fit:contain; }
- .ar-slots strong { position:absolute; top:2px; left:2px; padding:1px 4px; background:#111832db; color:white; border-radius:4px; font-size:10px; z-index:1; }
- .ar-slots span { padding-top:10px; font-weight:700; font-size:clamp(10px,1vw,14px); }
- #annualReportDialog :is(.ar-slots,.ar-pills) button[aria-pressed="true"] { outline:2px solid var(--ds-accent); outline-offset:1px; }
- .ar-parts { max-height:228px; overflow:auto; grid-template-columns:repeat(auto-fit,minmax(96px,1fr)); }
- #annualReportDialog .ar-parts button { padding:4px 2px; font-size:11px; white-space:nowrap; }
- .ar-parts span { display:grid; width:100%; height:44px; }
- .ar-parts img { grid-area:1/1; width:100%; height:44px; min-width:0; object-fit:contain; }
- .ar-pills i { display:inline-block; margin-right:3px; width:10px; height:10px; border-radius:50%; border:1px solid var(--ds-border-ctrl); }
- .ar-characters button { display:flex; align-items:center; gap:3px; }
- .ar-characters img { width:26px; height:30px; object-fit:contain; }
- .ar-tools button { flex:1; min-width:44px; }
- .ar-editor { min-width:0; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:2px 6px 8px 3px; }
- .ar-draft-actions { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
- #annualReportDialog .btn { width:auto; margin:0; min-height:32px; display:inline-flex; justify-content:center; align-items:center; padding:6px 10px; font-size:12px; white-space:nowrap; }
- .ar-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; border-radius:9px; background:var(--ds-l2-bg); margin-bottom:12px; }
- #annualReportDialog .ar-tabs button { min-width:0; border:1px solid transparent; padding:8px 3px; border-radius:6px; font-size:12px; font-weight:600; white-space:nowrap; background:transparent; color:inherit; cursor:pointer; }
- #annualReportDialog .ar-tabs button[aria-selected="true"] { background:var(--ds-l3-bg); color:var(--ds-ink); border-color:var(--ds-border-ctrl); box-shadow:inset 0 -2px var(--ds-accent); }
- .ar-editor-body { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; }
- .ar-editor-body h3 { font-size:13px; margin:5px 0 0; }
+ #annualReportDialog .btn { width:auto; margin:0; min-height:34px; display:inline-flex; justify-content:center; align-items:center; padding:6px 12px; font-size:13px; line-height:1.2; white-space:nowrap; }
+ #annualReportDialog .ar-sr { position:absolute; width:1px; height:1px; min-height:0; margin:-1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+ .ar-workspace { display:grid; grid-template-columns:minmax(0,1fr) clamp(340px,32%,440px); grid-template-rows:minmax(0,1fr); min-height:0; flex:1; overflow:hidden; }
+ .ar-preview { display:flex; min-width:0; min-height:0; padding:16px; overflow:auto; overscroll-behavior:contain; background:var(--ds-l2-bg); }
+ .ar-surface { position:relative; flex:none; width:100%; margin:auto; aspect-ratio:16/9; }
+ .ar-surface[data-layout="poster"] { max-width:640px; aspect-ratio:9/16; }
+ .ar-surface[data-layout="card"] { max-width:640px; aspect-ratio:4/5; }
+ #ar-canvas { display:block; width:100%; height:100%; box-shadow:0 2px 12px #10182833; }
+ #annualReportDialog .ar-open { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; cursor:zoom-in; }
+ #annualReportDialog .ar-open:focus-visible { outline:3px solid var(--ds-accent); outline-offset:2px; }
+ .ar-layers { position:absolute; inset:0; pointer-events:none; }
+ #annualReportDialog .ar-layers [data-ar-layer] { position:absolute; margin:0; padding:0; border:0; border-radius:4px; background:none; box-shadow:none; outline:0 dashed color-mix(in srgb,var(--ds-accent) 60%,transparent); pointer-events:auto; touch-action:none; cursor:grab; }
+ #annualReportDialog[data-tab="decor"] .ar-layers [data-ar-layer], #annualReportDialog .ar-layers [data-ar-layer]:hover { outline-width:1px; }
+ #annualReportDialog .ar-layers [data-ar-layer]:is([aria-pressed="true"],:focus-visible) { outline:2px solid var(--ds-accent); }
+ #annualReportDialog .ar-layers [data-ar-layer]:active { cursor:grabbing; }
+ /* The dot is 22px; the area that reacts to a finger is larger. */
+ #annualReportDialog .ar-grip { position:absolute; display:grid; place-items:center; width:22px; height:22px; min-height:0; margin:-11px 0 0 -11px; padding:0; border:2px solid #fff; border-radius:50%; background:var(--ds-accent); box-shadow:0 1px 5px #0f172a80; color:#fff; font:700 15px/1 var(--ui-font); pointer-events:auto; touch-action:none; cursor:nwse-resize; }
+ #annualReportDialog .ar-grip::before { content:""; position:absolute; inset:-11px; border-radius:50%; }
+ #annualReportDialog .ar-grip[data-ar-grip="remove"] { background:#dc2626; cursor:pointer; }
+ #annualReportDialog .ar-grip:focus-visible { outline:2px solid var(--ds-accent); outline-offset:2px; }
+
+ .ar-editor { display:flex; flex-direction:column; min-width:0; min-height:0; border-left:1px solid var(--ds-border-2,#a6b6ca); }
+ .ar-tabs { flex:none; display:flex; padding:0 12px; border-bottom:1px solid var(--ds-border-2,#a6b6ca); }
+ #annualReportDialog .ar-tabs button { flex:1 1 auto; min-width:0; min-height:44px; margin:0; padding:0 4px; border:0; border-bottom:2px solid transparent; border-radius:0; background:none; box-shadow:none; color:var(--ds-ink-2); font-size:14px; font-weight:500; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
+ #annualReportDialog .ar-tabs button[aria-selected="true"] { border-bottom-color:var(--ds-accent); color:var(--ds-ink); font-weight:700; }
+ .ar-editor-body { flex:1; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:24px; min-width:0; min-height:0; padding:16px; overflow-y:auto; overscroll-behavior:contain; }
+ .ar-section { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; min-width:0; }
+ .ar-section-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+ .ar-section-head h3 { margin:0; font-size:14px; font-weight:700; line-height:1.4; }
+ .ar-section small { color:var(--ds-ink-2); font-size:12px; }
+ .ar-inline, .ar-pills { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
  .ar-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
- .ar-field { display:flex; flex-direction:column; min-width:0; margin:0; gap:5px; font-size:12px; }
- .ar-field > span { opacity:.85; line-height:1.5; }
- #annualReportDialog .ar-field input, #annualReportDialog .ar-field select, #annualReportDialog .ar-field textarea { width:100%; min-width:0; max-width:100%; margin:0; border:1px solid var(--ds-border-ctrl,#93a6be); border-radius:7px; background:var(--ds-l3-bg); color:inherit; padding:8px 9px; font:inherit; line-height:1.4; box-shadow:none; }
- #annualReportDialog .ar-field input[type="range"] { padding:8px 0; height:36px; border:0; background:transparent; accent-color:var(--ds-accent); }
- #annualReportDialog .ar-field input[type="file"] { font-size:11px; }
- #annualReportDialog .ar-field input[type="checkbox"] { width:18px; height:18px; padding:0; accent-color:var(--ds-accent); }
- #annualReportDialog .ar-field textarea { resize:vertical; min-height:50px; }
- .ar-field.ar-check { justify-content:center; flex-direction:row; align-items:center; gap:10px; }
+ .ar-fields.ar-custom-trophy { grid-template-columns:96px minmax(0,1fr); }
  .ar-wide { grid-column:1/-1; }
- .ar-themes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
- #annualReportDialog .ar-themes button { display:flex; align-items:center; min-width:0; gap:7px; padding:9px 7px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:8px; background:transparent; color:inherit; cursor:pointer; font-size:11px; text-align:left; }
- #annualReportDialog .ar-themes button span { min-width:0; line-height:1.4; white-space:nowrap; font-weight:700; }
- .ar-trophy-head,.ar-trophy-tools { display:flex; align-items:center; gap:10px; }
- .ar-trophy-head h3 { margin:0; }
- .ar-trophy-tools .ar-field { flex:1; }
- .ar-custom-trophy { grid-template-columns:88px minmax(0,1fr); }
- .ar-trophies { max-height:168px; overflow:auto; font-size:12px; }
- #annualReportDialog .ar-trophies button { display:flex; align-items:center; gap:8px; width:100%; padding:5px 7px; border:1px solid transparent; border-radius:6px; background:transparent; color:inherit; text-align:left; font:inherit; white-space:normal; overflow-wrap:anywhere; cursor:pointer; }
- .ar-trophies button.is-art-trophy { padding:4px 6px; }
- .ar-trophies img.ar-trophy-sticker { display:block; height:28px; width:auto; max-width:100%; object-fit:contain; object-position:left center; }
- .ar-trophies i { flex:none; min-width:34px; padding:1px 3px; font:700 10px/1.5 var(--ui-font); text-align:center; border:1px solid; border-radius:4px; color:#171420; }
- .ar-trophies i[data-plate="ultima"] { color:#111116; border-color:#e11d48; }
- #annualReportDialog :is(.ar-themes,.ar-tabs,.ar-trophies,.ar-trophy-head) button { touch-action:manipulation; min-height:34px; }
- #annualReportDialog :is(.ar-themes,.ar-tabs,.ar-trophies,.ar-trophy-head) button:focus-visible { outline:2px solid var(--ds-accent-ring); outline-offset:-2px; }
+ #annualReportDialog .ar-field { display:flex; flex-direction:column; min-width:0; margin:0; gap:4px; font-size:12px; font-weight:400; }
+ .ar-field > span { color:var(--ds-ink-2); font-size:12px; line-height:1.5; }
+ #annualReportDialog .ar-field :is(input,select,textarea) { width:100%; min-width:0; max-width:100%; min-height:34px; margin:0; padding:6px 9px; border:1px solid var(--ds-border-ctrl,#93a6be); border-radius:var(--ds-r-sm,8px); background:var(--ds-l3-bg); color:inherit; font-family:inherit; font-size:14px; font-weight:400; line-height:1.45; box-shadow:none; }
+ #annualReportDialog .ar-field textarea { resize:vertical; min-height:58px; }
+ #annualReportDialog .ar-field input[type="range"] { padding:0; min-height:28px; border:0; background:transparent; accent-color:var(--ds-accent); }
+ #annualReportDialog .ar-field.ar-check { flex-direction:row; align-items:center; gap:8px; min-height:34px; cursor:pointer; }
+ #annualReportDialog .ar-inline .ar-check { margin-right:8px; }
+ #annualReportDialog .ar-check input[type="checkbox"] { flex:none; width:18px; height:18px; min-height:0; padding:0; accent-color:var(--ds-accent); }
+ #annualReportDialog .ar-check span { color:inherit; font-size:13px; }
+ #annualReportDialog .ar-upload { position:relative; cursor:pointer; }
+ .ar-upload span { font-size:13px; }
+ .ar-upload:focus-within { outline:2px solid var(--ds-accent); outline-offset:2px; }
+
+ #annualReportDialog :is(.ar-layouts,.ar-themes,.ar-pills,.ar-parts,.ar-trophies,.ar-slots) button { margin:0; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:var(--ds-r-sm,8px); background:none; box-shadow:none; color:inherit; font-weight:500; cursor:pointer; touch-action:manipulation; }
+ #annualReportDialog :is(.ar-layouts,.ar-themes,.ar-pills,.ar-trophies,.ar-slots) button[aria-pressed="true"], #annualReportDialog .ar-slots button[aria-expanded="true"] { border-color:var(--ds-accent); box-shadow:inset 0 0 0 1px var(--ds-accent); background:color-mix(in srgb,var(--ds-accent) 10%,transparent); }
+ #annualReportDialog :is(.ar-layouts,.ar-themes,.ar-pills,.ar-parts,.ar-trophies,.ar-slots,.ar-tabs,.ar-tile,.ar-kinds) button:focus-visible { outline:2px solid var(--ds-accent); outline-offset:-2px; }
  @media (hover:hover) {
-  #annualReportDialog :is(.ar-tabs,.ar-themes,.ar-trophies,.ar-trophy-head) button:hover { border-color:var(--ds-accent); }
+  #annualReportDialog :is(.ar-layouts,.ar-themes,.ar-pills,.ar-parts,.ar-trophies,.ar-slots) button:hover { border-color:var(--ds-accent); }
  }
- @media (pointer:coarse) {
-  #annualReportDialog :is(.ar-themes,.ar-tabs,.ar-trophies,.ar-trophy-head) button, #annualReportDialog .btn { min-height:40px; }
- }
- .ar-themes i { flex:none; width:24px; height:32px; border-radius:5px; background:var(--ar-swatch); border:1px solid var(--ds-border-2,#a6b6ca); box-shadow:inset 0 1px 0 #ffffff66; }
- #annualReportDialog :is(.ar-themes,.ar-trophies,.ar-trophy-head) button[aria-pressed="true"] { border-color:var(--ds-accent); box-shadow:inset 0 0 0 1px var(--ds-accent); background:color-mix(in srgb,var(--ds-accent) 8%,transparent); }
- .ar-inline,.ar-pills { display:flex; gap:6px; flex-wrap:wrap; }
- #annualReportDialog :is(.ar-pills,.ar-trophy-modes) button { border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:5px; padding:4px 7px; background:transparent; color:inherit; font-size:11px; cursor:pointer; }
- .ar-edit-card { min-width:0; margin:0; padding:10px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:10px; display:grid; gap:9px; }
- .ar-edit-card legend { padding:0 5px; font-size:12px; font-weight:700; }
- .ar-milestone { grid-template-columns:90px minmax(0,1fr); }
- .ar-song-results { display:grid; max-height:230px; overflow:auto; gap:4px; font-size:12px; }
+ #annualReportDialog .ar-pills button { width:auto; min-height:32px; padding:4px 10px; font-size:12px; white-space:nowrap; }
+ #annualReportDialog .ar-pills button:disabled { opacity:.45; cursor:default; }
+ .ar-stats b { font-weight:700; }
+ .ar-pills i { display:inline-block; margin-right:4px; width:10px; height:10px; border-radius:50%; border:1px solid var(--ds-border-ctrl); }
+
+ .ar-layouts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+ #annualReportDialog .ar-layouts button { display:grid; justify-items:center; align-content:center; gap:3px; min-width:0; min-height:92px; padding:8px 4px; font-size:13px; }
+ .ar-layouts i { border:2px solid currentColor; border-radius:3px; opacity:.7; margin:auto; }
+ .ar-shape-sheet { width:44px; height:25px; }
+ .ar-shape-poster { width:19px; height:34px; }
+ .ar-shape-card { width:26px; height:32px; }
+ .ar-layouts small { color:var(--ds-ink-2); font-size:12px; }
+ .ar-themes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+ #annualReportDialog .ar-themes button { display:grid; min-width:0; padding:4px 4px 6px; gap:4px; font-size:11px; text-align:center; }
+ .ar-themes i { display:grid; height:52px; border-radius:5px; overflow:hidden; }
+ .ar-themes img { grid-area:1/1; display:block; width:100%; height:52px; min-width:0; object-fit:cover; }
+ .ar-themes img + img { padding:5px 8px; object-fit:contain; }
+ .ar-themes span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+ .ar-player { display:flex; align-items:center; gap:12px; }
+ .ar-avatar { flex:none; width:56px; height:56px; border-radius:50%; overflow:hidden; background:var(--ds-l2-bg); border:1px solid var(--ds-border-ctrl); }
+ .ar-avatar img { display:block; width:100%; height:100%; object-fit:cover; }
+ .ar-trophies { max-height:176px; overflow:auto; overscroll-behavior:contain; display:grid; gap:2px; }
+ #annualReportDialog .ar-trophies button { display:flex; align-items:center; gap:8px; width:100%; min-height:34px; padding:5px 7px; border-color:transparent; border-radius:6px; font-size:12px; line-height:1.4; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+ .ar-trophies img.ar-trophy-sticker { display:block; height:28px; width:auto; max-width:100%; object-fit:contain; object-position:left center; }
+ .ar-trophies i { flex:none; min-width:34px; padding:1px 3px; font:700 11px/1.5 var(--ui-font); text-align:center; border:1px solid; border-radius:4px; color:#171420; }
+ .ar-trophies i[data-plate="ultima"] { color:#111116; border-color:#e11d48; }
+ .ar-tiles { display:grid; gap:8px; }
+ .ar-tile { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 34px; gap:6px; align-items:center; }
+ #annualReportDialog .ar-remove { width:34px; height:34px; margin:0; padding:0; border:0; border-radius:var(--ds-r-sm,8px); background:none; box-shadow:none; color:var(--ds-ink-2); font-size:18px; line-height:1; cursor:pointer; }
+ .ar-note { display:grid; gap:6px; }
+ #annualReportDialog .ar-note input { font-weight:700; }
+
+ .ar-slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+ #annualReportDialog .ar-slots > button { display:flex; align-items:center; gap:9px; min-width:0; width:100%; padding:6px; text-align:left; }
+ #annualReportDialog .ar-slots > button.is-empty { border-style:dashed; }
+ #annualReportDialog .ar-slots > button:is([aria-pressed="false"],:disabled) { background:none; }
+ #annualReportDialog .ar-slots > button[aria-pressed="false"] .ar-slot-art { opacity:.45; }
+ #annualReportDialog .ar-slots > button:disabled { cursor:default; }
+ .ar-slot-art { flex:none; display:grid; place-items:center; color:var(--ds-ink-2); font-size:20px; width:44px; height:44px; border-radius:6px; overflow:hidden; background:var(--ds-l2-bg); border:1px solid var(--ds-border-2); }
+ .ar-slot-art img { display:block; width:100%; height:100%; object-fit:cover; }
+ .ar-slot-art img.ar-contain { object-fit:contain; }
+ .ar-slot-text { display:grid; gap:2px; min-width:0; line-height:1.35; }
+ .ar-slot-text :is(b,small) { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+ .ar-slot-text b { font-weight:600; }
+ .ar-slot-text small { color:var(--ds-ink-2); }
+ .ar-slot-form { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:10px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:var(--ds-r-sm,8px); background:var(--ds-l2-bg); }
+ .ar-slot-nav { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; font-size:12px; color:var(--ds-ink-2); }
+ #annualReportDialog .ar-slot-nav .btn:first-child { justify-self:start; }
+ #annualReportDialog .ar-slot-nav .btn:last-child { justify-self:end; }
+ #annualReportDialog .ar-slot-nav .btn:disabled { opacity:.45; cursor:default; }
+ .ar-slot-extra { display:grid; gap:10px; }
+ .ar-titles { display:grid; gap:10px; padding:10px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:var(--ds-r-sm,8px); background:var(--ds-l2-bg); }
+ .ar-kinds { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+ #annualReportDialog .ar-kinds > * { display:grid; place-items:center; min-width:0; min-height:38px; margin:0; padding:4px 6px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:var(--ds-r-sm,8px); background:var(--ds-l3-bg); box-shadow:none; color:inherit; font-size:13px; font-weight:500; line-height:1.3; white-space:nowrap; cursor:pointer; touch-action:manipulation; }
+ #annualReportDialog .ar-kinds > :is([aria-pressed="true"],[data-on="true"]) { border-color:var(--ds-accent); box-shadow:inset 0 0 0 1px var(--ds-accent); background:color-mix(in srgb,var(--ds-accent) 12%,var(--ds-l3-bg)); }
+ .ar-song-results { display:grid; align-content:start; max-height:min(262px,40dvh); overflow:auto; overscroll-behavior:contain; gap:4px; font-size:12px; }
  .ar-song-results[hidden] { display:none; }
- #annualReportDialog .ar-song-hit { display:flex; gap:8px; min-width:0; width:100%; align-items:center; padding:5px; border:1px solid var(--ds-border-ctrl,#92a6bf); border-radius:6px; text-align:left; color:inherit; background:transparent; cursor:pointer; }
+ #annualReportDialog .ar-song-hit { display:flex; gap:8px; min-width:0; width:100%; margin:0; align-items:center; padding:5px; border:1px solid var(--ds-border-2,#92a6bf); border-radius:6px; text-align:left; color:inherit; background:transparent; box-shadow:none; cursor:pointer; }
  .ar-song-hit img { flex:none; border-radius:4px; }
  .ar-song-hit span { min-width:0; }
- .ar-song-hit strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
- .ar-song-hit small { display:block; margin-top:2px; opacity:.7; font-size:10px; }
- .ar-actions { flex:none; display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 16px; border-top:1px solid var(--ds-border-ctrl,#92a6bf); background:var(--ds-l1-bg); }
- .ar-actions > div { display:flex; flex:none; gap:6px; }
- .ar-status { font-size:11px; min-width:0; line-height:1.45; overflow-wrap:anywhere; }
+ .ar-song-hit strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; font-weight:600; }
+ .ar-song-hit small { display:block; margin-top:2px; color:var(--ds-ink-2); font-size:12px; }
+
+ .ar-parts { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:6px; }
+ #annualReportDialog .ar-parts button { display:grid; justify-items:center; min-width:0; padding:4px 2px; font-size:11px; white-space:nowrap; overflow:hidden; }
+ .ar-parts span { display:grid; width:100%; height:44px; }
+ .ar-parts img { grid-area:1/1; width:100%; height:44px; min-width:0; object-fit:contain; }
+
+ .ar-actions { flex:none; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 16px; border-top:1px solid var(--ds-border-ctrl,#92a6bf); background:var(--ds-l1-bg); }
+ .ar-actions > div { display:flex; flex:none; gap:8px; }
+ .ar-status { font-size:12px; min-width:0; line-height:1.45; color:var(--ds-ink-2); overflow-wrap:anywhere; }
+ #annualReportDialog .btn[data-confirm] { border-color:#dc2626; color:#dc2626; }
+
  dialog.ar-lightbox { position:fixed; inset:0; width:100%; height:100%; max-width:100%; max-height:100%; margin:0; padding:0; border:0; border-radius:0; background:#090e1a; color:#f8fafc; overflow:hidden; overscroll-behavior:none; }
- dialog.ar-lightbox::backdrop { background:#090e1a; }
- .ar-lb-shell { position:relative; width:100%; height:100%; display:flex; flex-direction:column; background:#090e1a; color:#f8fafc; overflow:hidden; }
- .ar-lb-bar { flex:none; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; min-height:48px; background:#111b2c; border-bottom:1px solid #334155; color:#f8fafc; z-index:2; }
- .ar-lb-title { flex:1; min-width:0; font-size:14px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#f8fafc; }
- .ar-lb-controls { flex:none; display:flex; align-items:center; gap:6px; }
- .ar-lb-btn { flex:none; width:auto; margin:0; min-height:32px; padding:5px 10px; border-radius:8px; border:1px solid #475569; background:#1e293b; color:#f8fafc; font:600 12px/1.2 var(--ui-font,sans-serif); white-space:nowrap; cursor:pointer; touch-action:manipulation; }
- .ar-lb-btn[hidden] { display:none; }
- .ar-lb-btn[aria-pressed="true"] { border-color:#38bdf8; background:#0369a1; color:#fff; }
- .ar-lb-btn.is-close { border-color:#64748b; background:#334155; color:#fff; }
- .ar-zoom-stage { position:relative; flex:1; min-height:0; overflow:hidden; background:#090e1a; touch-action:none; overscroll-behavior:none; user-select:none; -webkit-user-select:none; contain:layout paint size; }
- .ar-zoom-stage img { position:absolute; top:0; left:0; display:block; max-width:none; max-height:none; margin:0; border-radius:0; box-shadow:none; transform-origin:0 0; backface-visibility:hidden; will-change:transform; pointer-events:none; -webkit-user-drag:none; }
- .ar-zoom-stage[data-zoom="fit"] { cursor:zoom-in; }
- .ar-zoom-stage[data-zoom="2x"] { cursor:grab; }
- .ar-zoom-stage[data-zoom="2x"].is-dragging { cursor:grabbing; }
- .ar-zoom-stage[data-zoom="rotate"] { cursor:zoom-out; }
- dialog.ar-subdialog { width:min(430px,calc(100vw - 24px)); color:var(--ds-ink); background:var(--ds-l1-bg); }
- .ar-picker-options { display:grid; gap:8px; padding:16px; }
+ .ar-zoom-stage { display:flex; width:100%; height:100%; background:#090e1a; overflow:auto; overscroll-behavior:none; touch-action:pan-x pan-y; user-select:none; -webkit-user-select:none; scrollbar-width:none; }
+ .ar-zoom-stage canvas { display:block; flex:none; margin:auto; cursor:zoom-in; }
+ .ar-lightbox[data-zoom="in"] canvas { cursor:zoom-out; }
+ .ar-lb-close { position:absolute; top:max(12px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); width:auto; min-height:40px; margin:0; padding:0 16px; border:1px solid #ffffff59; border-radius:999px; background:#0f172ae6; color:#fff; font:600 14px/1 var(--ui-font,sans-serif); cursor:pointer; touch-action:manipulation; }
+ .ar-lb-close:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+
+ @media (pointer:coarse) {
+  #annualReportDialog :is(.btn,.ar-remove,.ar-check,.ar-pills button,.ar-kinds > *) { min-height:40px; }
+ }
  @media (max-width:959px) {
-  .ar-workspace { display:flex; flex-direction:column; gap:0; padding:0; }
-  .ar-preview-zone { flex:none; align-self:stretch; }
-  .ar-preview { padding:0; border:0; border-radius:0; }
-  #annualReportDialog .ar-stage { padding:0; border-radius:0; }
-  #ar-canvas { max-height:min(34dvh,250px,45cqh); border-radius:0; }
-  #ar-canvas[data-layout="sheet"] { max-height:clamp(25cqh,100cqh - 240px,56cqh); }
-  .ar-preview-bar { padding:6px 0; }
-  .ar-editor { flex:1; padding:4px 10px 12px; }
-  .ar-draft-actions,.ar-tabs { margin-bottom:6px; }
-  .ar-actions { padding:6px 10px; }
+  .ar-workspace { display:flex; flex-direction:column; }
+  .ar-preview { flex:none; max-height:44%; padding:0; }
+  .ar-surface[data-layout] { max-width:none; }
+  .ar-editor { flex:1; border-left:0; border-top:1px solid var(--ds-border-2,#a6b6ca); }
+  .ar-editor-body { padding:14px 12px; }
+  .ar-actions { padding:8px 12px; }
+ }
+ @media (min-width:600px) and (max-width:959px) and (min-height:501px) {
+  .ar-preview { max-height:50%; }
  }
  @media (max-width:599px) {
   #annualReportDialog.ar-dialog { width:calc(100vw - 8px); max-width:calc(100vw - 8px); height:calc(100dvh - 12px); max-height:calc(100dvh - 12px); border-radius:12px; }
-  #annualReportDialog .dialoghead { padding:6px 10px; }
-  .ar-actions { flex-wrap:wrap; gap:4px; }
+  #annualReportDialog .dialoghead { padding:6px 12px; }
+  .ar-tabs { padding:0 6px; }
+  .ar-actions { flex-direction:column; align-items:stretch; gap:6px; }
   .ar-status:empty { display:none; }
-  .ar-actions > div { width:100%; }
   .ar-actions .btn { flex:1; }
  }
  @media (max-height:500px) and (min-width:600px) {
   #annualReportDialog.ar-dialog { height:calc(100dvh - 12px); max-height:calc(100dvh - 12px); }
-  #annualReportDialog .dialoghead { padding:5px 12px; }
-  .ar-workspace { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1fr); gap:8px; padding:6px; }
-  .ar-preview-zone { align-self:start; }
-  .ar-preview { padding:0; border:0; }
-  #annualReportDialog .ar-stage { padding:0; }
-  #ar-canvas, #ar-canvas[data-layout="sheet"] { max-height:calc(100cqh - 56px); }
-  .ar-preview-bar { padding:6px 0; }
-  .ar-editor { padding:2px 5px; }
-  .ar-actions { padding:6px 10px; }
- }
- @media (max-width:359px) {
-  #annualReportDialog .dialoghead h2 { font-size:16px; }
-  .ar-themes { gap:5px; }
-  #annualReportDialog .ar-themes button { font-size:11px; padding:7px 4px; gap:4px; }
-  .ar-themes i { width:18px; }
-  #annualReportDialog .ar-tabs button { font-size:11px; }
-  .ar-draft-actions { gap:4px; }
-  #annualReportDialog .ar-draft-actions button { font-size:11px; padding:6px; }
+  #annualReportDialog .dialoghead { padding:4px 12px; }
+  .ar-workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .ar-preview { max-height:none; padding:6px; }
+  .ar-editor { border-top:0; border-left:1px solid var(--ds-border-2,#a6b6ca); }
+  #annualReportDialog .ar-tabs button { min-height:38px; }
+  .ar-actions { padding:5px 12px; }
  }
 }
