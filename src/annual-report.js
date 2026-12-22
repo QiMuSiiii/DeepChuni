@@ -111,14 +111,17 @@ function defaults(){
 function migrate(raw){
  const str=k=>typeof raw[k]==='string'?raw[k].trim():'';
  if(str('playerName')==='星野 · 示例玩家'&&str('answer6').startsWith('谢谢每一位给我让位'))return {};
- const list=k=>Array.isArray(raw[k])?raw[k].filter(v=>v&&typeof v==='object'):[];
- const manual=raw.source==='玩家自填',out={edited:[]};
+ const list=k=>Array.isArray(raw[k])?raw[k].filter(v=>v&&typeof v==='object').map(v=>Object.fromEntries(Object.entries(v).map(([key,value])=>[key,value??'']))):[];
+ const manual=raw.source==='玩家自填',named=str('playerName')&&str('playerName')!=='我的 CHUNITHM'&&raw.source!=='演示档案填充',out={edited:[]};
  for(const k of ['theme','layout','bgOpacity','showAvatar','layers'])if(raw[k]!==undefined)out[k]=raw[k];
  const keep=(k,v)=>{if(v){out[k]=v;out.edited.push(k);}};
  if(!/^\d{4}中二结算报告吧！$/.test(str('title')))keep('title',str('title'));
- if(manual&&str('playerName')!=='我的 CHUNITHM')keep('playerName',str('playerName'));
+ if(named&&(manual||str('playerName')!==profilePlayerName()))keep('playerName',str('playerName'));
  keep('avatarData',str('avatarData'));
  if(raw.trophyMode==='custom'){keep('trophyText',str('trophyText'));out.trophyMode='custom';out.trophyStyle=raw.trophyStyle;}
+ else if(named&&!['NEW COMER','每一次出勤，都值得被记住',defaultPlayerTrophy().text].includes(str('trophyText'))){
+  keep('trophyText',str('trophyText'));out.trophyStyle=raw.trophyStyle;out.trophyArt=str('trophyArt')||resolveAnnualTrophyArt({name:str('trophyText')});
+ }
  const keyword=str('keyword')==='我的年度关键词'?'':str('keyword');
  const meta=/当前档案成绩|非真实年度统计/.test(str('playerMeta'))?'':str('playerMeta');
  out.playerMeta=[meta,keyword,str('tags')].filter(Boolean).join(' · ');
@@ -141,7 +144,11 @@ function migrate(raw){
  out.off=Object.keys(BEST).slice(Math.max(0,MAX_SLOTS-slots.length));
  const generated=['玩家 OP','年度活跃','站内活跃','已游玩谱面','高光达成'];
  const tiles=list('tiles').filter(v=>v.value&&v.value!=='—'&&!generated.includes(v.label)).map(v=>({...v,auto:Object.keys(TILE_LABELS).find(k=>TILE_LABELS[k]===v.label)||''}));
- if(manual)for(const [k,old] of [['ratingStart','ratingStart'],['rating2026','ratingEnd']])keep(k,ratingValue(str(old)));
+ // A draft filled from the profile keeps the numbers that differ from what was filled in.
+ const journey=raw.annualSummary?.ratingJourney||{},differs=(value,filled)=>value&&(manual||value!==ratingValue(Number(filled).toFixed(2)));
+ const start=ratingValue(str('ratingStart')),end=ratingValue(str('ratingEnd')),typed=differs(start,journey.start);
+ if(typed)keep('ratingStart',start);
+ if(typed||manual||journey.current!=null&&differs(end,journey.current))keep('rating2026',end);
  if(tiles.length){out.tiles=tiles;out.edited.push('tiles');}
  return out;
 }
@@ -183,11 +190,12 @@ function normalize(input){
 let draft,dialog,canvas,scene,timer;
 let activeTab='content',renderSerial=0,pendingRender=Promise.resolve(),refreshSerial=0;
 let selected=-1,slotIndex=-1,choosing=false,category='notes',drag=null,summary=null,history=null,resetTimer=0;
-const images=new Map(),records=new Map();
+const images=new Map(),missing=new Set(),records=new Map();
 const copyDraft=source=>({...source,...Object.fromEntries(['tiles','picks','best','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(message){if(dialog)dialog.querySelector('.ar-status').textContent=message;}
-function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));}catch{status('浏览器存储已满，修改无法自动保存，请尽快保存图片');}}
+let stored=true;
+function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));stored=true;}catch{stored=false;status('浏览器存储已满，修改无法自动保存，请尽快保存图片');}}
 const isEdited=key=>draft.edited.includes(key);
 const markEdited=key=>{if(!isEdited(key))draft.edited.push(key);};
 function valueAt(path){return path.split('.').reduce((a,k)=>a?.[k],draft);}
@@ -300,12 +308,13 @@ function fillBest(played=playedRows()){
  draft.best=Object.entries(BEST).map(([auto,label])=>({auto,label,...slotContent(),...found[auto]}));
 }
 async function refresh(){
+ const say=message=>{if(stored)status(message);};
  const serial=++refreshSerial,owner=current?.key,user=siteUser?.id,id=user+':'+owner;
  const saved=records.get(id)||{};records.set(id,saved);
  const show=()=>{summary=saved.summary||null;history=saved.history||null;applyProfile();persist();syncEditor();schedule();};
  show();
- if(current?.demo||current?.demoScope||!user){status('当前是演示档案，绑定数据源后会换成你的成绩');return;}
- if(!playedRows().length){status('这个档案还没有成绩，同步后会自动填入');return;}
+ if(current?.demo||current?.demoScope||!user){say('当前是演示档案，绑定数据源后会换成你的成绩');return;}
+ if(!playedRows().length){say('这个档案还没有成绩，同步后会自动填入');return;}
  const source=(typeof cloudSources!=='undefined'?cloudSources:[]).find(v=>v.id===current.sourceId);
  let failed=false;
  // Each request fills in its own part as soon as it arrives; only what was found is kept.
@@ -320,10 +329,10 @@ async function refresh(){
   const points=list.map(p=>({time:Date.parse(p.date),value:Number(p.rating)})).filter(p=>Number.isFinite(p.time)&&p.value>0).sort((a,b)=>a.time-b.time);
   return points.length?points:null;
  }));
- status('已读取当前档案，正在读取 '+YEAR+' 年记录…');
+ say('已读取当前档案，正在读取 '+YEAR+' 年记录…');
  await Promise.all(jobs);
  if(serial!==refreshSerial)return;
- status(failed?'已读取当前档案':saved.summary||saved.history?'已读取当前档案和 '+YEAR+' 年记录':'已读取当前档案，'+YEAR+' 年没有其他记录');
+ say(failed?'已读取当前档案':saved.summary||saved.history?'已读取当前档案和 '+YEAR+' 年记录':'已读取当前档案，'+YEAR+' 年没有其他记录');
 }
 
 // Editor.
@@ -964,6 +973,8 @@ window.openAnnualReportDialog=function(){
  if(!isAnnualReportVisible())return;
  if(!dialog)makeDialog();
  if(!draft){try{draft=normalize(JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'));}catch{draft=defaults();}}
+ // Artwork that failed to load gets another chance each time the report is opened.
+ missing.forEach(url=>images.delete(url));missing.clear();
  activeTab='content';selected=slotIndex=-1;choosing=false;editor();dialog.querySelector('.ar-editor-body').scrollTop=0;DialogStack.open(dialog);void refresh();
 };
 
@@ -1009,7 +1020,7 @@ function cover(ctx,img,x,y,w,h){const scale=Math.max(w/img.width,h/img.height);c
 function contain(ctx,img,x,y,w,h){const scale=Math.min(w/img.width,h/img.height);ctx.drawImage(img,x+(w-img.width*scale)/2,y+(h-img.height*scale)/2,img.width*scale,img.height*scale);}
 function loadImage(url){
  if(!url)return Promise.resolve(null);if(images.has(url))return images.get(url);
- const p=new Promise(resolve=>{const img=new Image();let done=false;const end=v=>{if(done)return;done=true;clearTimeout(timeout);resolve(v);};const timeout=setTimeout(()=>{img.src='';end(null);},8000);img.onload=()=>end(img.naturalWidth?img:null);img.onerror=()=>end(null);img.src=url;});
+ const p=new Promise(resolve=>{const img=new Image();let done=false;const end=v=>{if(done)return;done=true;clearTimeout(timeout);if(!v)missing.add(url);resolve(v);};const timeout=setTimeout(()=>{img.src='';end(null);},8000);img.onload=()=>end(img.naturalWidth?img:null);img.onerror=()=>end(null);img.src=url;});
  images.set(url,p);if(images.size>60)images.delete(images.keys().next().value);return p;
 }
 function circle(c,x,y,r,fill,stroke,width=1){

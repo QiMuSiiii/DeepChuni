@@ -237,7 +237,8 @@ try{
  assert.ok(await page.locator('.ar-lb-close').evaluate(b=>{const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b;}),'The close button stays reachable while zoomed');
  await picture.click();assert.ok(Math.abs((await picture.boundingBox()).width-fit.width)<2);
  await page.keyboard.press('Escape');await page.waitForFunction(()=>DialogStack.top().id==='annualReportDialog');
- assert.equal(await picture.evaluate(c=>c.width),0,'Closing releases the bitmap');
+ // The bitmap is released when the close event arrives, a moment after the dialog is gone.
+ await page.waitForFunction(()=>document.querySelector('#ar-lightbox canvas').width===0);
  // Trophies: a pictured title is drawn from the game asset, and the default comes back on reset.
  const sticker=await page.evaluate(()=>{
   const trophy=trophyData.find(t=>t.art&&t.name==='Spirit of ORIGIN');
@@ -530,6 +531,16 @@ try{
  assert.deepEqual(migrated.notes.map(n=>n.text),['3月 首破 17\n《Air》听到前奏就想进机厅','糊了','全 SSS+','一年总结\n感谢：机厅朋友']);
  assert.equal(migrated.notes[1].title,'自定义遗憾');assert.deepEqual(migrated.tiles.map(t=>t.value),['68 天']);
  assert.deepEqual(migrated.picks.slice(0,2).map(v=>[v.label,v.caption,v.level]),[['最喜欢的歌曲Top1','Grievous Lady',''],['年度本命曲','Air','3']]);
+ await reset();await page.keyboard.press('Escape');
+ // A draft the previous version filled from the profile: what was changed afterwards stays, what was filled in is read again.
+ const refilled=async change=>{
+  await page.evaluate(change=>localStorage.setItem('chuni-annual-report-draft:v1',JSON.stringify({theme:'mate',layout:'sheet',year:'2026',title:'2026中二结算报告吧！',playerName:profilePlayerName(),source:'当前档案与站内年度统计',
+   ratingStart:'15.25',ratingEnd:'17.01',annualSummary:{ratingJourney:{start:15.25,current:17.01}},trophyMode:'owned',trophyText:'NEW COMER',trophyStyle:'normal',trophyArt:'',tiles:[],songs:[],top10:[{label:null,caption:null}],...change})),change);
+  await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>current&&!queryBusy);await page.evaluate(()=>window.openAnnualReportDialog());await inspect('refilled');return draft();
+ };
+ let kept=await refilled({});assert.deepEqual(kept.edited,[]);assert.deepEqual([kept.ratingStart,kept.rating2026],['','']);
+ kept=await refilled({playerName:'改过的名字',ratingStart:'16.10',trophyText:'选过的称号',trophyStyle:'gold'});
+ assert.deepEqual([kept.playerName,kept.ratingStart,kept.rating2026,kept.trophyText,kept.trophyStyle],['改过的名字','16.10','17.01','选过的称号','gold']);
  await reset();await page.keyboard.press('Escape');
  // Signed-in profile with site records.
  const registration=await page.request.post(server.url+'/api/auth/register',{headers:{Origin:server.url},data:{username:'annual_studio_test',password:'annual-studio-test-2026',displayName:'年报测试玩家'}});assert.equal(registration.status(),201);
