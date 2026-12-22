@@ -51,7 +51,7 @@ async function resumeLXNSRegistration84(){
   try{
    const fields=Object.fromEntries(new FormData(form)),result=await api('/api/oauth/lxns/register',{method:'POST',body:JSON.stringify({...fields,ticket})});
    await refreshSession();if(!siteUser||siteUser.id!==result.user?.id&&!result.complete)throw Error('请刷新页面核实登录状态，或使用刚设置的用户名密码登录');
-   clear();await selectSessionPlayer('cloud-'+result.sourceId);tab='profile';render();dialog.close();toast('注册成功，落雪成绩已绑定');
+   clear();await selectSessionPlayer('cloud-'+result.sourceId,true);tab='profile';render();dialog.close();toast('注册成功，落雪成绩已绑定');
   }catch(error){$('#lxnsRegisterError').textContent=error.message;}finally{busy=false;submit.disabled=false;submit.textContent='注册并绑定成绩';}
  };
  $('#lxnsRegisterExisting').onclick=async()=>{try{await api('/api/oauth/lxns/register',{method:'DELETE',body:JSON.stringify({ticket})});clear();dialog.close();authMode='login';renderAccountCenter();show('siteAccountDialog');}catch(error){$('#lxnsRegisterError').textContent=error.message;}};

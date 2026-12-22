@@ -221,7 +221,15 @@ async function setQuickSyncSource(sourceId){
  await refreshSession();
  return quickSyncSourceId;
 }
-async function loadCloud(id){const data=await api('/api/sources/'+id);const account={...data,key:'cloud-'+id,time:Date.parse(data.meta.readAt)||Date.now()};accounts=accounts.filter(a=>a.key!==account.key);accounts.push(account);activate(account);return account;}
+// The source chosen last is kept with the account, so every device opens it. Requests follow each other: when several
+// sources are tried in a row, the last one stays.
+let rememberTask=Promise.resolve();
+function rememberSource(id){
+ if(!siteUser||siteUser.preferences?.viewSource===id)return;
+ siteUser.preferences={...siteUser.preferences,viewSource:id};
+ rememberTask=rememberTask.then(()=>api('/api/account/preferences',{method:'PUT',body:JSON.stringify({viewSource:id})})).catch(()=>{});
+}
+async function loadCloud(id,chosen=true){const data=await api('/api/sources/'+id);const account={...data,key:'cloud-'+id,time:Date.parse(data.meta.readAt)||Date.now()};accounts=accounts.filter(a=>a.key!==account.key);accounts.push(account);activate(account,chosen);return account;}
 async function syncCloud(id){toast('正在读取数据源成绩…');try{const data=await api('/api/sources/'+id+'/sync',{method:'POST',body:'{}'});accounts=accounts.filter(a=>a.sourceId!==id);const a={...data,key:'cloud-'+id,time:Date.now()};accounts.push(a);activate(a);await refreshSession();toast('同步完成');}catch(e){toast(e.message);}}
 const sourceExportMenuMarkup=(a,v)=>`<details class="source-export-menu" data-esc-peel><summary class="source-export-toggle">导出 ▾</summary><div class="source-export-popover"><button type="button" class="source-export-opt" ${a}="${esc(v)}" data-export-format="json">导出 JSON</button><button type="button" class="source-export-opt" ${a}="${esc(v)}" data-export-format="csv">导出 CSV</button></div></details>`;
 async function exportCloudSourceRecords(s,f,b){try{if(typeof window.__dcExportCloudSource!=='function')await ensureChunk198('import');await window.__dcExportCloudSource(s,f,b);}catch(e){toast('导出失败：'+(e?.message||'请重试'));}}
@@ -358,7 +366,7 @@ async function init(){
   const cnBaseFromQuery=useSingleCnBoot&&qData?{...qData,meta:{...qData.meta,version:Number(qData.meta?.availabilityVersion||24000),requestedVersion:Number(qData.meta?.availabilityVersion||24000)}}:null;
   catalog=useSingleCnBoot?cnBaseFromQuery:data;if(cnBaseFromQuery&&typeof baseCatalog!=='undefined')baseCatalog=cnBaseFromQuery;if(trophiesRes?.trophies)trophyData=trophiesRes.trophies;if(qData?.songs){queryCatalog=qData;queryBusy=false;queryError='';activeQueryKey=libraryRegion+':'+constantVersion;}
   makeCharts();setupFilters();tab='profile';calculator();if(!document.body.dataset.controlsReady){installFeatureControls();document.body.dataset.controlsReady='1';}
-  const callbackSource=['fish','lxns','prod-snapshot'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'));document.body.classList.remove('app-loading','boot-failed');
+  const callbackSource=['fish','lxns','prod-snapshot'].includes(new URL(location.href).searchParams.get('linked'))?new URL(location.href).searchParams.get('source'):null;await selectSessionPlayer(callbackSource?'cloud-'+callbackSource:localStorage.getItem('chuni-active'),!!callbackSource);document.body.classList.remove('app-loading','boot-failed');
   const qqExport=new URL(location.href).searchParams,qqKind=qqExport.get('qqExport'),qqLevel=qqExport.get('level');
   if(['constants','scores'].includes(qqKind)&&/^\d{1,2}\+?$/.test(qqLevel||'')){
    if(qqKind==='scores'&&(!siteUser||current?.empty))toast('登录并选择已同步的档案后，即可导出分数表。');

@@ -1,0 +1,135 @@
+// The annual report shows the same profile as the home page: the chosen source, the merge strategy and the region.
+// Scores come from stand-ins for 落雪 and 水鱼 through real binding and syncing; the expected numbers are worked out here.
+import assert from 'node:assert/strict';
+import {server,browser,errors,run} from './annual-report-studio.mjs';
+import {upstreams} from './score-upstreams.mjs';
+
+const up=upstreams(),DB=server.DB,URLS=server.url,day=(m,d)=>Date.parse(`2026-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}T04:00:00Z`);
+const catalogOf=async query=>(await (await fetch(URLS+'/api/catalog/query?'+query)).json());
+const [cn,jp]=await Promise.all([catalogOf('region=cn&constantVersion=24527&withWe=1'),catalogOf('region=jp&constantVersion=25500')]);
+const masters=c=>c.songs.filter(s=>!s.disabled&&!s.deleted).flatMap(s=>(s.difficulties||[]).filter(d=>d.difficulty===3&&Number(d.level_value)>=13.5).map(d=>({id:s.id,title:s.title,c:Number(d.level_value)}))).sort((a,b)=>b.c-a.c||a.id-b.id);
+const known=new Set(up.charts.map(c=>c.id)),shared=masters(cn).filter(c=>known.has(c.id)),cnIds=new Set(cn.songs.map(s=>s.id)),jpOnly=masters(jp).filter(c=>!cnIds.has(c.id));
+assert.ok(shared.length>200&&jpOnly.length>30&&cn.worldsEndSongs.length>3);
+const marks=[null,'fullcombo','alljustice'],score=(chart,value,mark=0)=>({chart,score:value,mark:marks[mark]});
+// 落雪 has charts 0–119 and 水鱼 80–199, each better on some of the shared ones. Then one play reaches both sites (90),
+// one only 落雪 (30), and the biggest rise only 水鱼, on a chart 落雪 does not have (190).
+// Harder charts are SSS+ already, because a song that answers one title is not used for the next.
+const better=(list,changes)=>list.map(r=>changes[shared.indexOf(r.chart)]?{...r,score:changes[shared.indexOf(r.chart)]}:r);
+const early={
+ lxns:better(shared.slice(0,120).map((c,i)=>score(c,1004000+i*37%50*100,i%9?+(i%4===0):2)),{1:1009500,30:1006000,90:1000000}),
+ fish:better(shared.slice(80,200).map((c,j)=>{const i=j+80;return score(c,1004000+i*37%50*100+(i%3?-2500:1000),i%7?+(i%5===0):2);}),{81:1009500,90:1001000,190:990000})
+};
+const late={lxns:better(early.lxns,{30:1008000,90:1009200}),fish:better(early.fish,{90:1009200,190:1009900})};
+const synced=late.fish.map(r=>({...r,score:1009500}));
+const rank=mark=>marks.indexOf(mark??null);
+function merged(strategy,own,other){
+ const all=new Map(own.map(r=>[r.chart.id,{...r}]));
+ if(strategy!=='single')for(const r of other){const held=all.get(r.chart.id);if(!held)all.set(r.chart.id,{...r});else if(strategy==='best'){held.score=Math.max(held.score,r.score);if(rank(r.mark)>rank(held.mark))held.mark=r.mark;}}
+ return [...all.values()];
+}
+const counted=list=>({played:list.length,sssp:list.filter(r=>r.score>=1009000).length,sss:list.filter(r=>r.score>=1007500).length,aj:list.filter(r=>rank(r.mark)>1).length,fc:list.filter(r=>r.mark).length});
+// Every register, binding and sync counts against the visitor's limit, which is not what is tested here.
+const calm=()=>DB.prepare('DELETE FROM auth_attempts').run();
+
+async function visitor(name,modes){
+ const ctx=await browser.newContext({viewport:{width:1440,height:900}}),page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(name+': '+e.message));
+ const post=async(path,data)=>{await calm();const r=await page.request.post(URLS+path,{headers:{Origin:URLS},data});assert.ok(r.ok(),path+' '+await r.text());return r.json();};
+ await post('/api/auth/register',{username:name,password:'annual-sources-2026',displayName:name});
+ const user=(await (await page.request.get(URLS+'/api/session')).json()).user,ids={};
+ for(const mode of modes)ids[mode]=(await post('/api/sources',{mode,token:name})).sourceId;
+ const requests=[];page.on('request',r=>requests.push(new URL(r.url()).pathname+new URL(r.url()).search));
+ const ready=()=>page.waitForFunction(()=>typeof current!=='undefined'&&current?.sourceId&&!queryBusy&&queryCatalog,{},{timeout:30000});
+ const visit=async()=>{await page.goto(URLS+'/',{waitUntil:'domcontentloaded'});await ready();};
+ const status=text=>page.waitForFunction(text=>document.querySelector('.ar-status')?.textContent.includes(text),text,{timeout:10000});
+ const read=()=>page.evaluate(()=>{
+  const d=JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')),text=q=>document.querySelector(q)?.textContent??'',number=v=>Number(String(v).replaceAll(',',''));
+  document.querySelector('[data-ar-tab="info"]').click();const stat=k=>text(`[data-ar-stat="${k}"] b`);
+  return {counts:Object.fromEntries(['played','sssp','sss','aj','fc'].map(k=>[k,number(stat(k))||0])),growth:number(stat('opGain').replace('+',''))||0,rating:d.ratingNow,start:d.ratingStart,end:d.rating2026,level:d.level,plays:d.plays,trend:d.trend,
+   gain:d.picks.find(v=>v.auto==='gain'),tile:d.tiles.find(t=>t.auto==='opGain'),source:text('.ar-source'),status:text('.ar-status'),
+   home:{rating:text('#playerRating'),played:number(text('#sqStatPlayed')),sssp:number(text('#sqStatSssp')),aj:number(text('#sqStatAj'))}};
+ });
+ const open=async(done='已读取当前档案')=>{await page.evaluate(()=>window.openAnnualReportDialog());await status(done);return read();};
+ const close=()=>page.evaluate(()=>document.querySelector('#annualReportDialog').close());
+ const use=async id=>{await page.evaluate(id=>loadCloud(id),id);await page.waitForFunction(id=>current.sourceId===id,id);};
+ const strategy=m=>page.evaluate(m=>{renderAccountCenter();document.querySelector(`[data-merge-opt351="${m}"]`).click();},m);
+ // The report must agree with what the home page shows, whatever the numbers are.
+ const agrees=(r,note)=>assert.deepEqual([r.rating,r.counts.played,r.counts.sssp,r.counts.aj],[r.home.rating,r.home.played,r.home.sssp,r.home.aj],'Same as the home page '+note);
+ return {ctx,page,post,user,ids,requests,visit,ready,status,read,open,close,use,strategy,agrees};
+}
+const days=async(id,list)=>{const rows=(await DB.prepare('SELECT id FROM source_snapshots WHERE source_id=? ORDER BY id').bind(id).all()).results;assert.equal(rows.length,list.length);for(const [i,row] of rows.entries())await DB.prepare('UPDATE source_snapshots SET recorded_at=? WHERE id=?').bind(list[i],row.id).run();};
+const snapshot=async(ids,n)=>{for(let i=0;i<60;i++){if((await DB.prepare('SELECT COUNT(*) AS n FROM source_snapshots WHERE source_id IN (?,?)').bind(ids.personal,ids.fish).first()).n>=n)return;await new Promise(r=>setTimeout(r,50));}assert.fail('Snapshots were not written');};
+
+// Each source as the current one, with each strategy; then a sync while the page stays open.
+async function strategies(){
+ const name='sources_both',we=cn.worldsEndSongs.slice(0,3).map(s=>({...score({id:s.id,title:s.title},1010000),level:5}));
+ up.set('lxns:'+name,[...early.lxns,...we],{profile:{level:20,reborn_count:2},trend:{23000:[{date:'2026-01-05T04:00:00Z',rating:15.02},{date:'2026-08-30T04:00:00Z',rating:16.17},{date:'2026-09-20T04:00:00Z',rating:14}]}});up.set('fish:'+name,early.fish);
+ const {ctx,page,post,ids,requests,visit,open,close,use,strategy,agrees}=await visitor(name,['personal','fish']);
+ await snapshot(ids,2);up.set('lxns:'+name,[...late.lxns,...we]);up.set('fish:'+name,late.fish);
+ for(const id of [ids.personal,ids.fish])await post(`/api/sources/${id}/sync`,{});
+ await snapshot(ids,4);await days(ids.personal,[day(9,12),day(11,20)]);await days(ids.fish,[day(10,3),day(11,21)]);
+ await visit();
+ const label={personal:'落雪',fish:'水鱼'},site={personal:'lxns',fish:'fish'};
+ for(const own of ['personal','fish']){
+  const other=own==='fish'?'personal':'fish';await use(ids[own]);
+  for(const mode of ['single','best','primary_fill']){
+   await strategy(mode);await page.waitForFunction(n=>document.querySelector('#sqStatPlayed').textContent===String(n),merged(mode,late[site[own]],late[site[other]]).length);
+   requests.length=0;const r=await open(),note=label[own]+' '+mode,before=merged(mode,early[site[own]],early[site[other]]),now=merged(mode,late[site[own]],late[site[other]]),alone=mode==='single';
+   assert.deepEqual(r.counts,counted(now),note);agrees(r,note);
+   assert.equal(r.source,'数据源：'+label[own]+' · '+{single:'单源',best:`最优（含${label[other]}）`,primary_fill:`补全（含${label[other]}）`}[mode]);
+   // Growth compares two whole profiles, so plays that both sites received count once.
+   const op=await page.evaluate(lists=>lists.map(list=>calculateOP(rowsForCharts(chartsForCatalog(queryCatalog),list,preferences(),queryCatalog.meta.version,queryCatalog),true).op),[before,now].map(list=>list.map(v=>({id:v.chart.id,level_index:3,score:v.score,full_combo:v.mark}))));
+   assert.ok(op[1]>op[0]&&Math.abs(r.growth-(op[1]-op[0]))<.011,note+' '+JSON.stringify([r.growth,op]));assert.equal(r.tile.caption,own==='fish'&&alone?'自 10 月 3 日起':'自 9 月 12 日起');
+   const rise=now.map(v=>[v.chart.id,v.score-(before.find(b=>b.chart.id===v.chart.id)?.score??v.score)]).sort((a,b)=>b[1]-a[1])[0];
+   assert.equal(r.gain.songId,String(rise[0]),note);assert.ok(r.gain.badge.includes(`+${rise[1].toLocaleString('en-US')} 分`),r.gain.badge);
+   // 水鱼 has no level and no Rating history. They are only taken from 落雪 where it is merged.
+   const lxns=own==='personal'||!alone;assert.equal(r.level,lxns?'20':'',note);assert.deepEqual([r.start,r.end],lxns?['15.02','16.17']:['',''],note);
+   if(!lxns)assert.ok(!requests.some(v=>v.includes('kind=trend')),note);assert.deepEqual(r.trend.map(v=>v[0]),lxns?own==='personal'&&alone||mode==='primary_fill'&&own==='personal'?[1,8,9,11]:mode==='best'?[1,8,9,10,11]:[1,8,10,11]:[10,11],note);
+   // The picture itself does not name the source.
+   assert.ok(!(await page.locator('#ar-canvas').evaluate(c=>JSON.stringify(c.reportText||[]))).includes('水鱼'));
+   await close();
+  }
+ }
+ // After a sync the report opened before shows the new profile, and so does the other source that merges it.
+ up.set('fish:'+name,synced);await calm();await strategy('best');await page.evaluate(id=>syncCloud(id),ids.fish);await page.waitForFunction(id=>current.sourceId===id&&!syncBusy,ids.fish);
+ let r=await open();assert.deepEqual(r.counts,counted(merged('best',synced,late.lxns)));agrees(r,'after a sync');await close();
+ await use(ids.personal);await page.waitForFunction(n=>document.querySelector('#sqStatSssp').textContent===String(n),counted(merged('best',late.lxns,synced)).sssp);
+ r=await open();assert.deepEqual(r.counts,counted(merged('best',late.lxns,synced)));agrees(r,'merged after a sync');
+ // The source chosen last opens on every device, also on one that showed another before.
+ const other=await browser.newContext({storageState:{cookies:await ctx.cookies(),origins:[{origin:URLS,localStorage:[{name:'chuni-active',value:'cloud-'+ids.fish}]}]}}),fresh=await other.newPage();
+ await page.evaluate(()=>rememberTask);
+ await fresh.goto(URLS+'/',{waitUntil:'domcontentloaded'});await fresh.waitForFunction(()=>typeof current!=='undefined'&&current?.sourceId);assert.equal(await fresh.evaluate(()=>current.sourceId),ids.personal);
+ await other.close();await ctx.close();
+}
+// The merged source is slow, fails, and comes back while the report is open.
+async function arrival(){
+ const name='sources_late';up.set('lxns:'+name,late.lxns);up.set('fish:'+name,late.fish);
+ const {ctx,page,ids,visit,status,read,open,close,agrees}=await visitor(name,['personal','fish']);
+ let release,mode='wait';const gate=new Promise(resolve=>{release=resolve;});
+ await page.addInitScript(id=>{localStorage.setItem('chuni-merge-strategy-105','"best"');localStorage.setItem('chuni-active',id);},'cloud-'+ids.personal);
+ await page.route('**/api/sources/'+ids.fish,async r=>{if(mode==='wait')await gate;if(mode==='fail')return r.fulfill({status:503,json:{error:'busy'}});return r.continue();});
+ await visit();let r=await open('正在读取水鱼的成绩');assert.deepEqual(r.counts,counted(late.lxns));assert.equal(r.tile,undefined,'No growth is claimed before every source is there');
+ mode='fail';release();await status('水鱼的成绩读取失败');const retry=page.locator('[data-ar-action="retry"]');assert.ok(await retry.isVisible());
+ mode='ok';await retry.click();await status('已读取当前档案');r=await read();assert.deepEqual(r.counts,counted(merged('best',late.lxns,late.fish)));agrees(r,'after a late source');assert.ok(await retry.isHidden());await close();
+ // Records that cannot be read are named, and can be asked for again.
+ let broken=true;await page.route('**/growth?kind=annual**',v=>broken?v.fulfill({status:503,json:{error:'busy'}}):v.continue());
+ r=await open('读取失败');assert.equal(r.status,'2026 年记录读取失败');assert.deepEqual(r.counts,counted(merged('best',late.lxns,late.fish)));
+ broken=false;await retry.click();await status('已读取当前档案');await ctx.close();
+}
+// A 日服 card is counted with the 日服 catalog on every page.
+async function region(){
+ const name='sources_card';up.set('lxns:'+name,late.lxns,{profile:{level:20}});
+ const {ctx,page,ids,user,visit,open,close,strategy,agrees}=await visitor(name,['personal']),card=crypto.randomUUID(),now=Date.now();
+ const plays=[...jpOnly.slice(0,20).map((c,i)=>score(c,1009100+i,i%5?0:2)),...shared.slice(0,15).map((c,i)=>score(c,1007600+i))],scores=plays.map((r,i)=>({id:r.chart.id,level_index:3,score:r.score,full_combo:r.mark,play_count:i+1}));
+ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at,bound_at,preferences,source_tag) VALUES(?,?,'rinnet','rinnet','rin-1','x',?,?,?,'{}','other')").bind(card,user.id,JSON.stringify({player:{name:'日服卡',rating:12.3,total_play_count:321},scores,recents:[],jsonCatalog:'jp',meta:{provider:'RinNET',readAt:new Date().toISOString()}}),now,now).run();
+ for(const [at,rating] of [[day(10,2),11.5],[day(12,1),12.3]])await DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(card,at,'f'+at,JSON.stringify({region:'jp',rating,op:1}),'[]','[]').run();
+ await page.addInitScript(id=>localStorage.setItem('chuni-active',id),'cloud-'+card);await visit();
+ const seen=[];for(const tab of ['profile','records']){
+  await page.locator(`.tabs [data-tab="${tab}"]`).click();const r=await open();assert.deepEqual(r.counts,counted(plays),tab);agrees(r,'日服 '+tab);assert.equal(r.source,'数据源：RinNET · 单源');
+  assert.deepEqual([r.trend,r.plays,r.level],[[[10,11.5],[12,12.3]],'321','']);seen.push(r.rating);await close();
+ }
+ assert.equal(seen[0],seen[1]);
+ // Merging adds the scores of the CN source. Its level and Rating belong to another scale.
+ await strategy('best');await page.waitForFunction(()=>Number(document.querySelector('#sqStatPlayed').textContent)>35);const r=await open();
+ assert.equal(r.counts.played,merged('best',plays,late.lxns).length);agrees(r,'日服 merged');assert.deepEqual([r.source,r.level,r.start,r.trend],['数据源：RinNET · 最优（含落雪）','','',[[10,11.5],[12,12.3]]]);await ctx.close();
+}
+await run('annual-report-sources-browser: 2 sources × 3 strategies, sync, late and failing sources, 日服 card',[strategies],[arrival,region]);

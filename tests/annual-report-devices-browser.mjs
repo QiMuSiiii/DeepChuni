@@ -16,42 +16,45 @@ async function signedIn(){
   activate(window.__annualProfileFixture);setAccountBtnLabel(user.display_name);applyAccessUI();renderAccountCenter();
  },account);
  await checkHeading(page,true);
- const summary={ratingJourney:{start:15.25,peak:17.23,current:17.01,monthlyPeak:{1:15.25,6:16.4,12:17.23}},activeDays:42,longestStreak:8,syncStats:{totalSnapshots:23,totalUpdatedCharts:456,totalOpGain:4321.5},minigames:{dailyPlays:31,dailyWins:22},qqTotalCommands:123};
+ // The account's own record mixes all of its sources, so its Rating and OP growth are not shown.
+ const summary={firstAt:Date.parse('2026-02-01T04:00:00Z')/1000,ratingJourney:{start:15.25,peak:17.23,current:17.01,monthlyPeak:{7:17.99}},activeDays:42,longestStreak:8,syncStats:{totalSnapshots:23,totalUpdatedCharts:456,totalOpGain:4321.5},minigames:{dailyPlays:31,dailyWins:22},qqTotalCommands:123};
  let respond=r=>r.fulfill({json:{ok:true,hasData:true,summary}});
  await page.route('**/api/annual/summary?**',r=>respond(r));
  // 中二节奏2026 ended on 2026-09-10; anything after that belongs to the next version.
  const trend=[['2026-01-05',16.02],['2026-04-02',16.55],['2026-08-30',17.17],['2026-09-20',15.1]].map(([date,value])=>({date:date+'T04:00:00Z',rating:value}));
- let trendPoints=[];const trendRequests=[];
- await page.route('**/api/sources/annual-test-source/growth?**',r=>{
-  const query=new URL(r.request().url()).searchParams;if(query.get('kind')==='trend')trendRequests.push(query.get('version'));
+ let trendPoints=[],record=null;const trendRequests=[];
+ const [id,level,now]=await page.evaluate(()=>{const r=window.__annualProfileFixture.scores[0];return [r.id,r.level_index,r.score];}),played={since:Date.parse('2026-03-01T04:00:00Z'),until:Date.parse('2026-12-02T04:00:00Z'),syncs:3,region:'cn',rating:{6:16.4,12:17.23},scores:[[id,level,now-20000,null,now,null]]};
+ await page.route('**/api/sources/*/growth?**',r=>{
+  const query=new URL(r.request().url()).searchParams;if(query.get('kind')==='annual')return r.fulfill({json:{ok:true,record,older:null}});if(query.get('kind')==='trend')trendRequests.push(query.get('version'));
   return r.fulfill({json:query.get('version')==='23000'?{ok:true,data:trendPoints}:{points:[]}});
  });
  const statusIs=text=>page.waitForFunction(text=>document.querySelector('.ar-status')?.textContent.includes(text),text);
  // A failed request keeps the profile data, and the next open tries again.
  respond=r=>r.fulfill({status:503,json:{error:'temporarily unavailable'}});
  await page.evaluate(()=>openGrowth79('annual-test-source'));await page.locator('#growth79Dialog .growth-tabs107 [data-growth-annual]').click();
- await page.waitForFunction(()=>document.querySelector('.ar-status')?.textContent==='已读取当前档案');assert.equal((await draft()).playerName,'年报测试玩家');await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>document.querySelector('.ar-status')?.textContent==='2026 年记录读取失败');assert.ok(await page.locator('[data-ar-action="retry"]').isVisible());assert.equal((await draft()).playerName,'年报测试玩家');await page.keyboard.press('Escape');
  respond=r=>r.fulfill({json:{ok:true,hasData:false}});
  await page.evaluate(()=>window.openAnnualReportDialog());await statusIs('没有其他记录');await page.keyboard.press('Escape');
  // Records that arrive while the player is typing leave that field and its focus alone.
- trendPoints=trend;let release;const gate=new Promise(resolve=>release=resolve);
+ trendPoints=trend;record=played;let release;const home=await page.evaluate(()=>document.querySelector('#playerRating').textContent);assert.match(home,/^\d+\.\d\d$/);
+ const gate=new Promise(resolve=>release=resolve);
  respond=async r=>{await gate;await r.fulfill({json:{ok:true,hasData:true,summary}});};
  await page.evaluate(()=>window.openAnnualReportDialog());await tab('info');
  await fill('playerName','正在输入的名字');release();
  await statusIs('和 2026 年记录');
  assert.equal(await page.evaluate(()=>document.activeElement.dataset.arField),'playerName','Typing keeps its focus');
  const ratings=d=>[d.playerName,d.ratingStart,d.rating2026,d.ratingNow];
- let filled=await draft();assert.deepEqual(ratings(filled),['正在输入的名字','16.02','17.17','17.01']);
+ let filled=await draft();assert.deepEqual(ratings(filled),['正在输入的名字','16.02','17.17',home]);
  assert.ok(trendRequests.includes('23000'));
- await reset();filled=await draft();assert.deepEqual(ratings(filled),['年报测试玩家','16.02','17.17','17.01']);
- assert.ok(filled.tiles.some(t=>t.label==='今年 OP 增长'&&t.value==='+4,321.50'));
+ await reset();filled=await draft();assert.deepEqual(ratings(filled),['年报测试玩家','16.02','17.17',home]);
+ const grown=filled.tiles.find(t=>t.label==='今年 OP 增长');assert.match(grown.value,/^\+\d+\.\d\d$/);assert.equal(grown.caption,'自 3 月 1 日起');
  shown=await inspect('records');assert.ok(shown.includes('1 月')&&shown.includes('12 月'),'Monthly records draw the Rating curve');
  assert.ok(shown.includes('年初 16.02  →  中二节奏2026 结算 17.17（+1.15）'));
  // Other providers keep no Rating history, so nothing is claimed about the end of 中二节奏2026.
  await page.keyboard.press('Escape');trendRequests.length=0;
- await page.evaluate(()=>{cloudSources=cloudSources.map(v=>({...v,id:'annual-other-source',provider:'divingfish'}));activate({...window.__annualProfileFixture,key:'cloud-annual-other-source',sourceId:'annual-other-source'});window.openAnnualReportDialog();});
+ await page.evaluate(()=>{cloudSources=cloudSources.map(v=>({...v,id:'annual-other-source',provider:'fish'}));activate({...window.__annualProfileFixture,key:'cloud-annual-other-source',sourceId:'annual-other-source'});window.openAnnualReportDialog();});
  await statusIs('和 2026 年记录');filled=await draft();
- assert.deepEqual([filled.ratingStart,filled.rating2026,filled.ratingNow],['','','17.01']);assert.deepEqual(trendRequests,[]);
+ assert.deepEqual([filled.ratingStart,filled.rating2026,filled.ratingNow],['','',home]);assert.deepEqual(trendRequests,[]);
  assert.ok(!(await inspect('no history')).some(v=>v.includes('2026 结算')));
  // What the player types there stays when the profile is read again.
  await tab('info');await fill('rating2026','16.88');await page.keyboard.press('Escape');await page.evaluate(()=>window.openAnnualReportDialog());
