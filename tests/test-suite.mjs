@@ -80,5 +80,11 @@ const local=http.createServer((q,s)=>s.end('ok')).listen(0,'127.0.0.1',async()=>
  assert.match(by.fail.firstOutput,/expected failure/,'also when the retry fails');
  const [hung]=await runTests(['hang'],{dir,timeoutMs:1000});
  assert.deepEqual([hung.passed,hung.timedOut],[false,true]);
+ // A retry waits for the other tests: this one passes only when the slow one is done.
+ add('slow',`import fs from 'node:fs';setTimeout(()=>fs.writeFileSync(new URL('./slow-done',import.meta.url),''),1500);`);
+ add('crowded',`import fs from 'node:fs';if(!fs.existsSync(new URL('./slow-done',import.meta.url)))throw new Error('too busy');`);
+ const order=[],note=what=>r=>order.push(what+' '+path.basename(r.file,'.mjs')),alone=await runTests(['crowded','slow'],{dir,jobs:2,timeoutMs:20000,retries:1,onRetry:note('retry later'),onResult:note('done')});
+ assert.deepEqual(order,['retry later crowded','done slow','done crowded'],'the first failure is shown at once');
+ assert.deepEqual(alone.map(r=>[path.basename(r.file,'.mjs'),r.passed,Boolean(r.flaky)]),[['crowded',true,true],['slow',true,false]]);
 }finally{rmSync(path.join(ROOT,dir),{recursive:true,force:true});}
 console.log(`PASS test-suite: ${names.length} tests classified, off-site selection is fail-closed, failures, timeouts, retries and network access are reported.`);

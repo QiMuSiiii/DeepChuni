@@ -1,6 +1,6 @@
 // `npm test`: runs the test suite (scripts/test-suite.mjs). For daily work use `npm run dx:test`.
 import {parseArgs} from 'node:util';
-import {KINDS,changedFiles,matchNames,planBrowserTests,printResult,printSummary,runTests,suiteNames,testKind,writeReport} from './test-suite.mjs';
+import {KINDS,changedFiles,matchNames,planBrowserTests,printResult,printRetry,printSummary,runTests,suiteNames,testKind,writeReport} from './test-suite.mjs';
 
 const USAGE=`npm test -- [name ...] [options]
   name                 only this test, or tests whose name contains this
@@ -9,7 +9,7 @@ const USAGE=`npm test -- [name ...] [options]
   --shard <k>/<n>      every n-th test, starting with the k-th
   --jobs <n>           tests at a time (default: by CPU and free memory)
   --timeout <seconds>  per test (default: node 60, browser 180)
-  --retries <n>        rerun failures; a test that then passes is reported as flaky
+  --retries <n>        rerun failures, alone, after the others; a test that then passes is reported as flaky
   --list               print the selection and stop`;
 let args;
 try{
@@ -32,7 +32,7 @@ names=names.filter((_,i)=>i%n===k-1);
 if(o.list){for(const name of names)console.log(`${testKind(name).padEnd(8)}tests/${name}.mjs`);console.log(names.length+' test groups');process.exit(0);}
 
 const start=performance.now();
-const results=await runTests(names,{jobs,timeoutMs:timeout&&timeout*1000,retries,onResult:printResult});
+const results=await runTests(names,{jobs,timeoutMs:timeout&&timeout*1000,retries,onResult:printResult,onRetry:printRetry});
 printSummary(results,performance.now()-start);
 writeReport(results,(kind?'-'+kind:'')+(n>1?`-${k}of${n}`:''),{shard:n>1?o.shard:undefined});
 if(results.some(r=>!r.passed))process.exitCode=1;
