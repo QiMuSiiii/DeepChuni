@@ -260,6 +260,11 @@ try {
       const plPurpleTone = getComputedStyle(probePurple).color;
       document.body.dataset.artTheme = 'star';
       if (typeof window.ensureThemeCss198 === 'function') await window.ensureThemeCss198('star');
+      // The page may have redrawn the card while the style sheet loaded: put the probe on the current one.
+      const starCard = document.querySelector('.player-home.compact-profile');
+      starCard?.classList.remove('possession-none', 'possession-silver', 'possession-platina', 'possession-rainbow');
+      starCard?.classList.add('possession-gold');
+      starCard?.appendChild(probePurple);
       const starPurpleTone = getComputedStyle(probePurple).color;
       probePurple.remove();
 
