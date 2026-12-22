@@ -166,7 +166,6 @@ html:root body .workspace-heading {
   align-items: center !important;
   gap: 8px !important;
   margin-bottom: 12px !important;
-  padding: 0 2px !important;
   min-height: 36px;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) .workspace-heading h1 {

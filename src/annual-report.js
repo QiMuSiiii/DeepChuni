@@ -17,13 +17,13 @@ const DIFF_COLORS={
  MAS:['#d473ff','#6e24cc'],ULT:['#1c0c22','#fc174b','#230d26'],WE:['#ff428c','#ffaf16','#20de92','#2bc2ff','#8d48ff']
 };
 const PLATES={
- rainbow:['虹','#753a9b','#ffb6d9','#ffe594','#a5f6ce','#9de5ff','#d4bbff','#ffbbde'],
- platina:['白金','#a48544','#f5e0a3','#fffef9','#fff5c8','#fffef9','#ffe997'],
- gold:['金','#965412','#ffb939','#fff580','#ffcc47','#fff1a0','#ed9e32'],
- silver:['银','#25608a','#8acfff','#eafaff','#9de1ff','#effbff','#84caff'],
- copper:['铜','#873d23','#f69c65','#ffdec3','#ffb788','#ffdec3','#f5935e'],
- normal:['普','#65728d','#e1e7ee','#ffffff','#e7edf4'],
- ultima:['ULTIMA','#f01859','#731236','#211325','#100f18','#311426','#850d38']
+ rainbow:['虹','#9333ea','#ffb6d9','#ffe594','#a5f6ce','#9de5ff','#d4bbff','#ffbbde'],
+ platina:['白金','#d4b970','#ffffff','#fffff4','#fff8d8','#ffeaa0','#fff3c0'],
+ gold:['金','#b4690e','#fff994','#ffe45c','#ffc837','#ffe878','#f5b72e'],
+ silver:['银','#0284c7','#ffffff','#bcebff','#f0faff','#8fd7fc','#dcf4ff','#ffffff'],
+ copper:['铜','#9a3412','#ffe2c8','#ffb074','#ffd7b2','#f79c5e','#ffdec3'],
+ normal:['普','#cbd5e1','#ffffff','#f4f7fb'],
+ ultima:['ULTIMA','#2b242e','#ffffff','#fffef8','#f7eac0','#ead492']
 };
 const plateStyle=v=>v==='platinum'?'platina':Object.hasOwn(PLATES,v)?v:'normal';
 const KEYWORDS=['推分永动机','14+ 捕鸟手','全勤机厅人','理论值猎手','佛系听歌人','手癖克星'];
@@ -61,8 +61,34 @@ function restoreLayer(raw){
  return l;
 }
 const sheetTitles=year=>({title:year+'中二结算报告吧！',q1:year+'年，你Rating的变化是？',q2:'你的'+year+'年之最？'});
+function resolveAnnualTrophyArt(trophy){
+ if(!trophy)return '';
+ const name=String(trophy.name||'');
+ const rawId=Number(trophy.id);
+ const list=typeof trophyData!=='undefined'&&Array.isArray(trophyData)?trophyData:[];
+ const nk=name.normalize('NFKC').trim().toLowerCase();
+ const ref=(Number.isSafeInteger(rawId)&&rawId>0&&list.find(x=>Number(x.id)===rawId))
+  ||(nk&&list.find(x=>String(x?.name||'').normalize('NFKC').trim().toLowerCase()===nk))||null;
+ if(trophy.art&&typeof themeURL==='function')return themeURL(trophy.art);
+ if(ref?.art&&typeof themeURL==='function')return themeURL(ref.art);
+ const tid=Number(ref?.id||trophy.id||0);
+ const isImg=Boolean(trophy.art||ref?.art||trophy.color==='image'||ref?.color==='image'||/^(?:Spirit|Tribute|Legend)\s+of\s+/i.test(name));
+ if(tid>0&&isImg)return '/game-art/trophy/'+tid;
+ return '';
+}
+function defaultPlayerTrophy(){
+ const selected=current&&selectedTrophy109(trophyData,preferences(),current?.player);
+ const trophy=selected?.name?.trim()?selected:current?.player?.trophy;
+ if(!trophy?.name?.trim())return {text:'NEW COMER',style:'normal',art:''};
+ return {text:trophy.name,style:plateStyle(typeof trophyColor==='function'?trophyColor(trophy):typeof resolveTrophyColor108==='function'?resolveTrophyColor108(trophy):trophy.color),art:resolveAnnualTrophyArt(trophy)};
+}
+function resetTrophy(target){
+ const {text,style,art}=defaultPlayerTrophy();
+ Object.assign(target,{trophyText:text,trophyStyle:style,trophyArt:art||'',trophyMode:'owned'});
+}
 function defaults(example=false){
  const year=example?'2026':String(new Date().getFullYear());
+ const trophy=example?{text:'把热爱写进每一个音符',style:'rainbow',art:''}:defaultPlayerTrophy();
  return {theme:'xvx',layout:'sheet',year,
   heading:'给自己写一张',...sheetTitles(year),credit:'制表：DeepChuni',filler:'填表：',showCredit:true,showAvatar:true,
   q3:'今年最大的成就是什么？',q4:'今年最大的遗憾是什么？',q5:'给明年的自己定个小目标吧！',q6:'感谢填表！这里是Free Talk环节！',
@@ -74,7 +100,7 @@ function defaults(example=false){
   top10:SLOT_LABELS.map((_,i)=>({...slotDefault(i),...(example?EXAMPLES[i]:{})})),
   layers:example?[{...layerDefault(),x:.942,y:.89,scale:.68,angle:-9},{...layerDefault(),kind:'part',variant:'notes',value:'EX TAP 闪光',x:.333,y:.082,angle:-13,scale:.39}]:[],
   subtitle:'CHUNITHM ANNUAL ARCHIVE',bgOpacity:.36,watermark:true,avatarData:'',avatarUrl:'',
-  playerName:example?'星野 · 示例玩家':'我的 CHUNITHM',trophyText:example?'把热爱写进每一个音符':'每一次出勤，都值得被记住',trophyStyle:'rainbow',playerMeta:example?'2023 入坑 · 常驻上海 · 国服 / 日服':'',
+  playerName:example?'星野 · 示例玩家':'我的 CHUNITHM',trophyText:trophy.text,trophyStyle:trophy.style,trophyArt:trophy.art||'',trophyMode:example?'custom':'owned',playerMeta:example?'2023 入坑 · 常驻上海 · 国服 / 日服':'',
   ratingStart:example?'16.42':'',ratingEnd:example?'17.17':'',ratingPeak:example?'17.20':'',keyword:example?'推分永动机':'我的年度关键词',tags:example?'#紫谱专精 #夜猫子出勤 #双推选手':'',
   tiles:TILE_PRESETS.map(t=>({...t,...(example?{}:{value:'—',caption:'点击填写你的年度记录'})})),
   songs:[0,1,2].map(i=>({...songDefault(i),...(example?{title:['我的年度本命曲','终于越过的那道坎','与伙伴一起的安可'][i],difficulty:['MAS','ULT','MAS'][i],levelConst:['MAS 14.9','ULT 15.0','MAS 14+'][i],score:['1,009,650','1,007,820','1,010,000'][i],lamp:['AJ','SSS','AJC'][i],note:['听到前奏的瞬间，又想走进机厅。','打了 40 遍，终于稳过尾杀！','这一首，送给一起出勤的你们。'][i]}:{})})),
@@ -101,6 +127,10 @@ function normalize(raw){
  base.bgOpacity=Number.isFinite(Number(raw.bgOpacity))?Math.max(0,Math.min(1,Number(raw.bgOpacity))):.36;
  base.watermark=raw.watermark!==false;
  base.trophyStyle=plateStyle(base.trophyStyle);
+ base.trophyMode=raw.trophyMode==='custom'?'custom':'owned';
+ if(!/^\/(theme|game-art\/trophy)\//.test(base.trophyArt))base.trophyArt='';
+ if(base.trophyMode==='owned'&&!base.trophyArt&&base.trophyText)base.trophyArt=resolveAnnualTrophyArt({name:base.trophyText});
+ if(raw.trophyText==='每一次出勤，都值得被记住'&&raw.trophyStyle==='rainbow'&&base.trophyMode==='owned')resetTrophy(base);
  for(const [key,count,template] of [['tiles',4,i=>TILE_PRESETS[i]],['songs',3,songDefault],['milestones',3,()=>({date:'',text:''})]]){
   base[key]=Array.from({length:count},(_,i)=>Object.fromEntries(Object.entries(template(i)).map(([k,v])=>[k,typeof raw[key]?.[i]?.[k]==='string'?raw[key][i][k].slice(0,2000):v])));
  }
@@ -109,7 +139,7 @@ function normalize(raw){
  if(!localImage(base.avatarUrl)&&!/^\/(theme|game-art)\//.test(base.avatarUrl))base.avatarUrl='';
  return base;
 }
-let draft;try{draft=normalize(JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'));}catch{draft=defaults();}
+let draft;
 let dialog,canvas,activeTab='style',timer,renderSerial=0,pendingRender=Promise.resolve(),autoSerial=0,editRevision=0;
 let selected=-1,slotIndex=0,category='notes',drag=null;
 const images=new Map(),undo=[],redo=[];
@@ -119,10 +149,10 @@ function copyDraft(source){
  for(const key of ['tiles','songs','milestones','top10','layers'])copy[key]=source[key].map(item=>({...item}));
  return copy;
 }
-let snapshot=copyDraft(draft),lastField='',lastEdit=0;
+let snapshot,lastField='',lastEdit=0;
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function status(message){if(dialog)dialog.querySelector('.ar-status').textContent=message;}
-function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));status('草稿已保存在此浏览器 · '+draft.source);}catch{status('浏览器存储已满，当前编辑仍可导出，请及时保存图片。');}}
+function persist(){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));status('草稿已保存');}catch{status('浏览器存储已满，当前编辑仍可导出，请及时保存图片。');}}
 function valueAt(path){return path.split('.').reduce((a,k)=>a?.[k],draft);}
 function setAt(path,value){const keys=path.split('.');const last=keys.pop();keys.reduce((a,k)=>a[k],draft)[last]=value;}
 function field(path,label,options={}){
@@ -150,7 +180,7 @@ function slotEditor(){
  return `${field('q2','#2 问题标题')}<div class="ar-slots">${draft.top10.map((v,i)=>`<button type="button" data-ar-slot="${i}" aria-label="${i+1} · ${html(v.label)}" aria-pressed="${i===slotIndex}">${slotThumb(i)}</button>`).join('')}</div>
  <div class="ar-fields">${field(key+'.label','栏位标题')}${field(key+'.caption','展示文字 / 备注')}${field(key+'.badge','角标（难度 / 成绩，可留空）',{wide:true})}</div>
  <label class="ar-field"><span>搜歌填入曲绘</span><input type="search" data-ar-search="slot" placeholder="曲名 / 别名 / 拼音 / ID" autocomplete="off"></label><div class="ar-song-results" data-ar-results="slot" hidden></div>
- ${slotCharacters()}${uploadField('slot','上传图片 · 居中裁切')}${actionButton('clear-slot','清空此格')}`;
+ ${slotCharacters()}${uploadField('slot','上传图片')}${actionButton('clear-slot','清空此格')}`;
 }
 const artReady=()=>typeof PROFILE_CARD_PARTS!=='undefined'&&typeof drawCardLayer==='function';
 async function ensureArt(){
@@ -185,22 +215,95 @@ function decorEditor(){
  return `${inspector()}<h3>角色与小人</h3>${actionButton('library','＋ 从角色库选择角色 / 立绘')}
  <label class="ar-field"><span>官方配件</span><select id="ar-category">${Object.entries(PROFILE_CARD_PARTS).map(([id,spec])=>`<option value="${id}" ${id===category?'selected':''}>${spec.label}</option>`).join('')}</select></label>
  <div class="ar-parts">${PROFILE_CARD_PARTS[category].values.map(value=>`<button type="button" data-ar-part="${html(value)}"><span>${PROFILE_CARD_PART_ASSETS[category][value].ids.map(id=>`<img src="/theme/${id}" loading="lazy" alt="">`).join('')}</span>${html(value)}</button>`).join('')}</div>
- ${actionButton('add-text','＋ 添加装饰文字')}${uploadField('sticker','上传本地贴纸 · PNG / WebP / JPEG')}`;
+ ${actionButton('add-text','＋ 添加装饰文字')}${uploadField('sticker','上传贴纸')}`;
+}
+const trophyRequests=new Map();
+function trophyEditor(){
+ const owned=draft.trophyMode==='owned';
+ return `<div class="ar-trophy-head"><h3>称号</h3><div class="ar-inline ar-trophy-modes" role="group" aria-label="称号来源">
+  <button type="button" data-ar-trophy-mode="owned" aria-pressed="${owned}">已有称号</button>
+  <button type="button" data-ar-trophy-mode="custom" aria-pressed="${!owned}">自行填写</button>
+ </div></div>`+(owned?`<div class="ar-trophy-tools"><label class="ar-field"><input type="search" id="ar-trophy-search" placeholder="搜索已有称号" aria-label="搜索已有称号"></label>${actionButton('reset-trophy','恢复默认称号')}</div>
+ <div class="ar-trophies" role="group" aria-label="已有称号"></div>`:
+ `<div class="ar-fields ar-custom-trophy">${field('trophyStyle','称号底板',{choices:Object.entries(PLATES).map(([key,[name]])=>[key,name])})}${field('trophyText','自定义称号')}</div>`);
+}
+function bindOwnedTrophies(){
+ const list=dialog.querySelector('.ar-trophies'),search=dialog.querySelector('#ar-trophy-search');
+ const player=current?.player,sid=current?.sourceId;
+ const slots=current?selectedTrophySlots297(trophyData,preferences(),player):[];
+ const achieved=current&&typeof achievedProfileTrophies300==='function'?achievedProfileTrophies300():[];
+ const local=[...slots,player?.trophy,player?.trophySub1,player?.trophySub2,...titleList109(player),...achieved];
+ const {text,style,art}=defaultPlayerTrophy();
+ const choices=new Map([[text,{name:text,style,art:art||''}]]),ids=new Set();
+ function add(entries){
+  for(const t of normalizeOwnedTrophies109(entries,trophyData)){
+   if(t.group==='site'||ids.has(t.id))continue;
+   ids.add(t.id);
+   const artUrl=resolveAnnualTrophyArt(t);
+   const existing=choices.get(t.name);
+   if(existing){
+    if(!existing.art&&artUrl)existing.art=artUrl;
+    continue;
+   }
+   choices.set(t.name,{name:t.name,style:plateStyle(resolveTrophyColor108(t)||t.color),art:artUrl});
+  }
+ }
+ function trophyFallbackHTML(t){
+  const [label,edge,...colors]=PLATES[t.style];
+  return `<i data-plate="${t.style}" style="background:linear-gradient(135deg,${colors.join(',')});border-color:${edge}">${label}</i>${html(t.name)}`;
+ }
+ function render(){
+  const query=search.value.trim().toLowerCase();
+  list.innerHTML=[...choices.values()].filter(t=>t.name.toLowerCase().includes(query)).map(t=>{
+   const active=draft.trophyText===t.name&&(t.art?(draft.trophyArt===t.art||!draft.trophyArt):draft.trophyStyle===t.style&&!draft.trophyArt);
+   if(t.art){
+    return `<button type="button" class="is-art-trophy" data-ar-trophy="${html(t.name)}" data-ar-trophy-art="${html(t.art)}" title="${html(t.name)}" aria-label="${html(t.name)}" aria-pressed="${active}"><img class="ar-trophy-sticker" src="${html(t.art)}" alt="${html(t.name)}" loading="lazy" decoding="async"></button>`;
+   }
+   return `<button type="button" data-ar-trophy="${html(t.name)}" aria-pressed="${active}">${trophyFallbackHTML(t)}</button>`;
+  }).join('')||'<span>未找到称号</span>';
+ }
+ search.oninput=render;
+ list.addEventListener('error',e=>{
+  const img=e.target;
+  if(!(img instanceof HTMLImageElement)||!img.classList.contains('ar-trophy-sticker'))return;
+  const btn=img.closest('[data-ar-trophy]');if(!btn)return;
+  const t=choices.get(btn.dataset.arTrophy);if(!t)return;
+  btn.classList.remove('is-art-trophy');
+  btn.innerHTML=trophyFallbackHTML(t);
+ },true);
+ list.onclick=e=>{
+  const button=e.target.closest('[data-ar-trophy]');if(!button)return;
+  const t=choices.get(button.dataset.arTrophy);
+  if(button.getAttribute('aria-pressed')==='true'&&draft.trophyArt===(t.art||''))return;
+  draft.trophyText=t.name;draft.trophyStyle=t.style;draft.trophyArt=t.art||'';
+  list.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false');
+  button.setAttribute('aria-pressed','true');changed();
+ };
+ add(local);render();
+ if(!sid)return;
+ if(!trophyRequests.has(sid)){
+  trophyRequests.set(sid,api('/api/sources/'+encodeURIComponent(sid)+'/trophies').then(titleList109).catch(()=>{trophyRequests.delete(sid);return [];}));
+ }
+ trophyRequests.get(sid).then(entries=>{
+  if(!list.isConnected||sid!==current?.sourceId||!entries.length)return;
+  add(entries);render();
+ });
 }
 function editor(){
  const sheet=draft.layout==='sheet';
  const rating=`${field('ratingStart','年初 Rating',{numeric:true})}${field('ratingEnd','年末 Rating',{numeric:true})}${field('ratingPeak','年度峰值（选填）',{numeric:true})}`;
  const fields={
- style:()=>`<div class="ar-themes" role="group" aria-label="海报主题">${Object.entries(THEMES).map(([key,t])=>`<button type="button" data-ar-theme="${key}" aria-pressed="${draft.theme===key}" style="--ar-swatch:linear-gradient(145deg,${t.base.join(',')})"><i></i><span>${html(t.name.split(' · ')[0])}<small>${html(t.name.split(' · ')[1])}</small></span></button>`).join('')}</div><div class="ar-fields">
+ style:()=>`<div class="ar-themes" role="group" aria-label="海报主题">${Object.entries(THEMES).map(([key,t])=>`<button type="button" data-ar-theme="${key}" aria-pressed="${draft.theme===key}" style="--ar-swatch:linear-gradient(145deg,${t.base.join(',')})"><i></i><span>${html(t.name.split(' · ')[0])}</span></button>`).join('')}</div><div class="ar-fields">
  ${field('layout','画报比例',{wide:true,choices:[['sheet','结算报告表 · 1920×1080'],['poster','典藏长图 · 1080×1920'],['card','精简画报 · 1080×1350']]})}
  ${field('year','年度')}${field('bgOpacity','官方背景可见度',{type:'range'})}
  ${sheet?field('heading','标题首行')+field('title','标题次行')+field('credit','制表署名')+field('filler','填表前缀')+field('showCredit','显示底部署名',{type:'checkbox'})+field('showAvatar','显示头像',{type:'checkbox'}):field('subtitle','副标题')+field('watermark','显示底部署名',{type:'checkbox'})}
- ${field('trophyStyle','称号底板',{choices:Object.entries(PLATES).map(([key,[name]])=>[key,name])})}${field('trophyText','自定义称号',{wide:true})}<label class="ar-field ar-wide"><span>自定义头像（仅保存在本机）</span><input id="ar-avatar-upload" type="file" accept="image/*"></label></div><div class="ar-inline"><button type="button" class="btn small" data-ar-action="profile-avatar">使用当前档案头像</button><button type="button" class="btn small" data-ar-action="clear-avatar">清除自定义头像</button></div>`,
- stats:()=>`<div class="ar-fields">${field('playerName','玩家名称')}${sheet?field('q1','#1 Rating 变化'):field('playerMeta','入坑 / 常驻 / 区服')}${rating}${sheet?field('answer1','Rating 变化感言',{wide:true,textarea:true,rows:2})+'</div>'+[3,4,5,6].map((n,i)=>field('q'+n,'#'+n+' '+['最大成就','最大遗憾','明年目标','Free Talk'][i])+field('answer'+n,'回答',{textarea:true})).join(''):`${field('keyword','年度关键词')}</div><div class="ar-pills" aria-label="关键词预设">${KEYWORDS.map(k=>`<button type="button" data-ar-keyword="${k}">${k}</button>`).join('')}</div>${field('tags','打歌标签（逗号或空格分隔，最多 4 个）',{wide:true})}<h3>四格战绩 · 标题与内容均可自填</h3>${draft.tiles.map((t,i)=>`<fieldset class="ar-edit-card"><legend>战绩 ${i+1}</legend><div class="ar-fields">${field(`tiles.${i}.label`,'标题')}${field(`tiles.${i}.value`,'数值')}${field(`tiles.${i}.caption`,'补充说明',{wide:true})}</div><div class="ar-pills" aria-label="战绩 ${i+1} 预设">${TILE_PRESETS.map((p,n)=>`<button type="button" data-ar-tile="${i}" data-ar-preset="${n}">${p.label}</button>`).join('')}<button type="button" data-ar-annual-tile="${i}">更多年度统计</button></div></fieldset>`).join('')}<h3>年度里程碑 · 空行自动略过</h3>${draft.milestones.map((m,i)=>`<div class="ar-fields ar-milestone">${field(`milestones.${i}.date`,'日期 / 月份')}${field(`milestones.${i}.text`,'里程碑内容',{textarea:true,rows:2})}</div>`).join('')}<h3>年度寄语</h3>${field('summaryText','年度总结 / 致今年的一段话',{textarea:true,rows:6})}${field('nextGoal','明年目标',{textarea:true})}${field('thanks','特别鸣谢（选填）',{textarea:true,rows:2})}${field('footerNote','底部署名')}`}`,
+ </div>${trophyEditor()}<label class="ar-field ar-wide"><span>自定义头像</span><input id="ar-avatar-upload" type="file" accept="image/*"></label><div class="ar-inline">${actionButton('profile-avatar','使用当前档案头像')}${actionButton('clear-avatar','清除自定义头像')}</div>`,
+ stats:()=>`<div class="ar-fields">${field('playerName','玩家名称')}${sheet?field('q1','#1 Rating 变化'):field('playerMeta','入坑 / 常驻 / 区服')}${rating}${sheet?field('answer1','Rating 变化感言',{wide:true,textarea:true,rows:2})+'</div>'+[3,4,5,6].map((n,i)=>field('q'+n,'#'+n+' '+['最大成就','最大遗憾','明年目标','Free Talk'][i])+field('answer'+n,'回答',{textarea:true})).join(''):`${field('keyword','年度关键词')}</div><div class="ar-pills" aria-label="关键词预设">${KEYWORDS.map(k=>`<button type="button" data-ar-keyword="${k}">${k}</button>`).join('')}</div>${field('tags','打歌标签（逗号或空格分隔，最多 4 个）',{wide:true})}<h3>四格战绩</h3>${draft.tiles.map((t,i)=>`<fieldset class="ar-edit-card"><legend>战绩 ${i+1}</legend><div class="ar-fields">${field(`tiles.${i}.label`,'标题')}${field(`tiles.${i}.value`,'数值')}${field(`tiles.${i}.caption`,'补充说明',{wide:true})}</div><div class="ar-pills" aria-label="战绩 ${i+1} 预设">${TILE_PRESETS.map((p,n)=>`<button type="button" data-ar-tile="${i}" data-ar-preset="${n}">${p.label}</button>`).join('')}<button type="button" data-ar-annual-tile="${i}">更多年度统计</button></div></fieldset>`).join('')}<h3>年度里程碑</h3>${draft.milestones.map((m,i)=>`<div class="ar-fields ar-milestone">${field(`milestones.${i}.date`,'日期 / 月份')}${field(`milestones.${i}.text`,'里程碑内容',{textarea:true,rows:2})}</div>`).join('')}<h3>年度寄语</h3>${field('summaryText','年度总结 / 致今年的一段话',{textarea:true,rows:6})}${field('nextGoal','明年目标',{textarea:true})}${field('thanks','特别鸣谢（选填）',{textarea:true,rows:2})}${field('footerNote','底部署名')}`}`,
  highlights:()=>sheet?slotEditor():`${draft.songs.map((s,i)=>`<fieldset class="ar-edit-card"><legend>代表曲 ${i+1}</legend>${field(`songs.${i}.role`,'角色标签')}<label class="ar-field"><span>选曲（曲名 / 别名 / 拼音 / ID）</span><input type="search" data-ar-search="${i}" aria-label="代表曲 ${i+1} 搜索" autocomplete="off" placeholder="输入曲名或 ID"></label><div class="ar-song-results" data-ar-results="${i}" role="group" aria-label="代表曲 ${i+1} 搜索结果" hidden></div><div class="ar-fields">${field(`songs.${i}.songId`,'曲目 ID（曲绘）')}${field(`songs.${i}.title`,'曲名')}${field(`songs.${i}.artist`,'曲师')}${field(`songs.${i}.difficulty`,'谱面难度',{choices:DIFFICULTIES})}${field(`songs.${i}.levelConst`,'等级 / 定数')}${field(`songs.${i}.score`,'成绩')}${field(`songs.${i}.lamp`,'达成标记',{choices:[['','无'],'AJC','AJ','FC','SSS+','SSS']})}${field(`songs.${i}.note`,'这一首的回忆',{wide:true})}</div><button type="button" class="btn small" data-ar-clear-song="${i}">清空此曲</button></fieldset>`).join('')}`,
  decor:decorEditor
  };
  dialog.querySelector('.ar-editor-body').innerHTML=fields[activeTab]();
+ if(activeTab==='style'&&draft.trophyMode==='owned')bindOwnedTrophies();
  dialog.querySelector('.ar-editor-body').setAttribute('aria-labelledby','ar-tab-'+activeTab);
  dialog.querySelectorAll('[data-ar-tab]').forEach(b=>{const selected=b.dataset.arTab===activeTab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;});
  historyButtons();
@@ -333,10 +436,8 @@ async function autofill(){
  const metrics=typeof profileScopedMetrics==='function'?profileScopedMetrics():null;
  const played=(typeof rows!=='undefined'?rows:[]).filter(r=>r.played&&Number.isFinite(r.score));
  const pref=typeof preferences==='function'?preferences():{};
- const trophy=typeof selectedTrophy109==='function'?selectedTrophy109(trophyData,pref,current?.player):null;
  draft.playerName=typeof profilePlayerName==='function'?profilePlayerName():current?.player?.name||draft.playerName;
- draft.avatarData='';draft.avatarUrl=avatarFromProfile();draft.trophyText=trophy?.name||'';
- const color=String((trophy&&typeof trophyColor==='function'?trophyColor(trophy):null)||pref.board||'normal');draft.trophyStyle=plateStyle(color);
+ draft.avatarData='';draft.avatarUrl=avatarFromProfile();resetTrophy(draft);
  draft.playerMeta=[current?.meta?.provider,current?.demo?'演示档案 · 非真实年度统计':'当前档案成绩'].filter(Boolean).join(' · ');
  draft.ratingStart='';draft.ratingPeak='';draft.ratingEnd=metrics?.rating?.value!=null?Number(metrics.rating.value).toFixed(2):'';
  draft.tiles=[{label:'玩家 OP',value:metrics?.op?.op!=null?Number(metrics.op.op).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—',caption:metrics?.op?.pct!=null?Number(metrics.op.pct).toFixed(2)+'%':''},{label:'年度活跃',value:'—',caption:'暂无站内年度记录'},{label:'已游玩谱面',value:String(played.length),caption:'当前档案累计 · 非年度 PC'},{label:'高光达成',value:'SSS+ '+played.filter(r=>r.score>=1009000).length,caption:'AJ '+played.filter(r=>['AJ','AJC'].includes(lampFor(r))).length+' · AJC '+played.filter(r=>lampFor(r)==='AJC').length}];
@@ -408,7 +509,18 @@ async function searchSongs(index,query){
 }
 function makeDialog(){
  const d=document.createElement('dialog');d.id='annualReportDialog';d.className='ar-dialog';d.setAttribute('aria-labelledby','ar-title');
- d.innerHTML=`<form method="dialog" class="dialoghead"><div><small>PERSONAL ANNUAL ARCHIVE</small><h2 id="ar-title">个人年度报告工作室</h2></div><button class="btn small">关闭</button></form><div class="ar-workspace"><section class="ar-preview" aria-label="海报实时预览"><div class="ar-preview-head"><span>LIVE PREVIEW</span><span class="ar-size">1920 × 1080</span>${actionButton('zoom','放大查看')}</div><div class="ar-stage"><div class="ar-surface"><canvas id="ar-canvas" width="1920" height="1080" role="img" aria-label="个人年度报告海报"></canvas><div class="ar-layers"></div></div></div><div class="ar-inline ar-history">${actionButton('undo','↶ 撤销')}${actionButton('redo','↷ 重做')}</div><small class="ar-preview-hint">拖动装饰调整位置 · 点击空白取消选择</small></section><section class="ar-editor"><div class="ar-draft-actions"><button type="button" class="btn small" data-ar-action="autofill">一键从档案填充</button><button type="button" class="btn small" data-ar-action="reset">恢复默认</button><button type="button" class="btn small" data-ar-action="example">示例预设</button></div><div class="ar-tabs" role="tablist" aria-label="年报编辑">${[['style','主题版式'],['stats','问答战绩'],['highlights','年度之最'],['decor','小人装饰']].map(([id,label])=>`<button type="button" id="ar-tab-${id}" data-ar-tab="${id}" role="tab" aria-controls="ar-editor-panel">${label}</button>`).join('')}</div><div class="ar-editor-body" id="ar-editor-panel" role="tabpanel"></div></section></div><footer class="ar-actions"><span class="ar-status" role="status" aria-live="polite">草稿仅保存在此浏览器 · 可纯手动填写</span><div><button type="button" class="btn gold small" data-ar-action="save">保存高清 PNG</button><button type="button" class="btn small" data-ar-action="copy">复制图片</button></div></footer>`;
+ d.innerHTML=`<form method="dialog" class="dialoghead"><h2 id="ar-title">个人年度报告工作室</h2><button class="btn small">关闭</button></form>
+ <div class="ar-workspace">
+  <section class="ar-preview-zone" aria-label="海报实时预览">
+   <div class="ar-preview"><div class="ar-stage"><div class="ar-surface"><canvas id="ar-canvas" width="1920" height="1080" role="img" aria-label="个人年度报告海报"></canvas><div class="ar-layers"></div></div></div></div>
+   <div class="ar-preview-bar">${actionButton('zoom','放大预览')}${actionButton('undo','↶ 撤销')}${actionButton('redo','↷ 重做')}</div>
+  </section>
+  <section class="ar-editor">
+   <div class="ar-draft-actions">${actionButton('autofill','一键从档案填充')}${actionButton('reset','恢复默认')}${actionButton('example','示例预设')}</div>
+   <div class="ar-tabs" role="tablist" aria-label="年报编辑">${[['style','主题版式'],['stats','问答战绩'],['highlights','年度之最'],['decor','小人装饰']].map(([id,label])=>`<button type="button" id="ar-tab-${id}" data-ar-tab="${id}" role="tab" aria-controls="ar-editor-panel">${label}</button>`).join('')}</div><div class="ar-editor-body" id="ar-editor-panel" role="tabpanel"></div>
+  </section>
+ </div>
+ <footer class="ar-actions"><span class="ar-status" role="status" aria-live="polite"></span><div><button type="button" class="btn gold small" data-ar-action="save">保存高清 PNG</button><button type="button" class="btn small" data-ar-action="copy">复制图片</button></div></footer>`;
  document.body.append(d);dialog=d;canvas=d.querySelector('canvas');
  bindDrag(d.querySelector('.ar-layers'));
  d.addEventListener('keydown',e=>{
@@ -463,6 +575,15 @@ function makeDialog(){
  d.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.arTab){activeTab=b.dataset.arTab;if(activeTab!=='decor')selected=-1;editor();handles();return;}
+  if(b.dataset.arTrophyMode){
+   if(draft.trophyMode!==b.dataset.arTrophyMode){
+    draft.trophyMode=b.dataset.arTrophyMode;
+    if(draft.trophyMode==='custom')draft.trophyArt='';
+    else if(!draft.trophyArt&&draft.trophyText)draft.trophyArt=resolveAnnualTrophyArt({name:draft.trophyText});
+    changed();editor();
+   }
+   return;
+  }
   if(b.dataset.arSlot!==undefined){slotIndex=Number(b.dataset.arSlot);editor();return;}
   const slot=activeTab==='highlights'?slotIndex:null;
   if(b.dataset.arCharacter){chooseCharacter(b.dataset.arCharacter,slot);return;}
@@ -477,6 +598,7 @@ function makeDialog(){
   if(action==='undo')return restoreHistory(undo,redo);
   if(action==='redo')return restoreHistory(redo,undo);
   if(action==='zoom')return zoom();
+  if(action==='reset-trophy'){resetTrophy(draft);changed();editor();return;}
   if(action==='done')return selectLayer(-1);
   if(action==='add-text')return addLayer({kind:'text',value:'明年也一起打歌！'});
   if(action==='clear-slot'){draft.top10[slotIndex]=slotDefault(slotIndex);changed();editor();return;}
@@ -527,14 +649,179 @@ async function saveBlob(blob){
 }
 async function zoom(){
  try{
-  let d=document.getElementById('ar-lightbox');if(!d){d=document.createElement('dialog');d.id='ar-lightbox';d.className='ar-lightbox';d.setAttribute('aria-label','年度报告大图');d.innerHTML='<form method="dialog" class="dialoghead"><span>年度报告 · 高清预览</span><button class="btn small">返回编辑</button></form><div class="ar-zoom-stage"><img alt="年度报告高清预览"></div>';document.body.append(d);d.querySelector('.ar-zoom-stage').onclick=e=>{if(e.target.classList.contains('ar-zoom-stage'))DialogStack.close(d);};}
+  let d=document.getElementById('ar-lightbox');
+  if(!d){
+   d=document.createElement('dialog');d.id='ar-lightbox';d.className='ar-lightbox';d.setAttribute('aria-label','年度报告大图');
+   d.innerHTML='<div class="ar-lb-shell"><div class="ar-lb-bar"><span class="ar-lb-title">高清预览</span><div class="ar-lb-controls"><button type="button" class="ar-lb-btn" data-ar-lb="zoom">放大 2×</button><button type="button" class="ar-lb-btn" data-ar-lb="rotate">横屏看</button><button type="button" class="ar-lb-btn is-close" data-ar-lb="close">关闭</button></div></div><div class="ar-zoom-stage" data-zoom="fit"><img alt="年度报告高清预览" draggable="false"></div></div>';
+   document.body.append(d);
+   const stage=d.querySelector('.ar-zoom-stage'),img=stage.querySelector('img'),zoomBtn=d.querySelector('[data-ar-lb="zoom"]'),rotBtn=d.querySelector('[data-ar-lb="rotate"]');
+   const vp={mode:'fit',scale:1,minScale:.1,maxScale:4,tx:0,ty:0,rot:0,natW:1920,natH:1080,pointers:new Map(),startX:0,startY:0,startTx:0,startTy:0,pinchDist:0,pinchScale:1,pinchX:0,pinchY:0,moved:false,pinched:false,raf:0};
+   const paintTransform=()=>{
+    vp.raf=0;
+    const x=Math.round(vp.tx*2)/2,y=Math.round(vp.ty*2)/2;
+    img.style.transform=vp.rot
+     ?`translate3d(${x}px,${y}px,0) rotate(90deg) scale(${vp.scale})`
+     :`translate3d(${x}px,${y}px,0) scale(${vp.scale})`;
+   };
+   const scheduleTransform=(immediate=false)=>{
+    if(immediate){if(vp.raf){cancelAnimationFrame(vp.raf);vp.raf=0;}paintTransform();return;}
+    if(!vp.raf)vp.raf=requestAnimationFrame(paintTransform);
+   };
+   const clampPan=()=>{
+    const sw=stage.clientWidth||window.innerWidth,sh=stage.clientHeight||window.innerHeight;
+    if(vp.rot){
+     const rw=vp.natH*vp.scale,rh=vp.natW*vp.scale;
+     vp.tx=rw<=sw?(sw+rw)/2:clamp(vp.tx,sw+8,rw-8);
+     vp.ty=rh<=sh?(sh-rh)/2:clamp(vp.ty,sh-rh-8,8);
+    }else{
+     const dw=vp.natW*vp.scale,dh=vp.natH*vp.scale;
+     vp.tx=dw<=sw?(sw-dw)/2:clamp(vp.tx,sw-dw-8,8);
+     vp.ty=dh<=sh?(sh-dh)/2:clamp(vp.ty,sh-dh-8,8);
+    }
+   };
+   const computeMode=next=>{
+    const sw=stage.clientWidth||window.innerWidth,sh=stage.clientHeight||Math.max(200,window.innerHeight-48);
+    const nw=vp.natW=img.naturalWidth||1920,nh=vp.natH=img.naturalHeight||1080;
+    img.style.width=nw+'px';img.style.height=nh+'px';
+    vp.mode=next;vp.rot=next==='rotate'?90:0;
+    const fitScale=Math.min((sw-12)/nw,(sh-12)/nh);
+    vp.minScale=Math.max(.05,fitScale*.85);
+    vp.maxScale=Math.max(4,Math.max(sw*4,2400)/nw);
+    if(next==='fit'){
+     vp.scale=fitScale;
+     vp.tx=(sw-nw*vp.scale)/2;vp.ty=(sh-nh*vp.scale)/2;
+    }else if(next==='2x'){
+     vp.scale=Math.max(sw*2,1080)/nw;
+     vp.tx=sw>=nw*vp.scale?(sw-nw*vp.scale)/2:0;
+     vp.ty=sh>=nh*vp.scale?(sh-nh*vp.scale)/2:0;
+    }else{
+     vp.scale=Math.min((sw-12)/nh,(sh-12)/nw);
+     vp.tx=(sw+nh*vp.scale)/2;vp.ty=(sh-nw*vp.scale)/2;
+    }
+    stage.dataset.zoom=next;
+    zoomBtn.textContent=next==='2x'?'适应屏幕':'放大 2×';
+    zoomBtn.setAttribute('aria-pressed',String(next==='2x'));
+    rotBtn.textContent=next==='rotate'?'竖屏看':'横屏看';
+    rotBtn.setAttribute('aria-pressed',String(next==='rotate'));
+    scheduleTransform(true);
+   };
+   const isPointInImage=(clientX,clientY)=>{
+    const r=img.getBoundingClientRect();
+    return clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom;
+   };
+   const syncPinch=()=>{
+    const pts=[...vp.pointers.values()];if(pts.length<2)return;
+    const [a,b]=pts;
+    vp.pinchDist=Math.hypot(b.x-a.x,b.y-a.y)||1;
+    vp.pinchScale=vp.scale;
+    const rect=stage.getBoundingClientRect();
+    vp.pinchX=(a.x+b.x)/2-rect.left;vp.pinchY=(a.y+b.y)/2-rect.top;
+    vp.startTx=vp.tx;vp.startTy=vp.ty;vp.pinched=true;vp.moved=true;
+   };
+   stage.addEventListener('pointerdown',e=>{
+    if(e.button!==undefined&&e.button!==0&&e.pointerType==='mouse')return;
+    stage.setPointerCapture?.(e.pointerId);
+    vp.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(vp.pointers.size===1){
+     vp.startX=e.clientX;vp.startY=e.clientY;vp.startTx=vp.tx;vp.startTy=vp.ty;vp.moved=false;vp.pinched=false;
+     stage.classList.add('is-dragging');
+    }else if(vp.pointers.size===2){
+     syncPinch();
+    }
+   });
+   stage.addEventListener('pointermove',e=>{
+    if(!vp.pointers.has(e.pointerId))return;
+    vp.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(vp.pointers.size>=2){
+     const pts=[...vp.pointers.values()];const [a,b]=pts;
+     const dist=Math.hypot(b.x-a.x,b.y-a.y)||1;
+     const rect=stage.getBoundingClientRect();
+     const mx=(a.x+b.x)/2-rect.left,my=(a.y+b.y)/2-rect.top;
+     const nextScale=clamp(vp.pinchScale*(dist/vp.pinchDist),vp.minScale,vp.maxScale);
+     const ratio=nextScale/vp.pinchScale;
+     vp.scale=nextScale;
+     vp.tx=mx-(vp.pinchX-vp.startTx)*ratio;
+     vp.ty=my-(vp.pinchY-vp.startTy)*ratio;
+     clampPan();
+     if(vp.mode==='fit'&&vp.scale>vp.minScale*1.25){
+      vp.mode='2x';stage.dataset.zoom='2x';zoomBtn.textContent='适应屏幕';zoomBtn.setAttribute('aria-pressed','true');
+     }
+     scheduleTransform();
+     return;
+    }
+    const dx=e.clientX-vp.startX,dy=e.clientY-vp.startY;
+    if(!vp.moved&&Math.hypot(dx,dy)>5)vp.moved=true;
+    if(!vp.moved)return;
+    const sw=stage.clientWidth||window.innerWidth,sh=stage.clientHeight||window.innerHeight;
+    const dw=vp.rot?vp.natH*vp.scale:vp.natW*vp.scale,dh=vp.rot?vp.natW*vp.scale:vp.natH*vp.scale;
+    if(dw<=sw+1&&dh<=sh+1)return;
+    vp.tx=vp.startTx+dx;vp.ty=vp.startTy+dy;
+    clampPan();
+    scheduleTransform();
+   });
+   const endPointer=(e,isCancel)=>{
+    if(!vp.pointers.has(e.pointerId))return;
+    vp.pointers.delete(e.pointerId);
+    if(vp.pointers.size===1){
+     const [rem]=vp.pointers.values();
+     vp.startX=rem.x;vp.startY=rem.y;vp.startTx=vp.tx;vp.startTy=vp.ty;
+    }else if(vp.pointers.size===0){
+     stage.classList.remove('is-dragging');
+     if(!isCancel&&!vp.moved&&!vp.pinched){
+      if(isPointInImage(e.clientX,e.clientY))computeMode(vp.mode==='fit'?'2x':'fit');
+      else DialogStack.close(d);
+     }
+    }
+   };
+   stage.addEventListener('pointerup',e=>endPointer(e,false));
+   stage.addEventListener('pointercancel',e=>endPointer(e,true));
+   stage.addEventListener('wheel',e=>{
+    if(!d.open)return;
+    e.preventDefault();
+    const rect=stage.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+    const factor=e.deltaY<0?1.18:1/1.18;
+    const nextScale=clamp(vp.scale*factor,vp.minScale,vp.maxScale);
+    const ratio=nextScale/vp.scale;
+    vp.scale=nextScale;
+    vp.tx=mx-(mx-vp.tx)*ratio;vp.ty=my-(my-vp.ty)*ratio;
+    clampPan();
+    if(vp.mode==='fit'&&vp.scale>vp.minScale*1.25){
+     vp.mode='2x';stage.dataset.zoom='2x';zoomBtn.textContent='适应屏幕';zoomBtn.setAttribute('aria-pressed','true');
+    }
+    scheduleTransform();
+   },{passive:false});
+   d._syncLightboxMode=()=>{
+    const isLandscapeSheet=draft.layout==='sheet';
+    const isPortraitPhone=window.innerWidth<window.innerHeight&&window.innerWidth<=959;
+    rotBtn.hidden=!(isLandscapeSheet&&isPortraitPhone);
+    computeMode('fit');
+   };
+   d._onResize=()=>{if(d.open)computeMode(vp.mode);};
+   window.addEventListener('resize',d._onResize);
+   d.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-ar-lb]');
+    if(!btn)return;
+    const act=btn.dataset.arLb;
+    if(act==='close'){DialogStack.close(d);return;}
+    if(act==='zoom'){computeMode(vp.mode==='2x'?'fit':'2x');return;}
+    if(act==='rotate'){computeMode(vp.mode==='rotate'?'fit':'rotate');return;}
+   });
+  }
   const blob=await exportBlob();if(!dialog.open)return;const url=URL.createObjectURL(blob);const img=d.querySelector('img');if(img.dataset.objectUrl)URL.revokeObjectURL(img.dataset.objectUrl);img.src=url;img.dataset.objectUrl=url;
-  d.onclose=()=>{if(!d.open&&!DialogStack.isPromoting(d)){URL.revokeObjectURL(url);img.removeAttribute('src');delete img.dataset.objectUrl;}};DialogStack.open(d);
+  try{if(typeof img.decode==='function')await img.decode();}catch{}
+  d.onclose=()=>{if(!d.open&&!DialogStack.isPromoting(d)){URL.revokeObjectURL(url);img.removeAttribute('src');delete img.dataset.objectUrl;}};
+  DialogStack.open(d);
+  d._syncLightboxMode();
  }catch(e){status('预览失败：'+e.message);}
 }
 window.openAnnualReportDialog=function(){
  if(!isAnnualReportVisible())return;
- if(!dialog)makeDialog();if(!draft.avatarUrl){draft.avatarUrl=avatarFromProfile();snapshot=copyDraft(draft);}editor();DialogStack.open(dialog);schedule();
+ if(!dialog)makeDialog();
+ if(!editRevision){
+  try{draft=normalize(JSON.parse(localStorage.getItem(DRAFT_KEY)||'null'));}catch{draft=defaults();}
+ }
+ if(!draft.avatarUrl)draft.avatarUrl=avatarFromProfile();
+ snapshot=copyDraft(draft);editor();DialogStack.open(dialog);schedule();
 };
 
 // Canvas primitives. Text is measured at its final font, including Chinese and Japanese glyphs.
@@ -602,23 +889,55 @@ function glass(c,x,y,w,h,t){
  c.fillStyle=gradient(c,x,y,w,0,[t.accent+'33','#ffffff',t.third+'44','#ffffff']);c.fillRect(x,y+1,w,1);
  c.restore();
 }
-function plate(c,s,x,y,w,h){
- const [,edge,...colors]=PLATES[s.trophyStyle],dark=s.trophyStyle==='ultima';
- const metal=gradient(c,x,y,0,h,[edge,'#ffffff',edge,'#ffffff',edge]);
- round(c,x,y,w,h,7,metal,edge);
- round(c,x+3,y+3,w-6,h-6,5,gradient(c,x,y,w,h*3,colors),edge);
- c.save();round(c,x+4,y+4,w-8,h-8,4);c.clip();
- c.fillStyle=gradient(c,x,y,0,h,[dark?'#ffffff20':'#ffffff88','#ffffff00','#00000012','#ffffff16']);
- c.fillRect(x,y,w,h);
- for(let i=0;i<w+h;i+=84){
-  const xx=x+i;c.fillStyle=gradient(c,xx,y,30,17,['#ffffff00',dark?'#ffffff0b':'#ffffff3d','#ffffff00']);
-  c.fillRect(xx-h,y,72,h);
+function plate(c,s,x,y,w,h,trophyImg){
+ if(trophyImg&&trophyImg.naturalWidth&&trophyImg.naturalHeight){
+  c.save();c.shadowColor='rgba(20,14,38,0.22)';c.shadowBlur=8;c.shadowOffsetY=2;
+  contain(c,trophyImg,x,y,w,h);
+  c.restore();
+  return;
+ }
+ const style=plateStyle(s.trophyStyle),[,edge,...colors]=PLATES[style];
+ const isUlt=style==='ultima',isNorm=style==='normal';
+ const ink={rainbow:'#1b0b3a',platina:'#2c2108',gold:'#2b1200',silver:'#0c2640',copper:'#240e06',normal:'#18181b',ultima:'#111116'}[style]||'#18181b';
+ const glowCol={rainbow:'rgba(168,85,247,0.34)',platina:'rgba(196,166,92,0.28)',gold:'rgba(186,106,0,0.34)',silver:'rgba(14,165,233,0.28)',copper:'rgba(194,65,12,0.28)',normal:'rgba(15,23,42,0.10)',ultima:'rgba(24,18,28,0.24)'}[style];
+ const r=Math.min(10,Math.round(h*.26));
+ c.save();
+ c.shadowColor=glowCol;c.shadowBlur=isNorm?6:10;c.shadowOffsetY=2;
+ const bg=isUlt?gradient(c,x,y,0,h,colors):isNorm?'#ffffff':gradient(c,x,y,w,h,colors);
+ round(c,x,y,w,h,r,bg);
+ c.restore();
+ c.save();round(c,x,y,w,h,r);c.clip();
+ if(isUlt){
+  const slant=h*.62,wingTop=Math.round(h*1.04),blackTop=Math.round(h*.34),blackSide=Math.round(h*.52);
+  const wing=(x0,y0,x1,y1)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,'#b61646');g.addColorStop(.28,'#ea2b62');g.addColorStop(.54,'#ff7aa2');g.addColorStop(.78,'#cd1a4f');g.addColorStop(1,'#f2386c');return g;};
+  c.fillStyle=wing(x,y,x+wingTop,y+h*.6);
+  c.beginPath();c.moveTo(x,y);c.lineTo(x+wingTop,y);c.lineTo(x+wingTop-slant,y+h);c.lineTo(x,y+h);c.closePath();c.fill();
+  c.fillStyle='#1d1724';
+  c.beginPath();c.moveTo(x,y);c.lineTo(x+blackTop,y);c.lineTo(x,y+blackSide);c.closePath();c.fill();
+  c.fillStyle=wing(x+w,y+h,x+w-wingTop,y+h*.4);
+  c.beginPath();c.moveTo(x+w-wingTop+slant,y);c.lineTo(x+w,y);c.lineTo(x+w,y+h);c.lineTo(x+w-wingTop,y+h);c.closePath();c.fill();
+  c.fillStyle='#1d1724';
+  c.beginPath();c.moveTo(x+w,y+h);c.lineTo(x+w-blackTop,y+h);c.lineTo(x+w,y+h-blackSide);c.closePath();c.fill();
+  c.fillStyle=gradient(c,x,y,0,h*.48,['rgba(255,255,255,0.26)','rgba(255,255,255,0)']);
+  c.fillRect(x,y,w,h*.48);
+ }else if(!isNorm){
+  c.fillStyle=gradient(c,x,y,0,h*.52,['rgba(255,255,255,0.52)','rgba(255,255,255,0.05)']);
+  c.fillRect(x,y,w,h*.52);
+  c.fillStyle='rgba(255,255,255,0.26)';
+  c.beginPath();c.moveTo(x+w*.18,y);c.lineTo(x+w*.27,y);c.lineTo(x+w*.20,y+h);c.lineTo(x+w*.11,y+h);c.closePath();c.fill();
+  c.fillStyle='rgba(255,255,255,0.20)';
+  c.beginPath();c.moveTo(x+w*.76,y);c.lineTo(x+w*.82,y);c.lineTo(x+w*.75,y+h);c.lineTo(x+w*.69,y+h);c.closePath();c.fill();
  }
  c.restore();
- for(const cx of [x+22,x+w-22]){
-  diamond(c,cx,y+h/2,10,metal,edge);diamond(c,cx,y+h/2,5,edge,'#fff');
- }
- text(c,s.trophyText,x+44,y+h/2+8,w-88,22,dark?'#fff':'#171420',700,15,'center');
+ c.save();
+ c.strokeStyle=edge;c.lineWidth=isUlt?2.2:(isNorm?1.6:2);
+ round(c,x+.5,y+.5,w-1,h-1,r,null,edge);
+ c.strokeStyle=isUlt?'rgba(255,255,255,0.72)':'rgba(255,255,255,0.92)';c.lineWidth=1;
+ round(c,x+2,y+2,w-4,h-4,Math.max(2,r-2),null,c.strokeStyle);
+ c.restore();
+ const padX=isUlt?Math.round(h*1.12):18;
+ const fs=Math.round(h*.50);
+ text(c,s.trophyText,x+padX,y+h/2+Math.round(fs*.36),Math.max(40,w-padX*2),fs,ink,800,13,'center');
 }
 function lampBadge(c,value,x,y,w,h){
  const faces={AJC:['#ffc36b','#fff5a7','#a7ffdd','#b2eaff','#f6c1ff'],AJ:['#ffb932','#fff283','#ffc851'],FC:['#084879','#106795','#083b73'],'SSS+':['#770d4a','#aa2250','#730a3b'],SSS:['#511990','#823589','#4d217b']};
@@ -746,7 +1065,7 @@ function ratingJourney(c,s,y,h,t){
   text(c,p.label+'  '+p.v,p.x-65,baseline,130,19,t.ink,700,14,'center');
  }
 }
-function hero(c,s,t,avatar,y,h,compact){
+function hero(c,s,t,avatar,y,h,compact,trophyImg){
  glass(c,64,y,952,h,t);
  const r=compact?57:76,cx=compact?159:182,cy=y+r+(compact?24:33);
  const rim=gradient(c,cx-r,cy-r,2*r,2*r,[t.accent,'#fff',t.foil,t.third,t.accent]);
@@ -756,8 +1075,9 @@ function hero(c,s,t,avatar,y,h,compact){
  glow(c,cx-r*.5,cy-r*.8,r,'#ffffff70');c.restore();
  sparkle(c,cx+r*.68,cy-r*.8,10,'#fff');
  const x=cx+r+34,w=988-x;
- if(s.trophyText.trim())plate(c,s,x,y+(compact?17:27),w,compact?39:46);
- const nameY=y+(compact?104:135)-(s.trophyText.trim()?0:24);
+ const hasTrophy=Boolean(s.trophyText.trim()||(s.trophyMode!=='custom'&&trophyImg));
+ if(hasTrophy)plate(c,s,x,y+(compact?19:29),w,compact?34:40,trophyImg);
+ const nameY=y+(compact?104:135)-(hasTrophy?0:24);
  text(c,s.playerName,x,nameY,w,compact?43:55,t.ink,700,22);
  text(c,s.playerMeta,x+2,nameY+(compact?32:39),w,compact?20:23,t.muted);
  const top=y+(compact?154:207),tagY=y+h-(compact?48:58);
@@ -934,7 +1254,7 @@ function sheetRating(c,s,t){
   text(c,s.answer1,98,398,918,21,t.muted,600,15);
  }else paragraph(c,s.answer1,99,349,914,23,34,2,t.muted);
 }
-function drawSheet(c,s,t,logo,avatar,slots){
+function drawSheet(c,s,t,logo,avatar,slots,trophyImg){
  const light=t.mode==='light',rim=gradient(c,44,44,1832,992,[t.accent,t.foil,t.third,t.accent]);
  for(const edge of [0,1080]){
   c.save();c.translate(0,edge);if(edge)c.scale(1,-1);
@@ -966,7 +1286,7 @@ function drawSheet(c,s,t,logo,avatar,slots){
  }
  const nameX=s.showAvatar&&avatar?369:316;
  text(c,s.filler+s.playerName,nameX,221,672-nameX,21,t.ink,700);
- if(s.trophyText)plate(c,s,684,191,345,39);
+ if(s.trophyText||(s.trophyMode!=='custom'&&trophyImg))plate(c,s,694,194,330,34,trophyImg);
  sheetRating(c,s,t);
  question(c,s,t,2,89,439,894);
  for(let i=0;i<3;i++)diamond(c,974+i*23,458,8,[t.accent,t.foil,t.third][i]);
@@ -1012,7 +1332,8 @@ async function paint(target,s){
  }))};
  const songUrl=song=>/^\d+$/.test(String(song.songId))?'/jacket/'+encodeURIComponent(song.songId):'';
  const background=sheet?t.bg.replace('-mobile','-pc'):t.bg;
- const [bg,art,logo,avatar,...jackets]=await Promise.all([loadImage('/theme/'+background),loadImage('/theme/'+t.art),loadImage('/theme/'+t.logo),loadImage(s.avatarData||s.avatarUrl),...(sheet?s.top10.map(slotURL):s.songs.map(songUrl)).map(loadImage)]);
+ const trophyArtUrl=s.trophyMode!=='custom'&&s.trophyArt?s.trophyArt:'';
+ const [bg,art,logo,avatar,trophyImg,...jackets]=await Promise.all([loadImage('/theme/'+background),loadImage('/theme/'+t.art),loadImage('/theme/'+t.logo),loadImage(s.avatarData||s.avatarUrl),loadImage(trophyArtUrl),...(sheet?s.top10.map(slotURL):s.songs.map(songUrl)).map(loadImage)]);
  target.width=W;target.height=H;state.base=document.createElement('canvas');state.base.width=W;state.base.height=H;const c=state.base.getContext('2d');c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.textBaseline='alphabetic';
  c.fillStyle=gradient(c,0,0,W,H,t.base);c.fillRect(0,0,W,H);
  if(bg){c.save();c.globalAlpha=s.bgOpacity*(sheet?1:light?.76:.6);cover(c,bg,0,0,W,H);c.restore();}
@@ -1038,11 +1359,11 @@ async function paint(target,s){
  }
  drawLayers(c,state,s,'back');
  collectorFrame(c,H,t,W);
- if(sheet)drawSheet(c,s,t,logo,avatar,jackets);
+ if(sheet)drawSheet(c,s,t,logo,avatar,jackets,trophyImg);
  else {
   const heroY=compact?184:258;
   masthead(c,s,t,logo,heroY,compact);
-  hero(c,s,t,avatar,heroY,compact?318:416,compact);
+  hero(c,s,t,avatar,heroY,compact?318:416,compact,trophyImg);
   stats(c,s,t,compact);
   const end=soundtrack(c,s,t,jackets,compact);
   epilogue(c,s,t,end,H,compact);
@@ -1055,7 +1376,6 @@ async function renderPoster(){
  const state=await paint(offscreen,s);if(serial!==renderSerial)return;scene=state;
  canvas.width=offscreen.width;canvas.height=offscreen.height;canvas.getContext('2d').drawImage(offscreen,0,0);canvas.dataset.ready='true';canvas.dataset.theme=s.theme;canvas.dataset.layout=s.layout;
  dialog.style.setProperty('--ar-glow',THEMES[s.theme].accent);
- dialog.querySelector('.ar-size').textContent=`${canvas.width} × ${canvas.height}`;
  if(!drag)handles();
  dialog.querySelector('.ar-editor-body').setAttribute('aria-labelledby','ar-tab-'+activeTab);
 }

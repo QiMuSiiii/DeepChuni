@@ -98,7 +98,8 @@ const HOME_TOOL_LIST=[
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
 ];
 const TOOLBOX_WRENCH_SVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.9 6.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a5 5 0 0 1 6.9-6.9l-3.1 3.1z"/></svg>';
-function isAnnualReportVisible(){return document.documentElement.dataset.deepchuniDev==='1'||session79?.devSite;}
+function isAnnualReportVisible(){return true;}
+$('#annualReportTopBtn')?.addEventListener('click',()=>window.openAnnualReportDialog());
 function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>t.id!=='annual-report'||isAnnualReportVisible());}
 function homeShortcuts(ids){
  const valid=new Set(visibleHomeTools().map(t=>t.id));

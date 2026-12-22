@@ -25,6 +25,87 @@ const annualCss=await readFile('src/annual-report.css','utf8');
 assert.match(annualCss,/^@layer components \{/);
 assert.doesNotMatch(annualCss,/!important|:not\(#_/);
 
+// Exercise the actual heading before opening any modal (including the longest Clean title).
+async function checkHeading(page, signedIn){
+ const sizes=[[320,568],[375,812],[376,812],[390,844],[812,375],[768,1024],[1024,768],[1440,900]];
+ for(const theme of ['xvx','luminous','mate','sun','new','paradiselost','crystal','amazon','star','air','origin','light','dark']){
+  const clean=theme==='light'||theme==='dark';
+  await page.evaluate(async({theme,clean})=>{
+   if(clean){
+    const ui=window.DeepChuniCleanUI174;
+    await window.ensureCss198('clean','cleanUiCss198');
+    if(!ui.isActive())ui.setStyle('clean');
+    ui.setScheme(theme);
+    ui.syncView('versions');
+   }else{
+    localStorage.setItem('chuni-art-theme',theme);
+    applyVisualTheme();
+    await window.ensureThemeCss198(theme);
+   }
+  },{theme,clean});
+  for(const [width,height] of sizes){
+   await page.setViewportSize({width,height});
+   const state=await page.locator('.workspace-heading').evaluate(row=>{
+    const title=row.querySelector('h1'),badge=getComputedStyle(title,'::after');
+    const report=row.querySelector('#annualReportTopBtn'),box=report.getBoundingClientRect();
+    const heading=row.getBoundingClientRect(),h=title.getBoundingClientRect();
+    const buttons=[...row.querySelectorAll(':scope > button')].filter(b=>b.offsetWidth);
+    const aligned=buttons.every(b=>{
+     const r=b.getBoundingClientRect();
+     return Math.abs(r.top-box.top)<1&&r.height===box.height&&b.scrollWidth<=b.clientWidth
+      &&getComputedStyle(b).borderRadius===getComputedStyle(report).borderRadius;
+    });
+    return {
+     theme:document.body.dataset.cleanScheme||document.body.dataset.artTheme,
+     text:title.textContent,hidden:h.width<=1&&h.height<=1&&getComputedStyle(title).display!=='none',
+     titleVisible:h.width>1&&h.right<=box.left&&title.scrollWidth<=title.clientWidth,
+     color:getComputedStyle(title).color,badge:badge.content,badgeColor:badge.color,
+     label:report.textContent,height:box.height,left:box.left-heading.left,aligned,
+     weights:buttons.map(b=>getComputedStyle(b).fontWeight),
+     sameShadow:getComputedStyle(report).boxShadow===getComputedStyle(row.querySelector('#globalSync')).boxShadow,
+     right:heading.right-buttons.at(-1).getBoundingClientRect().right,
+     ids:buttons.map(b=>b.id),mode:!!row.querySelector('#modeLabel').offsetWidth,
+     overflow:Math.max(row.scrollWidth-row.clientWidth,document.documentElement.scrollWidth-innerWidth)
+    };
+   });
+   const note=JSON.stringify({signedIn,theme,width,state});
+   assert.equal(state.theme,theme,note);
+   assert.equal(state.label,'我的年度报告');
+   assert.equal(state.height,height<=500&&width>height?26:34,note);
+   assert.equal(state.weights[0],'800',note);
+   if(signedIn){
+    assert.equal(state.weights.at(-1),'800',note);
+    assert.ok(state.sameShadow,note);
+   }
+   assert.ok(state.aligned&&state.overflow===0,note);
+   const controls=['annualReportTopBtn'];
+   if(!clean)controls.push('appearanceBtn');
+   if(signedIn)controls.push('quickBindTopBtn226','globalSync');
+   assert.deepEqual(state.ids,controls,note);
+   if(signedIn||!clean)assert.ok(Math.abs(state.right)<1,note);
+   if(width<=760||signedIn)assert.equal(state.mode,false,note);
+   if(!signedIn&&width===1440)assert.equal(state.mode,true,note);
+   if(clean){
+    assert.equal(state.text,'收藏品进度',note);
+    assert.ok(state.titleVisible,note);
+   }else{
+    assert.equal(state.text,'DeepChuni',note);
+    assert.ok(state.hidden&&Math.abs(state.left)<1,note);
+    assert.match(state.badge,/^".+"$/,note);
+    if(['origin','star','paradiselost'].includes(theme)){
+     assert.ok(luminance(state.color.match(/\d+/g).map(Number))>.75,note);
+     assert.ok(luminance(state.badgeColor.match(/\d+/g).map(Number))>.55,note);
+    }
+   }
+  }
+ }
+ await page.evaluate(()=>{
+  window.DeepChuniCleanUI174.syncView('profile');
+  localStorage.setItem('chuni-art-theme','xvx');
+  window.DeepChuniCleanUI174.setStyle('classic');
+ });
+}
+
 const server=await previewServer();
 const browser=await chromium.launch({channel:process.env.CHROMIUM_CHANNEL||(process.platform==='win32'?'chrome':undefined),headless:true});
 const previewDir=path.join(os.tmpdir(),'opencode');
@@ -56,47 +137,28 @@ try{
    return fill.call(this,str,x,y,...args);
   };
   proto.drawImage=function(src,...args){
-   if(src.reportText)this.canvas.reportText=src.reportText;
+   if(src.reportText){
+    this.canvas.reportText=src.reportText;
+    this.canvas.reportSticker=src.reportSticker;
+   }
+   if(src instanceof HTMLImageElement&&src.src.includes('/theme/trophy-')){
+    this.canvas.reportSticker={path:new URL(src.src).pathname,rect:args.slice(-4)};
+   }
    return draw.call(this,src,...args);
   };
  });
  const requests=[];page.on('request',r=>requests.push(new URL(r.url()).pathname));
- await page.goto(server.url,{waitUntil:'networkidle'});
- await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy);
- assert.equal(requests.some(p=>p.includes('annual-report')),false,'Annual assets must not load on boot');
- assert.equal(requests.includes('/api/fitted-constants'),false,'Fitted constants must not load on boot');
- // Production must discard old annual shortcuts both when reading and saving.
- await page.evaluate(()=>{
-  localStorage.setItem(HOME_SHORTCUTS_KEY,JSON.stringify(['annual-report','rating','op']));
-  renderHomeQuickBar();
- });
- assert.deepEqual(await page.evaluate(()=>getHomeShortcuts()),['rating','op','random']);
- assert.equal(await page.locator('#homeAnnualReport').count(),0);
- assert.deepEqual(await page.evaluate(()=>setHomeShortcuts(['annual-report','rating','op'])),['rating','op','random']);
- await page.locator('#openToolboxBtn').click();
- await page.locator('#toolboxDialog[open] .toolbox-grid').waitFor();
- assert.equal(await page.locator('[data-toolbox-id="annual-report"]').count(),0,'Annual report must be hidden in production Toolbox');
- await page.keyboard.press('Escape');
- await page.evaluate(()=>openGrowth79());
- await page.locator('#growth79Dialog[open]').waitFor();
- assert.equal(await page.locator('#growth79Dialog [data-growth-annual]').count(),0,'Annual report must be hidden in production Growth dialog');
- await page.keyboard.press('Escape');
- await page.evaluate(()=>window.openAnnualReportDialog?.());
- assert.equal(await page.locator('#annualReportDialog[open]').count(),0,'Direct stub call must no-op on production');
- assert.equal(requests.some(p=>p.includes('annual-report')),false,'Annual assets must not load on production');
- // Test the session flag alone, then use the dev site's HTML marker on subsequent reloads.
- await page.evaluate(()=>{session79.devSite=true;setHomeShortcuts(['annual-report']);});
- await page.locator('#homeAnnualReport').waitFor();
- await page.locator('#openToolboxBtn').click();
- await page.locator('[data-toolbox-id="annual-report"]').waitFor();
- // 定数表与分数表已合并为「导出定数表」，测试站含年度报告共 30 项、分表与导图 6 项。
- assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),30);
- assert.equal(await page.locator('#toolboxDialog .toolbox-item[data-toolbox-cat="export"]').count(),6);
- await page.route(server.url+'/',async route=>{
-  const response=await route.fetch();
-  await route.fulfill({response,body:(await response.text()).replace('<html lang="zh-CN">','<html lang="zh-CN" data-deepchuni-dev="1">')});
- });
- await page.locator('[data-toolbox-id="annual-report"]').click();
+ const lazyPaths=['/chunks/annual-report.js','/theme-css/annual-report.css','/api/fitted-constants'];
+ for(const suffix of ['/?ui=clean','/']){
+  await page.goto(server.url+suffix,{waitUntil:'networkidle'});
+  await page.waitForFunction(()=>typeof current!=='undefined'&&current?.demoScope&&!queryBusy);
+  assert.equal(await page.evaluate(()=>window.DeepChuniCleanUI174.isActive()),suffix.includes('clean'));
+  assert.equal(await page.evaluate(()=>!!(session79?.devSite||document.documentElement.dataset.deepchuniDev)),false);
+  await page.locator('.workspace-heading > #annualReportTopBtn').waitFor();
+ }
+ await checkHeading(page,false);
+ assert.deepEqual(requests.filter(p=>lazyPaths.includes(p)),[],'Boot and skin changes must stay lazy');
+ await page.locator('#annualReportTopBtn').click();
  await page.locator('#annualReportDialog[open]').waitFor();
  const click=selector=>page.locator(selector).first().click({timeout:6000});
  const action=name=>click(`[data-ar-action="${name}"]`);
@@ -112,6 +174,39 @@ try{
  assert.equal((await inspectPixels(1080)).w,1920);
  assert.ok(requests.includes('/chunks/annual-report.js'));
  assert.ok(requests.includes('/theme-css/annual-report.css'));
+ assert.equal(await page.evaluate(()=>DialogStack.top().id),'annualReportDialog');
+ await page.keyboard.press('Escape');
+ // Pin the report as a regular production shortcut and exercise an owned version title.
+ const sticker=await page.evaluate(()=>{
+  const trophy=trophyData.find(t=>t.art&&t.name==='Spirit of ORIGIN');
+  const original=current.player.trophySub1;
+  current.player.trophySub1=trophy;
+  return {name:trophy.name,path:themeURL(trophy.art),original};
+ });
+ const shortcuts=['annual-report','rating','op'];
+ assert.deepEqual(await page.evaluate(ids=>setHomeShortcuts(ids),shortcuts),shortcuts);
+ assert.deepEqual(await page.evaluate(()=>getHomeShortcuts()),shortcuts);
+ await click('#homeAnnualReport');
+ await page.locator('#annualReportDialog[open]').waitFor();
+ await page.locator('#ar-trophy-search').fill(sticker.name);
+ const titleButton=page.locator('.ar-trophies [data-ar-trophy-art]').first();
+ await titleButton.click();
+ await titleButton.locator('.ar-trophy-sticker').evaluate(img=>img.decode());
+ await waitRender();
+ assert.equal((await draft()).trophyArt,sticker.path);
+ const drawn=await page.locator('#ar-canvas').evaluate(c=>c.reportSticker);
+ assert.equal(drawn.path,new URL(sticker.path,server.url).pathname);
+ const [x,y,w,h]=drawn.rect;
+ assert.ok(w>0&&h>0&&x>=694&&y>=194&&x+w<=1024.01&&y+h<=228.01,'Sticker fits the compact sheet plaque');
+ await page.evaluate(original=>{current.player.trophySub1=original;},sticker.original);
+ await action('reset-trophy');
+ await page.keyboard.press('Escape');
+ await click('#openToolboxBtn');
+ await page.locator('#toolboxDialog[open] .toolbox-grid').waitFor();
+ assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),30);
+ assert.equal(await page.locator('#toolboxDialog .toolbox-item[data-toolbox-cat="export"]').count(),6);
+ await click('[data-toolbox-id="annual-report"]');
+ await page.locator('#annualReportDialog[open]').waitFor();
  assert.equal(await page.evaluate(()=>DialogStack.top().id),'annualReportDialog');
  assert.ok(await page.locator('#toolboxDialog').evaluate(d=>d.open));
  await page.keyboard.press('Escape');
@@ -378,6 +473,9 @@ try{
    await page.locator('#ar-trophyStyle').selectOption(tone);
    assert.equal((await draft()).trophyStyle,tone);
    const pixels=await inspectPixels(height);assert.ok(pixels.text.includes(fields.trophyText));
+   const plaque=await page.locator('#ar-canvas').evaluate((c,title)=>c.reportText.find(b=>b.str===title),fields.trophyText);
+   const [top,bottom]=layout==='card'?[203,237]:[287,327];
+   assert.ok(plaque.top>=top&&plaque.bottom<=bottom,'Title fits the compact '+layout+' plaque');
    plates.add(await page.locator('#ar-canvas').evaluate(c=>{
     const p=c.getContext('2d').getImageData(340,c.height===1350?220:309,100,1);
     return p.data.join(',');
@@ -418,11 +516,17 @@ try{
  assert.equal((await draft()).songs[1].title,saved.songs[1].title);
  await page.reload({waitUntil:'networkidle'});await page.waitForFunction(()=>current&&!queryBusy);await page.evaluate(()=>window.openAnnualReportDialog());await tab('stats');
  assert.equal(await page.locator('[data-ar-field="playerName"]').inputValue(),fields.playerName,'Draft must survive a full reload');
- await waitRender();await action('zoom');await page.locator('#ar-lightbox[open]').waitFor();await page.keyboard.press('Escape');
+ await waitRender();await action('zoom');await page.locator('#ar-lightbox[open]').waitFor();
+ const preview=page.locator('#ar-lightbox .ar-zoom-stage img');
+ const fit=await preview.boundingBox();
+ await click('[data-ar-lb="zoom"]');
+ await page.locator('.ar-zoom-stage[data-zoom="2x"]').waitFor();
+ assert.ok((await preview.boundingBox()).width>fit.width);
+ await page.keyboard.press('Escape');
  await page.waitForFunction(()=>DialogStack.top().id==='annualReportDialog');
  // Pure manual, extreme text and invalid assets still render, with empty timeline omitted.
  await action('reset');await tab('style');await layout('poster');await tab('stats');
- await fill('playerName','超长玩家名字星空'.repeat(24));await tab('style');await fill('trophyText','非常长的中文称号'.repeat(25));await tab('stats');
+ await fill('playerName','超长玩家名字星空'.repeat(24));await tab('style');await click('[data-ar-trophy-mode="custom"]');await fill('trophyText','非常长的中文称号'.repeat(25));await tab('stats');
  await fill('tiles.0.value','123,456,789,123,456,789');
  await fill('playerMeta','東京中文Wg'.repeat(45));await fill('ratingEnd','超長W9'.repeat(55));await fill('tags',Array(4).fill('X字'.repeat(35)).join(' '));await tab('highlights');await fill('songs.0.title','とても長い日本語の曲名と中国語标题'.repeat(15));
  for(const key of ['artist','note','score','role','levelConst'])await fill('songs.0.'+key,'極端Wyg'.repeat(50));
@@ -451,6 +555,7 @@ try{
   window.__annualProfileFixture={...current,key:'cloud-annual-test-source',ownerId:user.id,sourceId:'annual-test-source',demo:false,demoScope:null,demoId:null,empty:false,player:{...current.player,name:user.display_name},preferences:{...current.preferences,displayName:user.display_name},meta:{...current.meta,provider:'浏览器测试档案'},scores:fixtureScores};
   activate(window.__annualProfileFixture);setAccountBtnLabel(user.display_name);applyAccessUI();renderAccountCenter();
  },account);
+ await checkHeading(page,true);
  await page.route('**/api/sources/annual-test-source/growth?**',r=>r.fulfill({json:{points:[]}}));
  await page.route('**/api/annual/summary?**',r=>r.fulfill({json:{ok:true,hasData:true,summary:{ratingJourney:{start:15.25,peak:17.23,current:17.01},activeDays:42,longestStreak:8,syncStats:{totalSnapshots:23,totalUpdatedCharts:456},minigames:{dailyPlays:31,dailyWins:22},qqTotalCommands:123}}}));
  await page.evaluate(()=>openGrowth79('annual-test-source'));await page.locator('#growth79Dialog .growth-tabs107 [data-growth-annual]').click();

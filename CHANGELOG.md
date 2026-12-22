@@ -1,3 +1,17 @@
+# v361 · 顶栏新增「我的年度报告」对称快捷按钮并正式站全量开放年度报告
+
+2026-12-22，基于 v360。
+
+- 变更：
+  - **顶栏「我的年度报告」快捷入口**（`src/page.html`、`src/ui-system.css`、`src/evolution.js`、`src/clean-ui174.css`、`src/interface82.css`、`src/unslop155.css`、`src/core-polish198.css`）：
+    - 经典皮肤下隐藏工作区顶栏左侧的 `DeepChuni` 标题文字（采用 sr-only 语义保留，不影响无障碍、深色主题计算色值与 Clean UI 动态页面标题），原位替换为靠左对齐、与右侧「同步成绩」同高（34px）、同圆角、同字重对称呼应的「我的年度报告」醒目快捷按钮，自适应全 11 套经典主题与 Clean 浅/深色皮肤，在 320px–1440px 视口保持单行不换行、零横向溢出。
+  - **正式站正式开放年度报告（含最新打磨）**（`src/evolution.js`、`src/annual-report.js`、`src/annual-report.css`）：
+    - 解除年度报告仅限测试站限制，顶栏快捷按钮、工具箱、成长记录与自定义快捷栏均在正式站可用，同时保持首屏零加载、点击按需懒加载 `/chunks/annual-report.js` 与 `/theme-css/annual-report.css`。
+    - 同步合入测试站已验收的年度报告打磨：放大预览平滑缩放无闪屏、版本称号（`Spirit of` / `Tribute of` / `Legend of`）选中直接渲染官方称号贴图、玩家称号铭牌改为贴近个人主页的紧凑款式。
+- 验证：三端构建与 SHA-256 校验、`npm run validate`、`dx:doctor`、`debt-check`、`first-load-budget`、`annual-report-browser`、`toolbox-ux`、`v241-lxns-clean-skin`、`v204-visual-theme-export-fixes`、`plate-progress-browser` 及多主题多视口截图验收全部通过。
+- 部署：通过 PR 合入 `main` 由 `Auto Deploy Production` 自动发布正式站（`deepchuni.xyz`），并同步合入 `dev` 发布测试站（`dev.deepchuni.xyz`，同时保持挑战课题仅限测试站）。无新增数据库迁移。
+- 已知限制：无新增。
+
 # v360 · 精简底板样式预览，移除描述文字仅保留底板色与名称
 
 2026-12-22，基于 v359。
