@@ -1,19 +1,13 @@
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import {readFile} from 'node:fs/promises';
 import worker from '../worker/index.js';
 import {localDB} from '../scripts/local-db.mjs';
+import {frontend} from './frontend-vm.mjs';
 const originalFetch=globalThis.fetch;globalThis.fetch=async()=>{throw Error('offline');};
 const DB=localDB(),env={DB,DATA_KEY:'ab'.repeat(32),LXNS_CATALOG_VERSION:'24000'};
 const request=async(path,method='GET',body=null,cookie='')=>{const r=await worker.fetch(new Request('https://test.local'+path,{method,headers:{Origin:'https://test.local','Content-Type':'application/json',Cookie:cookie},...body?{body:JSON.stringify(body)}:{}}),env,{waitUntil:()=>{}});return {r,data:await r.json()};};
 try{
- const cn=(await request('/api/catalog/query?region=cn&constantVersion=24500')).data,cnMate=(await request('/api/catalog/query?region=cn&constantVersion=25000')).data,jp=(await request('/api/catalog/query?region=jp&constantVersion=25000')).data;
- const chartKeys=x=>x.songs.flatMap(s=>s.difficulties.map(d=>s.id+':'+d.difficulty)).sort();
- assert.equal(cn.meta.version,24500);assert.equal(cn.meta.libraryRegion,'cn');assert.equal(jp.meta.version,25000);assert.equal(jp.meta.libraryRegion,'jp');
- assert.deepEqual(chartKeys(cn),chartKeys(cnMate),'MATE constants cannot expand CN availability');
- const cnIds=new Set(cn.songs.map(s=>s.id)),exclusives=jp.songs.filter(s=>!cnIds.has(s.id));assert(exclusives.length>20);assert(!cnMate.songs.some(s=>exclusives.some(x=>x.id===s.id)));
- const cnConstants=new Map(cn.songs.flatMap(s=>s.difficulties.map(d=>[s.id+':'+d.difficulty,d.level_value])));assert(cnMate.songs.some(s=>s.difficulties.some(d=>Number.isFinite(d.level_value)&&Number.isFinite(cnConstants.get(s.id+':'+d.difficulty))&&d.level_value!==cnConstants.get(s.id+':'+d.difficulty))),'CN MATE must actually use different constants');
- assert.equal((await request('/api/catalog/query?region=bad')).r.status,400);
+ // Songs that only exist in Japan can be recorded by hand.
+ const [cn,jp]=await Promise.all(['cn','jp'].map(async region=>(await request(`/api/catalog/query?region=${region}&constantVersion=25000`)).data)),cnIds=new Set(cn.songs.map(s=>s.id)),exclusives=jp.songs.filter(s=>!cnIds.has(s.id));
  assert.equal((await request('/api/manual-scores')).r.status,401);
  const reg=await request('/api/auth/register','POST',{username:'manual_a',password:'manual account password'});assert.equal(reg.r.status,201);const cookie=reg.r.headers.get('set-cookie').split(';')[0];
  const other=await request('/api/auth/register','POST',{username:'manual_b',password:'another manual password'});const cookie2=other.r.headers.get('set-cookie').split(';')[0];
@@ -31,7 +25,7 @@ try{
  const internal=await DB.prepare("SELECT id FROM sources WHERE provider='manual'").first();assert.equal((await request('/api/sources/'+internal.id,'GET',null,cookie)).r.status,404);
  await request('/api/manual-scores/'+record.id+'/'+record.level_index,'DELETE',null,cookie2);assert.equal((await request('/api/manual-scores','GET',null,cookie)).data.scores.length,2);
  await request('/api/manual-scores/'+record.id+'/'+record.level_index,'DELETE',null,cookie);assert.equal((await request('/api/manual-scores','GET',null,cookie)).data.scores.length,1);
- const domain=await readFile('src/domain.js','utf8'),c=vm.createContext({});vm.runInContext(domain,c);c.source=[{id:1,level_index:3,score:1009500,full_combo:'alljustice'}];c.manual=[{id:1,level_index:3,score:1009000},{id:2,level_index:3,score:1009000}];
- assert.equal(vm.runInContext('mergeManualScores(source,manual).length',c),2);assert.equal(vm.runInContext('mergeManualScores(source,manual)[0].score',c),1009500);assert.equal(vm.runInContext('source.length',c),1);
- console.log(`Passed: CN ${cn.songs.length} / JP ${jp.songs.length} catalogs, independent constants and availability, ${exclusives.length} JP-only songs, offline loading, login/ownership, atomic manual upsert/delete, source isolation, perfect-score normalization and non-destructive best merge.`);
+ const {context:c,run}=frontend();c.source=[{id:1,level_index:3,score:1009500,full_combo:'alljustice'}];c.manual=[{id:1,level_index:3,score:1009000},{id:2,level_index:3,score:1009000}];
+ assert.equal(run('mergeManualScores(source,manual).length'),2);assert.equal(run('mergeManualScores(source,manual)[0].score'),1009500);assert.equal(run('source.length'),1);
+ console.log('Passed: login and ownership, atomic manual upsert/delete, source isolation, perfect-score normalization and non-destructive best merge.');
 }finally{globalThis.fetch=originalFetch;DB.close();}

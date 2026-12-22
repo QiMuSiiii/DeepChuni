@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
@@ -11,7 +12,7 @@ const source=await(await worker.fetch(new Request('https://fixture.test/app.js')
 const files={};for(const n of ['app','domain','features','refactor-domain','community','refactor'])files[n]=await readFile('src/'+n+'.js','utf8');
 const fields=new Map([['#trophyProgress',{innerHTML:''}],['#guestDemoTools',{hidden:false,innerHTML:''}],['#guestDemoPreset',{}]]);
 const context=vm.createContext({console,setTimeout,clearTimeout,localStorage:{getItem:()=>null},document:{querySelector:s=>fields.get(s)||null,querySelectorAll:()=>[],addEventListener:()=>{}}});
-vm.runInContext(files.domain+'\n'+files.app.slice(0,files.app.indexOf("$('#bindBtn').onclick="))+'\n'+files.features+'\n'+files['refactor-domain']+'\n'+files.community+'\n'+files.refactor.replace('\ninit();',''),context);const run=s=>vm.runInContext(s,context);
+vm.runInContext(files.domain+'\n'+pageScripts(['app.js'])+'\n'+files.features+'\n'+files['refactor-domain']+'\n'+files.community+'\n'+files.refactor.replace('\ninit();',''),context);const run=s=>vm.runInContext(s,context);
 context.publicRows=data.charts;context.zero={players:0,counts:{s:0}};assert.equal(run('chunirecRate(zero,"s")'),null);
 context.actual=b;assert.equal(run('chunirecRate(actual,"max")'),913/19525*100);
 assert.ok(run('chunirecFilter(publicRows,{difficulty:"3",search:"B.B.K.K.B.K.K."}).every(r=>r.difficulty===3&&r.title.includes("B.B.K.K.B.K.K."))'));

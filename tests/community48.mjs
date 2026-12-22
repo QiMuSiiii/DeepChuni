@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
@@ -9,7 +10,7 @@ const ctx=vm.createContext({console,localStorage:{getItem:()=>null},document:{qu
 const app=await readFile('src/app.js','utf8');
 const files=['domain.js','features.js','refactor-domain.js','insights-domain.js','community.js','csv-import.js','json-import.js','import-review.js','refactor.js','theme-controller.js','share-export.js','evolution.js'];
 const texts=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
-vm.runInContext(texts[0]+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+texts.slice(1).map(s=>s.replace('\ninit();','')).join('\n'),ctx);
+vm.runInContext(texts[0]+'\n'+pageScripts(['app.js'])+'\n'+texts.slice(1).map(s=>s.replace('\ninit();','')).join('\n'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 ctx.native=JSON.parse(await readFile('src/catalog-24000.json','utf8'));
 run('catalog=native;baseCatalog=native;siteUser=null;current=demoAccount();');

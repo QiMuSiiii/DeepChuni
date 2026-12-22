@@ -1,3 +1,4 @@
+import {pageScripts} from './frontend-vm.mjs';
 import {frontendSupport67} from './frontend-support67.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -9,7 +10,7 @@ const context=vm.createContext({console,window:{addEventListener(){}},localStora
 const app=await readFile('src/app.js','utf8');
 const files=['domain.js','features.js','refactor-domain.js','insights-domain.js','community.js','csv-import.js','json-import.js','import-review.js','refactor.js','theme-controller.js','share-export.js','evolution.js'];
 const source=await Promise.all(files.map(f=>readFile('src/'+f,'utf8')));
-vm.runInContext(frontendSupport67+'\n'+source[0]+'\n'+app.slice(0,app.indexOf("$('#bindBtn').onclick="))+'\n'+source.slice(1).map(s=>s.replace('\ninit();','')).join('\n'),context);
+vm.runInContext(frontendSupport67+'\n'+source[0]+'\n'+pageScripts(['app.js'])+'\n'+source.slice(1).map(s=>s.replace('\ninit();','')).join('\n'),context);
 const run=s=>vm.runInContext(s,context);
 context.native=JSON.parse(await readFile('src/catalog-24000.json','utf8'));
 context.trophies=JSON.parse(await readFile('src/profile-trophies.json','utf8')).trophies;
