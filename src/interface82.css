@@ -297,12 +297,6 @@ input[type=checkbox]{accent-color:var(--art-accent)}
 }
 
 @media(max-width:760px){
- .workspace-heading #globalSync{
-  min-height:30px!important;
-  height:30px!important;
-  padding:0 10px!important;
-  font-size:11.5px!important;
- }
  /* Ultra-compact B50 chrome on mobile */
  body[data-view=records] .record-segments{
   order:1!important;
