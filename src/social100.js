@@ -141,6 +141,11 @@
     paintNoticeCounts(state);
     return;
    }
+   if(data.revision){
+    // Another announcement since the last check: refresh the lists even if the unread count is the same.
+    if(announcementRevision!==undefined&&data.revision!==announcementRevision)announcementsChanged=true;
+    announcementRevision=data.revision;
+   }
    const changed=noticeCategories.filter(category=>state.counts[category]!==Number(data[category]||0)||(category==='announcements'&&announcementsChanged));
    if(announcementsChanged)detailCache179.clear();
    for(const [key,entry] of state.pages)if(changed.includes(entry.category))state.pages.set(key,{...entry,expires:0});
@@ -158,7 +163,8 @@
   }).catch(()=>{}).finally(()=>{state.statusFlight=null;});
   return state.statusFlight;
  }
- let announcementRevision,announcementProbeRunning=false,lastAnnouncementProbe=0,announcementSteadyPolls142=0,announcementTimer142=null;
+ // The status answer and the edge-cached probe can lag behind each other, so each keeps its last revision.
+ let announcementRevision,probedRevision,announcementProbeRunning=false,lastAnnouncementProbe=0,announcementSteadyPolls142=0,announcementTimer142=null;
  const ANNOUNCEMENT_WARM_POLL_MS142=12000,ANNOUNCEMENT_STEADY_POLL_MS142=45000,ANNOUNCEMENT_MIN_GAP_MS142=15000;
  function scheduleAnnouncementPoll142(){
   clearTimeout(announcementTimer142);
@@ -178,10 +184,11 @@
    const response=await fetch('/api/announcements/revision',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout?.(6000)});
    if(!response.ok)return;
    const {revision}=await response.json();
-   if(typeof revision!=='string'||revision===announcementRevision)return;
+   if(typeof revision!=='string'||revision===probedRevision)return;
    const state=getNoticeState();
    await state.statusFlight;
-   if(currentNoticeState(state)&&await refreshStatus(true,true)){announcementRevision=revision;changed=true;}
+   if(revision===announcementRevision){probedRevision=revision;return;}
+   if(currentNoticeState(state)&&await refreshStatus(true,true)){probedRevision=revision;changed=true;}
   }catch{/* Retry on the next visible poll. */}
   finally{
    announcementProbeRunning=false;

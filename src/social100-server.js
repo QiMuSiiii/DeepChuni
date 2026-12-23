@@ -279,12 +279,13 @@ async function socialNotificationStatus100(env,user,after=0){
    if(ts>since)n++;
    if(ts>latestAt)latestAt=ts;
   }
-  return {mine:0,announcements:n,total:n,latestAnnouncementAt:latestAt,guest:true,serverTime:Date.now()};
+  const {revision}=await socialAnnouncementRevision112(env);
+  return {mine:0,announcements:n,total:n,latestAnnouncementAt:latestAt,revision,guest:true,serverTime:Date.now()};
  }
- const {mine,announcements}=await env.DB.prepare(`SELECT COALESCE(n.unread,0) mine,
+ const [{revision},{mine,announcements}]=await Promise.all([socialAnnouncementRevision112(env),env.DB.prepare(`SELECT COALESCE(n.unread,0) mine,
   (SELECT COUNT(*) FROM feedbacks f WHERE ${PUBLIC_ANNOUNCEMENTS100} AND ${UNREAD_ANNOUNCEMENT100}) announcements
-  FROM (SELECT ? AS id) u LEFT JOIN notification_state100 n ON n.user_id=u.id`).bind(user.id).first();
- return {mine,announcements,total:mine+announcements,serverTime:Date.now()};
+  FROM (SELECT ? AS id) u LEFT JOIN notification_state100 n ON n.user_id=u.id`).bind(user.id).first()]);
+ return {mine,announcements,total:mine+announcements,revision,serverTime:Date.now()};
 }
 async function socialAnnouncementSummaries100(env,user,url){
  const requested=wishPage(url),size=20;

@@ -11,8 +11,8 @@ const BUDGET = {
   maxRequests: 26,
   maxTotalRawKB: 5950,
   maxTotalBrKB: 1500,
-  maxAppJsRawKB: 1455,
-  maxAppJsBrKB: 377,
+  maxAppJsRawKB: 1410,
+  maxAppJsBrKB: 360,
   maxAppCssRawKB: 1640,
   maxAppCssBrKB: 226,
   forbidOnBoot: [
@@ -103,6 +103,9 @@ try {
     const hit = entries.find(e => rx.test(e.path));
     assert.equal(hit, undefined, `Forbidden first-load request matched ${rx}: ${hit?.path}`);
   }
+
+  // The status answer carries the announcement revision, so the revision check must not ask again.
+  assert.equal(entries.filter(e => e.pathname === '/api/notifications/status').length, 1, 'The notification status must be requested once');
 
   // Verify single-catalog CN boot preserved WORLD'S END catalog & demo WE scores
   const weInfo = await page.evaluate(() => ({
