@@ -18,6 +18,7 @@ for (const [bucket, items] of Object.entries(intel.chunks)) {
     assert.equal(Number(id) % 20, Number(bucket));
     assert.ok(!stored.has(Number(id)) && row.zh.some(line => line.trim()), id);
     stored.add(Number(id));
+    assert.match(row.meta.added, /^\d{4}-\d\d-\d\d$/, id);
     for (const code of row.s) assert.ok(hosts[code]?.includes(new URL(row.u[code]).hostname), `${id} ${code}`);
   }
 }
@@ -31,8 +32,8 @@ const info = title => {
 assert.match(info('Flower').zh.join(' '), /ASTERISM/);
 assert.match(info('FLOWER').zh.join(' '), /DJ YOSHITAKA/);
 assert.notEqual(info('Flower').u.w, info('FLOWER').u.w);
-assert.equal(info('Daphnis').meta.added, '2023/2/22');
-assert.equal(info('ZegalltA').meta.added, '2023/12/14');
+assert.equal(info('Daphnis').meta.added, '2023-02-22');
+assert.equal(info('ZegalltA').meta.added, '2023-12-14');
 assert.match(decodeURIComponent(info(']-[|/34<#!').u.w), /ヒバチ$/);
 
 const guide = read('trophy-guide158.json');
