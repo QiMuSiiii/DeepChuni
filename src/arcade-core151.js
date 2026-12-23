@@ -1069,7 +1069,7 @@ function renderGamesTab167(payload=null){
  if(!pageEl.querySelector('#gamesPageHost167')){
   pageEl.innerHTML=`
    <div class="section-title games-page-head167">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="games-head-main167">
      <h2>小游戏</h2>
      ${mpAllowed?`<div class="games-mode-switch189" role="tablist" aria-label="小游戏模式切换">
       <button type="button" class="gms-btn189 ${gamesSubMode189==='solo'?'is-active':''}" data-games-submode="solo">单人猜歌</button>

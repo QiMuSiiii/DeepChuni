@@ -152,7 +152,7 @@ body nav.tabs .tab.active::after {
 }
 
 /* --- 3. Unified Surface Hierarchy (L1 Panels, L2 Cards, L3 Controls) --- */
-body .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+body .feature-page:not(#profilePage):not(#leaderboardPage),
 body #guestDemoTools,
 body #recordsTools,
 body #comboQueryPanel107,
@@ -163,7 +163,7 @@ body #profilePage .insight-home,
 body .record-end .footer {
   background: var(--ds-l1-bg) !important;
   border: 1px solid var(--ds-border-1) !important;
-  border-radius: var(--ds-r-lg) !important;
+  border-radius: var(--ds-page-card-r, var(--ds-r-lg));
   box-shadow: var(--ds-shadow-1) !important;
 }
 @media (min-width: 761px) {
@@ -726,7 +726,7 @@ html:root body.lowmotion :is(
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+  .feature-page:not(#profilePage):not(#leaderboardPage),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -746,7 +746,7 @@ html:root body[data-art-theme="mate"].lowmotion :is(
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+  .feature-page:not(#profilePage):not(#leaderboardPage),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -1091,7 +1091,7 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     #profilePage .home-quick-bar,
     #profilePage .insight-home,
     #categoryExplorer .composite-folder,
-    .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+    .feature-page:not(#profilePage):not(#leaderboardPage),
     .feature-panel,
     .filterpanel,
     .mascot-panel,
@@ -1111,7 +1111,7 @@ html:root body.lowmotion :is(.scorecard, nav.tabs .tab) {
     #profilePage .home-quick-bar,
     #profilePage .insight-home,
     #categoryExplorer .composite-folder,
-    .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+    .feature-page:not(#profilePage):not(#leaderboardPage),
     .feature-panel,
     .filterpanel,
     .mascot-panel,
@@ -2496,7 +2496,7 @@ body[data-art-theme="paradiselost"]:is(.mobile-render104, .webview-render101) :i
   #profilePage .home-quick-bar,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+  .feature-page:not(#profilePage):not(#leaderboardPage),
   .feature-panel,
   .guest-demo-tools,
   .filterpanel,
@@ -2579,7 +2579,7 @@ html:root body[data-art-theme="paradiselost"].lowmotion :is(
   #profilePage .insight-home,
   #categoryExplorer .composite-folder,
   .composite-folder,
-  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+  .feature-page:not(#profilePage):not(#leaderboardPage),
   .feature-panel,
   .filterpanel,
   .mascot-panel,
@@ -3772,32 +3772,23 @@ html:root body[data-art-theme="paradiselost"] .map-card-head107 {
 }
 
 /* 17.2 #communityPage — Eliminate Giant White Slab; Translucent Arcade Telemetry Stage */
-html:root body #communityPage {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  padding: 2px 0 18px !important;
-  border-radius: 0 !important;
-}
 html:root body #communityPage > .section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin: 0 0 10px !important;
-  padding: 10px 16px !important;
-  border-radius: 16px !important;
-  background: linear-gradient(140deg, rgba(240, 247, 255, 0.78) 0%, rgba(235, 236, 255, 0.70) 100%) !important;
-  border: 1px solid rgba(114, 128, 224, 0.30) !important;
-  box-shadow: 0 8px 24px -10px rgba(42, 34, 96, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.84) !important;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 html:root body #communityPage > .section-title h2 {
-  margin: 0 !important;
-  font-size: 18px !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.02em;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.015em;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -3813,25 +3804,25 @@ html:root body #communityPage > .section-title h2::before {
 
 /* 17.3 Floating Glass Segmented Sub-Tab Rail */
 html:root body #communityPage .community-tabs {
-  display: grid !important;
-  grid-template-columns: 1fr 1fr 1.34fr !important;
-  gap: 5px !important;
-  margin: 0 0 12px !important;
-  padding: 5px !important;
-  border-radius: 15px !important;
-  background: linear-gradient(145deg, rgba(236, 245, 255, 0.74) 0%, rgba(232, 234, 255, 0.68) 100%) !important;
-  border: 1px solid rgba(114, 128, 224, 0.32) !important;
-  box-shadow: 0 8px 22px -10px rgba(36, 30, 92, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.80) !important;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.34fr;
+  gap: 2px;
+  margin: 0 0 12px;
+  padding: 2px;
+  border-radius: var(--ds-r-sm);
+  background: linear-gradient(145deg, rgba(236, 245, 255, 0.74) 0%, rgba(232, 234, 255, 0.68) 100%);
+  border: 1px solid rgba(114, 128, 224, 0.32);
+  box-shadow: none;
 }
 html:root body #communityPage .community-tabs .btn {
-  min-height: 38px !important;
-  padding: 6px 4px !important;
-  border-radius: 11px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-  color: var(--ds-ink-2) !important;
-  font-weight: 800 !important;
-  font-size: clamp(12px, 3.55vw, 13.5px) !important;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: var(--ds-r-xs);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ds-ink-2);
+  font-weight: 700;
+  font-size: 13px;
   justify-content: center;
   transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
@@ -4155,7 +4146,6 @@ html:root body #gapRadarPanel105 .radar-metric108 {
 }
 
 /* 17.9 MATE Theme Overrides for #communityPage (Sunburst Warm Amber Glass — Zero Cool-Purple) */
-html:root body[data-art-theme="mate"] #communityPage > .section-title,
 html:root body[data-art-theme="mate"] #communityPage .community-tabs,
 html:root body[data-art-theme="mate"] #communityPage :is(
   .external-filters108,
@@ -4239,7 +4229,6 @@ html:root body[data-art-theme="mate"] #gapRadarPanel105 .radar-metric108 {
 }
 
 /* 17.10 PARADISE LOST Dark Smoked Obsidian Neon Overrides for #communityPage */
-html:root body[data-art-theme="paradiselost"] #communityPage > .section-title,
 html:root body[data-art-theme="paradiselost"] #communityPage .community-tabs,
 html:root body[data-art-theme="paradiselost"] #communityPage :is(
   .external-filters108,
@@ -5435,21 +5424,23 @@ html:root body[data-art-theme="paradiselost"] #recommendDialog .advice-actions12
 
 /* Shared page hierarchy. The game artwork, achievement colours and board materials
    belong to their respective components. Chrome around them follows the active theme. */
-html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-heading > h2,
+html:root body[data-art-theme] :is(#calculatorPage .calc-workbench-head h2, #versionPage .version-heading > h2,
   #communityPage > .section-title h2, #leaderboardPage .leaderboard-heading h2,
+  #gamesPage .games-page-head167 h2, #activityPage .ah-topbar > h2,
   #homeNextGoals .insight-heading h3, #categoryExplorer .categorytoolbar > div > b) {
   display: inline-flex;
   align-items: center;
   gap: .5em;
   margin-block: 0;
-  font-size: clamp(17px, 1.25vw + 6px, 22px) !important;
-  font-weight: 800 !important;
-  line-height: 1.3;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
   letter-spacing: .015em;
-  color: var(--ds-ink) !important;
+  color: var(--ds-ink);
 }
-html:root body[data-art-theme] :is(#calculatorPage > h2, #versionPage .version-heading > h2,
+html:root body[data-art-theme] :is(#calculatorPage .calc-workbench-head h2, #versionPage .version-heading > h2,
   #communityPage > .section-title h2, #leaderboardPage .leaderboard-heading h2,
+  #gamesPage .games-page-head167 h2, #activityPage .ah-topbar > h2,
   #homeNextGoals .insight-heading h3, #categoryExplorer .categorytoolbar > div > b)::before {
   content: "";
   flex: none;
@@ -5465,18 +5456,18 @@ html:root body[data-art-theme] :is(#categoryExplorer .categorytoolbar, #versionP
 }
 html:root body[data-art-theme] :is(#communityPage .community-tabs, #versionPage .version-subtabs120,
   #leaderboardPage .lb-tabs107, #recordsTools .record-segments) {
-  padding: 4px !important;
-  gap: 4px !important;
-  background: var(--ds-l1-bg) !important;
-  border: 1px solid var(--ds-border-1) !important;
-  border-radius: var(--ds-r-md) !important;
-  box-shadow: none !important;
+  padding: 2px;
+  gap: 2px;
+  background: var(--ds-l1-bg);
+  border: 1px solid var(--ds-border-1);
+  border-radius: var(--ds-r-sm);
+  box-shadow: none;
 }
 html:root body[data-art-theme] :is(#communityPage .community-tabs, #versionPage .version-subtabs120,
   #leaderboardPage .lb-tabs107, #recordsTools .record-segments) > .btn {
-  border-radius: var(--ds-r-sm) !important;
-  min-height: 34px;
-  line-height: 1.25;
+  border-radius: var(--ds-r-xs);
+  min-height: 28px;
+  line-height: 1.2;
 }
 html:root body[data-art-theme] :is(#communityPage .community-tabs, #versionPage .version-subtabs120,
   #leaderboardPage .lb-tabs107, #recordsTools .record-segments) > .btn:is(.active,.gold) {
@@ -5931,18 +5922,18 @@ html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107):
 /* Symmetric 4-Tab Single-Row Segmented Bar on Mobile */
 @media (max-width: 640px) {
   body .lb-header107 .lb-tabs107 {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    width: 100% !important;
-    gap: 4px !important;
-    padding: 4px !important;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    gap: 2px;
+    padding: 2px;
   }
   body .lb-header107 .lb-tabs107 .btn {
-    min-height: 34px !important;
-    padding: 4px 4px !important;
-    font-size: 11.5px !important;
-    justify-content: center !important;
-    white-space: nowrap !important;
+    min-height: 28px;
+    padding: 0 4px;
+    font-size: 11.5px;
+    justify-content: center;
+    white-space: nowrap;
   }
   html:root body .lb-character-name131 {
     padding: 1px 7px !important;

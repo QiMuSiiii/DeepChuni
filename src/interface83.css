@@ -127,14 +127,14 @@ body[data-art-theme="mate"] #profilePage .home-quick-bar .home-toolbox-btn {
    2. Calculator & Community Frosted Glass (Zero White Slabs)
    ============================================================ */
 body #communityPage.feature-page,
-body .feature-page:not(#profilePage):not(.calculator-page),
+body .feature-page:not(#profilePage):not(#leaderboardPage),
 body .feature-panel {
- background: var(--glass-surface, rgba(240, 247, 255, .64)) !important;
- border: 1px solid var(--glass-border, rgba(255, 255, 255, .64)) !important;
- box-shadow: var(--glass-shadow, 0 12px 34px rgba(34, 66, 122, .11)) !important;
- backdrop-filter: blur(18px) saturate(1.32) !important;
- -webkit-backdrop-filter: blur(18px) saturate(1.32) !important;
- border-radius: 18px !important;
+ background: var(--glass-surface, rgba(240, 247, 255, .64));
+ border: 1px solid var(--glass-border, rgba(255, 255, 255, .64));
+ box-shadow: var(--glass-shadow, 0 12px 34px rgba(34, 66, 122, .11));
+ backdrop-filter: blur(18px) saturate(1.32);
+ -webkit-backdrop-filter: blur(18px) saturate(1.32);
+ border-radius: var(--ds-page-card-r, 16px);
 }
 
 body .feature-page[hidden],
@@ -144,11 +144,11 @@ body #communityPage[hidden] {
 }
 
 body[data-art-theme="mate"] #communityPage.feature-page,
-body[data-art-theme="mate"] .feature-page:not(#profilePage):not(.calculator-page),
+body[data-art-theme="mate"] .feature-page:not(#profilePage):not(#leaderboardPage),
 body[data-art-theme="mate"] .feature-panel {
- background: var(--glass-surface, rgba(255, 249, 232, .72)) !important;
- border-color: rgba(232, 180, 68, .34) !important;
- box-shadow: var(--glass-shadow, 0 12px 32px rgba(120, 82, 22, .12)) !important;
+ background: var(--glass-surface, rgba(255, 249, 232, .72));
+ border-color: rgba(232, 180, 68, .34);
+ box-shadow: var(--glass-shadow, 0 12px 32px rgba(120, 82, 22, .12));
 }
 
 /* Calculator cards (styled in unslop155.css compact workbench) */
@@ -194,11 +194,11 @@ body[data-art-theme="mate"] #communityPage .feature-controls {
 }
 
 body #communityPage .community-tabs {
- margin-bottom: 8px !important;
+ margin-bottom: 10px;
 }
 
 body #communityPage .community-tabs .btn {
- min-height: 36px !important;
+ min-height: 28px;
 }
 
 body #communityPage .community-tabs .btn.gold {
@@ -267,16 +267,16 @@ body .feature-page .empty {
    3. Compact Community Intro + Collapsible Consent + Pill Wrap Fix
    ============================================================ */
 body #communityPage {
- padding: 12px !important;
+ padding: 18px 20px;
 }
 
 #communityPage .section-title {
- margin-bottom: 8px !important;
+ margin-bottom: 10px;
 }
 
 #communityPage .section-title h2 {
- font-size: 19px !important;
- margin: 0 0 2px !important;
+ font-size: 20px;
+ margin: 0;
 }
 
 #communityPage .section-title p {
@@ -564,13 +564,13 @@ body #communityPage .public-stat-filters {
 
 @media (max-width: 760px) {
  body #communityPage {
-  padding: 9px !important;
+  padding: 12px;
  }
  #communityPage .section-title {
-  margin-bottom: 6px !important;
+  margin-bottom: 8px;
  }
  #communityPage .community-tabs {
-  margin-bottom: 6px !important;
+  margin-bottom: 8px;
  }
  #communityPage .public-stat-compact {
   padding: 7px 9px !important;

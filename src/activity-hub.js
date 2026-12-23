@@ -360,6 +360,7 @@ function render(){
 
  state.host.innerHTML=`<div class="ah-shell">
   <header class="ah-topbar">
+   <h2>活动与商店</h2>
    <nav class="ah-subtabs" aria-label="活动与商店栏目">${subtabs}</nav>
    <button type="button" class="ah-coin-pill" data-ah-open-ledger title="查看${hEsc(state.currencyName)}收支明细">
     ${COIN_SVG}

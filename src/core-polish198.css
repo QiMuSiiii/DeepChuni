@@ -244,11 +244,11 @@ body:is([data-art-theme="star"], [data-art-theme="origin"]) #guestDemoTools{
 }
 @media(max-width:760px){
  html:root body[data-view="records"] #recordsTools .record-segments > .btn{
-  display:inline-flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  padding:0 10px!important;
-  box-sizing:border-box!important;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 10px;
+  box-sizing:border-box;
  }
  body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99,
  body[data-view="records"] #recordsTools .records-actions88.records-grade-actions99:not(.has-filter102){
@@ -3661,13 +3661,12 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme=
 
 /* v238: Tight Notification Center (#notificationsDialog100) header-to-tabs spacing */
 html:root body dialog#notificationsDialog100{
-  padding:12px 14px 14px!important;
+  padding:16px 20px 18px;
 }
 html:root body dialog#notificationsDialog100 > .dialoghead{
-  position:static!important;
-  top:auto!important;
-  margin:0 0 8px!important;
-  padding:0 0 8px!important;
+  position:static;
+  top:auto;
+  margin:0 0 10px;
 }
 html:root body dialog#notificationsDialog100 > .insight-body{
   margin:0!important;

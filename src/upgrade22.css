@@ -25,7 +25,6 @@ header{border-bottom:2px solid #9ae1d2;background:#ffffffed}
  .xvx-scene{background:url('/theme/xvx-background?v=xvx52') center center/100% 100% no-repeat!important;filter:saturate(1.8) contrast(1.08)}
  .workspace-heading h1:after{letter-spacing:.4px}
  body[data-view=versions] .sidebar{display:none}
- body[data-view=versions] .guest-demo-tools{margin:7px 0 10px;padding:7px 10px}
  body[data-view=versions] .tabs{margin-bottom:7px}
  .version-heading h2{white-space:nowrap}
  .title-choices.trophy-grid{gap:6px}.title-choices .trophy-card{padding:7px;gap:4px}.title-choices .trophy-card.selected{padding:6px}.title-choices .tier-name{font-size:16px}.title-choices .trophy-sticker{height:20px}.title-choices .tier-count{font-size:12px}
@@ -36,7 +35,6 @@ header{border-bottom:2px solid #9ae1d2;background:#ffffffed}
 }
 @media(max-width:359px){
  .head{padding:8px 10px;gap:7px}.brand>img{width:78px;height:46px}.headright{max-width:calc(100% - 85px);gap:4px}.headright .btn{min-height:38px}
- body[data-view=versions] .guest-demo-tools>span{display:none}
  .version-heading h2{font-size:18px}.version-heading label{max-width:57%;white-space:nowrap}
  .title-choices .tier-name{font-size:14px}.title-choices .trophy-card{padding:6px 5px}.title-choices .trophy-card.selected{padding:5px 4px}
  .selected-title-art{gap:4px}.selected-title h3{max-width:96px}.selected-title .trophy-sticker{width:0;flex:1;min-width:0}
@@ -75,7 +73,7 @@ header{border-bottom:2px solid #9ae1d2;background:#ffffffed}
 .calculator-page>h2{margin-top:0;font-size:24px}.calculator-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}.calculator-grid .calcpanel{margin:0;padding:20px;min-width:0}.calculator-grid .fieldtitle{font-size:19px;line-height:1.5}.calculator-grid label{font-size:16px;color:#343045}.calculator-grid input,.calculator-grid select{min-height:44px;font-size:17px;width:100%;min-width:0}.calculator-grid .calcinputs{display:grid;grid-template-columns:1fr 1fr;gap:14px}.calculator-grid .calcinputs>label:last-child:nth-child(3){grid-column:1/-1}.calculator-result-detail{font-size:16px;color:#4e4961;font-weight:600}.calculator-grid .calcresult{font-size:30px;line-height:1.6;overflow-wrap:anywhere}.calculator-grid .target-tools{border-top:1px solid #d6cbdc;margin-top:18px;padding-top:12px}.calculator-grid .feature-controls{display:flex;flex-wrap:wrap;gap:10px}.player-op-value{color:inherit!important}.player-op-value b{font-size:17px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.compact-op{gap:14px}.tabs{overflow-x:auto}.tabs .tab{flex-shrink:0}
 @media(max-width:900px){.calculator-grid{grid-template-columns:1fr}.calculator-page{padding:18px}.calculator-grid .calcpanel{padding:16px}.compact-op{flex-wrap:wrap}.player-op-value b{font-size:16px}}
 
-body[data-view=calculator] .guest-demo-tools{display:none}@media(max-width:760px){body[data-view=calculator] .sidebar{display:none}.calculator-page .fieldtitle{font-size:18px}}
+@media(max-width:760px){body[data-view=calculator] .sidebar{display:none}.calculator-page .fieldtitle{font-size:18px}}
 
 /* Regional libraries and account-owned manual records. */
 #recordsTools{display:flex;justify-content:space-between;min-width:0}.manual-entry-button{font-size:15px;min-height:42px}.query-controls label{font-size:15px}.manual-score-mark{background:#e6f4f0;color:#246b5b;font-size:12px;border:1px solid #9bc8bb;border-radius:4px;padding:2px 5px;font-weight:800}.manual-score-dialog{width:min(600px,calc(100vw - 24px));max-height:92dvh;overflow:auto;background:#fff;border:1px solid #d7cde4;border-radius:18px;padding:22px;color:#292333}.manual-score-dialog>label{display:block;margin:14px 0 7px;font-size:16px}.manual-score-dialog input,.manual-score-dialog select{font-size:16px;width:100%;padding:9px;min-height:42px;border:1px solid #c8bed0;border-radius:6px;background:#fff;color:#292333}.manual-score-dialog .checkbox-row{display:flex;align-items:center;gap:8px}.manual-score-dialog input[type=checkbox]{width:20px;min-height:20px}.manual-inputs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.manual-inputs label{display:flex;flex-direction:column;gap:8px}.manual-actions{display:flex;gap:12px;margin-top:18px}#manualScoreStatus,#queryLoading{font-size:15px;line-height:1.6;color:#5a486c}@media(max-width:560px){#recordsTools{gap:8px}.manual-entry-button{padding:8px 12px}.manual-score-dialog{padding:17px}.manual-inputs{gap:10px}}

@@ -258,19 +258,19 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab.active::after
 html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
   background: color-mix(in oklab, var(--ds-ink) 5%, transparent) !important;
   border: 1px solid var(--ds-border-2) !important;
-  border-radius: 12px !important;
-  padding: 4px !important;
-  gap: 4px !important;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
   box-shadow: none !important;
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) {
   background: rgba(255, 255, 255, 0.04) !important;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn {
-  margin: 0 !important;
-  border-radius: 8px !important;
-  font-weight: 600 !important;
-  transition: border-color 140ms var(--us-ease) !important;
+  margin: 0;
+  border-radius: 6px;
+  font-weight: 600;
+  transition: border-color 140ms var(--us-ease);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
 html:root body:not(#_):not(#__):not(#___):not(#____) [data-oplock-tab]:is(.gold, .active, [aria-selected="true"]),
@@ -1142,21 +1142,20 @@ html:root body #calculatorPage .statue-cap-pill120 {
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog.social-dialog100 {
   background: var(--ds-l1-bg) !important;
   border: 1px solid var(--ds-border-1) !important;
-  border-radius: 18px !important;
+  border-radius: var(--ds-r-lg);
   color: var(--ds-ink) !important;
   box-shadow: 0 20px 56px rgba(15, 23, 42, 0.24) !important;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .dialoghead {
-  border-bottom: 1px solid var(--ds-border-2) !important;
-  padding-bottom: 12px !important;
-  margin-bottom: 14px !important;
+  border-bottom: 1px solid var(--ds-border-2);
+  margin-bottom: 12px;
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .dialoghead h2 {
-  font-size: 19px !important;
-  font-weight: 700 !important;
-  color: var(--ds-ink) !important;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ds-ink);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____) #feedbackDialog .social-hero-banner107 {
   background: var(--ds-l2-bg) !important;

@@ -681,7 +681,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) .categorycard
 
 html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___) :is(
   .panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+  .feature-page:not(#profilePage):not(#leaderboardPage),
   .feature-panel,
   .query-controls,
   .guest-demo-tools,
@@ -2292,7 +2292,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___):is(.mobile-re
   #profilePage .home-quick-bar,
   #calculatorPage .calcpanel,
   #calculatorPage .calc-search-panel,
-  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+  .feature-page:not(#profilePage):not(#leaderboardPage),
   .feature-panel,
   .guest-demo-tools,
   .filterpanel,
@@ -2388,7 +2388,7 @@ html:root body[data-art-theme="origin"]:not(#_):not(#__):not(#___).lowmotion :is
   #guestDemoTools,
   #profilePage .home-quick-bar,
   #profilePage .insight-home,
-  .feature-page:not(#profilePage):not(#leaderboardPage):not(.calculator-page),
+  .feature-page:not(#profilePage):not(#leaderboardPage),
   .feature-panel,
   .filterpanel,
   .mascot-panel,

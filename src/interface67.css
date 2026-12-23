@@ -12,7 +12,7 @@
 .insight-dialog{border:1px solid #bca6d2;border-radius:17px;box-shadow:0 20px 70px #35234340;background:#fcfaff;max-height:90dvh;padding:20px;width:min(900px,calc(100vw - 26px))}
 .insight-dialog::backdrop{background:#21132f75;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);}
 .insight-dialog .dialoghead{background:linear-gradient(100deg,#f8f2fd,#effafa);border-bottom:1px solid var(--ui-line);padding:8px 0 12px;top:-20px;align-items:center;gap:10px}
-.insight-dialog .dialoghead{display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important}.insight-dialog .dialoghead h2{flex:1;margin:0}.insight-dialog .dialoghead .btn{flex:0 0 auto!important;width:auto!important;min-width:56px!important;max-width:none!important}
+.insight-dialog .dialoghead{display:flex;flex-wrap:nowrap;justify-content:space-between}.insight-dialog .dialoghead h2{flex:1;margin:0}.insight-dialog .dialoghead .btn{flex:0 0 auto;width:auto;max-width:none}
 .insight-dialog h2{color:var(--ui-ink);font-size:22px;letter-spacing:.02em}
 .insight-body{color:var(--ui-ink);font-size:14px;line-height:1.65;min-width:0}
 .insight-scope{background:var(--ui-surface);border:1px solid #dfd3e9;border-left:3px solid #ad91c7;padding:8px 11px;border-radius:8px;font-size:12px;line-height:1.65;color:var(--ui-muted)}
