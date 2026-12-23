@@ -4723,14 +4723,6 @@ body .trophy-preview-stage108 .ver-trophy-fx108.ver-fx-plate .trophy-img {
 }
 
 /* 2. Dazzling Jewel-Luminous Arcade Text Title Plaques (.net-title-plate, zero ◆ gems) */
-@keyframes trophyPrismFlow108 {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 240% 50%;
-  }
-}
 
 body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate {
   display: inline-flex !important;
@@ -5141,46 +5133,6 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
 /* --- 2. Borderless Alpha-Masked Version Trophy VFX (.ver-trophy-fx108) ---
    ZERO rectangular borders / rings / box-shadows: glow follows the exact cutout silhouette
    via drop-shadow, and diagonal sweeps are alpha-masked onto opaque trophy pixels only. */
-@keyframes verSweepTravel108 {
-  0% {
-    transform: translate3d(-155%, 0, 0) skewX(-24deg);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  72% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(265%, 0, 0) skewX(-24deg);
-    opacity: 0;
-  }
-}
-@keyframes verAuraBreath108 {
-  0%, 100% {
-    opacity: 0.48;
-    transform: scale(0.97);
-  }
-  50% {
-    opacity: 0.86;
-    transform: scale(1.03);
-  }
-}
-@keyframes verLegendAuraFlow108 {
-  0% {
-    opacity: 0.54;
-    transform: scale(0.97);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1.04);
-  }
-  100% {
-    opacity: 0.54;
-    transform: scale(0.97);
-  }
-}
 @keyframes verSparkPop108 {
   0%, 100% {
     transform: scale(0.15) rotate(0deg);

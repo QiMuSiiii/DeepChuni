@@ -142,8 +142,6 @@
 .bill-filter-bar .btn.active{background:#e7daf2!important;color:#614278!important;border-color:#b296c9!important}.badge-invest,.badge-invest-b30,.badge-nerf{border-color:#cebcdf;background:#f3edf9;color:#75548b}
 :is(.player-home.compact-profile,.board-preview):not(.theoretical-profile)::after{will-change:opacity!important}
 
-@keyframes board-refraction67{from{transform:translate3d(-7%,0,0)}to{transform:translate3d(9%,0,0)}}
-@keyframes board-ambient67{from{opacity:.3}to{opacity:.75}}
 @keyframes console-gloss67{from{opacity:.25}to{opacity:.72}}
 @media(min-width:1200px){.subrail[data-gauge=rank] .rail-legend{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 @media(max-width:1000px){.subrail .rail-heading .rail-legend{grid-template-columns:repeat(2,minmax(0,1fr))!important}.subrail[data-gauge=rank] .rail-legend{grid-template-columns:repeat(3,minmax(0,1fr))!important}}

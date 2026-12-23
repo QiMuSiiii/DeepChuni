@@ -241,10 +241,6 @@
   will-change: transform !important;
   transform: translateX(-100%) !important;
 }
-@keyframes net-bar-sheen {
-  0% { transform: translateX(-100%); }
-  65%, 100% { transform: translateX(250%); }
-}
 
 /* Gem Bar Hardware Isolation */
 .gem-bar {
@@ -255,10 +251,6 @@
 .gem-bar > i {
   contain: paint !important;
   transform: translateZ(0);
-}
-@keyframes net-bar-sheen {
-  0% { transform: translateX(-100%); }
-  65%, 100% { transform: translateX(250%); }
 }
 
 /* Card details styling */
