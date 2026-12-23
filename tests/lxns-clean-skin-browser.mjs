@@ -195,7 +195,7 @@ try{
 
  assert.deepEqual(report.pageErrors,[],'Zero uncaught page errors');
  await writeFile(out+'/test-report.json',JSON.stringify(report,null,2));
- console.log('PASS v241-lxns-clean-skin:',JSON.stringify({
+ console.log('PASS lxns-clean-skin-browser:',JSON.stringify({
   desktopSidebarW:report.desktop.light.sidebarWidth,
   desktopMascotHidden:report.desktop.light.mascotHidden,
   mobileHeaderH:report.mobile390.closedDark.headerH,

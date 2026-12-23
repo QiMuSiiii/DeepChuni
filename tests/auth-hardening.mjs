@@ -55,7 +55,9 @@ try{
  assert.equal(me.status,200,'a valid key works on the migrated schema');
  assert.equal(me.data.user.qqVerified,true,'QQ counts as verified through its linked identity');
  // Every personal read works on the migrated schema, also for an account without QQ.
- const plain=await call('/api/auth/register',{method:'POST',data:{username:'no_qq_01',password:'no qq original pw'}}),plainKey=(await call('/api/open-api/key',{method:'POST',data:{},cookie:plain.cookie})).data.apiKey;
+ await DB.prepare('DELETE FROM auth_attempts').run();// The attempts above used up this address's sign-ups.
+ const plain=await call('/api/auth/register',{method:'POST',data:{username:'no_qq_01',password:'no qq original pw'}});assert.equal(plain.status,201);
+ const plainKey=(await call('/api/open-api/key',{method:'POST',data:{},cookie:plain.cookie})).data.apiKey;assert.match(plainKey,/^dc_api_/);
  for(const path of ['','/sources','/scores','/b50','/op','/recents','/trophies','/characters','/growth','/annual','/todos']){
   const r=await call('/api/v1/me'+path,{headers:{Authorization:'Bearer '+plainKey}});
   // Without a data source there is nothing to rate, which is an answer of its own and not a server error.
