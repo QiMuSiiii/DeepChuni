@@ -4,7 +4,7 @@ import path from 'node:path';
 import {server,browser,previewDir,errors,checkHeading,studio,run} from './annual-report-studio.mjs';
 
 async function signedIn(){
- const {ctx,page,visit,start,click,action,tab,fill,draft,openSlot,reset,inspect}=await studio();
+ const {ctx,page,visit,start,click,action,tab,layout,theme,fill,draft,openSlot,reset,inspect}=await studio();
  await visit('/');let shown;
  // Signed-in profile with site records.
  const registration=await page.request.post(server.url+'/api/auth/register',{headers:{Origin:server.url},data:{username:'annual_studio_test',password:'annual-studio-test-2026',displayName:'年报测试玩家'}});assert.equal(registration.status(),201);
@@ -50,6 +50,18 @@ async function signedIn(){
  const grown=filled.tiles.find(t=>t.label==='今年 OP 增长');assert.match(grown.value,/^\+\d+\.\d\d$/);assert.equal(grown.caption,'自 3 月 1 日起');
  shown=await inspect('records');assert.ok(shown.includes('1 月')&&shown.includes('12 月'),'Monthly records draw the Rating curve');
  assert.ok(shown.includes('年初 16.02  →  中二节奏2026 结算 17.17（+1.15）'));
+ // Every point of the curve carries its month and its Rating, in each layout, with a full year of steady, steep and falling steps.
+ const year=[16.02,16.11,16.24,16.55,16.58,16.71,16.8,17.17,15.1,15.86,15.86,16.43];
+ trendPoints=year.slice(0,8).map((rating,i)=>({date:`2026-0${i+1}-05T04:00:00Z`,rating}));record={...played,rating:Object.fromEntries(year.slice(8).map((v,i)=>[i+9,v]))};
+ // The history of a source is read once, so the year comes from another one.
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>{cloudSources=cloudSources.map(v=>({...v,id:'annual-year-source'}));activate({...window.__annualProfileFixture,key:'cloud-annual-year-source',sourceId:'annual-year-source'});window.openAnnualReportDialog();});
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).trend.length===12);
+ for(const [size,look] of [['poster','star'],['card','mate'],['sheet','xvx']]){
+  await layout(size);await theme(look);shown=await inspect('a full year '+size);const from=shown.indexOf('16.02');
+  assert.deepEqual(shown.slice(from,from+24),year.flatMap((v,i)=>[v.toFixed(2),i+1+' 月']),size);
+ }
+ trendPoints=trend;record=played;
  // Other providers keep no Rating history, so nothing is claimed about the end of 中二节奏2026.
  await page.keyboard.press('Escape');trendRequests.length=0;
  await page.evaluate(()=>{cloudSources=cloudSources.map(v=>({...v,id:'annual-other-source',provider:'fish'}));activate({...window.__annualProfileFixture,key:'cloud-annual-other-source',sourceId:'annual-other-source'});window.openAnnualReportDialog();});

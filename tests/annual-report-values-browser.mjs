@@ -54,6 +54,38 @@ async function names(){
  await tab('info');await now.fill('');await now.blur();assert.equal(await now.inputValue(),own,'Emptying it goes back to the profile');assert.ok(!(await draft()).edited.includes('ratingNow'));assert.ok((await inspect()).includes(own));
  await ctx.close();
 }
+// Every song the game has had can be found, with its artist and designer. The numbers stay with the songs that are counted without the removed ones.
+async function removedSongs(){
+ const {ctx,page,requests,start,fill,draft,openSlot,inspect}=await studio();
+ await start();const tiles=(await draft()).tiles,small=b=>b.locator('small').innerText();
+ // Expectations come from the catalogues themselves: what is only on removed songs, and how much there is without them.
+ const {song,artist,designer,works}=await page.evaluate(async()=>{
+  const v=defaultConstantVersion('jp'),[all,now]=await Promise.all([fetchQueryCatalog('jp_all',v),fetchQueryCatalog('jp',v)]),norm=t=>searchNorm173(t||'');
+  const live=[queryCatalog,baseCatalog,now].flatMap(c=>[...(c.songs||[]),...(c.worldsEndSongs||[])]),ids=new Set(live.map(s=>s.id)),gone=all.songs.filter(s=>s.deleted&&!ids.has(s.id));
+  const charts=new Map(),count=new Map();
+  for(const s of live)for(const d of s.difficulties){const k=s.id+':'+d.difficulty;if(!charts.has(k))charts.set(k,d.note_designer);}
+  for(const r of rows)charts.set(r.id+':'+r.level_index,r.note_designer);
+  for(const n of charts.values())if(norm(n))count.set(norm(n),(count.get(norm(n))||0)+1);
+  const artists=new Set(live.map(s=>norm(s.artist))),titles=new Set(live.map(s=>norm(s.title))),plain=/^[A-Za-z]{5,}$/;
+  const of=n=>gone.filter(s=>s.difficulties.some(d=>d.note_designer===n)).length,shared=[...new Set(gone.flatMap(s=>s.difficulties.map(d=>d.note_designer)))].filter(n=>plain.test(n)&&count.get(norm(n))).sort((a,b)=>of(b)-of(a))[0];
+  return {song:gone.filter(s=>s.title.length>5&&!titles.has(norm(s.title))&&s.difficulties.some(d=>d.difficulty===3)).map(s=>({id:s.id,title:s.title}))[0],
+   artist:gone.map(s=>s.artist).find(a=>plain.test(a)&&!artists.has(norm(a))),designer:shared,works:count.get(norm(shared))};
+ });
+ assert.ok(song&&artist&&designer&&works,JSON.stringify({song,artist,designer,works}));
+ const pick=async(id,level,query)=>{await fill('picks.1.caption',query);const hit=page.locator(`[data-ar-song="${id}"][data-ar-level="${level}"]`);await hit.waitFor();await hit.click();return (await draft()).picks[1];};
+ await openSlot(1);let v=await pick(song.id,3,song.title);
+ assert.deepEqual([v.songId,v.caption,v.score],[String(song.id),song.title,'']);assert.match(v.badge,/^MAS [\d.]+$/);assert.ok((await inspect('removed song')).join('').includes(song.title.slice(0,5)));
+ // Songs that were only ever WORLD'S END, and charts no catalogue has any more, use the jacket of the song they were made from.
+ const old=await page.evaluate(async()=>{await ensureLiveFittedConstantsClient188();return fittedWeMeta209(8273);});
+ v=await pick(8273,5,old.title);assert.deepEqual([v.badge,v.origin],['WE '+old.level,String(old.origin_id)]);await inspect('old WORLD\'S END');
+ assert.ok(requests.includes('/jacket/'+old.origin_id)&&!requests.includes('/jacket/8273'));
+ // A name that is only on removed songs has no number beside it, and the number beside the others does not grow.
+ const name=n=>page.locator(`.ar-song-results [data-ar-name="${n}"]`);
+ await fill('picks.1.caption',artist);await name(artist).waitFor();assert.equal(await small(name(artist)),'曲师');
+ await openSlot(2);await fill('picks.2.caption',designer);await name(designer).waitFor();assert.equal(await small(name(designer)),`谱师 · ${works} 张谱面`);
+ assert.deepEqual((await draft()).tiles,tiles,'The numbers do not change');
+ await ctx.close();
+}
 // Titles are arranged by choosing them, and what is inside a frame can be moved on the picture.
 async function arranging(){
  const {ctx,page,start,click,action,tab,fill,draft,openSlot,setRange,waitRender,layout}=await studio();
@@ -126,4 +158,4 @@ async function presets(){
  await button(1,'load').click();await button(1,'load').click();await closed();await waitRender();assert.equal((await draft()).playerName,'第三份','Presets survive a reload');
  await ctx.close();
 }
-await run('annual-report-values-browser: charts to choose from, typed scores and player details, name suggestions, order and placement of entries, presets',[charts,player,presets],[names,arranging]);
+await run('annual-report-values-browser: charts to choose from, typed scores and player details, name suggestions, removed songs, order and placement of entries, presets',[charts,player,presets],[names,removedSongs,arranging]);
