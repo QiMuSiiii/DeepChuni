@@ -753,7 +753,7 @@ function renderHome(){if(!current)return;if(current.empty){$('#profilePage').inn
   <button class="btn${demo?' demo-quiet-action':''}" id="editProfile">编辑资料卡</button>
   <button class="btn${siteUser?'':' gold'}" id="homeSync" ${syncBusy?'disabled':''} title="${esc(syncTitle)}">${homeSyncLabel}</button>
   <p class="sync-status profile-rating-count95" title="${esc(ratingCount+ratingContext)}">${esc(ratingCount)}${ratingContext?`<span class="profile-rating-context">${esc(ratingContext)}</span>`:''}</p>
-  <div class="profile-read-line95">${quickPriorityChip}<p class="sync-status profile-read-time95" role="status" title="${esc(homeReadStatus95)}">${esc(homeReadStatus95)}</p></div>
+  <div class="profile-read-line95${syncMessage?' is-message':''}">${quickPriorityChip}<p class="sync-status profile-read-time95" role="status" title="${esc(homeReadStatus95)}">${esc(homeReadStatus95)}</p></div>
  </div>`;
  const ratingScopeInfo198=ratingScope(libraryRegion,constantVersion);
  const isPlScope198=typeof isParadiseLostRating120==='function'&&isParadiseLostRating120(constantVersion);
