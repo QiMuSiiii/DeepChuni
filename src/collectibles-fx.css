@@ -211,30 +211,42 @@
     padding: 0;
   }
 
-  /* Sub-slot proportions in 3-slot profile stack & mobile narrow viewports */
-  .trophy-slot297.is-sub .dc-site-trophy.is-code,
-  .trophy-slot297.is-sub .dc-site-trophy.is-code.is-prism {
-    width: min(88%, 312px);
+  /* Equal proportions across all slots in multi-slot profile stack (primary & sub identical) */
+  .trophy-slot297 .dc-site-trophy.is-code,
+  .trophy-slot297 .dc-site-trophy.is-code.is-prism,
+  .trophy-slot297 .dc-site-trophy.is-image,
+  .trophy-slot297 .dc-site-trophy.is-plate:not(.is-code) {
+    width: var(--trophy-slot-w, min(96%, 400px));
+    min-width: 0;
+    max-width: 100%;
+    aspect-ratio: 608 / 72;
     height: auto;
   }
 
-  @media (max-width: 760px) {
-    .trophy-stack297 .dc-site-trophy.is-code,
-    .trophy-stack297 .dc-site-trophy.is-code.is-prism {
-      width: min(96%, 340px);
-      height: auto;
-    }
+  .trophy-slot297 .dc-site-trophy.is-image img {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: none;
+    object-fit: contain;
+  }
 
-    .trophy-slot297.is-sub .dc-site-trophy.is-code,
-    .trophy-slot297.is-sub .dc-site-trophy.is-code.is-prism {
-      width: min(92%, 296px);
+  .trophy-slot297 .dc-site-trophy.is-plate:not(.is-code) {
+    min-height: 0;
+    padding: var(--trophy-plate-pad, 0 14px);
+  }
+
+  @media (max-width: 760px) {
+    .trophy-stack297.is-count-1 .dc-site-trophy.is-code,
+    .trophy-stack297.is-count-1 .dc-site-trophy.is-code.is-prism {
+      width: min(96%, 340px);
       height: auto;
     }
   }
 
   @media (max-width: 370px) {
-    .trophy-stack297 .dc-site-trophy.is-code,
-    .trophy-stack297 .dc-site-trophy.is-code.is-prism {
+    .trophy-stack297.is-count-1 .dc-site-trophy.is-code,
+    .trophy-stack297.is-count-1 .dc-site-trophy.is-code.is-prism {
       width: 98%;
       height: auto;
     }

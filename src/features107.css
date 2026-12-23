@@ -4649,10 +4649,8 @@ body .compact-profile .equipped-trophy.top-trophy {
 /* 1. Official Version Image Trophy (.trophy-img & .ver-trophy-fx108.ver-fx-plate)
    Width-driven with height:auto so aspect ratio stays 100% faithful while filling nameplate width generously! */
 body .player-home.compact-profile .top-trophy > .trophy-img,
-body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
 body .player-home.compact-profile .top-trophy > img:not(.avatar),
-body .trophy-preview-stage108 > .trophy-img,
-body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
+body .trophy-preview-stage108 > .trophy-img {
   height: 54px !important;
   max-height: 62px !important;
   width: auto !important;
@@ -4703,7 +4701,7 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   justify-content: center !important;
   position: relative !important;
   isolation: isolate !important;
-  width: min(90%, 480px) !important;
+  width: var(--trophy-plate-w, min(90%, 480px)) !important;
   min-width: 0 !important;
   max-width: 100% !important;
   min-height: var(--trophy-plate-min-h, 34px) !important;
@@ -4718,7 +4716,7 @@ body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .ne
   overflow: hidden !important;
 }
 body .trophy-preview-stage108 .net-title-plate {
-  width: min(96%, 400px) !important;
+  width: var(--trophy-plate-w, min(96%, 400px)) !important;
   min-width: 0 !important;
   max-width: 100% !important;
   min-height: var(--trophy-plate-min-h, 32px) !important;
@@ -5034,10 +5032,8 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     padding: 2px 0 !important;
   }
   body .player-home.compact-profile .top-trophy > .trophy-img,
-  body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
   body .player-home.compact-profile .top-trophy > img:not(.avatar),
-  body .trophy-preview-stage108 > .trophy-img,
-  body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
+  body .trophy-preview-stage108 > .trophy-img {
     height: 44px !important;
     max-height: 48px !important;
     width: auto !important;
@@ -5050,7 +5046,7 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     width: var(--trophy-fx-w, min(98%, 340px));
   }
   body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate {
-    width: min(96%, 340px) !important;
+    width: var(--trophy-plate-w, min(96%, 340px)) !important;
     min-width: 0 !important;
     max-width: 100% !important;
     min-height: var(--trophy-plate-min-h, 30px) !important;
@@ -5062,10 +5058,8 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
 
 @media (max-width: 370px) {
   body .player-home.compact-profile .top-trophy > .trophy-img,
-  body .player-home.compact-profile .top-trophy .trophy-slot297 > .trophy-img,
   body .player-home.compact-profile .top-trophy > img:not(.avatar),
-  body .trophy-preview-stage108 > .trophy-img,
-  body .trophy-preview-stage108 .trophy-slot297 > .trophy-img {
+  body .trophy-preview-stage108 > .trophy-img {
     height: 40px !important;
     max-height: 44px !important;
     max-width: 99% !important;
@@ -5074,7 +5068,7 @@ body[data-art-theme="mate"] .trophy-preview-stage108 {
     width: var(--trophy-fx-w, 99%);
   }
   body :is(.player-home.compact-profile .top-trophy, .trophy-preview-stage108) .net-title-plate {
-    width: 98% !important;
+    width: var(--trophy-plate-w, 98%) !important;
     min-width: 0 !important;
     max-width: 100% !important;
     min-height: var(--trophy-plate-min-h, 28px) !important;
@@ -6091,10 +6085,8 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-them
 body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-used-slot{background:rgba(245,158,11,.24);color:#fcd34d}
 .trophy-stack297 .dc-site-trophy{max-width:100%}
 .trophy-stack297 .dc-site-trophy.is-code{margin:0 auto}
-.trophy-stack297 .dc-site-trophy.is-image{display:inline-block;max-width:min(360px,100%)}
-.trophy-stack297 .dc-site-trophy.is-image img{display:block;width:100%;height:auto;max-height:42px;object-fit:contain}
-.trophy-slot297.is-sub .dc-site-trophy.is-image img{max-height:34px}
-.trophy-slot297.is-sub .dc-site-trophy.is-plate:not(.is-code){min-height:26px;padding:3px 12px;font-size:12px}
+.trophy-stack297.is-count-1 .dc-site-trophy.is-image{display:inline-block;max-width:min(360px,100%)}
+.trophy-stack297.is-count-1 .dc-site-trophy.is-image img{display:block;width:100%;height:auto;max-height:42px;object-fit:contain}
 body :is(.top-trophy,.trophy-preview-stage108) .net-title-plate.title-justice-ult109{
  border:2px solid #a63044!important;
  border-radius:7px!important;

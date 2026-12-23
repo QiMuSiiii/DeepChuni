@@ -4816,13 +4816,12 @@ html:root body:not(#_):not(#__):not(#___):not(#____) #profileEditor .board-previ
     margin: 0 auto;
   }
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy > .trophy-img,
-  html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy .trophy-slot297 > .trophy-img,
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy > img:not(.avatar) {
     max-width: min(100%, 520px) !important;
     margin: 0 auto !important;
   }
   html:root body:not(#_):not(#__) #profilePage .player-home.compact-profile > .top-trophy .net-title-plate {
-    width: min(90%, 480px) !important;
+    width: var(--trophy-plate-w, min(90%, 480px)) !important;
     min-width: 0 !important;
     max-width: 100% !important;
     margin: 0 auto !important;

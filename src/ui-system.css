@@ -3553,8 +3553,11 @@
     height: auto;
   }
 
-  .trophy-stack297 .trophy-slot297.is-sub .ver-trophy-fx108.ver-fx-plate {
-    width: var(--trophy-fx-w, min(90%, 440px));
+  .trophy-stack297 .trophy-slot297 .ver-trophy-fx108.ver-fx-plate {
+    width: var(--trophy-fx-w, var(--trophy-slot-w, min(96%, 400px)));
+    max-width: 100%;
+    aspect-ratio: 608 / 72;
+    height: auto;
   }
 
   #profileEditor .pe238-trophy-prev .ver-trophy-fx108.ver-fx-plate,
@@ -3575,10 +3578,6 @@
   @media (max-width: 760px) {
     #profilePage .player-home.compact-profile .top-trophy .ver-trophy-fx108.ver-fx-plate {
       width: var(--trophy-fx-w, min(98%, 360px));
-    }
-
-    .trophy-stack297 .trophy-slot297.is-sub .ver-trophy-fx108.ver-fx-plate {
-      width: var(--trophy-fx-w, min(94%, 340px));
     }
 
     #profileEditor .pe238-trophy-prev .ver-trophy-fx108.ver-fx-plate,
