@@ -383,10 +383,26 @@ try {
           badges
         };
       });
-      const tiers = [...card.querySelectorAll('.ah-tier')].map(el => ({
-        name: el.querySelector('.ah-tier-name')?.textContent?.trim() || '',
-        cond: el.querySelector('.ah-tier-cond')?.textContent?.trim() || ''
-      }));
+      const tiers = [...card.querySelectorAll('.ah-tier')].map(el => {
+        const condEl = el.querySelector('.ah-tier-cond');
+        const condRect = condEl ? condEl.getBoundingClientRect() : null;
+        const songRules = [...el.querySelectorAll('.ah-tier-cond .ah-tier-rule.is-song-rule')].map(r => {
+          const rect = r.getBoundingClientRect();
+          const cs = getComputedStyle(r);
+          const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.45);
+          return {
+            text: r.textContent.trim(),
+            height: rect.height,
+            lineHeight,
+            withinCond: Boolean(condRect && rect.left >= condRect.left - 1 && rect.right <= condRect.right + 1)
+          };
+        });
+        return {
+          name: el.querySelector('.ah-tier-name')?.textContent?.trim() || '',
+          cond: condEl?.textContent?.trim() || '',
+          songRules
+        };
+      });
       return {
         songs,
         tiers,
@@ -422,6 +438,19 @@ try {
     assert.ok(topTier.cond.includes(`${reqPick[0].title} ≥ 1,009,000 AJ`), `[${label}] Top tier songRule 1: ${topTier.cond}`);
     assert.ok(topTier.cond.includes(`${reqPick[2].title} AJC`), `[${label}] Top tier songRule 3: ${topTier.cond}`);
     assert.ok(!topTier.cond.includes(reqPick[3].title), `[${label}] Empty songRule for song 4 must NOT appear: ${topTier.cond}`);
+    assert.equal(topTier.songRules.length, 2, `[${label}] Top tier must render 2 songRule spans`);
+    assert.deepEqual(
+      topTier.songRules.map(sr => sr.text),
+      [`${reqPick[0].title} ≥ 1,009,000 AJ`, `${reqPick[2].title} AJC`],
+      `[${label}] Top tier songRule texts`
+    );
+    for (const sr of topTier.songRules) {
+      assert.ok(
+        sr.height <= sr.lineHeight + 2,
+        `[${label}] songRule "${sr.text}" must stay on a single line (height=${sr.height.toFixed(2)}, lineHeight=${sr.lineHeight.toFixed(2)})`
+      );
+      assert.equal(sr.withinCond, true, `[${label}] songRule "${sr.text}" must stay within tier condition bounds`);
+    }
   };
 
   await verifySongReqsAt('desktop-1440', 1440, 900);
@@ -454,29 +483,60 @@ try {
   assert.ok(!topProofOpt.includes(reqPick[3].title), 'Proof dialog must skip empty songRule: ' + topProofOpt);
   await userPage.keyboard.press('Escape');
 
-  // Verify legacy challenges.js dialog chunk also renders pool-level req badges & object songRules cleanly
+  // Verify legacy challenges.js dialog chunk also renders pool-level req badges & object songRules cleanly (desktop & 390px mobile)
   await userPage.evaluate(async () => {
     await ensureChunk198('challenges');
     await window.openChallengesDialog();
   });
   await userPage.locator(`#challengesDialog[open] .ch-card[data-challenge-id="${reqChallengeId}"]`).waitFor({ timeout: 10000 });
-  const legacyReport = await userPage.evaluate(chId => {
-    const card = document.querySelector(`#challengesDialog .ch-card[data-challenge-id="${chId}"]`);
-    if (!card) return null;
-    const songs = [...card.querySelectorAll('.ch-song-item')].map(el => [...el.querySelectorAll('.ch-song-req')].map(b => b.textContent.trim()));
-    const tiers = [...card.querySelectorAll('.ch-tier-row')].map(el => ({
-      name: el.querySelector('.ch-tier-name')?.textContent?.trim() || '',
-      cond: el.querySelector('.ch-tier-cond')?.textContent?.trim() || ''
-    }));
-    return { songs, tiers };
-  }, reqChallengeId);
-  assert.ok(legacyReport, 'Legacy challenges dialog card must render');
-  assert.deepEqual(legacyReport.songs, [['≥ 1,007,500', 'FC'], ['≥ 1,005,000'], ['AJ'], []], 'Legacy dialog song pool req badges');
-  const legacyTop = legacyReport.tiers.find(t => t.name === 'SSS+【極】');
-  assert.ok(legacyTop?.cond.includes('总分 ≥ 4,028,500'), 'Legacy dialog top tier total score');
-  assert.ok(legacyTop?.cond.includes(`${reqPick[0].title} ≥ 1,009,000 AJ`), 'Legacy dialog top tier songRule 1');
-  assert.ok(legacyTop?.cond.includes(`${reqPick[2].title} AJC`), 'Legacy dialog top tier songRule 3');
-  assert.ok(!legacyTop?.cond.includes(reqPick[3].title), 'Legacy dialog top tier skips empty songRule');
+  const verifyLegacyAt = async (label, vw, vh) => {
+    await userPage.setViewportSize({ width: vw, height: vh });
+    await userPage.waitForTimeout(100);
+    const legacyReport = await userPage.evaluate(chId => {
+      const card = document.querySelector(`#challengesDialog .ch-card[data-challenge-id="${chId}"]`);
+      if (!card) return null;
+      const songs = [...card.querySelectorAll('.ch-song-item')].map(el => [...el.querySelectorAll('.ch-song-req')].map(b => b.textContent.trim()));
+      const tiers = [...card.querySelectorAll('.ch-tier-row')].map(el => {
+        const condEl = el.querySelector('.ch-tier-cond');
+        const condRect = condEl ? condEl.getBoundingClientRect() : null;
+        const songRules = [...el.querySelectorAll('.ch-tier-cond .ch-tier-rule.is-song-rule')].map(r => {
+          const rect = r.getBoundingClientRect();
+          const cs = getComputedStyle(r);
+          const lineHeight = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) * 1.45);
+          return {
+            text: r.textContent.trim(),
+            height: rect.height,
+            lineHeight,
+            withinCond: Boolean(condRect && rect.left >= condRect.left - 1 && rect.right <= condRect.right + 1)
+          };
+        });
+        return {
+          name: el.querySelector('.ch-tier-name')?.textContent?.trim() || '',
+          cond: condEl?.textContent?.trim() || '',
+          songRules
+        };
+      });
+      return { songs, tiers };
+    }, reqChallengeId);
+    assert.ok(legacyReport, `[${label}] Legacy challenges dialog card must render`);
+    assert.deepEqual(legacyReport.songs, [['≥ 1,007,500', 'FC'], ['≥ 1,005,000'], ['AJ'], []], `[${label}] Legacy dialog song pool req badges`);
+    const legacyTop = legacyReport.tiers.find(t => t.name === 'SSS+【極】');
+    assert.ok(legacyTop?.cond.includes('总分 ≥ 4,028,500'), `[${label}] Legacy dialog top tier total score`);
+    assert.ok(legacyTop?.cond.includes(`${reqPick[0].title} ≥ 1,009,000 AJ`), `[${label}] Legacy dialog top tier songRule 1`);
+    assert.ok(legacyTop?.cond.includes(`${reqPick[2].title} AJC`), `[${label}] Legacy dialog top tier songRule 3`);
+    assert.ok(!legacyTop?.cond.includes(reqPick[3].title), `[${label}] Legacy dialog top tier skips empty songRule`);
+    assert.equal(legacyTop.songRules.length, 2, `[${label}] Legacy dialog top tier must render 2 songRule spans`);
+    for (const sr of legacyTop.songRules) {
+      assert.ok(
+        sr.height <= sr.lineHeight + 2,
+        `[${label}] Legacy songRule "${sr.text}" must stay on a single line (height=${sr.height.toFixed(2)}, lineHeight=${sr.lineHeight.toFixed(2)})`
+      );
+      assert.equal(sr.withinCond, true, `[${label}] Legacy songRule "${sr.text}" must stay within tier condition bounds`);
+    }
+  };
+  await verifyLegacyAt('legacy-desktop-1440', 1440, 900);
+  await verifyLegacyAt('legacy-mobile-390', 390, 844);
+  await userPage.setViewportSize({ width: 1440, height: 900 });
   await userPage.keyboard.press('Escape');
   console.log('✓ 2a. Challenge song pool & tier songRules verified at 1440px, 390px, Clean light/dark, proof dialog & legacy dialog');
 

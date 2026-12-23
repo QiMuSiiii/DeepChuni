@@ -365,8 +365,23 @@
   .ch-tier-cond {
     color: var(--ds-ink-2, #475569);
     font-variant-numeric: tabular-nums;
+    line-height: 1.45;
     min-width: 0;
-    overflow-wrap: anywhere;
+  }
+
+  .ch-tier-rule {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  .ch-tier-rule-req {
+    white-space: nowrap;
+  }
+
+  .ch-tier-sep {
+    opacity: 0.72;
   }
 
   .ch-tier-reward {

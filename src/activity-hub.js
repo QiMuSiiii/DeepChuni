@@ -88,12 +88,12 @@ function songReqBadgesHtml(s){
  return badges.join('');
 }
 
-function tierCondText(t,songs=[]){
+function tierCondParts(t,songs=[]){
  const parts=[];
- if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
- if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
+ if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push({kind:'general',text:'总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US')});
+ if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push({kind:'general',text:'单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US')});
  const tierLamp=t.minLamp?String(t.minLamp).trim().toLowerCase():'';
- if(tierLamp)parts.push('全曲 '+(LAMP_LABELS[tierLamp]||tierLamp));
+ if(tierLamp)parts.push({kind:'general',text:'全曲 '+(LAMP_LABELS[tierLamp]||tierLamp)});
  const rawRules=t.songRules;
  const ruleEntries=Array.isArray(rawRules)
   ?rawRules.map(sr=>[sr&&sr.songId!=null?sr.songId+':'+sr.difficulty:'',sr])
@@ -123,10 +123,27 @@ function tierCondText(t,songs=[]){
    if(!sp.length)continue;
    const fallbackId=sr.songId!=null?sr.songId:String(key||'').split(':')[0];
    const label=byKey.get(key)||sr.title||(fallbackId?('#'+fallbackId):String(key||''));
-   parts.push(label+' '+sp.join(' '));
+   const req=sp.join(' ');
+   parts.push({kind:'song',label,req,text:label+' '+req});
   }
  }
- return parts.length?parts.join(' · '):'连续完成指定曲目';
+ return parts;
+}
+
+function tierCondText(t,songs=[]){
+ const parts=tierCondParts(t,songs);
+ return parts.length?parts.map(p=>p.text).join(' · '):'连续完成指定曲目';
+}
+
+function tierCondHtml(t,songs=[]){
+ const parts=tierCondParts(t,songs);
+ if(!parts.length)return '<span class="ah-tier-rule">连续完成指定曲目</span>';
+ return parts.map(p=>{
+  if(p.kind==='song'){
+   return `<span class="ah-tier-rule is-song-rule">${hEsc(p.label)} <span class="ah-tier-rule-req">${hEsc(p.req)}</span></span>`;
+  }
+  return `<span class="ah-tier-rule">${hEsc(p.text)}</span>`;
+ }).join('<span class="ah-tier-sep" aria-hidden="true"> · </span>');
 }
 function challengeAvailability(ch){
  const now=Date.now();
@@ -245,7 +262,7 @@ function renderChallengesView(){
      <span class="ah-tier-name">${hEsc(t.name)}</span>
      ${ok?'<span class="ah-pill is-ok">已解锁</span>':(isNext?'<span class="ah-pill is-warn">下一目标</span>':'<span class="ah-pill">未达标</span>')}
     </div>
-    <div class="ah-tier-cond">${hEsc(tierCondText(t,ch.songs))}</div>
+    <div class="ah-tier-cond">${tierCondHtml(t,ch.songs)}</div>
     <div class="ah-tier-rewards">${chips}</div>
    </div>`;
   }).join('');

@@ -35,12 +35,12 @@ function chSongReqBadgesHtml(s){
  return badges.join('');
 }
 
-function chTierConditionText(t,songs=[]){
+function chTierConditionParts(t,songs=[]){
  const parts=[];
- if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
- if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
+ if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push({kind:'general',text:'总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US')});
+ if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push({kind:'general',text:'单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US')});
  const tierLamp=t.minLamp?String(t.minLamp).trim().toLowerCase():'';
- if(tierLamp)parts.push('全曲 '+(CH_LAMPS[tierLamp]||tierLamp));
+ if(tierLamp)parts.push({kind:'general',text:'全曲 '+(CH_LAMPS[tierLamp]||tierLamp)});
  const rawRules=t.songRules;
  const ruleEntries=Array.isArray(rawRules)
   ?rawRules.map(sr=>[sr&&sr.songId!=null?sr.songId+':'+sr.difficulty:'',sr])
@@ -70,10 +70,27 @@ function chTierConditionText(t,songs=[]){
    if(!sp.length)continue;
    const fallbackId=sr.songId!=null?sr.songId:String(key||'').split(':')[0];
    const label=byKey.get(key)||sr.title||(fallbackId?('#'+fallbackId):String(key||''));
-   parts.push(label+' '+sp.join(' '));
+   const req=sp.join(' ');
+   parts.push({kind:'song',label,req,text:label+' '+req});
   }
  }
- return parts.length?parts.join(' · '):'连续完成指定曲目';
+ return parts;
+}
+
+function chTierConditionText(t,songs=[]){
+ const parts=chTierConditionParts(t,songs);
+ return parts.length?parts.map(p=>p.text).join(' · '):'连续完成指定曲目';
+}
+
+function chTierConditionHtml(t,songs=[]){
+ const parts=chTierConditionParts(t,songs);
+ if(!parts.length)return '<span class="ch-tier-rule">连续完成指定曲目</span>';
+ return parts.map(p=>{
+  if(p.kind==='song'){
+   return `<span class="ch-tier-rule is-song-rule">${chEsc(p.label)} <span class="ch-tier-rule-req">${chEsc(p.req)}</span></span>`;
+  }
+  return `<span class="ch-tier-rule">${chEsc(p.text)}</span>`;
+ }).join('<span class="ch-tier-sep" aria-hidden="true"> · </span>');
 }
 
 async function chFetchJson(url,method='GET',payload=undefined){
@@ -331,7 +348,7 @@ function renderChallengesDialogBody(dlg){
     const hit=comp&&comp.tierId===t.id;
     return `<div class="ch-tier-row${hit?' is-hit':''}">
      <span class="ch-tier-name">${chEsc(t.name)}</span>
-     <span class="ch-tier-cond">${chEsc(chTierConditionText(t,ch.songs))}</span>
+     <span class="ch-tier-cond">${chTierConditionHtml(t,ch.songs)}</span>
      <span class="ch-tier-reward">${hit?'✓ ':''}奖励：${chEsc(t.reward)}</span>
     </div>`;
    }).join('');

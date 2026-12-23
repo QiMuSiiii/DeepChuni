@@ -549,7 +549,21 @@
     color: var(--ds-ink-2, #475569);
     font-variant-numeric: tabular-nums;
     line-height: 1.45;
-    overflow-wrap: anywhere;
+  }
+
+  .ah-tier-rule {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  .ah-tier-rule-req {
+    white-space: nowrap;
+  }
+
+  .ah-tier-sep {
+    opacity: 0.72;
   }
 
   .ah-tier-rewards {
