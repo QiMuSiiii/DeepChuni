@@ -58,4 +58,4 @@ globalThis.fetch=async(url,init)=>{
  assert.equal(manifest.files.maps.sha256,'live-maps');
  assert.deepEqual(Object.keys(manifest.files).sort(),['courses','maps']);
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}
-console.log('PASS r2-catalog-retry');
+console.log('PASS live-catalog-retry');
