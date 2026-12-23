@@ -97,7 +97,9 @@ function recommendOP(allRows,{limit=12,mode='balanced',levelRange='all',statsInd
   if(row.played&&prior>=975000&&oldLamp<1)targets.push({score:prior,lamp:'fullcombo',label:'保持分数补 FC',type:'lamp'});
   if(row.played&&prior>=AJ_RECOMMEND_MIN_SCORE&&oldLamp<2)targets.push({score:prior,lamp:'alljustice',label:'保持分数补 AJ',type:'lamp'});
   const resolveTargetLamp=s=>s>=AJ_RECOMMEND_MIN_SCORE&&s<1010000&&oldLamp<2?'alljustice':insightTargetLamp(s,row.full_combo);
-  const next=[975000,1000000,1005000,1007500,1009000,1009700,1009900,1010000].find(s=>s>prior&&power(row.constant,s,resolveTargetLamp(s))>currentSongOP);
+  const steps=[975000,1000000,1005000,1007500,1009000,1009700,1009900,1010000].filter(s=>s>prior&&power(row.constant,s,resolveTargetLamp(s))>currentSongOP);
+  // A chart not played yet aims at the best grade within the player's level, up to SSS+; a played one takes the next step.
+  const next=(!row.played&&steps.findLast(s=>s<=1009000&&targetReach(rating(row.constant,s),row.constant,ability)===1))||steps[0];
   if(next!=null){
    const nextLamp=resolveTargetLamp(next);
    const autoAj=nextLamp==='alljustice'&&oldLamp<2;

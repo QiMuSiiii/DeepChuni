@@ -28,6 +28,9 @@ for(const [name,[scores,level]] of Object.entries(cases)){
   let hard=0;for(let i=0;i<400;i++){const [first]=run(`weightedAdviceOrder(advice,${weight},rng)`);if(first.constant>ability+1.8)hard++;}
   assert.ok(hard<20,`${name} ${kind}: ${hard} of 400 first picks are far above the player`);
  }
+ // An unplayed chart aims at a grade that fits the player: S for one at their limit, SSS+ for an easy one.
+ const targetOf=c=>run(`recommendOP(playerRows,{limit:Infinity,minConst:1,maxConst:16}).find(r=>!r.played&&Math.abs(r.constant-${c})<0.13)`)?.targetScore;
+ if(name==='middle'){assert.equal(targetOf(14),975000);assert.equal(targetOf(11),1009000);}
  // The weight only steers the random order. Sorting by gain or constant still offers every chart.
  assert.ok(run("recommendRating(playerRows,{limit:Infinity})").some(r=>r.constant>15),`${name}: hard charts stay in the full list`);
 }
