@@ -1,3 +1,16 @@
+# v378 · 首屏少下载约 180 KB，默认头像与图标更小
+
+2026-12-23，基于 v377。
+
+- 变更：
+  - **`app.js` 与 `app.css` 改用构建时压好的 brotli 11**（`scripts/prepare-cloudflare.mjs`、`src/server.js`）：Cloudflare 边缘实时压缩的结果合计约 671 KB，现在为 493 KB。按浏览器支持的格式判断，不支持 brotli 或缺少文件时照旧返回。
+  - **默认头像缩小**：小尺寸显示时返回 256 像素版本，123 KB 降到 38 KB；大图与下载不变。
+  - **图标缩小**：`favicon-192.png` 76 → 17 KB，`favicon-512.png` 398 → 74 KB；`/favicon.png` 不再返回整张立绘。
+  - **读屏软件能读出弹窗名称**：弹窗打开时以标题作为名称。
+- 验证：三端构建与 SHA-256 校验、`dx:doctor`、`debt-check`、`dx:api-golden`（96 个请求全部一致）；`verify-release` 与 workerd 测试覆盖支持与不支持 brotli 的请求；新增 `image-sizes`，弹窗名称加入 `dialog-stack-and-craft-browser`。测试站实测：约 2 Mbps、4 倍 CPU 降速下，首屏流量 1136 → 956 KB，首次绘制 3.3 → 2.8 秒，可操作 6.8 → 5.9 秒（各 4 次取中位数）。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，无数据库迁移。
+- 已知限制：预压缩只用于 Cloudflare 部署，自建部署的传输方式不变。
+
 # v377 · 首次搜索不再卡顿，首个结果就是完整结果
 
 2026-12-23，基于 v376。

@@ -29,6 +29,14 @@ const DialogStack = (() => {
   if (opts && typeof opts.onCancelLayer === 'function') {
    layers.set(dlg, opts.onCancelLayer);
   }
+  // Screen readers announce a dialog by its heading. Dialogs that rebuild their content lose the link, so check every time.
+  if (typeof dlg.getAttribute === 'function' && typeof document !== 'undefined' && !dlg.getAttribute('aria-label') && !document.getElementById?.(dlg.getAttribute('aria-labelledby') || '')) {
+   const heading = dlg.querySelector('.dialoghead h2, h2');
+   if (heading) {
+    if (!heading.id) heading.id = (dlg.id || 'dialog') + '-title';
+    dlg.setAttribute('aria-labelledby', heading.id);
+   }
+  }
   sync();
   if (dlg.open) {
    if (stack[stack.length - 1] === dlg) return dlg;

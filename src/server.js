@@ -3819,8 +3819,17 @@ self.addEventListener('fetch',e=>{
   const rows=await env.DB.prepare("SELECT f.*,u.id AS real_user_id,u.username AS real_username,u.display_name AS real_display_name FROM feedbacks f LEFT JOIN users u ON u.id=f.user_id WHERE COALESCE(f.kind,'wish')='wish' ORDER BY f.id DESC LIMIT 300").all();
   return json({feedbacks:rows.results||[]});
  }
- if(path==='/app.css'){const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.cssRevision:'';const cacheHeader=rev&&u.searchParams.get('v')===rev?'public, max-age=31536000, immutable':'no-store, no-cache, must-revalidate';return new Response(CSS,{headers:{...security,'Content-Type':'text/css; charset=utf-8','Cache-Control':cacheHeader}});}
- if(path==='/app.js'){const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'';const cacheHeader=rev&&u.searchParams.get('v')===rev?'public, max-age=31536000, immutable':'no-store, no-cache, must-revalidate';return new Response(APP,{headers:{...security,'Content-Type':'text/javascript; charset=utf-8','Cache-Control':cacheHeader}});}
+ if(path==='/app.css'||path==='/app.js'){
+  const js=path==='/app.js',rev=typeof BUILD_INFO==='undefined'?'':js?BUILD_INFO.appRevision:BUILD_INFO.cssRevision;
+  const headers={...security,'Content-Type':(js?'text/javascript':'text/css')+'; charset=utf-8','Cache-Control':rev&&u.searchParams.get('v')===rev?'public, max-age=31536000, immutable':'no-store, no-cache, must-revalidate'};
+  // Cloudflare compresses quickly rather than well. The build stores both files as brotli 11 (prepare-cloudflare.mjs),
+  // about a quarter smaller. Such a response must not be cloned: only encodeBody marks its body as already compressed.
+  if(env?.ASSETS&&/\bbr\b/.test(request.cf?.clientAcceptEncoding||'')){
+   const packed=await env.ASSETS.fetch(new Request(new URL(path+'.br',request.url)));
+   if(packed.ok)return new Response(packed.body,{encodeBody:'manual',headers:{...headers,'Content-Encoding':'br','Vary':'Accept-Encoding'}});
+  }
+  return js?new Response(APP,{headers}):new Response(CSS,{headers});
+ }
  if(path==='/theme-boot.js'){
   const a=ASSETS['theme-boot181'];
   if(a){
@@ -3933,7 +3942,7 @@ self.addEventListener('fetch',e=>{
   return new Response(html,{status:baseRes.status,headers:respHeaders198});
  }
  if(path==='/favicon.ico'||path==='/favicon.png'||path==='/favicon-192.png'||path==='/favicon-512.png'){
-  const key=path==='/favicon-512.png'?'favicon-512':path==='/favicon-192.png'?'favicon-192':'avatar-blue-whale-reference';
+  const key=path==='/favicon-512.png'?'favicon-512':'favicon-192';
   const def=THEME_ASSETS[key]||THEME_ASSETS['avatar-blue-whale-reference'];
   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':path.endsWith('.ico')?'image/x-icon':def.type||'image/png','Cache-Control':'public,max-age=604800'}});
  }
@@ -3952,6 +3961,9 @@ self.addEventListener('fetch',e=>{
   const a=THEME_ASSETS[id],download=u.searchParams.get('download')==='1',wantHead=u.searchParams.get('head')==='1'&&!download,wantMid=u.searchParams.get('mid')==='1'&&!download&&!wantHead;
   const avMeta244=typeof avatarById!=='undefined'?avatarById.get(id):null;
   if(wantHead){
+   // Avatars without a head shot in R2 can bring a small version of their own.
+   const def=THEME_ASSETS[id+'-head'];
+   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':def.type,'Cache-Control':'public,max-age=604800'}});
    const headImage=await avatarImageResponse(request,id,ctx,security,env,{head:true});
    if(headImage)return headImage;
   }
