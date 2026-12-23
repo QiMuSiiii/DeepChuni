@@ -144,18 +144,25 @@ function creatorQuery103(query){
  return m?{role:/^(曲师|曲師|artist|composer)$/i.test(m[1])?'artist':'designer',value:m[2]}:null;
 }
 
+// The same alias terms recur in the credits of many songs.
+const creatorTermCache143=new Map();
+function creatorTerm143(s){
+ let t=creatorTermCache143.get(s);
+ if(!t){t={name:creatorName103(s),tokens:creatorTokens143(s),han:/\p{Script=Han}/u.test(s)};if(creatorTermCache143.size>16384)creatorTermCache143.clear();creatorTermCache143.set(s,t);}
+ return t;
+}
 function buildCreatorEntry143(credit,terms,excludedQueries){
  const plainParts=[],tokenSet=new Set(),hanSources=[],hanSeen=new Set();
  const addTerm=t=>{
   const s=String(t||'').trim();
   if(!s)return;
-  const n=creatorName103(s);
-  if(n){
-   plainParts.push(n);
-   tokenSet.add(n);
+  const {name,tokens,han}=creatorTerm143(s);
+  if(name){
+   plainParts.push(name);
+   tokenSet.add(name);
   }
-  for(const tok of creatorTokens143(s))tokenSet.add(tok);
-  if(/\p{Script=Han}/u.test(s)&&!hanSeen.has(s)){hanSeen.add(s);hanSources.push(s);}
+  for(const tok of tokens)tokenSet.add(tok);
+  if(han&&!hanSeen.has(s)){hanSeen.add(s);hanSources.push(s);}
  };
  if(credit&&credit.trim())addTerm(credit);
  for(const t of terms)addTerm(t);
@@ -300,6 +307,8 @@ function creatorEntry104(row,role){
 
 function creatorRoman104(entry){
  if(entry.roman!==null)return entry.roman;
+ // Keep nothing until the pinyin library is there, or its results would be missing for the rest of the visit.
+ if(!globalThis.pinyinPro?.pinyin)return '';
  if(entry.parts)return entry.roman=entry.parts.map(creatorRoman104).join('');
  const parts=[];
  for(const text of entry.sources){

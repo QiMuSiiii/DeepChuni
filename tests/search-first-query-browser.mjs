@@ -1,0 +1,54 @@
+// The first search of a visit: pinyin and alias data load when the search box is used. The first results must be
+// complete, in the final order, and must not change afterwards.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { previewServer } from './preview-server.mjs';
+
+const server = await previewServer();
+const browser = await chromium.launch({ channel: process.env.CHROMIUM_CHANNEL || (process.platform === 'win32' ? 'chrome' : undefined) });
+const results = page => page.evaluate(() => list.map(key).join(' '));
+
+async function search(query, delay, during) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/chunks/pinyin.js*', async route => { await new Promise(r => setTimeout(r, delay)); await route.continue(); });
+  await page.goto(server.url);
+  await page.waitForFunction(() => typeof current !== 'undefined' && current && !document.body.classList.contains('app-loading'));
+  await page.evaluate(() => { goto('records'); });
+  // Every state of the list that a query produced, in order.
+  await page.evaluate(() => {
+    window.shown = [];
+    new MutationObserver(() => { if (document.querySelector('#searchInput').value) window.shown.push(document.querySelector('#cards .empty b')?.textContent || list.map(key).join(' ')); })
+      .observe(document.querySelector('#cards'), { childList: true });
+  });
+  await page.locator('#searchInput').pressSequentially(query, { delay: 40 });
+  if (during) await during(page);
+  await page.waitForFunction(() => !searchDataPending198 && musicWarmDone104() && window.shown.length);
+  await page.waitForTimeout(600);
+  const shown = await page.evaluate(() => window.shown), final = await results(page);
+  // The same query once more, now that everything is loaded.
+  await page.evaluate(() => { document.querySelector('#searchInput').value = ''; render(); });
+  await page.locator('#searchInput').fill(query);
+  await page.waitForFunction(expected => list.map(key).join(' ') === expected, final);
+  assert.deepEqual(errors, []);
+  await page.close();
+  return { shown: shown.filter((state, i) => state !== shown[i - 1]), final };
+}
+
+try {
+  // Pinyin of an alias, which only the library can answer.
+  for (const query of ['luyutiti', 'hanbaowang', '企鹅']) {
+    const { shown, final } = await search(query, 250);
+    assert.ok(final, query + ' must find charts');
+    assert.deepEqual(shown, [final], query + ': the first results must be the final ones');
+  }
+  // On a slow connection the page says so instead of claiming that nothing was found, then updates once.
+  const { shown, final } = await search('luyutiti', 2500, page => page.locator('#cards .empty b', { hasText: '正在准备拼音与别名搜索' }).waitFor());
+  assert.ok(final);
+  assert.deepEqual(shown, ['正在准备拼音与别名搜索', final]);
+  console.log('PASS search-first-query: complete first results, no changes afterwards, honest waiting message.');
+} finally {
+  await browser.close();
+  await server.close();
+}

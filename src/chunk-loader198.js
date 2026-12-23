@@ -252,28 +252,31 @@ for(const fn of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFil
 }
 
 // Lazy pinyin-pro, creator-search & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
-let pinyinWarmStarted198=false;
-let creatorSearchWarmStarted198=false;
+// What the music search needs besides the catalog: the pinyin index, the pinyin library and the creator aliases.
+// The results refresh once, when all of it is there, instead of changing with every file. Only when that takes
+// long, a refresh in between shows what has arrived.
+let searchDataTask198=null;
+window.searchDataPending198=false;
+function refreshSearch198(){
+ if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
+ if(typeof musicQueries104!=='undefined'&&musicQueries104 instanceof Map)musicQueries104.clear();
+ if(typeof aliasVersion173==='number')aliasVersion173++;
+ if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
+ if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);
+ // A search that is still waiting renders by itself.
+ if(!searchWaiting104)musicWarmed104().then(()=>{if(!searchWaiting104&&$('#searchInput')?.value?.trim())render();});
+}
 function warmPinyin198(){
- if(typeof window.ensurePinyinData==='function')window.ensurePinyinData().catch(()=>{});
- if(!creatorSearchWarmStarted198&&typeof window.creatorSearchMatch103!=='function'&&assetRevs198().chunks?.['creator-search']){
-  creatorSearchWarmStarted198=true;
-  ensureChunk198('creator-search').then(()=>{
-   if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
-   if(typeof musicQueries104!=='undefined'&&musicQueries104 instanceof Map)musicQueries104.clear();
-   if(typeof aliasVersion173==='number')aliasVersion173++;
-   if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
-   if(typeof $==='function'&&$('#searchInput')?.value?.trim()&&typeof render==='function')render();
-  }).catch(()=>{creatorSearchWarmStarted198=false;});
- }
- if(pinyinWarmStarted198||globalThis.pinyinPro?.pinyin)return;
- pinyinWarmStarted198=true;
- ensureChunk198('pinyin').then(()=>{
-  if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
-  if(typeof aliasVersion173==='number')aliasVersion173++;
-  if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
-  if(typeof $==='function'&&$('#searchInput')?.value?.trim()&&typeof render==='function')render();
- }).catch(()=>{pinyinWarmStarted198=false;});
+ if(searchDataTask198)return;
+ window.searchDataPending198=true;
+ const interim=setTimeout(refreshSearch198,4000);
+ searchDataTask198=Promise.allSettled([window.ensurePinyinData?.(),ensureChunk198('creator-search'),ensureChunk198('pinyin')]).then(results=>{
+  clearTimeout(interim);
+  window.searchDataPending198=false;
+  // The next search input tries again.
+  if(results.some(r=>r.status==='rejected'))searchDataTask198=null;
+  refreshSearch198();
+ });
 }
 window.warmPinyin198=warmPinyin198;
 const maybeWarmPinyin198=e=>{
