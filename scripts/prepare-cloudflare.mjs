@@ -15,7 +15,9 @@ source=source.replaceAll('Uint8Array.from(atob(a.b64),c=>c.charCodeAt(0))',"awai
 source=source.replaceAll('Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0))',"await (await env.ASSETS.fetch(new Request(new URL('/_bundled/'+def.assetKey,request.url)))).arrayBuffer()");
 source=source.replace('new Response(APP,',"new Response(await (await env.ASSETS.fetch(new Request(new URL('/app.js',request.url)))).text(),");
 source=source.replace('new Response(CSS,',"new Response(await (await env.ASSETS.fetch(new Request(new URL('/app.css',request.url)))).text(),");
-if(source.includes('atob(a.b64)')||source.includes('atob(def.b64)'))throw Error('Unconverted asset decoder');
+// Only the two names above are converted. Under any other name this decoder would fail on Cloudflare, where the bundle
+// has no b64.
+if(/from\(atob\(\w+\.b64\)/.test(source))throw Error('Unconverted asset decoder');
 await fs.writeFile(path.join(out,'app.mjs'),source);
 const jacketManifest90=JSON.parse(await fs.readFile(path.join(root,'src/jacket-thumbs90.json'),'utf8'));
 const jacketAssets90Count=await copyJacketAssets90(jacketManifest90,new URL('../src/assets/jackets90/',import.meta.url),new URL('../deploy/cloudflare/public/_jackets/',import.meta.url));

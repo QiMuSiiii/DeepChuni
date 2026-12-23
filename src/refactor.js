@@ -1966,7 +1966,7 @@ function ensureQueryCatalog(force=false){
  fetchQueryCatalog(region,version).then(data=>{if(request!==queryRequestId)return;queryCatalog=data;queryBusy=false;queryError='';render();}).catch(e=>{if(request!==queryRequestId)return;queryBusy=false;queryError=e.message;queryCatalog=null;render();}).then(()=>document.dispatchEvent?.(new CustomEvent('chuni:profile-data')));
 }
 async function manualScoreEditor(initial=null){
- const owner=siteUser?.id||'guest';let dialog=$('#manualScoreDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='manualScoreDialog';dialog.className='manual-score-dialog';document.body.append(dialog);}
+ const owner=siteUser?.id||'guest';let dialog=$('#manualScoreDialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='manualScoreDialog';dialog.className='manual-score-dialog';dialog.setAttribute('aria-label','手动录入成绩');document.body.append(dialog);}
  dialog.innerHTML='<form method="dialog" class="dialoghead"><h2>手动录入成绩</h2><button class="textbtn">关闭</button></form><p id="manualLoading" role="status">读取日服曲库…</p>';if(typeof DialogStack!=='undefined')DialogStack.open(dialog);else dialog.showModal();
  try{
   const jpVer=typeof defaultConstantVersion==='function'?defaultConstantVersion('jp'):25500;

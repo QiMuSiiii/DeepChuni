@@ -3933,7 +3933,7 @@ self.addEventListener('fetch',e=>{
   return new Response(html,{status:baseRes.status,headers:respHeaders198});
  }
  if(path==='/favicon.ico'||path==='/favicon.png'||path==='/favicon-192.png'||path==='/favicon-512.png'){
-  const key=path==='/favicon-512.png'?'favicon-512':path==='/favicon-192.png'?'favicon-192':'avatar-blue-whale-reference';
+  const key=path==='/favicon-512.png'?'favicon-512':'favicon-192';
   const def=THEME_ASSETS[key]||THEME_ASSETS['avatar-blue-whale-reference'];
   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':path.endsWith('.ico')?'image/x-icon':def.type||'image/png','Cache-Control':'public,max-age=604800'}});
  }
@@ -3952,6 +3952,9 @@ self.addEventListener('fetch',e=>{
   const a=THEME_ASSETS[id],download=u.searchParams.get('download')==='1',wantHead=u.searchParams.get('head')==='1'&&!download,wantMid=u.searchParams.get('mid')==='1'&&!download&&!wantHead;
   const avMeta244=typeof avatarById!=='undefined'?avatarById.get(id):null;
   if(wantHead){
+   // Avatars without a head shot in R2 can bring a small version of their own.
+   const def=THEME_ASSETS[id+'-head'];
+   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...security,'Content-Type':def.type,'Cache-Control':'public,max-age=604800'}});
    const headImage=await avatarImageResponse(request,id,ctx,security,env,{head:true});
    if(headImage)return headImage;
   }
