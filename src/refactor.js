@@ -1896,7 +1896,7 @@ syncCloud=async function(id){
   accounts=accounts.filter(x=>x.sourceId!==id);accounts.push(a);
   upstreamFallbackState198=null;
   captureSyncDiff198(prevTarget,a,id);
-  const charaNote=data.meta?.characterAvatar?.matched?` · 角色头像已切换为「${data.meta.characterAvatar.avatarName}」`:'';
+  const syncedAvatar=data.meta?.characterAvatar,charaNote=syncedAvatar?.matched&&prevTarget&&prevTarget.preferences?.avatar!==syncedAvatar.avatarId&&data.preferences?.avatar===syncedAvatar.avatarId?` · 角色头像已切换为「${data.meta.characterAvatar.avatarName}」`:'';
   const unlockCount180=(data.autoUnlockedSongs?.length||0)+(data.autoUnlockedCharts?.length||0);
   const unlockNote180=unlockCount180?` · 已自动解禁 ${unlockCount180} 项`:'';
   syncMessage=`同步完成（${data.meta?.provider||'云端'}）· 更新 ${changes} 条 · ${safeDate(data.meta?.readAt||new Date().toISOString())}${charaNote}${unlockNote180}`;
