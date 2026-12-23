@@ -200,7 +200,7 @@ try {
 
   // Every dialog has a name for screen readers: its heading, also when it changes or is built later.
   for (const [open, name] of [
-    [() => show('appearanceDialog'), '外观设置'], [() => show('bindDialog'), '绑定数据源'], [() => openToolboxDialog(), '工具箱'],
+    [() => show('appearanceDialog'), '外观设置'], [() => show('accountsDialog'), '我的档案'], [() => openToolboxDialog(), '工具箱'],
     [() => manualScoreEditor(), '手动录入成绩'], [() => detail(rows[0]), null]
   ]) {
     await page.evaluate(open);
