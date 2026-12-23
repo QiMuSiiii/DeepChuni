@@ -112,7 +112,7 @@ try {
       const cp = document.querySelector('.player-home .compact-player');
       const h2 = document.querySelector('.player-home .compact-name h2');
       const ob = document.getElementById('onboardingCard197');
-      const isColoredBoard = Boolean(ph && /\bpossession-(?:silver|gold|platina|rainbow)\b/.test(ph.className));
+      const isColoredBoard = Boolean(ph && /\bpossession-(?:silver|gold|platina|rainbow|kiwami)\b/.test(ph.className));
       return {
         isColoredBoard,
         phBgImg: ph ? getComputedStyle(ph).backgroundImage : '',

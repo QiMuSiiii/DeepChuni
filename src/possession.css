@@ -124,68 +124,92 @@
   100% { opacity: 0.45; transform: scale(1) translateZ(0); }
 }
 
-/* Tier: Silver (方案 D · 月光冰露银) */
+/* Tier: Silver (官方 CHUNITHM-NET 銀ポゼッション — 饱和天蓝/冰蓝金属底 + 清晰斜向亮光带) */
 :is(.player-home.compact-profile, .board-preview).possession-silver:not(.theoretical-profile) {
-  --board-edge: #6eb9dc;
-  --board-ink: #10354b;
-  --board-muted: #285670;
-  --board-accent: #0284c7;
+  --board-edge: #3a99c9;
+  --board-ink: #0a2a3f;
+  --board-muted: #17435e;
+  --board-accent: #035e8f;
   --board-accent-text: #055280;
-  --board-fill: linear-gradient(128deg, #fafdff 0%, #d2effd 28%, #f4fbff 52%, #a2dcf8 80%, #e4f7ff 100%);
-  --cut-dark: rgba(56, 165, 214, 0.08);
-  --cut-line: rgba(186, 230, 253, 0.88);
+  --board-fill: linear-gradient(116deg, #52b2dc 0%, #6ac5e8 24%, #82d8f5 43.5%, #c8f3ff 46.5%, #9de4fc 54%, #72d2f4 75%, #58c0e8 100%);
+  --cut-dark: rgba(20, 108, 162, 0.14);
+  --cut-line: rgba(214, 246, 255, 0.90);
   --cut-line-core: #ffffff;
-  --cut-bright: rgba(255, 255, 255, 0.42);
-  box-shadow: inset 0 1px 0 #ffffff, 0 12px 28px -6px rgba(56, 165, 214, 0.28), 0 0 20px rgba(186, 230, 253, 0.48) !important;
+  --cut-bright: rgba(226, 250, 255, 0.36);
+  box-shadow: inset 0 1px 0 rgba(232, 251, 255, 0.95), 0 12px 28px -6px rgba(38, 146, 202, 0.34), 0 0 20px rgba(124, 214, 248, 0.44) !important;
   animation: none !important;
 }
 
-/* Tier: Gold (CHUNITHM-NET 浓厚金属鎏金) */
+/* Tier: Gold (官方 CHUNITHM-NET 金ポゼッション — 浓郁芥末/橙金金属底 + 斜向金属高光) */
 :is(.player-home.compact-profile, .board-preview).possession-gold:not(.theoretical-profile) {
-  --board-edge: #c78604;
-  --board-ink: #3d2200;
-  --board-muted: #5e3804;
-  --board-accent: #9a4704;
-  --board-fill: linear-gradient(126deg, #e7a908 0%, #ffdf36 22%, #f4b806 46%, #ffea54 68%, #d99704 88%, #f8c616 100%);
-  --cut-dark: rgba(168, 102, 0, 0.14);
-  --cut-line: rgba(255, 236, 128, 0.85);
-  --cut-line-core: #fffbe0;
-  --cut-bright: rgba(255, 248, 196, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 188, 0.92), 0 12px 28px -6px rgba(186, 120, 0, 0.36), 0 0 20px rgba(245, 184, 6, 0.42) !important;
+  --board-edge: #b87e00;
+  --board-ink: #381e00;
+  --board-muted: #5c3502;
+  --board-accent: #8f4000;
+  --board-fill: linear-gradient(116deg, #d69d00 0%, #e6b200 24%, #f2c404 43.5%, #fff36b 46.5%, #ffe638 55%, #f5cd08 75%, #dfa800 100%);
+  --cut-dark: rgba(154, 92, 0, 0.18);
+  --cut-line: rgba(255, 244, 152, 0.88);
+  --cut-line-core: #fffde0;
+  --cut-bright: rgba(255, 248, 178, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 188, 0.92), 0 12px 28px -6px rgba(180, 118, 0, 0.38), 0 0 20px rgba(245, 192, 6, 0.44) !important;
   animation: none !important;
 }
 
-/* Tier: Platina (方案 D · 流光月铂 — 95%+ 珍珠奶白香槟 + 淡月蓝高光，零暗棕泥浊) */
+/* Tier: Platina (官方 CHUNITHM-NET プラチナポゼッション — 香槟/奶油金金属底 + 明显斜向镜面高光带) */
 :is(.player-home.compact-profile, .board-preview).possession-platina:not(.theoretical-profile) {
-  --board-edge: #dfc58a;
-  --board-ink: #382a14;
-  --board-muted: #665132;
-  --board-accent: #9a6d18;
-  --board-fill:
-    radial-gradient(ellipse at 20% 8%, rgba(255, 255, 255, 1), transparent 56%),
-    radial-gradient(ellipse at 86% 18%, rgba(224, 242, 254, 0.54), transparent 50%),
-    linear-gradient(126deg, #ffffff 0%, #fffaf0 22%, #ffefc8 46%, #fffdf7 68%, #f2f8ff 86%, #fff7df 100%);
-  --cut-dark: rgba(206, 176, 108, 0.06);
-  --cut-line: rgba(224, 242, 254, 0.86);
+  --board-edge: #c8a656;
+  --board-ink: #36260c;
+  --board-muted: #5e4722;
+  --board-accent: #8c5f0f;
+  --board-fill: linear-gradient(116deg, #ecd084 0%, #f3da96 24%, #f8e4ad 43.5%, #fffef5 46.5%, #fff6d9 55%, #f7e2a8 76%, #ecd084 100%);
+  --cut-dark: rgba(176, 138, 56, 0.14);
+  --cut-line: rgba(255, 252, 236, 0.92);
   --cut-line-core: #ffffff;
-  --cut-bright: rgba(255, 255, 255, 0.46);
-  box-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(206, 172, 98, 0.28), 0 0 24px rgba(255, 248, 224, 0.80) !important;
+  --cut-bright: rgba(255, 253, 244, 0.48);
+  box-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(186, 152, 74, 0.32), 0 0 22px rgba(250, 234, 178, 0.64) !important;
   animation: none !important;
 }
 
-/* Tier: Rainbow (方案 D · 星梦珠光极光虹) */
+/* Tier: Rainbow (官方 CHUNITHM-NET 虹ポゼッション — 左上淡粉紫 → 右下薄荷绿柔和马卡龙彩虹 + 清晰斜光带) */
 :is(.player-home.compact-profile, .board-preview).possession-rainbow:not(.theoretical-profile) {
-  --board-edge: #b49ef0;
-  --board-ink: #241942;
-  --board-muted: #4b3d70;
-  --board-accent: #c8337c;
-  --board-fill: linear-gradient(126deg, #ffdef9 0%, #e0d4ff 22%, #c4f0ff 46%, #befce0 70%, #fff7ba 88%, #ffdce9 100%);
-  --cut-dark: rgba(139, 92, 246, 0.07);
-  --cut-line: rgba(233, 213, 255, 0.88);
+  --board-edge: #a88be6;
+  --board-ink: #241740;
+  --board-muted: #47366b;
+  --board-accent: #b82570;
+  --board-fill:
+    linear-gradient(116deg, rgba(164, 120, 224, 0.06) 0%, rgba(164, 120, 224, 0.08) 43%, rgba(255, 255, 255, 0.58) 46.2%, rgba(255, 255, 255, 0.24) 54%, rgba(255, 255, 255, 0.04) 68%, transparent 100%),
+    linear-gradient(128deg, #ebb6f8 0%, #f5bfe8 22%, #dfc6fa 42%, #bce0fc 62%, #9bf1e2 82%, #8aecce 100%);
+  --cut-dark: rgba(139, 92, 246, 0.10);
+  --cut-line: rgba(243, 232, 255, 0.90);
+  --cut-line-core: #ffffff;
+  --cut-bright: rgba(255, 255, 255, 0.40);
+  box-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(148, 114, 224, 0.32), 0 0 22px rgba(196, 181, 253, 0.46) !important;
+  animation: none !important;
+}
+
+/* Tier: Kiwami (官方 CHUNITHM-NET 虹(極)ポゼッション — 高饱和斜向彩虹 + 细密星点光斑纹理 + 斜向反光) */
+:is(.player-home.compact-profile, .board-preview).possession-kiwami:not(.theoretical-profile) {
+  --board-edge: #c248f0;
+  --board-ink: #1c1030;
+  --board-muted: #3a2158;
+  --board-accent: #a2156e;
+  --board-fill:
+    radial-gradient(circle at 12% 24%, rgba(255, 255, 255, 0.86) 0 1.3px, rgba(255, 255, 255, 0.25) 3px, transparent 6px),
+    radial-gradient(circle at 28% 72%, rgba(255, 255, 255, 0.78) 0 1.4px, rgba(255, 246, 214, 0.22) 4px, transparent 8px),
+    radial-gradient(circle at 48% 18%, rgba(255, 255, 255, 0.90) 0 1.5px, rgba(255, 255, 255, 0.28) 3.5px, transparent 7px),
+    radial-gradient(circle at 64% 66%, rgba(255, 255, 255, 0.82) 0 1.3px, rgba(224, 255, 248, 0.24) 4px, transparent 8px),
+    radial-gradient(circle at 82% 30%, rgba(255, 255, 255, 0.92) 0 1.6px, rgba(214, 245, 255, 0.28) 4px, transparent 9px),
+    radial-gradient(circle at 91% 78%, rgba(255, 255, 255, 0.76) 0 1.2px, transparent 5px),
+    radial-gradient(circle at 22% 46%, rgba(255, 255, 255, 0.22) 0 12px, transparent 28px),
+    radial-gradient(circle at 72% 42%, rgba(255, 255, 255, 0.24) 0 14px, transparent 32px),
+    linear-gradient(116deg, rgba(132, 34, 196, 0.08) 0%, rgba(132, 34, 196, 0.08) 43%, rgba(255, 255, 255, 0.56) 46.2%, rgba(255, 255, 255, 0.22) 54%, rgba(255, 255, 255, 0.04) 68%, transparent 100%),
+    linear-gradient(126deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%);
+  --cut-dark: rgba(124, 34, 186, 0.14);
+  --cut-line: rgba(255, 244, 178, 0.92);
   --cut-line-core: #ffffff;
   --cut-bright: rgba(255, 255, 255, 0.44);
-  box-shadow: inset 0 1px 0 #ffffff, 0 14px 32px -6px rgba(154, 122, 232, 0.30), 0 0 22px rgba(196, 181, 253, 0.48) !important;
-  animation: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 14px 34px -6px rgba(176, 68, 226, 0.38), 0 0 24px rgba(255, 114, 188, 0.42);
+  animation: none;
 }
 
 /* Tier: None (方案 A · 晶曜冰瓷白) */
@@ -295,12 +319,10 @@
 .player-home.theoretical-profile::before { border: 0 !important; background: linear-gradient(90deg, #111820 15%, #11182099 55%, #11182044), url('/theme/avatar-verse-x-god?v=55') right 40% / auto 180% no-repeat !important; }
 .player-home.theoretical-profile::after { display: none; }
 
-/* In-app Low Motion Switch (Explicit body.lowmotion only) */
-body.lowmotion :is(.player-home.compact-profile, .board-preview, .achievement-console)::after { animation: none !important; display: none; }
-body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-rainbow { animation: none !important; }
-body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-gold { animation: none !important; }
-body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-platina { animation: none !important; }
-body.lowmotion :is(.player-home.compact-profile, .board-preview).possession-silver { animation: none !important; }
+/* In-app Low Motion Switch (body.lowmotion & [data-low-motion="1"]) */
+:is(body.lowmotion, [data-low-motion="1"]) :is(.player-home.compact-profile, .board-preview, .achievement-console)::after,
+[data-low-motion="1"]:is(.player-home.compact-profile, .board-preview, .achievement-console)::after { animation: none !important; display: none; }
+:is(body.lowmotion, [data-low-motion="1"]) :is(.player-home.compact-profile, .board-preview):is(.possession-rainbow, .possession-kiwami, .possession-gold, .possession-platina, .possession-silver) { animation: none !important; }
 
 /* ==========================================================
    MOBILE RESPONSIVE & LAYOUT AUDIT (max-width: 760px)

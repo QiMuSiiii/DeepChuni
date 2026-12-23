@@ -287,11 +287,11 @@ try {
 
     assert.equal(uiMetrics.sumWhiteSpace, 'nowrap', '#recordsOptions88 > summary must enforce nowrap');
     assert.ok(uiMetrics.sumH > 0 && uiMetrics.sumH <= 42, `Expected single-line summary height <=42px, got ${uiMetrics.sumH}px (${uiMetrics.sumText})`);
-    assert.ok(uiMetrics.cleanDarkGoldBg.includes('237, 176, 9') || uiMetrics.cleanDarkGoldBg.includes('231, 169, 8'), `Clean Dark gold board must match bright light gold card: ${uiMetrics.cleanDarkGoldBg}`);
-    assert.ok(['rgb(33, 37, 41)', 'rgb(73, 80, 87)', 'rgb(61, 34, 0)'].includes(uiMetrics.cleanDarkGoldInk), `Clean Dark gold board text must be crisp dark ink: ${uiMetrics.cleanDarkGoldInk}`);
+    assert.ok(uiMetrics.cleanDarkGoldBg.includes('214, 157, 0') || uiMetrics.cleanDarkGoldBg.includes('255, 243, 107'), `Clean Dark gold board must match bright light gold card: ${uiMetrics.cleanDarkGoldBg}`);
+    assert.ok(['rgb(33, 37, 41)', 'rgb(73, 80, 87)', 'rgb(56, 30, 0)', 'rgb(61, 34, 0)'].includes(uiMetrics.cleanDarkGoldInk), `Clean Dark gold board text must be crisp dark ink: ${uiMetrics.cleanDarkGoldInk}`);
     assert.equal(uiMetrics.cleanDarkPurpleTone, 'rgb(107, 33, 168)', 'Clean Dark colored board purple rating tone must be dark plum');
-    assert.ok(uiMetrics.plGoldBg.includes('231, 169, 8') || uiMetrics.plGoldBg.includes('255, 223, 54'), `Classic Dark gold board must match bright light gold card: ${uiMetrics.plGoldBg}`);
-    assert.equal(uiMetrics.plGoldInk, 'rgb(61, 34, 0)', 'Classic Dark gold board name text must be crisp dark bronze ink');
+    assert.ok(uiMetrics.plGoldBg.includes('214, 157, 0') || uiMetrics.plGoldBg.includes('255, 243, 107'), `Classic Dark gold board must match bright light gold card: ${uiMetrics.plGoldBg}`);
+    assert.equal(uiMetrics.plGoldInk, 'rgb(56, 30, 0)', 'Classic Dark gold board name text must be crisp dark bronze ink');
     assert.equal(uiMetrics.plPurpleTone, 'rgb(88, 28, 135)', 'Paradise Lost colored board purple rating tone must be dark plum');
     assert.equal(uiMetrics.starPurpleTone, 'rgb(88, 28, 135)', 'Star colored board purple rating tone must be dark plum');
 

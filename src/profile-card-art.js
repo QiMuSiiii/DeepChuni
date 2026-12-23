@@ -889,7 +889,7 @@ function drawCardBannerDetails236(ctx,model,images,draft){
   shareCanvasRound(ctx,kx,kpiY,kpiW,kpiH,14);ctx.fill();
   ctx.strokeStyle=bsStroke;ctx.lineWidth=1.5;ctx.stroke();
   shareCanvasText(ctx,item.label,kx+16,kpiY+22,kpiW-32,12.5,bs.muted,800);
-  const valFill=item.accent&&model.board==='rainbow'&&draft.background==='board'?shareCanvasRatingColor(ctx,17,kx+16,kpiY+26,Math.min(kpiW-32,260),!!bs.isDark):(item.accent?bs.accent:bs.ink);
+  const valFill=item.accent&&(model.board==='rainbow'||model.board==='kiwami')&&draft.background==='board'?shareCanvasRatingColor(ctx,17,kx+16,kpiY+26,Math.min(kpiW-32,260),!!bs.isDark):(item.accent?bs.accent:bs.ink);
   shareCanvasText(ctx,item.val,kx+16,kpiY+49,kpiW-32,21,valFill,900);
   if(item.accent){
    const rx0=kx+16,rw=kpiW-32,ry0=kpiY+kpiH-9;
