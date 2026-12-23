@@ -112,4 +112,4 @@ const env = {
   assert.equal(cnMate.spec.version, 25000);
   assert.equal(cnMate.spec.command, '拟合混合 b50', 'mate is NOT leaked into song-version filter!');
 }
-console.log('PASS fitted-b50-quality: 干货/水分 thresholds and quality stats, Japanese fitted B50 detection.');
+console.log('PASS fitted-quality-stats: 干货/水分 thresholds and quality stats, Japanese fitted B50 detection.');
