@@ -1,4 +1,5 @@
-// The site reads the catalog in columns (`cols=1`). It must be the same catalog, for every region, and stay smaller.
+// The site reads the catalog and the community statistics in columns (`cols=1`). They must be the same data, for every
+// region, and stay smaller.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -7,7 +8,7 @@ import worker from '../worker/index.js';
 
 const context = vm.createContext({});
 vm.runInContext(fs.readFileSync(new URL('../src/catalog-columns.js', import.meta.url), 'utf8'), context);
-const { packCatalog, unpackCatalog } = context;
+const { packCatalog, unpackCatalog, packRows, unpackRows } = context;
 const plain = value => JSON.parse(JSON.stringify(value));
 const get = (path, headers = {}) => worker.fetch(new Request('https://columns.test' + path, { headers }), { LXNS_CATALOG_VERSION: '24000' }, { waitUntil() {} });
 
@@ -22,6 +23,15 @@ for (const query of ['region=cn&constantVersion=24527&withWe=1', 'region=cn&cons
   assert.deepEqual(plain(unpackCatalog(JSON.parse(packedText))), data, query);
   assert.ok(gzipSync(packedText).length < gzipSync(wholeText).length * 0.75, query + ' must be smaller');
 }
+
+const statistics = await (await get('/api/community/chunirec')).text(), columns = await (await get('/api/community/chunirec?cols=1')).text();
+const unpacked = JSON.parse(columns);
+assert.deepEqual(plain({ ...unpacked, charts: unpackRows(unpacked.charts) }), JSON.parse(statistics));
+assert.ok(gzipSync(columns).length < gzipSync(statistics).length * 0.75);
+
+// Records inside records, some without them, and lists, which stay lists.
+const nested = [{ id: 1, counts: { a: 1 } }, { id: 2, counts: { a: 2, b: { c: null } } }, { id: 3 }, { id: 4, counts: {}, list: [{ x: 1 }] }, { id: 5, mixed: { y: 1 } }, { id: 6, mixed: 7 }];
+assert.deepEqual(plain(unpackRows(plain(packRows(nested)))), nested);
 
 // Fields that only some songs or charts have, empty lists, and values that look like "missing".
 const odd = {
@@ -42,4 +52,4 @@ assert.deepEqual(plain(unpackCatalog(plain(packCatalog({ songs: [] })))), { song
 // The test site's mirror and older stored copies answer with the usual form.
 assert.equal(unpackCatalog(odd), odd);
 assert.equal(unpackCatalog(null), null);
-console.log('PASS catalog-columns: same catalog for all regions, smaller, tolerant of the usual form.');
+console.log('PASS catalog-columns: same catalog for all regions and same statistics, smaller, tolerant of the usual form.');

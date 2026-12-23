@@ -3167,7 +3167,7 @@ async function renderGapRadarPanel105(){
   const fittedVal=effectiveRadarRating106(scopedCat,50);
   extTargetRating=Number(((Number.isFinite(fittedVal)?fittedVal:16.5)+0.1).toFixed(2));
   extBandKey=resolveSupportBandKey126(extTargetRating);
-  const recPromise=chunirecData?Promise.resolve(chunirecData):(typeof ensureChunirec108==='function'?ensureChunirec108():api('/api/community/chunirec').then(d=>chunirecData=d));
+  const recPromise=chunirecData?Promise.resolve(chunirecData):(typeof ensureChunirec108==='function'?ensureChunirec108():chunirecQuery().then(d=>chunirecData=d));
   const localPromise=loadGapRadarLocal106().catch(()=>null);
   const supPromise=(typeof ensureSupportBand108==='function'?ensureSupportBand108(extBandKey):api('/api/community/chunisupport?band='+encodeURIComponent(extBandKey))).catch(()=>null);
   const [recRes,localRes,supRes]=await Promise.all([recPromise.catch(()=>null),localPromise,supPromise]);

@@ -53,9 +53,7 @@ function externalSupportCacheTag251(){
 }
 async function ensureChunirec108(){
  if(chunirecData)return chunirecData;
- const rev=externalApiRev251();
- const url='/api/community/chunirec'+(rev?'?v='+encodeURIComponent(rev):'');
- if(!chunirecLoading)chunirecLoading=api(url).then(data=>chunirecData=data).finally(()=>chunirecLoading=null);
+ if(!chunirecLoading)chunirecLoading=chunirecQuery(externalApiRev251()).then(data=>chunirecData=data).finally(()=>chunirecLoading=null);
  return chunirecLoading;
 }
 async function ensureSupportBand108(band){

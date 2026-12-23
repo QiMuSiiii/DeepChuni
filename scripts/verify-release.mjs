@@ -26,6 +26,9 @@ const cloudflareRenderBody=await cloudflareRender.text();
 assert.ok(cloudflareRenderBody.includes('/app.js?v='+info.appRevision),'Packaged QQ render page must load the app');
 assert.ok(cloudflareRenderBody.includes('/chunks/qqbot-render.js?v='+info.chunkJsRevs['qqbot-render']),'Packaged QQ render page must load the render module');
 assert.ok(!cloudflareRenderBody.includes('href="/app.css'),'Packaged QQ render page must omit site CSS');
+// What Cloudflare serves without the Worker must be in the package, with its cache rule.
+assert.match(await readFile('deploy/cloudflare/public/_headers','utf8'),/^\/_jackets\/\*\n  Cache-Control: public, max-age=31536000, immutable\n/);
+assert.ok((await readFile('deploy/cloudflare/public/favicon.ico')).length>1000);
 // app.js and app.css: brotli from the build for browsers that accept it, plain text for the others and when it is missing.
 for(const file of ['/app.js','/app.css']){
  const text=await readFile('deploy/cloudflare/public'+file),br=await readFile('deploy/cloudflare/public'+file+'.br');

@@ -1946,6 +1946,7 @@ function syncQueryCatalogEpoch180(){
 }
 function changeQueryCatalog(){try{localStorage.setItem('chuni-constant-version',String(constantVersion));}catch{}if(typeof applyVisualTheme==='function')applyVisualTheme();queryCatalog=null;queryBusy=false;queryError='';activeQueryKey='';queryRequestId++;goalKeys=null;page=1;render();}
 async function catalogQuery(region,version,extra=''){return unpackCatalog(await api('/api/catalog/query?region='+region+'&constantVersion='+version+extra+'&cols=1'));}
+async function chunirecQuery(rev=''){const data=await api('/api/community/chunirec?'+(rev?'v='+encodeURIComponent(rev)+'&':'')+'cols=1');return Array.isArray(data.charts)?data:{...data,charts:unpackRows(data.charts)};}
 async function fetchQueryCatalog(region,version){
  const sched180=syncQueryCatalogEpoch180();
  const baseRev=typeof buildRev105==='function'?buildRev105():(typeof BUILD_INFO==='object'&&BUILD_INFO?.appRevision?BUILD_INFO.appRevision:'139');

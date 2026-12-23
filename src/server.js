@@ -1791,13 +1791,15 @@ async function handleLeaderboardAvatar108(request,env,sourceId){
  try{dataUrl=String(JSON.parse(row?.preferences||'{}')?.avatarData||'');}catch{}
  const m=dataUrl.match(/^data:(image\/(?:webp|png|jpeg));base64,([A-Za-z0-9+/=]+)$/);
  if(!m){
-  const def=THEME_ASSETS[DEFAULT_AVATAR_ID]||THEME_ASSETS['mascot-0'];
+  const def=THEME_ASSETS[DEFAULT_AVATAR_ID+'-head']||THEME_ASSETS['mascot-0'];
   if(def)return new Response(Uint8Array.from(atob(def.b64),c=>c.charCodeAt(0)),{headers:{...headers,'Content-Type':def.type}});
   return new Response('Not found',{status:404,headers});
  }
- const bin=atob(m[2]),bytes=new Uint8Array(bin.length);
- for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
- return new Response(bytes,{headers:{...headers,'Content-Type':m[1]}});
+ // The browser asks every time, because the player can leave the public ranking at any time; an unchanged picture is
+ // not sent again.
+ const etag='"'+(await hash(dataUrl)).slice(0,32)+'"',cached={...headers,'Cache-Control':'private, no-cache','ETag':etag};
+ if(etagMatches139(request,etag))return new Response(null,{status:304,headers:cached});
+ return new Response(Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0)),{headers:{...cached,'Content-Type':m[1]}});
 }
 async function getLeaderboardCache136(env,period,section,builder,ctx){
  const cacheKey=leaderboardCacheKey136(period,section);
@@ -3753,10 +3755,11 @@ self.addEventListener('fetch',e=>{
  if(path==='/api/community/chunirec'&&method==='GET'){
   const rev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const edgeCache=globalThis.caches?.default;
-  const edgeKey=edgeCache?new Request(new URL(`/api/community/chunirec?v=${rev}`,u.origin).href):null;
+  const cols=u.searchParams.get('cols')==='1';
+  const edgeKey=edgeCache?new Request(new URL(`/api/community/chunirec?v=${rev}${cols?'&cols=1':''}`,u.origin).href):null;
   if(edgeCache&&edgeKey){try{const hit=await edgeCache.match(edgeKey);if(hit)return edgeHit139(request,hit);}catch{}}
   const cr=await publicChunirec();
-  const resp=await etagJSON(cr,'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400','chunirec');
+  const resp=await etagJSON(cr,'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',cols?'chunirec-cols':'chunirec',()=>cols?{...cr,charts:packRows(cr.charts)}:cr);
   if(edgeCache&&edgeKey&&resp.status===200&&ctx?.waitUntil)ctx.waitUntil(edgeCache.put(edgeKey,resp.clone()).catch(()=>{}));
   return resp;
  }
