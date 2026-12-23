@@ -148,7 +148,7 @@ async function authenticateOpenApi228(request,env,ctx=null,requiredScope=null){
  if(!meta||meta.revoked||Number(meta.rev)!==Number(payload.r)){
   return {ok:false,status:401,code:'KEY_REVOKED',message:'该 API Key 已被吊销或已轮换失效，请在账号中心重新生成'};
  }
- const user=await env.DB.prepare('SELECT id,username,display_name,qq,qq_verified,active_source_id,preferences_json,created_at FROM users WHERE id=?').bind(payload.u).first();
+ const user=await env.DB.prepare("SELECT id,username,display_name,qq,EXISTS(SELECT 1 FROM identities WHERE user_id=users.id AND provider='qq') qq_verified,active_source_id,preferences_json,created_at FROM users WHERE id=?").bind(payload.u).first();
  if(!user)return {ok:false,status:401,code:'USER_NOT_FOUND',message:'对应账号不存在'};
  const scopes=Array.isArray(meta.scopes)?meta.scopes:OPEN_API_READ_SCOPES228;
  if(requiredScope&&!scopes.includes(requiredScope)){

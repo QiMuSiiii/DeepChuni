@@ -58,6 +58,8 @@ try{
  const {id}=await DB.prepare("SELECT id FROM users WHERE username='profile_owner'").first();
  await DB.prepare('INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at) VALUES(?,?,?,?,?,?,?,?)').bind('s1',id,'lxns','personal',CODE,'fixture',JSON.stringify({player:{name:'Fixture',rating:16,friend_code:CODE},scores:[]}),Date.now()).run();
  const patch=async(body,as=cookie)=>call('/api/sources/s1/preferences','PATCH',body,as),kept=async()=>JSON.parse((await DB.prepare("SELECT preferences FROM sources WHERE id='s1'").first()).preferences);
+ // Never chosen means hidden, so a save that does not mention it must not reveal the code.
+ const unset=await patch({displayName:'Never chosen'});assert.equal(unset.status,200,JSON.stringify(unset.data));assert.equal(unset.data.preferences.hideFriendCode,true);assert.equal((await kept()).hideFriendCode,true);
  for(const hide of [false,true]){
   const saved=await patch({hideFriendCode:hide});assert.equal(saved.status,200,JSON.stringify(saved.data));assert.equal(saved.data.preferences.hideFriendCode,hide);assert.equal((await kept()).hideFriendCode,hide);
   const later=await patch({displayName:'Renamed '+hide});assert.equal(later.status,200,JSON.stringify(later.data));assert.equal(later.data.preferences.hideFriendCode,hide,'a save without the field keeps it');assert.equal((await kept()).displayName,'Renamed '+hide);
