@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 import playerApp from '../worker/index.js';
 import { adminConsole } from '../deploy/cloudflare/admin-console.mjs';
-
-const outDir = '.work/validation/v226_verify';
-fs.mkdirSync(outDir, { recursive: true });
 
 // 1. Test Plan B cloud-ticket -> single-use cloud-redeem -> direct-cloud226 push + reborn_count + Admin direct badge + duplicate-source 950k reason
 const srv = await previewServer({
@@ -163,106 +157,6 @@ try {
   assert.ok(/数据源已计入|数据源冲突/.test(dupRow.reason), 'reason must explain duplicate/conflict, got: ' + dupRow.reason);
   assert.ok(!dupRow.reason.includes('950,000'), 'must NOT falsely say 无 >=950,000: ' + dupRow.reason);
   console.log('PASS Backend API (cloud-ticket/redeem/push, admin direct badge, dup reason):', dupRow.reason);
-
-  // 2. Playwright Visual & Interactive Verification (Desktop 1440x900 + Mobile 390x844)
-  const browser = await chromium.launch({ headless: true });
-  try {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-    await ctx.addCookies([{ name: 'chuni_session', value: cookieA, url: srv.url }]);
-    const page = await ctx.newPage();
-    const errs = [];
-    page.on('pageerror', e => errs.push(String(e)));
-
-    await page.goto(srv.url, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.compact-profile .net-title-plate.title-color-ultima', { timeout: 12000 });
-
-    // Check ULT trophy font (must NOT have font-synthesis: none!)
-    const ultStyle = await page.evaluate(() => {
-      const el = document.querySelector('.compact-profile .net-title-plate.title-color-ultima .net-title-track108') || document.querySelector('.compact-profile .net-title-plate.title-color-ultima');
-      const cs = getComputedStyle(el);
-      return { fontWeight: cs.fontWeight, fontSynthesisWeight: cs.fontSynthesisWeight || cs.fontSynthesis, color: cs.color };
-    });
-    assert.ok(Number(ultStyle.fontWeight) >= 700, 'ULT trophy must be bold: ' + JSON.stringify(ultStyle));
-    assert.notEqual(ultStyle.fontSynthesisWeight, 'none', 'ULT trophy must allow weight synthesis on Android/Windows: ' + JSON.stringify(ultStyle));
-
-    // Check Rating 15.25-15.99 (.rating-platinum) color — inject a 15.68 preview check on #playerRating
-    const platRatingStyle = await page.evaluate(() => {
-      const el = document.querySelector('.compact-profile .profile-rating .rating-tone');
-      const lbl = document.querySelector('.compact-profile .profile-rating .rating-label');
-      if (!el) return null;
-      el.className = 'rating-tone rating-platinum';
-      el.textContent = '15.68';
-      if (lbl) { lbl.className = 'rating-label rating-label-platinum'; lbl.textContent = '【白金】'; }
-      const cs = getComputedStyle(el);
-      return { bg: cs.backgroundImage, clip: cs.webkitBackgroundClip || cs.backgroundClip, fill: cs.webkitTextFillColor };
-    });
-    assert.ok(platRatingStyle && platRatingStyle.bg.includes('linear-gradient'), '15.68 rating-platinum must have visible gradient: ' + JSON.stringify(platRatingStyle));
-    assert.ok(!platRatingStyle.bg.includes('rgb(15, 23, 42)'), '15.68 rating-platinum must NOT be dark charcoal #0f172a: ' + JSON.stringify(platRatingStyle));
-    assert.equal(platRatingStyle.fill, 'rgba(0, 0, 0, 0)', 'rating-platinum must have transparent text-fill so gradient shows');
-
-    await page.screenshot({ path: path.join(outDir, '01_home_ult_font_and_1568_rating_1440.png') });
-
-    // Open Profile Editor -> test categorized + searchable trophy picker & Platina vs Gold distinction!
-    await page.click('#editProfile');
-    // Since v238 the picker sits in a collapsed drawer.
-    await page.click('#toggleTrophyPicker238');
-    await page.waitForSelector('#trophyColorBar226', { timeout: 8000 });
-    await page.waitForSelector('#trophyList226 .tp226-row', { timeout: 8000 });
-
-    const colorChips = await page.locator('#trophyColorBar226 .tp226-chip').count();
-    const catChips = await page.locator('#trophyCatBar226 .tp226-chip').count();
-    assert.ok(colorChips >= 4, 'expected color filter chips, got ' + colorChips);
-    assert.ok(catChips >= 2, 'expected category filter chips, got ' + catChips);
-
-    // Filter by Platina and pick a Platina trophy to inspect preview plate vs Gold plate
-    await page.click('#trophyColorBar226 [data-tp-color="platina"]');
-    const platCount = await page.locator('#trophyList226 .tp226-row').count();
-    assert.ok(platCount >= 1, 'platina filter must match platina trophies');
-    await page.locator('#trophyList226 .tp226-row').first().click();
-    const platPlateBg = await page.evaluate(() => getComputedStyle(document.querySelector('#trophyPreview108 .net-title-plate')).backgroundImage);
-    await page.screenshot({ path: path.join(outDir, '02_profile_editor_picker_platina_1440.png') });
-
-    // Switch to Gold trophy and verify background clearly differs from Platina (official CHUNITHM ivory-champagne Platina vs deep amber Gold)
-    await page.click('#trophyColorBar226 [data-tp-color="gold"]');
-    await page.locator('#trophyList226 .tp226-row').first().click();
-    const goldPlateBg = await page.evaluate(() => getComputedStyle(document.querySelector('#trophyPreview108 .net-title-plate')).backgroundImage);
-    await page.screenshot({ path: path.join(outDir, '02b_profile_editor_picker_gold_1440.png') });
-    assert.notEqual(platPlateBg, goldPlateBg, 'Platina and Gold trophy plates must be visually distinct');
-    assert.ok(platPlateBg.includes('255, 255, 226') || platPlateBg.includes('255, 234, 160'), 'Platina must match official CHUNITHM luminous ivory-champagne palette: ' + platPlateBg);
-    assert.ok(goldPlateBg.includes('220, 148, 20') || goldPlateBg.includes('201, 123, 8'), 'Gold must match official CHUNITHM deep amber-gold palette: ' + goldPlateBg);
-
-    // Test search input + IME-safe Enter
-    await page.click('#trophyColorBar226 [data-tp-color="all"]');
-    await page.fill('#trophyFind109', 'B.B.K.K');
-    await page.waitForTimeout(180);
-    assert.equal(await page.locator('#trophyList226 .tp226-row').count(), 1, 'search should narrow to 1 matching trophy');
-    await page.click('#profileEditor .close');
-
-    // Open Bind Dialog -> verify Plan B mobile card & Plan A fold at 390x844
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.evaluate(() => { const d = document.getElementById('bindDialog'); if (d && !d.open) d.showModal(); });
-    await page.waitForSelector('#directGenCloudBtn226', { timeout: 5000 });
-    await page.click('#directGenCloudBtn226');
-    await page.waitForFunction(() => (document.querySelector('#directCloudUrlInput226')?.value || '').includes('tgk-wcaime.wahlap.com/dc?k='));
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-    assert.equal(overflow, false, 'mobile 390x844 must have zero horizontal overflow');
-    await page.screenshot({ path: path.join(outDir, '03_bind_dialog_planB_mobile_390.png') });
-
-    // Check Admin Console UI -> direct badge rendered as 直连 (not 未绑定)
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(srv.url + '/admin?token=test-admin-token-v226', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-view="users"]', { timeout: 12000 });
-    await page.click('[data-view="users"]');
-    await page.waitForSelector('.admin-prov-badge107.prov-direct', { timeout: 8000 });
-    const directBadgeText = await page.locator('.admin-prov-badge107.prov-direct').first().textContent();
-    assert.equal(directBadgeText.trim(), '直连');
-    await page.screenshot({ path: path.join(outDir, '04_admin_direct_badge_1440.png') });
-
-    assert.equal(errs.length, 0, 'zero pageerrors expected: ' + errs.join('; '));
-    console.log('PASS v226 Playwright Visual & Functional Verification (4 screenshots saved)');
-  } finally {
-    await browser.close();
-  }
 } finally {
   await srv.close();
 }

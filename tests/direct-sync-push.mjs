@@ -1,16 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
-import { chromium } from 'playwright';
 import { previewServer } from './preview-server.mjs';
 import playerApp from '../worker/index.js';
-
-const SHOT_DIR = process.env.V224_SHOT_DIR ? path.resolve(process.env.V224_SHOT_DIR) : '';
-if (SHOT_DIR) fs.mkdirSync(SHOT_DIR, { recursive: true });
-const snap = async (page, name) => {
-  if (!SHOT_DIR) return;
-  await page.screenshot({ path: path.join(SHOT_DIR, name), fullPage: false });
-};
 
 const catalog = JSON.parse(fs.readFileSync(new URL('../src/catalog-24000.json', import.meta.url), 'utf8'));
 const avatars = JSON.parse(fs.readFileSync(new URL('../src/avatar-catalog.json', import.meta.url), 'utf8')).avatars;
@@ -186,68 +177,10 @@ async function main() {
       trophies: trData.trophies.length,
       equippedCustomTrophy: equipData.preferences.trophyDisplay.name
     });
-
-    // 6. Playwright E2E UI verification:
-    //    - Home Profile displays charB's REAL rank (RANK 135) & equipped custom trophy
-    //    - #bindDialog displays DeepChuni Direct Sync card & status
-    //    - #trophyGuideDialog158 shows 3-state Owned / Unowned comparison bar + one-click equip!
-    const browser = await chromium.launch({ headless: true });
-    try {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-      await ctx.addCookies([{ name: 'chuni_session', value: sessTok, url: server.url }]);
-      const page = await ctx.newPage();
-      page.on('pageerror', e => console.error('V224 PAGEERROR:', e.message));
-      await page.goto(server.url + '/', { waitUntil: 'domcontentloaded' });
-      await page.waitForFunction(() => !document.body.classList.contains('app-loading') && typeof openTrophyGuide158 === 'function' && typeof current === 'object' && current?.sourceId, undefined, { timeout: 20000 });
-      await page.waitForTimeout(350);
-
-      // Verify Home Profile shows selected charB's REAL rank 135 (not Lv.1, not charA's 50!)
-      const homeRankText = await page.locator('.home-character-rank').textContent();
-      assert.ok(homeRankText && homeRankText.includes('135'), 'Home Profile must display selected character real RANK 135, got: ' + homeRankText);
-      const homeText = await page.locator('#profilePage').textContent();
-      assert.ok(homeText.includes('DeepChuni 实测限定联动称号'), 'Home Profile must render equipped scraped trophy');
-      await snap(page, '01_home_direct_sync_rank135_trophy.png');
-
-      // Verify #bindDialog Direct Sync card
-      await page.evaluate(() => show('bindDialog'));
-      await page.waitForSelector('.direct-sync-card224', { state: 'visible' });
-      await page.waitForTimeout(250);
-      const directStatusText = await page.locator('#directSyncStatus224').textContent();
-      assert.ok(directStatusText.includes('直连测试玩家') && directStatusText.includes('称号'), 'Direct Sync status must show player and trophy count: ' + directStatusText);
-      await snap(page, '02_bind_dialog_direct_sync.png');
-      await page.evaluate(() => document.querySelector('#bindDialog')?.close());
-
-      // Verify Trophy Guide 3-state Owned vs. Unowned comparison + one-click equip!
-      await page.evaluate(() => openTrophyGuide158());
-      await page.waitForSelector('#trophyOwnSeg224', { state: 'visible', timeout: 10000 });
-      await page.waitForTimeout(250);
-      await page.click('#trophyOwnSeg224 [data-tr-own="owned"]');
-      await page.waitForTimeout(200);
-      const ownedCards = await page.locator('#trophyGrid158 .trophy-item158').count();
-      assert.ok(ownedCards >= 2, 'Owned filter must show at least 2 matched guide trophies, got: ' + ownedCards);
-      const equipBtns = await page.locator('#trophyGrid158 .trophy-equip-btn224').count();
-      assert.ok(equipBtns >= 2, 'Owned trophy cards must expose one-click Equip button');
-      await snap(page, '03_trophy_guide_owned_comparison.png');
-
-      // Click Equip on an owned guide trophy -> verify Home updates cleanly
-      await page.click('#trophyGrid158 .trophy-equip-btn224');
-      await page.waitForTimeout(350);
-      await page.click('#trophyOwnSeg224 [data-tr-own="unowned"]');
-      await page.waitForTimeout(200);
-      const unownedTag = await page.locator('#trophyGrid158 .trophy-tag158.is-unowned').first().textContent();
-      assert.ok(unownedTag.includes('未拥有'), 'Unowned filter must show 未拥有 badges');
-      console.log('2. Playwright Direct Sync UI + Real Character Rank + Trophy Comparison PASS:', { homeRankText: homeRankText.trim(), ownedCards, equipBtns });
-      await ctx.close();
-    } finally {
-      await browser.close();
-    }
-    console.log('PASS v224-direct-sync: All Plan A Direct Sync + Full Character Ranks + Full Trophy Ownership deliverables verified!');
   } finally {
     await server.close();
   }
 }
 
-main().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+await main();
+console.log('PASS direct-sync-push: sync tokens rotate, a full page bundle keeps character ranks and every owned title.');

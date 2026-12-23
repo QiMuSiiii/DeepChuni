@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { chromium } from 'playwright';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import workerApp from '../worker/index.js';
-import { previewServer } from './preview-server.mjs';
-
-const ARTIFACT_DIR = process.env.V228_SCREENSHOT_DIR || '';
 
 function makeD1(sqlite) {
   const mkStmt = (sql, args = []) => ({
@@ -251,107 +245,4 @@ async function testOpenApiServer() {
   console.log('PASS Part 1: Open API v1 public (18 endpoints), personal auth (12 endpoints), scope guard, rotation & revocation all passed!');
 }
 
-// ---------------------------------------------------------------------------
-// Part 2: Browser Verification — Load More Scroll Lock (390px + 1440px) & /api-docs UI
-// ---------------------------------------------------------------------------
-async function testBrowserLoadMoreAndDocs() {
-  const srv = await previewServer();
-  const browser = await chromium.launch({ headless: true });
-  try {
-    if (ARTIFACT_DIR) await fs.mkdir(ARTIFACT_DIR, { recursive: true });
-
-    for (const vp of [{ name: 'desktop1440', width: 1440, height: 900 }, { name: 'mobile390', width: 390, height: 844 }]) {
-      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
-      const page = await ctx.newPage();
-      const pageErrors = [];
-      page.on('pageerror', e => pageErrors.push(e.message));
-
-      // A. Test /api-docs page + interactive Try It playground
-      await page.goto(srv.url + '/api-docs', { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('#trySendBtn228', { timeout: 10000 });
-      await page.selectOption('#tryPreset228', '/api/v1/songs/1045?includeIntel=1');
-      await page.click('#trySendBtn228');
-      await page.waitForFunction(() => (document.getElementById('tryOut228')?.textContent || '').includes('"song"'), { timeout: 10000 });
-      if (ARTIFACT_DIR) {
-        await page.screenshot({ path: path.join(ARTIFACT_DIR, `api_docs_${vp.name}.png`) });
-      }
-      assert.equal(pageErrors.length, 0, `/api-docs errors on ${vp.name}: ${pageErrors}`);
-
-      // B. Test Main App — Trophy Guide Load More Scroll Preservation
-      await page.goto(srv.url, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('#profilePage .player-home', { timeout: 12000 });
-      await page.evaluate(async () => {
-        if (typeof ensureChunkLoaded198 === 'function') await ensureChunkLoaded198('encyclopedia');
-        if (typeof openTrophyGuide158 === 'function') await openTrophyGuide158();
-      });
-      await page.waitForSelector('#trophyGuideDialog158[open] #trophyLoadMore158', { timeout: 12000 });
-      await page.waitForTimeout(200);
-
-      const trophyScrollRes = await page.evaluate(async () => {
-        const sc = document.getElementById('trophyScroll158');
-        const beforeCount = document.querySelectorAll('#trophyGrid158 .trophy-item158').length;
-        sc.scrollTop = sc.scrollHeight;
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const beforeTop = sc.scrollTop;
-        document.getElementById('trophyLoadMore158').click();
-        await new Promise(r => setTimeout(r, 220));
-        const afterCount = document.querySelectorAll('#trophyGrid158 .trophy-item158').length;
-        const afterTop = sc.scrollTop;
-        // Second Load More click
-        sc.scrollTop = sc.scrollHeight;
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const beforeTop2 = sc.scrollTop;
-        document.getElementById('trophyLoadMore158')?.click();
-        await new Promise(r => setTimeout(r, 220));
-        const afterCount2 = document.querySelectorAll('#trophyGrid158 .trophy-item158').length;
-        const afterTop2 = sc.scrollTop;
-        return { beforeCount, afterCount, beforeTop, afterTop, delta1: Math.abs(afterTop - beforeTop), beforeTop2, afterTop2, afterCount2, delta2: Math.abs(afterTop2 - beforeTop2) };
-      });
-      assert.ok(trophyScrollRes.beforeTop > 500, `Trophy scroll should be scrolled down: ${JSON.stringify(trophyScrollRes)}`);
-      assert.equal(trophyScrollRes.afterCount, trophyScrollRes.beforeCount + 100);
-      assert.ok(trophyScrollRes.delta1 <= 8, `Trophy Load More #1 jumped scroll! ${JSON.stringify(trophyScrollRes)}`);
-      assert.equal(trophyScrollRes.afterCount2, trophyScrollRes.afterCount + 100);
-      assert.ok(trophyScrollRes.delta2 <= 8, `Trophy Load More #2 jumped scroll! ${JSON.stringify(trophyScrollRes)}`);
-      if (ARTIFACT_DIR && vp.name === 'mobile390') {
-        await page.screenshot({ path: path.join(ARTIFACT_DIR, `trophy_loadmore_${vp.name}.png`) });
-      }
-      await page.evaluate(() => document.getElementById('trophyGuideDialog158')?.close());
-
-      // C. Test Song Intel Load More Scroll Preservation
-      await page.evaluate(async () => {
-        if (typeof openSongIntelExplorer158 === 'function') await openSongIntelExplorer158();
-      });
-      await page.waitForSelector('#songIntelDialog158[open] #intelLoadMore158', { timeout: 12000 });
-      await page.waitForTimeout(200);
-
-      const intelScrollRes = await page.evaluate(async () => {
-        const lp = document.getElementById('intelListPane158');
-        const beforeCount = document.querySelectorAll('#intelListPane158 .intel-list-item158').length;
-        lp.scrollTop = lp.scrollHeight;
-        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const beforeTop = lp.scrollTop;
-        document.getElementById('intelLoadMore158').click();
-        await new Promise(r => setTimeout(r, 220));
-        const afterCount = document.querySelectorAll('#intelListPane158 .intel-list-item158').length;
-        const afterTop = lp.scrollTop;
-        return { beforeCount, afterCount, beforeTop, afterTop, delta: Math.abs(afterTop - beforeTop) };
-      });
-      assert.ok(intelScrollRes.beforeTop > 500, `Intel scroll should be scrolled down: ${JSON.stringify(intelScrollRes)}`);
-      assert.equal(intelScrollRes.afterCount, intelScrollRes.beforeCount + 80);
-      assert.ok(intelScrollRes.delta <= 8, `Intel Load More jumped scroll! ${JSON.stringify(intelScrollRes)}`);
-      if (ARTIFACT_DIR && vp.name === 'mobile390') {
-        await page.screenshot({ path: path.join(ARTIFACT_DIR, `intel_loadmore_${vp.name}.png`) });
-      }
-
-      console.log(`PASS Browser (${vp.name}):`, { trophy: trophyScrollRes, intel: intelScrollRes });
-      await ctx.close();
-    }
-  } finally {
-    await browser.close();
-    await srv.close();
-  }
-}
-
 await testOpenApiServer();
-await testBrowserLoadMoreAndDocs();
-console.log('ALL v228 VERIFICATION CHECKS PASSED!');

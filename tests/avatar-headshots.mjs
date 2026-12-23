@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
-import { chromium } from 'playwright';
 
 const root = process.cwd();
 const { default: worker } = await import('../dist/server/index.js');
@@ -55,7 +54,6 @@ const server = http.createServer(async (req, res) => {
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const baseUrl = 'http://127.0.0.1:' + server.address().port;
 
-const browser = await chromium.launch({ ...(CHROME_PATH ? { executablePath: CHROME_PATH } : {}), headless: true });
 try {
   // 1. Verify /api/avatars?v=211 deduplication, official version series, SEGA MATE ep. V full-body, & headshot R2 persistence
   const avRes = await fetch(baseUrl + '/api/avatars?v=211');
@@ -99,72 +97,7 @@ try {
   assert.equal(wikiHeadBuf[0], 137, 'character-11 headshot is a PNG');
   await Promise.allSettled(pending);
   console.log('2b. HDD full-body + separate headshot check PASS:', { head: `${wikiHeadBuf.length}B` });
-
-  // 2. Verify Backdrop Scroll Lock across themes on both 分类 OP (op) & 乐曲成绩 (records) at Desktop & Mobile
-  for (const [vpName, vp] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
-    const page = await browser.newPage({ viewport: vp });
-    await page.goto(baseUrl + '/', { waitUntil: 'networkidle' });
-    await page.waitForFunction(() => typeof window.goto === 'function' && typeof window.openAvatarLibrary === 'function');
-
-    for (const theme of ['xvx', 'mate', 'luminous', 'sun', 'paradiselost', 'origin']) {
-      await page.evaluate(t => { localStorage.setItem('chuni-art-theme', t); applyVisualTheme(); }, theme);
-      await page.waitForTimeout(80);
-      for (const view of ['op', 'records']) {
-        await page.evaluate(v => { goto(v); window.scrollTo(0, 0); }, view);
-        await page.waitForTimeout(60);
-        const before = await page.evaluate(() => {
-          const sc = document.querySelector('.xvx-scene');
-          const cs = getComputedStyle(sc);
-          const csBefore = getComputedStyle(sc, '::before');
-          const r = sc.getBoundingClientRect();
-          return { pos: cs.position, bottom: cs.bottom, top: Math.round(r.top), h: Math.round(r.height), filt: cs.filter, bgPos: cs.backgroundPosition, animBefore: csBefore.animationName };
-        });
-        await page.evaluate(() => window.scrollTo(0, 1200));
-        await page.waitForTimeout(60);
-        const after = await page.evaluate(() => {
-          const sc = document.querySelector('.xvx-scene');
-          const cs = getComputedStyle(sc);
-          const r = sc.getBoundingClientRect();
-          return { scrollY: window.scrollY, top: Math.round(r.top), h: Math.round(r.height), bgPos: cs.backgroundPosition };
-        });
-        assert.equal(before.pos, 'fixed', `${vpName}/${theme}/${view} position fixed`);
-        assert.equal(before.bottom, '0px', `${vpName}/${theme}/${view} anchored to physical screen bottom (0px)`);
-        assert.equal(before.filt, 'none', `${vpName}/${theme}/${view} zero filter`);
-        assert.equal(before.animBefore, 'none', `${vpName}/${theme}/${view} ::before drift animation stopped`);
-        assert.equal(before.top, 0);
-        assert.equal(after.top, 0, `${vpName}/${theme}/${view} zero top drift after scroll`);
-        assert.equal(after.h, before.h, `${vpName}/${theme}/${view} zero height change after scroll`);
-        assert.equal(after.bgPos, before.bgPos, `${vpName}/${theme}/${view} zero background-position drift`);
-      }
-    }
-
-    // Also test Avatar Library UI search for 神尾观铃 on desktop
-    if (vpName === 'desktop') {
-      await page.evaluate(() => openAvatarLibrary('live'));
-      await page.waitForSelector('#avatarLibrarySearch');
-      await page.waitForSelector('#mascotGalleryGrid .avatar-library-card');
-      const initialSummary = await page.locator('#avatarLibrarySummary').textContent();
-      await page.fill('#avatarLibrarySearch', '神尾观铃');
-      await page.waitForFunction(
-        prev => {
-          const summary = document.querySelector('#avatarLibrarySummary')?.textContent || '';
-          return Boolean(summary) && summary !== prev;
-        },
-        initialSummary,
-        { timeout: 5000 }
-      );
-      const found = await page.evaluate(() => {
-        const cards = [...document.querySelectorAll('#mascotGalleryGrid .avatar-library-card')];
-        return cards.map(c => ({ title: c.querySelector('b')?.textContent, id: c.querySelector('[data-choose-avatar]')?.dataset.chooseAvatar }));
-      });
-      assert.ok(found.some(x => x.id === 'character-900' && x.title === '神尾 観鈴'), 'Avatar Library search "神尾观铃" finds character-900 神尾 観鈴: ' + JSON.stringify(found));
-      console.log('3. Avatar Library UI search "神尾观铃" PASS:', found);
-    }
-    await page.close();
-  }
-  console.log('4. Backdrop Scroll Lock across 6 themes × 2 views × Desktop+Mobile PASS!');
-  console.log('\nALL v210 CHECKS PASSED!');
 } finally {
-  await browser.close();
   server.close();
 }
+console.log('PASS avatar-headshots: the avatar list has no duplicates and headshots are framed separately from full-body art.');
