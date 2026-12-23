@@ -527,9 +527,9 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #filterPanel .chi
 }
 
 /* PARADISE LOST Inner Cards inside #siteAccountDialog, #bindDialog & #recommendDialog (0 White Slabs!) */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #siteAccountDialog :is(.account-oauth93, .source79-card, .source79-identity, .account-password-card),
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #bindDialog .import-options,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #recommendDialog :is(.advice-options93, .advice-kpi-item127, .advice-quick-filters127, .advice-result, .advice-card127) {
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #siteAccountDialog :is(.account-oauth93, .source79-card, .source79-identity, .account-password-card),
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #bindDialog .import-options,
+html:root body[data-art-theme="paradiselost"]:not([data-ui-style="clean"]):not(#_):not(#__) #recommendDialog :is(.advice-options93, .advice-kpi-item127, .advice-quick-filters127, .advice-result, .advice-card127) {
   background: linear-gradient(150deg, rgba(20, 29, 44, 0.94) 0%, rgba(15, 22, 35, 0.94) 100%) !important;
   border-color: rgba(46, 242, 184, 0.30) !important;
   color: #f0faf8 !important;

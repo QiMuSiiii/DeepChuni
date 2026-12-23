@@ -157,7 +157,7 @@ async function openRecommendations(kind='op'){
   const rawChosen=hasFilter?cache.filter(r=>(poolFilter==='all'||r.group===poolFilter)&&(diffSet.size===0||diffSet.has(String(r.level_index)))&&(levelSet.size===0||levelSet.has(String(r.level)))&&(!search||searchMatch(r,search))&&(!useFilters||matchesCategory(r,filterSnapshot)&&listFilter(r))):cache;
   const chosen=search&&typeof rankMusicSearch104==='function'?rankMusicSearch104(rawChosen,search,{filter:false,byTierOnly:true}):rawChosen;
   const total=Math.max(1,Math.ceil(chosen.length/pageSize));pageNumber=Math.max(1,Math.min(pageNumber,total));const visible=chosen.slice((pageNumber-1)*pageSize,pageNumber*pageSize);
-  $('#adviceStatus').textContent=(sortMode==='random'?(kind==='rating'?'优先当前水平够得到的目标，结合收益与评级达成率随机推荐（仅计入理论可入/提升 B50 的谱面）。':'优先当前水平够得到的目标，未 FC、未 AJ 与低分谱面更容易抽中。'):'按'+sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序')+'排列。')+' 共 '+chosen.length+' 首 · 第 '+pageNumber+' / '+total+' 页'+(kind==='op'?' · 定数 '+minC.toFixed(1)+'～'+maxC.toFixed(1):'');
+  $('#adviceStatus').textContent=(sortMode==='random'?(kind==='rating'?'优先当前水平够得到、收益与目标评级达成率高的谱面。':'优先当前水平够得到、未 FC、未 AJ 或低分的谱面。'):'按'+sortChoices.find(([id])=>id===sortMode)[1]+(sortDirection===1?'升序':'降序')+'排列。')+' 共 '+chosen.length+(kind==='rating'?' 张':' 首')+' · 第\u00a0'+pageNumber+'\u00a0/\u00a0'+total+'\u00a0页'+(kind==='op'?' · 定数 '+minC.toFixed(1)+'～'+maxC.toFixed(1):'');
   $('#adviceResults').innerHTML=visible.map(r=>{
    const stats=r.stats||(r.stats=insightStats(r,insightStatsIndex)),reference99=kind==='rating'?ratingTargetReference99(r):null;
    const jacket=`<img class="advice-jacket127" src="/jacket/${r.jacket||r.id}?v=90" alt="" width="54" height="54" loading="lazy">`;

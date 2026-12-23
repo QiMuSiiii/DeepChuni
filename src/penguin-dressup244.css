@@ -183,8 +183,8 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme=
 html[data-ui-style="clean"][data-clean-scheme="dark"] .trophy-slot-tab297.is-active{border-color:#54c6ac;background:rgba(41,105,94,0.88);color:#fff}
 body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .trophy-slot-tab297.is-active small,
 html[data-ui-style="clean"][data-clean-scheme="dark"] .trophy-slot-tab297.is-active small{color:#d2f6ee}
-body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .home-penguin-card297,
-html[data-ui-style="clean"][data-clean-scheme="dark"] .home-penguin-card297{background:rgba(20,27,42,0.88);border-color:rgba(84,198,172,0.28)}
+body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .home-penguin-card297{background:rgba(20,27,42,0.88);border-color:rgba(84,198,172,0.28)}
+html[data-ui-style="clean"][data-clean-scheme="dark"] body .home-penguin-card297{background:var(--cu-surface);border-color:var(--cu-border)}
 body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .home-penguin-head297 h3,
 html[data-ui-style="clean"][data-clean-scheme="dark"] .home-penguin-head297 h3{color:#f1f5f9}
 body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme="origin"]) .home-penguin-stage-btn297,
