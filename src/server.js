@@ -1958,11 +1958,15 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
    const cnRating=pickMetric(meta?.cnRating,meta?.player?.rating,s.payload_cn_rating);
    const display=leaderboardDisplay267(s.provider,meta,{board:resolveLeaderboardBoard108(meta?.player?.rating_possession,cnOpPct,cnRating,meta?.earnedBoard),cnOp,cnOpPct});
    const board=display.board;
+   // A Direct sync of the 日服 / 国际服 NET is another game region: it stays off the national boards, and its
+   // friend code never claims a CN player's identity.
+   const foreignRegion=s.provider==='direct'&&/^(?:jp|intl)/.test(meta?.jsonCatalog||'')?meta.jsonCatalog:null;
    const item={
     sourceId:s.id,
     userId:s.user_id,
-    identity:leaderboardPlayerIdentity153(s.provider,s.friend_code),
+    identity:foreignRegion?`${foreignRegion}:${s.friend_code}`:leaderboardPlayerIdentity153(s.provider,s.friend_code),
     provider:s.provider,
+    ...(foreignRegion?{foreignRegion}:{}),
     mode:s.mode,
     priority:pref?.quickSyncPriority?1:0,
     syncedAt:Number(s.synced_at)||0,
@@ -2000,7 +2004,7 @@ async function getLeaderboardRoster136(env,period,needSongIndex=false,ctx=null){
     songCandidatesRaw.push(list);
    }else{
     const isSongExtra=p=>isPrivateCardProvider(p)||isFileImportProvider(p);
-    const main=list.find(x=>!isPrivateCardProvider(x.provider))||list[0];
+    const main=list.find(x=>!isPrivateCardProvider(x.provider)&&!x.foreignRegion)||list[0];
     overallCandidates.push([main]);
     songCandidatesRaw.push(isSongExtra(list[0].provider)?list:list.filter((x,i)=>i===0||isSongExtra(x.provider)));
    }
@@ -2053,9 +2057,10 @@ function publishedLeaderboard(snap,type,user,privacy){
  if(user&&modeOf(user.id)==='off')myStatus={status:'opted_out',message:'你已设为不参与本榜排名。'};
  return {rows,myStatus,totalEligible:entries.length};
 }
+function nationalLeaderboardEntry(entry){return LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&!entry.foreignRegion;}
 async function characterLeaderboard130(env,period,ctx){
  const roster=await getLeaderboardRoster136(env,period,false,ctx);
- const eligible=roster.activeList.filter(entry=>LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)&&!entry.partial&&entry.characterName&&entry.characterLevel!==null);
+ const eligible=roster.activeList.filter(entry=>nationalLeaderboardEntry(entry)&&!entry.partial&&entry.characterName&&entry.characterLevel!==null);
  const entries=bestLeaderboardEntries(eligible,'characterLevel')
   .sort((a,b)=>b.characterLevel-a.characterLevel||a.syncedAt-b.syncedAt||String(a.userId).localeCompare(String(b.userId)))
   .map(({userId,board,provider,name,characterName,characterLevel,characterAvatar})=>({userId,board,sourceOrigin:provider,name,characterName,characterLevel,characterAvatar,rankKey:characterLevel}));
@@ -2068,7 +2073,7 @@ function getPlayerLeaderboardSnapshot281(env,period,type,sort,ctx=null){
   for(const uid of roster.unboundUserIds||[])statusByUserId[uid]={status:'unbound'};
   for(const uid of roster.duplicateUserIds||[])statusByUserId[uid]={status:'duplicate_source'};
   for(const entry of roster.activeList||[]){
-   if(!LEADERBOARD_VERIFIED_PROVIDERS.has(entry.provider)){
+   if(!nationalLeaderboardEntry(entry)){
     statusByUserId[entry.userId]??={status:'ineligible_provider'};
     continue;
    }
@@ -2251,7 +2256,7 @@ async function handleLeaderboardAPI107(request,env,u,ctx=null,nowMs=Date.now()){
    }else if(st?.status==='duplicate_source'){
     myStatus={status:'duplicate_source',message:LB_DUPLICATE_MESSAGE153};
    }else if(st?.status==='ineligible_provider'){
-    myStatus={status:'ineligible_provider',message:`当前成绩未达到 ${type==='op'?'OP':'Rating'} 榜的上榜条件，可查看单曲榜。`};
+    myStatus={status:'ineligible_provider',message:`${type==='op'?'OP':'Rating'} 榜只收录国服的落雪、水鱼与直连成绩，可查看单曲榜。`};
    }else if(st?.status==='ineligible_partial'){
     myStatus={status:'ineligible_partial',message:`当前成绩尚未同步完整，暂未计入 ${type==='op'?'OP':'Rating'} 榜。`};
    }else if(st?.status==='unranked'){
