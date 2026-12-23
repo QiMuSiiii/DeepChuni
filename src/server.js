@@ -1699,9 +1699,6 @@ async function updateLeaderboardPreferences(request,env,user){
  const saved=await env.DB.prepare('SELECT preferences_json FROM users WHERE id=?').bind(user.id).first();
  return json({leaderboard:leaderboardPreferences(JSON.parse(saved.preferences_json))});
 }
-function normalizeBoard108(val){
- return normalizePossessionBoard108(val);
-}
 function resolveLeaderboardBoard108(metaPoss,cnOpPct,cnRating,earnedBoard){
  const order=['none','silver','gold','platina','rainbow'];
  const unlocked=normalizePossessionBoard108(metaPoss);

@@ -846,35 +846,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   border-color: var(--cu-accent-border) !important;
 }
 
-/* Sub-Nav Bar in Clean Skin */
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #pillarSubnav200 {
-  background: var(--cu-surface) !important;
-  border: 1px solid var(--cu-border) !important;
-  box-shadow: var(--cu-shadow-sm) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #pillarSubnav200 .subtab200 {
-  color: var(--cu-ink-2) !important;
-  background: transparent !important;
-  border-color: transparent !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #pillarSubnav200 .subtab200:hover {
-  background: var(--cu-raised) !important;
-  color: var(--cu-ink) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #pillarSubnav200 .subtab200[aria-current="page"] {
-  background: var(--cu-accent) !important;
-  color: var(--cu-accent-ink) !important;
-  border-color: var(--cu-accent) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #pillarSubnav200 .subaction200 {
-  background: var(--cu-raised) !important;
-  color: var(--cu-ink) !important;
-  border-color: var(--cu-border-strong) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #pillarSubnav200 .subaction200:hover {
-  background: var(--cu-hover) !important;
-}
-
 /* Native Studio Workbench (#studioPage200), Demo/Query Controls & Home Quick Bar in Clean Skin */
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) :is(.studio-head200, .studio-group200, #homeQuickBar, .guest-demo-tools, .demo-controls, #demoControls, .query-controls, #constantTools, #recordsOptions88, #v105ScopeBar, #studioPage200) {
   border-color: var(--cu-border) !important;
@@ -894,38 +865,6 @@ html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#__
   background-color: var(--cu-raised) !important;
   color: var(--cu-ink) !important;
   border: 1px solid var(--cu-border-strong) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___):not(#____) #studioPage200 {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-card200 {
-  background: var(--cu-raised) !important;
-  background-image: none !important;
-  border: 1px solid var(--cu-border) !important;
-  color: var(--cu-ink) !important;
-  box-shadow: none !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-card200:hover {
-  background: var(--cu-hover) !important;
-  border-color: var(--cu-accent-border) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-card200 strong,
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-head200 h2,
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-group-head200 h3 {
-  color: var(--cu-ink) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-card200 small,
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-head200 p,
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-group-head200 small {
-  color: var(--cu-ink-3) !important;
-}
-html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) .studio-pin-tag200 {
-  background: var(--cu-accent-soft) !important;
-  color: var(--cu-accent-text) !important;
-  border-color: var(--cu-accent-border) !important;
 }
 html[data-ui-style="clean"] body[data-ui-style="clean"]:not(#_):not(#__):not(#___) #homeQuickBar .btn {
   background: var(--cu-raised) !important;

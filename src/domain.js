@@ -127,7 +127,6 @@ function scoreToReach(constant,target,type='rating',combo='',version){
  if(target>fn(1010000)+1e-9)return null;
  let lo=0,hi=1010000;while(lo<hi){const mid=Math.floor((lo+hi)/2);if(fn(mid)+1e-10>=target)hi=mid;else lo=mid+1;}return lo;
 }
-function rankAtLeast(score,threshold){return Number.isFinite(score)?score>=threshold:false;}
 function trophyProgress(trophy,all){
  const map=all instanceof Map?all:new Map(all.map(r=>[chartKey(r),r]));let total=0,complete=0,unknown=0;const missing=[];
  const threshold={s:975000,sp:990000,ss:1000000,ssp:1005000,sss:1007500,sssp:1009000};

@@ -337,15 +337,6 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partne
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .mascot-heading b {
   color: #24456b !important;
 }
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
-  border-color: rgba(56, 189, 248, 0.34) !important;
-  background: rgba(255, 255, 255, 0.92) !important;
-}
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
-  border-color: #f59e0b !important;
-  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.48), 0 2px 8px rgba(245, 158, 11, 0.24) !important;
-  background: #ffffff !important;
-}
 
 /* Footer */
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .footer-identity b,
@@ -430,11 +421,6 @@ html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) :is(.lb-loading1
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-refresh-tag108 {
   background: rgba(14, 165, 233, 0.12) !important;
   border-color: rgba(14, 165, 233, 0.34) !important;
-  color: #0369a1 !important;
-}
-html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-rank-chip107 {
-  background: rgba(14, 165, 233, 0.11) !important;
-  border-color: rgba(14, 165, 233, 0.32) !important;
   color: #0369a1 !important;
 }
 html:root body[data-art-theme="sun"]:not(#_):not(#__):not(#___) .lb-row107.is-me107 {

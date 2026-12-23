@@ -6,7 +6,7 @@ header{border-bottom:2px solid #9ae1d2;background:#ffffffed}
 .workspace-heading h1:after{display:inline-block;border-left:3px solid #8bbf28;font:800 11px XVerse,Arial}
 .sort-direction{white-space:nowrap;min-width:88px;min-height:42px;color:#453153;background:#f5f0fb;border:1px solid #b9a8ca;font-size:14px!important}
 .sort-direction:focus-visible,.title-choices .trophy-card:focus-visible{outline:3px solid #735195;outline-offset:2px}
-.listtools{flex-wrap:wrap;align-items:center}.listtools select{font-size:14px;min-height:42px;max-width:160px}.listtools .btn{font-size:14px}.categorycontrols{flex-wrap:wrap;gap:10px}
+.listtools{flex-wrap:wrap;align-items:center}.listtools select{font-size:14px;min-height:42px;max-width:160px}.listtools .btn{font-size:14px}
 /* Three compact choices, then one readable selected title and its songs. */
 #versionPage{border-radius:12px;padding:20px;background:rgba(255,255,255,var(--panel-strength,1));border-top:3px solid #91d6c7}
 .version-heading h2{font-size:23px;margin:0;color:#463254}.version-heading label{font-size:14px;color:#51445f}.version-heading select{background:#fff;border:1px solid #c7b9d6;border-radius:6px;padding:6px 9px;color:#493657}
@@ -42,21 +42,7 @@ header{border-bottom:2px solid #9ae1d2;background:#ffffffed}
  .selected-title-art{gap:4px}.selected-title h3{max-width:96px}.selected-title .trophy-sticker{width:0;flex:1;min-width:0}
  #trophySongProgress .title-song-heading label{display:flex;flex:1;min-width:0}#trophySongProgress .title-song-heading select{width:100%;max-width:100%;min-width:0}.selected-title-status>span{font-size:12px}
 }
-
-/* Keep the account's recorded game value and the reproducible chart sum visible together. */
-.op-reconcile{margin:12px 0;border:1px solid #cfc5dc;border-radius:7px;background:#fff;color:#4d3e5a;font-size:14px;line-height:1.65;text-align:left}
-#profilePage>.op-reconcile{max-width:690px;margin:12px auto}
-.op-reconcile summary{padding:10px 12px;cursor:pointer;list-style-position:inside;font-weight:700;min-height:44px}
-.op-reconcile summary>span{float:right;font-size:13px;font-weight:400;color:#715785}
-.op-reconcile-body{border-top:1px solid #e5deed;padding:12px}
-.op-reconcile-body p{font-size:14px!important;color:#584962!important;line-height:1.7;margin:9px 0}
-.op-audit-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.op-audit-values>div{padding:9px 11px;background:#f6f3fa;border:1px solid #e3daeb;border-radius:5px}
-.op-audit-values span{display:block;font-size:13px;color:#605068}
-.op-audit-values strong{display:block;font-size:20px;color:#503864;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.op-audit-values strong small{display:block;font-size:14px;font-weight:500}
 .compact-profile .compact-op>span small{font-size:12px;color:inherit;font-variant-numeric:tabular-nums}
-@media(max-width:760px){.op-reconcile summary>span{float:none;display:block;margin-left:17px}.op-audit-values{grid-template-columns:1fr}.op-reconcile-body{padding:10px}}
 .op-locks-dialog{width:min(620px,calc(100vw - 28px));padding:24px;color:#272637;background:#fff9ef;border:1px solid #9b8047;border-radius:14px;max-height:90dvh;overflow:auto}
 .op-locks-dialog p{font-size:15px;line-height:1.65;color:#4b4251}
 .op-locks-dialog .dialog-title{display:flex;align-items:center;justify-content:space-between;gap:12px}

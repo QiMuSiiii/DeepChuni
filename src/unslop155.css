@@ -482,12 +482,6 @@ html:root body .sidebar .partner-actions {
     border: 1px solid var(--ds-border-ctrl);
     color: var(--ds-ink-2);
   }
-  html:root body:not(#_):not(#__):not(#___):not(#____) #v105ScopeBar .pure-cn-btn105[aria-pressed="true"] {
-    background: color-mix(in oklab, var(--ds-accent) 14%, var(--ds-l3-bg));
-    border-color: var(--ds-accent);
-    color: var(--ds-accent);
-    font-weight: 700;
-  }
 }
 
 /* --- 7. Home Quick Bar & Next Goals (Clean Elevation & Nested Radii) --- */

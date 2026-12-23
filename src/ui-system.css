@@ -2657,14 +2657,6 @@
     cursor: wait;
   }
 
-  #accountsDialog .accountitem-actions {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-    flex: 0 0 auto;
-  }
-
   #accountsDialog .source-export-popover {
     left: auto;
     right: 0;

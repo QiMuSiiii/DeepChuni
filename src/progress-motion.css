@@ -37,7 +37,6 @@
  background:radial-gradient(circle at 16% 35%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 58% 66%,#fff 0 1px,transparent 2.5px),radial-gradient(circle at 86% 30%,#fff 0 1px,transparent 2.5px),linear-gradient(180deg,#ffffff70,transparent 48%,#ffffff30);
  opacity:.4;will-change:opacity;transform:translateZ(0);animation:progress-soft-light 3s ease-in-out infinite;
 }
-@keyframes progress-colour-wash{from{background-position:0% 50%}to{background-position:100% 50%}}
 @keyframes progress-soft-light{0%,100%{opacity:.2}50%{opacity:.5}}
 /* Dense matrices stay still. Motion-off and OS accessibility settings always win. */
 .minigauge .gem-bar>i,.minigauge .gem-bar>i::before,.minigauge .gem-bar>i::after,

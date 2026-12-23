@@ -255,15 +255,6 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .pa
   border-color: rgba(56, 189, 248, 0.34) !important;
   color: #2a4a73 !important;
 }
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button {
-  border-color: rgba(56, 189, 248, 0.34) !important;
-  background: rgba(247, 252, 255, 0.90) !important;
-}
-html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .partner-picker button.active {
-  border-color: #0284c7 !important;
-  background: #ffffff !important;
-  box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.42), 0 2px 8px rgba(14, 165, 233, 0.20) !important;
-}
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .partner-actions .textbtn,
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .accountlink a,
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .sidebar .accountlink button,

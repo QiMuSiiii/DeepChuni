@@ -40,11 +40,6 @@ function chunirecSearchMatch91(row,query){
 }
 function chunirecFilter(all,{difficulty='3',level='',search=''}={}){return all.filter(r=>(difficulty==='all'||String(r.difficulty)===difficulty)&&(!level||r.level===level)&&(!search.trim()||chunirecSearchMatch91(r,search)));}
 function chunirecSorted(all,metric,direction){return [...all].sort((a,b)=>{if(metric==='title')return a.title.localeCompare(b.title,'ja')*direction;const av=metric==='players'?a.players:chunirecRate(a,metric),bv=metric==='players'?b.players:chunirecRate(b,metric);return av==null?bv==null?0:1:bv==null?-1:(av-bv)*direction||a.title.localeCompare(b.title,'ja');});}
-function csBandDefault107(){
- const rating=Number(current?.player?.rating);
- if(!Number.isFinite(rating))return '16.0';
- return (Math.floor(Math.max(15,Math.min(17.7,rating))*10+1e-7)/10).toFixed(1);
-}
 function externalBandKeys108(){
  const out=[];
  for(let b=150;b<=177;b++)out.push((b/10).toFixed(1));

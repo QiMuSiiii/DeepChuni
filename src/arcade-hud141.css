@@ -270,15 +270,6 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .partner-bubble 
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .mascot-heading b {
   color: #4e4863 !important;
 }
-html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .partner-picker button {
-  border-color: rgba(232, 168, 38, 0.36) !important;
-  background: rgba(255, 253, 244, 0.88) !important;
-}
-html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .partner-picker button.active {
-  border-color: #00a8ba !important;
-  box-shadow: 0 0 0 1px rgba(0, 168, 186, 0.45), 0 2px 8px rgba(0, 168, 186, 0.20) !important;
-  background: #ffffff !important;
-}
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-identity b,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .record-end b {
   color: #232036 !important;
@@ -305,12 +296,6 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.lb-loading107, .lb-e
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .lb-refresh-tag108 {
   background: rgba(0, 168, 186, 0.12) !important;
   border-color: rgba(0, 168, 186, 0.34) !important;
-  color: #006f7d !important;
-}
-html:root body[data-art-theme="mate"]:not(#_):not(#__) .lb-row107.board-none .lb-src-badge127,
-html:root body[data-art-theme="mate"]:not(#_):not(#__) .lb-rank-chip107 {
-  background: rgba(0, 168, 186, 0.11) !important;
-  border-color: rgba(0, 168, 186, 0.30) !important;
   color: #006f7d !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.v105-subtabs, .lb-tabs107, .advice-kind-switch, .social-tabs100) > .btn:is(.gold, .active, .is-active, [aria-pressed="true"], [aria-selected="true"]),
@@ -362,10 +347,6 @@ html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"])
 }
 html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"]):not(#_):not(#__) .sidebar .mascot-heading b {
   color: #334c73 !important;
-}
-html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"]):not(#_):not(#__) .sidebar .partner-picker button.active {
-  border-color: #0284c7 !important;
-  box-shadow: 0 0 0 1px rgba(2, 132, 199, 0.36), 0 2px 8px rgba(2, 132, 199, 0.16) !important;
 }
 
 /* 2D. PARADISE LOST Complete Low-Contrast & White-Slab Eradication (0 White Slabs!) */
@@ -482,15 +463,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .side-avatar-clip
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .sidebar .mascot-heading b {
   color: #a8d4e0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .sidebar .partner-picker button {
-  background: rgba(18, 27, 42, 0.88) !important;
-  border-color: rgba(100, 150, 178, 0.30) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .sidebar .partner-picker button.active {
-  background: rgba(16, 44, 52, 0.94) !important;
-  border-color: #2ef2b8 !important;
-  box-shadow: 0 0 0 1px rgba(46, 242, 184, 0.55), 0 0 10px rgba(46, 242, 184, 0.24) !important;
 }
 
 /* PARADISE LOST #filterPanel (Expanded Sheet, Groups & Chips — Preserves .op-mode-group transparent & exact Diff colors!) */
@@ -2327,9 +2299,6 @@ html:root body:not(#_):not(#__) .social-post-head100 > .social-post-author107 > 
   white-space: normal !important;
   word-break: keep-all !important;
 }
-html:root body:not(#_):not(#__) .social-floor-tag107 {
-  display: none !important;
-}
 
 /* Refined Post Cards, Body Copy & Uniform Action Bar */
 html:root body:not(#_):not(#__) .social-post100 {
@@ -2634,12 +2603,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-target100
   background: rgba(18, 54, 58, 0.90) !important;
   box-shadow: 0 0 0 2px rgba(46, 242, 184, 0.65) !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-highlight-chip105 .hi-tx {
-  color: #e8f4f3 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-highlight-chip105 small {
-  color: #fb7185 !important;
-}
 
 /* PARADISE LOST Glowing Dark Status, Admin, Private & Kind Badges */
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-admin100 {
@@ -2666,11 +2629,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) :is(.social-statu
   background: rgba(10, 74, 58, 0.44) !important;
   border: 1px solid rgba(46, 242, 184, 0.56) !important;
   color: #7bfce0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-highlight-chip105 .hi-st.st-pending {
-  background: rgba(112, 24, 58, 0.44) !important;
-  border: 1px solid rgba(244, 114, 182, 0.54) !important;
-  color: #fbcfe8 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-status-badge.status-declined {
   background: rgba(51, 65, 85, 0.52) !important;
@@ -3443,11 +3401,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .public-stat-intr
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .public-stat-intro small {
   color: #a8c6d2 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .constant-source-note {
-  background: rgba(42, 32, 14, 0.88) !important;
-  border-color: rgba(251, 191, 36, 0.44) !important;
-  color: #fde68a !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .chart-constant,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .cardindex {
   color: #a6c4d2 !important;
@@ -3484,18 +3437,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .social-bell-dot1
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #comboQueryPanel107 .combo-pill107.is-active {
   color: #061814 !important;
 }
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .op-reconcile summary > span,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .op-reconcile-body p,
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .op-audit-values span {
-  color: #b8d4de !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .op-audit-values > div {
-  background: rgba(18, 26, 40, 0.92) !important;
-  border-color: rgba(84, 198, 172, 0.28) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .op-audit-values strong {
-  color: #f0faf8 !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .page-counter b {
   color: #f0faf8 !important;
 }
@@ -3506,10 +3447,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .manual-score-mar
   background: rgba(46, 242, 184, 0.16) !important;
   border-color: rgba(46, 242, 184, 0.42) !important;
   color: #7bfce0 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .search-hit {
-  background: rgba(168, 85, 247, 0.22) !important;
-  color: #e9d5ff !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .data-warning {
   color: #fde047 !important;
@@ -3555,19 +3492,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #notificationsDia
   color: #9ec0cc !important;
   stroke: #9ec0cc !important;
 }
-
-/* 10C. Community Stats (#communityPage), chunisupport (.cs-*) & Gap Radar (#gapRadarPanel105) */
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage .community-consent-label {
-  background: rgba(14, 20, 32, 0.86) !important;
-  border-color: rgba(84, 198, 172, 0.28) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage .community-consent-label:hover {
-  background: rgba(20, 30, 46, 0.92) !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage .community-consent-label:has(input:checked) {
-  background: rgba(16, 48, 48, 0.90) !important;
-  border-color: #2ef2b8 !important;
-}
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #communityPage .community-leave-btn:not(#___) {
   color: #fda4af !important;
 }
@@ -3611,21 +3535,6 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .target-tolerance
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .lb-list-head107 small,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .lb-loading107 {
   color: #9cb8c4 !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .lb-row107.board-none .lb-lamp-badge107.lamp-ajc {
-  background: rgba(168, 85, 247, 0.24) !important;
-  border-color: rgba(216, 180, 254, 0.54) !important;
-  color: #f3e8ff !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .lb-row107.board-none .lb-lamp-badge107.lamp-aj {
-  background: rgba(245, 158, 11, 0.22) !important;
-  border-color: rgba(253, 224, 71, 0.52) !important;
-  color: #fef08a !important;
-}
-html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .lb-row107.board-none .lb-lamp-badge107.lamp-fc {
-  background: rgba(16, 185, 129, 0.22) !important;
-  border-color: rgba(110, 231, 183, 0.50) !important;
-  color: #6ee7b7 !important;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .leaderboard-anon-clip138,
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .leaderboard-anon-preview img {

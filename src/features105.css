@@ -206,7 +206,6 @@ dialog .todo-btn105,.todo-btn105{width:auto;margin-top:0;flex:0 0 auto;font-size
 .radar-src-row105,.radar-mode-row106{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0!important;width:100%}
 .radar-src-row105>.btn,.radar-mode-row106>.btn{width:100%!important;min-width:0!important;justify-content:center!important;padding:6px 8px!important;font-size:12px!important;min-height:36px!important}
 .radar-filter-row105{display:grid!important;grid-template-columns:minmax(0,.95fr) minmax(0,.82fr) minmax(0,1.23fr);gap:6px;align-items:stretch;width:100%;margin:0}
-.radar-band-note106{margin:2px 2px 0!important;font-size:12px!important;line-height:1.45}
 .radar-filter-row105>.btn,.radar-filter-row105>select{
  width:100%!important;min-width:0!important;max-width:100%!important;
  min-height:36px!important;height:36px!important;padding:0 6px!important;
@@ -248,9 +247,6 @@ body[data-art-theme=mate] .course-track105{background:rgba(255,250,232,.52)}
 .course-track-actions105{flex:0 0 auto;display:flex;gap:4px;align-items:center}
 .course-pool-select105{width:100%;max-width:100%;min-width:0;box-sizing:border-box;font-size:.78rem;margin-top:4px;padding:4px 6px;border-radius:8px;text-overflow:ellipsis}
 .we-badge105{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.02em;color:#fff;background:linear-gradient(125deg,#27223a,#6938a8 55%,#cf4792);vertical-align:middle}
-
-.radar-bars105{display:flex;gap:10px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:4px}
-.radar-bars105 b{color:var(--ink)}
 .chunirec-subtabs108{margin:6px 0 2px!important}
 .stat-diff-pos108{color:#128061;font-weight:700}
 .stat-diff-neg108{color:#b63e3e;font-weight:700}

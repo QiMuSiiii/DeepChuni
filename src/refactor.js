@@ -1,5 +1,4 @@
 // R01–R17: focused views built on the existing score and account modules.
-function formatTime(value){return value?safeDate(value):'';}
 let manualScores=[],libraryRegion='cn',constantVersion=24527,queryBusy=false,queryError='',activeQueryKey='',queryRequestId=0;const queryCatalogCache=new Map();
 let baseCatalog=null,queryCatalog=null,recordsView='all',rankingMode='official',groupPage=1,syncBusy=false,syncMessage='',settingsDraft=null,editorImage=null,mascotLine=0,mascotTimer,trophyDetailId=null,trophyDifficulty='3',trophyPage=1;
 let trophySortDirection='desc',categorySortDirection='desc';

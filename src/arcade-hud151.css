@@ -3,136 +3,6 @@
    Redesigned OP Inversion Pill & Full 9-Theme Visual Polish
    ============================================================================ */
 
-.workspace-arcade-btn151,
-.workspace-cmd-btn151{
- display:inline-flex;
- align-items:center;
- gap:5px;
- border-radius:10px;
- font-weight:750;
- padding:6px 11px;
- white-space:nowrap;
- background:color-mix(in srgb,var(--ds-l3-bg,#ffffff) 82%,transparent)!important;
- border:1px solid var(--ds-border-ctrl,rgba(96,132,214,.3))!important;
- color:var(--ds-ink-2,#334c73)!important;
- box-shadow:0 1px 2px rgba(15,23,42,.04)!important;
- transition:background-color .15s ease,border-color .15s ease,color .15s ease;
-}
-.workspace-arcade-btn151:hover,
-.workspace-cmd-btn151:hover{
- background:var(--ds-l3-hover,#ffffff)!important;
- border-color:var(--ds-accent-ring,rgba(2,132,199,.42))!important;
- color:var(--ds-ink,#0f1d36)!important;
-}
-.workspace-arcade-btn151 svg,
-.workspace-cmd-btn151 svg{
- width:14px;
- height:14px;
- flex:0 0 auto;
- opacity:.82;
-}
-body[data-art-theme="paradiselost"] .workspace-arcade-btn151,
-body[data-art-theme="paradiselost"] .workspace-cmd-btn151,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .workspace-arcade-btn151,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .workspace-cmd-btn151{
- background:rgba(22,30,48,.78)!important;
- color:#d7e7f0!important;
- border-color:rgba(148,184,210,.26)!important;
-}
-body[data-art-theme="paradiselost"] .workspace-arcade-btn151:hover,
-body[data-art-theme="paradiselost"] .workspace-cmd-btn151:hover,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .workspace-arcade-btn151:hover,
-body:is([data-art-theme="star"], [data-art-theme="origin"]) .workspace-cmd-btn151:hover{
- color:#ffffff!important;
- border-color:var(--ds-accent,#2ef2b8)!important;
-}
-
-/* 3. Home Profile Arcade & Studio Strip (#homeArcadeStrip151 — Calm Cohesive Dock) */
-.home-arcade-strip151{
- margin:12px 0;
- padding:12px 14px;
- border-radius:16px;
- border:1px solid var(--ds-border-2,rgba(96,132,214,.22));
- background:color-mix(in srgb,var(--ds-l2-bg,#ffffff) 86%,transparent);
- box-shadow:0 4px 16px -8px rgba(15,23,42,.08);
- backdrop-filter:blur(8px);
-}
-.home-arcade-head151{
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:8px;
- margin-bottom:10px;
-}
-.home-arcade-title151{
- display:flex;
- align-items:baseline;
- flex-wrap:wrap;
- gap:8px;
- min-width:0;
-}
-.home-arcade-title151 strong{
- font-size:13.5px;
- font-weight:850;
- color:var(--ds-ink,#0f1d36);
-}
-.home-arcade-sub151{
- font-size:11.5px;
- font-weight:600;
- color:var(--ds-ink-muted,#5b7296);
-}
-.home-export-op-btn151{
- flex:0 0 auto;
- padding:5px 12px!important;
- min-height:30px!important;
- font-size:12px!important;
- font-weight:800!important;
-}
-.home-arcade-grid151{
- display:grid;
- grid-template-columns:repeat(6,minmax(0,1fr));
- gap:7px;
-}
-.home-arcade-btn151{
- display:flex;
- flex-direction:column;
- align-items:flex-start;
- gap:2px;
- padding:9px 10px;
- border-radius:11px;
- border:1px solid var(--ds-border-2,rgba(96,132,214,.2));
- background:color-mix(in srgb,var(--ds-l3-bg,#ffffff) 88%,transparent);
- color:var(--ds-ink,#0f1d36);
- text-align:left;
- cursor:pointer;
- transition:transform .14s ease,border-color .14s ease,background-color .14s ease,box-shadow .14s ease;
-}
-.home-arcade-btn151:hover{
- transform:translateY(-1px);
- border-color:var(--ds-accent,#0284c7);
- background:var(--ds-l3-hover,#ffffff);
- box-shadow:0 5px 14px -6px color-mix(in srgb,var(--ds-accent,#0284c7) 26%,transparent);
-}
-.home-arcade-btn151 b{
- font-size:12.5px;
- font-weight:800;
- line-height:1.25;
-}
-.home-arcade-btn151 b i{
- font-style:normal;
- color:#10b981;
-}
-.home-arcade-btn151 small{
- font-size:11px;
- color:var(--ds-ink-muted,#5b7296);
- line-height:1.25;
- white-space:nowrap;
- overflow:hidden;
- text-overflow:ellipsis;
- max-width:100%;
-}
-
 /* 4. Unified Arcade, Standalone Chart Viewer & Command Guide Dialog Grammar (Zero Out-of-Bounds, Zero Blur Lag) */
 html:root body dialog.arcade-dialog151{
  width:min(1100px,calc(100vw - 24px))!important;
@@ -500,20 +370,6 @@ dialog.cmd-guide-dialog151 .cmd-guide-body151{
  background:var(--art-card,#ffffff)!important;color:var(--art-ink,#14213d)!important;
  font-size:12px!important;font-weight:750!important;
 }
-.cv151-quick-row{
- display:flex;gap:5px;flex-wrap:nowrap;align-items:center;
- overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
- margin-bottom:7px;padding-bottom:1px;
-}
-.cv151-quick-row::-webkit-scrollbar{display:none;}
-.cv151-quick-label{font-size:11px;font-weight:800;color:var(--art-muted,#52637d);flex:0 0 auto;white-space:nowrap;}
-.cv151-quick-chip{
- flex:0 0 auto;white-space:nowrap;
- padding:3px 8px;border-radius:999px;font-size:11px;font-weight:750;cursor:pointer;
- border:1px solid color-mix(in srgb,var(--art-accent,#0ea5e9) 28%,transparent);
- background:color-mix(in srgb,var(--art-accent,#0ea5e9) 8%,transparent);
- color:var(--art-ink,#14213d);
-}
 .cv151-notice{padding:6px 10px;border-radius:8px;margin-bottom:7px;font-size:11.5px;font-weight:700;background:rgba(245,158,11,.14);color:#b45309;}
 .cv151-header-card{
  display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:11px;margin-bottom:7px;
@@ -876,14 +732,6 @@ dialog.cmd-guide-dialog151 .cmd-guide-body151{
  color:var(--art-accent,#0ea5e9);
 }
 .cl151-stage-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;}
-.cl151-stage-pills{display:flex;gap:4px;}
-.cl151-stage-btn{
- padding:4px 9px;border-radius:8px;font-size:11.5px;font-weight:900;cursor:pointer;
- border:1px solid color-mix(in srgb,var(--art-line,rgba(99,102,241,.3)) 100%,transparent);
- background:transparent;color:var(--art-ink,#14213d);
-}
-.cl151-stage-btn.is-active{background:var(--art-accent,#0ea5e9);border-color:transparent;color:#fff;}
-.cl151-stage-btn:disabled{opacity:.35;cursor:not-allowed;}
 .cl151-ctrl-btns{display:flex;gap:6px;flex-wrap:wrap;}
 .cl151-clues-box{padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--art-line,rgba(99,102,241,.2)) 100%,transparent);margin-bottom:10px;}
 .cl151-clues-title{font-size:12px;font-weight:900;margin-bottom:7px;}
@@ -2194,8 +2042,6 @@ body.lowmotion .tl151-tile{
 
 /* 13. Responsive Mobile Breakpoints (320px / 390px zero horizontal overflow & crisp edge-safe dialogs) */
 @media(max-width:900px){
- .workspace-arcade-btn151,.workspace-cmd-btn151{display:none!important;}
- .home-arcade-grid151{grid-template-columns:repeat(3,minmax(0,1fr));}
  .cl151-grid{grid-template-columns:1fr;}
  .lens151-grid{grid-template-columns:1fr;}
  .lt151-slots{grid-template-columns:1fr;}
@@ -2255,11 +2101,6 @@ body.lowmotion .tl151-tile{
   padding:0 8px!important;
   font-size:11.5px!important;
  }
- .workspace-arcade-btn151,.workspace-cmd-btn151{padding:5px 9px;font-size:12px;}
- .home-arcade-grid151{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
- .home-arcade-btn151{padding:8px 8px;}
- .home-arcade-btn151 b{font-size:12px;}
- .home-arcade-btn151 small{font-size:10px;}
  .tl151-row{grid-template-columns:82px minmax(0,1fr);}
  html:root body dialog.arcade-hub-dialog151[data-active-tab="bingo"],
  html:root body dialog.arcade-hub-dialog151[data-active-tab="bingo"].is-bingo-expanded257{

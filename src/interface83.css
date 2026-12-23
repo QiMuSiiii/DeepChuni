@@ -93,9 +93,6 @@ body[data-art-theme="mate"] #profilePage .home-quick-bar .home-toolbox-btn {
 }
 
 @media (max-width: 760px) {
- #profilePage .hero-profile-card {
-  margin-bottom: 6px !important;
- }
  #profilePage .home-quick-bar {
   margin: 6px 0 !important;
   padding: 5px !important;
@@ -377,12 +374,6 @@ body[data-art-theme="mate"] #communityPage .public-stat-compact {
  line-height: 1.55 !important;
 }
 
-.local-community-head h2 {
- margin: 0 0 6px !important;
- font-size: 16.5px !important;
- line-height: 1.3 !important;
-}
-
 /* Local sample compact query bar + collapsible consent panel */
 #communityPage .community-b30-range {
  display: flex;
@@ -490,19 +481,6 @@ body #communityPage .community-participate-fold {
  font-size: 11.5px !important;
  line-height: 1.5 !important;
  color: var(--muted);
-}
-
-body #communityPage .community-consent-label {
- background: rgba(255, 255, 255, .36) !important;
- border: 1px solid var(--glass-border-accent, rgba(118, 152, 214, .24)) !important;
- border-radius: 11px !important;
- padding: 9px 10px !important;
- margin: 8px 0 !important;
-}
-
-body[data-art-theme="mate"] #communityPage .community-consent-label {
- background: rgba(255, 252, 240, .46) !important;
- border-color: rgba(226, 174, 62, .30) !important;
 }
 
 /* Fix vertical single-char wrapping on community status pill */
