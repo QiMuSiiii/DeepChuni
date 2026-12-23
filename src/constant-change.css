@@ -192,7 +192,7 @@
 
   #versionImpactDialog :is(.ccg-head, .ccg-row) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 128px 176px 84px;
+    grid-template-columns: minmax(0, 1fr) 128px 148px 112px;
     align-items: center;
     column-gap: 14px;
   }
@@ -422,6 +422,7 @@
 
     #versionImpactDialog .ccg-constant {
       flex-direction: column;
+      align-self: start;
       align-items: flex-end;
       gap: 0;
     }

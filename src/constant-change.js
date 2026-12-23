@@ -35,7 +35,7 @@ function rowHtml(r,openable,last){
  return `<li><${tag} class="ccg-row"${openable?` type="button" data-chart="${r.key}"`:''}>
   <img src="/jacket/${r.id}?v=90" width="40" height="40" loading="lazy" decoding="async" alt="">
   <span class="ccg-song"><b${songTitleLangAttr200(r.title)}>${esc(r.title)}</b><small><i class="ccg-diff diff-${r.level_index}">${DIFF_SHORT[r.level_index]} ${esc(r.level||'')}</i>${r.score===null?(r.played?'分数未知':'未游玩'):r.score.toLocaleString()}</small></span>
-  <span class="ccg-constant"><span>${arrow(constant(r.from),constant(r.to),true)}</span>${deltaHtml(r.delta,1)}</span>
+  <span class="ccg-constant"><span>${arrow(constant(r.from),constant(r.to),true)}</span>${r.delta?deltaHtml(r.delta,1):''}</span>
   <span class="ccg-rating">${played?`<small>Rating</small><span>${arrow(fixed(r.ratingFrom),fixed(r.ratingTo))}</span>`:''}</span>
   <span class="ccg-last">${last}</span>
  </${tag}></li>`;
@@ -43,11 +43,21 @@ function rowHtml(r,openable,last){
 const listHead=last=>`<div class="ccg-head" aria-hidden="true"><span>曲目</span><span>定数</span><span>单曲 Rating</span><span>${last}</span></div>`;
 const summaryHtml=(headline,details)=>`<section class="ccg-summary"><div class="ccg-headline">${headline}</div>${details}</section>`;
 
-// 两种 B30 的展示相同，只是选谱面的范围不同。
-function renderB30(host,{from,to,rows},note,openChart){
- const a=opFixed(from,4),b=opFixed(to,4);
+const rankHtml=r=>r.rankFrom===null?`<b>进 B30</b> #${r.rankTo}`:r.rankTo===null?`#${r.rankFrom} → <b>掉出 B30</b>`:arrow('#'+r.rankFrom,'#'+r.rankTo);
+
+// 两种 B30 的展示相同，只是选谱面的范围不同。没改定数的谱面也可能因为别的谱面升降而进出 B30，算在「有变化的」里。
+function renderB30(host,{from,to,rows},note,openChart,state){
+ const a=opFixed(from,4),b=opFixed(to,4),affected=rows.filter(r=>r.delta||r.rankFrom===null||r.rankTo===null);
  host.innerHTML=summaryHtml(changeText(rows.filter(r=>r.delta)),`<div class="ccg-mean">B30 均分 <span>${arrow(a,b)}</span>${deltaHtml(b-a,4)}</div><div class="ccg-note">${note}</div>`)
-  +(rows.length?listHead('')+`<ul class="ccg-list">${rows.map(r=>rowHtml(r,openChart.has(r.key),r.entered?'<b>进 B30</b>':r.left?'<b>掉出 B30</b>':'')).join('')}</ul>`:'');
+  +`<div class="ccg-filters"><div class="ccg-scope" role="group" aria-label="列出的谱面"><button type="button" data-list="changed"${affected.length?'':' disabled'}>有变化的 ${affected.length}</button><button type="button" data-list="full">完整 B30</button></div></div>
+ ${listHead('B30 排名')}<ul class="ccg-list"></ul>`;
+ const draw=()=>{
+  const full=state.fullB30||!affected.length;
+  host.querySelectorAll('[data-list]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.list==='full')===full)));
+  host.querySelector('.ccg-list').innerHTML=(full?rows:affected).map(r=>rowHtml(r,openChart.has(r.key),rankHtml(r))).join('');
+ };
+ host.querySelectorAll('[data-list]').forEach(b=>{b.onclick=()=>{state.fullB30=b.dataset.list==='full';draw();};});
+ draw();
 }
 
 function renderSongs(host,result,openChart){
@@ -93,8 +103,8 @@ function renderResult(host,result,scopes,openChart,state){
  // 目标版本的新曲在原版本里都还没有时，原版本的歌换代后全部算旧曲。
  const nextGeneration=!after.legacy&&!before.legacy&&Math.min(...after.newVersions)>before.version;
  const views=[
-  scored&&['all','全部 B30',panel=>renderB30(panel,result.allB30,'不分新旧曲取前 30 张'+(nextGeneration?'，换代后按这个算':''),openChart)],
-  scored&&result.versionB30&&['version','版本 B30',panel=>renderB30(panel,result.versionB30,`只算旧曲，不含 ${esc(before.newLabel)} 的新曲`,openChart)],
+  scored&&['all','全部 B30',panel=>renderB30(panel,result.allB30,'不分新旧曲取前 30 张'+(nextGeneration?'，换代后按这个算':''),openChart,state)],
+  scored&&result.versionB30&&['version','版本 B30',panel=>renderB30(panel,result.versionB30,`只算旧曲，不含 ${esc(before.newLabel)} 的新曲`,openChart,state)],
   ['songs','歌曲列表',panel=>renderSongs(panel,result,openChart)]
  ].filter(Boolean);
  host.innerHTML=`${views.length>1?`<div class="ccg-views" role="group" aria-label="查看方式">${views.map(([id,name])=>`<button type="button" data-view="${id}">${name}</button>`).join('')}</div>`:''}
@@ -120,7 +130,7 @@ async function openVersionImpact(){
  <div class="ccg-result"><div class="ccg-empty">正在比较…</div></div>`;
  const before=body.querySelector('[data-version="before"]'),after=body.querySelector('[data-version="after"]');
  const host=body.querySelector('.ccg-result');
- const state={view:'all'};
+ const state={view:'all',fullB30:false};
  [before.value,after.value]=defaultVersions().map(String);
  const compare=async()=>{
   const id=++requestId,region=libraryRegion,context=analysisContextKey(),scopes={before:ratingScope(region,Number(before.value)),after:ratingScope(region,Number(after.value))};

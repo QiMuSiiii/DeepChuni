@@ -23,9 +23,9 @@ function compareVersionImpact(beforeCatalog,afterCatalog,scores,preferences,scop
 
  const mean=rows=>rows.length?rows.reduce((sum,r)=>sum+ratingUnits(r.rating),0)/(rows.length*100):null;
  const best30=pick=>{
-  const a=pick(from),b=pick(to),inA=byKey(a),inB=byKey(b);
-  // 没改定数的谱面也可能因为别的谱面升降而进出 B30，一并列出。
-  const rows=[...byKey([...b,...a]).keys()].map(k=>({...(changes.get(k)||change(k)),entered:!inA.has(k),left:!inB.has(k)})).filter(r=>r.delta||r.entered||r.left);
+  const a=pick(from),b=pick(to),ranks=list=>new Map(list.map((r,i)=>[chartKey(r),i+1])),rankA=ranks(a),rankB=ranks(b);
+  // 按换定数后的名次排列，掉出的接在后面；名次为 null 表示不在 B30 里。
+  const rows=[...new Set([...rankB.keys(),...rankA.keys()])].map(k=>({...(changes.get(k)||change(k)),rankFrom:rankA.get(k)??null,rankTo:rankB.get(k)??null}));
   return {from:mean(a),to:mean(b),rows};
  };
  return {

@@ -137,9 +137,9 @@ assert.deepEqual(plain(comparison.onlyBefore),[2,3].map(id=>({title:'Song '+id,d
  ctx.b30After=catalog(25500,Array.from({length:32},(_,i)=>song(100+i,i===31?13.5:14-i/10,3,i===0?24500:23000)));
  ctx.b30Scores=Array.from({length:32},(_,i)=>({id:100+i,level_index:3,score:1000000,full_combo:''}));
  const r=run('compareVersionImpact(b30Before,b30After,b30Scores,{},ratingScope("cn",24527))');
- const moves=b=>[...b.rows].map(x=>[x.id,x.delta,x.entered,x.left]);
- assert.deepEqual(moves(r.allB30),[[131,2.6,true,false],[129,0,false,true]]);
- assert.deepEqual(moves(r.versionB30),[[131,2.6,true,false],[130,0,false,true]],'the new song leaves room for one more old song');
+ const moves=b=>[...b.rows].filter(x=>x.delta||x.rankFrom===null||x.rankTo===null).map(x=>[x.id,x.delta,x.rankFrom,x.rankTo]);
+ assert.deepEqual(moves(r.allB30),[[131,2.6,null,7],[129,0,30,null]]);
+ assert.deepEqual(moves(r.versionB30),[[131,2.6,null,6],[130,0,30,null]],'the new song leaves room for one more old song');
  assert.equal(run('compareVersionImpact(b30Before,b30After,b30Scores,{},ratingScope("jp",22000))').versionB30,null,'versions before VERSE have no NEW 20');
  const none=run('compareVersionImpact(b30Before,b30After,[],{},ratingScope("cn",24527))');
  assert.equal(none.allB30.from,null);
@@ -154,6 +154,7 @@ for(const id of ['perfect','high','beginner']){
   return {r:compareVersionImpact(cn,jp,scores,{},scope),all:[from,to].map(l=>mean(customBest(l,30,scope.version))),version:[from,to].map(l=>mean(bestSelection(l,null,scope.version,scope.newVersions).bests)),op:calculateOP(to,true).op-calculateOP(from,true).op};})()`);
  assert.deepEqual([real.r.allB30.from,real.r.allB30.to],[...real.all],id);
  assert.deepEqual([real.r.versionB30.from,real.r.versionB30.to],[...real.version],id);
+ for(const b of [real.r.allB30,real.r.versionB30])for(const rank of ['rankFrom','rankTo'])assert.deepEqual([...b.rows].map(x=>x[rank]).filter(Boolean).sort((x,y)=>x-y),Array.from({length:30},(_,i)=>i+1),id+': the rows hold both complete lists');
  assert.ok(real.r.changes.length>0);
  assert.ok(Math.abs([...real.r.changes].reduce((n,c)=>n+(c.opDelta??0),0)-real.op)<1e-6,id+': rows add up to the OP change');
  assert.equal([...real.r.changes].filter(c=>c.opDelta!==null&&!c.played).length,0,'an unplayed chart cannot change player OP');
