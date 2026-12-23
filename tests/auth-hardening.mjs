@@ -54,6 +54,16 @@ try{
  const me=await call('/api/v1/me',{headers:{Authorization:'Bearer '+issued.data.apiKey}});
  assert.equal(me.status,200,'a valid key works on the migrated schema');
  assert.equal(me.data.user.qqVerified,true,'QQ counts as verified through its linked identity');
+ // Every personal read works on the migrated schema, also for an account without QQ.
+ await DB.prepare('DELETE FROM auth_attempts').run();// The attempts above used up this address's sign-ups.
+ const plain=await call('/api/auth/register',{method:'POST',data:{username:'no_qq_01',password:'no qq original pw'}});assert.equal(plain.status,201);
+ const plainKey=(await call('/api/open-api/key',{method:'POST',data:{},cookie:plain.cookie})).data.apiKey;assert.match(plainKey,/^dc_api_/);
+ for(const path of ['','/sources','/scores','/b50','/op','/recents','/trophies','/characters','/growth','/annual','/todos']){
+  const r=await call('/api/v1/me'+path,{headers:{Authorization:'Bearer '+plainKey}});
+  // Without a data source there is nothing to rate, which is an answer of its own and not a server error.
+  assert.ok(r.status===200||r.status===404,path+' '+r.status+' '+JSON.stringify(r.data));
+  if(!path)assert.equal(r.data.user.qqVerified,false);
+ }
  const forgedApi=forge('dc_api_','dc-open-api-v1','deepchuni-local-dev-secret-228',{u:victimId,r:1,s:['profile:read','scores:read'],t:Date.now()});
  const forgedApiRes=await call('/api/v1/me',{headers:{Authorization:'Bearer '+forgedApi}});
  assert.equal(forgedApiRes.status,401,'dc_api_ forged with the public fallback secret is rejected');
