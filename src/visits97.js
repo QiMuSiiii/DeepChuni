@@ -6,7 +6,7 @@ function recordForegroundVisit97(){
  const owner=siteUser.id,now=Date.now();if(visitOwner97!==owner){visitOwner97=owner;visitAttempt97=0;}
  if(visitRequest97||now-visitAttempt97<30000)return;
  visitAttempt97=now;
- visitRequest97=fetch('/api/account/visit',{method:'POST',credentials:'same-origin',cache:'no-store'}).then(r=>{if(!r.ok&&visitOwner97===owner)visitAttempt97=0;}).catch(()=>{if(visitOwner97===owner)visitAttempt97=0;}).finally(()=>{visitRequest97=null;});
+ visitRequest97=fetch('/api/account/visit',{method:'POST',credentials:'same-origin',cache:'no-store'}).then(r=>{if(!r.ok&&visitOwner97===owner)visitAttempt97=0;return r.text();}).catch(()=>{if(visitOwner97===owner)visitAttempt97=0;}).finally(()=>{visitRequest97=null;});
  return visitRequest97;
 }
 function scheduleVisitHeartbeat142(delay){

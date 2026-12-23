@@ -487,6 +487,7 @@ function renderConstantTools105(){
   else bar.append(mergeWrap);
  }
  mergeWrap.hidden=!showMerge||tab==='profile';
+ if([...bar.children].every(el=>el.hidden))bar.hidden=true;
  $('#mergeStrategy105').value=mergeStrategy105;
 }
 

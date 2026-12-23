@@ -306,7 +306,7 @@ function qq149ScheduleEpoch(spec){
  return typeof releaseEpoch==='function'?String(releaseEpoch(spec?.region||'cn')||''):'';
 }
 async function qq150PublicRevTag(spec){
- const r2Rev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+ const r2Rev=typeof r2CatalogCacheRev223==='function'?r2CatalogCacheRev223():'';
  const fittedRev=qq149LiveFittedRev();
  const scheduleEpoch=qq149ScheduleEpoch(spec);
  const token=typeof buildRenderCacheRevToken==='function'
@@ -325,7 +325,7 @@ async function qq232CacheKey(env,spec,reqMemo=null){
  const kindSpec=typeof getRenderKindSpec==='function'?getRenderKindSpec(kind):null;
  // Never cache random/mutable mini-game snapshots unless revealed, skip game-lens/game-chartle
  if(kindSpec?kindSpec.cacheClass==='none':(kind==='game-lens'||kind==='game-chartle'))return null;
- const r2Rev=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+ const r2Rev=typeof r2CatalogCacheRev223==='function'?r2CatalogCacheRev223():'';
  const fittedRev=qq149LiveFittedRev();
  const scheduleEpoch=qq149ScheduleEpoch(spec);
  const rev=typeof buildRenderCacheRevToken==='function'

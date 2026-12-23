@@ -5835,6 +5835,7 @@ body .lb-row-metric107 small {
 .sample-grade-sorts .stat-col-btn{font-size:11px;white-space:nowrap}
 #communityPage .sample-cumulative-grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #communityPage .sample-grade-rate{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;padding:4px 5px;border-radius:5px;background:#819acd12;font-size:11px;font-variant-numeric:tabular-nums}
+@media(min-width:1024px){#communityPage .sample-grade-rate.community-mobile-extra{display:none}}
 #communityPage .sample-grade-rate>b{display:grid;text-align:right;line-height:1.15}
 #communityPage .sample-grade-rate small{font-size:11px;font-weight:600;color:var(--muted,#4a5f80);white-space:nowrap}
 @media(max-width:1023px){
