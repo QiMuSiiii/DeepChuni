@@ -636,7 +636,7 @@ body:not([data-view="profile"]):not([data-view="records"]):not([data-view="op"])
 .score-scope-btn164.is-active {
   background: var(--ds-l3-bg, #ffffff);
   border-color: var(--ds-border-ctrl, rgba(14, 165, 233, 0.42));
-  color: var(--ds-accent, #0284c7);
+  color: var(--ds-accent-text);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
@@ -724,7 +724,7 @@ body #shareExportDialog .export-const-clear183 {
   padding: 0 4px;
   margin: 0;
   background: transparent;
-  color: var(--ds-accent, #7c3aed);
+  color: var(--ds-accent-text);
   font-size: 11px;
   font-weight: 800;
   line-height: 1.2;
@@ -1646,7 +1646,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) nav.tabs .tab:nth-child(n+5
 }
 .games-mode-switch189 .gms-btn189:not(.is-active) .gms-beta189 {
   background: color-mix(in srgb, var(--ds-accent, var(--art-accent, #0284c7)) 14%, transparent);
-  color: var(--ds-accent, var(--art-accent, #0284c7));
+  color: var(--ds-accent-text);
 }
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]) .games-mode-switch189,
 html[data-ui-style="clean"][data-clean-scheme="dark"] .games-mode-switch189 {
@@ -2166,7 +2166,7 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
   line-height: 1.25;
   padding: 2px 7px;
   border-radius: 999px;
-  color: var(--art-accent, #0284c7);
+  color: var(--ds-accent-text);
   background: color-mix(in srgb, var(--art-accent, #0ea5e9) 12%, transparent);
   border: 1px solid color-mix(in srgb, var(--art-accent, #0ea5e9) 28%, transparent);
   max-width: 120px;
@@ -2292,7 +2292,6 @@ dialog::backdrop {
 
 .onboard197-dismiss {
   font-size: 12px;
-  opacity: 0.72;
   flex-shrink: 0;
 }
 
@@ -2438,7 +2437,7 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
 .rule-help-btn198:hover,
 .rule-help-btn198:focus-visible {
   border-color: var(--art-accent, #0ea5e9);
-  color: var(--art-accent, #0284c7);
+  color: var(--ds-accent-text);
   background: color-mix(in srgb, var(--art-accent, #0ea5e9) 12%, var(--ds-l2-bg, #ffffff));
   transform: translateY(-1px);
 }
@@ -2579,7 +2578,7 @@ body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-them
 .rule-pop-details198 summary {
   cursor: pointer;
   font-weight: 700;
-  color: var(--art-accent, #0284c7);
+  color: var(--ds-accent-text);
 }
 .rule-pop-details198 p {
   margin: 6px 0 0;

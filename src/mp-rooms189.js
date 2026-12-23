@@ -1106,7 +1106,7 @@
      <img class="mp189-player-ava" src="${esc(mpAvatarImgSrc192(p.avatar))}" alt="">
      <span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span>
      ${p.offline?'<span class="mp189-offline-tag192">离线</span>':''}
-     <small style="color:var(--ds-accent,#4f46e5);font-weight:900">${p.score||0} 分</small>
+     <small style="color:var(--ds-accent-text);font-weight:900">${p.score||0} 分</small>
     </label>`).join('')}
    </div>
    <div class="mp189-handoff-actions192">
@@ -1457,7 +1457,7 @@
        <em>#${i+1}</em>
        <img class="mp189-player-ava" src="${esc(mpAvatarImgSrc192(p.avatar))}" alt="">
        <span>${esc(p.name)}</span>
-       ${badges.length?`<small style="color:var(--ds-accent,#4f46e5)">${badges.join(' ')}</small>`:''}
+       ${badges.length?`<small style="color:var(--ds-accent-text)">${badges.join(' ')}</small>`:''}
        ${p.offline?'<span class="mp189-offline-tag192">离线</span>':''}
       </div>
       <div class="mp189-player-right192">
@@ -1606,7 +1606,7 @@
        <div>
         <b${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(c.title):''}>${esc(c.title)}</b>
         <small>MAS ${c.masConst!=null?c.masConst.toFixed(1):c.masLevel||'?'} · ${esc(c.genre||'')}</small>
-        ${c.aliases?.length?`<small style="display:block;color:var(--ds-accent,#4f46e5)">别名：${esc(c.aliases.slice(0,3).join(' / '))}</small>`:''}
+        ${c.aliases?.length?`<small style="display:block;color:var(--ds-accent-text)">别名：${esc(c.aliases.slice(0,3).join(' / '))}</small>`:''}
        </div>
       </button>`).join('')}
      </div>`;
@@ -1817,7 +1817,7 @@
      <div>
       <h3 style="margin:0 0 4px;font-size:16px"${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(ans.title):''}>${esc(ans.title)}</h3>
       <p style="margin:0 0 4px;font-size:12px;color:var(--ds-ink-2,#475569)"><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(ans.artist):''}>${esc(ans.artist||'')}</span> · ${esc(ans.genre||'')} · MAS ${ans.masConst!=null?ans.masConst.toFixed(1):ans.masLevel||'?'}</p>
-      ${ans.aliases?.length?`<small style="color:var(--ds-accent,#4f46e5);font-weight:800">常用别名：${esc(ans.aliases.slice(0,5).join(' / '))}</small>`:''}
+      ${ans.aliases?.length?`<small style="color:var(--ds-accent-text);font-weight:800">常用别名：${esc(ans.aliases.slice(0,5).join(' / '))}</small>`:''}
      </div>
     </div>`:''}
     ${songs?`<div class="mp189-letters-board">${songs.map((s,i)=>`<div class="mp189-letter-song is-solved"><b>第 ${i+1} 题：《<span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.title):''}>${esc(s.title)}</span>》</b><small><span${typeof songTitleLangAttr200==='function'?songTitleLangAttr200(s.artist):''}>${esc(s.artist||'')}</span> · MAS ${s.masConst!=null?s.masConst.toFixed(1):'?'} ${s.solvedBy?('· 猜中：'+esc(playerMap.get(s.solvedBy)?.name||s.solvedBy)):''}</small></div>`).join('')}</div>`:''}

@@ -317,7 +317,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-identity
   color: #52708a !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-identity .footer-qq96 {
-  color: #0082a0 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
   background: transparent;
@@ -331,7 +331,7 @@ html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) .footer-actions 
 
 /* Profile Insights, Calculator, Filters & Leaderboard De-Purpling */
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) #calculatorPage :is(.calcresult, #calcSongSelectedInfo) {
-  color: #0082a0 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="new"]:not(#_):not(#__):not(#___) :is(#profilePage .insight-home h2, #profilePage .insight-home h3, #calculatorPage h2, #calculatorPage h3, #calculatorPage .fieldtitle, .stat b, .listheader h3, .feature-page h2, .section-title h2, #opModeAnnotation) {
   color: #0c2238 !important;

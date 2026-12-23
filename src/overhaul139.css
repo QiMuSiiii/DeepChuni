@@ -377,7 +377,7 @@ html:root body .net-chara-story-btn139:hover {
   font-weight: 850;
   background: var(--ds-accent-soft);
   border: 1px solid var(--ds-accent-ring);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 .net-chara-lore-chap139,
 .net-chara-lore-ep139 {

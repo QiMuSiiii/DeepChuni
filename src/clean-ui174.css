@@ -1330,7 +1330,7 @@ body[data-ui-style="clean"] #cards .scorecard .record-place {
 body[data-ui-style="clean"] .b50-group.group-old {
   background: rgba(37, 99, 235, 0.12) !important;
   background-image: none !important;
-  color: var(--cu-accent) !important;
+  color: var(--cu-accent-text) !important;
 }
 body[data-ui-style="clean"] .b50-group.group-new {
   background: rgba(147, 51, 234, 0.14) !important;
@@ -1520,7 +1520,7 @@ body[data-ui-style="clean"] #communityPage b.community-value {
   background: transparent !important;
 }
 body[data-ui-style="clean"] #communityPage .community-value.is-has-avg126 {
-  color: var(--cu-accent) !important;
+  color: var(--cu-accent-text) !important;
 }
 body[data-ui-style="clean"][data-clean-scheme="dark"] #communityPage .community-value.is-has-avg126 {
   color: #93c5fd !important;

@@ -273,7 +273,7 @@ html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-iden
   color: #4d6e96 !important;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-identity .footer-qq96 {
-  color: #0284c7 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="crystal"]:not(#_):not(#__):not(#___) .footer-actions :is(a, button, .textbtn) {
   background: transparent;
