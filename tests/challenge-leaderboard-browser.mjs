@@ -1,0 +1,407 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { previewServer } from './preview-server.mjs';
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+const settle = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+async function registerPlayer(ctx, baseUrl, username, displayName) {
+  const res = await ctx.request.post(baseUrl + '/api/auth/register', {
+    headers: { Origin: baseUrl },
+    data: { username, password: 'ch-lb-test-password-123', displayName }
+  });
+  assert.equal(res.status(), 201, `register ${username}: ${await res.text()}`);
+  const body = await res.json();
+  return body.user;
+}
+
+async function seedSource(db, user, { id, name, op, rating, score, board = 'rainbow', trophyName = '官方虹称号 · LEGEND', trophyColor = 'rainbow', charName = '明坂 芹菜', charLevel = 120 }) {
+  const now = Date.now();
+  const player = {
+    name,
+    friend_code: '112233445566',
+    level: 68,
+    reborn_count: 5,
+    rating,
+    rating_possession: board,
+    trophy: { name: trophyName, color: trophyColor },
+    character: { id: 480, name: charName, level: charLevel, image: '/theme/character-480' }
+  };
+  const scores = [{ id: 2652, level_index: 3, score, full_combo: 'alljustice' }];
+  const record = { player, scores, meta: { version: 24500 }, scoreCount: 1 };
+  const summary = { player, cnOp: op, cnOpMax: 120000, cnRating: rating, partial: false, scoreCount: 1 };
+  await db.prepare(
+    `INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,preferences,summary_meta,synced_at)
+     VALUES(?,?,'lxns','oauth',?,'',?,?,?,?)`
+  ).bind(id, user.id, user.username, JSON.stringify(record), JSON.stringify({ board }), JSON.stringify(summary), now).run();
+  await db.prepare('UPDATE users SET active_source_id=? WHERE id=?').bind(id, user.id).run();
+  await db.prepare(
+    `INSERT INTO leaderboard_charts107(source_id,song_id,difficulty,score,lamp) VALUES(?,2652,3,?,'alljustice')`
+  ).bind(id, score).run();
+  await db.prepare('INSERT INTO leaderboard_indexed107(source_id,synced_at) VALUES(?,?)').bind(id, now).run();
+}
+
+async function verifyCanvasPainted(page, selector) {
+  return page.evaluate(sel => {
+    const els = [...document.querySelectorAll(sel)];
+    return els.map(c => {
+      const rect = c.getBoundingClientRect();
+      const ctx = c.getContext('2d');
+      let nonTransparent = 0;
+      if (ctx && c.width > 0 && c.height > 0) {
+        const stepX = Math.max(1, Math.floor(c.width / 40));
+        const stepY = Math.max(1, Math.floor(c.height / 12));
+        const img = ctx.getImageData(0, 0, c.width, c.height).data;
+        for (let y = 0; y < c.height; y += stepY) {
+          for (let x = 0; x < c.width; x += stepX) {
+            if (img[(y * c.width + x) * 4 + 3] > 20) nonTransparent++;
+          }
+        }
+      }
+      return {
+        painted: c.dataset.xmasPainted || c.dataset.prismPainted || '0',
+        width: c.width,
+        height: c.height,
+        cssW: Math.round(rect.width),
+        cssH: Math.round(rect.height),
+        nonTransparent
+      };
+    });
+  }, selector);
+}
+
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+  .catch(() => chromium.launch({ channel: 'msedge', headless: true }))
+  .catch(() => chromium.launch({ headless: true }));
+
+const errors = [];
+
+// ---------------------------------------------------------------------------
+// Case 1: 0 open challenges -> NO 【当期课题】 tab, default OP
+// ---------------------------------------------------------------------------
+{
+  const server = await previewServer();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push('case1: ' + e.message));
+
+    await page.goto(server.url);
+    await page.waitForFunction(() => typeof current !== 'undefined' && !queryBusy);
+    const chResp = page.waitForResponse(r => r.url().includes('/api/challenges') && r.request().method() === 'GET');
+    await page.locator('[data-tab="leaderboard"]').click();
+    await chResp;
+    await page.locator('#leaderboardPage .lb-list-head107').waitFor();
+    await settle(page);
+
+    const tabs = await page.locator('#leaderboardPage .lb-tabs107 > button').evaluateAll(els =>
+      els.map(el => ({ type: el.dataset.lbType, text: el.textContent.trim(), selected: el.getAttribute('aria-selected') }))
+    );
+    assert.deepEqual(tabs.map(t => t.type), ['op', 'rating', 'song', 'character'], '0 open challenges must NOT render challenge tab');
+    assert.equal(tabs[0].selected, 'true', 'OP must remain default selected tab');
+    assert.equal(await page.locator('#leaderboardPage .lb-challenge-submenu').count(), 0);
+    await ctx.close();
+  } finally {
+    await server.close();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Case 1b: ACTIVITY_ECONOMY=0 -> NO 【当期课题】 tab even if DB has active rows
+// ---------------------------------------------------------------------------
+{
+  const server = await previewServer({ overrides: { ACTIVITY_ECONOMY: '0' } });
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push('case1b: ' + e.message));
+
+    await page.goto(server.url);
+    await page.waitForFunction(() => typeof session79 !== 'undefined' && session79 !== null && !queryBusy);
+    await page.locator('[data-tab="leaderboard"]').click();
+    await page.locator('#leaderboardPage .lb-list-head107').waitFor();
+    await settle(page);
+    const tabTypes = await page.locator('#leaderboardPage .lb-tabs107 > button').evaluateAll(els => els.map(el => el.dataset.lbType));
+    assert.deepEqual(tabTypes, ['op', 'rating', 'song', 'character'], 'ACTIVITY_ECONOMY=0 must hide challenge tab');
+    await ctx.close();
+  } finally {
+    await server.close();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Case 2 & 3: >=2 open challenges + filtering + switching + privacy + fallback
+//             + site trophies (Prism & Xmas Canvas) on challenge & regular boards
+// ---------------------------------------------------------------------------
+{
+  const server = await previewServer();
+  try {
+    const db = server.DB;
+    const now = Date.now();
+    const day = 86400000;
+
+    // Seed 5 players
+    const c1 = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    const c2 = await browser.newContext();
+    const c3 = await browser.newContext();
+    const c4 = await browser.newContext();
+    const c5 = await browser.newContext();
+
+    const p1 = await registerPlayer(c1, server.url, 'ch_lb_xmas', '雪夜凛');
+    const p2 = await registerPlayer(c2, server.url, 'ch_lb_prism', '星穹月');
+    const p3 = await registerPlayer(c3, server.url, 'ch_lb_official', '街机老手');
+    const p4 = await registerPlayer(c4, server.url, 'ch_lb_anon', '隐身玩家');
+    const p5 = await registerPlayer(c5, server.url, 'ch_lb_off', '不参榜玩家');
+
+    await seedSource(db, p1, { id: 'src-p1', name: '雪夜凛', op: 118800, rating: 17.32, score: 1009950, board: 'kiwami', charLevel: 200 });
+    await seedSource(db, p2, { id: 'src-p2', name: '星穹月', op: 117500, rating: 17.15, score: 1009500, board: 'rainbow', charLevel: 155 });
+    await seedSource(db, p3, { id: 'src-p3', name: '街机老手', op: 116200, rating: 16.95, score: 1008900, board: 'gold', trophyName: '全正义【ULT】· 官方称号', trophyColor: 'gold', charLevel: 110 });
+    await seedSource(db, p4, { id: 'src-p4', name: '隐身玩家', op: 115000, rating: 16.8, score: 1008100, board: 'silver', charLevel: 80 });
+    await seedSource(db, p5, { id: 'src-p5', name: '不参榜玩家', op: 119500, rating: 17.4, score: 1010000, board: 'kiwami', charLevel: 250 });
+
+    // Privacy settings: p4 anonymous, p5 off
+    await c4.request.patch(server.url + '/api/leaderboard/preferences', {
+      headers: { Origin: server.url },
+      data: { mode: 'anonymous' }
+    });
+    await c5.request.patch(server.url + '/api/leaderboard/preferences', {
+      headers: { Origin: server.url },
+      data: { mode: 'off' }
+    });
+
+    // Ensure collectibles + challenges tables exist
+    await c1.request.get(server.url + '/api/collectibles/me');
+    await c1.request.get(server.url + '/api/challenges');
+
+    // Seed site trophies (Xmas Canvas + Prism) & profile badge
+    await db.batch([
+      db.prepare(
+        `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at)
+         VALUES('xmas-rosegold-bell-6','site_trophy','伯利恒星·圣颂终章','圣诞课题 6 档','rainbow','holo-prism','legendary','challenge_exclusive','active',?,?)`
+      ).bind(now, now),
+      db.prepare(
+        `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at)
+         VALUES('prism-first50','site_trophy','最初的合奏','创站纪念','rainbow','holo-prism','legendary','achievement','active',?,?)`
+      ).bind(now, now),
+      db.prepare(
+        `INSERT OR IGNORE INTO dev_collectible_items(id,type,name,description,plate_tone,fx_preset,rarity,source_tag,status,created_at,updated_at)
+         VALUES('badge-star-01','profile_badge','圣夜星辉','徽章','gold','foil-sweep','epic','challenge_exclusive','active',?,?)`
+      ).bind(now, now),
+      db.prepare(`INSERT OR IGNORE INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'xmas-rosegold-bell-6','uc-1','test',?)`).bind(p1.id, now),
+      db.prepare(`INSERT OR IGNORE INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'badge-star-01','uc-2','test',?)`).bind(p1.id, now),
+      db.prepare(`INSERT OR IGNORE INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'prism-first50','uc-3','test',?)`).bind(p2.id, now),
+      db.prepare(`INSERT OR IGNORE INTO dev_user_collectibles(user_id,item_id,grant_key,reason,acquired_at) VALUES(?,'xmas-rosegold-bell-6','uc-4','test',?)`).bind(p4.id, now),
+      db.prepare(`INSERT OR REPLACE INTO dev_user_equipment(user_id,slot,item_id,fx_enabled) VALUES(?,'site_trophy','xmas-rosegold-bell-6',1)`).bind(p1.id),
+      db.prepare(`INSERT OR REPLACE INTO dev_user_equipment(user_id,slot,item_id,fx_enabled) VALUES(?,'profile_badge','badge-star-01',1)`).bind(p1.id),
+      db.prepare(`INSERT OR REPLACE INTO dev_user_equipment(user_id,slot,item_id,fx_enabled) VALUES(?,'site_trophy','prism-first50',1)`).bind(p2.id),
+      db.prepare(`INSERT OR REPLACE INTO dev_user_equipment(user_id,slot,item_id,fx_enabled) VALUES(?,'site_trophy','xmas-rosegold-bell-6',1)`).bind(p4.id)
+    ]);
+
+    const songsJson = JSON.stringify([{ id: 2652, difficulty: 3, title: 'Sample Song', level: '15', constant: 15.2 }]);
+    const tiersJson = JSON.stringify([
+      { id: 't1', name: '白银达成', minTotalScore: 3000000, minPerSongScore: null, minLamp: '', reward: '+30 企鹅币', currencyAmount: 30, collectibleIds: [] },
+      { id: 't2', name: '全 AJ 终章', minTotalScore: 3027000, minPerSongScore: null, minLamp: 'alljustice', reward: '+100 企鹅币', currencyAmount: 100, collectibleIds: [] }
+    ]);
+
+    // Seed 3 OPEN challenges + 1 PAUSED + 1 NOT STARTED + 1 EXPIRED + 1 ARCHIVED
+    await db.batch([
+      db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+        VALUES('ch-open-1','冬至圣夜·三曲连打','开放课题 1',?,?,'active',?,?,1,?,?)`).bind(songsJson, tiersJson, now - day, now + 7 * day, now, now),
+      db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+        VALUES('ch-open-2','极光速推·高难冲刺','开放课题 2',?,?,'active',?,?,2,?,?)`).bind(songsJson, tiersJson, now - day, now + 5 * day, now, now),
+      db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+        VALUES('ch-open-empty','新手暖手课题','暂无通关',?,?,'active',NULL,NULL,3,?,?)`).bind(songsJson, tiersJson, now, now),
+      db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+        VALUES('ch-paused','已暂停课题','不应显示',?,?,'paused',?,?,0,?,?)`).bind(songsJson, tiersJson, now - day, now + day, now, now),
+      db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+        VALUES('ch-future','未开始课题','不应显示',?,?,'active',?,?,0,?,?)`).bind(songsJson, tiersJson, now + 2 * day, now + 9 * day, now, now),
+      db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+        VALUES('ch-expired','已截止课题','不应显示',?,?,'active',?,?,0,?,?)`).bind(songsJson, tiersJson, now - 10 * day, now - day, now, now),
+      db.prepare(`INSERT INTO dev_challenges(id,title,description,songs_json,tiers_json,status,starts_at,ends_at,sort_order,created_at,updated_at)
+        VALUES('ch-archived','已归档课题','不应显示',?,?,'archived',NULL,NULL,0,?,?)`).bind(songsJson, tiersJson, now, now)
+    ]);
+
+    // Seed completions on ch-open-1 (p1 score, p2 score, p3 manual no score, p4 anon, p5 off) & ch-open-2 (p2 only)
+    await db.batch([
+      db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+        VALUES('cc-1','ch-open-1',?,'t2','全 AJ 终章','+100','sync',3029400,3029400,?,?,2,?,?)`).bind(p1.id, now - 3600000, now - 3600000, now - 3600000, now - 3600000),
+      db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+        VALUES('cc-2','ch-open-1',?,'t1','白银达成','+30','sync',3018200,3018200,?,?,1,?,?)`).bind(p2.id, now - 1800000, now - 1800000, now - 1800000, now - 1800000),
+      db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+        VALUES('cc-3','ch-open-1',?,'t1','白银达成','+30','manual',NULL,NULL,?,NULL,1,?,?)`).bind(p3.id, now - 900000, now - 900000, now - 900000),
+      db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+        VALUES('cc-4','ch-open-1',?,'t1','白银达成','+30','sync',3011000,3011000,?,?,1,?,?)`).bind(p4.id, now - 600000, now - 600000, now - 600000, now - 600000),
+      db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+        VALUES('cc-5','ch-open-1',?,'t2','全 AJ 终章','+100','sync',3030000,3030000,?,?,2,?,?)`).bind(p5.id, now - 7200000, now - 7200000, now - 7200000, now - 7200000),
+      db.prepare(`INSERT INTO dev_challenge_completions(id,challenge_id,user_id,tier_id,tier_name,reward,verified_by,total_score,best_score,first_clear_at,best_updated_at,cleared_tier_count,achieved_at,updated_at)
+        VALUES('cc-6','ch-open-2',?,'t2','全 AJ 终章','+100','sync',3028800,3028800,?,?,2,?,?)`).bind(p2.id, now - 500000, now - 500000, now - 500000, now - 500000)
+    ]);
+
+    // Cold visit as guest (activity-hub chunk NOT preloaded) -> directly enter leaderboard
+    const guestCtx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    const page = await guestCtx.newPage();
+    page.on('pageerror', e => errors.push('case2: ' + e.message));
+
+    await page.goto(server.url);
+    await page.waitForFunction(() => typeof current !== 'undefined' && !queryBusy);
+    await page.locator('[data-tab="leaderboard"]').click();
+    await page.locator('#leaderboardPage .lb-tabs107 [data-lb-type="challenge"]').waitFor();
+
+    // Verify 【当期课题】 is the leftmost tab
+    const tabs = await page.locator('#leaderboardPage .lb-tabs107 > button').evaluateAll(els =>
+      els.map(el => ({ type: el.dataset.lbType, text: el.textContent.trim(), selected: el.getAttribute('aria-selected') }))
+    );
+    assert.deepEqual(tabs.map(t => t.type), ['challenge', 'op', 'rating', 'song', 'character'], '【当期课题】 must be leftmost tab');
+    assert.equal(tabs[0].text, '当期课题');
+    assert.equal(tabs[1].selected, 'true', 'OP remains default selected tab initially');
+
+    // Verify regular OP leaderboard loads renderer chunk and paints Xmas + Prism canvases AND preserves official trophy
+    await page.waitForFunction(() =>
+      document.querySelectorAll('#leaderboardPage canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length >= 1 &&
+      document.querySelectorAll('#leaderboardPage canvas.dc-st-prism-canvas[data-prism-painted="1"]').length >= 1
+    );
+    await settle(page);
+    const opXmas = await verifyCanvasPainted(page, '#leaderboardPage canvas.dc-st-xmas-canvas');
+    const opPrism = await verifyCanvasPainted(page, '#leaderboardPage canvas.dc-st-prism-canvas');
+    assert.ok(opXmas.length >= 1 && opXmas[0].nonTransparent > 10 && opXmas[0].cssW >= 140 && opXmas[0].cssH >= 20, 'OP board Xmas canvas painted: ' + JSON.stringify(opXmas));
+    assert.ok(opPrism.length >= 1 && opPrism[0].nonTransparent > 10 && opPrism[0].cssW >= 140 && opPrism[0].cssH >= 18, 'OP board Prism canvas painted: ' + JSON.stringify(opPrism));
+    assert.ok(await page.locator('#leaderboardPage .lb-trophy-tag107', { hasText: '官方称号' }).count() >= 1, 'Official trophy preserved for player without site trophy');
+
+    // Verify character leaderboard also shows equipped site trophies
+    await page.locator('#leaderboardPage [data-lb-type="character"]').click();
+    await page.waitForFunction(() =>
+      document.querySelectorAll('#leaderboardPage .lb-character-row130 canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length >= 1
+    );
+
+    // Click 【当期课题】 tab
+    await page.locator('#leaderboardPage [data-lb-type="challenge"]').click();
+    await page.locator('#leaderboardPage .lb-challenge-submenu').waitFor();
+    await page.locator('#leaderboardPage .lb-challenge-row').first().waitFor();
+
+    // Verify submenu lists ONLY open challenges in sort_order (excludes paused/future/expired/archived)
+    const chips = await page.locator('#leaderboardPage .lb-challenge-submenu [data-lb-challenge-id]').evaluateAll(els =>
+      els.map(el => ({ id: el.dataset.lbChallengeId, text: el.querySelector('.lb-ch-chip-title')?.textContent?.trim(), selected: el.getAttribute('aria-selected') }))
+    );
+    assert.deepEqual(chips.map(c => c.id), ['ch-open-1', 'ch-open-2', 'ch-open-empty'], 'Submenu must show exact open challenges in sort_order');
+    assert.equal(chips[0].selected, 'true', 'First open challenge selected by default');
+
+    // Verify ch-open-1 rows: privacy (p5 off excluded, p4 anon masked without trophy), scores, manual label, site trophies painted
+    await page.waitForFunction(() =>
+      document.querySelectorAll('#leaderboardPage .lb-challenge-row canvas.dc-st-xmas-canvas[data-xmas-painted="1"]').length === 1 &&
+      document.querySelectorAll('#leaderboardPage .lb-challenge-row canvas.dc-st-prism-canvas[data-prism-painted="1"]').length === 1
+    );
+    await settle(page);
+    const chRows = await page.locator('#leaderboardPage .lb-challenge-row').evaluateAll(els =>
+      els.map(el => ({
+        rank: el.querySelector('.lb-rank-num107')?.textContent?.trim(),
+        name: el.querySelector('.lb-player-name-row107 b')?.textContent?.trim(),
+        tier: el.querySelector('.lb-ch-tier-pill')?.textContent?.trim(),
+        metric: el.querySelector('.lb-main-val107')?.textContent?.trim(),
+        time: el.querySelector('.lb-ch-clear-time')?.textContent?.trim(),
+        hasXmas: Boolean(el.querySelector('canvas.dc-st-xmas-canvas[data-xmas-painted="1"]')),
+        hasPrism: Boolean(el.querySelector('canvas.dc-st-prism-canvas[data-prism-painted="1"]')),
+        hasBadge: Boolean(el.querySelector('.dc-profile-badge'))
+      }))
+    );
+    assert.equal(chRows.length, 4, 'ch-open-1 should have 4 visible rows (p5 off excluded)');
+    assert.deepEqual(chRows.map(r => r.rank), ['#1', '#2', '#3', '#4']);
+    assert.equal(chRows[0].name, '雪夜凛');
+    assert.equal(chRows[0].tier, '全 AJ 终章');
+    assert.equal(chRows[0].metric, '3,029,400');
+    assert.equal(chRows[0].hasXmas, true);
+    assert.equal(chRows[0].hasBadge, true);
+    assert.equal(chRows[1].name, '星穹月');
+    assert.equal(chRows[1].hasPrism, true);
+    assert.match(chRows[2].name, /【匿名】$/, 'p4 anonymous masked');
+    assert.equal(chRows[2].hasXmas, false, 'anonymous player must NOT leak site trophy');
+    assert.equal(chRows[3].name, '街机老手');
+    assert.equal(chRows[3].metric, '人工认证', 'manual completion without score shows 人工认证');
+    assert.ok(chRows.every(r => /^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/.test(r.time)), 'firstClearAt formatted cleanly');
+
+    const chXmas = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-xmas-canvas');
+    const chPrism = await verifyCanvasPainted(page, '#leaderboardPage .lb-challenge-row canvas.dc-st-prism-canvas');
+    assert.ok(chXmas[0].nonTransparent > 10 && chPrism[0].nonTransparent > 10, 'Challenge board canvases must have drawn pixels');
+
+    // Switch to ch-open-2
+    await page.locator('#leaderboardPage [data-lb-challenge-id="ch-open-2"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#leaderboardPage .lb-challenge-row').length === 1);
+    assert.equal(await page.locator('#leaderboardPage .lb-challenge-row .lb-player-name-row107 b').first().textContent(), '星穹月');
+
+    // Switch to ch-open-empty -> empty state
+    await page.locator('#leaderboardPage [data-lb-challenge-id="ch-open-empty"]').click();
+    await page.locator('#leaderboardPage .lb-empty107', { hasText: '暂无通关记录' }).waitFor();
+
+    // Switch back to ch-open-1 and check Clean theme + mobile 390px + low-motion
+    await page.locator('#leaderboardPage [data-lb-challenge-id="ch-open-1"]').click();
+    await page.locator('#leaderboardPage .lb-challenge-row').first().waitFor();
+
+    for (const mode of [
+      { name: 'arcade-desktop', ui: 'arcade', w: 1440, h: 900 },
+      { name: 'clean-desktop', ui: 'clean', w: 1440, h: 900 },
+      { name: 'arcade-mobile', ui: 'arcade', w: 390, h: 844 }
+    ]) {
+      await page.setViewportSize({ width: mode.w, height: mode.h });
+      await page.evaluate(async ui => {
+        if (ui === 'clean') {
+          if (typeof ensureCss198 === 'function') await ensureCss198('clean', 'cleanUiCss198');
+          window.DeepChuniCleanUI174?.setStyle('clean');
+          window.DeepChuniCleanUI174?.setScheme('light');
+        } else {
+          window.DeepChuniCleanUI174?.setStyle('classic');
+        }
+      }, mode.ui);
+      await settle(page);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(overflow <= 1, `${mode.name} horizontal overflow: ${overflow}`);
+    }
+
+    // Low-motion stops Xmas FX overlays while keeping Canvas visible & painted
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => document.body.classList.add('lowmotion'));
+    await settle(page);
+    const lowFx = await page.evaluate(() => {
+      const fx = document.querySelector('#leaderboardPage .dc-site-trophy.is-xmas .dc-xmas-fx');
+      const canvas = document.querySelector('#leaderboardPage canvas.dc-st-xmas-canvas');
+      return { fxDisplay: fx ? getComputedStyle(fx).display : 'none', painted: canvas?.dataset.xmasPainted };
+    });
+    assert.equal(lowFx.fxDisplay, 'none', 'lowmotion must hide Xmas animated FX overlay');
+    assert.equal(lowFx.painted, '1', 'lowmotion keeps painted static Xmas canvas');
+    await page.evaluate(() => document.body.classList.remove('lowmotion'));
+
+    // Fallback test (logged-in p1): stay on 【当期课题】, pause all open challenges in DB, save leaderboard settings -> triggers live refresh -> falls back to OP & hides 【当期课题】 tab
+    const p1Page = await c1.newPage();
+    p1Page.on('pageerror', e => errors.push('case2-p1: ' + e.message));
+    await p1Page.goto(server.url);
+    await p1Page.waitForFunction(() => typeof current !== 'undefined' && !queryBusy);
+    await p1Page.locator('[data-tab="leaderboard"]').click();
+    await p1Page.locator('#leaderboardPage [data-lb-type="challenge"]').waitFor();
+    await p1Page.locator('#leaderboardPage [data-lb-type="challenge"]').click();
+    await p1Page.locator('#leaderboardPage .lb-challenge-row.is-me107').waitFor();
+
+    await db.prepare("UPDATE dev_challenges SET status='paused' WHERE status='active'").run();
+    await p1Page.locator('#openLeaderboardSettings').click();
+    await p1Page.locator('#leaderboardSettings button[type="submit"]').click();
+    await p1Page.waitForFunction(() => !document.getElementById('leaderboardSettings')?.open);
+    await p1Page.waitForFunction(() =>
+      !document.querySelector('#leaderboardPage [data-lb-type="challenge"]') &&
+      document.querySelector('#leaderboardPage [data-lb-type="op"]')?.getAttribute('aria-selected') === 'true'
+    );
+    const fallbackTabs = await p1Page.locator('#leaderboardPage .lb-tabs107 > button').evaluateAll(els => els.map(el => el.dataset.lbType));
+    assert.deepEqual(fallbackTabs, ['op', 'rating', 'song', 'character'], 'Fallback to OP must hide challenge tab');
+    await p1Page.close();
+
+    await guestCtx.close();
+    await c1.close();
+    await c2.close();
+    await c3.close();
+    await c4.close();
+    await c5.close();
+  } finally {
+    await server.close();
+  }
+}
+
+await browser.close();
+assert.deepEqual(errors, [], 'Zero page errors expected: ' + errors.join('; '));
+console.log('PASS challenge-leaderboard-browser: 0-challenge hide, ACTIVITY_ECONOMY=0 hide, leftmost tab, open-only submenu, switching, privacy, fallback to OP, Prism & Xmas Canvas site trophies across challenge/regular boards, Clean/Arcade/mobile & lowmotion verified.');

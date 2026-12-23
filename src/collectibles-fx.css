@@ -211,6 +211,58 @@
     padding: 0;
   }
 
+  /* Leaderboard row sizing: crisp legibility for Prism & Xmas Canvas trophies without crowding or clipping */
+  .lb-row107 .lb-player-sub-row107:has(.dc-site-trophy) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+
+  .lb-row107 .dc-site-trophy.is-code.is-compact,
+  .lb-row107 .dc-site-trophy.is-code.is-prism.is-compact {
+    width: min(268px, 100%);
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+
+  .lb-row107 .dc-site-trophy.is-code.is-xmas.is-compact {
+    width: min(244px, 100%);
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+
+  .lb-row107 .dc-avatar-frame-wrap.is-sm,
+  .lb-my-banner107 .dc-avatar-frame-wrap.is-sm {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .dc-avatar-frame-wrap > .lb-avatar-wrap138 {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    box-shadow: none;
+    border-radius: inherit;
+  }
+
+  @media (max-width: 720px) {
+    .lb-row107 .dc-profile-badge {
+      min-height: 18px;
+      padding: 1px 6px;
+      font-size: 10px;
+    }
+
+    .lb-row107 .dc-avatar-frame-wrap.is-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+    }
+  }
+
   /* Equal proportions across all slots in multi-slot profile stack (primary & sub identical) */
   .trophy-slot297 .dc-site-trophy.is-code,
   .trophy-slot297 .dc-site-trophy.is-code.is-prism,

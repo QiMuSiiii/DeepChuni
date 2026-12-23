@@ -628,7 +628,7 @@ async function hydrateChallengeRewards(env,challenges,vault=null){
  for(const tier of tiers)tier.collectibles=tier.collectibleIds.map(id=>byId.get(id)).filter(Boolean);
 }
 
-async function challengeClearWall(env,challengeId){
+async function challengeClearWall(env,challengeId,currentUser=null){
  const {settings:privacy}=await leaderboardPrivacy(env);
  const mode=id=>leaderboardBoardMode(privacy.get(id),'challenge');
  const excluded=[...privacy.keys()].filter(id=>mode(id)==='off');
@@ -642,11 +642,12 @@ async function challengeClearWall(env,challengeId){
   const character=avatarById.get(settings?.avatarId)||avatarById.get(DEFAULT_AVATAR_ID);
   const displayName=anonymous||settings?.hideName?(character?.name||'大肥鹅')+'【匿名】':r.display_name||r.username;
   const fallback=anonymous||settings?.hideAvatar?character?.id:DEFAULT_AVATAR_ID;
-  return {rank:i+1,displayName,avatarUrl:equipped?.avatar?.assetUrl||'/theme/'+encodeURIComponent(fallback||DEFAULT_AVATAR_ID)+'?head=1',
+  const isMe=Boolean(currentUser?.id&&r.user_id===currentUser.id);
+  return {rank:i+1,isMe,displayName,avatarUrl:equipped?.avatar?.assetUrl||'/theme/'+encodeURIComponent(fallback||DEFAULT_AVATAR_ID)+'?head=1',
    bestScore:r.best_score,firstClearAt:r.first_clear_at,bestUpdatedAt:r.best_updated_at,clearedTierCount:r.cleared_tier_count,
    highestTierName:r.tier_name,equipped};
  });
- return json({ok:true,challengeId,entries});
+ return json({ok:true,challengeId,entries},200,{'Cache-Control':'private, no-store, no-cache, must-revalidate','Vary':'Cookie'});
 }
 
 async function listChallengesForPlayer(env,user){
@@ -727,7 +728,10 @@ async function challengesAPI(request,env,url,ctx=null){
  await ensureChallengesSchema(env);
 
  const wall=/^\/api\/challenges\/([\w-]{4,64})\/clear-wall$/.exec(path);
- if(wall&&method==='GET')return challengeClearWall(env,wall[1]);
+ if(wall&&method==='GET'){
+  const user=await session(request,env,false).catch(()=>null);
+  return challengeClearWall(env,wall[1],user);
+ }
  if(path==='/api/challenges'&&method==='GET'){
   const user=await session(request,env,false).catch(()=>null);
   return json(await listChallengesForPlayer(env,user));

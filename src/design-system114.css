@@ -5659,9 +5659,9 @@ html:root body[data-art-theme="paradiselost"] :is(.lb-row107, .lb-my-banner107):
 /* Symmetric 4-Tab Single-Row Segmented Bar on Mobile */
 @media (max-width: 640px) {
   body .lb-header107 .lb-tabs107 {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    width: 100% !important;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
     gap: 3px;
     padding: 3px;
   }
