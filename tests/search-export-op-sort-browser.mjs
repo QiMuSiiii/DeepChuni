@@ -41,8 +41,10 @@ try{
  assert.ok(opSortState.firstCardText.includes('OP'),'card bottom shows OP numeric value');
  assert.equal(opSortState.nonDecreasing,true,'played rows sorted descending by numeric OP');
 
+ const unfiltered=await page.evaluate(()=>list.length);
  await page.locator('#searchInput').fill('air');
- await page.waitForTimeout(260);
+ // The first results count: they come when the pinyin and alias data are there, not after a fixed time.
+ await page.waitForFunction(n=>list.length!==n,unfiltered);
  const firstAirId=await page.evaluate(()=>list[0]?.id);
  assert.equal(firstAirId,317,'searching air in records ranks Air (#317) first');
  await page.locator('#searchInput').fill('');

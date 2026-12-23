@@ -252,28 +252,32 @@ for(const fn of ['importScoreFile','importScoreCSV','importScoreJSON','reviewFil
 }
 
 // Lazy pinyin-pro, creator-search & /api/pinyin index: load strictly on first search focus/input (zero first-load overhead)
-let pinyinWarmStarted198=false;
-let creatorSearchWarmStarted198=false;
+// What the music search needs besides the catalog: the pinyin index, the pinyin library and the creator aliases.
+// The results refresh once, when all of it is there, instead of changing with every file.
+const SEARCH_DATA198=[()=>window.ensurePinyinData?.(),()=>ensureChunk198('creator-search'),()=>ensureChunk198('pinyin')],searchDataLoaded198=new Set();
+let searchDataRetryAt198=0;
+// The running load, or null. searchReady104 (search104.js) waits for it.
+window.searchDataPending198=null;
+function refreshSearch198(){
+ if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
+ if(typeof musicQueries104!=='undefined'&&musicQueries104 instanceof Map)musicQueries104.clear();
+ if(typeof aliasVersion173==='number')aliasVersion173++;
+ if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
+ if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);
+ // A search that is still waiting renders by itself.
+ if(!searchWaiting104)musicWarmed104().then(()=>{if(!searchWaiting104&&$('#searchInput')?.value?.trim())render();});
+}
 function warmPinyin198(){
- if(typeof window.ensurePinyinData==='function')window.ensurePinyinData().catch(()=>{});
- if(!creatorSearchWarmStarted198&&typeof window.creatorSearchMatch103!=='function'&&assetRevs198().chunks?.['creator-search']){
-  creatorSearchWarmStarted198=true;
-  ensureChunk198('creator-search').then(()=>{
-   if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
-   if(typeof musicQueries104!=='undefined'&&musicQueries104 instanceof Map)musicQueries104.clear();
-   if(typeof aliasVersion173==='number')aliasVersion173++;
-   if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
-   if(typeof $==='function'&&$('#searchInput')?.value?.trim()&&typeof render==='function')render();
-  }).catch(()=>{creatorSearchWarmStarted198=false;});
- }
- if(pinyinWarmStarted198||globalThis.pinyinPro?.pinyin)return;
- pinyinWarmStarted198=true;
- ensureChunk198('pinyin').then(()=>{
-  if(typeof searchIndex!=='undefined'&&searchIndex instanceof Map)searchIndex.clear();
-  if(typeof aliasVersion173==='number')aliasVersion173++;
-  if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
-  if(typeof $==='function'&&$('#searchInput')?.value?.trim()&&typeof render==='function')render();
- }).catch(()=>{pinyinWarmStarted198=false;});
+ const missing=SEARCH_DATA198.filter(load=>!searchDataLoaded198.has(load));
+ if(!missing.length||window.searchDataPending198||Date.now()<searchDataRetryAt198)return;
+ window.searchDataPending198=Promise.allSettled(missing.map(load=>load())).then(results=>{
+  window.searchDataPending198=null;
+  results.forEach((r,i)=>{if(r.status==='fulfilled')searchDataLoaded198.add(missing[i]);});
+  if(searchDataLoaded198.size<SEARCH_DATA198.length)searchDataRetryAt198=Date.now()+15000;
+  // Nothing new means nothing to refresh; only the note about loading has to go.
+  if(results.some(r=>r.status==='fulfilled'))refreshSearch198();
+  else if(!searchWaiting104&&$('#searchInput')?.value?.trim())render();
+ });
 }
 window.warmPinyin198=warmPinyin198;
 const maybeWarmPinyin198=e=>{

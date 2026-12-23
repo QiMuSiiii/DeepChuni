@@ -10,7 +10,6 @@ function ensurePinyinData(){
   if(typeof todoSongCatalogCache166!=='undefined')todoSongCatalogCache166=null;
   if(typeof scheduleSearchWarm104==='function')scheduleSearchWarm104(true);
   if(typeof resetChunirecSearch91==='function')resetChunirecSearch91();
-  if($('#searchInput')?.value?.trim())render();
   return pinyinData;
  }).catch(err=>{pinyinDataTask=null;throw err;});
  return pinyinDataTask;
