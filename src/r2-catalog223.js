@@ -5,6 +5,7 @@
 const R2_CATALOG_PREFIX223='catalog-data/';
 const R2_CATALOG_MANIFEST_KEY223='catalog-data/manifest.json';
 const R2_CATALOG_TTL_MS223=300_000; // Check tiny manifest at most once every 5 minutes per isolate
+const R2_CATALOG_LOAD_LIMIT_MS=20_000; // A load that never settles (its request was cancelled) must not block the isolate
 
 const R2_CATALOG_STATE223={
  checkedAt:0,
@@ -15,7 +16,8 @@ const R2_CATALOG_STATE223={
  runtimeAssets:new Map(),
  appliedFiles:[],
  lastError:'',
- inflight:null
+ inflight:null,
+ inflightAt:0
 };
 function getR2CatalogState223(){
  return R2_CATALOG_STATE223;
@@ -149,11 +151,13 @@ export async function ensureLiveCatalogData223(env,opts={}){
  const state=getR2CatalogState223();
  const now=Date.now();
  const force=Boolean(opts?.force);
+ // checkedAt is set once the manifest is read, before the data sets arrive, so a running load comes first.
+ if(state.inflight&&now-state.inflightAt<R2_CATALOG_LOAD_LIMIT_MS)return state.inflight;
  if(!force&&state.checkedAt&&now-state.checkedAt<R2_CATALOG_TTL_MS223){
   return {ok:true,cached:true,rev:state.manifestRev,applied:state.appliedFiles.length};
  }
- if(state.inflight)return state.inflight;
- state.inflight=(async()=>{
+ state.inflightAt=now;
+ const load=state.inflight=(async()=>{
   try{
    const manifest=await readR2JsonAuto223(bucket,R2_CATALOG_MANIFEST_KEY223);
    state.checkedAt=Date.now();
@@ -208,10 +212,12 @@ export async function ensureLiveCatalogData223(env,opts={}){
    state.lastError=String(err?.message||'r2 catalog read failed').slice(0,120);
    return {ok:false,error:state.lastError};
   }finally{
-   state.inflight=null;
+   if(state.inflight===load)state.inflight=null;
   }
  })();
- return state.inflight;
+ // Other requests wait for this load too: keep it running if the request that started it is dropped.
+ opts?.ctx?.waitUntil?.(load);
+ return load;
 }
 
 export function r2CatalogRev223(){

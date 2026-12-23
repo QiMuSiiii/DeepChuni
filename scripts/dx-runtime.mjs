@@ -24,6 +24,8 @@ export async function composeInMemory(repoRoot = REPO_ROOT) {
   composeCode = composeCode
     .replace(/import\s+\{[^}]+\}\s+from\s+['"]node:fs\/promises['"];?/, '')
     .replace(/import\s+\{[^}]+\}\s+from\s+['"]node:crypto['"];?/, '')
+    // Helpers from src/ load from the same tree as compose.mjs, which may be an extracted base commit.
+    .replace(/^import\s+(\{[^}]+\})\s+from\s+(['"]\.\.?\/[^'"]+['"]);?/gm, 'const $1 = await __dxImport($2);')
     .replace(/const\s+root\s*=\s*new\s+URL\(['"]\.\.\/['"],\s*import\.meta\.url\);?/, 'const root = __dxRootUrl;');
 
   const captured = { worker: null, buildInfo: null, renderFiles: {} };
@@ -48,8 +50,9 @@ export async function composeInMemory(repoRoot = REPO_ROOT) {
 
   const customMkdir = async () => {};
   const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-  const fn = new AsyncFunction('readFile', 'writeFile', 'mkdir', 'readdir', 'createHash', '__dxRootUrl', composeCode);
-  await fn(fs.readFile, customWriteFile, customMkdir, fs.readdir, createHash, pathToFileURL(repoRoot + path.sep));
+  const fn = new AsyncFunction('readFile', 'writeFile', 'mkdir', 'readdir', 'createHash', '__dxRootUrl', '__dxImport', composeCode);
+  await fn(fs.readFile, customWriteFile, customMkdir, fs.readdir, createHash, pathToFileURL(repoRoot + path.sep),
+    from => import(pathToFileURL(path.join(repoRoot, 'scripts', from)).href));
 
   if (!captured.worker || !captured.buildInfo) {
     throw new Error('composeInMemory did not capture worker/index.js or build-info.json output');

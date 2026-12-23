@@ -2925,17 +2925,19 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   ||path.startsWith('/api/catalog')
   ||path.startsWith('/api/public/')
   ||path==='/api/v1'||path.startsWith('/api/v1/')
-  ||path==='/'||path==='/index.html'||path.startsWith('/u/');
+  ||path.startsWith('/u/');
  let initMs255=0;
+ const liveCatalog=async()=>typeof ensureLiveCatalogData223==='function'?ensureLiveCatalogData223(env,{ctx}):null;
  if(needsLiveFitted){
   const tInit0=typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
-  await Promise.all([
-   ensureLiveFittedConstants188(env),
-   typeof ensureLiveCatalogData223==='function'?ensureLiveCatalogData223(env):Promise.resolve()
-  ]);
+  await Promise.all([ensureLiveFittedConstants188(env),liveCatalog()]);
   initMs255=Math.round((typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now())-tInit0);
- }else if((path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/')||path.startsWith('/jacket/')||path.startsWith('/api/internal/render-assets/'))&&typeof ensureLiveCatalogData223==='function'){
-  await ensureLiveCatalogData223(env);
+ }else if(path==='/'||path==='/index.html'){
+  // The page itself uses none of this data: load it in the background for the API calls that follow.
+  ctx?.waitUntil?.(ensureLiveFittedConstants188(env));
+  liveCatalog();
+ }else if(path==='/api/aliases'||path.startsWith('/api/chart/')||path.startsWith('/asset/')||path.startsWith('/jacket/')||path.startsWith('/api/internal/render-assets/')){
+  await liveCatalog();
  }
  if(path.startsWith('/api/internal/render-')&&typeof handleRenderInternalRoutes==='function'){
   const renderInternalRes=await handleRenderInternalRoutes(request,env,path,method);

@@ -11,6 +11,7 @@ const CHUNK_CSS_MAP198={
  'activity-hub':'activity-hub',
  teams:'teams',
  challenges:'challenges',
+ 'constant-change':'constant-change',
  arcade:'arcade',
  mp:'mp',
  encyclopedia:'encyclopedia',
@@ -296,6 +297,9 @@ globalThis.ensureActivityHubChunk198=async()=>{if(!isDevSite?.())return;ensureCs
 globalThis.ensureTeamsChunk=async()=>{if(!isDevSite?.())return;return ensureChunk198('teams');};
 globalThis.openActivityHub=async(s='challenges')=>{if(!isDevSite?.())return;await globalThis.ensureActivityHubChunk198();const h=document.getElementById('activityPage');return h&&globalThis.DeepChuniActivityHub?.mount(h,s);};
 if(!globalThis.openChallengesDialog)globalThis.openChallengesDialog=()=>{if(!isDevSite?.())return;goto?.('activity');return globalThis.openActivityHub('challenges');};
+if(typeof window.openVersionImpact!=='function'){
+ window.openVersionImpact=makeLazyDialogStub198('constant-change','openVersionImpact');
+}
 function makeLazyDialogStub198(chunkName,globalKey){
  const stub=async function(...args){
   if(chunkName==='challenges'&&!isDevSite())return;
