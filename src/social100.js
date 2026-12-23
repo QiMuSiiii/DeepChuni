@@ -163,7 +163,8 @@
   }).catch(()=>{}).finally(()=>{state.statusFlight=null;});
   return state.statusFlight;
  }
- let announcementRevision,announcementProbeRunning=false,lastAnnouncementProbe=0,announcementSteadyPolls142=0,announcementTimer142=null;
+ // The status answer and the edge-cached probe can lag behind each other, so each keeps its last revision.
+ let announcementRevision,probedRevision,announcementProbeRunning=false,lastAnnouncementProbe=0,announcementSteadyPolls142=0,announcementTimer142=null;
  const ANNOUNCEMENT_WARM_POLL_MS142=12000,ANNOUNCEMENT_STEADY_POLL_MS142=45000,ANNOUNCEMENT_MIN_GAP_MS142=15000;
  function scheduleAnnouncementPoll142(){
   clearTimeout(announcementTimer142);
@@ -183,10 +184,11 @@
    const response=await fetch('/api/announcements/revision',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout?.(6000)});
    if(!response.ok)return;
    const {revision}=await response.json();
+   if(typeof revision!=='string'||revision===probedRevision)return;
    const state=getNoticeState();
    await state.statusFlight;
-   if(typeof revision!=='string'||revision===announcementRevision)return;
-   if(currentNoticeState(state)&&await refreshStatus(true,true)){announcementRevision=revision;changed=true;}
+   if(revision===announcementRevision){probedRevision=revision;return;}
+   if(currentNoticeState(state)&&await refreshStatus(true,true)){probedRevision=revision;changed=true;}
   }catch{/* Retry on the next visible poll. */}
   finally{
    announcementProbeRunning=false;

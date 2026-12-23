@@ -2,17 +2,18 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { Linter } from 'eslint';
+import { createRequire } from 'node:module';
 import { dropCommentLines, packFittedTable, unpackFittedTable, fittedTableSource } from '../src/client-compaction.mjs';
 
 const src = new URL('../src/', import.meta.url);
-const linter = new Linter();
+// ESLint's own parser; ESLint is a direct dependency, so resolve it from there.
+const espree = createRequire(createRequire(import.meta.url).resolve('eslint'))('espree');
 const tokens = (code, name) => {
+  let error;
   for (const sourceType of ['script', 'module']) {
-    const messages = linter.verify(code, { languageOptions: { ecmaVersion: 'latest', sourceType }, linterOptions: { reportUnusedDisableDirectives: 'off' } }, { filename: name });
-    if (!messages.some(m => m.fatal)) return linter.getSourceCode().ast.tokens.map(t => t.type + ' ' + t.value);
+    try { return espree.parse(code, { ecmaVersion: 'latest', sourceType, tokens: true }).tokens.map(t => t.type + ' ' + t.value); } catch (e) { error ||= e; }
   }
-  assert.fail(name + ' does not parse');
+  throw new Error(name + ' does not parse', { cause: error });
 };
 
 // Comment lines: every script keeps exactly the same tokens, template literals included.
@@ -39,6 +40,7 @@ const small = { v: 1, m: { '9:3': [1400, 1410, 1405], '8:0': [100, 100, 100] }, 
 assert.deepEqual(unpackFittedTable(packFittedTable(small)), small, 'ids may go down');
 assert.throws(() => packFittedTable({ m: { '9:3': [1, 2, 3] }, src: {} }), /same charts/);
 assert.throws(() => packFittedTable({ m: { '9:3': [1, 2.5, 3] }, src: { '9:3': 3 } }), /unexpected entry 9:3/);
+assert.throws(() => packFittedTable({ m: { '9:3': [1, 2, 3] }, src: { '9:3': 2.5 } }), /unexpected entry 9:3/);
 
 // The renderer image runs compose.mjs with src/ but without the other scripts.
 for (const [, from] of fs.readFileSync(new URL('../scripts/compose.mjs', import.meta.url), 'utf8').matchAll(/^import .* from '([^']+)'/gm)) assert.match(from, /^(node:|\.\.\/src\/)/, 'compose.mjs imports ' + from);

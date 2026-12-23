@@ -44,4 +44,21 @@ const data = await (await query).json();
 assert.ok(data.songs.some(song => song.title === 'live catalog marker'), 'the answer uses the live catalog');
 await Promise.all(background);
 assert.deepEqual(reads, Object.keys(files), 'one read per file');
-console.log('PASS live-catalog-loading: the home page does not wait, data requests do, one shared load.');
+
+// 4. A load that never settles is replaced after a while instead of blocking every later request.
+const realNow = Date.now;
+try {
+  const later = realNow() + 6 * 60_000;
+  Date.now = () => later;
+  gates['catalog-data/manifest.json'] = Promise.withResolvers();
+  const stuck = get('/api/catalog/query?region=cn');
+  assert.equal(await settled(stuck), false, 'the next check reads the manifest again');
+  gates['catalog-data/manifest.json'] = Promise.withResolvers();
+  gates['catalog-data/manifest.json'].resolve();
+  assert.equal(await settled(get('/api/catalog/query?region=cn')), false, 'a recent load is still shared');
+  Date.now = () => later + 21_000;
+  const next = get('/api/catalog/query?region=cn');
+  assert.equal(await Promise.race([next.then(() => true), new Promise(r => setTimeout(r, 5000, false))]), true, 'an abandoned load is replaced');
+  assert.equal((await next).status, 200);
+} finally { Date.now = realNow; }
+console.log('PASS live-catalog-loading: the home page does not wait, data requests do, one shared load, a stuck load is replaced.');

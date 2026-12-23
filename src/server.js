@@ -2906,13 +2906,7 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
   ||path==='/api/v1'||path.startsWith('/api/v1/')
   ||path.startsWith('/u/');
  let initMs255=0;
- // Requests share one catalog load. waitUntil keeps it running if the request that started it is dropped.
- const liveCatalog=()=>{
-  if(typeof ensureLiveCatalogData223!=='function')return Promise.resolve();
-  const load=ensureLiveCatalogData223(env);
-  ctx?.waitUntil?.(load);
-  return load;
- };
+ const liveCatalog=async()=>typeof ensureLiveCatalogData223==='function'?ensureLiveCatalogData223(env,{ctx}):null;
  if(needsLiveFitted){
   const tInit0=typeof performance!=='undefined'&&typeof performance.now==='function'?performance.now():Date.now();
   await Promise.all([ensureLiveFittedConstants188(env),liveCatalog()]);
