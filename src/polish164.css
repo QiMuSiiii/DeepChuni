@@ -2080,8 +2080,8 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .trophy-tag158.is-unowned {
   color: var(--ds-ink-muted, #64748b) !important;
 }
 
-/* v172: Rainbow Board OP % Text — Seamless Continuous Jewel-Prism Rainbow Gradient (replaces dull solid blue-violet!) */
-html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile.possession-rainbow:not(.theoretical-profile) .compact-op strong {
+/* v172: Rainbow & Kiwami Board OP % Text — Seamless Continuous Jewel-Prism Rainbow Gradient */
+html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile:is(.possession-rainbow, .possession-kiwami):not(.theoretical-profile) .compact-op strong {
   display: inline-block;
   background-image: var(--board-rainbow-op-grad, linear-gradient(104deg, #e11d74 0%, #ea580c 24%, #059669 50%, #0284c7 76%, #7c3aed 100%));
   -webkit-background-clip: text !important;
@@ -2090,7 +2090,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profil
   color: transparent !important;
   text-shadow: none !important;
 }
-html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile.possession-rainbow:not(.theoretical-profile) .compact-op strong :is(span, small) {
+html:root body:not(#_):not(#__):not(#___):not(#____) .player-home.compact-profile:is(.possession-rainbow, .possession-kiwami):not(.theoretical-profile) .compact-op strong :is(span, small) {
   background: none !important;
   -webkit-background-clip: border-box !important;
   background-clip: border-box !important;
@@ -3643,14 +3643,14 @@ html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [dat
 html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) .onboard197-input-wrap input::placeholder {
   color: #cbd5e1;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-stars {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami)) .player-level-stars {
   color: #fffbeb;
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-stars i {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami)) .player-level-stars i {
   background: linear-gradient(147deg, #d97706 18%, #b45309 54%, #78350f 100%);
   filter: drop-shadow(0 0 1px rgba(253, 224, 71, 0.72));
 }
-html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow)) .player-level-star-count {
+html:root body:is([data-art-theme="paradiselost"], [data-art-theme="star"], [data-art-theme="origin"]):not([data-ui-style="clean"]) :is(.compact-profile.possession-none:not(.theoretical-profile), .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami), .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami)) .player-level-star-count {
   text-shadow: 0 1px 1px rgba(45, 18, 2, 0.8);
 }
 

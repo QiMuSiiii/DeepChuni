@@ -13,8 +13,8 @@ let siteUser = null;
 let b50Filtered = false;
 const queryCatalogCache = new Map();
 
-const BOARD_NAMES = { none: '无底板', silver: '银 · 蓝色', gold: '金', platina: '白金', rainbow: '虹' };
-const BOARD_LABELS = { none: '无底板', silver: '银底', gold: '金底', platina: '白金底', rainbow: '虹底' };
+const BOARD_NAMES = { none: '无底板', silver: '银 · 蓝色', gold: '金', platina: '白金', rainbow: '虹', kiwami: '虹(極)' };
+const BOARD_LABELS = { none: '无底板', silver: '银底', gold: '金底', platina: '白金底', rainbow: '虹底', kiwami: '虹极底' };
 
 async function api(path, options = {}) {
  const res = await fetch(path, { cache: 'no-store', ...options });
@@ -67,7 +67,7 @@ function preferences() {
   : null;
  const rawTid = p.trophyId != null && p.trophyId !== '' ? Number(p.trophyId) : null;
  const syncedBoard = !isDemo(current) && typeof syncedAccountBoard === 'function' ? syncedAccountBoard(current) : null;
- const manualBoard = isDemo(current) ? p.demoBoardManual === true : (p.boardManual === true || (!current?.sourceId && p.board != null));
+ const manualBoard = isDemo(current) ? p.demoBoardManual === true : (p.boardManual === true || p.board === 'kiwami' || (!current?.sourceId && p.board != null));
  const choose = b => typeof validBoardChoice === 'function' ? validBoardChoice(b, unlocked) : (b || unlocked || 'none');
  const resolvedBoard = manualBoard ? choose(p.board ?? unlocked) : (syncedBoard ? unlocked : choose(p.board ?? unlocked));
  return {

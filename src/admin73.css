@@ -633,10 +633,11 @@ td button { padding: 5px 10px; min-height: 32px; font-size: 12px; }
 .admin-priv-badge115.priv-hidelv { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 .admin-priv-badge115.priv-public { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
 
-.admin-board-badge115.board-rainbow { background: linear-gradient(126deg, #ffdef9 0%, #e0d4ff 26%, #c4f0ff 52%, #befce0 76%, #fff7ba 100%); color: #241942; border: 1px solid #b49ef0; }
-.admin-board-badge115.board-platina { background: linear-gradient(126deg, #ffffff 0%, #fffaf0 28%, #ffefc8 56%, #f2f8ff 84%, #fff7df 100%); color: #382a14; border: 1px solid #dfc58a; }
-.admin-board-badge115.board-gold { background: linear-gradient(128deg, #fffee8 0%, #ffe46e 35%, #ffd038 80%, #fff4ac 100%); color: #4a2d03; border: 1px solid #e4a914; }
-.admin-board-badge115.board-silver { background: linear-gradient(128deg, #fafdff 0%, #d2effd 35%, #a2dcf8 82%, #e4f7ff 100%); color: #10354b; border: 1px solid #6eb9dc; }
+.admin-board-badge115.board-kiwami { background: linear-gradient(126deg, #d862ff 0%, #ff5c93 20%, #ff9b42 40%, #ffeb4d 56%, #6af0a4 74%, #3cd4ff 90%, #5aa2ff 100%); color: #1c1030; border: 1px solid #c248f0; }
+.admin-board-badge115.board-rainbow { background: linear-gradient(128deg, #ebb6f8 0%, #f5bfe8 24%, #dfc6fa 46%, #bce0fc 68%, #8aecce 100%); color: #241740; border: 1px solid #a88be6; }
+.admin-board-badge115.board-platina { background: linear-gradient(116deg, #ecd084 0%, #f8e4ad 43%, #fffef5 48%, #f7e2a8 76%, #ecd084 100%); color: #36260c; border: 1px solid #c8a656; }
+.admin-board-badge115.board-gold { background: linear-gradient(116deg, #d69d00 0%, #f2c404 43%, #fff36b 48%, #f5cd08 76%, #dfa800 100%); color: #381e00; border: 1px solid #b87e00; }
+.admin-board-badge115.board-silver { background: linear-gradient(116deg, #52b2dc 0%, #82d8f5 43%, #c8f3ff 48%, #72d2f4 76%, #58c0e8 100%); color: #0a2a3f; border: 1px solid #3a99c9; }
 .admin-board-badge115.board-none { background: linear-gradient(135deg, #ffffff 0%, #f6f8fc 100%); color: #52627a; border: 1px solid #cbd5e1; }
 
 .admin-sample-badge115.is-enrolled { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
@@ -902,10 +903,11 @@ pre { background: #eee9f8; padding: 14px; white-space: pre-wrap; overflow-wrap: 
   transform: translateX(-110%);
   animation: adminSheen105 5.4s ease-in-out infinite;
 }
-.admin-player-card.board-silver { background: linear-gradient(128deg, #fafdff 0%, #d2effd 28%, #f4fbff 52%, #a2dcf8 80%, #e4f7ff 100%); border-color: #6eb9dc; }
-.admin-player-card.board-gold { background: linear-gradient(128deg, #fffee8 0%, #ffe46e 26%, #fff9c8 50%, #ffd038 78%, #fff4ac 100%); border-color: #e4a914; }
-.admin-player-card.board-platina { background: radial-gradient(ellipse at 20% 8%, rgba(255, 255, 255, 0.98), transparent 56%), radial-gradient(ellipse at 86% 18%, rgba(224, 242, 254, 0.54), transparent 50%), linear-gradient(126deg, #ffffff 0%, #fffaf0 22%, #ffefc8 46%, #fffdf7 68%, #f2f8ff 86%, #fff7df 100%); border-color: #dfc58a; }
-.admin-player-card.board-rainbow { background: linear-gradient(126deg, #ffdef9 0%, #e0d4ff 22%, #c4f0ff 46%, #befce0 70%, #fff7ba 88%, #ffdce9 100%); border-color: #b49ef0; }
+.admin-player-card.board-silver { background: linear-gradient(116deg, #52b2dc 0%, #6ac5e8 24%, #82d8f5 43.5%, #c8f3ff 46.5%, #9de4fc 54%, #72d2f4 75%, #58c0e8 100%); border-color: #3a99c9; }
+.admin-player-card.board-gold { background: linear-gradient(116deg, #d69d00 0%, #e6b200 24%, #f2c404 43.5%, #fff36b 46.5%, #ffe638 55%, #f5cd08 75%, #dfa800 100%); border-color: #b87e00; }
+.admin-player-card.board-platina { background: linear-gradient(116deg, #ecd084 0%, #f3da96 24%, #f8e4ad 43.5%, #fffef5 46.5%, #fff6d9 55%, #f7e2a8 76%, #ecd084 100%); border-color: #c8a656; }
+.admin-player-card.board-rainbow { background: linear-gradient(116deg, rgba(164, 120, 224, 0.06) 0%, rgba(164, 120, 224, 0.08) 43%, rgba(255, 255, 255, 0.58) 46.2%, rgba(255, 255, 255, 0.24) 54%, rgba(255, 255, 255, 0.04) 68%, transparent 100%), linear-gradient(128deg, #ebb6f8 0%, #f5bfe8 22%, #dfc6fa 42%, #bce0fc 62%, #9bf1e2 82%, #8aecce 100%); border-color: #a88be6; }
+.admin-player-card.board-kiwami { background: radial-gradient(circle at 14% 26%, rgba(255, 255, 255, 0.85) 0 1.4px, transparent 5px), radial-gradient(circle at 78% 30%, rgba(255, 255, 255, 0.90) 0 1.6px, transparent 6px), linear-gradient(116deg, rgba(132, 34, 196, 0.08) 0%, rgba(132, 34, 196, 0.08) 43%, rgba(255, 255, 255, 0.56) 46.2%, rgba(255, 255, 255, 0.22) 54%, transparent 68%), linear-gradient(126deg, #d862ff 0%, #ff5c93 18%, #ff9b42 36%, #ffeb4d 54%, #6af0a4 72%, #3cd4ff 88%, #5aa2ff 100%); border-color: #c248f0; }
 @keyframes adminSheen105 { 0%, 55% { transform: translateX(-110%); } 100% { transform: translateX(120%); } }
 @media (prefers-reduced-motion: reduce) {
   .admin-player-card::before {

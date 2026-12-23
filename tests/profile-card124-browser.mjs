@@ -204,9 +204,9 @@ try{
  }else await close();
  await page.setViewportSize({width:390,height:844});
  report.demoNames=[];
- const names=['虹底','白金底','金底','银底','虹极','上虹玩家','新手','全理论值'];
+ const names=['虹底','虹极底','白金底','金底','银底','虹极','上虹玩家','新手','全理论值'];
  const presets=production?[['sample-rainbow',names[0]],['theory-versex',names.at(-1)]]:
-  ['sample-rainbow','sample-platina','sample-gold','sample-silver','sample-extreme92','sample-entry92','sample-15892','theory-versex'].map((id,i)=>[id,names[i]]);
+  ['sample-rainbow','sample-kiwami','sample-platina','sample-gold','sample-silver','sample-extreme92','sample-entry92','sample-15892','theory-versex'].map((id,i)=>[id,names[i]]);
  for(const [id,name] of presets){
   await page.locator('#guestDemoPreset').selectOption(id);
   await page.waitForFunction(id=>current?.demoId===id&&!queryBusy,id);

@@ -55,10 +55,12 @@ function resolveSyncedAvatarPreferences(payload,old={}){
  const syncedBoard=normalizePossessionBoard108(payload?.player?.rating_possession);
  const curBoard=normalizePossessionBoard108(next.board);
  const curIdx=boardOrder.indexOf(curBoard),syncIdx=boardOrder.indexOf(syncedBoard);
- if(syncIdx>curIdx&&!old?.boardManual){
-  next.board=syncedBoard;delete next.boardManual;changed=true;
- }else if(curIdx>syncIdx&&(!old?.boardManual||syncedBoard!=='none')){
-  next.board=syncedBoard;delete next.boardManual;changed=true;
+ if(curBoard!=='kiwami'){
+  if(syncIdx>curIdx&&!old?.boardManual){
+   next.board=syncedBoard;delete next.boardManual;changed=true;
+  }else if(curIdx>syncIdx&&(!old?.boardManual||syncedBoard!=='none')){
+   next.board=syncedBoard;delete next.boardManual;changed=true;
+  }
  }
  if(syncedBoard!=='none'){
   if(next._syncedBoard!==syncedBoard){next._syncedBoard=syncedBoard;changed=true;}

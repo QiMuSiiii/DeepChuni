@@ -1,4 +1,4 @@
-// The five possession boards on a canvas. Shared by the export pictures, the renderer and the annual report.
+// The six possession boards on a canvas. Shared by the export pictures, the renderer and the annual report.
 function shareCanvasRound(ctx,x,y,w,h,r=18){
  ctx.beginPath();if(typeof ctx.roundRect==='function')ctx.roundRect(x,y,w,h,r);else{const k=Math.min(r,w/2,h/2);ctx.moveTo(x+k,y);ctx.arcTo(x+w,y,x+w,y+h,k);ctx.arcTo(x+w,y+h,x,y+h,k);ctx.arcTo(x,y+h,x,y,k);ctx.arcTo(x,y,x+w,y,k);ctx.closePath();}
 }
@@ -13,35 +13,43 @@ const SHARE_BOARD_STYLES108={
  },
  silver:{
   id:'silver',label:'银底',badge:'银底',en:'SILVER',
-  stops:['#fafdff','#d2effd','#f4fbff','#a2dcf8','#e4f7ff'],
-  border:'#6eb9dc',ink:'#10354b',muted:'#285670',accent:'#0284c7',
-  cutDark:'rgba(56, 165, 214, 0.08)',cutBright:'rgba(255, 255, 255, 0.58)',
-  frostBg:'rgba(248, 253, 255, 0.42)',kpiBg:'rgba(255, 255, 255, 0.78)',
-  shadow:'rgba(56, 165, 214, 0.28)',pillBg:'rgba(248, 253, 255, 0.92)'
+  stops:['#52b2dc','#6ac5e8','#82d8f5','#c8f3ff','#9de4fc','#72d2f4','#58c0e8'],
+  border:'#3a99c9',ink:'#0a2a3f',muted:'#17435e',accent:'#035e8f',
+  cutDark:'rgba(20, 108, 162, 0.14)',cutBright:'rgba(226, 250, 255, 0.50)',
+  frostBg:'rgba(244, 252, 255, 0.56)',kpiBg:'rgba(255, 255, 255, 0.82)',
+  shadow:'rgba(38, 146, 202, 0.30)',pillBg:'rgba(244, 252, 255, 0.94)'
  },
  gold:{
   id:'gold',label:'金底',badge:'金底',en:'GOLD',
-  stops:['#fffee8','#ffe46e','#fff9c8','#ffd038','#fff4ac'],
-  border:'#e4a914',ink:'#4a2d03',muted:'#70490c',accent:'#b45309',
-  cutDark:'rgba(217, 152, 12, 0.08)',cutBright:'rgba(255, 255, 255, 0.56)',
-  frostBg:'rgba(255, 254, 244, 0.40)',kpiBg:'rgba(255, 254, 246, 0.80)',
-  shadow:'rgba(224, 152, 12, 0.28)',pillBg:'rgba(255, 253, 238, 0.92)'
+  stops:['#d69d00','#e6b200','#f2c404','#fff36b','#ffe638','#f5cd08','#dfa800'],
+  border:'#b87e00',ink:'#381e00',muted:'#5c3502',accent:'#8f4000',
+  cutDark:'rgba(154, 92, 0, 0.16)',cutBright:'rgba(255, 250, 182, 0.52)',
+  frostBg:'rgba(255, 253, 236, 0.56)',kpiBg:'rgba(255, 254, 242, 0.84)',
+  shadow:'rgba(184, 122, 0, 0.34)',pillBg:'rgba(255, 252, 232, 0.94)'
  },
  platina:{
   id:'platina',label:'白金底',badge:'白金底',en:'PLATINA',
-  stops:['#ffffff','#fffff7','#fff5d8','#ffe9b0','#fff4d8','#fffdf5'],
-  border:'#d4b970',ink:'#382a14',muted:'#665132',accent:'#9a6d18',
-  cutDark:'rgba(212, 185, 112, 0.10)',cutBright:'rgba(255, 255, 255, 0.72)',
-  frostBg:'rgba(255, 253, 245, 0.46)',kpiBg:'rgba(255, 253, 246, 0.84)',
-  shadow:'rgba(212, 185, 112, 0.30)',pillBg:'rgba(255, 252, 242, 0.95)'
+  stops:['#ecd084','#f3da96','#f8e4ad','#fffef5','#fff6d9','#f7e2a8','#ecd084'],
+  border:'#c8a656',ink:'#36260c',muted:'#5e4722',accent:'#8c5f0f',
+  cutDark:'rgba(176, 138, 56, 0.14)',cutBright:'rgba(255, 254, 246, 0.68)',
+  frostBg:'rgba(255, 253, 244, 0.58)',kpiBg:'rgba(255, 253, 246, 0.86)',
+  shadow:'rgba(186, 152, 74, 0.30)',pillBg:'rgba(255, 252, 242, 0.95)'
  },
  rainbow:{
   id:'rainbow',label:'虹底',badge:'虹底',en:'RAINBOW',
-  stops:['#ffdef9','#e0d4ff','#c4f0ff','#befce0','#fff7ba','#ffdce9'],
-  border:'#b49ef0',ink:'#241942',muted:'#4b3d70',accent:'#d91c7c',
-  cutDark:'rgba(139, 92, 246, 0.07)',cutBright:'rgba(255, 255, 255, 0.62)',
-  frostBg:'rgba(255, 255, 255, 0.42)',kpiBg:'rgba(255, 255, 255, 0.80)',
-  shadow:'rgba(154, 122, 232, 0.28)',pillBg:'rgba(255, 255, 255, 0.92)'
+  stops:['#ebb6f8','#f5bfe8','#dfc6fa','#bce0fc','#9bf1e2','#8aecce'],
+  border:'#a88be6',ink:'#241740',muted:'#47366b',accent:'#b82570',
+  cutDark:'rgba(139, 92, 246, 0.10)',cutBright:'rgba(255, 255, 255, 0.56)',
+  frostBg:'rgba(255, 255, 255, 0.54)',kpiBg:'rgba(255, 255, 255, 0.82)',
+  shadow:'rgba(148, 114, 224, 0.30)',pillBg:'rgba(255, 255, 255, 0.93)'
+ },
+ kiwami:{
+  id:'kiwami',label:'虹极底',badge:'虹极底',en:'KIWAMI',
+  stops:['#d862ff','#ff5c93','#ff9b42','#ffeb4d','#6af0a4','#3cd4ff','#5aa2ff'],
+  border:'#c248f0',ink:'#1c1030',muted:'#3a2158',accent:'#a2156e',
+  cutDark:'rgba(124, 34, 186, 0.14)',cutBright:'rgba(255, 255, 255, 0.58)',
+  frostBg:'rgba(255, 255, 255, 0.60)',kpiBg:'rgba(255, 255, 255, 0.86)',
+  shadow:'rgba(176, 68, 226, 0.34)',pillBg:'rgba(255, 255, 255, 0.94)'
  }
 };
 function shareBoardSpec108(board,theme){
@@ -102,13 +110,25 @@ function shareCanvasBoard(ctx,model,x,y,w,h,radius=26){
  // Authentic diagonal crystal cuts & luminous specular beams clipped to board
  ctx.save();shareCanvasRound(ctx,x,y,w,h,radius);ctx.clip();
  if(bs.id==='platina'){
-  // Official Platinum: ivory-white crown + pale champagne pearl corners (no silver-blue wash)
-  const crown=ctx.createRadialGradient(x+w*0.20,y+h*0.08,10,x+w*0.20,y+h*0.08,w*0.56);
-  crown.addColorStop(0,'rgba(255,255,255,0.96)');crown.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle=crown;ctx.fillRect(x,y,w,h);
-  const pearl=ctx.createRadialGradient(x+w*0.86,y+h*0.18,10,x+w*0.86,y+h*0.18,w*0.48);
-  pearl.addColorStop(0,'rgba(255,242,198,0.58)');pearl.addColorStop(1,'rgba(255,242,198,0)');
+  // Official Platinum: warm champagne cream mirror highlight
+  const pearl=ctx.createRadialGradient(x+w*0.56,y+h*0.24,10,x+w*0.56,y+h*0.24,w*0.52);
+  pearl.addColorStop(0,'rgba(255,253,242,0.52)');pearl.addColorStop(1,'rgba(255,244,204,0)');
   ctx.fillStyle=pearl;ctx.fillRect(x,y,w,h);
+ }
+ if(bs.id==='kiwami'){
+  // Official Kiwami: soft bokeh orbs + fine starlight sparkle texture
+  const orbs=[[0.18,0.34,0.065,0.22],[0.46,0.22,0.055,0.24],[0.74,0.44,0.075,0.22],[0.32,0.74,0.06,0.20],[0.86,0.72,0.05,0.22]];
+  for(const [ox,oy,or,oa] of orbs){
+   const r=Math.max(12,Math.min(w,h)*or),rg=ctx.createRadialGradient(x+w*ox,y+h*oy,0,x+w*ox,y+h*oy,r);
+   rg.addColorStop(0,`rgba(255,255,255,${oa})`);rg.addColorStop(1,'rgba(255,255,255,0)');
+   ctx.fillStyle=rg;ctx.fillRect(x+w*ox-r,y+h*oy-r,r*2,r*2);
+  }
+  const stars=[[0.11,0.22,2.2],[0.24,0.68,2.0],[0.37,0.30,1.8],[0.52,0.16,2.4],[0.63,0.64,2.1],[0.78,0.26,2.5],[0.89,0.58,1.9],[0.93,0.82,1.7],[0.16,0.84,1.8],[0.69,0.84,2.0]];
+  for(const [sx,sy,sr] of stars){
+   const px=x+w*sx,py=y+h*sy,sg=ctx.createRadialGradient(px,py,0,px,py,sr*3.2);
+   sg.addColorStop(0,'rgba(255,255,255,0.95)');sg.addColorStop(0.35,'rgba(255,255,255,0.42)');sg.addColorStop(1,'rgba(255,255,255,0)');
+   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(px,py,sr*3.2,0,Math.PI*2);ctx.fill();
+  }
  }
  // Subtle diagonal crystal shadow cut
  ctx.fillStyle=bs.cutDark;

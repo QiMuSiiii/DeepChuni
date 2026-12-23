@@ -4480,52 +4480,73 @@ html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):no
   --rim144-opacity: 0.78;
 }
 html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview).possession-silver:not(.theoretical-profile) {
-  --fx144-c1: rgba(255, 255, 255, 0.98);
-  --fx144-c2: rgba(186, 230, 253, 0.62);
-  --fx144-c3: rgba(125, 211, 252, 0.44);
-  --fx144-dark: rgba(56, 165, 214, 0.06);
-  --rim144-c1: #ffffff;
-  --rim144-c2: #7dd3fc;
-  --rim144-c3: #bae6fd;
-  --rim144-c4: #e0f2fe;
+  --fx144-c1: rgba(236, 252, 255, 0.96);
+  --fx144-c2: rgba(164, 234, 255, 0.56);
+  --fx144-c3: rgba(96, 206, 246, 0.42);
+  --fx144-dark: rgba(22, 114, 168, 0.10);
+  --rim144-c1: #e8fbff;
+  --rim144-c2: #62cef5;
+  --rim144-c3: #a8ebff;
+  --rim144-c4: #38a8dc;
   --rim144-opacity: 0.92;
 }
 html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview).possession-gold:not(.theoretical-profile) {
-  --fx144-c1: rgba(255, 249, 204, 0.44);
-  --fx144-c2: rgba(255, 224, 92, 0.30);
-  --fx144-c3: rgba(230, 158, 4, 0.24);
-  --fx144-dark: rgba(168, 102, 0, 0.08);
-  --rim144-c1: #fff6b8;
+  --fx144-c1: rgba(255, 250, 194, 0.62);
+  --fx144-c2: rgba(255, 232, 92, 0.40);
+  --fx144-c3: rgba(230, 162, 4, 0.28);
+  --fx144-dark: rgba(154, 92, 0, 0.12);
+  --rim144-c1: #fff7b2;
   --rim144-c2: #facc15;
   --rim144-c3: #d97706;
   --rim144-c4: #fde047;
   --rim144-opacity: 0.96;
 }
 html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview).possession-platina:not(.theoretical-profile) {
-  --fx144-c1: rgba(255, 255, 255, 1);
-  --fx144-c2: rgba(255, 244, 206, 0.62);
-  --fx144-c3: rgba(224, 242, 254, 0.58);
-  --fx144-dark: rgba(206, 176, 108, 0.04);
-  --rim144-c1: #ffffff;
-  --rim144-c2: #fde68a;
+  --fx144-c1: rgba(255, 254, 246, 0.98);
+  --fx144-c2: rgba(255, 240, 186, 0.62);
+  --fx144-c3: rgba(246, 224, 158, 0.50);
+  --fx144-dark: rgba(176, 138, 56, 0.10);
+  --rim144-c1: #fffef4;
+  --rim144-c2: #f4d684;
   --rim144-c3: #ffffff;
-  --rim144-c4: #e0f2fe;
+  --rim144-c4: #edd082;
   --rim144-opacity: 0.94;
 }
 html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview).possession-rainbow:not(.theoretical-profile) {
-  --fx144-c1: rgba(255, 255, 255, 0.98);
-  --fx144-c2: rgba(244, 114, 182, 0.46);
-  --fx144-c3: rgba(125, 211, 252, 0.50);
-  --fx144-dark: rgba(139, 92, 246, 0.05);
+  --fx144-c1: rgba(255, 255, 255, 0.96);
+  --fx144-c2: rgba(244, 152, 214, 0.44);
+  --fx144-c3: rgba(128, 232, 220, 0.46);
+  --fx144-dark: rgba(139, 92, 246, 0.08);
   --rim144-c1: #ffffff;
-  --rim144-c2: #f472b6;
-  --rim144-c3: #38bdf8;
-  --rim144-c4: #34d399;
+  --rim144-c2: #f4a4dc;
+  --rim144-c3: #90d8fc;
+  --rim144-c4: #7eedd0;
   --rim144-opacity: 0.96;
+}
+html:root body :is(.player-home.compact-profile, .board-preview).possession-kiwami:not(.theoretical-profile) {
+  --fx144-c1: rgba(255, 255, 255, 1);
+  --fx144-c2: rgba(255, 86, 152, 0.58);
+  --fx144-c3: rgba(56, 214, 255, 0.58);
+  --fx144-dark: rgba(124, 34, 186, 0.10);
+  --fx144-after-inset: 0;
+  --fx144-after-bg:
+    radial-gradient(circle at 14% 26%, rgba(255, 255, 255, 0.96) 0 1.8px, rgba(255, 224, 246, 0.34) 4.5px, transparent 9px),
+    radial-gradient(circle at 36% 74%, rgba(255, 255, 255, 0.92) 0 1.6px, rgba(255, 248, 196, 0.32) 4px, transparent 8px),
+    radial-gradient(circle at 54% 22%, rgba(255, 255, 255, 0.98) 0 2px, rgba(212, 255, 240, 0.34) 5px, transparent 10px),
+    radial-gradient(circle at 74% 64%, rgba(255, 255, 255, 0.94) 0 1.8px, rgba(196, 242, 255, 0.36) 4.5px, transparent 9px),
+    radial-gradient(circle at 88% 28%, rgba(255, 255, 255, 0.96) 0 1.7px, rgba(224, 208, 255, 0.32) 4px, transparent 8px),
+    linear-gradient(66deg, transparent 43%, var(--fx144-c1) 49.5%, var(--fx144-c2) 51.2%, transparent 56%);
+  --fx144-after-anim: net-sparkle-twinkle 2.1s ease-in-out infinite alternate;
+  --fx144-after-opacity: 0.82;
+  --rim144-c1: #fff6b8;
+  --rim144-c2: #ff4f9a;
+  --rim144-c3: #35d4ff;
+  --rim144-c4: #6af0a4;
+  --rim144-opacity: 1;
 }
 
 /* FX 1 Primary Prism Blade (::before) */
-html:root body:not(.lowmotion):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile)::before {
+html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"])::before {
   content: '' !important;
   position: absolute !important;
   inset: -35% -80% !important;
@@ -4554,31 +4575,31 @@ html:root body:not(.lowmotion):not(#_):not(#__) :is(.player-home.compact-profile
 }
 
 /* FX 1 Counter-Angle Prism Blade (::after) */
-html:root body:not(.lowmotion):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile)::after {
+html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"])::after {
   content: '' !important;
   position: absolute !important;
-  inset: -35% -80% !important;
-  top: -35% !important;
-  left: -80% !important;
+  inset: var(--fx144-after-inset, -35% -80%) !important;
+  top: var(--fx144-after-inset, -35%) !important;
+  left: var(--fx144-after-inset, -80%) !important;
   width: auto !important;
   height: auto !important;
   z-index: 2 !important;
   pointer-events: none !important;
   border: 0 !important;
-  background-image: linear-gradient(
+  background-image: var(--fx144-after-bg, linear-gradient(
     66deg,
     transparent 44%,
     var(--fx144-c1) 49.6%,
     var(--fx144-c2) 51%,
     transparent 55%
-  ) !important;
-  opacity: 0;
+  )) !important;
+  opacity: var(--fx144-after-opacity, 0);
   will-change: auto !important;
-  animation: board-blade-counter144 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite !important;
+  animation: var(--fx144-after-anim, board-blade-counter144 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite) !important;
 }
 
 /* FX 4 Orbital Conic Energy Rim (.board-orbital-rim144) */
-html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144 {
+html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"]) > .board-orbital-rim144 {
   position: absolute !important;
   inset: 0 !important;
   border-radius: inherit !important;
@@ -4592,7 +4613,7 @@ html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview
   mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
 }
-html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before {
+html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"]) > .board-orbital-rim144::before {
   content: '' !important;
   position: absolute !important;
   width: 240% !important;
@@ -4621,10 +4642,14 @@ html:root body:not(#_):not(#__) :is(.player-home.compact-profile, .board-preview
 }
 
 /* Strict Low-Motion, Reduced-Motion, Hidden & Offscreen Pause Contract */
-html:root body.lowmotion:not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144 {
+html:root :is(body.lowmotion, body[data-low-motion="1"]):not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144,
+html[data-low-motion="1"] body :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144,
+[data-low-motion="1"] :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144 {
   display: none !important;
 }
-html:root body.lowmotion:not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before {
+html:root :is(body.lowmotion, body[data-low-motion="1"]):not(#_):not(#__):not(#___):not(#____) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before,
+html[data-low-motion="1"] body :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before,
+[data-low-motion="1"] :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile) > .board-orbital-rim144::before {
   animation: none !important;
   will-change: auto !important;
 }
@@ -4658,8 +4683,8 @@ html:root body.is-scrolling227:not(#_):not(#__):not(#___):not(#____) .board-orbi
      FX1 + FX4 motion.
    - Stops background board preview animations inside open #profileEditor so picking trophies is 120fps smooth. */
 @media (max-width: 760px) {
-  html:root body:not(.lowmotion):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile)::before,
-  html:root body:not(.lowmotion):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile)::after {
+  html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not([data-low-motion="1"])::before,
+  html:root:not([data-low-motion="1"]) body:not(.lowmotion):not([data-low-motion="1"]):not(#_):not(#__) :is(.player-home.compact-profile, .board-preview):not(.theoretical-profile):not(.possession-kiwami):not([data-low-motion="1"])::after {
     inset: -12% -28% !important;
     top: -12% !important;
     left: -28% !important;

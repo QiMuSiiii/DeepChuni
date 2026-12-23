@@ -1069,7 +1069,7 @@ html:root body[data-art-theme="star"] .rating-tone.rating-purple {
   -webkit-text-fill-color: #e9d5ff;
   text-shadow: 0 1px 8px rgba(168, 85, 247, 0.36);
 }
-html:root body[data-art-theme="star"] :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), .board-silver, .board-gold, .board-platina, .board-rainbow) .rating-tone.rating-purple {
+html:root body[data-art-theme="star"] :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow, .possession-kiwami):not(.theoretical-profile), .board-silver, .board-gold, .board-platina, .board-rainbow, .board-kiwami) .rating-tone.rating-purple {
   color: #581c87;
   -webkit-text-fill-color: #581c87;
   text-shadow: none;
@@ -1081,7 +1081,7 @@ html:root body[data-art-theme="star"] .rating-label-purple {
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-html:root body[data-art-theme="star"] :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow):not(.theoretical-profile), .board-silver, .board-gold, .board-platina, .board-rainbow) .rating-label-purple {
+html:root body[data-art-theme="star"] :is(.compact-profile:is(.possession-silver, .possession-gold, .possession-platina, .possession-rainbow, .possession-kiwami):not(.theoretical-profile), .board-silver, .board-gold, .board-platina, .board-rainbow, .board-kiwami) .rating-label-purple {
   background: none;
   color: #581c87;
   -webkit-text-fill-color: #581c87;
@@ -1515,16 +1515,16 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .advice-lamp-ba
 
 /* Leaderboard (Dark-Style Only board-none; Preserve Authentic Metallic Silver/Gold/Platina/Rainbow Rows!) */
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):is(.board-none, .is-notice),
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow),
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami),
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) {
   background: linear-gradient(148deg, rgba(43, 14, 22, 0.94) 0%, rgba(29, 10, 15, 0.92) 100%) !important;
   border-color: rgba(251, 191, 36, 0.34) !important;
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow) :is(.lb-player-name107, .lb-player-name-row107, .lb-player-name-row107 b, .lb-my-name-line107, .lb-my-name-line107 b) {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):is(.board-silver, .board-gold, .board-platina, .board-rainbow, .board-kiwami) :is(.lb-player-name107, .lb-player-name-row107, .lb-player-name-row107 b, .lb-my-name-line107, .lb-my-name-line107 b) {
   color: var(--board-ink, #1f1b2e) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) :is(
   .lb-player-name107,
   .lb-player-name-row107,
   .lb-player-name-row107 b,
@@ -1536,32 +1536,32 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107,
 ) {
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-rank-box107:not(.rank-1):not(.rank-2):not(.rank-3) {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) .lb-rank-box107:not(.rank-1):not(.rank-2):not(.rank-3) {
   background: rgba(20, 7, 11, 0.94) !important;
   border: 1px solid rgba(251, 191, 36, 0.38) !important;
   color: #fef3c7 !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-rank-box107:not(.rank-1):not(.rank-2):not(.rank-3) .lb-rank-num107 {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-row107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) .lb-rank-box107:not(.rank-1):not(.rank-2):not(.rank-3) .lb-rank-num107 {
   color: #fef3c7 !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-lv-tag107.player-level-badge {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) .lb-lv-tag107.player-level-badge {
   background: rgba(20, 7, 11, 0.92) !important;
   border: 1px solid rgba(251, 191, 36, 0.44) !important;
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-avatar107 {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) .lb-avatar107 {
   background: #1c080f !important;
   border-color: rgba(251, 191, 36, 0.44) !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-my-rank-pill107 {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) .lb-my-rank-pill107 {
   background: rgba(20, 7, 11, 0.94) !important;
   border: 1px solid rgba(251, 191, 36, 0.48) !important;
   color: #fff8ec !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) .lb-my-tag107 {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) .lb-my-banner107:not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) .lb-my-tag107 {
   color: #fde047 !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) :is(
   .lb-row-metric107 small:where(:not(.lb-grade-pill139)),
   .lb-my-meta107,
   .lb-my-sub107,
@@ -1570,35 +1570,35 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107,
 ) {
   color: #c4a892 !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139 {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139 {
   background: rgba(33, 11, 17, 0.92) !important;
   border-color: rgba(224, 160, 146, 0.36) !important;
   color: #cbd5e1 !important;
   box-shadow: none !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sss {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sss {
   background: linear-gradient(110deg, rgba(251, 191, 36, 0.22) 0%, rgba(244, 114, 182, 0.22) 54%, rgba(192, 132, 252, 0.24) 100%) !important;
   border-color: rgba(251, 191, 36, 0.52) !important;
   color: #fde68a !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sssp {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-sssp {
   background: linear-gradient(110deg, rgba(244, 114, 182, 0.22) 0%, rgba(251, 191, 36, 0.20) 50%, rgba(56, 189, 248, 0.24) 100%) !important;
   border-color: rgba(56, 189, 248, 0.50) !important;
   color: #bae6fd !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-ajc {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) :is(.lb-row107, .lb-my-banner107.is-ranked, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) :is(.lb-row-metric107, .lb-my-metric107) small.lb-grade-pill139.tone-ajc {
   background: linear-gradient(108deg, rgba(253, 224, 71, 0.26) 0%, rgba(244, 63, 94, 0.24) 38%, rgba(56, 189, 248, 0.24) 72%, rgba(192, 132, 252, 0.26) 100%) !important;
   border-color: rgba(253, 224, 71, 0.60) !important;
   color: #fef08a !important;
 }
-html:root body[data-art-theme="star"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-main-val107, .lb-my-val107):is(.tone-ajc, .tone-sssp) {
+html:root body[data-art-theme="star"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) :is(.lb-main-val107, .lb-my-val107):is(.tone-ajc, .tone-sssp) {
   background-image: linear-gradient(105deg, #fda4af 0%, #fef08a 24%, #7dd3fc 52%, #c4b5fd 78%, #fbcfe8 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
-html:root body[data-art-theme="star"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow) :is(.lb-main-val107, .lb-my-val107).tone-sss {
+html:root body[data-art-theme="star"] :is(.lb-row107, .lb-my-banner107):not(.board-silver):not(.board-gold):not(.board-platina):not(.board-rainbow):not(.board-kiwami) :is(.lb-main-val107, .lb-my-val107).tone-sss {
   background-image: linear-gradient(108deg, #fef08a 0%, #fffbeb 26%, #fbbf24 52%, #fb7185 80%, #f472b6 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -2114,7 +2114,7 @@ html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDia
   border-color: rgba(251, 191, 36, 0.44) !important;
   color: #fef08a !important;
 }
-html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-board-pill108:is(.is-board-silver, .is-board-gold, .is-board-platina, .is-board-rainbow) {
+html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .export-board-pill108:is(.is-board-silver, .is-board-gold, .is-board-platina, .is-board-rainbow, .is-board-kiwami) {
   color: #241b3a !important;
 }
 html:root body[data-art-theme="star"]:not(#_):not(#__):not(#___) #shareExportDialog .share-export-preview.export-preview-stage108 {
