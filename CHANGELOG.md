@@ -8,7 +8,7 @@
   - **主页称号牌**（`src/arcade-hud141.css`）：桌面宽度下上下居中。默认主题上下间距由 15 / 10 px 改为 12.5 / 12.5 px，简洁版由 17 / 10 px 改为 14.5 / 12.5 px，名片高度不变；文字、图片和全理论称号一致，手机布局不变（#56）。
   - **上榜设置**（`src/ui-system.css`）：「Rating 榜」一列至少留出自身内容的宽度，系统字体较宽时不再裁掉 2–4 px（#130）。
 - 验证：三端构建与 SHA-256 校验、`dx:doctor`、`debt-check`；恢复称号牌居中测试（改名 `profile-title-centering-browser`，名片宽度按现行规范核对“与工作区同宽”）与 `v159-encyclopedia`，测试排除项清零并固定为 0；`v280-catalog-browser`、`leaderboard-settings-browser` 恢复通过，后者改为打印全部失败布局；五种视口 × 四种主题实测称号牌，六种视口 × 三种主题（含加宽字体）实测上榜设置。
-- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，无数据库迁移。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，无数据库迁移。称号牌与上榜设置随部署生效；国服版本列表与称号图鉴由线上优先读取的 R2 曲库副本提供，需运行 `node scripts/sync-r2-catalog223.mjs` 后才生效，进度见 #129。
 - 已知限制：称号图鉴只列出已确认的 150 级奖励，这 20 个角色的 200 级奖励尚无资料。
 
 # v373 · 好友码默认保持隐藏，修复开放 API 密钥验证
