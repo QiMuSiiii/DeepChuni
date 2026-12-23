@@ -75,6 +75,7 @@
   color: var(--ad-ink-2);
   line-height: 1.55;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .ch-pill {
@@ -401,13 +402,21 @@
 }
 
 #chDescInput {
+  display: block;
+  grid-column: 1 / -1;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 170px;
+  margin-bottom: 12px;
+  box-sizing: border-box;
   resize: vertical;
   font: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
+  line-height: 1.6;
   border: 1px solid var(--ad-border);
   border-radius: 10px;
-  padding: 8px 11px;
+  padding: 10px 12px;
   background: #ffffff;
   color: var(--ad-ink);
 }
@@ -640,6 +649,7 @@ details.ch-reward-note > summary {
   font-size: 12px;
   color: var(--ad-ink-2);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .ch-proof-thumbs {

@@ -93,7 +93,7 @@ function ensureAdminChallengeDialogs(){
      <label>排序（越小越前）<input id="chSortInput" type="number" min="-999" max="999" step="1" value="0"></label>
     </div>
     <label for="chDescInput">课题说明（可选）</label>
-    <textarea id="chDescInput" rows="2" maxlength="600" placeholder="可补充活动规则、奖励兑换方式或截图要求…"></textarea>
+    <textarea id="chDescInput" rows="7" maxlength="600" placeholder="可补充活动规则、奖励兑换方式或截图要求…"></textarea>
     <div class="ch-editor-sec-head">
      <label>开始时间（留空不限）<input id="chStartsAt" type="datetime-local" step="1"></label>
      <label>结束时间（留空不限）<input id="chEndsAt" type="datetime-local" step="1"></label>

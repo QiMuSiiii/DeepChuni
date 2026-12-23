@@ -25,9 +25,10 @@ assert.doesNotMatch(adCss,/!important|:not\(#_/,'admin-challenges.css must not u
 const serverSrc=await readFile('src/challenges-server.js','utf8');
 const pureSandbox={Map,Set,Array,Object,Number,String,Math,Date,JSON,RegExp};
 const pureCode=serverSrc.slice(0,serverSrc.indexOf('async function reconcileChallengesAfterSync'))
- +'\nthis.evaluateChallengeRecents=evaluateChallengeRecents;this.compareChallengeTiers=compareChallengeTiers;';
+ +'\nthis.evaluateChallengeRecents=evaluateChallengeRecents;this.compareChallengeTiers=compareChallengeTiers;this.challengeCleanText=challengeCleanText;';
 vm.runInNewContext(pureCode,pureSandbox);
-const {evaluateChallengeRecents}=pureSandbox;
+const {evaluateChallengeRecents,challengeCleanText}=pureSandbox;
+assert.equal(challengeCleanText('第一行\r\n\r\n第二行\r第三行\n第四行',600,true),'第一行\n\n第二行\n第三行\n第四行','challengeCleanText(allowNewlines=true) must preserve newlines and normalize CRLF/CR to LF');
 
 const sampleChallenge={
  id:'ch_unit',
@@ -228,8 +229,28 @@ try{
  await adminPage.locator('#chAdminCreateBtn').waitFor();
  await adminPage.locator('#chAdminCreateBtn').click();
  await adminPage.locator('#challengeEditorDialog[open]').waitFor();
+ // Verify #chDescInput is a full-width tall textarea on desktop & mobile
+ for(const [lbl,vw,vh] of [['desktop',1440,900],['mobile',390,844]]){
+  await adminPage.setViewportSize({width:vw,height:vh});
+  await adminPage.waitForTimeout(60);
+  const taBox=await adminPage.evaluate(()=>{
+   const form=document.getElementById('chEditorForm');
+   const ta=document.getElementById('chDescInput');
+   if(!form||!ta)return null;
+   const fr=form.getBoundingClientRect();
+   const tr=ta.getBoundingClientRect();
+   return {tag:ta.tagName,formW:fr.width,taW:tr.width,taH:tr.height,resize:getComputedStyle(ta).resize};
+  });
+  assert.ok(taBox,`#chDescInput missing at ${lbl}`);
+  assert.equal(taBox.tag,'TEXTAREA',`#chDescInput must be textarea at ${lbl}`);
+  assert.ok(taBox.taW>=taBox.formW*0.95,`#chDescInput width (${taBox.taW}px) < 95% of form width (${taBox.formW}px) at ${lbl}`);
+  assert.ok(taBox.taH>=150,`#chDescInput height (${taBox.taH}px) < 150px at ${lbl}`);
+  assert.equal(taBox.resize,'vertical',`#chDescInput resize must be vertical at ${lbl}`);
+ }
+ await adminPage.setViewportSize({width:1440,height:900});
+ const multiLineChallengeDesc='连续完成下方 3 首谱面（顺序不限）。\n\n【游玩规则】\n· 必须连续 3 首完成\n· 按连打总分与达成灯颁发对应奖励';
  await adminPage.locator('#chTitleInput').fill('测试站第一期 · 14+ 三连击课题');
- await adminPage.locator('#chDescInput').fill('连续完成下方 3 首谱面（顺序不限），按连打总分与达成灯颁发对应奖励。');
+ await adminPage.locator('#chDescInput').fill(multiLineChallengeDesc);
 
  // Pick 3 real songs from catalog results in the editor
  await adminPage.locator('#chSongResults .ch-pick-diff-btn').first().waitFor();
@@ -263,6 +284,17 @@ try{
  await adminPage.locator('#chEditorSubmit').click();
  await adminPage.locator('.ch-admin-card').first().waitFor();
  assert.ok((await adminPage.locator('.ch-admin-card').first().textContent()).includes('测试站第一期 · 14+ 三连击课题'));
+ const adminDescCheck=await adminPage.evaluate(()=>{
+  const el=document.querySelector('.ch-admin-card .ch-admin-desc');
+  if(!el)return null;
+  const cs=getComputedStyle(el);
+  const r=el.getBoundingClientRect();
+  return {whiteSpace:cs.whiteSpace,overflowWrap:cs.overflowWrap,h:r.height,lh:parseFloat(cs.lineHeight)||18,text:el.textContent||''};
+ });
+ assert.ok(adminDescCheck,'Admin challenge card description must render');
+ assert.equal(adminDescCheck.whiteSpace,'pre-wrap','Admin challenge desc must preserve newlines');
+ assert.ok(adminDescCheck.text.includes('\n'),'Admin challenge desc text must contain \\n');
+ assert.ok(adminDescCheck.h>=adminDescCheck.lh*3.5,`Admin multi-line desc height (${adminDescCheck.h}px) too short`);
  if(SCRATCH_DIR){
   await mkdir(SCRATCH_DIR,{recursive:true});
   await adminPage.screenshot({path:path.join(SCRATCH_DIR,'admin-challenges-list.png'),fullPage:true});
@@ -364,6 +396,23 @@ try{
  }
  await playerPage.locator('#homeChallengeEntry').click();
  await playerPage.locator('#activityPage:not([hidden]) .ah-card').first().waitFor({timeout:15000});
+
+ // Verify multi-line challenge description preserves newlines and never overflows on desktop & mobile
+ const hubDescCheck=await playerPage.evaluate(()=>{
+  const card=document.querySelector('#activityPage .ah-card');
+  const el=card?.querySelector('.ah-challenge-desc');
+  if(!card||!el)return null;
+  const cs=getComputedStyle(el);
+  const r=el.getBoundingClientRect();
+  const cr=card.getBoundingClientRect();
+  return {whiteSpace:cs.whiteSpace,overflowWrap:cs.overflowWrap,h:r.height,lh:parseFloat(cs.lineHeight)||18,overflow:r.right>cr.right+1,text:el.textContent||''};
+ });
+ assert.ok(hubDescCheck,'Activity Hub challenge description must render');
+ assert.equal(hubDescCheck.whiteSpace,'pre-wrap','Activity Hub challenge desc must use white-space: pre-wrap');
+ assert.equal(hubDescCheck.overflowWrap,'anywhere','Activity Hub challenge desc must use overflow-wrap: anywhere');
+ assert.ok(hubDescCheck.text.includes('\n'),'Activity Hub challenge desc must preserve \\n');
+ assert.ok(hubDescCheck.h>=hubDescCheck.lh*3.5,`Activity Hub multi-line desc height (${hubDescCheck.h}px) must be clearly taller than single line`);
+ assert.equal(hubDescCheck.overflow,false,'Activity Hub challenge desc must not overflow card');
 
  // Verify Activity Hub layout has zero horizontal overflow on desktop & mobile
  for(const [lbl,w,h] of [['hub-1440',1440,900],['hub-390',390,844],['hub-320',320,568]]){

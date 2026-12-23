@@ -224,7 +224,7 @@ function renderChallengesView(){
    <div class="ah-card-head">
     <div>
      <h3 class="ah-card-title">${hEsc(ch.title)}</h3>
-     ${ch.description?`<p class="ah-card-desc">${hEsc(ch.description)}</p>`:''}
+     ${ch.description?`<p class="ah-card-desc ah-challenge-desc">${hEsc(ch.description)}</p>`:''}
     </div>
     <div class="ah-badges">
      <span class="ah-pill">${hEsc(ruleLabel)}</span>

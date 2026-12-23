@@ -147,7 +147,8 @@ function challengeSongCatalogMap(){
 }
 
 function challengeCleanText(raw,maxLen,allowNewlines=false){
- const str=String(raw??'').replace(allowNewlines?/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g:/[\x00-\x1F\x7F]/g,'').trim();
+ const normalized=allowNewlines?String(raw??'').replace(/\r\n?/g,'\n'):String(raw??'');
+ const str=normalized.replace(allowNewlines?/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g:/[\x00-\x1F\x7F]/g,'').trim();
  return str.slice(0,maxLen);
 }
 

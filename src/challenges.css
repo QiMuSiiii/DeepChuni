@@ -227,6 +227,7 @@
     line-height: 1.5;
     color: var(--ds-ink-2, #475569);
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     text-wrap: pretty;
   }
 

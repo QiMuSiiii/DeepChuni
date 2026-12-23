@@ -135,9 +135,11 @@ try {
   const songsRes = await apiReq('/api/admin/console/challenges/songs?q=', 'GET', undefined, adminCookie);
   const pickSongs = (songsRes.json.songs || []).slice(0, 2);
   assert.ok(pickSongs.length >= 2, 'need at least 2 catalog songs');
+  const multiLineDescInput = '第一行引言说明\r\n\r\n【游玩规则】\n· 连续打出两首指定谱面\n· 达成高档位可累计领取奖励';
+  const multiLineDescExpected = '第一行引言说明\n\n【游玩规则】\n· 连续打出两首指定谱面\n· 达成高档位可累计领取奖励';
   const chCreate = await apiReq('/api/admin/console/challenges', 'POST', {
     title: '第一期 · 正式站连打挑战',
-    description: '连续打出两首指定谱面即可自动解锁奖励',
+    description: multiLineDescInput,
     status: 'active',
     songs: pickSongs.map(s => ({ id: s.id, difficulty: s.difficulties.find(d => d.difficulty === 3)?.difficulty ?? s.difficulties[0].difficulty })),
     tiers: [
@@ -145,6 +147,11 @@ try {
     ]
   }, adminCookie);
   assert.equal(chCreate.status, 201, 'create challenge failed: ' + chCreate.text);
+  assert.equal(chCreate.json.challenge?.description, multiLineDescExpected, 'Admin API must preserve \\n and normalize CRLF in challenge description');
+  const publicChRes = await apiReq('/api/challenges');
+  assert.equal(publicChRes.status, 200);
+  const seededPublicCh = (publicChRes.json?.challenges || []).find(c => c.id === chCreate.json.id);
+  assert.equal(seededPublicCh?.description, multiLineDescExpected, 'Public /api/challenges must preserve \\n in challenge description');
 
   // Verify /api/teams is 404 on prod
   assert.equal((await apiReq('/api/teams')).status, 404, '/api/teams must return 404 on prod');
@@ -272,6 +279,29 @@ try {
 
   await userPage.locator('#activityTabBtn').click();
   await userPage.locator('#activityPage:not([hidden]) .ah-card').first().waitFor({ timeout: 15000 });
+  const cardDescMetrics = await userPage.evaluate(() => {
+    const card = document.querySelector('#activityPage .ah-card');
+    const desc = card?.querySelector('.ah-challenge-desc');
+    if (!card || !desc) return null;
+    const cs = getComputedStyle(desc);
+    const dr = desc.getBoundingClientRect();
+    const cr = card.getBoundingClientRect();
+    const lh = parseFloat(cs.lineHeight) || 18;
+    return {
+      whiteSpace: cs.whiteSpace,
+      overflowWrap: cs.overflowWrap,
+      height: dr.height,
+      lineHeight: lh,
+      overflowCardRight: dr.right > cr.right + 1,
+      text: desc.textContent || ''
+    };
+  });
+  assert.ok(cardDescMetrics, 'Challenge card description element must render');
+  assert.equal(cardDescMetrics.whiteSpace, 'pre-wrap', 'Challenge card description must use white-space: pre-wrap');
+  assert.equal(cardDescMetrics.overflowWrap, 'anywhere', 'Challenge card description must use overflow-wrap: anywhere');
+  assert.ok(cardDescMetrics.text.includes('\n'), 'Challenge card description textContent must retain \\n');
+  assert.ok(cardDescMetrics.height >= cardDescMetrics.lineHeight * 3.5, `Multi-line challenge description height (${cardDescMetrics.height}px) must be clearly taller than single line (lh=${cardDescMetrics.lineHeight}px)`);
+  assert.equal(cardDescMetrics.overflowCardRight, false, 'Challenge card description must not overflow card right edge');
   if (SHOT_DIR) await userPage.screenshot({ path: path.join(SHOT_DIR, '01-prod-activity-challenges.png') });
 
   // Switch to Daily Tasks -> capture before check-in -> click check-in -> verify +10 balance & checked-in state -> capture after
@@ -354,6 +384,27 @@ try {
   // Verify "从收藏品库选择" dialog inside challenge editor renders all 30 xmas-* as crisp xmas-studio canvases (zero Prism fallback)
   await adminPage.locator('#chAdminCreateBtn').click();
   await adminPage.locator('#challengeEditorDialog[open]').waitFor({ timeout: 10000 });
+  const descInputMetrics = await adminPage.evaluate(() => {
+    const form = document.querySelector('#chEditorForm');
+    const ta = document.querySelector('#chDescInput');
+    if (!form || !ta) return null;
+    const fr = form.getBoundingClientRect();
+    const tr = ta.getBoundingClientRect();
+    const cs = getComputedStyle(ta);
+    return {
+      tag: ta.tagName,
+      formW: fr.width,
+      taW: tr.width,
+      taH: tr.height,
+      resize: cs.resize,
+      display: cs.display
+    };
+  });
+  assert.ok(descInputMetrics, '#chDescInput must exist inside #chEditorForm');
+  assert.equal(descInputMetrics.tag, 'TEXTAREA', '#chDescInput must be a <textarea>');
+  assert.ok(descInputMetrics.taW >= descInputMetrics.formW * 0.95, `#chDescInput width (${descInputMetrics.taW}px) must be >= 95% of form width (${descInputMetrics.formW}px)`);
+  assert.ok(descInputMetrics.taH >= 150, `#chDescInput height (${descInputMetrics.taH}px) must be >= 150px`);
+  assert.equal(descInputMetrics.resize, 'vertical', '#chDescInput must allow vertical resize');
   await adminPage.locator('#chTierList [data-pick]').first().click();
   await adminPage.locator('dialog.vault-dialog[open] .vault-options label').first().waitFor({ timeout: 10000 });
   await adminPage.locator('dialog.vault-dialog[open] .vault-filters input[name="query"]').fill('xmas-');

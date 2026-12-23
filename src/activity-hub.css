@@ -229,6 +229,11 @@
     min-width: 0;
   }
 
+  .ah-card-head > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .ah-card-title {
     margin: 0;
     font-size: 16px;
@@ -242,6 +247,13 @@
     font-size: 12px;
     color: var(--ds-ink-2, #475569);
     line-height: 1.5;
+  }
+
+  .ah-challenge-desc {
+    margin-top: 6px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .ah-badges {
