@@ -61,6 +61,18 @@ try{
    assert.match(await page.locator('.ccg-headline').innerText(),/^\d+ 张改了定数：/);
    assert.equal((await page.locator('.ccg-views').boundingBox()).y,top.y,'the tabs stay in place');
   }
+  // The full list holds the B30 before and after; the choice stays when switching between the two scopes.
+  const affected=await page.locator('.ccg-row').count();
+  await page.click('[data-list="full"]');
+  const full=await page.locator('.ccg-last').allInnerTexts();
+  assert.ok(full.length>=30&&full.length>affected);
+  assert.equal(full.filter(t=>!t.includes('掉出')).length,30);
+  assert.equal(full.filter(t=>!t.includes('进 B30')).length,30);
+  await page.click('.ccg-views [data-view="version"]');
+  assert.ok(await page.locator('.ccg-row').count()>=30);
+  await page.click('.ccg-views [data-view="all"]');
+  await page.click('[data-list="changed"]');
+  assert.equal(await page.locator('.ccg-row').count(),affected);
   assert.match(await page.locator('.ccg-missing summary').innerText(),/只在 中二节奏2027 有定数：\d+ 首，未参与比较/);
   assert.deepEqual((await openDialogs(page)).sort(),['toolboxDialog','versionImpactDialog']);
   await page.locator('.ccg-row').first().click();
@@ -95,6 +107,8 @@ try{
   assert.match(await page.locator('.ccg-result').innerText(),/两个版本的定数完全相同/,'the chosen view stays when the version changes');
   await page.click('.ccg-views [data-view="all"]');
   assert.match(await page.locator('.ccg-headline').innerText(),/没有谱面改定数/);
+  assert.equal(await page.locator('[data-list="changed"]').isDisabled(),true);
+  assert.equal(await rows(),30,'without changes the full B30 is shown');
 
   // A slow answer for an earlier choice must not replace the current one.
   await page.route('**/api/catalog/query?*constantVersion=22000*',async route=>{await new Promise(r=>setTimeout(r,600));await route.continue();});
@@ -151,10 +165,10 @@ try{
   await settled(page);
   for(const {id,width,height} of VIEWPORTS){
    await page.setViewportSize({width,height});
-   for(const view of ['all','version','songs']){
-    await page.evaluate(v=>{document.querySelector(`.ccg-views [data-view="${v}"]`).click();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},view);
+   for(const [view,list] of [['all','changed'],['all','full'],['version','full'],['songs']]){
+    await page.evaluate(([v,list])=>{document.querySelector(`.ccg-views [data-view="${v}"]`).click();if(list)document.querySelector(`[data-list="${list}"]`).click();return new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));},[view,list]);
     const problems=await page.evaluate(inspect);
-    if(problems.length)failures.push([theme.id,id,view,problems.slice(0,4)]);
+    if(problems.length)failures.push([theme.id,id,view,list,problems.slice(0,4)]);
    }
   }
   await page.context().close();
