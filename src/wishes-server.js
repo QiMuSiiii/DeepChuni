@@ -18,7 +18,6 @@ function wishAnonymousIdentity96(input){
  return {avatar,username:avatarById.get(avatar)?.name||'匿名玩家'};
 }
 function wishPage(url){const value=url.searchParams.get('page')||'1';if(!/^[1-9]\d{0,5}$/.test(value))throw new AppError('页码不正确');return Number(value);}
-function wishText(value,max){if(typeof value!=='string'||!value.trim())throw new AppError('先写点内容吧');const content=value.trim();if([...content].length>max)throw new AppError('请控制在 '+max+' 字以内');return content;}
 async function wishRate(request,env,action,userId,limit){
  const key=await hash('wish76:'+action+':'+(userId||request.headers.get('CF-Connecting-IP')||'guest')),now=Date.now(),expires=now+900000;
  await env.DB.prepare('INSERT INTO auth_attempts(attempt_key,count,expires_at) VALUES(?,1,?) ON CONFLICT(attempt_key) DO UPDATE SET count=CASE WHEN expires_at<? THEN 1 ELSE count+1 END,expires_at=CASE WHEN expires_at<? THEN excluded.expires_at ELSE expires_at END').bind(key,expires,now,now).run();
