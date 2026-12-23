@@ -57,6 +57,17 @@ function selectedTrophies297(catalog,preferences,player){
  return selectedTrophySlots297(catalog,preferences,player).filter(t=>t&&t.name);
 }
 
+const SITE_TROPHY_SLOT_KEYS=['site_trophy','site_trophy_sub1','site_trophy_sub2'];
+function resolveCombinedTrophySlots(catalog,preferences,player,devEq){
+ const gameSlots=selectedTrophySlots297(catalog,preferences,player);
+ const draftDisplays=Array.isArray(preferences?.siteTrophyDisplays)?preferences.siteTrophyDisplays:null;
+ return [0,1,2].map(idx=>{
+  const siteItem=draftDisplays?draftDisplays[idx]:(devEq?.[SITE_TROPHY_SLOT_KEYS[idx]]||null);
+  if(siteItem&&siteItem.name)return {kind:'site_trophy',item:siteItem,id:siteItem.id,name:siteItem.name};
+  return gameSlots[idx]||null;
+ });
+}
+
 function titleList109(document){
  if(Array.isArray(document))return document;
  if(!document||typeof document!=='object')return [];

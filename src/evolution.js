@@ -76,6 +76,7 @@ const HOME_SHORTCUTS_KEY='chuni-home-shortcuts';
 const HOME_DEFAULT_SHORTCUTS=['rating','op','random'];
 const HOME_TOOL_LIST=[
  {id:'annual-report',homeId:'homeAnnualReport',shortLabel:'年度报告',label:'年度报告',icon:'',desc:'把这一年的成绩和想说的话做成一张图片',run:()=>typeof window.openAnnualReportDialog==='function'&&window.openAnnualReportDialog()},
+ {id:'challenges',homeId:'homeChallenges',shortLabel:'挑战课题',label:'挑战课题',icon:'',desc:'查看挑战课题，同步自动核验 Recent 连打记录或上传截图人工审核',run:()=>typeof window.openChallengesDialog==='function'&&window.openChallengesDialog()},
  {id:'rating',homeId:'homeRatingAdvice',shortLabel:'推 Rating',label:'推 Rating',icon:'',desc:'按当前曲库与定数推荐高收益曲目',run:()=>openRecommendations('rating')},
  {id:'op',homeId:'homeOPAdvice',shortLabel:'补 OP',label:'补 OP',icon:'',desc:'排查低达成率与可冲 SSS+ / AJ 谱面',run:()=>openRecommendations('op')},
  {id:'random',homeId:'homeRandomTool',shortLabel:'随机抽曲',label:'随机抽曲',icon:'',desc:'按定数与范围抽取练习曲单',run:()=>openRandomSet(3)},
@@ -90,9 +91,11 @@ const HOME_TOOL_LIST=[
  {id:'feedback',homeId:'homeFeedback',shortLabel:'许愿箱',label:'许愿箱',icon:'',desc:'提交功能建议、数据勘误或玩家交流',run:()=>openFeedbackDialog()}
 ];
 const TOOLBOX_WRENCH_SVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5 5 0 0 1-6.9 6.9l-6.6 6.6a2.1 2.1 0 0 1-3-3l6.6-6.6a5 5 0 0 1 6.9-6.9l-3.1 3.1z"/></svg>';
+function isDevSite(){return document.documentElement.dataset.deepchuniDev==='1'||Boolean(session79?.devSite);}
+function activityEconomyOn(){return session79?.activityEconomy!==false;}
 function isAnnualReportVisible(){return true;}
 if($('#annualReportTopBtn'))$('#annualReportTopBtn').onclick=()=>window.openAnnualReportDialog();
-function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>t.id!=='annual-report'||isAnnualReportVisible());}
+function visibleHomeTools(){return HOME_TOOL_LIST.filter(t=>(t.id!=='annual-report'||isAnnualReportVisible())&&(t.id!=='challenges'||activityEconomyOn()));}
 function homeShortcuts(ids){
  const valid=new Set(visibleHomeTools().map(t=>t.id));
  // const-table 已并入 scores
@@ -154,7 +157,11 @@ function openToolboxDialog(editShortcuts=false){
  if(typeof globalThis.__openToolboxDialogImpl==='function')return globalThis.__openToolboxDialogImpl(editShortcuts);
  if(typeof ensureChunk198==='function')return ensureChunk198('toolbox').then(()=>globalThis.__openToolboxDialogImpl?.(editShortcuts)).catch(()=>toast('工具箱加载失败，请检查网络后重试'));
 }
+globalThis.__updateHomeChallengeBadge=s=>{const el=$('#homeChallengeBadge');if(!el||!s)return;const a=+s.activeCount||0,d=+s.clearedByMe||0,p=+s.pendingByMe||0;el.textContent=p?`${a} 期 · ${p} 待审`:d?`已达成 ${d}/${Math.max(d,a)}`:a?`${a} 期进行中`:'活动';el.dataset.state=p?'pending':d?'done':a?'active':'idle';};
+globalThis.DeepChuniRefreshEquipped=eq=>{if(eq&&session79)session79.devEconomy={...(session79.devEconomy||{}),equipped:eq};if(activityEconomyOn()&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean)){globalThis.ensureCollectiblesFxCss198?.();if(!globalThis.renderSiteTrophyHtml)globalThis.ensureActivityHubChunk198?.().then(()=>tab==='profile'&&renderHome?.());}if(tab==='profile')renderHome?.();};
+function renderHomeChallengeEntry(f){if(!activityEconomyOn()){$('#homeChallengeEntry')?.remove();return;}if(window.DeepChuniActivityHub?.renderHomeBar)return window.DeepChuniActivityHub.renderHomeBar(f);const p=$('#profilePage');if(!p)return;let el=$('#homeChallengeEntry');if(!el){el=document.createElement('button');el.type='button';el.id='homeChallengeEntry';el.className='home-challenge-entry';el.innerHTML='<span class="hce-left"><strong class="hce-title">活动与商店</strong><span class="hce-badge" id="homeChallengeBadge">活动</span><span class="hce-sub">挑战课题 · 企鹅币商店 · 我的站内收藏品 · 每日签到</span></span><span class="hce-cta">进入 →</span>';el.onclick=()=>{goto?.('activity');window.openActivityHub?.('challenges');};}const b=$('#homeQuickBar'),g=$('#homeNextGoals');if(g?.parentNode===p){if(el.previousElementSibling!==g)p.insertBefore(el,g.nextSibling);}else if(b?.parentNode===p){if(b.nextElementSibling!==el)b.after(el);}else if(el.parentNode!==p)p.append(el);}
 function renderHomeNextGoals(){
+ if(tab==='profile')renderHomeChallengeEntry();
  if(tab!=='profile'||!current||current.empty)return;
  renderHomeQuickBar();
  const all=analysisRows(),stamp=analysisContextKey()+'|'+!!insightStatsIndex;
@@ -176,6 +183,7 @@ function renderHomeNextGoals(){
  }
  let root=$('#homeNextGoals');if(!root){root=document.createElement('section');root.id='homeNextGoals';root.className='insight-home';$('#profilePage').append(root);}
  renderHomeQuickBar();
+ renderHomeChallengeEntry();
  root.classList.add('home-goals');
  root.innerHTML=`<div class="insight-heading"><h3>下一步目标</h3><button class="btn small" id="homeRerollAdvice" type="button">换一批</button></div>
  <div class="home-goals-body${homeTitleGoalId()==null?' no-title-goal':''}"><div class="home-goal-list">${evolutionHomeAdvice.length?evolutionHomeAdvice.map(homeGoalRowHtml).join(''):'<p class="home-goal-empty">暂时没有可提升的目标，试试切换定数版本。</p>'}</div>${homeTitleGoalHtml(all)}</div>`;
@@ -449,8 +457,13 @@ function applyEvolution(){
  if($('#homeSync')&&typeof isFileSource==='function'&&isFileSource(current)&&quickTarget?.mode!=='priority'){$('#homeSync').textContent='重新导入';$('#homeSync').onclick=()=>show('bindDialog');}
  if(tab==='calculator'&&!$('#toleranceToolButton'))$('#calculatorPage').insertAdjacentHTML('beforeend','<div class="insight-actions"><button class="btn" id="toleranceToolButton">谱面物量与容错</button><button class="btn" id="calculatorAdvice">补 OP</button><button class="btn" id="calculatorImpact">定数变化</button></div>');
  if($('#toleranceToolButton')){$('#toleranceToolButton').onclick=openTolerancePicker;$('#calculatorAdvice').onclick=()=>openRecommendations('op');$('#calculatorImpact').onclick=()=>openVersionImpact().catch(toastToolError);}
- if($('#siteFeedbackBtn')&&!$('#siteFeedbackBtn').dataset.bound){$('#siteFeedbackBtn').dataset.bound='1';$('#siteFeedbackBtn').onclick=openFeedbackDialog;}
+ const actOn=activityEconomyOn();
  const tabsNav=document.querySelector('nav.tabs');
+ if(actOn&&tabsNav&&!$('#activityTabBtn')){
+  const b=document.createElement('button');b.type='button';b.className='tab';b.dataset.tab='activity';b.id='activityTabBtn';b.textContent='活动与商店';b.onclick=()=>goto('activity');tabsNav.append(b);
+ }else if(!actOn){$('#activityTabBtn')?.remove();}
+ if(actOn&&session79?.devEconomy?.equipped&&Object.values(session79.devEconomy.equipped).some(Boolean))globalThis.ensureCollectiblesFxCss198?.();
+ if($('#siteFeedbackBtn')&&!$('#siteFeedbackBtn').dataset.bound){$('#siteFeedbackBtn').dataset.bound='1';$('#siteFeedbackBtn').onclick=openFeedbackDialog;}
  if(tabsNav){
   const updateTabScrollHint=()=>{
    const scrollable=tabsNav.scrollWidth>tabsNav.clientWidth+2;

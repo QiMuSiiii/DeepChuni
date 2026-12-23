@@ -1,3 +1,24 @@
+# v386 · 正式站上线活动与商店（挑战课题、商店、我的站内收藏品、每日签到）与后台管理
+
+2026-12-24，基于 v385。
+
+- 变更：
+  - **正式站上线「活动与商店」中心**：新增「挑战课题」「商店」「我的站内收藏品」「每日任务」四个子页，支持独立开关 `ACTIVITY_ECONOMY`（默认开启，设为 `0` 时相关接口返回 404 且隐藏入口）；保留小队（Teams）功能关闭（`/api/teams/*` 返回 404），不引入测试站标识。
+  - **每日签到**：每日任务页仅保留「每日签到」（UTC+8 按日去重，每日领取 +10 企鹅币，独立于其他每日奖励上限，登录即领，游客提示登录），流水可在企鹅币明细弹窗与后台货币页查看。
+  - **挑战课题、企鹅币商店与站内藏品**：支持多档挑战课题（Recent 自动核验 + 游玩截图人工审核）、企鹅币不可变账本与并发安全的商店兑换、资料卡三槽位混合装备站内称号（支持资料卡、统一称号选择器、图鉴、排行榜与年度报告导出）。
+  - **后台管理控制台**：正式站后台启用「挑战课题」「收藏品与商店」（收藏品库、商店货架、企鹅币管理与每日签到统计）栏目；支持三尺度实时预览、课题限定藏品上架二次确认与冻结复制机制。
+  - **圣诞称号高 DPR Canvas 引擎与后台预置**：移植 5 种风格 × 6 档共 30 枚圣诞称号高 DPR Canvas 渲染器（`xmas-*`）与 6 档逐级动效（严格遵守 `body.lowmotion`、`[data-low-motion="1"]`、`.lowmotion` 与 `prefers-reduced-motion` 关闭动效），并支持年度报告导出；30 枚圣诞称号仅幂等预置在后台收藏品库（`source_tag='challenge_exclusive'`），不上架商店、不绑定课题、不自动发放，在管理员主动配置前前台零露出。
+  - **后台收藏品库与选择器弹窗渲染**：修复 `<dialog>` 内初次布局 Canvas 重绘与编辑预览保留条目 ID，确保收藏品库网格、三尺度预览与「从收藏品库选择」弹窗中全部 30 枚 `xmas-*` 称号以 `xmas-studio` 高清绘制而非 Prism 回退；对齐多槽位资料卡站内称号与官方称号宽度。
+  - **兼容修整**：`tests/live-catalog-retry.mjs` 的 `--import` 路径改用 `pathToFileURL`，修复 Windows 下 ESM 加载报错。
+- 验证：
+  - `npm run build`、`npm run build:cloudflare`、`npm run package:selfhost`、`npm run validate`、`npm run dx:doctor`、`node scripts/verify-release.mjs`、`node scripts/debt-check.mjs` 全部通过，三端运行时 SHA-256 一致，无新增结构债务。
+  - 关键测试全部通过：`site-trophy-render`、`collectibles-shop-challenges`、`challenges-browser`、`prod-activity-shop-browser`、`xmas-trophies-browser`、`annual-report-browser`；`npm run dx:test:unit` 145 组全部通过（其中 `live-catalog-retry` 在修复 Windows `pathToFileURL` 后单独复跑通过）。
+  - 浏览器与接口实测确认：正式站前台 `/api/shop`、`/api/challenges`、`/api/collectibles/me`（游客与新登录用户）及活动中心页面均含 0 个 `xmas-*` 圣诞称号；后台收藏品库与「从收藏品库选择」弹窗完整展示全部 30 枚圣诞称号并高清绘制非空白 `canvas.dc-st-xmas-canvas[data-xmas-painted="1"]`，留存 1440px@2x 截图核验；320 / 390 / 1440 px 零横向溢出。
+- 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站；相关活动与商店表结构在运行时按 `CREATE TABLE IF NOT EXISTS` 与幂等 `INSERT OR IGNORE` 初始化，无破坏性数据库迁移。
+- 已知限制：
+  - 30 枚圣诞称号仅预置在后台收藏品库，需管理员后续在后台配置到挑战课题或货架后才会对玩家开放。
+  - 小队（Teams）功能未随本版本开放，`/api/teams/*` 保持 404。
+
 # v385 · 目标推荐按水平挑选，深色简洁主题与缓存修整
 
 2026-12-23，基于 v384。

@@ -103,7 +103,7 @@ async function filling(){
  await click('#homeAnnualReport');await page.locator('#annualReportDialog[open]').waitFor();await page.keyboard.press('Escape');
  await click('#openToolboxBtn');
  await page.locator('#toolboxDialog[open] .toolbox-grid').waitFor();
- assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),30);
+ assert.equal(await page.locator('#toolboxDialog .toolbox-item').count(),31);
  assert.equal(await page.locator('#toolboxDialog .toolbox-item[data-toolbox-cat="export"]').count(),6);
  await click('[data-toolbox-id="annual-report"]');
  await page.locator('#annualReportDialog[open]').waitFor();
@@ -111,21 +111,18 @@ async function filling(){
  await page.keyboard.press('Escape');
  await page.waitForFunction(()=>DialogStack.top().id==='toolboxDialog');
  await page.keyboard.press('Escape');
- // Both trophy surfaces retain their real game lists alongside the reserved site category.
+ // Both trophy surfaces retain their real game lists alongside site trophies.
  for(const [width,height] of [[320,568],[1440,900]]){
   await page.setViewportSize({width,height});
   await click('#editProfile');await click('#toggleTrophyPicker238');
-  const source=page.locator('#trophySourceBar353 [data-tp-source]');
-  assert.deepEqual(await source.allTextContents(),['游戏称号','站内称号']);
-  assert.ok(await source.evaluateAll(buttons=>buttons.every(b=>b.offsetTop===buttons[0].offsetTop&&b.scrollWidth<=b.clientWidth+1)));
-  await click('[data-tp-source="site"]');
-  assert.match(await page.locator('#profileEditor #trophyList226 .tp353-site-placeholder').innerText(),/暂未开放/);
+  assert.equal(await page.locator('#trophySourceBar353').count(),0,'profile trophy picker uses unified color/category pills without split source tabs');
+  assert.equal(await page.locator('#profileEditor #trophyColorBar226 [data-tp-color="site"]').count(),0,'guest hides site trophy color chip when none owned');
   assert.equal(await page.locator('#profileEditor').evaluate(d=>d.scrollWidth-d.clientWidth),0);
-  await click('[data-tp-source="game"]');assert.equal(await page.locator('#trophyList226 .tp353-site-placeholder').count(),0);
   await click('#toggleTrophyPicker238');await page.keyboard.press('Escape');
   await click('#openToolboxBtn');await click('[data-toolbox-id="trophyGuide158"]');
   await click('#trophyGuideDialog158 [data-tr-cat="site"]');
-  assert.match(await page.locator('#trophyGrid158 .tp353-site-placeholder').innerText(),/暂未开放/);
+  await page.waitForFunction(()=>{const t=document.querySelector('#trophyGrid158 .tp353-site-placeholder')?.textContent||'';return /活动与商店|站内专属称号/.test(t)&&!/正在读取/.test(t);});
+  assert.match(await page.locator('#trophyGrid158 .tp353-site-placeholder').innerText(),/活动与商店|站内专属称号/);
   assert.equal(await page.locator('#trophyGuideDialog158').evaluate(d=>d.scrollWidth-d.clientWidth),0);
   assert.ok(await page.locator('#trophyGuideDialog158 .dialoghead').evaluate(h=>h.querySelector('button').offsetWidth<90&&h.offsetHeight<70),'The close button of the trophy list keeps its own width');
   await click('[data-tr-cat="all"]');assert.equal(await page.locator('#trophyGrid158 .tp353-site-placeholder').count(),0);

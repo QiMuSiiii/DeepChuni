@@ -5904,8 +5904,22 @@ body .compact-profile .home-level-row .player-level-badge{margin-top:0}
 .tp226-dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(15,23,42,.24);flex:none}
 .tp226-meta-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--muted,#64748b);min-width:0}
 .tp226-meta-row span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58%;text-align:right;font-weight:700}
-.tp226-list{display:grid;gap:4px;max-height:216px;overflow-y:auto;padding-right:2px;overscroll-behavior:contain}
+.tp226-list{display:grid;gap:5px;max-height:300px;overflow-y:auto;padding-right:2px;overscroll-behavior:contain}
 .tp226-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;align-items:center;gap:7px;width:100%;padding:7px 9px;border-radius:9px;border:1px solid rgba(148,163,184,.26);background:rgba(255,255,255,.88);color:#1e293b;text-align:left;cursor:pointer;font-size:12.5px;font-weight:700;min-width:0;transition:border-color .12s,background .12s}
+.tp226-row.is-occupied{opacity:.76}
+.tp226-row.is-site-trophy{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px 10px}
+.tp226-site-stage{display:flex;align-items:center;justify-content:center;width:100%;min-width:0}
+.tp226-site-stage .dc-site-trophy{max-width:100%}
+.tp226-site-stage .dc-site-trophy.is-code{width:100%;max-width:360px}
+.tp226-site-stage .dc-site-trophy.is-image{display:block;width:100%;max-width:360px}
+.tp226-site-stage .dc-site-trophy.is-image img{display:block;width:100%;max-width:360px;height:auto;max-height:none;aspect-ratio:auto;object-fit:contain}
+.tp226-site-stage .dc-site-trophy.is-plate{width:100%;max-width:360px}
+.tp226-site-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;width:100%}
+.tp226-site-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}
+.tp226-site-right{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.tp226-site-tag{flex:none;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:800;line-height:1.25;white-space:nowrap;background:linear-gradient(135deg,#6366f1,#06b6d4);color:#fff}
+.tp226-used-slot{flex:none;padding:2px 6px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.25;white-space:nowrap;background:rgba(245,158,11,.16);color:#b45309}
+:is(.tp226-swatch,.tp226-dot).tone-site{background:linear-gradient(135deg,#6366f1,#06b6d4 55%,#f59e0b);border-color:#4f46e5}
 .tp226-row:nth-child(n+25){content-visibility:auto;contain-intrinsic-size:auto 36px}
 .tp226-row:hover{border-color:#3b82f6;background:#eff6ff}
 .tp226-row.is-selected{border-color:#2563eb;background:linear-gradient(90deg,rgba(37,99,235,.12),rgba(14,165,233,.08));box-shadow:inset 0 0 0 1px rgba(37,99,235,.32)}
@@ -5927,6 +5941,11 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-them
 body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-row{background:rgba(15,23,42,.82);color:#f1f5f9;border-color:rgba(148,163,184,.28)}
 body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-row:hover{background:rgba(30,58,138,.45);border-color:#60a5fa}
 body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-cat{background:rgba(148,163,184,.2);color:#cbd5e1}
+body:is([data-art-theme="paradiselost"],[data-art-theme="origin"],[data-art-theme="star"],[data-ui-style="clean"][data-clean-scheme="dark"]) .tp226-used-slot{background:rgba(245,158,11,.24);color:#fcd34d}
+.trophy-stack297 .dc-site-trophy{max-width:100%}
+.trophy-stack297 .dc-site-trophy.is-code{margin:0 auto}
+.trophy-stack297.is-count-1 .dc-site-trophy.is-image{display:inline-block;max-width:min(360px,100%)}
+.trophy-stack297.is-count-1 .dc-site-trophy.is-image img{display:block;width:100%;height:auto;max-height:42px;object-fit:contain}
 body :is(.top-trophy,.trophy-preview-stage108) .net-title-plate.title-justice-ult109{
  border:2px solid #a63044!important;
  border-radius:7px!important;

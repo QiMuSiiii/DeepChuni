@@ -109,17 +109,18 @@ async function fishOAuthSync(sourceId,user,env,ctx=null,cnNow=Date.now()){
     :env.DB.prepare('UPDATE sources SET payload=?,summary_meta=?,sample_eligible=?,synced_at=?,refreshing_until=NULL WHERE id=? AND user_id=?').bind(JSON.stringify(payload),summaryMeta,elig,syncedNow,sourceId,user.id),
    env.DB.prepare("INSERT INTO source_health(source_id,status,attempted_at,succeeded_at) VALUES(?,'ready',?,?) ON CONFLICT(source_id) DO UPDATE SET status='ready',attempted_at=excluded.attempted_at,succeeded_at=excluded.succeeded_at,error_code=NULL,error_message=NULL").bind(sourceId,syncedNow,syncedNow)
   ]);
-  const [,,completedTodos]=await Promise.all([
+  const [,,completedTodos,completedChallenges]=await Promise.all([
    syncSourceLeaderboardCharts107(sourceId,payload.scores,syncedNow,env).catch(()=>{}),
    syncSampleAfterSourceChange(sourceId,user,env).catch(()=>{}),
-   reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[])
+   reconcileTodosAfterSync(user,payload.scores,env).catch(()=>[]),
+   typeof reconcileChallengesAfterSync==='function'?reconcileChallengesAfterSync(user,payload.recents,sourceId,env,{trustedSource:true}).catch(()=>[]):Promise.resolve([])
   ]);
   if(typeof annual231RecordSync==='function'){
    const aJob=annual231RecordSync(env,user.id,{provider:'fish',summaryMeta,prevScores:prevScores180,nextScores:payload.scores,todosDone:completedTodos.length}).catch(()=>{});
    if(ctx&&typeof ctx.waitUntil==='function')ctx.waitUntil(aJob);
   }
   if(prunedPrefs231)refreshedLatest.preferences=prunedPrefs231;
-  return {...payload,sourceId,completedTodos,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(refreshedLatest)};
+  return {...payload,sourceId,completedTodos,completedChallenges,autoUnlockedSongs:unlockRes180.autoUnlockedSongs,autoUnlockedCharts:unlockRes180.autoUnlockedCharts,...sourceScoreView(refreshedLatest)};
  }finally{await fishRelease(sourceId,until,env).catch(()=>{});}
 }
 function requestForFishRate(user){return {headers:new Headers({'CF-Connecting-IP':'fish-user:'+user.id})};}

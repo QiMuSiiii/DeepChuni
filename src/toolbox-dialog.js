@@ -9,6 +9,7 @@ const TOOLBOX_CATEGORIES=[
 ];
 const TOOLBOX_META={
  'annual-report':{cat:'export',order:7,kw:'年报 年度报告 年度总结 回顾 海报 导图 2025 2026'},
+ challenges:{cat:'practice',order:2.5,kw:'挑战 课题 recent 连续 奖励 截图 人工 审核 活动'},
  rating:{cat:'push',order:1,kw:'b30 n20 b50 rt 推分 推荐 收益'},
  op:{cat:'push',order:2,kw:'overpower 超越之力 sss aj 达成率 推分'},
  todo:{cat:'push',order:3,kw:'todo 清单 目标 计划 待办'},
@@ -41,6 +42,7 @@ const TOOLBOX_META={
 };
 const TOOLBOX_ICON_SHAPES={
  'annual-report':'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v4h8V3M8 16v-3M12 16v-6M16 16v-4M8 19h8"/>',
+ challenges:'<path d="M6 3v18"/><path d="M6 4h11l-2.4 4.2L17 12.5H6"/>',
  rating:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
  op:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
  todo:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.6 1.6L7.8 5M3.5 12l1.6 1.6L7.8 11"/><circle cx="5.4" cy="18" r="1.4"/>',

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import vm from 'node:vm';
 
 const objects=new Map(),broken=new Set();
@@ -50,7 +51,7 @@ globalThis.fetch=async(url,init)=>{
  fs.writeFileSync(${JSON.stringify(log)},JSON.stringify(puts));
  return new Response('');
 };`);
- const run=spawnSync(process.execPath,['--import',stub,'scripts/sync-r2-catalog223.mjs','--only','courses'],{encoding:'utf8',env:{...process.env,R2_ACCOUNT_ID:'test',R2_BUCKET:'test',R2_ACCESS_KEY_ID:'test',R2_SECRET_ACCESS_KEY:'test'}});
+ const run=spawnSync(process.execPath,['--import',pathToFileURL(stub).href,'scripts/sync-r2-catalog223.mjs','--only','courses'],{encoding:'utf8',env:{...process.env,R2_ACCOUNT_ID:'test',R2_BUCKET:'test',R2_ACCESS_KEY_ID:'test',R2_SECRET_ACCESS_KEY:'test'}});
  assert.equal(run.status,0,run.stderr);
  const puts=JSON.parse(fs.readFileSync(log,'utf8'));
  assert.deepEqual(Object.keys(puts).sort(),['catalog-data/courses.json.gz','catalog-data/manifest.json']);
