@@ -250,7 +250,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .partner-actions
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .accountlink a,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .sidebar .accountlink button,
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .textbtn {
-  color: #007f8f !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .textbtn:hover {
   color: #e05252 !important;
@@ -279,7 +279,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-identity p {
   color: #6c6882 !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-identity .footer-qq96 {
-  color: #007f8f !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, button, .textbtn) {
   background: transparent;
@@ -288,7 +288,7 @@ html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, bu
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .footer-actions :is(a, button, .textbtn):hover {
   border-color: transparent;
-  color: #007f8f;
+  color: var(--ds-accent-text);
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) :is(.lb-loading107, .lb-empty107, .insight-empty, .social-empty100, .sb-empty139 span, .story-no-ep139, .story-empty-roster139) {
   color: #5c5672 !important;
@@ -335,7 +335,7 @@ html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"])
   color: #5b7296 !important;
 }
 html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"]):not(#_):not(#__) .footer-identity .footer-qq96 {
-  color: #0284c7 !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body:not([data-art-theme="mate"]):not([data-art-theme="paradiselost"]):not(#_):not(#__) .op-target-inline-editor107 {
   background: rgba(248, 252, 255, 0.96) !important;
@@ -631,7 +631,7 @@ html:root body:not(#_):not(#__) #achievementConsole .op-mode {
   line-height: 1.25 !important;
   background: var(--ds-accent-soft) !important;
   border: 1px solid var(--ds-accent-ring) !important;
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
   margin-right: 0 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55) !important;
 }
@@ -857,7 +857,7 @@ html:root body:not(#_):not(#__) #achievementConsole .op-next-goal em,
 html:root body:not(#_):not(#__) .op-scope-line .op-next-goal em {
   font-size: 13.5px !important;
   font-weight: 850 !important;
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
   margin-left: 3px !important;
 }
 html:root body:not(#_):not(#__) #achievementConsole .op-next-goal .op-next-required > b,
@@ -945,7 +945,7 @@ html:root body:not(#_):not(#__) .op-scope-comparison .op-scope-explanation {
   color: var(--ds-ink-2) !important;
 }
 html:root body:not(#_):not(#__) .op-scope-comparison .op-scope-explanation strong {
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body:not(#_):not(#__) .op-scope-comparison #useHomeOPScope {
   flex: 0 0 auto !important;
@@ -958,7 +958,7 @@ html:root body:not(#_):not(#__) .op-scope-comparison #useHomeOPScope {
   line-height: 1 !important;
   background: var(--ds-l3-grad) !important;
   border: 1px solid var(--ds-accent-ring) !important;
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) .op-scope-comparison #useHomeOPScope {
@@ -1081,7 +1081,7 @@ html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) #categoryExplorer
 }
 html:root body:not(#_):not(#__) #categoryExplorer .folder-head [data-open-group] {
   border-color: var(--ds-accent-ring) !important;
-  color: var(--ds-accent) !important;
+  color: var(--ds-accent-text) !important;
 }
 html:root body[data-art-theme="mate"]:not(#_):not(#__) #categoryExplorer .folder-head [data-open-group] {
   background: linear-gradient(135deg, #fffdf4 0%, #dcf8fc 100%) !important;
@@ -3862,7 +3862,7 @@ html:root body:not(#_):not(#__) #achievementConsole.is-we-no-op142 .we-overview-
   font-size: 32px;
   font-weight: 900;
   line-height: 1;
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 html:root body:not(#_):not(#__) #achievementConsole.is-we-no-op142 .we-overview-summary142 small {
   font-size: 12px;
@@ -3881,7 +3881,7 @@ html:root body:not(#_):not(#__) #categoryExplorer .composite-folder.is-we-no-op1
 }
 html:root body:not(#_):not(#__) .scorecard.is-we-card142 .we-card-meta142 {
   font-weight: 800;
-  color: #0284c7;
+  color: #0369a1;
 }
 html:root body[data-art-theme="paradiselost"]:not(#_):not(#__) .scorecard.is-we-card142 .we-card-meta142,
 html:root body:is([data-art-theme="star"], [data-art-theme="origin"]):not(#_):not(#__) .scorecard.is-we-card142 .we-card-meta142 {

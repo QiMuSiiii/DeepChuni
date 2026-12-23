@@ -658,7 +658,7 @@ body:is([data-art-theme="star"],[data-art-theme="origin"]) #pagination .page-jum
 .growth-snap-delta238{
   font-size:12px;
   font-weight:800;
-  color:var(--ds-accent,#0284c7);
+  color:var(--ds-accent-text);
   white-space:nowrap;
 }
 .growth-snap-bot238{
@@ -857,7 +857,7 @@ body #filterPanel.filterpanel223 .filter-hit-pill223{
   font-weight:700!important;
   font-variant-numeric:tabular-nums!important;
   background:color-mix(in srgb,var(--fp-accent) 14%,transparent)!important;
-  color:var(--fp-accent)!important;
+  color:var(--ds-accent-text)!important;
   white-space:nowrap!important;
 }
 body #filterPanel.filterpanel223 .filter-head-title223 > span{
@@ -940,7 +940,7 @@ body #filterPanel.filterpanel223 [data-group-tools] .inline-clear223{
   border-radius:6px!important;
   background:transparent!important;
   border:1px solid transparent!important;
-  color:var(--fp-accent)!important;
+  color:var(--ds-accent-text)!important;
   box-shadow:none!important;
 }
 body #filterPanel.filterpanel223 [data-group-tools] .inline-clear223:hover{
@@ -1025,7 +1025,7 @@ body #filterPanel.filterpanel223 #deletedFilterGroup108 .filterlabel small{
   display:inline;
   font-size:11px;
   font-weight:700;
-  color:var(--fp-accent);
+  color:var(--ds-accent-text);
   font-variant-numeric:tabular-nums;
 }
 body #filterPanel.filterpanel223 .play-seg223,
@@ -1227,7 +1227,7 @@ body #filterPanel.filterpanel223 .fold-val223.is-active223{
   padding:2px 9px;
   border-radius:999px;
   background:color-mix(in srgb,var(--fp-accent) 15%,transparent);
-  color:var(--fp-accent);
+  color:var(--ds-accent-text);
   font-weight:700;
 }
 /* Progressive intrinsic-size slide animation via ::details-content */
@@ -1325,13 +1325,13 @@ body #filterPanel.filterpanel223 #opInversionFilterGroup146 .op-inv-toggle146{
 body #filterPanel.filterpanel223 #opInversionFilterGroup146 .op-inv-toggle146:has(input:checked){
   border-color:var(--fp-accent)!important;
   background:color-mix(in srgb,var(--fp-accent) 12%,var(--fp-fold-bg))!important;
-  color:var(--fp-accent)!important;
+  color:var(--ds-accent-text)!important;
 }
 body #filterPanel.filterpanel223 #opInversionFilterGroup146 .op-inv-toggle146 small{
   margin-left:auto!important;
   font-size:11px!important;
   font-weight:700!important;
-  color:var(--fp-accent)!important;
+  color:var(--ds-accent-text)!important;
   font-variant-numeric:tabular-nums!important;
 }
 body #filterPanel.filterpanel223 #conditionChips{
@@ -1583,7 +1583,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDi
 }
 html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 > .dialoghead > .close:hover{
   border-color:var(--ds-accent,var(--dt-accent));
-  color:var(--ds-accent,var(--dt-accent));
+  color:var(--ds-accent-text);
 }
 html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDialog.detail-dialog223 > #detailBody{
   flex:1 1 auto;
@@ -1994,7 +1994,7 @@ html:root body:not(#_):not(#__):not(#___):not(#____):not(#_____) dialog#detailDi
 .dt223-tab svg{flex-shrink:0;opacity:.82;}
 .dt223-tab:hover{
   background:var(--dt-card-bg);
-  color:var(--dt-accent);
+  color:var(--ds-accent-text);
   border-color:color-mix(in srgb,var(--dt-accent) 32%,transparent);
 }
 .dt223-tab:active{transform:scale(.98);}
@@ -2150,7 +2150,7 @@ body:is([data-art-theme="paradiselost"],[data-art-theme="star"],[data-art-theme=
   box-shadow:0 3px 10px color-mix(in srgb,var(--dt-accent) 22%,transparent);
 }
 .dt223-rank-tile.is-next .dt223-rk-gap{
-  color:var(--dt-accent);
+  color:var(--ds-accent-text);
   font-weight:900;
 }
 /* CHUNITHM Note Color Proportion Bar + Flat Breakdown */
@@ -2303,7 +2303,7 @@ dialog#detailDialog.detail-dialog223 .detail-fitted-strip188{
   font-size:11px;
   font-weight:800;
   background:color-mix(in srgb,var(--ds-accent,#0284c7) 14%,transparent);
-  color:var(--ds-accent,#0284c7);
+  color:var(--ds-accent-text);
 }
 .direct-status224{
   font-size:12px;
@@ -2401,7 +2401,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .direct-lxns-hint.is-warn{
 .direct-result224{
   margin:8px 0 0!important;
   font-weight:700;
-  color:var(--ds-accent,#0284c7)!important;
+  color:var(--ds-accent-text)!important;
 }
 .direct-cloud-box226{
   padding:10px 11px;
@@ -2444,7 +2444,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] .direct-lxns-hint.is-warn{
   appearance:none;
   border:1px solid color-mix(in srgb,var(--ds-accent,#0284c7) 45%,transparent);
   background:color-mix(in srgb,var(--ds-accent,#0284c7) 12%,transparent);
-  color:var(--ds-accent,#0284c7);
+  color:var(--ds-accent-text);
   border-radius:6px;
   padding:2px 7px;
   font-size:11px;
@@ -2592,7 +2592,7 @@ body.lowmotion .direct-cloud-box226.is-direct-focus237{
 .hsb-chip226.is-active{
   border-color:var(--ds-accent,#0284c7);
   background:color-mix(in srgb,var(--ds-accent,#0284c7) 14%,#ffffff);
-  color:var(--ds-accent,#0369a1);
+  color:var(--ds-accent-text);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--ds-accent,#0284c7) 20%,transparent);
 }
 .hsb-chip-txt226{
@@ -2856,7 +2856,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] :is(.source79-prov226.prov
   flex:0 0 auto;
   font-size:12px;
   font-weight:800;
-  color:var(--ds-accent,#0284c7);
+  color:var(--ds-accent-text);
   white-space:nowrap;
 }
 .pb226-state.is-cur{
@@ -3131,7 +3131,7 @@ body.boot-failed nav.tabs{
   margin-left:auto;
   font-size:11px;
   font-weight:700;
-  color:var(--ds-accent,#1971c2);
+  color:var(--ds-accent-text);
   white-space:nowrap;
 }
 @keyframes dcBootPulse238{
@@ -3473,7 +3473,7 @@ html:root body dialog#profileEditor[open]{
 .pe238-board-chip.is-on{
   border-color:var(--ds-accent,#0284c7);
   background:var(--ds-accent-soft,rgba(2,132,199,.12));
-  color:var(--ds-accent,#0284c7);
+  color:var(--ds-accent-text);
   box-shadow:inset 0 0 0 1px var(--ds-accent,#0284c7);
 }
 /* Kill scroll-janking continuous GPU/paint animations on #profileEditor .board-preview! */
@@ -4025,7 +4025,7 @@ html[data-ui-style="clean"][data-clean-scheme="dark"] #siteAccountDialog #siteAc
   white-space:nowrap;
 }
 #shareExportDialog .export-multi-wrap316.is-active316 .export-multi-k316{
-  color:var(--ds-accent,#0284c7);
+  color:var(--ds-accent-text);
 }
 #shareExportDialog .export-multi-v316{
   flex:1 1 auto;
@@ -4272,7 +4272,7 @@ body #shareExportDialog .share-export-controls label.export-multi-chip316.is-che
 body #shareExportDialog .share-export-controls label.export-multi-chip316:has(input:checked){
   border-color:var(--ds-accent,#0284c7);
   background:rgba(14,165,233,.14);
-  color:var(--ds-accent,#0369a1);
+  color:var(--ds-accent-text);
 }
 body #shareExportDialog .share-export-controls label.export-multi-chip316 input[type="checkbox"]{
   inline-size:14px;

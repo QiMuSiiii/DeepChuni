@@ -268,7 +268,7 @@ body #recordsTools .record-segments .btn {
 body #recordsTools .record-segments .btn.gold {
   background: var(--ds-l3-hover);
   border: 1px solid var(--ds-accent-ring);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
   font-weight: 700;
   box-shadow: 0 2px 8px -2px rgba(28, 22, 68, 0.16);
 }
@@ -424,7 +424,7 @@ body #comboQueryPanel107 .combo-active-pill114 {
   border-radius: var(--ds-r-pill);
   background: var(--ds-accent-soft);
   border: 1px solid var(--ds-accent-ring);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
   font-size: 11.5px;
   font-weight: 750;
   max-width: 100%;
@@ -518,7 +518,7 @@ body .view-note .b50-cutoff-tag114 {
   border-radius: var(--ds-r-sm);
   background: var(--ds-accent-soft);
   border: 1px solid var(--ds-accent-ring);
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
@@ -2912,7 +2912,7 @@ body[data-art-theme="paradiselost"] .character-statue-summary120 {
   font-weight: 700;
   background: var(--ds-accent-soft, rgba(124, 58, 237, 0.12));
   border: 1px solid var(--ds-border-ctrl, rgba(124, 58, 237, 0.28));
-  color: var(--ds-accent);
+  color: var(--ds-accent-text);
 }
 .statue-tiles120 {
   display: grid;
@@ -3953,7 +3953,7 @@ html:root body #communityPage .sample-grade-rate small {
   }
   html:root body #communityPage .community-responsive-table .sample-song a:hover {
     text-decoration: underline !important;
-    color: var(--ds-accent) !important;
+    color: var(--ds-accent-text) !important;
   }
   html:root body #communityPage .community-local-table .sample-value {
     padding-top: 6px !important;
@@ -5472,7 +5472,7 @@ html:root body[data-art-theme="paradiselost"] .op-pct-tone128.op-tone-extreme {
   cursor: pointer;
 }
 .external-chart-detail:hover {
-  color: var(--ds-accent, inherit);
+  color: var(--ds-accent-text);
   text-decoration: underline;
 }
 /* ============================================================================

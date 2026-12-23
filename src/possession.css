@@ -130,6 +130,7 @@
   --board-ink: #10354b;
   --board-muted: #285670;
   --board-accent: #0284c7;
+  --board-accent-text: #055280;
   --board-fill: linear-gradient(128deg, #fafdff 0%, #d2effd 28%, #f4fbff 52%, #a2dcf8 80%, #e4f7ff 100%);
   --cut-dark: rgba(56, 165, 214, 0.08);
   --cut-line: rgba(186, 230, 253, 0.88);
@@ -193,6 +194,7 @@
   --board-ink: #1e293b;
   --board-muted: #52627a;
   --board-accent: #0284c7;
+  --board-accent-text: #036193;
   --board-fill:
     linear-gradient(122deg, rgba(255, 255, 255, 0.85) 0% 34%, transparent 34.5% 68%, rgba(148, 163, 184, 0.08) 68.5% 100%),
     linear-gradient(135deg, #ffffff 0%, #f5f8fd 55%, #ebf1fa 100%);
@@ -283,7 +285,7 @@
 .player-home.compact-profile:not(.theoretical-profile) .avatar-edit img { border-radius: 4px; }
 .player-home.compact-profile:not(.theoretical-profile) .compact-op { border-color: #ffffffab; gap: 12px; }
 .player-home.compact-profile:not(.theoretical-profile) :is(.player-op-value, .compact-op > span) { color: var(--board-ink) !important; text-shadow: none; font-weight: 700; }
-.player-home.compact-profile:not(.theoretical-profile) .compact-op strong { color: var(--board-accent) !important; text-shadow: none; }
+.player-home.compact-profile:not(.theoretical-profile) .compact-op strong { color: var(--board-accent-text, var(--board-accent)) !important; text-shadow: none; }
 .player-home.compact-profile:not(.theoretical-profile) .profile-actions .btn { background: #ffffffb8; border: 1px solid var(--board-edge); color: var(--board-ink); box-shadow: none; }
 .player-home.compact-profile:not(.theoretical-profile) .profile-actions .btn.gold { background: #ffffffed; }
 .board-preview { padding: 17px 20px !important; min-height: 96px; text-align: left !important; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
