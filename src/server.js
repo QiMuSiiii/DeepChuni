@@ -3240,7 +3240,7 @@ self.addEventListener('fetch',e=>{
   const reg=incDel&&!rawReg.endsWith('_all')&&typeof composeLibraryRegion164==='function'?composeLibraryRegion164(rawReg,true):rawReg;
   const cv=Number(u.searchParams.get('constantVersion')||24527);
   const schedEpoch=releaseEpoch(reg,cnNow182);
-  const r2Rev223=typeof r2CatalogRev223==='function'?r2CatalogRev223():'';
+  const r2Rev223=r2CatalogCacheRev223();
   const buildRev=typeof BUILD_INFO!=='undefined'?BUILD_INFO.appRevision:'v166';
   const regionRev=typeof BUILD_INFO!=='undefined'&&reg.startsWith('intl')?BUILD_INFO.catalogDataHashes?.['region-availability164']:'';
   const rev=[buildRev,regionRev,r2Rev223].filter(Boolean).join('-');

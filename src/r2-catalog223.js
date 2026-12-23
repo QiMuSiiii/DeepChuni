@@ -17,7 +17,8 @@ const R2_CATALOG_STATE223={
  appliedFiles:[],
  lastError:'',
  inflight:null,
- inflightAt:0
+ inflightAt:0,
+ pending:[]
 };
 function getR2CatalogState223(){
  return R2_CATALOG_STATE223;
@@ -167,7 +168,7 @@ export async function ensureLiveCatalogData223(env,opts={}){
    const nextRev=String(manifest.revision||manifest.updatedAt||'').slice(0,32);
    state.manifestUpdatedAt=manifest.updatedAt||null;
    if(manifest.jackets&&typeof manifest.jackets==='object')state.jackets=manifest.jackets;
-   if(!force&&nextRev&&nextRev===state.manifestRev){
+   if(!force&&nextRev&&nextRev===state.manifestRev&&!state.pending.length){
     return {ok:true,unchanged:true,rev:state.manifestRev};
    }
    const bundledHashes=(typeof BUILD_INFO==='object'&&BUILD_INFO?.catalogDataHashes)?BUILD_INFO.catalogDataHashes:{};
@@ -181,12 +182,14 @@ export async function ensureLiveCatalogData223(env,opts={}){
     }
    }
    let appliedCount=0;
+   // Data sets that could not be read stay pending, so the next check loads them even though the revision is unchanged.
+   let pending=[];
    const appliedNow=[];
    if(changedEntries.length){
     const results=await Promise.allSettled(changedEntries.map(async([id,meta])=>{
      const key=String(meta.key).startsWith(R2_CATALOG_PREFIX223)?String(meta.key):(R2_CATALOG_PREFIX223+String(meta.key));
      const data=await readR2JsonAuto223(bucket,key);
-     if(!data)return null;
+     if(!data)throw Error('R2 object missing: '+key);
      const ok=applyR2Dataset223(state,id,data,meta.sha256||nextRev);
      if(ok){
       state.loadedHashes[id]=String(meta.sha256||nextRev||'r2');
@@ -197,7 +200,9 @@ export async function ensureLiveCatalogData223(env,opts={}){
     for(const r of results){
      if(r.status==='fulfilled'&&r.value){appliedCount++;appliedNow.push(r.value);}
     }
+    pending=changedEntries.map(([id])=>id).filter((id,i)=>results[i].status==='rejected');
    }
+   state.pending=pending;
    if(appliedCount>0){
     state.manifestRev=nextRev||('r2-'+Date.now());
     state.appliedFiles=[...new Set([...state.appliedFiles,...appliedNow])];
@@ -205,8 +210,8 @@ export async function ensureLiveCatalogData223(env,opts={}){
    }else if(nextRev&&!state.manifestRev){
     state.manifestRev=nextRev;
    }
-   state.lastError='';
-   return {ok:true,rev:state.manifestRev,checked:Object.keys(manifest.files).length,applied:appliedCount,appliedNow};
+   state.lastError=pending.length?('r2 data sets not read: '+pending.join(', ')).slice(0,120):'';
+   return {ok:true,rev:state.manifestRev,...(pending.length?{pending}:{}),checked:Object.keys(manifest.files).length,applied:appliedCount,appliedNow};
   }catch(err){
    state.checkedAt=Date.now();
    state.lastError=String(err?.message||'r2 catalog read failed').slice(0,120);
@@ -222,6 +227,13 @@ export async function ensureLiveCatalogData223(env,opts={}){
 
 export function r2CatalogRev223(){
  return getR2CatalogState223().manifestRev||'';
+}
+
+// The revision for keys of shared caches. A partly loaded set gets its own key, so what is built from it never
+// stands in for the complete revision.
+export function r2CatalogCacheRev223(){
+ const state=getR2CatalogState223();
+ return (state.manifestRev||'')+(state.pending.length?'~'+state.pending.slice().sort().join('+'):'');
 }
 
 export function getR2RuntimeAsset223(assetName){
