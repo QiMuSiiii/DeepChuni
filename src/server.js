@@ -3058,6 +3058,8 @@ async function handleFetch222(request,env={},ctx={waitUntil:()=>{}}){try{
  if(/^\/_jackets\/[a-f0-9]{64}\.webp$/.test(path)&&['GET','HEAD'].includes(method)&&env.ASSETS){const asset=await env.ASSETS.fetch(request),headers=new Headers(asset.headers);for(const[k,v]of Object.entries(security))headers.set(k,v);if(asset.ok)headers.set('Cache-Control','public, max-age=31536000, immutable');return new Response(method==='HEAD'?null:asset.body,{status:asset.status,headers});}
  if(/^\/api\/(?:admin\/console\/)?(?:challenges|collectibles|shop|currency)(?:\/|$)/.test(path)&&!isDevEconomyEnabled(env))
   return json({error:'接口不存在',status:404,code:'NOT_FOUND'},404);
+ if(/^\/api\/teams(?:\/|$)/.test(path)&&(typeof isTeamsEnabled!=='function'||!isTeamsEnabled(env)))
+  return json({error:'接口不存在',status:404,code:'NOT_FOUND'},404);
  if(['POST','PUT','PATCH','DELETE'].includes(method))originGuard(request);
  if(path==='/qq-bot'&&['GET','POST'].includes(method))return await qq132BindingPage(request,env);
  if(path==='/qq-bot/client.js'&&['GET','HEAD'].includes(method))return qq154BindingClientJs(method);
@@ -3811,6 +3813,7 @@ self.addEventListener('fetch',e=>{
  const socialResponse100=await socialAPI100(request,env,u,ctx);if(socialResponse100)return socialResponse100;
  if(typeof collectiblesAPI==='function'){const colRes=await collectiblesAPI(request,env,u,ctx);if(colRes)return colRes;}
  if(typeof challengesAPI==='function'){const challengeRes=await challengesAPI(request,env,u,ctx);if(challengeRes)return challengeRes;}
+ if(typeof teamsAPI==='function'){const teamRes=await teamsAPI(request,env,u,ctx);if(teamRes)return teamRes;}
  const showcaseRes199=await handleShowcaseAndRivals199(request,env,u);if(showcaseRes199)return showcaseRes199;
  if(path==='/api/admin/console/resync-rinnet'&&method==='POST'){
   requireDB(env);

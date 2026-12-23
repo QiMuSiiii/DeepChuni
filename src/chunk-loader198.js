@@ -9,6 +9,7 @@ const CHUNK_CSS_MAP198={
  'annual-report':'annual-report',
  'plate-progress':'plate-progress',
  'activity-hub':'activity-hub',
+ teams:'teams',
  challenges:'challenges',
  arcade:'arcade',
  mp:'mp',
@@ -292,6 +293,7 @@ if(typeof window.openAnnualReportDialog!=='function'){
 }
 globalThis.ensureCollectiblesFxCss198=()=>ensureCss198('collectibles-fx','collectiblesFxCss198');
 globalThis.ensureActivityHubChunk198=async()=>{if(!isDevSite?.())return;ensureCss198('collectibles-fx','collectiblesFxCss198');return ensureChunk198('activity-hub');};
+globalThis.ensureTeamsChunk=async()=>{if(!isDevSite?.())return;return ensureChunk198('teams');};
 globalThis.openActivityHub=async(s='challenges')=>{if(!isDevSite?.())return;await globalThis.ensureActivityHubChunk198();const h=document.getElementById('activityPage');return h&&globalThis.DeepChuniActivityHub?.mount(h,s);};
 if(!globalThis.openChallengesDialog)globalThis.openChallengesDialog=()=>{if(!isDevSite?.())return;goto?.('activity');return globalThis.openActivityHub('challenges');};
 function makeLazyDialogStub198(chunkName,globalKey){
