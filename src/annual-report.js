@@ -43,14 +43,16 @@ const BEST={rating:'单曲 Rating 最高',sssp:'定数最高的 SSS+',aj:'定数
 const TITLES=[...PICKS,'最喜欢的曲师',...Object.values(BEST),'推得最久的歌','最牛逼的分','最遗憾的分','想要 AJC 的歌','想要 AJ 的歌','想要 FC 的歌','想要 SSS+ 的歌','想要 SSS 的歌','最喜欢的谱面','最迷惑的谱面','最迷惑的歌','想要一直','一休尼','年度之最'];
 const NOTES=['今年最大的成就','今年最大的遗憾','明年的目标','想说的话'];
 const MAX_TILES=4,TILE_LABELS={op:'玩家 OP',sssp:'SSS+',aj:'AJ',ajc:'AJC',sss:'SSS',fc:'FC',played:'已游玩谱面',opGain:'今年 OP 增长',sync:'今年同步',days:'站内活跃',todo:'完成待打',daily:'每日小游戏',qq:'QQ 指令'};
+const REGIONS={cn:'国服',jp:'日服',intl:'国际服'};
 // A chart shows the profile's score until the player types another one (manual). pinned: the player chose this one of several equal charts.
-const slotContent=()=>({caption:'',songId:'',origin:'',level:'',showScore:true,score:'',lamp:'',manual:false,pinned:false,avatarId:'',imageData:'',badge:'',note:'',scale:1,angle:0,dx:0,dy:0});
+// onlyIn: the catalog of the home page does not have the chart, only the one of this region.
+const slotContent=()=>({caption:'',songId:'',origin:'',level:'',showScore:true,score:'',lamp:'',manual:false,pinned:false,onlyIn:'',avatarId:'',imageData:'',badge:'',note:'',scale:1,angle:0,dx:0,dy:0});
 // The first pick follows the profile avatar until the player chooses something else.
 const pickDefault=i=>({label:PICKS[i]||'',auto:i===0?'avatar':'',...slotContent()});
 const slotFilled=v=>Boolean(v.caption.trim()||v.songId||v.avatarId||v.imageData);
 // The line under an entry is the chart's score, or a remark when the entry has no score to show.
 const scored=v=>Boolean(v.songId&&v.level);
-const visibleSlots=s=>s.picks.filter(slotFilled).map(v=>scored(v)&&v.showScore?v:{...v,badge:v.note});
+const visibleSlots=s=>s.picks.filter(slotFilled).map(v=>scored(v)&&v.showScore?v:{...v,badge:v.note,onlyIn:''});
 // Words and pictures can be placed freely inside their frame; dx and dy are parts of its width. Jackets always fill it.
 const percent=v=>Math.round(v*100)+'%';
 const ADJUST={scale:['大小',.3,3,.01,percent],angle:['旋转',-180,180,1,v=>Math.round(v)+'°'],dx:['左右',-1,1,.01,percent],dy:['上下',-1,1,.01,percent]};
@@ -117,7 +119,7 @@ function defaults(){
   playerName:'',playerMeta:'',level:'',reborn:'',plays:'',emblem:'',avatarData:'',avatarId:'',avatarUrl:'',
   trophyMode:'owned',trophyText:'',trophyStyle:'normal',trophyArt:'',
   ratingStart:'',rating2026:'',ratingNow:'',trend:[],monthsOff:[],
-  tiles:[],picks:PICKS.map((_,i)=>pickDefault(i)),off:['plays'],spare:[],notes:NOTES.map(title=>({title,text:''})),layers:[]};
+  tiles:[],picks:PICKS.map((_,i)=>pickDefault(i)),off:['plays'],spare:[],sourcesOff:[],owner:'',notes:NOTES.map(title=>({title,text:''})),layers:[]};
 }
 // Drafts saved before schema 2 kept separate fields for each layout. Everything the
 // player typed moves into the shared fields; generated values are read again instead.
@@ -178,6 +180,7 @@ function normalize(input){
  if(Number.isFinite(raw.bgOpacity))base.bgOpacity=clamp(raw.bgOpacity,0,1);
  if(Array.isArray(raw.off))base.off=raw.off.filter(k=>Object.hasOwn(BEST,k));
  if(Array.isArray(raw.monthsOff))base.monthsOff=[...new Set(raw.monthsOff)].filter(m=>Number.isInteger(m)&&m>=0&&m<=12);
+ if(Array.isArray(raw.sourcesOff))base.sourcesOff=raw.sourcesOff.filter(id=>typeof id==='string').slice(0,40);
  const records=(list,template,limit)=>(Array.isArray(list)?list:[]).slice(0,limit).map((v,i)=>{
   const item=template(i);
   for(const k of Object.keys(item))if(typeof item[k]==='boolean'){if(typeof v?.[k]==='boolean')item[k]=v[k];}
@@ -205,7 +208,7 @@ function normalize(input){
 }
 let draft,dialog,canvas,scene,timer;
 let activeTab='content',renderSerial=0,pendingRender=Promise.resolve(),refreshSerial=0;
-let selected=-1,slotIndex=-1,moreTitles=false,category='notes',drag=null,summary=null,history=null,growth=null,found={},profileRating='',profileNumbers={};
+let selected=-1,slotIndex=-1,moreTitles=false,category='notes',drag=null,summary=null,history=null,growth=null,rises=null,found={},profileRating='',profileNumbers={};
 const images=new Map(),missing=new Set(),records=new Map(),asked=new Map(),rowSets=new WeakMap();
 const copyDraft=source=>({...source,...Object.fromEntries(['tiles','picks','notes','layers'].map(key=>[key,source[key].map(item=>({...item}))]))});
 const html=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -217,28 +220,58 @@ const markEdited=key=>{if(!isEdited(key))draft.edited.push(key);};
 function valueAt(path){return path.split('.').reduce((a,k)=>a?.[k],draft);}
 function setAt(path,value){const keys=path.split('.');const last=keys.pop();keys.reduce((a,k)=>a[k],draft)[last]=value;}
 
-// Profile data. Everything is counted from the charts and scores the home page uses: the region of the profile, its
-// constants, and the sources put together by the chosen strategy.
+// Profile data. The player and the numbers are counted from the charts and scores the home page uses: the region of the
+// profile, its constants, and the sources put together by the chosen strategy. 年度之最 has a range of its own, see bestRows.
 function profileRows(){
  const all=typeof profileScopedRows==='function'&&profileScopedRows()||(typeof rows!=='undefined'&&libraryRegion==='cn'?rows:[]);
  if(!rowSets.has(all))rowSets.set(all,all.filter(r=>!r.unmatched));
  return rowSets.get(all);
 }
 function scoreSource(){
- const {strategy='single',pureCn=false,list:from=[]}=typeof window.scoreSources==='function'?window.scoreSources():{};
- const list=from.map(({source:s,name,data,state})=>{
+ const {strategy='single',pureCn=false,list:from=[],all:bound=[]}=typeof window.scoreSources==='function'?window.scoreSources():{};
+ const read=({source:s,name,data,state})=>{
   const catalog=s.jsonCatalog||data?.jsonCatalog||data?.meta?.jsonCatalog,twin=cloudSources.filter(v=>v.provider===s.provider).length>1&&s.player?.name;
-  return {id:s.id,name:name+(twin?`（${twin}）`:''),provider:s.provider,mode:s.mode,state,player:data?.player,scores:data?.scores,
+  return {id:String(s.id),name:name+(twin?`（${twin}）`:''),provider:s.provider,mode:s.mode,state,player:data?.player,scores:data?.scores,
    region:catalog?parseLibraryRegion164(catalog).base:['rinnet','shironet','munet'].includes(s.provider)?'jp':'cn'};
- });
+ },list=from.map(read),all=bound.map(read),on=all.filter(s=>!draft?.sourcesOff.includes(s.id));
  // Ratings, levels and records of another region are on another scale, so only those of the same one fill in.
- return {strategy:list.length>1?strategy:'single',pureCn,list,same:list.filter(s=>s.region===list[0].region)};
+ // `chosen` are the sources of 年度之最: all of them, except those the player left out.
+ return {strategy:list.length>1?strategy:'single',pureCn,list,same:list.filter(s=>s.region===list[0].region),all,chosen:on.length?on:all};
 }
 const STRATEGIES={single:'单源',best:'最优',primary_fill:'补全'};
 function sourceLabel(){
  const {strategy,pureCn,list:[own,...others]}=scoreSource();
  if(!own)return current?.demo||!siteUser?'演示档案':'本地档案';
  return [own.name,STRATEGIES[strategy]+(others.length?`（含${others.map(s=>s.name).join('、')}）`:''),pureCn&&'仅落雪/水鱼'].filter(Boolean).join(' · ');
+}
+const catalogLabel=()=>regionDisplayLabel164(libraryRegion)+' '+versionLabel(CONSTANT_VERSIONS.find(v=>v.version===Number(constantVersion)));
+const rangeLabel=()=>sourceLabel()+' · '+catalogLabel();
+// 年度之最 takes the best score of every chart from the chosen sources. Charts the catalog of the home page does not have
+// come from the catalog of the region they were played in.
+const catalogKey=base=>composeLibraryRegion164(base,parseLibraryRegion164(libraryRegion).includeDeleted);
+const catalogOf=base=>base==='jp'?allSongs:queryCatalogCache.get(catalogKey(base)+':'+defaultConstantVersion(base));
+const loadCatalogOf=base=>base==='jp'?loadAllSongs():fetchQueryCatalog(catalogKey(base),defaultConstantVersion(base)).catch(()=>{});
+const awayRegions=()=>[...new Set(scoreSource().chosen.map(s=>s.region))].filter(base=>base!==parseLibraryRegion164(libraryRegion).base);
+const rangeReady=()=>scoreSource().chosen.every(s=>s.state==='ready')&&awayRegions().every(catalogOf);
+let lastBest={key:[]};
+const sameKey=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function bestRows(){
+ const home=profileRows(),{chosen}=scoreSource();
+ if(!chosen.length||typeof profileScopedRows!=='function'||!profileScopedRows())return home;
+ const ids=chosen.map(s=>s.id),key=[home,ids.join(),...chosen.map(s=>s.scores),...awayRegions().map(catalogOf)];
+ if(!sameKey(key,lastBest.key))lastBest={key,rows:rangeRows(window.bestScores(ids))};
+ return lastBest.rows;
+}
+function rangeRows(scores){
+ const rowsIn=(charts,c)=>rowsForCharts(charts,scores,preferences(),c.meta.version,c),keyOf=r=>r.id+':'+r.level_index;
+ const all=rowsIn(chartsForCatalog(queryCatalog),queryCatalog).filter(r=>!r.unmatched),known=new Set(all.map(keyOf)),held=new Set(scores.filter(r=>Number.isFinite(r.score)).map(keyOf));
+ const {includeDeleted}=parseLibraryRegion164(libraryRegion);
+ for(const base of awayRegions()){
+  const c=catalogOf(base);if(!c)continue;
+  const charts=chartsForCatalog(c).filter(r=>r.level_index<5&&held.has(keyOf(r))&&!known.has(keyOf(r))&&(includeDeleted||!r.deleted));
+  for(const r of rowsIn(charts,c))if(r.level_index<5){known.add(keyOf(r));all.push({...r,onlyIn:base});}
+ }
+ return all;
 }
 // The player of the current source, or of the first merged one that knows what `has` asks for.
 const playerWith=has=>[current?.player,...scoreSource().same.map(s=>s.player)].find(p=>p&&has(p));
@@ -250,13 +283,13 @@ const hasScore=row=>row.played!==false&&Number.isFinite(row.score);
 function songSlot(row,detail){
  const score=hasScore(row)?[count(row.score),lampFor(row)].filter(Boolean).join(' '):'';
  return {songId:String(row.id??''),origin:String(row.origin??''),level:String(row.level_index??3),caption:row.title||row.name||'',badge:[chartName(row),detail??score].filter(Boolean).join(' · '),
-  score:hasScore(row)?String(row.score):'',lamp:hasScore(row)?lampFor(row):''};
+  score:hasScore(row)?String(row.score):'',lamp:hasScore(row)?lampFor(row):'',onlyIn:row.onlyIn||''};
 }
-const rowOf=v=>v.songId&&v.level?profileRows().find(r=>String(r.id)===v.songId&&String(r.level_index)===v.level):null;
+const rowOf=v=>v.songId&&v.level?bestRows().find(r=>String(r.id)===v.songId&&String(r.level_index)===v.level):null;
 function readScore(v){
  const row=rowOf(v);if(!row)return v;
- const {badge,score,lamp}=songSlot(row);
- return v.manual?{...v,badge:manualBadge({...v,badge})}:{...v,badge,score,lamp};
+ const {badge,score,lamp,onlyIn}=songSlot(row);
+ return v.manual?{...v,badge:manualBadge({...v,badge}),onlyIn}:{...v,badge,score,lamp,onlyIn};
 }
 const headURL=pref=>typeof avatarHeadURL==='function'?avatarHeadURL(pref):'';
 const avatarURL=s=>s.avatarData||(s.avatarId?headURL({avatar:s.avatarId}):s.avatarUrl);
@@ -264,7 +297,7 @@ const characterURL=id=>id==='custom-penguin-244'?(window.getPenguinPreviewDataUr
 const characterName=id=>Object.hasOwn(CHARACTERS,id)?CHARACTERS[id]:avatarLibraryName(id);
 const slotURL=v=>v.imageData||(v.avatarId?characterURL(v.avatarId):v.songId&&/^\d+$/.test(v.origin||v.songId)?'/jacket/'+(v.origin||v.songId):'');
 // WORLD'S END has no constant and is left out, as on the home page.
-const playedRows=()=>profileRows().filter(r=>r.played&&r.level_index<5&&Number.isFinite(r.score));
+const playedRows=(from=profileRows())=>from.filter(r=>r.played&&r.level_index<5&&Number.isFinite(r.score));
 const FIRST_DAY=Date.parse(YEAR+'-01-01T00:00:00+08:00');
 const dayOf=time=>{const d=new Date(time+288e5);return `${d.getUTCMonth()+1} 月 ${d.getUTCDate()} 日`;};
 // Says from when on something was recorded, unless that is the whole year.
@@ -314,25 +347,31 @@ function monthlyRatings(official,saved){
  const history=new Map(official),order=same[0]?.provider==='lxns'&&strategy!=='best'?[recorded,history]:[history,recorded];
  return [...new Map(order.flatMap(v=>[...v]))].sort((a,b)=>a[0]-b[0]);
 }
-// What changed since the records of this year start, for the profile as it is put together now. Each source has its own
-// start. What it held by then was reached at an unknown time and is not growth, so the year is measured in stretches
-// from one start to the next, each with the sources known in it. Plays that reached two of them count once, and only
-// charts of this profile can appear.
-let lastGrowth={key:[]};
-function yearGrowth(saved){
- const {list}=scoreSource(),held=list.map(s=>saved[s.id]),charts=typeof profileScopedRows==='function'&&profileScopedRows();
- if(!charts||!list.length||list.some(s=>s.state!=='ready')||held.some(v=>v===undefined))return null;
- const key=[charts,...held];
- if(key.length!==lastGrowth.key.length||key.some((v,i)=>v!==lastGrowth.key[i]))lastGrowth={key,value:measureGrowth(list,held)};
- return lastGrowth.value;
+// What changed since the records of this year start: for the profile as the home page puts it together, and for the range
+// of 年度之最. Each source has its own start. What it held by then was reached at an unknown time and is not growth, so
+// the year is measured in stretches from one start to the next, each with the sources known in it. Plays that reached
+// two of them count once, and only charts of the profile or the range can appear.
+const lastGrowth={};
+const homeGrowth=saved=>yearGrowth('home',scoreSource().list,typeof profileScopedRows==='function'&&profileScopedRows(),saved,
+ at=>rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current.scores||[],current,at),preferences(),queryCatalog.meta.version,queryCatalog));
+function rangeGrowth(saved){
+ const {chosen}=scoreSource(),ids=chosen.map(s=>s.id);
+ return rangeReady()?yearGrowth('range',chosen,typeof profileScopedRows==='function'&&profileScopedRows()&&bestRows(),saved,at=>rangeRows(window.bestScores(ids,at))):null;
 }
-function measureGrowth(list,held){
+function yearGrowth(name,list,charts,saved,rowsWith){
+ const held=list.map(s=>saved[s.id]),key=[charts,...held];
+ if(!charts||!list.length||list.some(s=>s.state!=='ready')||held.some(v=>v===undefined))return null;
+ if(!sameKey(key,lastGrowth[name]?.key||[]))lastGrowth[name]={key,value:measureGrowth(list,held,rowsWith)};
+ return lastGrowth[name].value;
+}
+function measureGrowth(list,held,rowsWith){
  const older=list.length===1&&held[0].older,known=new Map(list.map((s,i)=>[s.id,held[i].record&&{since:held[i].record.since,scores:new Map(held[i].record.scores.map(c=>[c[0]+':'+c[1],c]))}]));
  const starts=[...new Set(held.flatMap(v=>v.record?[v.record.since]:[]))].sort((a,b)=>a-b),gains=new Map();
  if(!starts.length&&!older)return null;
  // The profile at one moment, from the sources whose record had started by `from`.
  const profileAt=(from,time)=>{
-  const at=(id,own)=>{
+  const at=(source,own)=>{
+   const id=String(source);
    // A source without a record was not synced this year and held the same all along.
    const record=known.get(id);if(!record)return own;if(record.since>from)return [];
    const changed=new Map(record.scores),out=[],put=(r,[,,score,mark,steps])=>{const last=steps.findLast(v=>v[0]<=time)||[0,score,mark];if(last[1]!=null)out.push({...r,score:last[1],full_combo:last[2]});};
@@ -340,7 +379,7 @@ function measureGrowth(list,held){
    for(const c of changed.values())put({id:c[0],level_index:c[1]},c);
    return out;
   };
-  return rowsForCharts(chartsForCatalog(queryCatalog),effectiveScores(current.scores||[],current,at),preferences(),queryCatalog.meta.version,queryCatalog);
+  return rowsWith(at);
  };
  let op=0;
  starts.forEach((from,i)=>{
@@ -373,17 +412,20 @@ function slotsFor(played){
   take(key,list.filter(r=>r.constant===top).sort(byScore));
  };
  hardest('sssp',r=>r.score>=1009000);hardest('aj',isAj);hardest('ajc',r=>lampFor(r)==='AJC');
- const counts=new Map([...scoreSource().list].reverse().concat(current||[]).flatMap(s=>(s.scores||[]).map(r=>[r.id+':'+r.level_index,Number(r.play_count??r.playCount)||0]).filter(v=>v[1])));
- const plays=r=>Number(r.play_count??r.playCount)||counts.get(r.id+':'+r.level_index)||0;
+ const {chosen}=scoreSource(),counts=new Map();
+ for(const s of chosen.length?chosen:[current])for(const r of s?.scores||[]){const k=r.id+':'+r.level_index;counts.set(k,Math.max(counts.get(k)||0,Number(r.play_count??r.playCount)||0));}
+ const plays=r=>counts.get(r.id+':'+r.level_index)||Number(r.play_count??r.playCount)||0;
  const most=charts.filter(plays).sort((a,b)=>plays(b)-plays(a)||byScore(a,b));
  take('plays',most.filter(r=>plays(r)===plays(most[0])),r=>'累计 '+plays(r)+' 次');
- const gained=r=>growth?.gains.get(r.id+':'+r.level_index)||0,rise=Math.max(0,...charts.map(gained));
- if(rise)take('gain',charts.filter(r=>gained(r)===rise).sort(byScore),()=>'+'+count(rise)+' 分'+(growth.since>FIRST_DAY?`（${dayOf(growth.since)}起）`:''));
+ const gained=r=>rises?.gains.get(r.id+':'+r.level_index)||0,rise=Math.max(0,...charts.map(gained));
+ if(rise)take('gain',charts.filter(r=>gained(r)===rise).sort(byScore),()=>'+'+count(rise)+' 分'+(rises.since>FIRST_DAY?`（${dayOf(rises.since)}起）`:''));
  return out;
 }
+// While a source or a catalog of the range is missing, what this player had before is not given up.
+const waitsForRange=()=>draft.owner===String(siteUser?.id||'')&&!rangeReady();
 function readPick(v){
  if(v.auto==='avatar')return {...v,...slotContent(),...placement(v),...profileCharacter()};
- if(followsScores(v))return found[v.auto]?{...v,...slotContent(),...found[v.auto].slot,showScore:v.showScore}:v;
+ if(followsScores(v))return found[v.auto]&&!(v.songId&&waitsForRange())?{...v,...slotContent(),...found[v.auto].slot,showScore:v.showScore}:v;
  return readScore(v);
 }
 // The report can be refreshed while it is still being read. One request at a time answers both, since 落雪 refuses a second.
@@ -392,7 +434,8 @@ function ask(url){
  return asked.get(url);
 }
 // Reads everything derived from the profile again, leaving alone whatever the player changed.
-function applyProfile(settled,saved){
+// settled: everything about this year was read. last: nothing more is on its way.
+function applyProfile(settled,last,saved){
  const set=(key,value)=>{if(!isEdited(key))draft[key]=value??'';};
  const player=current?.player||{},metrics=typeof profileScopedMetrics==='function'?profileScopedMetrics():null,played=playedRows();
  set('playerName',profilePlayerName());draft.avatarUrl=headURL(preferences());
@@ -407,33 +450,35 @@ function applyProfile(settled,saved){
  const past=ratingHistory();
  set('ratingStart',fixed(past.start));set('rating2026',fixed(past.end));
  profileRating=value!=null?(Math.floor(value*100+1e-7)/100).toFixed(2):'';set('ratingNow',profileRating);
- growth=yearGrowth(saved);
+ growth=homeGrowth(saved);rises=rangeGrowth(saved);
  draft.trend=monthlyRatings(past.months,saved);
  if(!isEdited('tiles')){
   const wanted=['op','opGain','sssp','aj','ajc','sss','fc','played'];
   draft.tiles=wanted.map(key=>tileFor(key,played)).filter(Boolean).slice(0,MAX_TILES);
  }else draft.tiles=draft.tiles.map(tile=>tile.auto?tileFor(tile.auto,played)||{auto:tile.auto,label:TILE_LABELS[tile.auto]||'',value:'',caption:''}:tile);
- found=slotsFor(played);
+ found=slotsFor(playedRows(bestRows()));
+ const waits=waitsForRange();
  // The yearly record arrives later. Entries only leave the list while none of them is being edited.
- const keep=v=>!followsScores(v)||found[v.auto]||v.auto==='gain'&&!(settled&&slotIndex<0);
+ const keep=v=>!followsScores(v)||found[v.auto]||waits&&v.songId||v.auto==='gain'&&!(settled&&slotIndex<0);
  draft.picks=draft.picks.filter(keep).map(readPick);
- for(const [auto,label] of Object.entries(BEST)){
+ // Entries are added once the range is complete, because which songs repeat each other depends on all of it.
+ if(last||rangeReady())for(const [auto,label] of Object.entries(BEST)){
   if(!found[auto]||found[auto].repeated||draft.off.includes(auto)||draft.picks.length>=MAX_SLOTS)continue;
   if(!draft.picks.some(v=>v.auto===auto||v.label.trim()===label))draft.picks.push({...slotContent(),label,auto,...found[auto].slot});
  }
+ if(!waits)draft.owner=String(siteUser?.id||'');
 }
 async function refresh(again=false){
- window.loadScoreSources?.(again);
+ window.loadScoreSources?.(again,scoreSource().chosen.map(s=>s.id));
  const say=(message,again=false)=>{if(stored)status(message);dialog.querySelector('[data-ar-action="retry"]').hidden=!again;};
  const serial=++refreshSerial,owner=current?.key,user=siteUser?.id,id=user+':'+owner,saved=records.get(id)||{};records.set(id,saved);
  const live=()=>serial===refreshSerial&&current?.key===owner&&siteUser?.id===user;
- const {list,same}=scoreSource(),lxns=same.find(s=>s.provider==='lxns'&&!['developer','prod-snapshot'].includes(s.mode)),demo=current?.demo||current?.demoScope||!user;
- dialog.querySelector('.ar-source').textContent='数据源：'+sourceLabel();
- const show=settled=>{summary=saved.summary||null;history=lxns&&saved['history:'+lxns.id]||null;applyProfile(settled,saved);persist();syncEditor();schedule();};
+ const {list,same,chosen}=scoreSource(),sources=[...new Map([...list,...chosen].map(s=>[s.id,s])).values()],lxns=same.find(s=>s.provider==='lxns'&&!['developer','prod-snapshot'].includes(s.mode)),demo=current?.demo||current?.demoScope||!user;
+ const show=(settled,last=settled)=>{summary=saved.summary||null;history=lxns&&saved['history:'+lxns.id]||null;applyProfile(settled,last,saved);persist();syncEditor();schedule();};
  if(typeof ensureQueryCatalog==='function')ensureQueryCatalog();
  // Without the catalog nothing can be counted. The draft stays as it is, with the entries the player arranged.
  if(!profileRows().length){schedule();if(queryBusy)say('正在读取曲库…');else say('曲库读取失败',true);return;}
- const none=!playedRows().length;
+ const none=!playedRows().length&&!chosen.some(s=>s.state==='loading'||s.scores?.length);
  show(Boolean(demo||none));
  if(demo){say('当前是演示档案，绑定数据源后会换成你的成绩');return;}
  if(none){say('这个档案还没有成绩，同步后会自动填入');return;}
@@ -445,19 +490,20 @@ async function refresh(again=false){
  };
  const growthURL=(s,query)=>'/api/sources/'+encodeURIComponent(s.id)+'/growth?'+query;
  const jobs=[read('summary',YEAR+' 年记录','/api/annual/summary?year='+YEAR,d=>d?.hasData&&(d.year==null||String(d.year)===YEAR)?d.summary:null),
-  ...list.map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null})))];
+  ...sources.map(s=>read(s.id,YEAR+' 年记录',growthURL(s,'kind=annual&year='+YEAR),d=>({record:d?.record||null,older:d?.older||null})))];
  // 中二节奏2026 is over: once its history was read, it does not change any more.
  if(lxns&&!saved['history:'+lxns.id])jobs.push(read('history:'+lxns.id,'落雪的 Rating 历史',growthURL(lxns,'kind=trend&version=23000'),d=>{
   const points=(Array.isArray(d?.data)?d.data:d?.data?.trend||[]).map(p=>({time:Date.parse(p.date),value:Number(p.rating)})).filter(p=>Number.isFinite(p.time)&&p.value>0).sort((a,b)=>a.time-b.time);
   return points.length?points:null;
  }));
- const waiting=list.filter(s=>s.state==='loading').map(s=>s.name).join('、'),absent=list.filter(s=>s.state==='failed').map(s=>s.name+'的成绩');
+ for(const base of awayRegions())if(!catalogOf(base))jobs.push(loadCatalogOf(base).then(()=>{if(!catalogOf(base))failed.push(REGIONS[base]+'曲库');else if(live())show(false);}));
+ const waiting=sources.filter(s=>s.state==='loading').map(s=>s.name).join('、'),absent=sources.filter(s=>s.state==='failed').map(s=>s.name+'的成绩');
  say(waiting?`正在读取${waiting}的成绩…`:'正在读取 '+YEAR+' 年记录…');
  await Promise.all(jobs);
  if(!live())return;
  failed.unshift(...absent);
  // An entry about this year only leaves the list once it is certain that nothing answers it.
- if(!failed.length&&!waiting)show(true);
+ if(!waiting)show(!failed.length,true);
  if(failed.length)say([...new Set(failed)].join('、')+'读取失败',true);
  else if(!waiting)say(saved.summary||history||growth?'已读取当前档案和 '+YEAR+' 年记录':'已读取当前档案，'+YEAR+' 年没有其他记录');
 }
@@ -485,11 +531,19 @@ function monthPicker(){
 }
 // Buttons that stay the same are left in place, because a field left by clicking one of them would swallow that click.
 function syncMonths(){const el=dialog.querySelector('.ar-months'),next=monthPicker();if(el&&el.innerHTML!==next)el.innerHTML=next;}
+// Says what the player and the numbers are counted from, and where to change it.
+const rangeSection=()=>section('统计范围',`<p class="ar-source">${html(rangeLabel())}</p><small>个人信息和成绩数据与主页一致；曲库和定数版本在主页修改</small>`,siteUser?actionButton('sources','管理数据源'):'');
+// 年度之最 has its own range, which is chosen right here.
+function rangePicker(){
+ const {all,chosen}=scoreSource();if(!all.length)return '';
+ if(all.length<2)return `<small>统计范围：${html(all[0].name)}</small>`;
+ return `<div class="ar-range"><small>统计范围：所选数据源的最高分，含主页曲库没有的歌</small><div class="ar-pills" role="group" aria-label="年度之最的数据源">${all.map(s=>`<button type="button" data-ar-source="${html(s.id)}" aria-pressed="${chosen.includes(s)}">${html(s.name)}</button>`).join('')}</div></div>`;
+}
 const orderMark=at=>`<span class="ar-order">${at+1}</span>`;
 function infoEditor(){
  const avatar=avatarURL(draft),own=draft.avatarData||draft.avatarId;
  const pool=Object.keys(TILE_LABELS).map(key=>draft.tiles.find(t=>t.auto===key)||tileFor(key)).filter(Boolean),full=draft.tiles.length>=MAX_TILES;
- return section('玩家',`<div class="ar-player"><span class="ar-avatar">${avatar?`<img src="${html(avatar)}" alt="当前头像">`:''}</span><div class="ar-inline">${actionButton('avatar','选择立绘')}${uploadButton('avatar','上传图片')}${own?actionButton('profile-avatar','用档案头像'):''}</div></div>
+ return rangeSection()+section('玩家',`<div class="ar-player"><span class="ar-avatar">${avatar?`<img src="${html(avatar)}" alt="当前头像">`:''}</span><div class="ar-inline">${actionButton('avatar','选择立绘')}${uploadButton('avatar','上传图片')}${own?actionButton('profile-avatar','用档案头像'):''}</div></div>
  <div class="ar-fields">${field('playerName','用户名')}${field('playerMeta','一句话介绍',{placeholder:'可不填'})}</div>
  <div class="ar-fields ar-thirds">${field('level','等级',{whole:true,placeholder:'如 16'})}${field('reborn','★ 星数',{whole:true,placeholder:'没有可不填'})}${field('plays','总游玩次数',{whole:true,placeholder:'可不填'})}</div>
  <div class="ar-inline">${field('showAvatar','头像',{type:'checkbox'})}${field('showLevel','等级',{type:'checkbox'})}${draft.emblem?field('showClass','段位徽标',{type:'checkbox'}):''}</div>`)
@@ -528,7 +582,7 @@ function slotOptions(){
  return options.length<2?'':`<div class="ar-options"><small>符合条件的有 ${options.length} 张谱面，可以换一张</small><div class="ar-song-list">${options.map((o,i)=>songButton(o,`data-ar-option="${i}" aria-pressed="${o.songId===v.songId&&o.level===v.level}"`,o.badge)).join('')}</div></div>`;
 }
 function songButton(song,attrs,detail){
- return `<button type="button" class="ar-song-hit" ${attrs}><img src="${html(slotURL(song))}" width="36" height="36" alt="" loading="lazy"><span><strong>${html(song.caption)}</strong><small>${html(detail)}</small></span></button>`;
+ return `<button type="button" class="ar-song-hit" ${attrs}><img src="${html(slotURL(song))}" width="36" height="36" alt="" loading="lazy"><span><strong>${html(song.caption)}</strong><small>${html([detail,REGIONS[song.onlyIn]].filter(Boolean).join(' · '))}</small></span></button>`;
 }
 function slotForm(){
  const key='picks.'+slotIndex,v=draft.picks[slotIndex],kind=slotKind(v),last=draft.picks.length-1;
@@ -555,7 +609,7 @@ function slotList(){
  return picks.join('');
 }
 function contentEditor(){
- return section('年度之最',`<div class="ar-pills ar-titles" role="group" aria-label="选择项目">${titleButtons()}</div><div class="ar-slots">${slotList()}</div>`,`<small>按点选的先后显示，已选 ${draft.picks.length} / ${MAX_SLOTS}</small>`)
+ return section('年度之最',`${rangePicker()}<div class="ar-pills ar-titles" role="group" aria-label="选择项目">${titleButtons()}</div><div class="ar-slots">${slotList()}</div>`,`<small>按点选的先后显示，已选 ${draft.picks.length} / ${MAX_SLOTS}</small>`)
  +section('写几句',draft.notes.map((_,i)=>`<div class="ar-note">${field(`notes.${i}.title`,'标题',{hidden:true})}${field(`notes.${i}.text`,'内容',{hidden:true,textarea:true,rows:2,placeholder:'不填则不显示'})}</div>`).join(''));
 }
 const artReady=()=>typeof PROFILE_CARD_PARTS!=='undefined'&&typeof drawCardLayer==='function';
@@ -666,13 +720,17 @@ function editor(){
 // Data can arrive while the player is typing. Then update the values and keep the focused field.
 function syncEditor(){
  const body=dialog.querySelector('.ar-editor-body'),active=document.activeElement;
- if(!body.contains(active)||!active.matches('input,textarea,select,.ar-song-results .ar-song-hit')){editor();return;}
+ if(!body.contains(active)||!active.matches('input,textarea,select,.ar-song-results .ar-song-hit')){
+  const on=body.contains(active)&&active.getAttributeNames().find(k=>/^data-ar-(source|month|stat|title)$/.test(k)),value=on&&active.getAttribute(on);
+  editor();if(on)body.querySelector(`[${on}="${CSS.escape(value)}"]`)?.focus({preventScroll:true});return;
+ }
  for(const el of body.querySelectorAll('[data-ar-field]')){
   const value=valueAt(el.dataset.arField);
   if(el!==active&&value!==undefined){if(el.type==='checkbox')el.checked=value;else el.value=value;}
  }
  const slots=body.querySelector('.ar-slots');if(slots&&!slots.contains(active))slots.innerHTML=slotList();
  syncMonths();
+ const range=body.querySelector('.ar-source');if(range)range.textContent=rangeLabel();
 }
 function openTab(name){
  activeTab=name;selected=slotIndex=-1;editor();handles();
@@ -902,7 +960,7 @@ const CREATORS={designer:['谱师','note_designer','张谱面'],artist:['曲师'
 const creatorRole=v=>/[谱譜]师|譜師/.test(v.label)?'designer':/曲[师師]|作曲/.test(v.label)?'artist':'';
 let creators=null;
 function creatorNames(){
- const from=[profileRows(),allSongs];
+ const from=[bestRows(),allSongs];
  if(creators?.from.every((v,i)=>v===from[i]))return creators.list;
  const all=new Map();
  for(const row of songPool())for(const [role,[,key]] of Object.entries(CREATORS)){
@@ -929,8 +987,8 @@ function songHits(query){
  return songPool().filter(r=>searchMatch(r,query)).map(r=>({r,rank:searchRank(r,query)}))
   .sort((a,b)=>a.rank-b.rank||hasScore(b.r)-hasScore(a.r)||Boolean(a.r.gone)-Boolean(b.r.gone)||difficulty(b.r)-difficulty(a.r)).slice(0,24);
 }
-// Every song the game has ever had, removed ones included, whatever region the site is set to. They can only be chosen:
-// the numbers on the report, and the number of works beside a name, keep to the songs that are counted without them.
+// Every song the game has ever had, removed ones included, whatever region the site is set to. Removed ones can only be
+// chosen: the numbers on the report, and the number of works beside a name, keep to the songs that are counted without them.
 let allSongs=null,allLoad=null;
 function loadAllSongs(){
  return allLoad??=fetchQueryCatalog('jp_all',defaultConstantVersion('jp')).then(data=>{allSongs=data;},()=>{allLoad=null;});
@@ -938,19 +996,20 @@ function loadAllSongs(){
 // The catalogues only have the WORLD'S END charts of today. The fitted constants list the earlier ones as well.
 const worldsEnd=()=>fittedConstantsData188()?.wm;
 function songPool(){
- const pool=new Map(),artists=new Map();
+ const pool=new Map(),artists=new Map(),home=parseLibraryRegion164(libraryRegion).base;
  // Songs the player's own region has keep the constants and scores used there.
  for(const c of [typeof queryCatalog!=='undefined'?queryCatalog:null,typeof catalog!=='undefined'?catalog:null,typeof baseCatalog!=='undefined'?baseCatalog:null,allSongs]){
+  const base=c&&catalogBaseRegion(c);
   for(const s of [...(c?.songs||[]),...(c?.worldsEndSongs||[])]){
    artists.set(s.id,s.artist);
-   for(const d of Array.isArray(s.difficulties)?s.difficulties:[]){const diff=Number(d.difficulty??d.level_index??3);const key=s.id+':'+diff;if(!pool.has(key))pool.set(key,{...s,...d,id:s.id,title:s.title||s.name||'',level_index:diff,constant:d.level_value??d.constant,gone:c===allSongs&&s.deleted===true});}
+   for(const d of Array.isArray(s.difficulties)?s.difficulties:[]){const diff=Number(d.difficulty??d.level_index??3);const key=s.id+':'+diff;if(!pool.has(key))pool.set(key,{...s,...d,id:s.id,title:s.title||s.name||'',level_index:diff,constant:d.level_value??d.constant,gone:c===allSongs&&s.deleted===true,onlyIn:base===home||s.deleted?'':base});}
   }
  }
  for(const id of Object.keys(worldsEnd()||{})){
   const {title,level,origin_id:origin}=fittedWeMeta209(id)||{};
   if(title&&!pool.has(id+':5'))pool.set(id+':5',{id:Number(id),title,artist:artists.get(origin)||'',level,level_index:5,origin,gone:true});
  }
- for(const row of profileRows())pool.set(row.id+':'+row.level_index,row);
+ for(const row of bestRows())pool.set(row.id+':'+row.level_index,row);
  return [...pool.values()];
 }
 async function searchSongs(query){
@@ -1014,7 +1073,7 @@ function onInput(e){
   if(ADJUST[key])el.closest('label').querySelector('output').value=ADJUST[key][4](value);
   if(key==='label')dialog.querySelector('.ar-titles').innerHTML=titleButtons();
   // Typing over a chosen song turns the entry back into plain text.
-  if(key==='caption'&&slotKind(v)==='text'){if(v.songId){Object.assign(v,{songId:'',origin:'',level:'',badge:'',score:'',lamp:'',manual:false});dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();}void searchSongs(value);}
+  if(key==='caption'&&slotKind(v)==='text'){if(v.songId){Object.assign(v,{songId:'',origin:'',level:'',badge:'',score:'',lamp:'',onlyIn:'',manual:false});dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();}void searchSongs(value);}
   if(key==='showScore'||key==='caption'&&adjustable(v)!==Boolean(dialog.querySelector('.ar-adjust')))dialog.querySelector('.ar-slot-extra').innerHTML=slotExtra();
   if(key==='score'||key==='lamp'){
    // AJC and 1,010,000 always come together.
@@ -1053,6 +1112,12 @@ async function onClick(e){
   markEdited('tiles');changed();editor();
   if(!data.arStat)dialog.querySelector('.ar-tile:last-child input').focus();
   return;
+ }
+ if(data.arSource!==undefined){
+  const id=data.arSource,{all,chosen}=scoreSource(),on=chosen.map(s=>s.id);
+  if(on.includes(id)&&on.length<2){status('至少保留一个数据源');return;}
+  draft.sourcesOff=[...draft.sourcesOff.filter(v=>!all.some(s=>s.id===v)),...all.map(s=>s.id).filter(v=>on.includes(v)===(v===id))];
+  changed();await refresh();return;
  }
  if(data.arMonth!==undefined){
   const m=Number(data.arMonth),off=draft.monthsOff;
@@ -1106,6 +1171,7 @@ async function onClick(e){
   try{await openAvatarLibrary('mychara',{selected:head?draft.avatarId:slot>=0?draft.picks[slot].avatarId:'',onChoose:choose});}catch(err){status(err.message);}
  }
  else if(action==='presets')void openPresets();
+ else if(action==='sources'){renderAccountCenter();show('siteAccountDialog');}
  else if(action==='retry'){if(queryError)ensureQueryCatalog(true);void refresh(true);}
  else if(action==='reset'){if(confirmed(b,'确认清空'))replaceDraft(defaults());}
  else if(action==='save'||action==='copy'){b.disabled=true;try{await exportImage(action==='copy');}catch(err){status('导出失败：'+err.message);}finally{b.disabled=false;}}
@@ -1188,7 +1254,7 @@ function makeDialog(){
    <div class="ar-editor-body" id="ar-editor-panel" role="tabpanel"></div>
   </section>
  </div>
- <footer class="ar-actions"><div class="ar-about"><p><b class="ar-source"></b><span class="ar-status" role="status" aria-live="polite"></span></p><button type="button" class="btn small" data-ar-action="retry" hidden>重试</button></div><div class="ar-buttons">${actionButton('presets','预设')}${actionButton('reset','重新填写')}${actionButton('copy','复制图片')}<button type="button" class="btn gold small" data-ar-action="save">保存图片</button></div></footer>`;
+ <footer class="ar-actions"><div class="ar-about"><p><span class="ar-status" role="status" aria-live="polite"></span></p><button type="button" class="btn small" data-ar-action="retry" hidden>重试</button></div><div class="ar-buttons">${actionButton('presets','预设')}${actionButton('reset','重新填写')}${actionButton('copy','复制图片')}<button type="button" class="btn gold small" data-ar-action="save">保存图片</button></div></footer>`;
  document.body.append(d);dialog=d;canvas=d.querySelector('canvas');
  bindDrag(d.querySelector('.ar-layers'),d.querySelector('.ar-preview'));
  d.addEventListener('keydown',e=>{
@@ -1327,6 +1393,8 @@ window.openAnnualReportDialog=function(){
 };
 // A merged source or the catalog can arrive while the report is open.
 document.addEventListener('chuni:profile-data',()=>{if(dialog?.open)void refresh();});
+// The source, or how sources are merged, may have changed in the window opened from the report.
+document.addEventListener('close',e=>{if(e.target.id==='siteAccountDialog'&&dialog?.open&&!e.target.open&&!DialogStack.isPromoting(e.target))void refresh();},true);
 
 // Canvas primitives. Text is measured at its final font, including Chinese and Japanese glyphs.
 function font(ctx,size,weight=500){ctx.font=`${weight} ${size}px ${FONT}`;}
@@ -1781,6 +1849,11 @@ function slotArt(c,v,img,t,px,y,side,beside,hue){
   const size=Math.round(clamp(16*u,13,20)),bh=Math.round(size*1.6);font(c,size,700);const bw=Math.min(side-14,c.measureText(parts.chart).width+18);
   round(c,px+7,y+7,bw,bh,8,'#0c1128ef',DIFF_COLORS[parts.chart.split(' ')[0]]);
   text(c,parts.chart,px+12,y+7+bh*.73,bw-10,size,'#ffffff',700,11,'center');
+  const region=REGIONS[v.onlyIn];
+  if(region){
+   font(c,size,700);const rw=c.measureText(region).width+18,inline=bw+rw+20<=side,rx=px+7+(inline?bw+6:0),ry=y+7+(inline?0:bh+6);
+   round(c,rx,ry,rw,bh,8,'#0c1128ef','#ffffff80');text(c,region,rx+5,ry+bh*.73,rw-10,size,'#ffffff',700,11,'center');
+  }
  }
  c.restore();
 }

@@ -45,7 +45,7 @@ async function visitor(name,modes){
   const d=JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')),text=q=>document.querySelector(q)?.textContent??'',number=v=>Number(String(v).replaceAll(',',''));
   document.querySelector('[data-ar-tab="info"]').click();const stat=k=>text(`[data-ar-stat="${k}"] b`);
   return {counts:Object.fromEntries(['played','sssp','sss','aj','fc'].map(k=>[k,number(stat(k))||0])),growth:number(stat('opGain').replace('+',''))||0,rating:d.ratingNow,start:d.ratingStart,end:d.rating2026,level:d.level,plays:d.plays,trend:d.trend,
-   gain:d.picks.find(v=>v.auto==='gain'),tile:d.tiles.find(t=>t.auto==='opGain'),source:text('.ar-source'),status:text('.ar-status'),
+   picks:Object.fromEntries(d.picks.filter(v=>v.auto).map(v=>[v.auto,[v.caption,v.badge,v.onlyIn].filter(Boolean).join(' | ')])),order:d.picks.map(v=>v.label),gain:d.picks.find(v=>v.auto==='gain'),tile:d.tiles.find(t=>t.auto==='opGain'),source:text('.ar-source'),status:text('.ar-status'),
    home:{rating:text('#playerRating'),played:number(text('#sqStatPlayed')),sssp:number(text('#sqStatSssp')),aj:number(text('#sqStatAj'))}};
  });
  const open=async(done='已读取当前档案')=>{await page.evaluate(()=>window.openAnnualReportDialog());await status(done);return read();};
@@ -75,11 +75,12 @@ async function strategies(){
    await strategy(mode);await page.waitForFunction(n=>document.querySelector('#sqStatPlayed').textContent===String(n),merged(mode,late[site[own]],late[site[other]]).length);
    requests.length=0;const r=await open(),note=label[own]+' '+mode,before=merged(mode,early[site[own]],early[site[other]]),now=merged(mode,late[site[own]],late[site[other]]),alone=mode==='single';
    assert.deepEqual(r.counts,counted(now),note);agrees(r,note);
-   assert.equal(r.source,'数据源：'+label[own]+' · '+{single:'单源',best:`最优（含${label[other]}）`,primary_fill:`补全（含${label[other]}）`}[mode]);
+   assert.equal(r.source,label[own]+' · '+{single:'单源',best:`最优（含${label[other]}）`,primary_fill:`补全（含${label[other]}）`}[mode]+' · 国服 中二节奏2027');
    // Growth compares two whole profiles, so plays that both sites received count once.
    const op=await page.evaluate(lists=>lists.map(list=>calculateOP(rowsForCharts(chartsForCatalog(queryCatalog),list,preferences(),queryCatalog.meta.version,queryCatalog),true).op),[before,now].map(list=>list.map(v=>({id:v.chart.id,level_index:3,score:v.score,full_combo:v.mark}))));
    assert.ok(op[1]>op[0]&&Math.abs(r.growth-(op[1]-op[0]))<.011,note+' '+JSON.stringify([r.growth,op]));assert.equal(r.tile.caption,own==='fish'&&alone?'自 10 月 3 日起':'自 9 月 12 日起');
-   const rise=now.map(v=>[v.chart.id,v.score-(before.find(b=>b.chart.id===v.chart.id)?.score??v.score)]).sort((a,b)=>b[1]-a[1])[0];
+   // 年度之最 takes the best of both sites, whatever the home page merges.
+   const [then,since]=[early,late].map(v=>merged('best',v[site[own]],v[site[other]])),rise=since.map(v=>[v.chart.id,v.score-(then.find(b=>b.chart.id===v.chart.id)?.score??v.score)]).sort((a,b)=>b[1]-a[1])[0];
    assert.equal(r.gain.songId,String(rise[0]),note);assert.ok(r.gain.badge.includes(`+${rise[1].toLocaleString('en-US')} 分`),r.gain.badge);
    // 水鱼 has no level and no Rating history. They are only taken from 落雪 where it is merged.
    const lxns=own==='personal'||!alone;assert.equal(r.level,lxns?'20':'',note);assert.deepEqual([r.start,r.end],lxns?['15.02','16.17']:['',''],note);
@@ -134,7 +135,7 @@ async function region(){
  for(const [at,rating] of [[day(10,2),11.5],[day(12,1),12.3]])await DB.prepare('INSERT INTO source_snapshots(source_id,recorded_at,fingerprint,summary,changes,records) VALUES(?,?,?,?,?,?)').bind(card,at,'f'+at,JSON.stringify({region:'jp',rating,op:1}),'[]','[]').run();
  await page.addInitScript(id=>localStorage.setItem('chuni-active',id),'cloud-'+card);await visit();
  const seen=[];for(const tab of ['profile','records']){
-  await page.locator(`.tabs [data-tab="${tab}"]`).click();const r=await open();assert.deepEqual(r.counts,counted(plays),tab);agrees(r,'日服 '+tab);assert.equal(r.source,'数据源：RinNET · 单源');
+  await page.locator(`.tabs [data-tab="${tab}"]`).click();const r=await open();assert.deepEqual(r.counts,counted(plays),tab);agrees(r,'日服 '+tab);assert.equal(r.source,'RinNET · 单源 · 日服 '+await page.evaluate(()=>versionLabel(CONSTANT_VERSIONS.find(v=>v.version===25500))));
   assert.deepEqual([r.trend,r.plays,r.level],[[[10,11.5],[12,12.3]],'321','']);seen.push(r.rating);await close();
  }
  assert.equal(seen[0],seen[1]);
@@ -145,6 +146,41 @@ async function region(){
  await page.evaluate(()=>{queryBusy=false;ensureQueryCatalog();});await status('已读取当前档案');assert.deepEqual(await picks(),arranged);assert.deepEqual((await read()).counts,counted(plays));await close();
  // Merging adds the scores of the CN source. Its level and Rating belong to another scale.
  await strategy('best');await page.waitForFunction(()=>Number(document.querySelector('#sqStatPlayed').textContent)>35);const r=await open();
- assert.equal(r.counts.played,merged('best',plays,late.lxns).length);agrees(r,'日服 merged');assert.deepEqual([r.source,r.level,r.start,r.trend],['数据源：RinNET · 最优（含落雪）','','',[[10,11.5],[12,12.3]]]);await ctx.close();
+ assert.equal(r.counts.played,merged('best',plays,late.lxns).length);agrees(r,'日服 merged');assert.deepEqual([r.source,r.level,r.start,r.trend],['RinNET · 最优（含落雪） · 日服 '+await page.evaluate(()=>versionLabel(CONSTANT_VERSIONS.find(v=>v.version===25500))),'','',[[10,11.5],[12,12.3]]]);await ctx.close();
 }
-await run('annual-report-sources-browser: 2 sources × 3 strategies, sync, late and failing sources, 日服 card',[strategies],[arrival,region]);
+// 年度之最 looks at every bound source with the catalog of its own region, while the numbers stay with the home page.
+async function range(){
+ const name='sources_range',own=shared.slice(60,90).map((c,i)=>score(c,1009100+i,i%4?0:2));up.set('lxns:'+name,own,{profile:{level:20}});
+ const {ctx,page,ids,user,visit,read,open,close,agrees}=await visitor(name,['personal']),card=crypto.randomUUID(),now=Date.now();
+ // The card has harder songs that CN does not have, one of them played most often, and AJC on a shared one.
+ const [top,most]=jpOnly,both=shared[5],plays=[[top,1009500,2,5],[most,1000000,0,88],[both,1010000,2,3],[shared[70],1010000,2,1]].map(([c,v,m,n])=>({id:c.id,level_index:3,score:v,full_combo:v===1010000?'alljusticecritical':marks[m],play_count:n}));
+ assert.ok(top.c>both.c&&both.c>shared[60].c);
+ await DB.prepare("INSERT INTO sources(id,user_id,provider,mode,friend_code,credentials,payload,synced_at,bound_at,preferences,source_tag) VALUES(?,?,'rinnet','rinnet','rin-2','x',?,?,?,'{}','other')").bind(card,user.id,JSON.stringify({player:{name:'日服卡',rating:12.3},scores:plays,recents:[],jsonCatalog:'jp',meta:{provider:'RinNET',readAt:new Date().toISOString()}}),now,now).run();
+ await page.addInitScript(id=>localStorage.setItem('chuni-active',id),'cloud-'+ids.personal);await visit();
+ const chart=c=>'MAS '+c.c,settled=()=>page.waitForFunction(()=>document.querySelector('#ar-canvas').dataset.ready==='true'&&document.querySelector('.ar-status').textContent.includes('已读取当前档案')),tab=t=>page.locator(`[data-ar-tab="${t}"]`).click();
+ const chips=()=>page.locator('[data-ar-source]').evaluateAll(all=>all.map(b=>b.textContent+' '+b.getAttribute('aria-pressed')));
+ let r=await open();assert.deepEqual(r.counts,counted(own),'The numbers keep to 落雪');agrees(r,'with a card that is not merged');assert.equal(r.source,'落雪 · 单源 · 国服 中二节奏2027');
+ assert.equal(r.picks.rating,`${top.title} | ${chart(top)} · 1,009,500 AJ | jp`);assert.equal(r.picks.ajc,`${both.title} | ${chart(both)} · 1,010,000 AJC`);
+ await tab('content');assert.deepEqual(await chips(),['落雪 true','RinNET true']);
+ await page.locator('[data-ar-title="游玩次数最多"]').click();assert.equal((await read()).picks.plays,`${most.title} | ${chart(most)} · 累计 88 次 | jp`);await tab('content');
+ // Leaving the card out gives the songs of 落雪; one source always stays.
+ await page.locator(`[data-ar-source="${card}"]`).click();await settled();assert.deepEqual(await chips(),['落雪 true','RinNET false']);
+ assert.equal(await page.evaluate(()=>document.activeElement.textContent),'RinNET','The switch keeps its focus');
+ r=await read();assert.ok(!Object.values(r.picks).some(v=>v.endsWith('| jp')),JSON.stringify(r.picks));assert.ok(r.picks.rating.includes(shared[60].title)||r.picks.rating.includes(chart(shared[60])),r.picks.rating);
+ await tab('content');await page.locator(`[data-ar-source="${ids.personal}"]`).click();assert.match(await page.locator('.ar-status').textContent(),/至少保留一个数据源/);assert.deepEqual(await chips(),['落雪 true','RinNET false']);
+ await page.locator(`[data-ar-source="${card}"]`).click();await settled();assert.ok((await read()).picks.rating.endsWith('| jp'));
+ // A song only the 日服 catalog has is found with the score of the card.
+ await tab('content');await page.locator('[data-ar-slot]').nth(1).click();const field=page.locator('.ar-slot-form [data-ar-field$=".caption"]');await field.fill(most.title);
+ const hit=page.locator(`.ar-song-results [data-ar-song="${most.id}"][data-ar-level="3"]`);await hit.waitFor();await page.waitForFunction(id=>document.querySelector(`.ar-song-results [data-ar-song="${id}"][data-ar-level="3"]`)?.textContent.includes('1,000,000 · 日服'),String(most.id));
+ await hit.click();assert.equal(await page.evaluate(()=>{const v=JSON.parse(localStorage.getItem('chuni-annual-report-draft:v1')).picks[1];return [v.score,v.onlyIn].join();}),'1000000,jp');
+ // The order the player arranged stays when the card arrives late on a new page.
+ const arranged=(await read()).order;await close();await visit();let release;const gate=new Promise(resolve=>{release=resolve;});
+ await page.route('**/api/sources/'+card,async v=>{await gate;await v.continue();});r=await open('正在读取RinNET的成绩');assert.deepEqual(r.order,arranged);assert.ok(['rating','plays'].every(k=>r.picks[k].endsWith('| jp')),'What only the card has stays meanwhile '+JSON.stringify(r.picks));
+ release();await settled();r=await read();assert.deepEqual(r.order,arranged);
+ // 管理数据源 opens on top of the report, and the numbers follow what is changed there.
+ await page.locator('[data-ar-action="sources"]').click();await page.locator('#siteAccountDialog[open] [data-merge-opt351="best"]').click();await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>!document.querySelector('#siteAccountDialog').open&&document.querySelector('.ar-source')?.textContent.startsWith('落雪 · 最优（含RinNET）'));assert.ok(await page.locator('#annualReportDialog').evaluate(d=>d.open));
+ await settled();r=await read();agrees(r,'after merging the card');assert.equal(r.counts.played,own.length+1,'Songs CN does not have stay out of the numbers');
+ await ctx.close();
+}
+await run('annual-report-sources-browser: 2 sources × 3 strategies, sync, late and failing sources, 日服 card, range of 年度之最',[strategies],[arrival,region,range]);
