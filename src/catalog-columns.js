@@ -19,19 +19,21 @@ function unpackRows({n,c}){
  }
  return list;
 }
+// `songs` becomes one object with all columns. A chart whose notes moved to their own columns keeps `true`, a song keeps
+// the number of its charts; anything else in these two fields stays as it is.
 function packCatalog(data){
- const charts=data.songs.flatMap(s=>s.difficulties||[]);
- return {...data,
-  songs:packRows(data.songs.map(s=>s.difficulties?{...s,difficulties:s.difficulties.length}:s)),
-  charts:packRows(charts.map(d=>d.notes?{...d,notes:1}:d)),
-  notes:packRows(charts.filter(d=>d.notes).map(d=>d.notes))};
+ const isNotes=n=>Boolean(n)&&typeof n==='object'&&!Array.isArray(n),charts=data.songs.flatMap(s=>Array.isArray(s.difficulties)?s.difficulties:[]);
+ return {...data,songs:{
+  list:packRows(data.songs.map(s=>Array.isArray(s.difficulties)?{...s,difficulties:s.difficulties.length}:s)),
+  charts:packRows(charts.map(d=>isNotes(d.notes)?{...d,notes:true}:d)),
+  notes:packRows(charts.map(d=>d.notes).filter(isNotes))}};
 }
-// Also takes a catalog that is not packed: the test site mirrors the public answer, and stored copies can be older.
+// Also takes a catalog that is not packed: the test site mirrors the public answer, and an older server sends it.
 function unpackCatalog(data){
- if(!data?.charts?.c)return data;
- const {charts:packedCharts,notes:packedNotes,...rest}=data,charts=unpackRows(packedCharts),notes=unpackRows(packedNotes),songs=unpackRows(data.songs);
+ if(!data?.songs?.list)return data;
+ const songs=unpackRows(data.songs.list),charts=unpackRows(data.songs.charts),notes=unpackRows(data.songs.notes);
  let note=0,at=0;
- for(const d of charts)if(d.notes)d.notes=notes[note++];
- for(const s of songs)if(s.difficulties!==undefined)s.difficulties=charts.slice(at,at+=s.difficulties);
- return {...rest,songs};
+ for(const d of charts)if(d.notes===true)d.notes=notes[note++];
+ for(const s of songs)if(typeof s.difficulties==='number')s.difficulties=charts.slice(at,at+=s.difficulties);
+ return {...data,songs};
 }

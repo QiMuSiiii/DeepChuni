@@ -122,7 +122,7 @@ try {
   answer = async (route, path) => {
     if (path !== CN) return false;
     const response = await route.fetch({ headers: { ...route.request().headers(), 'if-none-match': '' } }), data = await response.json();
-    data.songs.c.title[0] = 'changed title';
+    data.songs.list.c.title[0] = 'changed title';
     await route.fulfill({ status: 200, headers: { 'content-type': 'application/json', etag: '"changed"' }, body: JSON.stringify(data) });
     return true;
   };
