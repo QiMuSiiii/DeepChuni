@@ -7,7 +7,7 @@ const server = await previewServer();
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 
 try {
-  // Verify desktop (1024, 1440, 1920): 760px centered card + horizontally & vertically centered trophy across all trophy types
+  // Desktop (1024, 1440, 1920): the card is as wide as the workspace (docs/UI_DESIGN_SYSTEM.md 5.2) and every kind of title is centred in both directions.
   for (const vp of [
     { width: 1920, height: 1080 },
     { width: 1440, height: 900 },
@@ -43,6 +43,7 @@ try {
         const gapBot = plR.top - chR.bottom;
         return {
           cardW: cR.width,
+          pageW: pR.width,
           cardCenterOffset: Math.abs(cardCenterX - pageCenterX),
           trophyDx: Math.abs(trophyCenterX - cardCenterX),
           gapTop,
@@ -58,7 +59,7 @@ try {
     await page.evaluate(() => { demoChoice('sample-gold'); goto('profile'); });
     await page.waitForTimeout(150);
     const mText = await measure();
-    assert.ok(mText.cardW <= 761 && mText.cardW >= 720, `${vp.width} text cardW=${mText.cardW}`);
+    assert.ok(Math.abs(mText.cardW - mText.pageW) <= 1, `${vp.width} text cardW=${mText.cardW} pageW=${mText.pageW}`);
     assert.ok(mText.cardCenterOffset <= 1, `${vp.width} text cardCenterOffset=${mText.cardCenterOffset}`);
     assert.ok(mText.trophyDx <= 1, `${vp.width} text trophyDx=${mText.trophyDx}`);
     assert.ok(mText.verticalDiff <= 2.5, `${vp.width} text verticalDiff=${mText.verticalDiff}`);
@@ -75,7 +76,7 @@ try {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     });
     const mImg = await measure();
-    assert.ok(mImg.cardW <= 761 && mImg.cardW >= 720, `${vp.width} img cardW=${mImg.cardW}`);
+    assert.ok(Math.abs(mImg.cardW - mImg.pageW) <= 1, `${vp.width} img cardW=${mImg.cardW} pageW=${mImg.pageW}`);
     assert.ok(mImg.cardCenterOffset <= 1, `${vp.width} img cardCenterOffset=${mImg.cardCenterOffset}`);
     assert.ok(mImg.trophyDx <= 1, `${vp.width} img trophyDx=${mImg.trophyDx}`);
     assert.ok(mImg.verticalDiff <= 2.5, `${vp.width} img verticalDiff=${mImg.verticalDiff}`);
@@ -86,7 +87,7 @@ try {
     await page.evaluate(() => { demoChoice('theory-versex'); goto('profile'); });
     await page.waitForTimeout(150);
     const mTheory = await measure();
-    assert.ok(mTheory.cardW <= 761 && mTheory.cardW >= 720, `${vp.width} theory cardW=${mTheory.cardW}`);
+    assert.ok(Math.abs(mTheory.cardW - mTheory.pageW) <= 1, `${vp.width} theory cardW=${mTheory.cardW} pageW=${mTheory.pageW}`);
     assert.ok(mTheory.cardCenterOffset <= 1, `${vp.width} theory cardCenterOffset=${mTheory.cardCenterOffset}`);
     assert.ok(mTheory.trophyDx <= 1, `${vp.width} theory trophyDx=${mTheory.trophyDx}`);
     assert.ok(mTheory.verticalDiff <= 2.5, `${vp.width} theory verticalDiff=${mTheory.verticalDiff}`);
@@ -126,7 +127,7 @@ try {
     await ctx.close();
   }
 
-  console.log('PASS v145-desktop-profile-centering-browser: 760px centered desktop card + dead-center horizontal/vertical trophy alignment across 1024/1440/1920 & intact 390px mobile.');
+  console.log('PASS profile-title-centering-browser: the card fills the workspace, text, picture and theory titles are centred at 1024/1440/1920, the phone layout stays stacked.');
 } finally {
   await browser.close();
   server.close();

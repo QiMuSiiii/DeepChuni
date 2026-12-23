@@ -7,7 +7,7 @@
   - **称号图鉴**（`src/trophy-guide158.json`）：20 个「角色 RANK 150」同名称号原来被列成单独条目，稀有度也标错；现与其他角色一样归入「角色同名称号」，在白金分类里搜角色名可以查到（#60）。
   - **主页称号牌**（`src/arcade-hud141.css`）：桌面宽度下上下居中。默认主题上下间距由 15 / 10 px 改为 12 / 12 px，简洁版为 14 / 12 px；文字、图片和全理论称号一致，手机布局不变（#56）。
   - **上榜设置**（`src/ui-system.css`）：「Rating 榜」一列至少留出自身内容的宽度，系统字体较宽时不再裁掉 2–4 px（#130）。
-- 验证：三端构建与 SHA-256 校验、`dx:doctor`、`debt-check`；恢复 `v145-desktop-profile-centering-browser` 与 `v159-encyclopedia`，测试排除项清零并固定为 0；`v280-catalog-browser`、`leaderboard-settings-browser` 恢复通过，后者改为打印全部失败布局；五种视口 × 四种主题实测称号牌，六种视口 × 三种主题（含加宽字体）实测上榜设置。
+- 验证：三端构建与 SHA-256 校验、`dx:doctor`、`debt-check`；恢复称号牌居中测试（改名 `profile-title-centering-browser`，名片宽度按现行规范核对“与工作区同宽”）与 `v159-encyclopedia`，测试排除项清零并固定为 0；`v280-catalog-browser`、`leaderboard-settings-browser` 恢复通过，后者改为打印全部失败布局；五种视口 × 四种主题实测称号牌，六种视口 × 三种主题（含加宽字体）实测上榜设置。
 - 部署：合入 `main` 后由 `Auto Deploy Production` 自动发布正式站，无数据库迁移。
 - 已知限制：称号图鉴只列出已确认的 150 级奖励，这 20 个角色的 200 级奖励尚无资料。
 
