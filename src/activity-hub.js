@@ -75,18 +75,55 @@ async function fetchJson(url,method='GET',payload=undefined){
  return data;
 }
 
+function songReqBadgesHtml(s){
+ const badges=[];
+ if(s?.minScore!=null&&s.minScore!==''&&Number.isFinite(Number(s.minScore))){
+  badges.push(`<span class="ah-req-badge is-score">≥ ${Number(s.minScore).toLocaleString('en-US')}</span>`);
+ }
+ const lamp=s?.minLamp?String(s.minLamp).trim().toLowerCase():'';
+ if(lamp){
+  const lampCls=lamp==='fullcombo'?' is-fc':lamp==='alljustice'?' is-aj':lamp==='alljusticecritical'?' is-ajc':'';
+  badges.push(`<span class="ah-req-badge is-lamp${lampCls}">${hEsc(LAMP_LABELS[lamp]||lamp)}</span>`);
+ }
+ return badges.join('');
+}
+
 function tierCondText(t,songs=[]){
  const parts=[];
- if(t.minTotalScore!=null)parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
- if(t.minPerSongScore!=null)parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
- if(t.minLamp)parts.push('全曲 '+(LAMP_LABELS[t.minLamp]||t.minLamp));
- if(Array.isArray(t.songRules)&&t.songRules.length){
-  const byKey=new Map((songs||[]).map(s=>[s.id+':'+s.difficulty,s.title]));
-  for(const sr of t.songRules){
+ if(t.minTotalScore!=null&&t.minTotalScore!=='')parts.push('总分 ≥ '+Number(t.minTotalScore).toLocaleString('en-US'));
+ if(t.minPerSongScore!=null&&t.minPerSongScore!=='')parts.push('单曲 ≥ '+Number(t.minPerSongScore).toLocaleString('en-US'));
+ const tierLamp=t.minLamp?String(t.minLamp).trim().toLowerCase():'';
+ if(tierLamp)parts.push('全曲 '+(LAMP_LABELS[tierLamp]||tierLamp));
+ const rawRules=t.songRules;
+ const ruleEntries=Array.isArray(rawRules)
+  ?rawRules.map(sr=>[sr&&sr.songId!=null?sr.songId+':'+sr.difficulty:'',sr])
+  :(rawRules&&typeof rawRules==='object'?Object.entries(rawRules):[]);
+ if(ruleEntries.length){
+  const diffsById=new Map();
+  for(const s of (songs||[])){
+   const sid=String(s.id);
+   if(!diffsById.has(sid))diffsById.set(sid,new Set());
+   diffsById.get(sid).add(Number(s.difficulty));
+  }
+  const byKey=new Map();
+  for(const s of (songs||[])){
+   const key=s.id+':'+s.difficulty;
+   const multiDiff=(diffsById.get(String(s.id))?.size||0)>1;
+   const diffTxt=DIFF_LABELS[Number(s.difficulty)]||'MAS';
+   byKey.set(key,multiDiff?`${s.title} (${diffTxt})`:s.title);
+  }
+  for(const [key,sr] of ruleEntries){
+   if(!sr||typeof sr!=='object')continue;
    const sp=[];
-   if(sr.minScore!=null)sp.push('≥'+Number(sr.minScore).toLocaleString('en-US'));
-   if(sr.minLamp)sp.push(LAMP_LABELS[sr.minLamp]||sr.minLamp);
-   if(sp.length)parts.push((byKey.get(sr.songId+':'+sr.difficulty)||('#'+sr.songId))+' '+sp.join(' '));
+   if(sr.minScore!=null&&sr.minScore!==''&&Number.isFinite(Number(sr.minScore))){
+    sp.push('≥ '+Number(sr.minScore).toLocaleString('en-US'));
+   }
+   const srLamp=sr.minLamp?String(sr.minLamp).trim().toLowerCase():'';
+   if(srLamp)sp.push(LAMP_LABELS[srLamp]||srLamp);
+   if(!sp.length)continue;
+   const fallbackId=sr.songId!=null?sr.songId:String(key||'').split(':')[0];
+   const label=byKey.get(key)||sr.title||(fallbackId?('#'+fallbackId):String(key||''));
+   parts.push(label+' '+sp.join(' '));
   }
  }
  return parts.length?parts.join(' · '):'连续完成指定曲目';
@@ -182,14 +219,12 @@ function renderChallengesView(){
   const ruleLabel=k<n?`${n}选${k} · 连续Recent`:`${n}曲连打 · 连续Recent`;
   const songsHtml=(ch.songs||[]).map(s=>{
    const diff=Number(s.difficulty)||0;
-   const reqParts=[];
-   if(s.minScore!=null)reqParts.push('≥'+Number(s.minScore).toLocaleString('en-US'));
-   if(s.minLamp)reqParts.push(LAMP_LABELS[s.minLamp]||s.minLamp);
+   const reqHtml=songReqBadgesHtml(s);
    return `<div class="ah-song">
     <img class="ah-song-jacket" src="/jacket/${encodeURIComponent(s.id)}" alt="" loading="lazy" decoding="async">
     <div class="ah-song-info">
      <span class="ah-song-title" title="${hEsc(s.title)}">${hEsc(s.title)}</span>
-     <span class="ah-song-meta"><span class="ah-diff d-${diff}">${DIFF_LABELS[diff]||'MAS'}</span>${s.level?`<span>${hEsc(s.level)}</span>`:''}${reqParts.length?`<span>${hEsc(reqParts.join(' '))}</span>`:''}</span>
+     <span class="ah-song-meta"><span class="ah-diff d-${diff}">${DIFF_LABELS[diff]||'MAS'}</span>${s.level?`<span>${hEsc(s.level)}</span>`:''}${reqHtml}</span>
     </div>
    </div>`;
   }).join('');

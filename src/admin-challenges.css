@@ -160,6 +160,46 @@
   max-width: 210px;
 }
 
+.ch-song-chip-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ch-song-req {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.ch-song-req.is-lamp.is-fc {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.ch-song-req.is-lamp.is-aj {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.ch-song-req.is-lamp.is-ajc {
+  background: linear-gradient(135deg, #fef9c3 0%, #fce7f3 100%);
+  color: #831843;
+  border-color: #f59e0b;
+}
+
 .ch-diff-tag {
   display: inline-flex;
   align-items: center;
