@@ -3102,10 +3102,13 @@ self.addEventListener('fetch',e=>{
  if(p.startsWith('/api/')||p.startsWith('/admin')||p.startsWith('/qq-bot')||p.startsWith('/auth/'))return;
  const isStatic=p.startsWith('/_jackets/')||p.startsWith('/theme/')||p.startsWith('/penguin-asset/')||p.startsWith('/asset/')||p==='/favicon-192.png'||p==='/favicon-512.png'||((p==='/app.js'||p==='/app.css'||p==='/theme-boot.js'||p.startsWith('/theme-css/')||p.startsWith('/chunks/'))&&url.searchParams.has('v'));
  if(!isStatic)return;
- e.respondWith(caches.open(CACHE).then(cache=>cache.match(req).then(hit=>{
+ // This cache lives until the next release, so it only keeps what the server lets browsers keep for a week or longer.
+ // Placeholders (no-store) and data that R2 can change at any time (minutes) stay with the HTTP cache.
+ const keep=res=>{const cc=res.headers.get('Cache-Control')||'';return res.ok&&res.type==='basic'&&!/no-store|no-cache/.test(cc)&&Number((cc.match(/max-age=(\\d+)/)||[])[1]||0)>=604800;};
+ e.respondWith(caches.open(CACHE).then(cache=>(req.cache==='reload'||req.cache==='no-store'?Promise.resolve():cache.match(req)).then(hit=>{
   if(hit)return hit;
   return fetch(req).then(res=>{
-   if(res&&res.ok&&res.type==='basic')cache.put(req,res.clone()).catch(()=>{});
+   if(res&&keep(res))cache.put(req,res.clone()).catch(()=>{});
    return res;
   });
  })));
